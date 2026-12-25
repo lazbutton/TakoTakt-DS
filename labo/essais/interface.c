@@ -140,9 +140,9 @@ static void essai_pages(void)
     static const char *const RAILS[][4] =
     {
         { "sound_library", "sound_card", "sound_history", "sound_new" }, { "play_phrase", "play_keys" },
-        { "export_form", "export_sample", "export_save" },
+        { "export_form", "export_sample", "export_grain", "export_save" },      // CLOUD, dans le tour de SAMPLE
     };
-    static const int NB_ONGLETS[] = { 4, 2, 3 };
+    static const int NB_ONGLETS[] = { 4, 2, 4 };
     for (int l = 0; l < 3; l++)
     {
         int n = NB_ONGLETS[l];

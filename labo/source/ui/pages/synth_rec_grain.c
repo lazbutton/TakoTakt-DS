@@ -206,7 +206,7 @@ static const char *ligne_dite(void)
     switch (son_valeur(R_CLOUD_MODE))
     {
         case CLOUD_STRAIGHT: return "STRAIGHT · MODE: GRAINS FOR A CLOUD";
-        case CLOUD_TABLE: return "NO WAVETABLE HERE: PLAYS STRAIGHT";
+        case CLOUD_TABLE: return "STRAIGHT HERE · TABLE: EXPORT, CLOUD";
         default: return "FROM START TO END";
     }
 }
