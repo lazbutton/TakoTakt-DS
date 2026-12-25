@@ -444,13 +444,22 @@ describe('chaque geste écrit est vrai', () => {
   ): Promise<void> {
     await geste(de, 'clavier', '⌘C ⌘V', async () => {
       await prendreLaGrille();
+      // Lâche les pas choisis plus haut (⇧ et glisser) : avec eux, on collerait au premier d'entre eux.
+      await tenir(plein, rangee);
+      await g.touche('Escape');
+      await g.touche('Escape');
       await tenir(plein, rangee);
       expect([await actif(plein), await actif(libre)]).toEqual([true, false]);
       await g.touche('c', { cmd: true });
       await tenir(libre, rangee);
       await change(
         () => g.touche('v', { cmd: true }),
-        async () => expect(await actif(libre)).toBe(true),
+        async () => {
+          const joues: number[] = [];
+          for (let c = 0; c < 16; c++) if (await actif(c)) joues.push(c);
+          const longueur = await valeur(await lire<number>(`${A}.piste`), 'motif.longueur');
+          expect(joues, `un motif de ${longueur} pas, ${s(await tenu())} tenu`).toContain(libre);
+        },
       );
     });
     await geste(de, 'clavier', '⌘D', async () => {
@@ -1912,8 +1921,10 @@ describe('elle suit la souris et le clavier', () => {
       etalon = Math.min(etalon, await mesurer(ETALON));
       passage = Math.min(passage, (await mesurer(PASSAGES)) / ecrits.pads);
     }
-    console.log(
-      `passer sur un pad : ${(passage * 1000).toFixed(1)} µs, ${(passage / etalon).toFixed(4)} étalon de ${etalon.toFixed(2)} ms ; ${ecrits.pads} pads`,
+    // Au relevé : Vitest tait ce que dit un essai qui passe.
+    appendFileSync(
+      RELEVE,
+      `\npasser sur un pad : ${(passage * 1000).toFixed(1)} µs, ${(passage / etalon).toFixed(4)} étalon de ${etalon.toFixed(2)} ms ; ${ecrits.pads} pads\n`,
     );
     // La souris change de pad quelques fois par image, au plus.
     expect(passage / etalon).toBeLessThan(0.05);
