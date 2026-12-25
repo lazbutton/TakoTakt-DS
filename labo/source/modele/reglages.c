@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "coeur/grain.h"
 #include "modele/prise.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
@@ -272,12 +273,12 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     // l'essai des accroches les compare un à un.
     [R_CLOUD_SIZE] = NOMBRE("SIZE", "GRAIN SIZE", 0, 127, 83, "", TAILLE),
     [R_CLOUD_DENSITY] = NOMBRE("DENSITY", "GRAIN DENSITY", 0, 127, 93, "", DENSITE),
-    [R_CLOUD_POSITION] = NOMBRE("POSITION", NULL, 0, 127, 0, "", "Where grains start,", "inside the window.",
+    [R_CLOUD_POSITION] = NOMBRE("PLACE", NULL, 0, 127, 0, "", "Where grains start,", "inside the window.",
                                 "Table: which cycle."),
     [R_CLOUD_SPEED] = { "SPEED", "HEAD SPEED", 0, 200, 150, 100, MILIEU, TX_VITESSE, "%", NULL,
                         { "–200 to +200 %", "0: the head stands.", "+100: as recorded." } },
     [R_CLOUD_FREEZE] = CHOIX("FREEZE", NULL, OFF_ON, 0, "On: the head stops", "where it is.", ""),
-    [R_CLOUD_SPRAY_POS] = NOMBRE("SPRAY", "SPRAY · POSITION", 0, 127, 0, "", "0 to 127", "Each grain starts a",
+    [R_CLOUD_SPRAY_POS] = NOMBRE("SPRAY", "SPRAY · POSITION", 0, 127, 0, "", "0 to 100 %", "Each grain starts a",
                                  "little elsewhere."),
     [R_CLOUD_SPRAY_PITCH] = NOMBRE("S PITCH", "SPRAY · PITCH", 0, 127, 0, "", "0 to 127", "Each grain a little",
                                    "higher or lower."),
@@ -762,6 +763,34 @@ void reglage_texte(int id, int v, char val[TEXTE_VALEUR], char unite[TEXTE_UNITE
                 strcpy(val, "Off");
             break;
         default:
+            // CLOUD (T19, les planches Cloud-…) : la place et la dispersion en
+            // pour cent, la taille et la densité d'un grain en ms et par seconde.
+            if (id == R_CLOUD_POSITION || id == R_CLOUD_SPRAY_POS)
+            {
+                sprintf(val, "%d", (v * 100 + 63) / 127);
+                strcpy(unite, "%");
+                break;
+            }
+            if (id == R_CLOUD_SIZE)
+            {
+                const int dms = grain_taille_dms(v);
+                if (dms < 100)
+                    decimales(val, dms, 10);
+                else
+                    sprintf(val, "%d", (dms + 5) / 10);
+                strcpy(unite, "ms");
+                break;
+            }
+            if (id == R_CLOUD_DENSITY)
+            {
+                const int c = grain_densite_c(v);
+                if (c < 1000)
+                    decimales(val, (c + 5) / 10, 10);
+                else
+                    sprintf(val, "%d", (c + 50) / 100);
+                strcpy(unite, "/s");
+                break;
+            }
             if (id == R_PLAY_LENGTH && v == r->max)
             {
                 strcpy(val, "Tied");
