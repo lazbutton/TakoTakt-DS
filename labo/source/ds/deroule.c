@@ -99,8 +99,13 @@ static void poser_une_prise(void)
     int16_t *x = prise_neuve(nb);
     if (!x)
         return;
+    const unsigned avant = (unsigned)audio_decrochages();
     for (uint32_t i = 0; i < nb; i++)
+    {
+        if (i % 512 == 0)
+            k_souffler();       // fabriquée en jouant : le son se remplit en route
         x[i] = (int16_t)(((int32_t)(i * 440 % 65536) - 32768) / 2 * (int32_t)(coup - i % coup) / (int32_t)coup);
+    }
     prise_posee(nb);
     son_t s = *son();
     s.source = SOURCE_PRISE;
@@ -111,6 +116,7 @@ static void poser_une_prise(void)
     son_borner(&s);
     son_charger(&s, "Take for the load");
     phrase_lancer();
+    fprintf(stderr, "(la prise posee : %u decrochages)\n", (unsigned)audio_decrochages() - avant);
 }
 
 static const char *nom_de(int etape)
