@@ -1,17 +1,13 @@
-// Ce que la boucle dessine, sans écran : chaque piste en miniature sur quatre mesures, et la progression sur ses
-// seize temps (mini() et bande_accords() des maquettes). Des fonctions pures.
+// Chaque piste en petit, sur quatre mesures, sans écran (mini() des maquettes). Des fonctions pures.
 import { NOMBRES, reglage } from '../../../gen/registre';
 import { auMorceau, estUnKit, valeurDe, valeurParmi, type Piste, type Projet, type Reglages } from '../../../modele';
 import { estActif, MESURE, Partition, SENS, valeurDuPas } from '../pas/partition';
-import { nomDeLAccord } from '../../etat/accords';
 import { MESURES, PAS_PAR_MESURE } from '../../etat/lieux.svelte';
 import { forceDe } from './force';
-import { degreDe, echelon, gammeDe } from './gamme';
+import { echelon, gammeDe } from './gamme';
 
 /** La boucle, en doubles croches : quatre mesures. */
 export const TOUR = MESURES * PAS_PAR_MESURE;
-/** Et en temps. */
-export const TEMPS = TOUR / 4;
 /** Une double croche, en impulsions : la Partition compte ainsi. */
 const DOUBLE = MESURE / PAS_PAR_MESURE;
 /** La rangée de chaque degré de la basse (pas.degre : R, 3, 5, 7, 8, 5b), du bas : R, 3, 5b, 5, 7, 8. */
@@ -202,60 +198,4 @@ export function traitsDe(mini: Miniature, pas: number, hauteur: number): Trait[]
     ds[Math.floor(n.pas / PAS_PAR_MESURE) * OPACITES.length + force] += place + d;
   }
   return ds.flatMap((d, cle) => (d === '' ? [] : [{ cle, opacite: OPACITES[cle % OPACITES.length] ?? 1, d }]));
-}
-
-/** Ce qu'entoure la loupe, en mesures de la boucle. */
-export interface Loupe {
-  readonly debut: number;
-  readonly mesures: number;
-}
-/** La fenêtre du rouleau (son début en impulsions, depuis celui du morceau) dans les quatre mesures de la boucle. */
-export function loupeDuRouleau(debut: number, mesures: number): Loupe {
-  const n = Math.min(mesures, MESURES);
-  return { debut: n === MESURES ? 0 : Math.min(Math.floor(debut / MESURE) % MESURES, MESURES - n), mesures: n };
-}
-
-/** Un accord de la progression, à sa place dans la boucle. */
-export interface AccordDeBoucle {
-  /** Son rang dans la progression. */
-  readonly rang: number;
-  readonly nom: string;
-  /** « I », « ii », « bIII ». */
-  readonly degre: string;
-  /** En temps, depuis le début de la boucle ; la boucle en a seize. */
-  readonly debut: number;
-  readonly duree: number;
-}
-
-/** La progression sur les seize temps de la boucle : elle tourne, et son dernier accord s'arrête au bord. */
-export function accordsDeLaBoucle(p: Projet): AccordDeBoucle[] {
-  const n = Math.min(valeurDe(p, auMorceau('morceau.nb_accords')), NOMBRES.accords);
-  const tonique = valeurDe(p, auMorceau('morceau.tonique'));
-  const accords = p.morceau.accords.slice(0, n);
-  const places: AccordDeBoucle[] = [];
-  let debut = 0;
-  for (let tour = 0; debut < TEMPS && accords.length > 0 && tour < TEMPS; tour++) {
-    for (const [rang, a] of accords.entries()) {
-      if (debut >= TEMPS) break;
-      const duree = Math.min(v(a, 'accord.duree'), TEMPS - debut);
-      places.push({ rang, nom: nomDeLAccord(a), degre: degreDe(tonique, a), debut, duree });
-      debut += duree;
-    }
-  }
-  return places;
-}
-
-/** L'accord de la boucle où tombe ce pas du morceau (des doubles croches) ; la progression tourne à sa longueur. */
-export function rangDeLAccordAuPas(p: Projet, pas: number): number {
-  const n = Math.min(valeurDe(p, auMorceau('morceau.nb_accords')), NOMBRES.accords);
-  const durees = p.morceau.accords.slice(0, n).map((a) => v(a, 'accord.duree'));
-  const total = durees.reduce((s, d) => s + d, 0);
-  if (total <= 0) return 0;
-  const temps = (Math.max(pas, 0) / 4) % total;
-  let fin = 0;
-  for (const [i, d] of durees.entries()) {
-    fin += d;
-    if (temps < fin) return i;
-  }
-  return 0;
 }

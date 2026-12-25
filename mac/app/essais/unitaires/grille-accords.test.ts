@@ -8,8 +8,8 @@ import { notesDe } from '../../src/interface/etat/accords';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
-import { accordsDeLaBoucle } from '../../src/interface/ecrans/morceau/boucle';
-import { GAMMES, type Gamme } from '../../src/interface/ecrans/morceau/gamme';
+import { nomDeLAccord } from '../../src/interface/etat/accords';
+import { degreDe, GAMMES, type Gamme } from '../../src/interface/ecrans/morceau/gamme';
 import { dureeTiree, mesuresDe, rangDuDepot } from '../../src/interface/modes/tiroirs/accords/palette/gestes';
 import {
   accordsDe,
@@ -163,7 +163,7 @@ describe('les accords de la tonalité', () => {
     ]);
   });
 
-  it('la boucle dit le même nom et le même degré pour chaque accord proposé', () => {
+  it('le morceau dit le même nom et le même degré pour chaque accord proposé', () => {
     const depart = morceau();
     const regler = (id: 'morceau.tonique' | 'morceau.mode', valeur: number) =>
       ({ op: 'regler', adresse: { tranche: 255, rang: 0, id }, valeur }) as const;
@@ -184,8 +184,8 @@ describe('les accords de la tonalité', () => {
                 { op: 'regler', adresse: { tranche: 255, rang: 0, id: 'accord.qualite' }, valeur: a.qualite },
               ],
             }).projet;
-            const [premier] = accordsDeLaBoucle(p);
-            expect(`${premier?.degre ?? ''} ${premier?.nom ?? ''}`).toBe(`${a.degre} ${a.nom}`);
+            const premier = p.morceau.accords[0] ?? {};
+            expect(`${degreDe(tonique, premier)} ${nomDeLAccord(premier)}`).toBe(`${a.degre} ${a.nom}`);
           }
         }
       }

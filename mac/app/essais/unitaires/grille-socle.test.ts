@@ -9,8 +9,9 @@ import { describe, expect, it } from 'vitest';
 import donnees from '../../../maquettes/grille/donnees.json';
 import { vuesDeLaGrille } from '../../outils/galerie';
 import { reglage } from '../../src/gen/registre';
+import { nomDeLAccord } from '../../src/interface/etat/accords';
 import { tempo, tonalite } from '../../src/interface/etat/vues';
-import { accordsDeLaBoucle, miniatureDe, rangDeLAccordAuPas, TOUR } from '../../src/interface/ecrans/morceau/boucle';
+import { miniatureDe, TOUR } from '../../src/interface/ecrans/morceau/boucle';
 import { FORCES, forceDe, velociteDe } from '../../src/interface/ecrans/morceau/force';
 import { degreDe, echelon, GAMMES, gammeDe, noteDeLEchelon } from '../../src/interface/ecrans/morceau/gamme';
 import { PERMIS, PLANCHES_GRILLE } from '../../src/interface/galerie/grille/types';
@@ -22,6 +23,7 @@ import {
   lireProjet,
   projetNeuf,
   valeurDe,
+  valeurParmi,
   type Projet,
 } from '../../src/modele';
 import { MAQUETTES } from '../captures/comparer';
@@ -92,9 +94,14 @@ describe('la force d’une note', () => {
 describe('le morceau des maquettes', () => {
   it('est celui de donnees.json : son tempo, sa tonalité, ses trois accords, ses cinq sons', () => {
     expect([DEMO.nom, tempo(DEMO), tonalite(DEMO)]).toEqual(['Démo', donnees.tempo, donnees.tonalite]);
-    expect(accordsDeLaBoucle(DEMO).map((a) => [a.nom, a.degre, a.debut, a.duree])).toEqual(
-      donnees.accords.map((a) => [a.nom, a.degre, a.depart_temps, a.duree_temps]),
-    );
+    const tonique = valeurDe(DEMO, auMorceau('morceau.tonique'));
+    let debut = 0;
+    const accords = DEMO.morceau.accords.slice(0, valeurDe(DEMO, auMorceau('morceau.nb_accords'))).map((a) => {
+      const duree = valeurParmi(a, reglage('accord.duree'));
+      debut += duree;
+      return [nomDeLAccord(a), degreDe(tonique, a), debut - duree, duree];
+    });
+    expect(accords).toEqual(donnees.accords.map((a) => [a.nom, a.degre, a.depart_temps, a.duree_temps]));
     expect(DEMO.pistes.map((p) => p.son.nom)).toEqual(donnees.sons.map((s) => s.nom));
     for (const [t, s] of donnees.sons.entries()) {
       expect(DEMO.pistes[t]?.son.macros.map((m) => m.nom)).toEqual(s.macros.map((m) => m.nom));
@@ -180,18 +187,9 @@ describe('ce que dessine la boucle', () => {
     expect(premiere?.rangee).toBe(0.5);
   });
 
-  it('un projet neuf : rien à dessiner, et la progression tient ses seize temps', () => {
+  it('un projet neuf : rien à dessiner', () => {
     const neuf = projetNeuf('');
     for (let t = 0; t < 5; t++) expect(miniatureDe(neuf, t).notes).toEqual([]);
-    const accords = accordsDeLaBoucle(neuf);
-    expect(accords.reduce((somme, a) => somme + a.duree, 0)).toBe(16);
-    expect(accords.at(-1)?.rang).toBe(3);
-  });
-
-  it('l’accord qui joue à un pas : la progression tourne', () => {
-    expect([0, 31, 32, 47, 48, 63, 64, 100].map((pas) => rangDeLAccordAuPas(DEMO, pas))).toEqual([
-      0, 0, 1, 1, 2, 2, 0, 1,
-    ]);
   });
 });
 
