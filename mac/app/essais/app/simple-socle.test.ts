@@ -30,7 +30,16 @@ const AIDE = 'header [data-barre="aide"]';
 const ETROITE = 1250;
 
 describe('dans la galerie, devant un faux moteur', () => {
-  const DOSSIER = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app', `simple-socle-${process.pid}`);
+  // Pas le dossier de l'app de l'essai du bas (« simple-socle-<pid> »), qui le vide en se lançant.
+  const DOSSIER = join(
+    import.meta.dirname,
+    '..',
+    '..',
+    '..',
+    'build',
+    'essais-app',
+    `simple-socle-galerie-${process.pid}`,
+  );
   const RELEVE = join(import.meta.dirname, '..', '..', '..', 'build', 'simple-barre.txt');
   let g: GalerieOuverte;
 
