@@ -24,6 +24,7 @@
 #include "noyau/modules.h"
 #include "noyau/outils.h"
 #include "noyau/surech.h"
+#include "voix/enveloppes/longueur.h"
 #include "voix/modulation/mener.h"
 
 namespace atelier::voix {
@@ -81,6 +82,8 @@ private:
     modulation::Menes menes_;           // les réglages que la grille mène pour elle
     modulation::EtatsFils etats_;       // ce que chaque fil garde pour cette voix
     std::vector<const double*> vue_;    // les réglages tels que les voit cette voix
+    Longueur longueur_;                 // ampli.longueur : celle de sa note, que voient ses enveloppes
+    const double* longueur_menee_ = nullptr;    // celle de sa piste et de ses fils
     std::vector<double> g_, d_;         // HAUT_MAX
     std::vector<double> etage_;         // 2 × HAUT_MAX : pour l'écran, la somme des voix entières d'un unisson
     double hauteur_[LOT_MAX] = {};
