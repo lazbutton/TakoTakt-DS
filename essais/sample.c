@@ -912,6 +912,13 @@ static sample_t *sample_au_hasard(void)
         s->zones[z] = (sample_zone_t){ ech, tete, boucle, (uint8_t)au_hasard(128), (int8_t)((int)au_hasard(201) - 100),
                                        (uint8_t)(note > 127 ? 127 : note) };
     }
+    // Une table d'ondes, une fois sur deux si elle y tient, jusqu'à la dernière trame.
+    const uint32_t n = s->zones[0].tete + s->zones[0].boucle;
+    if (n >= SAMPLE_CYCLE_MIN && au_hasard(2))
+    {
+        s->nb_cycles = (uint16_t)(1 + au_hasard(n / SAMPLE_CYCLE_MIN < SAMPLE_CYCLES_MAX ? n / SAMPLE_CYCLE_MIN : SAMPLE_CYCLES_MAX));
+        s->cycle = (uint16_t)(n / s->nb_cycles < SAMPLE_CYCLE_MAX ? n / s->nb_cycles : SAMPLE_CYCLE_MAX);
+    }
     return s;
 }
 
@@ -925,10 +932,509 @@ static void liberer_sample(sample_t **s)
     *s = NULL;
 }
 
+// Le même sample, retourné par nous : ce que le lecteur à l'envers doit rendre. Avec
+// une boucle, elle seule (la tête ne s'entend pas), et assez de tours avant l'endroit
+// d'où l'on part pour ce que le lecteur fin regarde derrière lui.
+static sample_t retourne(const sample_t *s, uint32_t avant)
+{
+    const sample_zone_t *z = &s->zones[0];
+    const uint32_t n = z->tete + z->boucle, c = s->canaux, tours = z->boucle ? avant / z->boucle + 1 : 0;
+    const uint32_t tete = z->boucle ? tours * z->boucle : n, total = tete + z->boucle;
+    int16_t *ech = echantillons(total, (int)c);
+    for (uint32_t i = 0; i < total; i++)
+        for (uint32_t k = 0; k < c; k++)
+            ech[i * c + k] = z->ech[(n - 1 - (z->boucle ? i % z->boucle : i)) * c + k];
+    sample_t r = *s;
+    r.zones[0].ech = ech;
+    r.zones[0].tete = tete;
+    return r;
+}
+
+static void essai_envers(void)
+{
+    titre("à l'envers, un sample est le même retourné, à l'échantillon");
+    enum { BLOCS = 60 };
+    int differe = 0, pire = 0, finis = 0, tours = 0, fins = 0, vivantes = 0;
+    for (int g = 0; g < 500; g++)
+    {
+        const int canaux = 1 + (int)au_hasard(2), racine = 30 + (int)au_hasard(60), note = racine - 24 + (int)au_hasard(60);
+        const uint32_t boucle = au_hasard(2) ? 1 + (au_hasard(3) ? au_hasard(1500) : au_hasard(12)) : 0;
+        const uint32_t tete = boucle ? au_hasard(300) : 1 + au_hasard(3000);
+        int16_t *ech = echantillons(tete + boucle, canaux);
+        for (uint32_t i = 0; i < (tete + boucle) * (uint32_t)canaux; i++)
+            ech[i] = (int16_t)(au_hasard(40000) - 20000);
+        sample_t s = une_zone(ech, tete, boucle, canaux, racine);
+        s.frequence = au_hasard(2) ? SAMPLE_FREQ_DEMI : SAMPLE_FREQ_PLEINE;
+        s.zones[0].centiemes = (int8_t)((int)au_hasard(201) - 100);
+        sample_t r = retourne(&s, 200);
+        const bool fin = VOIX_EN_PLUS && au_hasard(2);
+        int voix[2];
+        for (int m = 0; m < 2; m++)
+        {
+            patch_t p = patch_neutre();
+            // La copie part de sa boucle ; Départ ne dit rien à l'envers.
+            p.p[P_MIX] = m || g % 3 == 0 ? DEPART_BOUCLE : 0;
+            preparer(&p);
+            synthe_processeur(fin ? PROC_HAUT : PROC_NORMAL);
+            synthe_sample(1, m ? &r : &s);
+            synthe_envers(1, !m);
+            synthe_note_on(1, note, 110);
+            rendre(BLOCS, m ? gb : ga, m ? db : da);
+            voix[m] = synthe_voix_actives();
+            tours += !m && boucle && tete + boucle < BLOCS * BLOC / 4;
+            synthe_sample(1, NULL);
+        }
+        int e = 0;
+        for (int i = 0; i < BLOCS * BLOC; i++)
+        {
+            e = abs(ga[i] - gb[i]) > e ? abs(ga[i] - gb[i]) : e;
+            e = abs(da[i] - db[i]) > e ? abs(da[i] - db[i]) : e;
+        }
+        // Le lecteur fin compte ses distances autrement près d'un bord (en
+        // flottants) : à deux unités près dans une boucle.
+        differe += e > (fin && boucle ? 2 : 0) || voix[0] != voix[1];
+        pire = e > pire ? e : pire;
+        finis += !boucle && !voix[0];
+        vivantes += boucle && voix[0];
+        fins += fin;
+        free(ech);
+        free((void *)(uintptr_t)r.zones[0].ech);
+    }
+    VERIFIER(!differe, "%d samples sur 500 ne sont pas les mêmes retournés (%d d'écart au pire)", differe, pire);
+    VERIFIER(finis > 50 && vivantes > 150 && tours > 50 && (!VOIX_EN_PLUS || fins > 150),
+             "l'essai ne passe que %d fins, %d boucles, %d tours, %d lectures fines", finis, vivantes, tours, fins);
+}
+
+static void essai_envers_notes(void)
+{
+    titre("un pas sur deux : le sens change à chaque note, un accord va ensemble");
+    int16_t *ech = echantillons(4000, 1);
+    for (int i = 0; i < 4000; i++)
+        ech[i] = (int16_t)(i - 2000);           // le sens s'y lit
+    sample_t s = une_zone(ech, 1000, 3000, 1, 60);
+    patch_t p = patch_neutre();
+    p.p[P_UNISSON] = 1;
+    preparer(&p);
+    synthe_sample(0, &s);
+    synthe_sample(1, &s);
+    int faux = 0;
+    synthe_envers(0, 2);
+    for (int k = 0; k < 6; k++)
+    {
+        synthe_note_on(0, 60 + k, 100);
+        synthe_note_on(0, 72 + k, 100);
+        synthe_note_on(1, 60, 100);             // une autre piste ne compte pas
+        synthe_envers(0, 2);                    // redit à chaque pas : rien ne change
+        if (k == 3)
+            synthe_muet(true);                  // le son ailleurs non plus
+        rendre(3, NULL, NULL);
+        synthe_muet(false);
+        int siennes = 0;
+        for (int i = 0; i < VOIX_MAX; i++)
+        {
+            const voix_t *v = &S.voix[i];
+            if (v->etat != VOIX_TENUE)
+                continue;
+            const bool ici = v->piste == 0;
+            siennes += ici;
+            faux += v->sens != (ici && (k & 1) ? SENS_ENVERS : SENS_ENDROIT);
+        }
+        faux += siennes != 4;                   // deux notes, deux voix chacune
+        synthe_note_off(0, 60 + k);
+        synthe_note_off(0, 72 + k);
+        synthe_note_off(1, 60);
+        rendre(60, NULL, NULL);
+    }
+    VERIFIER(!faux, "%d voix dans l'autre sens", faux);
+    // Tout relâché (l'arrêt) : la première note est de nouveau à l'endroit.
+    synthe_note_on(0, 60, 100);
+    rendre(2, NULL, NULL);
+    VERIFIER(S.voix[0].sens == SENS_ENDROIT, "la septième note, à l'envers");
+    for (int k = 0; k < 2; k++)
+    {
+        if (k)
+            synthe_silence();
+        else
+            synthe_relacher_tout();
+        rendre(60, NULL, NULL);
+        synthe_note_on(0, 60, 100);
+        rendre(2, NULL, NULL);
+        VERIFIER(S.voix[0].etat == VOIX_TENUE && S.voix[0].sens == SENS_ENDROIT, "après l'arrêt %d, à l'envers", k);
+    }
+    // Sous une note tenue, rien ne bouge ; la suivante prend le nouveau sens.
+    synthe_silence();
+    synthe_param(0, P_UNISSON, 0);
+    synthe_envers(0, 0);
+    synthe_note_on(0, 60, 100);
+    rendre(5, NULL, NULL);
+    synthe_envers(0, 1);
+    rendre(5, NULL, NULL);
+    VERIFIER(S.voix[0].sens == SENS_ENDROIT && S.voix[0].pos == 10 * BLOC, "la note tenue a changé de sens");
+    synthe_note_on(0, 60, 100);
+    rendre(1, NULL, NULL);
+    VERIFIER(S.voix[0].sens == SENS_ENVERS && S.voix[0].pos == BLOC && S.voix[0].fin_g < 2000, "la suivante n'est pas à l'envers");
+    // En legato, une note liée continue dans le même sens ; en mono, chacune change.
+    for (int m = JEU_MONO; m <= JEU_LEGATO; m++)
+    {
+        p.p[P_JEU] = (uint8_t)m;
+        preparer(&p);
+        synthe_sample(0, &s);
+        synthe_envers(0, 2);
+        synthe_note_on(0, 60, 100);
+        rendre(3, NULL, NULL);
+        synthe_note_on(0, 64, 100);
+        rendre(3, NULL, NULL);
+        VERIFIER(S.voix[0].sens == (m == JEU_MONO ? SENS_ENVERS : SENS_ENDROIT) && S.voix[1].sens == S.voix[0].sens,
+                 "jeu %d : la seconde note dans le sens %d", m, S.voix[0].sens);
+    }
+    // Un seul instrument : le sens est celui de la piste 0, comme le sample.
+    p.p[P_JEU] = JEU_POLY;
+    preparer(&p);
+    synthe_sample(0, &s);
+    synthe_envers(0, 1);
+    synthe_solo(true);
+    synthe_note_on(2, 60, 100);
+    VERIFIER(S.voix[0].sens == SENS_ENVERS, "un seul instrument : la piste 2 ne suit pas le sens de la première");
+    synthe_solo(false);
+    synthe_sample(0, NULL);
+    synthe_sample(1, NULL);
+    free(ech);
+
+    // Sans boucle, elle finit au même bloc et avance pareil quand le son est ailleurs.
+    int autres = 0;
+    for (int g = 0; g < 200; g++)
+    {
+        const int n = 40 + (int)au_hasard(3000), note = 48 + (int)au_hasard(30);
+        const uint32_t boucle = g & 1 ? 1 + au_hasard(500) : 0;
+        ech = echantillons((uint32_t)n + boucle, 1);
+        memset(ech, 0, ((size_t)n + boucle) * sizeof(int16_t));
+        s = une_zone(ech, (uint32_t)n, boucle, 1, 60);
+        uint32_t place[2][100];
+        p = patch_neutre();
+        for (int muet = 0; muet < 2; muet++)
+        {
+            preparer(&p);
+            synthe_sample(0, &s);
+            synthe_envers(0, 1);
+            synthe_note_on(0, note, 100);
+            synthe_muet(muet);
+            for (int b = 0; b < 100; b++)
+            {
+                rendre(1, NULL, NULL);
+                // (Dans une boucle, la place se ramène au bloc d'après.)
+                place[muet][b] = !synthe_voix_actives() ? UINT32_MAX : boucle ? S.voix[0].pos % boucle : S.voix[0].pos;
+            }
+            synthe_muet(false);
+        }
+        autres += memcmp(place[0], place[1], sizeof(place[0])) != 0;
+        synthe_sample(0, NULL);
+        free(ech);
+    }
+    VERIFIER(!autres, "son ailleurs : %d sur 200 n'avancent pas pareil à l'envers", autres);
+}
+
+// Une table d'ondes : le bloc d'un nuage, mis en LECTURE_TABLE.
+static void en_table(int piste, uint8_t b[GRAIN_OCTETS], int place)
+{
+    grain_defaut(b);
+    b[G_LECTURE] = LECTURE_TABLE;
+    b[G_PLACE] = (uint8_t)place;
+    synthe_grain(piste, b);
+}
+
+// nb cycles : un sinus d'abord, un carré (ses quinze premiers harmoniques) à la fin.
+static sample_t une_table(int cycle, int nb, int canaux)
+{
+    int16_t *ech = echantillons((uint32_t)(cycle * nb), canaux);
+    for (int k = 0; k < nb; k++)
+        for (int i = 0; i < cycle; i++)
+        {
+            double w = 2 * M_PI * i / cycle, x = sin(w), part = nb > 1 ? k / (nb - 1.0) : 0;
+            for (int h = 3; h < 16 && 2 * h < cycle; h += 2)
+                x += part * sin(h * w) / h;
+            for (int c = 0; c < canaux; c++)
+                ech[(k * cycle + i) * canaux + c] = (int16_t)lround((c ? -14000 : 20000) * x);
+        }
+    sample_t s = une_zone(ech, (uint32_t)(cycle * nb), 0, canaux, 60);
+    s.cycle = (uint16_t)cycle;
+    s.nb_cycles = (uint16_t)nb;
+    return s;
+}
+
+static void essai_table(void)
+{
+    titre("une table d'ondes : un cycle est une boucle, entre deux elle les mêle");
+    enum { BLOCS = 60 };
+    uint8_t b[GRAIN_OCTETS];
+    int differe = 0, pire = 0;
+    for (int g = 0; g < 400; g++)
+    {
+        // Du bruit, pour que chaque trame compte ; la place au premier cycle, au
+        // dernier, ou n'importe où. La copie : ce cycle-là, cuit par nous, en boucle.
+        const int canaux = 1 + (int)au_hasard(2), nb = 1 + (int)au_hasard(6);
+        const int cycle = au_hasard(3) ? 8 + (int)au_hasard(300) : 256, place = g % 3 ? (g % 3 == 1 ? 0 : 127) : (int)au_hasard(128);
+        const int racine = 30 + (int)au_hasard(60), note = racine - 24 + (int)au_hasard(60);
+        const int reste = (int)au_hasard(50), tours = 300 / cycle + 1;
+        int16_t *ech = echantillons((uint32_t)(cycle * nb + reste), canaux), *un = echantillons((uint32_t)(cycle * (tours + 1)), canaux);
+        for (int i = 0; i < (cycle * nb + reste) * canaux; i++)
+            ech[i] = (int16_t)(au_hasard(40000) - 20000);
+        const int32_t la = (int32_t)(((int64_t)(place * 32768 / 127) * ((nb - 1) << 16)) >> 15), k = la >> 16;
+        for (int i = 0; i < cycle * (tours + 1) * canaux; i++)
+        {
+            const int j = i % (cycle * canaux), a = ech[k * cycle * canaux + j];
+            const int voisin = k + 1 < nb ? ech[(k + 1) * cycle * canaux + j] : a;
+            un[i] = (int16_t)lround(a + (voisin - a) * ((la & 0xFFFF) / 65536.0));
+        }
+        sample_t s = une_zone(ech, (uint32_t)(cycle * nb + reste), 0, canaux, racine);
+        s.cycle = (uint16_t)cycle;
+        s.nb_cycles = (uint16_t)nb;
+        sample_t u = une_zone(un, (uint32_t)(cycle * tours), (uint32_t)cycle, canaux, racine);
+        const bool fin = VOIX_EN_PLUS && au_hasard(2);
+        for (int m = 0; m < 2; m++)
+        {
+            patch_t p = patch_neutre();
+            p.p[P_MIX] = m ? DEPART_BOUCLE : 0;
+            preparer(&p);
+            synthe_processeur(fin ? PROC_HAUT : PROC_NORMAL);
+            synthe_sample(2, m ? &u : &s);
+            if (!m)
+                en_table(2, b, place);
+            synthe_note_on(2, note, 110);
+            rendre(BLOCS, m ? gb : ga, m ? db : da);
+            VERIFIER(synthe_voix_actives() == 1, "graine %d : la table finit", g);
+            synthe_sample(2, NULL);
+        }
+        int e = 0;
+        for (int i = 0; i < BLOCS * BLOC; i++)
+        {
+            e = abs(ga[i] - gb[i]) > e ? abs(ga[i] - gb[i]) : e;
+            e = abs(da[i] - db[i]) > e ? abs(da[i] - db[i]) : e;
+        }
+        // Au bit près sur un cycle ; entre deux, les arrondis du mélange ; au
+        // calcul fin, ceux des flottants.
+        differe += e > ((la & 0xFFFF) ? 3 : fin ? 2 : 0);
+        pire = e > pire ? e : pire;
+        free(ech);
+        free(un);
+    }
+    VERIFIER(!differe, "%d tables sur 400 ne sont pas le cycle qu'on attend (%d d'écart au pire)", differe, pire);
+
+    titre("une table passe du sinus au carré sans marche");
+    static const int NBS[] = { 2, 5, 64 };
+    for (int cas = 0; cas < 12; cas++)
+    {
+        const int canaux = 1 + (cas & 1), nb = NBS[cas / 4];
+        sample_t s = une_table(256, nb, canaux);
+        patch_t p = patch_neutre();
+        preparer(&p);
+        synthe_processeur(cas & 2 ? PROC_HAUT : PROC_NORMAL);
+        synthe_sample(0, &s);
+        en_table(0, b, 127);
+        synthe_note_on(0, 60, 100);
+        rendre(300, NULL, NULL);
+        rendre(100, ga, da);
+        const int carre = plus_grand_pas(ga, 100 * BLOC), carre_d = plus_grand_pas(da, 100 * BLOC);
+        // La place saute d'un bord à l'autre, puis n'importe où, à des instants quelconques.
+        int n = 0, vus = 0;
+        for (int k = 0; k < 40; k++)
+        {
+            b[G_PLACE] = (uint8_t)(k < 20 ? (k & 1) * 127 : (int)au_hasard(128));
+            synthe_grain(0, b);
+            const int blocs = 3 + (int)au_hasard(20);
+            rendre(blocs, ga + n * BLOC, da + n * BLOC);
+            n += blocs;
+            vus += S.voix[0].cycle >= 0 && S.voix[0].cycle <= (nb - 1) << 16 && S.voix[0].pos < 256;
+        }
+        const int pas = plus_grand_pas(ga, n * BLOC), pas_d = plus_grand_pas(da, n * BLOC);
+        // (Entre deux cycles voisins, ce que la place ajoute à la pente : un quart
+        // de l'écart de la table par bloc.)
+        VERIFIER(vus == 40 && carre > 200 && pas < carre + carre / 8 && pas_d < carre_d + carre_d / 8,
+                 "%d cycles, %d canaux : un pas de %d et %d, le carré tenu en fait %d et %d", nb, canaux, pas, pas_d, carre, carre_d);
+        synthe_sample(0, NULL);
+        free((void *)(uintptr_t)s.zones[0].ech);
+    }
+}
+
+// Où en est la table d'une piste, en part de sa course.
+static double place_vue(int piste)
+{
+    int grains;
+    const int t = synthe_grain_tete(piste, &grains);
+    return grains ? -2 : t / 65535.0;
+}
+
+static bool vers(double a, double b)
+{
+    return fabs(a - b) < 0.003;
+}
+
+static void essai_table_place(void)
+{
+    titre("la place dans la table : le bloc, le LFO, l'enveloppe, la vélocité, le doigt, la note, le gel");
+    sample_t s = une_table(64, 9, 1);
+    uint8_t b[GRAIN_OCTETS];
+    patch_t p = patch_neutre();
+    p.p[P_LFO_FORME] = LFO_CARRE;
+    p.p[P_LFO_VITESSE] = 40;
+    p.p[P_FA] = 80;
+    preparer(&p);
+    synthe_sample(0, &s);
+    en_table(0, b, 64);
+    VERIFIER(synthe_grain_tete(0, NULL) == -1, "une tête sans note");
+    synthe_note_on(0, 60, 64);
+    rendre(1, NULL, NULL);
+    VERIFIER(vers(place_vue(0), 64 / 127.0), "au premier bloc, la place %.3f", place_vue(0));
+    // Le bloc change sous la note : elle y va, en quelques millisecondes, sans jamais dépasser.
+    b[G_PLACE] = 100;
+    synthe_grain(0, b);
+    rendre(1, NULL, NULL);
+    const double quart = place_vue(0);
+    rendre(40, NULL, NULL);
+    VERIFIER(vers(quart, (64 + 36 / 4.0) / 127) && vers(place_vue(0), 100 / 127.0), "de 64 à 100 : %.3f puis %.3f", quart,
+             place_vue(0));
+    // Les poussées : les mêmes que pour un nuage (essai_synthe de grain.c).
+    for (int cas = 0; cas < 4; cas++)
+    {
+        synthe_silence();
+        en_table(0, b, 64);
+        if (cas < 2)
+            b[G_LFO_PLACE] = cas ? 127 : 96;
+        else
+            b[cas == 2 ? G_ENV_PLACE : G_VEL_PLACE] = cas == 2 ? 96 : 0;
+        synthe_grain(0, b);
+        synthe_note_on(0, 60, cas == 3 ? 127 : 64);
+        double mini = 1, maxi = 0, premiere = 0;
+        for (int k = 0; k < 3000; k++)
+        {
+            rendre(1, NULL, NULL);
+            const double h = place_vue(0);
+            premiere = k ? premiere : h;
+            mini = h < mini ? h : mini;
+            maxi = h > maxi ? h : maxi;
+        }
+        const double c = 64 / 127.0;
+        const bool bon = cas == 0   ? vers(maxi, c + 32 / 126.0) && vers(mini, c - 32 / 126.0)
+                         : cas == 1 ? maxi > 0.997 && mini < 0.005
+                         : cas == 2 ? premiere < c + 0.02 && maxi > 0.997
+                                    : maxi < 0.001;
+        VERIFIER(bon, "poussée %d : la place de %.3f à %.3f (d'abord %.3f)", cas, mini, maxi, premiere);
+    }
+    // Le doigt l'emporte, sans ce qui pousse ; levé, la place revient. Le gel la tient.
+    synthe_silence();
+    en_table(0, b, 20);
+    b[G_LFO_PLACE] = 90;
+    synthe_grain(0, b);
+    synthe_note_on(0, 60, 64);
+    synthe_grain_geste(0, 110, -1, -1);
+    rendre(60, NULL, NULL);
+    const double doigt = place_vue(0);
+    rendre(500, NULL, NULL);
+    VERIFIER(vers(doigt, 110 / 127.0) && place_vue(0) == doigt, "sous le doigt : %.3f, puis %.3f", doigt, place_vue(0));
+    synthe_grain_geste(0, -1, -1, 1);
+    rendre(500, NULL, NULL);
+    VERIFIER(place_vue(0) == doigt, "gelée, la place va de %.3f à %.3f", doigt, place_vue(0));
+    synthe_grain_geste(0, -1, -1, -1);
+    b[G_LFO_PLACE] = 64;
+    synthe_grain(0, b);
+    rendre(60, NULL, NULL);
+    VERIFIER(vers(place_vue(0), 20 / 127.0), "le doigt levé : %.3f", place_vue(0));
+    b[G_GEL] = 1;
+    b[G_PLACE] = 90;
+    synthe_grain(0, b);
+    rendre(60, NULL, NULL);
+    VERIFIER(vers(place_vue(0), 20 / 127.0), "le gel du bloc laisse aller la place à %.3f", place_vue(0));
+    b[G_GEL] = 0;
+    // La place d'une note, à elle jusqu'à sa fin.
+    synthe_grain(0, b);
+    synthe_silence();
+    synthe_grain_place(0, 30);
+    synthe_note_on(0, 60, 64);
+    synthe_grain_place(0, -1);
+    rendre(3, NULL, NULL);
+    const double sienne = place_vue(0);
+    synthe_note_on(0, 64, 64);
+    rendre(3, NULL, NULL);
+    VERIFIER(vers(sienne, 30 / 127.0) && vers(place_vue(0), 90 / 127.0) && vers(S.voix[0].cycle / (8 * 65536.0), 30 / 127.0),
+             "la place d'une note : %.3f, la suivante %.3f", sienne, place_vue(0));
+    // Le son ailleurs : le cycle tourne comme si, à la même vitesse.
+    uint32_t pos[2];
+    for (int muet = 0; muet < 2; muet++)
+    {
+        synthe_silence();
+        synthe_note_on(0, 67, 64);
+        synthe_muet(muet);
+        rendre(77, NULL, NULL);
+        pos[muet] = S.voix[0].pos << 16 | S.voix[0].frac;
+        synthe_muet(false);
+        rendre(2, NULL, NULL);
+        VERIFIER(vers(place_vue(0), 90 / 127.0), "après le silence, la place %.3f", place_vue(0));
+    }
+    VERIFIER(pos[0] == pos[1], "son ailleurs : le cycle à %x au lieu de %x", pos[1], pos[0]);
+
+    // L'unisson part de places différentes ; la première voix, du début.
+    p.p[P_UNISSON] = 2;
+    preparer(&p);
+    synthe_sample(0, &s);
+    en_table(0, b, 0);
+    synthe_note_on(0, 60, 64);
+    VERIFIER(!S.voix[0].pos && S.voix[1].pos < 64 && S.voix[2].pos < 64 && S.voix[1].pos != S.voix[2].pos,
+             "unisson : %u, %u, %u", S.voix[0].pos, S.voix[1].pos, S.voix[2].pos);
+
+    // Ce qui n'est pas une table se lit d'un trait, et la DS joue un nuage d'un trait.
+    p = patch_neutre();
+    sample_t sans = s;
+    sans.cycle = sans.nb_cycles = 0;
+    for (int m = 0; m < 3; m++)
+    {
+        preparer(&p);
+        synthe_sample(0, &sans);
+        if (m)
+        {
+            en_table(0, b, 77);
+            b[G_LECTURE] = m == 2 && !MACHINE_FORTE ? LECTURE_GRAINS : LECTURE_TABLE;
+            synthe_grain(0, b);
+        }
+        synthe_note_on(0, 55, 100);
+        rendre(30, m ? gb : ga, m ? db : da);
+        VERIFIER(!m || !memcmp(ga, gb, 30 * BLOC * sizeof(int16_t)), "cas %d : pas le trait", m);
+    }
+
+    // Changer de lecture, de table ou de sens sous une note ne claque pas.
+    sample_t t = une_table(200, 3, 2), *autre = grave(1, 0.3, 800, 100);
+    preparer(&p);
+    synthe_processeur(PROC_HAUT);
+    synthe_sample(0, &t);
+    en_table(0, b, 127);
+    synthe_note_on(0, 60, 100);
+    rendre(300, NULL, NULL);
+    rendre(100, ga, da);
+    const int tenu = plus_grand_pas(ga, 100 * BLOC);
+    int n = 0;
+    for (int k = 0; k < 40; k++)
+    {
+        switch (k % 5)
+        {
+            case 0: synthe_grain(0, NULL); break;
+            case 1: synthe_grain(0, b); break;
+            case 2: synthe_sample(0, autre); break;
+            case 3: synthe_sample(0, &t); break;
+            default: synthe_envers(0, k & 1); synthe_note_on(0, 60, 100); break;
+        }
+        rendre(20, ga + n * BLOC, da + n * BLOC);
+        n += 20;
+    }
+    VERIFIER(plus_grand_pas(ga, n * BLOC) < tenu * 3 / 2 && synthe_voix_actives() == 1, "un pas de %d (la table tenue : %d), %d voix",
+             plus_grand_pas(ga, n * BLOC), tenu, synthe_voix_actives());
+    synthe_sample(0, NULL);
+    rendre_a_la_memoire(autre);
+    free((void *)(uintptr_t)t.zones[0].ech);
+    free((void *)(uintptr_t)s.zones[0].ech);
+}
+
 static void essai_hasard(int graines)
 {
     titre("au hasard : rien n'est lu hors des échantillons");
-    int dehors = 0, lues = 0, finies = 0, bavardes = 0;
+    int dehors = 0, lues = 0, finies = 0, bavardes = 0, envers = 0, tables = 0;
     synthe_init();
     for (int g = 0; g < graines; g++)
     {
@@ -950,7 +1456,7 @@ static void essai_hasard(int graines)
         for (int b = 0; b < 90; b++)
         {
             int t = (int)au_hasard(NB_PISTES);
-            switch (au_hasard(12))
+            switch (au_hasard(15))
             {
                 case 0: case 1: case 2: case 3:
                     synthe_note_on(t, (int)au_hasard(128), 1 + (int)au_hasard(127));
@@ -980,6 +1486,20 @@ static void essai_hasard(int graines)
                 case 10:
                     synthe_limiter_voix(1 + (int)au_hasard(VOIX_MAX));
                     break;
+                case 11:
+                    synthe_envers(t, (int)au_hasard(3));
+                    break;
+                case 12: case 13:
+                {
+                    uint8_t bloc[GRAIN_OCTETS];
+                    for (int i = 0; i < GRAIN_OCTETS; i++)
+                        bloc[i] = (uint8_t)au_hasard(128);
+                    bloc[G_LECTURE] = au_hasard(4) ? LECTURE_TABLE : (uint8_t)au_hasard(MACHINE_FORTE ? 3 : 2);
+                    synthe_grain(t, bloc);
+                    synthe_grain_place(t, (int)au_hasard(256) - 128);
+                    synthe_grain_geste(t, (int)au_hasard(512) - 384, -1, (int)au_hasard(3) - 1);
+                    break;
+                }
                 default:
                     if (!au_hasard(6))
                         synthe_silence();
@@ -995,12 +1515,18 @@ static void essai_hasard(int graines)
                     continue;
                 }
                 finies += v->zone == ZONE_FINIE;
+                envers += v->zone && v->sens == SENS_ENVERS;
                 if (!v->zone || v->zone == ZONE_FINIE)
                     continue;
                 const sample_t *s = &son_de(v->piste)->sample;
                 lues++;
                 if (v->zone > s->nb_zones || v->frac > 65535)
                     dehors++;
+                else if (v->sens == SENS_TABLE)
+                {
+                    tables++;
+                    dehors += !s->cycle || v->zone != 1 || v->pos >= s->cycle || v->cycle > cycle_dernier(s);
+                }
                 else if (s->zones[v->zone - 1].boucle)
                     dehors += v->pos >= s->zones[v->zone - 1].tete + s->zones[v->zone - 1].boucle + 1700;
             }
@@ -1020,7 +1546,9 @@ static void essai_hasard(int graines)
     VERIFIER(!dehors, "%d voix hors de leur zone", dehors);
     VERIFIER(!bavardes, "%d graines gardent une voix", bavardes);
     VERIFIER(lues > graines * 50 && finies > graines, "l'essai lit trop peu : %d blocs de sample, %d finis", lues, finies);
-    printf("  %d graines, %d voix de sample regardées, %d à leur fin\n", graines, lues, finies);
+    VERIFIER(envers > graines * 5 && tables > graines * 5, "l'essai lit trop peu : %d à l'envers, %d en table", envers, tables);
+    printf("  %d graines, %d voix de sample regardées, %d à leur fin, %d à l'envers, %d en table\n", graines, lues, finies,
+           envers, tables);
 }
 
 int main(int argc, char **argv)
@@ -1036,6 +1564,10 @@ int main(int argc, char **argv)
     essai_stereo();
     essai_sans_clic();
     essai_refus();
+    essai_envers();
+    essai_envers_notes();
+    essai_table();
+    essai_table_place();
     essai_hasard(argc > 1 ? atoi(argv[1]) : 2000);
     printf("%d vérifications, %d échecs\n", essais, echecs);
     return echecs != 0;

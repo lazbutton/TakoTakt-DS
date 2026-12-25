@@ -60,6 +60,12 @@ enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, COTE_STEREO_G, COTE_STEREO_D, NB_C
 // d'une source à l'autre, ou d'une place du sample à une autre. RACCORD_NEUF :
 // l'écart se prend au prochain bloc.
 #define RACCORD_NEUF 16
+// voix_t.sens : comment la voix lit sa zone, pris à sa note. D'un trait, de sa
+// première trame ; d'un trait, de sa dernière (synthe_envers) ; un cycle de sa table
+// d'ondes, relu sans fin (LECTURE_TABLE). Une voix en nuage ne le regarde pas.
+enum { SENS_ENDROIT, SENS_ENVERS, SENS_TABLE };
+// voix_t.cycle : la place dans la table se prend d'un coup au prochain bloc.
+#define CYCLE_NEUF (-1)
 #else
 enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, NB_COTES };
 #define NB_COTES_MONO NB_COTES
@@ -79,6 +85,9 @@ typedef struct
     uint8_t uni;            // rang dans l'unisson de la note
     uint8_t cote;
     uint8_t coupee;         // éteinte par le garde-fou : silence en un bloc
+#if SAMPLES
+    int8_t nuage_place;     // la place de sa note, dans le nuage ou la table (−1 : celle du bloc)
+#endif
     uint32_t age;
     int32_t hauteur;        // demi-tons × 256 (glisse comprise)
     int32_t cible;
@@ -87,6 +96,9 @@ typedef struct
     int32_t ic1, ic2;       // états du filtre
     int32_t env_a, env_f;   // niveaux des enveloppes, Q24
     uint8_t etape_a, etape_f;
+#if SAMPLES
+    uint8_t sens;           // SENS_… (rangé ici, il ne prend rien à la mémoire rapide)
+#endif
     int32_t gain;           // gain du bloc précédent, Q15
     int32_t indice;         // indice de FM du bloc précédent
     uint32_t bruit;
@@ -112,20 +124,21 @@ typedef struct
     int32_t decim[DECIM_L - 1];     // le calcul fin : ce que le filtre demi-bande garde du bloc d'avant
 #endif
 #if SAMPLES
-    // La lecture d'un sample : 40 octets de mémoire rapide par voix.
+    // La lecture d'un sample : 44 octets de mémoire rapide par voix.
     uint8_t zone;           // 0 : les oscillateurs ; sinon voir ZONE_FINIE
     uint8_t stereo;         // elle sort par COTE_STEREO_G et _D, jusqu'à ce qu'elle se libère
     uint8_t raccord;        // voir RACCORD_NEUF
-    uint32_t pos, frac;     // la place dans la zone : la trame, et sa fraction en Q16
+    uint32_t pos, frac;     // la place dans la zone : la trame (à l'envers, comptée depuis la fin ; dans
+                            // une table, celle du cycle), et sa fraction en Q16
     uint32_t pas;           // l'avance par trame du son, Q16 (0 : à calculer)
     int32_t fin_g, fin_d;   // ce que la source a donné en dernier
     int32_t saut_g, saut_d; // l'écart que le raccord résorbe, Q8
     int32_t ic1_d, ic2_d;   // les états du filtre à droite
+    int32_t cycle;          // une table d'ondes : le cycle entendu, Q16, entre deux voisins ; ou CYCLE_NEUF
 #endif
 #if AVEC_GRAINS
     uint8_t nuage;          // elle lit sa zone par grains (S.nuages, à son rang)
     uint8_t nuage_entre;    // elle rejoint celui de sa piste : un grain tout de suite
-    int8_t nuage_place;     // la place de sa note (−1 : celle du bloc)
 #endif
 } voix_t;
 
@@ -189,15 +202,18 @@ typedef struct
 #if SAMPLES
     sample_t sample;        // nb_zones à 0 : les oscillateurs
     int32_t etale, etale_avant;     // l'étalement de l'unisson entendu dans ce bloc et le précédent, sur 16 384
+    uint8_t grain[GRAIN_OCTETS];    // le bloc de son nuage, borné (la DS y lit la place dans une table)
+    uint8_t envers;         // synthe_envers : 0 à l'endroit, 1 à l'envers, 2 un pas sur deux
+    // De la piste elle-même, même sous un seul instrument (son_de).
+    uint8_t envers_tour;    // un pas sur deux : le sens de sa dernière note
+    int8_t geste_place, geste_taille, geste_gel;    // synthe_grain_geste
+    int8_t place_suivante;                          // synthe_grain_place
 #endif
 #if AVEC_GRAINS
-    uint8_t grain[GRAIN_OCTETS];    // le bloc de son nuage, borné
     sample_t sample2;               // nb_zones à 0 : aucun
     uint32_t boucle_trames;         // synthe_grain_boucle
     int boucle_pas;
-    // De la piste elle-même, même sous un seul instrument (son_de).
-    int8_t geste_place, geste_taille, geste_gel;    // synthe_grain_geste
-    int8_t place_suivante;                          // synthe_grain_place
+    // De la piste elle-même, elles aussi.
     int8_t tete_place;      // un seul nuage pour la piste : sa place, donnée par la dernière note qui en avait une
     grain_tete_t tete;      // et sa tête, que ses voix se partagent
 #endif
@@ -384,6 +400,14 @@ static inline void oublier_source(voix_t *v)
 #if AVEC_GRAINS
     v->nuage = 0;
 #endif
+}
+#endif
+
+#if SAMPLES
+// Le dernier cycle de la table d'un sample, comme voix_t.cycle.
+static inline int32_t cycle_dernier(const sample_t *s)
+{
+    return (int32_t)(s->nb_cycles - 1) << 16;
 }
 #endif
 

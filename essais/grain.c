@@ -1481,6 +1481,105 @@ static void essai_synthe(void)
 }
 
 // Tout le synthé au hasard, sous les gardes.
+// La table d'ondes au processeur maximum : ce que la DS en joue, et ses places, sont
+// dans sample.c ; ici, la lecture fine et le passage d'une lecture à l'autre.
+static void essai_table(void)
+{
+    titre("dans le synthé : une table d'ondes, lue finement, ne se replie pas");
+    // Quatre cycles d'une scie, de plus en plus d'harmoniques (31 à 127).
+    enum { CYCLE = 256, NB = 4 };
+    int16_t *ech = malloc(CYCLE * NB * sizeof(int16_t));
+    for (int k = 0; k < NB; k++)
+        for (int i = 0; i < CYCLE; i++)
+        {
+            double x = 0;
+            for (int h = 1; h < 32 * (k + 1); h++)
+                x += sin(2 * M_PI * h * i / CYCLE) / h;
+            ech[k * CYCLE + i] = (int16_t)lround(9000 * x);
+        }
+    sample_t s = zone_unique(ech, CYCLE * NB, 0, 1);
+    s.cycle = CYCLE;
+    s.nb_cycles = NB;
+    patch_t p = patch_neutre();
+    p.p[P_VOLUME] = 60;
+    uint8_t b[GRAIN_OCTETS];
+    grain_defaut(b);
+    b[G_LECTURE] = LECTURE_TABLE;
+    b[G_PLACE] = 127;
+    double replis[2];
+    for (int fin = 0; fin < 2; fin++)
+    {
+        preparer(&p);
+        synthe_processeur(fin ? PROC_MAX : PROC_NORMAL);
+        synthe_sample(0, &s);
+        synthe_grain(0, b);
+        synthe_note_on(0, 60 + 31, 100);        // presque six trames par trame
+        jouer(200, NULL, NULL);
+        jouer(SPECTRE / BLOC, ga, da);
+        const double f = S.voix[0].pas / 65536.0 * FREQ / CYCLE;
+        spectre(ga);
+        double justes = 0, tout = bande(20, 16300);
+        for (int h = 1; h * f < 16300; h++)
+            justes += bande(h * f - 4, h * f + 4);
+        replis[fin] = 10 * log10((tout - justes) / tout);
+        double un = bande(f - 4, f + 4), trois = bande(3 * f - 4, 3 * f + 4);
+        VERIFIER(fabs(10 * log10(trois / un) + 20 * log10(3)) < 0.7, "le troisième harmonique à %.1f dB", 10 * log10(trois / un));
+    }
+    printf("  le repliement à 31 demi-tons : %.1f dB, contre %.1f par la droite de la DS\n", replis[1], replis[0]);
+    VERIFIER(replis[1] < -55 && replis[0] > replis[1] + 20, "le repliement à %.1f dB (%.1f sur la DS)", replis[1], replis[0]);
+
+    titre("dans le synthé : d'un trait, par grains, en table, dans tous les ordres, sans clic");
+    onde_freq = FREQ / CYCLE;
+    int16_t *doux = faire(sinus, CYCLE * 200, 1);
+    s = zone_unique(doux, CYCLE * 100, CYCLE * 100, 1);
+    s.cycle = CYCLE;
+    s.nb_cycles = 64;
+    double pas[2];
+    p = patch_neutre();
+    for (int m = 0; m < 2; m++)
+    {
+        static const uint8_t ORDRE[] = { 2, 1, 0, 2, 0, 1, 2, 2 };
+        preparer(&p);
+        synthe_sample(0, &s);
+        synthe_note_on(0, 72, 100);
+        jouer(100, NULL, NULL);
+        int faux = 0;
+        for (int k = 0; k < 24; k++)
+        {
+            b[G_LECTURE] = m ? ORDRE[k % 8] : LECTURE_TRAIT;
+            b[G_PLACE] = (uint8_t)au_hasard(128);
+            synthe_grain(0, b);
+            jouer(30, ga + k * 30 * BLOC, da + k * 30 * BLOC);
+            const voix_t *v = &S.voix[0];
+            int grains, tete = synthe_grain_tete(0, &grains);
+            faux += en_nuage(v) != (b[G_LECTURE] == LECTURE_GRAINS) || (grains > 0) != en_nuage(v)
+                    || (tete >= 0) != (b[G_LECTURE] != LECTURE_TRAIT)
+                    || (!en_nuage(v) && (v->sens == SENS_TABLE) != (b[G_LECTURE] == LECTURE_TABLE));
+        }
+        VERIFIER(!faux, "%d fois une autre lecture que celle du bloc", faux);
+        pas[m] = saut_max(ga, 24 * 30 * BLOC);
+    }
+    VOIR("  le plus grand pas : %.0f d'un trait, %.0f en changeant\n", pas[0], pas[1]);
+    VERIFIER(pas[1] < 2.2 * pas[0], "changer de lecture claque : un pas de %.0f, %.0f sans", pas[1], pas[0]);
+    // Un nuage ne connaît pas l'envers de la piste : c'est G_ENVERS qui le dit.
+    static float g1[SECONDE];
+    grain_defaut(b);
+    for (int m = 0; m < 2; m++)
+    {
+        preparer(&p);
+        synthe_sample(0, &s);
+        synthe_grain(0, b);
+        synthe_envers(0, m);
+        synthe_note_on(0, 64, 100);
+        jouer(200, m ? ga : g1, NULL);
+    }
+    VERIFIER(!memcmp(ga, g1, 200 * BLOC * sizeof(float)), "l'envers d'une piste change son nuage");
+    synthe_silence();
+    synthe_sample(0, NULL);
+    free(ech);
+    free(doux);
+}
+
 static void essai_synthe_hasard(int graines)
 {
     titre("dans le synthé, au hasard : notes, gestes, samples libérés, nuages changés");
@@ -1510,6 +1609,11 @@ static void essai_synthe_hasard(int graines)
                     int16_t *e = faire(phrase, n, canaux);
                     sample_t s = zone_unique(e, n - boucle, boucle, canaux);
                     s.zones[0].racine = (uint8_t)au_hasard(128);
+                    if (n >= SAMPLE_CYCLE_MIN && au_hasard(2))
+                    {
+                        s.cycle = (uint16_t)(SAMPLE_CYCLE_MIN + au_hasard((n < SAMPLE_CYCLE_MAX ? n : SAMPLE_CYCLE_MAX) - SAMPLE_CYCLE_MIN + 1));
+                        s.nb_cycles = (uint16_t)(n / s.cycle < SAMPLE_CYCLES_MAX ? n / s.cycle : SAMPLE_CYCLES_MAX);
+                    }
                     if (au_hasard(5) == 0)
                     {
                         free(e);
@@ -1530,7 +1634,10 @@ static void essai_synthe_hasard(int graines)
                     grain_prereglage((int)au_hasard(NB_NUAGES), memset(b, 0, sizeof(b)));
                     for (int i = 0; i < 8; i++)
                         b[au_hasard(GRAIN_OCTETS)] = (uint8_t)au_hasard(256);
+                    if (!au_hasard(3))
+                        b[G_LECTURE] = LECTURE_TABLE;
                     synthe_grain(t, au_hasard(8) ? b : NULL);
+                    synthe_envers(t, (int)au_hasard(3));
                     break;
                 }
                 case 4:
@@ -1649,10 +1756,13 @@ static void mesurer_cout(void)
     // Le synthé entier.
     sample_t s = zone_unique(ech, 2 * SECONDE, 0, 1);
     patch_t p = patch_neutre();
-    for (int m = 0; m < 4; m++)
+    s.cycle = 256;
+    s.nb_cycles = 64;
+    for (int m = 0; m < 5; m++)
     {
         static const char *const NOMS[] = { "huit notes d'un trait", "huit notes, le nuage de départ", "huit notes, Nappe",
-                                            "huit notes épaisses, au plafond des grains" };
+                                            "huit notes épaisses, au plafond des grains",
+                                            "huit notes en table d'ondes" };
         preparer(&p);
         synthe_sample(0, &s);
         uint8_t b[GRAIN_OCTETS] = { 0 };
@@ -1666,6 +1776,8 @@ static void mesurer_cout(void)
             b[G_TAILLE] = b[G_DENSITE] = 127;
             b[G_D_PLACE] = b[G_D_HAUTEUR] = 60;
         }
+        if (m == 4)
+            b[G_LECTURE] = LECTURE_TABLE;
         synthe_grain(0, b);
         for (int n = 0; n < 8; n++)
             synthe_note_on(0, 50 + 3 * n, 100);
@@ -1719,6 +1831,7 @@ int main(int argc, char **argv)
     essai_anneau();
     essai_bornes(graines);
     essai_synthe();
+    essai_table();
     essai_synthe_hasard(graines / 10);
     printf("%d vérifications, %d échecs\n", essais, echecs);
     return echecs ? 1 : 0;
