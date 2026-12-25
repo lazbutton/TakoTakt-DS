@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { reglage } from '../../src/gen/registre';
 import { CADRE } from '../../src/interface/textes/cadre';
-import { FENETRE } from '../../src/interface/textes/fenetre';
 import { SONOTHEQUE as T } from '../../src/interface/textes/sonotheque';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { CARACTERES, FAMILLES, lireIndex, valeurDe, type Caractere } from '../../src/modele';
@@ -44,9 +43,9 @@ afterEach(toutFermer);
 async function ouvrir(nom: string, depart: Omit<Depart, 'projet'> = {}): Promise<Grille> {
   return enGrille(await partir(nom, depart));
 }
-/** « Changer » de la zone du son, sur la piste choisie. */
+/** Le nom du son, en tête de la grille : il ouvre la feuille, sur la piste choisie. */
 async function changer(g: Grille): Promise<void> {
-  await g.toucher(FENETRE.dock.changer);
+  await cliquer(g, 'section[data-zone="grille"] button.son');
   await g.attendre('la feuille des sons', `document.activeElement === ${q(CHAMP)}`);
 }
 async function echapper(g: Grille): Promise<void> {
