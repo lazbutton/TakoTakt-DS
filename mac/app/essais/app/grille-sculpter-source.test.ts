@@ -153,7 +153,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       await g.photographier(join(DOSSIER, `${page}-${l}-${h}${seconde ? '-derriere' : ''}.png`), l, h);
       const dehors = await lire<
         string[]
-      >(`[...document.querySelectorAll('button, [role=slider], [role=switch], [role=radio]')]
+      >(`[...document.querySelectorAll('section[data-tiroir="son"] :is(button, [role=slider], [role=switch], [role=radio])')]
         .filter((e) => e.checkVisibility())
         // La liste des fils défile ; les points d'une courbe se touchent quand elle est courte.
         .filter((e) => e.closest('[data-fil]') === null && !e.closest('svg, [aria-label=${s(SCULPTER.dessins.enveloppe)}], [aria-label=${s(SCULPTER.dessins.filtre)}]'))
@@ -407,7 +407,7 @@ describe('dans l’app, avec le vrai moteur', () => {
     await p.lieu('sculpter');
     const etage = (nom: string): Promise<unknown> => p.app.page(`${q(`.fil ${nomme(nom)}`)}.click()`);
     const page = (nom: string): Promise<void> =>
-      p.attendre(`la page ${nom}`, `${q('.sculpter')}?.dataset.page === ${s(nom)}`);
+      p.attendre(`la page ${nom}`, `${q('.sculpter.grand')}?.dataset.page === ${s(nom)}`);
     await p.lire();
     await p.sonne(MELODIE);
 

@@ -138,10 +138,10 @@ const choisir = async (nom: string): Promise<void> => {
 const reglageDe = (id: string, rang = 0): string => `[data-reglage="${id}"][data-rang="${rang}"] [tabindex]`;
 /** La batterie, puis sa page par le bouton qui y mène (celle du kit se garde à part de celle des instruments). */
 async function auKit(page: 'effets' | 'mouvement'): Promise<void> {
-  await cliquer(`.sculpter .tete ${nomme('Batterie')}`);
+  await cliquer('section [data-tranche="4"] .choisir');
   await lire(`document.querySelectorAll('.sculpter .page .suite button')[${page === 'effets' ? 0 : 1}].click()`);
   await image();
-  expect(await lire(`${q('.sculpter')}.dataset.page`)).toBe(page);
+  expect(await lire(`${q('.sculpter.grand')}.dataset.page`)).toBe(page);
 }
 
 // --- Les tailles de fenêtre -----------------------------------------------------------------------------------
@@ -192,7 +192,7 @@ it.each(
     string[]
   >(`((page) => [...page.querySelectorAll('.rangee, [data-emplacement], .ecran, .fils')]
     .filter((e) => e.getBoundingClientRect().bottom > page.getBoundingClientRect().bottom + 0.5 || e.getBoundingClientRect().right > page.getBoundingClientRect().right + 0.5)
-    .map((e) => e.className + ' ' + Math.round(e.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom)))(${q('.sculpter > .page')})`);
+    .map((e) => e.className + ' ' + Math.round(e.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom)))(${q('.sculpter.grand .page')})`);
   expect(debordent).toEqual([]);
   expect(
     await lire(`((f) => f.scrollWidth > f.clientWidth || f.scrollHeight > f.clientHeight)(${q('.fenetre')})`),
@@ -384,7 +384,7 @@ describe('Effets', () => {
       expect((await sortes())[7], m.nom).toBe(m.module);
       // Ses réglages sont là, dans au plus trois rangées, et dans la page.
       const vus = await lire<{ rangees: number; reglages: number; bas: number }>(
-        `((page) => { const r = [...page.querySelectorAll('.rangee')]; return { rangees: r.length, reglages: page.querySelectorAll('.rangee [data-reglage]').length, bas: Math.max(...r.map((e) => e.getBoundingClientRect().bottom)) - page.getBoundingClientRect().bottom }; })(${q('.sculpter > .page')})`,
+        `((page) => { const r = [...page.querySelectorAll('.rangee')]; return { rangees: r.length, reglages: page.querySelectorAll('.rangee [data-reglage]').length, bas: Math.max(...r.map((e) => e.getBoundingClientRect().bottom)) - page.getBoundingClientRect().bottom }; })(${q('.sculpter.grand .page')})`,
       );
       expect(vus.rangees, m.nom).toBeGreaterThan(0);
       expect(vus.rangees, m.nom).toBeLessThanOrEqual(3);

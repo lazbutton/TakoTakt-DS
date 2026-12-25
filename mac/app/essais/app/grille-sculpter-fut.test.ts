@@ -145,7 +145,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.photographier(join(DOSSIER, `${face}-${l}-${h}.png`), l, h);
     const dehors = await lire<
       string[]
-    >(`[...document.querySelectorAll('button, [role=slider], [role=switch], [role=radio]')]
+    >(`[...document.querySelectorAll('section[data-tiroir="son"] :is(button, [role=slider], [role=switch], [role=radio])')]
       .filter((e) => e.checkVisibility() && e.closest('[data-fil]') === null)
       .filter((e) => {
         const r = e.getBoundingClientRect();
@@ -481,7 +481,7 @@ describe('dans l’app, avec le vrai moteur', () => {
     await p.app.page(
       `document.querySelector('[aria-label=${s(SCULPTER.fil.kit)}] [aria-label=${s(FUTS[0]?.[0] ?? '')}]').click()`,
     );
-    await p.attendre('la page du fût', `document.querySelector('.sculpter').dataset.page === 'fut'`);
+    await p.attendre('la page du fût', `document.querySelector('.sculpter.grand').dataset.page === 'fut'`);
     await p.lire();
     await p.sonne(BATTERIE);
     const avant = await p.regler('fut_corps.niveau');
