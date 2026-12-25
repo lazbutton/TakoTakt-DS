@@ -22,7 +22,7 @@ namespace id = reg::id;
 namespace src = reg::source;
 namespace mod = reg::code_module;
 
-enum Onde { CARRE = 1, BRUIT = 4 };
+enum Onde { CARRE = 1, SINUS = 3, BRUIT = 4 };
 enum Mode { MIX = 0 };
 enum TypeFiltre { BAS_12 = 0, BAS_24 = 1, HAUT = 2, FORMANT = 6, DS_BAS = 7, DS_HAUT = 9 };
 
@@ -30,6 +30,10 @@ enum TypeFiltre { BAS_12 = 0, BAS_24 = 1, HAUT = 2, FORMANT = 6, DS_BAS = 7, DS_
 constexpr double DEJA_HAUT = 60;
 // Un passe-bas ouvert jusque-là ne peut que se fermer : la molette part à fond.
 constexpr double GRAND_OUVERT = 12000;
+// Ce que l'oreille n'entend pas saturer dans le filtre : ce qui y est déjà écrêté, un carré qu'un filtre arrondit ensuite.
+constexpr double DEJA_SATURE = 40, FILTRE_QUI_ARRONDIT = 5000;
+// Un sinus n'a rien où un filtre ouvert jusque-là résonne.
+constexpr double AU_DESSUS_D_UN_SINUS = 3000;
 // Le bruit d'un son : au-dessus, la molette va des deux côtés.
 constexpr double DEJA_DU_BRUIT = 30;
 
@@ -87,12 +91,23 @@ struct Vu {
         return -1;
     }
     int un_filtre() const { return coupe() >= 0 ? coupe() : filtre[0] ? 0 : filtre[1] ? 1 : -1; }
-    bool ouvert(int f) const { return (est(FILTRES[f].type, BAS_12) || est(FILTRES[f].type, BAS_24) || est(FILTRES[f].type, DS_BAS)) && de(FILTRES[f].coupure) >= GRAND_OUVERT; }
+    bool passe_bas(int f) const { return est(FILTRES[f].type, BAS_12) || est(FILTRES[f].type, BAS_24) || est(FILTRES[f].type, DS_BAS); }
+    bool ouvert(int f) const { return passe_bas(f) && de(FILTRES[f].coupure) >= GRAND_OUVERT; }
     bool en_bruit(int o) const { return osc[o] && est(OSC[o].onde, BRUIT) && de(OSC[o].niveau) > 0; }
     double bruit() const {
         double b = de(id::melange_bruit);
         for (int o = 0; o < 3; o++) b += en_bruit(o) ? de(OSC[o].niveau) : 0;
         return b;
+    }
+    // Sa part de carré, dans ce qui a une hauteur.
+    bool surtout_carre() const {
+        double carre = 0, ton = de(id::melange_sub);
+        for (int o = 0; o < 3; o++) {
+            if (!osc[o] || est(OSC[o].onde, BRUIT)) continue;
+            ton += de(OSC[o].niveau);
+            if (est(OSC[o].onde, CARRE)) carre += de(OSC[o].niveau);
+        }
+        return carre > 0 && carre >= 0.5 * ton;
     }
     // Rien d'autre que du bruit : pas de note à faire trembler, ni à laisser quand le bruit s'en va.
     bool tout_bruit() const {
@@ -224,12 +239,13 @@ bool la_coupure(const Vu& v, Son& s, std::size_t k) {
 // Un Formant seul : sa voyelle est sa coupure.
 bool la_voyelle(const Vu& v, Son& s, std::size_t k) {
     const int f = v.un_filtre();
-    if (f < 0) return false;
+    if (f < 0 || v.coupe() >= 0) return false;
     Pose(s, k, AU_MILIEU).vers(FILTRES[f].voyelle, 60);
     return true;
 }
 // Aucun filtre : le premier s'allume, muet, et la molette le fait entendre en le fermant.
-bool un_filtre_de_plus(const Vu&, Son& s, std::size_t k) {
+bool un_filtre_de_plus(const Vu& v, Son& s, std::size_t k) {
+    if (v.un_filtre() >= 0) return false;
     poser(s.reglages, id::filtre1_actif, 1);
     poser(s.reglages, id::filtre1_type, BAS_12);
     poser(s.reglages, id::filtre1_coupure, 20000);
@@ -238,17 +254,39 @@ bool un_filtre_de_plus(const Vu&, Son& s, std::size_t k) {
     return true;
 }
 
-// Reso. Grand ouvert, un filtre résonne là où il n'y a rien : il descend de trois octaves en même temps.
+// Pour l'outil seul, quand la course de la règle ne s'entend pas : toute celle du filtre.
+bool la_coupure_a_fond(const Vu& v, Son& s, std::size_t k) {
+    const int f = v.coupe();
+    if (f < 0) return false;
+    Pose(s, k, AU_MILIEU).vers(FILTRES[f].coupure, 100);
+    return true;
+}
+
+// Reso. Grand ouvert, un filtre résonne là où il n'y a rien : il descend de trois octaves en même temps, de quatre s'il
+// filtre un sinus. Un sinus veut qu'il descende dès qu'il est à moitié ouvert.
+double descente(const Vu& v, int f) {
+    if (f != v.coupe() || !v.passe_bas(f)) return 0;
+    const bool sinus = v.est(id::osc1_onde, SINUS);
+    if (v.ouvert(f)) return sinus ? -40 : -30;
+    return sinus && v.de(FILTRES[f].coupure) >= AU_DESSUS_D_UN_SINUS ? -25 : 0;
+}
 bool la_resonance(const Vu& v, Son& s, std::size_t k) {
     const int f = v.un_filtre();
     if (f < 0) return false;
-    const double la = v.de(FILTRES[f].reso);
-    if (f != v.coupe() || !v.ouvert(f)) return dose(s, k, FILTRES[f].reso, la, 60, 0);
+    const double vers_le_bas = descente(v, f);
+    if (vers_le_bas == 0) return dose(s, k, FILTRES[f].reso, v.de(FILTRES[f].reso), 60, 0);
+    Pose(s, k, A_ZERO).vers(FILTRES[f].reso, 60).vers(FILTRES[f].coupure, vers_le_bas);
+    return true;
+}
+// Pour l'outil seul : la résonance tombe au-dessus de ce que joue le son. Elle descend le chercher.
+bool la_resonance_qui_descend(const Vu& v, Son& s, std::size_t k) {
+    const int f = v.coupe();
+    if (f < 0) return false;
     Pose(s, k, A_ZERO).vers(FILTRES[f].reso, 60).vers(FILTRES[f].coupure, -30);
     return true;
 }
-bool la_resonance_d_un_filtre_de_plus(const Vu&, Son& s, std::size_t k) {
-    if (valeur_de(s.reglages, id::filtre1_melange) > 0) return false;
+bool la_resonance_d_un_filtre_de_plus(const Vu& v, Son& s, std::size_t k) {
+    if (v.un_filtre() >= 0) return false;
     Pose(s, k, A_ZERO).vers(id::filtre1_melange, 100).vers(id::filtre1_reso, 60).vers(id::filtre1_coupure, -40);
     return true;
 }
@@ -265,13 +303,13 @@ bool la_saturation(const Vu&, Son& s, std::size_t k) { return par_l_effet(s, k, 
 bool la_distorsion(const Vu&, Son& s, std::size_t k) { return par_l_effet(s, k, mod::distorsion, id::distorsion_melange, id::distorsion_gain, 20); }
 bool celle_du_filtre(const Vu& v, Son& s, std::size_t k) {
     const int f = v.un_filtre();
-    // Un bruit écrêté reste un bruit : c'est après le filtre que la saturation lui fait un timbre.
-    if (v.tout_bruit() || f < 0 || v.de(FILTRES[f].saturation) > DEJA_HAUT) return false;
+    // Un bruit écrêté reste un bruit, un carré reste un carré : c'est après le filtre que la saturation leur fait un timbre.
+    if (f < 0 || v.bruit() > DEJA_DU_BRUIT || v.de(FILTRES[f].saturation) > DEJA_SATURE || (v.surtout_carre() && v.de(FILTRES[f].coupure) < FILTRE_QUI_ARRONDIT)) return false;
     Pose(s, k, A_ZERO).vers(FILTRES[f].saturation, 70);
     return true;
 }
 bool une_saturation_de_plus(const Vu&, Son& s, std::size_t k) {
-    const int e = effet_de_la_regle(s, mod::saturation, {{id::saturation_gain, 20}, {id::saturation_sortie, -10}});
+    const int e = effet_de_la_regle(s, mod::saturation, {{id::saturation_gain, 24}, {id::saturation_sortie, -20}});
     if (e < 0) return false;
     Pose(s, k, A_ZERO).vers(id::saturation_melange, 100, e);
     return true;
@@ -353,9 +391,12 @@ bool un_tremolo_de_plus(const Vu&, Son& s, std::size_t k) {
     return true;
 }
 
-// Decay : de ×0,25 à ×4.
+// Decay : de ×0,25 à ×4. Un Résonateur sonne après la voix : sa durée la suit, sinon c'est lui qu'on entend finir.
 bool la_longueur(const Vu&, Son& s, std::size_t k) {
-    Pose(s, k, AU_MILIEU).vers(id::ampli_longueur, 100);
+    const Pose p(s, k, AU_MILIEU);
+    p.vers(id::ampli_longueur, 100);
+    const int e = effet_pose(s, mod::resonateur);
+    if (e >= 0) p.vers(id::resonateur_duree, 36.5, e);
     return true;
 }
 
@@ -465,48 +506,48 @@ int l_egaliseur(Son& s) { return effet_de_la_regle(s, mod::egaliseur, {{id::egal
 bool le_corps_du_kit(const Vu&, Son& s, std::size_t k) {
     const int e = l_egaliseur(s);
     if (e < 0) return false;
-    Pose(s, k, AU_MILIEU).des_deux_cotes(id::egaliseur_melange, 100, e, 0, LOG).des_deux_cotes(id::egaliseur_bande2_gain, 40, e, 50, DROITE).vers(id::egaliseur_bande2_frequence, 35, e);
+    Pose(s, k, AU_MILIEU).des_deux_cotes(id::egaliseur_melange, 100, e, 0, LOG).des_deux_cotes(id::egaliseur_bande2_gain, 30, e, 50, DROITE).vers(id::egaliseur_bande2_frequence, 35, e);
     return true;
 }
 // Les aigus contre les graves.
 bool la_pente_du_kit(const Vu&, Son& s, std::size_t k) {
     const int e = l_egaliseur(s);
     if (e < 0) return false;
-    Pose(s, k, AU_MILIEU).des_deux_cotes(id::egaliseur_melange, 100, e, 0, LOG).vers(id::egaliseur_bande1_gain, -50, e).vers(id::egaliseur_bande4_gain, 80, e);
+    Pose(s, k, AU_MILIEU).des_deux_cotes(id::egaliseur_melange, 100, e, 0, LOG).vers(id::egaliseur_bande1_gain, -40, e).vers(id::egaliseur_bande4_gain, 60, e);
     return true;
 }
 // Le claquant de la frappe.
 bool la_presence_du_kit(const Vu&, Son& s, std::size_t k) {
     const int e = l_egaliseur(s);
     if (e < 0) return false;
-    Pose(s, k, A_ZERO).vers(id::egaliseur_melange, 100, e).vers(id::egaliseur_bande3_gain, 40, e);
+    Pose(s, k, A_ZERO).vers(id::egaliseur_melange, 100, e).vers(id::egaliseur_bande3_gain, 20, e);
     return true;
 }
-int les_bits(Son& s) { return effet_de_la_regle(s, mod::bits, {{id::bits_sortie, -8}}); }
+int les_bits(Son& s) { return effet_de_la_regle(s, mod::bits, {{id::bits_sortie, -20}}); }
 // Un convertisseur qu'on pousse : il écrête.
 bool la_poussee_du_kit(const Vu&, Son& s, std::size_t k) {
     const int e = les_bits(s);
     if (e < 0) return false;
-    Pose(s, k, A_ZERO).vers(id::bits_melange, 100, e).vers(id::bits_gain, 66, e);
+    Pose(s, k, A_ZERO).vers(id::bits_melange, 100, e).vers(id::bits_gain, 100, e);
     return true;
 }
 // Le même, à qui il manque des bits.
 bool le_grain_du_kit(const Vu&, Son& s, std::size_t k) {
     const int e = les_bits(s);
     if (e < 0) return false;
-    Pose(s, k, A_ZERO).vers(id::bits_melange, 60, e).vers(id::bits_bits, -65, e).vers(id::bits_frequence, -20, e).vers(id::bits_gain, 33, e);
+    Pose(s, k, A_ZERO).vers(id::bits_melange, 60, e).vers(id::bits_bits, -65, e).vers(id::bits_frequence, -20, e).vers(id::bits_gain, 95, e);
     return true;
 }
 // Elle part à fond : baissée, la porte coupe la queue des frappes.
 bool la_porte_du_kit(const Vu&, Son& s, std::size_t k) {
-    const int e = effet_de_la_regle(s, mod::porte, {{id::porte_seuil, -30}, {id::porte_attaque, 0.1}, {id::porte_tient, 10}, {id::porte_relache, 40}});
+    const int e = effet_de_la_regle(s, mod::porte, {{id::porte_seuil, -26}, {id::porte_attaque, 0.1}, {id::porte_tient, 10}, {id::porte_relache, 20}});
     if (e < 0) return false;
     Pose(s, k, A_FOND).vers(id::porte_melange, -100, e);
     return true;
 }
 // Les fûts s'écartent, sauf le kick : de combien, chacun, de la gauche (−) à la droite.
 bool les_futs_ecartes(const Vu&, Son& s, std::size_t k) {
-    constexpr double ECARTS[] = {0, -20, 25, 25, -25, -15, 20, -30};
+    constexpr double ECARTS[] = {0, -30, 40, 40, -35, -25, 30, -45};
     const Pose p(s, k, A_ZERO);
     for (int f = 0; f < static_cast<int>(std::size(ECARTS)); f++)
         if (ECARTS[f] != 0) p.vers(id::fut_couleur_pano, ECARTS[f], f);
@@ -514,8 +555,8 @@ bool les_futs_ecartes(const Vu&, Son& s, std::size_t k) {
 }
 
 const std::vector<Chemin>& chemins(bool kit, std::size_t k) {
-    static const std::vector<Chemin> instrument[8] = {{la_coupure, la_voyelle, un_filtre_de_plus},
-                                                      {la_resonance, la_resonance_d_un_filtre_de_plus},
+    static const std::vector<Chemin> instrument[8] = {{la_coupure, la_voyelle, un_filtre_de_plus, la_coupure_a_fond},
+                                                      {la_resonance, la_resonance_d_un_filtre_de_plus, la_resonance_qui_descend},
                                                       {la_saturation, la_distorsion, celle_du_filtre, une_saturation_de_plus},
                                                       {le_bruit, le_bruit_a_fond},
                                                       {le_vibrato_pose, le_vibrato, un_vibrato_de_plus, un_tremolo_de_plus},
@@ -545,7 +586,7 @@ void nommer_les_huit(Son& s) {
 
 // ---- Le niveau.
 
-bool est_le_rattrapage(const FilSon& f, std::size_t k) { return f.source == src::macro1 + k && f.cible == id::ampli_volume; }
+bool est_le_rattrapage(const FilSon& f, std::size_t k) { return f.source == src::macro1 + k && (f.cible == id::ampli_volume || f.cible == id::fut_couleur_volume); }
 
 Son tournee(const Son& s, std::size_t k, double vers) {
     Son t = s;
@@ -554,15 +595,26 @@ Son tournee(const Son& s, std::size_t k, double vers) {
 }
 double repos_de(const Son& s, std::size_t k) { return valeur_de(s.macros[k].reglages, id::macro_valeur); }
 
-// Le fil vers le volume qui, au bout « vers », monte le son de « de_db ». Borné au volume du son : il ne vaut que de ce
-// côté-là du repos.
-FilSon rattrapage(const Son& s, std::size_t k, double vers, double de_db) {
-    const double volume = valeur_de(s.reglages, id::ampli_volume), repos = repos_de(s, k);
-    const double la = std::clamp(volume * std::pow(10, de_db / 20), 0.0, 100.0);
-    FilSon f{static_cast<std::uint8_t>(src::macro1 + k), id::ampli_volume, 0, {{id::fil_quantite, arrondi((la - volume) / (0.01 * (vers - repos)))}}};
-    if (repos != 0) f.reglages.push_back({id::fil_decalage, -repos});
-    if (repos != 0 && repos != 100) f.reglages.push_back({la > volume ? id::fil_minimum : id::fil_maximum, volume});
-    return f;
+// Les fils vers le volume qui, au bout « vers », montent le son de « de_db ». Bornés au volume du son : ils ne valent que
+// de ce côté-là du repos. Un kit : le volume de chacun de ses fûts en couches, qui va au carré.
+std::vector<FilSon> rattrapages(const Son& s, std::size_t k, double vers, double de_db) {
+    std::vector<FilSon> fils;
+    const double repos = repos_de(s, k);
+    const auto ajouter = [&](std::uint16_t cible, std::size_t ou, double volume, double par) {
+        const double la = std::clamp(volume * std::pow(10, de_db / par), 0.0, 100.0);
+        // D'un seul côté du repos, un fil ne mène que la moitié de la course du volume.
+        const double quantite = std::clamp(arrondi((la - volume) / (0.01 * (vers - repos))), -100.0, 100.0);
+        // Un volume déjà au bout de sa course n'a rien à ajouter.
+        if (quantite == 0) return;
+        FilSon f{static_cast<std::uint8_t>(src::macro1 + k), cible, static_cast<std::uint16_t>(ou), {{id::fil_quantite, quantite}}};
+        if (repos != 0) f.reglages.push_back({id::fil_decalage, -repos});
+        if (repos != 0 && repos != 100) f.reglages.push_back({la > volume ? id::fil_minimum : id::fil_maximum, volume});
+        fils.push_back(std::move(f));
+    };
+    if (!s.kit()) ajouter(id::ampli_volume, 0, valeur_de(s.reglages, id::ampli_volume), 20);
+    for (std::size_t f = 0; f < s.futs.size(); f++)
+        if (en_couches(s.futs[f])) ajouter(id::fut_couleur_volume, f, valeur_de(s.futs[f], id::fut_couleur_volume), 40);
+    return fils;
 }
 
 constexpr double MARGE_CRETE = -0.3;
@@ -615,8 +667,8 @@ Bout comparer_deux_phrases(const Stereo& a, const Stereo& b) {
 
 constexpr double TENUE_MS = 500;
 
-// Combien de temps dure une note lâchée au bout d'une demi-seconde : jusqu'à 60 dB sous son plus fort, sans sa pièce ni
-// son écho, qui durent autant quoi qu'on fasse. Un kit : ses fûts, chacun frappé seul, bout à bout.
+// Combien de temps dure une note lâchée au bout d'une demi-seconde : jusqu'à 40 dB sous son plus fort, sans sa pièce ni
+// son écho, qui durent autant quoi qu'on fasse. Pas plus bas : on y lirait ce que laissent un résonateur, une saturation. Un kit : ses fûts, chacun frappé seul, bout à bout.
 double duree_d_une_note(const Son& s) {
     constexpr std::size_t F = 96;       // 2 ms
     Jouer direct;
@@ -625,7 +677,7 @@ double duree_d_une_note(const Son& s) {
         const std::vector<double> e = volumes(jouer(s, p, direct), F);
         const double fort = e.empty() ? 0 : *std::max_element(e.begin(), e.end());
         if (fort <= 0) return 0.0;
-        const auto fin = std::find_if(e.rbegin(), e.rend(), [&](double x) { return x >= 1e-6 * fort; });
+        const auto fin = std::find_if(e.rbegin(), e.rend(), [&](double x) { return x >= 1e-4 * fort; });
         return 1000.0 * static_cast<double>(F * static_cast<std::size_t>(e.rend() - fin)) / FREQUENCE_MESURE;
     };
     if (!s.kit()) return une(une_note(s.note, 100, 0.001 * TENUE_MS, 4));
@@ -693,7 +745,7 @@ Jugement equilibrer(Son& s, std::size_t k, const AuRepos& la) {
     const Partition ph = la_phrase(s);
     const double repos = repos_de(s, k);
     Jugement j;
-    // Un kit n'a pas de volume à rattraper, et celui d'un son a un bout : la course se raccourcit alors.
+    // Le volume a un bout, et un kit de la DS tel quel n'en a pas : la course se raccourcit alors.
     constexpr int ESSAIS = 7, TOURS = 4;
     for (int essai = 0; essai < ESSAIS; essai++) {
         std::vector<FilSon> poses;
@@ -705,19 +757,18 @@ Jugement equilibrer(Son& s, std::size_t k, const AuRepos& la) {
             double de_db = 0;
             for (int tour = 0;; tour++) {
                 Son t = tournee(s, k, vers);
-                if (de_db != 0) t.fils.push_back(rattrapage(s, k, vers, de_db));
+                for (FilSon& f : rattrapages(s, k, vers, de_db)) t.fils.push_back(std::move(f));
                 const Stereo x = jouer(t, ph);
                 c.lu = intensite_de(x, &c.crete) - la.lu;
                 const double trop = std::max(0.0, c.crete - MARGE_CRETE);
-                if (s.kit() || tour + 1 == TOURS || (std::fabs(c.lu) <= (tour == 0 ? A_RATTRAPER_LU : 0.3) && trop <= 0)) {
+                if (tour + 1 == TOURS || (std::fabs(c.lu) <= (tour == 0 ? A_RATTRAPER_LU : 0.3) && trop <= 0)) {
                     c = comparer_deux_phrases(la.phrase, x);
                     break;
                 }
                 // La crête d'abord, tant que l'intensité reste dans ses bornes.
                 de_db -= trop > 0 ? std::max(c.lu, std::min(trop, c.lu + VISEE_MOLETTE_LU - 0.5)) : c.lu;
             }
-            // Un volume déjà au bout de sa course n'a rien à ajouter.
-            if (FilSon f = rattrapage(s, k, vers, de_db); quantite_de(f) != 0) poses.push_back(std::move(f));
+            for (FilSon& f : rattrapages(s, k, vers, de_db)) poses.push_back(std::move(f));
             j.fait = j.fait || fait_ce_que_dit(nom, c);
             j.tient = j.tient && tient_son_niveau(c);
         }
@@ -819,7 +870,7 @@ bool accompagne(const FilSon& f, const std::string& role) {
     if (role == "Snap") return de_macro(f) && q < 0 && f.cible == id::fut_corps_niveau;
     return false;
 }
-bool est_un_volume(const FilSon& f) { return de_macro(f) && f.cible == id::ampli_volume; }
+bool est_un_volume(const FilSon& f) { return de_macro(f) && (f.cible == id::ampli_volume || f.cible == id::fut_couleur_volume); }
 
 std::string dire(const FilSon& f) {
     const reg::Reglage* r = reg::trouver(f.cible);

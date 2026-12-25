@@ -2,7 +2,7 @@
 // qui se lit, ni aucune étiquette (aria-label, title…), ne porte une lettre accentuée ou un mot de gauche du glossaire
 // (mac/PLAN-SIMPLE.md, « Le glossaire »). Le morceau est neuf : ses noms sont ceux de l'app. Les noms des sons, qui ne
 // se traduisent pas, sont ôtés avant de chercher. Ce qui reste est nommé avec l'endroit où cela se lit. Les deux mots
-// de chaque son d'usine (mac/sons/) sont à S212 : ils sont ôtés eux aussi, et ont leur essai à part, à la fin.
+// de chaque son d'usine (mac/sons/) sont en anglais depuis S212 ; l'essai de la fin les lit tous.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -32,9 +32,9 @@ const USINE = (
     sons: { nom: string; description: string }[];
   }
 ).sons;
-/** Les noms des sons restent tels quels (« Chœur », « Flûte », « Néon »…) : ils se retirent de ce qu'on lit, comme
- * leurs deux mots. Les plus longs d'abord. */
-const SONS = USINE.flatMap((x) => [x.nom, x.description]).sort((a, b) => b.length - a.length);
+/** Les noms des sons restent tels quels (« Chœur », « Flûte », « Néon »…) : ils se retirent de ce qu'on lit, les plus
+ * longs d'abord. */
+const SONS = USINE.map((x) => x.nom).sort((a, b) => b.length - a.length);
 
 /** Tout ce qui se lit à l'écran, et toutes les étiquettes de ce qui s'y voit. */
 const LU = `(() => {
@@ -148,9 +148,7 @@ describe('tout se lit en anglais', () => {
     expect(liste, `${etat} : ce qui reste en français`).toEqual([]);
   });
 
-  // Un défaut connu a son essai : il passe tant que les sons d'usine sont en français, et se plaint quand S212 les a
-  // passés en anglais. Il devient alors un « it », et les deux mots ne s'ôtent plus au-dessus.
-  it.fails('les deux mots de chaque son d’usine sont en anglais (S212)', () => {
+  it('les deux mots de chaque son d’usine sont en anglais (S212)', () => {
     expect(USINE.map((x) => x.description).filter((d) => ACCENT.test(d) || MOT.test(d))).toEqual([]);
   });
 });

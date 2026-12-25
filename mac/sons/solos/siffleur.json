@@ -4,7 +4,7 @@
   "nom": "Siffleur",
   "famille": "solos",
   "caracteres": ["doux", "souffle"],
-  "description": "sifflé, humain",
+  "description": "whistled, human",
   "auteur": "TakoTakt",
   "note": 84,
   "son": {
@@ -46,26 +46,37 @@
       {"source": "toucher", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
       {"source": "velocite", "cible": "melange.bruit", "reglages": {"fil.decalage": -79, "fil.quantite": 16}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 10}},
-      {"source": "macro1", "cible": "melange.bruit", "reglages": {"fil.quantite": 60}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 28.125}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 14, "fil.quantite": -96.629}
+      },
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 14, "fil.quantite": 91.1}
+      },
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.decalage": -50, "fil.quantite": 18}},
-      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 3}},
-      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 4}},
-      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -6, "fil.via": 5}},
-      {"source": "macro6", "cible": "melange.osc3", "reglages": {"fil.quantite": 20}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": 3.202}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 60}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 22}},
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 20}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.12}}
     ],
     "macros": [
-      {"nom": "Souffle"},
-      {"nom": "Lèvres", "reglages": {"macro.valeur": 50}},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso", "reglages": {"macro.valeur": 50}},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Hésitation"},
-      {"nom": "Portée"},
-      {"nom": "Dents"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Rue"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

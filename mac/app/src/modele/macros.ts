@@ -10,7 +10,6 @@
 // là ; un essai compare les deux sur les 57 sons de la DS.
 import { reglage, reglageNomme, versNorme, type IdReglage } from '../gen/registre';
 import { lesHuit } from './huit';
-import { huitDAvant } from './macros.avant';
 import { appliquer, ErreurOperation, placeDeFil, type Operation } from './operations';
 import { aUnKit, connueDeLaDs, lesPistes, sorteDe, viseSurLaPiste } from './pistes';
 import {
@@ -147,7 +146,7 @@ function regarder(p: Projet, tranche: number, piste: Piste): Vu {
   };
 }
 
-const [CARRE, BRUIT, FORMANT, METAL] = [1, 4, 6, 2];
+const [CARRE, SINUS, BRUIT, FORMANT, METAL] = [1, 3, 4, 6, 2];
 /** Les passe-bas : Bas 12, Bas 24, DS bas. */
 const PASSE_BAS: readonly number[] = [0, 1, 7];
 /** Les passe-haut : Haut, DS haut. */
@@ -156,6 +155,10 @@ const PASSE_HAUT: readonly number[] = [2, 9];
 const GRAND_OUVERT = 12_000;
 /** Au-dessus, ajouter à une dose ne s'entend plus assez : une macro la retire, ou prend un autre chemin. */
 const DEJA_HAUT = 60;
+/** Ce que l'oreille n'entend pas saturer dans le filtre : ce qui y est déjà écrêté, un carré qu'un filtre arrondit. */
+const [DEJA_SATURE, FILTRE_QUI_ARRONDIT] = [40, 5000];
+/** En Hz : un sinus n'a rien où un filtre ouvert jusque-là résonne. */
+const AU_DESSUS_D_UN_SINUS = 3000;
 /** Le bruit d'un son : au-dessus, la molette va des deux côtés. */
 const DEJA_DU_BRUIT = 30;
 const HZ_DU_VIBRATO = 5.5;
@@ -244,13 +247,21 @@ const unFiltreDePlus: Chemin = () =>
     reglages: { 'filtre1.actif': 1, 'filtre1.type': 0, 'filtre1.coupure': 20_000, 'filtre1.melange': 0 },
   }); // prettier-ignore
 
-/** Grand ouvert, un filtre résonne là où il n'y a rien : il descend de trois octaves en même temps. */
+/** Grand ouvert, un filtre résonne là où il n'y a rien : il descend de trois octaves en même temps, de quatre s'il filtre
+ * un sinus. Un sinus veut qu'il descende dès qu'il est à moitié ouvert. */
+function descente(v: Vu, f: Filtre): number {
+  if (f !== quiCoupe(v) || !PASSE_BAS.includes(v.de(`${f}.type`))) return 0;
+  const sinus = v.de('osc1.onde') === SINUS;
+  if (grandOuvert(v, f)) return sinus ? -40 : -30;
+  return sinus && v.de(`${f}.coupure`) >= AU_DESSUS_D_UN_SINUS ? -25 : 0;
+}
 const resonance: Chemin = (v) => {
   const f = unFiltre(v);
   if (f === null) return null;
-  return f === quiCoupe(v) && grandOuvert(v, f)
-    ? molette(A_ZERO, [[`${f}.reso`, 60], [`${f}.coupure`, -30]])
-    : dose(`${f}.reso`, v.de(`${f}.reso`), 60); // prettier-ignore
+  const versLeBas = descente(v, f);
+  return versLeBas === 0
+    ? dose(`${f}.reso`, v.de(`${f}.reso`), 60)
+    : molette(A_ZERO, [[`${f}.reso`, 60], [`${f}.coupure`, versLeBas]]); // prettier-ignore
 };
 const resonanceDUnFiltreDePlus: Chemin = () =>
   molette(A_ZERO, [['filtre1.melange', 100], ['filtre1.reso', 60], ['filtre1.coupure', -40]]); // prettier-ignore
@@ -267,8 +278,9 @@ const saturationPosee = parLEffet('saturation', 'saturation.melange', 'saturatio
 const distorsionPosee = parLEffet('distorsion', 'distorsion.melange', 'distorsion.gain', 20);
 const saturationDuFiltre: Chemin = (v) => {
   const f = unFiltre(v);
-  // Un bruit écrêté reste un bruit : c'est après le filtre que la saturation lui fait un timbre.
-  if (f === null || toutBruit(v) || v.de(`${f}.saturation`) > DEJA_HAUT) return null;
+  // Un bruit écrêté reste un bruit, un carré reste un carré : c'est après le filtre que la saturation leur fait un timbre.
+  if (f === null || duBruit(v) > DEJA_DU_BRUIT || v.de(`${f}.saturation`) > DEJA_SATURE) return null;
+  if (surtoutCarre(v) && v.de(`${f}.coupure`) < FILTRE_QUI_ARRONDIT) return null;
   return molette(A_ZERO, [[`${f}.saturation`, 70]]);
 };
 /** Une molette qui dose un effet de plus : à son repos, il ne fait rien. */
@@ -278,12 +290,18 @@ const unDePlus =
     const e = v.deplus(sorte, reglages);
     return e && molette(A_ZERO, buts.map(([id, quantite]) => [id, quantite, e.emplacement] as const), { effets: e.effets }); // prettier-ignore
   };
-const saturationDePlus = unDePlus('saturation', [['saturation.melange', 100]], { 'saturation.gain': 20, 'saturation.sortie': -10 }); // prettier-ignore
+const saturationDePlus = unDePlus('saturation', [['saturation.melange', 100]], { 'saturation.gain': 24, 'saturation.sortie': -20 }); // prettier-ignore
 
 const enBruit = (v: Vu, o: Oscillateur): boolean => v.vit(o) && v.de(`${o}.onde`) === BRUIT && v.de(`melange.${o}`) > 0;
 const niveauDe = (v: Vu, lesquels: readonly Oscillateur[]): number =>
   lesquels.reduce((somme, o) => somme + v.de(`melange.${o}`), 0);
 const duBruit = (v: Vu): number => v.de('melange.bruit') + niveauDe(v, OSCILLATEURS.filter((o) => enBruit(v, o))); // prettier-ignore
+/** Sa part de carré, dans ce qui a une hauteur. */
+function surtoutCarre(v: Vu): boolean {
+  const tons = OSCILLATEURS.filter((o) => v.vit(o) && v.de(`${o}.onde`) !== BRUIT);
+  const carre = niveauDe(v, tons.filter((o) => v.de(`${o}.onde`) === CARRE)); // prettier-ignore
+  return carre > 0 && carre >= 0.5 * (v.de('melange.sub') + niveauDe(v, tons));
+}
 /** Rien d'autre que du bruit : pas de note à faire trembler, ni à laisser quand le bruit s'en va. */
 const toutBruit = (v: Vu): boolean =>
   duBruit(v) > 0 &&
@@ -330,7 +348,11 @@ const vibratoDePlus: Chemin = (v) =>
   toutBruit(v) ? null : unDePlus('vibrato', [['vibrato.melange', 100], ['vibrato.profondeur', 20]], { 'vibrato.vitesse': HZ_DU_VIBRATO })(v); // prettier-ignore
 const tremoloDePlus = unDePlus('tremolo', [['tremolo.melange', 100]], { 'tremolo.vitesse': HZ_DU_VIBRATO, 'tremolo.profondeur': 60 }); // prettier-ignore
 
-const longueur: Chemin = () => molette(AU_MILIEU, [['ampli.longueur', 100]]);
+/** Un Résonateur sonne après la voix : sa durée la suit, de ×0,25 à ×4 elle aussi, sinon c'est lui qu'on entend finir. */
+const longueur: Chemin = (v) => {
+  const rang = v.effet('resonateur');
+  return molette(AU_MILIEU, [['ampli.longueur', 100], ...(rang === null ? [] : [['resonateur.duree', 36.5, rang] as const])]); // prettier-ignore
+};
 
 const largeurPosee: Chemin = (v) => {
   const rang = v.effet('largeur');
@@ -428,32 +450,32 @@ const avecLEgaliseur = (repos: number, buts: (rang: number) => readonly But[]): 
 /** Le corps des fûts, plus grave ou plus aigu : une bosse qui se déplace. Le son de la DS lui-même ne se mène pas. */
 const corpsDuKit = avecLEgaliseur(AU_MILIEU, (rang) => [
   ...desDeuxCotes('egaliseur.melange', 100, rang, LOG),
-  ...desDeuxCotes('egaliseur.bande2_gain', 40, rang),
+  ...desDeuxCotes('egaliseur.bande2_gain', 30, rang),
   ['egaliseur.bande2_frequence', 35, rang],
 ]);
 /** Les aigus contre les graves. */
 const penteDuKit = avecLEgaliseur(AU_MILIEU, (rang) => [
   ...desDeuxCotes('egaliseur.melange', 100, rang, LOG),
-  ['egaliseur.bande1_gain', -50, rang],
-  ['egaliseur.bande4_gain', 80, rang],
+  ['egaliseur.bande1_gain', -40, rang],
+  ['egaliseur.bande4_gain', 60, rang],
 ]);
 /** Le claquant de la frappe. */
 const presenceDuKit = avecLEgaliseur(A_ZERO, (rang) => [
   ['egaliseur.melange', 100, rang],
-  ['egaliseur.bande3_gain', 40, rang],
+  ['egaliseur.bande3_gain', 20, rang],
 ]);
-const BITS = { 'bits.sortie': -8 } as const;
+const BITS = { 'bits.sortie': -20 } as const;
 /** Un convertisseur qu'on pousse : il écrête. */
-const pousseeDuKit = unDePlus('bits', [['bits.melange', 100], ['bits.gain', 66]], BITS); // prettier-ignore
+const pousseeDuKit = unDePlus('bits', [['bits.melange', 100], ['bits.gain', 100]], BITS); // prettier-ignore
 /** Le même, à qui il manque des bits. */
-const grainDuKit = unDePlus('bits', [['bits.melange', 60], ['bits.bits', -65], ['bits.frequence', -20], ['bits.gain', 33]], BITS); // prettier-ignore
+const grainDuKit = unDePlus('bits', [['bits.melange', 60], ['bits.bits', -65], ['bits.frequence', -20], ['bits.gain', 95]], BITS); // prettier-ignore
 /** Elle part à fond : baissée, la porte coupe la queue des frappes. */
 const porteDuKit: Chemin = (v) => {
-  const e = v.deplus('porte', { 'porte.seuil': -30, 'porte.attaque': 0.1, 'porte.tient': 10, 'porte.relache': 40 });
+  const e = v.deplus('porte', { 'porte.seuil': -26, 'porte.attaque': 0.1, 'porte.tient': 10, 'porte.relache': 20 });
   return e && molette(A_FOND, [['porte.melange', -100, e.emplacement]], { effets: e.effets });
 };
 /** Les fûts s'écartent, sauf le kick : de combien, chacun, de la gauche (−) à la droite. */
-const ECARTS: readonly number[] = [0, -20, 25, 25, -25, -15, 20, -30];
+const ECARTS: readonly number[] = [0, -30, 40, 40, -35, -25, 30, -45];
 const futsEcartes: Chemin = () => molette(A_ZERO, ECARTS.flatMap((q, rang) => si(q !== 0, 'fut_couleur.pano', q, rang))); // prettier-ignore
 /** La chaîne est pleine : il reste le pano d'un fût. */
 const panoDuFut =
@@ -500,7 +522,8 @@ function rattrapages(v: Vu, nom: string, m: Molette): readonly Fil[] {
     const manque = entreBornes(ici - prevue(bout), -AU_PLUS, AU_PLUS);
     if (Math.abs(manque) <= SENSIBLE) return [];
     const voulu = entreBornes(volume * 10 ** (manque / 20), 0, 100);
-    const quantite = arrondi(Math.round((1e5 * (voulu - volume)) / (bout - m.repos)) / 1000);
+    // D'un seul côté du repos, un fil ne mène que la moitié de la course du volume.
+    const quantite = entreBornes(arrondi(Math.round((1e5 * (voulu - volume)) / (bout - m.repos)) / 1000), -100, 100);
     // Le volume est déjà au bout de sa course : rien à ajouter.
     if (quantite === 0) return [];
     const decalage = m.repos === 0 ? {} : { 'fil.decalage': -m.repos };
@@ -510,25 +533,14 @@ function rattrapages(v: Vu, nom: string, m: Molette): readonly Fil[] {
 }
 const entreBornes = (x: number, bas: number, haut: number): number => Math.min(haut, Math.max(bas, x));
 
-/** Ce que reçoit un kit dont aucun fût n'est en couches (la batterie d'un morceau de la DS) : ses macros d'avant, ou les
- * huit molettes, par trois effets muets sur sa piste. L'utilisateur choisira ; d'ici là, rien ne change pour lui. */
-export type KitsDeLaDs = 'avant' | 'huit';
-const KITS_DE_LA_DS: KitsDeLaDs = 'avant';
-
 /** La règle seule, sans le volume qui la rattrape : elle se lit tout de suite, rien ne se prévoit. */
-export const laRegle = (p: Projet, tranche: number, kits: KitsDeLaDs = KITS_DE_LA_DS): readonly MacroDOffice[] =>
-  lireLaRegle(p, tranche, kits).huit;
+export const laRegle = (p: Projet, tranche: number): readonly MacroDOffice[] => lireLaRegle(p, tranche).huit;
 
-function lireLaRegle(
-  p: Projet,
-  tranche: number,
-  kits: KitsDeLaDs,
-): { readonly v: Vu; readonly huit: readonly MacroDOffice[] } {
+function lireLaRegle(p: Projet, tranche: number): { readonly v: Vu; readonly huit: readonly MacroDOffice[] } {
   const piste = p.pistes[tranche];
   if (piste === undefined) throw new ErreurOperation(`pas de piste à la tranche ${tranche}`);
   const v = regarder(p, tranche, piste);
   const kit = aUnKit(p, tranche);
-  if (kit && kits === 'avant' && piste.futs.every((f) => telQuel(f.reglages))) return { v, huit: huitDAvant(v) };
   const places = kit ? D_UN_KIT : D_UN_INSTRUMENT;
   const huit = lesHuit(kit).map((nom, rang) => {
     for (const chemin of places[rang] ?? []) {
@@ -543,7 +555,7 @@ function lireLaRegle(
 /** Les huit macros d'office d'une piste, d'après son son, ses effets et les retours ; celles que le son a déjà n'y
  * changent rien. Une trentaine de millisecondes : le niveau d'un instrument se prévoit aux bouts de trois molettes. */
 export function macrosDOffice(p: Projet, tranche: number): readonly MacroDOffice[] {
-  const { v, huit } = lireLaRegle(p, tranche, KITS_DE_LA_DS);
+  const { v, huit } = lireLaRegle(p, tranche);
   if (aUnKit(p, tranche)) return huit;
   return huit.map((m) => ({ ...m, fils: [...m.fils, ...rattrapages(v, m.nom, m)] }));
 }

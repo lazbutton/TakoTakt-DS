@@ -4,7 +4,7 @@
   "nom": "Tuyaux",
   "famille": "textures",
   "caracteres": ["sombre", "large", "souffle"],
-  "description": "creux, respire",
+  "description": "hollow, breathing",
   "auteur": "TakoTakt",
   "note": 48,
   "son": {
@@ -27,6 +27,7 @@
       "lfo2.forme": 3,
       "lfo2.lissage": 500,
       "lfo2.vitesse": 0.4762,
+      "lfo3.vitesse": 5.5,
       "melange.bruit": 85,
       "melange.bruit_sorte": 1,
       "melange.osc1": 14,
@@ -37,27 +38,39 @@
       {"source": "lfo2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 11, "fil.sens": 1}},
       {"source": "lfo2", "cible": "resonateur.brillance@1", "reglages": {"fil.quantite": 22, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
-      {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.decalage": -50, "fil.quantite": 14}},
-      {"source": "macro2", "cible": "melange.osc1", "reglages": {"fil.decalage": -50, "fil.quantite": -10}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": 14.41248}},
-      {"source": "macro3", "cible": "resonateur.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 46}},
-      {"source": "macro4", "cible": "resonateur.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 40}},
-      {"source": "macro5", "cible": "resonateur.ecart@1", "reglages": {"fil.quantite": 30}},
-      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 34}},
-      {"source": "macro7", "cible": "phaser.melange@2", "reglages": {"fil.quantite": 42}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 38.91397}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.678}},
+      {"source": "macro3", "cible": "saturation.melange@4", "reglages": {"fil.quantite": 100}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.574}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.decalage": -50, "fil.quantite": 14}},
+      {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.decalage": -50, "fil.quantite": -10}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": 14.41248}},
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "resonateur.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 36.5}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 50, "fil.quantite": -26.656}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 50, "fil.quantite": -22.059}
+      },
       {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 42}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.425111}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Souffle", "reglages": {"macro.valeur": 50}},
-      {"nom": "Tube", "reglages": {"macro.valeur": 50}},
-      {"nom": "Tenue", "reglages": {"macro.valeur": 50}},
-      {"nom": "Battement"},
-      {"nom": "Octave"},
-      {"nom": "Frisson"},
-      {"nom": "Espace"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -81,6 +94,7 @@
     {
       "sorte": "reverbe",
       "reglages": {"reverbe.coupe_bas": 80, "reverbe.duree": 3800, "reverbe.lieu": 4, "reverbe.melange": 26}
-    }
+    },
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}}
   ]
 }

@@ -4,7 +4,7 @@
   "nom": "Lave",
   "famille": "textures",
   "caracteres": ["sombre", "sale"],
-  "description": "épaisse, remue",
+  "description": "thick, stirring",
   "auteur": "TakoTakt",
   "note": 36,
   "son": {
@@ -21,6 +21,7 @@
       "lfo3.forme": 3,
       "lfo3.lissage": 220,
       "lfo3.vitesse": 2.3,
+      "lfo4.vitesse": 5.5,
       "melange.osc1": 70,
       "melange.osc2": 50,
       "osc1.onde": 5,
@@ -40,33 +41,43 @@
       {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 12, "fil.sens": 1}},
       {"source": "lfo2", "cible": "osc2.position", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
-      {"source": "lfo3", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 18, "fil.sens": 1, "fil.via": 2}},
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 28}},
-      {"source": "macro3", "cible": "osc1.quantite", "reglages": {"fil.decalage": -50, "fil.quantite": 56}},
-      {"source": "macro4", "cible": "saturation.melange", "reglages": {"fil.quantite": 70}},
-      {"source": "macro5", "cible": "lfo1.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 36}},
-      {"source": "macro5", "cible": "lfo3.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
-      {"source": "macro6", "cible": "pli.melange@1", "reglages": {"fil.quantite": 55}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.57708}},
-      {"source": "macro7", "cible": "melange.sub", "reglages": {"fil.quantite": 50}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.57708}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.224}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.904}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo4", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo4", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.661}},
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 2.733659}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Bulles"},
-      {"nom": "Torsion", "reglages": {"macro.valeur": 50}},
-      {"nom": "Croûte"},
-      {"nom": "Coulée", "reglages": {"macro.valeur": 50}},
-      {"nom": "Fusion"},
-      {"nom": "Fond"},
-      {"nom": "Espace"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width"},
+      {"nom": "Space"}
     ]
   },
   "effets": [
     {"sorte": "saturation", "reglages": {"saturation.gain": 14, "saturation.melange": 20, "saturation.sortie": -9}},
     {"sorte": "pli", "reglages": {"pli.gain": 14, "pli.melange": 0, "pli.sortie": -7}},
-    {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 90, "reverbe.duree": 2200, "reverbe.melange": 12}}
+    {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 90, "reverbe.duree": 2200, "reverbe.melange": 12}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 80,
+        "largeur.melange": 0,
+        "largeur.sous": 80
+      }
+    }
   ]
 }

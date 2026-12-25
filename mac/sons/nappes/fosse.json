@@ -4,7 +4,7 @@
   "nom": "Fosse",
   "famille": "nappes",
   "caracteres": ["sombre"],
-  "description": "très grave, vaste",
+  "description": "very deep, vast",
   "auteur": "TakoTakt",
   "note": 36,
   "son": {
@@ -50,29 +50,32 @@
       {"source": "lfo3", "cible": "osc3.position", "reglages": {"fil.quantite": 10, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 20.8}},
       {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -26.5829}},
-      {"source": "macro2", "cible": "melange.fm", "reglages": {"fil.quantite": 22}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 21.7228}},
-      {"source": "macro3", "cible": "melange.osc3", "reglages": {"fil.quantite": 55}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.1064}},
-      {"source": "macro4", "cible": "osc3.position", "reglages": {"fil.quantite": 42}},
-      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.quantite": 18}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -18.671}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -45.756}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "phaser.melange", "reglages": {"fil.quantite": 50}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 32.7579}},
-      {"source": "macro7", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 59.073, "fil.quantite": -19.073}
+      },
       {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 38}}
     ],
     "macros": [
-      {"nom": "Lumière", "reglages": {"macro.valeur": 50}},
-      {"nom": "Pression"},
-      {"nom": "Bancs"},
-      {"nom": "Sonar"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Courant"},
-      {"nom": "Vase"},
-      {"nom": "Espace"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

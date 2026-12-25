@@ -4,7 +4,7 @@
   "nom": "Caverne",
   "famille": "textures",
   "caracteres": ["sombre", "large"],
-  "description": "gouttes, profonde",
+  "description": "drops, deep",
   "auteur": "TakoTakt",
   "note": 48,
   "son": {
@@ -28,6 +28,7 @@
       "lfo2.forme": 3,
       "lfo2.vitesse": 3.2154,
       "lfo3.vitesse": 0.11,
+      "lfo4.vitesse": 5.5,
       "melange.bruit": 25,
       "melange.osc1": 60,
       "osc1.demi_tons": 24,
@@ -44,26 +45,32 @@
       },
       {"source": "lfo3", "cible": "resonateur.duree@1", "reglages": {"fil.quantite": 12, "fil.sens": 1}},
       {"source": "lfo1", "cible": "ampli.pano", "reglages": {"fil.quantite": 70, "fil.sens": 1}},
-      {"source": "macro1", "cible": "osc1.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 41.66667}},
-      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 36}},
-      {"source": "macro3", "cible": "resonateur.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 56}},
-      {"source": "macro4", "cible": "resonateur.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 36}},
-      {"source": "macro4", "cible": "reverbe.duree@3", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
-      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 33.33333, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "melange.bruit", "reglages": {"fil.quantite": 50}},
-      {"source": "macro7", "cible": "echo.melange@2", "reglages": {"fil.quantite": 45}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.880738}},
-      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.decalage": -50, "fil.quantite": 40}}
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 36}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 16.611}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.161}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 50}},
+      {"source": "lfo4", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "resonateur.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 36.5}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 40, "fil.quantite": -9.894}
+      },
+      {"source": "macro8", "cible": "echo.melange@2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.880738}}
     ],
     "macros": [
-      {"nom": "Goutte", "reglages": {"macro.valeur": 50}},
-      {"nom": "Éclat", "reglages": {"macro.valeur": 50}},
-      {"nom": "Roche", "reglages": {"macro.valeur": 50}},
-      {"nom": "Durée", "reglages": {"macro.valeur": 50}},
-      {"nom": "Hasard"},
-      {"nom": "Souffle"},
-      {"nom": "Ricochets"},
-      {"nom": "Profondeur", "reglages": {"macro.valeur": 50}}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

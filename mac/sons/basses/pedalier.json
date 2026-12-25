@@ -4,7 +4,7 @@
   "nom": "Pédalier",
   "famille": "basses",
   "caracteres": ["doux"],
-  "description": "orgue, tenue",
+  "description": "organ, held",
   "auteur": "TakoTakt",
   "note": 36,
   "son": {
@@ -17,6 +17,7 @@
       "env_mod.declin": 170,
       "filtre1.coupure": 3000,
       "filtre1.suivi": 30,
+      "lfo2.vitesse": 5.5,
       "melange.jeu": 1,
       "melange.osc1": 85,
       "melange.sub": 30,
@@ -32,29 +33,30 @@
       {"source": "env_mod", "cible": "melange.osc3", "reglages": {"fil.quantite": 8}},
       {"source": "molette", "cible": "rotatif.lent", "reglages": {"fil.quantite": 60}},
       {"source": "toucher", "cible": "osc1.position", "reglages": {"fil.quantite": 30}},
-      {"source": "macro1", "cible": "osc1.position", "reglages": {"fil.quantite": 55}},
-      {"source": "env_mod", "cible": "melange.osc3", "reglages": {"fil.quantite": 60, "fil.via": 2}},
-      {"source": "macro3", "cible": "melange.sub", "reglages": {"fil.quantite": 50}},
-      {"source": "macro4", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
-      {"source": "macro5", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 62}},
-      {"source": "macro6", "cible": "rotatif.melange", "reglages": {"fil.quantite": 50}},
-      {"source": "macro7", "cible": "melange.osc3", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -30}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.411}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 62}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.949}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.984}},
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
-      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.1359}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.4548}},
-      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.949}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.0965}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 11.951}}
     ],
     "macros": [
-      {"nom": "Tirettes"},
-      {"nom": "Percussion"},
-      {"nom": "Trente-deux"},
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Lampes"},
-      {"nom": "Cabine"},
-      {"nom": "Mixture"},
-      {"nom": "Église"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width"},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -71,6 +73,16 @@
         "reverbe.duree": 1900,
         "reverbe.lieu": 4,
         "reverbe.melange": 12
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 80,
+        "largeur.melange": 0,
+        "largeur.sous": 80
       }
     }
   ]

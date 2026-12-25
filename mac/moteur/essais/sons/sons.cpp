@@ -115,7 +115,7 @@ ESSAI(sons_un_fichier_abime_se_refuse) {
     };
     const std::pair<std::string, std::string> fautes[] = {
         {"takotakt-son", "takotakt-atelier"}, {"\"version\": 1", "\"version\": 2"}, {"\"nappes\"", "\"nappe\""}, {"\"doux\"", "\"mou\""}, {"filtre1.reso", "filtre9.reso"},
-        {"\"lfo1\", \"cible\"", "\"lfo9\", \"cible\""}, {"tranche.envoi_echo", "tranche.volume"}, {"\"filtre1.reso\": ", "\"filtre1.reso\": 1"}, {"\"note\": 60", "\"note\": 600"}};
+        {"\"lfo1\", \"cible\"", "\"lfo9\", \"cible\""}, {"\"tranche.envoi_echo\": ", "\"tranche.volume\": "}, {"\"filtre1.reso\": ", "\"filtre1.reso\": 1"}, {"\"note\": 60", "\"note\": 600"}};
     for (const auto& [de, vers] : fautes) {
         Son x;
         pourquoi.clear();
@@ -179,8 +179,12 @@ ESSAI(sons_ceux_de_la_ds_suivent_l_import) {
         const Son* garde = nomme(identifiant(neuf));
         if (garde == nullptr) continue;
         // Son niveau et « large » se mesurent, et ce qui garde ce niveau quand on tourne une molette : le reste se
-        // compare tel quel.
-        poser(neuf.reglages, id::ampli_volume, valeur_de(garde->reglages, id::ampli_volume));
+        // compare tel quel. Quand le volume n'y suffit pas, equilibrer() raccourcit la course de la molette, tous ses fils
+        // ensemble, d'un quart à la fois.
+        const double volume = valeur_de(garde->reglages, id::ampli_volume);
+        for (FilSon& f : neuf.fils)
+            if (f.cible == id::ampli_volume) poser(f.reglages, id::fil_quantite, valeur_de(f.reglages, id::fil_quantite) * volume / valeur_de(neuf.reglages, id::ampli_volume));
+        poser(neuf.reglages, id::ampli_volume, volume);
         neuf.caracteres = garde->caracteres;
         std::vector<FilSon> fils;
         std::copy_if(garde->fils.begin(), garde->fils.end(), std::back_inserter(fils), [](const FilSon& f) { return f.cible != id::ampli_volume || f.source < reg::source::macro1 || f.source > reg::source::macro8; });
@@ -195,8 +199,23 @@ ESSAI(sons_ceux_de_la_ds_suivent_l_import) {
             return dans(a, b) && dans(b, a);
         };
         bool meme = pareils(relu.reglages, garde->reglages) && pareils(relu.tranche, garde->tranche) && relu.fils.size() == fils.size() && relu.effets.size() == garde->effets.size();
-        for (std::size_t f = 0; meme && f < relu.fils.size(); f++)
-            meme = relu.fils[f].source == fils[f].source && relu.fils[f].cible == fils[f].cible && pareils(relu.fils[f].reglages, fils[f].reglages);
+        double courses[9] = {};
+        for (std::size_t f = 0; meme && f < relu.fils.size(); f++) {
+            FilSon& x = relu.fils[f];
+            meme = x.source == fils[f].source && x.cible == fils[f].cible;
+            const bool de_macro = x.source >= reg::source::macro1 && x.source <= reg::source::macro8;
+            const long k = de_macro ? x.source - reg::source::macro1 + 1 : std::lround(valeur_de(x.reglages, id::fil_via));
+            const double regle = valeur_de(x.reglages, id::fil_quantite), la = valeur_de(fils[f].reglages, id::fil_quantite);
+            if (!meme || k < 1 || k > 8 || regle == 0) {
+                meme = meme && pareils(x.reglages, fils[f].reglages);
+                continue;
+            }
+            const double course = std::round(std::log(std::max(la / regle, 1e-3)) / std::log(0.75));
+            if (courses[k] == 0) courses[k] = course + 1;
+            meme = course >= 0 && course <= 6 && courses[k] == course + 1 && std::fabs(regle * std::pow(0.75, course) - la) <= 0.01;
+            poser(x.reglages, id::fil_quantite, la);
+            meme = meme && pareils(x.reglages, fils[f].reglages);
+        }
         for (std::size_t e = 0; meme && e < relu.effets.size(); e++) meme = relu.effets[e].sorte == garde->effets[e].sorte && pareils(relu.effets[e].reglages, garde->effets[e].reglages);
         if (!meme) en_retard += (en_retard.empty() ? "" : ", ") + neuf.nom;
     }
@@ -243,8 +262,11 @@ ESSAI(sons_la_commande_nivelle_un_fichier) {
     const Son* s = nomme("percussions/clave");
     if (s == nullptr) return;
     const essais::Dossier d;
+    // Moitié moins fort : son volume, et ce que les molettes y ajoutent.
     Son bas = *s;
     poser(bas.reglages, id::ampli_volume, 0.5 * valeur_de(s->reglages, id::ampli_volume));
+    for (FilSon& f : bas.fils)
+        if (f.cible == id::ampli_volume) poser(f.reglages, id::fil_quantite, 0.5 * valeur_de(f.reglages, id::fil_quantite));
     {
         std::ofstream f(d / "x.json", std::ios::binary);
         f << ecrire_son(bas);
@@ -256,6 +278,13 @@ ESSAI(sons_la_commande_nivelle_un_fichier) {
     VERIFIER(lire_son(texte_de(d / "x.json"), apres, pourquoi));
     VERIFIER_PROCHE(valeur_de(apres.reglages, id::ampli_volume), valeur_de(s->reglages, id::ampli_volume), 0.01 * valeur_de(s->reglages, id::ampli_volume));
     poser(apres.reglages, id::ampli_volume, valeur_de(s->reglages, id::ampli_volume));
+    VERIFIER(apres.fils.size() == s->fils.size());
+    for (std::size_t f = 0; f < std::min(apres.fils.size(), s->fils.size()); f++) {
+        if (apres.fils[f].cible != id::ampli_volume) continue;
+        const double voulu = valeur_de(s->fils[f].reglages, id::fil_quantite);
+        VERIFIER_PROCHE(valeur_de(apres.fils[f].reglages, id::fil_quantite), voulu, 0.01 * std::fabs(voulu));
+        poser(apres.fils[f].reglages, id::fil_quantite, voulu);
+    }
     VERIFIER_TEXTE(ecrire_son(apres), ecrire_son(*s));
     // Un fichier qui n'est pas un son, une commande de travers : dits, et rien d'écrit.
     {

@@ -399,9 +399,10 @@ double niveler(Son& s) {
     // Ce qui mène le volume (un trémolo, une molette qui le rattrape) s'y ajoute : il baisse d'autant, ses bornes avec lui.
     for (FilSon& f : s.fils) {
         if (f.cible != id::ampli_volume) continue;
-        poser(f.reglages, id::fil_quantite, valeur_de(f.reglages, id::fil_quantite) * volume / avant);
+        poser(f.reglages, id::fil_quantite, std::clamp(valeur_de(f.reglages, id::fil_quantite) * volume / avant, -100.0, 100.0));
+        // Une borne au volume du son le suit ; pas la fin d'une course que rien ne borne, à 100 comme un volume à fond.
         for (const std::uint16_t borne : {id::fil_minimum, id::fil_maximum})
-            if (valeur_de(f.reglages, borne) == avant) poser(f.reglages, borne, volume);
+            if (valeur_de(f.reglages, borne) == avant && valeur_de({}, borne) != avant) poser(f.reglages, borne, volume);
     }
     return manque - 20 * std::log10(volume / avant);
 }

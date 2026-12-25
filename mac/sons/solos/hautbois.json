@@ -4,7 +4,7 @@
   "nom": "Hautbois",
   "famille": "solos",
   "caracteres": ["bois"],
-  "description": "anche, nasal",
+  "description": "reed, nasal",
   "auteur": "TakoTakt",
   "note": 67,
   "son": {
@@ -49,32 +49,31 @@
       {"source": "toucher", "cible": "osc1.position", "reglages": {"fil.quantite": 28}},
       {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 10}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
-      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.quantite": 30}},
-      {"source": "macro3", "cible": "filtre2.melange", "reglages": {"fil.quantite": 45}},
-      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 4}},
-      {"source": "lfo2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 4, "fil.sens": 1, "fil.via": 4}},
-      {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}},
-      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 100, "fil.via": 6}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.22}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -9.737}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 40}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.9916}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.0627}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 18, "fil.quantite": -5.8142}
       },
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 40}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.8146}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Anche"},
-      {"nom": "Nasal"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Souffle"},
-      {"nom": "Clés"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Salle"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
