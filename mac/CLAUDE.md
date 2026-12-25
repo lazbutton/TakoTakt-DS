@@ -102,7 +102,7 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 
 - **La machine passe avant « fini »** (consigne de l'utilisateur, 25 décembre 2026 ; elle vaut pour toutes les fiches, quoi que dise leur « Fini quand ») :
   - **N'essaie que ce qui touche tes fichiers.** Côté app : `npx vitest run <tes fichiers> --maxWorkers=2` ; un essai qui ouvre l'app (`essais/app/`) : un fichier à la fois, `--maxWorkers=1`. Côté moteur : `atelier-essais <début de nom>` ; sous les sanitaires, seulement tes essais, une fois. Jamais `make -C mac essais`, `essais-app` ni `essais-moteur` en entier.
-  - **Un seul build ou essai lourd à la fois sur toute la machine**, à basse priorité : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" taskpolicy -b <commande>`. Si le verrou n'arrive pas en une heure, dis-le et arrête-toi.
+  - **Un seul build ou essai lourd à la fois sur toute la machine** : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" <commande>`. Sans `taskpolicy -b` depuis le 25 décembre 2026 à 13 h 30 (décision de l'utilisateur : la basse priorité rendait chaque travail quatre à six fois plus long, et dix-sept commandes attendaient le verrou). Groupe tes vérifications dans un seul script par passage ; si le verrou n'arrive pas en une heure, relance la même commande une fois, puis dis-le et arrête-toi.
   - **Deux fils au plus**, jamais de mode watch, une seule instance de l'app à la fois.
   - **Ferme tout processus que tu as lancé** dès que ta vérification est finie, et vérifie avec `ps` qu'il ne reste rien de toi.
   - **Pas de paquet** (`make -C mac paquet`, `essais-paquet`, electron-builder) sans demande explicite de l'utilisateur.
