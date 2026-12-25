@@ -277,10 +277,16 @@ static bool entrainer(int id)
 bool loop_caler(uint32_t milli_bpm, uint32_t debut, int mesures)
 {
     const son_t *s = son();
-    const int tempo = (int)((milli_bpm + 50) / 100), tout = prise_au_plus(s);
+    const int tout = prise_au_plus(s);
     loop_t l;
+    // Entendu au double, ou à la moitié : les mêmes mesures, comptées autrement.
+    for (; milli_bpm > TEMPO_MAX * 100u; milli_bpm /= 2)
+        mesures /= 2;
+    for (; milli_bpm && milli_bpm < TEMPO_MIN * 100u; milli_bpm *= 2)
+        mesures *= 2;
+    const int tempo = (int)((milli_bpm + 50) / 100);
     loop_lire(s, &l);
-    if (tempo < TEMPO_MIN || tempo > TEMPO_MAX || !l.milli_bpm)
+    if (!milli_bpm || !l.milli_bpm)
         return false;
     int rang = 0;
     while (rang < NB_MESURES - 1 && 1 << rang < mesures)

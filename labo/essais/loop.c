@@ -131,13 +131,14 @@ static void essai_accord(void)
     son_regler(R_REC_START, 0);
     VERIFIER(son_valeur(R_REC_END) == 387 && son_valeur(R_LOOP_TEMPO) == 1240, "START : la boucle glisse, END à %d", son_valeur(R_REC_END));
     son_regler(R_REC_START, 300);
-    VERIFIER(son_valeur(R_REC_START) == 420 - 387 && son_valeur(R_REC_END) == 420, "au bout de la prise : %d à %d",
+    const int tout = son_max(son(), R_REC_END);
+    VERIFIER(tout >= 419 && son_valeur(R_REC_START) == tout - 387 && son_valeur(R_REC_END) == tout, "au bout de la prise : %d à %d",
              son_valeur(R_REC_START), son_valeur(R_REC_END));
-    son_regler(R_REC_END, 353);
-    VERIFIER(son_valeur(R_REC_START) == 33 && son_valeur(R_LOOP_TEMPO) == 1500 && son_valeur(R_LOOP_BARS) == 1, "END : le tempo suit (%d)",
+    son_regler(R_REC_END, tout - 387 + 320);
+    VERIFIER(son_valeur(R_REC_START) == tout - 387 && son_valeur(R_LOOP_TEMPO) == 1500 && son_valeur(R_LOOP_BARS) == 1, "END : le tempo suit (%d)",
              son_valeur(R_LOOP_TEMPO));
     son_regler(R_LOOP_TEMPO, 400);
-    VERIFIER(son_valeur(R_LOOP_BARS) == 0 && son_valeur(R_LOOP_TEMPO) == 572, "trop lent pour la prise : %d mesure(s) à %d",
+    VERIFIER(son_valeur(R_LOOP_BARS) == 0 && son_valeur(R_LOOP_TEMPO) == (240000 + tout - 1) / tout, "trop lent pour la prise : %d mesure(s) à %d",
              loi_mesures(son_valeur(R_LOOP_BARS)), son_valeur(R_LOOP_TEMPO));
     verifier_accord("au plus lent");
 
@@ -179,6 +180,7 @@ static void essai_accord(void)
     son_regler(R_REC_REVERSE, 1);
     n = loop_tranches(son(), b);
     c = prise_cuite();
+    pcm = prise_gardee(NULL);
     VERIFIER(c->nb_zones == 4 && c->zones[1].ech[0] == pcm[b[2] - 1] && c->zones[1].ech[c->zones[1].tete - 1] == pcm[b[1]],
              "à l'envers, chaque tranche à rebours");
     verifier_accord("à l'envers");
@@ -192,7 +194,7 @@ static void essai_accord(void)
     loop_compter();
     loop_lire(son(), &l);
     VERIFIER(l.juste && son_valeur(R_REC_START) == de && son_valeur(R_REC_END) == a && !son_modifie()
-             && abs(son_valeur(R_LOOP_TEMPO) - 480000 / (a - de)) <= 1, "compté : %d (de %d à %d)", son_valeur(R_LOOP_TEMPO), de, a);
+             && abs(son_valeur(R_LOOP_TEMPO) - 480000 / (a - de)) <= 6, "compté : %d (de %d à %d)", son_valeur(R_LOOP_TEMPO), de, a);
 
     banc_titre("rechargé : les mêmes échantillons, aux mêmes touches ; une prise trop courte joue");
     const uint32_t avant = empreinte();

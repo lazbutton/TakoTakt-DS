@@ -57,7 +57,7 @@ static void essai(void)
     const int trouve = son_valeur(R_REC_END);
     historique_revenir(1);
     banc_attendre(60);
-    VERIFIER(son_valeur(R_REC_END) != trouve || historique_nb_lignes() < 2, "revenue en arrière, elle s'est recalée");
+    VERIFIER(son_valeur(R_REC_END) != trouve && son_valeur(R_LOOP_TEMPO) == 1200, "revenue en arrière, elle s'est recalée");
 
     banc_titre("synth_loop : le tempo du clic");
     banc_demarrer();
@@ -66,7 +66,7 @@ static void essai(void)
     son_regler(R_TYPE, TYPE_LOOP);
     banc_ouvrir("synth_loop");
     banc_attendre(5);
-    VERIFIER(son_valeur(R_REC_END) == 420, "calée sans attendre : la case TYPE ne faisait peut-être que passer");
+    VERIFIER(son_valeur(R_REC_END) == son_max(son(), R_REC_END), "calée sans attendre : la case TYPE ne faisait peut-être que passer");
     banc_attendre(30);
     VERIFIER(son_valeur(R_LOOP_TEMPO) == 1240 && son_valeur(R_LOOP_BARS) == 1 && son_valeur(R_REC_START) == 16 && son_valeur(R_REC_END) == 403,
              "TEMPO %d, %d à %d", son_valeur(R_LOOP_TEMPO), son_valeur(R_REC_START), son_valeur(R_REC_END));
@@ -96,7 +96,8 @@ static void essai(void)
              && son_valeur(R_LOOP_TEMPO) == tempo, "START tiré : %d à %d, TEMPO %d", son_valeur(R_REC_START), son_valeur(R_REC_END),
              son_valeur(R_LOOP_TEMPO));
     banc_glisser(x + 12, y, 250, y);
-    VERIFIER(son_valeur(R_REC_END) == 420 && abs(420 - son_valeur(R_REC_START) - longueur) <= 1, "au bout de la prise : %d à %d",
+    VERIFIER(son_valeur(R_REC_END) == son_max(son(), R_REC_END)
+             && abs(son_valeur(R_REC_END) - son_valeur(R_REC_START) - longueur) <= 1, "au bout de la prise : %d à %d",
              son_valeur(R_REC_START), son_valeur(R_REC_END));
 
     banc_titre("synth_loop : les cases aux touches, Stretch sur la DS");
@@ -125,18 +126,29 @@ static void essai(void)
     page_focus_poser(1);
     banc_attendre(2);
     VERIFIER(!strcmp(ui_essai_lecture(0), "LOOP TEMPO"), "une autre case reprend l'écran du haut : %s", ui_essai_lecture(0));
-    labo_puissance(true);
-    page_focus_poser(4);
-    son_regler(R_LOOP_FOLLOW, LOOP_STRETCH);
-    banc_attendre(2);
-    VERIFIER(!strcmp(ui_essai_lecture(3), "The beat follows, by"), "Stretch sur l'iPhone : « %s »", ui_essai_lecture(3));
-    labo_puissance(false);
-
     // Une tranche qui joue : la tête, en haut, dans la boucle.
     labo_note_on(prise_tranche_note(2), 100);
     banc_attendre(8);
     banc_capture("Loop-Page-joue");
     labo_silence();
     banc_attendre(8);
+
+    banc_titre("synth_loop : Stretch sur l'iPhone, le tempo trouvé par ses outils");
+    banc_demarrer();
+    labo_puissance(true);
+    garder_une_boucle("Take 3");
+    son_regler(R_TYPE, TYPE_LOOP);
+    son_regler(R_LOOP_FOLLOW, LOOP_STRETCH);
+    banc_ouvrir("synth_loop");
+    page_focus_poser(4);
+    for (int i = 0; i < 900 && loop_tempo_su(son()) == 0; i++)
+        banc_attendre(1);
+    banc_attendre(2);
+    loop_lire(son(), &l);
+    VERIFIER(l.juste && abs(l.mesures * 1240 * 100 / son_valeur(R_LOOP_TEMPO) - 200) <= 3, "trouvé : %d, %d mesure(s)",
+             son_valeur(R_LOOP_TEMPO), l.mesures);
+    VERIFIER(!strcmp(ui_essai_lecture(3), "The beat follows, by"), "Stretch sur l'iPhone : « %s »", ui_essai_lecture(3));
+    banc_capture("Loop-Page-iphone");
+    labo_puissance(false);
 }
 ESSAI_PAGE("synth_loop", essai)

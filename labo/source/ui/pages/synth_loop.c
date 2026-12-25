@@ -60,7 +60,7 @@ static struct
     int tete;                       // la colonne de la lecture dans la prise ; −1 : rien ne joue
     int images;                     // depuis que la page est là, ou que la prise a changé
     uint32_t version;
-    uint32_t calee;                 // ce que valaient la prise et les réglages déjà calés
+    uint32_t calee;                 // la prise et les réglages, juste avant qu'on les cale
     bool ecoute;
     int valeur_prise;               // le réglage quand le stylet a pris son carré
 } U = { .tete = -1 };
@@ -73,9 +73,7 @@ static prise_t ecoutee;
 
 static uint32_t etat(void)
 {
-    uint32_t g = sig(sig(1, prise_version()), son()->prise_trames), milli;
-    prise_tempo(&milli, NULL);
-    g = sig(sig(g, milli), (uint32_t)son_valeur(R_LOOP_TEMPO));
+    uint32_t g = sig(sig(sig(1, prise_version()), son()->prise_trames), (uint32_t)son_valeur(R_LOOP_TEMPO));
     g = sig(sig(g, (uint32_t)son_valeur(R_LOOP_BARS)), (uint32_t)son_valeur(R_REC_START));
     return sig(g, (uint32_t)son_valeur(R_REC_END));
 }
@@ -115,8 +113,10 @@ static void caler(void)
         if (labo_voix() || ecoute_avancer(&OREILLE))
             return;
         U.ecoute = false;
-        if (!OREILLE.milli_bpm || !loop_caler(OREILLE.milli_bpm, OREILLE.debut, OREILLE.temps / 4))
-            loop_compter();
+        U.calee = etat();                       // revenir à cette ligne de l'historique n'y changera rien
+        if (OREILLE.milli_bpm && loop_caler(OREILLE.milli_bpm, OREILLE.debut, OREILLE.temps / 4))
+            return;
+        loop_compter();
         U.calee = etat();
         return;
     }
@@ -130,7 +130,7 @@ static void caler(void)
     }
     else if (su)
     {
-        U.calee = etat();                       // revenir à cette ligne de l'historique n'y changera rien
+        U.calee = etat();
         if (loop_caler(su, U.l.debut, 0))
             return;
         loop_compter();
