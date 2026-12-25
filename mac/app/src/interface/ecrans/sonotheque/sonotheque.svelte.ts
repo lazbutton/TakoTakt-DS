@@ -6,11 +6,14 @@ import { NOMBRES } from '../../../gen/registre';
 import {
   estUnKit,
   FAMILLES,
+  FAMILLES_DE_LA_SORTE,
+  famillesPour,
   GARDES,
   sonDeLaPiste,
   sorteDe as sorteDeLaPiste,
   sonProche,
   type Caractere,
+  type Famille,
   type FichierSon,
   type Garde as AGarder,
   type Json,
@@ -25,23 +28,28 @@ import { nomDuSon } from '../../etat/vues';
 import {
   aMettreAuxCoins,
   compter,
+  convient,
   dansLOrdre,
   entreeDe,
   entreeDeLaDs,
   entreesDe,
   filtrer,
+  gardesEnTete,
   ORIGINES,
+  parFamilles,
   places,
-  voisinDansLaListe,
+  voisinDeFamille,
   type Entree,
   type Origine,
   type Sorte,
 } from './catalogue';
 import { plusProches, voisins } from './carte';
-import { estModifie, estVariationDe, nomSansVariation, operationCharger } from './charger';
+import { estModifie, estVariationDe, nomSansVariation, numeroDeVariation, operationCharger } from './charger';
 import { ajouter, lireMiens, nomLibre, retirer, stockage, type Mien, type Rangement } from './miens';
 import { MELANGEURS, type Melangeurs } from './melangeurs';
 import { INDEX, lireUsine } from './sources';
+import { Tri } from './tri.svelte';
+import { Souches, traceDe } from './variations';
 
 /** D'où viennent les sons d'usine : l'app a les siens, un essai ou la galerie en donnent d'autres. */
 export interface Source {
@@ -76,6 +84,13 @@ export interface Depart {
   readonly id: string;
   readonly son: FichierSon;
   readonly garderLeFader: boolean;
+}
+
+/** Ce que montre la liste d'une piste (pourLaPiste). */
+export interface PourLaPiste {
+  /** « restants » : tous sauf les jetés (sans rien dire, c'est cela) ; « gardes » : eux seuls ; « tous » : les jetés
+   * aussi, à leur place dans l'ordre du nom. */
+  readonly montrer?: 'restants' | 'gardes' | 'tous';
 }
 
 /** Un son à un coin de « Croiser ». */
@@ -147,14 +162,19 @@ export class Sonotheque {
   /** Les variations chargées depuis que l'app est ouverte : de quoi dire si on les a retouchées. */
   private readonly variationsChargees: FichierSon[] = [];
   private departDInvente = $state.raw<Depart | null>(null);
+  private readonly souches = new Souches();
+  /** Le tri à l'oreille : les gardés, les jetés, où l'on s'est arrêté (tri.svelte.ts). */
+  readonly tri: Tri;
 
   constructor(rangement: Rangement = stockage()) {
     this.rangement = rangement;
+    this.tri = new Tri(rangement, () => this.entrees);
     this.relire();
   }
 
-  /** Relit « Mes sons » et les préférences : au lancement, et quand un essai en pose. */
+  /** Relit « Mes sons », le tri et les préférences : au lancement, et quand un essai en pose. */
   relire(): void {
+    this.tri.relire();
     this.miens = lireMiens(this.rangement);
     const mode = this.rangement.getItem(CLE_MODE);
     this.leMode = mode === 'note' ? 'note' : 'boucle';
@@ -252,6 +272,25 @@ export class Sonotheque {
     return dansLOrdre(l, [id, ...voisins(this.placesCarte, id, this.rayon)]);
   });
 
+  /**
+   * Les sons pour cette piste, comme une feuille les montre : les familles de sa sorte d'abord (FAMILLES_DE_LA_SORTE),
+   * puis les autres ; dans chacune, les gardés en tête, et l'ordre du nom. Un kit n'a que des kits. Chercher ou filtrer
+   * dedans : « filtrer » (catalogue.ts), qui garde l'ordre. Aucun son : il n'y a pas de piste à cette tranche.
+   */
+  pourLaPiste(tranche: number, { montrer = 'restants' }: PourLaPiste = {}): readonly Entree[] {
+    const etat = (e: Entree) => this.tri.etat(e);
+    const voulu = (e: Entree): boolean =>
+      montrer === 'tous' || (montrer === 'gardes' ? etat(e) === 'garde' : etat(e) !== 'jete');
+    return gardesEnTete(this.aTrier(tranche).filter(voulu), etat);
+  }
+
+  /** Les mêmes familles, dans le même ordre, et tous leurs sons par nom : l'ordre où on les trie à l'oreille. Garder ou
+   * jeter n'y déplace rien. */
+  aTrier(tranche: number): readonly Entree[] {
+    const sorte = sorteDeLaPiste(atelier.projet, tranche);
+    return sorte === null ? [] : parFamilles(this.entrees, famillesPour(sorte));
+  }
+
   // --- La version poussée -------------------------------------------------------------------------
 
   estPousse(e: Entree): boolean {
@@ -326,11 +365,13 @@ export class Sonotheque {
     const e = this.ecoute;
     if (e !== null && !e.invente) return { id: e.id, son: e.son, garderLeFader: false };
     if (e !== null && this.departDInvente !== null) return this.departDInvente;
-    const p = atelier.projet;
-    const tranche = atelier.piste;
+    return this.departDe(atelier.projet, atelier.piste);
+  });
+  /** Le son de cette piste, comme point de départ. */
+  private departDe(p: Projet, tranche: number): Depart {
     const venu = p.pistes[tranche]?.son.origine || (this.deLaPiste(p, tranche)?.son.id ?? '');
     return { id: venu, son: this.sonDeLaPiste(p, tranche), garderLeFader: true };
-  });
+  }
 
   get ecart(): number {
     return this.gardeEcart.v;
@@ -346,6 +387,35 @@ export class Sonotheque {
   }
   encore(): void {
     this.graine = ++this.graines;
+  }
+
+  /**
+   * « Vary », sur place : pose une autre version du son de la piste, qu'on entend dans la boucle ; une annulation par
+   * appui. Chaque appui part du son d'origine, à « Écart » de lui, avec une graine de plus : jamais deux fois la même,
+   * même après une annulation. Une variation retouchée devient un son d'origine à son tour (variations.ts).
+   */
+  varier(): void {
+    this.rendre();
+    const tranche = atelier.piste;
+    if (atelier.projet.pistes[tranche] === undefined) return;
+    const souche = this.souches.de(traceDe(atelier.projet, tranche), () => {
+      const depart = this.departDe(atelier.projet, tranche);
+      return { depart, derniere: numeroDeVariation(depart.son.nom) };
+    });
+    const { depart } = souche;
+    const n = ++souche.derniere;
+    let son: FichierSon;
+    try {
+      son = this.melangeurs.uneVariation(depart.son, n, this.ecart / 100, this.aGarder);
+    } catch (e) {
+      console.warn(String(e));
+      atelier.annoncer(T.annonces.illisible(depart.son.nom), true);
+      return;
+    }
+    const nommee = { ...son, nom: T.varier.variationDe(nomSansVariation(depart.son.nom), n) };
+    this.variationsChargees.push(nommee);
+    this.poser(depart.id, nommee, depart.garderLeFader);
+    this.souches.noter(traceDe(atelier.projet, tranche), souche);
   }
 
   /** De quoi sont faites les variations qu'il faut montrer. */
@@ -377,14 +447,14 @@ export class Sonotheque {
     const depart = this.depart;
     const id = this.autour?.son.id;
     // Un kit et un instrument ne se croisent pas : la batterie ne garde que les kits, les autres pistes le reste.
-    const convient = (v: string): boolean => {
+    const seCroise = (v: string): boolean => {
       const e = entreeDe(this.entrees, v);
-      return e !== null && (e.son.famille === 'kits') === this.kits;
+      return e !== null && convient(e, this.kits);
     };
     // Les voisins du départ sur la carte, sinon les premiers de la liste, pour les coins qu'on n'a pas remplis.
-    const proches = (id === undefined ? [] : plusProches(this.placesCarte, id, 8)).filter(convient);
-    const reste = this.entrees.filter((e) => (e.son.famille === 'kits') === this.kits).map((e) => e.son.id);
-    const poses = this.poses.map((v) => (v !== null && convient(v) ? v : null));
+    const proches = (id === undefined ? [] : plusProches(this.placesCarte, id, 8)).filter(seCroise);
+    const reste = this.entrees.filter((e) => convient(e, this.kits)).map((e) => e.son.id);
+    const poses = this.poses.map((v) => (v !== null && seCroise(v) ? v : null));
     const libres = aMettreAuxCoins(proches, reste, [id, ...poses]);
     const coin = (rang: number): Coin => {
       const pose = poses[rang] ?? null;
@@ -511,15 +581,32 @@ export class Sonotheque {
     if (a.faderRemis) atelier.annoncer(T.annonces.fader(atelier.nomDe(tranche)));
   }
 
-  /** Le précédent ou le suivant de la liste, chargé. */
+  /**
+   * Le son d'à côté de celui de la piste, sans le charger : dans sa famille (un kit parmi les kits), dans l'ordre du nom,
+   * en tournant ; par les gardés seuls dès que le tri en a gardé un, jamais par un jeté. Les filtres de la liste n'y
+   * comptent pas. « de » : partir de ce son-là plutôt que de celui de la piste. null : il n'y en a pas d'autre.
+   */
+  aCote(sens: -1 | 1, de?: string): Entree | null {
+    const tranche = atelier.piste;
+    const ici = de === undefined ? this.deLaPiste(atelier.projet, tranche) : entreeDe(this.entrees, de);
+    const sorte = sorteDeLaPiste(atelier.projet, tranche);
+    if (sorte === null) return null;
+    // Un son sans origine connue, ou qui n'est pas de ceux que prend la piste : la première famille de sa sorte.
+    const famille = ici !== null && convient(ici, this.kits) ? ici.son.famille : FAMILLES_DE_LA_SORTE[sorte][0];
+    return voisinDeFamille(this.entrees, famille, ici?.son.id ?? null, sens, (e) => this.tri.etat(e));
+  }
+
+  /** Charge le son d'à côté (aCote) : « ‹ » et « › ». */
   async voisin(sens: -1 | 1): Promise<void> {
+    const suivant = this.aCote(sens);
+    if (suivant === null) return;
+    // En revenant à ce son, on retrouve la version que la piste en avait.
     const ici = this.deLaPiste(atelier.projet, atelier.piste);
-    let liste = this.liste;
-    // Un son que les filtres ne montrent pas : on avance dans sa famille.
-    if (ici !== null && !liste.includes(ici))
-      liste = this.entrees.filter((e) => e.son.famille === ici.son.famille && e.origine === ici.origine);
-    const suivant = voisinDansLaListe(liste, ici?.son.id ?? null, sens);
-    if (suivant !== null) await this.charger(suivant);
+    if (ici !== null && ici.pousse !== null) {
+      const pousse = ici.pousse.id === atelier.projet.pistes[atelier.piste]?.son.origine;
+      if (pousse !== this.estPousse(ici)) this.choisirPousse(ici, pousse);
+    }
+    await this.charger(suivant);
   }
 
   /** La piste s'écarte-t-elle du son d'où elle vient ? Faux tant qu'on ne l'a pas lu. D'une variation, on dit qu'elle
@@ -575,15 +662,10 @@ export class Sonotheque {
     if (nom === undefined) return;
     if (this.ecoute?.id === id) this.rendre();
     retirer(this.rangement, id);
+    // Un son qu'on gardera plus tard pourra prendre cet identifiant : il ne doit pas hériter de son tri.
+    this.tri.oublier(id);
     this.relire();
     atelier.annoncer(T.annonces.efface(nom));
-  }
-
-  /** D'en haut : ouvre la sonothèque, avec de nouvelles variations du son de la piste. */
-  varier(): void {
-    this.rendre();
-    this.encore();
-    atelier.onglet = 'sonotheque';
   }
 
   private noter(cle: string, valeur: string): void {
@@ -601,13 +683,10 @@ export class Sonotheque {
 
 /** La famille d'un son gardé d'une piste qui n'a pas de son d'usine, et la note où l'écouter, d'après sa sorte : la
  * tranche ne le dit que pour les cinq premières. */
-const DE_LA_PISTE = {
-  accords: { famille: 'nappes', note: 60 },
-  basse: { famille: 'basses', note: 36 },
-  arpege: { famille: 'claviers', note: 60 },
-  melodie: { famille: 'solos', note: 72 },
-  batterie: { famille: 'kits', note: 36 },
-} as const;
-const deLaSorte = (p: Projet, tranche: number) => DE_LA_PISTE[sorteDeLaPiste(p, tranche) ?? 'batterie'];
+const NOTE_DE_LA_SORTE = { accords: 60, basse: 36, arpege: 60, melodie: 72, batterie: 36 } as const;
+function deLaSorte(p: Projet, tranche: number): { readonly famille: Famille; readonly note: number } {
+  const sorte = sorteDeLaPiste(p, tranche) ?? 'batterie';
+  return { famille: FAMILLES_DE_LA_SORTE[sorte][0], note: NOTE_DE_LA_SORTE[sorte] };
+}
 
 export const sonotheque = new Sonotheque();

@@ -15,6 +15,7 @@ import {
   type Projet,
   type Reglages,
   type Son,
+  type Sorte,
 } from './projet';
 
 export const FORMAT_SON = 'takotakt-son';
@@ -37,6 +38,23 @@ export const FAMILLES = [
 export const CARACTERES = ['doux', 'sombre', 'brillant', 'large', 'sale', 'metal', 'bois', 'souffle'] as const;
 export type Famille = (typeof FAMILLES)[number];
 export type Caractere = (typeof CARACTERES)[number];
+
+/** Les familles où une piste de cette sorte cherche d'abord son son, dans cet ordre. La première est aussi celle d'un
+ * son gardé d'une piste dont on ne sait pas d'où vient le son. */
+export const FAMILLES_DE_LA_SORTE = {
+  accords: ['nappes', 'claviers'],
+  basse: ['basses'],
+  arpege: ['claviers', 'cloches'],
+  melodie: ['solos', 'voix'],
+  batterie: ['kits'],
+} as const satisfies Record<Sorte, readonly [Famille, ...Famille[]]>;
+
+/** Toutes les familles qui vont à une piste de cette sorte : les siennes d'abord, puis les autres dans leur ordre. Un
+ * kit ne prend que des kits, un instrument jamais. */
+export function famillesPour(sorte: Sorte): readonly Famille[] {
+  const siennes: readonly Famille[] = FAMILLES_DE_LA_SORTE[sorte];
+  return sorte === 'batterie' ? siennes : [...siennes, ...FAMILLES.filter((f) => f !== 'kits' && !siennes.includes(f))];
+}
 
 /** Ce qu'on dit d'un son, sans ses réglages. Une famille ou un caractère d'une version plus neuve se garde. */
 export interface FicheSon {

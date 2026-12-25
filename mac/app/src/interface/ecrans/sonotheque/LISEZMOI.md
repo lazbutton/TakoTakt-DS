@@ -4,9 +4,34 @@ Les feuilles de sons (`feuilles/sons/`, `feuilles/sons-complet/`), le dock et le
 
 ## Les fichiers
 
-- `sonotheque.svelte.ts` : ce qui est ouvert, un seul pour toute l'app (toutes les vues s'en servent) : les filtres, ce qu'on écoute, les gestes (`ecouter`, `charger`, `rendre`, `garder`, `voisin`, `varier`, `faireVariations`, `croiserIci`).
+- `sonotheque.svelte.ts` : ce qui est ouvert, un seul pour toute l'app (toutes les vues s'en servent) : les filtres, ce qu'on écoute, les gestes (`ecouter`, `charger`, `rendre`, `garder`, `voisin`, `varier`, `faireVariations`, `croiserIci`), la liste d'une piste (`pourLaPiste`).
+- `tri.svelte.ts` (S211) : le tri à l'oreille, `sonotheque.tri`. `variations.ts` (S211) : de quel son part chaque « Vary ».
 - `catalogue.ts` (une ligne par son, les filtres, les comptes), `carte.ts` (les places, les voisins, les noms), `charger.ts` (le fader), `miens.ts` (« Mes sons »), `variation.ts` (les dessins), `melangeurs.ts` (ce que les vues demandent à `modele/varier.ts` et `modele/croiser.ts`). Des fonctions pures.
 - `sources.ts` : les sons d'usine de `mac/sons/`, pris à la construction de l'interface (l'index tout de suite, chaque son à la demande) : l'app construite ne lit jamais le dépôt. Un son ajouté entre dans l'app à la construction suivante, rien à inscrire.
+
+## Ce que les écrans appellent (S211)
+
+Pour la piste choisie (`atelier.piste`), sauf quand une tranche se donne. Rien ici n'ouvre d'écran.
+
+```ts
+sonotheque.varier(); // une autre version du son de la piste, posée tout de suite ; une annulation par appui
+await sonotheque.voisin(1); // « › » : le son d'à côté dans sa famille, chargé ; -1 : « ‹ »
+sonotheque.aCote(1); // le même, sans le charger : Entree | null (null : ‹ › n'ont nulle part où aller)
+sonotheque.aCote(1, id); // celui d'à côté de ce son-là : la molette du MiniLab, qui écoute sans charger
+sonotheque.pourLaPiste(tranche); // les sons d'une feuille, triés pour la piste, sans les jetés
+sonotheque.pourLaPiste(tranche, { montrer: 'gardes' }); // ou 'tous' : les jetés aussi
+sonotheque.aTrier(tranche); // les mêmes, tous, dans un ordre que garder et jeter ne bougent pas
+sonotheque.tri.garder(id); // jeter(id), oublier(id)
+sonotheque.tri.etat(entreeOuId); // 'garde', 'jete' ou null
+sonotheque.tri.comptes(sons); // { gardes, jetes, reste } ; sans rien : de tous les sons, kits compris
+sonotheque.tri.noterIci(id); // on en est à ce son ; sonotheque.tri.ici le redit
+sonotheque.tri.reprise(sons); // le son par où reprendre dans cette liste ; null : tout est trié
+```
+
+- **`varier`** part du son d'origine, jamais de la variation d'avant : dix appuis n'en éloignent pas plus qu'un. La graine avance d'un à chaque appui, même après une annulation : une version refusée ne revient pas. Son écart et ce qu'elle garde sont « Écart » et « Garde » de la feuille en grand (25 % et les enveloppes, sans y toucher). Elle s'appelle « Brume, variation 3 », et garde le fader. **Retouchée**, une variation est le son qu'on s'est fait : l'appui suivant part d'elle, réglages compris. D'un morceau rouvert, on ne sait plus d'où venait la sienne : l'appui part de ce que la piste a. Rien ne joue si la lecture est arrêtée.
+- **`voisin`** ne regarde ni la recherche ni les filtres d'une feuille. La famille est celle du son de la piste, sinon la première de sa sorte (`FAMILLES_DE_LA_SORTE`, `modele/sons.ts`). Dès que le tri a gardé un son de cette famille, il ne passe que par les gardés, « Mes sons » compris : un son à soi qu'on n'a pas trié n'y sort plus. En revenant à un son, on retrouve la version (poussée ou non) que la piste en avait.
+- **`pourLaPiste`** : une liste à plat, une famille après l'autre (`e.son.famille`), celles de la sorte de la piste d'abord. Chercher dedans : `filtrer` (`catalogue.ts`), qui garde l'ordre.
+- **Le tri** est à l'app, dans son stockage (clé `tri-des-sons`), et ne s'annule pas. Une ligne vaut un son : la version poussée a l'état de sa ligne, et les comptes sont ceux des lignes (208 pour les 265 sons d'usine, dont 57 versions poussées). Effacer un son à soi efface son tri.
 
 ## Écouter sans charger
 

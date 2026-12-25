@@ -102,6 +102,7 @@ ecrireFichierSon(sonDeLaPiste(projet, tranche, fiche)); // « Keep »
 ```
 
 - **Charger** (`chargerSon`, dans `operations.ts`) remplace le son, les effets et les envois de la piste, et la passe du côté Atelier ; ni les pas, ni le volume, ni le pano. Un son de la famille `kits` va sur toute piste qui est un kit, et sur elle seulement : sinon une `ErreurOperation`.
+- **Les familles d'une piste** (S211) : `FAMILLES_DE_LA_SORTE` dit celles où une piste cherche d'abord son son, d'après sa sorte ; `famillesPour(sorte)`, toutes celles qui lui vont, celles-là devant. Un kit ne prend que des kits.
 - `sonProche` : le son d'usine d'où vient un son importé et réglé, à `ECART_D_APRES` (15 %) au plus ; à `ECART_LE_MEME` (1 %) au plus, c'est encore lui.
 - Les octets sont ceux qu'écrit le moteur : `essais` relit et réécrit chaque son d'usine.
 
@@ -147,6 +148,7 @@ Une place où rien ne va prend la première libre de la réserve : les autres ef
 ```ts
 const huit = varier(son, graine); // toujours les mêmes huit ; « Again » : une autre graine
 varier(son, graine, { ampleur: 0.6, garde: 'enveloppes' }); // ampleur : 0 à 1 (0,25 sinon) ; garde : GARDES
+uneVariation(son, graine); // la première des huit, seule, pour le huitième du calcul : « Vary », sur place (S211)
 atelier.faire(chargerSon(projet, tranche, id, huit[2]));
 ```
 

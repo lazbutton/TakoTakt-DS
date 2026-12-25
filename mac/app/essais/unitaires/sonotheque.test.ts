@@ -250,7 +250,9 @@ describe('charger un son', () => {
 describe('le nom d’une variation chargée', () => {
   it('« Brume, variation 3 » vient de Brume ; une variation de variation aussi', () => {
     expect(nomSansVariation('Brume, variation 3')).toBe('Brume');
-    for (const nom of ['Brume', 'Brume, variation 9', ', variation 3', 'Brume, variation 3 (2)'])
+    // « Vary », sur place, passe les huit d'une feuille.
+    expect(nomSansVariation('Brume, variation 12')).toBe('Brume');
+    for (const nom of ['Brume', 'Brume, variation 0', 'Brume, variation', ', variation 3', 'Brume, variation 3 (2)'])
       expect(nomSansVariation(nom)).toBe(nom);
     expect(estVariationDe('Brume, variation 3', 'Brume')).toBe(true);
     expect(estVariationDe('Brume, variation 5', 'Brume, variation 3')).toBe(true);
