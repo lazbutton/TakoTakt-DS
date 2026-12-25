@@ -32,11 +32,10 @@ export const parDefaut = (c: Choix): boolean => c.id === '' && c.frequence === 0
 export const presente = (c: Choix, liste: MsgSorties['liste']): boolean =>
   c.id === '' || liste.some((s) => s.id === c.id);
 
-/** « 44,1 kHz » */
-export const enKHz = (hz: number): string => `${String(Math.round(hz / 100) / 10).replace('.', ',')}${FINE}kHz`;
-/** « 5,3 ms » : ce que dure un bloc. */
-export const enMs = (bloc: number, frequence: number): string =>
-  `${((bloc / frequence) * 1000).toFixed(1).replace('.', ',')}${FINE}ms`;
+/** « 44.1 kHz » */
+export const enKHz = (hz: number): string => `${String(Math.round(hz / 100) / 10)}${FINE}kHz`;
+/** « 5.3 ms » : ce que dure un bloc. */
+export const enMs = (bloc: number, frequence: number): string => `${((bloc / frequence) * 1000).toFixed(1)}${FINE}ms`;
 
 /** « Shift+CmdOrCtrl+S » comme macOS l'écrit : « ⇧⌘S ». */
 export function enSymboles(raccourci: string): string {

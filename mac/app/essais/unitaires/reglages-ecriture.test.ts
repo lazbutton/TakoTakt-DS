@@ -37,10 +37,10 @@ describe('la sortie gardée', () => {
   });
 });
 
-describe('les nombres et les raccourcis, à la française', () => {
+describe('les nombres à l’anglaise, les raccourcis à la façon de macOS', () => {
   it('fréquences, durées d’un bloc', () => {
-    expect([44100, 48000, 88200, 96000].map(enKHz)).toEqual(['44,1', '48', '88,2', '96'].map((n) => `${n}${FINE}kHz`));
-    expect(enMs(256, 48000)).toBe(`5,3${FINE}ms`);
+    expect([44100, 48000, 88200, 96000].map(enKHz)).toEqual(['44.1', '48', '88.2', '96'].map((n) => `${n}${FINE}kHz`));
+    expect(enMs(256, 48000)).toBe(`5.3${FINE}ms`);
     expect(BLOCS[0]).toBe(0);
   });
   it('les signes de macOS, dans son ordre', () => {

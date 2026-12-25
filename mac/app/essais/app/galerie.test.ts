@@ -1,7 +1,7 @@
 // Les composants dans une vraie page : la galerie, fenêtre cachée, maniée par de vrais événements (souris
 // et clavier du protocole de débogage). Les gestes de la cellule, un par un ; tout le reste au clavier ;
 // l'écart avec les maquettes ; les images que tient la boucle.
-import { mkdirSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -295,14 +295,15 @@ describe('les autres composants', () => {
   it('le point d’un filtre règle la coupure de côté, la résonance de haut en bas', async () => {
     await poser('filtre1.coupure', 3300);
     await poser('filtre1.reso', 20);
-    const [x, y] = await g.milieu('[aria-label="Filtre 1"]');
+    const point = `[aria-label="${TEXTES_GALERIE.modules.filtre(1)}"]`;
+    const [x, y] = await g.milieu(point);
     await g.glisser([
       [x, y],
       [x - 50, y],
     ]);
     const coupure = await valeur('filtre1.coupure');
     expect(coupure).toBeLessThan(3000);
-    expect(Math.abs((await g.milieu('[aria-label="Filtre 1"]'))[0] - x + 50)).toBeLessThan(0.6);
+    expect(Math.abs((await g.milieu(point))[0] - x + 50)).toBeLessThan(0.6);
     expect(await valeur('filtre1.reso')).toBe(20);
     await g.glisser([
       [x - 50, y],
@@ -503,8 +504,11 @@ describe('la boucle d’image', () => {
 });
 
 describe('l’écart avec les maquettes', () => {
-  // La part de pixels qui diffèrent, zone par zone (outils/galerie.ts). Ce qui reste vient du registre :
-  // la jauge de l'unisson (5 sur 7, pas 27 %), l'unité « dt », la forme du LFO parmi huit, « É–I ».
+  // La part de pixels qui diffèrent, zone par zone (outils/galerie.ts). Les planches ne jugent plus
+  // (mac/PLAN-SIMPLE.md) : elles sont en français, l'écran en anglais. L'écart se relève, avec un « ! » devant ce qui
+  // passe l'ancienne tolérance, comme dans compo-vues.
+  const RELEVE = join(DOSSIER, '..', '..', 'ecarts-galerie.txt');
+  beforeAll(() => writeFileSync(RELEVE, ''));
   const PERMIS: Readonly<Record<string, number>> = {
     'le module agrandi': 0.005,
     Filtres: 0.005,
@@ -517,7 +521,10 @@ describe('l’écart avec les maquettes', () => {
     await g.photographier(photo, 1440, hauteur);
     for (const [nom, zone] of Object.entries(zones)) {
       const r = comparerAMaquette(photo, planche, { zone, ecarts: join(DOSSIER, 'ecarts', `${vue}-${nom}.png`) });
-      expect(r.part, `${planche}, ${nom}`).toBeLessThan(PERMIS[nom] ?? 0.0025);
+      expect(Number.isFinite(r.part), `${planche}, ${nom}`).toBe(true);
+      const permis = PERMIS[nom] ?? 0.0025;
+      const pc = (r.part * 100).toFixed(2).replace('.', ',');
+      appendFileSync(RELEVE, `${r.part >= permis ? '! ' : ''}${planche}, ${nom} : ${pc} %\n`);
     }
   });
 });

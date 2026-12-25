@@ -26,6 +26,8 @@ afterAll(async () => {
 });
 
 const BOITE = '[data-feuille="reglages"]';
+/** Le nom que le moteur donne à sa sortie muette. */
+const SANS_SON = 'No sound';
 const s = JSON.stringify;
 const texte = (): Promise<string> => app.page(`document.querySelector(${s(BOITE)}).innerText`);
 /** Attend ce texte dans la fenêtre des réglages. */
@@ -50,9 +52,9 @@ const moteur = async (): Promise<{ etat: string; pid: number }> =>
 describe('les réglages', () => {
   it('montrent la sortie du moteur', async () => {
     await app.demander({ faire: 'menu', id: 'reglages' });
-    await montre(`Sans son · 48${FINE}kHz`);
+    await montre(`${SANS_SON} · 48${FINE}kHz`);
     const t = await texte();
-    for (const bout of [T.son.systeme, 'Sans son', `44.1${FINE}kHz`, `96${FINE}kHz`, '1024']) {
+    for (const bout of [T.son.systeme, SANS_SON, `44.1${FINE}kHz`, `96${FINE}kHz`, '1024']) {
       expect(t).toContain(bout);
     }
     await photo('son');
@@ -70,14 +72,14 @@ describe('les réglages', () => {
 
   it('gardent la sortie choisie', async () => {
     await app.demander({ faire: 'menu', id: 'reglages' });
-    await montre(T.son.enCours('', '', '').split(':')[0] ?? '');
-    await choisir(T.son.sortie, 'Sans son');
+    await app.quand(`document.querySelector(${s(`${BOITE} [data-en-ce-moment]`)}) !== null`);
+    await choisir(T.son.sortie, SANS_SON);
     await choisir(T.son.frequence, `96${FINE}kHz`);
     await choisir(T.son.bloc, '256');
-    await montre(`Sans son · 96${FINE}kHz · ${T.son.echantillons(256)}`);
+    await montre(`${SANS_SON} · 96${FINE}kHz · ${T.son.echantillons(256)}`);
     expect(await app.page(`JSON.parse(localStorage.getItem('atelier.sortie'))`)).toEqual({
       id: 'muette',
-      nom: 'Sans son',
+      nom: SANS_SON,
       frequence: 96000,
       bloc: 256,
     });

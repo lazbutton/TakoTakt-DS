@@ -12,7 +12,7 @@ Une panne qui ne vient qu'une fois sur trente : `ATELIER_JOURNAL=1` garde dans l
 
 Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un essai (ce que l'app et le moteur ont écrit) : `mac/build/essais-app/<nom>-<pid>/journal.txt`.
 
-- `galerie.test.ts` : la galerie des composants photographiée, comparée zone par zone aux maquettes ; les gestes de la cellule avec de vrais événements ; 30 dessins animés : le temps de calcul par image partout ; les images sautées, qui se comptent à l'heure de l'écran, seulement sur demande et sur une machine calme (`make -C mac cadence`).
+- `galerie.test.ts` : la galerie des composants photographiée, comparée zone par zone aux maquettes (l'écart se relève sans juger, dans `mac/build/ecarts-galerie.txt`) ; les gestes de la cellule avec de vrais événements ; 30 dessins animés : le temps de calcul par image partout ; les images sautées, qui se comptent à l'heure de l'écran, seulement sur demande et sur une machine calme (`make -C mac cadence`).
 - `telemetrie.test.ts` : ce que le moteur dit de plus (scène, baisses, LFO, suiveur, ondes, spectres), devant le faux moteur puis avec le vrai ; et que rien ne se calcule quand personne ne regarde.
 - `fils.test.ts` : « des fils de calcul ne sont pas prioritaires », devant un faux moteur qui a une carte (`FAUX_FILS=1`) : la barre, les réglages, une page qui plante.
 - `garde.test.ts` : le garde-fou du moteur a joué (`FAUX_ECART=4`, une tranche) : l'app le dit sous la barre, et cela reste.
@@ -72,7 +72,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `compo-mixage.test.ts` (S107) : le tiroir du mixage et la bande en tranches des grandes fenêtres.
 - `compo-son-en-grand.test.ts` (S108) : le tiroir du son, page par page, à chaque taille ; le relevé : `mac/build/ecarts-son-en-grand.txt`.
 - `compo-accords.test.ts` (S109) : le tiroir des accords, à chaque taille, contre `grille/Accord`.
-- `compo-live.test.ts` (S110) : les scènes et le live.
+- `compo-live.test.ts` (S110) : les scènes et le live ; face à la planche `grille/Jouer`, l'écart se relève (`mac/build/ecarts-live.txt`).
 - `compo-duo.test.ts` (S111) : les deux contrôleurs devant le vrai moteur ; `compo-duo.ts` en donne l'ouverture (`ouvrirCompoDuo`, avec `faux-ports.ts`).
 - `compo-manettes-pages.test.ts` (S112) : les pages Contrôleurs, dans la galerie et dans l'app.
 - `compo-grossir.test.ts` (S113) : ⌘ +, ⌘ − et ⌘ 0 par le menu, aux trois tailles, sans que rien sorte de la fenêtre ; le cran refusé ; la taille, la place, le plein écran et le cran retrouvés d'un lancement à l'autre.
@@ -89,4 +89,5 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
   - `compo-parcours-robuste.test.ts` : le moteur tué, une carte abîmée, huit pistes pleines à ras bord, des noms qui portent du HTML, des projets inventés.
   - `compo.ts` leur donne `auDepartDeCompo(nom)` (l'app telle qu'elle s'ouvre sans projet), `partoutEnCompo(c, faire)` (chaque piste, chaque tiroir, chaque page, Live : un endroit de plus s'y ajoute), `entendre(tranche, oui)`, `etage`, `option`, `cliquer`, `A_PORTEE` (HORS_D_ATTEINTE sans ce qui a seulement défilé) et `lireWav`.
 - `simple-depart.test.ts` (S210) : chaque style sonne dès qu'on le touche, un envoi s'entend dans un morceau neuf, l'app relancée rouvre le morceau quitté, le départ aux six tailles. **Relancer l'app sur les mêmes données (`ATELIER_DONNEES`) rouvre son dernier morceau** : le départ ne s'y ouvre plus de lui-même, il faut ⌘N.
+- `simple-tout-anglais.test.ts` (S230) : partout, Expert éteint puis allumé, rien de ce qui se lit ni aucune étiquette n'a de lettre accentuée ni de mot de gauche du glossaire (`mac/PLAN-SIMPLE.md`) ; l'échec nomme chaque texte et l'endroit, et la liste entière va dans `mac/build/tout-anglais-*.txt`. Les deux mots des sons d'usine, à S212, ont leur `it.fails` à part.
 - Le mode d'emploi : `src/interface/modes/LISEZMOI.md`, « Dans un essai ».
