@@ -59,8 +59,11 @@ static void sur_la_ds(void)
     VERIFIER(legende() != ici, "la page ne dit pas que le nuage est à l'iPhone");
     labo_puissance(false);
     banc_attendre(2);
+    // Pas de micro ici : B revient, comme partout, et de nouveau.
     banc_touche(KEY_B);
-    VERIFIER(!micro_ouvert(), "B ouvre le micro sur la DS");
+    VERIFIER(!micro_ouvert() && !strcmp(page()->nom, "sound_library"), "B sur la DS : %s", ui_essai_page());
+    banc_touche(KEY_B);
+    VERIFIER(!strcmp(page()->nom, "push_grain"), "B de nouveau : %s", ui_essai_page());
     pastille_libre(GRAIN, "allumée");
     banc_capture("Push-Grain-DS");
     // A seul sur une case à course : l'interrupteur.

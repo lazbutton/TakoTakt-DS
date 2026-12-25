@@ -170,6 +170,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_TONE,
     .vue = "spectre",
+    .quoi = { "Three bands, low, mid", "and high, and the", "final level." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .dessiner = dessiner,

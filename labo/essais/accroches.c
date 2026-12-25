@@ -517,7 +517,8 @@ static void essai_tour(void)
         banc_touche(KEY_L);
         VERIFIER(page_est(L_[k]), "L : %s au lieu de %s", ui_essai_page(), L_[k]);
     }
-    // B : d'une page du tour à celle du rail.
+    // B : d'une page du tour comme d'une autre, à celle d'où l'on vient.
+    banc_ouvrir("sound_new");
     banc_ouvrir("essai_tour_b");
     banc_touche(KEY_B);
     VERIFIER(page_est("sound_new"), "B : %s", ui_essai_page());

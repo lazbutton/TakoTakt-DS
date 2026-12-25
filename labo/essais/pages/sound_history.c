@@ -126,6 +126,8 @@ static void essai_liste(void)
     VERIFIER(phrase_joue(), "START");
     banc_touche(KEY_START);
     banc_touche(KEY_SELECT);
+    banc_touche(KEY_SELECT);
+    banc_touche(KEY_A);
     VERIFIER(!strcmp(ui_essai_page(), "synth_osc"), "SELECT : %s", ui_essai_page());
 }
 

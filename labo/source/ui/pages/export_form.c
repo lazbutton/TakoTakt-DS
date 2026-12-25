@@ -327,6 +327,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "onde",
+    .quoi = { "What the sound becomes", "on the card: settings,", "or a sample." },
     .ouvrir = ouvrir,
     .tache = tache,
     .dessiner = dessiner,

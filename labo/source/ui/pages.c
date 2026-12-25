@@ -8,10 +8,10 @@
 // la croix d'une case à l'autre ; A tenu + croix règle la case (← → ±1, ↑ ↓
 // ±10) ; A seul : le choix suivant, l'interrupteur, le bouton plein ; le
 // stylet qui glisse sur une case la règle (à droite ou en haut : plus) ; B
-// revient d'une sous-page ; L et R : l'onglet d'avant, d'après, du rail (de
-// SYNTH à PUSH et retour, dans l'ordre de la chaîne) ; SELECT : le lieu
-// suivant ; X tenu : le son de départ ; Y tenu : l'accord d'essai ; START : la
-// phrase.
+// ramène à la page d'avant ; L et R : l'onglet d'avant, d'après, du rail (de
+// SYNTH à PUSH et retour, dans l'ordre de la chaîne) ; SELECT : la carte de
+// toutes les pages (plan.c) ; X tenu : le son de départ ; Y tenu : l'accord
+// d'essai ; START : la phrase.
 
 #include <stdio.h>
 #include <string.h>
@@ -66,6 +66,9 @@ static struct
     bool pince;                 // deux doigts sont posés
     int pince_page;             // la page qui les a reçus
     pince_t pi;
+    // Le retour et la carte du son
+    int avant[2];               // les deux dernières pages d'un rail : celle-ci, celle d'avant (−1 : aucune)
+    bool plan_dessine;
     // La feuille
     bool feuille, feuille_dessinee;
     char f_sur[FEUILLE_TEXTE], f_titre[FEUILLE_TEXTE], f_lignes[3][FEUILLE_TEXTE], f_non[16], f_oui[16];
@@ -160,10 +163,66 @@ static int place_du_tour(const int pages[TOUR_MAX], int n)
     return -1;
 }
 
-// Une sous-page : B en revient à la page du rail.
-static bool sous_page(const page_t *p)
+// Le retour (B)
+
+static int page_du_rail(int lieu, int rang)
 {
-    return !p->rail || p->tour;
+    int pages[RAIL_MAX];
+    int n = rail_de(lieu, pages);
+    return rang >= 0 && rang < n ? pages[rang] : -1;
+}
+
+// La page qui vient de s'ouvrir. Celles hors d'un rail (Record, l'accueil de PUSH) ne
+// se retiennent pas : B ne les rouvre pas.
+static void retenir(int i)
+{
+    const page_t *p = PAGES[i];
+    if (!p->rail || p->rang < 0 || i == U.avant[0])
+        return;
+    // Celle d'avant n'est plus là pour ce son (OSC, une prise gardée) : la neuve prend sa place.
+    if (U.avant[0] >= 0 && pour_ce_son(PAGES[U.avant[0]]))
+        U.avant[1] = U.avant[0];
+    U.avant[0] = i;
+}
+
+static int ou_mene_b(void)
+{
+    const page_t *p = page();
+    if (!p)
+        return -1;
+    if (!p->rail && p->rang >= 0)
+        return page_du_rail(p->lieu, p->rang);
+    int i = p->rail ? U.avant[1] : U.avant[0];
+    if (i >= 0 && !pour_ce_son(PAGES[i]))
+        i = page_du_rail(PAGES[i]->lieu, PAGES[i]->rang);
+    return i == U.page ? -1 : i;
+}
+
+const page_t *page_retour(void)
+{
+    int i = ou_mene_b();
+    return i < 0 ? NULL : PAGES[i];
+}
+
+// Ce que la carte du son lit de la table
+
+int pages_onglet(int lieu, int rang, const page_t *pages[TOUR_MAX])
+{
+    int tour[TOUR_MAX], n = tour_de(lieu, rang, tour);
+    for (int k = 0; k < n; k++)
+        pages[k] = PAGES[tour[k]];
+    return n;
+}
+
+const page_t *lieu_derniere(int lieu)
+{
+    int i = lieu >= 0 && lieu < NB_LIEUX ? U.derniere[lieu] : -1;
+    return i < 0 ? NULL : PAGES[i];
+}
+
+const char *lieu_nom(int lieu)
+{
+    return LIEUX[lieu];
 }
 
 // Les cases
@@ -195,6 +254,7 @@ static void aller(int i)
 {
     if (i < 0 || i >= nb_pages || i == U.page)
         return;
+    plan_fermer();
     const page_t *avant = page();
     // Le stylet encore posé sur la page qui s'en va : ce contact ne sert plus.
     if (U.pose && !U.ignore)
@@ -228,6 +288,9 @@ static void aller(int i)
     }
     if (p->ouvrir)
         p->ouvrir();
+    // (« ouvrir » a pu mener ailleurs, l'accueil de PUSH : l'autre s'est retenue elle-même.)
+    if (U.page == i)
+        retenir(i);
 }
 
 bool page_ouvrir(const char *nom)
@@ -321,6 +384,7 @@ void feuille_ouvrir(const feuille_t *f)
         U.ignore = true;
         son_geste_fin();
     }
+    plan_fermer();
     U.feuille = true;
     snprintf(U.f_sur, FEUILLE_TEXTE, "%s", f->sur ? f->sur : "");
     snprintf(U.f_titre, FEUILLE_TEXTE, "%s", f->titre ? f->titre : "");
@@ -350,7 +414,8 @@ static void feuille_repondre(bool oui)
 void ui_init(void)
 {
     memset(&U, 0, sizeof(U));
-    U.page = U.page_dessinee = -1;
+    U.page = U.page_dessinee = U.avant[0] = U.avant[1] = -1;
+    plan_fermer();
     for (int l = 0; l < NB_LIEUX; l++)
         U.derniere[l] = -1;
     keysSetRepeat(20, 4);
@@ -453,6 +518,34 @@ static void a_seul(void)
         appui(CIBLE_BOUTON, kit_cible_pleine());
 }
 
+// SELECT : la carte par-dessus la page, qui reste ouverte. Ce que la page tenait se
+// lâche d'abord : le stylet se lève hors de sa cible (une note de KEYS, la prise de
+// Record), les doigts aussi, A ne règle plus rien.
+static void ouvrir_le_plan(void)
+{
+    const page_t *p = page();
+    if (U.pose && !U.ignore)
+    {
+        U.ignore = true;
+        U.st.phase = STYLET_LEVE;
+        U.st.dedans = false;
+        if (U.st.genre != CIBLE_CASE && p && p->toucher)
+            p->toucher(&U.st);
+    }
+    if (U.pince && U.pince_page == U.page)
+    {
+        U.pi.phase = STYLET_LEVE;
+        if (p && p->pincer)
+            p->pincer(&U.pi);
+        U.pince_page = -1;
+    }
+    U.a_tenu = false;
+    son_geste_fin();
+    // (Ce lever a pu ouvrir autre chose.)
+    if (!U.feuille && p == page())
+        plan_ouvrir();
+}
+
 static void touches(uint32_t appuyees, uint32_t rep, uint32_t tenues, uint32_t lachees)
 {
     const page_t *p = page();
@@ -466,10 +559,12 @@ static void touches(uint32_t appuyees, uint32_t rep, uint32_t tenues, uint32_t l
             feuille_repondre(false);
         return;
     }
-    // La page d'abord : ce qu'elle prend, le socle ne le voit pas.
+    // La page d'abord : ce qu'elle prend, le socle ne le voit pas. Sous la carte, elle
+    // garde X, Y et START (l'écoute d'EXPORT, le micro ouvert), et ce qu'on lâche.
     if (p && p->touches)
     {
-        uint32_t prises = p->touches(appuyees | (rep & CROIX), tenues, lachees);
+        const uint32_t vues = plan_ouvert() ? KEY_X | KEY_Y | KEY_START : ~0u;
+        uint32_t prises = p->touches((appuyees | (rep & CROIX)) & vues, tenues & vues, lachees) & vues;
         appuyees &= ~prises;
         rep &= ~prises;
         lachees &= ~prises;
@@ -502,9 +597,14 @@ static void touches(uint32_t appuyees, uint32_t rep, uint32_t tenues, uint32_t l
         else
             phrase_lancer();
     }
+    if (plan_ouvert())
+    {
+        plan_touches(appuyees, rep);
+        return;
+    }
     if (appuyees & KEY_SELECT)
     {
-        lieu_ouvrir(((p ? p->lieu : 0) + 1) % NB_LIEUX);
+        ouvrir_le_plan();
         return;
     }
     if (appuyees & (KEY_L | KEY_R))
@@ -512,9 +612,9 @@ static void touches(uint32_t appuyees, uint32_t rep, uint32_t tenues, uint32_t l
         onglet_voisin(appuyees & KEY_R ? 1 : -1);
         return;
     }
-    if ((appuyees & KEY_B) && p && sous_page(p) && p->rang >= 0)
+    if (appuyees & KEY_B)
     {
-        page_rail(p->lieu, p->rang);    // d'une sous-page à la page du rail
+        aller(ou_mene_b());
         return;
     }
     if (appuyees & KEY_A)
@@ -596,6 +696,12 @@ static void stylet_socle(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
         {
             // Seuls ses deux boutons répondent.
             U.ignore = !(genre == CIBLE_BOUTON && (id == B_FEUILLE_NON || id == B_FEUILLE_OUI));
+        }
+        else if (plan_ouvert())
+        {
+            U.ignore = true;
+            if (genre == CIBLE_ONGLET)
+                plan_toucher(id);
         }
         else if (genre == CIBLE_RAIL)
         {
@@ -690,7 +796,10 @@ static void pince_socle(void)
                           .echelle = (int16_t)echelle };
         U.pince = true;
         U.pince_page = U.page;
-        if (p && p->pincer && !U.feuille)
+        // Dans la carte, deux doigts ne pincent rien.
+        if (plan_ouvert())
+            U.pince_page = -1;
+        else if (p && p->pincer && !U.feuille)
             son_geste_debut();
     }
     else
@@ -896,6 +1005,11 @@ static void dessiner_bas(void)
 {
     const page_t *p = page();
     kit_cibles_debut();
+    if (plan_ouvert())
+    {
+        plan_dessiner();
+        return;
+    }
     dessiner_rail();
     d_clip(0, PAGE_Y, LARGEUR, BARRE_Y - PAGE_Y);
     if (U.feuille)
@@ -934,9 +1048,10 @@ void ui_dessiner(int ecran)
         }
         return;
     }
-    // Une autre page, une feuille qui arrive ou s'en va : tout redessiner.
-    if (U.page != U.page_dessinee || U.feuille != U.feuille_dessinee)
+    // Une autre page, une feuille ou la carte qui arrive ou s'en va : tout redessiner.
+    if (U.page != U.page_dessinee || U.feuille != U.feuille_dessinee || plan_ouvert() != U.plan_dessine)
     {
+        U.plan_dessine = plan_ouvert();
         U.page_dessinee = U.page;
         U.feuille_dessinee = U.feuille;
         zones_oublier(BAS);

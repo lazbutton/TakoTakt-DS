@@ -123,6 +123,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "onde",
+    .quoi = { "Six modules that push", "the sound further than", "TakoTakt DS can." },
     .ouvrir = ouvrir,
     .dessiner = dessiner,
     .toucher = toucher,

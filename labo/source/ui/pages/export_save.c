@@ -364,6 +364,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "portrait",       // « rendu » pour un sample rendu (preparer)
+    .quoi = { "Give it a name, and", "write it to the card." },
     .ouvrir = preparer,
     .fermer = fermer,
     .tache = tache,

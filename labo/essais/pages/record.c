@@ -157,7 +157,10 @@ static void essai_pret(void)
     VERIFIER(page_est("sound_new") && !micro_ouvert() && !labo_est_muet(), "B : %s", ui_essai_page());
     banc_ouvrir("record");
     banc_touche(KEY_SELECT);
-    VERIFIER(ui_essai_lieu() == LIEU_SYNTH && !micro_ouvert() && !labo_est_muet(), "SELECT sort aussi");
+    VERIFIER(plan_ouvert() && page_est("record") && micro_ouvert() && labo_est_muet(), "la carte par-dessus : le micro reste ouvert");
+    banc_touche(KEY_SELECT);
+    banc_touche(KEY_A);
+    VERIFIER(ui_essai_lieu() == LIEU_SYNTH && !micro_ouvert() && !labo_est_muet(), "par la carte, on en sort aussi");
 
     banc_titre("record : un gain qui ne se règle pas, GAIN quitte la page");
     banc_demarrer();
@@ -409,7 +412,13 @@ static void essai_quitter(void)
     repartir(FAUX_VOIX);
     banc_tenir(KEY_A, 30);
     VERIFIER(micro_capture()->etat == CAPTURE_PREND, "en prise");
+    // La carte, A encore tenu : la prise s'arrête là, comme au lâcher.
+    banc_tenir(KEY_A | KEY_SELECT, 1);
+    banc_tenir(KEY_A, 1);
+    VERIFIER(plan_ouvert() && micro_capture()->etat != CAPTURE_PREND, "la prise continue sous la carte");
+    banc_attendre(1);
     banc_touche(KEY_SELECT);
+    banc_touche(KEY_A);
     VERIFIER(!micro_ouvert() && !labo_est_muet() && son()->source == SOURCE_OSC, "sorti : micro %d, muet %d", micro_ouvert(),
              labo_est_muet());
     VERIFIER(vue_prise_traits() == NULL, "la vue n'a plus la prise abandonnée");

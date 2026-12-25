@@ -446,6 +446,7 @@ static const page_t PAGE_ =
     .source = POUR_PRISE,
     .module = MODULE_OSC,
     .vue = "prise",
+    .quoi = { "Up to sixteen takes,", "spread by pitch", "or one on each key." },
     .cases = cases,
     .nb_cases = 1,
     .ouvrir = ouvrir,

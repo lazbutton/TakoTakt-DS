@@ -179,6 +179,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_FILTER,
     .vue = "spectre",
+    .quoi = { "What it cuts, how it", "rings, and how far the", "envelope opens it." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .dessiner = dessiner,

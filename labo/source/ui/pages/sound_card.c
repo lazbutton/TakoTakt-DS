@@ -907,6 +907,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "portrait",
+    .quoi = { "The sounds you saved:", "load, rename, tag", "or delete them." },
     .ouvrir = ouvrir,
     .fermer = fermer,
     .encore = encore,

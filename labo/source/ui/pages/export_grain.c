@@ -1044,6 +1044,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "onde",
+    .quoi = { "Samples made from the", "take: a pad, a", "smear, a table." },
     .cases = cases,
     .nb_cases = 1,
     .ouvrir = ouvrir,

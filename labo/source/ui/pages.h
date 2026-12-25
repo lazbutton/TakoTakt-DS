@@ -43,7 +43,7 @@ typedef struct
     // Une page du tour de son onglet (1, 2, 3… ; 0 : non) : une sous-page que le
     // socle ouvre lui-même. L'onglet de son rang touché de nouveau, ou R, mène de
     // la page du rail à la première du tour, puis à la suivante, puis revient ; L
-    // remonte ; B revient à la page du rail. Son mot (rail) remplace celui de
+    // remonte. Son mot (rail) remplace celui de
     // l'onglet tant qu'elle est ouverte, et des traits sous le mot comptent les
     // pages du tour. Tant qu'elle n'a pas de dessin (dessiner NULL : posée vide,
     // sa fiche pas encore passée), elle n'est d'aucun tour : rien ne la montre.
@@ -51,6 +51,7 @@ typedef struct
     uint8_t source;         // POUR_… : OSC et REC se partagent le premier rang de SYNTH
     int8_t module;          // sa place dans la chaîne (MODULE_…, pour L et R et l'écran du haut) ; MODULE_AUCUN
     const char *vue;        // la vue de l'écran du haut à son ouverture, par son nom ; NULL : celle d'avant reste
+    const char *quoi[3];    // ce qu'on y fait, pour la carte du son (SELECT) : trois lignes de 24 caractères au plus
 
     // Ses cases : jusqu'à huit numéros de la table des réglages (R_AUCUN : une
     // place vide), que le socle dessine et règle. cases_y : leur haut
@@ -133,6 +134,29 @@ void page_focus_poser(int place);
 // page_focus rend −1, et la croix le repose sur la première case.
 void page_focus_lever(void);
 
+// Le retour (B) et la carte du son (SELECT) : plan.c. Dans le code la carte
+// s'appelle « plan » : « carte » y est la carte SD.
+
+// La page où mène B, NULL : nulle part. La page d'avant (de nouveau B : celle d'où
+// l'on vient) ; d'une sous-page (Record), la page de son onglet. Ni une sous-page ni
+// l'accueil de PUSH ne se rouvrent par B.
+const page_t *page_retour(void);
+// Un onglet pour ce son : la page du rail à ce rang, puis celles de son tour ; rend
+// leur nombre (0 : personne à ce rang).
+int pages_onglet(int lieu, int rang, const page_t *pages[TOUR_MAX]);
+const page_t *lieu_derniere(int lieu);          // la dernière page ouverte d'un lieu, NULL : aucune
+const char *lieu_nom(int lieu);                 // « SOUND »
+
+#define PLAN_CASE 0xE00                         // ses cases sont des CIBLE_ONGLET, d'ici à 0xEFF
+void plan_ouvrir(void);                         // la croix sur la page à l'écran, qui reste ouverte dessous
+void plan_fermer(void);
+bool plan_ouvert(void);
+const page_t *plan_case(void);                  // la page de la case que tient la croix ; NULL : pas de carte
+bool plan_bouge(void);                          // la croix a bougé depuis l'ouverture
+void plan_touches(uint32_t appuyees, uint32_t rep);
+void plan_toucher(int id);                      // le stylet sur une de ses cases
+void plan_dessiner(void);                       // tout l'écran du bas
+
 // Une feuille : une question avant un geste qui ne se défait pas, une phrase,
 // deux boutons. Elle prend la place de la page jusqu'à la réponse (au stylet ;
 // A : oui ; B : non), puis appelle « reponse ».
@@ -197,6 +221,7 @@ void export_enregistrer(void);
 
 // Pour l'essai d'interface.
 int ui_essai_lieu(void);
+int plan_essai_id(const page_t *p);             // la case de cette page dans la carte ouverte (l'id de sa cible), −1 : pas là
 const char *ui_essai_page(void);
 // 0 : le nom, 1 : la valeur, 2 : l'unité, 3 à 5 : les notes ; 6 : la première ligne (« Take 1 · SAMPLE 69 K ») ;
 // 7 : le bandeau de X

@@ -385,6 +385,7 @@ static const page_t PAGE_ =
     .source = POUR_PRISE,
     .module = MODULE_OSC,
     .vue = "prise",
+    .quoi = { "Where the take starts,", "ends and loops, and", "the note it holds." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .ouvrir = ouvrir,

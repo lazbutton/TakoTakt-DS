@@ -109,6 +109,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AMP,
     .vue = "niveau",
+    .quoi = { "Volume, side, echo,", "glide, and how one", "note follows another." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .dessiner = dessiner,

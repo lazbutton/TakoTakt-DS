@@ -145,6 +145,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_CHORUS,
     .vue = "champ",
+    .quoi = { "Three moving delays:", "a wider sound,", "never still." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .tache = tache,
