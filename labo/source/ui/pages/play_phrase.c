@@ -165,6 +165,8 @@ static void suivre_projet(void)
     if (C.neuve || memcmp(fichier, C.vu, sizeof(C.vu)))
     {
         // La liste, ou un autre son : PROJECT va au rang de celui du son.
+        if (C.neuve)
+            phrase_piste_oublier();
         C.neuve = false;
         memcpy(C.vu, fichier, sizeof(C.vu));
         int i = 0;

@@ -28,7 +28,7 @@
 #define PHRASE_MESURES 4
 #define PHRASE_LONGUEUR (PHRASE_MESURES * PHRASE_MESURE)
 
-void phrase_lancer(void);       // START (TRACK relit sa piste si elle a changé : un fichier de la carte)
+void phrase_lancer(void);       // START (TRACK relit sa piste : un fichier de la carte)
 void phrase_arreter(void);
 bool phrase_joue(void);
 // Appelée par le moteur avant chaque bloc du son (BLOC trames de plus) : c'est
@@ -79,6 +79,7 @@ bool phrase_yours_vide(void);
 // celle qu'on a. Lit la carte : au choix, jamais à chaque image. Faux : rien à jouer (pas
 // de projet, ou il n'est plus là).
 bool phrase_piste_ouvrir(void);
+void phrase_piste_oublier(void);        // elle a pu changer sur la carte : la relire la prochaine fois
 const char *phrase_piste_projet(void);  // le nom du projet lu ; "" : aucun
 int phrase_piste_tempo(void);           // son tempo ; 0 : aucun
 

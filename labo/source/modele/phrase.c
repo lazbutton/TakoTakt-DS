@@ -531,6 +531,11 @@ bool phrase_piste_ouvrir(void)
     return piste_lue && !track_vide(&piste);
 }
 
+void phrase_piste_oublier(void)
+{
+    piste_lue = false;
+}
+
 const char *phrase_piste_projet(void)
 {
     return piste_lue ? piste.projet : "";
@@ -611,7 +616,10 @@ void phrase_lancer(void)
         return;
     int quoi = quoi_jouer();
     if (quoi == JOUE_TRACK)
+    {
+        phrase_piste_oublier();     // TakoTakt DS a pu récrire le projet depuis (l'app iPhone)
         phrase_piste_ouvrir();
+    }
     if (quoi == JOUE_YOURS)
         yours_valider(yours());
     partir(quoi);

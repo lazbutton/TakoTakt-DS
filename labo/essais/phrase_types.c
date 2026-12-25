@@ -453,6 +453,12 @@ static void essai_track(void)
         VERIFIER(nb_tenues() == 0, "arrêtée : %d notes", nb_tenues());
     }
     VERIFIER(carte_projet("demo", &apres) && !memcmp(&apres, &p, sizeof(p)), "le projet a changé");
+    // Récrit entre-temps par TakoTakt DS : START joue le neuf.
+    p.tempo = 77;
+    ecrire_projet("demo", &p);
+    phrase_lancer();
+    VERIFIER(phrase_piste_tempo() == 77, "récrit : %d", phrase_piste_tempo());
+    phrase_arreter();
 
     banc_titre("TRACK : une autre piste choisie en jouant se lit sans perdre la place");
     son_regler(R_PLAY_TRACK, PISTE_BASSE);

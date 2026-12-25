@@ -181,7 +181,7 @@ Ce que les accroches rendent d'abord : ce que le sampler sait déjà faire de pl
 - **Les coups et les tranches sont ceux de ce qui est cuit** (`prise_cuite()` : une zone chacun, le premier à la dernière touche de sa zone), de quelque façon que le type ait coupé. Une boucle dure ses BARS ; une boucle d'avant les types, les temps de son tempo.
 - **RECORD de SLICES** : `phrase_boucle_prise(true)`, et ce qu'on touche s'écrit dans l'ordre YOURS.
 - **YOURS** : `phrase_enregistrer()` arme la prise ; tout ce que joue le clavier (`clavier_poser`…) s'y écrit, d'où que vienne la page. Elle est au son (« EDITED »), et la carte la garde avec une prise. Elle se rejoue comme elle a été jouée, sans LENGTH.
-- **TRACK** : le son garde le nom du fichier du projet ; PROJECT n'est que son rang dans la liste d'aujourd'hui (`reglage_projets_poser` donne les noms à la case tant que la page les montre). `phrase_piste_ouvrir()` lit la carte : quand on choisit, et à START si la piste a changé.
+- **TRACK** : le son garde le nom du fichier du projet ; PROJECT n'est que son rang dans la liste d'aujourd'hui (`reglage_projets_poser` donne les noms à la case tant que la page les montre). `phrase_piste_ouvrir()` lit la carte : quand on choisit, et à START (le projet a pu être récrit depuis).
 - **Le fondu de DRONE** (`phrase_gain`) est un gain sur tout ce que joue le synthé, avant les effets : une touche jouée pendant l'entrée de l'accord y passe aussi. Arrêté en plein fondu, il reste où il est tant que la relâche sonne.
 
 ## Le moteur (`moteur/moteur.h`)

@@ -339,7 +339,7 @@ static void essai_track(void)
              phrase_piste_projet(), son_valeur(R_PLAY_TEMPO), val);
     reglage_texte(R_PLAY_OCTAVE, 3, val, unite);
     VERIFIER(!strcmp(val, "0"), "OCTAVE : %s", val);
-    VERIFIER(!son_modifie() || historique_changements(), "PLAY ne marque pas le son");
+    VERIFIER(!son_modifie(), "PLAY ne marque pas le son");
     page_focus_poser(1);
     banc_touche(KEY_START);
     VERIFIER(track_joue(), "elle joue");
@@ -380,7 +380,7 @@ static void essai_track(void)
     remove(FAUX_CARTE_RACINE "/takotakt/projets/final.sds");
     banc_ouvrir("play_keys");
     banc_ouvrir("play_phrase");
-    VERIFIER(!strcmp(ui_essai_lecture(3), "The project of this") && !strcmp(type_detail()->projet, "final"), "plus là : %s", ui_essai_lecture(3));
+    VERIFIER(!strcmp(ui_essai_lecture(3), "The project of this") && !strcmp(type_detail()->projet, "final") && !phrase_piste_projet()[0], "plus là : %s", ui_essai_lecture(3));
 
     banc_titre("play_phrase : beaucoup de projets, le mot d'abord ; la page quittée, PROJECT redevient un numéro");
     for (int i = 0; i < 12; i++)
