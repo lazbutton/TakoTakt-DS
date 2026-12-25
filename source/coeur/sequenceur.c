@@ -1352,13 +1352,22 @@ void seq_appliquer(void)
                                   : (uint32_t)(((uint64_t)Q.spt * TICKS_PAS) >> 16);
     Q.echo_trames = (int32_t)(par_pas * p->echo_temps);
     synthe_echo(Q.echo_trames, p->echo_retour, p->echo_niveau);
+    synthe_echo_grain(p->echo_grain);
     synthe_volume(p->volume);
     synthe_solo(p->solo != 0);
+    // Le nuage de chaque piste, et le sens où elle lit son sample. (Son second
+    // sample vient de la carte : l'interface le donne, ui_grain.h.)
+    for (int i = 0; i < NB_PISTES; i++)
+    {
+        synthe_grain(i, p->grains[i]);
+        synthe_envers(i, p->envers[i]);
+    }
     // Les sons de la batterie : recalculés seulement s'ils ont changé.
     for (int f = 0; f < NB_FUTS; f++)
     {
         synthe_batterie(f, p->batterie.modele[f], p->batterie.son[f]);
         synthe_batterie_echo(f, p->batterie.echo[f]);
+        synthe_etouffe(f, p->etouffe[f]);
     }
     synthe_batterie_kit(p->batterie.volume, p->batterie.envoi);
 }
