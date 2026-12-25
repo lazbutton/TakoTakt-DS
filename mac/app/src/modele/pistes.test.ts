@@ -107,7 +107,7 @@ describe('les tranches et les places', () => {
     for (const p of [projetNeuf(''), importe()]) {
       expect(p.places).toEqual([0, 1, 2, 3, 4]);
       expect(p.places.map((t) => sorteDe(p, t))).toEqual(SORTES);
-      expect(noms(p)).toEqual(['Accords', 'Basse', 'Arpège', 'Mélodie', 'Batterie']);
+      expect(noms(p)).toEqual(['Chords', 'Bass', 'Arp', 'Melody', 'Drums']);
       expect(p.places.map((t) => teinteDeLaPiste(p, t))).toEqual(['rose', 'bleu', 'vert', 'violet', 'cyan']);
     }
   });
@@ -157,7 +157,7 @@ describe('les tranches et les places', () => {
     expect(teinteDeLaPiste(p, 0)).toBe('rose');
     expect(ecrireProjet(p)).toContain('"teinte": "nacre"');
     // Sans nom ni teinte : ceux de la sorte.
-    expect([nomDeLaPiste(p, 3), teinteDeLaPiste(p, 3)]).toEqual(['Arpège', 'vert']);
+    expect([nomDeLaPiste(p, 3), teinteDeLaPiste(p, 3)]).toEqual(['Arp', 'vert']);
   });
 });
 
@@ -298,7 +298,7 @@ describe('une piste de plus', () => {
     expect(tranchePour(p, 'melodie')).toBe(1);
     p = faire(p, { op: 'ajouter_piste', sorte: 'melodie' });
     expect(p.places).toEqual([0, 2, 3, 4, 1]);
-    expect([sorteDe(p, 1), nomDeLaPiste(p, 1), teinteDeLaPiste(p, 1)]).toEqual(['melodie', 'Mélodie 2', 'ambre']);
+    expect([sorteDe(p, 1), nomDeLaPiste(p, 1), teinteDeLaPiste(p, 1)]).toEqual(['melodie', 'Melody 2', 'ambre']);
     expect(motifVide(p, 1)).toBe(true);
     for (const sorte of SORTES) {
       const seule = faire(PROJET_NU, { op: 'ajouter_piste', sorte });
@@ -474,7 +474,7 @@ describe('une piste dupliquée', () => {
   it('compte les copies dans leur nom', () => {
     const p = faire(projetNeuf(''), { op: 'retirer_piste', tranche: 0 }, { op: 'retirer_piste', tranche: 2 });
     const q = faire(p, { op: 'dupliquer_piste', tranche: 1 }, { op: 'dupliquer_piste', tranche: 0 });
-    expect(noms(q)).toEqual(['Basse', 'Mélodie', 'Batterie', 'Basse 2', 'Basse 3']);
+    expect(noms(q)).toEqual(['Bass', 'Melody', 'Drums', 'Bass 2', 'Bass 3']);
     const tb = faire(p, { op: 'nommer', cible: { quoi: 'piste', tranche: 1 }, nom: 'TB 303' });
     expect(noms(faire(tb, { op: 'dupliquer_piste', tranche: 1 }))[3]).toBe('TB 303 2');
   });
@@ -520,7 +520,7 @@ describe('déplacer, nommer, teinter', () => {
     const nommer = (nom: string): Projet =>
       faire(projetNeuf(''), { op: 'nommer', cible: { quoi: 'piste', tranche: 1 }, nom });
     expect(nomDeLaPiste(nommer('  Sub\n'), 1)).toBe('Sub');
-    expect(nomDeLaPiste(nommer(' '), 1)).toBe('Basse');
+    expect(nomDeLaPiste(nommer(' '), 1)).toBe('Bass');
   });
 });
 

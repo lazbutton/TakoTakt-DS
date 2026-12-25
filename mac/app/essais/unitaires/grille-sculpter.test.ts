@@ -48,20 +48,24 @@ describe('ce qui bouge, en mots', () => {
       SCULPTER.bouge.noms.env_mod,
       SCULPTER.bouge.noms.note,
       'Macro 3',
-      'Suiveur',
+      'Follower',
     ]);
   });
   it('un but dit son module quand son nom ne suffit pas', () => {
     expect(
       ['filtre1.coupure', 'filtre2.coupure', 'echo.melange@1', 'tranche.volume', 'fut_corps.accord@1'].map(nomDeCible),
-    ).toEqual(['Coupure', 'Coupure · Filtre 2', 'Mélange · Écho', 'Volume', 'Accord · Caisse']);
-    expect(['filtre1.reso', 'reverbe.melange@2', 'echo.retour@1'].map(nomCourt)).toEqual(['Réso', 'Réverbe', 'Retour']);
+    ).toEqual(['Cutoff', 'Cutoff · Filter 2', 'Mix · Echo', 'Volume', 'Tune · Snare']);
+    expect(['filtre1.reso', 'reverbe.melange@2', 'echo.retour@1'].map(nomCourt)).toEqual([
+      'Reso',
+      'Reverb',
+      'Feedback',
+    ]);
   });
   it('de combien : en part de la course, ou en hauteur', () => {
     const dit = (f: Fil): string => net(combien(f));
     expect(dit(fil('lfo1', 'filtre1.coupure', { 'fil.quantite': 38 }))).toBe('+38 %');
     expect(dit(fil('lfo1', 'filtre1.coupure', { 'fil.quantite': -7.5 }))).toBe('−7,5 %');
-    expect(dit(fil('env_mod', 'osc1.fin', { 'fil.quantite': 700 / 48 }))).toBe('+7 dt');
+    expect(dit(fil('env_mod', 'osc1.fin', { 'fil.quantite': 700 / 48 }))).toBe('+7 st');
     expect(dit(fil('lfo1', 'osc1.fin', { 'fil.quantite': 34 / 48, 'fil.sens': 1 }))).toBe('±34 c');
     expect(dit(fil('lfo1', 'filtre1.coupure'))).toBe('0 %');
   });
@@ -75,8 +79,8 @@ describe('ce qui bouge, en mots', () => {
       fil('lfo2', 'osc2.fin', { 'fil.via': 1 }),
       fil('macro2', 'melange.bruit'),
     ];
-    expect(ceQueMene(fils, 0)).toEqual(['Coupure', 'Réso', 'Réverbe', 'LFO 2']);
-    expect(ceQueMene(fils, 1)).toEqual(['Bruit']);
+    expect(ceQueMene(fils, 0)).toEqual(['Cutoff', 'Reso', 'Reverb', 'LFO 2']);
+    expect(ceQueMene(fils, 1)).toEqual(['Noise']);
     expect(ceQueMene(fils, 7)).toEqual([]);
   });
   it('la batterie n’a ni LFO ni enveloppes ; les autres ont toutes les sources du registre', () => {

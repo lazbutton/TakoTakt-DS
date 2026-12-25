@@ -351,7 +351,7 @@ describe('les verrous', () => {
     a.faire({ op: 'nommer', cible: { quoi: 'macro', tranche: ARPEGE, rang: 0 }, nom: 'Souffle' });
     const g = groupes(a.projet, ARPEGE);
     expect(g.map((x) => x.nom)).toEqual(
-      expect.arrayContaining(['Osc 1', 'Filtre 2', 'Tranche', 'Macro', '2. Saturation']),
+      expect.arrayContaining(['Osc 1', 'Filter 2', 'Channel', 'Macro', '2. Saturation']),
     );
     expect(g.find((x) => x.nom === 'Macro')?.cibles[0]).toMatchObject({ nom: 'Souffle', long: 'Souffle' });
     expect(cibleDe(a.projet, ARPEGE, 'saturation.gain@2')).toBeNull();

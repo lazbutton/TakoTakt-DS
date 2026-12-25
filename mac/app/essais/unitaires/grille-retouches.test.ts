@@ -358,7 +358,7 @@ describe('dans l’app', () => {
       s.prendre(jouee({ tranche: BASSE, velocite: 0 }));
       expect(a.annonce).toBeNull();
       s.prendre(jouee({ tranche: BASSE }));
-      expect(a.annonce).toEqual({ texte: T.coupee('Basse'), erreur: false });
+      expect(a.annonce).toEqual({ texte: T.coupee('Bass'), erreur: false });
       a.annoncer('');
       s.prendre(jouee({ tranche: BASSE }));
       expect(a.annonce).toBeNull();
@@ -368,7 +368,7 @@ describe('dans l’app', () => {
       a.basculer(BASSE, 'tranche.muet');
       s.revenues(a.entendues);
       s.prendre(jouee({ tranche: BASSE }));
-      expect(a.annonce?.texte).toBe(T.coupee('Basse'));
+      expect(a.annonce?.texte).toBe(T.coupee('Bass'));
     });
 
     it('dit pourquoi : une autre piste s’écoute seule, la scène la coupe', async () => {
@@ -376,15 +376,15 @@ describe('dans l’app', () => {
       const s = new Silences(a);
       a.basculer(BATTERIE, 'tranche.solo');
       s.prendre(jouee({ tranche: MELODIE }));
-      expect(a.annonce?.texte).toBe(T.uneAutreSeule('Mélodie'));
+      expect(a.annonce?.texte).toBe(T.uneAutreSeule('Melody'));
       a.basculer(BATTERIE, 'tranche.solo');
       pont.dire([{ type: 'jouent', pistes: [0, 0, 1, 1, 1], futs: [1, 1, 1, 1, 1, 1, 1, 1] }]);
       s.prendre(jouee({ tranche: ACCORDS }));
-      expect(a.annonce?.texte).toBe(T.parLaScene('Accords'));
+      expect(a.annonce?.texte).toBe(T.parLaScene('Chords'));
       s.revenues(a.entendues);
       a.basculer(5, 'tranche.solo');
       s.prendre(jouee({ tranche: MELODIE }));
-      expect(a.annonce?.texte).toBe(T.unRetourSeul('Mélodie'));
+      expect(a.annonce?.texte).toBe(T.unRetourSeul('Melody'));
     });
   });
 });

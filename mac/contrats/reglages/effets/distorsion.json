@@ -4,19 +4,19 @@
   "modules": [
     {
       "module": "distorsion",
-      "nom": "Distorsion",
+      "nom": "Distortion",
       "portee": "effet",
       "code": 65,
-      "famille": "Couleur",
+      "famille": "Color",
       "reglages": [
-        {"n": 0, "id": "genre", "nom": "Genre", "genre": "choix", "choix": ["Douce", "Dure", "Fuzz", "Redresse"], "defaut": 0},
+        {"n": 0, "id": "genre", "nom": "Type", "genre": "choix", "choix": ["Soft", "Hard", "Fuzz", "Rectify"], "defaut": 0},
         {"n": 1, "id": "gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": 0, "max": 48, "defaut": 12, "signe": true, "se_module": true, "se_verrouille": true},
-        {"n": 2, "id": "ton", "nom": "Ton", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
-        {"n": 3, "id": "forme", "nom": "Forme", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "coupe_bas", "nom": "Coupe-b.", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas", "se_module": true, "se_verrouille": true, "texte_min": "Non"},
-        {"n": 5, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
-        {"n": 6, "id": "qualite", "nom": "Qualité", "genre": "choix", "choix": ["×1", "×2", "×4", "×8"], "defaut": 2},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+        {"n": 2, "id": "ton", "nom": "Tone", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "forme", "nom": "Shape", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "coupe_bas", "nom": "Lo cut", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Low cut", "se_module": true, "se_verrouille": true, "texte_min": "Off"},
+        {"n": 5, "id": "sortie", "nom": "Output", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 6, "id": "qualite", "nom": "Quality", "genre": "choix", "choix": ["×1", "×2", "×4", "×8"], "defaut": 2},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
       ]
     }
   ]

@@ -158,7 +158,7 @@ describe('dans l’app construite', () => {
     await chercher(g, 'brume');
     await cliquer(g, tuile('nappes/brume'), 2);
     await fermee(g);
-    await g.attendre('le fader dit', `document.body.innerText.includes(${s(T.annonces.fader('Arpège'))})`);
+    await g.attendre('le fader dit', `document.body.innerText.includes(${s(T.annonces.fader('Arp'))})`);
     const charge = lireProjet((await ecrit(g)).texte);
     expect(charge.pistes[ARPEGE]?.son.origine).toBe('nappes/brume');
     expect(valeurDe(charge, { tranche: ARPEGE, rang: 0, id: 'piste.cote' })).toBe(1);

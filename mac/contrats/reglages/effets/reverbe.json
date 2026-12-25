@@ -4,19 +4,19 @@
   "modules": [
     {
       "module": "reverbe",
-      "nom": "Réverbe",
+      "nom": "Reverb",
       "portee": "effet",
       "code": 80,
-      "famille": "Espace",
+      "famille": "Space",
       "reglages": [
-        {"n": 0, "id": "lieu", "nom": "Lieu", "genre": "choix", "choix": ["Pièce", "Chambre", "Salle", "Plaque", "Nef", "Ressort"], "defaut": 2, "note": "Ne change ni la durée ni sa loi : la longueur des lignes, les premières réflexions, la diffusion, le pivot de l’amorti (Pièce 5 kHz, Chambre 6, Salle 4, Plaque 7, Nef 2,5, Ressort 3,2). D’un lieu à l’autre, l’ancien finit en 0,3 s."},
-        {"n": 1, "id": "duree", "nom": "Durée", "genre": "continu", "unite": "ms", "min": 100, "max": 30000, "defaut": 1800, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true, "note": "Le temps de perdre 60 dB, dans les graves."},
-        {"n": 2, "id": "taille", "nom": "Taille", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true, "note": "La longueur des lignes, de la moitié au double ; elle ne change pas la durée. Un lieu rapetisse de lui-même quand la durée est trop courte pour lui."},
-        {"n": 3, "id": "avance", "nom": "Avance", "genre": "continu", "unite": "ms", "min": 0, "max": 100, "defaut": 10, "nom_long": "Retard avant la réverbe", "se_module": true, "se_verrouille": true, "note": "Le retard avant tout ce que rend la réverbe."},
-        {"n": 4, "id": "amorti", "nom": "Amorti", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true, "note": "Les aigus durent 10^(amorti / 100) fois moins que les graves : 1 fois à 0 %, 3,2 à 50 %, 10 à 100 %. Au pivot du lieu : la moyenne des deux vitesses."},
-        {"n": 5, "id": "ondulation", "nom": "Ondul.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 20, "nom_long": "Ondulation", "se_module": true, "se_verrouille": true, "note": "Une ligne sur deux flotte : ±0,6 ms à 100 % dans la Salle, vers 0,7 Hz."},
-        {"n": 6, "id": "coupe_bas", "nom": "Coupe-b.", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas", "se_module": true, "se_verrouille": true, "texte_min": "Non", "note": "Sur le son traité, hors de la boucle : 12 dB par octave. À 20 Hz : rien."},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 30, "se_module": true, "se_verrouille": true}
+        {"n": 0, "id": "lieu", "nom": "Type", "genre": "choix", "choix": ["Room", "Chamber", "Hall", "Plate", "Church", "Spring"], "defaut": 2, "note": "Changes neither the decay nor its law: the length of the lines, the early reflections, the diffusion, the damping pivot (Room 5 kHz, Chamber 6, Hall 4, Plate 7, Church 2.5, Spring 3.2). From one type to another, the old one ends in 0.3 s."},
+        {"n": 1, "id": "duree", "nom": "Decay", "genre": "continu", "unite": "ms", "min": 100, "max": 30000, "defaut": 1800, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true, "note": "The time to lose 60 dB, in the lows."},
+        {"n": 2, "id": "taille", "nom": "Size", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true, "note": "The length of the lines, from half to double; it does not change the decay. A type shrinks on its own when the decay is too short for it."},
+        {"n": 3, "id": "avance", "nom": "Predelay", "genre": "continu", "unite": "ms", "min": 0, "max": 100, "defaut": 10, "nom_long": "Delay before the reverb", "se_module": true, "se_verrouille": true, "note": "The delay before anything the reverb returns."},
+        {"n": 4, "id": "amorti", "nom": "Damping", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true, "note": "Highs last 10^(damping / 100) times less than lows: 1 time at 0%, 3.2 at 50%, 10 at 100%. At the type’s pivot: the average of the two speeds."},
+        {"n": 5, "id": "ondulation", "nom": "Mod", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 20, "nom_long": "Modulation", "se_module": true, "se_verrouille": true, "note": "One line in two floats: ±0.6 ms at 100% in Hall, around 0.7 Hz."},
+        {"n": 6, "id": "coupe_bas", "nom": "Lo cut", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Low cut", "se_module": true, "se_verrouille": true, "texte_min": "Off", "note": "On the processed sound, outside the loop: 12 dB per octave. At 20 Hz: nothing."},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 30, "se_module": true, "se_verrouille": true}
       ]
     }
   ]

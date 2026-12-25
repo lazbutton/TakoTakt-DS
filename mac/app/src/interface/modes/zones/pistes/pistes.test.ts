@@ -212,7 +212,7 @@ describe('sa place, son nom, sa teinte, son motif', () => {
     );
     await dUnCoup(
       () => gestes.nommer(ACIDE, ' '),
-      (p) => expect(nomDeLaPiste(p, ACIDE)).toBe('Mélodie'),
+      (p) => expect(nomDeLaPiste(p, ACIDE)).toBe('Melody'),
     );
     await dUnCoup(
       () => gestes.teinter(ACIDE, 'lilas'),
@@ -293,7 +293,7 @@ describe('couper, écouter seule, tout rendre', () => {
     atelier.regler({ tranche: BATTERIE, rang: 2, id: 'fut_jeu.solo' }, 1);
     atelier.regler({ tranche: BATTERIE, rang: 3, id: 'fut_jeu.muet' }, 1);
     atelier.regler({ tranche: 5, rang: 0, id: 'tranche.solo' }, 1);
-    expect(dit()).toBe(COMPO_PISTES.dit(['Basse', 'Batterie', 'Acide', 'Écho'], ['Accords', 'Arpège']));
+    expect(dit()).toBe(COMPO_PISTES.dit(['Basse', 'Batterie', 'Acide', 'Echo'], ['Accords', 'Arpège']));
     await dUnCoup(
       () => gestes.toutRendre(),
       () => {
@@ -312,13 +312,13 @@ describe('ce que les faders et la feuille montrent', () => {
       return f === null ? null : [f.adresse.tranche, f.adresse.rang, f.adresse.id, f.texte];
     };
     expect([lu(1), lu(6), lu(7)]).toEqual([
-      [0, 0, 'tranche.volume', '−15,5'],
-      [ACIDE, 0, 'tranche.volume', '−8,5'],
+      [0, 0, 'tranche.volume', '−15.5'],
+      [ACIDE, 0, 'tranche.volume', '−8.5'],
       null,
     ]);
     bande.banque = 'panos';
     expect([bande.fader(1)?.texte, bande.fader(3)?.texte.replace(/\s/, ' '), bande.fader(6)?.texte.replace(/\s/, ' ')])
-      .toEqual(['C', 'G 18', 'D 24']); // prettier-ignore
+      .toEqual(['C', 'L 18', 'R 24']); // prettier-ignore
     bande.banque = 'echo';
     expect(bande.fader(4)?.texte.replace(/\s/, ' ')).toBe('49 %');
     bande.banque = 'macros';

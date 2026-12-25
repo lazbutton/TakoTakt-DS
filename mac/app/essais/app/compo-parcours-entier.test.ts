@@ -77,11 +77,11 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   // La grille : dans chacune des cinq pistes, un pas éteint s'allume ; là où tout joue déjà, un pas s'éteint.
   const ecarts = new Map<number, number>();
   for (const [piste, nom] of [
-    [ACCORDS, 'Accords'],
-    [BASSE, 'Basse'],
-    [ARPEGE, 'Arpège'],
-    [MELODIE, 'Mélodie'],
-    [BATTERIE, 'Batterie'],
+    [ACCORDS, 'Chords'],
+    [BASSE, 'Bass'],
+    [ARPEGE, 'Arp'],
+    [MELODIE, 'Melody'],
+    [BATTERIE, 'Drums'],
   ] as const) {
     await choisir(nom);
     const avant = await app.page<number>(allumes);
@@ -114,14 +114,14 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   await c.tiroir(null);
 
   // La feuille des sons : un autre son pour l'Arpège. Le panneau : une macro de la Basse. La barre : le tempo.
-  await choisir('Arpège');
+  await choisir('Arp');
   await c.cliquer(zone('grille', '.son'));
   await c.feuille('sons');
   await c.cliquer('[data-feuille] [data-son]');
   const son = await app.page<string>(`${q('[data-feuille] [data-son]')}.dataset.son`);
   await deLaFeuille(c, SONS_FEUILLE.choisir);
   await c.feuille(null);
-  await choisir('Basse');
+  await choisir('Bass');
   await regler(zone('son', ''), BASSE, 'macro.valeur', 'PageUp', 'ArrowUp');
   const barreTempo = 'header [aria-label="Tempo"]';
   await c.touche('ArrowUp', {}, barreTempo);
@@ -150,7 +150,7 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   await c.option('Chorus');
   await regler(TIROIR, BASSE, 'chorus.retour', 'PageUp');
   await c.photo('effets');
-  await c.toucher(COMPO_PISTES.choisir('Batterie'));
+  await c.toucher(COMPO_PISTES.choisir('Drums'));
   await aLAtelier();
   await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label="Kick"]`);
   await c.attendre('le fût', `${q('.sculpter[data-page]')}.dataset.page === 'fut'`);
@@ -176,9 +176,9 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   await c.attendre('le mixage', `${q('section[data-tiroir="mixage"]')} !== null`);
   await regler(`${TIROIR} [data-tranche="${ECHO}"]`, ECHO, 'tranche.volume', 'PageDown');
   await c.cliquer(`${TIROIR} [data-tranche="${ECHO}"] .nom`);
-  const volet = `[aria-label=${s(COMPO_SORTIES.volet('Écho'))}]`;
+  const volet = `[aria-label=${s(COMPO_SORTIES.volet('Echo'))}]`;
   await regler(volet, ECHO, 'tranche.largeur', 'PageDown');
-  await c.toucher(COMPO_PISTES.couper('Arpège'));
+  await c.toucher(COMPO_PISTES.couper('Arp'));
   await c.photo('mixage');
   if (await app.page(`${q(volet)} !== null`)) await c.toucher(COMPO_SORTIES.fermer);
   await c.tiroir(null);
@@ -275,10 +275,10 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   // Au nom de sa place et de sa piste. L'Arpège, coupé, n'y est pas ; les retours qui sonnent, si.
   const noms = readdirSync(pistes).sort();
   expect(noms.filter((n) => /^[1-6] /.test(n))).toEqual([
-    '1 Accords.wav',
-    '2 Basse.wav',
-    '4 Mélodie.wav',
-    '5 Batterie.wav',
+    '1 Chords.wav',
+    '2 Bass.wav',
+    '4 Melody.wav',
+    '5 Drums.wav',
     `6 ${nomDeLaSixieme}.wav`,
   ]);
   // Chacun dure tout le morceau ; le morceau entier a de plus la fin de ses échos.

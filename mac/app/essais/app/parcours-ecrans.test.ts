@@ -80,7 +80,7 @@ async function lier(p: Grille, source: string, cible: string): Promise<void> {
 describe('Son et Modulation', () => {
   it('Son : une coupure fermée s’entend sous la note tenue, rouverte aussi', async () => {
     const p = await ouvrirLaGrille('ecran-son', { projet: projetNu() });
-    await sculpter(p, 'Accords', 'essentiel');
+    await sculpter(p, 'Chords', 'essentiel');
     await tenir(p, 'keydown');
     await p.sonne(ACCORDS, 10);
     await p.attendre('l’onde mesurée', `document.querySelectorAll('.fil svg[data-mesure=true]').length > 0`);
@@ -103,7 +103,7 @@ describe('Son et Modulation', () => {
         fil(ACCORDS, 0, 'lfo1', 'ampli.volume', 50),
       ),
     });
-    await sculpter(p, 'Accords', 'mouvement');
+    await sculpter(p, 'Chords', 'mouvement');
     await p.toucher(`${MODULATION.lfo.dessiner} : ${MOUVEMENT.lfo.nom(1)}`);
     await p.attendre('des points', `document.querySelectorAll('[data-point]').length > 1`);
     // Un point de plus, tiré vers le bas, et un segment courbé.
@@ -137,8 +137,8 @@ describe('Son et Modulation', () => {
     const p = await ouvrirLaGrille('ecran-suiveur', {
       projet: projetNu(...sinus(ACCORDS), regle(ACCORDS, 'suiveur.relache', 100), ...kicks(0, 8)),
     });
-    await sculpter(p, 'Accords', 'mouvement');
-    await lier(p, '/Suiveur/i', '/volume/i');
+    await sculpter(p, 'Chords', 'mouvement');
+    await lier(p, '/Follower/i', '/volume/i');
     const quantite = '.sculpter .page .fils [data-fil] [role=slider]';
     for (let i = 0; i < 5; i++) await p.touche('PageDown', {}, quantite);
     await p.lire();
@@ -182,7 +182,7 @@ describe('Effets, en jouant', () => {
   /** Un sinus tenu, la page des effets ouverte, et les spectres demandés sans cesse. */
   async function tenue(nom: string, ...plus: Operation[]): Promise<Grille> {
     const p = await ouvrirLaGrille(nom, { projet: projetNu(...sinus(ACCORDS), ...plus) });
-    await sculpter(p, 'Accords', 'effets');
+    await sculpter(p, 'Chords', 'effets');
     await tenir(p, 'keydown');
     await p.sonne(ACCORDS, 20);
     await p.app.page(`void setInterval(() => window.atelier.moteur.envoyer(1,
@@ -206,21 +206,21 @@ describe('Effets, en jouant', () => {
     };
     await voir('au calme', () => Promise.resolve());
     for (let i = 0; i < FOIS; i++) {
-      await voir('déplacé', () => p.touche('ArrowRight', {}, carte(0)), `${nomDe(1)} === 'Égaliseur'`);
-      await voir('ramené', () => p.touche('ArrowLeft', {}, carte(1)), `${nomDe(0)} === 'Égaliseur'`);
-      await voir('posé, sans retard', () => poser(p, 1, 'Largeur'), `${nomDe(1)} === 'Largeur'`);
+      await voir('déplacé', () => p.touche('ArrowRight', {}, carte(0)), `${nomDe(1)} === 'EQ'`);
+      await voir('ramené', () => p.touche('ArrowLeft', {}, carte(1)), `${nomDe(0)} === 'EQ'`);
+      await voir('posé, sans retard', () => poser(p, 1, 'Width'), `${nomDe(1)} === 'Width'`);
       await voir(
         'retiré, sans retard',
         () => p.touche('Delete', {}, carte(1)),
         `${nomDe(1)} === '${EFFETS_SCULPTER.libre}'`,
       );
-      await voir('coupé', () => cliquer(p, voyant(0, 'Égaliseur')));
+      await voir('coupé', () => cliquer(p, voyant(0, 'EQ')));
       // Rallumé, il claque (plus bas) : hors de la mesure.
-      await cliquer(p, voyant(0, 'Égaliseur'));
+      await cliquer(p, voyant(0, 'EQ'));
       await p.releves(15);
       await voir('retiré', () => p.touche('Delete', {}, carte(0)), `${nomDe(0)} === '${EFFETS_SCULPTER.libre}'`);
       await p.annuler();
-      await p.attendre('l’Égaliseur rendu', `${nomDe(0)} === 'Égaliseur'`);
+      await p.attendre('l’Égaliseur rendu', `${nomDe(0)} === 'EQ'`);
       await p.releves(15);
     }
     for (const [quoi, niveau] of Object.entries(vus)) expect(niveau, quoi).toBeLessThan(SANS_CLIC);
@@ -231,7 +231,7 @@ describe('Effets, en jouant', () => {
   // (suréchantillonnés, ou qui anticipent) : à −49 et −55 dB là-haut, ça claque.
   // Posé (ou rendu par une annulation) : la ligne à retard ne s'écrit pas tant qu'il n'y a pas d'effet, celui qui
   // arrive y relit du vide.
-  it.each(['Égaliseur', 'Limiteur'])('%s, posé sous une note tenue, ne claque pas', async (nom) => {
+  it.each(['EQ', 'Limiter'])('%s, posé sous une note tenue, ne claque pas', async (nom) => {
     const p = await tenue(`ecran-pose-${nom.slice(-5)}`);
     let pire = -200;
     for (let i = 0; i < FOIS; i++) {
@@ -247,8 +247,8 @@ describe('Effets, en jouant', () => {
     const p = await tenue('ecran-rallume', effet(ACCORDS, 0, 'egaliseur', { 'emplacement.actif': 0 }));
     let pire = -200;
     for (let i = 0; i < FOIS; i++) {
-      pire = Math.max(pire, await auDessus(p, () => cliquer(p, voyant(0, 'Égaliseur'))));
-      await cliquer(p, voyant(0, 'Égaliseur'));
+      pire = Math.max(pire, await auDessus(p, () => cliquer(p, voyant(0, 'EQ'))));
+      await cliquer(p, voyant(0, 'EQ'));
       await p.releves(15);
     }
     expect(pire).toBeLessThan(SANS_CLIC);
@@ -266,7 +266,7 @@ describe('Effets, en jouant', () => {
         fil(ACCORDS, 0, 'lfo1', 'egaliseur.bande1_gain@2', 60),
       ),
     });
-    await sculpter(p, 'Accords', 'effets');
+    await sculpter(p, 'Chords', 'effets');
     await p.lire();
     // La baisse se montre sur l'écran de l'effet choisi.
     const rail = `Number(${q('.sculpter .page [role=meter]')}.getAttribute('aria-valuenow'))`;
@@ -289,7 +289,7 @@ describe('Batterie et Mixage', () => {
     const p = await ouvrirLaGrille('ecran-batterie', {
       projet: projetFait(laDemo(), [regle(BATTERIE, 'piste.cote', 1)]),
     });
-    await sculpter(p, 'Batterie');
+    await sculpter(p, 'Drums');
     // Le cinquième fût, que la DS n'a pas : à la touche, il sonne.
     await tenir(p, 'keydown', 'KeyG');
     await p.attendre('le Clap joué', `window.recus.some((m) => m.type === 'note_jouee' && m.note === 4)`);
@@ -335,7 +335,7 @@ describe('Batterie et Mixage', () => {
     );
     await p.photo('mesures');
     // Le curseur de la Basse, tout en bas puis au plus haut.
-    const curseur = `[aria-label="${MIXER.tranche.fader('Basse')}"]`;
+    const curseur = `[aria-label="${MIXER.tranche.fader('Bass')}"]`;
     const avant = await p.app.page<number>(`window.haut(${BASSE}, 30)`);
     await p.touche('Home', {}, curseur);
     await p.tait(BASSE, 20);

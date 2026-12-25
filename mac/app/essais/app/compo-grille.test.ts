@@ -118,7 +118,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       async () => expect(await reglage(BATTERIE, 4, 'frappe.velocite')).toBe(72),
     );
     const avant = await projet();
-    const [cx, cy] = await g.milieu(pad('Caisse', 13));
+    const [cx, cy] = await g.milieu(pad('Snare', 13));
     for (const type of ['mousePressed', 'mouseReleased']) {
       await g.commande('Input.dispatchMouseEvent', { type, x: cx, y: cy, button: 'right', clickCount: 1 });
     }
@@ -293,7 +293,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   it('le nom d’un fût le coupe, avec Option n’écoute que lui ; le son ouvre sa feuille, l’accord son tiroir', async () => {
     await ouvrir(BATTERIE);
     await geste(
-      () => cliquer(nomme(T.couperFut('Ouvert'))),
+      () => cliquer(nomme(T.couperFut('Open'))),
       async () => {
         expect(await reglage(BATTERIE, 3, 'fut_jeu.muet')).toBe(1);
         expect(await lire(`document.querySelectorAll('${ZONE} .case.eteint').length`)).toBe(16);

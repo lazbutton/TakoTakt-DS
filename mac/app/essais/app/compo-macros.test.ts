@@ -149,14 +149,14 @@ describe('dans l’app, avec le vrai moteur', () => {
     await importer(c);
     await choisir(c, BASSE);
     expect(await noms(c)).toEqual(['Brillance', 'Mordant', 'Grain', 'Souffle', 'Vibrato', 'Battement', 'Ouverture', 'Écho']); // prettier-ignore
-    expect(await bulle(c, 0)).toContain('Coupure');
+    expect(await bulle(c, 0)).toContain('Cutoff');
     await c.photo('macros-ds');
     const avant = (await c.enregistrer('avant')).projet;
     expect(valeurDe(avant, { tranche: BASSE, rang: 0, id: 'piste.cote' })).toBe(0);
     await c.lire();
     await c.sonne(BASSE, 20).catch(() => undefined);
     await tourner(c, 0, 'PageDown', 'PageDown');
-    await c.attendre('l’annonce', `document.body.innerText.includes(${s(T.annonces.aLAtelier('Basse'))})`);
+    await c.attendre('l’annonce', `document.body.innerText.includes(${s(T.annonces.aLAtelier('Bass'))})`);
     await c.entendre(BASSE, true);
     const apres = (await c.enregistrer('apres')).projet;
     expect([valeurDe(apres, { tranche: BASSE, rang: 0, id: 'piste.cote' }), await valeur(c, 0)]).toEqual([1, 30]);
@@ -205,7 +205,7 @@ describe('dans l’app, avec le vrai moteur', () => {
     // Une attaque ne se mène pas : elle ne bouge pas, et l'attente reste.
     await c.etage(SCULPTER.fil.etages.essentiel, 'essentiel');
     await appuyer(c, `${TIROIR} [data-reglage="env_ampli.attaque"] .corps`);
-    await c.attendre('le refus', `document.body.innerText.includes(${s(T.annonces.pas('Attaque'))})`);
+    await c.attendre('le refus', `document.body.innerText.includes(${s(T.annonces.pas('Attack'))})`);
     await appuyer(c, `${TIROIR} [data-reglage="filtre1.reso"] .corps`);
     await c.attendre('elle mène aussi la résonance', `${q(`${VOLET} [data-but="filtre1.reso"]`)} !== null`);
     expect((await buts(c)).length).toBe(2);

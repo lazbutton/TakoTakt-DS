@@ -144,7 +144,7 @@ describe('de la carte de la DS au WAV', () => {
     await app.quand(`window.bouton(${s(REPRENDRE.reprendre)}) !== undefined`);
     await app.quand(`document.querySelectorAll('[data-feuille] [role=option] .chiffre').length === 9`);
     const vue = await texte(app);
-    for (const t of ['B majeur', '124,0', 'demo.sds', REPRENDRE.scenes(6), 'Rond, Claire, 808']) {
+    for (const t of ['B major', '124.0', 'demo.sds', REPRENDRE.scenes(6), 'Round, Bright, 808']) {
       expect(vue, t).toContain(t);
     }
     await e.photo('importer');
@@ -179,7 +179,7 @@ describe('de la carte de la DS au WAV', () => {
     await e.photo('joue');
 
     // Couper la Basse : elle se tait, les autres non. La rétablir : elle revient.
-    const [accords, basse] = ['Accords', 'Basse'];
+    const [accords, basse] = ['Chords', 'Bass'];
     await piste(e, basse);
     await e.toucher(CADRE.pistes.couper(basse));
     await app.quand(`${nombre} > 40 && ${derniers(20, 1)} < ${MUETTE} && ${derniers(20, 2)} > -60`);
@@ -257,14 +257,14 @@ describe('de la carte de la DS au WAV', () => {
     await importer(e);
     const appuyer = (type: 'keydown' | 'keyup', code: string): Promise<unknown> =>
       app.page(`window.dispatchEvent(new KeyboardEvent('${type}', { key: 'x', code: '${code}' }))`);
-    await piste(e, 'Basse');
+    await piste(e, 'Bass');
     await oublier(app);
     await appuyer('keydown', 'KeyA');
     await app.quand(`${derniers(1000, 1)} > -60`);
     await e.photo('note');
     expect((await recus(app, 'niveaux')).every((m) => crete(m, 0) < MUETTE)).toBe(true);
     await appuyer('keyup', 'KeyA');
-    await piste(e, 'Batterie');
+    await piste(e, 'Drums');
     await app.quand(`document.body.innerText.includes('Kick')`);
     await oublier(app);
     await appuyer('keydown', 'KeyS');

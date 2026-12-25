@@ -4,19 +4,19 @@
   "modules": [
     {
       "module": "exciteur",
-      "nom": "Exciteur",
+      "nom": "Exciter",
       "portee": "effet",
       "code": 71,
-      "famille": "Couleur",
+      "famille": "Color",
       "reglages": [
-        {"n": 0, "id": "frequence", "nom": "Fréq.", "genre": "continu", "unite": "Hz", "min": 500, "max": 16000, "defaut": 3000, "courbe": "exp", "ecriture": "frequence", "nom_long": "À partir de", "se_module": true, "se_verrouille": true},
-        {"n": 1, "id": "quantite", "nom": "Quantité", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 30, "se_module": true, "se_verrouille": true},
-        {"n": 2, "id": "harmoniques", "nom": "Harmo.", "genre": "choix", "choix": ["Paires", "Impaires", "Toutes"], "defaut": 0, "nom_long": "Harmoniques"},
-        {"n": 3, "id": "graves", "nom": "Graves", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "sous", "nom": "Sous", "genre": "continu", "unite": "Hz", "min": 30, "max": 400, "defaut": 100, "courbe": "exp", "ecriture": "frequence", "nom_long": "Les graves, en dessous de", "se_module": true, "se_verrouille": true},
+        {"n": 0, "id": "frequence", "nom": "Freq", "genre": "continu", "unite": "Hz", "min": 500, "max": 16000, "defaut": 3000, "courbe": "exp", "ecriture": "frequence", "nom_long": "From this frequency", "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "quantite", "nom": "Amount", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 30, "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "harmoniques", "nom": "Harm.", "genre": "choix", "choix": ["Even", "Odd", "All"], "defaut": 0, "nom_long": "Harmonics"},
+        {"n": 3, "id": "graves", "nom": "Lows", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "sous", "nom": "Below", "genre": "continu", "unite": "Hz", "min": 30, "max": 400, "defaut": 100, "courbe": "exp", "ecriture": "frequence", "nom_long": "The lows, below", "se_module": true, "se_verrouille": true},
         {"n": 5, "id": "air", "nom": "Air", "genre": "continu", "unite": "dB", "min": 0, "max": 12, "defaut": 0, "signe": true, "se_verrouille": true},
-        {"n": 6, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+        {"n": 6, "id": "sortie", "nom": "Output", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
       ]
     }
   ]

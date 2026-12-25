@@ -129,7 +129,7 @@ describe.each(MORCEAUX)('un kit de plus, %s', (_, projet, kit) => {
     atelier.regler({ tranche: kit, rang: 64 + 4, id: 'frappe.actif' }, 1);
     ecriture.choisirCeux([64 + 4]);
     const tenu = (): ReturnType<typeof pasDuPanneau> => pasDuPanneau(ecriture.grille, lieux.pasTenu);
-    expect(tenu()).toMatchObject({ k: 4, rang: 68, nom: 'Caisse' });
+    expect(tenu()).toMatchObject({ k: 4, rang: 68, nom: 'Snare' });
     const cible = 'fut_corps.accord@1';
     expect([cibleDe(atelier.projet, kit, cible)?.texte, cibleDe(atelier.projet, kit, 'filtre1.coupure')]).toEqual([
       cible,
@@ -219,7 +219,7 @@ describe.each(MORCEAUX)('un kit de plus, %s', (_, projet, kit) => {
     surLui(
       kit,
       () => macros.lier('fut_corps.accord@4'),
-      () => expect(atelier.projet.pistes[kit]?.son.macros[2]?.nom).toBe('Accord'),
+      () => expect(atelier.projet.pistes[kit]?.son.macros[2]?.nom).toBe('Tune'),
     );
     macros.fermer();
   });
@@ -268,7 +268,7 @@ describe.each(MORCEAUX)('un kit de plus, %s', (_, projet, kit) => {
     ]);
     expect([noms?.[source], noms?.[5]]).toEqual([
       nomDeLaPiste(atelier.projet, kit),
-      COMPO_KITS.futDe('Kick', 'Batterie'),
+      COMPO_KITS.futDe('Kick', atelier.projet.places.includes(BATTERIE) ? 'Batterie' : 'Drums'),
     ]);
   });
 });
@@ -317,8 +317,8 @@ describe('un morceau à un seul kit ne change pas', () => {
   });
 
   it('un kit de plus se dit par le nom de sa piste, même à la tranche d’un instrument', () => {
-    expect(SONS_FEUILLE.titre(ARPEGE, 'Batterie 2', true)).toBe('A kit for “Batterie 2”');
-    expect(SONS_FEUILLE.titre(ARPEGE, 'Arpège', true)).toBe('A kit for “Arpège”');
+    expect(SONS_FEUILLE.titre(ARPEGE, 'Drums 2', true)).toBe('A kit for “Drums 2”');
+    expect(SONS_FEUILLE.titre(ARPEGE, 'Arp', true)).toBe('A kit for “Arp”');
     expect(SONS_COMPLET.pour(9, 'Néon', 'Batterie 2')).toBe('for “Batterie 2”, instead of Néon');
     expect(nomDuSon(faire(MORCEAU, DE_PLUS), 9)).toBe(CADRE.pistes.kit);
   });

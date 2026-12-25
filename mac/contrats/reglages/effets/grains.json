@@ -7,16 +7,16 @@
       "nom": "Grains",
       "portee": "effet",
       "code": 81,
-      "famille": "Espace",
+      "famille": "Space",
       "reglages": [
-        {"n": 0, "id": "taille", "nom": "Taille", "genre": "continu", "unite": "ms", "min": 5, "max": 1000, "defaut": 90, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true, "note": "La durée d’un grain."},
-        {"n": 1, "id": "densite", "nom": "Densité", "genre": "continu", "unite": "/s", "min": 1, "max": 200, "defaut": 24, "courbe": "exp", "se_module": true, "se_verrouille": true, "note": "Les grains qui naissent par seconde. Au plus 48 à la fois (moins s’ils sont transposés vers le haut) : au-delà, il n’en naît plus."},
-        {"n": 2, "id": "position", "nom": "Position", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "D’où part un grain : de tout de suite (0 %) à 2 s en arrière (100 %)."},
-        {"n": 3, "id": "ecart", "nom": "Écart", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "Le hasard : jusqu’à 1 s de plus en arrière, l’intervalle entre deux grains déréglé de moitié, chaque grain plus ou moins à gauche ou à droite."},
-        {"n": 4, "id": "hauteur", "nom": "Hauteur", "genre": "continu", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true, "note": "La vitesse à laquelle un grain relit son morceau, prise à sa naissance."},
-        {"n": 5, "id": "sens", "nom": "Sens", "genre": "choix", "choix": ["Avant", "Arrière", "Hasard"], "defaut": 0},
-        {"n": 6, "id": "geler", "nom": "Geler", "genre": "bascule", "defaut": 0, "note": "Le tampon (5 s) ne se renouvelle plus : les grains y tournent sans fin."},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 30, "se_module": true, "se_verrouille": true}
+        {"n": 0, "id": "taille", "nom": "Size", "genre": "continu", "unite": "ms", "min": 5, "max": 1000, "defaut": 90, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true, "note": "How long a grain lasts."},
+        {"n": 1, "id": "densite", "nom": "Density", "genre": "continu", "unite": "/s", "min": 1, "max": 200, "defaut": 24, "courbe": "exp", "se_module": true, "se_verrouille": true, "note": "Grains born per second. At most 48 at once (fewer if pitched up): beyond that, no more are born."},
+        {"n": 2, "id": "position", "nom": "Position", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "Where a grain starts: from right now (0%) to 2 s back (100%)."},
+        {"n": 3, "id": "ecart", "nom": "Spray", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "Randomness: up to 1 s further back, the gap between two grains off by half, each grain more or less to the left or right."},
+        {"n": 4, "id": "hauteur", "nom": "Pitch", "genre": "continu", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true, "note": "The speed at which a grain replays its slice, taken when it is born."},
+        {"n": 5, "id": "sens", "nom": "Direction", "genre": "choix", "choix": ["Forward", "Reverse", "Random"], "defaut": 0},
+        {"n": 6, "id": "geler", "nom": "Freeze", "genre": "bascule", "defaut": 0, "note": "The buffer (5 s) stops renewing: the grains loop in it forever."},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 30, "se_module": true, "se_verrouille": true}
       ]
     }
   ]

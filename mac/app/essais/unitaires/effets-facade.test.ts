@@ -20,10 +20,10 @@ const defaut = (id: IdReglage): number => reglage(id).defaut;
 describe('les effets du registre', () => {
   it('se rangent en quatre familles, dans l’ordre des codes', () => {
     expect(FAMILLES.map((f) => [f.nom, f.effets.length])).toEqual([
-      ['Couleur', 8],
-      ['Mouvement', 7],
-      ['Espace', 6],
-      ['Dynamique', 4],
+      ['Color', 8],
+      ['Motion', 7],
+      ['Space', 6],
+      ['Dynamics', 4],
     ]);
     expect(EFFETS_DU_REGISTRE).toHaveLength(25);
   });
@@ -51,7 +51,7 @@ describe('les effets du registre', () => {
   it('l’Égaliseur montre la bande choisie', () => {
     const eq = moduleDe('egaliseur') as Module;
     const cases = casesDeFacade(eq, { bande: 2 }, defaut);
-    expect(cases[0]).toEqual({ sorte: 'page', page: 'bande', nom: 'Bande', nombre: 4 });
+    expect(cases[0]).toEqual({ sorte: 'page', page: 'bande', nom: 'Band', nombre: 4 });
     const ids = cases.flatMap((c) => (c.sorte === 'reglage' ? [c.id] : []));
     expect(ids.slice(0, 4)).toEqual([
       'egaliseur.bande3_type',

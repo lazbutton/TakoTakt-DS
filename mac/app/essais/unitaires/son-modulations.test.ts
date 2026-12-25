@@ -26,7 +26,7 @@ describe('le « Vers » d’un LFO', () => {
 
   it('le but de son premier fil, dans son unité', () => {
     const vers = versDuLfo([vibrato], 'lfo1', colonnes);
-    expect(vers).toMatchObject({ but: 'Hauteur', quantite: '±34', unite: 'c' });
+    expect(vers).toMatchObject({ but: 'Pitch', quantite: '±34', unite: 'c' });
     expect(vers?.place).toBeCloseTo(0.336, 9);
   });
 
