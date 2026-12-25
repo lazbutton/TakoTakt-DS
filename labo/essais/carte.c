@@ -813,6 +813,7 @@ static void essai_types(bool forte)
     uint32_t nb;
     const int16_t *g = prise_gardee(&nb);
     VERIFIER(prise_faite_poser(g, nb / 2, TYPE_PAD), "la prise faite");
+    prise_recuire();                    // comme MAKE : c'est elle qui joue
     aller_retour("Nappe faite", true, &f);
     VERIFIER(f.l.prises[1].trames == nb / 2, "la nappe faite part avec le son : %u trames", (unsigned)f.l.prises[1].trames);
     fermer(&f);

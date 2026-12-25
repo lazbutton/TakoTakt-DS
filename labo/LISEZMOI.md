@@ -36,6 +36,7 @@ labo/
       cuire_kit.h          les coups d'un KIT : leurs bords, leur touche (kit_note), leur groupe
       cuire_loop.h         la boucle d'une LOOP : son tempo, ses mesures, ses tranches
       ecoute.*             ce que le Lab entend d'une prise : la note, les coups, le tempo, le type proposé
+      cuire_pad.h          la nappe d'un PAD : MAKE par étapes, sa boucle, ce qui l'a faite
       cuire_<type>.c       un par type : ce qu'il fait du sample cuit (cuire_<type>) et du nuage (nuage_<type>)
       carte_sons.c         la carte : les sons lus et écrits, les projets lus (ds/carte.h)
       importer.*           les WAV de takotakt/import/ : les lister, en faire une prise (page IMPORT)
@@ -84,6 +85,8 @@ labo/
     kit.c                        les coups d'un KIT : TUNE au spectre, LEVEL aux échantillons, CHOKE voix par voix, les coupes,
                                  l'historique et X, rouvert à l'octet
     loop.c                       LOOP : TEMPO, BARS, START et END d'accord, les tranches à la trame, FOLLOW à 150 et à 96
+    pad.c                        PAD : la couture, deux MAKE à l'octet, SMEAR, TONE et TUNE à la mesure, rouverte, sur la DS ;
+                                 `./pad cout` : ce qu'elle coûte sur le Mac
     motif.c, phrase_plus.c       BEAT et l'ordre d'une boucle ; YOURS, TRACK, DRONE, sans écran
     ecoute.c, bande.c, corde.c, clic.c   ce que le Lab entend, la bande, la corde, le clic
     phrase_types.c               ce que START joue, type par type (T22) : le motif d'un kit, l'ordre d'une boucle, YOURS
@@ -190,6 +193,8 @@ Des coupes qui ne viennent pas d'un calcul (les coups que PADS ajoute) se posent
 **Après la prise**, le Lab l'écoute (`modele/ecoute.h`) ; s'il entend un autre type livré, il le dit et propose les deux (KEEP AS NOTE, KEEP AS KIT), sans décider. KEEP garde une NOTE avec sa boucle proposée, les autres types entiers et sans boucle (rallumer LOOP la retrouve), un KIT avec autant de tranches que de coups comptés ; puis la page du premier rang de SYNTH s'ouvre.
 
 **KIT** (T12, `modele/cuire_kit.h`, qui fait foi) : une zone par coup, telle quelle, son accord dans sa racine (la touche, elle, se lit par `kit_note(k)`, jamais dans la racine), son niveau cuit dans ses échantillons ; un coup monté au-delà de 16 bits fait baisser tout le kit, l'écart entre les coups reste celui de LEVEL. Le premier coup est sur C1 ; un son d'avant, que SLICES coupe, garde ROOT : des projets enregistrés le jouent là. CUTS Hits s'arrête aux COUNT attaques les plus fortes (COUNT de SLICE, 8 au départ), Equal fait COUNT parts, dont les bords du dedans ne se tirent pas. HIT échange TUNE, LEVEL et CHOKE avec le détail, de n'importe quelle page ; START et END se lisent des coupes : la page les accorde sans rien noter et les rend à leur départ en se fermant, le son n'en garde rien. L'historique défait l'accord, le niveau et le groupe du coup de la ligne où l'on revient (les autres coups gardent les leurs), pas la place d'une coupe. CHOKE (`moteur/jeu_kit.c`) coupe en un bloc, dans le Lab seulement.
+
+**PAD** (T20, `modele/cuire_pad.h`, qui fait foi) : la nappe est la prise faite, et rien ne la refait que MAKE. Une boucle de LENGTH, en morceaux d'une seconde qui se recouvrent de moitié et en rond : il n'y a pas de couture à refermer. FROM et SPAN se comptent depuis START, dans ce que REC garde. Tout y est cuit, l'éclat et l'accord compris : sa zone est sur ROOT, telle quelle. Ses premières trames sont un en-tête, jamais joué, qui dit les réglages et la prise dont elle vient (`pad_a_jour` : AGAIN plein) : l'historique ne la défait pas, et un son rouvert le sait encore. `pad_boucle` rend la boucle seule ; ne pas jouer `prise_faite` telle quelle. MAKE n'avance que la page ouverte ; la DS ne fait que jouer celle de l'iPhone.
 
 **Les rails** (`pages.h`) : `page_t.source` dit pour quels sons une page est là : `POUR_TOUTES`, `POUR_OSC`, `POUR_PRISE` (une prise de tout type), ou des types (`POUR(TYPE_KIT)`, `POUR(TYPE_NOTE) | POUR(TYPE_WAVE)`). À un même rang, la plus précise a l'onglet ; une autre page de ce rang qui est aux prises passe la première dans le tour de l'onglet (REC, derrière la page de chaque type) ; une page sans dessin n'est dans aucun rail ni aucun tour. Au premier rang de SYNTH, le mot de l'onglet d'une prise est celui de son type (`page_mot`), que la page soit celle du type ou encore REC. Dans PLAY, les pages d'un type (BEAT et PADS, LOOP et SLICES, TOUCH, TAPE, les KEYS de TALK) prennent de même le rang de PHRASE et de KEYS pour leurs prises. L'écran du haut écrit le mot du type à la place de SAMPLE pour une prise que rien ne pousse : KIT, LOOP, WAVE, TALK, CLOUD, TAPE (SAMPLE reste pour NOTE, PLUCK et PAD).
 
