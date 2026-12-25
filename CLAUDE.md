@@ -66,7 +66,7 @@ Consigne de l'utilisateur (25 décembre 2026), pour tout le projet : plusieurs s
 - Fermer tout processus qu'on a lancé dès que la vérification est finie.
 - Pas de paquet (electron-builder, `make -C mac paquet`, `essais-paquet`) sans demande explicite.
 - Plus de `taskpolicy -b` sur ce qui passe par le verrou (décision de l'utilisateur, le 25 décembre 2026 à 13 h 30) : mesuré, il rendait chaque travail quatre à six fois plus long (les cœurs lents), et le verrou ne laisse déjà tourner qu'un travail lourd à la fois, à deux fils au plus.
-- Pas d'agents en parallèle qui lancent chacun des essais. Entre sessions, un build ou un essai lourd passe par le verrou commun, un seul à la fois sur la machine : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" <commande>`.
+- Pas d'agents en parallèle qui lancent chacun des essais. Entre sessions, un build ou un essai lourd passe par un verrou commun, en deux files (décision de l'utilisateur, le 25 décembre 2026 vers 14 h 05 : une seule file faisait attendre jusqu'à vingt-cinq minutes). Ce qui ouvre une app ou une fenêtre (les essais de `mac/app/essais/app/`, la galerie, un simulateur, melonDS) : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-app.verrou" <commande>`, une seule app à la fois. Tout le reste (compilations, types, essais sans fenêtre, essais du moteur et de la DS) : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" <commande>`. Deux travaux lourds au plus en même temps sur la machine, un par file.
 - Un changement de texte ou de style : pas d'essai.
 
 ## Façon de travailler

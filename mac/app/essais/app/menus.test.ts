@@ -59,7 +59,10 @@ describe('le menu de macOS', () => {
     await menu('enregistrer');
     await attendre(() => readFileSync(PROJET, 'utf8') !== avant);
 
+    // « Nouveau » mène au départ ; « Empty » y crée le morceau.
     await menu('nouveau');
+    await app.quand(`${q('[data-depart="empty"]')} !== null`);
+    await app.page(`${q('[data-depart="empty"]')}.click()`);
     await titre(CADRE.sansTitre);
     await app.demander({ faire: 'dialogues', chemins: [PROJET] });
     await menu('ouvrir');

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { importerProjet, type Projet } from '../../src/modele';
+import { aLaConsole, importerProjet, type Projet } from '../../src/modele';
 import { DEMO, DEMO_SDS } from '../unitaires/demo';
 import { MOTEUR } from './lancer';
 import { BUILD, enTrames, laDemo, projetFait, regle } from './parcours';
@@ -101,7 +101,7 @@ describe('le même morceau des deux côtés', () => {
       const lu = execFileSync(MOTEUR, ['--importer', fichier], { encoding: 'utf8' });
       const vidage = JSON.parse(lu) as Record<string, unknown>;
       expect((vidage['pistes'] as { patch: number[] }[])[2]?.patch.slice(30, 32)).toEqual([20, 90]);
-      vus = ecarts(importerProjet(vidage, new Uint8Array(sds)), 'cotes');
+      vus = ecarts(aLaConsole(importerProjet(vidage, new Uint8Array(sds))), 'cotes');
     });
 
     it('elles gardent leur niveau de chaque côté', () => {

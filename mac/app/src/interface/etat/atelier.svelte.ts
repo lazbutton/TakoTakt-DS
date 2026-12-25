@@ -47,6 +47,7 @@ import { COQUE } from '../textes/coque';
 import { GARDE } from '../textes/garde';
 import { capturer } from './capture';
 import { Claviers } from './claviers.svelte';
+import { projetVide } from './departs';
 import { Jeu } from './jeu.svelte';
 import type { Magasin } from './magasin.svelte';
 import { magasin } from './magasin.svelte';
@@ -79,7 +80,8 @@ const AUCUNE = 255;
 /** Une bonne nouvelle s'efface seule ; une mauvaise attend qu'on la ferme. */
 const DUREE_ANNONCE = 6000;
 
-/** Le projet neuf : chaque piste a ses huit macros (modele/macros.ts). */
+/** Ce que l'app tient avant qu'un morceau n'arrive : personne ne le voit (feuilles/depart/ouvrir.ts en ouvre un avant que
+ * la fenêtre ne se montre). Un morceau neuf, lui, a ses sons et ses retours : nouveau(). */
 const neuf = (): Projet => avecLesMacrosDOffice(projetNeuf(''));
 
 /** Les messages d'un projet : le modèle n'en fait que de ceux que l'interface a le droit d'envoyer. */
@@ -176,6 +178,8 @@ export class Atelier {
   private meneurs = 0;
   /** Le projet qu'on a dit abandonner en laissant la place au départ : il ne se redemande pas. */
   private abandonne: Projet | null = null;
+  /** La lecture demandée à un moteur qui n'est pas encore là : le premier qui vient la commence. */
+  private aLire = false;
   /** L'export en cours est celui des pistes. */
   private enPistes = false;
 
@@ -193,7 +197,11 @@ export class Atelier {
   brancher(pont: Pont): () => void {
     this.pont = pont;
     const m = this.magasin;
-    m.projetEntier = () => [...pourLeMoteur(this.h.tout()), ...this.claviers.messages(), ...this.regards.messages()];
+    m.projetEntier = () => {
+      const lecture: MessageDeLInterface[] = this.aLire ? [{ type: 'transport', lecture: 1, mesure: 0 }] : [];
+      this.aLire = false;
+      return [...pourLeMoteur(this.h.tout()), ...this.claviers.messages(), ...this.regards.messages(), ...lecture];
+    };
     const fins = [
       m.auChangement(() => this.moteurNeuf()),
       m.entendre(this.niveaux.prendre),
@@ -342,6 +350,7 @@ export class Atelier {
     if (this.magasin.envoyer({ type: 'transport', lecture: 1, mesure: 0 })) this.niveaux.recommencer();
   }
   arreter(): void {
+    this.aLire = false;
     if (this.ecoute === null) this.magasin.envoyer({ type: 'transport', lecture: 0, mesure: 0 });
     else this.finirEcoute();
   }
@@ -441,6 +450,9 @@ export class Atelier {
     if (JSON.stringify(this.ecran[cle]) !== JSON.stringify(valeur)) this.ecran = { ...this.ecran, [cle]: valeur };
   }
 
+  /** Où l'on est dans le morceau : tout ce que les écrans gardent, la piste choisie et l'onglet. */
+  readonly place = $derived.by((): Reglages => ({ ...this.ecran, piste: this.piste, onglet: this.onglet }));
+
   annoncer(texte: string, erreur = false): void {
     clearTimeout(this.minuterie);
     this.annonce = texte === '' ? null : { texte, erreur };
@@ -479,6 +491,7 @@ export class Atelier {
     this.essai = null;
     this.deroule = null;
     this.abandonne = null;
+    this.aLire = false;
     this.h = h;
     this.fichier = fichier;
     this.ecran = h.projet.ecran;
@@ -495,9 +508,18 @@ export class Atelier {
     this.toutDire();
   }
 
-  async nouveau(): Promise<void> {
-    // Vide, il n'y a rien à perdre : il compte comme enregistré tant qu'on n'y touche pas.
-    if (await this.peutPartir()) this.poser(new Historique(neuf()), null);
+  /** Un morceau neuf à la place de celui qui est ouvert : « Empty », ou celui que fait un style (feuilles/depart/). Vrai :
+   * il est ouvert. « lire » : il joue aussitôt, ou dès que le moteur est là. */
+  async nouveau(faire: () => Promise<Projet> = projetVide, lire = false): Promise<boolean> {
+    // Ses sons se lisent avant de demander : ensuite tout se fait d'un coup, sans que le projet ouvert ait pu changer.
+    const projet = await faire();
+    if (!(await this.peutPartir())) return false;
+    // Rien n'y est à l'utilisateur : il compte comme enregistré tant qu'on n'y touche pas.
+    this.poser(new Historique(projet), null);
+    if (!lire) return true;
+    this.lire();
+    this.aLire = this.magasin.moteur.etat !== 'pret' && this.magasin.moteur.etat !== 'muet';
+    return true;
   }
 
   /** Les derniers projets, sauf ceux qui ne sont plus là et celui qui est ouvert. */
@@ -518,10 +540,13 @@ export class Atelier {
     if (lu.ok) this.ouvrirLe(lu);
     else this.echouer(lu);
   }
-  /** Ouvre un projet que l'app a lu, à la place de celui qui est ouvert : « peutPartir » d'abord. Vrai : il l'est. */
-  ouvrirLe(lu: FichierLu): boolean {
+  /** Ouvre un projet que l'app a lu, à la place de celui qui est ouvert : « peutPartir » d'abord. Vrai : il l'est.
+   * « place » : où l'on en était, si on le sait mieux que le fichier (laisse.svelte.ts). */
+  ouvrirLe(lu: FichierLu, place: Reglages = {}): boolean {
     try {
-      this.poser(new Historique(lireProjet(lu.texte)), { chemin: lu.chemin, nom: lu.nom });
+      const p = lireProjet(lu.texte);
+      const h = new Historique({ ...p, ecran: { ...p.ecran, ...place } });
+      this.poser(h, { chemin: lu.chemin, nom: lu.nom });
       return true;
     } catch (e) {
       if (!(e instanceof ErreurProjet)) throw e;
@@ -541,9 +566,7 @@ export class Atelier {
   private async ecrire(chemin: string | null): Promise<boolean> {
     if (this.pont === null) return false;
     const h = this.h;
-    for (const [cle, valeur] of Object.entries(this.ecran)) h.noterEcran(cle, valeur);
-    h.noterEcran('piste', this.piste);
-    h.noterEcran('onglet', this.onglet);
+    for (const [cle, valeur] of Object.entries(this.place)) h.noterEcran(cle, valeur);
     const ecrit = h.projet;
     const texte = ecrireProjet(ecrit);
     const f = this.pont.fichiers;

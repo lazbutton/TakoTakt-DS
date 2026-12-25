@@ -24,6 +24,7 @@ import type { Case, Cellule } from './lois/grille';
 import { idee } from './lois/idees';
 import { disposer, octavesDe } from './geometrie';
 import * as gestes from './gestes';
+import { proposees } from './invite';
 import { GrilleDeCompo, OCTAVE, PAGE, tenir, vueDe, type Vue } from './grille';
 
 /** Ce que la main touche : une case ; près du bord droit de sa note ; avec Option, avec Maj ; plus haut ou plus bas que
@@ -771,6 +772,20 @@ export class Ecriture {
     this.l.tenir(null);
     const vers = d.quoi === 'mesure' ? d.vers : mesure + g.longueur / g.colonnes;
     if (Number.isInteger(vers) && vers < MESURES) this.regarder(vers);
+  }
+
+  /** Aucune note ne joue : la grille propose de quoi partir (Invite.svelte). */
+  readonly sansNote = $derived.by(() => this.presente && gestes.sansNote(this.grille));
+  /** Les idées qu'on montre alors : celles qui suivent la dernière qu'« Idées » a écrite. En écrire une d'ici ne fait
+   * pas avancer le rang : après l'annulation, on retrouve les mêmes. */
+  readonly propositions = $derived.by(() =>
+    this.sansNote ? proposees(this.grille, this.idees[this.a.piste]?.v ?? 0) : [],
+  );
+  ecrireIdee(operation: Operation): void {
+    if (!this.presente) return;
+    this.fixer();
+    this.l.tenir(null);
+    this.a.faire(operation, nouveauGeste());
   }
 
   /** Une idée pour la piste, à la place de son motif ; la fois d'après, une autre. */

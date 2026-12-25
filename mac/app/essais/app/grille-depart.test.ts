@@ -47,11 +47,10 @@ beforeAll(() => rmSync(DONNEES, { recursive: true, force: true }));
 afterEach(toutFermer);
 afterAll(() => rmSync(DONNEES, { recursive: true, force: true }));
 
-/** Lance l'app devant la fausse carte. */
-async function lancer(nom: string): Promise<Parcours> {
-  const p = await partir(nom, { carte: CARTE, env: { ATELIER_DONNEES: DONNEES } });
-  return p;
-}
+/** Lance l'app devant la fausse carte, jamais lancée ; « donnees » : sur celles d'une autre, dont elle rouvre le dernier
+ * morceau (simple-depart.test.ts). */
+const lancer = (nom: string, donnees?: string): Promise<Parcours> =>
+  partir(nom, { carte: CARTE, ...(donnees === undefined ? {} : { env: { ATELIER_DONNEES: donnees } }) });
 
 const feuille = (p: Parcours, nom: string | null): Promise<unknown> =>
   p.attendre(
@@ -146,17 +145,25 @@ describe('de la carte au morceau ouvert', () => {
   });
 
   it('les derniers morceaux se rouvrent, s’écoutent, et gardent leur ordre', async () => {
-    let p = await lancer('recents-1');
-    for (const nom of ['Démo', 'Autre']) {
+    let p = await lancer('recents-1', DONNEES);
+    for (const [nom, garde] of [
+      ['Démo', 'garde-Démo'],
+      ['Autre', 'garde-Autre'],
+      ['Démo', 'garde-Fin'],
+    ] as const) {
       await p.app.demander({ faire: 'menu', id: 'importer' });
       await reprendre(p, nom);
       await feuille(p, null);
-      await enregistrer(p, `garde-${nom}`);
+      await enregistrer(p, garde);
     }
     await p.fermer();
 
     const recents = `window.atelier.fichiers.recents().then((l) => l.map((r) => r.nom).filter((n) => n.startsWith('garde-')))`;
-    p = await lancer('recents-2');
+    // Le dernier se rouvre seul ; ⌘N montre le départ, et les autres.
+    p = await lancer('recents-2', DONNEES);
+    await p.attendre('garde-Fin', `(${NOM}).includes('garde-Fin')`);
+    expect(await p.app.page(FEUILLE)).toBeNull();
+    await p.touche('n', { metaKey: true });
     await feuille(p, 'depart');
     // Le plus récent d'abord, chacun lu : son tempo et son ton.
     await p.attendre(
@@ -168,7 +175,7 @@ describe('de la carte au morceau ouvert', () => {
       `[...document.querySelectorAll('[data-feuille] li .nom')].map((n) => n.textContent).filter((n) => n.startsWith('garde-'))`,
     );
     expect(noms).toEqual(['garde-Autre', 'garde-Démo']);
-    expect(await p.app.page(recents)).toEqual(noms);
+    expect(await p.app.page(recents)).toEqual(['garde-Fin', ...noms]);
 
     // Écouter : ouvre et lance.
     await p.toucher(DEPART.ecouterLe('garde-Démo'));
@@ -180,17 +187,19 @@ describe('de la carte au morceau ouvert', () => {
     await p.fermer();
 
     // Rouvrir d'un clic, sans lancer.
-    p = await lancer('recents-3');
+    p = await lancer('recents-3', DONNEES);
+    await p.attendre('garde-Démo, rouvert', `(${NOM}).includes('garde-Démo')`);
+    await p.touche('n', { metaKey: true });
     await p.toucher(DEPART.ouvrirLe('garde-Autre'));
     await feuille(p, null);
     await p.attendre('garde-Autre', `(${NOM}).includes('garde-Autre')`);
     await p.sansReproche();
   });
 
-  it('« Nouveau morceau » ferme le départ, avec un projet neuf', async () => {
+  it('« Empty » ferme le départ, avec un morceau neuf', async () => {
     const p = await lancer('nouveau');
     await feuille(p, 'depart');
-    await p.toucher(DEPART.nouveau.titre);
+    await p.app.page(`document.querySelector('[data-depart="empty"]').click()`);
     await feuille(p, null);
     await p.sansReproche();
   });

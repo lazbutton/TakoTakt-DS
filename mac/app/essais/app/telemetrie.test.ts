@@ -255,7 +255,7 @@ describe('avec le vrai moteur', () => {
   }
 
   it('tout ce qu’il dit se voit, et rien ne se calcule quand personne ne regarde', async () => {
-    const g = await ouvrirLaGrille('telemetrie-vrai', { projet: projetQuiBouge() });
+    const g = await ouvrirLaGrille('telemetrie-vrai', { projet: projetQuiBouge(), expert: true });
     await g.app.page(`(() => {
       window.lu = (selecteur, nom) => document.querySelector(selecteur)?.getAttribute(nom) ?? null;
       // Les valeurs différentes qu'une expression a prises, vues à chaque appel.
@@ -314,11 +314,13 @@ describe('avec le vrai moteur', () => {
     await g.photo('effets');
 
     await g.lieu('mixer');
-    // Ce qui sort se lit dans le volet du général, que son nom ouvre.
+    // Ce qui sort se lit dans le volet du général, que son nom ouvre : il n'est qu'à Expert (mac/PLAN-SIMPLE.md, S214).
+    await g.expert(true);
     await cliquer('section[data-tiroir="mixage"] [data-tranche="7"] button.nom');
     const limiteur = `section[data-tiroir="mixage"] [role="meter"][aria-label="${MIXER.sortie.retient}"]`;
     await g.attendre('le limiteur retient', `Number(window.lu(${s(limiteur)}, 'aria-valuenow')) > 0.5`);
     await g.photo('mixage');
+    await g.expert(false);
 
     // La scène 2 coupe les Accords : leur tête s'éteint, le projet n'a pas de muet.
     await g.lieu('jouer');

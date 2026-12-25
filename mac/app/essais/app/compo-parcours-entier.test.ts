@@ -22,7 +22,7 @@ import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { EFFETS_SCULPTER } from '../../src/interface/textes/sculpter-mouvement';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { lireProjet, valeurDe, type Projet } from '../../src/modele';
-import { auDepartDeCompo, lireWav, type Compo } from './compo';
+import { auDepartDeCompo, lireWav, ouvrirCompo, PORTABLE, type Compo } from './compo';
 import { MOTEUR } from './lancer';
 import { ACCORDS, ARPEGE, BASSE, BATTERIE, ECHO, enTrames, GENERAL, laDemo, MELODIE, s, toutFermer } from './parcours';
 
@@ -128,7 +128,8 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   const tempo = Number(await app.page(`${q(barreTempo)}.getAttribute('aria-valuenow')`));
   expect(tempo).toBeGreaterThan(124);
 
-  // Le son en grand : chaque page, sur la Basse passée à l'Atelier, puis un fût.
+  // Le son en grand : chaque page, sur la Basse passée à l'Atelier, puis un fût. Tout cela est à Expert (S213).
+  await c.expert(true);
   await c.toucher(COMPO_SON.sculpter);
   const aLAtelier = (): Promise<unknown> =>
     app.page(
@@ -175,12 +176,15 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   await c.toucher(COMPO_PISTES.mixage);
   await c.attendre('le mixage', `${q('section[data-tiroir="mixage"]')} !== null`);
   await regler(`${TIROIR} [data-tranche="${ECHO}"]`, ECHO, 'tranche.volume', 'PageDown');
+  // Le volet d'un retour n'est qu'à Expert (mac/PLAN-SIMPLE.md, S214).
+  await c.expert(true);
   await c.cliquer(`${TIROIR} [data-tranche="${ECHO}"] .nom`);
   const volet = `[aria-label=${s(COMPO_SORTIES.volet('Echo'))}]`;
   await regler(volet, ECHO, 'tranche.largeur', 'PageDown');
   await c.toucher(COMPO_PISTES.couper('Arp'));
   await c.photo('mixage');
   if (await app.page(`${q(volet)} !== null`)) await c.toucher(COMPO_SORTIES.fermer);
+  await c.expert(false);
   await c.tiroir(null);
 
   // Live : une scène de plus, où la mélodie change ; « lire » y lit le morceau. Tout s'entend, la sixième piste comprise,
@@ -222,13 +226,12 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   expect(v(ARPEGE, 'tranche.muet')).toBe(1);
   await c.sansReproche();
 
-  // Enregistré, l'app se ferme sans rien demander. Une autre, sur les mêmes données : le départ, puis le morceau, là où on
-  // l'a laissé (en Live) ; réécrit, ce sont les mêmes octets.
+  // Enregistré, l'app se ferme sans rien demander. Une autre, sur les mêmes données : le morceau, là où on l'a laissé (en
+  // Live), sans passer par le départ ; réécrit, ce sont les mêmes octets.
   void app.demander({ faire: 'quitter' }).catch(() => undefined);
   expect(await app.fin).toBe(0);
-  const h = await auDepartDeCompo('compo-entier-rouvert', { env: { ATELIER_DONNEES: donnees } });
-  await h.toucher(DEPART.ouvrirLe('Entier'));
-  await h.feuille(null);
+  const h = await ouvrirCompo('compo-entier-rouvert', PORTABLE, { projet: null, env: { ATELIER_DONNEES: donnees } });
+  await h.attendre('Entier, rouvert', `window.bouton(${s(CADRE.barre.projet('Entier'))}) !== undefined`);
   await h.attendre('Live, au retour', `${q('.fenetre')}.dataset.mode === 'live'`);
   expect((await h.enregistrer('Entier bis')).texte).toBe(texte);
   await h.mode('compo');

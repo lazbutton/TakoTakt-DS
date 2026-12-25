@@ -6,6 +6,7 @@
 //       0, le gain : de ×0 à ×2 (0,5 : ×1). 1, le retard : de 0 à 8 192 trames ; il change son retard annoncé, et demande à
 //       repartir. 2, la folie, par cinquièmes : sage (et au milieu de celui-là, 0,1, il dit le tempo et la place du morceau au
 //       lieu du son) ; pas un nombre ; un infini ; une exception ; se fige (0,9) ou plante (1).
+//     Tout en bas de « sage », il joue bien et c'est sa fenêtre qui se tient mal (vue.h).
 //     Comme beaucoup de vrais plugins, il alloue, prend un verrou et change la règle des nombres dénormaux en jouant.
 //   - « Essai Mono » : ses deux moitiés dans le même objet, en 32 bits, mono seulement : il ôte la moitié du son.
 //
@@ -15,9 +16,11 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <limits>
 #include <mutex>
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 #include <unistd.h>
@@ -32,6 +35,10 @@
 #include "pluginterfaces/vst/ivstmessage.h"
 #include "pluginterfaces/vst/ivstparameterchanges.h"
 #include "pluginterfaces/vst/ivstprocesscontext.h"
+
+#ifdef ESSAI_VUE
+#include "vue.h"
+#endif
 
 using namespace Steinberg;
 using namespace Steinberg::Vst;
@@ -267,7 +274,11 @@ private:
 };
 
 // ---- « Essai Gain », la moitié qui montre.
-class Controle final : public Objet<IEditController, IConnectionPoint> {
+class Controle final : public Objet<IEditController, IConnectionPoint>
+#ifdef ESSAI_VUE
+    , public essai::Regle
+#endif
+{
 public:
     tresult PLUGIN_API queryInterface(const TUID iid, void** obj) override {
         OFFRE(IEditController) OFFRE(IConnectionPoint) OFFRE(IPluginBase) OFFRE_SOI(IEditController)
@@ -279,6 +290,7 @@ public:
         if (s == nullptr || !lire(s, lus, sizeof lus)) return kResultFalse;
         const bool autre_retard = lus[1] != reglages_[1];
         std::copy_n(lus, REGLAGES, reglages_);
+        montrer();
         if (autre_retard && poignee_ != nullptr) poignee_->restartComponent(kLatencyChanged);
         return kResultOk;
     }
@@ -313,6 +325,7 @@ public:
         if (id > REGLAGES) return kInvalidArgument;
         const bool autre_retard = id == 1 && v != reglages_[1];
         reglages_[id] = v;
+        montrer();
         if (autre_retard && poignee_ != nullptr) poignee_->restartComponent(kLatencyChanged);
         return kResultOk;
     }
@@ -320,7 +333,22 @@ public:
         poignee_ = p;
         return kResultOk;
     }
+#ifdef ESSAI_VUE
+    // Une vue tient son contrôleur : il ne part pas avant elle.
+    IPlugView* PLUGIN_API createView(FIDString quoi) override { return std::strcmp(quoi, ViewType::kEditor) == 0 ? essai::faire_la_vue(*this) : nullptr; }
+    double lire_reglage(int id) const override { return reglages_[id]; }
+    void tourner(int id, double v) override {
+        if (poignee_ == nullptr) return;
+        poignee_->beginEdit(static_cast<ParamID>(id));
+        setParamNormalized(static_cast<ParamID>(id), v);
+        poignee_->performEdit(static_cast<ParamID>(id), v);
+        poignee_->endEdit(static_cast<ParamID>(id));
+    }
+    void tenir(bool oui) override { oui ? addRef() : release(); }
+    void suivre(std::function<void()> quand) override { suit_ = std::move(quand); }
+#else
     IPlugView* PLUGIN_API createView(FIDString) override { return nullptr; }
+#endif
 
     tresult PLUGIN_API connect(IConnectionPoint*) override { return kResultOk; }
     tresult PLUGIN_API disconnect(IConnectionPoint*) override { return kResultOk; }
@@ -338,6 +366,10 @@ public:
     }
 
 private:
+    void montrer() {
+        if (suit_) suit_();
+    }
+    std::function<void()> suit_;            // la vue ouverte
     IComponentHandler* poignee_ = nullptr;
     double reglages_[REGLAGES + 1] = {0.5, 0, 0, 0};
     int32 etats_ = 0;

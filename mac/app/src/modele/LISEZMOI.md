@@ -5,7 +5,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | Fichier         | Quoi                                                                                                                    |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `kit.ts`        | le kit d'un projet neuf, et ce que pose le choix d'un modèle sur un fût                                                 |
-| `projet.ts`     | les types, le projet neuf, où se range chaque réglage, lire une valeur                                                  |
+| `projet.ts`     | les types, le projet nu, où se range chaque réglage, lire une valeur                                                    |
 | `pistes.ts`     | les pistes : leur place, leur sorte, leur nom, leur teinte, la prochaine tranche libre                                  |
 | `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre)                              |
 | `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                                               |
@@ -13,12 +13,19 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `compiler.ts`   | un projet, ou une opération, vers des messages du protocole                                                             |
 | `historique.ts` | le projet ouvert : faire, annuler, rétablir, enregistré ou non                                                          |
 | `continu.ts`    | le coupe-continu du général, qui suit le côté des pistes                                                                |
-| `importer.ts`   | l'import de la DS vers un projet                                                                                        |
+| `importer.ts`   | l'import de la DS vers un projet, ses cinq pistes à l'Atelier                                                           |
 | `sons.ts`       | un son de la sonothèque : son fichier, l'index, la carte, charger, garder (`contrats/SON.md`)                           |
 | `varier.ts`     | huit variations d'un son, et leurs bornes, module par module (`varier.commun.ts`, `varier.niveau.ts` : le niveau prévu) |
 | `croiser.ts`    | quatre sons aux coins, un point : un son                                                                                |
 | `macros.ts`     | les huit macros posées d'office, et ce qu'on change à une macro (`macros.avant.ts` : celles d'un kit de la DS)          |
+| `departs.ts`    | les départs d'un morceau neuf : quatre styles et « Empty », leurs sons, leurs deux retours équipés                      |
 | `essais/`       | pour les essais seulement : tirages semés, faux moteur qui rejoue les messages, exemples                                |
+
+## Un morceau neuf (`departs.ts`)
+
+`projetDuDepart(EMPTY, sons)` est ce que l'app crée : chaque piste a un son d'usine et ses huit macros, l'écho est dans le premier retour et la réverbe dans le second, à leurs valeurs par défaut. Un style de `STYLES` a de plus le rang de l'« Idée » qui fait sa boucle, que l'interface pose (`feuilles/depart/styles.ts`). Lire les sons est à l'interface aussi (`etat/departs.ts`).
+
+`projetNeuf(nom)` reste nu : ni son, ni effet. C'est de lui que partent les essais ; l'app ne le montre jamais.
 
 ## Les pistes (`pistes.ts`)
 
@@ -89,6 +96,7 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 - **Une deuxième batterie** est un kit de plus, à la première tranche d'instrument libre (à la 4, si elle l'est) ; la dupliquer aussi. La copie joue dans les scènes où joue la batterie, mais ce qu'elles disent des fûts (`scene.fut1`…) reste à celle-ci. Ce qui écoutait la batterie entière dans la copie écoute la copie ; ce qui en écoutait un fût l'écoute encore : aucune source ne nomme les fûts d'un autre kit.
 - **La sorte d'une piste ne se règle pas** : `regler` refuse `piste.sorte`. On la retire, on en ajoute une autre. Si une seule opération fait les deux à la même tranche (un `ensemble`, une annulation), `compiler` dit la nouvelle sorte d'abord, seule : ce qui y sonnait finit alors sans claquer, avant que ses réglages ne changent.
 - **Une piste ajoutée ou dupliquée est à l'Atelier**, même dans un projet de la DS : la console ne joue que les pistes du `.sds`. `aUnSonDs` dit si le bouton DS / Atelier a un sens pour une piste.
+- **Un morceau repris arrive à l'Atelier** (S217) : `importerProjet` laisse `piste.cote` à sa valeur par défaut. Un morceau repris avant dit 0 dans son fichier, et y reste. `aLaConsole(p)` est le même morceau joué par la console (les côtés et le coupe-continu, rien d'autre) : d'un import, à l'octet près celui d'avant S217. L'app ne l'écrit jamais, elle ne le donne qu'au moteur (« DS original », `etat/original.svelte.ts`). Un essai qui veut la console part de là : `laDemo()` de `essais/app/parcours.ts` ; `laDemoReprise()` est la démo telle que l'app l'ouvre.
 - **Ce qui écoutait une piste retirée** (le `suiveur.source` d'une autre, la `pompe.source` d'une chaîne, retours et général compris) revient à sa source par défaut, le Kick : sinon il suivrait le silence, puis la piste qui prendra cette tranche. Une piste qui s'écoutait elle-même : sa copie s'écoute elle-même. `trancheEcoutee(source)` et `sourceDeLaPiste(tranche)` passent de l'un à l'autre : les choix de ces réglages ne sont pas des tranches.
 
 ## Les sons (`sons.ts`)

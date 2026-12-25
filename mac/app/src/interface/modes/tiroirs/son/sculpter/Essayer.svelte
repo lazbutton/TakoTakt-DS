@@ -1,7 +1,8 @@
 <script lang="ts">
   // « Essayer » (bas_sculpter() des maquettes) : un petit clavier qui montre ce qui sonne et qui joue la piste. Il
   // change d'octave tout seul quand on joue hors de lui (les touches du Mac, un clavier). Sur un kit, chaque fût
-  // est sur sa note (fut.note) : les autres touches ne font rien.
+  // est sur sa note (fut.note) : les autres touches ne font rien. « seul » : les touches sans leur ligne de mots, pour la
+  // tête du tiroir hors « Expert ».
   import { untrack } from 'svelte';
 
   import { ecrireEnLigne, FUTS, NOMBRES, reglage } from '../../../../../gen/registre';
@@ -9,6 +10,8 @@
   import { atelier } from '../../../../etat/atelier.svelte';
   import { SCULPTER } from '../../../../textes/sculpter';
   import { premiereQuiMontre, sousLeDoigt, touchesDe } from './clavier';
+
+  let { seul = false }: { seul?: boolean } = $props();
 
   const T = SCULPTER.essayer;
   const [L, H] = [430, 40];
@@ -91,12 +94,14 @@
 </script>
 
 <div class="essayer">
-  <div class="ligne">
-    <Cap>{T.titre}</Cap>
-    <span class="ressort"></span>
-    {#each T.touches as t (t)}<Touche>{t}</Touche>{/each}
-    <span class="ou">{T.ou}</span>
-  </div>
+  {#if !seul}
+    <div class="ligne">
+      <Cap>{T.titre}</Cap>
+      <span class="ressort"></span>
+      {#each T.touches as t (t)}<Touche>{t}</Touche>{/each}
+      <span class="ou">{T.ou}</span>
+    </div>
+  {/if}
   <div
     class="clavier"
     role="slider"

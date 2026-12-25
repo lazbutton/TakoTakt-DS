@@ -1,10 +1,16 @@
 // L'import d'un projet de la DS, d'après IMPORT.md.
+import { createHash } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
 
+import { DEMO, DEMO_SDS } from '../../essais/unitaires/demo';
 import { ecrire, reglage, type IdReglage } from '../gen/registre';
 import { importALaMain, importe, lireVecteur, SDS, vecteurs } from './essais/exemples';
 import { FauxMoteur } from './essais/faux_moteur';
 import {
+  aLaConsole,
+  allumerLeContinu,
+  avecLesMacrosDOffice,
   compiler,
   ecrireProjet,
   ErreurProjet,
@@ -83,7 +89,9 @@ describe('l’import écrit à la main', () => {
     expect(patchDs(p, 4)).toBeNull();
     expect(p.pistes.map((x) => x.son.nom)).toEqual(['Flûte', '', 'Chœur', '', '']);
     expect(p.pistes[4]?.ds).toMatchObject({ modele: [0, 1, 3], echo: [0, 30, 0], volume: 110, envoi: 12 });
-    expect([0, 1, 2, 3, 4].map((t) => dit(t, 0, 'piste.cote'))).toEqual(['DS', 'DS', 'DS', 'DS', 'DS']);
+    expect([0, 1, 2, 3, 4].map((t) => v(t, 0, 'piste.cote'))).toEqual([1, 1, 1, 1, 1]);
+    // C'est sa valeur par défaut : le fichier ne la dit pas.
+    expect(p.pistes.map((x) => x.reglages)).toEqual([{}, {}, {}, {}, {}]);
     expect(p.origine).toMatchObject({ ds: 'a_la_main.sds', autres: { version: 6, echo_temps: 6, solo: 0 } });
     expect(compiler(p)[1]).toEqual({ type: 'ds_projet', sds: SDS });
   });
@@ -94,7 +102,7 @@ describe('le champ « atelier » (S14)', () => {
     const atelier: Json = {
       pistes: [
         {
-          reglages: { 'piste.cote': 1 },
+          reglages: { 'piste.cote': 0 },
           son: { reglages: { 'filtre1.coupure': 3300 }, fils: [{ source: 'lfo1', cible: 'filtre1.coupure' }] },
           tranche: { 'tranche.envoi_echo': 24 },
         },
@@ -107,7 +115,7 @@ describe('le champ « atelier » (S14)', () => {
     };
     const p = importerProjet({ ...importALaMain(), atelier }, SDS);
     const v = (tranche: number, rang: number, id: IdReglage): number => valeurDe(p, { tranche, rang, id });
-    expect([v(0, 0, 'piste.cote'), v(1, 0, 'piste.cote')]).toEqual([1, 0]);
+    expect([v(0, 0, 'piste.cote'), v(1, 0, 'piste.cote')]).toEqual([0, 1]);
     expect([v(0, 0, 'filtre1.coupure'), v(0, 0, 'tranche.envoi_echo'), v(4, 1, 'fut_couleur.echo')]).toEqual([3300, 24, 23]); // prettier-ignore
     expect(p.pistes[0]?.son.nom).toBe('Flûte');
     expect(v(4, 1, 'fut.ds_accord')).toBe(70);
@@ -117,6 +125,27 @@ describe('le champ « atelier » (S14)', () => {
 
   it('s’il est abîmé, l’import le dit', () => {
     expect(() => importerProjet({ ...importALaMain(), atelier: { pistes: [{ son: 3 }] } }, SDS)).toThrow(ErreurProjet);
+  });
+});
+
+describe('« DS original » d’un morceau tout juste repris', () => {
+  // Les empreintes du morceau que donnait l'import d'avant S217, ses cinq pistes à la console : relevées avec son code,
+  // avant qu'il change.
+  const cas: [string, unknown, Uint8Array, string][] = [
+    ['la démo', DEMO, DEMO_SDS, 'b0b8df8c3ba6e018eff994eab60dd6f6cef3da3916331317f9737d4dd66926b0'],
+    ['l’import écrit à la main', importALaMain(), SDS, '6c7e1dac70bd7dd38201e9ad6fdd9bfd872e371b70640c99115cc6adb5613b5f'], // prettier-ignore
+  ];
+  it.each(cas)('est, octet pour octet, celui que l’import donnait à la console : %s', (_, vidage, sds, avant) => {
+    const p = importerProjet(vidage, sds);
+    expect(
+      createHash('sha256')
+        .update(ecrireProjet(aLaConsole(p)))
+        .digest('hex'),
+    ).toBe(avant);
+    // Ouvert par l'app, le coupe-continu allumé et ses macros posées : le moteur en reçoit les mêmes messages.
+    const q = avecLesMacrosDOffice(allumerLeContinu(p));
+    expect(aLaConsole(q)).toEqual(avecLesMacrosDOffice(aLaConsole(p)));
+    expect(compiler(aLaConsole(q))).toEqual(compiler(avecLesMacrosDOffice(aLaConsole(p))));
   });
 });
 

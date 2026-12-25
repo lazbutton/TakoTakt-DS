@@ -53,8 +53,9 @@ async function lireLeMorceau(g: Grille): Promise<void> {
   await g.lire();
 }
 
-/** Sculpter la piste de ce nom. */
+/** Sculpter la piste de ce nom, Expert allumé : le fil et DS | ATELIER ne se montrent qu'avec lui (S213). */
 async function sculpter(g: Grille, piste: string): Promise<void> {
+  await g.expert(true);
   await g.lieu('composer');
   await g.choisir(piste);
   await g.lieu('sculpter');
@@ -370,6 +371,8 @@ describe('en jouant', () => {
     // Un projet neuf : on demande, puis tout se tait.
     await p.app.demander({ faire: 'dialogues', chemins: ['abandonner'] });
     await menu('nouveau');
+    await p.attendre('le départ', `document.querySelector('[data-depart="empty"]') !== null`);
+    await p.app.page(`document.querySelector('[data-depart="empty"]').click()`);
     await p.attendre('le projet neuf', `window.bouton(${s(CADRE.barre.projet(CADRE.sansTitre))}) !== undefined`);
     await p.attendre('l’arrêt', 'window.ici.lecture === 0');
     await menu('lire');

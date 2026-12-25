@@ -112,7 +112,7 @@ describe('le moteur tué', () => {
   });
 
   it('devant ce qui mesure (le fil du son, les spectres de la bande) : l’écran tient, et la mesure revient', async () => {
-    const c = await ouvrirCompo('compo-tue-mesures', GRAND);
+    const c = await ouvrirCompo('compo-tue-mesures', GRAND, { expert: true });
     for (const [ou, aller, mesure] of [
       ['les tranches', () => c.tiroir(null), `window.recus.some((m) => m.type === 'spectres_suite')`],
       [
@@ -137,7 +137,7 @@ describe('le moteur tué', () => {
 });
 
 it('une annonce ne prend pas les clics de ce qu’elle couvre dans un tiroir ; sa croix, si', async () => {
-  const c = await ouvrirCompo('compo-annonce');
+  const c = await ouvrirCompo('compo-annonce', PORTABLE, { expert: true });
   await c.tiroir('son');
   await c.enregistrer('une annonce');
   const l = await c.app.page<boolean[]>(`(() => {

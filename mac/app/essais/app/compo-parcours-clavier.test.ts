@@ -151,6 +151,7 @@ describe('dans la galerie, de vraies touches', () => {
     ['Compo', '', PORTABLE],
     ['Live', `modes.aller('live')`, PORTABLE],
     ['le son en grand', `modes.ouvrirTiroir('son')`, PORTABLE],
+    ['le son en grand, en Expert', `modes.mettreExpert(true); modes.ouvrirTiroir('son')`, PORTABLE],
     ['le mixage', `modes.ouvrirTiroir('mixage')`, PORTABLE],
     ['les accords', `modes.ouvrirTiroir('accords')`, PORTABLE],
     ['les tranches d’une grande fenêtre', '', GRAND],
@@ -295,6 +296,7 @@ describe('dans l’app, avec le vrai moteur', () => {
     await c.feuille('sons-complet');
     await c.frapper('Escape');
     await c.feuille(null);
+    await c.expert(true);
     await entrer(c, COMPO_SON.sculpter);
     await tiroir(c, 'son');
     await entrer(c, SCULPTER.fil.etages.mouvement);

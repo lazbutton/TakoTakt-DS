@@ -1,9 +1,10 @@
 <script lang="ts">
-  // Au bout des pistes : un filet, les deux retours et le général, dans le tiroir et dans la bande. Le nom de chacun ouvre
-  // son volet, un seul à la fois ; il s'en va avec le tiroir.
+  // Au bout des pistes : un filet, les deux retours et le général, dans le tiroir et dans la bande. En Expert, le nom de
+  // chacun ouvre son volet, un seul à la fois ; il s'en va avec le tiroir.
   import { tick } from 'svelte';
 
   import { lieux } from '../../../etat/lieux.svelte';
+  import { modes } from '../../../etat/modes.svelte';
   import Bus from './Bus.svelte';
 
   interface Props {
@@ -20,6 +21,10 @@
   const SORTIES = [5, 6, 7] as const;
   const GENERAL = 7;
   let deplie = $state<number | null>(null);
+  // Les volets ne sont qu'à Expert (S214) : le quitter referme le sien, qui ne revient pas avec lui.
+  $effect(() => {
+    if (!modes.expert) deplie = null;
+  });
 
   /** Fermé alors qu'on y était au clavier, le volet rend le focus au nom qui l'a ouvert. */
   async function deplier(tranche: number): Promise<void> {

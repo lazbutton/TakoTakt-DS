@@ -5,6 +5,7 @@
   import { reglage } from '../../../../gen/registre';
   import { atelier } from '../../../etat/atelier.svelte';
   import Rond from './pieces/Rond.svelte';
+  import { modes } from '../../../etat/modes.svelte';
   import { COMPO_SORTIES } from '../../../textes/compo-sorties';
   import { MIXER } from '../../../textes/mixer';
   import { pose } from '../../zones/grille/pose.svelte';
@@ -20,8 +21,12 @@
 
   const R = MIXER.ronds;
   const T = COMPO_SORTIES;
-  const largeur = pose(() => atelier.valeur({ tranche, rang: 0, id: 'tranche.largeur' }));
-  let enLargeur = $state(false);
+  /** La largeur et sa lettre ne sont qu'à Expert (S214) : sans lui, le pano seul. */
+  const largeur = pose(() =>
+    modes.expert ? atelier.valeur({ tranche, rang: 0, id: 'tranche.largeur' }) : reglage('tranche.largeur').defaut,
+  );
+  let choisie = $state(false);
+  const enLargeur = $derived(modes.expert && choisie);
   const changee = $derived(largeur.v !== reglage('tranche.largeur').defaut);
   const regler =
     (id: 'tranche.pano' | 'tranche.largeur') =>
@@ -51,15 +56,17 @@
       changer={regler('tranche.pano')}
     />
   {/if}
-  <button
-    type="button"
-    class={{ montre: enLargeur || changee }}
-    aria-label={T.montrer(enLargeur ? R.pano : R.largeur, nom)}
-    title={enLargeur ? R.pano : R.largeur}
-    onclick={() => (enLargeur = !enLargeur)}
-  >
-    {enLargeur ? T.autre.pano : T.autre.largeur}
-  </button>
+  {#if modes.expert}
+    <button
+      type="button"
+      class={{ montre: enLargeur || changee }}
+      aria-label={T.montrer(enLargeur ? R.pano : R.largeur, nom)}
+      title={enLargeur ? R.pano : R.largeur}
+      onclick={() => (choisie = !choisie)}
+    >
+      {enLargeur ? T.autre.pano : T.autre.largeur}
+    </button>
+  {/if}
 </span>
 
 <style>

@@ -34,7 +34,8 @@
   const bas = $derived(lieux.manettes.bas);
   const repere = $derived(bas === undefined || bas.role === 'choisir' ? T.reperes : T.reperesBas(bas.role, bas.garde));
   const enTranches = $derived(t.bande === 'tranches');
-  const chaine = $derived(enTranches ? laPlusLongue(atelier.projet, places) : 0);
+  // Les chaînes ne se montrent qu'en Expert (S214) : sans elles, null, et rien ne se calcule d'elles.
+  const chaine = $derived(enTranches && modes.expert ? laPlusLongue(atelier.projet, places) : null);
   const hauteurDesTranches = $derived(d.hauteur - SOUS_LES_TRANCHES);
   /** Une fenêtre étroite et haute donne des tranches sans place pour deux colonnes. */
   const deuxColonnes = $derived(enTranches && d.largeur >= DEUX_COLONNES);

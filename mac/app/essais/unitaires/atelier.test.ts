@@ -11,7 +11,15 @@ import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COQUE } from '../../src/interface/textes/coque';
 import { GARDE } from '../../src/interface/textes/garde';
-import { appliquer, auMorceau, ecrireProjet, importerProjet, lireProjet, projetNeuf } from '../../src/modele';
+import {
+  aLaConsole,
+  appliquer,
+  auMorceau,
+  ecrireProjet,
+  importerProjet,
+  lireProjet,
+  projetNeuf,
+} from '../../src/modele';
 import type { DossierSds, FichierSds, MessageDeLInterface } from '../../src/pont/api';
 import { DEMO, DEMO_SDS } from './demo';
 import { FausseHorloge } from './horloge';
@@ -27,7 +35,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const demo = importerProjet(DEMO, DEMO_SDS);
+/** La démo telle qu'un import d'avant S217 la laissait : ses cinq pistes à la console. */
+const demo = aLaConsole(importerProjet(DEMO, DEMO_SDS));
 const MUET = { tranche: 1, rang: 0, id: 'tranche.muet' } as const;
 
 interface Monte {

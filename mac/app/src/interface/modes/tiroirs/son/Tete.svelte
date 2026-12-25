@@ -1,8 +1,9 @@
 <script lang="ts">
-  // La tête du tiroir : la piste, son son (précédent, suivant, le choisir, Varier, Croiser, Garder), le côté qui la
-  // joue, et « Sculpter » qui le replie. Les pistes n'y sont pas : on
-  // les choisit dans la bande, qui reste dessous. Le panneau du son, lui, est sous le tiroir.
-  import { peutEtreALaDs } from '../../../../modele';
+  // La tête du tiroir : la piste, son son (précédent, suivant, le choisir, Garder), le clavier, et « Sculpter » qui le replie. Les
+  // pistes n'y sont pas : on les choisit dans la bande, qui reste dessous. Le panneau du son, lui, est sous le tiroir.
+  // « Expert » (S213) y ajoute Varier à huit, Croiser, le volet des macros, et DS | ATELIER pour un son de la DS ; le
+  // clavier descend alors à côté de « Ce qui bouge » (Dedans.svelte).
+  import { aUnSonDs } from '../../../../modele';
   import { Bouton, Segments, nouveauGeste } from '../../../composants/grille';
   import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../../etat/atelier.svelte';
@@ -16,18 +17,16 @@
   import { SCULPTER } from '../../../textes/sculpter';
 
   import { macros } from '../../zones/son/macros.svelte';
+  import Essayer from './sculpter/Essayer.svelte';
 
   let { laPiste }: { laPiste: boolean } = $props();
-
-  /** La feuille des sons : cette fenêtre n'a pas de mode simple (comme le panneau du son). */
-  const FEUILLE = 'sons-complet';
 
   const tranche = $derived(atelier.piste);
   const ecoute = $derived(sonotheque.ecoute);
   const nom = $derived(ecoute?.nom ?? nomDuSon(atelier.projet, tranche));
   const vides = $derived(atelier.kit && sonotheque.liste.length === 0);
-  /** DS | ATELIER n'a de sens que pour les cinq pistes d'un morceau de la console, jamais pour un kit de plus. */
-  const deLaDs = $derived(peutEtreALaDs(atelier.projet, tranche));
+  /** DS | ATELIER n'a de sens que pour un son que la console sait jouer. */
+  const deLaDs = $derived(modes.expert && aUnSonDs(atelier.projet, tranche));
   const cote = $derived(atelier.valeur({ tranche, rang: 0, id: 'piste.cote' }));
 
   // Le son d'origine se lit à part, pour dire si on s'en est écarté.
@@ -40,11 +39,11 @@
   function ouvrir(pour: 'varier' | 'croiser'): void {
     sonotheque.rendre();
     if (pour === 'varier') sonotheque.encore();
-    lieux.ouvrir(FEUILLE, pour);
+    lieux.ouvrir('sons-complet', pour);
   }
 </script>
 
-<div class="tete">
+<div class={['tete', { simple: !modes.expert }]}>
   {#if laPiste}
     <span class="qui"><i aria-hidden="true"></i>{atelier.nomDe(tranche)}</span>
     <Bouton
@@ -58,7 +57,7 @@
       class="choisi"
       aria-label={SCULPTER.tete.son(nom)}
       title={modifie ? `${nom}, ${SCULPTER.tete.modifie}` : nom}
-      onclick={() => lieux.ouvrir(FEUILLE)}
+      onclick={() => lieux.ouvrir('sons')}
     >
       {nom}
     </button>
@@ -68,19 +67,27 @@
       disabled={vides}
       onclick={() => void sonotheque.voisin(1)}
     />
-    <Bouton icone="de" onclick={() => ouvrir('varier')}>{CADRE.onglets.varier}</Bouton>
-    <Bouton icone="lien" onclick={() => ouvrir('croiser')}>{SCULPTER.tete.croiser}</Bouton>
+    {#if modes.expert}
+      <Bouton icone="de" onclick={() => ouvrir('varier')}>{CADRE.onglets.varier}</Bouton>
+      <Bouton icone="lien" onclick={() => ouvrir('croiser')}>{SCULPTER.tete.croiser}</Bouton>
+    {/if}
     <Bouton icone="entrer" onclick={() => sonotheque.garder()}>{CADRE.onglets.garder}</Bouton>
-    <Bouton
-      icone="reglages"
-      etiquette={COMPO_MACROS.ouvrirToutes}
-      enfonce={macros.montree !== null}
-      onclick={() => (macros.montree === null ? macros.ouvrir(0) : macros.fermer())}
-    >
-      {COMPO_MACROS.titre}
-    </Bouton>
+    {#if modes.expert}
+      <Bouton
+        icone="reglages"
+        etiquette={COMPO_MACROS.ouvrirToutes}
+        enfonce={macros.montree !== null}
+        onclick={() => (macros.montree === null ? macros.ouvrir(0) : macros.fermer())}
+      >
+        {COMPO_MACROS.titre}
+      </Bouton>
+    {/if}
   {/if}
   <span class="ressort"></span>
+  {#if laPiste && !modes.expert}
+    <Essayer seul />
+    <span class="ressort"></span>
+  {/if}
   {#if laPiste && deLaDs}
     <Segments
       forme="pastilles"
@@ -104,6 +111,10 @@
     align-items: center;
     gap: 6px;
     padding: 0 14px;
+  }
+  /* Les touches du clavier font 40 de haut. */
+  .simple {
+    height: 40px;
   }
   .qui {
     display: flex;

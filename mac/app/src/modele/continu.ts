@@ -3,7 +3,7 @@
 // se coupe quand la dernière revient à la DS, dont l'export reste ainsi celui de la console à l'octet près. Entre les
 // deux, il est à l'utilisateur. Décidé par lui le 22 décembre 2026 : ni le moteur ni l'import ne l'allument.
 import { appliquer, type Operation } from './operations';
-import { peutEtreALaDs } from './pistes';
+import { aUnSonDs, peutEtreALaDs } from './pistes';
 import { valeurDe, type Projet } from './projet';
 
 const CONTINU = { tranche: 7, rang: 0, id: 'general.continu' } as const;
@@ -35,6 +35,21 @@ export function avecLeContinu(p: Projet, o: Operation): Operation {
     : { op: 'ensemble', nom: o.op.endsWith('_piste') ? o.op : 'cote', operations: [o, continu] };
 }
 
-/** Un projet qui arrive avec des pistes déjà à l'Atelier (un import aux sons poussés) : le coupe-continu y est allumé. */
+/** Un projet qui arrive avec des pistes déjà à l'Atelier (tout morceau repris de la DS depuis S217) : le coupe-continu y
+ * est allumé. */
 export const allumerLeContinu = (p: Projet): Projet =>
   aLAtelier(p) ? appliquer(p, { op: 'regler', adresse: CONTINU, valeur: 1 }).projet : p;
+
+/**
+ * Le même morceau, joué par la console : chaque piste dont elle a le son passe de son côté, et le coupe-continu se
+ * coupe s'il n'en reste aucune à l'Atelier. C'est ce que « DS original » donne au moteur, jamais ce qu'on écrit au
+ * morceau (etat/original.svelte.ts). D'un morceau tout juste repris, c'est au réglage près ce que rendait l'import
+ * d'avant S217, qui laissait ses pistes à la console.
+ */
+export function aLaConsole(p: Projet): Projet {
+  const cotes = p.pistes.flatMap((_, tranche): Operation[] =>
+    aUnSonDs(p, tranche) ? [{ op: 'regler', adresse: { tranche, rang: 0, id: 'piste.cote' }, valeur: 0 }] : [],
+  );
+  const q = appliquer(p, { op: 'ensemble', nom: 'ds_original', operations: cotes }).projet;
+  return aLAtelier(q) ? q : appliquer(q, { op: 'regler', adresse: CONTINU, valeur: 0 }).projet;
+}
