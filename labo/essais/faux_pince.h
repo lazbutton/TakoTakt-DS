@@ -9,4 +9,7 @@
 // pince_lire rendra aux images suivantes, jusqu'au prochain appel.
 void faux_pince(bool tenu, int x, int y, int echelle);
 
+// Un casque branché, ou non (au départ : non). Ce que casque_lire rendra.
+void faux_casque(bool branche);
+
 #endif

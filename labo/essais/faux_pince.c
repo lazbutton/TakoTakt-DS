@@ -14,6 +14,18 @@ void faux_pince(bool t, int x, int y, int echelle)
     pe = echelle;
 }
 
+static bool casque;
+
+void faux_casque(bool branche)
+{
+    casque = branche;
+}
+
+bool casque_lire(void)
+{
+    return casque;
+}
+
 bool pince_lire(int *x, int *y, int *echelle)
 {
     if (!tenu)

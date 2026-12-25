@@ -498,6 +498,7 @@ static bool grain_onglet(void);
 static void grain_ouvrir(bool deja);
 static void grain_dessiner(void);
 static bool grain_haut(const uint8_t *p, couleur_t c, bool eclaire);
+static void grain_donne(int piste);     // donner_son : la piste vient de recevoir un son
 // Live › Gestes (pave_xy, geste_pad, page_gestes, tactile, geste)
 static bool nuage_la(void);
 static place_t nuage_place_xy(int n);
@@ -3142,7 +3143,14 @@ static bool donner_son(int k)
     int t = piste_son();
     const patch_t *q = patch_de_place(k);
     if (!q)
-        return donner_sample(t, k);
+    {
+        // Un sample de la carte : le nuage de son fichier vient avec lui
+        // (le lot du grain).
+        if (!donner_sample(t, k))
+            return false;
+        grain_donne(t);
+        return true;
+    }
     *patch_son() = *q;
     SU[t].donne = k + 1;
     SU[t].su = false;
@@ -3153,6 +3161,7 @@ static bool donner_son(int k)
         memset(P->samples[t], 0, FICHIER_MAX);
         U.sans_sample |= samples_accorder(P);
     }
+    grain_donne(t);
     return true;
 }
 

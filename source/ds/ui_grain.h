@@ -65,6 +65,11 @@
 //                          lecture. p : le patch ; c : la couleur de la piste ; eclaire : l'onglet Grain est
 //                          choisi. Rend faux pour laisser le panneau SAMPLE. (Chaque image de l'écran du haut
 //                          est comparée à un dessin complet : la tête de lecture entre dans la signature.)
+//   grain_donne(piste)     la piste vient de recevoir un son (donner_son, jamais chez un miroir) : un sample de
+//                          la carte (a_sample(piste) ; samples_grain(piste) rend alors le nuage de son fichier,
+//                          son morceau « GRAI », ou NULL), ou un préréglage (son sample est parti). À toi de
+//                          mettre d'accord avec lui, dans le projet, le nuage, le sens et le second sample de
+//                          la piste : un son du Lab réglé en nuage joue alors en nuage sans rien régler.
 // Les choix d'une piste qui ne sont pas dans le bloc (la lecture d'un trait, par grains ou en table d'ondes : c'est
 // G_LECTURE ; le sens : envers[] du projet ; le second sample) sont des champs de plus (F_GRAIN_PLUS + …), dans
 // tes pages : l'onglet Sample est plein, et ses cases sont choisies dans page_son, que tu ne touches pas.
@@ -146,4 +151,8 @@ static void grain_dessiner(void)
 static bool grain_haut(const uint8_t *p, couleur_t c, bool eclaire)
 {
     return false;
+}
+
+static void grain_donne(int piste)
+{
 }

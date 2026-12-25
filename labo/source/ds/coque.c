@@ -11,6 +11,12 @@ bool pince_lire(int *x, int *y, int *echelle)
     return false;
 }
 
+// Le casque : la DS ne dit pas s'il y en a un.
+bool casque_lire(void)
+{
+    return false;
+}
+
 // Importer, partager : la DS n'a ni sélecteur de fichiers ni feuille de
 // partage. Le prototype est celui de source/ds/plateforme.h (fiche E00), que la
 // ROM du Lab n'inclut pas : s'il y change, il change ici.
