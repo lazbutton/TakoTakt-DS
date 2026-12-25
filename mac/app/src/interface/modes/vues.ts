@@ -85,6 +85,8 @@ export interface EtatDeVueCompo {
   readonly manettes?: Partial<Manettes>;
   /** Le pas du morceau où passe la lecture (8 : « 1.3.1 ») ; null : à l'arrêt. Sans rien : 8. */
   readonly lecture?: number | null;
+  /** « Expert » allumé (S200) ; sans rien : éteint, comme au premier lancement. */
+  readonly expert?: boolean;
 }
 
 /** Ce que reçoit « poser » : de quoi finir l'état, sans rien importer. */

@@ -2,7 +2,7 @@
 // avec le morceau des planches de Compo, à la taille qu'on veut, puis la manier avec ce que parcours.ts donne déjà
 // (toucher, touche, frapper, regler, lire, sonne, tait, crete, annuler, taille…), qui trouve tout par son aria-label.
 // Le mode d'emploi : src/interface/modes/LISEZMOI.md, « Dans un essai ».
-import type { Mode } from '../../src/interface/etat/modes.svelte';
+import { CLE_EXPERT, type Mode } from '../../src/interface/etat/modes.svelte';
 import { taille as miseEnPage, type Place, type Taille } from '../../src/interface/modes/taille';
 import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
 import { MODES_TEXTES } from '../../src/interface/textes/modes';
@@ -21,6 +21,8 @@ export const GRAND = [2560, 1440] as const;
 
 /** Ce que la fenêtre dit d'elle. */
 export interface Ou {
+  /** « Expert » est-il allumé ? */
+  expert: boolean;
   mode: string;
   /** Le tiroir déplié, la feuille ouverte : le nom de leur dossier. */
   tiroir: string | null;
@@ -48,6 +50,9 @@ export interface Compo extends Parcours {
   option(nom: string): Promise<void>;
   /** Attend cette feuille, ou aucune. */
   feuille(nom: string | null): Promise<void>;
+  /** Allume ou éteint « Expert » (S200), sans annonce, et attend que la fenêtre l'ait suivi. Un essai qui touche ce
+   * qu'Expert cache l'allume d'abord. (L'interrupteur, lui, se touche par SIMPLE.expert.nom ; le menu : « expert ».) */
+  expert(oui: boolean): Promise<void>;
   ou(): Promise<Ou>;
 }
 
@@ -56,6 +61,8 @@ export interface DepartDeCompo extends Omit<Depart, 'projet'> {
   projet?: Projet | null;
   /** Devant le faux moteur (essais/app/faux-moteur.ts) : il parle le protocole mais ne joue rien. Sans projet. */
   faux?: boolean;
+  /** « Expert » allumé dès l'ouverture ; sans rien : éteint, comme au premier lancement. */
+  expert?: boolean;
 }
 
 /** Ce que la fenêtre dit d'elle, lu dans la page. */
@@ -63,6 +70,7 @@ export const OU = `(() => {
   const f = document.querySelector('.fenetre.modes');
   const place = (e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, largeur: r.width, hauteur: r.height }; };
   return {
+    expert: f.dataset.expert === 'oui',
     mode: f.dataset.mode,
     bande: f.dataset.bande,
     tiroir: document.querySelector('section[data-tiroir]')?.dataset.tiroir ?? null,
@@ -132,6 +140,17 @@ export function enCompo(p: Parcours): Compo {
         `la feuille ${nom}`,
         `(document.querySelector('[data-feuille]')?.dataset.feuille ?? null) === ${s(nom)}`,
       )),
+    expert: async (oui) => {
+      // Comme le ferait un autre document de l'app : le réglage écrit, et l'événement qui le dit (modes.relireExpert).
+      const v = oui ? 'oui' : 'non';
+      await p.app.page(
+        `void (localStorage.setItem(${s(CLE_EXPERT)}, ${s(v)}), window.dispatchEvent(new StorageEvent('storage', { key: ${s(CLE_EXPERT)}, newValue: ${s(v)} })))`,
+      );
+      await p.attendre(
+        `Expert ${oui ? 'allumé' : 'éteint'}`,
+        `document.querySelector('.fenetre.modes').dataset.expert === ${s(v)}`,
+      );
+    },
     ou: () => p.app.page(OU),
   };
   return c;
@@ -150,7 +169,7 @@ export async function ouvrirCompo(
   taille: readonly [number, number] = PORTABLE,
   depart: DepartDeCompo = {},
 ): Promise<Compo> {
-  const { projet, faux = false, env, ...reste } = depart;
+  const { projet, faux = false, expert = false, env, ...reste } = depart;
   const aOuvrir = faux || projet === null ? undefined : (projet ?? morceauCompo());
   const p = await partir(nom, {
     ...reste,
@@ -162,6 +181,7 @@ export async function ouvrirCompo(
     await p.touche('Escape', {}, '[data-feuille]');
   await p.attendre('aucune feuille', `document.querySelector('[data-feuille]') === null`);
   const c = enCompo(p);
+  if (expert) await c.expert(true);
   if (taille[0] !== PORTABLE[0] || taille[1] !== PORTABLE[1]) await c.aLaTaille(taille[0], taille[1]);
   return c;
 }

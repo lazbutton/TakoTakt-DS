@@ -13,4 +13,5 @@ export * from './sons';
 export * from './varier';
 export * from './croiser';
 export * from './macros';
+export * from './huit';
 export { intensitePrevue, monterDe } from './varier.niveau';

@@ -8,8 +8,12 @@
 //   modes.deplierLeMixage()         modes.replierLeMixage()        (le tiroir, ou les tranches d'une grande fenêtre)
 //   modes.voirMesures(4)            modes.voirMesures(null)        (« Voir 1 · 2 · 4 » ; null : celles qui tiennent)
 //   modes.taille                    la mise en page : modes/taille.ts, un seul calcul pour tous
+//   modes.expert                    « Expert » (S200) : ce qui sort de l'écran y revient. {#if modes.expert}, rien d'autre
+//   modes.basculerExpert()          l'interrupteur de la barre, le menu, ⌥⌘E : il change, et l'app le dit
+//   modes.mettreExpert(true)        sans rien dire : un essai, la galerie
 import type { Json } from '../../modele';
 import { MESURES_VUES, seRecouvrent, taille, TIROIRS, type Mesures, type NomDeZone, type Place } from '../modes/taille';
+import { SIMPLE } from '../textes/simple';
 import { atelier } from './atelier.svelte';
 import { Garde } from './garder';
 import { lieux } from './lieux.svelte';
@@ -24,6 +28,8 @@ export const ZONES_DU_MODE: Readonly<Record<Mode, readonly NomDeZone[]>> = {
 
 const CLE_VOIR = 'modes.voir';
 const CLE_REPLIE = 'modes.replie';
+/** Où « Expert » est gardé, dans le localStorage de l'app : « oui » ou « non ». */
+export const CLE_EXPERT = 'modes.expert';
 /** Ce qui est à l'app, et non au projet. Sans fenêtre (un essai sous Node), rien ne se garde. */
 function lu(cle: string): string | null {
   try {
@@ -53,6 +59,9 @@ export class Modes {
   voir = $state<Mesures | null>(((v) => (desMesures(v) ? v : null))(Number(lu(CLE_VOIR))));
   /** La bande repliée en places, dans une fenêtre où les tranches tiendraient. */
   replie = $state(lu(CLE_REPLIE) === 'oui');
+  /** « Expert » : ce que le plan « au plus simple » sort de l'écran y revient. Éteint au premier lancement ; à l'app
+   * (localStorage), jamais au morceau. Ce qu'il cache s'écrit {#if modes.expert} : ni focus, ni calcul. */
+  expert = $state(lu(CLE_EXPERT) === 'oui');
 
   // Gardé avec le projet (etat/garder.ts) : un projet rouvert revient dans son mode.
   private readonly gardeMode = new Garde<Mode>('modes.mode', 'compo', unMode);
@@ -121,6 +130,27 @@ export class Modes {
   couverte(zone: NomDeZone): boolean {
     const place = this.placeDuTiroir;
     return place !== null && seRecouvrent(place, this.taille.zones[zone]);
+  }
+
+  // --- Expert --------------------------------------------------------------------------------------
+
+  /** Allume ou éteint Expert, et le garde pour le lancement suivant. Sans annonce : un essai, la galerie. La fenêtre
+   * referme le tiroir ou la feuille qui lui sont réservés quand on le quitte (Fenetre.svelte). */
+  mettreExpert(oui: boolean): void {
+    if (oui === this.expert) return;
+    this.expert = oui;
+    noter(CLE_EXPERT, oui ? 'oui' : 'non');
+  }
+  /** L'interrupteur de la barre, Présentation › Expert, ⌥⌘E : il change, et l'app le dit. */
+  basculerExpert(): void {
+    this.mettreExpert(!this.expert);
+    atelier.annoncer(this.expert ? SIMPLE.expert.allume : SIMPLE.expert.eteint);
+  }
+
+  /** Le réglage a changé hors d'ici (un autre document de l'app ; dans un essai, « expert » d'essais/app/compo.ts) :
+   * la fenêtre le relit, sans rien dire. « cle » : celle que nomme l'événement « storage » ; null : tout a été vidé. */
+  relireExpert(cle: string | null): void {
+    if (cle === null || cle === CLE_EXPERT) this.expert = lu(CLE_EXPERT) === 'oui';
   }
 
   // --- La taille -----------------------------------------------------------------------------------

@@ -2,22 +2,115 @@
 
 La fenêtre de `mac/PLAN-COMPO.md` : deux modes (Compo, Live), trois zones dans chacun, des tiroirs qui se déplient par-dessus, une mise en page qui suit la taille de la fenêtre. D'après `regler`, `barre2` et `fenetre2` de `outils/maquettes_compo.py`. C'est la seule fenêtre ; celle des quatre lieux, d'avant elle, a été retirée (S115).
 
-Ce fichier doit suffire pour poser une zone, un tiroir, une feuille, une vue, leurs textes et leur essai **sans modifier aucun fichier commun**.
+Ce fichier doit suffire pour poser une zone, un tiroir, une feuille, une vue, leurs textes et leur essai **sans modifier aucun fichier commun**. Une fiche de `mac/PLAN-SIMPLE.md` (S200 et après) lit d'abord « Au plus simple », juste en dessous des fichiers : cacher derrière Expert, écrire ses textes, nommer son essai, se faire décrire par l'aide.
 
 | Fichier                                           | Quoi                                                                                        |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `Fenetre.svelte`                                  | la fenêtre entière : la barre, les zones à leur place, le tiroir, les feuilles, les touches |
 | `Barre.svelte`, `Manettes.svelte`                 | le projet, annuler, COMPO \| LIVE, lire, garder ●, la position, le tempo, la tonalité, etc. |
+| `aide/Aide.svelte`                                | la ligne d'aide de la barre (S216) : trouvée seule, comme une zone                          |
 | `taille.ts`                                       | `taille(w, h)` : la mise en page d'une fenêtre, un seul calcul pour tous                    |
 | `clavier.ts`                                      | ⌃Tab : d'une partie de la fenêtre à l'autre ; le focus rendu par un tiroir, une feuille     |
-| `trouver.ts`                                      | trouve les zones et les tiroirs                                                             |
+| `trouver.ts`, `feuilles.ts`                       | trouvent les zones, les tiroirs, l'aide, les feuilles ; ce qui n'est qu'à Expert            |
 | `vues.ts`, `vue.ts`                               | ce qu'est une vue, les 17 planches et leur taille ; les vues de la fenêtre (l'exemple)      |
 | `teintes.css`                                     | la teinte de plus : `--ambre`                                                               |
-| `../etat/modes.svelte.ts`                         | `modes` : le mode, le tiroir, la taille, « Voir », la fenêtre choisie                       |
+| `../etat/modes.svelte.ts`                         | `modes` : le mode, le tiroir, la taille, « Voir », « Expert »                               |
+| `../../modele/huit.ts`                            | les huit noms des molettes, d'un instrument et d'un kit                                     |
 | `../composants/grille/`                           | les éléments, dont cinq neufs (son `LISEZMOI.md`)                                           |
 | `../galerie/compo/`                               | la fenêtre devant un faux moteur, le morceau des planches, la planche des places            |
 | `../../../essais/app/compo.ts`, `compo-*.test.ts` | ouvrir la fenêtre dans un essai, à la taille qu'on veut ; les essais                        |
 | `../../../essais/unitaires/compo-socle.test.ts`   | la taille contre `donnees.json`, l'état, le morceau, les règles de `modes/`                 |
+
+## Au plus simple (S200 et après)
+
+Le plan `mac/PLAN-SIMPLE.md` allège l'écran sans rien retirer du code. Quatre règles, les mêmes pour toutes ses fiches ; le socle (S200) les pose, `essais/unitaires/simple-socle.test.ts` et `essais/app/simple-socle.test.ts` les tiennent.
+
+### 1. Cacher derrière « Expert »
+
+`modes.expert` (`etat/modes.svelte.ts`) : faux au premier lancement, gardé avec l'app (`localStorage`, clé `modes.expert`), jamais avec le morceau, ni dans l'annulation. L'utilisateur le change par l'interrupteur de la barre, par Présentation › Expert, ou par ⌥⌘E ; l'app l'annonce.
+
+```svelte
+<script lang="ts">
+  import { modes } from '../../../etat/modes.svelte';
+</script>
+
+{#if modes.expert}
+  <Volet />
+{/if}
+```
+
+- **`{#if modes.expert}`, rien d'autre.** Jamais `display: none`, `hidden`, `inert`, une classe ou `[data-expert]` dans une feuille de style (un essai le refuse) : ce qui est caché ne doit prendre ni focus, ni calcul, ni place. Ce que tu caches ne se retire pas du code, et se montre à l'identique quand Expert revient.
+- **Ce qui ne se calcule que pour lui** se garde de même : `const chaine = $derived(modes.expert ? lourd() : null)`, un `regarder(…)` posé dans le composant caché plutôt que dans son parent.
+- **Le focus** : si ce qu'Expert cachait avait le focus au clavier, la fenêtre le rend à l'interrupteur ; rien à faire dans une zone.
+- **Un tiroir ou une feuille qui ne sont qu'à Expert** le disent dans leur fichier, à côté de `pleine` : la fenêtre les referme quand on le quitte, et ne les laisse pas s'ouvrir sans lui (`tiroirExpert` de `trouver.ts`, `feuilleExperte` de `feuilles.ts`). Ce qui les ouvrait se cache de son côté, par `{#if modes.expert}`.
+
+  ```svelte
+  <script lang="ts" module>
+    export const expert = true;
+  </script>
+  ```
+
+- **Le changer en code** : `modes.basculerExpert()` (ce que fait l'utilisateur : il s'annonce) ; `modes.mettreExpert(oui)` sans rien dire (un essai, la galerie). `data-expert="oui"` ou `"non"` sur la fenêtre le dit aux essais, et à eux seuls.
+- **Un essai d'aujourd'hui qui touche ce que tu caches allume Expert d'abord** ; il ne se retire pas, il ne s'affaiblit pas (voir « Dans un essai »).
+
+### 2. Écrire ses textes
+
+- **En anglais**, d'après le glossaire de `mac/PLAN-SIMPLE.md` (la colonne de gauche ne se lit plus nulle part), le point pour les décimales, la ponctuation collée (« Expert on: every control », pas « on : »). Le code, les commentaires et ce fichier restent en français.
+- **Dans un fichier à soi** : `textes/simple-<fiche>.ts` (`simple-depart.ts`, `simple-bande.ts`… ; `textes/simple.ts` est celui du socle). Seules S204 et S205 modifient un fichier de textes qui existe, et n'en changent que les valeurs : une clé ne change ni de nom ni de forme. Une commande de menu de plus va pourtant dans `textes/menus.ts` (`COMMANDES`, à la fin) : le processus principal le lit.
+- Aucun mot dans un `.svelte` (`compo-socle` le refuse), aucune lettre accentuée dans un `textes/simple*.ts` (`simple-socle` le refuse).
+- **Les huit molettes** ont leurs noms dans `src/modele/huit.ts` (ils s'importent de `modele`) : `HUIT_D_UN_INSTRUMENT` (Cutoff, Reso, Drive, Noise, Vibrato, Decay, Width, Space) et `HUIT_D_UN_KIT` (Tune, Tone, Drive, Noise, Snap, Decay, Width, Space), dans l'ordre des molettes ; `lesHuit(kit)` ; `suitLesHuit(noms, kit)` dit si les macros d'un son portent ces noms dans cet ordre. Ne les récris nulle part.
+
+### 3. Nommer et passer son essai
+
+- `essais/app/simple-<nom>.test.ts` pour l'app entière ou la galerie (`simple-depart`, `simple-bande`…), `essais/unitaires/simple-<nom>.test.ts` sans fenêtre.
+- **Un élément se trouve par sa constante de texte** (`c.toucher(SIMPLE.expert.nom)`, `[aria-label=${s(T.ouvrir)}]`) ou par un attribut `data-…`, **jamais par un mot écrit en dur** : S204 et S205 changent les mots pendant que tu écris.
+- **Expert dans un essai** : `ouvrirCompo(nom, taille, { expert: true })` (ou `ouvrirLaGrille(nom, { expert: true })`, `ouvrirCompoDuo`) l'ouvre allumé ; `c.expert(oui)` le change en cours de route, sans annonce, et attend que la fenêtre ait suivi ; `(await c.ou()).expert` le lit. Dans la galerie : `etat: { expert: true }` dans un `vue.ts` (sans rien, la vue s'ouvre éteinte, même après une vue qui l'avait), ou `window.compo.modes.mettreExpert(true)`.
+- **Les planches ne jugent plus** : `compo-vues` et `grille-vues` relèvent toujours l'écart de chaque zone (`mac/build/ecarts-compo.txt`, `ecarts-grille.txt`, un « ! » devant ce qui passe la tolérance d'avant) et n'échouent plus sur lui. Ton écran se photographie aux six tailles et se regarde : `node outils/galerie.ts --compo <début>`, ou `g.photographier` dans ton essai, comme le fait `simple-socle` pour la barre.
+
+**Ménager la machine** (consigne de l'utilisateur, 25 décembre 2026 ; elle passe avant ta fiche). Une douzaine de sessions travaillent sur dix cœurs :
+
+- **N'essaie que ce qui touche tes fichiers.** La passe entière (`make -C mac essais`, `essais-app`, un Vitest sans nom de fichier) ne se fait qu'une fois, à la fin du plan, par S230 : elle n'est dans le « Fini quand » d'aucune autre fiche. Dis dans ton message de fin ce que tu as passé et ce que tu n'as pas passé.
+- **Deux fils au plus** : `npx vitest run <tes fichiers> --maxWorkers=2` ; `FILS=2` pour un `make -C mac …`. Un essai qui ouvre l'app ou la galerie (`essais/app/`) : **un fichier à la fois**, `--maxWorkers=1`. Jamais de mode watch, jamais deux suites lancées ensemble.
+- **Une seule app à la fois**, et rien ne reste derrière toi : `afterEach(toutFermer)`, puis `ps` ; n'arrête que ce que tu as lancé, par son numéro.
+- **Tout build et tout essai lourd passe au second plan, un seul à la fois sur toute la machine**, par le verrou commun. S'il n'arrive pas en une heure, dis-le et arrête-toi là.
+
+  ```sh
+  lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" taskpolicy -b \
+    env ATELIER_ESSAIS=app npx vitest run essais/app/simple-<nom> --maxWorkers=1
+  ```
+
+- **Un échec sous la charge** (un délai dépassé, pas une attente fausse) se repasse une fois, seul, avant de conclure, et se dit ; il ne s'affaiblit pas. Ce qui compte le temps réel (`make -C mac cadence`) se laisse au pilote.
+- **Un changement de texte ou de style ne se teste pas.** Pas de paquet (`make -C mac paquet`, `essais-paquet`, electron-builder). Pas de sous-agent qui lance des essais.
+- Si ton écran change ce que d'autres essais touchent (tu caches derrière Expert un élément qu'ils cherchent), passe ceux-là aussi, un à un : `grep -l` sur son `aria-label` ou sa constante de texte te dit lesquels.
+
+### 4. Se faire décrire par l'aide
+
+La barre garde une place à la ligne d'aide (`aide/Aide.svelte`, S216), entre la tonalité et l'interrupteur : tout ce qui reste de la part de droite, coupé s'il dépasse ; elle ne déplace rien. À 1250 de large et en dessous elle n'est pas posée du tout.
+
+- **Rien à faire pour être décrit** : la ligne reconnaît les éléments à leur sorte (un réglage par `data-reglage`, un pad, une place, une case de scène, un fader, un bouton par son `aria-label`). Donne donc un `aria-label` juste à tout ce qui se touche.
+- **Un élément neuf qui a des gestes à lui** porte `data-aide="<clé>"`, et sa ligne va dans ton fichier de textes, sous un export nommé `AIDE` : les fiches ne se voient pas, c'est par lui que S216 te trouve (`lignesDAide()` de `trouver.ts` les ramasse dans tous les `textes/simple*.ts`).
+
+  ```ts
+  // textes/simple-grille.ts
+  export const AIDE = {
+    'grille-idee': 'Idea · hover: listen · click: write · Enter: write',
+  } as const satisfies Record<string, string>;
+  ```
+
+  La clé commence par le nom de ta fiche (`grille-…`, `bande-…`) : deux fiches ne peuvent pas prendre la même, un essai le refuse. La ligne dit d'abord ce qu'est l'élément, puis ses gestes, séparés par « · », le geste avant les deux-points ; l'essentiel en premier, la place est courte (le tableau plus bas).
+
+- **Chaque geste écrit est vrai** : ton essai le joue.
+
+| Fenêtre     | La place de l'aide, sans contrôleur | Les deux contrôleurs branchés |
+| ----------- | ----------------------------------- | ----------------------------- |
+| 1180 × 760  | pas posée                           | pas posée                     |
+| 1440 × 900  | 221                                 | 96                            |
+| 1680 × 1050 | 341                                 | 216                           |
+| 1920 × 1080 | 461                                 | 336                           |
+| 2560 × 1345 | 781                                 | 656                           |
+| 2560 × 1440 | 781                                 | 656                           |
+
+En pixels, mesuré le 25 décembre 2026 par `essais/app/simple-socle.test.ts`, qui l'écrit dans `mac/build/simple-barre.txt` ; un nom de morceau plus long n'y change rien (c'est la part de gauche qui se coupe). **Sur le portable, les deux contrôleurs branchés, il ne reste que 96 pixels** : la ligne doit dire l'essentiel d'abord, et se couper proprement.
 
 ## Les noms
 
@@ -27,8 +120,8 @@ src/interface/
   modes/tiroirs/<nom>/Tiroir.svelte   mixage, son, accords
   feuilles/<nom>/Feuille.svelte       comme aujourd'hui (../modes/CADRE.md, « Poser une feuille »)
   <dossier>/vue.ts                    ce qu'il compare à sa planche : il exporte VUES_COMPO
-  textes/<fiche>.ts                   ses textes
-essais/app/compo-<nom>.test.ts        ses essais
+  textes/<fiche>.ts                   ses textes (textes/simple-<fiche>.ts pour une fiche de PLAN-SIMPLE)
+essais/app/compo-<nom>.test.ts        ses essais (essais/app/simple-<nom>.test.ts pour une fiche de PLAN-SIMPLE)
 ```
 
 ## Ouvrir la fenêtre
@@ -113,7 +206,7 @@ modes.replierLeMixage(); // « Replier »
 modes.couverte('grille'); // le tiroir déplié recouvre-t-il cette zone ?
 ```
 
-- Le mode se garde avec le projet (`modes.mode`, par `etat/garder.ts`) ; « Voir » et la bande repliée sont à l'app. Le tiroir n'est gardé nulle part.
+- Le mode se garde avec le projet (`modes.mode`, par `etat/garder.ts`) ; « Voir », la bande repliée et « Expert » (`modes.expert`, « Au plus simple ») sont à l'app. Le tiroir n'est gardé nulle part.
 - Changer de mode replie le tiroir, lâche le pas tenu et finit un essai de son.
 - **`lieux`** porte ce que les feuilles et les contrôleurs lisent : `lieux.feuille`, `lieux.ouvrir('sons')`, `lieux.fermer()`, `lieux.pasTenu`, `lieux.tenir(…)`, `lieux.mesure`, `lieux.regarder(…)`, `lieux.accord`, `lieux.choisirAccord(…)`, `lieux.manettes`. **La piste choisie est `atelier.piste`** (sa tranche) ; la choisir : `lieux.choisirPiste(tranche)`. La zone du son dit quelle feuille des sons elle veut (`lieux.ouvrir('sons')` ou `'sons-complet'`).
 - Lire et changer le projet : `CADRE.md`, « Lire et changer le projet ».
@@ -156,7 +249,7 @@ export const VUES_COMPO: readonly VueCompo[] = [
   {
     nom: 'GrilleGrand', // unique ; la vue de la galerie est « #compo-GrilleGrand »
     planche: 'compo/CompoGrand', // elle dit aussi la taille de la fenêtre photographiée : 2560 × 1440
-    etat: { piste: 4, pasTenu: { pas: 4, rangee: 0 } }, // mode, piste, tiroir, voir, replie, mesure, pasTenu, accord, feuille, manettes, lecture
+    etat: { piste: 4, pasTenu: { pas: 4, rangee: 0 } }, // mode, piste, tiroir, voir, replie, mesure, pasTenu, accord, feuille, manettes, lecture, expert
     poser: async ({ atelier, modes, lieux, pont, dire, souffler }) => {
       atelier.regler({ tranche: 7, rang: 0, id: 'tranche.volume' }, 0); // ce que l'état ne dit pas
       await souffler();
@@ -173,7 +266,7 @@ export const VUES_COMPO: readonly VueCompo[] = [
 - **Une feuille qui a aussi une vue de la grille** exporte les deux : `VUES` (pour `grille/…`) et `VUES_COMPO`.
 - **L'état** : la fenêtre s'ouvre devant un faux moteur avec le morceau des planches, en Compo, sur la batterie (la tranche 4), la lecture au pas 8 (« 1.3.1 »), sans tiroir, les mesures qui tiennent ; `etat` change ce qu'il nomme (`lecture: null` : à l'arrêt). Le dernier geste est le swing du morceau à 51 % : il y a de quoi annuler.
 - **La taille** est celle de la planche (`PLANCHES_COMPO` de `vues.ts`) : 1440 × 900, 1920 × 1080 pour `compo/CompoMoyen`, 2560 × 1440 pour `compo/CompoGrand`, `CompoGrandMelodie` et `CompoGrandQuatre`.
-- **Une zone** tient sous 1 % de pixels différents ; au-delà, `permis` et sa `raison` (un essai refuse l'un sans l'autre). Dire l'écart mesuré dans le `LISEZMOI.md` de son dossier. Les trois feux de la fenêtre sont à macOS : une zone de la barre part de x = 76.
+- **Une zone** tenait sous 1 % de pixels différents ; au-delà, `permis` et sa `raison` (un essai refuse l'un sans l'autre). **Depuis S200 les planches ne jugent plus** : l'écart se relève toujours, il ne fait plus échouer (« Au plus simple », 3). Les trois feux de la fenêtre sont à macOS : une zone de la barre part de x = 76.
 - **Voir** : `node outils/galerie.ts --compo GrilleGrand` photographie, fenêtre cachée, les vues dont le nom commence ainsi et écrit l'écart de chaque zone (`mac/build/galerie/photos/compo-<nom>.png`, et `ecarts/` pour l'image des écarts). **Toujours regarder l'image.**
 - **L'essai** : `ATELIER_ESSAIS=app npx vitest run essais/app/compo-vues -t GrilleGrand` (il construit la galerie lui-même). Le relevé de toutes les zones : `mac/build/ecarts-compo.txt`.
 
@@ -190,7 +283,7 @@ export const VUES_COMPO: readonly VueCompo[] = [
 - Échap ferme la feuille, sinon replie le tiroir. Espace lit et arrête ; ⌘N, ⌘O, ⌘S, ⇧⌘S, ⌘E, ⌘Z, ⇧⌘Z ; le clavier du Mac joue la piste choisie, comme aujourd'hui. Une zone qui veut une touche l'arrête par `preventDefault`.
 - La fenêtre ôte le focus à tout `<button>` touché à la souris, pour qu'Espace reste à la lecture ; une grille qu'on parcourt aux flèches est faite de `<Pad garde>`.
 - ⌘A, ⌘C, ⌘X, ⌘V, ⌘D : tous les pas ; copier, couper, coller, redire les pas choisis (`zones/grille/LISEZMOI.md`). Le menu Édition les fait aussi.
-- **Le menu de macOS**, Présentation : Compo (⌘1), Live (⌘2), le son en grand (⌘3), le mixage (⌘4), les accords (⌘5), Contrôleurs. Ce qu'on y choisit se montre : la feuille ouverte se referme, et le tiroir d'avant. Leurs identifiants (`composer`, `jouer`, `sculpter`, `mixer`, `accords`) sont ceux des lieux de la fenêtre d'avant, où ils mènent toujours. `mode` (Simple ou complet) n'est qu'à elle : son entrée ne se voit plus.
+- **Le menu de macOS**, Présentation : Compo (⌘1), Live (⌘2), le son en grand (⌘3), le mixage (⌘4), les accords (⌘5), Contrôleurs, Expert (⌥⌘E). Ce qu'on y choisit se montre : la feuille ouverte se referme, et le tiroir d'avant. Leurs identifiants (`composer`, `jouer`, `sculpter`, `mixer`, `accords`) sont ceux des lieux de la fenêtre d'avant, où ils mènent toujours. `mode` (Simple ou complet) n'est qu'à elle : son entrée ne se voit plus.
 
 ## Au clavier
 
@@ -211,14 +304,14 @@ export const VUES_COMPO: readonly VueCompo[] = [
 
 - **Sans fenêtre** : `essais/unitaires/*.test.ts` ; `morceauCompo()` donne le projet, `taille(w, h)` la mise en page.
 - **Devant un faux moteur** : la galerie. `construireGalerie(dossier)`, `lancerGalerie(dossier)`, `g.ouvrir('compo-<nom de vue>', largeur, hauteur)` **à la taille qu'on veut**, `g.executer(POSEE)`, puis de vrais événements (`g.cliquer`, `g.glisser`, `g.touche`, `g.ecrire`, `g.milieu(sélecteur)`). `window.compo` donne `{ atelier, modes, lieux, pont }` (dans la galerie seulement), `window.galerie.dire(lot)` fait parler le faux moteur. `essais/app/compo-socle.test.ts` est l'exemple.
-- **Avec le vrai moteur** : `ouvrirCompo(nom, taille?, depart?)` de `essais/app/compo.ts` ouvre l'app et le morceau des planches, et lui donne sa taille : `ouvrirCompo('compo-grille', GRAND)` (`PORTABLE` 1440 × 900, `MOYEN` 1920 × 1080, `GRAND` 2560 × 1440 ; sans rien, le portable ; en essai, la fenêtre cachée peut dépasser l'écran de la machine). Elle rend ce que rend `partir` de `parcours.ts` (`toucher(aria-label)`, `touche`, `frapper`, `regler(id, …touches)`, `lire`, `arreter`, `annuler`, `sonne(tranche)`, `tait(tranche)`, `crete`, `releves`, `photo`, `sansReproche`) et de plus `mode('live')`, `aLaTaille(l, h)`, `tiroir('son' | 'mixage' | null)` (par le menu), `entendre(tranche, oui)` (vingt relevés neufs), `ou()` (le mode, le tiroir, la feuille, la bande, la place de chaque zone). `{ projet }` pour un autre projet, `{ faux: true }` pour le faux moteur en processus. `afterEach(toutFermer)`.
-- Tout se trouve par son `aria-label`, ou par `data-reglage="<id>"` ; la fenêtre dit `data-fenetre="modes"`, `data-mode`, `data-bande`, `data-mesures` ; une zone est `section[data-zone="grille"]`, le tiroir `section[data-tiroir]`, le voile d'une feuille `[data-feuille]`.
+- **Avec le vrai moteur** : `ouvrirCompo(nom, taille?, depart?)` de `essais/app/compo.ts` ouvre l'app et le morceau des planches, et lui donne sa taille : `ouvrirCompo('compo-grille', GRAND)` (`PORTABLE` 1440 × 900, `MOYEN` 1920 × 1080, `GRAND` 2560 × 1440 ; sans rien, le portable ; en essai, la fenêtre cachée peut dépasser l'écran de la machine). Elle rend ce que rend `partir` de `parcours.ts` (`toucher(aria-label)`, `touche`, `frapper`, `regler(id, …touches)`, `lire`, `arreter`, `annuler`, `sonne(tranche)`, `tait(tranche)`, `crete`, `releves`, `photo`, `sansReproche`) et de plus `mode('live')`, `aLaTaille(l, h)`, `tiroir('son' | 'mixage' | null)` (par le menu), `entendre(tranche, oui)` (vingt relevés neufs), `expert(oui)` (sans annonce), `ou()` (le mode, le tiroir, la feuille, la bande, Expert, la place de chaque zone). `{ projet }` pour un autre projet, `{ faux: true }` pour le faux moteur en processus, `{ expert: true }` pour l'ouvrir en Expert. `afterEach(toutFermer)`.
+- Tout se trouve par son `aria-label`, ou par `data-reglage="<id>"` ; la fenêtre dit `data-fenetre="modes"`, `data-mode`, `data-bande`, `data-mesures`, `data-expert` ; une zone est `section[data-zone="grille"]`, le tiroir `section[data-tiroir]`, le voile d'une feuille `[data-feuille]`.
 - `HORS_D_ATTEINTE` (`compo.ts`) : ce qui se touche et sort de la fenêtre, ou passe sous autre chose.
 - `ATELIER_ESSAIS=app npx vitest run essais/app/compo-<nom>` ; `node outils/construire.mjs` d'abord si l'essai ouvre l'app et que l'interface a changé.
 
 ## À savoir
 
-- **La barre** : trois parts ; la lecture est au milieu de la fenêtre à toutes les tailles (un essai). Un long nom de projet se coupe avant de la pousser. Sous 1400 de large les contrôleurs perdent leur nom, sous 1250 tout se resserre et le tempo perd son unité. Elle ne montre que deux contrôleurs, l'APC et le MiniLab, comme les planches.
+- **La barre** : trois parts ; la lecture est au milieu de la fenêtre à toutes les tailles (un essai). Un long nom de projet se coupe avant de la pousser. Sous 1400 de large les contrôleurs perdent leur nom, sous 1250 tout se resserre et le tempo perd son unité. Elle ne montre que deux contrôleurs, l'APC et le MiniLab, comme les planches. À droite, depuis S200 : la place de l'aide, l'interrupteur « Expert » (`role="switch"`, trouvé par `SIMPLE.expert.nom`), les contrôleurs, Exporter ; sous le départ (la barre réduite), ni aide ni interrupteur.
 - **La position** : en Compo, la mesure se compte dans les quatre de la boucle ; en Live, c'est celle du morceau.
 - **La tonalité** se choisit et s'annule, mais le moteur ne la lit que pour ramener dans la gamme ce que joue un contrôleur : de la barre seule, rien ne s'en entend.
 - **Chaque zone a son calque** (`will-change: transform`, S113) : ce qui change dans l'une ne fait pas repeindre les autres. Un `z-index` posé dans une zone ne passe donc pas devant la voisine : ce qui doit en sortir est un popover, comme les menus.
@@ -226,6 +319,8 @@ export const VUES_COMPO: readonly VueCompo[] = [
 - ESLint refuse `Set` et `Map` dans un `.svelte.ts` : les mettre dans un `.ts`. `{@const}` est déprécié : `{const x = $derived(…)}`.
 
 ## L'écart mesuré (24 décembre 2026)
+
+Depuis S200 la barre a un interrupteur de plus, que les planches n'ont pas : ses vues s'en écartent (le relevé du 25 décembre 2026 est dans `mac/build/ecarts-compo.txt`), et plus rien n'en échoue. Le tableau dit ce que la fenêtre tenait la veille.
 
 | Vue (planche)                       | Taille      | Zones                                                    | Pixels différents                  |
 | ----------------------------------- | ----------- | -------------------------------------------------------- | ---------------------------------- |
