@@ -499,6 +499,7 @@ void synthe_init(void)
     S.voix_limite = VOIX_MAX;
     S.proc = PROC_NORMAL;
     S.kit_gain = S.kit_envoi = 4096;
+    memset(&FUTS, 0, sizeof(FUTS));
     for (int v = 0; v < VOIX_MAX; v++)
     {
         S.voix[v].bruit = 0x12345u + v * 7919u;
@@ -830,8 +831,29 @@ bool synthe_sample2(int piste, const sample_t *sample)
 
 bool synthe_fut_sample(int fut, const sample_t *sample)
 {
-    (void)fut;
-    return !sample;
+    if (fut < 0 || fut >= NB_FUTS)
+        return false;
+    bool lisible = sample && sample_valide(sample), boucle = false;
+    sample_t s;
+    memset(&s, 0, sizeof(s));       // jusqu'aux trous : elle se compare à l'octet
+    if (lisible)
+    {
+        // Tête et boucle d'un seul tenant : jouées une fois.
+        const sample_zone_t *z = &sample->zones[0];
+        s.frequence = sample->frequence;
+        s.canaux = sample->canaux;
+        s.nb_zones = 1;
+        s.zones[0].ech = z->ech;
+        s.zones[0].tete = z->tete + z->boucle;
+        boucle = z->boucle != 0;
+    }
+    if (FUTS.boucle[fut] == boucle && !memcmp(&FUTS.sample[fut], &s, sizeof(s)))
+        return lisible || !sample;  // le même : la frappe en cours continue
+    // Celle en cours lisait l'autre son : elle s'arrête là.
+    S.bat_pos[fut] = S.bat_long[fut];
+    memcpy(&FUTS.sample[fut], &s, sizeof(s));
+    FUTS.boucle[fut] = boucle;
+    return lisible || !sample;
 }
 #endif
 
@@ -992,8 +1014,8 @@ void synthe_envers(int piste, int mode)
 
 void synthe_etouffe(int fut, int groupe)
 {
-    (void)fut;
-    (void)groupe;
+    if (fut >= 0 && fut < NB_FUTS)
+        FUTS.groupe[fut] = (uint8_t)borner(groupe, 0, 255);
 }
 
 void synthe_begayer(int trames)
@@ -1222,6 +1244,47 @@ int synthe_boucle_lfo(int piste, int blocs)
 // La batterie
 
 void (*synthe_attente)(void);
+futs_t FUTS;
+
+static bool fut_au_sample(int fut)
+{
+#if SAMPLES
+    return FUTS.sample[fut].nb_zones != 0;
+#else
+    (void)fut;
+    return false;
+#endif
+}
+
+// La frappe d'un fût s'éteint « trames » trames après son début (déjà rendues
+// ou non), en FUT_FONDU ; à moins qu'elle finisse avant.
+static void ecourter(int fut, int32_t trames)
+{
+    if (S.bat_long[fut] - trames <= FUT_FONDU)
+        return;
+    S.bat_long[fut] = trames + FUT_FONDU;
+    FUTS.fondu[fut] = true;
+    FUTS.direct[fut] = NULL;
+}
+
+// Une frappe coupe, à sa trame, ce qui sonne dans son groupe. Deux frappes à
+// la même trame ne se coupent pas ; une autre déjà posée plus loin dans ce
+// bloc la coupera.
+static void etouffer(int fut)
+{
+    if (!FUTS.groupe[fut])
+        return;
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        if (f == fut || FUTS.groupe[f] != FUTS.groupe[fut] || !synthe_frappe_en_cours(f))
+            continue;
+        int32_t trames = S.bat_pos[f] + S.bat_debut[fut] - S.bat_debut[f];
+        if (trames > 0)
+            ecourter(f, trames);
+        else if (trames < 0)
+            ecourter(fut, -trames);
+    }
+}
 
 void synthe_batterie(int fut, int modele, const uint8_t son[NB_SONS_FUT])
 {
@@ -1233,15 +1296,19 @@ void synthe_batterie(int fut, int modele, const uint8_t son[NB_SONS_FUT])
     // peut revenir ici (seq_appliquer) : jamais deux calculs l'un dans
     // l'autre ; celui qui manque se fera au prochain appel.
     static bool occupe;
-    if (occupe || (S.bat_long[fut] && S.bat_modele[fut] == modele && !memcmp(S.bat_reglages[fut], son, SON_VOLUME)))
+    if (occupe || (FUTS.modele_long[fut] && S.bat_modele[fut] == modele && !memcmp(S.bat_reglages[fut], son, SON_VOLUME)))
         return;
     occupe = true;
-    S.bat_long[fut] = 0;    // se tait pendant le calcul
+    const bool sample = fut_au_sample(fut);      // sa frappe continue
+    FUTS.modele_long[fut] = 0;
+    if (!sample)
+        S.bat_long[fut] = 0;    // se tait pendant le calcul
     memcpy(S.bat_reglages[fut], son, NB_SONS_FUT);
     S.bat_modele[fut] = (uint8_t)modele;
     int n = batterie_calculer(fut, modele, son, S.bat_son[fut], synthe_attente);
-    S.bat_pos[fut] = n;     // une frappe d'avant le calcul ne reprend pas
-    S.bat_long[fut] = n;
+    if (!sample)
+        S.bat_pos[fut] = S.bat_long[fut] = n;   // une frappe d'avant le calcul ne reprend pas
+    FUTS.modele_long[fut] = n;
     occupe = false;
 }
 
@@ -1254,6 +1321,21 @@ void synthe_frappe(int fut, int velocite, int decalage)
     int envoi = (S.bat_echo[fut] * S.kit_envoi) >> 12;
     S.bat_envoi[fut] = envoi < 128 ? envoi : 128;
     S.bat_debut[fut] = borner(decalage, 0, BLOC - 1);
+    S.bat_long[fut] = FUTS.modele_long[fut];
+    FUTS.lu[fut] = FUTS.direct[fut] = S.bat_son[fut];
+    FUTS.fondu[fut] = false;
+#if SAMPLES
+    if (fut_au_sample(fut))
+    {
+        const sample_t *s = &FUTS.sample[fut];
+        const bool demi = s->frequence == SAMPLE_FREQ_DEMI;
+        S.bat_long[fut] = (int32_t)(s->zones[0].tete << demi);
+        FUTS.lu[fut] = s->zones[0].ech;
+        FUTS.fondu[fut] = FUTS.boucle[fut];
+        FUTS.direct[fut] = demi || s->canaux == 2 || FUTS.boucle[fut] ? NULL : s->zones[0].ech;
+    }
+#endif
+    etouffer(fut);
 }
 
 void synthe_batterie_echo(int fut, int envoi)
@@ -1278,7 +1360,7 @@ bool synthe_frappe_en_cours(int fut)
 const int16_t *synthe_son_batterie(int fut, int *longueur)
 {
     fut = borner(fut, 0, NB_FUTS - 1);
-    *longueur = S.bat_long[fut];
+    *longueur = FUTS.modele_long[fut];
     return S.bat_son[fut];
 }
 

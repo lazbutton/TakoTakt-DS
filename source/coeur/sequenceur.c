@@ -1359,6 +1359,7 @@ void seq_appliquer(void)
     {
         synthe_batterie(f, p->batterie.modele[f], p->batterie.son[f]);
         synthe_batterie_echo(f, p->batterie.echo[f]);
+        synthe_etouffe(f, p->etouffe[f]);
     }
     synthe_batterie_kit(p->batterie.volume, p->batterie.envoi);
 }
