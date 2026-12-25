@@ -953,7 +953,7 @@ en gris : ce qui est choisi ou allumé est blanc.
   et du 32 kHz). CARD a une étoile par son, un tri, une recherche, des
   étiquettes.
 - **SYNTH** : les 40 réglages du synthé de TakoTakt DS, module par module (OSC,
-  ou la page de son type si le son part d'une prise : NOTE, KIT, LOOP ; MIX, FILTER, ENV, LFO, AMP). Un son
+  ou la page de son type si le son part d'une prise : NOTE, KIT, LOOP, WAVE, PLUCK, TAPE ; MIX, FILTER, ENV, LFO, AMP). Un son
   façonné ici s'enregistre en **patch** : TakoTakt DS le joue et le règle comme
   un préréglage. L'onglet du type touché de nouveau (ou R) ouvre le sampler (voir
   « Le sampler »).
@@ -966,8 +966,8 @@ en gris : ce qui est choisi ou allumé est blanc.
   Chords joue Dmaj7, C#m7, D#/F#, Dmaj7), leur tonalité, leur tempo ; ou un
   clavier au stylet. D'une prise, trois phrases de plus : YOURS (ce qu'on joue
   au clavier, sur 1, 2 ou 4 mesures, au clic, calé ou non), TRACK (la piste
-  d'un projet de la carte, lue sans l'écrire), DRONE (un accord tenu). Un KIT et
-  une LOOP ont leurs propres pages. Ces réglages restent quand on charge un autre son, sauf
+  d'un projet de la carte, lue sans l'écrire), DRONE (un accord tenu). Un KIT,
+  une LOOP et une TAPE ont leurs propres pages. Ces réglages restent quand on charge un autre son, sauf
   un son du Lab, qui apporte les siens.
 - **EXPORT** : FORM dit ce que le son devient, SAMPLE le rend (l'étendue, les
   zones, l'attaque, la boucle, le poids : 1 024 K au plus), le fait écouter
@@ -977,9 +977,8 @@ en gris : ce qui est choisi ou allumé est blanc.
 #### Les types de sampling
 
 RECORD ouvre une grille : on dit ce qu'on va enregistrer, et le micro, la page de
-la prise, ce que START joue et ce que reçoit TakoTakt DS suivent. Trois types sont
-là ; les six autres (WAVE, PLUCK, TALK, CLOUD, PAD, TAPE) sont éteints en
-attendant. Le type se change après coup (la case TYPE) sans rien perdre : chaque
+la prise, ce que START joue et ce que reçoit TakoTakt DS suivent. Six types sont
+là ; les trois autres (TALK, CLOUD, PAD) sont éteints en attendant. Le type se change après coup (la case TYPE) sans rien perdre : chaque
 type garde ses réglages, et la prise ne change jamais.
 
 - **NOTE** : une note tenue, jouée sur tout le clavier. Le micro dit la note qu'il
@@ -997,12 +996,25 @@ type garde ses réglages, et la prise ne change jamais.
   accélérée comme une bande. PLAY a LOOP (l'ordre : telle quelle, à demi, doublée,
   à l'envers, le tien ; PITCH, GATE, SWING) et SLICES (un pad par tranche :
   toucher fait sauter la boucle, tenir la fait bégayer, RECORD garde l'ordre).
+- **WAVE** : un oscillateur tiré de la prise. Le Lab y coupe 16 à 128 cycles, justes
+  sur chaque touche ; POSITION dit lequel on entend, SCAN fait voyager la table
+  (par l'enveloppe à chaque note, par le LFO, ou en boucle). TakoTakt DS la joue
+  comme un oscillateur, sur la DS aussi.
+- **PLUCK** : la prise frappe une corde, que les touches accordent. HIT dit combien
+  de la prise la frappe, DECAY combien elle sonne, puis DAMP, PICK, STIFF, BODY ;
+  FEED la frotte de toute la prise, comme un archet. Sur la DS la corde se calcule en
+  une à quatre secondes, l'ancienne joue en attendant (« TUNING 40 % ») ; plus, si
+  la musique tourne.
+- **TAPE** : la prise comme une bande. SPEED (à l'envers aussi), SPIN (le temps de
+  se lancer et de s'arrêter), WOW, AGE. PLAY a TAPE : la bande sous le stylet, qu'on
+  tire et qu'on lance, REVERSE, HALF, BRAKE tenu, LOOP ; aux touches, ↑ et ↓ la
+  tirent. TakoTakt DS reçoit la vitesse et le pleurage, pas SPIN ni AGE.
 
 La prise finie, le Lab l'écoute : s'il entend un autre type, il le dit et propose
 les deux, sans décider. (Aux touches, A prend ce qu'il propose ; garder le type
 demandé se fait au stylet, ou par la case TYPE ensuite.) Dans TakoTakt DS, un coup
 ou une tranche est une note de la piste, et la vue des sons dit le type (Note, Kit,
-Boucle).
+Boucle, Table, Corde, Bande).
 
 #### Le sampler
 
@@ -1090,7 +1102,8 @@ soit allumé : voir « Le Lab à la puissance de l'iPhone ».)
 En direct, le Lab joue 15 voix au plus, moins avec PUSH : MOTION, CHORUS et
 TONE en prennent une chacun, SPACE trois (9 voix avec tout). STACK à 7 voix en
 demande 21 pour trois notes : chaque note en perd, et l'écran le dit (« Live
-plays 15 of them. »). **Le sample rendu les a toutes.**
+plays 15 of them. »). Une bande (TAPE, ou LOOP en Speed) en a la moitié, une table (WAVE)
+les deux tiers : leurs voix coûtent plus. **Le sample rendu les a toutes.**
 
 Mesuré dans melonDS le 25 décembre, le sampler compris, la phrase Chords (quatre
 notes) : 45 % du processeur sans PUSH ; 83 à 85 avec STACK (15 voix), 83 à 90 avec
@@ -1121,8 +1134,8 @@ Vérifié sur le Mac, par les essais : toute l'interface sur une fausse DS (à
 chaque image, l'écran égal à un dessin complet) ; deux parcours complets au
 stylet puis aux touches seules, un son poussé de LIBRARY à CARD et une prise de
 RECORD à sa réouverture ; un troisième, comme sur l'iPhone, un WAV importé, coupé
-en tranches, mis en nuage, rendu, enregistré et rouvert ; NOTE, KIT et LOOP, de la
-grille des types à la carte, joués, rouverts, changés de type et revenus ; le sample rendu comparé à ce que le Lab a joué ; ce
+en tranches, mis en nuage, rendu, enregistré et rouvert ; NOTE, KIT, LOOP, WAVE, PLUCK et
+TAPE, de la grille des types à la carte, joués, rouverts, changés de type et revenus ; le sample rendu comparé à ce que le Lab a joué ; ce
 qui rate (carte absente, pleine ou abîmée, mémoire courte, rendu annulé) ;
 chaque planche des maquettes contre sa capture.
 
