@@ -118,7 +118,8 @@ int type_tranches(const son_t *s)
     switch (type_de(s))
     {
         case TYPE_KIT: return SLICE_HITS;
-        case TYPE_LOOP: return SLICE_EQUAL;
+        // CUTS d'une boucle : 4, 8, 16, ou aux attaques (la quatrième valeur de R_LOOP_CUTS, T14).
+        case TYPE_LOOP: return s->lab[R_LOOP_CUTS - NB_PARAMS] == 3 ? SLICE_HITS : SLICE_EQUAL;
         default: return SLICE_OFF;
     }
 }

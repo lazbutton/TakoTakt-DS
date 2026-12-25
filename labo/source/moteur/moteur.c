@@ -275,6 +275,10 @@ static void jeu_bloc(void)
     // plus de bande. Redit pareil, cela ne change rien.
     if (!s || (son_lire(s, R_TYPE) != TYPE_TAPE && son_lire(s, R_TYPE) != TYPE_LOOP))
         bande_regler(NULL);
+    // De même, seule une LOOP dit au nuage ce que dure sa boucle (Stretch, T14) : sinon FOLLOW d'un autre son
+    // suivrait la dernière boucle jouée.
+    if (!s || son_lire(s, R_TYPE) != TYPE_LOOP)
+        synthe_grain_boucle(PISTE_LABO, 0, 0);
     if (s)
         JEUX[son_lire(s, R_TYPE)].bloc(s);
 }
