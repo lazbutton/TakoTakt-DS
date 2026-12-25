@@ -12,6 +12,7 @@ Tout arrive en **quatre livraisons, chacune installable sur la DS et sur l'iPhon
 ## Où on en est (25 décembre 2026, 17 h)
 
 - **La vague 1 est lancée** (T05, T00, T01, T04, T03), sur ton « Je veux les commencer quand [la session du sampler] sera terminée ». Rien n'est encore fusionné.
+- **Toutes les vagues sont autorisées** : ton « Fais toutes les vagues » du 25 décembre. Chaque lancement part dès que le précédent est fusionné, sans te redemander.
 - **La base** : `types` part de `sampler` (`44bce09e`, son plan fini, la version 263 publiée par son pilote), avec la branche du pilote : les planches, leurs 93 photos, ce plan. Les types et la carte se posent sur le Lab du sampler, pas sur celui de `main` : ils rangent ce qu'il a écrit (les prises, les tranches, le kit, le nuage, la table d'ondes, les outils).
 - **Publier** : ton « Oui, publie » du 25 décembre vaut pour les quatre livraisons, sans te redemander : la branche `types` poussée, l'app iPhone et les deux ROM en release. Rien d'autre ne se publie sans ton mot.
 - Les trois types que tu n'as pas cochés (LAYERS, IMITATE, SHAPE) n'y sont pas.
@@ -74,7 +75,7 @@ Le barème des plans d'avant, tel quel :
 
 ## Les vagues
 
-Une vague part d'un coup, sur un message de toi. La passe d'une livraison tourne pendant que la vague suivante code : rien n'attend.
+Une vague part d'un coup, dès que la précédente est fusionnée (ton « Fais toutes les vagues »). La passe d'une livraison tourne pendant que la vague suivante code : rien n'attend.
 
 | Vague | Fiche | Modèle | Effort | Taille | Après |
 |---|---|---|---|---|---|
@@ -104,9 +105,9 @@ Une vague part d'un coup, sur un message de toi. La passe d'une livraison tourne
 | **5** | T44 · La passe de la livraison 4 | Opus 5.6 | `high` | L | la vague 4 |
 | **À part** | T31 · La bande dans Live (TakoTakt DS) | Opus 5.6 | `xhigh` | M | T44, sur ton mot |
 
-La livraison 1 sort pendant la vague 1, dès que T05 a fini : le pilote la fusionne et la passe lui-même, sans attendre le socle. Les livraisons 2, 3 et 4 sortent à la fin de T42, T43 et T44. La corde (T02) part une vague en avance, pour que PLUCK n'attende pas.
+La livraison 1 sort à la fin de la vague 1 : le pilote fusionne T05 la première, la passe lui-même et la publie, avant de fusionner le socle. Les livraisons 2, 3 et 4 sortent quand le lancement qui porte leur passe (T42, T43, T44) a fini. La corde (T02) part une vague en avance, pour que PLUCK n'attende pas.
 
-**Le temps** (une estimation, pas une mesure) : le Lab a pris trois heures dix pour 24 fiches, la machine à lui ; le sampler une demi-journée pour 24 autres, retenues par la file du verrou. Ici : la carte une heure et demie après le départ, le rythme vers six heures, la bande vers neuf, la matière vers douze, si tes messages et les fusions suivent aussitôt ; plus si l'Atelier tourne en même temps.
+**Le temps** (une estimation, pas une mesure) : le Lab a pris trois heures dix pour 24 fiches, la machine à lui ; le sampler une demi-journée pour 24 autres, retenues par la file du verrou. Ici : la carte vers trois heures après le départ, le rythme vers neuf, la bande vers onze et demie, la matière vers treize ; plus si l'Atelier tourne en même temps, ou si l'app ne laisse partir que cinq sessions à la fois (la vague 2 se fait alors en deux temps).
 
 ## Les règles de ce plan
 
@@ -127,7 +128,7 @@ Celles de `CLAUDE.md` et de `labo/CLAUDE.md` valent partout. De plus :
 - **Un essai pour toute logique neuve**, vérifié en cassant ce qu'il garde quand le verrou l'a permis. Le son se juge au spectre ou à l'échantillon, pas à l'oreille.
 - **Le son calculé dans la boucle principale**, jamais dans une interruption ni dans le fil du son de l'iPhone ; aucune division ni appel dans une boucle chaude.
 - **Une fiche ne pose aucune question et n'attend aucune approbation** : elle tranche, et le dit dans son dernier message, avec ce qui ne se vérifie pas sans la console ou l'iPhone (l'écoute, le micro, le toucher, la charge).
-- **T05 et les passes préviennent le pilote d'un message quand elles ont fini** (une ligne) : c'est ce qui sort une livraison sans attendre les fiches qui tournent encore.
+- **Aucune fiche n'écrit au pilote** : son dernier message suffit. Un message entre sessions réveillerait le pilote hors de la chaîne des vagues, et l'app refuserait ensuite les lancements suivants.
 
 ## Les noms convenus
 
@@ -196,7 +197,7 @@ Les notes de passage : T<nn>-<mot>.md dans le dossier de notes des sessions du p
 ### La vague 1 · la livraison 1 et le socle
 
 ### T05 · La carte et le retour : Opus 5.6, `high`, M
-- Après : rien. C'est la livraison 1 : elle prévient le pilote dès qu'elle a fini.
+- Après : rien. C'est la livraison 1.
 - **La carte** (`ui/plan.c`, les trois planches Map-…) : SELECT l'ouvre à la place du rail, de la page et de la barre. Ses rangées viennent de la liste des pages : SOUND ; SYNTH en deux rangées (la source : la page du premier rang et celles de son tour ; puis le reste de la chaîne) ; PUSH ; PLAY et EXPORT côte à côte. Y entrent les pages qui sont là pour ce son, tour compris ; pas les sous-pages (RECORD) ni les pages sans dessin. Soulignée en blanc, la page où l'on est ; en gris, celle où mène B ; un point, un module de PUSH allumé.
 - **Ses gestes** : le stylet sur une case y va ; la croix d'une case à l'autre, A y va ; SELECT, L et R sautent d'un lieu à l'autre (la croix sur sa dernière page) ; B la referme. START, X et Y gardent leur sens. L'écran du haut lit la case que tient la croix : son mot, son lieu, sa phrase (`page_t.quoi`, écrite ici pour chaque page d'aujourd'hui).
 - **B revient** : partout, B mène à la page d'avant, et de nouveau B à celle d'où l'on vient. Une sous-page revient à sa page, comme avant, et ne se rouvre pas par B. Une page qui prend B elle-même (le clavier d'un nom) le garde ; dans une question, B répond non.
@@ -296,7 +297,7 @@ Les notes de passage : T<nn>-<mot>.md dans le dossier de notes des sessions du p
 ### La vague 3 · la livraison 3 : la bande, la corde, la table
 
 ### T42 · La passe de la livraison 2 : Opus 5.6, `high`, L
-- Après : la vague 2, fusionnée. Elle prévient le pilote dès qu'elle a fini.
+- Après : la vague 2, fusionnée.
 - **Le Lab** : sa suite entière une fois, seule sous le verrou. `parcours` : de la grille à la carte SD pour NOTE, KIT et LOOP, rouvert, changé de type et revenu ; la carte (SELECT) montre leurs pages. Chaque capture contre sa photo. La ROM démarre dans melonDS ; la charge des trois types (`make -C labo CHARGE=1`, `outils/mesurer.sh`).
 - **TakoTakt DS et l'app** : `make` sans avertissement, `make -C essais` à 0 échec, une fois ; `essais/deux_jeux` : un kit et une boucle écrits par le Lab, joués par TakoTakt DS ; l'app iPhone construite, les deux jeux dans le simulateur ; la 3DS se compile.
 - `labo/LISEZMOI.md`, `LISEZMOI.md` et `README.md` à jour. Ce qu'elle corrige reste dans les fichiers de la vague 2.
@@ -320,7 +321,7 @@ Les notes de passage : T<nn>-<mot>.md dans le dossier de notes des sessions du p
 ### La vague 4 · la livraison 4 : la matière
 
 ### T43 · La passe de la livraison 3 : Opus 5.6, `high`, M
-- Après : la vague 3, fusionnée. Elle prévient le pilote dès qu'elle a fini.
+- Après : la vague 3, fusionnée.
 - La suite entière du Lab une fois ; `parcours` pour TAPE, PLUCK et WAVE ; chaque capture contre sa photo ; dans melonDS, la charge de la bande et de la table, le temps de cuisson d'une corde sur la DS. `essais/deux_jeux` : une table et une corde jouées par TakoTakt DS ; l'app construite une fois. La suite de TakoTakt DS ne repasse pas : rien n'y a changé.
 - Fini quand : tout cela, les modes d'emploi à jour, ce qui reste à écouter écrit.
 
@@ -344,7 +345,7 @@ Les notes de passage : T<nn>-<mot>.md dans le dossier de notes des sessions du p
 ### La vague 5 · la fin
 
 ### T44 · La passe de la livraison 4 : Opus 5.6, `high`, L
-- Après : la vague 4, fusionnée. Elle prévient le pilote dès qu'elle a fini.
+- Après : la vague 4, fusionnée.
 - **Tout, une dernière fois** : les suites entières du Lab et de TakoTakt DS, `parcours` pour chacun des neuf types, chaque capture contre sa photo, les deux ROM dans melonDS (la charge de chaque type, le temps de chaque cuisson), `essais/deux_jeux` avec un son de chaque type, l'app dans le simulateur, la 3DS. Les modes d'emploi à jour.
 - Fini quand : `make` et `make -C labo` sans avertissement, toutes les suites à 0 échec ; ce qui reste à écouter est écrit.
 
@@ -374,8 +375,9 @@ Les notes de passage : T<nn>-<mot>.md dans le dossier de notes des sessions du p
 ## Lancer la suite (pour le pilote)
 
 - **Fait avant la vague 1** : la session qui pilote le sampler avait fini ; sur la branche du pilote, `--photos` prend les 46 planches de la page des types (elles font foi), la seconde ligne d'Export-Tape ne promet plus le XY de Live, les photos et ce plan sont committés ; `sampler` y est fusionnée, et `types` est cette branche (`git branch -f types HEAD`).
-- **Une vague ne part que sur un message de toi.** Sur un message que tu tapes, cinq sessions partent directement, les autres en cartes à cliquer aussitôt : la vague 1 entière (cinq) ; la vague 2, T23, T10, T12, T14 et T13 d'abord, les cinq autres en cartes ; les vagues 3, 4 et 5 entières. Chaque session : `source_branch: "types"`, son worktree, le modèle et l'effort de sa fiche. Une carte peut partir d'une autre branche : sa consigne commence par `git merge --ff-only types`.
-- **La livraison 1** : au message de T05, la fusionner dans `types`, passer une fois la suite du Lab sous le verrou, construire les deux ROM, les ouvrir dans melonDS, construire l'app ; puis te le dire. Le socle (T00) se fusionne ensuite par-dessus : `pages.c` est à eux deux, les gestes à T05, les rails à T00.
+- **Toutes les vagues sont autorisées** (« Fais toutes les vagues ») : à chaque réveil par la fin d'un lancement, fusionner, puis lancer la suite sans redemander. Cinq sessions au plus partent à la fois d'un tel tour : les vagues 3, 4 et 5 entières ; la vague 2, T23, T10, T12, T14 et T13 d'abord, les cinq autres en cartes (un clic de toi les fait partir tout de suite) ; au réveil suivant, les cartes pas cliquées sont retirées et leurs sessions lancées. Chaque session : `source_branch: "types"`, son worktree, le modèle et l'effort de sa fiche. Une carte peut partir d'une autre branche : sa consigne commence par `git merge --ff-only types`.
+- **Ne rien envoyer aux autres sessions** tant que la chaîne tourne : une réponse réveillerait le pilote par un message, et l'app refuserait les lancements d'après. Si elle refuse un lancement, ou ne réveille plus : le dire, des cartes, et un mot de toi relance.
+- **La livraison 1** : à la fin de la vague 1, fusionner T05 seule dans `types`, passer une fois la suite du Lab sous le verrou, construire les deux ROM, les ouvrir dans melonDS, construire l'app ; pousser et publier ; puis te le dire. Le socle (T00) et les trois autres se fusionnent ensuite par-dessus : `pages.c` est à T05 et T00, les gestes à l'une, les rails à l'autre.
 - **À la fin d'une vague** : lire les derniers messages et les notes de passage ; fusionner dans le worktree du pilote, puis `git branch -f types HEAD` ; construire une fois (`make -C labo`) avant de lancer la suite : la vague d'après part d'un `types` qui compile. Ce que les fiches n'ont pas pu passer est noté pour la passe.
 - **À chaque livraison** : fusionner sa passe, mettre « Où on en est » à jour ; pousser `types`, publier l'app (`EQUIPE=<équipe> outils/publier_iphone.sh`) et les deux ROM (`outils/publier_roms.sh`), HEAD propre ; te dire ce qui est prêt et ce qui n'a pas été vérifié. La R4 : quand tu la branches.
 - **Après T44** : attendre ton mot pour le reste (T31, fusionner dans `sampler` ou `main`).
