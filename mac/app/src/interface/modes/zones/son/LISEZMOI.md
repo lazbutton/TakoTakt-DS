@@ -46,7 +46,7 @@ Le bouton à côté de « Le pas » et de « Le motif » ouvre un volet à gauch
 
 ## Assigner une macro (S120)
 
-Un son qui arrive sans macros reçoit les siennes : la règle est dans `src/modele/LISEZMOI.md`, « Les macros ». La bulle d'une molette dit ce qu'elle mène. Assigner n'est qu'à Expert (S220) : le bouton qui paraît à son survol, ou un clic droit, ouvre le volet ; dans le son en grand, « Macros » dans la tête, ou un clic droit sur une macro de L'essentiel.
+Un son qui arrive sans macros reçoit les siennes : la règle est dans `src/modele/LISEZMOI.md`, « Les macros ». La bulle d'une molette dit ce qu'elle mène ; celle de Decay, d'un son dont l'enveloppe tourne en boucle, ajoute « This sound loops » (elle n'y fait presque rien). Assigner n'est qu'à Expert (S220) : le bouton qui paraît à son survol, ou un clic droit, ouvre le volet ; dans le son en grand, « Macros » dans la tête, ou un clic droit sur une macro de L'essentiel.
 
 - **Assigner** remplace ce qu'elle mène ; **Ajouter** y ajoute. La macro se cerne de citron et attend : le prochain réglage touché se lie. C'est un de ceux que le volet propose, un verrou du pas tenu, une molette de la tranche de la piste (mixage), ou n'importe lequel du son en grand (« Tous les réglages »), où elle attend d'une page à l'autre et où le volet s'efface. Un réglage qui ne se mène pas (une attaque) le dit, et elle attend toujours.
 - **Échap** renonce, puis ferme le volet. Changer de piste, une feuille, un autre tiroir ou Live le ferment.

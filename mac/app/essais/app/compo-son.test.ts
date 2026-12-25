@@ -13,6 +13,7 @@ import { CADRE } from '../../src/interface/textes/cadre';
 import { COMPO_SON } from '../../src/interface/textes/compo-son';
 import { COMPOSER } from '../../src/interface/textes/composer';
 import { FENETRE } from '../../src/interface/textes/fenetre';
+import { SIMPLE_PASSE } from '../../src/interface/textes/simple-passe';
 import { appliquer, type Projet, HUIT_D_UN_INSTRUMENT, HUIT_D_UN_KIT } from '../../src/modele';
 import { enCompo, HORS_D_ATTEINTE, MOYEN, PORTABLE } from './compo';
 import { morceau, ouvrirLaGrille } from './grille';
@@ -180,6 +181,19 @@ describe('dans la galerie, devant un faux moteur', () => {
           async () => expect(await reglage(MELODIE, rang, 'macro.valeur')).not.toBe(avant),
         );
       }
+    });
+
+    it('la molette Decay d’un son qui boucle le dit dans sa bulle', async () => {
+      await ouvrir(MELODIE);
+      /** Les molettes dont la bulle le dit. */
+      const disent = (): Promise<number[]> =>
+        lire(`[...document.querySelectorAll('section[data-zone="son"] [data-macro]')]
+          .flatMap((e, rang) => (e.title.includes(${s(SIMPLE_PASSE.boucle)}) ? [rang] : []))`);
+      expect(await disent()).toEqual([]);
+      await lire(`window.compo.atelier.regler({ tranche: ${MELODIE}, rang: 0, id: 'env_ampli.boucle' }, 1)`);
+      await image();
+      // La sixième, Decay : celle dont un fil mène la longueur du son, quel que soit son nom.
+      expect(await disent()).toEqual([5]);
     });
 
     it('le nom de chaque macro des sons d’usine se lit en entier, dans la plus petite fenêtre aussi', async () => {
