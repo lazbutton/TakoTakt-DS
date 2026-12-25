@@ -66,6 +66,9 @@ const COUPES = `(() => {
   return coupes;
 })()`;
 
+/** Ce qui est rangé dans « Mes sons », par son nom. */
+const NOMS_DES_MIENS = `JSON.parse(localStorage.getItem('mes-sons') ?? '[]').map((m) => JSON.parse(m.fichier).nom)`;
+
 describe('dans la galerie, devant un faux moteur', () => {
   const DOSSIER = join(BUILD, `simple-son-${process.pid}`);
   let g: GalerieOuverte;
@@ -118,8 +121,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     await lire('void window.compo.atelier.annuler()');
     await image();
   };
-  const mesSons = (): Promise<{ son: { nom: string } }[]> =>
-    lire(`JSON.parse(localStorage.getItem('mes-sons') ?? '[]')`);
+  /** Les noms de « Mes sons » : chacun y est rangé comme le texte de son fichier. */
+  const mesSons = (): Promise<string[]> => lire(NOMS_DES_MIENS);
   const feuille = (): Promise<string | null> => lire(FEUILLE);
   const fermer = async (): Promise<void> => {
     await lire('void window.compo.lieux.fermer()');
@@ -178,7 +181,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await cliquer(KEEP);
     const miens = await mesSons();
     expect(miens).toHaveLength(gardes + 1);
-    expect(miens.at(-1)?.son.nom).toContain(noms[2] ?? '?');
+    expect(miens.at(-1)).toContain(noms[2] ?? '?');
     // Trois appuis, trois annulations : le son d'origine revient.
     for (let i = 0; i < 3; i++) await annuler();
     expect(await toutLeProjet()).toEqual(avant);
@@ -265,6 +268,14 @@ describe('dans la galerie, devant un faux moteur', () => {
         expect(await lire(COUPES), `${ici}, un pas à trois verrous`).toEqual([]);
         await lire('void (window.compo.lieux.pasTenu = null)');
         await image();
+        // Lâché, le pas rend sa place au motif.
+        expect(
+          [
+            await lire(existe(dans(`[aria-label=${s(COMPOSER.lePas)}]`))),
+            await lire(existe(dans(`[aria-label=${s(COMPOSER.leMotif)}]`))),
+          ],
+          ici,
+        ).toEqual([false, true]);
         if (piste === MELODIE)
           await g.photographier(join(DOSSIER, `son-${l}-${h}-${expert ? 'expert' : 'simple'}.png`), l, h);
       }
@@ -372,10 +383,7 @@ describe('avec le vrai moteur', () => {
     await presser(c, SUIVANT);
     // « Keep » : le son de la piste, dans « Mes sons », qui est de la famille comme les autres.
     await c.cliquer(KEEP);
-    const miens = await c.attendre<string[]>(
-      'le son gardé',
-      `((l) => l.length === 1 && l.map((m) => m.son.nom))(JSON.parse(localStorage.getItem('mes-sons') ?? '[]'))`,
-    );
+    const miens = await c.attendre<string[]>('le son gardé', `((l) => l.length === 1 && l)(${NOMS_DES_MIENS})`);
     const tourAvecLui = await tour(famille.length + 1);
     expect(tourAvecLui.at(-1)).toBe(depart);
     expect([...tourAvecLui].sort()).toEqual([...famille, ...miens].sort());

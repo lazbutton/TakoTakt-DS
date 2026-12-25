@@ -312,7 +312,7 @@ describe('dans l’app, avec le vrai moteur', () => {
   it('un son d’usine chargé garde ses macros telles quelles', async () => {
     const c = await ouvrirCompo('macros-usine');
     await choisir(c, MELODIE);
-    await c.cliquer('section[data-zone="son"] .gestes button:nth-child(2)');
+    await c.cliquer('section[data-zone="son"] [data-aide="son-suivant"]');
     await c.attendre('un autre son', `${q('section[data-zone="son"] .dit .nom')}.innerText !== ${s(son(morceauCompo(), MELODIE).nom)}`); // prettier-ignore
     const { projet } = await c.enregistrer();
     const id = son(projet, MELODIE).origine;

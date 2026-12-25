@@ -36,6 +36,8 @@
   );
   const FAMILLES: Readonly<Record<string, string>> = SONOTHEQUE.familles.noms;
   const famille = $derived(fiche === null ? '' : (FAMILLES[fiche.famille] ?? ''));
+  /** Sous le nom : la famille, puis les deux mots. */
+  const sousLeNom = $derived(famille === '' ? mots : `${famille} · ${mots}`);
   const barres = $derived.by(() => {
     const f = fiche?.forme ?? [];
     const pas = Math.max(Math.floor(f.length / BARRES), 1);
@@ -81,10 +83,7 @@
       </span>
       <span class="dit">
         <span class={['nom', { grande }]}>{nom}</span>
-        <span class="mots">
-          {#if famille !== ''}<span class="famille">{famille}</span> ·
-          {/if}{mots}
-        </span>
+        <span class="mots">{sousLeNom}</span>
       </span>
     </button>
     <Bouton
@@ -210,9 +209,6 @@
     font-size: 12px;
     font-weight: 500;
     color: var(--legende);
-  }
-  .famille {
-    color: var(--second);
   }
   .gestes {
     display: flex;
