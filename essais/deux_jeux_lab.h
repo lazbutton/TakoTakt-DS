@@ -17,6 +17,7 @@ typedef struct
     char nom[32];           // le son en cours
     bool sample;            // sa forme sur la carte : un sample, sinon un patch
     int zones;              // du sample
+    int touche;             // celle de la première zone (lab_essai_type)
     uint32_t poids;         // du sample, en octets
     patch_t patch;          // le patch écrit avec lui (les 40 réglages d'un patch, le patch neutre d'un sample
                             // rendu, le patch entier d'une prise)
@@ -41,6 +42,10 @@ LAB_VISIBLE lab_bilan_t lab_essai_micro_garder(const char *nom);
 LAB_VISIBLE lab_bilan_t lab_essai_nuage(const char *nom);
 LAB_VISIBLE lab_bilan_t lab_essai_kit(const char *nom, int nb);
 LAB_VISIBLE double lab_essai_kit_freq(int k);
+// Une prise de « nb » coups (quatre au plus : une mesure à 120), le coup k à
+// lab_essai_kit_freq(k) Hz, gardée en KIT (le deuxième accordé une octave plus haut) ou
+// en LOOP (une tranche par coup).
+LAB_VISIBLE lab_bilan_t lab_essai_type(const char *nom, bool boucle, int nb);
 // Un WAV de takotakt/import/, comme la page IMPORT : listé, regardé, importé, gardé
 // en son neuf. Rien ne s'enregistre.
 typedef struct

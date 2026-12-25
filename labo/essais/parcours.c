@@ -6,7 +6,9 @@
 // EXPORT, rendre, écouter, « Aurora », SAVED, puis CARD et LOAD. Celui d'une prise :
 // Record, KEEP, REC, un filtre, enregistrer, rouvrir ; puis la même, poussée. Celui du
 // sampler (l'iPhone) : un WAV importé, coupé en tranches, mis en nuage, rendu,
-// enregistré, rouvert. Chacun au stylet, puis aux touches, sans jamais poser le
+// enregistré, rouvert. Ceux des types : NOTE, KIT et LOOP, choisis dans la grille,
+// pris au micro, joués par START, enregistrés, rouverts, changés de type et revenus
+// (leurs réglages, eux, se posent par son_regler). Chacun au stylet, puis aux touches, sans jamais poser le
 // stylet. Puis ce qui rate en route : l'annulation, le son trop
 // lourd, la mémoire qui manque, le rendu périmé, l'écriture ; et SAVE FIRST.
 //
@@ -26,11 +28,16 @@
 #include "faux_carte.h"
 #include "faux_ds.h"
 #include "faux_micro.h"
+#include "modele/cuire_kit.h"
 #include "modele/historique.h"
+#include "modele/motif.h"
 #include "modele/phrase.h"
 #include "modele/prise_cuite.h"
+#include "modele/type.h"
+#include "moteur/moteur.h"
 #include "moteur/rendu_sample.h"
 #include "ui/clavier.h"
+#include "ui/pages/sound_type.h"
 
 // Les boutons des pages, par leur numéro chez elles.
 enum { FORM_SAVE = 1, FORM_NEXT };
@@ -575,18 +582,25 @@ static void parcours_des_planches(void)
 // ---------------------------------------------------------------------------
 // Celui d'une prise
 
-// La grille des types : NOTE, qui a déjà la croix.
-static void choisir_une_note(void)
+// La grille des types : NOTE, KIT et LOOP se suivent ; la croix est sur le dernier pris.
+static void choisir_un_type(int type)
 {
     VERIFIER(page_est("sound_type"), "la grille des types : %s", ui_essai_page());
     if (aux_touches)
+    {
+        for (int k = 0; k < 3; k++)
+            banc_touche(KEY_LEFT);
+        for (int k = 0; k < 3 && !en_haut(1, type_un_grand(type)); k++)
+            banc_touche(KEY_RIGHT);
+        VERIFIER(en_haut(1, type_un_grand(type)), "la croix sur %s : %s", type_mot(type), ui_essai_lecture(1));
         banc_touche(KEY_A);
+    }
     else
-        banc_toucher(CIBLE_LIGNE, TYPE_NOTE);
+        banc_toucher(CIBLE_LIGNE, type);
     banc_attendre(2);
 }
 
-static void ouvrir_record(void)
+static void ouvrir_record(int type)
 {
     aller_onglet(LIEU_SOUND, RAIL_NEW);
     if (aux_touches)
@@ -599,16 +613,16 @@ static void ouvrir_record(void)
         banc_toucher(CIBLE_LIGNE, NEW_RECORD);
     }
     banc_attendre(2);
-    choisir_une_note();
+    choisir_un_type(type);
     VERIFIER(page_est("record"), "RECORD : %s", ui_essai_page());
 }
 
 // Le bouton tenu tant d'images (la voix finit à 2,1 s), jusqu'à la prise.
-static void prendre(faux_son_t quoi, int images)
+static void prendre_un_type(int type, faux_son_t quoi, int images)
 {
     faux_micro_gain(true);
     faux_micro_son(quoi);
-    ouvrir_record();
+    ouvrir_record(type);
     banc_attendre(20);
     if (aux_touches)
     {
@@ -623,9 +637,15 @@ static void prendre(faux_son_t quoi, int images)
             banc_poser(x, y);
         banc_lever();
     }
-    for (int i = 0; i < 120 && !banc_presente(CIBLE_BOUTON, REC_KEEP); i++)
+    // (Une LOOP compte ses clics, puis s'arrête seule au bout de ses mesures.)
+    for (int i = 0; i < (type == TYPE_LOOP ? 1200 : 120) && !banc_presente(CIBLE_BOUTON, REC_KEEP); i++)
         banc_attendre(1);
     VERIFIER(banc_presente(CIBLE_BOUTON, REC_KEEP), "pas de prise à garder");
+}
+
+static void prendre(faux_son_t quoi, int images)
+{
+    prendre_un_type(TYPE_NOTE, quoi, images);
 }
 
 static void keep(void)
@@ -647,17 +667,18 @@ static void parcours_d_une_prise(void)
     repartir();
     prendre(FAUX_VOIX, 156);
     keep();
-    VERIFIER(page_est("synth_rec") && son()->source == SOURCE_PRISE && prise_cuite(), "KEEP : %s", ui_essai_page());
+    VERIFIER(page_est("synth_note") && son()->source == SOURCE_PRISE && prise_cuite(), "KEEP : %s", ui_essai_page());
     VERIFIER(prise_cuite()->frequence == (forte ? 32728 : 16364), "la prise à %u Hz", prise_cuite()->frequence);
     char nom[NOM_MAX];
     snprintf(nom, sizeof(nom), "%s", son()->nom);
 
-    // REC : START plus loin ; FILTER : la coupure plus basse.
+    // NOTE : START plus loin ; FILTER : la coupure plus basse.
     int depart = son_valeur(R_REC_START), coupure = son_valeur(P_COUPURE);
     if (aux_touches)
     {
+        banc_touche(KEY_RIGHT);             // de TYPE à START
         regler_aux_touches(KEY_RIGHT, 6);
-        // R : les sous-pages de REC, puis MIX, puis FILTER.
+        // R : REC et les pages du tour, puis MIX, puis FILTER.
         for (int k = 0; k < 8 && !page_est("synth_filter"); k++)
             banc_touche(KEY_R);
         banc_touche(KEY_RIGHT);
@@ -710,14 +731,14 @@ static void parcours_d_une_prise(void)
     VERIFIER(prise_gardee(&nb2) && nb2 == nb && !memcmp(prise_gardee(NULL), prise, nb * 2), "les échantillons de la prise");
     VERIFIER(pareil(&cuite, prise_cuite()) && lu_par_le_synthe() == prise_cuite()->zones[0].ech, "recuite, la même, et jouée");
     aller_onglet(LIEU_SYNTH, 0);
-    while (page()->tour)                // l'onglet retouché a fait son tour : L en remonte
-        banc_touche(KEY_L);
+    for (int k = 0; k < TOUR_MAX && !page_est("synth_note"); k++)
+        banc_touche(KEY_L);             // l'onglet retouché a fait son tour : L en remonte
     VERIFIER(page_est("synth_note"), "NOTE à la place d'OSC : %s", ui_essai_page());
 
     banc_titre(aux_touches ? "la même prise, poussée, aux touches" : "la même prise, poussée, au stylet");
     if (aux_touches)
     {
-        touches(KEY_L, 3);                      // de REC à GRAIN, TONE, puis SPACE
+        touches(KEY_L, 3);                      // de NOTE à GRAIN, TONE, puis SPACE
         VERIFIER(page_est("push_space"), "L ×3 : %s", ui_essai_page());
         banc_touche(KEY_RIGHT);
         banc_touche(KEY_A);
@@ -754,6 +775,206 @@ static void parcours_d_une_prise(void)
     appuyer_render();
     attendre_le_rendu();
     VERIFIER(pareil(&pousse, rendu_sample()), "rouverte, elle ne rend pas le même sample");
+}
+
+// ---------------------------------------------------------------------------
+// Celui des types : de la grille à la carte SD, NOTE, KIT et LOOP
+
+static uint32_t parties[128];       // les notes que le Lab a fait partir
+static void compter(int quoi, int piste, int note, int velocite)
+{
+    (void)piste;
+    (void)velocite;
+    if (quoi == ESPION_ON)
+        parties[note & 127]++;
+}
+
+static int notes_parties(void)
+{
+    int n = 0;
+    for (int k = 0; k < 128; k++)
+        n += parties[k] != 0;
+    return n;
+}
+
+// La carte du son (SELECT) montre ces pages, et y mène.
+static void la_carte_mene_a(const char *const *noms, int nb)
+{
+    for (int k = 0; k < nb; k++)
+    {
+        const page_t *p = page_nommee(noms[k]);
+        banc_touche(KEY_SELECT);
+        const int id = p ? plan_essai_id(p) : -1;
+        VERIFIER(plan_ouvert() && id >= 0, "%s n'est pas dans la carte du son", noms[k]);
+        if (id >= 0)
+            banc_toucher(CIBLE_ONGLET, id);
+        banc_attendre(2);
+        VERIFIER(page_est(noms[k]), "la carte mène à %s, pas à %s", ui_essai_page(), noms[k]);
+        if (!strcmp(noms[k], "synth_rec_tranches"))
+        {
+            // SLICE dit les touches que la page du type joue.
+            photo(son_valeur(R_TYPE) == TYPE_KIT ? "kit-slice" : "boucle-slice");
+            VERIFIER(prise_tranche_note(0) == prise_cuite()->zones[0].derniere, "SLICE commence sur %d, le sample sur %d",
+                     prise_tranche_note(0), prise_cuite()->zones[0].derniere);
+        }
+    }
+}
+
+static void parcours_d_un_type(int type)
+{
+    static const char *const PAGES_DE[3][4] = { { "synth_note", "synth_rec", "play_phrase", "play_keys" },
+                                                { "synth_kit", "synth_rec_tranches", "play_beat", "play_pads" },
+                                                { "synth_loop", "synth_rec_tranches", "play_loop", "play_slices" } };
+    static const char *const NOMS[3] = { "note", "kit", "boucle" }, *const TITRES[3] = { "Note", "Kit", "Boucle" };
+    static garde_t cuite;
+    static int16_t prise[2 * GARDEE_MAX];
+    char titre[80];
+    snprintf(titre, sizeof(titre), "%s, de la grille à CARD, %s%s", type_mot(type), aux_touches ? "aux touches" : "au stylet",
+             forte ? ", sur l'iPhone" : "");
+    banc_titre(titre);
+    repartir();
+    prendre_un_type(type, type == TYPE_NOTE ? FAUX_VOIX : FAUX_COUPS, type == TYPE_LOOP ? 2 : 156);
+    photo(NOMS[type]);
+    // (Le Lab propose peut-être un autre type : KEEP AS LOOP n'est qu'au stylet.)
+    const int seul = banc_presente(CIBLE_BOUTON, REC_KEEP + 1) ? banc_au_stylet : -1;
+    if (seul >= 0)
+        banc_toucher(CIBLE_BOUTON, REC_KEEP);
+    else
+        keep();
+    banc_attendre(4);
+    if (seul >= 0)
+        banc_au_stylet = seul;
+    VERIFIER(page_est(PAGES_DE[type][0]) && son_valeur(R_TYPE) == type && prise_cuite() && !son_modifie(), "KEEP : %s, %s",
+             ui_essai_page(), type_mot(son_valeur(R_TYPE)));
+
+    // Sa page : le réglage qui lui est propre.
+    if (type == TYPE_KIT)
+    {
+        VERIFIER(prise_cuite()->nb_zones == 6, "%d coups", prise_cuite()->nb_zones);
+        son_regler(R_KIT_HIT, 2);
+        son_regler(R_KIT_TUNE, 3);
+        son_regler(R_KIT_LEVEL, -4);
+        son_regler(R_KIT_CHOKE, 1);
+    }
+    else if (type == TYPE_LOOP)
+    {
+        VERIFIER(prise_cuite()->nb_zones == 8 && prise_tempo(NULL, NULL), "%d tranches", prise_cuite()->nb_zones);
+        son_regler(R_PLAY_PITCH, 2);
+        son_regler(R_PLAY_TEMPO, 150);
+    }
+    else
+        son_regler(R_REC_START, son_valeur(R_REC_START) + 6);
+    banc_attendre(4);
+    photo(type == TYPE_NOTE ? "note-page" : type == TYPE_KIT ? "kit-page" : "boucle-page");
+
+    // START : le motif d'un kit, les tranches d'une boucle, la phrase d'une note.
+    memset(parties, 0, sizeof(parties));
+    synthe_espion = compter;
+    banc_touche(KEY_START);
+    banc_attendre(type == TYPE_LOOP ? 200 : 120);
+    VERIFIER(phrase_joue() && notes_parties() >= (type == TYPE_LOOP ? 8 : 2), "START : %d notes différentes", notes_parties());
+    if (type == TYPE_KIT)
+        for (int k = 0; k < 128; k++)
+            VERIFIER(!parties[k] || (k >= kit_note(0) && k <= kit_note(5)), "le motif joue %d", k);
+
+    // Les pages de PLAY : ce qu'on y tape reste au son.
+    if (!aux_touches)
+        la_carte_mene_a(PAGES_DE[type], 4);
+    if (type == TYPE_KIT && !aux_touches)
+    {
+        VERIFIER(phrase_joue(), "le motif s'est arrêté en route");
+        banc_toucher(CIBLE_BOUTON, 0);              // RECORD de PADS
+        for (int k = 0; k < 4; k++)
+        {
+            banc_toucher(CIBLE_TOUCHE, k);
+            banc_attendre(11);
+        }
+        banc_toucher(CIBLE_BOUTON, 0);
+        VERIFIER(son_valeur(R_PLAY_BEAT) == BEAT_YOURS && !beat_vide((const beat_yours_t *)type_detail()->motif), "YOURS est vide");
+    }
+    else if (type == TYPE_LOOP && !aux_touches)
+    {
+        banc_toucher(CIBLE_BOUTON, 0);              // RECORD de SLICES
+        int x, y;
+        VERIFIER(kit_centre(CIBLE_TOUCHE, 6, &x, &y), "le pad 7");
+        for (int i = 0; i < 60; i++)
+            banc_poser(x, y);
+        banc_lever();
+        banc_toucher(CIBLE_BOUTON, 0);
+        int sept = 0;
+        for (int k = 0; k < 8; k++)
+            sept += type_detail()->ordre[k] == 7;
+        VERIFIER(son_valeur(R_PLAY_ORDER) == ORDRE_YOURS && sept >= 2, "YOURS : la tranche 7 %d fois", sept);
+    }
+    banc_touche(KEY_START);
+    VERIFIER(!phrase_joue() && !beat_joue() && !boucle_joue(), "START n'arrête pas");
+    synthe_espion = NULL;
+
+    // EXPORT : sa forme, SAVE, et ce qui est sur la carte.
+    if (aux_touches)
+        while (ui_essai_lieu() != LIEU_EXPORT)
+            avancer_de_lieux(1);
+    else
+        banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+    banc_attendre(2);
+    VERIFIER(page_est("export_form"), "FORM : %s", ui_essai_page());
+    static const char *const VUES[3] = { "prise", "decoupe", "loop_mesures" };
+    VERIFIER(!strcmp(haut_vue_nom(), VUES[type]), "FORM d'%s montre « %s »", type_un(type), haut_vue_nom());
+    photo(type == TYPE_NOTE ? "note-form" : type == TYPE_KIT ? "kit-form" : "boucle-form");
+    appuyer_plein(FORM_SAVE);
+    banc_attendre(2);
+    taper(NOMS[type]);
+    const son_t avant = *son();
+    const detail_types_t detail = *type_detail();
+    garder(&cuite, prise_cuite());
+    uint32_t nb = 0, nb2 = 0;
+    memcpy(prise, prise_gardee(&nb), nb * sizeof(int16_t));
+    enregistrer(NOMS[type], false);
+    carte_porte(NOMS[type], &avant.patch, &cuite);
+
+    // Un autre son, puis celui-ci rouvert : tout y est.
+    charger_usine(0);
+    VERIFIER(!lu_par_le_synthe() && son()->source == SOURCE_OSC, "un son d'usine");
+    rouvrir(0, TITRES[type]);
+    VERIFIER(meme_son(son(), &avant) && son_valeur(R_TYPE) == type && !memcmp(type_detail(), &detail, sizeof(detail)),
+             "rouvert, il n'a pas ses réglages");
+    VERIFIER(prise_gardee(&nb2) && nb2 == nb && !memcmp(prise_gardee(NULL), prise, nb * 2), "les échantillons de la prise");
+    VERIFIER(pareil(&cuite, prise_cuite()) && lu_par_le_synthe() == prise_cuite()->zones[0].ech, "recuit, le même, et joué");
+
+    // Changé de type et revenu, par la case TYPE : le même son.
+    aller_onglet(LIEU_SYNTH, 0);
+    for (int k = 0; k < TOUR_MAX && !page_est(PAGES_DE[type][0]); k++)
+        banc_touche(KEY_L);
+    VERIFIER(page_est(PAGES_DE[type][0]), "sa page : %s", ui_essai_page());
+    banc_attendre(30);
+    // (Hors de sa page : START et END d'un coup ne sont au son que pendant qu'elle est ouverte.)
+    banc_ouvrir("sound_history");
+    const son_t rouvert = *son();
+    banc_ouvrir(PAGES_DE[type][0]);
+    banc_attendre(30);
+    const int autre = type == TYPE_LOOP ? TYPE_KIT : type + 1;
+    if (aux_touches)
+    {
+        while (page_focus() > 0)
+            banc_touche(KEY_LEFT);
+        regler_aux_touches(autre > type ? KEY_RIGHT : KEY_LEFT, 1);
+    }
+    else
+        glisser_case(0, autre > type ? 8 : -8);
+    if (son_valeur(R_TYPE) != autre)        // combien de pixels font un cran n'est pas l'affaire de cet essai
+        son_regler(R_TYPE, autre);
+    banc_attendre(30);
+    VERIFIER(son_valeur(R_TYPE) == autre && page_est(type_page(autre)) && !pareil(&cuite, prise_cuite()), "changé en %s : %s",
+             type_mot(son_valeur(R_TYPE)), ui_essai_page());
+    banc_ouvrir("sound_history");           // (hors de sa page, qui cale une boucle une fois posée)
+    while (historique_ici() + 1 < historique_nb_lignes() - 1 && historique_revenir(historique_ici() + 1))
+        ;
+    banc_attendre(2);
+    VERIFIER(meme_son(son(), &rouvert) && pareil(&cuite, prise_cuite()), "défait, %s ne revient pas : %s", type_mot(type),
+             type_mot(son_valeur(R_TYPE)));
+    type_changer(autre);
+    type_changer(type);
+    VERIFIER(son_valeur(R_TYPE) == type && pareil(&cuite, prise_cuite()), "revenu à %s, un autre sample", type_mot(type));
 }
 
 // ---------------------------------------------------------------------------
@@ -804,7 +1025,7 @@ static void parcours_du_sampler(void)
     repartir();
     deposer_un_break();
 
-    // NEW › IMPORT : le fichier devient la prise d'un son neuf, REC s'ouvre.
+    // NEW › IMPORT : le fichier devient la prise d'un son neuf, NOTE s'ouvre.
     aller_onglet(LIEU_SOUND, RAIL_NEW);
     tourner(RAIL_NEW, "sound_import");
     banc_attendre(6);
@@ -816,9 +1037,9 @@ static void parcours_du_sampler(void)
         banc_toucher(CIBLE_LIGNE, 0);
     for (int i = 0; i < 1200 && !page_est("sound_type"); i++)
         banc_attendre(1);
-    choisir_une_note();
+    choisir_un_type(TYPE_NOTE);
     banc_attendre(2);
-    VERIFIER(page_est("synth_rec") && prise_de(son()) && !strcmp(son()->nom, "break"), "importé : %s, %s", ui_essai_page(),
+    VERIFIER(page_est("synth_note") && prise_de(son()) && !strcmp(son()->nom, "break"), "importé : %s, %s", ui_essai_page(),
              son()->nom);
 
     // SLICE : Hits, une touche par coup.
@@ -937,7 +1158,7 @@ static void essai_sous_x(void)
     banc_toucher(CIBLE_LIGNE, 0);
     for (int i = 0; i < 1200 && !page_est("sound_type"); i++)
         banc_attendre(1);
-    choisir_une_note();
+    choisir_un_type(TYPE_NOTE);
     son_regler(R_TOOL_PITCH, 5);
     tourner(0, "synth_rec_outils");
     banc_attendre(2);
@@ -1195,7 +1416,7 @@ static void essai_save_first(void)
     photo("save-first-prise");
     banc_toucher(CIBLE_BOUTON, SAVED_CONTINUE);
     banc_attendre(2);
-    VERIFIER(page_est("synth_rec") && son()->source == SOURCE_PRISE && prise_cuite() && lu_par_le_synthe() == prise_cuite()->zones[0].ech,
+    VERIFIER(page_est("synth_note") && son()->source == SOURCE_PRISE && prise_cuite() && lu_par_le_synthe() == prise_cuite()->zones[0].ech,
              "la prise gardée : %s", ui_essai_page());
 
     banc_titre("SAVE FIRST abandonné : rien ne se reprend plus tard");
@@ -1224,6 +1445,8 @@ int main(void)
         banc_au_stylet = 0;
         parcours_des_planches();
         parcours_d_une_prise();
+        for (int t = TYPE_NOTE; t <= TYPE_LOOP; t++)
+            parcours_d_un_type(t);
         VERIFIER(!k || banc_au_stylet == 0, "aux touches, le stylet a servi %d fois", banc_au_stylet);
     }
     // La prise de l'iPhone : le même parcours, au stylet, à 32 kHz.
@@ -1231,6 +1454,8 @@ int main(void)
     mode = "iphone";
     forte = true;
     parcours_d_une_prise();
+    for (int t = TYPE_NOTE; t <= TYPE_LOOP; t++)
+        parcours_d_un_type(t);
     essai_sous_x();
     for (int k = 0; k < 2; k++)
     {

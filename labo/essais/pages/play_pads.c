@@ -101,6 +101,19 @@ static void essai_enregistrer(void)
     banc_stylet(PAD_X(4), PAD_HAUT(4));
     VERIFIER(!joue(4), "après STOP, rien ne se garde");
 
+    banc_titre("play_pads : à 240, le coup qui lance le motif est au premier pas");
+    phrase_arreter();
+    son_regler(R_PLAY_TEMPO, 240);
+    banc_toucher(CIBLE_BOUTON, ENREG);
+    banc_stylet(PAD_X(1), PAD_HAUT(1));
+    int pas = 0;
+    for (int p = 1; p < BEAT_PAS_MAX; p++)
+        pas += beat_force(BEAT_YOURS, yours(), 1, p) != FORCE_RIEN;
+    VERIFIER(phrase_joue() && beat_force(BEAT_YOURS, yours(), 1, 0) == FORCE_FORT && pas == 0, "au premier pas : %d, ailleurs : %d",
+             beat_force(BEAT_YOURS, yours(), 1, 0), pas);
+    banc_toucher(CIBLE_BOUTON, ENREG);
+    son_regler(R_PLAY_TEMPO, 120);
+
     banc_titre("play_pads : la lecture arrêtée finit l'enregistrement");
     banc_toucher(CIBLE_BOUTON, ENREG);
     banc_stylet(PAD_X(4), PAD_HAUT(4));
@@ -191,7 +204,7 @@ static void essai_micro(void)
     memset(frappes, 0, sizeof(frappes));
     banc_touche(KEY_A);
     VERIFIER(frappes[42] == 1, "le septième pad joue F#1 : %d", frappes[42]);
-    VERIFIER(historique_revenir(historique_ici() - 1), "l'historique ne revient pas");
+    VERIFIER(historique_revenir(1), "l'historique ne revient pas");
     banc_attendre(3);
     prise_gardee(&nb);
     VERIFIER(prise_cuite()->nb_zones == 6 && nb == nb_avant, "défait : %d coups", prise_cuite()->nb_zones);

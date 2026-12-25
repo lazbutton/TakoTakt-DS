@@ -30,6 +30,7 @@
 
 #include "coeur/fichier_son.h"
 #include "coeur/synthe_interne.h"
+#include "modele/cuire_kit.h"
 #include "modele/historique.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
@@ -856,9 +857,11 @@ static int trancher(const son_t *s, uint32_t de, uint32_t a, uint32_t bords[TRAN
     return trancher_en(s, type_tranches(s), son_lire(s, R_SLICE_COUNT), true, de, a, bords);
 }
 
+// La touche de la première : ROOT ; C1 pour un KIT que CUTS coupe (cuire_kit.h).
 static int premiere_note(const son_t *s, int n)
 {
-    return borner(son_lire(s, R_REC_ROOT), 0, 128 - n);
+    const bool kit = type_de(s) == TYPE_KIT && son_lire(s, R_SLICE_MODE) == SLICE_OFF;
+    return borner(kit ? KIT_PREMIERE : son_lire(s, R_REC_ROOT), 0, 128 - n);
 }
 
 // ---------------------------------------------------------------------------
@@ -1284,6 +1287,25 @@ bool prise_coupe_poser(int k, uint32_t trame)
     c->compte = (uint8_t)son_valeur(R_SLICE_COUNT);
     c->nb = (uint8_t)(n - 1);
     memcpy(c->ou, bords + 1, (size_t)(n - 1) * sizeof(bords[0]));
+    coupes_changees();
+    return true;
+}
+
+bool prise_coupes_poser(const uint32_t *bords, int n)
+{
+    if (n < 2 || n > TRANCHES_MAX || !prise_de(son()) || !en_tranches(son()) || historique_prise_ailleurs())
+        return false;
+    coupes_t *c = &prises[choisie].coupes, avant = *c;
+    memset(c, 0, sizeof(*c));
+    c->mode = (uint8_t)type_tranches(son());
+    c->compte = (uint8_t)son_valeur(R_SLICE_COUNT);
+    c->nb = (uint8_t)(n - 1);
+    memcpy(c->ou, bords + 1, (size_t)(n - 1) * sizeof(bords[0]));
+    if (!prise_coupes_retouchees())
+    {
+        *c = avant;                         // trop près l'une de l'autre, ou hors de START à END
+        return false;
+    }
     coupes_changees();
     return true;
 }

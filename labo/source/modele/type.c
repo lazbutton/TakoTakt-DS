@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "modele/cuire_kit.h"
 #include "modele/prise_cuite.h"
 #include "modele/type.h"
 
@@ -117,7 +118,8 @@ int type_tranches(const son_t *s)
         return mode;
     switch (type_de(s))
     {
-        case TYPE_KIT: return SLICE_HITS;
+        // CUTS d'un kit : aux attaques (Hand en part, coupes_t), ou en parts égales.
+        case TYPE_KIT: return s->lab[R_KIT_CUTS - NB_PARAMS] == KIT_EQUAL ? SLICE_EQUAL : SLICE_HITS;
         // CUTS d'une boucle : 4, 8, 16, ou aux attaques (la quatrième valeur de R_LOOP_CUTS, T14).
         case TYPE_LOOP: return s->lab[R_LOOP_CUTS - NB_PARAMS] == 3 ? SLICE_HITS : SLICE_EQUAL;
         default: return SLICE_OFF;

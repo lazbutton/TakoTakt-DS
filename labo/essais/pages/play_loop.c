@@ -62,7 +62,6 @@ static void essai(void)
     VERIFIER(!strcmp(haut_vue_nom(), "loop_coups"), "la vue est « %s »", haut_vue_nom());
     VERIFIER(loop_coupes()->n == 8 && loop_coupes()->note == son_valeur(R_REC_ROOT), "%d tranches, touche %d", loop_coupes()->n,
              loop_coupes()->note);
-    VERIFIER(boucle_cases() == 8, "la boucle arrêtée n'est pas coupée : %d cases", boucle_cases());
     VERIFIER(!strcmp(ui_essai_lecture(0), "PLAYS AT") && !strcmp(ui_essai_lecture(1), "150")
              && !strcmp(ui_essai_lecture(3), "Found at 124. Each slice"),
              "en haut : « %s » « %s » « %s »", ui_essai_lecture(0), ui_essai_lecture(1), ui_essai_lecture(3));
@@ -93,6 +92,7 @@ static void essai(void)
     banc_ouvrir("play_loop");
     banc_attendre(20);
     banc_capture("Loop-Play-arretee");
+    boucle_couper(loop_coupes()->bords, loop_coupes()->n, loi_mesures(son_valeur(R_LOOP_BARS)));
     boucle_lancer();
     int tranche = -1, images = 0;
     while (boucle_place(&tranche) != 5 && images++ < 300)

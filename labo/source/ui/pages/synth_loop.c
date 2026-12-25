@@ -355,7 +355,16 @@ static const page_t PAGE_ =
 PAGE(PAGE_)
 
 // ---------------------------------------------------------------------------
-// La vue du haut : la boucle sur ses mesures. Elle montre ce que la page a relevé.
+// La vue du haut : la boucle sur ses mesures. Elle montre ce que la page a relevé ;
+// ailleurs (EXPORT la montre aussi), elle le relève elle-même.
+static void vue_tache(void)
+{
+    if (page() == &PAGE_)
+        return;
+    U.ecoute = false;
+    relever();
+    relever_tete();
+}
 
 // (mesure.h, ce que partagent les vues, a un autre ecoute_t que celui de l'oreille : ce
 // fichier ne peut pas avoir les deux, et n'a besoin que d'une bande.)
@@ -425,6 +434,8 @@ static void vue_dessiner(void)
 static const vue_t VUE_ =
 {
     .nom = "loop_mesures",
+    .ouvrir = vue_tache,
+    .tache = vue_tache,
     .dessiner = vue_dessiner,
 };
 VUE(VUE_)

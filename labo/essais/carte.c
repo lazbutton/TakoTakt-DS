@@ -1022,9 +1022,17 @@ static void essai_nappe(void)
     }
 
     // La DS : la prise d'un trait, puis la nappe qui tourne, sans clic, au niveau du nuage.
-    const int racine = z->racine, fin = (int)(trames / BLOC), tours = fin + 3 * (int)(z->boucle / BLOC) + 200;
+    // (La note jouée est juste : la prise, à quelques centièmes d'elle, se lit d'autant
+    // plus vite. « sortie » : où une de ses trames s'entend.)
+    const double vite = pow(2, -z->centiemes / 1200.0);
+#define SORTIE(trame) ((int)((trame) / vite))
+    const int racine = z->racine, fin = SORTIE(trames) / BLOC, tours = fin + 3 * (int)(z->boucle / BLOC) + 200;
     int16_t *ds = jouer(&double_, NULL, racine, tours), *trait = jouer(&seule, NULL, racine, fin), *nuage = jouer(&seule, bloc, racine, tours);
-    VERIFIER(!memcmp(ds, trait, (size_t)(fin - 2) * BLOC * 2 * sizeof(int16_t)), "la DS ne joue pas d'abord la prise");
+    int ecart = 0;
+    while (ecart < (fin - 2) * BLOC * 2 && ds[ecart] == trait[ecart])
+        ecart++;
+    VERIFIER(ecart == (fin - 2) * BLOC * 2, "la DS ne joue pas d'abord la prise : elle s'en écarte à la trame %d sur %u", ecart / 2,
+             (unsigned)trames);
     const double tenue = efficace(ds, fin + 100, tours), souhait = efficace(nuage, fin + 100, tours);
     VERIFIER(tenue > souhait * 0.5 && tenue < souhait * 2, "la nappe tient à %.0f, le nuage à %.0f", tenue, souhait);
     double creux = 1e9;
@@ -1039,9 +1047,10 @@ static void essai_nappe(void)
              saut(ds, (fin - 4) * BLOC, (fin + 40) * BLOC), calme);
     for (int k = 1; k <= 3; k++)
     {
-        const int ici = (int)(z->tete + (uint32_t)k * z->boucle);
+        const int ici = SORTIE(z->tete + (uint32_t)k * z->boucle);
         VERIFIER(saut(ds, ici - 200, ici + 200) < 3 * calme, "un clic au tour %d : %d, %d ailleurs", k, saut(ds, ici - 200, ici + 200), calme);
     }
+#undef SORTIE
     free(ds);
     free(trait);
     free(nuage);

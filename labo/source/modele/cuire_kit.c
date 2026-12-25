@@ -274,16 +274,16 @@ static bool reste_en_arriere(int tenu)
 //
 // Un son arrive (R_AUCUN) : chargé, ou rendu par l'historique. L'historique ne garde
 // que des réglages : défaire TUNE, c'est remettre l'ancienne valeur dans les cases, et
-// d'elles au détail. Un son chargé, lui, apporte son détail ; HIT a pu revenir au
-// premier (son_max ne connaît pas encore ses coups) : les cases suivent. On les
-// distingue à la prise, qui a changé, et à « EDITED », éteint.
+// d'elles au détail. Un son chargé, lui, apporte son détail : les cases le suivent. On
+// les distingue à l'historique, qui n'y est pour rien, à la prise, qui a changé, et à
+// « EDITED », éteint.
 static void suivre(const cuisson_t *c)
 {
     static uint32_t version = ~0u;  // la prise, à la dernière cuisson du son en cours
     static int tenu;                // et HIT
     if (c->son != son())
         return;
-    const bool charge = c->id == R_AUCUN && prise_version() != version && !son_modifie();
+    const bool charge = c->id == R_AUCUN && !historique_revient() && prise_version() != version && !son_modifie();
     switch (c->id)
     {
         case R_KIT_HIT:

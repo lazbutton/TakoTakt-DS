@@ -55,10 +55,6 @@ static void tache(void)
 {
     loop_coupes_tache();
     const loop_coupes_t *c = loop_coupes();
-    // La boucle arrêtée, sa coupe suit les réglages : en lecture, c'est à qui la lance.
-    if (!boucle_joue() && c->n)
-        boucle_couper(c->bords, c->n, loi_mesures(son_valeur(R_LOOP_BARS)));
-
     int ordre = son_valeur(R_PLAY_ORDER), tour = boucle_passe();
     V.n = c->n;
     for (int i = 0; i < V.n; i++)
@@ -71,7 +67,7 @@ static void tache(void)
     if (boucle_place(&joue) < 0 || joue >= V.n)
         joue = -1;
     int tempo = son_valeur(R_PLAY_TEMPO);
-    char titre[32], droite[16];
+    char titre[48], droite[16];
     if (joue >= 0)
         snprintf(titre, sizeof(titre), "THE LOOP · SLICE %d PLAYS", joue + 1);
     else
@@ -86,7 +82,7 @@ static void tache(void)
         haut_taire();
         return;
     }
-    char valeur[8], trouve[28];
+    char valeur[12], trouve[40];
     snprintf(valeur, sizeof(valeur), "%d", tempo);
     int pris = (son_valeur(R_LOOP_TEMPO) + 5) / 10;
     // Stretch demande une machine forte : ailleurs, les tranches jouent.
@@ -128,7 +124,7 @@ static void dessiner_case(int i)
         int v = (crete * DEMI + 127) / 255;
         d_rect(gx + 1 + 2 * t, AXE_Y - v, 1, 2 * v + 1, bougee ? K_BLANC : K_TEXTE);
     }
-    char numero[4];
+    char numero[12];
     snprintf(numero, sizeof(numero), "%d", tr + 1);
     k_texte(gx + 3, CELLULES_Y + 2, F_CAP, bougee ? K_BLANC : K_SECOND, numero);
     if (tete)

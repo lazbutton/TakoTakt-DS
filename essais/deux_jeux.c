@@ -666,6 +666,42 @@ int main(int argc, char **argv)
         tirer(0.8);
     }
 
+    titre("un KIT et une LOOP du Lab : un coup, une tranche par touche, l'accord compris");
+    jeux_choisir(JEU_LAB);
+    tirer(0.3);
+    for (int boucle = 0; boucle < 2; boucle++)
+    {
+        const char *nom = boucle ? "Break lab" : "Coups lab";
+        lab_bilan_t b = lab_essai_type(nom, boucle, 4);
+        VERIFIER(b.ok && b.sample && b.zones == 4 && present(boucle ? "break_lab" : "coups_lab"), "« %s » : écrit %d, %d zones", nom, b.ok,
+                 b.zones);
+        VERIFIER(boucle || b.touche == 36, "le premier coup est sur %d", b.touche);
+        jeux_choisir(JEU_DS);
+        tirer(0.5);
+        VERIFIER(donner(nom), "« %s » n'est pas dans la famille Carte", nom);
+        d = ds();
+        VERIFIER(!strcmp(d.nom, nom) && d.etat == SAMPLE_PRET && d.zones == 4 && d.poids == b.poids, "la piste joue « %s » : état %d, %d zones",
+                 d.nom, d.etat, d.zones);
+        for (int k = 0; k < 4; k++)
+        {
+            const double f = lab_essai_kit_freq(k) * (!boucle && k == 1 ? 2 : 1);
+            jouer(0, b.touche + k, 110);
+            tirer(0.3);
+            jouer(0, b.touche + k, 0);
+            double autres = 0;
+            for (int i = 0; i < 4; i++)
+                if (i != k && raie(lab_essai_kit_freq(i)) > autres)
+                    autres = raie(lab_essai_kit_freq(i));
+            VERIFIER(raie(f) > 0.005 && raie(f) > 4 * autres, "« %s », la touche %d : %f à %.0f Hz, %f ailleurs", nom, b.touche + k, raie(f), f,
+                     autres);
+            tirer(0.8);
+        }
+        jeux_choisir(JEU_LAB);
+        tirer(0.3);
+    }
+    jeux_choisir(JEU_DS);
+    tirer(0.5);
+
     titre("le kit donné à un fût : sa première prise, à sa fréquence");
     VERIFIER(toucher(W_PISTE, PISTE_BATTERIE) && toucher(W_FUT, FUT_CAISSE) && toucher(W_BOUTON, B_FUT_SAMPLE),
              "pas de vue des sons pour la caisse");

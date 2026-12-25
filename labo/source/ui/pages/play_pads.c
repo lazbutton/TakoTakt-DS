@@ -8,7 +8,7 @@
 // sortie de la page.
 //
 // RECORD garde ce qu'on tape : le premier coup vide YOURS, met BEAT à YOURS et
-// lance la lecture (START) ; chaque coup se pose au pas le plus proche de ce
+// lance la lecture ; chaque coup se pose au pas le plus proche de ce
 // qu'on entendait (modele/motif.h). STOP finit, le motif continue de tourner.
 //
 // Un pad vide ouvre le micro : la prise, coupée du silence, s'ajoute au bout de
@@ -118,9 +118,6 @@ static void noter(int coup, int velocite)
         P.premier = false;
         beat_effacer(y);
         son_regler(R_PLAY_BEAT, BEAT_YOURS);
-        if (!phrase_joue())
-            phrase_lancer();        // START : la lecture du kit (modele/phrase.c, fiche T22)
-        son_alterer();              // « EDITED », sans recuire : le motif n'est pas au sample
     }
     const beat_t b = {
         .motif = BEAT_YOURS,
@@ -131,7 +128,10 @@ static void noter(int coup, int velocite)
         .coups = kit_nb_coups(),
         .note = kit_note(0),
     };
+    // Arrêté, le motif part de ce coup, au premier pas : c'est lui qui le lance, et START
+    // l'arrête (modele/phrase.h). « EDITED », sans recuire : il n'est pas au sample.
     beat_taper(&b, y, coup, velocite, RETARD);
+    son_alterer();
 }
 
 static void frapper(int coup, int velocite)
@@ -303,30 +303,12 @@ static void couper(const uint32_t *bords, int avant, uint32_t fin)
     for (int k = 1; k < n && total < TRANCHES_MAX; k++)
         if (tous[k] > fin + prise_freq() / 20)
             voulus[total++] = tous[k];
+    // Le détail des coups d'avant reste à eux : leur rang ne change pas.
     son_t s = *son();
     son_ecrire(&s, R_SLICE_COUNT, total);
-    son_ecrire(&s, R_KIT_CUTS, 2);      // Hand
+    son_ecrire(&s, R_KIT_CUTS, KIT_HAND);
     son_remettre(&s);
-    if (prise_tranches(tous) != total)
-    {
-        // Moins d'attaques que de coups : partir de parts égales, où le nombre y
-        // est à coup sûr. Le type se dit alors : il ne se déduit plus des coupes.
-        s = *son();
-        son_ecrire(&s, R_SLICE_MODE, SLICE_EQUAL);
-        son_ecrire(&s, R_TYPE, TYPE_KIT);
-        son_remettre(&s);
-    }
-    // Deux passes : une coupe ne passe pas ses voisines.
-    for (int k = 1; k < total; k++)
-        prise_coupe_poser(k, voulus[k]);
-    for (int k = total - 1; k > 0; k--)
-        prise_coupe_poser(k, voulus[k]);
-    // Tout tombait déjà juste : rien ne s'est gardé « à la main ». Le faire.
-    if (total > 1 && !prise_coupes_retouchees())
-    {
-        prise_coupe_poser(1, voulus[1] + 1);
-        prise_coupe_poser(1, voulus[1]);
-    }
+    prise_coupes_poser(voulus, total);
 }
 
 static const char *ajouter(const int16_t *neuf, uint32_t nb)
@@ -454,7 +436,15 @@ static void dessiner(void)
              !coups || P.etat == ETAT_TRAITE ? BOUTON_POINTILLE : BOUTON_PLEIN);
     // La croix sur RECORD : un cadre autour.
     if (k_zone(K_CLE(31), 1 + P.bouton))
-        d_cadre(ENREG_X - 2, ENREG_Y - 2, ENREG_L + 4, ENREG_H + 4, 4, P.bouton ? K_BLANC : K_NOIR);
+    {
+        // (Sa bande s'efface à part : ses coins fondus laisseraient des restes.)
+        k_effacer(ENREG_X - 2, ENREG_Y - 2, ENREG_L + 4, 2);
+        k_effacer(ENREG_X - 2, ENREG_Y + ENREG_H, ENREG_L + 4, 2);
+        k_effacer(ENREG_X - 2, ENREG_Y, 2, ENREG_H);
+        k_effacer(ENREG_X + ENREG_L, ENREG_Y, 2, ENREG_H);
+        if (P.bouton)
+            d_cadre(ENREG_X - 2, ENREG_Y - 2, ENREG_L + 4, ENREG_H + 4, 4, K_BLANC);
+    }
 }
 
 static void dire(void)

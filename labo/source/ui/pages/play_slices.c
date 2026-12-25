@@ -108,9 +108,10 @@ static void finir(void)
     if (!U.enregistre)
         return;
     U.enregistre = false;
-    // L'ordre a changé : le son est « EDITED » (la prise et ses coupes ne bougent pas).
+    // L'ordre a changé : le son est « EDITED ». Rien à recuire : la prise et ses coupes
+    // ne bougent pas.
     if (memcmp(U.avant, type_detail()->ordre, sizeof(U.avant)))
-        type_detail_change();
+        son_alterer();
 }
 
 // Chaque case neuve de la boucle, notée d'après ce qu'elle joue.
@@ -148,8 +149,6 @@ static void tache(void)
 {
     loop_coupes_tache();
     const loop_coupes_t *c = loop_coupes();
-    if (!boucle_joue() && c->n)
-        boucle_couper(c->bords, c->n, loi_mesures(son_valeur(R_LOOP_BARS)));
     if (U.enregistre)
         noter();
     if (U.focus >= c->n)
@@ -169,7 +168,7 @@ static void tache(void)
     int mesures = loi_mesures(son_valeur(R_LOOP_BARS)), mesure, temps;
     bool plus;
     loop_coupes_place(tr < 0 ? 0 : tr, mesures, &mesure, &temps, &plus);
-    char titre[32], droite[16], nom[12], valeur[12], unite[12];
+    char titre[48], droite[16], nom[20], valeur[16], unite[20];
     snprintf(titre, sizeof(titre), "THE LOOP · %d SLICE%s", c->n, c->n == 1 ? "" : "S");
     snprintf(droite, sizeof(droite), "%d BPM", son_valeur(R_PLAY_TEMPO));
     loop_coups_dire(titre, droite, tr);
@@ -212,7 +211,7 @@ static void dessiner_pad(int k)
         d_cadre(x + (allume ? 2 : 0), y + (allume ? 2 : 0), PAD_L - (allume ? 4 : 0), h - (allume ? 4 : 0), 4,
                 allume ? K_NOIR : K_BLANC);
     bool grand = h == GRAND_H;
-    char numero[4], quand[12];
+    char numero[12], quand[28];
     snprintf(numero, sizeof(numero), "%d", k + 1);
     snprintf(quand, sizeof(quand), "%d.%d%s", mesure, temps, plus ? "+" : "");
     int haut = grand ? y + 4 : y + (h - 9) / 2;

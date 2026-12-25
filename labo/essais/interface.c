@@ -74,12 +74,13 @@ static void essai_pages(void)
         for (int j = 0; j < NB_MODULES_PUSH; j++)
             inter = inter || reglage_inter(j) == id;
         // Le nuage de la prise a vingt-cinq cases sur quatre feuilles : la page n'en
-        // montre qu'une à la fois. TEMPO est dans PHRASE et, à côté de FIT, dans TOOLS.
+        // montre qu'une à la fois. TEMPO est dans PHRASE, à côté de FIT dans
+        // TOOLS, et dans ce qui prend la place de PHRASE : BEAT et LOOP.
         bool nuage = reglage_du_nuage(id);
         if (inter || id == R_PLAY_PHRASE)
             VERIFIER(n == 0, "%s ne devrait pas avoir de case", REGLAGES[id].nom);
         else if (id == R_PLAY_TEMPO)
-            VERIFIER(n == 2, "TEMPO est dans %d cases", n);
+            VERIFIER(n == 4, "TEMPO est dans %d cases", n);
         else if (nuage)
             VERIFIER(n <= 1, "%s est dans %d cases", REGLAGES[id].nom, n);
         // Les types (PLAN-TYPES.md) : leurs réglages n'ont de case qu'une fois leur page

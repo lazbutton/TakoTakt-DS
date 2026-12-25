@@ -14,9 +14,11 @@
 #include "ds/coque.h"
 #include "ds/micro.h"
 #include "ds/plateforme.h"
+#include "modele/cuire_kit.h"
 #include "modele/importer.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
+#include "modele/type.h"
 #include "moteur/moteur.h"
 #include "moteur/rendu_sample.h"
 
@@ -253,6 +255,53 @@ lab_bilan_t lab_essai_kit(const char *nom, int nb)
 {
     demande_t d = { .nom = nom, .valeur = nb };
     console_appeler(kit_ici, &d);
+    return d.bilan;
+}
+
+// « nb » coups d'une demi-seconde, le coup k une note à lab_essai_kit_freq(k) qui
+// s'éteint : une prise, telle que la grille la ferait garder en KIT ou en LOOP.
+static void type_ici(void *p)
+{
+    demande_t *d = p;
+    const int nb = d->valeur, type = (int)d->nombre;
+    const uint32_t coup = prise_freq() / 2;
+    if ((size_t)nb * coup > sizeof(prise_pcm) / sizeof(prise_pcm[0]))
+        return;
+    for (int k = 0; k < nb; k++)
+        for (uint32_t i = 0; i < coup; i++)
+        {
+            const double t = (double)i / prise_freq();
+            prise_pcm[(uint32_t)k * coup + i] = (int16_t)(15000 * fmin(1, t / 0.001) * exp(-t / 0.15) * sin(2 * M_PI * lab_essai_kit_freq(k) * t));
+        }
+    const prise_t prise = { .pcm = prise_pcm, .nb = (uint32_t)nb * coup, .fin = (uint32_t)nb * coup, .note = PRISE_SANS_NOTE };
+    son_t s;
+    son_init(&s);
+    snprintf(s.nom, NOM_MAX, "%s", d->nom);
+    if (!prise_garder(&prise, &s))
+        return;
+    son_ecrire(&s, R_TYPE, type);
+    son_charger(&s, "essai");
+    if (type == TYPE_KIT)
+    {
+        // Le deuxième coup une octave plus haut : son accord part avec le fichier.
+        son_regler(R_KIT_HIT, 1);
+        son_regler(R_KIT_TUNE, 12);
+        d->bilan.touche = kit_note(0);
+    }
+    else
+    {
+        son_regler(R_LOOP_BARS, 0);
+        son_regler(R_LOOP_TEMPO, 1200);       // quatre coups, un par temps
+        son_regler(R_LOOP_CUTS, 0);
+        d->bilan.touche = prise_tranche_note(0);
+    }
+    enregistrer(&d->bilan);
+}
+
+lab_bilan_t lab_essai_type(const char *nom, bool boucle, int nb)
+{
+    demande_t d = { .nom = nom, .valeur = nb, .nombre = boucle ? TYPE_LOOP : TYPE_KIT };
+    console_appeler(type_ici, &d);
     return d.bilan;
 }
 

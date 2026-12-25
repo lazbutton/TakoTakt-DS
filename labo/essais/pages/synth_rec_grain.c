@@ -330,14 +330,16 @@ static void essai(void)
     son_charger(&relu, "essai");
     son_nuage(son(), lu);
     VERIFIER(!memcmp(lu, regle, GRAIN_OCTETS), "rouvert : un autre bloc");
-    // « GRAI » est ce que TakoTakt DS joue : rouvert, il l'emporte sur la recette.
+    // « GRAI » est ce que le type a fait des réglages : la recette, qui les a tels quels,
+    // l'emporte (carte_sons.c). Il ne sert qu'à un fichier dont elle n'en dit rien.
     uint8_t autre[GRAIN_OCTETS];
     memcpy(autre, regle, GRAIN_OCTETS);
     autre[G_TAILLE] = 40;
     recrire_grai(fichier, autre);
     VERIFIER(carte_charger(fichier, &relu), "le fichier récrit ne se rouvre pas");
     son_charger(&relu, "essai");
-    VERIFIER(son_valeur(R_CLOUD_SIZE) == 40, "« GRAI » n'est pas lu : SIZE %d", son_valeur(R_CLOUD_SIZE));
+    son_nuage(son(), lu);
+    VERIFIER(!memcmp(lu, regle, GRAIN_OCTETS), "« GRAI » l'emporte sur la recette : SIZE %d", son_valeur(R_CLOUD_SIZE));
     // Sans nuage, pas de « GRAI ».
     son_regler(R_CLOUD_MODE, CLOUD_STRAIGHT);
     VERIFIER(carte_enregistrer(son(), fichier) && !grai(fichier, lu), "un trait écrit « GRAI »");

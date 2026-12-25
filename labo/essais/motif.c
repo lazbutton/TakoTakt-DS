@@ -219,19 +219,19 @@ static void essai_synthe(void)
     labo_init();
     son_demarrer();
     beat_t b = { BEAT_TEK, 16, 0, 150, 100, 6, 36 };
-    int16_t s[BLOC * 2];
+    int16_t s[BLOC * 2];        // (synthe_bloc : labo_bloc ferait jouer la phrase du son, modele/phrase.c)
     uint8_t notes[128];
     beat_lancer();
     for (int i = 0; i < blocs_de(pas_s(4.5, 150)); i++)
     {
         a_jouer_faire(ev, beat_bloc(&b, NULL, ev));
-        labo_bloc(s);
+        synthe_bloc(s);
     }
     synthe_notes(notes);
     VERIFIER(notes[36] && notes[37] && notes[38], "le pas 5 : les trois premiers coups sonnent");
     a_jouer_faire(ev, beat_arreter(ev));
     for (int i = 0; i < 6000; i++)
-        labo_bloc(s);
+        synthe_bloc(s);
     VERIFIER(labo_voix() == 0, "%d voix après l'arrêt", labo_voix());
 }
 

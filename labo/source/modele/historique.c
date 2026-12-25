@@ -464,6 +464,9 @@ void historique_vers(int ligne, char texte[HISTORIQUE_TEXTE])
     snprintf(texte, HISTORIQUE_TEXTE, "Before %s", nom);
 }
 
+static bool revient;
+bool historique_revient(void) { return revient; }
+
 bool historique_revenir(int ligne)
 {
     // Un geste encore ouvert finit d'abord : sa ligne pousse les autres.
@@ -486,8 +489,10 @@ bool historique_revenir(int ligne)
         s.lab[id - NB_PARAMS] = son()->lab[id - NB_PARAMS];
     ici = ligne == nb + 1 ? AU_DEPART : nb - ligne;
     version++;
+    revient = true;
     if (memcmp(&s, son(), sizeof(s)))
         son_remettre(&s);
+    revient = false;
     connu = *son();
     if (prise_son == prise_nette && meme_son(son(), &net))
         son_marquer(false);

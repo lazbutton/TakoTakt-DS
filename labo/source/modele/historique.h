@@ -57,6 +57,8 @@ void historique_vers(int ligne, char texte[HISTORIQUE_TEXTE]);
 int historique_ici(void);               // la ligne du moment où l'on est
 // Revenir à une ligne : juste avant son geste. Faux : pas de telle ligne.
 bool historique_revenir(int ligne);
+// Le son qui arrive au moteur est un retour, pas un son chargé (pour cuire_<type>).
+bool historique_revient(void);
 // Change dès que les lignes ou la place changent : pour ne refaire les textes
 // qu'alors.
 uint32_t historique_version(void);

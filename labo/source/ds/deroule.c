@@ -12,9 +12,12 @@
 
 #include "ds/deroule.h"
 #include "ds/plateforme.h"
+#include "modele/cuire_loop.h"
+#include "modele/motif.h"
 #include "modele/phrase.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
+#include "modele/type.h"
 #include "moteur/moteur.h"
 #include "ui/pages.h"
 
@@ -80,15 +83,44 @@ static void regler_le_son(int i)
 }
 
 // Les pages passent deux fois : d'abord celles de tous les sons, puis, une prise
-// posée, celles d'une prise (REC et son tour).
+// posée, celles d'une prise (REC et son tour, puis la page et le PLAY de chaque type).
 #define NB_ETAPES (NB_SONS + 2 * pages_nb())
 
-// La page d'une étape, NULL : pas pour cette mesure (le micro fait taire le Lab).
+static bool d_une_prise(const page_t *p) { return p->source != POUR_TOUTES && !(p->source & POUR_OSC); }
+
+// La page d'une étape, NULL : pas pour cette mesure (le micro fait taire le Lab ; une
+// page sans dessin n'est nulle part).
 static const page_t *page_de(int etape)
 {
     const int i = etape - NB_SONS;
     const page_t *p = pages_n(i % pages_nb());
-    return p && (!strcmp(p->nom, "record") || (p->source == POUR_PRISE) != (i >= pages_nb())) ? NULL : p;
+    return p && (!p->dessiner || !strcmp(p->nom, "record") || d_une_prise(p) != (i >= pages_nb())) ? NULL : p;
+}
+
+// Un réglage, puis le son se remplit : à la main, ils viennent un par image au plus.
+static void poser(int id, int valeur)
+{
+    son_regler(id, valeur);
+    k_souffler();
+}
+
+// La prise du type de cette page : le premier de ceux pour qui elle est là. Un KIT
+// joue son motif (TEK), une LOOP ses seize tranches, sur sa page de PLAY par la bande
+// (FOLLOW Speed : le lecteur qui coûte).
+static void regler_le_type(const page_t *p)
+{
+    int type = 0;
+    while (type < NB_TYPES - 1 && !(p->source >> type & 1))
+        type++;
+    poser(R_TYPE, type);
+    poser(R_PLAY_BEAT, BEAT_TEK);
+    poser(R_LOOP_FOLLOW, !strcmp(p->nom, "play_loop") ? LOOP_SPEED : LOOP_SLICES);
+    poser(R_PLAY_TEMPO, type == TYPE_LOOP ? 150 : 120);
+    if (type == TYPE_LOOP)
+    {
+        poser(R_LOOP_BARS, 0);
+        poser(R_LOOP_CUTS, 2);         // 16
+    }
 }
 
 // Deux secondes : huit coups, chacun une note en dents de scie qui s'éteint. Le son
@@ -141,10 +173,16 @@ static void entrer(void)
         regler_le_son(M.etape);
     else if (M.etape < NB_ETAPES)
     {
-        page_ouvrir(page_de(M.etape)->nom);
-        const bool coupee = !strcmp(page_de(M.etape)->nom, "synth_rec_tranches");
-        son_regler(R_SLICE_MODE, coupee ? SLICE_HITS : SLICE_OFF);
-        son_regler(R_SLICE_COUNT, 16);
+        const page_t *p = page_de(M.etape);
+        const bool coupee = !strcmp(p->nom, "synth_rec_tranches");
+        poser(R_SLICE_MODE, coupee ? SLICE_HITS : SLICE_OFF);
+        poser(R_SLICE_COUNT, 16);
+        if (d_une_prise(p))
+            regler_le_type(p);
+        page_ouvrir(p->nom);
+        // La case qui va et vient : pas TYPE, qui changerait de page.
+        if (p->cases && p->cases[0] == R_TYPE)
+            page_focus_poser(1);
     }
     else
         M.fini = true;

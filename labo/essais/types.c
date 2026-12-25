@@ -292,6 +292,9 @@ static void essai_offert(void)
     banc_titre("la case TYPE : seulement les types livrés");
     banc_demarrer();
     prendre();
+    uint32_t avant = 0;
+    for (int t = 0; t < NB_TYPES; t++)
+        avant |= (uint32_t)type_livre(t) << t;
     type_livres_poser(0);                   // comme si aucune page de type n'avait son dessin
     VERIFIER(type_livre(TYPE_NOTE) && !type_livre(TYPE_KIT) && type_dernier_livre() == TYPE_NOTE, "NOTE seul est livré");
     VERIFIER(!son_regler(R_TYPE, TYPE_KIT) && son_valeur(R_TYPE) == TYPE_NOTE && son_max(son(), R_TYPE) == TYPE_NOTE,
@@ -310,6 +313,7 @@ static void essai_offert(void)
     // La prise choisie n'est pas gardée dans le son.
     VERIFIER(son_valeur(R_NOTE_TAKE) == 0 && son()->lab[R_NOTE_TAKE - NB_PARAMS] == 0 && !son_regler(R_NOTE_TAKE, 1)
              && son_max(son(), R_NOTE_TAKE) == 0, "une seule prise : TAKES ne bouge pas");
+    type_livres_poser(avant);
 }
 
 static bool detail_egal(const detail_types_t *a, const detail_types_t *b)
