@@ -124,6 +124,48 @@ void son_nuage_poser(son_t *s, const uint8_t bloc[GRAIN_OCTETS]);
 int son_recette_ecrire(const son_t *s, uint8_t *buf, int max);     // les octets écrits, 0 si max est trop court
 bool son_recette_lire(son_t *s, const uint8_t *buf, int n);        // faux : illisible, le son n'a pas changé
 
+// Ce qu'un son garde de ses prises et que son_t ne dit pas (fiche E23,
+// modele/prise_cuite.h) : jusqu'à PRISES_MAX prises, chacune avec son réglage de
+// REC, son tempo et ses coupes retouchées. Dans son_t : la prise choisie seule.
+#define PRISES_MAX 16
+#define TRANCHES_MAX 16
+#define NB_REGLAGES_PRISE (R_REC_XFADE - R_REC_START + 1)
+
+// Des coupes posées à la main, en trames de la prise, dans l'ordre (nb d'entre
+// elles : une tranche de plus). Elles valent pour les réglages SLICES et COUNT
+// (« mode », « compte ») où elles ont été retouchées ; mode SLICE_OFF : aucune.
+typedef struct
+{
+    uint8_t mode, compte, nb;
+    uint32_t ou[TRANCHES_MAX - 1];
+} coupes_t;
+
+typedef struct
+{
+    uint32_t trames;
+    int16_t rec[NB_REGLAGES_PRISE];     // R_REC_START à R_REC_XFADE
+    uint32_t milli_bpm;                 // son tempo (0 : aucun), et les temps qu'elle dure
+    uint16_t temps;
+    coupes_t coupes;
+} detail_prise_t;
+
+typedef struct
+{
+    uint8_t nb, choisie;                // la prise que REC règle : celle de son_t
+    detail_prise_t p[PRISES_MAX];
+} detail_prises_t;
+
+// La recette 3 : la 2, le nombre de ses réglages, et le détail des prises. Elle
+// ne s'écrit que s'il y a de quoi (d non NULL : plusieurs prises, ou des coupes
+// retouchées) ; sinon, les mêmes octets que son_recette_ecrire. À la lecture,
+// d->nb vaut 0 si la recette n'en dit rien. Les trames sont celles du son
+// (son_t.prise_trames) : à la carte de les traduire si le fichier compte
+// autrement.
+#define RECETTE_VERSION_PRISES 3
+#define RECETTE_PRISES_MAX (RECETTE_MAX + 6 + PRISES_MAX * (4 + 2 * NB_REGLAGES_PRISE + 6 + 3 + 4 * (TRANCHES_MAX - 1)))
+int son_recette_ecrire_prises(const son_t *s, const detail_prises_t *d, uint8_t *buf, int max);
+bool son_recette_lire_prises(son_t *s, detail_prises_t *d, const uint8_t *buf, int n);
+
 // Le son en cours
 
 const son_t *son(void);
@@ -143,6 +185,15 @@ void son_garder_play(son_t *s);
 // reste comme il est réglé, quoi que dise « s ». Le moteur le reçoit entier, l'historique repart (« quoi » : sa première ligne, par
 // exemple « Pad chaud loaded »), le son n'est plus « EDITED ».
 void son_charger(const son_t *s, const char *quoi);
+// Le même son, une autre prise choisie, ajoutée ou ôtée (prise_cuite.c) :
+// l'historique repart, puisqu'il ne sait revenir qu'avec la même prise, mais ce qui
+// n'était pas enregistré ne l'est toujours pas. « altere » : ce geste-là change
+// aussi le son (une prise de plus, de moins).
+void son_changer_de_prise(const son_t *s, const char *quoi, bool altere);
+// Quelque chose du son a changé qui n'est pas un réglage (une coupe, une prise) :
+// il est « EDITED », et la question avant de perdre se pose, jusqu'à ce qu'il soit
+// enregistré.
+void son_alterer(void);
 // Le remettre tel qu'il était (l'historique qui revient en arrière) : le
 // moteur le reçoit, l'historique n'en sait rien.
 void son_remettre(const son_t *s);

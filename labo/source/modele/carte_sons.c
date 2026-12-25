@@ -25,7 +25,7 @@
 #include "moteur/rendu_sample.h"
 
 #define CHEMIN_MAX 128
-#define RECETTE_LUE_MAX 512
+#define RECETTE_LUE_MAX 2304        // la plus longue, seize prises aux coupes retouchées : RECETTE_PRISES_MAX, et la suite
 // À la suite de la recette du modèle, ce que la carte y ajoute :
 //   N octets    le patch d'origine d'un sample rendu (dans l'ordre des P_…)
 //   1 octet     N : 0 quand le patch du fichier est déjà celui du son
@@ -38,6 +38,7 @@
 #define FIN_OCTETS (1 + NOM_MAX + 4)
 #define SUITE_MAX (NB_PARAMS + FIN_OCTETS)
 static const char MARQUE_SUITE[4] = { 'F', 'R', 'M', '1' };
+_Static_assert(RECETTE_PRISES_MAX + SUITE_MAX <= RECETTE_LUE_MAX, "la plus longue recette se relit");
 
 static bool prete;
 static char dossier[64], dossier_sons[96], dossier_projets[96], racine[32];
@@ -360,6 +361,35 @@ static void recette_trames(uint8_t *recette, uint32_t trames)
         recette[4 + i] = (uint8_t)(trames >> (8 * i));
 }
 
+// Les prises d'un son (fiche E23) : dès qu'il en a plusieurs, ou des coupes
+// retouchées, la recette 3 en garde le détail (son.h) et chacune a son « PRnn » (une
+// seule prise reste écrite comme avant : « PRIS » si elle s'y dit). Le détail compte
+// en trames du fichier ; ces deux fonctions passent d'un compte à l'autre.
+static detail_prises_t detail;
+
+static void detail_en(detail_prise_t *p, uint32_t trames)
+{
+    for (int k = 0; k < p->coupes.nb && p->trames != trames; k++)
+        p->coupes.ou[k] = p->trames < trames ? p->coupes.ou[k] * 2 : p->coupes.ou[k] / 2;
+    p->trames = trames;
+}
+
+static void ecrire_prises(fson_son_t *f)
+{
+    for (int i = 0; i < detail.nb; i++)
+    {
+        uint32_t trames, frequence;
+        const int16_t *ech = prises_a_ecrire(i, &trames, &frequence);
+        detail_en(&detail.p[i], trames);
+        if (detail.nb < 2)
+            return;
+        f->prises[i] = (fson_prise_t){ .frequence = (uint16_t)frequence, .trames = trames };
+        f->prises_ech[i] = ech;
+    }
+    f->prise = NULL;                    // « PR01 » dit déjà la première
+    f->prise_trames = 0;
+}
+
 bool carte_enregistrer_dans(const son_t *s, const char *cible)
 {
     int quoi = carte_ecriture(s);
@@ -372,7 +402,7 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
 
     static patch_t patch;
     static fson_sample_t sample;
-    static uint8_t recette[RECETTE_MAX + SUITE_MAX];
+    static uint8_t recette[RECETTE_PRISES_MAX + SUITE_MAX];
     fson_son_t f = { .nom = s->nom, .patch = &patch };
     // Un sample rendu va avec son patch neutre : il porte déjà le reste.
     patch = quoi == ECRIRE_SAMPLE ? *rendu_patch() : s->patch;
@@ -415,9 +445,13 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
             f.prises[0] = (fson_prise_t){ .frequence = (uint16_t)frequence, .trames = trames };
             f.prises_ech[0] = ech;
         }
-        if (smp && prise_tempo(&tempo.milli_bpm, &tempo.temps))
+        // (Celui de plusieurs prises ne vaudrait pas pour toutes : la recette le garde.)
+        if (smp && prises_nb(s) < 2 && prise_tempo(&tempo.milli_bpm, &tempo.temps))
             f.tempo = &tempo;
     }
+    const bool en_detail = s->source == SOURCE_PRISE && prises_detail(s, &detail);
+    if (en_detail)
+        ecrire_prises(&f);
     // Le nuage de la prise (« GRAI ») : TakoTakt DS joue alors le sample par
     // grains, sans rien régler. Un rendu d'une machine forte a déjà le nuage
     // dans ses échantillons : TakoTakt DS ne le refait pas.
@@ -435,7 +469,7 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
     const char *depart = historique_son_depart()->nom;
     snprintf(origine, NOM_MAX, "%s",
              !strcmp(depart, memo.nom) && !strcmp(s->nom, memo.nom) && memo.origine[0] ? memo.origine : depart);
-    int n = son_recette_ecrire(s, recette, RECETTE_MAX);
+    int n = son_recette_ecrire_prises(s, en_detail ? &detail : NULL, recette, RECETTE_PRISES_MAX);
     if (n <= 0)
         return false;
     if (trames)
@@ -485,6 +519,32 @@ static uint32_t prise_du_fichier(const fson_lecteur_t *l, uint32_t *frequence)
     return l->prise_trames ? l->prise_trames : l->prises[0].trames;
 }
 
+// Celles d'un son dont la recette dit le détail ; faux : rien n'a changé.
+static bool lire_prises(const fson_lecteur_t *l)
+{
+    prises_lire_debut();
+    for (int i = 0; i < detail.nb; i++)
+    {
+        // Une seule prise est là où elle a toujours été : « PRIS », sinon « PR01 ».
+        const bool pris = detail.nb == 1 && l->prise_trames;
+        const uint32_t trames = pris ? l->prise_trames : l->prises[i].trames;
+        const uint32_t frequence = pris ? FSON_FREQ_BASSE : l->prises[i].frequence;
+        if (!trames || trames != detail.p[i].trames)
+            return prises_lire_oublier(), false;
+        int16_t *place = prises_lire_place(i, trames, frequence);
+        if (!place)
+        {
+            trop_longue = prise_trames_ici(trames, frequence) >= prise_gardee_min();
+            return prises_lire_oublier(), false;
+        }
+        if ((pris ? fson_lire_prise(l, place, trames) : fson_lire_prise_n(l, i, place, trames)) != FSON_OK)
+            return prises_lire_oublier(), false;
+        detail_en(&detail.p[i], prise_trames_ici(trames, frequence));
+    }
+    trop_longue = !prises_lire_fin(&detail);        // la mémoire a manqué
+    return !trop_longue;
+}
+
 static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
 {
     static uint8_t buf[RECETTE_LUE_MAX];
@@ -492,6 +552,7 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
     uint32_t frequence;
     const uint32_t trames = prise_du_fichier(l, &frequence);
     son_t lu;
+    detail.nb = 0;
     son_init(&lu);
     memcpy(lu.nom, l->entete.nom, NOM_MAX);
     lu.nom[NOM_MAX - 1] = 0;
@@ -509,14 +570,18 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
             lu.patch.p[i] = patch[i];       // son_borner les remet dans leurs bornes
         // La prise, comptée à la fréquence d'ici : START, END et LOOP AT s'y
         // bornent. Trop longue pour cette machine, le son ne s'ouvre pas.
-        if (n >= 8 && buf[3] == SOURCE_PRISE && trames)
+        // (Une recette 3 : elles se comptent plus bas, d'après le détail.)
+        const bool en_detail = n >= 8 && buf[2] == RECETTE_VERSION_PRISES && buf[3] == SOURCE_PRISE;
+        if (en_detail)
+            recette_trames(buf, prise_gardee_max());
+        else if (n >= 8 && buf[3] == SOURCE_PRISE && trames)
         {
             trop_longue = prise_trames_ici(trames, frequence) > prise_gardee_max();
             if (trop_longue)
                 return false;
             recette_trames(buf, prise_trames_ici(trames, frequence));
         }
-        if (!son_recette_lire(&lu, buf, (int)n))
+        if (!son_recette_lire_prises(&lu, &detail, buf, (int)n))
             return false;
     }
     else
@@ -533,7 +598,13 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
         if (grain[G_LECTURE] != LECTURE_TRAIT)
             son_nuage_poser(&lu, grain);
     }
-    if (lu.source == SOURCE_PRISE)
+    if (lu.source == SOURCE_PRISE && detail.nb)
+    {
+        if (fson_verifier(l, tampon, sizeof(tampon)) != FSON_OK || !lire_prises(l))
+            return false;
+        lu.prise_trames = detail.p[detail.choisie].trames;
+    }
+    else if (lu.source == SOURCE_PRISE)
     {
         // Tout est vérifié avant d'écrire sur la prise d'avant.
         if (prise_trames_ici(trames, frequence) < prise_gardee_min() || fson_verifier(l, tampon, sizeof(tampon)) != FSON_OK)

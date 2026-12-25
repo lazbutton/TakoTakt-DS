@@ -16,16 +16,25 @@
 // Sur une machine forte, les deux tampons changent avec la prise (reserver). Ce
 // que le synthé lit ne se rend qu'une fois qu'il lit autre chose : « gardee »
 // quand la neuve est posée, « jouee » à la fin de la cuisson.
+//
+// Un son à plusieurs prises (fiche E23) : tout ce qui précède est à celle qu'on
+// règle. Les autres dorment dans « prises », chacune cuite à part (endormir) à la
+// longueur qui se joue : la même coupe, le même fondu, les mêmes échantillons, à
+// l'octet. Le sample les rassemble (donner). Ce qu'une prise libère attend la
+// cuisson suivante pour être rendu (jeter) : d'ici là, le synthé le lit.
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "coeur/fichier_son.h"
 #include "coeur/synthe_interne.h"
+#include "modele/historique.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
 #include "moteur/moteur.h"
+#include "moteur/rendu_sample.h"
 
 // En trames : celles de la DS, le double à 32 kHz (fois).
 static inline uint32_t fois(void) { return prise_freq() / PRISE_FREQ; }
@@ -77,6 +86,43 @@ static sample_t sample;
 static bool sample_la;
 static bool lit_gardee;                     // il lit « gardee », pas « jouee »
 
+static uint32_t boucle_cuite;               // de cette prise, retour compris
+
+// Les prises du son. Celle qu'on règle n'a ici que ses coupes et ses traits.
+typedef struct
+{
+    int16_t *pcm;
+    uint32_t nb;
+    bool de_16k;
+    int16_t *moitie;
+    fson_tempo_t tempo;
+    int16_t rec[NB_REGLAGES_PRISE];
+    coupes_t coupes;
+    uint8_t petits[PRISE_PETITS];
+    int16_t *cuit;                          // ce qu'on en joue ; NULL : la prise même
+    sample_zone_t zone;
+} dormeuse_t;
+static dormeuse_t prises[PRISES_MAX];
+static int nb_prises, choisie;
+
+// Ce que dit le sample donné : de quelle prise est chaque zone, ou les bords de ses
+// tranches (nb_tranches à 0 : aucune).
+static uint8_t zone_prise[SAMPLE_ZONES_MAX];
+static uint32_t bords_cuits[TRANCHES_MAX + 1];
+static int nb_tranches;
+
+// Les attaques de la prise gardée, dans l'ordre, cherchées à la première demande.
+#define ATTAQUES_MAX (PRISE_TRAMES_PLACE / (PRISE_FREQ / 1000 * FOIS_MAX * 20) + 1)     // une toutes les 20 ms
+static struct
+{
+    uint32_t ou, force;
+} attaques[ATTAQUES_MAX];
+static int nb_attaques;
+static bool attaques_la;
+
+_Static_assert(PRISES_MAX <= SAMPLE_ZONES_MAX && TRANCHES_MAX <= SAMPLE_ZONES_MAX, "une zone par prise, par tranche");
+_Static_assert(PRISES_MAX == FSON_PRISES_MAX, "« PR01 » à « PR16 »");
+
 // La boucle proposée par la prise, en centièmes de seconde (voir proposer).
 static struct
 {
@@ -113,6 +159,34 @@ static void rendre(int16_t *p)
         free(p);
 }
 
+static void sans_sample(void)
+{
+    sample_la = false;
+    labo_sample(NULL);
+}
+
+// Ce que le synthé lit peut-être encore : rendu une fois qu'il lit autre chose.
+static int16_t *jetes[4 * PRISES_MAX];
+static int nb_jetes;
+
+static void vider_jetes(void)
+{
+    while (nb_jetes)
+        rendre(jetes[--nb_jetes]);
+}
+
+static void jeter(int16_t *p)
+{
+    if (!p)
+        return;
+    if (nb_jetes == (int)(sizeof(jetes) / sizeof(jetes[0])))
+    {
+        sans_sample();                      // personne n'a recuit depuis longtemps
+        vider_jetes();
+    }
+    jetes[nb_jetes++] = p;
+}
+
 // ---------------------------------------------------------------------------
 // La prise gardée
 
@@ -132,6 +206,7 @@ static int centiemes_de(uint32_t trame)
 static void dessiner_traits(void)
 {
     memset(traits, 0, sizeof(traits));
+    memset(prises[choisie].petits, 0, PRISE_PETITS);
     if (!gardee_nb)
         return;
     for (uint32_t i = 0; i < PRISE_TRAITS; i++)
@@ -139,9 +214,55 @@ static void dessiner_traits(void)
         uint32_t de = i * gardee_nb / PRISE_TRAITS, a = (i + 1) * gardee_nb / PRISE_TRAITS;
         if (a > de)
             prise_barres(gardee + de, a - de, &traits[i], 1);
+        uint8_t *petit = &prises[choisie].petits[i * PRISE_PETITS / PRISE_TRAITS];
+        if (traits[i] > *petit)
+            *petit = traits[i];
         if (i % 8 == 7)
             souffler();
     }
+}
+
+// La place d'une prise qui remplace la gardée. (Sur la DS, son tampon fixe est
+// parfois à une prise qui dort.)
+static bool ds_dort(void)
+{
+    for (int i = 0; i < nb_prises; i++)
+        if (i != choisie && prises[i].pcm == gardee_ds)
+            return true;
+    return false;
+}
+
+static int16_t *place_neuve(uint32_t nb)
+{
+    if (nb > prise_gardee_max())
+        return NULL;
+    if (neuve != gardee)
+        rendre(neuve);
+    neuve = ds_dort() ? malloc((nb ? nb : 1) * sizeof(int16_t)) : reserver(nb, gardee_ds, GARDEE_MAX);
+    if (neuve == gardee)
+        jouee_prete = false;                // la DS : elle s'écrit par-dessus celle d'avant
+    return neuve;
+}
+
+static void vider_dormeuse(dormeuse_t *d)
+{
+    jeter(d->pcm);
+    jeter(d->cuit);
+    free(d->moitie);
+    memset(d, 0, sizeof(*d));
+}
+
+// Il ne reste que la prise qu'on règle, au premier rang.
+static void vider_autres(void)
+{
+    const dormeuse_t celle = prises[choisie];
+    for (int i = 0; i < nb_prises; i++)
+        if (i != choisie)
+            vider_dormeuse(&prises[i]);
+    memset(prises, 0, sizeof(prises));
+    prises[0] = celle;
+    choisie = 0;
+    nb_prises = nb_prises ? 1 : 0;
 }
 
 void (*prise_changee)(void);
@@ -160,28 +281,27 @@ int16_t *prise_place(void)
 
 int16_t *prise_neuve(uint32_t nb)
 {
-    if (nb > prise_gardee_max())
-        return NULL;
-    if (neuve != gardee)
-        rendre(neuve);
-    neuve = reserver(nb, gardee_ds, GARDEE_MAX);
-    if (neuve == gardee)
-        jouee_prete = false;                // la DS : elle s'écrit par-dessus celle d'avant
-    return neuve;
+    if (nb <= prise_gardee_max() && !labo_est_forte() && ds_dort())
+    {
+        // La DS : son tampon fixe va s'écrire, la prise qui y dort s'en va, et les
+        // autres avec elle.
+        sans_sample();
+        vider_autres();
+    }
+    return place_neuve(nb);
 }
 
 static void donner(const coupe_t *c, const int16_t *prise, uint32_t boucle, const son_t *s, bool change);
 
-void prise_posee(uint32_t nb)
+// La prise neuve devient la gardée, au rang de celle qu'on règle.
+static void poser_neuve(uint32_t nb)
 {
     jouee_prete = false;
+    attaques_la = false;
     if (neuve && neuve != gardee)
     {
         if (lit_gardee && sample_la)
-        {
-            sample_la = false;              // rien ne lit plus ce qu'on rend
-            labo_sample(NULL);
-        }
+            sans_sample();                  // rien ne lit plus ce qu'on rend
         rendre(gardee);
         gardee = neuve;
     }
@@ -196,6 +316,14 @@ void prise_posee(uint32_t nb)
     version++;
     if (prise_changee)
         prise_changee();
+}
+
+void prise_posee(uint32_t nb)
+{
+    vider_autres();
+    memset(&prises[0], 0, sizeof(prises[0]));
+    poser_neuve(nb);
+    nb_prises = gardee_nb ? 1 : 0;
 }
 
 uint32_t prise_trames_ici(uint32_t trames, uint32_t frequence)
@@ -283,7 +411,7 @@ bool prise_remplacer(const int16_t *pcm, uint32_t nb)
 {
     if (!prise_de(son()) || nb < prise_gardee_min())
         return false;
-    int16_t *place = prise_neuve(nb);
+    int16_t *place = place_neuve(nb);
     if (!place)
         return false;
     for (uint32_t i = 0; i < nb; i += MORCEAU)
@@ -292,7 +420,12 @@ bool prise_remplacer(const int16_t *pcm, uint32_t nb)
         souffler();
     }
     const fson_tempo_t t = tempo;
-    prise_posee(nb);
+    // Les coupes posées à la main suivent : étirée, la prise garde ses coups dessous.
+    const uint32_t avant = gardee_nb;
+    coupes_t *c = &prises[choisie].coupes;
+    for (int i = 0; i < c->nb; i++)
+        c->ou[i] = (uint32_t)(((uint64_t)c->ou[i] * nb + avant / 2) / avant);
+    poser_neuve(nb);
     tempo = t;
     son_t s = *son();
     // START d'abord : une fin plus courte que lui le tiendrait au-delà de la prise.
@@ -341,24 +474,30 @@ const uint8_t *prise_traits(void)
     return traits;
 }
 
-bool prise_garder(const prise_t *p, son_t *s)
+// Ce qu'on garde d'une prise du micro : nb trames depuis « de ». Trop longue, c'est
+// son début qui part, tant qu'il est coupé. Faux : trop courte.
+static bool a_garder(const prise_t *p, uint32_t *de, uint32_t *nb)
 {
     const uint32_t max = prise_gardee_max();
     if (p->nb < prise_gardee_min() || p->fin <= p->debut)
         return false;
-    // Trop longue : c'est son début qui part, tant qu'il est coupé.
-    uint32_t de = p->nb > max ? umin(p->debut, p->nb - max) : 0;
-    uint32_t nb = umin(p->nb - de, max);
-    int16_t *place = prise_neuve(nb);
-    if (!place)
-        return false;
+    *de = p->nb > max ? umin(p->debut, p->nb - max) : 0;
+    *nb = umin(p->nb - *de, max);
+    return true;
+}
+
+static void copier(int16_t *place, const int16_t *pcm, uint32_t nb)
+{
     for (uint32_t i = 0; i < nb; i += MORCEAU)
     {
-        memcpy(place + i, p->pcm + de + i, umin(MORCEAU, nb - i) * sizeof(int16_t));
+        memcpy(place + i, pcm + i, umin(MORCEAU, nb - i) * sizeof(int16_t));
         souffler();
     }
-    prise_posee(nb);
+}
 
+// Les réglages de REC que propose la prise posée.
+static void proposer(const prise_t *p, son_t *s, uint32_t de, uint32_t nb)
+{
     s->source = SOURCE_PRISE;
     s->prise_trames = nb;
     // Tout le découpage repart : une borne d'avant ne doit pas retenir la nouvelle.
@@ -393,6 +532,17 @@ bool prise_garder(const prise_t *p, son_t *s)
     }
     son_ecrire(s, R_REC_LOOP, boucle && note ? REC_LOOP_ON : REC_LOOP_OFF);
     son_borner(s);
+}
+
+bool prise_garder(const prise_t *p, son_t *s)
+{
+    uint32_t de, nb;
+    int16_t *place = a_garder(p, &de, &nb) ? prise_neuve(nb) : NULL;
+    if (!place)
+        return false;
+    copier(place, p->pcm + de, nb);
+    prise_posee(nb);
+    proposer(p, s, de, nb);
     return true;
 }
 
@@ -401,15 +551,26 @@ bool prise_garder(const prise_t *p, son_t *s)
 
 // Un morceau de la prise dans le sens où on la joue, silence avant et après :
 // n trames à partir de « de », qui peut être négatif.
-static void prelever(bool envers, int32_t de, uint32_t n, int16_t *sortie)
+typedef struct
 {
-    const int32_t nb = (int32_t)gardee_nb;
+    const int16_t *pcm;
+    uint32_t nb;
+} matiere_t;
+
+static matiere_t celle_ci(void)
+{
+    return (matiere_t){ gardee, gardee_nb };
+}
+
+static void prelever(matiere_t m, bool envers, int32_t de, uint32_t n, int16_t *sortie)
+{
+    const int32_t nb = (int32_t)m.nb;
     for (uint32_t i = 0; i < n; i++)
     {
         int32_t k = de + (int32_t)i;
         if (envers)
             k = nb - 1 - k;
-        sortie[i] = k >= 0 && k < nb ? gardee[k] : 0;
+        sortie[i] = k >= 0 && k < nb ? m.pcm[k] : 0;
     }
 }
 
@@ -431,13 +592,13 @@ static float note_de(const int16_t *fin, const int16_t *ici, uint32_t n, uint32_
     return (float)ab / sqrtf(fa * fb) - 0.3f * (1.0f - (fa < fb ? fa / fb : fb / fa));
 }
 
-static uint32_t caler(const coupe_t *c, uint32_t bas, uint32_t haut)
+static uint32_t caler(matiere_t m, const coupe_t *c, uint32_t bas, uint32_t haut)
 {
     static int16_t fin[COMPARE_MAX * FOIS_MAX], autour[(COMPARE_MAX + 2 * CALAGE) * FOIS_MAX + 1];
     const uint32_t k = fois(), pas = 4 * k;
     uint32_t n = umin(umax(c->fondu, COMPARE_MIN * k), COMPARE_MAX * k);
-    prelever(c->envers, (int32_t)c->fin - (int32_t)n, n, fin);
-    prelever(c->envers, (int32_t)bas - (int32_t)n, n + (haut - bas), autour);
+    prelever(m, c->envers, (int32_t)c->fin - (int32_t)n, n, fin);
+    prelever(m, c->envers, (int32_t)bas - (int32_t)n, n + (haut - bas), autour);
     uint32_t choix = c->reprise - bas;
     float mieux = -10.0f;
     for (uint32_t d = 0; d <= haut - bas; d += pas)
@@ -465,19 +626,20 @@ static uint32_t caler(const coupe_t *c, uint32_t bas, uint32_t haut)
     return bas + choix;
 }
 
-static void couper(const son_t *s, coupe_t *c)
+// « tranches » : la coupe entière, sans boucle ; ce sont ses tranches qui se jouent.
+static void couper(matiere_t m, const son_t *s, bool tranches, coupe_t *c)
 {
     memset(c, 0, sizeof(*c));
     // LOOP AT entre START et END, comme son_borner le remettrait.
     int at = borner(son_lire(s, R_REC_LOOP_AT), son_min(s, R_REC_LOOP_AT), son_max(s, R_REC_LOOP_AT));
-    uint32_t fin = umin(umax(trame_de(son_lire(s, R_REC_END)), 1), gardee_nb);
+    uint32_t fin = umin(umax(trame_de(son_lire(s, R_REC_END)), 1), m.nb);
     uint32_t debut = umin(trame_de(son_lire(s, R_REC_START)), fin - 1);
     uint32_t reprise = borner((int)trame_de(at), (int)debut, (int)fin);
     c->envers = son_lire(s, R_REC_REVERSE) != 0;
-    c->boucle = (uint8_t)son_lire(s, R_REC_LOOP);
-    c->debut = c->envers ? gardee_nb - fin : debut;
-    c->fin = c->envers ? gardee_nb - debut : fin;
-    c->reprise = c->envers ? gardee_nb - reprise : reprise;
+    c->boucle = tranches ? REC_LOOP_OFF : (uint8_t)son_lire(s, R_REC_LOOP);
+    c->debut = c->envers ? m.nb - fin : debut;
+    c->fin = c->envers ? m.nb - debut : fin;
+    c->reprise = c->envers ? m.nb - reprise : reprise;
     // Trop court pour boucler sans bourdonner : une boucle d'un centième au moins.
     uint32_t mini = umin(BOUCLE_MIN, c->fin - c->debut);
     if (c->boucle == REC_LOOP_PING && mini < 3)
@@ -494,12 +656,216 @@ static void couper(const son_t *s, coupe_t *c)
     const uint32_t calage = CALAGE * fois();
     uint32_t bas = c->reprise > c->debut + calage ? c->reprise - calage : c->debut;
     uint32_t haut = umin(c->reprise + calage, c->fin - mini);
-    c->reprise = caler(c, bas, haut);
+    c->reprise = caler(m, c, bas, haut);
     c->fondu = umin(c->fondu, c->fin - c->reprise);
 }
 
 // ---------------------------------------------------------------------------
+// Les tranches
+
+// Une tranche plus courte qu'un centième de seconde ne serait qu'un clic.
+static inline uint32_t tranche_min(void) { return prise_freq() / 100; }
+
+static bool en_tranches(const son_t *s) { return son_lire(s, R_SLICE_MODE) != SLICE_OFF; }
+
+// Les attaques : le niveau des 12 ms qui viennent, contre celui des 24 qui
+// précèdent, à chaque milliseconde ; là où il monte le plus, et d'au moins la
+// moitié, un coup commence. Le niveau compte aussi, et plus fort, les différences
+// entre trames voisines : une charley sur la queue d'une caisse s'y voit. La place
+// se cherche ensuite à la trame, puis recule là où l'onde est au plus près de zéro.
+#define APRES 12
+#define AVANT 24
+#define ECART 20
+
+static inline uint32_t force_de(const int16_t *x, uint32_t i, uint32_t saut)
+{
+    int32_t d = i >= saut ? x[i] - x[i - saut] : x[i];
+    return (uint32_t)(abs(x[i]) + 4 * abs(d));
+}
+
+// Où commence le coup annoncé à la trame « vers ».
+static uint32_t debut_du_coup(uint32_t vers)
+{
+    const uint32_t ms = prise_freq() / 1000, saut = fois();
+    uint32_t de = vers > 6 * ms ? vers - 6 * ms : 0, a = umin(vers + 14 * ms, gardee_nb);
+    uint32_t avant = 0, haut = 0, i;
+    for (i = de > 10 * ms ? de - 10 * ms : 0; i < de; i++)
+        avant = umax(avant, force_de(gardee, i, saut));
+    for (i = vers > 3 * ms ? vers - 3 * ms : 0; i < a; i++)
+        haut = umax(haut, force_de(gardee, i, saut));
+    if (haut <= avant)
+        return vers;
+    const uint32_t seuil = avant + (haut - avant) / 8;
+    for (i = de; i < a && force_de(gardee, i, saut) < seuil; i++)
+        ;
+    uint32_t mieux = i;
+    for (uint32_t k = i > ms ? i - ms : 0; k <= i && k < gardee_nb; k++)
+        if (abs(gardee[k]) < abs(gardee[mieux]))
+            mieux = k;
+    return mieux;
+}
+
+static void chercher_attaques(void)
+{
+    attaques_la = true;
+    nb_attaques = 0;
+    const uint32_t ms = prise_freq() / 1000, saut = fois();
+    const int32_t n = (int32_t)(gardee_nb / ms);
+    if (n < 2 * AVANT)
+        return;
+    // Le niveau de chaque milliseconde, puis sa montée. Sans mémoire : pas d'attaques.
+    uint32_t *niveau = malloc(2 * (size_t)n * sizeof(uint32_t));
+    if (!niveau)
+        return;
+    int32_t *montee = (int32_t *)(niveau + n);
+    for (int32_t k = 0; k < n; k++)
+    {
+        uint32_t somme = 0;
+        for (uint32_t i = 0; i < ms; i++)
+            somme += force_de(gardee, (uint32_t)k * ms + i, saut);
+        niveau[k] = somme / ms;
+        if (k % 256 == 255)
+            souffler();
+    }
+    uint32_t plus_haut = 0, avant = 0, apres = 0;
+    for (int32_t k = 0; k < APRES; k++)
+        apres += niveau[k];
+    for (int32_t k = 0; k < n; k++)
+    {
+        plus_haut = umax(plus_haut, apres / APRES);
+        montee[k] = (int32_t)(apres / APRES) - (int32_t)(avant / AVANT);
+        if (5 * (apres / APRES) < 8 * (avant / AVANT))
+            montee[k] = 0;                  // moins de la moitié en plus
+        avant += niveau[k] - (k >= AVANT ? niveau[k - AVANT] : 0);
+        apres -= niveau[k];
+        apres += k + APRES < n ? niveau[k + APRES] : 0;
+    }
+    souffler();
+    const int32_t seuil = (int32_t)(plus_haut / 40) + 1;
+    for (int32_t k = 0; k < n && nb_attaques < ATTAQUES_MAX; k++)
+    {
+        if (montee[k] < seuil)
+            continue;
+        bool sommet = true;
+        for (int32_t j = k > ECART ? k - ECART : 0; sommet && j <= k + ECART && j < n; j++)
+            sommet = j < k ? montee[j] < montee[k] : montee[j] <= montee[k];
+        if (!sommet)
+            continue;
+        attaques[nb_attaques].ou = debut_du_coup((uint32_t)k * ms);
+        attaques[nb_attaques++].force = (uint32_t)montee[k];
+        k += ECART;
+        souffler();
+    }
+    free(niveau);
+}
+
+// Les coupes de la main tiennent-elles ici : dans l'ordre, chacune à sa distance.
+static bool retouches_valides(const son_t *s, uint32_t de, uint32_t a)
+{
+    const coupes_t *c = &prises[choisie].coupes;
+    if (c->mode == SLICE_OFF || !c->nb || c->mode != son_lire(s, R_SLICE_MODE) || c->compte != son_lire(s, R_SLICE_COUNT))
+        return false;
+    uint32_t avant = de;
+    for (int i = 0; i < c->nb; i++)
+    {
+        if (c->ou[i] < avant + tranche_min())
+            return false;
+        avant = c->ou[i];
+    }
+    return avant + tranche_min() <= a;
+}
+
+// Les bords des tranches de la prise gardée entre deux trames ; rend leur nombre.
+static int trancher(const son_t *s, uint32_t de, uint32_t a, uint32_t bords[TRANCHES_MAX + 1])
+{
+    int n = 1;
+    bords[0] = de;
+    const int voulues = son_lire(s, R_SLICE_COUNT);
+    if (retouches_valides(s, de, a))
+    {
+        const coupes_t *c = &prises[choisie].coupes;
+        for (int i = 0; i < c->nb; i++)
+            bords[n++] = c->ou[i];
+    }
+    else if (son_lire(s, R_SLICE_MODE) == SLICE_EQUAL)
+    {
+        int parts = borner((int)((a - de) / tranche_min()), 1, voulues);
+        for (; n < parts; n++)
+            bords[n] = de + (uint32_t)((uint64_t)(a - de) * (uint32_t)n / (uint32_t)parts);
+    }
+    else if (son_lire(s, R_SLICE_MODE) == SLICE_HITS)
+    {
+        if (!attaques_la)
+            chercher_attaques();
+        // Les plus fortes d'abord, chacune à sa place. (Un coup au ras de START est
+        // celui de la première tranche.)
+        while (n < voulues)
+        {
+            int mieux = -1;
+            for (int i = 0; i < nb_attaques; i++)
+            {
+                const uint32_t ou = attaques[i].ou;
+                if (ou < de + 3 * tranche_min() || ou + tranche_min() > a
+                    || (mieux >= 0 && attaques[i].force <= attaques[mieux].force))
+                    continue;
+                bool prise = false;
+                for (int k = 1; k < n && !prise; k++)
+                    prise = ou < bords[k] + tranche_min() && bords[k] < ou + tranche_min();
+                if (!prise)
+                    mieux = i;
+            }
+            if (mieux < 0)
+                break;
+            int k = n++;
+            for (; k > 1 && bords[k - 1] > attaques[mieux].ou; k--)
+                bords[k] = bords[k - 1];
+            bords[k] = attaques[mieux].ou;
+        }
+    }
+    bords[n] = a;
+    return n;
+}
+
+static int premiere_note(const son_t *s, int n)
+{
+    return borner(son_lire(s, R_REC_ROOT), 0, 128 - n);
+}
+
+// ---------------------------------------------------------------------------
 // La cuisson
+
+// La prise choisie au milieu des autres : par hauteur, chacune jusqu'à mi-chemin de la
+// suivante ; en kit, chacune sur sa touche.
+static void rassembler(sample_t *s, const sample_zone_t *celle, bool kit)
+{
+    s->nb_zones = 0;
+    for (int i = 0; i < nb_prises; i++)
+    {
+        sample_zone_t z = i == choisie ? *celle : prises[i].zone;
+        int k = s->nb_zones++;
+        if (kit)
+        {
+            z.racine = z.derniere = (uint8_t)(KIT_NOTE + i);
+            z.centiemes = 0;
+        }
+        else
+        {
+            for (; k > 0 && 100 * s->zones[k - 1].racine + s->zones[k - 1].centiemes > 100 * z.racine + z.centiemes; k--)
+            {
+                s->zones[k] = s->zones[k - 1];
+                zone_prise[k] = zone_prise[k - 1];
+            }
+        }
+        s->zones[k] = z;
+        zone_prise[k] = (uint8_t)i;
+    }
+    for (int k = 0; !kit && k + 1 < s->nb_zones; k++)
+    {
+        const sample_zone_t *a = &s->zones[k], *b = a + 1;
+        s->zones[k].derniere = (uint8_t)borner((100 * (a->racine + b->racine) + a->centiemes + b->centiemes) / 200, 0, 127);
+    }
+    s->zones[s->nb_zones - 1].derniere = 127;
+}
 
 // « change » : le synthé a peut-être lu autre chose, ou ces échantillons ont
 // changé. Sinon, le même sample ne se redonne pas : ses notes y feraient un
@@ -517,6 +883,27 @@ static void donner(const coupe_t *c, const int16_t *prise, uint32_t boucle, cons
     neuf.zones[0].racine = (uint8_t)borner(son_lire(s, R_REC_ROOT), 0, 127);
     neuf.zones[0].centiemes = (int8_t)borner(son_lire(s, R_REC_FINE), -SAMPLE_CENTIEMES_MAX, SAMPLE_CENTIEMES_MAX);
     neuf.zones[0].derniere = 127;
+    boucle_cuite = boucle;
+    memset(zone_prise, 0, sizeof(zone_prise));
+    nb_tranches = 0;
+    if (en_tranches(s))
+    {
+        const uint32_t de = c->envers ? gardee_nb - c->fin : c->debut, a = c->envers ? gardee_nb - c->debut : c->fin;
+        const int n = nb_tranches = trancher(s, de, a, bords_cuits);
+        neuf.nb_zones = (uint8_t)n;
+        for (int k = 0; k < n; k++)
+        {
+            neuf.zones[k] = (sample_zone_t){ .ech = prise + (c->envers ? gardee_nb - bords_cuits[k + 1] : bords_cuits[k]),
+                                             .tete = bords_cuits[k + 1] - bords_cuits[k],
+                                             .racine = (uint8_t)(premiere_note(s, n) + k) };
+            neuf.zones[k].derniere = k == n - 1 ? 127 : neuf.zones[k].racine;
+        }
+    }
+    else if (nb_prises > 1)
+    {
+        const sample_zone_t celle = neuf.zones[0];
+        rassembler(&neuf, &celle, son_lire(s, R_TAKES_LAYOUT) == TAKES_KIT);
+    }
     if (!change && sample_la && !memcmp(&neuf, &sample, sizeof(neuf)))
         return;
     sample = neuf;
@@ -563,29 +950,32 @@ static void retourner(bool envers, uint32_t de, uint32_t a)
         fin[i] = fin[-2 - (int32_t)i];
 }
 
+// Les trames du fondu, à part, d'après la prise intacte : celles d'avant la reprise,
+// puis celles d'avant la fin, qu'il remplace. À lire à couture + c->fondu.
+static int16_t couture[2 * FONDU_MAX];
+static void coudre(matiere_t m, const coupe_t *c)
+{
+    souffler();
+    prise_boucle_t b = { .debut = c->fondu, .fin = 2 * c->fondu, .fondu = c->fondu };
+    prelever(m, c->envers, (int32_t)c->reprise - (int32_t)c->fondu, c->fondu, couture);
+    prelever(m, c->envers, (int32_t)c->fin - (int32_t)c->fondu, c->fondu, couture + c->fondu);
+    prise_fondre(couture, &b, couture + c->fondu);
+    souffler();
+}
+
 static void cuire(const son_t *s, bool arrive)
 {
-    static int16_t couture[2 * FONDU_MAX];
     coupe_t c;
-    couper(s, &c);
+    couper(celle_ci(), s, en_tranches(s), &c);
     if (jouee_prete && !memcmp(&c, &cuite, sizeof(c)))
     {
         // Rien à recuire : la racine, ses centièmes, un autre son sur la même coupe.
-        donner(&c, jouee, sample.zones[0].boucle, s, arrive);
+        donner(&c, jouee, boucle_cuite, s, arrive);
         return;
     }
 
-    // Le fondu, à part, d'après la prise intacte : les trames d'avant la
-    // reprise, puis celles d'avant la fin, qu'il remplace.
     if (c.fondu)
-    {
-        souffler();
-        prise_boucle_t b = { .debut = c.fondu, .fin = 2 * c.fondu, .fondu = c.fondu };
-        prelever(c.envers, (int32_t)c.reprise - (int32_t)c.fondu, c.fondu, couture);
-        prelever(c.envers, (int32_t)c.fin - (int32_t)c.fondu, c.fondu, couture + c.fondu);
-        prise_fondre(couture, &b, couture + c.fondu);
-        souffler();
-    }
+        coudre(celle_ci(), &c);
 
     bool tout = !jouee_prete || jouee_envers != c.envers;
     uint32_t retour = c.boucle == REC_LOOP_PING ? c.fin - c.reprise - 2 : 0;
@@ -604,10 +994,7 @@ static void cuire(const son_t *s, bool arrive)
             jouee_prete = false;
             cuite = c;
             if (c.envers)
-            {
-                sample_la = false;
-                labo_sample(NULL);
-            }
+                sans_sample();
             else
             {
                 donner(&c, gardee, c.boucle == REC_LOOP_OFF ? 0 : c.fin - c.reprise, s, true);
@@ -682,8 +1069,8 @@ static void cuisson(const son_t *s, int id)
     if (!prise_de(s))
     {
         // Pas de prise en mémoire pour ce son : les oscillateurs.
-        sample_la = false;
-        labo_sample(NULL);
+        sans_sample();
+        vider_jetes();
         return;
     }
     // Un réglage entraîné par celui-ci repasse par ici et cuit déjà tout.
@@ -694,6 +1081,7 @@ static void cuisson(const son_t *s, int id)
         suivre(s, id);
         entraine = false;
         cuire(s, id == R_AUCUN);
+        vider_jetes();
     }
 }
 
@@ -721,8 +1109,17 @@ int prise_tete(void)
     if (!v)
         return -1;
     const coupe_t *c = &cuite;
-    const sample_zone_t *z = &sample.zones[0];
+    if (v->zone > sample.nb_zones)
+        return -1;
+    const sample_zone_t *z = &sample.zones[v->zone - 1];
     uint32_t pos = v->pos;
+    if (nb_tranches)
+    {
+        pos = umin(pos, z->tete - 1);
+        return (int)(c->envers ? bords_cuits[v->zone] - 1 - pos : bords_cuits[v->zone - 1] + pos);
+    }
+    if (nb_prises > 1 && zone_prise[v->zone - 1] != choisie)
+        return -1;                          // une autre prise que celle qu'on montre
     if (z->boucle && pos >= z->tete + z->boucle)
         pos = z->tete + (pos - z->tete) % z->boucle;
     pos = c->debut + pos;
@@ -730,4 +1127,384 @@ int prise_tete(void)
         pos = c->boucle == REC_LOOP_PING ? 2 * c->fin - 2 - pos : c->fin - 1;      // sur le chemin du retour
     pos = umin(pos, gardee_nb - 1);
     return (int)(c->envers ? gardee_nb - 1 - pos : pos);
+}
+
+// ---------------------------------------------------------------------------
+// Les tranches, pour la page SLICE
+
+int prise_tranches(uint32_t bords[TRANCHES_MAX + 1])
+{
+    if (!prise_de(son()))
+        return 0;
+    coupe_t c;
+    const matiere_t m = celle_ci();
+    couper(m, son(), true, &c);
+    return trancher(son(), c.envers ? m.nb - c.fin : c.debut, c.envers ? m.nb - c.debut : c.fin, bords);
+}
+
+int prise_tranche_note(int k)
+{
+    uint32_t bords[TRANCHES_MAX + 1];
+    int n = prise_tranches(bords);
+    return n ? premiere_note(son(), n) + borner(k, 0, n - 1) : 60;
+}
+
+bool prise_coupes_retouchees(void)
+{
+    if (!prise_de(son()) || !en_tranches(son()))
+        return false;
+    uint32_t bords[TRANCHES_MAX + 1];
+    int n = prise_tranches(bords);
+    return retouches_valides(son(), bords[0], bords[n]);
+}
+
+// Les coupes ont changé : recuire, par le chemin d'un réglage (rien pendant un
+// rendu), sauf sous X, où l'on entend le départ : il s'entendra au lâcher.
+static void coupes_changees(void)
+{
+    version++;
+    if (!historique_ecoute_depart())
+        labo_regler(son(), R_SLICE_COUNT);
+    son_alterer();
+}
+
+bool prise_coupe_poser(int k, uint32_t trame)
+{
+    uint32_t bords[TRANCHES_MAX + 1];
+    int n = prise_tranches(bords);
+    if (k < 1 || k >= n || !en_tranches(son()))
+        return false;
+    trame = umin(umax(trame, bords[k - 1] + tranche_min()), bords[k + 1] - tranche_min());
+    if (trame == bords[k])
+        return false;
+    coupes_t *c = &prises[choisie].coupes;
+    bords[k] = trame;
+    c->mode = (uint8_t)son_valeur(R_SLICE_MODE);
+    c->compte = (uint8_t)son_valeur(R_SLICE_COUNT);
+    c->nb = (uint8_t)(n - 1);
+    memcpy(c->ou, bords + 1, (size_t)(n - 1) * sizeof(bords[0]));
+    coupes_changees();
+    return true;
+}
+
+void prise_coupes_oublier(void)
+{
+    if (!prise_coupes_retouchees())
+        return;
+    memset(&prises[choisie].coupes, 0, sizeof(coupes_t));
+    coupes_changees();
+}
+
+// ---------------------------------------------------------------------------
+// Les prises d'un son
+
+static bool rendu_en_cours(void) { return rendu()->etat == RENDU_EN_COURS; }
+
+int prises_nb(const son_t *s) { return prise_de(s) ? nb_prises : 0; }
+int prises_choisie(void) { return choisie; }
+
+// Les réglages de REC d'une prise dans un son qui a déjà ses trames, dans leurs
+// bornes.
+static void poser_rec(son_t *s, const int16_t rec[NB_REGLAGES_PRISE])
+{
+    memcpy(&s->lab[R_REC_START - NB_PARAMS], rec, NB_REGLAGES_PRISE * sizeof(rec[0]));
+    for (int passe = 0; passe < 2; passe++)
+        for (int id = R_REC_START; id <= R_REC_XFADE; id++)
+            son_ecrire(s, id, son_lire(s, id));
+}
+
+// Cuire une prise qui dort, à part : seulement ce qui s'en joue, comme cuire() le
+// ferait. Sans mémoire, la prise même, d'un trait.
+static void endormir(dormeuse_t *d)
+{
+    static son_t s;
+    const matiere_t m = { d->pcm, d->nb };
+    son_init(&s);
+    s.source = SOURCE_PRISE;
+    s.prise_trames = d->nb;
+    poser_rec(&s, d->rec);
+    coupe_t c;
+    couper(m, &s, false, &c);
+    const uint32_t n = c.fin - c.debut, retour = c.boucle == REC_LOOP_PING ? c.fin - c.reprise - 2 : 0;
+    d->cuit = c.envers || c.fondu || retour ? malloc((n + retour) * sizeof(int16_t)) : NULL;
+    if (d->cuit)
+    {
+        for (uint32_t i = 0; i < n; i += MORCEAU)
+        {
+            prelever(m, c.envers, (int32_t)(c.debut + i), umin(MORCEAU, n - i), d->cuit + i);
+            souffler();
+        }
+        for (uint32_t i = 0; i < retour; i++)
+            d->cuit[n + i] = d->cuit[n - 2 - i];
+        if (c.fondu)
+        {
+            coudre(m, &c);
+            memcpy(d->cuit + n - c.fondu, couture + c.fondu, c.fondu * sizeof(int16_t));
+        }
+    }
+    d->zone = (sample_zone_t){ .ech = d->cuit ? d->cuit : d->pcm + c.debut,
+                               .tete = c.reprise - c.debut,
+                               .boucle = c.boucle == REC_LOOP_OFF ? 0 : c.fin - c.reprise + (d->cuit ? retour : 0),
+                               .racine = (uint8_t)son_lire(&s, R_REC_ROOT),
+                               .centiemes = (int8_t)son_lire(&s, R_REC_FINE) };
+}
+
+// La prise qu'on règle s'endort à son rang ; une autre s'y met (son pcm, son tempo),
+// et le son en cours reçoit ses réglages. Reste à le charger.
+static void coucher(void)
+{
+    dormeuse_t *d = &prises[choisie];
+    d->pcm = gardee;
+    d->nb = gardee_nb;
+    d->de_16k = de_16k;
+    d->moitie = moitie;
+    d->tempo = tempo;
+    memcpy(d->rec, &son()->lab[R_REC_START - NB_PARAMS], sizeof(d->rec));
+    endormir(d);
+}
+
+static void lever(int i)
+{
+    dormeuse_t *d = &prises[i];
+    choisie = i;
+    gardee = d->pcm;
+    gardee_nb = d->nb;
+    de_16k = d->de_16k;
+    moitie = d->moitie;
+    tempo = d->tempo;
+    jeter(d->cuit);
+    d->pcm = d->cuit = d->moitie = NULL;
+    jouee_prete = attaques_la = proposee.la = false;
+    dessiner_traits();
+    version++;
+    if (prise_changee)
+        prise_changee();
+}
+
+static void charger_choisie(const char *quoi, bool altere)
+{
+    son_t s = *son();
+    char ligne[24];
+    s.prise_trames = gardee_nb;
+    poser_rec(&s, prises[choisie].rec);
+    snprintf(ligne, sizeof(ligne), quoi, choisie + 1);
+    son_changer_de_prise(&s, ligne, altere);
+}
+
+bool prises_choisir(int i)
+{
+    if (i < 0 || i >= prises_nb(son()) || rendu_en_cours())
+        return false;
+    if (i == choisie)
+        return true;
+    son_geste_fin();
+    coucher();
+    lever(i);
+    charger_choisie("Take %d chosen", false);
+    return true;
+}
+
+bool prises_oter(void)
+{
+    if (prises_nb(son()) < 2 || rendu_en_cours())
+        return false;
+    son_geste_fin();
+    // Ce que le synthé en lit est « jouee », qui reste jusqu'à la cuisson.
+    const int ote = choisie;
+    free(moitie);
+    jeter(gardee);
+    memmove(&prises[ote], &prises[ote + 1], (size_t)(nb_prises - 1 - ote) * sizeof(prises[0]));
+    memset(&prises[--nb_prises], 0, sizeof(prises[0]));
+    lever(ote < nb_prises ? ote : nb_prises - 1);
+    char quoi[32];
+    snprintf(quoi, sizeof(quoi), "Take %d removed", ote + 1);
+    charger_choisie(quoi, true);
+    return true;
+}
+
+int prises_ajouter(const prise_t *p)
+{
+    uint32_t de, nb, tout = gardee_nb;
+    if (!prises_nb(son()) || rendu_en_cours())
+        return PRISES_IMPOSSIBLE;
+    if (!a_garder(p, &de, &nb))
+        return PRISE_COURTE;
+    if (nb_prises >= PRISES_MAX)
+        return PRISES_PLEINES;
+    for (int i = 0; i < nb_prises; i++)
+        tout += i == choisie ? 0 : prises[i].nb;
+    int16_t *pcm = (uint64_t)(tout + nb) * sizeof(int16_t) > rendu_poids_max() ? NULL : malloc(nb * sizeof(int16_t));
+    if (!pcm)
+        return PRISES_LOURDES;
+    copier(pcm, p->pcm + de, nb);
+    son_geste_fin();
+    coucher();
+    memset(&prises[nb_prises], 0, sizeof(prises[0]));
+    prises[nb_prises].pcm = pcm;
+    prises[nb_prises].nb = nb;
+    lever(nb_prises++);
+    son_t s = *son();
+    proposer(p, &s, de, nb);
+    char quoi[24];
+    snprintf(quoi, sizeof(quoi), "Take %d added", nb_prises);
+    son_changer_de_prise(&s, quoi, true);
+    return PRISE_AJOUTEE;
+}
+
+bool prises_vue(int i, prise_vue_t *v)
+{
+    const son_t *s = son();
+    if (i < 0 || i >= prises_nb(s))
+        return false;
+    const int16_t *rec = i == choisie ? &s->lab[R_REC_START - NB_PARAMS] : prises[i].rec;
+    v->trames = trame_de(rec[R_REC_END - R_REC_START] - rec[0]);
+    v->racine = rec[R_REC_ROOT - R_REC_START];
+    v->centiemes = rec[R_REC_FINE - R_REC_START];
+    v->note = en_tranches(s) ? prise_tranche_note(0)
+              : nb_prises > 1 && son_lire(s, R_TAKES_LAYOUT) == TAKES_KIT ? KIT_NOTE + i : v->racine;
+    v->traits = prises[i].petits;
+    return true;
+}
+
+uint32_t prises_poids_autres(const son_t *s)
+{
+    uint32_t trames = 0;
+    if (prises_nb(s) < 2 || en_tranches(s))
+        return 0;
+    for (int i = 0; i < nb_prises; i++)
+        if (i != choisie)
+            trames += prises[i].zone.tete + prises[i].zone.boucle;
+    return trames * sizeof(int16_t);
+}
+
+// ---------------------------------------------------------------------------
+// Les prises d'un son, vers la carte et retour
+
+bool prises_detail(const son_t *s, detail_prises_t *d)
+{
+    memset(d, 0, sizeof(*d));
+    if (!prises_nb(s))
+        return false;
+    d->nb = (uint8_t)nb_prises;
+    d->choisie = (uint8_t)choisie;
+    for (int i = 0; i < nb_prises; i++)
+    {
+        const bool celle = i == choisie;
+        const fson_tempo_t *t = celle ? &tempo : &prises[i].tempo;
+        detail_prise_t *p = &d->p[i];
+        p->trames = celle ? gardee_nb : prises[i].nb;
+        memcpy(p->rec, celle ? &s->lab[R_REC_START - NB_PARAMS] : prises[i].rec, sizeof(p->rec));
+        p->milli_bpm = t->milli_bpm;
+        p->temps = t->temps;
+        p->coupes = prises[i].coupes;
+    }
+    return nb_prises > 1 || prises[0].coupes.mode != SLICE_OFF;
+}
+
+const int16_t *prises_a_ecrire(int i, uint32_t *trames, uint32_t *frequence)
+{
+    if (i == choisie)
+        return prise_a_ecrire(trames, frequence);
+    // La même, le temps de la dire.
+    dormeuse_t *d = &prises[i];
+    *trames = d->nb;
+    *frequence = prise_freq();
+    if (!d->de_16k)
+        return d->pcm;
+    if (!d->moitie)
+        d->moitie = malloc(d->nb / 2 * sizeof(int16_t));
+    if (!d->moitie)
+        return d->pcm;
+    for (uint32_t k = 0; k < d->nb / 2; k++)
+        d->moitie[k] = d->pcm[2 * k];
+    *trames = d->nb / 2;
+    *frequence = PRISE_FREQ;
+    return d->moitie;
+}
+
+static struct
+{
+    int16_t *pcm;
+    uint32_t trames, frequence;
+} lues[PRISES_MAX];
+
+void prises_lire_oublier(void)
+{
+    for (int i = 0; i < PRISES_MAX; i++)
+        free(lues[i].pcm);
+    memset(lues, 0, sizeof(lues));
+}
+
+void prises_lire_debut(void)
+{
+    prises_lire_oublier();
+}
+
+int16_t *prises_lire_place(int i, uint32_t trames, uint32_t frequence)
+{
+    if (i < 0 || i >= PRISES_MAX || lues[i].pcm || trames > 2 * prise_gardee_max()
+        || prise_trames_ici(trames, frequence) > prise_gardee_max() || prise_trames_ici(trames, frequence) < prise_gardee_min())
+        return NULL;
+    lues[i].trames = trames;
+    lues[i].frequence = frequence;
+    return lues[i].pcm = malloc(trames * sizeof(int16_t));
+}
+
+bool prises_lire_fin(const detail_prises_t *d)
+{
+    // Tout à la fréquence d'ici d'abord : la mémoire peut encore manquer.
+    for (int i = 0; i < d->nb; i++)
+    {
+        const uint32_t nb = prise_trames_ici(lues[i].trames, lues[i].frequence);
+        if (!lues[i].pcm || nb != d->p[i].trames)
+            return prises_lire_oublier(), false;
+        if (lues[i].frequence == prise_freq())
+            continue;
+        int16_t *p = malloc(nb * sizeof(int16_t));
+        if (!p)
+            return prises_lire_oublier(), false;
+        for (uint32_t k = 0; k < nb; k += MORCEAU)
+        {
+            (lues[i].frequence < prise_freq() ? prise_doubler : prise_reduire)(lues[i].pcm, lues[i].trames, k, umin(k + MORCEAU, nb),
+                                                                              p + k);
+            souffler();
+        }
+        free(lues[i].pcm);
+        lues[i].pcm = p;
+    }
+    // Celles d'avant s'en vont, celles-ci dorment, sauf la choisie.
+    vider_autres();
+    memset(&prises[0], 0, sizeof(prises[0]));
+    nb_prises = d->nb;
+    choisie = d->choisie;
+    for (int i = 0; i < d->nb; i++)
+    {
+        const detail_prise_t *q = &d->p[i];
+        dormeuse_t *p = &prises[i];
+        p->coupes = q->coupes;
+        p->de_16k = lues[i].frequence < prise_freq();
+        if (i == choisie)
+            continue;
+        p->pcm = lues[i].pcm;
+        p->nb = q->trames;
+        if (q->milli_bpm >= FSON_TEMPO_MIN && q->milli_bpm <= FSON_TEMPO_MAX && q->temps >= 1 && q->temps <= FSON_TEMPS_MAX)
+            p->tempo = (fson_tempo_t){ .milli_bpm = q->milli_bpm, .temps = q->temps };
+        son_t s;
+        son_init(&s);
+        s.source = SOURCE_PRISE;
+        s.prise_trames = p->nb;
+        poser_rec(&s, q->rec);              // dans leurs bornes
+        memcpy(p->rec, &s.lab[R_REC_START - NB_PARAMS], sizeof(p->rec));
+        prise_barres(p->pcm, p->nb, p->petits, PRISE_PETITS);
+        endormir(p);
+    }
+    if (neuve != gardee)
+        rendre(neuve);
+    neuve = lues[choisie].pcm;
+    const bool demi = prises[choisie].de_16k;
+    memset(lues, 0, sizeof(lues));
+    poser_neuve(d->p[choisie].trames);
+    de_16k = demi;
+    prise_tempo_poser(d->p[choisie].milli_bpm, d->p[choisie].temps);
+    return true;
 }
