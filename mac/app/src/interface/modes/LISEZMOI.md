@@ -60,12 +60,28 @@ Le plan `mac/PLAN-SIMPLE.md` allège l'écran sans rien retirer du code. Quatre 
 - Aucun mot dans un `.svelte` (`compo-socle` le refuse), aucune lettre accentuée dans un `textes/simple*.ts` (`simple-socle` le refuse).
 - **Les huit molettes** ont leurs noms dans `src/modele/huit.ts` (ils s'importent de `modele`) : `HUIT_D_UN_INSTRUMENT` (Cutoff, Reso, Drive, Noise, Vibrato, Decay, Width, Space) et `HUIT_D_UN_KIT` (Tune, Tone, Drive, Noise, Snap, Decay, Width, Space), dans l'ordre des molettes ; `lesHuit(kit)` ; `suitLesHuit(noms, kit)` dit si les macros d'un son portent ces noms dans cet ordre. Ne les récris nulle part.
 
-### 3. Nommer son essai
+### 3. Nommer et passer son essai
 
 - `essais/app/simple-<nom>.test.ts` pour l'app entière ou la galerie (`simple-depart`, `simple-bande`…), `essais/unitaires/simple-<nom>.test.ts` sans fenêtre.
 - **Un élément se trouve par sa constante de texte** (`c.toucher(SIMPLE.expert.nom)`, `[aria-label=${s(T.ouvrir)}]`) ou par un attribut `data-…`, **jamais par un mot écrit en dur** : S204 et S205 changent les mots pendant que tu écris.
 - **Expert dans un essai** : `ouvrirCompo(nom, taille, { expert: true })` (ou `ouvrirLaGrille(nom, { expert: true })`, `ouvrirCompoDuo`) l'ouvre allumé ; `c.expert(oui)` le change en cours de route, sans annonce, et attend que la fenêtre ait suivi ; `(await c.ou()).expert` le lit. Dans la galerie : `etat: { expert: true }` dans un `vue.ts` (sans rien, la vue s'ouvre éteinte, même après une vue qui l'avait), ou `window.compo.modes.mettreExpert(true)`.
 - **Les planches ne jugent plus** : `compo-vues` et `grille-vues` relèvent toujours l'écart de chaque zone (`mac/build/ecarts-compo.txt`, `ecarts-grille.txt`, un « ! » devant ce qui passe la tolérance d'avant) et n'échouent plus sur lui. Ton écran se photographie aux six tailles et se regarde : `node outils/galerie.ts --compo <début>`, ou `g.photographier` dans ton essai, comme le fait `simple-socle` pour la barre.
+
+**Ménager la machine** (consigne de l'utilisateur, 25 décembre 2026 ; elle passe avant ta fiche). Une douzaine de sessions travaillent sur dix cœurs :
+
+- **N'essaie que ce qui touche tes fichiers.** La passe entière (`make -C mac essais`, `essais-app`, un Vitest sans nom de fichier) ne se fait qu'une fois, à la fin du plan, par S230 : elle n'est dans le « Fini quand » d'aucune autre fiche. Dis dans ton message de fin ce que tu as passé et ce que tu n'as pas passé.
+- **Deux fils au plus** : `npx vitest run <tes fichiers> --maxWorkers=2` ; `FILS=2` pour un `make -C mac …`. Un essai qui ouvre l'app ou la galerie (`essais/app/`) : **un fichier à la fois**, `--maxWorkers=1`. Jamais de mode watch, jamais deux suites lancées ensemble.
+- **Une seule app à la fois**, et rien ne reste derrière toi : `afterEach(toutFermer)`, puis `ps` ; n'arrête que ce que tu as lancé, par son numéro.
+- **Tout build et tout essai lourd passe au second plan, un seul à la fois sur toute la machine**, par le verrou commun. S'il n'arrive pas en une heure, dis-le et arrête-toi là.
+
+  ```sh
+  lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" taskpolicy -b \
+    env ATELIER_ESSAIS=app npx vitest run essais/app/simple-<nom> --maxWorkers=1
+  ```
+
+- **Un échec sous la charge** (un délai dépassé, pas une attente fausse) se repasse une fois, seul, avant de conclure, et se dit ; il ne s'affaiblit pas. Ce qui compte le temps réel (`make -C mac cadence`) se laisse au pilote.
+- **Un changement de texte ou de style ne se teste pas.** Pas de paquet (`make -C mac paquet`, `essais-paquet`, electron-builder). Pas de sous-agent qui lance des essais.
+- Si ton écran change ce que d'autres essais touchent (tu caches derrière Expert un élément qu'ils cherchent), passe ceux-là aussi, un à un : `grep -l` sur son `aria-label` ou sa constante de texte te dit lesquels.
 
 ### 4. Se faire décrire par l'aide
 
