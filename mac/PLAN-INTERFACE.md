@@ -6,8 +6,14 @@ Chaque fiche est une session Claude Code, comme dans `mac/PLAN.md` : son worktre
 
 Les maquettes : la toile « TakoTakt Atelier — la nouvelle interface » (`outils/maquettes_grille.py`). Leurs 29 photos de référence : `mac/maquettes/grille/`. Le morceau qu'elles montrent : `mac/maquettes/grille/donnees.json`. Les mesures et les teintes exactes : `outils/maquettes_grille_base.py`.
 
-## Où on en est (23 décembre 2026)
+## Où on en est (25 décembre 2026)
 
+- **Aujourd'hui** : la fenêtre que ce plan a construite, celle des quatre lieux (la boucle, le dock, Simple | Complet), n'est plus dans l'app. `mac/PLAN-COMPO.md` l'a remplacée par une fenêtre à deux modes, Compo et Live (S100 à S120), et sa fiche S115 a retiré `fenetre/`, `lieux/`, les rôles des contrôleurs de S64, leurs pages et leurs essais, le 25 décembre 2026. Il n'y a plus qu'une interface : `src/interface/modes/`.
+- **Ce qui reste de ce plan dans l'app** : le moteur (les surfaces de contrôle, les scènes qui s'enchaînent, les douze effets du live, couper et écouter seul un retour) ; les éléments de `composants/grille/` ; les feuilles (les sons, le départ, Importer et ses écrans de la DS, Exporter, Réglages ; de Contrôleurs, les appareils dessinés et la page de la BCR32) ; les profils de l'APC mini et du MiniLab 3 ; et ce que la fenêtre à deux modes a repris des lieux : les pages de Sculpter (le son en grand), la palette des accords, les pièces de Mixer, de Jouer et de ses scènes, les lois de Composer, « Tout régler » (« Les noms convenus », « Les noms d'avant »).
+- **Ce qui est parti sans être repris**, sur ton mot du 24 décembre 2026 (« Abandonne-les ») : de Composer complet, tracer un verrou pas à pas, les autres pistes derrière le rouleau, son clavier et ses trois outils ; de Jouer complet, le déroulé des scènes et les faders des huit fûts côte à côte ; de Mixer, le spectre et la courbe d'égaliseur des retours et du général, la crête tenue (`mac/PLAN-COMPO.md`, « Tes décisions »).
+- **Ce qui la change ensuite** : `mac/PLAN-SIMPLE.md` (S200 à S230, lancé le 25 décembre 2026) part de cette fenêtre. L'écran y passe à l'anglais, et ce qui en sort se range derrière « Expert » (`mac/CLAUDE.md`, « Au plus simple ») : une fiche de ce plan-ci lancée après lui lit aussi ses règles.
+- **Reste à ce plan** : S84, la BCR32, quand tu l'as. Sa page existe (`feuilles/manettes/Bcr.svelte`) ; son profil et ses rôles attendent.
+- **Les lignes qui suivent sont l'histoire** : ce que chaque vague a fait, dans la fenêtre d'alors. Elles ne décrivent plus l'app, et les fiches faites, plus bas, nomment encore `fenetre/` et `lieux/`.
 - Fait : les maquettes (29 écrans : le mode simple, les contrôleurs, le mode complet, le système), leurs photos de référence, ce plan.
 - Fait le 23 décembre 2026 : **S60, S61, S62 et S64**, la première vague. La nouvelle fenêtre s'ouvre par le menu Présentation, à côté de l'ancienne : sa barre, sa boucle et son dock tiennent leurs planches à 0,07 % près, et jouent avec le vrai moteur. Le moteur sait qu'un appareil est une surface de contrôle, lui envoie des octets et ramène un clavier dans la gamme. Les scènes s'enchaînent, et le morceau entier s'exporte tel qu'on l'entend, octet pour octet. Les rôles de l'APC mini mk2 et du MiniLab 3 sont écrits et essayés ligne par ligne. Le protocole compte 55 messages. **Aucun appareil n'a été branché, rien n'a été écouté.** Le détail : `mac/PLAN-INTERFACE-FAIT.md`.
 - Décidé le 23 décembre 2026 : ton APC mini est la mk2, celle aux pads en couleurs.
@@ -17,7 +23,7 @@ Les maquettes : la toile « TakoTakt Atelier — la nouvelle interface » (`outi
 - Fait le 23 décembre 2026 : **S82**, la bascule. **La nouvelle interface est celle qui s'ouvre** ; le menu Présentation rend l'ancienne, et qui en avait choisi une la garde. L'app entière est essayée avec le vrai moteur, de la carte de la DS au WAV du morceau entier, à la souris et au clavier seul, et la passe complète, sanitaires et ancienne interface compris, est à 0 échec. Le protocole compte 59 messages. **Rien n'a été écouté, aucun vrai appareil n'a été branché.**
 - Fait le 23 décembre 2026, sur ton mot : **S83**. L'ancienne interface est retirée (`cadre/`, les écrans d'`ecrans/`, leurs vues et leurs essais) ; `ecrans/` ne garde que la logique que plusieurs lieux partagent. L'interface construite pèse 1 300 Ko au lieu de 1 565, sous la borne de 1 500. **La nouvelle fenêtre n'a pas repris tout ce que l'ancienne faisait** (« Tes décisions »).
 - Fait le 23 décembre 2026, à ta demande (« Affiche-le mais refonds-le ») : **S89**. La feuille Importer montre les deux écrans de la DS du projet regardé, côte à côte sous ses sons, à leur taille exacte (256 × 192) ou à la moitié quand la fenêtre est basse : les vrais, tels que la console les rend, sans console dessinée autour. **Pas vu sur un écran Retina ; la planche `grille/Importer` ne les dessine pas encore.**
-- C'est à toi : essayer l'app (« À écouter, à faire à la main »). La BCR32 (S84) attend que tu l'aies.
+- C'est à toi : essayer l'app. Ce qu'il y a à y faire à la main est maintenant dans `mac/PLAN-COMPO.md`, « À écouter, à faire à la main » : la liste de ce plan-ci, plus bas, a été écrite pour la fenêtre des quatre lieux. En valent encore ce qui se fait sans elle (`make -C mac midi` avec tes deux appareils, les WAV à écouter de S62, de S63 et de S88) et les écrans de la DS dans Importer (S89).
 
 ## Ce qui reste, ce qui change
 
@@ -52,30 +58,54 @@ Le barème de `mac/PLAN.md`, tel quel. Ici :
 
 ## Les noms convenus
 
-Ce que les fiches attendent les unes des autres. S60 les a posés, et son mode d'emploi fait foi : `src/interface/fenetre/LISEZMOI.md`, puis `composants/grille/LISEZMOI.md`. Les autres n'ont **aucun fichier commun à modifier**.
+Ce que les fiches attendent les unes des autres. **Depuis S115 (le 25 décembre 2026), ce sont ceux de la fenêtre à deux modes**, et ses modes d'emploi font foi : `src/interface/modes/LISEZMOI.md` (la fenêtre, ses zones, ses tiroirs), `modes/CADRE.md` (lire et changer le projet, poser une feuille, déclarer une vue, écrire un essai), puis `composants/grille/LISEZMOI.md`. Une fiche n'a **aucun fichier commun à modifier**. Les fiches faites, plus bas, gardent les noms d'avant : « Les noms d'avant », à la fin de cette section, dit où chacun est passé.
 
 ```
 mac/app/src/interface/
-  fenetre/                       la fenêtre nouvelle : barre, boucle, dock, feuilles, repères (S60)
-  lieux/<nom>/Lieu.svelte        un lieu, trouvé seul : composer, accords, jouer,
-                                 composer-complet, jouer-complet, sculpter, mixer
-  lieux/sculpter/pages/<nom>/    une page de Sculpter : essentiel, source, filtres, mouvement, effets, fut
-  feuilles/<nom>/Feuille.svelte  une feuille par-dessus : sons, sons-complet, exporter, depart, importer, manettes
-  <dossier>/vue.ts               ce qu'un lieu ou une feuille compare à sa maquette : planche, zones, tolérances
-  etat/lieux.svelte.ts (S60)  etat/live.svelte.ts (S69)  etat/manettes.svelte.ts (S71)
-  textes/<fiche>.ts              les textes d'une fiche
-mac/app/src/modele/manettes/     les profils et les rôles des contrôleurs, sans écran (S64)
-mac/app/essais/app/grille-<nom>.test.ts   les essais d'une fiche
+  modes/                                   la fenêtre : la barre, les annonces, les actions, les commandes du menu (S100)
+  modes/zones/<nom>/Zone.svelte            une zone, trouvée seule : grille, son, pistes, scenes, live
+  modes/tiroirs/<nom>/Tiroir.svelte        un tiroir, déplié par-dessus : son (le son en grand), accords, mixage
+  modes/tiroirs/son/sculpter/pages/<nom>/  une page du son en grand : essentiel, source, filtres, mouvement, effets, fut
+  feuilles/<nom>/Feuille.svelte            une feuille par-dessus : sons, sons-complet, exporter, depart, importer,
+                                           manettes, piste, reglages
+  <dossier>/vue.ts                         ce qu'une zone, un tiroir ou une feuille compare à sa maquette :
+                                           planche, zones, tolérances
+  ecrans/<sujet>/                          la logique que plusieurs écrans partagent, sans aucun écran :
+                                           batterie, modulation, morceau, pas, son, sonotheque
+  etat/modes.svelte.ts (S100)  etat/lieux.svelte.ts (S60)  etat/live.svelte.ts (S69)
+  etat/manettes.svelte.ts (S71)  etat/manettes/de-compo.svelte.ts (S111)
+  textes/<fiche>.ts                        les textes d'une fiche
+mac/app/src/modele/manettes/               les profils des contrôleurs, sans écran (S64)
+mac/app/src/modele/manettes/compo/         leurs rôles (S103)
+mac/app/essais/app/compo-<nom>.test.ts     les essais de la fenêtre
+mac/app/essais/app/grille-<nom>.test.ts    ceux des feuilles et des pages du son
 ```
 
-- **Quel lieu se montre** : Composer montre `composer` (en complet, `composer-complet`) quand une piste est choisie, `accords` quand c'est la progression ; Jouer montre `jouer` ou `jouer-complet` ; Sculpter et Mixer n'existent qu'en complet.
-- **Les éléments** de la nouvelle interface et leurs teintes sont dans `composants/grille/` (on les importe de `composants/grille`), pas dans `composants/index.ts` ni dans `teintes.css` : les essais de la galerie comparent ces deux-là aux anciennes maquettes.
-- **La place d'un lieu**, à 1440 × 900 : 1408 × 428 à (16, 340) en simple, 1408 × 476 à (16, 292) en complet, 1408 × 818 à (16, 66) hors de Composer ; dans la plus petite fenêtre (1180 × 760), 1156 × 386.
-- **Dans un essai** : `ouvrirLaGrille(nom)` et `morceau()`, le morceau des maquettes (`essais/app/grille.ts`). Pour voir une vue : `node outils/galerie.ts --grille <nom>`.
-- **Un dossier par fiche.** Ce que plusieurs lieux partagent de logique (les lois, les dessins, les états) est dans `ecrans/<sujet>/`, sans aucun écran (son `LISEZMOI.md`).
-- **Comparer** : une planche se nomme `grille/Main`. Une zone tient sous 1 % de pixels différents, ou sa tolérance porte sa raison. Toujours regarder l'image.
+- **Ce qui se montre** : deux modes, Compo (la grille, le son, les pistes) et Live (les scènes, le live, les pistes), que Tab échange, et trois tiroirs par-dessus. `etat/modes.svelte.ts` (`modes`) dit le mode, le tiroir déplié et la mise en page ; `etat/lieux.svelte.ts` (`lieux`) garde ce que lisent les feuilles et les contrôleurs : la feuille ouverte, le pas tenu, la mesure regardée, l'accord choisi.
+- **Les éléments** de l'interface et leurs teintes sont dans `composants/grille/` (on les importe de `composants/grille`), pas dans `composants/index.ts` ni dans `teintes.css`.
+- **La place d'une zone**, à 1440 × 900 : la grille 1080 × 636 à (16, 66), le son 316 × 636 à (1108, 66), les pistes 1408 × 170 à (16, 714). La plus petite fenêtre a 1180 × 760 ; les autres tailles sont dans `modes/LISEZMOI.md`.
+- **Dans un essai** : `ouvrirCompo` et `morceauCompo` d'`essais/app/compo.ts`, sur le morceau des planches `compo/…` ; `ouvrirLaGrille(nom)` et `morceau` d'`essais/app/grille.ts` ouvrent la même fenêtre sur le morceau des planches `grille/…`, pour les feuilles et les pages du son. Devant deux faux appareils : `ouvrirCompoDuo` d'`essais/app/compo-duo.ts`. Pour voir une vue : `node outils/galerie.ts --compo <nom>` ou `--grille <nom>`.
+- **Un dossier par fiche.** Ce que plusieurs écrans partagent de logique (les lois, les dessins, les états) est dans `ecrans/<sujet>/`, sans aucun écran (son `LISEZMOI.md`).
+- **Comparer** : une planche se nomme `grille/Main` (`mac/maquettes/grille/`, 29 photos) ou `compo/Compo` (`mac/maquettes/compo/`, 17). Une zone tient sous 1 % de pixels différents, ou sa tolérance porte sa raison. Toujours regarder l'image.
 - **Les codes des messages** : cent fois le numéro de la fiche (S61 : 6100 à 6199).
 - **Les textes** dans `textes/`, des mots courts ; les altérations s'écrivent `#` et `b`.
+- **Pour la BCR32** (S84) : ses faits sont dans `mac/contrats/MANETTES.md`, « La BCR32 ». Son profil va dans `src/modele/manettes/`, à côté d'`apc.ts` et de `minilab.ts` ; ses rôles dans `src/modele/manettes/compo/` ; ce qui les branche à la fenêtre, dans `etat/manettes/de-compo.svelte.ts`. Sa page est `feuilles/manettes/Bcr.svelte` ; celles du duo, refaites par S112, sont dans `feuilles/manettes/compo/`. Sa seule planche est `grille/Bcr`, dessinée pour la fenêtre des quatre lieux : il n'y en a pas de `compo/…`.
+
+**Les noms d'avant.** Ce que citent les fiches faites, et où c'est depuis S115 (la même table que `mac/CLAUDE.md`, « Compo, repensé », « Depuis S115 ») :
+
+| Dans une fiche faite | Aujourd'hui |
+|---|---|
+| `fenetre/` : la barre, la boucle, le dock | Retirés. La fenêtre est `modes/` : sa barre, ses annonces, ses actions, les commandes du menu |
+| `fenetre/gamme.ts`, `force.ts`, `silences.ts`, la loi de la boucle, la lecture au pas près, le clavier du Mac | `ecrans/morceau/` |
+| `lieux/composer/` | `modes/zones/grille/lois/` |
+| `lieux/composer-complet/` | `modes/zones/son/tout-regler/` |
+| `lieux/accords/` | `modes/tiroirs/accords/palette/` |
+| `lieux/jouer/`, `lieux/jouer-complet/` | `modes/zones/scenes/matrice/` et `modes/zones/live/pieces/` ; les colonnes des scènes, `src/modele/colonnes.ts` |
+| `lieux/sculpter/`, ses pages | `modes/tiroirs/son/sculpter/` |
+| `lieux/mixer/` | `modes/tiroirs/mixage/pieces/` |
+| Les rôles de `src/modele/manettes/` (S64) | Retirés : ceux de `src/modele/manettes/compo/` (S103). Les profils sont restés |
+| Simple et Complet | Il n'y a plus ces deux modes : Compo et Live |
+| Les essais `grille-<lieu>` | Partis avec leur lieu. Ceux qui restent essaient les feuilles et les pages du son, dans la fenêtre à deux modes |
 
 ## Les fiches
 
@@ -418,7 +448,7 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - **La CI n'a rien jugé depuis la première vague**, faute de machine chez GitHub (« The job was not acquired by Runner »). La passe complète a été faite ici, par S82, sur le code fusionné. Tant que la CI est sans machine, elle se refait ici après une vague qui touche au moteur.
 - Une maquette retouchée : `make -C mac maquettes-grille`, regarder, committer les photos. Deux sont à retoucher, d'après S65 : l'arpège, qui n'avance que sur les pas qui jouent (`grille/ComposerArpege`), et le degré « 5b », qui est la quinte grave, pas une quinte bémol. De S85 : l'accord de D n'a que trois notes ; refaite, la boucle doit revenir de 0,77 à 0,00 %. De S82 : dans `grille/ComposerComplet`, « 1,9 kHz » touche le bord du panneau, et l'app l'a suivie. De S89 : `grille/Importer` ne dessine pas les écrans de la DS ; ce qu'il faut y dessiner est dans `mac/PLAN-INTERFACE-FAIT.md`, et le `permis` de leur zone (3 %, `feuilles/importer/vue.ts`) redescend une fois la planche refaite.
 - Les notes de passage (une par fiche, de `S60-socle-interface.md` à `S86-isoler-fut.md`) sont dans le dossier de notes que l'app partage entre les sessions liées : la consigne d'une fiche nomme celles qu'elle doit lire.
-- La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-INTERFACE.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », ses planches de `mac/maquettes/grille/`, `fenetre/LISEZMOI.md` dès qu'il existe), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
+- La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-INTERFACE.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », ses planches de `mac/maquettes/grille/`, `modes/LISEZMOI.md` et `modes/CADRE.md`), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
 - [x] S60 · [x] S61 · [x] S62 · [x] S64
 - [x] S65 · [x] S66 · [x] S67 · [x] S68 · [x] S69 · [x] S74 · [x] S76
