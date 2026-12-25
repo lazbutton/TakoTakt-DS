@@ -11,7 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import { COMPO_SORTIES } from '../../src/interface/textes/compo-sorties';
 import { MIXER } from '../../src/interface/textes/mixer';
-import { type Operation, type Projet } from '../../src/modele';
+import { nomDeLaPiste, type Operation, type Projet } from '../../src/modele';
 import { GRAND, HORS_D_ATTEINTE, morceauCompo, MOYEN, ouvrirCompo, PORTABLE, type Compo } from './compo';
 import { auMorceauDe, BASSE, ECHO, GENERAL, projetNu, regle, REVERBE, s, toutFermer } from './parcours';
 
@@ -516,7 +516,7 @@ describe('avec le vrai moteur', () => {
       expect(await ecart()).toBeGreaterThan(40);
       await clic(
         p,
-        `${tranche(ou, BASSE)} button[aria-label=${s(COMPO_SORTIES.montrer(MIXER.ronds.largeur, 'Basse'))}]`,
+        `${tranche(ou, BASSE)} button[aria-label=${s(COMPO_SORTIES.montrer(MIXER.ronds.largeur, nomDeLaPiste(projetNu(), BASSE)))}]`,
       );
       await p.touche('Home', {}, `${tranche(ou, BASSE)} [data-reglage="tranche.largeur"] [tabindex]`);
       expect(Math.abs(await ecart())).toBeLessThan(0.5);
