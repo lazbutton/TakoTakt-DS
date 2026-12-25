@@ -51,6 +51,8 @@
     atelier.regler(auMorceau('morceau.swing'), 51);
 
     const { etat = {}, poser: finir } = vue;
+    // D'une vue à l'autre la page reste : Expert revient à ce que dit celle-ci, avant ce qu'il laisserait s'ouvrir.
+    modes.mettreExpert(etat.expert ?? false);
     lieux.fermer();
     if (etat.piste !== undefined) lieux.choisirPiste(etat.piste);
     if (etat.accord !== undefined) lieux.choisirAccord(etat.accord);

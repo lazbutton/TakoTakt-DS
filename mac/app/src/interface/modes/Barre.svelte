@@ -4,6 +4,10 @@
   // contrôleurs, Exporter. Trois parts : la lecture reste au milieu de la fenêtre, quoi qu'il y ait à gauche et à
   // droite. Les trois feux sont ceux de macOS : leur place reste vide.
   //
+  // « Au plus simple » (S200) y ajoute, à droite : la place de la ligne d'aide (aide/Aide.svelte, trouvée seule ;
+  // S216 la remplit), entre la tonalité et l'interrupteur « Expert », lui-même à gauche des contrôleurs. L'aide prend
+  // ce qui reste et ne pousse rien ; dans une fenêtre étroite elle n'est pas posée du tout.
+  //
   // Ce qui va mal se dit d'un point rouge et de sa bulle.
   import { ecrire, FINE, reglage } from '../../gen/registre';
   import { auMorceau } from '../../modele';
@@ -23,7 +27,9 @@
   import { CLAVIERS } from '../textes/claviers';
   import { FENETRE } from '../textes/fenetre';
   import { MODES_TEXTES } from '../textes/modes';
+  import { SIMPLE } from '../textes/simple';
   import Manettes from './Manettes.svelte';
+  import { aideTrouvee } from './trouver';
 
   /** Réduite : sous une feuille qui prend toute la fenêtre (le départ), il ne reste que l'app et les contrôleurs. */
   let { reduite = false }: { reduite?: boolean } = $props();
@@ -31,6 +37,12 @@
   const T = FENETRE.barre;
   const B = CADRE.barre;
   const M = CADRE.menu;
+  const E = SIMPLE.expert;
+  /** La ligne d'aide, si sa fiche est faite. */
+  const Aide = aideTrouvee();
+  /** À cette largeur et en dessous, la barre se resserre (le @media du bas) : l'aide n'y a plus sa place. */
+  const ETROITE = 1250;
+  const aidePosee = $derived(!reduite && modes.largeur > ETROITE);
   const TEMPO = reglage('morceau.tempo');
   const TONIQUE = reglage('morceau.tonique');
   const MODE = reglage('morceau.mode');
@@ -202,9 +214,28 @@
   {/if}
 
   <div class="part fin">
+    {#if aidePosee}
+      <!-- La place de la ligne d'aide : ce qui reste entre la tonalité et l'interrupteur. Elle coupe ce qui dépasse. -->
+      <div class="aide" data-barre="aide">
+        {#if Aide}<Aide />{/if}
+      </div>
+    {/if}
     <div class="droite">
       {#if alertes.length > 0}
         <span class="alerte" role="img" aria-label={alertes.join('. ')} title={alertes.join('. ')}></span>
+      {/if}
+      {#if !reduite}
+        <button
+          type="button"
+          class="expert"
+          role="switch"
+          aria-checked={modes.expert}
+          aria-label={E.nom}
+          title={E.bulle(modes.expert)}
+          onclick={() => modes.basculerExpert()}
+        >
+          <span class="dit">{E.nom}</span><span class="rail"><span class="bille"></span></span>
+        </button>
       {/if}
       <span class="manettes longues"><Manettes /></span>
       <span class="manettes courtes"><Manettes court /></span>
@@ -284,6 +315,16 @@
   }
   .part.fin {
     justify-content: flex-end;
+    gap: 12px;
+  }
+  /* La ligne d'aide : ce qui reste de la part de droite. Elle ne pousse rien, et coupe ce qui dépasse. */
+  .aide {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
   }
   .gauche,
   .milieu,
@@ -422,6 +463,54 @@
   .droite {
     gap: 12px;
   }
+  /* « Expert » : son mot, et un interrupteur qui prend la teinte de l'app quand il est mis. */
+  .expert {
+    height: 28px;
+    flex: none;
+    padding: 0 8px 0 10px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 650;
+    color: var(--legende);
+  }
+  .expert:hover {
+    background: var(--releve);
+  }
+  .expert[aria-checked='true'] {
+    color: var(--texte);
+  }
+  .rail {
+    position: relative;
+    width: 26px;
+    height: 16px;
+    flex: none;
+    border-radius: 8px;
+    background: var(--releve);
+    box-shadow: inset 0 0 0 1px var(--creux);
+  }
+  .expert:hover .rail {
+    background: var(--survol);
+  }
+  .bille {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--legende);
+  }
+  .expert[aria-checked='true'] .rail {
+    background: var(--rose);
+    box-shadow: none;
+  }
+  .expert[aria-checked='true'] .bille {
+    left: 13px;
+    background: var(--encre);
+  }
   .manettes {
     display: flex;
   }
@@ -461,6 +550,10 @@
     }
     .droite {
       gap: 8px;
+    }
+    .expert {
+      padding: 0 6px 0 8px;
+      gap: 6px;
     }
     .position {
       min-width: 56px;

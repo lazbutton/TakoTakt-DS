@@ -31,6 +31,9 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
     trait,
     entree('controleurs'),
     trait,
+    // Ce que « au plus simple » sort de l'écran y revient (S200).
+    entree('expert'),
+    trait,
     entree('grossir'),
     // Le « + » d'un clavier français ou américain est la majuscule de « = » : ⌘ = grossit aussi, sans se montrer.
     {

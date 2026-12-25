@@ -19,14 +19,14 @@
   import Annonces from './Annonces.svelte';
   import { DO_DU_DEPART, futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../ecrans/morceau/clavierMac';
   import { Silences } from '../ecrans/morceau/silences';
-  import { feuilleNommee, feuillePleine } from './feuilles';
+  import { feuilleExperte, feuilleNommee, feuillePleine } from './feuilles';
   import Vide from './Vide.svelte';
   import { FENETRE } from '../textes/fenetre';
   import { MODES_TEXTES } from '../textes/modes';
   import Barre from './Barre.svelte';
   import { changerDePartie, entrerDansLeTiroir, noterLeFocus, Retour } from './clavier';
   import { BARRE } from './taille';
-  import { tiroirNomme, zoneNommee } from './trouver';
+  import { tiroirExpert, tiroirNomme, zoneNommee } from './trouver';
   import { ecriture } from './zones/grille/ecriture.svelte';
 
   const T = MODES_TEXTES;
@@ -127,6 +127,30 @@
   $effect(() => {
     if (feuille !== null) untrack(() => voile?.focus());
     else deLaFeuille.rendre();
+  });
+
+  // « Expert » (S200). Un tiroir ou une feuille qui ne sont qu'à lui se referment quand on le quitte, et ne s'ouvrent
+  // pas sans lui. Ce qu'il cache part de la page ({#if modes.expert}) : si le focus y était venu au clavier, il
+  // revient à l'interrupteur plutôt que de se perdre.
+  $effect(() => {
+    if (modes.expert) return;
+    if (feuille !== null && feuilleExperte(feuille.nom)) lieux.fermer();
+    if (tiroir !== null && tiroirExpert(tiroir)) modes.fermerTiroir();
+  });
+  let tenait: { quoi: Element; auClavier: boolean } | null = null;
+  $effect.pre(() => {
+    void modes.expert;
+    const quoi = document.activeElement;
+    tenait = quoi === null || quoi === document.body ? null : { quoi, auClavier: quoi.matches(':focus-visible') };
+  });
+  $effect(() => {
+    void modes.expert;
+    const perdu = tenait !== null && tenait.auClavier && !tenait.quoi.isConnected;
+    tenait = null;
+    if (perdu)
+      untrack(() => boite)
+        ?.querySelector<HTMLElement>('header [role=switch]')
+        ?.focus();
   });
 
   // Revenu au projet sans rien choisir au départ : ce qu'on avait dit abandonner se redemandera.
@@ -250,6 +274,7 @@
   onblur={toutLacher}
   onclick={rendreLeFocus}
   onresize={() => modes.mesurer(window.innerWidth, window.innerHeight)}
+  onstorage={(e) => modes.relireExpert(e.key)}
 />
 
 <div
@@ -258,6 +283,7 @@
   data-mode={modes.mode}
   data-bande={modes.taille.bande}
   data-mesures={modes.taille.mesures}
+  data-expert={modes.expert ? 'oui' : 'non'}
   style={enTeinte(modes.teinte)}
   bind:this={boite}
   onfocusin={(e) => noterLeFocus(e.currentTarget, e)}

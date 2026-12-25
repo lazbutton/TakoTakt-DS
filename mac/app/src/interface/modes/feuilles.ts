@@ -6,6 +6,9 @@ import type { Component } from 'svelte';
 interface UneFeuille {
   default: Component;
   pleine?: boolean;
+  /** Elle peut dire aussi qu'elle n'est qu'à Expert (export const expert = true) : la fenêtre la referme quand on
+   * quitte Expert, et ne l'ouvre pas sans lui (S200). */
+  expert?: boolean;
 }
 
 const FEUILLES = import.meta.glob<UneFeuille>('../feuilles/*/Feuille.svelte', { eager: true });
@@ -16,3 +19,6 @@ export const feuilleNommee = (nom: string): Component | undefined =>
 
 /** Cette feuille prend-elle toute la fenêtre ? */
 export const feuillePleine = (nom: string): boolean => FEUILLES[`../feuilles/${nom}/Feuille.svelte`]?.pleine === true;
+
+/** Cette feuille n'est-elle qu'à Expert ? */
+export const feuilleExperte = (nom: string): boolean => FEUILLES[`../feuilles/${nom}/Feuille.svelte`]?.expert === true;

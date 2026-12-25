@@ -27,6 +27,8 @@ export const COMMANDES = {
   grossir: { nom: 'Tout grossir', raccourci: 'CmdOrCtrl+Plus' },
   reduire: { nom: 'Tout réduire', raccourci: 'CmdOrCtrl+-' },
   'taille-normale': { nom: 'Taille d’origine', raccourci: 'CmdOrCtrl+0' },
+  // Ce qui sort de l'écran y revient (S200) : l'interrupteur de la barre, etat/modes.svelte.ts.
+  expert: { nom: 'Expert', raccourci: 'Alt+CmdOrCtrl+E' },
 } as const satisfies Record<string, { nom: string; raccourci: string | null }>;
 
 export type CommandeMenu = keyof typeof COMMANDES;
