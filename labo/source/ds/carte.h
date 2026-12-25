@@ -77,6 +77,16 @@ bool carte_cible(const char *nom, char fichier[FICHIER_MAX]);
 int carte_ecriture(const son_t *s);             // ECRIRE_…
 // Le sample que ce son écrirait (le rendu, la prise cuite), NULL pour un patch.
 const sample_t *carte_sample(const son_t *s);
+// Ce que TakoTakt DS chargera du fichier de ce son, en octets, avant de l'écrire (0 : un
+// patch, ou un son à rendre) : le sample de carte_sample, et pour un CLOUD la nappe que
+// joue la DS. « nappe » (ou NULL) reçoit la part de celle-ci, 0 s'il n'y en a pas : elle
+// ne se fait que sur une machine forte, pour un CLOUD qu'on a choisi, d'une seule zone.
+// Une nappe se rend pendant l'écriture, le Lab muet (`./carte nappe` des essais : le temps
+// que cela prend sur le Mac ; pas mesuré sur l'iPhone).
+uint32_t carte_poids(const son_t *s, uint32_t *nappe);
+// Le tempo que dira le fichier (« TEMP ») ; faux, et des zéros : aucun. Celui de la prise
+// (prise_tempo) ; pour une LOOP, celui de ses cases TEMPO et BARS dès qu'on les a réglées.
+bool carte_tempo(const son_t *s, uint32_t *milli_bpm, uint16_t *temps);
 // Le son en cours dans le fichier de son nom, à la place du son de ce nom s'il
 // y en a un (à demander avant : carte_cible) ; « fichier » reçoit son nom.
 // Faux, et rien n'a changé sur la carte : ECRIRE_A_RENDRE, ou la carte.
