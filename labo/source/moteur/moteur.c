@@ -7,6 +7,8 @@
 #include "modele/historique.h"
 #include "modele/phrase.h"
 #include "modele/son.h"
+#include "modele/type.h"
+#include "moteur/jeu.h"
 #include "moteur/moteur.h"
 
 // Les prises
@@ -38,6 +40,9 @@
 //
 //    Le micro dans le nuage (micro_ecouter) n'est pas une prise : c'est la page
 //    de GRAIN qui le donne à nuage.h, par une entrée à lui.
+//  - les types de sampling (PLAN-TYPES.md, fiche T00) : moteur/jeu.h. Une note
+//    qui part, qui finit, et chaque bloc passent d'abord par le jeu du type du
+//    son (jeu_<type>_note, _fin, _bloc) ; leur nuage, par son_nuage.
 //
 // Deux temps : prises_son (tout un son arrive) et prises_regler (un réglage
 // change) règlent ; prises_avant et prises_apres entourent synthe_bloc.
@@ -222,6 +227,53 @@ static void regler_grain(const son_t *s)
     synthe_grain(PISTE_LABO, forte ? bloc : NULL);
 }
 
+// Les types de sampling : ce que chacun fait en jouant (moteur/jeu.h), dans
+// l'ordre de TYPE_…
+static const struct
+{
+    bool (*note)(const son_t *s, int note, int velocite);
+    bool (*fin)(const son_t *s, int note);
+    void (*bloc)(const son_t *s);
+} JEUX[NB_TYPES] =
+{
+    [TYPE_NOTE] = { jeu_note_note, jeu_note_fin, jeu_note_bloc },
+    [TYPE_KIT] = { jeu_kit_note, jeu_kit_fin, jeu_kit_bloc },
+    [TYPE_LOOP] = { jeu_loop_note, jeu_loop_fin, jeu_loop_bloc },
+    [TYPE_WAVE] = { jeu_wave_note, jeu_wave_fin, jeu_wave_bloc },
+    [TYPE_PLUCK] = { jeu_pluck_note, jeu_pluck_fin, jeu_pluck_bloc },
+    [TYPE_TALK] = { jeu_talk_note, jeu_talk_fin, jeu_talk_bloc },
+    [TYPE_CLOUD] = { jeu_cloud_note, jeu_cloud_fin, jeu_cloud_bloc },
+    [TYPE_PAD] = { jeu_pad_note, jeu_pad_fin, jeu_pad_bloc },
+    [TYPE_TAPE] = { jeu_tape_note, jeu_tape_fin, jeu_tape_bloc },
+};
+
+// Le son qu'on entend, si c'est une prise : celui dont le type joue. NULL : des
+// oscillateurs.
+static const son_t *son_du_jeu(void)
+{
+    const son_t *s = historique_entendu();
+    return s->source == SOURCE_PRISE ? s : NULL;
+}
+
+static bool jeu_note(int note, int velocite)
+{
+    const son_t *s = son_du_jeu();
+    return s && JEUX[son_lire(s, R_TYPE)].note(s, note, velocite);
+}
+
+static bool jeu_fin(int note)
+{
+    const son_t *s = son_du_jeu();
+    return s && JEUX[son_lire(s, R_TYPE)].fin(s, note);
+}
+
+static void jeu_bloc(void)
+{
+    const son_t *s = son_du_jeu();
+    if (s)
+        JEUX[son_lire(s, R_TYPE)].bloc(s);
+}
+
 static void prises_init(void)
 {
 #ifdef AVEC_EFFETS
@@ -283,7 +335,8 @@ static void prises_regler(const son_t *s, int id)
     if (module == MODULE_GRAIN)
         regler_nuage(s);
 #endif
-    if (reglage_du_nuage(id) || id == R_PLAY_TEMPO)
+    // (Le type et ses réglages : nuage_<type> en fait aussi son bloc.)
+    if (reglage_du_nuage(id) || reglage_de_type(id) || id == R_PLAY_TEMPO)
         regler_grain(s);
     (void)module;
 }
@@ -710,14 +763,21 @@ void labo_regler(const son_t *s, int id)
 
 void labo_note_on(int note, int velocite)
 {
-    if (!en_rendu)
-        synthe_note_on(PISTE_LABO, borner(note, 0, 127), borner(velocite, 1, 127));
+    if (en_rendu)
+        return;
+    note = borner(note, 0, 127);
+    velocite = borner(velocite, 1, 127);
+    if (!jeu_note(note, velocite))
+        synthe_note_on(PISTE_LABO, note, velocite);
 }
 
 void labo_note_off(int note)
 {
-    if (!en_rendu)
-        synthe_note_off(PISTE_LABO, borner(note, 0, 127));
+    if (en_rendu)
+        return;
+    note = borner(note, 0, 127);
+    if (!jeu_fin(note))
+        synthe_note_off(PISTE_LABO, note);
 }
 
 void labo_relacher(void)
@@ -767,6 +827,7 @@ void labo_bloc(int16_t *sortie)
     else
     {
         phrase_bloc();
+        jeu_bloc();
         bloc_sec(sortie);
         prises_apres(sortie);
     }

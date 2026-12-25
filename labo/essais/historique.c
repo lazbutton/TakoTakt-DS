@@ -247,6 +247,13 @@ static void essai_lignes(void)
     {
         demarrer();
         int min = son_min(son(), id), max = son_max(son(), id);
+        // Ce qui n'a qu'une valeur pour ce son ne fait pas de ligne : le type tant qu'un
+        // seul est livré, la prise choisie, le coup d'un kit (les types, fiche T00).
+        if (min == max)
+        {
+            VERIFIER(id == R_TYPE || id == R_NOTE_TAKE || id == R_KIT_HIT, "réglage %d : une seule valeur", id);
+            continue;
+        }
         son_regler(id, son_valeur(id) == max ? min : max);
         const char *t = ligne(1);
         VERIFIER(historique_nb_lignes() == 3 && strlen(t) > 4 && strlen(t) < HISTORIQUE_TEXTE && t[strlen(t) - 1] != '|',

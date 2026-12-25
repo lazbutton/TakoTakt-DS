@@ -73,7 +73,7 @@ static uint32_t empreinte_son(void)
     for (int i = 0; i < NB_PARAMS; i++)
         h = sig(h, s->patch.p[i]);
     for (int id = NB_PARAMS; id < R_MICRO_LENGTH; id++)
-        if (id < R_PLAY_PHRASE || id > R_PLAY_HOLD)
+        if (!reglage_de_play(id))
             h = sig(h, (uint32_t)son_lire(s, id));
     return sig(h, s->prise_trames);
 }

@@ -138,6 +138,11 @@ const uint8_t *prise_traits(void);
 // échantillons sont ici : ils changent à la prochaine cuisson.
 const sample_t *prise_cuite(void);
 
+// Recuire le son en cours : ce qu'un type tire de la prise vient de changer sans
+// qu'un réglage l'ait dit (un calcul par étapes est fini, son détail a changé).
+// prise_version avance. Sous X tenu, rien : on entend le départ.
+void prise_recuire(void);
+
 // La zone de prise_cuite() que montre une page qui n'en montre qu'une : celle de la
 // prise choisie ; en tranches, la dernière entendue (la première d'abord). Et ses
 // bords dans la prise gardée, en trames. −1 : pas de sample.
@@ -167,6 +172,10 @@ int prise_tete(void);
 // START, bords[n] END. Rend n (1 : pas de tranches) ; 0 : pas de prise.
 int prise_tranches(uint32_t bords[TRANCHES_MAX + 1]);
 int prise_tranche_note(int k);                  // la note de la tranche k (de 0)
+// Les mêmes bords pour une autre façon de couper (SLICE_HITS, SLICE_EQUAL) en
+// « compte » tranches au plus, sans les coupes de la main ni rien changer : pour un
+// type qui coupe d'après ses propres réglages (cuire_<type>, modele/type.h).
+int prise_decouper(int mode, int compte, uint32_t bords[TRANCHES_MAX + 1]);
 // Déplacer la coupe k (1 à n − 1), entre ses voisines ; faux : rien n'a bougé.
 bool prise_coupe_poser(int k, uint32_t trame);
 bool prise_coupes_retouchees(void);             // les coupes qui jouent ont été posées à la main
@@ -216,6 +225,26 @@ enum { PRISE_AJOUTEE, PRISE_COURTE, PRISES_PLEINES, PRISES_LOURDES, PRISES_IMPOS
 int prises_ajouter(const prise_t *p);
 // Ôter celle qu'on règle ; la suivante est choisie. Faux : c'est la seule.
 bool prises_oter(void);
+
+// ---------------------------------------------------------------------------
+// La prise « faite » (fiche T00) : ce qu'un type a calculé une fois de la prise et
+// qu'il garde (la nappe de PAD, la phrase aplatie de TALK). C'est une prise de plus
+// du son, la dernière : elle s'écrit et se relit avec les autres (« PRnn »), compte
+// dans PRISES_MAX et dans le poids des prises, mais personne ne la règle ni ne la
+// choisit, et les prises d'un instrument ne la comptent pas (prises_nb, TAKES, le
+// sample de Pitch et de Kit). Une prise neuve l'oublie.
+//
+// La poser (recopiée ; celle d'avant s'en va) : faux, et rien n'a changé, sans prise,
+// sous X, pendant un rendu, hors de prise_gardee_min() à prise_gardee_max() trames, ou
+// si la mémoire manque. Le son est « EDITED » ; reste à recuire (prise_recuire).
+// Ses échantillons, à prise_freq() : NULL s'il n'y en a pas ; ils vivent jusqu'à ce
+// qu'on la repose, l'ôte, ou change de son, et jusqu'à la cuisson suivante au moins.
+bool prise_faite_poser(const int16_t *pcm, uint32_t nb, int type);
+const int16_t *prise_faite(uint32_t *nb, int *type);
+void prise_faite_oter(void);
+// Pour la carte, après prises_lire_fin et type_detail_poser : la dernière prise
+// relue est la faite, si le détail des types le dit.
+void prise_faite_marquer(void);
 
 // Pour le modèle et la carte. Le poids de ce que cuisent les autres prises.
 uint32_t prises_poids_autres(const son_t *s);

@@ -19,8 +19,20 @@ enum { LIEU_SOUND, LIEU_SYNTH, LIEU_PUSH, LIEU_PLAY, LIEU_EXPORT, NB_LIEUX };
 #define RAIL_MAX 6
 #define RANG_AUCUN (-1)
 #define TOUR_MAX 6              // un onglet et les pages de son tour
-// La source pour laquelle une page est dans le rail.
-enum { POUR_TOUTES, POUR_OSC, POUR_PRISE };
+// Les sons pour lesquels une page est dans le rail : tous ; ceux dont la source
+// est faite d'oscillateurs ; ceux dont la source est une prise, type par type
+// (un bit par TYPE_… : POUR(TYPE_KIT), POUR(TYPE_NOTE) | POUR(TYPE_WAVE)…), ou
+// de n'importe quel type (POUR_PRISE).
+//
+// À un même rang, la page la plus précise a l'onglet : celle d'un type avant
+// celle de toute prise, avant celle de tous les sons. Une autre page de ce rang
+// qui est aux prises (pas à tous les sons) passe dans le tour de l'onglet, la
+// première : c'est ainsi que REC suit la page de chaque type. Une page sans
+// dessin (posée vide : sa fiche n'est pas passée) n'est dans aucun rail.
+#define POUR_TOUTES 0
+#define POUR_OSC 0x8000
+#define POUR(type) (1 << (type))
+#define POUR_PRISE ((1 << NB_TYPES) - 1)
 
 // Deux doigts sur l'écran du bas (l'app iPhone seulement : ds/coque.h). Comme
 // le stylet : posés, glissés, levés.
@@ -48,7 +60,7 @@ typedef struct
     // pages du tour. Tant qu'elle n'a pas de dessin (dessiner NULL : posée vide,
     // sa fiche pas encore passée), elle n'est d'aucun tour : rien ne la montre.
     uint8_t tour;
-    uint8_t source;         // POUR_… : OSC et REC se partagent le premier rang de SYNTH
+    uint16_t source;        // POUR_… : OSC et la page du type de la prise se partagent le premier rang de SYNTH
     int8_t module;          // sa place dans la chaîne (MODULE_…, pour L et R et l'écran du haut) ; MODULE_AUCUN
     const char *vue;        // la vue de l'écran du haut à son ouverture, par son nom ; NULL : celle d'avant reste
 
@@ -126,6 +138,12 @@ void lieu_ouvrir(int lieu);                     // sa dernière page
 void module_ouvrir(int module);                 // la page de ce module de la chaîne
 int pages_nb(void);
 const page_t *pages_n(int i);
+// Cette page est là pour le son en cours (sa source, son type).
+bool page_pour_ce_son(const page_t *p);
+// Le mot d'une page dans le rail, pour le son en cours : le sien, sauf au premier
+// rang de SYNTH, où une prise porte le mot de son type (« KIT » ; la page de REC
+// le porte d'ici que celle du type ait son dessin).
+const char *page_mot(const page_t *p);
 // La case que tient la croix sur la page à l'écran (sa place, −1 : aucune).
 int page_focus(void);
 void page_focus_poser(int place);
