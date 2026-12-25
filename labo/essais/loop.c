@@ -277,14 +277,15 @@ static int jouer_boucle(double departs[TRANCHES_MAX], int n, int trames)
     return partis;
 }
 
-// Une seule tranche, tenue ; rend les trames jusqu'à ce qu'elle se taise.
+// Une seule tranche, tenue ; rend les trames jusqu'à ce qu'elle se taise ; par grains,
+// jusqu'à ce que le nuage arrive au bout (il reprendrait : c'est PLAY qui le coupe).
 static int jouer_tranche(int k, int max)
 {
     static int16_t s[2 * BLOC];
     labo_silence();
     labo_bloc(s);
     labo_note_on(prise_tranche_note(k), 100);
-    int fin = 0;
+    int fin = 0, tour = 0, avant = -1;
     for (int t = 0; t < max && t < SORTIE_MAX; t += BLOC)
     {
         labo_bloc(s);
@@ -294,9 +295,13 @@ static int jouer_tranche(int k, int max)
             if (abs(s[2 * i]) > 100)
                 fin = t + i + 1;
         }
+        const int tete = synthe_grain_tete(PISTE_LABO, NULL);
+        if (!tour && tete >= 0 && tete < avant)
+            tour = t + BLOC;
+        avant = tete;
     }
     labo_silence();
-    return fin;
+    return tour ? tour : fin;
 }
 
 // La fréquence de ce qui sort, entre deux trames, par les passages à zéro.

@@ -306,7 +306,16 @@ static void relever_tete(void)
     static int images;
     if (++images % 4)
         return;
-    const int tete = prise_tete();
+    int tete = prise_tete();
+    if (tete >= 0 && loop_suivi(son()) == LOOP_STRETCH)
+    {
+        // Par grains, la lecture est où est le nuage dans sa tranche.
+        uint32_t de, a;
+        const int ou = synthe_grain_tete(PISTE_LABO, NULL);
+        tete = prise_zone(&de, &a) >= 0 && ou >= 0 ? (int)(de + (uint32_t)((uint64_t)(a - de) * (uint32_t)ou / 65536u)) : -1;
+        if (tete >= 0 && son_valeur(R_REC_REVERSE))
+            tete = (int)(de + a) - 1 - tete;
+    }
     U.tete = tete >= 0 && U.total ? colonne((uint32_t)tete) : -1;
 }
 
