@@ -99,7 +99,6 @@
   role="dialog"
   aria-label={T.titre(nom)}
   data-liste-de-plugins
-  data-aide="plugins-liste"
   style:width="{LARGEUR}px"
   ontoggle={(e) => {
     if (e.newState === 'closed') finir(false);
@@ -115,6 +114,7 @@
     aria-controls="{uid}-liste"
     aria-activedescendant={tous[ici] === undefined ? undefined : `${uid}-${tous[ici].id}`}
     autocomplete="off"
+    data-aide="plugins-liste"
     spellcheck="false"
     bind:value={cherche}
     onkeydown={touche}
