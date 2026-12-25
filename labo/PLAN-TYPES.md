@@ -2,7 +2,7 @@
 
 Deux choses, dans TakoTakt Lab :
 
-- **Une navigation meilleure.** SELECT ouvre la carte de tout le son : chaque page y a sa case, les sept qui étaient cachées derrière un onglet comprises. B ramène à la page d'où l'on vient. Tu les as choisies le 25 décembre.
+- **Une navigation meilleure.** SELECT ouvre la carte de tout le son : chaque page y a sa case, les six qui étaient cachées derrière un onglet comprises. B ramène à la page d'où l'on vient. Tu les as choisies le 25 décembre.
 - **Neuf types de sampling.** On dit d'abord ce qu'on va enregistrer, et le micro, la page de la prise, ce qui joue dans PLAY et ce que reçoit TakoTakt DS suivent ce choix : la prise jouée telle quelle (**NOTE, KIT, LOOP**), devenue un instrument de synthèse (**WAVE, PLUCK, TALK**), devenue une matière ou un geste (**CLOUD, PAD, TAPE**).
 
 Ses écrans sont décidés : la page « Les types de sampling » de la toile « Maquettes TakoTakt Lab » (46 planches), faite par `outils/maquettes_labo.py`. **Les planches font foi.**
@@ -119,7 +119,7 @@ Celles de `CLAUDE.md` et de `labo/CLAUDE.md` valent partout. De plus :
 - **Une planche et le code du sampler qui se contredisent** sur un détail (une note, un nom, une borne : le kit part de C1 sur les planches, de C3 dans `KIT_NOTE`) : la planche gagne tant que rien d'enregistré n'en dépend ; sinon le code, et la fiche le dit.
 - **Une fiche ne touche que ses fichiers** (sa ligne « Fichiers », et les trois fichiers de son type). T00 pose vide chaque fichier de page, de vue et d'essai, avec sa signature ; une fiche remplit les siens. Un défaut vu ailleurs se dit dans le dernier message, il ne se corrige pas en passant.
 - **Un type tient dans trois fichiers** : ce qu'il cuit et son nuage (`modele/cuire_<type>.c`), ce qu'il fait quand une note part (`moteur/jeu_<type>.c`), sa page (`ui/pages/synth_<type>.c`). T00 les branche une fois, dans `prise_cuite.c`, `son.c` et `moteur.c` ; aucune fiche d'après n'ouvre ces trois-là. Les pages ne parlent pas au synthé : un geste passe par `jeu_<type>.c`.
-- **Une page dit ce qu'elle est** : sa phrase pour la carte (`page_t.quoi`, que T05 ajoute) s'écrit dans son fichier. Rien d'autre à faire pour y paraître : la carte lit la liste des pages.
+- **Une page dit ce qu'elle est** : ses trois lignes pour la carte (`page_t.quoi`, 24 caractères chacune au plus) s'écrivent dans son fichier. Rien d'autre à faire pour y paraître : la carte lit la liste des pages.
 - **Les numéros se décident une fois**, dans T00 : chaque type reçoit un bloc de seize réglages (ceux des planches, puis une réserve à zéro). Une fiche à qui il en manque prend le suivant de la réserve de son type et le dit ; elle n'ajoute ni morceau au `.son` ni version de recette.
 - **Une cuisson ne dépend que de la prise et des réglages** : les mêmes redonnent les mêmes échantillons, à l'octet. Ce qui est long avance par étapes, l'écran disant où il en est (`attente`).
 - **L'iPhone d'abord**, comme dans le plan du sampler : ce qui demande du calcul flottant ou de la mémoire ne se compile que sur une machine forte ; dans le Lab, ce qui dépend de la machine passe par `labo_est_forte()`, jamais par un `#if`. La DS joue ce qu'elle peut, et la page dit une fois ce qui lui manque (le tableau plus haut).
@@ -202,7 +202,7 @@ Les notes de passage : T<nn>-<mot>.md dans le dossier de notes des sessions du p
 - **Ses gestes** : le stylet sur une case y va ; la croix d'une case à l'autre, A y va ; SELECT, L et R sautent d'un lieu à l'autre (la croix sur sa dernière page) ; B la referme. START, X et Y gardent leur sens. L'écran du haut lit la case que tient la croix : son mot, son lieu, sa phrase (`page_t.quoi`, écrite ici pour chaque page d'aujourd'hui).
 - **B revient** : partout, B mène à la page d'avant, et de nouveau B à celle d'où l'on vient. Une sous-page revient à sa page, comme avant, et ne se rouvre pas par B. Une page qui prend B elle-même (le clavier d'un nom) le garde ; dans une question, B répond non.
 - Fichiers : `ui/plan.c`, `ui/pages.c`, `ui/pages.h`, `ui/haut.c`, une ligne (`.quoi`) dans chaque `ui/pages/*.c`, `labo/LISEZMOI.md` (les gestes), `labo/essais/navigation.c`, et les essais qui passaient d'un lieu à l'autre par SELECT.
-- Fini quand : les trois captures contre leurs photos ; de chaque page, la carte mène à chaque autre en deux gestes, et B en revient ; les sept pages du tour y sont ; aucune cible sous 24 × 22 ; `interface` et `parcours` à 0 échec ; `make -C labo` sans avertissement.
+- Fini quand : les trois captures contre leurs photos ; de chaque page, la carte mène à chaque autre en deux gestes, et B en revient ; les six pages du tour y sont ; aucune cible sous 24 × 22 ; `interface` et `parcours` à 0 échec ; `make -C labo` sans avertissement.
 
 ### T00 · Le socle des types : Fable 5.2, `high`, L
 - Après : rien. Les vagues 2 à 4 en dépendent. Rien de ce qu'il pose ne se voit encore : seul NOTE est livré.

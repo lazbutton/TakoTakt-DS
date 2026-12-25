@@ -2462,7 +2462,7 @@ RANGS_TYPES = [
         ('Map-Hidden', 'Carte · les pages qui étaient cachées', carte_cachees),
         ('Map-Back', 'Carte · où mène B', carte_retour)],
      'LA CARTE ET LE RETOUR · aller partout en deux gestes\n'
-     '• Aujourd\'hui SELECT passe au lieu suivant, dans un seul sens, et sept pages sont cachées derrière un onglet (GRAIN, TOOLS, SLICE et TAKES derrière REC, IMPORT derrière NEW, CLOUD derrière SAMPLE).\n'
+     '• Aujourd\'hui SELECT passe au lieu suivant, dans un seul sens, et six pages sont cachées derrière un onglet (GRAIN, TOOLS, SLICE et TAKES derrière REC, IMPORT derrière NEW, CLOUD derrière SAMPLE).\n'
      '• SELECT ouvre la carte : tous les rails à la fois, lieu par lieu, à la place du rail, de la page et de la barre. Chaque page y a sa case, celles qui étaient cachées comprises.\n'
      '• On touche une case, on y est. Aux touches : la croix d\'une case à l\'autre, A y va ; SELECT de nouveau, ou L et R, sautent d\'un lieu à l\'autre ; B referme sans bouger.\n'
      '• Ce que disent les cases : soulignée en blanc, la page où l\'on est ; soulignée en gris, celle où mène B ; un point, un module de PUSH allumé.\n'

@@ -1029,11 +1029,11 @@ Les gestes de TakoTakt DS : la croix choisit, A tenu règle, Y fait entendre.
 | Stylet | Tout : toucher une case à choix passe au suivant, glisser sur une case la règle (à droite ou en haut : plus), attraper un carré du graphe |
 | Croix | D'une case, d'une ligne ou d'un bouton à l'autre |
 | A tenu + croix | Régler la case : ← → ±1, ↑ ↓ ±10. A seul : le choix suivant, l'interrupteur, le bouton plein. Dans RECORD, A tenu enregistre |
-| B | Retour |
+| B | La page d'où l'on vient ; de nouveau B : retour. Dans la carte : la refermer. Dans une question : non |
 | X tenu | Le son de départ, tel qu'il a été chargé |
 | Y tenu | Un accord d'essai, où qu'on soit |
 | L, R | L'onglet d'avant, d'après ; de SYNTH à PUSH, dans l'ordre de la chaîne |
-| SELECT | Le lieu suivant (SOUND, SYNTH, PUSH, PLAY, EXPORT) |
+| SELECT | La carte du son : toutes les pages, lieu par lieu. On touche une case, ou la croix puis A ; SELECT, L et R y sautent d'un lieu à l'autre |
 | START | Lancer, arrêter la phrase |
 
 ### Mettre le Lab sur la R4
