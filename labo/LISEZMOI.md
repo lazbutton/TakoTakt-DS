@@ -31,6 +31,7 @@ labo/
                            D#/F#, Dmaj7 en Fa dièse mineur
       prise.*, prise_cuite.*  la prise : la capture, son traitement ; la prise gardée et son sample
       carte_sons.c         la carte : les sons lus et écrits, les projets lus (ds/carte.h)
+      importer.*           les WAV de takotakt/import/ : les lister, en faire une prise (page IMPORT)
     moteur/                sans libnds
       moteur.h, moteur.c   labo_note_on, labo_bloc… ; les prises
       rendu_sample.*       le rendu en sample : une zone après l'autre, la boucle refermée, le niveau, le patch neutre
@@ -157,6 +158,7 @@ Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa
 - **Lire aussi** : lister plus de `FICHIERS_VITE` (8) sons ou projets, relire un sample (une prise se vérifie en entier). Le mot d'abord : `attente_demander("Loading…", faire)` (`ui/attente.h`), et `faire` part trois images plus tard ; la page passe la main tant que `attente_en_cours()`. `carte_compter()` dit combien de fichiers il y aurait à ouvrir.
 - **Lire des fichiers peut faire décrocher le son** : on liste à l'arrivée sur la page et après un geste qui change la liste, jamais à chaque image.
 - **Les projets de TakoTakt DS** : `carte_projets`, `carte_projet`, en lecture seule.
+- **Importer un WAV** (`modele/importer.h`, page `sound_import`, sous NEW) : les fichiers de `takotakt/import/`. Un fichier devient une prise mono à `prise_freq()`, traitée comme une prise au micro (silence, niveau, note, boucle), par étapes, une par image, le Lab muet. La DS ne prend que 16 364 Hz (tel quel) et 32 728 Hz (réduit de moitié), et les 8 premières secondes ; l'iPhone, toute fréquence, et 60 s. La coque dépose les fichiers d'un coup, entiers : la page relit le dossier toutes les demi-secondes.
 
 **Le clavier** (`ui/clavier.h`) : `clavier_ouvrir(nom, &demande)` ; la page lui passe `dessiner`, `toucher` et `touches` tant que `clavier_ouvert()`. Ses boutons : CANCEL (B) et le plein (`valider`), qui n'a pas de cible tant que le nom est vide.
 
@@ -281,7 +283,7 @@ Une vue redessine peu : plusieurs zones étroites (des bandes de colonnes) dont 
 
 Les vues lisent le son seules ; une page n'a qu'à nommer la sienne. Deux attendent quelque chose d'une page :
 
-- **`prise`** (`ui/vues/prise.h`) : le micro ouvert, elle lit la capture. Fermé, qui tient la prise la lui donne : `vue_prise_montrer(pcm, nb, p)` (à rappeler quand les échantillons changent ; rien n'est recopié ; `NULL` : plus de prise), et `vue_prise_tete(trame)` à chaque image pour la tête de lecture. Sur la page `record` elle montre ce que garde `p` ; ailleurs, START, END, LOOP et LOOP AT du son.
+- **`prise`** (`ui/vues/prise.h`) : le micro ouvert, elle lit la capture. Fermé, qui tient la prise la lui donne : `vue_prise_montrer(pcm, nb, p)` (à rappeler quand les échantillons changent ; rien n'est recopié ; `NULL` : plus de prise), et `vue_prise_tete(trame)` à chaque image pour la tête de lecture. Sur la page `record` elle montre ce que garde `p` ; ailleurs, START, END, LOOP et LOOP AT du son, et, sous l'onde, la part que REC montre de près (`vue_prise_fenetre(de, a)`).
 - **`portrait`** (`ui/vues/portrait.h`) : elle décrit le son en cours ; une page qui montre autre chose (un fichier de la carte : « PADS · CARD », FORM, FROM, SAVED) le dit par `portrait_dire(titre, noms, valeurs)`, qui tient tant que la page est à l'écran.
 
 Quand rien ne joue : `onde` montre en gris le son au repos, calculé d'après ses réglages, et `niveau` son enveloppe, avec la queue de SPACE s'il est allumé. Ce que les vues partagent (l'écoute plus longue que l'anneau du moteur, la note la plus grave, le LFO, le tracé par bandes) est dans `ui/vues/mesure.h`, avec ce que coûte chacune : c'est le seul endroit des vues qui lit l'état du synthé, sans jamais l'écrire. `labo/essais/vues.c` met chacune devant un signal connu ; `./vues cout` compte ce qu'elles redessinent.
@@ -342,6 +344,7 @@ Chaque planche a été mise à côté de sa capture (L24). Ce qui diffère encor
 - **« LFO –24 % TO CLOSE THE LOOP »** sous le clavier de SAMPLE : aucune planche ne le montre ; c'est ce que la boucle fait au son, il faut le dire avant.
 - **TONE** : la poignée HIGH est à 6,3 kHz (à 11, son carré passerait sous l'interrupteur), et le graphe a 2,75 pixels par décibel (à 3,4, ±12 dB n'y tiendraient pas).
 - **MOTION** : la courbe suit la racine de DEPTH, comme la vue du haut : 14 pixels à 30, pas 20.
+- **REC au pincement** (l'iPhone, aucune planche) : deux doigts agrandissent l'onde autour d'eux, jusqu'à une trame par pixel, et la déplacent. START, END et LOOP AT restent au centième de seconde (le pas de la table) : de près, un carré avance d'un pas tous les 16 pixels, et la vue le suit ; une marque sous l'onde à chaque centième. À la trame près, il faudrait un décalage de plus dans la recette, lu par la cuisson.
 - **KEYS** : les touches blanches sont en `K_SECOND` ; la planche prend un gris de plus, qui n'est pas des huit du kit.
 - **Le clavier des noms** : ses rangées ont 22 pixels, la cible la plus petite permise ; elles tombent à un ou deux pixels de celles de la planche.
 - **La jauge et les vues** dépendent de ce qui joue : vides au repos, là où la planche montre un exemple.
