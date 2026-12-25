@@ -81,7 +81,8 @@ const sample_t *carte_sample(const son_t *s);
 // patch, ou un son à rendre) : le sample de carte_sample, et pour un CLOUD la nappe que
 // joue la DS. « nappe » (ou NULL) reçoit la part de celle-ci, 0 s'il n'y en a pas : elle
 // ne se fait que sur une machine forte, pour un CLOUD qu'on a choisi, d'une seule zone.
-// Une nappe se rend pendant l'écriture : quelques dixièmes de seconde, le Lab muet.
+// Une nappe se rend pendant l'écriture, le Lab muet (`./carte nappe` des essais : le temps
+// que cela prend sur le Mac ; pas mesuré sur l'iPhone).
 uint32_t carte_poids(const son_t *s, uint32_t *nappe);
 // Le tempo que dira le fichier (« TEMP ») ; faux, et des zéros : aucun. Celui de la prise
 // (prise_tempo) ; pour une LOOP, celui de ses cases TEMPO et BARS dès qu'on les a réglées.
