@@ -12,7 +12,8 @@ Tout arrive en **quatre livraisons, chacune installable sur la DS et sur l'iPhon
 ## Où on en est (25 décembre 2026, 17 h)
 
 - **La livraison 1 est publiée : la carte**, version 275 (`iphone-275`, `roms-275`, depuis `5c993ec3`, le 25 décembre à 17 h 40). T05 a fini la première, en vingt-six minutes. Sa passe : les vingt et un programmes de `labo/essais` à 0 échec (`navigation` 5 757 945 vérifications, `interface` 12 096 645, `parcours` 2 670 518), `essais/deux_jeux` à 0 échec, les deux ROM sans avertissement, la ROM de charge du Lab dans melonDS sans décrochage (89 tout allumé, comme avant). Pas vérifié : rien n'a été touché sur une DS ni sur un iPhone, et l'app n'a pas été ouverte dans le simulateur.
-- **Le reste de la vague 1 tourne** (T00, T01, T04, T03), lancé sur ton « Je veux les commencer quand [la session du sampler] sera terminée ».
+- **La vague 1 est fusionnée** (T00, T01, T03 et T04 après T05), sans conflit, le 25 décembre à 18 h. Après la fusion : les vingt-quatre programmes de `labo/essais` à 0 échec, `deux_jeux`, `pile`, `sample`, `sample_32` et `fichier_son` aussi, les deux ROM sans avertissement, `takotakt.nds` identique au bit près à celle de la version 275. Deux raccords du pilote : le moteur éteint la bande hors de TAPE et de LOOP, et il a un clic de métronome (`labo_clic`).
+- **La vague 2 est lancée** (dix fiches : cinq directement, cinq en cartes).
 - **Toutes les vagues sont autorisées** : ton « Fais toutes les vagues » du 25 décembre. Chaque lancement part dès que le précédent est fusionné, sans te redemander.
 - **La base** : `types` part de `sampler` (`44bce09e`, son plan fini, la version 263 publiée par son pilote), avec la branche du pilote : les planches, leurs 93 photos, ce plan. Les types et la carte se posent sur le Lab du sampler, pas sur celui de `main` : ils rangent ce qu'il a écrit (les prises, les tranches, le kit, le nuage, la table d'ondes, les outils).
 - **Publier** : ton « Oui, publie » du 25 décembre vaut pour les quatre livraisons, sans te redemander : la branche `types` poussée, l'app iPhone et les deux ROM en release. Rien d'autre ne se publie sans ton mot.
@@ -39,7 +40,7 @@ Les miens, à corriger si l'un te gêne :
 
 - **La carte prend SELECT.** Un appui ne passe plus au lieu suivant : il ouvre la carte, où SELECT, L et R sautent d'un lieu à l'autre et A y va. La barre mène toujours à un lieu d'un toucher.
 - **B fait l'aller et retour** : la page d'avant, puis de nouveau celle d'où l'on vient. Dans une question B répond non, dans la carte il la referme.
-- **Le type est un réglage du son**, `R_TYPE`, dans la recette (version 3). Le projet (version 9) et le miroir (version 3) ne changent pas de version. Le fichier `.son` gagne un seul morceau, « TYPE », d'un octet, qu'une ROM d'avant saute.
+- **Le type est un réglage du son**, `R_TYPE`, dans la recette (version 4 : la 3 est celle des prises). Le projet (version 9) et le miroir (version 3) ne changent pas de version. Le fichier `.son` gagne un seul morceau, « TYPE », d'un octet, qu'une ROM d'avant saute.
 - **Chaque type a ses propres réglages**, qui restent dans le son : changer de type ne perd rien, et la prise gardée ne change jamais. Ce qu'un type en tire (des zones, une table, une corde, une nappe) se recuit à chaque réglage ; quand c'est long (la nappe de PAD, la phrase aplatie de TALK), le résultat se garde comme une prise de plus du son.
 - **Rien du sampler n'est retiré.** Ses pages (TAKES, SLICES, TOOLS, les feuilles du nuage) restent derrière l'onglet de chaque type, et la carte les montre toutes.
 - **Un son d'avant garde son sens** : son type se déduit de ce qu'il réglait (des tranches aux attaques : KIT ; des parts égales et un tempo : LOOP ; des grains : CLOUD ; une table : WAVE ; sinon NOTE).
@@ -69,10 +70,10 @@ Le barème des plans d'avant, tel quel :
 |---|---|---|---|
 | Ce dont toutes les autres dépendent | Fable 5.2 | `high` | T00 |
 | Le moteur, l'écoute et le format, là où un cas oublié s'entend ou perd un son | Opus 5.6 | `xhigh` | T01, T02, T04, T18, T23 (et T31) |
-| Ce qu'il faut inventer, ce qu'une planche ne cadre pas en entier, les passes | Opus 5.6 | `high` | T03, T05, T10, T12, T14, T16, T20, T30, T42, T43, T44 |
-| Suivre une planche avec une logique qui existe déjà | Sonnet 5.6 | `high` | T11, T13, T15, T17, T19, T21, T22 |
+| Ce qu'il faut inventer, ce qu'une planche ne cadre pas en entier, les passes | Opus 5.6 | `high` | T03, T05, T10, T12, T14, T16, T20, T22, T30, T42, T43, T44 |
+| Suivre une planche avec une logique qui existe déjà | Sonnet 5.6 | `high` | T11, T13, T15, T17, T19, T21 |
 
-24 fiches : une en Fable, seize en Opus dont cinq `xhigh`, sept en Sonnet. Jamais `max` ; une fiche qui échoue repart un cran au-dessus. Le pilote est en Fable.
+24 fiches : une en Fable, dix-sept en Opus dont cinq `xhigh`, six en Sonnet. Jamais `max` ; une fiche qui échoue repart un cran au-dessus. Le pilote est en Fable.
 
 ## Les vagues
 
@@ -92,7 +93,7 @@ Une vague part d'un coup, dès que la précédente est fusionnée (ton « Fais t
 | | T30 · TakoTakt DS dit le type | Opus 5.6 | `high` | S | T00 |
 | | T13 · KIT : BEAT et PADS | Sonnet 5.6 | `high` | M | T00, T03 |
 | | T15 · LOOP : LOOP et SLICES | Sonnet 5.6 | `high` | M | T00, T03 |
-| | T22 · PLAY › PHRASE : YOURS, TRACK, DRONE | Sonnet 5.6 | `high` | M | T00, T03 |
+| | T22 · PLAY › PHRASE : YOURS, TRACK, DRONE | Opus 5.6 | `high` | M | T00, T03 |
 | | T11 · NOTE | Sonnet 5.6 | `high` | S | T00 |
 | | T02 · La corde | Opus 5.6 | `xhigh` | M | rien |
 | **3** | T42 · La passe de la livraison 2 | Opus 5.6 | `high` | L | la vague 2 |
@@ -140,7 +141,7 @@ La carte (T05). Dans le code elle s'appelle « plan » : « carte » y est déj�
   ui/haut.c             l'écran du haut lit la case que tient la croix
   planches              Map-Open, Map-Hidden, Map-Back
 
-labo/source/labo.h (T00) : la recette 3, entre R_TAKES_LAYOUT et le micro. R_TYPE, puis un bloc de seize par type
+labo/source/labo.h (T00) : la recette 4, entre R_TAKES_LAYOUT et le micro. R_TYPE, puis un bloc de seize par type
 (R_<TYPE>_<CASE> : les cases des planches, le reste en réserve) :
   R_TYPE    TYPE_NOTE, TYPE_KIT, TYPE_LOOP, TYPE_WAVE, TYPE_PLUCK, TYPE_TALK, TYPE_CLOUD, TYPE_PAD, TYPE_TAPE
   NOTE      TAKE (la prise choisie)                        avec R_REC_START, END, ROOT, LOOP, LOOP_AT, XFADE du socle
@@ -193,6 +194,17 @@ Les essais : labo/essais/<module>.c pour un module, labo/essais/pages/<page>.c p
 Les notes de passage : T<nn>-<mot>.md dans le dossier de notes des sessions du pilote.
 ```
 
+## Ce que la vague 1 a posé
+
+Les en-têtes font foi ; `labo/LISEZMOI.md`, « Les types de sampling », est le mode d'emploi du socle.
+
+- **Le socle** (T00 : `modele/type.h`, `moteur/jeu.h`, `modele/prise_cuite.h`) : `son_lire(s, R_TYPE)` rend toujours le type, déduit tant qu'on ne l'a pas choisi. Les numéros : `R_<TYPE>_<CASE>` de `labo.h` ; une case de plus prend le premier libre du bloc de son type. Une borne qui dépend de la prise (un coup, la part d'une nappe) se tient dans la cuisson du type, pas dans la table. `R_NOTE_TAKE` choisit la prise tout seul. Le tour du premier onglet de SYNTH est plein à six pages (`TOUR_MAX`). PRESET de CLOUD porte les cinq noms de la page GRAIN (Freeze, Rain, Swarm, Pad, Stutter) ; BODY de PLUCK : None, Wood, Box, Tube. Les cases SIZE, DENSITY, SPRAY et PLACE de Cloud-Page sont les réglages du nuage, de 0 à 127. Les accroches du jeu ne passent pas pendant un rendu en sample.
+- **Une page qui arrive** : dès qu'elle a un dessin, son type est livré et elle entre dans la carte ; l'essai `navigation` exige alors ses lignes `.quoi`.
+- **L'écoute** (T01 : `modele/ecoute.h`) : `ecoute_ouvrir`, puis `ecoute_micro` à chaque image à la place de `micro_avancer`, `ecoute_tempo` ; sur la prise finie, `ecoute_commencer`, `ecoute_avancer`, `ecoute_proposer` ; `ecoute_attaques` pour les syllabes. Sur la DS le tempo se lit sur les coups : une boucle lente y est souvent comptée au double. Plusieurs notes d'un instrument jouées à la suite passent pour des syllabes.
+- **Les motifs et les phrases** (T03 : `modele/motif.h`, `modele/phrase_plus.h`) : chaque `…_bloc` rend des `a_jouer_t`, que `a_jouer_faire` joue ; un clic (`JOUER_CLIC`, `JOUER_CLIC_FORT`) se donne à `labo_clic`. START ne choisit pas encore entre le motif, la boucle et la phrase : T22 le branche, dans `phrase.c`. BEAT à 32 pas : la page n'a que seize boutons, T13 montre la bonne moitié.
+- **La bande** (T04 : `moteur/bande.h`) : `bande_regler` dans le `jeu_<type>_bloc` de TAPE et de LOOP (pour LOOP en Speed : `bande_tempo(joue, pris)`) ; pour tout autre son le moteur l'éteint. Le rendu d'une bande en boucle à une autre vitesse que ±100 % se refermerait mal (`rendu_sample.c` ne connaît pas cette vitesse) ; AGE et SPIN ne partent pas dans le `.son`.
+- **Le clic** (le pilote : `labo_clic(fort)` de `moteur/moteur.h`) : un tic de 16 ms, plus aigu pour le premier temps, qui s'entend même quand le Lab se tait.
+
 ## Les fiches
 
 ### La vague 1 · la livraison 1 et le socle
@@ -240,7 +252,7 @@ Les notes de passage : T<nn>-<mot>.md dans le dossier de notes des sessions du p
 ### T10 · Le choix et le micro : Opus 5.6, `high`, L
 - Après : T00, T01.
 - **La grille** (`sound_type.c`, Types-Choose) : RECORD de NEW l'ouvre ; l'écran du haut dit ce que le Lab fera de la prise. Un type pas encore livré y est éteint et ne se choisit pas. Un fichier importé passe par elle.
-- **Le micro par type** (`record.c`, les neuf planches) : la consigne, les cases et leurs valeurs de départ ; la note entendue et GUIDE pour NOTE et WAVE ; les coups comptés pour KIT ; le clic pour LOOP (une mesure de décompte, BARS mesures, l'arrêt seul).
+- **Le micro par type** (`record.c`, les neuf planches) : la consigne, les cases et leurs valeurs de départ ; la note entendue et GUIDE pour NOTE et WAVE ; les coups comptés pour KIT ; le clic pour LOOP (`labo_clic` : une mesure de décompte, BARS mesures, l'arrêt seul).
 - **Ce que le Lab entend** (Types-Heard) : après la prise, s'il entend un autre type livré, il le dit et propose les deux ; il ne décide pas.
 - Fichiers : `ui/pages/sound_type.c`, `record.c`, une ligne dans `sound_new.c` et `sound_import.c`, leurs essais.
 - Fini quand : les onze captures contre leurs photos ; six coups enregistrés en NOTE proposent KIT, et KEEP AS NOTE garde NOTE ; LOOP à deux mesures à 124 donne une prise de deux mesures, à la trame.
@@ -271,11 +283,12 @@ Les notes de passage : T<nn>-<mot>.md dans le dossier de notes des sessions du p
 - **`play_loop.c`** (Loop-Play) : la boucle au tempo de PLAY, son ordre, PITCH, GATE, SWING. **`play_slices.c`** (Loop-Slices) : un pad par tranche ; toucher fait sauter la boucle, tenir fait bégayer, RECORD garde l'ordre.
 - Fini quand : les deux captures ; un ordre tapé se rejoue ; le saut tombe sur le temps.
 
-### T22 · PLAY › PHRASE : YOURS, TRACK, DRONE : Sonnet 5.6, `high`, M
+### T22 · PLAY › PHRASE : YOURS, TRACK, DRONE : Opus 5.6, `high`, M
 - Après : T00, T03.
+- **Ce que START joue** (`modele/phrase.c`) : d'après le type et la phrase choisie, le motif de T03 (KIT), l'ordre de la boucle (LOOP), YOURS, TRACK, DRONE, ou la phrase d'aujourd'hui ; leurs clics vont à `labo_clic`. Le fondu de DRONE est un gain de la phrase : la seule addition permise dans `moteur/moteur.c`, groupée.
 - **`play_phrase.c`** : les onglets (CHORDS, ARP, BASS, LEAD, YOURS, TRACK ; DRONE en tête pour CLOUD et PAD ; l'accord tenu reste à Y). **`play_keys.c`** : RECORD de YOURS, le clic.
-- Fichiers : `ui/pages/play_phrase.c`, `play_keys.c`, `modele/phrase.c`, leurs essais.
-- Fini quand : les trois captures ; deux mesures jouées se rejouent, calées, et se rouvrent avec le son ; TRACK lit un projet sans l'écrire.
+- Fichiers : `ui/pages/play_phrase.c`, `play_keys.c`, `modele/phrase.c`, `moteur/moteur.c` (le gain du fondu, rien d'autre), leurs essais.
+- Fini quand : les trois captures ; deux mesures jouées se rejouent, calées, et se rouvrent avec le son ; TRACK lit un projet sans l'écrire ; START joue le motif d'un kit et l'ordre d'une boucle, sans leurs pages.
 
 ### T23 · EXPORT, type par type : Opus 5.6, `xhigh`, M
 - Après : T00.

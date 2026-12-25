@@ -77,6 +77,12 @@ void labo_gain_auto(int gain);
 void labo_muet(bool muet);
 bool labo_est_muet(void);
 
+// Le clic du métronome : un tic de 16 ms ajouté à la sortie (plus aigu : le premier
+// temps), après l'écoute et le niveau de l'écran, même quand le Lab se tait (le
+// décompte d'une prise au clic, le micro ouvert). Rien pendant un rendu en sample.
+// Pour qui joue des a_jouer_t (modele/motif.h) : JOUER_CLIC et JOUER_CLIC_FORT.
+void labo_clic(bool fort);
+
 // Le calcul : un bloc (BLOC trames stéréo entrelacées), ou ce que demande le
 // flux du son (labo_rendre découpe en blocs et garde le reste).
 void labo_bloc(int16_t *sortie);

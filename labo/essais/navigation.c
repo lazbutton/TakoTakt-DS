@@ -80,9 +80,11 @@ static bool toucher_page(const char *nom)
     return true;
 }
 
+// Là pour le son du banc (des oscillateurs, ou une prise et son type) : c'est le socle qui le dit.
 static bool pour(const page_t *p, bool prise)
 {
-    return p->source == POUR_TOUTES || (p->source == POUR_PRISE) == prise;
+    (void)prise;
+    return page_pour_ce_son(p);
 }
 
 static void preparer(bool prise)
@@ -483,7 +485,8 @@ static void essai_phrases(void)
         for (int i = 0; i < pages_nb(); i++)
         {
             const page_t *p = pages_n(i);
-            if (p == &SOUS_PAGE || p == &VIDE)
+            // Une page posée vide (sa fiche pas encore passée) n'est nulle part : elle le dira en arrivant.
+            if (p == &SOUS_PAGE || p == &VIDE || !p->dessiner)
                 continue;
             VERIFIER(p->quoi[0] && p->quoi[1], "%s ne dit pas ce qu'elle est", p->nom);
             for (int k = 0; k < 3 && p->quoi[k]; k++)

@@ -8,6 +8,7 @@
 #include "modele/phrase.h"
 #include "modele/son.h"
 #include "modele/type.h"
+#include "moteur/bande.h"
 #include "moteur/jeu.h"
 #include "moteur/moteur.h"
 
@@ -270,6 +271,10 @@ static bool jeu_fin(int note)
 static void jeu_bloc(void)
 {
     const son_t *s = son_du_jeu();
+    // La bande (moteur/bande.h) n'est qu'à TAPE et à LOOP, qui la règlent dans leur bloc : pour tout autre son,
+    // plus de bande. Redit pareil, cela ne change rien.
+    if (!s || (son_lire(s, R_TYPE) != TYPE_TAPE && son_lire(s, R_TYPE) != TYPE_LOOP))
+        bande_regler(NULL);
     if (s)
         JEUX[son_lire(s, R_TYPE)].bloc(s);
 }
@@ -812,6 +817,35 @@ bool labo_est_muet(void)
     return muet;
 }
 
+// Le clic du métronome (labo_clic) : un carré qui s'éteint en 16 ms, à 1 kHz, à 2 kHz
+// pour le premier temps. Ajouté à la sortie après l'écoute et le niveau de l'écran,
+// même quand le Lab se tait : le décompte d'une prise au clic se fait micro ouvert.
+#define CLIC_TRAMES 512
+static int clic_reste;          // les trames qui restent à sortir
+static uint32_t clic_phase, clic_pas;
+
+void labo_clic(bool fort)
+{
+    clic_reste = CLIC_TRAMES;
+    clic_phase = 0;
+    clic_pas = fort ? 4000 : 2000;      // l'avance par trame, sur 65 536
+}
+
+static void clic_ajouter(int16_t *sortie)
+{
+    for (int i = 0; i < BLOC && clic_reste > 0; i++, clic_reste--)
+    {
+        const int amp = clic_reste * 16;        // de 8 192 à 0
+        const int v = (clic_phase & 0x8000) ? -amp : amp;
+        clic_phase += clic_pas;
+        for (int c = 0; c < 2; c++)
+        {
+            const int s = sortie[2 * i + c] + v;
+            sortie[2 * i + c] = (int16_t)(s > 32767 ? 32767 : s < -32768 ? -32768 : s);
+        }
+    }
+}
+
 static int16_t ecoute[ECOUTE_TRAMES * 2];
 static int ecoute_fin;
 static int crete;
@@ -842,6 +876,11 @@ void labo_bloc(int16_t *sortie)
             c = v;
     }
     crete = c > 32767 ? 32767 : c;
+    // Le clic, que l'écran ne montre pas. Un rendu en sample l'oublie.
+    if (en_rendu)
+        clic_reste = 0;
+    else if (clic_reste > 0)
+        clic_ajouter(sortie);
 }
 
 _Static_assert(ECOUTE_TRAMES % BLOC == 0 && (ECOUTE_TRAMES & (ECOUTE_TRAMES - 1)) == 0, "l'anneau de l'écoute");
