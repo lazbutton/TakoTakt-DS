@@ -1610,7 +1610,8 @@ deux scies : 49,6 %, moins que douze avant ce moteur (54 %). La batterie :
 10,4 % avec trois fûts qui sonnent sans cesse (l'écho compris), soit 0,8 %
 par fût, 1,1 % quand il est envoyé à l'écho ; 4 voix du « Pad chaud » et
 les trois fûts envoyés à l'écho : 23,7 % en stéréo, 25,1 % en son + clic,
-22,6 % en séparé (la batterie y est sèche) ; le calcul du plus long son (le
+25,0 % en séparé (la batterie y est sèche ; 22,6 % avant les fûts en samples,
+sa batterie n'y est plus dans la mémoire rapide) ; le calcul du plus long son (le
 kick à 0,8 s), 50 ms (41,9 relevés autrefois, 52 au même banc avant ces
 changements : melonDS varie). Il en prenait 71,3
 quand le fichier était compilé en Thumb, où chaque produit de 64 bits
@@ -2687,6 +2688,16 @@ Le clic, que l'autre logiciel lit :
   du Lab, une prise à 32 kHz, un rendu repris par IMPORT. **Pas vérifié** : rien
   n'a été écouté ; sur un vrai iPhone, ce que coûtent 200 grains, le toucher du
   carré, AirDrop ; sur une vraie DS, tout (melonDS seulement).
+  Dans melonDS, rien ne coûte plus : une voix de deux scies 2,90 %, un sample
+  2,91 % en mono et 4,81 % en stéréo ; la démo, 56,3 % de son, 77 % au pire
+  (en un seul instrument, 55,5 % et 76 %), aucun décrochage, 2 926 048 octets
+  libres. Un projet enregistré par l'app de l'iPhone (un kit sur les accords et
+  la caisse, un nuage à la basse) s'y ouvre avec ses samples et joue : 50,4 %
+  de son, 73 % au pire, aucun décrochage (`make MESURE=4`). Dans le simulateur
+  (iPhone 17) : un nuage du Lab donné à une piste et réglé dans l'onglet Grain,
+  Live › Gestes serrée pendant que la démo joue, la vue des sons d'un fût ; le set
+  entier (2 min 19) rendu en quelques secondes, la feuille de partage ; un WAV et
+  un zip ouverts « avec » l'app, déjà là ou fermée, retrouvés dans IMPORT.
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
   l'écran de la DS, le toucher des écrans de Compo, des cibles de 24 × 22
   pixels au moins, dont les touches du clavier, à un pixel l'une de l'autre)
