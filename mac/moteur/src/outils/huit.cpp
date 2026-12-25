@@ -598,7 +598,9 @@ std::vector<FilSon> rattrapages(const Son& s, std::size_t k, double vers, double
     std::vector<FilSon> fils;
     const double repos = repos_de(s, k);
     const auto ajouter = [&](std::uint16_t cible, std::size_t ou, double volume, double par) {
-        const double la = std::clamp(volume * std::pow(10, de_db / par), 0.0, 100.0), quantite = arrondi((la - volume) / (0.01 * (vers - repos)));
+        const double la = std::clamp(volume * std::pow(10, de_db / par), 0.0, 100.0);
+        // D'un seul côté du repos, un fil ne mène que la moitié de la course du volume.
+        const double quantite = std::clamp(arrondi((la - volume) / (0.01 * (vers - repos))), -100.0, 100.0);
         // Un volume déjà au bout de sa course n'a rien à ajouter.
         if (quantite == 0) return;
         FilSon f{static_cast<std::uint8_t>(src::macro1 + k), cible, static_cast<std::uint16_t>(ou), {{id::fil_quantite, quantite}}};

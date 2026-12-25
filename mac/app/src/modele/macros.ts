@@ -519,7 +519,8 @@ function rattrapages(v: Vu, nom: string, m: Molette): readonly Fil[] {
     const manque = entreBornes(ici - prevue(bout), -AU_PLUS, AU_PLUS);
     if (Math.abs(manque) <= SENSIBLE) return [];
     const voulu = entreBornes(volume * 10 ** (manque / 20), 0, 100);
-    const quantite = arrondi(Math.round((1e5 * (voulu - volume)) / (bout - m.repos)) / 1000);
+    // D'un seul côté du repos, un fil ne mène que la moitié de la course du volume.
+    const quantite = entreBornes(arrondi(Math.round((1e5 * (voulu - volume)) / (bout - m.repos)) / 1000), -100, 100);
     // Le volume est déjà au bout de sa course : rien à ajouter.
     if (quantite === 0) return [];
     const decalage = m.repos === 0 ? {} : { 'fil.decalage': -m.repos };
