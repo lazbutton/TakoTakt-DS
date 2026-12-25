@@ -10,7 +10,7 @@
 // Les prises : ce que d'autres fichiers ajoutent au calcul, branché ici quand
 // leur fichier est là, sans effet sinon (voir « Les prises » de moteur.c et de
 // labo/LISEZMOI.md) : la pile et le mouvement, les effets, le lecteur de
-// sample, la phrase.
+// sample, la phrase, le nuage de GRAIN.
 
 #ifndef MOTEUR_H
 #define MOTEUR_H

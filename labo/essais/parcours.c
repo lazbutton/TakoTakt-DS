@@ -684,8 +684,8 @@ static void parcours_d_une_prise(void)
     banc_titre(aux_touches ? "la même prise, poussée, aux touches" : "la même prise, poussée, au stylet");
     if (aux_touches)
     {
-        touches(KEY_L, 2);                      // de REC à TONE, puis SPACE
-        VERIFIER(page_est("push_space"), "L ×2 : %s", ui_essai_page());
+        touches(KEY_L, 3);                      // de REC à GRAIN, TONE, puis SPACE
+        VERIFIER(page_est("push_space"), "L ×3 : %s", ui_essai_page());
         banc_touche(KEY_RIGHT);
         banc_touche(KEY_A);
     }

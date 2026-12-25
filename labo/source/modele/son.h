@@ -30,13 +30,14 @@ enum
     TX_MILIEU,      // TONE : 0 à 100 → 100 Hz à 8 kHz (loi_milieu_hz)
     TX_CHORUS,      // CHORUS : 0 à 100 → 0,05 à 5 Hz (loi_chorus_chz)
     TX_TOURS,       // « 1 a loop », d'après les choix
+    TX_VITESSE,     // la tête d'un nuage : deux fois la valeur moins le centre, « +100 % », « –200 % »
 };
 
 typedef struct
 {
     const char *nom;            // dans la case : « CUTOFF »
     const char *titre;          // en haut, quand la case est tenue : « AMP ATTACK » (NULL : le nom)
-    int16_t min, max;           // les bornes (certaines se resserrent d'après le son : son_min, son_max)
+    int16_t min, max;           // les bornes (la machine en resserre : reglage_max ; le son aussi : son_min, son_max)
     int16_t depart;             // dans un son neuf (INIT)
     int16_t centre;             // JAUGE_MILIEU et TX_SIGNE : la valeur du milieu
     uint8_t jauge;              // JAUGE_…
@@ -58,8 +59,20 @@ extern const reglage_t REGLAGES[NB_REGLAGES];
 void reglage_texte(int id, int valeur, char val[TEXTE_VALEUR], char unite[TEXTE_UNITE]);
 void reglage_texte_case(int id, int valeur, char buf[TEXTE_CASE]);
 const char *reglage_titre(int id);
-// Le module de la chaîne où vit un réglage (MODULE_AUCUN : PLAY, EXPORT, le micro).
+// Le module de la chaîne où vit un réglage (MODULE_AUCUN : PLAY, EXPORT, le micro, les outils).
 int reglage_module(int id);
+// La borne haute d'un réglage sur cette machine : celle de la table, sauf les
+// temps de la prise (START, END, LOOP AT) et LENGTH, qui s'arrêtent à la plus
+// longue prise de la machine (prise_secondes_max : 8 s sur la DS). C'est elle
+// que lisent les jauges, le stylet et son_max, pas REGLAGES[id].max.
+int reglage_max(int id);
+// Ce qui découpe ou lit la prise : REC, son nuage, ses tranches, ses prises.
+// (L'historique les range sous « REC », la cuisson les écoute : labo_cuire.)
+static inline bool reglage_de_rec(int id)
+{
+    return (id >= R_REC_START && id <= R_REC_XFADE) || (id >= R_CLOUD_MODE && id <= R_TAKES_LAYOUT);
+}
+static inline bool reglage_du_nuage(int id) { return id >= R_CLOUD_MODE && id <= R_CLOUD_FOLLOW; }
 // Ce que valent pour le moteur les réglages à loi : des millisecondes, des
 // hertz, des centièmes de hertz ; les choix à nombres (tours, zones, durées).
 int loi_decay_ms(int v);
@@ -69,7 +82,9 @@ int loi_tours(int v);           // R_MOTION_x_TURNS : 1, 2, 3, 4, 6 ou 8
 int loi_zones(int v);           // R_EXPORT_ZONES : 1, 2, 3, 4, 6 ou 8
 int loi_tete_ms(int v);         // R_EXPORT_HEAD : 500, 1000, 2000 ou 4000
 int loi_boucle_ms(int v);       // R_EXPORT_LOOP : 1000, 2000, 4000 ou 8000
-int loi_micro_s(int v);         // R_MICRO_LENGTH : 2, 4 ou 8
+int loi_micro_s(int v);         // R_MICRO_LENGTH : 2, 4, 8, 15, 30 ou 60
+int loi_epais(int v);           // R_CLOUD_THICK : 16, 48, 100 ou 200 grains
+int loi_mesures(int v);         // R_TOOL_BARS : 1, 2, 4 ou 8
 
 // Un son, sans toucher au son en cours (pour le préparer, le lire d'un
 // fichier, le comparer)
@@ -86,15 +101,25 @@ void son_borner(son_t *s);
 // Un réglage sans objet ici (un tiret dans sa case) : WIDTH sans carré, FM hors
 // du mode FM, MIX quand la source est une prise…
 bool son_sans_objet(const son_t *s, int id);
-bool son_pousse(const son_t *s, int push);      // ce module de PUSH (0 à 4) est allumé
+bool son_pousse(const son_t *s, int push);      // ce module de PUSH (0 à 5) est allumé
 int son_nb_pousses(const son_t *s);
 int son_forme(const son_t *s);                  // FORME_PATCH ou FORME_SAMPLE
 uint32_t son_poids(const son_t *s);             // en octets, sur la carte
 void son_texte_poids(uint32_t octets, char buf[12]);    // « 654 K », « 1 309 K », « 64 » sous mille
 
+// Le bloc du nuage de la prise, tel que le cœur le lit (synthe_grain) et que le
+// fichier le garde (« GRAI ») : l'octet k est le réglage R_CLOUD_MODE + k, la
+// réserve à zéro. Une prise lue d'un trait (MODE Straight), ou une source
+// d'oscillateurs : des zéros partout, quoi que valent les autres réglages.
+void son_nuage(const son_t *s, uint8_t bloc[GRAIN_OCTETS]);
+// L'inverse : les réglages d'après un bloc (un son rouvert sans recette), bornés.
+void son_nuage_poser(son_t *s, const uint8_t bloc[GRAIN_OCTETS]);
+
 // La recette : ce que le fichier .son garde du Lab, opaque pour TakoTakt DS
 // (la source, la prise gardée, les réglages de REC, PUSH, PLAY et EXPORT). Le
-// patch et le nom n'y sont pas : le fichier les a déjà.
+// patch et le nom n'y sont pas : le fichier les a déjà. Version 2 (le sampler :
+// GRAIN, le nuage, les tranches) ; un son qui n'en règle rien s'écrit encore en
+// version 1, à l'octet comme avant : un Lab d'avant le rouvre.
 #define RECETTE_MAX (8 + 2 * NB_REGLAGES_LAB)
 int son_recette_ecrire(const son_t *s, uint8_t *buf, int max);     // les octets écrits, 0 si max est trop court
 bool son_recette_lire(son_t *s, const uint8_t *buf, int n);        // faux : illisible, le son n'a pas changé
@@ -105,8 +130,9 @@ const son_t *son(void);
 int son_valeur(int id);                         // son_lire(son(), id)
 // Au démarrage : « Pad chaud », le premier son d'usine, chargé.
 void son_demarrer(void);
-// Ce qui n'est pas du son : le micro (LENGTH, START, GAIN) est à la machine, PLAY à
-// qui écoute. Ni l'un ni l'autre ne marque le son « EDITED ».
+// Ce qui n'est pas du son : le micro (LENGTH, START, GAIN) et les outils de la
+// prise (R_TOOL_…) sont à la machine, PLAY à qui écoute. Aucun ne marque le son
+// « EDITED » ; reglage_du_micro dit vrai pour les outils aussi.
 static inline bool reglage_du_micro(int id) { return id >= R_MICRO_LENGTH && id < NB_REGLAGES; }
 static inline bool reglage_de_play(int id) { return id >= R_PLAY_PHRASE && id <= R_PLAY_HOLD; }
 // Un son qui n'a pas de réglages de PLAY à lui (un son d'usine, INIT, une piste

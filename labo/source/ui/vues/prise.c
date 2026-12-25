@@ -100,7 +100,9 @@ static int colonne(uint32_t trame, uint32_t nb)
 
 static void duree(uint32_t trames)
 {
-    int d = (int)((trames * 10u + PRISE_FREQ / 2) / PRISE_FREQ);
+    // (Borné : la fréquence n'est plus une constante, le compilateur ne sait plus que le texte tient.)
+    uint32_t dix = (trames * 10u + prise_freq() / 2) / prise_freq();
+    int d = dix > 9999 ? 9999 : (int)dix;
     snprintf(V.droite, sizeof(V.droite), "%d.%d S · 16 K", d / 10, d % 10);
 }
 
@@ -138,14 +140,14 @@ static void montrer_prise(void)
     }
     else if (!record)
     {
-        de = (uint32_t)son_valeur(R_REC_START) * PRISE_FREQ / 100;
+        de = (uint32_t)son_valeur(R_REC_START) * prise_freq() / 100;
         // END au bout : la prise entière, jusqu'à sa dernière trame.
-        a = (uint32_t)son_valeur(R_REC_END) * PRISE_FREQ / 100;
+        a = (uint32_t)son_valeur(R_REC_END) * prise_freq() / 100;
         if (son_valeur(R_REC_END) == son_max(son(), R_REC_END))
             a = P.nb;
         if (son_valeur(R_REC_LOOP) != REC_LOOP_OFF)
         {
-            V.boucle = colonne((uint32_t)son_valeur(R_REC_LOOP_AT) * PRISE_FREQ / 100, P.nb);
+            V.boucle = colonne((uint32_t)son_valeur(R_REC_LOOP_AT) * prise_freq() / 100, P.nb);
             // À l'envers, elle se lit de LOOP AT à START.
             V.fin = colonne(son_valeur(R_REC_REVERSE) ? de : a, P.nb);
         }
@@ -185,7 +187,7 @@ static void tache(void)
     else if (son()->source == SOURCE_PRISE)
     {
         strcpy(V.titre, "THE RECORDING");
-        duree((uint32_t)(son_valeur(R_REC_END) - son_valeur(R_REC_START)) * PRISE_FREQ / 100);
+        duree((uint32_t)(son_valeur(R_REC_END) - son_valeur(R_REC_START)) * prise_freq() / 100);
     }
     else if (c->etat == CAPTURE_FINIE)
     {

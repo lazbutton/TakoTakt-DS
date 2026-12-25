@@ -217,5 +217,29 @@ void micro_avancer(void)
     }
 }
 
+// Une image de ce qu'il entend, sans la capture : le même son que micro_avancer
+// (du souffle, et la voix si micro_prendre l'a lancée).
+uint32_t micro_ecouter(int16_t *sortie, uint32_t max)
+{
+    if (!ouvert)
+        return 0;
+    double gain = reglable ? exp2(cran - MICRO_GAIN_DEPART) : 1.0;
+    faux_fond_t fond = { .souffle = 60.0 * gain, .zero = 700.0 };
+    uint32_t pris = 0;
+    for (du += HZ / IMAGE_HZ; du >= 1.0 && pris < max;)
+    {
+        double x[64];
+        uint32_t n = du < 64.0 ? (uint32_t)du : 64;
+        if (n > max - pris)
+            n = max - pris;
+        for (uint32_t i = 0; i < n; i++, heure++)
+            x[i] = prend && heure < SON_NB ? sonne[heure] * gain : 0.0;
+        faux_convertir(x, n, &fond, sortie + pris);
+        pris += n;
+        du -= n;
+    }
+    return pris;
+}
+
 const capture_t *micro_capture(void) { return &capture; }
 uint32_t micro_perdues(void) { return 0; }

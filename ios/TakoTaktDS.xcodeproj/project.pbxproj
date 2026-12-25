@@ -43,6 +43,7 @@
 			membershipExceptions = (
 				ds/audio.c,
 				ds/carte.c,
+				ds/coque.c,
 				ds/deroule.c,
 				ds/micro.c,
 				main.c,

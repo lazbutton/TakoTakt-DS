@@ -3,7 +3,7 @@
 //   0 – 17    le nom du son, et sa forme (PATCH ou SAMPLE, son poids)
 //   19 – 125  la vue : onde, spectre, niveau, mouvement, largeur, zones…
 //   127 – 175 le réglage tenu, écrit en grand (ou le bandeau de X)
-//   177 – 191 la chaîne (six modules du synthé, cinq de PUSH) et le niveau
+//   177 – 191 la chaîne (six modules du synthé, six de PUSH) et le niveau
 
 #include <stdio.h>
 #include <string.h>
@@ -218,6 +218,11 @@ static void aide_du_son(const son_t *s, int id, int v)
         case P_DESACCORD:
             if (s->patch.p[P_FORME1] == 0 && s->patch.p[P_FORME2] == 0)
                 strcpy(L.notes[2], "the saws beat slowly.");
+            return;
+        case R_MICRO_LENGTH:
+            // Une machine qui prend plus long que la DS le dit.
+            if (prise_secondes_max() > 8)
+                snprintf(L.notes[0], TEXTE_MAX, "2 to %d s at most.", (int)prise_secondes_max());
             return;
         case P_UNISSON:
             if (s->source == SOURCE_PRISE && v > 0)
@@ -443,7 +448,7 @@ static void dessiner_chaine(void)
         pousses |= (uint32_t)son_pousse(s, j) << j;
     if (!k_zone(CLE(Z_CHAINE), sig(sig(4, (uint32_t)(module + 1)), pousses)))
         return;
-    k_effacer(MARGE, 180, 110, 9);
+    k_effacer(MARGE, 180, 113, 9);
     for (int i = 0; i < NB_MODULES_SYNTH; i++)
     {
         int x = MARGE + i * 9;
@@ -495,8 +500,8 @@ void haut_dessiner(void)
     uint32_t c = (uint32_t)(charge_totale() | charge(CHARGE_SON) << 8 | charge(CHARGE_ECRAN) << 16);
     if (k_zone(CLE(Z_CHARGE), sig(sig(8, c), audio_decrochages())))
     {
-        k_effacer(118, 179, 80, 11);
-        k_textef(118, 181, F_PETITE, K_TEXTE, "%d S%d E%d D%u", charge_totale(), charge(CHARGE_SON), charge(CHARGE_ECRAN),
+        k_effacer(122, 179, 76, 11);
+        k_textef(122, 181, F_PETITE, K_TEXTE, "%d S%d E%d D%u", charge_totale(), charge(CHARGE_SON), charge(CHARGE_ECRAN),
                  (unsigned)audio_decrochages());
     }
 #endif

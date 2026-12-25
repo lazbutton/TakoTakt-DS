@@ -25,7 +25,17 @@
 // les 40 du synthé gardent leur P_… (0 à NB_PARAMS − 1), ceux du Lab suivent,
 // dans l'ordre de la planche « Où va quoi ». On n'en change jamais l'ordre (la
 // recette d'un fichier .son les garde dans cet ordre) : un réglage ajouté va à
-// la fin, avant NB_REGLAGES.
+// la fin de ceux de la recette (avant R_MICRO_LENGTH, avec une version de
+// recette de plus), ou, s'il est à la machine, tout à la fin.
+//
+// Le sampler (PLAN-SAMPLER.md, fiche E02) a réservé d'un coup tout ce que ses
+// fiches règlent, pour qu'aucune n'ait à toucher à cette liste ni à la table :
+//  - GRAIN, le sixième module de PUSH (E15) : R_GRAIN_… ;
+//  - le nuage de la prise (E16) : R_CLOUD_…, un réglage par octet utile du bloc
+//    d'un nuage, dans l'ordre du bloc (source/coeur/grain.h : l'octet k est
+//    R_CLOUD_MODE + k, à la même valeur) ; son_nuage (modele/son.h) fait le bloc ;
+//  - les tranches et les prises d'un son (E23) : R_SLICE_…, R_TAKES_LAYOUT ;
+//  - les outils de la prise (E17, E24) : R_TOOL_…, à la machine comme le micro.
 enum
 {
     // REC : la prise au micro comme source, à la place des oscillateurs
@@ -43,30 +53,54 @@ enum
     R_PLAY_PHRASE, R_PLAY_KEY, R_PLAY_OCTAVE, R_PLAY_TEMPO, R_PLAY_VELOCITY, R_PLAY_LENGTH, R_PLAY_HOLD,
     // EXPORT : la forme du sample rendu
     R_EXPORT_LOW, R_EXPORT_HIGH, R_EXPORT_ZONES, R_EXPORT_HEAD, R_EXPORT_LOOP, R_EXPORT_STEREO, R_EXPORT_RATE,
+    // La recette 2 commence ici.
+    // PUSH · GRAIN, le sixième module : son interrupteur puis ses huit réglages
+    R_GRAIN_ON, R_GRAIN_SIZE, R_GRAIN_DENSITY, R_GRAIN_SPRAY, R_GRAIN_INTERVAL, R_GRAIN_WIDTH, R_GRAIN_FREEZE,
+    R_GRAIN_FEEDBACK, R_GRAIN_MIX,
+    // REC · le nuage de la prise : les octets 0 à 24 du bloc d'un nuage, dans leur ordre
+    R_CLOUD_MODE, R_CLOUD_SIZE, R_CLOUD_DENSITY, R_CLOUD_POSITION, R_CLOUD_SPEED, R_CLOUD_FREEZE,
+    R_CLOUD_SPRAY_POS, R_CLOUD_SPRAY_PITCH, R_CLOUD_SPRAY_PAN, R_CLOUD_SPRAY_LEVEL,
+    R_CLOUD_SHAPE, R_CLOUD_WINDOW_FROM, R_CLOUD_WINDOW_TO, R_CLOUD_INTERVAL, R_CLOUD_INT_PART, R_CLOUD_REVERSE,
+    R_CLOUD_SYNC, R_CLOUD_LFO_POS, R_CLOUD_LFO_SIZE, R_CLOUD_ENV_POS, R_CLOUD_VEL_POS,
+    R_CLOUD_CLOUDS, R_CLOUD_THICK, R_CLOUD_BLEND, R_CLOUD_FOLLOW,
+    // REC · les tranches (aux attaques ou en parts égales, leur nombre) et les prises d'un son
+    R_SLICE_MODE, R_SLICE_COUNT, R_TAKES_LAYOUT,
     // RECORD : le micro (des réglages de la machine : pas dans la recette d'un son)
     R_MICRO_LENGTH, R_MICRO_START, R_MICRO_GAIN,
+    // TOOLS, CLOUD : ce qu'un outil fera de la prise (à la machine aussi)
+    R_TOOL_STRETCH, R_TOOL_PITCH, R_TOOL_BARS, R_TOOL_CLEAN, R_TOOL_SMEAR,
     NB_REGLAGES
 };
 #define R_AUCUN (-1)            // une case vide dans la liste d'une page
 #define NB_REGLAGES_LAB (NB_REGLAGES - NB_PARAMS)
-// Ceux que garde la recette : tout sauf le micro.
+// Ceux que garde la recette : tout sauf le micro et les outils. La recette 1
+// (le Lab d'avant le sampler) s'arrêtait à R_EXPORT_RATE.
 #define NB_REGLAGES_RECETTE (R_MICRO_LENGTH - NB_PARAMS)
+#define NB_REGLAGES_RECETTE_1 (R_GRAIN_ON - NB_PARAMS)
+// Le bloc d'un nuage (commun.h, fiche E00) : GRAIN_OCTETS octets, dont les
+// NB_REGLAGES_CLOUD premiers ont un réglage ; le reste est sa réserve, à zéro.
+#ifndef GRAIN_OCTETS
+#define GRAIN_OCTETS 32
+#endif
+#define NB_REGLAGES_CLOUD (R_CLOUD_FOLLOW - R_CLOUD_MODE + 1)
 
-// La chaîne : six modules du synthé, cinq de PUSH. L et R la parcourent dans
-// cet ordre ; l'écran du haut la montre en six carrés et cinq.
+// La chaîne : six modules du synthé, six de PUSH. L et R la parcourent dans
+// cet ordre ; l'écran du haut la montre en six carrés et six. GRAIN, le
+// sixième de PUSH, est au bout : les cinq d'avant gardent leur rang (0 à 4),
+// même si le moteur le calcule avant CHORUS et SPACE.
 enum
 {
     MODULE_OSC, MODULE_MIX, MODULE_FILTER, MODULE_ENV, MODULE_LFO, MODULE_AMP,
-    MODULE_STACK, MODULE_MOTION, MODULE_CHORUS, MODULE_SPACE, MODULE_TONE,
+    MODULE_STACK, MODULE_MOTION, MODULE_CHORUS, MODULE_SPACE, MODULE_TONE, MODULE_GRAIN,
     NB_MODULES
 };
 #define MODULE_AUCUN (-1)
 #define NB_MODULES_SYNTH 6
-#define NB_MODULES_PUSH 5
-// L'interrupteur d'un module de PUSH (0 à 4).
+#define NB_MODULES_PUSH 6
+// L'interrupteur d'un module de PUSH (0 à 5).
 static inline int reglage_inter(int push)
 {
-    static const int16_t R[NB_MODULES_PUSH] = { R_STACK_ON, R_MOTION_ON, R_CHORUS_ON, R_SPACE_ON, R_TONE_ON };
+    static const int16_t R[NB_MODULES_PUSH] = { R_STACK_ON, R_MOTION_ON, R_CHORUS_ON, R_SPACE_ON, R_TONE_ON, R_GRAIN_ON };
     return R[push];
 }
 
@@ -82,6 +116,9 @@ enum { REC_LOOP_OFF, REC_LOOP_ON, REC_LOOP_PING };
 enum { MOTION_CUTOFF, MOTION_PAN, MOTION_PITCH, MOTION_WIDTH, MOTION_LEVEL, NB_MOTION_TO };
 enum { PHRASE_CHORD, PHRASE_CHORDS, PHRASE_ARP, PHRASE_BASS, PHRASE_LEAD, NB_PHRASES };
 enum { MICRO_HOLD, MICRO_SOUND };
+enum { CLOUD_STRAIGHT, CLOUD_GRAINS, CLOUD_TABLE };     // R_CLOUD_MODE : G_LECTURE du bloc
+enum { SLICE_OFF, SLICE_HITS, SLICE_EQUAL };            // R_SLICE_MODE
+enum { TAKES_PITCH, TAKES_KIT };                        // R_TAKES_LAYOUT
 
 // Les fréquences d'un sample et de la prise : le bus divisé par 2048 ou 1024.
 #define FREQ_16K 16364
@@ -99,7 +136,7 @@ typedef struct
     uint8_t reserve[3];
     patch_t patch;                  // les 40 réglages du synthé
     int16_t lab[NB_REGLAGES_LAB];   // ceux du Lab, dans l'ordre des R_…
-    uint32_t prise_trames;          // la prise gardée, en trames à FREQ_16K (0 : aucune)
+    uint32_t prise_trames;          // la prise gardée, en trames à prise_freq() (0 : aucune)
 } son_t;
 
 #endif
