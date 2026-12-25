@@ -23,6 +23,7 @@ import { REPRENDRE } from '../../src/interface/textes/depart';
 import { TRANCHES } from '../../src/gen/registre';
 import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
 import { EXPORTER } from '../../src/interface/textes/exporter';
+import { REPRISE } from '../../src/interface/textes/simple-reprise';
 
 import { lireProjet, valeurDe } from '../../src/modele';
 import type { MessageDuMoteur } from '../../src/pont/api';
@@ -233,8 +234,13 @@ describe('de la carte de la DS au WAV', () => {
     for (const t of [0, 1, 2, 4]) await app.quand(`${derniers(1000, t)} > -60`);
     await e.toucher(CADRE.barre.arreter);
 
-    // Exporter le morceau, tel que la feuille le propose : le WAV du projet rouvert est celui du rendu de la DS, déroulé,
-    // octet pour octet.
+    // Exporter le morceau, tel que la feuille le propose. « DS original » coché (S217), le WAV du projet rouvert est
+    // celui du rendu de la DS, déroulé, octet pour octet.
+    await e.toucher(CADRE.barre.projet('Ma démo'));
+    const original = `[...document.querySelectorAll('[popover] [role=option]')].find((o) => o.innerText.trim() === ${s(REPRISE.original.nom)})`;
+    await app.quand(`${original} !== undefined`);
+    await app.page(`${original}.click()`);
+    await app.quand(`document.querySelector('header .projet .ds') !== null`);
     const wav = join(app.dossier, 'donnees', 'TakoTakt', 'Ma démo.wav');
     await exporter(e);
     await app.quand(`document.body.innerText.includes(${s(CADRE.annonces.exporte('Ma démo.wav'))})`);
