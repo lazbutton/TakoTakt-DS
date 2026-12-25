@@ -252,7 +252,7 @@ static uint32_t periode_de_prise(const int16_t *x, int dite, uint32_t de, uint32
     o.nb = max > prise_freq() / HZ_MAX + 2 ? endroits(x, de, a, o.large + max + 1, o.ou) : 0;
     if (o.nb)
     {
-        int force, autre;
+        int force, autre = 0;
         uint32_t trouvee = sommet_pres(&o, periode, 33, max, &force);
         if (trouvee && force >= NETTE)
         {
