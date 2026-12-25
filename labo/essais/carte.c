@@ -794,9 +794,10 @@ static void essai_types(bool forte)
         snprintf(nom, sizeof(nom), "%s", type_nom(t));
         const bool nappe = forte && t == TYPE_CLOUD;
         aller_retour(nom, !nappe, &f);
-        VERIFIER(f.l.grain == (t == TYPE_CLOUD || t == TYPE_WAVE), "%s : « GRAI » %d", nom, f.l.grain);
+        // (Sur une machine forte, un TALK chante par grains.)
+        VERIFIER(f.l.grain == (t == TYPE_CLOUD || t == TYPE_WAVE || (forte && t == TYPE_TALK)), "%s : « GRAI » %d", nom, f.l.grain);
         if (f.l.grain)
-            VERIFIER(f.grain[G_LECTURE] == (t == TYPE_CLOUD ? LECTURE_GRAINS : LECTURE_TABLE), "%s : le nuage se lit %d", nom, f.grain[0]);
+            VERIFIER(f.grain[G_LECTURE] == (t == TYPE_WAVE ? LECTURE_TABLE : LECTURE_GRAINS), "%s : le nuage se lit %d", nom, f.grain[0]);
         VERIFIER((f.l.tempo.milli_bpm != 0) == (t == TYPE_LOOP), "%s : un tempo de %u", nom, (unsigned)f.l.tempo.milli_bpm);
         fermer(&f);
     }

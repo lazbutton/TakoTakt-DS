@@ -69,10 +69,15 @@ static struct
     uint32_t ou[PAROLE_MAX];
 } ENTENDUES;
 
+static bool deja_entendue(uint32_t prise, uint32_t de, uint32_t a)
+{
+    return ENTENDUES.nb && ENTENDUES.prise == prise && ENTENDUES.de == de && ENTENDUES.a == a && ENTENDUES.freq == prise_freq();
+}
+
 static void entendre(const int16_t *pcm, uint32_t nb, uint32_t de, uint32_t a)
 {
     const uint32_t e = empreinte_de(pcm, nb), f = prise_freq();
-    if (ENTENDUES.nb && ENTENDUES.prise == e && ENTENDUES.de == de && ENTENDUES.a == a && ENTENDUES.freq == f)
+    if (deja_entendue(e, de, a))
         return;
     ecoute_attaques(&OREILLE, pcm, nb, de, a);
     // Trop près de la fin, ou de la précédente, ce n'en est pas une de plus.
@@ -754,13 +759,15 @@ static void poser_la_voix(const passage_t *p, const temps_t *t, const voulu_t *v
     }
 }
 
-// Ce qui n'est pas la voix, recopié par morceaux de 20 ms à leur place : à l'identique
-// tant que le temps ne s'étire pas.
+// Ce qui n'est pas la voix, recopié par morceaux de 20 ms. Le temps s'étire à peine : plutôt
+// que de décaler chacun d'un rien, ce qui brouillerait une consonne, le même décalage sert
+// tant qu'il reste juste à 4 ms près ; au début d'une syllabe, c'est le sien.
 static void poser_le_reste(const temps_t *t, const voulu_t *v, float *sortie)
 {
     const int demi = (int)(V.cle.freq / 100), n = (int)V.n;
     int q = 0;
     double de = 0, a = -1;              // le passage où l'on est, dans la phrase cuite
+    double decalage = 0;
     for (int k = 0; k * demi < n + demi; k++)
     {
         const int o = k * demi;
@@ -771,7 +778,12 @@ static void poser_le_reste(const temps_t *t, const voulu_t *v, float *sortie)
         }
         if (o - demi > de + demi && o + demi < a - demi)
             continue;                   // en pleine voix : rien n'en resterait
-        const double la = o < n ? floor(en_prise(t, o) + 0.5) : V.n + (o - n);
+        const double juste = o < n ? en_prise(t, o) - o : 0;
+        decalage = fabs(juste - decalage) > V.cle.freq * 0.004 ? floor(juste + 0.5) : decalage;
+        for (int i = 1; i < t->nb - 1; i++)
+            if (t->cuite[i] > o - demi && t->cuite[i] <= o + demi)
+                decalage = floor(t->prise[i] - t->cuite[i] + 0.5);
+        const double la = o + decalage;
         for (int i = -demi + 1; i < demi; i++)
             if (o + i >= 0 && o + i < n)
                 sortie[o + i] += v->souffle * lire(la + i * v->vitesse) * cloche(abs(i) / (double)demi);
@@ -1085,6 +1097,12 @@ const parole_t *parole_lire(void)
         h = (h ^ (uint32_t)son_valeur(id)) * 16777619u;
     if (VUE.nb && h == cle)
         return &VUE;
+    // Écouter dure plus que l'avance du son de la DS : pas tant qu'une note sonne.
+    if (!labo_est_forte() && labo_voix() && !deja_entendue(empreinte_de(pcm, nb), de, a))
+    {
+        memset(&VUE, 0, sizeof(VUE));
+        return &VUE;
+    }
     cle = h;
     uint32_t ou[PAROLE_MAX];
     const int n = couper(son(), pcm, nb, de, a, ou);

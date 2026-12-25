@@ -80,9 +80,9 @@ void parole_relever(parole_dessin_t *d, bool jouees)
         d->teinte[i] = milieu < debut || milieu >= p->fin ? DEHORS : !y ? DEDANS : milieu >= y->debut && milieu < y->fin ? CHOISIE : A_COTE;
     }
 
-    // De quoi tenir l'intonation entière : une demi-octave de chaque côté, ou plus. Dans PLAY,
-    // une octave pour les notes jouées.
-    int etendue = 600;
+    // De quoi tenir l'intonation entière : une tierce de chaque côté, ou plus. Dans PLAY, une
+    // octave pour les notes jouées.
+    int etendue = 400;
     for (int i = 0; i < PAROLE_POINTS; i++)
         if (p->origine[i] != PAROLE_SANS_VOIX)
         {

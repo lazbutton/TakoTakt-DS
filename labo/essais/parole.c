@@ -339,9 +339,43 @@ static void essai_phrase(void)
             plus = fmax(plus, fabs(prise[i] - PHRASE[i - (int)parole_lire()->debut]));
     VERIFIER(plus <= 2, "une consonne s'écarte de %.0f", plus);
 
+    banc_titre("la phrase cuite : chaque syllabe commence sur sa place");
+    demarrer(true, &VOIX);
+    son_regler(R_TALK_BREATH, 100);
+    const parole_t *p = parole_lire();
+    phrase_cuite();
+    prise = prise_gardee(&nb);
+    for (int k = 0; k < p->nb; k++)
+    {
+        // Le début de la consonne, dans la prise et dans la phrase : le décalage où ils se
+        // ressemblent le plus, à 6 ms près.
+        const int l = f * 20 / 1000, jeu = f * 6 / 1000;
+        double mieux = -1;
+        int ou = 0;
+        for (int d = -jeu; d <= jeu; d++)
+        {
+            double ab = 0, aa = 1, bb = 1;
+            for (int i = 0; i < l; i++)
+            {
+                const int a = (int)p->s[k].debut + i, b = (int)p->s[k].de + i + d;
+                const double x = a < (int)nb ? prise[a] : 0, y = b >= 0 && b < (int)p->trames ? PHRASE[b] : 0;
+                ab += x * y;
+                aa += x * x;
+                bb += y * y;
+            }
+            if (ab / sqrt(aa * bb) > mieux)
+            {
+                mieux = ab / sqrt(aa * bb);
+                ou = d;
+            }
+        }
+        VERIFIER(p->s[k].de == (uint32_t)((uint64_t)p->trames * p->s[k].place / PAROLE_PLACES) && mieux > 0.95 && abs(ou) <= f / 2000,
+                 "la syllabe %d est à %.1f ms de sa place (%.2f)", k + 1, 1000.0 * ou / f, mieux);
+    }
+
     banc_titre("la phrase cuite : FORMANT, BREATH");
     demarrer(true, &VOIX);
-    const parole_t *p = parole_lire();
+    p = parole_lire();
     static const int FORMANTS[] = { 0, 7, 12, -7 };
     for (int i = 0; i < 4; i++)
     {
@@ -401,22 +435,20 @@ static int jouer(int note, int tenue_ms, int apres_ms)
     return de;
 }
 
-// Ce que dure la syllabe entendue depuis « de » : de ce qui passe un dixième de sa crête à
-// ce qui y repasse pour la dernière fois.
-static double duree_ms(int de, int sur)
+// Ce que dure la syllabe entendue depuis « de » : tant qu'elle passe le douzième du niveau de
+// sa voyelle. Si bas, ce sont ses deux bords francs qu'on mesure, la consonne qui part et la
+// note qui se tait, et non la pente de la voyelle, où 1 dB vaut 30 ms.
+static double duree_ms(int de, int sur, int voyelle_ms)
 {
     const double *x = a_ms(de);
-    double crete = 0;
     static double env[4096];
     for (int b = 0; b < sur; b++)
-    {
-        env[b] = efficace(x + (b > 4 ? b - 4 : 0) * BLOC, 9 * BLOC);
-        crete = fmax(crete, env[b]);
-    }
+        env[b] = efficace(x + (b > 10 ? b - 10 : 0) * BLOC, 21 * BLOC);
+    const double seuil = efficace(x + voyelle_ms * BLOC, 60 * BLOC) / 12;
     int debut = 0, fin = sur - 1;
-    while (debut < sur && env[debut] < 0.1 * crete)
+    while (debut < sur && env[debut] < seuil)
         debut++;
-    while (fin > 0 && env[fin] < 0.1 * crete)
+    while (fin > 0 && env[fin] < seuil)
         fin--;
     return fin - debut;
 }
@@ -453,7 +485,7 @@ static void essai_step(void)
         nb_sortie = 0;
         jeu_talk_choisir(1);
         jouer(racine + OCTAVES[i], 900, 100);
-        d[i] = duree_ms(0, 900);
+        d[i] = duree_ms(0, 900, 70);
         VERIFIER(fabs(d[i] / d[0] - 1) < 0.03, "à %+d demi-tons : %.0f ms au lieu de %.0f", OCTAVES[i], d[i], d[0]);
     }
     printf("  la syllabe 2 : %.0f ms, %.0f à l'octave, %.0f à l'octave du dessous\n", d[0], d[1], d[2]);
@@ -462,13 +494,13 @@ static void essai_step(void)
     nb_sortie = 0;
     jeu_talk_choisir(1);
     jouer(racine, 1400, 100);
-    double lente = duree_ms(0, 1400);
+    double lente = duree_ms(0, 1400, 140);
     VERIFIER(fabs(lente / d[0] - 2) < 0.12, "SPEED 50 : %.2f fois plus longue", lente / d[0]);
     son_regler(R_TALK_SPEED, 200);
     nb_sortie = 0;
     jeu_talk_choisir(1);
     jouer(racine, 900, 100);
-    VERIFIER(fabs(duree_ms(0, 900) / d[0] - 0.5) < 0.08, "SPEED 200 : %.2f fois plus longue", duree_ms(0, 900) / d[0]);
+    VERIFIER(fabs(duree_ms(0, 900, 35) / d[0] - 0.5) < 0.08, "SPEED 200 : %.2f fois plus longue", duree_ms(0, 900, 35) / d[0]);
     son_regler(R_TALK_SPEED, -100);
     nb_sortie = 0;
     jeu_talk_choisir(1);
@@ -646,8 +678,9 @@ static void essai_ds(void)
     uint32_t nb;
     const int16_t *prise = prise_gardee(&nb);
     const sample_t *s = prise_cuite();
-    VERIFIER(bloc[G_LECTURE] == LECTURE_TRAIT && s->nb_zones == 1 && s->zones[0].ech == prise + parole_lire()->debut && !s->zones[0].boucle,
-             "la prise d'un trait");
+    const uint32_t l = parole_lire()->fin - parole_lire()->debut;
+    VERIFIER(bloc[G_LECTURE] == LECTURE_TRAIT && s->nb_zones == 1 && s->zones[0].tete == l && !s->zones[0].boucle
+             && !memcmp(s->zones[0].ech, prise + parole_lire()->debut, l * sizeof(int16_t)), "la prise d'un trait");
     VERIFIER(!prise_faite(NULL, NULL), "rien de fait ici");
     nb_sortie = 0;
     son_regler(R_REC_ROOT, 52);
@@ -657,12 +690,23 @@ static void essai_ds(void)
     // Une octave plus haut, deux fois plus vite : la deuxième syllabe est là à mi-temps.
     const int la = (int)((TALK_DEBUTS[1] * TALK_SECONDES * 1000 - son_valeur(R_REC_START) * 10) / 2) + 45;
     VERIFIER(voyelle(a_ms(la), 60 * BLOC, FREQ_SORTIE, 2) == 1 && jeu_talk_dite() == -1, "elle ne se joue pas comme une note");
+    // Une phrase pas encore écoutée attend que plus rien ne sonne.
+    son_regler(R_REC_END, son_valeur(R_REC_END) - 5);
+    labo_note_on(52, 110);
+    ecouter(20);
+    VERIFIER(labo_voix() && parole_lire()->nb == 0, "l'oreille passe pendant qu'une note sonne");
     labo_silence();
-    // Ni les tranches du sampler, ni sa boucle.
-    son_regler(R_SLICE_MODE, SLICE_EQUAL);
+    VERIFIER(parole_lire()->nb == TALK_SYLLABES, "puis elle entend %d syllabes", parole_lire()->nb);
+    // Comme une note : sa boucle aussi. Sur l'iPhone, la phrase ne connaît ni elle, ni les
+    // tranches du sampler.
     son_regler(R_REC_LOOP, REC_LOOP_ON);
+    VERIFIER(prise_cuite()->zones[0].boucle, "LOOP n'y fait rien");
+    demarrer(true, &VOIX);
+    const uint32_t avant = empreinte();
+    son_regler(R_REC_LOOP, REC_LOOP_ON);
+    son_regler(R_SLICE_MODE, SLICE_EQUAL);
     s = prise_cuite();
-    VERIFIER(s->nb_zones == 1 && !s->zones[0].boucle && s->zones[0].tete == parole_lire()->fin - parole_lire()->debut, "les réglages du sampler s'en mêlent");
+    VERIFIER(s->nb_zones == 1 && !s->zones[0].boucle && empreinte() == avant, "les réglages du sampler s'en mêlent");
 }
 
 static void essai_carte(void)
@@ -759,11 +803,30 @@ static void cout(void)
         son_regler(R_REC_START, i & 1);
         son_regler(R_TALK_FLATTEN, 50 + i);
     }
-    printf("  mesurer et refaire 2,6 s : %.0f ms (avec les vérifications du compilateur)\n", 1000 * (secondes() - t) / fois);
+    printf("  mesurer et refaire 2,6 s : %.1f ms\n", 1000 * (secondes() - t) / fois);
     t = secondes();
     for (int i = 0; i < fois; i++)
         son_regler(R_TALK_FLATTEN, 20 + i);
-    printf("  refaire : %.0f ms\n", 1000 * (secondes() - t) / fois);
+    printf("  refaire : %.1f ms\n", 1000 * (secondes() - t) / fois);
+    // La plus longue : 60 s, ces 2,6 s bout à bout.
+    uint32_t nb;
+    int16_t *pcm = talk_essai_pcm(&VOIX, &nb);
+    const uint32_t tout = 60 * prise_freq();
+    int16_t *longue = prise_neuve(tout);
+    for (uint32_t i = 0; longue && i < tout; i++)
+        longue[i] = pcm[i % nb];
+    free(pcm);
+    son_t s = *son();
+    s.prise_trames = tout;
+    son_ecrire(&s, R_REC_START, 0);
+    son_ecrire(&s, R_REC_END, 6000);
+    prise_posee(tout);
+    t = secondes();
+    son_charger(&s, "60 s");
+    printf("  mesurer et refaire 60 s : %.0f ms\n", 1000 * (secondes() - t));
+    t = secondes();
+    son_regler(R_TALK_FLATTEN, 50);
+    printf("  refaire : %.1f ms\n", 1000 * (secondes() - t));
 }
 
 static void ecrire_wav(const char *nom)

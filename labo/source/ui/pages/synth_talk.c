@@ -162,6 +162,8 @@ static void dire(void)
         dit = false;
     else if (!forte && focus >= CASE_FLATTEN && focus <= CASE_BREATH && focus != CASE_GLIDE)
         dire_case(CASES[focus], "Only on the iPhone. The", "DS plays the words as", "one note, faster higher.");
+    else if (focus == CASE_ADVANCE && avance == PAROLE_STEP)
+        dire_case(R_TALK_ADVANCE, "Each note you play says", "the next syllable. Run:", "the phrase keeps going.");
     else if (focus == CASE_ADVANCE && avance == PAROLE_RUN)
         dire_case(R_TALK_ADVANCE, "The phrase keeps going", "while you play, whatever", "the notes.");
     else if (focus == CASE_ADVANCE && avance == PAROLE_HOLD)

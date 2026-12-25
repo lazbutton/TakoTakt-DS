@@ -70,8 +70,8 @@ typedef struct
 } parole_t;
 
 // Les syllabes du son en cours, et sa phrase cuite : ce que montre l'écran. Sur la DS, qui
-// ne cuit rien, l'oreille passe au premier appel après un changement (25 ms par seconde
-// de prise, compté) : dans une tache, jamais dans un dessin.
+// ne cuit rien, l'oreille passe au premier appel après un changement où rien ne sonne (25 ms
+// par seconde de prise, compté ; d'ici là, nb vaut 0) : dans une tache, jamais dans un dessin.
 const parole_t *parole_lire(void);
 // Celle que joue le synthé (sous X tenu, celle du départ) ; NULL : la DS, ou pas de prise.
 const parole_t *parole_jouee(void);

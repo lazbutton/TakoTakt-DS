@@ -6,7 +6,8 @@
 // toute hauteur, et moteur/jeu_talk.c la fait partir de la bonne syllabe.
 //
 // Sur la DS, une note : la phrase à plat qu'une machine forte a laissée dans ce son, sinon
-// la prise ; plus haut, elle va plus vite.
+// ce que le socle a cuit de la prise, tel quel (sa boucle, si LOOP est là) ; plus haut, elle
+// va plus vite.
 
 #include "coeur/grain.h"
 #include "modele/parole.h"
@@ -73,41 +74,30 @@ void cuire_talk(cuisson_t *c)
     const uint32_t debut = c->bords[0], fin = c->bords[n > 0 ? n : 1];
     if (fin <= debut || fin > c->trames)
         return;
-    sample_t *s = c->sample;
-    const int root = borner(son_lire(c->son, R_REC_ROOT), 0, 127);
-    const int fine = borner(son_lire(c->son, R_REC_FINE), -SAMPLE_CENTIEMES_MAX, SAMPLE_CENTIEMES_MAX);
-    // La phrase entière, d'un seul tenant, une seule fois : ni les tranches du sampler, ni
-    // sa boucle, ni ses autres prises.
-    sample_zone_t z = { .ech = c->envers ? c->jouee + (c->trames - fin) : c->prise + debut, .tete = fin - debut,
-                        .racine = (uint8_t)root, .centiemes = (int8_t)fine, .derniere = 127 };
     uint32_t trames;
     int note;
     const int16_t *phrase = parole_cuire(c, debut, fin, &trames, &note);
-    if (phrase)
-    {
-        z.ech = phrase;
-        z.tete = trames;
-        z.racine = (uint8_t)borner(note, 0, 127);
-        z.centiemes = 0;
-    }
-    else if (c->son == son())
+    if (!phrase && c->son == son())
     {
         // À plat, si une machine forte l'a laissée et qu'elle dure encore ce que dure la
         // phrase : START ou END retouchés ici, elle ne vaut plus.
-        uint32_t nb;
         int type;
-        const int16_t *faite = prise_faite(&nb, &type);
-        const uint32_t ecart = nb > z.tete ? nb - z.tete : z.tete - nb;
+        const int16_t *faite = prise_faite(&trames, &type);
+        const uint32_t ecart = trames > fin - debut ? trames - (fin - debut) : fin - debut - trames;
         if (faite && type == TYPE_TALK && ecart <= prise_freq() / 50)
         {
-            z.ech = faite;
-            z.tete = nb;
-            z.centiemes = 0;
+            phrase = faite;
+            note = son_lire(c->son, R_REC_ROOT);
         }
     }
+    if (!phrase)
+        return;                                 // la note du socle
+    // La phrase entière, d'un seul tenant, une seule fois : ni les tranches du sampler, ni
+    // sa boucle, ni ses autres prises.
+    sample_t *s = c->sample;
     s->nb_zones = 1;
     s->cycle = s->nb_cycles = 0;
-    s->zones[0] = z;
+    s->zones[0] = (sample_zone_t){ .ech = phrase, .tete = trames, .racine = (uint8_t)borner(note, 0, 127), .derniere = 127 };
     c->bords[0] = debut;
     c->bords[1] = fin;
     *c->nb_tranches = 0;
