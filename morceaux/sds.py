@@ -1,12 +1,14 @@
-# Écrit un projet TakoTakt (.sds, version 8) : l'image de projet_t
-# (source/coeur/projet.h), 2864 octets. Sert aux morceaux transcrits de ce
+# Écrit un projet TakoTakt (.sds, version 9) : l'image de projet_t
+# (source/coeur/projet.h), 3520 octets. Sert aux morceaux transcrits de ce
 # dossier : chacun décrit son projet en clair et appelle ecrire().
 
 import struct
 
 NB_PISTES, PAS_MAX, NB_ACCORDS, NB_FUTS, NB_SCENES = 4, 64, 16, 3, 8
-VERSION, TAILLE = 8, 2864
+VERSION, TAILLE = 9, 3520
 FICHIER_MAX = 32
+# Le sampler (version 9) : le nuage d'une piste (commun.h), l'écho granulaire
+GRAIN_OCTETS, ECHO_GRAIN_OCTETS = 32, 4
 ACC, BAS, ARP, MEL = 0, 1, 2, 3
 KICK, CAISSE, CHARLEY = 0, 1, 2
 
@@ -44,6 +46,13 @@ def piste(patch, pas=None, longueur=16, octave=0, muet=0, mode=0, etendue=1, can
         else:
             o += struct.pack("5B", 0, val_vide, 100, 1, 100)
     return o + struct.pack("BBBbBBBB", longueur, canal, 3, octave, muet, mode, etendue, 0) + bytes(patch)
+
+
+def fichier_son(nom):
+    """Le nom du fichier d'un son de la carte, sans « .son », sur FICHIER_MAX octets."""
+    fichier = nom.encode("utf-8")
+    assert len(fichier) < FICHIER_MAX, "le nom d'un fichier tient en 31 octets"
+    return fichier.ljust(FICHIER_MAX, b"\0")
 
 
 def ecrire(p):
@@ -98,8 +107,25 @@ def ecrire(p):
 
     # Le sample de chaque piste : le nom de son fichier, sans « .son » (aucun, d'ordinaire).
     for pi in p["pistes"]:
-        fichier = pi.get("sample", "").encode("utf-8")
-        assert len(fichier) < FICHIER_MAX, "le nom d'un fichier tient en 31 octets"
-        o += fichier.ljust(FICHIER_MAX, b"\0")
+        o += fichier_son(pi.get("sample", ""))
+    assert len(o) == 2864
+
+    # Le sampler (version 9). Sans rien dire, des zéros : chaque sample d'un
+    # trait, les fûts à leurs modèles, l'écho d'avant.
+    for pi in p["pistes"]:
+        nuage = bytes(pi.get("nuage", b""))                 # les octets G_… de grain.h
+        assert len(nuage) <= GRAIN_OCTETS
+        o += nuage.ljust(GRAIN_OCTETS, b"\0")
+    for pi in p["pistes"]:
+        places = pi.get("places", {})                       # {rang du pas: place de 0 à 127}
+        o += bytes(places[i] + 1 if i in places else 0 for i in range(PAS_MAX))
+    for pi in p["pistes"]:
+        o += fichier_son(pi.get("sample2", ""))             # le second sample du nuage
+    o += bytes(pi.get("envers", 0) for pi in p["pistes"])   # 0 à l'endroit, 1 à l'envers, 2 un pas sur deux
+    for f in range(NB_FUTS):
+        o += fichier_son(b.get("samples", ("", "", ""))[f]) # le sample d'un fût, à la place de son modèle
+    o += struct.pack("3B", *b.get("etouffe", (0, 0, 0)))    # son groupe d'étouffement, 0 : aucun
+    o += struct.pack("4B", *p.get("echo_grain", (0, 0, 0, 0)))
+    o += bytes(37)
     assert len(o) == TAILLE
     return o

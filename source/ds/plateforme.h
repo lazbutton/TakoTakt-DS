@@ -141,6 +141,7 @@ typedef struct
     int f;
     uint32_t octets;            // la taille du fichier
     uint32_t place;             // où en est la lecture
+    uint32_t date;              // celle du fichier, en secondes (plus grande : plus récent) ; 0 : inconnue
 } son_ouvert_t;
 bool stockage_son_ouvrir(const char *fichier, son_ouvert_t *s);     // « fichier » sans « .son » ; faux s'il n'y est pas
 bool stockage_son_lire(void *s, uint32_t position, void *octets, uint32_t n);
@@ -149,11 +150,17 @@ void stockage_son_fermer(son_ouvert_t *s);
 // Les sons faits dans TakoTakt Lab (takotakt/sons/, coeur/fichier_son.h) :
 // ce que dit l'en-tête, et les réglages d'un patch.
 #define SONS_LAB_MAX 200        // ceux que la liste montre au plus, comme le Lab
+enum { FICHE_NUAGE = 1, FICHE_TEMPO = 2, FICHE_TABLE = 4, FICHE_PRISES = 8 };
 typedef struct
 {
     char fichier[FICHIER_MAX];  // sans « .son »
     fson_entete_t entete;       // le nom, la forme, le poids d'un sample…
     patch_t patch;              // d'un patch ; à zéro pour un sample
+    // Ce qui range le son (« ETIQ » de son fichier) : son favori, son
+    // étiquette ; rien, pour un son d'avant ou une étiquette abîmée.
+    fson_etiquette_t etiquette;
+    uint32_t date;              // celle du fichier sur la carte (son_ouvert_t.date)
+    uint8_t sampler;            // ce que le fichier porte de plus : FICHE_… (un nuage, un tempo, une table d'ondes, des prises)
 } fiche_lab_t;
 // Triés par nom ; un fichier coupé, abîmé ou d'une version à venir n'y est
 // pas. « entre » (ou NULL) est appelée après chaque fichier : le son se
@@ -166,19 +173,31 @@ int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void));
 extern bool stockage_vivant;
 
 // Pour qui les liste (stockage.c, la fausse carte des essais). La fiche du
-// son « s->fichier » : l'en-tête, et le patch s'il en est un (moins de 400
-// octets lus ; d'un sample, 64) ; faux s'il ne se lit pas.
+// son « s->fichier » : l'en-tête, le patch s'il en est un, ce qui le range et
+// ce qu'il porte de plus. Le début de chaque morceau est lu (12 octets chacun,
+// sans ses échantillons) ; faux s'il ne se lit pas.
 static inline bool son_fiche(fiche_lab_t *s)
 {
     son_ouvert_t o;
     if (!stockage_son_ouvrir(s->fichier, &o))
         return false;
     memset(&s->patch, 0, sizeof(s->patch));
-    bool ok = fson_lire_entete(stockage_son_lire, &o, o.octets, &s->entete) == FSON_OK;
+    memset(&s->etiquette, 0, sizeof(s->etiquette));
+    s->date = o.date;
+    s->sampler = 0;
+    static fson_lecteur_t l;
+    bool ok = fson_lire_entete(stockage_son_lire, &o, o.octets, &s->entete) == FSON_OK
+              && fson_ouvrir(&l, stockage_son_lire, &o, o.octets) == FSON_OK;
     if (ok && s->entete.forme == FSON_PATCH)
+        ok = fson_lire_patch(&l, &s->patch) == FSON_OK;
+    if (ok)
     {
-        fson_lecteur_t l;
-        ok = fson_ouvrir(&l, stockage_son_lire, &o, o.octets) == FSON_OK && fson_lire_patch(&l, &s->patch) == FSON_OK;
+        fson_lire_etiquette(&l, &s->etiquette);     // un refus : ni favori ni étiquette
+        s->sampler = (uint8_t)((l.grain ? FICHE_NUAGE : 0) | (l.tempo.milli_bpm ? FICHE_TEMPO : 0)
+                               | (l.table.cycle ? FICHE_TABLE : 0));
+        for (int i = 0; i < FSON_PRISES_MAX; i++)
+            if (l.prises[i].trames)
+                s->sampler |= FICHE_PRISES;
     }
     stockage_son_fermer(&o);
     return ok;
@@ -191,6 +210,45 @@ static inline int fiches_comparer(const void *a, const void *b)
     int c = strcasecmp(x->entete.nom, y->entete.nom);
     return c ? c : strcmp(x->fichier, y->fichier);
 }
+
+// Ranger les sons de la carte. Chacune lit et écrit la carte, le temps qu'il
+// faut : sur une DS, le son décroche si elle joue (l'iPhone, non).
+// Renommer : le nom change dans le fichier, sans le réécrire, et le fichier
+// prend le nom qui va avec (projet_fichier_choisir : « Aurora » dans
+// aurora.son), rendu dans « nouveau » : à qui nomme ce fichier dans un projet
+// de suivre (projet_t.samples, samples2, samples_futs).
+bool stockage_son_renommer(const char *fichier, const char *nom, char nouveau[FICHIER_MAX]);
+// Une copie du même nom, dans le premier fichier libre (aurora_2.son).
+bool stockage_son_dupliquer(const char *fichier, char copie[FICHIER_MAX]);
+bool stockage_son_supprimer(const char *fichier);
+// Son favori et son étiquette, les deux à la fois (fson_etiquette_regler remet
+// le texte dans les règles) : sur place si le fichier a déjà son « ETIQ »,
+// sinon en le recopiant (un son d'avant le sampler, une fois).
+bool stockage_son_marquer(const char *fichier, uint8_t favori, const char *etiquette);
+
+// Les dossiers de la carte que se partagent TakoTakt DS, le Lab et la coque
+// de l'iPhone, dans takotakt/ : des WAV que le Lab peut prendre (ce que la
+// coque a converti, ce que TakoTakt DS a rendu pour lui) ; les morceaux rendus.
+#define DOSSIER_IMPORT "import"
+#define DOSSIER_RENDUS "rendus"
+// Le chemin d'un fichier d'un de ces dossiers (takotakt/<dossier>/<nom>), pour
+// l'ouvrir soi-même (fopen) ; le dossier est créé. Faux sans carte, pour un
+// nom dont on ne ferait pas un fichier, ou si le chemin ne tient pas.
+bool stockage_chemin(const char *dossier, const char *nom, char *chemin, size_t n);
+
+// La coque : ce que seule l'app de l'iPhone sait faire autour de la console.
+// La demande part et la fonction revient aussitôt (la coque la fait dans son
+// fil, comme la mise à jour) ; vrai si elle est partie, faux là où il n'y a
+// pas de coque (la DS, la 3DS) : rien ne se passe.
+enum
+{
+    COQUE_PRESENTE,         // rien à faire : y a-t-il une coque ? (« fichier » : NULL)
+    COQUE_IMPORTER,         // choisir un fichier audio : il arrive en WAV dans takotakt/import/ (« fichier » : NULL)
+    COQUE_IMPORTER_DOSSIER, // de même, pour tous les sons d'un dossier
+    COQUE_PARTAGER,         // la feuille de partage d'iOS pour un fichier de la carte : « fichier » est
+                            // son chemin depuis takotakt/ (« rendus/demo.wav », « sons/aurora.son »)
+};
+bool coque_demander(int quoi, const char *fichier);
 
 void config_defaut(config_t *c);
 bool config_lire(config_t *c);          // ramène dans leurs bornes les réglages lus (config_corriger)

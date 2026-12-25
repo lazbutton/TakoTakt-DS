@@ -14,23 +14,6 @@ void *(*samples_reserver)(size_t n) = malloc;
 #define samples_reserver malloc
 #endif
 
-// Les fichiers chargés, un au plus par piste. Une zone, un bloc de mémoire.
-static struct
-{
-    char fichier[FICHIER_MAX];
-    sample_t sample;
-    uint32_t octets;        // 0 : place libre
-} charges[NB_PISTES];
-
-// Ce que chaque piste a demandé la dernière fois, et ce qu'elle a eu.
-static struct
-{
-    char fichier[FICHIER_MAX];
-    uint8_t etat;           // SAMPLE_…
-    bool a_voir;            // oublié : à redonner, même au même nom
-    int8_t charge;          // rang dans « charges », valable en SAMPLE_PRET
-} pistes[NB_PISTES];
-
 // Une piste qui attend son sample se tait : une trame de silence, qui finit
 // aussitôt. (Sans elle, une note tenue passerait aux oscillateurs du patch, le
 // temps de lire la carte.)
@@ -40,6 +23,50 @@ static const sample_t SILENCE =
     .frequence = SAMPLE_FREQ_PLEINE, .canaux = 1, .nb_zones = 1,
     .zones = { { .ech = RIEN, .tete = 1, .racine = 60, .derniere = 127 } },
 };
+
+// Les fichiers chargés, un au plus par demandeur. Une zone, un bloc de mémoire.
+static struct
+{
+    char fichier[FICHIER_MAX];
+    sample_t sample;
+    uint32_t octets;        // 0 : place libre
+    fson_tempo_t tempo;     // « TEMP » ; milli_bpm à 0 : sans
+    bool nuage;             // « GRAI »
+    uint8_t grain[GRAIN_OCTETS];
+} charges[SAMPLES_DEMANDES];
+
+// Ce que chacun a demandé la dernière fois, et ce qu'il a eu. Les pistes
+// d'abord (leur premier sample), puis leur second, puis les fûts : « pistes »
+// est resté le nom de tous.
+static struct
+{
+    char fichier[FICHIER_MAX];
+    uint8_t etat;           // SAMPLE_…
+    bool a_voir;            // oublié : à redonner, même au même nom
+    int8_t charge;          // rang dans « charges », valable en SAMPLE_PRET
+} pistes[SAMPLES_DEMANDES];
+
+void (*samples_second_retire)(int piste);
+void (*samples_fut_retire)(int fut);
+static uint32_t version, refus;
+
+// Le nom que le projet donne à ce demandeur.
+static const char *nom_de(const projet_t *p, int q)
+{
+    return q < SAMPLES_SECOND ? p->samples[q] : (q < SAMPLES_FUT ? p->samples2[q - SAMPLES_SECOND]
+                                                               : p->samples_futs[q - SAMPLES_FUT]);
+}
+
+// Le synthé ne lit plus le sample de ce demandeur. Une piste qui attend le
+// sien se tait ; un second sample ou celui d'un fût : à qui l'a donné de le
+// reprendre.
+static void retirer(int q, bool attend)
+{
+    if (q < SAMPLES_SECOND)
+        synthe_sample(q, attend ? &SILENCE : NULL);
+    else if (q < SAMPLES_FUT ? samples_second_retire != NULL : samples_fut_retire != NULL)
+        (q < SAMPLES_FUT ? samples_second_retire : samples_fut_retire)(q - (q < SAMPLES_FUT ? SAMPLES_SECOND : SAMPLES_FUT));
+}
 
 static bool lire(void *ctx, uint32_t position, void *octets, uint32_t n)
 {
@@ -69,6 +96,16 @@ static int charger_son(son_ouvert_t *f, int c)
     sample_t *s = &charges[c].sample;
     s->frequence = l.sample.frequence;
     s->canaux = l.sample.canaux;
+    s->cycle = l.table.cycle;
+    s->nb_cycles = l.table.nb_cycles;
+    charges[c].tempo = l.tempo;
+    charges[c].nuage = l.grain;
+    // Un nuage abîmé : le fichier l'est.
+    if (l.grain && fson_lire_grain(&l, charges[c].grain) != FSON_OK)
+    {
+        liberer(c);
+        return SAMPLE_ILLISIBLE;
+    }
     for (int z = 0; z < l.sample.nb_zones; z++)
     {
         const fson_zone_t *de = &l.sample.zones[z];
@@ -92,12 +129,12 @@ static int charger_son(son_ouvert_t *f, int c)
     return SAMPLE_PRET;
 }
 
-// Le sample d'une piste, d'après son nom : celui d'une autre piste, ou la carte.
+// Le sample d'un demandeur, d'après son nom : celui d'un autre, ou la carte.
 static void charger(int t)
 {
     const char *fichier = pistes[t].fichier;
     int libre = 0;
-    for (int c = 0; c < NB_PISTES; c++)
+    for (int c = 0; c < SAMPLES_DEMANDES; c++)
     {
         if (!charges[c].octets)
             libre = c;
@@ -123,46 +160,49 @@ static void charger(int t)
     }
 }
 
-// Rend la mémoire des fichiers qu'aucune piste ne joue plus.
+// Rend la mémoire des fichiers que plus personne ne demande.
 static void trier(void)
 {
-    for (int c = 0; c < NB_PISTES; c++)
+    for (int c = 0; c < SAMPLES_DEMANDES; c++)
     {
         bool sert = false;
-        for (int t = 0; t < NB_PISTES; t++)
+        for (int t = 0; t < SAMPLES_DEMANDES; t++)
             sert |= pistes[t].etat == SAMPLE_PRET && pistes[t].charge == c;
         if (charges[c].octets && !sert)
             liberer(c);
     }
 }
 
-// Les pistes du masque reprennent leur sample : d'abord toutes se séparent de
-// l'ancien (sa place peut servir à une autre), puis chacune lit le sien.
+// Les demandeurs du masque reprennent leur sample : d'abord tous se séparent
+// de l'ancien (sa place peut servir à un autre), puis chacun lit le sien, dans
+// l'ordre : les pistes, leurs seconds samples, les fûts.
 static void reprendre(uint32_t masque, const projet_t *p)
 {
-    for (int t = 0; t < NB_PISTES; t++)
+    version++;
+    for (int t = 0; t < SAMPLES_DEMANDES; t++)
     {
         if (!(masque >> t & 1))
             continue;
-        memcpy(pistes[t].fichier, p->samples[t], FICHIER_MAX);
+        memcpy(pistes[t].fichier, nom_de(p, t), FICHIER_MAX);
         pistes[t].etat = SAMPLE_AUCUN;
         pistes[t].a_voir = false;
-        synthe_sample(t, pistes[t].fichier[0] ? &SILENCE : NULL);
+        retirer(t, pistes[t].fichier[0] != 0);
     }
     trier();
-    for (int t = 0; t < NB_PISTES; t++)
+    for (int t = 0; t < SAMPLES_DEMANDES; t++)
     {
         if (!(masque >> t & 1) || !pistes[t].fichier[0])
             continue;
         charger(t);
-        synthe_sample(t, samples_lire(t));
+        if (t < SAMPLES_SECOND)
+            synthe_sample(t, samples_lire(t));
     }
 }
 
 static uint32_t refusees(uint32_t masque, bool lourdes)
 {
     uint32_t r = 0;
-    for (int t = 0; t < NB_PISTES; t++)
+    for (int t = 0; t < SAMPLES_DEMANDES; t++)
         if ((masque >> t & 1) && (lourdes ? pistes[t].etat == SAMPLE_LOURD : pistes[t].etat > SAMPLE_PRET))
             r |= 1u << t;
     return r;
@@ -170,10 +210,10 @@ static uint32_t refusees(uint32_t masque, bool lourdes)
 
 uint32_t samples_accorder(const projet_t *p)
 {
-    const uint32_t toutes = (1u << NB_PISTES) - 1;
+    const uint32_t toutes = (1u << SAMPLES_DEMANDES) - 1, les_pistes = (1u << NB_PISTES) - 1;
     uint32_t masque = 0;
-    for (int t = 0; t < NB_PISTES; t++)
-        if (pistes[t].a_voir || strcmp(pistes[t].fichier, p->samples[t]))
+    for (int t = 0; t < SAMPLES_DEMANDES; t++)
+        if (pistes[t].a_voir || strcmp(pistes[t].fichier, nom_de(p, t)))
             masque |= 1u << t;
     if (!masque)
         return 0;
@@ -183,7 +223,7 @@ uint32_t samples_accorder(const projet_t *p)
     masque |= deja_dites;
     reprendre(masque, p);
     bool restaient = false;         // des samples que rien n'a changés
-    for (int t = 0; t < NB_PISTES; t++)
+    for (int t = 0; t < SAMPLES_DEMANDES; t++)
         restaient |= !(masque >> t & 1) && pistes[t].etat == SAMPLE_PRET;
     if (refusees(masque, true) && restaient)
     {
@@ -193,48 +233,93 @@ uint32_t samples_accorder(const projet_t *p)
         masque = toutes;
         reprendre(masque, p);
     }
-    return refusees(masque, false) & ~deja_dites;
+    // Les pistes : à qui appelle de le dire. Les autres : samples_refus.
+    const uint32_t neufs = refusees(masque, false) & ~deja_dites;
+    refus |= neufs & ~les_pistes;
+    return neufs & les_pistes;
 }
 
 void samples_oublier(void)
 {
-    for (int t = 0; t < NB_PISTES; t++)
+    version++;
+    for (int t = 0; t < SAMPLES_DEMANDES; t++)
     {
         if (pistes[t].etat == SAMPLE_PRET)
-            synthe_sample(t, &SILENCE);
+            retirer(t, true);
         pistes[t].etat = SAMPLE_AUCUN;
         pistes[t].a_voir = true;
     }
     trier();
 }
 
-int samples_etat(int piste)
+int samples_etat(int qui)
 {
-    return pistes[borner(piste, 0, NB_PISTES - 1)].etat;
+    return pistes[borner(qui, 0, SAMPLES_DEMANDES - 1)].etat;
 }
 
-const sample_t *samples_lire(int piste)
+// Le fichier en mémoire pour ce demandeur, −1 : aucun.
+static int charge_de(int qui)
 {
-    piste = borner(piste, 0, NB_PISTES - 1);
-    return pistes[piste].etat == SAMPLE_PRET ? &charges[pistes[piste].charge].sample : NULL;
+    qui = borner(qui, 0, SAMPLES_DEMANDES - 1);
+    return pistes[qui].etat == SAMPLE_PRET ? pistes[qui].charge : -1;
+}
+
+const sample_t *samples_lire(int qui)
+{
+    int c = charge_de(qui);
+    return c >= 0 ? &charges[c].sample : NULL;
+}
+
+const sample_t *samples_second(int piste)
+{
+    return samples_lire(SAMPLES_SECOND + borner(piste, 0, NB_PISTES - 1));
+}
+
+const sample_t *samples_fut(int fut)
+{
+    return samples_lire(SAMPLES_FUT + borner(fut, 0, NB_FUTS - 1));
+}
+
+const fson_tempo_t *samples_tempo(int qui)
+{
+    int c = charge_de(qui);
+    return c >= 0 && charges[c].tempo.milli_bpm ? &charges[c].tempo : NULL;
+}
+
+const uint8_t *samples_grain(int qui)
+{
+    int c = charge_de(qui);
+    return c >= 0 && charges[c].nuage ? charges[c].grain : NULL;
+}
+
+uint32_t samples_version(void)
+{
+    return version;
+}
+
+uint32_t samples_refus(void)
+{
+    uint32_t r = refus;
+    refus = 0;
+    return r;
 }
 
 uint32_t samples_poids(void)
 {
     uint32_t n = 0;
-    for (int c = 0; c < NB_PISTES; c++)
+    for (int c = 0; c < SAMPLES_DEMANDES; c++)
         n += charges[c].octets;
     return n;
 }
 
-uint32_t samples_reste(int piste)
+uint32_t samples_reste(int qui)
 {
     uint32_t pris = 0;
-    for (int c = 0; c < NB_PISTES; c++)
-        for (int t = 0; t < NB_PISTES; t++)
-            if (t != piste && pistes[t].etat == SAMPLE_PRET && pistes[t].charge == c)
+    for (int c = 0; c < SAMPLES_DEMANDES; c++)
+        for (int t = 0; t < SAMPLES_DEMANDES; t++)
+            if (t != qui && pistes[t].etat == SAMPLE_PRET && pistes[t].charge == c)
             {
-                pris += charges[c].octets;      // une fois, même joué par deux pistes
+                pris += charges[c].octets;      // une fois, même demandé par deux
                 break;
             }
     return SAMPLES_OCTETS_MAX - pris;
