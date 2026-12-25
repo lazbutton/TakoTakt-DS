@@ -2,19 +2,28 @@
 // s'y attache, et rien n'est mis à l'écran. Chaque essai le vérifie au passage (fenetre_de).
 //
 // Dans l'essai d'abord, où l'on peut cliquer la case ; puis dans le vrai moteur lancé, dont la boucle tourne pour de bon.
+// Avant tout le reste : les en-têtes d'AppKit prennent DBL_MAX sans le demander, et le clang de LLVM ne le donne plus une fois
+// passé par <cmath>.
+#include <cfloat>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
 #include <memory>
 #include <string>
 #include <thread>
 #include <vector>
 
 #include <dlfcn.h>
+#include <mach/mach.h>
+#include <mach/mach_time.h>
 #include <malloc/malloc.h>
+#include <pthread.h>
 
 #import <AppKit/AppKit.h>
 
@@ -498,33 +507,81 @@ ESSAI(plugins_fenetre_qui_fait_tomber_le_moteur) {
     VERIFIER_TEXTE(dit.pourquoi, "It crashed the sound engine");
 }
 
+namespace {
+
+// Ce que Core Audio donne au fil de la carte : du calcul promis à chaque période, avant tout le reste.
+void priorite_du_son(double periode_s) {
+    mach_timebase_info_data_t base{};
+    mach_timebase_info(&base);
+    const auto tops = [&base](double s) { return static_cast<std::uint32_t>(s * 1e9 * base.denom / base.numer); };
+    thread_time_constraint_policy_data_t p{tops(periode_s), tops(periode_s / 2), tops(periode_s), 1};
+    thread_policy_set(pthread_mach_thread_np(pthread_self()), THREAD_TIME_CONSTRAINT_POLICY, reinterpret_cast<thread_policy_t>(&p), THREAD_TIME_CONSTRAINT_POLICY_COUNT);
+}
+
+double calcul_de_ce_fil() {
+    timespec t{};
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
+    return static_cast<double>(t.tv_sec) + static_cast<double>(t.tv_nsec) * 1e-9;
+}
+
+}  // namespace
+
 BANC(plugins_fenetre_aucun_lot_en_retard) {
-    // À l'heure de l'horloge, donc une mesure : le vrai moteur joue, sans carte, et des fenêtres s'ouvrent et se ferment.
+    // À l'heure de l'horloge, donc une mesure. Un fil joue des blocs de 128 trames à l'heure de la carte, pendant que le fil
+    // principal ouvre et ferme des fenêtres sans s'arrêter ; puis sans fenêtre, pour comparer. À la priorité du son, comme
+    // avec une carte ; et à l'ordinaire, comme avec --sans-son : là, le système fait attendre un bloc pour n'importe qui.
     const DesPlugins ici;
-    LanceAvecUnPlugin l(0);
-    l.app.envoyer(msg::Transport{1, 0});
-    msg::Charge c, avant;
-    double part[2] = {}, crete[2] = {};
-    std::uint32_t decrochages[2] = {};
-    VERIFIER(l.app.guetter(avant, [](const msg::Charge& x) { return x.part > 0; }));
-    for (int k = 0; k < 2; k++) {
-        std::uint32_t d_ici = avant.decrochages;
-        int fois = 0;
-        for (const auto debut = std::chrono::steady_clock::now(); std::chrono::steady_clock::now() - debut < 6s;) {
-            if (k == 1) {
-                VERIFIER(l.ouvrir());
-                l.app.envoyer(msg::PluginFermer{0, 2});
-                VERIFIER(l.fenetre(FERMEE));
-                if (++fois % 10 != 0) continue;
+    constexpr std::uint32_t N = 128;
+    constexpr double PERIODE_S = N / 48000.0;
+    constexpr int TOURS = 3;
+    for (const bool du_son : {false, true}) {
+        double pire[2] = {}, calcul[2] = {};
+        int retards[2] = {}, blocs[2] = {}, ouvertures = 0;
+        AvecUnPlugin m(0.5);
+        m.dire(msg::Sortie{"main", 48000, N});
+        m.dire(msg::Transport{1, 0});
+        m.moteur->atelier().equipe().rejoindre(nullptr, du_son ? PERIODE_S : 0);
+        for (int k = 0; k < 2 * TOURS; k++) {
+            const int avec = k % 2;
+            std::atomic<bool> assez{false};
+            std::thread son([&] {
+                if (du_son) priorite_du_son(PERIODE_S);
+                std::vector<float> t(2 * N);
+                auto quand = std::chrono::steady_clock::now();
+                const auto periode = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(PERIODE_S));
+                for (int b = 0; !assez; b++) {
+                    std::this_thread::sleep_until(quand);
+                    const auto debut = std::chrono::steady_clock::now();
+                    const double avant = calcul_de_ce_fil();
+                    m.sortie->rappel->remplir({t.data(), 2}, {t.data() + 1, 2}, N, 0);
+                    const double pris = std::chrono::duration<double>(std::chrono::steady_clock::now() - debut).count();
+                    quand += periode;
+                    if (quand < debut) quand = debut;
+                    if (b < 20) continue;       // le fil arrive
+                    pire[avec] = std::max(pire[avec], pris);
+                    calcul[avec] = std::max(calcul[avec], calcul_de_ce_fil() - avant);
+                    retards[avec] += pris > PERIODE_S ? 1 : 0;
+                    blocs[avec]++;
+                }
+            });
+            for (const auto debut = std::chrono::steady_clock::now(); std::chrono::steady_clock::now() - debut < 4s;) {
+                if (avec == 1) {
+                    m.ouvrir();
+                    plugins::cocoa::attendre({}, 0);
+                    m.dire(msg::PluginFermer{0, 2});
+                    ouvertures++;
+                } else {
+                    std::this_thread::sleep_for(10ms);
+                }
+                m.moteur->ronde();
             }
-            VERIFIER(l.app.guetter(c));
-            part[k] = std::max(part[k], static_cast<double>(c.part));
-            crete[k] = std::max(crete[k], static_cast<double>(c.crete));
-            decrochages[k] = c.decrochages - d_ici;
-            avant = c;
+            assez = true;
+            son.join();
         }
-        std::printf("    %s : charge %.1f %% au plus, pire bloc %.1f %%, %u bloc(s) en retard%s\n", k == 0 ? "sans fenêtre       " : "fenêtres à la chaîne", 100 * part[k],
-                    100 * crete[k], decrochages[k], k == 1 ? (", " + std::to_string(fois) + " ouvertures").c_str() : "");
+        std::printf("    %s\n", du_son ? "à la priorité du son" : "à la priorité ordinaire");
+        for (int avec = 0; avec < 2; avec++)
+            std::printf("      %s : pire bloc %5.1f %% de sa période (dont calcul %5.1f %%), %d en retard sur %d%s\n", avec == 1 ? "des fenêtres  " : "aucune fenêtre", 100 * pire[avec] / PERIODE_S,
+                        100 * calcul[avec] / PERIODE_S, retards[avec], blocs[avec], avec == 1 ? (", " + std::to_string(ouvertures) + " ouvertures").c_str() : "");
+        VERIFIER(!du_son || retards[1] == 0);
     }
-    VERIFIER(decrochages[1] == 0);
 }

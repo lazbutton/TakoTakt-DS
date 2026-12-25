@@ -1,4 +1,8 @@
 // TakoTakt Atelier : la vue du plugin d'essai (voir vue.h).
+// Avant tout le reste : les en-têtes d'AppKit prennent DBL_MAX sans le demander, et le clang de LLVM ne le donne plus une fois
+// passé par <cmath>.
+#include <cfloat>
+
 #include "vue.h"
 
 #include <atomic>

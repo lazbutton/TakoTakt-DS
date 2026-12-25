@@ -34,4 +34,15 @@ En jouant, « Éssai Gain » alloue, prend un verrou et dérègle le processeur,
 | L'état, aller et retour | | à l'octet près |
 | Ce que coûte un emplacement, plugin d'essai compris (`--banc plugins_ce_que_coute_la_loge`) | | 0,12 % d'un cœur |
 
-Ce qui ne s'essaie pas ici : un vrai plugin, sa licence, sa charge.
+**La fenêtre, mesurée** (S222) :
+
+| Promesse | Visée | Mesure |
+|---|---|---|
+| Des blocs de 128 trames à la priorité du son, pendant 1 307 ouvertures en 12 s (`--banc plugins_fenetre`) | aucun en retard | aucun sur 4 450 ; le pire à 9 % de sa période, tout en calcul |
+| Le son d'un morceau pendant que trois fenêtres mettent 0,3 s à s'ouvrir | celui d'un moteur sans fenêtre | au bit près, 400 blocs joués pendant ce temps |
+| Ouvrir et fermer cent fois | rien ne reste | ni vue ni fenêtre ; 440 à 610 octets par fois |
+| Un réglage tourné dans la fenêtre arrive à l'app | moins d'une seconde | une ronde (0,1 s au plus), puis 0,25 s entre deux messages |
+
+**À la priorité ordinaire**, celle de tous les fils avec `--sans-son`, un bloc arrive parfois en retard, avec ou sans fenêtre (1 et 2 sur 4 450, sur une machine occupée) : c'est l'ordonnanceur, et la mesure le montre à côté. Elle ne juge que la priorité du son, celle d'une vraie carte.
+
+Ce qui ne s'essaie pas ici : un vrai plugin, sa licence, sa charge ; et d'une fenêtre, ce qui se voit : qu'elle passe devant l'app, qu'elle prenne le clavier, qu'elle vienne sur l'app en plein écran.
