@@ -591,11 +591,12 @@ static void essai_rails(void)
     module_ouvrir(MODULE_OSC);
     banc_attendre(2);
     VERIFIER(!strcmp(ui_essai_page(), "synth_kit"), "le module de la source : %s", ui_essai_page());
-    // Un type dont la page n'est pas encore livrée (TALK, jusqu'à T18) : la page n'est plus là pour ce son, REC
-    // reprend l'onglet, sous le mot du type.
+    // Chaque type a maintenant sa page : un autre type la prend, sous son mot, et REC reste dans son tour.
     type_changer(TYPE_TALK);
     banc_attendre(2);
-    VERIFIER(!strcmp(ui_essai_page(), "synth_rec") && !strcmp(page_mot(rec), "TALK"), "une TALK : %s, « %s »", ui_essai_page(), page_mot(rec));
+    const page_t *talk = page_nommee("synth_talk");
+    VERIFIER(talk && !strcmp(ui_essai_page(), "synth_talk") && !strcmp(page_mot(talk), "TALK") && !strcmp(page_mot(rec), "REC"),
+             "une TALK : %s, « %s »", ui_essai_page(), talk ? page_mot(talk) : "?");
     VERIFIER(strstr(ui_essai_lecture(6), "· TALK "), "l'étiquette du haut : « %s »", ui_essai_lecture(6));
     type_changer(TYPE_PLUCK);
     banc_attendre(2);
