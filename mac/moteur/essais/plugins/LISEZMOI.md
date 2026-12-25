@@ -9,10 +9,14 @@
 | `casses/Refuse.vst3` | se charge et ne donne rien |
 | `muet/Muet.vst3` | ne répond jamais |
 
+**Sa vue** (`vst3/vue.mm`, S222) : une case, « Half », qui met le gain à ×0,5 et demande une fenêtre plus haute. `vst3/vue.h` dit comment lui faire tenir sa fenêtre de travers : lente, refusée, une question posée, un plantage.
+
 En jouant, « Éssai Gain » alloue, prend un verrou et dérègle le processeur, comme de vrais plugins : si la barrière fuyait, RealtimeSanitizer le dirait. Il plante si l'hôte ne suit pas l'ordre de VST3 (le régler allumé, le faire jouer éteint).
 
 - `son.cpp` : dans l'établi. Le gain au bit près, les retards rattrapés, les gestes qui ne claquent pas, les fautes, l'état.
 - `chercher.cpp` : la recherche, la liste gardée, les `moduleinfo.json`.
+- `fenetre.mm` : la fenêtre (`atelier-essais plugins_fenetre`). Dans l'essai, où l'on clique la case ; puis dans le vrai moteur lancé, dont la boucle tourne. **Aucune ne se voit**, et chaque essai le vérifie.
+- `un_moteur.h` : le moteur entier avec ce qu'il dit des plugins, et un petit morceau qui en porte un.
 - `moteur.cpp` : par les messages. Ceux qui manquent, l'export dans l'autre processus, le moteur qui tombe et se relève.
 
 `DesPlugins ici;` (`outils_plugins.h`) dit au moteur, le temps de l'essai, où chercher et où garder sa liste. Sans lui, il ne cherche nulle part.

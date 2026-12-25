@@ -96,13 +96,16 @@ target_include_directories(vst3 SYSTEM PUBLIC ${TIERS_VST3})
 target_compile_options(vst3 PRIVATE -w)
 target_link_libraries(vst3 PRIVATE atelier-sanitaire)
 
-file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp)
+# Les .mm (la fenêtre d'un plugin, S222) sont du C++ qui parle à Cocoa : le même compilateur, les mêmes options, et ARC.
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.mm)
+file(GLOB_RECURSE COCOA CONFIGURE_DEPENDS src/*.mm)
+set_source_files_properties(${COCOA} PROPERTIES COMPILE_OPTIONS -fobjc-arc)
 list(REMOVE_ITEM SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/principal.cpp)
 # Une bibliothèque d'objets, pas une archive : un module du son s'inscrit par une variable de son
 # fichier (noyau/modules.h), et l'éditeur de liens jetterait d'une archive un fichier que rien n'appelle.
 add_library(atelier OBJECT ${SOURCES} ${GEN}/registre_gen.cpp ${GEN}/protocole_gen.cpp)
 target_include_directories(atelier PUBLIC src ${GEN})
-target_link_libraries(atelier PUBLIC atelier-options coeur-ds vst3 "-framework CoreAudio" "-framework CoreFoundation" "-framework Accelerate" "-framework CoreMIDI")
+target_link_libraries(atelier PUBLIC atelier-options coeur-ds vst3 "-framework CoreAudio" "-framework CoreFoundation" "-framework Accelerate" "-framework CoreMIDI" "-framework AppKit")
 
 add_executable(atelier-moteur src/principal.cpp)
 target_link_libraries(atelier-moteur PRIVATE atelier)
@@ -137,6 +140,7 @@ endif()
 
 # Le plugin d'essai (S203), seul plugin que chargent les essais : de vrais paquets .vst3, sous build/. Un même fichier, une
 # façon de se tenir par paquet. Sans les vérificateurs : le code d'un plugin n'est jamais le nôtre.
+# Le premier a une vue (S222), en Objective-C++ ; les autres ne vont jamais jusque-là.
 function(plugin_d_essai cible dossier nom)
     add_library(${cible} MODULE essais/plugins/vst3/essai.cpp ${TIERS_VST3}/pluginterfaces/base/funknown.cpp
                                 ${TIERS_VST3}/pluginterfaces/base/coreiids.cpp)
@@ -150,13 +154,18 @@ function(plugin_d_essai cible dossier nom)
     list(APPEND PLUGINS_D_ESSAI ${cible})
     set(PLUGINS_D_ESSAI ${PLUGINS_D_ESSAI} PARENT_SCOPE)
 endfunction()
-plugin_d_essai(plugin-essai essai Essai)
+plugin_d_essai(plugin-essai essai Essai ESSAI_VUE)
+set_source_files_properties(essais/plugins/vst3/vue.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+target_sources(plugin-essai PRIVATE essais/plugins/vst3/vue.mm)
+target_link_libraries(plugin-essai PRIVATE "-framework AppKit")
 plugin_d_essai(plugin-plante casses Plante ESSAI_PLANTE)
 plugin_d_essai(plugin-refuse casses Refuse ESSAI_REFUSE)
 plugin_d_essai(plugin-muet muet Muet ESSAI_MUET)
 
-file(GLOB_RECURSE ESSAIS CONFIGURE_DEPENDS essais/*.cpp)
+file(GLOB_RECURSE ESSAIS CONFIGURE_DEPENDS essais/*.cpp essais/*.mm)
 list(FILTER ESSAIS EXCLUDE REGEX "/essais/plugins/vst3/")
+file(GLOB_RECURSE ESSAIS_COCOA CONFIGURE_DEPENDS essais/*.mm)
+set_source_files_properties(${ESSAIS_COCOA} PROPERTIES COMPILE_OPTIONS -fobjc-arc)
 add_executable(atelier-essais ${ESSAIS} ${GEN}/vecteurs_gen.cpp)
 target_include_directories(atelier-essais PRIVATE essais)
 target_compile_definitions(atelier-essais PRIVATE

@@ -98,7 +98,7 @@ tresult PLUGIN_API Application::createInstance(Steinberg::TUID classe, Steinberg
 
 // Les interfaces d'un plugin que cet hôte emploie vraiment.
 tresult PLUGIN_API Application::Interfaces::isPlugInterfaceSupported(const Steinberg::TUID iid) {
-    for (const Steinberg::FUID& f : {vst::IComponent::iid, vst::IAudioProcessor::iid, vst::IEditController::iid, vst::IConnectionPoint::iid})
+    for (const Steinberg::FUID& f : {vst::IComponent::iid, vst::IAudioProcessor::iid, vst::IEditController::iid, vst::IConnectionPoint::iid, Steinberg::IPlugView::iid})
         if (iidEqual(iid, f)) return kResultOk;
     return kResultFalse;
 }
