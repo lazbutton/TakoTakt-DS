@@ -82,7 +82,11 @@ static void essai_pages(void)
         else if (id == R_PLAY_TEMPO)
             VERIFIER(n == 4, "TEMPO est dans %d cases", n);
         else if (nuage)
-            VERIFIER(n <= 1, "%s est dans %d cases", REGLAGES[id].nom, n);
+        {
+            // Quatre de ses réglages sont aussi des cases de la page CLOUD.
+            const bool cloud = id == R_CLOUD_POSITION || id == R_CLOUD_SIZE || id == R_CLOUD_DENSITY || id == R_CLOUD_SPRAY_POS;
+            VERIFIER(n <= 1 + cloud, "%s est dans %d cases", REGLAGES[id].nom, n);
+        }
         // Les types (PLAN-TYPES.md) : leurs réglages n'ont de case qu'une fois leur page
         // livrée, et le micro par type qu'avec T10 ; la page d'un type reprend aussi des
         // cases de REC et de PLAY.

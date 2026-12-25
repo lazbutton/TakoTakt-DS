@@ -66,6 +66,25 @@ void jeu_talk_bloc(const son_t *s);
 bool jeu_cloud_note(const son_t *s, int note, int velocite);
 bool jeu_cloud_fin(const son_t *s, int note);
 void jeu_cloud_bloc(const son_t *s);
+// Les gestes de PLAY › TOUCH, le nuage sous le stylet : par-dessus les réglages,
+// sans y toucher. « place » de 0 à 127, en travers de la prise (celle de PLACE) ;
+// « taille » de 0 à 127, les grains de 5 à 500 ms. Poser lance la note de la
+// prise, sauf si la phrase joue. Levé, tout revient, sauf sous FREEZE : l'endroit
+// reste (et la note de la page avec lui) jusqu'à FREEZE éteint, la page quittée,
+// ou un réglage du nuage qui le reprend. Sur la DS, qui ne calcule pas les
+// grains, seule la note de la prise part.
+void jeu_cloud_toucher(int place, int taille);  // posé, puis à chaque image tant qu'il l'est
+void jeu_cloud_lever(void);
+void jeu_cloud_geler(bool gele);                // FREEZE
+void jeu_cloud_taire(void);                     // START : la note de la page se lâche, l'endroit reste
+void jeu_cloud_quitter(void);                   // la page s'en va : plus rien, FREEZE éteint
+typedef struct
+{
+    bool gele, touche, tenu;    // FREEZE ; le stylet posé ; un endroit par-dessus les réglages
+    bool note;                  // la note de la page sonne
+    int place, taille;          // celui qu'on tient
+} jeu_cloud_t;
+jeu_cloud_t jeu_cloud_etat(void);
 
 // PAD (T20)
 bool jeu_pad_note(const son_t *s, int note, int velocite);
