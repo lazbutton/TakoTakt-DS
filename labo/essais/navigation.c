@@ -455,14 +455,14 @@ static void essai_retour(void)
     VERIFIER(page_est("play_phrase"), "B passe l'accueil : %s", ui_essai_page());
     banc_touche(KEY_B);
     VERIFIER(page_est("push_space"), "et revient : %s", ui_essai_page());
-    // OSC n'est plus là pour une prise : B mène à REC, qui a sa place.
+    // OSC n'est plus là pour une prise : B mène à NOTE, qui a sa place.
     preparer(false);
     banc_ouvrir("synth_osc");
     banc_ouvrir("synth_amp");
     banc_prise(150);
-    VERIFIER(page_retour() == page_nommee("synth_rec"), "le trait gris irait à %s", page_retour() ? page_retour()->nom : "rien");
+    VERIFIER(page_retour() == page_nommee("synth_note"), "le trait gris irait à %s", page_retour() ? page_retour()->nom : "rien");
     banc_touche(KEY_B);
-    VERIFIER(page_est("synth_rec"), "d'AMP, une prise venue : %s", ui_essai_page());
+    VERIFIER(page_est("synth_note"), "d'AMP, une prise venue : %s", ui_essai_page());
     banc_touche(KEY_B);
     VERIFIER(page_est("synth_amp"), "et retour : %s", ui_essai_page());
     // La page à l'écran remplacée : B mène où il menait.
@@ -470,7 +470,7 @@ static void essai_retour(void)
     banc_ouvrir("synth_lfo");
     banc_ouvrir("synth_osc");
     banc_prise(150);
-    VERIFIER(page_est("synth_rec"), "REC à la place d'OSC : %s", ui_essai_page());
+    VERIFIER(page_est("synth_note"), "NOTE à la place d'OSC : %s", ui_essai_page());
     banc_touche(KEY_B);
     VERIFIER(page_est("synth_lfo"), "B : %s", ui_essai_page());
 }

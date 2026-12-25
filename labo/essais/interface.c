@@ -210,19 +210,19 @@ static void essai_pages(void)
     banc_touche(KEY_B);
     VERIFIER(page_est("synth_env"), "B d'une page du rail : celle d'avant (%s)", ui_essai_page());
 
-    banc_titre("une prise comme source : REC prend la place d'OSC");
+    banc_titre("une prise comme source : la page de sa note prend la place d'OSC");
     banc_toucher(CIBLE_LIEU, LIEU_SYNTH);
     banc_toucher(CIBLE_RAIL, 0);
     VERIFIER(page_est("synth_osc"), "des oscillateurs : OSC");
     banc_prise(200);
-    VERIFIER(page_est("synth_rec") && !strcmp(haut_vue_nom(), "prise"), "la prise gardée : %s", ui_essai_page());
+    VERIFIER(page_est("synth_note") && !strcmp(haut_vue_nom(), "prise"), "la prise gardée : %s", ui_essai_page());
     banc_toucher(CIBLE_RAIL, 1);
     banc_toucher(CIBLE_RAIL, 0);
-    VERIFIER(page_est("synth_rec"), "le premier rang de SYNTH : %s", ui_essai_page());
+    VERIFIER(page_est("synth_note"), "le premier rang de SYNTH : %s", ui_essai_page());
     banc_touche(KEY_L);
     banc_touche(KEY_R);
-    VERIFIER(page_est("synth_rec"), "L puis R : %s", ui_essai_page());
-    banc_capture("Synth-Rec-socle");
+    VERIFIER(page_est("synth_note"), "L puis R : %s", ui_essai_page());
+    banc_capture("Synth-Note-socle");
     banc_toucher(CIBLE_RAIL, 1);
     VERIFIER(son_sans_objet(son(), P_MIX), "MIX sans objet sur une prise");
     banc_capture("Synth-Mix-Take-socle");
