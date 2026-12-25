@@ -348,7 +348,9 @@ static void essai_boucle(void)
 static void essai_zones(void)
 {
     titre("chaque zone prend ses notes");
-    static const uint8_t DERNIERES[SAMPLE_ZONES_MAX] = { 23, 35, 36, 47, 59, 71, 83, 100 };
+    static const uint8_t DERNIERES[SAMPLE_ZONES_MAX] = { 23, 35, 36, 47, 59, 71, 83, 100,
+                                                         104, 108, 112, 116, 119, 122, 125, 127 };
+    _Static_assert(SAMPLE_ZONES_MAX == 16, "une dernière note par zone");
     for (int nb = 1; nb <= SAMPLE_ZONES_MAX; nb++)
     {
         sample_t s = { .frequence = SAMPLE_FREQ_PLEINE, .canaux = 1, .nb_zones = (uint8_t)nb };

@@ -1600,6 +1600,108 @@ static void essai_fichiers(void)
         VERIFIER(projet_nom_de(o, TAILLE_V7, nom) && !strcmp(nom, p.nom), "nom d'un projet v7 : %s", nom);
     }
 
+    titre("projets : la version 8 se relit telle quelle, sans rien du sampler (le fichier de référence aussi)");
+    {
+        // La version 8 : le projet d'aujourd'hui, arrêté avant le sampler.
+        static uint8_t o[TAILLE_V8];
+        projet_defaut(&p);
+        strcpy(p.samples[1], "aurora");
+        p.batterie.modele[FUT_CAISSE] = 2;
+        memcpy(o, &p, TAILLE_V8);
+        o[4] = 8;
+        o[6] = (uint8_t)(TAILLE_V8 & 255);
+        o[7] = (uint8_t)(TAILLE_V8 >> 8);
+        memset(&q, 0xAA, sizeof(q));
+        VERIFIER(projet_relire(o, TAILLE_V8, &q) && !memcmp(&q, &p, sizeof(q)),
+                 "un projet de la version 8 n'est pas repris tel quel");
+        VERIFIER(!projet_relire(o, TAILLE_V8 - 1, &q), "un projet v8 coupé est accepté");
+        char nom[NOM_MAX];
+        VERIFIER(projet_nom_de(o, TAILLE_V8, nom) && !strcmp(nom, p.nom), "nom d'un projet v8 : %s", nom);
+
+        // Le fichier qu'a écrit le code d'avant (essais/references/, décembre
+        // 2026) : ses octets reviennent tels quels, la suite à zéro.
+        FILE *f = fopen("references/projet_v8.sds", "rb");
+        VERIFIER(f, "references/projet_v8.sds : introuvable");
+        size_t lu = f ? fread(o, 1, sizeof(o), f) : 0;
+        bool fin = f && fgetc(f) == EOF;
+        if (f)
+            fclose(f);
+        memset(&q, 0xAA, sizeof(q));
+        VERIFIER(lu == TAILLE_V8 && fin && o[4] == 8 && projet_relire(o, lu, &q), "la référence : %zu octets, version %d", lu, o[4]);
+        VERIFIER(q.version == PROJET_VERSION && q.taille == sizeof(projet_t)
+                 && !memcmp((uint8_t *)&q + 8, o + 8, TAILLE_V8 - 8), "la référence ne revient pas à l'identique");
+        int restes = 0;
+        for (size_t i = TAILLE_V8; i < sizeof(q); i++)
+            restes += ((uint8_t *)&q)[i] != 0;
+        VERIFIER(restes == 0, "%d octets du sampler dans un projet d'avant", restes);
+        VERIFIER(!strcmp(q.nom, "Référence v8") && q.tempo == 97 && q.swing == 58 && !strcmp(q.samples[0], "aurora")
+                 && !strcmp(q.samples[2], "nuit_blanche") && q.scenes[0].cycle == 12 && q.scenes[0].jouent == 0x5B
+                 && q.batterie.modele[FUT_KICK] == 3 && q.batterie.pas[FUT_CHARLEY][5].duree == 3
+                 && q.pistes[PISTE_BASSE].longueur == 37, "la référence : « %s », %d BPM, « %s »", q.nom, q.tempo,
+                 q.samples[0]);
+    }
+
+    titre("projets : le sampler (version 9) revient tel quel ; hors de ses bornes, il y est remis");
+    {
+        projet_defaut(&p);
+        static const uint8_t NUAGE[GRAIN_OCTETS] = { 1, 127, 127, 127, 200, 1, 127, 127, 127, 127, 3, 127, 127, 5, 100, 100,
+                                                     6, 127, 127, 127, 127, 1, 3, 127, 1 };
+        memcpy(p.grains[PISTE_ARPEGE], NUAGE, GRAIN_OCTETS);
+        p.grains[PISTE_BASSE][0] = 2;
+        p.places[PISTE_ARPEGE][0] = PLACE_PAS_MAX;
+        p.places[PISTE_ARPEGE][PAS_MAX - 1] = 1;
+        strcpy(p.samples2[PISTE_ARPEGE], "nuit_blanche");
+        strcpy(p.samples2[PISTE_MELODIE], "trente_et_un_octets_tout_juste_");
+        p.envers[PISTE_ACCORDS] = ENVERS_OUI;
+        p.envers[PISTE_MELODIE] = ENVERS_ALTERNE;
+        strcpy(p.samples_futs[FUT_KICK], "kick_de_la_carte");
+        strcpy(p.samples_futs[FUT_CHARLEY], "charley");
+        p.etouffe[FUT_CHARLEY] = ETOUFFE_MAX;
+        p.etouffe[FUT_CAISSE] = 1;
+        static const uint8_t ECHO[ECHO_GRAIN_OCTETS] = { 5, 127, 127, 1 };
+        memcpy(p.echo_grain, ECHO, sizeof(ECHO));
+        memset(&q, 0xAA, sizeof(q));
+        VERIFIER(projet_relire(&p, sizeof(p), &q) && !memcmp(&p, &q, sizeof(p)), "le sampler ne revient pas tel quel");
+        VERIFIER(sizeof(projet_t) == 3520 && offsetof(projet_t, grains) == TAILLE_V8, "un projet de %zu octets",
+                 sizeof(projet_t));
+
+        r = p;
+        memset(r.grains, 255, sizeof(r.grains));
+        memset(r.places, 255, sizeof(r.places));
+        memset(r.envers, 255, sizeof(r.envers));
+        memset(r.etouffe, 255, sizeof(r.etouffe));
+        memset(r.echo_grain, 255, sizeof(r.echo_grain));
+        memset(r.reserve9, 255, sizeof(r.reserve9));
+        strcpy(r.samples2[0], "../projets/demo");
+        strcpy(r.samples_futs[1], ".cache");
+        memset(r.samples_futs[2], 'x', FICHIER_MAX);        // sans zéro final
+        VERIFIER(projet_relire(&r, sizeof(r), &q), "un sampler hors de ses bornes rend le projet illisible");
+        int hors = 0;
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            hors += memcmp(q.grains[t], NUAGE, 25) != 0 || q.grains[t][0] != 2;     // la lecture : jusqu'à la table d'ondes
+            for (int i = 25; i < GRAIN_OCTETS; i++)
+                hors += q.grains[t][i] != 0;                                        // la réserve
+            for (int i = 0; i < PAS_MAX; i++)
+                hors += q.places[t][i] != PLACE_PAS_MAX;
+            hors += q.envers[t] != NB_ENVERS - 1;
+        }
+        VERIFIER(hors == 1 * NB_PISTES, "%d valeurs du sampler hors de leurs bornes", hors - NB_PISTES);
+        for (int f = 0; f < NB_FUTS; f++)
+            VERIFIER(q.etouffe[f] == ETOUFFE_MAX, "le fût %d étouffé par le groupe %d", f, q.etouffe[f]);
+        VERIFIER(!memcmp(q.echo_grain, ECHO, sizeof(ECHO)), "l'écho granulaire : %d %d %d %d", q.echo_grain[0],
+                 q.echo_grain[1], q.echo_grain[2], q.echo_grain[3]);
+        VERIFIER(!q.samples2[0][0] && !q.samples_futs[1][0] && strlen(q.samples_futs[2]) == FICHIER_MAX - 1
+                 && !strcmp(q.samples2[PISTE_ARPEGE], "nuit_blanche"), "noms du sampler : « %s », « %s », « %.32s »",
+                 q.samples2[0], q.samples_futs[1], q.samples_futs[2]);
+        int restes = 0;
+        for (size_t i = 0; i < sizeof(q.reserve9); i++)
+            restes += q.reserve9[i] != 0;
+        VERIFIER(restes == 0, "%d octets de réserve gardés", restes);
+        projet_t encore = q;
+        VERIFIER(projet_valider(&encore) && !memcmp(&encore, &q, sizeof(q)), "validé deux fois, le sampler change");
+    }
+
     titre("projets : la version 6 se relit, avec une scène (ce qu'elle jouait) et la batterie telle quelle");
     projet_defaut(&p);
     p.pistes[PISTE_ARPEGE].muet = 1;
@@ -7111,7 +7213,7 @@ static void essai_envoi(void)
             if (k == 300)
             {
                 // Un accusé : il a le 9.
-                static uint8_t acc[ENVOI_TAILLE_ACCUSE] = { 'T', 'Q', 1 };
+                static uint8_t acc[ENVOI_TAILLE_ACCUSE] = { 'T', 'Q', 2 };      // la version de l'envoi (envoi.c)
                 acc[3] = chef.numero;
                 acc[4] = (uint8_t)chef.taille;
                 acc[5] = (uint8_t)(chef.taille >> 8);
@@ -7136,6 +7238,24 @@ static void essai_envoi(void)
         VERIFIER(ordre[4] == 5 && ordre[5] == 9 && ordre[6] == 5 && ordre[7] == 9 && ordre[8] == 5 && ordre[9] == 5
                      && ordre[10] == 5 && ordre[11] == 5 && quand[8] > 300 && quand[8] - quand[7] >= ENVOI_TOUR_MS,
                  "après l'accusé du 9 : %d %d %d %d à %d ms", ordre[8], ordre[9], ordre[10], ordre[11], quand[8]);
+        envoi_arreter(&chef);
+    }
+
+    titre("envoi d'un projet : le projet de la version 9 tient dans 16 morceaux ; une DS d'avant ne lit pas ces paquets");
+    {
+        static uint8_t buf[ENVOI_TAILLE_PAQUET], acc[ENVOI_TAILLE_ACCUSE];
+        int aid = 0;
+        envoi_projet(&chef, &p, 1 << 2, t);
+        VERIFIER(chef.nb == 16 && chef.taille == 3520 && ENVOI_TAILLE_PAQUET == ENS_TAILLE_CHEF,
+                 "%d morceaux pour %d octets, des paquets de %d", chef.nb, chef.taille, ENVOI_TAILLE_PAQUET);
+        int n = envoi_paquet(&chef, t + HORLOGE_BUS, 1 << 2, &aid, buf);
+        VERIFIER(n == ENVOI_TAILLE_PAQUET && buf[2] == 2 && envoi_sorte(buf, n) == PAQUET_MORCEAU, "un paquet de %d octets", n);
+        // Les paquets d'avant (version 1, des morceaux de 200 octets) ne sont
+        // plus des morceaux ni des accusés : rien n'en est pris.
+        buf[2] = 1;
+        envoi_init(&m3);
+        VERIFIER(envoi_sorte(buf, n) == PAQUET_AUTRE && envoi_recevoir(&m3, buf, n, t, "Chef", acc) == 0 && !m3.r_actif,
+                 "un morceau de la version 1 est pris");
         envoi_arreter(&chef);
     }
 

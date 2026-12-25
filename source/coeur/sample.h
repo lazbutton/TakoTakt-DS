@@ -1,7 +1,7 @@
 // TakoTakt DS : un sample en mémoire, ce que lit une voix à la place de ses
 // oscillateurs (synthe_sample, sous #if SAMPLES).
 //
-// Une à huit zones, de la plus grave à la plus aiguë. Une note joue la
+// Une à seize zones, de la plus grave à la plus aiguë. Une note joue la
 // première zone dont la dernière note ne lui est pas inférieure (au-delà de
 // toutes : la dernière), transposée depuis sa racine. Ses échantillons : la
 // tête, lue une fois, puis la boucle, d'un seul tenant, relue tant que la note
@@ -14,6 +14,11 @@
 //
 // Le lecteur ne filtre rien : jouée plus haut que sa racine, une zone replie
 // ses aigus. Les zones sont là pour que cela reste petit.
+//
+// Une table d'ondes (« TABL » du fichier) est un sample dont la première zone
+// commence par nb_cycles cycles de « cycle » trames chacun, à la suite : le
+// lecteur en tient un et passe au voisin (synthe.h). Lue d'un trait, par qui
+// ne sait pas faire mieux, c'est un sample comme un autre.
 
 #ifndef SAMPLE_H
 #define SAMPLE_H
@@ -24,7 +29,11 @@
 
 #include "commun.h"
 
-#define SAMPLE_ZONES_MAX 8
+#define SAMPLE_ZONES_MAX 16
+// Une table d'ondes : les trames d'un cycle, et combien de cycles.
+#define SAMPLE_CYCLE_MIN 8
+#define SAMPLE_CYCLE_MAX 4096
+#define SAMPLE_CYCLES_MAX 256
 #define SAMPLE_CENTIEMES_MAX 100
 // Les deux fréquences : celle du son qui sort (le bus divisé par 1024) et sa
 // moitié (par 2048). Une zone à sa racine s'y relit donc trame pour trame, ou
@@ -67,6 +76,11 @@ typedef struct
     uint8_t canaux;         // 1 (mono) ou 2 (stéréo)
     uint8_t nb_zones;       // 1 à SAMPLE_ZONES_MAX
     sample_zone_t zones[SAMPLE_ZONES_MAX];
+    // Une table d'ondes : les trames d'un cycle (SAMPLE_CYCLE_MIN à
+    // SAMPLE_CYCLE_MAX ; 0 : ce n'en est pas une) et leur nombre, au début de
+    // la première zone.
+    uint16_t cycle;
+    uint16_t nb_cycles;
 } sample_t;
 
 // Le rang de la zone qui joue cette note.
@@ -93,6 +107,11 @@ static inline bool sample_valide(const sample_t *s)
             || z->centiemes < -SAMPLE_CENTIEMES_MAX || z->centiemes > SAMPLE_CENTIEMES_MAX)
             return false;
     }
+    if (s->cycle
+        && (s->cycle < SAMPLE_CYCLE_MIN || s->cycle > SAMPLE_CYCLE_MAX || s->nb_cycles < 1
+            || s->nb_cycles > SAMPLE_CYCLES_MAX
+            || (uint32_t)s->cycle * s->nb_cycles > s->zones[0].tete + s->zones[0].boucle))
+        return false;
     return true;
 }
 
