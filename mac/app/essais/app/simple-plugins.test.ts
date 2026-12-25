@@ -48,13 +48,14 @@ const SINUS = reglage('osc1.onde').choix.indexOf('Sine');
 
 /** Des notes d'un même sinus sur la mélodie, et rien d'autre : le même à chaque tour. */
 function morceau(plugin?: { id: string; nom: string; editeur: string; etat: string }): Projet {
-  const pas = Array.from({ length: 16 }, () => pasDe({ 'pas.actif': 1, 'pas.note': 60 }));
+  const pas = Array.from({ length: 16 }, (_, i) => pasDe(i % 4 === 0 ? { 'pas.actif': 1, 'pas.note': 60 } : {}));
   const regler = (id: IdReglage, valeur: number): Operation => ({
     op: 'regler',
     adresse: { tranche: MELODIE, rang: 0, id },
     valeur,
   });
-  // Un seul oscillateur, en sinus : la crête du son de départ bouge de 1,8 dB d'une demi-seconde à l'autre, sans plugin.
+  // Un seul oscillateur, en sinus, et des notes qui ont fini avant la suivante : la crête est alors toujours la même. Une
+  // scie, ou deux notes qui se recouvrent, la font bouger de plusieurs dB d'une demi-seconde à l'autre, sans aucun plugin.
   const p = [
     { op: 'poser_pas', tranche: MELODIE, rang: 0, pas } as const,
     regler('osc1.onde', SINUS),
