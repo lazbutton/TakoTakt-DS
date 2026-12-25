@@ -2867,13 +2867,18 @@ static const char *texte_ko(uint32_t ko, char b[16])
     return b;
 }
 
+static void biblio_retenir(void);       // l'ordre de la liste (ui_sons.h)
+static void biblio_ranger(void);
+
 static void lister_sons(void (*entre)(void))
 {
+    biblio_retenir();
     memset(sons_refuses, 0, sizeof(sons_refuses));
     SV.su = false;
     nb_sons_carte = stockage_lister_sons(sons_carte, SONS_LAB_MAX, entre);
     for (int t = 0; t < NB_PISTES; t++)
         SU[t].su = false;
+    biblio_ranger();
 }
 
 // Les familles des préréglages : synthe.c les range ainsi, chacune à partir
@@ -2998,18 +3003,40 @@ static void page_son_batterie(void)
            attend ? STYLE_ATTENTE : (coupe ? STYLE_DANGER : STYLE_NORMAL));
 }
 
+// Ce que la vue demande à son fragment (ui_sons.h, E22).
+static int biblio_place(int page, int i);
+static int biblio_case_outils(int page);
+static uint8_t biblio_marque(int k, int i);
+static const char *biblio_groupe(uint8_t marque);
+static void biblio_etoile(int x, int y, couleur_t c, bool pleine);
+static void biblio_outils(int i, int x, int y, bool favori);
+static bool biblio_panneau_ouvert(void);
+static void biblio_panneau(void);
+static void biblio_ligne(void);
+static void biblio_titre(char t[64]);
+static uint32_t biblio_sig_titre(void);
+static int biblio_fleche(int bouton_usuel);
+static void biblio_oublier_ecoute(void);
+
 // La vue des sons : huit par page, en deux colonnes de quatre ; celui de la
-// piste dans sa couleur, sa famille au premier de chacune et en haut de la
-// page. Le toucher le donne à la piste et le fait entendre (le C du piano)
-// tant qu'on le tient. Ceux de la carte ont un point : plein, un sample ;
-// creux, des réglages.
+// piste dans sa couleur, sa famille (pour la carte, son groupe : favoris,
+// étiquette) au premier de chacune et en haut de la page. Le toucher le fait
+// entendre, le second le donne (ui_sons.h). Ceux de la carte ont un point :
+// plein, un sample ; creux, des réglages. Celui qu'on écoute (sinon celui de
+// la piste), s'il est de la carte, a son étoile et son ⋯.
 static void vue_sons(int p, couleur_t c)
 {
+    if (biblio_panneau_ouvert())
+    {
+        biblio_panneau();
+        return;
+    }
     int nb = 0;                 // les sons de la page
+    const int outils = biblio_case_outils(U.page_sons);
     for (int i = 0; i < SONS_PAGE; i++)
     {
-        int k = place_dans_page(U.page_sons, i);
-        const int x = i % 2 ? 130 : 4, y = VUE_SONS_Y + i / 2 * 26, l = 122, h = 24;
+        int k = biblio_place(U.page_sons, i);
+        const int x = i % 2 ? 130 : 4, y = VUE_SONS_Y + i / 2 * 26, l = i == outils ? 74 : 122, h = 24;
         bool la = k >= 0, lab = k >= NB_PREREGLAGES, choisi = la && k == p, f = la && focus(W_PREREGLAGE, i);
         const char *nom = !la ? "" : (!lab ? PREREGLAGES[k].nom
                               : (est_miroir() ? DU_CHEF.page[i] : sons_carte[k - NB_PREREGLAGES].entete.nom));
@@ -3017,7 +3044,25 @@ static void vue_sons(int p, couleur_t c)
         nb += la;
         if (la)
             ajouter(W_PREREGLAGE, i, x, y, l, h);
-        if (!zone(cle(W_PREREGLAGE, i), sig(sig_texte(sig(sig(sig(sig(k, la), choisi), f), U.piste), nom), sample)))
+        // La famille, ou le groupe de la carte, au premier de chacun ; rien à
+        // côté de l'étoile et du ⋯.
+        const uint8_t marque = lab && la ? biblio_marque(k, i) : 0;
+        const bool favori = marque >> 7;
+        const char *fa = "";
+        if (la && !lab && (i == 0 || famille_de(k) != famille_de(k - 1)))
+            fa = famille(k);
+        else if (la && lab
+                 && (i == 0 || k == NB_PREREGLAGES
+                     || strcmp(biblio_groupe(marque), biblio_groupe(biblio_marque(k - 1, i - 1)))))
+            fa = biblio_groupe(marque);
+        if (i == outils && lab)
+        {
+            fa = "";
+            biblio_outils(i, x + l, y, favori);
+        }
+        if (!zone(cle(W_PREREGLAGE, i),
+                  sig(sig_texte(sig(sig_texte(sig(sig(sig(sig(k, la), choisi), f), U.piste), nom), sample), fa),
+                      sig(marque, l))))
             continue;
         sous(x, y, l, h);
         if (la)
@@ -3034,8 +3079,12 @@ static void vue_sons(int p, couleur_t c)
                     d_cadre(x + 6, y + 9, 6, 6, 3, C_SECOND);
                 xn = 16;
             }
-            const char *fa = i == 0 || famille_de(k) != famille_de(k - 1) ? famille(k) : "";
             int lf = fa[0] ? tx_d(x + l - 6, b, &POLICE_PETITE, C_LEGENDE, fa) + 5 : 0;
+            if (favori && i != outils)
+            {
+                biblio_etoile(x + l - 6 - lf - 9, y + 7, C_ACCENT, true);
+                lf += 12;
+            }
             tx_l(x + xn, b, l - 6 - xn - lf, &POLICE_TEXTE, C_TEXTE, nom);
         }
         d_clip_tout();
@@ -3140,6 +3189,7 @@ static bool donner_son(int k)
 {
     if (k < 0)
         return false;
+    biblio_oublier_ecoute();    // la pré-écoute se défait avant que la piste change
     int t = piste_son();
     const patch_t *q = patch_de_place(k);
     if (!q)
@@ -3172,7 +3222,7 @@ static bool donner_son(int k)
 // garder pour lui (la pré-écoute : ui_sons.h).
 static bool toucher_son(int i, bool stylet)
 {
-    int k = place_dans_page(U.page_sons, i);
+    int k = biblio_place(U.page_sons, i);
     if (batterie_choisie())
     {
         futs_donner(k);
@@ -3192,28 +3242,30 @@ static bool onglet_grain(void)
 
 // La ligne du son : ‹, son nom et sa famille, › (p : sa place, −1 retouché ;
 // sample : il vient d'un fichier de la carte). Le toucher ouvre la vue des
-// sons : la ligne dit alors sa page, que ‹ › tournent.
+// sons : la ligne dit alors sa page (ou la recherche), que ‹ › tournent, et
+// laisse la place du tri et de la loupe (ui_sons.h).
 static void ligne_du_son(int p, bool sample, const char *nom)
 {
     const bool vue = vue_ouverte();
-    const int de = premiere_page_sons();
-    bouton(B_PRE_PREC, 4, 28, 30, 22, ICONE_GAUCHE, NULL, STYLE_NORMAL);
-    ajouter(W_BOUTON, B_SONS, 37, 28, 182, 22);
+    const int ls = vue ? 122 : 182;
+    bouton(vue ? biblio_fleche(B_PRE_PREC) : B_PRE_PREC, 4, 28, 30, 22, ICONE_GAUCHE, NULL, STYLE_NORMAL);
+    ajouter(W_BOUTON, B_SONS, 37, 28, ls, 22);
     bool fs = focus(W_BOUTON, B_SONS);
-    if (zone(cle(W_BOUTON, B_SONS), sig_texte(sig(sig(sig(sig(sig(p, U.piste), fs), vue ? U.page_sons + 1 : 0), nb_pages_sons()),
-                                               sample), nom)))
+    if (zone(cle(W_BOUTON, B_SONS), sig_texte(sig(sig(sig(sig(sig(p, U.piste), fs), vue ? biblio_sig_titre() : 0),
+                                                       nb_pages_sons()), sample), nom)))
     {
-        sous(37, 28, 182, 22);
-        d_arrondi(37, 28, 182, 22, 4, vue ? melange(C_CASE, C_ACCENT, 5) : C_PANNEAU);
+        sous(37, 28, ls, 22);
+        d_arrondi(37, 28, ls, 22, 4, vue ? melange(C_CASE, C_ACCENT, 5) : C_PANNEAU);
         if (fs)
-            d_cadre(37, 28, 182, 22, 4, C_BLANC);
+            d_cadre(37, 28, ls, 22, 4, C_BLANC);
         int ic = vue ? ICONE_HAUT_10 : ICONE_BAS_10;
-        d_icone(37 + 182 - 8 - ICONES[ic].l, 28 + (22 - ICONES[ic].h) / 2, ic, vue ? C_ACCENT : C_LEGENDE);
+        d_icone(37 + ls - 8 - ICONES[ic].l, 28 + (22 - ICONES[ic].h) / 2, ic, vue ? C_ACCENT : C_LEGENDE);
         if (vue)
         {
-            char t[32];
-            snprintf(t, sizeof(t), "Sons %d / %d", U.page_sons + 1 - de, nb_pages_sons() - de);
-            tx_c(37, 43, 182, &POLICE_TEXTE, C_ACCENT, t);
+            char t[64];
+            biblio_titre(t);
+            const int libre = ls - 16 - ICONES[ic].l, lt = d_largeur(&POLICE_TEXTE, t);
+            tx_l(37 + 5 + (lt < libre ? (libre - lt) / 2 : 0), 43, libre, &POLICE_TEXTE, C_ACCENT, t);
         }
         else
         {
@@ -3230,7 +3282,9 @@ static void ligne_du_son(int p, bool sample, const char *nom)
         }
         d_clip_tout();
     }
-    bouton(B_PRE_SUIV, 222, 28, 30, 22, ICONE_DROITE, NULL, STYLE_NORMAL);
+    if (vue)
+        biblio_ligne();
+    bouton(vue ? biblio_fleche(B_PRE_SUIV) : B_PRE_SUIV, 222, 28, 30, 22, ICONE_DROITE, NULL, STYLE_NORMAL);
 }
 
 // Le préréglage (‹ ›), puis les groupes de réglages et le piano (♪) en
