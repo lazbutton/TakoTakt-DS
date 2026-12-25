@@ -74,8 +74,8 @@ Consigne de l'utilisateur (25 décembre 2026), pour tout le projet : plusieurs s
 - Une seule instance de l'app ou d'un serveur de développement à la fois : réutiliser celle qui tourne.
 - Fermer tout processus qu'on a lancé dès que la vérification est finie.
 - Pas de paquet (electron-builder, `make -C mac paquet`, `essais-paquet`) sans demande explicite.
-- Préfixer les builds et les essais lourds par `taskpolicy -b`.
-- Pas d'agents en parallèle qui lancent chacun des essais. Entre sessions, un build ou un essai lourd passe par le verrou commun, un seul à la fois sur la machine : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" taskpolicy -b <commande>`.
+- Plus de `taskpolicy -b` sur ce qui passe par le verrou (décision de l'utilisateur, le 25 décembre 2026 à 13 h 30) : mesuré, il rendait chaque travail quatre à six fois plus long (les cœurs lents), et le verrou ne laisse déjà tourner qu'un travail lourd à la fois, à deux fils au plus.
+- Pas d'agents en parallèle qui lancent chacun des essais. Entre sessions, un build ou un essai lourd passe par le verrou commun, un seul à la fois sur la machine : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" <commande>`.
 - Un changement de texte ou de style : pas d'essai.
 
 ## Façon de travailler
@@ -83,4 +83,4 @@ Consigne de l'utilisateur (25 décembre 2026), pour tout le projet : plusieurs s
 - Avant de dire « fini » : `make` sans avertissement, les essais de ce qu'on a touché à 0 échec (`make -C essais` en entier une seule fois, à la fin : « Ressources de la machine »), un essai ajouté pour toute nouvelle logique, les captures regardées pour toute interface, `LISEZMOI.md` à jour, et `README.md` si ce qu'il dit a changé (fonctions, commandes, carte du code, règles).
 - Le dépôt git n'a pas encore de commit : ne committer que si l'utilisateur le demande.
 - Le dépôt GitHub (`lazbutton/TakoTakt-DS`) est public : les commits y portent l'adresse anonyme de GitHub (le `user.email` réglé dans le dépôt). Ne pas committer avec une autre adresse.
-- Dans une vague de fiches, une fiche ne passe jamais la suite entière : un programme d'essai à la fois, ceux qui compilent ce qu'elle a changé (`make -C essais carte && (cd essais && ./carte)`, de même sous `labo/essais`) ; son pilote passe l'ensemble une seule fois, tout fusionné, plus rien ne tournant. Ce qui compte le temps réel (`essais/iphone`, une mesure dans melonDS) prend le verrou commun sans `taskpolicy -b`. Une IPA (`outils/publier_iphone.sh`, `--essai` compris) compte comme un paquet.
+- Dans une vague de fiches, une fiche ne passe jamais la suite entière : un programme d'essai à la fois, ceux qui compilent ce qu'elle a changé (`make -C essais carte && (cd essais && ./carte)`, de même sous `labo/essais`) ; son pilote passe l'ensemble une seule fois, tout fusionné, plus rien ne tournant. Ce qui compte le temps réel (`essais/iphone`, une mesure dans melonDS) prend lui aussi le verrou commun : c'est ce qui lui donne une machine calme. Une IPA (`outils/publier_iphone.sh`, `--essai` compris) compte comme un paquet.
