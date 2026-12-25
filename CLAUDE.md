@@ -55,9 +55,23 @@ Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes
 - **MIDI réseau** : macOS ferme une session sans synchro (CK) pendant 60 s ; il délivre chaque message à l'heure qu'il porte. Les notes de la DS partent datées à la trame près ; l'horloge reçue est jouée à l'heure du Mac plus une marge, apprise à l'arrêt et fixe en lecture (sauf hésitations répétées).
 - **Pas vérifié sans la console** : l'écoute, le toucher, la carte de la R4, la charge réelle du processeur. Le dire quand une modification en dépend.
 
+## Ressources de la machine
+
+Consigne de l'utilisateur (25 décembre 2026), pour tout le projet : plusieurs sessions travaillent en même temps sur la même machine, et elle passe avant « fini ».
+
+- N'essayer que ce qui touche les fichiers modifiés. La suite entière : une fois, à la fin.
+- Deux fils au plus (`vitest run --maxWorkers=2`, `make -j2`, `FILS=2`).
+- Jamais de mode watch.
+- Une seule instance de l'app ou d'un serveur de développement à la fois : réutiliser celle qui tourne.
+- Fermer tout processus qu'on a lancé dès que la vérification est finie.
+- Pas de paquet (electron-builder, `make -C mac paquet`, `essais-paquet`) sans demande explicite.
+- Préfixer les builds et les essais lourds par `taskpolicy -b`.
+- Pas d'agents en parallèle qui lancent chacun des essais. Entre sessions, un build ou un essai lourd passe par le verrou commun, un seul à la fois sur la machine : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" taskpolicy -b <commande>`.
+- Un changement de texte ou de style : pas d'essai.
+
 ## Façon de travailler
 
-- Avant de dire « fini » : `make` sans avertissement, `make -C essais` à 0 échec, un essai ajouté pour toute nouvelle logique, les captures regardées pour toute interface, `LISEZMOI.md` à jour, et `README.md` si ce qu'il dit a changé (fonctions, commandes, carte du code, règles).
+- Avant de dire « fini » : `make` sans avertissement, les essais de ce qu'on a touché à 0 échec (`make -C essais` en entier une seule fois, à la fin : « Ressources de la machine »), un essai ajouté pour toute nouvelle logique, les captures regardées pour toute interface, `LISEZMOI.md` à jour, et `README.md` si ce qu'il dit a changé (fonctions, commandes, carte du code, règles).
 - Le dépôt git n'a pas encore de commit : ne committer que si l'utilisateur le demande.
-- Un changement qui ne touche que `mac/` se vérifie par `make -C mac essais` : pas besoin de relancer `make` ni `make -C essais`. Les sessions de `mac/PLAN.md` committent et poussent leur branche (voir `mac/CLAUDE.md`).
+- Un changement qui ne touche que `mac/` se vérifie par les essais de `mac/` qui le touchent (`mac/CLAUDE.md`, « La machine ») : pas besoin de relancer `make` ni `make -C essais`. Les sessions de `mac/PLAN.md` committent et poussent leur branche (voir `mac/CLAUDE.md`).
 - Le dépôt GitHub (`lazbutton/TakoTakt-DS`) est public : les commits y portent l'adresse anonyme de GitHub (le `user.email` réglé dans le dépôt). Ne pas committer avec une autre adresse.

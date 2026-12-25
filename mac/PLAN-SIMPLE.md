@@ -55,7 +55,18 @@ Il n'y a pas de maquettes : la page « Atelier au plus simple, les choix » (un 
 | **0 · Les socles** | S200, S201, S202, S203, S204, S205 | S115 fusionnée | « Expert », l'anglais, la longueur dans le moteur, un plugin d'essai qui sonne |
 | **1 · L'écran** | S210 à S217 | S200 fusionnée (S212 : le contrat de S202 aussi) | Le départ, les huit molettes, une page pour le son, la bande et le mixage allégés, la grille vide, l'aide, la reprise |
 | **2 · Ce qui attendait** | S220, S221, S222, S223 | S211 pour les deux premières ; S203 pour S222 ; le contrat de S203, S213 et S214 pour S223 | Le panneau du son, la feuille et le tri, la fenêtre d'un plugin, tes plugins dans un morceau |
-| **La fin** | S230 | Tout | La passe entière, le paquet, l'app installée |
+| **La fin** | S230 | Tout | La seule passe entière ; puis le paquet et l'installation, sur ton mot |
+
+## La machine
+
+Le 25 décembre 2026, la vague 0 à peine partie, six fiches passaient chacune la batterie entière d'essais : la machine était à 30 de charge et échangeait sur disque. La consigne de l'utilisateur, pour tout le projet (`CLAUDE.md`, « Ressources de la machine » ; `mac/CLAUDE.md`, « La machine »), passe avant le « Fini quand » de chaque fiche :
+
+- **Une fiche n'essaie que ce qui touche ses fichiers.** La passe entière se fait une fois, à la fin : S230.
+- **Un seul build ou essai lourd à la fois sur toute la machine**, à basse priorité : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" taskpolicy -b <commande>`. Les fiches écrivent en parallèle, elles n'essaient pas en parallèle.
+- **Deux fils au plus**, jamais de mode watch, une seule instance de l'app, tout processus fermé dès la vérification finie.
+- **Pas de paquet** sans demande explicite : ni `essais-paquet` dans une fiche, ni paquet à la fin sans le mot de l'utilisateur.
+- **Un changement de texte ou de style ne se teste pas** (S204, S205, les textes des autres fiches).
+- **Le moteur se compile une fois par vague, par le pilote**, dans son worktree, à la tête d'`atelier` : une fiche qui ne change pas le moteur clone `mac/build/moteur/atelier-moteur` au lieu de le compiler (sa consigne dit d'où).
 
 ## Le bon modèle, le bon effort
 
@@ -133,7 +144,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **Les règles du plan** dans `modes/LISEZMOI.md` : cacher derrière Expert, écrire ses textes, nommer un essai, se faire décrire par l'aide.
 - Tu es propriétaire des fichiers communs de l'app pour ce plan (`package.json`, `tsconfig.json`, `eslint.config.js`).
 - Fichiers : `etat/modes.svelte.ts`, `modes/Barre.svelte`, `modes/Fenetre.svelte`, `modes/trouver.ts`, `modes/commandes.ts`, `principal/menus.gabarit.ts`, `textes/menus.ts` (une ligne, à la fin), `textes/simple.ts`, `src/modele/huit.ts`, `essais/app/compo.ts`, `compo-vues.test.ts`, `grille-vues.test.ts`, `simple-socle.test.ts`, `modes/LISEZMOI.md`.
-- Fini quand : l'interrupteur, le menu et le raccourci changent `modes.expert`, qui revient au lancement suivant ; un élément posé sous `{#if modes.expert}` paraît et disparaît, focus compris ; la barre tient aux six tailles, avec et sans l'aide ; les deux essais de vues relèvent sans échouer ; `make -C mac essais-app` à 0 échec.
+- Fini quand : l'interrupteur, le menu et le raccourci changent `modes.expert`, qui revient au lancement suivant ; un élément posé sous `{#if modes.expert}` paraît et disparaît, focus compris ; la barre tient aux six tailles, avec et sans l'aide ; les deux essais de vues relèvent sans échouer ; tes essais à 0 échec (« La machine »).
 
 ### S201 · Le registre et les nombres en anglais : Sonnet 5.6, `high`, L
 - Après : la fusion de S115.
@@ -143,7 +154,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - Ce que cela casse : les essais du moteur et de l'app qui citent une valeur écrite (« Scie », « Non », « 20 kHz »). Les corriger un à un, sans en affaiblir un seul.
 - Tu ne touches ni à `app/src/interface/textes/` (S204, S205) ni à `mac/sons/` (S212).
 - Fichiers : `mac/contrats/reglages/**`, `contrats/adresses.json`, `contrats/generer.py`, `contrats/essais.py`, `contrats/LISEZMOI.md` (ses exemples), `moteur/src/batterie/modeles.json`, les essais qui citent ces noms.
-- Fini quand : plus un nom français ne sort du registre (un essai parcourt le TypeScript fabriqué et refuse une lettre accentuée) ; `figer` sans rien de neuf ; aucune empreinte du moteur ne bouge ; `make -C mac essais-moteur` et `essais-app` à 0 échec.
+- Fini quand : plus un nom français ne sort du registre (un essai parcourt le TypeScript fabriqué et refuse une lettre accentuée) ; `figer` sans rien de neuf ; aucune empreinte du moteur ne bouge ; les essais qui citent une valeur écrite à 0 échec (« La machine »).
 
 ### S202 · Le moteur : la longueur d'un son se module : Opus 5.6, `xhigh`, M
 - Après : la fusion de S115. S212 prendra ton premier commit.
@@ -151,7 +162,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **Ton premier commit, à pousser dès qu'il est vert** : le contrat seul (`make -C mac figer`), que le moteur ignore encore. Dis-le au pilote, qui le fusionne aussitôt.
 - **Puis le moteur** : il multiplie le déclin et la relâche de l'enveloppe du volume et de celle du filtre (si tu en décides autrement, dis pourquoi). Lu à chaque lot, il vaut pour les notes qui sonnent déjà ; verrouillé sur un pas, pour la note de ce pas. À 1 rien ne change : un morceau d'aujourd'hui rend les mêmes octets.
 - Fichiers : `contrats/reglages/melange.json` (une ligne), `contrats/figes/`, `moteur/src/voix/enveloppes/`, ce qui lui porte le réglage dans `moteur/src/voix/`, leurs essais et leur `LISEZMOI.md`.
-- Fini quand : mesurée au banc, la durée d'une note à −60 dB à ×0,25, ×1 et ×4 ; aucune empreinte ne bouge à 1 ; tourné pendant une note, il ne claque pas (`sans_clic`) ; un verrou par pas s'entend au pas près ; RealtimeSanitizer muet ; un WAV dans `build/ecoute/` ; `make -C mac essais-moteur` à 0 échec.
+- Fini quand : mesurée au banc, la durée d'une note à −60 dB à ×0,25, ×1 et ×4 ; aucune empreinte ne bouge à 1 ; tourné pendant une note, il ne claque pas (`sans_clic`) ; un verrou par pas s'entend au pas près ; RealtimeSanitizer muet ; un WAV dans `build/ecoute/` ; tes essais à 0 échec (« La machine »).
 
 ### S203 · VST3 dans le moteur : Opus 5.6, `xhigh`, L
 - Après : la fusion de S115. S222 prend ta suite ; S223 part de ton premier commit.
@@ -163,7 +174,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **Trouver les plugins** : les paquets `.vst3` des dossiers habituels, présentés un par un par un programme à part (`atelier-moteur --sonder-plugin`), pour qu'un plugin qui plante en se présentant ne tue rien ; un cache, refait sur demande.
 - **Un plugin d'essai**, écrit ici et compilé par CMake dans `build/` (un gain et un retard connus) : les essais ne chargent que lui. Aucun essai ne charge un plugin de la machine, n'ouvre de fenêtre ni ne demande une licence.
 - Fichiers : `moteur/tiers/vst3/`, `moteur/CMakeLists.txt`, `moteur/src/plugins/`, `src/effets/` (l'effet « Plugin »), `src/lien/moteur.cpp`, `src/outils/rendre_projet.cpp`, `mac/contrats/` (à la fin des fichiers communs), `moteur/essais/plugins/`, `essais/fuzz/messages.cpp`, leurs `LISEZMOI.md`. Ce qui doit entrer dans `mac/TIERS.md` : dans ton message de fin.
-- Fini quand : la licence est citée, avec la version ; le plugin d'essai se charge, traite (le gain attendu, mesuré), dit son retard et reste aligné avec une piste voisine ; son état survit à un aller-retour ; l'export le contient ; absent, il se dit manquant et le son passe ; un plugin qui rend n'importe quoi est écarté ; la liste des plugins de la machine s'écrit sans en charger aucun dans le moteur ; RealtimeSanitizer muet hors de la barrière ; `make -C mac essais-moteur` à 0 échec, et `essais-paquet`.
+- Fini quand : la licence est citée, avec la version ; le plugin d'essai se charge, traite (le gain attendu, mesuré), dit son retard et reste aligné avec une piste voisine ; son état survit à un aller-retour ; l'export le contient ; absent, il se dit manquant et le son passe ; un plugin qui rend n'importe quoi est écarté ; la liste des plugins de la machine s'écrit sans en charger aucun dans le moteur ; RealtimeSanitizer muet hors de la barrière ; tes essais à 0 échec (« La machine »).
 
 ### S204 · L'écran en anglais, première moitié : Sonnet 5.6, `high`, L
 - Après : la fusion de S115.
@@ -171,7 +182,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **Un seul mot par chose** : le glossaire tranche, et tu refuses ses mots de gauche.
 - Tes fichiers de `textes/` : `cadre`, `fenetre`, `modes`, `composants`, `compo-grille`, `composer`, `composer-complet`, `compo-pistes`, `compo-son`, `compo-macros`, `son`, `compo-son-en-grand`, `sculpter`, `sculpter-source`, `sculpter-mouvement`, `sculpter-fut`, `modulation`, `effets`, `batterie`, `compo-kits`, `mixer`, `compo-mixage`, `compo-sorties`, `accords`, `jouer`, `jouer-complet`, `compo-live`.
 - Un essai qui cite un de tes textes en dur : fais-lui lire la constante.
-- Fini quand : un essai refuse, dans tes fichiers, toute lettre accentuée et tout mot de gauche du glossaire ; chaque écran photographié et regardé aux six tailles : rien ne déborde, rien n'est coupé ; `make -C mac essais-app` à 0 échec.
+- Fini quand : un essai refuse, dans tes fichiers, toute lettre accentuée et tout mot de gauche du glossaire ; les types passent ; la liste des libellés plus longs qu'en français d'un quart ou plus est dans ton message de fin (S230 les regardera à l'écran). Aucun essai de l'app : c'est un changement de textes (« La machine »).
 
 ### S205 · L'écran en anglais, seconde moitié : Sonnet 5.6, `high`, L
 - Après : la fusion de S115. Les règles de S204.
@@ -179,7 +190,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **Puis ce qui se lit hors de `textes/`** : `app/src/principal/**` (les dialogues, les refus, le menu de macOS), `app/src/modele/**` sauf `macros.ts` (les familles et les caractères des sons, les annonces des opérations), `app/ressources/` (À propos), `lang="en"`.
 - Les pages Contrôleurs sont longues : chaque geste y reste vrai (`modele/manettes/compo/` ne change pas).
 - Tu ne touches ni au registre (S201) ni à `mac/sons/` (S212).
-- Fini quand : comme S204, pour tes fichiers ; le menu de macOS, les dialogues d'enregistrement et les refus d'un fichier abîmé se lisent en anglais (leurs essais) ; `make -C mac essais-app` à 0 échec, et `essais-paquet` (tu touches à `principal/`).
+- Fini quand : comme S204, pour tes fichiers ; le menu de macOS, les dialogues d'enregistrement et les refus d'un fichier abîmé se lisent en anglais (leurs essais) ; aucun essai de l'app : c'est un changement de textes (« La machine »).
 
 ### Vague 1 · L'écran
 
@@ -191,7 +202,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **Les deux retours arrivent équipés** dans tout morceau neuf : un Écho dans le premier, une Réverbe dans le second, à leurs valeurs par défaut.
 - À savoir : `projetNeuf` sert à beaucoup d'essais ; garde-leur un projet nu, ou corrige-les un à un, sans en retirer. Tu es la seule fiche de la vague à toucher `etat/atelier.svelte.ts` (`nouveau`).
 - Fichiers : `feuilles/depart/`, `src/modele/departs.ts`, `src/modele/projet.ts`, `etat/atelier.svelte.ts` (`nouveau`), `src/principal/principal.ts` et `place.ts` (le dernier morceau), `textes/simple-depart.ts`, `essais/app/simple-depart.test.ts`.
-- Fini quand : avec le vrai moteur, chaque style sonne dès sa création sans rien toucher (la batterie joue, aucune piste n'est une scie nue) ; un envoi vers l'écho, puis vers la réverbe, s'entend dans un morceau neuf ; relancée, l'app rouvre le morceau quitté, et la feuille de départ quand il manque ; la feuille tient aux six tailles ; `make -C mac essais-app` à 0 échec, et `essais-paquet`.
+- Fini quand : avec le vrai moteur, chaque style sonne dès sa création sans rien toucher (la batterie joue, aucune piste n'est une scie nue) ; un envoi vers l'écho, puis vers la réverbe, s'entend dans un morceau neuf ; relancée, l'app rouvre le morceau quitté, et la feuille de départ quand il manque ; la feuille tient aux six tailles ; tes essais à 0 échec (« La machine »).
 
 ### S211 · La sonothèque : une autre version sur place, les voisins de la famille, le tri : Opus 5.6, `high`, M
 - Après : S200. Sans écran : S220 et S221 posent les leurs sur tes fonctions.
@@ -200,7 +211,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **`sonotheque.tri`** : garder, jeter, oublier un son ; l'état d'un son (`'garde'`, `'jete'`, rien) ; les comptes ; où l'on s'est arrêté. Gardé avec l'app, à côté de « Mes sons ». Un son jeté ne sort plus dans `voisin` ; une liste le montre encore si on le lui demande.
 - **`sonotheque.pourLaPiste(tranche)`** : la liste d'une feuille triée pour la piste. La famille de sa sorte d'abord (Bass : les basses ; Chords : les nappes puis les claviers ; Arp : les claviers puis les cloches ; Melody : les solos puis les voix ; un kit : les kits), puis le reste ; les gardés en tête de chaque famille.
 - Fichiers : `ecrans/sonotheque/`, `src/modele/sons.ts` (l'ordre des familles d'une sorte), `src/modele/varier.ts` si la graine le demande, leurs essais sans fenêtre, `ecrans/sonotheque/LISEZMOI.md`.
-- Fini quand : chaque fonction a son essai ; avec le vrai moteur, trois appuis de `varier` donnent trois sons mesurés différents, au niveau du son d'origine, et trois annulations le rendent ; `voisin` fait le tour d'une famille et revient ; le tri survit à un relancement ; `make -C mac essais-app` à 0 échec.
+- Fini quand : chaque fonction a son essai ; avec le vrai moteur, trois appuis de `varier` donnent trois sons mesurés différents, au niveau du son d'origine, et trois annulations le rendent ; `voisin` fait le tour d'une famille et revient ; le tri survit à un relancement ; tes essais à 0 échec (« La machine »).
 
 ### S212 · Les huit molettes, les mêmes partout : Opus 5.6, `xhigh`, L
 - Après : S200 (les noms), le premier commit de S202 (le réglage) pour commencer, S202 entière pour mesurer.
@@ -210,7 +221,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - Puis `--niveler-sons`, `--mesurer-sons` (`index.json`), et les bancs des sons (`s32`, `s33`, `s34`, `sons_tous`) récrits pour juger les huit rôles d'un bout à l'autre, sur chaque son.
 - À savoir : un morceau enregistré garde ses macros comme elles étaient. `mac/sons/LISEZMOI.md` dit comment refaire les sons. Les kits de la DS tels quels n'ont que le pano et les envois : dis ce que tu leur donnes.
 - Fichiers : `src/modele/macros.ts` et ses essais, `moteur/src/outils/fabriquer_sons.cpp`, l'outil de recâblage (`moteur/src/outils/`), `mac/sons/**`, `moteur/essais/sons/`, `mac/sons/LISEZMOI.md`, `src/modele/LISEZMOI.md` (le tableau de la règle).
-- Fini quand : les 265 fichiers portent les huit noms de leur sorte, dans l'ordre (un essai) ; chaque molette de chaque son change une mesure du son d'un bout à l'autre de sa course (le banc le juge, et nomme ceux qui échouent) ; le niveau reste dans les bornes que les bancs tenaient déjà ; `--sons` refait les 114 sans différence ; macros au repos, les sons de la DS sonnent comme avant (les tels-quels) ; `make -C mac essais-moteur` et `npm test` à 0 échec.
+- Fini quand : les 265 fichiers portent les huit noms de leur sorte, dans l'ordre (un essai) ; chaque molette de chaque son change une mesure du son d'un bout à l'autre de sa course (le banc le juge, et nomme ceux qui échouent) ; le niveau reste dans les bornes que les bancs tenaient déjà ; `--sons` refait les 114 sans différence ; macros au repos, les sons de la DS sonnent comme avant (les tels-quels) ; tes essais du moteur et du modèle à 0 échec (« La machine »).
 
 ### S213 · Le son en grand : une page, et les effets dedans : Opus 5.6, `high`, M
 - Après : S200.
@@ -220,7 +231,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **DS | ATELIER** ne se montre plus qu'en Expert, et dans un morceau qui a des sons de la DS (`aUnSonDs`).
 - Dans la tête du tiroir, le nom du son ouvre `'sons'` ; « Vary » à huit et « Cross » n'y sont plus hors Expert.
 - Fichiers : `modes/tiroirs/son/**`, `textes/simple-sculpter.ts`, `essais/app/simple-sculpter.test.ts`.
-- Fini quand : hors Expert, tout ce qui se touche dans le tiroir est sur la page, et rien de caché ne prend le focus ; poser, couper, déplacer et retirer un effet depuis « Essentials » s'entend avec le vrai moteur et s'annule ; la page ne défile pas à 1440 × 900 (dis ce qui défile à 1180 × 760) ; Expert rend les cinq pages (leurs essais d'aujourd'hui passent, Expert allumé) ; `make -C mac essais-app` à 0 échec.
+- Fini quand : hors Expert, tout ce qui se touche dans le tiroir est sur la page, et rien de caché ne prend le focus ; poser, couper, déplacer et retirer un effet depuis « Essentials » s'entend avec le vrai moteur et s'annule ; la page ne défile pas à 1440 × 900 (dis ce qui défile à 1180 × 760) ; Expert rend les cinq pages (leurs essais d'aujourd'hui passent, Expert allumé) ; tes essais à 0 échec (« La machine »).
 
 ### S214 · La bande et le mixage : le volume, deux envois, le bouton « ··· » : Sonnet 5.6, `high`, M
 - Après : S200.
@@ -228,14 +239,14 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **Le mixage** : chaque tranche garde son nom, ses deux envois, son pano, son fader, M et S. La chaîne d'effets, la lettre de la largeur et les volets des retours et du général ne se montrent qu'en Expert. La même tranche sert au tiroir et à la bande des grandes fenêtres : les deux changent ensemble. Ne modifie pas `Effets.svelte` : S213 le reprend tel quel.
 - **Un bouton « ··· »** sur la piste choisie, dans les deux formes de la bande, ouvre son menu (celui du clic droit, qui reste). Le même sur la scène qui joue et sur celle qu'on survole (`modes/zones/scenes/matrice/Scene.svelte`).
 - Fichiers : `modes/zones/pistes/**`, `modes/tiroirs/mixage/**` sauf `Effets.svelte`, `modes/zones/scenes/matrice/Scene.svelte`, `textes/simple-bande.ts`, `essais/app/simple-bande.test.ts`.
-- Fini quand : aux six tailles, le bouton se touche, ouvre le menu et ne recouvre ni le nom ni le fader ; hors Expert une tranche n'a plus que ses commandes, alignées d'une tranche à l'autre, et rien de caché ne prend le focus ; devant de faux appareils, Shift et une banque font paraître son nom, le retour aux volumes le retire, et rien de ce que fait l'APC n'a changé (`compo-duo-*`) ; Expert rend tout (`compo-mixage-*`, Expert allumé) ; `make -C mac essais-app` à 0 échec.
+- Fini quand : aux six tailles, le bouton se touche, ouvre le menu et ne recouvre ni le nom ni le fader ; hors Expert une tranche n'a plus que ses commandes, alignées d'une tranche à l'autre, et rien de caché ne prend le focus ; devant de faux appareils, Shift et une banque font paraître son nom, le retour aux volumes le retire, et rien de ce que fait l'APC n'a changé (`compo-duo-*`) ; Expert rend tout (`compo-mixage-*`, Expert allumé) ; tes essais à 0 échec (« La machine »).
 
 ### S215 · La grille vide qui propose : Sonnet 5.6, `high`, S
 - Après : S200.
 - Un motif sans aucune note montre **trois idées** (trois tirages d'`idees.ts` pour la sorte de la piste, dessinés en petit) : survoler ou flécher une idée la fait entendre dans la boucle sans l'écrire (`atelier.essayer`), un clic ou Entrée l'écrit, d'une annulation. Et une ligne qui dit les deux autres chemins : poser un pad, jouer au clavier du Mac (ses touches) ou au MiniLab.
 - Les pads restent touchables : l'invite ne couvre pas la grille, elle se pose dans ce qu'elle laisse (dis où, aux six tailles). Tout disparaît à la première note, et ne revient que si le motif redevient vide.
 - Fichiers : `modes/zones/grille/**`, `textes/simple-grille.ts`, `essais/app/simple-grille.test.ts`.
-- Fini quand : sur chaque sorte de piste, les trois idées se montrent, s'entendent avec le vrai moteur sans que le morceau change, s'écrivent et s'annulent ; un pad posé à la main les retire ; la cadence de la grille n'a pas bougé (`compo-grille`) ; l'APC n'en voit rien ; `make -C mac essais-app` à 0 échec.
+- Fini quand : sur chaque sorte de piste, les trois idées se montrent, s'entendent avec le vrai moteur sans que le morceau change, s'écrivent et s'annulent ; un pad posé à la main les retire ; la cadence de la grille n'a pas bougé (`compo-grille`) ; l'APC n'en voit rien ; tes essais à 0 échec (« La machine »).
 
 ### S216 · La ligne d'aide : Opus 5.6, `high`, M
 - Après : S200.
@@ -243,7 +254,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **Sans toucher aux zones** : un seul écouteur sur la fenêtre remonte de l'élément survolé jusqu'à ce qu'il reconnaît : un `data-aide`, sinon sa sorte (un réglage par `data-reglage`, un pad de la grille, une place, une case de scène, un pad du live, un fader, un bouton par son `aria-label`). Les gestes viennent d'une table par sorte, écrite d'après le code de chaque zone (`zones/grille/ecriture.svelte.ts`, `composants/manette.svelte.ts`, `zones/pistes/Zone.svelte`, `matrice/Scene.svelte`…).
 - **Chaque geste écrit est vrai** : un essai joue chacun et vérifie ce qu'il fait. Les légendes déjà écrites et jamais montrées (`COMPOSER.gestes`, `COMPOSER.choisir`, `placeDit`, l'aide cachée de la grille) y trouvent leur place.
 - Fichiers : `modes/aide/**`, `textes/simple-aide.ts`, `essais/app/simple-aide.test.ts`.
-- Fini quand : chaque élément touchable de chaque zone, de chaque tiroir et de chaque feuille donne une ligne (un essai les parcourt tous, comme `compo-parcours-clavier`, et nomme ceux qui n'en ont pas) ; la ligne ne coûte rien quand la souris ne bouge pas, et ne fait pas bouger la cadence de la grille quand elle bouge ; elle ne déplace rien dans la barre ; `make -C mac essais-app` à 0 échec.
+- Fini quand : chaque élément touchable de chaque zone, de chaque tiroir et de chaque feuille donne une ligne (un essai les parcourt tous, comme `compo-parcours-clavier`, et nomme ceux qui n'en ont pas) ; la ligne ne coûte rien quand la souris ne bouge pas, et ne fait pas bouger la cadence de la grille quand elle bouge ; elle ne déplace rien dans la barre ; tes essais à 0 échec (« La machine »).
 
 ### S217 · La reprise : à l'Atelier dès l'import : Opus 5.6, `high`, M
 - Après : S200.
@@ -251,7 +262,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **« DS original »**, dans le menu du morceau, seulement pour un morceau qui vient de la DS : tant qu'il est coché, la console joue ses cinq pistes à la place de l'Atelier, sans rien écrire au morceau ni à l'annulation. C'est le seul chemin vers la console hors Expert.
 - Le coupe-continu suit (`src/modele/continu.ts`). Un morceau importé avant ce plan ne change pas : ses pistes restent où elles sont.
 - Fichiers : `src/modele/importer.ts`, `src/modele/continu.ts`, `etat/import.svelte.ts`, `feuilles/importer/**`, `modes/Barre.svelte` (le menu du morceau : tu es la seule fiche de la vague à y toucher), `textes/simple-reprise.ts`, leurs essais.
-- Fini quand : la démo de la DS importée sonne du côté de l'Atelier dès « lire », macros comprises, et son rendu est comparé à celui de la console (dis l'écart, piste par piste) ; « DS original » rend le son de la console tel qu'un import d'aujourd'hui le joue, puis le rend à l'Atelier sans une note pendue ; un `.atelier` d'avant s'ouvre et se réécrit sans changer d'un octet ; `make -C mac essais-app` à 0 échec.
+- Fini quand : la démo de la DS importée sonne du côté de l'Atelier dès « lire », macros comprises, et son rendu est comparé à celui de la console (dis l'écart, piste par piste) ; « DS original » rend le son de la console tel qu'un import d'aujourd'hui le joue, puis le rend à l'Atelier sans une note pendue ; un `.atelier` d'avant s'ouvre et se réécrit sans changer d'un octet ; tes essais à 0 échec (« La machine »).
 
 ### Vague 2 · Ce qui attendait
 
@@ -261,7 +272,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - Le volet des macros (assigner, ajouter, vider) et le bouton qui paraît au survol d'une molette ne se montrent qu'en Expert. La bulle d'une molette dit toujours ce qu'elle mène.
 - Le son d'à côté du MiniLab suit la même liste que ‹ › : vérifie-le, sans toucher aux rôles.
 - Fichiers : `modes/zones/son/**`, `textes/simple-son.ts`, `essais/app/simple-son.test.ts`.
-- Fini quand : aux trois largeurs du panneau (316, 348, 392), tout tient sans défiler, pas tenu compris ; avec le vrai moteur, « Vary » s'entend à chaque appui et s'annule, « Keep » range le son, ‹ › font le tour de la famille ; les repères du MiniLab tombent toujours sur les molettes ; `make -C mac essais-app` à 0 échec.
+- Fini quand : aux trois largeurs du panneau (316, 348, 392), tout tient sans défiler, pas tenu compris ; avec le vrai moteur, « Vary » s'entend à chaque appui et s'annule, « Keep » range le son, ‹ › font le tour de la famille ; les repères du MiniLab tombent toujours sur les molettes ; tes essais à 0 échec (« La machine »).
 
 ### S221 · La feuille des sons : une seule, et le tri à l'oreille : Sonnet 5.6, `high`, M
 - Après : S211.
@@ -269,7 +280,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **Trier** : un bouton de la feuille. Chaque son joue dans la boucle ; → le garde et passe au suivant, ← le jette et passe au suivant, ↑ ↓ passent sans décider ; un compte (« 34 kept · 12 out · 219 to hear ») ; « Show: all | kept ». On reprend où l'on s'était arrêté.
 - **La grande feuille** (`'sons-complet'`) ne s'ouvre plus qu'en Expert, par « The map », dans la feuille. « New track » ouvre la seule feuille.
 - Fichiers : `feuilles/sons/**`, `feuilles/sons-complet/**`, `feuilles/piste/Feuille.svelte`, `textes/simple-sons.ts`, `essais/app/simple-sons.test.ts`.
-- Fini quand : hors Expert la feuille s'ouvre par ses trois entrées (le nom dans la grille, le nom dans le panneau, « New track ») et par aucune autre ; trier vingt sons au clavier, quitter, rouvrir : le tri est là et reprend au vingt et unième ; avec le vrai moteur, un son écouté puis refusé rend l'ancien au moteur (`compo-sons`) ; la feuille tient à 1180 × 760 ; `make -C mac essais-app` à 0 échec.
+- Fini quand : hors Expert la feuille s'ouvre par ses trois entrées (le nom dans la grille, le nom dans le panneau, « New track ») et par aucune autre ; trier vingt sons au clavier, quitter, rouvrir : le tri est là et reprend au vingt et unième ; avec le vrai moteur, un son écouté puis refusé rend l'ancien au moteur (`compo-sons`) ; la feuille tient à 1180 × 760 ; tes essais à 0 échec (« La machine »).
 
 ### S222 · VST3 : la fenêtre du plugin : Opus 5.6, `xhigh`, L
 - Après : S203.
@@ -278,7 +289,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - Le moteur reste sans icône dans le Dock et sans menu ; sa fenêtre passe devant celle de l'app quand on l'ouvre.
 - Le plugin d'essai de S203 reçoit une vue (une case). **Aucun essai n'ouvre une fenêtre visible** : la vue s'attache à une fenêtre hors écran. Ce qui ne s'essaie pas ainsi (la vraie fenêtre, le premier plan) se dit dans ton message de fin.
 - Fichiers : `moteur/src/plugins/` (la fenêtre, en Objective-C++), `moteur/src/principal.cpp`, `src/lien/moteur.cpp`, `moteur/CMakeLists.txt` (AppKit), `mac/contrats/` (à la fin), `moteur/essais/plugins/`, `essais/fuzz/messages.cpp` ; `app/outils/paquet.mjs` et `app/ressources/` seulement si la signature doit permettre de charger un plugin (dis pourquoi).
-- Fini quand : ouvrir, fermer, rouvrir cent fois ne fuit ni ne bloque ; un réglage changé dans la vue d'essai arrive à l'app en moins d'une seconde et revient au rechargement ; retirer l'emplacement pendant que la fenêtre est ouverte ne plante pas ; aucun lot du son n'arrive en retard pendant qu'une fenêtre s'ouvre (mesuré) ; `make -C mac essais-moteur` à 0 échec sous ses trois formes, et `essais-paquet`.
+- Fini quand : ouvrir, fermer, rouvrir cent fois ne fuit ni ne bloque ; un réglage changé dans la vue d'essai arrive à l'app en moins d'une seconde et revient au rechargement ; retirer l'emplacement pendant que la fenêtre est ouverte ne plante pas ; aucun lot du son n'arrive en retard pendant qu'une fenêtre s'ouvre (mesuré) ; tes essais à 0 échec, tels quels puis une fois sous chaque sanitaire (« La machine »).
 
 ### S223 · VST3 dans l'app : poser un plugin, le garder dans le morceau : Opus 5.6, `high`, L
 - Après : le premier commit de S203 (le contrat) pour commencer ; S203, S213 et S214 pour finir ; S222 pour la fenêtre.
@@ -288,18 +299,19 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **Settings › Plugins** : les dossiers lus, « Scan again », la liste, ce qui a refusé de se présenter.
 - À savoir : un état peut peser ; dis la taille de ceux que tu vois et la borne que tu poses (un `.atelier` reçu de macOS est refusé au-delà de 8 Mo). Une macro ne mène pas un réglage de plugin dans ce plan.
 - Fichiers : `app/src/modele/` (`projet.ts`, `lire.ts`, `ecrire.ts`, `compiler.ts`, `operations.ts`), `src/pont/`, `etat/` (ce que le moteur dit des plugins), `modes/tiroirs/mixage/Effets.svelte`, `modes/tiroirs/son/sculpter/pages/effets/` et la rangée d'effets d'« Essentials », `feuilles/reglages/` (une page), `feuilles/exporter/` si l'export le demande, `contrats/PROJET.md`, `textes/simple-plugins.ts`, `essais/app/simple-plugins.test.ts`.
-- Fini quand, avec le vrai moteur et le plugin d'essai : le poser, l'entendre (son gain, mesuré), le couper, annuler, enregistrer, rouvrir : le même son ; exporter : il est dans le WAV ; le retirer du disque : « Missing », et le morceau se rouvre et se réenregistre sans perdre l'état ; un `.atelier` d'avant s'ouvre et se réécrit à l'identique ; `make -C mac essais-app` à 0 échec.
+- Fini quand, avec le vrai moteur et le plugin d'essai : le poser, l'entendre (son gain, mesuré), le couper, annuler, enregistrer, rouvrir : le même son ; exporter : il est dans le WAV ; le retirer du disque : « Missing », et le morceau se rouvre et se réenregistre sans perdre l'état ; un `.atelier` d'avant s'ouvre et se réécrit à l'identique ; tes essais à 0 échec (« La machine »).
 
 ### La fin
 
 ### S230 · La passe entière, les raccords, le paquet : Sonnet 5.6, `high`, M
 - Après : tout.
-- `make -C mac essais` en entier, puis `essais-paquet` : chaque échec corrigé à sa cause, un commit chacun, jamais un essai affaibli. Ce qui est à une autre fiche lui est renvoyé par le pilote.
+- **La seule passe entière du plan** : `make -C mac essais`, une fois, sous le verrou et à basse priorité, rien d'autre ne tournant sur la machine. Chaque échec corrigé à sa cause, un commit chacun, jamais un essai affaibli ; après une correction, seul l'essai corrigé se repasse. Ce qui est à une autre fiche lui est renvoyé par le pilote.
+- **Les libellés anglais qui débordent** : ceux que S204 et S205 ont listés, regardés à l'écran aux six tailles, raccourcis s'il le faut.
 - **Les raccords** que les fiches ont laissés dans leurs messages de fin (le pilote te les donne), un commit et un essai chacun.
 - **Le dernier tour d'anglais** : un essai parcourt toute l'app (`partout`), Expert éteint puis allumé, et refuse une lettre accentuée ou un mot de gauche du glossaire dans ce qui se lit et dans les `aria-label`.
 - **Le compte, hors Expert** : le nombre de commandes visibles de chaque zone, dans ton message de fin, à côté de celui du 25 décembre 2026 (la barre 10, le panneau du son 17, la bande 27, le mixage une soixantaine).
 - Les modes d'emploi des essais (`essais/app/LISEZMOI.md`), et ce que le pilote doit reporter dans `mac/LISEZMOI.md`, `mac/CLAUDE.md` et `mac/TIERS.md`.
-- Fini quand : `make -C mac essais` à 0 échec et sans avertissement ; `essais-paquet` vert ; le paquet construit, prêt à installer (le pilote l'installe, une fois).
+- Fini quand : `make -C mac essais` à 0 échec et sans avertissement. Pas de paquet : le pilote ne le construit que sur le mot de l'utilisateur, pour l'installer.
 
 ## À écouter, à faire à la main
 
@@ -338,7 +350,7 @@ Ce que ce plan décide sans que tu l'aies tranché ; il part de la colonne de dr
 | « DS original » | Dans le menu du morceau, pour un morceau qui vient de la DS |
 | Le tri des sons | À l'app, pas au morceau ; ‹ › ne passent que par les gardés dès qu'une famille en a un |
 | Les planches | Elles ne jugent plus : l'écran d'après ce plan n'est plus le leur, et les refaire en anglais coûterait deux fiches |
-| Les essais | Chaque fiche passe les siens ; à la fusion, les types et les essais unitaires (ta consigne du 24 décembre 2026) ; tout, une fois, à la fin (S230) |
+| Les essais | Ta consigne du 25 décembre 2026 (« La machine ») : chaque fiche ne passe que ce qui touche ses fichiers, un essai lourd à la fois sur la machine ; à la fusion, les types et les essais unitaires de ce qui a changé ; tout, une fois, à la fin (S230) |
 | Un morceau d'avant | Il garde ses macros, ses pistes du côté de la DS, ses retours vides : rien ne change sous lui |
 
 ## Lancer la suite
@@ -348,9 +360,9 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - **Huit sessions à la fois au plus, tous plans confondus** : un autre plan (le sampler) tourne sur la même machine. Une vague de plus de places qu'il n'en reste part dans l'ordre des cases.
 - **Ce que l'app permet** (constaté le 25 décembre 2026) : cinq sessions lancées par un même pilote travaillent à la fois, la sixième part en carte, que l'utilisateur clique ; sur un tour que l'app ouvre (la fin d'une fiche), aucun lancement ne passe : le pilote prépare la suite en cartes, ou attend un mot. Une carte part de la branche de départ du pilote, pas d'`atelier` : sa consigne commence par s'y recaler.
 - **Les premiers commits de S202 et de S203** (les contrats) se fusionnent dès qu'ils sont poussés : S212 et S223 les attendent.
-- **À la fusion** : les fichiers touchés sont ceux de la fiche, les types (`npm run verifier`), les essais unitaires ; la passe entière est à S230. Les fiches parties ensemble ne se sont pas vues : leurs essais `simple-*` se passent ensemble.
+- **À la fusion** : les fichiers touchés sont ceux de la fiche, les types (`npm run verifier`), les essais unitaires de ce qui a changé, sous le verrou comme tout le monde ; la passe entière est à S230. Les fiches parties ensemble ne se sont pas vues : leurs essais `simple-*` se passent ensemble, un fichier à la fois.
 - **Les conflits attendus**, à garder des deux côtés : `contrats/messages.json`, `figes/` et `vecteurs/trames.json` (S203, S222, S223) ; `contrats/reglages/melange.json` (S201 et S202) ; `textes/menus.ts` (S200 et S205) ; `src/modele/sons.ts` (S205 et S211) ; `modes/LISEZMOI.md`.
-- **Une seule installation**, après S230 : `make -C mac paquet`, l'ancienne app à la corbeille, la nouvelle dans Applications.
+- **Une seule installation**, après S230 et sur le mot de l'utilisateur (un paquet ne se construit plus sans demande) : `make -C mac paquet`, l'ancienne app à la corbeille, la nouvelle dans Applications.
 - La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-SIMPLE.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », le glossaire, « Tes décisions », `modes/LISEZMOI.md`, le `LISEZMOI.md` de ses dossiers), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
 - [x] S115 fusionnée

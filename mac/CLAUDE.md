@@ -8,7 +8,7 @@ Tu fais une fiche de `mac/PLAN.md`, et seulement elle. Lis-la, puis les fichiers
 
 - **Ton périmètre** : les fichiers de ta fiche. Jamais `source/`, `essais/`, `ios/`, `3ds/`, `box/`, `outils/` ni les fichiers de la racine : le code de la DS se compile tel quel, sans en changer une ligne. Un défaut que tu trouves dans le code de la DS : dis-le dans ton message de fin (le fichier, ce qui le montre), ne le corrige pas.
 - **Les fichiers du pilote** : `mac/PLAN.md`, `mac/PLAN-FAIT.md`, `mac/CLAUDE.md`, `mac/LISEZMOI.md`, `mac/Makefile`, `mac/TIERS.md`. Tu ne les modifies pas (sauf S00, qui les crée). Ce qui doit y entrer, dis-le dans ton message de fin.
-- **Fini** veut dire : `make -C mac essais` à 0 échec et sans avertissement ; une mesure pour chaque promesse de ta fiche ; les captures regardées pour toute interface ; le `LISEZMOI.md` de ton dossier à jour. Si ta consigne le dit (une fiche qui n'écrit qu'un module du son, ou qu'un écran), `make -C mac essais-moteur` ou `make -C mac essais-app` à la place : le pilote passe tout à la fusion.
+- **Fini** veut dire : les essais qui touchent tes fichiers à 0 échec et sans avertissement (« La machine ») ; une mesure pour chaque promesse de ta fiche ; les captures regardées pour toute interface ; le `LISEZMOI.md` de ton dossier à jour. La passe entière (`make -C mac essais`) ne se fait qu'une fois, à la fin d'un plan, par la fiche qui en est chargée : jamais par toi, même si ta fiche l'écrit encore.
 - **Une visée manquée se dit.** Jamais un essai affaibli, sauté, ou une référence refaite pour qu'il passe. Écris l'écart et sa raison.
 - **Ton message de fin** : ce qui est fait, les mesures, ce que tu n'as pas pu vérifier (l'écoute, le toucher), ce que le pilote doit reporter dans ses fichiers.
 
@@ -93,11 +93,20 @@ L'utilisateur a demandé, le 22 décembre 2026, que les sessions du plan committ
 
 L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même temps.
 
+- **La machine passe avant « fini »** (consigne de l'utilisateur, 25 décembre 2026 ; elle vaut pour toutes les fiches, quoi que dise leur « Fini quand ») :
+  - **N'essaie que ce qui touche tes fichiers.** Côté app : `npx vitest run <tes fichiers> --maxWorkers=2` ; un essai qui ouvre l'app (`essais/app/`) : un fichier à la fois, `--maxWorkers=1`. Côté moteur : `atelier-essais <début de nom>` ; sous les sanitaires, seulement tes essais, une fois. Jamais `make -C mac essais`, `essais-app` ni `essais-moteur` en entier.
+  - **Un seul build ou essai lourd à la fois sur toute la machine**, à basse priorité : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" taskpolicy -b <commande>`. Si le verrou n'arrive pas en une heure, dis-le et arrête-toi.
+  - **Deux fils au plus**, jamais de mode watch, une seule instance de l'app à la fois.
+  - **Ferme tout processus que tu as lancé** dès que ta vérification est finie, et vérifie avec `ps` qu'il ne reste rien de toi.
+  - **Pas de paquet** (`make -C mac paquet`, `essais-paquet`, electron-builder) sans demande explicite de l'utilisateur.
+  - **Un changement de texte ou de style ne se teste pas** : les types (`npm run verifier`, une fois, sous le verrou) suffisent.
+  - **Pas de sous-agents qui lancent des essais.**
+  - Dis dans ton message de fin ce que tu as passé et ce que tu n'as pas passé.
 - **Silence** : aucun essai ne joue de son, n'ouvre de fenêtre visible, ni ne demande le micro. Rendu hors ligne, fenêtre cachée, pas de vrai port MIDI.
 - Rien d'installé hors de ton worktree : pas de `brew install`, pas de `npm -g`. `npm ci` dans `mac/app/` est permis. S'il te manque un outil, dis-le et arrête-toi.
 - Rien d'écrit hors de ton worktree et de son `build/`, sauf la prise du moteur (un dossier unique dans le dossier temporaire, retiré à l'arrêt) et les caches de npm et d'Electron. Des noms uniques pour les prises et les fichiers temporaires.
 - Ne mesure pas le temps à l'horloge dans un essai : la machine est chargée. Compte le temps de calcul, ou des échantillons. La CI de GitHub refait `make -C mac essais` à chaque push d'`atelier`, en quatre travaux de front (`.github/workflows/atelier.yml` : ce qui s'ajoute à `essais-moteur` ou à `essais-app` de `mac/Makefile` s'ajoute aussi à leurs parts, juste en dessous), sur une machine virtuelle sans carte graphique : un essai qui compte sur la cadence de l'écran y échoue.
-- **Jusqu'à huit sessions compilent en même temps** sur une machine de 16 Go : ajoute `FILS=3` à tes `make -C mac …` (trois compilations à la fois au lieu de dix). Un essai qui échoue une fois sur une machine chargée : relance-le seul avant de conclure, et dis-le ; ne l'affaiblis pas.
+- **Plusieurs sessions compilent en même temps** sur une machine de 16 Go : `FILS=2` à tes `make -C mac …`. Un essai qui échoue une fois sur une machine chargée : relance-le seul avant de conclure, et dis-le ; ne l'affaiblis pas.
 - **N'arrête que les processus que tu as lancés, par leur numéro.** Jamais `pkill`, `killall` ni rien qui vise `atelier-moteur` ou Electron par leur nom : les autres sessions ont les leurs, et l'utilisateur essaie peut-être l'app au même moment.
 
 ## Le son
