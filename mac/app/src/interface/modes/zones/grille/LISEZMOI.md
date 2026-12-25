@@ -14,6 +14,7 @@ La zone du centre en Compo : l'en-tête, l'accord sous lequel on écrit, les pas
 | `gestes.ts`                                                      | ce que deviennent plusieurs pas à la fois ; vider, allonger le motif                                               |
 | `pose.svelte.ts`                                                 | une valeur (`pose`) ou une liste (`poseListe`) dérivée du projet, récrite seulement quand elle change              |
 | `vue.ts`, `../../../textes/compo-grille.ts`                      | les sept vues ; les textes                                                                                         |
+| `Invite.svelte`, `invite.ts`                                     | sur un motif sans note : trois idées et les autres chemins ; leur audition (S215)                                  |
 
 Importés tels quels : `GrilleDePiste`, `gestes.ts` et `idees.ts` de `lois/`, `couper` et `isoler` de `../scenes/matrice/`, `miniatureDe` et `lecture` de `ecrans/morceau/`. Rien n'y a changé.
 
@@ -47,6 +48,21 @@ Ceux de Composer (`../../../modes/zones/grille/lois/LISEZMOI.md`, « Les gestes 
 Un geste, une annulation.
 
 **Où l'on colle** : au pas qu'on tient (au premier, s'il y en a plusieurs) ; si l'on a demandé une autre mesure depuis (son bouton, sous la grille), ou si l'on ne tient rien, dans cette mesure, à la même place que dans la leur. Copier une mesure dans une autre : l'entourer, ⌘C, « Mesure 3 », ⌘V. Ce qui dépasse la fin du motif n'y est pas. D'un instrument à l'autre, les pas passent, sans les verrous d'un effet que l'autre n'a pas ; entre la batterie et un instrument, rien ne se colle. Une frappe garde son fût. ⌘A, ⌘C, ⌘X, ⌘V, ⌘D valent où que soit le focus, tant que rien ne recouvre la grille.
+
+## La grille vide qui propose (S215)
+
+Un motif **sans note** (aucun pas actif dans sa longueur : des verrous seuls, ou ce qui dort après la fin, n'en font pas une) montre trois idées, dessinées sur leur première mesure, et une ligne pour les deux autres chemins : poser un pad, ou jouer au clavier du Mac et au MiniLab. Tout s'en va à la première note et revient si le motif redevient vide.
+
+| Geste                             | Ce qu'il fait                            |
+| --------------------------------- | ---------------------------------------- |
+| survoler une idée ; ← → sur elles | l'entendre dans la boucle, sans l'écrire |
+| s'en aller                        | le morceau revient                       |
+| clic, Entrée                      | l'écrire, d'une annulation               |
+| ⌥Tab                              | y mener le clavier                       |
+
+- **Elles tiennent dans l'en-tête**, entre le nom du son et les boutons : la grille et ses pads ne bougent pas. Sous 900 de large (1180 × 760), « Idées » et « Doubler » n'y gardent que leur icône.
+- **L'audition** (`invite.ts`) passe par `atelier.essayer` : le projet, l'historique et les contrôleurs n'en savent rien. À l'arrêt, la boucle part après 200 ms et s'arrête quand on s'en va ; écrire la laisse jouer. En lecture, on ne touche pas au transport.
+- **Lesquelles** : les trois de `lois/idees.ts` qui suivent la dernière qu'« Idées » a écrite. En écrire une de l'invite ne fait pas avancer ce rang : ⌘Z rend les trois mêmes.
 
 ## Pour les autres zones et les contrôleurs
 
@@ -96,4 +112,4 @@ La zone entière : batterie 0,08 %, mélodie 0,00 %, deux mesures à 1920 0,06 %
 
 ## Les essais
 
-`essais/unitaires/compo-grille.test.ts` (la même grille que Composer sur 200 mélodies au hasard, aucune note cachée, la géométrie à toutes les tailles et vitesses, chaque geste et son annulation à l'octet près), `essais/app/compo-grille.test.ts` (de vrais événements, les six tailles, le calcul par image, le vrai moteur), `essais/app/compo-vues.test.ts -t Grille`. Pas vérifié : l'oreille, le toucher.
+`essais/unitaires/compo-grille.test.ts` (la même grille que Composer sur 200 mélodies au hasard, aucune note cachée, la géométrie à toutes les tailles et vitesses, chaque geste et son annulation à l'octet près), `essais/app/compo-grille.test.ts` (de vrais événements, les six tailles, le calcul par image, le vrai moteur), `essais/app/compo-vues.test.ts -t Grille`, `essais/unitaires/simple-grille.test.ts` et `essais/app/simple-grille.test.ts` (l'invite : sans écran ; les six tailles et le vrai moteur). Pas vérifié : l'oreille, le toucher.
