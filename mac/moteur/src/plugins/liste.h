@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -62,6 +63,10 @@ public:
     void ecarter(const std::string& id, const std::string& pourquoi) { ecartes_[id] = pourquoi; }
     // Pourquoi ce plugin est écarté ; vide : il ne l'est pas.
     std::string ecarte(const std::string& id) const;
+    // Le moteur s'est arrêté pendant qu'il se chargeait. Une fois : on lui redonne sa chance. Rend vrai s'il l'avait déjà eue.
+    bool soupconner(const std::string& id) { return !soupconnes_.insert(id).second; }
+    // Il s'est chargé : vrai si on le soupçonnait.
+    bool innocenter(const std::string& id) { return soupconnes_.erase(id) > 0; }
 
     std::vector<Trouve> trouves() const;            // par éditeur, puis par nom
     const std::map<std::string, Paquet>& paquets() const { return paquets_; }
@@ -70,6 +75,7 @@ private:
     std::string fichier_;
     std::map<std::string, Paquet> paquets_;         // par chemin
     std::map<std::string, std::string> ecartes_;    // par classe : pourquoi
+    std::set<std::string> soupconnes_;
 };
 
 // Est-ce un effet, d'après la catégorie et les genres d'une classe ? (Un synthé n'a pas sa place dans une chaîne.)

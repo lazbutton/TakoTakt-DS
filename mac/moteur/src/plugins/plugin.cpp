@@ -126,10 +126,6 @@ bool Plugin::ranger_les_bus(std::string& pourquoi) {
     auto vers = dispositions(vst::kInput, entrees), depuis = dispositions(vst::kOutput, sorties);
     calcul_->setBusArrangements(vers.data(), entrees, depuis.data(), sorties);      // refusé : il garde les siennes, lues ci-dessous
     en_64_ = calcul_->canProcessSampleSize(vst::kSample64) == kResultOk;
-    for (const auto& [sens, nombre] : {std::pair(vst::kInput, entrees), std::pair(vst::kOutput, sorties)})
-        for (int i = 0; i < nombre; i++) composant_->activateBus(vst::kAudio, sens, i, i == 0);
-    for (const auto sens : {vst::kInput, vst::kOutput})
-        for (int i = 0; i < composant_->getBusCount(vst::kEvent, sens); i++) composant_->activateBus(vst::kEvent, sens, i, false);
     if (en_64_) {
         ranger(vst::kInput, entrees_, {entree_64_[0].data(), entree_64_[1].data()}, muet_.data());
         ranger(vst::kOutput, sorties_, {sortie_64_[0].data(), sortie_64_[1].data()}, perdu_.data());
@@ -187,6 +183,11 @@ void Plugin::preparer(double frequence, bool hors_ligne) {
     s.maxSamplesPerBlock = TRAMES;
     s.sampleRate = frequence;
     calcul_->setupProcessing(s);
+    // La première entrée et la première sortie seulement ; et seulement maintenant : VST3 veut que ce soit réglé d'abord.
+    for (const auto sens : {vst::kInput, vst::kOutput}) {
+        for (int i = 0; i < composant_->getBusCount(vst::kAudio, sens); i++) composant_->activateBus(vst::kAudio, sens, i, i == 0);
+        for (int i = 0; i < composant_->getBusCount(vst::kEvent, sens); i++) composant_->activateBus(vst::kEvent, sens, i, false);
+    }
     allumer();
 }
 

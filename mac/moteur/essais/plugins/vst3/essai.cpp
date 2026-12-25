@@ -131,11 +131,14 @@ public:
     }
     tresult PLUGIN_API getRoutingInfo(RoutingInfo&, RoutingInfo&) override { return kNotImplemented; }
     tresult PLUGIN_API activateBus(MediaType, BusDirection sens, int32 rang, TBool oui) override {
-        if (sens == kInput && rang == 1 && oui != 0) std::abort();      // personne n'y branche rien
+        // Réglé d'abord, éteint encore ; et l'entrée de côté, où personne ne branche rien, reste coupée.
+        if (reglage_.maxSamplesPerBlock == 0 || actif_ || (sens == kInput && rang == 1 && oui != 0)) std::abort();
+        branche_ = branche_ || (rang == 0 && oui != 0);
         return kResultOk;
     }
     tresult PLUGIN_API setActive(TBool oui) override {
         actif_ = oui != 0;
+        if (actif_ && !branche_) std::abort();
         if (actif_) {
             retard_ = static_cast<int>(std::lround(reglages_[1] * RETARD_MAX));
             for (auto& l : ligne_) l.assign(RETARD_MAX + 1, 0);
@@ -257,7 +260,7 @@ private:
     std::mutex verrou_;
     std::atomic<double> reglages_[REGLAGES] = {0.5, 0, 0};
     ProcessSetup reglage_{};
-    bool actif_ = false;
+    bool actif_ = false, branche_ = false;
     int retard_ = 0;
     std::vector<double> ligne_[2] = {std::vector<double>(RETARD_MAX + 1), std::vector<double>(RETARD_MAX + 1)};
     std::size_t ou_ = 0;

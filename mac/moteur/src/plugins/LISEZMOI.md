@@ -48,7 +48,7 @@ Il est dans le même processus : s'il plante, le moteur tombe, et le son s'arrê
 - **Ce que l'utilisateur perd** : une à deux secondes de son, la lecture (elle s'arrête), et ce qu'il a tourné dans la fenêtre du plugin depuis la dernière fois que l'app a lu son état.
 - **Ce que le témoin ne voit pas** : un plugin qui plante dans un fil à lui, ou qui abîme la mémoire et fait tomber autre chose plus tard. Le moteur retombe alors sans coupable, et c'est à l'utilisateur de le retirer.
 - **Un plugin qui se fige en jouant** (une boucle sans fin) tiendrait le fil du son pour toujours, sans que rien ne tombe : au bout de quatre secondes, la loge le désigne et fait tomber le moteur exprès (`Loge::veiller`). La suite est la même.
-- **Un plugin qui se fige** en se chargeant : l'app tue un moteur muet dix secondes ; le témoin l'écarte de même. Un premier chargement très long (une licence qui se demande) peut donc passer pour une panne : l'app reçoit `plugin_dit` présence 4 juste avant chaque chargement, pour en tenir compte.
+- **Un plugin qui se fige** en se chargeant : l'app tue un moteur muet dix secondes. Le témoin dit seulement qu'il se chargeait, et ce n'est peut-être pas sa faute (une licence qui se demande, l'utilisateur qui quitte l'app à ce moment-là) : il a une seconde chance, et n'est écarté qu'à la suivante. L'app reçoit `plugin_dit` présence 4 juste avant chaque chargement, pour en tenir compte.
 - **À l'export**, l'autre processus tombe seul : l'export échoue, la musique continue.
 
 ## Chercher

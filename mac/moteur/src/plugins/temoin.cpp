@@ -14,7 +14,8 @@ namespace atelier::plugins::temoin {
 
 namespace {
 
-constexpr std::size_t NOM = 32;
+constexpr std::size_t NOM = 32, TRACE = NOM + 1;
+constexpr char PLANTE = 'P', EN_COURS = 'C';
 // Tout ce qu'on a posé, dans une place fixe : un signal ne peut lire que cela.
 std::array<std::atomic<Passage*>, 256> passages{};
 std::atomic<int> fichier{-1};
@@ -28,7 +29,7 @@ void ecrire_qui(int signal) {
     for (const auto& p : passages) {
         const Passage* x = p.load(std::memory_order_acquire);
         if (x == nullptr || x->fil_.load(std::memory_order_acquire) != moi) continue;
-        const ssize_t n = pwrite(fichier.load(), x->id_, NOM, 0);
+        const ssize_t n = pwrite(fichier.load(), x->id_, TRACE, 0);
         (void)n;
         break;
     }
@@ -39,14 +40,14 @@ void ecrire_qui(int signal) {
     if (signal == SIGABRT) raise(signal);
 }
 
-std::vector<std::string> ouvrir(const std::string& garde) {
-    std::vector<std::string> qui;
+Trace ouvrir(const std::string& garde) {
+    Trace qui;
     if (garde.empty()) return qui;
     mkdir(garde.c_str(), 0755);
     const int f = open((garde + "/plugin-en-cours").c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0644);
     if (f < 0) return qui;
-    char nom[NOM];
-    if (pread(f, nom, NOM, 0) == static_cast<ssize_t>(NOM)) qui.emplace_back(nom, NOM);
+    char lu[TRACE];
+    if (pread(f, lu, TRACE, 0) == static_cast<ssize_t>(TRACE)) qui = {std::string(lu, NOM), lu[NOM] == PLANTE};
     const int vide = ftruncate(f, 0);
     (void)vide;
     if (const int avant = fichier.exchange(f); avant >= 0) {
@@ -61,6 +62,7 @@ std::vector<std::string> ouvrir(const std::string& garde) {
 
 Passage::Passage(const std::string& id) {
     std::copy_n(id.begin(), std::min(id.size(), NOM), id_);
+    id_[NOM] = PLANTE;
     for (std::size_t i = 0; i < passages.size() && place_ < 0; i++) {
         Passage* libre = nullptr;
         if (passages[i].compare_exchange_strong(libre, this, std::memory_order_release)) place_ = static_cast<int>(i);
@@ -74,13 +76,18 @@ Passage::~Passage() {
 Dedans::Dedans(Passage& p) noexcept : p_(p), avant_(p.fil_.exchange(pthread_self(), std::memory_order_acq_rel)) {}
 Dedans::~Dedans() { p_.fil_.store(avant_, std::memory_order_release); }
 
-void designer(const std::string& id) {
+namespace {
+void ecrire(const std::string& id, char lettre) {
     if (id.size() != NOM) return;
-    const ssize_t n = pwrite(fichier.load(), id.data(), NOM, 0);
+    const std::string trace = id + lettre;
+    const ssize_t n = pwrite(fichier.load(), trace.data(), TRACE, 0);
     (void)n;
 }
+}  // namespace
 
-Operation::Operation(const std::string& id) { designer(id); }
+void designer(const std::string& id) { ecrire(id, PLANTE); }
+
+Operation::Operation(const std::string& id) { ecrire(id, EN_COURS); }
 Operation::~Operation() {
     const int n = ftruncate(fichier.load(), 0);
     (void)n;

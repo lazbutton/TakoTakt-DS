@@ -344,6 +344,32 @@ ESSAI(plugins_un_etat_du_moment_part_a_l_export) {
     VERIFIER(ordre == (std::vector<std::string>{"projet_debut", "effet", "plugin", "plugin_etat", "projet_fin"}));
 }
 
+ESSAI(plugins_un_moteur_arrete_pendant_un_chargement) {
+    // L'app l'a cru mort, ou l'utilisateur l'a quittée : une fois, on n'en veut pas au plugin. Deux fois de suite, si.
+    const DesPlugins ici;
+    const auto trace = [&ici] { std::ofstream(ici.garde / "plugin-en-cours") << GAIN << 'C'; };
+    trace();
+    {
+        UnMoteur m;
+        m.dire(msg::Effet{0, 0, PLUGIN});
+        m.dire(msg::Plugin{0, 0, GAIN});
+        VERIFIER(m.la(LA));             // chargé : lavé de tout soupçon
+    }
+    trace();
+    {
+        UnMoteur m;
+        m.dire(msg::PluginsLire{0});    // la trace est lue, il n'a pas l'occasion de se charger
+    }
+    trace();
+    UnMoteur m;
+    m.dire(msg::Effet{0, 0, PLUGIN});
+    m.dire(msg::Plugin{0, 0, GAIN});
+    VERIFIER(m.la(ECARTE));
+    VERIFIER_TEXTE(m.dits.back().pourquoi, "The sound engine stopped answering while loading it");
+    m.dire(msg::PluginsLire{1});
+    VERIFIER(m.la(LA));
+}
+
 ESSAI(plugins_font_tomber_le_moteur_une_seule_fois) {
     // Un plugin plante en jouant, un autre s'y fige, un autre plante en se chargeant. Le moteur tombe (rien ne peut l'éviter : il est dans son
     // processus). Celui que l'app relance écarte le coupable, et le même morceau joue sans lui.

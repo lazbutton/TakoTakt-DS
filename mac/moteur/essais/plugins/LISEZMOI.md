@@ -28,5 +28,6 @@ En jouant, « Éssai Gain » alloue, prend un verrou et dérègle le processeur,
 | Un autre à sa place, son retard change, il s'en va | sous −90 dB | −100, −104, −105 dB |
 | L'export, contre le même morceau sans lui | ×0,5 | sous −120 dB |
 | L'état, aller et retour | | à l'octet près |
+| Ce que coûte un emplacement, plugin d'essai compris (`--banc plugins_ce_que_coute_la_loge`) | | 0,12 % d'un cœur |
 
 Ce qui ne s'essaie pas ici : un vrai plugin, sa licence, sa charge.

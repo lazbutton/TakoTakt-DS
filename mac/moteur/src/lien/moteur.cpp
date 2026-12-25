@@ -618,8 +618,13 @@ void Moteur::aux_plugins(const msg::Message& m) {
         // Il est peut-être arrivé depuis la dernière recherche.
         if (!liste_a_jour_ && liste_.trouver(p->id) == nullptr && liste_.ecarte(p->id).empty()) chercher_les_plugins(false);
     }
-    const std::string rate = (chantier_ ? chantier_->plugins : plugins_).noter(m, liste_, recherche_.en_cours(), [this](const msg::PluginDit& d) { serveur_.envoyer(d); });
+    const std::string rate = (chantier_ ? chantier_->plugins : plugins_).noter(m, liste_, recherche_.en_cours(), [this](const msg::PluginDit& d) { dire_un_plugin(d); });
     if (!rate.empty()) serveur_.envoyer(msg::Erreur{msg::erreur::plugin, rate});
+}
+
+void Moteur::dire_un_plugin(const msg::PluginDit& d) {
+    if (d.presence == static_cast<std::uint8_t>(plugins::Presence::la) && liste_.innocenter(d.id)) liste_.ecrire();
+    serveur_.envoyer(d);
 }
 
 void Moteur::lire_un_etat(const msg::PluginEtatLire& l) {
@@ -635,9 +640,12 @@ void Moteur::ouvrir_la_liste() {
     if (liste_ouverte_) return;
     liste_ouverte_ = true;
     liste_.lire(lieux_.garde);
-    const std::vector<std::string> tombes = plugins::temoin::ouvrir(lieux_.garde);
-    for (const std::string& id : tombes) liste_.ecarter(id, "It crashed the sound engine");
-    if (!tombes.empty()) liste_.ecrire();
+    const plugins::temoin::Trace trace = plugins::temoin::ouvrir(lieux_.garde);
+    if (trace.id.empty()) return;
+    // Arrêté pendant un chargement : l'app l'a cru mort, ou on l'a quittée à ce moment-là. Deux fois de suite, c'est lui.
+    if (trace.plante) liste_.ecarter(trace.id, "It crashed the sound engine");
+    else if (liste_.soupconner(trace.id)) liste_.ecarter(trace.id, "The sound engine stopped answering while loading it");
+    liste_.ecrire();
 }
 
 void Moteur::chercher_les_plugins(bool tout) {
@@ -657,7 +665,7 @@ void Moteur::chercher_les_plugins(bool tout) {
 }
 
 void Moteur::revoir_les_plugins(bool tous) {
-    const auto dire = [this](const msg::PluginDit& d) { serveur_.envoyer(d); };
+    const auto dire = [this](const msg::PluginDit& d) { dire_un_plugin(d); };
     plugins_.revoir(liste_, recherche_.en_cours(), tous, dire);
     if (chantier_) chantier_->plugins.revoir(liste_, recherche_.en_cours(), tous, dire);
 }
@@ -687,10 +695,13 @@ int Moteur::suivre_les_plugins(int delai) {
     }
     // Un état pèse parfois plus que tout le reste : il attend que l'app ait lu ce qui précède. (Sans app, un essai l'écoute.)
     if (!etats_a_dire_.empty()) {
-        if (!serveur_.app_la()) serveur_.envoyer(etats_a_dire_.front());
-        if (!serveur_.app_la() || serveur_.envoyer_si_libre(etats_a_dire_.front())) etats_a_dire_.pop_front();
+        if (!serveur_.app_la()) {
+            serveur_.envoyer(etats_a_dire_.front());
+            etats_a_dire_.pop_front();
+        }
+        while (!etats_a_dire_.empty() && serveur_.envoyer_si_libre(etats_a_dire_.front())) etats_a_dire_.pop_front();
     }
-    const bool la = plugins_.ronde([this](const msg::PluginDit& d) { serveur_.envoyer(d); });
+    const bool la = plugins_.ronde([this](const msg::PluginDit& d) { dire_un_plugin(d); });
     // Rien ne réveille le moteur quand un plugin a fait quelque chose : on y retourne voir.
     const int presse = recherche_.en_cours() || !etats_a_dire_.empty() ? 30 : (la ? 100 : -1);
     return presse < 0 ? delai : (delai < 0 ? presse : std::min(delai, presse));

@@ -140,6 +140,7 @@ private:
     // de ceux du Mac. Une ronde : ce que la recherche a trouvé, ce que les plugins ont fait ; rend les millisecondes d'ici
     // la prochaine, s'il en faut une plus tôt que « delai ».
     void aux_plugins(const msg::Message& m);
+    void dire_un_plugin(const msg::PluginDit& d);
     void lire_un_etat(const msg::PluginEtatLire& l);
     void ouvrir_la_liste();
     void chercher_les_plugins(bool tout);

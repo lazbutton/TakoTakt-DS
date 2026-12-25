@@ -193,6 +193,7 @@ bool Liste::lire(const std::string& garde) {
     fichier_ = garde.empty() ? "" : garde + FICHIER;
     paquets_.clear();
     ecartes_.clear();
+    soupconnes_.clear();
     if (fichier_.empty()) return false;
     std::ifstream f(fichier_, std::ios::binary);
     if (!f) return false;
@@ -207,12 +208,13 @@ bool Liste::lire(const std::string& garde) {
     }
     for (const Json& e : j["ecartes"].liste)
         if (!e["id"].s.empty()) ecartes_[e["id"].s] = e["pourquoi"].s;
+    for (const Json& s : j["soupconnes"].liste) soupconnes_.insert(s.s);
     return true;
 }
 
 void Liste::ecrire() const {
     if (fichier_.empty()) return;
-    Json j = Json::un_objet(), paquets = Json::une_liste(), ecartes = Json::une_liste();
+    Json j = Json::un_objet(), paquets = Json::une_liste(), ecartes = Json::une_liste(), soupconnes = Json::une_liste();
     j.mettre("version", Json::de(VERSION));
     for (const auto& [chemin, p] : paquets_) {
         Json x = Json::un_objet(), plugins = Json::une_liste();
@@ -230,7 +232,9 @@ void Liste::ecrire() const {
         ecartes.ajouter(std::move(x));
     }
     j.mettre("paquets", std::move(paquets));
+    for (const std::string& id : soupconnes_) soupconnes.ajouter(Json::de(id));
     j.mettre("ecartes", std::move(ecartes));
+    j.mettre("soupconnes", std::move(soupconnes));
     // À côté, puis d'un coup : un moteur tué au milieu ne laisse pas un fichier coupé.
     mkdir(fichier_.substr(0, fichier_.rfind('/')).c_str(), 0755);
     const std::string neuf = fichier_ + "." + std::to_string(getpid());
@@ -253,7 +257,10 @@ const Trouve* Liste::trouver(const std::string& id) const {
 }
 
 std::vector<Paquet> Liste::a_regarder(const std::vector<Paquet>& ici, bool tout) {
-    if (tout) ecartes_.clear();
+    if (tout) {
+        ecartes_.clear();
+        soupconnes_.clear();
+    }
     std::map<std::string, Paquet> gardes;
     std::vector<Paquet> neufs;
     for (const Paquet& p : ici) {

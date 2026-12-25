@@ -15,15 +15,19 @@
 
 #include <atomic>
 #include <string>
-#include <vector>
 
 #include <pthread.h>
 
 namespace atelier::plugins::temoin {
 
-// Ce qu'a laissé un moteur tombé : les classes des plugins en cause. Le fichier est vidé, et ce moteur-ci s'en sert.
-// « garde » vide : pas de témoin.
-std::vector<std::string> ouvrir(const std::string& garde);
+// Ce qu'a laissé un moteur tombé : la classe du plugin en cause. « plante » : c'est sûr, il était dedans. Sinon le moteur a
+// été arrêté pendant qu'il chargeait celui-là : parce qu'il ne répondait plus, ou parce que l'utilisateur a quitté l'app.
+struct Trace {
+    std::string id;
+    bool plante = false;
+};
+// Lit la trace, vide le fichier, et ce moteur-ci s'en sert à son tour. Sans identifiant : rien. « garde » vide : pas de témoin.
+Trace ouvrir(const std::string& garde);
 
 // Un plugin, du point de vue du témoin : son nom, et le fil qui est dedans.
 class Passage {
@@ -37,7 +41,7 @@ private:
     friend class Dedans;
     friend void ecrire_qui(int);
     std::atomic<pthread_t> fil_{nullptr};
-    char id_[33] = {};
+    char id_[33] = {};                  // et la lettre qui dit « il a planté »
     int place_ = -1;
 };
 
