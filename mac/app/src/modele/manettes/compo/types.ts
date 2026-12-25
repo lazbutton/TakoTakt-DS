@@ -22,13 +22,14 @@ export const PLACES = 8;
 
 export type Mode = 'compo' | 'live';
 
-/** Les sortes de piste, dans l'ordre de la feuille « Nouvelle piste ». Leur nom va à l'écran du MiniLab. */
+/** Les sortes de piste, dans l'ordre de la feuille « Nouvelle piste ». Leur nom va à l'écran du MiniLab, en anglais
+ * comme tout ce qui se lit (mac/PLAN-SIMPLE.md). */
 export const SORTES = [
-  { id: 'batterie', nom: 'Batterie' },
-  { id: 'basse', nom: 'Basse' },
-  { id: 'accords', nom: 'Accords' },
-  { id: 'arpege', nom: 'Arpège' },
-  { id: 'melodie', nom: 'Mélodie' },
+  { id: 'batterie', nom: 'Drums' },
+  { id: 'basse', nom: 'Bass' },
+  { id: 'accords', nom: 'Chords' },
+  { id: 'arpege', nom: 'Arp' },
+  { id: 'melodie', nom: 'Melody' },
 ] as const;
 export type Sorte = (typeof SORTES)[number]['id'];
 
