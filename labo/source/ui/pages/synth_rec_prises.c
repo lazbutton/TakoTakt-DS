@@ -31,6 +31,7 @@ static int16_t cases[1] = { R_TAKES_LAYOUT };
 #define PLACE_H 26
 #define PLACES_Y 25
 #define LIGNE_INFO 83
+#define ENTRE 8                     // au moins, entre ses deux textes
 #define BOUTONS_Y 133
 #define BOUTON_L 114
 #define DIT_X (MARGE + CASE_PAS_X)
@@ -262,6 +263,9 @@ static void dessiner_info(int nb)
                      : rendu_se_rend(son()) ? "A RENDER LOSES THESE KEYS" : "";
         else if (!droite[0])
             droite = "RECORD ADDS ANOTHER";
+        // Les deux ne tiennent pas toujours : la durée s'en va.
+        if (k_largeur(F_CAP, gauche) + k_largeur(F_CAP, droite) + ENTRE > LARGE)
+            snprintf(gauche, sizeof(gauche), "TAKE %d OF %d", prises_choisie() + 1, nb);
     }
     if (!k_zone(K_CLE(1), sig_texte(sig_texte(1, gauche), droite)))
         return;

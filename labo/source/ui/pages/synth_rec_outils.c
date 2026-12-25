@@ -585,7 +585,7 @@ static void toucher(const stylet_t *s)
 
 static void montrer(void)
 {
-    uint32_t nb;
+    uint32_t nb = 0;
     const int16_t *pcm = prise_de(son()) ? prise_gardee(&nb) : NULL;
     vue_prise_montrer(pcm, pcm ? nb : 0, NULL);
 }

@@ -185,6 +185,14 @@ static void essai_prise_en_nuage(void)
     banc_ouvrir("synth_rec_prises");
     banc_attendre(8);
     banc_capture("Synth-Rec-Takes-nuage");
+    son_regler(R_TONE_ON, 1);
+    banc_attendre(2);
+    banc_capture("Synth-Rec-Takes-push");
+    son_regler(R_SLICE_MODE, SLICE_EQUAL);
+    son_regler(R_SLICE_COUNT, 16);
+    banc_ouvrir("synth_rec_tranches");
+    banc_attendre(4);
+    banc_capture("Synth-Rec-Slice-push");
 }
 
 static void essai(void)
