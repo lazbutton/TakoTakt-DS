@@ -1102,8 +1102,11 @@ SAMPLE, une vingtaine sur PHRASE, 40 et plus ailleurs (les deux écrans se
 dessinent tour à tour). Les pages du sampler, une prise de deux secondes dessous,
 ne font pas décrocher non plus : 43 images par seconde sur GRAIN, 54 à 59 sur
 SLICE, TAKES et TOOLS ; REC tombe à 18 quand START change à chaque image, parce
-que la prise se recoupe à chaque fois. Un déroulé de deux minutes
-donne ces chiffres, étape par étape :
+que la prise se recoupe à chaque fois. Avec les pages des types (le soir du 25
+décembre, même mesure) : toujours aucun décrochage ; 56 images par seconde sur
+PADS et BEAT, 47 sur SLICES, 39 sur KIT, 16 à 18 sur NOTE, sur les deux pages
+LOOP. Une boucle lue par la bande (FOLLOW Speed), tout PUSH allumé, descend à
+6 voix. Un déroulé de deux minutes et demie donne ces chiffres, étape par étape :
 
 ```bash
 make -C labo CHARGE=1 && outils/mesurer.sh labo/takotakt-lab-charge.nds

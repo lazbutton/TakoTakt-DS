@@ -666,7 +666,7 @@ int main(int argc, char **argv)
         tirer(0.8);
     }
 
-    titre("un KIT et une LOOP du Lab : un coup, une tranche par touche, l'accord compris ; le type en français");
+    titre("un KIT et une LOOP du Lab : un coup, une tranche par touche, l'accord compris");
     jeux_choisir(JEU_LAB);
     tirer(0.3);
     for (int boucle = 0; boucle < 2; boucle++)

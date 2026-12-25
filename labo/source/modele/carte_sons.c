@@ -405,6 +405,12 @@ bool carte_tempo(const son_t *s, uint32_t *milli_bpm, uint16_t *temps)
     return true;
 }
 
+// L'octet de « TYPE » est celui que TakoTakt DS nomme : le même ordre des deux côtés.
+_Static_assert((int)FSON_TYPE_NOTE == (int)TYPE_NOTE && (int)FSON_TYPE_KIT == (int)TYPE_KIT && (int)FSON_TYPE_LOOP == (int)TYPE_LOOP
+               && (int)FSON_TYPE_WAVE == (int)TYPE_WAVE && (int)FSON_TYPE_PLUCK == (int)TYPE_PLUCK && (int)FSON_TYPE_TALK == (int)TYPE_TALK
+               && (int)FSON_TYPE_CLOUD == (int)TYPE_CLOUD && (int)FSON_TYPE_PAD == (int)TYPE_PAD && (int)FSON_TYPE_TAPE == (int)TYPE_TAPE
+               && (int)FSON_NB_TYPES == (int)NB_TYPES, "l'ordre des types du .son");
+
 // La nappe de CLOUD. Un fichier n'a qu'un sample, que l'iPhone lit par grains et la DS
 // d'un trait : une zone, la prise d'abord, la nappe ensuite, en boucle.
 //  - L'iPhone : la fenêtre du nuage (G_FENETRE_DE, G_FENETRE_A) s'arrête où finit la
