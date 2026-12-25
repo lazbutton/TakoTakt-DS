@@ -630,8 +630,10 @@ static void essai_vue_sons(void)
     verifier_vue_sons(0, "ouverte");
     verifier_ecrans();
     capture("son-vue-sons");
-    // Tenu, un son est celui de la piste et sonne ; lâché, il s'éteint.
+    // Touché une première fois (la pré-écoute), puis tenu : il est celui de la
+    // piste et sonne ; lâché, il s'éteint.
     int x, y;
+    toucher(W_PREREGLAGE, 3);
     ui_essai_centre(W_PREREGLAGE, 3, &x, &y);
     image(0, true, x, y);
     image(0, true, x, y);
@@ -663,6 +665,7 @@ static void essai_vue_sons(void)
     verifier_vue_sons(2, "› deux fois");
     verifier_ecrans();
     capture("son-vue-sons-familles");
+    toucher(W_PREREGLAGE, 5);
     toucher(W_PREREGLAGE, 5);
     VERIFIER(prereglage_de(t) == 21, "la place 5 de la page 3 : préréglage %d au lieu de %s", prereglage_de(t),
              PREREGLAGES[21].nom);
@@ -723,11 +726,14 @@ static void essai_carte_des_sons(void)
     // Un sample : la piste le nomme et le joue (essai_page_sample).
     int x, y;
     toucher(W_PREREGLAGE, 0);
+    toucher(W_PREREGLAGE, 0);
     VERIFIER(!strcmp(P.samples[t], "aurora") && samples_etat(t) == SAMPLE_PRET && !strcmp(ui_essai_nom_son(t), "Aurora"),
              "un sample touché : « %s », état %d, « %s »", P.samples[t], samples_etat(t), ui_essai_nom_son(t));
     verifier_ecrans();
     capture("son-carte-choisi");
-    // Un patch, qui l'ôte : tenu, il est celui de la piste et sonne ; lâché, il s'éteint.
+    // Un patch, qui l'ôte : écouté, puis tenu, il est celui de la piste et sonne ;
+    // lâché, il s'éteint.
+    toucher(W_PREREGLAGE, 1);
     ui_essai_centre(W_PREREGLAGE, 1, &x, &y);
     image(0, true, x, y);
     image(0, true, x, y);
@@ -763,7 +769,9 @@ static void essai_carte_des_sons(void)
     touche(KEY_DOWN);
     touche(KEY_A);
     VERIFIER(!strcmp(ui_essai_nom_son(t), "Aurora"), "↓ depuis le nom, puis A : « %s »", ui_essai_nom_son(t));
-    touche(KEY_RIGHT);
+    touche(KEY_RIGHT);      // son étoile,
+    touche(KEY_RIGHT);      // son ⋯,
+    touche(KEY_RIGHT);      // le son d'à côté
     touche(KEY_A);
     VERIFIER(!strcmp(ui_essai_nom_son(t), "Brume large"), "→ puis A : « %s »", ui_essai_nom_son(t));
     touche(KEY_B);
@@ -816,6 +824,7 @@ static void essai_carte_des_sons(void)
     VERIFIER(ui_essai_sons() == page, "ouverte à la page %d", ui_essai_sons());
     for (int i = 0; i < 8; i++)
         VERIFIER(present(W_PREREGLAGE, i), "la place %d de la carte est vide", i);
+    toucher(W_PREREGLAGE, 2);
     toucher(W_PREREGLAGE, 2);
     VERIFIER(!strcmp(ui_essai_nom_son(t), NOMS[5]), "le nom long : « %s »", ui_essai_nom_son(t));
     verifier_ecrans();
@@ -1649,6 +1658,7 @@ static void essai_cibles(void)
     toucher(W_BOUTON, B_PRE_PREC);
     VERIFIER(present(W_PREREGLAGE, 3), "la carte ne montre pas ses quatre sons");
     cibles_compo("Son, la vue des sons, la carte");
+    toucher(W_PREREGLAGE, 0);
     toucher(W_PREREGLAGE, 0);
     toucher(W_BOUTON, B_SONS);
     VERIFIER(present(W_CHAMP, F_SAMPLE), "pas de page Sample");
@@ -3158,6 +3168,7 @@ static void essai_miroir(void)
     while (ui_essai_sons() != (NB_PREREGLAGES + 7) / 8)
         toucher(W_BOUTON, B_PRE_SUIV);
     toucher(W_PREREGLAGE, 1);
+    toucher(W_PREREGLAGE, 1);
     garder_page(&pages[np++], "carte");
     toucher(W_BOUTON, B_SONS);
     garder_page(&pages[np++], "carte-patch");
@@ -3170,6 +3181,7 @@ static void essai_miroir(void)
     toucher(W_BOUTON, B_SONS);
     while (ui_essai_sons() != (NB_PREREGLAGES + 7) / 8)
         toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_PREREGLAGE, 1);
     toucher(W_PREREGLAGE, 1);
     garder_page(&pages[np++], "sample-vue");
     toucher(W_BOUTON, B_SONS);
@@ -3378,6 +3390,7 @@ static void essai_page_sample(void)
     // Tenu : lu tout de suite, il sonne, avec les réglages de son fichier ; ce
     // qui réglait les oscillateurs est au neutre.
     int x, y;
+    toucher(W_PREREGLAGE, 0);       // la pré-écoute ; le second toucher le donne
     ui_essai_centre(W_PREREGLAGE, 0, &x, &y);
     image(0, true, x, y);
     image(0, true, x, y);
@@ -3420,6 +3433,7 @@ static void essai_page_sample(void)
     VERIFIER(strstr(ui_essai_message(), "ne se lit pas"), "l'abîmé : puis « %s »", ui_essai_message());
     verifier_ecrans();
     // Le même fichier sur deux pistes ne pèse qu'une fois.
+    toucher(W_PREREGLAGE, 0);
     toucher(W_PREREGLAGE, 0);
     VERIFIER(samples_etat(PISTE_BASSE) == SAMPLE_PRET && samples_poids() == 654560, "Aurora deux fois : %u octets",
              samples_poids());
@@ -3526,6 +3540,7 @@ static void essai_page_sample(void)
     toucher(W_BOUTON, B_SONS);
     while (ui_essai_sons() != 0)
         toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_PREREGLAGE, 2);
     toucher(W_PREREGLAGE, 2);
     VERIFIER(!P.samples[t][0] && samples_etat(t) == SAMPLE_AUCUN && samples_poids() == 0 && prereglage_de(t) == 2,
              "retiré : « %s », état %d, %u octets, préréglage %d", P.samples[t], samples_etat(t), samples_poids(),
