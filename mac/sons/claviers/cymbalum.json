@@ -4,7 +4,7 @@
   "nom": "Cymbalum",
   "famille": "claviers",
   "caracteres": ["large", "metal"],
-  "description": "hammered strings",
+  "description": "cordes frappées",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {

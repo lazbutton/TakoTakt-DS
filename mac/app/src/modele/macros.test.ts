@@ -92,7 +92,7 @@ describe('la règle', () => {
 
   it('pose toujours les huit de sa sorte, dans l’ordre, chacune à son but, sur n’importe quel son', () => {
     const verifier = (p: Projet, tranche: number, quoi: string): void => {
-      const l = laRegle(p, tranche);
+      const l = laRegle(p, tranche, 'huit');
       expect(l.map((m) => m.nom), quoi).toEqual(aUnKit(p, tranche) ? HUIT_D_UN_KIT : HUIT_D_UN_INSTRUMENT); // prettier-ignore
       expect(new Set(l.map((m) => JSON.stringify(m.fils.map((f) => [f.source, f.cible])))).size, quoi).toBe(8);
       expect(l.every((m) => m.fils.length > 0), quoi).toBe(true); // prettier-ignore
@@ -100,7 +100,7 @@ describe('la règle', () => {
       const q = faire(p, ...l.flatMap((m) => m.effets).map((e) => ({ op: 'poser_effet', tranche, ...e }) as const));
       for (const f of l.flatMap((m) => m.fils)) expect(viseSurLaPiste(q, tranche, f.cible, 'fil'), `${quoi} ${f.cible}`).not.toBeNull(); // prettier-ignore
       // Le même son, les mêmes macros.
-      expect(laRegle(p, tranche)).toEqual(l);
+      expect(laRegle(p, tranche, 'huit')).toEqual(l);
     };
     for (const { id, famille } of index) {
       const t = famille === 'kits' ? BATTERIE : 0;
@@ -133,21 +133,28 @@ describe('la règle', () => {
     expect([souffle?.repos, souffle?.fils.map((f) => f.cible)]).toEqual([100, ['melange.osc1', 'melange.osc3']]);
   });
 
-  it('donne ses huit molettes à un kit de la DS tel quel, de trois effets muets au repos', () => {
-    const p = importe();
-    expect(laRegle(p, BATTERIE).map((m) => m.nom)).toEqual(HUIT_D_UN_KIT);
-    const q = faire(p, poserLesMacros(p, BATTERIE) as Operation);
-    const posesEnPlus = q.pistes[BATTERIE]?.effets.filter((e) => e !== null) ?? [];
-    expect(posesEnPlus.map((e) => e.sorte)).toEqual(['egaliseur', 'bits', 'porte']);
-    for (const e of posesEnPlus) expect(e.reglages[`${e.sorte}.melange`], e.sorte).toBe(0);
-    // Une macro remise comme d'office reprend l'effet qui est là, sans en poser un second ; l'effet retiré, elle n'a plus
-    // de fil (sa bulle le dit), et la remettre le repose.
-    expect(faire(q, remettreLaMacro(q, BATTERIE, 1) as Operation).pistes[BATTERIE]?.effets).toEqual(q.pistes[BATTERIE]?.effets); // prettier-ignore
-    const sans = faire(q, { op: 'poser_effet', tranche: BATTERIE, emplacement: 1, effet: null });
-    const menes = (x: Projet, rang: number): number => poses(son(x, BATTERIE)).filter((f) => f.source === `macro${rang + 1}`).length; // prettier-ignore
-    expect([menes(q, 2), menes(sans, 2)]).toEqual([2, 0]);
-    const remis = faire(sans, remettreLaMacro(sans, BATTERIE, 2) as Operation);
-    expect([menes(remis, 2), remis.pistes[BATTERIE]?.effets.filter((e) => e?.sorte === 'bits').length]).toEqual([2, 1]); // prettier-ignore
+  it('laisse à un kit de la DS tel quel ses macros d’avant ; les huit tiennent en trois effets, si l’utilisateur les choisit', () => {
+    const p = faire(importe(), ...RETOURS);
+    expect(laRegle(p, BATTERIE).map((m) => m.nom)).toEqual(['Écho', 'Kick loin', 'Caisse loin', 'Charley loin', 'Écart', 'Côté', 'Niveau', 'Espace']); // prettier-ignore
+    expect(faire(p, poserLesMacros(p, BATTERIE) as Operation).pistes[BATTERIE]?.effets).toEqual(p.pistes[BATTERIE]?.effets); // prettier-ignore
+    const huit = laRegle(p, BATTERIE, 'huit');
+    expect(huit.map((m) => m.nom)).toEqual(HUIT_D_UN_KIT);
+    const effets = new Map(huit.flatMap((m) => m.effets).map((e) => [e.emplacement, e.effet]));
+    expect([...effets.values()].map((e) => e.sorte)).toEqual(['egaliseur', 'bits', 'porte']);
+    for (const e of effets.values()) expect(e.reglages[`${e.sorte}.melange`], e.sorte).toBe(0);
+  });
+
+  it('un effet de la règle qu’on retire emporte ses fils ; remettre la macro le repose, une fois', () => {
+    const p = faire(avecRetours, poserLesMacros(avecRetours, 0) as Operation);
+    const largeurs = (x: Projet): number => x.pistes[0]?.effets.filter((e) => e?.sorte === 'largeur').length ?? 0;
+    const menes = (x: Projet): string[] => poses(son(x, 0)).filter((f) => f.source === 'macro7').map((f) => f.cible); // prettier-ignore
+    expect([largeurs(p), menes(p)]).toEqual([1, ['largeur.melange']]);
+    // Déjà là : elle le reprend, sans en poser un second.
+    expect(faire(p, remettreLaMacro(p, 0, 6) as Operation).pistes[0]?.effets).toEqual(p.pistes[0]?.effets);
+    const sans = faire(p, { op: 'poser_effet', tranche: 0, emplacement: 0, effet: null });
+    expect([largeurs(sans), menes(sans)]).toEqual([0, []]);
+    const remise = faire(sans, remettreLaMacro(sans, 0, 6) as Operation);
+    expect([largeurs(remise), menes(remise)]).toEqual([1, ['largeur.melange']]);
   });
 
   it('ne prend jamais plus de trois emplacements, deux au plus aux sons de la DS', () => {

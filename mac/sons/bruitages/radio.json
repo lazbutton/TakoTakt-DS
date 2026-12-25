@@ -4,7 +4,7 @@
   "nom": "Radio",
   "famille": "bruitages",
   "caracteres": ["sale", "souffle"],
-  "description": "searching, crackling",
+  "description": "cherche, grésille",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {

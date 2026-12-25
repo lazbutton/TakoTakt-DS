@@ -3,7 +3,7 @@
   "version": 1,
   "nom": "Bavard",
   "famille": "voix",
-  "description": "random syllables",
+  "description": "syllabes au hasard",
   "auteur": "TakoTakt",
   "note": 64,
   "son": {

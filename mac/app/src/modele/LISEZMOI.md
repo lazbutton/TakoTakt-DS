@@ -17,7 +17,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `sons.ts`       | un son de la sonothèque : son fichier, l'index, la carte, charger, garder (`contrats/SON.md`)                           |
 | `varier.ts`     | huit variations d'un son, et leurs bornes, module par module (`varier.commun.ts`, `varier.niveau.ts` : le niveau prévu) |
 | `croiser.ts`    | quatre sons aux coins, un point : un son                                                                                |
-| `macros.ts`     | les huit macros posées d'office, et ce qu'on change à une macro                                                         |
+| `macros.ts`     | les huit macros posées d'office, et ce qu'on change à une macro (`macros.avant.ts` : celles d'un kit de la DS)          |
 | `essais/`       | pour les essais seulement : tirages semés, faux moteur qui rejoue les messages, exemples                                |
 
 ## Les pistes (`pistes.ts`)
@@ -122,7 +122,7 @@ assignerLaMacro(p, t, rang, 'filtre1.reso', { aLaPlace, nom }); // à la place d
 
 Les mêmes huit sur tous les sons (S212), dans l'ordre des molettes ; leurs noms : `huit.ts`. Pure et sans hasard : pour chaque place, le premier chemin qui convient. Au repos, une macro ne change rien : à 0 elle ajoute ; à 50 elle va des deux côtés ; à 100 elle retire. **Une molette dont le son n'a pas l'organe l'allume** : elle pose un effet de plus au bout de la chaîne, à 0 % de mélange (sa sortie est alors l'entrée, au bit près), et la molette le dose.
 
-Trois endroits disent cette règle, et disent la même : ici, `poser_les_huit` de `moteur/src/outils/huit.cpp` (les sons de la DS et leurs versions poussées), et les sons écrits à la main de `mac/sons/`, que `atelier-moteur --recabler-sons` a recâblés (il garde le fil d'une macro qui faisait déjà ce rôle, avec sa course). Un essai compare les deux premiers sur les 57 sons de la DS, un autre lit les huit noms dans les 265 fichiers.
+Trois endroits disent cette règle, et disent la même : ici, `poser_les_huit` de `moteur/src/outils/huit.cpp` (les sons de la DS et leurs versions poussées), et les sons écrits à la main de `mac/sons/`, que `atelier-moteur --recabler-sons` recâble (il garde le fil d'une macro qui faisait déjà ce rôle, avec sa course). Un essai compare les deux premiers sur les 57 sons de la DS, un autre lit les huit noms dans les 265 fichiers.
 
 **Un instrument**
 
@@ -149,6 +149,8 @@ Trois endroits disent cette règle, et disent la même : ici, `poser_les_huit` d
 | 6     | Decay   | le déclin des corps et des bruits, la durée des claques, de ×0,25 à ×4    | la Porte : elle part à fond, et baissée, elle coupe la queue des frappes |
 | 7     | Width   | la Largeur posée ; sinon la largeur de la tranche, si le kit a deux côtés | les fûts s'écartent par leur pano, sauf le kick                          |
 | 8     | Space   | comme un instrument                                                       | comme un instrument                                                      |
+
+**La colonne de droite attend le choix de l'utilisateur** (des emplacements d'effet contre huit molettes) : jusque-là, un kit de la DS tel quel garde ses macros d'avant (`macros.avant.ts` : Écho, Kick loin, Écart…), et `KITS_DE_LA_DS` de `macros.ts` dit laquelle des deux règles vaut.
 
 Un fût de la DS tel quel ne prend de sa couleur que le pano et les envois : ses six premières molettes passent donc par la chaîne de la piste, de **trois effets partagés** (un Égaliseur, des Bits, une Porte), muets tant qu'aucune n'est tournée. Tune n'accorde donc pas les fûts, il en déplace le corps ; Decay ne peut que raccourcir. Les accorder pour de bon demanderait que le moteur relise `fut.ds_accord`, `ds_declin` et `ds_timbre` après la grille des fils (`moteur/src/batterie/batterie.cpp`, `son_voulu`) et refasse le son à chaque pas de la molette.
 

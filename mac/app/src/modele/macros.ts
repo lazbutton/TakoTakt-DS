@@ -9,7 +9,8 @@
 // La même règle fait les sons d'usine : poser_les_huit, dans moteur/src/outils/huit.cpp. Une ligne changée ici se reporte
 // là ; un essai compare les deux sur les 57 sons de la DS.
 import { reglage, reglageNomme, versNorme, type IdReglage } from '../gen/registre';
-import { lesHuit, type NomDesHuit } from './huit';
+import { lesHuit } from './huit';
+import { huitDAvant } from './macros.avant';
 import { appliquer, ErreurOperation, placeDeFil, type Operation } from './operations';
 import { aUnKit, connueDeLaDs, lesPistes, sorteDe, viseSurLaPiste } from './pistes';
 import {
@@ -62,7 +63,7 @@ export interface EffetDemande {
 /** Une macro de la règle : son nom, où elle se repose, ses fils, et ce qu'elle demande au son (la vitesse d'un LFO) et à
  * la chaîne. */
 export interface MacroDOffice {
-  readonly nom: NomDesHuit;
+  readonly nom: string;
   readonly repos: number;
   readonly fils: readonly Fil[];
   readonly reglages: Reglages;
@@ -86,7 +87,7 @@ function molette(repos: number, buts: readonly But[], demande: Demande = {}): Mo
 }
 
 /** Ce que la règle lit d'une piste. */
-interface Vu {
+export interface Vu {
   /** Là où se joue une piste de cette sorte : c'est là que se prévoit son niveau. */
   readonly note: number;
   readonly son: Son;
@@ -475,7 +476,7 @@ const D_UN_KIT: readonly (readonly Chemin[])[] = [
 // prévoit, par la voix réduite de Varier : une vingtaine de millisecondes par bout de course.
 
 /** Les molettes qui changent assez le niveau pour qu'on le prévoie ; et le bruit, quand une note prend sa place. */
-const aRattraper = (nom: NomDesHuit, { repos }: Molette): boolean =>
+const aRattraper = (nom: string, { repos }: Molette): boolean =>
   nom === 'Cutoff' || nom === 'Reso' || nom === 'Drive' || (nom === 'Noise' && repos === A_FOND);
 /** En LU : en deçà, l'écart reste ; le rattraper ne s'entendrait pas. */
 const SENSIBLE = 1;
@@ -484,7 +485,7 @@ const AU_PLUS = 12;
 
 /** Les fils vers le volume qui gardent son niveau au son quand cette molette va d'un bout à l'autre. Chacun ne vaut que
  * de son côté du repos : il est borné au volume du son. */
-function rattrapages(v: Vu, nom: NomDesHuit, m: Molette): readonly Fil[] {
+function rattrapages(v: Vu, nom: string, m: Molette): readonly Fil[] {
   if (!aRattraper(nom, m)) return [];
   const volume = v.de('ampli.volume');
   const prevue = (valeur: number): number => {
@@ -509,15 +510,25 @@ function rattrapages(v: Vu, nom: NomDesHuit, m: Molette): readonly Fil[] {
 }
 const entreBornes = (x: number, bas: number, haut: number): number => Math.min(haut, Math.max(bas, x));
 
+/** Ce que reçoit un kit dont aucun fût n'est en couches (la batterie d'un morceau de la DS) : ses macros d'avant, ou les
+ * huit molettes, par trois effets muets sur sa piste. L'utilisateur choisira ; d'ici là, rien ne change pour lui. */
+export type KitsDeLaDs = 'avant' | 'huit';
+const KITS_DE_LA_DS: KitsDeLaDs = 'avant';
+
 /** La règle seule, sans le volume qui la rattrape : elle se lit tout de suite, rien ne se prévoit. */
-export function laRegle(p: Projet, tranche: number): readonly MacroDOffice[] {
-  return lireLaRegle(p, tranche).huit;
-}
-function lireLaRegle(p: Projet, tranche: number): { readonly v: Vu; readonly huit: readonly MacroDOffice[] } {
+export const laRegle = (p: Projet, tranche: number, kits: KitsDeLaDs = KITS_DE_LA_DS): readonly MacroDOffice[] =>
+  lireLaRegle(p, tranche, kits).huit;
+
+function lireLaRegle(
+  p: Projet,
+  tranche: number,
+  kits: KitsDeLaDs,
+): { readonly v: Vu; readonly huit: readonly MacroDOffice[] } {
   const piste = p.pistes[tranche];
   if (piste === undefined) throw new ErreurOperation(`pas de piste à la tranche ${tranche}`);
   const v = regarder(p, tranche, piste);
   const kit = aUnKit(p, tranche);
+  if (kit && kits === 'avant' && piste.futs.every((f) => telQuel(f.reglages))) return { v, huit: huitDAvant(v) };
   const places = kit ? D_UN_KIT : D_UN_INSTRUMENT;
   const huit = lesHuit(kit).map((nom, rang) => {
     for (const chemin of places[rang] ?? []) {
@@ -532,7 +543,7 @@ function lireLaRegle(p: Projet, tranche: number): { readonly v: Vu; readonly hui
 /** Les huit macros d'office d'une piste, d'après son son, ses effets et les retours ; celles que le son a déjà n'y
  * changent rien. Une trentaine de millisecondes : le niveau d'un instrument se prévoit aux bouts de trois molettes. */
 export function macrosDOffice(p: Projet, tranche: number): readonly MacroDOffice[] {
-  const { v, huit } = lireLaRegle(p, tranche);
+  const { v, huit } = lireLaRegle(p, tranche, KITS_DE_LA_DS);
   if (aUnKit(p, tranche)) return huit;
   return huit.map((m) => ({ ...m, fils: [...m.fils, ...rattrapages(v, m.nom, m)] }));
 }
