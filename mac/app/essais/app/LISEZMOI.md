@@ -41,6 +41,8 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `duree.test.ts` : la mémoire de l'export (`ATELIER_HEURE=1` : une heure de morceau). `deux-cotes.test.ts` : la démo entière, la console DS contre l'Atelier.
 - `simple-reprise.test.ts` (S217) : la reprise à l'Atelier, « DS original » en jouant et à l'export, un morceau d'avant qui ne change pas.
 
+**Recharger la page** : `location.reload()` est refusé (`will-navigate`, `principal/securite.ts`) ; c'est le débogueur qui recharge, par `demander({ faire: 'commande', nom: 'Page.reload', parametres: {} })`. L'ancienne page répond « prête » un instant de plus : y poser une marque (`window.avant = true`) et attendre qu'elle soit partie (`robustesse.test.ts`).
+
 **`it.fails`** : un défaut connu, avec sa raison en commentaire. Il passe tant que le défaut est là ; corrigé, il échoue : en faire un `it`. Pour voir pourquoi il échoue, l'écrire `it` un instant : sinon rien ne dit que c'est pour la bonne raison.
 
 ## La fenêtre (S60)
@@ -62,6 +64,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 ## La fenêtre à deux modes (S100, `mac/PLAN-COMPO.md`)
 
 - `compo.ts` : `ouvrirCompo(nom, taille?, depart?)` ouvre l'app devant le vrai moteur avec le morceau des planches de Compo (`morceauCompo()`) et lui donne sa taille (`PORTABLE`, `MOYEN`, `GRAND` ; n'importe quelle autre) ; elle rend un parcours (`parcours.ts`) et de plus `mode`, `aLaTaille`, `tiroir`, `ou`. `{ faux: true }` : devant le faux moteur. `HORS_D_ATTEINTE` : ce qu'on ne pourrait pas toucher.
+- Dans les galeries, la page tient le faux pont : `window.compo.pont` (ce qu'il répond, `reponse`) et, dans « compo », `window.atelier`, que lit la feuille du départ.
 - `compo-vues.test.ts` : chaque vue (`vue.ts`, `VUES_COMPO`) contre sa planche de `mac/maquettes/compo/`, à la taille de la planche (1440 × 900, 1920 × 1080 ou 2560 × 1440) ; le relevé : `mac/build/ecarts-compo.txt`.
 - `compo-socle.test.ts` : dans la galerie, la place de chaque zone vide aux six tailles de `donnees.json`, la fenêtre qu'on tire (ce qui se dessine à chaque image), Compo et Live, les tiroirs, les sept feuilles ; dans l'app, la fenêtre qui s'ouvre au départ, et celle d'avant qu'on avait choisie qui ne revient pas ; avec le vrai moteur, lire, arrêter, le tempo, la tonalité, le mode gardé avec le projet, et la fenêtre de l'app à cinq tailles, dont une plus grande que l'écran (en essai, la fenêtre cachée peut le dépasser : `enableLargerThanScreen`, `principal.ts`).
 - `compo-grille.test.ts` (S104) : chaque geste de la grille et son annulation, les pads et le rouleau, le calcul par image à plus de 1 280 pads ; puis ce qu'on pose s'entend.
