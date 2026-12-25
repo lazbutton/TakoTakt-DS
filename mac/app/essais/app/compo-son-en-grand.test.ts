@@ -16,6 +16,7 @@ import { CADRE } from '../../src/interface/textes/cadre';
 import { COMPO_SON } from '../../src/interface/textes/compo-son';
 import { COMPO_SON_EN_GRAND as T } from '../../src/interface/textes/compo-son-en-grand';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
+import { SCULPTER_FUT } from '../../src/interface/textes/sculpter-fut';
 import { VUES as VUE_ESSENTIEL } from '../../src/interface/modes/tiroirs/son/sculpter/planches-grille';
 import { VUES as VUE_EFFETS } from '../../src/interface/modes/tiroirs/son/sculpter/pages/effets/planches-grille';
 import { VUES as VUE_FILTRES } from '../../src/interface/modes/tiroirs/son/sculpter/pages/filtres/planches-grille';
@@ -228,12 +229,12 @@ describe('dans la galerie, devant un faux moteur', () => {
     await ouvrir(BATTERIE);
     await allerA('fut', true);
     for (const face of [1, 2]) {
-      if (face === 2) await cliquer(dans('.pose [aria-label="Les réglages en plus du fût"]'));
+      if (face === 2) await cliquer(dans(`.pose [aria-label="${SCULPTER_FUT.faces.dit}"]`));
       expect(await lire(DEFILE), `face ${face}`).toBeLessThanOrEqual(0);
       expect(await lire(COUPES), `face ${face}`).toEqual([]);
       expect(await lire(INATTEIGNABLES), `face ${face}`).toEqual([]);
     }
-    await cliquer(dans('.pose [aria-label="Les réglages en plus du fût"]'));
+    await cliquer(dans(`.pose [aria-label="${SCULPTER_FUT.faces.dit}"]`));
   });
 
   // Dans les fenêtres basses, une page défile encore : de ce qu'il lui faut pour ne rien couper, pas plus.

@@ -24,17 +24,19 @@ import {
   sensCommun,
 } from '../../src/interface/modes/tiroirs/son/sculpter/pages/mouvement/mouvement';
 import { reglageVise, type Fil } from '../../src/modele';
+import { MOUVEMENT } from '../../src/interface/textes/sculpter-mouvement';
 
 const fil = (source: string, cible: string, sens = 0): Fil => ({ source, cible, reglages: { 'fil.sens': sens } });
 
 describe('la page Mouvement', () => {
   it('dit en trois mots ce que fait un LFO', () => {
-    expect(noteDuLfo(FORME.sinus, false, 3.8)).toBe('libre, lent');
-    expect(noteDuLfo(FORME.sinus, false, 8)).toBe('libre');
-    expect(noteDuLfo(FORME.sinus, false, 20)).toBe('libre, rapide');
-    expect(noteDuLfo(FORME.sinus, true, 3)).toBe('au tempo');
-    expect(noteDuLfo(FORME.dessin, true, 3)).toBe('dessiné, au tempo');
-    expect(noteDuLfo(FORME.hasard, true, 3)).toBe('au hasard');
+    const N = MOUVEMENT.lfo.note;
+    expect(noteDuLfo(FORME.sinus, false, 3.8)).toBe(`${N.libre}, ${N.lent}`);
+    expect(noteDuLfo(FORME.sinus, false, 8)).toBe(N.libre);
+    expect(noteDuLfo(FORME.sinus, false, 20)).toBe(`${N.libre}, ${N.rapide}`);
+    expect(noteDuLfo(FORME.sinus, true, 3)).toBe(N.tempo);
+    expect(noteDuLfo(FORME.dessin, true, 3)).toBe(`${N.dessine}, ${N.tempo}`);
+    expect(noteDuLfo(FORME.hasard, true, 3)).toBe(N.hasard);
   });
 
   it('dit le sens commun des fils d’une source, et leurs places', () => {
@@ -48,7 +50,7 @@ describe('la page Mouvement', () => {
   });
 
   it('nomme court ce qu’on fait bouger', () => {
-    expect(cibleCourte('osc1.fin')).toBe('Hauteur');
+    expect(cibleCourte('osc1.fin')).toBe(MOUVEMENT.fils.cibles['osc1.fin']);
     expect(cibleCourte('filtre1.coupure')).toBe('Coupure 1');
     expect(cibleCourte('tranche.pano')).toBe('Pano');
   });

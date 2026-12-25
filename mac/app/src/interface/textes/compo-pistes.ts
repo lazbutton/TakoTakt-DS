@@ -5,91 +5,88 @@ import type { Sorte } from '../../modele/manettes/compo';
 const LES = (noms: readonly string[]): string => noms.join(', ');
 
 export const COMPO_PISTES = {
-  titre: 'Les pistes',
-  combien: (n: number, places: number) => `${n} sur ${places}`,
+  titre: 'Tracks',
+  combien: (n: number, places: number) => `${n} of ${places}`,
   /** Ce qui se tait et pourquoi : « Basse seule · Accords coupée ». Accordé à « piste ». */
   dit: (seules: readonly string[], coupees: readonly string[]) =>
-    [
-      seules.length === 0 ? '' : `${LES(seules)} ${seules.length > 1 ? 'seules' : 'seule'}`,
-      coupees.length === 0 ? '' : `${LES(coupees)} ${coupees.length > 1 ? 'coupées' : 'coupée'}`,
-    ]
+    [seules.length === 0 ? '' : `${LES(seules)} solo`, coupees.length === 0 ? '' : `${LES(coupees)} muted`]
       .filter((x) => x !== '')
       .join(' · '),
-  toutRendre: 'Tout rendre',
-  toutRendreDit: 'Plus aucune piste coupée ni écoutée seule',
+  toutRendre: 'Unmute all',
+  toutRendreDit: 'No track muted or soloed anymore',
 
-  faders: 'Les faders',
-  fadersDit: 'Ce que règlent les faders des pistes',
-  banques: { volumes: 'Volumes', panos: 'Panos', echo: 'Écho', reverbe: 'Réverbe', macros: 'Macros' },
+  faders: 'Faders',
+  fadersDit: 'What the track faders set',
+  banques: { volumes: 'Volumes', panos: 'Pans', echo: 'Echo', reverbe: 'Reverb', macros: 'Macros' },
   /** Un pano au milieu, dans sa place : « C ». */
   centre: 'C',
   fader: (quoi: string, piste: string) => `${quoi}, ${piste}`,
 
-  scene: 'Scène',
-  sceneDit: (nom: string) => `La scène de la boucle : ${nom}`,
+  scene: 'Scene',
+  sceneDit: (nom: string) => `The loop’s scene: ${nom}`,
   sceneAttend: (nom: string) => `${nom}…`,
-  sceneAttendDit: (nom: string) => `${nom} attend sa mesure`,
-  scenes: 'Choisir la scène de la boucle',
+  sceneAttendDit: (nom: string) => `${nom} is waiting for its bar`,
+  scenes: 'Choose the loop’s scene',
   uneScene: (rang: number, nom: string) => `${rang} · ${nom}`,
 
-  mixage: 'Mixage',
-  replier: 'Replier',
+  mixage: 'Mixer',
+  replier: 'Close',
 
-  choisir: (nom: string) => `Choisir ${nom}`,
+  choisir: (nom: string) => `Choose ${nom}`,
   /** En Live, un clic sur une place la coupe. */
-  couper: (nom: string) => `Couper ${nom}`,
-  seule: (nom: string) => `Écouter ${nom} seule`,
-  placeDit: 'Clic droit : son menu. Glisser : la déplacer.',
-  libre: (place: number) => `Piste ${place}`,
-  ajouter: (place: number) => `Ajouter la piste ${place}`,
-  general: 'Général',
-  crete: (db: string) => `crête ${db}`,
-  reperes: 'APC · LES 8 BOUTONS DU BAS, LES 8 FADERS',
+  couper: (nom: string) => `Mute ${nom}`,
+  seule: (nom: string) => `Solo ${nom}`,
+  placeDit: 'Right-click: its menu. Drag: move it.',
+  libre: (place: number) => `Track ${place}`,
+  ajouter: (place: number) => `Add track ${place}`,
+  general: 'Master',
+  crete: (db: string) => `peak ${db}`,
+  reperes: 'APC · THE 8 BOTTOM BUTTONS, THE 8 FADERS',
   /** Le même, quand les boutons du bas ne choisissent pas : ce qu'ils font, et si Shift l'y a gardé. */
   reperesBas: (role: 'couper' | 'isoler' | 'effacer', garde: boolean) => {
-    const fait = { couper: 'COUPER', isoler: 'ÉCOUTER SEULE', effacer: 'VIDER, RETIRER' }[role];
-    return `APC · EN BAS : ${fait}${garde ? ' (GARDÉ)' : ''} · LES 8 FADERS`;
+    const fait = { couper: 'MUTE', isoler: 'SOLO', effacer: 'CLEAR, REMOVE' }[role];
+    return `APC · BOTTOM: ${fait}${garde ? ' (LATCHED)' : ''} · THE 8 FADERS`;
   },
 
   menu: {
-    nom: (nom: string) => `Le menu de ${nom}`,
-    renommer: 'Le nom de la piste',
-    teintes: 'Sa teinte',
+    nom: (nom: string) => `${nom} menu`,
+    renommer: 'Track name',
+    teintes: 'Color',
     teinte: {
-      rose: 'Rose',
-      bleu: 'Bleu',
-      vert: 'Vert',
+      rose: 'Pink',
+      bleu: 'Blue',
+      vert: 'Green',
       violet: 'Violet',
       cyan: 'Cyan',
-      ambre: 'Ambre',
-      menthe: 'Menthe',
-      lilas: 'Lilas',
+      ambre: 'Amber',
+      menthe: 'Mint',
+      lilas: 'Lilac',
     },
-    dupliquer: 'Dupliquer',
-    vers: (place: number) => `vers la place ${place}`,
-    aGauche: 'Déplacer à gauche',
-    aDroite: 'Déplacer à droite',
-    vider: 'Vider le motif',
-    retirer: 'Retirer la piste',
+    dupliquer: 'Duplicate',
+    vers: (place: number) => `to slot ${place}`,
+    aGauche: 'Move left',
+    aDroite: 'Move right',
+    vider: 'Clear pattern',
+    retirer: 'Remove track',
   },
 
   nouvelle: {
-    titre: 'Nouvelle piste',
-    place: (place: number) => `place ${place}`,
+    titre: 'New track',
+    place: (place: number) => `slot ${place}`,
     /** Les pistes se suivent sans trou : demandée plus loin, elle ira à la première place libre. */
-    ira: (place: number) => `ira à la place ${place}`,
-    premierSon: 'son premier son',
-    autreSon: (son: string) => `${son} : créer la piste et choisir un autre son`,
-    sortes: 'La sorte de la piste',
+    ira: (place: number) => `goes to slot ${place}`,
+    premierSon: 'its first sound',
+    autreSon: (son: string) => `${son}: create the track and choose another sound`,
+    sortes: 'Track type',
     sorte: {
-      batterie: { nom: 'Batterie', quoi: 'Huit fûts, un kit.' },
-      basse: { nom: 'Basse', quoi: 'Une note, sur les accords.' },
-      accords: { nom: 'Accords', quoi: 'Plaque la progression.' },
-      arpege: { nom: 'Arpège', quoi: 'Égrène la progression.' },
-      melodie: { nom: 'Mélodie', quoi: 'Des notes libres, dans la gamme.' },
+      batterie: { nom: 'Drums', quoi: 'Eight drums, one kit.' },
+      basse: { nom: 'Bass', quoi: 'One note, on the chords.' },
+      accords: { nom: 'Chords', quoi: 'Plays the progression.' },
+      arpege: { nom: 'Arp', quoi: 'Arpeggiates the progression.' },
+      melodie: { nom: 'Melody', quoi: 'Free notes, in the scale.' },
     } satisfies Record<Sorte, { nom: string; quoi: string }>,
   },
   /** Ce qui ne se peut pas. */
-  plusDePlace: 'Huit pistes : il n’y a plus de place',
-  plusDInstrument: 'La dernière place ne prend qu’une batterie',
+  plusDePlace: 'Eight tracks: no room left',
+  plusDInstrument: 'The last slot only takes Drums',
 } as const;

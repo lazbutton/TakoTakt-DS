@@ -13,6 +13,7 @@ import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
 import { modes } from '../../src/interface/etat/modes.svelte';
 import { ecriture } from '../../src/interface/modes/zones/grille/ecriture.svelte';
+import { COMPOSER } from '../../src/interface/textes/composer';
 import { echelon, gammeDe, GAMMES } from '../../src/interface/ecrans/morceau/gamme';
 import {
   DEGRES_DE_HAUT_EN_BAS,
@@ -112,10 +113,11 @@ describe('la grille du morceau des maquettes', () => {
       new GrilleDePiste(MORCEAU, t).mesure(m).rangees.map((r) => `${r.court} ${r.long}`);
     expect(noms(MELODIE)).toEqual(['B 4', 'A# 4', 'G# 4', 'F# 4', 'E 4', 'D# 4', 'C# 4', 'B 3']);
     // « 5b » de la DS est la quinte sous la fondamentale, pas une quinte bémol : elle joue bien un F#.
-    expect(noms(BASSE)).toEqual(['8 B · octave', '7 A# · septième', '5 F# · quinte', '5 F# · quinte grave', '3 D# · tierce', 'R B · fondamentale']); // prettier-ignore
-    expect(noms(ACCORDS)).toEqual(['A# septième', 'F# quinte', 'D# tierce', 'B fondamentale']);
+    const R = COMPOSER.roles;
+    expect(noms(BASSE)).toEqual([`8 B · ${R.octave}`, `7 A# · ${R.septieme}`, `5 F# · ${R.quinte}`, `5 F# · ${R.quinteGrave}`, `3 D# · ${R.tierce}`, `R B · ${R.fondamentale}`]); // prettier-ignore
+    expect(noms(ACCORDS)).toEqual([`A# ${R.septieme}`, `F# ${R.quinte}`, `D# ${R.tierce}`, `B ${R.fondamentale}`]);
     // D majeur n'a que trois notes ; à la basse, sa septième est son octave.
-    expect(noms(ACCORDS, 3)).toEqual(['A quinte', 'F# tierce', 'D fondamentale']);
+    expect(noms(ACCORDS, 3)).toEqual([`A ${R.quinte}`, `F# ${R.tierce}`, `D ${R.fondamentale}`]);
     expect(noms(BASSE, 3)[1]).toBe('7 D · octave');
     expect(noms(ARPEGE)).toEqual(['A# 5', 'F# 5', 'D# 5', 'B 4', 'A# 4', 'F# 4', 'D# 4', 'B 3']);
     expect(noms(BATTERIE)[0]).toMatch(/^Kick \S/);

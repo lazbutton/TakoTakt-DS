@@ -8,6 +8,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { construireGalerie, lancerGalerie, VUES, type GalerieOuverte } from '../../outils/galerie';
 import { reglage, versNorme, type IdReglage } from '../../src/gen/registre';
+import { TEXTES_COMPOSANTS, TEXTES_GALERIE } from '../../src/interface/textes/composants';
 import { comparerAMaquette } from '../captures/comparer';
 
 const DOSSIER = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app', `galerie-${process.pid}`);
@@ -33,6 +34,8 @@ afterEach(async () => {
   expect(await g.erreurs()).toEqual([]);
 });
 
+const choix = `[aria-label="${TEXTES_GALERIE.piste}"]`;
+const familles = `[aria-label="${TEXTES_GALERIE.elements.familles}"]`;
 const cellule = (id: string): string => `[data-reglage="${id}"] > .plaque`;
 const valeur = (id: IdReglage): Promise<number> => g.executer(`window.galerie.etat.lire(${JSON.stringify(id)})`);
 /** Ce que les composants ont demandé depuis la dernière fois. */
@@ -226,7 +229,9 @@ describe('la cellule', () => {
 
   it('dit sa valeur aux lecteurs d’écran', async () => {
     await poser('filtre1.coupure', 3300);
-    expect(await attribut(cellule('filtre1.coupure'), 'aria-valuetext')).toBe('3,3\u202fkHz, modulé');
+    expect(await attribut(cellule('filtre1.coupure'), 'aria-valuetext')).toBe(
+      `3,3\u202fkHz, ${TEXTES_COMPOSANTS.cellule.modulee}`,
+    );
     expect(await attribut(cellule('filtre1.coupure'), 'aria-label')).toBe('Coupure');
     expect(await attribut(cellule('filtre1.coupure'), 'aria-valuemax')).toBe('20000');
   });
@@ -241,7 +246,7 @@ describe('les autres composants', () => {
   });
 
   it('un point de l’enveloppe suit le doigt, dans ses deux réglages', async () => {
-    const point = '[aria-label="Déclin et maintien"]';
+    const point = `[aria-label="${TEXTES_COMPOSANTS.enveloppe.declin}"]`;
     const [x, y] = await g.milieu(`[data-essai=modules] ${point}`);
     const avant = [await valeur('env_ampli.declin'), await valeur('env_ampli.maintien')];
     await g.glisser([
@@ -263,7 +268,7 @@ describe('les autres composants', () => {
   });
 
   it('une enveloppe dont l’échelle s’adapte la fige pendant qu’on tient un point', async () => {
-    const point = '.trois [aria-label="Relâche"]';
+    const point = `.trois [aria-label="${TEXTES_COMPOSANTS.enveloppe.relache}"]`;
     const [x, y] = await g.milieu(point);
     await g.commande('Input.dispatchMouseEvent', {
       type: 'mousePressed',
@@ -326,11 +331,11 @@ describe('les autres composants', () => {
     expect((await journal())[0]?.valeur).toBe(-12);
     await g.touche('ArrowDown');
     expect((await journal())[0]?.valeur).toBeLessThan(-12);
-    expect(await attribut(curseur, 'aria-label')).toBe('Volume, Sortie');
+    expect(await attribut(curseur, 'aria-label')).toBe(`Volume, ${TEXTES_GALERIE.elements.sortie}`);
   });
 
   it('le clavier joue au doigt, en glissant, et aux touches', async () => {
-    const clavier = '[aria-label=Clavier]';
+    const clavier = `[aria-label="${TEXTES_COMPOSANTS.clavier}"]`;
     const c = await g.executer<{ x: number; y: number }>(
       `(({ x, y }) => ({ x, y }))(document.querySelector('${clavier}').getBoundingClientRect())`,
     );
@@ -355,7 +360,7 @@ describe('les autres composants', () => {
   });
 
   it('la molette de hauteur revient au milieu quand on la lâche', async () => {
-    const [x, y] = await g.milieu('[aria-label="Haut."]');
+    const [x, y] = await g.milieu(`[aria-label="${TEXTES_GALERIE.molettes[0]}"]`);
     await g.glisser([
       [x, y],
       [x, y - 19],
@@ -364,13 +369,13 @@ describe('les autres composants', () => {
   });
 
   it('un choix, une liste et un tableau se parcourent aux flèches', async () => {
-    await focus('[aria-label="La piste choisie"] [aria-checked=true]');
+    await focus(`${choix} [aria-checked=true]`);
     await g.touche('ArrowRight');
-    expect(await texte('[aria-label="La piste choisie"] [aria-checked=true]')).toBe('Basse');
+    expect(await texte(`${choix} [aria-checked=true]`)).toBe('Basse');
     expect(await g.executer('document.activeElement.innerText')).toBe('Basse');
-    await focus('[aria-label=Familles] [aria-selected=true]');
+    await focus(`${familles} [aria-selected=true]`);
     await g.touche('End');
-    expect(await texte('[aria-label=Familles] [aria-selected=true]')).toContain('Claviers');
+    expect(await texte(`${familles} [aria-selected=true]`)).toContain(TEXTES_GALERIE.elements.lignes[3][0]);
     await focus('table [aria-selected=true]');
     await g.touche('ArrowDown');
     await g.touche(' ');
@@ -394,9 +399,7 @@ describe('les autres composants', () => {
         return n;
       })()`);
     const piste = (nom: string): Promise<void> =>
-      g.executer(
-        `[...document.querySelectorAll('[aria-label="La piste choisie"] button')].find((b) => b.innerText === '${nom}').click()`,
-      );
+      g.executer(`[...document.querySelectorAll('${choix} button')].find((b) => b.innerText === '${nom}').click()`);
     await piste('Accords');
     expect(await pixels([0xf7, 0x73, 0xad])).toBeGreaterThan(100);
     await piste('Arpège');

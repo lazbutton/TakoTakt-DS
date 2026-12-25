@@ -525,7 +525,7 @@ describe('avec le vrai moteur', () => {
     await c.oublier();
     await durees(c, [2, 2]);
     await c.touche('Enter', {}, accordDe(0));
-    await c.toucher('1 mesure');
+    await c.toucher(T.durees[1].nom);
     await c.oublier();
     await durees(c, [4, 2]);
     await c.annuler();

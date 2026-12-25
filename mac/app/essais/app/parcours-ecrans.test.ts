@@ -209,12 +209,16 @@ describe('Effets, en jouant', () => {
       await voir('déplacé', () => p.touche('ArrowRight', {}, carte(0)), `${nomDe(1)} === 'Égaliseur'`);
       await voir('ramené', () => p.touche('ArrowLeft', {}, carte(1)), `${nomDe(0)} === 'Égaliseur'`);
       await voir('posé, sans retard', () => poser(p, 1, 'Largeur'), `${nomDe(1)} === 'Largeur'`);
-      await voir('retiré, sans retard', () => p.touche('Delete', {}, carte(1)), `${nomDe(1)} === 'Libre'`);
+      await voir(
+        'retiré, sans retard',
+        () => p.touche('Delete', {}, carte(1)),
+        `${nomDe(1)} === '${EFFETS_SCULPTER.libre}'`,
+      );
       await voir('coupé', () => cliquer(p, voyant(0, 'Égaliseur')));
       // Rallumé, il claque (plus bas) : hors de la mesure.
       await cliquer(p, voyant(0, 'Égaliseur'));
       await p.releves(15);
-      await voir('retiré', () => p.touche('Delete', {}, carte(0)), `${nomDe(0)} === 'Libre'`);
+      await voir('retiré', () => p.touche('Delete', {}, carte(0)), `${nomDe(0)} === '${EFFETS_SCULPTER.libre}'`);
       await p.annuler();
       await p.attendre('l’Égaliseur rendu', `${nomDe(0)} === 'Égaliseur'`);
       await p.releves(15);
@@ -231,9 +235,9 @@ describe('Effets, en jouant', () => {
     const p = await tenue(`ecran-pose-${nom.slice(-5)}`);
     let pire = -200;
     for (let i = 0; i < FOIS; i++) {
-      pire = Math.max(pire, await auDessus(p, () => poser(p, 0, nom), `${nomDe(0)} !== 'Libre'`));
+      pire = Math.max(pire, await auDessus(p, () => poser(p, 0, nom), `${nomDe(0)} !== '${EFFETS_SCULPTER.libre}'`));
       await p.touche('Delete', {}, carte(0));
-      await p.attendre('retiré', `${nomDe(0)} === 'Libre'`);
+      await p.attendre('retiré', `${nomDe(0)} === '${EFFETS_SCULPTER.libre}'`);
       await p.releves(15);
     }
     expect(pire).toBeLessThan(SANS_CLIC);

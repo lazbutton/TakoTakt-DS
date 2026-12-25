@@ -191,7 +191,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     for (const taille of TAILLES) {
       await ouvrir(taille);
       // Six scènes, 72 mesures à 124.
-      expect(await lire(duree)).toBe('le morceau : 2 min 19');
+      expect(await lire(duree)).toBe(T.duree('2 min 19'));
       const [ligne, compteur, premiere] = [
         await boite(`${SCENES} .duree-du-morceau`),
         await boite(`${SCENES} .compte`),
@@ -202,7 +202,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     }
     await lire(`void ${A}.regler(${JSON.stringify(auMorceau('morceau.tempo'))}, 90)`);
     await image();
-    expect(await lire(duree)).toBe('le morceau : 3 min 12');
+    expect(await lire(duree)).toBe(T.duree('3 min 12'));
   });
 
   it('les repères des contrôleurs se posent sans rien cacher', async () => {

@@ -14,6 +14,7 @@ import { reglage, type IdReglage } from '../../src/gen/registre';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { SOURCE } from '../../src/interface/textes/sculpter-source';
 import { projetNeuf, type Projet } from '../../src/modele';
+import { TEXTES_COMPOSANTS } from '../../src/interface/textes/composants';
 import { ouvrirLaGrille } from './grille';
 import { MOTEUR } from './lancer';
 import { auMorceauDe, enTrames, MELODIE, projetFait, s, SONNE, toutFermer } from './parcours';
@@ -287,7 +288,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     for (const [ou, dx, dy, id, sens] of [
       [nomme(SCULPTER.dessins.pointCoupure(1)), -40, -20, 'filtre1.coupure', -1],
       [nomme(SCULPTER.dessins.pointVoyelle(2)), 30, 0, 'filtre2.voyelle', 1],
-      [nomme('Attaque'), 25, 0, 'env_ampli.attaque', 1],
+      [nomme(TEXTES_COMPOSANTS.enveloppe.attaque), 25, 0, 'env_ampli.attaque', 1],
     ] as const) {
       const de = await son(id);
       const [x, y] = await g.milieu(`.sculpter .page ${ou}[style*="left"]`);

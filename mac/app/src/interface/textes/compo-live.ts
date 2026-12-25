@@ -4,12 +4,12 @@
 export const COMPO_LIVE = {
   garder: {
     /** Le bouton à droite d'une scène. */
-    ici: (rang: number, nom: string) => `Garder dans la scène ${rang}, ${nom}, ce qui joue`,
-    titre: 'Garder ici ce qui joue',
-    arret: 'À l’arrêt, rien ne joue',
+    ici: (rang: number, nom: string) => `Store in scene ${rang}, ${nom}, what is playing`,
+    titre: 'Store here what is playing',
+    arret: 'Stopped: nothing is playing',
   },
   /** Sous « Les scènes » : ce que durent ses scènes à la suite. */
-  duree: (duree: string) => `le morceau : ${duree}`,
+  duree: (duree: string) => `song: ${duree}`,
   /** La colonne des huit places quand le projet n'a aucune piste. */
-  aucunePiste: 'Aucune piste',
+  aucunePiste: 'No tracks',
 } as const;

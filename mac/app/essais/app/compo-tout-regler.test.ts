@@ -120,7 +120,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await geste(() => choix(R.pas.glisse, R.pas.oui), async () => expect(await valeur(piste, un, 'pas.glisse')).toBe(1)); // prettier-ignore
     await geste(() => mener('motif.transposition', 'ArrowUp'), async () => expect(await valeur(piste, 0, 'motif.transposition')).toBe(1)); // prettier-ignore
     await geste(() => mener('motif.longueur', 'ArrowDown'), async () => expect((await valeur(piste, 0, 'motif.longueur')) % 16).toBe(15)); // prettier-ignore
-    await geste(() => choix(R.motif.joue, 'Accord'), async () => expect(await valeur(piste, 0, 'motif.sens')).toBeGreaterThan(3)); // prettier-ignore
+    await geste(() => choix(R.motif.joue, R.motif.facons[1]), async () => expect(await valeur(piste, 0, 'motif.sens')).toBeGreaterThan(3)); // prettier-ignore
   });
 
   it('verrouiller n’importe quel réglage : du menu, puis à la réglette ; plusieurs pas ensemble', async () => {

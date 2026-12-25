@@ -33,7 +33,8 @@ afterAll(async () => {
 
 const menu = (id: string): Promise<unknown> => app.demander({ faire: 'menu', id });
 const q = (selecteur: string): string => `document.querySelector(${JSON.stringify(selecteur)})`;
-const titre = (nom: string): Promise<unknown> => app.quand(`${q(`[aria-label="Projet : ${nom}"]`)} !== null`);
+const titre = (nom: string): Promise<unknown> =>
+  app.quand(`${q(`[aria-label="${CADRE.barre.projet(nom)}"]`)} !== null`);
 const couper = `[aria-label^="${CADRE.pistes.couper('')}"]`;
 const coupee = (): Promise<string> => app.page(`${q(couper)}.getAttribute('aria-pressed')`);
 const attendre = async (fait: () => boolean): Promise<void> => {
@@ -59,7 +60,7 @@ describe('le menu de macOS', () => {
     await attendre(() => readFileSync(PROJET, 'utf8') !== avant);
 
     await menu('nouveau');
-    await titre('Sans titre');
+    await titre(CADRE.sansTitre);
     await app.demander({ faire: 'dialogues', chemins: [PROJET] });
     await menu('ouvrir');
     await titre('Essai');

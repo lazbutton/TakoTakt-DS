@@ -27,6 +27,7 @@ import { garder } from '../../src/interface/modes/zones/scenes/gestes';
 import { pasDuPanneau } from '../../src/interface/modes/zones/son/pas';
 import { macros } from '../../src/interface/modes/zones/son/macros.svelte';
 import { COMPO_KITS } from '../../src/interface/textes/compo-kits';
+import { CADRE } from '../../src/interface/textes/cadre';
 import { SONS_COMPLET } from '../../src/interface/textes/sons-complet';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import {
@@ -319,7 +320,7 @@ describe('un morceau à un seul kit ne change pas', () => {
     expect(SONS_FEUILLE.titre(ARPEGE, 'Batterie 2', true)).toBe('Un kit pour « Batterie 2 »');
     expect(SONS_FEUILLE.titre(ARPEGE, 'Arpège', true)).toBe('Un kit pour « Arpège »');
     expect(SONS_COMPLET.pour(9, 'Néon', 'Batterie 2')).toBe('pour « Batterie 2 », à la place de Néon');
-    expect(nomDuSon(faire(MORCEAU, DE_PLUS), 9)).toBe('Kit neuf');
+    expect(nomDuSon(faire(MORCEAU, DE_PLUS), 9)).toBe(CADRE.pistes.kit);
   });
 
   it('les notes MIDI d’un kit allument ses fûts, pas des touches ; seulement sur la piste qu’on regarde', () => {
