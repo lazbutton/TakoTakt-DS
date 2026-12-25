@@ -111,11 +111,28 @@ int effet_pose(const Son& s, std::uint8_t sorte) {
 }
 double de_l_effet(const Son& s, int e, std::uint16_t i) { return valeur_de(s.effets[static_cast<std::size_t>(e)].reglages, i); }
 
-// Pose un effet de plus, au bout de la chaîne ; −1 : elle est pleine. Une molette l'allume : à son repos, il ne fait rien.
-int ajouter_un_effet(Son& s, std::uint8_t sorte, std::initializer_list<Valeur> reglages) {
+// Le réglage « mélange » d'un effet de la règle : à 0, sa sortie est son entrée, au bit près.
+std::uint16_t melange_de(std::uint8_t sorte) {
+    switch (sorte) {
+        case mod::saturation: return id::saturation_melange;
+        case mod::vibrato: return id::vibrato_melange;
+        case mod::tremolo: return id::tremolo_melange;
+        case mod::largeur: return id::largeur_melange;
+        case mod::egaliseur: return id::egaliseur_melange;
+        case mod::bits: return id::bits_melange;
+        default: return id::porte_melange;
+    }
+}
+// Un effet de la règle, muet au repos : celui qui y est déjà, posé par une autre molette ; sinon un de plus, au bout de la
+// chaîne ; −1 : elle est pleine.
+int effet_de_la_regle(Son& s, std::uint8_t sorte, std::initializer_list<Valeur> reglages) {
+    const std::uint16_t melange = melange_de(sorte);
+    for (std::size_t e = 0; e < s.effets.size(); e++)
+        if (s.effets[e].sorte == sorte && agit(s.effets[e]) && valeur_de(s.effets[e].reglages, melange) == 0) return static_cast<int>(e);
     if (s.effets.size() >= static_cast<std::size_t>(reg::nb::emplacements)) return -1;
     EffetSon e{sorte, {}};
     for (const Valeur& v : reglages) poser(e.reglages, v.id, v.valeur);
+    poser(e.reglages, melange, 0);
     s.effets.push_back(std::move(e));
     return static_cast<int>(s.effets.size()) - 1;
 }
@@ -164,6 +181,17 @@ struct Pose {
         FilSon f{static_cast<std::uint8_t>(src::macro1 + rang), cible, static_cast<std::uint16_t>(ou), {{id::fil_quantite, quantite}}};
         if (repos != 0) f.reglages.push_back({id::fil_decalage, -repos});
         s.fils.push_back(std::move(f));
+        return *this;
+    }
+    // Autour du milieu, d'un côté comme de l'autre : deux fils, dont chacun ne prend qu'un côté. Une borne juste sous 100 %
+    // l'y tient ; « bas » : où est le réglage au repos, en part de sa course.
+    const Pose& des_deux_cotes(std::uint16_t cible, double quantite, int ou, double bas, int courbe) const {
+        for (const double q : {quantite, -quantite}) {
+            FilSon f{static_cast<std::uint8_t>(src::macro1 + rang), cible, static_cast<std::uint16_t>(ou), {{id::fil_quantite, q}, {id::fil_sens, 1}, {id::fil_maximum, 99.9}}};
+            if (bas != 0) f.reglages.push_back({id::fil_minimum, bas});
+            if (courbe != 0) f.reglages.push_back({id::fil_courbe, static_cast<double>(courbe)});
+            s.fils.push_back(std::move(f));
+        }
         return *this;
     }
     // Elle dose ce que mène un LFO : le fil passe « via » elle.
@@ -243,7 +271,7 @@ bool celle_du_filtre(const Vu& v, Son& s, std::size_t k) {
     return true;
 }
 bool une_saturation_de_plus(const Vu&, Son& s, std::size_t k) {
-    const int e = ajouter_un_effet(s, mod::saturation, {{id::saturation_gain, 20}, {id::saturation_sortie, -10}, {id::saturation_melange, 0}});
+    const int e = effet_de_la_regle(s, mod::saturation, {{id::saturation_gain, 20}, {id::saturation_sortie, -10}});
     if (e < 0) return false;
     Pose(s, k, A_ZERO).vers(id::saturation_melange, 100, e);
     return true;
@@ -291,7 +319,7 @@ const Lfo* lfo_libre(const Vu& v) {
 }
 bool le_vibrato_pose(const Vu&, Son& s, std::size_t k) {
     const int e = effet_pose(s, mod::vibrato);
-    return e >= 0 && dose(s, k, id::vibrato_profondeur, 0.5 * de_l_effet(s, e, id::vibrato_profondeur), 40, e);
+    return e >= 0 && de_l_effet(s, e, id::vibrato_melange) > 0 && dose(s, k, id::vibrato_profondeur, 0.5 * de_l_effet(s, e, id::vibrato_profondeur), 40, e);
 }
 bool le_vibrato(const Vu& v, Son& s, std::size_t k) {
     const Lfo* l = lfo_libre(v);
@@ -313,15 +341,15 @@ bool le_vibrato(const Vu& v, Son& s, std::size_t k) {
 }
 bool un_vibrato_de_plus(const Vu& v, Son& s, std::size_t k) {
     if (v.tout_bruit()) return false;
-    const int e = ajouter_un_effet(s, mod::vibrato, {{id::vibrato_vitesse, 5.5}, {id::vibrato_profondeur, 0}});
+    const int e = effet_de_la_regle(s, mod::vibrato, {{id::vibrato_vitesse, 5.5}});
     if (e < 0) return false;
-    Pose(s, k, A_ZERO).vers(id::vibrato_profondeur, 30, e);
+    Pose(s, k, A_ZERO).vers(id::vibrato_melange, 100, e).vers(id::vibrato_profondeur, 20, e);
     return true;
 }
 bool un_tremolo_de_plus(const Vu&, Son& s, std::size_t k) {
-    const int e = ajouter_un_effet(s, mod::tremolo, {{id::tremolo_vitesse, 5.5}, {id::tremolo_profondeur, 0}});
+    const int e = effet_de_la_regle(s, mod::tremolo, {{id::tremolo_vitesse, 5.5}, {id::tremolo_profondeur, 60}});
     if (e < 0) return false;
-    Pose(s, k, A_ZERO).vers(id::tremolo_profondeur, 60, e);
+    Pose(s, k, A_ZERO).vers(id::tremolo_melange, 100, e);
     return true;
 }
 
@@ -353,7 +381,7 @@ bool celle_de_la_tranche(const Vu& v, Son& s, std::size_t k) {
     return true;
 }
 bool une_largeur_de_plus(const Vu&, Son& s, std::size_t k) {
-    const int e = ajouter_un_effet(s, mod::largeur, {{id::largeur_decalage, 12}, {id::largeur_largeur, 80}, {id::largeur_graves, 1}, {id::largeur_sous, 80}, {id::largeur_melange, 0}});
+    const int e = effet_de_la_regle(s, mod::largeur, {{id::largeur_decalage, 12}, {id::largeur_largeur, 80}, {id::largeur_graves, 1}, {id::largeur_sous, 80}});
     if (e < 0) return false;
     Pose(s, k, A_ZERO).vers(id::largeur_melange, 100, e);
     return true;
@@ -421,7 +449,7 @@ bool la_claque(const Vu&, Son& s, std::size_t k) {
 bool le_declin_des_futs(const Vu&, Son& s, std::size_t k) {
     return pour_chaque_fut(s, k, AU_MILIEU, [](const Pose& p, const std::vector<Valeur>& f, int ou) {
         const auto couche = [&](std::uint16_t actif, std::uint16_t niveau, std::uint16_t duree, double quantite) {
-            if (joue(f, actif, niveau) && reg::trouver(duree)->se_module) p.vers(duree, quantite, ou);
+            if (joue(f, actif, niveau)) p.vers(duree, quantite, ou);
         };
         couche(id::fut_corps_actif, id::fut_corps_niveau, id::fut_corps_declin, 30.1);
         couche(id::fut_bruit_actif, id::fut_bruit_niveau, id::fut_bruit_declin, 30.1);
@@ -429,11 +457,59 @@ bool le_declin_des_futs(const Vu&, Son& s, std::size_t k) {
     });
 }
 
+// Un kit dont aucun fût n'est en couches : la console rejoue ses sons tels quels. Trois effets leur donnent le reste, chacun
+// pour plusieurs molettes, muets tant qu'aucune n'est tournée.
+enum CourbeDeFil { DROITE = 0, LOG = 2 };
+int l_egaliseur(Son& s) { return effet_de_la_regle(s, mod::egaliseur, {{id::egaliseur_bande2_frequence, 120}, {id::egaliseur_bande3_frequence, 3500}}); }
+// Le corps des fûts, plus grave ou plus aigu : une bosse qui se déplace. Le son de la DS lui-même ne se mène pas.
+bool le_corps_du_kit(const Vu&, Son& s, std::size_t k) {
+    const int e = l_egaliseur(s);
+    if (e < 0) return false;
+    Pose(s, k, AU_MILIEU).des_deux_cotes(id::egaliseur_melange, 100, e, 0, LOG).des_deux_cotes(id::egaliseur_bande2_gain, 40, e, 50, DROITE).vers(id::egaliseur_bande2_frequence, 35, e);
+    return true;
+}
+// Les aigus contre les graves.
+bool la_pente_du_kit(const Vu&, Son& s, std::size_t k) {
+    const int e = l_egaliseur(s);
+    if (e < 0) return false;
+    Pose(s, k, AU_MILIEU).des_deux_cotes(id::egaliseur_melange, 100, e, 0, LOG).vers(id::egaliseur_bande1_gain, -50, e).vers(id::egaliseur_bande4_gain, 80, e);
+    return true;
+}
+// Le claquant de la frappe.
+bool la_presence_du_kit(const Vu&, Son& s, std::size_t k) {
+    const int e = l_egaliseur(s);
+    if (e < 0) return false;
+    Pose(s, k, A_ZERO).vers(id::egaliseur_melange, 100, e).vers(id::egaliseur_bande3_gain, 40, e);
+    return true;
+}
+int les_bits(Son& s) { return effet_de_la_regle(s, mod::bits, {{id::bits_sortie, -8}}); }
+// Un convertisseur qu'on pousse : il écrête.
+bool la_poussee_du_kit(const Vu&, Son& s, std::size_t k) {
+    const int e = les_bits(s);
+    if (e < 0) return false;
+    Pose(s, k, A_ZERO).vers(id::bits_melange, 100, e).vers(id::bits_gain, 66, e);
+    return true;
+}
+// Le même, à qui il manque des bits.
+bool le_grain_du_kit(const Vu&, Son& s, std::size_t k) {
+    const int e = les_bits(s);
+    if (e < 0) return false;
+    Pose(s, k, A_ZERO).vers(id::bits_melange, 60, e).vers(id::bits_bits, -65, e).vers(id::bits_frequence, -20, e).vers(id::bits_gain, 33, e);
+    return true;
+}
 // Elle part à fond : baissée, la porte coupe la queue des frappes.
-bool une_porte_de_plus(const Vu&, Son& s, std::size_t k) {
-    const int e = ajouter_un_effet(s, mod::porte, {{id::porte_seuil, -30}, {id::porte_attaque, 0.1}, {id::porte_tient, 10}, {id::porte_relache, 40}, {id::porte_melange, 0}});
+bool la_porte_du_kit(const Vu&, Son& s, std::size_t k) {
+    const int e = effet_de_la_regle(s, mod::porte, {{id::porte_seuil, -30}, {id::porte_attaque, 0.1}, {id::porte_tient, 10}, {id::porte_relache, 40}});
     if (e < 0) return false;
     Pose(s, k, A_FOND).vers(id::porte_melange, -100, e);
+    return true;
+}
+// Les fûts s'écartent, sauf le kick : de combien, chacun, de la gauche (−) à la droite.
+bool les_futs_ecartes(const Vu&, Son& s, std::size_t k) {
+    constexpr double ECARTS[] = {0, -20, 25, 25, -25, -15, 20, -30};
+    const Pose p(s, k, A_ZERO);
+    for (int f = 0; f < static_cast<int>(std::size(ECARTS)); f++)
+        if (ECARTS[f] != 0) p.vers(id::fut_couleur_pano, ECARTS[f], f);
     return true;
 }
 
@@ -446,7 +522,14 @@ const std::vector<Chemin>& chemins(bool kit, std::size_t k) {
                                                       {la_longueur},
                                                       {la_largeur, celle_de_la_tranche, une_largeur_de_plus, le_pano},
                                                       {la_reverbe_et_l_echo, les_envois}};
-    static const std::vector<Chemin> d_un_kit[8] = {{l_accord}, {la_clarte}, {la_saturation_des_futs}, {le_bruit_des_futs}, {la_claque}, {le_declin_des_futs, une_porte_de_plus}, instrument[6], instrument[7]};
+    static const std::vector<Chemin> d_un_kit[8] = {{l_accord, le_corps_du_kit},
+                                                    {la_clarte, la_pente_du_kit},
+                                                    {la_saturation_des_futs, la_poussee_du_kit},
+                                                    {le_bruit_des_futs, le_grain_du_kit},
+                                                    {la_claque, la_presence_du_kit},
+                                                    {le_declin_des_futs, la_porte_du_kit},
+                                                    {la_largeur, celle_de_la_tranche, les_futs_ecartes},
+                                                    instrument[7]};
     return kit ? d_un_kit[k] : instrument[k];
 }
 

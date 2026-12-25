@@ -114,7 +114,7 @@ describe('la règle', () => {
     }
   });
 
-  it('allume l’organe qui manque, muet au repos : un filtre, un effet ; jamais un envoi vers un retour vide', () => {
+  it('allume l’organe qui manque, muet au repos : un filtre, un effet ; un envoi, jamais une Réverbe de plus', () => {
     const regler = (id: 'filtre1.actif' | 'osc1.onde', valeur: number): Operation => ({ op: 'regler', adresse: { tranche: 0, rang: 0, id }, valeur }); // prettier-ignore
     const nu = projetNeuf('');
     const sansFiltre = faire(nu, regler('filtre1.actif', 0));
@@ -122,24 +122,42 @@ describe('la règle', () => {
     expect(son(q, 0).reglages['filtre1.melange']).toBe(0);
     const de = (nom: string): string[] => laRegle(sansFiltre, 0).find((m) => m.nom === nom)?.fils.map((f) => f.cible) ?? []; // prettier-ignore
     expect(de('Cutoff')).toEqual(['filtre1.melange', 'filtre1.coupure']);
-    // Une scie en mono, dans un morceau dont les retours sont vides : une Largeur et une Réverbe de plus, à 0 %.
-    expect([de('Width'), de('Space')]).toEqual([['largeur.melange@1'], ['reverbe.melange@2']]);
-    expect(q.pistes[0]?.effets.slice(0, 3).map((e) => [e?.sorte, e?.reglages[`${e.sorte}.melange`]])).toEqual([['saturation', 0], ['largeur', 0], ['reverbe', 0]]); // prettier-ignore
+    // Une scie en mono : une Largeur de plus, à 0 %.
+    expect(de('Width')).toEqual(['largeur.melange@1']);
+    expect(q.pistes[0]?.effets.filter((e) => e !== null).map((e) => [e.sorte, e.reglages[`${e.sorte}.melange`]])).toEqual([['saturation', 0], ['largeur', 0]]); // prettier-ignore
+    // Un retour vide garde l'envoi ; ceux qui ont leur effet le prennent.
+    expect(de('Space')).toEqual(['tranche.envoi_reverbe']);
     expect(laRegle(avecRetours, 0)[7]?.fils.map((f) => f.cible)).toEqual(['tranche.envoi_reverbe', 'tranche.envoi_echo']); // prettier-ignore
     // Rien que du bruit : la molette part à fond, et une note prend sa place.
     const souffle = laRegle(faire(nu, regler('osc1.onde', 4)), 0)[3];
     expect([souffle?.repos, souffle?.fils.map((f) => f.cible)]).toEqual([100, ['melange.osc1', 'melange.osc3']]);
   });
 
-  it('donne ses huit molettes à un kit de la DS tel quel, par la chaîne de sa piste', () => {
-    const p = faire(importe(), ...RETOURS);
-    const huit = laRegle(p, BATTERIE);
-    expect(huit.map((m) => m.nom)).toEqual(HUIT_D_UN_KIT);
+  it('donne ses huit molettes à un kit de la DS tel quel, de trois effets muets au repos', () => {
+    const p = importe();
+    expect(laRegle(p, BATTERIE).map((m) => m.nom)).toEqual(HUIT_D_UN_KIT);
     const q = faire(p, poserLesMacros(p, BATTERIE) as Operation);
-    // Muets au repos, tous ; et il reste de la place à l'utilisateur.
     const posesEnPlus = q.pistes[BATTERIE]?.effets.filter((e) => e !== null) ?? [];
-    expect(posesEnPlus.length).toBeLessThanOrEqual(7);
-    for (const e of posesEnPlus.filter((x) => x.sorte !== 'egaliseur')) expect(e.reglages[`${e.sorte}.melange`], e.sorte).toBe(0); // prettier-ignore
+    expect(posesEnPlus.map((e) => e.sorte)).toEqual(['egaliseur', 'bits', 'porte']);
+    for (const e of posesEnPlus) expect(e.reglages[`${e.sorte}.melange`], e.sorte).toBe(0);
+    // Une macro remise comme d'office reprend l'effet qui est là, sans en poser un second ; l'effet retiré, elle n'a plus
+    // de fil (sa bulle le dit), et la remettre le repose.
+    expect(faire(q, remettreLaMacro(q, BATTERIE, 1) as Operation).pistes[BATTERIE]?.effets).toEqual(q.pistes[BATTERIE]?.effets); // prettier-ignore
+    const sans = faire(q, { op: 'poser_effet', tranche: BATTERIE, emplacement: 1, effet: null });
+    const menes = (x: Projet, rang: number): number => poses(son(x, BATTERIE)).filter((f) => f.source === `macro${rang + 1}`).length; // prettier-ignore
+    expect([menes(q, 2), menes(sans, 2)]).toEqual([2, 0]);
+    const remis = faire(sans, remettreLaMacro(sans, BATTERIE, 2) as Operation);
+    expect([menes(remis, 2), remis.pistes[BATTERIE]?.effets.filter((e) => e?.sorte === 'bits').length]).toEqual([2, 1]); // prettier-ignore
+  });
+
+  it('ne prend jamais plus de trois emplacements, deux au plus aux sons de la DS', () => {
+    const deplus = (p: Projet, t: number): number => new Set(laRegle(p, t).flatMap((m) => m.effets).filter((e) => p.pistes[t]?.effets[e.emplacement] === null).map((e) => e.emplacement)).size; // prettier-ignore
+    for (const { id, famille, ds, pousseDe } of index) {
+      const t = famille === 'kits' ? BATTERIE : 0;
+      const p = faire(avecRetours, chargerSon(avecRetours, t, id, lire(id)));
+      const nu = faire(p, { op: 'poser_son', tranche: t, son: { ...son(p, t), fils: son(p, t).fils.map((f) => (f !== null && deMacro(f) ? null : f)) } }); // prettier-ignore
+      expect(deplus(nu, t), id).toBeLessThanOrEqual(ds !== '' && pousseDe === '' ? 2 : 3);
+    }
   });
 
   it('laisse le son tel qu’il est au repos : chaque fil y vaut zéro', () => {
@@ -150,7 +168,8 @@ describe('la règle', () => {
           const repos = valeurDe(p, { tranche, rang, id: 'macro.valeur' });
           // En source, le décalage le ramène à zéro ; en « via », la macro le multiplie.
           const decalage = f.source.startsWith('macro') ? ((f.reglages['fil.decalage'] ?? 0) as number) : 0;
-          expect(repos + decalage, f.cible).toBe(0);
+          // Autour de son milieu, une macro à 50 vaut zéro sans décalage.
+          expect(f.source.startsWith('macro') && f.reglages['fil.sens'] === 1 ? repos - 50 : repos + decalage, f.cible).toBe(0); // prettier-ignore
         }
   });
 });

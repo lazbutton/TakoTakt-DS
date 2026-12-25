@@ -126,32 +126,35 @@ Trois endroits disent cette règle, et disent la même : ici, `poser_les_huit` d
 
 **Un instrument**
 
-| Place | Molette | Ce qui se prend d'abord                                                                             | Sinon                                                                                                  |
-| ----- | ------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 1     | Cutoff  | la coupure du premier filtre qui en a une, ±2,5 octaves ; un passe-bas ouvert (12 kHz et plus) : elle part à fond et le ferme de six octaves | un Formant seul : sa voyelle ; aucun filtre : un Bas 12 s'allume, muet, et elle le ferme                |
-| 2     | Reso    | la résonance de ce filtre ; un passe-bas ouvert descend en même temps de trois octaves               | celle du filtre qui s'allume                                                                           |
-| 3     | Drive   | la Saturation posée, sinon la Distorsion : sa dose et son gain                                      | la saturation du filtre ; si elle est déjà haute, une Saturation de plus                               |
-| 4     | Noise   | le bruit, en plus ; au-dessus de 30 %, des deux côtés                                               | un son tout en bruit : elle part à fond, et baissée, une note prend la place du bruit                   |
-| 5     | Vibrato | le Vibrato posé ; sinon la hauteur, un demi-ton, par un LFO dont rien ne se sert                     | un son tout en bruit : la coupure de son filtre ; plus de LFO : un Vibrato de plus                     |
-| 6     | Decay   | `ampli.longueur`, de ×0,25 à ×4                                                                     |                                                                                                        |
-| 7     | Width   | la Largeur posée (un son en mono : elle lui fabrique un côté, muet au repos)                        | la largeur de la tranche, si le son a deux côtés ; sinon une Largeur de plus                           |
-| 8     | Space   | la Réverbe et l'Écho posés                                                                          | les envois vers les retours qui ont leur effet ; aucun : une Réverbe de plus                           |
+| Place | Molette | Ce qui se prend d'abord                                                                                                                      | Sinon                                                                                    |
+| ----- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1     | Cutoff  | la coupure du premier filtre qui en a une, ±2,5 octaves ; un passe-bas ouvert (12 kHz et plus) : elle part à fond et le ferme de six octaves | un Formant seul : sa voyelle ; aucun filtre : un Bas 12 s'allume, muet, et elle le ferme |
+| 2     | Reso    | la résonance de ce filtre ; un passe-bas ouvert descend en même temps de trois octaves                                                       | celle du filtre qui s'allume                                                             |
+| 3     | Drive   | la Saturation posée, sinon la Distorsion : sa dose et son gain                                                                               | celle du filtre ; déjà haute, ou sur un son tout en bruit : une Saturation de plus       |
+| 4     | Noise   | le bruit, en plus ; au-dessus de 30 %, des deux côtés                                                                                        | un son tout en bruit : elle part à fond, et baissée, une note prend la place du bruit    |
+| 5     | Vibrato | le Vibrato posé ; sinon la hauteur, un demi-ton, par un LFO dont rien ne se sert                                                             | un son tout en bruit : la coupure de son filtre ; plus de LFO : un Vibrato de plus       |
+| 6     | Decay   | `ampli.longueur`, de ×0,25 à ×4                                                                                                              |                                                                                          |
+| 7     | Width   | la Largeur posée (un son en mono : elle lui fabrique un côté, muet au repos)                                                                 | la largeur de la tranche, si le son a deux côtés ; sinon une Largeur de plus             |
+| 8     | Space   | la Réverbe et l'Écho posés                                                                                                                   | les envois vers les retours qui ont leur effet ; aucun : l'envoi vers la réverbe         |
 
 **Un kit**
 
-| Place | Molette | Ses fûts en couches                                                    | Un kit de la DS tel quel : la chaîne de sa piste                        |
-| ----- | ------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| 1     | Tune    | l'accord des corps, et celui des bruits de métal                       | un Résonateur (une peau accordée)                                       |
-| 2     | Tone    | la coupure des bruits                                                  | un Égaliseur : les aigus contre les graves                              |
-| 3     | Drive   | la saturation de chaque fût                                            | une Saturation                                                          |
-| 4     | Noise   | le niveau des bruits                                                   | des Bits                                                                |
-| 5     | Snap    | le niveau des claques                                                  | un Compresseur lent à l'attaque                                         |
-| 6     | Decay   | DECAY_KIT | une Porte : elle part à fond, et coupe les queues                       |
-| 7     | Width   | comme un instrument                                                    | comme un instrument                                                     |
-| 8     | Space   | comme un instrument                                                    | comme un instrument                                                     |
+| Place | Molette | Ses fûts en couches                                                       | Un kit de la DS tel quel                                                 |
+| ----- | ------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| 1     | Tune    | l'accord des corps, et celui des bruits de métal                          | l'Égaliseur : une bosse qui se déplace, de 36 à 400 Hz                   |
+| 2     | Tone    | la coupure des bruits                                                     | l'Égaliseur : les aigus contre les graves                                |
+| 3     | Drive   | la saturation de chaque fût                                               | les Bits : poussés, ils écrêtent                                         |
+| 4     | Noise   | le niveau des bruits                                                      | les Bits : il en manque                                                  |
+| 5     | Snap    | le niveau des claques                                                     | l'Égaliseur : la présence, à 3,5 kHz                                     |
+| 6     | Decay   | le déclin des corps et des bruits, la durée des claques, de ×0,25 à ×4    | la Porte : elle part à fond, et baissée, elle coupe la queue des frappes |
+| 7     | Width   | la Largeur posée ; sinon la largeur de la tranche, si le kit a deux côtés | les fûts s'écartent par leur pano, sauf le kick                          |
+| 8     | Space   | comme un instrument                                                       | comme un instrument                                                      |
 
-Un fût de la DS tel quel ne prend de sa couleur que le pano et les envois : ses six premières molettes passent donc par la chaîne de la piste. Il reste une place ou deux aux effets de l'utilisateur.
+Un fût de la DS tel quel ne prend de sa couleur que le pano et les envois : ses six premières molettes passent donc par la chaîne de la piste, de **trois effets partagés** (un Égaliseur, des Bits, une Porte), muets tant qu'aucune n'est tournée. Tune n'accorde donc pas les fûts, il en déplace le corps ; Decay ne peut que raccourcir. Les accorder pour de bon demanderait que le moteur relise `fut.ds_accord`, `ds_declin` et `ds_timbre` après la grille des fils (`moteur/src/batterie/batterie.cpp`, `son_voulu`) et refasse le son à chaque pas de la molette.
 
+- **Les emplacements** : la règle en prend un aux sons de la DS (la Largeur d'un son en mono), deux à ses bruits, trois au plus à n'importe quel instrument, trois à un kit de la DS ; aucun à un son d'usine poussé ou écrit à la main qui a déjà ses effets. Jamais une Réverbe de plus : un morceau neuf a ses retours, l'envoi suffit, et sans eux il attend.
+- **Un effet de la règle qu'on retire** emporte ses fils : sa molette ne mène plus rien, et sa bulle le dit (« Drives nothing ») ; « Default », dans son volet, repose l'effet. Une chaîne déjà pleine : la molette prend ce qui reste, un pano ou le sous-oscillateur.
+- **Le volume rattrape** ce qu'une molette ôte ou ajoute, par un fil de la même macro vers `ampli.volume`, borné au volume du son. Les sons d'usine le mesurent ; ici il se prévoit (`varier.niveau.ts`), pour Cutoff, Reso, Drive et le Noise d'un son tout en bruit : une trentaine de millisecondes par piste. `laRegle` rend la règle sans lui.
 - **Rien d'éteint** : ni un filtre, un oscillateur ou un effet coupés, ni un envoi vers un retour sans effet (il ne ferait que remettre du son direct).
 - **Des enveloppes, seule la longueur se mène** (`ampli.longueur`, S202) : ni l'attaque ni la relâche ne se modulent (`se_module`), assignées à la main non plus.
 - **Jamais par-dessus** : une seule macro nommée ou câblée, et la règle ne pose rien.

@@ -12,6 +12,8 @@
 #include <vector>
 
 #include "essai.h"
+#include "mesures/banc.h"
+#include "noyau/bloc.h"
 #include "outils/fabriquer_sons.h"
 #include "outils/huit.h"
 #include "outils/mesurer_son.h"
@@ -146,6 +148,98 @@ ESSAI_DE_MESURE(huit_recabler_garde_ce_qui_faisait_le_role) {
         const Jugement& j = r.molettes[k];
         if (!j.fait || !j.tient) echec(__FILE__, __LINE__, std::string("« ") + HUIT_D_UN_INSTRUMENT[k] + " »");
     }
+}
+
+// Decay d'un kit mène trois réglages d'un fût (S212 les ouvre aux fils) : le déclin du corps, celui du bruit, la durée de la
+// claque. La queue de la frappe, jusqu'à −60 dB, à 0, 50 et 100 % ; la frappe d'après ; la molette tournée pendant une
+// frappe ; et sans fil, ou au repos, le son d'avant.
+ESSAI_DE_MESURE(huit_decay_mene_le_declin_des_futs) {
+    constexpr int KIT = atelier::PISTE_BATTERIE;
+    constexpr const char *CORPS = "fut_corps", *BRUIT = "fut_bruit", *CLAQUE = "fut_claque";
+    const struct {
+        const char *couche, *reglage;
+        double ms, quantite;
+    } menes[] = {{CORPS, "fut_corps.declin", 200, 30.1}, {BRUIT, "fut_bruit.declin", 200, 30.1}, {CLAQUE, "fut_claque.duree", 60, 44.6}};
+    for (const auto& m : menes) {
+        const auto preparer = [&](banc::Etabli& e, double macro, bool fil) {
+            e.regler(KIT, "fut.couches", 1);
+            for (const char* c : {CORPS, BRUIT, CLAQUE}) e.regler(KIT, std::string(c) + ".niveau", std::string(c) == m.couche ? 100 : 0);
+            e.regler(KIT, "fut_corps.accord", 2000);
+            e.regler(KIT, "fut_corps.chute", 0);
+            e.regler(KIT, "fut_bruit.coupure", 6000);
+            e.regler(KIT, "fut_claque.hauteur", 6000);
+            e.regler(KIT, m.reglage, m.ms);
+            if (!fil) return;
+            e.fil(KIT, 0, atelier::reg::source::macro1, m.reglage, m.quantite);
+            e.regler(KIT, "fil.decalage", -50);
+            e.regler(KIT, "macro.valeur", macro);
+        };
+        const auto queue_ms = [](const banc::Son& s) { return banc::instant_ms(s.g, 48000, 0.001, true); };
+        double durees[3] = {};
+        for (int k = 0; k < 3; k++) {
+            banc::Etabli e;
+            preparer(e, 50.0 * k, true);
+            e.frapper(0);
+            durees[k] = queue_ms(e.rendre(1.2));
+        }
+        // La même frappe, le réglage écrit dans le fût, sans aucun fil : elle ne doit rien au fil quand il est au repos.
+        banc::Etabli sans, repos;
+        preparer(sans, 50, false);
+        preparer(repos, 50, true);
+        sans.frapper(0);
+        repos.frapper(0);
+        const double au_repos = banc::nul_db(sans.rendre(0.5).g, repos.rendre(0.5).g);
+        // La frappe d'après : la molette tournée entre deux.
+        banc::Etabli deux;
+        preparer(deux, 50, true);
+        deux.frapper(0);
+        const double avant = queue_ms(deux.rendre(1));
+        deux.regler(KIT, "macro.valeur", 0);
+        deux.rendre(0.05);
+        deux.frapper(0);
+        const double apres = queue_ms(deux.rendre(1));
+        // Pendant une frappe longue, d'un bout à l'autre : pas plus de cassure que la même qu'on laisse finir.
+        const auto cassure = [&](bool tourne) {
+            banc::Etabli e;
+            preparer(e, 50, true);
+            e.regler(KIT, "fut_corps.accord", 110);
+            e.regler(KIT, m.reglage, 400);
+            e.frapper(0);
+            banc::Signal s = e.rendre(0.03).g;
+            for (const double vers : {100.0, 0.0, 100.0, 50.0}) {
+                if (tourne) e.regler(KIT, "macro.valeur", vers);
+                const banc::Son x = e.rendre(0.03);
+                s.insert(s.end(), x.g.begin(), x.g.end());
+            }
+            return banc::cassure_db(s);
+        };
+        const double laisse = cassure(false), tourne = cassure(true);
+        std::printf("    %-16s  0 %% : %.0f ms, 50 %% : %.0f, 100 %% : %.0f ; la frappe d'après : %.0f puis %.0f ; au repos %.0f dB ; cassure %+.1f dB en tournant\n", m.reglage, durees[0], durees[1], durees[2], avant, apres, au_repos,
+                    tourne - laisse);
+        VERIFIER_PROCHE(durees[0] / durees[1], 0.25, 0.04);
+        VERIFIER_PROCHE(durees[2] / durees[1], 4, 0.4);
+        VERIFIER_PROCHE(avant, durees[1], 0.1 * durees[1]);
+        VERIFIER_PROCHE(apres, durees[0], 0.1 * durees[1]);
+        VERIFIER(au_repos < -200);
+        VERIFIER(tourne < laisse + 1);
+    }
+}
+
+// Un kit de la DS, tel que l'import le pose : les sons de la console, sans couches. Aucun fichier de mac/sons n'en est un.
+BANC(huit_un_kit_de_la_ds_tel_quel) {
+    int defauts = 0;
+    for (int modele = 0; modele < 4; modele++) {
+        Son kit;
+        kit.nom = "Kit de la DS";
+        kit.famille = "kits";
+        for (int f = 0; f < 8; f++) kit.futs.push_back({{id::fut_modele, static_cast<double>(modele)}});
+        poser_les_huit(kit);
+        VERIFIER(suit_les_huit(kit));
+        VERIFIER(kit.effets.size() == 3);
+        std::printf("    les sons « DS %d »\n", modele + 1);
+        defauts += dire_les_huit(kit, juger_les_huit(kit));
+    }
+    VERIFIER(defauts == 0);
 }
 
 }  // namespace atelier::essais
