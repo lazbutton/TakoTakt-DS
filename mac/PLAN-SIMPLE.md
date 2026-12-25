@@ -375,6 +375,6 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 
 - [x] S115 fusionnée
 - [x] S200 · [x] S201 · [x] S202 · [x] S203 · [x] S204 · [x] S205
-- [ ] S210 · [ ] S211 · [ ] S212 · [ ] S213 · [ ] S214 · [ ] S215 · [ ] S216 · [ ] S217
+- [ ] S210 · [x] S211 · [ ] S212 · [ ] S213 · [ ] S214 · [ ] S215 · [ ] S216 · [ ] S217
 - [ ] S220 · [ ] S221 · [ ] S222 · [ ] S223
 - [ ] S230
