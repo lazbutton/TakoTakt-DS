@@ -252,12 +252,17 @@ describe('dans l’app, avec le vrai moteur', () => {
     await ouvrirLeVolet(c, 0);
     await choisir(c, BASSE);
     await c.attendre('fermé avec sa piste', `${q(VOLET)} === null`);
+    // Du son en grand, il ne s'ouvre qu'en Expert (S213) ; le quitter le ferme.
     await c.cliquer('section[data-zone="son"] .sculpter');
+    expect(await c.app.page(`${q(`${TIROIR} [aria-label=${s(T.ouvrirToutes)}]`)} === null`)).toBe(true);
+    await c.expert(true);
     await c.cliquer(`${TIROIR} [aria-label=${s(T.ouvrirToutes)}]`);
     await c.attendre('le volet, dans le son en grand', `${q(VOLET)}?.matches(':popover-open') === true`);
     expect(await c.app.page(dedans)).toBe(true);
     await c.photo('petite-en-grand');
     expect(await c.app.page(`${q(`[aria-label=${s(COMPO_SON_EN_GRAND.replier)}]`)} !== null`)).toBe(true);
+    await c.expert(false);
+    await c.attendre('fermé avec Expert', `${q(VOLET)} === null`);
     await c.sansReproche();
   });
 

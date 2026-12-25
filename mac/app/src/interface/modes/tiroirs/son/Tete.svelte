@@ -1,8 +1,8 @@
 <script lang="ts">
-  // La tête du tiroir : la piste, son son (précédent, suivant, le choisir, Varier, Croiser, Garder), le côté qui la
-  // joue, et « Sculpter » qui le replie. Les pistes n'y sont pas : on
-  // les choisit dans la bande, qui reste dessous. Le panneau du son, lui, est sous le tiroir.
-  import { peutEtreALaDs } from '../../../../modele';
+  // La tête du tiroir : la piste, son son (précédent, suivant, le choisir, Garder), et « Sculpter » qui le replie. Les
+  // pistes n'y sont pas : on les choisit dans la bande, qui reste dessous. Le panneau du son, lui, est sous le tiroir.
+  // « Expert » (S213) y ajoute Varier à huit, Croiser, le volet des macros, et DS | ATELIER pour un son de la DS.
+  import { aUnSonDs } from '../../../../modele';
   import { Bouton, Segments, nouveauGeste } from '../../../composants/grille';
   import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../../etat/atelier.svelte';
@@ -19,16 +19,15 @@
 
   let { laPiste }: { laPiste: boolean } = $props();
 
-  /** La feuille des sons : cette fenêtre n'a pas de mode simple (comme le panneau du son). */
-  const FEUILLE = 'sons-complet';
-
   const tranche = $derived(atelier.piste);
   const ecoute = $derived(sonotheque.ecoute);
   const nom = $derived(ecoute?.nom ?? nomDuSon(atelier.projet, tranche));
   const vides = $derived(atelier.kit && sonotheque.liste.length === 0);
-  /** DS | ATELIER n'a de sens que pour les cinq pistes d'un morceau de la console, jamais pour un kit de plus. */
-  const deLaDs = $derived(peutEtreALaDs(atelier.projet, tranche));
+  /** DS | ATELIER n'a de sens que pour un son que la console sait jouer. */
+  const deLaDs = $derived(modes.expert && aUnSonDs(atelier.projet, tranche));
   const cote = $derived(atelier.valeur({ tranche, rang: 0, id: 'piste.cote' }));
+  /** Sans le fil du son, c'est ici qu'on apprend que la DS joue la piste. */
+  const ditLaDs = $derived(!modes.expert && cote < 0.5);
 
   // Le son d'origine se lit à part, pour dire si on s'en est écarté.
   const origine = $derived(atelier.projet.pistes[tranche]?.son.origine ?? '');
@@ -40,7 +39,7 @@
   function ouvrir(pour: 'varier' | 'croiser'): void {
     sonotheque.rendre();
     if (pour === 'varier') sonotheque.encore();
-    lieux.ouvrir(FEUILLE, pour);
+    lieux.ouvrir('sons-complet', pour);
   }
 </script>
 
@@ -58,7 +57,7 @@
       class="choisi"
       aria-label={SCULPTER.tete.son(nom)}
       title={modifie ? `${nom}, ${SCULPTER.tete.modifie}` : nom}
-      onclick={() => lieux.ouvrir(FEUILLE)}
+      onclick={() => lieux.ouvrir('sons')}
     >
       {nom}
     </button>
@@ -68,17 +67,22 @@
       disabled={vides}
       onclick={() => void sonotheque.voisin(1)}
     />
-    <Bouton icone="de" onclick={() => ouvrir('varier')}>{CADRE.onglets.varier}</Bouton>
-    <Bouton icone="lien" onclick={() => ouvrir('croiser')}>{SCULPTER.tete.croiser}</Bouton>
+    {#if modes.expert}
+      <Bouton icone="de" onclick={() => ouvrir('varier')}>{CADRE.onglets.varier}</Bouton>
+      <Bouton icone="lien" onclick={() => ouvrir('croiser')}>{SCULPTER.tete.croiser}</Bouton>
+    {/if}
     <Bouton icone="entrer" onclick={() => sonotheque.garder()}>{CADRE.onglets.garder}</Bouton>
-    <Bouton
-      icone="reglages"
-      etiquette={COMPO_MACROS.ouvrirToutes}
-      enfonce={macros.montree !== null}
-      onclick={() => (macros.montree === null ? macros.ouvrir(0) : macros.fermer())}
-    >
-      {COMPO_MACROS.titre}
-    </Bouton>
+    {#if modes.expert}
+      <Bouton
+        icone="reglages"
+        etiquette={COMPO_MACROS.ouvrirToutes}
+        enfonce={macros.montree !== null}
+        onclick={() => (macros.montree === null ? macros.ouvrir(0) : macros.fermer())}
+      >
+        {COMPO_MACROS.titre}
+      </Bouton>
+    {/if}
+    {#if ditLaDs}<span class="ds">{SCULPTER.fil.coteDs}</span>{/if}
   {/if}
   <span class="ressort"></span>
   {#if laPiste && deLaDs}
@@ -141,6 +145,16 @@
   }
   .choisi:hover {
     background: var(--survol);
+  }
+  .ds {
+    min-width: 0;
+    margin-left: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--citron);
   }
   .ressort {
     flex: 1;

@@ -18,7 +18,7 @@ import type { MessageDeLInterface } from '../../src/pont/api';
 import { TEXTES_COMPOSANTS } from '../../src/interface/textes/composants';
 import { ouvrirLaGrille } from './grille';
 import { MOTEUR } from './lancer';
-import { auMorceauDe, BATTERIE, enTrames, MELODIE, projetFait, s, toutFermer } from './parcours';
+import { auMorceauDe, BATTERIE, enTrames, laDemo, MELODIE, projetFait, s, toutFermer } from './parcours';
 
 const T = SCULPTER;
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
@@ -492,15 +492,26 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   it('DS | ATELIER s’annule, et le fil dit que la DS joue ; le nom, Varier et Croiser ouvrent la feuille des sons', async () => {
     await ouvrir();
+    // DS | ATELIER : seulement pour un son que la console sait jouer (S213), donc pas dans le morceau des planches.
+    const radios = `document.querySelectorAll('section[data-tiroir="son"] .tete [role=radio]')`;
+    expect(await lire(`${radios}.length`)).toBe(0);
+    const deLaDs = { ...laDemo(), nom: 'Démo de la DS' };
+    await lire(`(async () => { await window.sculpter.atelier.ouvrirImporte(${JSON.stringify(deLaDs)}); })()`);
+    await lire(`void window.sculpter.lieux.choisirPiste(${MELODIE})`);
+    await image();
+    // Un import arrive du côté qu'il veut : on passe à l'autre côté, puis à la DS.
+    await lire(`${radios}[1].click()`);
+    await image();
     const depart = await projet();
-    await lire(`[...document.querySelectorAll('section[data-tiroir="son"] .tete [role=radio]')][0].click()`);
+    await lire(`${radios}[0].click()`);
     await image();
     expect(await lire(`${q('.fil')}.parentElement.innerText.includes(${s(T.fil.coteDs)})`)).toBe(true);
     await annuler();
     expect(await projet()).toEqual(depart);
+    await ouvrir();
     const feuille = (): Promise<unknown> => lire(`window.sculpter.lieux.feuille`);
     await cliquer(nomme(T.tete.son('Lead chant')));
-    expect(await feuille()).toEqual({ nom: 'sons-complet', pour: null });
+    expect(await feuille()).toEqual({ nom: 'sons', pour: null });
     for (const [nom, pour] of [
       [CADRE.onglets.varier, 'varier'],
       [T.tete.croiser, 'croiser'],
@@ -613,7 +624,7 @@ describe('dans l’app, avec le vrai moteur', () => {
   afterEach(toutFermer);
 
   it('le fil se mesure, un réglage s’entend et s’annule, une source liée mène son réglage', async () => {
-    const p = await ouvrirLaGrille('grille-sculpter-moteur');
+    const p = await ouvrirLaGrille('grille-sculpter-moteur', { expert: true });
     await p.choisir(MELODIE);
     await p.lieu('sculpter');
     expect(await p.app.page(`document.querySelectorAll('.fil svg[data-mesure=true]').length`)).toBe(0);

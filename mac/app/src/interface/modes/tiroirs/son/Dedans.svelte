@@ -1,8 +1,10 @@
 <script lang="ts">
   // Le fil du son (ou du kit), la page ouverte, puis ce qui bouge et le clavier (sculpter/). La « Sortie » du fil mène
-  // au mixage, et Échap ne replie pas le tiroir quand il sert à autre chose.
+  // au mixage, et Échap ne replie pas le tiroir quand il sert à autre chose. Hors « Expert » (S213) : la page et le
+  // clavier seuls ; un kit garde son fil, qui choisit ses fûts.
   import { Carte } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
+  import { modes } from '../../../etat/modes.svelte';
   import { regarder } from '../../../etat/regarder.svelte';
   import CeQuiBouge from './sculpter/CeQuiBouge.svelte';
   import Essayer from './sculpter/Essayer.svelte';
@@ -15,14 +17,15 @@
   import { macros, toucheSous } from '../../zones/son/macros.svelte';
   import { FENETRE_BASSE, hauteurDe } from './hauteurs';
 
-  // Les ondes et les modulations de la piste : pour le fil et les jauges. Une page n'a pas à les redemander.
+  // Les ondes et les modulations de la piste : pour le fil et les jauges (qui les montrent aussi hors « Expert »). Une
+  // page n'a pas à les redemander.
   regarder(() => ({ sondes: atelier.piste }));
 
   const Page = $derived(pageNommee(sculpter.page));
   const main = $derived(sculpter.enMain);
   /** Sous cette hauteur, la page défile au lieu de se tasser jusqu'à ne plus se lire. */
   let fenetre = $state(window.innerHeight);
-  const mini = $derived(hauteurDe(sculpter.page, atelier.kit, fenetre <= FENETRE_BASSE));
+  const mini = $derived(hauteurDe(sculpter.page, atelier.kit, fenetre <= FENETRE_BASSE, !modes.expert));
 
   // Une autre piste, une autre page : ce qu'on tenait n'y a plus sa place. En partant aussi.
   $effect(() => {
@@ -63,6 +66,7 @@
   }
 
   function versSaMacro(e: MouseEvent): void {
+    if (!modes.expert) return;
     const t = toucheSous(e.target);
     if (t?.quoi !== 'macro') return;
     e.preventDefault();
@@ -85,17 +89,22 @@
 />
 
 <div class="dedans" bind:this={racine}>
-  <div class="fil">
-    {#if atelier.kit}<FilDuKit />{:else}<Fil />{/if}
-  </div>
-  <!-- Un clic droit sur une macro de L'essentiel ouvre son volet, comme dans le panneau du son. -->
+  {#if modes.expert || atelier.kit}
+    <div class="fil">
+      {#if atelier.kit}<FilDuKit />{:else}<Fil />{/if}
+    </div>
+  {/if}
+  <!-- En « Expert », un clic droit sur une macro de L'essentiel ouvre son volet, comme dans le panneau du son. -->
   <div class="page" role="presentation" bind:this={page} oncontextmenu={versSaMacro}>
     <div class="pose" style:--mini="{mini}px">
       {#if Page}<Page />{/if}
     </div>
   </div>
   <Carte marge="8px 16px 10px">
-    <div class="bas"><CeQuiBouge /><Essayer /></div>
+    <div class="bas">
+      {#if modes.expert}<CeQuiBouge />{/if}
+      <Essayer />
+    </div>
   </Carte>
   {#if main?.ou}
     <span class="suit" style:transform="translate({main.ou.x + 10}px, {main.ou.y + 10}px)">

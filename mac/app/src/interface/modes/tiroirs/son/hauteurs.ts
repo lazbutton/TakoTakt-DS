@@ -21,5 +21,11 @@ const INSTRUMENT: Readonly<Record<Page, Hauteurs>> = {
 /** À la batterie : ses rangées ne sont pas les mêmes. */
 const KIT: Partial<Record<Page, Hauteurs>> = { essentiel: [365, 335], mouvement: [120, 120] };
 
-export const hauteurDe = (page: Page, kit: boolean, basse: boolean): number =>
-  ((kit ? KIT[page] : undefined) ?? INSTRUMENT[page])[basse ? 1 : 0];
+/** Hors « Expert » (S213), L'essentiel a la rangée des effets de plus ; à la batterie, à la place de « Le reste ». */
+const AU_PLUS_SIMPLE: Partial<Record<Page, Hauteurs>> = { essentiel: [464, 450] };
+const KIT_AU_PLUS_SIMPLE: Partial<Record<Page, Hauteurs>> = { essentiel: [399, 370] };
+
+export const hauteurDe = (page: Page, kit: boolean, basse: boolean, simple: boolean): number =>
+  ((simple ? (kit ? KIT_AU_PLUS_SIMPLE : AU_PLUS_SIMPLE)[page] : undefined) ??
+    (kit ? KIT[page] : undefined) ??
+    INSTRUMENT[page])[basse ? 1 : 0];

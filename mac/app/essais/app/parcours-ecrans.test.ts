@@ -53,6 +53,8 @@ const kicks = (...pas: number[]): Operation[] => pas.map((k) => regle(BATTERIE, 
 
 /** Sculpter la piste de ce nom, à la page de cet étage. */
 async function sculpter(p: Grille, piste: string, page?: 'essentiel' | 'source' | 'filtres' | 'mouvement' | 'effets') {
+  // Ses pages et son fil ne sont qu'à Expert (S213).
+  await p.expert(true);
   await p.lieu('sculpter');
   await p.lieu('composer');
   await p.choisir(piste);

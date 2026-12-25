@@ -53,8 +53,9 @@ async function lireLeMorceau(g: Grille): Promise<void> {
   await g.lire();
 }
 
-/** Sculpter la piste de ce nom. */
+/** Sculpter la piste de ce nom, Expert allumé : le fil et DS | ATELIER ne se montrent qu'avec lui (S213). */
 async function sculpter(g: Grille, piste: string): Promise<void> {
+  await g.expert(true);
   await g.lieu('composer');
   await g.choisir(piste);
   await g.lieu('sculpter');

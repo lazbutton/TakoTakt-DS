@@ -9,7 +9,6 @@
   import { couper, deplacer, estAllume, poser, type Chaine } from './chaine';
   import { FAMILLES, moduleDe } from './facade';
   import { Glisser } from './glisser.svelte';
-  import { choixDEcoute } from '../../../../../../ecrans/modulation/ecoute';
   import { atelier } from '../../../../../../etat/atelier.svelte';
   import { Garde, parmi } from '../../../../../../etat/garder';
   import { regarder } from '../../../../../../etat/regarder.svelte';
@@ -17,11 +16,11 @@
   import { EFFETS_SCULPTER as T } from '../../../../../../textes/sculpter-mouvement';
   import Corps from '../../Corps.svelte';
   import Rangee from '../../Rangee.svelte';
-  import type { UnReglage } from '../../reglages';
   import EcranEffet from './EcranEffet.svelte';
   import Egaliseur from './Egaliseur.svelte';
   import { bandeDe, rangeesDe } from './effets';
   import Emplacement from './Emplacement.svelte';
+  import { reglagesMontres } from './montres';
 
   const EMPLACEMENTS = Array.from({ length: NOMBRES.emplacements }, (_, i) => i);
   const choisiGarde = new Garde('sculpter.emplacement', 0, parmi(NOMBRES.emplacements));
@@ -103,22 +102,6 @@
   function basculer(): void {
     if (effet !== null) atelier.faire(couper(tranche, choisi, effet), nouveauGeste());
   }
-
-  /** Les réglages d'une rangée : les noms et les valeurs des types de bande s'écrivent plus court. */
-  const reglagesDe = (r: (typeof rangees)[number]): UnReglage[] =>
-    r.reglages.map(({ id, nom: n }): UnReglage => {
-      const type = /\.bande\d_type$/.test(id);
-      const largeurDeBande = /\.bande\d_largeur$/.test(id);
-      return {
-        id,
-        rang: choisi,
-        ...(n === undefined ? {} : { nom: n }),
-        ...(largeurDeBande ? { unite: '' } : {}),
-        ...(id === 'pompe.source' ? choixDEcoute(atelier.projet, atelier.valeur({ tranche, rang: choisi, id })) : {}),
-        ...(id === 'egaliseur.coupe_bas' ? { nom: T.egaliseur.coupeBas } : {}),
-        ...(type ? { texte: T.egaliseur.types[atelier.valeur({ tranche, rang: choisi, id })] ?? '' } : {}),
-      };
-    });
 </script>
 
 <svelte:window
@@ -167,7 +150,7 @@
         <Rangee
           nom={rangees.length === 1 ? nom : r.nom}
           note={r.note}
-          reglages={reglagesDe(r)}
+          reglages={reglagesMontres(r, tranche, choisi)}
           tete={104}
           allume={actif}
           {basculer}

@@ -342,7 +342,7 @@ describe('dans l’app, avec le vrai moteur', () => {
   afterEach(toutFermer);
 
   it('les deux pages se regardent en lecture, un réglage s’entend et s’annule', async () => {
-    const p = await ouvrirLaGrille('grille-sculpter-source-moteur');
+    const p = await ouvrirLaGrille('grille-sculpter-source-moteur', { expert: true });
     await p.choisir(MELODIE);
     await p.lieu('sculpter');
     const etage = (nom: string): Promise<unknown> => p.app.page(`${q(`.fil ${nomme(nom)}`)}.click()`);

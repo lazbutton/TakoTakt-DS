@@ -255,7 +255,7 @@ describe('avec le vrai moteur', () => {
   }
 
   it('tout ce qu’il dit se voit, et rien ne se calcule quand personne ne regarde', async () => {
-    const g = await ouvrirLaGrille('telemetrie-vrai', { projet: projetQuiBouge() });
+    const g = await ouvrirLaGrille('telemetrie-vrai', { projet: projetQuiBouge(), expert: true });
     await g.app.page(`(() => {
       window.lu = (selecteur, nom) => document.querySelector(selecteur)?.getAttribute(nom) ?? null;
       // Les valeurs différentes qu'une expression a prises, vues à chaque appel.

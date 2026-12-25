@@ -266,6 +266,9 @@ describe('avec le vrai moteur', () => {
     await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label=${s(SCULPTER.fil.leKit)}]`);
     await c.attendre('le kit', `document.querySelector('.sculpter[data-page]').dataset.page === 'essentiel'`);
     await vu('kit');
+    // Ses fils et la page de ses effets ne sont qu'à Expert (S213).
+    await c.expert(true);
+    await vu('kit-expert');
     for (const [bouton, page] of [
       [SCULPTER.essentiel.kit.mouvement, 'mouvement'],
       [SCULPTER.essentiel.kit.effets, 'effets'],
