@@ -587,7 +587,8 @@ describe('chaque geste écrit est vrai', () => {
         async () => expect([await actif(4), await actif(5)]).toEqual([false, true]),
       ),
     );
-    await copierEtRedire(de, 4, 9, rangee ?? 0, actif);
+    // Un arpège peut n'avoir que huit pas : on colle avant sa fin.
+    await copierEtRedire(de, 4, 6, rangee ?? 0, actif);
   });
 
   it('la voie de la force, le nom d’un fût', async () => {
@@ -1571,8 +1572,8 @@ describe('chaque geste écrit est vrai', () => {
   // --- Les feuilles
 
   const fermee = (): Promise<void> => attendre('la feuille fermée', `${q('[data-feuille]')} === null`);
-  const entendu = (): Promise<void> => attendre('un son à l’essai', `${A}.ecoute !== null`);
-  const muet = (): Promise<void> => attendre('plus de son à l’essai', `${A}.ecoute === null`);
+  const entendu = (): Promise<void> => attendre('un son à l’essai', `${A}.essai !== null`);
+  const muet = (): Promise<void> => attendre('plus de son à l’essai', `${A}.essai === null`);
 
   it('les sons : une tuile, une variation, la carte, le point de « Cross », une réglette', async () => {
     const [entendre, prendre] = ['click', 'double-click'] as const;

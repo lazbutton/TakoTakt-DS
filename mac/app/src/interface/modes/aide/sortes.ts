@@ -29,6 +29,9 @@ const leReglage = (e: Element): Sorte => {
   return genre === 'choix' ? 'choix' : genre === 'bascule' ? 'bascule' : 'reglage';
 };
 
+/** Le crayon d'un LFO est pris : il peint, par-dessus ses points aussi. */
+const auCrayon = (e: Element): boolean => (e.closest('.rangee')?.querySelector('.outils.tenu') ?? null) !== null;
+
 /** La première qui convient l'emporte. */
 const REGLES: readonly Regle[] = [
   { la: '[data-zone="grille"] [role="application"]', sorte: lePas, entier: true },
@@ -65,12 +68,8 @@ const REGLES: readonly Regle[] = [
   { la: '.chaine button.effet[data-rang]', sorte: 'effet-en-liste' },
   // Pas « [data-bande] » seul : la fenêtre le porte aussi (la bande en places ou en tranches).
   { la: '.prise[data-bande] [role="slider"]', sorte: 'bande' },
-  { la: '[data-dessin] [data-point]', sorte: 'point-de-forme' },
-  {
-    la: '[data-dessin].modifiable',
-    sorte: (e) => (e.querySelector('[data-point]') === null ? 'forme-au-crayon' : 'forme'),
-    entier: true,
-  },
+  { la: '[data-dessin] [data-point]', sorte: (e) => (auCrayon(e) ? 'forme-au-crayon' : 'point-de-forme') },
+  { la: '[data-dessin].modifiable', sorte: (e) => (auCrayon(e) ? 'forme-au-crayon' : 'forme'), entier: true },
   { la: '[role="slider"][data-premiere]', sorte: 'clavier' },
 
   { la: '[data-son], [data-variation]', sorte: 'son' },
