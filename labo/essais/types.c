@@ -292,6 +292,7 @@ static void essai_offert(void)
     banc_titre("la case TYPE : seulement les types livrés");
     banc_demarrer();
     prendre();
+    type_livres_poser(0);       // quels que soient ceux dont la page est là
     VERIFIER(type_livre(TYPE_NOTE) && !type_livre(TYPE_KIT) && type_dernier_livre() == TYPE_NOTE, "NOTE seul est livré");
     VERIFIER(!son_regler(R_TYPE, TYPE_KIT) && son_valeur(R_TYPE) == TYPE_NOTE && son_max(son(), R_TYPE) == TYPE_NOTE,
              "la case ne passe pas à KIT : %s", type_mot(son_valeur(R_TYPE)));
