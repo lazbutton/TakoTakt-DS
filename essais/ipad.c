@@ -1,7 +1,9 @@
 // Essai de l'app de l'iPad mini sans sa coque : la disposition et les doigts
 // (ipad/source/disposition.c). Les deux planches, couchée et debout : les
 // écrans agrandis d'un nombre entier, rien qui se chevauche, chaque touche
-// sous son dessin ; puis les doigts, en parcours écrits et au hasard.
+// sous son dessin ; puis les doigts, en parcours écrits et au hasard : le
+// stylet, les touches, l'écran du haut glissé d'un jeu à l'autre, le
+// pincement du Lab.
 //
 //   make -C essais ipad && (cd essais && ./ipad)
 
@@ -214,10 +216,67 @@ static void essai_doigts(bool couchee)
     VERIFIER(doigts_tenues(&g) == TAKO_START, "et reprend une touche en y arrivant");
     doigts_lever(&g, 0);
 
-    // L'écran du haut ne tient rien.
-    doigts_poser(&g, &d, 0, MILIEU(d.ecran[0]));
-    VERIFIER(doigts_tenues(&g) == 0 && !doigts_stylet(&g, &x, &y), "l'écran du haut ne fait rien");
+    // L'écran du haut ne tient rien : un doigt le glisse, d'un jeu à l'autre.
+    int dx, dy;
+    VERIFIER(doigts_glisse(&g, &dx, &dy) == -1, "personne ne glisse l'écran du haut");
+    doigts_poser(&g, &d, 3, MILIEU(d.ecran[0]));
+    VERIFIER(doigts_tenues(&g) == 0 && !doigts_stylet(&g, &x, &y), "l'écran du haut ne tient ni touche ni stylet");
+    VERIFIER(doigts_glisse(&g, &dx, &dy) == 3 && dx == 0 && dy == 0, "un doigt posé sur l'écran du haut le glisse");
+    doigts_bouger(&g, &d, 3, d.ecran[0].x + d.ecran[0].l / 2 - 90, d.ecran[0].y + d.ecran[0].h / 2 + 7);
+    VERIFIER(doigts_glisse(&g, &dx, &dy) == 3 && dx == -90 && dy == 7, "il a glissé de (−90, 7) : (%d, %d)", dx, dy);
+    // Pendant ce temps, l'écran du bas ne prend pas de stylet, ni l'écran du haut un second glissé.
+    doigts_poser(&g, &d, 4, MILIEU(d.ecran[1]));
+    doigts_poser(&g, &d, 5, d.ecran[0].x + 3, d.ecran[0].y + 3);
+    VERIFIER(!doigts_stylet(&g, &x, &y) && doigts_glisse(&g, &dx, &dy) == 3, "un glissé en cours : ni stylet, ni second glissé");
+    doigts_lever(&g, 4);
+    doigts_lever(&g, 5);
+    // Les touches, elles, se tiennent toujours.
+    doigts_poser(&g, &d, 4, MILIEU(d.touche[T_R]));
+    VERIFIER(doigts_tenues(&g) == TAKO_R, "R se tient pendant un glissé");
+    doigts_lever(&g, 4);
+    doigts_lever(&g, 3);
+    VERIFIER(doigts_glisse(&g, &dx, &dy) == -1, "le doigt levé, plus de glissé");
+    // Le stylet posé, l'écran du haut ne glisse pas.
+    doigts_poser(&g, &d, 0, MILIEU(d.ecran[1]));
+    doigts_poser(&g, &d, 1, MILIEU(d.ecran[0]));
+    VERIFIER(doigts_glisse(&g, &dx, &dy) == -1 && doigts_stylet(&g, &x, &y), "le stylet posé, l'écran du haut ne glisse pas");
     doigts_lever(&g, 0);
+    doigts_lever(&g, 1);
+
+    // Deux doigts sur l'écran du bas : dans TakoTakt DS, le second ne fait rien ; dans le Lab, ils pincent.
+    int e = d.echelle[1], px, py, pe;
+    int cx = d.ecran[1].x + 100 * e, cy = d.ecran[1].y + 80 * e;
+    doigts_poser(&g, &d, 0, cx - 30 * e, cy);
+    doigts_poser(&g, &d, 1, cx + 30 * e, cy);
+    VERIFIER(!doigts_pince(&g, &px, &py, &pe) && doigts_stylet(&g, &x, &y), "dans TakoTakt DS, deux doigts ne pincent pas");
+    doigts_lever(&g, 0);
+    doigts_lever(&g, 1);
+    doigts_lab(&g, true);
+    doigts_poser(&g, &d, 0, cx - 30 * e, cy);
+    VERIFIER(doigts_stylet(&g, &x, &y) && x == 70 && y == 80 && !doigts_pince(&g, &px, &py, &pe), "dans le Lab, le premier doigt est le stylet");
+    doigts_poser(&g, &d, 1, cx + 30 * e, cy);
+    VERIFIER(doigts_pince(&g, &px, &py, &pe) && px == 100 && py == 80 && pe == 256, "le second : un pincement au milieu des deux (%d, %d), écart %d", px, py, pe);
+    VERIFIER(!doigts_stylet(&g, &x, &y) && x == 70 && y == 80, "le premier n'est plus le stylet, levé là où il était");
+    doigts_bouger(&g, &d, 1, cx + 90 * e, cy);
+    VERIFIER(doigts_pince(&g, &px, &py, &pe) && pe == 512 && px == 130 && py == 80, "deux fois plus écartés : %d, milieu (%d, %d)", pe, px, py);
+    doigts_bouger(&g, &d, 0, cx + 90 * e - 2, cy);
+    VERIFIER(doigts_pince(&g, &px, &py, &pe) && pe == 256 * 16 / 60, "presque joints, l'écart a un plancher : %d", pe);
+    // Un troisième doigt ne change rien ; un des deux levé, c'est fini, et celui qui reste ne fait plus rien.
+    doigts_poser(&g, &d, 2, cx, cy + 20 * e);
+    VERIFIER(doigts_pince(&g, &px, &py, &pe) && !doigts_stylet(&g, &x, &y), "un troisième doigt ne change rien au pincement");
+    doigts_lever(&g, 2);
+    doigts_lever(&g, 0);
+    VERIFIER(!doigts_pince(&g, &px, &py, &pe) && !doigts_stylet(&g, &x, &y) && doigts_tenues(&g) == 0, "un doigt levé, le pincement est fini");
+    doigts_bouger(&g, &d, 1, cx, cy);
+    VERIFIER(!doigts_pince(&g, &px, &py, &pe) && !doigts_stylet(&g, &x, &y), "celui qui reste ne fait plus rien sur l'écran");
+    doigts_lever(&g, 1);
+    // Le jeu change pendant un pincement : il finit.
+    doigts_poser(&g, &d, 0, cx - 30 * e, cy);
+    doigts_poser(&g, &d, 1, cx + 30 * e, cy);
+    doigts_lab(&g, false);
+    VERIFIER(!doigts_pince(&g, &px, &py, &pe), "le Lab quitté, le pincement finit");
+    doigts_lever(&g, 0);
+    doigts_lever(&g, 1);
 
     // L'iPad tourne sous les doigts : tout se lâche, et un doigt resté posé ne fait plus rien.
     doigts_poser(&g, &d, 0, MILIEU(d.touche[T_B]));
@@ -245,73 +304,133 @@ static void essai_doigts(bool couchee)
     #undef MILIEU
 }
 
-// Des gestes au hasard : jamais deux stylets, les touches tenues sont celles
-// des doigts posés hors des écrans, le stylet reste dans l'écran.
+// D'un jeu à l'autre : où sont les écrans pendant le glissé, où ils se posent.
+static void essai_glisse(void)
+{
+    const int L = 512;
+    VERIFIER(glisse_position(0, 0, L) == 0 && glisse_position(1, 0, L) == 1024, "sans glisser, chaque jeu est à sa place");
+    VERIFIER(glisse_position(0, -L / 2, L) == 512 && glisse_position(1, L / 2, L) == 512, "à mi-chemin, les écrans sont entre les deux jeux");
+    VERIFIER(glisse_position(0, -L, L) == 1024 && glisse_position(1, L, L) == 0, "une largeur plus loin, l'autre jeu");
+    VERIFIER(glisse_position(0, L / 2, L) == -128 && glisse_position(1, -L / 2, L) == 1024 + 128, "au-delà du dernier jeu, les écrans résistent");
+    for (int dx = -2 * L; dx < 2 * L; dx++)
+        for (int jeu = 0; jeu < 2; jeu++)
+            if (glisse_position(jeu, dx + 1, L) > glisse_position(jeu, dx, L))
+            {
+                VERIFIER(false, "les écrans suivent le doigt, jamais à rebours (jeu %d, %d)", jeu, dx);
+                return;
+            }
+    // Lâché au-delà du quart de la largeur, ou lancé d'un geste vif : l'autre jeu.
+    VERIFIER(glisse_cible(0, -L / 4 - 1, 0, 2000, L) == 1 && glisse_cible(1, L / 4 + 1, 0, 2000, L) == 0, "assez loin : l'autre jeu");
+    VERIFIER(glisse_cible(0, -L / 4 + 1, 0, 2000, L) == 0 && glisse_cible(1, L / 4 - 1, 0, 2000, L) == 1, "pas assez loin : on revient");
+    VERIFIER(glisse_cible(0, -L / 10 - 1, 0, 200, L) == 1 && glisse_cible(1, L / 10 + 1, 0, 200, L) == 0, "un geste vif suffit");
+    VERIFIER(glisse_cible(0, -L / 10 - 1, 0, 400, L) == 0, "un geste lent et court : on revient");
+    VERIFIER(glisse_cible(0, -L / 2, L, 100, L) == 0, "un geste vers le bas ne change pas de jeu");
+    VERIFIER(glisse_cible(0, L / 2, 0, 100, L) == 0 && glisse_cible(1, -L / 2, 0, 100, L) == 1, "au-delà du dernier jeu : on y reste");
+    VERIFIER(glisse_cible(1, -L / 20, 0, 100, L) == 1 && glisse_cible(0, 0, 0, 50, L) == 0, "un toucher sans glisser ne change rien");
+}
+
+// Des gestes au hasard, contre un modèle écrit à part : jamais deux stylets,
+// les touches tenues sont celles des doigts qui en tiennent, le stylet reste
+// dans l'écran, un seul glissé, un pincement à deux doigts dans le Lab.
 static void essai_hasard(unsigned graine)
 {
+    enum { M_LIBRE, M_STYLET, M_TOUCHE, M_GLISSE, M_PINCE, M_INERTE };
     srand(graine);
     disposition_t d;
     disposition_faire(&d, 1024, 768);
     doigts_t g;
     doigts_init(&g);
-    bool pose[DOIGTS_MAX] = { false };
-    int ou[DOIGTS_MAX][2];
-    int stylet = -1;        // le doigt qui l'est
-    bool depuis_ecran[DOIGTS_MAX] = { false }, inerte[DOIGTS_MAX] = { false };
+    int role[DOIGTS_MAX] = { 0 }, ou[DOIGTS_MAX][2];
+    uint32_t tient[DOIGTS_MAX] = { 0 };
+    bool lab = false;
+    #define NB(r) ({ int n_ = 0; for (int k_ = 0; k_ < DOIGTS_MAX; k_++) n_ += role[k_] == (r); n_; })
+    #define QUI(r) ({ int q_ = -1; for (int k_ = DOIGTS_MAX - 1; k_ >= 0; k_--) if (role[k_] == (r)) q_ = k_; q_; })
     for (int pas = 0; pas < 200000 && !echecs; pas++)
     {
         int i = rand() % DOIGTS_MAX, x = rand() % d.planche.l + d.planche.x, y = rand() % d.planche.h + d.planche.y;
         bool sur_bas = x >= d.ecran[1].x && x < d.ecran[1].x + d.ecran[1].l && y >= d.ecran[1].y && y < d.ecran[1].y + d.ecran[1].h;
-        switch (rand() % 8)
+        bool sur_haut = x >= d.ecran[0].x && x < d.ecran[0].x + d.ecran[0].l && y >= d.ecran[0].y && y < d.ecran[0].y + d.ecran[0].h;
+        int hasard = rand() % 16;
+        if (hasard < 4)
         {
-        case 0:
-        case 1:
-            if (pose[i])
-                break;
+            if (role[i] != M_LIBRE)
+                continue;
             doigts_poser(&g, &d, i, x, y);
-            pose[i] = true;
-            inerte[i] = false;
-            depuis_ecran[i] = sur_bas;
-            if (sur_bas && stylet < 0)
-                stylet = i;
             ou[i][0] = x;
             ou[i][1] = y;
-            break;
-        case 2:
-            if (!pose[i])
-                break;
+            tient[i] = 0;
+            bool special = NB(M_STYLET) || NB(M_PINCE) || NB(M_GLISSE);
+            if (sur_bas && !special)
+                role[i] = M_STYLET;
+            else if (sur_bas && NB(M_STYLET) && !NB(M_PINCE) && lab)
+            {
+                role[QUI(M_STYLET)] = M_PINCE;
+                role[i] = M_PINCE;
+            }
+            else if (sur_haut && !special)
+                role[i] = M_GLISSE;
+            else
+            {
+                role[i] = M_TOUCHE;
+                tient[i] = disposition_masque(disposition_touche(&d, x, y));
+            }
+        }
+        else if (hasard < 6)
+        {
+            if (role[i] == M_LIBRE)
+                continue;
             doigts_lever(&g, i);
-            pose[i] = false;
-            if (stylet == i)
-                stylet = -1;
-            break;
-        case 3:
-            if (rand() % 400)
-                break;
+            if (role[i] == M_PINCE)
+                for (int k = 0; k < DOIGTS_MAX; k++)
+                    if (role[k] == M_PINCE)
+                        role[k] = M_TOUCHE;     // celui qui reste : rien avant de bouger
+            role[i] = M_LIBRE;
+            tient[i] = 0;
+        }
+        else if (hasard == 6 && rand() % 200 == 0)
+        {
             // L'iPad tourne.
             disposition_faire(&d, d.couche ? 768 : 1024, d.couche ? 1024 : 768);
             doigts_tous_lever(&g);
-            stylet = -1;
             for (int k = 0; k < DOIGTS_MAX; k++)
-                inerte[k] = pose[k];
-            break;
-        default:
-            if (!pose[i])
-                break;
+                if (role[k] != M_LIBRE)
+                {
+                    role[k] = M_INERTE;
+                    tient[k] = 0;
+                }
+        }
+        else if (hasard == 7 && rand() % 20 == 0)
+        {
+            // On passe d'un jeu à l'autre.
+            lab = !lab;
+            doigts_lab(&g, lab);
+            for (int k = 0; k < DOIGTS_MAX; k++)
+                if (role[k] == M_PINCE)
+                    role[k] = M_TOUCHE;
+        }
+        else
+        {
+            if (role[i] == M_LIBRE)
+                continue;
             doigts_bouger(&g, &d, i, x, y);
             ou[i][0] = x;
             ou[i][1] = y;
-            break;
+            if (role[i] == M_TOUCHE)
+                tient[i] = disposition_masque(disposition_touche(&d, x, y));
         }
         uint32_t attendues = 0;
         for (int k = 0; k < DOIGTS_MAX; k++)
-            if (pose[k] && !inerte[k] && k != stylet)
-                attendues |= disposition_masque(disposition_touche(&d, ou[k][0], ou[k][1]));
-        int sx, sy;
+            attendues |= tient[k];
+        int sx, sy, dx, dy, px, py, pe, stylet = QUI(M_STYLET);
         bool s = doigts_stylet(&g, &sx, &sy);
+        VERIFIER(NB(M_STYLET) <= 1 && NB(M_GLISSE) <= 1 && (NB(M_PINCE) == 0 || NB(M_PINCE) == 2), "graine %u, pas %d : le modèle", graine, pas);
         VERIFIER(doigts_tenues(&g) == attendues, "graine %u, pas %d : tenues %x, attendues %x", graine, pas, doigts_tenues(&g), attendues);
         VERIFIER(s == (stylet >= 0), "graine %u, pas %d : le stylet est %s", graine, pas, s ? "posé" : "levé");
         VERIFIER(sx >= 0 && sx < DS_LARGEUR && sy >= 0 && sy < DS_HAUTEUR, "graine %u, pas %d : le stylet en (%d, %d)", graine, pas, sx, sy);
+        VERIFIER(doigts_glisse(&g, &dx, &dy) == QUI(M_GLISSE), "graine %u, pas %d : le doigt qui glisse", graine, pas);
+        bool pince = doigts_pince(&g, &px, &py, &pe);
+        VERIFIER(pince == (NB(M_PINCE) == 2), "graine %u, pas %d : le pincement", graine, pas);
+        VERIFIER(!pince || (lab && px >= 0 && px < DS_LARGEUR && py >= 0 && py < DS_HAUTEUR && pe > 0), "graine %u, pas %d : un pincement en (%d, %d), écart %d", graine, pas, px, py, pe);
         if (s && !echecs)
         {
             int e = d.echelle[1], vx = (ou[stylet][0] - d.ecran[1].x) / e, vy = (ou[stylet][1] - d.ecran[1].y) / e;
@@ -320,7 +439,8 @@ static void essai_hasard(unsigned graine)
             VERIFIER(sx == vx && sy == vy, "graine %u, pas %d : le stylet en (%d, %d), son doigt en (%d, %d)", graine, pas, sx, sy, vx, vy);
         }
     }
-    (void)depuis_ecran;
+    #undef NB
+    #undef QUI
 }
 
 int main(int argc, char **argv)
@@ -329,6 +449,7 @@ int main(int argc, char **argv)
     essai_planche(768, 1024, false);
     essai_doigts(true);
     essai_doigts(false);
+    essai_glisse();
     unsigned graine = argc > 1 ? (unsigned)strtoul(argv[1], NULL, 10) : 1;
     for (unsigned k = 0; k < 4; k++)
         essai_hasard(graine + k);

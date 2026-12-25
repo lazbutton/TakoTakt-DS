@@ -139,9 +139,35 @@ mkdir -p "$sortie/signee/Payload"
 cp -R "$sortie/TakoTaktDS.app" "$sortie/signee/Payload/"
 app=$sortie/signee/Payload/TakoTaktDS.app
 
-# Les droits du profil, pour cette app (un profil de toutes les apps dit « * »).
-plutil -extract Entitlements xml1 -o "$travail/droits.plist" "$travail/profil.plist"
-plutil -replace application-identifier -string "$EQUIPE.$IDENTIFIANT" "$travail/droits.plist"
+# Les droits de l'app : ceux du profil pour cette app (un profil de toutes les apps dit « * »), et iCloud
+# (ipad/TakoTaktDS.entitlements) si le profil l'accorde ; sans lui, l'app tourne sans copie dans iCloud
+# Drive ni sélecteur de fichiers.
+python3 - "$travail/profil.plist" ipad/TakoTaktDS.entitlements "$EQUIPE.$IDENTIFIANT" "$travail/droits.plist" <<'FIN'
+import plistlib
+import sys
+
+profil = plistlib.load(open(sys.argv[1], "rb"))["Entitlements"]
+voulus = plistlib.load(open(sys.argv[2], "rb"))
+droits = {c: profil[c] for c in ("com.apple.developer.team-identifier", "get-task-allow", "keychain-access-groups") if c in profil}
+droits["application-identifier"] = sys.argv[3]
+
+
+def accorde(cle, valeur):
+    permis = profil.get(cle)
+    if permis in ("*", ["*"]):
+        return True
+    if not isinstance(permis, list):
+        return permis is not None and permis == valeur
+    return all(v in permis for v in (valeur if isinstance(valeur, list) else [valeur]))
+
+
+if all(accorde(c, v) for c, v in voulus.items()):
+    droits.update(voulus)
+    print("Droits : avec iCloud.")
+else:
+    print("Droits : sans iCloud (le profil ne l'accorde pas à cette app).")
+plistlib.dump(droits, open(sys.argv[4], "wb"))
+FIN
 cp "$profil" "$app/embedded.mobileprovision"
 codesign -f -s "$identite" --entitlements "$travail/droits.plist" "$app"
 codesign --verify --strict "$app"

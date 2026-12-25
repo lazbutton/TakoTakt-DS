@@ -81,6 +81,13 @@ uint32_t disposition_masque(int touche);
 // jusqu'à ce qu'il se lève, même sorti de l'écran ; les autres tiennent la
 // touche qu'ils ont sous eux, et en changent en glissant. Plusieurs à la
 // fois : tenir L en touchant l'écran, tenir A en appuyant sur la croix.
+//
+// Un doigt posé sur l'écran du haut, qui ne sert à rien d'autre, le glisse :
+// l'app a deux jeux, TakoTakt DS et TakoTakt Lab, côte à côte comme deux
+// pages (glisse_position, glisse_cible). Dans le Lab, un second doigt sur
+// l'écran du bas fait un pincement : le premier n'est plus le stylet, le Lab
+// reçoit leur milieu et leur écart ; un des deux levé, le pincement est fini
+// et celui qui reste ne fait plus rien.
 #define DOIGTS_MAX 12
 
 typedef struct
@@ -89,11 +96,18 @@ typedef struct
     {
         uint8_t role;
         int8_t touche;
+        int16_t x, y;           // où il est, en points de la vue
     } doigt[DOIGTS_MAX];
     int16_t sx, sy;             // le stylet, en pixels de la DS (sa dernière place, une fois levé)
+    int16_t gx, gy;             // le doigt qui glisse : où il s'est posé
+    int16_t mx, my;             // le pincement : son milieu en pixels de la DS, son écart sur 256
+    int32_t ecart, ecart_pose;  // (256 à la pose) ; l'écart en points, celui de la pose
+    bool lab;                   // le Lab est en scène : deux doigts y pincent
 } doigts_t;
 
 void doigts_init(doigts_t *g);
+// Le jeu en scène : le Lab (vrai) ou TakoTakt DS. Un pincement en cours finit.
+void doigts_lab(doigts_t *g, bool lab);
 void doigts_poser(doigts_t *g, const disposition_t *d, int doigt, int x, int y);
 void doigts_bouger(doigts_t *g, const disposition_t *d, int doigt, int x, int y);
 void doigts_lever(doigts_t *g, int doigt);
@@ -103,5 +117,19 @@ void doigts_tous_lever(doigts_t *g);
 
 uint32_t doigts_tenues(const doigts_t *g);              // les touches tenues
 bool doigts_stylet(const doigts_t *g, int *x, int *y);  // le stylet est-il posé, et où
+// Le doigt qui glisse l'écran du haut (−1 : aucun), et de combien depuis sa pose.
+int doigts_glisse(const doigts_t *g, int *dx, int *dy);
+// Deux doigts pincent-ils, et comment : leur milieu en pixels de la DS, leur
+// écart sur 256 (256 à la pose, 512 deux fois plus écartés).
+bool doigts_pince(const doigts_t *g, int *x, int *y, int *echelle);
+
+// D'un jeu à l'autre. « jeu » : 0, TakoTakt DS (à gauche) ; 1, le Lab.
+// Où sont les écrans quand le doigt a glissé de dx sur un écran de cette
+// largeur, en 1024es : 0, TakoTakt DS ; 1024, le Lab ; ils suivent le doigt, et
+// résistent au-delà du dernier jeu.
+int glisse_position(int jeu, int dx, int largeur);
+// Le jeu où ils se posent, le doigt levé après « ms » millisecondes : l'autre
+// s'il est allé assez loin (le quart de la largeur) ou assez vite, de côté.
+int glisse_cible(int jeu, int dx, int dy, int ms, int largeur);
 
 #endif

@@ -12,6 +12,10 @@
 # du SDK d'aujourd'hui, et le compilateur refuse ce qu'iOS 9 n'avait pas
 # (-Werror=unguarded-availability).
 #
+# Deux jeux, comme l'app iPhone : TakoTakt DS, et TakoTakt Lab dans une
+# bibliothèque à part (le même cœur compilé avec LABO, symboles cachés, le
+# tout fondu en un seul objet dont rien ne dépasse que lab_…).
+#
 # Le même code se compile pour le simulateur d'iOS (arm64, le SDK entier),
 # pour voir l'app sur le Mac : ses écrans, ses touches. Signer et installer :
 # outils/ipad.sh.
@@ -20,16 +24,25 @@ RACINE := ..
 COEUR := $(RACINE)/source/coeur
 DS := $(RACINE)/source/ds
 IOS := $(RACINE)/ios/TakoTaktDS
+IOS_LAB := $(RACINE)/ios/TakoTaktLab
+LAB := $(RACINE)/labo/source
 SORTIE := $(RACINE)/build/ipad
 
-# La console de l'app iPhone (console.c, son.c, reseau_iphone.c, maj.c), le
-# cœur, l'interface et la carte de la DS, le dessin de la DS (dans
-# dessin_ipad.c), la coque de l'iPad.
-SRC := synthe.c rendu.itcm.arm.c accords.c projet.c sequenceur.c rtpmidi.c batterie.arm.c ensemble.c envoi.c \
-       fichier_son.c ui.c samples.c images.c stockage.c console.c son.c reseau_iphone.c maj.c \
-       dessin_ipad.c disposition.c main.m Coque.m Touches.m Sortie.m
-vpath %.c $(COEUR) $(DS) $(IOS) source
-vpath %.m source
+# TakoTakt DS : tout le cœur (un fichier posé dans source/coeur/ y entre tout
+# seul), l'interface et la carte de la DS, la console de l'app iPhone
+# (console.c, son.c, reseau_iphone.c, maj.c, coque.c, jeux.c), le dessin de la
+# DS (dans dessin_ipad.c), la coque de l'iPad.
+SRC_DS := $(wildcard $(COEUR)/*.c) $(DS)/ui.c $(DS)/samples.c $(DS)/rendu_projet.c $(DS)/images.c $(DS)/stockage.c \
+          $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(IOS)/jeux.c \
+          $(wildcard source/*.c) $(wildcard source/*.m)
+# TakoTakt Lab, comme sa bibliothèque dans l'app iPhone : son code (un fichier
+# posé sous labo/source/ y entre tout seul, sauf ds/ et main.c), le cœur et
+# les images compilés pour lui, sa console (celle de l'app iPhone), son micro,
+# et le dessin de la DS au lieu de la liste de dessin (lab/dessin_lab.c).
+SRC_LAB := $(wildcard $(LAB)/modele/*.c) $(wildcard $(LAB)/moteur/*.c) $(wildcard $(LAB)/ui/*.c) \
+           $(wildcard $(LAB)/ui/pages/*.c) $(wildcard $(LAB)/ui/vues/*.c) $(wildcard $(COEUR)/*.c) $(DS)/images.c \
+           $(IOS_LAB)/console_lab.c $(IOS_LAB)/son_lab.c $(IOS_LAB)/micro.c $(IOS_LAB)/coque_lab.c \
+           source/lab/dessin_lab.c
 
 CADRES := UIKit Foundation CoreFoundation CoreGraphics QuartzCore AudioToolbox AVFoundation
 # L'identifiant de l'app iPhone : un seul profil signe les deux (elles ne vont pas sur le même appareil).
@@ -41,6 +54,7 @@ VERSION := $(shell git rev-list --count HEAD 2>/dev/null || echo 0)
 CIBLE ?= ipad
 ifeq ($(CIBLE),simulateur)
 ARCHI := -target arm64-apple-ios15.0-simulator
+ARCHI_LD := -arch arm64 -platform_version ios-simulator 15.0 15.0
 SDK := $(shell xcrun --sdk iphonesimulator --show-sdk-path)
 SDK_LIENS := $(SDK)
 DOSSIER := $(SORTIE)/simulateur
@@ -52,6 +66,7 @@ else
 # instruction » dès le lancement). Sans Thumb, rien à marquer ; c'est aussi le mode du calcul du son sur
 # la DS (rendu.itcm.arm.c y retrouve son SMULWB).
 ARCHI := -target armv7-apple-ios9.0 -marm
+ARCHI_LD := -arch armv7
 SDK := $(shell xcrun --sdk iphoneos --show-sdk-path)
 SDK_LIENS := $(SORTIE)/souches
 DOSSIER := $(SORTIE)
@@ -61,28 +76,42 @@ endif
 CC := $(shell xcrun -f clang)
 OBJ := $(DOSSIER)/obj
 APP := $(DOSSIER)/TakoTaktDS.app
-OBJETS := $(addprefix $(OBJ)/,$(addsuffix .o,$(basename $(SRC))))
 # Comme l'app iPhone : les samples, et 32 voix au plus (Réglages › Lecture : le processeur).
 OPTIONS := $(ARCHI) -isysroot $(SDK) -O2 -Wall -Wextra -Wno-unused-parameter $(ALERTES) \
            -DSAMPLES=1 -DNB_VOIX_MAX=32 -I$(RACINE)/essais/hote -MMD -MP
+OPTIONS_LAB := $(OPTIONS) -DLABO=1 -fvisibility=hidden -fno-common -I$(LAB) -I$(RACINE)/source -I$(COEUR)
+
+# L'objet d'un source : <son chemin, les / devenus des _>.o (deux fichiers portent le même nom dans deux
+# dossiers, et le cœur se compile deux fois).
+objet = $(1)/$(subst /,_,$(subst ../,,$(2))).o
+OBJETS_DS := $(foreach s,$(SRC_DS),$(call objet,$(OBJ),$(s)))
+OBJETS_LAB := $(foreach s,$(SRC_LAB),$(call objet,$(OBJ)/lab,$(s)))
 
 .PHONY: tout objets app ipa simulateur clean
 tout: ipa
 
 # Compiler sans lier.
-objets: $(OBJETS)
+objets: $(OBJETS_DS) $(OBJETS_LAB)
 
 simulateur:
 	$(MAKE) CIBLE=simulateur IDENTIFIANT=$(IDENTIFIANT_SIMULATEUR) app
 
-$(OBJ):
+$(OBJ) $(OBJ)/lab:
 	mkdir -p $@
 
-$(OBJ)/%.o: %.c Makefile | $(OBJ)
-	$(CC) $(OPTIONS) -std=gnu11 -c -o $@ $<
+# $(1) : le source ; $(2) : le dossier de son objet ; $(3) : ses options.
+define REGLE
+$(call objet,$(2),$(1)): $(1) Makefile | $(2)
+	$$(CC) $(3) $(if $(filter %.m,$(1)),-fobjc-arc,-std=gnu11) -c -o $$@ $(1)
+endef
+$(foreach s,$(SRC_DS),$(eval $(call REGLE,$(s),$(OBJ),$$(OPTIONS))))
+$(foreach s,$(SRC_LAB),$(eval $(call REGLE,$(s),$(OBJ)/lab,$$(OPTIONS_LAB))))
 
-$(OBJ)/%.o: %.m Makefile | $(OBJ)
-	$(CC) $(OPTIONS) -fobjc-arc -c -o $@ $<
+# Le Lab, fondu en un seul objet : ses symboles cachés n'en sortent plus. Sans cela, l'éditeur de liens
+# confondrait en silence le cœur du Lab et celui de TakoTakt DS.
+$(OBJ)/lab.o: $(OBJETS_LAB)
+	xcrun ld -r $(ARCHI_LD) -o $@ $(OBJETS_LAB)
+	@if xcrun nm -g $@ | grep -v ' U ' | grep -v ' _lab_' | grep . ; then echo "Le Lab montre d'autres symboles que lab_…"; rm -f $@; exit 1; fi
 
 # Les souches : une par bibliothèque de souches.txt, pour l'iPad seulement.
 $(SORTIE)/souches/fait: souches.txt souches.py
@@ -100,9 +129,9 @@ PLATEFORME := iPhoneOS
 $(APP)/TakoTaktDS: $(SORTIE)/souches/fait
 endif
 
-$(APP)/TakoTaktDS: $(OBJETS)
+$(APP)/TakoTaktDS: $(OBJETS_DS) $(OBJ)/lab.o
 	mkdir -p $(APP)
-	$(CC) $(ARCHI) -isysroot $(SDK_LIENS) -fobjc-arc $(LIENS) -o $@ $(OBJETS) $(addprefix -framework ,$(CADRES))
+	$(CC) $(ARCHI) -isysroot $(SDK_LIENS) -fobjc-arc $(LIENS) -o $@ $(OBJETS_DS) $(OBJ)/lab.o $(addprefix -framework ,$(CADRES))
 ifneq ($(CIBLE),simulateur)
 	@if xcrun nm -m $@ | grep -q '\[Thumb\]'; then echo "Du code Thumb dans l'app : iOS 9 ne saurait pas l'appeler (voir -marm)."; rm -f $@; exit 1; fi
 endif
@@ -133,4 +162,4 @@ ipa: app
 clean:
 	rm -rf $(SORTIE)
 
--include $(OBJETS:.o=.d)
+-include $(OBJETS_DS:.o=.d) $(OBJETS_LAB:.o=.d)

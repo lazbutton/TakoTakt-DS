@@ -154,6 +154,8 @@ enum
     STYLET,
     TOUCHE,     // tient une touche
     RIEN,       // posé, sans rien sous lui
+    GLISSE,     // glisse l'écran du haut
+    PINCE,      // un des deux d'un pincement
     INERTE,     // posé quand la planche a changé : plus rien avant de se lever
 };
 
@@ -162,6 +164,7 @@ void doigts_init(doigts_t *g)
     memset(g, 0, sizeof(*g));
     for (int i = 0; i < DOIGTS_MAX; i++)
         g->doigt[i].touche = T_AUCUNE;
+    g->ecart = g->ecart_pose = 256;
 }
 
 static bool connu(int doigt)
@@ -169,12 +172,13 @@ static bool connu(int doigt)
     return doigt >= 0 && doigt < DOIGTS_MAX;
 }
 
-static bool stylet_pose(const doigts_t *g)
+// Le premier doigt qui a ce rôle (−1 : aucun), après « apres ».
+static int celui(const doigts_t *g, int role, int apres)
 {
-    for (int i = 0; i < DOIGTS_MAX; i++)
-        if (g->doigt[i].role == STYLET)
-            return true;
-    return false;
+    for (int i = apres + 1; i < DOIGTS_MAX; i++)
+        if (g->doigt[i].role == role)
+            return i;
+    return -1;
 }
 
 static void stylet_en(doigts_t *g, const disposition_t *d, int x, int y)
@@ -194,20 +198,93 @@ static void sous_le_doigt(doigts_t *g, const disposition_t *d, int doigt, int x,
     g->doigt[doigt].touche = (int8_t)t;
 }
 
+// La racine entière (l'écart de deux doigts : pas de quoi lier la bibliothèque des flottants).
+static int32_t racine(int32_t n)
+{
+    int32_t r = 0, bit = 1 << 30;
+    while (bit > n)
+        bit >>= 2;
+    for (; bit; bit >>= 2)
+    {
+        if (n >= r + bit)
+        {
+            n -= r + bit;
+            r = (r >> 1) + bit;
+        }
+        else
+            r >>= 1;
+    }
+    return r;
+}
+
+// Le pincement, d'après ses deux doigts : leur milieu, leur écart.
+static void pince_mesurer(doigts_t *g, const disposition_t *d, bool pose)
+{
+    int a = celui(g, PINCE, -1), b = celui(g, PINCE, a);
+    if (a < 0 || b < 0)
+        return;
+    int e = d->echelle[BAS] > 0 ? d->echelle[BAS] : 1;
+    int32_t dx = g->doigt[a].x - g->doigt[b].x, dy = g->doigt[a].y - g->doigt[b].y;
+    int32_t ecart = racine(dx * dx + dy * dy);
+    // Deux doigts presque joints : sans plancher, un rien les écarterait dix fois.
+    if (ecart < 16 * e)
+        ecart = 16 * e;
+    if (pose)
+        g->ecart_pose = ecart;
+    g->ecart = ecart;
+    int mx = ((g->doigt[a].x + g->doigt[b].x) / 2 - d->ecran[BAS].x) / e;
+    int my = ((g->doigt[a].y + g->doigt[b].y) / 2 - d->ecran[BAS].y) / e;
+    g->mx = (int16_t)(mx < 0 ? 0 : (mx > DS_LARGEUR - 1 ? DS_LARGEUR - 1 : mx));
+    g->my = (int16_t)(my < 0 ? 0 : (my > DS_HAUTEUR - 1 ? DS_HAUTEUR - 1 : my));
+}
+
+// Le pincement finit : ses doigts encore posés ne font plus rien.
+static void pince_finir(doigts_t *g)
+{
+    for (int i = 0; i < DOIGTS_MAX; i++)
+        if (g->doigt[i].role == PINCE)
+            g->doigt[i].role = RIEN;
+}
+
+void doigts_lab(doigts_t *g, bool lab)
+{
+    if (g->lab != lab)
+        pince_finir(g);
+    g->lab = lab;
+}
+
 void doigts_poser(doigts_t *g, const disposition_t *d, int doigt, int x, int y)
 {
     if (!connu(doigt))
         return;
+    g->doigt[doigt].x = (int16_t)x;
+    g->doigt[doigt].y = (int16_t)y;
+    g->doigt[doigt].touche = T_AUCUNE;
+    int stylet = celui(g, STYLET, -1);
+    bool pince = celui(g, PINCE, -1) >= 0, glisse = celui(g, GLISSE, -1) >= 0;
     if (dans(d->ecran[BAS], x, y, 0))
     {
-        g->doigt[doigt].touche = T_AUCUNE;
-        if (stylet_pose(g))
-            g->doigt[doigt].role = RIEN;    // un seul stylet
-        else
+        if (stylet < 0 && !pince && !glisse)
         {
             g->doigt[doigt].role = STYLET;
             stylet_en(g, d, x, y);
         }
+        else if (stylet >= 0 && !pince && g->lab)
+        {
+            // Le second doigt, dans le Lab : le premier n'est plus le stylet.
+            g->doigt[stylet].role = PINCE;
+            g->doigt[doigt].role = PINCE;
+            pince_mesurer(g, d, true);
+        }
+        else
+            g->doigt[doigt].role = RIEN;    // un seul stylet
+        return;
+    }
+    if (dans(d->ecran[HAUT], x, y, 0) && stylet < 0 && !pince && !glisse)
+    {
+        g->doigt[doigt].role = GLISSE;
+        g->gx = (int16_t)x;
+        g->gy = (int16_t)y;
         return;
     }
     sous_le_doigt(g, d, doigt, x, y);
@@ -217,10 +294,15 @@ void doigts_bouger(doigts_t *g, const disposition_t *d, int doigt, int x, int y)
 {
     if (!connu(doigt))
         return;
+    g->doigt[doigt].x = (int16_t)x;
+    g->doigt[doigt].y = (int16_t)y;
     switch (g->doigt[doigt].role)
     {
     case STYLET:
         stylet_en(g, d, x, y);
+        break;
+    case PINCE:
+        pince_mesurer(g, d, false);
         break;
     case TOUCHE:
     case RIEN:
@@ -235,6 +317,8 @@ void doigts_lever(doigts_t *g, int doigt)
 {
     if (!connu(doigt))
         return;
+    if (g->doigt[doigt].role == PINCE)
+        pince_finir(g);
     g->doigt[doigt].role = LIBRE;
     g->doigt[doigt].touche = T_AUCUNE;
 }
@@ -262,5 +346,43 @@ bool doigts_stylet(const doigts_t *g, int *x, int *y)
 {
     *x = g->sx;
     *y = g->sy;
-    return stylet_pose(g);
+    return celui(g, STYLET, -1) >= 0;
+}
+
+int doigts_glisse(const doigts_t *g, int *dx, int *dy)
+{
+    int i = celui(g, GLISSE, -1);
+    *dx = i < 0 ? 0 : g->doigt[i].x - g->gx;
+    *dy = i < 0 ? 0 : g->doigt[i].y - g->gy;
+    return i;
+}
+
+bool doigts_pince(const doigts_t *g, int *x, int *y, int *echelle)
+{
+    if (celui(g, PINCE, -1) < 0)
+        return false;
+    *x = g->mx;
+    *y = g->my;
+    *echelle = (int)((256 * g->ecart + g->ecart_pose / 2) / g->ecart_pose);
+    return true;
+}
+
+// D'un jeu à l'autre
+
+int glisse_position(int jeu, int dx, int largeur)
+{
+    int p = (jeu ? 1024 : 0) - dx * 1024 / (largeur > 0 ? largeur : 1);
+    if (p < 0)
+        return p / 4;
+    if (p > 1024)
+        return 1024 + (p - 1024) / 4;
+    return p;
+}
+
+int glisse_cible(int jeu, int dx, int dy, int ms, int largeur)
+{
+    bool vif = ms < 300 && abs(dx) > largeur / 10, loin = abs(dx) > largeur / 4;
+    if (abs(dx) > abs(dy) && (vif || loin))
+        return dx < 0 ? 1 : 0;
+    return jeu ? 1 : 0;
 }
