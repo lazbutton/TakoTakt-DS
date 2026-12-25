@@ -1035,7 +1035,7 @@ Mesuré dans melonDS le 25 décembre, le sampler compris, la phrase Chords (quat
 notes) : 45 % du processeur sans PUSH ; 83 à 85 avec STACK (15 voix), 83 à 90 avec
 un module de plus, 89 avec tout (9 voix) ; le son en prend 80 au plus. Puis chaque page
 ouverte avec tout allumé, une case réglée à chaque image : le processeur est
-plein, **aucun décrochage** nulle part et les 9 voix gardées ; c'est l'écran qui
+plein, **aucun décrochage** nulle part et les 9 voix gardées (huit, une fois sur deux, à TONE et à GRAIN d'une prise) ; c'est l'écran qui
 ralentit, de 60 images par seconde à une trentaine sur TONE, ENV, MOTION et
 SAMPLE, une vingtaine sur PHRASE, 40 et plus ailleurs (les deux écrans se
 dessinent tour à tour). Les pages du sampler, une prise de deux secondes dessous,
