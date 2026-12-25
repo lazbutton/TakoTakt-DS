@@ -34,8 +34,9 @@ export interface Depart {
   readonly pistes: readonly PisteDeDepart[];
 }
 export interface Style extends Depart {
-  /** Son nom à l'écran : textes/simple-depart.ts. */
   readonly id: 'tekno' | 'techno' | 'house' | 'ambient';
+  /** Son nom à l'écran. Il est ici, avec son tempo : l'utilisateur les changera d'un seul endroit. */
+  readonly nom: string;
   /** Le rang de l'« Idée » qui fait sa boucle de batterie. */
   readonly idee: number;
 }
@@ -49,6 +50,7 @@ export const EMPTY: Depart = { tempo: 120, pistes: pistes(PREMIERS_SONS) };
 export const STYLES: readonly Style[] = [
   {
     id: 'tekno',
+    nom: 'Tekno',
     tempo: 170,
     pistes: pistes({
       accords: 'nappes/super_scie_pousse',
@@ -61,6 +63,7 @@ export const STYLES: readonly Style[] = [
   },
   {
     id: 'techno',
+    nom: 'Techno',
     tempo: 132,
     pistes: pistes({
       accords: 'claviers/stab_quinte_pousse',
@@ -73,6 +76,7 @@ export const STYLES: readonly Style[] = [
   },
   {
     id: 'house',
+    nom: 'House',
     tempo: 124,
     pistes: pistes({
       accords: 'claviers/ivoire',
@@ -85,6 +89,7 @@ export const STYLES: readonly Style[] = [
   },
   {
     id: 'ambient',
+    nom: 'Ambient',
     tempo: 90,
     pistes: pistes({
       accords: 'nappes/brume_pousse',

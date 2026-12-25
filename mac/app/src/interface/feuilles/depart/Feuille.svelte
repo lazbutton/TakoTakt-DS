@@ -125,7 +125,8 @@
         {#each STYLES as style (style.id)}
           <Carte
             id={style.id}
-            {...S.styles[style.id]}
+            nom={style.nom}
+            quoi={S.styles[style.id]}
             tempo={S.bpm(style.tempo)}
             teinte={TEINTES[style.id]}
             onclick={() => void creer(style)}

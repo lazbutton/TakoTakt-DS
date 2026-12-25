@@ -27,6 +27,7 @@ import {
   valeurDe,
   type Depart,
   type Projet,
+  type Style,
 } from '../../src/modele';
 import type { FichierLu, Recent, Resultat } from '../../src/pont/api';
 import { FausseHorloge } from './horloge';
@@ -36,24 +37,22 @@ const frappes = (p: Projet, fut: number): number[] =>
   (p.pistes[BATTERIE]?.futs[fut]?.frappes ?? []).flatMap((f, i) => (f.reglages['frappe.actif'] === 1 ? [i] : []));
 
 describe('les départs', () => {
-  it('quatre styles : Tekno 170, Techno 132, House 124, Ambient 90 ; chacun a son nom à l’écran', () => {
-    expect(STYLES.map((s) => [SIMPLE_DEPART.styles[s.id].nom, s.tempo])).toEqual([
-      ['Tekno', 170],
-      ['Techno', 132],
-      ['House', 124],
-      ['Ambient', 90],
-    ]);
+  it('quatre styles, chacun son nom, son tempo et ses sons', () => {
+    expect(STYLES).toHaveLength(4);
+    for (const quoi of [(x: Style) => x.nom, (x: Style) => x.tempo, (x: Style) => JSON.stringify(x.pistes)])
+      expect(new Set(STYLES.map(quoi)).size).toBe(4);
   });
 
   it('« Empty » : les pistes d’un projet neuf, leurs places et leurs noms ; seuls s’y ajoutent les sons et les retours', () => {
-    const nu = avecLesMacrosDOffice(projetNeuf(''));
     const vide = projetDuDepart(EMPTY, new Map());
+    // Les macros d'office suivent les retours : équipés, deux d'entre elles mènent l'écho et la réverbe.
+    const nu = avecLesMacrosDOffice({ ...projetNeuf(''), retours: vide.retours });
     expect(vide.pistes).toEqual(nu.pistes);
     expect(vide.places).toEqual(nu.places);
     expect(vide.general).toEqual(nu.general);
     expect(vide.morceau).toEqual(nu.morceau);
     // Le projet neuf des essais, lui, reste nu.
-    expect(nu.retours.every((r) => r.effets.every((e) => e === null))).toBe(true);
+    expect(projetNeuf('').retours.every((r) => r.effets.every((e) => e === null))).toBe(true);
   });
 
   const departs: readonly (readonly [string, Depart, () => Promise<Projet>])[] = [

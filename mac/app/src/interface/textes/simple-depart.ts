@@ -4,12 +4,13 @@ import type { Style } from '../../modele';
 export const SIMPLE_DEPART = {
   /** Un clic crée le morceau et le lit. */
   sous: 'Pick a style: it plays right away',
+  /** Ce qu'on y entend ; leurs noms et leurs tempos : src/modele/departs.ts. */
   styles: {
-    tekno: { nom: 'Tekno', quoi: 'crushed kick, acid arp' },
-    techno: { nom: 'Techno', quoi: 'metal kit, deep bass' },
-    house: { nom: 'House', quoi: 'crisp kit, piano, organ' },
-    ambient: { nom: 'Ambient', quoi: 'felt kit, wide pad' },
-  } satisfies Record<Style['id'], { nom: string; quoi: string }>,
+    tekno: 'crushed kick, acid arp',
+    techno: 'metal kit, deep bass',
+    house: 'crisp kit, piano, organ',
+    ambient: 'felt kit, wide pad',
+  } satisfies Record<Style['id'], string>,
   empty: { nom: 'Empty', quoi: 'five tracks, no notes' },
   bpm: (tempo: number) => `${tempo} BPM`,
   /** Le dernier morceau, au lancement. */
