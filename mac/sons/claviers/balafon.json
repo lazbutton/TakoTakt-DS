@@ -46,7 +46,6 @@
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 28}},
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
       {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -25}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -10.245}},
       {"source": "macro3", "cible": "distorsion.melange", "reglages": {"fil.quantite": 72}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 9}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},

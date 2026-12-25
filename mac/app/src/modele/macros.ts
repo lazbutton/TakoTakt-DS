@@ -504,10 +504,18 @@ const aRattraper = (nom: string, { repos }: Molette): boolean =>
 const SENSIBLE = 1;
 /** Ce que la prévision peut demander de plus au volume, en dB : au-delà, le son n'est plus là, et elle se trompe. */
 const AU_PLUS = 12;
+/** En LU. Une molette qui rend le son plus fort lui en laisse un peu : ce que chacune retire du volume s'additionne quand
+ * on en tourne plusieurs. */
+const PLUS_FORT = 2;
+/** Ce que les huit peuvent retirer du volume ensemble, en part de lui : au-delà, le son se tairait. */
+const BUDGET = 0.75;
+
+/** Un fil vers le volume, et ce qu'il en retire au bout de la course (0 : il en ajoute). */
+type Rattrapage = { readonly fil: Fil; readonly retire: number };
 
 /** Les fils vers le volume qui gardent son niveau au son quand cette molette va d'un bout à l'autre. Chacun ne vaut que
  * de son côté du repos : il est borné au volume du son. */
-function rattrapages(v: Vu, nom: string, m: Molette): readonly Fil[] {
+function rattrapages(v: Vu, nom: string, m: Molette): readonly Rattrapage[] {
   if (!aRattraper(nom, m)) return [];
   const volume = v.de('ampli.volume');
   const prevue = (valeur: number): number => {
@@ -519,8 +527,9 @@ function rattrapages(v: Vu, nom: string, m: Molette): readonly Fil[] {
   const ici = prevue(m.repos);
   return [A_ZERO, A_FOND].flatMap((bout) => {
     if (bout === m.repos) return [];
-    const manque = entreBornes(ici - prevue(bout), -AU_PLUS, AU_PLUS);
-    if (Math.abs(manque) <= SENSIBLE) return [];
+    const ecart = entreBornes(ici - prevue(bout), -AU_PLUS, AU_PLUS);
+    const manque = ecart < 0 ? Math.min(0, ecart + PLUS_FORT) : ecart;
+    if (ecart > 0 ? manque <= SENSIBLE : manque === 0) return [];
     const voulu = entreBornes(volume * 10 ** (manque / 20), 0, 100);
     // D'un seul côté du repos, un fil ne mène que la moitié de la course du volume.
     const quantite = entreBornes(arrondi(Math.round((1e5 * (voulu - volume)) / (bout - m.repos)) / 1000), -100, 100);
@@ -528,7 +537,8 @@ function rattrapages(v: Vu, nom: string, m: Molette): readonly Fil[] {
     if (quantite === 0) return [];
     const decalage = m.repos === 0 ? {} : { 'fil.decalage': -m.repos };
     const borne = m.repos !== AU_MILIEU ? {} : voulu > volume ? { 'fil.minimum': volume } : { 'fil.maximum': volume };
-    return [{ source: '', cible: 'ampli.volume', reglages: { 'fil.quantite': quantite, ...decalage, ...borne } }];
+    const fil = { source: '', cible: 'ampli.volume', reglages: { 'fil.quantite': quantite, ...decalage, ...borne } };
+    return [{ fil, retire: Math.max(0, volume - voulu) }];
   });
 }
 const entreBornes = (x: number, bas: number, haut: number): number => Math.min(haut, Math.max(bas, x));
@@ -557,7 +567,15 @@ function lireLaRegle(p: Projet, tranche: number): { readonly v: Vu; readonly hui
 export function macrosDOffice(p: Projet, tranche: number): readonly MacroDOffice[] {
   const { v, huit } = lireLaRegle(p, tranche);
   if (aUnKit(p, tranche)) return huit;
-  return huit.map((m) => ({ ...m, fils: [...m.fils, ...rattrapages(v, m.nom, m)] }));
+  const tous = huit.map((m) => rattrapages(v, m.nom, m));
+  const tout = tous.reduce((t, l) => t + Math.max(0, ...l.map((x) => x.retire)), 0);
+  const part = Math.min(1, (BUDGET * v.de('ampli.volume')) / Math.max(tout, 1e-9));
+  const dose = ({ fil, retire }: Rattrapage): Fil => {
+    if (retire === 0 || part === 1) return fil;
+    const quantite = arrondi((fil.reglages['fil.quantite'] as number) * part);
+    return { ...fil, reglages: { ...fil.reglages, 'fil.quantite': quantite } };
+  };
+  return huit.map((m, k) => ({ ...m, fils: [...m.fils, ...(tous[k] ?? []).map(dose)] }));
 }
 
 // --- La poser ---------------------------------------------------------------------------------------

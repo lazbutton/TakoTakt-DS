@@ -62,7 +62,7 @@
       {
         "source": "macro7",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 60, "fil.quantite": -31.159}
+        "reglages": {"fil.decalage": -50, "fil.maximum": 60, "fil.quantite": -8.334}
       },
       {"source": "macro8", "cible": "reverbe.melange@4", "reglages": {"fil.quantite": 40}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 24.75225}}

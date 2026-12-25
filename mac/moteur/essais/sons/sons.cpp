@@ -212,7 +212,7 @@ ESSAI(sons_ceux_de_la_ds_suivent_l_import) {
             }
             const double course = std::round(std::log(std::max(la / regle, 1e-3)) / std::log(0.75));
             if (courses[k] == 0) courses[k] = course + 1;
-            meme = course >= 0 && course <= 6 && courses[k] == course + 1 && std::fabs(regle * std::pow(0.75, course) - la) <= 0.01;
+            meme = course >= 0 && course <= 8 && courses[k] == course + 1 && std::fabs(regle * std::pow(0.75, course) - la) <= 0.01;
             poser(x.reglages, id::fil_quantite, la);
             meme = meme && pareils(x.reglages, fils[f].reglages);
         }

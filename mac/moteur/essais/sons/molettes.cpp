@@ -65,6 +65,9 @@ HuitJugees juger_les_huit(const Son& s) {
     Son sans = s;
     retirer_les_macros(sans);
     h.au_repos = reste_db(la.phrase, outils::au_repos(sans).phrase);
+    Son toutes = s;
+    for (MacroSon& m : toutes.macros) poser(m.reglages, id::macro_valeur, 100);
+    h.toutes_lu = intensite_de(jouer(toutes, phrase(s)), &h.toutes_crete) - la.lu;
     return h;
 }
 
@@ -82,6 +85,10 @@ int dire_les_huit(const Son& s, const HuitJugees& h) {
         std::printf("%s%s\n", j.fait ? "" : "  DÉFAUT : ne fait pas ce que dit son nom", j.tient ? "" : "  DÉFAUT : sort de ±3 LU, ou de 0 dB");
         defauts += (j.fait ? 0 : 1) + (j.tient ? 0 : 1);
     }
+    // Ce n'est plus le même son, mais il ne se tait pas et ne sature pas la piste.
+    const bool vit = h.toutes_lu > -12 && h.toutes_crete < 6;
+    std::printf("        les huit à fond : %+.1f LU, crête %+.1f dB%s\n", h.toutes_lu, h.toutes_crete, vit ? "" : "  DÉFAUT");
+    defauts += vit ? 0 : 1;
     if (h.au_repos > RIEN_AU_REPOS_DB) std::printf("        DÉFAUT : les huit au repos changent le son (%.0f dB)\n", h.au_repos), defauts++;
     return defauts;
 }
@@ -111,6 +118,33 @@ ESSAI(huit_chaque_son_les_porte_dans_l_ordre) {
         }
         // Les deux mots d'un son se lisent à l'écran : en anglais, sans accent ni apostrophe courbe.
         if (std::any_of(s.son.description.begin(), s.son.description.end(), [](char c) { return static_cast<unsigned char>(c) >= 128; })) non("ses mots : « " + s.son.description + " »");
+    }
+}
+
+// Ce qui garde son niveau au son quand on tourne une molette retire du volume, et s'additionne : les huit ensemble ne le
+// font jamais taire. Il lui reste un quart de son volume ; à un fût, dont le volume va au carré, la moitié.
+ESSAI(huit_ensemble_ne_font_pas_taire_un_son) {
+    for (const SonLu& s : tous()) {
+        const auto compter = [&](std::uint16_t cible, std::size_t ou, double volume, double au_plus) {
+            double tout = 0;
+            for (std::size_t k = 0; k < 8; k++) {
+                double pire = 0;
+                for (const double vers : {0.0, 100.0}) {
+                    double somme = 0;
+                    for (const FilSon& f : s.son.fils) {
+                        if (f.source != atelier::reg::source::macro1 + k || f.cible != cible || f.cible_rang != ou) continue;
+                        const double x = 0.01 * valeur_de(f.reglages, id::fil_quantite) * (vers + valeur_de(f.reglages, id::fil_decalage));
+                        const double bas = std::min(0.0, valeur_de(f.reglages, id::fil_minimum) - volume), haut = std::max(0.0, valeur_de(f.reglages, id::fil_maximum) - volume);
+                        somme += std::clamp(x, bas, haut);
+                    }
+                    pire = std::max(pire, -somme);
+                }
+                tout += pire;
+            }
+            if (tout > (au_plus + 0.001) * volume) echec(__FILE__, __LINE__, s.id + " : ses molettes ensemble retirent " + std::to_string(100 * tout / volume) + " % de son volume");
+        };
+        if (!s.son.kit()) compter(id::ampli_volume, 0, valeur_de(s.son.reglages, id::ampli_volume), 0.75);
+        for (std::size_t f = 0; f < s.son.futs.size(); f++) compter(id::fut_couleur_volume, f, valeur_de(s.son.futs[f], id::fut_couleur_volume), 0.5);
     }
 }
 

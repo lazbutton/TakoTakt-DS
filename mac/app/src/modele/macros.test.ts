@@ -70,7 +70,7 @@ const aSaCourse = (regle: readonly Fil[], usine: readonly Fil[]): Fil[] => {
     const [ici, la] = [quantite(f), quantite(usine[i])];
     const course = courses.get(molette(f)) ?? Math.round(Math.log(Math.max(la / ici, 1e-3)) / Math.log(0.75));
     courses.set(molette(f), course);
-    const juste = course >= 0 && course <= 6 && Math.abs(ici * 0.75 ** course - la) <= 0.01;
+    const juste = course >= 0 && course <= 8 && Math.abs(ici * 0.75 ** course - la) <= 0.01;
     return juste ? { ...f, reglages: { ...f.reglages, 'fil.quantite': la } } : f;
   });
 };
@@ -193,6 +193,37 @@ describe('la règle', () => {
       const p = faire(avecRetours, chargerSon(avecRetours, t, id, lire(id)));
       const nu = faire(p, { op: 'poser_son', tranche: t, son: { ...son(p, t), fils: son(p, t).fils.map((f) => (f !== null && deMacro(f) ? null : f)) } }); // prettier-ignore
       expect(deplus(nu, t), id).toBeLessThanOrEqual(ds !== '' && pousseDe === '' ? 2 : 3);
+    }
+  });
+
+  it('tournées ensemble, les huit ne font jamais taire un son : il lui reste un quart de son volume', () => {
+    /** Ce que cette molette retire du volume, au pire de ses deux bouts. */
+    const retire = (l: readonly Fil[], volume: number): number =>
+      Math.max(
+        ...[0, 100].map((bout) =>
+          l.reduce((t, { reglages: r }) => {
+            const [q, d] = [r['fil.quantite'] ?? 0, r['fil.decalage'] ?? 0] as [number, number];
+            const [bas, haut] = [r['fil.minimum'] ?? 0, r['fil.maximum'] ?? 100] as [number, number];
+            const apport = (q * (bout + d)) / 100;
+            return t - (apport > 0 ? Math.min(apport, Math.max(0, haut - volume)) : Math.max(apport, Math.min(0, bas - volume)));
+          }, 0),
+        ),
+      ); // prettier-ignore
+    for (const { id, famille } of index.filter((x) => x.famille !== 'kits')) {
+      const usine = lire(id);
+      const p = faire(avecRetours, chargerSon(avecRetours, 0, id, usine));
+      // Telles que le son d'usine les a ; et, pour une part d'entre eux, telles que l'app les poserait.
+      const cas = [p];
+      if (famille === 'solos') {
+        const nu = faire(avecRetours, chargerSon(avecRetours, 0, id, sansSesMacros(usine)));
+        cas.push(faire(nu, poserLesMacros(nu, 0) as Operation));
+      }
+      for (const q of cas) {
+        const volume = valeurDe(q, { tranche: 0, rang: 0, id: 'ampli.volume' });
+        const siens = poses(son(q, 0)).filter((f) => f.cible === 'ampli.volume' && f.source.startsWith('macro'));
+        const tout = [1, 2, 3, 4, 5, 6, 7, 8].reduce((t, k) => t + Math.max(0, retire(siens.filter((f) => f.source === `macro${k}`), volume)), 0); // prettier-ignore
+        expect(tout / volume, id).toBeLessThanOrEqual(0.751);
+      }
     }
   });
 

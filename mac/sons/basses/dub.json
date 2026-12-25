@@ -52,7 +52,6 @@
       {"source": "macro5", "cible": "vibrato.profondeur@4", "reglages": {"fil.quantite": 20}},
       {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.melange@5", "reglages": {"fil.quantite": 100}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.123}},
       {"source": "macro8", "cible": "echo.melange@2", "reglages": {"fil.quantite": 40}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 56.9869}}
     ],

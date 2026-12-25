@@ -13,11 +13,12 @@ namespace atelier::essais {
 struct HuitJugees {
     std::array<atelier::outils::Jugement, 8> molettes;
     double au_repos = -400;     // dB : ce que les huit changent au repos, sous le son
+    double toutes_lu = 0, toutes_crete = -400;  // les huit à fond, ensemble
 };
 HuitJugees juger_les_huit(const atelier::outils::Son& s);
 
 // Une ligne par molette, puis le repos. Rend le nombre de défauts : une molette muette, une qui sort le son de ses bornes,
-// des molettes qui changent le son au repos.
+// des molettes qui changent le son au repos, ou qui, toutes à fond, le font taire ou saturer la piste.
 int dire_les_huit(const atelier::outils::Son& s, const HuitJugees& h);
 
 // Ce qui reste d'un son moins un autre, sous le premier, en dB ; −400 : rien.

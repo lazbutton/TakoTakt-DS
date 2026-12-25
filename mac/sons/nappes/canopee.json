@@ -53,27 +53,19 @@
       {"source": "lfo3", "cible": "osc2.position", "reglages": {"fil.quantite": 20, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.5}},
-      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -47.672}},
-      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 22.1}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -10.5559}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 16.575}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
-      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro8", "cible": "reverbe.melange", "reglages": {"fil.quantite": 45}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 57.493, "fil.quantite": -30.596}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 57.493, "fil.quantite": -25.157}
       },
-      {
-        "source": "macro7",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 57.493, "fil.quantite": -32.441}
-      },
-      {"source": "macro8", "cible": "reverbe.melange", "reglages": {"fil.quantite": 45}}
+      {"source": "macro3", "cible": "saturation.melange@1", "reglages": {"fil.quantite": 100}}
     ],
     "dessins": {"lfo1": [[0, 0.2, 0], [0.18, 0.62, 0.3], [0.3, 0.4, 0], [0.55, 1, -0.2], [0.72, 0.55, 0], [1, 0.2, 0]]},
     "macros": [
@@ -91,6 +83,7 @@
     {
       "sorte": "reverbe",
       "reglages": {"reverbe.amorti": 35, "reverbe.coupe_bas": 180, "reverbe.duree": 2800, "reverbe.melange": 24}
-    }
+    },
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}}
   ]
 }

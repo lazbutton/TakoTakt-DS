@@ -58,7 +58,7 @@
       {
         "source": "macro4",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 32.22107, "fil.quantite": -32.423}
+        "reglages": {"fil.decalage": -50, "fil.maximum": 32.22107, "fil.quantite": -23.578}
       },
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},

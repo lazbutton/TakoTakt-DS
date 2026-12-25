@@ -145,7 +145,6 @@ struct Releve_ {
     double mono = 0, grave = 0, aigu = 0, cout = 0;
     bool jugees = false;
     essais::HuitJugees huit;
-    double toutes_lu = 0, toutes_crete = 0;     // les huit à fond, ensemble
 };
 
 // Le coût : quatre notes tenues, moteur et effets compris, en part d'un cœur (le temps de calcul, pas l'horloge).
@@ -178,9 +177,6 @@ Releve_ relever_tout(const Son& s) {
     r.cout = cout_de(s);
     r.jugees = true;
     r.huit = essais::juger_les_huit(s);
-    Son x = s;
-    for (MacroSon& m : x.macros) poser(m.reglages, id::macro_valeur, 100);
-    r.toutes_lu = intensite_de(jouer(x, phrase(s)), &r.toutes_crete) - intensite_de(ph);
     return r;
 }
 
@@ -269,12 +265,7 @@ BANC(s32_nappes_claviers_cloches) {
                     r.grave, r.aigu, r.cout);
         std::printf("      attaque %.0f ms, durée %.0f, brillance %.0f Hz, largeur %.0f %%, %.1f LUFS, crête %.1f dB ; %s ; %s\n", r.m.attaque, r.m.duree, r.m.brillance, r.m.largeur, r.m.intensite, r.m.crete, avec.c_str(),
                     proche.empty() ? "pas dans l'index" : (proche + " à " + std::to_string(distance).substr(0, 5)).c_str());
-        // Les huit à fond : ce n'est plus le même son, mais il ne se tait pas et ne sature pas la piste.
-        if (r.jugees) {
-            const bool vit = r.toutes_lu > -12 && r.toutes_crete < 6;
-            std::printf("      les huit molettes à fond : %+.1f LU, crête %.1f dB%s\n", r.toutes_lu, r.toutes_crete, vit ? "" : "  DÉFAUT");
-            defauts += (vit ? 0 : 1) + essais::dire_les_huit(s, r.huit);
-        }
+        if (r.jugees) defauts += essais::dire_les_huit(s, r.huit);
         std::snprintf(ligne, sizeof ligne,
                       "%s\n  {\"id\": \"%s\", \"attaque\": %.0f, \"duree\": %.0f, \"brillance\": %.0f, \"largeur\": %.1f, \"intensite\": %.2f, \"crete\": %.2f, \"continu\": %.1f, \"cents\": %.2f, \"harmonique\": %d, \"part\": %.1f, "
                       "\"mono\": %.2f, \"grave\": %.2f, \"aigu\": %.2f, \"cout\": %.2f, \"repos\": %.1f, \"avec\": \"%s\", \"macros\": [",
@@ -292,7 +283,7 @@ BANC(s32_nappes_claviers_cloches) {
             }
             json += "]";
         }
-        std::snprintf(ligne, sizeof ligne, "], \"toutes\": [%.2f, %.2f]}", r.toutes_lu, r.toutes_crete);
+        std::snprintf(ligne, sizeof ligne, "], \"toutes\": [%.2f, %.2f]}", r.huit.toutes_lu, r.huit.toutes_crete);
         json += ligne;
     }
     if (const char* ou = std::getenv("S32_JSON")) {

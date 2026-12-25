@@ -508,8 +508,7 @@ Pousse pousser(const Son& depart) {
     r.son.pousse_de = identifiant(depart);
     r.son.auteur = "TakoTakt";
     qualifier(r.son);
-    poser_les_huit(r.son);
-    equilibrer(r.son);
+    poser_les_huit_a_l_oreille(r.son);
     return r;
 }
 

@@ -70,8 +70,7 @@
       {"source": "macro7", "cible": "largeur.melange", "reglages": {"fil.quantite": 100}},
       {"source": "macro8", "cible": "tranche.envoi_reverbe", "reglages": {"fil.quantite": 60}},
       {"source": "macro8", "cible": "tranche.envoi_echo", "reglages": {"fil.quantite": 30}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.051}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.765}}
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.649}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},

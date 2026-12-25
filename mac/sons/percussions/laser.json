@@ -65,8 +65,7 @@
       {"source": "macro8", "cible": "tranche.envoi_echo", "reglages": {"fil.quantite": 30}},
       {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -64.625}},
       {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 14.317}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.226}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.661}}
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.408}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 100}},

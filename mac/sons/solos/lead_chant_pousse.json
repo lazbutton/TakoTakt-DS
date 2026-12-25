@@ -68,6 +68,11 @@
       {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.1953125, "fil.sens": 1}},
       {"source": "lfo1", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.1953125, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 8.228, "fil.quantite": -5.232}
+      },
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
       {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
@@ -76,14 +81,6 @@
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
-      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
-      {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 30}},
-      {
-        "source": "macro1",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 8.228, "fil.quantite": -5.232}
-      },
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.061}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
@@ -92,8 +89,10 @@
       {
         "source": "macro7",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 8.228, "fil.quantite": -4.153}
+        "reglages": {"fil.decalage": -50, "fil.maximum": 8.228, "fil.quantite": -0.967}
       },
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
+      {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 30}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.478}}
     ],
     "macros": [

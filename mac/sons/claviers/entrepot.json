@@ -65,11 +65,6 @@
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 72.505, "fil.quantite": -23.724}
       },
-      {
-        "source": "macro7",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 72.505, "fil.quantite": -32.756}
-      },
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 25.313}},
       {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 19.125}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 27.495}}

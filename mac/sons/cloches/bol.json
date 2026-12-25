@@ -72,9 +72,8 @@
       {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
       {"source": "macro8", "cible": "tranche.envoi_reverbe", "reglages": {"fil.quantite": 60}},
       {"source": "macro8", "cible": "tranche.envoi_echo", "reglages": {"fil.quantite": 30}},
-      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -27.249}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.39}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.156}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -29.799}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.718}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
@@ -83,7 +82,7 @@
       {
         "source": "macro7",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 16.578, "fil.quantite": -8.485}
+        "reglages": {"fil.decalage": -50, "fil.maximum": 16.578, "fil.quantite": -3.252}
       }
     ],
     "macros": [

@@ -2,7 +2,8 @@
 //
 //   poser_les_huit(son)    la règle : ce que mène chacune des huit, d'après ce qu'a le son. La même que celle de
 //                          macros.ts, dans l'app (le tableau : app/src/modele/LISEZMOI.md). Rien ne se rend.
-//   equilibrer(son)        le volume qui rattrape ce que chaque molette ôte ou ajoute, mesuré à ses deux bouts.
+//   equilibrer(son)        le volume qui rattrape ce que chaque molette ôte ou ajoute, mesuré à ses deux bouts ; et les huit
+//                          ensemble, à fond, n'en retirent jamais assez pour que le son se taise.
 //   recabler(son)          un son écrit à la main : ce qu'une de ses macros faisait déjà de ce rôle reste, avec sa
 //                          course ; la règle pose le reste ; il rend ce qui est perdu.
 //   juger_la_molette       ce qu'une molette change d'un bout à l'autre, et si c'est bien ce que dit son nom. Les bancs
@@ -31,6 +32,9 @@ bool suit_les_huit(const Son& s);
 // Ses macros s'en vont : leurs noms, leurs fils, et ce qu'elles dosaient (« via »).
 void retirer_les_macros(Son& s);
 void poser_les_huit(Son& s);
+// La même, molette par molette : le premier chemin qui s'entend, son volume rattrapé. Pour un son dont l'app n'aura pas à
+// retrouver les fils (les versions poussées, ceux qu'on recâble).
+void poser_les_huit_a_l_oreille(Son& s);
 
 // Une macro d'un bout à l'autre ne sort pas le son de là (la visée de S32 à S34). Decay n'y est pas : allonger un son
 // change son intensité, c'est son métier.

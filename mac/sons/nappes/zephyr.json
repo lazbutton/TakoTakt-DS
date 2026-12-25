@@ -53,7 +53,6 @@
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 36}},
       {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.7392}},
       {"source": "macro3", "cible": "saturation.melange@2", "reglages": {"fil.quantite": 100}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.677}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 34}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
