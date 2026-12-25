@@ -272,6 +272,7 @@ describe('dans l’app, avec le vrai moteur', () => {
     await choisir(c, BASSE);
     await c.attendre('fermé avec sa piste', `${q(VOLET)} === null`);
     // Du son en grand, il ne s'ouvre qu'en Expert (S213) ; le quitter le ferme.
+    await c.expert(false);
     await c.cliquer('section[data-zone="son"] .sculpter');
     expect(await c.app.page(`${q(`${TIROIR} [aria-label=${s(T.ouvrirToutes)}]`)} === null`)).toBe(true);
     await c.expert(true);
