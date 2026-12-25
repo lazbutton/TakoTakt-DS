@@ -2862,8 +2862,9 @@ outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
 outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
 outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R
 outils/maquettes_labo.py          TakoTakt Lab (build/maquettes-labo/ ; --photos :
-                       labo/maquettes/) ; et une proposition, neuf types de
-                       sampling : pas de photo, rien n'en est codé
+                       labo/maquettes/), la carte du son et les neuf types
+                       de sampling compris : pas encore codés (le plan :
+                       labo/PLAN-TYPES.md)
 outils/maquettes_iphone.py        l'app iPhone, d'après l'interface elle-même
                        (build/maquettes-iphone/) ; essais/vecteur.c écrit à
                        chaque capture la liste de dessin de l'app (liste.c)

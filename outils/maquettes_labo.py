@@ -1476,9 +1476,9 @@ def systeme():
 # phrase d'accords fait entendre. Ici on dit d'abord ce qu'on va enregistrer
 # (neuf types, en trois rangs) et tout suit ce choix : le micro, la page de la
 # prise dans SYNTH (son onglet porte le nom du type, à la place de REC), les
-# deux pages de PLAY, ce que reçoit TakoTakt DS. Rien de ceci n'est codé : ces
-# planches ont leur page sur la toile (« Les types de sampling ») et --photos ne
-# les prend pas.
+# deux pages de PLAY, ce que reçoit TakoTakt DS. Ces planches ont leur page sur la
+# toile (« Les types de sampling »), avec celles de la carte du son ; elles font
+# foi pour labo/PLAN-TYPES.md, et --photos les prend.
 
 # Trois rangs de trois : la prise jouée telle quelle, la prise devenue un instrument de synthèse, la prise devenue
 # une matière ou un geste.
@@ -2286,7 +2286,7 @@ SORTIES = {
               '3.9 S · 128 K · A 96 K PAD FOR THE DS', 'Take 4', '224 K', ('The DS cannot make the', 'grains while it plays:', 'it gets the pad.'), 'cloud'),
     'PAD': ('Sample', 'An endless pad, with no seam.', 'TakoTakt DS plays it like any sample,', 'through its filter and envelopes.',
             '8.0 S LOOP · 16 K · 256 K ON THE CARD', 'Take 8', '256 K', ('Made once, here. What', 'goes out is plain sound:', 'the DS plays it.'), None),
-    'TAPE': ('Tape', 'The take, as it is.', 'In TakoTakt DS a note sets its speed,', 'and the XY pad of Live scrubs it.',
+    'TAPE': ('Tape', 'The take, as it is.', 'In TakoTakt DS a note sets its speed:', 'low keys slow it, high keys rush it.',
              '2.6 S · 16 K · 86 K ON THE CARD', 'Take 9', '86 K', ('Nothing to compute: the', 'DS plays a tape as well', 'as the iPhone does.'), 'tape'),
 }
 
@@ -2298,6 +2298,83 @@ def export_type(ty):
     b += t(8, 124, 'c', SECOND, poids) + bouton(188, 140, 60, 20, 'SAVE', primaire=True)
     h = haut(nom, vue_type(ty), lire('FORM', mot_, '', notes), forme='sample', taille=taille, modifie=True, etiquette=etiquette)
     return ecran(h, bas('EXPORT', RAIL_EXPORT, 0, b), f'{ty.capitalize()} · Export · what TakoTakt DS gets')
+
+
+# LA CARTE : tous les rails à la fois (SELECT), et B qui ramène d'où l'on vient
+
+def case_carte(x, y, w, nom, etat=None, ici=False, croix=False, retour=False):
+    """Une case de la carte : le mot d'une page, écrit comme dans un rail. etat : 'on' (un module de PUSH allumé),
+    'non' (ce que cette machine ne calcule pas). ici : la page où l'on est ; croix : la case que tient la croix ;
+    retour : la page où mène B."""
+    col = BLANC if (croix or ici) else (MARQUE if etat == 'non' else TEXTE)
+    inner = P.tx_c(0, 8 + CAP['c'], w, 'c', col, nom)
+    if etat == 'on':
+        inner += P.rect(w / 2 - 1.5, 2, 3, 3, BLANC)
+    if ici:
+        inner += P.rect(w / 2 - 10, 19, 20, 2, BLANC)
+    if retour:
+        inner += P.rect(w / 2 - 10, 19, 20, 2, MARQUE)
+    if croix:
+        inner += cadre(1, 0, w - 2, 22, BLANC, 2)
+    return btn(x, y, w, 22, inner, nom.capitalize(), croix)
+
+
+def carte_son(source, jeu, ici, croix, retour=None, allumes=(), absents=()):
+    """L'écran du bas quand la carte est ouverte : chaque lieu et toutes ses pages, à la place du rail, de la page et
+    de la barre. La seconde rangée de SYNTH est celle de la source. ici, croix, retour : (rangée, mot)."""
+    def rangee(cle, y, noms, x0=8, w=None):
+        if w is None and len(noms) > 5:     # six mots : chacun sa largeur, le même vide entre eux
+            marge = (240 - sum(6.2 * len(n) for n in noms)) / len(noms)
+            largeurs = [6.2 * len(n) + marge for n in noms]
+        else:
+            largeurs = [w or 48] * len(noms)
+        out, x = '', x0
+        for nom, larg in zip(noms, largeurs):
+            etat = 'on' if (cle == 'PUSH' and nom in allumes) else ('non' if (cle, nom) in absents else None)
+            out += case_carte(x, y, larg, nom, etat, (cle, nom) == ici, (cle, nom) == croix, (cle, nom) == retour)
+            x += larg
+        return out
+
+    def lieu(nom, y, x=8, fin=248):
+        de = x + 6.2 * len(nom) + 6
+        return t(x, y, 'c', SECOND, nom) + hl(de, y + 3, fin - de)
+
+    s = t(8, 8, 'c', BLANC, 'MAP') + td(248, 8, 'c', SECOND, 'B CLOSES') + hl(0, 22, L)
+    s += lieu('SOUND', 27) + rangee('SOUND', 36, ['LIBRARY', 'CARD', 'HISTORY', 'NEW', 'IMPORT'])
+    s += lieu('SYNTH', 62) + rangee('SOURCE', 71, source) + rangee('SYNTH', 93, ['MIX', 'FILTER', 'ENV', 'LFO', 'AMP'])
+    s += lieu('PUSH', 119) + rangee('PUSH', 128, PUSH + ['GRAIN'])
+    s += lieu('PLAY', 154, fin=96) + rangee('PLAY', 163, jeu, w=44)
+    s += lieu('EXPORT', 154, x=116) + rangee('EXPORT', 163, RAIL_EXPORT, x0=116, w=44)
+    return s
+
+
+PAGES_KIT = ['KIT', 'TAKES', 'CUTS', 'TOOLS']
+
+
+def carte_ouverte():
+    b = carte_son(PAGES_KIT, RAIL_JEU['KIT'], ici=('SYNTH', 'FILTER'), croix=('SYNTH', 'FILTER'), retour=('PLAY', 'PADS'),
+                  allumes=('SPACE',))
+    h = haut('Take 2', vue_coups('THE KIT · 6 HITS', prise_kit(), 'C1 – F1', COUPS),
+             lire('MAP', 'Filter', 'SYNTH', ('You are here. Touch a', 'page, or move with the', 'cross and press A.')),
+             module=2, allumes=('SPACE',), forme='sample', taille='78 K', modifie=True, etiquette='kit')
+    return ecran(h, b, 'Map · every page of the sound, one touch away')
+
+
+def carte_cachees():
+    b = carte_son(PAGES_KIT, RAIL_JEU['KIT'], ici=('SYNTH', 'FILTER'), croix=('SOURCE', 'TOOLS'), retour=('PLAY', 'PADS'),
+                  allumes=('SPACE',))
+    h = haut('Take 2', vue_coups('THE KIT · 6 HITS', prise_kit(), 'C1 – F1', COUPS),
+             lire('MAP', 'Tools', 'SYNTH', ('Stretch, pitch, clean:', 'they rewrite the take.', 'HISTORY undoes them.')),
+             module=2, allumes=('SPACE',), forme='sample', taille='78 K', modifie=True, etiquette='kit')
+    return ecran(h, b, 'Map · the pages that were hidden')
+
+
+def carte_retour():
+    b = carte_son(['OSC'], RAIL_PLAY, ici=('PLAY', 'KEYS'), croix=('PLAY', 'KEYS'), retour=('PUSH', 'SPACE'), allumes=ALL2)
+    h = haut(NOM, vue_niveau(),
+             lire('MAP', 'Keys', 'PLAY', ('B goes back to SPACE,', 'where you came from.', 'B again: back here.')),
+             module=None, allumes=ALL2, forme='sample', taille='≈ 654 K', modifie=True, niveau=0.6)
+    return ecran(h, b, 'Map · where B goes')
 
 
 # La planche de principe (à l'échelle 1, en français)
@@ -2347,8 +2424,8 @@ CARTE_TYPES = [
     ('TAPE', 'N\'importe quoi : une voix, un disque, la rue.', 'La garde telle quelle.',
      'La vitesse et le sens, le temps de lancement et d\'arrêt, le pleurage, l\'usure.',
      'TAPE : la bande sous le stylet. KEYS : la vitesse.',
-     'La prise telle quelle : une note règle sa vitesse, le XY de Live la fait défiler.', 'La lecture à l\'envers.',
-     'La bande sous le stylet, le lancement et l\'arrêt, le défilement dans Live.'),
+     'La prise telle quelle : une note règle sa vitesse.', 'La lecture à l\'envers.',
+     'La bande sous le stylet, le lancement et l\'arrêt. À part, sur ton mot : la faire défiler au XY de Live.'),
 ]
 
 
@@ -2357,7 +2434,7 @@ def types_carte():
                       'Ici on dit d\'abord ce qu\'on va enregistrer, et tout suit ce choix : le micro, la page de la prise, ce qui joue dans PLAY, ce que reçoit TakoTakt DS.')
     idees = [('Un choix, avant la prise', 'SOUND › NEW › RECORD montre neuf types, en trois rangs : la prise jouée telle quelle, la prise devenue un instrument de synthèse, la prise devenue une matière ou un geste. Le Lab écoute ensuite la prise : s\'il entend autre chose, il le dit, sans décider.'),
              ('Une prise, neuf écoutes', 'Le type se change d\'une case, TYPE. La prise reste, chaque type garde ses réglages : la même prise devient un instrument, un kit, une corde ou un nuage, à un toucher d\'écart.'),
-             ('Plus de tour caché', 'L\'onglet de la prise porte le nom du type, sa page montre ce qui compte pour lui. Les tranches, les prises, le nuage et les outils du sampler y trouvent leur place.'),
+             ('Une carte, un retour', 'L\'onglet de la prise porte le nom du type, sa page montre ce qui compte pour lui. SELECT ouvre la carte de tout le son : chaque page y a sa case, celles du sampler comprises. B ramène à la page d\'où l\'on vient.'),
              ('PLAY suit le type', 'Deux pages par type : ce qui joue seul (START), et ce qu\'on joue à la main. La boucle d\'accords n\'est plus qu\'un choix parmi d\'autres, et RECORD garde ce qu\'on joue (YOURS).')]
     for i, (titre, texte) in enumerate(idees):
         x = 56 + i * 398
@@ -2380,6 +2457,20 @@ def types_carte():
 
 
 RANGS_TYPES = [
+    ('La carte · aller partout en deux gestes', [
+        ('Map-Open', 'Carte · toutes les pages, à un toucher', carte_ouverte),
+        ('Map-Hidden', 'Carte · les pages qui étaient cachées', carte_cachees),
+        ('Map-Back', 'Carte · où mène B', carte_retour)],
+     'LA CARTE ET LE RETOUR · aller partout en deux gestes\n'
+     '• Aujourd\'hui SELECT passe au lieu suivant, dans un seul sens, et sept pages sont cachées derrière un onglet (GRAIN, TOOLS, SLICE et TAKES derrière REC, IMPORT derrière NEW, CLOUD derrière SAMPLE).\n'
+     '• SELECT ouvre la carte : tous les rails à la fois, lieu par lieu, à la place du rail, de la page et de la barre. Chaque page y a sa case, celles qui étaient cachées comprises.\n'
+     '• On touche une case, on y est. Aux touches : la croix d\'une case à l\'autre, A y va ; SELECT de nouveau, ou L et R, sautent d\'un lieu à l\'autre ; B referme sans bouger.\n'
+     '• Ce que disent les cases : soulignée en blanc, la page où l\'on est ; soulignée en gris, celle où mène B ; un point, un module de PUSH allumé.\n'
+     '• L\'écran du haut dit la case que tient la croix : son nom, son lieu, ce qu\'on y fait.\n'
+     '• La seconde rangée de SYNTH est celle de la source : pour une prise, la page de son type et les siennes (les prises, les coupes, les outils) ; pour des oscillateurs, OSC seul. Une page ajoutée plus tard y entre seule : la carte lit la liste des pages.\n'
+     '• B ramène à la page d\'où l\'on vient, partout : un réglage, le clavier, B, le réglage, B, le clavier. Dans une question, B répond toujours non ; dans la carte, il la referme.\n'
+     '• Ce qui change pour les habitués : un appui sur SELECT ne passe plus au lieu suivant, il ouvre la carte ; SELECT, SELECT, A fait ce que faisait SELECT. La barre mène toujours à un lieu d\'un toucher.\n'
+     '• Le rail, la barre, L et R ne changent pas. START joue toujours la phrase, la carte ouverte ou non.'),
     ('Le choix · ce qu\'on va enregistrer', [
         ('Types-Choose', 'Types · le choix, avant la prise', types_choisir),
         ('Types-Heard', 'Types · ce que le Lab entend', types_entendu)],
@@ -2650,7 +2741,7 @@ def main():
         boards[f'{nom}.dc.html'] = {'x': x, 'y': 0, 'w': w, 'h': h, 'title': titre, 'page': 'systeme'}
         ordre.append(f'{nom}.dc.html')
         x += w + 80
-    # La proposition des quatre types de sampling : sa page à elle. Rien n'en est codé, --photos ne la prend pas.
+    # La carte du son et les neuf types de sampling : leur page à elle. Ses planches font foi pour labo/PLAN-TYPES.md.
     propositions = ['Types-Map']
     ecrire('Types-Map', 'Neuf types de sampling', types_carte(), 1680, HAUT_CARTE, STYLE_TOUCHES)
     boards['Types-Map.dc.html'] = {'x': 0, 'y': 0, 'w': 1680, 'h': HAUT_CARTE, 'title': 'Neuf types de sampling', 'page': 'types'}
@@ -2694,7 +2785,7 @@ def main():
     page_apercu('apercu-types.html', [p for p in apercu if p[0] in propositions])
     print(f'{len(boards)} planches dans {PROJET}, aperçu : {os.path.join(RACINE, "apercu.html")}')
     if '--photos' in sys.argv:
-        photographier([p for p in apercu if p[0] not in propositions])
+        photographier(apercu)
 
 
 if __name__ == '__main__':
