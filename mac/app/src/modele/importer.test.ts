@@ -89,7 +89,7 @@ describe('l’import écrit à la main', () => {
     expect(patchDs(p, 4)).toBeNull();
     expect(p.pistes.map((x) => x.son.nom)).toEqual(['Flûte', '', 'Chœur', '', '']);
     expect(p.pistes[4]?.ds).toMatchObject({ modele: [0, 1, 3], echo: [0, 30, 0], volume: 110, envoi: 12 });
-    expect([0, 1, 2, 3, 4].map((t) => dit(t, 0, 'piste.cote'))).toEqual(Array(5).fill('Atelier'));
+    expect([0, 1, 2, 3, 4].map((t) => v(t, 0, 'piste.cote'))).toEqual([1, 1, 1, 1, 1]);
     // C'est sa valeur par défaut : le fichier ne la dit pas.
     expect(p.pistes.map((x) => x.reglages)).toEqual([{}, {}, {}, {}, {}]);
     expect(p.origine).toMatchObject({ ds: 'a_la_main.sds', autres: { version: 6, echo_temps: 6, solo: 0 } });

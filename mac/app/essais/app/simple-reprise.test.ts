@@ -6,7 +6,7 @@
 //
 // Les écarts, piste par piste : mac/build/simple-reprise.txt.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
@@ -71,8 +71,14 @@ describe('hors ligne, sur la démo de la DS', () => {
     ) as [string, string];
     const temps = Math.floor((48_000 * 60) / 124);
     const releve = ['piste | tout le morceau (dB) | pire temps (dB) | pire octave (dB, Hz)'];
-    for (const piste of ['1 Accords', '2 Basse', '3 Arpège', '4 Mélodie', '5 Batterie', '6 Écho']) {
-      const [a, b] = [lire(join(ds, `${piste}.wav`)), lire(join(atelier, `${piste}.wav`))];
+    // Les cinq pistes et l'écho, par leur numéro : leur nom est au moteur.
+    const fichiers = readdirSync(ds)
+      .filter((f) => /^[1-6] .*\.wav$/.test(f))
+      .sort();
+    expect(fichiers).toHaveLength(6);
+    for (const fichier of fichiers) {
+      const piste = fichier.replace('.wav', '');
+      const [a, b] = [lire(join(ds, fichier)), lire(join(atelier, fichier))];
       const combien = Math.floor(Math.min(a.length, b.length) / 2 / temps);
       const tout = niveau(b, 0, combien * temps) - niveau(a, 0, combien * temps);
       let pire = 0;
@@ -172,6 +178,11 @@ describe('dans l’app, avec le vrai moteur', () => {
     await importer(c);
     const { projet } = await c.enregistrer('Export');
     await cocher(c, 'Export', true);
+    // Coché, il l'est dans la liste aussi.
+    await ouvrirLeMenu(c, 'Export');
+    expect(await c.app.page(`document.querySelector('[popover] [aria-selected=true]')?.innerText.trim()`)).toBe(O.nom);
+    await c.photo('menu');
+    await c.touche('Escape', {}, '[popover] [aria-selected=true]');
     expect((await exporter(c, 'console')).equals(readFileSync(rendre('export-ds.wav', aLaConsole(projet))))).toBe(true);
     await cocher(c, 'Export', false);
     expect((await exporter(c, 'atelier')).equals(readFileSync(rendre('export.wav', projet)))).toBe(true);
