@@ -11,7 +11,8 @@ Tout arrive en **quatre livraisons, chacune installable sur la DS et sur l'iPhon
 
 ## Où on en est (25 décembre 2026, 17 h)
 
-- **La vague 1 est lancée** (T05, T00, T01, T04, T03), sur ton « Je veux les commencer quand [la session du sampler] sera terminée ». Rien n'est encore fusionné.
+- **La livraison 1 est publiée : la carte**, version 275 (`iphone-275`, `roms-275`, depuis `5c993ec3`, le 25 décembre à 17 h 40). T05 a fini la première, en vingt-six minutes. Sa passe : les vingt et un programmes de `labo/essais` à 0 échec (`navigation` 5 757 945 vérifications, `interface` 12 096 645, `parcours` 2 670 518), `essais/deux_jeux` à 0 échec, les deux ROM sans avertissement, la ROM de charge du Lab dans melonDS sans décrochage (89 tout allumé, comme avant). Pas vérifié : rien n'a été touché sur une DS ni sur un iPhone, et l'app n'a pas été ouverte dans le simulateur.
+- **Le reste de la vague 1 tourne** (T00, T01, T04, T03), lancé sur ton « Je veux les commencer quand [la session du sampler] sera terminée ».
 - **Toutes les vagues sont autorisées** : ton « Fais toutes les vagues » du 25 décembre. Chaque lancement part dès que le précédent est fusionné, sans te redemander.
 - **La base** : `types` part de `sampler` (`44bce09e`, son plan fini, la version 263 publiée par son pilote), avec la branche du pilote : les planches, leurs 93 photos, ce plan. Les types et la carte se posent sur le Lab du sampler, pas sur celui de `main` : ils rangent ce qu'il a écrit (les prises, les tranches, le kit, le nuage, la table d'ondes, les outils).
 - **Publier** : ton « Oui, publie » du 25 décembre vaut pour les quatre livraisons, sans te redemander : la branche `types` poussée, l'app iPhone et les deux ROM en release. Rien d'autre ne se publie sans ton mot.
