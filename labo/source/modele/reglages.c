@@ -344,14 +344,17 @@ const reglage_t REGLAGES[NB_REGLAGES] =
                             "Speed: faster, higher."),
     [R_LOOP_FOLLOW + 1 ... R_WAVE - 1] = RESERVE,
     // WAVE
-    [R_WAVE_POSITION] = NOMBRE("POSITION", "TABLE POSITION", 0, 100, 0, "%", "Which cycle of the take", "the oscillator plays.",
+    [R_WAVE_POSITION] = NOMBRE("POSITION", NULL, 0, 100, 0, "%", "Which cycle of the take", "the oscillator plays.",
                                "SCAN moves it in time."),
-    [R_WAVE_SCAN] = CHOIX("SCAN", "TABLE SCAN", BALAYAGES, 0, "What travels the table:", "the envelope, the LFO", "or a loop."),
+    [R_WAVE_SCAN] = CHOIX("SCAN", NULL, BALAYAGES, 0, "What travels the table:", "the envelope, the LFO", "or a loop."),
     [R_WAVE_DEPTH] = NOMBRE("DEPTH", "SCAN DEPTH", 0, 100, 50, "%", "0 to 100 %", "How far SCAN travels", "the table."),
     [R_WAVE_RATE] = LOI("RATE", "SCAN RATE", 0, 100, 30, TX_GEO, "0.2 to 20 s", "How long one travel", "takes."),
     [R_WAVE_CYCLES] = CHOIX("CYCLES", "TABLE CYCLES", CYCLES_N, 2, "16, 32, 64 or 128", "cycles cut from the", "take."),
     [R_WAVE_SMOOTH] = CHOIX("SMOOTH", "SMOOTH CYCLES", OFF_ON, 1, "On: each cycle fades", "into the next one.", ""),
-    [R_WAVE_SMOOTH + 1 ... R_PLUCK - 1] = RESERVE,
+    // (Pas une case : ce que valaient l'enveloppe ou le LFO avant SCAN. Sa borne est loin : l'historique
+    // nomme un geste d'après ce qui y a le plus bougé.)
+    [R_WAVE_KEPT] = NOMBRE("KEPT", "BEFORE SCAN", 0, 32000, 0, "", "What SCAN gives back", "when it is Off.", ""),
+    [R_WAVE_KEPT + 1 ... R_PLUCK - 1] = RESERVE,
     // PLUCK (HIT : deux millisecondes par cran, tout le coup au bout)
     [R_PLUCK_HIT] = { "HIT", "PLUCK HIT", 1, 100, 20, 0, PLEINE, TX_COUP, "ms", NULL,
                       { "2 to 198 ms, or All", "How much of your hit", "strikes the string." } },
