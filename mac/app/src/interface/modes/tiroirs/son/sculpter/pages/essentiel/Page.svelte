@@ -1,13 +1,15 @@
 <script lang="ts">
   // L'essentiel (grille/Sculpter) : les huit macros et ce que chacune fait bouger, puis la source, le filtre,
   // l'enveloppe et la tranche, huit réglages chacun sous leur dessin. D'un kit : ses macros, sa tranche, et le
-  // chemin de ses effets et de ses fils, que le kit n'a pas dans son fil.
+  // chemin de ses effets et de ses fils, que le kit n'a pas dans son fil. Hors « Expert » (S213), c'est la seule page
+  // d'un instrument : les effets y sont, dans une rangée de plus.
   import { ecrire, FUTS, NOMBRES, reglage } from '../../../../../../../gen/registre';
   import { Bouton, nouveauGeste } from '../../../../../../composants/grille';
   import { donnerLaCouleur } from '../../../../../../ecrans/batterie/fut';
   import { courbe, enDb, frequenceDe, module_, reponse, reponseDe, TYPE } from '../../../../../../ecrans/son/filtre';
   import { enParallele, filtresDe, frequenceNote, noteTenue, oscDe } from '../../../../../../ecrans/son/piste';
   import { atelier } from '../../../../../../etat/atelier.svelte';
+  import { modes } from '../../../../../../etat/modes.svelte';
   import { regarder } from '../../../../../../etat/regarder.svelte';
   import { SCULPTER } from '../../../../../../textes/sculpter';
   import Corps from '../../Corps.svelte';
@@ -23,6 +25,7 @@
   import { choixOuNon, lire, regler, type ReglageDeRangee } from '../../reglages';
   import { niveauxDe, partDuSecond } from './equilibre';
   import Macro from './Macro.svelte';
+  import RangeeDEffets from './RangeeDEffets.svelte';
 
   const T = SCULPTER.essentiel;
   const tranche = $derived(atelier.piste);
@@ -195,16 +198,18 @@
   {#if kit}
     <Rangee nom={T.kit.tranche} note={T.kit.note} reglages={DU_KIT} />
     <Rangee nom={T.kit.futs} note={T.kit.volumes} reglages={futs} />
-    <Rangee nom={T.kit.suite} note={T.kit.ouvrir}>
-      <span class="suite">
-        <Bouton icone="droite" onclick={() => sculpter.aller('effets')}>
-          {T.kit.effets} · {SCULPTER.fil.effets(nbEffets, NOMBRES.emplacements)}
-        </Bouton>
-        <Bouton icone="droite" onclick={() => sculpter.aller('mouvement')}>
-          {T.kit.mouvement} · {SCULPTER.fil.fils(nbFils)}
-        </Bouton>
-      </span>
-    </Rangee>
+    {#if modes.expert}
+      <Rangee nom={T.kit.suite} note={T.kit.ouvrir}>
+        <span class="suite">
+          <Bouton icone="droite" onclick={() => sculpter.aller('effets')}>
+            {T.kit.effets} · {SCULPTER.fil.effets(nbEffets, NOMBRES.emplacements)}
+          </Bouton>
+          <Bouton icone="droite" onclick={() => sculpter.aller('mouvement')}>
+            {T.kit.mouvement} · {SCULPTER.fil.fils(nbFils)}
+          </Bouton>
+        </span>
+      </Rangee>
+    {/if}
   {:else}
     <Rangee nom={T.source.titre} note={T.source.note} reglages={source}>
       {#snippet ecran(l, h)}<Onde {l} {h} points={onde} {copies} etiquette={T.source.dessin} />{/snippet}
@@ -218,10 +223,16 @@
     >
       {#snippet ecran(l, h)}<Filtre {l} {h} reponse={reponseTotale} {barres} {points} mesure={sonne} />{/snippet}
     </Rangee>
-    <Rangee nom={T.enveloppe.titre} note={T.enveloppe.note} reglages={ENVELOPPE} source="env_ampli">
+    <Rangee
+      nom={T.enveloppe.titre}
+      note={T.enveloppe.note}
+      reglages={ENVELOPPE}
+      source={modes.expert ? 'env_ampli' : undefined}
+    >
       {#snippet ecran(l, h)}<Enveloppe {l} {h} prefixe="env_ampli" />{/snippet}
     </Rangee>
   {/if}
+  {#if !modes.expert}<RangeeDEffets />{/if}
 </Corps>
 
 <style>

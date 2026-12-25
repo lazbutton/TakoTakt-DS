@@ -128,7 +128,8 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   const tempo = Number(await app.page(`${q(barreTempo)}.getAttribute('aria-valuenow')`));
   expect(tempo).toBeGreaterThan(124);
 
-  // Le son en grand : chaque page, sur la Basse passée à l'Atelier, puis un fût.
+  // Le son en grand : chaque page, sur la Basse passée à l'Atelier, puis un fût. Tout cela est à Expert (S213).
+  await c.expert(true);
   await c.toucher(COMPO_SON.sculpter);
   const aLAtelier = (): Promise<unknown> =>
     app.page(
