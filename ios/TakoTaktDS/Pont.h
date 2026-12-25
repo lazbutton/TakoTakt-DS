@@ -5,7 +5,7 @@
 // boucle de source/main.c, les touches, les écrans, la carte), son.c
 // (l'horloge, le son, la mesure du processeur), reseau_iphone.c (le Wi-Fi
 // de l'iPhone et les prises UDP de la DS : la session du Mac, l'ensemble),
-// maj.c (la mise à jour de l'app).
+// maj.c (la mise à jour de l'app), coque.c (importer, partager).
 //
 // L'app a un second jeu, TakoTakt Lab, dans une bibliothèque à part (la cible
 // TakoTaktLab : ios/TakoTaktLab/, labo/source/ et le cœur compilé pour lui).
@@ -136,6 +136,17 @@ void tako_maj_trouvee(uint32_t derniere);
 void tako_maj_echec(void);
 void tako_maj_revenue(void);
 
+// Importer un son ou un dossier, partager un fichier de la carte (coque.c :
+// coque_demander de plateforme.h) : la console demande, la coque (Coque.swift)
+// fait. Les demandes sont celles de plateforme.h (COQUE_…).
+enum { TAKO_COQUE_IMPORTER = 1, TAKO_COQUE_IMPORTER_DOSSIER, TAKO_COQUE_PARTAGER };
+
+// Brancher la coque, au lancement : la fonction qui reçoit les demandes, dans
+// le fil de la console ; elle passe la main au fil principal, sans attendre.
+// « fichier » (partager : son chemin depuis takotakt/ ; sinon NULL) ne vaut
+// que le temps de l'appel : elle le recopie d'abord.
+void tako_coque_brancher(void (*demander)(int quoi, const char *fichier));
+
 // TakoTakt Lab, le second jeu : sa console (console.c, son.c et liste.c
 // compilés pour lui), comme celle de TakoTakt DS plus haut.
 #define LAB_VISIBLE __attribute__((visibility("default")))
@@ -148,13 +159,24 @@ LAB_VISIBLE uint32_t lab_ecrans(uint32_t vue, uint32_t *haut, uint32_t *bas);
 LAB_VISIBLE int lab_liste(int ecran, uint32_t *numero, tako_element_t *elements, int max, char *textes, int max_textes,
                           tako_etat_t *etat);
 LAB_VISIBLE void lab_son(float *gauche, float *droite, int trames);
+LAB_VISIBLE void lab_coque_brancher(void (*demander)(int quoi, const char *fichier));
+
+// Deux doigts sur l'écran du bas du Lab (ios/TakoTaktLab/coque_lab.c) : leur
+// milieu en pixels de la DS, leur écart sur 256 (256 à la pose, 512 deux fois
+// plus écartés) ; « tenu » faux : ils sont levés. Dire la pose avant de lever
+// le stylet du premier doigt : le Lab sait alors que ce n'est pas un toucher.
+LAB_VISIBLE void lab_pince(bool tenu, int x, int y, int echelle);
+
+// Le son sort d'un casque (et ne revient donc pas dans le micro), ou non.
+LAB_VISIBLE void lab_casque(bool branche);
 
 // Le micro du Lab (ios/TakoTaktLab/micro.c) : le Lab demande de l'ouvrir ou
 // de le fermer (dans le fil de sa console : la fonction passe la main au fil
 // principal, sans attendre), la coque (Micro.swift) lui donne ce qu'il
-// entend : mono, de −1 à 1, à la fréquence de la prise du Lab (le bus de la
-// DS divisé par 2048). L'autorisation refusée, elle le dit une fois.
-#define LAB_MICRO_FREQ 16364.2490234375
+// entend : mono, de −1 à 1, à la fréquence que dit lab_micro_freq (celle de la
+// prise du Lab : le bus de la DS divisé par 2048, ou par 1024), lue à chaque
+// ouverture. L'autorisation refusée, elle le dit une fois.
+LAB_VISIBLE double lab_micro_freq(void);
 LAB_VISIBLE void lab_micro_brancher(void (*demander)(bool ouvrir));
 LAB_VISIBLE void lab_micro_trames(const float *trames, int nb);
 LAB_VISIBLE void lab_micro_refuse(void);

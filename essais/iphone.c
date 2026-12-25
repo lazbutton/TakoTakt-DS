@@ -7,7 +7,8 @@
 // box, en vrai UDP sur le Mac : trois consoles dans trois processus, un chef,
 // un miroir et un membre ; le chef lance, les deux autres jouent avec lui, le
 // miroir montre son écran. Puis la mise à jour de l'app (maj.c), la coque
-// faite ici : ses demandes, ses réponses. Puis le processeur au maximum
+// faite ici : ses demandes, ses réponses ; et ce qu'un jeu demande à la coque
+// (coque.c : importer, partager). Puis le processeur au maximum
 // (le réglage par défaut de l'iPhone) : 32 voix, et le son calculé finement
 // (une FM aiguë : bien moins de repliement qu'au processeur normal). Enfin toute la console dans son
 // fil : le son tiré comme par le fil du son de l'iPhone, START appuyé, la
@@ -656,6 +657,41 @@ static void essai_maj(void)
     atomic_store(&maj_demandes[1], 0);
 }
 
+// Importer, partager : coque.c entre un jeu (le fil de sa console) et la
+// coque, faite ici.
+static int coque_nb, coque_quoi;
+static char coque_fichier[64];
+
+static void coque_recue(int quoi, const char *fichier)
+{
+    coque_nb++;
+    coque_quoi = quoi;
+    snprintf(coque_fichier, sizeof(coque_fichier), "%s", fichier ? fichier : "(rien)");
+}
+
+static void essai_coque(void)
+{
+    titre("la coque : importer un son, un dossier, partager un fichier");
+    VERIFIER(!coque_demander(COQUE_PRESENTE, NULL) && !coque_demander(COQUE_IMPORTER, NULL),
+             "sans coque : une demande part");
+    tako_coque_brancher(coque_recue);
+    VERIFIER(coque_demander(COQUE_PRESENTE, NULL) && coque_nb == 0, "présente : %d demandes", coque_nb);
+    VERIFIER(coque_demander(COQUE_IMPORTER, NULL) && coque_nb == 1 && coque_quoi == TAKO_COQUE_IMPORTER,
+             "importer : %d demandes, la %d", coque_nb, coque_quoi);
+    VERIFIER(coque_demander(COQUE_IMPORTER_DOSSIER, NULL) && coque_nb == 2 && coque_quoi == TAKO_COQUE_IMPORTER_DOSSIER,
+             "importer un dossier : %d demandes, la %d", coque_nb, coque_quoi);
+    VERIFIER(coque_demander(COQUE_PARTAGER, "rendus/demo.wav") && coque_nb == 3 && coque_quoi == TAKO_COQUE_PARTAGER
+                 && !strcmp(coque_fichier, "rendus/demo.wav"),
+             "partager : %d demandes, la %d, « %s »", coque_nb, coque_quoi, coque_fichier);
+    // Rien ne sort de takotakt/.
+    static const char *const refuses[] = { "", "/etc/hosts", "../reglages", "rendus/../../x.wav", "rendus/", "rendus//x.wav",
+                                           "rendus/.cache" };
+    for (size_t i = 0; i < sizeof(refuses) / sizeof(refuses[0]); i++)
+        VERIFIER(!coque_demander(COQUE_PARTAGER, refuses[i]), "partager « %s » : accepté", refuses[i]);
+    VERIFIER(!coque_demander(COQUE_PARTAGER, NULL) && !coque_demander(99, NULL) && coque_nb == 3,
+             "des demandes sans objet arrivent à la coque (%d)", coque_nb);
+}
+
 // Le processeur au maximum : 32 voix, et chaque voix calculée à deux fois la
 // fréquence. Une FM riche sur un C6 (2 093 Hz), au processeur normal puis au
 // maximum : dans le spectre de la sortie, ce qui n'est pas une harmonique de
@@ -1121,6 +1157,7 @@ int main(int argc, char **argv)
     // n'ait des fils à lui.
     essai_ensemble();
     essai_maj();
+    essai_coque();
     essai_maximum();
     essai_sample_fin();
     essai_console();
