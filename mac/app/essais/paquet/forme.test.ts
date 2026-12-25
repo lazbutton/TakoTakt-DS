@@ -203,6 +203,12 @@ describe('le paquet', () => {
     }
   });
 
+  it('porte la licence des interfaces VST3, telle quelle, à côté du moteur qui les contient', () => {
+    const licence = readFileSync(join(PUBLIER, 'Contents/Resources/moteur/LICENCE-VST3.txt'), 'utf8');
+    expect(licence).toBe(readFileSync(join(DEPOT, 'mac/moteur/tiers/vst3/LICENSE.txt'), 'utf8'));
+    expect(licence).toContain('MIT License');
+  });
+
   it('ne porte aucun chemin de la machine', () => {
     const interdits = [homedir(), DEPOT, '/opt/homebrew'];
     const trouves: string[] = [];

@@ -41,6 +41,17 @@ const apres = (nom: string): string | undefined => {
   return i < 0 ? undefined : args[i + 1];
 };
 const panne = process.env['FAUX_PANNE'];
+const UN_PLUGIN_SE_CHARGE = {
+  type: 'plugin_dit',
+  tranche: 0,
+  emplacement: 0,
+  id: '',
+  presence: 4,
+  nom: '',
+  editeur: '',
+  retard: 0,
+  pourquoi: '',
+} as const;
 
 function noter(fait: Record<string, unknown>): void {
   const ou = process.env['FAUX_JOURNAL'];
@@ -147,9 +158,10 @@ function servir(chemin: string): void {
           return;
         }
         dire({ type: 'bonjour_retour', protocole: VERSION_PROTOCOLE, moteur: VERSION, reglages: 495 }, ...arret);
+        if (panne === 'charge') dire(UN_PLUGIN_SE_CHARGE);
         return;
       case 'ping':
-        if (panne !== 'fige') dire({ type: 'pong', jeton: m.jeton });
+        if (panne !== 'fige' && panne !== 'charge') dire({ type: 'pong', jeton: m.jeton });
         return;
       case 'au_revoir':
         noter({ fait: 'au_revoir' });

@@ -1,7 +1,7 @@
 // Pour les essais : l'état qu'un moteur tire des messages, d'après messages.json, sans rien savoir du projet.
 import { reglage, SOURCE_AUCUNE, reglageDeCode } from '../../gen/registre';
 import { coder, decoder, type MessageVersMoteur } from '../../gen/protocole';
-import { BATTERIE } from '../projet';
+import { BATTERIE, versBase64 } from '../projet';
 
 /** Ce que le protocole ne dit pas du message fil : garde-t-il les réglages de la place, ou les remet-il par défaut ?
  * Les messages doivent mener au même état dans les deux cas. */
@@ -10,6 +10,7 @@ export type Variante = 'fil remis à zéro' | 'fil gardé';
 export class FauxMoteur {
   private valeurs = new Map<string, number>();
   private effets = new Map<string, number>();
+  private plugins = new Map<string, string>();
   private fils = new Map<string, string>();
   private dessins = new Map<string, string>();
   private verrous = new Map<string, number>();
@@ -52,7 +53,7 @@ export class FauxMoteur {
     switch (m.type) {
       case 'projet_debut':
         this.ds = '';
-        for (const t of [this.valeurs, this.effets, this.fils, this.dessins, this.verrous]) t.clear();
+        for (const t of [this.valeurs, this.effets, this.plugins, this.fils, this.dessins, this.verrous]) t.clear();
         break;
       case 'projet_fin':
         break;
@@ -64,9 +65,21 @@ export class FauxMoteur {
         break;
       case 'effet':
         this.oublier(`${m.tranche}/${m.emplacement}/effet/`);
+        this.plugins.delete(`${m.tranche}/${m.emplacement}`);
         if (m.sorte === 0) this.effets.delete(`${m.tranche}/${m.emplacement}`);
         else this.effets.set(`${m.tranche}/${m.emplacement}`, m.sorte);
         break;
+      case 'plugin':
+      case 'plugin_etat': {
+        const place = `${m.tranche}/${m.emplacement}`;
+        const id = this.plugins.get(place)?.slice(0, 32);
+        if (this.effets.get(place) !== reglage('plugin.melange').codeModule)
+          throw new Error(`${place} : pas un plugin`);
+        if (m.type === 'plugin') this.plugins.set(place, `${m.id} `);
+        else if (id === undefined) throw new Error(`${place} : un état avant son plugin`);
+        else this.plugins.set(place, `${id} ${versBase64(m.etat)}`);
+        break;
+      }
       case 'effet_deplacer':
         this.deplacer(m.tranche, m.de, m.vers);
         break;
@@ -119,6 +132,7 @@ export class FauxMoteur {
   private deplacer(tranche: number, de: number, vers: number): void {
     const places = Array.from({ length: 8 }, (_, i) => ({
       sorte: this.effets.get(`${tranche}/${i}`),
+      plugin: this.plugins.get(`${tranche}/${i}`),
       valeurs: [...this.valeurs].filter(([cle]) => cle.startsWith(`${tranche}/${i}/effet/`)),
     }));
     const [pris] = places.splice(de, 1);
@@ -127,6 +141,8 @@ export class FauxMoteur {
     places.forEach((p, i) => {
       if (p.sorte === undefined) this.effets.delete(`${tranche}/${i}`);
       else this.effets.set(`${tranche}/${i}`, p.sorte);
+      if (p.plugin === undefined) this.plugins.delete(`${tranche}/${i}`);
+      else this.plugins.set(`${tranche}/${i}`, p.plugin);
       for (const [cle, v] of p.valeurs) this.valeurs.set(cle.replace(/^\d+\/\d+/, `${tranche}/${i}`), v);
     });
   }
@@ -142,6 +158,7 @@ export class FauxMoteur {
       ds: this.ds,
       valeurs: vivants,
       effets: trie(this.effets),
+      plugins: trie(this.plugins),
       fils: trie(this.fils),
       dessins: trie(this.dessins),
       verrous: trie(this.verrous),

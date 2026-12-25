@@ -17,7 +17,9 @@
   import { COMMANDES, type CommandeMenu } from '../../textes/menus';
   import { REGLAGES as T } from '../../textes/reglages';
   import { REGLAGES_GRILLE } from '../../textes/reglages-grille';
+  import { SIMPLE_PLUGINS } from '../../textes/simple-plugins';
   import Claviers from './Claviers.svelte';
+  import Plugins from './Plugins.svelte';
   import Son from './Son.svelte';
 
   // « pour » : { page: 'claviers' }. Demandée pendant qu'elle est ouverte (« À propos » du menu), la page change aussi.
@@ -27,6 +29,8 @@
       ? ONGLETS.findIndex((o) => o === pour['page'])
       : -1;
   });
+  /** Dans l'ordre d'ONGLETS ; « Plugins » (S223) a son nom à lui. */
+  const NOMS = [...T.onglets.slice(0, 2), SIMPLE_PLUGINS.page.onglet, ...T.onglets.slice(2)];
   let choisie = $derived(demandee >= 0 ? demandee : derniere);
   const page = $derived(ONGLETS[choisie] ?? 'son');
   $effect(() => void (derniere = choisie));
@@ -51,7 +55,7 @@
       hauteur={34}
       corps={13}
       etiquette={T.titre}
-      noms={T.onglets}
+      noms={NOMS}
       choisi={choisie}
       choisir={(rang) => (choisie = rang)}
     />
@@ -64,6 +68,8 @@
       <Son />
     {:else if page === 'claviers'}
       <Claviers />
+    {:else if page === 'plugins'}
+      <Plugins />
     {:else if page === 'raccourcis'}
       <div class="colonnes">
         <section>

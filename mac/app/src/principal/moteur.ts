@@ -32,6 +32,11 @@ export interface Cadence {
   muet: number;
   /** Tant de pings sans rien recevoir : il est tué. */
   tue: number;
+  /** Pendant qu'un plugin se charge ou que sa fenêtre s'ouvre, tant de pings sans rien recevoir avant de le tuer : une
+   * licence se demande, un gros plugin prend son temps, et le moteur ne peut rien répondre. */
+  tuePlugin: number;
+  /** Et tant de pings répondus sans que ce plugin ait fini, avant de n'en plus tenir compte. */
+  attentePlugin: number;
   /** Tant de millisecondes pour se lancer et dire bonjour. */
   depart: number;
   /** L'attente avant chaque relance ; quand il n'y en a plus, l'app renonce. */
@@ -46,6 +51,8 @@ export const CADENCE: Cadence = {
   ping: 500,
   muet: 4,
   tue: 20,
+  tuePlugin: 240,
+  attentePlugin: 600,
   depart: 15_000,
   relances: [0, 250, 1000, 2000, 4000],
   stable: 20,
@@ -88,6 +95,8 @@ interface Lancement {
   silence: number;
   /** Les pings auxquels il a répondu. */
   reponses: number;
+  /** Il a dit qu'un plugin l'occupait : les pings répondus qu'on lui accorde encore ; 0 : rien ne l'occupe. */
+  plugin: number;
   minuteries: NodeJS.Timeout[];
   /** La fin de ce qu'il a écrit sur sa sortie d'erreur. */
   dit: string;
@@ -189,6 +198,7 @@ export class Moteur {
       bonjour: null,
       silence: 0,
       reponses: 0,
+      plugin: 0,
       minuteries: [],
       dit: '',
     };
@@ -257,7 +267,11 @@ export class Moteur {
       return;
     }
     if (this.courant.etat === 'muet') this.direPret(l);
+    // Il le dit juste avant de s'y mettre, chaque fois, puis dit ce qu'il en est (moteur/src/plugins/LISEZMOI.md).
+    if (m.type === 'plugin_dit') l.plugin = m.presence === 4 ? this.cadence.attentePlugin : 0;
+    else if (m.type === 'plugin_fenetre') l.plugin = m.etat === 2 ? this.cadence.attentePlugin : 0;
     if (m.type === 'pong') {
+      if (l.plugin > 0) l.plugin--;
       if (++l.reponses === this.cadence.stable) {
         // Il tient : ce qui est arrivé au précédent est loin.
         this.relances = 0;
@@ -276,7 +290,7 @@ export class Moteur {
   }
 
   private surveiller(l: Lancement): void {
-    if (l.silence >= this.cadence.tue) {
+    if (l.silence >= (l.plugin > 0 ? this.cadence.tuePlugin : this.cadence.tue)) {
       this.tomber(l, 'muet', `${l.silence} pings without an answer`);
       return;
     }

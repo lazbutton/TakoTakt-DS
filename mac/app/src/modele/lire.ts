@@ -12,6 +12,7 @@ import {
   parTranche,
   PAS_VIDE,
   pisteVide,
+  PLUGIN,
   POINTS_MAX,
   TRANCHES_DE_PISTE,
   VIDE,
@@ -24,18 +25,20 @@ import {
   type Origine,
   type Pas,
   type Piste,
+  type PluginPose,
   type Projet,
   type Reglages,
   type Son,
 } from './projet';
 
 export const FORMAT = 'takotakt-atelier';
-export const VERSION_PROJET = 3;
+export const VERSION_PROJET = 4;
 /** Ce qu'écrit un projet, selon ce qu'il porte (versionDe, ecrire.ts) : la 3 ne dit de plus que les kits d'une autre piste
- * que la batterie. */
+ * que la batterie, la 4 que les plugins. */
 export const VERSION_SANS_KIT_DE_PLUS = 2;
 export const VERSION_DES_KITS = 3;
-/** Bien plus qu'un projet plein, qui tient dans un mégaoctet ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
+export const VERSION_DES_PLUGINS = 4;
+/** Bien plus qu'un projet plein, qui tient dans un mégaoctet, états des plugins à part (ETATS_MAX, projet.ts) ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
  * exprès prendrait des gigaoctets à la page, et le projet ouvert partirait avec elle. */
 export const TAILLE_MAX = 8 * 1024 * 1024;
 const PROFONDEUR_MAX = 64;
@@ -152,10 +155,32 @@ function lireNomme(v: Json, ou: string): Nomme {
   };
 }
 
+/** L'identifiant d'une classe VST3, tel que l'écrit le moteur. */
+export const estUnIdDePlugin = (id: string): boolean => /^[0-9A-F]{32}$/.test(id);
+
+function lirePlugin(v: Json | undefined, ou: string): PluginPose {
+  const o = objet(v, ou);
+  const id = texte(o.id, `${ou}.id`);
+  if (!estUnIdDePlugin(id)) return refuser(`${ou}.id`, 'the plugin has no valid identity');
+  const etat = texte(o.etat, `${ou}.etat`);
+  if (!estBase64(etat)) return refuser(`${ou}.etat`, 'the plugin settings kept here are damaged');
+  const nom = texte(o.nom, `${ou}.nom`);
+  const editeur = texte(o.editeur, `${ou}.editeur`);
+  return { id, nom, editeur, etat, ...autres(o, ['id', 'nom', 'editeur', 'etat']) };
+}
+
 export function lireEffet(v: Json, ou: string): Effet {
   const o = objet(v, ou);
   const sorte = texte(o.sorte, `${ou}.sorte`);
   if (sorte === '') return refuser(`${ou}.sorte`, 'the effect has no type');
+  if (sorte === PLUGIN) {
+    return {
+      sorte,
+      reglages: lireReglages(o.reglages, `${ou}.reglages`),
+      plugin: lirePlugin(o.plugin, `${ou}.plugin`),
+      ...autres(o, ['sorte', 'reglages', 'plugin']),
+    };
+  }
   return { sorte, reglages: lireReglages(o.reglages, `${ou}.reglages`), ...autres(o, ['sorte', 'reglages']) };
 }
 
@@ -292,6 +317,15 @@ export function estSds(base64: string): boolean {
   }
 }
 
+function estBase64(texte: string): boolean {
+  try {
+    deBase64(texte);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Le contenu d'un fichier de la version en cours. */
 export function lireContenu(o: Objet): Projet {
   const morceau = objet(o.morceau, 'morceau');
@@ -342,10 +376,14 @@ function versLa2(f: Objet): Objet {
  * porter des fûts, ce qu'aucun fichier de la 2 ne dit. */
 const versLa3: Migration = (f) => f;
 
+/** De 3 à 4 : rien à traduire non plus. La 4 dit seulement qu'un emplacement peut porter un plugin du Mac. */
+const versLa4: Migration = (f) => f;
+
 /** Par version de départ. */
 export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
   [1, versLa2],
   [2, versLa3],
+  [3, versLa4],
 ]);
 
 /** Amène un fichier à la version voulue, une version après l'autre. */
