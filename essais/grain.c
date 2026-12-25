@@ -7,6 +7,7 @@
 //                      les gardes, comme l'app), sans rien vérifier
 //   ./grain voir       les mesures, avec leurs chiffres
 //   ./grain present    l'anneau lu au présent, seul (quelques secondes)
+//   ./grain echo       l'écho granulaire, seul
 //
 // Le son se juge au spectre ou à l'échantillon. Les échantillons sont dans des
 // blocs de mémoire à leur taille exacte : AddressSanitizer arrête l'essai à la
@@ -1787,6 +1788,28 @@ static void mesurer_cout(void)
         jouer(SECONDE / BLOC, NULL, NULL);
         printf("  %-42s %.2f %%\n", NOMS[m], (secondes() - t) * 100);
     }
+    // L'écho seul, tel quel puis en nuage : une frappe toutes les secondes, qui y tourne.
+    sample_t coup = zone_unique(ech, 8000, 0, 1);
+    for (int m = 0; m < 4; m++)
+    {
+        static const uint8_t REGLAGES[4][4] = { { 0 }, { INTERVALLE_AIGU, 64, 83, 0 }, { INTERVALLE_DEUX, 100, 0, 0 }, { 0, 0, 5, 1 } };
+        static const char *const NOMS[] = { "l'écho d'avant", "l'écho en grains de 100 ms", "les deux octaves", "gelé, grains de 6 ms" };
+        preparer(&p);
+        synthe_echo(FREQ_ECH / 2, 100, 100);
+        synthe_fut_sample(0, &coup);
+        synthe_batterie(0, 0, (const uint8_t[NB_SONS_FUT]){ 60, 40, 60, 100 });
+        synthe_batterie_echo(0, 127);
+        synthe_echo_grain(REGLAGES[m]);
+        double t = 0;
+        for (int k = 0; k < 4; k++)
+        {
+            synthe_frappe(0, 100, 0);
+            double t0 = secondes();
+            jouer(SECONDE / BLOC, NULL, NULL);
+            t += secondes() - t0;
+        }
+        printf("  %-42s %.2f %%\n", NOMS[m], t * 25);
+    }
     // Une note qui commence : tout son nuage d'un coup.
     preparer(&p);
     synthe_sample(0, &s);
@@ -1909,6 +1932,251 @@ static void essai_present(void)
     free(memoire);
 }
 
+// L'écho granulaire (synthe_echo_grain) : une note brève, envoyée à l'écho par un
+// fût (une cloche de 200 ms à cette fréquence), et ce que rend la première
+// répétition, à l'autre bout d'un écho d'une demi-seconde.
+#define ECHO_ICI 16000
+#define COUP_ICI 6400
+
+static int16_t *echo_coup(double f, uint32_t trames)
+{
+    int16_t *e = malloc(trames * sizeof(int16_t));
+    for (uint32_t i = 0; i < trames; i++)
+        e[i] = (int16_t)lround(12000 * sin(2 * M_PI * f * i / FREQ) * 0.5 * (1 - cos(2 * M_PI * i / trames)));
+    return e;
+}
+
+static void echo_preparer(const sample_t *s, int retour)
+{
+    patch_t p = patch_neutre();
+    preparer(&p);
+    synthe_echo(ECHO_ICI, retour, 127);
+    synthe_fut_sample(0, s);
+    synthe_batterie(0, 0, (const uint8_t[NB_SONS_FUT]){ 60, 40, 60, 100 });
+    synthe_batterie_echo(0, 127);
+    jouer(4, NULL, NULL);           // le volume et l'écho, qui glissaient
+}
+
+static void essai_echo(void)
+{
+    titre("l'écho granulaire : des zéros, une octave, le retour, le gel");
+    int16_t *ech = echo_coup(440, COUP_ICI);
+    sample_t s = zone_unique(ech, COUP_ICI, 0, 1);
+    static float g2[SECONDE * 8], d2[SECONDE * 8];
+    const int blocs = 4 * SECONDE / BLOC;
+
+    // Rien de demandé : l'écho d'avant, à l'échantillon.
+    static const uint8_t RIENS[3][4] = { { 0, 0, 0, 0 }, { 0, 127, 0, 0 }, { 0, 40, 0, 0 } };
+    echo_preparer(&s, 90);
+    synthe_frappe(0, 110, 0);
+    jouer(blocs, g2, d2);
+    for (int c = 0; c < 4; c++)
+    {
+        echo_preparer(&s, 90);
+        synthe_echo_grain(c < 3 ? RIENS[c] : NULL);
+        synthe_frappe(0, 110, 0);
+        jouer(blocs, ga, da);
+        VERIFIER(!memcmp(ga, g2, (size_t)blocs * BLOC * sizeof(float)) && !memcmp(da, d2, (size_t)blocs * BLOC * sizeof(float)),
+                 "des zéros (%d) : ce n'est plus l'écho d'avant", c);
+    }
+    // Allumé puis éteint : une fois l'écho au silence, le même encore.
+    {
+        static const uint8_t OCTAVE[4] = { INTERVALLE_AIGU, 127, 0, 0 };
+        echo_preparer(&s, 20);
+        synthe_frappe(0, 110, 0);
+        jouer(3 * SECONDE / BLOC, g2, d2);
+        echo_preparer(&s, 20);
+        synthe_echo_grain(OCTAVE);
+        synthe_frappe(0, 110, 0);
+        jouer(SECONDE / BLOC, NULL, NULL);
+        synthe_echo_grain(NULL);
+        for (int k = 0; k < 20000 && !synthe_au_repos(); k++)
+            jouer(1, NULL, NULL);
+        VERIFIER(synthe_au_repos() && !S.eg.mele, "éteint, l'écho ne finit pas");
+        jouer(4, NULL, NULL);
+        synthe_frappe(0, 110, 0);
+        jouer(3 * SECONDE / BLOC, ga, da);
+        VERIFIER(!memcmp(ga, g2, 3 * SECONDE * sizeof(float)), "éteint, l'écho garde quelque chose du nuage");
+    }
+
+    // La première répétition, à gauche : sa hauteur, sa place, son niveau.
+    static const struct { uint8_t r[4]; double f; } CAS[] = {
+        { { INTERVALLE_AUCUN, 0, 83, 0 }, 440 },   { { INTERVALLE_AIGU, 127, 0, 0 }, 880 },
+        { { INTERVALLE_GRAVE, 127, 70, 0 }, 220 }, { { INTERVALLE_QUINTE, 127, 90, 0 }, 659.26 },
+        { { INTERVALLE_QUARTE, 127, 60, 0 }, 587.33 },
+    };
+    echo_preparer(&s, 0);
+    synthe_frappe(0, 110, 0);
+    jouer(blocs, g2, d2);
+    const double sec = efficace(g2 + ECHO_ICI - 2000, COUP_ICI + 4000);
+    for (int c = 0; c < 5; c++)
+    {
+        echo_preparer(&s, 0);
+        synthe_echo_grain(CAS[c].r);
+        synthe_frappe(0, 110, 0);
+        jouer(blocs, ga, da);
+        memset(ga, 0, COUP_ICI * sizeof(float));        // le coup lui-même
+        spectre(ga);
+        double la = bande(CAS[c].f * 0.97, CAS[c].f * 1.03), tout = bande(60, 8000), origine = bande(440 * 0.97, 440 * 1.03);
+        double niveau = efficace(ga + ECHO_ICI - 2000, COUP_ICI + 4000);
+        VOIR("  intervalle %d : %.1f %% à %.0f Hz, %.2f %% à 440 ; %+.1f dB contre l'écho d'avant\n", CAS[c].r[0],
+             100 * la / tout, CAS[c].f, 100 * origine / tout, db(niveau, sec));
+        VERIFIER(la > 0.9 * tout, "intervalle %d : %.1f %% seulement à %.0f Hz", CAS[c].r[0], 100 * la / tout, CAS[c].f);
+        VERIFIER(!c || origine < 0.01 * tout, "intervalle %d : il en reste %.1f %% à 440 Hz", CAS[c].r[0], 100 * origine / tout);
+        VERIFIER(fabs(db(niveau, sec)) < 4, "intervalle %d : %+.1f dB contre l'écho d'avant", CAS[c].r[0], db(niveau, sec));
+        // Sa place : le milieu de son énergie, à un demi-grain près.
+        double e = 0, m = 0;
+        for (int i = COUP_ICI; i < blocs * BLOC; i++)
+        {
+            e += (double)ga[i] * ga[i];
+            m += (double)ga[i] * ga[i] * i;
+        }
+        m /= e;
+        VOIR("    le milieu à %.0f trames, attendu %d\n", m, ECHO_ICI + COUP_ICI / 2);
+        VERIFIER(fabs(m - (ECHO_ICI + COUP_ICI / 2)) < 1200, "intervalle %d : la répétition est à %.0f trames", CAS[c].r[0], m);
+    }
+    // La moitié des grains : les deux hauteurs. Et une répétition de plus, une octave de plus.
+    {
+        static const uint8_t MOITIE[4] = { INTERVALLE_AIGU, 64, 83, 0 }, TOUT[4] = { INTERVALLE_AIGU, 127, 83, 0 };
+        echo_preparer(&s, 0);
+        synthe_echo_grain(MOITIE);
+        synthe_frappe(0, 110, 0);
+        jouer(blocs, ga, da);
+        memset(ga, 0, COUP_ICI * sizeof(float));
+        spectre(ga);
+        double bas = bande(420, 460), haut = bande(850, 910);
+        VERIFIER(bas > 0.15 * (bas + haut) && haut > 0.15 * (bas + haut), "une part de la moitié : %.0f %% à l'octave",
+                 100 * haut / (bas + haut));
+        echo_preparer(&s, 127);
+        synthe_echo_grain(TOUT);
+        synthe_frappe(0, 110, 0);
+        jouer(blocs, ga, da);
+        memset(da, 0, (2 * ECHO_ICI - 4000) * sizeof(float));
+        memset(da + 3 * ECHO_ICI - 4000, 0, SECONDE * sizeof(float));
+        spectre(da);
+        VERIFIER(bande(1700, 1820) > 0.85 * bande(60, 8000), "la deuxième répétition n'est pas à deux octaves : %.0f %%",
+                 100 * bande(1700, 1820) / bande(60, 8000));
+    }
+
+    // Le retour au plus fort : il s'éteint, à tout réglage.
+    for (int c = 0; c < 18; c++)
+    {
+        const uint8_t r[4] = { (uint8_t)(c % 6), 64, (uint8_t)(20 + 50 * (c / 6)), 0 };
+        echo_preparer(&s, 127);
+        synthe_echo_grain(r);
+        for (int k = 0; k < 8; k++)
+        {
+            synthe_frappe(0, 127, 0);
+            jouer(4000 / BLOC, NULL, NULL);
+        }
+        jouer(2 * SECONDE / BLOC, ga, da);
+        double avant = efficace(ga, 2 * SECONDE) + efficace(da, 2 * SECONDE);
+        jouer(4 * SECONDE / BLOC, NULL, NULL);
+        jouer(2 * SECONDE / BLOC, ga, da);
+        double apres = efficace(ga, 2 * SECONDE) + efficace(da, 2 * SECONDE);
+        VOIR("  retour à 127, intervalle %d, taille %d : %.0f, puis %+.1f dB six secondes après\n", r[0], r[2], avant, db(apres, avant));
+        VERIFIER(db(apres, avant) < -1.5, "le retour ne s'éteint pas : intervalle %d, taille %d, %+.1f dB", r[0], r[2], db(apres, avant));
+    }
+
+    // Le gel : il attend qu'il y ait de quoi tenir, tient, n'écoute plus les
+    // envois, et se relâche sans claquer.
+    {
+        static const uint8_t GEL[4] = { 0, 0, 83, 1 }, SANS[4] = { 0, 0, 83, 0 };
+        int16_t *long_ = echo_coup(440, SECONDE);
+        sample_t sl = zone_unique(long_, SECONDE, 0, 1);
+        echo_preparer(&sl, 60);
+        synthe_echo_grain(GEL);
+        jouer(100, NULL, NULL);
+        VERIFIER(!S.eg.gele, "le gel tient du silence");
+        synthe_frappe(0, 110, 0);
+        jouer(2 * SECONDE / BLOC, NULL, NULL);
+        VERIFIER(S.eg.gele, "le gel ne prend pas");
+        jouer(SECONDE / BLOC, ga, da);
+        double un = efficace(ga, SECONDE);
+        for (int k = 0; k < 6; k++)
+            jouer(SECONDE / BLOC, ga, da);
+        double sept = efficace(ga, SECONDE), saut = saut_max(ga, SECONDE);
+        VOIR("  gelé : %.0f, puis %+.1f dB six secondes après ; le plus grand pas %.0f\n", un, db(sept, un), saut);
+        VERIFIER(un > 100 && fabs(db(sept, un)) < 3, "gelé, l'écho ne tient pas : %.0f puis %.0f", un, sept);
+        VERIFIER(!synthe_au_repos(), "gelé, le synthé se dit au repos");
+        const int pos = S.echo_pos;
+        synthe_frappe(0, 127, 0);
+        jouer(SECONDE / BLOC, NULL, NULL);
+        VERIFIER(S.echo_pos == pos, "gelé, l'écho s'écrit encore");
+        jouer(SECONDE / BLOC, ga, da);
+        double dernier = saut_max(ga, SECONDE);
+        synthe_echo_grain(SANS);
+        jouer(3 * SECONDE / BLOC, ga, da);
+        VOIR("  relâché : le plus grand pas %.0f, contre %.0f gelé\n", saut_max(ga, 3 * SECONDE), dernier);
+        VERIFIER(!S.eg.gele && saut_max(ga, 3 * SECONDE) < 2.5 * dernier + 20, "relâché, l'écho claque : %.0f contre %.0f",
+                 saut_max(ga, 3 * SECONDE), dernier);
+        jouer(4 * SECONDE / BLOC, NULL, NULL);
+        jouer(SECONDE / BLOC, ga, da);
+        VERIFIER(efficace(ga, SECONDE) < un / 3, "relâché, l'écho ne s'éteint pas");
+        // Le silence demandé pendant un gel : rien ne reste.
+        synthe_echo_grain(GEL);
+        synthe_frappe(0, 110, 0);
+        jouer(2 * SECONDE / BLOC, NULL, NULL);
+        synthe_silence();
+        jouer(1, ga, da);
+        VERIFIER(synthe_au_repos() && ga[BLOC - 1] == 0, "synthe_silence laisse le gel");
+        free(long_);
+    }
+
+    // Allumé et éteint sous un sinus tenu : pas de marche.
+    {
+        int16_t *tenu = faire(sinus, 4 * SECONDE, 1);
+        sample_t st = zone_unique(tenu, 4 * SECONDE, 0, 1);
+        static const uint8_t R[4] = { 0, 0, 83, 0 };
+        echo_preparer(&st, 40);
+        synthe_frappe(0, 80, 0);
+        jouer(SECONDE / BLOC, NULL, NULL);
+        jouer(SECONDE / BLOC, ga, da);
+        double calme = saut_max(ga, SECONDE);
+        synthe_echo_grain(R);
+        jouer(SECONDE / 2 / BLOC, ga, da);
+        synthe_echo_grain(NULL);
+        jouer(SECONDE / 2 / BLOC, ga + SECONDE / 2 / BLOC * BLOC, da);
+        VOIR("  allumé puis éteint : le plus grand pas %.0f, contre %.0f\n", saut_max(ga, SECONDE - 2 * BLOC), calme);
+        VERIFIER(saut_max(ga, SECONDE - 2 * BLOC) < 1.6 * calme + 20, "allumé ou éteint, l'écho claque : %.0f contre %.0f",
+                 saut_max(ga, SECONDE - 2 * BLOC), calme);
+        free(tenu);
+    }
+
+    // Au hasard, sous les gardes : les réglages, le temps, la sortie séparée, le
+    // son ailleurs, le silence ; et deux fois le même départ, le même son.
+    static float g3[2][SECONDE];
+    for (int tour = 0; tour < 2; tour++)
+    {
+        uint32_t h = 0xE21;
+        echo_preparer(&s, 127);
+        for (int k = 0; k < 6000; k++)
+        {
+            const uint32_t q = hasard_suivant(&h) >> 8;
+            if (q % 23 == 0)
+            {
+                const uint8_t r[4] = { (uint8_t)(q / 23 % 6), (uint8_t)(q / 200 % 128), (uint8_t)(q / 3000 % 128), (uint8_t)(q / 9 % 3 == 0) };
+                synthe_echo_grain(q / 7 % 5 ? r : NULL);
+            }
+            if (q % 61 == 0)
+                synthe_echo(1 + (int)(q / 61 % (ECHO_MAX - 1)), (int)(q / 5 % 128), 127);
+            if (q % 97 == 0)
+                synthe_frappe(0, 127, (int)(q / 97 % BLOC));
+            if (q % 401 == 0)
+                synthe_casque(q / 401 % 2 ? CASQUE_SEPARE : CASQUE_STEREO);
+            if (q % 1009 == 0)
+                synthe_silence();
+            if (q % 1511 == 0)
+                synthe_muet(true);
+            else if (q % 13 == 0)
+                synthe_muet(false);
+            jouer(1, g3[tour] + k * BLOC % (SECONDE - BLOC), NULL);
+        }
+    }
+    VERIFIER(!memcmp(g3[0], g3[1], sizeof(g3[0])), "le même départ ne rend pas le même écho");
+    free(ech);
+}
+
 int main(int argc, char **argv)
 {
     int graines = 3000;
@@ -1930,6 +2198,13 @@ int main(int argc, char **argv)
         printf("%d vérifications, %d échecs\n", essais, echecs);
         return echecs ? 1 : 0;
     }
+    if (argc > 1 && !strcmp(argv[1], "echo"))
+    {
+        voir = true;
+        essai_echo();
+        printf("%d vérifications, %d échecs\n", essais, echecs);
+        return echecs ? 1 : 0;
+    }
     if (argc > 1 && !strcmp(argv[1], "voir"))
         voir = true;
     else if (argc > 1)
@@ -1948,6 +2223,7 @@ int main(int argc, char **argv)
     essai_table();
     essai_synthe_hasard(graines / 10);
     essai_present();
+    essai_echo();
     printf("%d vérifications, %d échecs\n", essais, echecs);
     return echecs ? 1 : 0;
 }

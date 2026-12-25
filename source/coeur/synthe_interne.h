@@ -53,6 +53,16 @@
 #define AVEC_BEGAIEMENT 0
 #endif
 
+// L'écho granulaire (synthe_echo_grain) : ce qu'on entend de l'écho, et ce qui y
+// retourne, sort d'un nuage qui lit son tampon comme un anneau. Le Lab n'en a pas.
+#if AVEC_GRAINS && !LABO
+#define AVEC_ECHO_GRAIN 1
+#define ECHO_MELE 16384         // le nuage seul ; 0 : l'écho seul
+#define ECHO_REPRISE 256        // trames (8 ms) : la couture, quand l'écho gelé se remet à écrire
+#else
+#define AVEC_ECHO_GRAIN 0
+#endif
+
 enum { ETAPE_ARRET, ETAPE_ATTAQUE, ETAPE_DECLIN, ETAPE_MAINTIEN, ETAPE_RELACHE };
 enum { VOIX_LIBRE, VOIX_TENUE, VOIX_RELACHEE };
 enum { FORME_SCIE, FORME_CARRE, FORME_TRIANGLE, FORME_SINUS, FORME_BRUIT };
@@ -314,6 +324,21 @@ typedef struct
         int16_t anneau[BEGAIE_ANNEAU * 2];
         int16_t boucle[BEGAIE_ANNEAU * 2];      // BEGAIE_FONDU trames d'avant elle, puis elle
     } begaie;
+#endif
+#if AVEC_ECHO_GRAIN
+    // L'écho granulaire (echo_en_nuage) : ses réglages, puis ce qui avance en jouant.
+    struct
+    {
+        bool marche;            // un des quatre octets demande un nuage
+        uint8_t bloc[GRAIN_OCTETS];
+        int32_t mele;           // la part du nuage qu'on entend, sur ECHO_MELE : glisse vers tout ou rien
+        bool neuf;              // le nuage repart de rien au prochain bloc
+        bool gele;              // le tampon ne s'écrit plus, son présent est arrêté
+        int64_t ecrites;        // les trames de l'anneau, congrues à echo_pos
+        int reprise;            // les trames de couture qui restent
+        int16_t avant[2 * ECHO_REPRISE];    // d'où elle part : la fin du tampon, à rebours
+        grain_nuage_t nuage;
+    } eg;
 #endif
 } synthe_t;
 

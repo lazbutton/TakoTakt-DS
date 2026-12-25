@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "projet.h"         // EG_…
 #include "synthe_interne.h"
 
 synthe_t S;
@@ -1110,9 +1111,37 @@ static void begaiement_oublier(void)
 }
 #endif
 
+// L'écho granulaire : quatre octets (EG_… de projet.h) → le bloc d'un nuage qui
+// lit le tampon de l'écho (echo_en_nuage). Six grains se recouvrent à toute
+// taille ; ils se dispersent d'un quart de la leur, et un peu d'un côté à l'autre :
+// les répétitions s'effritent d'autant plus que les grains sont longs. Une part sans
+// intervalle ne demande rien. La taille à 0, avec un intervalle ou un gel : 100 ms.
 void synthe_echo_grain(const uint8_t *reglages)
 {
+#if AVEC_ECHO_GRAIN
+    static const uint8_t RIEN[ECHO_GRAIN_OCTETS];
+    const uint8_t *r = reglages ? reglages : RIEN;
+    S.eg.marche = r[EG_INTERVALLE] || r[EG_TAILLE] || r[EG_GEL];
+    if (!S.eg.marche)
+        return;             // (le nuage qui s'en va garde ses réglages)
+    uint8_t *b = S.eg.bloc;
+    grain_defaut(b);
+    b[G_PLACE] = 127;       // le présent ; le temps de l'écho l'en éloigne, à la trame
+    b[G_GEL] = r[EG_GEL] != 0;
+    if (r[EG_TAILLE])
+        b[G_TAILLE] = (uint8_t)borner(r[EG_TAILLE], 0, 127);
+    const double ms = grain_taille_dms(b[G_TAILLE]) / 10.0, par_seconde = 6 * 1000 / ms;
+    while (b[G_EPAIS] < 3 && par_seconde > 100 * grain_couches(b[G_EPAIS]))
+        b[G_EPAIS]++;
+    b[G_DENSITE] = (uint8_t)borner((int)lround(127 * log(par_seconde / grain_couches(b[G_EPAIS])) / log(100)), 0, 127);
+    b[G_D_PLACE] = (uint8_t)borner((int)lround(1 + 126 * log(ms / 4) / log(500)), 1, 127);
+    b[G_D_PAN] = 40;
+    b[G_INTERVALLE] = r[EG_INTERVALLE];
+    b[G_INT_PART] = (uint8_t)((borner(r[EG_PART], 0, 127) * 100 + 63) / 127);
+    grain_borner(b);
+#else
     (void)reglages;
+#endif
 }
 
 void synthe_solo(bool solo)
@@ -1948,6 +1977,12 @@ void synthe_silence(void)
     for (int f = 0; f < NB_FUTS; f++)
         S.bat_pos[f] = S.bat_long[f];
     memset(S.echo, 0, sizeof(S.echo));
+#if AVEC_ECHO_GRAIN
+    if (S.eg.gele)              // rien n'écrivait plus : il ne tient plus rien
+        S.echo_calme = ECHO_MAX;
+    S.eg.gele = false;
+    S.eg.neuf = true;
+#endif
     S.echo_lp_g = S.echo_lp_d = 0;
     S.dc_xg = S.dc_xd = S.dc_yg = S.dc_yd = 0;
 #if AVEC_BEGAIEMENT

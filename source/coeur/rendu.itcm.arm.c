@@ -15,6 +15,7 @@
 #include "synthe_interne.h"
 #if MACHINE_FORTE
 #include <math.h>       // le lecteur fin des samples
+#include <stdlib.h>
 #endif
 
 // Ce qui ne sert que rarement n'a pas à prendre la mémoire rapide du code
@@ -2078,6 +2079,125 @@ static inline __attribute__((always_inline)) void echo_bloc(const int separe, co
     S.echo_lp_d = lpd;
 }
 
+#if AVEC_ECHO_GRAIN
+// Ce que le tampon tient là où liront les grains : le gel attend qu'il y sonne
+// quelque chose depuis au moins un demi-grain, sans quoi il tiendrait du silence.
+static bool echo_a_tenir(void)
+{
+    const int demi = (int)(grain_taille_dms(S.eg.bloc[G_TAILLE]) * (HORLOGE_BUS / TOPS_PAR_TRAME) / 10000 / 2);
+    int fort = 0;
+    for (int i = 0; i < demi; i += 8)
+    {
+        const uint32_t e = S.echo[(S.echo_pos - S.echo_entendu - i) & (ECHO_MAX - 1)];
+        const int g = abs((int16_t)e), d = abs((int32_t)e >> 16);
+        fort = g > fort ? g : fort;
+        fort = d > fort ? d : fort;
+    }
+    return fort > 300;          // −40 dB
+}
+
+// L'écho granulaire, à la place d'echo_bloc : le même ping-pong, le même
+// passe-bas, le même compte des trames muettes ; ce qu'on lit du tampon passe
+// par un nuage (grain.h), qui y lit autour du temps de l'écho. D'un écho à
+// l'autre, un fondu de 16 ms. Gelé, le tampon ne s'écrit plus : les envois
+// n'y entrent plus, le nuage tient ce qu'il y a.
+static RAREMENT void echo_en_nuage(const int separe, const rampes_t *rp, int32_t *mg, int32_t *md, const int32_t *mb,
+                                   const int32_t *me)
+{
+    if (S.eg.neuf)
+    {
+        grain_partir(&S.eg.nuage, 0xEC40);
+        S.eg.ecrites = ECHO_MAX + S.echo_pos;
+        S.eg.neuf = false;
+    }
+    const bool gele = S.eg.marche && S.eg.bloc[G_GEL] && S.eg.mele == ECHO_MELE && (S.eg.gele || echo_a_tenir());
+    if (S.eg.gele && !gele)
+    {
+        for (int i = 0; i < ECHO_REPRISE; i++)
+        {
+            const uint32_t m = S.echo[(S.echo_pos - 1 - i) & (ECHO_MAX - 1)];
+            S.eg.avant[2 * i] = (int16_t)m;
+            S.eg.avant[2 * i + 1] = (int16_t)(m >> 16);
+        }
+        S.eg.reprise = ECHO_REPRISE;
+    }
+    S.eg.gele = gele;
+
+    uint8_t bloc[GRAIN_OCTETS];
+    memcpy(bloc, S.eg.bloc, sizeof(bloc));
+    bloc[G_GEL] = gele;
+    grain_entree_t e;
+    memset(&e, 0, sizeof(e));
+    e.source[0] = (grain_source_t){ .ech = (const int16_t *)S.echo, .canaux = 2, .anneau = true, .vivant = !gele,
+                                    .trames = ECHO_MAX, .vitesse = 1, .ecrites = S.eg.ecrites };
+    e.pas[0] = e.pas[1] = e.allure = 1;
+    // Le bloc qui se calcule ne s'écrira qu'après : le présent est un bloc plus tôt.
+    e.place = -(double)(S.echo_entendu - BLOC) / ECHO_MAX;
+    float ng[BLOC], nd[BLOC];
+    grain_bloc(&S.eg.nuage, bloc, &e, ng, nd);
+
+    int32_t mele = S.eg.mele, rq = rp->rq, nq = rp->nq, a = rp->a, lpg = S.echo_lp_g, lpd = S.echo_lp_d;
+    const int32_t dmele = (S.eg.marche && mele < ECHO_MELE) - (!S.eg.marche && mele > 0);
+    int dernier = -1;
+    for (int i = 0; i < BLOC; i++)
+    {
+        const uint32_t m = S.echo[(S.echo_pos + i - S.echo_entendu) & (ECHO_MAX - 1)];
+        int32_t eg = (int16_t)m, ed = (int32_t)m >> 16;
+        if (S.echo_fondu)
+        {
+            const uint32_t q = S.echo[(rp->la + i) & (ECHO_MAX - 1)];
+            const int32_t qg = (int16_t)q, qd = (int32_t)q >> 16;
+            eg = qg + (((eg - qg) * a) >> 14);
+            ed = qd + (((ed - qd) * a) >> 14);
+            a += 16384 / ECHO_FONDU;
+        }
+        const float part = (float)mele / ECHO_MELE;
+        eg = (int32_t)sat16((int32_t)((float)eg + (ng[i] - (float)eg) * part));
+        ed = (int32_t)sat16((int32_t)((float)ed + (nd[i] - (float)ed) * part));
+        mele += dmele * (ECHO_MELE / 512);
+
+        if (!gele)
+        {
+            const int32_t wg = me[i] + (ed * rq) / 32768, wd = (eg * rq) / 32768;
+            lpg += ((wg - lpg) * 5) >> 3;
+            lpd += ((wd - lpd) * 5) >> 3;
+            int32_t vg = sat16(lpg), vd = sat16(lpd);
+            if (S.eg.reprise)
+            {
+                const int k = ECHO_REPRISE - S.eg.reprise--;
+                vg = (vg * (k + 1) + S.eg.avant[2 * k] * (ECHO_REPRISE - 1 - k)) / ECHO_REPRISE;
+                vd = (vd * (k + 1) + S.eg.avant[2 * k + 1] * (ECHO_REPRISE - 1 - k)) / ECHO_REPRISE;
+            }
+            S.echo[S.echo_pos + i] = (uint16_t)vg | ((uint32_t)(uint16_t)vd << 16);
+            if ((uint32_t)(vg + 2) > 4 || (uint32_t)(vd + 2) > 4)
+                dernier = i;
+        }
+        if (separe)
+        {
+            mg[i] = ((mg[i] + md[i]) >> 1) + (((eg + ed) * nq) >> 16);
+            md[i] = mb[i];
+        }
+        else
+        {
+            mg[i] += (eg * nq) >> 15;
+            md[i] += (ed * nq) >> 15;
+        }
+        rq += rp->drq;
+        nq += rp->dnq;
+    }
+    S.eg.mele = mele;
+    S.eg.neuf = !mele;          // parti : le suivant repartira de rien
+    if (gele)
+        return;
+    S.echo_pos = (S.echo_pos + BLOC) & (ECHO_MAX - 1);
+    S.eg.ecrites += BLOC;
+    const int32_t calme = dernier < 0 ? S.echo_calme + BLOC : BLOC - 1 - dernier;
+    S.echo_calme = calme < ECHO_MAX ? calme : ECHO_MAX;
+    S.echo_lp_g = lpg;
+    S.echo_lp_d = lpd;
+}
+#endif
+
 // La saturation douce d'un bloc déjà écrit tel quel (sortir), où un niveau
 // a dépassé son seuil.
 static void adoucir(const int32_t *mg, const int32_t *md, int16_t *sortie)
@@ -2316,6 +2436,12 @@ static void repartir_du_silence(int16_t *sortie)
     S.echo_niveau_q = S.echo_niveau << 8;
     S.echo_entendu = S.echo_long;
     S.echo_fondu = 0;
+#if AVEC_ECHO_GRAIN
+    S.eg.mele = S.eg.marche ? ECHO_MELE : 0;
+    S.eg.neuf = true;
+    S.eg.gele = false;
+    S.eg.reprise = 0;
+#endif
     memset(S.sonne, 0, sizeof(S.sonne));
 #if AVEC_BEGAIEMENT
     begayer(sortie);
@@ -2691,6 +2817,15 @@ void synthe_bloc(int16_t *sortie)
     // tour du tampon au milieu d'un bloc ; la lecture, une fois par tour.
     bool contigu = !(S.echo_pos & (BLOC - 1))
                    && ((S.echo_pos - S.echo_entendu) & (ECHO_MAX - 1)) <= ECHO_MAX - BLOC;
+#if AVEC_ECHO_GRAIN
+    if (S.eg.marche || S.eg.mele)
+    {
+        echo_en_nuage(separe, &rp, mg, md, mb, me);
+        if (S.echo_fondu)
+            S.echo_fondu -= BLOC;
+    }
+    else
+#endif
     if (S.echo_fondu)
     {
         if (separe)
