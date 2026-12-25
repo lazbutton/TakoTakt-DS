@@ -24,7 +24,6 @@ import electron from 'electron';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { CADRE } from '../../src/interface/textes/cadre';
-import { FENETRE } from '../../src/interface/textes/fenetre';
 import { ecrireFichierSon, ecrireProjet, ErreurProjet, lireProjet, sonDeLaPiste, type Projet } from '../../src/modele';
 import { Hasard } from '../../src/modele/essais/hasard';
 import { abimer, Corpus } from '../unitaires/abimer';
@@ -323,7 +322,7 @@ describe('un nom qui porte du HTML', () => {
     await g.touche('Escape', {}, '[data-feuille]');
     await g.enregistrer('<b class=evade>bis');
     await g.toucher(CADRE.barre.projet('<b class=evade>bis'));
-    await g.toucher(FENETRE.barre.depart);
+    await g.toucher(CADRE.menu.nouveau);
     await g.attendre('le départ', `document.querySelector('[data-feuille="depart"] li') !== null`);
     await net('le départ');
     expect(g.app.journal()).not.toMatch(/Uncaught|TrustedHTML/);

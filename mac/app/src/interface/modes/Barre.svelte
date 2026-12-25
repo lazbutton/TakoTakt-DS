@@ -61,8 +61,8 @@
   let nom: HTMLElement | undefined = $state();
   let recents = $state.raw<Recent[] | null>(null);
   const DE_L_APP: readonly (readonly [texte: string, faire: () => unknown])[] = [
-    [T.depart, () => ouvrirLeDepart()],
-    [M.nouveau, () => atelier.nouveau()],
+    // Comme ⌘N : le départ et ses cinq cartes, jamais un morceau vide d'office (S210).
+    [M.nouveau, () => ouvrirLeDepart()],
     [M.ouvrir, () => atelier.ouvrir()],
     [M.enregistrer, () => atelier.enregistrer()],
     [M.enregistrerSous, () => atelier.enregistrerSous()],
@@ -274,7 +274,7 @@
   <Menu
     etiquette={M.nom}
     {options}
-    traits={recents.length > 0 ? [3, 5, actions.length] : [3, 5]}
+    traits={recents.length > 0 ? [2, 4, actions.length] : [2, 4]}
     choisi={original.coche ? DE_L_APP.length : -1}
     ancre={nom}
     {choisir}

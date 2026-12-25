@@ -83,13 +83,13 @@ describe('avec le vrai moteur', () => {
     await g.toucher(COMPO_PISTES.couper('Bass'));
 
     // « Annuler » (la réponse, sans une autre d'avance) : on reste au projet.
-    await menu(g, T.barre.depart);
+    await menu(g, CADRE.menu.nouveau);
     await g.app.page(`window.atelier.fichiers.recents().then(() => new Promise((ok) => setTimeout(ok, 50)))`);
     expect((await g.ou()).feuille).toBeNull();
 
     // « Abandonner » : le départ. Échap rend le projet, qui se défend de nouveau.
     await g.app.demander({ faire: 'dialogues', chemins: ['abandonner'] });
-    await menu(g, T.barre.depart);
+    await menu(g, CADRE.menu.nouveau);
     await feuille(g, 'depart');
     await g.photo('depart');
     await g.touche('Escape');
@@ -100,7 +100,7 @@ describe('avec le vrai moteur', () => {
 
     // De nouveau au départ, et cette fois un choix : aucune réponse n'attend, une question laisserait tout en place.
     await g.app.demander({ faire: 'dialogues', chemins: ['abandonner'] });
-    await menu(g, T.barre.depart);
+    await menu(g, CADRE.menu.nouveau);
     await feuille(g, 'depart');
     await g.app.page(`${q('[data-depart="empty"]')}.click()`);
     await feuille(g, null);
