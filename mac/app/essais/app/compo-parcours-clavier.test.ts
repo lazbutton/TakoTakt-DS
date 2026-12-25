@@ -20,6 +20,7 @@ import { JOUER } from '../../src/interface/textes/jouer';
 import { MIXER } from '../../src/interface/textes/mixer';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { lireProjet, sorteDe, valeurDe, type Projet } from '../../src/modele';
+import { HUIT_D_UN_INSTRUMENT } from '../../src/modele/huit';
 import { auDepartDeCompo, GRAND, lireWav, PORTABLE, type Compo } from './compo';
 import { ARPEGE, BASSE, BATTERIE, ECHO, laDemo, MELODIE, s, toutFermer } from './parcours';
 
@@ -150,6 +151,7 @@ describe('dans la galerie, de vraies touches', () => {
     ['Compo', '', PORTABLE],
     ['Live', `modes.aller('live')`, PORTABLE],
     ['le son en grand', `modes.ouvrirTiroir('son')`, PORTABLE],
+    ['le son en grand, en Expert', `modes.mettreExpert(true); modes.ouvrirTiroir('son')`, PORTABLE],
     ['le mixage', `modes.ouvrirTiroir('mixage')`, PORTABLE],
     ['les accords', `modes.ouvrirTiroir('accords')`, PORTABLE],
     ['les tranches d’une grande fenêtre', '', GRAND],
@@ -278,7 +280,7 @@ describe('dans l’app, avec le vrai moteur', () => {
     // Les pistes : la Basse. La grille : un pas plus loin, posé ou retiré ; copié, collé dix pas après.
     await partie(c, 'grille');
     await partie(c, 'pistes');
-    await entrer(c, COMPO_PISTES.choisir('Basse'));
+    await entrer(c, COMPO_PISTES.choisir('Bass'));
     await partie(c, 'grille');
     for (let i = 0; i < 3; i++) await c.frapper('ArrowRight');
     await c.frapper('Enter');
@@ -288,12 +290,13 @@ describe('dans l’app, avec le vrai moteur', () => {
 
     // Le son : une macro, le suivant ; Sculpter se déplie, une page, Échap rend le focus.
     await partie(c, 'son');
-    await vers(c, FENETRE.dock.macro(1, 'Brillance'));
+    await vers(c, FENETRE.dock.macro(1, HUIT_D_UN_INSTRUMENT[0]));
     await c.frapper('PageUp');
     await entrer(c, FENETRE.dock.changer);
     await c.feuille('sons-complet');
     await c.frapper('Escape');
     await c.feuille(null);
+    await c.expert(true);
     await entrer(c, COMPO_SON.sculpter);
     await tiroir(c, 'son');
     await entrer(c, SCULPTER.fil.etages.mouvement);
@@ -321,8 +324,8 @@ describe('dans l’app, avec le vrai moteur', () => {
     await partie(c, 'pistes');
     await entrer(c, COMPO_PISTES.mixage);
     await tiroir(c, 'mixage');
-    await entrer(c, COMPO_PISTES.couper('Arpège'));
-    await vers(c, MIXER.tranche.fader('Écho'));
+    await entrer(c, COMPO_PISTES.couper('Arp'));
+    await vers(c, MIXER.tranche.fader('Echo'));
     await c.frapper('PageDown');
     await c.frapper(' ');
     await c.attendre('la lecture', 'window.ici?.lecture === 1');

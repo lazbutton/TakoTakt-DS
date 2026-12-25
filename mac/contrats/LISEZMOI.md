@@ -18,7 +18,7 @@ Trois contrats, écrits une fois ici ; le C++ et le TypeScript en sont **fabriqu
 ## Un réglage
 
 ```json
-{"n": 2, "id": "coupure", "nom": "Coupure", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000,
+{"n": 2, "id": "coupure", "nom": "Cutoff", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000,
  "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "se_module": true, "se_verrouille": true}
 ```
 
@@ -27,16 +27,17 @@ Trois contrats, écrits une fois ici ; le C++ et le TypeScript en sont **fabriqu
 - Un module à plusieurs exemplaires (`osc1`, `osc2`, `osc3`) s'écrit une fois, avec ses `instances` ; `defauts` donne une valeur par défaut propre à l'une.
 - `genre` : `continu`, `entier`, `choix` (la valeur est le rang du choix ; on n'ajoute qu'à la fin) ou `bascule` (0 ou 1).
 - **Sa valeur est dans son unité** (Hz, ms, dB, %, demi-tons…), partout : dans un projet, dans le protocole, dans le moteur. `courbe` dit seulement où elle tombe sur la jauge, de 0 à 1 : `lin`, `exp` (avec un `plancher` si le minimum est 0 : la jauge part du plancher, et vaut 0 tout en bas), `puis` (avec `exposant`), `points` (des paires place, valeur).
-- `ecriture` : comment elle s'écrit. `nombre` (par défaut : deux chiffres sous 1, un sous 10, aucun au-delà, ou `decimales`), `frequence` (Hz puis kHz), `duree` (ms puis s), `pano` (G 12, 0, D 30), `note` (C3 = 60, comme la DS), `fraction` (6/16, avec `diviseur`), `fois` (×3), `etapes` (A–É, avec `etapes`). `signe` met un + ; `texte_min` remplace le minimum (« Non », « −∞ »), `texte_max` le maximum (« Non » : un coupe-haut à 20 kHz) ; `centre` dit d'où part la jauge.
+- `ecriture` : comment elle s'écrit. `nombre` (par défaut : deux chiffres sous 1, un sous 10, aucun au-delà, ou `decimales`), `frequence` (Hz puis kHz), `duree` (ms puis s), `pano` (L 12, 0, R 30), `note` (C3 = 60, comme la DS), `fraction` (6/16, avec `diviseur`), `fois` (×3), `etapes` (A–E, avec `etapes`). `signe` met un + ; `texte_min` remplace le minimum (« Off », « −∞ »), `texte_max` le maximum (« Off » : un coupe-haut à 20 kHz) ; `centre` dit d'où part la jauge.
+- **L'écran parle anglais** : `nom`, `nom_long`, `note`, `choix`, `etapes`, `texte_min` et `texte_max` se disent en anglais, les nombres prennent le point. `unite` reste celle du contrat (elle est figée) ; le code fabriqué écrit `st` pour `dt`, `voices` pour `voix`, `bars` pour `mesures`, `beats` pour `temps`, `steps` pour `pas`, au singulier quand un entier vaut 1 (`UNITES_ECRITES` de `generer.py`). `app/essais/unitaires/registre-anglais.test.ts` refuse une lettre accentuée ou une virgule décimale dans ce que le registre fait lire.
 - `se_module` : un fil de modulation ou une macro peut le viser. `se_verrouille` : un pas peut le verrouiller. `se_lisse` : il glisse vers sa valeur (vrai pour tout réglage continu, sauf mention).
 - `synchro: ["synchro", "division"]` : la bascule et le réglage qui le remplacent quand il se cale sur le tempo.
-- `note` : ce qu'il faut savoir du réglage. Elle est dans le TypeScript (`reglage(id).note`). Commencée par « Sans effet », elle dit que le moteur ne le suit pas encore : sa cellule se grise et la montre. L'écrire pour l'utilisateur, donc, sans chemin de fichier.
+- `note` : ce qu'il faut savoir du réglage. Elle est dans le TypeScript (`reglage(id).note`). Commencée par « No effect », elle dit que le moteur ne le suit pas encore : sa cellule se grise et la montre. L'écrire pour l'utilisateur, donc, sans chemin de fichier.
 - `ds` : le réglage de la DS qu'il continue (`P_COUPURE`), pour l'import (S14).
 - La **façade** d'un module (ses huit cellules) : ses huit premiers réglages, ou `facade` (avec `pages` pour l'Égaliseur, dont la première cellule choisit la bande).
 
 - `famille` : celle d'un effet, sous laquelle la liste des effets le range. Un module de portée `effet` qui n'en a pas n'y paraît pas : `emplacement`, et `plugin` (S203), qui se pose en choisissant un plugin.
 
-Le code fabriqué donne, des deux côtés et pareil : `borner`, `de_norme` / `deNorme`, `vers_norme` / `versNorme`, `ecrire` (« 3,3 » et « kHz »), `adresse_valide`.
+Le code fabriqué donne, des deux côtés et pareil : `borner`, `de_norme` / `deNorme`, `vers_norme` / `versNorme`, `ecrire` (« 3.3 » et « kHz »), `adresse_valide`.
 
 ## Ajouter ou changer un réglage
 

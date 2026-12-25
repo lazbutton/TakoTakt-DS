@@ -4,19 +4,19 @@
   "modules": [
     {
       "module": "largeur",
-      "nom": "Largeur",
+      "nom": "Width",
       "portee": "effet",
       "code": 84,
-      "famille": "Espace",
+      "famille": "Space",
       "reglages": [
-        {"n": 0, "id": "largeur", "nom": "Largeur", "genre": "continu", "unite": "%", "min": 0, "max": 200, "defaut": 100, "se_module": true, "se_verrouille": true, "note": "Le volume du côté (la différence des deux côtés). Le milieu ne bouge pas : en mono, le son reste celui d’entrée."},
-        {"n": 1, "id": "pivot", "nom": "Pivot", "genre": "continu", "min": -100, "max": 100, "defaut": 0, "ecriture": "pano", "centre": 0, "se_module": true, "se_verrouille": true, "note": "Le milieu va vers un côté, l’autre en perd autant : la somme ne change pas."},
-        {"n": 2, "id": "graves", "nom": "Graves", "genre": "choix", "choix": ["Stéréo", "Mono"], "defaut": 0, "note": "Mono : plus de côté sous la fréquence « Sous » (12 dB par octave)."},
-        {"n": 3, "id": "sous", "nom": "Sous", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 120, "courbe": "exp", "ecriture": "frequence", "nom_long": "Les graves, en dessous de", "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "decalage", "nom": "Décalage", "genre": "continu", "unite": "ms", "min": 0, "max": 30, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "Fabrique un côté avec le milieu retardé, pour élargir un son mono : ajouté à gauche, retranché à droite, il s’annule en mono. Entier à partir de 1 ms."},
-        {"n": 5, "id": "phase", "nom": "Phase", "genre": "continu", "unite": "°", "min": 0, "max": 180, "defaut": 0, "note": "Tourne le côté par rapport au milieu ; à 180°, gauche et droite s’échangent. Le milieu passe alors par une chaîne de passe-tout : garder le mélange à 100 %."},
-        {"n": 6, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+        {"n": 0, "id": "largeur", "nom": "Width", "genre": "continu", "unite": "%", "min": 0, "max": 200, "defaut": 100, "se_module": true, "se_verrouille": true, "note": "Level of the side (the difference between both sides). The middle does not move: in mono, the sound stays the input."},
+        {"n": 1, "id": "pivot", "nom": "Pivot", "genre": "continu", "min": -100, "max": 100, "defaut": 0, "ecriture": "pano", "centre": 0, "se_module": true, "se_verrouille": true, "note": "The middle moves to one side, the other loses as much: the sum does not change."},
+        {"n": 2, "id": "graves", "nom": "Lows", "genre": "choix", "choix": ["Stereo", "Mono"], "defaut": 0, "note": "Mono: no side left below the “Below” frequency (12 dB per octave)."},
+        {"n": 3, "id": "sous", "nom": "Below", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 120, "courbe": "exp", "ecriture": "frequence", "nom_long": "The lows, below", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "decalage", "nom": "Offset", "genre": "continu", "unite": "ms", "min": 0, "max": 30, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "Builds a side from the delayed middle, to widen a mono sound: added on the left, taken from the right, it cancels in mono. Full from 1 ms."},
+        {"n": 5, "id": "phase", "nom": "Phase", "genre": "continu", "unite": "°", "min": 0, "max": 180, "defaut": 0, "note": "Turns the side against the middle; at 180° left and right swap. The middle then goes through an all-pass chain: keep the mix at 100%."},
+        {"n": 6, "id": "sortie", "nom": "Output", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
       ]
     }
   ]

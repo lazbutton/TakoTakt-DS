@@ -1,11 +1,14 @@
 <script lang="ts">
   // La tête de la bande : combien de pistes, ce qui se tait et « Tout rendre », ce que règlent les faders, la scène de
   // la boucle, et le mixage. En Live, les scènes sont juste au-dessus : la leur n'est pas redite.
+  // Hors Expert (S214) les faders sont des volumes : le choix ne se montre pas, et la tête ne dit leur banque que si un
+  // contrôleur l'a changée, avec de quoi revenir.
   import { Bouton, Cap, Segments } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { BANQUES } from '../../../etat/live.svelte';
   import { modes } from '../../../etat/modes.svelte';
   import { COMPO_PISTES as T } from '../../../textes/compo-pistes';
+  import { SIMPLE_BANDE as S } from '../../../textes/simple-bande';
   import { bande, PLACES } from './bande.svelte';
   import { lesTues, toutRendre } from './gestes';
   import Scene from './Scene.svelte';
@@ -29,19 +32,36 @@
     <Bouton hauteur={26} corps={11} title={T.toutRendreDit} onclick={() => toutRendre()}>{T.toutRendre}</Bouton>
   {/if}
   <span class="ressort"></span>
-  <span class="faders">
-    <span class="quoi">{T.faders}</span>
-    <Segments
-      noms={NOMS}
-      choisi={BANQUES.indexOf(bande.banque)}
-      choisir={(rang) => (bande.banque = BANQUES[rang] ?? 'volumes')}
-      etiquette={T.fadersDit}
-      hauteur={26}
-      corps={11}
-      neutre
-    />
-  </span>
-  <span class="filet"></span>
+  {#if modes.expert}
+    <span class="faders">
+      <span class="quoi">{T.faders}</span>
+      <Segments
+        noms={NOMS}
+        choisi={BANQUES.indexOf(bande.banque)}
+        choisir={(rang) => (bande.banque = BANQUES[rang] ?? 'volumes')}
+        etiquette={T.fadersDit}
+        hauteur={26}
+        corps={11}
+        neutre
+      />
+    </span>
+    <span class="filet"></span>
+  {:else if bande.banque !== 'volumes'}
+    <span class="faders" data-banque={bande.banque}>
+      <span class="quoi">{T.faders}</span>
+      <span class="banque">{T.banques[bande.banque]}</span>
+      <Bouton
+        hauteur={26}
+        corps={11}
+        title={S.volumesDit}
+        data-aide="bande-volumes"
+        onclick={() => (bande.banque = 'volumes')}
+      >
+        {S.volumes}
+      </Bouton>
+    </span>
+    <span class="filet"></span>
+  {/if}
   {#if modes.mode === 'compo'}<Scene />{/if}
   {#if deplie}
     <span class={{ replier: true, tiroir }}>
@@ -90,6 +110,11 @@
   .quoi {
     font-weight: 560;
     color: var(--legende);
+  }
+  .banque {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--citron);
   }
   .replier {
     display: flex;

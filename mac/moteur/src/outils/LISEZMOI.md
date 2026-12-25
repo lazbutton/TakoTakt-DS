@@ -5,7 +5,7 @@
 - `--ds` : la console DS seule, avec son propre séquenceur : la référence. Elle va de 8 000 à 384 000 Hz.
 - `atelier-moteur --importer <x.sds>` : le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`.
 - `atelier-moteur --demo <x.sds>` : écrit la démo de la DS.
-- `atelier-moteur --sons <mac/sons> [--fils n] [nom…]`, `--mesurer-sons <mac/sons>`, `--niveler-sons <x.json>…`, `--ecouter-sons <mac/sons> <dossier>` : la sonothèque (S30). Quand s'en servir : `mac/sons/LISEZMOI.md`.
+- `atelier-moteur --sons <mac/sons> [--fils n] [nom…]`, `--mesurer-sons <mac/sons>`, `--niveler-sons <x.json>…`, `--recabler-sons [--fils n] <x.json>…`, `--ecouter-sons <mac/sons> <dossier>` : la sonothèque (S30). Quand s'en servir : `mac/sons/LISEZMOI.md`.
 - `atelier-moteur --intensites [--fils n]` (S31) : l'intensité de sons donnés à l'entrée, sans rien écrire. Un son par ligne (son JSON sur une ligne) ; à la sortie, une ligne par son, dans le même ordre : `-23.004 -6.120` (LUFS, vraie crête en dB, avec un point), ou « illisible » et pourquoi. Code 1 si l'un d'eux l'est.
 - `atelier-moteur --plugins [dossier…]` (S203) : cherche les plugins VST3 et les écrit, un par ligne, puis ceux qui ne se sont pas présentés. Sans dossier, ceux du Mac : chacun se charge alors dans un programme à part, `atelier-moteur --sonder-plugin <x.vst3>`. À lancer **à la main** : aucun essai ne le fait sans dossier. `src/plugins/LISEZMOI.md`.
 - `atelier-apercu <x.sds> <x.png>` : **un autre programme**, à côté du moteur. Les deux écrans de la DS pour ce projet, à l'arrêt, page Pas : 512 × 780, l'écran du haut, 12 lignes noires, l'écran du bas. 0 : écrit ; 1 : projet illisible ou image pas écrite ; 2 : mal appelé.
@@ -44,7 +44,7 @@ Des octets en hexadécimal, pour ce qui ne s'allume pas par une note (un exclusi
 
 ## La sonothèque (S30)
 
-`son.*` (le fichier d'un son, `contrats/SON.md`), `json.*` (le JSON, écrit à l'octet près comme l'app), `mesurer_son.*` (jouer un son hors ligne ; ses mesures ; ce qui sépare deux sons), `fabriquer_sons.*` (les sons de la DS, leurs macros, **les règles de « Poussés »**), `sons.*` (les commandes, l'index).
+`son.*` (le fichier d'un son, `contrats/SON.md`), `json.*` (le JSON, écrit à l'octet près comme l'app), `mesurer_son.*` (jouer un son hors ligne ; ses mesures ; ce qui sépare deux sons), `huit.*` (**les huit molettes** de tous les sons, S212 : la règle, celle de `app/src/modele/macros.ts`, le volume qui la rattrape, le juge des bancs, et le recâblage d'un son écrit à la main), `fabriquer_sons.*` (les sons de la DS, **les règles de « Poussés »**), `sons.*` (les commandes, l'index).
 
 - **Un son de la DS** : `importer_son`, sa fiche (la table `FICHES`, écrite à la main), huit macros qui ne changent rien au repos, et le volume de son ampli réglé pour −23 LUFS.
 - **Un son poussé** : la règle de sa famille (`regles()`), une liste d'ingrédients dans l'ordre où ils comptent. Chacun a une pleine dose ; `pousser` garde la plus forte (1, 0,7, 0,5, 0,35, 0,25, 0,17, ou rien) qui laisse le son dans ses visées, les précédents posés. **Changer une règle, c'est changer cette liste**, puis relancer la commande.

@@ -32,7 +32,7 @@ export function facesEnveloppe(prefixe: PrefixeDeLaPage): Faces {
     devant: de(prefixe, ['delai', 'attaque', 'palier', 'declin', 'maintien', 'relache', 'courbe', 'boucle']),
     derriere: [
       `${prefixe}.courbe_attaque` as IdReglage,
-      ...(prefixe === 'env_ampli' ? de('ampli', ['volume', 'pano', 'velocite', 'molette']) : []),
+      ...(prefixe === 'env_ampli' ? de('ampli', ['volume', 'pano', 'velocite', 'molette', 'longueur']) : []),
     ],
   };
 }

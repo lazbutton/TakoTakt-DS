@@ -93,7 +93,11 @@ describe('la force d’une note', () => {
 
 describe('le morceau des maquettes', () => {
   it('est celui de donnees.json : son tempo, sa tonalité, ses trois accords, ses cinq sons', () => {
-    expect([DEMO.nom, tempo(DEMO), tonalite(DEMO)]).toEqual(['Démo', donnees.tempo, donnees.tonalite]);
+    expect([DEMO.nom, tempo(DEMO), tonalite(DEMO)]).toEqual([
+      'Démo',
+      donnees.tempo.replace(',', '.'),
+      donnees.tonalite.replace('majeur', 'major'),
+    ]);
     const tonique = valeurDe(DEMO, auMorceau('morceau.tonique'));
     let debut = 0;
     const accords = DEMO.morceau.accords.slice(0, valeurDe(DEMO, auMorceau('morceau.nb_accords'))).map((a) => {

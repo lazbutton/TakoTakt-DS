@@ -4,22 +4,22 @@
   "modules": [
     {
       "module": "echo",
-      "nom": "Écho",
+      "nom": "Echo",
       "portee": "effet",
       "code": 79,
-      "famille": "Espace",
+      "famille": "Space",
       "note": "ds : echo_niveau devient le volume du retour Écho ; le reste de l’écho de la DS se refait par croise 1 et coupe_haut 5 579 Hz (moteur/src/effets/espace/depuis_ds.h).",
       "reglages": [
-        {"n": 0, "id": "temps", "nom": "Temps", "genre": "continu", "unite": "ms", "min": 1, "max": 4000, "defaut": 250, "courbe": "exp", "ecriture": "duree", "synchro": ["synchro", "temps_pas"], "se_verrouille": true, "note": "Ramené à une trame entière : une répétition est la copie exacte de ce qui est entré. Quand il change, il glisse comme une bande (la hauteur des répétitions bouge)."},
-        {"n": 1, "id": "retour", "nom": "Retour", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "ds": "echo_retour", "se_module": true, "se_verrouille": true, "note": "Ce que chaque répétition garde de la précédente. À 100 %, la boucle tient sans fin ; un garde-fou l’arrête à +18 dB."},
-        {"n": 2, "id": "croise", "nom": "Croisé", "genre": "bascule", "defaut": 1, "note": "L’entrée (les deux côtés ensemble) va à gauche, la gauche nourrit la droite, la droite la gauche : l’écho de la DS."},
-        {"n": 3, "id": "derive", "nom": "Dérive", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "Le temps flotte, chaque côté à sa façon : ±3 ms à 100 %, jusqu’à 1,7 % de la hauteur."},
-        {"n": 4, "id": "coupe_haut", "nom": "Coupe-h.", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-haut", "se_module": true, "se_verrouille": true, "texte_max": "Non", "note": "Un pôle (6 dB par octave), dans la boucle : chaque tour en perd un peu plus. À 20 kHz : rien."},
-        {"n": 5, "id": "coupe_bas", "nom": "Coupe-b.", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas", "se_module": true, "se_verrouille": true, "texte_min": "Non", "note": "Un pôle (6 dB par octave), dans la boucle. À 20 Hz : rien."},
-        {"n": 6, "id": "efface", "nom": "S’efface", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "S’efface sous le signal", "se_module": true, "se_verrouille": true, "note": "Ce qu’on entend de l’écho baisse tant que le son d’entrée est là, et revient en 0,3 s ; la boucle, elle, continue."},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
-        {"n": 8, "id": "synchro", "nom": "Synchro", "genre": "bascule", "defaut": 1},
-        {"n": 9, "id": "temps_pas", "nom": "Temps", "genre": "entier", "min": 1, "max": 16, "defaut": 6, "ecriture": "fraction", "diviseur": 16, "nom_long": "Temps en pas", "ds": "echo_temps", "note": "Au-delà de 4 s (seize pas sous 60 BPM), le temps est divisé par deux."}
+        {"n": 0, "id": "temps", "nom": "Time", "genre": "continu", "unite": "ms", "min": 1, "max": 4000, "defaut": 250, "courbe": "exp", "ecriture": "duree", "synchro": ["synchro", "temps_pas"], "se_verrouille": true, "note": "Rounded to a whole frame: each repeat is an exact copy of what went in. When it changes, it glides like tape (the pitch of the repeats moves)."},
+        {"n": 1, "id": "retour", "nom": "Feedback", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "ds": "echo_retour", "se_module": true, "se_verrouille": true, "note": "What each repeat keeps of the one before. At 100%, the loop holds forever; a safety stops it at +18 dB."},
+        {"n": 2, "id": "croise", "nom": "Ping-pong", "genre": "bascule", "defaut": 1, "note": "The input (both sides together) goes to the left, the left feeds the right, the right feeds the left: the DS echo."},
+        {"n": 3, "id": "derive", "nom": "Drift", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "The time wanders, each side its own way: ±3 ms at 100%, up to 1.7% of pitch."},
+        {"n": 4, "id": "coupe_haut", "nom": "Hi cut", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "High cut", "se_module": true, "se_verrouille": true, "texte_max": "Off", "note": "One pole (6 dB per octave), inside the loop: each pass loses a bit more. At 20 kHz: nothing."},
+        {"n": 5, "id": "coupe_bas", "nom": "Lo cut", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Low cut", "se_module": true, "se_verrouille": true, "texte_min": "Off", "note": "One pole (6 dB per octave), inside the loop. At 20 Hz: nothing."},
+        {"n": 6, "id": "efface", "nom": "Duck", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Ducks under the signal", "se_module": true, "se_verrouille": true, "note": "What you hear of the echo drops while the input is there, and comes back in 0.3 s; the loop itself goes on."},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "synchro", "nom": "Sync", "genre": "bascule", "defaut": 1},
+        {"n": 9, "id": "temps_pas", "nom": "Time", "genre": "entier", "min": 1, "max": 16, "defaut": 6, "ecriture": "fraction", "diviseur": 16, "nom_long": "Time in steps", "ds": "echo_temps", "note": "Beyond 4 s (sixteen steps below 60 BPM), the time is halved."}
       ]
     }
   ]

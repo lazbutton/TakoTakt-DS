@@ -8,11 +8,18 @@
 // sens que tout de suite (la position, les niveaux) se jette plutôt que de s'y ajouter.
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
 #include <functional>
+#include <optional>
+#include <span>
 #include <string>
+#include <utility>
 #include <vector>
+
+#include <poll.h>
 
 #include "protocole_gen.h"
 
@@ -40,6 +47,18 @@ public:
     void surveiller(int fd, std::function<void()> lisible);
     // Le même, pour un autre descripteur (le MIDI) : les deux se surveillent ensemble.
     void surveiller_aussi(int fd, std::function<void()> lisible);
+
+    // ---- Quand le fil principal est retenu plus haut dans la pile (un plugin y fait tourner sa boucle : plugins/cocoa.h).
+    // Attendre autrement que par poll ; mêmes arguments, même résultat.
+    std::function<int(std::span<pollfd> f, int delai)> attente;
+    // Ce message change ce qui est peut-être sur la pile : il attend qu'elle se vide, et ceux d'après avec lui.
+    std::function<bool(const msg::Message& m)> attendra;
+    // Ce qu'il faut surveiller, et un tour sans attendre, depuis là-haut ; rend les millisecondes d'ici le prochain. Les pings
+    // ont leur réponse, sinon l'app nous croirait morts. « occupe » : le moteur est au milieu d'un ordre, rien d'autre ne se
+    // fait. Si l'app s'en va entre-temps et que rien ne rend la main, le moteur part sans finir.
+    std::vector<pollfd> a_surveiller(bool occupe) const;
+    int entretemps(bool occupe);
+
     // Une app est là, et elle a dit bonjour.
     bool app_la() const { return app_ >= 0 && saluee_; }
     // Envoie un message à l'app, s'il y en a une.
@@ -66,13 +85,21 @@ public:
     std::function<void(const std::vector<std::uint8_t>& trame)> temoin;
 
 private:
+    using Heure = std::chrono::steady_clock::time_point;
+    void servir_les_prises(std::span<const pollfd> f);
     void accepter();
-    void lire(const Recu& recu);
-    void traiter(const std::vector<std::uint8_t>& corps, const Recu& recu);
+    void lire();
+    void traiter(const std::vector<std::uint8_t>& corps);
+    void faire(const msg::Message& m, std::uint16_t code);
+    void faire_ce_qui_attendait();
     void ecrire();
     void lacher();
+    void retirer_la_prise();
 
     std::string chemin_, secret_, version_;
+    int fd_vie_ = -1;
+    Recu recu_;
+    Ronde ronde_;
     int ecoute_ = -1;
     int app_ = -1;
     bool liee_ = false;         // la prise est à nous : à retirer en partant
@@ -81,6 +108,9 @@ private:
     bool finie_ = false;
     msg::Decoupeur decoupeur_;
     std::vector<std::uint8_t> attente_;     // ce que l'app n'a pas encore pris
+    bool entretemps_ = false, occupe_ = false;
+    std::deque<std::pair<msg::Message, std::uint16_t>> retenus_;    // ce qui attend que la pile se vide, dans l'ordre
+    std::optional<Heure> partie_;           // l'app s'en va, et la pile n'est pas vide
     int surveille_ = -1, surveille_aussi_ = -1;
     std::function<void()> lisible_, lisible_aussi_;
 };

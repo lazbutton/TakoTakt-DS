@@ -1,6 +1,7 @@
 # lien : la prise du moteur et le protocole de son côté
 
 - `serveur.*` : la prise Unix, le secret, le bonjour, l'arrêt quand l'entrée standard se ferme. L'entrée fermée, il lit d'abord ce que l'app avait écrit dans la prise avant de partir (ses adieux aux contrôleurs, son au revoir : elle ferme l'entrée dans le même geste, et un moteur qui tarde trouve les deux ensemble), puis il finit ; l'essai : `faux_ports_les_adieux_se_lisent_meme_l_entree_deja_fermee`. N'y entre que le processus qui a lancé ce moteur (`LOCAL_PEERPID`), avec le secret, une connexion à la fois ; avant le bonjour, un kilo-octet au plus. Il n'attend jamais l'app : ce qu'elle ne lit pas reste dans une file ; la position et les niveaux se jettent plutôt que de s'y ajouter.
+  - **Quand un plugin retient le fil principal** (un bouton de sa fenêtre qu'on tient, une question qu'il pose), la prise est servie de l'intérieur de sa boucle, par `entretemps` : les pings ont leur réponse, et ce qui touche aux plugins attend dans l'ordre (`../plugins/LISEZMOI.md`, « Sa fenêtre »). Sans plugin, rien de tout cela ne sert : `servir` attend par `poll`.
 - `moteur.*` : ce que le moteur fait de chaque message (`recu`), et ce qu'il dit de lui-même (`dire`). **Apprendre un message au moteur, c'est l'ajouter à `recu`** ; le reste répond `ignore`.
 - `passage.*` : le moteur Atelier dans le fil du son. Il mêle ses pistes au son de la console, et lui passe ce que le séquenceur vient de décider pour elle.
 - `projet.*` : le projet tel que l'app l'a dit. Le moteur en tient un double, message après message, et sait le redire d'un trait ; `relire` le pose sur un moteur neuf.
@@ -82,6 +83,10 @@ Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se s
 | `plugin_etat` (20301) | Lui donne cet état, sans le recharger. Refusé : `erreur` 8, il garde le sien. Il manque : l'état attend avec l'emplacement |
 | `plugin_etat_lire` (20302) | `plugin_etat_dit`, un à la fois, quand l'app a lu ce qui précède |
 | `plugins_lire` (20303) | `plugins`, tout de suite avec ce qu'on sait, puis à chaque paquet regardé, puis une dernière fois (`cherche` 0). `refaire` 1 : tout est regardé de nouveau, et les écartés reviennent |
+| `plugin_ouvrir` (22200, S222) | Ouvre la fenêtre du plugin, au nom du plugin et de la piste que dit l'app ; déjà ouverte, elle repasse devant. Répond `plugin_fenetre` : 2 (elle s'ouvre), puis 1, ou 0 et pourquoi |
+| `plugin_fermer` (22201, S222) | La ferme |
+| `plugin_fenetre` (22210, S222), vers l'app | Elle s'ouvre ou se ferme, quelle qu'en soit la cause |
+| `plugin_change` (22211, S222), vers l'app | L'état d'un plugin a changé dans sa fenêtre : à relire par `plugin_etat_lire`. Quatre fois par seconde au plus, puis une dernière |
 | `plugin_dit` (20310), vers l'app | Quand cela change : il arrive, il manque, il se refuse, il est écarté, son retard a changé |
 
 Tant qu'un plugin est là, une ronde a lieu dix fois par seconde au moins, même la carte fermée. Charger un plugin occupe le fil des ordres : la musique continue, les messages attendent.

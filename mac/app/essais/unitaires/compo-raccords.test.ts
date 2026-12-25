@@ -37,8 +37,8 @@ describe('l’export piste par piste, à huit pistes', () => {
       '6 Acide',
       '7 Nappe air haute',
       '8 Accords',
-      '9 Écho',
-      '10 Réverbe',
+      '9 Echo',
+      '10 Reverb',
     ]);
     expect(nomsDesFichiers(P)).toContainEqual({ tranche: 9, nom: '7 Nappe air haute' });
   });

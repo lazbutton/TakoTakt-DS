@@ -1,14 +1,18 @@
-// Les macros posées d'office, et ce qu'on change à une macro. Les huit macros d'une piste sont les huit molettes du
-// MiniLab : un son qui arrive sans macros (un morceau de la DS, une piste neuve, un son gardé avant d'en avoir) en
-// reçoit huit, d'après ce qu'il joue. La règle, en tableau : LISEZMOI.md, « Les macros ». Des fonctions pures, sans hasard : le
-// même son donne les mêmes macros.
+// Les huit molettes posées d'office, et ce qu'on change à une macro. Les huit macros d'une piste sont les huit molettes
+// du MiniLab, les mêmes sur tous les sons (mac/PLAN-SIMPLE.md) : un son qui arrive sans macros (un morceau de la DS, une
+// piste neuve, un son gardé avant d'en avoir) les reçoit, d'après ce qu'il a. Leurs noms : huit.ts. La règle, en tableau :
+// LISEZMOI.md, « Les macros ». Des fonctions pures, sans hasard : le même son donne les mêmes macros.
 //
-// Au repos, une macro ne change rien : à 0 elle n'ajoute rien ; à 50, un décalage de −50 % ramène son fil à zéro, et
-// elle va des deux côtés. Ses premières lignes sont celles des sons d'usine tirés de la DS (poser_les_macros, dans
-// moteur/src/outils/fabriquer_sons.cpp) : le même son importé d'un morceau ou pris dans la sonothèque a les mêmes.
-import { FUTS, reglage, versNorme, type IdReglage } from '../gen/registre';
+// Au repos, une macro ne change rien : à 0, elle ajoute ; à 50, elle va des deux côtés ; à 100, elle retire. Une molette
+// dont le son n'a pas l'organe l'allume : elle pose un effet, muet à son repos.
+//
+// La même règle fait les sons d'usine : poser_les_huit, dans moteur/src/outils/huit.cpp. Une ligne changée ici se reporte
+// là ; un essai compare les deux sur les 57 sons de la DS.
+import { reglage, reglageNomme, versNorme, type IdReglage } from '../gen/registre';
+import { lesHuit } from './huit';
+import { huitDAvant } from './macros.avant';
 import { appliquer, ErreurOperation, placeDeFil, type Operation } from './operations';
-import { aUnKit, connueDeLaDs, lesPistes, viseSurLaPiste } from './pistes';
+import { aUnKit, connueDeLaDs, lesPistes, sorteDe, viseSurLaPiste } from './pistes';
 import {
   ecrireCible,
   lireCible,
@@ -18,6 +22,7 @@ import {
   valeurParmi,
   VIDE,
   type Bus,
+  type Effet,
   type Fil,
   type Json,
   type Nomme,
@@ -27,7 +32,8 @@ import {
   type Son,
 } from './projet';
 import { sonDeLaPiste } from './sons';
-import { agit, arrondi, macroDuFil, modulesVivants, telQuel } from './varier.commun';
+import { agit, arrondi, FILTRES, lire, macroDuFil, modulesVivants, OSCILLATEURS, telQuel } from './varier.commun';
+import { intensitePrevue } from './varier.niveau';
 
 const NB = 8;
 const VALEUR: IdReglage = 'macro.valeur';
@@ -48,33 +54,42 @@ export const sansMacro = (son: Son): boolean => Array.from({ length: NB }, (_, r
 
 // --- La règle ---------------------------------------------------------------------------------------
 
-/** Une macro de la règle : son nom, où elle se repose, ses fils, et ce qu'elle demande au son (la vitesse d'un LFO). */
+/** Un effet que la règle demande à la piste : un de plus, muet au repos, ou celui qui y est, réglé autrement. */
+export interface EffetDemande {
+  readonly emplacement: number;
+  readonly effet: Effet;
+}
+
+/** Une macro de la règle : son nom, où elle se repose, ses fils, et ce qu'elle demande au son (la vitesse d'un LFO) et à
+ * la chaîne. */
 export interface MacroDOffice {
   readonly nom: string;
   readonly repos: number;
   readonly fils: readonly Fil[];
   readonly reglages: Reglages;
+  readonly effets: readonly EffetDemande[];
 }
 
-type But = readonly [id: IdReglage, quantite: number, rang?: number];
+type But = readonly [id: IdReglage, quantite: number, rang?: number, plus?: Reglages];
+/** Une molette sans son nom : la place dit lequel. */
+type Molette = Omit<MacroDOffice, 'nom'>;
+type Demande = Partial<Pick<Molette, 'reglages' | 'effets'>>;
 
-function macro(nom: string, repos: number, buts: readonly But[], reglages: Reglages = VIDE): MacroDOffice {
-  const fils = buts.map(([id, quantite, rang = 0]) => ({
+const [A_ZERO, AU_MILIEU, A_FOND] = [0, 50, 100];
+
+function molette(repos: number, buts: readonly But[], demande: Demande = {}): Molette {
+  const fils = buts.map(([id, quantite, rang = 0, plus]) => ({
     source: '',
     cible: ecrireCible(id, rang),
-    reglages: { 'fil.quantite': quantite, ...(repos === 0 ? {} : { 'fil.decalage': -repos }) },
+    reglages: { 'fil.quantite': arrondi(quantite), ...(plus ?? (repos === 0 ? {} : { 'fil.decalage': -repos })) },
   }));
-  return { nom, repos, fils, reglages };
+  return { repos, fils, reglages: VIDE, effets: [], ...demande };
 }
-/** À 0, elle n'ajoute rien. */
-const monter = (nom: string, ...buts: readonly But[]): MacroDOffice => macro(nom, 0, buts);
-/** À 50, elle ne change rien : elle va des deux côtés. */
-const balancer = (nom: string, ...buts: readonly But[]): MacroDOffice => macro(nom, 50, buts);
-/** À 100, elle ne change rien : elle retire. */
-const retirer = (nom: string, ...buts: readonly But[]): MacroDOffice => macro(nom, 100, buts);
 
 /** Ce que la règle lit d'une piste. */
-interface Vu {
+export interface Vu {
+  /** Là où se joue une piste de cette sorte : c'est là que se prévoit son niveau. */
+  readonly note: number;
   readonly son: Son;
   readonly piste: Piste;
   /** Les retours ont-ils leur effet ? Sans lui, un envoi ne fait que remettre du son direct. */
@@ -85,6 +100,12 @@ interface Vu {
   /** L'emplacement du premier effet allumé de cette sorte ; null : aucun. */
   effet(sorte: string): number | null;
   regle(id: IdReglage, rang: number): number;
+  /** Un effet de la règle, muet au repos (son mélange est à 0) : celui qu'une molette a déjà demandé, ou qui y est déjà ;
+   * sinon un de plus, au bout de la chaîne. null : elle est pleine. */
+  deplus(
+    sorte: string,
+    reglages: Readonly<Partial<Record<IdReglage, number>>>,
+  ): { readonly emplacement: number; readonly effets: readonly EffetDemande[] } | null;
 }
 
 const FICHE = { nom: '', famille: '', caracteres: [], description: '', auteur: '', note: 60, ds: '', pousseDe: '' };
@@ -98,7 +119,10 @@ function regarder(p: Projet, tranche: number, piste: Piste): Vu {
   const aSonEffet = (retour: Bus | undefined, sorte: string): boolean =>
     retour?.effets.some((e) => agit(e) && e.sorte === sorte) ?? false;
   const regle = (id: IdReglage, rang: number): number => valeurParmi(piste.effets[rang]?.reglages ?? VIDE, reglage(id));
+  let libre = piste.effets.findLastIndex((e) => e !== null) + 1;
+  const demandes = new Map<string, EffetDemande>();
   return {
+    note: sorteDe(p, tranche) === 'basse' ? 36 : 60,
     son,
     piste: nue,
     echo: aSonEffet(p.retours[0], 'echo'),
@@ -110,290 +134,418 @@ function regarder(p: Projet, tranche: number, piste: Piste): Vu {
       return i < 0 ? null : i;
     },
     regle,
+    deplus: (sorte, reglages) => {
+      const melange = reglageNomme(`${sorte}.melange`);
+      const la = piste.effets.findIndex((e) => agit(e) && e.sorte === sorte && melange !== undefined && valeurParmi(e.reglages, melange) === 0); // prettier-ignore
+      if (la >= 0) return { emplacement: la, effets: [] };
+      const demande = demandes.get(sorte) ?? { emplacement: libre, effet: { sorte, reglages: { ...reglages, [`${sorte}.melange`]: 0 } } }; // prettier-ignore
+      if (demande.emplacement >= piste.effets.length) return null;
+      if (!demandes.has(sorte)) libre++;
+      demandes.set(sorte, demande);
+      return { emplacement: demande.emplacement, effets: [demande] };
+    },
   };
 }
 
-const [SINUS, BRUIT] = [3, 4];
-const FM = 2;
-const FORMANT = 6;
-/** Les types de filtre de la DS sont les derniers du registre. */
-const FILTRES_DS = 7;
-/** En Hz : plus haut que ne va la coupure de la DS (16 744 Hz). */
-const GRAND_OUVERT = 17_000;
-/** Au-dessus, ajouter à une dose ne s'entend plus assez : une macro la retire. */
+const [CARRE, BRUIT, FORMANT, METAL] = [1, 4, 6, 2];
+/** Les passe-bas : Bas 12, Bas 24, DS bas. */
+const PASSE_BAS: readonly number[] = [0, 1, 7];
+/** Les passe-haut : Haut, DS haut. */
+const PASSE_HAUT: readonly number[] = [2, 9];
+/** En Hz : un passe-bas ouvert jusque-là ne peut que se fermer. */
+const GRAND_OUVERT = 12_000;
+/** Au-dessus, ajouter à une dose ne s'entend plus assez : une macro la retire, ou prend un autre chemin. */
 const DEJA_HAUT = 60;
+/** Le bruit d'un son : au-dessus, la molette va des deux côtés. */
+const DEJA_DU_BRUIT = 30;
+const HZ_DU_VIBRATO = 5.5;
+
+type Filtre = (typeof FILTRES)[number];
+type Oscillateur = (typeof OSCILLATEURS)[number];
+
+/** Une dose de plus ; ou, si elle est déjà haute, de moins. */
+const dose = (id: IdReglage, la: number, quantite: number, rang = 0): Molette =>
+  la > DEJA_HAUT ? molette(A_FOND, [[id, la, rang]]) : molette(A_ZERO, [[id, quantite, rang]]);
 
 /** Le premier LFO dont rien ne se sert, réglé d'usine (sa vitesse à part). */
-function lfoLibre(v: Vu): 'lfo1' | 'lfo2' | 'lfo3' | 'lfo4' | null {
-  const regles = Object.keys(v.son.reglages);
+function lfoLibre({ son }: Vu): 'lfo1' | 'lfo2' | 'lfo3' | 'lfo4' | null {
+  const regles = Object.keys(son.reglages);
   return (
     (['lfo2', 'lfo3', 'lfo4', 'lfo1'] as const).find(
       (l) =>
-        !v.son.fils.some((f) => f?.source === l) &&
+        !son.fils.some((f) => f !== null && (f.source === l || f.cible.startsWith(`${l}.`))) &&
         !regles.some((id) => id.startsWith(`${l}.`) && id !== `${l}.vitesse`) &&
-        v.son.dessins[l] === undefined,
+        son.dessins[l] === undefined,
     ) ?? null
   );
 }
 
-/** Une macro qui dose ce que mène un LFO : le fil passe « via » elle (son numéro se pose avec elle). */
-function duLfo(nom: string, v: Vu, hz: number, buts: readonly But[], decalage = 0): MacroDOffice | null {
-  const lfo = lfoLibre(v);
-  if (lfo === null) return null;
-  const fils = buts.map(([id, quantite]) => ({
-    source: lfo,
-    cible: id,
-    reglages: { 'fil.quantite': quantite, ...(decalage === 0 ? { 'fil.sens': 1 } : { 'fil.decalage': decalage }) },
-  }));
-  return { nom, repos: 0, fils, reglages: { [`${lfo}.vitesse`]: hz } };
+/** Le son fabrique-t-il deux côtés, avant cet emplacement ? D'après ses réglages. */
+function aDeuxCotes(v: Vu, jusque: number): boolean {
+  const ecartes = OSCILLATEURS.some((o) => v.vit(o) && v.de(`${o}.unisson`) > 1 && v.de(`${o}.stereo`) > 20 && v.de(`${o}.ecart`) > 0); // prettier-ignore
+  if (ecartes || v.de('ampli.pano') !== 0 || v.son.fils.some((f) => f?.cible === 'ampli.pano')) return true;
+  if (v.piste.futs.some((f) => lire(f.reglages, 'fut_couleur.pano') !== 0 || lire(f.reglages, 'fut_bruit.stereo') > 0))
+    return true;
+  return v.piste.effets.slice(0, jusque).some((e, rang) => {
+    if (!agit(e)) return false;
+    const deux = (dose_: IdReglage, cote: IdReglage): boolean => v.regle(dose_, rang) > 0 && v.regle(cote, rang) > 0;
+    switch (e.sorte) {
+      case 'chorus':
+        return deux('chorus.melange', 'chorus.stereo');
+      case 'flanger':
+        return deux('flanger.melange', 'flanger.stereo');
+      case 'phaser':
+        return deux('phaser.melange', 'phaser.stereo');
+      case 'rotatif':
+        return deux('rotatif.melange', 'rotatif.ecart');
+      case 'tremolo':
+        return deux('tremolo.profondeur', 'tremolo.stereo');
+      case 'hachoir':
+        return deux('hachoir.profondeur', 'hachoir.stereo');
+      case 'vibrato':
+        return deux('vibrato.profondeur', 'vibrato.stereo');
+      case 'grains':
+        return v.regle('grains.melange', rang) > 0;
+      case 'largeur':
+        return deux('largeur.decalage', 'largeur.largeur');
+      // Une pièce loin derrière ne fait pas deux côtés : la molette n'aurait presque rien à écarter.
+      case 'reverbe':
+        return v.regle('reverbe.melange', rang) >= 15;
+      case 'echo':
+        return v.regle('echo.melange', rang) >= 15;
+      default:
+        return false;
+    }
+  });
 }
 
-/** Une macro qui dose l'enveloppe de modulation, « via » elle. Libre, l'enveloppe est faite pour elle : elle retombe. */
-const parEnveloppe = (v: Vu, nom: string, buts: readonly But[]): MacroDOffice => ({
-  nom,
-  repos: 0,
-  fils: buts.map(([id, quantite]) => ({ source: 'env_mod', cible: id, reglages: { 'fil.quantite': quantite } })),
-  reglages: v.son.fils.some((f) => f?.source === 'env_mod') ? VIDE : { 'env_mod.maintien': 0 },
-});
+// Les huit places. Pour chacune, le premier chemin qui convient (null : il ne convient pas).
+type Chemin = (v: Vu) => Molette | null;
 
-/** La dose d'un effet posé : on l'ajoute, ou on la retire s'il en a déjà beaucoup. */
-function dose(v: Vu, nom: string, sorte: string, id: IdReglage, quantite: number): MacroDOffice | null {
-  const rang = v.effet(sorte);
-  if (rang === null) return null;
-  const place = 100 * versNorme(reglage(id), v.regle(id, rang));
-  return place > DEJA_HAUT
-    ? retirer(nom, [id, Math.min(100, Math.round(place)), rang])
-    : monter(nom, [id, quantite, rang]);
-}
+/** Le filtre qui a une coupure (le Formant n'en a pas) ; null : aucun ne joue. */
+const quiCoupe = (v: Vu): Filtre | null => FILTRES.find((f) => v.vit(f) && v.de(`${f}.type`) !== FORMANT) ?? null;
+const unFiltre = (v: Vu): Filtre | null => quiCoupe(v) ?? FILTRES.find((f) => v.vit(f)) ?? null;
+const grandOuvert = (v: Vu, f: Filtre): boolean =>
+  PASSE_BAS.includes(v.de(`${f}.type`)) && v.de(`${f}.coupure`) >= GRAND_OUVERT;
 
-/** Ce qui s'entend le mieux de chaque effet, et le nom de sa macro. L'écho, la réverbe, la largeur, l'exciteur et la
- * saturation ont leur place dans la règle ; ils reviennent ici quand elle a pris autre chose. */
-const EFFETS: Readonly<Record<string, readonly [nom: string, id: IdReglage, quantite: number]>> = {
-  saturation: ['Chaleur', 'saturation.melange', 60],
-  distorsion: ['Distorsion', 'distorsion.melange', 60],
-  pli: ['Pli', 'pli.melange', 60],
-  bits: ['Pixels', 'bits.melange', 60],
-  exciteur: ['Air', 'exciteur.quantite', 60],
-  fx_filtre: ['Couleur', 'fx_filtre.melange', 60],
-  anneau: ['Anneau', 'anneau.melange', 50],
-  resonateur: ['Caisse', 'resonateur.melange', 50],
-  chorus: ['Chorus', 'chorus.melange', 50],
-  flanger: ['Flanger', 'flanger.melange', 50],
-  phaser: ['Phaser', 'phaser.melange', 50],
-  rotatif: ['Rotatif', 'rotatif.melange', 60],
-  tremolo: ['Tremblé', 'tremolo.profondeur', 60],
-  vibrato: ['Ondule', 'vibrato.profondeur', 40],
-  hachoir: ['Hachoir', 'hachoir.profondeur', 60],
-  grains: ['Grains', 'grains.melange', 50],
-  gel: ['Gel', 'gel.melange', 50],
-  pompe: ['Pompe', 'pompe.quantite', 50],
-  echo: ['Écho', 'echo.melange', 40],
-  reverbe: ['Salle', 'reverbe.melange', 50],
+const coupure: Chemin = (v) => {
+  const f = quiCoupe(v);
+  if (f === null) return null;
+  return grandOuvert(v, f) ? molette(A_FOND, [[`${f}.coupure`, 60]]) : molette(AU_MILIEU, [[`${f}.coupure`, 50]]);
+};
+/** Un Formant seul : sa voyelle est sa coupure. */
+const voyelle: Chemin = (v) => {
+  const f = unFiltre(v);
+  return f && molette(AU_MILIEU, [[`${f}.voyelle`, 60]]);
+};
+/** Aucun filtre : le premier s'allume, muet, et la molette le fait entendre en le fermant. */
+const unFiltreDePlus: Chemin = () =>
+  molette(A_FOND, [['filtre1.melange', -100], ['filtre1.coupure', 60]], {
+    reglages: { 'filtre1.actif': 1, 'filtre1.type': 0, 'filtre1.coupure': 20_000, 'filtre1.melange': 0 },
+  }); // prettier-ignore
+
+/** Grand ouvert, un filtre résonne là où il n'y a rien : il descend de trois octaves en même temps. */
+const resonance: Chemin = (v) => {
+  const f = unFiltre(v);
+  if (f === null) return null;
+  return f === quiCoupe(v) && grandOuvert(v, f)
+    ? molette(A_ZERO, [[`${f}.reso`, 60], [`${f}.coupure`, -30]])
+    : dose(`${f}.reso`, v.de(`${f}.reso`), 60); // prettier-ignore
+};
+const resonanceDUnFiltreDePlus: Chemin = () =>
+  molette(A_ZERO, [['filtre1.melange', 100], ['filtre1.reso', 60], ['filtre1.coupure', -40]]); // prettier-ignore
+
+/** La Saturation ou la Distorsion posée : sa dose et son gain ; son gain seul, si elle prend déjà presque tout. */
+const parLEffet = (sorte: string, melange: IdReglage, gain: IdReglage, part: number): Chemin => (v) => {
+    const rang = v.effet(sorte);
+    if (rang === null) return null;
+    return v.regle(melange, rang) > DEJA_HAUT
+      ? molette(A_ZERO, [[gain, 1.5 * part, rang]])
+      : molette(A_ZERO, [[melange, 60, rang], [gain, part, rang]]); // prettier-ignore
+  }; // prettier-ignore
+const saturationPosee = parLEffet('saturation', 'saturation.melange', 'saturation.gain', 30);
+const distorsionPosee = parLEffet('distorsion', 'distorsion.melange', 'distorsion.gain', 20);
+const saturationDuFiltre: Chemin = (v) => {
+  const f = unFiltre(v);
+  // Un bruit écrêté reste un bruit : c'est après le filtre que la saturation lui fait un timbre.
+  if (f === null || toutBruit(v) || v.de(`${f}.saturation`) > DEJA_HAUT) return null;
+  return molette(A_ZERO, [[`${f}.saturation`, 70]]);
+};
+/** Une molette qui dose un effet de plus : à son repos, il ne fait rien. */
+const unDePlus =
+  (sorte: string, buts: readonly But[], reglages: Readonly<Partial<Record<IdReglage, number>>>): Chemin =>
+  (v) => {
+    const e = v.deplus(sorte, reglages);
+    return e && molette(A_ZERO, buts.map(([id, quantite]) => [id, quantite, e.emplacement] as const), { effets: e.effets }); // prettier-ignore
+  };
+const saturationDePlus = unDePlus('saturation', [['saturation.melange', 100]], { 'saturation.gain': 20, 'saturation.sortie': -10 }); // prettier-ignore
+
+const enBruit = (v: Vu, o: Oscillateur): boolean => v.vit(o) && v.de(`${o}.onde`) === BRUIT && v.de(`melange.${o}`) > 0;
+const niveauDe = (v: Vu, lesquels: readonly Oscillateur[]): number =>
+  lesquels.reduce((somme, o) => somme + v.de(`melange.${o}`), 0);
+const duBruit = (v: Vu): number => v.de('melange.bruit') + niveauDe(v, OSCILLATEURS.filter((o) => enBruit(v, o))); // prettier-ignore
+/** Rien d'autre que du bruit : pas de note à faire trembler, ni à laisser quand le bruit s'en va. */
+const toutBruit = (v: Vu): boolean =>
+  duBruit(v) > 0 &&
+  v.de('melange.sub') + niveauDe(v, OSCILLATEURS.filter((o) => v.vit(o) && v.de(`${o}.onde`) !== BRUIT)) < 0.1 * duBruit(v); // prettier-ignore
+
+const bruit: Chemin = (v) => {
+  const [melange, bruyants] = [v.de('melange.bruit'), OSCILLATEURS.filter((o) => enBruit(v, o))];
+  const buts = (quantite: (la: number) => number): But[] => [
+    ...(melange > 0 ? [['melange.bruit', quantite(melange)] as const] : []),
+    ...bruyants.map((o) => [`melange.${o}`, quantite(v.de(`melange.${o}`))] as const),
+  ];
+  if (toutBruit(v)) {
+    // Elle part à fond : baissée, une note prend la place du bruit.
+    const prise = v.de('osc3.actif') === 0 || v.vit('osc3');
+    if (prise) return molette(A_FOND, [...buts((la) => la), ['melange.sub', -100]]);
+    // Un passe-haut ne laisserait rien d'une note grave.
+    const f = quiCoupe(v);
+    const haut = f !== null && PASSE_HAUT.includes(v.de(`${f}.type`)) ? { 'osc3.demi_tons': 24 } : {};
+    return molette(A_FOND, [...buts((la) => la), ['melange.osc3', -100]], {
+      reglages: { 'osc3.onde': CARRE, ...haut },
+    });
+  }
+  return duBruit(v) <= DEJA_DU_BRUIT ? molette(A_ZERO, [['melange.bruit', 45]]) : molette(AU_MILIEU, buts(() => 100)); // prettier-ignore
 };
 
-type Candidate = MacroDOffice | null;
+/** L'effet posé ; sinon un LFO libre, qui passe « via » la macro (son numéro se pose avec elle). */
+const vibratoPose: Chemin = (v) => {
+  const rang = v.effet('vibrato');
+  if (rang === null || v.regle('vibrato.melange', rang) === 0) return null;
+  return dose('vibrato.profondeur', 0.5 * v.regle('vibrato.profondeur', rang), 40, rang);
+};
+const vibrato: Chemin = (v) => {
+  const [lfo, f] = [lfoLibre(v), quiCoupe(v)];
+  // Un bruit n'a pas de hauteur : c'est la coupure de son filtre qui tremble.
+  const sansHauteur = toutBruit(v);
+  if (lfo === null || (sansHauteur && f === null)) return null;
+  const buts: readonly But[] = sansHauteur ? [[`${f ?? 'filtre1'}.coupure`, 8]] : OSCILLATEURS.filter((o) => v.vit(o)).map((o) => [`${o}.fin`, 1] as const); // prettier-ignore
+  // Aucun oscillateur ne joue : pas de hauteur à mener par là.
+  if (buts.length === 0) return null;
+  const fils = buts.map(([id, quantite]) => ({ source: lfo, cible: id, reglages: { 'fil.quantite': quantite, 'fil.sens': 1 } })); // prettier-ignore
+  return { ...molette(A_ZERO, [], { reglages: { [`${lfo}.vitesse`]: HZ_DU_VIBRATO } }), fils };
+};
+const vibratoDePlus: Chemin = (v) =>
+  toutBruit(v) ? null : unDePlus('vibrato', [['vibrato.melange', 100], ['vibrato.profondeur', 20]], { 'vibrato.vitesse': HZ_DU_VIBRATO })(v); // prettier-ignore
+const tremoloDePlus = unDePlus('tremolo', [['tremolo.melange', 100]], { 'tremolo.vitesse': HZ_DU_VIBRATO, 'tremolo.profondeur': 60 }); // prettier-ignore
 
-/** Espace et Écho : l'effet de la piste, sinon l'envoi vers un retour qui a le sien. */
-function espace(v: Vu): Candidate {
+const longueur: Chemin = () => molette(AU_MILIEU, [['ampli.longueur', 100]]);
+
+const largeurPosee: Chemin = (v) => {
+  const rang = v.effet('largeur');
+  if (rang === null) return null;
+  if (v.regle('largeur.melange', rang) === 0) return molette(A_ZERO, [['largeur.melange', 100, rang]]);
+  if (aDeuxCotes(v, rang + 1)) return molette(AU_MILIEU, [['largeur.largeur', 60, rang]]);
+  // Un son en mono, dont la Largeur ne porte que le niveau : elle lui fabrique un côté, muet au repos.
+  const reglages = { ...v.piste.effets[rang]?.reglages, 'largeur.decalage': 12, 'largeur.largeur': 0 };
+  return molette(A_ZERO, [['largeur.largeur', 60, rang]], { effets: [{ emplacement: rang, effet: { sorte: 'largeur', reglages } }] }); // prettier-ignore
+};
+const largeurDeLaTranche: Chemin = (v) =>
+  aDeuxCotes(v, v.piste.effets.length) ? molette(AU_MILIEU, [['tranche.largeur', 80]]) : null;
+const largeurDePlus = unDePlus('largeur', [['largeur.melange', 100]], { 'largeur.decalage': 12, 'largeur.largeur': 80, 'largeur.graves': 1, 'largeur.sous': 80 }); // prettier-ignore
+// La chaîne est pleine, et le son n'a pas l'organe : ce qui reste à mener.
+const pano: Chemin = () => molette(AU_MILIEU, [['tranche.pano', 80]]);
+const coteDeLaVoix: Chemin = () => molette(AU_MILIEU, [['ampli.pano', 80]]);
+const sousOctave: Chemin = () => molette(A_ZERO, [['melange.sub', 60]]);
+
+const espacePose: Chemin = (v) => {
   const [r, e] = [v.effet('reverbe'), v.effet('echo')];
-  if (r !== null && v.regle('reverbe.melange', r) <= DEJA_HAUT) {
-    if (e !== null && v.regle('echo.melange', e) <= DEJA_HAUT)
-      return monter('Espace', ['reverbe.melange', 40, r], ['echo.melange', 30, e]);
-    return monter('Espace', ['reverbe.melange', 50, r]);
-  }
-  return v.reverbe ? monter('Espace', ['tranche.envoi_reverbe', 60]) : null;
-}
-const echo = (v: Vu): Candidate =>
-  v.echo ? monter('Écho', ['tranche.envoi_echo', 60]) : dose(v, 'Écho', 'echo', 'echo.melange', 40);
+  const [la, ici] = [r === null ? 0 : v.regle('reverbe.melange', r), e === null ? 0 : v.regle('echo.melange', e)];
+  if (r !== null && e !== null && la <= DEJA_HAUT && ici <= DEJA_HAUT)
+    return molette(A_ZERO, [['reverbe.melange', 40, r], ['echo.melange', 30, e]]); // prettier-ignore
+  if (r !== null) return dose('reverbe.melange', la, 50, r);
+  return e === null ? null : dose('echo.melange', ici, 40, e);
+};
+/** Vers les retours qui ont leur effet ; aucun ne l'a : l'envoi attend la Réverbe d'un morceau d'avant. Jamais un effet
+ * de plus : les emplacements de la piste sont à l'utilisateur. */
+const envois: Chemin = (v) =>
+  molette(A_ZERO, [
+    ...(v.reverbe || !v.echo ? [['tranche.envoi_reverbe', 60] as const] : []),
+    ...(v.echo ? [['tranche.envoi_echo', v.reverbe ? 30 : 60] as const] : []),
+  ]);
 
-/** Les huit places d'un instrument : pour chacune, ce qui se prend d'abord, puis ce qui le remplace. */
-function dUnInstrument(v: Vu): { places: readonly (readonly Candidate[])[]; reserve: readonly Candidate[] } {
-  const f = v.vit('filtre1') ? 'filtre1' : v.vit('filtre2') ? 'filtre2' : null;
-  const halo = v.de('melange.osc3') > 0 && v.vit('osc3');
-  const bruit = v.vit('osc1') && v.de('osc1.onde') === BRUIT && v.de('melange.osc1') > 0;
-  const deux = v.vit('osc2') && (v.de('melange.osc2') > 0 || v.de('melange.mode') !== 0);
-  const largeur = v.effet('largeur');
-  const [saturation, exciteur] = [v.effet('saturation'), v.effet('exciteur')];
-  const notes: readonly But[] = [['osc1.fin', 1], ['osc2.fin', 1], ...(halo ? [['osc3.fin', 1] as const] : [])];
-  const vivants = (['osc1', 'osc2', 'osc3'] as const).filter((o) => v.vit(o));
-  /** Toutes les hauteurs qui s'entendent. */
-  const hauteurs = (quantite: number): But[] =>
-    (vivants.length === 0 ? (['osc1'] as const) : vivants).map((o) => [`${o}.fin`, quantite]);
-
-  // Un filtre grand ouvert ne peut que se fermer : la molette part à fond.
-  const ouvert = f !== null && v.de(`${f}.coupure`) > GRAND_OUVERT;
-  const couleur = f === null ? null : v.de(`${f}.type`) === FORMANT ? balancer('Voyelle', [`${f}.voyelle`, 60]) : ouvert ? retirer('Brillance', [`${f}.coupure`, 60]) : balancer('Brillance', [`${f}.coupure`, 50]); // prettier-ignore
-  const grave = monter('Grave', ['melange.sub', 60]);
-  const plein = v.de('melange.bruit') > 80;
-  const souffle = plein ? retirer('Souffle', ['melange.bruit', 60]) : monter('Souffle', ['melange.bruit', 35]);
-  // Les filtres de la DS gardent le niveau quand on les pousse ; les autres montent, et l'ampli le rattrape.
-  const grainDuFiltre = f === null ? null : v.de(`${f}.type`) >= FILTRES_DS ? monter('Grain', [`${f}.saturation`, 70]) : monter('Grain', [`${f}.saturation`, 60], ['ampli.volume', arrondi(-0.35 * v.de('ampli.volume'))]); // prettier-ignore
-  const places: Candidate[][] = [
-    [couleur],
-    [
-      v.de('melange.mode') === FM && v.vit('osc2') ? monter('Métal', ['melange.fm', 25]) : null,
-      f === null ? null : monter('Mordant', [`${f}.reso`, 60]),
-    ],
-    [
-      saturation !== null && v.regle('saturation.melange', saturation) <= DEJA_HAUT
-        ? monter('Grain', ['saturation.melange', 60, saturation])
-        : null,
-      grainDuFiltre,
-    ],
-    [
-      halo && v.de('melange.osc3') <= DEJA_HAUT ? monter('Halo', ['melange.osc3', 40]) : null,
-      bruit ? monter('Corps', ['melange.sub', 60]) : null,
-      souffle,
-    ],
-    [
-      bruit
-        ? duLfo('Trémolo', v, 4, [['ampli.volume', arrondi(0.8 * v.de('ampli.volume'))]], -100)
-        : duLfo('Vibrato', v, 5.5, notes),
-    ],
-    [
-      exciteur !== null && v.regle('exciteur.quantite', exciteur) <= DEJA_HAUT
-        ? monter('Air', ['exciteur.quantite', 60, exciteur])
-        : null,
-      deux && !bruit ? monter('Battement', ['osc2.fin', 0.5]) : null,
-      // Une note sous le bruit : le troisième oscillateur, muet jusque-là.
-      bruit && !halo && v.de('osc3.actif') !== 0
-        ? { ...monter('Note', ['melange.osc3', 50]), reglages: { 'osc3.onde': SINUS } }
-        : null,
-      grave,
-    ],
-    [
-      largeur === null ? null : balancer('Largeur', ['largeur.largeur', 60, largeur]),
-      f === null ? null : balancer('Ouverture', [`${f}.env`, 40]),
-    ],
-    [espace(v), echo(v)],
-  ];
-  const reserve: Candidate[] = [
-    ...desEffets(v),
-    echo(v),
-    grave,
-    souffle,
-    !halo && !bruit && v.de('osc3.actif') !== 0 ? monter('Halo', ['melange.osc3', 40]) : null,
-    ...duMixage('ampli.volume'),
-    // Le début de chaque note, par une enveloppe : un claquement de bruit, une chute de hauteur.
-    parEnveloppe(v, 'Frappe', [['melange.bruit', 60]]),
-    parEnveloppe(v, 'Zap', hauteurs(25)),
-    balancer('Hauteur', ...hauteurs(4)),
-    monter('Octave', ...hauteurs(25)),
-  ];
-  return { places, reserve };
-}
-
-/** Les effets posés, dans l'ordre de la chaîne. */
-const desEffets = (v: Vu): Candidate[] =>
-  v.piste.effets.map((e) => {
-    const quoi = agit(e) && Object.hasOwn(EFFETS, e.sorte) ? EFFETS[e.sorte] : undefined;
-    return e === null || quoi === undefined ? null : dose(v, quoi[0], e.sorte, quoi[1], quoi[2]);
-  });
-
-/** Ce que toute piste a : son côté, son niveau. Il n'y a rien de mieux quand la règle arrive là. */
-const duMixage = (volume: IdReglage): Candidate[] => [
-  balancer('Côté', ['tranche.pano', 80]),
-  retirer('Niveau', [volume, volume === 'ampli.volume' ? 85 : 25]),
+const D_UN_INSTRUMENT: readonly (readonly Chemin[])[] = [
+  [coupure, voyelle, unFiltreDePlus],
+  [resonance, resonanceDUnFiltreDePlus],
+  [saturationPosee, distorsionPosee, saturationDuFiltre, saturationDePlus, sousOctave],
+  [bruit],
+  [vibratoPose, vibrato, vibratoDePlus, tremoloDePlus, coteDeLaVoix],
+  [longueur],
+  [largeurPosee, largeurDeLaTranche, largeurDePlus, pano],
+  [espacePose, envois],
 ];
 
-const [KICK, CAISSE, CHARLEY, OUVERT, CLAP, TOM] = [0, 1, 2, 3, 4, 5];
+// Un kit : ses fûts en couches.
 
-/** Celles d'un kit. Un fût de la DS tel quel ne prend de sa couleur que le pano et les envois : rien d'autre ne le
- * mène. Les fûts en couches ont tout le reste. */
-function dUnKit(v: Vu): { places: readonly (readonly Candidate[])[]; reserve: readonly Candidate[] } {
-  const futs = v.piste.futs.map((f, rang) => {
-    const de = (id: IdReglage): number => valeurParmi(f.reglages, reglage(id));
-    const enCouches = !telQuel(f.reglages);
-    const joue = (module: 'corps' | 'bruit' | 'claque'): boolean =>
-      enCouches && de(`fut_${module}.actif`) !== 0 && de(`fut_${module}.niveau`) > 0;
-    return { rang, enCouches, corps: joue('corps'), bruit: joue('bruit'), de };
+/** Un but par fût qui a cet organe ; null : aucun ne l'a. */
+const auxFuts =
+  (repos: number, buts: (fut: Reglages, rang: number) => readonly But[]): Chemin =>
+  (v) => {
+    const tous = v.piste.futs.flatMap((f, rang) => (telQuel(f.reglages) ? [] : buts(f.reglages, rang)));
+    return tous.length === 0 ? null : molette(repos, tous);
+  };
+const allume = (fut: Reglages, couche: 'corps' | 'bruit' | 'claque' | 'couleur'): boolean =>
+  lire(fut, `fut_${couche}.actif`) !== 0;
+const joue = (fut: Reglages, couche: 'corps' | 'bruit' | 'claque'): boolean =>
+  allume(fut, couche) && lire(fut, `fut_${couche}.niveau`) > 0;
+const si = (oui: boolean, id: IdReglage, quantite: number, rang: number): readonly But[] =>
+  oui ? [[id, quantite, rang]] : [];
+
+const accordDesFuts = auxFuts(AU_MILIEU, (f, rang) => [
+  ...si(joue(f, 'corps'), 'fut_corps.accord', 12, rang),
+  ...si(joue(f, 'bruit') && lire(f, 'fut_bruit.sorte') === METAL, 'fut_bruit.accord', 20, rang),
+]);
+const clarteDesFuts = auxFuts(AU_MILIEU, (f, rang) => si(joue(f, 'bruit'), 'fut_bruit.coupure', 22, rang));
+const saturationDesFuts = auxFuts(A_ZERO, (f, rang) => si(allume(f, 'couleur'), 'fut_couleur.saturation', 50, rang));
+const bruitDesFuts = auxFuts(A_ZERO, (f, rang) => si(allume(f, 'bruit'), 'fut_bruit.niveau', 16, rang));
+const claqueDesFuts = auxFuts(A_ZERO, (f, rang) => si(allume(f, 'claque'), 'fut_claque.niveau', 55, rang));
+
+/** Le déclin de chaque couche, de ×0,25 à ×4 comme un instrument : la course d'un temps, sur sa jauge, est
+ * 100 % × ln 16 / ln(max / plancher). */
+const declinDesFuts = auxFuts(AU_MILIEU, (f, rang) => [
+  ...si(joue(f, 'corps'), 'fut_corps.declin', 30.1, rang),
+  ...si(joue(f, 'bruit'), 'fut_bruit.declin', 30.1, rang),
+  ...si(joue(f, 'claque'), 'fut_claque.duree', 44.6, rang),
+]);
+
+// Un kit dont aucun fût n'est en couches : les sons de la DS tels quels ne prennent de leur couleur que le pano et les
+// envois (moteur/src/batterie/LISEZMOI.md). Trois effets leur donnent le reste, chacun pour plusieurs molettes, muets
+// tant qu'aucune n'est tournée : il en reste cinq à l'utilisateur.
+
+/** Autour du milieu, d'un côté comme de l'autre. Chaque fil n'en prend qu'un : une borne juste sous 100 % l'y tient. */
+const desDeuxCotes = (id: IdReglage, quantite: number, rang: number, courbe = 0): readonly But[] => {
+  const bas = 100 * versNorme(reglage(id), reglage(id).module === 'egaliseur' && id !== 'egaliseur.melange' ? 0 : reglage(id).min); // prettier-ignore
+  const plus = { 'fil.sens': 1, 'fil.maximum': 99.9, ...(bas === 0 ? {} : { 'fil.minimum': bas }), ...(courbe === 0 ? {} : { 'fil.courbe': courbe }) }; // prettier-ignore
+  return [[id, quantite, rang, plus], [id, -quantite, rang, plus]]; // prettier-ignore
+};
+const LOG = 2;
+const EGALISEUR = { 'egaliseur.bande2_frequence': 120, 'egaliseur.bande3_frequence': 3500 } as const;
+const avecLEgaliseur = (repos: number, buts: (rang: number) => readonly But[]): Chemin => (v) => {
+    const e = v.deplus('egaliseur', EGALISEUR);
+    return e && molette(repos, buts(e.emplacement), { effets: e.effets });
+  }; // prettier-ignore
+/** Le corps des fûts, plus grave ou plus aigu : une bosse qui se déplace. Le son de la DS lui-même ne se mène pas. */
+const corpsDuKit = avecLEgaliseur(AU_MILIEU, (rang) => [
+  ...desDeuxCotes('egaliseur.melange', 100, rang, LOG),
+  ...desDeuxCotes('egaliseur.bande2_gain', 40, rang),
+  ['egaliseur.bande2_frequence', 35, rang],
+]);
+/** Les aigus contre les graves. */
+const penteDuKit = avecLEgaliseur(AU_MILIEU, (rang) => [
+  ...desDeuxCotes('egaliseur.melange', 100, rang, LOG),
+  ['egaliseur.bande1_gain', -50, rang],
+  ['egaliseur.bande4_gain', 80, rang],
+]);
+/** Le claquant de la frappe. */
+const presenceDuKit = avecLEgaliseur(A_ZERO, (rang) => [
+  ['egaliseur.melange', 100, rang],
+  ['egaliseur.bande3_gain', 40, rang],
+]);
+const BITS = { 'bits.sortie': -8 } as const;
+/** Un convertisseur qu'on pousse : il écrête. */
+const pousseeDuKit = unDePlus('bits', [['bits.melange', 100], ['bits.gain', 66]], BITS); // prettier-ignore
+/** Le même, à qui il manque des bits. */
+const grainDuKit = unDePlus('bits', [['bits.melange', 60], ['bits.bits', -65], ['bits.frequence', -20], ['bits.gain', 33]], BITS); // prettier-ignore
+/** Elle part à fond : baissée, la porte coupe la queue des frappes. */
+const porteDuKit: Chemin = (v) => {
+  const e = v.deplus('porte', { 'porte.seuil': -30, 'porte.attaque': 0.1, 'porte.tient': 10, 'porte.relache': 40 });
+  return e && molette(A_FOND, [['porte.melange', -100, e.emplacement]], { effets: e.effets });
+};
+/** Les fûts s'écartent, sauf le kick : de combien, chacun, de la gauche (−) à la droite. */
+const ECARTS: readonly number[] = [0, -20, 25, 25, -25, -15, 20, -30];
+const futsEcartes: Chemin = () => molette(A_ZERO, ECARTS.flatMap((q, rang) => si(q !== 0, 'fut_couleur.pano', q, rang))); // prettier-ignore
+/** La chaîne est pleine : il reste le pano d'un fût. */
+const panoDuFut =
+  (rang: number): Chemin =>
+  () =>
+    molette(AU_MILIEU, [['fut_couleur.pano', 80, rang]]);
+
+const D_UN_KIT: readonly (readonly Chemin[])[] = [
+  [accordDesFuts, corpsDuKit, panoDuFut(0)],
+  [clarteDesFuts, penteDuKit, panoDuFut(1)],
+  [saturationDesFuts, pousseeDuKit, panoDuFut(2)],
+  [bruitDesFuts, grainDuKit, panoDuFut(3)],
+  [claqueDesFuts, presenceDuKit, panoDuFut(4)],
+  [declinDesFuts, porteDuKit, panoDuFut(5)],
+  [largeurPosee, largeurDeLaTranche, futsEcartes],
+  [espacePose, envois],
+];
+
+// Le volume rattrape ce qu'une molette ôte ou ajoute. Les sons d'usine le mesurent (equilibrer, dans huit.cpp) ; ici, il se
+// prévoit, par la voix réduite de Varier : une vingtaine de millisecondes par bout de course.
+
+/** Les molettes qui changent assez le niveau pour qu'on le prévoie ; et le bruit, quand une note prend sa place. */
+const aRattraper = (nom: string, { repos }: Molette): boolean =>
+  nom === 'Cutoff' || nom === 'Reso' || nom === 'Drive' || (nom === 'Noise' && repos === A_FOND);
+/** En LU : en deçà, l'écart reste ; le rattraper ne s'entendrait pas. */
+const SENSIBLE = 1;
+/** Ce que la prévision peut demander de plus au volume, en dB : au-delà, le son n'est plus là, et elle se trompe. */
+const AU_PLUS = 12;
+
+/** Les fils vers le volume qui gardent son niveau au son quand cette molette va d'un bout à l'autre. Chacun ne vaut que
+ * de son côté du repos : il est borné au volume du son. */
+function rattrapages(v: Vu, nom: string, m: Molette): readonly Fil[] {
+  if (!aRattraper(nom, m)) return [];
+  const volume = v.de('ampli.volume');
+  const prevue = (valeur: number): number => {
+    const son = avecMacro({ ...v.son, macros: v.son.macros.map(() => NOMME_VIDE) }, 0, { nom, ...m, repos: valeur });
+    return (
+      (son && intensitePrevue({ ...FICHE, note: v.note, son, futs: null, effets: v.piste.effets, tranche: VIDE })) ?? 0
+    );
+  };
+  const ici = prevue(m.repos);
+  return [A_ZERO, A_FOND].flatMap((bout) => {
+    if (bout === m.repos) return [];
+    const manque = entreBornes(ici - prevue(bout), -AU_PLUS, AU_PLUS);
+    if (Math.abs(manque) <= SENSIBLE) return [];
+    const voulu = entreBornes(volume * 10 ** (manque / 20), 0, 100);
+    const quantite = arrondi(Math.round((1e5 * (voulu - volume)) / (bout - m.repos)) / 1000);
+    // Le volume est déjà au bout de sa course : rien à ajouter.
+    if (quantite === 0) return [];
+    const decalage = m.repos === 0 ? {} : { 'fil.decalage': -m.repos };
+    const borne = m.repos !== AU_MILIEU ? {} : voulu > volume ? { 'fil.minimum': volume } : { 'fil.maximum': volume };
+    return [{ source: '', cible: 'ampli.volume', reglages: { 'fil.quantite': quantite, ...decalage, ...borne } }];
   });
-  const vers = (id: IdReglage, quantite: number, ceux: (f: (typeof futs)[number]) => boolean): But[] =>
-    futs.filter(ceux).map((f) => [id, quantite, f.rang]);
-  const s = (
-    faire: (nom: string, ...b: readonly But[]) => MacroDOffice,
-    nom: string,
-    buts: readonly But[],
-  ): Candidate => (buts.length === 0 ? null : faire(nom, ...buts));
-  const couleur = (f: (typeof futs)[number]): boolean => f.enCouches && f.de('fut_couleur.actif') !== 0;
-  const largeur = v.effet('largeur');
-  // L'envoi d'un fût vers un retour, quand ce retour a son effet.
-  const envoi = (nom: string, rang: number): Candidate =>
-    v.echo || v.reverbe ? monter(nom, [v.echo ? 'fut_couleur.echo' : 'fut_couleur.reverbe', 70, rang]) : null;
-  const places: Candidate[][] = [
-    [
-      s(
-        balancer,
-        'Accord',
-        vers('fut_corps.accord', 12, (f) => f.corps),
-      ),
-    ],
-    [
-      s(
-        balancer,
-        'Clarté',
-        vers('fut_bruit.coupure', 22, (f) => f.bruit),
-      ),
-    ],
-    [
-      s(
-        monter,
-        'Claque',
-        vers('fut_claque.niveau', 55, (f) => f.enCouches && f.de('fut_claque.actif') !== 0),
-      ),
-    ],
-    [
-      s(
-        monter,
-        'Souffle',
-        vers('fut_bruit.niveau', 16, (f) => f.enCouches && f.de('fut_bruit.actif') !== 0),
-      ),
-    ],
-    [s(monter, 'Grain', vers('fut_couleur.saturation', 50, couleur))],
-    [s(monter, 'Écrase', vers('fut_couleur.ecrase', 50, couleur))],
-    [largeur === null ? null : balancer('Largeur', ['largeur.largeur', 60, largeur])],
-    [espace(v), echo(v)],
-  ];
-  const reserve: Candidate[] = [
-    ...desEffets(v),
-    echo(v),
-    envoi('Kick loin', KICK),
-    envoi('Caisse loin', CAISSE),
-    envoi('Charley loin', CHARLEY),
-    // La caisse d'un côté, le charley de l'autre.
-    balancer('Écart', ['fut_couleur.pano', -90, CAISSE], ['fut_couleur.pano', 90, CHARLEY]),
-    ...duMixage('tranche.volume'),
-    v.echo ? monter('Lointain', ['tranche.volume', -8], ['tranche.envoi_echo', 90]) : null,
-    ...[KICK, CAISSE, CHARLEY, CLAP, TOM, OUVERT].map((rang) =>
-      balancer(`${FUTS[rang]?.[0] ?? rang} côté`, ['fut_couleur.pano', 80, rang]),
-    ),
-  ];
-  return { places, reserve };
 }
+const entreBornes = (x: number, bas: number, haut: number): number => Math.min(haut, Math.max(bas, x));
 
-const lesButs = (m: MacroDOffice): string => m.fils.map((f) => `${f.source}>${f.cible}`).join();
+/** Ce que reçoit un kit dont aucun fût n'est en couches (la batterie d'un morceau de la DS) : ses macros d'avant, ou les
+ * huit molettes, par trois effets muets sur sa piste. L'utilisateur choisira ; d'ici là, rien ne change pour lui. */
+export type KitsDeLaDs = 'avant' | 'huit';
+const KITS_DE_LA_DS: KitsDeLaDs = 'avant';
 
-/**
- * Les huit macros d'office d'une piste, d'après son son, ses effets et les retours. Toujours huit, chacune menant autre
- * chose ; celles que le son a déjà n'y changent rien. Une place dont rien ne s'entend prend la première de la réserve
- * qui n'est pas prise.
- */
-export function macrosDOffice(p: Projet, tranche: number): readonly MacroDOffice[] {
+/** La règle seule, sans le volume qui la rattrape : elle se lit tout de suite, rien ne se prévoit. */
+export const laRegle = (p: Projet, tranche: number, kits: KitsDeLaDs = KITS_DE_LA_DS): readonly MacroDOffice[] =>
+  lireLaRegle(p, tranche, kits).huit;
+
+function lireLaRegle(
+  p: Projet,
+  tranche: number,
+  kits: KitsDeLaDs,
+): { readonly v: Vu; readonly huit: readonly MacroDOffice[] } {
   const piste = p.pistes[tranche];
   if (piste === undefined) throw new ErreurOperation(`pas de piste à la tranche ${tranche}`);
   const v = regarder(p, tranche, piste);
-  const { places, reserve } = aUnKit(p, tranche) ? dUnKit(v) : dUnInstrument(v);
-  const choisies = places.map((c) => c.find((x) => x !== null) ?? null);
-  const prises = choisies.filter((x) => x !== null);
-  const libre = (m: Candidate): m is MacroDOffice =>
-    m !== null && !prises.some((x) => x.nom === m.nom || lesButs(x) === lesButs(m));
-  return choisies.map((m) => {
-    if (m !== null) return m;
-    const autre = reserve.find(libre);
-    if (autre === undefined) throw new ErreurOperation('la règle des macros n’en a pas huit');
-    prises.push(autre);
-    return autre;
+  const kit = aUnKit(p, tranche);
+  if (kit && kits === 'avant' && piste.futs.every((f) => telQuel(f.reglages))) return { v, huit: huitDAvant(v) };
+  const places = kit ? D_UN_KIT : D_UN_INSTRUMENT;
+  const huit = lesHuit(kit).map((nom, rang) => {
+    for (const chemin of places[rang] ?? []) {
+      const m = chemin(v);
+      if (m !== null) return { nom, ...m };
+    }
+    throw new ErreurOperation(`la règle n’a rien pour « ${nom} »`);
   });
+  return { v, huit };
+}
+
+/** Les huit macros d'office d'une piste, d'après son son, ses effets et les retours ; celles que le son a déjà n'y
+ * changent rien. Une trentaine de millisecondes : le niveau d'un instrument se prévoit aux bouts de trois molettes. */
+export function macrosDOffice(p: Projet, tranche: number): readonly MacroDOffice[] {
+  const { v, huit } = lireLaRegle(p, tranche, KITS_DE_LA_DS);
+  if (aUnKit(p, tranche)) return huit;
+  return huit.map((m) => ({ ...m, fils: [...m.fils, ...rattrapages(v, m.nom, m)] }));
 }
 
 // --- La poser ---------------------------------------------------------------------------------------
@@ -405,7 +557,7 @@ const filPose = (f: Fil, rang: number): Fil =>
 const nomme = (nom: string, valeur: number): Nomme => ({ nom, reglages: valeur === 0 ? VIDE : { [VALEUR]: valeur } });
 
 /** Le son où cette macro devient celle-là : ses anciens fils s'en vont. null : la table des fils n'a plus la place. */
-function avecMacro(son: Son, rang: number, m: MacroDOffice): Son | null {
+function avecMacro(son: Son, rang: number, m: Molette & { readonly nom: string }): Son | null {
   const partis = filsDeMacro(son, rang);
   const fils = son.fils.map((f, i) => (partis.includes(i) ? null : f));
   for (const f of m.fils) {
@@ -423,13 +575,26 @@ function avecMacro(son: Son, rang: number, m: MacroDOffice): Son | null {
 
 const poserLeSon = (tranche: number, son: Son): Operation => ({ op: 'poser_son', tranche, son });
 
+/** Le son, et les effets que demandent ses molettes, d'une annulation. Les effets d'abord : un fil vise ce qui y est. */
+const poserAvecLesEffets = (tranche: number, son: Son, macros: readonly MacroDOffice[]): Operation => {
+  const effets = macros.flatMap((m) => m.effets);
+  return effets.length === 0
+    ? poserLeSon(tranche, son)
+    : {
+        op: 'ensemble',
+        nom: 'macros',
+        operations: [...effets.map((e) => ({ op: 'poser_effet', tranche, ...e }) as const), poserLeSon(tranche, son)],
+      };
+};
+
 /** Pose les huit macros d'office d'une piste qui n'en a aucune ; null : elle en a déjà, ou il n'y a pas de piste. */
 export function poserLesMacros(p: Projet, tranche: number): Operation | null {
   const son = p.pistes[tranche]?.son;
   if (son === undefined || !sansMacro(son)) return null;
   let s: Son | null = son;
-  for (const [rang, m] of macrosDOffice(p, tranche).entries()) s = s && avecMacro(s, rang, m);
-  return s && poserLeSon(tranche, s);
+  const huit = macrosDOffice(p, tranche);
+  for (const [rang, m] of huit.entries()) s = s && avecMacro(s, rang, m);
+  return s && poserAvecLesEffets(tranche, s, huit);
 }
 
 /** Le même projet, dont chaque piste sans macros a les siennes : un morceau repris de la DS, un projet neuf. */
@@ -453,7 +618,7 @@ export function remettreLaMacro(p: Projet, tranche: number, rang: number): Opera
   const m = macrosDOffice(p, tranche)[rang];
   // Un LFO que mène une autre macro n'est pas libre pour celle-ci : le sien le serait, une fois les huit retirées.
   const s = m === undefined ? null : avecMacro(son, rang, m);
-  return s && poserLeSon(tranche, s);
+  return s && m ? poserAvecLesEffets(tranche, s, [m]) : null;
 }
 
 /** Elle ne mène plus rien, et n'a plus de nom. */
@@ -499,7 +664,7 @@ export function assignerLaMacro(
   const source = `macro${rang + 1}`;
   if (seule) {
     const but = lireCible(cible);
-    const s = avecMacro(son, rang, macro(comment.nom, 0, [[but.id as IdReglage, quantite, but.rang]]));
+    const s = avecMacro(son, rang, { nom: comment.nom, ...molette(A_ZERO, [[but.id as IdReglage, quantite, but.rang]]) }); // prettier-ignore
     return s && poserLeSon(tranche, s);
   }
   const place = placeDeFil(p, tranche);
@@ -518,6 +683,30 @@ export function assignerLaMacro(
 export const meneDeja = (son: Son, rang: number, cible: string): boolean =>
   filsDeMacro(son, rang).some((i) => son.fils[i]?.cible === cible && son.fils[i].source === `macro${rang + 1}`);
 
+/** Ce qui s'entend le mieux de chaque effet : ce qu'on propose d'abord à une macro. */
+const DOSES: Readonly<Record<string, IdReglage>> = {
+  saturation: 'saturation.melange',
+  distorsion: 'distorsion.melange',
+  pli: 'pli.melange',
+  bits: 'bits.melange',
+  exciteur: 'exciteur.quantite',
+  fx_filtre: 'fx_filtre.melange',
+  anneau: 'anneau.melange',
+  resonateur: 'resonateur.melange',
+  chorus: 'chorus.melange',
+  flanger: 'flanger.melange',
+  phaser: 'phaser.melange',
+  rotatif: 'rotatif.melange',
+  tremolo: 'tremolo.profondeur',
+  vibrato: 'vibrato.profondeur',
+  hachoir: 'hachoir.profondeur',
+  grains: 'grains.melange',
+  gel: 'gel.melange',
+  pompe: 'pompe.quantite',
+  echo: 'echo.melange',
+  reverbe: 'reverbe.melange',
+};
+
 /** Ce qu'on propose d'abord à une macro, sans ouvrir le son en grand : ce qui s'entend de cette piste, dans l'ordre. */
 export function ciblesUsuelles(p: Projet, tranche: number): readonly string[] {
   const piste = p.pistes[tranche];
@@ -527,7 +716,7 @@ export function ciblesUsuelles(p: Projet, tranche: number): readonly string[] {
     v.vit(f) ? [v.de(`${f}.type`) === FORMANT ? `${f}.voyelle` : `${f}.coupure`, `${f}.reso`, `${f}.env`] : [],
   );
   const effets = piste.effets.flatMap((e, rang) => {
-    const id = agit(e) && Object.hasOwn(EFFETS, e.sorte) ? EFFETS[e.sorte]?.[1] : undefined;
+    const id = agit(e) && Object.hasOwn(DOSES, e.sorte) ? DOSES[e.sorte] : undefined;
     return id === undefined ? [] : [ecrireCible(id, rang)];
   });
   const communes = ['tranche.volume', 'tranche.pano', 'tranche.envoi_echo', 'tranche.envoi_reverbe'];

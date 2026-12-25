@@ -24,7 +24,8 @@
   const libres = $derived(Array.from({ length: PLACES - places.length }, (_, i) => places.length + 1 + i));
   const large = $derived(Math.max(modes.taille.tranche, TRANCHE));
   const hauteur = $derived(modes.taille.tiroirs.mixage.hauteur);
-  const chaine = $derived(laPlusLongue(atelier.projet, places));
+  // Les chaînes ne se montrent qu'en Expert (S214) : sans elles, le fader prend leur place.
+  const chaine = $derived(modes.expert ? laPlusLongue(atelier.projet, places) : null);
   /** La forme d’une tranche : sa hauteur est celle du tiroir moins ses marges et sa tête. */
   const tranche = $derived(hauteur - 2 * MARGE[0] - SOUS_LES_TRANCHES - TETE - ECART);
   const forme = $derived(mesurerEnColonne(tranche, chaine));

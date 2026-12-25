@@ -430,16 +430,28 @@ const RETOURS = 3;
  * @param graine un entier : « Encore » en prend un autre
  */
 export function varier(s: FichierSon, graine: number, comment: CommentVarier = {}): readonly FichierSon[] {
-  const ampleur = Math.min(1, Math.max(0, comment.ampleur ?? AMPLEUR_DE_DEPART));
-  const garde = comment.garde ?? 'rien';
   const visee = intensitePrevue(s);
-  return Array.from({ length: NB_VARIATIONS }, (_, i) => {
-    for (let essai = 0; ; essai++) {
-      const v = variationBrute(s, graine, i, ampleur / 2 ** essai, garde);
-      const niveau = intensitePrevue(v);
-      if (visee === null || niveau === null) return v;
-      const { son, manque } = monterDe(v, visee - niveau);
-      if (manque <= MANQUE_PERMIS || essai === RETOURS) return son;
-    }
-  });
+  return Array.from({ length: NB_VARIATIONS }, (_, i) => aSonNiveau(s, graine, i, comment, visee));
+}
+
+/** Une seule variation, la première des huit de cette graine : « Vary », sur place, n'en demande pas plus. */
+export const uneVariation = (s: FichierSon, graine: number, comment: CommentVarier = {}): FichierSon =>
+  aSonNiveau(s, graine, 0, comment, intensitePrevue(s));
+
+/** La variation de ce rang, au niveau visé (celui du son ; null : on ne sait pas le prévoir). */
+function aSonNiveau(
+  s: FichierSon,
+  graine: number,
+  rang: number,
+  comment: CommentVarier,
+  visee: number | null,
+): FichierSon {
+  const ampleur = Math.min(1, Math.max(0, comment.ampleur ?? AMPLEUR_DE_DEPART));
+  for (let essai = 0; ; essai++) {
+    const v = variationBrute(s, graine, rang, ampleur / 2 ** essai, comment.garde ?? 'rien');
+    const niveau = intensitePrevue(v);
+    if (visee === null || niveau === null) return v;
+    const { son, manque } = monterDe(v, visee - niveau);
+    if (manque <= MANQUE_PERMIS || essai === RETOURS) return son;
+  }
 }

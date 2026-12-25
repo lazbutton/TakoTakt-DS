@@ -81,6 +81,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.ouvrir('planche', taille[0], taille[1]);
     expect(await g.ouvrir('compo-Socle', taille[0], taille[1])).toBe(false);
     await g.executer(POSEE);
+    // La banque des faders, les chaînes, la largeur et les volets ne sont qu'à Expert (mac/PLAN-SIMPLE.md, S214).
+    await g.executer('void window.compo.modes.mettreExpert(true)');
     await g.commande('Emulation.setFocusEmulationEnabled', { enabled: true });
     await lire(`(() => { for (const o of ${s(RETOURS)}) ${A}.faire(o); })()`);
     await image();
@@ -357,7 +359,8 @@ describe('avec le vrai moteur', () => {
     ['la bande', MOYEN, BANDE],
   ] as const;
   async function partir(quoi: string, taille: readonly [number, number], projet: Projet): Promise<Compo> {
-    const p = await ouvrirCompo(quoi, taille, { projet });
+    // La banque des faders, les chaînes, la largeur et les volets ne sont qu'à Expert (mac/PLAN-SIMPLE.md, S214).
+    const p = await ouvrirCompo(quoi, taille, { projet, expert: true });
     await p.app.page(TOUTES);
     if (taille === PORTABLE) await p.tiroir('mixage');
     return p;

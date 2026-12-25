@@ -4,19 +4,19 @@
   "modules": [
     {
       "module": "pompe",
-      "nom": "Pompe",
+      "nom": "Pump",
       "portee": "effet",
       "code": 87,
-      "famille": "Dynamique",
+      "famille": "Dynamics",
       "reglages": [
-        {"n": 0, "id": "source", "nom": "Source", "genre": "choix", "choix": ["Accords", "Basse", "Arpège", "Mélodie", "Batterie", "Kick", "Caisse", "Charley", "Ouvert", "Clap", "Tom", "Perc", "Ride", "Piste 6", "Piste 7", "Piste 8"], "defaut": 5, "note": "Les cinq premières pistes, les huit fûts, puis les trois pistes de plus."},
-        {"n": 1, "id": "quantite", "nom": "Quantité", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
-        {"n": 2, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0.1, "max": 100, "defaut": 2, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "Tout le chemin dans ce temps."},
-        {"n": 3, "id": "tient", "nom": "Tient", "genre": "continu", "unite": "ms", "min": 0, "max": 1000, "defaut": 40, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
-        {"n": 4, "id": "relache", "nom": "Relâche", "genre": "continu", "unite": "ms", "min": 5, "max": 2000, "defaut": 160, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "Tout le chemin dans ce temps."},
-        {"n": 5, "id": "seuil", "nom": "Seuil", "genre": "continu", "unite": "dB", "min": -60, "max": 0, "defaut": -18, "signe": false, "se_verrouille": true},
-        {"n": 6, "id": "courbe", "nom": "Courbe", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true, "note": "La moitié de la remontée au neuvième du temps (−100), à la moitié (0), aux huit neuvièmes (+100)."},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+        {"n": 0, "id": "source", "nom": "Source", "genre": "choix", "choix": ["Chords", "Bass", "Arp", "Melody", "Drums", "Kick", "Snare", "Hat", "Open", "Clap", "Tom", "Perc", "Ride", "Track 6", "Track 7", "Track 8"], "defaut": 5, "note": "The first five tracks, the eight drums, then the three extra tracks."},
+        {"n": 1, "id": "quantite", "nom": "Amount", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "attaque", "nom": "Attack", "genre": "continu", "unite": "ms", "min": 0.1, "max": 100, "defaut": 2, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "The whole way in this time."},
+        {"n": 3, "id": "tient", "nom": "Hold", "genre": "continu", "unite": "ms", "min": 0, "max": 1000, "defaut": 40, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 4, "id": "relache", "nom": "Release", "genre": "continu", "unite": "ms", "min": 5, "max": 2000, "defaut": 160, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "The whole way in this time."},
+        {"n": 5, "id": "seuil", "nom": "Thresh", "genre": "continu", "unite": "dB", "min": -60, "max": 0, "defaut": -18, "signe": false, "se_verrouille": true},
+        {"n": 6, "id": "courbe", "nom": "Curve", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true, "note": "Half of the recovery at a ninth of the time (−100), halfway (0), or at eight ninths (+100)."},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
       ]
     }
   ]

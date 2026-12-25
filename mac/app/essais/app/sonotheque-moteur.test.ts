@@ -117,11 +117,11 @@ describe('tous les sons', () => {
           .map((x) => x.id)
           .sort(),
       );
-      // Rien ne s'est écrit : il n'y a rien à annuler, et la piste est toujours à la DS.
+      // Rien ne s'est écrit : il n'y a rien à annuler, et la piste a toujours son son de la DS.
       await echapper(g);
       expect(await g.app.page(`${ANNULER}.disabled`)).toBe(true);
       const { projet } = await g.enregistrer();
-      expect(valeurDe(projet, { tranche: ARPEGE, rang: 0, id: 'piste.cote' })).toBe(0);
+      expect(projet.pistes[ARPEGE]?.son.origine).toBe('');
       await g.sansReproche();
     },
   );
@@ -247,7 +247,7 @@ describe('écouter, choisir, garder', () => {
     await cliquer(g, rayon('tous'));
     await chercher(g, 'Reese');
     await choisir(g, reeseId);
-    await g.attendre('le fader dit', `document.body.innerText.includes(${s(T.annonces.fader('Basse'))})`);
+    await g.attendre('le fader dit', `document.body.innerText.includes(${s(T.annonces.fader('Bass'))})`);
     await g.oublier();
     await g.sonne(BASSE, 20);
     // Réglé, puis gardé (à Sculpter) : c'est un son à soi.

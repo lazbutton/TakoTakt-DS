@@ -73,6 +73,10 @@
     "20303": "plugins_lire(u8)",
     "20310": "plugin_dit(u8,u8,chaine,u8,chaine,chaine,u32,chaine)",
     "20311": "plugin_etat_dit(u8,u8,chaine,octets)",
-    "20312": "plugins(u8,u16,u16,chaine[],PluginTrouve[],PluginRefuse[])"
+    "20312": "plugins(u8,u16,u16,chaine[],PluginTrouve[],PluginRefuse[])",
+    "22200": "plugin_ouvrir(u8,u8,chaine)",
+    "22201": "plugin_fermer(u8,u8)",
+    "22210": "plugin_fenetre(u8,u8,u8,chaine)",
+    "22211": "plugin_change(u8,u8)"
   }
 }

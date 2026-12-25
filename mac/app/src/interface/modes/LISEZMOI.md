@@ -8,6 +8,7 @@ Ce fichier doit suffire pour poser une zone, un tiroir, une feuille, une vue, le
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `Fenetre.svelte`                                  | la fenêtre entière : la barre, les zones à leur place, le tiroir, les feuilles, les touches |
 | `Barre.svelte`, `Manettes.svelte`                 | le projet, annuler, COMPO \| LIVE, lire, garder ●, la position, le tempo, la tonalité, etc. |
+| `../etat/original.svelte.ts`                      | « DS original », au menu d'un morceau de la DS : la console joue à la place de l'Atelier    |
 | `aide/Aide.svelte`                                | la ligne d'aide de la barre (S216) : trouvée seule, comme une zone                          |
 | `taille.ts`                                       | `taille(w, h)` : la mise en page d'une fenêtre, un seul calcul pour tous                    |
 | `clavier.ts`                                      | ⌃Tab : d'une partie de la fenêtre à l'autre ; le focus rendu par un tiroir, une feuille     |
@@ -72,11 +73,12 @@ Le plan `mac/PLAN-SIMPLE.md` allège l'écran sans rien retirer du code. Quatre 
 - **N'essaie que ce qui touche tes fichiers.** La passe entière (`make -C mac essais`, `essais-app`, un Vitest sans nom de fichier) ne se fait qu'une fois, à la fin du plan, par S230 : elle n'est dans le « Fini quand » d'aucune autre fiche. Dis dans ton message de fin ce que tu as passé et ce que tu n'as pas passé.
 - **Deux fils au plus** : `npx vitest run <tes fichiers> --maxWorkers=2` ; `FILS=2` pour un `make -C mac …`. Un essai qui ouvre l'app ou la galerie (`essais/app/`) : **un fichier à la fois**, `--maxWorkers=1`. Jamais de mode watch, jamais deux suites lancées ensemble.
 - **Une seule app à la fois**, et rien ne reste derrière toi : `afterEach(toutFermer)`, puis `ps` ; n'arrête que ce que tu as lancé, par son numéro.
-- **Tout build et tout essai lourd passe par le verrou commun, un seul à la fois sur toute la machine**, sans `taskpolicy -b` (retiré le 25 décembre 2026 : il rendait chaque travail quatre à six fois plus long). S'il n'arrive pas en une heure, relance une fois, puis dis-le et arrête-toi là.
+- **Tout build et tout essai lourd passe par un verrou commun, en deux files** (depuis le 25 décembre 2026), sans `taskpolicy -b` : ce qui ouvre l'app ou la galerie par `takotakt-app.verrou`, une seule app à la fois sur la machine ; le reste (les types, les essais sans fenêtre, le moteur) par `takotakt-essais.verrou`. Si un verrou n'arrive pas en une heure, relance une fois, puis dis-le et arrête-toi là.
 
   ```sh
-  lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" \
+  lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-app.verrou" \
     env ATELIER_ESSAIS=app npx vitest run essais/app/simple-<nom> --maxWorkers=1
+  lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" npm run verifier
   ```
 
 - **Un échec sous la charge** (un délai dépassé, pas une attente fausse) se repasse une fois, seul, avant de conclure, et se dit ; il ne s'affaiblit pas. Ce qui compte le temps réel (`make -C mac cadence`) se laisse au pilote.

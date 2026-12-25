@@ -26,7 +26,7 @@ Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un ess
 
 ## L'app entière (S42)
 
-Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { projet, carte, env })` ouvre l'app devant une carte ou un projet écrit d'avance (`projetNu`, `laDemo`, `projetFait`), puis `toucher`, `touche`, `regler`, `lire`, `enregistrer`, `ouvrir` ; la fenêtre se mène par `compo.ts`, et `grille.ts` pour le morceau des maquettes de la grille. `afterEach(toutFermer)` : aucune app ne reste.
+Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { projet, carte, env })` ouvre l'app devant une carte ou un projet écrit d'avance (`projetNu`, `laDemo`, jouée par la console, `laDemoReprise`, telle que l'app l'ouvre, `projetFait`), puis `toucher`, `touche`, `regler`, `lire`, `enregistrer`, `ouvrir` ; la fenêtre se mène par `compo.ts`, et `grille.ts` pour le morceau des maquettes de la grille. `afterEach(toutFermer)` : aucune app ne reste.
 
 **Entendre sans horloge** : la page range chaque niveau à sa place dans le morceau. `sonne(tranche)` et `tait(tranche)` attendent n relevés de suite ; `crete(tranche, de, a, longueur)` donne la plus haute crête entre deux pas du motif. Les crêtes d'un relevé sont les plus hautes depuis le relevé d'avant, et sur une machine chargée deux relevés sont à plus d'un pas l'un de l'autre (à 170 à la noire, jusqu'à 2,3 pas) : pour une fenêtre qui doit se taire après un son, `crete(…, depuis)` et `window.entre(…, depuis)` ne comptent que les relevés partis de ce pas ou d'après, celui où le silence commence. Un fait qui ne vient pas fait échouer l'essai en le nommant (`ATELIER_PATIENCE=8000` l'abrège pendant qu'on écrit).
 
@@ -39,6 +39,7 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `sonotheque-moteur.test.ts` : les 265 sons, un par un ; l'écoute dans la boucle ; charger, garder, rouvrir ; les kits.
 - `robustesse.test.ts` : le moteur tué, la carte retirée, des fichiers abîmés, un projet plein à ras bord.
 - `duree.test.ts` : la mémoire de l'export (`ATELIER_HEURE=1` : une heure de morceau). `deux-cotes.test.ts` : la démo entière, la console DS contre l'Atelier.
+- `simple-reprise.test.ts` (S217) : la reprise à l'Atelier, « DS original » en jouant et à l'export, un morceau d'avant qui ne change pas.
 
 **`it.fails`** : un défaut connu, avec sa raison en commentaire. Il passe tant que le défaut est là ; corrigé, il échoue : en faire un `it`. Pour voir pourquoi il échoue, l'écrire `it` un instant : sinon rien ne dit que c'est pour la bonne raison.
 
@@ -87,4 +88,5 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
   - `compo-parcours-duo.test.ts` : un morceau fait aux deux contrôleurs seuls, d'un projet neuf ;
   - `compo-parcours-robuste.test.ts` : le moteur tué, une carte abîmée, huit pistes pleines à ras bord, des noms qui portent du HTML, des projets inventés.
   - `compo.ts` leur donne `auDepartDeCompo(nom)` (l'app telle qu'elle s'ouvre sans projet), `partoutEnCompo(c, faire)` (chaque piste, chaque tiroir, chaque page, Live : un endroit de plus s'y ajoute), `entendre(tranche, oui)`, `etage`, `option`, `cliquer`, `A_PORTEE` (HORS_D_ATTEINTE sans ce qui a seulement défilé) et `lireWav`.
+- `simple-depart.test.ts` (S210) : chaque style sonne dès qu'on le touche, un envoi s'entend dans un morceau neuf, l'app relancée rouvre le morceau quitté, le départ aux six tailles. **Relancer l'app sur les mêmes données (`ATELIER_DONNEES`) rouvre son dernier morceau** : le départ ne s'y ouvre plus de lui-même, il faut ⌘N.
 - Le mode d'emploi : `src/interface/modes/LISEZMOI.md`, « Dans un essai ».

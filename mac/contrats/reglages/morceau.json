@@ -4,59 +4,59 @@
   "modules": [
     {
       "module": "morceau",
-      "nom": "Morceau",
+      "nom": "Song",
       "portee": "morceau",
       "code": 1,
       "reglages": [
         {"n": 0, "id": "tempo", "nom": "Tempo", "genre": "continu", "unite": "BPM", "min": 40, "max": 240, "defaut": 120, "decimales": 1, "se_lisse": false, "ds": "tempo"},
         {"n": 1, "id": "swing", "nom": "Swing", "genre": "continu", "unite": "%", "min": 50, "max": 75, "defaut": 50, "ds": "swing"},
-        {"n": 2, "id": "tonique", "nom": "Tonique", "genre": "choix", "choix": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], "defaut": 0, "ds": "tonique"},
-        {"n": 3, "id": "mode", "nom": "Mode", "genre": "choix", "choix": ["Majeur", "Mineur", "Dorien", "Phrygien", "Lydien", "Mixolyd.", "Min.harm."], "defaut": 0, "ds": "mode"},
-        {"n": 4, "id": "nb_accords", "nom": "Accords", "genre": "entier", "min": 1, "max": 16, "defaut": 4, "ds": "nb_accords"},
-        {"n": 5, "id": "septiemes", "nom": "Septièmes", "genre": "bascule", "defaut": 0, "ds": "septiemes"},
-        {"n": 6, "id": "horloge", "nom": "Horloge", "genre": "choix", "choix": ["INT", "EXT"], "defaut": 0, "ds": "horloge"},
-        {"n": 7, "id": "envoi_horloge", "nom": "Envoi", "genre": "bascule", "defaut": 0, "nom_long": "Envoi de l’horloge", "ds": "envoi_horloge"},
-        {"n": 8, "id": "depart", "nom": "Départ", "genre": "choix", "choix": ["Mesure", "4 mesures", "Fin du cycle"], "defaut": 0, "nom_long": "Départ d’une scène", "ds": "depart"},
-        {"n": 9, "id": "nb_scenes", "nom": "Scènes", "genre": "entier", "min": 1, "max": 8, "defaut": 1, "ds": "nb_scenes"}
+        {"n": 2, "id": "tonique", "nom": "Root", "genre": "choix", "choix": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], "defaut": 0, "ds": "tonique"},
+        {"n": 3, "id": "mode", "nom": "Mode", "genre": "choix", "choix": ["Major", "Minor", "Dorian", "Phrygian", "Lydian", "Mixolyd.", "Harm. min."], "defaut": 0, "ds": "mode"},
+        {"n": 4, "id": "nb_accords", "nom": "Chords", "genre": "entier", "min": 1, "max": 16, "defaut": 4, "ds": "nb_accords"},
+        {"n": 5, "id": "septiemes", "nom": "Sevenths", "genre": "bascule", "defaut": 0, "ds": "septiemes"},
+        {"n": 6, "id": "horloge", "nom": "Clock", "genre": "choix", "choix": ["INT", "EXT"], "defaut": 0, "ds": "horloge"},
+        {"n": 7, "id": "envoi_horloge", "nom": "Send", "genre": "bascule", "defaut": 0, "nom_long": "Send clock", "ds": "envoi_horloge"},
+        {"n": 8, "id": "depart", "nom": "Launch", "genre": "choix", "choix": ["Bar", "4 bars", "Cycle end"], "defaut": 0, "nom_long": "Scene launch", "ds": "depart"},
+        {"n": 9, "id": "nb_scenes", "nom": "Scenes", "genre": "entier", "min": 1, "max": 8, "defaut": 1, "ds": "nb_scenes"}
       ]
     },
     {
       "module": "accord",
-      "nom": "Accord",
+      "nom": "Chord",
       "portee": "accord",
       "code": 2,
       "reglages": [
-        {"n": 0, "id": "fondamentale", "nom": "Fond.", "genre": "choix", "choix": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], "defaut": 0, "nom_long": "Fondamentale", "ds": "accord_t.fond"},
-        {"n": 1, "id": "qualite", "nom": "Qualité", "genre": "choix", "choix": ["maj", "m", "7", "maj7", "m7", "m7b5", "dim", "dim7", "aug", "sus2", "sus4", "7sus4", "6", "m6", "add9", "madd9", "9", "maj9", "m9", "mMaj7", "5"], "defaut": 0, "ds": "accord_t.qualite"},
-        {"n": 2, "id": "renversement", "nom": "Renv.", "genre": "entier", "min": 0, "max": 3, "defaut": 0, "nom_long": "Renversement", "ds": "accord_t.renv"},
-        {"n": 3, "id": "voicing", "nom": "Voicing", "genre": "choix", "choix": ["Serré", "Drop 2", "Ouvert", "+Basse"], "defaut": 0, "ds": "accord_t.voicing"},
+        {"n": 0, "id": "fondamentale", "nom": "Root", "genre": "choix", "choix": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], "defaut": 0, "nom_long": "Root note", "ds": "accord_t.fond"},
+        {"n": 1, "id": "qualite", "nom": "Quality", "genre": "choix", "choix": ["maj", "m", "7", "maj7", "m7", "m7b5", "dim", "dim7", "aug", "sus2", "sus4", "7sus4", "6", "m6", "add9", "madd9", "9", "maj9", "m9", "mMaj7", "5"], "defaut": 0, "ds": "accord_t.qualite"},
+        {"n": 2, "id": "renversement", "nom": "Inv.", "genre": "entier", "min": 0, "max": 3, "defaut": 0, "nom_long": "Inversion", "ds": "accord_t.renv"},
+        {"n": 3, "id": "voicing", "nom": "Voicing", "genre": "choix", "choix": ["Close", "Drop 2", "Open", "+Bass"], "defaut": 0, "ds": "accord_t.voicing"},
         {"n": 4, "id": "octave", "nom": "Octave", "genre": "entier", "min": -3, "max": 3, "defaut": 0, "signe": true, "centre": 0, "ds": "accord_t.octave"},
-        {"n": 5, "id": "duree", "nom": "Durée", "genre": "entier", "unite": "temps", "min": 1, "max": 16, "defaut": 4, "ds": "accord_t.duree"}
+        {"n": 5, "id": "duree", "nom": "Length", "genre": "entier", "unite": "temps", "min": 1, "max": 16, "defaut": 4, "ds": "accord_t.duree"}
       ]
     },
     {
       "module": "scene",
-      "nom": "Scène",
+      "nom": "Scene",
       "portee": "scene",
       "code": 3,
       "reglages": [
         {"n": 0, "id": "cycle", "nom": "Cycle", "genre": "entier", "unite": "mesures", "min": 1, "max": 64, "defaut": 8, "ds": "scene_t.cycle"},
-        {"n": 1, "id": "accords", "nom": "Accords", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 0"},
-        {"n": 2, "id": "basse", "nom": "Basse", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 1"},
-        {"n": 3, "id": "arpege", "nom": "Arpège", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 2"},
-        {"n": 4, "id": "melodie", "nom": "Mélodie", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 3"},
-        {"n": 5, "id": "batterie", "nom": "Batterie", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 4"},
+        {"n": 1, "id": "accords", "nom": "Chords", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 0"},
+        {"n": 2, "id": "basse", "nom": "Bass", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 1"},
+        {"n": 3, "id": "arpege", "nom": "Arp", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 2"},
+        {"n": 4, "id": "melodie", "nom": "Melody", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 3"},
+        {"n": 5, "id": "batterie", "nom": "Drums", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 4"},
         {"n": 6, "id": "fut1", "nom": "Kick", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 5"},
-        {"n": 7, "id": "fut2", "nom": "Caisse", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 6"},
-        {"n": 8, "id": "fut3", "nom": "Charley", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 7"},
-        {"n": 9, "id": "fut4", "nom": "Ouvert", "genre": "bascule", "defaut": 1},
+        {"n": 7, "id": "fut2", "nom": "Snare", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 6"},
+        {"n": 8, "id": "fut3", "nom": "Hat", "genre": "bascule", "defaut": 1, "ds": "scene_t.jouent bit 7"},
+        {"n": 9, "id": "fut4", "nom": "Open", "genre": "bascule", "defaut": 1},
         {"n": 10, "id": "fut5", "nom": "Clap", "genre": "bascule", "defaut": 1},
         {"n": 11, "id": "fut6", "nom": "Tom", "genre": "bascule", "defaut": 1},
         {"n": 12, "id": "fut7", "nom": "Perc", "genre": "bascule", "defaut": 1},
         {"n": 13, "id": "fut8", "nom": "Ride", "genre": "bascule", "defaut": 1},
-        {"n": 14, "id": "piste6", "nom": "Piste 6", "genre": "bascule", "defaut": 1},
-        {"n": 15, "id": "piste7", "nom": "Piste 7", "genre": "bascule", "defaut": 1},
-        {"n": 16, "id": "piste8", "nom": "Piste 8", "genre": "bascule", "defaut": 1}
+        {"n": 14, "id": "piste6", "nom": "Track 6", "genre": "bascule", "defaut": 1},
+        {"n": 15, "id": "piste7", "nom": "Track 7", "genre": "bascule", "defaut": 1},
+        {"n": 16, "id": "piste8", "nom": "Track 8", "genre": "bascule", "defaut": 1}
       ]
     }
   ]

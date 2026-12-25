@@ -18,6 +18,8 @@
   import { couper, estCoupee, estSeule, isoler } from './gestes';
   import Motif from './Motif.svelte';
   import Niveau from './Niveau.svelte';
+  import Points from './Points.svelte';
+  import { SIMPLE_BANDE } from '../../../textes/simple-bande';
 
   interface Props {
     tranche: number;
@@ -90,6 +92,15 @@
   }
 </script>
 
+{#snippet points()}
+  <Points
+    etiquette={SIMPLE_BANDE.menuDe(v.nom)}
+    aide="bande-menu"
+    ouvert={bande.menu === tranche}
+    onclick={() => (bande.menu = tranche)}
+  />
+{/snippet}
+
 <div
   class={['place', { choisie, serree: d.serree, menu: bande.menu === tranche }]}
   data-place={place}
@@ -114,8 +125,13 @@
   <div class="gauche" style:width="{d.motif[0]}px">
     <div class="tete">
       <span class="nom"><Numero n={place} eteint={v.eteinte} /><b class={{ eteinte: v.eteinte }}>{v.nom}</b></span>
-      <span class={['son', { eteinte: v.eteinte, macro: v.macro !== null }]} style={enTeinte(v.teinteDuFader)}>
-        {montreLaValeur ? v.texte : v.sousLeNom}
+      <span class="sous">
+        <span class={['son', { eteinte: v.eteinte, macro: v.macro !== null }]} style={enTeinte(v.teinteDuFader)}>
+          {montreLaValeur ? v.texte : v.sousLeNom}
+        </span>
+        <!-- Au bout de la ligne du son, jamais de celle du nom : serrée, il le couperait. La valeur du fader, qui
+             prend alors cette ligne, l'efface le temps qu'on la lise. -->
+        {#if choisie && !montreLaValeur}{@render points()}{/if}
       </span>
       <span class="trait"></span>
       <Motif mini={mini.v} largeur={d.motif[0]} hauteur={d.motif[1]} {choisie} eteinte={v.eteinte} lecture={pas} />
@@ -243,8 +259,17 @@
   b.eteinte {
     color: var(--discret);
   }
+  /* La ligne du son garde sa hauteur : le bouton « ··· », plus haut qu'elle, déborde sans la pousser. */
+  .sous {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    height: 13px;
+  }
   .son {
-    max-width: 100%;
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 11px;

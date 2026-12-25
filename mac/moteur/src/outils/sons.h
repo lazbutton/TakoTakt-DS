@@ -3,6 +3,7 @@
 //   --sons <sons> [nom…]          refait les sons de la DS (tous, ou ceux-là) et leur version poussée, puis l'index
 //   --mesurer-sons <sons>         mesure tous les sons du dossier et refait l'index, sans toucher à un son
 //   --niveler-sons <x.json>…      ramène des sons à l'intensité de la sonothèque, dans leur fichier
+//   --recabler-sons <x.json>…     donne à des sons écrits à la main les huit molettes de tous (huit.h), dans leur fichier
 //   --ecouter-sons <sons> <ou>    un WAV par son, sur la phrase ; un son de la DS y est suivi de sa version poussée
 #pragma once
 

@@ -23,6 +23,7 @@
 
 #include "outils/commandes.h"
 #include "outils/fabriquer_sons.h"
+#include "outils/huit.h"
 #include "outils/json.h"
 #include "outils/wav.h"
 
@@ -133,6 +134,46 @@ int niveler_les_sons(int argc, char** argv) {
         if (std::fabs(manque) >= VISEE_INTENSITE_LU) std::printf("il manque %.1f LU : son volume est au bout de sa course\n", manque);
     }
     return 0;
+}
+
+// Donne à des sons écrits à la main les huit molettes de tous (huit.h), dans leur fichier. Un son qui les a déjà ne
+// bouge pas. Ce que ses macros faisaient et que la règle ne reprend pas est perdu : la commande le dit.
+int recabler_les_sons(const std::vector<std::string>& chemins, int fils) {
+    struct Fait {
+        std::string chemin, pourquoi;
+        Son son;
+        Recablage dit;
+        bool fait = false;
+    };
+    std::vector<Fait> faits(chemins.size());
+    for (std::size_t i = 0; i < chemins.size(); i++) faits[i].chemin = chemins[i];
+    a_plusieurs(static_cast<int>(faits.size()), fils, [](void* moi, int i) {
+        Fait& f = (*static_cast<std::vector<Fait>*>(moi))[static_cast<std::size_t>(i)];
+        std::string t;
+        if (!lire_texte(f.chemin, t)) {
+            f.pourquoi = "illisible";
+            return;
+        }
+        if (!lire_son(t, f.son, f.pourquoi)) return;
+        // Le verdict de l'outil n'a de sens que pour un son qu'il vient de recâbler.
+        if (!suit_les_huit(f.son)) f.dit = recabler(f.son), f.fait = true;
+    }, &faits);
+    int code = 0;
+    for (const Fait& f : faits) {
+        if (!f.pourquoi.empty() || !ecrire_texte(f.chemin, ecrire_son(f.son))) {
+            code = rate(f.chemin + " : " + (f.pourquoi.empty() ? "ne s'écrit pas" : f.pourquoi));
+            continue;
+        }
+        std::printf("%s\n", identifiant(f.son).c_str());
+        for (const std::string& g : f.dit.gardes) std::printf("  garde  %s\n", g.c_str());
+        for (const std::string& p : f.dit.perdus) std::printf("  perd   %s\n", p.c_str());
+        for (std::size_t k = 0; k < f.dit.molettes.size() && f.fait; k++) {
+            const Jugement& j = f.dit.molettes[k];
+            if (!j.fait) std::printf("  MUETTE %s\n", les_huit(f.son.kit())[k]);
+            if (!j.tient) std::printf("  FORTE  %s : %+.1f LU et %+.1f dB de crête, %+.1f LU et %+.1f dB\n", les_huit(f.son.kit())[k], j.bouts[0].lu, j.bouts[0].crete, j.bouts[1].lu, j.bouts[1].crete);
+        }
+    }
+    return code;
 }
 
 int ecouter_les_sons(const std::string& dossier, const std::string& vers) {
@@ -251,20 +292,22 @@ bool commande_sons(int argc, char** argv, int& code) {
     const std::string_view quoi = argv[1];
     if (quoi == "--niveler-sons" && argc > 2) return code = niveler_les_sons(argc, argv), true;
     if (quoi == "--ecouter-sons" && argc == 4) return code = ecouter_les_sons(argv[2], argv[3]), true;
-    if (quoi != "--sons" && quoi != "--mesurer-sons" && quoi != "--niveler-sons" && quoi != "--ecouter-sons") return false;
+    const bool recable = quoi == "--recabler-sons";
+    if (!recable && quoi != "--sons" && quoi != "--mesurer-sons" && quoi != "--niveler-sons" && quoi != "--ecouter-sons") return false;
     int fils = 3;
     std::vector<std::string> noms;
-    bool compris = argc > 2 && (quoi == "--sons" || quoi == "--mesurer-sons");
-    for (int i = 3; i < argc && compris; i++) {
+    bool compris = argc > 2 && (recable || quoi == "--sons" || quoi == "--mesurer-sons");
+    for (int i = recable ? 2 : 3; i < argc && compris; i++) {
         if (std::string_view(argv[i]) == "--fils" && i + 1 < argc) fils = std::clamp(std::atoi(argv[++i]), 1, 16);
-        else if (quoi == "--sons" && argv[i][0] != '-') noms.emplace_back(argv[i]);
+        else if ((recable || quoi == "--sons") && argv[i][0] != '-') noms.emplace_back(argv[i]);
         else compris = false;
     }
+    compris = compris && (!recable || !noms.empty());
     if (!compris) {
         std::fputs(AIDE_COMMANDES, stderr);
         return code = 2, true;
     }
-    code = quoi == "--sons" ? fabriquer(argv[2], fils, noms) : indexer(argv[2], fils);
+    code = recable ? recabler_les_sons(noms, fils) : quoi == "--sons" ? fabriquer(argv[2], fils, noms) : indexer(argv[2], fils);
     return true;
 }
 

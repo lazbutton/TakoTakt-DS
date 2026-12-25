@@ -145,7 +145,8 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     // Les plugins (S203). Il n'y en a aucun ici, et le moteur ne sait pas où en chercher (plugins/liste.h) : ce qui compte est
     // ce qu'il fait de ceux qui manquent, et d'un état qui n'en est pas un.
     const std::uint8_t tranche = l.rang8(NB_TRANCHES), emplacement = l.rang8(EMPLACEMENTS);
-    switch (l.u8() % 8) {
+    // Leurs fenêtres (S222) non plus : sans plugin, la réponse est un refus, et Cocoa n'est jamais appelé.
+    switch (l.u8() % 10) {
         case 0:
         case 1: return msg::Effet{tranche, emplacement, reg::code_module::plugin};
         case 2:
@@ -158,6 +159,8 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         }
         case 5: return msg::PluginEtatLire{tranche, emplacement};
         case 6: return msg::PluginsLire{static_cast<std::uint8_t>(l.u8() % 2)};
+        case 7: return msg::PluginOuvrir{tranche, emplacement, std::string(l.u8(), 'x')};
+        case 8: return msg::PluginFermer{tranche, emplacement};
         default: return msg::Note{piste_de(l), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
     }
 }

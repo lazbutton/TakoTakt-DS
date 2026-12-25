@@ -86,8 +86,8 @@ describe('les places', () => {
     const { a, pont } = await monter();
     a.faire({ op: 'nommer', cible: { quoi: 'piste', tranche: 1 }, nom: 'Sub' });
     a.faire({ op: 'teinter_piste', tranche: 1, teinte: 'ambre' });
-    expect([a.nomDe(1), a.teinteDe(1), a.nomDe(0), a.teinteDe(0)]).toEqual(['Sub', 'ambre', 'Accords', 'rose']);
-    expect([a.nomDe(5), a.teinteDe(5), a.nomDe(7)]).toEqual(['Écho', null, 'Général']);
+    expect([a.nomDe(1), a.teinteDe(1), a.nomDe(0), a.teinteDe(0)]).toEqual(['Sub', 'ambre', 'Chords', 'rose']);
+    expect([a.nomDe(5), a.teinteDe(5), a.nomDe(7)]).toEqual(['Echo', null, 'Master']);
     pont.dire([{ type: 'son_ecarte', tranche: 1, etage: 0 }]);
     expect(a.annonce?.texte).toBe(GARDE.ecarte('Sub'));
   });

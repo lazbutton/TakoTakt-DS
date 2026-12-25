@@ -8,6 +8,9 @@
   // S216 la remplit), entre la tonalité et l'interrupteur « Expert », lui-même à gauche des contrôleurs. L'aide prend
   // ce qui reste et ne pousse rien ; dans une fenêtre étroite elle n'est pas posée du tout.
   //
+  // « DS original » (S217) est au menu d'un morceau repris de la DS : coché, la console le joue, et une marque le dit à
+  // côté du nom (etat/original.svelte.ts).
+  //
   // Ce qui va mal se dit d'un point rouge et de sa bulle.
   import { ecrire, FINE, reglage } from '../../gen/registre';
   import { auMorceau } from '../../modele';
@@ -17,6 +20,7 @@
   import { MESURES, PAS_PAR_MESURE } from '../etat/lieux.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { modes, MODES } from '../etat/modes.svelte';
+  import { original } from '../etat/original.svelte';
   import { position, tonalite } from '../etat/vues';
   import { exporter, importer } from './actions';
   import { lecture } from '../ecrans/morceau/lecture.svelte';
@@ -28,6 +32,7 @@
   import { FENETRE } from '../textes/fenetre';
   import { MODES_TEXTES } from '../textes/modes';
   import { SIMPLE } from '../textes/simple';
+  import { REPRISE } from '../textes/simple-reprise';
   import Manettes from './Manettes.svelte';
   import { aideTrouvee } from './trouver';
 
@@ -38,6 +43,7 @@
   const B = CADRE.barre;
   const M = CADRE.menu;
   const E = SIMPLE.expert;
+  const O = REPRISE.original;
   /** La ligne d'aide, si sa fiche est faite. */
   const Aide = aideTrouvee();
   /** À cette largeur et en dessous, la barre se resserre (le @media du bas) : l'aide n'y a plus sa place. */
@@ -54,14 +60,18 @@
   // Le menu du projet
   let nom: HTMLElement | undefined = $state();
   let recents = $state.raw<Recent[] | null>(null);
-  const actions = [
+  const DE_L_APP: readonly (readonly [texte: string, faire: () => unknown])[] = [
     [T.depart, () => ouvrirLeDepart()],
     [M.nouveau, () => atelier.nouveau()],
     [M.ouvrir, () => atelier.ouvrir()],
     [M.enregistrer, () => atelier.enregistrer()],
     [M.enregistrerSous, () => atelier.enregistrerSous()],
     [M.importer, () => importer()],
-  ] as const;
+  ];
+  // La console à la place de l'Atelier : seulement pour un morceau qu'elle sait jouer.
+  const actions = $derived(original.offert ? [...DE_L_APP, [O.nom, () => original.basculer()] as const] : DE_L_APP);
+  // Ce qui touche au côté d'une piste la rendrait à l'Atelier pendant que c'est coché : on le redit au moteur.
+  $effect(() => original.tenir());
   const options = $derived([...actions.map(([texte]) => texte), ...(recents ?? []).map((r) => r.nom)]);
   async function ouvrirLeMenu(): Promise<void> {
     recents = (await atelier.recents()).slice(0, RECENTS);
@@ -132,7 +142,9 @@
             aria-haspopup="listbox"
             onclick={() => void ouvrirLeMenu()}
           >
-            <span class="nom">{atelier.titre}</span><Icone nom="bas" taille={13} />
+            <span class="nom">{atelier.titre}</span>
+            {#if original.coche}<span class="ds" title={O.bulle}>{O.marque}</span>{/if}
+            <Icone nom="bas" taille={13} />
           </button>
         {/if}
       </span>
@@ -262,8 +274,8 @@
   <Menu
     etiquette={M.nom}
     {options}
-    traits={recents.length > 0 ? [3, 5, 6] : [3, 5]}
-    choisi={-1}
+    traits={recents.length > 0 ? [3, 5, actions.length] : [3, 5]}
+    choisi={original.coche ? DE_L_APP.length : -1}
     ancre={nom}
     {choisir}
     fermer={(rendre) => {
@@ -373,6 +385,16 @@
   }
   .projet:hover .nom {
     color: var(--blanc);
+  }
+  /* « DS original » est coché : la console joue ce morceau. */
+  .ds {
+    flex: none;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--releve);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--rose);
   }
   .histoire {
     gap: 2px;

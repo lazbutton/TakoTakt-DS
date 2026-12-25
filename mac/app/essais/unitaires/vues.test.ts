@@ -17,11 +17,11 @@ import {
   voixAuPlus,
 } from '../../src/interface/etat/vues';
 import { SONS } from '../../src/interface/textes/sons';
-import { appliquer, importerProjet, projetNeuf, type Operation, type Projet } from '../../src/modele';
+import { aLaConsole, appliquer, importerProjet, projetNeuf, type Operation, type Projet } from '../../src/modele';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { DEMO, DEMO_SDS } from './demo';
 
-const demo = importerProjet(DEMO, DEMO_SDS);
+const demo = aLaConsole(importerProjet(DEMO, DEMO_SDS));
 const faire = (p: Projet, ...o: Operation[]): Projet => o.reduce((q, x) => appliquer(q, x).projet, p);
 const regler = (tranche: number, id: 'tranche.muet' | 'tranche.solo'): Operation => ({
   op: 'regler',
@@ -83,8 +83,8 @@ describe('le motif en miniature', () => {
 });
 
 it('les noms : la tonalité, le tempo, les sons, les retours', () => {
-  expect(tonalite(demo)).toBe('B majeur');
-  expect(tempo(demo)).toBe('124,0');
+  expect(tonalite(demo)).toBe('B major');
+  expect(tempo(demo)).toBe('124.0');
   // La démo a réglé ses sons : aucun préréglage de la DS n'a ces valeurs, mais on voit d'où ils viennent
   // (de la Flûte, elle n'a bougé que le volume).
   expect([0, 1, 2, 3].map((t) => nomDuSon(demo, t))).toEqual([
@@ -97,7 +97,7 @@ it('les noms : la tonalité, le tempo, les sons, les retours', () => {
   expect(nomDuSon(loin, 0)).toBe(CADRE.pistes.sonDs);
   const sans = importerProjet({ ...DEMO, proches: undefined }, DEMO_SDS);
   expect(nomDuSon(sans, 0)).toBe(CADRE.pistes.sonDs);
-  expect(nomDuSon(demo, 4)).toBe('Rond · Claire · 808');
+  expect(nomDuSon(demo, 4)).toBe('Round · Bright · 808');
   expect(nomDuSon(importerProjet({ ...DEMO, prereglages: ['Flûte', null, null, null] }, DEMO_SDS), 0)).toBe('Flûte');
   expect(nomDuSon(projetNeuf(''), 0)).toBe(CADRE.pistes.son);
   expect([nomDuRetour(demo, 0), nomDuRetour(demo, 1)]).toEqual(['6/16', CADRE.pistes.vide]);

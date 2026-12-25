@@ -63,11 +63,11 @@ describe('la bibliothèque', () => {
     const famille = (s: string): string => effets.find((m) => m.module === s)?.famille ?? '';
     const changements = b.sortes.flatMap((s, i) => (i > 0 && famille(s) !== famille(b.sortes[i - 1] ?? '') ? [i] : []));
     expect(b.traits).toEqual(changements);
-    expect(famille(b.sortes[0] ?? '')).toBe('Dynamique');
+    expect(famille(b.sortes[0] ?? '')).toBe('Dynamics');
   });
 
   it('dit le nom d’un effet ; une sorte inconnue garde la sienne', () => {
-    expect(nomDEffet('echo')).toBe('Écho');
+    expect(nomDEffet('echo')).toBe('Echo');
     expect(nomDEffet('mystere')).toBe('mystere');
   });
 });

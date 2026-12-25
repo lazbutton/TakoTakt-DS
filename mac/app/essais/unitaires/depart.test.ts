@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { NOMBRES } from '../../src/gen/registre';
 import { arrivees, BARRES, enBarres, toutEntendre } from '../../src/interface/feuilles/importer/arrivees';
-import { auLancement, rechargee } from '../../src/interface/feuilles/depart/ouvrir';
+import { rechargee } from '../../src/interface/feuilles/depart/ouvrir';
 import {
   decrire,
   lireLesRecents,
@@ -71,7 +71,7 @@ describe('les derniers morceaux', () => {
     expect(chemins(lus)).toEqual(['a', 'b']);
     expect(vues[0]?.map((m) => m.detail)).toEqual([DEPART.enLecture, DEPART.enLecture]);
     expect(vues[1]?.map((m) => m.detail)).toEqual([DEPART.enLecture, DEPART.illisible]);
-    expect(vues.at(-1)?.map((m) => m.detail)).toEqual(['120,0 BPM · C majeur', DEPART.illisible]);
+    expect(vues.at(-1)?.map((m) => m.detail)).toEqual(['120.0 BPM · C major', DEPART.illisible]);
     expect(vues.at(-1)?.[0]?.vignette).toHaveLength(16);
   });
 
@@ -92,12 +92,9 @@ describe('les derniers morceaux', () => {
   });
 });
 
+// Ce que l'app ouvre au lancement : simple-depart.test.ts.
 describe('quand le départ s’ouvre', () => {
-  it('au lancement de l’app, avec la nouvelle interface ; ni avec l’ancienne, ni sur une page rechargée', () => {
-    expect(auLancement(true, false)).toBe(true);
-    expect(auLancement(true, true)).toBe(false);
-    // La galerie et les essais sans app.
-    expect(auLancement(false, false)).toBe(false);
+  it('pas sur une page rechargée, qui se reconnaît', () => {
     expect(rechargee([{ type: 'reload' }])).toBe(true);
     expect(rechargee([{ type: 'navigate' }])).toBe(false);
     expect(rechargee([])).toBe(false);
@@ -139,7 +136,7 @@ describe('ce qui arrive de chaque piste', () => {
 
   it('tels quels : le même son, la batterie de la DS', () => {
     const l = arrivees(p, INDEX, false);
-    expect(l.map((x) => x.piste)).toEqual(['Accords', 'Basse', 'Arpège', 'Mélodie', 'Batterie']);
+    expect(l.map((x) => x.piste)).toEqual(['Chords', 'Bass', 'Arp', 'Melody', 'Drums']);
     for (const x of l.slice(0, BATTERIE)) expect(x.apres).toBe(x.avant);
     expect(l[BATTERIE]?.apres).toBe(REPRENDRE.kitDs);
     expect(l.every((x) => !x.pousse)).toBe(true);

@@ -11,7 +11,10 @@ import type { IdReglage } from '../../src/gen/registre';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { REPRENDRE } from '../../src/interface/textes/depart';
 import {
+  aLaConsole,
+  allumerLeContinu,
   auMorceau,
+  avecLesMacrosDOffice,
   compiler,
   ecrireProjet,
   Historique,
@@ -32,7 +35,7 @@ export const s = JSON.stringify;
 export const MUETTE = -190;
 export const SONNE = -60;
 export const [ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE, ECHO, REVERBE, GENERAL] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
-export const PISTES = ['Accords', 'Basse', 'Arpège', 'Mélodie', 'Batterie'] as const;
+export const PISTES = ['Chords', 'Bass', 'Arp', 'Melody', 'Drums'] as const;
 
 /** Ce qu'on attend au plus d'un fait : assez pour une machine très chargée, et l'essai dit alors ce qui manque. */
 const PATIENCE = Number(process.env['ATELIER_PATIENCE'] ?? 60_000);
@@ -343,7 +346,10 @@ export function projetFait(depart: Projet, operations: readonly Operation[]): Pr
   for (const o of operations) h.faire(o);
   return h.projet;
 }
-export const laDemo = (): Projet => importerProjet(DEMO, DEMO_SDS);
+/** La démo jouée par la console : ce que donnait un import d'avant S217, au réglage près (modele/importer.test.ts). */
+export const laDemo = (): Projet => aLaConsole(importerProjet(DEMO, DEMO_SDS));
+/** La démo telle que l'app l'ouvre : à l'Atelier, coupe-continu allumé, ses macros posées. */
+export const laDemoReprise = (): Projet => avecLesMacrosDOffice(allumerLeContinu(importerProjet(DEMO, DEMO_SDS)));
 export const regle = (tranche: number, id: IdReglage, valeur: number, rang = 0): Operation => ({
   op: 'regler',
   adresse: { tranche, rang, id },

@@ -4,6 +4,24 @@ Le tiroir qu'ouvre « Sculpter », au pied du panneau du son : le son de la pist
 
 Rien n'y est refait : le fil du son, les pages, « Ce qui bouge » et « Essayer » sont ceux de `modes/tiroirs/son/sculpter/` (son `LISEZMOI.md`), avec le même état (`sculpter`). Une page changée là change ici.
 
+## Hors « Expert » : une page (S213)
+
+« Shape » n'ouvre que L'essentiel (« Essentials » à l'écran), et tout ce qui se touche est dessus.
+
+| Hors « Expert »                                            | Avec lui, en plus                                               |
+| ---------------------------------------------------------- | --------------------------------------------------------------- |
+| la tête : ‹ le nom du son ›, Garder, « Shape » qui replie  | Varier à huit, Croiser, Macros, DS et ATELIER                   |
+| L'essentiel, **les effets de la piste dans une rangée**    | le fil du son et ses quatre autres pages ; pas cette rangée     |
+| un kit : son fil (le kit, ses huit fûts) et la page du fût | le chemin de ses effets et de ses fils (« The rest »)           |
+| le petit clavier, dans la tête                             | « Modulation » et « Link », à côté du clavier, au bas du tiroir |
+
+- `sculpter.page` ne rend que `essentiel`, et `fut` pour un kit ; la page gardée (`sculpter.page`, `sculpter.page.kit`) attend qu'Expert revienne. `sculpter.aller` vers une page cachée mène à L'essentiel.
+- Quitter Expert ferme le volet des macros et lâche la source qu'on tenait.
+- Le nom du son ouvre la feuille `sons`, avec ou sans Expert.
+- DS et ATELIER ne se montrent que pour un son que la console sait jouer (`aUnSonDs`). Hors Expert, si la DS joue la piste, une ligne au-dessus de la page le dit : le fil, qui le disait, n'y est plus.
+- Le nom d'une rangée ne se glisse plus sur un réglage : rien ne se lie hors Expert.
+- La rangée des effets : `sculpter/LISEZMOI.md`, « Les effets, dans L'essentiel ».
+
 | Fichier         | Ce qu'il fait                                                                                                                           |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `Tiroir.svelte` | le cadre ; sur une tranche vide, la tête seule                                                                                          |
@@ -25,6 +43,8 @@ Par « Sculpter » dans la tête, Échap, un clic sur ce qui est assombri, ou un
 
 ## Ce qui tient
 
+En Expert :
+
 Les pages ont été dessinées pour 1408 × 578. Ici elles se tassent jusqu'à leur hauteur minimale (`hauteurs.ts`, plus basse dans une fenêtre de 820 de haut au plus), puis défilent ; rien ne se coupe. La page du fût se serre sous 440 (cellules et rangées sans leur air). Entre parenthèses, ce qui défile.
 
 | Fenêtre     | Place de la page | L'essentiel | Source      | Filtres     | Mouvement   | Effets     | Kit : L'essentiel | Kit : le fût |
@@ -36,6 +56,17 @@ Les pages ont été dessinées pour 1408 × 578. Ici elles se tassent jusqu'à l
 
 La page Mouvement du kit (120) tient partout. À 1920 × 1080 la place est plus basse qu'à 1440 × 900 : la bande des pistes y porte les tranches.
 
+Hors Expert (`mac/build/simple-sculpter.txt`, refait par l'essai) :
+
+| Fenêtre                             | L'essentiel | Kit : L'essentiel | Kit : le fût |
+| ----------------------------------- | ----------- | ----------------- | ------------ |
+| les cinq de 1440 × 900 et au-dessus | tient       | tient             | tient        |
+| 1180 × 760                          | défile (24) | défile (20)       | défile (48)  |
+
+Ce qui défile à 1180 × 760 est le bas de la rangée des effets. Le nombre d'effets n'y change rien.
+
 ## Essayer
 
-`ATELIER_ESSAIS=app npx vitest run essais/app/compo-son-en-grand` : chaque page aux quatre tailles (captures dans `mac/build/essais-app/`, relevé dans `mac/build/ecarts-son-en-grand.txt`), chaque page réglée puis annulée, les six planches `grille/Sculpter…` rejouées à la place qu'avaient les pages (le tiroir agrandi pour l'occasion ; aux tailles réelles les rangées sont tassées, une comparaison point à point n'aurait pas de sens), et un réglage avec le vrai moteur.
+`ATELIER_ESSAIS=app npx vitest run essais/app/simple-sculpter` : hors Expert, la page aux six tailles, le focus, les gestes de la rangée d'effets, les vingt-cinq effets, puis un effet posé, réglé, déplacé, coupé et retiré devant le vrai moteur.
+
+`ATELIER_ESSAIS=app npx vitest run essais/app/compo-son-en-grand` : en Expert, chaque page aux quatre tailles (captures dans `mac/build/essais-app/`, relevé dans `mac/build/ecarts-son-en-grand.txt`), chaque page réglée puis annulée, l'écart avec les six planches `grille/Sculpter…` (il se relève, il ne juge plus), rejouées à la place qu'avaient les pages (le tiroir agrandi pour l'occasion ; aux tailles réelles les rangées sont tassées, une comparaison point à point n'aurait pas de sens), et un réglage avec le vrai moteur.

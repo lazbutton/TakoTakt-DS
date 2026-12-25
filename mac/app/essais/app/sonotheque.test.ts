@@ -158,7 +158,7 @@ describe('dans l’app construite', () => {
     await chercher(g, 'brume');
     await cliquer(g, tuile('nappes/brume'), 2);
     await fermee(g);
-    await g.attendre('le fader dit', `document.body.innerText.includes(${s(T.annonces.fader('Arpège'))})`);
+    await g.attendre('le fader dit', `document.body.innerText.includes(${s(T.annonces.fader('Arp'))})`);
     const charge = lireProjet((await ecrit(g)).texte);
     expect(charge.pistes[ARPEGE]?.son.origine).toBe('nappes/brume');
     expect(valeurDe(charge, { tranche: ARPEGE, rang: 0, id: 'piste.cote' })).toBe(1);
@@ -337,7 +337,9 @@ describe('dans l’app construite', () => {
       expect(projet.pistes[t]?.son.origine, `piste ${t}`).toMatch(/_pousse$/);
       expect(valeurDe(projet, { tranche: t, rang: 0, id: 'piste.cote' }), `piste ${t}`).toBe(1);
     }
-    expect(valeurDe(projet, { tranche: 4, rang: 0, id: 'piste.cote' })).toBe(0);
+    // La batterie garde son kit de la DS, à l'Atelier elle aussi.
+    expect(valeurDe(projet, { tranche: 4, rang: 0, id: 'piste.cote' })).toBe(1);
+    expect(projet.pistes[4]?.son.origine).toBe('');
     await g.sansReproche();
   });
 

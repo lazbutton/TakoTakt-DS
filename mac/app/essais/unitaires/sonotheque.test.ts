@@ -250,7 +250,9 @@ describe('charger un son', () => {
 describe('le nom d’une variation chargée', () => {
   it('« Brume, variation 3 » vient de Brume ; une variation de variation aussi', () => {
     expect(nomSansVariation('Brume, variation 3')).toBe('Brume');
-    for (const nom of ['Brume', 'Brume, variation 9', ', variation 3', 'Brume, variation 3 (2)'])
+    // « Vary », sur place, passe les huit d'une feuille.
+    expect(nomSansVariation('Brume, variation 12')).toBe('Brume');
+    for (const nom of ['Brume', 'Brume, variation 0', 'Brume, variation', ', variation 3', 'Brume, variation 3 (2)'])
       expect(nomSansVariation(nom)).toBe(nom);
     expect(estVariationDe('Brume, variation 3', 'Brume')).toBe(true);
     expect(estVariationDe('Brume, variation 5', 'Brume, variation 3')).toBe(true);
@@ -393,7 +395,9 @@ describe('les sons arrivent poussés', () => {
       expect(valeurDe(q, { tranche, rang: 0, id: 'piste.cote' })).toBe(1);
       expect(valeurDe(q, fader(tranche))).toBe(0);
     }
-    expect(valeurDe(q, { tranche: 4, rang: 0, id: 'piste.cote' })).toBe(0);
+    // Elle garde le kit de la DS, joué par l'Atelier.
+    expect(valeurDe(q, { tranche: 4, rang: 0, id: 'piste.cote' })).toBe(1);
+    expect(q.pistes[4]).toEqual(demo.pistes[4]);
   });
 
   it('un son qui ne se lit pas laisse sa piste telle quelle', async () => {

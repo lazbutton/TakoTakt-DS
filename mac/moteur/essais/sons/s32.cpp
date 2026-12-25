@@ -1,11 +1,10 @@
 // TakoTakt Atelier : les nappes, les claviers et les cloches de l'Atelier (S32), jugés à la mesure. Personne ne les a
 // entendus en les écrivant : ce banc dit, son par son, ce que les mesures de la sonothèque (sons.cpp) ne disent pas.
 //
-//   atelier-essais --banc s32        la hauteur, le mono, le coût, le voisin le plus proche, et chaque macro à fond
+//   atelier-essais --banc s32        la hauteur, le mono, le coût, le voisin le plus proche, et chaque molette à fond
 //
 // S32_SONS=givre,nef : seulement ceux-là. S32_JSON=x.json : les mêmes nombres, à lire par un programme.
-// S32_COURT=1 : sans les macros, cinq fois plus vite, pour chercher un son. S32_MACROS=givre:35,nef:8 : seulement ces
-// macros-là (3 et 5 de Givre, 8 de Nef), pour en régler une.
+// S32_COURT=1 : sans les molettes, cinq fois plus vite, pour chercher un son.
 #include <algorithm>
 #include <cmath>
 #include <complex>
@@ -28,6 +27,7 @@
 #include "outils/son.h"
 #include "outils/sons.h"
 #include "registre_gen.h"
+#include "sons/molettes.h"
 
 using namespace atelier;
 using namespace atelier::outils;
@@ -46,16 +46,6 @@ bool d_ici(const Son& s) {
 bool demande(const std::string& nom) {
     const char* liste = std::getenv("S32_SONS");
     return liste == nullptr || ("," + std::string(liste) + ",").find("," + nom.substr(nom.find('/') + 1) + ",") != std::string::npos;
-}
-// Cette macro (de 0 à 7) est-elle à jouer ? Toutes, si on n'en a pas nommé.
-bool macro_demandee(const Son& s, std::size_t m) {
-    const char* liste = std::getenv("S32_MACROS");
-    if (liste == nullptr) return true;
-    const std::string tout = "," + std::string(liste) + ",", moi = "," + nom_de_fichier(s.nom) + ":";
-    const std::size_t ou = tout.find(moi);
-    if (ou == std::string::npos) return false;
-    const std::size_t de = ou + moi.size();
-    return tout.substr(de, tout.find(',', de) - de).find(static_cast<char>('1' + m)) != std::string::npos;
 }
 std::vector<SonLu> les_sons() {
     std::vector<SonLu> tous, r;
@@ -149,59 +139,13 @@ double perte_en_mono(const Stereo& s) {
     return intensite_de(m) - intensite_de(s);
 }
 
-// ---- Ce qui sépare deux rendus de la même phrase.
-struct Change {
-    double lu = 0;              // l'intensité
-    double timbre = 0;          // la moyenne des écarts par tiers d'octave, dB, à niveau égal
-    double cote = 0;            // la largeur, en points
-    double mouvement = 0;       // la moyenne des écarts du volume, par tranches de 50 ms, dB, à niveau égal
-    double reste = -400;        // la différence des deux, dB sous le premier
-    double crete = 0;
-    // Quelque chose s'entend : le timbre, le côté ou le volume ont bougé, ou l'onde elle-même (un vibrato, un battement).
-    bool sensible() const { return timbre >= 0.5 || std::fabs(cote) >= 2 || mouvement >= 0.5 || std::fabs(lu) >= 0.8 || reste > -9; }
-};
-std::vector<double> volumes(const Stereo& s) {
-    constexpr std::size_t F = 2400;
-    std::vector<double> v;
-    for (std::size_t de = 0; de + F <= s.g.size(); de += F) {
-        double p = 0;
-        for (std::size_t i = de; i < de + F; i++) p += s.g[i] * s.g[i] + s.d[i] * s.d[i];
-        v.push_back(p);
-    }
-    return v;
-}
-Change comparer_phrases(const Stereo& a, const Stereo& b) {
-    Change c;
-    c.lu = intensite_de(b, &c.crete) - intensite_de(a);
-    c.timbre = ecart_de_timbre(a, b);
-    c.cote = largeur_de(b) - largeur_de(a);
-    const std::vector<double> x = volumes(a), y = volumes(b);
-    double sx = 0, sy = 0, somme = 0, reste = 0, tout = 0;
-    for (std::size_t i = 0; i < x.size(); i++) sx += x[i], sy += y[i];
-    int combien = 0;
-    for (std::size_t i = 0; i < x.size(); i++) {
-        // À moins de 40 dB du tout : ce qui s'entend encore.
-        if (sx <= 0 || sy <= 0 || std::max(x[i] / sx, y[i] / sy) < 1e-4) continue;
-        somme += std::fabs(en_db(std::max(y[i] / sy, 1e-6)) - en_db(std::max(x[i] / sx, 1e-6)));
-        combien++;
-    }
-    c.mouvement = combien > 0 ? somme / combien : 0;
-    for (std::size_t i = 0; i < a.g.size(); i++) {
-        reste += (a.g[i] - b.g[i]) * (a.g[i] - b.g[i]) + (a.d[i] - b.d[i]) * (a.d[i] - b.d[i]);
-        tout += a.g[i] * a.g[i] + a.d[i] * a.d[i];
-    }
-    c.reste = en_db(tout > 0 ? reste / tout : 0);
-    return c;
-}
-
 struct Releve_ {
     MesuresSon m;
     Hauteur hauteur;
-    double mono = 0, grave = 0, aigu = 0, cout = 0, macros_au_repos = 0;
-    Change macro[8][2];                 // à 0 % (si elle n'y est pas déjà), à 100 %
-    bool a_zero[8] = {};
-    std::size_t macros = 0;             // celles qu'on a jouées
-    Change toutes;                      // les huit à fond, ensemble
+    double mono = 0, grave = 0, aigu = 0, cout = 0;
+    bool jugees = false;
+    essais::HuitJugees huit;
+    double toutes_lu = 0, toutes_crete = 0;     // les huit à fond, ensemble
 };
 
 // Le coût : quatre notes tenues, moteur et effets compris, en part d'un cœur (le temps de calcul, pas l'horloge).
@@ -232,25 +176,11 @@ Releve_ relever_tout(const Son& s) {
     r.aigu = intensite_de(jouer(s, une_note(std::min(127, s.note + 12), 100, 1, 0.2))) - ici;
     if (std::getenv("S32_COURT") != nullptr) return r;
     r.cout = cout_de(s);
-    // Sans ses macros, le même son.
-    Son sans = s;
-    sans.macros.clear();
-    std::erase_if(sans.fils, [](const FilSon& f) { return (f.source >= reg::source::macro1 && f.source <= reg::source::macro8) || (valeur_de(f.reglages, id::fil_via) >= 1 && valeur_de(f.reglages, id::fil_via) <= 8); });
-    r.macros_au_repos = comparer_phrases(ph, jouer(sans, phrase(s))).reste;
-    r.macros = std::min<std::size_t>(8, s.macros.size());
-    for (std::size_t m = 0; m < r.macros; m++) {
-        const double repos = valeur_de(s.macros[m].reglages, id::macro_valeur);
-        r.a_zero[m] = repos > 0;
-        if (!macro_demandee(s, m)) continue;
-        for (int bout = repos > 0 ? 0 : 1; bout < 2; bout++) {
-            Son x = s;
-            poser(x.macros[m].reglages, id::macro_valeur, bout * 100.0);
-            r.macro[m][bout] = comparer_phrases(ph, jouer(x, phrase(s)));
-        }
-    }
+    r.jugees = true;
+    r.huit = essais::juger_les_huit(s);
     Son x = s;
     for (MacroSon& m : x.macros) poser(m.reglages, id::macro_valeur, 100);
-    r.toutes = comparer_phrases(ph, jouer(x, phrase(s)));
+    r.toutes_lu = intensite_de(jouer(x, phrase(s)), &r.toutes_crete) - intensite_de(ph);
     return r;
 }
 
@@ -299,13 +229,11 @@ std::pair<std::string, double> voisin(const std::vector<Place>& carte, const std
 
 }  // namespace
 
-// Sans rien rendre : chaque son se sert de ce que la DS n'a pas, et ne promet pas ce qu'une macro ne peut pas faire.
+// Sans rien rendre : chaque son se sert de ce que la DS n'a pas.
 ESSAI(s32_chaque_son_va_plus_loin_que_la_ds) {
     for (const SonLu& s : les_sons()) {
         if (au_dela_de_la_ds(s.son).empty()) essais::echec(__FILE__, __LINE__, s.id + " : rien que la DS ne sache faire");
-        for (const MacroSon& m : s.son.macros)
-            if (m.nom == "Attaque" || m.nom == "Lenteur") essais::echec(__FILE__, __LINE__, s.id + " : une enveloppe ne se module pas, la macro « " + m.nom + " » ne peut rien");
-        // Une macro qui ne mène qu'un envoi ne s'entend que si le retour a sa réverbe : ces sons ont la leur.
+        // Une molette qui ne mène qu'un envoi ne s'entend que si le retour a sa réverbe : ces sons ont la leur.
         for (const FilSon& f : s.son.fils) VERIFIER(f.cible != id::tranche_envoi_reverbe);
     }
 }
@@ -342,41 +270,29 @@ BANC(s32_nappes_claviers_cloches) {
         std::printf("      attaque %.0f ms, durée %.0f, brillance %.0f Hz, largeur %.0f %%, %.1f LUFS, crête %.1f dB ; %s ; %s\n", r.m.attaque, r.m.duree, r.m.brillance, r.m.largeur, r.m.intensite, r.m.crete, avec.c_str(),
                     proche.empty() ? "pas dans l'index" : (proche + " à " + std::to_string(distance).substr(0, 5)).c_str());
         // Les huit à fond : ce n'est plus le même son, mais il ne se tait pas et ne sature pas la piste.
-        if (r.macros > 0) {
-            const bool vit = r.toutes.lu > -12 && r.toutes.crete < 6;
-            std::printf("      les huit macros à fond : %+.1f LU, crête %.1f dB%s\n", r.toutes.lu, r.toutes.crete, vit ? "" : "  DÉFAUT");
-            defauts += vit ? 0 : 1;
+        if (r.jugees) {
+            const bool vit = r.toutes_lu > -12 && r.toutes_crete < 6;
+            std::printf("      les huit molettes à fond : %+.1f LU, crête %.1f dB%s\n", r.toutes_lu, r.toutes_crete, vit ? "" : "  DÉFAUT");
+            defauts += (vit ? 0 : 1) + essais::dire_les_huit(s, r.huit);
         }
-        if (r.macros_au_repos > -120 && r.macros > 0) std::printf("      DÉFAUT : ses macros au repos changent le son (%.0f dB)\n", r.macros_au_repos), defauts++;
         std::snprintf(ligne, sizeof ligne,
                       "%s\n  {\"id\": \"%s\", \"attaque\": %.0f, \"duree\": %.0f, \"brillance\": %.0f, \"largeur\": %.1f, \"intensite\": %.2f, \"crete\": %.2f, \"continu\": %.1f, \"cents\": %.2f, \"harmonique\": %d, \"part\": %.1f, "
                       "\"mono\": %.2f, \"grave\": %.2f, \"aigu\": %.2f, \"cout\": %.2f, \"repos\": %.1f, \"avec\": \"%s\", \"macros\": [",
                       json.empty() ? "[" : ",", sons[i].id.c_str(), r.m.attaque, r.m.duree, r.m.brillance, r.m.largeur, r.m.intensite, r.m.crete, r.m.continu, r.hauteur.cents, r.hauteur.harmonique, r.hauteur.part, r.mono, r.grave, r.aigu,
-                      r.cout, r.macros_au_repos, avec.c_str());
+                      r.cout, r.huit.au_repos, avec.c_str());
         json += ligne;
-        for (std::size_t m = 0; m < r.macros; m++) {
-            if (!macro_demandee(s, m)) {
-                json += m == 0 ? "null" : ", null";
-                continue;
-            }
-            bool sensible = false, tient = true;
-            std::printf("        %-14s", s.macros[m].nom.c_str());
+        for (std::size_t m = 0; m < r.huit.molettes.size() && r.jugees; m++) {
             json += m == 0 ? "[" : ", [";
-            for (int bout = r.a_zero[m] ? 0 : 1; bout < 2; bout++) {
-                const Change& c = r.macro[m][bout];
-                std::printf("  à %3d %% : %+5.1f LU, timbre %4.1f dB, côté %+5.1f, volume %4.1f dB, reste %+4.0f dB", bout * 100, c.lu, c.timbre, c.cote, c.mouvement, c.reste);
-                std::snprintf(ligne, sizeof ligne, "%s[%.2f, %.2f, %.2f, %.2f, %.1f, %.2f]", bout == 1 && r.a_zero[m] ? ", " : "", c.lu, c.timbre, c.cote, c.mouvement, c.reste, c.crete);
+            bool premier = true;
+            for (const Bout& c : r.huit.molettes[m].bouts) {
+                if (!c.joue) continue;
+                std::snprintf(ligne, sizeof ligne, "%s[%.2f, %.2f, %.2f, %.2f, %.1f, %.2f, %.0f]", premier ? "" : ", ", c.lu, c.timbre, c.cote, c.mouvement, c.reste, c.crete, c.duree);
                 json += ligne;
-                sensible = sensible || c.sensible();
-                tient = tient && std::fabs(c.lu) <= 3 && c.crete < 0;
+                premier = false;
             }
             json += "]";
-            if (!sensible) std::printf("  DÉFAUT : ne change rien");
-            if (!tient) std::printf("  DÉFAUT : sort de ±3 LU");
-            defauts += (sensible ? 0 : 1) + (tient ? 0 : 1);
-            std::printf("\n");
         }
-        std::snprintf(ligne, sizeof ligne, "], \"toutes\": [%.2f, %.2f]}", r.toutes.lu, r.toutes.crete);
+        std::snprintf(ligne, sizeof ligne, "], \"toutes\": [%.2f, %.2f]}", r.toutes_lu, r.toutes_crete);
         json += ligne;
     }
     if (const char* ou = std::getenv("S32_JSON")) {

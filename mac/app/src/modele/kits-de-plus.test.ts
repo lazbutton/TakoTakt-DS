@@ -10,6 +10,7 @@ import { FauxMoteur } from './essais/faux_moteur';
 import { Hasard, operationAuHasard } from './essais/hasard';
 import { sonDUsine } from './essais/sons';
 import {
+  aLaConsole,
   aLAtelier,
   appliquer,
   aUnKit,
@@ -52,7 +53,7 @@ describe('un kit de plus', () => {
     const p = deuxKits();
     expect(p.places).toEqual([0, 1, 2, 3, BATTERIE, 8]);
     expect([aUnKit(p, 8), sorteDe(p, 8), aUnKit(p, 0), aUnKit(p, 9)]).toEqual([true, 'batterie', false, false]);
-    expect([nomDeLaPiste(p, 8), teinteDeLaPiste(p, 8)]).toEqual(['Batterie 2', 'ambre']);
+    expect([nomDeLaPiste(p, 8), teinteDeLaPiste(p, 8)]).toEqual(['Drums 2', 'ambre']);
     expect([p.pistes[8]?.futs.length, p.pistes[8]?.pas.length, motifVide(p, 8)]).toEqual([8, 0, true]);
     // Le son et les notes de départ : ceux de la batterie d'un projet neuf.
     expect(p.pistes[8]?.futs).toEqual(p.pistes[BATTERIE]?.futs);
@@ -231,7 +232,11 @@ describe('la copie de la batterie', () => {
   });
 
   it('venue de la DS, ne garde rien de la console', () => {
-    const p = faire(importe(), { op: 'retirer_piste', tranche: 1 }, { op: 'dupliquer_piste', tranche: BATTERIE });
+    const p = faire(
+      aLaConsole(importe()),
+      { op: 'retirer_piste', tranche: 1 },
+      { op: 'dupliquer_piste', tranche: BATTERIE },
+    );
     expect(p.places.at(-1)).toBe(1);
     expect([p.pistes[1]?.ds, aUnSonDs(p, 1), aUnSonDs(p, BATTERIE)]).toEqual([{}, false, true]);
     expect([valeurDe(p, a(1, 0, 'piste.cote')), valeurDe(p, a(BATTERIE, 0, 'piste.cote'))]).toEqual([1, 0]);

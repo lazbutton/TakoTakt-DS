@@ -19,6 +19,8 @@ DEF_CLASS_IID(Vst::IMessage)
 DEF_CLASS_IID(Vst::IAttributeList)
 DEF_CLASS_IID(Vst::IHostApplication)
 DEF_CLASS_IID(Vst::IPlugInterfaceSupport)
+DEF_CLASS_IID(IPlugView)
+DEF_CLASS_IID(IPlugFrame)
 }  // namespace Steinberg
 
 namespace atelier::plugins {

@@ -187,7 +187,7 @@ describe('devant le faux moteur', () => {
 
     // Le dernier emplacement : un Compresseur s'y pose.
     await cliquer(carte(7));
-    await choisir('Compresseur');
+    await choisir('Compressor');
     // Son rail est sur le grand écran de l'effet choisi.
     const rail = '.sculpter .page [role="meter"]';
     expect(await attribut(rail, 'aria-valuenow')).toBe('0');
@@ -197,7 +197,7 @@ describe('devant le faux moteur', () => {
     }));
     await dire({ type: 'baisses', tranches, limiteur: 0 });
     expect(await attribut(rail, 'aria-valuenow')).toBe('7.5');
-    expect(await attribut(rail, 'aria-valuetext')).toBe('−7,5\u202fdB');
+    expect(await attribut(rail, 'aria-valuetext')).toBe('−7.5\u202fdB');
     expect(await attribut(`${rail} .part`, 'style')).toContain('scaleY(0.559');
   });
 
@@ -210,7 +210,7 @@ describe('devant le faux moteur', () => {
     expect(await eteinte(BASSE)).toBe(true);
     expect(await eteinte(ACCORDS)).toBe(false);
     // Le bouton Couper est au projet : la scène ne l'enfonce pas.
-    expect(await attribut(nomme(COMPO_PISTES.couper('Basse')), 'aria-pressed')).toBe('false');
+    expect(await attribut(nomme(COMPO_PISTES.couper('Bass')), 'aria-pressed')).toBe('false');
     await photo('mixage');
   });
 });
@@ -255,7 +255,7 @@ describe('avec le vrai moteur', () => {
   }
 
   it('tout ce qu’il dit se voit, et rien ne se calcule quand personne ne regarde', async () => {
-    const g = await ouvrirLaGrille('telemetrie-vrai', { projet: projetQuiBouge() });
+    const g = await ouvrirLaGrille('telemetrie-vrai', { projet: projetQuiBouge(), expert: true });
     await g.app.page(`(() => {
       window.lu = (selecteur, nom) => document.querySelector(selecteur)?.getAttribute(nom) ?? null;
       // Les valeurs différentes qu'une expression a prises, vues à chaque appel.
@@ -314,15 +314,17 @@ describe('avec le vrai moteur', () => {
     await g.photo('effets');
 
     await g.lieu('mixer');
-    // Ce qui sort se lit dans le volet du général, que son nom ouvre.
+    // Ce qui sort se lit dans le volet du général, que son nom ouvre : il n'est qu'à Expert (mac/PLAN-SIMPLE.md, S214).
+    await g.expert(true);
     await cliquer('section[data-tiroir="mixage"] [data-tranche="7"] button.nom');
     const limiteur = `section[data-tiroir="mixage"] [role="meter"][aria-label="${MIXER.sortie.retient}"]`;
     await g.attendre('le limiteur retient', `Number(window.lu(${s(limiteur)}, 'aria-valuenow')) > 0.5`);
     await g.photo('mixage');
+    await g.expert(false);
 
     // La scène 2 coupe les Accords : leur tête s'éteint, le projet n'a pas de muet.
     await g.lieu('jouer');
-    const muette = `${q(nomme(JOUER.matrice.choisir('Accords')))}.classList.contains('muette')`;
+    const muette = `${q(nomme(JOUER.matrice.choisir('Chords')))}.classList.contains('muette')`;
     expect(await g.app.page(muette)).toBe(false);
     await cliquer('[data-scene="1"] button[aria-pressed]');
     await g.attendre('les Accords coupés par la scène', muette);

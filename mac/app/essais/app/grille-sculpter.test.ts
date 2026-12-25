@@ -18,7 +18,7 @@ import type { MessageDeLInterface } from '../../src/pont/api';
 import { TEXTES_COMPOSANTS } from '../../src/interface/textes/composants';
 import { ouvrirLaGrille } from './grille';
 import { MOTEUR } from './lancer';
-import { auMorceauDe, BATTERIE, enTrames, MELODIE, projetFait, s, toutFermer } from './parcours';
+import { auMorceauDe, BATTERIE, enTrames, laDemo, MELODIE, projetFait, s, toutFermer } from './parcours';
 
 const T = SCULPTER;
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
@@ -296,7 +296,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await choisir('filtre2.type', T.rangee.non);
     expect(await actif('filtre2.actif')).toBe(0);
     expect(await lire(`${q('[data-reglage="filtre2.type"] .valeur')}.innerText`)).toBe(T.rangee.non);
-    await choisir('filtre2.type', 'Haut');
+    await choisir('filtre2.type', 'HP');
     expect([await actif('filtre2.actif'), await actif('filtre2.type')]).toEqual([1, 2]);
     await annuler();
     expect(await actif('filtre2.actif')).toBe(0);
@@ -426,7 +426,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     const lie = await projet();
     await glisser(`.rangee [data-source="env_ampli"]`, reglages('filtre1.reso'));
     expect(await projet()).toEqual(lie);
-    expect(await lire(`document.body.innerText.includes(${s(T.bouge.deja('Env. ampli', 'Réso'))})`)).toBe(true);
+    expect(await lire(`document.body.innerText.includes(${s(T.bouge.deja('Amp env', 'Reso'))})`)).toBe(true);
   });
 
   it('« Lier » : une source prise d’un clic, puis le réglage touché ; Échap renonce', async () => {
@@ -449,7 +449,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await cliquer(reglages('filtre2.melange'));
     expect(await fils()).toContain('macro5 filtre2.melange');
     // La macro le dit aussitôt.
-    expect(await lire(`document.querySelectorAll('.macro .vers')[4].innerText.trim()`)).toBe('Mél.');
+    expect(await lire(`document.querySelectorAll('.macro .vers')[4].innerText.trim()`)).toBe('Mix');
     await annuler();
     expect(await projet()).toEqual(depart);
     // Tout au clavier : la source, puis Entrée sur le réglage.
@@ -478,7 +478,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await quantite()).toBeCloseTo(38 - 30, 0);
     await annuler();
     expect(await projet()).toEqual(depart);
-    await cliquer(`[data-fil="0"] ${nomme(T.bouge.retirer('LFO 1', 'Coupure'))}`);
+    await cliquer(`[data-fil="0"] ${nomme(T.bouge.retirer('LFO 1', 'Cutoff'))}`);
     expect(await fils()).not.toContain('lfo1 filtre1.coupure');
     await annuler();
     expect(await projet()).toEqual(depart);
@@ -492,15 +492,28 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   it('DS | ATELIER s’annule, et le fil dit que la DS joue ; le nom, Varier et Croiser ouvrent la feuille des sons', async () => {
     await ouvrir();
+    // DS | ATELIER : seulement pour un son que la console sait jouer (S213), donc pas dans le morceau des planches.
+    const radios = `document.querySelectorAll('section[data-tiroir="son"] .tete [role=radio]')`;
+    expect(await lire(`${radios}.length`)).toBe(0);
+    const deLaDs = { ...laDemo(), nom: 'Démo de la DS' };
+    await lire(
+      `(async () => { window.sculpter.pont.reponse = 'abandonner'; await window.sculpter.atelier.ouvrirImporte(${JSON.stringify(deLaDs)}); })()`,
+    );
+    await lire(`void window.sculpter.lieux.choisirPiste(${MELODIE})`);
+    await image();
+    // Un import arrive du côté qu'il veut : on passe à l'autre côté, puis à la DS.
+    await lire(`${radios}[1].click()`);
+    await image();
     const depart = await projet();
-    await lire(`[...document.querySelectorAll('section[data-tiroir="son"] .tete [role=radio]')][0].click()`);
+    await lire(`${radios}[0].click()`);
     await image();
     expect(await lire(`${q('.fil')}.parentElement.innerText.includes(${s(T.fil.coteDs)})`)).toBe(true);
     await annuler();
     expect(await projet()).toEqual(depart);
+    await ouvrir();
     const feuille = (): Promise<unknown> => lire(`window.sculpter.lieux.feuille`);
     await cliquer(nomme(T.tete.son('Lead chant')));
-    expect(await feuille()).toEqual({ nom: 'sons-complet', pour: null });
+    expect(await feuille()).toEqual({ nom: 'sons', pour: null });
     for (const [nom, pour] of [
       [CADRE.onglets.varier, 'varier'],
       [T.tete.croiser, 'croiser'],
@@ -524,7 +537,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     const boutons = await lire<string[]>(
       `[...document.querySelectorAll(${s(`${nomme(T.fil.kit)} button`)})].map((b) => b.getAttribute('aria-label'))`,
     );
-    expect(boutons).toEqual([T.fil.leKit, 'Kick', 'Caisse', 'Charley', 'Ouvert', 'Clap', 'Tom', 'Perc', 'Ride']);
+    expect(boutons).toEqual([T.fil.leKit, 'Kick', 'Snare', 'Hat', 'Open', 'Clap', 'Tom', 'Perc', 'Ride']);
     const depart = await projet();
     const DU_KIT = [
       ...['tranche.volume', 'tranche.pano', 'tranche.envoi_echo', 'tranche.envoi_reverbe', 'tranche.largeur'].map(
@@ -545,7 +558,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       await annuler();
       expect(await projet(), `${id} ${rang}, annulé`).toEqual(depart);
     }
-    await cliquer(`${nomme(T.fil.kit)} ${nomme('Caisse')}`);
+    await cliquer(`${nomme(T.fil.kit)} ${nomme('Snare')}`);
     expect(await page()).toBe('fut');
     expect(
       (await lire<{ ecran: Record<string, unknown> }>(`({ ecran: { ...window.sculpter.atelier.ecran } })`)).ecran,
@@ -613,7 +626,7 @@ describe('dans l’app, avec le vrai moteur', () => {
   afterEach(toutFermer);
 
   it('le fil se mesure, un réglage s’entend et s’annule, une source liée mène son réglage', async () => {
-    const p = await ouvrirLaGrille('grille-sculpter-moteur');
+    const p = await ouvrirLaGrille('grille-sculpter-moteur', { expert: true });
     await p.choisir(MELODIE);
     await p.lieu('sculpter');
     expect(await p.app.page(`document.querySelectorAll('.fil svg[data-mesure=true]').length`)).toBe(0);

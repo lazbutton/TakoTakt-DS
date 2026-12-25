@@ -22,7 +22,7 @@ import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { EFFETS_SCULPTER } from '../../src/interface/textes/sculpter-mouvement';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { lireProjet, valeurDe, type Projet } from '../../src/modele';
-import { auDepartDeCompo, lireWav, type Compo } from './compo';
+import { auDepartDeCompo, lireWav, ouvrirCompo, PORTABLE, type Compo } from './compo';
 import { MOTEUR } from './lancer';
 import { ACCORDS, ARPEGE, BASSE, BATTERIE, ECHO, enTrames, GENERAL, laDemo, MELODIE, s, toutFermer } from './parcours';
 
@@ -77,11 +77,11 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   // La grille : dans chacune des cinq pistes, un pas éteint s'allume ; là où tout joue déjà, un pas s'éteint.
   const ecarts = new Map<number, number>();
   for (const [piste, nom] of [
-    [ACCORDS, 'Accords'],
-    [BASSE, 'Basse'],
-    [ARPEGE, 'Arpège'],
-    [MELODIE, 'Mélodie'],
-    [BATTERIE, 'Batterie'],
+    [ACCORDS, 'Chords'],
+    [BASSE, 'Bass'],
+    [ARPEGE, 'Arp'],
+    [MELODIE, 'Melody'],
+    [BATTERIE, 'Drums'],
   ] as const) {
     await choisir(nom);
     const avant = await app.page<number>(allumes);
@@ -114,21 +114,22 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   await c.tiroir(null);
 
   // La feuille des sons : un autre son pour l'Arpège. Le panneau : une macro de la Basse. La barre : le tempo.
-  await choisir('Arpège');
+  await choisir('Arp');
   await c.cliquer(zone('grille', '.son'));
   await c.feuille('sons');
   await c.cliquer('[data-feuille] [data-son]');
   const son = await app.page<string>(`${q('[data-feuille] [data-son]')}.dataset.son`);
   await deLaFeuille(c, SONS_FEUILLE.choisir);
   await c.feuille(null);
-  await choisir('Basse');
+  await choisir('Bass');
   await regler(zone('son', ''), BASSE, 'macro.valeur', 'PageUp', 'ArrowUp');
   const barreTempo = 'header [aria-label="Tempo"]';
   await c.touche('ArrowUp', {}, barreTempo);
   const tempo = Number(await app.page(`${q(barreTempo)}.getAttribute('aria-valuenow')`));
   expect(tempo).toBeGreaterThan(124);
 
-  // Le son en grand : chaque page, sur la Basse passée à l'Atelier, puis un fût.
+  // Le son en grand : chaque page, sur la Basse passée à l'Atelier, puis un fût. Tout cela est à Expert (S213).
+  await c.expert(true);
   await c.toucher(COMPO_SON.sculpter);
   const aLAtelier = (): Promise<unknown> =>
     app.page(
@@ -150,7 +151,7 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   await c.option('Chorus');
   await regler(TIROIR, BASSE, 'chorus.retour', 'PageUp');
   await c.photo('effets');
-  await c.toucher(COMPO_PISTES.choisir('Batterie'));
+  await c.toucher(COMPO_PISTES.choisir('Drums'));
   await aLAtelier();
   await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label="Kick"]`);
   await c.attendre('le fût', `${q('.sculpter[data-page]')}.dataset.page === 'fut'`);
@@ -175,12 +176,15 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   await c.toucher(COMPO_PISTES.mixage);
   await c.attendre('le mixage', `${q('section[data-tiroir="mixage"]')} !== null`);
   await regler(`${TIROIR} [data-tranche="${ECHO}"]`, ECHO, 'tranche.volume', 'PageDown');
+  // Le volet d'un retour n'est qu'à Expert (mac/PLAN-SIMPLE.md, S214).
+  await c.expert(true);
   await c.cliquer(`${TIROIR} [data-tranche="${ECHO}"] .nom`);
-  const volet = `[aria-label=${s(COMPO_SORTIES.volet('Écho'))}]`;
+  const volet = `[aria-label=${s(COMPO_SORTIES.volet('Echo'))}]`;
   await regler(volet, ECHO, 'tranche.largeur', 'PageDown');
-  await c.toucher(COMPO_PISTES.couper('Arpège'));
+  await c.toucher(COMPO_PISTES.couper('Arp'));
   await c.photo('mixage');
   if (await app.page(`${q(volet)} !== null`)) await c.toucher(COMPO_SORTIES.fermer);
+  await c.expert(false);
   await c.tiroir(null);
 
   // Live : une scène de plus, où la mélodie change ; « lire » y lit le morceau. Tout s'entend, la sixième piste comprise,
@@ -222,13 +226,12 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   expect(v(ARPEGE, 'tranche.muet')).toBe(1);
   await c.sansReproche();
 
-  // Enregistré, l'app se ferme sans rien demander. Une autre, sur les mêmes données : le départ, puis le morceau, là où on
-  // l'a laissé (en Live) ; réécrit, ce sont les mêmes octets.
+  // Enregistré, l'app se ferme sans rien demander. Une autre, sur les mêmes données : le morceau, là où on l'a laissé (en
+  // Live), sans passer par le départ ; réécrit, ce sont les mêmes octets.
   void app.demander({ faire: 'quitter' }).catch(() => undefined);
   expect(await app.fin).toBe(0);
-  const h = await auDepartDeCompo('compo-entier-rouvert', { env: { ATELIER_DONNEES: donnees } });
-  await h.toucher(DEPART.ouvrirLe('Entier'));
-  await h.feuille(null);
+  const h = await ouvrirCompo('compo-entier-rouvert', PORTABLE, { projet: null, env: { ATELIER_DONNEES: donnees } });
+  await h.attendre('Entier, rouvert', `window.bouton(${s(CADRE.barre.projet('Entier'))}) !== undefined`);
   await h.attendre('Live, au retour', `${q('.fenetre')}.dataset.mode === 'live'`);
   expect((await h.enregistrer('Entier bis')).texte).toBe(texte);
   await h.mode('compo');
@@ -275,10 +278,10 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   // Au nom de sa place et de sa piste. L'Arpège, coupé, n'y est pas ; les retours qui sonnent, si.
   const noms = readdirSync(pistes).sort();
   expect(noms.filter((n) => /^[1-6] /.test(n))).toEqual([
-    '1 Accords.wav',
-    '2 Basse.wav',
-    '4 Mélodie.wav',
-    '5 Batterie.wav',
+    '1 Chords.wav',
+    '2 Bass.wav',
+    '4 Melody.wav',
+    '5 Drums.wav',
     `6 ${nomDeLaSixieme}.wav`,
   ]);
   // Chacun dure tout le morceau ; le morceau entier a de plus la fin de ses échos.

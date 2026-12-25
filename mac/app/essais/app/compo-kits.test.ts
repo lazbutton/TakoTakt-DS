@@ -30,7 +30,7 @@ afterEach(toutFermer);
 
 /** La tranche du kit de plus : la 8 est à l'Acide du morceau des planches. */
 const KIT = 9;
-const NOM = 'Batterie 2';
+const NOM = 'Drums';
 const PISTE = `section[data-zone="pistes"] [data-tranche="${KIT}"]`;
 const faire = (p: Projet, ...l: readonly Operation[]): Projet => l.reduce((q, o) => appliquer(q, o).projet, p);
 const poser = (tranche: number, fut: number, ...pas: number[]): Operation[] =>
@@ -62,13 +62,13 @@ describe('avec le vrai moteur', () => {
     await c.entendre(KIT, false);
     await c.toucher(COMPOSER.case('Kick', 1));
     await c.toucher(COMPOSER.case('Kick', 9));
-    await c.toucher(COMPOSER.case('Charley', 5));
+    await c.toucher(COMPOSER.case('Hat', 5));
     await c.entendre(KIT, true);
     await c.photo('ecrit');
 
     // Couper un fût, puis l'autre : il ne reste rien ; la batterie, elle, garde les siens.
     await c.toucher(COMPO_GRILLE.couperFut('Kick'));
-    await c.toucher(COMPO_GRILLE.couperFut('Charley'));
+    await c.toucher(COMPO_GRILLE.couperFut('Hat'));
     await c.entendre(KIT, false);
     await c.entendre(BATTERIE, true);
     await c.annuler();
@@ -87,7 +87,9 @@ describe('avec le vrai moteur', () => {
     // Choisir son kit : la feuille n'offre que des kits, et le nouveau s'entend.
     await c.cliquer('section[data-zone="son"] .changer button');
     await c.feuille('sons-complet');
-    expect(await c.app.page(`document.querySelector('[data-feuille] header').textContent`)).toContain(`« ${NOM} »`);
+    expect(await c.app.page(`document.querySelector('[data-feuille] header').textContent`)).toContain(
+      SONS_COMPLET.pour(KIT, premier, NOM),
+    );
     expect(await c.app.page(`document.querySelector('[data-feuille] [data-rayon="basses"]').disabled`)).toBe(true);
     const autre = await c.app.page<string>(
       `[...document.querySelectorAll('[data-feuille] [data-son]')].find((b) => b.getAttribute('aria-label') !== ${s(premier)}).dataset.son`,
@@ -107,7 +109,7 @@ describe('avec le vrai moteur', () => {
 
     // Régler un fût, dans le son en grand : son volume tout en bas, il ne reste que l'autre ; puis l'autre aussi.
     await c.tiroir('son');
-    for (const fut of ['Kick', 'Charley']) {
+    for (const fut of ['Kick', 'Hat']) {
       await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label=${s(fut)}]`);
       await c.attendre('la page du fût', `document.querySelector('.sculpter[data-page]').dataset.page === 'fut'`);
       await c.regler('fut_couleur.volume', 'Home');
@@ -127,7 +129,7 @@ describe('avec le vrai moteur', () => {
     // Dupliquer, puis retirer d'une annulation.
     await c.app.page(`document.querySelector('${PISTE} .choisir').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`); // prettier-ignore
     await c.toucher(COMPO_PISTES.menu.dupliquer);
-    await c.attendre('sa copie, un kit', `document.querySelector('section[data-zone="pistes"] .choisie b')?.textContent === 'Batterie 3'`); // prettier-ignore
+    await c.attendre('sa copie, un kit', `document.querySelector('section[data-zone="pistes"] .choisie b')?.textContent === 'Drums 2'`); // prettier-ignore
     expect(await c.app.page(`window.bouton(${s(COMPO_GRILLE.couperFut('Ride'))}) !== undefined`)).toBe(true);
     await c.annuler();
     await c.attendre('la copie partie', `document.querySelectorAll('section[data-zone="pistes"] [data-tranche]').length === 7`); // prettier-ignore
@@ -260,12 +262,15 @@ describe('avec le vrai moteur', () => {
     await vu('grille');
     await c.cliquer(`section[data-zone="grille"] [aria-label=${s(l === 1920 ? COMPO_GRILLE.case('Kick', 1, 1) : COMPOSER.case('Kick', 1))}]`); // prettier-ignore
     await c.tiroir('son');
-    await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label="Caisse"]`);
+    await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label="Snare"]`);
     await c.attendre('le fût', `document.querySelector('.sculpter[data-page]').dataset.page === 'fut'`);
     await vu('fut');
     await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label=${s(SCULPTER.fil.leKit)}]`);
     await c.attendre('le kit', `document.querySelector('.sculpter[data-page]').dataset.page === 'essentiel'`);
     await vu('kit');
+    // Ses fils et la page de ses effets ne sont qu'à Expert (S213).
+    await c.expert(true);
+    await vu('kit-expert');
     for (const [bouton, page] of [
       [SCULPTER.essentiel.kit.mouvement, 'mouvement'],
       [SCULPTER.essentiel.kit.effets, 'effets'],

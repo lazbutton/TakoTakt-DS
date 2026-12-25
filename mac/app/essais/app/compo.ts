@@ -42,7 +42,8 @@ export interface Compo extends Parcours {
   tiroir(nom: 'son' | 'mixage' | null): Promise<void>;
   /** Vingt relevés neufs : cette piste s'y entend, ou s'y tait ; les huit, les tranches 8 à 10 comprises. */
   entendre(tranche: number, oui: boolean): Promise<void>;
-  /** Déplie le son en grand s'il ne l'est pas, à cette page (le nom de son étage dans le fil). */
+  /** Déplie le son en grand s'il ne l'est pas, à cette page (le nom de son étage dans le fil) ; allume Expert, qui seul
+   * montre le fil (S213). */
   etage(nom: string, page: string): Promise<void>;
   /** Clique le premier élément de ce sélecteur, une fois qu'il est là. */
   cliquer(selecteur: string): Promise<void>;
@@ -117,6 +118,7 @@ export function enCompo(p: Parcours): Compo {
       await (oui ? p.sonne(tranche, 20) : p.tait(tranche, 20));
     },
     etage: async (nom, page) => {
+      if (!(await c.ou()).expert) await c.expert(true);
       if ((await c.ou()).tiroir !== 'son') await c.tiroir('son');
       await p.app.page(
         `[...document.querySelectorAll('.fil button, .fil [role=button]')].find((b) => window.nom(b).startsWith(${s(nom)})).click()`,
@@ -218,7 +220,7 @@ export const A_PORTEE = HORS_D_ATTEINTE.replace(
 );
 
 /** Partout où cette fenêtre mène : chaque sorte de piste dans la grille, le rouleau, chaque tiroir et chaque page du son,
- * Live. Le projet a une Basse et une Batterie, sous ces tranches-là ; « faire » reçoit le nom de l'endroit. */
+ * Live ; le son en grand hors Expert aussi (sa page unique, un kit), puis Expert allumé, rendu comme il était. Le projet a une Basse et une Batterie, sous ces tranches-là ; « faire » reçoit le nom de l'endroit. */
 export async function partoutEnCompo(c: Compo, faire: (ou: string) => Promise<void>): Promise<void> {
   const choisir = async (tranche: number): Promise<void> => {
     const bouton = `section [data-tranche="${tranche}"] .choisir`;
@@ -230,6 +232,7 @@ export async function partoutEnCompo(c: Compo, faire: (ou: string) => Promise<vo
     c.app.page(
       `document.querySelectorAll('section[data-zone="grille"] [role=radiogroup][aria-label=${s(COMPO_GRILLE.voir)}] [role=radio]')[${rang}].click()`,
     );
+  const expert = (await c.ou()).expert;
   await c.app.demander({ faire: 'menu', id: 'composer' });
   await c.attendre('Compo', `document.querySelector('.fenetre.modes').dataset.mode === 'compo'`);
   const tranches = await c.app.page<number[]>(
@@ -245,6 +248,16 @@ export async function partoutEnCompo(c: Compo, faire: (ou: string) => Promise<vo
     await faire('compo-quatre-mesures');
     await voir(0);
   }
+  // Hors Expert : une page, ses effets dedans.
+  await c.expert(false);
+  for (const t of [BASSE, BATTERIE].filter((x) => tranches.includes(x))) {
+    await choisir(t);
+    await c.tiroir('son');
+    await c.attendre('la rangée des effets', `document.querySelector('[data-rangee-effets]') !== null`);
+    await faire(`compo-son-simple-${t}`);
+  }
+  await c.tiroir(null);
+  await c.expert(true);
   if (tranches.includes(BASSE)) {
     await choisir(BASSE);
     for (const [etage, page] of [
@@ -276,6 +289,7 @@ export async function partoutEnCompo(c: Compo, faire: (ou: string) => Promise<vo
   await c.attendre('Live', `document.querySelector('.fenetre.modes').dataset.mode === 'live'`);
   await faire('live');
   await c.mode('compo');
+  await c.expert(expert);
 }
 
 /** Un WAV exporté, tel qu'on l'entend : sa durée, et sa plus haute crête en dBFS. */

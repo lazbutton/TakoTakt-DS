@@ -53,8 +53,9 @@ async function lireLeMorceau(g: Grille): Promise<void> {
   await g.lire();
 }
 
-/** Sculpter la piste de ce nom. */
+/** Sculpter la piste de ce nom, Expert allumé : le fil et DS | ATELIER ne se montrent qu'avec lui (S213). */
 async function sculpter(g: Grille, piste: string): Promise<void> {
+  await g.expert(true);
   await g.lieu('composer');
   await g.choisir(piste);
   await g.lieu('sculpter');
@@ -84,24 +85,24 @@ describe('en jouant', () => {
     const { couper, seule: isoler } = COMPO_PISTES;
 
     // Les Accords, à la DS : coupés, puis seuls. Ils reviennent, et tout le reste se tait.
-    await p.toucher(couper('Accords'));
+    await p.toucher(couper('Chords'));
     await p.tait(ACCORDS);
-    await p.toucher(isoler('Accords'));
+    await p.toucher(isoler('Chords'));
     await p.sonne(ACCORDS, 20);
     for (const t of [BASSE, ARPEGE, MELODIE, BATTERIE]) await p.tait(t);
     // La Basse, à l'Atelier, coupée et seule elle aussi : les deux s'entendent.
-    await p.toucher(couper('Basse'));
-    await p.toucher(isoler('Basse'));
+    await p.toucher(couper('Bass'));
+    await p.toucher(isoler('Bass'));
     await p.sonne(BASSE, 20);
     await p.sonne(ACCORDS, 20);
     await p.tait(ARPEGE);
     await p.photo('les-deux');
     // Une écoute seule de moins : la Basse seule, toujours coupée, toujours entendue.
-    await p.toucher(isoler('Accords'));
+    await p.toucher(isoler('Chords'));
     await p.tait(ACCORDS);
     await p.sonne(BASSE, 20);
     // Plus d'écoute seule : les deux coupées se taisent, les autres reviennent.
-    await p.toucher(isoler('Basse'));
+    await p.toucher(isoler('Bass'));
     await p.tait(BASSE);
     await p.tait(ACCORDS);
     for (const t of [ARPEGE, BATTERIE]) await p.sonne(t, 20);
@@ -117,9 +118,9 @@ describe('en jouant', () => {
     for (const tour of [1, 2]) {
       for (const c of [1, 0] as const) {
         for (const [t, nom] of [
-          [ARPEGE, 'Arpège'],
-          [BASSE, 'Basse'],
-          [BATTERIE, 'Batterie'],
+          [ARPEGE, 'Arp'],
+          [BASSE, 'Bass'],
+          [BATTERIE, 'Drums'],
         ] as const) {
           await sculpter(p, nom);
           await cote(p, c);
@@ -174,9 +175,9 @@ describe('en jouant', () => {
     await p.attendre('« Verrouiller »', `${q(tout)} !== null`);
     await p.app.page(`${q(tout)}.click()`);
     await p.attendre('les verrous', `document.querySelectorAll('[role=option]').length > 2`);
-    const volume = 'Ampli, Volume de la voix';
+    const volume = 'Amp, Voice volume';
     if (!(await p.app.page<boolean>(`${option(volume)} !== undefined`))) {
-      await p.app.page(`${option(ROULEAU.verrous.sous('Ampli'))}.click()`);
+      await p.app.page(`${option(ROULEAU.verrous.sous('Amp'))}.click()`);
     }
     await p.attendre(volume, `${option(volume)} !== undefined`);
     await p.app.page(`${option(volume)}.click()`);
@@ -249,11 +250,11 @@ describe('en jouant', () => {
     await p.sonne(ACCORDS, 20);
     await p.sonne(BASSE, 20);
     // Les deux cases éteintes dans la scène qui joue : elles se taisent, sans que leur bouton Couper bouge.
-    for (const piste of ['Accords', 'Basse']) await p.toucher(JOUER.matrice.joue(piste, avec + 1, nom));
+    for (const piste of ['Chords', 'Bass']) await p.toucher(JOUER.matrice.joue(piste, avec + 1, nom));
     await p.tait(ACCORDS, 20);
     await p.tait(BASSE, 20);
     await p.sonne(BATTERIE, 20);
-    for (const piste of ['Accords', 'Basse']) {
+    for (const piste of ['Chords', 'Bass']) {
       expect(
         await p.app.page(`${q(`[aria-label=${s(JOUER.matrice.choisir(piste))}]`)}.classList.contains('muette')`),
       ).toBe(true);
@@ -334,7 +335,7 @@ describe('en jouant', () => {
     await p.lieu('jouer');
     await menu('lire');
     await p.sonne(BATTERIE, 20);
-    await p.toucher(COMPO_PISTES.couper('Batterie'));
+    await p.toucher(COMPO_PISTES.couper('Drums'));
     await p.tait(BATTERIE);
     await menu('annuler');
     await p.sonne(BATTERIE, 20);
@@ -370,6 +371,8 @@ describe('en jouant', () => {
     // Un projet neuf : on demande, puis tout se tait.
     await p.app.demander({ faire: 'dialogues', chemins: ['abandonner'] });
     await menu('nouveau');
+    await p.attendre('le départ', `document.querySelector('[data-depart="empty"]') !== null`);
+    await p.app.page(`document.querySelector('[data-depart="empty"]').click()`);
     await p.attendre('le projet neuf', `window.bouton(${s(CADRE.barre.projet(CADRE.sansTitre))}) !== undefined`);
     await p.attendre('l’arrêt', 'window.ici.lecture === 0');
     await menu('lire');
@@ -387,9 +390,9 @@ describe('des défauts à corriger', () => {
     const p = await ouvrirLaGrille('coupe-arret', { projet: laDemo() });
     const tue = `document.querySelector('section [data-tranche="${ARPEGE}"] .nom b').classList.contains('eteinte')`;
     expect(await p.app.page(tue)).toBe(false);
-    await p.toucher(COMPO_PISTES.couper('Arpège'));
+    await p.toucher(COMPO_PISTES.couper('Arp'));
     await p.attendre('l’Arpège éteint', tue, 5000);
-    await p.toucher(COMPO_PISTES.couper('Arpège'));
+    await p.toucher(COMPO_PISTES.couper('Arp'));
     await p.attendre('l’Arpège rallumé', `!${tue}`, 5000);
   });
 });
@@ -400,7 +403,7 @@ describe('un fil, sous une note tenue', () => {
       // À mi-hauteur : le fil pousse vers le haut, et le volume a où aller.
       projet: projetNu(...sinus(ACCORDS), regle(ACCORDS, 'ampli.volume', 50), regle(ACCORDS, 'lfo1.vitesse', 3)),
     });
-    await sculpter(p, 'Accords');
+    await sculpter(p, 'Chords');
     await p.app.page(
       `[...document.querySelectorAll('.fil button, .fil [role=button]')].find((b) => window.nom(b).startsWith(${s(SCULPTER.fil.etages.mouvement)})).click()`,
     );

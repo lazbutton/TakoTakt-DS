@@ -4,6 +4,7 @@
   // fader du général est le neuvième de l'APC. La logique est la même dans le tiroir et dans la bande ; seules les
   // mesures changent (« large »). Les planches ne montrent pas M ni S : ils se posent sous le nom, sans déplacer le
   // fader ni la valeur. Le nom ouvre un volet (VoletDuRetour, VoletDuGeneral) : ce qui n'a pas de place sur la planche.
+  // La chaîne et le volet ne sont qu'à Expert (S214) : sans lui, le nom n'est qu'un nom.
   import { ecrire, FINE, reglage } from '../../../../gen/registre';
   import { BoutonMS, enTeinte, Icone } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
@@ -45,7 +46,7 @@
   const general = $derived(tranche === GENERAL);
   // Redite seulement si elle change : une note posée ne réveille ni la chaîne ni le fader (pose).
   const mesures = pose(
-    () => (large && hauteur !== undefined ? mesurerBus(atelier.projet, tranche, hauteur) : null),
+    () => (large && hauteur !== undefined ? mesurerBus(atelier.projet, tranche, hauteur, modes.expert) : null),
     (a, b) => a?.lignes === b?.lignes && a?.course === b?.course,
   );
   const dansLaBande = $derived(mesures.v);
@@ -84,19 +85,23 @@
   style:width={largeur === undefined ? undefined : `${largeur}px`}
   style:height={hauteur === undefined ? undefined : `${hauteur}px`}
 >
-  <button
-    type="button"
-    class={['nom', { deplie }]}
-    aria-expanded={deplie}
-    aria-controls={deplie ? volet : undefined}
-    title={ditLaCrete || (general ? COMPO_SORTIES.ouvrir.general : COMPO_SORTIES.ouvrir.retour)}
-    onclick={deplier}
-  >
-    <span class="signe"><Icone nom="gauche" taille={8} epaisseur={2.6} /></span><b>{nom}</b>
-  </button>
-  {#if deplie}
-    {#if general}<VoletDuGeneral id={volet} {nom} fermer={deplier} />
-    {:else}<VoletDuRetour id={volet} {tranche} {nom} fermer={deplier} />{/if}
+  {#if modes.expert}
+    <button
+      type="button"
+      class={['nom', { deplie }]}
+      aria-expanded={deplie}
+      aria-controls={deplie ? volet : undefined}
+      title={ditLaCrete || (general ? COMPO_SORTIES.ouvrir.general : COMPO_SORTIES.ouvrir.retour)}
+      onclick={deplier}
+    >
+      <span class="signe"><Icone nom="gauche" taille={8} epaisseur={2.6} /></span><b>{nom}</b>
+    </button>
+    {#if deplie}
+      {#if general}<VoletDuGeneral id={volet} {nom} fermer={deplier} />
+      {:else}<VoletDuRetour id={volet} {tranche} {nom} fermer={deplier} />{/if}
+    {/if}
+  {:else}
+    <span class="nom" title={ditLaCrete || undefined}><b>{nom}</b></span>
   {/if}
   <span class="boutons" title={echoDeLaDs ? MIXER.tranche.echoDs : undefined}>
     <BoutonMS
@@ -117,7 +122,7 @@
       />
     </span>
   </span>
-  <Effets {tranche} {nom} bus lignes={dansLaBande?.lignes ?? lignes} />
+  {#if modes.expert}<Effets {tranche} {nom} bus lignes={dansLaBande?.lignes ?? lignes} />{/if}
   <span class="ressort"></span>
   <div class="course">
     <span class="long">
@@ -187,8 +192,8 @@
     align-items: center;
     color: var(--discret);
   }
-  .nom:hover b,
-  .nom:hover .signe,
+  button.nom:hover b,
+  button.nom:hover .signe,
   .nom.deplie b,
   .nom.deplie .signe {
     color: var(--blanc);
