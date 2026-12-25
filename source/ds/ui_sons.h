@@ -109,6 +109,22 @@ static const char *const ETIQUETTES[NB_ETIQUETTES][2] =
 };
 #define ETIQUETTE_AUTRE (NB_ETIQUETTES + 1)
 
+// Le type de sampling d'un son du Lab (« TYPE », fiche T30 de
+// labo/PLAN-TYPES.md) : son mot à l'écran. « Nuage » et « Table », ceux de
+// l'onglet Grain ; « Parole », « Voix » étant une étiquette.
+static const char *const TYPES_LAB[FSON_NB_TYPES] =
+{
+    [FSON_TYPE_NOTE] = "Note", [FSON_TYPE_KIT] = "Kit", [FSON_TYPE_LOOP] = "Boucle", [FSON_TYPE_WAVE] = "Table",
+    [FSON_TYPE_PLUCK] = "Corde", [FSON_TYPE_TALK] = "Parole", [FSON_TYPE_CLOUD] = "Nuage", [FSON_TYPE_PAD] = "Nappe",
+    [FSON_TYPE_TAPE] = "Bande",
+};
+
+// D'un type gardé plus un ; 0, un son qui n'en dit pas : "".
+static const char *biblio_nom_type(int type)
+{
+    return type >= 1 && type <= FSON_NB_TYPES ? TYPES_LAB[type - 1] : "";
+}
+
 // L'étiquette d'un son : 0 aucune, 1 à NB_ETIQUETTES, ETIQUETTE_AUTRE.
 static int biblio_etiquette(const fiche_lab_t *s)
 {
@@ -152,6 +168,8 @@ static struct
         uint8_t tri, ecoute_case, nb_visibles, menu_case, menu_favori, menu_etiquette;
         bool cherche, ecoute, menu;
         uint8_t cases[SONS_PAGE];       // 0x80 favori, 4 bits d'étiquette
+        uint8_t types[SONS_PAGE];       // FSON_TYPE_… + 1, 0 : aucun
+        uint8_t type_piste;
         char texte[NOM_MAX];
     } chef;
 } BI;
@@ -567,6 +585,23 @@ static uint8_t biblio_marque(int k, int i)
         return BI.chef.cases[i];
     const fiche_lab_t *s = &sons_carte[k - NB_PREREGLAGES];
     return (uint8_t)((s->etiquette.favori ? 0x80 : 0) | biblio_etiquette(s));
+}
+
+// Le type de la case i (une place de la carte), et celui du sample de la piste
+// choisie : FSON_TYPE_… + 1, 0 s'il n'en a pas (ou si son fichier manque).
+static int biblio_type(int k, int i)
+{
+    return est_miroir() ? BI.chef.types[i] : sons_carte[k - NB_PREREGLAGES].type;
+}
+
+static int biblio_type_piste(void)
+{
+    if (est_miroir())
+        return BI.chef.type_piste;
+    if (batterie_choisie() || !a_sample(piste_son()))
+        return 0;
+    const int k = son_courant();
+    return k >= NB_PREREGLAGES ? sons_carte[k - NB_PREREGLAGES].type : 0;
 }
 
 // Le titre du groupe d'une case de la carte : favoris, étiquette, sinon Carte.
@@ -1091,16 +1126,20 @@ static void biblio_tache(int moment)
 //   2         les sons de la carte visibles (recherche)
 //   3         la case du son du panneau + 1
 //   4         son favori (bit 0) et son étiquette (bits 1 à 4)
+//   5         le type du sample de la piste choisie (FSON_TYPE_… + 1, 0 : aucun)
 //   8 à 15    le favori et l'étiquette de chaque case de la page
 //   16 à 39   le texte cherché
+//   40 à 47   le type de chaque case de la page
 // (La case qui porte l'étoile et le ⋯ : celle du son écouté, sinon celle du son de la piste.)
-_Static_assert(16 + NOM_MAX <= VUE_BIBLIO && SONS_PAGE <= 8, "la vue des sons dans la vue du miroir");
+#define VB_TYPES (16 + NOM_MAX)
+_Static_assert(VB_TYPES + SONS_PAGE <= VUE_BIBLIO && SONS_PAGE <= 8, "la vue des sons dans la vue du miroir");
 
 static void biblio_vue_ecrire(uint8_t *v)
 {
     const int menu = biblio_rang(BI.menu);
     v[0] = (uint8_t)(BI.tri | (BI.cherche[0] != 0) << 1 | BI.ecoute << 2 | (menu >= 0) << 3);
     v[2] = (uint8_t)BI.nb_trouves;
+    v[5] = (uint8_t)biblio_type_piste();
     memcpy(v + 16, BI.cherche, NOM_MAX);
     if (menu >= 0)
         v[4] = (uint8_t)((sons_carte[menu].etiquette.favori != 0) | biblio_etiquette(&sons_carte[menu]) << 1);
@@ -1118,6 +1157,7 @@ static void biblio_vue_ecrire(uint8_t *v)
             continue;
         const fiche_lab_t *s = &sons_carte[k - NB_PREREGLAGES];
         v[8 + i] = (uint8_t)((s->etiquette.favori ? 0x80 : 0) | biblio_etiquette(s));
+        v[VB_TYPES + i] = s->type;
         if (k - NB_PREREGLAGES == menu)
             v[3] = (uint8_t)(i + 1);
     }
@@ -1134,7 +1174,11 @@ static void biblio_vue_lire(const uint8_t *v)
     BI.chef.menu_case = (uint8_t)borner(v[3], 0, SONS_PAGE);
     BI.chef.menu_favori = v[4] & 1;
     BI.chef.menu_etiquette = (uint8_t)borner(v[4] >> 1 & 15, 0, ETIQUETTE_AUTRE);
+    BI.chef.type_piste = (uint8_t)borner(v[5], 0, FSON_NB_TYPES);
     for (int i = 0; i < SONS_PAGE; i++)
+    {
         BI.chef.cases[i] = (uint8_t)((v[8 + i] & 0x80) | borner(v[8 + i] & 0x7F, 0, ETIQUETTE_AUTRE));
+        BI.chef.types[i] = (uint8_t)borner(v[VB_TYPES + i], 0, FSON_NB_TYPES);
+    }
     texte_recu(BI.chef.texte, v + 16, NOM_MAX);
 }

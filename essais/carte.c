@@ -333,6 +333,27 @@ static const fiche_lab_t *fiche_de(const fiche_lab_t *l, int n, const char *fich
     return NULL;
 }
 
+// « TYPE » entre l'en-tête et la suite d'un .son, comme le Lab le pose.
+static void typer(const char *chemin, uint8_t type)
+{
+    long n;
+    uint8_t *o = contenu_de(chemin, &n), *t = malloc((size_t)n + 20);
+    memcpy(t, o, FSON_ENTETE);
+    memcpy(t + FSON_ENTETE, "TYPE\1\0\0\0", 8);
+    memset(t + FSON_ENTETE + 8, 0, 12);
+    t[FSON_ENTETE + 12] = type;
+    memcpy(t + FSON_ENTETE + 20, o + FSON_ENTETE, (size_t)n - FSON_ENTETE);
+    const uint32_t c1 = fson_crc(0, t + FSON_ENTETE, 8), c2 = fson_crc(0, t + FSON_ENTETE + 12, 4), octets = (uint32_t)n + 20;
+    memcpy(t + FSON_ENTETE + 8, &c1, 4);
+    memcpy(t + FSON_ENTETE + 16, &c2, 4);
+    memcpy(t + 8, &octets, 4);
+    const uint32_t c = fson_crc(0, t, 60);
+    memcpy(t + 60, &c, 4);
+    ecrire_fichier(chemin, t, (int)octets);
+    free(o);
+    free(t);
+}
+
 static int attentes_copie;
 static void attente_copie(void)
 {
@@ -372,6 +393,29 @@ static void essai_ranger(void)
     VERIFIER(np->etiquette.favori == 1 && !strcmp(np->etiquette.texte, "Texture")
                  && np->sampler == (FICHE_NUAGE | FICHE_TEMPO | FICHE_TABLE | FICHE_PRISES),
              "le son du sampler : favori %d, « %s », %d", np->etiquette.favori, np->etiquette.texte, np->sampler);
+    VERIFIER(!a->type && !v->type && !np->type, "un type sans « TYPE » : %d, %d, %d", a->type, v->type, np->type);
+    // Le type que le Lab a écrit : celui d'un sample, pas celui d'un patch.
+    static const char *const TYPES[2] = { SONS "nappe.son", SONS "verre_doux.son" };
+    long tn[2];
+    uint8_t *tel_quel[2];
+    for (int i = 0; i < 2; i++)
+    {
+        tel_quel[i] = contenu_de(TYPES[i], &tn[i]);
+        typer(TYPES[i], FSON_TYPE_CLOUD);
+    }
+    n = stockage_lister_sons(l, SONS_LAB_MAX, NULL);
+    v = fiche_de(l, n, "verre_doux");
+    np = fiche_de(l, n, "nappe");
+    VERIFIER(n == 3 && v && np && np->type == FSON_TYPE_CLOUD + 1 && !v->type && np->etiquette.favori == 1,
+             "typés : %d sons, %d et %d", n, np ? np->type : -1, v ? v->type : -1);
+    for (int i = 0; i < 2; i++)
+    {
+        ecrire_fichier(TYPES[i], tel_quel[i], (int)tn[i]);
+        free(tel_quel[i]);
+    }
+    n = stockage_lister_sons(l, SONS_LAB_MAX, NULL);
+    a = fiche_de(l, n, "aurora");
+    VERIFIER(n == 3 && a && !fiche_de(l, n, "nappe")->type, "le type reste après son morceau");
     struct stat st;
     VERIFIER(stat(SONS "aurora.son", &st) == 0 && a->date == (uint32_t)st.st_mtime && a->date > 1700000000u,
              "la date d'Aurora : %u", a->date);

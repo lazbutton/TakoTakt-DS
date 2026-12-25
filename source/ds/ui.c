@@ -3009,6 +3009,9 @@ static int biblio_place(int page, int i);
 static int biblio_case_outils(int page);
 static uint8_t biblio_marque(int k, int i);
 static const char *biblio_groupe(uint8_t marque);
+static int biblio_type(int k, int i);
+static int biblio_type_piste(void);
+static const char *biblio_nom_type(int type);
 static void biblio_etoile(int x, int y, couleur_t c, bool pleine);
 static void biblio_outils(int i, int x, int y, bool favori);
 static bool biblio_panneau_ouvert(void);
@@ -3023,7 +3026,8 @@ static void biblio_oublier_ecoute(void);
 // piste dans sa couleur, sa famille (pour la carte, son groupe : favoris,
 // étiquette) au premier de chacune et en haut de la page. Le toucher le fait
 // entendre, le second le donne (ui_sons.h). Ceux de la carte ont un point :
-// plein, un sample ; creux, des réglages. Celui qu'on écoute (sinon celui de
+// plein, un sample ; creux, des réglages ; et à côté du nom d'un sample, son
+// type, si le Lab l'a dit. Celui qu'on écoute (sinon celui de
 // la piste), s'il est de la carte, a son étoile et son ⋯.
 static void vue_sons(int p, couleur_t c)
 {
@@ -3049,6 +3053,7 @@ static void vue_sons(int p, couleur_t c)
         // côté de l'étoile et du ⋯.
         const uint8_t marque = lab && la ? biblio_marque(k, i) : 0;
         const bool favori = marque >> 7;
+        const int type = lab && la ? biblio_type(k, i) : 0;
         const char *fa = "";
         if (la && !lab && (i == 0 || famille_de(k) != famille_de(k - 1)))
             fa = famille(k);
@@ -3063,7 +3068,7 @@ static void vue_sons(int p, couleur_t c)
         }
         if (!zone(cle(W_PREREGLAGE, i),
                   sig(sig_texte(sig(sig_texte(sig(sig(sig(sig(k, la), choisi), f), U.piste), nom), sample), fa),
-                      sig(marque, l))))
+                      sig(sig(marque, l), type))))
             continue;
         sous(x, y, l, h);
         if (la)
@@ -3080,13 +3085,27 @@ static void vue_sons(int p, couleur_t c)
                     d_cadre(x + 6, y + 9, 6, 6, 3, C_SECOND);
                 xn = 16;
             }
+            // Le type (un groupe du même mot le dit déjà). À l'étroit, « Carte »
+            // lui laisse sa place (le point le dit), puis le nom se coupe ; à
+            // côté de l'étoile et du ⋯, c'est le type qui s'en va.
+            const char *ty = biblio_nom_type(type);
+            if (!strcmp(ty, fa))
+                ty = "";
+            int lt = ty[0] ? 4 + d_largeur(&POLICE_PETITE, ty) : 0;
+            const int libre = l - 6 - xn - lt - (favori && i != outils ? 12 : 0) - d_largeur(&POLICE_TEXTE, nom);
+            if (lt && fa[0] && 5 + d_largeur(&POLICE_PETITE, fa) > libre && !strcmp(fa, biblio_groupe(0)))
+                fa = "";
+            if (lt && i == outils && libre < 0)
+                lt = 0;
             int lf = fa[0] ? tx_d(x + l - 6, b, &POLICE_PETITE, C_LEGENDE, fa) + 5 : 0;
             if (favori && i != outils)
             {
                 biblio_etoile(x + l - 6 - lf - 9, y + 7, C_ACCENT, true);
                 lf += 12;
             }
-            tx_l(x + xn, b, l - 6 - xn - lf, &POLICE_TEXTE, C_TEXTE, nom);
+            const int ln = tx_l(x + xn, b, l - 6 - xn - lf - lt, &POLICE_TEXTE, C_TEXTE, nom);
+            if (lt)
+                tx(x + xn + ln + 4, b, &POLICE_PETITE, C_LEGENDE, ty);
         }
         d_clip_tout();
     }
@@ -3242,18 +3261,18 @@ static bool onglet_grain(void)
 }
 
 // La ligne du son : ‹, son nom et sa famille, › (p : sa place, −1 retouché ;
-// sample : il vient d'un fichier de la carte). Le toucher ouvre la vue des
+// sample : il vient d'un fichier de la carte, son type à côté de lui). Le toucher ouvre la vue des
 // sons : la ligne dit alors sa page (ou la recherche), que ‹ › tournent, et
 // laisse la place du tri et de la loupe (ui_sons.h).
 static void ligne_du_son(int p, bool sample, const char *nom)
 {
     const bool vue = vue_ouverte();
-    const int ls = vue ? 122 : 182;
+    const int ls = vue ? 122 : 182, type = biblio_type_piste();
     bouton(vue ? biblio_fleche(B_PRE_PREC) : B_PRE_PREC, 4, 28, 30, 22, ICONE_GAUCHE, NULL, STYLE_NORMAL);
     ajouter(W_BOUTON, B_SONS, 37, 28, ls, 22);
     bool fs = focus(W_BOUTON, B_SONS);
     if (zone(cle(W_BOUTON, B_SONS), sig_texte(sig(sig(sig(sig(sig(p, U.piste), fs), vue ? biblio_sig_titre() : 0),
-                                                       nb_pages_sons()), sample), nom)))
+                                                       nb_pages_sons()), sig(sample, type)), nom)))
     {
         sous(37, 28, ls, 22);
         d_arrondi(37, 28, ls, 22, 4, vue ? melange(C_CASE, C_ACCENT, 5) : C_PANNEAU);
@@ -3271,13 +3290,25 @@ static void ligne_du_son(int p, bool sample, const char *nom)
         else
         {
             const char *fa = p >= 0 ? famille(p) : sample ? "Carte" : "";
+            char deux[32];
+            if (type)
+            {
+                snprintf(deux, sizeof(deux), "%s · %s", fa, biblio_nom_type(type));
+                fa = deux;
+            }
             int ln = d_largeur(&POLICE_TEXTE, nom), lf = fa[0] ? 5 + d_largeur(&POLICE_PETITE, fa) : 0;
-            if (ln + lf > 158)
+            if (type && ln + lf > 158)
+            {
+                fa = biblio_nom_type(type);     // le type seul, et le nom se coupe avant lui
+                lf = 5 + d_largeur(&POLICE_PETITE, fa);
+            }
+            else if (ln + lf > 158)
                 lf = 0;
-            if (ln > 146)
-                ln = 146;       // un nom de la carte peut être plus long que la place : avant le chevron
+            const int lm = type ? 158 - lf : 146;
+            if (ln > lm)
+                ln = lm;        // un nom de la carte peut être plus long que la place : avant le chevron
             int x = 37 + (182 - ln - lf) / 2;
-            x += tx_l(x, 43, 146, &POLICE_TEXTE, p >= 0 || sample ? C_TEXTE : C_SECOND, nom);
+            x += tx_l(x, 43, lm, &POLICE_TEXTE, p >= 0 || sample ? C_TEXTE : C_SECOND, nom);
             if (lf)
                 tx(x + 5, 43, &POLICE_PETITE, C_LEGENDE, fa);
         }

@@ -1778,6 +1778,11 @@ du processeur) ; à 16 kHz ou en stéréo, autant qu'une voix (3 à 5 %).
   puis les sons rangés par étiquette (Kick, Caisse, Voix, Nappe…). *Nom* ou
   *Date*, en haut, dit l'ordre ; **la loupe** cherche dans les noms et les
   étiquettes, sans accents ni majuscules.
+- **Le type** d'un sample, s'il a été choisi dans le Lab, est écrit à côté de
+  son nom, ici et sur la page Son de la piste : Note, Kit, Boucle, Table (un
+  oscillateur tiré de la prise), Corde, Parole, Nuage, Nappe ou Bande. Il ne
+  change rien au son ; un fichier d'avant n'en dit pas. Un miroir montre ceux
+  de son chef.
 - **⋯** : Favori, Étiquette, Renommer, Dupliquer, Supprimer (à toucher deux
   fois). Le projet en cours suit un son renommé (l'enregistrer ensuite) ; **les
   autres projets de la carte nomment encore l'ancien fichier**, et diront leur

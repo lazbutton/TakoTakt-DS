@@ -161,6 +161,7 @@ typedef struct
     fson_etiquette_t etiquette;
     uint32_t date;              // celle du fichier sur la carte (son_ouvert_t.date)
     uint8_t sampler;            // ce que le fichier porte de plus : FICHE_… (un nuage, un tempo, une table d'ondes, des prises)
+    uint8_t type;               // d'un sample : FSON_TYPE_… + 1 (« TYPE ») ; 0 : son fichier n'en dit pas
 } fiche_lab_t;
 // Triés par nom ; un fichier coupé, abîmé ou d'une version à venir n'y est
 // pas. « entre » (ou NULL) est appelée après chaque fichier : le son se
@@ -185,6 +186,7 @@ static inline bool son_fiche(fiche_lab_t *s)
     memset(&s->etiquette, 0, sizeof(s->etiquette));
     s->date = o.date;
     s->sampler = 0;
+    s->type = 0;
     static fson_lecteur_t l;
     bool ok = fson_lire_entete(stockage_son_lire, &o, o.octets, &s->entete) == FSON_OK
               && fson_ouvrir(&l, stockage_son_lire, &o, o.octets) == FSON_OK;
@@ -198,6 +200,7 @@ static inline bool son_fiche(fiche_lab_t *s)
         for (int i = 0; i < FSON_PRISES_MAX; i++)
             if (l.prises[i].trames)
                 s->sampler |= FICHE_PRISES;
+        s->type = s->entete.forme == FSON_SAMPLE ? l.type : 0;
     }
     stockage_son_fermer(&o);
     return ok;
