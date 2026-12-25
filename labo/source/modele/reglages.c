@@ -225,7 +225,7 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     // PUSH · GRAIN (E15) : ce que joue le Lab passe par un nuage de grains
     [R_GRAIN_ON] = CHOIX("GRAIN", NULL, OFF_ON, 0, "A cloud of grains.", SAMPLE),
     [R_GRAIN_SIZE] = NOMBRE("SIZE", "GRAIN SIZE", 0, 127, 64, "", TAILLE),
-    [R_GRAIN_DENSITY] = NOMBRE("DENSITY", "GRAIN DENSITY", 0, 127, 64, "", DENSITE),
+    [R_GRAIN_DENSITY] = NOMBRE("DENSITY", "GRAIN DENSITY", 0, 127, 64, "", "3 to 300 a second", "How many grains start.", ""),
     [R_GRAIN_SPRAY] = NOMBRE("SPRAY", "GRAIN SPRAY", 0, 127, 20, "", "0 to 127", "Each grain starts a", "little elsewhere."),
     [R_GRAIN_INTERVAL] = CHOIX("INTERVAL", "GRAIN INTERVAL", INTERVALLES, 0, SAUTS),
     [R_GRAIN_WIDTH] = NOMBRE("WIDTH", "GRAIN WIDTH", 0, 100, 60, "", "0 to 100", "0: all in the middle.",

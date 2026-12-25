@@ -134,6 +134,11 @@ const uint8_t *prise_traits(void);
 // échantillons sont ici : ils changent à la prochaine cuisson.
 const sample_t *prise_cuite(void);
 
+// La zone de prise_cuite() que montre une page qui n'en montre qu'une : celle de la
+// prise choisie ; en tranches, la dernière entendue (la première d'abord). Et ses
+// bords dans la prise gardée, en trames. −1 : pas de sample.
+int prise_zone(uint32_t *de, uint32_t *a);
+
 // Où en est la dernière note jouée, en trames de la prise gardée ; −1 : rien ne
 // joue, ou une autre prise du son. (Le trait blanc de la planche Synth-Rec, sur l'écran du haut.)
 int prise_tete(void);
@@ -198,7 +203,8 @@ typedef struct
 #define PRISE_PETITS 12
 bool prises_vue(int i, prise_vue_t *v);     // faux : il n'y en a pas
 
-// Régler celle-ci. Faux : elle n'existe pas, ou un rendu est en cours.
+// Régler celle-ci. Faux : elle n'existe pas, un rendu est en cours, ou X tenu montre
+// une autre prise (historique_prise_ailleurs) ; de même pour ajouter et ôter.
 bool prises_choisir(int i);
 // Ajouter une prise traitée au son en cours, choisie aussitôt, avec le découpage et
 // la note que proposerait KEEP. Sinon, rien n'a changé.

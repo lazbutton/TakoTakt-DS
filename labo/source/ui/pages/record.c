@@ -72,6 +72,7 @@ static struct
     // Prêt : LEVEL, ou le réglage qu'on vient de toucher.
     int images, db;
     int montre_case, focus, valeurs;
+    bool sans_memoire;      // LENGTH ne tient pas dans la mémoire : la page le dit
     // Y : la prise qu'on écoute
     bool ecoute;
     uint32_t ecoute_blocs;
@@ -168,6 +169,7 @@ static void pret(void)
     vue_prise_montrer(NULL, 0, NULL);
     R.images = 0;
     R.db = prise_db(0);
+    R.sans_memoire = false;
     R.montre_case = 0;
     R.focus = -1;
     R.valeurs = valeurs_des_cases();
@@ -177,8 +179,9 @@ static void commencer(bool par_a)
 {
     const uint32_t trames = (uint32_t)loi_micro_s(son_valeur(R_MICRO_LENGTH)) * prise_freq();
     prise_prete = false;
-    if (!reserver_tampon(trames))
-        return;                 // pas de mémoire : on reste prêt
+    R.sans_memoire = !reserver_tampon(trames);
+    if (R.sans_memoire)
+        return;                 // on reste prêt, et la page le dit
     R.par_a = par_a;
     R.depart = son_valeur(R_MICRO_START) == MICRO_SOUND ? DEPART_SON : DEPART_TENU;
     R.etat = ETAT_PREND;
@@ -538,13 +541,14 @@ static void dessiner_la_prise(void)
 
 static void dessiner(void)
 {
-    static const char TITRE[] = "RECORD · THE DS MICROPHONE";
+    const char *TITRE = labo_est_forte() ? "RECORD · THE MICROPHONE" : "RECORD · THE DS MICROPHONE";
     switch (R.etat)
     {
         case ETAT_PRET:
             dessiner_titre(TITRE, "");
             dessiner_micro(false);
-            dessiner_consigne("HOLD TO RECORD · A HELD RECORDS TOO", K_TEXTE);
+            dessiner_consigne(R.sans_memoire ? "NO MEMORY FOR THAT: A SHORTER LENGTH" : "HOLD TO RECORD · A HELD RECORDS TOO",
+                              R.sans_memoire ? K_BLANC : K_TEXTE);
             k_bouton(B_RETOUR, 188, 140, 60, 18, "BACK", BOUTON_CONTOUR);
             return;
         case ETAT_PREND:

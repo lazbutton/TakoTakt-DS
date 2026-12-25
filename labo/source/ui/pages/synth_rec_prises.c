@@ -20,6 +20,7 @@
 #include "modele/phrase.h"
 #include "modele/prise_cuite.h"
 #include "moteur/moteur.h"
+#include "moteur/rendu_sample.h"
 #include "ui/pages.h"
 #include "ui/vues/prise.h"
 
@@ -246,7 +247,8 @@ static void dessiner_info(int nb)
                  dixiemes(v.trames) % 10);
         if (!droite[0] && nb > 1)
             droite = son_valeur(R_SLICE_MODE) != SLICE_OFF ? "SLICED: IT PLAYS ALONE"
-                     : son_nb_pousses(son()) ? "PUSH ON: EXPORT SETS THE KEYS" : "";
+                     : son_nb_pousses(son()) ? "PUSH ON: EXPORT SETS THE KEYS"
+                     : rendu_se_rend(son()) ? "A RENDER LOSES THESE KEYS" : "";
         else if (!droite[0])
             droite = "RECORD ADDS ANOTHER";
     }

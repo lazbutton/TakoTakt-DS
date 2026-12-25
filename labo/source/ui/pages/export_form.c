@@ -2,8 +2,9 @@
 //
 // Planches : Export-Patch, Export-Sample, Export-Recording. Ce que le son
 // devient sur la carte, et pourquoi : des réglages (un patch), un son rendu (un
-// module de PUSH allumé), ou une prise telle quelle. La forme se calcule
-// (son_forme) ; la page ne fait que la dire.
+// module de PUSH allumé), ou une prise telle quelle : d'un trait, en nuage, ou le
+// rendu que CLOUD ou SAMPLE vient d'en faire. La forme se calcule (son_forme) ;
+// la page ne fait que la dire.
 //
 // Au stylet, les interrupteurs des modules allumés et le bouton. Aux touches :
 // ← → d'un interrupteur à l'autre puis au bouton (là au départ), A bascule
@@ -15,11 +16,15 @@
 #include <nds.h>
 
 #include "coeur/sample.h"
+#include "ds/carte.h"
 #include "modele/prise_cuite.h"
+#include "moteur/moteur.h"
+#include "moteur/rendu_sample.h"
 #include "ui/pages.h"
 
 enum { BOUTON_ENREGISTRER = 1, BOUTON_SUIVANT, BOUTON_MODULE };     // BOUTON_MODULE + j : un interrupteur
-enum { PATCH, SAMPLE, PRISE };      // ce que la page montre
+// Ce que la page montre ; NUAGE et RENDU : une prise que rien ne pousse, aussi.
+enum { PATCH, SAMPLE, PRISE, NUAGE, RENDU };
 
 static const char *const MODULES[NB_MODULES_PUSH] = { "STACK", "MOTION", "CHORUS", "SPACE", "TONE", "GRAIN" };
 static const char *const NOMBRES[NB_MODULES_PUSH] = { "one", "two", "three", "four", "five", "six" };
@@ -44,7 +49,11 @@ static int forme(void)
 {
     if (son_forme(son()) == FORME_PATCH)
         return PATCH;
-    return son_nb_pousses(son()) ? SAMPLE : PRISE;
+    if (son_nb_pousses(son()))
+        return SAMPLE;
+    return carte_ecriture(son()) == ECRIRE_SAMPLE            ? RENDU
+           : son_valeur(R_CLOUD_MODE) == CLOUD_GRAINS ? NUAGE
+                                                      : PRISE;
 }
 
 // Les modules montrés, dans l'ordre de la chaîne ; rend leur nombre.
@@ -75,6 +84,12 @@ static void dire(int f)
         case PRISE:
             haut_dire("FORM", "Sample", "", "Nothing in PUSH is on:", "the recording goes", "out as it is.", -1);
             break;
+        case NUAGE:
+            haut_dire("FORM", "Sample", "", "Nothing in PUSH is on:", "the recording goes", "out with its cloud.", -1);
+            break;
+        case RENDU:
+            haut_dire("FORM", "Sample", "", "The recording has been", "rendered: the render", "goes out.", -1);
+            break;
         default:
         {
             int n = son_nb_pousses(son());
@@ -93,7 +108,7 @@ static void tache(void)
     if (E.focus >= montres(j))
         E.focus = -1;
     int f = forme();
-    haut_vue(f == PATCH ? "onde" : f == SAMPLE ? "champ" : "prise");
+    haut_vue(f == PATCH ? "onde" : f == SAMPLE ? "champ" : f == RENDU ? "rendu" : "prise");
     dire(f);
 }
 
@@ -121,6 +136,18 @@ static void dessiner_texte(int f)
         k_texte(MARGE, 91, F_TEXTE, K_SECOND, "TakoTakt DS plays it through its filter,");
         k_texte(MARGE, 104, F_TEXTE, K_SECOND, "envelopes and LFO: they stay editable.");
     }
+    else if (f == NUAGE)
+    {
+        k_texte(MARGE, 76, F_TEXTE, K_TEXTE, "Your recording, as a cloud of grains.");
+        k_texte(MARGE, 91, F_TEXTE, K_SECOND, "The iPhone plays the cloud, a DS plays");
+        k_texte(MARGE, 104, F_TEXTE, K_SECOND, labo_est_forte() ? "it straight: for a DS, render it first." : "it straight.");
+    }
+    else if (f == RENDU)
+    {
+        k_texte(MARGE, 76, F_TEXTE, K_TEXTE, "Your recording, rendered.");
+        k_texte(MARGE, 91, F_TEXTE, K_SECOND, "The iPhone and the DS both play it. The");
+        k_texte(MARGE, 104, F_TEXTE, K_SECOND, "take itself stays in the file, unchanged.");
+    }
     else
     {
         char ligne[40];
@@ -133,13 +160,20 @@ static void dessiner_texte(int f)
     }
 }
 
-// La ligne du poids : un patch, ou une prise telle quelle.
+// La ligne du poids : un patch, une prise telle quelle, ou son rendu.
 static void dessiner_poids(int f)
 {
     char ligne[64], poids[12];
     if (f == PATCH)
     {
         snprintf(ligne, sizeof(ligne), "%d SETTINGS · %d BYTES ON THE CARD", NB_PARAMS, POIDS_PATCH);
+    }
+    else if (f == RENDU)
+    {
+        const sample_t *a = rendu_sample();
+        son_texte_poids(sample_octets(a), poids);
+        snprintf(ligne, sizeof(ligne), "%d ZONE%s · %d K · %s ON THE CARD", a->nb_zones, a->nb_zones > 1 ? "S" : "",
+                 a->frequence > 24000 ? 32 : 16, poids);
     }
     else
     {

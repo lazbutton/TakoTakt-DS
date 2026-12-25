@@ -17,6 +17,7 @@
 
 #include "modele/prise_cuite.h"
 #include "moteur/moteur.h"
+#include "moteur/rendu_sample.h"
 #include "ui/pages.h"
 #include "ui/vues/prise.h"
 
@@ -143,6 +144,8 @@ static void dessiner_info(void)
             snprintf(gauche, sizeof(gauche), "ONE SLICE · %s", a);
         if (son_nb_pousses(son()))
             droite = "PUSH ON: EXPORT SETS THE KEYS";
+        else if (rendu_se_rend(son()))
+            droite = "A RENDER LOSES THESE KEYS";
         else if (prise_coupes_retouchees())
             droite = "CUT BY HAND";
         else if (U.n < son_valeur(R_SLICE_COUNT))

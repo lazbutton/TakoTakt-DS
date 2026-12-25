@@ -937,7 +937,8 @@ uint32_t rendu_poids_projet(void)
 
 bool rendu_commencer(const son_t *s)
 {
-    if (R.etat == RENDU_EN_COURS || !rendu_se_rend(s) || rendu_poids(s) > rendu_poids_max())
+    // X tenu : la prise gardée peut être celle du départ.
+    if (R.etat == RENDU_EN_COURS || historique_ecoute_depart() || !rendu_se_rend(s) || rendu_poids(s) > rendu_poids_max())
         return false;
     son_t demande = *s;         // s peut être ce que liberer() va remettre
     liberer();

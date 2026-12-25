@@ -35,6 +35,11 @@ const son_t *historique_son_depart(void);
 // pendant ce temps change le son en cours, et s'entend au lâcher.
 void historique_ecouter_depart(bool tenu);
 bool historique_ecoute_depart(void);
+// X tenu sur un son dont un outil a récrit la prise : la prise gardée est celle du
+// départ, pas celle du son en cours. Rien ne se découpe, ne se range ni ne se choisit
+// d'après elle ; et sous X, quelle que soit la prise, rien ne se rend ni ne
+// s'enregistre (ce qui est cuit est le départ).
+bool historique_prise_ailleurs(void);
 // Le son qu'on entend : le départ tant que X est tenu, sinon le son en cours.
 const son_t *historique_entendu(void);
 

@@ -323,6 +323,11 @@ bool historique_ecoute_depart(void)
     return ecoute;
 }
 
+bool historique_prise_ailleurs(void)
+{
+    return chargee != prise_son;
+}
+
 const son_t *historique_entendu(void)
 {
     return ecoute ? &depart : son();

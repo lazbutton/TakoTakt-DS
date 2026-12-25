@@ -140,9 +140,10 @@ Everything can also be done with the stylus.
 
 A second ROM (`labo/`) for making sounds, saved to the card for TakoTakt DS. Its screens are in English.
 
-- **SOUND**: start from a factory sound, a saved one, a track of a TakoTakt DS project, a random roll, or a take from the DS microphone (trimmed, brought to full level, its note and loop proposed). *History* goes back to any past gesture.
+- **SOUND**: start from a factory sound, a saved one, a track of a TakoTakt DS project, a random roll, a take from the microphone (up to 8 s at 16 kHz on the DS, 60 s at 32 kHz on iPhone; trimmed, brought to full level, its note and loop proposed), or a WAV file from `takotakt/import/`. Saved sounds can be starred, tagged, sorted and searched. *History* goes back to any past gesture.
 - **SYNTH**: the 40 settings of the TakoTakt DS synth. A sound shaped here is saved as a **patch**, which TakoTakt DS plays and edits live.
-- **PUSH**: five modules only the Lab computes: *Stack* (up to 7 voices a note), *Motion*, *Chorus*, *Space* (reverb) and *Tone*. Turn one on and the sound is rendered as a multi-zone, looped **sample** instead.
+- **REC**, the sampler: slice a take at its hits (one key per slice), keep up to 16 takes in one sound (sorted by pitch, or as a kit). On iPhone only: pinch to zoom, play the take as a cloud of grains, stretch it, shift its pitch, fit it to a tempo, clean it. *Cloud*, in EXPORT, renders the grains as a plain sample the DS can play, and also makes pads, extreme stretches, wavetables and tuned voices out of a take.
+- **PUSH**: six modules only the Lab computes: *Stack* (up to 7 voices a note), *Motion*, *Chorus*, *Space* (reverb), *Tone*, and *Grain* (iPhone only; the DS plays the sound dry). Turn one on and the sound is rendered as a multi-zone, looped **sample** instead.
 - **PLAY** and **EXPORT**: phrases or a touch keyboard while you edit; then render, compare the sample with the live sound, name it and save it. The file keeps its recipe, so the Lab can open it again.
 
 ```bash

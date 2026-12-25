@@ -201,7 +201,7 @@ static void essai_stretch(const int16_t *son_boucle)
 
 static void essai_pitch_et_clean(void)
 {
-    banc_titre("PITCH : ROOT monte avec la prise ; CLEAN : même longueur, rien à reposer");
+    banc_titre("PITCH : la même touche sonne plus haut, ROOT ne suit pas ; CLEAN : même longueur, rien à reposer");
     banc_demarrer();
     labo_puissance(true);
     const uint32_t nb = 2 * FREQ;
@@ -213,7 +213,7 @@ static void essai_pitch_et_clean(void)
     son_regler(R_TOOL_PITCH, 3);
     banc_attendre(2);
     VERIFIER(outil(B_PITCH), "PITCH ne finit pas");
-    VERIFIER(son()->prise_trames == nb && !gardee_est(son_tenu, nb) && son_valeur(R_REC_ROOT) == racine + 3,
+    VERIFIER(son()->prise_trames == nb && !gardee_est(son_tenu, nb) && son_valeur(R_REC_ROOT) == racine,
              "PITCH : %u trames, ROOT %d, était %d", (unsigned)son()->prise_trames, son_valeur(R_REC_ROOT), racine);
     VERIFIER(son_valeur(R_REC_START) == 20 && son_valeur(R_REC_END) == 180 && son_valeur(R_REC_LOOP_AT) == 60,
              "PITCH a bougé les places");
@@ -222,12 +222,12 @@ static void essai_pitch_et_clean(void)
     int16_t *haute = copie(&n);
 
     VERIFIER(outil(B_CLEAN), "CLEAN ne finit pas");
-    VERIFIER(son()->prise_trames == nb && !gardee_est(haute, n) && son_valeur(R_REC_ROOT) == racine + 3
+    VERIFIER(son()->prise_trames == nb && !gardee_est(haute, n) && son_valeur(R_REC_ROOT) == racine
                  && son_valeur(R_REC_END) == 180,
              "CLEAN : %u trames, ROOT %d", (unsigned)son()->prise_trames, son_valeur(R_REC_ROOT));
     ligne_est(1, "CLEAN 50");
     revenir(1);
-    VERIFIER(gardee_est(haute, n) && son_valeur(R_REC_ROOT) == racine + 3, "avant CLEAN : la prise transposée");
+    VERIFIER(gardee_est(haute, n) && son_valeur(R_REC_ROOT) == racine, "avant CLEAN : la prise transposée");
     revenir(2);
     VERIFIER(gardee_est(son_tenu, nb) && son_valeur(R_REC_ROOT) == racine && !son_modifie(), "avant PITCH : la prise du départ");
     free(haute);

@@ -919,23 +919,53 @@ en gris : ce qui est choisi ou allumé est blanc.
 - **SOUND** : d'où l'on part. LIBRARY (les 65 sons d'usine), CARD (les sons
   enregistrés), HISTORY (chaque geste, pour y revenir), NEW : INIT, RANDOM,
   FROM A PROJECT (la piste d'un projet de TakoTakt DS), RECORD (une prise au
-  micro de la DS, de 2, 4 ou 8 s, coupée, remontée, sa note et sa boucle
-  proposées).
+  micro, de 2, 4 ou 8 s sur la DS, jusqu'à 60 s à 32 kHz sur l'iPhone, coupée,
+  remontée, sa note et sa boucle proposées). NEW touché de nouveau : IMPORT,
+  les WAV de `takotakt/import/`, un par un ou tous (la DS ne prend que du 16
+  et du 32 kHz). CARD a une étoile par son, un tri, une recherche, des
+  étiquettes.
 - **SYNTH** : les 40 réglages du synthé de TakoTakt DS, module par module (OSC,
   ou REC si le son part d'une prise ; MIX, FILTER, ENV, LFO, AMP). Un son
   façonné ici s'enregistre en **patch** : TakoTakt DS le joue et le règle comme
-  un préréglage.
-- **PUSH** : cinq modules que seul le Lab calcule. STACK (jusqu'à 7 voix par
+  un préréglage. L'onglet REC touché de nouveau (ou R) ouvre le sampler (voir
+  « Le sampler »).
+- **PUSH** : six modules que seul le Lab calcule. STACK (jusqu'à 7 voix par
   note et deux octaves), MOTION (deux mouvements lents), CHORUS, SPACE (une
-  réverbération), TONE (trois bandes et un grain). Un seul allumé, et le son
-  sort en **sample**.
+  réverbération), TONE (trois bandes et un grain), GRAIN (sur l'iPhone : ce qui
+  joue, ou le micro, passe en nuage). Un seul allumé, et le son sort en
+  **sample**.
 - **PLAY** : ce qui joue pendant qu'on règle. Cinq phrases (START les lance ;
   Chords joue Dmaj7, C#m7, D#/F#, Dmaj7), leur tonalité, leur tempo ; ou un
   clavier au stylet. Ces réglages restent quand on charge un autre son, sauf
   un son du Lab, qui apporte les siens.
 - **EXPORT** : FORM dit ce que le son devient, SAMPLE le rend (l'étendue, les
   zones, l'attaque, la boucle, le poids : 1 024 K au plus), le fait écouter
-  contre le Lab (X échange les deux), SAVE le nomme et l'écrit.
+  contre le Lab (X échange les deux), SAVE le nomme et l'écrit. SAMPLE touché
+  de nouveau : CLOUD, ce qu'on peut rendre d'une prise.
+
+#### Le sampler
+
+Les pages du tour de REC, pour un son qui part d'une prise. Ce qui est marqué
+(iPhone) demande sa puissance : sur la DS la page le dit, et rien ne se perd.
+
+- **REC** : START, END, la note, l'envers, la boucle ; deux doigts agrandissent
+  l'onde (iPhone).
+- **GRAIN** : la prise lue par grains (iPhone), quatre feuilles de réglages et
+  cinq nuages tout faits. Sur la DS, elle se lit d'un trait.
+- **TOOLS** (iPhone) : STRETCH (la durée, pas la hauteur), PITCH (la hauteur,
+  pas la durée), FIT TO TEMPO (la boucle sur des mesures entières du tempo de
+  PLAY), CLEAN (le souffle appris sur le silence). HISTORY les défait.
+- **SLICE** : la prise coupée à ses attaques ou en parts égales, 2 à 16
+  tranches, une par touche à partir de ROOT ; une coupe se tire au stylet.
+- **TAKES** : jusqu'à seize prises dans un son, rangées par leur note, ou en kit,
+  une par touche à partir de C3.
+- **CLOUD** (EXPORT, iPhone) : le nuage rendu en sample, pour que la DS le joue ;
+  PAD (une nappe d'un geste), SMEAR (la prise étirée de 10 à 100 fois),
+  WAVETABLE (64 cycles de la prise), VOICE GRAINS (la voix accordée à chaque
+  zone), SECOND SOUND (un autre son de la carte dans le même nuage).
+
+Un rendu suit les zones d'EXPORT, pas les tranches ni les touches d'un kit : la
+page le dit. X tenu, on n'enregistre pas : ce qu'on entend est le départ.
 
 Un son enregistré va dans `takotakt/sons/<nom>.son`, avec sa recette : le Lab
 le rouvre et le reprend là où il en était. Dans TakoTakt DS, il est dans la
@@ -1021,7 +1051,8 @@ montre à la fin sa pire étape et le nombre de décrochages.
 Vérifié sur le Mac, par les essais : toute l'interface sur une fausse DS (à
 chaque image, l'écran égal à un dessin complet) ; deux parcours complets au
 stylet puis aux touches seules, un son poussé de LIBRARY à CARD et une prise de
-RECORD à sa réouverture ; le sample rendu comparé à ce que le Lab a joué ; ce
+RECORD à sa réouverture ; un troisième, comme sur l'iPhone, un WAV importé, coupé
+en tranches, mis en nuage, rendu, enregistré et rouvert ; le sample rendu comparé à ce que le Lab a joué ; ce
 qui rate (carte absente, pleine ou abîmée, mémoire courte, rendu annulé) ;
 chaque planche des maquettes contre sa capture.
 
@@ -1031,6 +1062,8 @@ Pas vérifié, faute de console :
   Lab, ce que LOOP fait au LFO (« Pad chaud » à 4 s ralentit son LFO d'un
   quart, la page le dit) ;
 - le micro : son souffle, ses gains, et START Sound juste après AGAIN ;
+- le sampler : aucun de ses sons n'a été écouté (les outils, les nuages, leurs
+  rendus), ni ce que 200 grains coûtent à l'iPhone ;
 - le toucher, et la lisibilité des gris les plus sombres ;
 - la carte de la R4 : le temps de lister beaucoup de sons, de relire une prise,
   d'écrire un sample d'un mégaoctet ;

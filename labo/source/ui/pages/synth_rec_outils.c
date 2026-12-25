@@ -10,7 +10,8 @@
 // pas) :
 //  - STRETCH : START, END et LOOP AT à la même place dans la musique, et le
 //    tempo de la prise, s'il y en a un, ralenti d'autant ;
-//  - PITCH : ROOT monte d'autant de demi-tons (la note de la prise a changé) ;
+//  - PITCH : rien, ROOT non plus : la même touche sonne donc plus haut, ou plus
+//    bas, et dure autant ;
 //  - FIT : la prise n'est plus que la boucle, START au début, END à la fin,
 //    LOOP AT à 0, LOOP allumée ; son tempo, celui de PLAY, et ses temps (ce que
 //    le fichier écrit en « TEMP ») ;
@@ -68,7 +69,7 @@ static struct
     float bpm, temps;
     uint32_t debut;
     uint32_t prise_lue, cherchee;       // l'empreinte de la prise (0 : aucune)
-    char mot[48];               // le résultat du dernier outil, ou son refus
+    char mot[56];               // le résultat du dernier outil, ou son refus
     uint32_t reglages_du_mot;   // tels qu'ils étaient quand il a été dit
 } P = { .outil = OUTIL_AUCUN };
 
@@ -277,9 +278,6 @@ static void reposer(int outil, const son_t *avant, uint32_t ancien, uint32_t neu
             prise_tempo_poser((uint32_t)(((uint64_t)milli * ancien + neuf / 2) / neuf), temps);
         break;
     }
-    case OUTIL_PITCH:
-        son_ecrire(&s, R_REC_ROOT, son_lire(avant, R_REC_ROOT) + P.demi_tons);
-        break;
     case OUTIL_FIT:
         son_ecrire(&s, R_REC_START, 0);
         son_ecrire(&s, R_REC_END, son_max(&s, R_REC_END));
@@ -288,7 +286,7 @@ static void reposer(int outil, const son_t *avant, uint32_t ancien, uint32_t neu
             son_ecrire(&s, R_REC_LOOP, REC_LOOP_ON);
         prise_tempo_poser((uint32_t)P.tempo * 1000u, (uint16_t)(4 * P.mesures));
         break;
-    default:
+    default:                    // PITCH, CLEAN : tout reste où c'est
         return;
     }
     son_borner(&s);
@@ -346,7 +344,7 @@ static void finir(void)
     char quoi[24];
     nommer(outil, quoi);
     historique_outil_fin(quoi);
-    char mot[48];
+    char mot[56];
     snprintf(mot, sizeof(mot), "Done: %s. HISTORY undoes it.", quoi);
     dire(spectre && !appris ? "No silence to learn from: lows cut only." : mot);
 }
@@ -474,12 +472,12 @@ static bool lignes_de_fit(char l1[48], char l2[48], char l3[48])
         return false;
     }
     char compte[12];
-    const int dixiemes = (int)(P.bpm * 10.0f + 0.5f), quarts = (int)(P.temps * 4.0f + 0.5f);
+    const unsigned dixiemes = (unsigned)borner((int)(P.bpm * 10.0f + 0.5f), 0, 9999), quarts = (unsigned)borner((int)(P.temps * 4.0f + 0.5f), 0, 4 * 4096);
     if (quarts % 4)
-        snprintf(compte, sizeof(compte), "%d.%02d", quarts / 4, quarts % 4 * 25);
+        snprintf(compte, sizeof(compte), "%u.%02u", quarts / 4, quarts % 4 * 25);
     else
-        snprintf(compte, sizeof(compte), "%d", quarts / 4);
-    snprintf(l1, 48, "%s%d.%d BPM, %s beats", P.trouve ? "" : "No clear beat: ", dixiemes / 10, dixiemes % 10, compte);
+        snprintf(compte, sizeof(compte), "%u", quarts / 4);
+    snprintf(l1, 48, "%s%u.%u BPM, %s beats", P.trouve ? "" : "No clear beat: ", dixiemes / 10, dixiemes % 10, compte);
     const int n = mesures(), tempo = son_valeur(R_PLAY_TEMPO);
     snprintf(l2, 48, "Fit %d bar%s of it to %d BPM", n, n > 1 ? "s" : "", tempo);
     uint32_t longueur, sortie;

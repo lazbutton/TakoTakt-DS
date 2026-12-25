@@ -285,8 +285,9 @@ void haut_tache(void)
     if (vue && vue->tache)
         vue->tache();
     // Le niveau : la crête monte tout de suite et redescend d'un pixel par image.
-    // Micro ouvert, le Lab se tait : c'est lui qu'elle montre.
-    int son_sorti = labo_niveau(), px = (micro_ouvert() ? micro_capture()->crete : son_sorti) * 48 / 32767;
+    // Micro ouvert et Lab muet : c'est lui qu'elle montre. (Dans le nuage de GRAIN, le
+    // Lab continue de jouer.)
+    int son_sorti = labo_niveau(), px = (micro_ouvert() && labo_est_muet() ? micro_capture()->crete : son_sorti) * 48 / 32767;
     niveau = px > niveau ? px : (niveau > 0 ? niveau - 1 : 0);
     if (H.dit)
     {

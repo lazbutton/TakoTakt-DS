@@ -171,7 +171,8 @@ static void texte_frequence(uint32_t f, char *t, size_t n)
 
 static void texte_duree(const import_info_t *i, char *t, size_t n)
 {
-    unsigned d = i->frequence ? (unsigned)(((uint64_t)i->trames * 10 + i->frequence / 2) / i->frequence) : 0;
+    uint64_t dixiemes = i->frequence ? ((uint64_t)i->trames * 10 + i->frequence / 2) / i->frequence : 0;
+    unsigned d = dixiemes < 599999 ? (unsigned)dixiemes : 599999;      // 999 minutes
     if (d < 1000)
         snprintf(t, n, "%u.%u", d / 10, d % 10);
     else
@@ -195,7 +196,7 @@ static void texte_droite(const ligne_t *l, char *t, size_t n)
         snprintf(t, n, "FIRST %u S", (unsigned)prise_secondes_max());
     else
     {
-        char d[16], f[12];
+        char d[12], f[12];
         texte_duree(i, d, sizeof(d));
         texte_frequence(i->frequence, f, sizeof(f));
         snprintf(t, n, "%s S · %s K", d, f);

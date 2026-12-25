@@ -4,19 +4,24 @@
 //
 // Celui des planches : « Pad chaud », la coupure remontée, STACK à 5 voix, SPACE,
 // EXPORT, rendre, écouter, « Aurora », SAVED, puis CARD et LOAD. Celui d'une prise :
-// Record, KEEP, REC, un filtre, enregistrer, rouvrir ; puis la même, poussée. Chacun
-// au stylet, puis aux touches, sans jamais poser le stylet. Puis ce qui rate en route : l'annulation, le son trop
+// Record, KEEP, REC, un filtre, enregistrer, rouvrir ; puis la même, poussée. Celui du
+// sampler (l'iPhone) : un WAV importé, coupé en tranches, mis en nuage, rendu,
+// enregistré, rouvert. Chacun au stylet, puis aux touches, sans jamais poser le
+// stylet. Puis ce qui rate en route : l'annulation, le son trop
 // lourd, la mémoire qui manque, le rendu périmé, l'écriture ; et SAVE FIRST.
 //
 // Rien n'est appelé à la place de l'utilisateur : on touche ce qui est à l'écran.
 // Les captures : captures/Parcours-….png.
 
+#include <math.h>
 #include <stdlib.h>
 #include <sys/stat.h>
 
 #include "banc.h"
 #include "coeur/fichier_son.h"
+#include "coeur/grain.h"
 #include "coeur/synthe_interne.h"
+#include "coeur/wav.h"
 #include "ds/carte.h"
 #include "faux_carte.h"
 #include "faux_ds.h"
@@ -732,6 +737,217 @@ static void parcours_d_une_prise(void)
 }
 
 // ---------------------------------------------------------------------------
+// Celui du sampler, sur l'iPhone : importer, couper, mettre en nuage, rendre, enregistrer
+
+enum { TOUR_GRAIN = 1, TOUR_TOOLS, TOUR_SLICE };
+#define FEUILLE_PRESETS 3
+#define CLOUD_RENDER 5
+
+// Quatre coups d'une demi-seconde, à 44,1 kHz, en stéréo : un fichier de l'ordinateur.
+#define NB_COUPS 4
+static void deposer_un_break(void)
+{
+    mkdir(FAUX_CARTE_RACINE "/takotakt", 0777);
+    mkdir(FAUX_CARTE_RACINE "/takotakt/import", 0777);
+    wav_ecrit_t w;
+    VERIFIER(wav_creer(&w, FAUX_CARTE_RACINE "/takotakt/import/break.wav", 44100, 2), "le WAV ne s'écrit pas");
+    for (int i = 0; i < NB_COUPS * 22050; i++)
+    {
+        const double t = (i % 22050) / 44100.0;
+        const double v = 14000 * exp(-t / 0.12) * sin(2 * M_PI * (i / 22050 % 2 ? 330 : 110) * t);
+        const int16_t e[2] = { (int16_t)v, (int16_t)(v * 0.8) };
+        wav_ecrire(&w, e, 1);
+    }
+    VERIFIER(wav_finir(&w), "l'en-tête du WAV");
+}
+
+// La page « nom » du tour de l'onglet ouvert : l'onglet touché de nouveau, ou R.
+static void tourner(int rang, const char *nom)
+{
+    for (int k = 0; k < 6 && !page_est(nom); k++)
+    {
+        if (aux_touches)
+            banc_touche(KEY_R);
+        else
+            banc_toucher(CIBLE_RAIL, rang);
+        banc_attendre(2);
+    }
+    VERIFIER(page_est(nom), "le tour ne mène pas à %s : %s", nom, ui_essai_page());
+}
+
+static void parcours_du_sampler(void)
+{
+    static garde_t rendu_, second;
+    char titre[80];
+    snprintf(titre, sizeof(titre), "un WAV importé, coupé, mis en nuage, rendu, %s", aux_touches ? "aux touches" : "au stylet");
+    banc_titre(titre);
+    repartir();
+    deposer_un_break();
+
+    // NEW › IMPORT : le fichier devient la prise d'un son neuf, REC s'ouvre.
+    aller_onglet(LIEU_SOUND, RAIL_NEW);
+    tourner(RAIL_NEW, "sound_import");
+    banc_attendre(6);
+    VERIFIER(en_haut(1, "break"), "le fichier choisi : %s", ui_essai_lecture(1));
+    photo("sampler-1-import");
+    if (aux_touches)
+        banc_touche(KEY_A);
+    else
+        banc_toucher(CIBLE_LIGNE, 0);
+    for (int i = 0; i < 1200 && !page_est("synth_rec"); i++)
+        banc_attendre(1);
+    banc_attendre(2);
+    VERIFIER(page_est("synth_rec") && prise_de(son()) && !strcmp(son()->nom, "break"), "importé : %s, %s", ui_essai_page(),
+             son()->nom);
+
+    // SLICE : Hits, une touche par coup.
+    tourner(0, "synth_rec_tranches");
+    if (aux_touches)
+        banc_touche(KEY_A);
+    else
+        banc_toucher(CIBLE_CASE, 0);
+    banc_attendre(2);
+    uint32_t bords[TRANCHES_MAX + 1];
+    VERIFIER(son_valeur(R_SLICE_MODE) == SLICE_HITS && prise_tranches(bords) == NB_COUPS && prise_cuite()->nb_zones == NB_COUPS,
+             "SLICES %d : %d tranches", son_valeur(R_SLICE_MODE), prise_tranches(bords));
+    photo("sampler-2-slice");
+
+    // GRAIN : le nuage tout fait « Rain ». (R, ou l'onglet, fait le tour jusqu'à lui.)
+    if (aux_touches)
+    {
+        for (int k = 0; k < 3; k++)
+            banc_touche(KEY_L);
+        VERIFIER(page_est("synth_rec_grain") || page_est("synth_rec_outils") || page_est("synth_rec"), "L : %s", ui_essai_page());
+        while (page_est("synth_rec_outils"))
+            banc_touche(KEY_L);
+    }
+    tourner(0, "synth_rec_grain");
+    if (aux_touches)
+    {
+        touches(KEY_DOWN, 6);               // de feuille en feuille, jusqu'à PRESETS
+        touches(KEY_RIGHT, NUAGE_PLUIE);
+        VERIFIER(en_haut(0, "CLOUD PRESET") && en_haut(1, "Rain"), "la croix sur les nuages : %s, %s", ui_essai_lecture(0),
+                 ui_essai_lecture(1));
+        banc_touche(KEY_A);
+    }
+    else
+    {
+        banc_toucher(CIBLE_ONGLET, FEUILLE_PRESETS);
+        banc_toucher(CIBLE_BOUTON, NUAGE_PLUIE);
+    }
+    banc_attendre(2);
+    VERIFIER(son_valeur(R_CLOUD_MODE) == CLOUD_GRAINS && son_valeur(R_SLICE_MODE) == SLICE_HITS, "Rain : MODE %d",
+             son_valeur(R_CLOUD_MODE));
+    photo("sampler-3-grain");
+    // Chaque touche joue le nuage de sa tranche.
+    for (int k = 0; k < NB_COUPS; k++)
+    {
+        labo_silence();
+        labo_note_on(prise_tranche_note(k), 100);
+        banc_attendre(12);
+        VERIFIER(labo_niveau() > 200, "la tranche %d ne s'entend pas en nuage", k);
+        labo_note_off(prise_tranche_note(k));
+    }
+    labo_silence();
+
+    // EXPORT › CLOUD : RENDER, puis l'écoute.
+    aller_onglet(LIEU_EXPORT, RAIL_FORM);
+    banc_attendre(2);
+    photo("sampler-4-form");
+    aller_onglet(LIEU_EXPORT, RAIL_SAMPLE);
+    VERIFIER(banc_presente(CIBLE_BOUTON, S_RENDER), "SAMPLE ne propose pas de rendre le nuage");
+    photo("sampler-5-sample");
+    tourner(RAIL_SAMPLE, "export_grain");
+    appuyer_plein(CLOUD_RENDER);
+    VERIFIER(rendu()->etat == RENDU_EN_COURS, "RENDER");
+    attendre_le_rendu();
+    VERIFIER(page_est("export_sample") && lu_par_le_synthe() == rendu_sample()->zones[0].ech, "on entend le rendu : %s",
+             ui_essai_page());
+    garder(&rendu_, rendu_sample());
+    patch_t neutre = *rendu_patch();
+
+    // SAVE.
+    appuyer_plein(S_SAVE);
+    banc_attendre(2);
+    taper("pluie");
+    const son_t avant = *son();
+    enregistrer("pluie", false);
+    photo("sampler-6-saved");
+    carte_porte("pluie", &neutre, &rendu_);
+
+    // Rouvert : la prise, ses tranches et son nuage ; rendu de nouveau, le même sample.
+    charger_usine(0);
+    rouvrir(0, "Pluie");
+    VERIFIER(meme_son(son(), &avant) && prise_cuite() && prise_cuite()->nb_zones == NB_COUPS
+             && son_valeur(R_CLOUD_MODE) == CLOUD_GRAINS, "le son rouvert n'a pas ses tranches ou son nuage");
+    aller_onglet(LIEU_EXPORT, RAIL_SAMPLE);
+    appuyer_render();
+    attendre_le_rendu();
+    VERIFIER(pareil(&rendu_, rendu_sample()), "rouvert, il ne rend pas le même sample");
+    garder(&second, rendu_sample());
+}
+
+static int nb_sons(void)
+{
+    static fiche_son_t liste[8];
+    return carte_lister(liste, 8);
+}
+
+// X tenu, on entend le départ : ni rendu, ni enregistrement de ce son-là.
+static void essai_sous_x(void)
+{
+    banc_titre("X tenu : RENDER et SAVE attendent, puis enregistrent le bon son");
+    repartir();
+    deposer_un_break();
+    aller_onglet(LIEU_SOUND, RAIL_NEW);
+    tourner(RAIL_NEW, "sound_import");
+    banc_attendre(6);
+    banc_toucher(CIBLE_LIGNE, 0);
+    for (int i = 0; i < 1200 && !page_est("synth_rec"); i++)
+        banc_attendre(1);
+    son_regler(R_TOOL_PITCH, 5);
+    tourner(0, "synth_rec_outils");
+    banc_attendre(2);
+    uint32_t nb, nb2;
+    int16_t *depart = malloc(prise_gardee_max() * sizeof(int16_t)), *haute = malloc(prise_gardee_max() * sizeof(int16_t));
+    memcpy(depart, prise_gardee(&nb), nb * sizeof(int16_t));
+    for (int i = 0; i < 2000 && !banc_presente(CIBLE_BOUTON, 1); i++)
+        banc_attendre(1);
+    banc_toucher(CIBLE_BOUTON, 1);              // PITCH
+    for (int i = 0; i < 3000 && !historique_changements(); i++)
+        banc_attendre(1);
+    memcpy(haute, prise_gardee(&nb2), nb2 * sizeof(int16_t));
+    VERIFIER(historique_changements() == 1 && nb2 == nb && memcmp(depart, haute, nb * sizeof(int16_t)), "PITCH");
+
+    char fichier[FICHIER_MAX];
+    banc_tenir(KEY_X, 3);
+    VERIFIER(historique_prise_ailleurs() && !memcmp(prise_gardee(NULL), depart, nb * sizeof(int16_t)), "X : la prise du départ");
+    VERIFIER(!carte_enregistrer(son(), fichier) && nb_sons() == 0, "X tenu, un son s'enregistre");
+    son_t nuage = *son();
+    son_ecrire(&nuage, R_CLOUD_MODE, CLOUD_GRAINS);
+    VERIFIER(!rendu_commencer(&nuage), "X tenu, un rendu commence");
+    banc_attendre(2);
+    VERIFIER(!historique_prise_ailleurs() && !memcmp(prise_gardee(NULL), haute, nb * sizeof(int16_t)), "X lâché : la sienne");
+
+    // Par la page : SAVE touché, X encore tenu. « Saving… » lâche X, et le bon son part.
+    aller_onglet(LIEU_EXPORT, RAIL_SAVE);
+    banc_attendre(2);
+    int x = 0, y = 0;
+    kit_centre(CIBLE_BOUTON, B_CLAVIER_OK, &x, &y);
+    banc_tenir(KEY_X, 3);
+    for (int i = 0; i < 3; i++)
+        banc_image(KEY_X, true, x, y);
+    for (int i = 0; i < 8; i++)
+        banc_image(KEY_X, false, 0, 0);
+    banc_attendre(3);
+    son_t lu;
+    VERIFIER(nb_sons() == 1 && carte_charger("break", &lu) && !memcmp(prise_gardee(NULL), haute, nb * sizeof(int16_t)),
+             "X tenu pendant SAVE : %d sons, ou la prise du départ", nb_sons());
+    free(depart);
+    free(haute);
+}
+
+// ---------------------------------------------------------------------------
 // Ce qui rate en route
 
 // Un son poussé, court à rendre : TONE, une zone. Sur EXPORT › SAMPLE.
@@ -745,12 +961,6 @@ static void preparer_court(void)
     banc_toucher(CIBLE_RAIL, RAIL_SAMPLE);
     glisser_case(2, -60);
     VERIFIER(son_valeur(R_TONE_ON) && son_valeur(R_EXPORT_ZONES) == 0 && page_est("export_sample"), "TONE, une zone");
-}
-
-static int nb_sons(void)
-{
-    static fiche_son_t liste[8];
-    return carte_lister(liste, 8);
 }
 
 // La ligne du poids et du temps, en bas de la page SAMPLE : une empreinte.
@@ -988,6 +1198,17 @@ int main(void)
     mode = "iphone";
     forte = true;
     parcours_d_une_prise();
+    essai_sous_x();
+    for (int k = 0; k < 2; k++)
+    {
+        aux_touches = k == 1;
+        mode = k ? "iphone-touches" : "iphone";
+        banc_au_stylet = 0;
+        parcours_du_sampler();
+        VERIFIER(!k || banc_au_stylet == 0, "le sampler aux touches, le stylet a servi %d fois", banc_au_stylet);
+    }
+    aux_touches = false;
+    mode = "iphone";
     essai_save_first();
     forte = false;
     aux_touches = true;

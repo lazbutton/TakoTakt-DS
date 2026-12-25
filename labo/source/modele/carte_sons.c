@@ -434,7 +434,8 @@ static bool etiquette_de(const char *fichier, fson_etiquette_t *e)
 bool carte_enregistrer_dans(const son_t *s, const char *cible)
 {
     int quoi = carte_ecriture(s);
-    if (!prete || quoi == ECRIRE_A_RENDRE)
+    // X tenu : ce qui est cuit, et parfois la prise gardée, est le départ.
+    if (!prete || quoi == ECRIRE_A_RENDRE || historique_ecoute_depart())
         return false;
     creer_dossiers();
     char final[CHEMIN_MAX], tmp[CHEMIN_MAX];

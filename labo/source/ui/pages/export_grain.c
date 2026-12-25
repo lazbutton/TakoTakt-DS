@@ -14,7 +14,8 @@
 //  - SECOND SOUND : un sample de la carte dont le nuage tire aussi ses grains.
 //
 // SMEAR, WAVETABLE et VOICE GRAINS partent de ce qui joue (la prise coupée,
-// retournée, bouclée : prise_cuite) et gardent le patch du son, filtre et
+// retournée, bouclée : prise_cuite ; de plusieurs prises, celle qu'on règle ; en
+// tranches, la dernière entendue : prise_zone) et gardent le patch du son, filtre et
 // enveloppes compris : ils ne passent pas par PUSH. Ils avancent par étapes, comme
 // un rendu : CANCEL, ou B, ou quitter la page, les abandonne.
 //
@@ -85,6 +86,7 @@ static struct
     uint32_t trames[SAMPLE_ZONES_MAX];
     float gains[SAMPLE_ZONES_MAX];
     int note;                   // la plus petite part de note trouvée (VOICE GRAINS)
+    int zone;                   // celle dont il part : la prise choisie, ou la dernière tranche entendue
     // La liste des samples de la carte.
     fiche_son_t *liste;
     int nb_liste, sel, haut, haut_pose;
@@ -119,6 +121,9 @@ static const char *const *empeche(int b)
     static const char *const PUSH[] = { "PUSH is on, and this one", "skips it: turn it off." };
     static const char *const NUAGE[] = { "REC, GRAIN: set MODE to", "Grains. Or touch PAD." };
     static const char *const LOURD[] = { "Too big: fewer zones or", "a shorter loop (SAMPLE)." };
+    static const char *const DEPART[] = { "X is held: this is the", "start. Release it first." };
+    if (historique_ecoute_depart())
+        return DEPART;
     if (b == B_RENDRE)
     {
         if (rendu_pret() || la_table())
@@ -217,7 +222,7 @@ static int ecart_de_zone(int zone, const sample_zone_t *z)
 // Le morceau suivant : une voie (SMEAR), la table, une zone (VOICE GRAINS).
 static bool lancer_morceau(void)
 {
-    const sample_zone_t *z = &lue()->zones[0];
+    const sample_zone_t *z = &lue()->zones[U.zone];
     const uint32_t nb = z->tete + z->boucle;
     switch (U.travail)
     {
@@ -244,10 +249,12 @@ static void commencer_outil(int travail)
     U.travail = (uint8_t)travail;
     U.fait = 0;
     U.note = 100;
+    uint32_t de, a;
+    U.zone = prise_zone(&de, &a);
     U.nb = travail == T_VOIX    ? loi_zones(son_lire(&U.s, R_EXPORT_ZONES))
            : travail == T_SMEAR ? 1 + son_lire(&U.s, R_EXPORT_STEREO)
                                 : 1;
-    const sample_zone_t *z = &lue()->zones[0];
+    const sample_zone_t *z = &lue()->zones[U.zone];
     const uint32_t octets = (z->tete + z->boucle) * 2 / (son_lire(&U.s, R_EXPORT_RATE) ? 1 : 2);
     if (travail == T_VOIX && (uint64_t)octets * (uint32_t)U.nb > rendu_poids_max())
     {
@@ -309,7 +316,7 @@ static bool finir_smear(void)
         for (uint32_t i = 0; i < nb; i++)
             ech[i * (uint32_t)voies + (uint32_t)v] = (int16_t)((float)U.morceaux[v][i] * g);
     }
-    const sample_zone_t *prise = &lue()->zones[0];
+    const sample_zone_t *prise = &lue()->zones[U.zone];
     sample_t a = vide(voies);
     sample_zone_t *z = &a.zones[0];
     z->ech = ech;
@@ -354,7 +361,7 @@ static bool finir_table(void)
 // en a une, au même endroit.
 static bool finir_voix(void)
 {
-    const sample_zone_t *prise = &lue()->zones[0];
+    const sample_zone_t *prise = &lue()->zones[U.zone];
     const uint32_t moitie = son_lire(&U.s, R_EXPORT_RATE) ? 1 : 2;
     uint32_t total = 0;
     for (int i = 0; i < U.nb; i++)
