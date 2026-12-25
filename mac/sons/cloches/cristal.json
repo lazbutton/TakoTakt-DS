@@ -4,7 +4,7 @@
   "nom": "Cristal",
   "famille": "cloches",
   "caracteres": ["doux", "large"],
-  "description": "frotté, pur",
+  "description": "rubbed, pure",
   "auteur": "TakoTakt",
   "note": 72,
   "son": {
@@ -51,32 +51,31 @@
       {"source": "lfo1", "cible": "ampli.volume", "reglages": {"fil.quantite": 2.2644, "fil.sens": 1}},
       {"source": "lfo3", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.12, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 32}},
-      {"source": "macro2", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}},
-      {"source": "macro3", "cible": "osc1.position", "reglages": {"fil.quantite": 50}},
-      {"source": "macro4", "cible": "melange.osc2", "reglages": {"fil.quantite": 19.2}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.322}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -19.774}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
       {
-        "source": "lfo1",
+        "source": "macro7",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -100, "fil.quantite": 23.902, "fil.via": 6}
+        "reglages": {"fil.decalage": -50, "fil.maximum": 25.16, "fil.quantite": -8.828}
       },
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.0073}},
-      {"source": "macro7", "cible": "melange.osc3", "reglages": {"fil.quantite": 46}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.6835}},
       {"source": "macro8", "cible": "reverbe.melange", "reglages": {"fil.quantite": 40}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Doigt"},
-      {"nom": "Eau"},
-      {"nom": "Partiel"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Rotation"},
-      {"nom": "Bord"},
-      {"nom": "Espace"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

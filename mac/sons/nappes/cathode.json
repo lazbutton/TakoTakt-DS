@@ -4,7 +4,7 @@
   "nom": "Cathode",
   "famille": "nappes",
   "caracteres": ["doux", "sale"],
-  "description": "vieille bande",
+  "description": "old tape",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {
@@ -46,26 +46,29 @@
       {"source": "lfo1", "cible": "osc1.quantite", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
       {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -10.27743}},
-      {"source": "macro2", "cible": "vibrato.profondeur@1", "reglages": {"fil.quantite": 26}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.571}},
       {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 75}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 24}},
-      {"source": "macro5", "cible": "tremolo.profondeur@2", "reglages": {"fil.quantite": 60}},
-      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.374278}},
-      {"source": "macro6", "cible": "osc1.quantite", "reglages": {"fil.quantite": 48}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.374278}},
-      {"source": "macro7", "cible": "melange.osc3", "reglages": {"fil.quantite": 52}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.315462}},
+      {"source": "macro5", "cible": "vibrato.profondeur@1", "reglages": {"fil.quantite": 40}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 26.229, "fil.quantite": -9.111}
+      },
       {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 45}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Pleurage"},
-      {"nom": "Bande"},
-      {"nom": "Souffle"},
-      {"nom": "Scintille"},
-      {"nom": "Impulsion"},
-      {"nom": "Fond"},
-      {"nom": "Espace"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

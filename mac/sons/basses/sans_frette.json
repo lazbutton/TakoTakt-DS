@@ -4,7 +4,7 @@
   "nom": "Sans frette",
   "famille": "basses",
   "caracteres": ["doux", "bois"],
-  "description": "chantante, boisée",
+  "description": "singing, woody",
   "auteur": "TakoTakt",
   "note": 40,
   "son": {
@@ -46,27 +46,27 @@
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.55, "fil.sens": 1, "fil.via": 10}},
       {"source": "toucher", "cible": "osc1.quantite", "reglages": {"fil.quantite": 20}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
-      {"source": "macro2", "cible": "osc1.quantite", "reglages": {"fil.quantite": 32}},
-      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -3.5, "fil.via": 3}},
-      {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": -3.5, "fil.via": 3}},
-      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 4}},
-      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 4}},
-      {"source": "macro5", "cible": "resonateur.melange", "reglages": {"fil.quantite": 30}},
-      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.695}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "resonateur.duree", "reglages": {"fil.decalage": -50, "fil.quantite": 36.5}},
       {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 30}},
-      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.4204}},
-      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 13.0861}}
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 50}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 30.864}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Bourdonne"},
-      {"nom": "Glissé"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Bois"},
-      {"nom": "Doublure"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Pièce"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

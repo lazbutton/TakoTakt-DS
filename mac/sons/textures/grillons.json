@@ -4,7 +4,7 @@
   "nom": "Grillons",
   "famille": "textures",
   "caracteres": ["brillant"],
-  "description": "nuit, stridule",
+  "description": "night, chirping",
   "auteur": "TakoTakt",
   "note": 84,
   "son": {
@@ -36,18 +36,18 @@
       {"source": "lfo2", "cible": "melange.osc2", "reglages": {"fil.decalage": -100, "fil.quantite": 40}},
       {"source": "lfo3", "cible": "hachoir.vitesse", "reglages": {"fil.quantite": 5, "fil.sens": 1}},
       {"source": "lfo4", "cible": "osc1.fin", "reglages": {"fil.quantite": 1.041667, "fil.sens": 1}},
-      {"source": "macro1", "cible": "melange.bruit", "reglages": {"fil.quantite": 34}},
-      {"source": "macro2", "cible": "hachoir.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
-      {"source": "macro2", "cible": "lfo1.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
-      {"source": "macro2", "cible": "lfo2.vitesse", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
-      {"source": "macro3", "cible": "osc1.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 33.33333}},
-      {"source": "macro3", "cible": "osc2.fin", "reglages": {"fil.decalage": -50, "fil.quantite": 33.33333}},
-      {"source": "macro4", "cible": "melange.osc2", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
-      {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.decalage": -50, "fil.quantite": -26}},
-      {"source": "macro5", "cible": "hachoir.profondeur", "reglages": {"fil.decalage": -50, "fil.quantite": 70}},
-      {"source": "macro6", "cible": "osc2.fin", "reglages": {"fil.quantite": 14.58333}},
-      {"source": "macro7", "cible": "grains.melange@1", "reglages": {"fil.quantite": 70}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 6.063256}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -100, "fil.quantite": 33.75}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -21.825}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -40}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 40.994}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -16.728}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 34}},
+      {"source": "macro5", "cible": "vibrato.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro5", "cible": "vibrato.profondeur@3", "reglages": {"fil.quantite": 20}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 55}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.414157}}
     ],
@@ -66,14 +66,14 @@
       "lfo2": [[0, 0, 0], [0.1, 1, 0.3], [0.55, 1, 0], [0.7, 0, 0], [1, 0, 0]]
     },
     "macros": [
-      {"nom": "Nuit"},
-      {"nom": "Chaleur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Hauteur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Second", "reglages": {"macro.valeur": 50}},
-      {"nom": "Stridence", "reglages": {"macro.valeur": 50}},
-      {"nom": "Écart"},
-      {"nom": "Champ"},
-      {"nom": "Lointain"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 100}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -98,6 +98,7 @@
         "grains.taille": 160
       }
     },
-    {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 500, "reverbe.duree": 1600, "reverbe.melange": 16}}
+    {"sorte": "reverbe", "reglages": {"reverbe.coupe_bas": 500, "reverbe.duree": 1600, "reverbe.melange": 16}},
+    {"sorte": "vibrato", "reglages": {"vibrato.melange": 0, "vibrato.vitesse": 5.5}}
   ]
 }

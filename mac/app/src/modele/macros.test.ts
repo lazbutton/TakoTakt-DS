@@ -59,6 +59,21 @@ const noms = (p: Projet, tranche: number): string[] => son(p, tranche).macros.ma
 /** Ce qui rattrape le volume se mesure d'un côté et se prévoit de l'autre : il se compare à part. */
 const sansRattrapage = (f: Fil): boolean => !(f.source.startsWith('macro') && f.cible === 'ampli.volume');
 const deMacro = (f: Fil): boolean => f.source.startsWith('macro') || (f.reglages['fil.via'] ?? 0) !== 0;
+/** Quand le volume ne suffit pas à garder le niveau, l'outil raccourcit la course d'une molette, tous ses fils ensemble,
+ * d'un quart à la fois : les fils de la règle, chaque molette à la course qu'a le son d'usine. */
+const aSaCourse = (regle: readonly Fil[], usine: readonly Fil[]): Fil[] => {
+  const molette = (f: Fil): string => String(f.reglages['fil.via'] ?? f.source);
+  const quantite = (f: Fil | undefined): number => (f?.reglages['fil.quantite'] ?? 0) as number;
+  const courses = new Map<string, number>();
+  return regle.map((f, i) => {
+    if (!deMacro(f)) return f;
+    const [ici, la] = [quantite(f), quantite(usine[i])];
+    const course = courses.get(molette(f)) ?? Math.round(Math.log(Math.max(la / ici, 1e-3)) / Math.log(0.75));
+    courses.set(molette(f), course);
+    const juste = course >= 0 && course <= 6 && Math.abs(ici * 0.75 ** course - la) <= 0.01;
+    return juste ? { ...f, reglages: { ...f.reglages, 'fil.quantite': la } } : f;
+  });
+};
 /** Ce son sans ses macros : ni nom, ni valeur, ni fil. */
 const sansSesMacros = (s: FichierSon): FichierSon => ({
   ...s,
@@ -85,7 +100,8 @@ describe('la règle', () => {
       const q = faire(p, poserLesMacros(p, 0) as Operation);
       const voulu = faire(avecRetours, chargerSon(avecRetours, 0, id, usine));
       expect(son(q, 0).macros, id).toEqual(son(voulu, 0).macros);
-      expect(poses(son(q, 0)).filter(sansRattrapage), id).toEqual(poses(son(voulu, 0)).filter(sansRattrapage));
+      const siens = poses(son(voulu, 0)).filter(sansRattrapage);
+      expect(aSaCourse(poses(son(q, 0)).filter(sansRattrapage), siens), id).toEqual(siens);
       expect(son(q, 0).reglages, id).toEqual(son(voulu, 0).reglages);
       expect(q.pistes[0]?.effets, id).toEqual(voulu.pistes[0]?.effets);
     }
@@ -93,7 +109,7 @@ describe('la règle', () => {
 
   it('pose toujours les huit de sa sorte, dans l’ordre, chacune à son but, sur n’importe quel son', () => {
     const verifier = (p: Projet, tranche: number, quoi: string): void => {
-      const l = laRegle(p, tranche, 'huit');
+      const l = laRegle(p, tranche);
       expect(l.map((m) => m.nom), quoi).toEqual(aUnKit(p, tranche) ? HUIT_D_UN_KIT : HUIT_D_UN_INSTRUMENT); // prettier-ignore
       expect(new Set(l.map((m) => JSON.stringify(m.fils.map((f) => [f.source, f.cible])))).size, quoi).toBe(8);
       expect(l.every((m) => m.fils.length > 0), quoi).toBe(true); // prettier-ignore
@@ -101,7 +117,7 @@ describe('la règle', () => {
       const q = faire(p, ...l.flatMap((m) => m.effets).map((e) => ({ op: 'poser_effet', tranche, ...e }) as const));
       for (const f of l.flatMap((m) => m.fils)) expect(viseSurLaPiste(q, tranche, f.cible, 'fil'), `${quoi} ${f.cible}`).not.toBeNull(); // prettier-ignore
       // Le même son, les mêmes macros.
-      expect(laRegle(p, tranche, 'huit')).toEqual(l);
+      expect(laRegle(p, tranche)).toEqual(l);
     };
     for (const { id, famille } of index) {
       const t = famille === 'kits' ? BATTERIE : 0;
@@ -134,15 +150,27 @@ describe('la règle', () => {
     expect([souffle?.repos, souffle?.fils.map((f) => f.cible)]).toEqual([100, ['melange.osc1', 'melange.osc3']]);
   });
 
-  it('laisse à un kit de la DS tel quel ses macros d’avant ; les huit tiennent en trois effets, si l’utilisateur les choisit', () => {
+  it('donne à un kit de la DS tel quel ses huit molettes, en trois effets muets au repos', () => {
     const p = faire(importe(), ...RETOURS);
-    expect(laRegle(p, BATTERIE).map((m) => m.nom)).toEqual(['Écho', 'Kick loin', 'Caisse loin', 'Charley loin', 'Écart', 'Côté', 'Niveau', 'Espace']); // prettier-ignore
-    expect(faire(p, poserLesMacros(p, BATTERIE) as Operation).pistes[BATTERIE]?.effets).toEqual(p.pistes[BATTERIE]?.effets); // prettier-ignore
-    const huit = laRegle(p, BATTERIE, 'huit');
-    expect(huit.map((m) => m.nom)).toEqual(HUIT_D_UN_KIT);
-    const effets = new Map(huit.flatMap((m) => m.effets).map((e) => [e.emplacement, e.effet]));
-    expect([...effets.values()].map((e) => e.sorte)).toEqual(['egaliseur', 'bits', 'porte']);
-    for (const e of effets.values()) expect(e.reglages[`${e.sorte}.melange`], e.sorte).toBe(0);
+    expect(p.pistes[BATTERIE]?.effets.filter((e) => e !== null)).toEqual([]);
+    const q = faire(p, poserLesMacros(p, BATTERIE) as Operation);
+    expect(noms(q, BATTERIE)).toEqual(HUIT_D_UN_KIT);
+    const effets = (q.pistes[BATTERIE]?.effets ?? []).filter((e) => e !== null);
+    expect(effets.map((e) => e.sorte)).toEqual(['egaliseur', 'bits', 'porte']);
+    for (const e of effets) expect(e.reglages[`${e.sorte}.melange`], e.sorte).toBe(0);
+    // En retirer un éteint ses molettes, et elles seules ; remettre l'une d'elles le repose, au bout de la chaîne.
+    const menes = (x: Projet): number[] =>
+      noms(x, BATTERIE).map((_, k) => poses(son(x, BATTERIE)).filter((f) => f.source === `macro${k + 1}`).length);
+    const muettes = (x: Projet): string[] => noms(x, BATTERIE).filter((_, k) => menes(x)[k] === 0);
+    for (const [emplacement, siennes] of [['Tune', 'Tone', 'Snap'], ['Drive', 'Noise'], ['Decay']].entries()) {
+      const sans = faire(q, { op: 'poser_effet', tranche: BATTERIE, emplacement, effet: null });
+      expect(muettes(sans)).toEqual(siennes);
+      const rang = noms(q, BATTERIE).indexOf(siennes[0] as string);
+      const remise = faire(sans, remettreLaMacro(sans, BATTERIE, rang) as Operation);
+      const sortes = (remise.pistes[BATTERIE]?.effets ?? []).flatMap((e) => (e === null ? [] : [e.sorte]));
+      expect(sortes.sort()).toEqual(['bits', 'egaliseur', 'porte']);
+      expect(muettes(remise)).toEqual(siennes.slice(1));
+    }
   });
 
   it('un effet de la règle qu’on retire emporte ses fils ; remettre la macro le repose, une fois', () => {

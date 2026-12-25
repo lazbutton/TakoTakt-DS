@@ -4,7 +4,7 @@
   "nom": "Perséide",
   "famille": "nappes",
   "caracteres": ["brillant", "large"],
-  "description": "aiguë, une traîne",
+  "description": "high, a trail",
   "auteur": "TakoTakt",
   "note": 72,
   "son": {
@@ -25,9 +25,6 @@
       "lfo1.forme": 0,
       "lfo1.vitesse": 0.5,
       "lfo2.vitesse": 5.6,
-      "lfo3.forme": 3,
-      "lfo3.lissage": 10,
-      "lfo3.vitesse": 8,
       "melange.osc1": 34,
       "melange.osc2": 24,
       "melange.osc3": 12,
@@ -50,35 +47,40 @@
     "fils": [
       {"source": "lfo1", "cible": "osc1.position", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
-      {"source": "macro2", "cible": "echo.melange", "reglages": {"fil.quantite": 34}},
-      {"source": "macro2", "cible": "echo.retour", "reglages": {"fil.quantite": 24}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 17.5177}},
-      {"source": "macro3", "cible": "osc1.position", "reglages": {"fil.quantite": 50}},
-      {"source": "macro4", "cible": "melange.osc2", "reglages": {"fil.quantite": 38.25}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -22.2606}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.743}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -51.508}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -30.275}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "melange.osc3", "reglages": {"fil.quantite": 16.32}},
-      {"source": "macro6", "cible": "osc3.position", "reglages": {"fil.quantite": 17.68}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -27.8053}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
       {
-        "source": "lfo3",
+        "source": "macro7",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -100, "fil.quantite": 64.187, "fil.via": 7}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 64.187, "fil.quantite": -21.313}
       },
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 32.2508}},
-      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}}
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 64.187, "fil.quantite": -28.97}
+      },
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "echo.melange", "reglages": {"fil.quantite": 34}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 35.813}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Traîne"},
-      {"nom": "Glace"},
-      {"nom": "Quinte"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Métal"},
-      {"nom": "Scintille"},
-      {"nom": "Espace"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

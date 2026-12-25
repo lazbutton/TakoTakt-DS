@@ -4,7 +4,7 @@
   "nom": "Moine",
   "famille": "voix",
   "caracteres": ["sombre"],
-  "description": "grave, tenue",
+  "description": "low, held",
   "auteur": "TakoTakt",
   "note": 40,
   "son": {
@@ -20,6 +20,7 @@
       "filtre2.type": 6,
       "filtre2.voyelle": 78,
       "lfo1.vitesse": 0.23,
+      "lfo2.vitesse": 5.5,
       "lfo3.forme": 3,
       "lfo3.lissage": 250,
       "lfo3.vitesse": 3,
@@ -39,24 +40,26 @@
       {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.1, "fil.sens": 1}},
       {"source": "molette", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -40}},
       {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
-      {"source": "macro1", "cible": "filtre2.voyelle", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
-      {"source": "macro2", "cible": "melange.sub", "reglages": {"fil.quantite": 30}},
-      {"source": "macro3", "cible": "melange.osc2", "reglages": {"fil.quantite": 50}},
-      {"source": "macro4", "cible": "osc1.ecart", "reglages": {"fil.quantite": 45}},
-      {"source": "macro5", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 38}},
-      {"source": "macro6", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.519}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 40}},
-      {"source": "macro8", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}}
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 38}}
     ],
     "macros": [
-      {"nom": "Voyelle", "reglages": {"macro.valeur": 50}},
-      {"nom": "Bourdon"},
-      {"nom": "Friture"},
-      {"nom": "Frères"},
-      {"nom": "Crypte"},
-      {"nom": "Éclat", "reglages": {"macro.valeur": 50}},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Souffle"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

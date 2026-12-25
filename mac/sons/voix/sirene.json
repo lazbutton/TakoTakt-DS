@@ -4,7 +4,7 @@
   "nom": "Sirène",
   "famille": "voix",
   "caracteres": ["doux", "large"],
-  "description": "glissée, lointaine",
+  "description": "gliding, distant",
   "auteur": "TakoTakt",
   "note": 72,
   "son": {
@@ -17,7 +17,6 @@
       "env_mod.declin": 700,
       "filtre1.coupure": 2600,
       "filtre1.suivi": 20,
-      "lfo1.vitesse": 0.4,
       "lfo2.depart": 1,
       "lfo2.montee": 800,
       "lfo2.vitesse": 5.2,
@@ -43,35 +42,26 @@
       {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 8}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
-      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 2, "fil.sens": 1, "fil.via": 1}},
-      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.decalage": -50, "fil.quantite": 45}},
-      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 3}},
-      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 3}},
-      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
-      {"source": "macro5", "cible": "melange.osc3", "reglages": {"fil.quantite": 45}},
-      {"source": "macro6", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
-      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 34}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
       {
-        "source": "macro2",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 20, "fil.quantite": -23.7617}
-      },
-      {
-        "source": "macro2",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -7.1481}
-      },
-      {
-        "source": "macro6",
+        "source": "macro1",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 20, "fil.quantite": -28.5583}
       },
       {
-        "source": "macro6",
+        "source": "macro1",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -7.4868}
       },
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -9.077}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -15.89}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
@@ -81,17 +71,18 @@
         "source": "macro7",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -11.8771}
-      }
+      },
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 34}}
     ],
     "macros": [
-      {"nom": "Appel"},
-      {"nom": "Voyelle", "reglages": {"macro.valeur": 50}},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Écume"},
-      {"nom": "Sœur"},
-      {"nom": "Éclat", "reglages": {"macro.valeur": 50}},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Large"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

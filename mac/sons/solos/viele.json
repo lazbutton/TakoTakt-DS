@@ -4,7 +4,7 @@
   "nom": "Vièle",
   "famille": "solos",
   "caracteres": ["bois"],
-  "description": "archet, plaintive",
+  "description": "bowed, plaintive",
   "auteur": "TakoTakt",
   "note": 69,
   "son": {
@@ -50,13 +50,6 @@
       {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 9}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 10}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
-      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 2}},
-      {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": 18}},
-      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 4}},
-      {"source": "macro5", "cible": "resonateur.melange", "reglages": {"fil.quantite": 28}},
-      {"source": "macro6", "cible": "filtre2.melange", "reglages": {"fil.quantite": 45}},
-      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
       {
         "source": "macro1",
         "cible": "ampli.volume",
@@ -67,24 +60,32 @@
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 16, "fil.quantite": -4.321}
       },
-      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 2.8851}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.1288}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.833}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -9.934}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 18}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "resonateur.duree", "reglages": {"fil.decalage": -50, "fil.quantite": 36.5}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 16, "fil.quantite": -4.6063}
       },
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 5.1651}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Plainte"},
-      {"nom": "Crin"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Peau"},
-      {"nom": "Nez"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Cour"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

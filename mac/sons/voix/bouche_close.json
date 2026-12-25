@@ -4,7 +4,7 @@
   "nom": "Bouche close",
   "famille": "voix",
   "caracteres": ["doux", "sombre"],
-  "description": "fredonnée, tendre",
+  "description": "hummed, tender",
   "auteur": "TakoTakt",
   "note": 57,
   "son": {
@@ -44,37 +44,37 @@
       {"source": "toucher", "cible": "filtre2.melange", "reglages": {"fil.quantite": 45}},
       {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 3}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 10}},
-      {"source": "macro1", "cible": "filtre2.melange", "reglages": {"fil.quantite": 60}},
-      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 14}},
-      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 3}},
-      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -4.2, "fil.via": 4}},
-      {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
-      {"source": "macro6", "cible": "melange.osc2", "reglages": {"fil.quantite": 50}},
-      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
-      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.9202}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 14}},
       {
-        "source": "macro2",
+        "source": "macro1",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 20, "fil.quantite": -32.9558}
       },
       {
-        "source": "macro2",
+        "source": "macro1",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -18.9593}
       },
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.7233}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -16.788}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -15.348}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.6504}}
     ],
     "macros": [
-      {"nom": "Lèvres"},
-      {"nom": "Nez", "reglages": {"macro.valeur": 50}},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Berceuse"},
-      {"nom": "Souffle"},
-      {"nom": "À deux"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Chambre"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

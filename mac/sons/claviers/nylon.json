@@ -4,7 +4,7 @@
   "nom": "Nylon",
   "famille": "claviers",
   "caracteres": ["doux", "bois"],
-  "description": "corde ronde, intime",
+  "description": "round string, intimate",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {
@@ -49,30 +49,29 @@
       {"source": "env_filtre", "cible": "melange.bruit", "reglages": {"fil.quantite": 85}},
       {"source": "env_mod", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 14}},
       {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
-      {"source": "macro2", "cible": "melange.osc3", "reglages": {"fil.quantite": 42}},
-      {"source": "macro2", "cible": "osc3.position", "reglages": {"fil.quantite": 30}},
-      {"source": "macro3", "cible": "filtre1.reso", "reglages": {"fil.quantite": 17}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.0651}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 17}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.0651}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 9}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "resonateur.melange", "reglages": {"fil.quantite": 34}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.1037}},
-      {"source": "macro7", "cible": "chorus.melange@1", "reglages": {"fil.quantite": 55}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": 15.2951}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "resonateur.duree", "reglages": {"fil.decalage": -50, "fil.quantite": 36.5}},
+      {"source": "macro7", "cible": "largeur.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.19}},
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 45}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.6168}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Ongle"},
-      {"nom": "Tenue"},
-      {"nom": "Doigt"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Caisse"},
-      {"nom": "Doublée"},
-      {"nom": "Espace"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width"},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -92,6 +91,16 @@
         "reverbe.duree": 700,
         "reverbe.lieu": 0,
         "reverbe.melange": 14
+      }
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 80,
+        "largeur.melange": 0,
+        "largeur.sous": 80
       }
     }
   ]

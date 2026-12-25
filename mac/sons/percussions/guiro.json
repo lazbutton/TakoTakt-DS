@@ -4,7 +4,7 @@
   "nom": "Guiro",
   "famille": "percussions",
   "caracteres": ["brillant", "large", "bois"],
-  "description": "bois, raclé",
+  "description": "wood, scraped",
   "auteur": "TakoTakt",
   "note": 72,
   "son": {
@@ -41,29 +41,28 @@
       {"source": "env_filtre", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 7}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 12}},
       {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 12}},
-      {"source": "env_filtre", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 12, "fil.via": 2}},
-      {"source": "env_filtre", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 12, "fil.via": 2}},
-      {"source": "macro3", "cible": "filtre1.reso", "reglages": {"fil.quantite": 18}},
-      {"source": "macro3", "cible": "filtre2.reso", "reglages": {"fil.quantite": 14}},
-      {"source": "macro3", "cible": "melange.bruit", "reglages": {"fil.quantite": -15}},
-      {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.quantite": 65}},
-      {"source": "macro5", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
-      {"source": "macro5", "cible": "filtre2.melange", "reglages": {"fil.quantite": -50}},
-      {"source": "macro6", "cible": "saturation.melange", "reglages": {"fil.quantite": 50}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 18}},
+      {"source": "macro2", "cible": "filtre2.reso", "reglages": {"fil.quantite": 14}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.406}},
+      {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 50}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -12.494}},
+      {"source": "macro5", "cible": "vibrato.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro5", "cible": "vibrato.profondeur@3", "reglages": {"fil.quantite": 20}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 34}},
-      {"source": "macro8", "cible": "melange.bruit", "reglages": {"fil.quantite": 28}},
-      {"source": "macro8", "cible": "melange.osc1", "reglages": {"fil.quantite": 14}}
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 27.061}}
     ],
     "macros": [
-      {"nom": "Bois", "reglages": {"macro.valeur": 50}},
-      {"nom": "Course"},
-      {"nom": "Creux"},
-      {"nom": "Note"},
-      {"nom": "Souffle"},
-      {"nom": "Grain"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Pièce"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -72,6 +71,7 @@
       "reglages": {"saturation.gain": 12, "saturation.genre": 2, "saturation.melange": 10, "saturation.sortie": -9}
     },
     {"sorte": "largeur", "reglages": {"largeur.decalage": 6, "largeur.largeur": 50, "largeur.sortie": 1.539}},
-    {"sorte": "reverbe", "reglages": {"reverbe.duree": 400, "reverbe.lieu": 0, "reverbe.melange": 10}}
+    {"sorte": "reverbe", "reglages": {"reverbe.duree": 400, "reverbe.lieu": 0, "reverbe.melange": 10}},
+    {"sorte": "vibrato", "reglages": {"vibrato.melange": 0, "vibrato.vitesse": 5.5}}
   ]
 }

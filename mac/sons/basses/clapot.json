@@ -4,7 +4,7 @@
   "nom": "Clapot",
   "famille": "basses",
   "caracteres": ["doux"],
-  "description": "liquide, brève",
+  "description": "liquid, short",
   "auteur": "TakoTakt",
   "note": 43,
   "son": {
@@ -36,32 +36,34 @@
       {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -14}},
       {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 10}},
       {"source": "molette", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 8}},
-      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 10, "fil.via": 1}},
-      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 20}},
-      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 60, "fil.via": 3}},
-      {"source": "macro4", "cible": "echo.melange@1", "reglages": {"fil.quantite": 35}},
-      {"source": "macro5", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
-      {"source": "macro6", "cible": "filtre1.reso", "reglages": {"fil.quantite": 12}},
-      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 20}},
       {
-        "source": "macro2",
+        "source": "macro1",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 22, "fil.quantite": 29.1059}
       },
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.6154}},
-      {"source": "macro6", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.9707}},
-      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 11.9956}}
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 12}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.9707}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.429}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro5", "cible": "vibrato.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro5", "cible": "vibrato.profondeur@3", "reglages": {"fil.quantite": 20}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 35}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 30.365}}
     ],
     "macros": [
-      {"nom": "Chute"},
-      {"nom": "Taille", "reglages": {"macro.valeur": 50}},
-      {"nom": "Éclaboussure"},
-      {"nom": "Écho"},
-      {"nom": "Rondeur"},
-      {"nom": "Bulle"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Grotte"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -94,6 +96,7 @@
         "reverbe.lieu": 1,
         "reverbe.melange": 12
       }
-    }
+    },
+    {"sorte": "vibrato", "reglages": {"vibrato.melange": 0, "vibrato.vitesse": 5.5}}
   ]
 }

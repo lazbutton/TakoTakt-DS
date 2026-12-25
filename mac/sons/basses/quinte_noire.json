@@ -4,7 +4,7 @@
   "nom": "Quinte noire",
   "famille": "basses",
   "caracteres": ["sombre", "sale"],
-  "description": "à la quinte, lourde",
+  "description": "in fifths, heavy",
   "auteur": "TakoTakt",
   "note": 36,
   "son": {
@@ -22,6 +22,7 @@
       "filtre1.reso": 5,
       "filtre1.suivi": 20,
       "filtre1.velocite": 25,
+      "lfo2.vitesse": 5.5,
       "melange.glisse": 5,
       "melange.jeu": 1,
       "melange.osc1": 60,
@@ -39,38 +40,27 @@
       {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 18}},
       {"source": "molette", "cible": "distorsion.gain", "reglages": {"fil.quantite": 30}},
       {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 12}},
-      {"source": "macro1", "cible": "melange.osc2", "reglages": {"fil.quantite": 45}},
-      {"source": "macro2", "cible": "distorsion.gain", "reglages": {"fil.quantite": 30}},
-      {"source": "macro3", "cible": "distorsion.ton", "reglages": {"fil.decalage": -50, "fil.quantite": 45}},
-      {"source": "macro4", "cible": "egaliseur.bande2_gain@1", "reglages": {"fil.quantite": -50}},
-      {"source": "env_mod", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14, "fil.via": 5}},
-      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "distorsion.gain", "reglages": {"fil.quantite": 30}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -22.2799}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 35}},
       {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 30}},
-      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.8452}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -22.2799}},
-      {
-        "source": "macro3",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 30, "fil.quantite": 23.1319}
-      },
-      {
-        "source": "macro3",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 30, "fil.quantite": 34.6567}
-      },
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.6834}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 22.4954}}
     ],
     "macros": [
-      {"nom": "Quinte"},
-      {"nom": "Disto"},
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Creux"},
-      {"nom": "Paume"},
-      {"nom": "Dessous"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Caisse"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

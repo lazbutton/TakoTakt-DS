@@ -4,7 +4,7 @@
   "nom": "Kazoo",
   "famille": "solos",
   "caracteres": ["sale"],
-  "description": "bourdonne, drôle",
+  "description": "buzzing, funny",
   "auteur": "TakoTakt",
   "note": 64,
   "son": {
@@ -28,9 +28,6 @@
       "lfo2.depart": 1,
       "lfo2.montee": 200,
       "lfo2.vitesse": 6.2,
-      "lfo3.forme": 3,
-      "lfo3.lissage": 250,
-      "lfo3.vitesse": 2.2,
       "melange.glisse": 55,
       "melange.jeu": 2,
       "melange.osc1": 70,
@@ -44,35 +41,37 @@
       {"source": "velocite", "cible": "osc1.quantite", "reglages": {"fil.decalage": -79, "fil.quantite": 16}},
       {"source": "toucher", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -40}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 10}},
-      {"source": "macro1", "cible": "osc1.quantite", "reglages": {"fil.quantite": 30}},
-      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
-      {"source": "macro3", "cible": "filtre2.voyelle", "reglages": {"fil.decalage": -50, "fil.quantite": 70}},
-      {"source": "macro4", "cible": "exciteur.quantite", "reglages": {"fil.quantite": 60}},
-      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 5}},
-      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 1.4, "fil.sens": 1, "fil.via": 6}},
-      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
       {
-        "source": "macro2",
+        "source": "macro1",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 16, "fil.quantite": -5.7703}
       },
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.087}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -9.599}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.7, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 16, "fil.quantite": -4.6063}
       },
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 10.0387}}
     ],
     "macros": [
-      {"nom": "Membrane"},
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Bouche", "reglages": {"macro.valeur": 50}},
-      {"nom": "Zézaiement"},
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
       {"nom": "Vibrato"},
-      {"nom": "Ivresse"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Salon"}
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

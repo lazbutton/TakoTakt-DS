@@ -4,7 +4,7 @@
   "nom": "Ondes",
   "famille": "solos",
   "caracteres": ["doux"],
-  "description": "glissé, humain",
+  "description": "gliding, human",
   "auteur": "TakoTakt",
   "note": 67,
   "son": {
@@ -37,32 +37,32 @@
       {"source": "toucher", "cible": "osc1.position", "reglages": {"fil.quantite": 26}},
       {"source": "velocite", "cible": "osc1.position", "reglages": {"fil.decalage": -79, "fil.quantite": 12}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
-      {"source": "macro2", "cible": "osc1.position", "reglages": {"fil.quantite": 35}},
-      {"source": "macro3", "cible": "resonateur.melange", "reglages": {"fil.quantite": 35}},
-      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 4}},
-      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 4}},
-      {"source": "macro5", "cible": "melange.osc2", "reglages": {"fil.quantite": 50}},
-      {"source": "macro6", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.463}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 14}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "resonateur.duree", "reglages": {"fil.decalage": -50, "fil.quantite": 36.5}},
       {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.5759}},
-      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.4946}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 20, "fil.quantite": -7.4868}
       },
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 40}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 7.2917}}
     ],
     "macros": [
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Tiroir"},
-      {"nom": "Palme"},
-      {"nom": "Frémissement"},
-      {"nom": "Creux"},
-      {"nom": "Souffle"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Salle"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [

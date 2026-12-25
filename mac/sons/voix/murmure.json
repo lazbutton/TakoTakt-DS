@@ -4,7 +4,7 @@
   "nom": "Murmure",
   "famille": "voix",
   "caracteres": ["doux", "souffle"],
-  "description": "chuchoté, tout près",
+  "description": "whispered, up close",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {
@@ -30,7 +30,8 @@
       "lfo3.vitesse": 3.2,
       "melange.bruit": 80,
       "melange.bruit_sorte": 1,
-      "melange.osc1": 2.5
+      "melange.osc1": 2.5,
+      "osc3.onde": 1
     },
     "fils": [
       {"source": "env_mod", "cible": "filtre2.melange", "reglages": {"fil.quantite": -16}},
@@ -38,36 +39,33 @@
       {"source": "velocite", "cible": "filtre2.voyelle", "reglages": {"fil.decalage": -79, "fil.quantite": -20}},
       {"source": "molette", "cible": "melange.osc1", "reglages": {"fil.quantite": 18}},
       {"source": "toucher", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -40}},
-      {"source": "macro1", "cible": "filtre2.voyelle", "reglages": {"fil.decalage": -50, "fil.quantite": 85}},
-      {"source": "macro2", "cible": "melange.osc1", "reglages": {"fil.quantite": 22}},
-      {"source": "env_mod", "cible": "filtre2.melange", "reglages": {"fil.quantite": -80, "fil.via": 3}},
-      {"source": "macro4", "cible": "filtre2.reso", "reglages": {"fil.quantite": 40}},
-      {"source": "lfo3", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 38, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "filtre2.reso", "reglages": {"fil.quantite": 40}},
+      {"source": "macro3", "cible": "saturation.melange@3", "reglages": {"fil.quantite": 100}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.decalage": -100, "fil.quantite": 80}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.decalage": -100, "fil.quantite": -100}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 18.522}},
+      {"source": "macro5", "cible": "tremolo.melange@4", "reglages": {"fil.quantite": 100}},
+      {"source": "macro5", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.232}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "grains.melange@1", "reglages": {"fil.quantite": 45}},
-      {
-        "source": "macro1",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 22, "fil.quantite": 6.3337}
-      },
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.361}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 22, "fil.quantite": -7.4866}
       },
-      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.6171}}
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 50}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 19.517}}
     ],
     "macros": [
-      {"nom": "Voyelle", "reglages": {"macro.valeur": 50}},
-      {"nom": "Timbre"},
-      {"nom": "Consonnes"},
-      {"nom": "Bouche"},
-      {"nom": "Paroles"},
-      {"nom": "Éclat", "reglages": {"macro.valeur": 50}},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Rêve"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise", "reglages": {"macro.valeur": 100}},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
@@ -94,6 +92,8 @@
         "reverbe.lieu": 0,
         "reverbe.melange": 10
       }
-    }
+    },
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}},
+    {"sorte": "tremolo", "reglages": {"tremolo.melange": 0, "tremolo.profondeur": 60, "tremolo.vitesse": 5.5}}
   ]
 }

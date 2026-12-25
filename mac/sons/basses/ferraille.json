@@ -4,7 +4,7 @@
   "nom": "Ferraille",
   "famille": "basses",
   "caracteres": ["brillant", "sale"],
-  "description": "fuzz, coupante",
+  "description": "fuzzy, cutting",
   "auteur": "TakoTakt",
   "note": 36,
   "son": {
@@ -21,7 +21,7 @@
       "filtre1.coupure": 5200,
       "filtre1.reso": 10,
       "filtre1.suivi": 30,
-      "lfo1.vitesse": 6.2,
+      "lfo2.vitesse": 5.5,
       "melange.glisse": 15,
       "melange.jeu": 1,
       "melange.osc1": 75,
@@ -35,36 +35,32 @@
       {"source": "velocite", "cible": "osc1.quantite", "reglages": {"fil.decalage": -79, "fil.quantite": 12}},
       {"source": "molette", "cible": "osc1.quantite", "reglages": {"fil.quantite": 28}},
       {"source": "toucher", "cible": "distorsion.gain", "reglages": {"fil.quantite": 30}},
-      {"source": "macro1", "cible": "osc1.quantite", "reglages": {"fil.decalage": -50, "fil.quantite": 28}},
-      {"source": "macro2", "cible": "distorsion.gain", "reglages": {"fil.quantite": 35}},
-      {"source": "macro3", "cible": "distorsion.forme", "reglages": {"fil.quantite": 45}},
-      {"source": "macro4", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
-      {"source": "lfo1", "cible": "osc1.quantite", "reglages": {"fil.quantite": 14, "fil.sens": 1, "fil.via": 5}},
-      {"source": "macro6", "cible": "melange.sub", "reglages": {"fil.quantite": 45}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 24}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "distorsion.gain", "reglages": {"fil.quantite": 35}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.5517}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.998}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
-      {
-        "source": "macro1",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 30, "fil.quantite": -14.585}
-      },
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.5517}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.maximum": 30, "fil.quantite": -8.6369}
       },
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 30}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 27.6264}}
     ],
     "macros": [
-      {"nom": "Froissement", "reglages": {"macro.valeur": 50}},
-      {"nom": "Fuzz"},
-      {"nom": "Pincement"},
-      {"nom": "Brillance", "reglages": {"macro.valeur": 50}},
-      {"nom": "Vibration"},
-      {"nom": "Dessous"},
-      {"nom": "Largeur", "reglages": {"macro.valeur": 50}},
-      {"nom": "Hangar"}
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
     ]
   },
   "effets": [
