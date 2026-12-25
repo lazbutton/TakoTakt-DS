@@ -69,6 +69,7 @@ export class Magasin {
 
   private readonly oreilles: ((m: MessageDuMoteur) => void)[] = [];
   private readonly guetteurs: (() => void)[] = [];
+  private readonly temoins: ((m: MessageDeLInterface) => void)[] = [];
   private pont: Pont | null = null;
   /** Le moteur à qui l'on parle ; null : il n'y en a pas. */
   private lancement: number | null = null;
@@ -117,6 +118,7 @@ export class Magasin {
     for (const m of messages) {
       this.filsDuSon.dire(m);
       this.envois.ajouter(m);
+      for (const t of [...this.temoins]) t(m);
     }
     return true;
   }
@@ -130,6 +132,12 @@ export class Magasin {
    * un export fini) ; rend de quoi arrêter. */
   entendre(suite: (m: MessageDuMoteur) => void): () => void {
     return inscrire(this.oreilles, suite);
+  }
+
+  /** Appelle « suite » à chaque message qui part au moteur, une fois en route : pour qui doit savoir où en est le moteur
+   * sans qu'il le dise (un effet déplacé, plugins.svelte.ts) ; rend de quoi arrêter. */
+  suivreEnvois(suite: (m: MessageDeLInterface) => void): () => void {
+    return inscrire(this.temoins, suite);
   }
 
   /** Appelle « suite » quand le moteur tombe ou qu'un autre prend sa place : ce qu'on lui avait

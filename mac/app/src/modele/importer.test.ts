@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 
 import { DEMO, DEMO_SDS } from '../../essais/unitaires/demo';
+import { coder } from '../gen/protocole';
 import { ecrire, reglage, type IdReglage } from '../gen/registre';
 import { importALaMain, importe, lireVecteur, SDS, vecteurs } from './essais/exemples';
 import { FauxMoteur } from './essais/faux_moteur';
@@ -129,24 +130,39 @@ describe('le champ « atelier » (S14)', () => {
 });
 
 describe('« DS original » d’un morceau tout juste repris', () => {
-  // Les empreintes du morceau que donnait l'import d'avant S217, ses cinq pistes à la console : relevées avec son code,
-  // avant qu'il change.
-  const cas: [string, unknown, Uint8Array, string][] = [
-    ['la démo', DEMO, DEMO_SDS, 'b0b8df8c3ba6e018eff994eab60dd6f6cef3da3916331317f9737d4dd66926b0'],
-    ['l’import écrit à la main', importALaMain(), SDS, '6c7e1dac70bd7dd38201e9ad6fdd9bfd872e371b70640c99115cc6adb5613b5f'], // prettier-ignore
+  // Deux empreintes de ce que donnait l'import d'avant S217, ses cinq pistes à la console, relevées avec son code avant
+  // qu'il change : les octets que reçoit le moteur, puis le fichier, aux noms des pistes près. Ces noms-là sont ceux de
+  // leur sorte : ils suivent la langue de l'écran (en anglais depuis S201), et le moteur ne les reçoit pas.
+  const cas: [string, unknown, Uint8Array, string, string][] = [
+    [
+      'la démo',
+      DEMO,
+      DEMO_SDS,
+      'd26529170f9ad6ba4d40b3f4d48876a1f0a8c7486f19c426d632a06d5f18cb68',
+      'b7e556ff7e72cd7dd847a5b59edd9635d8da39e511e4f6ca71fc9c9982db6451',
+    ],
+    [
+      'l’import écrit à la main',
+      importALaMain(),
+      SDS,
+      '09fd9f190d615325120c2118f9d5062729bcf56a0caa2e3520e1558cdb186d3a',
+      '5f931e35350e6a15ed7d73909e6a6d4b67720407d1584a0565775c6262419f5f',
+    ],
   ];
-  it.each(cas)('est, octet pour octet, celui que l’import donnait à la console : %s', (_, vidage, sds, avant) => {
-    const p = importerProjet(vidage, sds);
-    expect(
-      createHash('sha256')
-        .update(ecrireProjet(aLaConsole(p)))
-        .digest('hex'),
-    ).toBe(avant);
-    // Ouvert par l'app, le coupe-continu allumé et ses macros posées : le moteur en reçoit les mêmes messages.
-    const q = avecLesMacrosDOffice(allumerLeContinu(p));
-    expect(aLaConsole(q)).toEqual(avecLesMacrosDOffice(aLaConsole(p)));
-    expect(compiler(aLaConsole(q))).toEqual(compiler(avecLesMacrosDOffice(aLaConsole(p))));
-  });
+  const empreinte = (x: string | Uint8Array): string => createHash('sha256').update(x).digest('hex');
+  it.each(cas)(
+    'est, octet pour octet, celui que l’import donnait à la console : %s',
+    (_, vidage, sds, moteur, ecrit) => {
+      const p = importerProjet(vidage, sds);
+      const d = aLaConsole(p);
+      expect(empreinte(Buffer.concat(compiler(d).map((m) => coder(m))))).toBe(moteur);
+      expect(empreinte(ecrireProjet({ ...d, pistes: d.pistes.map((x) => ({ ...x, nom: '' })) }))).toBe(ecrit);
+      // Ouvert par l'app, le coupe-continu allumé et ses macros posées : le moteur en reçoit les mêmes messages.
+      const q = avecLesMacrosDOffice(allumerLeContinu(p));
+      expect(aLaConsole(q)).toEqual(avecLesMacrosDOffice(aLaConsole(p)));
+      expect(compiler(aLaConsole(q))).toEqual(compiler(avecLesMacrosDOffice(aLaConsole(p))));
+    },
+  );
 });
 
 describe('un import refusé', () => {

@@ -6,6 +6,7 @@
 
   import { NOMBRES } from '../../../../../../../gen/registre';
   import { Menu, nouveauGeste } from '../../../../../../composants/grille';
+  import type { Effet } from '../../../../../../../modele';
   import { couper, deplacer, estAllume, poser, type Chaine } from './chaine';
   import { FAMILLES, moduleDe } from './facade';
   import { Glisser } from './glisser.svelte';
@@ -13,7 +14,10 @@
   import { Garde, parmi } from '../../../../../../etat/garder';
   import { regarder } from '../../../../../../etat/regarder.svelte';
   import { EFFETS } from '../../../../../../textes/effets';
+  import { SIMPLE_PLUGINS } from '../../../../../../textes/simple-plugins';
   import { EFFETS_SCULPTER as T } from '../../../../../../textes/sculpter-mouvement';
+  import EtatDePlugin from '../../../../mixage/EtatDePlugin.svelte';
+  import ListeDePlugins from '../../../../mixage/ListeDePlugins.svelte';
   import Corps from '../../Corps.svelte';
   import Rangee from '../../Rangee.svelte';
   import EcranEffet from './EcranEffet.svelte';
@@ -29,7 +33,9 @@
   const chaine = $derived<Chaine>(atelier.projet.pistes[tranche]?.effets ?? []);
   const choisi = $derived(choisiGarde.v);
   const effet = $derived(chaine[choisi] ?? null);
-  const nom = $derived(effet === null ? T.libre : (moduleDe(effet.sorte)?.nom ?? effet.sorte));
+  const nomDe = (rang: number, e: Effet): string =>
+    atelier.plugins.nomDe(tranche, rang, e) ?? moduleDe(e.sorte)?.nom ?? e.sorte;
+  const nom = $derived(effet === null ? T.libre : nomDe(choisi, effet));
   const coteDs = $derived(!atelier.kit && atelier.valeur({ tranche, rang: 0, id: 'piste.cote' }) < 0.5);
   const rangees = $derived(
     effet === null ? [] : rangeesDe(effet.sorte, (id) => atelier.valeur({ tranche, rang: choisi, id })),
@@ -52,19 +58,36 @@
   // --- La liste des effets -------------------------------------------------------------------------------
 
   const NOMS = FAMILLES.flatMap((f) => f.effets);
-  const TRAITS = FAMILLES.slice(1).map((_, i) => FAMILLES.slice(0, i + 1).reduce((n, f) => n + f.effets.length, 0));
+  /** Devant chaque famille ; la première ligne est celle des plugins. */
+  const TRAITS = FAMILLES.map((_, i) => FAMILLES.slice(0, i).reduce((n, f) => n + f.effets.length, 1));
+  const choisiDe = (e: Effet | null): number => {
+    if (e?.plugin) return 0;
+    const i = NOMS.findIndex((m) => m.module === e?.sorte);
+    return i < 0 ? -1 : i + 1;
+  };
   let liste = $state.raw<{ rang: number; ancre: HTMLElement } | null>(null);
 
   function proposer(rang: number, ancre: HTMLElement): void {
     liste = { rang, ancre };
   }
 
-  function choisirEffet(rang: number, i: number): void {
-    const m = NOMS[i];
-    if (m === undefined) return;
+  /** « Your plugins… » d'abord : la liste des plugins du Mac prend la place du menu. */
+  let plugins = $state.raw<{ rang: number; ancre: HTMLElement } | null>(null);
+  const OPTIONS = [SIMPLE_PLUGINS.lesTiens, ...NOMS.map((m) => m.nom)];
+
+  function choisirEffet(rang: number, i: number, ancre: HTMLElement): void {
+    if (i === 0) {
+      queueMicrotask(() => (plugins = { rang, ancre }));
+      return;
+    }
+    const m = NOMS[i - 1];
+    if (m !== undefined) remplacer(rang, m.nom, () => atelier.faire(poser(tranche, rang, m.module), nouveauGeste()));
+  }
+  function remplacer(rang: number, par: string, faire: () => void): void {
     const avant = chaine[rang];
-    atelier.faire(poser(tranche, rang, m.module), nouveauGeste());
-    if (avant) atelier.annoncer(EFFETS.remplace(moduleDe(avant.sorte)?.nom ?? avant.sorte, m.nom));
+    const nomDAvant = avant ? nomDe(rang, avant) : null;
+    faire();
+    if (nomDAvant !== null) atelier.annoncer(EFFETS.remplace(nomDAvant, par));
     void suivre(rang);
   }
 
@@ -136,7 +159,9 @@
     <div class="ecran" style:--reste={3 - rangees.length}>
       <div class="toile" bind:clientWidth={largeur} bind:clientHeight={hauteur}>
         {#if largeur > 0 && hauteur > 0}
-          {#if effet.sorte === 'egaliseur'}
+          {#if effet.plugin}
+            <div class="plugin"><EtatDePlugin {tranche} rang={choisi} plugin={effet.plugin} hauteur={40} /></div>
+          {:else if effet.sorte === 'egaliseur'}
             <Egaliseur l={largeur} h={hauteur} rang={choisi} tenue={bande} prendre={(n) => (bande = n)} />
           {:else}
             <EcranEffet l={largeur} h={hauteur} rang={choisi} sorte={effet.sorte} />
@@ -146,6 +171,16 @@
       </div>
     </div>
     <div class="rangees" onfocusin={touche}>
+      {#if effet.plugin}
+        <Rangee
+          {nom}
+          note={effet.plugin.editeur}
+          reglages={[{ id: 'plugin.melange', rang: choisi }]}
+          tete={104}
+          allume={actif}
+          {basculer}
+        />
+      {/if}
       {#each rangees as r, i (`${tranche} ${choisi} ${effet.sorte} ${i}`)}
         <Rangee
           nom={rangees.length === 1 ? nom : r.nom}
@@ -163,16 +198,28 @@
 {#if liste}
   <Menu
     etiquette={T.choisir(liste.rang + 1)}
-    options={NOMS.map((m) => m.nom)}
-    choisi={NOMS.findIndex((m) => m.module === chaine[liste?.rang ?? 0]?.sorte)}
+    options={OPTIONS}
+    choisi={choisiDe(chaine[liste.rang] ?? null)}
     traits={TRAITS}
     ancre={liste.ancre}
     choisir={(i) => {
-      if (liste) choisirEffet(liste.rang, i);
+      if (liste) choisirEffet(liste.rang, i, liste.ancre);
     }}
     fermer={(rendre) => {
       if (rendre) liste?.ancre.focus();
       liste = null;
+    }}
+  />
+{:else if plugins}
+  {const ici = $derived(plugins)}
+  <ListeDePlugins
+    nom={atelier.nomDe(tranche)}
+    ancre={ici.ancre}
+    choisir={(t) => remplacer(ici.rang, t.nom, () => atelier.plugins.poser(tranche, ici.rang, t))}
+    fermer={(rendre) => {
+      const { ancre } = ici;
+      plugins = null;
+      if (rendre) ancre.focus();
     }}
   />
 {/if}
@@ -198,6 +245,14 @@
     background: var(--ecran);
     box-shadow: inset 0 0 0 1px var(--filet);
     overflow: hidden;
+  }
+  .plugin {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
   }
   .ds {
     position: absolute;

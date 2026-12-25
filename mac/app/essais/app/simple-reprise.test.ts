@@ -17,7 +17,7 @@ import { REPRISE } from '../../src/interface/textes/simple-reprise';
 import { aLaConsole, ecrireProjet, lesPistes, valeurDe, type Projet } from '../../src/modele';
 import { auDepartDeCompo, ouvrirCompo, type Compo } from './compo';
 import { MOTEUR } from './lancer';
-import { BUILD, enTrames, importer, laDemo, laDemoReprise, s, toutFermer } from './parcours';
+import { auMorceauDe, BUILD, enTrames, importer, laDemo, laDemoReprise, projetFait, s, toutFermer } from './parcours';
 
 const DOSSIER = join(BUILD, `simple-reprise-hors-ligne-${process.pid}`);
 const O = REPRISE.original;
@@ -174,8 +174,10 @@ describe('dans l’app, avec le vrai moteur', () => {
   });
 
   it('l’export suit : coché, celui de la console, octet pour octet ; décoché, celui de l’Atelier', async () => {
-    const c = await auDepartDeCompo('reprise-export');
-    await importer(c);
+    // Une scène de quatre mesures : l'Atelier rend le morceau entier en une minute. (Le morceau entier, à la console :
+    // atelier.test.ts.)
+    const court = projetFait(laDemoReprise(), [auMorceauDe('morceau.nb_scenes', 1), auMorceauDe('scene.cycle', 4)]);
+    const c = await ouvrirCompo('reprise-export', undefined, { projet: court });
     const { projet } = await c.enregistrer('Export');
     await cocher(c, 'Export', true);
     // Coché, il l'est dans la liste aussi.
@@ -183,9 +185,11 @@ describe('dans l’app, avec le vrai moteur', () => {
     expect(await c.app.page(`document.querySelector('[popover] [aria-selected=true]')?.innerText.trim()`)).toBe(O.nom);
     await c.photo('menu');
     await c.touche('Escape', {}, '[popover] [aria-selected=true]');
-    expect((await exporter(c, 'console')).equals(readFileSync(rendre('export-ds.wav', aLaConsole(projet))))).toBe(true);
+    expect(
+      (await exporter(c, 'console')).equals(readFileSync(rendre('export-ds.wav', aLaConsole(projet), '--deroule'))),
+    ).toBe(true);
     await cocher(c, 'Export', false);
-    expect((await exporter(c, 'atelier')).equals(readFileSync(rendre('export.wav', projet)))).toBe(true);
+    expect((await exporter(c, 'atelier')).equals(readFileSync(rendre('export.wav', projet, '--deroule')))).toBe(true);
     await c.sansReproche();
   });
 

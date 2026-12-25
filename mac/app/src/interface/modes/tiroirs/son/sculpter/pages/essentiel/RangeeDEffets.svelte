@@ -17,6 +17,7 @@
   import { moduleDe } from '../effets/facade';
   import { reglagesMontres } from '../effets/montres';
   import { montre, suivre } from './choisi';
+  import RangeeDePlugin from './RangeeDePlugin.svelte';
 
   const T = SIMPLE_SCULPTER.effets;
   const garde = new Garde('sculpter.emplacement', 0, parmi(NOMBRES.emplacements));
@@ -83,7 +84,9 @@
       {#key tranche}<Effets {tranche} nom={atelier.nomDe(tranche)} bus />{/key}
     </div>
   </div>
-  {#if effet !== null && choisi !== null}
+  {#if effet?.plugin && choisi !== null}
+    <RangeeDePlugin {tranche} rang={choisi} {effet} plugin={effet.plugin} />
+  {:else if effet !== null && choisi !== null}
     <Rangee
       nom={module?.nom ?? effet.sorte}
       note={module?.famille ?? ''}

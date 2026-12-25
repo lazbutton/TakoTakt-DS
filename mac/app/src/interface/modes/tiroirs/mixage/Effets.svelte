@@ -2,17 +2,20 @@
   // La chaîne d'effets d'une tranche (effet2() d'outils/maquettes_compo.py) : ses effets en pastilles, et de quoi en
   // poser un autre. Les gestes sont ceux de la chaîne de Mixer (modes/tiroirs/mixage/pieces/Chaine.svelte), sur les mêmes fonctions
   // (chaine.ts) : un clic ouvre couper, monter, descendre, retirer ; au clavier, Suppr retire, Option ↑ ↓ déplace.
-  // « Ouvrir dans Sculpter » mène ici au son en grand.
+  // « Ouvrir dans Sculpter » mène ici au son en grand. En tête de ce qu'on peut poser, « Your plugins… » (S223) mène à ceux
+  // du Mac (ListeDePlugins.svelte) ; un plugin posé est un effet comme un autre, avec « Open » pour sa fenêtre.
   import type { Effet } from '../../../../modele';
   import { Icone, Menu, Voyant } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
   import { modes } from '../../../etat/modes.svelte';
   import { echoDs, nomDuRetour } from '../../../etat/vues';
+  import ListeDePlugins from './ListeDePlugins.svelte';
   import { bibliotheque, busDe, nomDEffet, placeLibre, posees, voisin } from './pieces/chaine';
   import { sculpter } from '../son/sculpter/etat.svelte';
   import { COMPO_MIXAGE } from '../../../textes/compo-mixage';
   import { MIXER } from '../../../textes/mixer';
+  import { SIMPLE_PLUGINS } from '../../../textes/simple-plugins';
   import { pose } from '../../zones/grille/pose.svelte';
 
   interface Props {
@@ -38,6 +41,8 @@
     6: { sorte: 'reverbe', rang: 1 },
   };
   const LIB = bibliotheque();
+  /** « Your plugins… », puis les effets de l'app, famille par famille. */
+  const A_POSER = { noms: [SIMPLE_PLUGINS.lesTiens, ...LIB.noms], traits: [1, ...LIB.traits.map((i) => i + 1)] };
   // La chaîne n'est redite que si elle change : une note posée ne la relit pas (pose).
   const AUCUN: readonly (Effet | null)[] = [];
   const chaine = pose(() => busDe(atelier.projet, tranche)?.effets ?? AUCUN);
@@ -61,12 +66,16 @@
   );
   const limiteur = $derived(leLimiteur.v);
 
-  function dit(sorte: string): string {
+  const nomDe = (rang: number, e: Effet): string => atelier.plugins.nomDe(tranche, rang, e) ?? nomDEffet(e.sorte);
+  function dit(rang: number, e: Effet): string {
     const retour = RETOURS[tranche];
-    return retour?.sorte === sorte ? nomDuRetour(atelier.projet, retour.rang) : nomDEffet(sorte);
+    return retour?.sorte === e.sorte ? nomDuRetour(atelier.projet, retour.rang) : nomDe(rang, e);
   }
+  /** Où en est le plugin de cette pastille ; undefined : un effet de l'app. */
+  const etatDe = (rang: number, e: Effet) => e.plugin && atelier.plugins.etat(tranche, rang, e.plugin.id);
 
-  type Ouvert = { quoi: 'effet'; rang: number; ancre: HTMLElement } | { quoi: 'ajouter' | 'suite'; ancre: HTMLElement };
+  type Ouvert =
+    { quoi: 'effet'; rang: number; ancre: HTMLElement } | { quoi: 'ajouter' | 'suite' | 'plugins'; ancre: HTMLElement };
   let ouvert = $state.raw<Ouvert | null>(null);
 
   const basculer = (rang: number): void =>
@@ -82,6 +91,12 @@
     if (tempsDs !== null) reglages['echo.temps_pas'] = tempsDs.temps;
     atelier.faire({ op: 'poser_effet', tranche, emplacement: libre, effet: { sorte, reglages } });
   }
+  /** Une ligne d'A_POSER. */
+  function choisirAPoser(i: number, ancre: HTMLElement): void {
+    // Le menu se ferme après avoir choisi : la liste s'ouvre derrière lui.
+    if (i === 0) queueMicrotask(() => (ouvert = { quoi: 'plugins', ancre }));
+    else ajouter(LIB.sortes[i - 1] ?? '');
+  }
 
   /** Les effets d'une piste se règlent au son en grand ; les retours et le général n'y sont pas. */
   function ouvrirDansSculpter(): void {
@@ -93,7 +108,11 @@
   function actions(rang: number): { nom: string; faire: () => void }[] {
     const haut = voisin(effets, rang, -1);
     const bas = voisin(effets, rang, 1);
+    const e = effets[rang] ?? null;
     const l: { nom: string; faire: () => void }[] = [
+      ...(e !== null && etatDe(rang, e) === 'la'
+        ? [{ nom: SIMPLE_PLUGINS.ouvrir, faire: () => atelier.plugins.ouvrir(tranche, rang) }]
+        : []),
       { nom: allume(rang) ? T.couper : T.allumer, faire: () => basculer(rang) },
     ];
     if (haut !== null) l.push({ nom: T.monter, faire: () => deplacer(rang, haut) });
@@ -104,7 +123,7 @@
   }
 
   /** Derrière « +2 » : les effets qui n'ont pas tenu, et de quoi en poser un de plus. */
-  const suite = $derived([...caches.map((x) => dit(x.effet.sorte)), ...(libre === null ? [] : [T.ajouter(nom)])]);
+  const suite = $derived([...caches.map((x) => dit(x.rang, x.effet)), ...(libre === null ? [] : [T.ajouter(nom)])]);
   function ouvrirDeLaSuite(i: number, ancre: HTMLElement): void {
     const x = caches[i];
     // Le menu se ferme après avoir choisi : le suivant s'ouvre derrière lui.
@@ -152,17 +171,19 @@
       </button>
     {/if}
     {#each montres as x (x.effet)}
-      {const actif = $derived(allume(x.rang))}
+      {const etat = $derived(etatDe(x.rang, x.effet))}
+      {const actif = $derived(allume(x.rang) && (etat === undefined || etat === 'la'))}
       <button
         type="button"
         class={['effet', { eteint: !actif }]}
-        aria-label={T.nom(nomDEffet(x.effet.sorte), nom)}
+        aria-label={T.nom(nomDe(x.rang, x.effet), nom)}
         aria-haspopup="listbox"
         data-rang={x.rang}
+        data-plugin={etat}
         onclick={(e) => (ouvert = { quoi: 'effet', rang: x.rang, ancre: e.currentTarget })}
         onkeydown={(e) => touche(e, x.rang)}
       >
-        <Voyant allume={actif} taille={6} teinte={eteinte ? 'eteint' : undefined} /><span>{dit(x.effet.sorte)}</span>
+        <Voyant allume={actif} taille={6} teinte={eteinte ? 'eteint' : undefined} /><span>{dit(x.rang, x.effet)}</span>
       </button>
     {/each}
     {#if deborde}
@@ -193,8 +214,9 @@
   {const rang = $derived(ouvert.rang)}
   {const ancre = $derived(ouvert.ancre)}
   {const l = $derived(actions(rang))}
+  {const e = $derived(effets[rang] ?? null)}
   <Menu
-    etiquette={T.menu(nomDEffet(effets[rang]?.sorte ?? ''))}
+    etiquette={T.menu(e === null ? '' : nomDe(rang, e))}
     options={l.map((a) => a.nom)}
     choisi={-1}
     {ancre}
@@ -215,11 +237,21 @@
   {const ancre = $derived(ouvert.ancre)}
   <Menu
     etiquette={T.bibliotheque}
-    options={LIB.noms}
+    options={A_POSER.noms}
     choisi={-1}
-    traits={LIB.traits}
+    traits={A_POSER.traits}
     {ancre}
-    choisir={(i) => ajouter(LIB.sortes[i] ?? '')}
+    choisir={(i) => choisirAPoser(i, ancre)}
+    {fermer}
+  />
+{:else if ouvert?.quoi === 'plugins'}
+  {const ancre = $derived(ouvert.ancre)}
+  <ListeDePlugins
+    {nom}
+    {ancre}
+    choisir={(t) => {
+      if (libre !== null) atelier.plugins.poser(tranche, libre, t);
+    }}
     {fermer}
   />
 {/if}
