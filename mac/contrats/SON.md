@@ -27,7 +27,7 @@ Un fichier par son : `mac/sons/<famille>/<nom>.json` pour les sons d'usine, le m
 - **`effets`** : la chaîne qui fait partie du son, dans les huit emplacements de la piste, dans l'ordre. Charger un son remplace la chaîne de la piste, vide comprise (et les verrous des pas qui visaient l'ancienne s'en vont).
 - **`tranche`** : ses envois, vers l'écho et vers la réverbe, rien d'autre. **Le volume, le pano, le muet sont au mixage** : charger un son n'y touche pas. Son niveau est dans le son.
 - **`famille`** : `nappes`, `basses`, `claviers`, `solos`, `cloches`, `percussions`, `bruitages`, `textures`, `voix`, `kits`. **`caracteres`** : `doux`, `sombre`, `brillant`, `large`, `sale`, `metal`, `bois`, `souffle`. On n'ajoute qu'à la fin de ces listes (`sons.ts` et `son.h`, les deux ; un essai les compare par les fichiers).
-- **Huit macros nommées.** À sa valeur de repos, une macro ne change rien : à 0, elle ajoute ; à 50, avec un `fil.decalage` de −50, elle va des deux côtés.
+- **Huit macros nommées.** Dans un son d'usine (`mac/sons/`), ce sont les huit d'`app/src/modele/huit.ts` (`HUIT_D_UN_INSTRUMENT`, ou `HUIT_D_UN_KIT` pour un kit), dans cet ordre : `huit_chaque_son_les_porte_dans_l_ordre` les lit tous. Un son à soi les nomme comme il veut. À sa valeur de repos, une macro ne change rien : à 0, elle ajoute ; à 50, avec un `fil.decalage` de −50, elle va des deux côtés.
 - **L'intensité est la même pour tous** : −23 LUFS à ±1, sur la phrase, le fader à 0 dB, la vraie crête sous 0 dB. Cinq pistes à −23 en font −16 : ce que mesure la démo de la DS.
 
 ## Un son chargé dans un projet
