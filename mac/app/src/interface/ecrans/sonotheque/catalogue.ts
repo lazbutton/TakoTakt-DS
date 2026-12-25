@@ -152,3 +152,48 @@ export function voisinDansLaListe(l: readonly Entree[], id: string | null, sens:
   if (i < 0) return (sens > 0 ? l[0] : l.at(-1)) ?? null;
   return l[(i + sens + l.length) % l.length] ?? null;
 }
+
+/** Ce que le tri dit d'un son : gardé, jeté, ou rien encore (tri.svelte.ts). */
+export type EtatDuTri = 'garde' | 'jete';
+export type Trie = (e: Entree) => EtatDuTri | null;
+
+/**
+ * Le son d'à côté dans cette famille, dans l'ordre de la liste, en tournant. Un son jeté n'y sort pas ; dès qu'un son de
+ * la famille est gardé, il n'y a plus que les gardés. On part de la place de « id », même s'il n'est pas de ceux-là ;
+ * s'il n'est pas de la famille, du premier en avançant, du dernier en reculant. null : aucun autre son.
+ */
+export function voisinDeFamille(
+  entrees: readonly Entree[],
+  famille: string,
+  id: string | null,
+  sens: -1 | 1,
+  etat: Trie,
+): Entree | null {
+  const siens = entrees.filter((e) => e.son.famille === famille);
+  const desGardes = siens.some((e) => etat(e) === 'garde');
+  const sort = (e: Entree): boolean => (desGardes ? etat(e) === 'garde' : etat(e) !== 'jete');
+  const ici = id === null ? -1 : siens.findIndex((e) => e.son.id === id || e.pousse?.id === id);
+  if (ici < 0) return voisinDansLaListe(siens.filter(sort), null, sens);
+  const autour = [...siens.slice(ici + 1), ...siens.slice(0, ici)];
+  return (sens > 0 ? autour.find(sort) : autour.findLast(sort)) ?? null;
+}
+
+/** Les sons de ces familles, une famille après l'autre ; dans chacune, l'ordre de la liste. Une famille que l'app ne
+ * connaît pas (un son à moi, d'une version plus neuve) vient à la fin, si elle va à la piste. */
+export function parFamilles(entrees: readonly Entree[], familles: readonly string[]): Entree[] {
+  const kits = familles.includes('kits');
+  const rang = (e: Entree): number => {
+    const i = familles.indexOf(e.son.famille);
+    return i < 0 ? familles.length : i;
+  };
+  return entrees.filter((e) => convient(e, kits)).toSorted((a, b) => rang(a) - rang(b));
+}
+
+/** Les gardés en tête de chaque famille ; le reste ne bouge pas. */
+export function gardesEnTete(l: readonly Entree[], etat: Trie): Entree[] {
+  const familles = [...new Set(l.map((e) => e.son.famille))];
+  const devant = (e: Entree): number => (etat(e) === 'garde' ? 0 : 1);
+  return l.toSorted(
+    (a, b) => familles.indexOf(a.son.famille) - familles.indexOf(b.son.famille) || devant(a) - devant(b),
+  );
+}

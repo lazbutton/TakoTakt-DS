@@ -1,6 +1,6 @@
 // Varier et Croiser, vus de l'écran : ce qu'il demande aux modèles (modele/varier.ts, modele/croiser.ts). La
 // sonothèque passe par là ; un essai y met les siens pour compter les appels.
-import { croiser, varier, type Coins, type FichierSon, type Garde } from '../../../modele';
+import { croiser, uneVariation, varier, type Coins, type FichierSon, type Garde } from '../../../modele';
 
 export interface Melangeurs {
   /**
@@ -8,6 +8,8 @@ export interface Melangeurs {
    * « garde » : la partie du son qu'on ne touche pas. Quelques dixièmes de seconde.
    */
   varier(depart: FichierSon, graine: number, ecart: number, garde: Garde): readonly FichierSon[];
+  /** La première des huit de cette graine, seule : « Vary », sur place. */
+  uneVariation(depart: FichierSon, graine: number, ecart: number, garde: Garde): FichierSon;
   /**
    * Le mélange des quatre sons aux coins (haut gauche, haut droit, bas gauche, bas droit) au point (x, y), de 0 à 1.
    * Au coin, il rend exactement son son. Une quinzaine de millisecondes.
@@ -17,5 +19,6 @@ export interface Melangeurs {
 
 export const MELANGEURS: Melangeurs = {
   varier: (depart, graine, ecart, garde) => varier(depart, graine, { ampleur: ecart, garde }),
+  uneVariation: (depart, graine, ecart, garde) => uneVariation(depart, graine, { ampleur: ecart, garde }),
   croiser,
 };
