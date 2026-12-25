@@ -66,6 +66,9 @@ const COUPES = `(() => {
   return coupes;
 })()`;
 
+/** Le panneau du pas tenu : par son rôle aussi, parce que la rangée « Step » du motif porte le même mot. */
+const LE_PAS = `section[data-zone="son"] [role="group"][aria-label=${s(COMPOSER.lePas)}]`;
+
 /** Ce qui est rangé dans « Mes sons », par son nom. */
 const NOMS_DES_MIENS = `JSON.parse(localStorage.getItem('mes-sons') ?? '[]').map((m) => JSON.parse(m.fichier).nom)`;
 
@@ -254,7 +257,7 @@ describe('dans la galerie, devant un faux moteur', () => {
           for (let pas = 0; pas < 64; pas++) {
             window.compo.lieux.pasTenu = { pas, rangee: 0 };
             await new Promise((ok) => requestAnimationFrame(ok));
-            if (${existe(dans(`[aria-label=${s(COMPOSER.lePas)}]`))}) return pas;
+            if (${existe(LE_PAS)}) return pas;
           }
           return -1;
         })()`);
@@ -270,10 +273,7 @@ describe('dans la galerie, devant un faux moteur', () => {
         await image();
         // Lâché, le pas rend sa place au motif.
         expect(
-          [
-            await lire(existe(dans(`[aria-label=${s(COMPOSER.lePas)}]`))),
-            await lire(existe(dans(`[aria-label=${s(COMPOSER.leMotif)}]`))),
-          ],
+          [await lire(existe(LE_PAS)), await lire(existe(dans(`[aria-label=${s(COMPOSER.leMotif)}]`)))],
           ici,
         ).toEqual([false, true]);
         if (piste === MELODIE)
