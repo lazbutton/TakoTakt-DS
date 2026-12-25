@@ -1095,8 +1095,20 @@ void synthe_etouffe(int fut, int groupe)
 
 void synthe_begayer(int trames)
 {
+#if AVEC_BEGAIEMENT
+    S.begaie.voulu = trames > 0 ? borner(trames, BEGAIE_MIN, BEGAIE_MAX) : 0;
+#else
     (void)trames;
+#endif
 }
+
+#if AVEC_BEGAIEMENT
+// Le son s'arrête net : la boucle aussi, et rien d'avant ne se répétera.
+static void begaiement_oublier(void)
+{
+    memset(&S.begaie, 0, sizeof(S.begaie));
+}
+#endif
 
 void synthe_echo_grain(const uint8_t *reglages)
 {
@@ -1213,6 +1225,9 @@ void synthe_muet(bool muet)
     {
         memset(S.echo, 0, sizeof(S.echo));
         S.echo_calme = ECHO_MAX;
+#if AVEC_BEGAIEMENT
+        begaiement_oublier();
+#endif
     }
     S.muet = muet;
 }
@@ -1935,6 +1950,9 @@ void synthe_silence(void)
     memset(S.echo, 0, sizeof(S.echo));
     S.echo_lp_g = S.echo_lp_d = 0;
     S.dc_xg = S.dc_xd = S.dc_yg = S.dc_yd = 0;
+#if AVEC_BEGAIEMENT
+    begaiement_oublier();
+#endif
 }
 
 void synthe_notes(uint8_t notes[128])

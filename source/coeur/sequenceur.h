@@ -75,6 +75,14 @@ int seq_solo_cible(void);
 // Le roulement : tant qu'il est tenu, la caisse à chaque double croche, de
 // plus en plus fort, même coupée ou hors de la scène.
 void seq_roulement(bool tenu);
+// Le nuage (ou la table d'ondes) d'une piste au doigt, par-dessus le projet :
+// synthe_grain_geste, tout de suite, un miroir compris. À redire tant qu'on le tient ;
+// le même ne se fait qu'une fois. Trois −1 : lâché.
+void seq_nuage(int piste, int place, int taille, int gel);
+// Le bégaiement tenu (synthe_begayer) : en lecture, il part à la double croche qui vient ;
+// elle se répète pendant un temps, puis son début en triolets un temps, puis en triples
+// croches. Lâché, ce qui joue dessous revient tout de suite.
+void seq_begayer(bool tenu);
 
 // La note d'un pas de basse sur un accord (choix BASSE_…).
 int seq_note_basse(const accord_t *a, int choix, int octave);
@@ -191,6 +199,9 @@ enum
     SEQ_M_ON, SEQ_M_OFF, SEQ_M_FRAPPE, SEQ_M_CLIC, SEQ_M_PAS, SEQ_M_POSITION, SEQ_M_SCENE,
     SEQ_M_OUBLIER,          // les décisions qui attendaient s'oublient
     SEQ_M_RELACHER,         // toutes les notes passent en relâche
+    SEQ_M_NUAGE,            // le nuage au doigt : a, la piste ; b, la place ; c, la taille (255 : pas tenue) ;
+                            // v1 : le gel + 1 (0 : pas tenu)
+    SEQ_M_BEGAYER,          // v1 : les trames qui se répètent (0 : arrêter)
     SEQ_M_NB
 };
 typedef struct

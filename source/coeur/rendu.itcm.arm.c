@@ -2246,6 +2246,64 @@ static __attribute__((noinline)) void glisser_etalement(void)
 uint32_t synthe_blocs_calcules;
 #endif
 
+#if AVEC_BEGAIEMENT
+static inline float en_s(float t)
+{
+    return t * t * (3 - 2 * t);     // un fondu sans coude à ses bouts
+}
+
+// Le bégaiement (synthe_begayer), sur le bloc qui sort, avant le clic. La boucle est
+// prise d'un coup dans l'anneau, avec les BEGAIE_FONDU trames d'avant elle : à la
+// couture, sa fin passe à elles par un fondu, et son début, l'attaque comprise, arrive
+// entier, à sa suite. Elle change donc de longueur sans rien raccorder, tant que sa fin
+// n'est pas entamée.
+static void begayer(int16_t *sortie)
+{
+    typeof(S.begaie) *b = &S.begaie;
+    if (S.muet)
+        return;
+    if (!b->fondu && b->tient != (b->voulu > 0))
+    {
+        b->tient = !b->tient;
+        b->fondu = BEGAIE_FONDU;
+        if (b->tient)
+        {
+            b->longueur = b->pris = b->voulu;
+            b->pos = 0;
+            const uint32_t debut = b->ecrites - (uint32_t)(b->pris + BEGAIE_FONDU);
+            for (int i = 0; i < b->pris + BEGAIE_FONDU; i++)
+                memcpy(b->boucle + 2 * i, b->anneau + 2 * ((debut + (uint32_t)i) & (BEGAIE_ANNEAU - 1)), 4);
+        }
+    }
+    for (int i = 0; i < BLOC && (b->tient || b->fondu); i++)
+    {
+        const int32_t voulu = b->voulu < b->pris ? b->voulu : b->pris;
+        if (b->voulu && b->pos < (voulu < b->longueur ? voulu : b->longueur) - BEGAIE_FONDU)
+            b->longueur = voulu;
+        const int32_t reste = b->longueur - b->pos;
+        const int16_t *x = b->boucle + 2 * (BEGAIE_FONDU + b->pos);
+        float part = 1;         // celle de la boucle, contre ce qui joue dessous
+        if (b->fondu)
+        {
+            const float u = en_s((float)b->fondu-- / BEGAIE_FONDU);
+            part = b->tient ? 1 - u : u;
+        }
+        const float couture = reste <= BEGAIE_FONDU ? en_s((float)(BEGAIE_FONDU - reste + 1) / BEGAIE_FONDU) : 0;
+        for (int c = 0; c < 2; c++)
+        {
+            float y = x[c];
+            if (reste <= BEGAIE_FONDU)
+                y += (b->boucle[2 * (BEGAIE_FONDU - reste) + c] - y) * couture;
+            sortie[2 * i + c] = (int16_t)lrintf(sortie[2 * i + c] + (y - sortie[2 * i + c]) * part);
+        }
+        if (++b->pos >= b->longueur)
+            b->pos = 0;
+    }
+    memcpy(b->anneau + 2 * (b->ecrites & (BEGAIE_ANNEAU - 1)), sortie, BLOC * 2 * sizeof(int16_t));
+    b->ecrites += BLOC;
+}
+#endif
+
 // Un bloc muet, l'écho éteint : ce qu'on entend repart du silence au bloc
 // suivant (le volume et l'écho à leur valeur, les pistes sans voix).
 static void repartir_du_silence(int16_t *sortie)
@@ -2259,6 +2317,9 @@ static void repartir_du_silence(int16_t *sortie)
     S.echo_entendu = S.echo_long;
     S.echo_fondu = 0;
     memset(S.sonne, 0, sizeof(S.sonne));
+#if AVEC_BEGAIEMENT
+    begayer(sortie);
+#endif
     ajouter_clic(sortie);
 }
 
@@ -2662,5 +2723,8 @@ void synthe_bloc(int16_t *sortie)
         sortir(1, &rp, mg, md, sortie);
     else
         sortir(0, &rp, mg, md, sortie);
+#if AVEC_BEGAIEMENT
+    begayer(sortie);
+#endif
     ajouter_clic(sortie);
 }
