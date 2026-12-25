@@ -38,6 +38,12 @@ LAB_VISIBLE lab_bilan_t lab_essai_micro_garder(const char *nom);
 LAB_VISIBLE lab_bilan_t lab_essai_son(void);
 // Les voix qui sonnent.
 LAB_VISIBLE int lab_essai_voix(void);
+// Ce que la coque dit au Lab, lu comme il le lit : d'un seul trait dans le fil
+// de sa console, pour que sa boucle ne lise rien entre-temps. Rend le nombre
+// de vérifications passées ; « rate » : la première qui échoue, ou NULL.
+LAB_VISIBLE int lab_essai_pince(const char **rate);
+LAB_VISIBLE bool lab_essai_casque(void);
+LAB_VISIBLE bool lab_essai_coque(int quoi, const char *fichier);
 // La liste de dessin du Lab : celles qui ont été rejouées en pixels, celles
 // qui n'ont pas redonné l'écran.
 LAB_VISIBLE int lab_essai_listes(int *ecarts);

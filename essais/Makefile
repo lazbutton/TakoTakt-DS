@@ -142,10 +142,10 @@ liste_32: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/n
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(IOS)/liste.c \
 		$(DS)/images.c -lm
 
-iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h \
+iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h \
         $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c \
         $(wildcard $(DS)/*.h)
-	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ iphone.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(SRC_COEUR) \
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ iphone.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(SRC_COEUR) \
 		$(SRC_UI) $(IOS)/liste.c $(DS)/images.c $(DS)/stockage.c -lm
 
 # Les deux jeux de l'app iPhone dans un même programme, comme dans l'app : le
@@ -157,7 +157,7 @@ LAB := ../labo/source
 IOS_LAB := ../ios/TakoTaktLab
 SRC_LAB := $(wildcard $(LAB)/modele/*.c) $(wildcard $(LAB)/moteur/*.c) $(wildcard $(LAB)/ui/*.c) \
            $(wildcard $(LAB)/ui/pages/*.c) $(wildcard $(LAB)/ui/vues/*.c) $(wildcard $(COEUR)/*.c) \
-           $(DS)/images.c $(IOS_LAB)/console_lab.c $(IOS_LAB)/son_lab.c $(IOS_LAB)/liste_lab.c $(IOS_LAB)/micro.c \
+           $(DS)/images.c $(IOS_LAB)/console_lab.c $(IOS_LAB)/son_lab.c $(IOS_LAB)/liste_lab.c $(IOS_LAB)/micro.c $(IOS_LAB)/coque_lab.c \
            deux_jeux_lab.c
 OPTIONS_LAB := $(OPTIONS) -DLABO -DNB_VOIX_MAX=32 -fvisibility=hidden -fno-common \
                -I$(LAB) -I../source -I$(COEUR) -Ihote
@@ -180,10 +180,10 @@ deux_jeux_lab.o: $(OBJ_LAB)
 	@if nm -g $@ | grep -v ' U ' | grep -v ' _lab_' | grep -v '_asan_' | grep . ; then echo "deux_jeux_lab.o montre d'autres symboles que lab_…"; rm -f $@; exit 1; fi
 
 deux_jeux: deux_jeux.c deux_jeux_lab.h deux_jeux_lab.o png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/jeux.c \
-           $(IOS)/reseau_iphone.c $(IOS)/maj.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
+           $(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
            $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ deux_jeux.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/jeux.c \
-		$(IOS)/reseau_iphone.c $(IOS)/maj.c $(SRC_COEUR) $(SRC_UI) $(IOS)/liste.c $(DS)/images.c $(DS)/stockage.c \
+		$(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(SRC_COEUR) $(SRC_UI) $(IOS)/liste.c $(DS)/images.c $(DS)/stockage.c \
 		deux_jeux_lab.o -lm
 
 passe_deux_jeux: deux_jeux

@@ -20,6 +20,8 @@
 //  - un sample refait sous le même nom dans le Lab est celui que joue la
 //    piste au retour ;
 //  - le micro ouvert se ferme quand le Lab sort de scène, et se rouvre ;
+//  - ce que la coque dit au Lab (deux doigts, un casque) et ce qu'il lui
+//    demande (importer, partager), chaque jeu à la sienne ;
 //  - la liste de dessin de chaque jeu, rejouée en pixels, redonne son écran.
 //
 // La carte est essais/deux-jeux-essai/ (le HOME des deux consoles), vidée à
@@ -257,7 +259,7 @@ static void micro_donner(double secondes, bool voix)
 {
     static double phase, temps;
     static uint32_t alea = 12345;
-    int n = (int)(secondes * LAB_MICRO_FREQ);
+    int n = (int)(secondes * lab_micro_freq());
     float x[512];
     while (n > 0)
     {
@@ -268,8 +270,8 @@ static void micro_donner(double secondes, bool voix)
             double s = ((alea >> 8) / 8388608.0 - 1.0) * 0.002;
             if (voix)
             {
-                phase += 220.0 * (1.0 + 0.004 * sin(2 * M_PI * 5.5 * temps)) / LAB_MICRO_FREQ;
-                temps += 1.0 / LAB_MICRO_FREQ;
+                phase += 220.0 * (1.0 + 0.004 * sin(2 * M_PI * 5.5 * temps)) / lab_micro_freq();
+                temps += 1.0 / lab_micro_freq();
                 s += 0.25 * (sin(2 * M_PI * phase) + 0.6 * sin(4 * M_PI * phase) + 0.3 * sin(6 * M_PI * phase)) / 1.9;
             }
             x[i] = (float)s;
@@ -277,6 +279,25 @@ static void micro_donner(double secondes, bool voix)
         lab_micro_trames(x, k);
         n -= k;
     }
+}
+
+// La coque, pour importer et partager : chaque jeu a sa demande.
+
+static int demandes_ds, demandes_lab, derniere;
+static char dernier[64];
+
+static void demande_ds(int quoi, const char *fichier)
+{
+    (void)quoi;
+    (void)fichier;
+    demandes_ds++;
+}
+
+static void demande_lab(int quoi, const char *fichier)
+{
+    demandes_lab++;
+    derniere = quoi;
+    snprintf(dernier, sizeof(dernier), "%s", fichier ? fichier : "(rien)");
 }
 
 int main(void)
@@ -360,6 +381,26 @@ int main(void)
     VERIFIER(fort > 0.01f && lab_essai_voix() > 0, "Y tenu dans le Lab : %f au plus fort, %d voix", fort, lab_essai_voix());
     jeux_touches(0);
     tirer(0.3);
+
+    titre("ce que la coque dit au Lab : deux doigts, un casque ; ce qu'il lui demande");
+    const char *rate = NULL;
+    int passees = lab_essai_pince(&rate);
+    VERIFIER(passees == 9 && !rate, "le pincement : %d vérifications sur 9, la première ratée : %s", passees, rate ? rate : "");
+    VERIFIER(!lab_essai_casque(), "un casque avant que la coque n'ait rien dit");
+    lab_casque(true);
+    VERIFIER(lab_essai_casque(), "le casque branché ne se voit pas");
+    lab_casque(false);
+    VERIFIER(!lab_essai_casque(), "le casque débranché se voit encore");
+    VERIFIER(!lab_essai_coque(COQUE_PRESENTE, NULL), "une coque avant qu'elle ne soit branchée");
+    tako_coque_brancher(demande_ds);
+    lab_coque_brancher(demande_lab);
+    VERIFIER(lab_essai_coque(COQUE_IMPORTER, NULL) && demandes_lab == 1 && derniere == TAKO_COQUE_IMPORTER,
+             "le Lab importe : %d demandes, la %d", demandes_lab, derniere);
+    VERIFIER(lab_essai_coque(COQUE_PARTAGER, "sons/ma_voix.son") && demandes_lab == 2 && derniere == TAKO_COQUE_PARTAGER
+                 && !strcmp(dernier, "sons/ma_voix.son") && demandes_ds == 0,
+             "le Lab partage : %d demandes, la %d, « %s », %d chez TakoTakt DS", demandes_lab, derniere, dernier, demandes_ds);
+    VERIFIER(coque_demander(COQUE_IMPORTER_DOSSIER, NULL) && demandes_ds == 1 && demandes_lab == 2,
+             "TakoTakt DS demande : %d chez lui, %d chez le Lab", demandes_ds, demandes_lab);
 
     titre("le Lab enregistre : un patch, un sample rendu, une prise au micro de l'app");
     lab_bilan_t patch = lab_essai_patch("Brume", "Brume large", 80);

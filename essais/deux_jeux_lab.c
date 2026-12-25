@@ -10,7 +10,9 @@
 #include <string.h>
 
 #include "ds/carte.h"
+#include "ds/coque.h"
 #include "ds/micro.h"
+#include "ds/plateforme.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
 #include "moteur/moteur.h"
@@ -203,6 +205,80 @@ int lab_essai_voix(void)
     demande_t d = { 0 };
     console_appeler(voix_ici, &d);
     return d.valeur;
+}
+
+typedef struct
+{
+    int passees, quoi;
+    const char *rate, *fichier;
+    bool vrai;
+} coque_t;
+
+static void pince_ici(void *p)
+{
+    coque_t *c = p;
+    int x = -1, y = -1, e = -1;
+#define ATTENDRE(cond)                              \
+    do {                                            \
+        if (cond)                                   \
+            c->passees++;                           \
+        else if (!c->rate)                          \
+            c->rate = #cond;                        \
+    } while (0)
+#define VU(vx, vy, ve) (pince_lire(&x, &y, &e) && x == (vx) && y == (vy) && e == (ve))
+    ATTENDRE(!pince_lire(&x, &y, &e) && x == -1 && y == -1 && e == -1);
+    lab_pince(true, 120, 80, 256);
+    ATTENDRE(VU(120, 80, 256));
+    lab_pince(true, 130, 90, 512);
+    ATTENDRE(VU(130, 90, 512));
+    ATTENDRE(VU(130, 90, 512));
+    // Levés puis reposés entre deux images : une image sans rien, puis la pose.
+    lab_pince(false, 0, 0, 256);
+    lab_pince(true, 60, 50, 256);
+    ATTENDRE(!pince_lire(&x, &y, &e));
+    ATTENDRE(VU(60, 50, 256));
+    // Hors de l'écran, trop écartés : ramenés dans les bornes.
+    lab_pince(true, -5, 400, 1000000);
+    ATTENDRE(VU(0, 191, 32767));
+    lab_pince(true, 400, -5, -3);
+    ATTENDRE(VU(255, 0, 1));
+    lab_pince(false, 0, 0, 256);
+    ATTENDRE(!pince_lire(&x, &y, &e));
+#undef VU
+#undef ATTENDRE
+}
+
+int lab_essai_pince(const char **rate)
+{
+    coque_t c = { 0 };
+    console_appeler(pince_ici, &c);
+    *rate = c.rate;
+    return c.passees;
+}
+
+static void casque_ici(void *p)
+{
+    ((coque_t *)p)->vrai = casque_lire();
+}
+
+bool lab_essai_casque(void)
+{
+    coque_t c = { 0 };
+    console_appeler(casque_ici, &c);
+    return c.vrai;
+}
+
+static void coque_ici(void *p)
+{
+    coque_t *c = p;
+    c->vrai = coque_demander(c->quoi, c->fichier);
+}
+
+bool lab_essai_coque(int quoi, const char *fichier)
+{
+    coque_t c = { .quoi = quoi, .fichier = fichier };
+    console_appeler(coque_ici, &c);
+    return c.vrai;
 }
 
 int lab_essai_listes(int *ecarts)
