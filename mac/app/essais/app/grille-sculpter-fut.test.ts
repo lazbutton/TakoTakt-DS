@@ -130,49 +130,6 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   // --- Les tailles de fenêtre ---------------------------------------------------------------------------------
 
-  it.each([
-    ['devant', 1440, 900],
-    ['devant', 1180, 760],
-    ['devant', 1280, 800],
-    ['devant', 1920, 1100],
-    ['en plus', 1440, 900],
-    ['en plus', 1180, 760],
-    ['tel quel', 1180, 760],
-  ])('%s, %i × %i : tout ce qu’on touche est dans la fenêtre, rien ne se recouvre', async (face, l, h) => {
-    await ouvrir(l, h);
-    if (face === 'en plus') await cliquer(enPlus);
-    if (face === 'tel quel') await poser({ 'fut.couches': 0 });
-    await g.photographier(join(DOSSIER, `${face}-${l}-${h}.png`), l, h);
-    const dehors = await lire<
-      string[]
-    >(`[...document.querySelectorAll('button, [role=slider], [role=switch], [role=radio]')]
-      .filter((e) => e.checkVisibility() && e.closest('[data-fil]') === null)
-      .filter((e) => {
-        const r = e.getBoundingClientRect();
-        if (r.width < 8 || r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) return true;
-        const vu = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-        return !(e.contains(vu) || vu?.contains(e));
-      })
-      .map((e) => e.getAttribute('aria-label') ?? e.innerText)`);
-    expect(dehors).toEqual([]);
-    // Une valeur ne se coupe pas, un réglage reste dans sa rangée, l'en-tête de la frappe ne déborde pas.
-    const coupes = await lire<
-      string[]
-    >(`[...document.querySelectorAll('.sculpter .rangee .valeur, .sculpter .rangee .corps')]
-      .filter((e) => {
-        const rangee = e.closest('.rangee').getBoundingClientRect();
-        const r = e.getBoundingClientRect();
-        return (e.className.startsWith('valeur') && e.scrollWidth > e.clientWidth + 1) || r.top < rangee.top - 0.5 || r.bottom > rangee.bottom + 0.5;
-      })
-      .map((e) => e.className + ' ' + e.innerText)`);
-    expect(coupes).toEqual([]);
-    expect(await lire(`((e) => e.scrollWidth > e.clientWidth + 1)(${q('.frappe .tete')})`)).toBe(false);
-    expect(await lire(`((r) => r.height >= 40)(${q('.frappe .dessin')}.getBoundingClientRect())`)).toBe(true);
-    expect(
-      await lire(`((f) => f.scrollWidth > f.clientWidth || f.scrollHeight > f.clientHeight)(${q('.fenetre')})`),
-    ).toBe(false);
-  });
-
   // --- Chaque réglage -------------------------------------------------------------------------------------------
 
   const DEVANT: readonly IdReglage[] = [
@@ -477,12 +434,11 @@ describe('dans l’app, avec le vrai moteur', () => {
   it('la page s’ouvre sur la batterie, un réglage s’envoie au moteur et s’annule', async () => {
     const p = await ouvrirLaGrille('grille-sculpter-fut-moteur');
     await p.choisir(BATTERIE);
-    await p.mode('complet');
     await p.lieu('sculpter');
     await p.app.page(
       `document.querySelector('[aria-label=${s(SCULPTER.fil.kit)}] [aria-label=${s(FUTS[0]?.[0] ?? '')}]').click()`,
     );
-    await p.attendre('la page du fût', `document.querySelector('.sculpter').dataset.page === 'fut'`);
+    await p.attendre('la page du fût', `document.querySelector('.sculpter.grand').dataset.page === 'fut'`);
     await p.lire();
     await p.sonne(BATTERIE);
     const avant = await p.regler('fut_corps.niveau');

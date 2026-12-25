@@ -2,7 +2,7 @@
 // ouverte par { page }, en Compo et en Live, à trois tailles, sans rien qui sorte ni qui se recouvre, et sans rien qui
 // grandisse dans une grande fenêtre. Dans l'app entière, devant le vrai moteur et deux faux appareils : la pastille de la
 // barre, les onglets, les dessins qui suivent les appareils (ou montrent ce qu'ils prendraient), et les deux réglages
-// qui ne sont plus là, restés dans la fenêtre d'aujourd'hui. Aucun port MIDI ne s'ouvre. Les vues contre leurs
+// qui n'y sont pas. Aucun port MIDI ne s'ouvre. Les vues contre leurs
 // planches : compo-vues.test.ts (-t Controleurs).
 import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -258,7 +258,7 @@ describe('les pages dans l’app, devant le vrai moteur et deux faux appareils',
     await d.sansReproche();
   });
 
-  it('« Les pads suivent l’écran » et « Liés » ne sont plus ici, et restent dans la fenêtre d’aujourd’hui', async () => {
+  it('« Les pads suivent l’écran » et « Liés » ne sont pas dans les réglages', async () => {
     const d = await ouvrirCompoDuo('pages-reglages');
     await ouvrirFeuille(d);
     await allerA(d, 'reglages');
@@ -280,13 +280,6 @@ describe('les pages dans l’app, devant le vrai moteur et deux faux appareils',
     await d.jusqua('l’APC rallumée', () => allumes(d).length > 0);
     await d.toucher(T.terminer);
     await d.attendre('la feuille fermée', `document.querySelector('[data-feuille]') === null`);
-
-    // La fenêtre d'aujourd'hui : les deux réglages y sont, et ses cinq pages.
-    await d.app.demander({ faire: 'menu', id: 'fenetre' });
-    await d.attendre('la fenêtre d’aujourd’hui', `document.querySelector('.fenetre.modes') === null`);
-    await ouvrirFeuille(d);
-    await allerA(d, 'reglages');
-    for (const nom of partis) expect(await d.app.page(`${groupe(nom)} !== null`), nom).toBe(true);
     await d.sansReproche();
   });
 });

@@ -1,6 +1,6 @@
 # feuilles/exporter : Exporter (S70)
 
-D'après `feuille_export` de `outils/maquettes_grille.py` ; la planche est `grille/Exporter`. La barre (⌘E, le menu, « Exporter » de Jouer) l'ouvre par `fenetre/actions.ts`.
+D'après `feuille_export` de `outils/maquettes_grille.py` ; la planche est `grille/Exporter`. La barre (⌘E, le menu, « Exporter » de Jouer) l'ouvre par `modes/actions.ts`.
 
 | Fichier            | Quoi                                                                                      |
 | ------------------ | ----------------------------------------------------------------------------------------- |

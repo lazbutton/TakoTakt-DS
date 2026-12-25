@@ -10,7 +10,7 @@ import {
   posees,
   premier,
   voisin,
-} from '../../src/interface/lieux/mixer/chaine';
+} from '../../src/interface/modes/tiroirs/mixage/pieces/chaine';
 import { importerProjet, type Effet } from '../../src/modele';
 import { DEMO, DEMO_SDS } from './demo';
 

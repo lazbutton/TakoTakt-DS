@@ -8,9 +8,9 @@ import { notesDe } from '../../src/interface/etat/accords';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { magasin } from '../../src/interface/etat/magasin.svelte';
-import { accordsDeLaBoucle } from '../../src/interface/fenetre/boucle';
-import { GAMMES, type Gamme } from '../../src/interface/fenetre/gamme';
-import { dureeTiree, mesuresDe, rangDuDepot } from '../../src/interface/lieux/accords/gestes';
+import { nomDeLAccord } from '../../src/interface/etat/accords';
+import { degreDe, GAMMES, type Gamme } from '../../src/interface/ecrans/morceau/gamme';
+import { dureeTiree, mesuresDe, rangDuDepot } from '../../src/interface/modes/tiroirs/accords/palette/gestes';
 import {
   accordsDe,
   avecCesNotes,
@@ -38,8 +38,8 @@ import {
   TOUTES_LES_QUALITES,
   TROIS,
   type AccordPropose,
-} from '../../src/interface/lieux/accords/harmonie';
-import { ecouter } from '../../src/interface/lieux/accords/ecoute';
+} from '../../src/interface/modes/tiroirs/accords/palette/harmonie';
+import { ecouter } from '../../src/interface/modes/tiroirs/accords/palette/ecoute';
 import { appliquer } from '../../src/modele';
 import { morceau } from './morceau';
 
@@ -163,7 +163,7 @@ describe('les accords de la tonalité', () => {
     ]);
   });
 
-  it('la boucle dit le même nom et le même degré pour chaque accord proposé', () => {
+  it('le morceau dit le même nom et le même degré pour chaque accord proposé', () => {
     const depart = morceau();
     const regler = (id: 'morceau.tonique' | 'morceau.mode', valeur: number) =>
       ({ op: 'regler', adresse: { tranche: 255, rang: 0, id }, valeur }) as const;
@@ -184,8 +184,8 @@ describe('les accords de la tonalité', () => {
                 { op: 'regler', adresse: { tranche: 255, rang: 0, id: 'accord.qualite' }, valeur: a.qualite },
               ],
             }).projet;
-            const [premier] = accordsDeLaBoucle(p);
-            expect(`${premier?.degre ?? ''} ${premier?.nom ?? ''}`).toBe(`${a.degre} ${a.nom}`);
+            const premier = p.morceau.accords[0] ?? {};
+            expect(`${degreDe(tonique, premier)} ${nomDeLAccord(premier)}`).toBe(`${a.degre} ${a.nom}`);
           }
         }
       }

@@ -106,11 +106,13 @@ describe('dans la galerie, devant un faux moteur', () => {
   const projet = async (): Promise<Projet> =>
     JSON.parse(await lire<string>(`JSON.stringify(window.sculpter.atelier.projet)`)) as Projet;
   const envoyes = (): Promise<MessageDeLInterface[]> => lire(`window.sculpter.pont.envoyes`);
-  const page = (): Promise<string | undefined> => lire(`${q('.sculpter')}?.dataset.page`);
+  const page = (): Promise<string | undefined> => lire(`${q('.sculpter.grand')}?.dataset.page`);
   const fils = async (): Promise<string[]> =>
     ((await projet()).pistes[MELODIE]?.son.fils ?? []).flatMap((f) => (f === null ? [] : [`${f.source} ${f.cible}`]));
   const reglages = (id: string, rang = 0): string => `[data-reglage="${id}"][data-rang="${rang}"] [tabindex]`;
-  const choisirPiste = (nom: string): Promise<void> => cliquer(`.sculpter .tete ${nomme(nom)}`);
+  // Les pistes se choisissent dans la bande, qui reste sous le tiroir.
+  const choisirPiste = (nom: string): Promise<void> =>
+    cliquer(`section [data-tranche="${nom === 'Batterie' ? 4 : 3}"] .choisir`);
 
   // --- Les tailles de fenêtre ---------------------------------------------------------------------------------
 
@@ -127,12 +129,15 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.photographier(join(DOSSIER, `${piste}-${l}-${h}.png`), l, h);
     const dehors = await lire<
       string[]
-    >(`[...document.querySelectorAll('button, [role=slider], [role=switch], [role=radio]')]
+    >(`[...document.querySelectorAll('section[data-tiroir="son"] :is(button, [role=slider], [role=switch], [role=radio])')]
       .filter((e) => e.checkVisibility())
       // La liste des fils défile : seul « Lier » y est toujours là. Les points d'une courbe se touchent quand elle est courte.
       .filter((e) => e.closest('[data-fil]') === null && !e.closest('svg, [aria-label=${s(T.dessins.enveloppe)}], [aria-label=${s(T.dessins.filtre)}]'))
       .filter((e) => {
         const r = e.getBoundingClientRect();
+        // Une page trop haute pour la place défile : ce qu'elle a seulement fait défiler n'est pas hors d'atteinte.
+        const page = e.closest('.page')?.getBoundingClientRect();
+        if (page && (r.top < page.top - 0.5 || r.bottom > page.bottom + 0.5)) return false;
         if (r.width < 8 || r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) return true;
         const vu = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
         return !(e.contains(vu) || vu?.contains(e));
@@ -358,10 +363,10 @@ describe('dans la galerie, devant un faux moteur', () => {
     await image();
     expect(await lire(`Number(${q('.fil circle')}.getAttribute('cx'))`)).toBeCloseTo(2 + 152 / 4, 1);
 
-    // La page fermée : plus de spectre ; le lieu quitté : plus rien.
+    // La page fermée : plus de spectre ; le tiroir replié : plus rien.
     await cliquer(`.fil ${nomme(T.fil.etages.source)}`);
     expect((await demandes()).at(-1)).toEqual({ type: 'ecoute', sondes: MELODIE, spectres: 0 });
-    await lire(`window.sculpter.lieux.aller('jouer')`);
+    await g.touche('Escape');
     await new Promise((ok) => setTimeout(ok, 60));
     expect((await demandes()).at(-1)).toEqual({ type: 'ecoute', sondes: 255, spectres: 0 });
   });
@@ -380,9 +385,9 @@ describe('dans la galerie, devant un faux moteur', () => {
       await cliquer(`.fil ${nomme(etage)}`);
       expect(await page(), etage).toBe(voulue);
       const place = await lire<{ l: number; h: number; x: number; y: number; texte: string }>(
-        `((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height, texte: e.innerText }; })(${q('.sculpter > .page')})`,
+        `((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, l: r.width, h: r.height, texte: e.innerText }; })(${q('.sculpter.grand .page')})`,
       );
-      expect(place).toMatchObject({ x: 16, y: 204, l: 1408, h: 578 });
+      expect(place).toMatchObject({ x: 16, y: 202, l: 1408, h: 408 });
       expect(place.texte.trim().length, etage).toBeGreaterThan(0);
     }
     // Les deux étages d'une même page s'allument ensemble.
@@ -393,7 +398,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       ),
     ).toEqual([E.filtres, E.ampli]);
     await cliquer(`.fil ${nomme(T.fil.mixer)}`);
-    expect(await lire(`${q('.fenetre')}.dataset.lieu`)).toBe('mixer');
+    expect(await lire(`${q('section[data-tiroir="mixage"]')} !== null`)).toBe(true);
   });
 
   // --- Lier -----------------------------------------------------------------------------------------------------
@@ -427,7 +432,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await ouvrir();
     const depart = await projet();
     const palette = `.palette${nomme(T.bouge.sources)}`;
-    await cliquer('.lier button');
+    await cliquer('section[data-tiroir="son"] .lier button');
     await g.photographier(join(DOSSIER, 'palette.png'), 1440, 900);
     expect(await lire(`document.querySelectorAll(${s(`${palette} [data-source]`)}).length`)).toBe(21);
     await cliquer(`${palette} [data-source="macro5"]`);
@@ -438,7 +443,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.touche('Escape');
     await image();
     expect(await lire(`document.querySelectorAll('.sourd').length`)).toBe(0);
-    await cliquer('.lier button');
+    await cliquer('section[data-tiroir="son"] .lier button');
     await cliquer(`${palette} [data-source="macro5"]`);
     await cliquer(reglages('filtre2.melange'));
     expect(await fils()).toContain('macro5 filtre2.melange');
@@ -447,7 +452,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await annuler();
     expect(await projet()).toEqual(depart);
     // Tout au clavier : la source, puis Entrée sur le réglage.
-    await cliquer('.lier button');
+    await cliquer('section[data-tiroir="son"] .lier button');
     await lire(`${q(`${palette} [data-source="hasard"]`)}.focus()`);
     await g.touche('Enter');
     await image();
@@ -487,7 +492,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   it('DS | ATELIER s’annule, et le fil dit que la DS joue ; le nom, Varier et Croiser ouvrent la feuille des sons', async () => {
     await ouvrir();
     const depart = await projet();
-    await lire(`[...document.querySelectorAll('.sculpter .tete [role=radio]')][0].click()`);
+    await lire(`[...document.querySelectorAll('section[data-tiroir="son"] .tete [role=radio]')][0].click()`);
     await image();
     expect(await lire(`${q('.fil')}.parentElement.innerText.includes(${s(T.fil.coteDs)})`)).toBe(true);
     await annuler();
@@ -502,7 +507,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       await lire(`window.sculpter.lieux.fermer()`);
       await image();
       await lire(
-        `[...document.querySelectorAll('.sculpter .tete button')].find((b) => b.innerText.trim() === ${s(nom)}).click()`,
+        `[...document.querySelectorAll('section[data-tiroir="son"] .tete button')].find((b) => b.innerText.trim() === ${s(nom)}).click()`,
       );
       await image();
       expect(await feuille()).toEqual({ nom: 'sons-complet', pour });
@@ -565,7 +570,7 @@ describe('dans la galerie, devant un faux moteur', () => {
         .filter((e) => e.querySelector('.bande') !== null).map((e) => Number(e.dataset.rang))`);
     expect(await menes()).toEqual([1]);
     // Posé de la main aussi : la source glissée sur le troisième.
-    await cliquer('.lier button');
+    await cliquer('section[data-tiroir="son"] .lier button');
     await cliquer(`.palette [data-source="hasard"]`);
     await cliquer(reglages('fut_couleur.volume', 2));
     expect(await menes()).toEqual([1, 2]);
@@ -609,7 +614,6 @@ describe('dans l’app, avec le vrai moteur', () => {
   it('le fil se mesure, un réglage s’entend et s’annule, une source liée mène son réglage', async () => {
     const p = await ouvrirLaGrille('grille-sculpter-moteur');
     await p.choisir(MELODIE);
-    await p.mode('complet');
     await p.lieu('sculpter');
     expect(await p.app.page(`document.querySelectorAll('.fil svg[data-mesure=true]').length`)).toBe(0);
     await p.lire();
@@ -621,7 +625,8 @@ describe('dans l’app, avec le vrai moteur', () => {
     await p.attendre('le spectre derrière le filtre', `${q('.page svg[data-mesure=true]')} !== null`);
     await p.photo('en-lecture');
 
-    await p.regler('tranche.volume', 'Home');
+    // Le volume de la page : la bande, dessous, a aussi les siens.
+    await p.touche('Home', {}, 'section[data-tiroir="son"] [data-reglage="tranche.volume"] [tabindex]');
     await p.tait(MELODIE);
     await p.annuler();
     await p.sonne(MELODIE);

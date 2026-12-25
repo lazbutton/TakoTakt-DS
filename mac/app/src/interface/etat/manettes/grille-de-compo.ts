@@ -7,8 +7,8 @@ import { borner, NOMBRES, reglage } from '../../../gen/registre';
 import type { Operation, Pas } from '../../../modele';
 import { futDeRangee, type CaseVisee, type GrilleMontree, type NoteDeGrille } from '../../../modele/manettes/compo';
 import { avec, versCela, type Motif } from '../../ecrans/pas/motifs';
-import * as gestes from '../../lieux/composer/gestes';
-import { HUIT } from '../../lieux/composer/grille';
+import * as gestes from '../../modes/zones/grille/lois/gestes';
+import { HUIT } from '../../modes/zones/grille/lois/grille';
 import type { GrilleDeCompo } from '../../modes/zones/grille/grille';
 
 /** Ce que les pads en montrent. « premiere » : la rangée que tient le bas des pads, 0 ou 7 sur deux octaves. */

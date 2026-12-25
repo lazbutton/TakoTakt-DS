@@ -13,7 +13,7 @@ import {
   saturation,
   SORTES_BANDE,
   volet,
-} from '../../src/interface/lieux/sculpter/pages/effets/courbes';
+} from '../../src/interface/modes/tiroirs/son/sculpter/pages/effets/courbes';
 
 const db = (x: number): number => 20 * Math.log10(x);
 

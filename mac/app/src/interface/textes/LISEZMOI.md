@@ -4,4 +4,4 @@
 
 `recus.ts` (S48) : un fichier du Finder que l'app n'ouvre pas.
 
-`modes.ts` (S100) : la fenêtre à deux modes (Compo, Live, les zones et les tiroirs dont la place est vide, les lettres M et S) ; `menus.ts` a une commande de plus, « Changer de fenêtre ». Les fiches de `mac/PLAN-COMPO.md` ont chacune le leur.
+`modes.ts` (S100) : la fenêtre à deux modes (Compo, Live, les zones et les tiroirs dont la place est vide, les lettres M et S). Les fiches de `mac/PLAN-COMPO.md` ont chacune le leur.

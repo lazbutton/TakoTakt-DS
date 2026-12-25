@@ -32,7 +32,7 @@
       <span class="une"><Icone nom={icone} taille={14} /></span>
     {/if}
   {/each}
-  {#if ensemble}<span class={['lien', { lies: m.lies }]}><Icone nom="lien" taille={13} /></span>{/if}
+  {#if ensemble}<span class="lien"><Icone nom="lien" taille={13} /></span>{/if}
 </button>
 
 <style>
@@ -69,9 +69,6 @@
     white-space: nowrap;
   }
   .lien {
-    color: var(--eteint);
-  }
-  .lien.lies {
     color: var(--vert);
   }
 </style>

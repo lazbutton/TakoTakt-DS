@@ -1,6 +1,6 @@
 // Écrire dans la grille de Compo : ce qu'elle montre (les mesures, les octaves, la gamme ou toutes les notes), ce qu'on
 // y tient, et tous ses gestes. Sans écran : Pads.svelte et Rouleau.svelte lui disent sur quelle case est la main, un
-// essai aussi. Les gestes sont ceux de Composer (lieux/composer/composer.svelte.ts), sur plusieurs mesures à la fois ;
+// essai aussi. Les gestes sont ceux de Composer (modes/zones/grille/lois/composer.svelte.ts), sur plusieurs mesures à la fois ;
 // ce qui s'ajoute : plusieurs pas choisis ensemble, la voie de la force, les mesures du motif.
 //
 // Un geste (un numéro de nouveauGeste) se calcule toujours depuis les pas d'avant lui, et ne vaut qu'une annulation.
@@ -17,11 +17,11 @@ import { atelier, type Atelier } from '../../../etat/atelier.svelte';
 import { Garde, parmi } from '../../../etat/garder';
 import { lieux, MESURES, PAS_PAR_MESURE, type Lieux } from '../../../etat/lieux.svelte';
 import { modes, type Modes } from '../../../etat/modes.svelte';
-import { FORCES } from '../../../fenetre/force';
-import { lecture } from '../../../fenetre/lecture.svelte';
-import * as un from '../../../lieux/composer/gestes';
-import type { Case, Cellule } from '../../../lieux/composer/grille';
-import { idee } from '../../../lieux/composer/idees';
+import { FORCES } from '../../../ecrans/morceau/force';
+import { lecture } from '../../../ecrans/morceau/lecture.svelte';
+import * as un from './lois/gestes';
+import type { Case, Cellule } from './lois/grille';
+import { idee } from './lois/idees';
 import { disposer, octavesDe } from './geometrie';
 import * as gestes from './gestes';
 import { GrilleDeCompo, OCTAVE, PAGE, tenir, vueDe, type Vue } from './grille';

@@ -56,17 +56,11 @@ exec "${MOTEUR}" "$@"
 }
 
 /** Les deux fenêtres de l'app, comme src/interface/etat/modes.svelte.ts. */
-export type Fenetre = 'modes' | 'lieux';
-/** La page montre-t-elle celle à deux modes ? */
-const A_MODES = `document.querySelector('.fenetre.modes') !== null`;
-
 /**
- * Lance l'app en mode d'essai. « nom » : le dossier de l'essai, unique. « fenetre » : celle qu'il lui faut. Sans rien,
- * celle des quatre lieux, d'avant la bascule (S114), qu'il ouvre comme on le ferait, par le menu Présentation, avant le
- * premier ordre ; 'modes' : celle à deux modes ; null : celle qui s'ouvre, quelle qu'elle soit. (Une app qui ne reste
- * pas ouverte montre celle-là.)
+ * Lance l'app en mode d'essai. « nom » : le dossier de l'essai, unique. (Une app qui ne reste pas ouverte écrit son
+ * résultat et se ferme.)
  */
-export function lancerApp(nom: string, env: Record<string, string> = {}, fenetre: Fenetre | null = 'lieux'): Lancee {
+export function lancerApp(nom: string, env: Record<string, string> = {}): Lancee {
   const dossier = join(BUILD, 'essais-app', `${nom}-${process.pid}`);
   rmSync(dossier, { recursive: true, force: true });
   mkdirSync(dossier, { recursive: true });
@@ -139,15 +133,8 @@ export function lancerApp(nom: string, env: Record<string, string> = {}, fenetre
         if (e !== null) non(e);
       });
     });
-  const lue = (code: string): Promise<unknown> => envoyer({ faire: 'page', code });
-  const menee = prete.then(async () => {
-    if (fenetre === null || (await lue(A_MODES)) === (fenetre === 'modes')) return;
-    await envoyer({ faire: 'menu', id: 'fenetre' });
-    while ((await lue(A_MODES)) !== (fenetre === 'modes')) await new Promise((suite) => setTimeout(suite, 20));
-  });
-  menee.catch(() => undefined);
   const demander = async (ordre: Ordre): Promise<unknown> => {
-    await Promise.race([menee, partie]);
+    await Promise.race([prete, partie]);
     return envoyer(ordre);
   };
   const page = <T>(code: string): Promise<T> =>

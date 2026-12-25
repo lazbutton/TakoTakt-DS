@@ -4,8 +4,7 @@
   // contrôleurs, Exporter. Trois parts : la lecture reste au milieu de la fenêtre, quoi qu'il y ait à gauche et à
   // droite. Les trois feux sont ceux de macOS : leur place reste vide.
   //
-  // Ce qu'elle fait est ce que fait la barre d'aujourd'hui (fenetre/Barre.svelte), dont elle reprend les gestes ; ce
-  // qui va mal se dit de même, d'un point rouge et de sa bulle.
+  // Ce qui va mal se dit d'un point rouge et de sa bulle.
   import { ecrire, FINE, reglage } from '../../gen/registre';
   import { auMorceau } from '../../modele';
   import type { Recent } from '../../pont/api';
@@ -15,9 +14,9 @@
   import { magasin } from '../etat/magasin.svelte';
   import { modes, MODES } from '../etat/modes.svelte';
   import { position, tonalite } from '../etat/vues';
-  import { exporter, importer } from '../fenetre/actions';
-  import { lecture } from '../fenetre/lecture.svelte';
-  import Reglable from '../fenetre/Reglable.svelte';
+  import { exporter, importer } from './actions';
+  import { lecture } from '../ecrans/morceau/lecture.svelte';
+  import Reglable from './Reglable.svelte';
   import { ouvrirLeDepart } from '../feuilles/depart/ouvrir';
   import { CADRE } from '../textes/cadre';
   import { CHARGE } from '../textes/charge';

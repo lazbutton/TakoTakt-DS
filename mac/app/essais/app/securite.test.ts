@@ -306,13 +306,15 @@ describe('un nom qui porte du HTML', () => {
     await g.app.demander({ faire: 'menu', id: 'composer' });
     await partout(g, net);
     // Les deux feuilles des sons, celle d'Exporter, et le départ, dont les récents ont maintenant ce projet.
-    await g.lieu('composer', 'composer-complet');
-    for (const mode of ['complet', 'simple'] as const) {
-      await g.mode(mode);
-      await g.toucher(FENETRE.dock.changer);
+    await g.lieu('composer');
+    for (const [nom, ouvrir] of [
+      ['la grande feuille', () => g.changerDeSon()],
+      ['la petite', () => g.cliquer('section[data-zone="grille"] button.son')],
+    ] as const) {
+      await ouvrir();
       await g.attendre('la feuille', `document.querySelector('[data-feuille]') !== null`);
       await g.app.page('new Promise((ok) => setTimeout(ok, 200))');
-      await net(`les sons, ${mode}`);
+      await net(`les sons, ${nom}`);
       await g.touche('Escape', {}, '[data-feuille]');
     }
     await g.app.demander({ faire: 'menu', id: 'exporter' });

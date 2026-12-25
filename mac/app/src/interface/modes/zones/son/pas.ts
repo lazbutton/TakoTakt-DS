@@ -1,13 +1,13 @@
 // Le pas tenu, tel que le panneau le montre. Il ne lit que « lieux.pasTenu » (le rang du pas dans le motif, et à la
 // batterie le fût) : la grille peut montrer deux mesures ou quatre, deux octaves ou les rangées qu'elle veut, sans
 // que le panneau ait à le savoir. Un pas qui ne joue pas n'a rien à régler : le motif garde la place. Sans écran ; la
-// grille d'une piste est celle de Composer (lieux/composer/grille.ts).
+// grille d'une piste est celle de Composer (modes/zones/grille/lois/grille.ts).
 import { NOMBRES } from '../../../../gen/registre';
 import type { Pas, Projet } from '../../../../modele';
 import { nomDeNote } from '../../../composants/touches';
 import { cibleDe, verrouDe, type Cible } from '../../../ecrans/pas/verrous';
 import type { PasTenu } from '../../../etat/lieux.svelte';
-import type { GrilleDePiste } from '../../../lieux/composer/grille';
+import type { GrilleDePiste } from '../grille/lois/grille';
 
 /** Un verrou du pas : ce qu'il vise, et ce qu'il vaut sur ce pas. */
 export interface VerrouDuPas {

@@ -1,4 +1,4 @@
-// Les retouches du socle (S85), sans écran : la boucle dit la même chose que la grille, ses traits, sa loupe ; le degré
+// Les retouches du socle (S85), sans écran : les miniatures disent la même chose que la grille, leurs traits ; le degré
 // du lydien ; une note écoutée ne se garde pas ; une piste coupée se dit ; « abandonner » se retient tant que le départ
 // est là. Avec de vrais événements et le vrai moteur : essais/app/grille-retouches.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,12 +10,12 @@ import { Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { Prises } from '../../src/interface/etat/prises.svelte';
-import { loupeDuRouleau, miniatureDe, TOUR, traitsDe } from '../../src/interface/fenetre/boucle';
-import { degreDe, echelon, gammeDe } from '../../src/interface/fenetre/gamme';
-import { Lecture } from '../../src/interface/fenetre/lecture.svelte';
-import { Silences } from '../../src/interface/fenetre/silences';
-import { GrilleDePiste, HUIT } from '../../src/interface/lieux/composer/grille';
-import { Des } from '../../src/interface/lieux/composer/idees';
+import { miniatureDe, TOUR, traitsDe } from '../../src/interface/ecrans/morceau/boucle';
+import { degreDe, echelon, gammeDe } from '../../src/interface/ecrans/morceau/gamme';
+import { Lecture } from '../../src/interface/ecrans/morceau/lecture.svelte';
+import { Silences } from '../../src/interface/ecrans/morceau/silences';
+import { GrilleDePiste, HUIT } from '../../src/interface/modes/zones/grille/lois/grille';
+import { Des } from '../../src/interface/modes/zones/grille/lois/idees';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { appliquer, auMorceau, ecrireProjet, projetNeuf, type Projet } from '../../src/modele';
 import { FausseHorloge } from './horloge';
@@ -178,17 +178,6 @@ describe('les traits d’une miniature', () => {
       'M77.7 24.5h32.1a1.2 1 0 0 1 1.2 1v0a1.2 1 0 0 1 -1.2 1h-32.1a1.2 1 0 0 1 -1.2 -1v0a1.2 1 0 0 1 1.2 -1z',
     );
     expect(une(0.5, 5, 18)).toMatch(/^M22 14h0a0\.5 0\.8 /);
-  });
-});
-
-describe('la loupe', () => {
-  it('une, deux ou quatre mesures : la fenêtre du rouleau, ramenée dans la boucle', () => {
-    expect(loupeDuRouleau(0, 4)).toEqual({ debut: 0, mesures: 4 });
-    expect(loupeDuRouleau(2 * MESURE, 2)).toEqual({ debut: 2, mesures: 2 });
-    expect(loupeDuRouleau(3 * MESURE, 1)).toEqual({ debut: 3, mesures: 1 });
-    // La progression et les motifs peuvent dépasser quatre mesures : la sixième est la deuxième de la boucle.
-    expect(loupeDuRouleau(5 * MESURE, 1)).toEqual({ debut: 1, mesures: 1 });
-    expect(loupeDuRouleau(4 * MESURE, 4)).toEqual({ debut: 0, mesures: 4 });
   });
 });
 

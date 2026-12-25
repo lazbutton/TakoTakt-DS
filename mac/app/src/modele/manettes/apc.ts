@@ -1,11 +1,8 @@
 // L'APC mini mk2 : quel message est quel bouton, comment l'allumer. Les faits et leurs sources, et ce qui reste à
 // vérifier à la main : mac/contrats/MANETTES.md. Un numéro faux se corrige ici, nulle part ailleurs.
-import { valeurDe } from '../projet';
-import { noteDuPad, tonaliteDe } from './gamme';
 import { plusProche } from './palette';
 import { CYAN, KICK, TEINTES_COLONNES } from './teintes';
-import type { Commande, Etat, Image, Lumiere, Message, Octets, Reglages } from './types';
-import { adresseDeScene, caseDuPad, nbScenes, noteDeLaCase, vueApc, type VueApc } from './vues';
+import type { Commande, Message, Octets } from './types';
 
 export const PADS = 64;
 const BAS = 0x64;
@@ -59,8 +56,6 @@ const TEINTES_FORCEES: Readonly<Record<string, number>> = { [CYAN]: 36, [KICK]: 
 export const TEINTES_APC: readonly number[] = TEINTES_COLONNES.map((t) => TEINTES_FORCEES[t] ?? plusProche(t));
 export const BLANC_APC = 3;
 
-const BOUTON = { eteint: 0, allume: 1, clignote: 2 } as const;
-
 /** Les lumières fixes d'un pad, en pour cent, dans l'ordre des canaux qui les choisissent. */
 const NIVEAUX = [10, 25, 50, 65, 75, 90, 100];
 
@@ -75,53 +70,6 @@ export function niveau(force: number, lumiere: number): number {
     if (Math.abs((NIVEAUX[k] ?? 0) - vise) < Math.abs((NIVEAUX[mieux] ?? 0) - vise)) mieux = k;
   }
   return mieux;
-}
-
-/** Un pad allumé : sa teinte dans la palette, sa force de 0 à 1 ; null : éteint. */
-type Pad = readonly [teinte: number, force: number] | null;
-
-const TENUE = 0.42;
-const HORS_TONIQUE = 0.38;
-const AUTRE_SCENE = 0.5;
-
-function pad(n: number, v: VueApc, e: Etat, i: Image): Pad {
-  const teinte = TEINTES_APC[v.piste] ?? BLANC_APC;
-  const tenu = e.apc.tenus[`pad ${n}`];
-  if (v.quoi === 'notes') {
-    const muet = v.piste < 4 && noteDuPad(n, tonaliteDe(i.projet), e.apc.octave) === null;
-    if (muet) return null;
-    return tenu?.quoi === 'note' ? [BLANC_APC, 1] : [teinte, v.piste < 4 && n % 8 > 0 && n % 8 < 7 ? HORS_TONIQUE : 1];
-  }
-  if (v.quoi === 'scenes') {
-    const [scene, colonne] = [7 - Math.floor(n / 8), n % 8];
-    if (scene >= nbScenes(i.projet) || valeurDe(i.projet, adresseDeScene(scene, colonne)) === 0) return null;
-    return [TEINTES_APC[colonne] ?? BLANC_APC, scene === i.scene ? 1 : AUTRE_SCENE];
-  }
-  const c = caseDuPad(n, v, i);
-  if (c === null) return null;
-  if (tenu?.quoi === 'pas' && tenu.piste === v.piste && Math.floor(tenu.pas / 8) === v.page) return [BLANC_APC, 1];
-  const note = noteDeLaCase(i, v.piste, c.pas, c.rangee);
-  return note === undefined ? null : [teinte, note.pas === c.pas ? note.force : TENUE];
-}
-
-/** Toutes les lumières de l'APC : les 64 pads, les huit boutons du bas, les huit de droite, toujours dans cet ordre. */
-export function lumieresApc(e: Etat, i: Image, r: Reglages): Lumiere[] {
-  const v = vueApc(e, i, r);
-  const l: Lumiere[] = [];
-  for (let n = 0; n < PADS; n++) {
-    const p = pad(n, v, e, i);
-    l.push({ cle: `pad ${n}`, octets: p === null ? [0x90, n, 0] : [0x90 | niveau(p[1], r.lumiere), n, p[0]] });
-  }
-  for (let k = 0; k < 8; k++) {
-    l.push({ cle: `bas ${k}`, octets: [0x90, BAS + k, k === v.colonne ? BOUTON.allume : BOUTON.eteint] });
-  }
-  for (let k = 0; k < 8; k++) {
-    let b: number = BOUTON.eteint;
-    if (v.quoi === 'pas' && k === v.page) b = BOUTON.allume;
-    if (v.quoi === 'scenes') b = k === i.scene ? BOUTON.allume : k === i.demandee ? BOUTON.clignote : BOUTON.eteint;
-    l.push({ cle: `droite ${k}`, octets: [0x90, DROITE + k, b] });
-  }
-  return l;
 }
 
 /** Tout éteindre, avant de laisser l'appareil. */

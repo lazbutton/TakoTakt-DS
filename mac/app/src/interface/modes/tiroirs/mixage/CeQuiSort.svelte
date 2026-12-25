@@ -1,14 +1,14 @@
 <script lang="ts">
   // Ce qui sort, tel que le moteur le mesure : l'intensité et sa courbe, la crête, ce que retient le limiteur, la largeur
-  // (lieux/mixer/Sortie.svelte, sans l'export, qui est dans la barre). Elle n'existe que le temps où le volet est ouvert :
+  // (modes/tiroirs/mixage/pieces/Sortie.svelte, sans l'export, qui est dans la barre). Elle n'existe que le temps où le volet est ouvert :
   // rien ne se lit ni ne se dessine sans elle.
   import { atelier } from '../../../etat/atelier.svelte';
   import { live } from '../../../etat/live.svelte';
   import { magasin } from '../../../etat/magasin.svelte';
   import { SILENCE } from '../../../etat/niveaux.svelte';
-  import { chemins, hauteurDe, points, REFERENCE } from '../../../lieux/mixer/courbe';
-  import { largeurDe } from '../../../lieux/mixer/largeur';
-  import { trace } from '../../../lieux/mixer/trace.svelte';
+  import { chemins, hauteurDe, points, REFERENCE } from './pieces/courbe';
+  import { largeurDe } from './pieces/largeur';
+  import { trace } from './pieces/trace.svelte';
   import { COMPO_SORTIES } from '../../../textes/compo-sorties';
   import { MIXER } from '../../../textes/mixer';
   import { Recente } from './recente.svelte';

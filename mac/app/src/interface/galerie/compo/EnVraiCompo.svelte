@@ -1,7 +1,7 @@
 <script lang="ts">
   // La fenêtre à deux modes devant un faux moteur, avec le morceau des planches de Compo (morceau.ts), dans l'état
   // que déclare une vue (vue.ts) : pour la comparer à sa planche, ou la manier dans un essai. Le frère
-  // d'EnVraiGrille.svelte, qui pose la fenêtre d'aujourd'hui.
+  // d'EnVraiGrille.svelte, qui la pose pour les planches des feuilles.
   import { auMorceau, BATTERIE } from '../../../modele';
   import type { MessageDuMoteur } from '../../../pont/api';
   import { lireUsine } from '../../ecrans/sonotheque/sources';
@@ -53,7 +53,6 @@
     atelier.regler(auMorceau('morceau.swing'), 51);
 
     const { etat = {}, poser: finir } = vue;
-    modes.fenetre = 'modes';
     modes.aller(etat.mode ?? 'compo');
     modes.fermerTiroir();
     modes.voirMesures(etat.voir ?? null);
@@ -63,7 +62,7 @@
     if (etat.accord !== undefined) lieux.choisirAccord(etat.accord);
     lieux.regarder(etat.mesure ?? 0);
     lieux.pasTenu = etat.pasTenu ?? null;
-    lieux.manettes = { apc: false, minilab: false, bcr: false, lies: true, reperes: false, ...etat.manettes };
+    lieux.manettes = { apc: false, minilab: false, bcr: false, reperes: false, ...etat.manettes };
     if (etat.tiroir !== undefined) modes.ouvrirTiroir(etat.tiroir);
     if (etat.feuille !== undefined) lieux.ouvrir(etat.feuille);
     await souffler();

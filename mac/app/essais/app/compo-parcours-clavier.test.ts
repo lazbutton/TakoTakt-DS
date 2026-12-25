@@ -283,7 +283,7 @@ describe('dans l’app, avec le vrai moteur', () => {
 
     // Le son : une macro, le suivant ; Sculpter se déplie, une page, Échap rend le focus.
     await partie(c, 'son');
-    await vers(c, FENETRE.dock.macro(1, 'Macro 1'));
+    await vers(c, FENETRE.dock.macro(1, 'Brillance'));
     await c.frapper('PageUp');
     await entrer(c, FENETRE.dock.changer);
     await c.feuille('sons-complet');

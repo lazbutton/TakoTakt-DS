@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
 
-import type { PlancheGrille } from '../../src/interface/fenetre/vues.ts';
+import type { PlancheGrille } from '../../src/interface/galerie/grille/types.ts';
 import type { PlancheCompo } from '../../src/interface/modes/vues.ts';
 
 /** Le dossier des photos de référence. */
@@ -33,7 +33,7 @@ export const PLANCHES = [
 ] as const;
 export type Planche = (typeof PLANCHES)[number];
 /** Le second jeu : les 29 planches de la nouvelle interface, dans mac/maquettes/grille/. Elles se nomment
- * « grille/Main » ; leurs noms : PLANCHES_GRILLE de src/interface/fenetre/vues.ts. */
+ * « grille/Main » ; leurs noms : PLANCHES_GRILLE de src/interface/galerie/grille/types.ts. */
 export type { PlancheGrille };
 /** Le troisième : les 17 planches de la fenêtre à deux modes, dans mac/maquettes/compo/. Elles se nomment
  * « compo/Compo » ; leurs noms, et la taille de fenêtre où chacune se photographie (1440 × 900, 1920 × 1080 ou

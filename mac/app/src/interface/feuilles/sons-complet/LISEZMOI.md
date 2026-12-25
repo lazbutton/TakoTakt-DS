@@ -1,6 +1,6 @@
 # La feuille des sons, en grand
 
-`grille/SonsComplet` : ce qu'ouvrent « Changer » (dock), le dé et « Croiser » (Sculpter) en mode complet (`lieux.ouvrirSons`). Les familles et les caractères, les tuiles, la carte des sons, Varier et Croiser sur le même écran. Elle prend toute la place sous la barre, qui reste entière : la boucle se lance et s'arrête d'ici. La petite feuille (mode simple) est `feuilles/sons/`.
+`grille/SonsComplet` : ce qu'ouvrent « Changer » et « Varier » de la zone du son, et « Croiser » du son en grand (`lieux.ouvrir('sons-complet')`). Les familles et les caractères, les tuiles, la carte des sons, Varier et Croiser sur le même écran. Elle prend toute la place sous la barre, qui reste entière : la boucle se lance et s'arrête d'ici. La petite feuille est `feuilles/sons/`.
 
 - **Écouter n'écrit rien** dans le projet. **Fermer** et Échap rendent le son d'avant. **Choisir** (ou Entrée, ou deux clics sur la carte, un pad ou une tuile) charge ce qu'on écoute : une seule annulation.
 - **Varier, Croiser et « Garder dans mes sons »** sont ceux de la Sonothèque : mêmes coins, même graine, même écart, mêmes parts gardées (celles que l'écran Sonothèque a réglées), même « Mes sons ».

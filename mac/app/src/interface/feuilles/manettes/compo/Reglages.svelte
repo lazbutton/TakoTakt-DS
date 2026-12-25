@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Réglages dans la fenêtre à deux modes : ceux d'aujourd'hui (../Reglages.svelte) sans « Les pads suivent l'écran » ni
-  // « Liés » : ses rôles n'ont pas ces choix (les pads suivent toujours l'écran, une seule piste est choisie pour tous).
+  // Réglages : pas de « Les pads suivent l'écran » ni de « Liés », les rôles n'ont pas ces choix (les pads suivent
+  // toujours l'écran, une seule piste est choisie pour tous).
   // Tout est gardé par les contrôleurs de l'app (etat/manettes.svelte.ts).
   import { Icone, Segments, Voyant, type NomIcone } from '../../../composants/grille';
   import type { NomAppareil } from '../../../../modele/manettes';

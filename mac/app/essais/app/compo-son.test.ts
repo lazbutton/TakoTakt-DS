@@ -424,8 +424,6 @@ describe('avec le vrai moteur', () => {
       valeur: 16,
     }).projet;
     const avant = await ouvrirLaGrille('compo-son-un-pas', { projet: { ...court, ecran: { piste: BATTERIE } } });
-    await avant.app.demander({ faire: 'menu', id: 'fenetre' });
-    await avant.attendre('la fenêtre à deux modes', `document.querySelector('.fenetre.modes') !== null`);
     const p = enCompo(avant);
     await p.attendre('la zone du son', existe(LE_MOTIF));
     const clic = (selecteur: string): Promise<unknown> => p.app.page(`document.querySelector(${s(selecteur)}).click()`);
@@ -454,8 +452,6 @@ describe('avec le vrai moteur', () => {
       const avant = await ouvrirLaGrille(`compo-son-pistes-${piste}`, {
         projet: { ...morceau(), ecran: { piste } },
       });
-      await avant.app.demander({ faire: 'menu', id: 'fenetre' });
-      await avant.attendre('la fenêtre à deux modes', `document.querySelector('.fenetre.modes') !== null`);
       const p = enCompo(avant);
       await p.attendre('la zone du son', existe(LE_MOTIF));
       // Chaque réglette et chaque molette d'un cran, chaque choix.

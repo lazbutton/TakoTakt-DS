@@ -7,8 +7,8 @@
   import { lieux } from '../../../etat/lieux.svelte';
   import { modes } from '../../../etat/modes.svelte';
   import { nomDuSon } from '../../../etat/vues';
-  import { miniatureDe, TOUR } from '../../../fenetre/boucle';
-  import { lecture } from '../../../fenetre/lecture.svelte';
+  import { miniatureDe, TOUR } from '../../../ecrans/morceau/boucle';
+  import { lecture } from '../../../ecrans/morceau/lecture.svelte';
   import { CADRE } from '../../../textes/cadre';
   import { COMPO_PISTES as T } from '../../../textes/compo-pistes';
   import { MODES_TEXTES } from '../../../textes/modes';

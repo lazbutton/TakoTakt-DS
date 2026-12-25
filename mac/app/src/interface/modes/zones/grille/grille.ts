@@ -1,4 +1,4 @@
-// La grille de Compo, sans écran : celle de Composer (GrilleDePiste, lieux/composer/grille.ts), à qui il ne manquait
+// La grille de Compo, sans écran : celle de Composer (GrilleDePiste, modes/zones/grille/lois/grille.ts), à qui il ne manquait
 // que trois choses. Une mélodie y a autant de rangées qu'on lui en donne : une ou deux octaves de la gamme, ou toutes
 // les notes entre les mêmes bornes. Plusieurs mesures s'y montrent côte à côte. Et chaque colonne sait si elle redit
 // une mesure du motif. Tout le reste (la batterie, la basse, les accords, l'arpège, ce que joue un pas) est à elle.
@@ -9,16 +9,9 @@ import { estUnKit, valeurParmi, type Pas, type Projet } from '../../../../modele
 import { MESURE, Partition, type AccordPose } from '../../../ecrans/pas/partition';
 import { MESURES } from '../../../etat/lieux.svelte';
 import { nomDeNote } from '../../../composants/touches';
-import { forceDe } from '../../../fenetre/force';
-import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../../fenetre/gamme';
-import {
-  GrilleDePiste,
-  lettresDe,
-  type Bord,
-  type Cellule,
-  type MesureDeGrille,
-  type Rangee,
-} from '../../../lieux/composer/grille';
+import { forceDe } from '../../../ecrans/morceau/force';
+import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../../ecrans/morceau/gamme';
+import { GrilleDePiste, lettresDe, type Bord, type Cellule, type MesureDeGrille, type Rangee } from './lois/grille';
 
 /** Une octave de la gamme a sept échelons ; sa grille en montre huit, d'une tonique à l'autre. */
 export const OCTAVE = 7;

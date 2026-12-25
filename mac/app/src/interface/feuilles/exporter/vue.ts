@@ -1,15 +1,22 @@
-// La feuille Exporter contre grille/Exporter.png : le morceau des maquettes, à Jouer, le morceau entier choisi. Les
-// zones sont celles de la feuille, centrée sous la barre (560 de large, de y = 249 à 704) ; derrière, c'est Jouer.
-import type { VueGrille } from '../../fenetre/vues';
+// La feuille Exporter contre grille/Exporter.png : le morceau des maquettes, le morceau entier choisi. Les
+// zones sont celles de la feuille, centrée sous la barre (560 de large, de y = 249 à 704).
+import type { VueGrille } from '../../galerie/grille/types';
 
 export const VUES: readonly VueGrille[] = [
   {
     nom: 'Exporter',
     planche: 'grille/Exporter',
-    etat: { lieu: 'jouer', feuille: 'exporter' },
+    etat: { feuille: 'exporter' },
     zones: {
       'l’en-tête': { x: 450, y: 258, largeur: 540, hauteur: 44 },
-      'le bord gauche': { x: 436, y: 262, largeur: 22, hauteur: 432 },
+      'le bord gauche': {
+        x: 436,
+        y: 262,
+        largeur: 22,
+        hauteur: 432,
+        permis: 0.04,
+        raison: 'derrière la feuille passe la fenêtre à deux modes ; la planche y montre Jouer, qui n’existe plus',
+      },
       'le morceau entier': { x: 458, y: 307, largeur: 524, hauteur: 66 },
       'la boucle': { x: 458, y: 379, largeur: 524, hauteur: 66 },
       'les pistes, une par fichier': {

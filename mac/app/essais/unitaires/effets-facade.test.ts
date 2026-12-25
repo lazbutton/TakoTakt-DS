@@ -2,7 +2,7 @@
 // chacun, huit cases chacun, et chacun de leurs réglages s'atteint.
 import { describe, expect, it } from 'vitest';
 
-import { dessiner, SORTES_DESSINEES } from '../../src/interface/lieux/sculpter/pages/effets/dessins';
+import { dessiner, SORTES_DESSINEES } from '../../src/interface/modes/tiroirs/son/sculpter/pages/effets/dessins';
 import {
   basculesHorsFacade,
   casesDeFacade,
@@ -10,7 +10,7 @@ import {
   FAMILLES,
   inatteignables,
   moduleDe,
-} from '../../src/interface/lieux/sculpter/pages/effets/facade';
+} from '../../src/interface/modes/tiroirs/son/sculpter/pages/effets/facade';
 import { reglage, versNorme, type IdReglage, type Module } from '../../src/gen/registre';
 
 const prefixe = (m: Module): string => m.instances[0]?.prefixe ?? m.module;

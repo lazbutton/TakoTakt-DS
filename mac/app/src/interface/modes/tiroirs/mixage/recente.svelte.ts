@@ -1,11 +1,11 @@
 // L'intensité de la dernière minute, pour la courbe du général quand c'est la boucle qui joue : la courbe de Mixer
-// (lieux/mixer/trace.svelte.ts) se range le long du morceau, et la boucle n'y avance pas. Elle n'écoute que le temps où
+// (modes/tiroirs/mixage/pieces/trace.svelte.ts) se range le long du morceau, et la boucle n'y avance pas. Elle n'écoute que le temps où
 // le volet est ouvert.
 //   const recente = new Recente(); $effect(() => recente.ecouter());
 import type { MessageDuMoteur } from '../../../../pont/api';
 import { atelier } from '../../../etat/atelier.svelte';
 import { SILENCE } from '../../../etat/niveaux.svelte';
-import { CASES } from '../../../lieux/mixer/courbe';
+import { CASES } from './pieces/courbe';
 import { ajouterALaMinute, NIVEAUX_PAR_CASE } from './mesures';
 
 const VIDE: readonly (number | null)[] = Array.from({ length: CASES }, () => null);

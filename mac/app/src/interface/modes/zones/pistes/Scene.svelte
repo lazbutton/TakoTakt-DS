@@ -4,7 +4,7 @@
   import { Icone, Menu } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { magasin } from '../../../etat/magasin.svelte';
-  import { nombreDeScenes, nomDeScene } from '../../../lieux/jouer/gestes';
+  import { nombreDeScenes, nomDeScene } from '../scenes/matrice/gestes';
   import { COMPO_PISTES as T } from '../../../textes/compo-pistes';
 
   let bouton: HTMLElement | undefined = $state();

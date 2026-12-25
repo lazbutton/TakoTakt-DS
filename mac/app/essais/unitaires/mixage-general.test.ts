@@ -1,8 +1,8 @@
 // Les spectres du Mixage : ceux du moteur tombent sous la courbe de l'égaliseur, à la même fréquence.
 import { expect, it } from 'vitest';
 
-import { frequenceDuPoint } from '../../src/interface/lieux/mixer/egaliseur';
-import { couchesDuGeneral, dansLAxe } from '../../src/interface/lieux/mixer/general';
+import { frequenceDuPoint } from '../../src/interface/modes/tiroirs/mixage/pieces/egaliseur';
+import { couchesDuGeneral, dansLAxe } from '../../src/interface/modes/tiroirs/mixage/pieces/general';
 import { SPECTRE } from '../../src/interface/etat/regards.svelte';
 
 it('une bande du moteur se dessine à la fréquence qu’elle dit, à moins d’un douzième d’octave', () => {

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // La nouvelle fenêtre devant un faux moteur, avec le morceau des maquettes (morceau.ts), dans l'état que déclare
-  // une vue (vue.ts) : pour la comparer à sa planche. Le frère d'EnVrai.svelte, qui pose l'ancien cadre.
+  // La fenêtre devant un faux moteur, avec le morceau des planches de la grille (morceau.ts), dans l'état que déclare
+  // une vue (vue.ts) : pour comparer une feuille à sa planche. Le frère de compo/EnVraiCompo.svelte.
   import { auMorceau } from '../../../modele';
   import type { MessageDuMoteur } from '../../../pont/api';
   import { lireUsine } from '../../ecrans/sonotheque/sources';
@@ -10,15 +10,12 @@
   import { lieux } from '../../etat/lieux.svelte';
   import { magasin } from '../../etat/magasin.svelte';
   import { modes } from '../../etat/modes.svelte';
-  import Fenetre from '../../fenetre/Fenetre.svelte';
-  import type { VueGrille } from '../../fenetre/vues';
+  import Fenetre from '../../modes/Fenetre.svelte';
+  import type { VueGrille } from './types';
   import '../etat.svelte';
   import { morceauDesMaquettes, SONS_DU_MORCEAU, type SonsDuMorceau } from './morceau';
 
   let { vue }: { vue: VueGrille } = $props();
-
-  // Celle des quatre lieux : les contrôleurs y ont les rôles d'avant, et leurs pages aussi.
-  modes.fenetre = 'lieux';
 
   const pont = new FauxPont();
   window.galerie.dire = (lot) => pont.dire(lot);
@@ -54,13 +51,13 @@
     atelier.regler(auMorceau('morceau.swing'), 51);
 
     const { etat = {}, poser: finir } = vue;
-    lieux.choisirMode(etat.mode ?? 'simple');
-    lieux.aller(etat.lieu ?? 'composer');
+    lieux.fermer();
     if (etat.piste !== undefined) lieux.choisirPiste(etat.piste);
     if (etat.accord !== undefined) lieux.choisirAccord(etat.accord);
     lieux.regarder(etat.mesure ?? 0);
     lieux.pasTenu = etat.pasTenu ?? null;
-    lieux.manettes = { apc: false, minilab: false, bcr: false, lies: true, reperes: false, ...etat.manettes };
+    lieux.manettes = { apc: false, minilab: false, bcr: false, reperes: false, ...etat.manettes };
+    if (etat.tiroir !== undefined) modes.ouvrirTiroir(etat.tiroir);
     if (etat.feuille !== undefined) lieux.ouvrir(etat.feuille);
     await souffler();
     const lecture = etat.lecture === undefined ? 8 : etat.lecture;

@@ -6,7 +6,7 @@
 // essai ceux qu'il lit sur le disque.
 //
 // Ce qu'il n'a pas encore : les chaînes d'effets des planches (« effets »), que pose la vue du mixage (S107), comme
-// celle du Mixer d'aujourd'hui.
+// celles de la planche du mixage.
 import donnees from '../../../../../maquettes/compo/donnees.json';
 import type { IdReglage } from '../../../gen/registre';
 import {
@@ -18,8 +18,8 @@ import {
   type Operation,
   type Projet,
 } from '../../../modele';
-import { velociteDe } from '../../fenetre/force';
-import { gammeDe } from '../../fenetre/gamme';
+import { velociteDe } from '../../ecrans/morceau/force';
+import { gammeDe } from '../../ecrans/morceau/gamme';
 import { morceauDesMaquettes, SONS_DU_MORCEAU as SONS_DES_CINQ } from '../grille/morceau';
 
 /** Le son de la sixième : celui dont les macros portent les noms de la planche (la version poussée en a deux autres). */

@@ -39,8 +39,8 @@ const rayon = (r: string): string => `${FEUILLE} [data-rayon="${r}"]`;
 const variation = (n: number): string => `${FEUILLE} [data-variation="${n}"]`;
 /** Le nom du son que la feuille en grand montre en haut : celui qu'on écoute, sinon celui de la piste. */
 const REGARDE = `${q(`${FEUILLE} .son .nom`)}?.textContent`;
-/** Le nom au dock : une variation ou un croisement qu'on écoute s'y dit (la feuille, elle, garde son départ). */
-const AU_DOCK = (piste: string): string => `${q(`[aria-label=${s(FENETRE.dock.nom(piste))}] .nom`)}?.textContent`;
+/** Le nom à la zone du son : une variation ou un croisement qu'on écoute s'y dit (la feuille, elle, garde son départ). */
+const AU_SON = `${q('section[data-zone="son"] .nom')}?.textContent.trim()`;
 const auBas = (nom: string): string =>
   `[...document.querySelectorAll('${FEUILLE} button')].find((b) => b.innerText.trim() === ${s(nom)})`;
 const ANNULABLE = `!${q(`header [aria-label=${s(CADRE.barre.annuler)}]`)}.disabled`;
@@ -54,7 +54,7 @@ async function quitterLeDepart(g: Grille): Promise<void> {
   await g.touche('Escape', {}, FEUILLE);
   await g.attendre('le départ fermé', `${q(FEUILLE)} === null`);
 }
-/** « Changer » du dock, sur la piste choisie. */
+/** « Changer » de la zone du son, sur la piste choisie. */
 async function changer(g: Grille): Promise<void> {
   await g.toucher(FENETRE.dock.changer);
   await g.attendre('la feuille des sons', `document.activeElement === ${q(CHAMP)}`);
@@ -167,8 +167,8 @@ describe('dans l’app construite', () => {
     await g.annuler();
     expect((await ecrit(g)).sansLaVue).toEqual(avant.sansLaVue);
 
-    // Le suivant du dock : un autre son.
-    const nom = `${q(`[aria-label=${s(FENETRE.dock.nom('Arpège'))}] .nom`)}.textContent`;
+    // Le suivant de la zone du son : un autre son.
+    const nom = AU_SON;
     const la = await g.app.page<string>(nom);
     await g.toucher(CADRE.onglets.suivant);
     await g.attendre('le son voisin', `${nom} !== ${s(la)}`);
@@ -178,7 +178,6 @@ describe('dans l’app construite', () => {
   it('Varier : les mêmes huit pour la même graine ; écouter n’écrit rien, choisir écrit la variation', async () => {
     const g = await ouvrir('sono-varier');
     await quitterLeDepart(g);
-    await g.mode('complet');
     await g.choisir(ACCORDS);
     const avant = await ecrit(g);
     const vues = async (nom: string, id: string): Promise<string[]> => {
@@ -196,7 +195,7 @@ describe('dans l’app construite', () => {
     expect(await vues('Brume', 'nappes/brume')).toEqual(brume);
 
     await cliquer(g, variation(3));
-    await g.attendre('la variation 3', `${AU_DOCK('Accords')} === ${s(T.varier.variationDe('Brume', 3))}`);
+    await g.attendre('la variation 3', `${AU_SON} === ${s(T.varier.variationDe('Brume', 3))}`);
     expect((await ecrit(g)).sansLaVue).toEqual(avant.sansLaVue);
     await g.photo('varier');
     // Écouter une variation n'en change pas le départ : les huit restent.
@@ -210,21 +209,21 @@ describe('dans l’app construite', () => {
     expect(await variations(g)).not.toEqual(brume);
 
     await cliquer(g, variation(3));
-    await g.attendre('la variation 3', `${AU_DOCK('Accords')} === ${s(T.varier.variationDe('Brume', 3))}`);
+    await g.attendre('la variation 3', `${AU_SON} === ${s(T.varier.variationDe('Brume', 3))}`);
     await choisir(g);
     const charge = lireProjet((await ecrit(g)).texte);
     expect(charge.pistes[ACCORDS]?.son.origine).toBe('nappes/brume');
     // La piste prend le nom de la variation, dans le projet aussi, et n'est « modifié » qu'une fois retouchée.
     const nom = T.varier.variationDe('Brume', 3);
     expect(charge.pistes[ACCORDS]?.son.nom).toBe(nom);
-    const duDock = AU_DOCK('Accords');
-    await g.attendre('le nom au dock', `${duDock} === ${s(nom)}`);
+    const auSon = AU_SON;
+    await g.attendre('le nom à la zone du son', `${auSon} === ${s(nom)}`);
     await g.photo('variation-chargee');
     // Une variation de la variation dit encore de quel son elle vient.
     await changer(g);
     await variations(g);
     await cliquer(g, variation(5));
-    await g.attendre('la variation 5', `${AU_DOCK('Accords')} === ${s(T.varier.variationDe('Brume', 5))}`);
+    await g.attendre('la variation 5', `${AU_SON} === ${s(T.varier.variationDe('Brume', 5))}`);
     await g.touche('Escape');
     await fermee(g);
     /** Le titre du son à Sculpter : il dit quand on s'en est écarté. */
@@ -232,7 +231,7 @@ describe('dans l’app construite', () => {
     await g.lieu('sculpter');
     await g.attendre('le son en tête', `${titre} !== null`);
     expect(await g.app.page(`${titre}.title`)).toBe(nom);
-    await g.lieu('composer', 'composer-complet');
+    await g.lieu('composer');
     await g.regler('macro.valeur', 'ArrowUp', 'ArrowUp');
     await g.lieu('sculpter');
     await g.attendre('modifié', `${titre}?.title === ${s(`${nom}, ${SCULPTER.tete.modifie}`)}`);
@@ -242,7 +241,6 @@ describe('dans l’app construite', () => {
   it('Croiser : un coin rend son son ; en glissant, le mélange attend l’image', async () => {
     const g = await ouvrir('sono-croiser');
     await quitterLeDepart(g);
-    await g.mode('complet');
     await g.choisir(ACCORDS);
     await changer(g);
     await cliquer(g, rayon('tous'));
@@ -252,7 +250,7 @@ describe('dans l’app construite', () => {
     const charge = await ecrit(g);
 
     // Le coin haut gauche est celui du départ : le son de la piste, ici tel que Brume l'écrit.
-    const croisement = `${AU_DOCK('Accords')} === ${s(T.croiser.croisement)}`;
+    const croisement = `${AU_SON} === ${s(T.croiser.croisement)}`;
     await changer(g);
     await ecouter(g, 'brume', 'nappes/brume');
     await auCoin(g, 'ArrowLeft', 'ArrowUp');
@@ -287,28 +285,27 @@ describe('dans l’app construite', () => {
   it('la batterie : des kits, leurs voisins, leurs variations, et rien qu’on ne puisse croiser', async () => {
     const g = await ouvrir('sono-kits');
     await quitterLeDepart(g);
-    await g.mode('complet');
     await g.choisir(BATTERIE);
     const [premier, second] = KITS;
     if (premier === undefined || second === undefined) throw new Error('il faut deux kits');
     const idDe = (nom: string): string => INDEX.find((x) => x.famille === 'kits' && x.nom === nom)?.id ?? '';
-    const duDock = AU_DOCK('Batterie');
+    const auSon = AU_SON;
     const origine = async (): Promise<string | undefined> =>
       lireProjet((await ecrit(g)).texte).pistes[BATTERIE]?.son.origine;
     await changer(g);
     await g.attendre('les kits', `${tuiles}.length === ${KITS.length}`);
     await cliquer(g, tuile(idDe(premier.nom)), 2);
     await fermee(g);
-    await g.attendre(premier.nom, `${duDock} === ${s(premier.nom)}`);
+    await g.attendre(premier.nom, `${auSon} === ${s(premier.nom)}`);
     expect(await origine()).toBe(idDe(premier.nom));
     await g.toucher(CADRE.onglets.suivant);
-    await g.attendre(second.nom, `${duDock} === ${s(second.nom)}`);
+    await g.attendre(second.nom, `${auSon} === ${s(second.nom)}`);
     expect(await origine()).toBe(idDe(second.nom));
 
     await changer(g);
     expect(new Set(await variations(g)).size).toBeGreaterThan(1);
     await cliquer(g, variation(2));
-    await g.attendre('la variation 2', `${AU_DOCK('Batterie')} === ${s(T.varier.variationDe(second.nom, 2))}`);
+    await g.attendre('la variation 2', `${AU_SON} === ${s(T.varier.variationDe(second.nom, 2))}`);
     // Les quatre coins sont des kits, et le point les mêle.
     const coins = await g.app.page<string[]>(
       `[...document.querySelectorAll('${FEUILLE} [data-coin] .nom')].map((t) => t.textContent.trim())`,
@@ -321,7 +318,7 @@ describe('dans l’app construite', () => {
         coin,
       ).toBe(true);
     await auCoin(g, 'ArrowRight', 'ArrowDown');
-    await g.attendre('le croisement', `${AU_DOCK('Batterie')} === ${s(T.croiser.croisement)}`);
+    await g.attendre('le croisement', `${AU_SON} === ${s(T.croiser.croisement)}`);
     await g.photo('batterie');
     await choisir(g);
     await g.sansReproche();
@@ -350,7 +347,6 @@ describe('dans l’app construite', () => {
     const compte = `${q(`${rayon('miens')} .compte`)}?.innerText`;
     const sonsDe = async (g: Grille): Promise<void> => {
       await quitterLeDepart(g);
-      await g.mode('complet');
       await g.choisir(ACCORDS);
       await changer(g);
     };

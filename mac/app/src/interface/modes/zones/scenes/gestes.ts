@@ -5,8 +5,8 @@
 import { FUTS } from '../../../../gen/registre';
 import { auMorceau, BATTERIE, reglageDeScene, type Adresse, type Operation } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
-import { nombreDeScenes } from '../../../lieux/jouer/gestes';
-import type { Colonne } from '../../../lieux/jouer/colonnes';
+import { nombreDeScenes } from './matrice/gestes';
+import type { Colonne } from './matrice/colonnes';
 
 const existe = (scene: number): boolean => Number.isInteger(scene) && scene >= 0 && scene < nombreDeScenes();
 

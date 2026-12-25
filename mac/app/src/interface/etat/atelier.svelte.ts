@@ -326,7 +326,7 @@ export class Atelier {
   }
 
   /** La piste choisie vient de s'en aller : celle qui a pris sa place, ou la dernière. La première piste d'un projet qui
-   * n'en avait plus. Une tranche vide qu'on a choisie exprès (la fenêtre d'aujourd'hui en montre) le reste. */
+   * n'en avait plus. Une tranche vide qu'on a choisie exprès (la bande en montre) le reste. */
   private garderUnePiste(avant: Projet): void {
     if (this.placeDe(this.piste) !== null) return;
     const place = avant.places.length === 0 ? 1 : placeDeLaTranche(avant, this.piste);

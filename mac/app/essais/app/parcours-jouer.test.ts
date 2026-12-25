@@ -11,6 +11,7 @@ import { CADRE } from '../../src/interface/textes/cadre';
 import { ROULEAU } from '../../src/interface/textes/composer-complet';
 import { EXPORTER } from '../../src/interface/textes/exporter';
 import { FENETRE } from '../../src/interface/textes/fenetre';
+import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
 import { JOUER } from '../../src/interface/textes/jouer';
 import { REGLAGES_GRILLE } from '../../src/interface/textes/reglages-grille';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
@@ -48,24 +49,20 @@ async function avance(p: Grille): Promise<void> {
 
 /** Lit le morceau, scène après scène : Jouer le mène, et il continue d'un lieu à l'autre. */
 async function lireLeMorceau(g: Grille): Promise<void> {
-  await g.lieu('jouer', (await g.ou()).mode === 'complet' ? 'jouer-complet' : 'jouer');
+  await g.lieu('jouer');
   await g.lire();
 }
 
 /** Sculpter la piste de ce nom. */
 async function sculpter(g: Grille, piste: string): Promise<void> {
-  if ((await g.ou()).mode !== 'complet') await g.mode('complet');
+  await g.lieu('composer');
+  await g.choisir(piste);
   await g.lieu('sculpter');
-  await g.app.page(`${q(`.sculpter .tete button[aria-label="${piste}"]`)}.click()`);
-  await g.attendre(
-    piste,
-    `${q(`.sculpter .tete button[aria-label="${piste}"]`)}.getAttribute('aria-pressed') === 'true'`,
-  );
 }
 
 /** La passe d'un côté à l'autre, par la tête de Sculpter : 0, la DS ; 1, l'Atelier. */
 async function cote(g: Grille, i: 0 | 1): Promise<void> {
-  const radios = `document.querySelectorAll('.sculpter .tete [role=radiogroup][aria-label=${s(CADRE.onglets.cote)}] [role=radio]')`;
+  const radios = `document.querySelectorAll('section[data-tiroir="son"] [role=radiogroup][aria-label=${s(CADRE.onglets.cote)}] [role=radio]')`;
   await g.app.page(`${radios}[${i}].click()`);
   await g.attendre(`le côté ${i}`, `${radios}[${i}].getAttribute('aria-checked') === 'true'`);
 }
@@ -84,7 +81,7 @@ describe('en jouant', () => {
     const p = await ouvrirLaGrille('muet-seule', { projet: projetFait(laDemo(), [regle(BASSE, 'piste.cote', 1)]) });
     await lireLeMorceau(p);
     for (const t of [ACCORDS, BASSE, ARPEGE, BATTERIE]) await p.sonne(t, 20);
-    const { couper, isoler } = JOUER.faders;
+    const { couper, seule: isoler } = COMPO_PISTES;
 
     // Les Accords, à la DS : coupés, puis seuls. Ils reviennent, et tout le reste se tait.
     await p.toucher(couper('Accords'));
@@ -145,14 +142,16 @@ describe('en jouant', () => {
     const p = await ouvrirLaGrille('note-verrou', {
       projet: projetNu(auMorceauDe('morceau.tempo', 170), ...sinus(MELODIE)),
     });
-    await p.mode('complet');
     await p.choisir(MELODIE);
     await p.lire();
     await p.releves(20);
     await p.tait(MELODIE);
 
     // Le premier pas, puis le neuvième.
-    const rouleau = `[aria-label="${ROULEAU.rouleau('Mélodie')}"]`;
+    // La grille, au clavier : elle part du premier pas.
+    const rouleau = 'section[data-zone="grille"] [role=application]';
+    // La première « Entrée » tient le premier pas, la seconde y pose la note.
+    await p.touche('Enter', {}, rouleau);
     await p.touche('Enter', {}, rouleau);
     await p.sonne(MELODIE, 1);
     for (let i = 0; i < 8; i++) await p.touche('ArrowRight', {}, rouleau);
@@ -169,7 +168,11 @@ describe('en jouant', () => {
     // Le neuvième verrouille son volume au plus bas : lui seul se tait.
     const option = (texte: string): string =>
       `[...document.querySelectorAll('[role=option]')].find((o) => o.textContent.trim() === ${s(texte)})`;
-    await p.app.page(`document.querySelector('.panneau button[aria-haspopup]').click()`);
+    // Le verrou se pose depuis « Tout régler », au-dessus du pas tenu.
+    await p.app.page(`document.querySelector('[data-tout-regler] button').click()`);
+    const tout = 'section[data-zone="son"] button[aria-haspopup=listbox]';
+    await p.attendre('« Verrouiller »', `${q(tout)} !== null`);
+    await p.app.page(`${q(tout)}.click()`);
     await p.attendre('les verrous', `document.querySelectorAll('[role=option]').length > 2`);
     const volume = 'Ampli, Volume de la voix';
     if (!(await p.app.page<boolean>(`${option(volume)} !== undefined`))) {
@@ -254,7 +257,7 @@ describe('en jouant', () => {
       expect(
         await p.app.page(`${q(`[aria-label=${s(JOUER.matrice.choisir(piste))}]`)}.classList.contains('muette')`),
       ).toBe(true);
-      expect(await p.app.page(`window.bouton(${s(JOUER.faders.couper(piste))}).getAttribute('aria-pressed')`)).toBe(
+      expect(await p.app.page(`window.bouton(${s(COMPO_PISTES.couper(piste))}).getAttribute('aria-pressed')`)).toBe(
         'false',
       );
     }
@@ -331,7 +334,7 @@ describe('en jouant', () => {
     await p.lieu('jouer');
     await menu('lire');
     await p.sonne(BATTERIE, 20);
-    await p.toucher(JOUER.faders.couper('Batterie'));
+    await p.toucher(COMPO_PISTES.couper('Batterie'));
     await p.tait(BATTERIE);
     await menu('annuler');
     await p.sonne(BATTERIE, 20);
@@ -359,7 +362,7 @@ describe('en jouant', () => {
     await avance(p);
     await p.sonne(BATTERIE, 20);
     // D'un lieu à l'autre, puis les réglages par-dessus : ça joue toujours.
-    for (const id of ['composer', 'sculpter', 'mixer', 'controleurs', 'reglages', 'jouer', 'mode']) {
+    for (const id of ['composer', 'sculpter', 'mixer', 'controleurs', 'reglages', 'jouer']) {
       await menu(id);
       await p.releves(3);
     }
@@ -380,13 +383,13 @@ describe('en jouant', () => {
 describe('des défauts à corriger', () => {
   // Le moteur ne redit pas ce qui joue (« jouent ») quand on coupe une piste sortie fermée (lien/moteur.cpp : seuls un
   // projet, une place ou une écoute le font) ; l'écran croit le dernier qu'il a reçu (etat/vues.ts, sEntendent).
-  it('à l’arrêt, sortie fermée, une piste coupée s’éteint dans la boucle', async () => {
+  it('à l’arrêt, sortie fermée, une piste coupée s’éteint dans la bande', async () => {
     const p = await ouvrirLaGrille('coupe-arret', { projet: laDemo() });
-    const tue = `document.querySelectorAll('.boucle .tete.piste')[${ARPEGE}].classList.contains('muette')`;
+    const tue = `document.querySelector('section [data-tranche="${ARPEGE}"] .nom b').classList.contains('eteinte')`;
     expect(await p.app.page(tue)).toBe(false);
-    await p.toucher(CADRE.pistes.couper('Arpège'));
+    await p.toucher(COMPO_PISTES.couper('Arpège'));
     await p.attendre('l’Arpège éteint', tue, 5000);
-    await p.toucher(CADRE.pistes.couper('Arpège'));
+    await p.toucher(COMPO_PISTES.couper('Arpège'));
     await p.attendre('l’Arpège rallumé', `!${tue}`, 5000);
   });
 });
@@ -401,7 +404,7 @@ describe('un fil, sous une note tenue', () => {
     await p.app.page(
       `[...document.querySelectorAll('.fil button, .fil [role=button]')].find((b) => window.nom(b).startsWith(${s(SCULPTER.fil.etages.mouvement)})).click()`,
     );
-    await p.attendre('Mouvement', `${q('.sculpter')}.dataset.page === 'mouvement'`);
+    await p.attendre('Mouvement', `${q('.sculpter.grand')}.dataset.page === 'mouvement'`);
     await p.app.page(`window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA', key: 'a', bubbles: true }))`);
     await p.sonne(ACCORDS, 10);
     await p.releves(20);

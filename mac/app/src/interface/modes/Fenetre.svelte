@@ -2,8 +2,7 @@
   // La fenêtre à deux modes (fenetre2() d'outils/maquettes_compo.py) : la barre ; sous elle les zones du mode, chacune
   // à la place que dit la taille de la fenêtre (taille.ts) : la grille et le son côte à côte, les pistes dessous
   // (Compo) ; les scènes et le live, les mêmes pistes dessous (Live). Un tiroir se déplie par-dessus : ce qu'il
-  // recouvre s'assombrit et ne se touche plus, le reste vit. Les feuilles s'ouvrent comme dans la fenêtre
-  // d'aujourd'hui, devant leur voile ; les annonces et les touches du Mac sont les mêmes.
+  // recouvre s'assombrit et ne se touche plus, le reste vit. Les feuilles s'ouvrent devant leur voile.
   //
   // Une zone est zones/<nom>/Zone.svelte, un tiroir tiroirs/<nom>/Tiroir.svelte, une feuille
   // feuilles/<nom>/Feuille.svelte : ils se trouvent seuls. Le mode d'emploi : LISEZMOI.md.
@@ -16,12 +15,12 @@
   import { lieux } from '../etat/lieux.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { modes, type Mode } from '../etat/modes.svelte';
-  import { exporter, importer } from '../fenetre/actions';
-  import Annonces from '../fenetre/Annonces.svelte';
-  import { DO_DU_DEPART, futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../fenetre/clavierMac';
-  import { Silences } from '../fenetre/silences';
-  import { feuilleNommee, feuillePleine } from '../fenetre/trouver';
-  import Vide from '../fenetre/Vide.svelte';
+  import { exporter, importer } from './actions';
+  import Annonces from './Annonces.svelte';
+  import { DO_DU_DEPART, futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../ecrans/morceau/clavierMac';
+  import { Silences } from '../ecrans/morceau/silences';
+  import { feuilleNommee, feuillePleine } from './feuilles';
+  import Vide from './Vide.svelte';
   import { FENETRE } from '../textes/fenetre';
   import { MODES_TEXTES } from '../textes/modes';
   import Barre from './Barre.svelte';
@@ -51,7 +50,7 @@
   const Feuille = $derived(feuille === null ? undefined : feuilleNommee(feuille.nom));
   const pleine = $derived(feuille !== null && feuillePleine(feuille.nom));
 
-  // Ce que le menu de macOS demande de ce que cette fenêtre montre ; le reste : fenetre/commandes.ts. Le menu montre ce
+  // Ce que le menu de macOS demande de ce que cette fenêtre montre ; le reste : modes/commandes.ts. Le menu montre ce
   // qu'on lui demande : une feuille ouverte se referme.
   function toutFermer(): void {
     atelier.finirEssai();
@@ -102,9 +101,6 @@
           return true;
         case 'dupliquer':
           if (modes.mode === 'compo' && lieux.feuille === null && !modes.couverte('grille')) ecriture.dupliquer();
-          return true;
-        case 'mode':
-          modes.basculer();
           return true;
         default:
           return false;

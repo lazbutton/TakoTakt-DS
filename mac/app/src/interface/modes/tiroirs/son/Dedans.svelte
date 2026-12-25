@@ -1,18 +1,16 @@
 <script lang="ts">
-  // Ce que le tiroir a de la fenêtre d'aujourd'hui : le fil du son (ou du kit), la page ouverte, puis ce qui bouge et
-  // le clavier. C'est lieux/sculpter/Lieu.svelte, sans son en-tête, avec ce qu'il faut pour ce tiroir : la « Sortie » du
-  // fil mène au mixage de cette fenêtre, et Échap ne replie pas le tiroir quand il sert à autre chose.
+  // Le fil du son (ou du kit), la page ouverte, puis ce qui bouge et le clavier (sculpter/). La « Sortie » du fil mène
+  // au mixage, et Échap ne replie pas le tiroir quand il sert à autre chose.
   import { Carte } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
-  import { modes } from '../../../etat/modes.svelte';
   import { regarder } from '../../../etat/regarder.svelte';
-  import CeQuiBouge from '../../../lieux/sculpter/CeQuiBouge.svelte';
-  import Essayer from '../../../lieux/sculpter/Essayer.svelte';
-  import { sculpter } from '../../../lieux/sculpter/etat.svelte';
-  import Fil from '../../../lieux/sculpter/Fil.svelte';
-  import FilDuKit from '../../../lieux/sculpter/FilDuKit.svelte';
-  import { nomDeSource } from '../../../lieux/sculpter/noms';
-  import { pageNommee } from '../../../lieux/sculpter/pages';
+  import CeQuiBouge from './sculpter/CeQuiBouge.svelte';
+  import Essayer from './sculpter/Essayer.svelte';
+  import { sculpter } from './sculpter/etat.svelte';
+  import Fil from './sculpter/Fil.svelte';
+  import FilDuKit from './sculpter/FilDuKit.svelte';
+  import { nomDeSource } from './sculpter/noms';
+  import { pageNommee } from './sculpter/pages';
   import { SCULPTER } from '../../../textes/sculpter';
   import { macros, toucheSous } from '../../zones/son/macros.svelte';
   import { FENETRE_BASSE, hauteurDe } from './hauteurs';
@@ -70,15 +68,6 @@
     e.preventDefault();
     macros.ouvrir(t.rang);
   }
-
-  /** « Sortie » mène au mixage : ici, à celui de cette fenêtre (le fil parle au lieu d'aujourd'hui). */
-  function versLeMixage(e: MouseEvent): void {
-    if (!(e.target instanceof Element) || e.target.closest(`button[aria-label="${SCULPTER.fil.mixer}"]`) === null)
-      return;
-    e.stopPropagation();
-    e.preventDefault();
-    modes.deplierLeMixage();
-  }
 </script>
 
 <svelte:window
@@ -96,8 +85,7 @@
 />
 
 <div class="dedans" bind:this={racine}>
-  <!-- Les clics de ses boutons passent au clavier comme à la souris : la capture les prend avant eux. -->
-  <div class="fil" role="presentation" onclickcapture={versLeMixage}>
+  <div class="fil">
     {#if atelier.kit}<FilDuKit />{:else}<Fil />{/if}
   </div>
   <!-- Un clic droit sur une macro de L'essentiel ouvre son volet, comme dans le panneau du son. -->

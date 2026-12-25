@@ -1,8 +1,7 @@
 <script lang="ts">
   // Le son de la piste choisie (bloc_son de panneau2() des maquettes) : son dessin, son nom, sa famille, ses deux
-  // mots ; précédent, suivant, Changer, Varier. Les gestes sont ceux du dock (fenetre/Dock.svelte) et de la
-  // sonothèque (ecrans/sonotheque/). Changer et Varier ouvrent la grande feuille des sons : cette fenêtre n'a pas de
-  // mode simple. MiniLab branché, le bloc porte son étiquette.
+  // mots ; précédent, suivant, Changer, Varier. Les gestes sont ceux de la
+  // sonothèque (ecrans/sonotheque/). Changer et Varier ouvrent la grande feuille des sons . MiniLab branché, le bloc porte son étiquette.
   import { Bouton, Etiquette, Puce } from '../../../composants/grille';
   import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../../etat/atelier.svelte';

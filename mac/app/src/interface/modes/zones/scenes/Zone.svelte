@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Les scènes du Live, à la place de la grille : la matrice de Jouer (lieux/jouer/Matrice.svelte, importée) avec les
+  // Les scènes du Live, à la place de la grille : la matrice de Jouer (modes/zones/scenes/matrice/Matrice.svelte, importée) avec les
   // huit places du projet pour colonnes, et à droite de chaque scène « Garder ici ». Venir ici fait lire le morceau et
   // non la boucle. Ce qu'on y fait est dans gestes.ts, que les contrôleurs appellent aussi. Le mode d'emploi :
   // LISEZMOI.md.
@@ -7,8 +7,8 @@
   import { atelier } from '../../../etat/atelier.svelte';
   import { dureeDuMorceau } from '../../../etat/live.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import { nombreDeScenes, nomDeScene } from '../../../lieux/jouer/gestes';
-  import Matrice from '../../../lieux/jouer/Matrice.svelte';
+  import { nombreDeScenes, nomDeScene } from './matrice/gestes';
+  import Matrice from './matrice/Matrice.svelte';
   import { COMPO_LIVE } from '../../../textes/compo-live';
   import { JOUER } from '../../../textes/jouer';
   import { colonnesDesPlaces, garder, peutGarder } from './gestes';
@@ -17,7 +17,7 @@
   const T = COMPO_LIVE;
 
   // « Lire » lit les scènes à la suite tant qu'on est ici. Une scène lancée qui attend sa mesure part même si l'on
-  // repasse en Compo, comme dans la fenêtre d'aujourd'hui : changer de vue ne défait pas ce qu'on a lancé.
+  // repasse en Compo : changer de vue ne défait pas ce qu'on a lancé.
   $effect(() => atelier.menerLeMorceau());
 
   const colonnes = $derived(colonnesDesPlaces());

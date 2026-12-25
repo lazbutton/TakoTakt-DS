@@ -16,8 +16,8 @@ import {
   type Operation,
   type Projet,
 } from '../../../modele';
-import { velociteDe } from '../../fenetre/force';
-import { GAMMES } from '../../fenetre/gamme';
+import { velociteDe } from '../../ecrans/morceau/force';
+import { GAMMES } from '../../ecrans/morceau/gamme';
 
 /** Les sons des cinq pistes, par leur identifiant dans la sonothèque : ceux dont les macros portent les noms que
  * montrent les planches (les versions poussées des sons de la DS, et le kit Néon). */

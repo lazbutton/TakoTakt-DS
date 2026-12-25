@@ -105,7 +105,7 @@ describe('de la carte au morceau ouvert', () => {
     await reprendre(p, 'Démo');
 
     await feuille(p, null);
-    await p.attendre('Composer', `document.querySelector('.fenetre').dataset.lieu === 'composer'`);
+    await p.attendre('Composer', `document.querySelector('.fenetre').dataset.mode === 'compo'`);
     await p.attendre('le nom du morceau', `(${NOM}).includes('Démo')`);
     await p.photo('composer');
     const fichier = await enregistrer(p, 'repris');

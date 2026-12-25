@@ -1,11 +1,11 @@
 <script lang="ts">
   // La palette de la tonalité : ses sept accords et « Autre accord », puis ceux du mode parallèle ; ou, à leur place,
   // « Autre accord » déplié (les douze fondamentales, les vingt et une qualités). Les tuiles, « Autre accord » et ses
-  // gestes sont ceux de lieux/accords/ ; ici, seule la mise en rangées change avec la place (Tiroir.svelte).
+  // gestes sont ceux de modes/tiroirs/accords/palette/ ; ici, seule la mise en rangées change avec la place (Tiroir.svelte).
   import type { Reglages } from '../../../../modele';
   import { Cap, Icone } from '../../../composants/grille';
   import { nomDeLAccord } from '../../../etat/accords';
-  import { degreDe } from '../../../fenetre/gamme';
+  import { degreDe } from '../../../ecrans/morceau/gamme';
   import {
     estDeLui,
     estLui,
@@ -14,9 +14,9 @@
     plusSombre,
     type AccordPropose,
     type paletteDe,
-  } from '../../../lieux/accords/harmonie';
-  import Tous from '../../../lieux/accords/Tous.svelte';
-  import Tuile from '../../../lieux/accords/Tuile.svelte';
+  } from './palette/harmonie';
+  import Tous from './palette/Tous.svelte';
+  import Tuile from './palette/Tuile.svelte';
   import { ACCORDS } from '../../../textes/accords';
 
   let {
@@ -40,7 +40,7 @@
   const degreChoisi = $derived(degreDe(palette.gamme.tonique, choisi));
 </script>
 
-<!-- Le nom « palette » est celui que visent les essais du lieu d'aujourd'hui. -->
+<!-- Le nom « palette » est celui que visent les essais. -->
 <div class="palette">
   {#if tous}
     <Tous gamme={palette.gamme} {choisi} fermer={() => (tous = false)} />
@@ -155,7 +155,7 @@
       height: 64px;
     }
   }
-  /* La grande : une rangée de huit, comme le lieu d'aujourd'hui. */
+  /* La grande : une rangée de huit. */
   @container (min-width: 1280px) {
     .rangee {
       grid-template-columns: repeat(8, minmax(0, 118px));

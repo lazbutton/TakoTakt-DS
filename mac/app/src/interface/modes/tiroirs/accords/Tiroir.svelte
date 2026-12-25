@@ -1,6 +1,6 @@
 <script lang="ts">
   // Les accords, à la place de la grille : ce qu'ouvre la bande d'accords qui la surmonte. La palette de la tonalité,
-  // celle de son mode parallèle, la progression, la couleur de l'accord choisi : tout vient de lieux/accords/, avec
+  // celle de son mode parallèle, la progression, la couleur de l'accord choisi : tout vient de modes/tiroirs/accords/palette/, avec
   // ses gestes ; ici, seule la mise en page change avec la place que reçoit le tiroir (modes.taille.tiroirs.accords,
   // que la fenêtre pose : rien ne se calcule ici). Le mode d'emploi : LISEZMOI.md.
   import { untrack } from 'svelte';
@@ -8,10 +8,10 @@
   import { Cap, enTeinte } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
-  import { dureeDe, progression } from '../../../lieux/accords/actions';
-  import Couleur from '../../../lieux/accords/Couleur.svelte';
-  import { paletteDe } from '../../../lieux/accords/harmonie';
-  import Progression from '../../../lieux/accords/Progression.svelte';
+  import { dureeDe, progression } from './palette/actions';
+  import Couleur from './palette/Couleur.svelte';
+  import { paletteDe } from './palette/harmonie';
+  import Progression from './palette/Progression.svelte';
   import { ACCORDS } from '../../../textes/accords';
   import { rangALaMesure } from './choisi';
   import Palette from './Palette.svelte';
@@ -23,7 +23,7 @@
   const palette = $derived(paletteDe(atelier.projet, choisi));
 
   // Sans accord choisi (le tiroir ouvert autrement que par la bande, ou une piste choisie depuis), celui qu'on
-  // montre devient le choisi : les gestes de lieux/accords/ visent lieux.accord.
+  // montre devient le choisi : les gestes de modes/tiroirs/accords/palette/ visent lieux.accord.
   $effect(() => {
     if (lieux.accord === null) untrack(() => lieux.choisirAccord(rang));
   });
@@ -127,7 +127,7 @@
       margin-top: 8px;
     }
   }
-  /* La grande : la disposition du lieu d'aujourd'hui, la couleur sur toute la hauteur de droite. */
+  /* La grande : la couleur sur toute la hauteur de droite. */
   @container (min-width: 1280px) {
     .corps {
       grid-template-areas:

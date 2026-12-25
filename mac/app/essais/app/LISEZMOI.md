@@ -1,6 +1,5 @@
 # app : l'app entière, fenêtre cachée, sans carte son (`npm run essai:app`)
 
-- **Deux fenêtres** jusqu'à S115. Celle à deux modes est celle qui s'ouvre ; un essai de la fenêtre des quatre lieux la retrouve sans rien demander : `lancerApp(nom, env)` et `partir(nom)` y passent par le menu, avant le premier ordre. `lancerApp(nom, env, 'modes')`, `partir(nom, { fenetre: 'modes' })` et `ouvrirCompo` donnent celle à deux modes ; `lancerApp(nom, env, null)`, celle que l'app ouvre d'elle-même. Quand la fenêtre d'avant partira, ce choix part avec elle.
 - `lancer.ts` : `lancerApp(nom, env)`. Sans rien de plus, l'app écrit son résultat et sa capture, puis se ferme. Avec `ATELIER_RESTE: '1'`, elle obéit : `app.page(code)` exécute dans la page, `app.quand(expression)` attend, `app.demander({ faire: 'dialogues', chemins })` répond d'avance aux boîtes de dialogue (un chemin, ou « enregistrer », « abandonner » ; « retenir » la laisse ouverte jusqu'à l'ordre suivant ; sans réponse, c'est « annuler »), `{ faire: 'fichier', chemin }` lui donne un fichier comme macOS, `{ faire: 'capture', chemin }` photographie. Si l'essai s'arrête, l'app se ferme.
 - `faux-moteur.ts` : un vrai processus qui se lance et parle comme `atelier-moteur`, et rejoue `src/interface/etat/telemetrie-essai.json`. `ATELIER_MOTEUR: FAUX_MOTEUR` ; ses pannes (`FAUX_PANNE`) et son journal (`FAUX_JOURNAL`) : son en-tête.
 - `processus.ts` : la famille d'un processus, ses prises réseau.
@@ -27,13 +26,13 @@ Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un ess
 
 ## L'app entière (S42)
 
-Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { projet, carte, env })` ouvre l'app devant une carte ou un projet écrit d'avance (`projetNu`, `laDemo`, `projetFait`), puis `toucher`, `touche`, `regler`, `lire`, `enregistrer`, `ouvrir` ; la fenêtre et ses lieux se mènent par `grille.ts`. `afterEach(toutFermer)` : aucune app ne reste.
+Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { projet, carte, env })` ouvre l'app devant une carte ou un projet écrit d'avance (`projetNu`, `laDemo`, `projetFait`), puis `toucher`, `touche`, `regler`, `lire`, `enregistrer`, `ouvrir` ; la fenêtre se mène par `compo.ts`, et `grille.ts` pour le morceau des maquettes de la grille. `afterEach(toutFermer)` : aucune app ne reste.
 
 **Entendre sans horloge** : la page range chaque niveau à sa place dans le morceau. `sonne(tranche)` et `tait(tranche)` attendent n relevés de suite ; `crete(tranche, de, a, longueur)` donne la plus haute crête entre deux pas du motif. Les crêtes d'un relevé sont les plus hautes depuis le relevé d'avant, et sur une machine chargée deux relevés sont à plus d'un pas l'un de l'autre (à 170 à la noire, jusqu'à 2,3 pas) : pour une fenêtre qui doit se taire après un son, `crete(…, depuis)` et `window.entre(…, depuis)` ne comptent que les relevés partis de ce pas ou d'après, celui où le silence commence. Un fait qui ne vient pas fait échouer l'essai en le nommant (`ATELIER_PATIENCE=8000` l'abrège pendant qu'on écrit).
 
 **Compter ce que le moteur ne dit plus** : ce qu'il a dit juste avant de lire une demande est encore en chemin quand la page a fait le geste, et `oublier()` aussitôt après en laisse passer un sur une machine chargée. Entre le geste et l'oubli, un aller-retour par le moteur : un geste dont on attend la réponse (`lire()`, qui attend « lecture »). Son message part après la demande, rien ne le traverse, et les lots du moteur arrivent entiers et dans l'ordre : sa réponse vue, plus rien d'avant ne peut venir.
 
-**Une borne de calcul par image** se compte en planchers, pas en millisecondes : le temps de calcul du fil de la page suit la vitesse des cœurs (la même lecture, 0,6 puis 2,2 ms à vingt minutes d'écart). Le plancher est ce que coûte une image où ne change qu'un carré de 4 px, repris toutes les six images (`grille-composer.test.ts`). Vitest, lancé par un agent, ne montre la sortie d'un essai que s'il échoue : `--reporter=default` pour lire les chiffres d'un essai qui passe.
+**Une borne de calcul par image** se compte en planchers, pas en millisecondes : le temps de calcul du fil de la page suit la vitesse des cœurs (la même lecture, 0,6 puis 2,2 ms à vingt minutes d'écart). Le plancher est ce que coûte une image où ne change qu'un carré de 4 px, repris toutes les six images (`compo-grille.test.ts`, le calcul par image). Vitest, lancé par un agent, ne montre la sortie d'un essai que s'il échoue : `--reporter=default` pour lire les chiffres d'un essai qui passe.
 
 - `parcours-jouer.test.ts` : en jouant (muet et écoute seule ensemble, DS et Atelier, une note et un verrou, une scène, annuler, un fil sous une note tenue, une phrase capturée, EXT, le menu).
 - `parcours-ecrans.test.ts` : chaque page, et ce qui s'en entend ; les claquements, cherchés au-dessus d'un sinus dans les spectres du moteur.
@@ -45,37 +44,25 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 
 ## La fenêtre (S60)
 
-- `grille.ts` : `ouvrirLaGrille(nom)` ouvre l'app devant le vrai moteur avec le morceau des maquettes ; elle rend un parcours (`parcours.ts`) et de plus `lieu`, `mode`, `choisir`, `ou`. `{ faux: true }` : devant le faux moteur.
+- `grille.ts` : `ouvrirLaGrille(nom)` ouvre l'app devant le vrai moteur avec le morceau des maquettes ; elle rend les gestes de `compo.ts` et de plus `lieu`, `choisir`, `changerDeSon`. `{ faux: true }` : devant le faux moteur.
 - `grille-vues.test.ts` : chaque vue déclarée (un `vue.ts` par dossier) contre sa planche de `mac/maquettes/grille/`, zone par zone ; le relevé dans `mac/build/ecarts-grille.txt`. `-t <nom>` pour une seule.
-- `grille-socle.test.ts` : la fenêtre dans de petites tailles, ses gestes devant un faux moteur, le menu, ce qu'a laissé l'ancienne interface (un projet, un choix gardé), puis lire, le tempo, un fader et une macro entendus et annulés avec le vrai moteur.
-- `grille-composer.test.ts` (S65) : la grille du mode simple, ses gestes sur les cinq pistes, trois tailles de fenêtre, le calcul par image avec 640 notes ; ce qu'on pose s'entend.
-- `grille-accords.test.ts` (S66) : la palette, la couleur, la progression ; quatre tailles de fenêtre ; avec le vrai moteur, le spectre a les notes de l'accord, et un accord écouté ne laisse rien.
 - `grille-sons.test.ts` (S67) : la feuille des sons ; écouter n'écrit rien, choisir ne fait qu'une annulation.
 - `grille-depart.test.ts` (S68) : de la fausse carte au morceau ouvert dans Composer, un projet modifié qui demande, les derniers morceaux.
 - `grille-apercu.test.ts` (S89) : les écrans de la DS dans la feuille Importer, avec le vrai `atelier-apercu` : pixel pour pixel ceux de l'image rendue, d'un projet à l'autre, pendant le calcul, quand l'image manque, pour un fichier abîmé ; la plus petite fenêtre ; le clavier de la feuille.
-- `grille-jouer.test.ts` (S69) : la matrice, les scènes, les faders, les pads du live ; le morceau lu scène après scène.
-- `grille-rouleau.test.ts` (S74) : le rouleau de Composer complet, ses outils, ses verrous, les huit fûts, 640 notes ; du simple au complet et retour.
 - `grille-sculpter.test.ts` (S76) : L'essentiel, réglage par réglage, rendu par le vrai moteur ; le fil du son, une source glissée sur un réglage.
-- `grille-live.test.ts` (S63, S87) : le live devant le vrai moteur, au spectre du général : un pad, un fader, un moteur qui tombe, une page qui plante.
 - `grille-retouches.test.ts` (S85) : la tête de lecture (des mises en page comptées, pas des millisecondes), les traits et la loupe de la boucle, une piste coupée qui se dit, le départ depuis le menu du projet.
-- `grille-manettes.test.ts` (S71) : les deux contrôleurs devant un faux moteur (`FAUX_DUO=1`) : ce qu'ils montrent, ce qu'ils font, débrancher, fermer.
-- `grille-duo.test.ts` (S73) : les deux contrôleurs devant le **vrai** moteur. Chaque geste des planches, jusqu'au son, puis son annulation ; et ce que met un pad à faire ce qu'il fait (à lire dans la sortie de l'essai, rien ne s'y juge). `-t` pour une partie : l'ensemble prend deux minutes.
 - `faux-ports.ts` : `ouvrirLeDuo(nom)`, un parcours de plus (`jouer`, `brancher`, `faux.lampes()`, `faux.arrives()`). Le moteur y est un script qui ajoute `--faux-midi` au vrai : l'app n'en sait rien, et une app publiée n'écoute pas `ATELIER_MOTEUR`.
 - `grille-reglages.test.ts` (S82) : la feuille Réglages, avec le vrai moteur, puis devant un faux qui a trois claviers.
-- `grille-pistes.test.ts` (S101) : cette fenêtre-là, qui montre cinq pistes, devant un projet qui en a autant que le contrat en permet, trois, ou la batterie seule : elle passe par chaque lieu et rend le fichier tel quel ; une piste ajoutée s'entend, retirée elle se tait. Puis le moteur seul, piste par piste : ajoutée, dupliquée, retirée en route aux tranches 8 et 9.
 - De vraies touches, Tab comprise : `{ faire: 'commande', nom: 'Input.dispatchKeyEvent', … }` ; une autre taille de fenêtre : `{ faire: 'taille', largeur, hauteur }`.
 - **Les parcours de l'app entière** (S82) :
-  - `grille-parcours-entier.test.ts` : de la carte de la DS au WAV du morceau entier, un geste dans chaque lieu et chaque page, l'app fermée puis rouverte où l'on en était ;
-  - `grille-parcours-clavier.test.ts` : le même chemin sans souris, par de vraies touches (`frapper`, `tabJusqua` de `parcours.ts`, qui dit par où Tab est passé quand il n'arrive pas) ;
-  - `grille-parcours-robuste.test.ts` : le moteur tué en plein morceau, dans chaque lieu, pendant un export ; des projets abîmés ; un projet plein ; tout ce qui se touche, à 1180 × 760 et à 1440 × 900.
   - `grille.ts` leur donne `auDepart(nom)` (l'app telle qu'elle s'ouvre sans projet), `partout(g, faire)` (chaque lieu, chaque page, simple puis complet) et `HORS_D_ATTEINTE` (ce qu'on ne pourrait pas toucher). `securite.test.ts` s'en sert pour les noms qui portent du HTML et les projets inventés.
-- Une fiche écrit `grille-<nom>.test.ts`. Le mode d'emploi : `src/interface/fenetre/LISEZMOI.md`, « Dans un essai ».
+- Une fiche écrit `grille-<nom>.test.ts`. Le mode d'emploi : `src/interface/modes/CADRE.md`, « Dans un essai ».
 
 ## La fenêtre à deux modes (S100, `mac/PLAN-COMPO.md`)
 
 - `compo.ts` : `ouvrirCompo(nom, taille?, depart?)` ouvre l'app devant le vrai moteur avec le morceau des planches de Compo (`morceauCompo()`) et lui donne sa taille (`PORTABLE`, `MOYEN`, `GRAND` ; n'importe quelle autre) ; elle rend un parcours (`parcours.ts`) et de plus `mode`, `aLaTaille`, `tiroir`, `ou`. `{ faux: true }` : devant le faux moteur. `HORS_D_ATTEINTE` : ce qu'on ne pourrait pas toucher.
 - `compo-vues.test.ts` : chaque vue (`vue.ts`, `VUES_COMPO`) contre sa planche de `mac/maquettes/compo/`, à la taille de la planche (1440 × 900, 1920 × 1080 ou 2560 × 1440) ; le relevé : `mac/build/ecarts-compo.txt`.
-- `compo-socle.test.ts` : dans la galerie, la place de chaque zone vide aux six tailles de `donnees.json`, la fenêtre qu'on tire (ce qui se dessine à chaque image), Compo et Live, les tiroirs, les sept feuilles d'aujourd'hui ; dans l'app, cette fenêtre par défaut, le menu qui rend celle d'avant, le choix gardé ; avec le vrai moteur, lire, arrêter, le tempo, la tonalité, le mode gardé avec le projet, et la fenêtre de l'app à cinq tailles, dont une plus grande que l'écran (en essai, la fenêtre cachée peut le dépasser : `enableLargerThanScreen`, `principal.ts`).
+- `compo-socle.test.ts` : dans la galerie, la place de chaque zone vide aux six tailles de `donnees.json`, la fenêtre qu'on tire (ce qui se dessine à chaque image), Compo et Live, les tiroirs, les sept feuilles ; dans l'app, la fenêtre qui s'ouvre au départ, et celle d'avant qu'on avait choisie qui ne revient pas ; avec le vrai moteur, lire, arrêter, le tempo, la tonalité, le mode gardé avec le projet, et la fenêtre de l'app à cinq tailles, dont une plus grande que l'écran (en essai, la fenêtre cachée peut le dépasser : `enableLargerThanScreen`, `principal.ts`).
 - `compo-grille.test.ts` (S104) : chaque geste de la grille et son annulation, les pads et le rouleau, le calcul par image à plus de 1 280 pads ; puis ce qu'on pose s'entend.
 - `compo-pistes.test.ts` (S105) : la bande des pistes, de zéro à huit, ses gestes, son menu, « Nouvelle piste », le repère de l'APC.
 - `compo-son.test.ts` (S106) : le panneau du son, ses réglages, le pas tenu et ses verrous.
@@ -90,7 +77,8 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `compo-grossir.test.ts` (S113) : ⌘ +, ⌘ − et ⌘ 0 par le menu, aux trois tailles, sans que rien sorte de la fenêtre ; le cran refusé ; la taille, la place, le plein écran et le cran retrouvés d'un lancement à l'autre.
 - `compo-sorties.test.ts` (S117) : les volets des deux retours et du général, et la largeur d'une piste : dans la galerie aux quatre tailles, puis avec le vrai moteur, où chaque réglage s'entend et s'annule.
 - `compo-macros.test.ts` (S120) : les macros d'un morceau repris de la DS, chacune entendue ; en assigner une, du panneau, du son en grand et au MiniLab.
-- `compo-kits.test.ts` (S119) : un deuxième kit devant le vrai moteur : le créer, y écrire, choisir son kit, régler, jouer, garder, couper, écouter seul, exporter ; un morceau sans la batterie de la tranche 4, mené par les deux contrôleurs ; chaque page du kit à trois tailles ; la fenêtre des quatre lieux qui l'ouvre. Sans écran : `essais/unitaires/compo-kits.test.ts`.
+- `compo-kits.test.ts` (S119) : un deuxième kit devant le vrai moteur : le créer, y écrire, choisir son kit, régler, jouer, garder, couper, écouter seul, exporter ; un morceau sans la batterie de la tranche 4, mené par les deux contrôleurs ; chaque page du kit à trois tailles. Sans écran : `essais/unitaires/compo-kits.test.ts`.
+- `compo-pistes-ouvrir.test.ts` (S101) : de zéro à huit pistes, ouvert, parcouru partout et rendu tel quel ; ce que le moteur rend des pistes de plus, un fichier chacune.
 - `compo-raccords.test.ts` (S118) : un projet de huit pistes exporté piste par piste avec le vrai moteur.
 - **Les parcours de l'app entière** (S114), avec le vrai moteur :
   - `compo-parcours-entier.test.ts` : de la carte de la DS au WAV du morceau et de ses pistes, un geste dans chaque zone, chaque tiroir, chaque page du son, l'app fermée puis rouverte où l'on en était ;

@@ -1,6 +1,6 @@
 // Les règles que tient la nouvelle interface, comme composants.test.ts les tient pour l'ancienne : ses teintes sont
 // celles des nouvelles maquettes, aucune couleur en dur, ses icônes sont les leurs, aucun texte hors de textes/.
-// Tout ce qui se pose dans composants/grille/, fenetre/, lieux/ et feuilles/ y passe, dossiers compris.
+// Tout ce qui se pose dans composants/grille/, modes/, feuilles/ et ecrans/morceau/ y passe, dossiers compris.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -15,7 +15,7 @@ const MAQUETTES = readFileSync(join(APP, '..', '..', 'outils', 'maquettes_grille
 const lire = (...ou: string[]): string => readFileSync(join(INTERFACE, ...ou), 'utf8');
 
 /** Où l'on écrit de l'interface : pas de texte en dur. La galerie, elle, redit les mots des planches. */
-const ECRITS = ['composants/grille', 'fenetre', 'lieux', 'feuilles'];
+const ECRITS = ['composants/grille', 'modes', 'feuilles', 'ecrans/morceau'];
 const fichiers = [...ECRITS, 'galerie/grille'].flatMap((d) =>
   existsSync(join(INTERFACE, d))
     ? readdirSync(join(INTERFACE, d), { recursive: true, encoding: 'utf8' })
@@ -55,7 +55,7 @@ describe('les teintes', () => {
 
 it('aucune couleur en dur : tout vient des feuilles de teintes', () => {
   for (const [nom, texte] of fichiers) {
-    if (nom === 'composants/grille/teintes.css') continue;
+    if (nom === 'composants/grille/teintes.css' || nom === 'modes/teintes.css') continue;
     const sans = texte.replaceAll(/\/\/.*|\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, '');
     expect(sans.match(/#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/gi) ?? [], nom).toEqual([]);
   }
@@ -63,7 +63,10 @@ it('aucune couleur en dur : tout vient des feuilles de teintes', () => {
 
 it('chaque teinte employée existe', () => {
   const feuilles =
-    lire('teintes.css') + lire('composants', 'composants.css') + lire('composants', 'grille', 'teintes.css');
+    lire('teintes.css') +
+    lire('composants', 'composants.css') +
+    lire('composants', 'grille', 'teintes.css') +
+    lire('modes', 'teintes.css');
   const connues = new Set([...feuilles.matchAll(/--([\w]+):/g)].map((m) => m[1]));
   for (const [nom, texte] of fichiers) {
     // Celles qu'un composant pose lui-même, pour ses mesures.
@@ -100,7 +103,7 @@ it('les icônes sont celles des nouvelles maquettes', () => {
   }
 });
 
-it('aucun texte français écrit dans la fenêtre, un lieu, une feuille ou un élément : ils sont dans textes/', () => {
+it('aucun texte français écrit dans la fenêtre, une feuille ou un élément : ils sont dans textes/', () => {
   for (const [nom, texte] of fichiers) {
     if (!ECRITS.some((d) => nom.startsWith(`${d}/`)) || !nom.endsWith('.svelte')) continue;
     const balises = texte.replaceAll(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, '');
@@ -114,9 +117,9 @@ it('aucun texte français écrit dans la fenêtre, un lieu, une feuille ou un é
   }
 });
 
-it('un vue.ts n’importe que des types : il se lit sous Node, sans Svelte ni fenêtre', () => {
+it('un vue.ts (ou planches-grille.ts) n’importe que des types : il se lit sous Node, sans Svelte ni fenêtre', () => {
   for (const [nom, texte] of fichiers) {
-    if (!nom.endsWith('/vue.ts')) continue;
+    if (!nom.endsWith('/vue.ts') && !nom.endsWith('/planches-grille.ts')) continue;
     const imports = [...texte.matchAll(/^import\s+(type\s+)?/gm)];
     expect(imports.length, nom).toBeGreaterThan(0);
     for (const m of imports) expect(m[1], `${nom} : un import qui n'est pas « import type »`).toBeDefined();

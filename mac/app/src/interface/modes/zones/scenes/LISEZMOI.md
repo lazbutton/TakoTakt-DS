@@ -17,7 +17,7 @@ Ses textes : `textes/compo-live.ts` et `textes/jouer.ts`. Son essai, avec celui 
 - **Une scène** (le composant de Jouer) : la toucher la lance ; son menu la nomme, la double, la déplace, la retire ; sa durée se choisit.
 - **« Garder ici »**, à droite de chaque scène, y écrit ce qui joue : les pistes par `atelier.quiJouent` (pas ce qu'on entend), la batterie et ses huit fûts (ceux d'un kit de plus, non : une scène ne sait que s'il joue). À l'arrêt, il est grisé.
 - **La durée du morceau**, ses scènes à la suite, se lit sous « Les scènes » (`dureeDuMorceau`, comme à Jouer).
-- **Venir ici fait lire le morceau** (`atelier.menerLeMorceau`). En partant (Tab), une scène lancée qui attendait part quand même à sa mesure, comme dans la fenêtre d'aujourd'hui : la bande de Compo la montre.
+- **Venir ici fait lire le morceau** (`atelier.menerLeMorceau`). En partant (Tab), une scène lancée qui attendait part quand même à sa mesure : la bande de Compo la montre.
 
 ## Les gestes, sans l'écran (`gestes.ts`)
 
@@ -34,7 +34,7 @@ Une scène se dit par son rang (0 à 7), une piste par sa tranche. Ce qui n'exis
 | `peutGarder()`                         | quelque chose joue, et le moteur l'a dit           |            |
 | `colonnesDesPlaces()`                  | les pistes par place, comme colonnes de la matrice |            |
 
-Les scènes elles-mêmes (ajouter, doubler, déplacer, retirer, nommer) sont les gestes de `lieux/jouer/gestes.ts`, qui ne comptent pas en colonnes.
+Les scènes elles-mêmes (ajouter, doubler, déplacer, retirer, nommer) sont les gestes de `modes/zones/scenes/matrice/gestes.ts`, qui ne comptent pas en colonnes.
 
 ## Choix
 

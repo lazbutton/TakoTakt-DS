@@ -2,7 +2,7 @@
   // Le MiniLab 3 en Compo (compo/CompoMinilab) : ses commandes numérotées, ses trois rangées de huit (les effets, les
   // scènes, avec Shift) dans les couleurs qu'il s'allume, et ses gestes. Ses rôles sont les mêmes en Live.
   import { manettes } from '../../../etat/manettes.svelte';
-  import { nomDeScene, nombreDeScenes } from '../../../lieux/jouer/gestes';
+  import { nomDeScene, nombreDeScenes } from '../../../modes/zones/scenes/matrice/gestes';
   import { COMPO_MANETTES } from '../../../textes/compo-manettes-pages';
   import { MANETTES_PAGES } from '../../../textes/manettes-pages';
   import Dernier from '../Dernier.svelte';

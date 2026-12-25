@@ -1,5 +1,5 @@
 // La planche du système (grille/Systeme) : les éléments neufs de composants/grille/, à leur place (Systeme.svelte).
-import type { VueGrille } from '../../fenetre/vues';
+import type { VueGrille } from './types';
 
 export const VUES: readonly VueGrille[] = [
   {

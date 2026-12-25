@@ -1,13 +1,13 @@
 <script lang="ts">
   // Le volet d'un retour : le temps (calé ou libre) et le retour de l'écho, le lieu et la durée de la réverbe, puis le
-  // pano et la largeur de sa tranche. Ce sont les molettes de lieux/mixer/Tranche.svelte. Un retour sans son effet propose
+  // pano et la largeur de sa tranche. Ce sont les molettes de modes/tiroirs/mixage/pieces/Tranche.svelte. Un retour sans son effet propose
   // de le poser, comme là-bas.
   import type { IdReglage } from '../../../../gen/registre';
   import { Segments } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { echoDs } from '../../../etat/vues';
-  import { busDe, placeLibre, premier } from '../../../lieux/mixer/chaine';
-  import Rond from '../../../lieux/mixer/Rond.svelte';
+  import { busDe, placeLibre, premier } from './pieces/chaine';
+  import Rond from './pieces/Rond.svelte';
   import { COMPO_SORTIES } from '../../../textes/compo-sorties';
   import { MIXER } from '../../../textes/mixer';
   import { pose } from '../../zones/grille/pose.svelte';

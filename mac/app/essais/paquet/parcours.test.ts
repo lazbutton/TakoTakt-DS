@@ -1,5 +1,5 @@
 // Le paquet d'essai mené comme l'app construite (ATELIER_PAQUET, voir essais/app/lancer.ts) : fenêtre cachée, moteur
-// sans carte son. Les parcours entiers de essais/app/compo-parcours-entier.test.ts et grille-parcours-entier.test.ts
+// sans carte son. Le parcours entier de essais/app/compo-parcours-entier.test.ts
 // (la carte, la démo reprise, enregistrer, rouvrir par les récents, exporter), puis ce que le paquet seul peut perdre :
 // ses deux programmes et les sons.
 import { execFileSync, spawn } from 'node:child_process';
@@ -16,9 +16,8 @@ import { lireIndex } from '../../src/modele';
 import type { ResultatEssai } from '../../src/principal/essai';
 import { auDepart } from '../app/grille';
 import { BASSE, BUILD, FICHIER_DEMO, importer, partir, s, toutFermer, type Parcours } from '../app/parcours';
-// Les parcours entiers, tels quels, sur l'app empaquetée : la fenêtre à deux modes, qui s'ouvre, et celle d'avant.
+// Le parcours entier, tel quel, sur l'app empaquetée.
 import '../app/compo-parcours-entier.test';
-import '../app/grille-parcours-entier.test';
 
 const PAQUET = process.env['ATELIER_PAQUET'] ?? '';
 const INDEX = lireIndex(readFileSync(join(import.meta.dirname, '../../../sons/index.json'), 'utf8'));

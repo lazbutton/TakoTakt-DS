@@ -1,4 +1,4 @@
-// Les manettes dans la fenêtre à deux modes : tout s'importe d'ici. Le mode d'emploi : LISEZMOI.md.
+// Les manettes et leurs rôles : tout s'importe d'ici. Le mode d'emploi : LISEZMOI.md.
 export * from './types';
 export { ETAT_NEUF } from './etat';
 export { ecartDesLumieres, lumieres } from './lumieres';
@@ -14,7 +14,7 @@ export {
   vueDesPads,
   type VueDesPads,
 } from './vues';
-// Ce qui n'a pas changé d'une fenêtre à l'autre : reconnaître un appareil, lire ses octets.
+// Ce qui ne dépend pas des rôles : reconnaître un appareil, lire ses octets.
 export { IMPRIME } from '../apc';
 export { depuisOctets, reconnaitre, SURFACE, type PortReconnu } from '../profils';
 export {

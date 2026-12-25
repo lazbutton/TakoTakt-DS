@@ -1,6 +1,6 @@
 <script lang="ts">
   // La feuille des sons (grille/Sons.png, feuille_sons() des maquettes) : « Changer » du dock, ou le dé
-  // (`lieux.ouvrirSons('varier')`, les flèches parcourent alors les variations). On y entend un son dans la boucle
+  // (`lieux.ouvrir('sons', 'varier')`, les flèches parcourent alors les variations). On y entend un son dans la boucle
   // sans le charger. Au clavier : les flèches écoutent, Entrée choisit, Échap annule, la recherche garde le focus.
   // Fermer, sans choisir, rend à la piste son son. Le mode d'emploi : LISEZMOI.md.
   import { onDestroy, onMount, tick, untrack } from 'svelte';

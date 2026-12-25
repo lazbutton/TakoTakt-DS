@@ -9,8 +9,8 @@ import { NOMBRES, type IdReglage } from '../../src/gen/registre';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { modes } from '../../src/interface/etat/modes.svelte';
-import { GrilleDePiste, type Case } from '../../src/interface/lieux/composer/grille';
-import { Des } from '../../src/interface/lieux/composer/idees';
+import { GrilleDePiste, type Case } from '../../src/interface/modes/zones/grille/lois/grille';
+import { Des } from '../../src/interface/modes/zones/grille/lois/idees';
 import { taille } from '../../src/interface/modes/taille';
 import { ecriture, type Touche } from '../../src/interface/modes/zones/grille/ecriture.svelte';
 import {

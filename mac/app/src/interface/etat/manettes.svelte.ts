@@ -2,15 +2,12 @@
 // écran ni moteur (modele/manettes/) ; ici, on reconnaît un appareil à son port, on dit au moteur ce qui est une
 // surface, on passe ce qui arrive aux rôles, et on renvoie les lumières.
 //
-// Il y a deux jeux de rôles, un par fenêtre, et un seul mène à la fois : manettes/des-lieux.svelte.ts dans la fenêtre
-// d'aujourd'hui, manettes/de-compo.svelte.ts dans celle à deux modes. Changer de fenêtre rend ce que l'un tenait, puis
-// l'autre salue les appareils et les rallume.
+// Les rôles sont à manettes/de-compo.svelte.ts.
 //
 //   manettes.presents.apc            branché ? son nom, ses ports ; null : absent
 //   manettes.utiliser('apc', false)  ne plus s'en servir (les Réglages)
 //   manettes.regler({ lumiere: 1 })  les réglages des rôles, gardés à l'app
-//   manettes.compo                   les rôles de la fenêtre à deux modes : ce qui est tenu, ce que l'app leur montre
-//   manettes.etat                    ce qui est tenu, tel que le lisent les pages Contrôleurs d'aujourd'hui
+//   manettes.compo                   les rôles : ce qui est tenu, ce que l'app leur montre
 //   manettes.montrees                les lumières, telles qu'envoyées : de quoi dessiner l'appareil
 //   manettes.derniers.apc            le dernier message reçu
 import { untrack } from 'svelte';
@@ -22,21 +19,19 @@ import {
   ecartDesLumieres,
   reconnaitre,
   type Commande,
-  type Etat,
   type Evenement,
   type Lumieres,
   type NomAppareil,
   type Octets,
   type Reglages,
-} from '../../modele/manettes';
+} from '../../modele/manettes/compo';
 import type { MessageDuMoteur } from '../../pont/api';
 import { HORLOGE, type Horloge } from '../../pont/regroupeur';
 import { MANETTES } from '../textes/manettes';
 import { atelier } from './atelier.svelte';
 import { ranger, relire, type Choix, type Rangement } from './manettes/choix';
 import { RolesDeCompo } from './manettes/de-compo.svelte';
-import { RolesDesLieux } from './manettes/des-lieux.svelte';
-import type { Hote, Jeu } from './manettes/jeu';
+import type { Hote } from './manettes/jeu';
 import {
   APPAREILS,
   AUCUN,
@@ -46,7 +41,6 @@ import {
   roleDeLEntree,
   type Presents,
 } from './manettes/ports';
-import { modes } from './modes.svelte';
 
 /** Trente fois par seconde au plus : un appareil n'en montre pas davantage. */
 const ENTRE_DEUX_LUMIERES = 1000 / 30;
@@ -71,11 +65,8 @@ export class Manettes {
   touches = $state.raw<readonly number[]>([]);
   private choix = $state.raw<Choix>(relire(null));
 
-  /** Les rôles de la fenêtre à deux modes. */
+  /** Les rôles. */
   readonly compo: RolesDeCompo;
-  private readonly desLieux: RolesDesLieux;
-  /** Celui qui mène : le jeu de la fenêtre où l'on était au dernier événement. */
-  private jeu = $state.raw<Jeu>() as Jeu;
 
   private ports: MsgMidiPorts | null = null;
   /** Ce que le moteur sait déjà de chaque entrée. */
@@ -104,15 +95,7 @@ export class Manettes {
       envoyer: (a, octets) => void this.envoyer(a, Uint8Array.from(octets)),
       rallumer: (a) => (this.envoyees[a] = undefined),
     };
-    this.desLieux = new RolesDesLieux(hote);
     this.compo = new RolesDeCompo(hote);
-    this.jeu = this.jeuDeLaFenetre();
-  }
-
-  /** Ce que les appareils tiennent, dans la forme des rôles d'aujourd'hui : les pages Contrôleurs la lisent, quelle que
-   * soit la fenêtre. etat.apc.branche : branché, et on s'en sert. */
-  get etat(): Etat {
-    return this.jeu === this.compo ? this.compo.commeDansLesLieux : this.desLieux.etat;
   }
 
   // --- Les réglages ----------------------------------------------------------------------------------------
@@ -143,28 +126,13 @@ export class Manettes {
     this.direLesRoles();
   }
 
-  // --- La fenêtre ------------------------------------------------------------------------------------------
-
-  private jeuDeLaFenetre(): Jeu {
-    return modes.fenetre === 'modes' ? this.compo : this.desLieux;
-  }
-  /** On a changé de fenêtre : l'autre jeu de rôles prend les appareils. Ce que celui d'avant tenait se rend d'abord. */
-  private suivreLaFenetre(): void {
-    const [avant, apres] = [this.jeu, this.jeuDeLaFenetre()];
-    if (avant === apres) return;
-    const siens = APPAREILS.filter((a) => avant.branche(a));
-    for (const a of siens) avant.debrancher(a);
-    this.jeu = apres;
-    for (const a of siens) apres.brancher(a);
-  }
-
   // --- Brancher --------------------------------------------------------------------------------------------
 
   /** Relie les contrôleurs à l'app, après atelier.brancher ; rend de quoi les délier. */
   brancher(): () => void {
     const m = atelier.magasin;
     const claviers = atelier.claviers;
-    claviers.pisteJouee = () => (this.pisteDite = this.jeu.pisteDuClavier());
+    claviers.pisteJouee = () => (this.pisteDite = this.compo.pisteDuClavier());
     const fins = [
       m.auChangement(() => this.moteurNeuf()),
       m.entendre(this.prendre),
@@ -173,9 +141,9 @@ export class Manettes {
           untrack(() => this.accorder());
         });
         $effect(() => {
-          // Tout ce dont dépend ce qu'on montre : la fenêtre, l'app, les réglages, ce que tient chaque appareil.
-          void [modes.fenetre, this.choix];
-          this.jeu.observer();
+          // Tout ce dont dépend ce qu'on montre : l'app, les réglages, ce que tient chaque appareil.
+          void this.choix;
+          this.compo.observer();
           untrack(() => this.suivreLApp());
         });
       }),
@@ -189,9 +157,8 @@ export class Manettes {
   /** L'app a changé, à la souris ou d'un contrôleur : l'écran, le moteur et les lumières doivent le dire. Rien ne bouge
    * si rien n'a changé. */
   suivreLApp(): void {
-    this.suivreLaFenetre();
-    this.jeu.suivre();
-    if (this.jeu.pisteDuClavier() !== this.pisteDite) atelier.claviers.direPiste();
+    this.compo.suivre();
+    if (this.compo.pisteDuClavier() !== this.pisteDite) atelier.claviers.direPiste();
     this.allumerBientot();
   }
 
@@ -228,7 +195,7 @@ export class Manettes {
     this.pisteDite = -1;
     // Avant le projet, donc avant midi_lire : aucun pad ne jouera de note en attendant.
     this.direLesRoles();
-    this.jeu.suivre();
+    this.compo.suivre();
   }
 
   /** Dit au moteur le rôle de chaque entrée connue, s'il ne le sait pas déjà. */
@@ -246,12 +213,12 @@ export class Manettes {
     const connus = reconnues(this.choix.connus, m);
     if (connus !== this.choix.connus) this.choisir({ connus });
     const avant = this.presents;
-    const deja = APPAREILS.filter((a) => this.jeu.branche(a));
+    const deja = APPAREILS.filter((a) => this.compo.branche(a));
     this.accorder(!premiers);
     // Un appareil a pu s'en aller et revenir entre deux nouvelles : éteint, il doit tout rapprendre.
     for (const a of deja) {
-      if (!this.jeu.branche(a) || !memeAppareil(avant[a], this.presents[a])) continue;
-      this.jeu.saluer(a);
+      if (!this.compo.branche(a) || !memeAppareil(avant[a], this.presents[a])) continue;
+      this.compo.saluer(a);
       this.allumerBientot();
     }
   }
@@ -267,11 +234,11 @@ export class Manettes {
       if (dire && change && (avant[a] === null) !== (presents[a] === null))
         atelier.annoncer(MANETTES.annonces[presents[a] === null ? 'parti' : 'arrive'](a));
       const sert = this.choix.utilises[a] && presents[a] !== null;
-      if (sert && (change || !this.jeu.branche(a))) {
+      if (sert && (change || !this.compo.branche(a))) {
         this.rendre(a);
-        this.jeu.brancher(a);
+        this.compo.brancher(a);
         this.suivreLApp();
-      } else if (!sert && this.jeu.branche(a)) {
+      } else if (!sert && this.compo.branche(a)) {
         this.rendre(a);
         this.envoyer(a, bout(ADIEU[a]));
       }
@@ -282,8 +249,8 @@ export class Manettes {
   private rendre(a: NomAppareil): void {
     // Débranché touche enfoncée, il ne dira jamais qu'elle se lève.
     if (a === 'minilab') this.touches = [];
-    if (this.jeu.branche(a)) {
-      this.jeu.debrancher(a);
+    if (this.compo.branche(a)) {
+      this.compo.debrancher(a);
       this.suivreLApp();
     }
     this.envoyees[a] = undefined;
@@ -296,21 +263,19 @@ export class Manettes {
   private entendre(m: MsgSurfaceMidi): void {
     const nom = this.ports?.entrees.find((e) => e.id === m.entree)?.nom;
     const port = nom === undefined ? null : reconnaitre(nom);
-    if (port === null || !this.jeu.branche(port.appareil)) return;
+    if (port === null || !this.compo.branche(port.appareil)) return;
     const ev = depuisOctets(port, m.message, m.heure * 1000);
-    const commande = ev !== null && 'canal' in ev ? this.jeu.commandeDe(ev) : null;
+    const commande = ev !== null && 'canal' in ev ? this.compo.commandeDe(ev) : null;
     this.derniers = { ...this.derniers, [port.appareil]: { octets: Array.from(m.message), commande } };
     if (ev !== null) this.recevoir(ev);
   }
 
   private recevoir(ev: Evenement): void {
-    // La fenêtre a pu changer sans que l'effet soit encore passé.
-    this.suivreLaFenetre();
-    const avant = this.jeu.programme;
-    this.jeu.recevoir(ev);
+    const avant = this.compo.programme;
+    this.compo.recevoir(ev);
     // Le message suivant du même lot doit voir ce que celui-ci a changé.
     this.suivreLApp();
-    if (this.jeu.programme === 'arturia' && avant !== 'arturia') atelier.annoncer(MANETTES.annonces.programme);
+    if (this.compo.programme === 'arturia' && avant !== 'arturia') atelier.annoncer(MANETTES.annonces.programme);
   }
 
   // --- Les lumières ----------------------------------------------------------------------------------------
@@ -322,7 +287,7 @@ export class Manettes {
 
   /** Les lumières partiront à la fin de la tâche en cours, ou dès que l'appareil peut en prendre d'autres. */
   private allumerBientot(): void {
-    if (this.lumierePrevue || !APPAREILS.some((a) => this.jeu.branche(a))) return;
+    if (this.lumierePrevue || !APPAREILS.some((a) => this.compo.branche(a))) return;
     this.lumierePrevue = true;
     this.horloge.bientot(() => this.allumer());
   }
@@ -333,9 +298,9 @@ export class Manettes {
       return;
     }
     this.lumierePrevue = false;
-    const apres = this.jeu.lumieres();
+    const apres = this.compo.lumieres();
     for (const a of APPAREILS) {
-      if (!this.jeu.branche(a)) continue;
+      if (!this.compo.branche(a)) continue;
       const ecart = ecartDesLumieres(this.envoyees[a], apres[a]);
       if (ecart.length === 0) continue;
       this.derniereLumiere = this.horloge.maintenant();

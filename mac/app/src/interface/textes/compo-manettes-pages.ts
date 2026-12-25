@@ -1,7 +1,7 @@
 // TakoTakt Atelier : les mots des pages Contrôleurs de la fenêtre à deux modes (feuilles/manettes/compo/, planches
 // compo/CompoDuo, CompoApc et CompoMinilab). Chaque phrase dit un rôle de modele/manettes/compo/ : là où une planche
-// dit autre chose que le rôle, c'est le rôle qu'on écrit. Ce que les deux fenêtres disent pareil (les onglets, les noms
-// imprimés, les réglages, le dernier message) est dans manettes-pages.ts.
+// dit autre chose que le rôle, c'est le rôle qu'on écrit. Les onglets, les noms
+// imprimés, les réglages, le dernier message sont dans manettes-pages.ts.
 
 export const COMPO_MANETTES = {
   choisie: 'La piste choisie',

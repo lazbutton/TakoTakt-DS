@@ -1,6 +1,6 @@
 # Reprendre un morceau de la DS (S68)
 
-La planche `grille/Importer`. S'ouvre depuis le départ, ou par le menu « Importer de la DS… » (`fenetre/actions.ts`). Un `.sds` double-cliqué dans le Finder y mène aussi, seul dans sa liste, côté « Un dossier » (`etat/recus.ts`). Ouverte depuis le départ, Échap et « Fermer » y reviennent.
+La planche `grille/Importer`. S'ouvre depuis le départ, ou par le menu « Importer de la DS… » (`modes/actions.ts`). Un `.sds` double-cliqué dans le Finder y mène aussi, seul dans sa liste, côté « Un dossier » (`etat/recus.ts`). Ouverte depuis le départ, Échap et « Fermer » y reviennent.
 
 ## Ce qui sert de l'ancien écran
 

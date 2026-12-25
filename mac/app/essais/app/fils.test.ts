@@ -55,9 +55,8 @@ it('rien avant que la carte ne s’ouvre ; à la lecture, la barre le dit', asyn
   await photo('barre');
 });
 
-// Défaut : la pastille d'alerte, en apparaissant, pousse de 10 px des boutons de la barre (Barre.svelte). L'ancienne
-// barre ne bougeait pas. Un essai qui « échoue comme prévu » : corrigé, il se plaint et se retourne en « it ».
-it.fails('la pastille d’alerte ne déplace rien dans la barre', () => {
+it('la pastille d’alerte ne déplace rien dans la barre', () => {
+  expect(avant).not.toBe('');
   expect(apres).toBe(avant);
 });
 

@@ -315,8 +315,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     });
   });
 
-  // grille/Accord, le lieu d'aujourd'hui : aucune planche ne montre le tiroir. Les morceaux identiques se comparent à leur
-  // nouvelle place (les rectangles : ceux de ce lieu dans la galerie, qui tient sa planche, et les miens).
+  // Aucune planche de Compo ne montre le tiroir : ses morceaux se comparent à ceux de grille/Accord, découpés à la
+  // place qu'ils y ont (REFERENCE), puis posés sur la capture à leur nouvelle place.
   describe('contre grille/Accord, morceau par morceau', () => {
     type Rect = { x: number; y: number; largeur: number; hauteur: number };
     /** Le rectangle qui entoure ces éléments, à partir de leurs sélecteurs. */
@@ -337,6 +337,16 @@ describe('dans la galerie, devant un faux moteur', () => {
       'les accords de la tonalité': ['.palette .rangee:nth-of-type(2) > *'],
       'les empruntés': ['.palette .rangee:nth-of-type(4) > *'],
     };
+    /** Leur place dans la planche (1440 × 900). */
+    const REFERENCE: Readonly<Record<string, Rect>> = {
+      'la tête, à gauche': { x: 32, y: 356, largeur: 258, hauteur: 30 },
+      'la tête, les durées': { x: 876, y: 356, largeur: 322, hauteur: 30 },
+      'la tête, les boutons': { x: 1210, y: 356, largeur: 198, hauteur: 30 },
+      'sa couleur et le clavier': { x: 1120, y: 398, largeur: 288, hauteur: 355 },
+      'la progression': { x: 54, y: 676, largeur: 422, hauteur: 36 },
+      'les accords de la tonalité': { x: 54, y: 420, largeur: 1000, hauteur: 84 },
+      'les empruntés': { x: 54, y: 548, largeur: 874, hauteur: 84 },
+    };
     const rogner = (fichier: string, r: Rect): Buffer => {
       const image = PNG.sync.read(readFileSync(fichier));
       const part = new PNG({ width: r.largeur, height: r.hauteur });
@@ -350,21 +360,13 @@ describe('dans la galerie, devant un faux moteur', () => {
       [...MOYEN, Object.keys(MORCEAUX)],
       [...GRAND, Object.keys(MORCEAUX)],
     ])('%i × %i', async (l, h, voulus) => {
-      expect(await g.ouvrir('grille-Accord', 1440, 900)).toBe(false);
-      await g.executer(POSEE);
-      const la: Record<string, Rect> = {};
-      for (const nom of voulus) {
-        const r = await entoure(MORCEAUX[nom] ?? []);
-        expect(r, `${nom}, dans grille/Accord`).not.toBeNull();
-        if (r !== null) la[nom] = r;
-      }
       await ouvrir('Accords', l, h);
       const capture = join(DOSSIER, `planche-${l}.png`);
       await g.photographier(capture, l, h);
       const mesures: string[] = [];
       const trop: string[] = [];
       for (const nom of voulus) {
-        const reference = la[nom];
+        const reference = REFERENCE[nom];
         const ici = await entoure((MORCEAUX[nom] ?? []).map((m) => `${TIROIR} ${m}`));
         if (reference === undefined || ici === null) throw new Error(`${nom} : introuvable`);
         expect([ici.largeur, ici.hauteur], nom).toEqual([reference.largeur, reference.hauteur]);

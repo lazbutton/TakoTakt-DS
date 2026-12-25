@@ -1,30 +1,18 @@
-// Le rouleau de Composer complet, sans écran : où tombent ses rangées, ce que chaque geste change au projet et qu'une
-// seule annulation défait, les huit fûts, les idées. Ce qu'il tient de l'écran Pas est essayé dans pas-edition.test.ts.
+// « Tout régler » d'un pas (le son de Compo), sans écran : ce que chaque geste sur plusieurs notes ou frappes change au
+// projet et qu'une seule annulation défait, les huit fûts. Ce qu'il tient de l'écran Pas est essayé dans pas-edition.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { reglage } from '../../src/gen/registre';
 import { nouveauGeste } from '../../src/interface/composants/gestes';
 import { Edition } from '../../src/interface/ecrans/pas/edition.svelte';
-import { estActif, Partition, valeurDuPas } from '../../src/interface/ecrans/pas/partition';
+import { estActif, Partition } from '../../src/interface/ecrans/pas/partition';
 import { Atelier } from '../../src/interface/etat/atelier.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
-import { echelon, gammeDe, type Gamme } from '../../src/interface/fenetre/gamme';
-import type { Editeur } from '../../src/interface/lieux/composer-complet/editeur';
-import { auFut, Frappes } from '../../src/interface/lieux/composer-complet/frappes.svelte';
-import {
-  cadrer,
-  forceA,
-  hautDeForce,
-  noteA,
-  rangeesDe,
-  replier,
-  VOIE,
-  yDe,
-} from '../../src/interface/lieux/composer-complet/geometrie';
-import { idee } from '../../src/interface/lieux/composer-complet/idees';
-import { dansLaGamme, monter, Notes } from '../../src/interface/lieux/composer-complet/notes';
-import { appliquer, type Projet } from '../../src/modele';
+import { echelon, gammeDe, type Gamme } from '../../src/interface/ecrans/morceau/gamme';
+import type { Editeur } from '../../src/interface/modes/zones/son/tout-regler/editeur';
+import { auFut, Frappes } from '../../src/interface/modes/zones/son/tout-regler/frappes.svelte';
+import { dansLaGamme, monter, Notes } from '../../src/interface/modes/zones/son/tout-regler/notes';
+import { type Projet } from '../../src/modele';
 import { FausseHorloge } from './horloge';
 import { morceau } from './morceau';
 
@@ -75,56 +63,6 @@ const notesDe = (p: Projet, tranche: number): number[] => {
   if (piste === undefined) return [];
   return new Partition(p.morceau, piste, tranche).joues(0, 384).flatMap((x) => x.notes);
 };
-
-/** La note de chaque pas de la mélodie qui joue. */
-const notesDuPas = (p: Projet): Map<number, number> =>
-  new Map(
-    (p.pistes[MELODIE]?.pas ?? []).flatMap((x, i) =>
-      estActif(x) ? [[i, valeurDuPas(x, 'pas.note')] as [number, number]] : [],
-    ),
-  );
-
-describe('les rangées', () => {
-  const siennes = [71, 73, 75, 76, 78, 80, 82];
-  it('vingt-quatre demi-tons, ceux de la planche ; elles ne bougent pas tant qu’elles montrent tout', () => {
-    const c = cadrer(null, siennes, 45);
-    expect(c).toEqual({ bas: 66, nombre: 24 });
-    expect(cadrer(c, [...siennes, 89], 45)).toBe(c);
-    expect(cadrer(c, [...siennes, 90], 45)).not.toBe(c);
-  });
-  it('une piste étendue a plus de rangées ; trop étendue, son milieu', () => {
-    const large = cadrer(null, [40, 80], 45);
-    expect(large.nombre).toBe(41);
-    expect(large.bas).toBe(40);
-    const trop = cadrer(null, [20, 100], 30);
-    expect(trop.nombre).toBe(30);
-    expect(trop.bas).toBeGreaterThan(20);
-    expect(trop.bas + 30).toBeLessThan(100);
-    expect(cadrer(null, [127], 24).bas).toBe(104);
-    expect(cadrer(null, [0], 24).bas).toBe(0);
-  });
-  it('la gamme seule : une note de la piste qui n’y est pas garde sa rangée', () => {
-    const c = { bas: 66, nombre: 24 };
-    const toutes = rangeesDe(c, 296, null, new Set());
-    expect(toutes.notes).toHaveLength(24);
-    const gamme = rangeesDe(c, 296, GAMME, new Set([72]));
-    expect(gamme.notes.filter((n) => !dansElle(n))).toEqual([72]);
-    expect(gamme.notes).toHaveLength(15);
-    for (const n of gamme.notes) expect(noteA(gamme, yDe(gamme, n) + gamme.h / 2)).toBe(n);
-    // Une note de derrière, sans rangée, tombe entre deux.
-    expect(yDe(gamme, 74)).toBe((yDe(gamme, 75) + yDe(gamme, 73)) / 2);
-  });
-  it('une piste de derrière se replie à l’octave la plus proche', () => {
-    expect(replier(47, 66, 89)).toBe(71);
-    expect(replier(98, 66, 89)).toBe(86);
-    expect(replier(70, 66, 89)).toBe(70);
-  });
-  it('la voie de la force : la hauteur d’une vélocité la redonne', () => {
-    for (const v of [1, 45, 72, 100, 113, 127]) expect(Math.abs(forceA(VOIE - hautDeForce(v)) - v)).toBeLessThan(1);
-    expect(forceA(-10)).toBe(127);
-    expect(forceA(100)).toBe(1);
-  });
-});
 
 describe('monter', () => {
   it('dans la gamme, d’échelon en échelon ; d’entre deux, elle y rentre', () => {
@@ -320,59 +258,5 @@ describe('les huit fûts', () => {
     unGeste(a, () => f.doubler());
     expect(f.longueur).toBe(32);
     expect(joue(f, 16, KICK)).toBe(true);
-  });
-});
-
-describe('les idées', () => {
-  const faite = (tranche: number, graine: number, p = LE_MORCEAU): Projet => {
-    const o = idee(p, tranche, graine);
-    if (o === null) throw new Error('aucune idée');
-    return appliquer(p, o).projet;
-  };
-  it('la même graine rend la même idée, la suivante une autre', () => {
-    for (const t of [ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE]) {
-      expect(faite(t, 3)).toEqual(faite(t, 3));
-      expect(faite(t, 3)).not.toEqual(faite(t, 4));
-    }
-  });
-  it('la mélodie reste dans la gamme et près de là où elle chantait ; sur un temps, souvent une note de l’accord', () => {
-    let [surTemps, justes] = [0, 0];
-    for (let graine = 0; graine < 40; graine++) {
-      const p = faite(MELODIE, graine);
-      const piste = p.pistes[MELODIE];
-      if (piste === undefined) throw new Error('pas de mélodie');
-      const q = new Partition(p.morceau, piste, MELODIE);
-      const joues = q.joues(0, 384);
-      expect(joues.length).toBeGreaterThan(6);
-      for (const x of joues) {
-        const [note = 0] = x.notes;
-        expect(dansElle(note)).toBe(true);
-        expect(Math.abs(note - 77)).toBeLessThan(14);
-        expect(x.k + x.duree).toBeLessThanOrEqual(64);
-        if (x.k % 4 !== 0) continue;
-        surTemps++;
-        if (q.accordA(x.k * q.d).notes.some((n) => n % 12 === note % 12)) justes++;
-      }
-    }
-    expect(justes / surTemps).toBeGreaterThan(0.85);
-  });
-  it('la troisième mesure redit la première : le même rythme, à une note d’accord près', () => {
-    for (let graine = 0; graine < 20; graine++) {
-      const l = notesDuPas(faite(MELODIE, graine));
-      expect([...l.keys()].filter((k) => k >= 32 && k < 48).map((k) => k - 32)).toEqual(
-        [...l.keys()].filter((k) => k < 16),
-      );
-      for (const [k, note] of l) if (k < 16) expect(Math.abs((l.get(k + 32) ?? 0) - note)).toBeLessThan(5);
-    }
-  });
-  it('ni la longueur, ni le sens, ni les autres pistes ne changent', () => {
-    for (const t of [ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE]) {
-      const p = faite(t, 1);
-      expect(p.pistes[t]?.motif).toEqual(LE_MORCEAU.pistes[t]?.motif);
-      p.pistes.forEach((x, i) => {
-        if (i !== t) expect(x).toBe(LE_MORCEAU.pistes[i]);
-      });
-    }
-    expect(valeurDuPas({ reglages: {}, verrous: {} }, 'pas.velocite')).toBe(reglage('pas.velocite').defaut);
   });
 });

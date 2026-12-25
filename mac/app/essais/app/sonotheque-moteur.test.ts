@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { reglage } from '../../src/gen/registre';
 import { CADRE } from '../../src/interface/textes/cadre';
-import { FENETRE } from '../../src/interface/textes/fenetre';
 import { SONOTHEQUE as T } from '../../src/interface/textes/sonotheque';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { CARACTERES, FAMILLES, lireIndex, valeurDe, type Caractere } from '../../src/modele';
@@ -44,9 +43,9 @@ afterEach(toutFermer);
 async function ouvrir(nom: string, depart: Omit<Depart, 'projet'> = {}): Promise<Grille> {
   return enGrille(await partir(nom, depart));
 }
-/** « Changer » du dock, sur la piste choisie. */
+/** Le nom du son, en tête de la grille : il ouvre la feuille, sur la piste choisie. */
 async function changer(g: Grille): Promise<void> {
-  await g.toucher(FENETRE.dock.changer);
+  await cliquer(g, 'section[data-zone="grille"] button.son');
   await g.attendre('la feuille des sons', `document.activeElement === ${q(CHAMP)}`);
 }
 async function echapper(g: Grille): Promise<void> {
@@ -158,7 +157,7 @@ describe('tous les sons', () => {
       await g.annuler();
     }
     expect((await g.enregistrer('après')).projet.pistes).toEqual(avant.projet.pistes);
-    // Les flèches du dock passent d'un kit à l'autre.
+    // Les flèches de la zone du son passent d'un kit à l'autre.
     await g.toucher(CADRE.onglets.suivant);
     await g.attendre('un kit chargé', `!${ANNULER}.disabled`);
     await g.sansReproche();
@@ -252,7 +251,6 @@ describe('écouter, choisir, garder', () => {
     await g.oublier();
     await g.sonne(BASSE, 20);
     // Réglé, puis gardé (à Sculpter) : c'est un son à soi.
-    await g.mode('complet');
     await g.lieu('sculpter');
     const coupure = await g.regler('filtre1.coupure', 'PageDown', 'ArrowUp');
     await g.toucher(CADRE.onglets.garder);
@@ -269,8 +267,7 @@ describe('écouter, choisir, garder', () => {
 
     const h = await ouvrir('sono-rouvrir', { env: { ATELIER_DONNEES: join(g.app.dossier, 'donnees') } });
     await h.ouvrir(chemin);
-    // Le projet se rouvre où on l'a laissé (Sculpter) : on revient à Composer pour le dock.
-    await h.mode('simple');
+    // Le projet se rouvre où on l'a laissé (Sculpter) : on revient à Composer pour la zone du son.
     await h.lieu('composer');
     await h.choisir(ACCORDS);
     await changer(h);

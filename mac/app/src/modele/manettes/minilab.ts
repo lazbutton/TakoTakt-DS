@@ -1,10 +1,7 @@
 // Le MiniLab 3 : quel message est quelle commande, ses lumières et son écran. Les faits et leurs sources, et ce qui
 // reste à vérifier à la main : mac/contrats/MANETTES.md. Un numéro faux se corrige ici, nulle part ailleurs.
-import { TRANCHES } from '../../gen/registre';
 import type { Rvb } from './palette';
-import { affaiblir, BLANC, CITRON, ROUGE, TEINTES_TENUS, VERT } from './teintes';
-import type { Commande, Etat, Image, Lumiere, Message, Octets, Reglages } from './types';
-import { nbScenes, pisteDuMinilab } from './vues';
+import type { Commande, Message, Octets } from './types';
 
 const CANAL_PADS = 9;
 const PREMIER_PAD = 36;
@@ -93,37 +90,6 @@ const octetsDe = (texte: string): number[] => [...enAscii(texte)].map((c) => c.c
 
 export const ecranMinilab = (ligne1: string, ligne2: string): Octets =>
   systeme(0x04, 0x02, 0x60, 0x1f, 0x02, 0x01, 0x00, 0x01, ...octetsDe(ligne1), 0x00, 0x02, ...octetsDe(ligne2), 0x00);
-
-const FAIBLE = 0.3;
-const FORT = 0.75;
-
-function padScene(k: number, i: Image): Rvb {
-  if (k >= nbScenes(i.projet)) return [0, 0, 0];
-  if (k === i.scene) return affaiblir(VERT, FORT);
-  return k === i.demandee ? affaiblir(CITRON, FORT) : affaiblir(VERT, FAIBLE);
-}
-
-/** Les pads A, les pads B, les cinq pads de Shift, l'écran, toujours dans cet ordre. L'appareil choisit lui-même la
- * banque qu'il montre : on lui donne les deux. */
-export function lumieresMinilab(e: Etat, i: Image, r: Reglages): Lumiere[] {
-  const piste = pisteDuMinilab(e, i, r);
-  const l: Lumiere[] = [];
-  const poser = (cle: string, numero: number, c: Rvb): void => void l.push({ cle, octets: allumer(numero, c) });
-  TEINTES_TENUS.forEach((t, k) => {
-    poser(`a ${k}`, LUMIERES.a + k, affaiblir(e.minilab.tenus.includes(k) ? BLANC : t, 1));
-  });
-  for (let k = 0; k < 8; k++) poser(`b ${k}`, LUMIERES.b + k, padScene(k, i));
-  const transport: readonly Rvb[] = [
-    affaiblir(BLANC, 0.5),
-    affaiblir(BLANC, 0.15),
-    affaiblir(VERT, i.lit ? 0.8 : 0.25),
-    affaiblir(ROUGE, i.aGarder ? 0.8 : 0.25),
-    affaiblir(BLANC, 0.15),
-  ];
-  transport.forEach((c, k) => poser(`shift ${k + 3}`, LUMIERES.shift + k, c));
-  l.push({ cle: 'ecran', octets: ecranMinilab(TRANCHES[piste]?.nom ?? '', i.sons[piste] ?? '') });
-  return l;
-}
 
 /** Éteindre, vider l'écran, puis « l'ordinateur s'en va ». */
 export const ADIEU_MINILAB: readonly Octets[] = [

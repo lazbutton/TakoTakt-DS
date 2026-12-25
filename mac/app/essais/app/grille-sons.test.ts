@@ -8,21 +8,22 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import { CADRE } from '../../src/interface/textes/cadre';
-import { FENETRE } from '../../src/interface/textes/fenetre';
 import { SONS_FEUILLE as T } from '../../src/interface/textes/sons-feuille';
 import { ouvrirLaGrille } from './grille';
 import { BATTERIE, MELODIE, s, toutFermer } from './parcours';
 
+const [MELODIE_T, BATTERIE_T] = [3, 4];
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
 const FEUILLE = '[data-feuille="sons"]';
 const CHAMP = `${FEUILLE} input`;
-const dock = (piste: string): string => `[aria-label=${s(FENETRE.dock.nom(piste))}]`;
+/** La zone du son, à droite de la grille : le son de la piste choisie. */
+const SON = 'section[data-zone="son"]';
+/** Le nom du son, dans la tête de la grille : il ouvre cette feuille. */
+const BOUTON_DE_LA_FEUILLE = 'section[data-zone="grille"] button.son';
+const choisirDans = (tranche: number): string => `section [data-tranche="${tranche}"] .choisir`;
 const tuile = (id: string): string => `${FEUILLE} [data-son="${id}"]`;
 const rayon = (r: string): string => `${FEUILLE} [data-rayon="${r}"]`;
 const variation = (n: number): string => `${FEUILLE} [data-variation="${n}"]`;
-/** Le bouton du dock dont le texte est celui-ci. */
-const dansLeDock = (piste: string, nom: string): string =>
-  `[...${q(dock(piste))}.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.innerText.trim()) === ${s(nom)})`;
 /** Annuler et Choisir, au bas de la fiche (la barre a son propre « Annuler »). */
 const auBas = (nom: string): string =>
   `[...document.querySelectorAll('${FEUILLE} aside button')].find((b) => b.innerText.trim() === ${s(nom)})`;
@@ -72,7 +73,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   const tuiles = (): Promise<string[]> =>
     lire(`[...document.querySelectorAll('${FEUILLE} [data-son]')].map((b) => b.dataset.son)`);
   const focusSurLaRecherche = (): Promise<boolean> => lire(`document.activeElement === ${q(CHAMP)}`);
-  const nomDuDock = (piste: string): Promise<string> => texte(`${dock(piste)} .nom`);
+  const nomDuSon = (): Promise<string> => texte(`${SON} .nom`);
   const annulable = (): Promise<boolean> => lire(`!${q(`header [aria-label=${s(CADRE.barre.annuler)}]`)}.disabled`);
   /** La tuile est tenue, et son fichier lu : elle dit « écoute ». */
   const attendreLaTuile = async (id: string): Promise<void> => {
@@ -81,11 +82,14 @@ describe('dans la galerie, devant un faux moteur', () => {
     );
   };
 
-  /** La fenêtre sur la Mélodie du morceau, puis « Changer » : la feuille est là, la recherche a le focus. */
-  async function ouvrir(vue = 'grille-SocleMelodie', piste = 'Mélodie', largeur = 1440, hauteur = 900): Promise<void> {
-    expect(await g.ouvrir(vue, largeur, hauteur)).toBe(false);
+  /** La fenêtre sur la Mélodie du morceau (ou une autre piste), puis le nom du son en tête de la grille : la feuille
+   * est là, la recherche a le focus. */
+  async function ouvrir(tranche = MELODIE_T, largeur = 1440, hauteur = 900): Promise<void> {
+    expect(await g.ouvrir('grille-SocleMelodie', largeur, hauteur)).toBe(false);
     await g.executer(POSEE);
-    await lire(`${dansLeDock(piste, FENETRE.dock.changer)}.click()`);
+    if (tranche !== MELODIE_T) await lire(`${q(choisirDans(tranche))}.click()`);
+    await quand(`${q(choisirDans(tranche))}.ariaPressed === 'true'`);
+    await lire(`${q(BOUTON_DE_LA_FEUILLE)}.click()`);
     await quand(`document.activeElement === ${q(CHAMP)}`);
   }
 
@@ -120,7 +124,7 @@ describe('dans la galerie, devant un faux moteur', () => {
         }
         return n; })()`,
     );
-    await ouvrir('grille-Socle', 'Batterie');
+    await ouvrir(BATTERIE_T);
     const kits = await tuiles();
     expect(instruments.length + doubles + kits.length).toBe(265);
   });
@@ -149,19 +153,19 @@ describe('dans la galerie, devant un faux moteur', () => {
     await attendreLaTuile('solos/banjo');
     expect(await entendue()).toBe('solos/banjo');
     expect(await focusSurLaRecherche()).toBe(true);
-    expect(await nomDuDock('Mélodie')).toBe('Banjo');
+    expect(await nomDuSon()).toBe('Banjo');
     await g.photographier(join(DOSSIER, 'ecoute.png'));
   });
 
-  it('Entrée choisit : le dock a le son, une seule annulation le rend', async () => {
+  it('Entrée choisit : la zone du son l’a, une seule annulation le rend', async () => {
     await ouvrir();
     await cliquer(tuile('solos/banjo'));
     await attendreLaTuile('solos/banjo');
     await g.touche('Enter');
     await quand(`${q(FEUILLE)} === null`);
-    expect(await nomDuDock('Mélodie')).toBe('Banjo');
+    expect(await nomDuSon()).toBe('Banjo');
     await cliquer(`header [aria-label=${s(CADRE.barre.annuler)}]`);
-    expect(await nomDuDock('Mélodie')).toBe('Lead chant');
+    expect(await nomDuSon()).toBe('Lead chant');
     // Il ne restait que le dernier geste des planches.
     await cliquer(`header [aria-label=${s(CADRE.barre.annuler)}]`);
     expect(await annulable()).toBe(false);
@@ -178,8 +182,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     await attendreLaTuile('solos/banjo');
     await fermer();
     await quand(`${q(FEUILLE)} === null`);
-    expect(await nomDuDock('Mélodie')).toBe('Lead chant');
-    expect(await lire(`${q(dock('Mélodie'))}.textContent.includes(${s(T.ecoute)})`)).toBe(false);
+    expect(await nomDuSon()).toBe('Lead chant');
+    expect(await lire(`${q(SON)}.textContent.includes(${s(T.ecoute)})`)).toBe(false);
     await cliquer(`header [aria-label=${s(CADRE.barre.annuler)}]`);
     expect(await annulable()).toBe(false);
   });
@@ -215,7 +219,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   });
 
   it('à la batterie, des kits et rien d’autre : on les écoute, on en choisit un', async () => {
-    await ouvrir('grille-Socle', 'Batterie');
+    await ouvrir(BATTERIE_T);
     expect(await texte(`${FEUILLE} h2`)).toBe(T.titre(BATTERIE));
     expect(await attribut(rayon('kits'), 'aria-pressed')).toBe('true');
     expect(await lire(`${q(rayon('nappes'))}.disabled`)).toBe(true);
@@ -229,7 +233,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await attendreLaTuile(autre);
     await g.touche('Enter');
     await quand(`${q(FEUILLE)} === null`);
-    expect(await nomDuDock('Batterie')).not.toBe('Néon');
+    expect(await nomDuSon()).not.toBe('Néon');
   });
 
   it('la version poussée se choisit dans la fiche, et c’est elle qu’on charge', async () => {
@@ -249,19 +253,16 @@ describe('dans la galerie, devant un faux moteur', () => {
     await quand(`${q(tuile('solos/flute'))}.textContent.includes(${s(T.pousse)})`);
   });
 
-  it('le dé : les flèches parcourent les variations, Entrée charge celle qu’on tient, « Encore » en sème d’autres', async () => {
-    expect(await g.ouvrir('grille-SocleMelodie', 1440, 900)).toBe(false);
-    await g.executer(POSEE);
-    await lire(`${dansLeDock('Mélodie', FENETRE.dock.varier)}.click()`);
-    await quand(`document.activeElement === ${q(CHAMP)}`);
+  it('les variations : les flèches parcourent les variations, Entrée charge celle qu’on tient, « Encore » en sème d’autres', async () => {
+    await ouvrir();
     await quand(`${q(variation(1))}?.disabled === false`);
-    await g.touche('ArrowRight');
+    await cliquer(variation(1));
     await quand(`${q(variation(1))}.getAttribute('aria-pressed') === 'true'`);
     await g.touche('ArrowDown');
     await quand(`${q(variation(5))}.getAttribute('aria-pressed') === 'true'`);
     await g.touche('ArrowLeft');
     await quand(`${q(variation(4))}.getAttribute('aria-pressed') === 'true'`);
-    expect(await nomDuDock('Mélodie')).toBe('Lead chant, variation 4');
+    expect(await nomDuSon()).toBe('Lead chant, variation 4');
     await g.photographier(join(DOSSIER, 'varier.png'));
     // « Encore » : huit autres, et celle qu'on entendait n'est plus sur un pad.
     const avant = await lire<string>(`${q(variation(4))}.innerHTML`);
@@ -274,9 +275,9 @@ describe('dans la galerie, devant un faux moteur', () => {
     await quand(`${q(variation(1))}.getAttribute('aria-pressed') === 'true'`);
     await g.touche('Enter');
     await quand(`${q(FEUILLE)} === null`);
-    expect(await nomDuDock('Mélodie')).toBe('Lead chant, variation 1');
+    expect(await nomDuSon()).toBe('Lead chant, variation 1');
     await cliquer(`header [aria-label=${s(CADRE.barre.annuler)}]`);
-    expect(await nomDuDock('Mélodie')).toBe('Lead chant');
+    expect(await nomDuSon()).toBe('Lead chant');
   });
 
   it('un clic sur une tuile ramène les flèches aux sons ; taper aussi', async () => {
@@ -298,7 +299,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     [1440, 760],
     [1920, 1100],
   ])('%i × %i : la feuille tient dans la fenêtre, ses deux boutons aussi', async (l, h) => {
-    await ouvrir('grille-SocleMelodie', 'Mélodie', l, h);
+    await ouvrir(MELODIE_T, l, h);
     await cliquer(tuile('solos/flute'));
     await attendreLaTuile('solos/flute');
     const rect = await lire<{ x: number; y: number; d: number; b: number }>(`(() => {
@@ -326,7 +327,7 @@ describe('avec le vrai moteur, le morceau des maquettes', () => {
   it('écouter s’entend et n’écrit rien ; annuler rend le son ; choisir fait une seule annulation', async () => {
     const g = await ouvrirLaGrille('grille-sons-moteur');
     const feuille = async (): Promise<void> => {
-      await g.app.page(`${dansLeDock('Mélodie', FENETRE.dock.changer)}.click()`);
+      await g.app.page(`${q(BOUTON_DE_LA_FEUILLE)}.click()`);
       await g.attendre('la feuille', `document.activeElement === ${q(CHAMP)}`);
     };
     const tenir = async (id: string): Promise<void> => {
@@ -403,7 +404,7 @@ describe('avec le vrai moteur, le morceau des maquettes', () => {
       `localStorage.setItem('mes-sons', ${s(JSON.stringify([{ id: 'miens/mon_sifflet', fichier: JSON.stringify(mien) }]))})`,
     );
     await g.choisir(MELODIE);
-    await g.app.page(`${dansLeDock('Mélodie', FENETRE.dock.changer)}.click()`);
+    await g.app.page(`${q(BOUTON_DE_LA_FEUILLE)}.click()`);
     await g.attendre('la feuille', `${q(FEUILLE)} !== null`);
     await g.attendre('le compte de Mes sons', `${q(`${rayon('miens')} .compte`)}.innerText === '1'`);
     expect(await g.app.page(`${q(`${rayon('tous')} .compte`)}.innerText`)).toBe('266');

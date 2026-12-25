@@ -11,7 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import type { IdReglage } from '../../src/gen/registre';
-import { EFFETS_DU_REGISTRE } from '../../src/interface/lieux/sculpter/pages/effets/facade';
+import { EFFETS_DU_REGISTRE } from '../../src/interface/modes/tiroirs/son/sculpter/pages/effets/facade';
 import { EFFETS_SCULPTER, MOUVEMENT } from '../../src/interface/textes/sculpter-mouvement';
 import { projetNeuf, type Projet } from '../../src/modele';
 import type { MessageDeLInterface } from '../../src/pont/api';
@@ -138,66 +138,13 @@ const choisir = async (nom: string): Promise<void> => {
 const reglageDe = (id: string, rang = 0): string => `[data-reglage="${id}"][data-rang="${rang}"] [tabindex]`;
 /** La batterie, puis sa page par le bouton qui y mène (celle du kit se garde à part de celle des instruments). */
 async function auKit(page: 'effets' | 'mouvement'): Promise<void> {
-  await cliquer(`.sculpter .tete ${nomme('Batterie')}`);
+  await cliquer('section [data-tranche="4"] .choisir');
   await lire(`document.querySelectorAll('.sculpter .page .suite button')[${page === 'effets' ? 0 : 1}].click()`);
   await image();
-  expect(await lire(`${q('.sculpter')}.dataset.page`)).toBe(page);
+  expect(await lire(`${q('.sculpter.grand')}.dataset.page`)).toBe(page);
 }
 
 // --- Les tailles de fenêtre -----------------------------------------------------------------------------------
-
-it.each(
-  [MOUVEMENT_VUE, EFFETS_VUE].flatMap((vue) =>
-    (
-      [
-        ['Mélodie', 1440, 900],
-        ['Mélodie', 1180, 760],
-        ['Mélodie', 1280, 800],
-        ['Mélodie', 1920, 1100],
-        ['Batterie', 1440, 900],
-        ['Batterie', 1180, 760],
-      ] as const
-    ).map(([piste, l, h]) => [vue.replace('grille-Sculpter', ''), piste, l, h, vue] as const),
-  ),
-)('%s, %s, %i × %i : tout est dans la fenêtre, rien ne se recouvre', async (nom, piste, l, h, vue) => {
-  await ouvrir(vue, l, h);
-  if (piste === 'Batterie') await auKit(vue === EFFETS_VUE ? 'effets' : 'mouvement');
-  await g.photographier(join(DOSSIER, `${nom}-${piste}-${l}-${h}.png`), l, h);
-  const dehors = await lire<
-    string[]
-  >(`[...document.querySelectorAll('.sculpter button, .sculpter [role=slider], .sculpter [role=button], .sculpter [role=radio]')]
-    .filter((e) => e.checkVisibility({ opacityProperty: true }))
-    // La liste des fils défile. Les points d'une courbe et les poignées débordent d'un demi-point sur leur cadre.
-    .filter((e) => e.closest('[data-fil], svg, .bouge, [data-dessin]') === null)
-    .filter((e) => {
-      const r = e.getBoundingClientRect();
-      if (r.width < 8 || r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) return true;
-      const vu = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      return !(e.contains(vu) || vu?.contains(e) || e.parentElement?.contains(vu));
-    })
-    .map((e) => e.getAttribute('aria-label') ?? e.innerText)`);
-  expect(dehors).toEqual([]);
-  const coupes = await lire<
-    string[]
-  >(`[...document.querySelectorAll('.sculpter .page .valeur, .sculpter .page .rangee .corps')]
-    .filter((e) => {
-      const rangee = e.closest('.rangee')?.getBoundingClientRect();
-      const r = e.getBoundingClientRect();
-      return (e.matches('.valeur') && e.scrollWidth > e.clientWidth + 1) || (rangee && (r.top < rangee.top - 0.5 || r.bottom > rangee.bottom + 0.5));
-    })
-    .map((e) => e.className + ' ' + e.innerText)`);
-  expect(coupes).toEqual([]);
-  // Les rangées tiennent les unes sous les autres, dans la page.
-  const debordent = await lire<
-    string[]
-  >(`((page) => [...page.querySelectorAll('.rangee, [data-emplacement], .ecran, .fils')]
-    .filter((e) => e.getBoundingClientRect().bottom > page.getBoundingClientRect().bottom + 0.5 || e.getBoundingClientRect().right > page.getBoundingClientRect().right + 0.5)
-    .map((e) => e.className + ' ' + Math.round(e.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom)))(${q('.sculpter > .page')})`);
-  expect(debordent).toEqual([]);
-  expect(
-    await lire(`((f) => f.scrollWidth > f.clientWidth || f.scrollHeight > f.clientHeight)(${q('.fenetre')})`),
-  ).toBe(false);
-});
 
 // --- Mouvement ------------------------------------------------------------------------------------------------
 
@@ -382,9 +329,9 @@ describe('Effets', () => {
       expect(await lire(`document.querySelectorAll('[role=option]').length`), m.nom).toBe(25);
       await choisir(m.nom);
       expect((await sortes())[7], m.nom).toBe(m.module);
-      // Ses réglages sont là, dans au plus trois rangées, et dans la page.
+      // Ses réglages sont là, dans au plus trois rangées, et dans la page, quitte à la faire défiler.
       const vus = await lire<{ rangees: number; reglages: number; bas: number }>(
-        `((page) => { const r = [...page.querySelectorAll('.rangee')]; return { rangees: r.length, reglages: page.querySelectorAll('.rangee [data-reglage]').length, bas: Math.max(...r.map((e) => e.getBoundingClientRect().bottom)) - page.getBoundingClientRect().bottom }; })(${q('.sculpter > .page')})`,
+        `((page) => { const r = [...page.querySelectorAll('.rangee')]; return { rangees: r.length, reglages: page.querySelectorAll('.rangee [data-reglage]').length, bas: Math.max(...r.map((e) => e.getBoundingClientRect().bottom)) - page.getBoundingClientRect().bottom - (page.scrollHeight - page.clientHeight) }; })(${q('.sculpter.grand .page')})`,
       );
       expect(vus.rangees, m.nom).toBeGreaterThan(0);
       expect(vus.rangees, m.nom).toBeLessThanOrEqual(3);

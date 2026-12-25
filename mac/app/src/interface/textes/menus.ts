@@ -16,22 +16,17 @@ export const COMMANDES = {
   refaire: { nom: 'Refaire', raccourci: 'Shift+CmdOrCtrl+Z' },
   dupliquer: { nom: 'Dupliquer les pas', raccourci: 'CmdOrCtrl+D' },
   lire: { nom: 'Lire ou arrêter', raccourci: null },
-  // Les deux modes de la fenêtre, et ce qui s'y déplie. Leurs identifiants sont ceux des lieux de la fenêtre d'avant,
-  // où chacun mène toujours : Composer, Jouer, Sculpter, Mixer.
+  // Les deux modes de la fenêtre, et ce qui s'y déplie.
   composer: { nom: 'Compo', raccourci: 'CmdOrCtrl+1' },
   jouer: { nom: 'Live', raccourci: 'CmdOrCtrl+2' },
   sculpter: { nom: 'Le son en grand', raccourci: 'CmdOrCtrl+3' },
   mixer: { nom: 'Le mixage', raccourci: 'CmdOrCtrl+4' },
   accords: { nom: 'Les accords', raccourci: 'CmdOrCtrl+5' },
-  /** De la fenêtre d'avant seulement : son entrée ne se montre plus, ⌘5 y passe toujours de l'un à l'autre. */
-  mode: { nom: 'Simple ou complet', raccourci: null },
   controleurs: { nom: 'Contrôleurs', raccourci: null },
   // Toute l'interface, cran par cran (principal/fenetre.ts) : la page n'en reçoit que ce que la fenêtre refuse.
   grossir: { nom: 'Tout grossir', raccourci: 'CmdOrCtrl+Plus' },
   reduire: { nom: 'Tout réduire', raccourci: 'CmdOrCtrl+-' },
   'taille-normale': { nom: 'Taille d’origine', raccourci: 'CmdOrCtrl+0' },
-  // La fenêtre à deux modes, ou celle des quatre lieux, d'avant elle (mac/PLAN-COMPO.md), jusqu'à ce qu'on la retire.
-  fenetre: { nom: 'Changer de fenêtre : Compo et Live, ou celle d’avant', raccourci: null },
 } as const satisfies Record<string, { nom: string; raccourci: string | null }>;
 
 export type CommandeMenu = keyof typeof COMMANDES;

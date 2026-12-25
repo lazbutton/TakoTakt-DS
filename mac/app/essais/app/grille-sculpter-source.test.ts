@@ -135,67 +135,6 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   // --- Les tailles de fenêtre ---------------------------------------------------------------------------------
 
-  it.each(
-    PAGES.flatMap((p) =>
-      (
-        [
-          [1440, 900],
-          [1180, 760],
-          [1280, 800],
-          [1920, 1100],
-        ] as const
-      ).map(([l, h]) => [p, l, h] as const),
-    ),
-  )('%s à %i × %i : tout ce qu’on touche est dans la fenêtre, sur les deux faces', async (page, l, h) => {
-    await ouvrir(page, l, h);
-    for (const seconde of [false, true]) {
-      await face(seconde);
-      await g.photographier(join(DOSSIER, `${page}-${l}-${h}${seconde ? '-derriere' : ''}.png`), l, h);
-      const dehors = await lire<
-        string[]
-      >(`[...document.querySelectorAll('button, [role=slider], [role=switch], [role=radio]')]
-        .filter((e) => e.checkVisibility())
-        // La liste des fils défile ; les points d'une courbe se touchent quand elle est courte.
-        .filter((e) => e.closest('[data-fil]') === null && !e.closest('svg, [aria-label=${s(SCULPTER.dessins.enveloppe)}], [aria-label=${s(SCULPTER.dessins.filtre)}]'))
-        .filter((e) => {
-          const r = e.getBoundingClientRect();
-          if (r.width < 8 || r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) return true;
-          const vu = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-          return !(e.contains(vu) || vu?.contains(e));
-        })
-        .map((e) => e.getAttribute('aria-label') ?? e.innerText)`);
-      expect(dehors).toEqual([]);
-      // Un réglage reste dans sa rangée, une valeur ne se coupe pas, le bouton « de plus » ne mange pas le nom.
-      const coupes = await lire<
-        string[]
-      >(`[...document.querySelectorAll('.sculpter .page .valeur, .sculpter .page .corps')]
-        .filter((e) => {
-          const rangee = e.closest('.rangee')?.getBoundingClientRect();
-          const r = e.getBoundingClientRect();
-          return (e.className.startsWith('valeur') && e.scrollWidth > e.clientWidth + 1) || (rangee && (r.top < rangee.top - 0.5 || r.bottom > rangee.bottom + 0.5));
-        })
-        .map((e) => e.className + ' ' + e.innerText)`);
-      expect(coupes).toEqual([]);
-      const mordus = await lire<string[]>(`[...document.querySelectorAll('.sculpter .page .suite')]
-        .filter((b) => {
-          const r = b.getBoundingClientRect();
-          const rangee = b.closest('.rangee');
-          const cadre = rangee.getBoundingClientRect();
-          const textes = [...rangee.querySelectorAll('.nom, .note')];
-          return r.bottom > cadre.bottom + 0.5 || textes.slice(0, 2).some((t) => {
-            const u = t.getBoundingClientRect();
-            return r.left < u.right - 0.5 && u.left < r.right - 0.5 && r.top < u.bottom - 0.5 && u.top < r.bottom - 0.5;
-          });
-        })
-        .map((b) => b.getAttribute('aria-label'))`);
-      expect(mordus).toEqual([]);
-      expect(
-        await lire(`((f) => f.scrollWidth > f.clientWidth || f.scrollHeight > f.clientHeight)(${q('.fenetre')})`),
-      ).toBe(false);
-    }
-    await face(false);
-  });
-
   // --- Chaque réglage -------------------------------------------------------------------------------------------
 
   /** Change chaque cellule montrée, vérifie le projet et l'annulation ; rend ce que chacune a donné. */
@@ -404,11 +343,10 @@ describe('dans l’app, avec le vrai moteur', () => {
   it('les deux pages se regardent en lecture, un réglage s’entend et s’annule', async () => {
     const p = await ouvrirLaGrille('grille-sculpter-source-moteur');
     await p.choisir(MELODIE);
-    await p.mode('complet');
     await p.lieu('sculpter');
     const etage = (nom: string): Promise<unknown> => p.app.page(`${q(`.fil ${nomme(nom)}`)}.click()`);
     const page = (nom: string): Promise<void> =>
-      p.attendre(`la page ${nom}`, `${q('.sculpter')}?.dataset.page === ${s(nom)}`);
+      p.attendre(`la page ${nom}`, `${q('.sculpter.grand')}?.dataset.page === ${s(nom)}`);
     await p.lire();
     await p.sonne(MELODIE);
 

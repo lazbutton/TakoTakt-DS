@@ -15,7 +15,7 @@ La planche : 0,27 % des pixels du module agrandi, moins de 0,01 % ailleurs. Ce q
 
 ## La fenêtre
 
-`grille/` : `#grille-<nom>` montre une vue de la fenêtre, déclarée par un `vue.ts` dans le dossier d'un lieu, d'une feuille ou de la fenêtre (`grille/vues.ts` les trouve). `EnVraiGrille.svelte` pose la fenêtre devant un faux moteur, avec le morceau des maquettes (`morceau.ts`, fait de `mac/maquettes/grille/donnees.json`) ; `Systeme.svelte` refait les éléments de la planche du système à leur place. `node outils/galerie.ts --grille` ne photographie qu'elles ; un nom de plus (`--grille Jouer`), celles qui commencent ainsi. Le mode d'emploi : `../fenetre/LISEZMOI.md`, « Déclarer une vue ».
+`grille/` : `#grille-<nom>` montre une vue de la fenêtre, déclarée par un `vue.ts` dans le dossier d'un lieu, d'une feuille ou de la fenêtre (`grille/vues.ts` les trouve). `EnVraiGrille.svelte` pose la fenêtre devant un faux moteur, avec le morceau des maquettes (`morceau.ts`, fait de `mac/maquettes/grille/donnees.json`) ; `Systeme.svelte` refait les éléments de la planche du système à leur place. `node outils/galerie.ts --grille` ne photographie qu'elles ; un nom de plus (`--grille Jouer`), celles qui commencent ainsi. Le mode d'emploi : `../modes/CADRE.md`, « Déclarer une vue ».
 
 ## La fenêtre à deux modes
 

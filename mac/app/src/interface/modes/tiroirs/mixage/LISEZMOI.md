@@ -23,8 +23,8 @@ Ses textes : `textes/compo-mixage.ts`, `textes/compo-sorties.ts` pour les volets
 ## Ce qu'elles font
 
 - **Une tranche de piste** : toute la piste comme à sa place (`zones/pistes/gestes.ts` pour couper et écouter seule, `bande.fader(place)` pour le long fader, qui suit « Les faders » : volumes, panos, envois, macros), plus sa chaîne, les envois à l'écho et à la réverbe, et le pano. Son haut est son bouton : un clic la choisit, en Live la coupe ; le motif, le spectre et les vides aussi. Dans la bande, un clic droit ouvre le menu de la piste partout sur la tranche. Un contrôleur qui tient un fader (`bande.tenus`, de 0 à 7, 8 pour le général) en cerne la poignée.
-- **La chaîne** : les gestes sont ceux de `lieux/mixer/chaine.ts`. Un clic sur une pastille ouvre couper, monter, descendre, retirer, et « Ouvrir dans Sculpter » (le tiroir du son, à ses effets) ; au clavier, Suppr retire, Option ↑ ↓ déplace. Ce qui ne tient pas dans la hauteur se range derrière « +2 » : rien ne défile ni ne se coupe à moitié.
-- **Les retours et le général** : les gestes de `lieux/mixer/gestes.ts`. Le général a son limiteur en pastille. Le « + » se montre au survol, dans le coin : les planches n'en montrent pas.
+- **La chaîne** : les gestes sont ceux de `modes/tiroirs/mixage/pieces/chaine.ts`. Un clic sur une pastille ouvre couper, monter, descendre, retirer, et « Ouvrir dans Sculpter » (le tiroir du son, à ses effets) ; au clavier, Suppr retire, Option ↑ ↓ déplace. Ce qui ne tient pas dans la hauteur se range derrière « +2 » : rien ne défile ni ne se coupe à moitié.
+- **Les retours et le général** : les gestes de `modes/tiroirs/mixage/pieces/gestes.ts`. Le général a son limiteur en pastille. Le « + » se montre au survol, dans le coin : les planches n'en montrent pas.
 - **La bande** : le motif, le spectre et la courbe des égaliseurs, puis la chaîne et les molettes à gauche, le fader à droite. Sous 178 de large (une fenêtre étroite et haute, 1180 × 1100 par exemple), elle prend la forme du tiroir.
 - **Le spectre** ne se montre que si 70 points de haut lui restent : 150 à 2560 × 1440 avec deux effets, 89 à 2560 × 1300, jamais à 1920 de large, où les molettes s'empilent. Le moteur ne le calcule que ce temps-là (`regarder`).
 
@@ -33,8 +33,8 @@ Ses textes : `textes/compo-mixage.ts`, `textes/compo-sorties.ts` pour les volets
 Leurs tranches n'ont la place que d'une chaîne et d'un fader ; ce qui se réglait et se lisait à Mixer est dans un volet que **leur nom** ouvre et ferme. Il s'ouvre à gauche de sa tranche, par-dessus ses voisines, le même dans le tiroir et dans la bande, sans jamais sortir du mixage. Au repos, un petit signe dans la marge du nom dit qu'il s'ouvre : rien d'autre ne change.
 
 - **Un seul à la fois**, et il reste ouvert pendant qu'on mène un fader ou qu'on choisit une piste : on lit l'intensité en mixant. Son nom, sa croix ou Échap le ferment (Échap ferme le volet, puis le tiroir) ; il s'en va avec le tiroir.
-- **Les réglages** sont les molettes et les bascules de `lieux/mixer/` (`Rond`, `Bascule`), sur les mêmes adresses. « Calé | Libre » est `echo.synchro` : la molette du temps mène alors `echo.temps_pas` ou `echo.temps`. Un retour sans son effet propose de le poser.
-- **La courbe** : le morceau quand il joue (`lieux/mixer/trace.svelte.ts`) ; en Compo, où l'on joue la boucle, la dernière minute, une case par demi-seconde. Elle repart de rien à chaque ouverture.
+- **Les réglages** sont les molettes et les bascules de `modes/tiroirs/mixage/pieces/` (`Rond`, `Bascule`), sur les mêmes adresses. « Calé | Libre » est `echo.synchro` : la molette du temps mène alors `echo.temps_pas` ou `echo.temps`. Un retour sans son effet propose de le poser.
+- **La courbe** : le morceau quand il joue (`modes/tiroirs/mixage/pieces/trace.svelte.ts`) ; en Compo, où l'on joue la boucle, la dernière minute, une case par demi-seconde. Elle repart de rien à chaque ouverture.
 - **Ce qui se calcule** : fermé, le volet n'existe pas, n'écoute rien et ne dessine rien. Le moteur, lui, mesure l'intensité, la crête et la baisse du limiteur en permanence (dans `niveaux` et `baisses`) : `ecoute` ne commande que les sondes et les spectres, que ces volets ne demandent pas.
 - **Ce qu'il cache** : à 1440 × 900, la moitié de la place 8 et le haut des retours sous le volet du général ; leurs faders restent à portée dans le tiroir, pas dans la bande.
 
@@ -57,4 +57,4 @@ M et S sur les retours et le général ; « +2 » ; la forme en une colonne d'un
 | `PistesGrand` (`compo/CompoGrand`)               | la bande, 2520 × 575    | 0,56 %            |
 | `PistesGrandMelodie` (`compo/CompoGrandMelodie`) | la bande et ses repères | 0,74 %            |
 
-Ce qui reste : M et S des retours, « 6/16 » au lieu de « Ruban » (le registre n'a pas d'écho « ruban »), les diodes des molettes (15 au lieu de 13, celles de `lieux/mixer/Rond.svelte`).
+Ce qui reste : M et S des retours, « 6/16 » au lieu de « Ruban » (le registre n'a pas d'écho « ruban »), les diodes des molettes (15 au lieu de 13, celles de `modes/tiroirs/mixage/pieces/Rond.svelte`).

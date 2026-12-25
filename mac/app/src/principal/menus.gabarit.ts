@@ -28,8 +28,6 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
     entree('sculpter'),
     entree('mixer'),
     entree('accords'),
-    // La fenêtre d'avant la prend encore, et ses essais ; celle à deux modes n'a pas de Simple | Complet.
-    { ...entree('mode'), visible: false },
     trait,
     entree('controleurs'),
     trait,
@@ -45,8 +43,6 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
     },
     entree('reduire'),
     entree('taille-normale'),
-    trait,
-    entree('fenetre'),
     trait,
     { role: 'togglefullscreen', label: MENUS.pleinEcran },
   ];

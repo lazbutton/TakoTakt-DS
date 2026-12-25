@@ -1,6 +1,6 @@
 // Le départ contre sa planche (grille/Depart) : six morceaux récents et une carte de treize projets, dits par le
 // faux pont. La feuille lit « window.atelier » : la galerie n'en a pas, on lui donne ce faux pont.
-import type { VueGrille } from '../../fenetre/vues';
+import type { VueGrille } from '../../galerie/grille/types';
 
 // Les six morceaux de la planche : nom, tempo, tonique, mode, date, et la fondamentale de son accord (de quoi leur
 // faire des miniatures différentes).
@@ -67,7 +67,7 @@ export const VUES: readonly VueGrille[] = [
       await souffler();
     },
     zones: {
-      barre: { x: 76, y: 0, largeur: 1364, hauteur: 53 },
+      // Pas la barre : la planche montre celle d'avant ; celle d'aujourd'hui est comparée par compo-vues.
       entrees: { x: 96, y: 234, largeur: 560, hauteur: 432 },
       morceaux: {
         x: 728,

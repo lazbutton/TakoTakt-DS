@@ -9,7 +9,7 @@ import {
   poser,
   premierLibre,
   retirer,
-} from '../../src/interface/lieux/sculpter/pages/effets/chaine';
+} from '../../src/interface/modes/tiroirs/son/sculpter/pages/effets/chaine';
 import { Historique, projetNeuf, type Operation, type Projet } from '../../src/modele';
 
 const PISTE = 1;

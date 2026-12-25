@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MsgModulations } from '../../src/gen/protocole';
-import { partDuRail } from '../../src/interface/lieux/sculpter/pages/effets/baisse';
+import { partDuRail } from '../../src/interface/modes/tiroirs/son/sculpter/pages/effets/baisse';
 import { forceDuVia, placeMenee, teteDuLfo, valeurDeSource } from '../../src/interface/ecrans/modulation/sources';
 import { balayage } from '../../src/interface/ecrans/son/modulations';
 import { Atelier } from '../../src/interface/etat/atelier.svelte';

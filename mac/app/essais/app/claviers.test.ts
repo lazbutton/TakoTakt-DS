@@ -63,7 +63,7 @@ describe('les claviers et la capture', () => {
     await app.demander({ faire: 'menu', id: 'importer' });
     await toucher(REPRENDRE.reprendre);
     await app.quand(sansFeuille);
-    await toucher(FENETRE.boucle.choisir('Mélodie'));
+    await app.page(`document.querySelector('section [data-tranche="3"] .choisir').click()`);
     const garder = FENETRE.barre.garder;
     const avant = await enregistrer('avant');
     expect(await app.page(`window.boutons(${s(garder)}).map((b) => b.disabled)`)).toEqual([true]);

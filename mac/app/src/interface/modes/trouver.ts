@@ -1,6 +1,6 @@
 // Les zones et les tiroirs que la fenêtre à deux modes sait montrer. Ils se posent seuls : le fichier
 // zones/<nom>/Zone.svelte ou tiroirs/<nom>/Tiroir.svelte suffit, rien n'est à inscrire ici. Tant qu'il manque, sa
-// place reste vide. Les feuilles sont celles de la fenêtre d'aujourd'hui (fenetre/trouver.ts).
+// place reste vide. Les feuilles se trouvent de même (feuilles.ts).
 import type { Component } from 'svelte';
 
 interface Trouve {

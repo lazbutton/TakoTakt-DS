@@ -4,7 +4,7 @@
   // frappe ne redessine que son pad.
   import { Icone, Pad } from '../../../composants/grille';
   import { ecriture } from './ecriture.svelte';
-  import type { Cellule } from '../../../lieux/composer/grille';
+  import type { Cellule } from './lois/grille';
   import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { COMPOSER } from '../../../textes/composer';
   import { ecartAvant, xDe, yDe } from './geometrie';

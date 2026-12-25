@@ -1,11 +1,11 @@
 <script lang="ts">
-  // Le volet du général : ce qui sort, mesuré (CeQuiSort.svelte), et ses quatre réglages, ceux de lieux/mixer/Tranche.svelte.
+  // Le volet du général : ce qui sort, mesuré (CeQuiSort.svelte), et ses quatre réglages, ceux de modes/tiroirs/mixage/pieces/Tranche.svelte.
   // Ce qui bouge à chaque relevé du moteur est à part de ce qui dérive du projet.
   import type { IdReglage } from '../../../../gen/registre';
   import { atelier } from '../../../etat/atelier.svelte';
   import { modes } from '../../../etat/modes.svelte';
-  import Bascule from '../../../lieux/mixer/Bascule.svelte';
-  import Rond from '../../../lieux/mixer/Rond.svelte';
+  import Bascule from './pieces/Bascule.svelte';
+  import Rond from './pieces/Rond.svelte';
   import { COMPO_SORTIES } from '../../../textes/compo-sorties';
   import { MIXER } from '../../../textes/mixer';
   import { pose } from '../../zones/grille/pose.svelte';

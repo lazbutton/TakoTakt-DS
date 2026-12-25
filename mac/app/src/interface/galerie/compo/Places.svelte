@@ -6,7 +6,7 @@
   import { BATTERIE, type Projet } from '../../../modele';
   import { BoutonMS, enTeinte, FaderDePlace, Miniature, NiveauDePlace, Numero } from '../../composants/grille';
   import { lireUsine } from '../../ecrans/sonotheque/sources';
-  import { miniatureDe } from '../../fenetre/boucle';
+  import { miniatureDe } from '../../ecrans/morceau/boucle';
   import { taille } from '../../modes/taille';
   import '../../modes/teintes.css';
   import { morceauCompo, PISTES_DU_MORCEAU, SONS_DU_MORCEAU, type SonsDuMorceau } from './morceau';

@@ -24,6 +24,7 @@ La fenêtre à deux modes (S100, `mac/PLAN-COMPO.md`), sans écran :
 - `compo-manettes.test.ts` (S111) : des octets entrent, l'app change, des octets sortent ; un essai par action des rôles.
 - `compo-manettes-pages.test.ts` (S112) : les lumières que relisent les dessins des pages Contrôleurs.
 - `compo-kits.test.ts` (S119) : un deuxième kit, famille par famille, sur trois morceaux ; ce qui reste à la batterie de la tranche 4 ; un morceau à un seul kit qui ne change pas.
+- `compo-scenes.test.ts` : « Garder ici », ce qui s'écrit dans la scène et ce qui ne s'écrit pas.
 - `compo-raccords.test.ts` (S118) : ce que les fiches ont laissé hors de leur dossier, et ces deux modes d'emploi.
 - `compo-morceau.ts`, `compo-raccords-morceau.ts` : le morceau des planches (six pistes), et le même à huit.
 - `duo.ts`, `duo-compo.ts`, `duo-ports.ts` : les gestes des deux contrôleurs, en octets, et leurs ports.

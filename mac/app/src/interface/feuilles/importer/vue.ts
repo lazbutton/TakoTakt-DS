@@ -2,7 +2,7 @@
 // Le faux pont dit la carte et ce que le moteur rendrait de chaque fichier (contrats/IMPORT.md, au plus court).
 // Les écrans de la DS (S89) sont venus après la planche : ici leurs cadres restent vides, comme pendant le calcul
 // (une vue n'importe rien, donc pas l'image ; les vrais sont dans essais/app/grille-apercu.test.ts).
-import type { VueGrille } from '../../fenetre/vues';
+import type { VueGrille } from '../../galerie/grille/types';
 
 // nom, tempo, tonique, mode, scènes, jour de décembre. Les dix lignes de la planche : elle annonce treize projets
 // mais n'en dessine que dix, on n'en donne donc que dix (la puce dit « 10 »).
@@ -131,14 +131,7 @@ export const VUES: readonly VueGrille[] = [
           'ajouté après la planche, à la demande de l’utilisateur le 23 décembre 2026 : elle laisse cette place vide ; le pilote retouchera la planche',
       },
       pied: { x: 668, y: 820, largeur: 756, hauteur: 64 },
-      barre: {
-        x: 76,
-        y: 0,
-        largeur: 1364,
-        hauteur: 53,
-        permis: 0.06,
-        raison: 'la barre est à fenetre/ : elle garde Composer en surbrillance, la planche aucun lieu',
-      },
+      // Pas la barre : la planche montre celle d'avant ; celle d'aujourd'hui est comparée par compo-vues.
     },
   },
 ];

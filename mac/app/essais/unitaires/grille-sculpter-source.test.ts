@@ -13,13 +13,13 @@ import {
   raies,
   RAIES,
   type NumeroOsc,
-} from '../../src/interface/lieux/sculpter/pages/source/lois';
+} from '../../src/interface/modes/tiroirs/son/sculpter/pages/source/lois';
 import {
   barresDuSon,
   facesEnveloppe,
   facesFiltre,
   noteFiltre,
-} from '../../src/interface/lieux/sculpter/pages/filtres/lois';
+} from '../../src/interface/modes/tiroirs/son/sculpter/pages/filtres/lois';
 import { ONDE, TORSION } from '../../src/interface/ecrans/son/ondes';
 
 const NUMEROS: readonly NumeroOsc[] = [1, 2, 3];
