@@ -2781,13 +2781,10 @@ static RAREMENT int sample_muet(voix_t *v, const piste_synthe_t *ps)
         return 0;
     }
 #if AVEC_BANDE
-    if (v->sens == SENS_BANDE)
-    {
-        int32_t x[BLOC], xd[BLOC];      // (le Lab ne se tait pas par là : au plus simple)
-        if (lire_bande(v, z, ps->sample.canaux - 1, x, xd))
-            v->raccord = RACCORD_NEUF;
-        return 0;
-    }
+    // (Le Lab ne se tait jamais par là. Une bande y avancerait comme un sample d'un trait,
+    // sans attendre son arrêt ; la lire ici ferait grossir bloc_muet, en mémoire rapide.)
+    if (v->sens == SENS_BANDE && v->etat == VOIX_RELACHEE)
+        v->etape_a = v->etape_f = ETAPE_RELACHE;
 #endif
     // (À l'envers aussi : sans boucle, la même longueur ; avec, le lecteur ramène dans
     // le tour une place comptée avec la tête.)
