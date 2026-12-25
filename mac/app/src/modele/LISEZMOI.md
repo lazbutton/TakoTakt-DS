@@ -13,7 +13,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `compiler.ts`   | un projet, ou une opération, vers des messages du protocole                                                             |
 | `historique.ts` | le projet ouvert : faire, annuler, rétablir, enregistré ou non                                                          |
 | `continu.ts`    | le coupe-continu du général, qui suit le côté des pistes                                                                |
-| `importer.ts`   | l'import de la DS vers un projet                                                                                        |
+| `importer.ts`   | l'import de la DS vers un projet, ses cinq pistes à l'Atelier                                                           |
 | `sons.ts`       | un son de la sonothèque : son fichier, l'index, la carte, charger, garder (`contrats/SON.md`)                           |
 | `varier.ts`     | huit variations d'un son, et leurs bornes, module par module (`varier.commun.ts`, `varier.niveau.ts` : le niveau prévu) |
 | `croiser.ts`    | quatre sons aux coins, un point : un son                                                                                |
@@ -89,6 +89,7 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 - **Une deuxième batterie** est un kit de plus, à la première tranche d'instrument libre (à la 4, si elle l'est) ; la dupliquer aussi. La copie joue dans les scènes où joue la batterie, mais ce qu'elles disent des fûts (`scene.fut1`…) reste à celle-ci. Ce qui écoutait la batterie entière dans la copie écoute la copie ; ce qui en écoutait un fût l'écoute encore : aucune source ne nomme les fûts d'un autre kit.
 - **La sorte d'une piste ne se règle pas** : `regler` refuse `piste.sorte`. On la retire, on en ajoute une autre. Si une seule opération fait les deux à la même tranche (un `ensemble`, une annulation), `compiler` dit la nouvelle sorte d'abord, seule : ce qui y sonnait finit alors sans claquer, avant que ses réglages ne changent.
 - **Une piste ajoutée ou dupliquée est à l'Atelier**, même dans un projet de la DS : la console ne joue que les pistes du `.sds`. `aUnSonDs` dit si le bouton DS / Atelier a un sens pour une piste.
+- **Un morceau repris arrive à l'Atelier** (S217) : `importerProjet` laisse `piste.cote` à sa valeur par défaut. Un morceau repris avant dit 0 dans son fichier, et y reste. `aLaConsole(p)` est le même morceau joué par la console (les côtés et le coupe-continu, rien d'autre) : d'un import, à l'octet près celui d'avant S217. L'app ne l'écrit jamais, elle ne le donne qu'au moteur (« DS original », `etat/original.svelte.ts`). Un essai qui veut la console part de là : `laDemo()` de `essais/app/parcours.ts` ; `laDemoReprise()` est la démo telle que l'app l'ouvre.
 - **Ce qui écoutait une piste retirée** (le `suiveur.source` d'une autre, la `pompe.source` d'une chaîne, retours et général compris) revient à sa source par défaut, le Kick : sinon il suivrait le silence, puis la piste qui prendra cette tranche. Une piste qui s'écoutait elle-même : sa copie s'écoute elle-même. `trancheEcoutee(source)` et `sourceDeLaPiste(tranche)` passent de l'un à l'autre : les choix de ces réglages ne sont pas des tranches.
 
 ## Les sons (`sons.ts`)

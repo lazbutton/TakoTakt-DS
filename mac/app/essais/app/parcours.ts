@@ -11,7 +11,10 @@ import type { IdReglage } from '../../src/gen/registre';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { REPRENDRE } from '../../src/interface/textes/depart';
 import {
+  aLaConsole,
+  allumerLeContinu,
   auMorceau,
+  avecLesMacrosDOffice,
   compiler,
   ecrireProjet,
   Historique,
@@ -343,7 +346,10 @@ export function projetFait(depart: Projet, operations: readonly Operation[]): Pr
   for (const o of operations) h.faire(o);
   return h.projet;
 }
-export const laDemo = (): Projet => importerProjet(DEMO, DEMO_SDS);
+/** La démo jouée par la console : ce que donnait un import d'avant S217, au réglage près (modele/importer.test.ts). */
+export const laDemo = (): Projet => aLaConsole(importerProjet(DEMO, DEMO_SDS));
+/** La démo telle que l'app l'ouvre : à l'Atelier, coupe-continu allumé, ses macros posées. */
+export const laDemoReprise = (): Projet => avecLesMacrosDOffice(allumerLeContinu(importerProjet(DEMO, DEMO_SDS)));
 export const regle = (tranche: number, id: IdReglage, valeur: number, rang = 0): Operation => ({
   op: 'regler',
   adresse: { tranche, rang, id },

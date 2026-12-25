@@ -8,6 +8,7 @@ import { importe, projetPlein } from './essais/exemples';
 import { FauxMoteur } from './essais/faux_moteur';
 import { Hasard, operationAuHasard } from './essais/hasard';
 import {
+  aLaConsole,
   appliquer,
   assignerLaMacro,
   avecLesMacros,
@@ -136,14 +137,14 @@ describe('la règle', () => {
 });
 
 describe('quand elles se posent', () => {
-  it('un morceau de la DS en a huit par piste ; il se relit, le moteur les prend, et une piste reste à la console', () => {
+  it('un morceau de la DS en a huit par piste ; il se relit, le moteur les prend, et ses pistes sont à l’Atelier', () => {
     const p = avecLesMacrosDOffice(importe());
     for (const { tranche } of lesPistes(p)) {
       expect(
         noms(p, tranche).every((n) => n !== ''),
         `${tranche}`,
       ).toBe(true);
-      expect(valeurDe(p, { tranche, rang: 0, id: 'piste.cote' })).toBe(0);
+      expect(valeurDe(p, { tranche, rang: 0, id: 'piste.cote' })).toBe(1);
     }
     expect(lireProjet(ecrireProjet(p))).toEqual(p);
     new FauxMoteur('fil gardé').recevoir(compiler(p));
@@ -179,7 +180,8 @@ describe('quand elles se posent', () => {
   });
 
   it('la console rend la main à l’Atelier dès qu’on tourne ou verrouille une macro, d’une annulation', () => {
-    const p = avecLesMacrosDOffice(importe());
+    // Un morceau repris avant S217, ou une piste rendue à la DS en Expert.
+    const p = avecLesMacrosDOffice(aLaConsole(importe()));
     const cote = (q: Projet): number => valeurDe(q, { tranche: 1, rang: 0, id: 'piste.cote' });
     const tourner: Operation = { op: 'regler', adresse: { tranche: 1, rang: 0, id: 'macro.valeur' }, valeur: 20 };
     const verrou: Operation = { op: 'verrouiller', tranche: 1, pas: 0, cible: 'macro.valeur@2', valeur: 80 };

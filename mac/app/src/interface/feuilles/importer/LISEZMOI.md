@@ -6,6 +6,21 @@ La planche `grille/Importer`. S'ouvre depuis le départ, ou par le menu « Impor
 
 `etat/import.svelte.ts` (la carte, les lectures, l'écoute), `sons.svelte.ts` (tels quels ou poussés) et `pousses.ts`, dans ce dossier. Recopié de `sons.svelte.ts` : reprendre un projet (les sons poussés, puis l'ouverture), parce que le morceau entier se fait entre les deux. Laissés de côté : les coches et « tout choisir » (on reprend celui qu'on regarde) : la planche ne les montre pas. Les écrans de la DS sont revenus, refondus (plus bas).
 
+## À l'Atelier dès la reprise (S217)
+
+Le morceau repris est joué par l'Atelier sur ses cinq pistes, ses sons traduits (« As is ») ou poussés (« Pushed »), huit macros par piste, le coupe-continu allumé ; le `.sds` reste dans le morceau. La console ne le joue plus que par « DS original », au menu du morceau (`etat/original.svelte.ts`), que l'explication sous les deux choix nomme (`textes/simple-reprise.ts`). « Écouter », avant la reprise, reste la console, avec son séquenceur.
+
+La démo, à l'Atelier contre la console (25 décembre 2026, `essais/app/simple-reprise.test.ts`, qui réécrit `mac/build/simple-reprise.txt`) : le niveau sur tout le morceau, le pire d'un seul temps, la pire des octaves de 63 Hz à 8 kHz à moins de 40 dB de la plus forte.
+
+| Piste    | Tout le morceau | Pire temps | Pire octave        |
+| -------- | --------------- | ---------- | ------------------ |
+| Accords  | −0,12 dB        | −0,34 dB   | −0,12 dB à 500 Hz  |
+| Basse    | +0,03 dB        | +1,42 dB   | −0,52 dB à 63 Hz   |
+| Arpège   | +0,43 dB        | −1,06 dB   | +1,00 dB à 250 Hz  |
+| Mélodie  | −0,02 dB        | +0,36 dB   | −1,92 dB à 63 Hz   |
+| Batterie | 0,00 dB         | −0,01 dB   | −0,03 dB à 4000 Hz |
+| Écho     | −0,15 dB        | −0,48 dB   | −1,58 dB à 500 Hz  |
+
 ## Le morceau entier
 
 La DS écrit dans son fichier les coupures de la scène en cours. À la reprise d'un morceau qui a **plusieurs scènes**, `toutEntendre` (`arrivees.ts`) remet `tranche.muet` et `fut_jeu.muet` à 0, en une opération, avant l'ouverture (elle ne s'annule donc pas : le projet s'ouvre ainsi). Avec une scène ou aucune, les coupures sont gardées.
@@ -29,7 +44,7 @@ Ajoutés après la planche, à la demande de l'utilisateur (le 23 décembre 2026
 
 ## Les fichiers
 
-`Feuille.svelte`, `Projets.svelte` (la liste), `Arrivees.svelte` (le projet regardé), `Apercu.svelte` (ses écrans sur la DS), `arrivees.ts` (sans écran), `sons.svelte.ts`, `pousses.ts`, `vue.ts`. Textes : `textes/depart.ts`, `textes/importer-apercu.ts`. Essais : `essais/app/grille-depart.test.ts`, `essais/app/grille-apercu.test.ts`.
+`Feuille.svelte`, `Projets.svelte` (la liste), `Arrivees.svelte` (le projet regardé), `Apercu.svelte` (ses écrans sur la DS), `arrivees.ts` (sans écran), `sons.svelte.ts`, `pousses.ts`, `vue.ts`. Textes : `textes/depart.ts`, `textes/importer-apercu.ts`, `textes/simple-reprise.ts`. Essais : `essais/app/grille-depart.test.ts`, `essais/app/grille-apercu.test.ts`, `essais/app/simple-reprise.test.ts`.
 
 Clavier : ↑ ↓ choisissent, Entrée reprend, Espace écoute, Échap ferme.
 

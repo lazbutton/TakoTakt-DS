@@ -10,6 +10,7 @@ import { FauxMoteur } from './essais/faux_moteur';
 import { Hasard, operationAuHasard } from './essais/hasard';
 import { sonDUsine } from './essais/sons';
 import {
+  aLaConsole,
   aLAtelier,
   appliquer,
   aUnKit,
@@ -231,7 +232,11 @@ describe('la copie de la batterie', () => {
   });
 
   it('venue de la DS, ne garde rien de la console', () => {
-    const p = faire(importe(), { op: 'retirer_piste', tranche: 1 }, { op: 'dupliquer_piste', tranche: BATTERIE });
+    const p = faire(
+      aLaConsole(importe()),
+      { op: 'retirer_piste', tranche: 1 },
+      { op: 'dupliquer_piste', tranche: BATTERIE },
+    );
     expect(p.places.at(-1)).toBe(1);
     expect([p.pistes[1]?.ds, aUnSonDs(p, 1), aUnSonDs(p, BATTERIE)]).toEqual([{}, false, true]);
     expect([valeurDe(p, a(1, 0, 'piste.cote')), valeurDe(p, a(BATTERIE, 0, 'piste.cote'))]).toEqual([1, 0]);

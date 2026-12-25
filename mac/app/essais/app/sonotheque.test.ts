@@ -337,7 +337,9 @@ describe('dans l’app construite', () => {
       expect(projet.pistes[t]?.son.origine, `piste ${t}`).toMatch(/_pousse$/);
       expect(valeurDe(projet, { tranche: t, rang: 0, id: 'piste.cote' }), `piste ${t}`).toBe(1);
     }
-    expect(valeurDe(projet, { tranche: 4, rang: 0, id: 'piste.cote' })).toBe(0);
+    // La batterie garde son kit de la DS, à l'Atelier elle aussi.
+    expect(valeurDe(projet, { tranche: 4, rang: 0, id: 'piste.cote' })).toBe(1);
+    expect(projet.pistes[4]?.son.origine).toBe('');
     await g.sansReproche();
   });
 

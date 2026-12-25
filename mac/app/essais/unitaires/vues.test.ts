@@ -17,11 +17,11 @@ import {
   voixAuPlus,
 } from '../../src/interface/etat/vues';
 import { SONS } from '../../src/interface/textes/sons';
-import { appliquer, importerProjet, projetNeuf, type Operation, type Projet } from '../../src/modele';
+import { aLaConsole, appliquer, importerProjet, projetNeuf, type Operation, type Projet } from '../../src/modele';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { DEMO, DEMO_SDS } from './demo';
 
-const demo = importerProjet(DEMO, DEMO_SDS);
+const demo = aLaConsole(importerProjet(DEMO, DEMO_SDS));
 const faire = (p: Projet, ...o: Operation[]): Projet => o.reduce((q, x) => appliquer(q, x).projet, p);
 const regler = (tranche: number, id: 'tranche.muet' | 'tranche.solo'): Operation => ({
   op: 'regler',
