@@ -4,7 +4,8 @@
 // la DS, en C) dans son propre fil ; celui qu'on avait laissé repart au
 // lancement, l'autre dès qu'on y passe (Console.swift : glisser l'écran du
 // haut). Ici, le son (Son.swift), le micro du Lab (Micro.swift), l'écran
-// (Console.swift) et la mise à jour depuis GitHub (MiseAJour.swift).
+// (Console.swift), la mise à jour depuis GitHub (MiseAJour.swift), importer et
+// partager des fichiers, ceux qu'iOS confie à l'app compris (Coque.swift).
 
 import SwiftUI
 
@@ -14,6 +15,7 @@ struct TakoTaktDS: App {
         Son.demarrer()
         MiseAJour.demarrer()    // avant la console : sa première image montre déjà la version
         Micro.demarrer()
+        Coque.demarrer()
         jeux_choisir(Jeu.garde)
     }
 
@@ -24,6 +26,7 @@ struct TakoTaktDS: App {
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)
                 .defersSystemGestures(on: .bottom)
+                .onOpenURL { Coque.ouvrir($0) }
         }
     }
 }

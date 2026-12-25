@@ -144,6 +144,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_MOTION,
     .vue = "mouvement",
+    .quoi = { "Two slow movements that", "turn with the loop:", "no seam." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .dessiner = dessiner,

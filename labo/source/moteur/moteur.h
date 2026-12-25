@@ -10,7 +10,7 @@
 // Les prises : ce que d'autres fichiers ajoutent au calcul, branché ici quand
 // leur fichier est là, sans effet sinon (voir « Les prises » de moteur.c et de
 // labo/LISEZMOI.md) : la pile et le mouvement, les effets, le lecteur de
-// sample, la phrase.
+// sample, la phrase, le nuage de GRAIN.
 
 #ifndef MOTEUR_H
 #define MOTEUR_H
@@ -27,6 +27,15 @@ void labo_init(void);
 // mesure le demande, et n'en rend jamais au-delà. Le rendu les a toutes.
 #define VOIX_DIRECT 15
 int labo_voix_direct(const son_t *s);       // pour ce son, d'après ses modules allumés
+// Une machine qui a du processeur de reste (l'app iPhone le dit une fois, après
+// labo_init, qui remet la DS) : le direct a toutes les voix du rendu, quoi qui
+// soit allumé ; les oscillateurs se calculent finement et une prise se lit
+// finement (le processeur au maximum du cœur), en direct comme au rendu : un
+// sample reste le son qu'on a réglé ; un rendu avance aussi vite que la machine
+// le peut, et un sample peut peser tout ce que permettent les réglages d'EXPORT
+// (rendu_poids_max, rendu_sample.h) ; un son neuf y part à RATE 32 k (son_init).
+void labo_puissance(bool forte);
+bool labo_est_forte(void);
 // Chaque demi-seconde, de ds/audio.c (synthe_garde_fou, sous cette limite), avec
 // ce que prend chacun, en %. Le son se remplit avant chaque zone de dessin : ce que
 // prend l'écran lui est libre. Une page qui se redessine ralentit, elle n'ôte pas de
@@ -67,6 +76,12 @@ void labo_gain_auto(int gain);
 // silence, rien n'est calculé ; au retour, le son repart du silence.
 void labo_muet(bool muet);
 bool labo_est_muet(void);
+
+// Le clic du métronome : un tic de 16 ms ajouté à la sortie (plus aigu : le premier
+// temps), après l'écoute et le niveau de l'écran, même quand le Lab se tait (le
+// décompte d'une prise au clic, le micro ouvert). Rien pendant un rendu en sample.
+// Pour qui joue des a_jouer_t (modele/motif.h) : JOUER_CLIC et JOUER_CLIC_FORT.
+void labo_clic(bool fort);
 
 // Le calcul : un bloc (BLOC trames stéréo entrelacées), ou ce que demande le
 // flux du son (labo_rendre découpe en blocs et garde le reste).

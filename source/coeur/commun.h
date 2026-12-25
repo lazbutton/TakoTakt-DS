@@ -56,6 +56,16 @@ enum { PROC_DEFAUT, PROC_LEGER, PROC_NORMAL, PROC_MAX, NB_PROCS };
 #define VOIX_EN_PLUS 0
 #define PROC_HAUT PROC_NORMAL
 #endif
+// Une machine qui a du processeur et de la mémoire de reste : là où il y a
+// des voix en plus, hors de la DS (TakoTakt Lab s'y compile aussi avec 32
+// voix) et de la 3DS (pas mesurée) : l'iPhone, et le Mac des essais. Au
+// processeur maximum, elle lit aussi les samples finement (lire_fin de
+// rendu.itcm.arm.c), et un projet y tient bien plus de samples (sample.h).
+#if VOIX_EN_PLUS && !defined(ARM9) && !defined(__3DS__)
+#define MACHINE_FORTE 1
+#else
+#define MACHINE_FORTE 0
+#endif
 
 // Séquenceur
 #define NB_PISTES  4
@@ -89,6 +99,39 @@ static inline int nb_modeles_fut(int fut)
 // Sorties d'une piste (bits)
 #define SORTIE_SYNTHE 1
 #define SORTIE_MIDI   2
+
+// Le nuage d'une piste à sample (le sampler granulaire) : GRAIN_OCTETS octets,
+// les mêmes dans le projet (projet_t.grains), dans le fichier .son (« GRAI »)
+// et dans le Lab. Des zéros partout : la lecture d'un trait, comme avant.
+// grain.h nomme les octets (G_…) et dit ce qu'ils règlent ; ici, seulement
+// leurs bornes, pour qui relit un projet ou un fichier sans le moteur de
+// grains (la DS, la box) : un octet au-delà revient à sa borne, la réserve
+// (les sept derniers) à zéro.
+#define GRAIN_OCTETS 32
+static inline void grain_octets_borner(uint8_t bloc[GRAIN_OCTETS])
+{
+    static const uint8_t BORNES[GRAIN_OCTETS] =
+    {
+        2,                  // G_LECTURE : d'un trait, par grains, en table d'ondes
+        127, 127, 127,      // G_TAILLE, G_DENSITE, G_PLACE
+        200,                // G_VITESSE : 100, à l'arrêt
+        1,                  // G_GEL
+        127, 127, 127, 127, // G_D_PLACE, G_D_HAUTEUR, G_D_PAN, G_D_NIVEAU
+        3,                  // G_FORME
+        127, 127,           // G_FENETRE_DE, G_FENETRE_A
+        5, 100,             // G_INTERVALLE, G_INT_PART
+        100,                // G_ENVERS
+        6,                  // G_TEMPO
+        127, 127, 127, 127, // G_LFO_PLACE, G_LFO_TAILLE, G_ENV_PLACE, G_VEL_PLACE
+        1,                  // G_NUAGE
+        3,                  // G_EPAIS
+        127,                // G_MELANGE
+        1,                  // G_SUIVRE
+    };
+    for (int i = 0; i < GRAIN_OCTETS; i++)
+        if (bloc[i] > BORNES[i])
+            bloc[i] = BORNES[i];
+}
 
 // Sur la DS, une donnée « RAPIDE » va dans la mémoire rapide des données
 // (DTCM : un cycle par accès, sans passer par le cache ni par le bus de la

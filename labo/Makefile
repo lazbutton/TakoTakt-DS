@@ -4,6 +4,7 @@
 #   open -a melonDS labo/takotakt-lab.nds
 #   make -C labo CHARGE=1           takotakt-lab-charge.nds : un déroulé d'une minute et demie (chaque module, chaque
 #                                   page), la charge du processeur écrite en bas de l'écran du haut
+#   make -C labo CHARGE=2           takotakt-lab-charge2.nds : les pages d'une prise et les cuissons seulement (CHARGE=3 : les types qui jouent et les cuissons)
 #   outils/mesurer.sh labo/takotakt-lab-charge.nds      ses chiffres, lus dans un melonDS à part
 #   make -C labo/essais             les essais sur le Mac, sans la DS
 #   make -C labo clean
@@ -20,10 +21,10 @@ BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 
 # Chaque variante a sa ROM et son dossier build/ : les objets ne dépendent pas
 # des options de compilation, une ROM commune garderait celle d'avant.
-ifeq ($(CHARGE),1)
-NAME		:= takotakt-lab-charge
+ifneq ($(filter 1 2 3,$(CHARGE)),)
+NAME		:= takotakt-lab-charge$(filter 2 3,$(CHARGE))
 GAME_SUBTITLE	:= CPU load
-DEFINES		:= -DLABO_CHARGE
+DEFINES		:= -DLABO_CHARGE=$(CHARGE)
 else
 NAME		:= takotakt-lab
 GAME_SUBTITLE	:= Sound editor

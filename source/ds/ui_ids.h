@@ -22,6 +22,8 @@ enum
 };
 
 enum { SECTION_LECTURE, SECTION_PISTES, SECTION_MIDI, SECTION_PROJET, SECTION_ECRAN, SECTION_ENSEMBLE, NB_SECTIONS };
+// Une septième, après elles, quand le fragment des rendus la donne (rendus_section, ui_rendus.h) : Rendus.
+#define SECTION_RENDUS NB_SECTIONS
 
 // Genres d'éléments. Un pas (W_PAS) se nomme par sa place dans la page de
 // 16 pas qu'on voit (pour la batterie : celle du fût choisi).
@@ -42,8 +44,24 @@ enum
     W_XY,       // Gestes : le filtre en XY
     // Compo
     W_PREREGLAGE,   // Son, la vue des sons : un préréglage, par sa place dans la page (0 à 7)
+    // Live
+    W_XY2,      // Gestes : le second carré, celui du nuage (ui_nuage_live.h)
 };
-enum { GESTE_BREAK, GESTE_ROULEMENT, GESTE_ECHO, NB_GESTES };
+// Les gestes de Live : les trois d'avant, que Y, X et B tiennent aussi ; puis
+// ceux du nuage (ui_nuage_live.h), au doigt seulement.
+enum { GESTE_BREAK, GESTE_ROULEMENT, GESTE_ECHO, NB_GESTES, GESTE_GEL = NB_GESTES, GESTE_BEGAIEMENT, NB_GESTES_TOUS };
+
+// Les lots du sampler (PLAN-SAMPLER.md) : chacun écrit sa part de l'interface
+// dans un fragment que ui.c inclut (ui_<lot>.h, son mode d'emploi en tête),
+// avec ici ce qui lui est réservé : une plage de champs (F_…), une plage de
+// boutons (B_…), une zone de la vue du miroir (VUE_…). Un champ ou un bouton
+// de ces plages est renvoyé au fragment de son lot.
+enum { LOT_GRAIN, LOT_NUAGE, LOT_FUTS, LOT_SEQUENCE, LOT_RENDUS, LOT_BIBLIO, NB_LOTS };
+
+// Le bloc d'un nuage (E00 le définit dans commun.h, à la même valeur).
+#ifndef GRAIN_OCTETS
+#define GRAIN_OCTETS 32
+#endif
 
 // Champs
 enum
@@ -69,11 +87,24 @@ enum
     // Live › Mixage : le volume et l'envoi vers l'écho des quatre pistes et
     // de toute la batterie (la cinquième)
     F_MIX_VOLUME = 150, F_MIX_ECHO = 155,
+    // Les champs des lots, une plage chacun (lot_du_champ de ui.c)
+    F_LOTS = 200,
+    F_GRAIN = F_LOTS,                       // 48 : F_GRAIN + G_… (grain.h), un par octet du bloc du nuage,
+    F_GRAIN_PLUS = F_GRAIN + GRAIN_OCTETS,  //      puis 16 de plus (la lecture, le sens, le second sample…)
+    F_NUAGE = F_GRAIN + 48,                 // 8 : Live › Gestes, le nuage
+    F_FUTS = F_NUAGE + 8,                   // 16 : la batterie (l'étouffement du fût choisi…)
+    F_SEQUENCE = F_FUTS + 16,               // 8 : la page Pas (la place du pas choisi)
+    F_RENDUS = F_SEQUENCE + 8,              // 24 : Réglages › Rendus (quoi reprendre, l'écho granulaire…)
+    F_BIBLIO = F_RENDUS + 24,               // 16 : la vue des sons (le tri…)
+    F_LOTS_FIN = F_BIBLIO + 16,
 };
 
 // Le groupe de la page Son qui montre le piano (l'onglet ♪, après les
 // groupes de réglages)
 #define GROUPE_PIANO NB_GROUPES
+// Et celui du nuage d'une piste à sample (l'onglet Grain, après le premier :
+// grain_onglet de ui_grain.h), quand elle en a un
+#define GROUPE_GRAIN (NB_GROUPES + 1)
 
 // Boutons
 enum
@@ -110,7 +141,31 @@ enum
     B_SON_ICI,      // le chef par la box : le son ici, ou seulement chez ses miroirs
     B_MAJ,          // Réglages › Écran, sur l'iPhone : chercher la dernière version de l'app, ou l'installer
     B_SONS,         // Son : le nom du son, qui ouvre et ferme la vue des sons
+    B_FIN,
+    // Les boutons des lots, une plage chacun (lot_du_bouton de ui.c). Le
+    // clavier ouvert pour l'un d'eux (ouvrir_clavier) revient à son fragment.
+    B_LOTS = 200,
+    B_GRAIN = B_LOTS,                       // 16 : l'onglet Grain (ses pages, les nuages tout faits…)
+    B_NUAGE = B_GRAIN + 16,                 // 8 : Live › Gestes, le nuage
+    B_FUTS = B_NUAGE + 8,                   // 8 : la batterie
+    B_FUT_SAMPLE = B_FUTS,                  //     « Sample », après les modèles du fût choisi (segments_sons)
+    B_SEQUENCE = B_FUTS + 8,                // 8 : la page Pas
+    B_RENDUS = B_SEQUENCE + 8,              // 24 : Réglages › Rendus
+    B_BIBLIO = B_RENDUS + 24,               // 40 : la vue des sons (une étoile et un ⋯ par son, le tri…)
+    B_LOTS_FIN = B_BIBLIO + 40,
 };
+_Static_assert(B_FIN <= B_LOTS && B_LOTS_FIN < 1000 && F_LOTS_FIN < 1000, "les plages des lots");
+
+// La vue du miroir : après ce que ui.c y écrit (448 octets), la zone de chaque
+// lot, que son fragment écrit et lit seul (vue_ecrire, vue_lire). ENS_VUE
+// (ensemble.h) les contient toutes.
+#define VUE_LOTS 448
+#define VUE_GRAIN 48
+#define VUE_NUAGE 8
+#define VUE_FUTS 32
+#define VUE_SEQUENCE 8
+#define VUE_RENDUS 32
+#define VUE_BIBLIO 64
 
 // Pour le banc d'essai seulement
 #ifdef ESSAI_HOTE

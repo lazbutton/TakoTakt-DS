@@ -219,6 +219,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "portrait",
+    .quoi = { "The factory sounds,", "in seven families.", "Touch: it plays." },
     .ouvrir = ouvrir,
     .fermer = apercu_fin,
     .tache = tache,

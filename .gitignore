@@ -9,13 +9,17 @@ essais/tekno*.sds
 essais/prereglages/
 essais/*.dSYM/
 essais/interface
+essais/interface_32
 essais/liste
+essais/liste_32
 essais/carte
 essais/pile
 essais/pile_temoin
 essais/pile_temoin.txt
 essais/carte-essai/
 essais/fichier_son
+essais/wav
+essais/wav-essai/
 essais/captures/
 essais/iphone
 essais/iphone-essai/
@@ -35,5 +39,7 @@ essais/trois_ds_*.o
 essais/trois-ds-essai/
 essais/sample
 essais/sample_32
+essais/grain
+essais/grain_cout
 essais/samples_projet
 essais/samples-essai/

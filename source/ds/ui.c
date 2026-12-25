@@ -116,6 +116,7 @@ static struct
     int accord_joue;            // l'accord qui jouait à la dernière image, −1 à l'arrêt
     uint32_t accord_vu;         // la signature de l'accord choisi à la dernière image
     bool sons_ouverts;          // Son : la vue des sons, au lieu des réglages
+    bool sons_fut;              // Son, la batterie : la même, ouverte pour le fût choisi (ui_futs.h)
     int page_sons;              // sa page, de huit sons
     bool suite;                 // Réglages › Projet : ⋯, les autres actions
     int focus;                  // clé de l'élément choisi : genre × 1000 + id
@@ -166,7 +167,7 @@ static struct
     bool fin_du_set;            // Suivante a demandé la fin du set : après, la première scène
     int pad_images;             // un pad tenu depuis tant d'images
     bool solo;                  // le pad tenu fait le solo
-    bool geste[NB_GESTES];      // tenus, au doigt ou par Y, X, B
+    bool geste[NB_GESTES_TOUS]; // tenus, au doigt ou par Y, X, B
     int geste_doigt;            // le geste tenu au doigt, −1 sinon
     uint8_t break_coupes;       // les cibles que Break a coupées, à rendre sur le 1
     uint8_t cibles;             // les pistes que visent le filtre et l'écho (bits 0 à 3)
@@ -437,6 +438,236 @@ static int note_decaler(int n, int k)
     return borner(n, 0, 127);
 }
 
+// Les lots du sampler (PLAN-SAMPLER.md). Chacun écrit sa part de l'interface
+// dans un fragment, inclus plus bas (juste avant ui_tache : il voit tout ce
+// fichier), son mode d'emploi en tête :
+//   ui_grain.h        l'onglet Grain de la page Son (E10)
+//   ui_nuage_live.h   Live › Gestes : le nuage, le gel, le bégaiement (E12)
+//   ui_futs.h         la batterie : le sample d'un fût, l'étouffement (E13)
+//   ui_sequence.h     la page Pas : la place d'un pas (E20)
+//   ui_rendus.h       Réglages › Rendus : rendre, reprendre, l'écho granulaire (E21)
+//   ui_sons.h         la vue des sons : pré-écoute, favoris, étiquettes, renommer (E22)
+// Ses champs, ses boutons et sa zone de la vue du miroir lui sont réservés
+// dans ui_ids.h. Ce fichier-ci lui renvoie tout ce qui les touche (les six
+// fonctions des champs, appuyer, le clavier, la tâche, la vue), et l'appelle
+// là où sa place est faite ; un fragment vide ne change rien à l'écran.
+
+// Une place à l'écran.
+typedef struct
+{
+    int16_t x, y, l, h;
+} place_t;
+
+// Les moments de la tâche d'un lot : ui_init (tout remettre à zéro) ; à
+// chaque image, les samples du projet tout juste accordés (chez un miroir
+// aussi) ; puis, sauf chez un miroir, après les touches et les gestes de
+// l'image, juste avant que la vue du miroir s'écrive.
+enum { TACHE_INIT, TACHE_DEBUT, TACHE_FIN };
+// Le clavier ouvert pour un bouton d'un lot (ouvrir_clavier, puis écrire
+// U.nom_edite) : son titre, puis Valider (le texte est dans U.nom_edite) ou
+// Annuler ; le fragment revient lui-même à sa page (changer_page).
+enum { CLAVIER_TITRE, CLAVIER_VALIDE, CLAVIER_ANNULE };
+
+// Une zone de décor d'un lot (zone(DECOR_LOT(LOT_…, n), signature)), n de 0 à 49.
+#define DECOR_LOT(lot, n) cle(W_DECOR, 400 + (lot) * 50 + (n))
+
+#define POUR_LES_LOTS(X) \
+    X(GRAIN, grain) X(NUAGE, nuage) X(FUTS, futs) X(SEQUENCE, sequence) X(RENDUS, rendus) X(BIBLIO, biblio)
+
+// Ce que chaque fragment fournit (le lot « grain » : grain_bornes, grain_lire…).
+#define X(L, l)                                                             \
+    static void l##_bornes(int id, int *mn, int *mx, int *grand);          \
+    static int l##_origine(int id, int mn);                                 \
+    static int l##_lire(int id);                                            \
+    static void l##_ecrire(int id, int v);                                  \
+    static const char *l##_nom(int id);                                     \
+    static void l##_texte(int id, int v, char *b);                          \
+    static uint32_t l##_sig(int id);                                        \
+    static void l##_appuyer(int id);                                        \
+    static const char *l##_clavier(int but, int moment);                    \
+    static void l##_lacher(void);                                           \
+    static void l##_tache(int moment);                                      \
+    static void l##_vue_ecrire(uint8_t *v);                                 \
+    static void l##_vue_lire(const uint8_t *v);
+POUR_LES_LOTS(X)
+#undef X
+
+// Et ce que ui.c demande à un seul, là où sa place est faite.
+// L'onglet Grain de la page Son (page_son, haut_son, activer)
+static bool grain_onglet(void);
+static void grain_ouvrir(bool deja);
+static void grain_dessiner(void);
+static bool grain_haut(const uint8_t *p, couleur_t c, bool eclaire);
+static void grain_donne(int piste);     // donner_son : la piste vient de recevoir un son
+static int depart_du_sample(int type, const uint8_t *grain, const sample_t *s);     // et d'où partent ses notes
+// Live › Gestes (pave_xy, geste_pad, page_gestes, tactile, geste)
+static bool nuage_la(void);
+static place_t nuage_place_xy(int n);
+static place_t nuage_place_geste(int g);
+static void nuage_dessiner(void);
+static void nuage_toucher(int px, int py);
+static void nuage_geste(int g, bool tenu);
+// La batterie (segments_sons, choisir_son, nom_son_fut, page_son_batterie, haut_son_batterie, la vue des sons)
+static bool futs_segment(void);
+static bool futs_au_sample(int fut);
+static void futs_modele(int fut);
+static int futs_champs(int ids[4]);
+static bool futs_vue(void);
+static int futs_place(void);
+static bool futs_donner(int k);
+static const char *futs_nom_sample(int fut);
+static bool futs_haut(couleur_t c);
+// La page Pas (page_pas, dessiner_pas)
+static int sequence_champs(int *ids);
+static void sequence_effacer(void);
+static uint32_t sequence_sig_pas(int i);
+static void sequence_pas(int i, int x, int y, int l, int h);
+// Réglages › Rendus (sections, page_reglages)
+static bool rendus_section(void);
+static void rendus_dessiner(void);
+// La vue des sons (toucher_son)
+static bool biblio_toucher(int k, bool stylet);
+
+// Le lot d'un champ ou d'un bouton, −1 s'il n'est à aucun.
+static int lot_de(int id, const int16_t debuts[NB_LOTS + 1])
+{
+    if (id < debuts[0] || id >= debuts[NB_LOTS])
+        return -1;
+    int k = 0;
+    while (id >= debuts[k + 1])
+        k++;
+    return k;
+}
+
+static int lot_du_champ(int id)
+{
+    static const int16_t F[NB_LOTS + 1] = { F_GRAIN, F_NUAGE, F_FUTS, F_SEQUENCE, F_RENDUS, F_BIBLIO, F_LOTS_FIN };
+    return lot_de(id, F);
+}
+
+static int lot_du_bouton(int id)
+{
+    static const int16_t B[NB_LOTS + 1] = { B_GRAIN, B_NUAGE, B_FUTS, B_SEQUENCE, B_RENDUS, B_BIBLIO, B_LOTS_FIN };
+    return lot_de(id, B);
+}
+
+// Les renvois : le champ ou le bouton d'un lot, à son fragment.
+static void lot_bornes(int id, int *mn, int *mx, int *grand)
+{
+    switch (lot_du_champ(id))
+    {
+#define X(L, l) case LOT_##L: l##_bornes(id, mn, mx, grand); break;
+        POUR_LES_LOTS(X)
+#undef X
+        default: break;
+    }
+}
+
+static int lot_origine(int id, int mn)
+{
+    switch (lot_du_champ(id))
+    {
+#define X(L, l) case LOT_##L: return l##_origine(id, mn);
+        POUR_LES_LOTS(X)
+#undef X
+        default: return mn;
+    }
+}
+
+static int lot_lire(int id)
+{
+    switch (lot_du_champ(id))
+    {
+#define X(L, l) case LOT_##L: return l##_lire(id);
+        POUR_LES_LOTS(X)
+#undef X
+        default: return 0;
+    }
+}
+
+static void lot_ecrire(int id, int v)
+{
+    switch (lot_du_champ(id))
+    {
+#define X(L, l) case LOT_##L: l##_ecrire(id, v); break;
+        POUR_LES_LOTS(X)
+#undef X
+        default: break;
+    }
+}
+
+static const char *lot_nom(int id)
+{
+    switch (lot_du_champ(id))
+    {
+#define X(L, l) case LOT_##L: return l##_nom(id);
+        POUR_LES_LOTS(X)
+#undef X
+        default: return "";
+    }
+}
+
+static void lot_texte(int id, int v, char *b)
+{
+    b[0] = 0;
+    switch (lot_du_champ(id))
+    {
+#define X(L, l) case LOT_##L: l##_texte(id, v, b); break;
+        POUR_LES_LOTS(X)
+#undef X
+        default: break;
+    }
+}
+
+static uint32_t lot_sig(int id)
+{
+    switch (lot_du_champ(id))
+    {
+#define X(L, l) case LOT_##L: return l##_sig(id);
+        POUR_LES_LOTS(X)
+#undef X
+        default: return 0;
+    }
+}
+
+static void lot_appuyer(int id)
+{
+    switch (lot_du_bouton(id))
+    {
+#define X(L, l) case LOT_##L: l##_appuyer(id); break;
+        POUR_LES_LOTS(X)
+#undef X
+        default: break;
+    }
+}
+
+static const char *lot_clavier(int but, int moment)
+{
+    switch (lot_du_bouton(but))
+    {
+#define X(L, l) case LOT_##L: return l##_clavier(but, moment);
+        POUR_LES_LOTS(X)
+#undef X
+        default: return "";
+    }
+}
+
+// Ce que le stylet tenait se lâche (le stylet levé, une autre page, le
+// miroir quitté).
+static void lots_lacher(void)
+{
+#define X(L, l) l##_lacher();
+    POUR_LES_LOTS(X)
+#undef X
+}
+
+static void lots_tache(int moment)
+{
+#define X(L, l) l##_tache(moment);
+    POUR_LES_LOTS(X)
+#undef X
+}
+
 // Champs : lire, écrire, bornes, nom, texte
 
 // Réglages › Pistes : cinq pistes, batterie comprise (F_T_… + 4).
@@ -487,6 +718,12 @@ static void bornes(int id, int *mn, int *mx, int *grand)
 {
     *mn = 0;
     *grand = 1;
+    if (lot_du_champ(id) >= 0)
+    {
+        *mx = 0;
+        lot_bornes(id, mn, mx, grand);
+        return;
+    }
     switch (champ_genre(id))
     {
         case F_PAS_VAL:
@@ -568,6 +805,8 @@ static void bornes(int id, int *mn, int *mx, int *grand)
 
 static int champ_lire(int id)
 {
+    if (lot_du_champ(id) >= 0)
+        return lot_lire(id);
     // La piste du champ, ou la batterie (pi nul) : sa longueur, son canal…
     int t = piste_du_champ(id);
     const piste_t *pi = t < NB_PISTES ? &P->pistes[t] : NULL;
@@ -639,6 +878,11 @@ static void champ_ecrire(int id, int v)
     int mn, mx, g;
     bornes(id, &mn, &mx, &g);
     v = borner(v, mn, mx);
+    if (lot_du_champ(id) >= 0)
+    {
+        lot_ecrire(id, v);
+        return;
+    }
     int t = piste_du_champ(id);
     piste_t *pi = t < NB_PISTES ? &P->pistes[t] : NULL;
     batterie_t *b = &P->batterie;
@@ -792,6 +1036,8 @@ static void champ_ecrire(int id, int v)
 
 static const char *champ_nom(int id)
 {
+    if (lot_du_champ(id) >= 0)
+        return lot_nom(id);
     switch (champ_genre(id))
     {
         case F_PAS_VAL: return "Note";
@@ -854,6 +1100,11 @@ static void champ_texte(int id, int v, char *b)
 {
     static const char *const SORTIES[4] = { "Aucune", "Synthé", "MIDI", "Les 2" };
     static const char *const BASSES[NB_CHOIX_BASSE] = { "Fond.", "Tierce", "Quinte", "7e", "Octave", "5te bas" };
+    if (lot_du_champ(id) >= 0)
+    {
+        lot_texte(id, v, b);
+        return;
+    }
     switch (champ_genre(id))
     {
         case F_PAS_VAL:
@@ -950,6 +1201,8 @@ static void champ_texte(int id, int v, char *b)
 // L'origine d'un potentiomètre : le zéro d'un réglage bipolaire.
 static int champ_origine(int id, int mn)
 {
+    if (lot_du_champ(id) >= 0)
+        return lot_origine(id, mn);
     if (id >= F_PARAM)
     {
         int c = synthe_param_centre(id - F_PARAM);
@@ -1204,6 +1457,8 @@ static void colonne(int id, int cx, int y, int cw, int h, int options, bool file
         const char *lui = nom_son_de(piste_son());
         s = sig_texte(s, lui ? lui : "");
     }
+    if (lot_du_champ(id) >= 0)
+        s = sig(s, lot_sig(id));
     if (!zone(cle(W_CHAMP, id), s))
         return;
     char t[24];
@@ -1576,19 +1831,22 @@ static void pastilles(void)
     support_fin();
 }
 
-// Les six sections des Réglages.
+// Les six sections des Réglages ; une septième, Rendus, quand le fragment
+// des rendus la donne (ui_rendus.h) : elles se serrent.
 static const uint8_t LARG6[NB_SECTIONS] = { 40, 37, 33, 38, 36, 64 };
+static const uint8_t LARG7[NB_SECTIONS + 1] = { 38, 34, 30, 35, 33, 44, 34 };
 
 static void sections(void)
 {
     support_debut(4, 2, 248, RAIL_H, 5, C_PANNEAU, 0);
     int x = 4;
-    for (int s = 0; s < NB_SECTIONS; s++)
+    const int nb = NB_SECTIONS + rendus_section();
+    for (int s = 0; s < nb; s++)
     {
-        int l = LARG6[s];
+        int l = nb > NB_SECTIONS ? LARG7[s] : LARG6[s];
         ajouter(W_SECTION, s, x, 0, l, 26);
         bool choisi = U.section == s && U.page == PAGE_REGLAGES, f = focus(W_SECTION, s);
-        if (zone(cle(W_SECTION, s), sig(choisi, f)))
+        if (zone(cle(W_SECTION, s), sig(sig(choisi, f), x)))
         {
             sous(x, 0, l, 25);
             if (choisi)
@@ -1598,7 +1856,7 @@ static void sections(void)
             }
             if (f)
                 d_cadre(x + 1, 3, l - 2, RAIL_H - 2, 4, C_BLANC);
-            tx_c(x, 17, l, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, NOMS_SECTIONS[s]);
+            tx_c(x, 17, l, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, s < NB_SECTIONS ? NOMS_SECTIONS[s] : "Rendus");
             d_clip_tout();
         }
         x += l;
@@ -1662,7 +1920,17 @@ static bool fut_coupe(int f)
 // « Caisse Claire » : le fût et son son.
 static void nom_son_fut(int f, char *b, int n)
 {
-    snprintf(b, (size_t)n, "%s %s", NOMS_FUTS[f], NOMS_MODELES[f][borner(P->batterie.modele[f], 0, nb_modeles_fut(f) - 1)]);
+    // (son sample, s'il en joue un : ui_futs.h)
+    const char *sample = futs_nom_sample(f);
+    snprintf(b, (size_t)n, "%s %s", NOMS_FUTS[f],
+             sample ? sample : NOMS_MODELES[f][borner(P->batterie.modele[f], 0, nb_modeles_fut(f) - 1)]);
+}
+
+// Ce nom dans une signature (le modèle y est déjà : le sample en plus).
+static uint32_t sig_son_fut(uint32_t s, int f)
+{
+    const char *sample = futs_nom_sample(f);
+    return sig_texte(s, sample ? sample : "");
 }
 
 // Les fûts en segments (W_FUT), sous les pas : une pastille qui s'allume
@@ -1856,23 +2124,25 @@ static void page_pas_batterie(void)
 
 // Page Son : les sons du fût choisi (six pour le kick, cinq pour les
 // autres), en segments sous les fûts. Un toucher en choisit un (recalculé,
-// puis entendu).
+// puis entendu). Après eux, quand le fragment des fûts le donne (ui_futs.h) :
+// « Sample », choisi quand le fût joue le sien.
 static void segments_sons(int x, int y, int l)
 {
-    const int h = 22, f = U.fut, nb = nb_modeles_fut(f);
-    int m = borner(P->batterie.modele[f], 0, nb - 1);
+    const int h = 22, f = U.fut, modeles = nb_modeles_fut(f), nb = modeles + futs_segment();
+    const bool au_sample = futs_au_sample(f);
+    int m = borner(P->batterie.modele[f], 0, modeles - 1);
     support_debut(x, y, l, h, 5, C_PANNEAU, 0);
     for (int k = 0; k < nb; k++)
     {
-        int xa = x + k * l / nb, sl = x + (k + 1) * l / nb - xa, id = B_SON_FUT + k;
+        int xa = x + k * l / nb, sl = x + (k + 1) * l / nb - xa, id = k < modeles ? B_SON_FUT + k : B_FUT_SAMPLE;
         ajouter(W_BOUTON, id, xa, y, sl, h);
-        bool choisi = k == m, foc = focus(W_BOUTON, id);
+        bool choisi = k < modeles ? k == m && !au_sample : au_sample, foc = focus(W_BOUTON, id);
         if (!zone(cle(W_BOUTON, id), sig(sig(sig(sig(sig(f, k), choisi), foc), xa), sl)))
             continue;
         sous(xa, y, sl, h);
         fond_segment(xa, y, sl, h, choisi, foc ? C_BLANC : 0);
         tx_c(xa, base_centree(y, h, &POLICE_PETITE), sl, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE,
-             NOMS_MODELES[f][k]);
+             k < modeles ? NOMS_MODELES[f][k] : "Sample");
         d_clip_tout();
     }
     support_fin();
@@ -1882,6 +2152,7 @@ static void segments_sons(int x, int y, int l)
 static void choisir_son(int m)
 {
     batterie_t *b = &P->batterie;
+    futs_modele(U.fut);         // son sample s'en va (ui_futs.h)
     if (b->modele[U.fut] != m)
     {
         b->modele[U.fut] = (uint8_t)m;
@@ -1936,6 +2207,7 @@ static void dessiner_pas(int j, int cv)
     int octave = batterie_choisie() ? 0 : piste()->octave;
     uint32_t sg = sig(sig(sig(sig(sig(sig(sig(i, s->on), s->vel), s->prob), f), joue), dans), cv);
     sg = sig(sig(sig(sig(sg, U.piste), U.fut), s->val), octave);
+    sg = sig(sg, sequence_sig_pas(i));
     if (!zone(cle(W_PAS, j), sg))
         return;
     // La basse : son choix ; la mélodie : sa note.
@@ -1997,6 +2269,7 @@ static void dessiner_pas(int j, int cv)
         else
             d_rect(debut, y + h - 7, fin - debut, 3, cq);
     }
+    sequence_pas(i, x, y, l, h);        // ce que le fragment de la séquence y ajoute (ui_sequence.h)
     d_clip_tout();
 }
 
@@ -2039,10 +2312,11 @@ static void page_pas(void)
     segments_pas();
     if (U.onglet_pas == 0)
     {
-        // Le pas choisi, et les pages
+        // Le pas choisi, et les pages ; une cinquième case quand le fragment
+        // de la séquence la donne (la place du pas : ui_sequence.h)
         bande_pages(LIGNE_Y);
-        static const int PAS[4] = { F_PAS_VAL, F_PAS_VEL, F_PAS_DUREE, F_PAS_PROB };
-        panneau_reglages(4, PANNEAU_Y, 248, PANNEAU_H, PAS, 4, R_TITRE, NULL);
+        int pas[5] = { F_PAS_VAL, F_PAS_VEL, F_PAS_DUREE, F_PAS_PROB };
+        panneau_reglages(4, PANNEAU_Y, 248, PANNEAU_H, pas, 4 + sequence_champs(pas + 4), R_TITRE, NULL);
         return;
     }
     // La piste, et la corbeille (elle efface les pas de la piste, toutes pages)
@@ -2348,6 +2622,25 @@ static int nb_pages_sons(void)
     return pages_usine() + (n ? n : 1);
 }
 
+// Elle s'ouvre pour une piste du synthé ou pour le fût choisi (ui_futs.h),
+// chacun la sienne : la batterie choisie garde sa page tant qu'on n'ouvre
+// pas celle du fût, et la vue d'une piste revient avec elle.
+static bool *vue_des_sons(void)
+{
+    return batterie_choisie() ? &U.sons_fut : &U.sons_ouverts;
+}
+
+static bool vue_ouverte(void)
+{
+    return *vue_des_sons() && (!batterie_choisie() || futs_vue());
+}
+
+// Sa première page : pour un fût, la carte seule.
+static int premiere_page_sons(void)
+{
+    return batterie_choisie() ? pages_usine() : 0;
+}
+
 // La place du son i de la page, −1 s'il n'y en a pas ; et la page d'une place.
 static int place_dans_page(int page, int i)
 {
@@ -2576,13 +2869,18 @@ static const char *texte_ko(uint32_t ko, char b[16])
     return b;
 }
 
+static void biblio_retenir(void);       // l'ordre de la liste (ui_sons.h)
+static void biblio_ranger(void);
+
 static void lister_sons(void (*entre)(void))
 {
+    biblio_retenir();
     memset(sons_refuses, 0, sizeof(sons_refuses));
     SV.su = false;
     nb_sons_carte = stockage_lister_sons(sons_carte, SONS_LAB_MAX, entre);
     for (int t = 0; t < NB_PISTES; t++)
         SU[t].su = false;
+    biblio_ranger();
 }
 
 // Les familles des préréglages : synthe.c les range ainsi, chacune à partir
@@ -2694,8 +2992,9 @@ static void page_son_batterie(void)
 {
     segments_futs(4, FUTS_Y, 248);
     segments_sons(4, SONS_Y, 248);
-    static const int TIMBRE[3] = { F_SON + SON_ACCORD, F_SON + SON_DECLIN, F_SON + SON_TIMBRE };
-    panneau_reglages(4, TIMBRE_Y, 248, 38, TIMBRE, 3, 0, NULL);
+    // (une quatrième case quand le fragment des fûts la donne : l'étouffement, ui_futs.h)
+    int timbre[4] = { F_SON + SON_ACCORD, F_SON + SON_DECLIN, F_SON + SON_TIMBRE };
+    panneau_reglages(4, TIMBRE_Y, 248, 38, timbre, 3 + futs_champs(timbre), 0, NULL);
     // Le volume et l'écho (les jauges en gris quand il est coupé), Couper à côté
     int f = U.fut;
     bool coupe = fut_coupe(f), attend = seq_coupures_en_attente() >> (COUPURE_FUT + f) & 1;
@@ -2706,18 +3005,44 @@ static void page_son_batterie(void)
            attend ? STYLE_ATTENTE : (coupe ? STYLE_DANGER : STYLE_NORMAL));
 }
 
+// Ce que la vue demande à son fragment (ui_sons.h, E22).
+static int biblio_place(int page, int i);
+static int biblio_case_outils(int page);
+static uint8_t biblio_marque(int k, int i);
+static const char *biblio_groupe(uint8_t marque);
+static int biblio_type(int k, int i);
+static int biblio_type_piste(void);
+static const char *biblio_nom_type(int type);
+static void biblio_etoile(int x, int y, couleur_t c, bool pleine);
+static void biblio_outils(int i, int x, int y, bool favori);
+static bool biblio_panneau_ouvert(void);
+static void biblio_panneau(void);
+static void biblio_ligne(void);
+static void biblio_titre(char t[64]);
+static uint32_t biblio_sig_titre(void);
+static int biblio_fleche(int bouton_usuel);
+static void biblio_oublier_ecoute(void);
+
 // La vue des sons : huit par page, en deux colonnes de quatre ; celui de la
-// piste dans sa couleur, sa famille au premier de chacune et en haut de la
-// page. Le toucher le donne à la piste et le fait entendre (le C du piano)
-// tant qu'on le tient. Ceux de la carte ont un point : plein, un sample ;
-// creux, des réglages.
+// piste dans sa couleur, sa famille (pour la carte, son groupe : favoris,
+// étiquette) au premier de chacune et en haut de la page. Le toucher le fait
+// entendre, le second le donne (ui_sons.h). Ceux de la carte ont un point :
+// plein, un sample ; creux, des réglages ; et à côté du nom d'un sample, son
+// type, si le Lab l'a dit. Celui qu'on écoute (sinon celui de
+// la piste), s'il est de la carte, a son étoile et son ⋯.
 static void vue_sons(int p, couleur_t c)
 {
+    if (biblio_panneau_ouvert())
+    {
+        biblio_panneau();
+        return;
+    }
     int nb = 0;                 // les sons de la page
+    const int outils = biblio_case_outils(U.page_sons);
     for (int i = 0; i < SONS_PAGE; i++)
     {
-        int k = place_dans_page(U.page_sons, i);
-        const int x = i % 2 ? 130 : 4, y = VUE_SONS_Y + i / 2 * 26, l = 122, h = 24;
+        int k = biblio_place(U.page_sons, i);
+        const int x = i % 2 ? 130 : 4, y = VUE_SONS_Y + i / 2 * 26, l = i == outils ? 74 : 122, h = 24;
         bool la = k >= 0, lab = k >= NB_PREREGLAGES, choisi = la && k == p, f = la && focus(W_PREREGLAGE, i);
         const char *nom = !la ? "" : (!lab ? PREREGLAGES[k].nom
                               : (est_miroir() ? DU_CHEF.page[i] : sons_carte[k - NB_PREREGLAGES].entete.nom));
@@ -2725,7 +3050,26 @@ static void vue_sons(int p, couleur_t c)
         nb += la;
         if (la)
             ajouter(W_PREREGLAGE, i, x, y, l, h);
-        if (!zone(cle(W_PREREGLAGE, i), sig(sig_texte(sig(sig(sig(sig(k, la), choisi), f), U.piste), nom), sample)))
+        // La famille, ou le groupe de la carte, au premier de chacun ; rien à
+        // côté de l'étoile et du ⋯.
+        const uint8_t marque = lab && la ? biblio_marque(k, i) : 0;
+        const bool favori = marque >> 7;
+        const int type = lab && la ? biblio_type(k, i) : 0;
+        const char *fa = "";
+        if (la && !lab && (i == 0 || famille_de(k) != famille_de(k - 1)))
+            fa = famille(k);
+        else if (la && lab
+                 && (i == 0 || k == NB_PREREGLAGES
+                     || strcmp(biblio_groupe(marque), biblio_groupe(biblio_marque(k - 1, i - 1)))))
+            fa = biblio_groupe(marque);
+        if (i == outils && lab)
+        {
+            fa = "";
+            biblio_outils(i, x + l, y, favori);
+        }
+        if (!zone(cle(W_PREREGLAGE, i),
+                  sig(sig_texte(sig(sig_texte(sig(sig(sig(sig(k, la), choisi), f), U.piste), nom), sample), fa),
+                      sig(sig(marque, l), type))))
             continue;
         sous(x, y, l, h);
         if (la)
@@ -2742,9 +3086,28 @@ static void vue_sons(int p, couleur_t c)
                     d_cadre(x + 6, y + 9, 6, 6, 3, C_SECOND);
                 xn = 16;
             }
-            const char *fa = i == 0 || famille_de(k) != famille_de(k - 1) ? famille(k) : "";
+            // Le type (un groupe du même mot le dit déjà). À l'étroit, « Carte »
+            // et « Favoris » lui laissent leur place (le point et l'étoile les
+            // disent), puis le nom se coupe ; à côté de l'étoile et du ⋯, c'est
+            // le type qui s'en va.
+            const char *ty = biblio_nom_type(type);
+            if (!strcmp(ty, fa))
+                ty = "";
+            int lt = ty[0] ? 4 + d_largeur(&POLICE_PETITE, ty) : 0;
+            const int libre = l - 6 - xn - lt - (favori && i != outils ? 12 : 0) - d_largeur(&POLICE_TEXTE, nom);
+            if (lt && fa[0] && 5 + d_largeur(&POLICE_PETITE, fa) > libre && (favori || !strcmp(fa, biblio_groupe(0))))
+                fa = "";
+            if (lt && i == outils && libre < 0)
+                lt = 0;
             int lf = fa[0] ? tx_d(x + l - 6, b, &POLICE_PETITE, C_LEGENDE, fa) + 5 : 0;
-            tx_l(x + xn, b, l - 6 - xn - lf, &POLICE_TEXTE, C_TEXTE, nom);
+            if (favori && i != outils)
+            {
+                biblio_etoile(x + l - 6 - lf - 9, y + 7, C_ACCENT, true);
+                lf += 12;
+            }
+            const int ln = tx_l(x + xn, b, l - 6 - xn - lf - lt, &POLICE_TEXTE, C_TEXTE, nom);
+            if (lt)
+                tx(x + xn + ln + 4, b, &POLICE_PETITE, C_LEGENDE, ty);
         }
         d_clip_tout();
     }
@@ -2769,9 +3132,11 @@ static void vue_sons(int p, couleur_t c)
 // retouché : la page ne change pas).
 static void page_du_son(void)
 {
-    int p = batterie_choisie() ? -1 : son_courant();
+    int p = batterie_choisie() ? futs_place() : son_courant();
     if (p >= 0)
         U.page_sons = page_de_place(p);
+    else if (batterie_choisie() && futs_vue())
+        U.page_sons = borner(U.page_sons, premiere_page_sons(), nb_pages_sons() - 1);
 }
 
 // Les réglages gardés avec un sample, dans son fichier.
@@ -2832,7 +3197,7 @@ static bool donner_sample(int t, int k)
     // (synthe_sample) : au neutre, pour qu'il sonne comme là-bas.
     q.p[P_DEMITONS] = 24;
     q.p[P_DESACCORD] = 50;
-    q.p[P_MIX] = 0;
+    q.p[P_MIX] = (uint8_t)depart_du_sample(s->type, samples_grain(t), samples_lire(t));
     P->pistes[t].patch = q;
     synthe_patch(t, &q);
     if (!charge)
@@ -2846,10 +3211,18 @@ static bool donner_son(int k)
 {
     if (k < 0)
         return false;
+    biblio_oublier_ecoute();    // la pré-écoute se défait avant que la piste change
     int t = piste_son();
     const patch_t *q = patch_de_place(k);
     if (!q)
-        return donner_sample(t, k);
+    {
+        // Un sample de la carte : le nuage de son fichier vient avec lui
+        // (le lot du grain).
+        if (!donner_sample(t, k))
+            return false;
+        grain_donne(t);
+        return true;
+    }
     *patch_son() = *q;
     SU[t].donne = k + 1;
     SU[t].su = false;
@@ -2860,7 +3233,93 @@ static bool donner_son(int k)
         memset(P->samples[t], 0, FICHIER_MAX);
         U.sans_sample |= samples_accorder(P);
     }
+    grain_donne(t);
     return true;
+}
+
+// Un son de la vue des sons touché (i : sa place dans la page ; au stylet, ou
+// par A). Rend vrai si la piste le joue désormais : une note le fait alors
+// entendre tant que le stylet le tient. La batterie choisie, c'est le fût qui
+// prend son sample (ui_futs.h) ; sinon le fragment de la vue des sons peut le
+// garder pour lui (la pré-écoute : ui_sons.h).
+static bool toucher_son(int i, bool stylet)
+{
+    int k = biblio_place(U.page_sons, i);
+    if (batterie_choisie())
+    {
+        futs_donner(k);
+        return false;
+    }
+    if (biblio_toucher(k, stylet))
+        return false;
+    return donner_son(k);
+}
+
+// L'onglet Grain de la page Son est-il là : la piste choisie est du synthé,
+// elle nomme un sample, et le fragment du grain le donne (ui_grain.h).
+static bool onglet_grain(void)
+{
+    return !batterie_choisie() && a_sample(piste_son()) && grain_onglet();
+}
+
+// La ligne du son : ‹, son nom et sa famille, › (p : sa place, −1 retouché ;
+// sample : il vient d'un fichier de la carte, son type à côté de lui). Le toucher ouvre la vue des
+// sons : la ligne dit alors sa page (ou la recherche), que ‹ › tournent, et
+// laisse la place du tri et de la loupe (ui_sons.h).
+static void ligne_du_son(int p, bool sample, const char *nom)
+{
+    const bool vue = vue_ouverte();
+    const int ls = vue ? 122 : 182, type = biblio_type_piste();
+    bouton(vue ? biblio_fleche(B_PRE_PREC) : B_PRE_PREC, 4, 28, 30, 22, ICONE_GAUCHE, NULL, STYLE_NORMAL);
+    ajouter(W_BOUTON, B_SONS, 37, 28, ls, 22);
+    bool fs = focus(W_BOUTON, B_SONS);
+    if (zone(cle(W_BOUTON, B_SONS), sig_texte(sig(sig(sig(sig(sig(p, U.piste), fs), vue ? biblio_sig_titre() : 0),
+                                                       nb_pages_sons()), sig(sample, type)), nom)))
+    {
+        sous(37, 28, ls, 22);
+        d_arrondi(37, 28, ls, 22, 4, vue ? melange(C_CASE, C_ACCENT, 5) : C_PANNEAU);
+        if (fs)
+            d_cadre(37, 28, ls, 22, 4, C_BLANC);
+        int ic = vue ? ICONE_HAUT_10 : ICONE_BAS_10;
+        d_icone(37 + ls - 8 - ICONES[ic].l, 28 + (22 - ICONES[ic].h) / 2, ic, vue ? C_ACCENT : C_LEGENDE);
+        if (vue)
+        {
+            char t[64];
+            biblio_titre(t);
+            const int libre = ls - 16 - ICONES[ic].l, lt = d_largeur(&POLICE_TEXTE, t);
+            tx_l(37 + 5 + (lt < libre ? (libre - lt) / 2 : 0), 43, libre, &POLICE_TEXTE, C_ACCENT, t);
+        }
+        else
+        {
+            const char *fa = p >= 0 ? famille(p) : sample ? "Carte" : "";
+            char deux[32];
+            if (type)
+            {
+                snprintf(deux, sizeof(deux), "%s · %s", fa, biblio_nom_type(type));
+                fa = deux;
+            }
+            int ln = d_largeur(&POLICE_TEXTE, nom), lf = fa[0] ? 5 + d_largeur(&POLICE_PETITE, fa) : 0;
+            const int large = type ? 142 : 158;     // le type s'arrête avant le chevron
+            if (type && ln + lf > large)
+            {
+                fa = biblio_nom_type(type);     // le type seul, et le nom se coupe avant lui
+                lf = 5 + d_largeur(&POLICE_PETITE, fa);
+            }
+            else if (ln + lf > large)
+                lf = 0;
+            const int lm = type ? large - lf : 146;
+            if (ln > lm)
+                ln = lm;        // un nom de la carte peut être plus long que la place : avant le chevron
+            int x = 37 + (182 - ln - lf) / 2;
+            x += tx_l(x, 43, lm, &POLICE_TEXTE, p >= 0 || sample ? C_TEXTE : C_SECOND, nom);
+            if (lf)
+                tx(x + 5, 43, &POLICE_PETITE, C_LEGENDE, fa);
+        }
+        d_clip_tout();
+    }
+    if (vue)
+        biblio_ligne();
+    bouton(vue ? biblio_fleche(B_PRE_SUIV) : B_PRE_SUIV, 222, 28, 30, 22, ICONE_DROITE, NULL, STYLE_NORMAL);
 }
 
 // Le préréglage (‹ ›), puis les groupes de réglages et le piano (♪) en
@@ -2871,74 +3330,57 @@ static void page_son(void)
     pastilles();
     if (batterie_choisie())
     {
+        // Le fût choisit son sample dans la vue des sons, à la place de sa
+        // page (ui_futs.h) : les pages de la carte seulement.
+        if (vue_ouverte())
+        {
+            int p = futs_place();
+            U.page_sons = borner(U.page_sons, premiere_page_sons(), nb_pages_sons() - 1);
+            ligne_du_son(p, true, "");
+            vue_sons(p, couleur_piste());
+            return;
+        }
         page_son_batterie();
         return;
     }
     couleur_t c = couleur_piste();
+    if (U.groupe == GROUPE_GRAIN && !onglet_grain())
+        U.groupe = 0;           // une piste sans nuage
 
-    // Le préréglage, et sa famille. Le toucher ouvre la vue des sons : la
-    // ligne dit alors sa page, que ‹ › tournent.
+    // Le préréglage, et sa famille.
     int p = son_courant();
     const bool sample = a_sample(piste_son());
     const char *nom = p >= 0 || sample ? nom_son_de(piste_son()) : "Modifié";
-    bool vue = U.sons_ouverts;
     U.page_sons = borner(U.page_sons, 0, nb_pages_sons() - 1);      // la liste du chef s'en va avec lui
-    bouton(B_PRE_PREC, 4, 28, 30, 22, ICONE_GAUCHE, NULL, STYLE_NORMAL);
-    ajouter(W_BOUTON, B_SONS, 37, 28, 182, 22);
-    bool fs = focus(W_BOUTON, B_SONS);
-    if (zone(cle(W_BOUTON, B_SONS), sig_texte(sig(sig(sig(sig(sig(p, U.piste), fs), vue ? U.page_sons + 1 : 0), nb_pages_sons()),
-                                               sample), nom)))
-    {
-        sous(37, 28, 182, 22);
-        d_arrondi(37, 28, 182, 22, 4, vue ? melange(C_CASE, C_ACCENT, 5) : C_PANNEAU);
-        if (fs)
-            d_cadre(37, 28, 182, 22, 4, C_BLANC);
-        int ic = vue ? ICONE_HAUT_10 : ICONE_BAS_10;
-        d_icone(37 + 182 - 8 - ICONES[ic].l, 28 + (22 - ICONES[ic].h) / 2, ic, vue ? C_ACCENT : C_LEGENDE);
-        if (vue)
-        {
-            char t[32];
-            snprintf(t, sizeof(t), "Sons %d / %d", U.page_sons + 1, nb_pages_sons());
-            tx_c(37, 43, 182, &POLICE_TEXTE, C_ACCENT, t);
-        }
-        else
-        {
-            const char *fa = p >= 0 ? famille(p) : sample ? "Carte" : "";
-            int ln = d_largeur(&POLICE_TEXTE, nom), lf = fa[0] ? 5 + d_largeur(&POLICE_PETITE, fa) : 0;
-            if (ln + lf > 158)
-                lf = 0;
-            if (ln > 146)
-                ln = 146;       // un nom de la carte peut être plus long que la place : avant le chevron
-            int x = 37 + (182 - ln - lf) / 2;
-            x += tx_l(x, 43, 146, &POLICE_TEXTE, p >= 0 || sample ? C_TEXTE : C_SECOND, nom);
-            if (lf)
-                tx(x + 5, 43, &POLICE_PETITE, C_LEGENDE, fa);
-        }
-        d_clip_tout();
-    }
-    bouton(B_PRE_SUIV, 222, 28, 30, 22, ICONE_DROITE, NULL, STYLE_NORMAL);
-    if (vue)
+    ligne_du_son(p, sample, nom);
+    if (U.sons_ouverts)
     {
         vue_sons(p, c);
         return;
     }
 
     // Les groupes, puis le piano (♪) ; le choisi souligné de la couleur de la
-    // piste. Le premier d'une piste à sample : Sample, à la place d'Osc.
+    // piste. Le premier d'une piste à sample : Sample, à la place d'Osc ; et
+    // après lui, quand elle l'a (onglet_grain), l'onglet Grain : sept
+    // onglets, de 35 de large.
     static const uint8_t XG[NB_GROUPES + 2] = { 4, 45, 86, 128, 169, 210, 252 };
-    for (int g = 0; g <= NB_GROUPES; g++)
+    const bool grain = onglet_grain();
+    const int nb = NB_GROUPES + 1 + grain;
+    for (int i = 0; i < nb; i++)
     {
-        const int x = XG[g], l = XG[g + 1] - XG[g], y = 54, h = 22;
+        const int g = !grain || i == 0 ? i : (i == 1 ? GROUPE_GRAIN : i - 1);
+        const int x = grain ? 4 + i * 248 / nb : XG[i], l = (grain ? 4 + (i + 1) * 248 / nb : XG[i + 1]) - x;
+        const int y = 54, h = 22;
         ajouter(W_GROUPE, g, x, y, l, h);
         bool choisi = U.groupe == g, f = focus(W_GROUPE, g);
-        if (!zone(cle(W_GROUPE, g), sig(sig(sig(sig(choisi, f), U.piste), g), !g && sample)))
+        if (!zone(cle(W_GROUPE, g), sig(sig(sig(sig(sig(choisi, f), U.piste), g), !g && sample), x)))
             continue;
         sous(x, y, l, h);
         couleur_t ct = choisi ? C_TEXTE : C_LEGENDE;
         if (g == GROUPE_PIANO)
             d_icone(x + (l - 14) / 2, y + 3, ICONE_CLAVIER, ct);
         else
-            tx_c(x, y + 13, l, &POLICE_PETITE, ct, !g && sample ? "Sample" : NOMS_GROUPES[g]);
+            tx_c(x, y + 13, l, &POLICE_PETITE, ct, g == GROUPE_GRAIN ? "Grain" : (!g && sample ? "Sample" : NOMS_GROUPES[g]));
         if (choisi)
             d_arrondi(x + l / 2 - 10, y + 19, 20, 2, 1, c);
         if (f)
@@ -2972,6 +3414,11 @@ static void page_son(void)
         bouton(B_OCT_PLUS, 114, 81, 30, 22, ICONE_PLUS, NULL, STYLE_DISCRET);
         support_fin();
         piano();
+        return;
+    }
+    if (U.groupe == GROUPE_GRAIN)
+    {
+        grain_dessiner();       // le nuage de la piste, de 80 à 158 (ui_grain.h)
         return;
     }
     int ids[8];
@@ -3887,7 +4334,9 @@ static void page_clavier(void)
     else if (zone(cle(W_DECOR, 90), sig(U.clavier_but, 0)))
     {
         sous(70, 0, 116, 26);
-        tx_c(70, 17, 116, &POLICE_FORTE, C_TEXTE, U.clavier_but == B_RENOMMER ? "Renommer" : "Nouvelle copie");
+        tx_c(70, 17, 116, &POLICE_FORTE, C_TEXTE,
+             lot_du_bouton(U.clavier_but) >= 0 ? lot_clavier(U.clavier_but, CLAVIER_TITRE)
+             : (U.clavier_but == B_RENOMMER ? "Renommer" : "Nouvelle copie"));
         d_clip_tout();
     }
     bouton(B_CLAVIER_OK, 188, 2, 64, RAIL_H, -1, "Valider", STYLE_PLEIN);
@@ -3967,6 +4416,7 @@ static void page_reglages(void)
         case SECTION_MIDI: reglages_midi(); break;
         case SECTION_ECRAN: reglages_ecran(); break;
         case SECTION_ENSEMBLE: reglages_ensemble(); break;
+        case SECTION_RENDUS: rendus_dessiner(); break;      // de 25 à 161 (ui_rendus.h)
         default: reglages_projet(); break;
     }
 }
@@ -4332,7 +4782,7 @@ static void haut_batterie(void)
 {
     const batterie_t *b = &P->batterie;
     couleur_t c = COUL[PISTE_BATTERIE];
-    if (titre_zone(cle(W_DECOR, 119), sig(sig(U.fut, b->modele[U.fut]), U.pas)))
+    if (titre_zone(cle(W_DECOR, 119), sig_son_fut(sig(sig(U.fut, b->modele[U.fut]), U.pas), U.fut)))
     {
         char fut[32], droite[64];
         nom_son_fut(U.fut, fut, sizeof(fut));
@@ -5019,7 +5469,7 @@ static void haut_son_batterie(void)
     const uint8_t *son = b->son[U.fut];
     int modele = b->modele[U.fut];
     couleur_t c = COUL[PISTE_BATTERIE];
-    if (titre_zone(cle(W_DECOR, 140), sig(U.fut, modele)))
+    if (titre_zone(cle(W_DECOR, 140), sig_son_fut(sig(U.fut, modele), U.fut)))
     {
         char droite[64], fut[32], note[8];
         nom_son_fut(U.fut, fut, sizeof(fut));
@@ -5027,6 +5477,10 @@ static void haut_son_batterie(void)
         snprintf(droite, sizeof(droite), "%s · MIDI %s", fut, note);
         titre_piste(NULL, 0, NULL, droite);
     }
+    // Un fût qui joue son sample : le fragment des fûts peut dessiner le
+    // reste à la place de la forme et des sons du modèle (ui_futs.h).
+    if (futs_haut(c))
+        return;
     int n;
     const int16_t *t = synthe_son_batterie(U.fut, &n);
     uint32_t sg = sig(sig(sig(sig(U.fut, n), modele), b->muet), c);
@@ -5178,10 +5632,11 @@ static void haut_son(void)
         titre_piste(nom, pr >= 0 || sample ? C_SECOND : C_LEGENDE, NULL, osc);
     }
 
-    if (sample)
-        haut_son_sample(p, c, U.groupe == 0 || U.groupe == 4);
-    else
+    // (le nuage à la place du sample, quand le fragment du grain le dessine : ui_grain.h)
+    if (!sample)
         haut_son_osc(p, c, U.groupe == 0 || U.groupe == 4);
+    else if (!grain_haut(p, c, U.groupe == GROUPE_GRAIN))
+        haut_son_sample(p, c, U.groupe == 0 || U.groupe == 4);
     entre_deux();
     haut_son_filtre(p, c, U.groupe == 1);
     entre_deux();
@@ -6029,6 +6484,8 @@ static void geste(int g, bool tenu)
         geste_break(tenu);
     else if (g == GESTE_ROULEMENT)
         seq_roulement(tenu);
+    else if (g >= NB_GESTES)
+        nuage_geste(g, tenu);   // le gel, le bégaiement (ui_nuage_live.h)
     // L'écho : appliquer_gestes.
 }
 
@@ -6064,11 +6521,13 @@ static void appliquer_gestes(void)
     U.gestes_appliques = actif;
 }
 
-// Le pavé du filtre touché en (px, py) : le décalage depuis son centre.
+// Le pavé du filtre touché en (px, py) : le décalage depuis son centre, de
+// ±69 et ±51 quelle que soit sa taille (sa place : nuage_place_xy).
 static void toucher_xy(int px, int py)
 {
-    U.xy_x = borner(px - (4 + 76), -69, 69);
-    U.xy_y = borner(py - (4 + 58), -51, 51);
+    const place_t c = nuage_place_xy(0);
+    U.xy_x = borner((px - (c.x + c.l / 2)) * 69 / (c.l / 2 - 7), -69, 69);
+    U.xy_y = borner((py - (c.y + c.h / 2)) * 51 / (c.h / 2 - 7), -51, 51);
 }
 
 // Live › Jouer : rejouer la scène, la suivante en grand, huit pads (les
@@ -6090,7 +6549,10 @@ static const char *nom_du_son(int c)
     if (c == PISTE_BATTERIE)
         return "3 fûts";
     if (c >= COUPURE_FUT)
-        return NOMS_MODELES[c - COUPURE_FUT][P->batterie.modele[c - COUPURE_FUT]];
+    {
+        const char *sample = futs_nom_sample(c - COUPURE_FUT);     // (ui_futs.h)
+        return sample ? sample : NOMS_MODELES[c - COUPURE_FUT][P->batterie.modele[c - COUPURE_FUT]];
+    }
     const char *nom = nom_son_de(c);
     return nom ? nom : "Son perso";
 }
@@ -6421,12 +6883,15 @@ static void page_scenes(void)
 // il y revient au relâcher), sur les pistes choisies ; Break, Roulement et
 // Écho, à tenir au doigt ou par Y, X et B.
 
+// (Sa place et celle des gestes viennent du fragment du nuage, qui serre la
+// page quand son carré est là : ui_nuage_live.h.)
 static void pave_xy(void)
 {
-    const int x0 = 4, y0 = 4, l = 152, h = 116;
+    const place_t c = nuage_place_xy(0);
+    const int x0 = c.x, y0 = c.y, l = c.l, h = c.h;
     ajouter(W_XY, 0, x0, y0, l, h);
-    int px = U.xy_x, py = U.xy_y;
-    if (!zone(cle(W_XY, 0), sig(sig(sig(px, py), U.cibles), 1)))
+    int px = U.xy_x * (l / 2 - 7) / 69, py = U.xy_y * (h / 2 - 7) / 51;
+    if (!zone(cle(W_XY, 0), sig(sig(sig(sig(sig(U.xy_x, U.xy_y), U.cibles), 1), x0), l)))
         return;
     sous(x0, y0, l, h);
     d_arrondi(x0, y0, l, h, 6, C_PANNEAU);
@@ -6440,7 +6905,7 @@ static void pave_xy(void)
     d_rect(x0 + 6, y0 + h / 2, l - 12, 1, C_CASE);
     tx(x0 + 6, y0 + 13, &POLICE_CAPITALE, C_LEGENDE, "FILTRE");
     char t[32];
-    snprintf(t, sizeof(t), "%+d · %+d", px * 2 / 3, -py * 4 / 3);
+    snprintf(t, sizeof(t), "%+d · %+d", U.xy_x * 2 / 3, -U.xy_y * 4 / 3);
     tx_d(x0 + l - 6, y0 + 13, &POLICE_PETITE, U.cibles ? C_TEXTE : C_LEGENDE, U.cibles ? t : "aucune piste");
     tx(x0 + 6, y0 + h - 6, &POLICE_PETITE, C_LEGENDE, "– sombre");
     tx_d(x0 + l - 6, y0 + h - 6, &POLICE_PETITE, C_LEGENDE, "clair +");
@@ -6457,22 +6922,36 @@ static void geste_pad(int g)
     static const char *const NOMS[NB_GESTES] = { "Break", "Roulement", "Écho" };
     static const char *const QUOI[NB_GESTES] = { "kick et basse", "caisse · 1/16", "lancer" };
     static const char *const TOUCHES_G[NB_GESTES] = { "Y", "X", "B" };
-    const int x = 160, y = 4 + g * 40, l = 92, h = 36;
+    static const char *const COURTS[NB_GESTES] = { "Break", "Roul.", "Écho" };
+    const place_t c = nuage_place_geste(g);
+    const int x = c.x, y = c.y, l = c.l, h = c.h;
     ajouter(W_GESTE, g, x, y, l, h);
     bool tenu = U.geste[g];
-    if (!zone(cle(W_GESTE, g), sig(g, tenu)))
+    if (!zone(cle(W_GESTE, g), sig(sig(sig(g, tenu), x), l)))
         return;
     sous(x, y, l, h);
     d_arrondi(x, y, l, h, 6, tenu ? C_TEXTE : melange(C_CASE, C_BLANC, 1));
     if (!tenu)
         d_cadre(x, y, l, h, 6, C_RELEVE);
+    if (l < 80)
+    {
+        // Serré (le carré du nuage est là) : son nom court, sa touche dessous.
+        const int xt = x + (l - 16) / 2;
+        tx_c(x, y + 14, l, &POLICE_PETITE, tenu ? C_FACADE : C_TEXTE, COURTS[g]);
+        d_arrondi(xt, y + 18, 16, 14, 3, tenu ? melange(C_TEXTE, C_FACADE, 4) : C_CASE);
+        if (!tenu)
+            d_rect(xt + 2, y + 31, 12, 1, C_CREUX);
+        tx_c(xt, y + 28, 16, &POLICE_CAPITALE, tenu ? C_FACADE : C_TEXTE, TOUCHES_G[g]);
+        d_clip_tout();
+        return;
+    }
     tx(x + 8, y + 16, &POLICE_TEXTE, tenu ? C_FACADE : C_TEXTE, NOMS[g]);
     tx(x + 8, y + 28, &POLICE_PETITE, tenu ? melange(C_TEXTE, C_FACADE, 8) : C_LEGENDE,
        tenu && g == GESTE_BREAK ? "lâcher : le 1" : QUOI[g]);
-    d_arrondi(x + 70, y + 4, 16, 14, 3, tenu ? melange(C_TEXTE, C_FACADE, 4) : C_CASE);
+    d_arrondi(x + l - 22, y + 4, 16, 14, 3, tenu ? melange(C_TEXTE, C_FACADE, 4) : C_CASE);
     if (!tenu)
-        d_rect(x + 72, y + 17, 12, 1, C_CREUX);
-    tx_c(x + 70, y + 14, 16, &POLICE_CAPITALE, tenu ? C_FACADE : C_TEXTE, TOUCHES_G[g]);
+        d_rect(x + l - 20, y + 17, 12, 1, C_CREUX);
+    tx_c(x + l - 22, y + 14, 16, &POLICE_CAPITALE, tenu ? C_FACADE : C_TEXTE, TOUCHES_G[g]);
     d_clip_tout();
 }
 
@@ -6498,6 +6977,7 @@ static void page_gestes(void)
         geste_pad(g);
     for (int t = 0; t < NB_PISTES; t++)
         cible_filtre(t);
+    nuage_dessiner();           // son carré et ses deux gestes, s'il est là (ui_nuage_live.h)
 }
 
 // Live › Mixage : six tranches, les quatre pistes, toute la batterie et le
@@ -6932,7 +7412,7 @@ static void deplacer(uint32_t dir)
     // nom celui de gauche, sous › celui de droite (les onglets, mieux
     // alignés sur le nom, passeraient devant).
     int id = W[f].id;
-    if (U.page == PAGE_SON && U.sons_ouverts && (dir & KEY_DOWN) && W[f].genre == W_BOUTON
+    if (U.page == PAGE_SON && vue_ouverte() && (dir & KEY_DOWN) && W[f].genre == W_BOUTON
         && (id == B_PRE_PREC || id == B_SONS || id == B_PRE_SUIV))
     {
         int i = index_de(cle(W_PREREGLAGE, id == B_PRE_SUIV ? 1 : 0));
@@ -6949,6 +7429,10 @@ static void deplacer(uint32_t dir)
     for (int i = 0; i < nbW; i++)
     {
         if (i == f || W[i].genre == W_PIANO)
+            continue;
+        // De la vue des sons, → et ← restent aux sons : le nom, juste au-dessus
+        // du premier, passerait devant celui d'à côté.
+        if (W[f].genre == W_PREREGLAGE && (dir & (KEY_LEFT | KEY_RIGHT)) && W[i].genre == W_BOUTON && W[i].id == B_SONS)
             continue;
         int dx = W[i].x * 2 + W[i].l - cx, dy = W[i].y * 2 + W[i].h - cy;
         int prim, sec;
@@ -6983,10 +7467,12 @@ static void changer_page(int page)
     }
     U.geste_doigt = -1;
     U.xy_tenu = false;
+    lots_lacher();
     // La tonalité ouverte et les autres actions des projets se referment.
     U.ton_ouvert = false;
     U.suite = false;
     U.sons_ouverts = false;
+    U.sons_fut = false;
     if (page == PAGE_REGLAGES && U.section == SECTION_PROJET)
         U.liste_valide = false;
     U.page = page;
@@ -7120,6 +7606,12 @@ static void lecture(void)
 
 static void appuyer(int id)
 {
+    // Le bouton d'un lot : à son fragment.
+    if (lot_du_bouton(id) >= 0)
+    {
+        lot_appuyer(id);
+        return;
+    }
     // Live : quand une scène part ; couper une tranche (à la mesure ; L
     // tenu : tout de suite).
     if (id >= B_DEPART && id < B_DEPART + NB_DEPARTS)
@@ -7202,7 +7694,10 @@ static void appuyer(int id)
                 if (batterie_choisie())
                     ui_message("%s effacé", NOMS_FUTS[U.fut]);
                 else
+                {
+                    sequence_effacer();
                     ui_message("Piste effacée");
+                }
             }
             break;
         case B_ONGLET_PAS:
@@ -7238,9 +7733,10 @@ static void appuyer(int id)
         {
             int sens = id == B_PRE_SUIV ? 1 : -1;
             // La vue des sons ouverte : sa page.
-            if (U.sons_ouverts)
+            if (vue_ouverte())
             {
-                U.page_sons = (U.page_sons + sens + nb_pages_sons()) % nb_pages_sons();
+                int de = premiere_page_sons(), n = nb_pages_sons() - de;
+                U.page_sons = de + (borner(U.page_sons, de, de + n - 1) - de + sens + n) % n;
                 break;
             }
             // L tenu : d'une famille à l'autre.
@@ -7251,8 +7747,11 @@ static void appuyer(int id)
         case B_SONS:
             // Ouverte à la page du son de la piste ; la carte relue là où
             // elle peut avoir changé (sur une carte SD, le son décrocherait)
-            U.sons_ouverts = !U.sons_ouverts;
-            if (U.sons_ouverts && stockage_vivant)
+            // (la batterie choisie : celle du fût, si son fragment s'en sert)
+            if (batterie_choisie() && !futs_vue())
+                break;
+            *vue_des_sons() = !*vue_des_sons();
+            if (vue_ouverte() && stockage_vivant)
                 lister_sons(entre_deux);
             U.page_sons = 0;
             page_du_son();
@@ -7456,6 +7955,11 @@ static void appuyer(int id)
             ouvrir_clavier(B_RENOMMER);
             break;
         case B_CLAVIER_ANNULER:
+            if (lot_du_bouton(U.clavier_but) >= 0)
+            {
+                lot_clavier(U.clavier_but, CLAVIER_ANNULE);
+                break;
+            }
             if (U.clavier_but == B_RENOMMER_SCENE)
             {
                 changer_page(PAGE_SCENES);
@@ -7465,6 +7969,11 @@ static void appuyer(int id)
             U.section = SECTION_PROJET;
             break;
         case B_CLAVIER_OK:
+            if (lot_du_bouton(U.clavier_but) >= 0)
+            {
+                lot_clavier(U.clavier_but, CLAVIER_VALIDE);
+                break;
+            }
             if (U.clavier_but == B_RENOMMER_SCENE)
             {
                 int k = borner(U.scene, 0, P->nb_scenes - 1);
@@ -7644,10 +8153,13 @@ static void activer(const widget_t *w)
             break;
         }
         case W_GROUPE:
+            // (L'onglet Grain : son fragment sait s'il était déjà choisi.)
+            if (w->id == GROUPE_GRAIN)
+                grain_ouvrir(U.groupe == GROUPE_GRAIN);
             U.groupe = w->id;
             break;
         case W_PREREGLAGE:
-            donner_son(place_dans_page(U.page_sons, w->id));
+            toucher_son(w->id, false);
             break;
         case W_SECTION:
             if (w->id == SECTION_PROJET && U.section != SECTION_PROJET)
@@ -7882,7 +8394,7 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
                     seq_note_directe(U.piste, U.note_piano, 100);
                     break;
                 case W_PREREGLAGE:
-                    if (!donner_son(place_dans_page(U.page_sons, w->id)))
+                    if (!toucher_son(w->id, true))
                         break;
                     U.touche = cle(w->genre, w->id);
                     U.note_piano = base_clavier();
@@ -7921,6 +8433,10 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
                     U.xy_tenu = true;
                     toucher_xy(tp.px, tp.py);
                     break;
+                case W_XY2:
+                    U.touche = cle(w->genre, w->id);
+                    nuage_toucher(tp.px, tp.py);
+                    break;
                 default:
                     U.touche = cle(w->genre, w->id);
                     break;
@@ -7952,6 +8468,11 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
         if (w->genre == W_XY)
         {
             toucher_xy(tp.px, tp.py);
+            return;
+        }
+        if (w->genre == W_XY2)
+        {
+            nuage_toucher(tp.px, tp.py);
             return;
         }
         if (w->genre == W_GESTE)
@@ -8044,7 +8565,8 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
                     activer(w);
                 }
             }
-            else if (w->genre == W_GESTE || w->genre == W_XY || (w->genre == W_CHAMP && champ_mix(w->id)))
+            else if (w->genre == W_GESTE || w->genre == W_XY || w->genre == W_XY2
+                     || (w->genre == W_CHAMP && champ_mix(w->id)))
             {
                 // déjà fait en touchant
             }
@@ -8056,6 +8578,7 @@ static void tactile(uint32_t appuye, uint32_t tenu, uint32_t lache)
         U.touche = -1;
         U.geste_doigt = -1;
         U.xy_tenu = false;
+        lots_lacher();
     }
 }
 
@@ -8187,7 +8710,7 @@ enum
 {
     V_PAGE, V_MODE, V_PAGE_AUTRE, V_PISTE, V_PAS, V_ACCORD, V_GROUPE, V_SECTION, V_FUT, V_ONGLET_PAS,
     V_DRAPEAUX,     // bits : tonalité, ⋯, suivre, apprendre, fin du set, solo, filtre tenu, L tenu
-    V_CLAVIER,      // bits : majuscule, chiffres
+    V_CLAVIER,      // bits : majuscule, chiffres ; la vue des sons ouverte pour un fût, pour une piste
     V_OCTAVE, V_SCENE, V_GESTES, V_GESTE_DOIGT, V_CIBLES, V_XY_X, V_XY_Y, V_BREAK, V_ACCENT, V_SORTE,
     V_SONS,         // la vue des sons : sa page + 1, 0 fermée
     V_FOCUS = 24,               // 4 octets
@@ -8204,14 +8727,23 @@ enum
     V_SONS_PISTES = V_PLACES + 2 * NB_PISTES,       // NOM_MAX par piste : son nom, s'il vient de la carte
     V_PAGE_SONS = V_SONS_PISTES + NB_PISTES * NOM_MAX,      // NOM_MAX par son : les noms de la page montrée
     // Le sample de la piste choisie (sample_vu_t)
-    V_SAMPLE = V_PAGE_SONS + SONS_PAGE * NOM_MAX,           // son état, et ses zones dans les bits 4 à 7
+    V_SAMPLE = V_PAGE_SONS + SONS_PAGE * NOM_MAX,           // son état, et ses zones dans les bits 3 à 7
     V_S_GRAVE, V_S_AIGU, V_S_DEBUT, V_S_NB, V_S_RANG,
     V_S_KO,                     // 2
     V_S_BOUCLE = V_S_KO + 2,    // 2
     V_S_ONDE = V_S_BOUCLE + 2,  // 4 bits par colonne
-    V_FIN = V_S_ONDE + (ONDE_L + 1) / 2
+    V_FIN = V_S_ONDE + (ONDE_L + 1) / 2,
+    // Puis la zone de chaque lot (ui_ids.h), que son fragment écrit et lit
+    V_GRAIN = VUE_LOTS,
+    V_NUAGE = V_GRAIN + VUE_GRAIN,
+    V_FUTS = V_NUAGE + VUE_NUAGE,
+    V_SEQUENCE = V_FUTS + VUE_FUTS,
+    V_RENDUS = V_SEQUENCE + VUE_SEQUENCE,
+    V_BIBLIO = V_RENDUS + VUE_RENDUS,
+    V_FIN_LOTS = V_BIBLIO + VUE_BIBLIO
 };
-_Static_assert(ONDE_MAX < 16 && SAMPLE_ZONES_MAX < 16 && ONDE_L < 256, "le sample dans la vue du miroir");
+_Static_assert(V_FIN <= VUE_LOTS && V_FIN_LOTS <= ENS_VUE && NB_GESTES_TOUS <= 8, "les lots dans la vue du miroir");
+_Static_assert(ONDE_MAX < 16 && SAMPLE_ZONES_MAX < 32 && SAMPLE_ILLISIBLE < 8 && ONDE_L < 256, "le sample dans la vue du miroir");
 _Static_assert(SONS_LAB_MAX <= 255 && V_SONS < V_FOCUS && V_FIN <= ENS_VUE && sizeof(U.message) == 48, "la vue du miroir");
 
 static void vue_ecrire(uint8_t *v)
@@ -8229,10 +8761,10 @@ static void vue_ecrire(uint8_t *v)
     v[V_ONGLET_PAS] = (uint8_t)U.onglet_pas;
     v[V_DRAPEAUX] = (uint8_t)(U.ton_ouvert | U.suite << 1 | U.suivre << 2 | U.apprendre << 3 | U.fin_du_set << 4
                               | U.solo << 5 | U.xy_tenu << 6 | U.l_tenu << 7);
-    v[V_CLAVIER] = (uint8_t)(U.maj | U.chiffres << 1);
+    v[V_CLAVIER] = (uint8_t)(U.maj | U.chiffres << 1 | U.sons_fut << 2 | U.sons_ouverts << 3);
     v[V_OCTAVE] = (uint8_t)U.octave_clavier;
     v[V_SCENE] = (uint8_t)U.scene;
-    for (int k = 0; k < NB_GESTES; k++)
+    for (int k = 0; k < NB_GESTES_TOUS; k++)
         v[V_GESTES] |= (uint8_t)(U.geste[k] << k);
     v[V_GESTE_DOIGT] = (uint8_t)(int8_t)U.geste_doigt;
     v[V_CIBLES] = U.cibles;
@@ -8241,7 +8773,7 @@ static void vue_ecrire(uint8_t *v)
     v[V_BREAK] = U.break_coupes;
     v[V_ACCENT] = C->accent;
     v[V_SORTE] = (uint8_t)U.message_sorte;
-    v[V_SONS] = (uint8_t)(U.sons_ouverts ? U.page_sons + 1 : 0);
+    v[V_SONS] = (uint8_t)(U.sons_ouverts || U.sons_fut ? U.page_sons + 1 : 0);
     for (int i = 0; i < 4; i++)
     {
         v[V_FOCUS + i] = (uint8_t)((uint32_t)U.focus >> (8 * i));
@@ -8260,7 +8792,7 @@ static void vue_ecrire(uint8_t *v)
     // en jouent un.
     v[V_NB_SONS] = (uint8_t)nb_sons_carte;
     v[V_SANS_CARTE] = !stockage_pret();
-    for (int i = 0; i < SONS_PAGE && U.sons_ouverts; i++)
+    for (int i = 0; i < SONS_PAGE && (U.sons_ouverts || U.sons_fut); i++)
     {
         int k = place_dans_page(U.page_sons, i) - NB_PREREGLAGES;
         if (k < 0)
@@ -8278,10 +8810,14 @@ static void vue_ecrire(uint8_t *v)
         if (k >= NB_PREREGLAGES)
             memcpy(v + V_SONS_PISTES + t * NOM_MAX, sons_carte[k - NB_PREREGLAGES].entete.nom, NOM_MAX);
     }
+    // La zone de chaque lot (déjà à zéro)
+#define X(L, l) l##_vue_ecrire(v + V_##L);
+    POUR_LES_LOTS(X)
+#undef X
     if (batterie_choisie() || !a_sample(piste_son()))
         return;
     const sample_vu_t *s = sample_vu();
-    v[V_SAMPLE] = (uint8_t)(s->etat | s->zones << 4);
+    v[V_SAMPLE] = (uint8_t)(s->etat | s->zones << 3);
     v[V_S_GRAVE] = s->grave;
     v[V_S_AIGU] = s->aigu;
     v[V_S_DEBUT] = s->debut;
@@ -8313,14 +8849,19 @@ static int lire_v32(const uint8_t *v)
 // La vue du chef, dans les bornes de ce que l'écran sait montrer.
 static void vue_lire(const uint8_t *v)
 {
+    // Les lots d'abord : ce que le chef en montre (son onglet Grain, sa
+    // section Rendus) borne la suite.
+#define X(L, l) l##_vue_lire(v + V_##L);
+    POUR_LES_LOTS(X)
+#undef X
     U.page = borner(v[V_PAGE], 0, PAGE_DERNIERE);
     U.mode = v[V_MODE] == MODE_LIVE ? MODE_LIVE : MODE_COMPO;
     U.page_autre = borner(v[V_PAGE_AUTRE], 0, PAGE_DERNIERE);
     U.piste = borner(v[V_PISTE], 0, PISTE_BATTERIE);
     U.pas = borner(v[V_PAS], 0, PAS_MAX - 1);
     U.accord = borner(v[V_ACCORD], 0, P->nb_accords - 1);
-    U.groupe = borner(v[V_GROUPE], 0, GROUPE_PIANO);
-    U.section = borner(v[V_SECTION], 0, NB_SECTIONS - 1);
+    U.groupe = borner(v[V_GROUPE], 0, GROUPE_GRAIN);
+    U.section = borner(v[V_SECTION], 0, NB_SECTIONS - 1 + rendus_section());
     U.fut = borner(v[V_FUT], 0, NB_FUTS - 1);
     U.onglet_pas = v[V_ONGLET_PAS] ? 1 : 0;
     uint8_t d = v[V_DRAPEAUX];
@@ -8334,16 +8875,17 @@ static void vue_lire(const uint8_t *v)
     U.l_tenu = d >> 7 & 1;
     U.maj = v[V_CLAVIER] & 1;
     U.chiffres = v[V_CLAVIER] >> 1 & 1;
+    U.sons_fut = v[V_CLAVIER] >> 2 & 1;
     U.octave_clavier = borner(v[V_OCTAVE], 0, 6);
     U.scene = borner(v[V_SCENE], 0, NB_SCENES - 1);
-    for (int k = 0; k < NB_GESTES; k++)
+    for (int k = 0; k < NB_GESTES_TOUS; k++)
         U.geste[k] = v[V_GESTES] >> k & 1;
-    U.geste_doigt = borner((int8_t)v[V_GESTE_DOIGT], -1, NB_GESTES - 1);
+    U.geste_doigt = borner((int8_t)v[V_GESTE_DOIGT], -1, NB_GESTES_TOUS - 1);
     U.cibles = v[V_CIBLES] & 15;
     U.xy_x = borner((int8_t)v[V_XY_X], -69, 69);
     U.xy_y = borner((int8_t)v[V_XY_Y], -51, 51);
     U.break_coupes = v[V_BREAK];
-    U.sons_ouverts = v[V_SONS] > 0;
+    U.sons_ouverts = v[V_CLAVIER] >> 3 & 1;
     DU_CHEF.nb = borner(v[V_NB_SONS], 0, SONS_LAB_MAX);
     DU_CHEF.pas_de_carte = v[V_SANS_CARTE] != 0;
     DU_CHEF.samples = v[V_SAMPLES];
@@ -8356,8 +8898,8 @@ static void vue_lire(const uint8_t *v)
         texte_recu(DU_CHEF.piste[t], v + V_SONS_PISTES + t * NOM_MAX, NOM_MAX);
     }
     sample_vu_t *s = &DU_CHEF.sample;
-    s->etat = (uint8_t)borner(v[V_SAMPLE] & 15, SAMPLE_AUCUN, SAMPLE_ILLISIBLE);
-    s->zones = (uint8_t)borner(v[V_SAMPLE] >> 4, s->etat == SAMPLE_PRET, SAMPLE_ZONES_MAX);
+    s->etat = (uint8_t)borner(v[V_SAMPLE] & 7, SAMPLE_AUCUN, SAMPLE_ILLISIBLE);
+    s->zones = (uint8_t)borner(v[V_SAMPLE] >> 3, s->etat == SAMPLE_PRET, SAMPLE_ZONES_MAX);
     s->grave = v[V_S_GRAVE] & 127;
     s->aigu = v[V_S_AIGU] & 127;
     s->debut = (uint8_t)borner(v[V_S_DEBUT], 0, ONDE_L);
@@ -8378,7 +8920,7 @@ static void vue_lire(const uint8_t *v)
     U.focus = lire_v32(v + V_FOCUS);
     U.touche = lire_v32(v + V_TOUCHE);
     int but = v[V_CLAVIER_BUT] | v[V_CLAVIER_BUT + 1] << 8;
-    U.clavier_but = but == B_RENOMMER || but == B_RENOMMER_SCENE ? but : B_ENREG_SOUS;
+    U.clavier_but = but == B_RENOMMER || but == B_RENOMMER_SCENE || lot_du_bouton(but) >= 0 ? but : B_ENREG_SOUS;
     texte_recu(U.nom_edite, v + V_NOM, NOM_MAX);
     // Un message nouveau du chef (pas pendant l'aide du miroir).
     uint16_t n = (uint16_t)(v[V_MESSAGE_N] | v[V_MESSAGE_N + 1] << 8);
@@ -8407,11 +8949,12 @@ static void quitter_miroir(void)
     zones_oublier(HAUT);
     zones_oublier(BAS);
     U.liste_valide = false;
-    for (int k = 0; k < NB_GESTES; k++)
+    for (int k = 0; k < NB_GESTES_TOUS; k++)
         U.geste[k] = false;
     U.geste_doigt = -1;
     U.xy_x = U.xy_y = 0;
     U.xy_tenu = false;
+    lots_lacher();
     U.solo = false;
     U.apprendre = false;
     U.select_images = 0;
@@ -8461,6 +9004,15 @@ static void tache_miroir(uint32_t appuye, uint32_t tenu)
     U.focus_haut = U.focus;
 }
 
+// Les fragments des lots : chacun fournit ce que le bloc « Les lots du
+// sampler », plus haut, déclare. Son mode d'emploi est en tête.
+#include "ui_grain.h"
+#include "ui_nuage_live.h"
+#include "ui_futs.h"
+#include "ui_sequence.h"
+#include "ui_rendus.h"
+#include "ui_sons.h"
+
 // Les samples que nomme le projet, relus dès qu'il change ; ce qui manque se
 // dit (au démarrage, une fois le logo passé).
 static void accorder_samples(void)
@@ -8487,6 +9039,7 @@ void ui_tache(void)
     if (U.accueil > 0)
         U.accueil--;
     accorder_samples();
+    lots_tache(TACHE_DEBUT);
     economie();
     uint8_t ip_mac[4];
     int port_mac;
@@ -8576,8 +9129,8 @@ void ui_tache(void)
             changer_page(PAGE_REGLAGES);
         else if (U.page == PAGE_CLAVIER)
             appuyer(B_CLAVIER_ANNULER);
-        else if (U.page == PAGE_SON && U.sons_ouverts)
-            U.sons_ouverts = false;
+        else if (U.page == PAGE_SON && vue_ouverte())
+            *vue_des_sons() = false;
         else if (f >= 0 && W[f].genre == W_PAS)
             pas_de(rang_du_pas(W[f].id))->on = 0;
     }
@@ -8623,13 +9176,16 @@ void ui_tache(void)
 
     // Live : les gestes tenus au doigt, ou par Y, X et B.
     en_live = page_live(U.page);
-    bool g[NB_GESTES] =
+    // (Ceux du nuage, après eux : au doigt seulement.)
+    bool g[NB_GESTES_TOUS] =
     {
         U.geste_doigt == GESTE_BREAK || (en_live && (tenu & KEY_Y)),
         U.geste_doigt == GESTE_ROULEMENT || (en_live && (tenu & KEY_X)),
         U.geste_doigt == GESTE_ECHO || (en_live && (tenu & KEY_B)),
     };
-    for (int k = 0; k < NB_GESTES; k++)
+    for (int k = NB_GESTES; k < NB_GESTES_TOUS; k++)
+        g[k] = U.geste_doigt == k;
+    for (int k = 0; k < NB_GESTES_TOUS; k++)
         if (g[k] != U.geste[k])
         {
             U.geste[k] = g[k];
@@ -8661,6 +9217,9 @@ void ui_tache(void)
     // qu'on règle ne change pas sous le stylet.
     if (page_vue() >= pages_choisies())
         voir_page(pages_choisies() - 1);
+    // L'onglet Grain n'est qu'aux pistes à nuage.
+    if (U.groupe == GROUPE_GRAIN && !onglet_grain())
+        U.groupe = 0;
     int joue = seq_pas(U.piste);
     if (U.suivre && joue >= 0 && joue / NB_PAS != page_vue() && !(tenu & (KEY_TOUCH | KEY_A)))
         voir_page(joue / NB_PAS);
@@ -8671,6 +9230,7 @@ void ui_tache(void)
     U.ng = cg > U.ng ? cg : U.ng * 7 / 8;
     U.nd = cd > U.nd ? cd : U.nd * 7 / 8;
     U.focus_haut = U.focus;
+    lots_tache(TACHE_FIN);
     // Ses miroirs montrent ce que montre l'écran (l'état se compare alors) ;
     // écrite dès qu'elle mène par la box, un miroir qui arrive l'a juste.
     if (ensemble_etat() == ENS_E_CHEF && ensemble_par_box())
@@ -8811,6 +9371,7 @@ void ui_init(projet_t *projet, config_t *config)
     memset(SU, 0, sizeof(SU));
     SV.su = false;
     lister_sons(NULL);
+    lots_tache(TACHE_INIT);
 #ifdef MESURE
     U.page = PAGE_REGLAGES;     // la mesure du processeur, en haut
 #endif
@@ -8824,7 +9385,7 @@ int ui_essai_mode(void) { return U.mode; }
 int ui_essai_scene(void) { return U.scene; }
 int ui_essai_section(void) { return U.section; }
 int ui_essai_groupe(void) { return U.groupe; }
-int ui_essai_sons(void) { return U.sons_ouverts ? U.page_sons : -1; }
+int ui_essai_sons(void) { return U.sons_ouverts || U.sons_fut ? U.page_sons : -1; }
 const char *ui_essai_nom_son(int piste)
 {
     const char *nom = nom_son_de(piste);

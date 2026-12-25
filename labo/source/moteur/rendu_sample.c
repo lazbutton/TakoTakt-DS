@@ -16,13 +16,17 @@
 // ce qui sortait : ce que le gain ajoute d'arrondi, la lecture l'ôte.
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#include "coeur/grain.h"
 #include "coeur/synthe_interne.h"
 #include "ds/plateforme.h"
+#include "modele/historique.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
+#include "modele/type.h"
 #include "moteur/effets.h"
 #include "moteur/moteur.h"
 #include "moteur/rendu_sample.h"
@@ -36,8 +40,10 @@
 
 // Une tranche : 20 ms de calcul (l'écran suit à 40 images par seconde), et au
 // plus tant de blocs, là où l'horloge n'avance pas (les essais sur le Mac).
+// Une machine forte en calcule bien plus dans ses 20 ms.
 #define TRANCHE_MS 20
 #define TRANCHE_BLOCS 240
+#define TRANCHE_BLOCS_FORTE 8192
 // Avant de calculer, tant d'images où le flux se remplit de silence (31 ms) :
 // sinon le dernier son y tournerait en rond pendant les tranches.
 #define IMAGES_SILENCE 3
@@ -64,6 +70,16 @@ static patch_t patch_fini;
 static int gain_fini;
 static int couture_finie;
 static uint8_t barres[RENDU_BARRES];
+// Le rendu fini vient d'un outil (rendu_adopter) : il ne porte pas le patch.
+static bool brut;
+// Le second son du nuage.
+static struct
+{
+    int16_t *memoire;
+    char nom[NOM_MAX];
+    uint32_t version;       // change avec lui
+    uint32_t rendue;        // celle du rendu
+} second;
 
 // Une zone, telle qu'elle se rendra.
 typedef struct
@@ -94,6 +110,25 @@ bool rendu_sans_memoire;
 
 // ---------------------------------------------------------------------------
 // Les zones
+
+// La prise lue en nuage, là où il se calcule.
+static bool lu_en_nuage(const son_t *s)
+{
+    return labo_est_forte() && s->source == SOURCE_PRISE && type_lecture(s) == CLOUD_GRAINS;
+}
+
+bool rendu_se_rend(const son_t *s)
+{
+    return son_forme(s) == FORME_SAMPLE && (son_nb_pousses(s) || (lu_en_nuage(s) && prise_de(s)));
+}
+
+uint32_t rendu_poids(const son_t *s)
+{
+    // La loi de son_poids, qui pour une prise que rien ne pousse dit celui de la prise.
+    son_t pousse = *s;
+    son_ecrire(&pousse, R_TONE_ON, 1);
+    return son_poids(&pousse);
+}
 
 int rendu_note_zone(const son_t *s, int zone)
 {
@@ -142,12 +177,25 @@ static int note_posee(const son_t *s)
 {
     const uint8_t *p = s->patch.p;
     int n = enveloppe_posee(p[P_AA], p[P_AD], p[P_AS], 50);
-    if (p[P_ENV_FILTRE] != 64 || p[P_ENV_MOD] != 64)
+    if (p[P_ENV_FILTRE] != 64 || p[P_ENV_MOD] != 64 || (lu_en_nuage(s) && son_lire(s, R_CLOUD_ENV_POS) != 64))
     {
         int f = enveloppe_posee(p[P_FA], p[P_FD], p[P_FS], p[P_ENV_MOD] != 64 ? 72 : 50);
         n = f > n ? f : n;
     }
     return n;
+}
+
+// La queue des grains, en trames du son : le plus long qui puisse naître. (Le LFO
+// l'allonge de deux octaves au plus.)
+static uint32_t memoire_nuage(const son_t *s)
+{
+    if (!lu_en_nuage(s))
+        return 0;
+    double trames = grain_taille_dms(son_lire(s, R_CLOUD_SIZE)) * (double)FREQ_ECH / 10000;
+    int lfo = son_lire(s, R_CLOUD_LFO_SIZE) - 64;
+    if (lfo)
+        trames *= pow(2.0, 2.0 * abs(lfo) / 63);
+    return (uint32_t)trames + 1;
 }
 
 // Ce que l'enveloppe de modulation laisse à la hauteur une fois posée, en
@@ -267,11 +315,11 @@ static uint32_t pas_de_la_prise(int note)
     return pas;
 }
 
-// Les trames d'une zone, tête et boucle : celles de son_poids.
+// Les trames d'une zone, tête et boucle : celles de rendu_poids.
 static uint32_t trames_de(const son_t *s)
 {
     int octets_trame = (son_lire(s, R_EXPORT_STEREO) ? 2 : 1) * 2;
-    return son_poids(s) / (uint32_t)(loi_zones(son_lire(s, R_EXPORT_ZONES)) * octets_trame);
+    return rendu_poids(s) / (uint32_t)(loi_zones(son_lire(s, R_EXPORT_ZONES)) * octets_trame);
 }
 
 // « prise » : le sample que lisent les voix, NULL pour des oscillateurs.
@@ -285,7 +333,8 @@ static void planifier(const son_t *s, int zone, const sample_t *prise, bool esti
 
     double tour = 0, tete_prise = 0;    // de la prise, à cette note : en trames du sample, en blocs
     bool finit = s->patch.p[P_AS] == 0;
-    if (prise)
+    const bool nuage = prise && lu_en_nuage(s);
+    if (prise && !nuage)
     {
         const sample_zone_t *z = &prise->zones[sample_zone_de(prise, p->note)];
         double pas = pas_de_la_prise(p->note) / 65536.0 * pow(2.0, hauteur_posee(s->patch.p) / 12.0);
@@ -301,7 +350,7 @@ static void planifier(const son_t *s, int zone, const sample_t *prise, bool esti
     {
         const int blocs = (int)(TRAMES_MS(loi_boucle_ms(son_lire(s, R_EXPORT_LOOP))) / BLOC);
         uint32_t boucle = (uint32_t)(blocs * trames_bloc), tours = 0;
-        if (prise)      // la tête garde au moins la moitié de ce qu'EXPORT lui donne
+        if (prise && !nuage)    // la tête garde au moins la moitié de ce qu'EXPORT lui donne
             tours = boucle_de_la_prise(tour, boucle, boucle / 2, boucle + (trames - boucle) / 2);
         p->boucle = tours ? tours
                           : (uint32_t)((prise || estime ? blocs : boucle_juste(s, p->note, blocs)) * trames_bloc);
@@ -315,13 +364,17 @@ static void planifier(const son_t *s, int zone, const sample_t *prise, bool esti
         // effets aient oublié ce qui précède, et au moins le temps du fondu. Si
         // l'enveloppe mène la hauteur, un tour entier de plus, une fois posée :
         // les oscillateurs s'accordent au début de chacun.
-        int pose = note_posee(s), attente = (int)(labo_rendu_memoire(s) / BLOC) + 1;
+        int pose = note_posee(s), attente = (int)((labo_rendu_memoire(s) + memoire_nuage(s)) / BLOC) + 1;
         pose = tete_prise > pose ? (int)tete_prise + 1 : pose;
         pose = pose > (int)p->depart ? pose - (int)p->depart : 0;
         attente = attente < FONDU_MAX / trames_bloc ? FONDU_MAX / trames_bloc : attente;
         int avant = (pose + attente + p->blocs - 1) / p->blocs;
+        // Un nuage ne revient jamais au même : son premier tour vaut les autres,
+        // dès que tout est posé, et la tête y mène d'elle-même.
+        if (nuage && note_posee(s) + attente <= (int)p->depart)
+            avant = 0;
         int accordes = (pose + p->blocs - 1) / p->blocs + 1;
-        if (s->patch.p[P_ENV_MOD] != 64 && pose && avant < accordes)
+        if (s->patch.p[P_ENV_MOD] != 64 && pose && !nuage && avant < accordes)
             avant = accordes;
         p->garde = p->tete + p->boucle * (uint32_t)avant;
     }
@@ -414,7 +467,7 @@ static int16_t *zone_ech(int z)
 
 static int16_t *avant_boucle(void)
 {
-    return memoire + son_poids(&rendu_son) / sizeof(int16_t);
+    return memoire + rendu_poids(&rendu_son) / sizeof(int16_t);
 }
 
 static void recevoir(const plan_t *p, const int16_t *son)
@@ -524,7 +577,9 @@ static bool mener(int16_t *a, uint32_t trames_a, const int16_t *b, uint32_t tram
     uint32_t n = plus_petit(COMPARE, plus_petit(trames_a, trames_b));
     float r = ressemblance(a + (trames_a - n) * (uint32_t)voies, b + (trames_b - n) * (uint32_t)voies,
                            n * (uint32_t)voies, &fermees);
-    n = r > 0.98f ? FONDU_COURT : long_max & ~15u;
+    n = (r > 0.98f ? plus_petit(FONDU_COURT, long_max) : long_max) & ~15u;
+    if (!n)
+        return fermees;                 // moins de seize trames : pas de quoi fondre
     fondre(a + (trames_a - n) * (uint32_t)voies, b + (trames_b - n) * (uint32_t)voies, n, r);
     return fermees;
 }
@@ -552,6 +607,85 @@ static void raccorder_zone(const plan_t *p)
     // posé (une attaque lente, une réverbe qui se remplit) y va sans marche.
     mener(ech, p->tete, boucle, p->boucle,
           plus_petit(plus_petit(p->tete / 2, p->boucle / 2), (uint32_t)par_bloc * 512));
+}
+
+// Là où deux bouts se raccordent le mieux, quand rien ne les accorde (un nuage,
+// une prise étalée). Une note tenue y est à une phase quelconque : fondre deux
+// phases contraires la creuserait. « fin » : les n trames qui finissent la boucle ;
+// « avant » : les n qui précèdent son début, et la suite. Rend de combien avancer
+// ce début, de 0 à maxi trames.
+#define CALAGE_MS 20
+static float parente(const int16_t *a, const int16_t *b, uint32_t n, uint32_t saut)
+{
+    float ab = 0, aa = 1, bb = 1;
+    for (uint32_t i = 0; i < n; i += saut)
+        for (int v = 0; v < voies; v++)
+        {
+            float x = a[i * (uint32_t)voies + (uint32_t)v], y = b[i * (uint32_t)voies + (uint32_t)v];
+            ab += x * y;
+            aa += x * x;
+            bb += y * y;
+        }
+    return ab / sqrtf(aa * bb);
+}
+
+static uint32_t caler(const int16_t *fin, const int16_t *avant, uint32_t n, uint32_t maxi)
+{
+    uint32_t choix = 0;
+    float mieux = -2;
+    for (uint32_t d = 0; d <= maxi; d += 4)
+    {
+        // À ressemblance égale, le plus près.
+        float r = parente(fin, avant + d * (uint32_t)voies, n, 4) - 0.01f * (float)d / (float)(maxi + 1);
+        if (r > mieux)
+        {
+            mieux = r;
+            choix = d;
+        }
+    }
+    uint32_t de = choix > 3 ? choix - 3 : 0, a = plus_petit(choix + 3, maxi);
+    mieux = -2;
+    for (uint32_t d = de; d <= a; d++)
+    {
+        float r = parente(fin, avant + d * (uint32_t)voies, n, 1);
+        if (r > mieux)
+        {
+            mieux = r;
+            choix = d;
+        }
+    }
+    return choix;
+}
+
+int rendu_refermer(int16_t *ech, int canaux, uint32_t frequence, uint32_t *tete, uint32_t *boucle)
+{
+    if (!*boucle)
+        return COUTURE_AUCUNE;
+    voies = canaux;
+    const uint32_t total = *tete + *boucle;
+    const uint32_t maxi = plus_petit(frequence * CALAGE_MS / 1000, *boucle / 4);
+    const uint32_t n = plus_petit(plus_petit(COMPARE, *boucle / 2), *tete + maxi);
+    if (n < 16)
+        return COUTURE_FONDUE;          // quelques trames : rien à y raccorder
+    const uint32_t mini = n > *tete ? n - *tete : 0;      // il faut de quoi comparer avant elle
+    const uint32_t d = mini + caler(ech + (total - n) * (uint32_t)voies, ech + (*tete + mini - n) * (uint32_t)voies, n,
+                                    maxi - mini);
+    *tete += d;
+    *boucle -= d;
+    return mener(ech, total, ech, *tete, plus_petit(plus_petit(FONDU_MAX, *tete), *boucle / 2)) ? COUTURE_FERMEE
+                                                                                              : COUTURE_FONDUE;
+}
+
+// Une zone lue en nuage : sa boucle est le premier tour, ou un tour d'après si le
+// son n'était pas posé, où la tête mène alors par un fondu. (La tête prend ce que la
+// boucle perd au calage.)
+static void raccorder_nuage(plan_t *p)
+{
+    int16_t *ech = zone_ech(R.zone);
+    if (p->garde != p->tete)
+        mener(ech, p->tete, avant_boucle(), FONDU_MAX, plus_petit(p->tete / 2, FONDU_MAX));
+    if (rendu_refermer(ech, voies, sample.frequence, &p->tete, &p->boucle) == COUTURE_FONDUE)
+        couture_finie = COUTURE_FONDUE;
 }
 
 // ---------------------------------------------------------------------------
@@ -674,7 +808,8 @@ const sample_t *rendu_sample(void)
 
 const patch_t *rendu_patch(void)
 {
-    return R.etat == RENDU_FINI ? &patch_fini : NULL;
+    // Celui d'un outil va avec le patch du son, tel qu'il est maintenant.
+    return R.etat != RENDU_FINI ? NULL : brut ? &son()->patch : &patch_fini;
 }
 
 int rendu_couture(void)
@@ -720,6 +855,10 @@ int rendu_duree_s(const son_t *s)
     }
     // L'écran prend un cinquième du temps.
     double secondes = blocs * BLOC * TOPS_PAR_TRAME / HORLOGE_BUS * cout / 800;
+    // Une machine forte : vu dans le simulateur de l'iPhone, huit fois moins au
+    // moins (pas mesuré sur l'iPhone ; reste_s corrige en rendant).
+    if (labo_est_forte())
+        secondes /= 8;
     return (int)secondes + 1;
 }
 
@@ -734,6 +873,7 @@ static void liberer(void)
     }
     free(memoire);
     memoire = NULL;
+    brut = false;
     memset(&sample, 0, sizeof(sample));
     memset(barres, 0, sizeof(barres));
 }
@@ -763,32 +903,57 @@ static int16_t *reserver(size_t octets)
 bool rendu_de(const son_t *s)
 {
     if (R.etat != RENDU_FINI || s->source != rendu_son.source || s->prise_trames != rendu_son.prise_trames
-        || (s->source == SOURCE_PRISE && prise_version() != prise_rendue)
-        || memcmp(s->patch.p, rendu_son.patch.p, NB_PARAMS))
+        || (s->source == SOURCE_PRISE && prise_version() != prise_rendue))
+        return false;
+    if (brut)
+    {
+        // La prise, sa coupe et sa lecture ; le patch reste au son, et le nuage
+        // n'est pas dedans.
+        if (son_nb_pousses(s) || son_lire(s, R_CLOUD_MODE) != son_lire(&rendu_son, R_CLOUD_MODE))
+            return false;
+        for (int id = R_REC_START; id <= R_TAKES_LAYOUT; id++)
+            if (reglage_de_rec(id) && !reglage_du_nuage(id) && son_lire(s, id) != son_lire(&rendu_son, id))
+                return false;
+        return true;
+    }
+    if (memcmp(s->patch.p, rendu_son.patch.p, NB_PARAMS)
+        || (lu_en_nuage(s) && son_lire(s, R_CLOUD_BLEND) && second.version != second.rendue))
         return false;
     for (int id = NB_PARAMS; id < R_MICRO_LENGTH; id++)
     {
-        bool de_play = id >= R_PLAY_PHRASE && id <= R_PLAY_HOLD && id != R_PLAY_VELOCITY;
+        bool de_play = reglage_de_play(id) && id != R_PLAY_VELOCITY;
         if (!de_play && son_lire(s, id) != son_lire(&rendu_son, id))
             return false;
     }
     return true;
 }
 
+uint32_t rendu_poids_max(void)
+{
+    return labo_est_forte() ? SAMPLES_MAX_FORTE : SAMPLES_MAX;
+}
+
+uint32_t rendu_poids_projet(void)
+{
+    return labo_est_forte() ? SAMPLES_OCTETS_FORTE : SAMPLES_OCTETS_DS;
+}
+
 bool rendu_commencer(const son_t *s)
 {
-    if (R.etat == RENDU_EN_COURS || son_forme(s) != FORME_SAMPLE || !son_nb_pousses(s) || son_poids(s) > SAMPLES_MAX)
+    // X tenu : la prise gardée peut être celle du départ.
+    if (R.etat == RENDU_EN_COURS || historique_ecoute_depart() || !rendu_se_rend(s) || rendu_poids(s) > rendu_poids_max())
         return false;
     son_t demande = *s;         // s peut être ce que liberer() va remettre
     liberer();
     memset(&R, 0, sizeof(R));
     labo_gain_auto(4096);
     voies = son_lire(&demande, R_EXPORT_STEREO) ? 2 : 1;
-    memoire = reserver(son_poids(&demande) + (size_t)(FONDU_MAX * voies) * sizeof(int16_t));
+    memoire = reserver(rendu_poids(&demande) + (size_t)(FONDU_MAX * voies) * sizeof(int16_t));
     if (!memoire)
         return false;
     rendu_son = joue = demande;
     prise_rendue = prise_version();
+    second.rendue = second.version;
     joue.patch.p[P_PAN] = 64;
     joue.patch.p[P_ECHO] = joue.patch.p[P_GLISSE] = joue.patch.p[P_JEU] = 0;
     // TONE sature selon le niveau : le son y entre au sien. Sans lui, un volume
@@ -872,7 +1037,10 @@ static bool avancer(void)
 
         case ETAPE_RACCORDER:
         {
-            raccorder_zone(p);
+            if (p->blocs && lu_en_nuage(&joue))
+                raccorder_nuage(&plans[R.zone]);
+            else
+                raccorder_zone(p);
             mesurer_zone(p);
             sample_zone_t *z = &sample.zones[R.zone];
             z->ech = zone_ech(R.zone);
@@ -918,7 +1086,8 @@ void rendu_avancer(void)
     if (R.etat != RENDU_EN_COURS)
         return;
     const uint32_t t0 = horloge_tops(), tranche = horloge_frequence() / 1000 * TRANCHE_MS;
-    for (int i = 0; i < TRANCHE_BLOCS && avancer() && horloge_tops() - t0 < tranche; i++)
+    const int blocs = labo_est_forte() ? TRANCHE_BLOCS_FORTE : TRANCHE_BLOCS;
+    for (int i = 0; i < blocs && avancer() && horloge_tops() - t0 < tranche; i++)
         ;
     if (R.etat != RENDU_EN_COURS || !faits)
         return;
@@ -946,4 +1115,77 @@ void rendu_oublier(void)
         labo_gain_auto(4096);
     liberer();
     memset(&R, 0, sizeof(R));
+}
+
+// ---------------------------------------------------------------------------
+// Le rendu d'un outil, et le second son (la page CLOUD)
+
+bool rendu_adopter(const son_t *s, const sample_t *a, int couture)
+{
+    if (R.etat == RENDU_EN_COURS || !sample_valide(a) || sample_octets(a) > rendu_poids_max() || !prise_de(s)
+        || son_nb_pousses(s) || (a->cycle && son_lire(s, R_CLOUD_MODE) != CLOUD_TABLE))
+        return false;
+    const son_t demande = *s;
+    const sample_t neuf = *a;
+    rendu_oublier();
+    sample = neuf;
+    memoire = (int16_t *)neuf.zones[0].ech;
+    rendu_son = demande;
+    prise_rendue = prise_version();
+    second.rendue = second.version;
+    brut = true;
+    couture_finie = couture;
+    gain_fini = 4096;
+    R.nb_zones = sample.nb_zones;
+    R.note = sample.zones[0].racine;
+    R.pour_mille = 1000;
+    R.octets = sample_octets(&sample);
+    R.etat = RENDU_FINI;
+    return true;
+}
+
+void rendu_jouer_table(void)
+{
+    // Sous X tenu, c'est le son de départ qu'on entend.
+    if (R.etat != RENDU_FINI || !sample.cycle || historique_ecoute_depart()
+        || S.pistes[PISTE_LABO].sample.zones[0].ech == memoire)
+        return;
+    labo_sample(&sample);
+}
+
+static void (*changee_avant)(void);
+
+// Une autre prise : le second son était à celle d'avant.
+static void prise_autre(void)
+{
+    rendu_second(NULL, NULL);
+    if (changee_avant)
+        changee_avant();
+}
+
+bool rendu_second(const sample_t *a, const char *nom)
+{
+    if (a && (!labo_est_forte() || !sample_valide(a)))
+        return false;
+    int16_t *ancienne = second.memoire;
+    if (!a && !ancienne)
+        return true;
+    synthe_sample2(PISTE_LABO, a);
+    second.memoire = a ? (int16_t *)a->zones[0].ech : NULL;
+    second.nom[0] = 0;
+    if (a)
+        snprintf(second.nom, sizeof(second.nom), "%s", nom);
+    second.version++;
+    free(ancienne);
+    if (prise_changee != prise_autre)
+    {
+        changee_avant = prise_changee;
+        prise_changee = prise_autre;
+    }
+    return true;
+}
+
+const char *rendu_second_nom(void)
+{
+    return second.memoire ? second.nom : NULL;
 }

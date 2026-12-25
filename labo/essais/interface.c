@@ -4,7 +4,8 @@
 // dessin complet, la mémoire vidéo à jour, aucune cible sous 24 × 22. Puis :
 // chaque page du plan est là, s'ouvre au stylet et aux touches ; les gestes
 // communs (la croix, A tenu + croix, A seul, le stylet sur une case, B, L et
-// R, SELECT, X et Y tenus, START) ; l'écran du haut ; la feuille ; des gestes
+// R, SELECT, X et Y tenus, START ; la carte et le retour ont leur programme,
+// navigation.c) ; l'écran du haut ; la feuille ; des gestes
 // au hasard ; puis l'essai de chaque page (pages/<page>.c). Les captures vont
 // dans captures/, au nom de la planche.
 
@@ -19,6 +20,14 @@ extern const char *const PAGES_DU_PLAN[];
 static bool page_est(const char *nom)
 {
     return !strcmp(ui_essai_page(), nom);
+}
+
+// La carte, le lieu d'après, sa dernière page.
+static void lieu_suivant(void)
+{
+    banc_touche(KEY_SELECT);
+    banc_touche(KEY_SELECT);
+    banc_touche(KEY_A);
 }
 
 static void essai_demarrage(void)
@@ -52,19 +61,39 @@ static void essai_pages(void)
         for (int k = 0; k < p->nb_cases; k++)
             VERIFIER(p->cases[k] == R_AUCUN || (p->cases[k] >= 0 && p->cases[k] < NB_REGLAGES), "%s : la case %d", p->nom, k);
     }
-    VERIFIER(attendues == 24 && pages_nb() >= attendues, "%d pages attendues, %d inscrites", attendues, pages_nb());
+    VERIFIER(attendues == 48 && pages_nb() >= attendues, "%d pages attendues, %d inscrites", attendues, pages_nb());
     // Chaque réglage du son a sa case quelque part (PHRASE se choisit par ses onglets).
     for (int id = 0; id < NB_REGLAGES; id++)
     {
+        // (Une page posée vide, sans dessin, n'est nulle part : ses cases ne comptent pas.)
         int n = 0;
         for (int i = 0; i < pages_nb(); i++)
-            for (int k = 0; k < pages_n(i)->nb_cases; k++)
+            for (int k = 0; pages_n(i)->dessiner && k < pages_n(i)->nb_cases; k++)
                 n += pages_n(i)->cases[k] == id;
         bool inter = false;
         for (int j = 0; j < NB_MODULES_PUSH; j++)
             inter = inter || reglage_inter(j) == id;
+        // Le nuage de la prise a vingt-cinq cases sur quatre feuilles : la page n'en
+        // montre qu'une à la fois. TEMPO est dans PHRASE, à côté de FIT dans
+        // TOOLS, et dans ce qui prend la place de PHRASE : BEAT et LOOP.
+        bool nuage = reglage_du_nuage(id);
         if (inter || id == R_PLAY_PHRASE)
             VERIFIER(n == 0, "%s ne devrait pas avoir de case", REGLAGES[id].nom);
+        else if (id == R_PLAY_TEMPO)
+            VERIFIER(n == 4, "TEMPO est dans %d cases", n);
+        else if (nuage)
+        {
+            // Quatre de ses réglages sont aussi des cases de la page CLOUD.
+            const bool cloud = id == R_CLOUD_POSITION || id == R_CLOUD_SIZE || id == R_CLOUD_DENSITY || id == R_CLOUD_SPRAY_POS;
+            VERIFIER(n <= 1 + cloud, "%s est dans %d cases", REGLAGES[id].nom, n);
+        }
+        // Les types (PLAN-TYPES.md) : leurs réglages n'ont de case qu'une fois leur page
+        // livrée, et le micro par type qu'avec T10 ; la page d'un type reprend aussi des
+        // cases de REC et de PLAY.
+        else if (reglage_de_type(id) || (id >= R_JEU && id < R_MICRO_LENGTH) || id >= R_MICRO_TYPE)
+            VERIFIER(n <= NB_TYPES, "%s est dans %d cases", REGLAGES[id].nom, n);
+        else if (reglage_de_rec(id) || reglage_de_play(id))
+            VERIFIER(n >= 1, "%s n'a pas de case", REGLAGES[id].nom);
         else
             VERIFIER(n == 1, "%s est dans %d cases", REGLAGES[id].nom, n);
     }
@@ -73,8 +102,8 @@ static void essai_pages(void)
     for (int i = 0; i < pages_nb(); i++)
     {
         const page_t *p = pages_n(i);
-        if (p->source == POUR_PRISE)
-            continue;       // plus bas, avec une prise
+        if (!page_pour_ce_son(p) || !p->dessiner)
+            continue;       // celles d'une prise : plus bas, avec une prise ; les pages posées vides : avec leur fiche
         VERIFIER(banc_ouvrir(p->nom), "%s ne s'ouvre pas (%s)", p->nom, ui_essai_page());
         VERIFIER(!strcmp(haut_vue_nom(), p->vue), "%s : la vue est « %s »", p->nom, haut_vue_nom());
         banc_attendre(2);
@@ -83,7 +112,7 @@ static void essai_pages(void)
     banc_titre("les lieux et le rail au stylet, SELECT, L et R");
     banc_demarrer();
     static const char *const PREMIERES[NB_LIEUX] = { "sound_library", "synth_osc", "push_accueil", "play_phrase", "export_form" };
-    static const int NB_RAIL[NB_LIEUX] = { 4, 6, 5, 2, 3 };
+    static const int NB_RAIL[NB_LIEUX] = { 4, 6, 6, 2, 3 };
     for (int l = NB_LIEUX - 1; l >= 0; l--)
     {
         banc_toucher(CIBLE_LIEU, l);
@@ -103,16 +132,16 @@ static void essai_pages(void)
     banc_toucher(CIBLE_LIEU, LIEU_PLAY);
     banc_toucher(CIBLE_LIEU, LIEU_SYNTH);
     VERIFIER(page_est("synth_filter"), "SYNTH retrouve FILTER : %s", ui_essai_page());
-    // SELECT : le lieu suivant, en rond.
+    // SELECT, SELECT, A : le lieu suivant, en rond.
     for (int k = 1; k <= NB_LIEUX; k++)
     {
-        banc_touche(KEY_SELECT);
+        lieu_suivant();
         VERIFIER(ui_essai_lieu() == (LIEU_SYNTH + k) % NB_LIEUX, "SELECT : lieu %d", ui_essai_lieu());
     }
-    // R : les onze modules dans l'ordre de la chaîne, puis de nouveau OSC ; L : à rebours.
+    // R : les douze modules dans l'ordre de la chaîne, puis de nouveau OSC ; L : à rebours.
     static const char *const CHAINE[NB_MODULES] = { "synth_osc", "synth_mix", "synth_filter", "synth_env", "synth_lfo",
                                                     "synth_amp", "push_stack", "push_motion", "push_chorus", "push_space",
-                                                    "push_tone" };
+                                                    "push_tone", "push_grain" };
     banc_ouvrir("synth_osc");
     for (int k = 1; k <= NB_MODULES; k++)
     {
@@ -132,12 +161,12 @@ static void essai_pages(void)
     banc_touche(KEY_L);
     VERIFIER(page_est("synth_amp"), "L depuis l'accueil de PUSH : %s", ui_essai_page());
     // Ailleurs, l'onglet d'avant, d'après, en rond, sans changer de lieu.
-    static const char *const RAILS[][4] =
+    static const char *const RAILS[][5] =
     {
-        { "sound_library", "sound_card", "sound_history", "sound_new" }, { "play_phrase", "play_keys" },
-        { "export_form", "export_sample", "export_save" },
+        { "sound_library", "sound_card", "sound_history", "sound_new", "sound_import" }, { "play_phrase", "play_keys" },
+        { "export_form", "export_sample", "export_grain", "export_save" },      // IMPORT dans le tour de NEW, CLOUD dans celui de SAMPLE
     };
-    static const int NB_ONGLETS[] = { 4, 2, 3 };
+    static const int NB_ONGLETS[] = { 5, 2, 4 };
     for (int l = 0; l < 3; l++)
     {
         int n = NB_ONGLETS[l];
@@ -149,11 +178,14 @@ static void essai_pages(void)
         }
         for (int k = 2 * n - 1; k >= 0; k--)
         {
+            // (L arrive sur la page du rail d'un onglet, pas au bout de son tour.)
+            if (page_nommee(RAILS[l][k % n])->tour)
+                continue;
             banc_touche(KEY_L);
             VERIFIER(page_est(RAILS[l][k % n]), "L : %s au lieu de %s", ui_essai_page(), RAILS[l][k % n]);
         }
     }
-    // Aux touches seules, SELECT puis R : chaque onglet de chaque lieu.
+    // Aux touches seules, le lieu suivant puis R : chaque onglet de chaque lieu.
     banc_demarrer();
     int vues = 0;
     for (int l = 0; l < NB_LIEUX; l++)
@@ -164,9 +196,9 @@ static void essai_pages(void)
                 banc_touche(KEY_R);
             vues += ui_essai_lieu() == l && page()->rang == r;
         }
-        banc_touche(KEY_SELECT);
+        lieu_suivant();
     }
-    VERIFIER(vues == 20, "%d onglets sur 20 aux touches", vues);
+    VERIFIER(vues == 21, "%d onglets sur 21 aux touches", vues);
     // D'une sous-page : les voisins de son onglet.
     banc_ouvrir("record");
     banc_touche(KEY_L);
@@ -175,26 +207,27 @@ static void essai_pages(void)
     banc_touche(KEY_R);
     VERIFIER(page_est("sound_library"), "R depuis Record : %s", ui_essai_page());
     // B : d'une sous-page à la page du rail qui a son rang.
+    banc_ouvrir("synth_env");
     banc_ouvrir("record");
     VERIFIER(page_est("record") && page()->rang == 3, "Record sous NEW");
     banc_touche(KEY_B);
     VERIFIER(page_est("sound_new"), "B revient à NEW : %s", ui_essai_page());
     banc_touche(KEY_B);
-    VERIFIER(page_est("sound_new"), "B sur une page du rail : rien");
+    VERIFIER(page_est("synth_env"), "B d'une page du rail : celle d'avant (%s)", ui_essai_page());
 
-    banc_titre("une prise comme source : REC prend la place d'OSC");
+    banc_titre("une prise comme source : la page de sa note prend la place d'OSC");
     banc_toucher(CIBLE_LIEU, LIEU_SYNTH);
     banc_toucher(CIBLE_RAIL, 0);
     VERIFIER(page_est("synth_osc"), "des oscillateurs : OSC");
     banc_prise(200);
-    VERIFIER(page_est("synth_rec") && !strcmp(haut_vue_nom(), "prise"), "la prise gardée : %s", ui_essai_page());
+    VERIFIER(page_est("synth_note") && !strcmp(haut_vue_nom(), "prise"), "la prise gardée : %s", ui_essai_page());
     banc_toucher(CIBLE_RAIL, 1);
     banc_toucher(CIBLE_RAIL, 0);
-    VERIFIER(page_est("synth_rec"), "le premier rang de SYNTH : %s", ui_essai_page());
+    VERIFIER(page_est("synth_note"), "le premier rang de SYNTH : %s", ui_essai_page());
     banc_touche(KEY_L);
     banc_touche(KEY_R);
-    VERIFIER(page_est("synth_rec"), "L puis R : %s", ui_essai_page());
-    banc_capture("Synth-Rec-socle");
+    VERIFIER(page_est("synth_note"), "L puis R : %s", ui_essai_page());
+    banc_capture("Synth-Note-socle");
     banc_toucher(CIBLE_RAIL, 1);
     VERIFIER(son_sans_objet(son(), P_MIX), "MIX sans objet sur une prise");
     banc_capture("Synth-Mix-Take-socle");
@@ -454,9 +487,10 @@ static void essai_push(void)
         VERIFIER(page() && page()->module == MODULE_STACK + j && banc_presente(CIBLE_INTER, j), "le module %d", j);
         banc_toucher(CIBLE_INTER, j);
         VERIFIER(son_pousse(son(), j), "le module %d s'allume", j);
+        if (j == MODULE_TONE - MODULE_STACK)
+            banc_capture("Push-Tone-socle");
     }
-    VERIFIER(son_nb_pousses(son()) == NB_MODULES_PUSH, "les cinq allumés");
-    banc_capture("Push-Tone-socle");
+    VERIFIER(son_nb_pousses(son()) == NB_MODULES_PUSH, "les six allumés");
 }
 
 static int reponses, derniere;

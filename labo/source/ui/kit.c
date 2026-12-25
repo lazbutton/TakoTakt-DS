@@ -351,7 +351,7 @@ void k_cases(const int16_t *ids, int n, int y0, int focus)
                 reglage_texte_case(id, v, texte);
                 k_texte_l(x, y + 11, CASE_L + 3, F_FORTE, f ? K_BLANC : K_TEXTE, texte);
                 int etendue = max > min ? max - min : 1;
-                int crans = r->max - r->min + 1;
+                int crans = max - r->min + 1;       // ceux d'ici : trois prises, six coups, LENGTH de la DS
                 k_jauge(x, y + 25, CASE_L, r->jauge, (v - min) * 1000 / etendue, crans, v - r->min);
             }
             if (f)

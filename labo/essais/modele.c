@@ -64,9 +64,11 @@ static void essai_table(void)
             VERIFIER(strlen(val) > 0 && strlen(val) < TEXTE_VALEUR && strlen(unite) < TEXTE_UNITE,
                      "%s à %d : « %s » « %s »", r->nom, v, val, unite);
         }
-        // Le module : les 40 du synthé, REC et PUSH sont dans la chaîne.
+        // Le module : les 40 du synthé, REC et PUSH sont dans la chaîne ; GRAIN,
+        // le nuage et les tranches de la prise aussi (le sampler).
         int m = reglage_module(id);
-        if (id <= R_TONE_LEVEL)
+        // Le type et les blocs des types sont à la source, comme REC (fiche T00).
+        if (id <= R_TONE_LEVEL || (id >= R_GRAIN_ON && id < R_JEU))
             VERIFIER(m >= 0 && m < NB_MODULES, "%s : hors de la chaîne", r->nom);
         else
             VERIFIER(m == MODULE_AUCUN, "%s : dans la chaîne (%d)", r->nom, m);
@@ -74,7 +76,7 @@ static void essai_table(void)
     for (int id = 0; id < NB_PARAMS; id++)
         VERIFIER(REGLAGES[id].min == 0 && REGLAGES[id].max == PARAMS[id].max, "%s : les bornes du synthé (0 à %d)",
                  REGLAGES[id].nom, PARAMS[id].max);
-    // Les interrupteurs des cinq modules de PUSH.
+    // Les interrupteurs des six modules de PUSH.
     for (int j = 0; j < NB_MODULES_PUSH; j++)
         VERIFIER(reglage_module(reglage_inter(j)) == MODULE_STACK + j && REGLAGES[reglage_inter(j)].max == 1,
                  "l'interrupteur du module %d", j);
@@ -481,7 +483,9 @@ static void essai_voix(void)
     {
         int avant = labo_voix_direct(&s);
         son_ecrire(&s, reglage_inter(k), 1);
-        VERIFIER(labo_voix_direct(&s) < avant, "le module %d n'ôte rien : %d", k, labo_voix_direct(&s));
+        // (GRAIN n'ôte rien tant que son calcul n'est pas mesuré sur la DS.)
+        VERIFIER(labo_voix_direct(&s) < avant || k == MODULE_GRAIN - MODULE_STACK, "le module %d n'ôte rien : %d", k,
+                 labo_voix_direct(&s));
     }
     VERIFIER(labo_voix_direct(&s) == 9, "tout allumé : %d", labo_voix_direct(&s));
 

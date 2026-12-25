@@ -88,6 +88,7 @@ static void essai_deux_cents(int graines)
             VERIFIER(essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU)), "une prise");
         }
         son_t d = *son();
+        const uint32_t version = prise_version();
         int n = 0;
         etats[0] = d;
         labo_note_on(57, 100);
@@ -117,7 +118,9 @@ static void essai_deux_cents(int graines)
                 VERIFIER(moteur_joue(son()), "ligne %d : le moteur joue autre chose", l);
                 VERIFIER(historique_changements() == (l == lignes - 1 ? 0 : n - l), "ligne %d : %d changements", l,
                          historique_changements());
-                VERIFIER(son_modifie() == !meme_a_play_pres(son(), &d), "ligne %d : EDITED", l);
+                // (Une coupe d'un KIT posée à la main n'est pas un réglage : elle reste, et
+                // le départ n'est plus tout à fait lui. Seule elle change la prise ici.)
+                VERIFIER(son_modifie() == (!meme_a_play_pres(son(), &d) || prise_version() != version), "ligne %d : EDITED", l);
                 VERIFIER(historique_nb_lignes() == lignes, "revenir n'ajoute ni n'ôte de ligne");
                 retours++;
                 int16_t bloc[2 * BLOC];
@@ -247,6 +250,13 @@ static void essai_lignes(void)
     {
         demarrer();
         int min = son_min(son(), id), max = son_max(son(), id);
+        // Ce qui n'a qu'une valeur pour ce son ne fait pas de ligne : le type tant qu'un
+        // seul est livré, la prise choisie, le coup d'un kit (les types, fiche T00).
+        if (min == max)
+        {
+            VERIFIER(id == R_TYPE || id == R_NOTE_TAKE || id == R_KIT_HIT, "réglage %d : une seule valeur", id);
+            continue;
+        }
         son_regler(id, son_valeur(id) == max ? min : max);
         const char *t = ligne(1);
         VERIFIER(historique_nb_lignes() == 3 && strlen(t) > 4 && strlen(t) < HISTORIQUE_TEXTE && t[strlen(t) - 1] != '|',

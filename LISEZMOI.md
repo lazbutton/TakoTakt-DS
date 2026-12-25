@@ -166,8 +166,8 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   Gestes, Mixage). Un set : jusqu'à huit scènes (ce qui joue, un cycle de
   mesures) qui tournent en boucle jusqu'à Suivante, et partent au premier
   temps d'une mesure ; des pads pour couper et rétablir, tenus pour le solo ;
-  des gestes à tenir (Break, Roulement, Écho, le filtre en XY) ; une table
-  de mixage ; à l'écran du haut, un tableau de bord (voir « Live »).
+  des gestes à tenir (Break, Roulement, Écho, le filtre en XY ; sur l'iPhone,
+  le nuage au doigt, Gel et Bégaiement) ; une table de mixage ; à l'écran du haut, un tableau de bord (voir « Live »).
 - **MIDI** : chaque piste sort sur son canal (1 à 4 par défaut) vers le Mac ;
   horloge interne (la DS envoie l'horloge et le départ) ou externe (la DS suit
   l'horloge, le départ et l'arrêt du Mac) ; le clavier MIDI joue la piste
@@ -191,7 +191,8 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   sample, qui se choisit pareil (voir « Les samples »). La carte est lue au
   démarrage ; l'iPhone, où l'app Fichiers peut en poser pendant qu'on joue,
   la relit chaque fois que la vue des sons s'ouvre (sur une carte SD, le son
-  décrocherait à chaque fichier). Un fichier coupé, abîmé ou d'une version à venir n'y est pas. Un miroir montre les
+  décrocherait à chaque fichier). Favoris, étiquettes, recherche, renommer :
+  voir « Le sampler ». Un fichier coupé, abîmé ou d'une version à venir n'y est pas. Un miroir montre les
   sons de la carte du chef, pas les siens.
 - **Projets** : jusqu'à 500 projets nommés sur la carte de la R4
   (`takotakt/projets/`, un fichier `.sds` chacun), triés par nom ; un clavier
@@ -211,7 +212,11 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   volume et un écho pour toute la batterie : un projet d'avant se rouvre
   avec une scène, « Scène 1 », qui joue ce qu'il jouait, et sa batterie
   telle quelle. La version 8 ajoute le sample de chaque piste, par le nom de
-  son fichier : un projet d'avant n'en a pas. Les frappes d'un pas de batterie et les deux nouveaux sons
+  son fichier : un projet d'avant n'en a pas. La version 9 ajoute le sampler :
+  le nuage de chaque piste, la place de chaque pas, le second sample, le sens
+  de lecture, les samples et les groupes d'étouffement de la batterie, l'écho
+  en grains ; un projet d'avant se rouvre avec tout cela éteint, et sonne
+  pareil. Une ROM d'avant ne l'ouvre pas. Les frappes d'un pas de batterie et les deux nouveaux sons
   du kick (Tek, Zap) n'ont pas demandé de nouvelle version : les frappes se gardent là où
   un pas de batterie gardait une durée, qui valait toujours 1 ; une ROM
   d'avant ouvre un tel projet avec une frappe par pas et le kick Dur.
@@ -219,7 +224,8 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   pour les 40 réglages du synthé s'enregistre en sample, dans
   `takotakt/sons/` sur la carte (`aurora.son`). Une piste le joue à la place
   de ses deux oscillateurs ; son filtre, ses enveloppes, son LFO, son écho
-  agissent dessus comme avant.
+  agissent dessus comme avant. Par grains, à l'envers, à la batterie : voir
+  « Le sampler ».
   - Le projet ne garde que le nom du fichier, pas le son : pour jouer le
     même projet sur une autre console (l'iPhone, la 3DS, une DS de
     l'ensemble), y copier aussi le `.son`. Ouvrir un projet charge ses
@@ -236,7 +242,8 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
     d'une R4 peut être plus lente (pas mesuré). Sur la 3DS (dans son
     émulateur), ouvrir un fichier suffit à couper un son qui joue : charger à
     l'arrêt. Le garde-fou n'ôte pas de voix pour autant.
-  - **Le choisir** : le toucher dans la famille Carte (ou A), ou y passer par
+  - **Le choisir** : dans la famille Carte, le toucher le fait entendre, le
+    toucher de nouveau (ou A) le donne ; ou y passer par
     ‹ › et L tenu + ‹ ›. Il se charge aussitôt, avec les réglages gardés dans
     son fichier, et sonne tant qu'on le tient ; un message dit son poids et ce
     qui reste au projet. Trop lourd pour ce qui reste (« Trop lourd :
@@ -400,7 +407,21 @@ make -C essais
   projets au hasard pendant que ça joue.
 - `essais/fichier_son`, `essais/sample`, `essais/sample_32` et `essais/pile` :
   le fichier `.son`, le lecteur de sample du synthé (aux voix de la DS, puis à
-  32) et l'unisson étendu de TakoTakt Lab.
+  32) et l'unisson étendu de TakoTakt Lab. `essais/sample` lit aussi à
+  l'envers et en table d'ondes.
+- `essais/grain` : le moteur de grains, seul puis dans le synthé, au spectre et
+  à l'échantillon (un sinus gelé reste un sinus, un nuage à la vitesse du son
+  le redonne, rien ne se lit hors du sample), et l'écho en grains (des zéros :
+  l'écho d'avant, à l'échantillon ; chaque intervalle à sa place).
+  `./grain voir` dit ses mesures, `make cout_grain` ce que coûtent 16 à 200
+  grains sur ce Mac.
+- `essais/wav` : le WAV écrit et relu par blocs, abîmé, coupé, sous toutes les
+  formes qu'on peut importer.
+- `essais/interface_32` et `essais/liste_32` : l'essai d'interface et sa liste,
+  compilés comme l'app iPhone, pour ce qui ne vit que là (l'onglet Grain, le
+  nuage au doigt, les rendus). Ils passent les essais du sampler, les cibles et
+  les gestes au hasard ; leurs captures commencent par « 32- ». Après
+  `interface`, dont ils relisent les écrans du miroir.
 - `essais/interface` : l'interface entière sur une fausse DS (`essais/hote/`),
   par des parcours écrits puis des milliers de gestes au hasard (stylet,
   touches, MIDI reçu, lecture). Après chaque image, l'écran dessiné par
@@ -498,6 +519,13 @@ cd essais && ./interface 8000 7
   chaque jeu, rejouée en pixels, redonne son écran. La carte est
   `essais/deux-jeux-essai/`, effacée à la fin ; les écrans du Lab vont dans
   `essais/captures/deux-jeux-lab.png`.
+- `./iphone sample` (dans `essais/`, et dans `essais/iphone`) : le lecteur fin
+  des samples, mesuré au spectre contre celui de la DS (voir « Les samples à
+  la puissance de l'iPhone »).
+- `labo/essais/puissance` : le Lab sur une machine forte (`labo_puissance`,
+  ce que fait l'app iPhone) : 32 voix en direct tout PUSH allumé, le calcul
+  fin, un sample de 12 568 K que la DS refuserait, deux rendus fins identiques
+  et au niveau de celui de la DS ; `labo_init` remet la DS.
 
 Des ROM de mesure, à ouvrir dans melonDS **au premier plan** (macOS ralentit
 l'émulateur caché derrière d'autres fenêtres) : `make BANC=1` fait
@@ -506,7 +534,11 @@ batterie ; `make MESURE=1` fait `takotakt-mesure1.nds`, la démo en un seul
 instrument (« Super scie ») lancée au démarrage, page Réglages ouverte ;
 `make MESURE=2` fait `takotakt-mesure2.nds`, la démo telle quelle ;
 `make MESURE=3` fait `takotakt-mesure3.nds`, la démo sans son ici, comme
-quand un miroir la joue (« Le miroir », « Son ici »). Chaque ROM
+quand un miroir la joue (« Le miroir », « Son ici ») ; `make MESURE=4` fait
+`takotakt-mesure4.nds`, le projet en cours d'une carte, ses samples compris
+(`CARTE=<dossier> outils/mesurer.sh takotakt-mesure4.nds`). `cd essais &&
+./deux_jeux garder` laisse une telle carte, faite par l'app de l'iPhone, dans
+`essais/deux-jeux-essai/Documents`. Chaque ROM
 a son dossier `build/` : passer de l'une à l'autre recompile ce qu'il faut.
 
 Ces ROM écrivent aussi leurs chiffres au journal de l'émulateur. Pour les
@@ -695,6 +727,38 @@ passe de −35 à −60 dB, les harmoniques au même niveau à 0,01 dB près. Le
 bruit, deux fois plus large au calcul, est rehaussé de 3 dB pour revenir au
 même niveau. *Normal* et *Léger* calculent comme la DS.
 
+**Les samples à la puissance de l'iPhone.** Au processeur *Max*, une piste
+qui joue un sample ne le lit plus par une droite entre deux trames, comme la
+DS, mais par un sinus cardinal fenêtré : 32 trames autour de chaque trame
+qui sort, davantage au-dessus de la racine, où le noyau s'étire pour couper
+ce qui se replierait. Mesuré au spectre (`cd essais && ./iphone sample`) :
+les images d'un sample à 16 kHz (ce qu'il n'a pas, au-delà de 8 kHz, et
+qu'on entend en grain) passent de −23 à −82 dB ; les aigus d'un sample joué
+huit demi-tons au-dessus de sa racine, qui se repliaient à −7 dB, à −71 dB ;
+à sa racine, un sample à 32 kHz sort tel quel, à l'échantillon près. Le son
+perd donc le grain de la DS, qui reste au processeur *Normal*. Ce que cela
+coûte sur le Mac : moins de 0,2 % d'un cœur par voix stéréo à la racine,
+0,7 % deux octaves au-dessus ; pas mesuré sur l'iPhone. Un projet y tient
+aussi bien plus de samples : 64 000 Ko au lieu de 2 048. Un projet fait là
+peut donc ne pas tenir sur une DS, qui dit alors ses samples trop lourds et
+joue leurs patchs à la place. Et l'iPhone est seul à calculer les nuages, le
+bégaiement, l'écho en grains et les rendus en WAV (voir « Le sampler »).
+
+**Le Lab à la puissance de l'iPhone.** Dans l'app, le Lab ne compte plus ses
+voix : le direct a les 32 du rendu, quoi qui soit allumé (la DS en garde 15,
+et 9 avec tout PUSH). Ses oscillateurs se calculent finement et une prise se
+lit finement, en direct comme au rendu : le sample reste le son qu'on a
+réglé, et il est plus propre que celui que rendrait la DS (le même, à moins
+de 1 dB, sans le repliement). Un rendu avance aussi vite que l'iPhone le
+peut : quatre zones de 5 s à 32 kHz en moins de deux secondes dans le
+simulateur, une vingtaine sur la DS. Un son neuf s'y rend à 32 kHz (RATE),
+et un sample peut peser tout ce que permettent les réglages d'EXPORT : huit
+zones de 12 s, stéréo, à 32 kHz, soit 12 568 K (16 000 K au plus, 1 024 K
+sur la DS). Au-delà de 1 024 K, la ROM du Lab ne le rendrait pas, et au-delà
+de 2 048 K un projet ne le charge pas sur une DS : c'est un son pour
+l'iPhone. Une prise au micro y est à 32 kHz et dure jusqu'à 60 s. Ce qui reste
+de la DS : un sample est à 32 kHz au plus, sur 16 bits.
+
 **Mettre l'app à jour.** Installée une fois depuis le Mac, l'app se met à
 jour depuis GitHub, sans câble. Réglages › Écran, en bas (sur l'iPhone
 seulement : la DS y garde ses deux lignes sur la couleur) : la version de
@@ -804,7 +868,8 @@ vérifie). Son matériel est celui de l'app : `console.c`, `son.c` et `liste.c`
 y sont compilés une seconde fois (`ios/TakoTaktLab/`), avec la boucle de
 `labo/source/main.c`, son anneau du son et sa liste de dessin ; `micro.c` y
 est le micro de l'iPhone (`Micro.swift` demande l'autorisation, `Son.swift`
-passe en « jouer et enregistrer » et donne les trames à 16 364,25 Hz). Le
+passe en « jouer et enregistrer » et donne les trames à la fréquence que
+demande le Lab, 32 728,5 Hz sur l'iPhone). Le
 Lab est donc redessiné à la définition de l'iPhone comme TakoTakt DS (le
 rendu « lumière » : son kit dessine par les mêmes primitives), en gris, ce
 qui est blanc éclairant. `jeux.c` passe de l'un à l'autre : le fil du son
@@ -880,24 +945,136 @@ en gris : ce qui est choisi ou allumé est blanc.
 
 - **SOUND** : d'où l'on part. LIBRARY (les 65 sons d'usine), CARD (les sons
   enregistrés), HISTORY (chaque geste, pour y revenir), NEW : INIT, RANDOM,
-  FROM A PROJECT (la piste d'un projet de TakoTakt DS), RECORD (une prise au
-  micro de la DS, de 2, 4 ou 8 s, coupée, remontée, sa note et sa boucle
-  proposées).
+  FROM A PROJECT (la piste d'un projet de TakoTakt DS), RECORD (on choisit
+  d'abord ce qu'on va prendre, voir « Les types de sampling » ; puis une prise
+  au micro, de 2, 4 ou 8 s sur la DS, jusqu'à 60 s à 32 kHz sur l'iPhone,
+  coupée, remontée). NEW touché de nouveau : IMPORT,
+  les WAV de `takotakt/import/`, un par un ou tous (la DS ne prend que du 16
+  et du 32 kHz). CARD a une étoile par son, un tri, une recherche, des
+  étiquettes.
 - **SYNTH** : les 40 réglages du synthé de TakoTakt DS, module par module (OSC,
-  ou REC si le son part d'une prise ; MIX, FILTER, ENV, LFO, AMP). Un son
+  ou la page de son type si le son part d'une prise : NOTE, KIT, LOOP, WAVE,
+  PLUCK, TALK, CLOUD, PAD, TAPE ; MIX, FILTER, ENV, LFO, AMP). Un son
   façonné ici s'enregistre en **patch** : TakoTakt DS le joue et le règle comme
-  un préréglage.
-- **PUSH** : cinq modules que seul le Lab calcule. STACK (jusqu'à 7 voix par
+  un préréglage. L'onglet du type touché de nouveau (ou R) ouvre le sampler (voir
+  « Le sampler »).
+- **PUSH** : six modules que seul le Lab calcule. STACK (jusqu'à 7 voix par
   note et deux octaves), MOTION (deux mouvements lents), CHORUS, SPACE (une
-  réverbération), TONE (trois bandes et un grain). Un seul allumé, et le son
-  sort en **sample**.
+  réverbération), TONE (trois bandes et un grain), GRAIN (sur l'iPhone : ce qui
+  joue, ou le micro, passe en nuage). Un seul allumé, et le son sort en
+  **sample**.
 - **PLAY** : ce qui joue pendant qu'on règle. Cinq phrases (START les lance ;
   Chords joue Dmaj7, C#m7, D#/F#, Dmaj7), leur tonalité, leur tempo ; ou un
-  clavier au stylet. Ces réglages restent quand on charge un autre son, sauf
+  clavier au stylet. D'une prise, trois phrases de plus : YOURS (ce qu'on joue
+  au clavier, sur 1, 2 ou 4 mesures, au clic, calé ou non), TRACK (la piste
+  d'un projet de la carte, lue sans l'écrire), DRONE (un accord tenu). Un KIT,
+  une LOOP, une TAPE, un TALK et un CLOUD ont leurs propres pages. Ces réglages restent quand on charge un autre son, sauf
   un son du Lab, qui apporte les siens.
 - **EXPORT** : FORM dit ce que le son devient, SAMPLE le rend (l'étendue, les
   zones, l'attaque, la boucle, le poids : 1 024 K au plus), le fait écouter
-  contre le Lab (X échange les deux), SAVE le nomme et l'écrit.
+  contre le Lab (X échange les deux), SAVE le nomme et l'écrit. SAMPLE touché
+  de nouveau : CLOUD, ce qu'on peut rendre d'une prise.
+
+SELECT ouvre **la carte du son** : chaque page a sa case, à un toucher, celles
+des onglets à plusieurs pages comprises. B ramène à la page d'où l'on vient, et de
+nouveau B à celle qu'on a quittée.
+
+#### Les types de sampling
+
+RECORD ouvre une grille : on dit ce qu'on va enregistrer, et le micro, la page de
+la prise, ce que START joue et ce que reçoit TakoTakt DS suivent. Il y en a neuf.
+Le type se change après coup (la case TYPE) sans rien perdre : chaque type garde ses
+réglages, et la prise ne change jamais.
+
+- **NOTE** : une note tenue, jouée sur tout le clavier. Le micro dit la note qu'il
+  entend, Y tenu en donne une à imiter (GUIDE). La page a START, END, la boucle,
+  la note et TAKES (les autres prises du son).
+- **KIT** : des coups, un par touche à partir de C1 (16 au plus). Le micro les
+  compte ; la page les coupe (à leurs attaques, en parts égales, ou au stylet) et
+  règle chacun : ses bords, TUNE, LEVEL, et CHOKE (un coup fait taire ceux de son
+  groupe, dans le Lab seulement). PLAY a BEAT (quatre motifs tout faits, dont TEK,
+  et le tien, en 8, 16 ou 32 pas) et PADS (un pad par coup, plus fort en haut ;
+  RECORD garde ce qu'on tape ; un pad vide ouvre le micro et ajoute ses coups).
+- **LOOP** : une boucle prise au clic : une mesure de décompte, puis 1, 2, 4 ou 8
+  mesures au tempo de PLAY, et l'arrêt seul. Elle suit ensuite le tempo de trois
+  façons (FOLLOW) : par tranches jouées sur leur temps, étirée (l'iPhone), ou
+  accélérée comme une bande. PLAY a LOOP (l'ordre : telle quelle, à demi, doublée,
+  à l'envers, le tien ; PITCH, GATE, SWING) et SLICES (un pad par tranche :
+  toucher fait sauter la boucle, tenir la fait bégayer, RECORD garde l'ordre).
+- **WAVE** : un oscillateur tiré de la prise. Le Lab y coupe 16 à 128 cycles, justes
+  sur chaque touche ; POSITION dit lequel on entend, SCAN fait voyager la table
+  (par l'enveloppe à chaque note, par le LFO, ou en boucle). TakoTakt DS la joue
+  comme un oscillateur, sur la DS aussi.
+- **PLUCK** : la prise frappe une corde, que les touches accordent. HIT dit combien
+  de la prise la frappe, DECAY combien elle sonne, puis DAMP, PICK, STIFF, BODY ;
+  FEED la frotte de toute la prise, comme un archet. Sur la DS la corde se calcule en
+  une à quatre secondes, l'ancienne joue en attendant (« TUNING 40 % ») ; plus, si
+  la musique tourne.
+- **TALK** : des mots sur les touches. Le Lab trouve les syllabes (CUTS : Auto, en
+  parts égales, ou à la main) et la note de la voix ; FLATTEN ramène la phrase sur
+  cette note, FORMANT change sa couleur, BREATH laisse plus ou moins de souffle et de
+  consonnes. ADVANCE : chaque note dit la syllabe suivante (Step), la tient (Hold), ou
+  la phrase file (Run), à la même vitesse sur toutes les touches. PLAY a KEYS avec les
+  syllabes au-dessus du clavier. C'est l'iPhone qui calcule : sur la DS, la phrase se
+  joue comme une note, plus vite en montant.
+- **CLOUD** : un nuage de grains tirés de la prise : d'où (PLACE, WINDOW), de quelle
+  taille, combien, avec quel écart ; PRESET en pose cinq tout faits, DRIFT fait bouger
+  la place. PLAY a TOUCH : la place et la taille sous le stylet, FREEZE les garde.
+  L'iPhone seul calcule les grains : sur la DS, le Lab joue la prise d'un trait.
+- **PAD** : une nappe sans fin. FROM et SPAN choisissent un morceau de la prise, SMEAR
+  l'étale, TONE l'éclaire, TUNE l'accorde ; MAKE en fait une boucle de 2, 4 ou 8 s sans
+  couture, en une seconde ou deux, même si l'on change de page (CANCEL ou B
+  l'arrêtent ; SAVE l'attend). MAKE demande l'iPhone ; faite, la nappe se joue sur la DS.
+- **TAPE** : la prise comme une bande. SPEED (à l'envers aussi), SPIN (le temps de
+  se lancer et de s'arrêter), WOW, AGE. PLAY a TAPE : la bande sous le stylet, qu'on
+  tire et qu'on lance, REVERSE, HALF, BRAKE tenu, LOOP ; aux touches, ↑ et ↓ la
+  tirent. TakoTakt DS reçoit la vitesse et le pleurage, pas SPIN ni AGE.
+
+La prise finie, le Lab l'écoute : s'il entend un autre type, il le dit et propose
+les deux, sans décider. (Aux touches, A prend ce qu'il propose ; garder le type
+demandé se fait au stylet, ou par la case TYPE ensuite.) Dans TakoTakt DS, un coup
+ou une tranche est une note de la piste, et la vue des sons dit le type (Note, Kit,
+Boucle, Table, Corde, Parole, Nuage, Nappe, Bande).
+
+Ce que TakoTakt DS reçoit de chacun, et ce que la DS n'en calcule pas :
+
+| Type | Dans le fichier | Sur l'iPhone | Sur la DS |
+|---|---|---|---|
+| NOTE | la prise et sa boucle | la note | pareil |
+| KIT, LOOP | une zone par coup ou par tranche, le tempo d'une boucle | une touche chacun | pareil |
+| WAVE | une table de cycles | un oscillateur | pareil |
+| PLUCK | la corde, en quatre zones | des samples | pareil |
+| TALK | la phrase à plat, et son nuage | les mots gardent leur vitesse ; ADVANCE et GLIDE restent au Lab | la phrase comme une note, plus vite en montant |
+| CLOUD | la prise, puis une nappe rendue du nuage ; le nuage | les grains | la nappe, dès le début de la note (Départ › Boucle ; au Début, la prise d'abord) |
+| PAD | la nappe | un sample en boucle | pareil |
+| TAPE | la prise à sa vitesse | la bande, sans SPIN ni AGE | pareil |
+
+Un CLOUD enregistré par la DS n'a pas sa nappe : une DS y joue la prise d'un trait.
+Rouvert et enregistré par l'iPhone, il l'a.
+
+#### Le sampler
+
+Les pages du tour du premier onglet de SYNTH, pour un son qui part d'une prise. Ce qui est marqué
+(iPhone) demande sa puissance : sur la DS la page le dit, et rien ne se perd.
+
+- **REC** : START, END, la note, l'envers, la boucle ; deux doigts agrandissent
+  l'onde (iPhone).
+- **GRAIN** : la prise lue par grains (iPhone), quatre feuilles de réglages et
+  cinq nuages tout faits. Sur la DS, elle se lit d'un trait.
+- **TOOLS** (iPhone) : STRETCH (la durée, pas la hauteur), PITCH (la hauteur,
+  pas la durée), FIT TO TEMPO (la boucle sur des mesures entières du tempo de
+  PLAY), CLEAN (le souffle appris sur le silence). HISTORY les défait.
+- **SLICE** : la prise coupée à ses attaques ou en parts égales, 2 à 16
+  tranches, une par touche à partir de ROOT (C1 pour un KIT) ; une coupe se tire au stylet.
+- **TAKES** : jusqu'à seize prises dans un son, rangées par leur note, ou en kit,
+  une par touche à partir de C3.
+- **CLOUD** (EXPORT, iPhone) : le nuage rendu en sample, pour que la DS le joue ;
+  PAD (une nappe d'un geste), SMEAR (la prise étirée de 10 à 100 fois),
+  WAVETABLE (64 cycles de la prise), VOICE GRAINS (la voix accordée à chaque
+  zone), SECOND SOUND (un autre son de la carte dans le même nuage).
+
+Un rendu suit les zones d'EXPORT, pas les tranches ni les touches d'un kit : la
+page le dit. X tenu, on n'enregistre pas : ce qu'on entend est le départ.
 
 Un son enregistré va dans `takotakt/sons/<nom>.son`, avec sa recette : le Lab
 le rouvre et le reprend là où il en était. Dans TakoTakt DS, il est dans la
@@ -934,11 +1111,11 @@ Les gestes de TakoTakt DS : la croix choisit, A tenu règle, Y fait entendre.
 | Stylet | Tout : toucher une case à choix passe au suivant, glisser sur une case la règle (à droite ou en haut : plus), attraper un carré du graphe |
 | Croix | D'une case, d'une ligne ou d'un bouton à l'autre |
 | A tenu + croix | Régler la case : ← → ±1, ↑ ↓ ±10. A seul : le choix suivant, l'interrupteur, le bouton plein. Dans RECORD, A tenu enregistre |
-| B | Retour |
+| B | La page d'où l'on vient ; de nouveau B : retour. Dans la carte : la refermer. Dans une question : non |
 | X tenu | Le son de départ, tel qu'il a été chargé |
 | Y tenu | Un accord d'essai, où qu'on soit |
 | L, R | L'onglet d'avant, d'après ; de SYNTH à PUSH, dans l'ordre de la chaîne |
-| SELECT | Le lieu suivant (SOUND, SYNTH, PUSH, PLAY, EXPORT) |
+| SELECT | La carte du son : toutes les pages, lieu par lieu. On touche une case, ou la croix puis A ; SELECT, L et R y sautent d'un lieu à l'autre |
 | START | Lancer, arrêter la phrase |
 
 ### Mettre le Lab sur la R4
@@ -955,18 +1132,41 @@ de TakoTakt DS un T en rose.
 
 ### Ce que joue le direct
 
+(Sur la DS. Dans l'app iPhone, le direct a les 32 voix du rendu, quoi qui
+soit allumé : voir « Le Lab à la puissance de l'iPhone ».)
+
 En direct, le Lab joue 15 voix au plus, moins avec PUSH : MOTION, CHORUS et
 TONE en prennent une chacun, SPACE trois (9 voix avec tout). STACK à 7 voix en
 demande 21 pour trois notes : chaque note en perd, et l'écran le dit (« Live
-plays 15 of them. »). **Le sample rendu les a toutes.**
+plays 15 of them. »). Une bande (TAPE, ou LOOP en Speed) en a la moitié, une table (WAVE)
+les deux tiers : leurs voix coûtent plus. **Le sample rendu les a toutes.**
 
-Mesuré dans melonDS le 25 décembre, la phrase Chords (quatre notes) : 44 % du
-processeur sans PUSH ; 82 à 85 avec STACK (15 voix), 83 à 90 avec un module de
-plus, 88 avec tout (9 voix) ; le son en prend 80 au plus. Puis chaque page
+Mesuré dans melonDS le 25 décembre, le sampler compris, la phrase Chords (quatre
+notes) : 45 % du processeur sans PUSH ; 83 à 85 avec STACK (15 voix), 83 à 90 avec
+un module de plus, 89 avec tout (9 voix) ; le son en prend 80 au plus. Puis chaque page
 ouverte avec tout allumé, une case réglée à chaque image : le processeur est
-plein, **aucun décrochage** nulle part et les 9 voix gardées ; c'est l'écran qui
-ralentit, de 60 images par seconde à une trentaine sur TONE, FILTER, PHRASE et
-ENV, 40 et plus ailleurs (les deux écrans se dessinent tour à tour). Un déroulé d'une minute et demie donne ces chiffres, étape par étape :
+plein, **aucun décrochage** nulle part et les 9 voix gardées (huit, une fois sur deux, à TONE et à GRAIN d'une prise) ; c'est l'écran qui
+ralentit, de 60 images par seconde à une trentaine sur TONE, ENV, MOTION et
+SAMPLE, une vingtaine sur PHRASE, 40 et plus ailleurs (les deux écrans se
+dessinent tour à tour). Les pages du sampler, une prise de deux secondes dessous,
+ne font pas décrocher non plus : 43 images par seconde sur GRAIN, 54 à 59 sur
+SLICE, TAKES et TOOLS ; REC tombe à 18 quand START change à chaque image, parce
+que la prise se recoupe à chaque fois. Avec les pages des types (le soir du 25
+décembre, même mesure) : toujours aucun décrochage ; 56 images par seconde sur
+PADS et BEAT, 47 sur SLICES, 39 sur KIT, 16 à 18 sur NOTE, sur les deux pages
+LOOP. Puis TAPE, PLUCK et WAVE : 36 images par seconde sur leurs pages de SYNTH,
+42 sur PLAY › TAPE pendant que la bande défile, aucun décrochage (REC et GRAIN y
+gagnent : 26 et 43). Sans y toucher, tout PUSH allumé : 85 % du processeur pour une
+NOTE (9 voix), 84 pour une corde, 88 pour une table (6 voix), 87 pour une bande (5).
+Une corde de 2,4 s est prête en une seconde au silence, deux sous la phrase
+et tout PUSH ; nourrie (FEED), en quatre et quatorze ; une table de 64 cycles en 0,6 et
+deux secondes, de 128 en trois. Le son et l'écran continuent pendant ce temps. Enfin
+TALK, CLOUD et PAD : 53, 23 et 54 images par seconde sur leurs pages de SYNTH (CLOUD
+quand PLACE change à chaque image), 54 et 57 sur KEYS de TALK et sur TOUCH ; tout PUSH
+allumé, 85 à 90 % du processeur et 9 voix, comme une NOTE. **D'un bout à l'autre du
+déroulé, plus aucun décrochage**, entre deux étapes non plus. Une nappe de 8 s faite sur l'iPhone, sous une prise de 8 s
+(1 572 K de fichier), s'ouvre sur la DS en trois secondes et tient dans sa mémoire. Un
+déroulé de trois minutes et demie donne ces chiffres, étape par étape :
 
 ```bash
 make -C labo CHARGE=1 && outils/mesurer.sh labo/takotakt-lab-charge.nds
@@ -980,7 +1180,9 @@ montre à la fin sa pire étape et le nombre de décrochages.
 Vérifié sur le Mac, par les essais : toute l'interface sur une fausse DS (à
 chaque image, l'écran égal à un dessin complet) ; deux parcours complets au
 stylet puis aux touches seules, un son poussé de LIBRARY à CARD et une prise de
-RECORD à sa réouverture ; le sample rendu comparé à ce que le Lab a joué ; ce
+RECORD à sa réouverture ; un troisième, comme sur l'iPhone, un WAV importé, coupé
+en tranches, mis en nuage, rendu, enregistré et rouvert ; chacun des neuf
+types, de la grille à la carte, joué, rouvert, changé de type et revenu ; le sample rendu comparé à ce que le Lab a joué ; ce
 qui rate (carte absente, pleine ou abîmée, mémoire courte, rendu annulé) ;
 chaque planche des maquettes contre sa capture.
 
@@ -989,7 +1191,13 @@ Pas vérifié, faute de console :
 - l'écoute : les modules de PUSH, la couture des boucles, le sample contre le
   Lab, ce que LOOP fait au LFO (« Pad chaud » à 4 s ralentit son LFO d'un
   quart, la page le dit) ;
-- le micro : son souffle, ses gains, et START Sound juste après AGAIN ;
+- le micro : son souffle, ses gains, START Sound juste après AGAIN, le compte des
+  coups d'un vrai kit, et le calage d'une boucle prise au clic (39 ms de retard,
+  calculés et pas mesurés) ;
+- les types : aucun n'a été écouté, et TALK n'a eu que des voix de synthèse (les
+  consonnes à BREATH 20, la voyelle tenue, une octave plus haut) ;
+- le sampler : aucun de ses sons n'a été écouté (les outils, les nuages, leurs
+  rendus), ni ce que 200 grains coûtent à l'iPhone ;
 - le toucher, et la lisibilité des gris les plus sombres ;
 - la carte de la R4 : le temps de lister beaucoup de sons, de relire une prise,
   d'écrire un sample d'un mégaoctet ;
@@ -997,8 +1205,8 @@ Pas vérifié, faute de console :
   27 s pour quatre zones de 5 s) ;
 - un `.son` écrit par la ROM du Lab, relu par la ROM de TakoTakt DS : sur le
   Mac, le Lab et TakoTakt DS de l'app iPhone le font dans un même programme
-  (`essais/deux_jeux` : un patch, un sample rendu, une prise, donnés à une
-  piste et entendus), pas encore les deux ROM sur une console ;
+  (`essais/deux_jeux` : un patch, un sample rendu, une prise, un kit, une
+  boucle, donnés à une piste et entendus), pas encore les deux ROM sur une console ;
 - dans l'app iPhone : le micro de l'iPhone (son niveau, ses gains, l'iPhone
   qui joue et enregistre à la fois), le toucher, le son.
 
@@ -1367,8 +1575,9 @@ celles de Live, plus bas.
   sons à la place des onglets : huit sons par page, en deux colonnes, celui
   de la piste dans sa couleur, la famille au premier de chacune ; ‹ › en
   tournent les pages (« Sons 3 / 10 ») ; les dernières sont la famille
-  *Carte* (‹ depuis la première y mène). Un son touché devient celui de la
-  piste et sonne tant qu'on le tient (le C le plus grave du piano) ; une
+  *Carte* (‹ depuis la première y mène). Un son touché sonne tant qu'on le
+  tient (le C le plus grave du piano) ; touché de nouveau, il devient celui de
+  la piste ; une
   autre piste montre la page de son son. Le nom (▴), B ou un autre onglet
   la referment. Dans
   Plus : le mode des oscillateurs (Mix, Sync : l'osc 2 repart à chaque cycle
@@ -1406,6 +1615,7 @@ celles de Live, plus bas.
   Enregistrer, Ouvrir, Copie… sous un autre nom, et ⋯, qui montre à leur
   place Nouveau, Démo, Renommer, Supprimer ; ⋯ encore, ou une autre page,
   les rend), Écran (la couleur d'accent),
+  Rendus (sur l'iPhone : voir « Le sampler »),
   Ensemble (mener, rejoindre, quitter, par la box ou non ; par la box, le
   miroir ; l'adresse du chef ; les chefs trouvés, les membres ; le chef
   envoie son projet, un membre ouvre, garde ou ignore celui reçu ; le chef
@@ -1466,7 +1676,8 @@ sur la dernière scène finit.
   reste) ; l'afficheur le dit en grand (« Lâche sur le 1 », les temps de la
   mesure). Roulement (X tenu) : la caisse à chaque double croche, de 50 à
   127 de vélocité, même coupée ou hors de la scène. Écho (B tenu) : l'envoi
-  d'écho des pistes choisies au plus fort.
+  d'écho des pistes choisies au plus fort. Quand une piste joue par grains, la
+  page se serre et gagne un second carré et deux gestes (voir « Le sampler »).
 - **Mixage** : six tranches, les quatre pistes, toute la batterie et le
   général. L'écho (pour le général, le niveau de l'écho) à glisser sur sa
   pilule, le volume sur sa course (le curseur suit le doigt), et Couper (à
@@ -1539,7 +1750,8 @@ deux scies : 49,6 %, moins que douze avant ce moteur (54 %). La batterie :
 10,4 % avec trois fûts qui sonnent sans cesse (l'écho compris), soit 0,8 %
 par fût, 1,1 % quand il est envoyé à l'écho ; 4 voix du « Pad chaud » et
 les trois fûts envoyés à l'écho : 23,7 % en stéréo, 25,1 % en son + clic,
-22,6 % en séparé (la batterie y est sèche) ; le calcul du plus long son (le
+25,0 % en séparé (la batterie y est sèche ; 22,6 % avant les fûts en samples,
+sa batterie n'y est plus dans la mémoire rapide) ; le calcul du plus long son (le
 kick à 0,8 s), 50 ms (41,9 relevés autrefois, 52 au même banc avant ces
 changements : melonDS varie). Il en prenait 71,3
 quand le fichier était compilé en Thumb, où chaque produit de 64 bits
@@ -1591,6 +1803,126 @@ rapide. Mesuré à la même date, avant et après : quatorze voix de deux scies
 le son de la démo, 56,4 % et 56,2 % (en un seul instrument, 55,4 % et
 55,4 %) ; sans son ici, 4,0 % et 4,1 %. Les 65 préréglages sortent les mêmes,
 au bit près.
+
+## Le sampler
+
+Un son du Lab enregistré en sample se joue d'un trait, comme avant ; sur
+l'iPhone, il se joue aussi **par grains** : de courts morceaux du son, tirés
+ici ou là, qui se recouvrent en nuage. La règle : l'iPhone d'abord, la DS lit
+ce qu'elle peut. Un projet fait sur l'iPhone s'ouvre sur la DS, qui joue d'un
+trait ce qu'elle ne sait pas calculer et le dit une fois (« Nuage : joué d'un
+trait sur cette console »).
+
+| | iPhone | DS et 3DS |
+|---|---|---|
+| Un nuage (onglet Grain) | oui | non : d'un trait |
+| À l'envers, un pas sur deux | oui | oui (le fichier et le projet le disent, l'onglet n'y est pas) |
+| Une table d'ondes du Lab | oui | oui |
+| La batterie en samples, l'étouffement | oui | oui |
+| Live : le nuage au doigt, Gel | oui | une table d'ondes seulement |
+| Live : Bégaiement | oui | non |
+| L'écho granulaire, les rendus en WAV | oui | non |
+| La vue des sons : écouter, ranger, renommer | oui | oui, sauf ouvrir un sample pendant la lecture |
+
+### L'onglet Grain
+
+Sur la page Son d'une piste qui joue un sample, un septième onglet : **Grain**.
+Le toucher de nouveau passe à la page suivante (quatre petits traits disent
+laquelle).
+
+1. **La lecture** : d'un trait (à l'endroit, à l'envers, ou un pas sur deux),
+   par grains, ou en table d'ondes si le son en est une ; un nuage par note ou
+   un seul pour la piste ; un second sample, dont le nuage tire une part de ses
+   grains. Dessous, cinq nuages tout faits : Gel, Pluie, Essaim, Nappe,
+   Bégaiement.
+2. **Le jeu** : la taille d'un grain (5 à 500 ms), la densité, la place dans le
+   son, la vitesse à laquelle elle avance (de −200 à +200 %), le gel, la
+   dispersion, le désaccord, la largeur.
+3. **La matière** : les nuances, la forme d'un grain, la fenêtre du son d'où
+   ils sortent, une part à l'octave, à la quinte ou à la quarte, une part à
+   rebours, l'épaisseur (16 à 200 grains à la fois).
+4. **Le temps** : les grains calés sur une division du tempo, swing compris ;
+   **Boucle**, la vitesse suit le tempo du projet (si le son dit le sien :
+   TOOLS du Lab), et la tête revient au premier temps de la boucle ; ce que le
+   LFO, l'enveloppe et la vélocité poussent.
+
+En haut, l'onde, la fenêtre, la place et la tête de lecture. Une case qui
+n'aurait pas d'effet se lit « — » et garde sa valeur ; revenir à « d'un trait »
+garde le nuage. Un son du Lab réglé en nuage (REC › GRAIN) l'apporte avec lui :
+le donner à la piste suffit.
+
+**La place d'un pas** : sur la page Pas d'une piste en nuage, une cinquième
+case, *Place* (*Cycle* pour une table d'ondes) : d'où part cette note dans le
+son. Tout en bas, « Piste » : celle de l'onglet Grain. Un point au bas du pas
+la montre. Effacer la piste les efface aussi.
+
+### La batterie en samples
+
+Page Son de la batterie, après les sons du fût, le segment **Sample** : il
+ouvre la famille Carte, et un son touché devient celui du fût. Il en joue la
+première zone, d'un coup, à sa fréquence ; son volume, son écho et ses frappes
+multiples restent, ses cases Accord, Déclin et Timbre s'éteignent (elles ne
+règlent que le son calculé, qui revient dès qu'on en touche un, ou si le
+fichier manque). Un kit du Lab donné à un fût n'y joue que sa première prise.
+
+**Étouffe** (la quatrième case) : une frappe coupe en 4 ms les fûts du même
+groupe, sample ou non. Le charley fermé qui coupe l'ouvert, par exemple.
+
+Sur la DS, un sample mono à 32 kHz ne coûte pas plus qu'un son calculé (0,8 %
+du processeur) ; à 16 kHz ou en stéréo, autant qu'une voix (3 à 5 %).
+
+### La vue des sons, une bibliothèque
+
+- **Un premier toucher fait entendre** le son sans rien donner à la piste ;
+  **le toucher de nouveau (ou A) le donne**. Fermer la vue rend à la piste le
+  sien. (La vue d'un fût donne au premier toucher.)
+- **L'étoile** du son choisi en fait un favori : les favoris viennent d'abord,
+  puis les sons rangés par étiquette (Kick, Caisse, Voix, Nappe…). *Nom* ou
+  *Date*, en haut, dit l'ordre ; **la loupe** cherche dans les noms et les
+  étiquettes, sans accents ni majuscules.
+- **Le type** d'un sample, s'il a été choisi dans le Lab, est écrit à côté de
+  son nom, ici et sur la page Son de la piste : Note, Kit, Boucle, Table (un
+  oscillateur tiré de la prise), Corde, Parole, Nuage, Nappe ou Bande. Il ne
+  change rien au son ; un fichier d'avant n'en dit pas. Un miroir montre ceux
+  de son chef.
+- **⋯** : Favori, Étiquette, Renommer, Dupliquer, Supprimer (à toucher deux
+  fois). Le projet en cours suit un son renommé (l'enregistrer ensuite) ; **les
+  autres projets de la carte nomment encore l'ancien fichier**, et diront leur
+  sample absent.
+- Sur la DS et la 3DS, un sample ne s'ouvre pas pour l'écouter pendant la
+  lecture (le son décrocherait), et rien ne s'écrit sur la carte non plus.
+
+### Live : le nuage au doigt, Gel, Bégaiement
+
+La page Gestes se serre : le filtre à gauche, **le nuage** à droite, sur les
+pistes choisies dessous. De gauche à droite la place dans le son, de bas en
+haut la taille des grains ; le doigt posé tient le nuage, levé il le rend.
+**Gel** le tient sans rien d'autre. **Bégaiement** répète la dernière double
+croche sortie, puis son début en triolets, puis en triples croches, tant qu'on
+le tient. Rien n'est écrit au projet. Un miroir iPhone joue ces gestes ; un
+miroir DS les montre.
+
+### Réglages › Rendus (l'iPhone)
+
+- **Rendre en WAV** : le set de Live entier, ses scènes dans l'ordre, puis ce
+  qui résonne, dans `takotakt/rendus/` (`demo.wav`, `demo_2.wav`… : rien n'est
+  écrasé, rien ne s'efface tout seul) ; à la fin, **Partager**.
+- **Reprendre dans le Lab** : tout, une piste ou la batterie, sur 1, 2 ou
+  4 mesures, coupé net pour boucler, dans `takotakt/import/` ; il est alors dans
+  SOUND › NEW › IMPORT du Lab.
+- La lecture s'arrête et la console se tait pendant un rendu ; Annuler ne garde
+  rien. Deux rendus du même projet sont les mêmes, à l'échantillon.
+- **L'écho en grains** : les répétitions repassent par un nuage. Un intervalle
+  et sa part (chaque répétition monte encore), la taille des grains, le gel (il
+  tient l'écho sans fin, l'arrêt compris). Tout à zéro : l'écho d'avant.
+
+### Apporter ses sons (l'iPhone)
+
+Un fichier audio (WAV, AIFF, MP3, M4A) ou un zip de sons envoyé à l'app, par
+AirDrop ou depuis Fichiers › Partager, arrive en WAV dans `takotakt/import/` :
+une alerte le dit, et la page IMPORT du Lab le montre. IMPORT ouvre aussi le
+sélecteur de fichiers d'iOS, pour un son ou un dossier entier. Un zip chiffré ou
+abîmé est refusé en entier ; ce qui n'est pas un son est sauté.
 
 ## Relier la DS au Mac en MIDI
 
@@ -2489,6 +2821,29 @@ Le clic, que l'autre logiciel lit :
   membre avec ses samples, seulement sur la fausse DS ; choisir un sample et sa
   page Son, seulement sur la fausse DS aussi : le temps d'attente entre deux
   ‹ › sur une vraie carte, et le décrochage à l'ouverture du fichier si ça joue.
+- **Le sampler** (25 décembre), sur le Mac : l'onglet Grain, la place des pas,
+  la batterie en samples, la vue des sons, Rendus et les gestes de Live, au
+  stylet et aux touches, chaque image égale à un dessin complet, un miroir au
+  pixel près de son chef (une DS en miroir d'un iPhone comprise). Au son : une
+  boucle de 120 jouée à 90 garde sa hauteur et tombe sur les temps à 0,8 ms
+  près ; quatre pas prennent chacun leur endroit du son ; le bégaiement répète la
+  double croche à la trame, sans clic ; un rendu est le direct à l'échantillon,
+  les fûts en samples et l'écho en grains compris ; l'écho en grains à une octave
+  n'a plus rien de sa hauteur d'avant. Entre les deux jeux : un nuage et un kit
+  du Lab, une prise à 32 kHz, un rendu repris par IMPORT. **Pas vérifié** : rien
+  n'a été écouté ; sur un vrai iPhone, ce que coûtent 200 grains, le toucher du
+  carré, AirDrop ; sur une vraie DS, tout (melonDS seulement).
+  Dans melonDS, rien ne coûte plus, sauf la sortie séparée (22,6 à 25,0 % au
+  banc) : une voix de deux scies 2,90 %, un sample
+  2,91 % en mono et 4,81 % en stéréo ; la démo, 56,3 % de son, 77 % au pire
+  (en un seul instrument, 55,5 % et 76 %), aucun décrochage, 2 926 048 octets
+  libres. Un projet enregistré par l'app de l'iPhone (un kit sur les accords et
+  la caisse, un nuage à la basse) s'y ouvre avec ses samples et joue : 50,4 %
+  de son, 73 % au pire, aucun décrochage (`make MESURE=4`). Dans le simulateur
+  (iPhone 17) : un nuage du Lab donné à une piste et montré par l'onglet Grain,
+  Live › Gestes serrée pendant que la démo joue, la vue des sons d'un fût ; le set
+  entier (2 min 19) rendu en quelques secondes, la feuille de partage ; un WAV et
+  un zip ouverts « avec » l'app, déjà là ou fermée, retrouvés dans IMPORT.
 - **Pas vérifié** : la nouvelle interface sur la console (ses couleurs sur
   l'écran de la DS, le toucher des écrans de Compo, des cibles de 24 × 22
   pixels au moins, dont les touches du clavier, à un pixel l'une de l'autre)
@@ -2598,13 +2953,18 @@ Le clic, que l'autre logiciel lit :
   enregistré dans le Lab (EXPORT › SAVE) est dans la famille Carte de
   TakoTakt DS au retour ; l'app relancée rouvre le jeu où on l'a quittée ; la
   page Record demande le micro, et refusé, dit « The microphone does not
-  answer ». Sur le Mac, `essais/deux_jeux` passe (43 vérifications : le son
+  answer ». Sur le Mac, `essais/deux_jeux` passe (74 vérifications : le son
   partagé de bout en bout, un patch, un sample rendu, une prise). **Pas
   vérifié** : tout sur un vrai iPhone (le son, le toucher du glissé, ce que
-  coûte le second jeu en mémoire) ; le micro une fois l'autorisation donnée
-  (l'iPhone qui joue et enregistre à la fois, le retour au seul jeu quand il
-  se ferme, les niveaux et les gains, un casque Bluetooth) : rien de ce
-  chemin n'a tourné, même dans le simulateur ; un ensemble mené ou suivi
+  coûte le second jeu en mémoire). **Le micro** : sur l'iPhone 14 Pro, une
+  prise s'enregistrait mais plus rien ne jouait ensuite (le moteur du son
+  avait ouvert l'entrée lui-même, et ne repartait plus une fois l'iPhone
+  revenu à « jouer » seul) ; le micro a maintenant son moteur à lui, et le
+  son se refait à neuf s'il ne repart pas. Dans le simulateur, le micro
+  autorisé : le niveau bouge, une prise de 2 s s'enregistre, Y la joue, KEEP
+  la garde et la phrase tourne dessus, TakoTakt DS joue au retour. Pas
+  revérifié sur l'iPhone, où la panne ne se voyait que là ; ni les niveaux
+  et les gains, ni un casque Bluetooth. Un ensemble mené ou suivi
   pendant qu'on passe au Lab ; l'app derrière (l'écran verrouillé) pendant
   que le Lab joue.
 - **La mise à jour de l'app de l'iPhone** : dans le simulateur (iPhone 17),
@@ -2868,8 +3228,15 @@ source/coeur/          sans la DS : se compile aussi sur le Mac
   projet.c             le projet, la démo et son set, la relecture
   sample.h             un sample en mémoire, ce que lit une voix
   fichier_son.c        le fichier .son de TakoTakt Lab (un patch ou un sample)
+  grain.c              le moteur de grains (l'iPhone) : un nuage lu dans un
+                       sample ou dans un anneau (l'écho en grains, GRAIN du Lab)
+  wav.c                le WAV, écrit et lu par blocs
 source/ds/             la DS
   ui.c                 les deux écrans et les commandes, Compo et Live
+  ui_….h               ses fragments, un par lot du sampler : l'onglet Grain,
+                       Live › Gestes, les fûts, la page Pas, Rendus, la vue
+                       des sons
+  rendu_projet.c       le projet rendu en WAV sans l'entendre (l'iPhone)
   dessin.c             dessin 16 bits, texte lissé, zones redessinées au besoin,
                        les palettes (Réglages › Écran)
   images.c             police Inter et icônes (fabriqué, ne pas modifier)
@@ -2910,6 +3277,8 @@ ios/                   l'app de l'iPhone, sans émulateur (prototype)
   TakoTaktDS/son.c     horloge en tops du bus, l'anneau du son, la charge
   TakoTaktDS/reseau_iphone.c le Wi-Fi de l'iPhone, les prises de reseau.c :
                        la session du Mac, l'ensemble par la box, le miroir
+  TakoTaktDS/coque.c   ce que les jeux demandent à la coque (importer,
+                       partager)
   TakoTaktDS/maj.c     la mise à jour de l'app : l'état entre l'interface et
                        la coque
   TakoTaktDS/jeux.c    les deux jeux de l'app : lequel est en scène, à qui
@@ -2919,13 +3288,14 @@ ios/                   l'app de l'iPhone, sans émulateur (prototype)
                        deux jeux côte à côte et le glissé de l'un à l'autre
                        (Console.swift), les touches (Touches.swift),
                        AVAudioEngine (Son.swift), le micro du Lab
-                       (Micro.swift), la mise à jour depuis GitHub
-                       (MiseAJour.swift)
+                       (Micro.swift), les fichiers importés, partagés ou
+                       ouverts « avec » l'app, les zips (Coque.swift), la mise
+                       à jour depuis GitHub (MiseAJour.swift)
   TakoTaktLab/         la bibliothèque du Lab (la cible TakoTaktLab : labo/source,
                        le cœur compilé avec LABO, symboles cachés) : console.c,
                        son.c et liste.c de TakoTaktDS/ compilés pour lui
                        (console_lab.c, son_lab.c, liste_lab.c), micro.c (le
-                       micro de l'iPhone)
+                       micro de l'iPhone), coque_lab.c (deux doigts, un casque)
   TakoTaktDS/AppIcon.icon  l'icône (fabriquée par outils/icone.py)
 3ds/                   la version 3DS, native (prototype)
   Makefile             takotakt.3dsx (MESURE=1 : takotakt-mesure.3dsx)
@@ -2967,7 +3337,8 @@ outils/maquettes.py    les maquettes de l'interface (build/maquettes/)
 outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
 outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R
 outils/maquettes_labo.py          TakoTakt Lab (build/maquettes-labo/ ; --photos :
-                       labo/maquettes/)
+                       labo/maquettes/), la carte du son et les neuf types
+                       de sampling compris (le plan : labo/PLAN-TYPES.md)
 outils/maquettes_iphone.py        l'app iPhone, d'après l'interface elle-même
                        (build/maquettes-iphone/) ; essais/vecteur.c écrit à
                        chaque capture la liste de dessin de l'app (liste.c)

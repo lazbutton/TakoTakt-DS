@@ -3,12 +3,15 @@
 //   0 – 17    le nom du son, et sa forme (PATCH ou SAMPLE, son poids)
 //   19 – 125  la vue : onde, spectre, niveau, mouvement, largeur, zones…
 //   127 – 175 le réglage tenu, écrit en grand (ou le bandeau de X)
-//   177 – 191 la chaîne (six modules du synthé, cinq de PUSH) et le niveau
+//   177 – 191 la chaîne (six modules du synthé, six de PUSH) et le niveau
 
 #include <stdio.h>
 #include <string.h>
 
+#include "ds/carte.h"
 #include "ds/micro.h"
+#include "modele/historique.h"
+#include "modele/type.h"
 #include "moteur/moteur.h"
 #include "ui/pages.h"
 
@@ -219,6 +222,11 @@ static void aide_du_son(const son_t *s, int id, int v)
             if (s->patch.p[P_FORME1] == 0 && s->patch.p[P_FORME2] == 0)
                 strcpy(L.notes[2], "the saws beat slowly.");
             return;
+        case R_MICRO_LENGTH:
+            // Une machine qui prend plus long que la DS le dit.
+            if (prise_secondes_max() > 8)
+                snprintf(L.notes[0], TEXTE_MAX, "2 to %d s at most.", (int)prise_secondes_max());
+            return;
         case P_UNISSON:
             if (s->source == SOURCE_PRISE && v > 0)
             {
@@ -256,7 +264,9 @@ static void lire_case(void)
     }
     int v = son_lire(s, id), min = son_min(s, id), max = son_max(s, id);
     reglage_texte(id, v, L.valeur, L.unite);
-    if (r->texte != TX_TOURS && max > min)
+    // (Un mot parmi d'autres, « On », « Wood », n'a pas de barre ; un nombre, « 4 », si.)
+    const bool mot = r->texte == TX_CHOIX && !(L.valeur[0] >= '0' && L.valeur[0] <= '9');
+    if (r->texte != TX_TOURS && !mot && max > min)
         L.pour_mille = (v - min) * 1000 / (max - min);
     int avant = son_avant(id);
     if (k_stylet() && son_geste_en_cours() && avant != v)
@@ -275,15 +285,56 @@ static void lire_case(void)
     }
 }
 
+// La carte ouverte : la page de la case que tient la croix, son mot, son lieu, ce
+// qu'on y fait. Sur la page où l'on est : comment en partir ; la croix revenue
+// dessus, où mène B.
+static void lire_plan(void)
+{
+    const page_t *p = plan_case(), *retour = page_retour();
+    memset(&L, 0, sizeof(L));
+    L.pour_mille = -1;
+    strcpy(L.nom, "MAP");
+    copier(L.valeur, TEXTE_MAX, page_mot(p));
+    // « Filter » ; LFO n'est pas un mot.
+    if (strcmp(p->rail, "LFO"))
+        for (char *c = L.valeur + 1; *c && L.valeur[0]; c++)
+            if (*c >= 'A' && *c <= 'Z')
+                *c = (char)(*c + 'a' - 'A');
+    copier(L.unite, sizeof(L.unite), lieu_nom(p->lieu));
+    if (p != page())
+    {
+        for (int k = 0; k < 3; k++)
+            copier(L.notes[k], TEXTE_MAX, p->quoi[k]);
+        return;
+    }
+    // À côté d'un nom large (« History SOUND »), les deux dernières lignes se serrent.
+    bool serre = k_largeur(F_GRANDE, L.valeur) + k_largeur(F_TITRE, L.unite) > 124;
+    if (retour && plan_bouge())
+    {
+        snprintf(L.notes[0], TEXTE_MAX, "B goes back to %s,", page_mot(retour));
+        strcpy(L.notes[1], serre ? "just before." : "where you came from.");
+        strcpy(L.notes[2], serre ? "Again: here." : "B again: back here.");
+        return;
+    }
+    strcpy(L.notes[0], "You are here. Touch a");
+    strcpy(L.notes[1], serre ? "page, or cross" : "page, or move with the");
+    strcpy(L.notes[2], serre ? "and press A." : "cross and press A.");
+}
+
 void haut_tache(void)
 {
     if (vue && vue->tache)
         vue->tache();
     // Le niveau : la crête monte tout de suite et redescend d'un pixel par image.
-    // Micro ouvert, le Lab se tait : c'est lui qu'elle montre.
-    int son_sorti = labo_niveau(), px = (micro_ouvert() ? micro_capture()->crete : son_sorti) * 48 / 32767;
+    // Micro ouvert et Lab muet : c'est lui qu'elle montre. (Dans le nuage de GRAIN, le
+    // Lab continue de jouer.)
+    int son_sorti = labo_niveau(), px = (micro_ouvert() && labo_est_muet() ? micro_capture()->crete : son_sorti) * 48 / 32767;
     niveau = px > niveau ? px : (niveau > 0 ? niveau - 1 : 0);
-    if (H.dit)
+    if (plan_ouvert())
+    {
+        lire_plan();
+    }
+    else if (H.dit)
     {
         memcpy(L.nom, H.nom, sizeof(L.nom));
         memcpy(L.valeur, H.valeur, sizeof(L.valeur));
@@ -308,21 +359,46 @@ static int nb_caracteres(const char *t)
 // Ce qui est écrit sur la première ligne, pour l'essai.
 static char premiere_ligne[NOM_MAX + 32];
 
+static bool dans_export(void)
+{
+    return page() && page()->lieu == LIEU_EXPORT;
+}
+
+// Le poids du son en cours. Une prise dont le type fait autre chose (une table, une corde,
+// une phrase, une nappe, une bande à rebours) pèse ce que la carte en écrira ; un nuage, sa
+// prise, et dans EXPORT la nappe qu'elle y ajoute pour la DS. Sous X tenu, ce qui est cuit est le départ : le poids d'avant reste.
+static uint32_t poids_du_son(const son_t *s, int type)
+{
+    static uint32_t vu;
+    if (type == TYPE_NOTE || type == TYPE_KIT || type == TYPE_LOOP || (type == TYPE_CLOUD && !dans_export()))
+        return son_poids(s);
+    if (!historique_ecoute_depart())
+        vu = carte_poids(s, NULL);
+    return vu ? vu : son_poids(s);
+}
+
 static void dessiner_nom(void)
 {
     const son_t *s = son();
     bool autre = H.titre[0] != 0;
     const char *nom = autre ? H.titre : s->nom;
     bool sample = (autre ? H.forme : son_forme(s)) == FORME_SAMPLE, modifie = !autre && son_modifie();
-    uint32_t poids = autre ? H.poids : son_poids(s);
-    if (!k_zone(CLE(Z_NOM), sig(sig_texte(sig(2, poids), nom), (uint32_t)(sample * 2 + modifie))))
+    // L'étiquette : PATCH, SAMPLE, ou le mot du type d'une prise qui ne sort pas comme
+    // un sample ordinaire (KIT, LOOP, WAVE, PLUCK… ; les planches de la page des types).
+    // Un rendu fini est un sample comme un autre. EXPORT dit ce qui sort : d'une corde,
+    // d'une nappe, un sample.
+    const int type = !autre && sample && s->source == SOURCE_PRISE && son_nb_pousses(s) == 0 ? son_lire(s, R_TYPE) : TYPE_NOTE;
+    const uint32_t poids = autre ? H.poids : poids_du_son(s, type);
+    const bool sort = dans_export() && type_sort_en_sample(type);
+    const char *forme = !sample ? "PATCH" : type_etiquette(type) && !sort ? type_etiquette(type) : "SAMPLE";
+    if (!k_zone(CLE(Z_NOM), sig(sig_texte(sig_texte(sig(2, poids), nom), forme), (uint32_t)(sample * 2 + modifie))))
         return;
     k_effacer(0, 0, LARGEUR, 18);
     char texte[12] = "";
     if (sample)
         son_texte_poids(poids, texte);
-    snprintf(premiere_ligne, sizeof(premiere_ligne), "%s%s · %s%s%s", nom, modifie ? " · EDITED" : "",
-             sample ? "SAMPLE" : "PATCH", sample ? " " : "", texte);
+    snprintf(premiere_ligne, sizeof(premiere_ligne), "%s%s · %s%s%s", nom, modifie ? " · EDITED" : "", forme,
+             sample ? " " : "", texte);
     int w = k_texte(MARGE, 4, F_FORTE, K_BLANC, nom);
     if (modifie)
         k_texte(MARGE + w + 6, 5, F_CAP, K_SECOND, "EDITED");
@@ -333,7 +409,6 @@ static void dessiner_nom(void)
         k_texte_droite(x, 5, F_CAP, K_SECOND, texte);
         x -= k_largeur(F_CAP, texte) + 4;
     }
-    const char *forme = sample ? "SAMPLE" : "PATCH";
     k_texte_droite(x, 5, F_CAP, K_TEXTE, forme);
     x -= k_largeur(F_CAP, forme) + 4 + 6;
     if (sample)
@@ -443,7 +518,7 @@ static void dessiner_chaine(void)
         pousses |= (uint32_t)son_pousse(s, j) << j;
     if (!k_zone(CLE(Z_CHAINE), sig(sig(4, (uint32_t)(module + 1)), pousses)))
         return;
-    k_effacer(MARGE, 180, 110, 9);
+    k_effacer(MARGE, 180, 113, 9);
     for (int i = 0; i < NB_MODULES_SYNTH; i++)
     {
         int x = MARGE + i * 9;
@@ -495,8 +570,8 @@ void haut_dessiner(void)
     uint32_t c = (uint32_t)(charge_totale() | charge(CHARGE_SON) << 8 | charge(CHARGE_ECRAN) << 16);
     if (k_zone(CLE(Z_CHARGE), sig(sig(8, c), audio_decrochages())))
     {
-        k_effacer(118, 179, 80, 11);
-        k_textef(118, 181, F_PETITE, K_TEXTE, "%d S%d E%d D%u", charge_totale(), charge(CHARGE_SON), charge(CHARGE_ECRAN),
+        k_effacer(122, 179, 76, 11);
+        k_textef(122, 181, F_PETITE, K_TEXTE, "%d S%d E%d D%u", charge_totale(), charge(CHARGE_SON), charge(CHARGE_ECRAN),
                  (unsigned)audio_decrochages());
     }
 #endif

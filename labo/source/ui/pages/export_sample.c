@@ -4,7 +4,7 @@
 // seule page, trois états :
 //  - les réglages : le clavier de C0 à C5 (LOW et HIGH qu'on tire), sept cases,
 //    le poids et le temps ; RENDER, en pointillés quand c'est trop lourd ou
-//    qu'il n'y a rien à rendre (un patch, une prise que rien ne pousse) ;
+//    qu'il n'y a rien à rendre (un patch, une prise d'un trait que rien ne pousse) ;
 //  - le rendu : zone par zone, CANCEL (ou B). Quitter la page l'annule ;
 //  - l'écoute : THE LAB contre THE SAMPLE (X échange), RENDER AGAIN (ou B),
 //    SAVE (ou A). La phrase repart à chaque entrée.
@@ -22,6 +22,7 @@
 #include <nds.h>
 
 #include "coeur/sample.h"
+#include "modele/historique.h"
 #include "modele/phrase.h"
 #include "moteur/effets.h"
 #include "moteur/moteur.h"
@@ -72,7 +73,7 @@ static uint32_t empreinte_son(void)
     for (int i = 0; i < NB_PARAMS; i++)
         h = sig(h, s->patch.p[i]);
     for (int id = NB_PARAMS; id < R_MICRO_LENGTH; id++)
-        if (id < R_PLAY_PHRASE || id > R_PLAY_HOLD)
+        if (!reglage_de_play(id))
             h = sig(h, (uint32_t)son_lire(s, id));
     return sig(h, s->prise_trames);
 }
@@ -141,6 +142,8 @@ static void reglages_entrer(void)
 
 static void rendre(void)
 {
+    if (historique_ecoute_depart())
+        return;                 // X tenu : au lâcher
     E.jouait = phrase_joue();
     phrase_arreter();
     E.refus = !rendu_commencer(son());
@@ -189,14 +192,15 @@ static void fermer(void)
 // ---------------------------------------------------------------------------
 // Ce qu'on dit
 
-static bool trop_lourd(void)
-{
-    return son_forme(son()) == FORME_SAMPLE && son_nb_pousses(son()) && son_poids(son()) > SAMPLES_MAX;
-}
-
+// Un son poussé, ou une prise lue en nuage (sur une machine forte).
 static bool a_rendre(void)
 {
-    return son_forme(son()) == FORME_SAMPLE && son_nb_pousses(son());
+    return rendu_se_rend(son());
+}
+
+static bool trop_lourd(void)
+{
+    return a_rendre() && rendu_poids(son()) > rendu_poids_max();
 }
 
 // « 1 309 » de 1 309 440 octets, en milliers.
@@ -211,7 +215,7 @@ static void milliers(uint32_t octets, char buf[12])
 // « 285 K », « 1 594 K » : ce qui dépasse, comme les poids ; au moins « 1 K ».
 static void depassement(char buf[12])
 {
-    uint32_t trop = son_poids(son()) - SAMPLES_MAX;
+    uint32_t trop = rendu_poids(son()) - rendu_poids_max();
     son_texte_poids(trop < 1000 ? 1000 : trop, buf);
 }
 
@@ -228,7 +232,7 @@ static void dire_reglages(void)
     if (trop_lourd())
     {
         char valeur[12], trop[12], sur[40], conseil[40];
-        milliers(son_poids(son()), valeur);
+        milliers(rendu_poids(son()), valeur);
         depassement(trop);
         snprintf(sur, sizeof(sur), "%s over the budget.", trop);
         snprintf(conseil, sizeof(conseil), "%s, fewer zones or",
@@ -384,7 +388,7 @@ static void dessiner_bouts(void)
 // Le poids contre le plafond, et le temps du rendu.
 static void dessiner_poids(void)
 {
-    uint32_t poids = son_poids(son());
+    uint32_t poids = rendu_poids(son());
     bool lourd = trop_lourd();
     char gauche_[40] = "", droite_[32] = "";
     int large = 0;
@@ -397,9 +401,9 @@ static void dessiner_poids(void)
     {
         char a[12], b[12], trop[12];
         son_texte_poids(poids, a);
-        son_texte_poids(SAMPLES_MAX, b);
+        son_texte_poids(rendu_poids_max(), b);
         snprintf(gauche_, sizeof(gauche_), "%s OF %s", a, b);
-        large = lourd ? LARGE : (int)((uint64_t)poids * LARGE / SAMPLES_MAX);
+        large = lourd ? LARGE : (int)((uint64_t)poids * LARGE / rendu_poids_max());
         if (lourd)
         {
             depassement(trop);
@@ -410,7 +414,7 @@ static void dessiner_poids(void)
         else
             snprintf(droite_, sizeof(droite_), "ABOUT %d S TO RENDER", E.estime);
     }
-    int repere = lourd ? MARGE + (int)((uint64_t)SAMPLES_MAX * LARGE / poids) : 0;
+    int repere = lourd ? MARGE + (int)((uint64_t)rendu_poids_max() * LARGE / poids) : 0;
     if (!k_zone(K_CLE(3), sig(sig(sig_texte(sig_texte(3, gauche_), droite_), (uint32_t)large), (uint32_t)repere)))
         return;
     k_effacer(0, 133, LARGEUR, 27);
@@ -538,7 +542,7 @@ static void dessiner(void)
     dessiner_bouts();
     dessiner_poids();
     k_bouton(BOUTON_RENDRE, 188, 106, 60, 20, "RENDER",
-             a_rendre() && !trop_lourd() ? BOUTON_PLEIN : BOUTON_POINTILLE);
+             a_rendre() && !trop_lourd() && !historique_ecoute_depart() ? BOUTON_PLEIN : BOUTON_POINTILLE);
 }
 
 static void encore(void)
@@ -622,6 +626,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "zones",
+    .quoi = { "Render it: which keys,", "how many zones,", "how long." },
     .cases = CASES,
     .nb_cases = NB_CASES,
     .cases_y = 74,

@@ -17,6 +17,11 @@
 enum { PART_ENVOI, PART_TACHES, PART_HAUT, PART_BAS, NB_PARTS };
 void deroule_part(int part);    // à la fin de chacune ; −1 : l'image commence
 
+// Le plus long temps passé sans remplir le son (« sans son » de chaque ligne) : au-delà
+// d'une quinzaine de millisecondes, un son chargé décroche. Avant de remplir : d'où (le nom,
+// par arm-none-eabi-addr2line -f -e labo/build/takotakt-lab-charge.elf) ; après : NULL.
+void deroule_trou(const void *ici);
+
 void deroule_debut(void);        // après audio_init
 void deroule_tache(void);        // à chaque image, avant ui_tache
 

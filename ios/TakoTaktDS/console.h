@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 // Dans la bibliothèque du Lab (ios/TakoTaktLab/, compilée avec LABO, symboles
-// cachés), console.c et son.c sont la console et le son du Lab : ce que la
+// cachés), console.c, son.c, liste.c et coque.c sont ceux du Lab : ce que la
 // coque y appelle porte son nom (Pont.h).
 #if LABO
 #define tako_demarrer lab_demarrer
@@ -18,6 +18,7 @@
 #define tako_liste lab_liste
 #define tako_son lab_son
 #define tako_avance lab_avance
+#define tako_coque_brancher lab_coque_brancher
 #endif
 
 // Dort jusqu'à cette heure (en tops du bus, celle de horloge_tops64).

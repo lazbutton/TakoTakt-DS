@@ -2,6 +2,7 @@
 //
 //   make -C labo/essais rendu && (cd labo/essais && ./rendu)
 //   ./rendu voir      en plus, les chiffres de chaque zone, et plus de sons au hasard
+//   ./rendu nuage     les nuages seuls (la prise lue par grains), avec leurs chiffres
 //   ./rendu ecouter   rien de tout cela : dans captures/, pour l'oreille, la même
 //                     note tenue par le Lab (-lab.wav) et par le sample qu'il en
 //                     rend (-sample.wav), la tête puis trois tours de boucle
@@ -18,11 +19,14 @@
 #include "banc.h"
 #include "coeur/synthe_interne.h"
 #include "faux_ds.h"
+#include "coeur/grain.h"
+#include "modele/prise_cuite.h"
 #include "moteur/effets.h"
 #include "moteur/rendu_sample.h"
 
 #define FREQ_SORTIE 32728.5
 static bool voir;
+static bool forte;      // rendre() sur une machine forte
 
 static double db(double x)
 {
@@ -57,6 +61,7 @@ static son_t usine(const char *nom)
 static int rendre(const son_t *s)
 {
     labo_init();
+    labo_puissance(forte);
     labo_muet(false);
     rendu_oublier();
     son_charger(s, "essai");
@@ -530,6 +535,275 @@ static void essai_prise(void)
     VERIFIER(son_forme(&s) == FORME_SAMPLE && !rendu_commencer(&s) && !labo_est_muet(), "une prise brute se rend");
     labo_cuire = avant;
     synthe_sample(0, NULL);
+}
+
+// ---------------------------------------------------------------------------
+// Une prise lue en nuage (fiche E24)
+
+// Une voix gardée comme prise : une note qui vibre, riche, 2 s, sans boucle.
+static son_t garder_voix(double hz)
+{
+    const uint32_t nb = 2 * prise_freq();
+    int16_t *p = prise_neuve(nb);
+    double ph = 0;
+    for (uint32_t i = 0; p && i < nb; i++)
+    {
+        double x = 0, t = (double)i / prise_freq();
+        ph += hz * (1 + 0.004 * sin(2 * M_PI * 5 * t)) / prise_freq();
+        for (int h = 1; h <= 12; h++)
+            x += sin(2 * M_PI * h * ph + h * h) / (h * (1 + 0.5 * sin(2 * M_PI * t + h)));
+        p[i] = (int16_t)(7000 * x * (i < 600 ? i / 600.0 : 1));
+    }
+    prise_posee(nb);
+    son_t s;
+    son_init(&s);
+    s.source = SOURCE_PRISE;
+    s.prise_trames = nb;
+    son_ecrire(&s, R_REC_ROOT, 57);
+    son_ecrire(&s, R_REC_END, 200);
+    son_ecrire(&s, R_REC_LOOP, REC_LOOP_OFF);
+    son_borner(&s);
+    return s;
+}
+
+static void mettre_nuage(son_t *s, int n)
+{
+    uint8_t bloc[GRAIN_OCTETS] = { 0 };
+    if (n < 0)
+    {
+        grain_defaut(bloc);
+        bloc[G_LECTURE] = LECTURE_GRAINS;
+    }
+    else
+    {
+        grain_prereglage(n, bloc);
+    }
+    son_nuage_poser(s, bloc);
+}
+
+// Le plan d'une zone en nuage, refait ici : la tête et la boucle avant le calage, et
+// le tour gardé (0 : le premier).
+static void plan_nuage(const son_t *s, const sample_t *a, int zone, uint32_t *tete, uint32_t *boucle, int *tour)
+{
+    const int dec = a->frequence == SAMPLE_FREQ_DEMI ? 2 : 1;
+    const uint32_t total = a->zones[zone].tete + a->zones[zone].boucle;
+    *boucle = (uint32_t)(TRAMES_MS(loi_boucle_ms(son_lire(s, R_EXPORT_LOOP))) / BLOC * BLOC / (unsigned)dec);
+    *tete = total - *boucle;
+    *tour = (int)((captures[zone] * BLOC / (unsigned)dec - *tete) / *boucle) - 1;
+}
+
+// Le sample joué par TakoTakt DS contre ce que le Lab a calculé, sur la boucle
+// moins ce que son fondu en change.
+static double relire_nuage(const son_t *s, const sample_t *a, int zone)
+{
+    const sample_zone_t *z = &a->zones[zone];
+    const int dec = a->frequence == SAMPLE_FREQ_DEMI ? 2 : 1;
+    uint32_t tete, boucle;
+    int tour;
+    plan_nuage(s, a, zone, &tete, &boucle, &tour);
+    const long de = (long)(tete + boucle * (uint32_t)tour + (z->tete - tete)) * dec, n = ((long)z->boucle - 4096) * dec;
+    const int blocs = (int)((z->tete + z->boucle) * (uint32_t)dec / BLOC);
+    int16_t *lu = malloc((size_t)(blocs + 1) * 2 * BLOC * sizeof(int16_t));
+    jouer_sample(a, rendu_patch(), z->racine, son_lire(s, R_PLAY_VELOCITY), lu, blocs);
+    double mieux = -1;
+    for (int d = -2; d <= 2; d++)
+    {
+        double xy = 0, xx = 0, yy = 0;
+        for (long i = 8; i < n - 8; i++)
+            for (int c = 0; c < 2; c++)
+            {
+                const int16_t *t = capture[zone] + 2 * (de + i);
+                double x = a->canaux == 2 ? t[c] : (t[0] + t[1]) / 2.0, y = lu[((long)z->tete * dec + i + d) * 2 + c];
+                xy += x * y;
+                xx += x * x;
+                yy += y * y;
+            }
+        double q = xy / sqrt(xx * yy + 1e-9);
+        mieux = q > mieux ? q : mieux;
+    }
+    free(lu);
+    return mieux;
+}
+
+// Le plus grand creux de la couture : le niveau par fenêtres de 20 ms autour d'elle,
+// contre celui de toute la boucle, en décibels. « ailleurs » (sinon NULL) : le plus
+// grand creux du reste de la boucle, celui que le nuage a de lui-même.
+static double creux_de(const sample_t *a, int zone, double *ailleurs);
+static double creux(const sample_t *a, int zone) { return creux_de(a, zone, NULL); }
+static double creux_de(const sample_t *a, int zone, double *ailleurs)
+{
+    const sample_zone_t *z = &a->zones[zone];
+    const int16_t *b = z->ech + z->tete * a->canaux;
+    const long n = z->boucle, f = a->frequence / 50;
+    double tout = 0, pire = 0, reste = 0;
+    for (long i = 0; i < n * a->canaux; i++)
+        tout += (double)b[i] * b[i] / (double)(n * a->canaux);
+    for (long k = -8; k < (ailleurs ? n / f - 9 : 8); k++)
+    {
+        double e = 0;
+        for (long i = 0; i < f; i++)
+            for (int c = 0; c < a->canaux; c++)
+            {
+                double x = b[((k * f + i + n) % n) * a->canaux + c];
+                e += x * x / (double)(f * a->canaux);
+            }
+        double q = 10 * log10(e / tout + 1e-9), *le = k < 8 ? &pire : &reste;
+        *le = q < *le ? q : *le;
+    }
+    if (ailleurs)
+        *ailleurs = reste;
+    return pire;
+}
+
+static void essai_nuage(void)
+{
+    static const char *const NOMS[] = { "de départ", "Gel", "Pluie", "Essaim", "Nappe" };
+    banc_titre("un nuage : la DS ne le rend pas, une machine forte si, sans module de PUSH");
+    labo_init();
+    son_t s = garder_voix(220);
+    mettre_nuage(&s, NUAGE_NAPPE);
+    VERIFIER(!rendu_se_rend(&s) && !rendu_commencer(&s) && !labo_est_muet(), "la DS rend un nuage");
+    labo_puissance(true);
+    s = garder_voix(220);
+    VERIFIER(!rendu_se_rend(&s) && !rendu_commencer(&s), "une prise d'un trait se rend");
+    son_ecrire(&s, R_EXPORT_ZONES, 1);
+    son_ecrire(&s, R_EXPORT_HEAD, 1);
+    son_ecrire(&s, R_EXPORT_LOOP, 1);
+
+    banc_titre("un nuage : le poids, la couture, deux fois le même, le relu contre le Lab");
+    forte = true;
+    for (int cas = 0; cas < 10; cas++)
+    {
+        const int nuage = cas % 5 - 1;
+        snprintf(banc_contexte, sizeof(banc_contexte), "nuage %s, cas %d", NOMS[nuage + 1], cas);
+        mettre_nuage(&s, nuage);
+        son_ecrire(&s, R_EXPORT_STEREO, cas & 1);
+        son_ecrire(&s, R_EXPORT_RATE, cas < 5);
+        son_ecrire(&s, R_SPACE_ON, cas == 9);
+        rendre(&s);
+        const sample_t *a = rendu_sample();
+        if (!a)
+            continue;
+        VERIFIER(rendu_se_rend(&s) && rendu_de(&s) && sample_valide(a) && sample_octets(a) == rendu_poids(&s)
+                     && a->nb_zones == loi_zones(son_lire(&s, R_EXPORT_ZONES)),
+                 "%u octets, %u annoncés", (unsigned)sample_octets(a), (unsigned)rendu_poids(&s));
+        for (int z = 0; z < a->nb_zones; z++)
+        {
+            VERIFIER(a->zones[z].boucle > 0, "zone %d : pas de boucle, d'une prise qui n'en a pas", z);
+            if (!a->zones[z].boucle)
+                continue;
+            couture(a, z);
+            double ailleurs, corr = relire_nuage(&s, a, z), c = creux_de(a, z, &ailleurs);
+            if (voir)
+                printf("  %s, zone %d : tête %u, boucle %u, corrélation %.5f, creux %.1f dB (ailleurs %.1f), couture %d\n", banc_contexte, z,
+                       (unsigned)a->zones[z].tete, (unsigned)a->zones[z].boucle, corr, c, ailleurs, rendu_couture());
+            VERIFIER(corr > 0.99, "zone %d : corrélation %.5f avec le Lab", z, corr);
+            // La couture ne se creuse pas plus que le nuage lui-même, ailleurs dans sa boucle
+            // (mesuré : de −3 à −9 dB d'un nuage tenu, −32 et moins de la pluie, faite de trous).
+            VERIFIER(c > ailleurs - 0.5, "zone %d : un creux de %.1f dB à la couture, %.1f ailleurs", z, c, ailleurs);
+        }
+        uint64_t un = empreinte(a);
+        rendre(&s);
+        VERIFIER(rendu_sample() && empreinte(rendu_sample()) == un, "deux rendus diffèrent");
+    }
+    son_ecrire(&s, R_SPACE_ON, 0);
+    son_ecrire(&s, R_EXPORT_RATE, 1);
+    son_ecrire(&s, R_EXPORT_STEREO, 0);
+
+    banc_titre("un nuage : un tour de plus seulement si la queue des grains ou l'attaque passent la tête");
+    son_ecrire(&s, R_EXPORT_HEAD, 0);
+    son_ecrire(&s, R_EXPORT_LOOP, 0);
+    static const struct { int taille, lfo, attaque, tour; } QUEUES[] =
+        { { 64, 64, 0, 0 }, { 127, 127, 0, 1 }, { 64, 64, 90, 1 } };
+    for (int i = 0; i < 3; i++)
+    {
+        snprintf(banc_contexte, sizeof(banc_contexte), "queue %d", i);
+        mettre_nuage(&s, -1);
+        son_ecrire(&s, R_CLOUD_SIZE, QUEUES[i].taille);
+        son_ecrire(&s, R_CLOUD_LFO_SIZE, QUEUES[i].lfo);
+        son_ecrire(&s, P_AA, QUEUES[i].attaque);
+        rendre(&s);
+        uint32_t tete, boucle;
+        int tour = -1;
+        if (rendu_sample())
+            plan_nuage(&s, rendu_sample(), 0, &tete, &boucle, &tour);
+        VERIFIER(QUEUES[i].tour ? tour >= 1 : tour == 0, "le tour gardé : %d", tour);
+        if (rendu_sample())
+            couture(rendu_sample(), 0);
+    }
+    son_ecrire(&s, P_AA, 0);
+
+    banc_titre("un nuage : le second son s'entend au rendu, qui ne vaut que pour lui");
+    snprintf(banc_contexte, sizeof(banc_contexte), "second son");
+    mettre_nuage(&s, NUAGE_NAPPE);
+    son_ecrire(&s, R_CLOUD_BLEND, 100);
+    rendre(&s);
+    uint64_t seul = rendu_sample() ? empreinte(rendu_sample()) : 0;
+    const uint32_t nb = 32728;
+    sample_t autre = { .frequence = SAMPLE_FREQ_PLEINE, .canaux = 1, .nb_zones = 1 };
+    int16_t *ech = malloc(nb * sizeof(int16_t));
+    for (uint32_t i = 0; i < nb; i++)
+        ech[i] = (int16_t)(12000 * sin(2 * M_PI * 1000.0 * i / 32728.5));
+    autre.zones[0] = (sample_zone_t){ .ech = ech, .tete = nb, .racine = 60, .derniere = 127 };
+    VERIFIER(rendu_second(&autre, "Sifflet") && rendu_second_nom() && !strcmp(rendu_second_nom(), "Sifflet"), "le second son");
+    VERIFIER(!rendu_de(&s), "le rendu vaut encore après un autre second son");
+    // (rendre() refait le synthé : le second son se redonne.)
+    int16_t *copie = malloc(nb * sizeof(int16_t));
+    memcpy(copie, ech, nb * sizeof(int16_t));
+    labo_init();
+    labo_puissance(true);
+    son_charger(&s, "essai");
+    autre.zones[0].ech = copie;
+    VERIFIER(rendu_second(&autre, "Sifflet"), "le second son, encore");
+    uint64_t avec[2] = { 0, 0 };
+    for (int k = 0; k < 2; k++)
+    {
+        VERIFIER(rendu_commencer(&s), "refusé");
+        for (int i = 0; i < 5000 && rendu()->etat == RENDU_EN_COURS; i++)
+            rendu_avancer();
+        avec[k] = rendu_sample() ? empreinte(rendu_sample()) : 0;
+    }
+    VERIFIER(avec[0] && avec[0] == avec[1] && avec[0] != seul, "le second son : %d pareils, %d comme sans lui", avec[0] == avec[1],
+             avec[0] == seul);
+    s = garder_voix(220);
+    VERIFIER(!rendu_second_nom(), "une autre prise garde le second son");
+    labo_puissance(false);
+    VERIFIER(!rendu_second(&autre, "Sifflet"), "la DS prend un second son");
+    forte = false;
+    rendu_oublier();
+}
+
+static void essai_refermer(void)
+{
+    banc_titre("refermer une boucle : toutes les tailles, rien hors du son, une note tenue ne se creuse pas");
+    uint32_t graine = 2424;
+    for (int k = 0; k < 400; k++)
+    {
+        const int voies = 1 + (int)(hasard_suivant(&graine) % 2);
+        uint32_t tete = hasard_suivant(&graine) % (k % 2 ? 40 : 9000), boucle = 1 + hasard_suivant(&graine) % (k % 3 ? 400 : 20000);
+        const uint32_t total = tete + boucle;
+        int16_t *x = malloc((size_t)total * (size_t)voies * sizeof(int16_t));   // à sa taille : AddressSanitizer veille
+        for (uint32_t i = 0; i < total * (uint32_t)voies; i++)
+            x[i] = (int16_t)(9000 * sin((double)(i / (uint32_t)voies) * 0.0421));
+        rendu_refermer(x, voies, SAMPLE_FREQ_PLEINE, &tete, &boucle);
+        VERIFIER(tete + boucle == total && boucle > 0, "%u + %u pour %u", (unsigned)tete, (unsigned)boucle, (unsigned)total);
+        free(x);
+    }
+    // Un sinus de 149,2 trames : une boucle d'une longueur quelconque tombe à
+    // n'importe quelle phase ; calée, elle ne perd rien.
+    for (int k = 0; k < 8; k++)
+    {
+        uint32_t tete = 16000, boucle = 32000 + 19 * (uint32_t)k;
+        int16_t *x = malloc((size_t)(tete + boucle) * sizeof(int16_t));
+        for (uint32_t i = 0; i < tete + boucle; i++)
+            x[i] = (int16_t)(9000 * sin((double)i * 0.0421));
+        rendu_refermer(x, 1, SAMPLE_FREQ_PLEINE, &tete, &boucle);
+        sample_t a = { .frequence = SAMPLE_FREQ_PLEINE, .canaux = 1, .nb_zones = 1 };
+        a.zones[0] = (sample_zone_t){ .ech = x, .tete = tete, .boucle = boucle, .derniere = 127 };
+        VERIFIER(creux(&a, 0) > -0.2, "un creux de %.2f dB", creux(&a, 0));
+        couture(&a, 0);
+        free(x);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1067,6 +1341,13 @@ int main(int argc, char **argv)
 {
     voir = argc > 1 && !strcmp(argv[1], "voir");
     labo_init();
+    if (argc > 1 && !strcmp(argv[1], "nuage"))
+    {
+        voir = true;
+        essai_refermer();
+        essai_nuage();
+        return banc_bilan("rendu");
+    }
     if (argc > 1 && !strcmp(argv[1], "ecouter"))
     {
         ecouter();
@@ -1079,6 +1360,8 @@ int main(int argc, char **argv)
     essai_hasard(voir ? 1000 : 120);
     essai_tete();
     essai_prise();
+    essai_refermer();
+    essai_nuage();
     essai_pince();
     essai_auto();
     essai_annuler();
