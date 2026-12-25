@@ -59,8 +59,8 @@ export function lireMiens(r: Rangement): Mien[] {
  * numérote entre parenthèses, pour ne pas se changer en un autre.
  */
 export function nomLibre(nom: string, pris: readonly string[]): string {
-  const la = new Set(pris.map((n) => n.toLocaleLowerCase('fr')));
-  const estPris = (n: string): boolean => la.has(n.toLocaleLowerCase('fr'));
+  const la = new Set(pris.map((n) => n.toLocaleLowerCase('en')));
+  const estPris = (n: string): boolean => la.has(n.toLocaleLowerCase('en'));
   if (!estPris(nom)) return nom;
   const sans = nom.replace(/ (\d+|\(\d+\))$/, '');
   const base = estPris(sans) ? sans : nom;

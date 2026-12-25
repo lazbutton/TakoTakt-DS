@@ -36,7 +36,7 @@ export interface Entree {
 
 const origineDe = (s: Sorte): Origine => (s.ds === '' ? 'atelier' : 'ds');
 
-const RANGEMENT = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
+const RANGEMENT = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
 export const ranger = (l: readonly Entree[]): Entree[] =>
   l.toSorted((a, b) => RANGEMENT.compare(a.son.nom, b.son.nom) || (a.son.id < b.son.id ? -1 : 1));
