@@ -356,11 +356,12 @@ static void essai_recette(void)
 }
 
 // ---------------------------------------------------------------------------
-// GRAIN : rien ne change au son tant que son calcul n'est pas là
+// GRAIN : la DS ne le calcule pas, une machine forte si
 
-static void jouer(int16_t *sortie, int blocs, bool grain)
+static void jouer(int16_t *sortie, int blocs, bool grain, bool forte)
 {
     banc_demarrer();
+    labo_puissance(forte);
     son_regler(R_CHORUS_ON, 1);
     if (grain)
     {
@@ -377,23 +378,23 @@ static void jouer(int16_t *sortie, int blocs, bool grain)
 
 static void essai_grain(void)
 {
-    banc_titre("GRAIN : le sixième module s'allume, la forme devient un sample, le son ne change pas encore");
+    banc_titre("GRAIN : le sixième module s'allume, la forme devient un sample ; le son change sur une machine forte seulement");
     enum { BLOCS = 200 };
     static int16_t sans[BLOCS * 2 * BLOC], avec[BLOCS * 2 * BLOC];
-    jouer(sans, BLOCS, false);
+    jouer(sans, BLOCS, false, false);
     VERIFIER(son_nb_pousses(son()) == 1 && labo_voix_direct(son()) == VOIX_DIRECT - 1, "CHORUS seul");
-    jouer(avec, BLOCS, true);
+    jouer(avec, BLOCS, true, false);
     VERIFIER(son_pousse(son(), 5) && son_nb_pousses(son()) == 2 && son_forme(son()) == FORME_SAMPLE, "GRAIN allumé : un sample");
     VERIFIER(labo_voix_direct(son()) == VOIX_DIRECT - 1, "GRAIN ne prend pas de voix au direct : %d", labo_voix_direct(son()));
     int crete = 0;
     for (int i = 0; i < BLOCS * 2 * BLOC; i++)
         crete = abs(sans[i]) > crete ? abs(sans[i]) : crete;
     VERIFIER(crete > 1000, "la note s'entend : %d", crete);
-#if defined(__has_include) && __has_include("moteur/nuage.h")
-    VERIFIER(memcmp(sans, avec, sizeof(sans)) != 0, "GRAIN allumé ne change rien au son");
-#else
-    VERIFIER(!memcmp(sans, avec, sizeof(sans)), "sans moteur/nuage.h, GRAIN allumé change le son");
-#endif
+    // La DS ne calcule pas GRAIN (fiche E15) : le son y sort sec. Une machine forte, si.
+    VERIFIER(!memcmp(sans, avec, sizeof(sans)), "sur la DS, GRAIN allumé change le son");
+    jouer(sans, BLOCS, false, true);
+    jouer(avec, BLOCS, true, true);
+    VERIFIER(memcmp(sans, avec, sizeof(sans)) != 0, "sur une machine forte, GRAIN allumé ne change rien au son");
     banc_demarrer();
     son_t s = *son();
     son_ecrire(&s, R_GRAIN_ON, 1);
