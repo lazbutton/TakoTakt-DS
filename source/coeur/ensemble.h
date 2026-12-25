@@ -38,7 +38,9 @@
 // le chef et montre son écran (un téléphone qui double la DS). Le chef écrit
 // pour ses miroirs un flot d'enregistrements, numérotés à l'octet :
 // - l'état, par morceaux de MIR_MORCEAU octets, chaque morceau quand il
-//   change : son projet, le son de chaque piste tel que son synthé le joue
+//   change : son projet (ses nuages, ses seconds samples et ceux de ses fûts
+//   compris : un miroir qui ne sait pas les calculer joue d'un trait, comme
+//   il ouvrirait le projet), le son de chaque piste tel que son synthé le joue
 //   (le filtre en XY et l'écho tenus compris), l'état du Live que montre son
 //   écran (seq_miroir_etat) et la vue de son écran (ENS_VUE octets, que
 //   l'interface écrit et lit : la page, la piste, la scène…) ;
@@ -93,7 +95,7 @@
 #define ENS_JOUE 2              // il joue
 
 // Le miroir
-#define ENS_VUE 448             // octets de la vue de l'écran du chef
+#define ENS_VUE 640             // octets de la vue de l'écran du chef (448, puis les zones des lots : ui_ids.h)
 #define MIR_MORCEAU 64          // octets d'un morceau de l'état
 #define MIR_M_PROJET ((int)((sizeof(projet_t) + MIR_MORCEAU - 1) / MIR_MORCEAU))
 #define MIR_M_PATCHS ((NB_PISTES * NB_PARAMS + MIR_MORCEAU - 1) / MIR_MORCEAU)
@@ -105,7 +107,11 @@
 #define MIR_D_VUE (MIR_D_SEQ + MIR_M_SEQ)
 #define MIR_MORCEAUX (MIR_D_VUE + MIR_M_VUE)
 #define MIR_ETAT (MIR_MORCEAUX * MIR_MORCEAU)
-#define MIR_FLOT 16384          // octets du flot que le chef garde (puissance de 2)
+// L'état entier (MIR_MORCEAUX enregistrements de 2 + MIR_MORCEAU octets) y
+// tient plus de quatre fois : un miroir qui le reçoit n'est pas distancé
+// avant de l'avoir. (16 384 jusqu'à la version 2 du miroir ; le projet de la
+// version 9 a grossi l'état d'un quart.)
+#define MIR_FLOT 32768          // octets du flot que le chef garde (puissance de 2)
 #define MIR_ENTETE 12           // octets de l'en-tête d'un paquet du miroir
 #define MIR_DONNEES 990         // octets d'enregistrements dans un paquet, au plus
 #define MIR_PAQUET (MIR_ENTETE + MIR_DONNEES)

@@ -16,6 +16,7 @@
 #ifndef CARTE_H
 #define CARTE_H
 
+#include "coeur/fichier_son.h"
 #include "coeur/sample.h"
 #include "labo.h"
 
@@ -30,6 +31,10 @@ typedef struct
     uint32_t poids;             // en octets
     char origine[NOM_MAX];      // FROM : le son dont il est parti, "" : on ne sait pas
     bool recette;               // fait par le Lab
+    // Ce qui range le son dans la liste (fiche E26) : « ETIQ » et la date du fichier.
+    uint8_t favori;             // 0, 1
+    char etiquette[FSON_ETIQUETTE];     // "" : aucune
+    uint32_t date;              // en secondes (plus grand : plus récent), 0 : on ne sait pas
 } fiche_son_t;
 
 // Ce que CARD et SAVE peuvent écrire du son en cours.
@@ -58,6 +63,12 @@ bool carte_regarder(void);      // LOOK AGAIN : une carte est-elle là maintenan
 int carte_compter(void);
 int carte_compter_projets(void);
 int carte_lister(fiche_son_t *liste, int max);      // triés par nom
+// Les favoris d'abord, puis par nom ou par date (le plus récent en tête).
+void carte_trier(fiche_son_t *liste, int n, bool par_date);
+// Le favori et l'étiquette d'un son, écrits dans son « ETIQ » : sur place s'il
+// en a un, sinon en recopiant le fichier. « date » reçoit celle du fichier
+// écrit (NULL : sans). Faux, et rien n'a changé : la carte, ou un fichier abîmé.
+bool carte_marquer(const char *fichier, uint8_t favori, const char *etiquette, uint32_t *date);
 bool carte_existe(const char *fichier);
 // Un son de ce nom (sans tenir compte de la casse) est-il sur la carte ? Vrai :
 // « fichier » est le sien ; faux : « fichier » est celui qu'un son neuf de ce
@@ -76,6 +87,9 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible);
 // Rouvrir : « s » reçoit le son, sa recette ; une prise est reposée
 // (prise_posee). Le son en cours n'est pas chargé : à l'appelant (son_charger).
 bool carte_charger(const char *fichier, son_t *s);
+// Le dernier refus de carte_charger : une prise plus longue que n'en tient cette
+// machine (une minute de l'iPhone, sur la DS). Le fichier, lui, est bon.
+bool carte_trop_longue(void);
 bool carte_supprimer(const char *fichier);
 // Faux : un autre son porte déjà ce nom, ou la carte.
 bool carte_renommer(const char *fichier, const char *nom, char nouveau[FICHIER_MAX]);

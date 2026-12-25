@@ -20,6 +20,11 @@ void vue_prise_montrer(const int16_t *pcm, uint32_t nb, const prise_t *p);
 // ne joue. À appeler dans la tache de la page.
 void vue_prise_tete(int32_t trame);
 
+// La part de la prise que REC montre de près (son zoom), de la trame « de » à
+// « a » : un trait sous l'onde. (0, 0) : toute la prise. vue_prise_montrer
+// l'oublie.
+void vue_prise_fenetre(uint32_t de, uint32_t a);
+
 // Pour les autres vues : les crêtes de la prise montrée (PRISE_TRAITS, 0 à
 // 255), lues par tranches ; vue_prise_mesurer en fait une et dit s'il en reste.
 #define PRISE_TRAITS CAPTURE_BARRES

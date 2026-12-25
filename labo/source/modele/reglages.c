@@ -12,7 +12,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "modele/prise.h"
 #include "modele/son.h"
+#include "moteur/moteur.h"
 
 static const char *const FORMES[] = { "Saw", "Square", "Tri", "Sine", "Noise" };
 static const char *const FILTRES[] = { "Low", "Band", "High" };
@@ -35,9 +37,20 @@ static const char *const ZONES[] = { "1", "2", "3", "4", "6", "8" };
 static const char *const TETES[] = { "0.5 s", "1.0 s", "2.0 s", "4.0 s" };
 static const char *const BOUCLES_S[] = { "1.0 s", "2.0 s", "4.0 s", "8.0 s" };
 static const char *const FREQS[] = { "16 k", "32 k" };
-static const char *const DUREES[] = { "2 s", "4 s", "8 s" };
+// LENGTH : les trois premières sur la DS, les six sur une machine forte (reglage_max).
+static const char *const DUREES[] = { "2 s", "4 s", "8 s", "15 s", "30 s", "60 s" };
 static const char *const DEPARTS[] = { "Hold", "Sound" };
 static const char *const GAINS[] = { "Low", "Mid", "High", "Max" };
+// Le sampler. Les choix du nuage sont dans l'ordre des octets du bloc (grain.h).
+static const char *const LECTURES[] = { "Straight", "Grains", "Table" };
+static const char *const GRAINS[] = { "Bell", "Tri", "Perc", "Reverse" };
+static const char *const INTERVALLES[] = { "Off", "Oct up", "Oct down", "Fifth", "Fourth", "Both oct" };
+static const char *const DIVISIONS[] = { "Free", "1/4", "1/8", "1/8 T", "1/16", "1/16 T", "1/32" };
+static const char *const NUAGES[] = { "Per note", "One" };
+static const char *const EPAISSEURS[] = { "16", "48", "100", "200" };
+static const char *const TRANCHES[] = { "Off", "Hits", "Equal" };
+static const char *const DISPOSITIONS[] = { "Pitch", "Kit" };
+static const char *const MESURES[] = { "1 bar", "2 bars", "4 bars", "8 bars" };
 
 #define PLEINE JAUGE_PLEINE
 #define MILIEU JAUGE_MILIEU
@@ -52,7 +65,13 @@ static const char *const GAINS[] = { "Low", "Mid", "High", "Max" };
 #define LOI(nom, titre, min, max, depart, loi, ...) \
     { nom, titre, min, max, depart, 0, PLEINE, loi, "", NULL, { __VA_ARGS__ } }
 #define ENVELOPPE "1 ms to 10 s", "Squares: attack, decay", "and sustain, release."
+#define SAUTS "Some grains jump: an", "octave, a fifth or", "a fourth."
+#define TAILLE "5 to 500 ms", "How long each grain", "lasts."
+#define DENSITE "1 to 100 a second", "How many grains start.", ""
 #define SAMPLE "On: the sound goes out", "as a sample."
+
+// La plus longue prise que la table sache dire : 60 s, en centièmes.
+#define REC_CENTIEMES 6000
 
 const reglage_t REGLAGES[NB_REGLAGES] =
 {
@@ -110,16 +129,17 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     [P_JEU] = CHOIX("PLAY", "PLAY MODE", JEUX, 0, "Poly: chords.", "Mono: one note, retrig.", "Legato: tied notes."),
 
     // SYNTH · REC : la prise comme source (les temps en centièmes de seconde)
-    [R_REC_START] = LOI("START", "TAKE START", 0, 800, 0, TX_CENTIEMES, "Where the take begins.",
+    // (dans la table, jusqu'à la plus longue prise d'une machine forte ; reglage_max dit celle de la machine)
+    [R_REC_START] = LOI("START", "TAKE START", 0, REC_CENTIEMES, 0, TX_CENTIEMES, "Where the take begins.",
                         "Drag the left square.", ""),
-    [R_REC_END] = LOI("END", "TAKE END", 0, 800, 800, TX_CENTIEMES, "Where the take ends.", "Drag the right square.", ""),
+    [R_REC_END] = LOI("END", "TAKE END", 0, REC_CENTIEMES, 800, TX_CENTIEMES, "Where the take ends.", "Drag the right square.", ""),
     [R_REC_ROOT] = LOI("ROOT", "ROOT NOTE", 24, 96, 69, TX_NOTE, "The note the take was", "sung at. The Lab",
                        "proposes it."),
     [R_REC_FINE] = SIGNE("FINE", "ROOT FINE", -50, 50, 0, 0, "c", "–50 to +50 cents", "Tunes the take.", ""),
     [R_REC_REVERSE] = CHOIX("REVERSE", NULL, OFF_ON, 0, "Plays the take", "backwards.", ""),
     [R_REC_LOOP] = CHOIX("LOOP", "TAKE LOOP", BOUCLES, 1, "Off: the take ends.", "On: it loops forward.",
                          "Ping: there and back."),
-    [R_REC_LOOP_AT] = LOI("LOOP AT", NULL, 0, 800, 0, TX_CENTIEMES, "The end fades into", "this point over XFADE:",
+    [R_REC_LOOP_AT] = LOI("LOOP AT", NULL, 0, REC_CENTIEMES, 0, TX_CENTIEMES, "The end fades into", "this point over XFADE:",
                           "no click at the seam."),
     [R_REC_XFADE] = NOMBRE("XFADE", "CROSSFADE", 0, 500, 40, "ms", "0 to 500 ms", "How long the end fades",
                            "into the loop point."),
@@ -202,11 +222,83 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     [R_EXPORT_STEREO] = CHOIX("STEREO", NULL, OFF_ON, 0, "On: twice the size.", "", ""),
     [R_EXPORT_RATE] = CHOIX("RATE", NULL, FREQS, 0, "16 k: half the size.", "32 k: all the highs.", ""),
 
+    // PUSH · GRAIN (E15) : ce que joue le Lab passe par un nuage de grains
+    [R_GRAIN_ON] = CHOIX("GRAIN", NULL, OFF_ON, 0, "A cloud of grains.", SAMPLE),
+    [R_GRAIN_SIZE] = NOMBRE("SIZE", "GRAIN SIZE", 0, 127, 64, "", TAILLE),
+    [R_GRAIN_DENSITY] = NOMBRE("DENSITY", "GRAIN DENSITY", 0, 127, 64, "", "3 to 300 a second", "How many grains start.", ""),
+    [R_GRAIN_SPRAY] = NOMBRE("SPRAY", "GRAIN SPRAY", 0, 127, 20, "", "0 to 127", "Each grain starts a", "little elsewhere."),
+    [R_GRAIN_INTERVAL] = CHOIX("INTERVAL", "GRAIN INTERVAL", INTERVALLES, 0, SAUTS),
+    [R_GRAIN_WIDTH] = NOMBRE("WIDTH", "GRAIN WIDTH", 0, 100, 60, "", "0 to 100", "0: all in the middle.",
+                             "100: from left to right."),
+    [R_GRAIN_FREEZE] = CHOIX("FREEZE", "GRAIN FREEZE", OFF_ON, 0, "On: the cloud keeps", "what it holds.", ""),
+    [R_GRAIN_FEEDBACK] = NOMBRE("FEEDBACK", "GRAIN FEEDBACK", 0, 100, 0, "", "0 to 100", "The cloud feeds", "itself again."),
+    [R_GRAIN_MIX] = NOMBRE("MIX", "GRAIN MIX", 0, 100, 50, "", "0 to 100", "0: dry. 100: only the", "cloud."),
+
+    // SYNTH · REC › GRAIN (E16) : le nuage de la prise, octet par octet du bloc
+    [R_CLOUD_MODE] = CHOIX("MODE", "TAKE PLAYBACK", LECTURES, CLOUD_STRAIGHT, "Straight: as recorded.", "Grains: a cloud.",
+                           "Table: one cycle held."),
+    // Les départs du nuage sont ceux du moteur (grain_defaut de source/coeur/grain.c) :
+    // l'essai des accroches les compare un à un.
+    [R_CLOUD_SIZE] = NOMBRE("SIZE", "GRAIN SIZE", 0, 127, 83, "", TAILLE),
+    [R_CLOUD_DENSITY] = NOMBRE("DENSITY", "GRAIN DENSITY", 0, 127, 93, "", DENSITE),
+    [R_CLOUD_POSITION] = NOMBRE("POSITION", NULL, 0, 127, 0, "", "Where grains start,", "inside the window.",
+                                "Table: which cycle."),
+    [R_CLOUD_SPEED] = { "SPEED", "HEAD SPEED", 0, 200, 150, 100, MILIEU, TX_VITESSE, "%", NULL,
+                        { "–200 to +200 %", "0: the head stands.", "+100: as recorded." } },
+    [R_CLOUD_FREEZE] = CHOIX("FREEZE", NULL, OFF_ON, 0, "On: the head stops", "where it is.", ""),
+    [R_CLOUD_SPRAY_POS] = NOMBRE("SPRAY", "SPRAY · POSITION", 0, 127, 0, "", "0 to 127", "Each grain starts a",
+                                 "little elsewhere."),
+    [R_CLOUD_SPRAY_PITCH] = NOMBRE("S PITCH", "SPRAY · PITCH", 0, 127, 0, "", "0 to 127", "Each grain a little",
+                                   "higher or lower."),
+    [R_CLOUD_SPRAY_PAN] = NOMBRE("S PAN", "SPRAY · PAN", 0, 127, 0, "", "0 to 127", "Each grain on its", "own side."),
+    [R_CLOUD_SPRAY_LEVEL] = NOMBRE("S LEVEL", "SPRAY · LEVEL", 0, 127, 0, "", "0 to 127", "Each grain at its",
+                                   "own level."),
+    [R_CLOUD_SHAPE] = CHOIX("SHAPE", "GRAIN SHAPE", GRAINS, 0, "Bell, Tri, Perc or", "Reverse: how a grain", "fades in and out."),
+    [R_CLOUD_WINDOW_FROM] = NOMBRE("WIN FROM", "WINDOW · FROM", 0, 127, 0, "", "0 to 127", "The cloud stays",
+                                   "inside the window."),
+    [R_CLOUD_WINDOW_TO] = NOMBRE("WIN TO", "WINDOW · TO", 0, 127, 127, "", "0 to 127", "The cloud stays",
+                                 "inside the window."),
+    [R_CLOUD_INTERVAL] = CHOIX("INTERVAL", "GRAIN INTERVAL", INTERVALLES, 0, SAUTS),
+    [R_CLOUD_INT_PART] = NOMBRE("INT PART", "INTERVAL · PART", 0, 100, 50, "%", "0 to 100 %", "How many grains", "jump."),
+    [R_CLOUD_REVERSE] = NOMBRE("REVERSE", "GRAINS REVERSED", 0, 100, 0, "%", "0 to 100 %", "How many grains",
+                               "play backwards."),
+    [R_CLOUD_SYNC] = CHOIX("SYNC", "GRAIN SYNC", DIVISIONS, 0, "Free, or grains on a", "division of the beat.", ""),
+    [R_CLOUD_LFO_POS] = SIGNE("LFO POS", "LFO TO POSITION", 0, 127, 64, 64, "", "–64 to +63", "The LFO moves where",
+                              "grains start."),
+    [R_CLOUD_LFO_SIZE] = SIGNE("LFO SIZE", "LFO TO SIZE", 0, 127, 64, 64, "", "–64 to +63", "The LFO moves the",
+                               "grain size."),
+    [R_CLOUD_ENV_POS] = SIGNE("ENV POS", "ENV TO POSITION", 0, 127, 64, 64, "", "–64 to +63", "The filter envelope",
+                              "moves the position."),
+    [R_CLOUD_VEL_POS] = SIGNE("VEL POS", "VELOCITY TO POSITION", 0, 127, 64, 64, "", "–64 to +63", "Hard notes start",
+                              "further in."),
+    [R_CLOUD_CLOUDS] = CHOIX("CLOUDS", NULL, NUAGES, 0, "Per note: each note", "has its cloud.", "One: all share it."),
+    [R_CLOUD_THICK] = { "THICK", "THICKNESS", 0, 3, 0, 0, CRANS, TX_TOURS, "grains", EPAISSEURS,
+                        { "16, 48, 100 or 200", "grains at once, at", "most." } },
+    [R_CLOUD_BLEND] = NOMBRE("BLEND", "SECOND SOUND", 0, 127, 0, "", "0 to 127", "How many grains come",
+                             "from the second sound."),
+    [R_CLOUD_FOLLOW] = CHOIX("FOLLOW", "FOLLOW TEMPO", OFF_ON, 0, "On: the head follows", "the tempo of the", "project."),
+
+    // SYNTH · REC › SLICE, TAKES (E23)
+    [R_SLICE_MODE] = CHOIX("SLICES", NULL, TRANCHES, SLICE_OFF, "Hits: cut at each hit.", "Equal: even parts.",
+                           "Each slice: one note."),
+    [R_SLICE_COUNT] = NOMBRE("COUNT", "SLICE COUNT", 2, 16, 8, "slices", "2 to 16", "How many slices.", ""),
+    [R_TAKES_LAYOUT] = CHOIX("LAYOUT", "TAKES LAYOUT", DISPOSITIONS, TAKES_PITCH, "Pitch: takes sorted", "by note, transposed.",
+                             "Kit: one take a key."),
+
     // RECORD : le micro
     [R_MICRO_LENGTH] = CHOIX("LENGTH", "TAKE LENGTH", DUREES, 1, "2, 4 or 8 s at most.", "", ""),
     [R_MICRO_START] = CHOIX("START", "RECORD START", DEPARTS, MICRO_HOLD, "Hold: while you hold.",
                             "Sound: at the first", "sound, hands free."),
     [R_MICRO_GAIN] = CHOIX("GAIN", "MIC GAIN", GAINS, 1, "The four gains of the", "DS microphone.", ""),
+
+    // SYNTH · REC › TOOLS (E17), EXPORT › CLOUD (E24) : ce qu'un outil fera de la prise
+    [R_TOOL_STRETCH] = NOMBRE("STRETCH", "TIME STRETCH", 50, 200, 100, "%", "50 to 200 %", "Longer or shorter,",
+                              "at the same pitch."),
+    [R_TOOL_PITCH] = SIGNE("PITCH", "PITCH SHIFT", -12, 12, 0, 0, "", "–12 to +12 semitones", "Higher or lower,",
+                           "at the same length."),
+    [R_TOOL_BARS] = CHOIX("BARS", "FIT TO TEMPO", MESURES, 0, "The loop stretched to", "whole bars at the", "tempo of PLAY."),
+    [R_TOOL_CLEAN] = NOMBRE("CLEAN", "CLEAN AMOUNT", 0, 100, 50, "", "0 to 100", "How much hiss and", "rumble comes off."),
+    [R_TOOL_SMEAR] = NOMBRE("SMEAR", "SMEAR LENGTH", 10, 100, 20, "x", "10 to 100 times", "The take stretched", "into a still pad."),
 };
 
 // Les lois : de 0 à 100, en progression géométrique.
@@ -256,7 +348,35 @@ int loi_tours(int v) { return T_SIX[borner(v, 0, 5)]; }
 int loi_zones(int v) { return T_SIX[borner(v, 0, 5)]; }
 int loi_tete_ms(int v) { return 500 << borner(v, 0, 3); }
 int loi_boucle_ms(int v) { return 1000 << borner(v, 0, 3); }
-int loi_micro_s(int v) { return 2 << borner(v, 0, 2); }
+static const uint8_t T_MICRO_S[6] = { 2, 4, 8, 15, 30, 60 };
+int loi_micro_s(int v) { return T_MICRO_S[borner(v, 0, 5)]; }
+int loi_epais(int v) { return (int)(const int[]){ 16, 48, 100, 200 }[borner(v, 0, 3)]; }
+int loi_mesures(int v) { return 1 << borner(v, 0, 3); }
+
+// Les bornes de la table que la machine resserre : la plus longue prise (8 s
+// sur la DS), et donc ses temps.
+int reglage_max(int id)
+{
+    switch (id)
+    {
+        case R_REC_START:
+        case R_REC_END:
+        case R_REC_LOOP_AT:
+        {
+            int cs = (int)prise_secondes_max() * 100;
+            return cs < REGLAGES[id].max ? cs : REGLAGES[id].max;
+        }
+        case R_MICRO_LENGTH:
+        {
+            int v = REGLAGES[id].max;
+            while (v > 0 && (uint32_t)loi_micro_s(v) > prise_secondes_max())
+                v--;
+            return v;
+        }
+        default:
+            return REGLAGES[id].max;
+    }
+}
 
 const char *reglage_titre(int id)
 {
@@ -298,6 +418,10 @@ int reglage_module(int id)
         return MODULE_SPACE;
     if (id <= R_TONE_LEVEL)
         return MODULE_TONE;
+    if (id >= R_GRAIN_ON && id <= R_GRAIN_MIX)
+        return MODULE_GRAIN;
+    if (reglage_de_rec(id))
+        return MODULE_OSC;
     return MODULE_AUCUN;
 }
 
@@ -422,6 +546,10 @@ void reglage_texte(int id, int v, char val[TEXTE_VALEUR], char unite[TEXTE_UNITE
             decimales(val, loi_chorus_chz(v), 100);
             strcpy(unite, "Hz");
             break;
+        case TX_VITESSE:
+            signe(val, (v - r->centre) * 2);
+            strcpy(unite, r->unite);
+            break;
         default:
             if (id == R_PLAY_LENGTH && v == r->max)
             {
@@ -441,7 +569,7 @@ void reglage_texte_case(int id, int v, char buf[TEXTE_CASE])
     // Dans une case, les centièmes s'abrègent (« +8 c ») ; un nombre de voix
     // de la pile et un tempo se lisent sans unité.
     const char *u = !strcmp(unite, "cents") ? "c" : unite;
-    if (id == R_STACK_VOICES || id == R_PLAY_TEMPO)
+    if (id == R_STACK_VOICES || id == R_PLAY_TEMPO || id == R_CLOUD_THICK || id == R_SLICE_COUNT)
         u = "";
     if (u[0])
         snprintf(buf, TEXTE_CASE, "%s %s", val, u);

@@ -212,6 +212,91 @@ void synthe_bloc(int16_t *sortie);
 void synthe_muet(bool muet);
 bool synthe_est_muet(void);
 
+// Le grain : une piste à sample lue par un nuage (grain.h dit les octets de son
+// bloc, et leurs lois). Sur une machine forte seulement (MACHINE_FORTE) ; ailleurs
+// ces entrées existent, sans effet : le sample se lit d'un trait.
+// Sauf la table d'ondes (LECTURE_TABLE, pour un sample qui en est une : sample.h ;
+// tout autre s'y lit d'un trait), que la DS joue aussi. La voix relit sans fin un
+// cycle, à la hauteur de sa note d'après la racine de la première zone, mêlé au
+// suivant : G_PLACE dit lequel, du premier (0) au dernier (127) ; G_LFO_PLACE,
+// G_ENV_PLACE et G_VEL_PLACE le poussent comme la place d'un nuage, le doigt
+// (synthe_grain_geste) et la place d'une note (synthe_grain_place) l'emportent de même,
+// G_GEL le tient où il est. Il glisse vers sa place d'un quart de l'écart par bloc
+// (quelques millisecondes). Les autres octets n'y font rien, la fenêtre comprise.
+//
+// Le nuage remplace le lecteur, rien d'autre : le sub, le bruit, la saturation,
+// le filtre, les enveloppes, le LFO, le vibrato, la glisse, l'unisson (un nuage
+// par voix) et l'écho agissent dessus comme avant. Il ne finit pas de lui-même,
+// même sur un son sans boucle : sa tête repart du début de sa fenêtre. Départ
+// (P_MIX) ne lui dit rien : c'est G_PLACE.
+//
+// Le nuage d'une piste, GRAIN_OCTETS octets, copiés et bornés ; NULL : des zéros,
+// la lecture d'un trait. À changer autant qu'on veut sous des notes tenues : les
+// grains à naître le suivent, sans clic. (Passer d'un trait aux grains, ou d'un
+// nuage par note à un seul, fait repartir la lecture, raccordée.)
+void synthe_grain(int piste, const uint8_t *bloc);
+// Par-dessus, sans toucher au bloc, tant que c'est là : la place (0 à 127, sans
+// l'avance de la tête ni rien de ce qui la pousse), la taille, le gel ; −1 : celui
+// du bloc. Trois −1 : plus rien, la tête reprend d'où elle était.
+void synthe_grain_geste(int piste, int place, int taille, int gel);
+// La place d'où partent les notes à venir de cette piste ; −1 : celle du bloc. Une
+// note garde la sienne jusqu'à sa fin. (Un nuage pour toute la piste : une note
+// qui a une place y ramène la tête, pour toutes.)
+void synthe_grain_place(int piste, int place);
+// Le tempo du projet, pour G_TEMPO et G_SUIVRE : les trames d'un pas (une double
+// croche) ; 0 : 120 à la noire. Il peut changer à chaque pas (le swing).
+void synthe_grain_tempo(int trames_par_pas);
+// Un pas commence : le « rang » de la mesure (0 : le premier temps), à cette trame
+// du prochain bloc. Les divisions de G_TEMPO tombent dessus ; sans cet appel, elles
+// courent toutes seules, au tempo.
+void synthe_grain_pas(int rang, int trame);
+// Ce que dure le son d'une piste à sa vitesse, pour G_SUIVRE : « trames » trames du
+// son qui sort pour « pas » doubles croches (sa boucle, d'après son tempo). 0 : on
+// ne sait pas, G_SUIVRE n'y fait rien.
+void synthe_grain_boucle(int piste, uint32_t trames, int pas);
+// Le hasard des nuages repart d'ici, ceux qui sonnent compris : la même graine et
+// les mêmes notes donnent les mêmes échantillons. (synthe_init le fait aussi.)
+void synthe_grain_graine(uint32_t graine);
+// Pour l'écran : la tête du dernier nuage de la piste, dans sa fenêtre, de 0 à
+// 65 535 (−1 : aucun ne sonne), et les grains de toute la piste. En table d'ondes : la
+// place dans la table, et 0 grain.
+int synthe_grain_tete(int piste, int *grains);
+
+// Le sens d'un sample lu d'un trait : 0 à l'endroit ; 1 à l'envers, de sa dernière
+// trame à la première ; 2 un pas sur deux, le sens change à chaque note de la piste
+// (la première à l'endroit, et de nouveau après synthe_relacher_tout ou
+// synthe_silence ; celles d'un même bloc, un accord, vont ensemble ; une note liée
+// garde le sien). Avec une boucle, l'envers part de sa fin et y tourne : la tête ne
+// s'entend pas, et Départ (P_MIX) n'y dit rien. Pris à la note : celles qui sonnent
+// gardent leur sens, et le redire ne change rien. Un nuage (G_ENVERS) et une table ne
+// l'écoutent pas. La DS comprise.
+void synthe_envers(int piste, int mode);
+
+// Le bégaiement : les « trames » dernières trames sorties se répètent, tout de suite et
+// jusqu'à 0, sans clic (4 ms de fondu à l'entrée, à chaque couture et à la sortie) ; le
+// synthé continue dessous, et se retrouve à sa place. Redit avec moins de trames, la même
+// boucle se raccourcit en gardant son début ; avec le même nombre, rien ne change. De 512
+// à 16 256 trames. Le clic d'horloge ne bégaie pas. Sur une machine forte seulement, hors
+// du Lab ; ailleurs, sans effet.
+void synthe_begayer(int trames);
+
+// L'étouffement : une frappe coupe, à sa trame et en 4 ms, les fûts du même groupe ;
+// 0 : aucun. La DS comprise.
+void synthe_etouffe(int fut, int groupe);
+// L'écho en grains : quatre octets (EG_… de projet.h) ; des zéros (ou NULL) : l'écho
+// d'avant, à l'échantillon. Ses répétitions repassent par un nuage qui lit son tampon.
+// Sur une machine forte seulement, hors du Lab ; ailleurs, sans effet.
+void synthe_echo_grain(const uint8_t *reglages);
+#if SAMPLES
+// Le second sample d'une piste, où son nuage prend une part de ses grains
+// (G_MELANGE) : la zone de la note, à sa hauteur. Les mêmes règles que
+// synthe_sample : le synthé garde sa copie de « sample », pas des échantillons,
+// et ne lit plus ceux d'avant au retour. Hors d'un nuage, il ne s'entend pas. Rend
+// faux pour un sample illisible (il n'y en a alors plus).
+bool synthe_sample2(int piste, const sample_t *sample);
+bool synthe_fut_sample(int fut, const sample_t *sample);    // E13 : un sample à la place du modèle d'un fût ; NULL : son modèle
+#endif
+
 #if LABO
 // TakoTakt Lab (labo/) : ce que lui seul demande au synthé. TakoTakt DS se
 // compile sans LABO, et n'en a rien.

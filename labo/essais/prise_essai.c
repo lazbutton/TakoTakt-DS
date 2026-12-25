@@ -8,14 +8,14 @@
 
 const prise_t *essai_prendre(faux_son_t son, depart_t depart)
 {
-    static int16_t pcm[PRISE_TRAMES_MAX];
+    static int16_t pcm[2 * PRISE_TRAMES_MAX];
     static prise_t p;
     labo_muet(true);
     faux_micro_son(son);
     micro_ouvrir();
     for (int i = 0; i < 60; i++)
         micro_avancer();
-    micro_prendre(pcm, 4 * PRISE_FREQ, depart);
+    micro_prendre(pcm, 4 * prise_freq(), depart);
     for (int i = 0; i < 150; i++)
         micro_avancer();
     micro_arreter();

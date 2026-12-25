@@ -155,10 +155,13 @@ static void main_fermer(fichier_t *f)
     poser32(f->o + 60, envoi_crc(f->o, 60));
 }
 
+// La version 2 dès qu'il y a plus de huit zones (ou celle qu'un essai veut).
+static int main_version;
+
 static void main_entete(fichier_t *f, const char *nom, const fson_sample_t *s, uint32_t poids)
 {
     suite(f, "TSON", 4);
-    nombre(f, 1, 2);
+    nombre(f, main_version ? main_version : (s && s->nb_zones > 8 ? 2 : 1), 2);
     nombre(f, 0, 2);
     nombre(f, 0, 4);        // la taille : main_fermer
     char n[24] = { 0 };
@@ -205,13 +208,43 @@ static fichier_t main_fichier(const fson_son_t *s)
         poids += (s->sample->zones[i].tete + s->sample->zones[i].boucle) * s->sample->canaux * 2;
     main_entete(&f, s->nom, s->sample, poids);
     main_morceau(&f, "PATC", s->patch->p, 40);
+    if (s->etiquette)
+    {
+        fichier_t c = fichier(0);
+        octet(&c, s->etiquette->favori);
+        nombre(&c, 0, 3);
+        suite(&c, s->etiquette->texte, 12);
+        main_morceau(&f, "ETIQ", c.o, c.n);
+        jeter(&c);
+    }
     if (s->sample)
     {
         main_champs(&f, s->sample, 0);
+        if (s->table)
+        {
+            fichier_t c = fichier(0);
+            nombre(&c, s->table->cycle, 2);
+            nombre(&c, s->table->nb_cycles, 2);
+            nombre(&c, 0, 4);
+            main_morceau(&f, "TABL", c.o, c.n);
+            jeter(&c);
+        }
+        if (s->grain)
+            main_morceau(&f, "GRAI", s->grain, 32);
+        if (s->tempo)
+        {
+            fichier_t c = fichier(0);
+            nombre(&c, s->tempo->milli_bpm, 4);
+            nombre(&c, s->tempo->temps, 2);
+            nombre(&c, 0, 2);
+            main_morceau(&f, "TEMP", c.o, c.n);
+            jeter(&c);
+        }
         for (int i = 0; i < s->sample->nb_zones; i++)
         {
-            char e[8];
-            snprintf(e, sizeof(e), "ZON%d", i + 1);
+            // « ZON1 » à « ZON9 », puis « ZONA » à « ZONG »
+            char e[8] = "ZON?";
+            e[3] = "123456789ABCDEFG"[i];
             const fson_zone_t *z = &s->sample->zones[i];
             main_morceau(&f, e, s->zones[i], (z->tete + z->boucle) * s->sample->canaux * 2);
         }
@@ -220,6 +253,19 @@ static fichier_t main_fichier(const fson_son_t *s)
         main_morceau(&f, "LABO", s->recette, s->recette_octets);
     if (s->prise_trames)
         main_morceau(&f, "PRIS", s->prise, s->prise_trames * 2);
+    for (int i = 0; i < 16; i++)
+        if (s->prises[i].trames)
+        {
+            char e[8];
+            snprintf(e, sizeof(e), "PR%02d", i + 1);
+            fichier_t c = fichier(0);
+            nombre(&c, s->prises[i].frequence, 2);
+            nombre(&c, 0, 2);
+            nombre(&c, s->prises[i].trames, 4);
+            suite(&c, s->prises_ech[i], s->prises[i].trames * 2);
+            main_morceau(&f, e, c.o, c.n);
+            jeter(&c);
+        }
     main_fermer(&f);
     return f;
 }
@@ -231,10 +277,18 @@ typedef struct
     char nom[NOM_MAX];
     patch_t patch;
     fson_sample_t sample;
+    uint8_t grain[GRAIN_OCTETS];
+    fson_tempo_t tempo;
+    fson_etiquette_t etiquette;
+    fson_table_t table;
     fson_son_t son;
 } modele_t;
 
-enum { AVEC_SAMPLE = 1, AVEC_RECETTE = 2, AVEC_PRISE = 4, AVEC_TOUT = 7 };
+// Le sampler : un nuage, un tempo et une table ne vont qu'avec un sample (sans
+// lui, le modèle les laisse) ; une table, que si la première zone en tient une.
+enum { AVEC_SAMPLE = 1, AVEC_RECETTE = 2, AVEC_PRISE = 4, AVEC_TOUT = 7,
+       AVEC_GRAIN = 8, AVEC_TEMPO = 16, AVEC_ETIQ = 32, AVEC_TABLE = 64, AVEC_PRISES = 128,
+       AVEC_SAMPLER = 248, AVEC_VRAIMENT_TOUT = 255, NB_AVEC = 256 };
 
 static void *bloc_au_hasard(uint32_t n)
 {
@@ -262,7 +316,7 @@ static modele_t *modele(int avec, int nb_zones, uint32_t trames_max)
         int derniere = -1;
         for (int i = 0; i < nb_zones; i++)
         {
-            derniere += 1 + (int)hasard(15);
+            derniere += 1 + (int)hasard(nb_zones > 8 ? 7 : 15);     // seize zones tiennent sous la note 127
             s->zones[i] = (fson_zone_t){ .racine = (uint8_t)hasard(128), .centiemes = (int8_t)((int)hasard(201) - 100),
                                          .derniere = (uint8_t)derniere, .tete = hasard(trames_max),
                                          .boucle = hasard(3) ? hasard(trames_max) : 0 };
@@ -282,11 +336,49 @@ static modele_t *modele(int avec, int nb_zones, uint32_t trames_max)
         m->son.prise_trames = 1 + hasard(trames_max);
         m->son.prise = bloc_au_hasard(m->son.prise_trames * 2);
     }
+    if ((avec & AVEC_GRAIN) && m->son.sample)
+    {
+        for (int i = 0; i < GRAIN_OCTETS; i++)
+            m->grain[i] = (uint8_t)hasard(256);
+        grain_octets_borner(m->grain);
+        m->son.grain = m->grain;
+    }
+    if ((avec & AVEC_TEMPO) && m->son.sample)
+    {
+        m->tempo = (fson_tempo_t){ .milli_bpm = FSON_TEMPO_MIN + hasard(FSON_TEMPO_MAX - FSON_TEMPO_MIN + 1),
+                                   .temps = (uint16_t)(1 + hasard(FSON_TEMPS_MAX)) };
+        m->son.tempo = &m->tempo;
+    }
+    if (avec & AVEC_ETIQ)
+    {
+        static const char *const ETIQUETTES[] = { "", "Kick", "Texture", "Voix d'été", "Percussion!" };
+        fson_etiquette_regler(&m->etiquette, (uint8_t)hasard(2), ETIQUETTES[hasard(sizeof(ETIQUETTES) / sizeof(ETIQUETTES[0]))]);
+        m->son.etiquette = &m->etiquette;
+    }
+    uint32_t premiere = m->son.sample ? m->sample.zones[0].tete + m->sample.zones[0].boucle : 0;
+    if ((avec & AVEC_TABLE) && premiere >= FSON_CYCLE_MIN)
+    {
+        m->table.cycle = (uint16_t)(FSON_CYCLE_MIN + hasard(premiere - FSON_CYCLE_MIN + 1 < 300 ? premiere - FSON_CYCLE_MIN + 1 : 300));
+        m->table.nb_cycles = (uint16_t)(1 + hasard(premiere / m->table.cycle < 256 ? premiere / m->table.cycle : 256));
+        m->son.table = &m->table;
+    }
+    if (avec & AVEC_PRISES)
+        for (int k = 1 + (int)hasard(3); k; k--)
+        {
+            int i = (int)hasard(FSON_PRISES_MAX);
+            if (m->son.prises[i].trames)
+                continue;
+            m->son.prises[i] = (fson_prise_t){ .frequence = hasard(2) ? FSON_FREQ_BASSE : FSON_FREQ_HAUTE,
+                                               .trames = 1 + hasard(trames_max) };
+            m->son.prises_ech[i] = bloc_au_hasard(m->son.prises[i].trames * 2);
+        }
     return m;
 }
 
 static void jeter_modele(modele_t *m)
 {
+    for (int i = 0; i < FSON_PRISES_MAX; i++)
+        free((void *)m->son.prises_ech[i]);
     for (int i = 0; i < FSON_ZONES_MAX; i++)
         free((void *)m->son.zones[i]);
     free((void *)m->son.recette);
@@ -338,8 +430,14 @@ static fson_etat_t relire(fichier_t *f, const modele_t *m, bool *faux)
         // Refusé : plus rien ne se lit.
         patch_t p;
         int16_t t[1];
+        uint8_t g[GRAIN_OCTETS];
+        fson_etiquette_t eq;
         if (fson_lire_patch(&l, &p) != FSON_ABSENT || fson_lire_zone(&l, 0, t, 2) != FSON_ABSENT
-            || fson_verifier(&l, t, 2) != FSON_ABSENT || l.sample.nb_zones || l.recette_octets || l.prise_trames)
+            || fson_verifier(&l, t, 2) != FSON_ABSENT || l.sample.nb_zones || l.recette_octets || l.prise_trames
+            || fson_lire_grain(&l, g) != FSON_ABSENT
+            || fson_lire_etiquette(&l, &eq) != FSON_ABSENT || fson_lire_prise_n(&l, 0, t, 1) != FSON_ABSENT
+            || fson_recopier(&l, NULL, NULL, ecrire, f, t, 2) != FSON_ABSENT || fson_etiquette_ou(&l)
+            || l.grain || l.tempo.milli_bpm || l.etiquette || l.table.cycle || l.prises[0].trames)
             *faux = true;
         return premier != FSON_OK ? premier : etat;
     }
@@ -403,6 +501,64 @@ static fson_etat_t relire(fichier_t *f, const modele_t *m, bool *faux)
             premier = etat;
         free(t);
     }
+    // Le sampler : le nuage, le tempo, l'étiquette, la table, les prises.
+    {
+        static const uint8_t RIEN[GRAIN_OCTETS];
+        uint8_t g[GRAIN_OCTETS];
+        fson_etiquette_t eq;
+        if (m && (l.grain != (m->son.grain != NULL) || l.tempo.milli_bpm != m->tempo.milli_bpm
+                  || l.tempo.temps != m->tempo.temps || l.etiquette != (m->son.etiquette != NULL)
+                  || l.table.cycle != m->table.cycle || l.table.nb_cycles != m->table.nb_cycles))
+            *faux = true;
+        if (l.tempo.milli_bpm && (l.tempo.milli_bpm < FSON_TEMPO_MIN || l.tempo.milli_bpm > FSON_TEMPO_MAX || !l.tempo.temps))
+            *faux = true;       // un tempo hors de ses bornes
+        if (l.table.cycle && (uint64_t)l.table.cycle * l.table.nb_cycles > (uint64_t)l.sample.zones[0].tete + l.sample.zones[0].boucle)
+            *faux = true;       // une table plus grande que sa zone
+        etat = fson_lire_grain(&l, g);
+        if (etat != (l.grain ? etat : FSON_ABSENT) || (etat == FSON_OK && m && memcmp(g, m->grain, sizeof(g)))
+            || (etat != FSON_OK && memcmp(g, RIEN, sizeof(g))))
+            *faux = true;
+        if (premier == FSON_OK && l.grain)
+            premier = etat;
+        etat = fson_lire_etiquette(&l, &eq);
+        if (etat != (l.etiquette ? etat : FSON_ABSENT) || (etat == FSON_OK && m && memcmp(&eq, &m->etiquette, sizeof(eq)))
+            || (etat != FSON_OK && (eq.favori || eq.texte[0])))
+            *faux = true;
+        if (premier == FSON_OK && l.etiquette)
+            premier = etat;
+        for (int i = 0; i < FSON_PRISES_MAX; i++)
+        {
+            if (m && (l.prises[i].trames != m->son.prises[i].trames
+                      || (l.prises[i].trames && l.prises[i].frequence != m->son.prises[i].frequence)))
+                *faux = true;
+            if (!l.prises[i].trames)
+            {
+                int16_t t[1];
+                if (fson_lire_prise_n(&l, i, t, 1) != FSON_ABSENT)
+                    *faux = true;
+                continue;
+            }
+            if (l.prises[i].trames > f->n)
+            {
+                *faux = true;   // une prise plus grande que son fichier
+                continue;
+            }
+            int16_t *t = malloc(l.prises[i].trames * 2);
+            memset(t, 0x55, l.prises[i].trames * 2);
+            etat = fson_lire_prise_n(&l, i, t, l.prises[i].trames);
+            if (etat == FSON_OK && m && memcmp(t, m->son.prises_ech[i], l.prises[i].trames * 2))
+                *faux = true;
+            for (uint32_t k = 0; etat != FSON_OK && k < l.prises[i].trames; k++)
+                if (t[k])
+                {
+                    *faux = true;
+                    break;
+                }
+            if (premier == FSON_OK)
+                premier = etat;
+            free(t);
+        }
+    }
     // La vérification entière voit au moins ce que voient les lectures.
     uint32_t n = 1 + hasard(700);
     uint8_t *tampon = malloc(n);
@@ -442,7 +598,7 @@ static void essai_format(void)
     jeter_modele(m);
     for (int k = 0; k < 400; k++)
     {
-        m = modele((int)hasard(8), 1 + (int)hasard(FSON_ZONES_MAX), 60);
+        m = modele((int)hasard(NB_AVEC), 1 + (int)hasard(FSON_ZONES_MAX), 60);
         fichier_t a = ecrit(m), b = main_fichier(&m->son);
         VERIFIER(a.n == b.n && !memcmp(a.o, b.o, a.n), "le fichier n'est pas celui du format (%u octets, %u)", a.n, b.n);
         VERIFIER(fson_taille(&m->son) == a.n, "taille annoncée %u, écrite %u", fson_taille(&m->son), a.n);
@@ -461,6 +617,8 @@ static void essai_aller_retour(void)
     {
         { 0, 0, 1 }, { AVEC_RECETTE, 0, 1 }, { AVEC_SAMPLE, 4, 3000 }, { AVEC_PRISE, 0, 131000 },
         { AVEC_TOUT, 4, 9000 }, { AVEC_TOUT, 8, 20000 }, { AVEC_TOUT, 1, 1 },
+        { AVEC_VRAIMENT_TOUT, 4, 9000 }, { AVEC_VRAIMENT_TOUT, 16, 6000 }, { AVEC_SAMPLE | AVEC_SAMPLER, 9, 300 },
+        { AVEC_ETIQ | AVEC_PRISES, 0, 70000 }, { AVEC_VRAIMENT_TOUT, 1, 9 },
     };
     for (int graines = 0; graines < 20; graines++)
         for (size_t c = 0; c < sizeof(CAS) / sizeof(CAS[0]); c++)
@@ -602,7 +760,8 @@ static void essai_abimes(void)
 {
     titre("chaque coupure, chaque octet abîmé");
     static const struct { int avec, zones; uint32_t trames; } CAS[] =
-        { { 0, 0, 1 }, { AVEC_SAMPLE, 4, 12 }, { AVEC_PRISE, 0, 30 }, { AVEC_TOUT, 4, 12 } };
+        { { 0, 0, 1 }, { AVEC_SAMPLE, 4, 12 }, { AVEC_PRISE, 0, 30 }, { AVEC_TOUT, 4, 12 },
+          { AVEC_VRAIMENT_TOUT, 3, 14 }, { AVEC_SAMPLE | AVEC_SAMPLER, 10, 12 }, { AVEC_ETIQ | AVEC_PRISES, 0, 9 } };
     for (size_t c = 0; c < sizeof(CAS) / sizeof(CAS[0]); c++)
     {
         modele_t *m = modele(CAS[c].avec, CAS[c].zones, CAS[c].trames);
@@ -636,7 +795,7 @@ static void essai_abimes(void)
     for (int k = 0; k < 20000; k++)
     {
         graine = 7919u * (uint32_t)k + 1;
-        modele_t *m = modele((int)hasard(8), 1 + (int)hasard(FSON_ZONES_MAX), 40);
+        modele_t *m = modele((int)hasard(NB_AVEC), 1 + (int)hasard(FSON_ZONES_MAX), 40);
         fichier_t f = ecrit(m), g = copie(&f);
         switch (hasard(4))
         {
@@ -716,6 +875,30 @@ static fson_etat_t menteur(const fson_sample_t *champs, const char *morceaux, ui
             main_morceau(&f, "PRIS", ZEROS, 11);
         else if (*c == '?')
             main_morceau(&f, "ZON9", ZEROS, 7);
+        else if (*c == 'g' || *c == 'h')
+            main_morceau(&f, "GRAI", ZEROS, *c == 'g' ? 32 : 31);
+        else if (*c == 't' || *c == 'u' || *c == 'v')
+        {
+            // 120 battements par minute, quatre temps ; un tempo nul ; un octet de trop
+            static const uint8_t TEMPO[9] = { 0xC0, 0xD4, 0x01, 0x00, 4, 0, 0, 0, 0 };
+            main_morceau(&f, "TEMP", *c == 'u' ? ZEROS : TEMPO, *c == 'v' ? 9 : 8);
+        }
+        else if (*c == 'e' || *c == 'f')
+            main_morceau(&f, "ETIQ", "\1\0\0\0Kick\0\0\0\0\0\0\0\0", *c == 'e' ? 16 : 15);
+        else if (*c == 'w' || *c == 'x' || *c == 'y' || *c == 'z')
+        {
+            // Un cycle de 8 trames ; deux (plus que la première zone) ; un cycle de 7 trames ; aucun cycle
+            static const uint8_t TABLES[4][8] = { { 8, 0, 1, 0 }, { 8, 0, 2, 0 }, { 7, 0, 1, 0 }, { 8, 0, 0, 0 } };
+            main_morceau(&f, "TABL", TABLES[*c - 'w'], 8);
+        }
+        else if (*c == 'a' || *c == 'b' || *c == 'm' || *c == 'n' || *c == 'o' || *c == 'q')
+        {
+            // Deux trames à 16 364 Hz ; une trame de moins qu'annoncé ; à 22 050 Hz ; ailleurs que de 01 à 16
+            static const uint8_t PRISE[12] = { 0xEC, 0x3F, 0, 0, 2, 0, 0, 0, 1, 2, 3, 4 };
+            static const uint8_t AUTRE[12] = { 0x22, 0x56, 0, 0, 2, 0, 0, 0, 1, 2, 3, 4 };
+            main_morceau(&f, *c == 'n' ? "PR17" : (*c == 'o' ? "PR00" : (*c == 'q' ? "PR16" : "PR01")), *c == 'm' ? AUTRE : PRISE,
+                         *c == 'b' ? 10 : 12);
+        }
         else
         {
             e[3] = *c;
@@ -744,6 +927,21 @@ static void essai_menteurs(void)
         VERIFIER(menteur(&bon, MORCEAUX[k], 32, 64) == FSON_ABIME, "les morceaux « %s » passent", MORCEAUX[k]);
     VERIFIER(menteur(NULL, "PS", 0, 0) == FSON_ABIME && menteur(NULL, "P1", 32, 0) == FSON_ABIME, "un patch avec un sample");
     VERIFIER(menteur(NULL, "P", 0, 64) == FSON_ABIME, "un patch qui pèse");
+
+    titre("le sampler : des morceaux faux sous un CRC juste");
+    // La première zone du témoin a 8 trames : une table d'un cycle de 8 y tient.
+    VERIFIER(menteur(&bon, "PS12gtewaq", 32, 64) == FSON_OK, "le témoin du sampler est refusé");
+    VERIFIER(menteur(&bon, "qawetgP2S1", 32, 64) == FSON_OK, "le sampler dans un autre ordre");
+    VERIFIER(menteur(NULL, "Pea", 0, 0) == FSON_OK, "un patch rangé, avec une prise");
+    VERIFIER(menteur(&bon, "PS12no", 32, 64) == FSON_OK, "« PR17 » et « PR00 » ne sont pas des inconnus");
+    static const char *const SAMPLER[] =
+        { "PS12h", "PS12u", "PS12v", "PS12f", "PS12x", "PS12y", "PS12z", "PS12b", "PS12m", "PS12gg", "PS12tt", "PS12ee",
+          "PS12ww", "PS12aa", "PS12qq" };
+    for (size_t k = 0; k < sizeof(SAMPLER) / sizeof(SAMPLER[0]); k++)
+        VERIFIER(menteur(&bon, SAMPLER[k], 32, 64) == FSON_ABIME, "les morceaux « %s » passent", SAMPLER[k]);
+    VERIFIER(menteur(NULL, "Pg", 0, 0) == FSON_ABIME && menteur(NULL, "Pt", 0, 0) == FSON_ABIME
+                 && menteur(NULL, "Pw", 0, 0) == FSON_ABIME, "un patch avec un nuage, un tempo ou une table");
+    VERIFIER(menteur(NULL, "Pf", 0, 0) == FSON_ABIME && menteur(NULL, "Pb", 0, 0) == FSON_ABIME, "un patch mal rangé");
     VERIFIER(menteur(&bon, "PS12", 28, 64) == FSON_ABIME && menteur(&bon, "PS12", 36, 64) == FSON_ABIME, "des zones d'une autre taille");
     VERIFIER(menteur(&bon, "PS12", 32, 60) == FSON_ABIME && menteur(&bon, "PS12", 32, 0) == FSON_ABIME, "un autre poids");
 #define FAUX(changement, quoi)                                                          \
@@ -802,12 +1000,34 @@ static void essai_menteurs(void)
         VERIFIER(lu.p[i] == PARAMS[i].max, "le réglage %d vaut %d", i, lu.p[i]);
     jeter(&f);
 
+    titre("un nuage hors de ses bornes y est remis, sa réserve à zéro");
+    {
+        uint8_t fou[GRAIN_OCTETS], lu_g[GRAIN_OCTETS], bornes[GRAIN_OCTETS];
+        memset(fou, 255, sizeof(fou));
+        memset(bornes, 255, sizeof(bornes));
+        grain_octets_borner(bornes);
+        int16_t trames[16] = { 0 };     // huit trames stéréo par zone
+        f = fichier(0);
+        main_entete(&f, "Nuage fou", &bon, 64);
+        main_morceau(&f, "PATC", p, 40);
+        main_champs(&f, &bon, 0);
+        main_morceau(&f, "GRAI", fou, 32);
+        main_morceau(&f, "ZON1", trames, 32);
+        main_morceau(&f, "ZON2", trames, 32);
+        main_fermer(&f);
+        VERIFIER(fson_ouvrir(&l, lire, &f, f.n) == FSON_OK && l.grain && fson_lire_grain(&l, lu_g) == FSON_OK
+                     && !memcmp(lu_g, bornes, sizeof(bornes)), "le nuage fou n'est pas remis dans ses bornes");
+        VERIFIER(bornes[0] == 2 && bornes[4] == 200 && bornes[13] == 5 && bornes[24] == 1 && bornes[25] == 0 && bornes[31] == 0,
+                 "les bornes d'un nuage : %d %d %d %d %d", bornes[0], bornes[4], bornes[13], bornes[24], bornes[25]);
+        jeter(&f);
+    }
+
     titre("20 000 menteurs au hasard");
     int passes = 0;
     for (int k = 0; k < 20000; k++)
     {
         graine = 104729u * (uint32_t)k + 3;
-        modele_t *m = modele((int)hasard(8), 1 + (int)hasard(FSON_ZONES_MAX), 24);
+        modele_t *m = modele((int)hasard(NB_AVEC), 1 + (int)hasard(FSON_ZONES_MAX), 24);
         f = ecrit(m);
         // Un à trois octets changés, puis tous les CRC refaits : ceux des
         // morceaux qu'on retrouve encore, tant que leur taille tient.
@@ -880,15 +1100,15 @@ static void essai_versions(void)
         f.o[4] = (uint8_t)v;
         f.o[5] = (uint8_t)(v >> 8);
         // Ce qu'une version à venir pourrait écrire là : la nôtre ne le lit pas.
-        if (v > 1)
+        if (v > FSON_VERSION)
             memset(f.o + 36, 0xEE, 24);
         poser32(f.o + 60, envoi_crc(f.o, 60));
-        fson_etat_t attendu = v == 0 ? FSON_ABIME : (v == 1 ? FSON_OK : FSON_A_VENIR);
+        fson_etat_t attendu = v == 0 ? FSON_ABIME : (v <= FSON_VERSION ? FSON_OK : FSON_A_VENIR);
         fson_entete_t e;
         fson_etat_t etat = fson_lire_entete(lire, &f, f.n, &e);
         VERIFIER(etat == attendu, "la version %d : %d", v, etat);
         VERIFIER(v == 0 ? !e.nom[0] : !strcmp(e.nom, m->nom) && e.octets == f.n, "le nom d'un son de la version %d : « %s »", v, e.nom);
-        VERIFIER(v < 2 || (!e.forme && !e.nb_zones && !e.poids), "des champs d'une version à venir");
+        VERIFIER(v <= FSON_VERSION || (!e.forme && !e.nb_zones && !e.poids), "des champs d'une version à venir");
         etat = etat_de(&f);
         VERIFIER(etat == attendu, "ouvrir la version %d : %d", v, etat);
         jeter(&f);
@@ -908,7 +1128,7 @@ static void essai_versions(void)
 static void essai_pannes(void)
 {
     titre("la carte qui lâche");
-    modele_t *m = modele(AVEC_TOUT, 4, 5000);
+    modele_t *m = modele(AVEC_VRAIMENT_TOUT, 4, 5000);
     fichier_t f = ecrit(m);
     bool faux = false;
     relire(&f, m, &faux);
@@ -967,7 +1187,7 @@ static void essai_refus(void)
     REFUSE(s.prise = NULL, "une prise sans trames");
     REFUSE(s.zones[1] = NULL, "une zone sans échantillons");
     REFUSE(c.nb_zones = 0, "un sample sans zone");
-    REFUSE(c.nb_zones = 9, "un sample de neuf zones");
+    REFUSE(c.nb_zones = 17, "un sample de dix-sept zones");
     REFUSE(c.canaux = 3, "un sample à trois canaux");
     REFUSE(c.frequence = 44100, "un sample à 44 100 Hz");
     REFUSE(c.zones[2].derniere = c.zones[1].derniere, "deux zones jusqu'à la même note");
@@ -975,12 +1195,380 @@ static void essai_refus(void)
     REFUSE(c.zones[1].tete = 0x7FFFFFFF, "une zone plus grande qu'un fichier");
     REFUSE(s.prise_trames = 0xFFFFFFFFu, "une prise plus grande qu'un fichier");
     REFUSE(s.recette_octets = 0xFFFFFFFFu, "une recette plus grande qu'un fichier");
+    // Le sampler
+    static const uint8_t NUAGE[GRAIN_OCTETS] = { 1, 40, 60 };
+    static const int16_t TRAMES[4];
+    fson_tempo_t tempo = { 120000, 4 };
+    fson_table_t table = { 8, 1 };
+    REFUSE((s.sample = NULL, s.grain = NUAGE), "un nuage sans sample");
+    REFUSE((s.sample = NULL, s.tempo = &tempo), "un tempo sans sample");
+    REFUSE((s.sample = NULL, s.table = &table), "une table sans sample");
+    REFUSE((s.tempo = &tempo, tempo.milli_bpm = FSON_TEMPO_MIN - 1), "un tempo trop lent");
+    REFUSE((s.tempo = &tempo, tempo.milli_bpm = FSON_TEMPO_MAX + 1), "un tempo trop rapide");
+    REFUSE((s.tempo = &tempo, tempo.milli_bpm = 120000, tempo.temps = 0), "une boucle sans temps");
+    REFUSE((s.tempo = &tempo, tempo.temps = FSON_TEMPS_MAX + 1), "une boucle de trop de temps");
+    tempo.temps = 4;
+    REFUSE((s.table = &table, table.cycle = FSON_CYCLE_MIN - 1), "un cycle trop court");
+    REFUSE((s.table = &table, table.cycle = FSON_CYCLE_MAX + 1), "un cycle trop long");
+    REFUSE((s.table = &table, table.cycle = 8, table.nb_cycles = 0), "une table sans cycle");
+    REFUSE((s.table = &table, table.nb_cycles = 1, c.zones[0].tete = 7, c.zones[0].boucle = 0), "une table plus grande que sa zone");
+    REFUSE((s.prises[3].trames = 4, s.prises[3].frequence = FSON_FREQ_BASSE), "une prise sans trames");
+    REFUSE((s.prises[3].trames = 4, s.prises[3].frequence = 44100, s.prises_ech[3] = TRAMES), "une prise à 44 100 Hz");
+    REFUSE((s.prises[15].trames = 0xFFFFFFFFu, s.prises[15].frequence = FSON_FREQ_HAUTE, s.prises_ech[15] = TRAMES),
+           "une prise plus grande qu'un fichier");
 #undef REFUSE
+    jeter_modele(m);
+}
+
+// Les sons de référence (essais/references/) : écrits une fois par le code
+// d'avant la version 2 du format (décembre 2026), à partir de ce contenu. Le
+// code d'aujourd'hui écrit les mêmes octets : une ROM d'avant relit donc ce
+// qu'il écrit, tant que le son tient dans la version 1.
+typedef struct
+{
+    patch_t patch;
+    fson_sample_t sample;
+    uint8_t recette[37];
+    int16_t prise[300];
+    int16_t zones[8][2 * 64];
+} reference_t;
+
+static void reference(reference_t *r, fson_son_t *son, bool sample)
+{
+    uint32_t g = 0x7AC07AC0u;
+    memset(r, 0, sizeof(*r));
+    for (int i = 0; i < NB_PARAMS; i++)
+        r->patch.p[i] = (uint8_t)(hasard_suivant(&g) % (PARAMS[i].max + 1u));
+    for (unsigned i = 0; i < sizeof(r->recette); i++)
+        r->recette[i] = (uint8_t)hasard_suivant(&g);
+    memset(son, 0, sizeof(*son));
+    son->nom = sample ? "Référence 8 zones" : "Référence";
+    son->patch = &r->patch;
+    son->recette = r->recette;
+    son->recette_octets = sizeof(r->recette);
+    if (!sample)
+        return;
+    for (int i = 0; i < 300; i++)
+        r->prise[i] = (int16_t)hasard_suivant(&g);
+    son->prise = r->prise;
+    son->prise_trames = 300;
+    r->sample.frequence = FSON_FREQ_HAUTE;
+    r->sample.canaux = 2;
+    r->sample.nb_zones = 8;
+    for (int z = 0; z < 8; z++)
+    {
+        fson_zone_t *zone = &r->sample.zones[z];
+        zone->racine = (uint8_t)(36 + 10 * z);
+        zone->centiemes = (int8_t)(25 * z - 100);
+        zone->derniere = (uint8_t)(z == 7 ? 127 : 40 + 10 * z);
+        zone->tete = (uint32_t)(5 + 7 * z);
+        zone->boucle = z % 3 ? (uint32_t)(3 + z) : 0;
+        for (uint32_t i = 0; i < (zone->tete + zone->boucle) * 2; i++)
+            r->zones[z][i] = (int16_t)hasard_suivant(&g);
+        son->zones[z] = r->zones[z];
+    }
+    son->sample = &r->sample;
+}
+
+static fichier_t fichier_de_la_carte(const char *chemin)
+{
+    fichier_t f = fichier(0);
+    FILE *o = fopen(chemin, "rb");
+    VERIFIER(o, "%s : introuvable", chemin);
+    int c;
+    while (o && (c = fgetc(o)) != EOF)
+        octet(&f, (uint32_t)c);
+    if (o)
+        fclose(o);
+    return f;
+}
+
+static void essai_references(void)
+{
+    titre("les sons d'avant (version 1) : relus à l'identique, et récrits aux mêmes octets");
+    static const struct { const char *chemin; uint32_t octets; } REFS[2] =
+        { { "references/son_v1_patch.son", 176 }, { "references/son_v1_sample.son", 2116 } };
+    for (int k = 0; k < 2; k++)
+    {
+        static reference_t r;
+        fson_son_t son;
+        reference(&r, &son, k);
+        fichier_t ref = fichier_de_la_carte(REFS[k].chemin), f = fichier(0);
+        VERIFIER(ref.n == REFS[k].octets && ref.o[4] == 1 && ref.o[5] == 0, "%s : %u octets, version %d", REFS[k].chemin,
+                 ref.n, ref.n > 4 ? ref.o[4] : -1);
+        VERIFIER(fson_ecrire(&son, ecrire, &f) == FSON_OK && f.n == ref.n && !memcmp(f.o, ref.o, f.n),
+                 "%s : le code d'aujourd'hui n'écrit plus ces octets (%u, %u)", REFS[k].chemin, f.n, ref.n);
+        fson_lecteur_t l;
+        patch_t p;
+        uint8_t tampon[300];
+        VERIFIER(fson_ouvrir(&l, lire, &ref, ref.n) == FSON_OK && fson_verifier(&l, tampon, sizeof(tampon)) == FSON_OK,
+                 "%s ne s'ouvre plus", REFS[k].chemin);
+        VERIFIER(!strcmp(l.entete.nom, son.nom) && fson_lire_patch(&l, &p) == FSON_OK && !memcmp(&p, &r.patch, sizeof(p)),
+                 "%s : « %s », un autre patch", REFS[k].chemin, l.entete.nom);
+        uint8_t recette[37];
+        VERIFIER(l.recette_octets == 37 && fson_lire_recette(&l, recette, 37) == FSON_OK && !memcmp(recette, r.recette, 37),
+                 "%s : une autre recette", REFS[k].chemin);
+        VERIFIER(!l.grain && !l.etiquette && !l.tempo.milli_bpm && !l.table.cycle && !fson_etiquette_ou(&l),
+                 "%s : des morceaux du sampler", REFS[k].chemin);
+        if (k)
+        {
+            int16_t prise[300], z[2 * 64];
+            VERIFIER(memes_champs(&l.sample, &r.sample) && l.entete.poids == fson_poids(&r.sample), "d'autres zones");
+            VERIFIER(l.prise_trames == 300 && fson_lire_prise(&l, prise, 300) == FSON_OK && !memcmp(prise, r.prise, 600),
+                     "une autre prise");
+            for (int i = 0; i < 8; i++)
+                VERIFIER(fson_lire_zone(&l, i, z, sizeof(z)) == FSON_OK && !memcmp(z, r.zones[i], fson_octets_zone(&r.sample, i)),
+                         "la zone %d de la référence", i);
+        }
+        else
+            VERIFIER(l.entete.forme == FSON_PATCH && !l.sample.nb_zones && !l.prise_trames, "le patch de référence a un sample");
+        jeter(&ref);
+        jeter(&f);
+    }
+}
+
+// Le même fichier sans les morceaux venus avec le sampler : ce qu'en lit une
+// ROM d'avant, qui les saute.
+static fichier_t sans_sampler(const fichier_t *f)
+{
+    fichier_t g = fichier(0);
+    suite(&g, f->o, 64);
+    for (uint32_t q = 64; q + 16 <= f->n; )
+    {
+        uint32_t n = 0;
+        for (int i = 0; i < 4; i++)
+            n |= (uint32_t)f->o[q + 4 + i] << 8 * i;
+        uint32_t entier = 16 + ((n + 3) & ~3u);
+        const char *e = (const char *)f->o + q;
+        // (« PRIS », la prise d'avant, reste : « PR » puis deux chiffres seulement.)
+        if (memcmp(e, "GRAI", 4) && memcmp(e, "TEMP", 4) && memcmp(e, "ETIQ", 4) && memcmp(e, "TABL", 4)
+            && (memcmp(e, "PR", 2) || e[2] < '0' || e[2] > '9'))
+            suite(&g, f->o + q, entier);
+        q += entier;
+    }
+    main_fermer(&g);
+    return g;
+}
+
+static void essai_version_2(void)
+{
+    titre("la version 2 seulement au-delà de huit zones ; la version 1 pour tout le reste");
+    for (int zones = 1; zones <= FSON_ZONES_MAX; zones++)
+    {
+        modele_t *m = modele(AVEC_VRAIMENT_TOUT, zones, 40);
+        fichier_t f = ecrit(m);
+        VERIFIER(f.o[4] == (zones > 8 ? 2 : 1) && f.o[5] == 0, "%d zones : version %d", zones, f.o[4]);
+        bool faux = false;
+        VERIFIER(relire(&f, m, &faux) == FSON_OK && !faux, "%d zones ne se relisent pas", zones);
+        // Une ROM d'avant refuse la version 2 en la nommant ; la version 1 n'a
+        // jamais plus de huit zones, même si l'en-tête le prétend.
+        fichier_t g = copie(&f);
+        g.o[4] = 1;
+        poser32(g.o + 60, envoi_crc(g.o, 60));
+        fson_lecteur_t l;
+        VERIFIER((fson_ouvrir(&l, lire, &g, g.n) == FSON_OK) == (zones <= 8), "%d zones dans la version 1", zones);
+        jeter(&g);
+        jeter(&f);
+        jeter_modele(m);
+    }
+    // La seizième zone : « ZONG ».
+    modele_t *m = modele(AVEC_SAMPLE, 16, 10);
+    fichier_t f = ecrit(m);
+    int vues = 0;
+    for (uint32_t i = 64; i + 4 <= f.n; i += 4)
+        vues += !memcmp(f.o + i, "ZON9", 4) || !memcmp(f.o + i, "ZONA", 4) || !memcmp(f.o + i, "ZONG", 4);
+    VERIFIER(vues >= 3, "les étiquettes des zones d'après la huitième");
+    jeter(&f);
+    jeter_modele(m);
+
+    titre("d'avant : une ROM d'avant, qui saute les morceaux du sampler, lit le son qu'elle aurait écrit");
+    for (int k = 0; k < 300; k++)
+    {
+        m = modele((int)hasard(NB_AVEC), 1 + (int)hasard(FSON_ZONES_V1), 50);
+        f = ecrit(m);
+        // Le même son, sans rien du sampler : ce que le code d'avant écrivait.
+        fson_son_t avant = m->son;
+        avant.grain = NULL;
+        avant.tempo = NULL;
+        avant.etiquette = NULL;
+        avant.table = NULL;
+        memset(avant.prises, 0, sizeof(avant.prises));
+        fichier_t a = fichier(0), g = sans_sampler(&f);
+        VERIFIER(fson_ecrire(&avant, ecrire, &a) == FSON_OK && a.n == g.n && !memcmp(a.o, g.o, a.n),
+                 "sans ses morceaux neufs, le fichier n'est pas celui d'avant (%u octets, %u)", g.n, a.n);
+        VERIFIER(f.o[4] == 1, "un son de %d zones en version %d", m->sample.nb_zones, f.o[4]);
+        jeter(&a);
+        jeter(&g);
+        jeter(&f);
+        jeter_modele(m);
+    }
+
+    titre("d'après : un morceau du sampler d'une autre taille est refusé, un inconnu de plus est sauté");
+    m = modele(AVEC_SAMPLE | AVEC_SAMPLER, 2, 30);
+    f = ecrit(m);
+    fichier_t g = copie(&f);
+    main_morceau(&g, "NUAG", "ce qu'une version de demain ajoutera", 36);
+    main_fermer(&g);
+    bool faux = false;
+    VERIFIER(relire(&g, m, &faux) == FSON_OK && !faux, "un inconnu après le sampler");
+    jeter(&g);
+    jeter(&f);
+    jeter_modele(m);
+}
+
+static void essai_ranger(void)
+{
+    titre("ranger : une étiquette remise dans les règles");
+    static const struct { const char *de, *vers; } TEXTES[] =
+    {
+        { "Kick", "Kick" }, { "", "" }, { "  Snare  ", "Snare" }, { "Percussions du monde", "Percussions" },
+        { "Voix d'été", "Voix d'ét" },          // douze octets : le dernier « é » ne tient pas, rien ne le remplace
+        { "ab\tc\n", "abc" }, { "é\xC3", "é" }, { "\xFFsuite", "" }, { "dix octets\xE2\x82", "dix octets" },
+    };
+    for (size_t k = 0; k < sizeof(TEXTES) / sizeof(TEXTES[0]); k++)
+    {
+        fson_etiquette_t e;
+        memset(&e, 0xAA, sizeof(e));
+        fson_etiquette_regler(&e, 7, TEXTES[k].de);
+        VERIFIER(!strcmp(e.texte, TEXTES[k].vers) && e.favori == 1, "« %s » donne « %s »", TEXTES[k].de, e.texte);
+        for (size_t i = strlen(e.texte); i < FSON_ETIQUETTE; i++)
+            VERIFIER(e.texte[i] == 0, "« %s » : un octet après l'étiquette", TEXTES[k].de);
+    }
+    fson_etiquette_t e;
+    fson_etiquette_regler(&e, 0, NULL);
+    VERIFIER(!e.favori && !e.texte[0], "une étiquette de rien");
+
+    titre("ranger : sur place quand le fichier a son « ETIQ », en le recopiant sinon ; le reste ne bouge pas");
+    for (int k = 0; k < 400; k++)
+    {
+        modele_t *m = modele((int)hasard(NB_AVEC), 1 + (int)hasard(FSON_ZONES_MAX), 60);
+        fichier_t f = ecrit(m);
+        const bool avait = m->son.etiquette != NULL;
+        fson_etiquette_t neuve;
+        fson_etiquette_regler(&neuve, (uint8_t)hasard(2), hasard(2) ? "Loop" : "Texture");
+        fson_lecteur_t l;
+        uint8_t tampon[700];
+        uint32_t n = 1 + hasard(sizeof(tampon));
+        VERIFIER(fson_ouvrir(&l, lire, &f, f.n) == FSON_OK, "le fichier ne s'ouvre pas");
+        VERIFIER((fson_etiquette_ou(&l) != 0) == avait, "le morceau « ETIQ » est à %u", fson_etiquette_ou(&l));
+
+        // Tel quel : les mêmes octets.
+        fichier_t c = fichier(0);
+        VERIFIER(fson_recopier(&l, NULL, NULL, ecrire, &c, tampon, n) == FSON_OK && c.n == f.n && !memcmp(c.o, f.o, f.n),
+                 "la copie n'est pas le fichier (%u octets, %u)", c.n, f.n);
+        VERIFIER(c.longs == 0 && f.hors == 0, "une copie par blocs de plus de %d octets, ou hors du fichier", FSON_BLOC);
+        jeter(&c);
+
+        // Sous un autre nom, avec une autre étiquette : le fichier qu'on aurait écrit ainsi.
+        modele_t voulu = *m;
+        voulu.etiquette = neuve;
+        voulu.son.etiquette = &voulu.etiquette;
+        voulu.son.nom = "Copie rangée";
+        snprintf(voulu.nom, sizeof(voulu.nom), "Copie rangée");
+        c = fichier(0);
+        VERIFIER(fson_recopier(&l, "Copie rangée", &neuve, ecrire, &c, tampon, n) == FSON_OK, "la copie rangée ne s'écrit pas");
+        VERIFIER(c.n == f.n + (avait ? 0 : FSON_ETIQ_MORCEAU), "la copie rangée fait %u octets pour %u", c.n, f.n);
+        bool faux = false;
+        c.appels = 0;
+        VERIFIER(relire(&c, &voulu, &faux) == FSON_OK && !faux, "la copie rangée ne se relit pas comme voulu");
+        if (avait)
+        {
+            fichier_t v = ecrit(&voulu);
+            VERIFIER(v.n == c.n && !memcmp(v.o, c.o, v.n), "la copie rangée n'est pas le fichier qu'on aurait écrit");
+            jeter(&v);
+            // Sur place : 32 octets changent, le fichier devient celui qu'on aurait écrit.
+            uint8_t morceau[FSON_ETIQ_MORCEAU];
+            fson_etiquette_morceau(&neuve, morceau);
+            fichier_t p = copie(&f);
+            memcpy(p.o + fson_etiquette_ou(&l), morceau, sizeof(morceau));
+            voulu.son.nom = m->nom;
+            v = ecrit(&voulu);
+            VERIFIER(v.n == p.n && !memcmp(v.o, p.o, v.n), "rangé sur place, ce n'est pas le fichier qu'on aurait écrit");
+            jeter(&v);
+            // L'écriture coupée au milieu : le son reste bon, sans étiquette sûre.
+            fichier_t t = copie(&f);
+            memcpy(t.o + fson_etiquette_ou(&l) + 12, morceau + 12, 9);
+            fson_lecteur_t lt;
+            fson_etiquette_t lue;
+            patch_t patch;
+            fson_etat_t etat = FSON_ABIME;
+            VERIFIER(fson_ouvrir(&lt, lire, &t, t.n) == FSON_OK && fson_lire_patch(&lt, &patch) == FSON_OK
+                         && ((etat = fson_lire_etiquette(&lt, &lue)) == FSON_ABIME ? !lue.favori && !lue.texte[0]
+                                                                                 : !memcmp(&lue, &neuve, sizeof(lue))),
+                     "une étiquette écrite à moitié : %d", etat);
+            jeter(&t);
+            jeter(&p);
+        }
+        jeter(&c);
+        jeter(&f);
+        jeter_modele(m);
+    }
+
+    titre("recopier : un morceau qu'on ne connaît pas suit, un fichier abîmé ne se recopie pas, la carte qui lâche");
+    modele_t *m = modele(AVEC_VRAIMENT_TOUT & ~AVEC_ETIQ, 3, 2000);
+    fichier_t f = ecrit(m);
+    main_morceau(&f, "NEUF", "un morceau de demain", 20);
+    main_fermer(&f);
+    f.appels = 0;
+    fson_lecteur_t l;
+    uint8_t tampon[512];
+    fichier_t c = fichier(0);
+    VERIFIER(fson_ouvrir(&l, lire, &f, f.n) == FSON_OK
+                 && fson_recopier(&l, NULL, NULL, ecrire, &c, tampon, sizeof(tampon)) == FSON_OK && c.n == f.n
+                 && !memcmp(c.o, f.o, f.n), "l'inconnu ne suit pas");
+    VERIFIER(fson_recopier(&l, NULL, NULL, ecrire, &c, tampon, 0) == FSON_PLACE
+                 && fson_recopier(&l, NULL, NULL, ecrire, &c, NULL, 8) == FSON_PLACE, "recopier sans tampon");
+    jeter(&c);
+    // Chaque octet abîmé après l'ouverture : la copie est refusée, ou c'est un
+    // octet de l'en-tête que la copie refait (le nom, la taille, le CRC).
+    int refus = 0, n = 0;
+    for (uint32_t i = 0; i < f.n; i += 1 + hasard(5), n++)
+    {
+        fichier_t g = copie(&f);
+        g.o[i] ^= (uint8_t)(1 << hasard(8));
+        fson_lecteur_t lg = l;
+        lg.ctx = &g;
+        c = fichier(0);
+        fson_etat_t etat = fson_recopier(&lg, NULL, NULL, ecrire, &c, tampon, 1 + hasard(sizeof(tampon)));
+        VERIFIER(etat == FSON_ABIME || etat == FSON_PAS_UN_SON || (etat == FSON_OK && i >= 6 && i < 64 && !memcmp(c.o + 64, f.o + 64, f.n - 64)),
+                 "abîmé à %u, recopié : %d", i, etat);
+        refus += etat != FSON_OK;
+        jeter(&c);
+        jeter(&g);
+    }
+    VERIFIER(refus > n * 9 / 10, "%d refus sur %d copies abîmées", refus, n);
+    // La lecture, puis l'écriture, qui lâche à chaque appel.
+    c = fichier(0);
+    f.appels = 0;
+    fson_recopier(&l, NULL, NULL, ecrire, &c, tampon, sizeof(tampon));
+    int lectures = f.appels, ecritures = c.appels;
+    jeter(&c);
+    for (int k = 1; k <= lectures; k++)
+    {
+        c = fichier(0);
+        f.appels = 0;
+        f.panne = k;
+        VERIFIER(fson_recopier(&l, NULL, NULL, ecrire, &c, tampon, sizeof(tampon)) == FSON_CARTE, "la lecture %d échoue sans le dire", k);
+        f.panne = 0;
+        jeter(&c);
+    }
+    for (int k = 1; k <= ecritures; k++)
+    {
+        c = fichier(0);
+        c.panne = k;
+        VERIFIER(fson_recopier(&l, NULL, NULL, ecrire, &c, tampon, sizeof(tampon)) == FSON_CARTE && c.appels == k,
+                 "l'écriture %d échoue sans le dire (%d appels)", k, c.appels);
+        jeter(&c);
+    }
+    jeter(&f);
     jeter_modele(m);
 }
 
 int main(void)
 {
+    essai_references();
+    essai_version_2();
+    essai_ranger();
     essai_crc();
     essai_format();
     essai_aller_retour();

@@ -471,6 +471,15 @@ void projet_faire_jouer(projet_t *p, uint8_t jouent)
     p->batterie.muets = (uint8_t)(~(jouent >> (NB_PISTES + 1)) & ((1 << NB_FUTS) - 1));
 }
 
+// Le nom d'un fichier de son gardé dans un projet : celui dont on ne ferait
+// pas un fichier s'oublie, et rien ne reste après son zéro final.
+static void fichier_propre(char f[FICHIER_MAX])
+{
+    f[FICHIER_MAX - 1] = 0;
+    size_t n = projet_fichier_valide(f) ? strlen(f) : 0;
+    memset(f + n, 0, FICHIER_MAX - n);
+}
+
 int projet_valider(projet_t *p)
 {
     if (memcmp(p->magie, "SYDS", 4) != 0 || p->version != PROJET_VERSION
@@ -568,12 +577,25 @@ int projet_valider(projet_t *p)
     }
     // Les samples : un nom dont on ne ferait pas un fichier s'oublie.
     for (int t = 0; t < NB_PISTES; t++)
+        fichier_propre(p->samples[t]);
+    // Le sampler : chaque octet d'un nuage dans ses bornes (commun.h).
+    static const uint8_t ECHO_GRAIN_MAX[ECHO_GRAIN_OCTETS] = { 5, 127, 127, 1 };
+    for (int t = 0; t < NB_PISTES; t++)
     {
-        char *f = p->samples[t];
-        f[FICHIER_MAX - 1] = 0;
-        size_t n = projet_fichier_valide(f) ? strlen(f) : 0;
-        memset(f + n, 0, FICHIER_MAX - n);
+        grain_octets_borner(p->grains[t]);
+        for (int i = 0; i < PAS_MAX; i++)
+            p->places[t][i] = (uint8_t)borner(p->places[t][i], 0, PLACE_PAS_MAX);
+        fichier_propre(p->samples2[t]);
+        p->envers[t] = (uint8_t)borner(p->envers[t], 0, NB_ENVERS - 1);
     }
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        fichier_propre(p->samples_futs[f]);
+        p->etouffe[f] = (uint8_t)borner(p->etouffe[f], 0, ETOUFFE_MAX);
+    }
+    for (int i = 0; i < ECHO_GRAIN_OCTETS; i++)
+        p->echo_grain[i] = (uint8_t)borner(p->echo_grain[i], 0, ECHO_GRAIN_MAX[i]);
+    memset(p->reserve9, 0, sizeof(p->reserve9));
     return 1;
 }
 
@@ -643,6 +665,9 @@ _Static_assert(offsetof(projet_v5_t, batterie) == TAILLE_V3, "la version 3 d'un 
 _Static_assert(NB_PARAMS == PARAMS_V5, "un réglage ajouté : le compléter dans depuis_v5");
 _Static_assert(offsetof(projet_t, nb_scenes) == TAILLE_V6, "la version 6 d'un projet ne se relirait plus");
 _Static_assert(offsetof(projet_t, samples) == TAILLE_V7, "la version 7 d'un projet ne se relirait plus");
+_Static_assert(offsetof(projet_t, grains) == TAILLE_V8, "la version 8 d'un projet ne se relirait plus");
+// Un champ ajouté se reporte dans morceaux/sds.py, qui écrit la même image.
+_Static_assert(sizeof(projet_t) == 3520, "le projet a changé de taille : une version de plus, et morceaux/sds.py");
 
 static void depuis_v2(const projet_v2_t *a, projet_t *p)
 {
@@ -736,10 +761,12 @@ int projet_relire(const void *octets, size_t taille, projet_t *p)
         memcpy(p, o, sizeof(projet_t));
         return projet_valider(p);
     }
-    if (version == 7 && taille >= TAILLE_V7)
+    if ((version == 8 && taille >= TAILLE_V8) || (version == 7 && taille >= TAILLE_V7))
     {
-        projet_vide(p);             // aucun sample
-        memcpy(p, o, TAILLE_V7);
+        // Sans le sampler (des zéros : chaque sample d'un trait, les fûts à
+        // leurs modèles) ; la version 7, sans sample non plus.
+        projet_vide(p);
+        memcpy(p, o, version == 8 ? TAILLE_V8 : TAILLE_V7);
         p->version = PROJET_VERSION;
         p->taille = sizeof(projet_t);
         return projet_valider(p);

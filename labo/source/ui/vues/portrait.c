@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "moteur/moteur.h"
 #include "ui/vues/mesure.h"
 #include "ui/vues/portrait.h"
 #include "ui/vues/prise.h"
@@ -72,7 +73,7 @@ static void decrire(const son_t *s)
     memset(&V, 0, sizeof(V));
     const char *f = famille(s->nom);
     if (s->source == SOURCE_PRISE)
-        strcpy(V.titre, "A TAKE · DS MICROPHONE");
+        strcpy(V.titre, labo_est_forte() ? "A TAKE" : "A TAKE · DS MICROPHONE");
     else if (f)
         snprintf(V.titre, TEXTE, "%s · FACTORY", f);
     else

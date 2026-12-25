@@ -52,7 +52,7 @@ static void essai_pages(void)
         for (int k = 0; k < p->nb_cases; k++)
             VERIFIER(p->cases[k] == R_AUCUN || (p->cases[k] >= 0 && p->cases[k] < NB_REGLAGES), "%s : la case %d", p->nom, k);
     }
-    VERIFIER(attendues == 24 && pages_nb() >= attendues, "%d pages attendues, %d inscrites", attendues, pages_nb());
+    VERIFIER(attendues == 31 && pages_nb() >= attendues, "%d pages attendues, %d inscrites", attendues, pages_nb());
     // Chaque réglage du son a sa case quelque part (PHRASE se choisit par ses onglets).
     for (int id = 0; id < NB_REGLAGES; id++)
     {
@@ -63,8 +63,15 @@ static void essai_pages(void)
         bool inter = false;
         for (int j = 0; j < NB_MODULES_PUSH; j++)
             inter = inter || reglage_inter(j) == id;
+        // Le nuage de la prise a vingt-cinq cases sur quatre feuilles : la page n'en
+        // montre qu'une à la fois. TEMPO est dans PHRASE et, à côté de FIT, dans TOOLS.
+        bool nuage = reglage_du_nuage(id);
         if (inter || id == R_PLAY_PHRASE)
             VERIFIER(n == 0, "%s ne devrait pas avoir de case", REGLAGES[id].nom);
+        else if (id == R_PLAY_TEMPO)
+            VERIFIER(n == 2, "TEMPO est dans %d cases", n);
+        else if (nuage)
+            VERIFIER(n <= 1, "%s est dans %d cases", REGLAGES[id].nom, n);
         else
             VERIFIER(n == 1, "%s est dans %d cases", REGLAGES[id].nom, n);
     }
@@ -83,7 +90,7 @@ static void essai_pages(void)
     banc_titre("les lieux et le rail au stylet, SELECT, L et R");
     banc_demarrer();
     static const char *const PREMIERES[NB_LIEUX] = { "sound_library", "synth_osc", "push_accueil", "play_phrase", "export_form" };
-    static const int NB_RAIL[NB_LIEUX] = { 4, 6, 5, 2, 3 };
+    static const int NB_RAIL[NB_LIEUX] = { 4, 6, 6, 2, 3 };
     for (int l = NB_LIEUX - 1; l >= 0; l--)
     {
         banc_toucher(CIBLE_LIEU, l);
@@ -109,10 +116,10 @@ static void essai_pages(void)
         banc_touche(KEY_SELECT);
         VERIFIER(ui_essai_lieu() == (LIEU_SYNTH + k) % NB_LIEUX, "SELECT : lieu %d", ui_essai_lieu());
     }
-    // R : les onze modules dans l'ordre de la chaîne, puis de nouveau OSC ; L : à rebours.
+    // R : les douze modules dans l'ordre de la chaîne, puis de nouveau OSC ; L : à rebours.
     static const char *const CHAINE[NB_MODULES] = { "synth_osc", "synth_mix", "synth_filter", "synth_env", "synth_lfo",
                                                     "synth_amp", "push_stack", "push_motion", "push_chorus", "push_space",
-                                                    "push_tone" };
+                                                    "push_tone", "push_grain" };
     banc_ouvrir("synth_osc");
     for (int k = 1; k <= NB_MODULES; k++)
     {
@@ -132,12 +139,12 @@ static void essai_pages(void)
     banc_touche(KEY_L);
     VERIFIER(page_est("synth_amp"), "L depuis l'accueil de PUSH : %s", ui_essai_page());
     // Ailleurs, l'onglet d'avant, d'après, en rond, sans changer de lieu.
-    static const char *const RAILS[][4] =
+    static const char *const RAILS[][5] =
     {
-        { "sound_library", "sound_card", "sound_history", "sound_new" }, { "play_phrase", "play_keys" },
-        { "export_form", "export_sample", "export_save" },
+        { "sound_library", "sound_card", "sound_history", "sound_new", "sound_import" }, { "play_phrase", "play_keys" },
+        { "export_form", "export_sample", "export_grain", "export_save" },      // IMPORT dans le tour de NEW, CLOUD dans celui de SAMPLE
     };
-    static const int NB_ONGLETS[] = { 4, 2, 3 };
+    static const int NB_ONGLETS[] = { 5, 2, 4 };
     for (int l = 0; l < 3; l++)
     {
         int n = NB_ONGLETS[l];
@@ -149,6 +156,9 @@ static void essai_pages(void)
         }
         for (int k = 2 * n - 1; k >= 0; k--)
         {
+            // (L arrive sur la page du rail d'un onglet, pas au bout de son tour.)
+            if (page_nommee(RAILS[l][k % n])->tour)
+                continue;
             banc_touche(KEY_L);
             VERIFIER(page_est(RAILS[l][k % n]), "L : %s au lieu de %s", ui_essai_page(), RAILS[l][k % n]);
         }
@@ -166,7 +176,7 @@ static void essai_pages(void)
         }
         banc_touche(KEY_SELECT);
     }
-    VERIFIER(vues == 20, "%d onglets sur 20 aux touches", vues);
+    VERIFIER(vues == 21, "%d onglets sur 21 aux touches", vues);
     // D'une sous-page : les voisins de son onglet.
     banc_ouvrir("record");
     banc_touche(KEY_L);
@@ -454,9 +464,10 @@ static void essai_push(void)
         VERIFIER(page() && page()->module == MODULE_STACK + j && banc_presente(CIBLE_INTER, j), "le module %d", j);
         banc_toucher(CIBLE_INTER, j);
         VERIFIER(son_pousse(son(), j), "le module %d s'allume", j);
+        if (j == MODULE_TONE - MODULE_STACK)
+            banc_capture("Push-Tone-socle");
     }
-    VERIFIER(son_nb_pousses(son()) == NB_MODULES_PUSH, "les cinq allumés");
-    banc_capture("Push-Tone-socle");
+    VERIFIER(son_nb_pousses(son()) == NB_MODULES_PUSH, "les six allumés");
 }
 
 static int reponses, derniere;

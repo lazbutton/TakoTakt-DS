@@ -2,8 +2,9 @@
 //
 // Planches : Export-Patch, Export-Sample, Export-Recording. Ce que le son
 // devient sur la carte, et pourquoi : des réglages (un patch), un son rendu (un
-// module de PUSH allumé), ou une prise telle quelle. La forme se calcule
-// (son_forme) ; la page ne fait que la dire.
+// module de PUSH allumé), ou une prise telle quelle : d'un trait, en nuage, ou le
+// rendu que CLOUD ou SAMPLE vient d'en faire. La forme se calcule (son_forme) ;
+// la page ne fait que la dire.
 //
 // Au stylet, les interrupteurs des modules allumés et le bouton. Aux touches :
 // ← → d'un interrupteur à l'autre puis au bouton (là au départ), A bascule
@@ -15,14 +16,18 @@
 #include <nds.h>
 
 #include "coeur/sample.h"
+#include "ds/carte.h"
 #include "modele/prise_cuite.h"
+#include "moteur/moteur.h"
+#include "moteur/rendu_sample.h"
 #include "ui/pages.h"
 
 enum { BOUTON_ENREGISTRER = 1, BOUTON_SUIVANT, BOUTON_MODULE };     // BOUTON_MODULE + j : un interrupteur
-enum { PATCH, SAMPLE, PRISE };      // ce que la page montre
+// Ce que la page montre ; NUAGE et RENDU : une prise que rien ne pousse, aussi.
+enum { PATCH, SAMPLE, PRISE, NUAGE, RENDU };
 
-static const char *const MODULES[NB_MODULES_PUSH] = { "STACK", "MOTION", "CHORUS", "SPACE", "TONE" };
-static const char *const NOMBRES[NB_MODULES_PUSH] = { "one", "two", "three", "four", "five" };
+static const char *const MODULES[NB_MODULES_PUSH] = { "STACK", "MOTION", "CHORUS", "SPACE", "TONE", "GRAIN" };
+static const char *const NOMBRES[NB_MODULES_PUSH] = { "one", "two", "three", "four", "five", "six" };
 
 static struct
 {
@@ -44,7 +49,11 @@ static int forme(void)
 {
     if (son_forme(son()) == FORME_PATCH)
         return PATCH;
-    return son_nb_pousses(son()) ? SAMPLE : PRISE;
+    if (son_nb_pousses(son()))
+        return SAMPLE;
+    return carte_ecriture(son()) == ECRIRE_SAMPLE            ? RENDU
+           : son_valeur(R_CLOUD_MODE) == CLOUD_GRAINS ? NUAGE
+                                                      : PRISE;
 }
 
 // Les modules montrés, dans l'ordre de la chaîne ; rend leur nombre.
@@ -75,6 +84,12 @@ static void dire(int f)
         case PRISE:
             haut_dire("FORM", "Sample", "", "Nothing in PUSH is on:", "the recording goes", "out as it is.", -1);
             break;
+        case NUAGE:
+            haut_dire("FORM", "Sample", "", "Nothing in PUSH is on:", "the recording goes", "out with its cloud.", -1);
+            break;
+        case RENDU:
+            haut_dire("FORM", "Sample", "", "The recording has been", "rendered: the render", "goes out.", -1);
+            break;
         default:
         {
             int n = son_nb_pousses(son());
@@ -93,7 +108,7 @@ static void tache(void)
     if (E.focus >= montres(j))
         E.focus = -1;
     int f = forme();
-    haut_vue(f == PATCH ? "onde" : f == SAMPLE ? "champ" : "prise");
+    haut_vue(f == PATCH ? "onde" : f == SAMPLE ? "champ" : f == RENDU ? "rendu" : "prise");
     dire(f);
 }
 
@@ -121,10 +136,22 @@ static void dessiner_texte(int f)
         k_texte(MARGE, 91, F_TEXTE, K_SECOND, "TakoTakt DS plays it through its filter,");
         k_texte(MARGE, 104, F_TEXTE, K_SECOND, "envelopes and LFO: they stay editable.");
     }
+    else if (f == NUAGE)
+    {
+        k_texte(MARGE, 76, F_TEXTE, K_TEXTE, "Your recording, as a cloud of grains.");
+        k_texte(MARGE, 91, F_TEXTE, K_SECOND, "The iPhone plays the cloud, a DS plays");
+        k_texte(MARGE, 104, F_TEXTE, K_SECOND, labo_est_forte() ? "it straight: for a DS, render it first." : "it straight.");
+    }
+    else if (f == RENDU)
+    {
+        k_texte(MARGE, 76, F_TEXTE, K_TEXTE, "Your recording, rendered.");
+        k_texte(MARGE, 91, F_TEXTE, K_SECOND, "The iPhone and the DS both play it. The");
+        k_texte(MARGE, 104, F_TEXTE, K_SECOND, "take itself stays in the file, unchanged.");
+    }
     else
     {
         char ligne[40];
-        static const char *const COMBIEN[NB_MODULES_PUSH] = { "One", "Two", "Three", "Four", "Five" };
+        static const char *const COMBIEN[NB_MODULES_PUSH] = { "One", "Two", "Three", "Four", "Five", "Six" };
         snprintf(ligne, sizeof(ligne), "%s PUSH module%s on.", COMBIEN[n - 1], n > 1 ? "s are" : " is");
         k_texte(MARGE, 76, F_TEXTE, K_TEXTE, ligne);
         snprintf(ligne, sizeof(ligne), "TakoTakt DS cannot compute %s live:", n > 1 ? "them" : "it");
@@ -133,13 +160,20 @@ static void dessiner_texte(int f)
     }
 }
 
-// La ligne du poids : un patch, ou une prise telle quelle.
+// La ligne du poids : un patch, une prise telle quelle, ou son rendu.
 static void dessiner_poids(int f)
 {
     char ligne[64], poids[12];
     if (f == PATCH)
     {
         snprintf(ligne, sizeof(ligne), "%d SETTINGS · %d BYTES ON THE CARD", NB_PARAMS, POIDS_PATCH);
+    }
+    else if (f == RENDU)
+    {
+        const sample_t *a = rendu_sample();
+        son_texte_poids(sample_octets(a), poids);
+        snprintf(ligne, sizeof(ligne), "%d ZONE%s · %d K · %s ON THE CARD", a->nb_zones, a->nb_zones > 1 ? "S" : "",
+                 a->frequence > 24000 ? 32 : 16, poids);
     }
     else
     {
@@ -148,7 +182,8 @@ static void dessiner_poids(int f)
         int cs = son_valeur(R_REC_END) - son_valeur(R_REC_START), dixiemes = (cs + 5) / 10;
         const sample_t *cuite = prise_cuite();
         son_texte_poids(cuite ? sample_octets(cuite) : son_poids(son()), poids);
-        snprintf(ligne, sizeof(ligne), "%d.%d S · 16 K · %s ON THE CARD", dixiemes / 10, dixiemes % 10, poids);
+        snprintf(ligne, sizeof(ligne), "%d.%d S · %d K · %s ON THE CARD", dixiemes / 10, dixiemes % 10,
+                 prise_freq() > 24000 ? 32 : 16, poids);
     }
     if (!k_zone(K_CLE(2), sig_texte(2, ligne)))
         return;
@@ -159,7 +194,7 @@ static void dessiner_poids(int f)
 // Un interrupteur : le nom, la pastille ON ou OFF (celle de k_inter), et le
 // cadre de la croix. Des cibles de boutons, pas d'interrupteur : A seul, sur
 // cette page, appuie sur le bouton plein.
-static void dessiner_module(int j, int place, int x, int l, bool serre)
+static void dessiner_module(int j, int place, int x, int l, bool serre, int marge)
 {
     bool allume = son_pousse(son(), j), focus = E.focus == place;
     bool enfonce = k_tenu(CIBLE_BOUTON, BOUTON_MODULE + j) && k_stylet()->dedans;
@@ -168,7 +203,7 @@ static void dessiner_module(int j, int place, int x, int l, bool serre)
                                    (uint32_t)(focus * 2 + enfonce))))
         return;
     k_effacer(x, 116, l, 22);
-    int px = x + 2, pl = l - 4;
+    int px = x + marge, pl = l - 2 * marge;
     if (!serre)
     {
         k_texte(x + 3, 124, F_CAP, K_TEXTE, MODULES[j]);
@@ -194,18 +229,25 @@ static void dessiner_modules(void)
 {
     int j[NB_MODULES_PUSH], n = montres(j);
     // Jusqu'à trois, comme la planche : le nom et la pastille, tous les 84.
-    // Au-delà, ils ne tiennent plus : le nom dans la pastille, tous les 48.
-    for (int i = 0; i < n; i++)
+    // Au-delà, ils ne tiennent plus : le nom dans la pastille, tous les 48. Les
+    // six ne tiennent pas à largeurs égales : chaque pastille à la largeur de
+    // son nom, deux pixels de marge dedans, deux entre elles.
+    for (int i = 0, x6 = MARGE + 2; i < n; i++)
     {
+        int w = k_largeur(F_CAP, MODULES[j[i]]);
         if (n <= 3)
         {
-            int w = k_largeur(F_CAP, MODULES[j[i]]);
             int pas = w + 5 > 40 ? w + 5 : 40;
-            dessiner_module(j[i], i, MARGE - 3 + i * 84, pas + 28 + 6, false);
+            dessiner_module(j[i], i, MARGE - 3 + i * 84, pas + 28 + 6, false, 2);
+        }
+        else if (n <= 5)
+        {
+            dessiner_module(j[i], i, MARGE - 1 + i * 48, 48, true, 2);
         }
         else
         {
-            dessiner_module(j[i], i, MARGE - 1 + i * 48, 48, true);
+            dessiner_module(j[i], i, x6, w + 6, true, 1);
+            x6 += w + 6;
         }
     }
 }

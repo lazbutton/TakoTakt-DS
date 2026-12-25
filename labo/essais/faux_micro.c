@@ -4,7 +4,7 @@
 #include <string.h>
 #include "faux_micro.h"
 
-#define HZ       (33513982.0 / 2048.0)        // la fréquence exacte de la prise
+#define HZ       (33513982.0 / (prise_freq() > 24000 ? 1024.0 : 2048.0))  // la fréquence exacte de la prise
 #define JUSTESSE (32728.498 / 32768.0)  // le synthé de la DS joue le La3 à 439,47 Hz
 
 // ---------------------------------------------------------------------------
@@ -110,7 +110,7 @@ void faux_convertir(const double *x, uint32_t nb, const faux_fond_t *f, int16_t 
 // micro.h
 
 #define IMAGE_HZ 59.8261        // les images de la DS
-#define SON_NB   (3 * PRISE_FREQ)
+#define SON_NB   (3 * prise_freq())
 
 static faux_son_t son = FAUX_VOIX;
 static bool reglable = true, ouvert, prend;
@@ -118,7 +118,7 @@ static int cran = MICRO_GAIN_DEPART;
 static capture_t capture;
 static double du;               // trames dues
 static uint32_t heure;          // depuis micro_prendre
-static double sonne[SON_NB];
+static double sonne[3 * 2 * PRISE_FREQ];
 
 void faux_micro_son(faux_son_t s) { son = s; }
 
@@ -131,11 +131,11 @@ void faux_micro_gain(bool r)
 static void fabriquer(void)
 {
     memset(sonne, 0, sizeof sonne);
-    uint32_t debut = 3 * PRISE_FREQ / 10;
+    uint32_t debut = 3 * prise_freq() / 10;
     faux_voix_t v = { .note = 69,
                       .centiemes = -12,
                       .debut = debut,
-                      .fin = debut + 18 * PRISE_FREQ / 10,
+                      .fin = debut + 18 * prise_freq() / 10,
                       .attaque = 0.02,
                       .relache = 0.06,
                       .vibrato = 8,
@@ -215,6 +215,30 @@ void micro_avancer(void)
         capture_bloc(&capture, pcm, n);
         du -= n;
     }
+}
+
+// Une image de ce qu'il entend, sans la capture : le même son que micro_avancer
+// (du souffle, et la voix si micro_prendre l'a lancée).
+uint32_t micro_ecouter(int16_t *sortie, uint32_t max)
+{
+    if (!ouvert)
+        return 0;
+    double gain = reglable ? exp2(cran - MICRO_GAIN_DEPART) : 1.0;
+    faux_fond_t fond = { .souffle = 60.0 * gain, .zero = 700.0 };
+    uint32_t pris = 0;
+    for (du += HZ / IMAGE_HZ; du >= 1.0 && pris < max;)
+    {
+        double x[64];
+        uint32_t n = du < 64.0 ? (uint32_t)du : 64;
+        if (n > max - pris)
+            n = max - pris;
+        for (uint32_t i = 0; i < n; i++, heure++)
+            x[i] = prend && heure < SON_NB ? sonne[heure] * gain : 0.0;
+        faux_convertir(x, n, &fond, sortie + pris);
+        pris += n;
+        du -= n;
+    }
+    return pris;
 }
 
 const capture_t *micro_capture(void) { return &capture; }

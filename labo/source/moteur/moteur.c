@@ -20,7 +20,24 @@
 //    (SAMPLE_ZONES_MAX) ; c'est L20 (la prise cuite) puis L23 (l'écoute du
 //    sample rendu) qui lui donnent un sample, par labo_sample ;
 //  - le mouvement (L05, MOTION) : moteur/mouvement.h ;
-//  - les effets (L03, CHORUS, SPACE, TONE) : moteur/effets.h.
+//  - les effets (L03, CHORUS, SPACE, TONE) : moteur/effets.h ;
+//  - le nuage (E15, GRAIN) : moteur/nuage.h, qui doit définir ceci, et rien de
+//    moins (le socle se compile sans lui, et ne se compile plus avec un autre) :
+//
+//      typedef struct { uint8_t marche, taille, densite, dispersion, intervalle,
+//                       largeur, gel, retour, melange; } nuage_reglages_t;
+//      void nuage_init(void);                          une fois, au démarrage
+//      void nuage_regler(const nuage_reglages_t *r);   à chaque réglage de GRAIN (les valeurs de la table,
+//                                                      telles quelles) ; à lui de les faire glisser
+//      void nuage_bloc(int16_t *bloc);                 BLOC trames stéréo, sur place, après le synthé et
+//                                                      avant CHORUS, SPACE et TONE ; éteint et vide : rien
+//      void nuage_vider(void);                         le Lab se tait, ou une note du rendu commence :
+//                                                      l'anneau vide, le hasard reposé à sa graine
+//      uint32_t nuage_memoire(const nuage_reglages_t *r);   les trames après lesquelles il a oublié
+//                                                      ce qui précède (0 : éteint)
+//
+//    Le micro dans le nuage (micro_ecouter) n'est pas une prise : c'est la page
+//    de GRAIN qui le donne à nuage.h, par une entrée à lui.
 //
 // Deux temps : prises_son (tout un son arrive) et prises_regler (un réglage
 // change) règlent ; prises_avant et prises_apres entourent synthe_bloc.
@@ -37,6 +54,10 @@
 #if __has_include("moteur/effets.h")
 #include "moteur/effets.h"
 #define AVEC_EFFETS 1
+#endif
+#if __has_include("moteur/nuage.h")
+#include "moteur/nuage.h"
+#define AVEC_NUAGE 1
 #endif
 #endif
 
@@ -155,11 +176,60 @@ static void regler_effets(const son_t *s)
 }
 #endif
 
+#ifdef AVEC_NUAGE
+// Les valeurs de la table, telles quelles : à nuage.h d'en faire des durées.
+static void nuage_du_son(const son_t *s, nuage_reglages_t *r)
+{
+    *r = (nuage_reglages_t)
+    {
+        .marche = (uint8_t)son_lire(s, R_GRAIN_ON),
+        .taille = (uint8_t)son_lire(s, R_GRAIN_SIZE),
+        .densite = (uint8_t)son_lire(s, R_GRAIN_DENSITY),
+        .dispersion = (uint8_t)son_lire(s, R_GRAIN_SPRAY),
+        .intervalle = (uint8_t)son_lire(s, R_GRAIN_INTERVAL),
+        .largeur = (uint8_t)son_lire(s, R_GRAIN_WIDTH),
+        .gel = (uint8_t)son_lire(s, R_GRAIN_FREEZE),
+        .retour = (uint8_t)son_lire(s, R_GRAIN_FEEDBACK),
+        .melange = (uint8_t)son_lire(s, R_GRAIN_MIX),
+    };
+}
+
+static void regler_nuage(const son_t *s)
+{
+    nuage_reglages_t r;
+    nuage_du_son(s, &r);
+    nuage_regler(&r);
+}
+#endif
+
+// Le nuage de la prise (fiche E16) : la prise lue par grains, par les voix du
+// synthé. Rien à voir avec GRAIN de PUSH, qui passe sur ce qu'elles jouent.
+//
+// Le moteur de grains ne calcule que sur une machine forte : ailleurs, la prise
+// se lit d'un trait, et le synthé reçoit « sans nuage ». La graine et la phase
+// des grains calés sur le tempo sont reposées à chaque note du rendu : deux
+// rendus d'un même son sont les mêmes, à l'octet.
+#define GRAINE_RENDU 0x6E7561u
+static bool forte;              // une machine forte (labo_puissance)
+
+static void regler_grain(const son_t *s)
+{
+    uint8_t bloc[GRAIN_OCTETS];
+    son_nuage(s, bloc);
+    // SYNC : les trames d'un pas (une double croche) au tempo de PLAY.
+    int tempo = borner(son_lire(s, R_PLAY_TEMPO), 40, 240);
+    synthe_grain_tempo((int)(15ull * HORLOGE_BUS / ((uint64_t)TOPS_PAR_TRAME * (uint32_t)tempo)));
+    synthe_grain(PISTE_LABO, forte ? bloc : NULL);
+}
+
 static void prises_init(void)
 {
 #ifdef AVEC_EFFETS
     effets_init(&E);
     gain_auto = TONE_GAIN_UN;
+#endif
+#ifdef AVEC_NUAGE
+    nuage_init();
 #endif
 }
 
@@ -182,13 +252,18 @@ static void prises_son(const son_t *s)
     regler_effets(s);
     effets_boucle(&E, (uint32_t)blocs_boucle(s) * BLOC);
 #endif
-    (void)s;
+#ifdef AVEC_NUAGE
+    regler_nuage(s);
+#endif
+    regler_grain(s);
 }
 
 static void prises_regler(const son_t *s, int id)
 {
     int module = reglage_module(id);
-    if (s->source == SOURCE_PRISE && labo_cuire && id >= R_REC_START && id <= R_REC_XFADE)
+    // Ce qui découpe la prise (REC, ses tranches, ses prises) la recuit ; son
+    // nuage, non : il se donne au synthé (synthe_grain, fiche E16).
+    if (s->source == SOURCE_PRISE && labo_cuire && reglage_de_rec(id) && !reglage_du_nuage(id))
         labo_cuire(s, id);
 #ifdef PILE_MAX
     if (module == MODULE_STACK)
@@ -204,6 +279,12 @@ static void prises_regler(const son_t *s, int id)
     if (id == R_EXPORT_LOOP)
         effets_boucle(&E, (uint32_t)blocs_boucle(s) * BLOC);
 #endif
+#ifdef AVEC_NUAGE
+    if (module == MODULE_GRAIN)
+        regler_nuage(s);
+#endif
+    if (reglage_du_nuage(id) || id == R_PLAY_TEMPO)
+        regler_grain(s);
     (void)module;
 }
 
@@ -218,6 +299,10 @@ static void prises_avant(void)
 // Après : ce qui passe sur le bloc, même en silence (la queue d'un écho).
 static void prises_apres(int16_t *bloc)
 {
+    // Le nuage d'abord : CHORUS, SPACE et TONE passent sur ses grains.
+#ifdef AVEC_NUAGE
+    nuage_bloc(bloc);
+#endif
 #ifdef AVEC_EFFETS
     effets_bloc(&E, bloc);
 #endif
@@ -229,6 +314,9 @@ static void prises_vider(void)
 {
 #ifdef AVEC_EFFETS
     effets_vider(&E);
+#endif
+#ifdef AVEC_NUAGE
+    nuage_vider();
 #endif
 }
 
@@ -262,12 +350,17 @@ static void regler_echo(const son_t *s)
 
 // Les voix du direct (VOIX_DIRECT, moteur.h). Ce qu'un module de PUSH prend au
 // calcul, en voix : une voix de pile coûte 4,7 points de processeur, MOTION 6,
-// CHORUS 8, SPACE 14, TONE 7 (30 les quatre ensemble : six voix).
+// CHORUS 8, SPACE 14, TONE 7 (30 les quatre ensemble : six voix). GRAIN : rien
+// tant que son calcul n'est pas mesuré sur la DS (une machine forte a toutes
+// les voix de toute façon).
 static int plafond = VOIX_DIRECT;
 
 int labo_voix_direct(const son_t *s)
 {
-    static const uint8_t VOIX_PRISES[NB_MODULES_PUSH] = { 0, 1, 1, 3, 1 };     // STACK, MOTION, CHORUS, SPACE, TONE
+    // STACK, MOTION, CHORUS, SPACE, TONE, GRAIN
+    static const uint8_t VOIX_PRISES[NB_MODULES_PUSH] = { 0, 1, 1, 3, 1, 0 };
+    if (forte)
+        return NB_VOIX_MAX;
     int n = VOIX_DIRECT;
     for (int k = 0; k < NB_MODULES_PUSH; k++)
         if (son_pousse(s, k))
@@ -299,12 +392,31 @@ void labo_init(void)
     synthe_solo(true);
     // Les oscillateurs de la DS, en direct comme au rendu (un sample est le son
     // qu'on a réglé, pas un autre calcul plus fin).
+    forte = false;
     synthe_processeur(PROC_NORMAL);
     synthe_limiter_voix(VOIX_DIRECT);
     plafond = VOIX_DIRECT;
     synthe_volume(100);
     synthe_casque(CASQUE_STEREO);
     prises_init();
+}
+
+void labo_puissance(bool f)
+{
+    forte = f;
+    // Le calcul fin, en direct comme au rendu : le même des deux côtés.
+    synthe_processeur(f ? PROC_MAX : PROC_NORMAL);
+    plafond = f ? NB_VOIX_MAX : VOIX_DIRECT;
+    if (!en_rendu)
+    {
+        synthe_limiter_voix(plafond);
+        regler_grain(historique_entendu());
+    }
+}
+
+bool labo_est_forte(void)
+{
+    return forte;
 }
 
 // Changer de son sous des notes tenues : sans clic, et avec les voix qu'aurait
@@ -770,8 +882,14 @@ void labo_rendu_note(const son_t *s, int blocs, int note, int velocite)
     regler_effets(s);
     effets_boucle(&E, (uint32_t)blocs_boucle(s) * BLOC);
 #endif
+#ifdef AVEC_NUAGE
+    regler_nuage(s);
+#endif
     prises_vider();
     synthe_limiter_voix(NB_VOIX_MAX);
+    regler_grain(s);
+    synthe_grain_graine(GRAINE_RENDU);
+    synthe_grain_pas(0, 0);
     synthe_note_on(PISTE_LABO, borner(note, 0, 127), borner(velocite, 1, 127));
 }
 
@@ -796,14 +914,20 @@ void labo_rendu_bloc(int16_t *bloc)
 
 uint32_t labo_rendu_memoire(const son_t *s)
 {
+    uint32_t trames = 0;
 #ifdef AVEC_EFFETS
     effets_reglages_t r;
     effets_du_son(s, &r);
-    return effets_memoire(&r);
-#else
-    (void)s;
-    return 0;
+    trames = effets_memoire(&r);
 #endif
+#ifdef AVEC_NUAGE
+    // Les grains passent ensuite par les effets : les deux mémoires se suivent.
+    nuage_reglages_t n;
+    nuage_du_son(s, &n);
+    trames += nuage_memoire(&n);
+#endif
+    (void)s;
+    return trames;
 }
 
 int labo_niveau(void)

@@ -87,10 +87,12 @@ static void dire_fait(const sample_t *smp, uint32_t poids)
         snprintf(note1, sizeof(note1), "%d zones · %s to %s", smp->nb_zones, a, b);
     else
         snprintf(note1, sizeof(note1), "1 zone · %s", a);
-    uint32_t libre = poids < SAMPLES_OCTETS_MAX ? SAMPLES_OCTETS_MAX - poids : 0;
+    // Ce qu'un projet de TakoTakt DS tient de samples, là où tourne le Lab.
+    const uint32_t projet = rendu_poids_projet();
+    uint32_t libre = poids < projet ? projet - poids : 0;
     son_texte_poids(libre, reste);
     snprintf(note2, sizeof(note2), "%s left for samples", reste);
-    int pm = poids < SAMPLES_OCTETS_MAX ? (int)((uint64_t)poids * 1000 / SAMPLES_OCTETS_MAX) : 1000;
+    int pm = poids < projet ? (int)((uint64_t)poids * 1000 / projet) : 1000;
     haut_dire("ON THE CARD", valeur, k ? "K" : "", note1, note2, "in a project.", pm);
 }
 
@@ -194,7 +196,7 @@ static void preparer(void)
     if (quoi == ECRIRE_A_RENDRE)
     {
         E.etat = E_A_RENDRE;
-        E.trop_lourd = son_poids(son()) > SAMPLES_MAX;
+        E.trop_lourd = son_poids(son()) > rendu_poids_max();
         haut_dire("SAVE", E.trop_lourd ? "Too big" : "Render", "", "A pushed sound is", "saved as a sample.", "", -1);
         return;
     }
@@ -243,6 +245,9 @@ static void tache(void)
 {
     if (E.etat == E_ECRIT && ++E.images >= IMAGES_AVANT_ECRIRE)
         ecrire();
+    // Arrivé X tenu : la prise n'était pas celle du son, elle l'est au lâcher.
+    else if (E.etat == E_A_RENDRE && carte_ecriture(son()) != ECRIRE_A_RENDRE)
+        preparer();
 }
 
 static void dessiner(void)

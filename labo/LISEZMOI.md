@@ -7,7 +7,7 @@ Tout est en français (code, commentaires, commits), sauf les textes de l'écran
 ## Commandes
 
 - `make -C labo` : `labo/takotakt-lab.nds`. `open -a melonDS labo/takotakt-lab.nds`.
-- `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé d'une minute et demie (`ds/deroule.c`) : la phrase Chords avec chaque module de PUSH, puis chaque page avec tout allumé, la case de la croix réglée à chaque image. La charge du processeur est écrite en bas de l'écran du haut, entre la chaîne et le niveau : le tout, `S` le son, `E` l'écran (en %), `D` les décrochages ; à la fin, la pire étape. `outils/mesurer.sh labo/takotakt-lab-charge.nds` lit une ligne par étape dans un melonDS à part (aucun autre ouvert).
+- `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé de deux minutes (`ds/deroule.c`) : la phrase Chords avec chaque module de PUSH, puis chaque page avec tout allumé, la case de la croix réglée à chaque image ; enfin, une prise de synthèse posée, REC et les pages de son tour (SLICE coupée en tranches). La charge du processeur est écrite en bas de l'écran du haut, entre la chaîne et le niveau : le tout, `S` le son, `E` l'écran (en %), `D` les décrochages ; à la fin, la pire étape. `outils/mesurer.sh labo/takotakt-lab-charge.nds` lit une ligne par étape dans un melonDS à part (aucun autre ouvert).
 - `make -C labo/essais` : les essais sur le Mac, tous, 0 échec attendu. `make -C labo/essais interface && (cd labo/essais && ./interface)` : un seul. Les captures : `labo/essais/captures/<Planche>.png`.
 - `make -C labo/essais COEUR=<un autre source/coeur>` : contre le cœur d'une branche pas encore fusionnée.
 
@@ -31,13 +31,18 @@ labo/
                            D#/F#, Dmaj7 en Fa dièse mineur
       prise.*, prise_cuite.*  la prise : la capture, son traitement ; la prise gardée et son sample
       carte_sons.c         la carte : les sons lus et écrits, les projets lus (ds/carte.h)
+      importer.*           les WAV de takotakt/import/ : les lister, en faire une prise (page IMPORT)
+      outils_temps.*       étirer, transposer, accorder, le tempo, rééchantillonner (E05 ; la page TOOLS, CLOUD, IMPORT)
+      outils_spectre.*     nettoyer, étaler, la table d'ondes (E06 ; TOOLS, CLOUD)
     moteur/                sans libnds
       moteur.h, moteur.c   labo_note_on, labo_bloc… ; les prises
+      nuage.*              GRAIN, le sixième module de PUSH, et le micro dans le nuage (une machine forte)
       rendu_sample.*       le rendu en sample : une zone après l'autre, la boucle refermée, le niveau, le patch neutre
     ds/                    pour la DS seule
       audio.c              l'horloge, le flux du son, la charge du processeur
       carte.*              la carte : la monter (fatInitDefault) ; le reste est dans modele/carte_sons.c
-      micro.*              le micro : la file remplie sous interruption, vidée par micro_avancer
+      micro.*              le micro : la file remplie sous interruption, vidée par micro_avancer (ou micro_ecouter)
+      coque.*              ce que la coque de l'app iPhone sait faire et que la DS n'a pas : le pincement, importer, partager
       deroule.*            make CHARGE=1 : le déroulé qui mesure la charge
     ui/
       kit.h, kit.c         les éléments, les cibles, les zones
@@ -55,19 +60,29 @@ labo/
     rendu.c                      le rendu en sample ; `./rendu voir` : ses chiffres ; `./rendu ecouter` : en WAV dans captures/
     carte.c                      la carte, sur build/carte/ (vidée par `faux_carte_vider`, `faux_carte.h`)
     parcours.c                   de bout en bout, au stylet puis aux touches : le parcours des planches, une prise,
-                                 ce qui rate en route, SAVE FIRST
+                                 ce qui rate en route, SAVE FIRST ; sur l'iPhone, un WAV importé, coupé, mis en
+                                 nuage, rendu, enregistré, rouvert, et X tenu devant SAVE
     deroule.c                    le déroulé de la charge va au bout
     pages/<page>.c               l'essai d'une page
-    faux_<nom>.c                 le faux de labo/source/ds/<nom>.c
+    tranches.c                   les tranches, les prises d'un son, leur fichier (E23), comme la DS puis comme l'iPhone
+    nuage.c                      GRAIN : gelé, rendu, au micro sans casque ; `./nuage cout` : ce qu'il coûte sur le Mac
+    outils_temps.c, outils_spectre.c   les outils de la prise, au centième et au décibel près
+    accroches.c                  ce que le sampler a posé (E02) : les réglages réservés, la recette 2 et un son d'avant
+                                 rouvert à l'octet, le tour d'un onglet, le pincement, micro_ecouter
+    faux_<nom>.c                 le faux de labo/source/ds/<nom>.c (faux_pince.c : celui du pincement de coque.c)
 ```
 
 Les `#include` s'écrivent depuis `labo/source/` (`"labo.h"`, `"modele/son.h"`, `"moteur/moteur.h"`, `"ui/pages.h"`, `"ds/carte.h"`) et, pour TakoTakt DS, depuis `source/` (`"coeur/synthe.h"`, `"ds/dessin.h"`). Les essais ont en plus `"banc.h"`, `<nds.h>` et `"faux_ds.h"` (la fausse DS de `essais/`).
 
 ## Les réglages et le son en cours (`modele/son.h`)
 
-**Un réglage a un numéro** (`labo.h`) : les 40 du synthé gardent leur `P_…`, ceux du Lab suivent (`R_REC_…`, `R_STACK_…`, `R_MOTION_…`, `R_CHORUS_…`, `R_SPACE_…`, `R_TONE_…`, `R_PLAY_…`, `R_EXPORT_…`, `R_MICRO_…`), dans l'ordre de la planche « Où va quoi ». Les cinq interrupteurs de PUSH sont des réglages (`R_STACK_ON`… ; `reglage_inter(0 à 4)`). Leur ordre ne change jamais : la recette d'un fichier les garde ainsi.
+**Un réglage a un numéro** (`labo.h`) : les 40 du synthé gardent leur `P_…`, ceux du Lab suivent (`R_REC_…`, `R_STACK_…`, `R_MOTION_…`, `R_CHORUS_…`, `R_SPACE_…`, `R_TONE_…`, `R_PLAY_…`, `R_EXPORT_…`), dans l'ordre de la planche « Où va quoi », puis ceux du sampler (`R_GRAIN_…`, `R_CLOUD_…`, `R_SLICE_…`, `R_TAKES_LAYOUT`), puis ceux de la machine (`R_MICRO_…`, `R_TOOL_…`). Les six interrupteurs de PUSH sont des réglages (`R_STACK_ON`… `R_GRAIN_ON` ; `reglage_inter(0 à 5)`). Leur ordre ne change jamais : la recette d'un fichier les garde ainsi.
+
+**Ce que le sampler a réservé** (`PLAN-SAMPLER.md`, fiche E02), pour que ses fiches n'aient à toucher ni à `labo.h` ni à la table : GRAIN, le sixième module de PUSH (`R_GRAIN_ON` et ses huit réglages : SIZE, DENSITY, SPRAY, INTERVAL, WIDTH, FREEZE, FEEDBACK, MIX) ; le nuage de la prise (`R_CLOUD_MODE` à `R_CLOUD_FOLLOW` : un réglage par octet utile du bloc d'un nuage, dans l'ordre du bloc et à ses bornes, l'octet k étant `R_CLOUD_MODE + k` ; `son_nuage(s, bloc)` fait le bloc, des zéros partout pour une prise lue d'un trait, et `son_nuage_poser` l'inverse) ; les tranches et les prises (`R_SLICE_MODE` : Off, Hits, Equal ; `R_SLICE_COUNT` : 2 à 16 ; `R_TAKES_LAYOUT` : Pitch, Kit) ; les outils de la prise (`R_TOOL_STRETCH`, `R_TOOL_PITCH`, `R_TOOL_BARS`, `R_TOOL_CLEAN`, `R_TOOL_SMEAR`), qui sont à la machine comme le micro. SIZE et DENSITY se lisent de 0 à 127, sans unité : la loi du moteur de grains (`source/coeur/grain.h`) n'était pas là quand la table a été écrite.
 
 **La table** (`REGLAGES[]`, `reglages.c`) donne à chacun son nom de case (« CUTOFF »), son titre pour l'écran du haut (« AMP ATTACK »), ses bornes, son départ (celui d'INIT), sa jauge (`JAUGE_PLEINE`, `JAUGE_MILIEU` autour de `centre`, `JAUGE_CRANS`), la loi de son texte et son aide (trois lignes de 24 caractères). `reglage_texte` rend la valeur et l'unité à part (« 552 », « Hz »), `reglage_texte_case` les deux comme dans une case (« 552 Hz », « +8 c »). Les 40 du synthé reprennent les lois de `synthe_texte_valeur`, écrites à l'anglaise ; elles lisent les tables que `synthe_init` calcule : `labo_init()` passe avant tout. Le moins s'écrit « – » (U+2013, que les polices ont).
+
+**Les bornes de la machine** : `reglage_max(id)` est la borne haute d'un réglage sur cette machine, celle de la table sauf pour les temps de la prise (START, END, LOOP AT) et LENGTH, qui s'arrêtent à la plus longue prise (`prise_secondes_max()` : 8 s sur la DS ; la table va à 60). Les jauges, le stylet et `son_max` la lisent : ne plus lire `REGLAGES[id].max` pour dessiner ou régler.
 
 Les unités de ce qui n'est pas de 0 à 100 : les temps de REC en centièmes de seconde, XFADE et PRE en ms, DETUNE en centièmes, LOW, MID et HIGH en dB signés, les notes en MIDI (60 = C3), TEMPO en BPM ; DECAY, MID AT et la vitesse du CHORUS de 0 à 100 avec une loi (`loi_decay_ms`, `loi_milieu_hz`, `loi_chorus_chz`) ; les choix à nombres par `loi_tours`, `loi_zones`, `loi_tete_ms`, `loi_boucle_ms`, `loi_micro_s`. Les choix sont dans l'ordre des en-têtes des moteurs (`mouvement.h`, `effets.h`).
 
@@ -75,17 +90,21 @@ Les unités de ce qui n'est pas de 0 à 100 : les temps de REC en centièmes de 
 
 **Un geste** est tout ce qui change entre `son_geste_debut()` et `son_geste_fin()` : il fait une seule ligne de l'historique (`historique_geste`, appelée à la fin, avec jusqu'à 8 réglages et leurs valeurs d'avant et d'après ; rien si tout est revenu à sa valeur). Le socle ouvre et ferme les gestes lui-même : du stylet posé au stylet levé, et de A appuyé à A lâché. **Une page n'appelle donc que `son_regler`.** Hors d'un geste, `son_regler` en fait un à lui seul. `son_avant(id)` : la valeur d'avant le geste en cours.
 
-`son_sans_objet(s, id)` dit les réglages qui n'ont pas d'objet pour ce son (le tiret de la case) : la largeur sans carré, FM hors du mode FM, MIX sur une prise, l'écart sans unisson, le point de boucle sans boucle. Une règle de plus s'y ajoute, pas dans une page.
+`son_sans_objet(s, id)` dit les réglages qui n'ont pas d'objet pour ce son (le tiret de la case) : la largeur sans carré, FM hors du mode FM, MIX sur une prise, l'écart sans unisson, le point de boucle sans boucle, le nombre de tranches sans tranches, le nuage d'une prise lue d'un trait (en table d'ondes, seuls POSITION et ce qui le pousse ont un objet). Une règle de plus s'y ajoute, pas dans une page.
 
-**La forme et le poids se calculent** : `son_forme(s)` (un patch tant que la source est faite d'oscillateurs et qu'aucun module de PUSH n'est allumé), `son_poids(s)` en octets (un patch : 64 ; un sample rendu : zones × (tête + boucle) × fréquence × voies × 2 ; une prise brute : ce qui reste entre START et END), `son_texte_poids` (« 654 K », « 1 309 K »).
+**La forme et le poids se calculent** : `son_forme(s)` (un patch tant que la source est faite d'oscillateurs et qu'aucun module de PUSH n'est allumé), `son_poids(s)` en octets (un patch : 64 ; un sample rendu : zones × (tête + boucle) × fréquence × voies × 2 ; une prise brute : ce qui reste entre START et END, et ce que cuisent les autres prises du son), `son_texte_poids` (« 654 K », « 1 309 K »).
 
-**Ce qui n'est pas du son** : le micro (LENGTH, START, GAIN) est à la machine, PLAY à qui écoute (`reglage_du_micro`, `reglage_de_play`). Ni l'un ni l'autre ne marque le son « EDITED ». `son_charger` garde toujours le micro en cours ; PLAY aussi, si l'appelant passe d'abord par `son_garder_play(&s)` (un son d'usine, INIT, une piste, une prise) : un fichier du Lab, lui, apporte les siens.
+**Ce qui n'est pas du son** : le micro (LENGTH, START, GAIN) et les outils de la prise (`R_TOOL_…`) sont à la machine, PLAY à qui écoute (`reglage_du_micro`, qui dit vrai pour les outils aussi, `reglage_de_play`). Ni l'un ni l'autre ne marque le son « EDITED ». `son_charger` garde toujours le micro en cours ; PLAY aussi, si l'appelant passe d'abord par `son_garder_play(&s)` (un son d'usine, INIT, une piste, une prise) : un fichier du Lab, lui, apporte les siens.
 
 **Changer de son** : préparer un `son_t` à part (`son_init`, `son_usine(s, prereglage)`, `son_ecrire` qui borne sans prévenir personne, `son_borner`), puis `son_charger(&s, "Cordes loaded")` : le moteur le reçoit, l'historique repart, « EDITED » s'éteint. `son_remettre(&s)` le remplace sans toucher à l'historique (c'est lui qui revient en arrière). `son_nommer`, `son_marquer(false)` une fois enregistré. Une prise gardée : `prise_garder(&prise, &s)` (`modele/prise_cuite.h` : elle garde les échantillons et écrit la source et les réglages de REC proposés), puis `son_charger` ; relue de la carte : `prise_place`, `prise_posee`, la recette, `son_charger`. Une source « prise » dont les échantillons ne sont pas là joue les oscillateurs.
 
 ### L'historique, X, le tirage (`modele/historique.h`, `modele/hasard.h`)
 
-**L'historique** garde des sons entiers : revenir à une ligne (`historique_revenir`) rend le son d'avant ce geste, à l'octet, sauf le nom et les réglages du micro, qui n'en sont pas (un réglage du micro ne fait ni ligne, ni « EDITED »). Les 64 derniers gestes, et le départ toujours ; un geste après un retour coupe la suite. Il est celui d'**un** son : `son_charger` le fait repartir. Une prise ne change donc jamais au milieu d'un historique, et tous ses moments, X compris, jouent la même : ce qui se cuit d'elle est recuit d'après les réglages d'alors. D'où la règle pour qui touche aux échantillons gardés (`prise_garder`, `prise_place`) : `sound_perdre` d'abord, `son_charger` aussitôt après, rien entre les deux.
+**L'historique** garde des sons entiers : revenir à une ligne (`historique_revenir`) rend le son d'avant ce geste, à l'octet, sauf le nom et les réglages du micro, qui n'en sont pas (un réglage du micro ne fait ni ligne, ni « EDITED »). Les 64 derniers gestes, et le départ toujours ; un geste après un retour coupe la suite. Il est celui d'**un** son : `son_charger` le fait repartir. D'où la règle pour qui met une autre prise (`prise_garder`, `prise_place`) : `sound_perdre` d'abord, `son_charger` aussitôt après, rien entre les deux.
+
+**Une prise récrite au milieu d'un historique** (TOOLS) passe par `historique_outil_debut()` avant (faux : plus de mémoire, ou X tenu ; ne rien récrire) et `historique_outil_fin("STRETCH 150 %")` après avoir tout posé (par `son_ecrire` et `son_remettre`, sans `son_regler`). Chaque moment sait alors quelle prise il joue : y revenir, ou tenir X, remet la sienne avec son tempo. Les huit derniers outils se défont, et le départ reste ; au-delà, les plus vieilles lignes s'en vont. Tout autre chemin ferait remettre une vieille prise par-dessus la neuve.
+
+**Sous X tenu**, ce qui est cuit est le départ, et la prise gardée aussi si un outil l'a récrite (`historique_prise_ailleurs`) : rien ne se rend ni ne s'enregistre (`rendu_commencer` et `carte_enregistrer_dans` rendent faux ; « Saving… » lâche X avant d'écrire), aucune prise ne se choisit, ne s'ajoute ni ne s'ôte, aucune coupe ne se pose tant que la prise est ailleurs.
 
 **« EDITED »** compare le son en cours, sans PLAY ni le micro, à celui qui a été chargé, ou enregistré depuis : après un enregistrement, `son_marquer(false)`, et l'historique continue (revenir avant l'enregistrement rallume « EDITED »).
 
@@ -95,9 +114,9 @@ Les unités de ce qui n'est pas de 0 à 100 : les temps de REC en centièmes de 
 
 **Le tirage** : `son_t s = *son(); hasard_tirer(&s, &graine); son_charger(&s, "Random rolled");`, la graine gardée par la page (et semée d'une horloge). Il croise des sons d'usine de la famille du départ et les écarte un peu ; il garde le jeu, la glisse, le pano, PLAY, EXPORT et le micro, éteint PUSH et revient aux oscillateurs. Ses planchers sont en tête de `hasard.c`.
 
-**La recette** (`son_recette_ecrire`, `son_recette_lire`) : ce que le fichier `.son` garde du Lab en plus du patch et du nom, soit la source, la longueur de la prise et les réglages de REC, PUSH, PLAY et EXPORT (pas ceux du micro, qui sont à la machine). Versionnée ; une recette abîmée est refusée sans toucher au son, une plus courte laisse le reste à son départ.
+**La recette** (`son_recette_ecrire`, `son_recette_lire`) : ce que le fichier `.son` garde du Lab en plus du patch et du nom, soit la source, la longueur de la prise et les réglages de REC, PUSH, PLAY et EXPORT (pas ceux du micro, qui sont à la machine). Versionnée ; une recette abîmée est refusée sans toucher au son, une plus courte laisse le reste à son départ. **La version 2** ajoute les réglages du sampler (de `R_GRAIN_ON` à `R_TAKES_LAYOUT`) ; un son qui n'en règle aucun s'écrit encore en version 1, à l'octet comme avant, parce qu'un Lab d'avant refuse une version qu'il ne connaît pas (`essais/accroches.c` garde un fichier écrit par le Lab d'avant, le rouvre et le récrit à l'octet). **La version 3** (E23) ne s'écrit que pour un son à plusieurs prises, ou aux coupes retouchées.
 
-**Ajouter un réglage** : son `R_…` à la fin de `labo.h` (avant ceux du micro s'il va dans la recette : alors `RECETTE_VERSION` monte et l'ancienne se relit), sa ligne dans `REGLAGES[]`, son module dans `reglage_module` ; l'essai du modèle vérifie la ligne. C'est un fichier commun : à demander au pilote, pas à faire dans une fiche de page.
+**Ajouter un réglage** : son `R_…` à la fin de ceux de la recette dans `labo.h` (avant ceux du micro : alors `RECETTE_VERSION` monte et l'ancienne se relit), ou tout à la fin s'il est à la machine ; sa ligne dans `REGLAGES[]`, son module dans `reglage_module` ; l'essai du modèle vérifie la ligne. C'est un fichier commun : à demander au pilote, pas à faire dans une fiche de page.
 
 ## Le moteur (`moteur/moteur.h`)
 
@@ -120,14 +139,16 @@ Faire entendre un autre son sans toucher au son en cours (X tenu, l'écoute d'EX
 | La prise cuite | L20 | `labo_cuire` (un pointeur, que pose `modele/prise_cuite.c`) | appelée quand un son à prise arrive et quand un réglage de REC change : à elle d'appeler `labo_sample` |
 | La phrase | L16 | `modele/phrase.c` | `phrase_bloc` avant chaque bloc |
 | LEVEL Auto | L22 | | `labo_gain_auto(gain)` : le gain mesuré, sur 4096 ; le rendu l'appelle lui-même |
+| GRAIN | E15 | `moteur/nuage.h` | `nuage_regler` à chaque réglage de GRAIN, `nuage_bloc` après le synthé et avant les effets, `nuage_vider` quand le Lab se tait et avant chaque note du rendu, `nuage_memoire` pour le rendu. Ce que `nuage.h` doit définir, au mot près, est écrit en tête de `moteur.c` (« Les prises ») |
 
 Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa `tache`, `micro_avancer()`.
 
-**Les voix** : le direct a une limite fixe, `labo_voix_direct(son)` : `VOIX_DIRECT` (15), moins ce que prennent les modules allumés (MOTION, CHORUS, TONE une chacun, SPACE trois : 9 avec tout), d'après la mesure de L00. Elle est posée avec le son ou l'interrupteur, avant la note. Le garde-fou du processeur (`labo_garde_fou`, chaque demi-seconde, de `ds/audio.c`) ôte encore des voix dessous et les rend, jamais au-delà ; ce que prend l'écran compte comme libre (le son passe avant chaque zone) : une page qui se redessine ralentit, sans amaigrir le son ; il ne juge pas la demi-seconde où la carte se lit. Un module de plus, ou un module qui coûte plus : sa ligne dans `VOIX_PRISES` (`moteur.c`). Le rendu les prend toutes (`synthe_limiter_voix(NB_VOIX_MAX)`).
+**Les voix** : le direct a une limite fixe, `labo_voix_direct(son)` : `VOIX_DIRECT` (15), moins ce que prennent les modules allumés (MOTION, CHORUS, TONE une chacun, SPACE trois : 9 avec tout ; GRAIN, rien tant que son calcul n'est pas mesuré sur la DS), d'après la mesure de L00. Elle est posée avec le son ou l'interrupteur, avant la note. Le garde-fou du processeur (`labo_garde_fou`, chaque demi-seconde, de `ds/audio.c`) ôte encore des voix dessous et les rend, jamais au-delà ; ce que prend l'écran compte comme libre (le son passe avant chaque zone) : une page qui se redessine ralentit, sans amaigrir le son ; il ne juge pas la demi-seconde où la carte se lit. Un module de plus, ou un module qui coûte plus : sa ligne dans `VOIX_PRISES` (`moteur.c`). Le rendu les prend toutes (`synthe_limiter_voix(NB_VOIX_MAX)`).
 
 **Le rendu** (`moteur/rendu_sample.h`, qui fait foi) : `rendu_commencer(&son)`, `rendu_avancer()` à chaque image tant que `rendu()->etat == RENDU_EN_COURS`, `rendu_annuler()`, `rendu_oublier()` ; `rendu()` dit la zone, la note, l'avancée, le temps qui reste, le poids ; `rendu_note_zone` et `rendu_derniere_zone` donnent les zones d'après LOW, HIGH et ZONES (de C1 à B4 en quatre : G1, G2, G3, G4).
 
-- **Ce qui se rend** : un son poussé seulement. Faux pour un patch, une prise que rien ne pousse (elle sort telle quelle), un son trop lourd, ou si la mémoire manque.
+- **Ce qui se rend** (`rendu_se_rend`) : un son poussé, et, sur une machine forte, une prise lue en nuage (MODE Grains). Faux pour un patch, une prise d'un trait que rien ne pousse (elle sort telle quelle), un son trop lourd (`rendu_poids`, pas `son_poids`, qui d'une prise dit le sien), X tenu, ou si la mémoire manque.
+- **Un nuage** (E24) ne finit pas : une prise sans boucle, lue en nuage, donne quand même une boucle, refermée par `rendu_refermer`. La page CLOUD (`export_grain`) rend aussi ce que des outils font de la prise (SMEAR, WAVETABLE, VOICE GRAINS : `rendu_adopter`), avec le patch entier ; la prise ne change jamais. D'un son à plusieurs zones, les outils prennent la prise choisie, ou la dernière tranche entendue (`prise_zone`).
 - **Fini** : `rendu_sample()` et `rendu_patch()` vont ensemble. Le patch est neutre ; il garde du son le volume, le pano, l'écho, la glisse, le jeu, la relâche et la vélocité, qui ne sont donc pas dans le sample. Le volume monte si les crêtes ne tenaient pas dans 16 bits. `rendu_couture()` : la boucle s'est refermée seule, par un fondu, ou il n'y en a pas.
 - **Il ne vaut que pour le son rendu** : `rendu_de(&son)` le dit (le patch, la source et sa prise, REC, PUSH, EXPORT, la vélocité ; ni le nom, ni le reste de PLAY). Dès que le son en cours n'est plus celui-là (un réglage, un retour dans l'historique, un autre son), le socle l'oublie, à l'image même (`ui_tache`) : une page n'a pas à y penser.
 - **Pas toujours de boucle** : un son qui s'éteint tout seul (AMP S à 0, une prise sans boucle) donne des zones à `boucle` 0, la tête prend toute la place ; une page qui dit « loops at 4.0 s » lit `zones[0].boucle`.
@@ -149,6 +170,7 @@ Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa
 - **Lire aussi** : lister plus de `FICHIERS_VITE` (8) sons ou projets, relire un sample (une prise se vérifie en entier). Le mot d'abord : `attente_demander("Loading…", faire)` (`ui/attente.h`), et `faire` part trois images plus tard ; la page passe la main tant que `attente_en_cours()`. `carte_compter()` dit combien de fichiers il y aurait à ouvrir.
 - **Lire des fichiers peut faire décrocher le son** : on liste à l'arrivée sur la page et après un geste qui change la liste, jamais à chaque image.
 - **Les projets de TakoTakt DS** : `carte_projets`, `carte_projet`, en lecture seule.
+- **Importer un WAV** (`modele/importer.h`, page `sound_import`, sous NEW) : les fichiers de `takotakt/import/`. Un fichier devient une prise mono à `prise_freq()`, traitée comme une prise au micro (silence, niveau, note, boucle), par étapes, une par image, le Lab muet. La DS ne prend que 16 364 Hz (tel quel) et 32 728 Hz (réduit de moitié), et les 8 premières secondes ; l'iPhone, toute fréquence, et 60 s. Une boucle qui ne garderait pas la moitié du fichier (la première note d'une phrase, d'un break accordé) ne s'allume pas (`prise_garder_entiere`) : tout le fichier joue, et LOOP y mène quand même. La coque dépose les fichiers d'un coup, entiers : la page relit le dossier toutes les demi-secondes.
 
 **Le clavier** (`ui/clavier.h`) : `clavier_ouvrir(nom, &demande)` ; la page lui passe `dessiner`, `toucher` et `touches` tant que `clavier_ouvert()`. Ses boutons : CANCEL (B) et le plein (`valider`), qui n'a pas de cible tant que le nom est vide.
 
@@ -171,7 +193,9 @@ Le socle dessine le rail, les cases et la barre, et tient les gestes communs, po
 | A seul | sur une case à crans : le choix suivant ; sinon l'interrupteur de la page ; sinon son bouton plein |
 | Le stylet sur une case | la donne à la croix ; sans glisser sur une case à crans : le choix suivant ; en glissant : la règle (à droite ou en haut : plus) |
 | B | d'une sous-page à la page du rail qui a son rang |
-| L, R | l'onglet d'avant, d'après, du rail, en rond ; SYNTH et PUSH n'ont qu'un rail à eux deux, la chaîne (OSC … AMP, STACK … TONE). Une sous-page compte pour son onglet |
+| L, R | l'onglet d'avant, d'après, du rail, en rond ; SYNTH et PUSH n'ont qu'un rail à eux deux, la chaîne (OSC … AMP, STACK … TONE, GRAIN). Une sous-page compte pour son onglet. Un onglet qui a un tour : R passe d'abord par ses pages, L les remonte |
+| L'onglet de la page, touché de nouveau | la page suivante de son tour, puis de nouveau la page du rail ; sans tour : `encore()` |
+| Deux doigts (l'app iPhone) | le pincement, donné à la page (`pincer`) ; le doigt posé le premier ne règle plus rien |
 | SELECT | le lieu suivant ; un lieu retrouve sa dernière page |
 | X tenu | le son de départ (`historique_ecouter_depart`), et le bandeau du haut |
 | Y tenu | l'accord d'essai (`phrase_essai`) |
@@ -204,6 +228,8 @@ Les huit gris (`K_NOIR`, `K_NUIT`, `K_FOND`, `K_FILET`, `K_MARQUE`, `K_SECOND`, 
 
 Un fichier `ui/pages/<page>.c`, posé par le socle avec sa signature (`page_t`, `pages.h`) et inscrit par `PAGE()`. Ce qu'il porte déjà et qui ne change pas : son nom, son lieu, son rang dans le rail et son mot, la source pour laquelle elle y est (`POUR_OSC` et `POUR_PRISE` : OSC et REC se partagent le premier rang de SYNTH), son module dans la chaîne, sa vue du haut, la liste de ses cases. Une sous-page (`rail` nul : Record, From a project) s'ouvre par `page_ouvrir("record")` sous le mot de la page du rail qui a son rang ; B en revient. `push_accueil` est hors du rail (`RANG_AUCUN`).
 
+**Le tour d'un onglet** (`page_t.tour` : 1, 2, 3…) : une sous-page que le socle ouvre lui-même, sans que la page du rail ait à lui faire une place. L'onglet de son rang touché de nouveau, ou R, mène de la page du rail à la première du tour, puis à la suivante, puis revient ; L remonte ; B revient à la page du rail. Son mot (`rail`) remplace celui de l'onglet tant qu'elle est ouverte, et des traits sous le mot comptent les pages du tour, celui d'ici en blanc. **Une page du tour qui n'a pas de dessin (`dessiner` nul) n'est d'aucun tour** : rien ne la montre, seul `page_ouvrir` l'ouvre. C'est ainsi que le sampler a posé ses pages vides : `synth_rec_grain` (GRAIN), `synth_rec_outils` (TOOLS), `synth_rec_tranches` (SLICE) et `synth_rec_prises` (TAKES) dans le tour de REC, `sound_import` (IMPORT) dans celui de NEW, `export_grain` (CLOUD) dans celui de SAMPLE. Remplir l'une d'elles, c'est lui donner un dessin : elle entre dans le tour, sans rien changer d'autre. `push_grain`, elle, est dans le rail de PUSH (le sixième mot), posée avec ses cases et son interrupteur.
+
 Ce que la fiche écrit, tout facultatif :
 
 - `ouvrir()`, `fermer()` : la page arrive, s'en va. `encore()` : son onglet touché alors qu'elle est là.
@@ -212,6 +238,7 @@ Ce que la fiche écrit, tout facultatif :
 - `dessiner()` : son dessin entre `PAGE_Y` et `BARRE_Y − 1` (le socle l'y découpe), par zones et par les éléments du kit. Appelée à chaque passage, et deux fois de suite par l'essai : elle ne change aucun état.
 - `toucher(const stylet_t *s)` : le stylet sur une cible qui n'est pas au socle, ou dans le vide de la page. `s->phase` (`STYLET_POSE`, `STYLET_GLISSE`, `STYLET_LEVE`), `s->genre` et `s->id` (la cible prise au posé, qui le reste jusqu'au levé), `s->x`, `s->y`, `s->x0`, `s->y0`, `s->dedans`. Un bouton : `if (k_appui(s, CIBLE_BOUTON, MON_BOUTON)) …` (levé là où il s'était posé ; A seul fait le même appui sur l'interrupteur ou sur le bouton plein). Une poignée : régler à chaque `STYLET_POSE` et `STYLET_GLISSE` (envoyé à chaque image tant que le stylet est posé, qu'il ait bougé ou non) d'après `s->x`, `s->y` ; le geste est déjà ouvert, et se ferme tout seul au levé. Si la page change ou si une feuille s'ouvre pendant le contact, la page n'en reçoit plus rien.
 - `touches(appuyées, tenues, lâchées)` : avant le socle ; rend le masque des touches qu'elle prend (`KEY_…`). « appuyées » compte la répétition de la croix. Une page de liste y prend la croix et A ; les autres n'en ont pas besoin.
+- `pincer(const pince_t *p)` : deux doigts sur l'écran du bas, que seule la coque de l'app iPhone sait dire (`pince_lire`, `ds/coque.h` ; sur la DS, jamais ; dans un essai, `faux_pince(tenu, x, y, echelle)` de `faux_pince.h`). `p->phase` comme le stylet (posés, glissés à chaque image, levés), `p->x`, `p->y` leur milieu, `p->x0`, `p->y0` où il était à la pose, `p->echelle` leur écart sur 256 (256 à la pose). Le socle ouvre un geste à la pose et le ferme au levé ; le stylet posé avant le second doigt ne sert plus. Si la page change ou si une feuille s'ouvre entre-temps, elle n'en reçoit plus rien.
 
 L'exemple le plus court est une page de PUSH posée par le socle (`ui/pages/push_stack.c`) : ses cases, son interrupteur dessiné par `k_inter`, basculé dans `toucher` par `k_appui`.
 
@@ -249,7 +276,7 @@ Ce qu'une page ne fait pas : écrire un réglage autrement que par `son_regler`,
   0 – 17     le nom du son (« EDITED » s'il a changé), sa forme et son poids
  19 – 125    la vue
 127 – 175    le réglage tenu, écrit en grand, ou le bandeau de X
-177 – 191    la chaîne (six carrés et cinq) et le niveau
+177 – 191    la chaîne (six carrés et six) et le niveau
 ```
 
 Il ne se touche pas, et le socle le tient presque seul. **Le réglage en grand est la case que tient la croix** : son titre, sa valeur, son unité, son aide, sa barre ; pendant que le stylet règle, « Was 552 Hz. / Lift the stylus: / it stays. ». Une page sans case, ou qui a mieux à dire, appelle `haut_dire(nom, valeur, unité, note1, note2, note3, pour_mille)` (les textes sont recopiés ; −1 : pas de barre) : cela reste jusqu'à `haut_taire()` ou à la page suivante. `haut_bandeau(ligne1, ligne2)` est le bandeau blanc de X (le socle le pose ; EXPORT s'en sert pour son écoute). La valeur passe de la police de 24 à celle de 16 au-delà de 9 caractères. L'aide vient de la table ; ce qu'elle dit de ce son-ci (« 3 notes: 15 voices. », « One turn every 3 seconds. ») est dans `aide_du_son`.
@@ -268,7 +295,7 @@ Une vue redessine peu : plusieurs zones étroites (des bandes de colonnes) dont 
 
 Les vues lisent le son seules ; une page n'a qu'à nommer la sienne. Deux attendent quelque chose d'une page :
 
-- **`prise`** (`ui/vues/prise.h`) : le micro ouvert, elle lit la capture. Fermé, qui tient la prise la lui donne : `vue_prise_montrer(pcm, nb, p)` (à rappeler quand les échantillons changent ; rien n'est recopié ; `NULL` : plus de prise), et `vue_prise_tete(trame)` à chaque image pour la tête de lecture. Sur la page `record` elle montre ce que garde `p` ; ailleurs, START, END, LOOP et LOOP AT du son.
+- **`prise`** (`ui/vues/prise.h`) : le micro ouvert, elle lit la capture. Fermé, qui tient la prise la lui donne : `vue_prise_montrer(pcm, nb, p)` (à rappeler quand les échantillons changent ; rien n'est recopié ; `NULL` : plus de prise), et `vue_prise_tete(trame)` à chaque image pour la tête de lecture. Sur la page `record` elle montre ce que garde `p` ; ailleurs, START, END, LOOP et LOOP AT du son, et, sous l'onde, la part que REC montre de près (`vue_prise_fenetre(de, a)`).
 - **`portrait`** (`ui/vues/portrait.h`) : elle décrit le son en cours ; une page qui montre autre chose (un fichier de la carte : « PADS · CARD », FORM, FROM, SAVED) le dit par `portrait_dire(titre, noms, valeurs)`, qui tient tant que la page est à l'écran.
 
 Quand rien ne joue : `onde` montre en gris le son au repos, calculé d'après ses réglages, et `niveau` son enveloppe, avec la queue de SPACE s'il est allumé. Ce que les vues partagent (l'écoute plus longue que l'anneau du moteur, la note la plus grave, le LFO, le tracé par bandes) est dans `ui/vues/mesure.h`, avec ce que coûte chacune : c'est le seul endroit des vues qui lit l'état du synthé, sans jamais l'écrire. `labo/essais/vues.c` met chacune devant un signal connu ; `./vues cout` compte ce qu'elles redessinent.
@@ -308,6 +335,20 @@ Les captures du socle finissent par `-socle` (`Synth-Filter-socle.png`…) pour 
 - **« ≈ » devant un poids** (planches) : les polices ne l'ont pas, et il n'a pas lieu d'être : le poids écrit avant le rendu est celui du sample, à l'octet.
 - **Les réglages du micro** (LENGTH, START, GAIN) sont dans la table, pas dans la recette.
 - **A seul** suit l'ordre de la planche « Les touches » : sur une case à crans, c'est le choix suivant, même si la page a un interrupteur (il faut alors une case à course sous la croix, ou le stylet).
+- **GRAIN est au bout de la chaîne** (E02), après TONE, bien que le moteur le calcule avant CHORUS et SPACE : les cinq modules d'avant gardent leur rang (0 à 4), GRAIN est le 5. Le rail de PUSH a six mots, tous les 40 ; l'accueil de PUSH, six boutons ; EXPORT › FORM serre ses pastilles tous les 40 quand les six sont allumés.
+- **Les sous-pages du sampler s'ouvrent par le tour de leur onglet** (E02) : REC, NEW et la page SAMPLE d'EXPORT sont pleines, et rien ne devait y changer. Une ligne IMPORT dans NEW, ou un bouton dans REC, demanderait de refaire ces pages.
+- **La prise suit la machine** (E14) : 16 364 Hz et 8 s sur la DS, 32 728 Hz et 60 s sur une machine forte. Tout la demande à `prise_freq()`, `prise_secondes_max()`, `prise_avant()` et `prise_trames_max()` (`modele/prise.h`), et à `prise_gardee_max()` et `prise_gardee_min()` pour celle qu'on garde ; `PRISE_…` et `GARDEE_…` ne sont plus que la taille des tampons de la DS. L'analyse compte en temps, et cherche la note à 16 kHz des deux côtés : la même voix a la même note, les mêmes bords, la même boucle. `micro_ecouter(pcm, max)` (`ds/micro.h`) lit ce que le micro entend sans rien capturer.
+- **La prise gardée est toujours à `prise_freq()`** : un fichier fait à l'autre fréquence en change en entrant (`prise_a_lire`, `prise_lue`). Ses tampons sont fixes sur la DS, réservés à la taille de chaque prise sur une machine forte : son adresse change, ne pas la garder.
+- **Son fichier** : « PRIS » pour une prise à 16 kHz de 8 s au plus (celles de la DS, et une telle prise rouverte sur l'iPhone que rien n'a retouchée : à l'octet), « PR01 » sinon. Une prise de l'iPhone de 8 s au plus s'ouvre sur la DS, réduite à 16 kHz ; plus longue, la DS la refuse et CARD le dit (`carte_trop_longue`).
+- **Un outil qui récrit la prise** passe par `prise_remplacer(pcm, nb)` ; il pose le tempo d'une boucle par `prise_tempo_poser` (« TEMP » dans le fichier ; une prise neuve l'oublie). C'est la seule façon de changer la prise au milieu d'un historique : l'historique n'en sait rien, à l'outil de l'y noter.
+- **Plusieurs prises dans un son** (E23, `modele/prise_cuite.h`, qui fait foi) : seize au plus. `son_t` ne dit que celle qu'on règle, la prise gardée ; les autres dorment dans `prise_cuite.c`, chacune avec ses réglages de REC, son tempo, ses coupes et ce qui en est cuit. Le sample a une zone par prise : autour de sa note (LAYOUT Pitch), ou une par touche à partir de C3, telle quelle (Kit). `prises_ajouter`, `prises_choisir` et `prises_oter` chargent le son et font repartir l'historique, qui ne sait pas changer de prise ; ce qui n'était pas enregistré reste à perdre (`son_changer_de_prise`). `prise_garder`, `prise_posee` et `prise_lue` font un son neuf, à une prise. RECORD de TAKES n'arme le micro qu'une fois posé (`capture_prete`, une demi-seconde) : avant, un premier coup se perdrait.
+- **Les tranches** (E23) : la prise qu'on règle, coupée à ses attaques ou en parts égales, une zone par tranche à partir de ROOT, telle quelle et sans boucle ; les autres prises se taisent alors. Une coupe posée au stylet n'est pas un réglage : elle vaut pour les SLICES et COUNT où elle a été posée, l'historique ne la défait pas (BACK TO AUTO CUTS le fait), et `son_alterer` dit au son qu'il a changé.
+- **Leur fichier** : dès qu'il y a plusieurs prises ou une coupe retouchée, la recette passe en version 3 (la 2, puis le détail des prises : `detail_prises_t`, `son_recette_ecrire_prises`) et chaque prise a son « PR01 » à « PR16 ». Sinon rien ne change, à l'octet. TakoTakt DS n'en lit que le sample cuit.
+- **Un son rendu l'est par les zones d'EXPORT**, pas par ses tranches ni ses touches : SLICE et TAKES le disent (« PUSH ON: EXPORT SETS THE KEYS » ; en nuage, « A RENDER LOSES THESE KEYS »). Enregistré sans être rendu, un nuage garde ses tranches : TakoTakt DS le joue en nuage sur l'iPhone, d'un trait sur la DS.
+- **PITCH de TOOLS** fait sonner la prise plus haut à la même touche : ROOT ne suit pas. STRETCH déplace START, END, LOOP AT et le tempo avec la longueur ; FIT TO TEMPO ne garde que la boucle, sur des mesures entières du tempo de PLAY ; CLEAN ne bouge rien.
+- **GRAIN de PUSH** (E15) ne se calcule que sur une machine forte : sur la DS le son sort sec, la page le dit, et un rendu fait sur la DS le perd. B, sur sa page, ouvre et ferme le micro, comme MIC ; sans casque, MIX s'arrête à 25. FOLLOW (REC › GRAIN) ne fait rien dans le Lab : il est pour TakoTakt DS.
+- **Un rendu n'est pas dans la recette** : un son rouvert a sa prise et ses réglages, pas le SMEAR ni la table qu'on en avait faits ; le second son de CLOUD n'est dans aucun fichier.
+- **CARD rangée** (E26) : les favoris d'abord, le tri par nom ou par date (gardé jusqu'à ce qu'on quitte le Lab), la recherche dans le nom et l'étiquette. L'étoile et l'étiquette sont au fichier (« ETIQ »), pas au son : `carte_marquer` ; les écrire, ou renommer, rend le son le plus récent.
 
 - **L'historique** (L15) : toucher une ligne rend le son d'**avant** ce geste (« Before cutoff », la planche) ; le point plein marque où l'on est ; une ligne dit le réglage qui a le plus bougé, les autres à sa suite (« RESO 20 > 70, CUTOFF »). « 3 changes » compte des gestes dans HISTORY, des réglages différents dans la question. Au départ avec des gestes encore devant soi, charger ne pose pas de question : le son est celui qu'on a chargé.
 - **Le rendu** (L22) : les oscillateurs de la DS, pas le calcul fin du processeur au maximum, pour que le sample soit le son qu'on a réglé ; la note se rend à la vélocité de PLAY ; la vélocité reste au patch, sinon toutes les notes d'un sample sortiraient à la même force ; le LFO part de son milieu à chaque note ; un sample mono est la moyenne des deux côtés ; à 16 kHz, les aigus que la lecture émousse sont relevés d'avance.
@@ -323,6 +364,9 @@ Chaque planche a été mise à côté de sa capture (L24). Ce qui diffère encor
 - **« LFO –24 % TO CLOSE THE LOOP »** sous le clavier de SAMPLE : aucune planche ne le montre ; c'est ce que la boucle fait au son, il faut le dire avant.
 - **TONE** : la poignée HIGH est à 6,3 kHz (à 11, son carré passerait sous l'interrupteur), et le graphe a 2,75 pixels par décibel (à 3,4, ±12 dB n'y tiendraient pas).
 - **MOTION** : la courbe suit la racine de DEPTH, comme la vue du haut : 14 pixels à 30, pas 20.
+- **CARD** (Sound-Card) : quatre lignes de 22 et non 24, une étoile devant chacune, SEARCH et le tri en haut, TAG en bas ; le nombre de sons et leur poids à la place de « ON THE CARD ».
+- **Les pages du sampler** (GRAIN, TOOLS, SLICE, TAKES dans REC ; IMPORT dans NEW ; CLOUD dans SAMPLE ; GRAIN dans PUSH) n'ont pas de planche.
+- **REC au pincement** (l'iPhone, aucune planche) : deux doigts agrandissent l'onde autour d'eux, jusqu'à une trame par pixel, et la déplacent. START, END et LOOP AT restent au centième de seconde (le pas de la table) : de près, un carré avance d'un pas tous les 16 pixels et reste sous le stylet, c'est l'onde qui passe dessous ; une marque sous l'onde à chaque centième. À la trame près, il faudrait un décalage de plus dans la recette, lu par la cuisson.
 - **KEYS** : les touches blanches sont en `K_SECOND` ; la planche prend un gris de plus, qui n'est pas des huit du kit.
 - **Le clavier des noms** : ses rangées ont 22 pixels, la cible la plus petite permise ; elles tombent à un ou deux pixels de celles de la planche.
 - **La jauge et les vues** dépendent de ce qui joue : vides au repos, là où la planche montre un exemple.

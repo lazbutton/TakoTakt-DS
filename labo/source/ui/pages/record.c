@@ -20,6 +20,7 @@
 // se ferme dès qu'elle est finie, et quand on sort.
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <nds.h>
@@ -35,7 +36,7 @@ enum { ETAT_PRET, ETAT_PREND, ETAT_TRAITE, ETAT_PRISE, ETAT_SANS_MICRO };
 enum { B_MICRO, B_RETOUR, B_ENCORE, B_GARDER };
 
 // La prise la plus courte qu'on traite : en dessous, c'était un toucher.
-#define COURTE (PRISE_FREQ / 10)
+#define COURTE (prise_freq() / 10)
 // Le bouton d'enregistrement, et le graphe de la prise (planche Record-Take).
 #define BOUTON_MIC_X 96
 #define BOUTON_MIC_Y 44
@@ -52,7 +53,11 @@ enum { B_MICRO, B_RETOUR, B_ENCORE, B_GARDER };
 // page, les trois : c'est là que vivent les réglages du micro).
 static int16_t CASES[3] = { R_MICRO_LENGTH, R_MICRO_START, R_MICRO_GAIN };
 
-static int16_t tampon[PRISE_TRAMES_MAX];    // la prise, avant KEEP (270 Ko)
+// La prise, avant KEEP. Sur la DS, un tampon fixe (270 Ko) ; sur une machine
+// forte, réservé à la longueur demandée quand le bouton s'enfonce (60 s : 3,9 Mo),
+// rendu quand la prise est gardée, abandonnée, ou à la suivante.
+static int16_t tampon_ds[PRISE_TRAMES_MAX];
+static int16_t *tampon = tampon_ds;
 static prise_t prise;
 static bool prise_prete;                    // « prise » est celle de tampon
 static uint8_t onde[CAPTURE_BARRES];        // son onde en traits, pour l'écran du bas
@@ -67,11 +72,32 @@ static struct
     // Prêt : LEVEL, ou le réglage qu'on vient de toucher.
     int images, db;
     int montre_case, focus, valeurs;
+    bool sans_memoire;      // LENGTH ne tient pas dans la mémoire : la page le dit
     // Y : la prise qu'on écoute
     bool ecoute;
     uint32_t ecoute_blocs;
     sample_t sample;
 } R = { .numero = 1 };
+
+static void rendre_tampon(void)
+{
+    if (tampon != tampon_ds)
+        free(tampon);
+    tampon = tampon_ds;
+}
+
+// De la place pour tant de trames et le quart de seconde d'avant ; faux : la
+// mémoire manque.
+static bool reserver_tampon(uint32_t trames)
+{
+    rendre_tampon();
+    if (!labo_est_forte())
+        return true;
+    int16_t *p = malloc((trames + prise_avant()) * sizeof(int16_t));
+    if (p)
+        tampon = p;
+    return p != NULL;
+}
 
 static void poser_cases(bool toutes)
 {
@@ -108,7 +134,8 @@ static void ecouter(void)
     son_t s;
     son_init(&s);
     labo_son(&s);
-    R.sample = (sample_t){ .frequence = SAMPLE_FREQ_DEMI, .canaux = 1, .nb_zones = 1 };
+    R.sample = (sample_t){ .frequence = prise_freq() > SAMPLE_FREQ_DEMI ? SAMPLE_FREQ_PLEINE : SAMPLE_FREQ_DEMI,
+                           .canaux = 1, .nb_zones = 1 };
     R.sample.zones[0] = (sample_zone_t){ .ech = tampon + prise.debut, .tete = prise.fin - prise.debut, .racine = 60,
                                          .derniere = 127 };
     if (!labo_sample(&R.sample))
@@ -142,6 +169,7 @@ static void pret(void)
     vue_prise_montrer(NULL, 0, NULL);
     R.images = 0;
     R.db = prise_db(0);
+    R.sans_memoire = false;
     R.montre_case = 0;
     R.focus = -1;
     R.valeurs = valeurs_des_cases();
@@ -149,12 +177,16 @@ static void pret(void)
 
 static void commencer(bool par_a)
 {
+    const uint32_t trames = (uint32_t)loi_micro_s(son_valeur(R_MICRO_LENGTH)) * prise_freq();
+    prise_prete = false;
+    R.sans_memoire = !reserver_tampon(trames);
+    if (R.sans_memoire)
+        return;                 // on reste prêt, et la page le dit
     R.par_a = par_a;
     R.depart = son_valeur(R_MICRO_START) == MICRO_SOUND ? DEPART_SON : DEPART_TENU;
-    prise_prete = false;
     R.etat = ETAT_PREND;
     poser_cases(false);
-    micro_prendre(tampon, (uint32_t)loi_micro_s(son_valeur(R_MICRO_LENGTH)) * PRISE_FREQ, R.depart);
+    micro_prendre(tampon, trames, R.depart);
 }
 
 // La capture est arrêtée ou pleine : la traiter, ou revenir à prêt.
@@ -224,6 +256,8 @@ static void garder(void)
     snprintf(s.nom, NOM_MAX, "Take %d", R.numero);
     if (!prise_garder(&prise, &s))
         return;
+    prise_prete = false;
+    rendre_tampon();            // la prise gardée est une copie
     char quoi[32];
     snprintf(quoi, sizeof(quoi), "%s kept", s.nom);
     R.numero++;
@@ -254,13 +288,20 @@ static void fermer(void)
     uint32_t nb = 0;
     const int16_t *pcm = prise_de(son()) ? prise_gardee(&nb) : NULL;
     vue_prise_montrer(pcm, nb, NULL);
+    // Plus rien ne le lit : ni le micro, ni le synthé, ni la vue. Mais une prise
+    // qu'on allait garder attend peut-être que le son d'avant soit enregistré
+    // (SAVE FIRST) : elle reste jusqu'à la suivante.
+    if (!prise_prete)
+        rendre_tampon();
     poser_cases(true);          // hors de la page, ses trois réglages
 }
 
 // Des dixièmes de seconde.
 static int dixiemes(uint32_t trames)
 {
-    return (int)((trames * 10u + PRISE_FREQ / 2) / PRISE_FREQ);
+    // (Borné : la fréquence n'est plus une constante, le compilateur ne sait plus que les textes tiennent.)
+    uint32_t d = (trames * 10u + prise_freq() / 2) / prise_freq();
+    return d > 9999 ? 9999 : (int)d;
 }
 
 static void dire_prise(void)
@@ -305,7 +346,7 @@ static void dire(void)
         }
         case ETAT_PREND:
         {
-            uint32_t max = (uint32_t)loi_micro_s(son_valeur(R_MICRO_LENGTH)) * PRISE_FREQ;
+            uint32_t max = (uint32_t)loi_micro_s(son_valeur(R_MICRO_LENGTH)) * prise_freq();
             uint32_t nb = c->etat == CAPTURE_PREND || c->etat == CAPTURE_FINIE ? c->nb : 0;
             int d = dixiemes(nb < max ? nb : max), m = dixiemes(max);
             snprintf(v, sizeof(v), "%d.%d", d / 10, d % 10);
@@ -364,10 +405,10 @@ static void tache(void)
         traitee();
     if (R.ecoute)
     {
-        // Deux trames de son pour une de la prise.
-        uint32_t t = prise.debut + (labo_blocs() - R.ecoute_blocs) * BLOC / 2;
+        // Deux trames de son pour une de la prise, à 16 kHz ; une, à 32.
+        uint32_t t = prise.debut + (labo_blocs() - R.ecoute_blocs) * BLOC / (prise_freq() > SAMPLE_FREQ_DEMI ? 1 : 2);
         vue_prise_tete(t < prise.fin ? (int32_t)t : -1);
-        if (t >= prise.fin + PRISE_FREQ / 10)
+        if (t >= prise.fin + prise_freq() / 10)
             finir_ecoute();
     }
     if (!feuille_ouverte())     // la question de KEEP a le sien
@@ -417,7 +458,7 @@ static void dessiner_barre_du_temps(void)
 {
     const capture_t *c = micro_capture();
     int secondes = loi_micro_s(son_valeur(R_MICRO_LENGTH));
-    uint32_t max = (uint32_t)secondes * PRISE_FREQ;
+    uint32_t max = (uint32_t)secondes * prise_freq();
     uint32_t nb = c->etat == CAPTURE_PREND || c->etat == CAPTURE_FINIE ? c->nb : 0;
     int w = (int)((uint64_t)(nb < max ? nb : max) * LARGE / max);
     if (k_zone(K_CLE(4), sig(4, (uint32_t)w)))
@@ -500,13 +541,14 @@ static void dessiner_la_prise(void)
 
 static void dessiner(void)
 {
-    static const char TITRE[] = "RECORD · THE DS MICROPHONE";
+    const char *TITRE = labo_est_forte() ? "RECORD · THE MICROPHONE" : "RECORD · THE DS MICROPHONE";
     switch (R.etat)
     {
         case ETAT_PRET:
             dessiner_titre(TITRE, "");
             dessiner_micro(false);
-            dessiner_consigne("HOLD TO RECORD · A HELD RECORDS TOO", K_TEXTE);
+            dessiner_consigne(R.sans_memoire ? "NO MEMORY FOR THAT: A SHORTER LENGTH" : "HOLD TO RECORD · A HELD RECORDS TOO",
+                              R.sans_memoire ? K_BLANC : K_TEXTE);
             k_bouton(B_RETOUR, 188, 140, 60, 18, "BACK", BOUTON_CONTOUR);
             return;
         case ETAT_PREND:

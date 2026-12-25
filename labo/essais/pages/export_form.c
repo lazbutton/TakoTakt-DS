@@ -7,6 +7,7 @@
 #include <nds.h>
 
 #include "banc.h"
+#include "moteur/rendu_sample.h"
 #include "prise_essai.h"
 
 #define ENREGISTRER 1
@@ -108,15 +109,28 @@ static void essai_sample(void)
 
     // Cinq modules : le nom passe dans la pastille.
     banc_demarrer();
-    for (int j = 0; j < NB_MODULES_PUSH; j++)
+    for (int j = 0; j < 5; j++)
         son_regler(reglage_inter(j), 1);
     banc_ouvrir("export_form");
-    for (int j = 0; j < NB_MODULES_PUSH; j++)
+    for (int j = 0; j < 5; j++)
         VERIFIER(banc_presente(CIBLE_BOUTON, MODULE(j)), "l'interrupteur %d sur cinq", j);
     VERIFIER(!strcmp(ui_essai_lecture(4), "five PUSH modules"), "« %s »", ui_essai_lecture(4));
     banc_toucher(CIBLE_BOUTON, MODULE(4));
     VERIFIER(!son_pousse(son(), 4) && son_pousse(son(), 3), "TONE seul s'éteint");
     banc_capture("Export-Sample-cinq");
+    // Les six (GRAIN, le sampler) : un peu plus serrés, chacun sa cible.
+    banc_demarrer();
+    for (int j = 0; j < NB_MODULES_PUSH; j++)
+        son_regler(reglage_inter(j), 1);
+    banc_ouvrir("export_form");
+    for (int j = 0; j < NB_MODULES_PUSH; j++)
+        VERIFIER(banc_presente(CIBLE_BOUTON, MODULE(j)), "l'interrupteur %d sur six", j);
+    VERIFIER(!strcmp(ui_essai_lecture(4), "six PUSH modules"), "« %s »", ui_essai_lecture(4));
+    banc_toucher(CIBLE_BOUTON, MODULE(5));
+    VERIFIER(!son_pousse(son(), 5) && son_pousse(son(), 4), "GRAIN seul s'éteint");
+    banc_toucher(CIBLE_BOUTON, MODULE(5));
+    banc_attendre(2);
+    banc_capture("Export-Sample-six");
 }
 
 static void essai_prise_brute(void)
@@ -142,10 +156,50 @@ static void essai_prise_brute(void)
     VERIFIER(banc_presente(CIBLE_BOUTON, SUIVANT) && !strcmp(ui_essai_lecture(4), "one PUSH module"), "une prise poussée : NEXT");
 }
 
+// Lue en nuage : elle part avec lui ; rendue, c'est son rendu qui part.
+static void essai_prise_en_nuage(void)
+{
+    banc_titre("export_form : une prise en nuage, puis son rendu");
+    banc_demarrer();
+    labo_puissance(true);
+    VERIFIER(essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU)), "la prise gardée");
+    son_regler(R_CLOUD_MODE, CLOUD_GRAINS);
+    son_regler(R_EXPORT_HEAD, 0);
+    son_regler(R_EXPORT_LOOP, 0);
+    banc_ouvrir("export_form");
+    banc_attendre(8);
+    VERIFIER(!strcmp(ui_essai_lecture(5), "out with its cloud.") && banc_presente(CIBLE_BOUTON, ENREGISTRER), "en haut : « %s »",
+             ui_essai_lecture(5));
+    VERIFIER(rendu_commencer(son()), "le nuage ne se rend pas");
+    for (int i = 0; i < 4000 && rendu()->etat == RENDU_EN_COURS; i++)
+        rendu_avancer();
+    banc_attendre(8);
+    VERIFIER(rendu_de(son()) && !strcmp(ui_essai_lecture(4), "rendered: the render") && !strcmp(haut_vue_nom(), "rendu")
+             && banc_presente(CIBLE_BOUTON, ENREGISTRER), "rendue : « %s »", ui_essai_lecture(4));
+    banc_attendre(30);
+    banc_capture("Export-Recording-Rendered");
+    // Ses touches : TAKES dit que le rendu ne les suivra pas.
+    son_regler(R_CLOUD_MODE, CLOUD_GRAINS);
+    const prise_t *p = essai_prendre(FAUX_VOIX, DEPART_TENU);
+    VERIFIER(prises_ajouter(p) == PRISE_AJOUTEE, "une prise de plus");
+    banc_ouvrir("synth_rec_prises");
+    banc_attendre(8);
+    banc_capture("Synth-Rec-Takes-nuage");
+    son_regler(R_TONE_ON, 1);
+    banc_attendre(2);
+    banc_capture("Synth-Rec-Takes-push");
+    son_regler(R_SLICE_MODE, SLICE_EQUAL);
+    son_regler(R_SLICE_COUNT, 16);
+    banc_ouvrir("synth_rec_tranches");
+    banc_attendre(4);
+    banc_capture("Synth-Rec-Slice-push");
+}
+
 static void essai(void)
 {
     essai_patch();
     essai_sample();
     essai_prise_brute();
+    essai_prise_en_nuage();
 }
 ESSAI_PAGE("export_form", essai)

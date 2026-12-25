@@ -6,6 +6,14 @@
 // vraie : les touches et le stylet viennent de la coque Swift, la mémoire
 // vidéo lui est copiée à chaque image. La carte est le dossier Documents de
 // l'app : takotakt/projets/, comme sur la carte SD.
+//
+// L'app a deux jeux, TakoTakt DS et TakoTakt Lab, et ce fichier sert aux
+// deux : le Lab le compile une seconde fois (ios/TakoTaktLab/console_lab.c,
+// avec LABO) dans sa bibliothèque, où il est la console du Lab (la boucle de
+// labo/source/main.c, plus bas) et où ce que la coque appelle porte le nom
+// du Lab (console.h). Chaque jeu a donc sa console, son fil et son état ; un
+// seul est en scène (tako_actif), l'autre attend entre deux tours de sa
+// boucle, sans rien perdre.
 
 #include <pthread.h>
 #include <pthread/qos.h>
@@ -19,11 +27,21 @@
 #include <fat.h>
 #include <nds.h>
 
+#if LABO
+#include "ds/carte.h"
+#include "ds/dessin.h"
+#include "ds/micro.h"
+#include "ds/plateforme.h"
+#include "modele/son.h"
+#include "moteur/moteur.h"
+#include "ui/pages.h"
+#else
 #include "../../source/coeur/sequenceur.h"
 #include "../../source/coeur/synthe.h"
 #include "../../source/ds/dessin.h"
 #include "../../source/ds/plateforme.h"
 #include "../../source/ds/ui.h"
+#endif
 #include "Pont.h"
 #include "console.h"
 
@@ -239,13 +257,164 @@ static void appels_faire(void)
     pthread_mutex_unlock(&verrou_appel);
 }
 
+// Les deux jeux : celui qu'on quitte sort de scène entre deux tours de sa
+// boucle (scene_quitter, plus bas : ce qu'il doit finir d'abord), puis attend
+// ici qu'on le rappelle. La coque ne tire plus son son avant de le lui dire,
+// et ne le tire de nouveau qu'une fois qu'il a fini de sortir.
+
+enum { EN_SCENE, SORT, DEHORS };
+
+static pthread_mutex_t verrou_scene = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t scene_change = PTHREAD_COND_INITIALIZER;
+static bool voulu_en_scene = true;
+static int scene = EN_SCENE;
+static _Atomic bool quitte;         // lu à chaque tour, sans verrou
+
+void tako_actif(bool actif)
+{
+    pthread_mutex_lock(&verrou_scene);
+    voulu_en_scene = actif;
+    atomic_store(&quitte, !actif);
+    pthread_cond_broadcast(&scene_change);
+    // Rappelé pendant qu'il sort : attendre qu'il ait fini (il vide son
+    // anneau lui-même, le fil du son ne doit pas y toucher en même temps).
+    while (actif && scene == SORT)
+        pthread_cond_wait(&scene_change, &verrou_scene);
+    pthread_mutex_unlock(&verrou_scene);
+}
+
+static void scene_etat(int etat)
+{
+    pthread_mutex_lock(&verrou_scene);
+    scene = etat;
+    pthread_cond_broadcast(&scene_change);
+    pthread_mutex_unlock(&verrou_scene);
+}
+
+static void scene_quitter(void);
+static void scene_revenir(void);
+
+// Dans la boucle, à chaque tour. Vrai : le jeu revient d'une attente (le
+// temps a passé sans lui).
+static bool scene_tour(void)
+{
+    if (!atomic_load_explicit(&quitte, memory_order_relaxed))
+        return false;
+    scene_etat(SORT);
+    scene_quitter();
+    pthread_mutex_lock(&verrou_scene);
+    scene = DEHORS;
+    pthread_cond_broadcast(&scene_change);
+    while (!voulu_en_scene)
+        pthread_cond_wait(&scene_change, &verrou_scene);
+    scene = EN_SCENE;
+    pthread_mutex_unlock(&verrou_scene);
+    audio_reprise();
+    scene_revenir();
+    return true;
+}
+
+// Pendant le dessin : remplir le son, au plus toutes les 2 ms.
+static void son_si_besoin(void);
+
+#if LABO
+
+// La boucle, comme labo/source/main.c.
+
+const char *carte_monter(void)
+{
+    return fatInitDefault() ? fatGetDefaultDrive() : NULL;
+}
+
+static void son_si_besoin(void)
+{
+    static uint32_t dernier;
+    uint32_t t = horloge_tops();
+    if (t - dernier >= horloge_frequence() / 500)
+    {
+        dernier = t;
+        audio_tache();
+    }
+}
+
+// Le Lab qui sort de scène se fige tel qu'il est (le son en cours, la page,
+// une phrase qui joue) ; seul son micro se ferme, pour ne pas rester ouvert
+// sous TakoTakt DS. Il se rouvre au retour.
+static void scene_quitter(void)
+{
+    micro_scene(false);
+}
+
+static void scene_revenir(void)
+{
+    micro_scene(true);
+}
+
+static void *boucle(void *rien)
+{
+    (void)rien;
+    dessin_init();
+    kit_init();
+    horloge_init(NULL);
+    labo_init();
+    labo_puissance(true);       // l'iPhone : toutes les voix, le calcul fin, des samples à sa mesure
+    carte_init();
+    son_demarrer();
+    ui_init();
+    audio_init();
+
+    dessin_pause = son_si_besoin;
+    synthe_attente = son_si_besoin;
+
+    uint64_t ms = horloge_tops64(), image = ms + TOPS_IMAGE;
+    uint32_t numero = 0;
+    for (;;)
+    {
+        if (scene_tour())
+        {
+            ms = horloge_tops64();
+            image = ms + TOPS_IMAGE;
+        }
+        uint64_t t0 = horloge_tops64();
+        ms += HORLOGE_BUS / 1000;
+        if (t0 > ms + HORLOGE_BUS / 10)
+            ms = t0;
+        uint64_t reveil = ms < image ? ms : image;
+        if (reveil > t0)
+            horloge_dormir(reveil);
+        charge_ajouter(CHARGE_LIBRE, (uint32_t)(horloge_tops64() - t0));
+        audio_tache();
+        appels_faire();
+
+        uint64_t t = horloge_tops64();
+        if (t >= image)
+        {
+            image += TOPS_IMAGE;
+            if (t >= image)
+                image = t + TOPS_IMAGE;     // des images sautées
+            uint32_t d0 = horloge_tops();
+            uint32_t s0 = audio_tops_son();
+            dessin_envoyer();
+            ecrans_publier();
+            console_entrees();
+            ui_tache();
+            // Un écran sur deux à chaque image, comme sur la DS.
+            ui_dessiner(numero++ & 1);
+            charge_ajouter(CHARGE_ECRAN, horloge_tops() - d0 - (audio_tops_son() - s0));
+            audio_tache();
+        }
+    }
+    return NULL;
+}
+
+#else
+
 // La boucle, comme source/main.c.
 
 static projet_t projet;
 static config_t config;
 static uint32_t reseau_pendant;     // le temps du réseau pendant le dessin, en tops
 
-// Pendant le dessin : remplir le son, au plus toutes les 2 ms.
 static void son_si_besoin(void)
 {
     static uint32_t dernier;
@@ -260,6 +429,49 @@ static void son_si_besoin(void)
         charge_ajouter(CHARGE_RESEAU, d);
         reseau_pendant += d;
     }
+}
+
+// Le son qui reste dans l'anneau part dans le vide, à sa vitesse, pendant
+// « ms » millisecondes : ce que le jeu a encore à dire (une lecture qui
+// s'arrête, des fins de notes pour le Mac) se calcule et s'envoie. Seulement
+// en sortant de scène : le fil du son ne tire plus cet anneau.
+static void son_dans_le_vide(int ms, void (*entre)(void))
+{
+    static float vide[65];
+    uint64_t t = horloge_tops64(), fin = t + (uint64_t)ms * (HORLOGE_BUS / 1000);
+    while (t < fin && atomic_load_explicit(&quitte, memory_order_relaxed))
+    {
+        audio_tache();
+        if (entre)
+            entre();
+        t += HORLOGE_BUS / 500;         // 2 ms : 65 trames
+        horloge_dormir(t);
+        tako_son(vide, vide, 65);
+    }
+}
+
+static void reseau_en_sortant(void)
+{
+    reseau_tache();
+    reseau_envoyer_midi();
+}
+
+// TakoTakt DS qui sort de scène : la lecture s'arrête et les notes tenues se
+// lâchent (le Mac ne garde aucune note sans fin, et rien ne repart tout seul
+// au retour), sauf quand un chef mène : c'est lui qui lance et arrête. Le
+// reste ne bouge pas : le projet, la page, les réglages.
+static void scene_quitter(void)
+{
+    seq_lacher_directes();
+    if (seq_joue() && seq_role() != ENS_MEMBRE && seq_role() != ENS_MIROIR)
+        seq_arret();
+    son_dans_le_vide(200, reseau_en_sortant);
+}
+
+// Au retour, la carte a pu changer : le Lab y enregistre ses sons.
+static void scene_revenir(void)
+{
+    ui_carte_changee();
 }
 
 static void *boucle(void *rien)
@@ -290,7 +502,7 @@ static void *boucle(void *rien)
     synthe_casque((casque_t)config.sortie_jack);
     seq_init(&projet);
     ensemble_init(&projet);
-    stockage_vivant = true;     // l'app Fichiers peut y poser des sons
+    stockage_vivant = true;     // l'app Fichiers peut y poser des sons, et le Lab y enregistre les siens
     ui_init(&projet, &config);
     audio_init();
     // La session du Mac, si elle était ouverte à l'arrêt (la DS la rouvre en
@@ -306,6 +518,11 @@ static void *boucle(void *rien)
     uint32_t numero = 0;
     for (;;)
     {
+        if (scene_tour())
+        {
+            ms = horloge_tops64();
+            image = ms + TOPS_IMAGE;
+        }
         // Le temps passé à attendre est le temps libre. Après un long arrêt
         // (l'app suspendue), on repart d'ici plutôt que de rattraper.
         uint64_t t0 = horloge_tops64();
@@ -343,6 +560,8 @@ static void *boucle(void *rien)
     }
     return NULL;
 }
+
+#endif
 
 void tako_demarrer(void)
 {

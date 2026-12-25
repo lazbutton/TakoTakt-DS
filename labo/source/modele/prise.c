@@ -5,6 +5,7 @@
 // de cycles chacun).
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include "prise.h"
 
@@ -21,17 +22,82 @@ static inline uint32_t umax(uint32_t a, uint32_t b) { return a > b ? a : b; }
 static inline int32_t absolu(int32_t v) { return v < 0 ? -v : v; }
 
 // ---------------------------------------------------------------------------
+// La fréquence et la longueur (voir prise.h) : celles de la machine. Les
+// fenêtres de ce fichier sont écrites en trames de la DS et multipliées par
+// fois() : 1, ou 2 à 32 kHz. Le temps qu'elles durent est le même.
+
+bool labo_est_forte(void);      // moteur/moteur.h, que l'essai du micro (labo/arm7/essai) n'a pas
+
+static inline uint32_t fois(void) { return labo_est_forte() ? 2 : 1; }
+
+uint32_t prise_freq(void) { return PRISE_FREQ * fois(); }
+uint32_t prise_secondes_max(void) { return labo_est_forte() ? 60 : PRISE_SECONDES; }
+uint32_t prise_avant(void) { return prise_freq() / 4; }
+uint32_t prise_trames_max(void) { return prise_secondes_max() * prise_freq() + prise_avant(); }
+_Static_assert(PRISE_AVANT == PRISE_FREQ / 4 && PRISE_TRAMES_PLACE >= PRISE_TRAMES_MAX, "les tables tiennent la DS");
+
+// ---------------------------------------------------------------------------
+// D'une fréquence à l'autre : un filtre demi-bande de 63 points (un sinus
+// cardinal sous une fenêtre de Kaiser), droit jusqu'à 7 kHz, −70 dB à 9,4. Un
+// point sur deux y est nul, et celui du milieu vaut la moitié : les trames de la
+// prise passent telles quelles d'une fréquence à l'autre. En Q14, la somme des
+// deux côtés vaut un ; au pire, seize paires tiennent en 32 bits.
+
+#define DEMI_BANDE 16
+static const int16_t DEMI[DEMI_BANDE] = { 10398, -3379, 1927, -1274, 893, -640, 460, -328,
+                                          230,   -157,  103,  -65,   39,  -21,  10,  -4 };
+
+static inline int32_t trame_ou_rien(const int16_t *x, int32_t nb, int32_t i) { return i >= 0 && i < nb ? x[i] : 0; }
+
+EN_ARM void prise_doubler(const int16_t *x, uint32_t nb, uint32_t de, uint32_t a, int16_t *sortie)
+{
+    for (uint32_t k = de; k < a; k++)
+    {
+        int32_t i = (int32_t)(k >> 1), s = 8192;
+        if (!(k & 1))
+        {
+            *sortie++ = (int16_t)trame_ou_rien(x, (int32_t)nb, i);
+            continue;
+        }
+        for (int32_t j = 0; j < DEMI_BANDE; j++)
+            s += DEMI[j] * (trame_ou_rien(x, (int32_t)nb, i - j) + trame_ou_rien(x, (int32_t)nb, i + 1 + j));
+        *sortie++ = (int16_t)borner(s >> 14, -32768, 32767);
+    }
+}
+
+// La trame i, et ce qui l'entoure à un, trois, cinq… trames.
+static inline int32_t sous_7k(const int16_t *x, int32_t nb, int32_t i)
+{
+    int32_t s = 16384 + 16384 * trame_ou_rien(x, nb, i);
+    if (i >= 2 * DEMI_BANDE && i < nb - 2 * DEMI_BANDE)
+        for (int32_t j = 0; j < DEMI_BANDE; j++)
+            s += DEMI[j] * (x[i - 1 - 2 * j] + x[i + 1 + 2 * j]);
+    else
+        for (int32_t j = 0; j < DEMI_BANDE; j++)
+            s += DEMI[j] * (trame_ou_rien(x, nb, i - 1 - 2 * j) + trame_ou_rien(x, nb, i + 1 + 2 * j));
+    return borner(s >> 15, -32768, 32767);
+}
+
+EN_ARM void prise_reduire(const int16_t *x, uint32_t nb, uint32_t de, uint32_t a, int16_t *sortie)
+{
+    for (uint32_t k = de; k < a; k++)
+        *sortie++ = (int16_t)sous_7k(x, (int32_t)nb, (int32_t)(2 * k));
+}
+
+// ---------------------------------------------------------------------------
 // La composante continue
 //
 // Le micro de la DS n'a pas son zéro au milieu du convertisseur, et ce zéro
 // glisse (une seconde après l'allumage, à chaque changement de gain). Un
 // passe-haut du premier ordre à 20 Hz le suit et le retire. acc : ce zéro,
-// en Q14.
+// en Q14 ; suivi : de combien il va vers la trame, moitié moins à 32 kHz.
 
-static inline int32_t sans_continu(int32_t *acc, int32_t x)
+static inline int32_t suivi_du_continu(void) { return 128 / (int32_t)fois(); }
+
+static inline int32_t sans_continu(int32_t *acc, int32_t x, int32_t suivi)
 {
     int32_t y = x - (*acc >> 14);
-    *acc += y * 128;
+    *acc += y * suivi;
     return y;
 }
 
@@ -39,7 +105,7 @@ static inline int32_t sans_continu(int32_t *acc, int32_t x)
 // millisecondes. Une moyenne s'y laisserait prendre par le bruit du doigt.
 static int32_t continu_depart(const int16_t *x, uint32_t nb)
 {
-    uint32_t n = umin(nb, 2048);
+    uint32_t n = umin(nb, 2048 * fois());
     int32_t bas = -32768, haut = 32767;
     while (n && bas < haut)
     {
@@ -62,10 +128,10 @@ static int32_t continu_depart(const int16_t *x, uint32_t nb)
 // ---------------------------------------------------------------------------
 // La capture
 
-#define PAS           64                   // trames d'une mesure du niveau (3,9 ms)
-#define PRET          (PRISE_FREQ / 2)     // le micro met une demi-seconde à se poser
-#define CREUX         (PRISE_FREQ / 10)    // d'où son souffle se cherche pourtant
-#define SOURDE        (PRISE_FREQ / 5)     // le bruit du doigt qui vient d'armer
+#define PAS           (64 * fois())        // trames d'une mesure du niveau (3,9 ms)
+#define PRET          (prise_freq() / 2)   // le micro met une demi-seconde à se poser
+#define CREUX         (prise_freq() / 10)  // d'où son souffle se cherche pourtant
+#define SOURDE        (prise_freq() / 5)   // le bruit du doigt qui vient d'armer
 #define DECLENCHE     4                    // le premier son : quatre fois le souffle (12 dB)
 #define DECLENCHE_MIN 330                  // et au moins −40 dB
 #define PAS_ECRETE    128                  // une demi-seconde
@@ -105,25 +171,27 @@ static int trait_de(const capture_t *c, uint32_t i) { return umin(i * CAPTURE_BA
 
 static void avant_ranger(capture_t *c, const int16_t *x, uint32_t nb)
 {
+    const uint32_t place = prise_avant();
     for (uint32_t i = 0; i < nb; i++)
     {
         c->avant[c->avant_tete] = x[i];
-        if (++c->avant_tete == PRISE_AVANT)
+        if (++c->avant_tete >= place)
             c->avant_tete = 0;
     }
-    c->avant_nb = umin(c->avant_nb + nb, PRISE_AVANT);
+    c->avant_nb = umin(c->avant_nb + nb, place);
 }
 
 // Le premier son est là : la prise commence un quart de seconde plus tôt.
 static void declencher(capture_t *c)
 {
-    uint32_t i = (c->avant_tete + PRISE_AVANT - c->avant_nb) % PRISE_AVANT;
+    const uint32_t place = prise_avant();
+    uint32_t i = (c->avant_tete + place - c->avant_nb) % place;
     c->max = c->trames + c->avant_nb;
     for (uint32_t k = 0; k < c->avant_nb; k++)
     {
         c->pcm[k] = c->avant[i];
         trait(&c->barres[trait_de(c, k)], absolu(c->avant[i] - (c->continu >> 14)));
-        if (++i == PRISE_AVANT)
+        if (++i == place)
             i = 0;
     }
     c->nb = c->avant_nb;
@@ -135,8 +203,9 @@ static void pas_fini(capture_t *c)
     int crete = borner(c->crete_pas, 0, 32767);
     c->crete_pas = 0;
     c->dans_pas = 0;
-    c->ouverte += PAS;
-    c->sourde -= umin(c->sourde, PAS);
+    const uint32_t pas = PAS, pret = PRET;
+    c->ouverte += pas;
+    c->sourde -= umin(c->sourde, pas);
     if (c->reste_ecrete)
         c->reste_ecrete--;
     c->ecrete = c->reste_ecrete > 0;
@@ -151,11 +220,11 @@ static void pas_fini(capture_t *c)
     // Pendant que le micro se pose, seul son creux se retient (sans le zéro d'un
     // convertisseur qui ne parle pas encore) : une voix qui commence là n'est pas
     // prise pour le souffle.
-    if (c->ouverte <= PRET)
+    if (c->ouverte <= pret)
     {
         if (c->ouverte > CREUX && crete && crete < c->creux)
             c->creux = crete;
-        if (c->ouverte + PAS > PRET && c->creux < c->souffle)
+        if (c->ouverte + pas > pret && c->creux < c->souffle)
             c->souffle = c->creux;
     }
     else
@@ -188,7 +257,7 @@ static void pas_fini(capture_t *c)
         // seconde d'avant : il n'y manque rien.
         if (c->sourde)
             c->avant_nb = 0;
-        else if (c->ouverte > PRET && crete > DECLENCHE_MIN && crete > c->souffle * DECLENCHE)
+        else if (c->ouverte > pret && crete > DECLENCHE_MIN && crete > c->souffle * DECLENCHE)
             declencher(c);
     }
 }
@@ -197,13 +266,15 @@ void capture_bloc(capture_t *c, const int16_t *x, uint32_t nb)
 {
     if (!c->ouverte && !c->dans_pas && nb)
         c->continu = continu_depart(x, nb);
+    const uint32_t pas = PAS;
+    const int32_t suivi = suivi_du_continu();
     while (nb)
     {
-        uint32_t n = umin(nb, PAS - c->dans_pas);
+        uint32_t n = umin(nb, pas - (uint32_t)c->dans_pas);
         int crete = c->crete_pas;
         for (uint32_t i = 0; i < n; i++)
         {
-            int32_t v = absolu(sans_continu(&c->continu, x[i]));
+            int32_t v = absolu(sans_continu(&c->continu, x[i], suivi));
             if (v > crete)
                 crete = v;
             if (x[i] >= PLAFOND || x[i] <= -PLAFOND)
@@ -225,7 +296,7 @@ void capture_bloc(capture_t *c, const int16_t *x, uint32_t nb)
         c->dans_pas += n;
         x += n;
         nb -= n;
-        if (c->dans_pas == PAS)
+        if ((uint32_t)c->dans_pas >= pas)
             pas_fini(c);
         if (c->etat == CAPTURE_PREND && c->nb == c->max)
             c->etat = CAPTURE_FINIE;
@@ -236,13 +307,18 @@ void capture_prendre(capture_t *c, int16_t *pcm, uint32_t trames, depart_t depar
 {
     c->pcm = pcm;
     c->nb = 0;
-    c->trames = borner(trames, 1, PRISE_SECONDES * PRISE_FREQ);
+    c->trames = borner(trames, 1, prise_secondes_max() * prise_freq());
     c->max = c->trames;
     c->depart = depart;
     memset(c->barres, 0, sizeof c->barres);
     c->avant_nb = 0;
     c->sourde = SOURDE;
     c->etat = depart == DEPART_SON ? CAPTURE_ATTEND : CAPTURE_PREND;
+}
+
+bool capture_prete(const capture_t *c)
+{
+    return c->ouverte > PRET;
 }
 
 void capture_arreter(capture_t *c)
@@ -263,13 +339,18 @@ int prise_db(int crete)
 // ---------------------------------------------------------------------------
 // Le traitement : la mesure
 //
-// Un passage sur la prise brute compte, tous les 64 trames, sa force (la
-// moyenne de |y|) et sa crête, sans le continu ; un second (monter) la
-// réécrit. Le travail d'une prise à la fois : ces tables ne sont pas dans
-// prise_t.
+// Un passage sur la prise brute compte, toutes les 3,9 ms (un grain : 64
+// trames, 128 à 32 kHz), sa force (la moyenne de |y|) et sa crête, sans le
+// continu ; un second (monter) la réécrit. Le travail d'une prise à la fois :
+// ces tables ne sont pas dans prise_t.
 
-#define GRAIN     64
-#define NB_GRAINS (PRISE_TRAMES_MAX / GRAIN + 1)
+#ifdef ARM9
+#define NB_GRAINS (PRISE_TRAMES_PLACE / 64 + 1)
+#else
+#define NB_GRAINS (PRISE_TRAMES_PLACE / 128 + 1)
+#endif
+// Les trames d'un grain, en puissance de deux.
+static inline int bits_du_grain(void) { return fois() == 2 ? 7 : 6; }
 
 static struct
 {
@@ -278,21 +359,21 @@ static struct
     int32_t depart;     // le continu au début
 } M;
 
-EN_ARM static void mesurer_grains(const int16_t *x, uint32_t nb, int32_t acc)
+EN_ARM static void mesurer_grains(const int16_t *x, uint32_t nb, int32_t acc, int bits, int32_t suivi)
 {
     uint32_t i = 0;
     for (int g = 0; g < M.nb; g++)
     {
-        uint32_t a = umin(i + GRAIN, nb), s = 0;
+        uint32_t a = umin(i + (1u << bits), nb), s = 0;
         int32_t crete = 0;
         for (; i < a; i++)
         {
-            int32_t v = absolu(sans_continu(&acc, x[i]));
+            int32_t v = absolu(sans_continu(&acc, x[i], suivi));
             s += v;
             if (v > crete)
                 crete = v;
         }
-        M.force[g] = umin(s / GRAIN, 65535);
+        M.force[g] = umin(s >> bits, 65535);
         M.crete[g] = umin(crete, 65535);
     }
 }
@@ -303,7 +384,7 @@ EN_ARM static void mesurer_grains(const int16_t *x, uint32_t nb, int32_t acc)
 // deux pas près de l'extrême de ce qu'on garde. Un son grave a aussi des
 // sommets presque plats, mais il y entre et en sort en douceur : deux trames
 // plus loin, il n'est descendu que comme une parabole. Coupé, il tombe d'un
-// coup, au moins trois fois plus bas.
+// coup, au moins trois fois plus bas. (Des trames de la DS : le double à 32 kHz.)
 #define PLAT       4
 #define PLAT_ECART 32
 #define PLAT_FORCE 12000
@@ -346,7 +427,8 @@ EN_ARM static void marquer_les_plats(prise_t *p, int32_t zero, int signe)
             haut = x[i] * signe;
     if (haut >= PLAFOND || haut - zero * signe < PLAT_FORCE)
         return;
-    int32_t n = 0;
+    const uint32_t k = fois();
+    int32_t n = 0, plat = PLAT * (int32_t)k;
     for (uint32_t i = p->debut; i <= p->fin; i++)
     {
         if (i < p->fin && x[i] * signe >= haut - PLAT_ECART)
@@ -354,14 +436,16 @@ EN_ARM static void marquer_les_plats(prise_t *p, int32_t zero, int signe)
             n++;
             continue;
         }
-        if (n >= PLAT)
+        if (n >= plat)
         {
             int32_t chute = 0;
-            if (i - n >= p->debut + 2)
-                chute = haut - x[i - n - 2] * signe;
-            if (i + 1 < p->fin && haut - x[i + 1] * signe > chute)
-                chute = haut - x[i + 1] * signe;
-            if (n >= 1024 || chute * n * n >= 3 * PLAT_ECART * (n + 4) * (n + 4))
+            if (i - n >= p->debut + 2 * k)
+                chute = haut - x[i - n - 2 * k] * signe;
+            if (i + 2 * k - 1 < p->fin && haut - x[i + 2 * k - 1] * signe > chute)
+                chute = haut - x[i + 2 * k - 1] * signe;
+            // (Au-delà d'un seizième de seconde, c'est plat sans calcul ; en deçà, 64 bits :
+            // une chute de 65 535 y ferait déborder 32.)
+            if (n >= 1024 * (int32_t)k || (int64_t)chute * n * n >= 3 * PLAT_ECART * (n + 4 * (int32_t)k) * (n + 4 * (int32_t)k))
                 marquer(p, i - n, i);
         }
         n = 0;
@@ -404,7 +488,7 @@ void prise_barres(const int16_t *pcm, uint32_t nb, uint8_t *barres, int nb_barre
 #define TAPE_DEBUT 38       // dans les 150 premières millisecondes,
 #define TAPE_FIN   16       // ou les 60 dernières,
 #define SON        25       // et un vrai son à côté (100 ms)
-#define MARGE      48       // trames gardées de part et d'autre (3 ms) : l'attaque
+#define MARGE      (48 * fois())    // trames gardées de part et d'autre (3 ms) : l'attaque
 
 // La valeur que n'atteignent pas « pour cent » valeurs sur cent.
 static int centile(const uint16_t *v, int n, int pour_cent)
@@ -493,8 +577,10 @@ static void couper(prise_t *p)
     dernier = sans_tape(dernier, -1, TAPE_FIN, seuil);
     if (dernier < premier)
         return;
-    p->debut = premier * GRAIN > MARGE ? premier * GRAIN - MARGE : 0;
-    p->fin = umin((dernier + 1) * GRAIN + MARGE, p->nb);
+    const int bits = bits_du_grain();
+    const uint32_t marge = MARGE, de = (uint32_t)premier << bits;
+    p->debut = de > marge ? de - marge : 0;
+    p->fin = umin(((uint32_t)(dernier + 1) << bits) + marge, p->nb);
 }
 
 // ---------------------------------------------------------------------------
@@ -503,11 +589,11 @@ static void couper(prise_t *p)
 #define PLEIN    32440       // −0,1 dB
 #define GAIN_MAX 64          // 36 dB : au-delà, on ne remonterait que du souffle
 
-EN_ARM static void monter(int16_t *x, uint32_t nb, int32_t acc, int32_t gain)
+EN_ARM static void monter(int16_t *x, uint32_t nb, int32_t acc, int32_t gain, int32_t suivi)
 {
     for (uint32_t i = 0; i < nb; i++)
     {
-        int32_t y = borner(sans_continu(&acc, x[i]), -60000, 60000);
+        int32_t y = borner(sans_continu(&acc, x[i], suivi), -60000, 60000);
         x[i] = borner((y * gain + 256) >> 9, -32767, 32767);
     }
 }
@@ -515,7 +601,8 @@ EN_ARM static void monter(int16_t *x, uint32_t nb, int32_t acc, int32_t gain)
 // Un bord sur un passage par zéro, au plus une milliseconde plus loin.
 static uint32_t vers_zero(const prise_t *p, uint32_t i, int sens)
 {
-    for (int k = 0; k < PRISE_FREQ / 1000 && i > 0 && i < p->nb; k++, i += sens)
+    const int ms = (int)(prise_freq() / 1000);
+    for (int k = 0; k < ms && i > 0 && i < p->nb; k++, i += sens)
         if (p->pcm[i] == 0 || (p->pcm[i - 1] ^ p->pcm[i]) < 0)
             return i;
     return i;
@@ -524,18 +611,19 @@ static uint32_t vers_zero(const prise_t *p, uint32_t i, int sens)
 static void remonter(prise_t *p)
 {
     int crete = 0;
-    for (uint32_t g = p->debut / GRAIN; g < umin((p->fin + GRAIN - 1) / GRAIN, M.nb); g++)
+    const int bits = bits_du_grain();
+    for (uint32_t g = p->debut >> bits; g < umin((p->fin + (1u << bits) - 1) >> bits, M.nb); g++)
         if (M.crete[g] > crete)
             crete = M.crete[g];
     p->crete = umin(crete, 32768);
     p->gain_q9 = p->vide || !crete ? 512 : borner(PLEIN * 512 / crete, 1, GAIN_MAX * 512);
-    monter(p->pcm, p->nb, M.depart, p->gain_q9);
+    monter(p->pcm, p->nb, M.depart, p->gain_q9, suivi_du_continu());
     if (p->debut)
         p->debut = vers_zero(p, p->debut, -1);
     if (p->fin < p->nb)
         p->fin = vers_zero(p, p->fin, 1);
     p->nb_ecretees = prise_ecretees(p, p->debut, p->fin);
-    p->trop_forte = p->nb_ecretees >= PRISE_FREQ / 1000;
+    p->trop_forte = p->nb_ecretees >= prise_freq() / 1000;
 }
 
 // ---------------------------------------------------------------------------
@@ -547,6 +635,12 @@ static void remonter(prise_t *p)
 // à son plus haut est la période ; les suivants, deux, quatre, huit périodes
 // plus loin, la précisent d'autant. Il y a une note si les fenêtres qui
 // sonnent s'accordent.
+//
+// Les fenêtres se lisent à 16 kHz sur toutes les machines : à 32, une trame sur
+// deux, sous un passe-bas (droit jusqu'à 5 kHz, −60 dB à 7,4 : plus haut, une
+// harmonique tomberait entre deux retards et ferait croire à l'octave du
+// dessous). La recherche est donc la même, aussi juste, et une voix a la même
+// note des deux côtés.
 
 #define FENETRE     1024
 #define RETARD_MAX  330         // 50 Hz
@@ -558,7 +652,7 @@ static void remonter(prise_t *p)
 static struct
 {
     int nb;                         // fenêtres
-    uint32_t de, ecart;             // la première, et l'écart de l'une à la suivante (Q8)
+    uint32_t de, a, ecart;          // la première, le bout, et l'écart de l'une à la suivante (Q8)
     float hauteur[NB_FENETRES];     // en centièmes depuis la note 0 ; négatif : du bruit
     int force[NB_FENETRES];
     int16_t w[FENETRE + RETARD_MAX + 2];
@@ -567,14 +661,15 @@ static struct
 
 static void note_commencer(uint32_t de, uint32_t a)
 {
-    const uint32_t long_fenetre = FENETRE + RETARD_MAX + 2;
+    const uint32_t k = fois(), long_fenetre = (FENETRE + RETARD_MAX + 2) * k;
     uint32_t reste = a > de ? a - de : 0;
     N.nb = 0;
     if (reste < long_fenetre)
         return;
     reste -= long_fenetre;
-    N.nb = umin(1 + reste / (FENETRE / 2), NB_FENETRES);
+    N.nb = umin(1 + reste / (FENETRE / 2 * k), NB_FENETRES);
     N.de = de;
+    N.a = a;
     N.ecart = N.nb > 1 ? (reste << 8) / (N.nb - 1) : 0;
 }
 
@@ -687,9 +782,32 @@ static float periode_de(void)
     return periode < 48.0f ? plus_courte(periode, haut) : periode;
 }
 
+// Le passe-bas : la trame du milieu, puis les paires qui l'entourent. En Q14, la
+// somme vaut un ; au pire, elle tient en 32 bits.
+#define NOTE_PAIRES 31
+static const int16_t NOTE_BAS[NOTE_PAIRES + 1] =
+{
+    6308, 4867, 1707, -794, -1240, -228, 653, 534, -136, -462, -180, 229, 272, -4, -203, -120, 76, 133,
+    25, -80, -65, 17, 54, 19, -24, -26, 1, 16, 8, -4, -6, -1,
+};
+
+static int32_t sous_5k(const int16_t *x, int32_t nb, int32_t i)
+{
+    int32_t s = 8192 + NOTE_BAS[0] * trame_ou_rien(x, nb, i);
+    for (int32_t j = 1; j <= NOTE_PAIRES; j++)
+        s += NOTE_BAS[j] * (trame_ou_rien(x, nb, i - j) + trame_ou_rien(x, nb, i + j));
+    return borner(s >> 14, -32768, 32767);
+}
+
 static void note_fenetre(const int16_t *pcm, int k)
 {
-    const int16_t *x = pcm + N.de + ((N.ecart * k) >> 8);
+    const uint32_t ou = (N.ecart * k) >> 8;
+    int16_t *x = N.w;
+    if (fois() == 1)
+        memcpy(x, pcm + N.de + ou, sizeof N.w);
+    else
+        for (int i = 0; i < FENETRE + RETARD_MAX + 2; i++)
+            x[i] = (int16_t)sous_5k(pcm + N.de, (int32_t)(N.a - N.de), (int32_t)(ou + 2 * i));
     int32_t crete = 0, force = 0;
     for (int i = 0; i < FENETRE + RETARD_MAX + 2; i++)
         crete = umax(crete, absolu(x[i]));
@@ -770,16 +888,29 @@ bool prise_note(const int16_t *pcm, uint32_t de, uint32_t a, int *note, int *cen
 // la note, ou 20 ms). À ressemblance égale, la boucle la plus longue. La fin
 // libre se cherche aussi, à six endroits de la seconde moitié : une voix
 // baisse en finissant, et rien d'avant ne ressemble à sa toute fin.
+//
+// Elle se cherche à 16 kHz sur toutes les machines : à 32, dans une copie réduite
+// de moitié (prise_reduire), le temps de la recherche. Une voix tenue a beaucoup
+// de boucles presque aussi bonnes : c'est ce qui rend la même des deux côtés.
+// La couture se cale ensuite à la trame près, dans la prise elle-même.
 
 #define FONDU        655        // 40 ms, 10 pour un son aigu
 #define BOUCLE_MIN   1964       // rien ne boucle à moins de 120 ms de son
 #define NB_PLACES    48
 #define NB_FINS      6          // et la moitié moins de places pour chacune
 #define GRAIN_BOUCLE 256        // la force, pour la partie tenue (15,6 ms)
+#ifdef ARM9
+#define NB_GRAINS_BOUCLE (PRISE_TRAMES_PLACE / GRAIN_BOUCLE)
+#else
+#define NB_GRAINS_BOUCLE (PRISE_TRAMES_PLACE / 2 / GRAIN_BOUCLE)
+#endif
 
 static struct
 {
-    const int16_t *pcm;
+    const int16_t *prise;       // telle quelle ; [de, a[ : où chercher
+    uint32_t de, a;
+    int16_t *reduite;           // à 32 kHz, sa copie à 16, le temps de chercher
+    const int16_t *pcm;         // où l'on cherche, à 16 kHz : l'une ou l'autre
     uint32_t bas, bout;         // le premier début possible, et le bout de la partie où l'on boucle
     uint32_t etendue;           // de cette partie
     uint32_t fondu;
@@ -795,8 +926,8 @@ typedef struct
     int32_t ab, aa, bb;
 } croise_t;
 
-// Deux morceaux comparés, une trame sur « pas » ; ramenés à 11 bits, mille
-// produits tiennent en 32 bits.
+// Deux morceaux comparés, une trame sur « pas » ; ramenés à 11 bits, deux mille
+// produits tiennent en 32 bits (tout un fondu en fait 1310, à 32 kHz).
 EN_ARM static void croiser(const int16_t *a, const int16_t *b, uint32_t n, uint32_t pas, croise_t *c)
 {
     int32_t ab = 0, aa = 0, bb = 0;
@@ -842,8 +973,8 @@ static uint32_t dernier_debut(uint32_t fin)
 // la moitié de celle que dépasse un quart de la prise.
 static void partie_tenue(uint32_t *de, uint32_t *a)
 {
-    static uint16_t force[PRISE_TRAMES_MAX / GRAIN_BOUCLE];
-    int n = umin((*a - *de) / GRAIN_BOUCLE, PRISE_TRAMES_MAX / GRAIN_BOUCLE);
+    static uint16_t force[NB_GRAINS_BOUCLE];
+    int n = umin((*a - *de) / GRAIN_BOUCLE, NB_GRAINS_BOUCLE);
     for (int g = 0; g < n; g++)
     {
         const int16_t *x = B.pcm + *de + g * GRAIN_BOUCLE;
@@ -876,10 +1007,32 @@ static void partie_tenue(uint32_t *de, uint32_t *a)
     *a = *de + long_max * GRAIN_BOUCLE;
 }
 
-// Faux : trop court. note : pour les décalages à essayer.
+static void boucle_oublier(void)
+{
+    free(B.reduite);
+    B.reduite = NULL;
+}
+
+// Faux : trop court (ou, à 32 kHz, pas de mémoire pour la copie). note : pour les
+// décalages à essayer.
 static bool boucle_commencer(const int16_t *pcm, uint32_t de, uint32_t a, int note, bool fin_libre)
 {
-    B.pcm = pcm;
+    boucle_oublier();
+    B.prise = B.pcm = pcm;
+    B.de = de;
+    B.a = a;
+    if (a < de)
+        return false;
+    if (fois() == 2)
+    {
+        const uint32_t nb = (a - de) / 2;
+        if (nb < BOUCLE_MIN || !(B.reduite = malloc(nb * sizeof(int16_t))))
+            return false;
+        prise_reduire(pcm + de, a - de, 0, nb, B.reduite);
+        B.pcm = B.reduite;
+        de = 0;
+        a = nb;
+    }
     if (a < de + BOUCLE_MIN)
         return false;
     uint32_t bord = de;
@@ -956,6 +1109,27 @@ static void boucle_conclure(prise_boucle_t *b)
     if (r < 0.8f)
         b->fondu = umax(b->fondu, umin(umin(3 * FONDU, (b->fin - b->debut) / 2), b->debut - (B.bas - B.fondu)));
     b->couture = borner((int)(r * 100.0f), 0, 100);
+    if (!B.reduite)
+        return;
+
+    // De la copie à la prise : le double, puis la meilleure des trames voisines.
+    // La fin posée à la main reste où elle est, même impaire.
+    const uint32_t court = 2 * B.fondu, bout = b->fin == (B.a - B.de) / 2 ? B.a : B.de + 2 * b->fin;
+    const uint32_t ici = B.de + 2 * b->debut;
+    b->fin = bout;
+    b->fondu *= 2;
+    b->debut = ici;
+    float mieux = -10.0f;
+    for (uint32_t d = umax(ici - 2, B.de + b->fondu); d <= umin(ici + 2, bout - b->fondu); d++)
+    {
+        float s = ressemblance(B.prise + bout - court, B.prise + d - court, court, 1, 0);
+        if (s > mieux)
+        {
+            mieux = s;
+            b->debut = d;
+        }
+    }
+    boucle_oublier();
 }
 
 bool prise_boucler(const int16_t *pcm, uint32_t de, uint32_t a, int note, bool fin_libre, prise_boucle_t *b)
@@ -964,7 +1138,10 @@ bool prise_boucler(const int16_t *pcm, uint32_t de, uint32_t a, int note, bool f
     b->fondu = 0;
     b->couture = 0;
     if (!boucle_commencer(pcm, de, a, note, fin_libre))
+    {
+        boucle_oublier();
         return false;
+    }
     for (int k = 0; boucle_place(k); k++)
     {
     }
@@ -1027,9 +1204,10 @@ enum
 
 void prise_commencer(prise_t *p, int16_t *pcm, uint32_t nb, depart_t depart)
 {
+    boucle_oublier();           // celle d'une prise abandonnée en route
     memset(p, 0, sizeof *p);
     p->pcm = pcm;
-    p->nb = umin(nb, PRISE_TRAMES_MAX);
+    p->nb = umin(nb, prise_trames_max());
     p->fin = p->nb;
     p->depart = depart;
     p->note = PRISE_SANS_NOTE;
@@ -1043,10 +1221,10 @@ bool prise_avancer(prise_t *p)
     switch (p->etape)
     {
         case ETAPE_MESURER:
-            M.nb = (p->nb + GRAIN - 1) / GRAIN;
+            M.nb = (int)((p->nb + (1u << bits_du_grain()) - 1) >> bits_du_grain());
             M.depart = continu_depart(p->pcm, p->nb);
             marquer_le_bout(p);
-            mesurer_grains(p->pcm, p->nb, M.depart);
+            mesurer_grains(p->pcm, p->nb, M.depart, bits_du_grain(), suivi_du_continu());
             p->etape = ETAPE_COUPER;
             break;
         case ETAPE_COUPER:
@@ -1078,6 +1256,7 @@ bool prise_avancer(prise_t *p)
                 p->bouclable = boucle_commencer(p->pcm, p->debut, p->fin, p->note, true);
                 if (!p->bouclable)
                 {
+                    boucle_oublier();
                     p->etape = ETAPE_FINIE;
                     break;
                 }

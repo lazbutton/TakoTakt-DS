@@ -1600,6 +1600,108 @@ static void essai_fichiers(void)
         VERIFIER(projet_nom_de(o, TAILLE_V7, nom) && !strcmp(nom, p.nom), "nom d'un projet v7 : %s", nom);
     }
 
+    titre("projets : la version 8 se relit telle quelle, sans rien du sampler (le fichier de référence aussi)");
+    {
+        // La version 8 : le projet d'aujourd'hui, arrêté avant le sampler.
+        static uint8_t o[TAILLE_V8];
+        projet_defaut(&p);
+        strcpy(p.samples[1], "aurora");
+        p.batterie.modele[FUT_CAISSE] = 2;
+        memcpy(o, &p, TAILLE_V8);
+        o[4] = 8;
+        o[6] = (uint8_t)(TAILLE_V8 & 255);
+        o[7] = (uint8_t)(TAILLE_V8 >> 8);
+        memset(&q, 0xAA, sizeof(q));
+        VERIFIER(projet_relire(o, TAILLE_V8, &q) && !memcmp(&q, &p, sizeof(q)),
+                 "un projet de la version 8 n'est pas repris tel quel");
+        VERIFIER(!projet_relire(o, TAILLE_V8 - 1, &q), "un projet v8 coupé est accepté");
+        char nom[NOM_MAX];
+        VERIFIER(projet_nom_de(o, TAILLE_V8, nom) && !strcmp(nom, p.nom), "nom d'un projet v8 : %s", nom);
+
+        // Le fichier qu'a écrit le code d'avant (essais/references/, décembre
+        // 2026) : ses octets reviennent tels quels, la suite à zéro.
+        FILE *f = fopen("references/projet_v8.sds", "rb");
+        VERIFIER(f, "references/projet_v8.sds : introuvable");
+        size_t lu = f ? fread(o, 1, sizeof(o), f) : 0;
+        bool fin = f && fgetc(f) == EOF;
+        if (f)
+            fclose(f);
+        memset(&q, 0xAA, sizeof(q));
+        VERIFIER(lu == TAILLE_V8 && fin && o[4] == 8 && projet_relire(o, lu, &q), "la référence : %zu octets, version %d", lu, o[4]);
+        VERIFIER(q.version == PROJET_VERSION && q.taille == sizeof(projet_t)
+                 && !memcmp((uint8_t *)&q + 8, o + 8, TAILLE_V8 - 8), "la référence ne revient pas à l'identique");
+        int restes = 0;
+        for (size_t i = TAILLE_V8; i < sizeof(q); i++)
+            restes += ((uint8_t *)&q)[i] != 0;
+        VERIFIER(restes == 0, "%d octets du sampler dans un projet d'avant", restes);
+        VERIFIER(!strcmp(q.nom, "Référence v8") && q.tempo == 97 && q.swing == 58 && !strcmp(q.samples[0], "aurora")
+                 && !strcmp(q.samples[2], "nuit_blanche") && q.scenes[0].cycle == 12 && q.scenes[0].jouent == 0x5B
+                 && q.batterie.modele[FUT_KICK] == 3 && q.batterie.pas[FUT_CHARLEY][5].duree == 3
+                 && q.pistes[PISTE_BASSE].longueur == 37, "la référence : « %s », %d BPM, « %s »", q.nom, q.tempo,
+                 q.samples[0]);
+    }
+
+    titre("projets : le sampler (version 9) revient tel quel ; hors de ses bornes, il y est remis");
+    {
+        projet_defaut(&p);
+        static const uint8_t NUAGE[GRAIN_OCTETS] = { 1, 127, 127, 127, 200, 1, 127, 127, 127, 127, 3, 127, 127, 5, 100, 100,
+                                                     6, 127, 127, 127, 127, 1, 3, 127, 1 };
+        memcpy(p.grains[PISTE_ARPEGE], NUAGE, GRAIN_OCTETS);
+        p.grains[PISTE_BASSE][0] = 2;
+        p.places[PISTE_ARPEGE][0] = PLACE_PAS_MAX;
+        p.places[PISTE_ARPEGE][PAS_MAX - 1] = 1;
+        strcpy(p.samples2[PISTE_ARPEGE], "nuit_blanche");
+        strcpy(p.samples2[PISTE_MELODIE], "trente_et_un_octets_tout_juste_");
+        p.envers[PISTE_ACCORDS] = ENVERS_OUI;
+        p.envers[PISTE_MELODIE] = ENVERS_ALTERNE;
+        strcpy(p.samples_futs[FUT_KICK], "kick_de_la_carte");
+        strcpy(p.samples_futs[FUT_CHARLEY], "charley");
+        p.etouffe[FUT_CHARLEY] = ETOUFFE_MAX;
+        p.etouffe[FUT_CAISSE] = 1;
+        static const uint8_t ECHO[ECHO_GRAIN_OCTETS] = { 5, 127, 127, 1 };
+        memcpy(p.echo_grain, ECHO, sizeof(ECHO));
+        memset(&q, 0xAA, sizeof(q));
+        VERIFIER(projet_relire(&p, sizeof(p), &q) && !memcmp(&p, &q, sizeof(p)), "le sampler ne revient pas tel quel");
+        VERIFIER(sizeof(projet_t) == 3520 && offsetof(projet_t, grains) == TAILLE_V8, "un projet de %zu octets",
+                 sizeof(projet_t));
+
+        r = p;
+        memset(r.grains, 255, sizeof(r.grains));
+        memset(r.places, 255, sizeof(r.places));
+        memset(r.envers, 255, sizeof(r.envers));
+        memset(r.etouffe, 255, sizeof(r.etouffe));
+        memset(r.echo_grain, 255, sizeof(r.echo_grain));
+        memset(r.reserve9, 255, sizeof(r.reserve9));
+        strcpy(r.samples2[0], "../projets/demo");
+        strcpy(r.samples_futs[1], ".cache");
+        memset(r.samples_futs[2], 'x', FICHIER_MAX);        // sans zéro final
+        VERIFIER(projet_relire(&r, sizeof(r), &q), "un sampler hors de ses bornes rend le projet illisible");
+        int hors = 0;
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            hors += memcmp(q.grains[t], NUAGE, 25) != 0 || q.grains[t][0] != 2;     // la lecture : jusqu'à la table d'ondes
+            for (int i = 25; i < GRAIN_OCTETS; i++)
+                hors += q.grains[t][i] != 0;                                        // la réserve
+            for (int i = 0; i < PAS_MAX; i++)
+                hors += q.places[t][i] != PLACE_PAS_MAX;
+            hors += q.envers[t] != NB_ENVERS - 1;
+        }
+        VERIFIER(hors == 1 * NB_PISTES, "%d valeurs du sampler hors de leurs bornes", hors - NB_PISTES);
+        for (int f = 0; f < NB_FUTS; f++)
+            VERIFIER(q.etouffe[f] == ETOUFFE_MAX, "le fût %d étouffé par le groupe %d", f, q.etouffe[f]);
+        VERIFIER(!memcmp(q.echo_grain, ECHO, sizeof(ECHO)), "l'écho granulaire : %d %d %d %d", q.echo_grain[0],
+                 q.echo_grain[1], q.echo_grain[2], q.echo_grain[3]);
+        VERIFIER(!q.samples2[0][0] && !q.samples_futs[1][0] && strlen(q.samples_futs[2]) == FICHIER_MAX - 1
+                 && !strcmp(q.samples2[PISTE_ARPEGE], "nuit_blanche"), "noms du sampler : « %s », « %s », « %.32s »",
+                 q.samples2[0], q.samples_futs[1], q.samples_futs[2]);
+        int restes = 0;
+        for (size_t i = 0; i < sizeof(q.reserve9); i++)
+            restes += q.reserve9[i] != 0;
+        VERIFIER(restes == 0, "%d octets de réserve gardés", restes);
+        projet_t encore = q;
+        VERIFIER(projet_valider(&encore) && !memcmp(&encore, &q, sizeof(q)), "validé deux fois, le sampler change");
+    }
+
     titre("projets : la version 6 se relit, avec une scène (ce qu'elle jouait) et la batterie telle quelle");
     projet_defaut(&p);
     p.pistes[PISTE_ARPEGE].muet = 1;
@@ -7111,7 +7213,7 @@ static void essai_envoi(void)
             if (k == 300)
             {
                 // Un accusé : il a le 9.
-                static uint8_t acc[ENVOI_TAILLE_ACCUSE] = { 'T', 'Q', 1 };
+                static uint8_t acc[ENVOI_TAILLE_ACCUSE] = { 'T', 'Q', 2 };      // la version de l'envoi (envoi.c)
                 acc[3] = chef.numero;
                 acc[4] = (uint8_t)chef.taille;
                 acc[5] = (uint8_t)(chef.taille >> 8);
@@ -7136,6 +7238,24 @@ static void essai_envoi(void)
         VERIFIER(ordre[4] == 5 && ordre[5] == 9 && ordre[6] == 5 && ordre[7] == 9 && ordre[8] == 5 && ordre[9] == 5
                      && ordre[10] == 5 && ordre[11] == 5 && quand[8] > 300 && quand[8] - quand[7] >= ENVOI_TOUR_MS,
                  "après l'accusé du 9 : %d %d %d %d à %d ms", ordre[8], ordre[9], ordre[10], ordre[11], quand[8]);
+        envoi_arreter(&chef);
+    }
+
+    titre("envoi d'un projet : le projet de la version 9 tient dans 16 morceaux ; une DS d'avant ne lit pas ces paquets");
+    {
+        static uint8_t buf[ENVOI_TAILLE_PAQUET], acc[ENVOI_TAILLE_ACCUSE];
+        int aid = 0;
+        envoi_projet(&chef, &p, 1 << 2, t);
+        VERIFIER(chef.nb == 16 && chef.taille == 3520 && ENVOI_TAILLE_PAQUET == ENS_TAILLE_CHEF,
+                 "%d morceaux pour %d octets, des paquets de %d", chef.nb, chef.taille, ENVOI_TAILLE_PAQUET);
+        int n = envoi_paquet(&chef, t + HORLOGE_BUS, 1 << 2, &aid, buf);
+        VERIFIER(n == ENVOI_TAILLE_PAQUET && buf[2] == 2 && envoi_sorte(buf, n) == PAQUET_MORCEAU, "un paquet de %d octets", n);
+        // Les paquets d'avant (version 1, des morceaux de 200 octets) ne sont
+        // plus des morceaux ni des accusés : rien n'en est pris.
+        buf[2] = 1;
+        envoi_init(&m3);
+        VERIFIER(envoi_sorte(buf, n) == PAQUET_AUTRE && envoi_recevoir(&m3, buf, n, t, "Chef", acc) == 0 && !m3.r_actif,
+                 "un morceau de la version 1 est pris");
         envoi_arreter(&chef);
     }
 
@@ -7846,6 +7966,606 @@ static void ecrire_tekno(void)
     }
 }
 
+// La batterie en samples et l'étouffement (E13 de PLAN-SAMPLER.md)
+
+#define TRAMES_FUT (BLOC * 1200)    // un peu plus d'une seconde
+
+static int16_t fut_a[TRAMES_FUT * 2], fut_b[TRAMES_FUT * 2];
+
+static sample_t sample_de(const int16_t *ech, int tete, int boucle, int frequence, int canaux)
+{
+    sample_t s;
+    memset(&s, 0, sizeof(s));
+    s.frequence = (uint16_t)frequence;
+    s.canaux = (uint8_t)canaux;
+    s.nb_zones = 1;
+    s.zones[0] = (sample_zone_t){ .ech = ech, .tete = (uint32_t)tete, .boucle = (uint32_t)boucle, .racine = 60,
+                                  .derniere = 127 };
+    return s;
+}
+
+// Le synthé tel qu'au démarrage, un modèle par fût, l'écho audible.
+static void futs_neufs(int casque)
+{
+    synthe_init();
+    synthe_casque((casque_t)casque);
+    synthe_echo(3000, 60, 90);
+    batterie_t b;
+    batterie_vide(&b);
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        synthe_batterie(f, 0, b.son[f]);
+        synthe_batterie_echo(f, f == FUT_KICK ? 70 : 0);
+    }
+}
+
+static void rendre_futs(int16_t *sortie, int blocs)
+{
+    for (int i = 0; i < blocs; i++)
+        synthe_bloc(sortie + i * BLOC * 2);
+}
+
+// Le premier échantillon qui diffère, −1 : aucun.
+static int ecart_futs(const int16_t *a, const int16_t *b, int trames)
+{
+    for (int i = 0; i < trames * 2; i++)
+        if (a[i] != b[i])
+            return i / 2;
+    return -1;
+}
+
+static void essai_futs_samples(void)
+{
+    titre("batterie : le sample d'un fût joue à l'échantillon ce que jouait son modèle");
+    static int16_t copie[NB_FUTS][BATTERIE_MAX], stereo[BATTERIE_MAX * 2], double_[BATTERIE_MAX * 2];
+    for (int casque = 0; casque < NB_CASQUES; casque++)
+        for (int f = 0; f < NB_FUTS; f++)
+        {
+            int n, ecarts = 0;
+            futs_neufs(casque);
+            synthe_frappe(f, 100, 7);
+            rendre_futs(fut_a, 300);
+            synthe_frappe(f, 60, 31);       // une seconde la coupe et repart, comme les frappes d'un pas
+            rendre_futs(fut_a + 300 * BLOC * 2, 900);
+            memcpy(copie[f], synthe_son_batterie(f, &n), sizeof(copie[f]));
+            // Mono ; stéréo, les deux côtés pareils ; la tête et la boucle, à la suite.
+            for (int i = 0; i < n * 2; i++)
+                stereo[i] = copie[f][i / 2];
+            const sample_t s[2] = { sample_de(copie[f], n, 0, SAMPLE_FREQ_PLEINE, 1),
+                                    sample_de(stereo, n, 0, SAMPLE_FREQ_PLEINE, 2) };
+            for (int k = 0; k < 2; k++)
+            {
+                futs_neufs(casque);
+                VERIFIER(synthe_fut_sample(f, &s[k]), "le sample est refusé");
+                synthe_frappe(f, 100, 7);
+                rendre_futs(fut_b, 300);
+                synthe_frappe(f, 60, 31);
+                rendre_futs(fut_b + 300 * BLOC * 2, 900);
+                ecarts += ecart_futs(fut_a, fut_b, TRAMES_FUT) >= 0;
+            }
+            // Rendu, le modèle revient ; un modèle recalculé sous un sample ne le coupe pas.
+            VERIFIER(synthe_fut_sample(f, NULL), "NULL est refusé");
+            VERIFIER(ecarts == 0, "%s, casque %d : %d sons sur 2 diffèrent du modèle", NOMS_FUTS[f], casque, ecarts);
+        }
+
+    titre("batterie : en sortie séparée, à droite, ce que la stéréo joue sans écho, à l'échantillon");
+    for (int k = 0; k < 3; k++)
+    {
+        // Un modèle, puis un sample stéréo à la demi-fréquence, puis étouffé.
+        for (int casque = 0; casque < 2; casque++)
+        {
+            futs_neufs(casque ? CASQUE_SEPARE : CASQUE_STEREO);
+            synthe_batterie_echo(FUT_KICK, 0);
+            for (int i = 0; i < 8000; i++)
+                stereo[2 * i] = stereo[2 * i + 1] = (int16_t)(i % 90 * 200 - 9000);
+            const sample_t s = sample_de(stereo, 8000, 0, SAMPLE_FREQ_DEMI, 2);
+            if (k)
+                synthe_fut_sample(FUT_KICK, &s);
+            synthe_etouffe(FUT_KICK, k == 2);
+            synthe_etouffe(FUT_CAISSE, k == 2);
+            synthe_frappe(FUT_KICK, 100, 7);
+            rendre_futs(casque ? fut_b : fut_a, 60);
+            synthe_frappe(FUT_CAISSE, 80, 3);
+            rendre_futs((casque ? fut_b : fut_a) + 60 * BLOC * 2, 1140);
+        }
+        int e = -1, crete = 0;
+        for (int i = 0; i < TRAMES_FUT && e < 0; i++)
+        {
+            crete = abs(fut_a[2 * i + 1]) > crete ? abs(fut_a[2 * i + 1]) : crete;
+            if (fut_a[2 * i + 1] != fut_b[2 * i + 1] || fut_b[2 * i])
+                e = i;
+        }
+        VERIFIER(e < 0 && crete > 2000, "cas %d : la sortie séparée diffère à la trame %d (crête %d)", k, e, crete);
+    }
+
+    titre("batterie : un sample à la demi-fréquence, en stéréo, avec une boucle ; le modèle revient");
+    {
+        int n;
+        futs_neufs(CASQUE_STEREO);
+        const int16_t *son = synthe_son_batterie(FUT_KICK, &n);
+        memcpy(copie[0], son, sizeof(copie[0]));
+        const int demi = n / 2;
+        for (int i = 0; i < demi; i++)
+        {
+            int suivante = copie[0][i + 1 < demi ? i + 1 : i];
+            double_[2 * i] = copie[0][i];
+            double_[2 * i + 1] = (int16_t)(copie[0][i] + (((suivante - copie[0][i]) * 16384) >> 15));
+        }
+        const sample_t bas = sample_de(copie[0], demi, 0, SAMPLE_FREQ_DEMI, 1),
+                       haut = sample_de(double_, demi * 2, 0, SAMPLE_FREQ_PLEINE, 1);
+        synthe_fut_sample(FUT_KICK, &haut);
+        synthe_frappe(FUT_KICK, 100, 3);
+        rendre_futs(fut_a, 1200);
+        futs_neufs(CASQUE_STEREO);
+        synthe_fut_sample(FUT_KICK, &bas);
+        synthe_frappe(FUT_KICK, 100, 3);
+        rendre_futs(fut_b, 1200);
+        int e = ecart_futs(fut_a, fut_b, TRAMES_FUT);
+        VERIFIER(e < 0, "la demi-fréquence diffère à la trame %d", e);
+
+        // Un seul côté : l'autre se tait (sans écho).
+        for (int i = 0; i < n; i++)
+        {
+            stereo[2 * i] = copie[0][i];
+            stereo[2 * i + 1] = 0;
+        }
+        futs_neufs(CASQUE_STEREO);
+        synthe_batterie_echo(FUT_KICK, 0);
+        const sample_t gauche = sample_de(stereo, n, 0, SAMPLE_FREQ_PLEINE, 2);
+        synthe_fut_sample(FUT_KICK, &gauche);
+        synthe_frappe(FUT_KICK, 100, 0);
+        rendre_futs(fut_b, 1200);
+        int cg = 0, cd = 0;
+        for (int i = 0; i < TRAMES_FUT; i++)
+        {
+            cg = abs(fut_b[2 * i]) > cg ? abs(fut_b[2 * i]) : cg;
+            cd = abs(fut_b[2 * i + 1]) > cd ? abs(fut_b[2 * i + 1]) : cd;
+        }
+        VERIFIER(cg > 4000 && cd <= 1, "un sample à gauche : %d à gauche, %d à droite", cg, cd);
+
+        // La tête puis la boucle, une fois ; coupée en plein son, elle s'éteint sur FUT_FONDU trames.
+        static int16_t plat[4000];
+        for (int i = 0; i < 4000; i++)
+            plat[i] = i % 64 < 32 ? 12000 : -12000;
+        futs_neufs(CASQUE_STEREO);
+        const sample_t tourne = sample_de(plat, 1000, 3000, SAMPLE_FREQ_PLEINE, 1);
+        synthe_fut_sample(FUT_KICK, &tourne);
+        synthe_batterie_echo(FUT_KICK, 0);
+        synthe_frappe(FUT_KICK, 100, 0);
+        rendre_futs(fut_b, 1200);
+        int plein = abs(fut_b[2 * 3800]), fin = abs(fut_b[2 * 3999]), apres = 0;
+        for (int i = 4000; i < TRAMES_FUT; i++)
+            apres = abs(fut_b[2 * i]) > apres ? abs(fut_b[2 * i]) : apres;
+        VERIFIER(plein > 2000 && fin < plein / 8 && apres < plein / 8 && !synthe_frappe_en_cours(FUT_KICK),
+                 "tête et boucle : %d en plein son, %d à la fin, %d après", plein, fin, apres);
+
+        // Le modèle recalculé pendant qu'un sample joue : il ne le coupe pas ; un sample illisible : le modèle.
+        synthe_frappe(FUT_KICK, 100, 0);
+        rendre_futs(fut_b, 4);
+        const uint8_t autre[NB_SONS_FUT] = { 80, 80, 80, 100 };
+        synthe_batterie(FUT_KICK, 2, autre);
+        VERIFIER(synthe_frappe_en_cours(FUT_KICK), "le modèle recalculé coupe le sample");
+        VERIFIER(synthe_fut_sample(FUT_KICK, &tourne) && synthe_frappe_en_cours(FUT_KICK), "le même sample redonné le coupe");
+        sample_t faux = tourne;
+        faux.zones[0].ech = NULL;
+        VERIFIER(!synthe_fut_sample(FUT_KICK, &faux) && !synthe_frappe_en_cours(FUT_KICK), "un sample illisible est pris");
+        VERIFIER(!synthe_fut_sample(NB_FUTS, &tourne) && !synthe_fut_sample(-1, NULL), "un fût qui n'existe pas");
+        futs_neufs(CASQUE_STEREO);
+        synthe_batterie(FUT_KICK, 2, autre);
+        synthe_frappe(FUT_KICK, 100, 0);
+        rendre_futs(fut_a, 1200);
+        futs_neufs(CASQUE_STEREO);
+        synthe_fut_sample(FUT_KICK, &tourne);
+        synthe_batterie(FUT_KICK, 2, autre);
+        synthe_fut_sample(FUT_KICK, NULL);
+        synthe_frappe(FUT_KICK, 100, 0);
+        rendre_futs(fut_b, 1200);
+        e = ecart_futs(fut_a, fut_b, TRAMES_FUT);
+        VERIFIER(e < 0, "le modèle revenu diffère à la trame %d", e);
+    }
+
+    titre("batterie : la démo, ses trois fûts en samples de leurs modèles, est la même à l'échantillon");
+    {
+        static projet_t P;
+        static int16_t bloc[2][BLOC * 2];
+        const int blocs = (int)(16 * TRAMES_S / BLOC);
+        int16_t *a = malloc((size_t)blocs * sizeof(bloc[0]));
+        int premier = -1;
+        for (int k = 0; k < 2; k++)
+        {
+            synthe_init();
+            projet_defaut(&P);
+            P.swing = 62;
+            for (int f = 0; f < NB_FUTS; f++)
+                for (int i = 0; i < PAS_MAX; i += 3)
+                    P.batterie.pas[f][i].duree = (uint8_t)(1 + i % FRAPPES_MAX);
+            seq_init(&P);
+            seq_appliquer();
+            for (int f = 0; f < NB_FUTS && k; f++)
+            {
+                int n;
+                const int16_t *son = synthe_son_batterie(f, &n);
+                memcpy(copie[f], son, sizeof(copie[f]));
+                const sample_t s = sample_de(copie[f], n, 0, SAMPLE_FREQ_PLEINE, 1);
+                synthe_fut_sample(f, &s);
+            }
+            seq_lecture();
+            for (int i = 0; i < blocs; i++)
+            {
+                moteur_rendre(bloc[k], BLOC);
+                if (!k)
+                    memcpy(a + i * BLOC * 2, bloc[0], sizeof(bloc[0]));
+                else if (premier < 0 && memcmp(a + i * BLOC * 2, bloc[1], sizeof(bloc[1])))
+                    premier = i;
+                uint8_t m[512];
+                while (seq_midi_a_envoyer(m, sizeof(m)) > 0)
+                    ;
+            }
+            seq_arret();
+        }
+        free(a);
+        VERIFIER(premier < 0, "la démo en samples diffère au bloc %d sur %d", premier, blocs);
+    }
+}
+
+// L'ouvert sonne sur la caisse, le fermé frappe sur le charley, « au » blocs
+// plus tard, à la trame « d » ; rend les trames où l'ouvert sonne encore après
+// le début de ce bloc (au bloc près).
+static int ouvert_coupe(const sample_t *ouvert, int ga, int gb, int au, int d, bool muet)
+{
+    futs_neufs(CASQUE_STEREO);
+    synthe_batterie_echo(FUT_KICK, 0);
+    synthe_muet(muet);
+    synthe_etouffe(FUT_CAISSE, ga);
+    synthe_etouffe(FUT_CHARLEY, gb);
+    synthe_fut_sample(FUT_CAISSE, ouvert);
+    synthe_frappe(FUT_CAISSE, 100, au ? 0 : d);
+    rendre_futs(fut_b, au);
+    synthe_frappe(FUT_CHARLEY, 100, d);
+    int blocs = 0;
+    while (synthe_frappe_en_cours(FUT_CAISSE) && au + blocs < 1200)
+    {
+        synthe_bloc(fut_b + (au + blocs) * BLOC * 2);
+        blocs++;
+    }
+    synthe_muet(false);
+    return blocs * BLOC;
+}
+
+static void essai_etouffement(void)
+{
+    titre("batterie : le charley fermé coupe l'ouvert de son groupe, en 4 ms, sans clic");
+    static int16_t son[20000];
+    for (int i = 0; i < 20000; i++)
+        son[i] = (int16_t)(12000 * sin(2 * M_PI * 220 * i / TRAMES_S));
+    const sample_t s = sample_de(son, 20000, 0, SAMPLE_FREQ_PLEINE, 1);
+    const int reste = 20000 - 100 * BLOC;       // ce qu'il lui restait
+    for (int muet = 0; muet < 2; muet++)
+    {
+        for (int d = 0; d < BLOC; d += 5)
+        {
+            int n = ouvert_coupe(&s, 1, 1, 100, d, muet), attendu = (d + FUT_FONDU + BLOC - 1) / BLOC * BLOC;
+            VERIFIER(n == attendu, "à la trame %d, muet %d : l'ouvert sonne %d trames au lieu de %d", d, muet, n, attendu);
+        }
+        int n = ouvert_coupe(&s, 0, 0, 100, 5, muet), entier = (reste + BLOC - 1) / BLOC * BLOC;
+        VERIFIER(n == entier, "sans groupe : %d trames au lieu de %d", n, entier);
+        n = ouvert_coupe(&s, 1, 2, 100, 5, muet);
+        VERIFIER(n == entier, "deux groupes : %d trames au lieu de %d", n, entier);
+        n = ouvert_coupe(&s, 2, 0, 100, 5, muet);
+        VERIFIER(n == entier, "le fermé sans groupe : %d trames au lieu de %d", n, entier);
+        n = ouvert_coupe(&s, 3, 3, 0, 5, muet);
+        VERIFIER(n > 19000, "frappés à la même trame, l'un a coupé l'autre : %d trames", n);
+    }
+
+    // Dites dans l'autre ordre, dans un même bloc : la plus tardive coupe l'autre.
+    futs_neufs(CASQUE_STEREO);
+    synthe_etouffe(FUT_CAISSE, 1);
+    synthe_etouffe(FUT_CHARLEY, 1);
+    synthe_fut_sample(FUT_CAISSE, &s);
+    synthe_fut_sample(FUT_CHARLEY, &s);
+    synthe_frappe(FUT_CHARLEY, 100, 20);
+    synthe_frappe(FUT_CAISSE, 100, 5);
+    VERIFIER(S.bat_long[FUT_CAISSE] == 15 + FUT_FONDU && S.bat_long[FUT_CHARLEY] == 20000,
+             "dans le désordre : %d et %d trames", S.bat_long[FUT_CAISSE], S.bat_long[FUT_CHARLEY]);
+
+    // Le modèle d'un fût s'étouffe aussi ; frappé de nouveau, il sonne en entier.
+    int long_modele;
+    ouvert_coupe(NULL, 1, 1, 2, 9, false);
+    synthe_son_batterie(FUT_CAISSE, &long_modele);
+    VERIFIER(long_modele > 1000, "la caisse ne dure que %d trames", long_modele);
+    int n = ouvert_coupe(NULL, 1, 1, 2, 9, false);
+    VERIFIER(n == (9 + FUT_FONDU + BLOC - 1) / BLOC * BLOC, "un modèle étouffé : %d trames", n);
+    synthe_frappe(FUT_CAISSE, 100, 0);
+    rendre_futs(fut_b, 10);
+    VERIFIER(synthe_frappe_en_cours(FUT_CAISSE), "frappé de nouveau, il reste étouffé");
+
+    // Ce qu'on entend : le même son jusqu'à la trame du coup, puis une rampe
+    // jusqu'à rien (le fermé, ici, à volume nul).
+    for (int k = 0; k < 2; k++)
+    {
+        futs_neufs(CASQUE_STEREO);
+        const uint8_t rien[NB_SONS_FUT] = { 64, 64, 64, 0 };
+        synthe_batterie(FUT_CHARLEY, 0, rien);
+        synthe_fut_sample(FUT_CAISSE, &s);
+        synthe_etouffe(FUT_CAISSE, k);
+        synthe_etouffe(FUT_CHARLEY, k);
+        synthe_frappe(FUT_CAISSE, 100, 0);
+        rendre_futs(k ? fut_b : fut_a, 100);
+        synthe_frappe(FUT_CHARLEY, 100, 11);
+        rendre_futs((k ? fut_b : fut_a) + 100 * BLOC * 2, 100);
+    }
+    const int coup = 100 * BLOC + 11;
+    int e = ecart_futs(fut_a, fut_b, 200 * BLOC), saut = 0, saut_avant = 0;
+    for (int i = 1; i < 200 * BLOC; i++)
+    {
+        int d = abs(fut_b[2 * i] - fut_b[2 * i - 2]);
+        if (i < coup)
+            saut_avant = d > saut_avant ? d : saut_avant;
+        else
+            saut = d > saut ? d : saut;
+    }
+    int queue = 0;
+    for (int i = coup + FUT_FONDU; i < 200 * BLOC; i++)
+        queue = abs(fut_b[2 * i]) > queue ? abs(fut_b[2 * i]) : queue;
+    VERIFIER(e > coup && e <= coup + 3, "la coupe s'entend à la trame %d au lieu de %d", e, coup + 1);
+    VERIFIER(saut <= saut_avant * 5 / 4 && queue < 400, "la coupe claque : %d d'une trame à l'autre (%d avant), %d après",
+             saut, saut_avant, queue);
+
+    titre("batterie : le groupe d'un fût vient du projet");
+    static projet_t P;
+    synthe_init();
+    projet_defaut(&P);
+    seq_init(&P);
+    P.etouffe[FUT_CAISSE] = P.etouffe[FUT_CHARLEY] = 2;
+    seq_appliquer();
+    VERIFIER(FUTS.groupe[FUT_KICK] == 0 && FUTS.groupe[FUT_CAISSE] == 2 && FUTS.groupe[FUT_CHARLEY] == 2,
+             "groupes : %d, %d, %d", FUTS.groupe[0], FUTS.groupe[1], FUTS.groupe[2]);
+}
+
+// Le grain dans le séquenceur (fiche E20 de PLAN-SAMPLER.md). La DS, que cet essai
+// compile, n'a pas de nuage : on y suit ce que le séquenceur donne au synthé, et une
+// table d'ondes, que mène aussi la place d'un pas. Les nuages eux-mêmes (les grains sur
+// les divisions du pas, la boucle au tempo) s'entendent dans essais/interface_sequence.h.
+
+#define PLACES_VUES 256
+typedef struct
+{
+    uint8_t piste, note;
+    int8_t place;               // celle qu'aura la note : −1, celle de la piste
+} place_vue_t;
+static place_vue_t places_vues[PLACES_VUES];
+static int nb_places_vues;
+
+static void places_espion(int quoi, int a, int b, int c)
+{
+    if (quoi == ESPION_ON && nb_places_vues < PLACES_VUES)
+        places_vues[nb_places_vues++] = (place_vue_t){ (uint8_t)a, (uint8_t)b, S.pistes[a].place_suivante };
+}
+
+// La mélodie a une note par pas (60 + le pas), deux places sur trois ; les accords
+// s'égrènent, le premier avec une place, le second sans.
+static void projet_a_places(projet_t *p)
+{
+    projet_vide(p);
+    p->tempo = 120;
+    p->swing = 62;
+    piste_t *m = &p->pistes[PISTE_MELODIE], *a = &p->pistes[PISTE_ACCORDS];
+    m->longueur = a->longueur = 16;
+    m->octave = a->octave = 0;
+    m->sortie = a->sortie = SORTIE_SYNTHE | SORTIE_MIDI;
+    for (int i = 0; i < 16; i++)
+    {
+        m->pas[i] = (pas_t){ .on = 1, .val = (uint8_t)(60 + i), .vel = 100, .duree = 1, .prob = 100 };
+        p->places[PISTE_MELODIE][i] = (uint8_t)(i % 3 ? i * 8 + 1 : 0);
+    }
+    a->mode = 3;
+    a->pas[0] = a->pas[8] = (pas_t){ .on = 1, .vel = 100, .duree = 4, .prob = 100 };
+    p->places[PISTE_ACCORDS][0] = 40;
+}
+
+// Un sinus, ou son troisième harmonique : les passages par zéro, montants.
+static int passages_par_zero(const int16_t *son, int de, int n)
+{
+    int k = 0;
+    for (int i = de + 1; i < de + n; i++)
+        k += son[2 * i - 2] < 0 && son[2 * i] >= 0;
+    return k;
+}
+
+static void essai_places_et_temps(void)
+{
+    static int16_t bloc[BLOC * 2];
+    static seq_miroir_t dites[4096];
+    int nb_dites = 0;
+    for (int avance = 0; avance < 2; avance++)
+    {
+        titre(avance ? "places des pas : de même quand le séquenceur décide en avance, et ce qu'en reçoit un miroir"
+                     : "places des pas : chaque note a celle de son pas, l'égrenage compris ; une note à la main, aucune");
+        synthe_init();
+        projet_a_places(&P);
+        seq_init(&P);
+        seq_midi_ouvert(avance);
+        if (avance)
+            seq_miroir_capter(true);
+        nb_places_vues = 0;
+        synthe_espion = places_espion;
+        seq_lecture();
+        int restees = 0;
+        // Une mesure de 65 457 trames, moins de quoi ne pas entamer la suivante (l'avance comprise).
+        for (int b = 0; b < (avance ? 1960 : 2030); b++)
+        {
+            moteur_rendre(bloc, BLOC);
+            for (int t = 0; t < NB_PISTES; t++)
+                restees += S.pistes[t].place_suivante != -1;
+            uint8_t midi[512];
+            while (seq_midi_a_envoyer(midi, sizeof(midi)))
+                ;
+            while (avance && nb_dites < 4096 && seq_miroir_lire(&dites[nb_dites]))
+                nb_dites++;
+        }
+        const int jouees = nb_places_vues;
+        int melodie = 0, accords = 0, fausses = 0, rang = 0;
+        for (int i = 0; i < jouees; i++)
+            accords += places_vues[i].piste == PISTE_ACCORDS;
+        for (int i = 0; i < jouees; i++)
+        {
+            const place_vue_t *v = &places_vues[i];
+            const int pas = v->note - 60;
+            if (v->piste == PISTE_MELODIE)
+            {
+                melodie++;
+                fausses += v->place != (pas % 3 ? pas * 8 : -1);
+            }
+            else if (v->piste == PISTE_ACCORDS)
+                fausses += v->place != (rang++ < accords / 2 ? 39 : -1);    // le premier accord, puis le second
+        }
+        VERIFIER(melodie == 16 && accords >= 6 && accords % 2 == 0 && !fausses && !restees,
+                 "%d notes de mélodie, %d d'accords, %d places fausses, %d restées après la note", melodie, accords,
+                 fausses, restees);
+        if (!avance)
+        {
+            seq_note_directe(PISTE_MELODIE, 100, 90);
+            VERIFIER(nb_places_vues == jouees + 1 && places_vues[jouees].place == -1, "à la main : la place %d",
+                     places_vues[jouees].place);
+            seq_note_directe(PISTE_MELODIE, 100, 0);
+        }
+        synthe_espion = NULL;
+        if (avance)
+            seq_miroir_capter(false);
+        seq_arret();
+    }
+    seq_midi_ouvert(false);
+
+    // Le temps : la première piste dit chaque pas, sa durée (swing compris) et sa trame.
+    // À 120 : une impulsion fait 681,84 trames ; à 62 %, un pas pair dure 7,44 impulsions,
+    // un pas impair 4,56.
+    const double impulsion = TRAMES_S * 60 / 120 / PPQN;
+    int nb_pas = 0, pires = 0, faux = 0;
+    uint32_t avant = 0, duree = 0;
+    for (int i = 0; i < nb_dites; i++)
+    {
+        const seq_miroir_t *m = &dites[i];
+        if (m->type != SEQ_M_PAS)
+            continue;
+        if (m->a)
+        {
+            faux += m->v1 != 0;
+            continue;
+        }
+        const int voulu = (int)(impulsion * (nb_pas & 1 ? 4.56 : 7.44));
+        faux += !m->date || m->v2 != (uint32_t)nb_pas || abs((int)m->v1 - voulu) > 1 || m->c >= BLOC;
+        if (nb_pas && abs((int)(m->trame - avant - duree)) > pires)
+            pires = abs((int)(m->trame - avant - duree));
+        avant = m->trame;
+        duree = m->v1;
+        nb_pas++;
+    }
+    VERIFIER(nb_pas >= 16 && !faux && pires <= 2, "%d pas dits, %d faux, %d trames au pire entre un pas et la fin du précédent",
+             nb_pas, faux, pires);
+
+    titre("places des pas : le miroir les donne aux mêmes notes, à toute trame ; ce qui est absurde ne fait rien");
+    static place_vue_t chef[PLACES_VUES];
+    const int nb_chef = nb_places_vues;
+    memcpy(chef, places_vues, sizeof(chef));
+    synthe_init();
+    seq_init(&P);
+    seq_ensemble(ENS_MIROIR);
+    nb_places_vues = 0;
+    synthe_espion = places_espion;
+    uint32_t t0 = 0;
+    bool connu = false;
+    for (int i = 0; i < nb_dites && !connu; i++)
+        if (dites[i].date)
+        {
+            t0 = dites[i].trame;
+            connu = true;
+        }
+    const uint32_t la = moteur_trames_sorties() + 1024 + 13;    // pas au bord d'un bloc, comme chez un vrai miroir
+    for (int b = 0, i = 0; b < 2200; b++)
+    {
+        for (; i < nb_dites; i++)
+        {
+            seq_miroir_t m = dites[i];
+            if (!m.date)
+                continue;
+            m.trame = m.trame - t0 + la;
+            if ((int32_t)(m.trame - moteur_trames_sorties()) > 1500)
+                break;
+            seq_miroir_jouer(&m);
+        }
+        moteur_rendre(bloc, BLOC);
+    }
+    // (Le chef a décidé un peu plus loin qu'il n'a joué : le miroir peut finir une note plus tard.)
+    int pareilles = 0;
+    while (pareilles < nb_chef && pareilles < nb_places_vues
+           && !memcmp(&chef[pareilles], &places_vues[pareilles], sizeof(chef[0])))
+        pareilles++;
+    VERIFIER(nb_chef > 20 && pareilles == nb_chef, "%d notes sur %d ont la place du chef (%d jouées)", pareilles, nb_chef,
+             nb_places_vues);
+    nb_places_vues = 0;
+    seq_miroir_t folle = { SEQ_M_ON, PISTE_MELODIE, 60, 100, false, 0, 0x80000005u, 0 };
+    seq_miroir_jouer(&folle);
+    folle = (seq_miroir_t){ SEQ_M_PAS, 0, 3, 255, true, moteur_trames_sorties() + 40, 0xFFFFFFFFu, 0xFFFFFFFFu };
+    seq_miroir_jouer(&folle);
+    folle.v1 = 5000;
+    seq_miroir_jouer(&folle);
+    for (int b = 0; b < 8; b++)
+        moteur_rendre(bloc, BLOC);
+    VERIFIER(nb_places_vues == 1 && places_vues[0].place == -1, "une place absurde : %d", places_vues[0].place);
+    synthe_espion = NULL;
+    seq_ensemble(ENS_SEUL);
+
+    titre("places des pas : retrouvées dans le son, le cycle d'une table d'ondes, un par pas");
+    enum { CYCLE = 256, TEMPS = 16364 };
+    static int16_t ondes[2 * CYCLE], son[2 * 4 * TEMPS];
+    for (int i = 0; i < CYCLE; i++)
+    {
+        ondes[i] = (int16_t)(12000 * sin(2 * M_PI * i / CYCLE));
+        ondes[CYCLE + i] = (int16_t)(12000 * sin(2 * M_PI * 3 * i / CYCLE));
+    }
+    sample_t table = sample_de(ondes, 2 * CYCLE, 0, SAMPLE_FREQ_PLEINE, 1);
+    table.cycle = CYCLE;
+    table.nb_cycles = 2;
+    synthe_init();
+    projet_vide(&P);
+    P.tempo = 120;
+    P.echo_niveau = 0;
+    piste_t *m = &P.pistes[PISTE_MELODIE];
+    uint8_t *p = m->patch.p;
+    m->patch = PREREGLAGES[0].patch;
+    p[P_COUPURE] = p[P_AS] = p[P_FS] = 127;
+    p[P_RESO] = p[P_AA] = p[P_AD] = p[P_AR] = p[P_LFO_FILTRE] = p[P_LFO_HAUTEUR] = p[P_ECHO] = p[P_UNISSON] = p[P_MIX] = 0;
+    p[P_BRUIT] = p[P_SUB] = p[P_SATURATION] = p[P_TREMOLO] = 0;
+    p[P_ENV_FILTRE] = 64;
+    p[P_DEMITONS] = 24;
+    p[P_DESACCORD] = 50;
+    m->longueur = 16;
+    m->octave = 0;
+    static const uint8_t PLACES[4] = { 0, 128, 1, 128 };        // celle de la piste, le dernier cycle, le premier
+    for (int t = 0; t < 4; t++)
+    {
+        m->pas[4 * t] = (pas_t){ .on = 1, .val = 60, .vel = 100, .duree = 2, .prob = 100 };
+        P.places[PISTE_MELODIE][4 * t] = PLACES[t];
+    }
+    grain_defaut(P.grains[PISTE_MELODIE]);
+    P.grains[PISTE_MELODIE][G_LECTURE] = LECTURE_TABLE;
+    seq_init(&P);
+    VERIFIER(synthe_sample(PISTE_MELODIE, &table), "la table est refusée");
+    moteur_rendre(son, BLOC);
+    seq_lecture();
+    moteur_rendre(son, 4 * TEMPS);
+    seq_arret();
+    int passages[4];
+    for (int t = 0; t < 4; t++)
+        passages[t] = passages_par_zero(son, t * TEMPS + 1500, 6000);
+    printf("  passages par zéro à chaque temps : %d, %d, %d, %d\n", passages[0], passages[1], passages[2], passages[3]);
+    VERIFIER(passages[0] > 20 && abs(passages[2] - passages[0]) <= 2 && abs(passages[1] - 3 * passages[0]) <= 4
+                 && abs(passages[3] - passages[1]) <= 2,
+             "les pas ne jouent pas leur cycle : %d, %d, %d, %d passages", passages[0], passages[1], passages[2], passages[3]);
+    synthe_sample(PISTE_MELODIE, NULL);
+    synthe_init();
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && !strcmp(argv[1], "prereglages"))
@@ -7901,6 +8621,9 @@ int main(int argc, char **argv)
     essai_miroir();
     essai_envoi();
     essai_rendu_rapide();
+    essai_futs_samples();
+    essai_etouffement();
+    essai_places_et_temps();
     printf("%d essais, %d échecs\n", essais, echecs);
     return echecs ? 1 : 0;
 }

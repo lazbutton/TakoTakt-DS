@@ -63,7 +63,7 @@ bool micro_ouvrir(void)
     // Le tampon a été mis à zéro par l'ARM9 : ce qu'il en reste dans le cache
     // s'écrirait par-dessus le micro.
     DC_FlushRange(tampon, sizeof tampon);
-    if (soundMicRecord(tampon, sizeof tampon, MicFormat_12Bit, PRISE_FREQ, moitie_pleine) <= 0)
+    if (soundMicRecord(tampon, sizeof tampon, MicFormat_12Bit, prise_freq(), moitie_pleine) <= 0)
         return false;
     ouvert = true;
     dire_gain();                // après soundMicRecord, qui le met au plus fort
@@ -123,6 +123,27 @@ void micro_avancer(void)
         lues += n;
         reste -= n;
     }
+}
+
+uint32_t micro_ecouter(int16_t *pcm, uint32_t max)
+{
+    if (!ouvert)
+        return 0;
+    uint32_t reste = rangees - lues, pris = 0;
+    if (reste > max)
+        reste = max;
+    while (reste)
+    {
+        uint32_t i = lues % FILE_TRAMES, n = FILE_TRAMES - i;
+        if (n > reste)
+            n = reste;
+        for (uint32_t k = 0; k < n; k++)
+            pcm[pris + k] = file[i + k];
+        lues += n;
+        pris += n;
+        reste -= n;
+    }
+    return pris;
 }
 
 const capture_t *micro_capture(void) { return &capture; }
