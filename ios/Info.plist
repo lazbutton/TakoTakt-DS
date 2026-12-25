@@ -33,6 +33,18 @@
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Pour jouer avec la DS (ensemble, miroir) et avec le Mac (MIDI réseau) sur le réseau local.</string>
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.com.takotakt.ds</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>TakoTakt DS</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>Any</string>
+		</dict>
+	</dict>
 	<key>TakoDepot</key>
 	<string>lazbutton/TakoTakt-DS</string>
 	<key>TakoVersion</key>

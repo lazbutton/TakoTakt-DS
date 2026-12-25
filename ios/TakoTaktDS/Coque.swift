@@ -14,6 +14,9 @@
 // la carte (stockage_chemin : 63 octets) ; pris par un autre son, « kick 2 » ;
 // déjà là à l'identique, il n'y revient pas.
 //
+// La copie du dossier de l'app dans iCloud Drive et sa reprise sur un iPhone
+// neuf : Nuage et Reprise, à la fin.
+//
 // Rien ne revient au jeu : il relit le dossier. Un échec, c'est une alerte
 // d'iOS, en français pour TakoTakt DS, en anglais pour le Lab. Un son arrivé
 // sans demande en a une aussi : sans elle, rien ne le dirait.
@@ -478,5 +481,302 @@ private enum Zip {
             try filtre.finalize()
         }
         guard ecrits == e.taille, UInt32(truncatingIfNeeded: somme) == e.crc else { throw MotifZip.abime }
+    }
+}
+
+/// La copie du dossier de l'app (projets, réglages, sons, rendus) dans iCloud Drive, et sa reprise sur un iPhone neuf.
+///
+/// Chaque installation écrit dans un dossier à elle (« TakoTakt DS/2026-12-25 14h32 a1b2/takotakt » dans iCloud Drive) :
+/// une app neuve ne peut donc rien écraser de ce qu'une autre a écrit. La copie suit la carte (un fichier changé se
+/// recopie, un fichier effacé ou renommé y disparaît au deuxième passage). La reprise a lieu une fois, au premier
+/// lancement sur une carte vide : le dossier le plus récent des autres revient, sans rien recouvrir.
+///
+/// Sans iCloud (pas de compte, iCloud Drive coupé pour l'app), rien ne se passe.
+enum Nuage {
+    private static let cleReprise = "nuage.reprise", cleDossier = "nuage.dossier", cleCopies = "nuage.copies"
+    private static let file = DispatchQueue(label: "takotakt.nuage", qos: .utility)
+    private static var absents: Set<String> = []    // sur « file » : manquaient au passage d'avant
+    private static var minuteur: Timer?
+
+    static var carte: URL {
+        URL.documentsDirectory.appending(path: "takotakt", directoryHint: .isDirectory)
+    }
+
+    /// Le dossier iCloud de l'app. L'appel peut être long : jamais sur le fil principal.
+    static var conteneur: URL? {
+        FileManager.default.url(forUbiquityContainerIdentifier: nil)?
+            .appending(path: "Documents", directoryHint: .isDirectory)
+    }
+
+    /// Le nom du dossier de cette installation, fait une fois.
+    static var dossier: String {
+        if let d = UserDefaults.standard.string(forKey: cleDossier) { return d }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH'h'mm"
+        let d = f.string(from: Date()) + " " + UUID().uuidString.prefix(4).lowercased()
+        UserDefaults.standard.set(d, forKey: cleDossier)
+        return d
+    }
+
+    /// À demander avant que la console ne démarre (elle crée la carte) : y a-t-il à reprendre ?
+    static func aReprendre() -> Bool {
+        if UserDefaults.standard.bool(forKey: cleReprise) { return true }     // une reprise coupée net
+        return FileManager.default.ubiquityIdentityToken != nil && !FileManager.default.fileExists(atPath: carte.path)
+    }
+
+    static func reprise(commence: Bool) {
+        UserDefaults.standard.set(commence, forKey: cleReprise)
+    }
+
+    /// Copie ce qui a changé, toutes les trente secondes et quand l'app passe derrière.
+    static func veiller() {
+        guard minuteur == nil else { return }
+        _ = dossier     // fait ici, sur le fil principal, avant que « file » ne le lise
+        minuteur = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in
+            file.async { passer() }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
+                                               object: nil, queue: .main) { _ in
+            // Le temps de finir la copie avant qu'iOS n'endorme l'app.
+            var tache = UIBackgroundTaskIdentifier.invalid
+            let rendre = {
+                if tache != .invalid {
+                    UIApplication.shared.endBackgroundTask(tache)
+                    tache = .invalid
+                }
+            }
+            tache = UIApplication.shared.beginBackgroundTask(expirationHandler: rendre)
+            file.async {
+                passer()
+                DispatchQueue.main.async(execute: rendre)
+            }
+        }
+        file.async { passer() }
+    }
+
+    private static func passer() {
+        let fm = FileManager.default
+        var estDossier: ObjCBool = false
+        guard fm.ubiquityIdentityToken != nil,
+              fm.fileExists(atPath: carte.path, isDirectory: &estDossier), estDossier.boolValue,
+              let base = conteneur, let parcours = fm.enumerator(atPath: carte.path)
+        else { return }
+        let cible = base.appending(path: dossier, directoryHint: .isDirectory)
+            .appending(path: "takotakt", directoryHint: .isDirectory)
+        var copies = UserDefaults.standard.dictionary(forKey: cleCopies) as? [String: String] ?? [:]
+        // Le dossier effacé à la main dans iCloud Drive : tout est à recopier.
+        if !fm.fileExists(atPath: cible.path) { copies = [:] }
+        var vus: Set<String> = []
+        while let rel = parcours.nextObject() as? String {
+            let nom = (rel as NSString).lastPathComponent
+            let a = parcours.fileAttributes
+            if nom.hasPrefix(".") {
+                if a?[.type] as? FileAttributeType == .typeDirectory { parcours.skipDescendants() }
+                continue
+            }
+            // Un « .tmp » est un fichier que stockage.c est en train d'écrire.
+            guard a?[.type] as? FileAttributeType == .typeRegular, !nom.hasSuffix(".tmp") else { continue }
+            vus.insert(rel)
+            let date = a?[.modificationDate] as? Date ?? .distantPast
+            if date.timeIntervalSinceNow > -2 { continue }      // il s'écrit peut-être encore : au passage suivant
+            let signature = "\(a?[.size] as? Int ?? 0):\(date.timeIntervalSince1970)"
+            if copies[rel] == signature { continue }
+            if copier(carte.path + "/" + rel, vers: cible.appending(path: rel, directoryHint: .notDirectory)) {
+                copies[rel] = signature
+            }
+        }
+        // Une carte qui ne montre rien n'efface rien.
+        if !vus.isEmpty {
+            let manquants = Set(copies.keys).subtracting(vus)
+            for rel in manquants.intersection(absents) {
+                effacer(cible.appending(path: rel, directoryHint: .notDirectory))
+                copies[rel] = nil
+            }
+            absents = manquants.subtracting(absents)
+        }
+        UserDefaults.standard.set(copies, forKey: cleCopies)
+    }
+
+    private static func copier(_ source: String, vers cible: URL) -> Bool {
+        let fm = FileManager.default
+        var faite = false
+        var erreur: NSError?
+        NSFileCoordinator().coordinate(writingItemAt: cible, options: .forReplacing, error: &erreur) { lieu in
+            let a = fm.temporaryDirectory.appending(path: UUID().uuidString)
+            defer { try? fm.removeItem(at: a) }
+            do {
+                try fm.createDirectory(at: lieu.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try fm.copyItem(atPath: source, toPath: a.path)
+                if fm.fileExists(atPath: lieu.path) {
+                    _ = try fm.replaceItemAt(lieu, withItemAt: a)
+                } else {
+                    try fm.moveItem(at: a, to: lieu)
+                }
+                faite = true
+            } catch {
+                NSLog("TakoTakt : %@ ne se copie pas dans iCloud : %@", cible.lastPathComponent, "\(error)")
+            }
+        }
+        return faite
+    }
+
+    private static func effacer(_ cible: URL) {
+        var erreur: NSError?
+        NSFileCoordinator().coordinate(writingItemAt: cible, options: .forDeleting, error: &erreur) { lieu in
+            try? FileManager.default.removeItem(at: lieu)
+        }
+    }
+}
+
+/// La reprise d'une app neuve : le dossier le plus récent d'iCloud revient dans la carte, avant que la console ne
+/// démarre, sans rien recouvrir. « Passer » l'arrête : ce qui manque reste dans iCloud Drive.
+final class Reprise: NSObject, ObservableObject {
+    @Published private(set) var fait = 0
+    @Published private(set) var total = 0
+
+    private let requete = NSMetadataQuery()
+    private let lecteur = NSFileCoordinator()
+    private let verrou = NSLock()
+    private var abandonnee = false
+    private var finie: (() -> Void)?
+    private var attente: DispatchWorkItem?
+
+    private var abandon: Bool {
+        verrou.lock()
+        defer { verrou.unlock() }
+        return abandonnee
+    }
+
+    func commencer(finie: @escaping () -> Void) {
+        guard self.finie == nil else { return }
+        self.finie = finie
+        Nuage.reprise(commence: true)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let la = Nuage.conteneur != nil
+            DispatchQueue.main.async {
+                if la { self.chercher() } else { self.finir() }
+            }
+        }
+    }
+
+    func passer() {
+        verrou.lock()
+        abandonnee = true
+        verrou.unlock()
+        lecteur.cancel()
+        finir()
+    }
+
+    private func chercher() {
+        guard finie != nil else { return }
+        for nom in [Notification.Name.NSMetadataQueryDidFinishGathering, .NSMetadataQueryDidUpdate] {
+            NotificationCenter.default.addObserver(self, selector: #selector(nouvelles), name: nom, object: requete)
+        }
+        requete.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
+        requete.predicate = NSPredicate(format: "%K LIKE '*'", NSMetadataItemFSNameKey)
+        requete.start()
+        planifier(10)       // rien au bout de dix secondes : rien à reprendre
+    }
+
+    @objc private func nouvelles() {
+        // La liste arrive par morceaux : deux secondes sans nouvelle, et elle est là.
+        if requete.resultCount > 0 { planifier(2) }
+    }
+
+    private func planifier(_ secondes: Double) {
+        attente?.cancel()
+        let tache = DispatchWorkItem { [weak self] in self?.copier() }
+        attente = tache
+        DispatchQueue.main.asyncAfter(deadline: .now() + secondes, execute: tache)
+    }
+
+    private func arreter() {
+        attente?.cancel()
+        attente = nil
+        requete.stop()
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    private func finir() {
+        arreter()
+        Nuage.reprise(commence: false)
+        let f = finie
+        finie = nil
+        f?()
+    }
+
+    private struct Fichier {
+        let url: URL
+        let dossier: String     // l'installation qui l'a écrit
+        let chemin: String      // dans la carte : « projets/demo.sds »
+        let date: Date
+    }
+
+    /// Les réglages et les projets d'abord, les rendus (les plus gros) en dernier.
+    private static func rang(_ chemin: String) -> Int {
+        ["reglages.bin", "projets/", "sons/", "import/"].firstIndex { chemin.hasPrefix($0) } ?? 4
+    }
+
+    private func copier() {
+        requete.disableUpdates()
+        var trouves: [Fichier] = []
+        let nous = Nuage.dossier
+        for i in 0..<requete.resultCount {
+            guard let objet = requete.result(at: i) as? NSMetadataItem,
+                  let url = objet.value(forAttribute: NSMetadataItemURLKey) as? URL,
+                  objet.value(forAttribute: NSMetadataItemContentTypeKey) as? String != "public.folder"
+            else { continue }
+            let parts = url.pathComponents
+            guard let d = parts.lastIndex(of: "Documents"), parts.count > d + 3, parts[d + 2] == "takotakt",
+                  parts[d + 1] != nous
+            else { continue }
+            trouves.append(Fichier(url: url, dossier: parts[d + 1],
+                                   chemin: parts[(d + 3)...].joined(separator: "/"),
+                                   date: objet.value(forAttribute: NSMetadataItemFSContentChangeDateKey) as? Date ?? .distantPast))
+        }
+        arreter()
+        guard let dernier = trouves.max(by: { $0.date < $1.date })?.dossier else {
+            finir()
+            return
+        }
+        let fichiers = trouves.filter { $0.dossier == dernier }
+            .sorted { (Self.rang($0.chemin), $0.chemin) < (Self.rang($1.chemin), $1.chemin) }
+        total = fichiers.count
+        DispatchQueue.global(qos: .userInitiated).async {
+            // Tous demandés d'un coup, puis pris un à un.
+            for f in fichiers { try? FileManager.default.startDownloadingUbiquitousItem(at: f.url) }
+            for f in fichiers where !self.abandon {
+                self.reprendre(f)
+                DispatchQueue.main.async { self.fait += 1 }
+            }
+            DispatchQueue.main.async {
+                if !self.abandon { self.finir() }
+            }
+        }
+    }
+
+    private func reprendre(_ f: Fichier) {
+        let fm = FileManager.default
+        // Les accents composés, comme les polices de la DS les attendent ; les chemins POSIX les gardent tels.
+        let place = Nuage.carte.path + "/" + f.chemin.precomposedStringWithCanonicalMapping
+        guard !f.chemin.contains(".."), !fm.fileExists(atPath: place) else { return }
+        var erreur: NSError?
+        // La lecture coordonnée attend que le fichier soit descendu d'iCloud.
+        lecteur.coordinate(readingItemAt: f.url, options: [], error: &erreur) { lu in
+            guard !self.abandon else { return }
+            let a = fm.temporaryDirectory.appending(path: UUID().uuidString)
+            defer { try? fm.removeItem(at: a) }
+            do {
+                try fm.createDirectory(atPath: (place as NSString).deletingLastPathComponent,
+                                       withIntermediateDirectories: true)
+                try fm.copyItem(at: lu, to: a)
+                // Entier d'un coup, et jamais par-dessus.
+                _ = renamex_np(a.path, place, UInt32(RENAME_EXCL))
+            } catch {
+                NSLog("TakoTakt : %@ ne revient pas d'iCloud : %@", f.chemin, "\(error)")
+            }
+        }
+        if let erreur { NSLog("TakoTakt : %@ ne se lit pas dans iCloud : %@", f.chemin, "\(erreur)") }
     }
 }
