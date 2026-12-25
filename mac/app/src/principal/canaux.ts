@@ -206,6 +206,9 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
         if (!ecrit.ok) return ecrit;
         fichiers.push({ chemin: ecrit.chemin, nom: ecrit.nom });
       }
+      // C'est le premier qui s'ouvre : c'est lui, le dernier morceau que l'app rouvrira.
+      const [premier] = fichiers;
+      if (premier !== undefined) await o.recents.ajouter(premier.chemin);
       return { ok: true, dossier: basename(dossier), fichiers };
     });
   });

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { NOMBRES } from '../../src/gen/registre';
 import { arrivees, BARRES, enBarres, toutEntendre } from '../../src/interface/feuilles/importer/arrivees';
-import { auLancement, rechargee } from '../../src/interface/feuilles/depart/ouvrir';
+import { rechargee } from '../../src/interface/feuilles/depart/ouvrir';
 import {
   decrire,
   lireLesRecents,
@@ -92,12 +92,9 @@ describe('les derniers morceaux', () => {
   });
 });
 
+// Ce que l'app ouvre au lancement : simple-depart.test.ts.
 describe('quand le départ s’ouvre', () => {
-  it('au lancement de l’app, avec la nouvelle interface ; ni avec l’ancienne, ni sur une page rechargée', () => {
-    expect(auLancement(true, false)).toBe(true);
-    expect(auLancement(true, true)).toBe(false);
-    // La galerie et les essais sans app.
-    expect(auLancement(false, false)).toBe(false);
+  it('pas sur une page rechargée, qui se reconnaît', () => {
     expect(rechargee([{ type: 'reload' }])).toBe(true);
     expect(rechargee([{ type: 'navigate' }])).toBe(false);
     expect(rechargee([])).toBe(false);

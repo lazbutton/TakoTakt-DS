@@ -5,7 +5,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | Fichier         | Quoi                                                                                                                    |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | `kit.ts`        | le kit d'un projet neuf, et ce que pose le choix d'un modèle sur un fût                                                 |
-| `projet.ts`     | les types, le projet neuf, où se range chaque réglage, lire une valeur                                                  |
+| `projet.ts`     | les types, le projet nu, où se range chaque réglage, lire une valeur                                                    |
 | `pistes.ts`     | les pistes : leur place, leur sorte, leur nom, leur teinte, la prochaine tranche libre                                  |
 | `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre)                              |
 | `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                                               |
@@ -18,7 +18,14 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `varier.ts`     | huit variations d'un son, et leurs bornes, module par module (`varier.commun.ts`, `varier.niveau.ts` : le niveau prévu) |
 | `croiser.ts`    | quatre sons aux coins, un point : un son                                                                                |
 | `macros.ts`     | les huit macros posées d'office, et ce qu'on change à une macro                                                         |
+| `departs.ts`    | les départs d'un morceau neuf : quatre styles et « Empty », leurs sons, leurs deux retours équipés                      |
 | `essais/`       | pour les essais seulement : tirages semés, faux moteur qui rejoue les messages, exemples                                |
+
+## Un morceau neuf (`departs.ts`)
+
+`projetDuDepart(EMPTY, sons)` est ce que l'app crée : chaque piste a un son d'usine et ses huit macros, l'écho est dans le premier retour et la réverbe dans le second, à leurs valeurs par défaut. Un style de `STYLES` a de plus le rang de l'« Idée » qui fait sa boucle, que l'interface pose (`feuilles/depart/styles.ts`). Lire les sons est à l'interface aussi (`etat/departs.ts`).
+
+`projetNeuf(nom)` reste nu : ni son, ni effet. C'est de lui que partent les essais ; l'app ne le montre jamais.
 
 ## Les pistes (`pistes.ts`)
 
