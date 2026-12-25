@@ -1,99 +1,88 @@
 // TakoTakt Atelier : les textes des pages « La source » et « Les filtres » de Sculpter (S77).
 
-const NOMBRES_EN_MOTS = ['une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept'] as const;
+const NOMBRES_EN_MOTS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'] as const;
 
 export const SOURCE = {
-  source: 'La source',
-  filtres: 'Les filtres et leurs enveloppes',
+  source: 'Source',
+  filtres: 'Filters and their envelopes',
   osc: {
     titre: (n: number) => `Osc ${n}`,
-    dessin: (n: number) => `L’onde de l’oscillateur ${n}`,
-    table: (n: number) => `La table de l’oscillateur ${n}, en relief`,
+    dessin: (n: number) => `Oscillator ${n} wave`,
+    table: (n: number) => `Oscillator ${n} wavetable, in relief`,
     /** Dans le note d'une rangée. */
-    coupe: 'coupé',
-    porteur: 'le porteur de la FM',
-    ondes: ['Scie', 'Carré', 'Triangle', 'Sinus', 'Bruit', 'Table'],
+    coupe: 'off',
+    porteur: 'the FM carrier',
+    ondes: ['Saw', 'Square', 'Triangle', 'Sine', 'Noise', 'Table'],
     /** Les huit tables, avec leur article : « Une table : les voyelles ». */
-    tables: [
-      'les voyelles',
-      'le verre',
-      'les formes',
-      'les harmoniques',
-      'la résonance',
-      'l’orgue',
-      'l’impulsion',
-      'la cloche',
-    ],
-    uneTable: (nom: string) => `Une table : ${nom}`,
-    voix: (onde: string, n: number) => `${onde}, ${NOMBRES_EN_MOTS[n - 1] ?? n} voix`,
+    tables: ['vowels', 'glass', 'shapes', 'harmonics', 'resonance', 'organ', 'pulse', 'bell'],
+    uneTable: (nom: string) => `A table: ${nom}`,
+    voix: (onde: string, n: number) => `${onde}, ${NOMBRES_EN_MOTS[n - 1] ?? n} voice${n > 1 ? 's' : ''}`,
     octave: (onde: string, octaves: number) =>
       `${onde}, ${NOMBRES_EN_MOTS[Math.abs(octaves) - 1] ?? Math.abs(octaves)} octave${Math.abs(octaves) > 1 ? 's' : ''} ${
-        octaves > 0 ? 'au-dessus' : 'en dessous'
+        octaves > 0 ? 'up' : 'down'
       }`,
     demiTons: (onde: string, n: number) =>
-      `${onde}, ${Math.abs(n)} demi-ton${Math.abs(n) > 1 ? 's' : ''} ${n > 0 ? 'au-dessus' : 'en dessous'}`,
+      `${onde}, ${Math.abs(n)} semitone${Math.abs(n) > 1 ? 's' : ''} ${n > 0 ? 'up' : 'down'}`,
     /** Les noms qui s'écrivent autrement que dans le registre. */
-    noms: { demi_tons: 'Demi-tons' },
-    eteint: (n: number) => `L’oscillateur ${n} est coupé`,
-    seul: (n: number) => `Une seule voix : l’unisson de l’oscillateur ${n} est à « Non »`,
-    enVoix: 'En unisson « Voix », la stéréo est celle de l’oscillateur 1',
-    enFm: 'En FM, le premier oscillateur est un sinus, à moins d’être une table',
+    noms: { demi_tons: 'Semi' },
+    eteint: (n: number) => `Oscillator ${n} is off`,
+    seul: (n: number) => `One voice only: oscillator ${n} unison is “Off”`,
+    enVoix: 'In “Voices” unison, the stereo is oscillator 1’s',
+    enFm: 'In FM, the first oscillator is a sine, unless it is a table',
   },
 
   melange: {
-    titre: 'Mélange',
-    note: 'ce que chacun pèse',
-    dessin: 'Les harmoniques du mélange',
+    titre: 'Mix',
+    note: 'what each weighs',
+    dessin: 'Mix harmonics',
     noms: {
-      bruit_sorte: 'Bruit : sorte',
-      bruit_frequence: 'Bruit : bande',
-      sub_octave: 'Sub : octave',
-      sub_onde: 'Sub : onde',
-      unisson: 'Unisson',
-      glisse_loi: 'Glisse : loi',
+      bruit_sorte: 'Noise: type',
+      bruit_frequence: 'Noise: band',
+      sub_octave: 'Sub: octave',
+      sub_onde: 'Sub: wave',
+      unisson: 'Unison',
+      glisse_loi: 'Glide: law',
       fm: 'FM',
     } as Readonly<Record<string, string>>,
     /** Ce que l'unisson empile, en un mot : « Oscillateurs » ne tient pas dans une cellule. */
-    unissons: ['Osc.', 'Voix'],
-    sansBruit: 'Aucun bruit : son niveau est à 0 et aucun oscillateur n’est en onde Bruit',
-    pasEnBande: 'Il faut du bruit, et de la sorte « Bande »',
-    sansSub: 'Le sous-oscillateur est à 0',
-    seul: 'Il n’y a rien à empiler : l’unisson de l’oscillateur 1 est à « Non »',
-    sansGlisse: 'Aucune glisse : sa durée est à « Non »',
+    unissons: ['Osc.', 'Voices'],
+    sansBruit: 'No noise: its level is 0 and no oscillator is on Noise',
+    pasEnBande: 'Needs noise, of type “Band”',
+    sansSub: 'The sub oscillator is at 0',
+    seul: 'Nothing to stack: oscillator 1 unison is “Off”',
+    sansGlisse: 'No glide: its time is “Off”',
   },
 
   filtre: {
-    titre: (n: number) => `Filtre ${n}`,
+    titre: (n: number) => `Filter ${n}`,
     /** Ce que fait chaque type, dans l'ordre du registre. */
     types: [
-      'passe-bas, 12 dB',
-      'passe-bas, 24 dB',
-      'passe-haut',
-      'passe-bande',
-      'coupe-bande',
-      'un peigne',
-      'un formant : une voyelle',
-      'passe-bas de la DS',
-      'passe-bande de la DS',
-      'passe-haut de la DS',
+      '12 dB low-pass',
+      '24 dB low-pass',
+      'high-pass',
+      'band-pass',
+      'notch',
+      'a comb',
+      'a formant: a vowel',
+      'DS low-pass',
+      'DS band-pass',
+      'DS high-pass',
     ],
-    coupe: 'coupé',
-    eteint: (n: number) => `Le filtre ${n} est coupé`,
+    coupe: 'off',
+    eteint: (n: number) => `Filter ${n} is off`,
     env: 'Env.',
-    vers: 'Vers',
+    vers: 'To',
     /** Le routage : le filtre 1 va dans le 2 (en série), ou chacun à la sortie (en parallèle). */
-    routage: ['Filtre 2', 'Sortie'],
+    routage: ['Filter 2', 'Output'],
   },
 
   enveloppe: {
-    titre: 'Enveloppe',
-    volume: 'du volume',
-    filtre: 'du filtre',
-    maintien: 'Maintien',
-    courbeAttaque: 'Courbe att.',
-    ampli: { volume: 'Volume', pano: 'Pano', velocite: 'Vélo.', molette: 'Molette' } as Readonly<
-      Record<string, string>
-    >,
-    sansSuite: 'Rien ne suit cette enveloppe : « Env. » est à 0 sur les deux filtres, et aucun fil ne part d’elle',
+    titre: 'Envelope',
+    volume: 'for volume',
+    filtre: 'for filter',
+    maintien: 'Sustain',
+    courbeAttaque: 'Att. curve',
+    ampli: { volume: 'Volume', pano: 'Pan', velocite: 'Velo', molette: 'Wheel' } as Readonly<Record<string, string>>,
+    sansSuite: 'Nothing follows this envelope: “Env.” is 0 on both filters, and no route starts from it',
   },
 } as const;

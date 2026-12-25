@@ -5,45 +5,45 @@ import { FINE } from '../../gen/registre';
 
 /** « 300 ms », « 1,5 s ». */
 const temps = (ms: number): string =>
-  ms < 1000 ? `${ms}${FINE}ms` : `${(ms / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })}${FINE}s`;
+  ms < 1000 ? `${ms}${FINE}ms` : `${(ms / 1000).toLocaleString('en-US', { maximumFractionDigits: 2 })}${FINE}s`;
 
 export const SCULPTER_FUT = {
-  nom: 'Le fût',
+  nom: 'Drum',
   /** Dans l'ordre des fûts : le titre de la frappe. */
-  titres: ['Le Kick', 'La Caisse', 'Le Charley', 'L’Ouvert', 'Le Clap', 'Le Tom', 'La Perc', 'La Ride'],
+  titres: ['Kick', 'Snare', 'Hat', 'Open', 'Clap', 'Tom', 'Perc', 'Ride'],
   frappe: {
-    nom: (fut: string) => `Une frappe de ${fut}`,
-    duree: (ms: number) => `une frappe, de 0 à ${temps(ms)}`,
-    telQuel: 'tel quel : le gris ne s’entend pas',
+    nom: (fut: string) => `A ${fut} hit`,
+    duree: (ms: number) => `one hit, 0 to ${temps(ms)}`,
+    telQuel: 'as is: the gray part isn’t heard',
     graduation: (ms: number) => (ms === 0 ? '0' : temps(ms)),
-    legendes: 'Ce que montre le dessin',
-    corps: 'Corps',
-    claque: 'Claque',
-    bruit: 'Bruit',
-    hauteur: 'Sa note qui chute',
-    chute: 'Chute de la note',
-    vitesse: 'Vitesse de la chute',
+    legendes: 'What the drawing shows',
+    corps: 'Body',
+    claque: 'Click',
+    bruit: 'Noise',
+    hauteur: 'Its falling pitch',
+    chute: 'Pitch drop',
+    vitesse: 'Drop rate',
   },
-  modeles: (fut: string) => `Modèle du fût ${fut}`,
-  sortes: { nom: 'Comment ce son est rejoué', noms: ['Tel quel', 'Couches'] },
+  modeles: (fut: string) => `${fut} model`,
+  sortes: { nom: 'How this sound is replayed', noms: ['As is', 'Layers'] },
   faces: {
-    plus: 'En plus',
-    dit: 'Les réglages en plus du fût',
+    plus: 'More',
+    dit: 'Extra drum settings',
   },
   rangees: {
-    corps: { nom: 'Corps', note: 'sa note, et sa chute', enPlus: 'son second son', ds: 'son de la DS, tel quel' },
-    claque: { nom: 'Claque', note: 'le coup de baguette', enPlus: 'sa matière' },
-    bruit: { nom: 'Bruit', note: 'le souffle, la peau', enPlus: 'son grain' },
-    couleur: { nom: 'Couleur', note: 'la saturation, sa tranche', enPlus: 'sa saturation, son jeu' },
+    corps: { nom: 'Body', note: 'its note, and its drop', enPlus: 'its second sound', ds: 'DS sound, as is' },
+    claque: { nom: 'Click', note: 'the stick hit', enPlus: 'its material' },
+    bruit: { nom: 'Noise', note: 'the hiss, the skin', enPlus: 'its grain' },
+    couleur: { nom: 'Color', note: 'drive, its channel', enPlus: 'its drive, its mode' },
   },
   /** Les noms des choix en entier. */
-  ondes: ['Sinus', 'Triangle', 'Carré'],
-  noms: { muet: 'Couper', solo: 'Isoler', coupeBas: 'Coupe-b.' },
-  couches: 'Tel quel, la DS ne joue pas les couches : le régler y passe',
-  couche: 'Couches',
+  ondes: ['Sine', 'Triangle', 'Square'],
+  noms: { muet: 'Mute', solo: 'Solo', coupeBas: 'Low cut' },
+  couches: 'As is, the DS skips the layers: turning this switches to Layers',
+  couche: 'Layers',
   scenes: {
-    titre: 'Scènes',
-    scene: (n: number) => `Scène ${n}`,
-    joueDans: (fut: string, scene: string) => `${fut} joue dans ${scene}`,
+    titre: 'Scenes',
+    scene: (n: number) => `Scene ${n}`,
+    joueDans: (fut: string, scene: string) => `${fut} plays in ${scene}`,
   },
 } as const;

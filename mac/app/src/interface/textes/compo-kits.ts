@@ -4,5 +4,5 @@ export const COMPO_KITS = {
   /** Ce qu'écoute un suiveur ou une Pompe : « Kick · Batterie ». */
   futDe: (fut: string, kit: string) => `${fut} · ${kit}`,
   /** Le Roulement du live fait rouler la caisse de la batterie : sans elle, il n'y a rien à rouler. */
-  sansBatterie: 'Le Roulement fait rouler la caisse de la batterie : ce morceau n’en a pas',
+  sansBatterie: 'Roll rolls the Drums snare: this song has no Drums',
 } as const;

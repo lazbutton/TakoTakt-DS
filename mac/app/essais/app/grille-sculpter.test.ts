@@ -15,6 +15,7 @@ import { CADRE } from '../../src/interface/textes/cadre';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { projetNeuf, type Projet } from '../../src/modele';
 import type { MessageDeLInterface } from '../../src/pont/api';
+import { TEXTES_COMPOSANTS } from '../../src/interface/textes/composants';
 import { ouvrirLaGrille } from './grille';
 import { MOTEUR } from './lancer';
 import { auMorceauDe, BATTERIE, enTrames, MELODIE, projetFait, s, toutFermer } from './parcours';
@@ -313,7 +314,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     const son = async (id: string): Promise<number> => Number((await projet()).pistes[MELODIE]?.son.reglages[id]);
     for (const [nom, dx, dy, id, sens] of [
       [T.dessins.pointCoupure(1), -40, -20, 'filtre1.coupure', -1],
-      ['Attaque', 25, 0, 'env_ampli.attaque', 1],
+      [TEXTES_COMPOSANTS.enveloppe.attaque, 25, 0, 'env_ampli.attaque', 1],
     ] as const) {
       const de = Number(depart.pistes[MELODIE]?.son.reglages[id]);
       const [x, y] = await g.milieu(`.sculpter .page ${nomme(nom)}[style*="left"]`);

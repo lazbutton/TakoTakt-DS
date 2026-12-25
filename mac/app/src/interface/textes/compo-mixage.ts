@@ -9,7 +9,7 @@ export const COMPO_MIXAGE = {
   /** Après la valeur d'un fader, dans une très grande fenêtre. */
   decibels: 'dB',
   /** Les diodes d'un retour ou du général, pour un lecteur d'écran. */
-  niveau: (nom: string) => `Niveau de ${nom}`,
+  niveau: (nom: string) => `${nom} level`,
   /** La pastille « +2 » d'une chaîne qui ne tient pas. */
-  suite: (n: number, nom: string) => `${n} autre${n > 1 ? 's' : ''} effet${n > 1 ? 's' : ''} de ${nom}`,
+  suite: (n: number, nom: string) => `${n} more effect${n > 1 ? 's' : ''} on ${nom}`,
 } as const;

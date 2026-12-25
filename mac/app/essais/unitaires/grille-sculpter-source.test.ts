@@ -21,6 +21,7 @@ import {
   noteFiltre,
 } from '../../src/interface/modes/tiroirs/son/sculpter/pages/filtres/lois';
 import { ONDE, TORSION } from '../../src/interface/ecrans/son/ondes';
+import { SOURCE } from '../../src/interface/textes/sculpter-source';
 
 const NUMEROS: readonly NumeroOsc[] = [1, 2, 3];
 const BOOLS = [false, true];
@@ -86,19 +87,21 @@ describe('ce que disent les rangées', () => {
   const o = { actif: true, onde: ONDE.sinus, table: 0, unisson: 1, demiTons: 0, porteur: false };
 
   it('un oscillateur dit sa forme, ses voix, sa hauteur, sa table', () => {
-    expect(noteOsc({ ...o, unisson: 5 })).toBe('Sinus, cinq voix');
-    expect(noteOsc({ ...o, onde: ONDE.tri, demiTons: 12 })).toBe('Triangle, une octave au-dessus');
-    expect(noteOsc({ ...o, demiTons: -24 })).toBe('Sinus, deux octaves en dessous');
-    expect(noteOsc({ ...o, demiTons: 7 })).toBe('Sinus, 7 demi-tons au-dessus');
-    expect(noteOsc({ ...o, onde: ONDE.table })).toBe('Une table : les voyelles');
-    expect(noteOsc({ ...o, porteur: true })).toBe('le porteur de la FM');
-    expect(noteOsc({ ...o, actif: false })).toBe('coupé');
+    const S = SOURCE.osc;
+    const nom = (rang: number): string => S.ondes[rang] ?? '';
+    expect(noteOsc({ ...o, unisson: 5 })).toBe(S.voix(nom(ONDE.sinus), 5));
+    expect(noteOsc({ ...o, onde: ONDE.tri, demiTons: 12 })).toBe(S.octave(nom(ONDE.tri), 1));
+    expect(noteOsc({ ...o, demiTons: -24 })).toBe(S.octave(nom(ONDE.sinus), -2));
+    expect(noteOsc({ ...o, demiTons: 7 })).toBe(S.demiTons(nom(ONDE.sinus), 7));
+    expect(noteOsc({ ...o, onde: ONDE.table })).toBe(S.uneTable(S.tables[0]));
+    expect(noteOsc({ ...o, porteur: true })).toBe(S.porteur);
+    expect(noteOsc({ ...o, actif: false })).toBe(S.coupe);
   });
 
   it('un filtre dit ce qu’il fait, un nom par type du registre', () => {
-    expect(noteFiltre(0, true)).toBe('passe-bas, 12 dB');
-    expect(noteFiltre(6, true)).toBe('un formant : une voyelle');
-    expect(noteFiltre(0, false)).toBe('coupé');
+    expect(noteFiltre(0, true)).toBe(SOURCE.filtre.types[0]);
+    expect(noteFiltre(6, true)).toBe(SOURCE.filtre.types[6]);
+    expect(noteFiltre(0, false)).toBe(SOURCE.filtre.coupe);
     for (let i = 0; i < reglage('filtre1.type').choix.length; i++) expect(noteFiltre(i, true)).not.toBe('');
   });
 });

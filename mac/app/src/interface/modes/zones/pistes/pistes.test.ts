@@ -286,14 +286,14 @@ describe('couper, écouter seule, tout rendre', () => {
     expect(dit()).toBe('');
     gestes.couper(ACCORDS);
     gestes.isoler(BASSE);
-    expect(dit()).toBe('Basse seule · Accords coupée');
+    expect(dit()).toBe(COMPO_PISTES.dit(['Basse'], ['Accords']));
     gestes.isoler(ACIDE);
     gestes.couper(ARPEGE);
-    expect(dit()).toBe('Basse, Acide seules · Accords, Arpège coupées');
+    expect(dit()).toBe(COMPO_PISTES.dit(['Basse', 'Acide'], ['Accords', 'Arpège']));
     atelier.regler({ tranche: BATTERIE, rang: 2, id: 'fut_jeu.solo' }, 1);
     atelier.regler({ tranche: BATTERIE, rang: 3, id: 'fut_jeu.muet' }, 1);
     atelier.regler({ tranche: 5, rang: 0, id: 'tranche.solo' }, 1);
-    expect(dit()).toBe('Basse, Batterie, Acide, Écho seules · Accords, Arpège coupées');
+    expect(dit()).toBe(COMPO_PISTES.dit(['Basse', 'Batterie', 'Acide', 'Écho'], ['Accords', 'Arpège']));
     await dUnCoup(
       () => gestes.toutRendre(),
       () => {

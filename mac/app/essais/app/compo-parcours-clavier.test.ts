@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import { CADRE } from '../../src/interface/textes/cadre';
+import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
 import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
 import { COMPO_SON } from '../../src/interface/textes/compo-son';
 import { COMPOSER } from '../../src/interface/textes/composer';
@@ -191,7 +192,9 @@ describe('dans la galerie, de vraies touches', () => {
       PORTABLE,
       `lieux.choisirPiste(${BATTERIE}); for (const rang of [36, 37, 40]) atelier.regler({ tranche: 4, rang, id: 'frappe.actif' }, 0);`,
     );
-    const [x, y] = await g.milieu('[aria-label="Kick, pas 5"], [aria-label="Kick, mesure 1, pas 5"]');
+    const [x, y] = await g.milieu(
+      `[aria-label="${COMPOSER.case('Kick', 5)}"], [aria-label="${COMPO_GRILLE.case('Kick', 1, 5)}"]`,
+    );
     await g.cliquer(x, y, 1, { maj: true });
     expect(await joue(4)).toBe(true);
     await g.touche('c', { cmd: true });
@@ -221,7 +224,9 @@ describe('dans la galerie, de vraies touches', () => {
       PORTABLE,
       `lieux.choisirPiste(${BATTERIE}); atelier.regler({ tranche: 4, rang: 36, id: 'frappe.actif' }, 0);`,
     );
-    const [x, y] = await g.milieu('[aria-label="Kick, pas 5"], [aria-label="Kick, mesure 1, pas 5"]');
+    const [x, y] = await g.milieu(
+      `[aria-label="${COMPOSER.case('Kick', 5)}"], [aria-label="${COMPO_GRILLE.case('Kick', 1, 5)}"]`,
+    );
     await g.cliquer(x, y, 1, { maj: true });
     // Ce que fait macOS d'une entrée du menu : la commande d'édition de la page, sans touche. (Une touche qui n'écrit
     // rien la porte ici.)

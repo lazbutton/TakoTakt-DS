@@ -162,7 +162,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       expect(await rendre()).toBe(false);
       await cliquer(place(1, '.couper'));
       await cliquer(place(2, '.seule'));
-      expect(await lire(`document.querySelector('${ZONE} .dit').innerText`)).toBe('Basse seule · Accords coupée');
+      expect(await lire(`document.querySelector('${ZONE} .dit').innerText`)).toBe(T.dit(['Basse'], ['Accords']));
       const eteintes = `[...document.querySelectorAll('${ZONE} [data-tranche] b.eteinte')].length`;
       expect(await lire(eteintes)).toBe(7);
       await geste(
@@ -203,13 +203,13 @@ describe('dans la galerie, devant un faux moteur', () => {
       await image();
     };
     await poser('choisir', false);
-    expect(await etiquette()).toBe('APC · LES 8 BOUTONS DU BAS, LES 8 FADERS');
+    expect(await etiquette()).toBe(T.reperes);
     await poser('couper', false);
-    expect(await etiquette()).toBe('APC · EN BAS : COUPER · LES 8 FADERS');
+    expect(await etiquette()).toBe(T.reperesBas('couper', false));
     await poser('isoler', true);
-    expect(await etiquette()).toBe('APC · EN BAS : ÉCOUTER SEULE (GARDÉ) · LES 8 FADERS');
+    expect(await etiquette()).toBe(T.reperesBas('isoler', true));
     await poser('effacer', false);
-    expect(await etiquette()).toBe('APC · EN BAS : VIDER, RETIRER · LES 8 FADERS');
+    expect(await etiquette()).toBe(T.reperesBas('effacer', false));
   });
 
   describe('les faders', () => {

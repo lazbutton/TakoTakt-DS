@@ -34,6 +34,7 @@ import {
 import { niveauxDe, partDuSecond } from '../../src/interface/modes/tiroirs/son/sculpter/pages/essentiel/equilibre';
 import { BATTERIE, lireCible, reglageVise, type Fil, type Reglages, type Son } from '../../src/modele';
 import { morceau } from './morceau';
+import { SCULPTER } from '../../src/interface/textes/sculpter';
 
 const fil = (source: string, cible: string, reglages: Reglages = {}): Fil => ({ source, cible, reglages });
 /** Sans l'espace fine : on lit « +38 % ». */
@@ -43,9 +44,9 @@ describe('ce qui bouge, en mots', () => {
   it('une source porte le nom que lui donnent les planches, sinon celui du registre', () => {
     expect(['lfo1', 'velocite', 'env_mod', 'note', 'macro3', 'suiveur'].map(nomDeSource)).toEqual([
       'LFO 1',
-      'Force',
-      'Enveloppe',
-      'Suivi',
+      SCULPTER.bouge.noms.velocite,
+      SCULPTER.bouge.noms.env_mod,
+      SCULPTER.bouge.noms.note,
       'Macro 3',
       'Suiveur',
     ]);

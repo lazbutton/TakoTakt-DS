@@ -17,6 +17,7 @@ import {
   voixAuPlus,
 } from '../../src/interface/etat/vues';
 import { appliquer, importerProjet, projetNeuf, type Operation, type Projet } from '../../src/modele';
+import { CADRE } from '../../src/interface/textes/cadre';
 import { DEMO, DEMO_SDS } from './demo';
 
 const demo = importerProjet(DEMO, DEMO_SDS);
@@ -92,13 +93,13 @@ it('les noms : la tonalité, le tempo, les sons, les retours', () => {
     'd’après Caisse',
   ]);
   const loin = importerProjet({ ...DEMO, proches: Array(4).fill({ nom: 'Flûte', ecart: 15.01 }) }, DEMO_SDS);
-  expect(nomDuSon(loin, 0)).toBe('Son de la DS');
+  expect(nomDuSon(loin, 0)).toBe(CADRE.pistes.sonDs);
   const sans = importerProjet({ ...DEMO, proches: undefined }, DEMO_SDS);
-  expect(nomDuSon(sans, 0)).toBe('Son de la DS');
+  expect(nomDuSon(sans, 0)).toBe(CADRE.pistes.sonDs);
   expect(nomDuSon(demo, 4)).toBe('Rond · Claire · 808');
   expect(nomDuSon(importerProjet({ ...DEMO, prereglages: ['Flûte', null, null, null] }, DEMO_SDS), 0)).toBe('Flûte');
-  expect(nomDuSon(projetNeuf(''), 0)).toBe('Son neuf');
-  expect([nomDuRetour(demo, 0), nomDuRetour(demo, 1)]).toEqual(['6/16', 'Vide']);
+  expect(nomDuSon(projetNeuf(''), 0)).toBe(CADRE.pistes.son);
+  expect([nomDuRetour(demo, 0), nomDuRetour(demo, 1)]).toEqual(['6/16', CADRE.pistes.vide]);
 });
 
 it('l’écoute seule l’emporte sur le muet, comme sur la DS', () => {
