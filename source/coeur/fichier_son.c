@@ -89,6 +89,7 @@ _Static_assert(Q_TEXTE + FSON_ETIQUETTE == Q_OCTETS, "« ETIQ »");
 #define ETIQUETTE_TEMPO "TEMP"
 #define ETIQUETTE_RANGER "ETIQ"
 #define ETIQUETTE_TABLE "TABL"
+#define ETIQUETTE_TYPE "TYPE"
 #define ETIQUETTE_PRISES "PR"       // « PR01 » à « PR16 »
 #define TAILLE_MARQUE 4         // celle d'une étiquette aussi
 
@@ -397,6 +398,8 @@ static fson_morceau_t *place_de(fson_lecteur_t *l, fson_morceau_t *champs, const
         return &l->m_etiquette;
     if (!memcmp(etiquette, ETIQUETTE_TABLE, TAILLE_MARQUE))
         return &l->m_table;
+    if (!memcmp(etiquette, ETIQUETTE_TYPE, TAILLE_MARQUE))
+        return &l->m_type;
     // « ZON1 » à « ZON9 », puis « ZONA » à « ZONG ». Dans la version 1, une
     // zone d'après la huitième est un morceau qu'on ne connaît pas, comme
     // pour les ROM d'avant.
@@ -482,6 +485,15 @@ static fson_etat_t sampler_lire(fson_lecteur_t *l)
         l->table = (fson_table_t){ .cycle = (uint16_t)lire16(o + W_CYCLE), .nb_cycles = (uint16_t)lire16(o + W_CYCLES) };
         if (!table_valide(&l->table, &l->sample))
             return FSON_ABIME;
+    }
+    if (l->m_type.ou && l->m_type.taille == 1)
+    {
+        // Rien de ce qu'on entend n'en dépend : abîmé ou à venir, pas de type.
+        uint8_t type;
+        fson_etat_t etat = contenu_lire(l, &l->m_type, NULL, 0, &type, NULL, 0);
+        if (etat == FSON_CARTE)
+            return etat;
+        l->type = etat == FSON_OK && type < FSON_NB_TYPES ? (uint8_t)(type + 1) : 0;
     }
     for (int i = 0; i < FSON_PRISES_MAX; i++)
     {

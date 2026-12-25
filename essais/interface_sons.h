@@ -395,6 +395,144 @@ static void essai_biblio_fichiers(void)
     stockage_vivant = true;
 }
 
+// Le type d'un son de la fausse carte : « TYPE » entre son en-tête et la suite,
+// comme le Lab le pose (type < 0 : le fichier tel quel, reposé). Il redevient
+// le plus récent.
+static void biblio_typer(const char *fichier, int type)
+{
+    const uint32_t plus = type < 0 ? 0 : 20;
+    son_ouvert_t o;
+    VERIFIER(stockage_son_ouvrir(fichier, &o) && o.octets + plus <= sizeof(son_octets), "« %s » à typer", fichier);
+    uint8_t *t = son_octets;
+    stockage_son_lire(&o, 0, t, FSON_ENTETE);
+    stockage_son_lire(&o, FSON_ENTETE, t + FSON_ENTETE + plus, o.octets - FSON_ENTETE);
+    const uint32_t n = o.octets + plus;
+    stockage_son_fermer(&o);
+    if (plus)
+    {
+        uint8_t *m = t + FSON_ENTETE;
+        memset(m, 0, plus);
+        memcpy(m, "TYPE\1", 5);
+        m[12] = (uint8_t)type;
+        const uint32_t c1 = fson_crc(0, m, 8), c2 = fson_crc(0, m + 12, 4);
+        memcpy(m + 8, &c1, 4);
+        memcpy(m + 16, &c2, 4);
+        memcpy(t + 8, &n, 4);
+        const uint32_t c = fson_crc(0, t, 60);
+        memcpy(t + 60, &c, 4);
+    }
+    VERIFIER(stockage_son_supprimer(fichier), "« %s » ne s'ôte pas", fichier);
+    faux_son(fichier, t, n);
+}
+
+// Les pixels de l'écran du bas qui diffèrent d'« avant », dans un rectangle.
+static int biblio_ecart(const uint16_t *avant, int x, int y, int l, int h)
+{
+    const uint16_t *bas = dessin_image(BAS);
+    int n = 0;
+    for (int j = y; j < y + h; j++)
+        for (int i = x; i < x + l; i++)
+            n += bas[j * LARGEUR + i] != avant[j * LARGEUR + i];
+    return n;
+}
+
+// La vue relue de la carte, à la première page de celle-ci, le focus au même
+// endroit.
+static void biblio_rouvrir(void)
+{
+    toucher(W_ONGLET, PAGE_PAS);
+    biblio_ouvrir();
+    attendre(4);
+}
+
+static void essai_biblio_types(void)
+{
+    titre("Vue des sons : le type d'un sample du Lab, à côté de son nom ; un son qui n'en dit pas ne change pas");
+    demarrer();
+    faux_carte(true);
+    // Par nom : A à H ; E sans type, F un patch qui en dirait un.
+    static const char *const NOMS[8] = { "Ah longue", "Batterie", "Cour", "Drone de la nuit", "Eau", "Fil", "Grange", "Hiver" };
+    static const char *const FICHIERS[8] = { "ah_longue", "batterie", "cour", "drone_de_la_nuit", "eau", "fil", "grange", "hiver" };
+    static const int TYPES[8] = { FSON_TYPE_NOTE, FSON_TYPE_KIT, FSON_TYPE_LOOP, FSON_TYPE_CLOUD, -1, FSON_TYPE_TAPE,
+                                  FSON_TYPE_TALK, FSON_TYPE_PLUCK };
+    for (int i = 0; i < 8; i++)
+        poser_son(NOMS[i], i == 5 ? &brume_large : NULL);
+    biblio_rouvrir();
+    static uint16_t avant[HAUTEUR * LARGEUR];
+    memcpy(avant, dessin_image(BAS), sizeof(avant));
+    // Un type à venir : l'écran d'un son sans type.
+    for (int i = 0; i < 8; i++)
+        biblio_typer(FICHIERS[i], 9);
+    biblio_rouvrir();
+    VERIFIER(biblio_ecart(avant, 0, 0, LARGEUR, HAUTEUR) == 0, "un type à venir se montre");
+    faux_carte(true);
+    for (int i = 0; i < 8; i++)
+        poser_son(NOMS[i], i == 5 ? &brume_large : NULL);
+    for (int i = 0; i < 8; i++)
+        if (TYPES[i] >= 0)
+            biblio_typer(FICHIERS[i], TYPES[i]);
+    biblio_rouvrir();
+    int dans = 0;
+    for (int i = 0; i < 8; i++)
+    {
+        const int e = biblio_ecart(avant, i % 2 ? 130 : 4, 54 + i / 2 * 26, 122, 24);
+        dans += e;
+        VERIFIER((e > 0) == (i != 4 && i != 5), "« %s » : %d pixels changés", NOMS[i], e);
+    }
+    VERIFIER(biblio_ecart(avant, 0, 0, LARGEUR, HAUTEUR) == dans, "le type déborde de sa case");
+    verifier_ecrans();
+    capture("biblio-types");
+
+    titre("Vue des sons : le type avec un favori, une étiquette, et sur le son choisi");
+    VERIFIER(stockage_son_marquer("grange", 1, "") && stockage_son_marquer("cour", 0, "Loop")
+                 && stockage_son_marquer("batterie", 0, "Loop") && stockage_son_marquer("hiver", 0, "Kick"), "marquer");
+    biblio_typer("eau", FSON_TYPE_WAVE);
+    biblio_rouvrir();
+    verifier_ecrans();
+    capture("biblio-types-ranges");
+    const int t = P.solo ? 0 : ui_essai_piste();
+    for (int i = 0; i < 8; i++)
+    {
+        biblio_donner(i);
+        verifier_ecrans();
+        verifier_projet();
+        if (i == 1)
+            capture("biblio-types-choisi");
+    }
+
+    titre("Son : le type du sample de la piste, à côté de son nom ; rien pour un préréglage");
+    // La même carte, avec les types puis sans : seule la ligne du nom change.
+    static const struct { int i; const char *capture; } LUS[] = { { 6, "son-type" }, { 3, "son-type-long" } };
+    for (unsigned n = 0; n < 2; n++)
+    {
+        const int lu = LUS[n].i;
+        for (int types = 1; types >= 0; types--)
+        {
+            faux_carte(true);
+            for (int i = 0; i < 8; i++)
+                poser_son(NOMS[i], i == 5 ? &brume_large : NULL);
+            for (int i = 0; types && i < 8; i++)
+                if (TYPES[i] >= 0)
+                    biblio_typer(FICHIERS[i], TYPES[i]);
+            biblio_rouvrir();
+            biblio_donner(lu);
+            VERIFIER(!strcmp(ui_essai_nom_son(t), NOMS[lu]), "« %s » au lieu de « %s »", ui_essai_nom_son(t), NOMS[lu]);
+            toucher(W_BOUTON, B_SONS);
+            attendre(300);          // le message du chargement s'efface
+            verifier_ecrans();
+            if (types)
+            {
+                capture(LUS[n].capture);
+                memcpy(avant, dessin_image(BAS), sizeof(avant));
+            }
+        }
+        const int ligne = biblio_ecart(avant, 37, 28, 182, 22);
+        VERIFIER(ligne > 0, "« %s » : la ligne ne dit pas son type", NOMS[lu]);
+        VERIFIER(biblio_ecart(avant, 0, 0, LARGEUR, HAUTEUR) == ligne, "« %s » : le type change autre chose que sa ligne",
+                 NOMS[lu]);
+    }
+}
+
 // Le miroir n'a pas la carte : ce que la vue en montre passe par sa zone.
 static void essai_biblio_miroir(void)
 {
@@ -411,9 +549,11 @@ static void essai_biblio_miroir(void)
     faux_membres(1);
     faux_miroir(true);
     attendre(10);
-    static page_miroir_t pages[5];
+    static page_miroir_t pages[7];
     int np = 0;
     biblio_carte();
+    biblio_typer("aurora", FSON_TYPE_CLOUD);
+    biblio_typer("petit", FSON_TYPE_TAPE);
     biblio_ouvrir();
     toucher(W_BOUTON, BIB_TRI);
     toucher(W_PREREGLAGE, 4);
@@ -433,6 +573,14 @@ static void essai_biblio_miroir(void)
         toucher(W_BOUTON, B_PRE_SUIV);
     toucher(W_PREREGLAGE, 2);
     garder_page(&pages[np++], "biblio-usine");
+    // Le type d'un sample de la piste : dans la vue, puis sur sa page Son.
+    biblio_ouvrir();
+    for (int i = 0; i < 8 && strcmp(P.samples[P.solo ? 0 : ui_essai_piste()], "aurora"); i++)
+        biblio_donner(i);
+    garder_page(&pages[np++], "biblio-type");
+    toucher(W_BOUTON, B_SONS);
+    garder_page(&pages[np++], "son-type");
+    toucher(W_BOUTON, B_SONS);
     toucher(W_BOUTON, B_SONS);
     toucher(W_ONGLET, PAGE_REGLAGES);
     toucher(W_SECTION, SECTION_ENSEMBLE);
@@ -487,6 +635,7 @@ static void essai_biblio(void)
     essai_biblio_ecoute();
     essai_biblio_rangement();
     essai_biblio_fichiers();
+    essai_biblio_types();
     essai_biblio_miroir();
 }
 

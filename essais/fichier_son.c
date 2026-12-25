@@ -1090,6 +1090,95 @@ static void essai_inconnus(void)
     jeter(&f);
 }
 
+// Le fichier d'un modèle, un « TYPE » de n octets posé entre l'en-tête et la
+// suite, comme par le Lab (ou, « a_la_fin », après tout le reste).
+static fichier_t type_pose(const modele_t *m, const void *contenu, uint32_t n, bool a_la_fin)
+{
+    fichier_t f = ecrit(m), g = fichier(0);
+    const uint32_t ou = a_la_fin ? f.n : FSON_ENTETE;
+    suite(&g, f.o, ou);
+    main_morceau(&g, "TYPE", contenu, n);
+    suite(&g, f.o + ou, f.n - ou);
+    main_fermer(&g);
+    jeter(&f);
+    return g;
+}
+
+static void essai_type(void)
+{
+    titre("le type de sampling : lu, et rien d'autre ne change ; sans lui, abîmé ou à venir, pas de type");
+    static const int FORMES[] = { AVEC_SAMPLE, AVEC_VRAIMENT_TOUT, 0 };
+    for (int k = 0; k < 3; k++)
+    {
+        modele_t *m = modele(FORMES[k], FORMES[k] ? 3 : 0, 200);
+        fichier_t sans = ecrit(m);
+        fson_lecteur_t l;
+        VERIFIER(fson_ouvrir(&l, lire, &sans, sans.n) == FSON_OK && l.type == 0, "sans « TYPE » : le type %d", l.type);
+        for (int type = 0; type <= 255; type = type < 10 ? type + 1 : type * 2 + 1)
+            for (int fin = 0; fin < 2; fin++)
+            {
+                const uint8_t o = (uint8_t)type;
+                fichier_t f = type_pose(m, &o, 1, fin);
+                bool faux = false;
+                VERIFIER(relire(&f, m, &faux) == FSON_OK && !faux, "le type %d change le son", type);
+                const int attendu = type <= 8 ? type + 1 : 0;
+                VERIFIER(fson_ouvrir(&l, lire, &f, f.n) == FSON_OK && l.type == attendu, "le type %d se lit %d", type, l.type);
+                jeter(&f);
+            }
+
+        // D'une autre taille : pas de type. Deux fois : refusé, comme tout morceau.
+        fichier_t f = type_pose(m, "\1\1", 2, false);
+        VERIFIER(fson_ouvrir(&l, lire, &f, f.n) == FSON_OK && l.type == 0, "deux octets : le type %d", l.type);
+        jeter(&f);
+        f = type_pose(m, "", 0, false);
+        VERIFIER(fson_ouvrir(&l, lire, &f, f.n) == FSON_OK && l.type == 0, "vide : le type %d", l.type);
+        jeter(&f);
+        f = type_pose(m, "\1", 1, false);
+        main_morceau(&f, "TYPE", "\2", 1);
+        main_fermer(&f);
+        VERIFIER(fson_ouvrir(&l, lire, &f, f.n) == FSON_ABIME, "deux « TYPE »");
+        jeter(&f);
+
+        // Abîmé (l'octet, ses zéros, son CRC) : le son s'ouvre, sans type ; la vérification le voit.
+        for (uint32_t i = 12; i < 20; i++)
+        {
+            f = type_pose(m, "\1", 1, false);
+            f.o[FSON_ENTETE + i] ^= 2;
+            uint8_t tampon[64];
+            bool ouvert = fson_ouvrir(&l, lire, &f, f.n) == FSON_OK;
+            VERIFIER(ouvert && l.type == 0 && fson_verifier(&l, tampon, sizeof(tampon)) == FSON_ABIME,
+                     "abîmé à l'octet %u : le type %d", i, l.type);
+            jeter(&f);
+        }
+
+        // Rangé (recopié) : il garde son type.
+        f = type_pose(m, "\6", 1, false);
+        fichier_t c = fichier(0);
+        fson_etiquette_t e;
+        fson_etiquette_regler(&e, 1, "Kick");
+        uint8_t tampon[64];
+        VERIFIER(fson_ouvrir(&l, lire, &f, f.n) == FSON_OK
+                     && fson_recopier(&l, "Autre", &e, ecrire, &c, tampon, sizeof(tampon)) == FSON_OK
+                     && fson_ouvrir(&l, lire, &c, c.n) == FSON_OK && l.type == 7, "recopié : le type %d", l.type);
+        jeter(&c);
+
+        // La carte qui lâche ne passe pas pour un son sans type.
+        f.appels = 0;
+        VERIFIER(fson_ouvrir(&l, lire, &f, f.n) == FSON_OK, "ouvrir");
+        const int appels = f.appels;
+        for (int k2 = 1; k2 <= appels; k2++)
+        {
+            f.appels = 0;
+            f.panne = k2;
+            f.seule = true;
+            VERIFIER(fson_ouvrir(&l, lire, &f, f.n) == FSON_CARTE, "la lecture %d échoue sans le dire", k2);
+        }
+        jeter(&f);
+        jeter(&sans);
+        jeter_modele(m);
+    }
+}
+
 static void essai_versions(void)
 {
     titre("une version à venir, ou autre chose qu'un son");
@@ -1576,6 +1665,7 @@ int main(void)
     essai_abimes();
     essai_menteurs();
     essai_inconnus();
+    essai_type();
     essai_versions();
     essai_pannes();
     essai_refus();

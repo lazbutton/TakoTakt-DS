@@ -97,6 +97,9 @@
 //               4  4  réserve, 0
 //             Les cycles sont les premières trames de la première zone, à la
 //             suite : elle en a au moins cycle × nombre.
+//   « TYPE »  le type de sampling d'un son du Lab qui l'a choisi, un octet :
+//             FSON_TYPE_…. Il ne fait que se dire : abîmé, d'une autre taille
+//             ou d'un type à venir, il se lit « sans type », et le son reste bon.
 //   « PR01 » à « PR16 »  les prises d'un son, chacune avec sa fréquence et
 //             sa longueur, en mono, 16 bits signés :
 //               0  2  sa fréquence en Hz, 16364 ou 32728
@@ -115,8 +118,9 @@
 // n − racine − centièmes / 100 demi-tons.
 //
 // Ce que TakoTakt DS en lit : l'en-tête (la liste : le nom, la forme, le
-// poids), « PATC », et pour un sample « SAMP » puis les zones, une à une. Il
-// saute le reste, qui n'est qu'au Lab.
+// poids), « PATC », et pour un sample « SAMP » puis les zones, une à une, son
+// nuage, sa table d'ondes et son tempo ; ce qui le range (« ETIQ ») et son type
+// (« TYPE »). Il saute le reste, qui n'est qu'au Lab.
 //
 // Ce qui peut changer sans nouvelle version : un morceau d'une étiquette
 // nouvelle, un octet de réserve, s'ils peuvent s'ignorer sans jouer un autre
@@ -175,6 +179,15 @@
 #define FSON_BLOC 4096                  // octets lus ou écrits d'un coup, au plus
 
 typedef enum { FSON_PATCH, FSON_SAMPLE } fson_forme_t;
+
+// Ce que le Lab a fait de la prise (« TYPE »), dans l'ordre de ses TYPE_…
+// (labo/source/modele/type.h) : il s'écrit dans les fichiers, il ne change jamais.
+enum
+{
+    FSON_TYPE_NOTE, FSON_TYPE_KIT, FSON_TYPE_LOOP, FSON_TYPE_WAVE, FSON_TYPE_PLUCK,
+    FSON_TYPE_TALK, FSON_TYPE_CLOUD, FSON_TYPE_PAD, FSON_TYPE_TAPE,
+    FSON_NB_TYPES
+};
 
 typedef enum
 {
@@ -271,12 +284,13 @@ typedef struct
     fson_tempo_t tempo;         // milli_bpm à 0 : pas de tempo
     fson_prise_t prises[FSON_PRISES_MAX];   // « PR01 » à « PR16 » ; trames à 0 : pas de celle-là
     bool grain, etiquette;      // le fichier a ce morceau (fson_lire_grain, fson_lire_etiquette)
+    uint8_t type;               // FSON_TYPE_… + 1 ; 0 : le fichier n'en dit pas
     // Pour fichier_son.c seul
     fson_lire_t lire;
     void *ctx;
     uint16_t version;
     fson_morceau_t patch, recette, prise, zones[FSON_ZONES_MAX];
-    fson_morceau_t m_grain, m_tempo, m_etiquette, m_table, m_prises[FSON_PRISES_MAX];
+    fson_morceau_t m_grain, m_tempo, m_etiquette, m_table, m_type, m_prises[FSON_PRISES_MAX];
 } fson_lecteur_t;
 
 // L'en-tête seul, pour une liste : 64 octets lus. « taille » : celle du
