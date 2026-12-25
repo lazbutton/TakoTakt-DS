@@ -1058,13 +1058,18 @@ TONE en prennent une chacun, SPACE trois (9 voix avec tout). STACK à 7 voix en
 demande 21 pour trois notes : chaque note en perd, et l'écran le dit (« Live
 plays 15 of them. »). **Le sample rendu les a toutes.**
 
-Mesuré dans melonDS le 25 décembre, la phrase Chords (quatre notes) : 44 % du
-processeur sans PUSH ; 82 à 85 avec STACK (15 voix), 83 à 90 avec un module de
-plus, 88 avec tout (9 voix) ; le son en prend 80 au plus. Puis chaque page
+Mesuré dans melonDS le 25 décembre, le sampler compris, la phrase Chords (quatre
+notes) : 45 % du processeur sans PUSH ; 83 à 85 avec STACK (15 voix), 83 à 90 avec
+un module de plus, 89 avec tout (9 voix) ; le son en prend 80 au plus. Puis chaque page
 ouverte avec tout allumé, une case réglée à chaque image : le processeur est
-plein, **aucun décrochage** nulle part et les 9 voix gardées ; c'est l'écran qui
-ralentit, de 60 images par seconde à une trentaine sur TONE, FILTER, PHRASE et
-ENV, 40 et plus ailleurs (les deux écrans se dessinent tour à tour). Un déroulé d'une minute et demie donne ces chiffres, étape par étape :
+plein, **aucun décrochage** nulle part et les 9 voix gardées (huit, une fois sur deux, à TONE et à GRAIN d'une prise) ; c'est l'écran qui
+ralentit, de 60 images par seconde à une trentaine sur TONE, ENV, MOTION et
+SAMPLE, une vingtaine sur PHRASE, 40 et plus ailleurs (les deux écrans se
+dessinent tour à tour). Les pages du sampler, une prise de deux secondes dessous,
+ne font pas décrocher non plus : 43 images par seconde sur GRAIN, 54 à 59 sur
+SLICE, TAKES et TOOLS ; REC tombe à 18 quand START change à chaque image, parce
+que la prise se recoupe à chaque fois. Un déroulé de deux minutes
+donne ces chiffres, étape par étape :
 
 ```bash
 make -C labo CHARGE=1 && outils/mesurer.sh labo/takotakt-lab-charge.nds
