@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { reglage } from '../../src/gen/registre';
+import { ACCORDS as TEXTES_ACCORDS } from '../../src/interface/textes/accords';
 import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
 import { COMPO_SON } from '../../src/interface/textes/compo-son';
 import { COMPOSER } from '../../src/interface/textes/composer';
@@ -93,7 +94,7 @@ describe('un geste partout, entendu et annulé', () => {
       await c.toucher(COMPO_PISTES.choisir('Sept'));
       const pad = zone('grille', '[role=application]');
       await c.attendre('la grille de « Sept »', `window.nom(${q(pad)}) === ${s(COMPOSER.grille('Sept'))}`);
-      await geste(c, SEPT, true, () => c.cliquer(`${pad} [aria-label$="pas 1"]`));
+      await geste(c, SEPT, true, () => c.cliquer(`${pad} [aria-label$=${s(COMPOSER.case('', 1))}]`));
 
       // Le panneau du son : le pas tenu de « Huit » ne joue plus jamais.
       await c.toucher(COMPO_PISTES.choisir('Huit'));
@@ -139,7 +140,7 @@ describe('un geste partout, entendu et annulé', () => {
       await c.attendre('le tiroir des accords', `${q('section[data-tiroir="accords"]')} !== null`);
       await atteint('accords');
       await c.app.page(
-        `[...document.querySelectorAll('section[data-tiroir] button')].find((b) => /, V : /.test(window.nom(b))).click()`,
+        `[...document.querySelectorAll('section[data-tiroir] button')].find((b) => window.nom(b).includes(${s(TEXTES_ACCORDS.palette.tuile('', 'V', ''))})).click()`,
       );
       await hauteurDeLaBasse(c, 'la Basse suit l’accord', `Math.abs(h - ${avant}) > 2`);
       await c.annuler();

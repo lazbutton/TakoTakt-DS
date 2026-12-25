@@ -121,7 +121,7 @@ export async function ecrire(chemin: string, texte: string): Promise<Resultat<ob
 
 /**
  * Range les fichiers des pistes que le moteur a écrits dans « travail » : ils vont dans « dossier », sous le nom que
- * l'app leur a donné, par la tranche que dit le début de leur nom (« 9 Piste 6.wav » : la tranche 8). Un fichier sans
+ * l'app leur a donné, par la tranche que dit le début de leur nom (« 9 Track 6.wav » : la tranche 8). Un fichier sans
  * nom prévu garde le sien. « travail », vide, est retiré. Rien n'est fait deux fois : deux fichiers ne portent jamais
  * le même nom (leur numéro). Ne lève pas : rend ce qui a raté, ou null.
  */

@@ -14,6 +14,7 @@
 - `magasin.svelte.ts` : `magasin`, que `entree.ts` branche sur `window.atelier`. Des `$state` à lire (`moteur`, `position`, `niveaux`, `voix`, `charge`, `sondes`, `spectres`, `jouent`, `baisses`, `modulations`, `sorties`, `exportAvance`, `exportFini`, `erreur`), `envoyer(...messages)`, `relancer()`.
 - Les pistes d'après le général (tranches 8 à 10) arrivent par des messages à part : `magasin.niveauxSuite`, `voixSuite`, `jouentSuite`, `spectresSuite`, chacun avec `premiere`, la tranche de son premier élément. Un écran n'a pas à les lire : `atelier.niveaux.tranches`, `atelier.entendues`, `parLaScene` et `atelier.regards.spectre` les ont déjà, rangés par tranche. `baisses_suite`, elle, est remise à sa place dans `magasin.baisses`.
 - `fils.ts` : `magasin.fils`, les fils de calcul restés hors du groupe de travail de la carte (voir plus bas).
+- `magasin.suivreEnvois(suite)` : chaque message qui part au moteur, pour qui doit savoir où il en est sans qu'il le dise (les plugins).
 - `envois.ts` : ce qui se remplace dans un envoi (`reglage`, `molette`, `ecoute`).
 - `faux.ts` : `FauxPont`, un faux `window.atelier` pour essayer un écran sans Electron ni moteur : `new Magasin().brancher(pont)`, `pont.demarrer()`, `pont.avancer()` (un pas de télémétrie), `pont.lots` (ce que l'interface a envoyé).
 - `telemetrie-essai.json` : cette télémétrie, écrite d'avance : l'arrêt, puis deux mesures à 124. `essais/app/faux-moteur.ts` rejoue la même.
@@ -81,6 +82,25 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 `atelier.capturer()` pose dans les pas de la piste ce qu'on vient d'y jouer pendant la lecture ; `aCapturer` dit s'il y a de quoi. Rien n'est à armer. Il garde le dernier tour du motif, compté depuis la dernière note ; chaque note va au pas le plus proche, swing compris ; d'un accord, la plus haute ; un pas rejoué garde ses verrous et perd le reste ; les autres pas restent. Une note que l'app ne fait qu'écouter ne doit pas s'y garder : `atelier.prises.ecarter(tranche, note)` avant chacune ; un clavier MIDI, lui, joue toujours pour de bon.
 
 `atelier.laisserLaPlace()` demande quoi faire d'un projet modifié, avant de montrer le départ, et retient « abandonner » tant que le projet ne change pas et qu'on n'y est pas revenu (`reprendreLaPlace()`). Ouvrir, nouveau, importer demandent d'eux-mêmes. `atelier.nouveau()` crée « Empty » ; `atelier.nouveau(faire, true)` crée ce que rend `faire`, et le lit dès que le moteur est là (S210).
+
+## Les plugins (S223)
+
+`atelier.plugins` (`plugins.svelte.ts`) : les plugins d'effet du Mac. Un écran ne parle jamais au moteur par les messages 20300 et 22200 : il passe par lui. Ce qui se décide sans Svelte (lire les états, ranger la liste) est dans `plugins.ts`.
+
+```ts
+atelier.plugins.etat(tranche, rang, id); // « la », « charge », « manque », « refuse », « ecarte »
+(atelier.plugins.nomDe(tranche, rang, effet), atelier.plugins.pourquoi(tranche, rang, id)); // « Missing: EchoBoy » ; ce que dit le moteur
+(atelier.plugins.poser(tranche, emplacement, trouve), atelier.plugins.ouvrir(tranche, emplacement)); // sa fenêtre s'ouvre d'elle-même une fois posé
+(atelier.plugins.chercher(), atelier.plugins.chercher(true), atelier.plugins.liste); // la liste du Mac ; true : « Scan again »
+atelier.plugins.muets(projet); // ceux qu'un export n'aura pas
+```
+
+- **L'état d'un plugin est chez le moteur, le morceau en garde une copie.** Elle se relit : quand il vient d'être posé, quand le moteur dit `plugin_change`, quand sa fenêtre s'ouvre et se ferme, et avant d'enregistrer (une seconde et demie au plus), parce que tous les plugins ne disent pas qu'on les a tournés.
+- **Ce qu'on y tourne s'annule** (`garder_etat`), une rafale d'un coup : deux changements à moins de 800 ms sont du même geste. Ce que l'app relit sans que personne n'ait rien tourné (le premier état, avant d'enregistrer) se range par `Historique.completer` : ni annulation, ni morceau modifié.
+- **Une annulation l'emporte** sur ce qu'on était en train de lire, et sur ce que le plugin en dit dans la demi-seconde.
+- **Un effet déplacé emmène son plugin et sa fenêtre sans que le moteur le redise** : `Magasin.suivreEnvois` laisse voir ce qui part, et les places suivent. Une lecture en route se redemande à la nouvelle place : un état ne se range jamais chez un autre.
+- **Un morceau trop lourd** (`EtatsTropLourds`) : le dernier état qui tenait reste, et l'app le dit, une fois.
+- **Un plugin qui se dit changé sans arrêt**, avec un état chaque fois différent, remplit l'annulation. Aucun n'a été vu.
 
 ## Les règles
 

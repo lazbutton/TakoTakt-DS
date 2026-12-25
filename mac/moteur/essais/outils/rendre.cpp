@@ -191,7 +191,7 @@ ESSAI(rendre_les_pistes_separees) {
     quoi.format = FormatWav::flottant32;
     quoi.pistes = true;
     VERIFIER(rendre(sds, d / "pistes", quoi, faits, pourquoi));
-    VERIFIER_TEXTE(d.liste("pistes"), "1 Accords.wav,2 Basse.wav,3 Arpège.wav,4 Mélodie.wav,5 Batterie.wav");
+    VERIFIER_TEXTE(d.liste("pistes"), "1 Chords.wav,2 Bass.wav,3 Arp.wav,4 Melody.wav,5 Drums.wav");
     quoi.pistes = false;
     VERIFIER(rendre(sds, d / "tout.wav", quoi, faits, pourquoi));
     // Leur somme a le niveau du morceau. Pas son onde : la phase de départ des notes se tire voix par
@@ -199,7 +199,7 @@ ESSAI(rendre_les_pistes_separees) {
     Wav tout = lire_wav(d / "tout.wav");
     std::vector<double> somme(tout.gauche.size());
     for (int t = 0; t < ds::PISTES_DS; t++) {
-        Wav w = lire_wav(d / ("pistes/" + std::to_string(t + 1) + " " + ds::ConsoleDS::nom_piste(t) + ".wav"));
+        Wav w = lire_wav(d / ("pistes/" + std::to_string(t + 1) + " " + nom_de_tranche(t) + ".wav"));
         double e = 0;
         VERIFIER(w.bon);
         for (std::size_t i = 0; i < std::min(w.gauche.size(), somme.size()); i++) {
@@ -228,7 +228,7 @@ ESSAI(rendre_les_pistes_separees) {
     quoi.pistes = true;
     quoi.mesures = 1;
     VERIFIER(rendre(coupe, d / "trois", quoi, faits, pourquoi));
-    VERIFIER_TEXTE(d.liste("trois"), "2 Basse.wav,3 Arpège.wav,4 Mélodie.wav");
+    VERIFIER_TEXTE(d.liste("trois"), "2 Bass.wav,3 Arp.wav,4 Melody.wav");
     VERIFIER(!rendre(muet, d / "aucune", quoi, faits, pourquoi) && pourquoi == "aucune piste ne joue");
     VERIFIER_TEXTE(d.liste("aucune"), "");
 }

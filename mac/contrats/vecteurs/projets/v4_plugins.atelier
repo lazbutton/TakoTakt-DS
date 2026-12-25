@@ -1,0 +1,221 @@
+{
+  "format": "takotakt-atelier",
+  "version": 4,
+  "nom": "Plugins",
+  "pistes": [
+    {
+      "adresse": 0,
+      "nom": "Chords",
+      "teinte": "rose",
+      "son": {"fils": [{"source": "macro1", "cible": "plugin.melange@1", "reglages": {"fil.quantite": 40}}]},
+      "motif": {"motif.sens": 4},
+      "pas": [{}, {}, {}, {"verrous": {"plugin.melange@1": 25}}],
+      "effets": [
+        {"sorte": "saturation", "reglages": {"saturation.gain": 12}},
+        {
+          "sorte": "plugin",
+          "plugin": {
+            "id": "54414B4F455353414947414E00000001",
+            "nom": "Éssai Gain",
+            "editeur": "TakoTakt",
+            "etat": "VlNUMwEAAAA1NDQxNEI0RjQ1NTM1MzQxNDk0NzQxNEUwMDAwMDAwMUgAAAAAAAAAAAAAAAAA0D8AAAAAAAAAAAAAAAAAAAAATGlzdAEAAABDb21wMAAAAAAAAAAYAAAAAAAAAA=="
+          },
+          "reglages": {"plugin.melange": 80}
+        }
+      ]
+    },
+    {"adresse": 1, "nom": "Bass", "teinte": "bleu", "motif": {"motif.sens": 5}},
+    {"adresse": 2, "nom": "Arp", "teinte": "vert"},
+    {"adresse": 3, "nom": "Melody", "teinte": "violet", "motif": {"motif.sens": 5, "motif.suit": 0}},
+    {
+      "adresse": 4,
+      "nom": "Drums",
+      "teinte": "cyan",
+      "futs": [
+        {
+          "reglages": {
+            "fut.ds_accord": 50,
+            "fut.ds_declin": 70,
+            "fut.ds_volume": 110,
+            "fut_corps.accord": 51.7165,
+            "fut_corps.chute": 29.6244,
+            "fut_corps.declin": 284.967,
+            "fut_corps.vitesse": 20.0241,
+            "fut_couleur.volume": 82.0547
+          }
+        },
+        {
+          "reglages": {
+            "fut.ds_timbre": 80,
+            "fut.ds_volume": 95,
+            "fut.note": 38,
+            "fut_bruit.coupure": 3085.93,
+            "fut_bruit.declin": 191.696,
+            "fut_bruit.niveau": 24.6291,
+            "fut_bruit.reso": 1.45919,
+            "fut_corps.accord": 202.455,
+            "fut_corps.chute": 8.13686,
+            "fut_corps.declin": 95.8478,
+            "fut_corps.niveau": 74.77,
+            "fut_corps.vitesse": 10.0121,
+            "fut_couleur.volume": 70.4495
+          }
+        },
+        {
+          "reglages": {
+            "fut.ds_declin": 40,
+            "fut.ds_timbre": 40,
+            "fut.ds_volume": 80,
+            "fut.groupe": 1,
+            "fut.note": 42,
+            "fut_bruit.accord": -0.0208827,
+            "fut_bruit.coupure": 3978.38,
+            "fut_bruit.declin": 68.1045,
+            "fut_bruit.filtre": 2,
+            "fut_bruit.mele": 31.4961,
+            "fut_bruit.niveau": 51.388,
+            "fut_bruit.reso": 12.5,
+            "fut_bruit.sorte": 2,
+            "fut_corps.actif": 0,
+            "fut_couleur.volume": 58.9226
+          }
+        },
+        {
+          "reglages": {
+            "fut.groupe": 1,
+            "fut.modele": 4,
+            "fut.note": 46,
+            "fut_bruit.accord": 1,
+            "fut_bruit.coupure": 7200,
+            "fut_bruit.declin": 620,
+            "fut_bruit.filtre": 2,
+            "fut_bruit.hasard": 60,
+            "fut_bruit.mele": 30,
+            "fut_bruit.niveau": 42,
+            "fut_bruit.reso": 16,
+            "fut_bruit.sorte": 2,
+            "fut_bruit.stereo": 45,
+            "fut_corps.actif": 0,
+            "fut_couleur.volume": 89
+          }
+        },
+        {
+          "reglages": {
+            "fut.modele": 4,
+            "fut.note": 39,
+            "fut_bruit.coupure": 1350,
+            "fut_bruit.declin": 480,
+            "fut_bruit.ecart": 11,
+            "fut_bruit.eclats": 4,
+            "fut_bruit.hasard": 70,
+            "fut_bruit.niveau": 49,
+            "fut_bruit.reso": 19,
+            "fut_bruit.stereo": 60,
+            "fut_bruit.traine": 45,
+            "fut_corps.actif": 0,
+            "fut_couleur.volume": 61
+          }
+        },
+        {
+          "reglages": {
+            "fut.modele": 4,
+            "fut.note": 45,
+            "fut_bruit.coupure": 700,
+            "fut_bruit.declin": 90,
+            "fut_bruit.hasard": 60,
+            "fut_bruit.niveau": 18,
+            "fut_bruit.reso": 12,
+            "fut_claque.coupe_bas": 200,
+            "fut_claque.duree": 24,
+            "fut_claque.durete": 60,
+            "fut_claque.hauteur": 480,
+            "fut_claque.niveau": 42,
+            "fut_claque.sorte": 1,
+            "fut_corps.accord": 110,
+            "fut_corps.chute": 5,
+            "fut_corps.declin": 620,
+            "fut_corps.rapport": 1.59,
+            "fut_corps.second": 24,
+            "fut_corps.second_declin": 55,
+            "fut_corps.vitesse": 40,
+            "fut_couleur.volume": 68
+          }
+        },
+        {
+          "reglages": {
+            "fut.modele": 4,
+            "fut.note": 56,
+            "fut_claque.coupe_bas": 700,
+            "fut_claque.duree": 18,
+            "fut_claque.durete": 80,
+            "fut_claque.hasard": 12,
+            "fut_claque.hauteur": 1700,
+            "fut_claque.niveau": 55,
+            "fut_claque.sorte": 1,
+            "fut_corps.accord": 540,
+            "fut_corps.chute": 2,
+            "fut_corps.declin": 95,
+            "fut_corps.niveau": 84,
+            "fut_corps.rapport": 2.57,
+            "fut_corps.second": 28,
+            "fut_corps.second_declin": 55,
+            "fut_corps.vitesse": 5,
+            "fut_couleur.volume": 81
+          }
+        },
+        {
+          "reglages": {
+            "fut.modele": 4,
+            "fut.note": 51,
+            "fut_bruit.accord": 5,
+            "fut_bruit.coupure": 5200,
+            "fut_bruit.declin": 1100,
+            "fut_bruit.filtre": 2,
+            "fut_bruit.hasard": 50,
+            "fut_bruit.mele": 12,
+            "fut_bruit.niveau": 32,
+            "fut_bruit.reso": 12,
+            "fut_bruit.sorte": 2,
+            "fut_bruit.stereo": 40,
+            "fut_corps.accord": 690,
+            "fut_corps.chute": 0,
+            "fut_corps.courbe": -30,
+            "fut_corps.declin": 1300,
+            "fut_corps.fm": 12,
+            "fut_corps.niveau": 65,
+            "fut_corps.rapport": 4.13,
+            "fut_corps.second": 58,
+            "fut_couleur.volume": 91
+          }
+        }
+      ]
+    }
+  ],
+  "retours": [
+    {
+      "effets": [
+        {"sorte": "echo"},
+        {
+          "sorte": "plugin",
+          "plugin": {"id": "00112233445566778899AABBCCDDEEFF", "nom": "EchoBoy", "editeur": "Soundtoys", "plus": 1}
+        }
+      ]
+    },
+    {}
+  ],
+  "general": {
+    "reglages": {"general.continu": 1},
+    "effets": [
+      {
+        "sorte": "plugin",
+        "plugin": {
+          "id": "54414B4F45535341494D4F4E00000003",
+          "nom": "Essai Mono",
+          "editeur": "TakoTakt",
+          "etat": "VlNUMwEAAAA1NDQxNEI0RjQ1NTM1MzQxNDk0RDRGNEUwMDAwMDAwM0gAAAAAAAAAAAAAAAAA8D8AAAAAAAAAAAAAAAAAAAAATGlzdAEAAABDb21wMAAAAAAAAAAYAAAAAAAAAA=="
+        },
+        "reglages": {"emplacement.actif": 0}
+      }
+    ]
+  }
+}

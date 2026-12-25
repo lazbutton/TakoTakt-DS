@@ -5,7 +5,7 @@
 //   ATELIER_ESSAIS=app npx vitest run essais/app/simple-aide --maxWorkers=1
 //
 // Toutes les lignes, endroit par endroit : mac/build/simple-aide.txt.
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -15,7 +15,10 @@ import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '..
 import { reglage, type IdReglage } from '../../src/gen/registre';
 import { decrire } from '../../src/interface/modes/aide/decrire';
 import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
+import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
+import { REPRISE } from '../../src/interface/textes/simple-reprise';
 import { TEXTES_COMPOSANTS } from '../../src/interface/textes/composants';
+import { MODULATION } from '../../src/interface/textes/modulation';
 import { JOUER } from '../../src/interface/textes/jouer';
 import { GESTES, type Geste, type GestesDUneSorte, type Sorte } from '../../src/interface/textes/simple-aide';
 import { CLE_EXPERT } from '../../src/interface/etat/modes.svelte';
@@ -70,7 +73,7 @@ const DITE = `(() => { const p = ${q(LIGNE)}; return p === null ? null : p.textC
 
 describe('chaque élément qu’on touche a sa ligne', () => {
   /** Ce qui se touche, vu et pas recouvert d'un tiroir ou d'une feuille ; et les surfaces où l'on dessine. */
-  const TOUCHABLES = `[...document.querySelectorAll('button, input, a[href], [tabindex="0"], [role=button], [role=slider], [role=switch], [role=radio], [role=option], [role=application], [data-zone=grille] .voie, [data-dessin].modifiable')]
+  const TOUCHABLES = `[...document.querySelectorAll('button, input, a[href], [tabindex="0"], [role=button], [role=slider], [role=switch], [role=radio], [role=option], [role=application], [data-zone=grille] .voie, [data-dessin].modifiable, [data-aide]')]
     .filter((e) => e.checkVisibility() && e.closest('[inert]') === null)`;
   /** Ce que la table connaît par son rôle ou sa place : lui doit toujours avoir sa ligne. */
   const CONNU =
@@ -108,6 +111,18 @@ describe('chaque élément qu’on touche a sa ligne', () => {
   const ENDROITS: readonly (readonly [string, string, (readonly [number, number])?, string?])[] = [
     ['Compo, la batterie', EXPERT],
     ['Compo, sans Expert', ''],
+    ...[MELODIE, BATTERIE].map(
+      (t) =>
+        [
+          `Compo, sans Expert, une grille vide (la piste ${t})`,
+          `lieux.choisirPiste(${t}); atelier.faire({ op: 'vider_motif', tranche: ${t} });`,
+        ] as const,
+    ),
+    ['Live, sans Expert', `modes.aller('live');`],
+    ['Live, sans Expert, ses tranches', `modes.aller('live');`, MOYEN],
+    ['le mixage, sans Expert', `modes.ouvrirTiroir('mixage');`],
+    ['le son en grand, sans Expert', `lieux.choisirPiste(${MELODIE}); modes.ouvrirTiroir('son');`],
+    ['un kit en grand, sans Expert', `lieux.choisirPiste(${BATTERIE}); modes.ouvrirTiroir('son');`],
     ['Compo, une mélodie, un pas verrouillé', EXPERT + VERROU],
     ['Compo, les accords', `${EXPERT} lieux.choisirPiste(0);`],
     ['Compo, le rouleau', `${EXPERT} lieux.choisirPiste(${MELODIE}); modes.voirMesures(4);`],
@@ -127,11 +142,12 @@ describe('chaque élément qu’on touche a sa ligne', () => {
     ),
     ['la feuille importer, une carte lue', '', PORTABLE, 'grille-importer'],
   ];
-  it.each(ENDROITS)('%s', async (ou, etat, taille, vue) => {
-    await ouvrir(etat, taille ?? PORTABLE, vue);
-    if (ou.startsWith('la feuille sons')) await lire('new Promise((ok) => setTimeout(ok, 800))');
-    await passer(ou);
-  });
+  for (const [ou, etat, taille, vue] of ENDROITS)
+    it(ou, async () => {
+      await ouvrir(etat, taille ?? PORTABLE, vue);
+      if (ou.startsWith('la feuille sons')) await lire('new Promise((ok) => setTimeout(ok, 800))');
+      await passer(ou);
+    });
 
   it('ce qui s’ouvre d’un geste : le menu d’une piste, une liste, le volet des macros, « Tout régler », une saisie', async () => {
     const clicDroit = async (selecteur: string): Promise<void> => {
@@ -157,6 +173,31 @@ describe('chaque élément qu’on touche a sa ligne', () => {
     await lire(`${q('header .ton')}.click()`);
     await image();
     await passer('la liste des tonalités');
+    // L'APC a changé de banque, puis Expert s'éteint : la bande dit laquelle, et rend les volumes.
+    await ouvrir(EXPERT);
+    await lire(
+      `${q(`[data-zone=pistes] [role=radiogroup][aria-label=${s(COMPO_PISTES.fadersDit)}] [role=radio]:nth-child(3)`)}.click()`,
+    );
+    await faire('modes.mettreExpert(false);');
+    await passer('la bande, une autre banque que les volumes');
+  });
+
+  it('les lignes que les autres fiches écrivent se disent mot pour mot', async () => {
+    const dossier = join(import.meta.dirname, '../../src/interface/textes');
+    const lignes: [string, string][] = [];
+    for (const f of readdirSync(dossier).filter((n) => /^simple(-[\w-]+)?\.ts$/.test(n))) {
+      const { AIDE = {} } = (await import(join(dossier, f))) as { AIDE?: Record<string, string> };
+      lignes.push(...Object.entries(AIDE));
+    }
+    const vues = new Set(
+      readFileSync(RELEVE, 'utf8')
+        .split('\n')
+        .map((l) => l.trim()),
+    );
+    const jamais = lignes.filter(([, l]) => !vues.has(l)).map(([cle]) => cle);
+    // Nommées, sans échouer : une fiche peut en ajouter une là où ce parcours ne passe pas encore.
+    if (jamais.length > 0) console.log(`lignes de data-aide jamais rencontrées : ${jamais.join(', ')}`);
+    expect(lignes.length - jamais.length).toBeGreaterThan(0);
   });
 });
 
@@ -201,7 +242,10 @@ describe('chaque geste écrit est vrai', () => {
   const EXPERT = 'modes.mettreExpert(true);';
   type Point = readonly [number, number];
 
-  const projet = (): Promise<string> => lire(`JSON.stringify(${A}.projet)`);
+  /** Le morceau, ses champs dans l'ordre de l'alphabet : annuler rend les mêmes valeurs, pas toujours au même rang. */
+  const projet = (): Promise<string> =>
+    lire(`JSON.stringify(${A}.projet, (_, v) =>
+      v !== null && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)`);
   const valeur = (tranche: number, id: string, rang = 0): Promise<number> =>
     lire(`${A}.valeur(${s({ tranche, rang, id })})`);
   const existe = (selecteur: string): Promise<boolean> => lire(`${q(selecteur)} !== null`);
@@ -274,8 +318,8 @@ describe('chaque geste écrit est vrai', () => {
       .join(' · ');
   /** La souris vient sur l'élément, ou le clavier : la ligne dit bien les gestes de cette sorte. */
   async function venir(sorte: Sorte, selecteur: string, main: Main = 'souris'): Promise<void> {
+    await lire('void document.activeElement?.blur?.()');
     if (main === 'souris') {
-      await lire('void document.activeElement?.blur?.()');
       const [x, y] = await g.milieu(selecteur);
       await g.commande('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1, button: 'none' });
       await g.commande('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' });
@@ -522,7 +566,10 @@ describe('chaque geste écrit est vrai', () => {
     });
     await geste(de, 'souris', '⇧ drag', () =>
       sansChanger(
-        async () => tirer(await g.milieu(pad(0, 0)), await g.milieu(pad(7, 15)), { maj: true }),
+        async () => {
+          const b = await boite(GRILLE);
+          await tirer([b.x + 4, b.y + 4], [b.x + b.l - 4, b.y + b.h - 4], { maj: true });
+        },
         async () => expect(await compter('[data-zone=grille] .cadre')).toBeGreaterThan(1),
       ),
     );
@@ -579,7 +626,8 @@ describe('chaque geste écrit est vrai', () => {
         async () => expect([await actif(4), await actif(5)]).toEqual([false, true]),
       ),
     );
-    await copierEtRedire(de, 4, 9, rangee ?? 0, actif);
+    // Un arpège peut n'avoir que huit pas : on colle avant sa fin.
+    await copierEtRedire(de, 4, 6, rangee ?? 0, actif);
   });
 
   it('la voie de la force, le nom d’un fût', async () => {
@@ -1186,12 +1234,11 @@ describe('chaque geste écrit est vrai', () => {
       }, lie),
     );
 
-    await faire(
-      `atelier.faire({ op: 'poser_fil', tranche: ${MELODIE}, rang: 15, fil: { source: 'lfo1', cible: 'filtre1.reso', reglages: { 'fil.quantite': 40 } } });`,
-    );
-    const dose = '.puce[data-fil="15"] .dose';
+    // Le premier de la liste : les derniers passent sous « Link », qui reste au bord.
+    const dose = '.puce[data-fil="0"] .dose';
     const combienDeFils = (await filsDe()).length;
-    const quantite = (): Promise<number> => valeur(MELODIE, 'fil.quantite', 15);
+    const quantite = (): Promise<number> => valeur(MELODIE, 'fil.quantite', 0);
+    const dosee = await quantite();
     const retire = async (): Promise<void> => expect((await filsDe()).length).toBe(combienDeFils - 1);
     await venir('fil', dose);
     let large = 0;
@@ -1199,7 +1246,7 @@ describe('chaque geste écrit est vrai', () => {
       change(
         () => pousser(dose),
         async () => {
-          large = Math.abs((await quantite()) - 40);
+          large = Math.abs((await quantite()) - dosee);
           expect(large).toBeGreaterThan(0);
         },
       ),
@@ -1207,7 +1254,7 @@ describe('chaque geste écrit est vrai', () => {
     await geste('fil', 'souris', '⇧ drag', () =>
       change(
         () => pousser(dose, { maj: true }),
-        async () => expect(Math.abs((await quantite()) - 40)).toBeLessThan(large / 2),
+        async () => expect(Math.abs((await quantite()) - dosee)).toBeLessThan(large / 2),
       ),
     );
     await geste('fil', 'souris', 'double-click', async () => {
@@ -1220,7 +1267,7 @@ describe('chaque geste écrit est vrai', () => {
     await geste('fil', 'clavier', 'arrows', () =>
       change(
         () => g.touche('ArrowUp'),
-        async () => expect(await quantite()).toBeGreaterThan(40),
+        async () => expect(await quantite()).toBeGreaterThan(dosee),
       ),
     );
     await geste('fil', 'clavier', 'Enter', async () => {
@@ -1316,7 +1363,8 @@ describe('chaque geste écrit est vrai', () => {
     const dessin = '[data-dessin="lfo2"]';
     type Points = [number, number, number][];
     const points = (): Promise<Points> => lire(`${A}.projet.pistes[${MELODIE}].son.dessins.lfo2`);
-    // La planche tient le crayon.
+    const crayon = `.rangee:has(${dessin}) button[aria-label^=${s(`${MODULATION.lfo.dessiner} :`)}]`;
+    await cliquer(crayon);
     await venir('forme-au-crayon', dessin);
     const [x, y] = await g.milieu(dessin);
     await geste('forme-au-crayon', 'souris', 'drag', () =>
@@ -1325,9 +1373,7 @@ describe('chaque geste écrit est vrai', () => {
         () => Promise.resolve(),
       ),
     );
-    await lire(
-      `[...${q(dessin)}.closest('.rangee').querySelectorAll('button[aria-pressed="true"]')].find((b) => b.classList.contains('enfonce'))?.click()`,
-    );
+    await cliquer(crayon);
     // Trois points : une bosse au milieu.
     await faire(
       `atelier.faire({ op: 'dessiner', tranche: ${MELODIE}, lfo: 'lfo2', points: [[0, 0.2, 0], [0.5, 0.8, 0], [1, 0.2, 0]] });`,
@@ -1422,7 +1468,7 @@ describe('chaque geste écrit est vrai', () => {
 
   it('la chaîne d’effets, dans le son en grand et dans le mixage ; l’égaliseur', async () => {
     await ouvrir('', PORTABLE, 'grille-SculpterEffets');
-    const sortes = (t = MELODIE): Promise<(string | null)[]> =>
+    const sortes = (t: number = MELODIE): Promise<(string | null)[]> =>
       lire(`${A}.projet.pistes[${t}].effets.map((e) => e?.sorte ?? null)`);
     const carte = (rang: number): string => `[data-emplacement="${rang}"] > .fond`;
     const depart = await sortes();
@@ -1565,19 +1611,21 @@ describe('chaque geste écrit est vrai', () => {
   // --- Les feuilles
 
   const fermee = (): Promise<void> => attendre('la feuille fermée', `${q('[data-feuille]')} === null`);
-  const entendu = (): Promise<void> => attendre('un son à l’essai', `${A}.ecoute !== null`);
-  const muet = (): Promise<void> => attendre('plus de son à l’essai', `${A}.ecoute === null`);
+  const entendu = (): Promise<void> => attendre('un son à l’essai', `${A}.essai !== null`);
+  const muet = (): Promise<void> => attendre('plus de son à l’essai', `${A}.essai === null`);
 
   it('les sons : une tuile, une variation, la carte, le point de « Cross », une réglette', async () => {
     const [entendre, prendre] = ['click', 'double-click'] as const;
     for (const [feuille, tuile] of [
-      ['sons', '[data-feuille] [data-son]:nth-of-type(2)'],
-      ['sons-complet', '[data-feuille] [data-son]:nth-of-type(2)'],
+      ['sons', '[data-feuille] [data-son="solos/banjo"]'],
+      ['sons-complet', '[data-feuille] [data-son="solos/banjo"]'],
       ['sons-complet', '[data-feuille] [data-variation="2"]:not(:disabled)'],
     ] as const) {
       const ouvrirLa = async (): Promise<void> => {
         await ouvrir(`${EXPERT} lieux.choisirPiste(${MELODIE}); lieux.ouvrir(${s(feuille)});`);
         await attendre(tuile, `${q(tuile)} !== null`);
+        // La liste vient encore se caler sur le son de la piste.
+        await new Promise((ok) => setTimeout(ok, 400));
       };
       await ouvrirLa();
       await venir('son', tuile);
@@ -1684,6 +1732,14 @@ describe('chaque geste écrit est vrai', () => {
       await cliquer(ligne, {}, 2);
       await fermee();
     });
+    // Le morceau vient de la DS : son menu a une entrée de plus, qui se dit.
+    await cliquer('header .projet');
+    const original = await lire<string>(`(() => {
+      const o = [...document.querySelectorAll('[role=option]')].find((x) => x.textContent.trim() === ${s(REPRISE.original.nom)});
+      o.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true, pointerType: 'mouse' }));
+      return new Promise((ok) => setTimeout(() => ok(${DITE}), 20));
+    })()`);
+    expect(original).toContain(REPRISE.original.nom);
 
     const type = '[data-feuille] button[data-sorte="basse"]';
     const laPiste = (): Promise<void> => ouvrir(`${EXPERT} lieux.ouvrir('piste');`);

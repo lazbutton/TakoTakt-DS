@@ -25,6 +25,8 @@ Ses textes et la liste des formats : `../../textes/exporter.ts`.
 - **Les noms** (`nomsDesFichiers`) : la place de la piste puis son nom dans le projet (« 6 Acide »), les retours à la suite (« 9 Écho »). Avec moins de cinq pistes ou plus, le numéro suit les places. Le moteur, lui, nomme d'après la tranche (« 9 Piste 6 ») : la feuille envoie les noms avec sa demande, l'app fait écrire dans un dossier caché du dossier choisi, puis renomme quand le moteur a fini, avant qu'on ne l'annonce (`principal/canaux.ts`, `fichiers.ts`). Rien de ce qui était déjà dans le dossier sous un nom du moteur n'est touché. Ce que macOS refuserait dans un nom (`/`, `:`, les caractères de contrôle, un point au début) devient une espace, et un nom ne dépasse pas 200 octets (`pont/noms.ts`). Si le moteur tombe en plein export, le dossier caché reste.
 - **La boucle pendant le déroulé** : le moteur prend les coupures de la scène qui joue (le sens d'`exporter`) ; à l'arrêt, celles du projet.
 
+Un plugin du morceau qu'on n'entend pas (il manque, il ne se charge pas, il se charge encore) n'est pas dans le fichier, et le moteur n'en fait pas une erreur : la feuille le dit au-dessus des boutons (`atelier.plugins.muets`, S223).
+
 ## Où
 
 La ligne « Dans » montre le chemin que propose l'app : `TakoTakt` dans Musique, sous un nom libre (jamais par-dessus un fichier), ou le dossier choisi en dernier. « Changer » ouvre la boîte de macOS : la confirmation d'écrasement y est celle de macOS, et ne vaut qu'une fois. La page n'envoie que des chemins que l'app lui a donnés (`principal/canaux.ts`, `fichiers.destination` et `fichiers.exporter`). En mode d'essai, `TakoTakt` est dans les données de l'essai, jamais dans la vraie Musique.

@@ -95,7 +95,7 @@ function retourSonne(p: Projet, retour: (typeof RETOURS)[number], pistes: readon
 /**
  * Le nom de chaque fichier que « les pistes » peut écrire, par tranche : les pistes, numérotées d'après leur place et
  * sous le nom que leur donne le projet, puis l'Écho et la Réverbe à la suite. Le moteur, lui, nomme d'après la tranche
- * (« 9 Piste 6 ») : l'app les renomme quand il a fini.
+ * (« 9 Track 6 ») : l'app les renomme quand il a fini.
  */
 export function nomsDesFichiers(p: Projet): NomDeFichier[] {
   const pistes = lesPistes(p).map(({ tranche }) => ({ tranche, nom: nomDeLaPiste(p, tranche) }));

@@ -76,6 +76,7 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 | `verrouiller`                                         | un pas ou une frappe verrouille une cible ; `null` : il la relâche                                    |
 | `poser_pas`                                           | remplace des pas (ou des frappes) qui se suivent                                                      |
 | `poser_effet`                                         | pose un effet, ou vide l'emplacement ; les fils et les verrous de l'ancien partent avec lui           |
+| `garder_etat`                                         | l'état que dit avoir le plugin d'un emplacement ; rien ne part au moteur                              |
 | `deplacer_effet`                                      | les effets entre les deux places glissent d'un cran ; fils et verrous suivent                         |
 | `poser_fil`                                           | pose ou retire un fil (`placeDeFil` donne une place libre)                                            |
 | `dessiner`                                            | le dessin d'un LFO                                                                                    |
@@ -98,6 +99,16 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 - **Une piste ajoutée ou dupliquée est à l'Atelier**, même dans un projet de la DS : la console ne joue que les pistes du `.sds`. `aUnSonDs` dit si le bouton DS / Atelier a un sens pour une piste.
 - **Un morceau repris arrive à l'Atelier** (S217) : `importerProjet` laisse `piste.cote` à sa valeur par défaut. Un morceau repris avant dit 0 dans son fichier, et y reste. `aLaConsole(p)` est le même morceau joué par la console (les côtés et le coupe-continu, rien d'autre) : d'un import, à l'octet près celui d'avant S217. L'app ne l'écrit jamais, elle ne le donne qu'au moteur (« DS original », `etat/original.svelte.ts`). Un essai qui veut la console part de là : `laDemo()` de `essais/app/parcours.ts` ; `laDemoReprise()` est la démo telle que l'app l'ouvre.
 - **Ce qui écoutait une piste retirée** (le `suiveur.source` d'une autre, la `pompe.source` d'une chaîne, retours et général compris) revient à sa source par défaut, le Kick : sinon il suivrait le silence, puis la piste qui prendra cette tranche. Une piste qui s'écoutait elle-même : sa copie s'écoute elle-même. `trancheEcoutee(source)` et `sourceDeLaPiste(tranche)` passent de l'un à l'autre : les choix de ces réglages ne sont pas des tranches.
+
+## Les plugins (S223)
+
+L'effet dont la `sorte` est `PLUGIN` porte un `plugin` : son identité, son nom, son éditeur, son état en base 64 (`contrats/PROJET.md`, « Un plugin »). Les autres n'en ont jamais.
+
+- **`etat` vide** : posé, pas encore lu. Le poser sur un plugin qui en avait un le recharge à neuf (`seRepose`, `compiler.ts`) : le moteur ne sait pas rendre son état de départ à un plugin.
+- **`garder_etat`** range ce que le plugin dit avoir. Rien ne part au moteur, c'est lui qui le dit ; l'annuler lui rend l'ancien. `Historique.completer` fait la même chose sans annulation, quand personne n'y a touché.
+- **Le poids** : un état fait 3 Mo au plus (`ETAT_MAX`, la borne du moteur), et tous ceux d'un morceau 6 Mo en base 64 (`ETATS_MAX`), soit 4,5 Mo d'octets : le fichier reste sous les 8 Mo au-delà desquels il ne se rouvrirait pas. Une opération qui dépasse lève `EtatsTropLourds`, un état comme une piste dupliquée. Un fichier déjà trop lourd se lit et se change, tant qu'il ne grossit pas.
+- **Un effet, pour ce dossier**, est un module de `MODULES_DES_EFFETS`, pas « un module qui a une famille » : celui des plugins n'en a pas.
+- `lesPlugins(p)`, `pluginDe(p, tranche, rang)`, `poidsDesEtats(p)`. « Vary » et « Cross » laissent un plugin tel quel ; aucune macro d'office ne le mène.
 
 ## Les sons (`sons.ts`)
 

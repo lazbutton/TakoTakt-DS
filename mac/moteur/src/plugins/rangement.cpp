@@ -182,6 +182,7 @@ std::string Rangement::noter(const msg::Message& m, const Liste& liste, bool che
         Case* c = de(s->tranche, s->emplacement);
         if (c == nullptr || c->id.empty() || s->etat.octets.empty()) return {};
         std::string pourquoi;
+        c->loge->porter_les_gestes();
         // Celui qu'il refuse n'est pas gardé : le plugin a toujours le sien.
         if (Plugin* la = c->loge->plugin(); la != nullptr && !la->donner(s->etat.octets, pourquoi)) return pourquoi;
         c->etat = s->etat.octets;

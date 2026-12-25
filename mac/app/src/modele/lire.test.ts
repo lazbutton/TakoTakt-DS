@@ -111,7 +111,7 @@ describe('les vecteurs des versions passées', () => {
   });
   it.each(fichiers)('%s se relit, et se réécrit à l’identique, ou comme sa migration', (f) => {
     // Un projet s'écrit dans la plus ancienne version qui sache le lire : la 1 est traduite, la 2 le reste tant
-    // qu'aucune autre piste que la batterie n'est un kit.
+    // qu'aucune autre piste que la batterie n'est un kit, et qu'aucun emplacement ne porte un plugin (plugins.test.ts).
     const attendu = lireVecteur(`projets/${f.replace(/^v1_/, 'v2_')}`);
     expect(ecrireProjet(lireProjet(lireVecteur(`projets/${f}`)))).toBe(attendu);
   });

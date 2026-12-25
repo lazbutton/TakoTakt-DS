@@ -106,6 +106,8 @@ Un `vue.ts` dans le dossier de la page, comme partout. Il ne peut rien importer 
 - Sa hauteur ne change pas, vide ou non : poser un premier effet ne déplace rien.
 - La ligne d'aide : `data-aide="sculpter-effets"` (`textes/simple-sculpter.ts`).
 
+**Un plugin** (S223) n'a pas de réglages à montrer, ils sont dans sa fenêtre : `RangeeDePlugin.svelte` prend la place de la rangée, à la même hauteur, avec son nom, son éditeur, « Open » (ou ce qui l'empêche) et son mélange. À la page Effets, « Open » est au milieu de l'écran de l'effet. L'état et la liste : `etat/LISEZMOI.md`, « Les plugins ».
+
 ## Le fil du son
 
 | Étage       | Ce qu'il montre                                                                  | Mène à        |
