@@ -99,6 +99,50 @@ enum { COTE_CENTRE, COTE_GAUCHE, COTE_DROITE, NB_COTES };
 enum { RANG_GRAVE = PILE_MAX, RANG_AIGU };
 #endif
 
+// La bande du Lab (synthe_bande) : un sens de plus pour une voix lue d'un trait.
+// Il n'est pas SENS_ENDROIT : la voix passe donc par source_rare, hors de la mémoire
+// rapide, et les autres ne paient rien.
+#if LABO && SAMPLES
+#define AVEC_BANDE 1
+enum { SENS_BANDE = SENS_TABLE + 1 };
+#define BANDE_OUVERTE 32767     // le passe-bas de l'usure, grand ouvert : il ne se calcule pas
+
+// La bande d'une piste : ses réglages, puis ce qui avance en jouant.
+typedef struct
+{
+    bool marche;            // les notes d'un trait se lisent comme une bande
+    bool doigt;             // le stylet la tient
+    uint8_t main;           // BANDE_FREIN, BANDE_RENVERSE, BANDE_DEMI
+    uint8_t usure;          // AGE
+    int32_t propre;         // SPEED, sur BANDE_UN
+    int32_t spin;           // SPIN, en blocs (0 : lancée et arrêtée d'un coup)
+    int32_t passe_voulu, souffle;   // l'usure : le passe-bas (Q15), le souffle (sa crête)
+
+    uint32_t bloc;          // les blocs qu'elle a tournés (bande_avancer)
+    int32_t vitesse;        // celle qu'on entend, sur BANDE_UN, par-dessus la note
+    int32_t reste;          // les blocs qui lui restent pour rejoindre bande_cible()
+    int32_t passe;          // le passe-bas entendu : glisse vers passe_voulu
+    // Sous le doigt : ce que le stylet a demandé et qui n'est pas encore déroulé,
+    // en trames du sample, Q16. « a_venir » y entre en « etale » blocs, le temps
+    // d'une image ; « depuis » : les blocs depuis la dernière.
+    int64_t manque, a_venir;
+    int32_t etale, image, depuis;
+} bande_piste_t;
+
+// Ce qu'une voix en garde.
+typedef struct
+{
+    uint32_t bloc;          // celui de sa piste qu'elle a lu en dernier
+    int32_t elan;           // de 0 (arrêtée) à UN_Q24 (lancée) : la part de la vitesse de la piste
+    int32_t pas;            // son avance à la fin du bloc d'avant, Q16, négative en reculant
+    bool neuve;             // elle n'en a pas encore
+    bool butee;             // au début de la tête, en reculant : elle passe à la fin de la boucle
+    int32_t passe[2][2];    // les états du passe-bas (gauche, droite), Q4
+} bande_voix_t;
+#else
+#define AVEC_BANDE 0
+#endif
+
 typedef struct
 {
     uint8_t etat;
@@ -340,6 +384,12 @@ typedef struct
         grain_nuage_t nuage;
     } eg;
 #endif
+#if AVEC_BANDE
+    // Tout au bout : rien d'autre ne change de place (ce que lit la mémoire rapide
+    // s'adresse d'ici), et la photo de labo_son (labo/source/moteur/moteur.c) les prend.
+    bande_piste_t bande[NB_PISTES];
+    bande_voix_t bande_voix[VOIX_MAX];
+#endif
 } synthe_t;
 
 extern synthe_t S;
@@ -461,6 +511,43 @@ static inline int32_t cycle_dernier(const sample_t *s)
 {
     return (int32_t)(s->nb_cycles - 1) << 16;
 }
+#endif
+
+#if AVEC_BANDE
+// La bande que lit une voix : celle de sa piste, ou de l'instrument unique.
+static inline bande_piste_t *bande_de(const voix_t *v)
+{
+    return &S.bande[S.solo ? 0 : v->piste];
+}
+
+static inline bande_voix_t *bande_de_voix(const voix_t *v)
+{
+    return &S.bande_voix[v - S.voix];
+}
+
+// Cette voix lit la bande, et n'en est pas à son bout.
+static inline bool en_bande(const voix_t *v)
+{
+    return v->zone && v->zone != ZONE_FINIE && v->sens == SENS_BANDE;
+}
+
+// Sa vitesse à elle, REVERSE et HALF compris, sans le frein ni le stylet : son signe
+// dit le bout d'où part une note, et celui où elle finit.
+static inline int32_t bande_sienne(const bande_piste_t *b)
+{
+    int32_t v = b->main & BANDE_RENVERSE ? -b->propre : b->propre;
+    return b->main & BANDE_DEMI ? v / 2 : v;
+}
+
+// Celle qu'elle rejoint quand personne ne la tient.
+static inline int32_t bande_cible(const bande_piste_t *b)
+{
+    return b->main & BANDE_FREIN ? 0 : bande_sienne(b);
+}
+
+// La dernière note qui lit cette bande : c'est elle que suit le stylet, et que montre
+// l'écran. NULL : aucune.
+const voix_t *bande_meneuse(const bande_piste_t *b);
 #endif
 
 #if AVEC_GRAINS

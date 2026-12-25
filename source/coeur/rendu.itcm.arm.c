@@ -1135,6 +1135,280 @@ static RAREMENT void lire_table(voix_t *v, const sample_t *s, int stereo, int32_
     v->cycle = apres;
 }
 
+#if AVEC_BANDE
+// La bande de TakoTakt Lab (synthe_bande) : un sample lu d'un trait à une vitesse qui
+// change, dans les deux sens. Une voix en bande (SENS_BANDE) passe par source_rare :
+// rien de ce qui suit n'est dans la mémoire rapide, et aucune autre voix n'en paie rien.
+// v->pos y compte toujours depuis le début de la zone, même en reculant.
+
+// Choisis en simulation : un trait régulier au pixel près (2,6 par image à 100 %) donne
+// une vitesse à 4 % près, et la bande a 40 ms de retard sur lui.
+#define BANDE_IMMOBILE 32       // blocs : le temps dans lequel la bande suit un stylet presque arrêté
+#define BANDE_PRES (64 * BLOC)  // trames d'écart, à la hauteur de la note, qui le divisent par deux
+#define BANDE_LOIN ((int64_t)1 << 40)   // 16 millions de trames : au-delà, un geste ne se compte plus
+#define BANDE_PAS_MAX (1000 << 16)      // l'avance d'une voix par trame : un bloc entier tient sur 32 bits
+
+// Sous le doigt. Ce que le stylet a demandé arrive par images, et au pixel près : la
+// bande le reçoit étalé sur la durée d'une image, puis le rejoint sans jamais le
+// dépasser (un ressort à l'amorti critique), d'autant plus vite qu'elle en est loin.
+// Ainsi un trait régulier donne une vitesse régulière, et un coup sec s'entend. « pas » :
+// l'avance de la note qui mène, à 100 %.
+static RAREMENT void bande_suivre(bande_piste_t *b, uint32_t pas)
+{
+    b->depuis++;
+    if (b->etale)
+    {
+        const int64_t part = b->a_venir / b->etale--;
+        b->a_venir -= part;
+        b->manque += part;
+        if (b->manque > BANDE_LOIN || b->manque < -BANDE_LOIN)
+            b->manque = b->manque < 0 ? -BANDE_LOIN : BANDE_LOIN;
+    }
+    const int64_t loin = (b->manque < 0 ? -b->manque : b->manque) / pas;       // en trames, à 100 %
+    const int32_t k = loin >= 5 * BANDE_PRES ? 65536 / 4 : (int32_t)(65536 + loin * 65536 / BANDE_PRES) / BANDE_IMMOBILE;
+    // En trames du sample par bloc, Q16.
+    const int64_t avant = (int64_t)b->vitesse * pas / (BANDE_UN / BLOC);
+    int64_t apres = avant + ((k * (((k * b->manque) >> 16) - 2 * avant)) >> 16);
+    apres = apres * (BANDE_UN / BLOC) / pas;
+    b->vitesse = apres > BANDE_VITE ? BANDE_VITE : apres < -BANDE_VITE ? -BANDE_VITE : (int32_t)apres;
+    b->manque -= (avant + (int64_t)b->vitesse * pas / (BANDE_UN / BLOC)) / 2;
+}
+
+// Une fois par bloc et par piste, quand la première de ses voix la lit : une bande que
+// rien ne lit n'avance pas (bande_reposer la mettra à sa vitesse).
+static RAREMENT void bande_avancer(bande_piste_t *b, const voix_t *v)
+{
+    b->bloc++;
+    b->passe = glisser(b->passe, b->passe_voulu);
+    if (b->doigt)
+    {
+        const voix_t *mene = bande_meneuse(b);
+        bande_suivre(b, mene && mene->pas ? mene->pas : v->pas);
+    }
+    else if (b->reste)
+    {
+        b->vitesse += (bande_cible(b) - b->vitesse) / b->reste--;       // en ligne droite, et juste à l'arrivée
+    }
+}
+
+// D'une traite, quand le bloc reste loin des bords : comme lire_dedans, l'avance (Q16,
+// signée) changeant de ds par trame. Rend la place d'après le bloc.
+static inline __attribute__((always_inline)) int32_t derouler(const int canaux, const int16_t *e, int32_t p, int32_t s,
+                                                              const int32_t ds, int32_t *x, int32_t *xd)
+{
+    for (int i = 0; i < BLOC; i++)
+    {
+        const int16_t *q = e + (p >> 16) * canaux;
+        int32_t f = (int32_t)(((uint32_t)p << 16) >> 17);
+        int32_t a = q[0], b = q[canaux];
+        x[i] = a + (((b - a) * f) >> 15);
+        if (canaux == 2)
+        {
+            a = q[1];
+            b = q[3];
+            xd[i] = a + (((b - a) * f) >> 15);
+        }
+        p += s;
+        s += ds;
+    }
+    return p;
+}
+
+// Une avance de « a » (Q16) depuis la place d'une voix, les bords compris : la boucle se
+// tourne dans les deux sens ; sans elle, la bande bute sur sa première et sa dernière
+// trame.
+static inline __attribute__((always_inline)) void bande_place(const sample_zone_t *z, uint32_t *pos, uint32_t *frac, int32_t a)
+{
+    const uint32_t tete = z->tete, boucle = z->boucle, fin = tete + boucle;
+    const int32_t q = (int32_t)*frac + a, n = q >> 16;
+    const uint32_t f = (uint32_t)q & 0xFFFF;
+    if (n < 0 && boucle && *pos >= tete && *pos - tete < (uint32_t)-n)
+    {
+        const uint32_t manque = ((uint32_t)-n - (*pos - tete)) % boucle;        // reculée d'autant au-delà de la couture
+        *pos = manque ? fin - manque : tete;
+        *frac = f;
+        return;
+    }
+    if (n < 0 && *pos < (uint32_t)-n)
+    {
+        *pos = *frac = 0;
+        return;
+    }
+    *pos += (uint32_t)n;
+    *frac = f;
+    if (boucle)
+    {
+        if (*pos >= fin)
+            *pos = rentrer(z, *pos);
+    }
+    else if (*pos + 1 >= fin)
+    {
+        *pos = fin - 1;
+        *frac = 0;
+    }
+}
+
+#if MACHINE_FORTE
+// Une trame, finement : le noyau de lire_fin, étiré de l'avance qu'a la bande à cette
+// trame-là (32 fois au plus : une bande lancée sur une note très haute).
+static void bande_noyau(const sample_zone_t *z, int stereo, uint32_t pos, uint32_t frac, int32_t s, int32_t *x, int32_t *xd)
+{
+    const uint32_t tete = z->tete, boucle = z->boucle, fin = tete + boucle;
+    const float vite = (float)(s < 0 ? -s : s) * (1.0f / 65536.0f), etire = vite > 32 ? 32 : vite > 1 ? vite : 1;
+    const float serre = 1.0f / etire, t = (float)frac * (1.0f / 65536.0f);
+    const int demi = (int)((float)NOYAU_DEMI * etire) + 1;
+    const bool loin = pos >= (uint32_t)demi && pos + (uint32_t)demi < fin;
+    float g = 0, d = 0, somme = 0;
+    for (int j = 1 - demi; j <= demi; j++)
+    {
+        int64_t k = (int64_t)pos + j;
+        if (!loin)
+        {
+            // Avant le début, la première trame ; ou, si tout est boucle, la fin du tour.
+            if (k < 0)
+                k = boucle && !tete ? boucle - 1 - (-k - 1) % boucle : 0;
+            else if (k >= fin)
+                k = boucle ? tete + (k - tete) % boucle : fin - 1;
+        }
+        const int16_t *q = z->ech + (k << stereo);
+        const float c = noyau(((float)j - t) * serre);
+        somme += c;
+        g += c * (float)q[0];
+        if (stereo)
+            d += c * (float)q[1];
+    }
+    *x = (int32_t)lrintf(g / somme);
+    if (stereo)
+        *xd = (int32_t)lrintf(d / somme);
+}
+#endif
+
+// L'usure : deux passe-bas d'un pôle à la suite, puis un souffle, qui se tait avec la
+// bande (« allure » : sa vitesse, sur BANDE_UN, sans son signe). À 0, rien ne se
+// calcule ; les états suivent le son, pour que l'usure vienne sans clic.
+static RAREMENT void user(const bande_piste_t *b, bande_voix_t *t, voix_t *v, int stereo, int32_t allure, int32_t *x,
+                          int32_t *xd)
+{
+    const int32_t a = b->passe, souffle = b->souffle * (allure < BANDE_UN ? allure : BANDE_UN) / BANDE_UN;
+    for (int c = 0; c <= stereo; c++, x = xd)
+    {
+        int32_t u = t->passe[c][0], w = t->passe[c][1];
+        if (a >= BANDE_OUVERTE)
+        {
+            u = w = x[BLOC - 1] * 16;
+        }
+        else
+        {
+            for (int i = 0; i < BLOC; i++)
+            {
+                u += mulw(x[i] * 16 - u, a) * 2;
+                w += mulw(u - w, a) * 2;
+                x[i] = w >> 4;
+            }
+        }
+        t->passe[c][0] = u;
+        t->passe[c][1] = w;
+        for (int i = 0; i < BLOC && souffle; i++)
+            x[i] += (((int32_t)(hasard_suivant(&v->bruit) >> 16) - 32768) * souffle) >> 15;
+    }
+}
+
+static RAREMENT int lire_bande(voix_t *v, const sample_zone_t *z, int stereo, int32_t *x, int32_t *xd)
+{
+    bande_piste_t *b = bande_de(v);
+    bande_voix_t *t = bande_de_voix(v);
+    const uint32_t tete = z->tete, boucle = z->boucle, fin = tete + boucle;
+    if (t->bloc == b->bloc)
+        bande_avancer(b, v);
+    t->bloc = b->bloc;
+
+    // SPIN : l'élan de cette note, qui monte tant qu'elle est tenue et retombe ensuite.
+    const int32_t part = b->spin ? UN_Q24 / b->spin + 1 : UN_Q24;
+    t->elan = borner(t->elan + (v->etat == VOIX_RELACHEE && b->spin ? -part : part), 0, UN_Q24);
+    const int32_t allure = (int32_t)(((int64_t)b->vitesse * t->elan) >> 24);
+    const int64_t voulu = ((int64_t)allure * v->pas) >> 16;
+    const int32_t pas = voulu > BANDE_PAS_MAX ? BANDE_PAS_MAX : voulu < -BANDE_PAS_MAX ? -BANDE_PAS_MAX : (int32_t)voulu;
+    const int32_t avant = !t->neuve ? t->pas : t->elan < UN_Q24 ? 0 : pas, ds = (pas - avant) / BLOC;
+    t->pas = pas;
+    t->neuve = false;
+
+    // Où elle en est. (Une zone changée sous la note peut finir plus tôt.)
+    uint32_t pos = v->pos, frac = v->frac;
+    if (t->butee && boucle && pas < 0)
+    {
+        pos = fin - 1;          // reculée au-delà de la tête : elle continue dans la boucle
+        frac = 0;
+        v->raccord = RACCORD_NEUF;
+    }
+    t->butee = false;
+    if (pos >= fin)
+    {
+        pos = boucle ? rentrer(z, pos) : fin - 1;
+        frac = boucle ? frac : 0;
+    }
+
+    int bout = 0;
+    const uint32_t vite = (uint32_t)(avant < 0 ? -avant : avant), vite2 = (uint32_t)(pas < 0 ? -pas : pas);
+    const uint32_t loin = (((vite > vite2 ? vite : vite2) * BLOC) >> 16) + 2, bas = boucle && pos >= tete ? tete : 0;
+#if MACHINE_FORTE
+    const bool fine = S.proc == PROC_MAX;
+#else
+    const bool fine = false;
+#endif
+    if (!fine && pos - bas >= loin && pos + loin < fin)
+    {
+        const int16_t *e = z->ech + (pos << stereo);
+        const int32_t p = stereo ? derouler(2, e, (int32_t)frac, avant, ds, x, xd) : derouler(1, e, (int32_t)frac, avant, ds, x, xd);
+        pos += (uint32_t)(p >> 16);
+        frac = (uint32_t)p & 0xFFFF;
+    }
+    else
+    {
+        // (Posée sur sa dernière trame, sans boucle : elle y est, sans fraction.)
+        if (!boucle && pos == fin - 1)
+            frac = 0;
+        for (int i = 0, s = avant; i < BLOC; i++, s += ds)
+        {
+            // Au bout où elle va, elle tient sa trame, telle quelle. (La première d'une
+            // boucle sans tête n'en est pas un : la dernière la suit.)
+            bout = s < 0 ? -(!(pos | frac) && (tete || !boucle)) : !boucle && pos == fin - 1;
+#if MACHINE_FORTE
+            if (fine && !bout)
+                bande_noyau(z, stereo, pos, frac, s, x + i, xd + i);
+            else
+#endif
+            {
+                const uint32_t suivante = pos + 1 < fin ? pos + 1 : boucle ? tete : pos;
+                const int16_t *q = z->ech + (pos << stereo), *r = z->ech + (suivante << stereo);
+                const int32_t f = (int32_t)(frac >> 1);
+                x[i] = q[0] + (((r[0] - q[0]) * f) >> 15);
+                if (stereo)
+                    xd[i] = q[1] + (((r[1] - q[1]) * f) >> 15);
+            }
+            bande_place(z, &pos, &frac, s);
+        }
+        t->butee = bout < 0;
+    }
+    v->pos = pos;
+    v->frac = frac;
+    // Sous le doigt, elle glisse au bout de la prise : ce qu'il tire au-delà est perdu.
+    if (bout && !boucle && b->doigt && (bout > 0) == (b->manque > 0) && v == bande_meneuse(b))
+        b->manque = b->a_venir = 0;
+    user(b, t, v, stereo, allure < 0 ? -allure : allure, x, xd);
+
+    // Arrêtée (ou SPIN ôté entre-temps) : la note relâchée peut s'éteindre.
+    if (v->etat == VOIX_RELACHEE && v->etape_a != ETAPE_RELACHE && (!b->spin || !(avant | pas)))
+        v->etape_a = v->etape_f = ETAPE_RELACHE;
+    // Au bout où la menait sa vitesse, sans que rien ne la tienne : c'est la fin.
+    if (!boucle && !b->doigt && bout && (bout < 0 ? pas < 0 && bande_sienne(b) < 0 : pas > 0 && bande_sienne(b) > 0))
+    {
+        v->zone = ZONE_FINIE;
+        return 1;
+    }
+    return 0;
+}
+#endif
+
 // Une voix qui ne se lit pas d'un trait à l'endroit (ou plus du tout : le silence qui
 // suit la fin d'un sample).
 static RAREMENT int source_rare(voix_t *v, const sample_t *s, int stereo, int32_t *x, int32_t *xd)
@@ -1146,6 +1420,10 @@ static RAREMENT int source_rare(voix_t *v, const sample_t *s, int stereo, int32_
             memset(xd, 0, BLOC * sizeof(int32_t));
         return 0;
     }
+#if AVEC_BANDE
+    if (v->sens == SENS_BANDE)
+        return lire_bande(v, &s->zones[v->zone - 1], stereo, x, xd);
+#endif
     if (v->sens == SENS_ENVERS)
         return lire_envers(v, &s->zones[v->zone - 1], stereo, x, xd);
     lire_table(v, s, stereo, x, xd);
@@ -2502,6 +2780,12 @@ static RAREMENT int sample_muet(voix_t *v, const piste_synthe_t *ps)
         v->cycle = CYCLE_NEUF;
         return 0;
     }
+#if AVEC_BANDE
+    // (Le Lab ne se tait jamais par là. Une bande y avancerait comme un sample d'un trait,
+    // sans attendre son arrêt ; la lire ici ferait grossir bloc_muet, en mémoire rapide.)
+    if (v->sens == SENS_BANDE && v->etat == VOIX_RELACHEE)
+        v->etape_a = v->etape_f = ETAPE_RELACHE;
+#endif
     // (À l'envers aussi : sans boucle, la même longueur ; avec, le lecteur ramène dans
     // le tour une place comptée avec la tête.)
     if (!z->boucle && bout_du_bloc(v) >= z->tete)
