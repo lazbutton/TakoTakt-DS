@@ -23,7 +23,7 @@
 static bool forte;
 
 #define NB_COUPS 6
-static const double PLACES[NB_COUPS] = { 40, 400, 800, 1200, 1600, 2000 };     // en ms
+static const double PLACES[NB_COUPS] = { 10, 400, 800, 1200, 1600, 2000 };     // en ms
 static const double FORCES[NB_COUPS] = { 24000, 8000, 16000, 6000, 20000, 9000 };
 static const double HERTZ[NB_COUPS] = { 440, 523, 392, 660, 330, 587 };
 #define DUREE_MS 2400
@@ -294,7 +294,7 @@ static void essai_coupes(void)
     const int parts = son_valeur(R_SLICE_COUNT);
     VERIFIER(kit_nb() == parts && prise_cuite()->nb_zones == parts, "%d parts pour %d", kit_nb(), parts);
     for (int k = 0; k < kit_nb(); k++)
-        VERIFIER(abs((int)prise_cuite()->zones[k].tete - (int)(ms(DUREE_MS) / (uint32_t)parts)) <= prise_freq() / 100, "la part %d", k);
+        VERIFIER(abs((int)prise_cuite()->zones[k].tete - (int)(ms(DUREE_MS) / (uint32_t)parts)) <= (int)prise_freq() / 100, "la part %d", k);
     const uint32_t bord = kit_bords()[2];
     son_regler(R_KIT_START, 100);
     VERIFIER(!kit_bord_libre(2) && kit_bord_libre(0) && kit_bords()[2] == bord && son_valeur(R_KIT_CUTS) == KIT_EQUAL, "un bord égal a bougé");
@@ -305,8 +305,8 @@ static void essai_coupes(void)
     VERIFIER(son_valeur(R_KIT_HIT) == NB_COUPS - 1 && son_valeur(R_KIT_TUNE) == 0, "HIT %d, TUNE %d", son_valeur(R_KIT_HIT), son_valeur(R_KIT_TUNE));
     // Les bouts : START et END de REC, sans passer le coup d'à côté.
     son_regler(R_KIT_HIT, 0);
-    son_regler(R_KIT_START, 4);
-    VERIFIER(son_valeur(R_REC_START) == 4 && kit_bords()[0] == 4u * prise_freq() / 100, "START de REC : %d", son_valeur(R_REC_START));
+    son_regler(R_KIT_START, 2);
+    VERIFIER(son_valeur(R_REC_START) == 2 && kit_bords()[0] == 2u * prise_freq() / 100, "START de REC : %d", son_valeur(R_REC_START));
     kit_centiemes(0, &de, &a);
     son_regler(R_KIT_END, a);
     son_regler(R_KIT_START, a - 1);
@@ -373,7 +373,7 @@ static void essai_cases(void)
 static uint8_t *contenu(const char *fichier, size_t *n)
 {
     char ch[160];
-    snprintf(ch, sizeof(ch), "build/carte/takotakt/sons/%s.son", fichier);
+    snprintf(ch, sizeof(ch), FAUX_CARTE_RACINE "/takotakt/sons/%s.son", fichier);
     FILE *f = fopen(ch, "rb");
     uint8_t *buf = calloc(1, 1u << 20);
     *n = f ? fread(buf, 1, 1u << 20, f) : 0;

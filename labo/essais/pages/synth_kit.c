@@ -1,7 +1,6 @@
 // TakoTakt Lab : l'essai de la page synth_kit (fiche T12), sur la fausse DS. Planche :
 // Kit-Page.
 
-#include <math.h>
 #include <stdlib.h>
 
 #include "banc.h"
@@ -22,7 +21,7 @@ static void prendre(void)
     for (int k = 0; k < 6; k++)
         faux_frappe(x, nb, (uint32_t)(PLACES[k] * nb), 30000 * FORCES[k], 70, 190);
     faux_convertir(x, nb, &(faux_fond_t){ .souffle = 60 }, pcm);
-    const prise_t p = { .pcm = pcm, .nb = nb, .debut = nb / 20, .fin = nb, .note = PRISE_SANS_NOTE };
+    const prise_t p = { .pcm = pcm, .nb = nb, .debut = 7 * nb / 100 - 3 * prise_freq() / 1000, .fin = 97 * nb / 100, .note = PRISE_SANS_NOTE };
     VERIFIER(essai_garder(&p), "pas gardée");
     free(pcm);
     free(x);
@@ -51,7 +50,7 @@ static void essai(void)
     lieu_ouvrir(LIEU_SYNTH);
     banc_attendre(4);
     VERIFIER(!strcmp(ui_essai_page(), "synth_kit") && !strcmp(page_mot(page()), "KIT"), "SYNTH ouvre %s", ui_essai_page());
-    VERIFIER(kit_nb() == 6 || kit_nb() == 7, "%d coups", kit_nb());
+    VERIFIER(kit_nb() == 6, "%d coups", kit_nb());
     const int gestes = historique_changements();
     int de, a;
     kit_centiemes(0, &de, &a);
@@ -60,7 +59,7 @@ static void essai(void)
     VERIFIER(historique_changements() == gestes, "ouvrir la page a fait un geste");
 
     banc_titre("synth_kit : toucher un coup le choisit et le fait entendre");
-    const int trois = kit_nb() - 4;         // le troisième de la planche (un début de prise peut compter pour un)
+    const int trois = 2;                    // le troisième, celui de la planche
     banc_poser((colonne(trois) + colonne(trois + 1)) / 2, 50);
     VERIFIER(son_valeur(R_KIT_HIT) == trois && page_focus() == 1 && sonne(trois), "HIT %d", son_valeur(R_KIT_HIT));
     banc_lever();
@@ -83,7 +82,7 @@ static void essai(void)
     const int x = colonne(trois);
     banc_glisser(x, 91, x + 10, 91);
     banc_attendre(2);
-    VERIFIER(son_valeur(R_KIT_CUTS) == KIT_HAND && abs((int)(kit_bords()[trois] - avant) - (int)(son()->prise_trames / 24)) <= prise_freq() / 100
+    VERIFIER(son_valeur(R_KIT_CUTS) == KIT_HAND && abs((int)(kit_bords()[trois] - avant) - (int)(son()->prise_trames / 24)) <= (int)prise_freq() / 100
              && kit_bords()[trois + 1] == suivant, "la coupe : de %u à %u", (unsigned)avant, (unsigned)kit_bords()[trois]);
     VERIFIER(page_focus() == 2, "la case START : %d", page_focus());
     // Poussé contre l'autre : il s'arrête, et la case dit où.
