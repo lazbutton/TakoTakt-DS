@@ -48,8 +48,9 @@ static const uint32_t F0[CORDE_ZONES] = { 102759252, 205518503, 411037006, 82207
 // en deux octaves : 2^(2/3), 2^(1/6), 2^(−1/3), 2^(−5/6).
 static const uint32_t DUREES[CORDE_ZONES] = { 104032, 73562, 52016, 36781 };
 
-// Ce que tient une corde que la prise nourrit : plus court, un souffle la ferait chanter à côté.
-static const uint16_t FEED_DUREES[CORDE_ZONES] = { 6000, 4200, 3000, 2100 };
+// Ce que tient une corde que la prise nourrit (ms) : plus court, elle choisirait mal sa note
+// dans un souffle. Mesuré sur vingt souffles : sous 3 centièmes partout, en moyenne d'énergie.
+static const uint16_t FEED_DUREES[CORDE_ZONES] = { 9000, 5400, 3200, 1900 };
 #define FEED_TETE 1                     // sa tête, en secondes
 #define FEED_MAX 8                      // sa boucle, en secondes
 #define COUP_MAX 1                      // HIT à All, en secondes

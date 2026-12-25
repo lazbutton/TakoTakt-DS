@@ -29,12 +29,15 @@
 // Elle peut être une part de la prise gardée (START, END) ou la prise retournée.
 //
 // TOUT EST EN ENTIERS, les réglages des filtres compris : la même prise et les mêmes
-// réglages rendent les mêmes échantillons, à l'octet, sur la DS, sur l'iPhone et sur le
-// Mac (à la même fréquence).
+// réglages rendent les mêmes échantillons, à l'octet, d'une machine à l'autre (à la même
+// fréquence, et dans la même place si elle est plus petite que corde_octets).
 //
-// Ce que ça prend : CORDE_PAS trames calculées par appel ; corde_travail en donne le
-// nombre en tout. Sur le Mac, une cuisson de 2,4 s à 16 364 Hz : voir labo/essais/corde.c
-// (./corde temps).
+// Ce que ça prend, pour la corde de la planche (2,4 s) : 193 000 trames à calculer à
+// 16 364 Hz. Sur le Mac, moins d'une milliseconde (4 à 5 ms avec FEED) : une machine forte
+// peut la finir d'un trait. Sur la DS, compté sur le code produit et pas mesuré : 60 à 100
+// cycles la trame, donc 0,2 à 0,3 s en tout ; avec FEED, 220 cycles et 510 000 trames,
+// presque 2 s. Un CORDE_PAS y prend alors 3 à 5 centièmes d'une image, ou un dixième
+// avec FEED : quatre par image laissent vivre le reste.
 
 #ifndef CORDE_H
 #define CORDE_H
@@ -125,9 +128,9 @@ typedef struct
 
 // Commence. « place » : où écrire le sample, « octets » ce qu'elle tient. Moins que
 // corde_octets : les zones les plus longues sont coupées, et finissent en fondu sur leur
-// dernier tiers (FEED : la boucle raccourcit) ; moins que CORDE_OCTETS_MIN : faux. Faux
-// aussi sans prise, ou à une autre fréquence que les deux d'un sample (SAMPLE_FREQ_…) ; le
-// calcul d'avant est alors perdu.
+// dernier tiers ; avec FEED, la boucle raccourcit. Faux, et le calcul d'avant est perdu :
+// moins de CORDE_OCTETS_MIN (avec FEED, de cinq secondes en tout : 164 Ko à 16 kHz, 328 à
+// 32), pas de prise, ou une fréquence qui n'est pas celle d'un sample (SAMPLE_FREQ_…).
 bool corde_commencer(corde_t *c, const int16_t *prise, uint32_t trames, uint32_t frequence, const corde_reglages_t *r,
                      int16_t *place, uint32_t octets);
 // Avancer d'à peu près « trames » trames calculées. Vrai : il en reste.

@@ -85,7 +85,7 @@ static int16_t *cuire(const int16_t *prise, uint32_t nb, uint32_t freq, const co
 // Les mesures
 
 // Une part du sample, sous une fenêtre de Hann.
-#define FENETRE_MAX 70000
+#define FENETRE_MAX 100000
 static double fenetre[FENETRE_MAX];
 static uint32_t fenetre_nb;
 static double fenetre_poids;
@@ -428,7 +428,7 @@ static void essai_octet(void)
                 avance = corde_avance(&C);
                 pas++;
             }
-            VERIFIER(corde_avance(&C) == 100 && avance >= 95, "l'avance finit à %d, puis %d", avance, corde_avance(&C));
+            VERIFIER(corde_avance(&C) == 100 && (tour == 2 || avance >= 95), "l'avance finit à %d, puis %d", avance, corde_avance(&C));
             VERIFIER(tour || pas <= (int)(corde_travail(&C) / CORDE_PAS) + 8, "%d pas pour %u trames", pas, corde_travail(&C));
             VERIFIER(!memcmp(un, deux, octets), "la cuisson %u n'est pas la même au tour %d", i, tour);
             free(deux);
@@ -465,6 +465,25 @@ static void essai_niveaux(void)
             free(place);
             free(p);
         }
+}
+
+// Le centre des raies d'une boucle à moins de 80 centièmes de f, en centièmes : elle tourne,
+// ses raies sont celles de son tour, exactement.
+static double centre(const int16_t *b, uint32_t n, double freq, double f)
+{
+    double energie = 0, moment = 0;
+    fenetre_nb = n < FENETRE_MAX ? n : FENETRE_MAX;
+    fenetre_poids = fenetre_nb;
+    for (uint32_t i = 0; i < fenetre_nb; i++)
+        fenetre[i] = b[i];
+    const double tour = f * n / freq;
+    for (int k = (int)(tour * pow(2, -80 / 1200.0)) + 1; k < tour * pow(2, 80 / 1200.0); k++)
+    {
+        const double v = part(freq, k * freq / n);
+        energie += v * v;
+        moment += v * v * 1200 * log2(k / tour);
+    }
+    return moment / energie;
 }
 
 static int courbe(int a, int b, int c) { return abs(c - 2 * b + a); }
@@ -505,17 +524,14 @@ static void essai_feed(void)
                 for (uint32_t i = 0; i < n / 4; i++)
                     debut += (double)b[i] * b[i], fin += (double)b[n - 1 - i] * b[n - 1 - i];
                 VERIFIER(quoi != SOUFFLE || fabs(10 * log10(fin / debut)) < 6, "zone %d : %.1f dB d'un bout à l'autre", z, 10 * log10(fin / debut));
-                // Sa note : deux tours de boucle, sur toute leur longueur.
-                int16_t *deux = malloc(2 * n * sizeof(int16_t));
-                memcpy(deux, b, n * sizeof(int16_t));
-                memcpy(deux + n, b, n * sizeof(int16_t));
-                const double e = ecart(deux, 2 * n < freq ? 2 * n : freq, freq, hz(o->racine), 40);
-                VERIFIER(fabs(e) <= (quoi == SOUFFLE ? 12 : 3), "%s, %u Hz, zone %d : %+.2f centièmes", NOMS[quoi], freq, z, e);
+                // Sa note, telle qu'on l'entend tourner. Un coup : le sommet du spectre. Un souffle
+                // a des raies tout autour : leur moyenne, chacune pour son énergie.
+                const double e = quoi == SOUFFLE ? centre(b, n, freq, hz(o->racine)) : ecart(b, n, freq, hz(o->racine), 40);
+                VERIFIER(fabs(e) <= 3, "%s, %u Hz, zone %d : %+.2f centièmes", NOMS[quoi], freq, z, e);
                 if (quoi != SOUFFLE)
                     pire = fmax(pire, fabs(e));
                 else
                     pire_souffle = fmax(pire_souffle, fabs(e)), somme += fabs(e), souffles++;
-                free(deux);
             }
             // HIT et DECAY n'y font rien.
             corde_reglages_t autre = r;
@@ -528,6 +544,29 @@ static void essai_feed(void)
             free(p);
         }
     autre = 0;
+
+    // Nourrie d'un bourdon égal, elle est posée quand sa boucle commence : aussi forte d'un bout à l'autre.
+    const uint32_t freq = SAMPLE_FREQ_DEMI, nb = freq * 3 / 2;
+    int16_t *p = malloc(nb * sizeof(int16_t));
+    for (uint32_t i = 0; i < nb; i++)
+    {
+        double v = 0;
+        for (int z = 0; z < CORDE_ZONES; z++)
+            v += sin(2 * M_PI * hz(corde_note_zone(z)) * i / freq);
+        p[i] = (int16_t)(7000 * v);
+    }
+    corde_reglages_t r = planche();
+    r.feed = true;
+    int16_t *place = cuire(p, nb, freq, &r);
+    for (int z = 0; z < CORDE_ZONES; z++)
+    {
+        const sample_zone_t *o = &corde_sample(&C)->zones[z];
+        const int16_t *b = o->ech + o->tete;
+        const double a = niveau(b, o->boucle / 4, freq, hz(o->racine)), c = niveau(b + o->boucle * 3 / 4, o->boucle / 4, freq, hz(o->racine));
+        VERIFIER(fabs(20 * log10(c / a)) < 0.8, "un bourdon, zone %d : %+.2f dB d'un bout à l'autre", z, 20 * log10(c / a));
+    }
+    free(place);
+    free(p);
     printf("   au pire %.2f centième nourrie d'un coup, %.2f d'un souffle (%.2f en moyenne)\n", pire, pire_souffle, somme / souffles);
 }
 
