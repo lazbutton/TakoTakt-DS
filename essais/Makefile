@@ -14,6 +14,8 @@
 #   sample     le lecteur de sample du synthé, aux voix de la DS, puis (sample_32) aux 32 du Lab ;
 #              « ./sample 20000 » : autant de graines au hasard
 #
+#   make court tout, sauf iphone et deux_jeux (au temps réel)
+#
 # (Le cœur et l'interface ne dépendent de la DS que par libnds, que le banc
 # remplace : essais/hote/nds.h et essais/faux_ds.c ; la carte, par
 # essais/hote/fat.h et essais/carte.c. L'app de l'iPhone, ios/TakoTaktDS/,
@@ -22,9 +24,11 @@
 COEUR := ../source/coeur
 DS := ../source/ds
 IOS := ../ios/TakoTaktDS
-SRC_COEUR := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/accords.c \
-             $(COEUR)/projet.c $(COEUR)/sequenceur.c $(COEUR)/rtpmidi.c $(COEUR)/batterie.arm.c \
-             $(COEUR)/ensemble.c $(COEUR)/envoi.c $(COEUR)/fichier_son.c
+# Tout le cœur : un fichier posé dans source/coeur/ y entre tout seul.
+SRC_COEUR := $(wildcard $(COEUR)/*.c)
+# Le synthé seul (les essais du lecteur et de la pile), avec le moteur de
+# grains quand il est là.
+SRC_SYNTHE := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c $(wildcard $(COEUR)/grain.c)
 # L'interface, et les samples du projet qu'elle accorde.
 SRC_UI := $(DS)/ui.c $(DS)/samples.c
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
@@ -36,6 +40,19 @@ tout: essais carte interface liste iphone trois_ds sample
 	mkdir -p captures && ./interface
 	./liste
 	./iphone
+	./trois_ds
+	./sample
+	./sample_32
+
+# « make court » : tout, sauf les deux essais qui comptent le temps réel
+# (iphone, deux_jeux), pour une session qui travaille à côté d'autres : la
+# machine chargée les ferait décrocher. Un essai ajouté par un bloc à lui
+# (passe_…) s'ajoute aussi à « court ».
+court: essais carte interface liste trois_ds sample passe_fichier_son passe_samples_projet essai_pile
+	./essais
+	./carte
+	mkdir -p captures && ./interface
+	./liste
 	./trois_ds
 	./sample
 	./sample_32
@@ -79,7 +96,7 @@ clean: efface_samples_projet
 
 # La pile et la boucle fermée du Lab (synthé compilé avec LABO, 32 voix) ;
 # pile_temoin, le même sans LABO, donne le son de TakoTakt DS à retrouver.
-SRC_PILE := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c
+SRC_PILE := $(SRC_SYNTHE)
 pile: pile.c $(SRC_PILE) $(wildcard $(COEUR)/*.h)
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -o pile_temoin pile.c $(SRC_PILE) -lm
 	./pile_temoin > pile_temoin.txt
@@ -167,11 +184,11 @@ trois_ds: trois_ds.c png.c faux_ds.h $(wildcard $(TROIS)/*.[ch]) $(IOS)/reseau_i
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ trois_ds.c png.c trois_ds_console.o trois_ds_reseau.o \
 		$(TROIS)/son.c $(TROIS)/agrandir.c $(SRC_COEUR) $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
 
-sample: sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c $(wildcard $(COEUR)/*.h)
-	cc $(OPTIONS) -DNB_VOIX_MAX=32 -o sample_32 sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c -lm
-	cc $(OPTIONS) -o $@ sample.c $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c -lm
+sample: sample.c $(SRC_SYNTHE) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -o sample_32 sample.c $(SRC_SYNTHE) -lm
+	cc $(OPTIONS) -o $@ sample.c $(SRC_SYNTHE) -lm
 
 clean:
 	rm -rf essais carte interface liste iphone trois_ds sample sample_32 trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
 
-.PHONY: tout clean
+.PHONY: tout court clean
