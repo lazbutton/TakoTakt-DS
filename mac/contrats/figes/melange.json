@@ -18,6 +18,7 @@
     "ampli.volume": {"code": 5376, "genre": "continu", "unite": "%", "choix": 0},
     "ampli.pano": {"code": 5377, "genre": "continu", "unite": "", "choix": 0},
     "ampli.velocite": {"code": 5378, "genre": "continu", "unite": "%", "choix": 0},
-    "ampli.molette": {"code": 5379, "genre": "entier", "unite": "dt", "choix": 0}
+    "ampli.molette": {"code": 5379, "genre": "entier", "unite": "dt", "choix": 0},
+    "ampli.longueur": {"code": 5380, "genre": "continu", "unite": "", "choix": 0}
   }
 }

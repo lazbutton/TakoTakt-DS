@@ -34,7 +34,8 @@
         {"n": 0, "id": "volume", "nom": "Volume", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Volume de la voix", "ds": "P_TREMOLO (par la grille)", "se_module": true, "se_verrouille": true},
         {"n": 1, "id": "pano", "nom": "Pano", "genre": "continu", "min": -100, "max": 100, "defaut": 0, "ecriture": "pano", "centre": 0, "nom_long": "Pano de la voix", "se_module": true, "se_verrouille": true},
         {"n": 2, "id": "velocite", "nom": "Vélo.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Vélocité vers le volume"},
-        {"n": 3, "id": "molette", "nom": "Molette", "genre": "entier", "unite": "dt", "min": 0, "max": 24, "defaut": 2, "nom_long": "Étendue de la molette de hauteur"}
+        {"n": 3, "id": "molette", "nom": "Molette", "genre": "entier", "unite": "dt", "min": 0, "max": 24, "defaut": 2, "nom_long": "Étendue de la molette de hauteur"},
+        {"n": 4, "id": "longueur", "nom": "Decay", "genre": "continu", "min": 0.25, "max": 4, "defaut": 1, "courbe": "exp", "decimales": 2, "centre": 1, "nom_long": "Sound length", "se_module": true, "se_verrouille": true, "note": "Multiplies the decay and the release of the volume and filter envelopes. An envelope that loops keeps its loop time. Locked on a step, it is for the note of that step."}
       ]
     }
   ]
