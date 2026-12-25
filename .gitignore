@@ -9,7 +9,9 @@ essais/tekno*.sds
 essais/prereglages/
 essais/*.dSYM/
 essais/interface
+essais/interface_32
 essais/liste
+essais/liste_32
 essais/carte
 essais/pile
 essais/pile_temoin

@@ -36,11 +36,13 @@ SRC_UI := $(DS)/ui.c $(DS)/samples.c
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
            -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE -DSAMPLES
 
-tout: essais carte interface liste iphone trois_ds sample
+tout: essais carte interface liste interface_32 liste_32 iphone trois_ds sample
 	./essais
 	./carte
 	mkdir -p captures && ./interface
 	./liste
+	./interface_32
+	./liste_32
 	./iphone
 	./trois_ds
 	./sample
@@ -50,11 +52,13 @@ tout: essais carte interface liste iphone trois_ds sample
 # (iphone, deux_jeux), pour une session qui travaille à côté d'autres : la
 # machine chargée les ferait décrocher. Un essai ajouté par un bloc à lui
 # (passe_…) s'ajoute aussi à « court ».
-court: essais carte interface liste trois_ds sample passe_fichier_son passe_samples_projet essai_pile
+court: essais carte interface liste interface_32 liste_32 trois_ds sample passe_fichier_son passe_samples_projet essai_pile
 	./essais
 	./carte
 	mkdir -p captures && ./interface
 	./liste
+	./interface_32
+	./liste_32
 	./trois_ds
 	./sample
 	./sample_32
@@ -121,6 +125,21 @@ interface: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/
 liste: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
        $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h) $(wildcard $(IOS)/*.h)
 	cc $(OPTIONS) -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(IOS)/liste.c \
+		$(DS)/images.c -lm
+
+# Les deux mêmes, compilés comme l'app iPhone (une machine forte : NB_VOIX_MAX=32),
+# pour ce qui ne vit que là, le grain d'abord : ils ne passent que les lots du
+# sampler, les cibles et les gestes au hasard (voir main d'interface.c ; les
+# essais d'avant comptent les voix et la mémoire de la DS). Leurs captures
+# portent « 32- » devant leur nom.
+interface_32: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
+              $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h)
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(DS)/dessin.c \
+		$(DS)/images.c -lm
+
+liste_32: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/nds.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
+          $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(wildcard $(DS)/*.h) $(wildcard $(IOS)/*.h)
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ interface.c faux_ds.c png.c $(SRC_COEUR) $(SRC_UI) $(IOS)/liste.c \
 		$(DS)/images.c -lm
 
 iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h \
@@ -214,6 +233,6 @@ sample: sample.c $(SRC_SYNTHE) $(wildcard $(COEUR)/*.h)
 	cc $(OPTIONS) -o $@ sample.c $(SRC_SYNTHE) -lm
 
 clean:
-	rm -rf essais carte interface liste iphone trois_ds sample sample_32 trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
+	rm -rf essais carte interface liste interface_32 liste_32 iphone trois_ds sample sample_32 trois_ds_*.o trois-ds-essai demo.wav batterie.wav tekno*.wav tekno*.sds prereglages captures carte-essai iphone-essai iphone-chef *.dSYM
 
 .PHONY: tout court clean

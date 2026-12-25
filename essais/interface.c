@@ -55,7 +55,8 @@ static void titre(const char *t)
 static void capture(const char *nom)
 {
     char chemin[128];
-    snprintf(chemin, sizeof(chemin), "captures/%s.png", nom);
+    // (« 32- » : l'essai compilé comme une machine forte, interface_32.)
+    snprintf(chemin, sizeof(chemin), "captures/%s%s.png", MACHINE_FORTE ? "32-" : "", nom);
     png_ecrire(chemin, dessin_image(HAUT), dessin_image(BAS), 2);
 }
 
@@ -2769,7 +2770,8 @@ static void essai_hasard(int etapes)
         verifier_projet();
         // Un seul instrument : 14 voix ; revenu à un son par piste, celles en
         // trop s'éteignent au bloc suivant.
-        VERIFIER(synthe_voix_actives() <= NB_VOIX_SOLO, "%d voix", synthe_voix_actives());
+        // (Une machine forte : jusqu'à NB_VOIX_MAX, au processeur maximum.)
+        VERIFIER(synthe_voix_actives() <= (VOIX_EN_PLUS ? NB_VOIX_MAX : NB_VOIX_SOLO), "%d voix", synthe_voix_actives());
         VERIFIER(synthe_voix_permises() <= synthe_voix_du_mode(), "%d voix permises", synthe_voix_permises());
         VERIFIER(ui_essai_page() >= 0 && ui_essai_page() <= PAGE_DERNIERE, "page %d", ui_essai_page());
     }
@@ -3661,6 +3663,23 @@ int main(int argc, char **argv)
     int etapes = argc > 1 ? atoi(argv[1]) : 2500;
     if (argc > 2)
         graine = (uint32_t)strtoul(argv[2], NULL, 0);
+#if MACHINE_FORTE
+    // « interface_32 » et « liste_32 » : l'essai compilé comme l'app iPhone
+    // (NB_VOIX_MAX=32). Ce qui ne vit que sur une machine forte, le grain
+    // d'abord, s'essaie ici : les lots du sampler, les cibles et les gestes
+    // au hasard. Les essais d'avant restent à la DS (ils comptent ses voix et
+    // sa mémoire). Un lot qui s'essaie des deux façons lit MACHINE_FORTE.
+    essai_grain();
+    essai_nuage();
+    essai_futs();
+    essai_sequence();
+    essai_rendus();
+    essai_biblio();
+    essai_cibles();
+    essai_hasard(etapes);
+    printf("%d essais d'interface (machine forte), %d échecs (%d images)\n", essais, echecs, images);
+    return echecs ? 1 : 0;
+#endif
     essai_pages();
     essai_groupes();
     essai_prereglages();
