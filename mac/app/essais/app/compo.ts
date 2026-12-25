@@ -219,9 +219,12 @@ export async function partoutEnCompo(c: Compo, faire: (ou: string) => Promise<vo
     await choisir(t);
     await faire(`compo-piste-${t}`);
   }
-  await voir(2);
-  await faire('compo-quatre-mesures');
-  await voir(0);
+  // Un projet sans aucune piste n'a pas de grille, ni donc de « Voir ».
+  if (tranches.length > 0) {
+    await voir(2);
+    await faire('compo-quatre-mesures');
+    await voir(0);
+  }
   if (tranches.includes(BASSE)) {
     await choisir(BASSE);
     for (const [etage, page] of [

@@ -353,7 +353,7 @@ describe('les écrans de la DS dans la feuille Importer', () => {
 
     await p.touche('Enter', {}, F);
     await p.attendre('Entrée : la feuille fermée', `document.querySelector('[data-feuille]') === null`);
-    await p.attendre('Composer', `document.querySelector('.fenetre').dataset.lieu === 'composer'`);
+    await p.attendre('Composer', `document.querySelector('.fenetre').dataset.mode === 'compo'`);
     await p.attendre('le morceau repris', `document.querySelector('header').innerText.includes('Sans image')`);
 
     // Le moteur qui joue n'en a rien su, la carte n'est pas touchée, et rien ne reste du travail de l'aperçu.
