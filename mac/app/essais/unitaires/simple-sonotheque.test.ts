@@ -212,7 +212,6 @@ describe('« Vary », par le vrai moteur', () => {
         rendus.slice(i + 1).forEach((b, j) => expect(ecart(a, b), `${i} et ${i + 1 + j}`).toBeGreaterThan(-50)),
       );
       const niveaux = mesurer(projets.map((p) => leSon(p, tranche))).map((m) => m.lufs);
-      console.info(id, niveaux.map((x) => x.toFixed(1)).join(' '));
       for (const n of niveaux.slice(1)) expect(Math.abs(n - (niveaux[0] ?? 0)), id).toBeLessThan(VISEE_LU);
 
       for (let k = 0; k < 3; k++) atelier.annuler();
