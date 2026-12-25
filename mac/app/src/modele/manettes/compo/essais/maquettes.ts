@@ -12,7 +12,6 @@ import {
   PLACES,
   recevoir,
   REGLAGES,
-  SORTES,
   type Action,
   type Etat,
   type Evenement,
@@ -72,7 +71,15 @@ export const ou = (nom: keyof typeof PLACE): { place: number; tranche: number } 
   tranche: TRANCHE[nom],
 });
 
-const sorteNommee = (nom: string): Sorte => SORTES.find((s) => s.nom === nom)?.id ?? 'melodie';
+/** Les planches sont en français ; l'app dit les sortes en anglais. */
+const SORTES_DES_PLANCHES: Readonly<Record<string, Sorte>> = {
+  Batterie: 'batterie',
+  Basse: 'basse',
+  Accords: 'accords',
+  Arpège: 'arpege',
+  Mélodie: 'melodie',
+};
+const sorteNommee = (nom: string): Sorte => SORTES_DES_PLANCHES[nom] ?? 'melodie';
 
 /** Ce qu'une piste a en propre dans cette app : l'image n'en montre la grille et les macros que choisie. */
 interface Piste {

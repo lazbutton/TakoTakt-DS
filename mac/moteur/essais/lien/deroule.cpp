@@ -333,7 +333,7 @@ ESSAI(deroule_l_export_et_ses_pistes) {
     const Wav w = lire_wav(d / "tout.wav");
     VERIFIER(w.gauche.size() >= COURT && w.gauche.size() < COURT + 48000 * 6);
     const outils::Rendus pistes = rendre(p, d / "pistes", du_deroule(outils::FormatWav::flottant32, true));
-    VERIFIER_TEXTE(d.liste("pistes"), "1 Accords.wav,2 Basse.wav,3 Arpège.wav,4 Mélodie.wav,5 Batterie.wav,6 Écho.wav");
+    VERIFIER_TEXTE(d.liste("pistes"), "1 Chords.wav,2 Bass.wav,3 Arp.wav,4 Melody.wav,5 Drums.wav,6 Echo.wav");
     std::vector<double> somme(w.gauche.size());
     for (const std::string& f : pistes.fichiers) {
         const Wav x = lire_wav(f);
@@ -344,7 +344,7 @@ ESSAI(deroule_l_export_et_ses_pistes) {
     // Une piste coupée l'est d'un bout à l'autre : pas de fichier.
     p.noter(msg::Reglage{3, 0, id::tranche_muet, 1});
     rendre(p, d / "coupee", du_deroule(outils::FormatWav::flottant32, true));
-    VERIFIER_TEXTE(d.liste("coupee"), "1 Accords.wav,2 Basse.wav,3 Arpège.wav,5 Batterie.wav,6 Écho.wav");
+    VERIFIER_TEXTE(d.liste("coupee"), "1 Chords.wav,2 Bass.wav,3 Arp.wav,5 Drums.wav,6 Echo.wav");
 }
 
 ESSAI(deroule_l_export_suit_une_scene_deplacee) {

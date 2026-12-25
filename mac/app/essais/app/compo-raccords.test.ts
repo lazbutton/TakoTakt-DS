@@ -66,15 +66,15 @@ describe('l’export piste par piste, à huit pistes', () => {
         .map((f) => readFileSync(join(ou, f)))
         .sort(Buffer.compare);
     expect(octets(dossier)).toEqual(octets(reference));
-    // Et chacun est celui de sa piste : la septième place est la tranche 9, que le moteur nomme « 10 Piste 7 ».
+    // Et chacun est celui de sa piste : la septième place est la tranche 9, que le moteur nomme « 10 Track 7 ».
     const lu = (ou: string, f: string): Buffer => readFileSync(join(ou, `${f}.wav`));
     for (const [annonce, duMoteur] of [
-      ['1 Accords', '1 Accords'],
-      ['6 Acide', '9 Piste 6'],
-      ['7 Nappe air haute', '10 Piste 7'],
-      ['8 Accords', '11 Piste 8'],
-      ['9 Echo', '6 Écho'],
-      ['10 Reverb', '7 Réverbe'],
+      ['1 Accords', '1 Chords'],
+      ['6 Acide', '9 Track 6'],
+      ['7 Nappe air haute', '10 Track 7'],
+      ['8 Accords', '11 Track 8'],
+      ['9 Echo', '6 Echo'],
+      ['10 Reverb', '7 Reverb'],
     ] as const) {
       expect(lu(dossier, annonce).equals(lu(reference, duMoteur)), annonce).toBe(true);
     }

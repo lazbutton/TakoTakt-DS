@@ -266,7 +266,9 @@ describe('Les teintes et les mots', () => {
     );
     k.set('ambre', /\nAMBRE = '(#[0-9A-F]{6})'/.exec(PLANCHES)?.[1]);
     for (const [nom, t] of Object.entries(TEINTES)) expect(t, nom).toBe(k.get(nom));
-    expect(SORTES.map((s) => s.nom)).toEqual(DONNEES.sortes.map((s) => s.nom));
+    // Les planches sont en français ; l'écran dit les mêmes mots en anglais, dans le même ordre.
+    const EN_ANGLAIS: Readonly<Record<string, string>> = { Batterie: 'Drums', Basse: 'Bass', Accords: 'Chords', Arpège: 'Arp', Mélodie: 'Melody' }; // prettier-ignore
+    expect(SORTES.map((s) => s.nom)).toEqual(DONNEES.sortes.map((s) => EN_ANGLAIS[s.nom]));
   });
 
   it('les huit se distinguent sur les pads, deux à deux, et aucune n’est grise', () => {

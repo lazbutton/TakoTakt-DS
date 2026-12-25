@@ -22,7 +22,7 @@ export const SDS_PAR_DOSSIER = 2000;
 /** Combien de moteurs relisent à la fois : une carte peut porter cinquante projets. */
 const IMPORTS_A_LA_FOIS = 4;
 
-const parNom = (a: { nom: string }, b: { nom: string }): number => a.nom.localeCompare(b.nom, 'fr', { numeric: true });
+const parNom = (a: { nom: string }, b: { nom: string }): number => a.nom.localeCompare(b.nom, 'en', { numeric: true });
 
 /** Les `.sds` d'un dossier, sans ses sous-dossiers. Un fichier qui part pendant la liste n'y est pas. */
 export async function listerSds(dossier: string, nom = basename(dossier)): Promise<Resultat<{ dossier: DossierSds }>> {

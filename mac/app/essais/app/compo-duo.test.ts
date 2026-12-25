@@ -6,8 +6,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { reglage, type IdReglage } from '../../src/gen/registre';
 import { COMPO_MANETTES } from '../../src/interface/textes/compo-manettes';
+import { COMPOSER } from '../../src/interface/textes/composer';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { appliquer, valeurDe, type Projet } from '../../src/modele';
+import { placeNeuve } from '../../src/modele/manettes/compo';
 import { apc, minilab, type Envoi } from '../unitaires/duo';
 import { avecShift, lampeADroite, lampeDeLaPlace, lacher, pad, place, tenant, tenir } from '../unitaires/duo-compo';
 import { GRAND, HORS_D_ATTEINTE, morceauCompo, MOYEN, PORTABLE } from './compo';
@@ -79,7 +81,10 @@ describe('écrire', () => {
     for (const [r, c] of [[0, 0], [0, 4], [1, 4]] as const) await d.geste(pad(r, c), `le pas ${c}`, ecrit(BATTERIE)); // prettier-ignore
     direLesRetards('un pas posé d’un pad, ou retiré', d.retards.splice(0));
     d.jouer(...avecShift('►'));
-    await d.attendre('les pas 9 à 16', `document.body.innerText.toUpperCase().includes('PAS 9 À 16')`);
+    await d.attendre(
+      'les pas 9 à 16',
+      `document.body.innerText.toUpperCase().includes(${s(COMPOSER.duo.pads(9, 16).toUpperCase())})`,
+    );
     await d.geste(pad(0, 0), 'le pas 9', ecrit(BATTERIE));
     await d.entendre(BATTERIE, true);
     await d.jusqua(
@@ -224,7 +229,7 @@ describe('les pistes', () => {
     await lire(d);
     d.jouer(...place(7));
     await d.attendre('la feuille', `document.querySelector('.nouvelle-piste') !== null`);
-    await d.jusqua('la place 7 clignote', () => d.lampes().apc.get(lampeDeLaPlace(7))?.[1] === 2 && d.lampes().ecran.includes('Piste 7')); // prettier-ignore
+    await d.jusqua('la place 7 clignote', () => d.lampes().apc.get(lampeDeLaPlace(7))?.[1] === 2 && d.lampes().ecran.includes(placeNeuve(7))); // prettier-ignore
     d.jouer(minilab.centrale(-1), minilab.centrale(-1), minilab.centrale(-1));
     await d.attendre('la Basse montrée, sous le focus', `document.querySelector('.nouvelle-piste .montree')?.dataset.sorte === 'basse' && document.activeElement?.dataset.sorte === 'basse'`); // prettier-ignore
     expect(await d.app.page(`document.querySelector('.nouvelle-piste').innerText.toUpperCase()`)).toContain(COMPO_MANETTES.sorte.toUpperCase()); // prettier-ignore

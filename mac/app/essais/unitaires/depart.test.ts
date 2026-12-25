@@ -45,8 +45,8 @@ describe('les derniers morceaux', () => {
     const maintenant = new Date(2026, 11, 23, 18).getTime();
     expect(quand(new Date(2026, 11, 23, 1).getTime(), maintenant)).toBe(DEPART.aujourdhui);
     expect(quand(new Date(2026, 11, 22, 23).getTime(), maintenant)).toBe(DEPART.hier);
-    expect(quand(new Date(2026, 11, 20).getTime(), maintenant)).toBe('20 déc.');
-    expect(quand(new Date(2025, 11, 1).getTime(), maintenant)).toBe('1er déc. 2025');
+    expect(quand(new Date(2026, 11, 20).getTime(), maintenant)).toBe('Dec 20');
+    expect(quand(new Date(2025, 11, 1).getTime(), maintenant)).toBe('Dec 1, 2025');
     expect(quand(undefined, maintenant)).toBe('');
   });
 

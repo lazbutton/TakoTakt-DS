@@ -232,8 +232,8 @@ ESSAI(pistes_huit_s_exportent_une_par_fichier) {
     p.noter(msg::Reglage{2, 0, id::piste_cote, 0});         // l'arpège à la DS : les deux côtés
     rendre(p, d / "tout.wav", false);
     const outils::Rendus pistes = rendre(p, d / "pistes", true);
-    VERIFIER(noms(pistes) == (std::vector<std::string>{"1 Accords.wav", "2 Basse.wav", "3 Arpège.wav", "4 Mélodie.wav", "5 Batterie.wav", "6 Écho.wav",
-                                                      "7 Réverbe.wav", "9 Piste 6.wav", "10 Piste 7.wav", "11 Piste 8.wav"}));
+    VERIFIER(noms(pistes) == (std::vector<std::string>{"1 Chords.wav", "2 Bass.wav", "3 Arp.wav", "4 Melody.wav", "5 Drums.wav", "6 Echo.wav",
+                                                      "7 Reverb.wav", "9 Track 6.wav", "10 Track 7.wav", "11 Track 8.wav"}));
     const banc::Son tout = lu(d / "tout.wav");
     banc::Son somme{banc::silence(tout.g.size()), banc::silence(tout.g.size()), 48000};
     for (const std::string& f : pistes.fichiers) {
@@ -244,5 +244,5 @@ ESSAI(pistes_huit_s_exportent_une_par_fichier) {
     VERIFIER(banc::nul_db(tout.g, somme.g) < -100);
     // Les coupures de la scène qui joue : la septième piste n'a plus de fichier.
     const auto sans = noms(rendre(p, d / "sans", true, sequence::TOUTES & ~(1u << cible_de_piste(9))));
-    VERIFIER(sans.size() == 9 && std::find(sans.begin(), sans.end(), "10 Piste 7.wav") == sans.end());
+    VERIFIER(sans.size() == 9 && std::find(sans.begin(), sans.end(), "10 Track 7.wav") == sans.end());
 }

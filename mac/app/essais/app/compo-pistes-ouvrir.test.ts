@@ -166,7 +166,7 @@ describe('ce que le moteur rend des pistes de plus, un fichier chacune', () => {
     const options = ['--rendre', '-', ou, '--messages', '--pistes', '--mesures', '2'];
     const input = Buffer.concat(messages.map((m) => coder(m)));
     expect(spawnSync(MOTEUR, options, { input, encoding: 'utf8' }).stderr).toBe('');
-    // « 9 Piste 6.wav » : la tranche, comptée de 1.
+    // « 9 Track 6.wav » : la tranche, comptée de 1.
     return new Map(
       readdirSync(ou).map((f) => [parseInt(f) - 1, empreinteDe(new Uint8Array(readFileSync(join(ou, f))))]),
     );

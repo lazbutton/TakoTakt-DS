@@ -147,11 +147,14 @@ function padScene(k: number, i: Image): Rvb {
   return k === i.demandee ? affaiblir(CITRON, FORT) : affaiblir(VERT, FAIBLE);
 }
 
+/** La première ligne quand on demande une piste de plus : sa place. */
+export const placeNeuve = (place: number): string => `Track ${place}`;
+
 /** Ses deux lignes : la piste et son son ; ou la place d'une piste de plus, et la sorte que montre la molette. */
 function ecran(i: Image): Octets {
   if (i.nouvelle !== null) {
     const { place, sorte } = i.nouvelle;
-    return ecranMinilab(`Piste ${place}`, SORTES.find((s) => s.id === sorte)?.nom ?? '');
+    return ecranMinilab(placeNeuve(place), SORTES.find((s) => s.id === sorte)?.nom ?? '');
   }
   const p = pisteChoisie(i);
   return ecranMinilab(p?.nom ?? '', p?.son ?? '');
