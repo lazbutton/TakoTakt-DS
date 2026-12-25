@@ -31,7 +31,8 @@ const groupe = (nom: string): string => dans(`[aria-label=${s(nom)}]`);
 const choix = (nom: string, i: number): string => `${groupe(nom)} [role=radio]:nth-child(${i + 1})`;
 const rail = (nom: string): string => dans(`[aria-label=${s(nom)}][role=slider]`);
 const existe = (selecteur: string): string => `document.querySelector(${s(selecteur)}) !== null`;
-const LE_PAS = groupe(COMPOSER.lePas);
+// « Step » nomme aussi une rangée du motif : c'est le groupe du pas tenu qu'on vise.
+const LE_PAS = dans(`[role=group][aria-label=${s(COMPOSER.lePas)}]`);
 const LE_MOTIF = groupe(COMPOSER.leMotif);
 
 /** Ce qui se coupe dans la zone : un élément qui en sort, un choix ou un bouton dont le mot ne tient pas. Les verrous
