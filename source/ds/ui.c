@@ -499,6 +499,7 @@ static void grain_ouvrir(bool deja);
 static void grain_dessiner(void);
 static bool grain_haut(const uint8_t *p, couleur_t c, bool eclaire);
 static void grain_donne(int piste);     // donner_son : la piste vient de recevoir un son
+static int depart_du_sample(int type, const uint8_t *grain, const sample_t *s);     // et d'où partent ses notes
 // Live › Gestes (pave_xy, geste_pad, page_gestes, tactile, geste)
 static bool nuage_la(void);
 static place_t nuage_place_xy(int n);
@@ -3150,19 +3151,6 @@ static bool patch_du_sample(const char *fichier, patch_t *patch)
     stockage_son_fermer(&o);
     synthe_garde_fou_passer();
     return ok;
-}
-
-// Départ d'un son du Lab qu'on donne à une piste. Un nuage fait sur l'iPhone porte, derrière
-// sa prise, une nappe qui tourne, pour qui ne calcule pas les grains (labo/source/modele/
-// carte_sons.c, « La nappe de CLOUD ») : la note part droit dedans. Elle se reconnaît à ce
-// que la fenêtre du nuage finit avant la boucle : une boucle que le nuage lit est la prise.
-static int depart_du_sample(int type, const uint8_t *grain, const sample_t *s)
-{
-    const sample_zone_t *z = s ? &s->zones[0] : NULL;
-    if (type != FSON_TYPE_CLOUD + 1 || !grain || !z || s->nb_zones != 1 || !z->boucle || grain[G_LECTURE] != LECTURE_GRAINS)
-        return 0;
-    const uint32_t fin = grain[G_FENETRE_DE] > grain[G_FENETRE_A] ? grain[G_FENETRE_DE] : grain[G_FENETRE_A];
-    return (uint64_t)fin * (z->tete + z->boucle) <= (uint64_t)127 * z->tete ? DEPART_BOUCLE : 0;
 }
 
 // Le sample à la place k devient celui de la piste, avec les réglages de son

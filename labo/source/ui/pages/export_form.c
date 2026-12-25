@@ -381,7 +381,7 @@ static void dire_talk(dit_t *d, const sortie_t *o)
 }
 
 // (La nappe est derrière la prise, dans le même sample ; TakoTakt DS y fait partir ses notes :
-// depart_du_sample, source/ds/ui.c.)
+// depart_du_sample, source/ds/ui_grain.h.)
 static void dire_cloud(dit_t *d, const sortie_t *o)
 {
     char n[24], prise[12], nappe[12];

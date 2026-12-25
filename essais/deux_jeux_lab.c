@@ -15,6 +15,7 @@
 #include "ds/micro.h"
 #include "ds/plateforme.h"
 #include "modele/cuire_kit.h"
+#include "modele/cuire_pad.h"
 #include "modele/importer.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
@@ -54,11 +55,12 @@ static void dire(lab_bilan_t *b)
 static void enregistrer(lab_bilan_t *b)
 {
     dire(b);
+    type_finir();
     const sample_t *s = carte_sample(son());
     if (s)
     {
         b->zones = s->nb_zones;
-        b->poids = sample_octets(s);
+        b->poids = carte_poids(son(), &b->nappe);
         b->cycles = s->cycle ? s->nb_cycles : 0;
     }
     switch (carte_ecriture(son()))
@@ -329,10 +331,19 @@ static void matiere_ici(void *p)
     }
     else if (!chanter_un_son(d->nom, 329.63, 1))
         return;
-    static const int TYPES[] = { [LAB_VAGUE] = TYPE_WAVE, [LAB_CORDE] = TYPE_PLUCK, [LAB_BANDE] = TYPE_TAPE };
+    static const int TYPES[] = { [LAB_VAGUE] = TYPE_WAVE, [LAB_CORDE] = TYPE_PLUCK, [LAB_BANDE] = TYPE_TAPE,
+                                 [LAB_AIR] = TYPE_NOTE, [LAB_MOTS] = TYPE_TALK, [LAB_NUAGE] = TYPE_CLOUD, [LAB_NAPPE] = TYPE_PAD };
     type_changer(TYPES[d->valeur]);
     if (d->valeur == LAB_BANDE)
         son_regler(R_TAPE_SPEED, 50);
+    if (d->valeur == LAB_NUAGE)
+        son_regler(R_EXPORT_LOOP, 1);
+    if (d->valeur == LAB_NAPPE)
+    {
+        son_regler(R_PAD_LENGTH, 0);
+        if (!pad_commencer())
+            return;
+    }
     d->bilan.touche = son_valeur(R_REC_ROOT);
     enregistrer(&d->bilan);
 }

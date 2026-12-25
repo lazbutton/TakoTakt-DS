@@ -416,7 +416,7 @@ _Static_assert((int)FSON_TYPE_NOTE == (int)TYPE_NOTE && (int)FSON_TYPE_KIT == (i
 //  - L'iPhone : la fenêtre du nuage (G_FENETRE_DE, G_FENETRE_A) s'arrête où finit la
 //    prise. Ses grains ne sortent que d'elle, les mêmes qu'ici, à l'échantillon.
 //  - La DS : TakoTakt DS part droit dans la nappe, tant que la note est tenue (Départ ›
-//    Boucle, que depart_du_sample de source/ds/ui.c pose avec le son). Départ remis au
+//    Boucle, que depart_du_sample de source/ds/ui_grain.h pose avec le son). Départ remis au
 //    début, la prise une fois, puis la nappe.
 // La fenêtre compte en 127es : la nappe a la longueur qui fait tomber la fin de la prise
 // sur l'un d'eux. Sa boucle est celle d'EXPORT › LOOP.
