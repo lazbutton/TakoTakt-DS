@@ -75,10 +75,10 @@ static const char *const NAPPES[] = { "2 s", "4 s", "8 s" };
 static const char *const MOTIFS[] = { "Four", "Break", "Tek", "Half", "Yours" };
 static const char *const PAS_N[] = { "8", "16", "32" };
 static const char *const ORDRES[] = { "Straight", "Half", "Double", "Back", "Yours" };
-static const char *const GRILLES[] = { "Free", "1/8", "1/16" };
+static const char *const GRILLES[] = { "Off", "1/8", "1/16" };
 static const char *const MESURES_3[] = { "1", "2", "4" };
 static const char *const PISTES_N[] = { "Chords", "Bass", "Arp", "Lead" };
-static const char *const ACCORDS_N[] = { "Fifths", "Minor", "Minor 9", "Major", "Major 9" };
+static const char *const ACCORDS_N[] = { "Fifth", "Minor", "Minor 9", "Major", "Major 9" };
 static const char *const DECOMPTES[] = { "Off", "1 bar", "2 bars" };
 
 #define PLEINE JAUGE_PLEINE
