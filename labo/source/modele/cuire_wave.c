@@ -597,9 +597,21 @@ static void suivre(int id)
 // ---------------------------------------------------------------------------
 // Les accroches
 
+bool wave_coupee(const son_t *s)
+{
+    if (type_choisi(s))
+        return true;
+    for (int id = R_WAVE_POSITION; id <= R_WAVE_SMOOTH; id++)
+        if (son_lire(s, id) != REGLAGES[id].depart)
+            return true;
+    return false;
+}
+
 void cuire_wave(cuisson_t *c)
 {
     const son_t *s = c->son;
+    if (!wave_coupee(s))
+        return;
     if (s == son() && (c->id == R_WAVE_SCAN || c->id == R_WAVE_RATE))
         suivre(c->id);
     uint32_t de = (uint32_t)((uint64_t)(uint32_t)son_lire(s, R_REC_START) * prise_freq() / 100),
@@ -652,7 +664,7 @@ void cuire_wave(cuisson_t *c)
 // Le trajet dans la table, en 127es : d'où il part, et sur combien.
 static void trajet(const son_t *s, int *depart, int *long_)
 {
-    // Un son d'avant les types, dont rien n'a touché POSITION : la place est celle de son nuage.
+    // Un son d'avant les types dont POSITION n'a pas bougé : la place est celle de son nuage.
     const int position = son_lire(s, R_WAVE_POSITION);
     int p = type_choisi(s) || position ? (position * 127 + 50) / 100 : son_lire(s, R_CLOUD_POSITION);
     const int scan = son_lire(s, R_WAVE_SCAN);

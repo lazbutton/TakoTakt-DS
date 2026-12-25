@@ -364,8 +364,8 @@ static void essai_types_ds(void)
     lire_la_page("TALK sur la DS");
     dit("TALK sur la DS", 0, "Talk");
     type_changer(TYPE_WAVE);
-    lire_la_page("WAVE sans table");
-    dit("WAVE sans table", 1, "The take: no cycles cut from it.");
+    lire_la_page("WAVE sur la DS");
+    dit("WAVE sur la DS", 1, "Sixty-four cycles of your take.");
 
     // SAVE, au stylet et par A, d'un type comme d'un autre.
     type_changer(TYPE_KIT);

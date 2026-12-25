@@ -51,6 +51,7 @@ static struct
     int place;                      // dans la table, 0 à 65 535
     int pour_cent;
     int images;
+    int prise;                      // POSITION quand le stylet a pris le carré
     int8_t y[3][WAVE_CYCLE];        // les hauteurs d'un cycle, de −127 à 127 : celui d'avant, d'après, le sien
     bool dit;                       // l'écran du haut lit ce que dit la page
     bool entiere;                   // la vue du haut est la table
@@ -144,7 +145,7 @@ static void dessiner(void)
         g = sig(g, (uint32_t)traits[i] << 24 | (uint32_t)traits[i + 1] << 16 | (uint32_t)traits[i + 2] << 8 | traits[i + 3]);
     if (k_zone(K_CLE(1), g))
         dessiner_prise(x);
-    if (k_zone(K_CLE(2), sig(sig(2, U.serie), U.serie ? (uint32_t)U.place : prise_de(son()))))
+    if (k_zone(K_CLE(2), sig(sig(2, U.serie), U.serie ? (uint32_t)U.place : prise_de(son()) * 2u + wave_coupee(son()))))
     {
         k_effacer(GRAPHE_X, CYCLE_Y, GRAPHE_L, CYCLE_H);
         d_rect(GRAPHE_X, AXE_Y, GRAPHE_L, 1, K_FILET);
@@ -158,7 +159,8 @@ static void dessiner(void)
         else if (prise_de(son()))
         {
             k_effacer(GRAPHE_X, AXE_Y - 6, GRAPHE_L, 13);
-            k_texte_centre(GRAPHE_X, AXE_Y - 3, GRAPHE_L, F_CAP, K_SECOND, "TOO SHORT TO CUT A CYCLE");
+            k_texte_centre(GRAPHE_X, AXE_Y - 3, GRAPHE_L, F_CAP, K_SECOND,
+                           wave_coupee(son()) ? "TOO SHORT TO CUT A CYCLE" : "NOT CUT YET: SET POSITION");
         }
     }
     if (!U.serie)
@@ -174,9 +176,16 @@ static void toucher(const stylet_t *s)
     if ((s->genre != CIBLE_SURFACE && s->genre != CIBLE_POIGNEE) || s->phase == STYLET_LEVE || !t)
         return;
     page_focus_poser(CASE_POSITION);
-    // Un carré se tire de là où on l'a pris : le toucher ne le déplace pas.
-    if (s->genre == CIBLE_POIGNEE && s->phase == STYLET_POSE)
+    if (s->genre == CIBLE_POIGNEE)
+    {
+        // Un carré se tire de là où on l'a pris : le toucher ne le déplace pas.
+        if (s->phase == STYLET_POSE)
+            U.prise = son_valeur(R_WAVE_POSITION);
+        const int64_t large = (int64_t)(t->a - t->de) * GRAPHE_L;
+        const int ecart = large ? (int)((int64_t)(s->x - s->x0) * son()->prise_trames * 100 / large) : 0;
+        son_regler(R_WAVE_POSITION, U.prise + (t->envers ? -ecart : ecart));
         return;
+    }
     const int x = borner(s->x - GRAPHE_X, 0, GRAPHE_L - 1);
     const int place = wave_place_de(t, (uint32_t)((uint64_t)son()->prise_trames * (uint32_t)x / (GRAPHE_L - 1)));
     son_regler(R_WAVE_POSITION, (place * 100 + 32767) / 65535);

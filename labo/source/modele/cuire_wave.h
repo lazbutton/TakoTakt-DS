@@ -22,6 +22,9 @@
 // le même geste ; ce qu'ils valaient est gardé (R_WAVE_KEPT) et revient quand SCAN les
 // lâche, sauf si on les a retouchés entre-temps.
 //
+// Un son d'avant les types (MODE à Table dans GRAIN, le type déduit) garde son sens : la
+// prise s'y lit d'un trait, comme dans le sampler, tant qu'aucune case de WAVE n'a bougé.
+//
 // DEPTH est toujours parcouru en entier : trop près d'un bout, le trajet se décale pour
 // tenir dans la table (wave_repos dit d'où il part).
 
@@ -47,6 +50,8 @@ typedef struct
 // La table du son en cours, telle qu'elle est cuite ; NULL : ce n'est pas une WAVE, ou
 // la prise est trop courte pour y couper un cycle.
 const wave_table_t *wave_table(void);
+// Ce son demande une table : son type a été choisi, ou une case de WAVE a bougé.
+bool wave_coupee(const son_t *s);
 // Le cycle qu'entend une place de la table (0 : le premier, 65 535 : le dernier), mêlé
 // à son voisin comme le fait le lecteur.
 void wave_cycle(const wave_table_t *t, int place, int16_t cycle[WAVE_CYCLE]);

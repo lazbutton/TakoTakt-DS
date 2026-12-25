@@ -128,7 +128,7 @@ static void essai(void)
     VERIFIER(kit_centre(CIBLE_POIGNEE, 0, &x, &y), "le carré n'est pas là");
     banc_stylet(x, y);
     VERIFIER(son_valeur(R_WAVE_POSITION) == 0, "toucher le carré le déplace : %d", son_valeur(R_WAVE_POSITION));
-    banc_glisser(x, y, 247, y);
+    banc_glisser(x, y, 255, y);
     VERIFIER(son_valeur(R_WAVE_POSITION) == 100, "le carré tiré au bout : %d", son_valeur(R_WAVE_POSITION));
     aller(1);
     banc_image(KEY_A, false, 0, 0);
@@ -175,6 +175,16 @@ static void essai(void)
     aller(2);
     VERIFIER(!wave_table() && !banc_presente(CIBLE_SURFACE, 0), "rien à toucher sans table");
     banc_capture("Wave-Page-Short");
+    banc_demarrer();
+    garder(2, 220);
+    type_changer(TYPE_NOTE);
+    son_regler(R_CLOUD_MODE, 2);
+    VERIFIER(banc_ouvrir("synth_wave") && !wave_table(), "un son du sampler, MODE à Table : %s", ui_essai_page());
+    banc_attendre(8);
+    banc_capture("Wave-Page-Uncut");
+    son_regler(R_WAVE_POSITION, 50);
+    banc_attendre(8);
+    VERIFIER(wave_table() && banc_presente(CIBLE_SURFACE, 0), "POSITION touchée : la table");
     banc_demarrer();
     banc_prise(210);
     type_changer(TYPE_WAVE);

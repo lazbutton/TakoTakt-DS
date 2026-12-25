@@ -524,6 +524,31 @@ static void essai_impossible(void)
     }
 }
 
+// MODE à Table dans GRAIN, sans avoir choisi WAVE : le type se déduit, le son garde son sens.
+static void essai_avant(void)
+{
+    banc_titre("un son d'avant les types, MODE à Table : d'un trait, tant qu'aucune case n'a bougé");
+    voix();
+    type_changer(TYPE_NOTE);
+    const uint32_t note = empreinte();
+    son_regler(R_CLOUD_MODE, CLOUD_TABLE);
+    son_regler(R_CLOUD_POSITION, 90);
+    prise_recuire();
+    VERIFIER(son_valeur(R_TYPE) == TYPE_WAVE && !type_choisi(son()) && empreinte() == note && !wave_table(), "une table qu'on n'a pas demandée");
+    uint8_t bloc[GRAIN_OCTETS];
+    son_nuage(son(), bloc);
+    VERIFIER(bloc[G_PLACE] == 90 && bloc[G_ENV_PLACE] == 64, "sa place : %d", bloc[G_PLACE]);
+    son_regler(R_CLOUD_MODE, CLOUD_STRAIGHT);
+    VERIFIER(son_valeur(R_TYPE) == TYPE_NOTE && empreinte() == note, "MODE revenu : un autre sample");
+    son_regler(R_CLOUD_MODE, CLOUD_TABLE);
+    son_regler(R_WAVE_CYCLES, 1);
+    son_nuage(son(), bloc);
+    VERIFIER(wave_table() && wave_table()->cycles == 32 && bloc[G_PLACE] == 90, "une case a bougé : la table, à la même place (%d)", bloc[G_PLACE]);
+    son_regler(R_WAVE_POSITION, 100);
+    son_nuage(son(), bloc);
+    VERIFIER(bloc[G_PLACE] == 127, "POSITION : %d", bloc[G_PLACE]);
+}
+
 static uint8_t *contenu(const char *fichier, size_t *n)
 {
     char ch[160];
@@ -580,6 +605,7 @@ int main(void)
         essai_scan();
         essai_emprunt();
         essai_cases();
+        essai_avant();
         essai_impossible();
         essai_fichier();
     }
