@@ -626,6 +626,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "zones",
+    .quoi = { "Render it: which keys,", "how many zones,", "how long." },
     .cases = CASES,
     .nb_cases = NB_CASES,
     .cases_y = 74,

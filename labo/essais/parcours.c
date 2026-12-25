@@ -84,7 +84,15 @@ static void regler_aux_touches(uint32_t croix, int fois)
     banc_attendre(1);
 }
 
-// Un onglet d'un lieu : au stylet, ou SELECT jusqu'au lieu puis R jusqu'à lui.
+// Aux touches, tant de lieux plus loin : la carte, SELECT de lieu en lieu, A sur sa
+// dernière page.
+static void avancer_de_lieux(int n)
+{
+    touches(KEY_SELECT, 1 + n);
+    banc_touche(KEY_A);
+}
+
+// Un onglet d'un lieu : au stylet, ou par la carte jusqu'au lieu puis R jusqu'à lui.
 static void aller_onglet(int lieu, int rang)
 {
     if (!aux_touches)
@@ -93,8 +101,8 @@ static void aller_onglet(int lieu, int rang)
         banc_toucher(CIBLE_RAIL, rang);
         return;
     }
-    for (int k = 0; k < NB_LIEUX && ui_essai_lieu() != lieu; k++)
-        banc_touche(KEY_SELECT);
+    if (ui_essai_lieu() != lieu)
+        avancer_de_lieux((lieu - ui_essai_lieu() + NB_LIEUX) % NB_LIEUX);
     for (int k = 0; k < RAIL_MAX && !(page()->rail && page()->rang == rang); k++)
         banc_touche(KEY_R);
     VERIFIER(ui_essai_lieu() == lieu && page()->rang == rang, "aux touches : %s", ui_essai_page());
@@ -407,9 +415,9 @@ static void faconner(void)
     {
         banc_touche(KEY_A);                     // le son que tient la croix : « Pad chaud »
         VERIFIER(!strcmp(son()->nom, "Pad chaud"), "%s", son()->nom);
-        banc_touche(KEY_SELECT);
+        avancer_de_lieux(1);
         touches(KEY_R, 2);
-        VERIFIER(page_est("synth_filter"), "SELECT, R, R : %s", ui_essai_page());
+        VERIFIER(page_est("synth_filter"), "SYNTH, R, R : %s", ui_essai_page());
         banc_touche(KEY_RIGHT);
         regler_aux_touches(KEY_RIGHT, 7);
         VERIFIER(case_dit(P_COUPURE, "788 Hz"), "CUTOFF : %d", son_valeur(P_COUPURE));
@@ -448,7 +456,7 @@ static void faconner(void)
 static void aller_a_sample(void)
 {
     if (aux_touches)
-        touches(KEY_SELECT, 2);
+        avancer_de_lieux(2);
     else
         banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
     banc_attendre(2);
@@ -658,7 +666,7 @@ static void parcours_d_une_prise(void)
 
     // EXPORT : telle quelle, SAVE.
     if (aux_touches)
-        touches(KEY_SELECT, 3);
+        avancer_de_lieux(3);
     else
         banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
     banc_attendre(2);
@@ -690,8 +698,8 @@ static void parcours_d_une_prise(void)
     VERIFIER(prise_gardee(&nb2) && nb2 == nb && !memcmp(prise_gardee(NULL), prise, nb * 2), "les échantillons de la prise");
     VERIFIER(pareil(&cuite, prise_cuite()) && lu_par_le_synthe() == prise_cuite()->zones[0].ech, "recuite, la même, et jouée");
     aller_onglet(LIEU_SYNTH, 0);
-    if (page()->tour)                   // REC retouché a fait son tour : B en revient
-        banc_touche(KEY_B);
+    while (page()->tour)                // REC retouché a fait son tour : L en remonte
+        banc_touche(KEY_L);
     VERIFIER(page_est("synth_rec"), "REC à la place d'OSC : %s", ui_essai_page());
 
     banc_titre(aux_touches ? "la même prise, poussée, aux touches" : "la même prise, poussée, au stylet");

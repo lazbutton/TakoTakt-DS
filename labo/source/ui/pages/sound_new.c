@@ -128,6 +128,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "portrait",
+    .quoi = { "Start from a blank,", "a random roll, a project", "or the microphone." },
     .ouvrir = dire,
     .fermer = apercu_fin,
     .tache = tache,

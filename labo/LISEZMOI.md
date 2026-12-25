@@ -46,7 +46,8 @@ labo/
       deroule.*            make CHARGE=1 : le déroulé qui mesure la charge
     ui/
       kit.h, kit.c         les éléments, les cibles, les zones
-      pages.h, pages.c     page_t, vue_t ; le rail, la barre, les touches, le stylet, la feuille
+      pages.h, pages.c     page_t, vue_t ; le rail, la barre, les touches, le stylet, la feuille, le retour (B)
+      plan.c               la carte du son (SELECT) ; « plan » dans le code : la carte y est la carte SD
       haut.c               l'écran du haut
       attente.*            un mot à l'écran avant ce qui le fige (lire la carte)
       clavier.*            le clavier : un nom, deux boutons (les pages qui nomment)
@@ -62,6 +63,7 @@ labo/
     parcours.c                   de bout en bout, au stylet puis aux touches : le parcours des planches, une prise,
                                  ce qui rate en route, SAVE FIRST ; sur l'iPhone, un WAV importé, coupé, mis en
                                  nuage, rendu, enregistré, rouvert, et X tenu devant SAVE
+    navigation.c                 la carte du son et B : de chaque page à chaque autre et retour, ce que la page tenait
     deroule.c                    le déroulé de la charge va au bout
     pages/<page>.c               l'essai d'une page
     tranches.c                   les tranches, les prises d'un son, leur fichier (E23), comme la DS puis comme l'iPhone
@@ -192,16 +194,24 @@ Le socle dessine le rail, les cases et la barre, et tient les gestes communs, po
 | A tenu + croix | règle la case : ← → ±1, ↑ ↓ ±10 (un seul geste jusqu'à A lâché) |
 | A seul | sur une case à crans : le choix suivant ; sinon l'interrupteur de la page ; sinon son bouton plein |
 | Le stylet sur une case | la donne à la croix ; sans glisser sur une case à crans : le choix suivant ; en glissant : la règle (à droite ou en haut : plus) |
-| B | d'une sous-page à la page du rail qui a son rang |
+| B | la page d'avant ; de nouveau B : celle d'où l'on vient. D'une sous-page (Record), la page du rail qui a son rang. Dans une question : non ; dans la carte : la referme |
 | L, R | l'onglet d'avant, d'après, du rail, en rond ; SYNTH et PUSH n'ont qu'un rail à eux deux, la chaîne (OSC … AMP, STACK … TONE, GRAIN). Une sous-page compte pour son onglet. Un onglet qui a un tour : R passe d'abord par ses pages, L les remonte |
 | L'onglet de la page, touché de nouveau | la page suivante de son tour, puis de nouveau la page du rail ; sans tour : `encore()` |
 | Deux doigts (l'app iPhone) | le pincement, donné à la page (`pincer`) ; le doigt posé le premier ne règle plus rien |
-| SELECT | le lieu suivant ; un lieu retrouve sa dernière page |
+| SELECT | la carte du son : toutes les pages, à un toucher (plus bas) |
 | X tenu | le son de départ (`historique_ecouter_depart`), et le bandeau du haut |
 | Y tenu | l'accord d'essai (`phrase_essai`) |
 | START, le bouton de lecture | la phrase (`phrase_lancer`, `phrase_arreter`) |
 
 Une page qui veut une touche pour elle la prend dans `touches` (voir plus bas) : le socle ne la voit plus.
+
+**La carte du son** (`ui/plan.c`, planches Map-Open, Map-Hidden, Map-Back) prend la place du rail, de la page et de la barre. Ses rangées se lisent dans la table des pages (`pages_onglet`) : SOUND, la source de SYNTH (son premier onglet et son tour), le reste de sa chaîne, PUSH, PLAY et EXPORT. Y est toute page d'un rail ou d'un tour qui a un dessin et qui est là pour ce son ; ni les sous-pages sans mot (Record, From a project), ni l'accueil de PUSH. Une page qui s'inscrit y entre seule. Un trait blanc : la page où l'on est ; gris : celle où mène B (`page_retour`) ; un point : un module de PUSH allumé.
+
+- Le stylet sur une case y va ; la croix, d'une case à l'autre, en rond dans une ligne ; A y va ; SELECT et R au lieu suivant, L à celui d'avant, la croix sur sa dernière page (SELECT, SELECT, A : le lieu suivant) ; B la referme.
+- **La page reste ouverte dessous** : sa `tache` avance (le micro, l'écoute d'EXPORT), et elle voit encore X, Y, START et ce qui se lâche, rien d'autre. À l'ouverture, ce qu'elle tenait se lève : `toucher` reçoit `STYLET_LEVE` avec `dedans` faux, `pincer` de même. Une page qui change, une feuille qui s'ouvre ferment la carte.
+- L'écran du haut lit la case que tient la croix : son mot, son lieu, et ce qu'on y fait, **`page_t.quoi`** (trois lignes de 24 caractères au plus ; les deux dernières plus courtes à côté d'un nom large : `navigation` les mesure).
+
+**Ce que B retient** : les deux dernières pages d'un rail ou d'un tour. Une sous-page et l'accueil de PUSH n'en sont pas : B ne les rouvre pas. Une page qui n'est plus là pour ce son (OSC, une prise gardée) laisse sa place à celle de son rang. SAVE garde B pour le CANCEL de son clavier, GRAIN de PUSH pour son micro (sur une machine forte), et une page qui travaille (un rendu, une prise de TAKES) pour l'arrêter.
 
 ## Le kit (`ui/kit.h`)
 
@@ -226,9 +236,9 @@ Les huit gris (`K_NOIR`, `K_NUIT`, `K_FOND`, `K_FILET`, `K_MARQUE`, `K_SECOND`, 
 
 ## Remplir une page
 
-Un fichier `ui/pages/<page>.c`, posé par le socle avec sa signature (`page_t`, `pages.h`) et inscrit par `PAGE()`. Ce qu'il porte déjà et qui ne change pas : son nom, son lieu, son rang dans le rail et son mot, la source pour laquelle elle y est (`POUR_OSC` et `POUR_PRISE` : OSC et REC se partagent le premier rang de SYNTH), son module dans la chaîne, sa vue du haut, la liste de ses cases. Une sous-page (`rail` nul : Record, From a project) s'ouvre par `page_ouvrir("record")` sous le mot de la page du rail qui a son rang ; B en revient. `push_accueil` est hors du rail (`RANG_AUCUN`).
+Un fichier `ui/pages/<page>.c`, posé par le socle avec sa signature (`page_t`, `pages.h`) et inscrit par `PAGE()`. Ce qu'il porte déjà et qui ne change pas : son nom, son lieu, son rang dans le rail et son mot, la source pour laquelle elle y est (`POUR_OSC` et `POUR_PRISE` : OSC et REC se partagent le premier rang de SYNTH), son module dans la chaîne, sa vue du haut, ce qu'on y fait (`quoi`, pour la carte du son), la liste de ses cases. Une sous-page (`rail` nul : Record, From a project) s'ouvre par `page_ouvrir("record")` sous le mot de la page du rail qui a son rang ; B en revient. `push_accueil` est hors du rail (`RANG_AUCUN`).
 
-**Le tour d'un onglet** (`page_t.tour` : 1, 2, 3…) : une sous-page que le socle ouvre lui-même, sans que la page du rail ait à lui faire une place. L'onglet de son rang touché de nouveau, ou R, mène de la page du rail à la première du tour, puis à la suivante, puis revient ; L remonte ; B revient à la page du rail. Son mot (`rail`) remplace celui de l'onglet tant qu'elle est ouverte, et des traits sous le mot comptent les pages du tour, celui d'ici en blanc. **Une page du tour qui n'a pas de dessin (`dessiner` nul) n'est d'aucun tour** : rien ne la montre, seul `page_ouvrir` l'ouvre. C'est ainsi que le sampler a posé ses pages vides : `synth_rec_grain` (GRAIN), `synth_rec_outils` (TOOLS), `synth_rec_tranches` (SLICE) et `synth_rec_prises` (TAKES) dans le tour de REC, `sound_import` (IMPORT) dans celui de NEW, `export_grain` (CLOUD) dans celui de SAMPLE. Remplir l'une d'elles, c'est lui donner un dessin : elle entre dans le tour, sans rien changer d'autre. `push_grain`, elle, est dans le rail de PUSH (le sixième mot), posée avec ses cases et son interrupteur.
+**Le tour d'un onglet** (`page_t.tour` : 1, 2, 3…) : une sous-page que le socle ouvre lui-même, sans que la page du rail ait à lui faire une place. L'onglet de son rang touché de nouveau, ou R, mène de la page du rail à la première du tour, puis à la suivante, puis revient ; L remonte. Elle a sa case dans la carte du son, et B en revient comme d'une autre page. Son mot (`rail`) remplace celui de l'onglet tant qu'elle est ouverte, et des traits sous le mot comptent les pages du tour, celui d'ici en blanc. **Une page du tour qui n'a pas de dessin (`dessiner` nul) n'est d'aucun tour** : rien ne la montre, seul `page_ouvrir` l'ouvre. C'est ainsi que le sampler a posé ses pages vides : `synth_rec_grain` (GRAIN), `synth_rec_outils` (TOOLS), `synth_rec_tranches` (SLICE) et `synth_rec_prises` (TAKES) dans le tour de REC, `sound_import` (IMPORT) dans celui de NEW, `export_grain` (CLOUD) dans celui de SAMPLE. Remplir l'une d'elles, c'est lui donner un dessin : elle entre dans le tour, sans rien changer d'autre. `push_grain`, elle, est dans le rail de PUSH (le sixième mot), posée avec ses cases et son interrupteur.
 
 Ce que la fiche écrit, tout facultatif :
 
@@ -353,6 +363,8 @@ Les captures du socle finissent par `-socle` (`Synth-Filter-socle.png`…) pour 
 - **L'historique** (L15) : toucher une ligne rend le son d'**avant** ce geste (« Before cutoff », la planche) ; le point plein marque où l'on est ; une ligne dit le réglage qui a le plus bougé, les autres à sa suite (« RESO 20 > 70, CUTOFF »). « 3 changes » compte des gestes dans HISTORY, des réglages différents dans la question. Au départ avec des gestes encore devant soi, charger ne pose pas de question : le son est celui qu'on a chargé.
 - **Le rendu** (L22) : les oscillateurs de la DS, pas le calcul fin du processeur au maximum, pour que le sample soit le son qu'on a réglé ; la note se rend à la vélocité de PLAY ; la vélocité reste au patch, sinon toutes les notes d'un sample sortiraient à la même force ; le LFO part de son milieu à chaque note ; un sample mono est la moyenne des deux côtés ; à 16 kHz, les aigus que la lecture émousse sont relevés d'avance.
 
+- **SELECT ouvre la carte** (T05) au lieu de passer au lieu suivant, et **B revient partout**, d'une page du tour aussi (avant : à la page du rail).
+
 ## Les écarts aux planches
 
 Chaque planche a été mise à côté de sa capture (L24). Ce qui diffère encore, et pourquoi :
@@ -367,6 +379,7 @@ Chaque planche a été mise à côté de sa capture (L24). Ce qui diffère encor
 - **CARD** (Sound-Card) : quatre lignes de 22 et non 24, une étoile devant chacune, SEARCH et le tri en haut, TAG en bas ; le nombre de sons et leur poids à la place de « ON THE CARD ».
 - **Les pages du sampler** (GRAIN, TOOLS, SLICE, TAKES dans REC ; IMPORT dans NEW ; CLOUD dans SAMPLE ; GRAIN dans PUSH) n'ont pas de planche.
 - **REC au pincement** (l'iPhone, aucune planche) : deux doigts agrandissent l'onde autour d'eux, jusqu'à une trame par pixel, et la déplacent. START, END et LOOP AT restent au centième de seconde (le pas de la table) : de près, un carré avance d'un pas tous les 16 pixels et reste sous le stylet, c'est l'onde qui passe dessous ; une marque sous l'onde à chaque centième. À la trame près, il faudrait un décalage de plus dans la recette, lu par la cuisson.
+- **La carte du son** : EXPORT a quatre mots depuis CLOUD, la planche trois ; à 44 pixels la case, ils n'y tiennent plus : PLAY et EXPORT se partagent alors la ligne, chaque mot à sa largeur. « You are here… » se lit à l'arrivée, « B goes back to… » quand la croix revient sur la page (les planches montrent les deux sans dire quand) ; à côté d'un nom large, les deux dernières lignes sont plus courtes.
 - **KEYS** : les touches blanches sont en `K_SECOND` ; la planche prend un gris de plus, qui n'est pas des huit du kit.
 - **Le clavier des noms** : ses rangées ont 22 pixels, la cible la plus petite permise ; elles tombent à un ou deux pixels de celles de la planche.
 - **La jauge et les vues** dépendent de ce qui joue : vides au repos, là où la planche montre un exemple.

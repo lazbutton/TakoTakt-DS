@@ -223,7 +223,7 @@ static void toucher(const stylet_t *s)
     }
 }
 
-// B n'a rien à quitter ici (une page du rail) : c'est le micro aux touches.
+// B, sur une machine forte, est le micro aux touches ; ailleurs, le socle le garde (la page d'avant).
 static uint32_t touches(uint32_t appuyees, uint32_t tenues, uint32_t lachees)
 {
     (void)tenues;
@@ -243,6 +243,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_GRAIN,
     .vue = "onde",
+    .quoi = { "The sound in grains:", "a cloud around it,", "or a moment frozen." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .ouvrir = ouvrir,

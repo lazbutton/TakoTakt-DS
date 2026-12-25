@@ -651,6 +651,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "prise",
+    .quoi = { "The microphone: hold", "to record, release,", "keep the take." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .cases_y = 107,

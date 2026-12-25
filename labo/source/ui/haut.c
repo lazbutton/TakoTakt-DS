@@ -280,6 +280,42 @@ static void lire_case(void)
     }
 }
 
+// La carte ouverte : la page de la case que tient la croix, son mot, son lieu, ce
+// qu'on y fait. Sur la page où l'on est : comment en partir ; la croix revenue
+// dessus, où mène B.
+static void lire_plan(void)
+{
+    const page_t *p = plan_case(), *retour = page_retour();
+    memset(&L, 0, sizeof(L));
+    L.pour_mille = -1;
+    strcpy(L.nom, "MAP");
+    copier(L.valeur, TEXTE_MAX, p->rail);
+    // « Filter » ; LFO n'est pas un mot.
+    if (strcmp(p->rail, "LFO"))
+        for (char *c = L.valeur + 1; *c && L.valeur[0]; c++)
+            if (*c >= 'A' && *c <= 'Z')
+                *c = (char)(*c + 'a' - 'A');
+    copier(L.unite, sizeof(L.unite), lieu_nom(p->lieu));
+    if (p != page())
+    {
+        for (int k = 0; k < 3; k++)
+            copier(L.notes[k], TEXTE_MAX, p->quoi[k]);
+        return;
+    }
+    // À côté d'un nom large (« History SOUND »), les deux dernières lignes se serrent.
+    bool serre = k_largeur(F_GRANDE, L.valeur) + k_largeur(F_TITRE, L.unite) > 124;
+    if (retour && plan_bouge())
+    {
+        snprintf(L.notes[0], TEXTE_MAX, "B goes back to %s,", retour->rail);
+        strcpy(L.notes[1], serre ? "just before." : "where you came from.");
+        strcpy(L.notes[2], serre ? "Again: here." : "B again: back here.");
+        return;
+    }
+    strcpy(L.notes[0], "You are here. Touch a");
+    strcpy(L.notes[1], serre ? "page, or cross" : "page, or move with the");
+    strcpy(L.notes[2], serre ? "and press A." : "cross and press A.");
+}
+
 void haut_tache(void)
 {
     if (vue && vue->tache)
@@ -289,7 +325,11 @@ void haut_tache(void)
     // Lab continue de jouer.)
     int son_sorti = labo_niveau(), px = (micro_ouvert() && labo_est_muet() ? micro_capture()->crete : son_sorti) * 48 / 32767;
     niveau = px > niveau ? px : (niveau > 0 ? niveau - 1 : 0);
-    if (H.dit)
+    if (plan_ouvert())
+    {
+        lire_plan();
+    }
+    else if (H.dit)
     {
         memcpy(L.nom, H.nom, sizeof(L.nom));
         memcpy(L.valeur, H.valeur, sizeof(L.valeur));

@@ -503,6 +503,7 @@ static const page_t PAGE_ =
     .source = POUR_PRISE,
     .module = MODULE_OSC,
     .vue = "prise",
+    .quoi = { "The take read in grains:", "where, how long,", "how many at once." },
     .cases = cases,
     .nb_cases = CASES_MAX,
     .ouvrir = ouvrir,

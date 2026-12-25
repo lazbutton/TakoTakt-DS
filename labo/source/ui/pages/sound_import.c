@@ -780,6 +780,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "portrait",
+    .quoi = { "WAV files from takotakt/", "import: each one", "becomes a take." },
     .ouvrir = ouvrir,
     .fermer = fermer,
     .tache = tache,

@@ -469,6 +469,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "portrait",
+    .quoi = { "The sound of a track,", "taken from a project", "of TakoTakt DS." },
     .ouvrir = ouvrir,
     .fermer = fermer,
     .tache = tache,

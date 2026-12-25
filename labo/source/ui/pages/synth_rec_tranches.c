@@ -357,6 +357,7 @@ static const page_t PAGE_ =
     .source = POUR_PRISE,
     .module = MODULE_OSC,
     .vue = "prise",
+    .quoi = { "The take cut at its hits", "or in equal parts:", "one slice a key." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .ouvrir = ouvrir,

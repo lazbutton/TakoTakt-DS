@@ -4,7 +4,8 @@
 // dessin complet, la mémoire vidéo à jour, aucune cible sous 24 × 22. Puis :
 // chaque page du plan est là, s'ouvre au stylet et aux touches ; les gestes
 // communs (la croix, A tenu + croix, A seul, le stylet sur une case, B, L et
-// R, SELECT, X et Y tenus, START) ; l'écran du haut ; la feuille ; des gestes
+// R, SELECT, X et Y tenus, START ; la carte et le retour ont leur programme,
+// navigation.c) ; l'écran du haut ; la feuille ; des gestes
 // au hasard ; puis l'essai de chaque page (pages/<page>.c). Les captures vont
 // dans captures/, au nom de la planche.
 
@@ -19,6 +20,14 @@ extern const char *const PAGES_DU_PLAN[];
 static bool page_est(const char *nom)
 {
     return !strcmp(ui_essai_page(), nom);
+}
+
+// La carte, le lieu d'après, sa dernière page.
+static void lieu_suivant(void)
+{
+    banc_touche(KEY_SELECT);
+    banc_touche(KEY_SELECT);
+    banc_touche(KEY_A);
 }
 
 static void essai_demarrage(void)
@@ -110,10 +119,10 @@ static void essai_pages(void)
     banc_toucher(CIBLE_LIEU, LIEU_PLAY);
     banc_toucher(CIBLE_LIEU, LIEU_SYNTH);
     VERIFIER(page_est("synth_filter"), "SYNTH retrouve FILTER : %s", ui_essai_page());
-    // SELECT : le lieu suivant, en rond.
+    // SELECT, SELECT, A : le lieu suivant, en rond.
     for (int k = 1; k <= NB_LIEUX; k++)
     {
-        banc_touche(KEY_SELECT);
+        lieu_suivant();
         VERIFIER(ui_essai_lieu() == (LIEU_SYNTH + k) % NB_LIEUX, "SELECT : lieu %d", ui_essai_lieu());
     }
     // R : les douze modules dans l'ordre de la chaîne, puis de nouveau OSC ; L : à rebours.
@@ -163,7 +172,7 @@ static void essai_pages(void)
             VERIFIER(page_est(RAILS[l][k % n]), "L : %s au lieu de %s", ui_essai_page(), RAILS[l][k % n]);
         }
     }
-    // Aux touches seules, SELECT puis R : chaque onglet de chaque lieu.
+    // Aux touches seules, le lieu suivant puis R : chaque onglet de chaque lieu.
     banc_demarrer();
     int vues = 0;
     for (int l = 0; l < NB_LIEUX; l++)
@@ -174,7 +183,7 @@ static void essai_pages(void)
                 banc_touche(KEY_R);
             vues += ui_essai_lieu() == l && page()->rang == r;
         }
-        banc_touche(KEY_SELECT);
+        lieu_suivant();
     }
     VERIFIER(vues == 21, "%d onglets sur 21 aux touches", vues);
     // D'une sous-page : les voisins de son onglet.
@@ -185,12 +194,13 @@ static void essai_pages(void)
     banc_touche(KEY_R);
     VERIFIER(page_est("sound_library"), "R depuis Record : %s", ui_essai_page());
     // B : d'une sous-page à la page du rail qui a son rang.
+    banc_ouvrir("synth_env");
     banc_ouvrir("record");
     VERIFIER(page_est("record") && page()->rang == 3, "Record sous NEW");
     banc_touche(KEY_B);
     VERIFIER(page_est("sound_new"), "B revient à NEW : %s", ui_essai_page());
     banc_touche(KEY_B);
-    VERIFIER(page_est("sound_new"), "B sur une page du rail : rien");
+    VERIFIER(page_est("synth_env"), "B d'une page du rail : celle d'avant (%s)", ui_essai_page());
 
     banc_titre("une prise comme source : REC prend la place d'OSC");
     banc_toucher(CIBLE_LIEU, LIEU_SYNTH);

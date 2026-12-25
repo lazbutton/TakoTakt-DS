@@ -146,6 +146,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "niveau",
+    .quoi = { "Five phrases to hear", "the sound with. START", "plays them anywhere." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .tache = tache,

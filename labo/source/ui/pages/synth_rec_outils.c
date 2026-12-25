@@ -612,6 +612,7 @@ static const page_t PAGE_ =
     .source = POUR_PRISE,
     .module = MODULE_OSC,
     .vue = "prise",
+    .quoi = { "Stretch, pitch, clean:", "they rewrite the take.", "HISTORY undoes them." },
     .cases = CASES,
     .nb_cases = sizeof(CASES) / sizeof(CASES[0]),
     .ouvrir = ouvrir,

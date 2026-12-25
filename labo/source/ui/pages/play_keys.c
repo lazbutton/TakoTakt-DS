@@ -207,6 +207,7 @@ static const page_t PAGE_ =
     .source = POUR_TOUTES,
     .module = MODULE_AUCUN,
     .vue = "onde",
+    .quoi = { "Two octaves under the", "stylus. Higher on a", "key is louder." },
     .fermer = fermer,
     .tache = tache,
     .dessiner = dessiner,
