@@ -100,6 +100,9 @@ int loi_pluck_ms(int v);        // R_PLUCK_DECAY : 0 à 100 → 0,1 à 20 s
 // Les phrases que R_PLAY_PHRASE offre : les cinq du socle, puis YOURS, TRACK et
 // DRONE quand leur fiche (T22) est là et le dit (NB_PHRASES_TYPES).
 void reglage_phrases_poser(int combien);
+// Les projets que PROJECT offre (TRACK), tant que sa page les montre : leur nombre, et le
+// nom de chacun, que sa case écrit. NULL : elle n'a que des numéros.
+void reglage_projets_poser(const char *(*nom)(int projet), int combien);
 
 // Un son, sans toucher au son en cours (pour le préparer, le lire d'un
 // fichier, le comparer)
@@ -214,7 +217,7 @@ typedef struct
     uint8_t piste;
     uint8_t faite;
     uint8_t reserve[2];
-} detail_types_t;
+} __attribute__((aligned(4))) detail_types_t;       // (la phrase se lit sur place : des nombres de 16 bits)
 
 // La recette 4 : les types. Comme la 3 (le nombre de réglages, les réglages
 // jusqu'au micro), puis « PR » et le détail des prises (aucune : « PR », 0, 0),

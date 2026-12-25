@@ -502,6 +502,14 @@ void reglage_phrases_poser(int combien)
     phrases_offertes = borner(combien, NB_PHRASES, NB_PHRASES_TYPES);
 }
 
+static const char *(*nom_projet)(int);
+static int nb_projets;
+void reglage_projets_poser(const char *(*nom)(int), int combien)
+{
+    nom_projet = nom;
+    nb_projets = combien;
+}
+
 // Les bornes de la table que la machine resserre : la plus longue prise (8 s
 // sur la DS), et donc ses temps.
 int reglage_max(int id)
@@ -533,6 +541,8 @@ int reglage_max(int id)
         // Les phrases de plus n'y sont qu'une fois leur fiche là.
         case R_PLAY_PHRASE:
             return phrases_offertes - 1;
+        case R_PLAY_PROJECT:
+            return nom_projet ? borner(nb_projets - 1, 0, REGLAGES[id].max) : REGLAGES[id].max;
         default:
             return REGLAGES[id].max;
     }
@@ -752,6 +762,17 @@ void reglage_texte(int id, int v, char val[TEXTE_VALEUR], char unite[TEXTE_UNITE
             if (id == R_PLAY_LENGTH && v == r->max)
             {
                 strcpy(val, "Tied");
+                break;
+            }
+            // TRACK : OCTAVE s'ajoute à celle de la piste ; PROJECT dit son nom.
+            if (id == R_PLAY_OCTAVE && son_valeur(R_PLAY_PHRASE) == PHRASE_TRACK)
+            {
+                signe(val, v - r->depart);
+                break;
+            }
+            if (id == R_PLAY_PROJECT && nom_projet)
+            {
+                snprintf(val, TEXTE_VALEUR, "%s", v < nb_projets ? nom_projet(v) : "–");
                 break;
             }
             sprintf(val, "%d", v);

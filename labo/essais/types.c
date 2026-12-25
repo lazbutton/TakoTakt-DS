@@ -95,14 +95,14 @@ static void essai_numeros(void)
     };
     for (size_t i = 0; i < sizeof(DEPARTS) / sizeof(DEPARTS[0]); i++)
         VERIFIER(son_valeur(DEPARTS[i][0]) == DEPARTS[i][1], "%s part de %d", REGLAGES[DEPARTS[i][0]].nom, son_valeur(DEPARTS[i][0]));
-    // Les phrases de plus ne s'offrent qu'une fois leur fiche là.
+    // Les phrases de plus ne s'offrent qu'une fois dites là (phrase.c le fait au démarrage).
+    reglage_phrases_poser(NB_PHRASES);
     son_regler(R_PLAY_PHRASE, PHRASE_YOURS);
     VERIFIER(reglage_max(R_PLAY_PHRASE) == NB_PHRASES - 1 && son_valeur(R_PLAY_PHRASE) == PHRASE_LEAD, "PHRASE s'arrête à Lead : %d",
              son_valeur(R_PLAY_PHRASE));
     reglage_phrases_poser(NB_PHRASES_TYPES);
     VERIFIER(son_regler(R_PLAY_PHRASE, PHRASE_TRACK) && son_valeur(R_PLAY_PHRASE) == PHRASE_TRACK, "TRACK, une fois offerte");
     son_regler(R_PLAY_PHRASE, PHRASE_CHORDS);
-    reglage_phrases_poser(NB_PHRASES);
     // Les mots d'un type.
     VERIFIER(!strcmp(type_mot(TYPE_KIT), "KIT") && !strcmp(type_page(TYPE_CLOUD), "synth_cloud") && !type_etiquette(TYPE_NOTE)
              && !type_etiquette(TYPE_PLUCK) && !type_etiquette(TYPE_PAD) && !strcmp(type_etiquette(TYPE_TALK), "TALK"), "les mots");
