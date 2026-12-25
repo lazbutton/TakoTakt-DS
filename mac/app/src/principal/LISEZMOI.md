@@ -64,7 +64,7 @@ Un double-clic dans le Finder, un fichier glissé sur l'icône : macOS le dit pa
 - `/Volumes/*/takotakt/projets/*.sds`, en lecture seule ; l'app refuse d'écrire où que ce soit sur ce volume. Les fichiers `._…` que macOS pose sur une carte FAT sont passés, les liens aussi, ceux des deux dossiers compris : un disque prêté mènerait la liste ailleurs. 2 000 projets au plus.
 - Les volumes ne sont lus que quand la fenêtre demande `ds.cartes()` : c'est là que macOS peut demander à l'utilisateur l'accès aux volumes amovibles. Avant, seul `/Volumes` lui-même est guetté.
 - Importer : le `.sds` est lu une fois, copié dans un dossier temporaire, et c'est la copie que relit `atelier-moteur --importer`. Le vidage et le fichier rendus vont donc toujours ensemble, même si la carte part. Quatre à la fois ; 20 s de patience.
-- L'aperçu (`ds.apercu`) : la fenêtre redonne le `.sds` qu'elle a reçu d'`importer`, `atelier-apercu` (à côté d'`atelier-moteur`, dans le même dossier) le dessine dans un dossier temporaire, et l'image revient en « data: ». Un à la fois, dans sa propre file : il n'attend pas que la carte soit relue. Sans le programme, Importer dit « Pas d'aperçu » et le reste marche.
+- L'aperçu (`ds.apercu`) : la fenêtre redonne le `.sds` qu'elle a reçu d'`importer`, `atelier-apercu` (à côté d'`atelier-moteur`, dans le même dossier) le dessine dans un dossier temporaire, et l'image revient en « data: ». Un à la fois, dans sa propre file : il n'attend pas que la carte soit relue. Sans le programme, Importer dit « No preview for this song » et le reste marche.
 
 ## Ce que l'app écoute du dehors
 

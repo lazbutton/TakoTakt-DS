@@ -5,3 +5,5 @@
 `recus.ts` (S48) : un fichier du Finder que l'app n'ouvre pas.
 
 `modes.ts` (S100) : la fenêtre à deux modes (Compo, Live, les zones et les tiroirs dont la place est vide, les lettres M et S). Les fiches de `mac/PLAN-COMPO.md` ont chacune le leur.
+
+L'écran parle anglais (S204, S205 ; `mac/PLAN-SIMPLE.md`, son glossaire) : les valeurs, jamais les clés. `essais/unitaires/simple-anglais-s205.test.ts` refuse, dans les vingt fichiers de S205 et les messages de `principal/` et `modele/`, les lettres accentuées et les mots français du glossaire.

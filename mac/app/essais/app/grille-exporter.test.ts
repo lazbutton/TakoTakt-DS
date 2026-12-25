@@ -139,17 +139,17 @@ describe('dans la galerie, devant un faux moteur', () => {
     await ouvrir();
     const texte = await lire<string>(`${q(FEUILLE)}.innerText`);
     for (const attendu of [
-      'les six scènes, dans l’ordre',
+      EXPORTER.choix.morceau.dit(6),
       '2 min 19',
-      'les quatre mesures, toutes pistes',
+      EXPORTER.choix.boucle.dit,
       dureeDite(morceau(), 'boucle'),
-      'sept fichiers, pour un autre logiciel',
+      EXPORTER.choix.pistes.dit(7),
       '7 × 2 min 19',
     ]) {
       expect(texte).toContain(attendu);
     }
     expect(await choisi()).toBe('morceau');
-    expect(await chemin()).toBe('Musique › TakoTakt › Démo.wav');
+    expect(await chemin()).toBe('Music › TakoTakt › Démo.wav');
     expect(await enfonces()).toEqual(['WAV 24 bits', '48 kHz']);
   });
 
@@ -158,10 +158,10 @@ describe('dans la galerie, devant un faux moteur', () => {
     await lire(`${q('[data-choix=morceau]')}.focus()`);
     await g.touche('ArrowDown');
     expect(await choisi()).toBe('boucle');
-    expect(await chemin()).toBe('Musique › TakoTakt › Démo, la boucle.wav');
+    expect(await chemin()).toBe(`Music › TakoTakt › ${EXPORTER.nomDeLaBoucle('Démo')}.wav`);
     await g.touche('ArrowDown');
     expect(await choisi()).toBe('pistes');
-    expect(await chemin()).toBe('Musique › TakoTakt › Démo');
+    expect(await chemin()).toBe('Music › TakoTakt › Démo');
     await g.touche('ArrowUp');
     await g.touche('ArrowUp');
     expect(await choisi()).toBe('morceau');
@@ -175,19 +175,19 @@ describe('dans la galerie, devant un faux moteur', () => {
     };
     await ouvrir();
     await lire(`${bouton('WAV 16 bits')}.click()`);
-    await lire(`${bouton('44,1 kHz')}.click()`);
-    expect(await enfonces()).toEqual(['WAV 16 bits', '44,1 kHz']);
+    await lire(`${bouton('44.1 kHz')}.click()`);
+    expect(await enfonces()).toEqual(['WAV 16 bits', '44.1 kHz']);
     await rouvrir();
-    expect(await enfonces()).toEqual(['WAV 16 bits', '44,1 kHz']);
+    expect(await enfonces()).toEqual(['WAV 16 bits', '44.1 kHz']);
 
     // Le 32 bits vient avec les pistes ; choisi, il reste montré partout.
     expect(await lire(`${bouton('WAV 32 bits')} === undefined`)).toBe(true);
     await cliquer('[data-choix=pistes]');
     await lire(`${bouton('WAV 32 bits')}.click()`);
     await cliquer('[data-choix=morceau]');
-    expect(await enfonces()).toEqual(['WAV 32 bits', '44,1 kHz']);
+    expect(await enfonces()).toEqual(['WAV 32 bits', '44.1 kHz']);
     await rouvrir();
-    expect(await enfonces()).toEqual(['WAV 32 bits', '44,1 kHz']);
+    expect(await enfonces()).toEqual(['WAV 32 bits', '44.1 kHz']);
     await lire(`${bouton('WAV 24 bits')}.click()`);
     await lire(`new Promise((ok) => requestAnimationFrame(ok))`);
     expect(await lire(`${bouton('WAV 32 bits')} === undefined`)).toBe(true);
@@ -271,16 +271,16 @@ describe('avec le vrai moteur', () => {
     await g.sansReproche();
   }, 2_400_000);
 
-  it('les pistes, une par fichier, dans le dossier choisi ; en 32 bits à 44,1 kHz ; les fichiers annoncés', async () => {
+  it('les pistes, une par fichier, dans le dossier choisi ; en 32 bits à 44.1 kHz ; les fichiers annoncés', async () => {
     const p = court();
     const g = await ouvrirLaGrille('exporter-pistes', { projet: p });
     await ouvrirLaFeuille(g);
     await choisir(g, 'pistes');
     await dans(g, 'WAV 32 bits');
-    await dans(g, '44,1 kHz');
-    expect(await dit(g)).toContain('les deux scènes');
+    await dans(g, '44.1 kHz');
+    expect(await dit(g)).toContain(EXPORTER.choix.morceau.dit(2));
     const annonces = fichiersDesPistes(p);
-    expect(await dit(g)).toContain(`${annonces.length} × 15,4`);
+    expect(await dit(g)).toContain(`${annonces.length} × 15.4`);
 
     const dossier = join(g.dossier, 'pistes');
     mkdirSync(dossier);
@@ -337,8 +337,8 @@ describe('avec le vrai moteur', () => {
       await lancerExport(g);
       await fini(g, CADRE.annonces.exporte(nom));
     };
-    await exporter('Départ, la boucle.wav');
-    const premier = join(dossierDesExports(g), 'Départ, la boucle.wav');
+    await exporter(`${EXPORTER.nomDeLaBoucle('Départ')}.wav`);
+    const premier = join(dossierDesExports(g), `${EXPORTER.nomDeLaBoucle('Départ')}.wav`);
     const lu = wav(premier);
     // Quatre mesures à 124 : 7,74 s, et ce qui s'éteint ensuite.
     expect(lu.secondes).toBeGreaterThanOrEqual((4 * 240) / 124 - 1e-3);
@@ -348,14 +348,14 @@ describe('avec le vrai moteur', () => {
 
     const avant = readFileSync(premier);
     await g.app.page(`window.recus.splice(0)`);
-    await exporter('Départ, la boucle 2.wav');
+    await exporter(`${EXPORTER.nomDeLaBoucle('Départ')} 2.wav`);
     expect(readFileSync(premier).equals(avant)).toBe(true);
-    expect(existsSync(join(dossierDesExports(g), 'Départ, la boucle 2.wav'))).toBe(true);
+    expect(existsSync(join(dossierDesExports(g), `${EXPORTER.nomDeLaBoucle('Départ')} 2.wav`))).toBe(true);
 
     // En 16 bits, le fichier l'est vraiment, et vaut le rendu du moteur.
     await g.app.page(`window.recus.splice(0)`);
-    await exporter('Départ, la boucle 3.wav', 'WAV 16 bits');
-    const seize = join(dossierDesExports(g), 'Départ, la boucle 3.wav');
+    await exporter(`${EXPORTER.nomDeLaBoucle('Départ')} 3.wav`, 'WAV 16 bits');
+    const seize = join(dossierDesExports(g), `${EXPORTER.nomDeLaBoucle('Départ')} 3.wav`);
     const lu16 = wav(seize);
     expect([lu16.codage, lu16.bits, lu16.hz, lu16.trames]).toEqual([1, 16, 48_000, lu.trames]);
     const reference16 = join(g.dossier, 'boucle-16.wav');

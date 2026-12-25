@@ -254,8 +254,8 @@ describe('écouter, choisir, garder', () => {
     await g.lieu('sculpter');
     const coupure = await g.regler('filtre1.coupure', 'PageDown', 'ArrowUp');
     await g.toucher(CADRE.onglets.garder);
-    await g.attendre('gardé', `/est dans Mes sons/.test(document.body.innerText)`);
-    const garde = /« (.+) » est dans Mes sons/.exec(await g.app.page<string>('document.body.innerText'))?.[1] ?? '';
+    await g.attendre('gardé', `/ is in My sounds/.test(document.body.innerText)`);
+    const garde = /“(.+)” is in My sounds/.exec(await g.app.page<string>('document.body.innerText'))?.[1] ?? '';
     // Un nom à lui : celui du son d'usine est déjà pris.
     expect(garde).toMatch(/^Reese .+/);
     const { chemin, projet } = await g.enregistrer('Reese réglé');

@@ -16,6 +16,7 @@ import {
   tonalite,
   voixAuPlus,
 } from '../../src/interface/etat/vues';
+import { SONS } from '../../src/interface/textes/sons';
 import { appliquer, importerProjet, projetNeuf, type Operation, type Projet } from '../../src/modele';
 import { DEMO, DEMO_SDS } from './demo';
 
@@ -87,9 +88,9 @@ it('les noms : la tonalité, le tempo, les sons, les retours', () => {
   // (de la Flûte, elle n'a bougé que le volume).
   expect([0, 1, 2, 3].map((t) => nomDuSon(demo, t))).toEqual([
     'Flûte',
-    'd’après Reese',
-    'd’après Chœur',
-    'd’après Caisse',
+    SONS.dApres('Reese'),
+    SONS.dApres('Chœur'),
+    SONS.dApres('Caisse'),
   ]);
   const loin = importerProjet({ ...DEMO, proches: Array(4).fill({ nom: 'Flûte', ecart: 15.01 }) }, DEMO_SDS);
   expect(nomDuSon(loin, 0)).toBe('Son de la DS');

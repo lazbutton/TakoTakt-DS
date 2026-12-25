@@ -3,7 +3,7 @@
 import type { MenuItemConstructorOptions } from 'electron';
 import { describe, expect, it } from 'vitest';
 
-import { COMMANDES, type CommandeMenu } from '../../src/interface/textes/menus';
+import { COMMANDES, MENUS, type CommandeMenu } from '../../src/interface/textes/menus';
 import { gabaritDesMenus } from '../../src/principal/menus.gabarit';
 
 const recues: CommandeMenu[] = [];
@@ -19,11 +19,11 @@ describe('les menus', () => {
   it('sont ceux d’une app du Mac, dans cet ordre', () => {
     expect(gabarit.map((m) => m.label)).toEqual([
       'TakoTakt Atelier',
-      'Fichier',
-      'Édition',
-      'Morceau',
-      'Présentation',
-      'Fenêtre',
+      MENUS.fichier,
+      MENUS.edition,
+      MENUS.morceau,
+      MENUS.affichage,
+      MENUS.fenetre,
     ]);
   });
 

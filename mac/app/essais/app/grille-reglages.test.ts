@@ -57,7 +57,7 @@ describe('avec le vrai moteur', () => {
     await ouvrir(g);
     await montre(g, `Sans son · 48${FINE}kHz`);
     // La charge et les voix, que l'ancienne barre montrait toujours.
-    await g.attendre('le calcul du son', `/calcul du son \\d+.% · \\d+ voix/.test(${texte})`);
+    await g.attendre('le calcul du son', `/audio load \\d+.% · \\d+ voices?/.test(${texte})`);
     await g.photo('son');
     expect(await g.app.page(DEHORS)).toEqual([]);
 
@@ -65,12 +65,12 @@ describe('avec le vrai moteur', () => {
       ((await g.app.demander({ faire: 'etat' })) as { moteur: { etat: string; pid: number } }).moteur;
     const avant = await moteur();
     await choisir(g, T.son.sortie, 'Sans son');
-    await choisir(g, T.son.frequence, `44,1${FINE}kHz`);
-    await montre(g, `Sans son · 44,1${FINE}kHz`);
+    await choisir(g, T.son.frequence, `44.1${FINE}kHz`);
+    await montre(g, `Sans son · 44.1${FINE}kHz`);
     // Coup sur coup, sans attendre les réponses.
     for (const bloc of ['32', '1024', '128', '512', '256']) await choisir(g, T.son.bloc, bloc);
     await choisir(g, T.son.frequence, `96${FINE}kHz`);
-    await montre(g, `Sans son · 96${FINE}kHz · 256 échantillons`);
+    await montre(g, `Sans son · 96${FINE}kHz · ${T.son.echantillons(256)}`);
     await g.releves(20);
     expect(await g.app.page('window.ici.lecture')).toBe(1);
     expect(await moteur()).toEqual(avant);
@@ -78,7 +78,7 @@ describe('avec le vrai moteur', () => {
     process.kill(avant.pid, 'SIGKILL'); // le moteur de cette app, lancé par elle
     await g.attendre('un autre moteur', `document.documentElement.dataset.moteur !== 'pret'`);
     await g.attendre('reparti', `document.documentElement.dataset.moteur === 'pret'`);
-    await montre(g, `Sans son · 96${FINE}kHz · 256 échantillons`);
+    await montre(g, `Sans son · 96${FINE}kHz · ${T.son.echantillons(256)}`);
     await g.toucher(T.fermer);
     await g.attendre('fermés', `document.querySelector('[data-feuille]') === null`);
   });
@@ -86,13 +86,13 @@ describe('avec le vrai moteur', () => {
   it('l’horloge : INT ou EXT, au morceau ; elle s’enregistre et s’annule', async () => {
     const g = await ouvrirLaGrille('reglages-horloge');
     await ouvrir(g);
-    await choisir(g, T.titre, 'Claviers');
+    await choisir(g, T.titre, T.onglets[1]);
     await montre(g, H.interne);
     await montre(g, CLAVIERS.page.aucun);
     await choisir(g, H.qui, 'EXT');
     await montre(g, H.aucune);
     // En EXT, le morceau attend l'horloge : lire ne fait rien partir de lui-même.
-    await choisir(g, CLAVIERS.page.envoiDuMorceau, 'Oui');
+    await choisir(g, CLAVIERS.page.envoiDuMorceau, CLAVIERS.page.nonOui[1]);
     await montre(g, CLAVIERS.page.ouiSansPort);
     await g.photo('claviers-vides');
     expect(await g.app.page(DEHORS)).toEqual([]);
@@ -120,13 +120,13 @@ describe('avec le vrai moteur', () => {
       expect(await g.app.page(DEHORS), page).toEqual([]);
       await g.photo(`petite-${k}`);
     }
-    await montre(g, 'Version de travail');
-    for (const bout of ['Moteur ', 'Electron', 'Svelte', 'OFL-1.1']) await montre(g, bout);
-    await choisir(g, T.titre, 'Raccourcis');
+    await montre(g, T.apropos.travail);
+    for (const bout of [T.apropos.moteur(''), 'Electron', 'Svelte', 'OFL-1.1']) await montre(g, bout);
+    await choisir(g, T.titre, T.onglets[2]);
     for (const c of ['jouer', 'mixer', 'exporter'] as const) await montre(g, COMMANDES[c].nom);
     // « À propos », du menu, change la page de la feuille ouverte.
     await g.app.demander({ faire: 'menu', id: 'apropos' });
-    await montre(g, 'Version de travail');
+    await montre(g, T.apropos.travail);
   });
 });
 
@@ -171,7 +171,7 @@ describe('devant un faux moteur qui a trois claviers', () => {
     await choisir(g, P.versOu, 'Boîte à rythmes');
     await recu({ type: 'midi_sortie', id: 's1' });
     await montre(g, P.portSansEnvoi);
-    await choisir(g, P.envoiDuMorceau, 'Oui');
+    await choisir(g, P.envoiDuMorceau, P.nonOui[1]);
     await recu({ type: 'reglage', id: reglage('morceau.envoi_horloge').code, valeur: 1 });
 
     await g.toucher(P.apprendreLa(3));

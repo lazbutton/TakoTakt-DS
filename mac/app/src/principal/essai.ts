@@ -44,7 +44,7 @@ export function preparerEssai(): void {
   if (fichier === undefined) return;
   // Une fois principal.ts lu en entier, et avant que l'app ne soit prête : sinon l'essai ne dirait pas ce qu'il croit dire.
   process.nextTick(() => {
-    if (app.isReady()) throw new Error('ATELIER_FICHIER : l’app est déjà prête');
+    if (app.isReady()) throw new Error('ATELIER_FICHIER: the app is already ready');
     donnerUnFichier(fichier);
   });
 }

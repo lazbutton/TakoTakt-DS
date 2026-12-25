@@ -336,7 +336,7 @@ function prevue(s: FichierSon): number | null {
 /** Un croisement avant qu'on le mette à son niveau ; dans un coin, le son du coin. Pour les essais ; ailleurs, « croiser ». */
 export function croisementBrut(sons: Coins, x: number, y: number): FichierSon {
   if (sons.some((s) => (s.futs === null) !== (sons[0].futs === null))) {
-    throw new ErreurOperation('un kit et un instrument ne se croisent pas');
+    throw new ErreurOperation('a kit and an instrument can’t be crossed');
   }
   const parts = partsDuPoint(x, y);
   const ici = sons[coinProche(parts)] ?? sons[0];

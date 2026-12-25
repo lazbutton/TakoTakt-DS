@@ -16,6 +16,6 @@ export function poserMenus(faire: (commande: CommandeMenu) => void): void {
 /** Choisit une entrée comme d'un clic : un essai ne peut pas ouvrir le menu d'une fenêtre cachée. */
 export function cliquerMenu(id: string): void {
   const entree = Menu.getApplicationMenu()?.getMenuItemById(id);
-  if (!entree) throw new Error(`pas d'entrée ${id} au menu`);
+  if (!entree) throw new Error(`no ${id} entry in the menu`);
   entree.click();
 }

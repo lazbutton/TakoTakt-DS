@@ -214,7 +214,7 @@ export class Moteur {
     });
     l.minuteries.push(
       setTimeout(() => {
-        if (l.bonjour === null) this.tomber(l, 'depart', 'pas de bonjour à temps');
+        if (l.bonjour === null) this.tomber(l, 'depart', 'no hello in time');
       }, this.cadence.depart),
     );
   }
@@ -236,7 +236,7 @@ export class Moteur {
       }
     });
     prise.once('error', (e) => this.perdre(l, e.message));
-    prise.once('close', () => this.perdre(l, 'le moteur a fermé sa prise'));
+    prise.once('close', () => this.perdre(l, 'the engine closed its socket'));
   }
 
   /** La prise se ferme : le plus souvent le moteur vient de finir, et « exit » suit, qui en dit plus. */
@@ -277,7 +277,7 @@ export class Moteur {
 
   private surveiller(l: Lancement): void {
     if (l.silence >= this.cadence.tue) {
-      this.tomber(l, 'muet', `${l.silence} pings sans réponse`);
+      this.tomber(l, 'muet', `${l.silence} pings without an answer`);
       return;
     }
     if (l.silence >= this.cadence.muet && this.courant.etat === 'pret') {
@@ -294,7 +294,7 @@ export class Moteur {
     this.actuel = null;
     l.processus.kill('SIGKILL');
     const tout = [detail, l.dit.trim()].filter((t) => t !== '').join('\n');
-    this.options.journal?.(`moteur ${l.numero} tombé (${raison}) : ${detail}\n`);
+    this.options.journal?.(`engine ${l.numero} down (${raison}): ${detail}\n`);
     this.apres = raison;
     const attente = this.cadence.relances[this.relances];
     if (raison === 'introuvable' || attente === undefined) {

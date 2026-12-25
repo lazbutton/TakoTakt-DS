@@ -4,7 +4,7 @@
 // l'écran, et devant le vrai moteur : essais/app/compo-kits.test.ts. Le modèle : src/modele/kits-de-plus.test.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FUTS, NOMBRES, type IdReglage } from '../../src/gen/registre';
+import { FUTS, NOMBRES, TRANCHES, type IdReglage } from '../../src/gen/registre';
 import { kitDe, passerEnCouches } from '../../src/interface/ecrans/batterie/fut';
 import { choixDEcoute, frappesEcoutees, nomsDesEcoutes } from '../../src/interface/ecrans/modulation/ecoute';
 import { cibleDe } from '../../src/interface/ecrans/pas/verrous';
@@ -311,14 +311,14 @@ describe('un morceau à un seul kit ne change pas', () => {
     jeu.frapper(BATTERIE, 3, 80);
     expect(partis).toEqual([{ type: 'frappe', fut: 3, velocite: 80 }]);
     expect([nomsDesEcoutes(MORCEAU), choixDEcoute(MORCEAU, 5)]).toEqual([undefined, {}]);
-    expect(SONS_FEUILLE.titre(BATTERIE, 'Batterie', true)).toBe('Un kit pour la Batterie');
-    expect(SONS_COMPLET.pour(BATTERIE, 'Néon')).toBe('pour la Batterie, à la place de Néon');
+    expect(SONS_FEUILLE.titre(BATTERIE, TRANCHES[BATTERIE]?.nom, true)).toBe('A kit for Drums');
+    expect(SONS_COMPLET.pour(BATTERIE, 'Néon')).toBe('for Drums, instead of Néon');
   });
 
   it('un kit de plus se dit par le nom de sa piste, même à la tranche d’un instrument', () => {
-    expect(SONS_FEUILLE.titre(ARPEGE, 'Batterie 2', true)).toBe('Un kit pour « Batterie 2 »');
-    expect(SONS_FEUILLE.titre(ARPEGE, 'Arpège', true)).toBe('Un kit pour « Arpège »');
-    expect(SONS_COMPLET.pour(9, 'Néon', 'Batterie 2')).toBe('pour « Batterie 2 », à la place de Néon');
+    expect(SONS_FEUILLE.titre(ARPEGE, 'Batterie 2', true)).toBe('A kit for “Batterie 2”');
+    expect(SONS_FEUILLE.titre(ARPEGE, 'Arpège', true)).toBe('A kit for “Arpège”');
+    expect(SONS_COMPLET.pour(9, 'Néon', 'Batterie 2')).toBe('for “Batterie 2”, instead of Néon');
     expect(nomDuSon(faire(MORCEAU, DE_PLUS), 9)).toBe('Kit neuf');
   });
 

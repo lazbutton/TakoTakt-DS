@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { FINE } from '../../src/gen/registre';
 import { CLAVIERS } from '../../src/interface/textes/claviers';
+import { REGLAGES as T } from '../../src/interface/textes/reglages';
 import { attendreLaFin, lancerApp, type Lancee } from './lancer';
 
 let app: Lancee;
@@ -34,7 +35,7 @@ const montre = (bout: string): Promise<unknown> =>
 const choisir = (groupe: string, nom: string): Promise<unknown> =>
   app.page(`[...document.querySelectorAll('[data-feuille] [aria-label=${s(groupe)}] [role=radio]')]
     .find((b) => b.innerText.trim().split('\\n')[0] === ${s(nom)}).click()`);
-const page = (nom: string): Promise<unknown> => choisir('Réglages', nom);
+const page = (nom: string): Promise<unknown> => choisir(T.titre, nom);
 const photo = (nom: string): Promise<unknown> =>
   app.demander({ faire: 'capture', chemin: join(app.dossier, `${nom}.png`) });
 /** La lecture avance : la position n'est plus celle-là. */
@@ -51,7 +52,7 @@ describe('les réglages', () => {
     await app.demander({ faire: 'menu', id: 'reglages' });
     await montre(`Sans son · 48${FINE}kHz`);
     const t = await texte();
-    for (const bout of ['Celle du système', 'Sans son', `44,1${FINE}kHz`, `96${FINE}kHz`, '1024']) {
+    for (const bout of [T.son.systeme, 'Sans son', `44.1${FINE}kHz`, `96${FINE}kHz`, '1024']) {
       expect(t).toContain(bout);
     }
     await photo('son');
@@ -69,11 +70,11 @@ describe('les réglages', () => {
 
   it('gardent la sortie choisie', async () => {
     await app.demander({ faire: 'menu', id: 'reglages' });
-    await montre('En ce moment');
-    await choisir('Sortie', 'Sans son');
-    await choisir('Fréquence', `96${FINE}kHz`);
-    await choisir('Taille du bloc', '256');
-    await montre(`Sans son · 96${FINE}kHz · 256 échantillons`);
+    await montre(T.son.enCours('', '', '').split(':')[0] ?? '');
+    await choisir(T.son.sortie, 'Sans son');
+    await choisir(T.son.frequence, `96${FINE}kHz`);
+    await choisir(T.son.bloc, '256');
+    await montre(`Sans son · 96${FINE}kHz · ${T.son.echantillons(256)}`);
     expect(await app.page(`JSON.parse(localStorage.getItem('atelier.sortie'))`)).toEqual({
       id: 'muette',
       nom: 'Sans son',
@@ -84,17 +85,17 @@ describe('les réglages', () => {
   });
 
   it('les autres pages : claviers (aucun n’est branché), raccourcis, À propos avec les licences', async () => {
-    await page('Claviers');
+    await page(T.onglets[1]);
     await montre(CLAVIERS.page.aucun);
     await montre(CLAVIERS.page.nullePart);
     await photo('claviers');
-    await page('Raccourcis');
+    await page(T.onglets[2]);
     await montre('⇧⌘S');
     await photo('raccourcis');
-    await page('À propos');
-    await montre('Version de travail');
+    await page(T.onglets[3]);
+    await montre(T.apropos.travail);
     const t = await texte();
-    for (const bout of ['Moteur ', 'Electron', 'Svelte', 'OFL-1.1']) expect(t).toContain(bout);
+    for (const bout of [T.apropos.moteur(''), 'Electron', 'Svelte', 'OFL-1.1']) expect(t).toContain(bout);
     expect(t).not.toContain('vite');
     await photo('apropos');
   });

@@ -2,50 +2,49 @@
 // listes seuls : le processus principal les lit aussi, pour ne prendre que ces formats-là.
 import { FINE } from '../../gen/registre';
 
-/** Les nombres en toutes lettres, au féminin comme au masculin (« les huit scènes », « sept fichiers »). */
-const LETTRES = ['aucun', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'] as const;
+/** Les nombres en toutes lettres (« all eight scenes », « seven files »). */
+const LETTRES = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'] as const;
 const enLettres = (n: number): string => LETTRES[n] ?? String(n);
 
 export const EXPORTER = {
-  titre: 'Exporter',
-  fermer: 'Fermer',
-  annuler: 'Annuler',
-  exporter: 'Exporter',
-  changer: 'Changer',
+  titre: 'Export',
+  fermer: 'Close',
+  annuler: 'Cancel',
+  exporter: 'Export',
+  changer: 'Change',
   /** Ce qu'on fait sortir : le groupe des trois choix. */
-  quoi: 'Ce qu’on exporte',
+  quoi: 'What to export',
   choix: {
     morceau: {
-      titre: 'Le morceau entier',
-      dit: (scenes: number) => (scenes > 1 ? `les ${enLettres(scenes)} scènes, dans l’ordre` : 'sa seule scène'),
+      titre: 'The whole song',
+      dit: (scenes: number) => (scenes > 1 ? `all ${enLettres(scenes)} scenes, in order` : 'its only scene'),
     },
-    boucle: { titre: 'La boucle', dit: 'les quatre mesures, toutes pistes' },
+    boucle: { titre: 'The loop', dit: 'the four bars, all tracks' },
     pistes: {
-      titre: 'Les pistes, une par fichier',
+      titre: 'Tracks, one per file',
       dit: (fichiers: number) =>
         fichiers === 0
-          ? 'rien ne joue : aucun fichier'
-          : `${enLettres(fichiers)} fichier${fichiers > 1 ? 's' : ''}, pour un autre logiciel`,
+          ? 'nothing plays: no file'
+          : `${enLettres(fichiers)} file${fichiers > 1 ? 's' : ''}, for another program`,
     },
   },
-  /** « 7,7 s », « 2 min 19 » : sous la minute au dixième, au-delà en secondes entières ; toujours tronqué, comme à
+  /** « 7.7 s », « 2 min 19 » : sous la minute au dixième, au-delà en secondes entières ; toujours tronqué, comme à
    * Jouer. */
   duree: (secondes: number) => {
-    if (secondes < 60) return `${(Math.floor(secondes * 10 + 1e-6) / 10).toFixed(1).replace('.', ',')}${FINE}s`;
+    if (secondes < 60) return `${(Math.floor(secondes * 10 + 1e-6) / 10).toFixed(1)}${FINE}s`;
     const [m, r] = [Math.floor(secondes / 60), Math.floor(secondes % 60)];
     return `${m} min ${String(r).padStart(2, '0')}`;
   },
   /** Les fichiers des pistes sont écrits, mais n'ont pas pu prendre leur nom. */
-  pasRanges: (ou: string, pourquoi: string) =>
-    `les fichiers n’ont pas pu prendre leur nom, ils sont dans ${ou} : ${pourquoi}`,
+  pasRanges: (ou: string, pourquoi: string) => `the files could not be renamed, they are in ${ou}: ${pourquoi}`,
   /** Autant de fichiers de cette durée. */
   fois: (fichiers: number, duree: string) => `${fichiers} × ${duree}`,
-  fichier: 'Fichier',
-  format: 'Le format des fichiers',
-  frequence: 'La fréquence des fichiers',
-  dans: 'Dans',
+  fichier: 'File',
+  format: 'File format',
+  frequence: 'Sample rate',
+  dans: 'In',
   /** Ce qu'on ajoute au nom du projet pour le fichier de la boucle. */
-  nomDeLaBoucle: (nom: string) => `${nom}, la boucle`,
+  nomDeLaBoucle: (nom: string) => `${nom}, loop`,
   /**
    * Les formats qu'écrit le moteur (le champ « format » de ses messages), dans l'ordre de l'écran ; le processus
    * principal n'en prend pas d'autre (principal/canaux.ts). « pourLesPistes » : la planche ne montre que les deux
@@ -58,15 +57,15 @@ export const EXPORTER = {
   ],
   frequences: [
     { hz: 48_000, nom: '48 kHz' },
-    { hz: 44_100, nom: '44,1 kHz' },
+    { hz: 44_100, nom: '44.1 kHz' },
   ],
-  /** Les dossiers que macOS montre en français. */
+  /** Les dossiers que macOS montre sous un nom à lui. */
   dossiers: {
-    Music: 'Musique',
-    Desktop: 'Bureau',
-    Downloads: 'Téléchargements',
-    Movies: 'Vidéos',
-    Pictures: 'Images',
+    Music: 'Music',
+    Desktop: 'Desktop',
+    Downloads: 'Downloads',
+    Movies: 'Movies',
+    Pictures: 'Pictures',
   } as Readonly<Record<string, string>>,
   /** Entre deux dossiers ; et ce qui tient la place de ceux qu'on tait. */
   puis: ' › ',

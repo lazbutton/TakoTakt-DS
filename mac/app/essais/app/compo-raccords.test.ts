@@ -39,7 +39,7 @@ describe('l’export piste par piste, à huit pistes', () => {
         `[...document.querySelectorAll('${FEUILLE} button')].find((b) => b.innerText.trim() === ${s(texte)}).click()`,
       );
     await dans('WAV 32 bits');
-    await dans('44,1 kHz');
+    await dans('44.1 kHz');
     const annonces = fichiersDesPistes(p);
     expect(annonces).toHaveLength(10);
     expect(await c.app.page<string>(`document.querySelector('${FEUILLE}').innerText`)).toContain('10 × ');

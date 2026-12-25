@@ -148,7 +148,7 @@ describe('le paquet', () => {
     expect(Object.keys(p).filter((k) => k.endsWith('UsageDescription'))).toEqual([
       'NSRemovableVolumesUsageDescription',
     ]);
-    expect(p['NSRemovableVolumesUsageDescription']).toContain('carte de la DS');
+    expect(p['NSRemovableVolumesUsageDescription']).toContain('DS card');
     expect(p['NSAppTransportSecurity']).toBeUndefined();
     const types = p['CFBundleDocumentTypes'] as { CFBundleTypeExtensions: string[]; CFBundleTypeRole: string }[];
     expect(types.map((t) => [t.CFBundleTypeExtensions[0], t.CFBundleTypeRole])).toEqual([

@@ -175,10 +175,10 @@ const estObjet = (v: unknown): v is Objet => typeof v === 'object' && v !== null
 function mettre(racine: unknown, chemin: Chemin, valeur: unknown): unknown {
   const [cle, ...suite] = chemin;
   if (cle === undefined) return valeur;
-  exiger(estObjet(racine), 'ce chemin ne mène nulle part');
+  exiger(estObjet(racine), 'this path leads nowhere');
   if (Array.isArray(racine)) {
     const l = racine as readonly unknown[];
-    exiger(typeof cle === 'number' && cle < l.length, 'ce chemin sort d’une liste');
+    exiger(typeof cle === 'number' && cle < l.length, 'this path leaves a list');
     const x = mettre(l[cle], suite, valeur);
     // Rien, dans une liste : une piste qui s'en va, et laisse un trou. slice garde les autres trous, with les comblerait.
     if (x === undefined) return avecPiste(l as readonly Piste[], cle, null);
@@ -223,7 +223,7 @@ function valeurReglee(id: IdReglage, v: number): number {
 function propres(v: Reglages): Reglages {
   const paires = Object.entries(v).filter(([id, x]) => {
     const r = reglageNomme(id);
-    exiger(r === undefined || (typeof x === 'number' && Number.isFinite(x)), `${id} : un nombre fini est attendu`);
+    exiger(r === undefined || (typeof x === 'number' && Number.isFinite(x)), `${id}: a finite number is expected`);
     return r === undefined || r.retire || x !== r.defaut;
   });
   return paires.length === 0 ? VIDE : Object.fromEntries(paires);
@@ -233,7 +233,7 @@ function pasPropre(p: Pas): Pas {
   for (const [cle, x] of Object.entries(p.verrous)) {
     exiger(
       reglageNomme(lireCible(cle).id) === undefined || (typeof x === 'number' && Number.isFinite(x)),
-      `${cle} : un nombre fini est attendu`,
+      `${cle}: a finite number is expected`,
     );
   }
   return { ...p, reglages: propres(p.reglages) };
@@ -323,21 +323,21 @@ function changerSuite(p: Projet, s: Suite, liste: readonly unknown[], n: number)
 
 function inserer(p: Projet, s: Suite, rang: number, x: Reglages | Nomme): Projet {
   const n = nombreDe(p, s);
-  exiger(n < s.max, `${s.max} ${s.cle} au plus`);
-  exiger(entre(rang, 0, n), `${s.cle} : pas de place ${rang}`);
+  exiger(n < s.max, `${s.max} ${s.cle} at most`);
+  exiger(entre(rang, 0, n), `${s.cle}: no slot ${rang}`);
   return changerSuite(p, s, p.morceau[s.cle].toSpliced(rang, 0, x as never).slice(0, s.max), n + 1);
 }
 
 function retirer(p: Projet, s: Suite, rang: number): Projet {
   const n = nombreDe(p, s);
-  exiger(n > 1, `${s.cle} : il en reste toujours un`);
-  exiger(entre(rang, 0, n - 1), `${s.cle} : pas de place ${rang}`);
+  exiger(n > 1, `${s.cle}: one always stays`);
+  exiger(entre(rang, 0, n - 1), `${s.cle}: no slot ${rang}`);
   return changerSuite(p, s, [...p.morceau[s.cle].toSpliced(rang, 1), s.vide], n - 1);
 }
 
 function deplacerDans(p: Projet, s: Suite, de: number, vers: number): Projet {
   const n = nombreDe(p, s);
-  exiger(entre(de, 0, n - 1) && entre(vers, 0, n - 1), `${s.cle} : de ${de} à ${vers} ?`);
+  exiger(entre(de, 0, n - 1) && entre(vers, 0, n - 1), `${s.cle}: from ${de} to ${vers}?`);
   return changer(p, ['morceau', s.cle], deplacer<unknown>(p.morceau[s.cle], de, vers));
 }
 
@@ -345,22 +345,22 @@ function deplacerDans(p: Projet, s: Suite, de: number, vers: number): Projet {
 
 function regler(p: Projet, a: Adresse, valeur: number | null): Projet {
   const r = reglageNomme(a.id);
-  exiger(r !== undefined && !r.retire, `${a.id} : réglage inconnu ou retiré`);
+  exiger(r !== undefined && !r.retire, `${a.id}: unknown or removed parameter`);
   exiger(
     aSaPlace(r, a.tranche, a.rang, aUnKit(p, a.tranche)) &&
       (a.tranche === TRANCHE_MORCEAU || busDe(p, a.tranche) !== undefined),
-    `${a.id} : rien à la tranche ${a.tranche}, rang ${a.rang}`,
+    `${a.id}: nothing on channel ${a.tranche}, slot ${a.rang}`,
   );
   // Son son et ses pas n'iraient plus : on la retire, et on en ajoute une autre.
-  exiger(a.id !== 'piste.sorte', 'la sorte d’une piste se choisit quand elle arrive');
+  exiger(a.id !== 'piste.sorte', 'a track’s type is chosen when it is added');
   if (r.portee === 'fil')
-    exiger((p.pistes[a.tranche]?.son.fils[a.rang] ?? null) !== null, `pas de fil à la place ${a.rang}`);
+    exiger((p.pistes[a.tranche]?.son.fils[a.rang] ?? null) !== null, `no route in slot ${a.rang}`);
   if (r.portee === 'effet') {
     const sorte = busDe(p, a.tranche)?.effets[a.rang]?.sorte;
-    exiger(sorte !== undefined, `pas d’effet à l’emplacement ${a.rang}`);
-    exiger(r.module === 'emplacement' || r.module === sorte, `${a.id} : l’effet de cet emplacement est « ${sorte} »`);
+    exiger(sorte !== undefined, `no effect in slot ${a.rang}`);
+    exiger(r.module === 'emplacement' || r.module === sorte, `${a.id}: the effect in this slot is “${sorte}”`);
   }
-  exiger(valeur === null || !Number.isNaN(valeur), `${a.id} : un nombre est attendu`);
+  exiger(valeur === null || !Number.isNaN(valeur), `${a.id}: a number is expected`);
   let v = valeur === null ? r.defaut : borner(r, valeurReglee(a.id, valeur));
   if (v === 0) v = 0; // jamais −0
   // Une piste que la DS n'a pas ne quitte pas l'Atelier.
@@ -370,13 +370,13 @@ function regler(p: Projet, a: Adresse, valeur: number | null): Projet {
 
 function verrouiller(p: Projet, tranche: number, pas: number, cible: string, valeur: number | null): Projet {
   const kit = aUnKit(p, tranche);
-  exiger(aUnePiste(p, tranche) && entre(pas, 0, nbPas(kit) - 1), `pas de pas ${pas} à la tranche ${tranche}`);
+  exiger(aUnePiste(p, tranche) && entre(pas, 0, nbPas(kit) - 1), `no step ${pas} on channel ${tranche}`);
   const c = lireCible(cible);
   const chemin = [...cheminPas(tranche, pas, kit), 'verrous', ecrireCible(c.id, c.rang)];
   if (valeur === null) return noeudDe(p, chemin) === undefined ? p : changer(p, chemin, undefined);
   const v = reglageVise(cible, tranche, 'verrou', kit);
-  exiger(v !== null, `${cible} : ne se verrouille pas ici`);
-  exiger(!Number.isNaN(valeur), `${cible} : un nombre est attendu`);
+  exiger(v !== null, `${cible}: can’t be locked here`);
+  exiger(!Number.isNaN(valeur), `${cible}: a number is expected`);
   const x = borner(v.r, valeur);
   return changer(p, chemin, x === 0 ? 0 : x);
 }
@@ -385,18 +385,18 @@ function poserPas(p: Projet, tranche: number, rang: number, pas: readonly Pas[])
   const kit = aUnKit(p, tranche);
   exiger(
     aUnePiste(p, tranche) && entre(rang, 0, nbPas(kit)) && rang + pas.length <= nbPas(kit),
-    `${pas.length} pas ne tiennent pas au rang ${rang} de la tranche ${tranche}`,
+    `${pas.length} steps don’t fit at position ${rang} of channel ${tranche}`,
   );
   return pas.reduce((q, x, i) => changer(q, cheminPas(tranche, rang + i, kit), pasPropre(x)), p);
 }
 
 function poserEffet(p: Projet, tranche: number, emplacement: number, effet: Effet | null): Projet {
   const bus = busDe(p, tranche);
-  exiger(bus !== undefined && entre(emplacement, 0, 7), `pas d’emplacement ${emplacement} à la tranche ${tranche}`);
+  exiger(bus !== undefined && entre(emplacement, 0, 7), `no slot ${emplacement} on channel ${tranche}`);
   if (effet !== null) {
     exiger(
       MODULES.some((m) => m.famille !== null && m.module === effet.sorte),
-      `effet inconnu : ${effet.sorte}`,
+      `unknown effect: ${effet.sorte}`,
     );
   }
   const net = effet === null ? null : { ...effet, reglages: propres(effet.reglages) };
@@ -407,7 +407,7 @@ function poserEffet(p: Projet, tranche: number, emplacement: number, effet: Effe
 
 function deplacerEffet(p: Projet, tranche: number, de: number, vers: number): Projet {
   const bus = busDe(p, tranche);
-  exiger(bus !== undefined && entre(de, 0, 7) && entre(vers, 0, 7), `effet : de ${de} à ${vers} ?`);
+  exiger(bus !== undefined && entre(de, 0, 7) && entre(vers, 0, 7), `effect: from ${de} to ${vers}?`);
   const q = changer(p, [...cheminTranche(tranche), 'effets'], deplacer(bus.effets, de, vers));
   return changerCibles(q, tranche, (c) => {
     const e = emplacementVise(c, bus.effets);
@@ -416,19 +416,22 @@ function deplacerEffet(p: Projet, tranche: number, de: number, vers: number): Pr
 }
 
 function poserFil(p: Projet, tranche: number, rang: number, fil: Fil | null): Projet {
-  exiger(aUnePiste(p, tranche) && entre(rang, 0, NOMBRES.fils - 1), `pas de fil ${rang} à la tranche ${tranche}`);
+  exiger(aUnePiste(p, tranche) && entre(rang, 0, NOMBRES.fils - 1), `no route ${rang} on channel ${tranche}`);
   if (fil !== null) {
     exiger(
       SOURCES.some((s) => s.id === fil.source),
-      `source inconnue : ${fil.source}`,
+      `unknown source: ${fil.source}`,
     );
-    exiger(reglageVise(fil.cible, tranche, 'fil', aUnKit(p, tranche)) !== null, `${fil.cible} : ne se module pas ici`);
+    exiger(
+      reglageVise(fil.cible, tranche, 'fil', aUnKit(p, tranche)) !== null,
+      `${fil.cible}: can’t be modulated here`,
+    );
   }
   return changer(p, ['pistes', tranche, 'son', 'fils', rang], fil && filPropre(fil));
 }
 
 function dessiner(p: Projet, tranche: number, lfo: IdLfo, points: readonly PointDessin[]): Projet {
-  exiger(aUnePiste(p, tranche) && !aUnKit(p, tranche) && LFOS.includes(lfo), `pas de ${lfo} à la tranche ${tranche}`);
+  exiger(aUnePiste(p, tranche) && !aUnKit(p, tranche) && LFOS.includes(lfo), `no ${lfo} on channel ${tranche}`);
   const faute = fauteDuDessin(points as unknown as Json);
   exiger(faute === null, faute ?? '');
   return changer(p, ['pistes', tranche, 'son', 'dessins', lfo], points.length === 0 ? undefined : points);
@@ -436,9 +439,9 @@ function dessiner(p: Projet, tranche: number, lfo: IdLfo, points: readonly Point
 
 function poserSon(p: Projet, tranche: number, son: Son, futs: readonly Reglages[] | undefined): Projet {
   const piste = p.pistes[tranche];
-  exiger(piste !== undefined, `pas de son à la tranche ${tranche}`);
-  exiger(son.fils.length === NOMBRES.fils && son.macros.length === NOMBRES.macros, 'un son entier est attendu');
-  exiger(futs === undefined || aUnKit(p, tranche), 'seul un kit a des fûts');
+  exiger(piste !== undefined, `no sound on channel ${tranche}`);
+  exiger(son.fils.length === NOMBRES.fils && son.macros.length === NOMBRES.macros, 'a whole sound is expected');
+  exiger(futs === undefined || aUnKit(p, tranche), 'only a kit has drums');
   const net: Son = {
     ...son,
     nom: nomPropre(son.nom),
@@ -474,7 +477,7 @@ export function chargerSon(
 ): Extract<Operation, { op: 'ensemble' }> {
   const kit = tranche === BATTERIE || aUnKit(p, tranche);
   if (kit !== (s.futs !== null)) {
-    throw new ErreurOperation(kit ? 'un kit attend un son de kit' : 'une piste attend un instrument');
+    throw new ErreurOperation(kit ? 'a kit takes a kit sound' : 'a track takes an instrument');
   }
   const mener = (r: IdReglage, valeur: number): Operation => ({
     op: 'regler',
@@ -537,7 +540,7 @@ function dansLesScenes(p: Projet, tranche: number, comme: number | null): Projet
 
 /** Une place de 1 à 8. */
 function exigerUnePlace(place: number): void {
-  exiger(entre(place, 1, TRANCHES_DE_PISTE.length), `il n’y a pas de place ${place}`);
+  exiger(entre(place, 1, TRANCHES_DE_PISTE.length), `there is no slot ${place}`);
 }
 
 /** Pose une piste neuve à une tranche libre, à cette place ou à la fin. Les places libres sont toutes à la fin. */
@@ -550,20 +553,20 @@ function installer(p: Projet, tranche: number, piste: Piste, place = TRANCHES_DE
 /** La piste de cette tranche ; l'appelant se trompe s'il n'y en a pas. */
 function pisteDe(p: Projet, tranche: number): Piste {
   const piste = p.pistes[tranche];
-  exiger(piste !== undefined, `pas de piste à la tranche ${tranche}`);
+  exiger(piste !== undefined, `no track on channel ${tranche}`);
   return piste;
 }
 
 function prendreTranche(p: Projet, sorte: Sorte): number {
   const tranche = tranchePour(p, sorte);
-  exiger(tranche !== null, 'il n’y a plus de piste libre');
+  exiger(tranche !== null, 'there is no free track left');
   return tranche;
 }
 
 function ajouterPiste(p: Projet, o: Extract<Operation, { op: 'ajouter_piste' }>): Projet {
   const tranche = prendreTranche(p, o.sorte);
   const neuve = pisteNeuve(o.sorte, tranche);
-  exiger(o.teinte === undefined || estUneTeinte(o.teinte), `teinte inconnue : ${o.teinte}`);
+  exiger(o.teinte === undefined || estUneTeinte(o.teinte), `unknown color: ${o.teinte}`);
   const piste: Piste = {
     ...neuve,
     nom: o.nom === undefined ? nomLibre(p, neuve.nom) : nomPropre(o.nom),
@@ -626,7 +629,7 @@ function deplacerPiste(p: Projet, tranche: number, place: number): Projet {
 
 function teinterPiste(p: Projet, tranche: number, teinte: string): Projet {
   pisteDe(p, tranche);
-  exiger(estUneTeinte(teinte), `teinte inconnue : ${teinte}`);
+  exiger(estUneTeinte(teinte), `unknown color: ${teinte}`);
   return changer(p, ['pistes', tranche, 'teinte'], teinte);
 }
 
@@ -642,13 +645,13 @@ function nommer(p: Projet, c: Nommable, brut: string): Projet {
   const nom = nomPropre(brut);
   if (c.quoi === 'projet') return changer(p, ['nom'], nom);
   if (c.quoi === 'scene') {
-    exiger(entre(c.rang, 0, NOMBRES.scenes - 1), `pas de scène ${c.rang}`);
+    exiger(entre(c.rang, 0, NOMBRES.scenes - 1), `no scene ${c.rang}`);
     return changer(p, ['morceau', 'scenes', c.rang, 'nom'], nom);
   }
-  exiger(aUnePiste(p, c.tranche), `pas de piste à la tranche ${c.tranche}`);
+  exiger(aUnePiste(p, c.tranche), `no track on channel ${c.tranche}`);
   if (c.quoi === 'piste') return changer(p, ['pistes', c.tranche, 'nom'], nom);
   if (c.quoi === 'son') return changer(p, ['pistes', c.tranche, 'son', 'nom'], nom);
-  exiger(entre(c.rang, 0, NOMBRES.macros - 1), `pas de macro ${c.rang}`);
+  exiger(entre(c.rang, 0, NOMBRES.macros - 1), `no macro ${c.rang}`);
   return changer(p, ['pistes', c.tranche, 'son', 'macros', c.rang, 'nom'], nom);
 }
 
