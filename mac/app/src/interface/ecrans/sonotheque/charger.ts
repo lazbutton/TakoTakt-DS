@@ -5,7 +5,6 @@ import {
   appliquer,
   avecLesMacros,
   chargerSon,
-  NB_VARIATIONS,
   valeurDe,
   type FichierSon,
   type Operation,
@@ -48,15 +47,21 @@ export function operationCharger(
   };
 }
 
+/** Ce qui sépare un nom du numéro de sa variation : « , variation ». */
+const AVANT_LE_NUMERO = SONOTHEQUE.varier.variationDe('', 0).slice(0, -1);
+
+/** Le numéro d'une variation, d'après son nom : 3 pour « Brume, variation 3 » ; 0 : ce n'en est pas une. La feuille en
+ * fait huit à la fois ; « Vary », sur place, va plus loin. */
+export function numeroDeVariation(nom: string): number {
+  const i = nom.lastIndexOf(AVANT_LE_NUMERO);
+  const numero = i > 0 ? nom.slice(i + AVANT_LE_NUMERO.length) : '';
+  return /^[1-9]\d{0,5}$/.test(numero) ? Number(numero) : 0;
+}
+
 /** Le nom sans son numéro de variation : « Brume » pour « Brume, variation 3 ». C'est de lui que partent les
  * variations suivantes : elles ne s'appellent pas « Brume, variation 3, variation 5 ». */
-export function nomSansVariation(nom: string): string {
-  for (let n = 1; n <= NB_VARIATIONS; n++) {
-    const fin = SONOTHEQUE.varier.variationDe('', n);
-    if (nom.length > fin.length && nom.endsWith(fin)) return nom.slice(0, -fin.length);
-  }
-  return nom;
-}
+export const nomSansVariation = (nom: string): string =>
+  numeroDeVariation(nom) === 0 ? nom : nom.slice(0, nom.lastIndexOf(AVANT_LE_NUMERO));
 
 /** Ce nom est-il celui d'une variation du son qui s'appelle « de » ? */
 export const estVariationDe = (nom: string, de: string): boolean =>

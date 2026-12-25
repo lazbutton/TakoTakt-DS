@@ -146,8 +146,8 @@ describe('les accords de la tonalité', () => {
       ['bVI', 'Gmaj7', 'G B D F#'],
       ['bVII', 'A7', 'A C# E G'],
     ]);
-    expect(nomDeLaGamme(p.gamme)).toBe('B majeur');
-    expect(nomDeLaGamme(parallele(p.gamme))).toBe('B mineur');
+    expect(nomDeLaGamme(p.gamme)).toBe('B major');
+    expect(nomDeLaGamme(parallele(p.gamme))).toBe('B minor');
   });
 
   it('le mode parallèle : le mineur d’un mode majeur, le majeur d’un mineur ; un accord des deux ne s’emprunte pas', () => {

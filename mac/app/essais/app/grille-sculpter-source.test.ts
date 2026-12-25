@@ -270,7 +270,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     const filtres = await projet();
     await choisir('filtre2.type', SCULPTER.rangee.non);
     expect(await actif('filtre2.actif')).toBe(0);
-    await choisir('filtre2.type', 'Haut');
+    await choisir('filtre2.type', 'HP');
     expect([await actif('filtre2.actif'), await actif('filtre2.type')]).toEqual([1, 2]);
     await annuler();
     await annuler();

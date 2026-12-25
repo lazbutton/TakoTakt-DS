@@ -16,7 +16,7 @@ it('relit ce que le registre écrit, pour tous les réglages', () => {
       const ecrit = ecrireEnLigne(r, v);
       const lu = lireSaisie(r, ecrit, v);
       expect(lu, `${r.id} : « ${ecrit} »`).not.toBeNull();
-      // « A–É 35 % » : l'étape se redit d'après la part arrondie, qui peut être au bord de la suivante.
+      // « A–E 35 % » : l'étape se redit d'après la part arrondie, qui peut être au bord de la suivante.
       if (r.ecriture === 'etapes') expect(lu).toBeCloseTo(v, 0);
       else expect(ecrireEnLigne(r, lu ?? NaN), r.id).toBe(ecrit);
       vus++;
@@ -51,12 +51,12 @@ describe('une grandeur', () => {
 });
 
 describe('les bouts d’une course', () => {
-  it('« Non » rend le bout où le réglage ne fait rien', () => {
-    expect(lire('echo.coupe_haut', 'non', 5200)).toBe(20_000);
-    expect(lire('bits.frequence', 'Non', 8000)).toBe(48_000);
-    expect(lire('egaliseur.coupe_bas', 'non', 90)).toBe(20);
+  it('« Off » rend le bout où le réglage ne fait rien', () => {
+    expect(lire('echo.coupe_haut', 'off', 5200)).toBe(20_000);
+    expect(lire('bits.frequence', 'Off', 8000)).toBe(48_000);
+    expect(lire('egaliseur.coupe_bas', 'off', 90)).toBe(20);
   });
-  it('depuis « Non », un petit nombre est en kHz, un grand en Hz', () => {
+  it('depuis « Off », un petit nombre est en kHz, un grand en Hz', () => {
     expect(lire('echo.coupe_haut', '12', 20_000)).toBe(12_000);
     expect(lire('echo.coupe_haut', '900', 20_000)).toBe(900);
     expect(lire('egaliseur.coupe_bas', '40', 20)).toBe(40);
@@ -69,19 +69,25 @@ describe('les autres écritures', () => {
     expect(lire('pas.note', 'bb2')).toBe(58);
     expect(lire('pas.note', 'f#-1')).toBe(18);
     expect(lire('pas.note', '61')).toBe(61);
-    expect(lire('tranche.pano', 'g12')).toBe(-12);
-    expect(lire('tranche.pano', 'D 30')).toBe(30);
+    expect(lire('tranche.pano', 'l12')).toBe(-12);
+    expect(lire('tranche.pano', 'R 30')).toBe(30);
     expect(lire('tranche.pano', 'c')).toBe(0);
     expect(lire('echo.temps_pas', '3/8')).toBe(6);
     expect(lire('echo.temps_pas', '6')).toBe(6);
     expect(lire('tranche.volume', '−∞')).toBe(-90);
-    expect(lire('osc1.unisson', 'non', 3)).toBe(1);
+    expect(lire('osc1.unisson', 'off', 3)).toBe(1);
+  });
+  it('une unité au singulier comme au pluriel', () => {
+    expect(lire('motif.longueur', '1 step')).toBe(1);
+    expect(lire('motif.longueur', '16 steps')).toBe(16);
+    expect(lire('scene.cycle', '1 bar')).toBe(1);
+    expect(lire('accord.duree', '4 beats')).toBe(4);
   });
   it('un choix par son nom, sans accent, ou par son début s’il est seul à commencer ainsi', () => {
-    expect(lire('osc1.onde', 'carre')).toBe(1);
+    expect(lire('osc1.onde', 'Squâre')).toBe(1);
     expect(lire('osc1.onde', 'si')).toBe(3);
-    expect(lire('osc1.onde', 's')).toBeNull(); // Scie ou Sinus
-    expect(lire('lfo1.synchro', 'oui')).toBe(1);
+    expect(lire('osc1.onde', 's')).toBeNull(); // Saw, Square ou Sine
+    expect(lire('lfo1.synchro', 'on')).toBe(1);
     expect(lire('filtre1.voyelle', 'O')).toBe(75);
   });
 });

@@ -133,7 +133,7 @@ describe('un geste partout, entendu et annulé', () => {
       await c.tiroir(null);
 
       // Les accords : la Basse suit le nouvel accord, et revient.
-      await c.toucher(COMPO_PISTES.choisir('Basse'));
+      await c.toucher(COMPO_PISTES.choisir('Bass'));
       const avant = await hauteurDeLaBasse(c, 'la Basse', 'h >= 0');
       await c.cliquer(zone('grille', '.accords button'));
       await c.attendre('le tiroir des accords', `${q('section[data-tiroir="accords"]')} !== null`);

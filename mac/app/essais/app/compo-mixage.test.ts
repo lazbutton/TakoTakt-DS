@@ -301,7 +301,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     // Le dernier, caché : on le retire par le menu de « +2 », et une annulation le rend.
     await geste('retirer un effet caché', async () => {
       await cliquer(plus);
-      await choisir('Largeur');
+      await choisir('Width');
       await choisir(MIXER.chaine.retirer);
       expect(await effets()).toBe(6);
     });
@@ -602,7 +602,7 @@ describe('avec le vrai moteur', () => {
     for (const t of [BASSE, ECHO, GENERAL]) {
       const avant = await crete(p, t);
       await clic(p, ajouter(TIROIR, t));
-      const ligne = `[...document.querySelectorAll('[role=option]')].find((o) => o.innerText.trim() === 'Distorsion')`;
+      const ligne = `[...document.querySelectorAll('[role=option]')].find((o) => o.innerText.trim() === 'Distortion')`;
       await p.attendre('la distorsion', `${ligne} !== undefined`);
       await p.app.page(`${ligne}.click()`);
       const apres = await crete(p, t);

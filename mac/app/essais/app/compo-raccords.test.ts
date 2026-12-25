@@ -73,8 +73,8 @@ describe('l’export piste par piste, à huit pistes', () => {
       ['6 Acide', '9 Piste 6'],
       ['7 Nappe air haute', '10 Piste 7'],
       ['8 Accords', '11 Piste 8'],
-      ['9 Écho', '6 Écho'],
-      ['10 Réverbe', '7 Réverbe'],
+      ['9 Echo', '6 Écho'],
+      ['10 Reverb', '7 Réverbe'],
     ] as const) {
       expect(lu(dossier, annonce).equals(lu(reference, duMoteur)), annonce).toBe(true);
     }

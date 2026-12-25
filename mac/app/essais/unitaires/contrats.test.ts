@@ -76,7 +76,7 @@ describe('le registre', () => {
   it('a ses 25 effets, de huit cases chacun', () => {
     const effets = MODULES.filter((m) => m.famille !== null);
     expect(effets.length).toBe(25);
-    expect(new Set(effets.map((m) => m.famille))).toEqual(new Set(['Couleur', 'Mouvement', 'Espace', 'Dynamique']));
+    expect(new Set(effets.map((m) => m.famille))).toEqual(new Set(['Color', 'Motion', 'Space', 'Dynamics']));
     for (const m of effets) {
       expect(m.facade.length, m.module).toBe(8);
       expect(m.reglages, m.module).toContain('melange');
@@ -137,8 +137,8 @@ describe('les vecteurs de valeurs', () => {
     expect(Math.abs(deNorme(r, v.norme) - v.retour)).toBeLessThanOrEqual(1e-9 * (1 + Math.abs(v.retour)));
   });
   it('s’écrivent sur une ligne avec une espace fine', () => {
-    expect(ecrireEnLigne(reglage('filtre1.coupure'), 3300)).toBe('3,3\u202fkHz');
-    expect(ecrireEnLigne(reglage('osc1.onde'), 3)).toBe('Sinus');
+    expect(ecrireEnLigne(reglage('filtre1.coupure'), 3300)).toBe('3.3\u202fkHz');
+    expect(ecrireEnLigne(reglage('osc1.onde'), 3)).toBe('Sine');
   });
 });
 

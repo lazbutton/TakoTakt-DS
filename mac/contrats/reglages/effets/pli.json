@@ -4,19 +4,19 @@
   "modules": [
     {
       "module": "pli",
-      "nom": "Pli",
+      "nom": "Fold",
       "portee": "effet",
       "code": 66,
-      "famille": "Couleur",
+      "famille": "Color",
       "reglages": [
         {"n": 0, "id": "gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": 0, "max": 36, "defaut": 6, "signe": true, "se_module": true, "se_verrouille": true},
-        {"n": 1, "id": "etages", "nom": "Étages", "genre": "entier", "min": 1, "max": 6, "defaut": 2},
-        {"n": 2, "id": "symetrie", "nom": "Symétrie", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
-        {"n": 3, "id": "biais", "nom": "Biais", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "aigus", "nom": "Aigus", "genre": "continu", "unite": "dB", "min": -18, "max": 18, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
-        {"n": 5, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
-        {"n": 6, "id": "qualite", "nom": "Qualité", "genre": "choix", "choix": ["×1", "×2", "×4", "×8"], "defaut": 2},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+        {"n": 1, "id": "etages", "nom": "Stages", "genre": "entier", "min": 1, "max": 6, "defaut": 2},
+        {"n": 2, "id": "symetrie", "nom": "Symmetry", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "biais", "nom": "Bias", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "aigus", "nom": "Highs", "genre": "continu", "unite": "dB", "min": -18, "max": 18, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 5, "id": "sortie", "nom": "Output", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 6, "id": "qualite", "nom": "Quality", "genre": "choix", "choix": ["×1", "×2", "×4", "×8"], "defaut": 2},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
       ]
     }
   ]

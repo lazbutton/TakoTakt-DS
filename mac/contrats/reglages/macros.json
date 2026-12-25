@@ -8,7 +8,7 @@
       "portee": "macro",
       "code": 42,
       "reglages": [
-        {"n": 0, "id": "valeur", "nom": "Valeur", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_verrouille": true}
+        {"n": 0, "id": "valeur", "nom": "Value", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_verrouille": true}
       ]
     }
   ]

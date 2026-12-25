@@ -4,23 +4,23 @@
   "modules": [
     {
       "module": "enveloppe",
-      "nom": "Enveloppe",
+      "nom": "Envelope",
       "portee": "son",
       "instances": [
-        {"prefixe": "env_ampli", "code": 28, "nom": "Ampli"},
-        {"prefixe": "env_filtre", "code": 29, "nom": "Filtre"},
+        {"prefixe": "env_ampli", "code": 28, "nom": "Amp"},
+        {"prefixe": "env_filtre", "code": 29, "nom": "Filter"},
         {"prefixe": "env_mod", "code": 30, "nom": "Mod"}
       ],
       "reglages": [
-        {"n": 0, "id": "delai", "nom": "Délai", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
-        {"n": 1, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 2, "courbe": "exp", "plancher": 1, "ecriture": "duree", "ds": "P_AA, P_FA", "se_verrouille": true},
-        {"n": 2, "id": "palier", "nom": "Palier", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
-        {"n": 3, "id": "declin", "nom": "Déclin", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 200, "courbe": "exp", "plancher": 1, "ecriture": "duree", "ds": "P_AD, P_FD", "se_verrouille": true},
-        {"n": 4, "id": "maintien", "nom": "Maint.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Maintien", "ds": "P_AS, P_FS", "defauts": {"env_filtre": 0, "env_mod": 0}, "se_verrouille": true},
-        {"n": 5, "id": "relache", "nom": "Relâche", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 100, "courbe": "exp", "plancher": 1, "ecriture": "duree", "ds": "P_AR, P_FR", "se_verrouille": true},
-        {"n": 6, "id": "courbe", "nom": "Courbe", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Courbe du déclin et de la relâche", "se_verrouille": true, "note": "0 : exponentielles, −60 dB à la durée réglée (la DS). +100 : droites. −100 : deux fois plus creusées."},
-        {"n": 7, "id": "boucle", "nom": "Boucle", "genre": "bascule", "defaut": 0, "note": "Tant que la note est tenue : attaque, palier, déclin, et de nouveau l’attaque, depuis le maintien."},
-        {"n": 8, "id": "courbe_attaque", "nom": "C. att.", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Courbe de l’attaque", "se_verrouille": true, "note": "0 : droite (la DS). Au-dessus : bombée, elle monte vite puis se pose. Au-dessous : creusée, elle part lentement."}
+        {"n": 0, "id": "delai", "nom": "Delay", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 1, "id": "attaque", "nom": "Attack", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 2, "courbe": "exp", "plancher": 1, "ecriture": "duree", "ds": "P_AA, P_FA", "se_verrouille": true},
+        {"n": 2, "id": "palier", "nom": "Hold", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 3, "id": "declin", "nom": "Decay", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 200, "courbe": "exp", "plancher": 1, "ecriture": "duree", "ds": "P_AD, P_FD", "se_verrouille": true},
+        {"n": 4, "id": "maintien", "nom": "Sustain", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Sustain", "ds": "P_AS, P_FS", "defauts": {"env_filtre": 0, "env_mod": 0}, "se_verrouille": true},
+        {"n": 5, "id": "relache", "nom": "Release", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 100, "courbe": "exp", "plancher": 1, "ecriture": "duree", "ds": "P_AR, P_FR", "se_verrouille": true},
+        {"n": 6, "id": "courbe", "nom": "Curve", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Decay and release curve", "se_verrouille": true, "note": "0: exponential, −60 dB at the set time (the DS). +100: straight lines. −100: curved twice as much."},
+        {"n": 7, "id": "boucle", "nom": "Loop", "genre": "bascule", "defaut": 0, "note": "While the note is held: attack, hold, decay, then attack again, from the sustain level."},
+        {"n": 8, "id": "courbe_attaque", "nom": "Atk curve", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Attack curve", "se_verrouille": true, "note": "0: straight (the DS). Above: bulging, it rises fast then settles. Below: hollow, it starts slowly."}
       ]
     }
   ]

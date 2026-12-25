@@ -51,8 +51,8 @@ describe('la page Mouvement', () => {
 
   it('nomme court ce qu’on fait bouger', () => {
     expect(cibleCourte('osc1.fin')).toBe(MOUVEMENT.fils.cibles['osc1.fin']);
-    expect(cibleCourte('filtre1.coupure')).toBe('Coupure 1');
-    expect(cibleCourte('tranche.pano')).toBe('Pano');
+    expect(cibleCourte('filtre1.coupure')).toBe('Cutoff 1');
+    expect(cibleCourte('tranche.pano')).toBe('Pan');
   });
 
   it('dessine la barre d’un fil depuis le milieu', () => {

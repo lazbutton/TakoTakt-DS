@@ -296,7 +296,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await choisir('filtre2.type', T.rangee.non);
     expect(await actif('filtre2.actif')).toBe(0);
     expect(await lire(`${q('[data-reglage="filtre2.type"] .valeur')}.innerText`)).toBe(T.rangee.non);
-    await choisir('filtre2.type', 'Haut');
+    await choisir('filtre2.type', 'HP');
     expect([await actif('filtre2.actif'), await actif('filtre2.type')]).toEqual([1, 2]);
     await annuler();
     expect(await actif('filtre2.actif')).toBe(0);
@@ -426,7 +426,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     const lie = await projet();
     await glisser(`.rangee [data-source="env_ampli"]`, reglages('filtre1.reso'));
     expect(await projet()).toEqual(lie);
-    expect(await lire(`document.body.innerText.includes(${s(T.bouge.deja('Env. ampli', 'Réso'))})`)).toBe(true);
+    expect(await lire(`document.body.innerText.includes(${s(T.bouge.deja('Amp env', 'Reso'))})`)).toBe(true);
   });
 
   it('« Lier » : une source prise d’un clic, puis le réglage touché ; Échap renonce', async () => {
@@ -449,7 +449,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await cliquer(reglages('filtre2.melange'));
     expect(await fils()).toContain('macro5 filtre2.melange');
     // La macro le dit aussitôt.
-    expect(await lire(`document.querySelectorAll('.macro .vers')[4].innerText.trim()`)).toBe('Mél.');
+    expect(await lire(`document.querySelectorAll('.macro .vers')[4].innerText.trim()`)).toBe('Mix');
     await annuler();
     expect(await projet()).toEqual(depart);
     // Tout au clavier : la source, puis Entrée sur le réglage.
@@ -478,7 +478,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await quantite()).toBeCloseTo(38 - 30, 0);
     await annuler();
     expect(await projet()).toEqual(depart);
-    await cliquer(`[data-fil="0"] ${nomme(T.bouge.retirer('LFO 1', 'Coupure'))}`);
+    await cliquer(`[data-fil="0"] ${nomme(T.bouge.retirer('LFO 1', 'Cutoff'))}`);
     expect(await fils()).not.toContain('lfo1 filtre1.coupure');
     await annuler();
     expect(await projet()).toEqual(depart);
@@ -524,7 +524,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     const boutons = await lire<string[]>(
       `[...document.querySelectorAll(${s(`${nomme(T.fil.kit)} button`)})].map((b) => b.getAttribute('aria-label'))`,
     );
-    expect(boutons).toEqual([T.fil.leKit, 'Kick', 'Caisse', 'Charley', 'Ouvert', 'Clap', 'Tom', 'Perc', 'Ride']);
+    expect(boutons).toEqual([T.fil.leKit, 'Kick', 'Snare', 'Hat', 'Open', 'Clap', 'Tom', 'Perc', 'Ride']);
     const depart = await projet();
     const DU_KIT = [
       ...['tranche.volume', 'tranche.pano', 'tranche.envoi_echo', 'tranche.envoi_reverbe', 'tranche.largeur'].map(
@@ -545,7 +545,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       await annuler();
       expect(await projet(), `${id} ${rang}, annulé`).toEqual(depart);
     }
-    await cliquer(`${nomme(T.fil.kit)} ${nomme('Caisse')}`);
+    await cliquer(`${nomme(T.fil.kit)} ${nomme('Snare')}`);
     expect(await page()).toBe('fut');
     expect(
       (await lire<{ ecran: Record<string, unknown> }>(`({ ecran: { ...window.sculpter.atelier.ecran } })`)).ecran,

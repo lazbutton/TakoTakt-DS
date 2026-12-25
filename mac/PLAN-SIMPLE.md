@@ -38,7 +38,12 @@ Il n'y a pas de maquettes : la page « Atelier au plus simple, les choix » (un 
 - Fait : le relevé de l'app, la page de choix, ce plan.
 - **S115 est dans `atelier`** depuis le 25 décembre 2026 (`41d20ae`) : il n'y a plus qu'une fenêtre, celle à deux modes. Toutes les fiches d'ici nomment les fichiers d'après elle (`modes/tiroirs/son/sculpter/pages/`, par exemple).
 - Le 25 décembre 2026 à 11 h 40, l'utilisateur a dit « Lances les vagues » : le pilote lance la vague 0, puis les suivantes à mesure qu'elles sont prêtes.
-- Fait le 25 décembre 2026 (fusionnées à 13 h, S201 finit de son côté) : **S200, S202, S203, S204 et S205**. « Expert » est dans la barre et au menu (⌥⌘E), la place de l'aide est gardée, les huit noms sont dans `src/modele/huit.ts`, les planches ne jugent plus. Le moteur a `ampli.longueur` (« Decay ») : à 1 rien ne bouge, quatre projets rendent les mêmes octets. Il héberge un plugin VST3 dans un emplacement d'effet (le SDK de Steinberg, sous licence MIT, recopié dans `moteur/tiers/vst3/`) : seul le plugin d'essai a été chargé, aucun vrai plugin. L'écran est en anglais dans ses 47 fichiers de textes, le menu et les dialogues. Le registre compte 522 réglages, le protocole 74 messages. Vérifié à la fusion, sur l'ensemble : les contrats (36 essais), les types (1 036 fichiers), 126 essais des fichiers touchés. **Rien n'a été vu à l'écran ni écouté.**
+- Fait le 25 décembre 2026 (fusionnées à 13 h ; S201 à 13 h 40, il lui reste des essais de l'app à passer) : **S200, S202, S203, S204 et S205**. « Expert » est dans la barre et au menu (⌥⌘E), la place de l'aide est gardée, les huit noms sont dans `src/modele/huit.ts`, les planches ne jugent plus. Le moteur a `ampli.longueur` (« Decay ») : à 1 rien ne bouge, quatre projets rendent les mêmes octets. Il héberge un plugin VST3 dans un emplacement d'effet (le SDK de Steinberg, sous licence MIT, recopié dans `moteur/tiers/vst3/`) : seul le plugin d'essai a été chargé, aucun vrai plugin. L'écran est en anglais dans ses 47 fichiers de textes, le menu et les dialogues. Le registre compte 522 réglages, le protocole 74 messages. Vérifié à la fusion, sur l'ensemble : les contrats (36 essais), les types (1 036 fichiers), 126 essais des fichiers touchés. **Rien n'a été vu à l'écran ni écouté.**
+- Le 25 décembre 2026 à 13 h 08, sur « Lance la vague 1 » : S211, S212, S213, S214 et S222 (prête dès la fusion de S203) travaillent, toutes parties d'`atelier` à `e26a8b5`. L'utilisateur a cliqué dans le quart d'heure les cartes de S210, S216 et S217 : huit fiches travaillent à 13 h 30. S215 a sa carte. Le moteur de la tête d'`atelier` est compilé dans le worktree du pilote (13 h 14).
+- **Le verrou est le goulot** (13 h 27) : dix-sept attentes, la plus vieille de quinze minutes ; une compilation du moteur le tient douze minutes à basse priorité. S212 ne passe donc pas sous les sanitaires (des outils hors ligne et des données : S230 les passe pour elle) ; S222 les garde, une fois, à la fin. Mesuré : un calcul de 2 s en prend 9 sous `taskpolicy -b` (les six cœurs lents au lieu des quatre rapides). À 13 h 30, sur le « Oui, retire-le » de l'utilisateur, la basse priorité est retirée de tout ce qui passe sous le verrou, pour tous les plans.
+- **Décidé pour S212** (sa question du 25 décembre à 13 h 20) : « Decay » d'un kit mène le déclin de ses fûts par trois réglages qui s'ouvrent aux fils, `fut_corps.declin`, `fut_bruit.declin` et `fut_claque.duree` (`"se_module": true` dans `contrats/reglages/batterie.json`, rien d'autre). Elle les pose après la fusion de S201, qui traduit ces lignes, prouve au banc que le moteur suit, et s'arrête s'il fallait toucher à `moteur/src/batterie/`.
+- Le 25 décembre 2026 à 13 h 42, l'utilisateur : « Lance la vague 2 dès que la 1 est fusionnée ». Le pilote ne redemande pas : S220 et S221 partent dès que S211 est fusionnée, S223 dès que S213, S214 et S222 le sont, S230 quand tout y est. Si l'app refuse un lancement sur un tour qu'elle ouvre, la fiche part en carte. S215 est partie de sa carte à 13 h 30 : les neuf fiches (S210 à S217, S222) travaillent. S201 est fusionnée (le registre et les nombres en anglais).
+- **Laissé à S223** : `app/electron-builder.cjs`, `extraResources` : `{ from: '../moteur/tiers/vst3/LICENSE.txt', to: 'moteur/LICENCE-VST3.txt' }`, parce que la MIT veut que son texte parte avec l'app.
 - **Laissé à S230 par ces fiches** : les libellés anglais plus longs que le français (les listes sont dans les notes de S204 et de S205) ; ce qui se lit encore en français hors des textes : le moteur (« Sans son », les noms de piste à l'export), l'écran du MiniLab (`modele/manettes/compo/` : « Piste N », Batterie, Basse), `etat/vues.ts` (les dB, les dates, le tempo et la tonalité à la française), `CeQuiSort.svelte`, `sculpter/noms.ts`, `Arrivees.svelte`, le tri `'fr'` de la sonothèque ; `essais/app/galerie.test.ts`, qui juge encore des planches en français ; un échec d'`essais-paquet` venu de S115 (`parcours.test.ts:44`) ; ⌥⌘E au clavier et la fermeture d'un tiroir réservé à Expert, pas essayés. **Le paquet devra embarquer** `moteur/tiers/vst3/LICENSE.txt` ; avec une vraie signature Apple, `atelier-moteur` aura besoin du droit `com.apple.security.cs.disable-library-validation` pour charger les plugins d'autres éditeurs.
 
 ## Ce qui reste, ce qui change, ce qui se cache
@@ -46,7 +51,7 @@ Il n'y a pas de maquettes : la page « Atelier au plus simple, les choix » (un 
 - **Reste tel quel** : la grille et ses gestes, les accords, le Live, les rôles de l'APC mini et du MiniLab 3, le moteur et ses 520 réglages, les identifiants des contrats. Un morceau d'avant s'ouvre et sonne comme avant : il garde ses macros, ses pistes du côté où elles sont, ses retours comme ils sont.
 - **Change** : le départ, le panneau du son, les macros des sons d'usine, la feuille des sons, la bande, le mixage, la reprise d'un morceau de la DS, la langue de tout ce qui se lit.
 - **Se cache derrière « Expert »**, à l'identique : quatre des cinq pages du son en grand, son fil et « Ce qui bouge » ; la grande feuille des sons (la carte, « Cross », « Vary » à huit) ; les chaînes d'effets et les volets du mixage ; les cinq banques des faders ; DS | ATELIER ; le volet qui réassigne une macro.
-- **S'ajoute au moteur** : un réglage, la longueur d'un son (`ampli.longueur`) ; l'hôte de plugins VST3, sa première dépendance.
+- **S'ajoute au moteur** : un réglage, la longueur d'un son (`ampli.longueur`) ; trois réglages des fûts qui s'ouvrent aux fils (les deux déclins et la durée de la claque : S212) ; l'hôte de plugins VST3, sa première dépendance.
 
 ## Les vagues
 
@@ -64,7 +69,7 @@ Il n'y a pas de maquettes : la page « Atelier au plus simple, les choix » (un 
 Le 25 décembre 2026, la vague 0 à peine partie, six fiches passaient chacune la batterie entière d'essais : la machine était à 30 de charge et échangeait sur disque. La consigne de l'utilisateur, pour tout le projet (`CLAUDE.md`, « Ressources de la machine » ; `mac/CLAUDE.md`, « La machine »), passe avant le « Fini quand » de chaque fiche :
 
 - **Une fiche n'essaie que ce qui touche ses fichiers.** La passe entière se fait une fois, à la fin : S230.
-- **Un seul build ou essai lourd à la fois sur toute la machine**, à basse priorité : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" taskpolicy -b <commande>`. Les fiches écrivent en parallèle, elles n'essaient pas en parallèle.
+- **Un seul build ou essai lourd à la fois sur toute la machine** : `lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" <commande>`. Les fiches écrivent en parallèle, elles n'essaient pas en parallèle. Sans `taskpolicy -b` depuis le 25 décembre 2026 à 13 h 30 : sur le « Oui, retire-le » de l'utilisateur, quand le verrou était devenu le goulot (un calcul de 2 s en prenait 9 à basse priorité).
 - **Deux fils au plus**, jamais de mode watch, une seule instance de l'app, tout processus fermé dès la vérification finie.
 - **Pas de paquet** sans demande explicite : ni `essais-paquet` dans une fiche, ni paquet à la fin sans le mot de l'utilisateur.
 - **Un changement de texte ou de style ne se teste pas** (S204, S205, les textes des autres fiches).
@@ -222,7 +227,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 - **Les deux mots de chaque son** (`description`) passent en anglais au passage, la table `FICHES` aussi. Les noms des sons ne changent pas.
 - Puis `--niveler-sons`, `--mesurer-sons` (`index.json`), et les bancs des sons (`s32`, `s33`, `s34`, `sons_tous`) récrits pour juger les huit rôles d'un bout à l'autre, sur chaque son.
 - À savoir : un morceau enregistré garde ses macros comme elles étaient. `mac/sons/LISEZMOI.md` dit comment refaire les sons. Les kits de la DS tels quels n'ont que le pano et les envois : dis ce que tu leur donnes.
-- Fichiers : `src/modele/macros.ts` et ses essais, `moteur/src/outils/fabriquer_sons.cpp`, l'outil de recâblage (`moteur/src/outils/`), `mac/sons/**`, `moteur/essais/sons/`, `mac/sons/LISEZMOI.md`, `src/modele/LISEZMOI.md` (le tableau de la règle).
+- Fichiers : `src/modele/macros.ts` et ses essais, `moteur/src/outils/fabriquer_sons.cpp`, l'outil de recâblage (`moteur/src/outils/`), `mac/sons/**`, `moteur/essais/sons/`, `mac/sons/LISEZMOI.md`, `src/modele/LISEZMOI.md` (le tableau de la règle) ; `contrats/reglages/batterie.json` pour trois drapeaux `se_module` (« Où on en est »), après S201.
 - Fini quand : les 265 fichiers portent les huit noms de leur sorte, dans l'ordre (un essai) ; chaque molette de chaque son change une mesure du son d'un bout à l'autre de sa course (le banc le juge, et nomme ceux qui échouent) ; le niveau reste dans les bornes que les bancs tenaient déjà ; `--sons` refait les 114 sans différence ; macros au repos, les sons de la DS sonnent comme avant (les tels-quels) ; tes essais du moteur et du modèle à 0 échec (« La machine »).
 
 ### S213 · Le son en grand : une page, et les effets dedans : Opus 5.6, `high`, M
@@ -307,7 +312,7 @@ Restent tels quels : COMPO | LIVE, Expert, Swing, Sub, Chorus, Flanger, Phaser, 
 
 ### S230 · La passe entière, les raccords, le paquet : Sonnet 5.6, `high`, M
 - Après : tout.
-- **La seule passe entière du plan** : `make -C mac essais`, une fois, sous le verrou et à basse priorité, rien d'autre ne tournant sur la machine. Chaque échec corrigé à sa cause, un commit chacun, jamais un essai affaibli ; après une correction, seul l'essai corrigé se repasse. Ce qui est à une autre fiche lui est renvoyé par le pilote.
+- **La seule passe entière du plan** : `make -C mac essais`, une fois, sous le verrou, rien d'autre ne tournant sur la machine. Chaque échec corrigé à sa cause, un commit chacun, jamais un essai affaibli ; après une correction, seul l'essai corrigé se repasse. Ce qui est à une autre fiche lui est renvoyé par le pilote.
 - **Les libellés anglais qui débordent** : ceux que S204 et S205 ont listés, regardés à l'écran aux six tailles, raccourcis s'il le faut.
 - **Les raccords** que les fiches ont laissés dans leurs messages de fin (le pilote te les donne), un commit et un essai chacun.
 - **Le dernier tour d'anglais** : un essai parcourt toute l'app (`partout`), Expert éteint puis allumé, et refuse une lettre accentuée ou un mot de gauche du glossaire dans ce qui se lit et dans les `aria-label`.
@@ -346,6 +351,7 @@ Ce que ce plan décide sans que tu l'aies tranché ; il part de la colonne de dr
 | VST3 seulement | Tes mots. Les mêmes plugins existent en Audio Unit, que macOS charge sans SDK tiers : si la licence du SDK ou un plugin résiste, S203 s'arrête et je te le demande |
 | Un plugin tourne dans le moteur | Le seul moyen de le faire sonner sans retard de plus. S'il plante, le moteur tombe avec lui : S203 dit ce que l'app fait alors |
 | La fenêtre d'un plugin | Une fenêtre de macOS à part, ouverte par le moteur |
+| Le mot à l'écran | « Plugins », jamais « VST » : c'est une marque de Steinberg, qui demanderait son logo et une mention dans les crédits (relevé par S203) |
 | Les réglages d'un plugin et les macros | Pas dans ce plan : une molette ne mène pas un plugin |
 | Réassigner une macro | En Expert (tu l'avais demandé le 24 décembre 2026 : il reste, un cran plus loin) |
 | « Expert » | Éteint au premier lancement ; gardé avec l'app, pas avec le morceau |
@@ -368,7 +374,7 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-SIMPLE.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », le glossaire, « Tes décisions », `modes/LISEZMOI.md`, le `LISEZMOI.md` de ses dossiers), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
 - [x] S115 fusionnée
-- [x] S200 · [ ] S201 · [x] S202 · [x] S203 · [x] S204 · [x] S205
+- [x] S200 · [x] S201 · [x] S202 · [x] S203 · [x] S204 · [x] S205
 - [ ] S210 · [ ] S211 · [ ] S212 · [ ] S213 · [ ] S214 · [ ] S215 · [ ] S216 · [ ] S217
 - [ ] S220 · [ ] S221 · [ ] S222 · [ ] S223
 - [ ] S230

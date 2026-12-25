@@ -71,7 +71,7 @@ describe('les derniers morceaux', () => {
     expect(chemins(lus)).toEqual(['a', 'b']);
     expect(vues[0]?.map((m) => m.detail)).toEqual([DEPART.enLecture, DEPART.enLecture]);
     expect(vues[1]?.map((m) => m.detail)).toEqual([DEPART.enLecture, DEPART.illisible]);
-    expect(vues.at(-1)?.map((m) => m.detail)).toEqual(['120,0 BPM · C majeur', DEPART.illisible]);
+    expect(vues.at(-1)?.map((m) => m.detail)).toEqual(['120.0 BPM · C major', DEPART.illisible]);
     expect(vues.at(-1)?.[0]?.vignette).toHaveLength(16);
   });
 
@@ -139,7 +139,7 @@ describe('ce qui arrive de chaque piste', () => {
 
   it('tels quels : le même son, la batterie de la DS', () => {
     const l = arrivees(p, INDEX, false);
-    expect(l.map((x) => x.piste)).toEqual(['Accords', 'Basse', 'Arpège', 'Mélodie', 'Batterie']);
+    expect(l.map((x) => x.piste)).toEqual(['Chords', 'Bass', 'Arp', 'Melody', 'Drums']);
     for (const x of l.slice(0, BATTERIE)) expect(x.apres).toBe(x.avant);
     expect(l[BATTERIE]?.apres).toBe(REPRENDRE.kitDs);
     expect(l.every((x) => !x.pousse)).toBe(true);

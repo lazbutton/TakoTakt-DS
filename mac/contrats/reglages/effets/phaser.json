@@ -7,18 +7,18 @@
       "nom": "Phaser",
       "portee": "effet",
       "code": 74,
-      "famille": "Mouvement",
+      "famille": "Motion",
       "reglages": [
-        {"n": 0, "id": "etages", "nom": "Étages", "genre": "choix", "choix": ["2", "4", "6", "8", "12"], "defaut": 1},
-        {"n": 1, "id": "vitesse", "nom": "Vitesse", "genre": "continu", "unite": "Hz", "min": 0.01, "max": 20, "defaut": 0.4, "courbe": "exp", "synchro": ["synchro", "division"], "se_module": true, "se_verrouille": true},
-        {"n": 2, "id": "profondeur", "nom": "Profond.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 60, "nom_long": "Profondeur", "se_module": true, "se_verrouille": true, "note": "La part de « largeur » parcourue."},
-        {"n": 3, "id": "frequence", "nom": "Fréq.", "genre": "continu", "unite": "Hz", "min": 50, "max": 10000, "defaut": 800, "courbe": "exp", "ecriture": "frequence", "nom_long": "Fréquence du centre", "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "retour", "nom": "Retour", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 30, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
-        {"n": 5, "id": "stereo", "nom": "Stéréo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true, "note": "À 100 %, la droite est un demi-cycle derrière la gauche."},
-        {"n": 6, "id": "largeur", "nom": "Largeur", "genre": "continu", "unite": "oct.", "min": 0.1, "max": 6, "defaut": 2, "se_module": true, "se_verrouille": true, "note": "La course du centre, en octaves, à 100 % de profondeur : moitié au-dessus, moitié au-dessous."},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
-        {"n": 8, "id": "synchro", "nom": "Synchro", "genre": "bascule", "defaut": 0},
-        {"n": 9, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 mesures", "4 mesures", "2 mesures", "1 mesure", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 p.", "1/8 p.", "1/16 p."], "defaut": 3}
+        {"n": 0, "id": "etages", "nom": "Stages", "genre": "choix", "choix": ["2", "4", "6", "8", "12"], "defaut": 1},
+        {"n": 1, "id": "vitesse", "nom": "Rate", "genre": "continu", "unite": "Hz", "min": 0.01, "max": 20, "defaut": 0.4, "courbe": "exp", "synchro": ["synchro", "division"], "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "profondeur", "nom": "Depth", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 60, "nom_long": "Depth", "se_module": true, "se_verrouille": true, "note": "The share of “Width” swept."},
+        {"n": 3, "id": "frequence", "nom": "Freq", "genre": "continu", "unite": "Hz", "min": 50, "max": 10000, "defaut": 800, "courbe": "exp", "ecriture": "frequence", "nom_long": "Center frequency", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "retour", "nom": "Feedback", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 30, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "stereo", "nom": "Stereo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true, "note": "At 100%, the right is half a cycle behind the left."},
+        {"n": 6, "id": "largeur", "nom": "Width", "genre": "continu", "unite": "oct.", "min": 0.1, "max": 6, "defaut": 2, "se_module": true, "se_verrouille": true, "note": "The sweep of the center, in octaves, at 100% depth: half above, half below."},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "synchro", "nom": "Sync", "genre": "bascule", "defaut": 0},
+        {"n": 9, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 D", "1/8 D", "1/16 D"], "defaut": 3}
       ]
     }
   ]

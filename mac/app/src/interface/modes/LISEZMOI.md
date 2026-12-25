@@ -72,10 +72,10 @@ Le plan `mac/PLAN-SIMPLE.md` allège l'écran sans rien retirer du code. Quatre 
 - **N'essaie que ce qui touche tes fichiers.** La passe entière (`make -C mac essais`, `essais-app`, un Vitest sans nom de fichier) ne se fait qu'une fois, à la fin du plan, par S230 : elle n'est dans le « Fini quand » d'aucune autre fiche. Dis dans ton message de fin ce que tu as passé et ce que tu n'as pas passé.
 - **Deux fils au plus** : `npx vitest run <tes fichiers> --maxWorkers=2` ; `FILS=2` pour un `make -C mac …`. Un essai qui ouvre l'app ou la galerie (`essais/app/`) : **un fichier à la fois**, `--maxWorkers=1`. Jamais de mode watch, jamais deux suites lancées ensemble.
 - **Une seule app à la fois**, et rien ne reste derrière toi : `afterEach(toutFermer)`, puis `ps` ; n'arrête que ce que tu as lancé, par son numéro.
-- **Tout build et tout essai lourd passe au second plan, un seul à la fois sur toute la machine**, par le verrou commun. S'il n'arrive pas en une heure, dis-le et arrête-toi là.
+- **Tout build et tout essai lourd passe par le verrou commun, un seul à la fois sur toute la machine**, sans `taskpolicy -b` (retiré le 25 décembre 2026 : il rendait chaque travail quatre à six fois plus long). S'il n'arrive pas en une heure, relance une fois, puis dis-le et arrête-toi là.
 
   ```sh
-  lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" taskpolicy -b \
+  lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-essais.verrou" \
     env ATELIER_ESSAIS=app npx vitest run essais/app/simple-<nom> --maxWorkers=1
   ```
 

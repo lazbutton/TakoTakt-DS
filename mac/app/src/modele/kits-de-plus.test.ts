@@ -52,7 +52,7 @@ describe('un kit de plus', () => {
     const p = deuxKits();
     expect(p.places).toEqual([0, 1, 2, 3, BATTERIE, 8]);
     expect([aUnKit(p, 8), sorteDe(p, 8), aUnKit(p, 0), aUnKit(p, 9)]).toEqual([true, 'batterie', false, false]);
-    expect([nomDeLaPiste(p, 8), teinteDeLaPiste(p, 8)]).toEqual(['Batterie 2', 'ambre']);
+    expect([nomDeLaPiste(p, 8), teinteDeLaPiste(p, 8)]).toEqual(['Drums 2', 'ambre']);
     expect([p.pistes[8]?.futs.length, p.pistes[8]?.pas.length, motifVide(p, 8)]).toEqual([8, 0, true]);
     // Le son et les notes de départ : ceux de la batterie d'un projet neuf.
     expect(p.pistes[8]?.futs).toEqual(p.pistes[BATTERIE]?.futs);

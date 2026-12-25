@@ -56,10 +56,10 @@ describe('dans la galerie, devant un faux moteur', () => {
     await jouer(1);
     await image();
     expect(await annonces()).toBe('');
-    await cliquer(`section [data-tranche="1"] ${nomme(COMPO_PISTES.couper('Basse'))}`);
+    await cliquer(`section [data-tranche="1"] ${nomme(COMPO_PISTES.couper('Bass'))}`);
     await jouer(1);
     await image();
-    expect(await annonces()).toBe(T.silences.coupee('Basse'));
+    expect(await annonces()).toBe(T.silences.coupee('Bass'));
     await g.photographier(join(DOSSIER, 'coupee.png'));
   });
 });
@@ -81,7 +81,7 @@ describe('avec le vrai moteur', () => {
   it('le menu du projet ouvre le départ ; ce qu’on y a dit abandonner ne se redemande qu’une fois revenu', async () => {
     const g = await ouvrirLaGrille('retouches-depart');
     const nom = await titre(g);
-    await g.toucher(COMPO_PISTES.couper('Basse'));
+    await g.toucher(COMPO_PISTES.couper('Bass'));
 
     // « Annuler » (la réponse, sans une autre d'avance) : on reste au projet.
     await menu(g, T.barre.depart);
@@ -112,10 +112,10 @@ describe('avec le vrai moteur', () => {
   it('au clavier du Mac, sur une piste coupée : le moteur redit la note, la fenêtre dit qu’on ne l’entend pas', async () => {
     const g = await ouvrirLaGrille('retouches-coupee');
     await g.choisir(1);
-    await g.toucher(COMPO_PISTES.couper('Basse'));
+    await g.toucher(COMPO_PISTES.couper('Bass'));
     await g.app.page(`['keydown', 'keyup'].forEach((t) =>
       window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyD', key: 'd', bubbles: true, cancelable: true })))`);
-    await g.attendre('l’annonce', `${q('.annonces')}.innerText.includes(${s(T.silences.coupee('Basse'))})`);
+    await g.attendre('l’annonce', `${q('.annonces')}.innerText.includes(${s(T.silences.coupee('Bass'))})`);
     await g.sansReproche();
   });
 });

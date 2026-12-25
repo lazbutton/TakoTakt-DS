@@ -77,9 +77,9 @@ essai('intact', lambda d: None, None)
 # Le texte d'un bout de course
 essai('texte du haut', osc(lambda rs: rs[3].update(texte_max='Fond')), None)
 essai('texte du haut vide', osc(lambda rs: rs[3].update(texte_max='')), 'texte_max est un texte')
-essai('texte du haut d\'un choix', osc(lambda rs: next(r for r in rs if r['genre'] == 'choix').update(texte_max='Non')),
+essai('texte du haut d\'un choix', osc(lambda rs: next(r for r in rs if r['genre'] == 'choix').update(texte_max='Off')),
       'texte_max est un texte')
-essai('les deux bouts pareils', osc(lambda rs: rs[3].update(texte_min='Non', texte_max='Non')), 'pareils')
+essai('les deux bouts pareils', osc(lambda rs: rs[3].update(texte_min='Off', texte_max='Off')), 'pareils')
 essai('note qui n\'est pas un texte', osc(lambda rs: rs[3].update(note=3)), 'une note est un texte')
 
 # Le registre : rien en double

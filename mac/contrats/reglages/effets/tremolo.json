@@ -4,21 +4,21 @@
   "modules": [
     {
       "module": "tremolo",
-      "nom": "Trémolo",
+      "nom": "Tremolo",
       "portee": "effet",
       "code": 75,
-      "famille": "Mouvement",
+      "famille": "Motion",
       "reglages": [
-        {"n": 0, "id": "vitesse", "nom": "Vitesse", "genre": "continu", "unite": "Hz", "min": 0.01, "max": 20, "defaut": 5, "courbe": "exp", "synchro": ["synchro", "division"], "se_module": true, "se_verrouille": true},
-        {"n": 1, "id": "profondeur", "nom": "Profond.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "Profondeur", "se_module": true, "se_verrouille": true},
-        {"n": 2, "id": "forme", "nom": "Forme", "genre": "choix", "choix": ["Sinus", "Tri.", "Carré", "Scie", "Descente"], "defaut": 0},
-        {"n": 3, "id": "lissage", "nom": "Lissage", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 10, "se_module": true, "se_verrouille": true, "note": "Arrondit les angles et les sauts de la forme ; sans effet sur le sinus."},
-        {"n": 4, "id": "stereo", "nom": "Stéréo", "genre": "continu", "unite": "°", "min": 0, "max": 180, "defaut": 0, "nom_long": "Écart de phase entre gauche et droite", "se_module": true, "se_verrouille": true},
-        {"n": 5, "id": "montee", "nom": "Montée", "genre": "continu", "unite": "ms", "min": 0, "max": 5000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true, "note": "Le temps de prendre toute la profondeur, chaque fois que le son revient après un silence."},
+        {"n": 0, "id": "vitesse", "nom": "Rate", "genre": "continu", "unite": "Hz", "min": 0.01, "max": 20, "defaut": 5, "courbe": "exp", "synchro": ["synchro", "division"], "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "profondeur", "nom": "Depth", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "Depth", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "forme", "nom": "Shape", "genre": "choix", "choix": ["Sine", "Tri", "Square", "Saw", "Down"], "defaut": 0},
+        {"n": 3, "id": "lissage", "nom": "Smooth", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 10, "se_module": true, "se_verrouille": true, "note": "Rounds off the corners and jumps of the shape; does nothing to a sine."},
+        {"n": 4, "id": "stereo", "nom": "Stereo", "genre": "continu", "unite": "°", "min": 0, "max": 180, "defaut": 0, "nom_long": "Phase spread between left and right", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "montee", "nom": "Fade in", "genre": "continu", "unite": "ms", "min": 0, "max": 5000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true, "note": "The time to reach full depth, each time the sound comes back after a silence."},
         {"n": 6, "id": "phase", "nom": "Phase", "genre": "continu", "unite": "°", "min": 0, "max": 360, "defaut": 0},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
-        {"n": 8, "id": "synchro", "nom": "Synchro", "genre": "bascule", "defaut": 0},
-        {"n": 9, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 mesures", "4 mesures", "2 mesures", "1 mesure", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 p.", "1/8 p.", "1/16 p."], "defaut": 6}
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "synchro", "nom": "Sync", "genre": "bascule", "defaut": 0},
+        {"n": 9, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 D", "1/8 D", "1/16 D"], "defaut": 6}
       ]
     }
   ]

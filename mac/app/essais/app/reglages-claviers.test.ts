@@ -58,9 +58,9 @@ describe('la page Claviers', () => {
     expect(await g.app.page(`${nomme(T.joue('nanoKEY2'))}.innerText.trim()`)).toBe(T.choisie);
 
     await g.toucher(T.joue('nanoKEY2 (2)'));
-    await g.toucher('Basse');
+    await g.toucher('Bass');
     await recu({ type: 'midi_entree', id: 'k2', vers: 1, active: 1, horloge: 1 });
-    await g.attendre('Basse', `${nomme(T.joue('nanoKEY2 (2)'))}.innerText.trim() === 'Basse'`);
+    await g.attendre('Bass', `${nomme(T.joue('nanoKEY2 (2)'))}.innerText.trim() === 'Bass'`);
     await g.toucher(T.mener('nanoKEY2 (2)'));
     await recu({ type: 'midi_entree', id: 'k2', vers: 1, horloge: 0 });
     await g.toucher(T.ecouter('TakoTakt DS'));

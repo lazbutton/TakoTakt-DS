@@ -4,7 +4,7 @@
   "modules": [
     {
       "module": "osc",
-      "nom": "Oscillateur",
+      "nom": "Oscillator",
       "portee": "son",
       "instances": [
         {"prefixe": "osc1", "code": 16, "nom": "Osc 1"},
@@ -12,18 +12,18 @@
         {"prefixe": "osc3", "code": 18, "nom": "Osc 3"}
       ],
       "reglages": [
-        {"n": 0, "id": "actif", "nom": "Allumé", "genre": "bascule", "defaut": 1},
-        {"n": 1, "id": "onde", "nom": "Onde", "genre": "choix", "choix": ["Scie", "Carré", "Tri.", "Sinus", "Bruit", "Table"], "defaut": 0, "ds": "P_FORME1, P_FORME2"},
-        {"n": 2, "id": "demi_tons", "nom": "Demi-t.", "genre": "entier", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Demi-tons", "se_verrouille": true, "ds": "P_DEMITONS (osc 2)"},
-        {"n": 3, "id": "fin", "nom": "Fin", "genre": "continu", "unite": "c", "decimales": 0, "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "etendue_mod": 4800, "nom_long": "Accord fin", "ds": "P_DESACCORD (osc 2)", "note": "La destination « Hauteur » de la grille : 100 % de modulation valent etendue_mod.", "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "phase", "nom": "Phase", "genre": "choix", "choix": ["Libre", "Calée"], "defaut": 0, "note": "Calée : la phase est recalée à chaque note, toutes commencent pareil (les sons de la DS). Libre : chaque note a la sienne. « Recalée » ne tenait pas dans une cellule."},
-        {"n": 5, "id": "torsion", "nom": "Torsion", "genre": "choix", "choix": ["Non", "Courbure", "Pli", "Synchro", "Miroir", "Largeur"], "defaut": 0, "note": "Largeur : la largeur du carré de la DS (P_LARGEUR), de 50 % du cycle (quantité 0) à 5 % (quantité 100)."},
-        {"n": 6, "id": "quantite", "nom": "Quantité", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "etendue_mod": 100, "nom_long": "Quantité de torsion", "ds": "P_LARGEUR", "note": "Une modulation peut la mener sous 0 : la largeur passe alors de l’autre côté de la moitié du cycle, comme le LFO de la DS (P_LFO_LARGEUR) ; les autres torsions s’arrêtent à 0.", "se_module": true, "se_verrouille": true},
-        {"n": 7, "id": "position", "nom": "Position", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Position dans la table", "se_module": true, "se_verrouille": true},
-        {"n": 8, "id": "table", "nom": "Table", "genre": "choix", "choix": ["Voyelles", "Verre", "Formes", "Harmoniques", "Résonance", "Orgue", "Impulsion", "Cloche"], "defaut": 0, "note": "Dans l’ordre des recettes de mac/sons/tables/usine.h : on n’ajoute qu’à la fin."},
-        {"n": 9, "id": "unisson", "nom": "Unisson", "genre": "entier", "unite": "voix", "min": 1, "max": 7, "defaut": 1, "texte_min": "Non", "ds": "P_UNISSON"},
-        {"n": 10, "id": "ecart", "nom": "Écart", "genre": "continu", "unite": "c", "decimales": 0, "min": 0, "max": 50, "defaut": 0, "nom_long": "Écart de l’unisson", "ds": "P_ECART", "se_module": true, "se_verrouille": true},
-        {"n": 11, "id": "stereo", "nom": "Stéréo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Largeur de l’unisson", "ds": "P_STEREO", "se_module": true, "se_verrouille": true}
+        {"n": 0, "id": "actif", "nom": "On", "genre": "bascule", "defaut": 1},
+        {"n": 1, "id": "onde", "nom": "Wave", "genre": "choix", "choix": ["Saw", "Square", "Tri", "Sine", "Noise", "Table"], "defaut": 0, "ds": "P_FORME1, P_FORME2"},
+        {"n": 2, "id": "demi_tons", "nom": "Semi", "genre": "entier", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Semitones", "se_verrouille": true, "ds": "P_DEMITONS (osc 2)"},
+        {"n": 3, "id": "fin", "nom": "Fine", "genre": "continu", "unite": "c", "decimales": 0, "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "etendue_mod": 4800, "nom_long": "Fine tune", "ds": "P_DESACCORD (osc 2)", "note": "The “Pitch” target of the modulation grid: 100% of modulation is worth 4800 cents.", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "phase", "nom": "Phase", "genre": "choix", "choix": ["Free", "Synced"], "defaut": 0, "note": "Synced: the phase restarts on each note, so they all begin alike (the DS sounds). Free: each note has its own."},
+        {"n": 5, "id": "torsion", "nom": "Warp", "genre": "choix", "choix": ["Off", "Bend", "Fold", "Sync", "Mirror", "Width"], "defaut": 0, "note": "Width: the pulse width of the DS square, from 50% of the cycle (amount 0) to 5% (amount 100)."},
+        {"n": 6, "id": "quantite", "nom": "Amount", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "etendue_mod": 100, "nom_long": "Warp amount", "ds": "P_LARGEUR", "note": "A modulation can take it below 0: the width then goes past half the cycle the other way, like the DS LFO; the other warps stop at 0.", "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "position", "nom": "Position", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Table position", "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "table", "nom": "Table", "genre": "choix", "choix": ["Vowels", "Glass", "Shapes", "Harmonics", "Resonance", "Organ", "Pulse", "Bell"], "defaut": 0, "note": "New tables are only ever added at the end."},
+        {"n": 9, "id": "unisson", "nom": "Unison", "genre": "entier", "unite": "voix", "min": 1, "max": 7, "defaut": 1, "texte_min": "Off", "ds": "P_UNISSON"},
+        {"n": 10, "id": "ecart", "nom": "Detune", "genre": "continu", "unite": "c", "decimales": 0, "min": 0, "max": 50, "defaut": 0, "nom_long": "Unison detune", "ds": "P_ECART", "se_module": true, "se_verrouille": true},
+        {"n": 11, "id": "stereo", "nom": "Stereo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Unison width", "ds": "P_STEREO", "se_module": true, "se_verrouille": true}
       ]
     }
   ]

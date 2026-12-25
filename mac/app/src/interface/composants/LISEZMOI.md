@@ -58,7 +58,7 @@ Pour les voir et les essayer : `node outils/galerie.ts --ouvrir`. Sans `--ouvrir
 
 Glisser (de côté ou de haut en bas), Maj pour dix fois plus fin, double clic ou Entrée pour taper (un choix ouvre sa liste, une bascule bascule), Option-clic ou Suppr pour la valeur par défaut, flèches, Page haut et bas, Début et Fin, la molette de la souris sur ce qu'on tient. `manette.svelte.ts` reçoit les événements ; `gestes.ts` et `saisie.ts` font les calculs, sans écran. Une cellule laisse passer Espace, les lettres et tout ce qui a ⌘, Ctrl ou Option : ils sont à l'app. Ce qu'elle a pris a `defaultPrevented`.
 
-Sans unité, un nombre tapé prend celle de l'écran (« 4 » devant « 3,3 kHz » : 4 kHz), sauf s'il sortirait des bornes (« 800 » : 800 Hz).
+Sans unité, un nombre tapé prend celle de l'écran (« 4 » devant « 3.3 kHz » : 4 kHz), sauf s'il sortirait des bornes (« 800 » : 800 Hz). La virgule tapée vaut le point ; « On », « Off », « L 12 », « R 30 » se lisent comme l'écran les écrit.
 
 ## Les dessins
 

@@ -16,7 +16,7 @@ import { auMorceauDe, BASSE, BATTERIE, MELODIE, projetNu, regle, s, toutFermer }
 const T = COMPO_SON.detail;
 const ACIDE = 8;
 /** Le volume de la voix, tel que la liste de ce qui se verrouille le nomme. */
-const VOLUME = 'Ampli, Volume de la voix';
+const VOLUME = 'Amp, Voice volume';
 const VOLET = '[data-detail]';
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
 const nomme = (nom: string): string => `[aria-label=${s(nom)}]`;
