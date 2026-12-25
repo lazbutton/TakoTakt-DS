@@ -9,6 +9,7 @@
 // qu'à l'arrivée sur une page, ou sur un geste.
 
 #include <dirent.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,6 +20,7 @@
 #include "coeur/grain.h"
 #include "ds/carte.h"
 #include "modele/historique.h"
+#include "modele/phrase.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
 #include "modele/type.h"
@@ -36,6 +38,7 @@
 // celui d'origine, le son rouvert ne se recalculerait plus comme il était. Ces
 // octets, lus comme des réglages, seraient hors de toute borne : aucune recette
 // du modèle ne finit ainsi d'elle-même.
+#define RECETTE_AU_NUAGE 2          // la première version de recette qui a les réglages du nuage
 #define FIN_OCTETS (1 + NOM_MAX + 4)
 #define SUITE_MAX (NB_PARAMS + FIN_OCTETS)
 static const char MARQUE_SUITE[4] = { 'F', 'R', 'M', '1' };
@@ -362,6 +365,244 @@ const sample_t *carte_sample(const son_t *s)
     }
 }
 
+// ---------------------------------------------------------------------------
+// Ce que chaque type met dans le fichier (fiche T23)
+//
+// Le sample que le type a cuit (cuire_<type>) part tel quel : les coups de KIT, les
+// tranches de LOOP, la table de WAVE (« TABL »), la corde de PLUCK, la nappe de PAD ;
+// son nuage (nuage_<type>) dans « GRAI », son type dans « TYPE ». Trois types ont
+// besoin de plus pour que TakoTakt DS joue ce qu'on entend ici :
+//  - LOOP : son tempo (« TEMP »), même quand seules ses cases le disent ;
+//  - TAPE : SPEED, que rien ne dit dans le fichier, passe dans la racine des zones ;
+//    négative, leurs trames sont retournées ;
+//  - CLOUD : une nappe pour la DS, qui ne calcule pas de grains.
+// SPIN et AGE de TAPE, CHOKE de KIT ne partent pas : TakoTakt DS ne les connaît pas.
+
+static bool est_du_type(const son_t *s, int type)
+{
+    return s->source == SOURCE_PRISE && type_choisi(s) && son_lire(s, R_TYPE) == type;
+}
+
+bool carte_tempo(const son_t *s, uint32_t *milli_bpm, uint16_t *temps)
+{
+    const bool boucle = est_du_type(s, TYPE_LOOP);
+    *milli_bpm = 0;
+    *temps = 0;
+    // Celui d'une prise parmi plusieurs ne vaudrait pas pour toutes : la recette le
+    // garde. Une boucle, elle, ne sort que la prise choisie, coupée.
+    if (prises_nb(s) > 1 && !boucle)
+        return false;
+    const bool pris = prise_tempo(milli_bpm, temps);
+    if (!boucle)
+        return pris;
+    // Les cases TEMPO et BARS, dès qu'on les a réglées ou que la prise n'a pas le sien.
+    if (!pris || son_lire(s, R_LOOP_TEMPO) != REGLAGES[R_LOOP_TEMPO].depart
+        || son_lire(s, R_LOOP_BARS) != REGLAGES[R_LOOP_BARS].depart)
+    {
+        *milli_bpm = (uint32_t)son_lire(s, R_LOOP_TEMPO) * 100;
+        *temps = (uint16_t)(4 * loi_mesures(son_lire(s, R_LOOP_BARS)));
+    }
+    return true;
+}
+
+// La nappe de CLOUD. Un fichier n'a qu'un sample, que l'iPhone lit par grains et la DS
+// d'un trait : une zone, la prise d'abord, la nappe ensuite, en boucle.
+//  - L'iPhone : la fenêtre du nuage (G_FENETRE_DE, G_FENETRE_A) s'arrête où finit la
+//    prise. Ses grains ne sortent que d'elle, les mêmes qu'ici, à l'échantillon.
+//  - La DS : la prise une fois, puis la nappe tant que la note est tenue.
+// La fenêtre compte en 127es : la nappe a la longueur qui fait tomber la fin de la prise
+// sur l'un d'eux. Sa boucle est celle d'EXPORT › LOOP.
+//
+// Elle se rend au moment d'écrire (« Saving… » est à l'écran), sur une machine forte
+// seulement ; la même prise et les mêmes réglages la redonnent à l'octet. Pas pour un
+// nuage que personne n'a choisi (un son d'avant les types se récrit à l'octet), ni pour
+// plusieurs prises ou des tranches : une seule fenêtre ne vaudrait pas pour toutes.
+#define NAPPE_FONDU_MS 30
+#define FENETRE 127
+typedef struct
+{
+    int part;                   // la prise finit à part / FENETRE du sample
+    uint32_t prise, nappe;      // en trames
+    son_t rendu;                // ce qu'on rend pour l'avoir
+} nappe_t;
+
+static bool prevoir_nappe(const son_t *s, nappe_t *n)
+{
+    uint8_t bloc[GRAIN_OCTETS];
+    const sample_t *c = prise_cuite();
+    if (!labo_est_forte() || !est_du_type(s, TYPE_CLOUD) || carte_ecriture(s) != ECRIRE_PRISE || c->nb_zones != 1
+        || c->canaux != 1 || c->cycle)
+        return false;
+    son_nuage(s, bloc);
+    if (bloc[G_LECTURE] != LECTURE_GRAINS)
+        return false;
+
+    // Le nuage seul, lu à la vitesse de la prise : le filtre, les enveloppes et le reste
+    // du patch partent avec le son, TakoTakt DS les y remet. Du patch, il ne garde que ce
+    // qui pousse le nuage : le LFO et l'enveloppe de modulation.
+    static const uint8_t GARDES[] = { P_LFO_FORME, P_LFO_VITESSE, P_FA, P_FD, P_FS, P_FR };
+    son_t *r = &n->rendu, neuf;
+    *r = *s;
+    son_init(&neuf);
+    r->patch = neuf.patch;
+    r->patch.p[P_SUIVI] = 0;
+    for (size_t i = 0; i < sizeof(GARDES); i++)
+        r->patch.p[GARDES[i]] = s->patch.p[GARDES[i]];
+    son_ecrire(r, R_CLOUD_MODE, CLOUD_GRAINS);
+    son_ecrire(r, R_REC_ROOT, 60);
+    son_ecrire(r, R_REC_FINE, 0);
+    son_ecrire(r, R_EXPORT_LOW, 24);
+    son_ecrire(r, R_EXPORT_HIGH, 60);
+    son_ecrire(r, R_EXPORT_LOW, 60);
+    son_ecrire(r, R_EXPORT_ZONES, 0);
+    son_ecrire(r, R_EXPORT_STEREO, 0);
+    son_ecrire(r, R_EXPORT_RATE, c->frequence == SAMPLE_FREQ_PLEINE);
+
+    // La boucle, et de quoi y entrer ; puis ce qu'il faut de plus pour tomber juste, que
+    // donne la tête du rendu.
+    const uint32_t boucle = (uint32_t)loi_boucle_ms(son_lire(r, R_EXPORT_LOOP)) * c->frequence / 1000;
+    const uint32_t entree = c->frequence * NAPPE_FONDU_MS / 1000;
+    n->prise = c->zones[0].tete + c->zones[0].boucle;
+    n->part = (int)((uint64_t)FENETRE * n->prise / (n->prise + boucle + entree));
+    if (n->part < 1)
+        return false;           // quelques centièmes de seconde : rien à en faire
+    n->nappe = (uint32_t)(((uint64_t)FENETRE * n->prise + (uint32_t)n->part - 1) / (uint32_t)n->part) - n->prise;
+    if ((n->prise + n->nappe) * sizeof(int16_t) > rendu_poids_max())
+        return false;
+    for (int tete = 0; tete <= son_max(r, R_EXPORT_HEAD); tete++)
+    {
+        son_ecrire(r, R_EXPORT_HEAD, tete);
+        if (rendu_poids(r) / sizeof(int16_t) >= n->nappe)
+            return true;
+    }
+    return false;
+}
+
+// La prise puis la nappe, dans une réserve à rendre par free ; « boucle » : la fin qui
+// tourne. NULL : la mémoire a manqué, le son part sans nappe.
+static int16_t *rendre_nappe(const nappe_t *n, uint32_t *boucle)
+{
+    const bool jouait = phrase_joue();
+    phrase_arreter();
+    int16_t *ech = NULL;
+    if (rendu_commencer(&n->rendu))
+        while (rendu()->etat == RENDU_EN_COURS)
+        {
+            rendu_avancer();
+            souffler();
+        }
+    // Le direct est revenu, et la prise recuite : elle est peut-être ailleurs.
+    const sample_t *a = rendu_sample(), *c = prise_cuite();
+    const sample_zone_t *z = a ? &a->zones[0] : NULL;
+    if (z && z->boucle && z->boucle <= n->nappe && z->tete + z->boucle >= n->nappe && c
+        && c->zones[0].tete + c->zones[0].boucle == n->prise)
+        ech = malloc((n->prise + n->nappe) * sizeof(int16_t));
+    if (ech)
+    {
+        const int16_t *prise = c->zones[0].ech;
+        int16_t *nappe = ech + n->prise;
+        const uint32_t avant = n->nappe - z->boucle;
+        memcpy(ech, prise, n->prise * sizeof(int16_t));
+        memcpy(nappe, z->ech + z->tete - avant, n->nappe * sizeof(int16_t));
+        // La prise finit où END l'a coupée : son reflet s'efface sous la nappe qui entre.
+        uint32_t fondu = a->frequence * NAPPE_FONDU_MS / 1000;
+        fondu = fondu > avant ? avant : fondu;
+        fondu = fondu > n->prise ? n->prise : fondu;
+        for (uint32_t i = 0; i < fondu; i++)
+        {
+            const float x = 1.5707963f * ((float)i + 0.5f) / (float)fondu;
+            nappe[i] = (int16_t)borner((int)lrintf((float)prise[n->prise - 1 - i] * cosf(x) + (float)nappe[i] * sinf(x)),
+                                       -32768, 32767);
+        }
+        *boucle = z->boucle;
+    }
+    rendu_oublier();
+    if (jouait)
+        phrase_lancer();
+    return ech;
+}
+
+// Le nuage d'une prise que suit sa nappe : la fenêtre, comptée sur le tout.
+static void resserrer_fenetre(uint8_t bloc[GRAIN_OCTETS], int part)
+{
+    const int de = bloc[G_FENETRE_DE], a = bloc[G_FENETRE_A];
+    int d = (de * part + FENETRE / 2) / FENETRE, f = (a * part + FENETRE / 2) / FENETRE;
+    if (d == f && de != a)          // étroite, elle garde de la place
+    {
+        int *bout = de < a ? &f : &d;
+        if (*bout < part)
+            ++*bout;
+        else if (d > 0)
+            --*(de < a ? &d : &f);
+    }
+    bloc[G_FENETRE_DE] = (uint8_t)d;
+    bloc[G_FENETRE_A] = (uint8_t)f;
+}
+
+// SPEED d'une bande qui sort telle quelle, en % ; 100 : rien à y faire. (À 0, la bande ne
+// bouge que tirée à la main : rien à garder non plus.)
+static int vitesse_de_bande(const son_t *s)
+{
+    const int v = est_du_type(s, TYPE_TAPE) ? son_lire(s, R_TAPE_SPEED) : 100;
+    return v ? v : 100;
+}
+
+// Ce qu'une zone écrit de ses trames : à rebours, une boucle se lit depuis sa fin et n'en
+// sort pas, comme la bande du Lab.
+static uint32_t trames_de_bande(const sample_zone_t *z, int vitesse)
+{
+    return vitesse < 0 && z->boucle ? z->boucle : z->tete + z->boucle;
+}
+
+// La vitesse d'une bande dans ses zones : deux fois plus vite, une octave plus haut à la
+// même touche, donc la racine une octave plus bas. Rend la réserve des trames retournées
+// (NULL s'il n'y en a pas) ; faux dans « ok » : la mémoire a manqué.
+static int16_t *mettre_en_bande(const sample_t *smp, int vitesse, fson_sample_t *sample, const int16_t *zones[], bool *ok)
+{
+    const int ecart = (int)lrintf(1200.0f * log2f((float)abs(vitesse) / 100.0f));
+    uint32_t total = 0;
+    for (int z = 0; z < smp->nb_zones; z++)
+    {
+        const int h = borner(smp->zones[z].racine * 100 + smp->zones[z].centiemes - ecart, 0, 12700);
+        sample->zones[z].racine = (uint8_t)((h + 50) / 100);
+        sample->zones[z].centiemes = (int8_t)(h - sample->zones[z].racine * 100);
+        total += trames_de_bande(&smp->zones[z], vitesse);
+    }
+    *ok = true;
+    if (vitesse > 0)
+        return NULL;
+    int16_t *ech = malloc((size_t)total * smp->canaux * sizeof(int16_t)), *ici = ech;
+    *ok = ech != NULL;
+    for (int z = 0; ech && z < smp->nb_zones; z++)
+    {
+        const sample_zone_t *q = &smp->zones[z];
+        const uint32_t nb = trames_de_bande(q, vitesse);
+        const int16_t *fin = q->ech + (q->tete + q->boucle) * smp->canaux;
+        zones[z] = ici;
+        for (uint32_t i = 0; i < nb; i++, ici += smp->canaux)
+            memcpy(ici, fin - (i + 1) * smp->canaux, smp->canaux * sizeof(int16_t));
+        sample->zones[z].tete = q->boucle ? 0 : nb;
+        souffler();
+    }
+    return ech;
+}
+
+uint32_t carte_poids(const son_t *s, uint32_t *nappe)
+{
+    const sample_t *c = carte_sample(s);
+    uint32_t trames = 0;
+    nappe_t n;
+    const bool avec_nappe = prevoir_nappe(s, &n);
+    if (nappe)
+        *nappe = avec_nappe ? n.nappe * (uint32_t)sizeof(int16_t) : 0;
+    if (!c)
+        return 0;
+    const int vitesse = carte_ecriture(s) == ECRIRE_PRISE ? vitesse_de_bande(s) : 100;
+    for (int z = 0; z < c->nb_zones; z++)
+        trames += trames_de_bande(&c->zones[z], vitesse);
+    return (trames * c->canaux + (avec_nappe ? n.nappe : 0)) * (uint32_t)sizeof(int16_t);
+}
+
 static bool ecrire(void *ctx, const void *octets, uint32_t n)
 {
     bool ok = fwrite(octets, 1, n, ctx) == n;
@@ -515,13 +756,26 @@ static bool etiquette_de(const char *fichier, fson_etiquette_t *e)
     return ok;
 }
 
-bool carte_enregistrer_dans(const son_t *s, const char *cible)
+// Le type que dit le fichier, −1 : aucun (un type que personne n'a choisi : le fichier
+// d'avant, à l'octet). Rendu par les zones d'EXPORT, un kit ou une boucle n'a plus une
+// touche par coup : pour TakoTakt DS, c'est une note. (La recette, elle, dit toujours le
+// type du son.)
+static int type_du_fichier(const son_t *s, int quoi, const sample_t *smp)
 {
-    int quoi = carte_ecriture(s);
-    // X tenu : ce qui est cuit, et parfois la prise gardée, est le départ.
-    if (!prete || quoi == ECRIRE_A_RENDRE || historique_ecoute_depart())
-        return false;
-    creer_dossiers();
+    if (s->source != SOURCE_PRISE || !type_choisi(s))
+        return -1;
+    const int type = son_lire(s, R_TYPE);
+    const bool rendu_en_notes = quoi == ECRIRE_SAMPLE && !smp->cycle && (type == TYPE_KIT || type == TYPE_LOOP);
+    return rendu_en_notes ? TYPE_NOTE : type;
+}
+
+// « suite » : la prise et sa nappe (rendre_nappe), dont les « boucle » dernières trames
+// tournent ; NULL : pas de nappe. « retournees » : ce qu'une bande à rebours réserve ici,
+// à rendre une fois le fichier écrit.
+static bool ecrire_son(const son_t *s, const char *cible, const nappe_t *nappe, const int16_t *suite, uint32_t boucle,
+                       int16_t **retournees)
+{
+    const int quoi = carte_ecriture(s);
     char final[CHEMIN_MAX], tmp[CHEMIN_MAX];
     if (!cible[0] || !chemin_son(final, cible, "") || !chemin_son(tmp, cible, ".tmp"))
         return false;
@@ -549,6 +803,18 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
             f.zones[z] = smp->zones[z].ech;
         }
         f.sample = &sample;
+        const int vitesse = quoi == ECRIRE_PRISE ? vitesse_de_bande(s) : 100;
+        bool ok = true;
+        if (vitesse != 100)
+            *retournees = mettre_en_bande(smp, vitesse, &sample, f.zones, &ok);
+        if (!ok)
+            return false;
+        if (suite)
+        {
+            sample.zones[0].tete = nappe->prise + nappe->nappe - boucle;
+            sample.zones[0].boucle = boucle;
+            f.zones[0] = suite;
+        }
     }
     // La prise : « PRIS » tant qu'il sait la dire (16 kHz, huit secondes : toute
     // prise de la DS, et celle d'un tel fichier rouverte sur l'iPhone), que les Lab
@@ -571,8 +837,7 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
             f.prises[0] = (fson_prise_t){ .frequence = (uint16_t)frequence, .trames = trames };
             f.prises_ech[0] = ech;
         }
-        // (Celui de plusieurs prises ne vaudrait pas pour toutes : la recette le garde.)
-        if (smp && prises_nb(s) < 2 && prise_tempo(&tempo.milli_bpm, &tempo.temps))
+        if (smp && carte_tempo(s, &tempo.milli_bpm, &tempo.temps))
             f.tempo = &tempo;
     }
     const bool en_detail = s->source == SOURCE_PRISE && prises_detail(s, &detail);
@@ -594,6 +859,8 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
         son_nuage(s, grain);
         if (grain[G_LECTURE] != LECTURE_TRAIT)
             f.grain = grain;
+        if (suite)
+            resserrer_fenetre(grain, nappe->part);
     }
 
     // D'où il vient : le son chargé avant les retouches. Rouvert de la carte
@@ -627,7 +894,7 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
     if (!out)
         return false;
     // Un type choisi : « TYPE », après l'en-tête. Sinon, le fichier d'avant, à l'octet.
-    sortie_t sortie = { .f = out, .type = s->source == SOURCE_PRISE && type_choisi(s) ? son_lire(s, R_TYPE) : -1 };
+    sortie_t sortie = { .f = out, .type = type_du_fichier(s, quoi, smp) };
     bool ok = fson_ecrire(&f, ecrire_type, &sortie) == FSON_OK;
     ok = fclose(out) == 0 && ok;
     if (ok)
@@ -643,6 +910,22 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
     snprintf(memo.nom, NOM_MAX, "%s", s->nom);
     memcpy(memo.origine, origine, NOM_MAX);
     return true;
+}
+
+bool carte_enregistrer_dans(const son_t *s, const char *cible)
+{
+    // X tenu : ce qui est cuit, et parfois la prise gardée, est le départ.
+    if (!prete || carte_ecriture(s) == ECRIRE_A_RENDRE || historique_ecoute_depart())
+        return false;
+    creer_dossiers();
+    // La nappe d'un CLOUD avant tout le reste : la rendre recuit la prise.
+    static nappe_t nappe;
+    uint32_t boucle = 0;
+    int16_t *suite = prevoir_nappe(s, &nappe) ? rendre_nappe(&nappe, &boucle) : NULL, *retournees = NULL;
+    const bool ok = ecrire_son(s, cible, &nappe, suite, boucle, &retournees);
+    free(suite);
+    free(retournees);
+    return ok;
 }
 
 // Rouvrir un son
@@ -697,7 +980,7 @@ static bool recette_a_prises(const uint8_t *buf, uint32_t n)
     return buf[2] == RECETTE_VERSION_PRISES || (ou + 3 <= n && buf[ou + 2] != 0);
 }
 
-static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX], int type_du_fichier)
+static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX], int type_lu)
 {
     static uint8_t buf[RECETTE_LUE_MAX];
     static uint8_t tampon[FSON_BLOC];
@@ -705,6 +988,7 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX],
     uint32_t frequence;
     const uint32_t trames = prise_du_fichier(l, &frequence);
     son_t lu;
+    bool nuage_dit = false;
     detail.nb = 0;
     memset(&types, 0, sizeof(types));
     son_init(&lu);
@@ -737,14 +1021,17 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX],
         }
         if (!son_recette_lire_types(&lu, &detail, &types, buf, (int)n))
             return false;
+        nuage_dit = n > 2 && buf[2] >= RECETTE_AU_NUAGE;
     }
     else
     {
         son_garder_play(&lu);               // pas fait par le Lab : il n'a pas de phrase à lui
     }
-    // Le nuage du fichier. La recette le dit déjà ; « GRAI » l'emporte : c'est
-    // ce que TakoTakt DS joue.
-    if (l->grain)
+    // Le nuage du fichier est ce que TakoTakt DS joue : celui que le type a fait des
+    // réglages (nuage_<type>), sur un sample que suit parfois une nappe. Le relire
+    // par-dessus la recette, qui a ces réglages tels quels, les ferait passer deux fois
+    // par le type. Il ne sert qu'à un son dont la recette n'en dit rien.
+    if (l->grain && !nuage_dit)
     {
         uint8_t grain[GRAIN_OCTETS];
         if (fson_lire_grain(l, grain) != FSON_OK)
@@ -782,8 +1069,8 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX],
     {
         type_detail_poser(&types);
         prise_faite_marquer();
-        if (!type_choisi(&lu) && type_du_fichier >= 0)
-            son_ecrire(&lu, R_TYPE, type_du_fichier);
+        if (!type_choisi(&lu) && type_lu >= 0)
+            son_ecrire(&lu, R_TYPE, type_lu);
     }
     *s = lu;
     return true;
