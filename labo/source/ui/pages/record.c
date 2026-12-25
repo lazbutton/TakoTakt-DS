@@ -243,6 +243,7 @@ static struct
 {
     uint32_t debut;         // la trame du son du premier clic
     int tempo, decompte;    // battements par minute ; les temps du décompte
+    int mesures;            // BARS, tel qu'il était au départ (KEEP peut attendre SAVE FIRST)
     int battus;             // les clics déjà donnés
     uint32_t avance;        // les trames prises avant le premier temps
     uint32_t trames;        // celles de la boucle, à prise_freq()
@@ -442,6 +443,7 @@ static void commencer_la_boucle(void)
 {
     L.tempo = son_valeur(R_PLAY_TEMPO);
     L.decompte = decompte_ici();
+    L.mesures = son_valeur(R_MICRO_BARS);
     L.trames = boucle_ici();
     L.battus = 0;
     L.avance = 0;
@@ -619,11 +621,11 @@ static void donner_le_type(son_t *s, int type)
         son_ecrire(s, R_SLICE_COUNT, borner(E.nb_coups, 2, 16));
     if (type == TYPE_LOOP && R.type == TYPE_LOOP)
     {
-        const int temps = TEMPS_PAR_MESURE * mesures_ici();
+        const int temps = TEMPS_PAR_MESURE * loi_mesures(L.mesures);
         son_ecrire(s, R_REC_START, 0);
         son_ecrire(s, R_REC_END, son_max(s, R_REC_END));
         son_ecrire(s, R_LOOP_TEMPO, 10 * L.tempo);
-        son_ecrire(s, R_LOOP_BARS, son_valeur(R_MICRO_BARS));
+        son_ecrire(s, R_LOOP_BARS, L.mesures);
         prise_tempo_poser(1000u * (uint32_t)L.tempo, (uint16_t)temps);
     }
     // Une boucle qu'on n'a pas prise au clic, et que le Lab a reconnue : son tempo, et
