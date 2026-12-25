@@ -80,12 +80,13 @@ describe('le moteur et la carte', () => {
     await p.app.page(
       `[...document.querySelectorAll('[data-feuille] button')].find((b) => b.innerText.trim() === ${s(EXPORTER.exporter)}).click()`,
     );
-    await p.attendre('l’export', annonce(CADRE.annonces.exporte('sans carte.wav')));
+    // Joué par l'Atelier (S217), un morceau de 3 min 37 se rend en une minute, contre sept secondes à la console.
+    await p.attendre('l’export', annonce(CADRE.annonces.exporte('sans carte.wav')), 240_000);
     expect(readFileSync(wav).length).toBeGreaterThan(1_000_000);
     await p.app.demander({ faire: 'menu', id: 'importer' });
     await p.attendre('pas de carte', annonce(REPRENDRE.pasDeCarte));
     await p.sansReproche();
-  });
+  }, 360_000);
 });
 
 describe('des fichiers abîmés', () => {
