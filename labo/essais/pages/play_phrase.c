@@ -224,6 +224,7 @@ static void essai_yours(void)
     demarrer_prise();
     son_regler(R_PLAY_TEMPO, 240);
     son_regler(R_PLAY_BARS, 0);
+    son_regler(R_PLAY_CLICK, 0);            // la phrase part de la première note (au clic : ../phrase_types.c)
     banc_ouvrir("play_phrase");
     banc_toucher(CIBLE_ONGLET, PHRASE_YOURS);
     VERIFIER(haut_dit("PHRASE", "Yours") && !strcmp(ui_essai_lecture(4), "for one bar. It loops,") && !banc_presente(CIBLE_BOUTON, B_CLEAR),
@@ -269,6 +270,7 @@ static void essai_yours(void)
 
     banc_titre("play_phrase : la planche Note-Phrase-Yours ; une, deux et quatre mesures");
     son_regler(R_PLAY_TEMPO, 124);
+    son_regler(R_PLAY_CLICK, 1);
     son_regler(R_PLAY_PHRASE, PHRASE_YOURS);
     poser_yours();
     banc_ouvrir("play_phrase");
@@ -316,7 +318,7 @@ static void essai_track(void)
     snprintf(p.nom, sizeof(p.nom), "Acide");
     p.tempo = 132;
     ecrire_projet("acide", &p);
-    snprintf(p.nom, sizeof(p.nom), "Un très très long été");
+    snprintf(p.nom, sizeof(p.nom), "Un très très long mot");
     p.tempo = 90;
     ecrire_projet("long", &p);
     snprintf(p.nom, sizeof(p.nom), "Final");

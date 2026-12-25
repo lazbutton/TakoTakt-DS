@@ -305,6 +305,13 @@ static void verifier_phrase(int de)
         VERIFIER(partie(i)->note == JOUEES[i][2] && partie(i)->vel == 60 + i && abs(partie(i)->bloc - de - bloc_du_pas(JOUEES[i][0], 124)) <= 2,
                  "la note %d : %d à %d au bloc %d, pas %d au bloc %d", i, partie(i)->note, partie(i)->vel, partie(i)->bloc, JOUEES[i][2],
                  de + bloc_du_pas(JOUEES[i][0], 124));
+    // Et tenue comme elle l'a été : la première, deux pas et demi (LENGTH n'y fait rien).
+    int fin = 0;
+    for (int k = 0; k < nb_trace && !fin; k++)
+        if (trace[k].quoi == ESPION_OFF && trace[k].note == JOUEES[0][2] && trace[k].bloc > partie(0)->bloc)
+            fin = trace[k].bloc;
+    VERIFIER(fin - partie(0)->bloc > bloc_du_pas(2.2, 124) && fin - partie(0)->bloc < bloc_du_pas(3, 124), "la première dure %d blocs",
+             fin - partie(0)->bloc);
 }
 
 static void essai_yours(void)
@@ -353,13 +360,13 @@ static void essai_yours(void)
     phrase_lancer();
     blocs(bloc_du_pas(32, 124) - 2);
     verifier_phrase(0);
-    // GRID se change après coup : à Off, comme jouée.
+    // GRID se change après coup : à Off, comme jouée (à l'impulsion près : cinq blocs).
     phrase_arreter();
     son_regler(R_PLAY_GRID, GRILLE_LIBRE);
     vider();
     phrase_lancer();
     blocs(bloc_du_pas(32, 124) - 2);
-    VERIFIER(abs(partie(1)->bloc - bloc_du_pas(3, 124) - 20) <= 4, "sans GRID, la note 1 au bloc %d", partie(1)->bloc);
+    VERIFIER(abs(partie(1)->bloc - bloc_du_pas(3, 124) - 20) <= 7, "sans GRID, la note 1 au bloc %d", partie(1)->bloc);
     phrase_arreter();
 
     banc_titre("YOURS : une touche tenue pendant que la phrase joue la même note ; arrêtée en pleine prise ; refusée");
