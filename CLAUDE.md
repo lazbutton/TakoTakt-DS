@@ -69,3 +69,26 @@ Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes
 - Avant de dire « fini » : `make` sans avertissement, `make -C essais` à 0 échec, un essai ajouté pour toute nouvelle logique, les captures regardées pour toute interface, `LISEZMOI.md` à jour, et `README.md` si ce qu'il dit a changé (fonctions, commandes, carte du code, règles).
 - Le dépôt git n'a pas encore de commit : ne committer que si l'utilisateur le demande.
 - Le dépôt GitHub (`lazbutton/TakoTakt-DS`) est public : les commits y portent l'adresse anonyme de GitHub (le `user.email` réglé dans le dépôt). Ne pas committer avec une autre adresse.
+
+## Ressources machine
+
+Plusieurs sessions travaillent en même temps sur le même Mac. La règle, dans les mots de l'utilisateur ; elle vaut pour toute session, pilote ou fiche, et passe avant ce qu'un plan ou une fiche demande de plus :
+
+- Lancer uniquement les tests liés aux fichiers modifiés. Suite complète : une fois, à la fin.
+- 2 workers max (`vitest run --maxWorkers=2`, `jest --maxWorkers=2`, `playwright test --workers=1`).
+- Jamais de mode watch.
+- Une seule instance de l'app ou du serveur de dev à la fois : réutiliser celle qui tourne.
+- Fermer tout process que tu as lancé dès que la vérification est finie.
+- Pas de build packagé (electron-builder) sauf demande explicite.
+- Préfixer builds et tests lourds par `taskpolicy -b`.
+- Pas d'agents en parallèle qui lancent chacun des tests.
+- Changement de texte ou de style : pas de test.
+
+Ce qu'elle donne dans ce dépôt :
+
+- **Les essais liés** : le seul programme dont les sources ont changé (`make -C essais carte && (cd essais && ./carte)` ; de même sous `labo/essais`). `make -C essais` et `make -C labo/essais` en entier : une fois, avant de dire « fini » ; un pilote, une fois par vague, tout fusionné.
+- **Deux à la fois** : au plus deux travaux lourds par session, ceux lancés en fond compris. `make -j2` au plus, `xcodebuild -jobs 2` ; sur la branche `atelier`, `FILS=2` pour `make -C mac`.
+- **Une seule instance** : melonDS, le simulateur iOS, l'app de l'Atelier. Regarder d'abord ce qui tourne (`pgrep -fl melonDS`) : la sienne se réutilise, celle d'une autre session s'attend ; ne fermer que les siennes.
+- **Build packagé** : ni une IPA (`outils/publier_iphone.sh`, `--essai` compris), ni le paquet de l'Atelier (`make -C mac paquet`), sans que l'utilisateur le demande.
+- **`taskpolicy -b`** devant `make`, `make -C essais`, `make -C labo/essais`, `xcodebuild`, `make -C mac …`. Pas devant ce qui compte le temps réel (`essais/iphone`, une mesure dans melonDS, `make -C mac cadence`) : cela se lance seul, la machine calme ; un échec sous la charge se repasse une fois au calme avant de conclure, et se dit.
+- **Agents** : ni sous-agents ni sessions lancés pour passer des essais chacun de leur côté.
