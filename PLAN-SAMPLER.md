@@ -7,7 +7,7 @@ Il le construit le plus vite possible : **26 fiches en quatre vagues de huit ses
 ## Où on en est (25 décembre 2026, 11 h 40)
 
 - **Vague 0 : cinq fiches sur huit sont finies et fusionnées** dans `sampler` : E00 (les formats), E01 (les accroches de l'interface), E02 (les accroches du Lab), E04 (le moteur de grains), E05 (les outils du temps). **E03, E06 et E07 attendent sur leurs cartes.**
-- **Vague 1, lancée sur ton « Lance tout »** : E10, E11 et E15 tournent (démarrées par leurs cartes à 11 h 40) ; **E13 et E16 attendent sur leurs cartes**. E12 partira avec E14 et E17, quand E03 et E06 seront fusionnées : elle écrit dans trois fichiers du cœur que E10, E11 et E13 changent en ce moment.
+- **Vague 1, lancée sur ton « Lance tout »** : E10, E11, E13, E15 et E16 tournent (démarrées par leurs cartes vers 11 h 40). E12 partira avec E14 et E17, quand E03 et E06 seront fusionnées : elle écrit dans trois fichiers du cœur que E10, E11 et E13 changent en ce moment.
 - **L'app ne laisse plus le pilote lancer une session lui-même**, pas même sur un message de toi (son plafond de sessions sans carte ; archiver les sessions finies n'y change rien) : chaque fiche se pose en carte, et c'est ton clic qui la démarre.
 - **Posé par le pilote avant la vague 1** (`sampler` à `2d40434`) : `grain_donne` (l'onglet Grain sait qu'un son vient d'être donné à la piste), `casque_lire` (le Lab sait si un casque est branché), et l'essai d'interface compilé comme une machine forte (`interface_32`, `liste_32`). Voir « Ce que la vague 0 a tranché ».
 - **Ce qui ne se lie pas d'ici E03** : `essais/deux_jeux` et l'app iPhone (il manque `pince_lire` à la bibliothèque du Lab ; c'est le seul symbole).
