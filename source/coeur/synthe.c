@@ -57,51 +57,51 @@ static uint32_t T_COUPURE_HZ[128];
 
 const char *const NOMS_GROUPES[NB_GROUPES] = { "Osc", "Filtre", "Env", "LFO", "Plus" };
 
-enum { G_NOMBRE, G_FORME, G_DEMITONS, G_CENTS, G_BIPOLAIRE, G_TEMPS, G_FILTRE,
-       G_JEU, G_LFO, G_PAN, G_VITESSE, G_COUPURE, G_GLISSE, G_MODE, G_UNISSON, G_ECART };
+enum { AFF_NOMBRE, AFF_FORME, AFF_DEMITONS, AFF_CENTS, AFF_BIPOLAIRE, AFF_TEMPS, AFF_FILTRE,
+       AFF_JEU, AFF_LFO, AFF_PAN, AFF_VITESSE, AFF_COUPURE, AFF_GLISSE, AFF_MODE, AFF_UNISSON, AFF_ECART };
 
 const param_info_t PARAMS[NB_PARAMS] =
 {
-    [P_FORME1]      = { "Osc 1",   4,   G_FORME },
-    [P_FORME2]      = { "Osc 2",   4,   G_FORME },
-    [P_DEMITONS]    = { "Demi-t.", 48,  G_DEMITONS },
-    [P_DESACCORD]   = { "Désacc.", 100, G_CENTS },
-    [P_MIX]         = { "Mix 1-2", 127, G_NOMBRE },
-    [P_LARGEUR]     = { "Largeur", 127, G_NOMBRE },
-    [P_GLISSE]      = { "Glisse",  127, G_GLISSE },
-    [P_JEU]         = { "Jeu",     2,   G_JEU },
-    [P_FILTRE]      = { "Filtre",  2,   G_FILTRE },
-    [P_COUPURE]     = { "Coupure", 127, G_COUPURE },
-    [P_RESO]        = { "Réso",    127, G_NOMBRE },
-    [P_ENV_FILTRE]  = { "Env",     127, G_BIPOLAIRE },
-    [P_SUIVI]       = { "Suivi",   127, G_NOMBRE },
-    [P_VELOCITE]    = { "Vélo.",   127, G_NOMBRE },
-    [P_SATURATION]  = { "Satur.",  127, G_NOMBRE },
-    [P_BRUIT]       = { "Bruit",   127, G_NOMBRE },
-    [P_FA]          = { "F Att.",  127, G_TEMPS },
-    [P_FD]          = { "F Décl.", 127, G_TEMPS },
-    [P_FS]          = { "F Main.", 127, G_NOMBRE },
-    [P_FR]          = { "F Rel.",  127, G_TEMPS },
-    [P_AA]          = { "A Att.",  127, G_TEMPS },
-    [P_AD]          = { "A Décl.", 127, G_TEMPS },
-    [P_AS]          = { "A Main.", 127, G_NOMBRE },
-    [P_AR]          = { "A Rel.",  127, G_TEMPS },
-    [P_LFO_FORME]   = { "LFO",     4,   G_LFO },
-    [P_LFO_VITESSE] = { "Vitesse", 127, G_VITESSE },
-    [P_LFO_HAUTEUR] = { "Vibrato", 127, G_NOMBRE },
-    [P_LFO_FILTRE]  = { "LFO filtre", 127, G_NOMBRE },
-    [P_LFO_LARGEUR] = { "LFO larg.", 127, G_NOMBRE },
-    [P_VOLUME]      = { "Volume",  127, G_NOMBRE },
-    [P_PAN]         = { "Pano",    127, G_PAN },
-    [P_ECHO]        = { "Écho",    127, G_NOMBRE },
-    [P_MODE]        = { "Mode",    NB_MODES_OSC - 1, G_MODE },
-    [P_FM]          = { "FM",      127, G_NOMBRE },
-    [P_ENV_MOD]     = { "Env mod", 127, G_BIPOLAIRE },
-    [P_SUB]         = { "Sub",     127, G_NOMBRE },
-    [P_UNISSON]     = { "Unisson", 3,   G_UNISSON },
-    [P_ECART]       = { "Écart",   127, G_ECART },
-    [P_STEREO]      = { "Stéréo",  127, G_NOMBRE },
-    [P_TREMOLO]     = { "Trémolo", 127, G_NOMBRE },
+    [P_FORME1]      = { "Osc 1",   4,   AFF_FORME },
+    [P_FORME2]      = { "Osc 2",   4,   AFF_FORME },
+    [P_DEMITONS]    = { "Demi-t.", 48,  AFF_DEMITONS },
+    [P_DESACCORD]   = { "Désacc.", 100, AFF_CENTS },
+    [P_MIX]         = { "Mix 1-2", 127, AFF_NOMBRE },
+    [P_LARGEUR]     = { "Largeur", 127, AFF_NOMBRE },
+    [P_GLISSE]      = { "Glisse",  127, AFF_GLISSE },
+    [P_JEU]         = { "Jeu",     2,   AFF_JEU },
+    [P_FILTRE]      = { "Filtre",  2,   AFF_FILTRE },
+    [P_COUPURE]     = { "Coupure", 127, AFF_COUPURE },
+    [P_RESO]        = { "Réso",    127, AFF_NOMBRE },
+    [P_ENV_FILTRE]  = { "Env",     127, AFF_BIPOLAIRE },
+    [P_SUIVI]       = { "Suivi",   127, AFF_NOMBRE },
+    [P_VELOCITE]    = { "Vélo.",   127, AFF_NOMBRE },
+    [P_SATURATION]  = { "Satur.",  127, AFF_NOMBRE },
+    [P_BRUIT]       = { "Bruit",   127, AFF_NOMBRE },
+    [P_FA]          = { "F Att.",  127, AFF_TEMPS },
+    [P_FD]          = { "F Décl.", 127, AFF_TEMPS },
+    [P_FS]          = { "F Main.", 127, AFF_NOMBRE },
+    [P_FR]          = { "F Rel.",  127, AFF_TEMPS },
+    [P_AA]          = { "A Att.",  127, AFF_TEMPS },
+    [P_AD]          = { "A Décl.", 127, AFF_TEMPS },
+    [P_AS]          = { "A Main.", 127, AFF_NOMBRE },
+    [P_AR]          = { "A Rel.",  127, AFF_TEMPS },
+    [P_LFO_FORME]   = { "LFO",     4,   AFF_LFO },
+    [P_LFO_VITESSE] = { "Vitesse", 127, AFF_VITESSE },
+    [P_LFO_HAUTEUR] = { "Vibrato", 127, AFF_NOMBRE },
+    [P_LFO_FILTRE]  = { "LFO filtre", 127, AFF_NOMBRE },
+    [P_LFO_LARGEUR] = { "LFO larg.", 127, AFF_NOMBRE },
+    [P_VOLUME]      = { "Volume",  127, AFF_NOMBRE },
+    [P_PAN]         = { "Pano",    127, AFF_PAN },
+    [P_ECHO]        = { "Écho",    127, AFF_NOMBRE },
+    [P_MODE]        = { "Mode",    NB_MODES_OSC - 1, AFF_MODE },
+    [P_FM]          = { "FM",      127, AFF_NOMBRE },
+    [P_ENV_MOD]     = { "Env mod", 127, AFF_BIPOLAIRE },
+    [P_SUB]         = { "Sub",     127, AFF_NOMBRE },
+    [P_UNISSON]     = { "Unisson", 3,   AFF_UNISSON },
+    [P_ECART]       = { "Écart",   127, AFF_ECART },
+    [P_STEREO]      = { "Stéréo",  127, AFF_NOMBRE },
+    [P_TREMOLO]     = { "Trémolo", 127, AFF_NOMBRE },
 };
 
 // Ordre : Osc 1, Osc 2, demi-tons (24 = 0), désaccord (50 = 0), mix, largeur,
@@ -464,6 +464,9 @@ void synthe_init(void)
     }
     T_NOYAU[NOYAU_DEMI * NOYAU_PAR] = T_NOYAU[NOYAU_DEMI * NOYAU_PAR + 1] = 0;
 #endif
+#if AVEC_GRAINS
+    grain_init();
+#endif
     for (int p = 0; p < 128; p++)
     {
         double t = duree_env(p);
@@ -508,6 +511,14 @@ void synthe_init(void)
         S.pistes[p].derniere = -1;
         synthe_patch(p, &PREREGLAGES[prereglage_nomme(defaut[p])].patch);
     }
+#if AVEC_GRAINS
+    synthe_grain_tempo(0);
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        synthe_grain_geste(p, -1, -1, -1);
+        S.pistes[p].place_suivante = S.pistes[p].tete_place = -1;
+    }
+#endif
 }
 
 #if LABO
@@ -657,6 +668,49 @@ enum { SOURCE_DEBUT, SOURCE_SUITE, SOURCE_CHANGEE };
 // dernier (fin_g, fin_d) : le rendu résorbe l'écart avec la nouvelle
 // (raccorder). Rien n'est lu ici des échantillons, ni des anciens ni des
 // nouveaux.
+#if AVEC_GRAINS
+static uint32_t graine_suivante(void)
+{
+    return S.grain_graine ^ (++S.grain_partis * 0x9E3779B9u);
+}
+
+// Un nuage pour cette voix : neuf, ou celui de sa piste, que ses autres voix
+// jouent peut-être déjà. « garde » : elle en avait un et change de source ; il
+// repart plein, la tête où elle était.
+static void partir_en_nuage(voix_t *v, const piste_synthe_t *son, bool garde)
+{
+    grain_nuage_t *n = nuage_de(v);
+    v->nuage = 1;
+    v->nuage_entre = 0;
+    if (garde)
+    {
+        grain_oublier(n, 0);
+        grain_oublier(n, 1);
+        (son->grain[G_NUAGE] ? &S.pistes[v->piste].tete : &n->tete)->neuf = true;
+        return;
+    }
+    if (!son->grain[G_NUAGE])
+    {
+        grain_partir(n, graine_suivante());
+        return;
+    }
+    grain_partir(n, 0);
+    piste_synthe_t *ps = &S.pistes[v->piste];
+    bool autres = false;
+    for (int i = 0; i < VOIX_MAX; i++)
+        autres |= &S.voix[i] != v && S.voix[i].etat != VOIX_LIBRE && S.voix[i].piste == v->piste && en_nuage(&S.voix[i]);
+    if (!autres)
+        grain_tete_partir(&ps->tete, graine_suivante());
+    else
+        v->nuage_entre = !ps->tete.neuf;
+    if (!autres || v->nuage_place >= 0)
+    {
+        ps->tete_place = v->nuage_place;
+        ps->tete.avance[0] = ps->tete.avance[1] = 0;
+    }
+}
+#endif
+
 static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
 {
     const piste_synthe_t *son = son_de(v->piste);
@@ -676,6 +730,17 @@ static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
     v->zone = (uint8_t)zone;
     v->pas = 0;
     v->raccord = sonnait ? RACCORD_NEUF : 0;
+#if AVEC_GRAINS
+    const bool nuage = zone && son->grain[G_LECTURE] == LECTURE_GRAINS;
+    if (nuage)
+    {
+        partir_en_nuage(v, son, pourquoi != SOURCE_DEBUT && v->nuage);
+    }
+    else
+    {
+        v->nuage = 0;
+    }
+#endif
     if (zone)
     {
         // Sinon à la même trame : si la zone finit avant, le rendu le voit et
@@ -689,7 +754,11 @@ static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
                 v->pos = z->tete;
 #endif
         }
+#if AVEC_GRAINS
+        if ((s->canaux == 2 || nuage) && !v->stereo)    // les grains vont des deux côtés
+#else
         if (s->canaux == 2 && !v->stereo)
+#endif
         {
             // Mono jusqu'ici : ses deux côtés partent du même son.
             v->stereo = 1;
@@ -698,6 +767,22 @@ static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
             v->ic2_d = v->ic2;
         }
     }
+}
+
+// L'étalement de l'unisson se suit tant qu'une piste peut avoir des voix stéréo.
+static void suivre_etalement(void)
+{
+    bool stereo = false;
+    for (int p = 0; p < NB_PISTES; p++)
+        stereo |= S.pistes[p].sample.canaux == 2;
+#if AVEC_GRAINS
+    for (int p = 0; p < NB_PISTES; p++)
+        stereo |= S.pistes[p].sample.nb_zones && S.pistes[p].grain[G_LECTURE] == LECTURE_GRAINS;
+#endif
+    if (stereo && !S.sample_stereo && !S.stereo_sonne)      // l'étalement ne se suivait pas
+        for (int p = 0; p < NB_PISTES; p++)
+            S.pistes[p].etale = S.pistes[p].etale_avant = S.pistes[p].c.stereo << 7;
+    S.sample_stereo = stereo;
 }
 
 bool synthe_sample(int piste, const sample_t *sample)
@@ -710,19 +795,216 @@ bool synthe_sample(int piste, const sample_t *sample)
         ps->sample = *sample;
     else
         memset(&ps->sample, 0, sizeof(ps->sample));
-    bool stereo = false;
-    for (int p = 0; p < NB_PISTES; p++)
-        stereo |= S.pistes[p].sample.canaux == 2;
-    if (stereo && !S.sample_stereo && !S.stereo_sonne)      // l'étalement ne se suivait pas
-        for (int p = 0; p < NB_PISTES; p++)
-            S.pistes[p].etale = S.pistes[p].etale_avant = S.pistes[p].c.stereo << 7;
-    S.sample_stereo = stereo;
+    suivre_etalement();
     for (int i = 0; i < VOIX_MAX; i++)
         if (S.voix[i].etat != VOIX_LIBRE && son_de(S.voix[i].piste) == ps)
             prendre_source(&S.voix[i], SOURCE_CHANGEE, true);
     return lisible || !sample;
 }
+
+bool synthe_sample2(int piste, const sample_t *sample)
+{
+    if (piste < 0 || piste >= NB_PISTES)
+        return false;
+    bool lisible = sample && sample_valide(sample);
+#if AVEC_GRAINS
+    piste_synthe_t *ps = &S.pistes[piste];
+    if (lisible)
+        ps->sample2 = *sample;
+    else
+        memset(&ps->sample2, 0, sizeof(ps->sample2));
+    // Les grains de l'ancien s'en vont tout de suite, l'écart se raccorde.
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_LIBRE || !en_nuage(v) || son_de(v->piste) != ps)
+            continue;
+        int avant = nuage_de(v)->nb;
+        grain_oublier(nuage_de(v), 1);
+        if (nuage_de(v)->nb != avant)
+            v->raccord = RACCORD_NEUF;
+    }
 #endif
+    return lisible || !sample;
+}
+
+bool synthe_fut_sample(int fut, const sample_t *sample)
+{
+    (void)fut;
+    return !sample;
+}
+#endif
+
+// Le grain (grain.h) : ce que le rendu lit, posé ici.
+
+void synthe_grain(int piste, const uint8_t *bloc)
+{
+#if AVEC_GRAINS
+    if (piste < 0 || piste >= NB_PISTES)
+        return;
+    piste_synthe_t *ps = &S.pistes[piste];
+    uint8_t neuf[GRAIN_OCTETS] = { 0 };
+    if (bloc)
+        memcpy(neuf, bloc, sizeof(neuf));
+    grain_borner(neuf);
+    const bool avant = ps->grain[G_LECTURE] == LECTURE_GRAINS, apres = neuf[G_LECTURE] == LECTURE_GRAINS;
+    const bool repart = avant != apres || (apres && ps->grain[G_NUAGE] != neuf[G_NUAGE]);
+    memcpy(ps->grain, neuf, sizeof(neuf));
+    if (!repart)
+        return;
+    suivre_etalement();
+    // Une voix qui lisait un sample le lit autrement, depuis le début.
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat != VOIX_LIBRE && son_de(v->piste) == ps)
+            v->nuage = 0;
+    }
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat != VOIX_LIBRE && v->zone && v->zone != ZONE_FINIE && son_de(v->piste) == ps)
+            prendre_source(v, SOURCE_DEBUT, true);
+    }
+#else
+    (void)piste;
+    (void)bloc;
+#endif
+}
+
+void synthe_grain_geste(int piste, int place, int taille, int gel)
+{
+#if AVEC_GRAINS
+    if (piste < 0 || piste >= NB_PISTES)
+        return;
+    piste_synthe_t *ps = &S.pistes[piste];
+    ps->geste_place = (int8_t)borner(place, -1, 127);
+    ps->geste_taille = (int8_t)borner(taille, -1, 127);
+    ps->geste_gel = (int8_t)borner(gel, -1, 1);
+#else
+    (void)piste;
+    (void)place;
+    (void)taille;
+    (void)gel;
+#endif
+}
+
+void synthe_grain_place(int piste, int place)
+{
+#if AVEC_GRAINS
+    if (piste >= 0 && piste < NB_PISTES)
+        S.pistes[piste].place_suivante = (int8_t)borner(place, -1, 127);
+#else
+    (void)piste;
+    (void)place;
+#endif
+}
+
+void synthe_grain_tempo(int trames_par_pas)
+{
+#if AVEC_GRAINS
+    S.grain_temps.trames = trames_par_pas > 0 ? trames_par_pas : HORLOGE_BUS / (double)TOPS_PAR_TRAME * 60 / 120 / 4;
+#else
+    (void)trames_par_pas;
+#endif
+}
+
+void synthe_grain_pas(int rang, int trame)
+{
+#if AVEC_GRAINS
+    // Le temps n'est jamais remis à zéro : il va à la place la plus proche qui
+    // tombe comme ce pas dans une noire (toutes les divisions y tiennent un
+    // nombre entier de fois), et ne recule que d'un cheveu.
+    const double la = S.grain_suivant + borner(trame, 0, BLOC - 1) / S.grain_temps.trames;
+    double pas = ceil(la - 0.5);
+    while (((int64_t)pas & 3) != (rang & 3))
+        pas++;
+    S.grain_suivant += pas - la;
+#else
+    (void)rang;
+    (void)trame;
+#endif
+}
+
+void synthe_grain_boucle(int piste, uint32_t trames, int pas)
+{
+#if AVEC_GRAINS
+    if (piste < 0 || piste >= NB_PISTES)
+        return;
+    S.pistes[piste].boucle_trames = pas > 0 ? trames : 0;
+    S.pistes[piste].boucle_pas = pas > 0 ? pas : 0;
+#else
+    (void)piste;
+    (void)trames;
+    (void)pas;
+#endif
+}
+
+void synthe_grain_graine(uint32_t graine)
+{
+#if AVEC_GRAINS
+    S.grain_graine = graine;
+    S.grain_partis = 0;
+    for (int p = 0; p < NB_PISTES; p++)
+        grain_graine(&S.pistes[p].tete, graine_suivante());
+    for (int i = 0; i < VOIX_MAX; i++)
+        if (S.voix[i].etat != VOIX_LIBRE && en_nuage(&S.voix[i]))
+            grain_graine(&nuage_de(&S.voix[i])->tete, graine_suivante());
+#else
+    (void)graine;
+#endif
+}
+
+int synthe_grain_tete(int piste, int *grains)
+{
+    int nb = 0, tete = -1;
+#if AVEC_GRAINS
+    const voix_t *derniere = NULL;
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_LIBRE || v->piste != piste || !en_nuage(v))
+            continue;
+        nb += nuage_de(v)->nb;
+        if (!derniere || v->age > derniere->age)
+            derniere = v;
+    }
+    if (derniere)
+    {
+        const bool partage = son_de(piste)->grain[G_NUAGE];
+        tete = (int)((partage ? S.pistes[piste].tete.vue[0] : nuage_de(derniere)->tete.vue[0]) * 65535);
+    }
+#else
+    (void)piste;
+#endif
+    if (grains)
+        *grains = nb;
+    return tete;
+}
+
+// Ce que rempliront E11, E13, E12 et E21 (PLAN-SAMPLER.md).
+
+void synthe_envers(int piste, int mode)
+{
+    (void)piste;
+    (void)mode;
+}
+
+void synthe_etouffe(int fut, int groupe)
+{
+    (void)fut;
+    (void)groupe;
+}
+
+void synthe_begayer(int trames)
+{
+    (void)trames;
+}
+
+void synthe_echo_grain(const uint8_t *reglages)
+{
+    (void)reglages;
+}
 
 void synthe_solo(bool solo)
 {
@@ -1336,6 +1618,9 @@ void synthe_note_on(int piste, int note, int velocite)
                 v->hauteur = cible;
             if (!lie)
                 declencher(v);
+#if AVEC_GRAINS
+            v->nuage_place = ps->place_suivante;
+#endif
 #if SAMPLES
             prendre_source(v, lie && v->zone != ZONE_FINIE ? SOURCE_SUITE : SOURCE_DEBUT, true);
 #endif
@@ -1407,6 +1692,9 @@ void synthe_note_on(int piste, int note, int velocite)
         v->hauteur = depart;
         placer(v, RANG(c, u), n, c);
         declencher(v);
+#if AVEC_GRAINS
+        v->nuage_place = ps->place_suivante;
+#endif
 #if SAMPLES
         prendre_source(v, SOURCE_DEBUT, sonnait);
 #endif
@@ -1552,10 +1840,10 @@ int synthe_param_centre(int id)
 {
     switch (PARAMS[id].genre)
     {
-        case G_DEMITONS: return 24;
-        case G_CENTS: return 50;
-        case G_BIPOLAIRE:
-        case G_PAN: return 64;
+        case AFF_DEMITONS: return 24;
+        case AFF_CENTS: return 50;
+        case AFF_BIPOLAIRE:
+        case AFF_PAN: return 64;
         default: return -1;
     }
 }
@@ -1564,46 +1852,46 @@ void synthe_texte_valeur(int id, int v, char *buf)
 {
     switch (PARAMS[id].genre)
     {
-        case G_FORME:
+        case AFF_FORME:
             strcpy(buf, NOMS_FORMES[borner(v, 0, 4)]);
             break;
-        case G_FILTRE:
+        case AFF_FILTRE:
             strcpy(buf, NOMS_FILTRES[borner(v, 0, 2)]);
             break;
-        case G_JEU:
+        case AFF_JEU:
             strcpy(buf, NOMS_JEUX[borner(v, 0, 2)]);
             break;
-        case G_LFO:
+        case AFF_LFO:
             strcpy(buf, NOMS_LFO[borner(v, 0, 4)]);
             break;
-        case G_MODE:
+        case AFF_MODE:
             strcpy(buf, NOMS_MODES_OSC[borner(v, 0, NB_MODES_OSC - 1)]);
             break;
-        case G_UNISSON:
+        case AFF_UNISSON:
             if (v == 0)
                 strcpy(buf, "Non");
             else
                 sprintf(buf, "%d voix", v + 1);
             break;
-        case G_ECART:
+        case AFF_ECART:
             sprintf(buf, "%dc", (v * 50 + 63) / 127);
             break;
-        case G_DEMITONS:
+        case AFF_DEMITONS:
             sprintf(buf, "%+d", v - 24);
             if (v == 24)
                 strcpy(buf, "0");
             break;
-        case G_CENTS:
+        case AFF_CENTS:
             sprintf(buf, "%+dc", v - 50);
             if (v == 50)
                 strcpy(buf, "0");
             break;
-        case G_BIPOLAIRE:
+        case AFF_BIPOLAIRE:
             sprintf(buf, "%+d", v - 64);
             if (v == 64)
                 strcpy(buf, "0");
             break;
-        case G_PAN:
+        case AFF_PAN:
             if (v == 64)
                 strcpy(buf, "Centre");
             else if (v < 64)
@@ -1611,7 +1899,7 @@ void synthe_texte_valeur(int id, int v, char *buf)
             else
                 sprintf(buf, "D %d", v - 64);
             break;
-        case G_TEMPS:
+        case AFF_TEMPS:
         {
             unsigned d = T_DIX_MS[borner(v, 0, 127)];
             if (d < 10000)
@@ -1620,7 +1908,7 @@ void synthe_texte_valeur(int id, int v, char *buf)
                 decimale(buf, d / 1000, "s");
             break;
         }
-        case G_GLISSE:
+        case AFF_GLISSE:
         {
             if (v == 0)
             {
@@ -1634,7 +1922,7 @@ void synthe_texte_valeur(int id, int v, char *buf)
                 decimale(buf, ms / 100, "s");
             break;
         }
-        case G_VITESSE:
+        case AFF_VITESSE:
         {
             unsigned c = T_LFO_CHZ[borner(v, 0, 127)];
             if (c < 100)
@@ -1643,7 +1931,7 @@ void synthe_texte_valeur(int id, int v, char *buf)
                 decimale(buf, c / 10, "Hz");
             break;
         }
-        case G_COUPURE:
+        case AFF_COUPURE:
         {
             unsigned hz = T_COUPURE_HZ[borner(v, 0, 127)];
             if (hz < 1000)

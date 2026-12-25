@@ -5,6 +5,7 @@
 #define SYNTHE_INTERNE_H
 
 #include "batterie.h"
+#include "grain.h"
 #include "synthe.h"
 
 #define UN_Q24     (1 << 24)
@@ -28,6 +29,15 @@
 #if MACHINE_FORTE
 #define NOYAU_DEMI 16
 #define NOYAU_PAR 512
+#endif
+// Une piste à sample peut s'y lire par grains (grain.h) : un nuage par voix. Tous
+// ensemble, au plus GRAINS_SYNTHE grains à la fois : au-delà, chaque nuage
+// s'éclaircit (moins de naissances, à intervalles toujours égaux).
+#if MACHINE_FORTE && SAMPLES
+#define AVEC_GRAINS 1
+#define GRAINS_SYNTHE 400
+#else
+#define AVEC_GRAINS 0
 #endif
 
 enum { ETAPE_ARRET, ETAPE_ATTAQUE, ETAPE_DECLIN, ETAPE_MAINTIEN, ETAPE_RELACHE };
@@ -112,6 +122,11 @@ typedef struct
     int32_t saut_g, saut_d; // l'écart que le raccord résorbe, Q8
     int32_t ic1_d, ic2_d;   // les états du filtre à droite
 #endif
+#if AVEC_GRAINS
+    uint8_t nuage;          // elle lit sa zone par grains (S.nuages, à son rang)
+    uint8_t nuage_entre;    // elle rejoint celui de sa piste : un grain tout de suite
+    int8_t nuage_place;     // la place de sa note (−1 : celle du bloc)
+#endif
 } voix_t;
 
 // Ce que le rendu lit d'un patch, recalculé à chaque changement de réglage.
@@ -175,6 +190,17 @@ typedef struct
     sample_t sample;        // nb_zones à 0 : les oscillateurs
     int32_t etale, etale_avant;     // l'étalement de l'unisson entendu dans ce bloc et le précédent, sur 16 384
 #endif
+#if AVEC_GRAINS
+    uint8_t grain[GRAIN_OCTETS];    // le bloc de son nuage, borné
+    sample_t sample2;               // nb_zones à 0 : aucun
+    uint32_t boucle_trames;         // synthe_grain_boucle
+    int boucle_pas;
+    // De la piste elle-même, même sous un seul instrument (son_de).
+    int8_t geste_place, geste_taille, geste_gel;    // synthe_grain_geste
+    int8_t place_suivante;                          // synthe_grain_place
+    int8_t tete_place;      // un seul nuage pour la piste : sa place, donnée par la dernière note qui en avait une
+    grain_tete_t tete;      // et sa tête, que ses voix se partagent
+#endif
 } piste_synthe_t;
 
 typedef struct
@@ -236,6 +262,15 @@ typedef struct
 #if SAMPLES
     bool stereo_sonne;      // au bloc d'avant : une voix stéréo
     bool sample_stereo;     // une piste a un sample stéréo : l'étalement (etale) se suit
+#endif
+#if AVEC_GRAINS
+    // Les nuages, un par voix ; le temps du projet, en pas : au début du bloc qui
+    // se calcule, et du suivant ; leur hasard, et les nuages qu'il a fait partir.
+    grain_temps_t grain_temps;
+    double grain_suivant;
+    uint32_t grain_graine, grain_partis;
+    int nb_nuages;          // ceux qui sonnent dans ce bloc
+    grain_nuage_t nuages[VOIX_MAX];
 #endif
 } synthe_t;
 
@@ -346,6 +381,23 @@ static inline void oublier_source(voix_t *v)
     v->zone = v->stereo = v->raccord = 0;
     v->fin_g = v->fin_d = 0;
     v->ic1_d = v->ic2_d = 0;
+#if AVEC_GRAINS
+    v->nuage = 0;
+#endif
+}
+#endif
+
+#if AVEC_GRAINS
+// Cette voix se lit par grains (une voix sans zone, même marquée, joue ses
+// oscillateurs).
+static inline bool en_nuage(const voix_t *v)
+{
+    return v->nuage && v->zone && v->zone != ZONE_FINIE;
+}
+
+static inline grain_nuage_t *nuage_de(const voix_t *v)
+{
+    return &S.nuages[v - S.voix];
 }
 #endif
 
