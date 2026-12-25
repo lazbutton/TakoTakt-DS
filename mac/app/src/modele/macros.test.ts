@@ -85,7 +85,8 @@ const sansSesMacros = (s: FichierSon): FichierSon => ({
 });
 
 describe('la règle', () => {
-  it('redonne aux sons de la DS les molettes que leur a posées la sonothèque, au fil près', () => {
+  // 57 sons rejoués un à un : huit secondes seul, trop près du délai d'office sur une machine chargée.
+  it('redonne aux sons de la DS les molettes que leur a posées la sonothèque, au fil près', { timeout: 60_000 }, () => {
     const ds = index.filter((s) => s.ds !== '' && s.pousseDe === '');
     expect(ds.length).toBe(57);
     for (const { id } of ds) {

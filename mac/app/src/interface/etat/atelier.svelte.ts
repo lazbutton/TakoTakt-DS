@@ -649,6 +649,8 @@ export class Atelier {
     this.finirEssai();
     this.exporte = true;
     this.enPistes = quoi === 'pistes';
+    // La demande ne passe pas par le lot des envois : partie avant lui, le moteur rendrait le projet d'avant.
+    this.magasin.presser();
     const r = await this.pont.fichiers.exporter({
       nom: this.titre,
       quoi: this.enPistes ? 1 : 0,

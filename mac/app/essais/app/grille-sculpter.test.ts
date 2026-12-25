@@ -576,6 +576,11 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   it('un fil sur le deuxième fût : la cellule montre sa bande, les autres fûts non, et rien ne plante', async () => {
     await ouvrir();
+    // Le volume d'un kit d'usine est rattrapé sur les huit fûts par ses molettes (S212) : ces fils-là d'abord s'ôtent.
+    await lire(`window.sculpter.atelier.projet.pistes[${BATTERIE}].son.fils.forEach((f, rang) => {
+      if (f?.cible.startsWith('fut_couleur.volume'))
+        window.sculpter.atelier.faire({ op: 'poser_fil', tranche: ${BATTERIE}, rang, fil: null });
+    })`);
     await lire(`window.sculpter.atelier.faire({ op: 'poser_fil', tranche: ${BATTERIE}, rang: 200,
       fil: { source: 'velocite', cible: 'fut_couleur.volume@1', reglages: { 'fil.quantite': 25 } } })`);
     await choisirPiste('Batterie');

@@ -19,7 +19,7 @@ import { COMPO_MACROS } from '../../src/interface/textes/compo-macros';
 import { MIXER } from '../../src/interface/textes/mixer';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import type { Projet } from '../../src/modele';
-import { morceauCompo, ouvrirCompo, PORTABLE } from './compo';
+import { ouvrirCompo, PORTABLE } from './compo';
 import { laDemo, s, SONNE, toutFermer } from './parcours';
 import { COUPES, dans, DEFILE, INATTEIGNABLES, TIROIR } from './son-en-grand';
 
@@ -310,7 +310,6 @@ describe('avec le vrai moteur', () => {
 
   it('poser, régler, déplacer, couper et retirer un effet depuis « Essentials » s’entend, et s’annule', async () => {
     const c = await ouvrirCompo('simple-sculpter', PORTABLE);
-    const depart: Projet = (await c.enregistrer('depart')).projet;
     /** Vingt relevés neufs. Une porte fermée laisse passer sa plage : sous −100 dB, la piste se tait. */
     const entendre = async (quoi: string, oui: boolean): Promise<void> => {
       await c.oublier();
@@ -336,7 +335,11 @@ describe('avec le vrai moteur', () => {
     await c.cliquer(`section[data-zone="pistes"] [data-tranche="${ACIDE}"] .choisir`);
     await c.tiroir('son');
     await c.attendre('la rangée', `${q(RANGEE)} !== null`);
-    expect(morceauCompo().pistes[ACIDE]?.effets.every((e) => e === null)).toBe(true);
+    // Le son de la piste arrive avec l'effet, muet au repos, que mène une de ses molettes (S212) : ôté d'abord.
+    await menu(0, T.retirer);
+    await c.attendre('la rangée vide', `document.querySelector(${s(PASTILLE(0))}) === null`);
+    const depart: Projet = (await c.enregistrer('depart')).projet;
+    expect(depart.pistes[ACIDE]?.effets.every((e) => e === null)).toBe(true);
     await c.lire();
     await entendre('au départ', true);
 

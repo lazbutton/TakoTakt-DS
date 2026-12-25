@@ -180,9 +180,17 @@ describe('des fichiers abîmés', () => {
       await p.app.page(`localStorage.setItem('mes-sons', ${s(abime)})`);
       // « Changer » n'est qu'à Expert (S220) ; le réglage est à l'app et se relit au rechargement.
       await p.app.page(`localStorage.setItem(${s(CLE_EXPERT)}, 'oui')`);
-      await p.app.page('location.reload()').catch(() => undefined);
+      // « location.reload() » est refusé (will-navigate) : c'est le débogueur qui recharge. La marque part avec la page :
+      // sans elle, c'est encore l'ancienne, « prête », qui répondrait.
+      await p.app.page('void (window.avant = true)');
+      await p.app.demander({ faire: 'commande', nom: 'Page.reload', parametres: {} });
       for (;;) {
-        const la = await p.app.page(`document.documentElement.dataset.moteur === 'pret'`).catch(() => false);
+        // Une évaluation partie pendant le rechargement peut rester sans réponse : on ne l'attend pas.
+        const sonde = p.app.page(`window.avant === undefined && document.documentElement.dataset.moteur === 'pret'`);
+        const la = await Promise.race([
+          sonde.catch(() => false),
+          new Promise((ok) => setTimeout(() => ok(false), 500)),
+        ]);
         if (la === true) break;
         await new Promise((suite) => setTimeout(suite, 50));
       }
