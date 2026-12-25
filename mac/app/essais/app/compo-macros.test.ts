@@ -144,9 +144,25 @@ const menes = (p: Projet, tranche: number, rang: number): string[] =>
   son(p, tranche).fils.flatMap((f) => (f?.source === `macro${rang + 1}` ? [f.cible] : []));
 
 describe('dans l’app, avec le vrai moteur', () => {
-  it('un morceau repris de la DS a ses macros ; en tourner une passe sa piste à l’Atelier, d’une annulation', async () => {
-    const c = await auDepartDeCompo('macros-ds');
+  it('un morceau repris de la DS a ses macros, et en tourner une s’entend sans qu’une piste change de côté', async () => {
+    const c = await auDepartDeCompo('macros-reprise');
     await importer(c);
+    await choisir(c, BASSE);
+    expect(await noms(c)).not.toContain('');
+    expect(await noms(c)).toHaveLength(8);
+    await c.lire();
+    await c.entendre(BASSE, true);
+    await tourner(c, 0, 'PageDown', 'PageDown');
+    const { projet } = await c.enregistrer('tournée');
+    expect(valeurDe(projet, { tranche: BASSE, rang: 0, id: 'macro.valeur' })).not.toBe(50);
+    expect(valeurDe(projet, { tranche: BASSE, rang: 0, id: 'piste.cote' })).toBe(1);
+    await c.entendre(BASSE, true);
+    await c.sansReproche();
+  });
+
+  it('un morceau resté à la console : tourner une macro passe sa piste à l’Atelier, d’une annulation', async () => {
+    // Un morceau repris avant S217 : ses pistes sont restées du côté de la DS.
+    const c = await ouvrirCompo('macros-ds', undefined, { projet: avecLesMacrosDOffice(laDemo()) });
     await choisir(c, BASSE);
     expect(await noms(c)).toEqual(['Brillance', 'Mordant', 'Grain', 'Souffle', 'Vibrato', 'Battement', 'Ouverture', 'Écho']); // prettier-ignore
     expect(await bulle(c, 0)).toContain('Cutoff');

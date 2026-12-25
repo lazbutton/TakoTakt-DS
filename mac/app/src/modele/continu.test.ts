@@ -3,16 +3,19 @@
 import { describe, expect, it } from 'vitest';
 
 import { DEMO, DEMO_SDS } from '../../essais/unitaires/demo';
-import { allumerLeContinu, aLAtelier, avecLeContinu } from './continu';
+import { aLaConsole, allumerLeContinu, aLAtelier, avecLeContinu } from './continu';
 import { Historique } from './historique';
 import { importerProjet } from './importer';
-import type { Operation } from './operations';
+import { compilerEcart } from './compiler';
+import { appliquer, type Operation } from './operations';
 import { ecrireProjet } from './ecrire';
 import { lireProjet } from './lire';
 import { tranchePour } from './pistes';
 import { BATTERIE, projetNeuf, valeurDe, type Projet } from './projet';
 
-const demo = importerProjet(DEMO, DEMO_SDS);
+/** La démo reprise, à l'Atelier ; et telle qu'un import d'avant S217 la laissait, à la console. */
+const reprise = importerProjet(DEMO, DEMO_SDS);
+const demo = aLaConsole(reprise);
 const continu = (p: Projet): number => valeurDe(p, { tranche: 7, rang: 0, id: 'general.continu' });
 const cote = (tranche: number, valeur: number): Operation => ({
   op: 'regler',
@@ -34,7 +37,7 @@ class Mene {
 }
 
 describe('le coupe-continu du général', () => {
-  it('un projet neuf l’a, et le garde dans son fichier ; un import, non', () => {
+  it('un projet neuf l’a, et le garde dans son fichier ; un morceau à la console, non', () => {
     expect(aLAtelier(projetNeuf(''))).toBe(true);
     expect(continu(projetNeuf(''))).toBe(1);
     expect(continu(lireProjet(ecrireProjet(projetNeuf(''))))).toBe(1);
@@ -108,11 +111,46 @@ describe('le coupe-continu du général', () => {
     }
   });
 
-  it('un import aux sons poussés arrive avec ; un import tel quel est rendu tel quel', () => {
+  it('un morceau repris arrive avec ; un morceau resté à la console est rendu tel quel', () => {
+    expect([aLAtelier(reprise), continu(reprise), continu(allumerLeContinu(reprise))]).toEqual([true, 0, 1]);
     const h = new Historique(demo);
     h.faire(cote(0, 1));
     expect(continu(h.projet)).toBe(0);
     expect(continu(allumerLeContinu(h.projet))).toBe(1);
     expect(allumerLeContinu(demo)).toBe(demo);
+  });
+});
+
+describe('le morceau joué par la console', () => {
+  const lesCotes = (p: Projet): number[] => p.places.map((t) => valeurDe(p, { tranche: t, rang: 0, id: 'piste.cote' }));
+
+  it('un morceau repris : ses cinq pistes à la console, sans coupe-continu ; rien d’autre ne bouge', () => {
+    const ouvert = allumerLeContinu(reprise);
+    expect([lesCotes(ouvert), continu(ouvert)]).toEqual([[1, 1, 1, 1, 1], 1]);
+    expect([lesCotes(aLaConsole(ouvert)), continu(aLaConsole(ouvert))]).toEqual([[0, 0, 0, 0, 0], 0]);
+    expect(ecrireProjet(aLaConsole(ouvert))).toBe(ecrireProjet(demo));
+    // Le moteur n'en reçoit que les côtés et le coupe-continu, et les mêmes au retour.
+    expect(compilerEcart(ouvert, aLaConsole(ouvert)).map((m) => m.type)).toEqual(Array(6).fill('reglage'));
+    expect(compilerEcart(aLaConsole(ouvert), ouvert)).toHaveLength(6);
+  });
+
+  it('un morceau resté à la console, un morceau neuf : rien ne change', () => {
+    expect(aLaConsole(demo)).toBe(demo);
+    expect(aLaConsole(projetNeuf(''))).toEqual(projetNeuf(''));
+  });
+
+  it('une piste que la console n’a pas reste à l’Atelier, et le coupe-continu avec elle', () => {
+    let p = allumerLeContinu(reprise);
+    // Une piste de plus, puis une neuve à la tranche d'une piste de la DS retirée.
+    for (const o of [
+      { op: 'ajouter_piste', sorte: 'basse' },
+      { op: 'retirer_piste', tranche: 1 },
+      { op: 'ajouter_piste', sorte: 'melodie' },
+    ] as const)
+      p = appliquer(p, o).projet;
+    const q = aLaConsole(p);
+    const a = (t: number): number => valeurDe(q, { tranche: t, rang: 0, id: 'piste.cote' });
+    expect([a(0), a(1), a(2), a(3), a(BATTERIE)]).toEqual([0, 1, 0, 0, 0]);
+    expect(continu(q)).toBe(1);
   });
 });

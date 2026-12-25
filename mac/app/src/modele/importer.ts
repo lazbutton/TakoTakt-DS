@@ -1,9 +1,12 @@
 // D'un projet de la DS à un projet .atelier. L'entrée est le JSON d'« atelier-moteur --importer »
 // (mac/contrats/IMPORT.md), et le .sds lui-même, que le projet garde.
 //
-// Ce qui se joue (tempo, accords, pas, scènes, coupures) devient des réglages de l'Atelier. Les sons restent ceux
-// de la DS, tels quels, dans « ds » : leur traduction arrive par le champ « atelier » de l'import, que le moteur
-// remplira (S14). D'ici là, chaque piste joue du côté DS.
+// Ce qui se joue (tempo, accords, pas, scènes, coupures) devient des réglages de l'Atelier. Les sons de la DS restent
+// tels quels dans « ds », à côté de leur traduction, que donne le champ « atelier » de l'import (S14).
+//
+// Les cinq pistes arrivent du côté de l'Atelier (S217) : « piste.cote » y est à sa valeur par défaut, et ne s'écrit
+// donc pas. La console ne joue plus un morceau repris que si on le demande (« DS original », aLaConsole dans
+// continu.ts). Un morceau repris avant dit 0 dans son fichier, et y reste.
 import { borner, FUTS, reglage, type IdReglage } from '../gen/registre';
 import { estSds, ErreurProjet, FORMAT, lireContenu, verifierJson, VERSION_PROJET } from './lire';
 import {
@@ -26,7 +29,6 @@ const OCTAVE_DS = 3;
 /** Les impulsions d'une noire : l'égrenage de la DS se compte ainsi. */
 const PPQN = 24;
 const [ACCORDS, BASSE, ARPEGE, MELODIE] = [0, 1, 2, 3];
-const COTE_DS = 0;
 
 /** Un objet de l'import. Un champ qui manque ou qui n'est pas ce qu'il devrait est une erreur ; un champ de plus
  * s'ignore. */
@@ -127,7 +129,6 @@ function pisteDe(
   return {
     adresse: t,
     ...DE_LA_SORTE[sorte],
-    reglages: { 'piste.cote': COTE_DS },
     ds: {
       patch: p.liste('patch', NB_PARAMS, entier),
       prereglage,
@@ -158,7 +159,6 @@ function batterieDe(b: Lu): Json {
   return {
     adresse: BATTERIE,
     ...DE_LA_SORTE.batterie,
-    reglages: { 'piste.cote': COTE_DS },
     ds: {
       son,
       modele,
@@ -313,7 +313,7 @@ export function importerProjet(vidage: unknown, sds: Uint8Array): Projet {
   }
 }
 
-/** Le projet vient de la DS : le bouton DS / Atelier y a un sens. */
+/** Le projet vient de la DS : la console a de quoi le jouer. */
 export const vientDeLaDs = (p: Projet): boolean => p.origine !== null;
 
 /** Le son de la DS d'une piste, tel quel : ses 40 valeurs, dans l'ordre des P_… ; null pour la batterie, ou pour un

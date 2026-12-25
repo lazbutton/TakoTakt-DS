@@ -110,9 +110,11 @@ export const VUES: readonly VueGrille[] = [
       };
       lieux.ouvrir('importer');
       await souffler();
-      // Les planches montrent les sons poussés.
-      [...document.querySelectorAll<HTMLButtonElement>('[data-feuille="importer"] [role="radio"]')]
-        .find((b) => b.textContent.trim() === 'Pushed')
+      // Les planches montrent les sons poussés : le second des deux choix, quel que soit son mot.
+      document
+        .querySelectorAll<HTMLButtonElement>(
+          '[data-feuille="importer"] [role="radiogroup"]:not(header *) [role="radio"]',
+        )[1]
         ?.click();
       await souffler();
     },

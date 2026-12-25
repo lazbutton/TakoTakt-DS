@@ -8,6 +8,7 @@ Ce fichier doit suffire pour poser une zone, un tiroir, une feuille, une vue, le
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | `Fenetre.svelte`                                  | la fenêtre entière : la barre, les zones à leur place, le tiroir, les feuilles, les touches |
 | `Barre.svelte`, `Manettes.svelte`                 | le projet, annuler, COMPO \| LIVE, lire, garder ●, la position, le tempo, la tonalité, etc. |
+| `../etat/original.svelte.ts`                      | « DS original », au menu d'un morceau de la DS : la console joue à la place de l'Atelier    |
 | `aide/Aide.svelte`                                | la ligne d'aide de la barre (S216) : trouvée seule, comme une zone                          |
 | `taille.ts`                                       | `taille(w, h)` : la mise en page d'une fenêtre, un seul calcul pour tous                    |
 | `clavier.ts`                                      | ⌃Tab : d'une partie de la fenêtre à l'autre ; le focus rendu par un tiroir, une feuille     |

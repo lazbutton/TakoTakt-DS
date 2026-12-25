@@ -1,6 +1,6 @@
-// « Les sons arrivent poussés » : chaque piste dont le son est un son d'usine de la DS reçoit sa version poussée, et
-// passe du côté Atelier. Les autres arrivent telles quelles ; la batterie aussi (la DS n'a pas de kit poussé). Des
-// fonctions pures : d'où viennent les sons est donné.
+// « Les sons arrivent poussés » : chaque piste dont le son est un son d'usine de la DS reçoit sa version poussée.
+// Les autres arrivent telles quelles ; la batterie aussi (la DS n'a pas de kit poussé). Toutes sont déjà du côté de
+// l'Atelier (modele/importer.ts). Des fonctions pures : d'où viennent les sons est donné.
 import { NOMBRES } from '../../../gen/registre';
 import { appliquer, BATTERIE, sonProche, type FichierSon, type Projet, type SonIndexe } from '../../../modele';
 import { operationCharger } from '../../ecrans/sonotheque/charger';
