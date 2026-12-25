@@ -40,6 +40,19 @@
 #define AVEC_GRAINS 0
 #endif
 
+// Le bégaiement (synthe_begayer), à la sortie : sur une machine forte, et pas dans
+// le Lab, qui n'a pas ce geste. BEGAIE_ANNEAU trames sorties gardées (une demi-seconde,
+// puissance de 2) ; BEGAIE_FONDU, les trames d'une couture (4 ms, un multiple de BLOC).
+#if MACHINE_FORTE && !LABO
+#define AVEC_BEGAIEMENT 1
+#define BEGAIE_ANNEAU 16384
+#define BEGAIE_FONDU 128
+#define BEGAIE_MAX (BEGAIE_ANNEAU - BEGAIE_FONDU)
+#define BEGAIE_MIN (4 * BEGAIE_FONDU)
+#else
+#define AVEC_BEGAIEMENT 0
+#endif
+
 enum { ETAPE_ARRET, ETAPE_ATTAQUE, ETAPE_DECLIN, ETAPE_MAINTIEN, ETAPE_RELACHE };
 enum { VOIX_LIBRE, VOIX_TENUE, VOIX_RELACHEE };
 enum { FORME_SCIE, FORME_CARRE, FORME_TRIANGLE, FORME_SINUS, FORME_BRUIT };
@@ -287,6 +300,20 @@ typedef struct
     uint32_t grain_graine, grain_partis;
     int nb_nuages;          // ceux qui sonnent dans ce bloc
     grain_nuage_t nuages[VOIX_MAX];
+#endif
+#if AVEC_BEGAIEMENT
+    // Le bégaiement (begayer) : ce qui est sorti en dernier, et la boucle prise dedans.
+    struct
+    {
+        int32_t voulu;          // ce que demande synthe_begayer ; 0 : rien
+        int32_t longueur, pris; // la boucle qu'on entend, et les trames gardées pour elle
+        int32_t pos;
+        int32_t fondu;          // les trames qui restent du passage à la boucle, ou de son départ
+        bool tient;
+        uint32_t ecrites;
+        int16_t anneau[BEGAIE_ANNEAU * 2];
+        int16_t boucle[BEGAIE_ANNEAU * 2];      // BEGAIE_FONDU trames d'avant elle, puis elle
+    } begaie;
 #endif
 } synthe_t;
 

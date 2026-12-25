@@ -272,9 +272,16 @@ int synthe_grain_tete(int piste, int *grains);
 // l'écoutent pas. La DS comprise.
 void synthe_envers(int piste, int mode);
 
+// Le bégaiement : les « trames » dernières trames sorties se répètent, tout de suite et
+// jusqu'à 0, sans clic (4 ms de fondu à l'entrée, à chaque couture et à la sortie) ; le
+// synthé continue dessous, et se retrouve à sa place. Redit avec moins de trames, la même
+// boucle se raccourcit en gardant son début ; avec le même nombre, rien ne change. De 512
+// à 16 256 trames. Le clic d'horloge ne bégaie pas. Sur une machine forte seulement, hors
+// du Lab ; ailleurs, sans effet.
+void synthe_begayer(int trames);
+
 // Ce que rempliront d'autres fiches de PLAN-SAMPLER.md ; sans effet d'ici là.
 void synthe_etouffe(int fut, int groupe);           // E13 : 0 : aucun
-void synthe_begayer(int trames);                    // E12 : répéter les dernières trames sorties ; 0 : arrêter
 void synthe_echo_grain(const uint8_t *reglages);    // E21 : quatre octets ; des zéros (ou NULL) : l'écho d'avant
 #if SAMPLES
 // Le second sample d'une piste, où son nuage prend une part de ses grains

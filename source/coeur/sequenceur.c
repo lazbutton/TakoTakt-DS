@@ -42,6 +42,12 @@ static struct
     int solo;
     bool roulement;
     int roulement_n;
+    uint8_t nuage_dit[NB_PISTES][3];    // la place, la taille, le gel dits au synthé, + 1 (0 : lâché)
+    uint8_t nuage_redit[NB_PISTES];
+    bool begaie;                // le bégaiement tenu
+    int32_t begaie_dit;         // les trames dites au synthé, 0 : arrêté
+    uint32_t begaie_trame;      // où il est parti
+    uint32_t begaie_temps;      // les temps passés depuis, quand elles ont été dites
     uint8_t arp_pos[NB_PISTES];
     // Ce qu'on entend, pour l'écran : le séquenceur décide en avance (voir
     // moteur_rendre), le pas, l'impulsion et l'accord qu'on entend le suivent.
@@ -160,7 +166,7 @@ static bool midi_ouvert;    // seq_midi_ouvert
 enum
 {
     D_ON = SEQ_M_ON, D_OFF = SEQ_M_OFF, D_FRAPPE = SEQ_M_FRAPPE, D_CLIC = SEQ_M_CLIC, D_PAS = SEQ_M_PAS,
-    D_POSITION = SEQ_M_POSITION, D_SCENE = SEQ_M_SCENE
+    D_POSITION = SEQ_M_POSITION, D_SCENE = SEQ_M_SCENE, D_NUAGE = SEQ_M_NUAGE, D_BEGAYER = SEQ_M_BEGAYER
 };
 
 typedef struct
@@ -233,6 +239,8 @@ static void decision_faire(const decision_t *d)
         case D_PAS: Q.pas_courant[d->a] = (int8_t)d->b; break;
         case D_POSITION: entendre_position(d->v1, d->a, d->v2); break;
         case D_SCENE: scene_entendue(d->a, d->v1); break;
+        case D_NUAGE: synthe_grain_geste(d->a, (int8_t)d->b, (int8_t)d->c, (int)(d->v1 - 1)); break;
+        case D_BEGAYER: synthe_begayer((int)d->v1); break;
         default: break;
     }
 }
@@ -266,6 +274,13 @@ static void decisions_jouer(uint32_t bloc)
     }
 }
 
+// Celles des gestes du nuage et du bégaiement ne s'oublient jamais : ce qui se lâche ne
+// se redirait pas.
+static bool decision_de_geste(const decision_t *d)
+{
+    return d->type == D_NUAGE || d->type == D_BEGAYER;
+}
+
 // Toutes oubliées (tout est relâché) ; l'écran montre où en est le séquenceur.
 static void decisions_oublier(void)
 {
@@ -277,6 +292,8 @@ static void decisions_oublier(void)
             Q.pas_courant[d->a] = (int8_t)d->b;
         else if (d->type == D_SCENE)
             scene_entendue(d->a, d->v1);
+        else if (decision_de_geste(d))
+            decision_faire(d);
     }
     entendre_position(Q.tick, Q.accord, Q.accord_debut);
 }
@@ -950,6 +967,67 @@ static void entre_impulsions(uint32_t fin)
     frappes_dues(fin, fin - 1);
 }
 
+// Le nuage au doigt et le bégaiement (Live › Gestes). Ils passent par « decider » : un
+// miroir les fait aussi.
+
+void seq_nuage(int piste, int place, int taille, int gel)
+{
+    if (piste < 0 || piste >= NB_PISTES || Q.role == ENS_MIROIR)
+        return;
+    const uint8_t d[3] = { (uint8_t)(borner(place, -1, 127) + 1), (uint8_t)(borner(taille, -1, 127) + 1),
+                           (uint8_t)(borner(gel, -1, 1) + 1) };
+    // Tenu sans bouger, il se redit deux fois par seconde aux miroirs : l'un d'eux a pu
+    // reprendre le flot du chef ailleurs, ses gestes oubliés.
+    if (!memcmp(d, Q.nuage_dit[piste], sizeof(d))
+        && (!mir_capte || !(d[0] | d[1] | d[2]) || ++Q.nuage_redit[piste] < 30))
+        return;
+    memcpy(Q.nuage_dit[piste], d, sizeof(d));
+    Q.nuage_redit[piste] = 0;
+    decider(D_NUAGE, piste, d[0] - 1, d[1] - 1, d[2], 0);
+}
+
+void seq_begayer(bool tenu)
+{
+    Q.begaie = tenu && Q.role != ENS_MIROIR;
+}
+
+// Le bégaiement tenu, à cette trame : il part, se resserre, et se redit à chaque temps
+// (le tempo a pu changer, un miroir le perdre).
+static void begayer_ici(void)
+{
+    const uint32_t noire = trames_fraction(25 * PPQN);
+    if (!noire)
+        return;
+    if (!Q.begaie_dit)
+        Q.begaie_trame = trame_evt;
+    const uint32_t temps = (trame_evt - Q.begaie_trame + noire / (2 * PPQN)) / noire;
+    if (Q.begaie_dit && temps == Q.begaie_temps)
+        return;
+    Q.begaie_temps = temps;
+    Q.begaie_dit = (int32_t)trames_fraction(25 * (temps == 0 ? TICKS_PAS : (temps == 1 ? PPQN / 6 : PPQN / 8)));
+    decider(D_BEGAYER, 0, 0, 0, (uint32_t)Q.begaie_dit, 0);
+}
+
+// À chaque bloc : lâché, il s'arrête ; à l'arrêt, sans impulsions, il compte les trames.
+static void begayer_bloc(void)
+{
+    if (Q.begaie && !Q.joue)
+        begayer_ici();
+    if (Q.begaie || !Q.begaie_dit)
+        return;
+    Q.begaie_dit = 0;
+    decider(D_BEGAYER, 0, 0, 0, 0, 0);
+}
+
+// Tous lâchés, sans attendre (un autre projet).
+static void gestes_lacher(void)
+{
+    for (int t = 0; t < NB_PISTES; t++)
+        seq_nuage(t, -1, -1, -1);
+    Q.begaie = false;
+    begayer_bloc();
+}
+
 static void traiter_impulsion(void)
 {
     projet_t *p = Q.p;
@@ -973,6 +1051,9 @@ static void traiter_impulsion(void)
     if (t % 6 == 0)
         decider(D_CLIC, borner((int)(trame_evt - trame_bloc), 0, 255), 0, 0,
                 t % (PPQN * 4) == 0 ? CLIC_FORT : CLIC_FAIBLE, 0);
+
+    if (Q.begaie && (Q.begaie_dit || t % TICKS_PAS == 0))
+        begayer_ici();
 
     evts_traiter(t);
 
@@ -1482,6 +1563,7 @@ void seq_bloc(void)
         return;
     }
 
+    begayer_bloc();
     if (Q.ecoute_reste > 0)
     {
         Q.ecoute_reste -= BLOC;
@@ -1909,6 +1991,9 @@ void seq_ensemble(int role)
         Q.coupures = 0;
         Q.solo = -1;
         Q.roulement = false;
+        memset(Q.nuage_dit, 0, sizeof(Q.nuage_dit));
+        Q.begaie = false;
+        Q.begaie_dit = 0;
         Q.silence = Q.vu_fini = false;
         for (int i = 0; i <= NB_PISTES; i++)
             Q.pas_courant[i] = -1;
@@ -2054,7 +2139,7 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
         while (dec_lu != dec_ecrit)
         {
             const decision_t *d = &decisions[(dec_lu++) & (TAILLE_DECISIONS - 1)];
-            if (d->type == D_PAS || d->type == D_SCENE)
+            if (d->type == D_PAS || d->type == D_SCENE || decision_de_geste(d))
                 decision_faire(d);
         }
         return false;
@@ -2079,6 +2164,10 @@ bool seq_miroir_jouer(const seq_miroir_t *m)
             break;
         case D_SCENE:
             if (m->a > SCENE_FIN)
+                return false;
+            break;
+        case D_NUAGE:
+            if (m->a >= NB_PISTES)
                 return false;
             break;
         default:
@@ -2154,6 +2243,9 @@ void seq_miroir_oublier(void)
 {
     dec_lu = dec_ecrit;
     synthe_relacher_tout();
+    for (int t = 0; t < NB_PISTES; t++)
+        synthe_grain_geste(t, -1, -1, -1);
+    synthe_begayer(0);
 }
 
 void seq_miroir_etat(uint8_t b[SEQ_MIROIR_ETAT])
@@ -2201,9 +2293,10 @@ void seq_init(projet_t *projet)
     while (dec_lu != dec_ecrit)
     {
         const decision_t *d = &decisions[(dec_lu++) & (TAILLE_DECISIONS - 1)];
-        if (d->type == D_OFF)
+        if (d->type == D_OFF || decision_de_geste(d))
             decision_faire(d);
     }
+    gestes_lacher();
     memset(&Q, 0, sizeof(Q));
     memset(&J, 0, sizeof(J));
     Q.p = projet;

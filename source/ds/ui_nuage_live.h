@@ -68,7 +68,64 @@
 //                          pris).
 // Ce que tu appliques au synthé à chaque image (comme appliquer_gestes) : dans nuage_tache(TACHE_FIN).
 
-// Tes champs.
+// Ce que c'est devenu (E12).
+//
+// Le carré mène le nuage des pistes visées (celles du filtre) : de gauche à droite
+// la place dans le son, de bas en haut la taille des grains ; le doigt posé gèle, levé
+// le nuage reprend d'où il était. Une table d'ondes n'en suit que la place (son cycle).
+// Gel tient le nuage où il est ; Bégaiement répète ce qui vient de sortir (seq_begayer).
+// Tout part au synthé par le séquenceur (seq_nuage), jamais au projet.
+//
+// Sur une machine forte, le carré et les deux gestes sont toujours là. La DS, qui ne
+// joue ni les nuages ni le bégaiement, mais joue les tables, montre le carré et Gel dès
+// que le projet en a une ; Bégaiement n'y est pas, et les quatre gestes s'élargissent.
+// Un miroir montre la page de son chef, d'où que vienne le son.
+//
+// (grain.h est déjà là : ui_grain.h, inclus avant.)
+
+static struct
+{
+    bool la, begaie;            // le carré est là ; le geste Bégaiement aussi
+    uint8_t nuages, tables;     // les pistes qu'il mène (bits) : par grains, en table d'ondes
+    bool tenu;
+    int place, taille;          // sous le doigt, de 0 à 127
+} NV;
+
+// Les pistes visées que le carré mène (bits). Un seul instrument : le son de la première,
+// les notes de toutes.
+static int nuage_vises(int pistes)
+{
+    if (P->solo)
+        return (U.cibles & 15) && (pistes & 1) ? 15 : 0;
+    return U.cibles & pistes & 15;
+}
+
+// Ce que le projet permet ici ; la page se refait si ses places changent.
+static void nuage_disposer(bool la, bool begaie)
+{
+    if (NV.la == la && NV.begaie == begaie)
+        return;
+    NV.la = la;
+    NV.begaie = begaie;
+    zones_oublier(BAS);
+}
+
+static void nuage_relever(void)
+{
+    NV.nuages = NV.tables = 0;
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        const sample_t *s = a_sample(t) ? samples_lire(t) : NULL;
+        const int lecture = P->grains[t][G_LECTURE];
+        if (s && lecture == LECTURE_TABLE && s->cycle)
+            NV.tables |= (uint8_t)(1 << t);
+        else if (s && lecture == LECTURE_GRAINS && MACHINE_FORTE)
+            NV.nuages |= (uint8_t)(1 << t);
+    }
+    nuage_disposer(MACHINE_FORTE || (P->solo ? NV.tables & 1 : NV.tables), MACHINE_FORTE);
+}
+
+// Ni champ, ni bouton : le carré et les gestes se tiennent.
 static void nuage_bornes(int id, int *mn, int *mx, int *grand)
 {
 }
@@ -101,7 +158,6 @@ static uint32_t nuage_sig(int id)
     return 0;
 }
 
-// Tes boutons, et le clavier ouvert pour l'un d'eux.
 static void nuage_appuyer(int id)
 {
 }
@@ -113,25 +169,59 @@ static const char *nuage_clavier(int but, int moment)
 
 static void nuage_lacher(void)
 {
+    NV.tenu = false;
 }
 
 static void nuage_tache(int moment)
 {
+    if (moment == TACHE_INIT)
+    {
+        memset(&NV, 0, sizeof(NV));
+        NV.la = NV.begaie = MACHINE_FORTE;
+    }
+    else if (moment == TACHE_DEBUT)
+    {
+        if (!est_miroir())
+            nuage_relever();
+    }
+    else
+    {
+        const int vises = nuage_vises(NV.nuages | NV.tables);
+        const bool gel = NV.tenu || U.geste[GESTE_GEL];
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            const bool vise = vises >> t & 1;
+            seq_nuage(t, vise && NV.tenu ? NV.place : -1, vise && NV.tenu ? NV.taille : -1, vise && gel ? 1 : -1);
+        }
+    }
 }
 
-// Ta zone de la vue du miroir.
+// La zone de la vue du miroir. (Les gestes tenus et les pistes visées y sont déjà ; le
+// reste se lit dans le projet.)
+enum { VN_DRAPEAUX, VN_PISTES, VN_PLACE, VN_TAILLE };
+
 static void nuage_vue_ecrire(uint8_t *v)
 {
+    v[VN_DRAPEAUX] = (uint8_t)(NV.la | NV.begaie << 1 | NV.tenu << 2);
+    v[VN_PISTES] = (uint8_t)(NV.nuages | NV.tables << 4);
+    v[VN_PLACE] = (uint8_t)NV.place;
+    v[VN_TAILLE] = (uint8_t)NV.taille;
 }
 
 static void nuage_vue_lire(const uint8_t *v)
 {
+    nuage_disposer(v[VN_DRAPEAUX] & 1, v[VN_DRAPEAUX] >> 1 & 1);
+    NV.tenu = v[VN_DRAPEAUX] >> 2 & 1;
+    NV.nuages = v[VN_PISTES] & 15;
+    NV.tables = v[VN_PISTES] >> 4;
+    NV.place = borner(v[VN_PLACE], 0, 127);
+    NV.taille = borner(v[VN_TAILLE], 0, 127);
 }
 
 // Live › Gestes.
 static bool nuage_la(void)
 {
-    return false;
+    return NV.la;
 }
 
 static place_t nuage_place_xy(int n)
@@ -145,17 +235,108 @@ static place_t nuage_place_geste(int g)
 {
     if (!nuage_la())
         return (place_t){ 160, (int16_t)(4 + g * 40), 92, 36 };
+    if (!NV.begaie)
+        return (place_t){ (int16_t)(4 + g * 63), 86, 59, 36 };
     return (place_t){ (int16_t)(4 + g * 50), 86, 48, 36 };
+}
+
+#define NUAGE_BORD 7            // du bord du carré au bout de la course
+
+// Le carré : le point où est le nuage (sous le doigt ; sinon, celui que règle le projet,
+// de la première piste menée), et un trait de la largeur d'un grain.
+static void nuage_carre(void)
+{
+    const place_t c = nuage_place_xy(1);
+    const int x0 = c.x, y0 = c.y, l = c.l, h = c.h;
+    ajouter(W_XY2, 0, x0, y0, l, h);
+    const int vises = nuage_vises(NV.nuages | NV.tables);
+    const bool table = vises && !nuage_vises(NV.nuages);
+    int place = NV.place, taille = NV.taille;
+    if (vises && !NV.tenu)
+    {
+        const uint8_t *b = P->grains[P->solo ? 0 : __builtin_ctz((unsigned)vises)];
+        place = b[G_PLACE];
+        taille = b[G_TAILLE];
+    }
+    if (!zone(cle(W_XY2, 0), sig(sig(sig(sig(NV.tenu, place), taille), vises), table)))
+        return;
+    sous(x0, y0, l, h);
+    d_arrondi(x0, y0, l, h, 6, C_PANNEAU);
+    const couleur_t grille = melange(C_PANNEAU, C_CASE, 8);
+    for (int k = 1; k <= 3; k++)
+    {
+        d_rect(x0 + l * k / 4, y0 + 6, 1, h - 12, grille);
+        if (!table)
+            d_rect(x0 + 6, y0 + h * k / 4, l - 12, 1, grille);
+    }
+    tx(x0 + 6, y0 + 13, &POLICE_CAPITALE, C_LEGENDE, table ? "TABLE" : "NUAGE");
+    char t[32] = "aucun";
+    if (table)
+        snprintf(t, sizeof(t), "%d %%", (place * 100 + 63) / 127);
+    else if (vises)
+        snprintf(t, sizeof(t), "%d %% · %d ms", (place * 100 + 63) / 127, (grain_taille_dms(taille) + 5) / 10);
+    tx_d(x0 + l - 6, y0 + 13, &POLICE_PETITE, NV.tenu && vises ? C_TEXTE : C_LEGENDE, t);
+    tx(x0 + 6, y0 + h - 6, &POLICE_PETITE, C_LEGENDE, "début");
+    tx_d(x0 + l - 6, y0 + h - 6, &POLICE_PETITE, C_LEGENDE, "fin");
+    if (vises)
+    {
+        const int cx = x0 + NUAGE_BORD + place * (l - 2 * NUAGE_BORD) / 127;
+        const int cy = table ? y0 + h / 2 : y0 + h - NUAGE_BORD - taille * (h - 2 * NUAGE_BORD) / 127;
+        if (!table)
+        {
+            const int demi = 8 + taille * 22 / 127;
+            const int g = cx - demi > x0 + 4 ? cx - demi : x0 + 4;
+            const int d = cx + demi < x0 + l - 4 ? cx + demi : x0 + l - 4;
+            d_arrondi(g, cy - 1, d - g, 3, 1, NV.tenu ? C_SECOND : C_RELEVE);
+        }
+        d_arrondi(cx - 8, cy - 8, 16, 16, 8, C_PANNEAU);
+        d_arrondi(cx - 6, cy - 6, 12, 12, 6, NV.tenu ? C_BLANC : C_SECOND);
+        if (!NV.tenu)
+            d_arrondi(cx - 4, cy - 4, 8, 8, 4, C_PANNEAU);
+    }
+    d_clip_tout();
+}
+
+// Un de ses deux gestes, comme ceux de geste_pad quand ils sont serrés ; à la place de la
+// touche (ils n'en ont pas), ce qu'il fait. Gel s'éteint sans nuage à tenir.
+static void nuage_pad(int g, const char *nom, const char *quoi, bool sert)
+{
+    const place_t c = nuage_place_geste(g);
+    const int x = c.x, y = c.y, l = c.l, h = c.h;
+    ajouter(W_GESTE, g, x, y, l, h);
+    const bool tenu = U.geste[g];
+    if (!zone(cle(W_GESTE, g), sig(sig(sig(g, tenu), l), sert)))
+        return;
+    sous(x, y, l, h);
+    d_arrondi(x, y, l, h, 6, tenu ? C_TEXTE : melange(C_CASE, C_BLANC, 1));
+    if (!tenu)
+        d_cadre(x, y, l, h, 6, C_RELEVE);
+    tx_c(x, y + 14, l, &POLICE_PETITE, tenu ? C_FACADE : (sert ? C_TEXTE : C_LEGENDE), nom);
+    tx_c(x, y + 28, l, &POLICE_PETITE, tenu ? melange(C_TEXTE, C_FACADE, 8) : C_LEGENDE, quoi);
+    d_clip_tout();
 }
 
 static void nuage_dessiner(void)
 {
+    if (!nuage_la())
+        return;
+    nuage_carre();
+    nuage_pad(GESTE_GEL, "Gel", "nuage", nuage_vises(NV.nuages | NV.tables) != 0);
+    if (NV.begaie)
+        nuage_pad(GESTE_BEGAIEMENT, "Bégaie", "1/16", true);
 }
 
 static void nuage_toucher(int px, int py)
 {
+    const place_t c = nuage_place_xy(1);
+    NV.tenu = true;
+    NV.place = borner((px - c.x - NUAGE_BORD) * 127 / (c.l - 2 * NUAGE_BORD), 0, 127);
+    NV.taille = borner((c.y + c.h - NUAGE_BORD - py) * 127 / (c.h - 2 * NUAGE_BORD), 0, 127);
 }
 
+// (Gel : à la tâche, avec le carré.)
 static void nuage_geste(int g, bool tenu)
 {
+    if (g == GESTE_BEGAIEMENT)
+        seq_begayer(tenu);
 }
