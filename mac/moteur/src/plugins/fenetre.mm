@@ -1,4 +1,8 @@
 // TakoTakt Atelier : la fenêtre d'un plugin (voir fenetre.h).
+// Avant tout le reste : les en-têtes d'AppKit prennent DBL_MAX sans le demander, et le clang de LLVM ne le donne plus une fois
+// passé par <cmath>.
+#include <cfloat>
+
 #include "plugins/fenetre.h"
 
 #include <algorithm>

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
+import { ACCORDS as TEXTES_ACCORDS } from '../../src/interface/textes/accords';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
 import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
@@ -204,7 +205,7 @@ describe('dans la galerie, de vraies touches', () => {
     expect(await joue(4)).toBe(true);
     await g.touche('c', { cmd: true });
     // La mesure 3, d'un clic sur son bouton, qui ne garde pas le focus.
-    const [mx, my] = await g.milieu('[aria-label="Mesure 3"]');
+    const [mx, my] = await g.milieu(`[aria-label="${COMPO_GRILLE.mesure(3)}"]`);
     await g.cliquer(mx, my);
     expect(await joue(36)).toBe(false);
     await g.touche('v', { cmd: true });
@@ -238,7 +239,7 @@ describe('dans la galerie, de vraies touches', () => {
     const menu = (commande: string): Promise<unknown> =>
       g.commande('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'F13', code: 'F13', commands: [commande] });
     await menu('copy');
-    const [mx, my] = await g.milieu('[aria-label="Mesure 3"]');
+    const [mx, my] = await g.milieu(`[aria-label="${COMPO_GRILLE.mesure(3)}"]`);
     await g.cliquer(mx, my);
     await menu('paste');
     expect(await joue(36)).toBe(true);
@@ -318,7 +319,7 @@ describe('dans l’app, avec le vrai moteur', () => {
     await c.frapper('Enter');
     await tiroir(c, 'accords');
     const vi = await c.app.page<string>(
-      `[...document.querySelectorAll('section[data-tiroir] button')].map(window.nom).find((n) => /, vi : /.test(n))`,
+      `[...document.querySelectorAll('section[data-tiroir] button')].map(window.nom).find((n) => n.includes(${s(TEXTES_ACCORDS.palette.tuile('', 'vi', ''))}))`,
     );
     await entrer(c, vi);
     await c.frapper('Escape');

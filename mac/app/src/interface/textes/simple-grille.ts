@@ -3,9 +3,10 @@ export const SIMPLE_GRILLE = {
   idees: 'Ideas for this track',
   idee: (n: number) => `Idea ${n}`,
   ideeDit: 'Hover to hear it, click to write it',
-  /** Les deux autres chemins, en deux lignes. Les touches du Mac se disent par leur place : un AZERTY joue pareil. */
+  /** Les deux autres chemins, en deux lignes : jouer n'écrit rien sans « ● Capture ». La place des touches du Mac
+   * (un AZERTY joue pareil) est dans la bulle. */
   pad: 'Or click a pad, or play',
-  jouer: 'Mac home row · MiniLab',
+  jouer: 'Mac · MiniLab, then ● Capture',
   autres:
     'Click a pad to write a note, or play the Mac keyboard (home row) or the MiniLab while the loop runs, then ● Capture',
 } as const;

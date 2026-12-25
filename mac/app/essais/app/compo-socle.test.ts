@@ -348,9 +348,8 @@ describe('dans la galerie, devant un faux moteur', () => {
       await lire(
         `new Promise((ok) => { const voir = () => (document.querySelector('[role=option]') ? ok(true) : setTimeout(voir, 10)); voir(); })`,
       );
-      expect(await lire(`[...document.querySelectorAll('[role=option]')].slice(0, 6).map((o) => o.innerText)`)).toEqual(
+      expect(await lire(`[...document.querySelectorAll('[role=option]')].slice(0, 5).map((o) => o.innerText)`)).toEqual(
         [
-          FENETRE.barre.depart,
           CADRE.menu.nouveau,
           CADRE.menu.ouvrir,
           CADRE.menu.enregistrer,
@@ -363,6 +362,16 @@ describe('dans la galerie, devant un faux moteur', () => {
       );
       await image();
       expect((await ou()).feuille).toBe('importer');
+      await g.touche('Escape');
+      await image();
+      expect((await ou()).feuille).toBeNull();
+      // « New song » ouvre le départ et ses cartes, comme ⌘N : il ne crée rien d'office.
+      await cliquer('header .projet');
+      await lire(
+        `new Promise((ok) => { const voir = () => { const o = [...document.querySelectorAll('[role=option]')].find((x) => x.innerText === ${s(CADRE.menu.nouveau)}); if (o) { o.click(); ok(true); } else setTimeout(voir, 10); }; voir(); })`,
+      );
+      await image();
+      expect((await ou()).feuille).toBe('depart');
       await g.touche('Escape');
       await image();
       expect((await ou()).feuille).toBeNull();
@@ -386,6 +395,8 @@ describe('dans la galerie, devant un faux moteur', () => {
       ]);
       // Le départ lit « window.atelier » : la galerie n'en a pas, on lui donne son faux pont (feuilles/depart/vue.ts).
       await lire('((window.atelier ??= window.compo.pont), true)');
+      // La grande feuille des sons n'est qu'à Expert.
+      await lire('void window.compo.modes.mettreExpert(true)');
       for (const nom of FEUILLES) {
         await lire(`(async () => {
           window.compo.lieux.ouvrir(${s(nom)});
@@ -407,6 +418,7 @@ describe('dans la galerie, devant un faux moteur', () => {
         );
         expect((await ou()).feuille, nom).toBeNull();
       }
+      await lire('void window.compo.modes.mettreExpert(false)');
     });
   });
 });

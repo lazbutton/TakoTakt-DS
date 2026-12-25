@@ -5,7 +5,7 @@
 //   ATELIER_ESSAIS=app npx vitest run essais/app/simple-aide --maxWorkers=1
 //
 // Toutes les lignes, endroit par endroit : mac/build/simple-aide.txt.
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -15,6 +15,8 @@ import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '..
 import { reglage, type IdReglage } from '../../src/gen/registre';
 import { decrire } from '../../src/interface/modes/aide/decrire';
 import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
+import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
+import { REPRISE } from '../../src/interface/textes/simple-reprise';
 import { TEXTES_COMPOSANTS } from '../../src/interface/textes/composants';
 import { MODULATION } from '../../src/interface/textes/modulation';
 import { JOUER } from '../../src/interface/textes/jouer';
@@ -71,7 +73,7 @@ const DITE = `(() => { const p = ${q(LIGNE)}; return p === null ? null : p.textC
 
 describe('chaque élément qu’on touche a sa ligne', () => {
   /** Ce qui se touche, vu et pas recouvert d'un tiroir ou d'une feuille ; et les surfaces où l'on dessine. */
-  const TOUCHABLES = `[...document.querySelectorAll('button, input, a[href], [tabindex="0"], [role=button], [role=slider], [role=switch], [role=radio], [role=option], [role=application], [data-zone=grille] .voie, [data-dessin].modifiable')]
+  const TOUCHABLES = `[...document.querySelectorAll('button, input, a[href], [tabindex="0"], [role=button], [role=slider], [role=switch], [role=radio], [role=option], [role=application], [data-zone=grille] .voie, [data-dessin].modifiable, [data-aide]')]
     .filter((e) => e.checkVisibility() && e.closest('[inert]') === null)`;
   /** Ce que la table connaît par son rôle ou sa place : lui doit toujours avoir sa ligne. */
   const CONNU =
@@ -109,6 +111,18 @@ describe('chaque élément qu’on touche a sa ligne', () => {
   const ENDROITS: readonly (readonly [string, string, (readonly [number, number])?, string?])[] = [
     ['Compo, la batterie', EXPERT],
     ['Compo, sans Expert', ''],
+    ...[MELODIE, BATTERIE].map(
+      (t) =>
+        [
+          `Compo, sans Expert, une grille vide (la piste ${t})`,
+          `lieux.choisirPiste(${t}); atelier.faire({ op: 'vider_motif', tranche: ${t} });`,
+        ] as const,
+    ),
+    ['Live, sans Expert', `modes.aller('live');`],
+    ['Live, sans Expert, ses tranches', `modes.aller('live');`, MOYEN],
+    ['le mixage, sans Expert', `modes.ouvrirTiroir('mixage');`],
+    ['le son en grand, sans Expert', `lieux.choisirPiste(${MELODIE}); modes.ouvrirTiroir('son');`],
+    ['un kit en grand, sans Expert', `lieux.choisirPiste(${BATTERIE}); modes.ouvrirTiroir('son');`],
     ['Compo, une mélodie, un pas verrouillé', EXPERT + VERROU],
     ['Compo, les accords', `${EXPERT} lieux.choisirPiste(0);`],
     ['Compo, le rouleau', `${EXPERT} lieux.choisirPiste(${MELODIE}); modes.voirMesures(4);`],
@@ -159,6 +173,31 @@ describe('chaque élément qu’on touche a sa ligne', () => {
     await lire(`${q('header .ton')}.click()`);
     await image();
     await passer('la liste des tonalités');
+    // L'APC a changé de banque, puis Expert s'éteint : la bande dit laquelle, et rend les volumes.
+    await ouvrir(EXPERT);
+    await lire(
+      `${q(`[data-zone=pistes] [role=radiogroup][aria-label=${s(COMPO_PISTES.fadersDit)}] [role=radio]:nth-child(3)`)}.click()`,
+    );
+    await faire('modes.mettreExpert(false);');
+    await passer('la bande, une autre banque que les volumes');
+  });
+
+  it('les lignes que les autres fiches écrivent se disent mot pour mot', async () => {
+    const dossier = join(import.meta.dirname, '../../src/interface/textes');
+    const lignes: [string, string][] = [];
+    for (const f of readdirSync(dossier).filter((n) => /^simple(-[\w-]+)?\.ts$/.test(n))) {
+      const { AIDE = {} } = (await import(join(dossier, f))) as { AIDE?: Record<string, string> };
+      lignes.push(...Object.entries(AIDE));
+    }
+    const vues = new Set(
+      readFileSync(RELEVE, 'utf8')
+        .split('\n')
+        .map((l) => l.trim()),
+    );
+    const jamais = lignes.filter(([, l]) => !vues.has(l)).map(([cle]) => cle);
+    // Nommées, sans échouer : une fiche peut en ajouter une là où ce parcours ne passe pas encore.
+    if (jamais.length > 0) console.log(`lignes de data-aide jamais rencontrées : ${jamais.join(', ')}`);
+    expect(lignes.length - jamais.length).toBeGreaterThan(0);
   });
 });
 
@@ -405,13 +444,22 @@ describe('chaque geste écrit est vrai', () => {
   ): Promise<void> {
     await geste(de, 'clavier', '⌘C ⌘V', async () => {
       await prendreLaGrille();
+      // Lâche les pas choisis plus haut (⇧ et glisser) : avec eux, on collerait au premier d'entre eux.
+      await tenir(plein, rangee);
+      await g.touche('Escape');
+      await g.touche('Escape');
       await tenir(plein, rangee);
       expect([await actif(plein), await actif(libre)]).toEqual([true, false]);
       await g.touche('c', { cmd: true });
       await tenir(libre, rangee);
       await change(
         () => g.touche('v', { cmd: true }),
-        async () => expect(await actif(libre)).toBe(true),
+        async () => {
+          const joues: number[] = [];
+          for (let c = 0; c < 16; c++) if (await actif(c)) joues.push(c);
+          const longueur = await valeur(await lire<number>(`${A}.piste`), 'motif.longueur');
+          expect(joues, `un motif de ${longueur} pas, ${s(await tenu())} tenu`).toContain(libre);
+        },
       );
     });
     await geste(de, 'clavier', '⌘D', async () => {
@@ -587,7 +635,8 @@ describe('chaque geste écrit est vrai', () => {
         async () => expect([await actif(4), await actif(5)]).toEqual([false, true]),
       ),
     );
-    await copierEtRedire(de, 4, 9, rangee ?? 0, actif);
+    // Un arpège peut n'avoir que huit pas : on colle avant sa fin.
+    await copierEtRedire(de, 4, 6, rangee ?? 0, actif);
   });
 
   it('la voie de la force, le nom d’un fût', async () => {
@@ -1571,8 +1620,8 @@ describe('chaque geste écrit est vrai', () => {
   // --- Les feuilles
 
   const fermee = (): Promise<void> => attendre('la feuille fermée', `${q('[data-feuille]')} === null`);
-  const entendu = (): Promise<void> => attendre('un son à l’essai', `${A}.ecoute !== null`);
-  const muet = (): Promise<void> => attendre('plus de son à l’essai', `${A}.ecoute === null`);
+  const entendu = (): Promise<void> => attendre('un son à l’essai', `${A}.essai !== null`);
+  const muet = (): Promise<void> => attendre('plus de son à l’essai', `${A}.essai === null`);
 
   it('les sons : une tuile, une variation, la carte, le point de « Cross », une réglette', async () => {
     const [entendre, prendre] = ['click', 'double-click'] as const;
@@ -1692,6 +1741,14 @@ describe('chaque geste écrit est vrai', () => {
       await cliquer(ligne, {}, 2);
       await fermee();
     });
+    // Le morceau vient de la DS : son menu a une entrée de plus, qui se dit.
+    await cliquer('header .projet');
+    const original = await lire<string>(`(() => {
+      const o = [...document.querySelectorAll('[role=option]')].find((x) => x.textContent.trim() === ${s(REPRISE.original.nom)});
+      o.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true, pointerType: 'mouse' }));
+      return new Promise((ok) => setTimeout(() => ok(${DITE}), 20));
+    })()`);
+    expect(original).toContain(REPRISE.original.nom);
 
     const type = '[data-feuille] button[data-sorte="basse"]';
     const laPiste = (): Promise<void> => ouvrir(`${EXPERT} lieux.ouvrir('piste');`);
@@ -1864,8 +1921,10 @@ describe('elle suit la souris et le clavier', () => {
       etalon = Math.min(etalon, await mesurer(ETALON));
       passage = Math.min(passage, (await mesurer(PASSAGES)) / ecrits.pads);
     }
-    console.log(
-      `passer sur un pad : ${(passage * 1000).toFixed(1)} µs, ${(passage / etalon).toFixed(4)} étalon de ${etalon.toFixed(2)} ms ; ${ecrits.pads} pads`,
+    // Au relevé : Vitest tait ce que dit un essai qui passe.
+    appendFileSync(
+      RELEVE,
+      `\npasser sur un pad : ${(passage * 1000).toFixed(1)} µs, ${(passage / etalon).toFixed(4)} étalon de ${etalon.toFixed(2)} ms ; ${ecrits.pads} pads\n`,
     );
     // La souris change de pad quelques fois par image, au plus.
     expect(passage / etalon).toBeLessThan(0.05);

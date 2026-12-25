@@ -94,7 +94,7 @@ export function nomDuSon(p: Projet, tranche: number): string {
 /** Le nom que le contrat donne à cette tranche. Celui que porte la piste du projet : atelier.nomDe. */
 export const nomDePiste = (tranche: number): string => TRANCHES[tranche]?.nom ?? '';
 
-/** « B majeur ». */
+/** « B major ». */
 export function tonalite(p: Projet): string {
   const [tonique, mode] = [reglage('morceau.tonique'), reglage('morceau.mode')];
   const texte = (id: 'morceau.tonique' | 'morceau.mode', r: typeof mode): string =>
@@ -102,7 +102,7 @@ export function tonalite(p: Projet): string {
   return `${texte('morceau.tonique', tonique)} ${texte('morceau.mode', mode).toLowerCase()}`;
 }
 
-/** « 124,0 ». */
+/** « 124.0 ». */
 export const tempo = (p: Projet): string =>
   ecrire(reglage('morceau.tempo'), valeurDe(p, auMorceau('morceau.tempo'))).texte;
 
@@ -193,16 +193,16 @@ export function position(m: { mesure: number; temps: number; pas: number } | nul
   return [String((m?.mesure ?? 0) + 1), `.${(m?.temps ?? 0) + 1}.${(m?.pas ?? 0) + 1}`];
 }
 
-const DB = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-/** « −0,8 dB » ; rien, pour un silence. */
+const DB = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** « −0.8 dB » ; rien, pour un silence. */
 export const enDb = (db: number): string =>
   db <= -90 ? '' : `${DB.format(Math.round(db * 10) / 10 || 0).replace('-', '−')}${FINE}dB`;
 
-const JOUR = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
-const JOUR_ET_AN = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+const JOUR = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short' });
+const JOUR_ET_AN = new Intl.DateTimeFormat('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** « 21 déc. », « 1er déc. » ; l'année, si ce n'est pas celle de « maintenant ». */
+/** « Dec 21 », « Dec 1 » ; l'année, si ce n'est pas celle de « maintenant » : « Dec 21, 2025 ». */
 export function jour(ms: number, maintenant = Date.now()): string {
   const [d, ici] = [new Date(ms), new Date(maintenant)];
-  return (d.getFullYear() === ici.getFullYear() ? JOUR : JOUR_ET_AN).format(d).replace(/^1 /, '1er ');
+  return (d.getFullYear() === ici.getFullYear() ? JOUR : JOUR_ET_AN).format(d);
 }

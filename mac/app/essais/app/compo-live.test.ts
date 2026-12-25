@@ -4,7 +4,7 @@
 // comparent à la planche grille/Jouer. Avec le vrai moteur, sur huit pistes : une scène lancée part à sa mesure et la
 // suivante part seule, chaque piste se coupe d'un clic et se tait, une case change ce qui joue à la scène suivante,
 // « Garder ici » écrit ce qui joue, un geste du live s'entend et se relâche.
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import pixelmatch from 'pixelmatch';
@@ -32,6 +32,8 @@ const TAILLES = [
 ] as const;
 const SCENES = 'section[data-zone="scenes"]';
 const LIVE = 'section[data-zone="live"]';
+/** L'écart avec la planche, relevé sans juger. */
+const RELEVE = join(import.meta.dirname, '..', '..', '..', 'build', 'ecarts-live.txt');
 const CAS = `${SCENES} [data-case]`;
 
 /** Le morceau des planches avec ses deux pistes de plus : la Basse et la Mélodie doublées (tranches 9 et 10). */
@@ -425,7 +427,17 @@ describe('dans la galerie, devant un faux moteur', () => {
     );
   }
 
-  it('repris de Jouer : la tête d’« En ce moment » et les scènes au repos tiennent la planche grille/Jouer', async () => {
+  it('repris de Jouer : la tête de la scène en cours et les scènes au repos, face à la planche grille/Jouer', async () => {
+    // Les planches ne jugent plus (mac/PLAN-SIMPLE.md) : elle est en français, l'écran en anglais. L'écart se relève,
+    // avec un « ! » devant ce qui passe l'ancienne tolérance, comme dans compo-vues.
+    const releve: string[] = [];
+    const noter = (nom: string, part: number, permis: number): void => {
+      expect(Number.isFinite(part), nom).toBe(true);
+      const pc = (part * 100).toFixed(2).replace('.', ',');
+      releve.push(
+        `${part >= permis ? '! ' : ''}grille/Jouer, ${nom} : ${pc} % (permis ${String(permis * 100).replace('.', ',')})`,
+      );
+    };
     await ouvrir();
     await dire(auRefrain());
     const photo = join(DOSSIER, 'planche.png');
@@ -438,7 +450,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     // gauche. La planche la pose à (1160, 66).
     const zone = (await boite(LIVE)) as Place;
     const tete = (x: number, y: number): Place => ({ x, y, largeur: 180, hauteur: 88 });
-    expect(ecart(capture, planche, tete(zone.x, zone.y), tete(1160, 66))).toBeLessThan(0.01);
+    noter('la tête', ecart(capture, planche, tete(zone.x, zone.y), tete(1160, 66)), 0.01);
     // Une scène est ici plus haute (la zone laisse 61 au lieu de 40) : son début, centré en hauteur, est le même. Les
     // planches posent l'Intro à (904, 140) et la Fin à (904, 380).
     for (const [rang, y] of [
@@ -448,8 +460,9 @@ describe('dans la galerie, devant un faux moteur', () => {
       const scene = await boite(`${SCENES} [data-scene="${rang}"]`);
       const debut = (x: number, haut: number): Place => ({ x, y: haut, largeur: 120, hauteur: 24 });
       const ici = debut(Math.round(scene.x), Math.round(scene.y + (scene.hauteur - 24) / 2));
-      expect(ecart(capture, planche, ici, debut(904, y + 8)), `scène ${rang + 1}`).toBeLessThan(0.02);
+      noter(`scène ${rang + 1}`, ecart(capture, planche, ici, debut(904, y + 8)), 0.02);
     }
+    writeFileSync(RELEVE, `${releve.join('\n')}\n`);
   });
 });
 

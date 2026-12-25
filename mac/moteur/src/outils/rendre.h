@@ -48,6 +48,10 @@ inline constexpr double FONDU_S = 1;
 // Reçoit la part faite, de 0 à 1 ; rend faux pour abandonner (il ne reste alors aucun fichier entamé).
 using Avance = std::function<bool(double)>;
 
+// Le nom d'une tranche dans un fichier de l'export piste par piste : ceux du contrat (adresses.json), en anglais,
+// comme l'écran. La console DS a les siens, en français, qui restent sur la DS.
+const char* nom_de_tranche(int tranche);
+
 // Rend un projet de la DS (.sds) dans « vers », par la console seule.
 bool rendre(std::span<const std::uint8_t> sds, const std::string& vers, const Rendu& quoi, Rendus& faits,
             std::string& pourquoi, const Avance& avance = {});

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { afterEach, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
+import { ACCORDS as TEXTES_ACCORDS } from '../../src/interface/textes/accords';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
 import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
@@ -89,7 +90,7 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
       `une case, piste ${piste}`,
       `(() => {
         const cases = [...document.querySelectorAll(${s(PADS)})];
-        const de = (k) => cases.filter((e) => window.nom(e).endsWith(', pas ' + k));
+        const de = (k) => cases.filter((e) => window.nom(e).endsWith(${s(COMPOSER.case('', 0).slice(0, -1))} + k));
         for (let k = 1; k <= 16; k++) if (de(k).length > 0 && de(k).every((e) => e.ariaPressed === 'false')) return [window.nom(de(k)[0]), 1];
         const e = cases.find((x) => x.ariaPressed === 'true');
         return e && [window.nom(e), -1];
@@ -107,7 +108,7 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   await c.attendre('les accords', `${q('section[data-tiroir="accords"]')} !== null`);
   await c.toucher(
     await app.page<string>(
-      `[...document.querySelectorAll('${TIROIR} button')].map(window.nom).find((n) => /, vi : /.test(n))`,
+      `[...document.querySelectorAll('${TIROIR} button')].map(window.nom).find((n) => n.includes(${s(TEXTES_ACCORDS.palette.tuile('', 'vi', ''))}))`,
     ),
   );
   await c.photo('accords');
@@ -238,6 +239,8 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   expect(await h.app.page(`window.nom(${q(zone('grille', '[role=application]'))})`)).toBe(
     COMPOSER.grille(nomDeLaSixieme),
   );
+  // Les pages du son en grand sont à Expert (S213), qu'on a quitté au mixage : la page où l'on était l'attend.
+  await h.expert(true);
   await h.app.demander({ faire: 'menu', id: 'sculpter' });
   await h.attendre('la page où l’on était', `${q('.sculpter[data-page]')}?.dataset.page === 'effets'`);
   await h.tiroir(null);

@@ -10,12 +10,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import { operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
 import { CADRE } from '../../src/interface/textes/cadre';
-import { FENETRE } from '../../src/interface/textes/fenetre';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { SONS_COMPLET as T } from '../../src/interface/textes/sons-complet';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { appliquer, lireFichierSon, sonDeLaPiste, varier, type FichierSon, type Projet } from '../../src/modele';
-import { CLE_EXPERT } from '../../src/interface/etat/modes.svelte';
 import { morceau, ouvrirLaGrille, type Grille } from './grille';
 import { MELODIE, s, toutFermer } from './parcours';
 
@@ -26,8 +24,9 @@ const CROISER = `${FEUILLE} [data-croiser]`;
 const CARTE = `${FEUILLE} .carte-des-sons`;
 /** La zone du son, à droite de la grille : le son de la piste choisie. */
 const SON = 'section[data-zone="son"]';
-const CHANGER = `${SON} .changer button`;
-const LE_DE = `${SON} button[aria-label="${FENETRE.dock.varier}"]`;
+/** La grande feuille n'est qu'à Expert : on y va par le nom du son en tête de la grille, puis « The map ». */
+const NOM_EN_TETE = 'section[data-zone="grille"] button.son';
+const PAR_LA_CARTE = '[data-feuille="sons"] [data-aide="sons-carte"]';
 const choisirDans = (tranche: number): string => `section [data-tranche="${tranche}"] .choisir`;
 const [MELODIE_T, BATTERIE_T] = [3, 4];
 const tuile = (id: string): string => `${FEUILLE} [data-son="${id}"]`;
@@ -120,21 +119,28 @@ describe('dans la galerie, devant un faux moteur', () => {
   const nomRegarde = (): Promise<string> => texte(`${FEUILLE} .son .nom`);
   const regarde = (nom: string): Promise<unknown> => quand(`${q(`${FEUILLE} .son .nom`)}.textContent === ${s(nom)}`);
 
-  /** La fenêtre sur la Mélodie du morceau (ou une autre piste), puis ce bouton de la zone du son : la feuille est là,
-   * la recherche a le focus. */
-  async function ouvrir(tranche = MELODIE_T, largeur = 1440, hauteur = 900, par = CHANGER): Promise<void> {
+  /** La fenêtre en Expert sur la Mélodie du morceau (ou une autre piste), puis la grande feuille (par la carte, ou
+   * ouverte pour varier, comme le fait « Varier » du son en grand) : la recherche a le focus. */
+  async function ouvrir(
+    tranche = MELODIE_T,
+    largeur = 1440,
+    hauteur = 900,
+    pour: 'carte' | 'varier' = 'carte',
+  ): Promise<void> {
     expect(await g.ouvrir('grille-SocleMelodie', largeur, hauteur)).toBe(false);
     await g.executer(POSEE);
-    // « Changer », le dé et la grande feuille ne sont qu'à Expert (S220) : comme un autre document de l'app le dirait.
-    await lire(`void (localStorage.setItem(${s(CLE_EXPERT)}, 'oui'),
-      window.dispatchEvent(new StorageEvent('storage', { key: ${s(CLE_EXPERT)}, newValue: 'oui' })))`);
+    await lire(`void window.compo.modes.mettreExpert(true)`);
     if (tranche !== MELODIE_T) await lire(`${q(choisirDans(tranche))}.click()`);
     await quand(`${q(choisirDans(tranche))}.ariaPressed === 'true'`);
-    await lire(`${q(par)}.click()`);
+    if (pour === 'carte') {
+      await lire(`${q(NOM_EN_TETE)}.click()`);
+      await quand(`${q(PAR_LA_CARTE)} !== null`);
+      await lire(`${q(PAR_LA_CARTE)}.click()`);
+    } else await lire(`void window.compo.lieux.ouvrir('sons-complet', 'varier')`);
     await quand(`document.activeElement === ${q(CHAMP)}`);
   }
 
-  it('« Changer » l’ouvre : le son de la piste, les familles, les tuiles, la carte, la recherche', async () => {
+  it('« The map » l’ouvre : le son de la piste, les familles, les tuiles, la carte, la recherche', async () => {
     await ouvrir();
     expect(await texte(`${FEUILLE} h2`)).toBe(T.titre);
     expect(await texte(`${FEUILLE} header`)).toContain(T.pour(MELODIE, 'Lead chant'));
@@ -273,8 +279,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await tuiles()).toContain('solos/flute');
   });
 
-  it('le dé de la zone du son l’ouvre sur Varier : la carte entourée, les flèches entre les variations, Encore, l’écart', async () => {
-    await ouvrir(MELODIE_T, 1440, 900, LE_DE);
+  it('ouverte pour varier : la carte entourée, les flèches entre les variations, Encore, l’écart', async () => {
+    await ouvrir(MELODIE_T, 1440, 900, 'varier');
     expect(await lire(`${q(`${FEUILLE} .varier`)}.classList.contains('arrivee')`)).toBe(true);
     await quand(`${q(variation(1))}?.disabled === false`);
     await g.touche('ArrowRight');
@@ -306,6 +312,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   it('« Croiser » de Sculpter l’ouvre sur le point : les flèches le poussent, les parts suivent', async () => {
     expect(await g.ouvrir('grille-Sculpter', 1440, 900)).toBe(false);
     await g.executer(POSEE);
+    await lire(`void window.compo.modes.mettreExpert(true)`);
     await lire(
       `[...document.querySelectorAll('section[data-tiroir="son"] .tete button')].find((b) => b.innerText.trim() === ${s(SCULPTER.tete.croiser)}).click()`,
     );
@@ -396,9 +403,10 @@ describe('dans la galerie, devant un faux moteur', () => {
 describe('avec le vrai moteur, le morceau des maquettes', () => {
   afterEach(toutFermer);
 
-  /** « Changer », sur la Mélodie. */
+  /** La grande feuille, sur la Mélodie : le nom du son, puis « The map ». */
   async function feuille(g: Grille): Promise<void> {
-    await g.app.page(`${q(CHANGER)}.click()`);
+    await g.cliquer(NOM_EN_TETE);
+    await g.cliquer(PAR_LA_CARTE);
     await g.attendre('la feuille', `document.activeElement === ${q(CHAMP)}`);
   }
   const ferme = (g: Grille): Promise<void> => g.attendre('la feuille fermée', `${q(FEUILLE)} === null`);

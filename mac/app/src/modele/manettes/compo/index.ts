@@ -1,7 +1,7 @@
 // Les manettes et leurs rôles : tout s'importe d'ici. Le mode d'emploi : LISEZMOI.md.
 export * from './types';
 export { ETAT_NEUF } from './etat';
-export { ecartDesLumieres, lumieres } from './lumieres';
+export { ecartDesLumieres, lumieres, placeNeuve } from './lumieres';
 export { ADIEU, brancher, commandeDe, debrancher, recevoir } from './roles';
 export { TEINTES } from './teintes';
 export {

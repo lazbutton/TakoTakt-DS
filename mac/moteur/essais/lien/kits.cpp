@@ -256,7 +256,7 @@ ESSAI(kits_s_exportent_une_piste_par_fichier) {
     const outils::Rendus pistes = rendre(p, d / "pistes", true);
     std::vector<std::string> noms;
     for (const std::string& f : pistes.fichiers) noms.push_back(f.substr(f.rfind('/') + 1));
-    VERIFIER(noms.size() == 10 && std::find(noms.begin(), noms.end(), "5 Batterie.wav") != noms.end() && std::find(noms.begin(), noms.end(), "9 Piste 6.wav") != noms.end());
+    VERIFIER(noms.size() == 10 && std::find(noms.begin(), noms.end(), "5 Drums.wav") != noms.end() && std::find(noms.begin(), noms.end(), "9 Track 6.wav") != noms.end());
     const banc::Son tout = lu(d / "tout.wav");
     banc::Son somme{banc::silence(tout.g.size()), banc::silence(tout.g.size()), 48000};
     for (const std::string& f : pistes.fichiers) {
@@ -272,8 +272,8 @@ ESSAI(kits_s_exportent_une_piste_par_fichier) {
     lien::ProjetDit sans = p;
     sans.noter(msg::VerrouFrappe{8, 0, 0, id::fut_corps_accord, 0, 0});
     rendre(sans, d / "sans", true);
-    VERIFIER(banc::nul_db(lu(d / "pistes/9 Piste 6.wav").g, lu(d / "sans/9 Piste 6.wav").g) > -60);
-    VERIFIER(banc::nul_db(lu(d / "pistes/5 Batterie.wav").g, lu(d / "sans/5 Batterie.wav").g) == banc::SILENCE_DB);
+    VERIFIER(banc::nul_db(lu(d / "pistes/9 Track 6.wav").g, lu(d / "sans/9 Track 6.wav").g) > -60);
+    VERIFIER(banc::nul_db(lu(d / "pistes/5 Drums.wav").g, lu(d / "sans/5 Drums.wav").g) == banc::SILENCE_DB);
     // Coupé par la scène qui joue, il n'a plus de fichier.
     VERIFIER(rendre(p, d / "coupe", true, sequence::TOUTES & ~(1u << cible_de_piste(8))).fichiers.size() == 9);
 }

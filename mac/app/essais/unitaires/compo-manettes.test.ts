@@ -36,6 +36,7 @@ import {
   type Projet,
 } from '../../src/modele';
 import type { MessageDeLInterface } from '../../src/pont/api';
+import { placeNeuve } from '../../src/modele/manettes/compo';
 import { morceauCompo } from './compo-morceau';
 import { apc, Lampes, minilab, ports, type Envoi, type Qui } from './duo';
 import { avecShift, lacher, lampeADroite, lampeDeLaPlace, pad, place, tenant, tenir } from './duo-compo';
@@ -437,7 +438,7 @@ describe('les pistes', () => {
     d.laisser(100);
     expect([lieux.feuille?.nom, bande.nouvelle]).toEqual(['piste', { place: 7, sorte: 'melodie' }]);
     expect(d.lampes.apc.get(lampeDeLaPlace(7))?.[1]).toBe(2);
-    expect(d.lampes.ecran).toContain('Piste 7');
+    expect(d.lampes.ecran).toContain(placeNeuve(7));
     // Jusqu'au bout : une batterie de plus, puis la sorte d'avant.
     d.jouer(...Array.from({ length: 5 }, () => minilab.centrale(-1)));
     expect(bande.nouvelle?.sorte).toBe('batterie');

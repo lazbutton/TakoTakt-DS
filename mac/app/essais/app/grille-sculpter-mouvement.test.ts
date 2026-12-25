@@ -13,6 +13,7 @@ import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '..
 import type { IdReglage } from '../../src/gen/registre';
 import { EFFETS_DU_REGISTRE } from '../../src/interface/modes/tiroirs/son/sculpter/pages/effets/facade';
 import { EFFETS_SCULPTER, MOUVEMENT } from '../../src/interface/textes/sculpter-mouvement';
+import { SIMPLE_PLUGINS } from '../../src/interface/textes/simple-plugins';
 import { projetNeuf, type Projet } from '../../src/modele';
 import type { MessageDeLInterface } from '../../src/pont/api';
 import { MOTEUR } from './lancer';
@@ -326,7 +327,11 @@ describe('Effets', () => {
     const poses: [string, Projet][] = [];
     for (const m of EFFETS_DU_REGISTRE) {
       await cliquer(carte(7));
-      expect(await lire(`document.querySelectorAll('[role=option]').length`), m.nom).toBe(25);
+      // Les vingt-cinq, derrière la ligne qui mène aux plugins du Mac (S223).
+      const lignes = await lire<string[]>(
+        `[...document.querySelectorAll('[role=option]')].map((o) => o.innerText.trim())`,
+      );
+      expect([lignes.length, lignes[0]], m.nom).toEqual([26, SIMPLE_PLUGINS.lesTiens]);
       await choisir(m.nom);
       expect((await sortes())[7], m.nom).toBe(m.module);
       // Ses réglages sont là, dans au plus trois rangées, et dans la page, quitte à la faire défiler.

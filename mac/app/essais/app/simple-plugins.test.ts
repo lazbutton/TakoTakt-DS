@@ -13,10 +13,20 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import compo from '../../../maquettes/compo/donnees.json';
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
+import { reglage, type IdReglage } from '../../src/gen/registre';
 import { MIXER } from '../../src/interface/textes/mixer';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { SIMPLE_PLUGINS } from '../../src/interface/textes/simple-plugins';
-import { appliquer, ecrireProjet, lireProjet, pasDe, pluginDe, projetNeuf, type Projet } from '../../src/modele';
+import {
+  appliquer,
+  ecrireProjet,
+  lireProjet,
+  pasDe,
+  pluginDe,
+  projetNeuf,
+  type Operation,
+  type Projet,
+} from '../../src/modele';
 import { ABSENT, etatDuGain, GAIN, gainDe, MONO, preset } from '../unitaires/plugin-gain';
 import { ouvrirCompo, PORTABLE, type Compo } from './compo';
 import { MOTEUR } from './lancer';
@@ -34,11 +44,24 @@ const PASTILLE = (rang: number): string => `${RANGEE} button.effet[data-rang="${
 const AJOUTER = `${RANGEE} button.ajouter`;
 const LISTE = '[data-liste-de-plugins]';
 const T = MIXER.chaine;
+const SINUS = reglage('osc1.onde').choix.indexOf('Sine');
 
-/** Un sinus de notes tenues sur la mélodie, et rien d'autre : le même à chaque tour. */
+/** Des notes d'un même sinus sur la mélodie, et rien d'autre : le même à chaque tour. */
 function morceau(plugin?: { id: string; nom: string; editeur: string; etat: string }): Projet {
-  const pas = Array.from({ length: 16 }, () => pasDe({ 'pas.actif': 1, 'pas.note': 60 }));
-  const p = appliquer(projetNeuf('Plugins'), { op: 'poser_pas', tranche: MELODIE, rang: 0, pas }).projet;
+  const pas = Array.from({ length: 16 }, (_, i) => pasDe(i % 4 === 0 ? { 'pas.actif': 1, 'pas.note': 60 } : {}));
+  const regler = (id: IdReglage, valeur: number): Operation => ({
+    op: 'regler',
+    adresse: { tranche: MELODIE, rang: 0, id },
+    valeur,
+  });
+  // Un seul oscillateur, en sinus, et des notes qui ont fini avant la suivante : la crête est alors toujours la même. Une
+  // scie, ou deux notes qui se recouvrent, la font bouger de plusieurs dB d'une demi-seconde à l'autre, sans aucun plugin.
+  const p = [
+    { op: 'poser_pas', tranche: MELODIE, rang: 0, pas } as const,
+    regler('osc1.onde', SINUS),
+    regler('osc2.actif', 0),
+    regler('osc3.actif', 0),
+  ].reduce((q, o: Operation) => appliquer(q, o).projet, projetNeuf('Plugins'));
   if (plugin === undefined) return p;
   const effet = { sorte: 'plugin', reglages: {}, plugin };
   return appliquer(p, { op: 'poser_effet', tranche: MELODIE, emplacement: 0, effet }).projet;
@@ -149,7 +172,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await dire(liste(0));
     await cliquer(AJOUTER);
     await option(SIMPLE_PLUGINS.lesTiens);
-    expect(await lire(`${q(LISTE)}.closest('[data-aide]').dataset.aide`)).toBe('plugins-liste');
+    expect(await lire(`document.activeElement.dataset.aide`)).toBe('plugins-liste');
     const vise = (): Promise<string> => lire(`${q(`${LISTE} [aria-selected=true]`)}?.innerText.trim() ?? ''`);
     expect(await vise()).toBe('Rev PLATE-140');
     await g.touche('ArrowDown');

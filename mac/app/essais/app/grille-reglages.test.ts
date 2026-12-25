@@ -23,6 +23,8 @@ afterEach(toutFermer);
 const T = REGLAGES;
 const H = REGLAGES_GRILLE.horloge;
 const FEUILLE = '[data-feuille="reglages"]';
+/** Le nom que le moteur donne à sa sortie muette. */
+const SANS_SON = 'No sound';
 const texte = `document.querySelector(${s(FEUILLE)}).innerText`;
 const montre = (g: Grille, bout: string): Promise<unknown> =>
   g.attendre(`« ${bout} » dans les réglages`, `${texte}.includes(${s(bout)})`);
@@ -55,7 +57,7 @@ describe('avec le vrai moteur', () => {
     const g = await ouvrirLaGrille('reglages-son');
     await g.lire();
     await ouvrir(g);
-    await montre(g, `Sans son · 48${FINE}kHz`);
+    await montre(g, `${SANS_SON} · 48${FINE}kHz`);
     // La charge et les voix, que l'ancienne barre montrait toujours.
     await g.attendre('le calcul du son', `/audio load \\d+.% · \\d+ voices?/.test(${texte})`);
     await g.photo('son');
@@ -64,13 +66,13 @@ describe('avec le vrai moteur', () => {
     const moteur = async (): Promise<{ etat: string; pid: number }> =>
       ((await g.app.demander({ faire: 'etat' })) as { moteur: { etat: string; pid: number } }).moteur;
     const avant = await moteur();
-    await choisir(g, T.son.sortie, 'Sans son');
+    await choisir(g, T.son.sortie, SANS_SON);
     await choisir(g, T.son.frequence, `44.1${FINE}kHz`);
-    await montre(g, `Sans son · 44.1${FINE}kHz`);
+    await montre(g, `${SANS_SON} · 44.1${FINE}kHz`);
     // Coup sur coup, sans attendre les réponses.
     for (const bloc of ['32', '1024', '128', '512', '256']) await choisir(g, T.son.bloc, bloc);
     await choisir(g, T.son.frequence, `96${FINE}kHz`);
-    await montre(g, `Sans son · 96${FINE}kHz · ${T.son.echantillons(256)}`);
+    await montre(g, `${SANS_SON} · 96${FINE}kHz · ${T.son.echantillons(256)}`);
     await g.releves(20);
     expect(await g.app.page('window.ici.lecture')).toBe(1);
     expect(await moteur()).toEqual(avant);
@@ -78,7 +80,7 @@ describe('avec le vrai moteur', () => {
     process.kill(avant.pid, 'SIGKILL'); // le moteur de cette app, lancé par elle
     await g.attendre('un autre moteur', `document.documentElement.dataset.moteur !== 'pret'`);
     await g.attendre('reparti', `document.documentElement.dataset.moteur === 'pret'`);
-    await montre(g, `Sans son · 96${FINE}kHz · ${T.son.echantillons(256)}`);
+    await montre(g, `${SANS_SON} · 96${FINE}kHz · ${T.son.echantillons(256)}`);
     await g.toucher(T.fermer);
     await g.attendre('fermés', `document.querySelector('[data-feuille]') === null`);
   });

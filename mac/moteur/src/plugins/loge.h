@@ -40,6 +40,9 @@ public:
     // De temps en temps : répare un plugin qui a rendu autre chose que du son, le relance s'il le demande, lui fait prendre
     // les gestes que rien ne porte, rend ce qu'il montre. Vrai : le retard ou la présence ont changé.
     bool ronde();
+    // Avant de lui donner un état : ce qu'on a tourné jusque-là passe d'abord. Un geste encore en attente se ferait sinon après,
+    // et déferait l'annulation que l'app vient de demander.
+    void porter_les_gestes();
     // Il a recommencé trop souvent : le son passe sans lui, jusqu'à ce qu'on le repose.
     bool ecarte() const { return ecarte_; }
     // Le retard de l'emplacement : un bloc, et celui du plugin. Vide : aucun.

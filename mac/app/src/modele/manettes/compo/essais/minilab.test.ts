@@ -96,7 +96,7 @@ describe('CompoMinilab · le son', () => {
   it('Une piste de plus demandée : la molette choisit sa sorte, l’appui la crée', () => {
     const app = new PetiteApp();
     app.recevoir(...toucherPlace(7));
-    expect(ecran(app)).toEqual(ecranMinilab('Piste 7', 'Mélodie'));
+    expect(ecran(app)).toEqual(ecranMinilab('Track 7', 'Melody'));
     const sortes = [1, -1, -1, -1, -1, 1].map((sens) => {
       app.recevoir(minilab.centrale(sens));
       return app.image.nouvelle?.sorte;
@@ -104,7 +104,7 @@ describe('CompoMinilab · le son', () => {
     // Au bout elle s'arrête ; une batterie de plus est offerte comme une autre sorte.
     expect(sortes).toEqual(['melodie', 'arpege', 'accords', 'basse', 'batterie', 'basse']);
     app.recevoir(minilab.centrale(1));
-    expect(ecran(app)).toEqual(ecranMinilab('Piste 7', 'Accords'));
+    expect(ecran(app)).toEqual(ecranMinilab('Track 7', 'Chords'));
     expect(app.recevoir(...minilab.appuyer())).toEqual([{ faire: 'creer', place: 7, sorte: 'accords', geste }]);
     // Avec Shift, elle change de piste, et renonce à celle qu'on demandait.
     app.recevoir(...toucherPlace(8));

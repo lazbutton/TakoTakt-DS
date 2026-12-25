@@ -14,7 +14,7 @@ Ce qu'on voit sans morceau, et ce que montre ⌘N : « New song » en cinq carte
 
 ## Quand il s'ouvre ensuite
 
-⌘N, « Nouveau » du menu de macOS et « Revenir au départ » du menu du morceau : `ouvrirLeDepart()` demande d'abord quoi faire d'un projet modifié. L'abandon se retient : ouvrir ou créer ensuite ne redemande pas (`atelier.laisserLaPlace`).
+⌘N, « New song » du menu de macOS et du menu du morceau : `ouvrirLeDepart()` demande d'abord quoi faire d'un projet modifié. L'abandon se retient : ouvrir ou créer ensuite ne redemande pas (`atelier.laisserLaPlace`).
 
 Il se ferme dès qu'un autre projet arrive (⌘O, un clic, un double-clic dans le Finder : `etat/recus.ts`) et par Échap, qui revient au projet ouvert.
 

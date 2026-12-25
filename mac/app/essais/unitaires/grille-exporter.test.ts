@@ -71,7 +71,7 @@ describe('les fichiers des pistes', () => {
   it('une piste qu’aucune scène ne joue n’a pas le sien', () => {
     let p = DEMO;
     for (let s = 0; s < 8; s++) p = regle(p, auMorceau('scene.arpege', s), 0);
-    expect(fichiersDesPistes(p)).not.toContain('3 Arpège');
+    expect(fichiersDesPistes(p)).not.toContain('3 Arp');
   });
 
   it('sans envoi, aucun retour ; un envoi de fût donne le sien', () => {
