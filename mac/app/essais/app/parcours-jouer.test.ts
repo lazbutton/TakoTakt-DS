@@ -13,6 +13,7 @@ import { EXPORTER } from '../../src/interface/textes/exporter';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
 import { JOUER } from '../../src/interface/textes/jouer';
+import { REGLAGES } from '../../src/interface/textes/reglages';
 import { REGLAGES_GRILLE } from '../../src/interface/textes/reglages-grille';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { valeurDe, type Operation } from '../../src/modele';
@@ -308,7 +309,7 @@ describe('en jouant', () => {
       await p.app.demander({ faire: 'menu', id: 'reglages' });
       await p.attendre('les réglages', `${q('[data-feuille="reglages"]')} !== null`);
       await p.app.page(
-        `[...document.querySelectorAll('[data-feuille] [role=radio]')].find((b) => b.innerText.trim().toLowerCase() === 'claviers')?.click()`,
+        `[...document.querySelectorAll('[data-feuille] [role=radio]')].find((b) => b.innerText.trim() === ${s(REGLAGES.onglets[1])})?.click()`,
       );
       const radio = `[...document.querySelectorAll('[data-horloge] [aria-label=${s(REGLAGES_GRILLE.horloge.qui)}] [role=radio]')].find((b) => b.innerText.trim() === ${s(nom)})`;
       await p.attendre(nom, `${radio} !== undefined`);
