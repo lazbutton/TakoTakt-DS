@@ -2301,3 +2301,68 @@ uint32_t moteur_trames_sorties(void)
     return trames_sorties;
 }
 
+#if MACHINE_FORTE && !LABO
+// Le moteur mis de côté : tout ce que ce fichier garde d'un bloc à l'autre,
+// sauf la file du miroir (celui qui rend n'en a pas : mir_capte y est faux).
+static struct
+{
+    __typeof__(Q) q;
+    __typeof__(J) j;
+    uint32_t sorties, evt, bloc, seq;
+    bool avance, midi, capte;
+    decision_t dec[TAILLE_DECISIONS];
+    uint32_t ecrit, lu;
+    int16_t reste[BLOC * 2];
+    int nb, pos;
+} a_part;
+
+static void echanger(void *a, void *b, size_t n)
+{
+    uint8_t *x = a, *y = b, t[1024];
+    while (n)
+    {
+        size_t k = n < sizeof(t) ? n : sizeof(t);
+        memcpy(t, x, k);
+        memcpy(x, y, k);
+        memcpy(y, t, k);
+        x += k;
+        y += k;
+        n -= k;
+    }
+}
+
+#define ECHANGER(a, b) do { _Static_assert(sizeof(a) == sizeof(b), "pas le même état"); echanger(&(a), &(b), sizeof(a)); } while (0)
+
+void moteur_echanger(void)
+{
+    ECHANGER(Q, a_part.q);
+    ECHANGER(J, a_part.j);
+    ECHANGER(trames_sorties, a_part.sorties);
+    ECHANGER(trame_evt, a_part.evt);
+    ECHANGER(trame_bloc, a_part.bloc);
+    ECHANGER(trame_seq, a_part.seq);
+    ECHANGER(en_avance, a_part.avance);
+    ECHANGER(midi_ouvert, a_part.midi);
+    ECHANGER(mir_capte, a_part.capte);
+    ECHANGER(decisions, a_part.dec);
+    ECHANGER(dec_ecrit, a_part.ecrit);
+    ECHANGER(dec_lu, a_part.lu);
+    ECHANGER(bloc_reste, a_part.reste);
+    ECHANGER(nb_reste, a_part.nb);
+    ECHANGER(pos_reste, a_part.pos);
+}
+
+void moteur_neuf(projet_t *projet)
+{
+    trames_sorties = trame_evt = trame_bloc = trame_seq = 0;
+    en_avance = midi_ouvert = mir_capte = false;
+    dec_ecrit = dec_lu = 0;
+    nb_reste = pos_reste = 0;
+    seq_init(projet);
+}
+
+uint32_t moteur_trame_impulsion(uint32_t n)
+{
+    return (uint32_t)(((uint64_t)n * Q.spt + 0xFFFF) >> 16);
+}
+#endif

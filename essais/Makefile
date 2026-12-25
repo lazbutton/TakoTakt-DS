@@ -11,6 +11,7 @@
 #   deux_jeux  les deux jeux de l'app de l'iPhone dans un même programme (TakoTakt DS, et le Lab dans sa
 #              bibliothèque aux symboles cachés) : passer de l'un à l'autre, le son partagé de bout en bout
 #   trois_ds   la version 3DS sans libctru (3ds/source/, sauf materiel.c)
+#   wav        le WAV, écrit et lu par blocs
 #   sample     le lecteur de sample du synthé, aux voix de la DS, puis (sample_32) aux 32 du Lab ;
 #              « ./sample 20000 » : autant de graines au hasard
 #   grain      le moteur de grains, seul puis dans le synthé (« ./grain voir » : ses mesures ;
@@ -31,8 +32,9 @@ SRC_COEUR := $(wildcard $(COEUR)/*.c)
 # Le synthé seul (les essais du lecteur et de la pile), avec le moteur de
 # grains quand il est là.
 SRC_SYNTHE := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c $(wildcard $(COEUR)/grain.c)
-# L'interface, et les samples du projet qu'elle accorde.
-SRC_UI := $(DS)/ui.c $(DS)/samples.c
+# L'interface, les samples du projet qu'elle accorde, et le projet rendu sans
+# l'entendre (sur une machine forte).
+SRC_UI := $(DS)/ui.c $(DS)/samples.c $(DS)/rendu_projet.c
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
            -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE -DSAMPLES
 
@@ -83,6 +85,21 @@ efface_fichier_son:
 tout: passe_fichier_son
 clean: efface_fichier_son
 .PHONY: passe_fichier_son efface_fichier_son
+
+# Le WAV (source/coeur/wav.c) : écrit, relu, abîmé (essais/wav-essai/).
+wav: wav.c $(COEUR)/wav.c $(COEUR)/wav.h $(COEUR)/commun.h
+	cc $(OPTIONS) -o $@ wav.c $(COEUR)/wav.c -lm
+
+passe_wav: wav
+	./wav
+
+efface_wav:
+	rm -rf wav wav-essai
+
+tout: passe_wav
+court: passe_wav
+clean: efface_wav
+.PHONY: passe_wav efface_wav
 
 # Les samples d'un projet (source/ds/samples.c), lus sur un dossier du Mac
 # (essais/samples-essai/) et comparés à la lecture directe.
