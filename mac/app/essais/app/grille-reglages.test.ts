@@ -162,7 +162,7 @@ describe('devant un faux moteur qui a trois claviers', () => {
     expect(await g.app.page(`window.bouton(${s(P.joue('TakoTakt DS'))}).innerText.trim()`)).toBe(P.canal);
 
     await g.toucher(P.joue('nanoKEY2 (2)'));
-    await g.toucher('Basse');
+    await g.toucher('Bass');
     await recu({ type: 'midi_entree', id: 'k2', vers: 1, active: 1, horloge: 1 });
     await g.toucher(P.mener('nanoKEY2 (2)'));
     await recu({ type: 'midi_entree', id: 'k2', vers: 1, horloge: 0 });

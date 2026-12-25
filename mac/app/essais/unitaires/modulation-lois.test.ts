@@ -241,7 +241,7 @@ describe('la grille', () => {
   });
 
   it('un but qui porte le même nom qu’un autre dit son groupe', () => {
-    expect(nomDuBut('filtre1.coupure')).toEqual({ nom: 'Coupure', groupe: '' });
-    expect(nomDuBut('filtre2.coupure')).toEqual({ nom: 'Coupure', groupe: 'Filtre 2' });
+    expect(nomDuBut('filtre1.coupure')).toEqual({ nom: 'Cutoff', groupe: '' });
+    expect(nomDuBut('filtre2.coupure')).toEqual({ nom: 'Cutoff', groupe: 'Filter 2' });
   });
 });

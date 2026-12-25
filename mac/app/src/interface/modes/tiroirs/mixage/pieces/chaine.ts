@@ -40,7 +40,7 @@ export function voisin(effets: readonly (Effet | null)[], rang: number, sens: -1
 
 export const nomDEffet = (sorte: string): string => MODULES.find((m) => m.module === sorte)?.nom ?? sorte;
 
-const FAMILLES = ['Dynamique', 'Couleur', 'Mouvement', 'Espace'];
+const FAMILLES = ['Dynamics', 'Color', 'Motion', 'Space'];
 
 export interface Bibliotheque {
   sortes: readonly string[];

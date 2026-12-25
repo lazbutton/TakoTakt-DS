@@ -4,19 +4,19 @@
   "modules": [
     {
       "module": "compresseur",
-      "nom": "Compresseur",
+      "nom": "Compressor",
       "portee": "effet",
       "code": 85,
-      "famille": "Dynamique",
+      "famille": "Dynamics",
       "reglages": [
-        {"n": 0, "id": "seuil", "nom": "Seuil", "genre": "continu", "unite": "dB", "min": -60, "max": 0, "defaut": -18, "signe": false, "se_verrouille": true},
-        {"n": 1, "id": "taux", "nom": "Taux", "genre": "continu", "unite": ":1", "min": 1, "max": 20, "defaut": 4, "courbe": "exp", "se_verrouille": true},
-        {"n": 2, "id": "attaque", "nom": "Attaque", "genre": "continu", "unite": "ms", "min": 0.1, "max": 300, "defaut": 10, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "63 % du chemin, en dB, dans ce temps."},
-        {"n": 3, "id": "relache", "nom": "Relâche", "genre": "continu", "unite": "ms", "min": 5, "max": 2000, "defaut": 120, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "63 % du chemin, en dB, dans ce temps."},
-        {"n": 4, "id": "genou", "nom": "Genou", "genre": "continu", "unite": "dB", "min": 0, "max": 24, "defaut": 6, "signe": false, "se_verrouille": true},
+        {"n": 0, "id": "seuil", "nom": "Thresh", "genre": "continu", "unite": "dB", "min": -60, "max": 0, "defaut": -18, "signe": false, "se_verrouille": true},
+        {"n": 1, "id": "taux", "nom": "Ratio", "genre": "continu", "unite": ":1", "min": 1, "max": 20, "defaut": 4, "courbe": "exp", "se_verrouille": true},
+        {"n": 2, "id": "attaque", "nom": "Attack", "genre": "continu", "unite": "ms", "min": 0.1, "max": 300, "defaut": 10, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "63% of the way, in dB, in this time."},
+        {"n": 3, "id": "relache", "nom": "Release", "genre": "continu", "unite": "ms", "min": 5, "max": 2000, "defaut": 120, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "63% of the way, in dB, in this time."},
+        {"n": 4, "id": "genou", "nom": "Knee", "genre": "continu", "unite": "dB", "min": 0, "max": 24, "defaut": 6, "signe": false, "se_verrouille": true},
         {"n": 5, "id": "gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": 0, "max": 24, "defaut": 0, "signe": true, "se_verrouille": true},
-        {"n": 6, "id": "ecoute", "nom": "Écoute", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-bas de l’écoute"},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+        {"n": 6, "id": "ecoute", "nom": "SC cut", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 20, "courbe": "exp", "ecriture": "frequence", "nom_long": "Sidechain low cut"},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
       ]
     }
   ]

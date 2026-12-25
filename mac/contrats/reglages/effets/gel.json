@@ -4,19 +4,19 @@
   "modules": [
     {
       "module": "gel",
-      "nom": "Gel",
+      "nom": "Freeze",
       "portee": "effet",
       "code": 82,
-      "famille": "Espace",
+      "famille": "Space",
       "reglages": [
-        {"n": 0, "id": "geler", "nom": "Geler", "genre": "bascule", "defaut": 0, "note": "Retient les derniers instants (deux fois la taille) et les tient. Dégelé, le son traité redevient le son d’entrée."},
-        {"n": 1, "id": "taille", "nom": "Taille", "genre": "continu", "unite": "ms", "min": 10, "max": 2000, "defaut": 200, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true, "note": "La longueur de la boucle tenue."},
-        {"n": 2, "id": "fondu", "nom": "Fondu", "genre": "continu", "unite": "ms", "min": 0, "max": 5000, "defaut": 50, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true, "note": "Le temps que le son tenu met à arriver, et à partir. Jamais moins de 5 ms."},
-        {"n": 3, "id": "diffusion", "nom": "Diffus.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "Diffusion", "se_module": true, "se_verrouille": true, "note": "De la boucle (0 %) à une nappe de grains pris au hasard dans le son retenu (100 %)."},
-        {"n": 4, "id": "hauteur", "nom": "Hauteur", "genre": "continu", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true, "note": "Transpose le son tenu."},
-        {"n": 5, "id": "coupe_haut", "nom": "Coupe-h.", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-haut", "se_module": true, "se_verrouille": true, "texte_max": "Non", "note": "Sur le son tenu : 12 dB par octave. À 20 kHz : rien."},
-        {"n": 6, "id": "largeur", "nom": "Largeur", "genre": "continu", "unite": "%", "min": 0, "max": 200, "defaut": 100, "se_module": true, "se_verrouille": true, "note": "Le côté du son tenu : à 0 %, il est au centre."},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true, "note": "Gelé, le son traité est le son tenu seul : à 100 % il remplace le son d’entrée, à 50 % il s’y ajoute."}
+        {"n": 0, "id": "geler", "nom": "Freeze", "genre": "bascule", "defaut": 0, "note": "Holds the last moments (twice the size) and keeps them going. Unfrozen, the processed sound goes back to being the input."},
+        {"n": 1, "id": "taille", "nom": "Size", "genre": "continu", "unite": "ms", "min": 10, "max": 2000, "defaut": 200, "courbe": "exp", "ecriture": "duree", "se_module": true, "se_verrouille": true, "note": "Length of the held loop."},
+        {"n": 2, "id": "fondu", "nom": "Fade", "genre": "continu", "unite": "ms", "min": 0, "max": 5000, "defaut": 50, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true, "note": "Time the held sound takes to come in, and to leave. Never less than 5 ms."},
+        {"n": 3, "id": "diffusion", "nom": "Diffuse", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "Diffusion", "se_module": true, "se_verrouille": true, "note": "From the loop (0%) to a cloud of grains taken at random from the held sound (100%)."},
+        {"n": 4, "id": "hauteur", "nom": "Pitch", "genre": "continu", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true, "note": "Transposes the held sound."},
+        {"n": 5, "id": "coupe_haut", "nom": "Hi cut", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "High cut", "se_module": true, "se_verrouille": true, "texte_max": "Off", "note": "On the held sound: 12 dB per octave. At 20 kHz: nothing."},
+        {"n": 6, "id": "largeur", "nom": "Width", "genre": "continu", "unite": "%", "min": 0, "max": 200, "defaut": 100, "se_module": true, "se_verrouille": true, "note": "The side of the held sound: at 0% it sits in the center."},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true, "note": "Frozen, the processed sound is the held sound alone: at 100% it replaces the input, at 50% it adds to it."}
       ]
     }
   ]

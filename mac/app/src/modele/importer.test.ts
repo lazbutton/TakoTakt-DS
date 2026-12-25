@@ -30,8 +30,8 @@ describe('l’import écrit à la main', () => {
   it('garde le morceau', () => {
     expect(p.nom).toBe('À la main');
     expect([v(255, 0, 'morceau.tempo'), v(255, 0, 'morceau.swing')]).toEqual([124, 57]);
-    expect([dit(255, 0, 'morceau.tonique'), dit(255, 0, 'morceau.mode')]).toEqual(['B', 'Min.harm.']);
-    expect([dit(255, 0, 'morceau.horloge'), dit(255, 0, 'morceau.depart')]).toEqual(['EXT', 'Fin du cycle']);
+    expect([dit(255, 0, 'morceau.tonique'), dit(255, 0, 'morceau.mode')]).toEqual(['B', 'Harm. min.']);
+    expect([dit(255, 0, 'morceau.horloge'), dit(255, 0, 'morceau.depart')]).toEqual(['EXT', 'Cycle end']);
     expect([0, 1, 2].map((i) => dit(255, i, 'accord.fondamentale') + dit(255, i, 'accord.qualite'))).toEqual([
       'Bmaj7',
       'Bm7',
@@ -55,12 +55,12 @@ describe('l’import écrit à la main', () => {
   it('garde les pistes : leur motif, leurs pas, leurs coupures', () => {
     // Deux impulsions sur vingt-quatre, à 124 à la noire.
     expect(v(0, 0, 'motif.egrenage')).toBeCloseTo((2 * 60_000) / (124 * 24), 9);
-    expect([0, 1, 2, 3].map((t) => dit(t, 0, 'motif.sens'))).toEqual(['Accord', 'Joué', 'Aller-ret.', 'Joué']);
+    expect([0, 1, 2, 3].map((t) => dit(t, 0, 'motif.sens'))).toEqual(['Chord', 'As played', 'Up-down', 'As played']);
     expect([0, 1, 2, 3].map((t) => v(t, 0, 'motif.suit'))).toEqual([1, 1, 1, 0]);
     expect([0, 1, 2, 3].map((t) => v(t, 0, 'motif.longueur'))).toEqual([16, 8, 16, 32]);
     expect([0, 1, 2, 3].map((t) => v(t, 0, 'motif.octave'))).toEqual([0, -1, 1, 0]);
     expect([v(2, 0, 'motif.octaves'), v(3, 0, 'tranche.muet'), v(0, 0, 'tranche.muet')]).toEqual([3, 1, 0]);
-    expect([v(1, 5, 'pas.degre'), dit(1, 5, 'pas.degre')]).toEqual([5, '5b']);
+    expect([v(1, 5, 'pas.degre'), dit(1, 5, 'pas.degre')]).toEqual([5, 'b5']);
     expect([v(3, 5, 'pas.actif'), v(3, 5, 'pas.note'), v(3, 5, 'pas.velocite'), v(3, 5, 'pas.duree')]).toEqual([
       1, 65, 95, 2,
     ]);

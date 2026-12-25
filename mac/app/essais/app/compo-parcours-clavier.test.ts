@@ -273,7 +273,7 @@ describe('dans l’app, avec le vrai moteur', () => {
     // Les pistes : la Basse. La grille : un pas plus loin, posé ou retiré ; copié, collé dix pas après.
     await partie(c, 'grille');
     await partie(c, 'pistes');
-    await entrer(c, COMPO_PISTES.choisir('Basse'));
+    await entrer(c, COMPO_PISTES.choisir('Bass'));
     await partie(c, 'grille');
     for (let i = 0; i < 3; i++) await c.frapper('ArrowRight');
     await c.frapper('Enter');
@@ -316,8 +316,8 @@ describe('dans l’app, avec le vrai moteur', () => {
     await partie(c, 'pistes');
     await entrer(c, COMPO_PISTES.mixage);
     await tiroir(c, 'mixage');
-    await entrer(c, COMPO_PISTES.couper('Arpège'));
-    await vers(c, MIXER.tranche.fader('Écho'));
+    await entrer(c, COMPO_PISTES.couper('Arp'));
+    await vers(c, MIXER.tranche.fader('Echo'));
     await c.frapper('PageDown');
     await c.frapper(' ');
     await c.attendre('la lecture', 'window.ici?.lecture === 1');

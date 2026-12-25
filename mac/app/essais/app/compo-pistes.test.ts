@@ -257,7 +257,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       const [x, y] = await g.milieu(place(1, '[role=slider]'));
       await g.commande('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
       await image();
-      expect(await son()).toBe('−15,5');
+      expect(await son()).toBe('−15.5');
       await g.commande('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 400, y: 300 });
       await image();
       expect(await son()).toBe('Flûte');

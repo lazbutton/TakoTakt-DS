@@ -4,37 +4,37 @@
   "modules": [
     {
       "module": "melange",
-      "nom": "Mélange",
+      "nom": "Mix",
       "portee": "son",
       "code": 20,
       "reglages": [
-        {"n": 0, "id": "osc1", "nom": "Osc 1", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Niveau de l’oscillateur 1", "ds": "P_MIX", "se_module": true, "se_verrouille": true},
-        {"n": 1, "id": "osc2", "nom": "Osc 2", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Niveau de l’oscillateur 2", "ds": "P_MIX", "se_module": true, "se_verrouille": true},
-        {"n": 2, "id": "osc3", "nom": "Osc 3", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Niveau de l’oscillateur 3", "se_module": true, "se_verrouille": true},
-        {"n": 3, "id": "sub", "nom": "Sub", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Sous-oscillateur", "ds": "P_SUB", "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "bruit", "nom": "Bruit", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "ds": "P_BRUIT", "se_module": true, "se_verrouille": true},
-        {"n": 5, "id": "mode", "nom": "Mode", "genre": "choix", "choix": ["Mix", "Sync", "FM", "Anneau"], "defaut": 0, "ds": "P_MODE"},
-        {"n": 6, "id": "jeu", "nom": "Jeu", "genre": "choix", "choix": ["Poly", "Mono", "Legato"], "defaut": 0, "ds": "P_JEU"},
-        {"n": 7, "id": "glisse", "nom": "Glisse", "genre": "continu", "unite": "ms", "min": 0, "max": 5000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "texte_min": "Non", "ds": "P_GLISSE"},
-        {"n": 8, "id": "fm", "nom": "FM", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "courbe": "puis", "exposant": 2, "etendue_mod": 100, "nom_long": "Indice de FM", "ds": "P_FM", "note": "L’indice, en ligne droite : 100 % valent 4π radians, le plus fort que la DS atteigne avec son enveloppe ; son réglage seul va jusqu’à 8 radians (63,66 %). La jauge est au carré, comme P_FM : plus fine en bas. Une modulation s’ajoute à l’indice (etendue_mod), comme l’enveloppe de la DS.", "se_module": true, "se_verrouille": true},
-        {"n": 9, "id": "bruit_sorte", "nom": "Sorte", "genre": "choix", "choix": ["Blanc", "Rose", "Bande", "DS"], "defaut": 0, "nom_long": "Sorte de bruit", "note": "DS : le bruit blanc de la console, qui s’arrête à 16,4 kHz (la moitié de sa fréquence). Il a dans ce qu’on entend le niveau du Blanc, et entre dix fois moins fort dans une saturation. Un oscillateur en onde Bruit le prend aussi."},
-        {"n": 10, "id": "bruit_frequence", "nom": "Bande", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 1000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Fréquence du bruit en bande", "se_module": true, "se_verrouille": true},
-        {"n": 11, "id": "sub_octave", "nom": "Octave", "genre": "choix", "choix": ["−1 oct.", "−2 oct."], "defaut": 0, "nom_long": "Octave du sous-oscillateur"},
-        {"n": 12, "id": "sub_onde", "nom": "Onde", "genre": "choix", "choix": ["Sinus", "Carré", "Tri."], "defaut": 0, "nom_long": "Onde du sous-oscillateur"},
-        {"n": 13, "id": "unisson", "nom": "Unisson", "genre": "choix", "choix": ["Oscillateurs", "Voix"], "defaut": 0, "nom_long": "Ce que l’unisson empile", "note": "Oscillateurs : chaque oscillateur a ses unités, devant un seul sous-oscillateur, un seul bruit et les filtres. Voix : comme sur la DS, chaque unité est une voix entière. Leur nombre est l’unisson de l’oscillateur 1 ; chacune a son sous-oscillateur (désaccordé avec elle), son bruit et, si le filtre 1 est d’un type DS, en série, sa saturation et son filtre. Le gain et le côté de l’unisson viennent après."},
-        {"n": 14, "id": "glisse_loi", "nom": "Loi", "genre": "choix", "choix": ["Droite", "Expo"], "defaut": 0, "nom_long": "Loi de la glisse", "note": "Droite : la note arrive au bout de « Glisse ». Expo : la glisse de la DS, qui approche sa note de plus en plus lentement ; « Glisse » vaut alors deux constantes de temps (le même retard moyen que la droite), et la note y est à 1/128 de demi-ton près au bout de 3,5 à 6 fois « Glisse »."}
+        {"n": 0, "id": "osc1", "nom": "Osc 1", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Oscillator 1 level", "ds": "P_MIX", "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "osc2", "nom": "Osc 2", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Oscillator 2 level", "ds": "P_MIX", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "osc3", "nom": "Osc 3", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Oscillator 3 level", "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "sub", "nom": "Sub", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Sub oscillator", "ds": "P_SUB", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "bruit", "nom": "Noise", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "ds": "P_BRUIT", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "mode", "nom": "Osc mode", "genre": "choix", "choix": ["Mix", "Sync", "FM", "Ring"], "defaut": 0, "ds": "P_MODE", "nom_long": "Oscillator mode"},
+        {"n": 6, "id": "jeu", "nom": "Mode", "genre": "choix", "choix": ["Poly", "Mono", "Legato"], "defaut": 0, "ds": "P_JEU"},
+        {"n": 7, "id": "glisse", "nom": "Glide", "genre": "continu", "unite": "ms", "min": 0, "max": 5000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "texte_min": "Off", "ds": "P_GLISSE"},
+        {"n": 8, "id": "fm", "nom": "FM", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "courbe": "puis", "exposant": 2, "etendue_mod": 100, "nom_long": "FM index", "ds": "P_FM", "note": "The index, in a straight line: 100% is 4π radians, the most the DS reaches with its envelope; the setting alone goes up to 8 radians (63.66%). The dial is squared, like the DS: finer at the bottom. A modulation adds to the index, like the DS envelope.", "se_module": true, "se_verrouille": true},
+        {"n": 9, "id": "bruit_sorte", "nom": "Type", "genre": "choix", "choix": ["White", "Pink", "Band", "DS"], "defaut": 0, "nom_long": "Noise type", "note": "DS: the console’s white noise, which stops at 16.4 kHz (half its sample rate). It sounds as loud as White, and drives a saturation ten times less hard. An oscillator set to Noise uses it too."},
+        {"n": 10, "id": "bruit_frequence", "nom": "Band", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 1000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Band noise frequency", "se_module": true, "se_verrouille": true},
+        {"n": 11, "id": "sub_octave", "nom": "Octave", "genre": "choix", "choix": ["−1 oct.", "−2 oct."], "defaut": 0, "nom_long": "Sub oscillator octave"},
+        {"n": 12, "id": "sub_onde", "nom": "Wave", "genre": "choix", "choix": ["Sine", "Square", "Tri"], "defaut": 0, "nom_long": "Sub oscillator wave"},
+        {"n": 13, "id": "unisson", "nom": "Unison", "genre": "choix", "choix": ["Oscillators", "Voices"], "defaut": 0, "nom_long": "What unison stacks", "note": "Oscillators: each oscillator has its own copies, ahead of a single sub oscillator, noise and filters. Voices: as on the DS, each copy is a whole voice. There are as many as oscillator 1’s unison; each has its sub (detuned with it), its noise and, if filter 1 is a DS type in series, its drive and filter. Unison gain and panning come after."},
+        {"n": 14, "id": "glisse_loi", "nom": "Law", "genre": "choix", "choix": ["Linear", "Expo"], "defaut": 0, "nom_long": "Glide law", "note": "Linear: the note arrives at the end of “Glide”. Expo: the DS glide, which closes in on its note more and more slowly; “Glide” is then two time constants (the same average lag as Linear), and the note is within 1/128 of a semitone after 3.5 to 6 times “Glide”."}
       ]
     },
     {
       "module": "ampli",
-      "nom": "Ampli",
+      "nom": "Amp",
       "portee": "son",
       "code": 21,
       "reglages": [
-        {"n": 0, "id": "volume", "nom": "Volume", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Volume de la voix", "ds": "P_TREMOLO (par la grille)", "se_module": true, "se_verrouille": true},
-        {"n": 1, "id": "pano", "nom": "Pano", "genre": "continu", "min": -100, "max": 100, "defaut": 0, "ecriture": "pano", "centre": 0, "nom_long": "Pano de la voix", "se_module": true, "se_verrouille": true},
-        {"n": 2, "id": "velocite", "nom": "Vélo.", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Vélocité vers le volume"},
-        {"n": 3, "id": "molette", "nom": "Molette", "genre": "entier", "unite": "dt", "min": 0, "max": 24, "defaut": 2, "nom_long": "Étendue de la molette de hauteur"}
+        {"n": 0, "id": "volume", "nom": "Volume", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Voice volume", "ds": "P_TREMOLO (par la grille)", "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "pano", "nom": "Pan", "genre": "continu", "min": -100, "max": 100, "defaut": 0, "ecriture": "pano", "centre": 0, "nom_long": "Voice pan", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "velocite", "nom": "Velo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Velocity to volume"},
+        {"n": 3, "id": "molette", "nom": "Bend", "genre": "entier", "unite": "dt", "min": 0, "max": 24, "defaut": 2, "nom_long": "Pitch wheel range"}
       ]
     }
   ]

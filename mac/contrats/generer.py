@@ -15,7 +15,7 @@
 # - un identifiant nouveau pas encore figé (--figer le note) ;
 # - un vecteur que ce fichier n'écrit pas comme prévu.
 #
-# Ce fichier porte aussi la référence de l'écriture d'une valeur (« 3,3 kHz »)
+# Ce fichier porte aussi la référence de l'écriture d'une valeur (« 3.3 kHz »)
 # et de sa place sur une jauge : le C++ et le TypeScript fabriqués en sont la
 # copie, et les vecteurs vérifient que les trois disent pareil.
 
@@ -345,22 +345,32 @@ def vers_norme(r, v):
     return (v - mn) / (mx - mn)
 
 
+# Les unités comme l'écran les écrit. Le contrat garde les siennes (les fichiers figés les
+# retiennent) ; seule l'écriture change, avec le singulier quand un entier vaut 1.
+UNITES_ECRITES = {'dt': 'st', 'voix': 'voices', 'mesures': 'bars', 'temps': 'beats', 'pas': 'steps'}
+SINGULIERS = {'voices': 'voice', 'bars': 'bar', 'beats': 'beat', 'steps': 'step'}
+
+
+def unite_ecrite(unite):
+    return UNITES_ECRITES.get(unite, unite)
+
+
 def chiffres(a, decimales):
-    """Un nombre positif à la française ; et s'il s'écrit zéro."""
+    """Un nombre positif, le point pour les décimales ; et s'il s'écrit zéro."""
     if decimales is None:
         q = math.floor(a * 100 + 0.5)
         if q < 100:         # sous 1 : deux décimales, sans zéro au bout
-            return ('0' if q == 0 else f'0,{q // 10}' if q % 10 == 0 else f'0,{q // 10}{q % 10}'), q == 0
+            return ('0' if q == 0 else f'0.{q // 10}' if q % 10 == 0 else f'0.{q // 10}{q % 10}'), q == 0
         q = math.floor(a * 10 + 0.5)
         if q < 100:
-            return (str(q // 10) if q % 10 == 0 else f'{q // 10},{q % 10}'), q == 0
+            return (str(q // 10) if q % 10 == 0 else f'{q // 10}.{q % 10}'), q == 0
         q = math.floor(a + 0.5)
         return str(q), q == 0
     p = 10 ** decimales
     q = math.floor(a * p + 0.5)
     s = str(q // p)
     if decimales:
-        s += ',' + str(q % p).zfill(decimales)
+        s += '.' + str(q % p).zfill(decimales)
     return s, q == 0
 
 
@@ -374,12 +384,12 @@ def nombre(r, v, decimales):
 
 
 def ecrire(r, v):
-    """La valeur comme l'écran l'écrit : (texte, unité). « 3,3 » et « kHz », « +12 » et « dt »."""
+    """La valeur comme l'écran l'écrit : (texte, unité). « 3.3 » et « kHz », « +12 » et « st »."""
     if v != v:
         v = r['defaut']
     e = r['ecriture']
     if e == 'bascule':
-        return ('Oui' if v >= 0.5 else 'Non'), ''
+        return ('On' if v >= 0.5 else 'Off'), ''
     if e == 'choix':
         i = int(min(max(arrondi(v), 0), len(r['choix']) - 1))
         return r['choix'][i], ''
@@ -393,10 +403,10 @@ def ecrire(r, v):
     if e == 'frequence' or e == 'duree':
         if math.floor(abs(v) + 0.5) >= 1000:
             return nombre(r, v / 1000, dec), ('kHz' if e == 'frequence' else 's')
-        return nombre(r, v, dec), r['unite']
+        return nombre(r, v, dec), unite_ecrite(r['unite'])
     if e == 'pano':
         w = int(arrondi(v))
-        return ('0' if w == 0 else f'G {-w}' if w < 0 else f'D {w}'), ''
+        return ('0' if w == 0 else f'L {-w}' if w < 0 else f'R {w}'), ''
     if e == 'note':
         n = int(min(max(arrondi(v), 0), 127))
         return f'{NOTES[n % 12]}{n // 12 - 2}', ''
@@ -408,8 +418,11 @@ def ecrire(r, v):
         n = len(r['choix'])
         t = min(max((v - r['min']) / (r['max'] - r['min']), 0.0), 1.0)
         i = int(min(math.floor(t * (n - 1)), n - 2))
-        return f'{r["choix"][i]}–{r["choix"][i + 1]}', nombre(r, v, dec) + FINE + r['unite']
-    return nombre(r, v, dec), r['unite']
+        return f'{r["choix"][i]}–{r["choix"][i + 1]}', nombre(r, v, dec) + FINE + unite_ecrite(r['unite'])
+    unite = unite_ecrite(r['unite'])
+    if r['genre'] == 'entier' and v == 1:
+        unite = SINGULIERS.get(unite, unite)
+    return nombre(r, v, dec), unite
 
 
 # --- Ce qui est figé -------------------------------------------------------------------
@@ -735,7 +748,7 @@ def cpp_registre(reglages, modules, adresses):
           '// La tranche et le rang vont-ils à la portée de ce réglage ?',
           'bool adresse_valide(const Reglage& r, std::uint8_t tranche, std::uint16_t rang) noexcept [[clang::nonblocking]];',
           '',
-          '// La valeur comme l\'écran l\'écrit, en UTF-8 : « 3,3 » et « kHz », « +12 » et « dt ».',
+          '// La valeur comme l\'écran l\'écrit, en UTF-8 : « 3.3 » et « kHz », « +12 » et « st ».',
           'struct Ecrit {', '    char texte[48];', '    char unite[24];', '};',
           'Ecrit ecrire(const Reglage& r, double v) noexcept;', '', '}  // namespace atelier::reg', '']
 
@@ -753,7 +766,7 @@ def cpp_registre(reglages, modules, adresses):
         c.append('    { %d, %s, %s, %s, %s, %s, %s, Genre::%s, Courbe::%s, Ecriture::%s, Portee::%s, %s, %s, %s, %s, %s, %s, %s, '
                  '%s, %s, %d, %d, %d, %d, %s, %s, %s, %s, %s, %s },' % (
                      r['code'], cpp_chaine(r['id']), cpp_chaine(r['nom']), cpp_chaine(r['nom_long']),
-                     cpp_chaine(r['unite']), cpp_chaine(r['texte_min']), cpp_chaine(r['texte_max']), r['genre'], r['courbe'], r['ecriture'],
+                     cpp_chaine(unite_ecrite(r['unite'])), cpp_chaine(r['texte_min']), cpp_chaine(r['texte_max']), r['genre'], r['courbe'], r['ecriture'],
                      r['portee'], cpp_nombre(r['min']), cpp_nombre(r['max']), cpp_nombre(r['defaut']),
                      cpp_nombre(r['exposant']), cpp_nombre(r['plancher']),
                      cpp_nombre(r['centre'] if r['centre'] is not None else 0),
@@ -776,21 +789,21 @@ def cpp_registre(reglages, modules, adresses):
 
 CPP_VALEUR = r'''double arrondi(double x) noexcept [[clang::nonblocking]] { return std::floor(x + 0.5); }
 
-// Un nombre positif à la française, à la fin de « s » ; rend vrai s'il s'écrit zéro.
+// Un nombre positif, le point pour les décimales, à la fin de « s » ; rend vrai s'il s'écrit zéro.
 bool chiffres(char* s, std::size_t n, double a, int decimales) noexcept {
     std::size_t l = std::strlen(s);
     if (decimales < 0) {
         long long q = static_cast<long long>(std::floor(a * 100 + 0.5));
         if (q < 100) {      // sous 1 : deux décimales, sans zéro au bout
             if (q == 0) std::snprintf(s + l, n - l, "0");
-            else if (q % 10 == 0) std::snprintf(s + l, n - l, "0,%lld", q / 10);
-            else std::snprintf(s + l, n - l, "0,%lld%lld", q / 10, q % 10);
+            else if (q % 10 == 0) std::snprintf(s + l, n - l, "0.%lld", q / 10);
+            else std::snprintf(s + l, n - l, "0.%lld%lld", q / 10, q % 10);
             return q == 0;
         }
         q = static_cast<long long>(std::floor(a * 10 + 0.5));
         if (q < 100) {
             if (q % 10 == 0) std::snprintf(s + l, n - l, "%lld", q / 10);
-            else std::snprintf(s + l, n - l, "%lld,%lld", q / 10, q % 10);
+            else std::snprintf(s + l, n - l, "%lld.%lld", q / 10, q % 10);
             return q == 0;
         }
         q = static_cast<long long>(std::floor(a + 0.5));
@@ -800,7 +813,7 @@ bool chiffres(char* s, std::size_t n, double a, int decimales) noexcept {
     long long p = 1;
     for (int i = 0; i < decimales; i++) p *= 10;
     long long q = static_cast<long long>(std::floor(a * static_cast<double>(p) + 0.5));
-    if (decimales > 0) std::snprintf(s + l, n - l, "%lld,%0*lld", q / p, decimales, q % p);
+    if (decimales > 0) std::snprintf(s + l, n - l, "%lld.%0*lld", q / p, decimales, q % p);
     else std::snprintf(s + l, n - l, "%lld", q / p);
     return q == 0;
 }
@@ -814,6 +827,14 @@ void nombre(char* s, std::size_t n, const Reglage& r, double v, int decimales) n
 }
 
 const char* const NOTES[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
+
+// L'unité d'un entier qui vaut 1.
+const char* singulier(const char* u) noexcept {
+    static const char* const S[][2] = { { "voices", "voice" }, { "bars", "bar" }, { "beats", "beat" }, { "steps", "step" } };
+    for (const auto& s : S)
+        if (std::strcmp(u, s[0]) == 0) return s[1];
+    return u;
+}
 
 }  // namespace
 
@@ -902,7 +923,7 @@ Ecrit ecrire(const Reglage& r, double v) noexcept {
     auto texte = [&e](const char* s) { std::snprintf(e.texte, sizeof e.texte, "%s", s); };
     auto unite = [&e](const char* s) { std::snprintf(e.unite, sizeof e.unite, "%s", s); };
     if (r.ecriture == Ecriture::bascule) {
-        texte(v >= 0.5 ? "Oui" : "Non");
+        texte(v >= 0.5 ? "On" : "Off");
         return e;
     }
     if (r.ecriture == Ecriture::choix) {
@@ -935,7 +956,7 @@ Ecrit ecrire(const Reglage& r, double v) noexcept {
         case Ecriture::pano: {
             long long w = static_cast<long long>(arrondi(v));
             if (w == 0) texte("0");
-            else std::snprintf(e.texte, sizeof e.texte, "%s %lld", w < 0 ? "G" : "D", w < 0 ? -w : w);
+            else std::snprintf(e.texte, sizeof e.texte, "%s %lld", w < 0 ? "L" : "R", w < 0 ? -w : w);
             return e;
         }
         case Ecriture::note: {
@@ -964,7 +985,7 @@ Ecrit ecrire(const Reglage& r, double v) noexcept {
         }
         default:
             nombre(e.texte, sizeof e.texte, r, v, dec);
-            unite(r.unite);
+            unite(r.genre == Genre::entier && v == 1 ? singulier(r.unite) : r.unite);
             return e;
     }
 }
@@ -1273,7 +1294,7 @@ def ts_registre(reglages, modules, adresses):
     for r in reglages:
         d = {'code': r['code'], 'id': r['id'], 'module': r['module'], 'prefixe': r['prefixe'], 'court': r['court'],
              'codeModule': r['code_module'], 'nom': r['nom'], 'nomLong': r['nom_long'], 'genre': r['genre'],
-             'unite': r['unite'], 'ecriture': r['ecriture'], 'min': r['min'], 'max': r['max'], 'defaut': r['defaut'],
+             'unite': unite_ecrite(r['unite']), 'ecriture': r['ecriture'], 'min': r['min'], 'max': r['max'], 'defaut': r['defaut'],
              'courbe': r['courbe'], 'exposant': r['exposant'], 'plancher': r['plancher'], 'points': r['points'],
              'centre': r['centre'], 'decimales': r['decimales'], 'signe': r['signe'], 'texteMin': r['texte_min'],
              'texteMax': r['texte_max'], 'note': r['note'], 'choix': r['choix'], 'diviseur': r['diviseur'], 'seModule': r['se_module'],
@@ -1335,11 +1356,11 @@ export interface Reglage {
   /** null : selon la grandeur. */
   readonly decimales: number | null;
   readonly signe: boolean;
-  /** Ce qui s'écrit au minimum (« Non »), ou null. */
+  /** Ce qui s'écrit au minimum (« Off »), ou null. */
   readonly texteMin: string | null;
-  /** Ce qui s'écrit au maximum (« Non » : un coupe-haut ouvert), ou null. */
+  /** Ce qui s'écrit au maximum (« Off » : un coupe-haut ouvert), ou null. */
   readonly texteMax: string | null;
-  /** Ce qu'il faut en savoir, ou null. « Sans effet : … » : le moteur ne le suit pas encore. */
+  /** Ce qu'il faut en savoir, ou null. « No effect: … » : le moteur ne le suit pas encore. */
   readonly note: string | null;
   /** Les noms des choix, ou des étapes. */
   readonly choix: readonly string[];
@@ -1396,7 +1417,7 @@ export interface Grille {
   readonly colonnes: readonly { readonly groupe: string; readonly nom: string; readonly id: string }[];
 }
 
-/** Une valeur comme l'écran l'écrit : « 3,3 » et « kHz ». */
+/** Une valeur comme l'écran l'écrit : « 3.3 » et « kHz ». */
 export interface Ecrit {
   readonly texte: string;
   readonly unite: string;
@@ -1499,17 +1520,17 @@ function chiffres(a: number, decimales: number | null): [string, boolean] {
     if (q < 100) {
       // sous 1 : deux décimales, sans zéro au bout
       const d = Math.floor(q / 10);
-      return [q === 0 ? '0' : q % 10 === 0 ? `0,${d}` : `0,${d}${q % 10}`, q === 0];
+      return [q === 0 ? '0' : q % 10 === 0 ? `0.${d}` : `0.${d}${q % 10}`, q === 0];
     }
     q = Math.floor(a * 10 + 0.5);
-    if (q < 100) return [q % 10 === 0 ? String(q / 10) : `${Math.floor(q / 10)},${q % 10}`, q === 0];
+    if (q < 100) return [q % 10 === 0 ? String(q / 10) : `${Math.floor(q / 10)}.${q % 10}`, q === 0];
     q = Math.floor(a + 0.5);
     return [String(q), q === 0];
   }
   const p = 10 ** decimales;
   const q = Math.floor(a * p + 0.5);
   let s = String(Math.floor(q / p));
-  if (decimales > 0) s += ',' + String(q % p).padStart(decimales, '0');
+  if (decimales > 0) s += '.' + String(q % p).padStart(decimales, '0');
   return [s, q === 0];
 }
 
@@ -1520,11 +1541,14 @@ function nombre(r: Reglage, v: number, decimales: number | null): string {
   return r.signe ? '+' + s : s;
 }
 
-/** La valeur comme l'écran l'écrit : « 3,3 » et « kHz », « +12 » et « dt ». */
+/** L'unité d'un entier qui vaut 1. */
+const SINGULIERS: Readonly<Record<string, string>> = { voices: 'voice', bars: 'bar', beats: 'beat', steps: 'step' };
+
+/** La valeur comme l'écran l'écrit : « 3.3 » et « kHz », « +12 » et « st ». */
 export function ecrire(r: Reglage, v: number): Ecrit {
   if (Number.isNaN(v)) v = r.defaut;
   const e = r.ecriture;
-  if (e === 'bascule') return { texte: v >= 0.5 ? 'Oui' : 'Non', unite: '' };
+  if (e === 'bascule') return { texte: v >= 0.5 ? 'On' : 'Off', unite: '' };
   if (e === 'choix') {
     const i = Math.min(Math.max(arrondi(v), 0), r.choix.length - 1);
     return { texte: r.choix[i] ?? '', unite: '' };
@@ -1541,7 +1565,7 @@ export function ecrire(r: Reglage, v: number): Ecrit {
   }
   if (e === 'pano') {
     const w = arrondi(v);
-    return { texte: w === 0 ? '0' : w < 0 ? `G ${-w}` : `D ${w}`, unite: '' };
+    return { texte: w === 0 ? '0' : w < 0 ? `L ${-w}` : `R ${w}`, unite: '' };
   }
   if (e === 'note') {
     const n = Math.min(Math.max(arrondi(v), 0), 127);
@@ -1555,10 +1579,11 @@ export function ecrire(r: Reglage, v: number): Ecrit {
     const i = Math.min(Math.floor(t * (n - 1)), n - 2);
     return { texte: `${r.choix[i] ?? ''}–${r.choix[i + 1] ?? ''}`, unite: nombre(r, v, dec) + FINE + r.unite };
   }
-  return { texte: nombre(r, v, dec), unite: r.unite };
+  const unite = r.genre === 'entier' && v === 1 ? (SINGULIERS[r.unite] ?? r.unite) : r.unite;
+  return { texte: nombre(r, v, dec), unite };
 }
 
-/** La valeur et son unité sur une ligne : « 3,3 kHz ». */
+/** La valeur et son unité sur une ligne : « 3.3 kHz ». */
 export function ecrireEnLigne(r: Reglage, v: number): string {
   const e = ecrire(r, v);
   return e.unite === '' ? e.texte : e.texte + FINE + e.unite;

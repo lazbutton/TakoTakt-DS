@@ -32,7 +32,7 @@ export const s = JSON.stringify;
 export const MUETTE = -190;
 export const SONNE = -60;
 export const [ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE, ECHO, REVERBE, GENERAL] = [0, 1, 2, 3, 4, 5, 6, 7] as const;
-export const PISTES = ['Accords', 'Basse', 'Arpège', 'Mélodie', 'Batterie'] as const;
+export const PISTES = ['Chords', 'Bass', 'Arp', 'Melody', 'Drums'] as const;
 
 /** Ce qu'on attend au plus d'un fait : assez pour une machine très chargée, et l'essai dit alors ce qui manque. */
 const PATIENCE = Number(process.env['ATELIER_PATIENCE'] ?? 60_000);

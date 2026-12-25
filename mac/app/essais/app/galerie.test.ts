@@ -134,7 +134,7 @@ describe('la cellule', () => {
     await g.ecrire('1,2 kHz');
     await g.touche('Enter');
     expect(await valeur(C)).toBe(1200);
-    expect(await texte(cellule(C))).toContain('1,2');
+    expect(await texte(cellule(C))).toContain('1.2');
     expect(await compter(champ)).toBe(0);
     // Le focus revient à la cellule : les flèches y vont tout de suite.
     await g.touche('ArrowUp');
@@ -226,8 +226,8 @@ describe('la cellule', () => {
 
   it('dit sa valeur aux lecteurs d’écran', async () => {
     await poser('filtre1.coupure', 3300);
-    expect(await attribut(cellule('filtre1.coupure'), 'aria-valuetext')).toBe('3,3\u202fkHz, modulé');
-    expect(await attribut(cellule('filtre1.coupure'), 'aria-label')).toBe('Coupure');
+    expect(await attribut(cellule('filtre1.coupure'), 'aria-valuetext')).toBe('3.3\u202fkHz, modulé');
+    expect(await attribut(cellule('filtre1.coupure'), 'aria-label')).toBe('Cutoff');
     expect(await attribut(cellule('filtre1.coupure'), 'aria-valuemax')).toBe('20000');
   });
 });
@@ -366,8 +366,8 @@ describe('les autres composants', () => {
   it('un choix, une liste et un tableau se parcourent aux flèches', async () => {
     await focus('[aria-label="La piste choisie"] [aria-checked=true]');
     await g.touche('ArrowRight');
-    expect(await texte('[aria-label="La piste choisie"] [aria-checked=true]')).toBe('Basse');
-    expect(await g.executer('document.activeElement.innerText')).toBe('Basse');
+    expect(await texte('[aria-label="La piste choisie"] [aria-checked=true]')).toBe('Bass');
+    expect(await g.executer('document.activeElement.innerText')).toBe('Bass');
     await focus('[aria-label=Familles] [aria-selected=true]');
     await g.touche('End');
     expect(await texte('[aria-label=Familles] [aria-selected=true]')).toContain('Claviers');
@@ -397,9 +397,9 @@ describe('les autres composants', () => {
       g.executer(
         `[...document.querySelectorAll('[aria-label="La piste choisie"] button')].find((b) => b.innerText === '${nom}').click()`,
       );
-    await piste('Accords');
+    await piste('Chords');
     expect(await pixels([0xf7, 0x73, 0xad])).toBeGreaterThan(100);
-    await piste('Arpège');
+    await piste('Arp');
     expect(await pixels([0x4a, 0xc6, 0x8c])).toBeGreaterThan(100);
     expect(await pixels([0xf7, 0x73, 0xad])).toBe(0);
   });

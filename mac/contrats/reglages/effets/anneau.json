@@ -4,19 +4,19 @@
   "modules": [
     {
       "module": "anneau",
-      "nom": "Anneau",
+      "nom": "Ring",
       "portee": "effet",
       "code": 68,
-      "famille": "Couleur",
+      "famille": "Color",
       "reglages": [
-        {"n": 0, "id": "frequence", "nom": "Fréq.", "genre": "continu", "unite": "Hz", "min": 0.5, "max": 5000, "defaut": 220, "courbe": "exp", "ecriture": "frequence", "nom_long": "Fréquence", "se_module": true, "se_verrouille": true},
-        {"n": 1, "id": "onde", "nom": "Onde", "genre": "choix", "choix": ["Sinus", "Tri.", "Carré", "Scie"], "defaut": 0},
-        {"n": 2, "id": "suivi", "nom": "Suivi", "genre": "bascule", "defaut": 0, "nom_long": "Suit la note jouée"},
-        {"n": 3, "id": "ecart", "nom": "Écart", "genre": "continu", "unite": "c", "min": 0, "max": 100, "defaut": 0, "nom_long": "Écart entre gauche et droite", "se_module": true, "se_verrouille": true},
-        {"n": 4, "id": "biais", "nom": "Biais", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "De l’anneau au trémolo", "se_module": true, "se_verrouille": true},
-        {"n": 5, "id": "coupe_haut", "nom": "Coupe-h.", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "Coupe-haut", "se_module": true, "se_verrouille": true, "texte_max": "Non"},
-        {"n": 6, "id": "sortie", "nom": "Sortie", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+        {"n": 0, "id": "frequence", "nom": "Freq", "genre": "continu", "unite": "Hz", "min": 0.5, "max": 5000, "defaut": 220, "courbe": "exp", "ecriture": "frequence", "nom_long": "Frequency", "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "onde", "nom": "Wave", "genre": "choix", "choix": ["Sine", "Tri", "Square", "Saw"], "defaut": 0},
+        {"n": 2, "id": "suivi", "nom": "Key track", "genre": "bascule", "defaut": 0, "nom_long": "Follows the played note"},
+        {"n": 3, "id": "ecart", "nom": "Detune", "genre": "continu", "unite": "c", "min": 0, "max": 100, "defaut": 0, "nom_long": "Detune between left and right", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "biais", "nom": "Bias", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "From ring to tremolo", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "coupe_haut", "nom": "Hi cut", "genre": "continu", "unite": "Hz", "min": 200, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "nom_long": "High cut", "se_module": true, "se_verrouille": true, "texte_max": "Off"},
+        {"n": 6, "id": "sortie", "nom": "Output", "genre": "continu", "unite": "dB", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
       ]
     }
   ]

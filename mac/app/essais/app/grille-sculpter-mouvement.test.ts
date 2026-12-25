@@ -169,7 +169,7 @@ describe('Mouvement', () => {
     expect(await fils()).toHaveLength(7);
 
     // Posé : « Lier », qui, puis quoi.
-    await lier('LFO 2', 'Coupure 1');
+    await lier('LFO 2', 'Cutoff 1');
     const pose = await projet();
     expect(await fils()).toContain('lfo2 filtre1.coupure');
     expect((await envoyes()).some((m) => m.type === 'fil' && m.tranche === MELODIE && m.rang === 6)).toBe(true);
@@ -218,7 +218,7 @@ describe('Mouvement', () => {
     expect(await fils()).toContain('macro2 lfo1.vitesse');
     await annuler();
     expect(await projet()).toEqual(depart);
-    await lier('LFO 1', 'Coupure 1');
+    await lier('LFO 1', 'Cutoff 1');
     expect(await projet()).toEqual(depart);
     expect(await lire(`document.body.innerText.includes(${s(MOUVEMENT.fils.deja)})`)).toBe(true);
   });
@@ -391,7 +391,7 @@ describe('Effets', () => {
     await essayer('la saturation remplacée par le menu', async () => {
       await cliquer(`[data-emplacement="0"] ${nomme(EFFETS_SCULPTER.menu('Saturation'))}`);
       await choisir(EFFETS_SCULPTER.actions.remplacer);
-      await choisir('Pli');
+      await choisir('Fold');
     });
     await essayer('la bande 3 tirée sur la courbe', async () => {
       // L'Égaliseur au grand écran : le choisir ne change pas le projet.
@@ -446,7 +446,7 @@ describe('Effets', () => {
     const avant = await projet();
     const libre = (await sortes(BATTERIE)).indexOf(null);
     await cliquer(carte(libre));
-    await choisir('Écho');
+    await choisir('Echo');
     expect((await sortes(BATTERIE))[libre]).toBe('echo');
     await g.photographier(join(DOSSIER, 'batterie-effets.png'), 1440, 900);
     await annuler();

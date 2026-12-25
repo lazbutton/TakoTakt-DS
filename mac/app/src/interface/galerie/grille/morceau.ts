@@ -37,8 +37,11 @@ const SI_3 = 71;
 const SCENES = ['scene.accords', 'scene.basse', 'scene.arpege', 'scene.melodie', 'scene.batterie'] as const;
 const FUTS_DE_SCENE = ['scene.fut1', 'scene.fut2', 'scene.fut3'] as const;
 
+/** Les planches (donnees.json) écrivent leurs choix en français ; le registre, en anglais. */
+const EN_ANGLAIS: Readonly<Record<string, string>> = { majeur: 'Major', mineur: 'Minor', Monte: 'Up', '5b': 'b5' };
+
 const rangDe = (id: IdReglage, nom: string): number => {
-  const rang = reglage(id).choix.indexOf(nom);
+  const rang = reglage(id).choix.indexOf(EN_ANGLAIS[nom] ?? nom);
   if (rang < 0) throw new Error(`« ${nom} » n'est pas un choix de ${id}`);
   return rang;
 };
@@ -72,7 +75,7 @@ export function morceauDesMaquettes(sons: SonsDuMorceau): Projet {
     for (const o of operations) h.faire(o);
   };
   const [tonique = '', mode = ''] = donnees.tonalite.split(' ');
-  const rangDuMode = reglage('morceau.mode').choix.findIndex((c) => c.toLowerCase() === mode);
+  const rangDuMode = reglage('morceau.mode').choix.indexOf(EN_ANGLAIS[mode] ?? mode);
 
   // Le morceau et sa progression
   faire(

@@ -4,19 +4,19 @@
   "modules": [
     {
       "module": "limiteur",
-      "nom": "Limiteur",
+      "nom": "Limiter",
       "portee": "effet",
       "code": 88,
-      "famille": "Dynamique",
+      "famille": "Dynamics",
       "reglages": [
         {"n": 0, "id": "gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": 0, "max": 24, "defaut": 0, "signe": true, "se_verrouille": true},
-        {"n": 1, "id": "plafond", "nom": "Plafond", "genre": "continu", "unite": "dB", "min": -12, "max": 0, "defaut": -0.3, "decimales": 1, "signe": false, "se_verrouille": true},
-        {"n": 2, "id": "anticipation", "nom": "Anticip.", "genre": "continu", "unite": "ms", "min": 0, "max": 10, "defaut": 5, "nom_long": "Anticipation", "note": "Jamais moins de 1 ms, même à 0. Le retard annoncé est celui de la plus longue."},
-        {"n": 3, "id": "relache", "nom": "Relâche", "genre": "continu", "unite": "ms", "min": 1, "max": 2000, "defaut": 100, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "63 % du chemin, en dB, dans ce temps."},
-        {"n": 4, "id": "vraie_crete", "nom": "Vraie c.", "genre": "bascule", "defaut": 1, "nom_long": "Vraie crête"},
-        {"n": 5, "id": "lien", "nom": "Lien", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Lien entre gauche et droite", "se_verrouille": true},
-        {"n": 6, "id": "caractere", "nom": "Caractère", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "La part du dépassement qu’une saturation douce arrondit, avant que le limiteur ne baisse le reste."},
-        {"n": 7, "id": "melange", "nom": "Mélange", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+        {"n": 1, "id": "plafond", "nom": "Ceiling", "genre": "continu", "unite": "dB", "min": -12, "max": 0, "defaut": -0.3, "decimales": 1, "signe": false, "se_verrouille": true},
+        {"n": 2, "id": "anticipation", "nom": "Lookahead", "genre": "continu", "unite": "ms", "min": 0, "max": 10, "defaut": 5, "nom_long": "Lookahead", "note": "Never less than 1 ms, even at 0. The latency reported is that of the longest."},
+        {"n": 3, "id": "relache", "nom": "Release", "genre": "continu", "unite": "ms", "min": 1, "max": 2000, "defaut": 100, "courbe": "exp", "ecriture": "duree", "se_verrouille": true, "note": "63% of the way, in dB, in this time."},
+        {"n": 4, "id": "vraie_crete", "nom": "True peak", "genre": "bascule", "defaut": 1, "nom_long": "True peak"},
+        {"n": 5, "id": "lien", "nom": "Link", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Link between left and right", "se_verrouille": true},
+        {"n": 6, "id": "caractere", "nom": "Character", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "The share of the overshoot that a soft saturation rounds off, before the limiter lowers the rest."},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
       ]
     }
   ]

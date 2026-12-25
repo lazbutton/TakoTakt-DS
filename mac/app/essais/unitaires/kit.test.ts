@@ -26,14 +26,14 @@ const sonDuFut = (f: number): string => {
 describe('le kit de départ', () => {
   it('chaque fût a son son et sa note', () => {
     expect(FUTS.map((_, f) => sonDuFut(f))).toEqual([
-      'Kick Rond',
-      'Caisse Claire',
-      'Charley 808',
-      'Ouvert Long',
-      'Clap Salle',
-      'Tom Peau',
-      'Perc Bois',
-      'Ride Cloche',
+      'Kick Round',
+      'Snare Bright',
+      'Hat 808',
+      'Open Long',
+      'Clap Hall',
+      'Tom Skin',
+      'Perc Wood',
+      'Ride Bell',
     ]);
     expect(futs.map((_, f) => valeurDe(neuf, { tranche: BATTERIE, rang: f, id: 'fut.note' }))).toEqual(
       FUTS.map(([, note]) => note),

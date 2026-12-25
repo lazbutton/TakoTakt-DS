@@ -479,7 +479,7 @@ Valeurs modele(int fut, int rang) {
 }
 
 std::string modeles_en_json() {
-    static const char* const NOMS[FUTS] = {"Kick", "Caisse", "Charley", "Ouvert", "Clap", "Tom", "Perc", "Ride"};
+    static const char* const NOMS[FUTS] = {"Kick", "Snare", "Hat", "Open", "Clap", "Tom", "Perc", "Ride"};
     std::string s =
         "{\n  \"quoi\": \"Ce que pose le choix d'un modèle, fût par fût (dans l'ordre de noms_modeles, contrats/reglages/batterie.json). "
         "Fabriqué par moteur/src/batterie/modeles.cpp : ne pas modifier à la main. Un réglage de fut_corps, fut_claque, fut_bruit ou "

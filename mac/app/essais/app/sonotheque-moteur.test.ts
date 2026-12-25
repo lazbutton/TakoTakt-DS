@@ -247,7 +247,7 @@ describe('écouter, choisir, garder', () => {
     await cliquer(g, rayon('tous'));
     await chercher(g, 'Reese');
     await choisir(g, reeseId);
-    await g.attendre('le fader dit', `document.body.innerText.includes(${s(T.annonces.fader('Basse'))})`);
+    await g.attendre('le fader dit', `document.body.innerText.includes(${s(T.annonces.fader('Bass'))})`);
     await g.oublier();
     await g.sonne(BASSE, 20);
     // Réglé, puis gardé (à Sculpter) : c'est un son à soi.

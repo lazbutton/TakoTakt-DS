@@ -128,7 +128,7 @@ describe.each(MORCEAUX)('un kit de plus, %s', (_, projet, kit) => {
     atelier.regler({ tranche: kit, rang: 64 + 4, id: 'frappe.actif' }, 1);
     ecriture.choisirCeux([64 + 4]);
     const tenu = (): ReturnType<typeof pasDuPanneau> => pasDuPanneau(ecriture.grille, lieux.pasTenu);
-    expect(tenu()).toMatchObject({ k: 4, rang: 68, nom: 'Caisse' });
+    expect(tenu()).toMatchObject({ k: 4, rang: 68, nom: 'Snare' });
     const cible = 'fut_corps.accord@1';
     expect([cibleDe(atelier.projet, kit, cible)?.texte, cibleDe(atelier.projet, kit, 'filtre1.coupure')]).toEqual([
       cible,
@@ -218,7 +218,7 @@ describe.each(MORCEAUX)('un kit de plus, %s', (_, projet, kit) => {
     surLui(
       kit,
       () => macros.lier('fut_corps.accord@4'),
-      () => expect(atelier.projet.pistes[kit]?.son.macros[2]?.nom).toBe('Accord'),
+      () => expect(atelier.projet.pistes[kit]?.son.macros[2]?.nom).toBe('Tune'),
     );
     macros.fermer();
   });
@@ -267,7 +267,7 @@ describe.each(MORCEAUX)('un kit de plus, %s', (_, projet, kit) => {
     ]);
     expect([noms?.[source], noms?.[5]]).toEqual([
       nomDeLaPiste(atelier.projet, kit),
-      COMPO_KITS.futDe('Kick', 'Batterie'),
+      COMPO_KITS.futDe('Kick', atelier.projet.places.includes(BATTERIE) ? 'Batterie' : 'Drums'),
     ]);
   });
 });
@@ -311,13 +311,13 @@ describe('un morceau à un seul kit ne change pas', () => {
     jeu.frapper(BATTERIE, 3, 80);
     expect(partis).toEqual([{ type: 'frappe', fut: 3, velocite: 80 }]);
     expect([nomsDesEcoutes(MORCEAU), choixDEcoute(MORCEAU, 5)]).toEqual([undefined, {}]);
-    expect(SONS_FEUILLE.titre(BATTERIE, 'Batterie', true)).toBe('Un kit pour la Batterie');
+    expect(SONS_FEUILLE.titre(BATTERIE, 'Drums', true)).toBe('Un kit pour la Batterie');
     expect(SONS_COMPLET.pour(BATTERIE, 'Néon')).toBe('pour la Batterie, à la place de Néon');
   });
 
   it('un kit de plus se dit par le nom de sa piste, même à la tranche d’un instrument', () => {
-    expect(SONS_FEUILLE.titre(ARPEGE, 'Batterie 2', true)).toBe('Un kit pour « Batterie 2 »');
-    expect(SONS_FEUILLE.titre(ARPEGE, 'Arpège', true)).toBe('Un kit pour « Arpège »');
+    expect(SONS_FEUILLE.titre(ARPEGE, 'Drums 2', true)).toBe('Un kit pour « Drums 2 »');
+    expect(SONS_FEUILLE.titre(ARPEGE, 'Arp', true)).toBe('Un kit pour « Arp »');
     expect(SONS_COMPLET.pour(9, 'Néon', 'Batterie 2')).toBe('pour « Batterie 2 », à la place de Néon');
     expect(nomDuSon(faire(MORCEAU, DE_PLUS), 9)).toBe('Kit neuf');
   });

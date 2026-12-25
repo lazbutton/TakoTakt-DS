@@ -37,8 +37,8 @@ describe('l’export piste par piste, à huit pistes', () => {
       '6 Acide',
       '7 Nappe air haute',
       '8 Accords',
-      '9 Écho',
-      '10 Réverbe',
+      '9 Echo',
+      '10 Reverb',
     ]);
     expect(nomsDesFichiers(P)).toContainEqual({ tranche: 9, nom: '7 Nappe air haute' });
   });
@@ -103,8 +103,8 @@ describe('un son d’une piste de plus', () => {
 
 describe('le titre de la feuille des sons', () => {
   it('dit les cinq premières pistes comme avant, et une autre par son nom', () => {
-    expect(SONS_FEUILLE.titre(1, 'Basse', false)).toBe('Un son pour la Basse');
-    expect(SONS_FEUILLE.titre(4, 'Batterie', true)).toBe('Un kit pour la Batterie');
+    expect(SONS_FEUILLE.titre(1, 'Bass', false)).toBe('Un son pour la Basse');
+    expect(SONS_FEUILLE.titre(4, 'Drums', true)).toBe('Un kit pour la Batterie');
     expect(SONS_FEUILLE.titre(9, 'Nappe', false)).toBe('Un son pour « Nappe »');
     expect(SONS_FEUILLE.titre(1, 'Grosse', false)).toBe('Un son pour « Grosse »');
   });

@@ -247,7 +247,7 @@ describe('le bouton de la barre', () => {
     expect(lue(a.projet)).toBe('0:60×1 2:64×1 5:67×1');
     expect(a.aCapturer).toBe(false);
     expect(messages().length).toBeGreaterThan(0);
-    expect(a.annonce?.texte).toBe('3 pas posés : Mélodie');
+    expect(a.annonce?.texte).toBe('3 pas posés : Melody');
     a.annuler();
     expect(a.projet).toEqual(avant);
   });

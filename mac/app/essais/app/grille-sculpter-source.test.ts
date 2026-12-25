@@ -269,7 +269,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     const filtres = await projet();
     await choisir('filtre2.type', SCULPTER.rangee.non);
     expect(await actif('filtre2.actif')).toBe(0);
-    await choisir('filtre2.type', 'Haut');
+    await choisir('filtre2.type', 'HP');
     expect([await actif('filtre2.actif'), await actif('filtre2.type')]).toEqual([1, 2]);
     await annuler();
     await annuler();
@@ -287,7 +287,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     for (const [ou, dx, dy, id, sens] of [
       [nomme(SCULPTER.dessins.pointCoupure(1)), -40, -20, 'filtre1.coupure', -1],
       [nomme(SCULPTER.dessins.pointVoyelle(2)), 30, 0, 'filtre2.voyelle', 1],
-      [nomme('Attaque'), 25, 0, 'env_ampli.attaque', 1],
+      [nomme('Attack'), 25, 0, 'env_ampli.attaque', 1],
     ] as const) {
       const de = await son(id);
       const [x, y] = await g.milieu(`.sculpter .page ${ou}[style*="left"]`);

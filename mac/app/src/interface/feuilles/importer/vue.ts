@@ -112,7 +112,7 @@ export const VUES: readonly VueGrille[] = [
       await souffler();
       // Les planches montrent les sons poussés.
       [...document.querySelectorAll<HTMLButtonElement>('[data-feuille="importer"] [role="radio"]')]
-        .find((b) => b.textContent.trim() === 'Poussés')
+        .find((b) => b.textContent.trim() === 'Pushed')
         ?.click();
       await souffler();
     },

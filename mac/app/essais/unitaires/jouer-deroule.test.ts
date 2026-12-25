@@ -253,16 +253,7 @@ describe('le live', () => {
 
 describe('les colonnes', () => {
   it('les cinq pistes puis les huit fûts ; ce que règle chacune', () => {
-    expect(HUIT.map((c) => c.nom)).toEqual([
-      'Accords',
-      'Basse',
-      'Arpège',
-      'Mélodie',
-      'Batterie',
-      'Kick',
-      'Caisse',
-      'Charley',
-    ]);
+    expect(HUIT.map((c) => c.nom)).toEqual(['Chords', 'Bass', 'Arp', 'Melody', 'Drums', 'Kick', 'Snare', 'Hat']);
     expect(COLONNES).toHaveLength(13);
     expect(COLONNES[12]).toMatchObject({ nom: 'Ride', piste: 4, fut: 7, scene: 'scene.fut8' });
     expect(adresseDeColonne('volume', 6)).toEqual({ tranche: 4, rang: 1, id: 'fut_couleur.volume' });
