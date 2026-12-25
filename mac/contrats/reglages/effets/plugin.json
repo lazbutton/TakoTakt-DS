@@ -1,0 +1,15 @@
+{
+  "fiche": "S203",
+  "quoi": "L’effet Plugin : un plugin d’effet VST3 du Mac, dans un emplacement comme un autre. Lequel, et dans quel état : les messages plugin et plugin_etat. Il n’a pas de famille : il ne se pose pas depuis la liste des effets, mais en choisissant un plugin.",
+  "modules": [
+    {
+      "module": "plugin",
+      "nom": "Plugin",
+      "portee": "effet",
+      "code": 89,
+      "reglages": [
+        {"n": 0, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

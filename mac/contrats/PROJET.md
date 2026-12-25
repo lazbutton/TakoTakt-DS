@@ -2,7 +2,7 @@
 
 Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac/app/src/modele/`) ; le moteur reçoit des messages.
 
-- **Un JSON versionné**, en UTF-8. `"format": "takotakt-atelier"`, `"version": 2` ; 3 dès qu'une autre piste que la batterie est un kit.
+- **Un JSON versionné**, en UTF-8. `"format": "takotakt-atelier"`, `"version": 2` ; 3 dès qu'une autre piste que la batterie est un kit ; 4 dès qu'un emplacement porte un plugin.
 - **Les réglages par identifiant** : `"filtre1.coupure": 3300`. La clé est l'identifiant du registre (`reglages/`), la valeur est dans l'unité du réglage. Jamais de code numérique dans le fichier : les codes ne servent qu'au protocole.
 - **Seul ce qui s'écarte de la valeur par défaut s'écrit.** Un réglage absent vaut sa valeur par défaut du registre, une clé vide ne s'écrit pas, une liste s'arrête à sa dernière place occupée. Une valeur par défaut qui change dans le registre change donc le son des projets déjà enregistrés.
 - **Ce que cette version ne connaît pas se garde** (un réglage, un effet, une source, une clé d'une version plus neuve ; un réglage retiré) : relu, réécrit tel quel, jamais envoyé au moteur.
@@ -53,7 +53,7 @@ Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac
 - **Ailleurs, une place est un rang** : le troisième élément de `pas`, `fils`, `effets`, `futs`, `accords`… est au rang 2 du protocole. Une place libre est `{}`, ou `null` pour un effet et un fil. La place d'un fil ne change pas tant qu'il vit.
 - **Une cible** (celle d'un fil, celle d'un verrou) est un identifiant de la même piste, suivi de `@rang` quand son rang n'est pas 0 : `saturation.gain@2` est l'effet de l'emplacement 2, `fut_corps.accord@2` le troisième fût, `macro.valeur@3` la macro 4.
 - **Où va un réglage** : selon la portée de son module. Trois exceptions pour la portée `piste` : `motif.*` dans `motif`, `suiveur.*` dans le son (c'est une source de la grille, il va avec ses fils), `piste.*` dans `reglages`. `emplacement.*` va avec les réglages de l'effet.
-- **`sorte`** est le nom du module de l'effet : `saturation`, `fx_filtre`.
+- **`sorte`** est le nom du module de l'effet : `saturation`, `fx_filtre`. Celui d'un plugin est `plugin`, avec une clé de plus, `plugin` (« Un plugin », ci-dessous).
 - **`ecran`** : `piste` et `onglet`, puis ce que chaque écran garde, sous « écran.quoi » : `pas.0` à `pas.3` (la fenêtre, les voies, les pistes derrière), `son.face.…`, `son.enveloppe`, `son.lfo`, `modulation.vue`, `batterie.fut`. Tout y est facultatif : ce qui manque ou ne se lit pas vaut le départ (`app/src/interface/etat/garder.ts`).
 - **Le coupe-continu** (`general.continu`) n'est allumé ni par le moteur ni par l'import : c'est l'app (`app/src/modele/continu.ts`). Un projet neuf l'écrit à 1 dans `general.reglages` ; la première piste passée du côté Atelier l'allume, la dernière revenue du côté DS le coupe. Un fichier qui ne le dit pas se lit coupé.
 - **Au plus** : autant de pistes que de tranches de sorte `piste` (`adresses.json`), kits compris ; 64 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, 16 accords, 8 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
@@ -94,6 +94,23 @@ Pourquoi un réglage : la portée d'un module dit où un réglage *peut* vivre, 
 - **Une scène** dit si un kit de plus joue, par le réglage de sa piste (`scene.accords`, `scene.piste6`…), et **rien de ses fûts** : `fut_jeu.muet` et `fut_jeu.solo` les tiennent seuls, d'une scène à l'autre. Il y faudrait cinquante-six réglages de plus par scène, pour un fût qu'on coupe d'un clic ; ils pourraient s'ajouter un jour, à la fin, à 1 par défaut.
 - **Écouter un fût seul** (`fut_jeu.solo`) vaut dans tout kit, comme dans la batterie : on n'entend que lui, avec les pistes et les fûts isolés comme lui.
 
+## Un plugin
+
+Un emplacement, sur toute tranche, peut porter un plugin d'effet VST3 du Mac (S203). Le moteur le charge par son identifiant ; le morceau, lui, garde de quoi le retrouver, le nommer s'il manque, et le remettre comme il était :
+
+```
+"effets": [ { "sorte": "plugin",
+              "plugin": { "id": "565354…",              // PluginTrouve.id : 32 chiffres hexadécimaux, en majuscules
+                          "nom": "Nom", "editeur": "Éditeur",   // tels qu'ils se présentaient en le posant
+                          "etat": "VlNUMwEAAAA…" },      // plugin_etat_dit.etat, en base 64 ; absent : tel qu'on l'a posé
+              "reglages": { "plugin.melange": 80 } }, null, … ]
+```
+
+- **Son identifiant** est celui de sa classe VST3, le même sur tous les Mac et d'une version à l'autre du plugin. C'est lui seul qui le désigne : ni son nom, ni le chemin de son paquet, qui changent (le chemin ne s'écrit d'ailleurs jamais : il dirait la machine).
+- **Son état** ne se lit pas : ce sont les octets d'un fichier `.vstpreset`, le format de Steinberg, que tout autre hôte VST3 sait ouvrir. L'app les garde et les rend, à l'octet près. 3 Mo au plus ; la plupart en font bien moins de cent mille.
+- **Un plugin qui manque** (un autre Mac, un plugin retiré) ne perd rien : l'identité et l'état restent au fichier, réécrits tels quels, et le son passe sans lui.
+- **Ses réglages à lui** sont dans son état, pas au registre : aucun fil, aucun verrou, aucune macro ne les vise. `plugin.melange` et `emplacement.actif`, qui sont à l'emplacement, se mènent et se verrouillent comme ceux des autres effets.
+
 ## Les huit pistes du moteur
 
 Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batterie à la tranche 4, et trois instruments de plus aux tranches 8, 9 et 10. Tout ce qu'une tranche de 0 à 3 reçoit (le motif, les pas et leurs verrous, le son, ses fils, ses macros, les effets, la tranche), celles-là le reçoivent par les mêmes messages, au même rang.
@@ -109,6 +126,7 @@ Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batteri
 |---|---|
 | un réglage | `reglage` (tranche, rang, code, valeur), ou `reglages` pour plusieurs |
 | l'effet d'un emplacement | `effet` (sorte : le code de son module), puis ses réglages au rang de l'emplacement |
+| le plugin d'un emplacement | `plugin` (son identifiant), puis `plugin_etat`, juste après son `effet` |
 | un fil | `fil` (sa place dans la table, sa source, le réglage visé), puis `fil.*` au rang de sa place |
 | le dessin d'un LFO | `lfo_dessin` ; sans aucun point, il n'y en a plus |
 | un verrou d'un pas, ou d'une frappe de la batterie | `verrou` |
@@ -117,7 +135,7 @@ Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batteri
 
 Une piste ajoutée se dit depuis une tranche nue, une piste retirée ramène la sienne à ce qu'elle est après `projet_debut`, et le suiveur ou la Pompe qui l'écoutait, à sa source par défaut ; sa place, son nom et sa teinte ne se disent pas.
 
-Un projet entier part entre `projet_debut` et `projet_fin`. Les adresses (tranche, rang) : `adresses.json`. Dans une tranche, l'ordre est : les effets, les fils, tous les réglages, les dessins, les verrous.
+Un projet entier part entre `projet_debut` et `projet_fin`. Les adresses (tranche, rang) : `adresses.json`. Dans une tranche, l'ordre est : les effets (chacun suivi, si c'en est un, de son plugin et de l'état de celui-ci), les fils, tous les réglages, les dessins, les verrous.
 
 Ce que l'app tient pour vrai du moteur, et que les messages supposent :
 
@@ -126,6 +144,7 @@ Ce que l'app tient pour vrai du moteur, et que les messages supposent :
 - `effet` remet l'emplacement à ses valeurs par défaut, mais ne touche ni aux fils ni aux verrous qui le visent : l'app les retire elle-même.
 - `scene_deplacer` déplace une scène, ses réglages et la lecture ; l'app redit ensuite ce que la place a de neuf (une scène insérée) ou perdu (une scène retirée). Ses réglages redits à un autre rang feraient changer la scène qu'on entend.
 - `effet_deplacer` déplace l'effet, ses réglages et ce qu'il fait sonner, mais ni les fils ni les verrous : l'app redit ensuite ceux qui le suivent.
+- `plugin` et `plugin_etat` ne remettent aucun réglage par défaut. Un `effet` sur le même emplacement oublie le plugin, et son état avec lui ; `effet_deplacer` les emmène.
 - `fil` sur une place prise la remplace. L'app redit alors tous les réglages du fil, si bien que le moteur peut les garder ou les remettre par défaut.
 - Un fil ou un verrou peut viser un réglage que rien ne porte (un emplacement vide) : il attend, sans erreur.
 
@@ -145,6 +164,7 @@ Un projet de la DS dont on a changé les pistes : la console ne joue que celles 
 - **2** (S101) : de zéro à huit pistes, dans l'ordre de leurs places, chacune avec son adresse. Un fichier de la version 1 s'ouvre avec ses cinq pistes, sous les noms et les teintes d'alors, et fait envoyer au moteur les mêmes octets.
 
 - **3** (S116) : une piste autre que la batterie peut être un kit (`piste.sorte` dans ses `reglages`), et porte alors `futs` au lieu de `pas`. Rien d'autre ne change. **Un projet s'écrit dans la plus ancienne version qui sache le lire en entier** : sans kit de plus, il reste en version 2, à l'octet près ce qu'il était, et l'app d'avant l'ouvre encore ; avec un, elle le refuse et dit pourquoi, au lieu d'en perdre les fûts.
+- **4** (S223) : un emplacement peut porter un plugin (`"sorte": "plugin"` et sa clé `plugin`). Rien d'autre ne change, et la même règle vaut : sans plugin, le projet reste dans sa version d'avant.
 
 ## Une version de plus
 

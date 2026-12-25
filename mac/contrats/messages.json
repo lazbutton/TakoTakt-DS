@@ -38,6 +38,18 @@
     {"nom": "SortieMidi", "quoi": "Un port MIDI où envoyer.", "champs": [
       {"nom": "id", "type": "chaine"},
       {"nom": "nom", "type": "chaine"}
+    ]},
+    {"nom": "PluginTrouve", "quoi": "Un plugin d'effet VST3 de ce Mac, tel qu'il s'est présenté.", "champs": [
+      {"nom": "id", "type": "chaine", "quoi": "Son identifiant : 32 chiffres hexadécimaux en majuscules, le même sur tous les Mac (la classe VST3)."},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "editeur", "type": "chaine"},
+      {"nom": "version", "type": "chaine"},
+      {"nom": "genres", "type": "chaine", "quoi": "Ce qu'il dit être, en anglais, séparé par des barres : « Fx|Delay »."},
+      {"nom": "chemin", "type": "chaine", "quoi": "Son paquet .vst3, qui peut porter plusieurs plugins."}
+    ]},
+    {"nom": "PluginRefuse", "quoi": "Un paquet .vst3 qui ne s'est pas présenté.", "champs": [
+      {"nom": "chemin", "type": "chaine"},
+      {"nom": "pourquoi", "type": "chaine"}
     ]}
   ],
   "messages": [
@@ -351,6 +363,47 @@
     {"code": 11610, "nom": "niveaux_futs", "vers": "app", "quoi": "La crête de chaque fût d'un kit de plus (ceux de la batterie sont dans « niveaux »). Un message par kit, avec « niveaux » tant qu'il sonne, puis une fois quand il se tait.", "champs": [
       {"nom": "tranche", "type": "u8"},
       {"nom": "futs", "type": "f32[]", "quoi": "En dB (−200 : silence)."}
+    ]},
+    {"code": 20300, "nom": "plugin", "vers": "moteur", "quoi": "Quel plugin porte cet emplacement, où le message effet vient de poser la sorte « plugin ». Le moteur le charge aussitôt et répond par plugin_dit. Sans ce message, l'emplacement laisse passer le son. Il ne remet rien par défaut : les réglages de l'emplacement peuvent partir avant ou après. Un autre effet posé là l'oublie ; effet_deplacer l'emmène, lui et son état.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "id", "type": "chaine", "quoi": "PluginTrouve.id ; vide : aucun."}
+    ]},
+    {"code": 20301, "nom": "plugin_etat", "vers": "moteur", "quoi": "L'état du plugin de cet emplacement : tel que plugin_etat_dit l'a rendu. Après « plugin », et avant de jouer ; ou plus tard, pour une annulation : le plugin reste, son son ne se coupe pas. D'un plugin qui manque, le moteur le garde, le rend tel quel, et le lui donne s'il arrive.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "etat", "type": "octets", "quoi": "Un fichier .vstpreset (le format de Steinberg) : l'identifiant du plugin, l'état de son calcul, celui de sa fenêtre. 3 Mo au plus. Vide : rien ne change."}
+    ]},
+    {"code": 20302, "nom": "plugin_etat_lire", "vers": "moteur", "quoi": "Le moteur répond par plugin_etat_dit, dès que l'app a lu ce qui précède. Un emplacement sans plugin ne répond rien.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"}
+    ]},
+    {"code": 20303, "nom": "plugins_lire", "vers": "moteur", "quoi": "Le moteur répond par « plugins » : la liste gardée de la dernière fois, ou celle qu'il cherche s'il n'en a pas.", "champs": [
+      {"nom": "refaire", "type": "u8", "quoi": "1 : tout est cherché à nouveau, et ce qui avait été écarté a de nouveau sa chance."}
+    ]},
+    {"code": 20310, "nom": "plugin_dit", "vers": "app", "quoi": "Ce que le moteur sait du plugin d'un emplacement : après « plugin », puis quand cela change (la recherche l'a trouvé, son retard a changé, il a été écarté).", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "id", "type": "chaine"},
+      {"nom": "presence", "type": "u8", "quoi": "0 : il manque, aucun plugin de ce Mac n'a cet identifiant ; 1 : il est là, et on l'entend ; 2 : il ne se charge pas ; 3 : écarté, il a rendu autre chose que du son ou fait tomber le moteur ; 4 : on le cherche encore. Partout ailleurs qu'à 1, le son passe sans lui."},
+      {"nom": "nom", "type": "chaine", "quoi": "Vide s'il manque : le morceau garde le sien."},
+      {"nom": "editeur", "type": "chaine"},
+      {"nom": "retard", "type": "u32", "quoi": "De combien son emplacement retarde le son, en trames de la carte. Tout le reste l'attend."},
+      {"nom": "pourquoi", "type": "chaine", "quoi": "En anglais, pour l'écran : ce qui l'empêche (présence 2 et 3) ; vide sinon."}
+    ]},
+    {"code": 20311, "nom": "plugin_etat_dit", "vers": "app", "quoi": "L'état du plugin d'un emplacement, à garder tel quel dans le morceau : la réponse à plugin_etat_lire.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "id", "type": "chaine"},
+      {"nom": "etat", "type": "octets", "quoi": "Voir plugin_etat. Vide : le plugin manque et n'a jamais eu d'état, ou n'a pas voulu le donner (l'erreur plugin le dit)."}
+    ]},
+    {"code": 20312, "nom": "plugins", "vers": "app", "quoi": "Les plugins d'effet VST3 de ce Mac. Pendant une recherche, à chaque paquet regardé ; une dernière fois quand elle finit.", "champs": [
+      {"nom": "cherche", "type": "u8", "quoi": "1 : la recherche n'est pas finie."},
+      {"nom": "faits", "type": "u16", "quoi": "Les paquets déjà regardés, sur « total »."},
+      {"nom": "total", "type": "u16"},
+      {"nom": "dossiers", "type": "chaine[]", "quoi": "Ceux où l'on cherche, sous-dossiers compris."},
+      {"nom": "trouves", "type": "PluginTrouve[]"},
+      {"nom": "refuses", "type": "PluginRefuse[]"}
     ]}
   ],
   "erreurs": [
@@ -360,6 +413,7 @@
     {"code": 4, "id": "sortie", "quoi": "La sortie son ne s'ouvre pas."},
     {"code": 5, "id": "export_wav", "quoi": "L'export a échoué."},
     {"code": 6, "id": "adresse", "quoi": "Une tranche ou un rang hors de la portée du réglage."},
-    {"code": 7, "id": "verrous", "quoi": "Le morceau a plus de verrous que le séquenceur n'en garde (8 192) : ceux de trop attendent, leurs pas jouent sans eux."}
+    {"code": 7, "id": "verrous", "quoi": "Le morceau a plus de verrous que le séquenceur n'en garde (8 192) : ceux de trop attendent, leurs pas jouent sans eux."},
+    {"code": 8, "id": "plugin", "quoi": "L'état d'un plugin n'a pas pu se donner ou se lire : illisible, trop gros (3 Mo), celui d'un autre plugin, ou refusé par lui. Le plugin garde celui qu'il avait."}
   ]
 }
