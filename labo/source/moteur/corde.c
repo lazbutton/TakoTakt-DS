@@ -13,7 +13,8 @@
 //
 // Avec FEED, la prise tourne en boucle, un nombre entier de périodes de la note. Une corde
 // nourrie en boucle finit par se répéter elle-même : on la laisse se poser, puis on garde
-// un tour, qui se referme donc sans couture. La tête, partie du silence, y mène en fondu.
+// un tour, dont le début se fond dans ce qu'elle joue après sa fin. La tête, partie du
+// silence, y mène en fondu.
 //
 // Une zone se fait en deux fois : un tour pour mesurer la crête (le temps du coup), puis
 // le vrai, à l'échelle qui laisse douze bits sous le sample. Les quatre faites, elles se
@@ -47,7 +48,8 @@ static const uint32_t F0[CORDE_ZONES] = { 102759252, 205518503, 411037006, 82207
 // en deux octaves : 2^(2/3), 2^(1/6), 2^(−1/3), 2^(−5/6).
 static const uint32_t DUREES[CORDE_ZONES] = { 104032, 73562, 52016, 36781 };
 
-#define FEED_MS 3800                    // DECAY d'une corde que la prise nourrit : plus court, un souffle la ferait chanter à côté
+// Ce que tient une corde que la prise nourrit : plus court, un souffle la ferait chanter à côté.
+static const uint16_t FEED_DUREES[CORDE_ZONES] = { 6000, 4200, 3000, 2100 };
 #define FEED_TETE 1                     // sa tête, en secondes
 #define FEED_MAX 8                      // sa boucle, en secondes
 #define COUP_MAX 1                      // HIT à All, en secondes
@@ -564,15 +566,18 @@ bool corde_commencer(corde_t *c, const int16_t *prise, uint32_t trames, uint32_t
     const uint32_t tient = octets / 2;
     if (r->feed)
     {
-        const uint32_t tete = FEED_TETE * frequence, part = tient / CORDE_ZONES;
+        // Toute la place qu'il faut : chaque boucle à sa longueur ; sinon, la même part à chacune.
+        const uint32_t tete = FEED_TETE * frequence;
+        const bool large = octets >= corde_octets(r, trames, frequence);
+        const uint32_t part = large ? tete + FEED_MAX * frequence : tient / CORDE_ZONES;
         if (part < tete + frequence / 4)
             return false;
         for (int z = 0; z < CORDE_ZONES; z++)
         {
             c->tour[z] = boucle_zone(z, trames, frequence, part - tete);
             longueur[z] = tete + c->tour[z];
-            // Assez de tours pour que le départ soit 40 dB dessous.
-            const uint32_t pose = (uint32_t)((uint64_t)duree_zone(FEED_MS, z) * frequence / 1000) * 2 / 3;
+            // Assez de tours pour que le départ soit 30 dB dessous ; le pont fait le reste.
+            const uint32_t pose = (uint32_t)((uint64_t)FEED_DUREES[z] * frequence / 1000) / 2;
             c->saut[z] = pose > tete ? (pose - tete + c->tour[z] - 1) / c->tour[z] * c->tour[z] : 0;
         }
         c->debut = 0;
@@ -628,7 +633,7 @@ bool corde_commencer(corde_t *c, const int16_t *prise, uint32_t trames, uint32_t
     // Ce qu'il y a à calculer : les zones, leur mesure, et leur mise au niveau (qui compte pour un huitième).
     for (c->zone = CORDE_ZONES - 1; c->zone >= 0; c->zone--)
         c->total += longueur[c->zone] + c->saut[c->zone]
-                    + (r->feed ? 2 * FEED_TETE * frequence : le_moindre(longueur[c->zone], c->coup + frequence / 8));
+                    + (r->feed ? 2 * FEED_TETE * frequence + c->montee : le_moindre(longueur[c->zone], c->coup + frequence / 8));
     c->total += c->place[CORDE_ZONES] / 8;
     c->zone = 0;
     c->etape = ETAPE_REGLER;
@@ -650,7 +655,7 @@ static void regler(corde_t *c)
 {
     const uint32_t freq = c->sample.frequence;
     const int z = c->zone;
-    regler_corde(&c->f, freq, F0[z], duree_zone(c->r.feed ? FEED_MS : c->r.decay_ms, z), c->r.damp, c->r.stiff);
+    regler_corde(&c->f, freq, F0[z], c->r.feed ? FEED_DUREES[z] : duree_zone(c->r.decay_ms, z), c->r.damp, c->r.stiff);
     regler_corps(&c->f, freq, c->r.body);
     c->f.pente = (int32_t)(PENTE_HZ * 205887ull / (freq + PENTE_HZ * 6283ull / 1000));
     // PICK : du cinquantième de la corde à son milieu.
@@ -697,6 +702,17 @@ EN_ARM static void baisser(int32_t *y, uint32_t reste, uint32_t duree, int n)
     for (int i = 0; i < n; i++, reste--)
         if (reste < duree)
             y[i] = (int32_t)((int64_t)y[i] * (int32_t)(reste * pas) >> 30);
+}
+
+// Le début d'une boucle, fondu dans ce qui suit sa fin (« y »), de la trame « de » du pont.
+EN_ARM static void joindre(int16_t *ech, const int32_t *y, uint32_t de, uint32_t pont, int n)
+{
+    const uint32_t pas = (1024 << 16) / pont;
+    for (int i = 0; i < n; i++)
+    {
+        const int32_t part = (int32_t)((de + (uint32_t)i) * pas >> 16), suite = (y[i] + (1 << (SOUS - 1))) >> SOUS;
+        ech[i] = (int16_t)((ech[i] * part + suite * (1024 - part)) >> 10);
+    }
 }
 
 EN_ARM static void monter(int16_t *ech, int32_t gain, int n)
@@ -753,10 +769,12 @@ bool corde_avancer(corde_t *c, uint32_t trames)
             c->etape = ETAPE_MESURER;
             continue;
         }
-        // Ce qui reste avant la fin de l'étape, ou avant ce que la corde ne garde pas.
-        const uint32_t saut = c->etape == ETAPE_ECRIRE ? c->saut[z] : 0, tete = FEED_TETE * c->sample.frequence;
-        const uint32_t fin = c->etape == ETAPE_MESURER ? c->a_mesurer : !saut || c->n >= tete + saut ? longueur + saut
-                             : c->n >= tete ? tete + saut : tete;
+        // Ce qui reste avant la fin de l'étape, ou avant que ce qu'on garde ne change : la
+        // tête, ce que la corde joue en se posant, la boucle, le pont (FEED).
+        const uint32_t saut = c->saut[z], tete = c->r.feed ? FEED_TETE * c->sample.frequence : longueur;
+        const uint32_t bout = longueur + saut, tout = c->r.feed ? bout + c->montee : bout;
+        const uint32_t fin = c->etape == ETAPE_MESURER ? c->a_mesurer : c->etape == ETAPE_NIVEAU ? longueur
+                             : c->n < tete ? tete : c->n < tete + saut ? tete + saut : c->n < bout ? bout : tout;
         const int nb = (int)le_moindre(fin - c->n, TRAMES_BLOC);
         if (c->etape == ETAPE_MESURER)
         {
@@ -788,7 +806,12 @@ bool corde_avancer(corde_t *c, uint32_t trames)
                 repartir(c);
                 continue;
             }
-            if (!saut || c->n < tete || c->n >= tete + saut)
+            if (c->n >= bout)
+            {
+                joindre(c->ech + c->place[z] + tete + c->n - bout, y, c->n - bout, c->montee, nb);
+                c->crete = v > c->crete ? v : c->crete;
+            }
+            else if (c->n < tete || c->n >= tete + saut)
             {
                 const uint32_t ici = c->n < tete ? c->n : c->n - saut;
                 c->crete = v > c->crete ? v : c->crete;
@@ -800,13 +823,13 @@ bool corde_avancer(corde_t *c, uint32_t trames)
             c->n += (uint32_t)nb;
             c->fait += (uint32_t)nb;
             // La force : la plus grande des seizièmes de seconde.
-            if (c->sommees >= c->sample.frequence / 16 || c->n == longueur + saut)
+            if (c->sommees >= c->sample.frequence / 16 || c->n == tout)
             {
                 c->force[z] = c->somme > c->force[z] ? c->somme : c->force[z];
                 c->somme = 0;
                 c->sommees = 0;
             }
-            if (c->n == longueur + saut)
+            if (c->n == tout)
             {
                 finir_zone(c);
                 c->etape = ETAPE_REGLER;
@@ -831,9 +854,10 @@ bool corde_avancer(corde_t *c, uint32_t trames)
                     c->etape = ETAPE_FINIE;
             }
         }
-        if (trames <= (uint32_t)nb)
+        const uint32_t cout = c->etape == ETAPE_NIVEAU ? (uint32_t)nb / 8 : (uint32_t)nb;
+        if (trames <= cout)
             break;
-        trames -= (uint32_t)nb;
+        trames -= cout;
     }
     return c->etape > ETAPE_RIEN && c->etape < ETAPE_FINIE;
 }
