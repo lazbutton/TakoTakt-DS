@@ -96,9 +96,11 @@ enum
     // PLUCK
     R_PLUCK = R_WAVE + BLOC_TYPE,
     R_PLUCK_HIT = R_PLUCK, R_PLUCK_DECAY, R_PLUCK_DAMP, R_PLUCK_PICK, R_PLUCK_STIFF, R_PLUCK_BODY, R_PLUCK_FEED,
-    // TALK
+    // TALK (avec START, END, REVERSE, ROOT de REC ; HAND et les sept suivants : les coupes
+    // posées à la main, deux par numéro, modele/parole.h)
     R_TALK = R_PLUCK + BLOC_TYPE,
     R_TALK_FLATTEN = R_TALK, R_TALK_FORMANT, R_TALK_ADVANCE, R_TALK_SPEED, R_TALK_GLIDE, R_TALK_BREATH, R_TALK_CUTS,
+    R_TALK_HAND,
     // CLOUD (avec POSITION, SIZE, DENSITY, SPRAY du nuage de la prise)
     R_CLOUD = R_TALK + BLOC_TYPE,
     R_CLOUD_PRESET = R_CLOUD, R_CLOUD_WINDOW, R_CLOUD_DRIFT,

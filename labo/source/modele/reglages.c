@@ -378,7 +378,9 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     [R_TALK_BREATH] = NOMBRE("BREATH", NULL, 0, 100, 20, "%", "0 to 100 %", "How much breath and", "consonants are left."),
     [R_TALK_CUTS] = CHOIX("CUTS", "SYLLABLE CUTS", COUPES_TALK, 0, "Auto: at each syllable.", "Equal: even parts.",
                           "Hand: as you place them."),
-    [R_TALK_CUTS + 1 ... R_CLOUD - 1] = RESERVE,
+    [R_TALK_HAND ... R_TALK_HAND + 7] = { "CUT", "SYLLABLE CUT", 0, 16383, 0, 0, PLEINE, TX_NOMBRE, "%", NULL,
+                                          { "Where two syllables", "begin, when CUTS is on", "Hand." } },
+    [R_TALK_HAND + 8 ... R_CLOUD - 1] = RESERVE,
     // CLOUD
     [R_CLOUD_PRESET] = CHOIX("PRESET", "CLOUD PRESET", NUAGES_FAITS, 0, "Five ready-made clouds.", "", ""),
     [R_CLOUD_WINDOW] = NOMBRE("WINDOW", "CLOUD WINDOW", 1, 100, 30, "%", "1 to 100 %", "How much of the take", "the cloud draws from."),
@@ -794,6 +796,19 @@ void reglage_texte(int id, int v, char val[TEXTE_VALEUR], char unite[TEXTE_UNITE
             if (id == R_PLAY_LENGTH && v == r->max)
             {
                 strcpy(val, "Tied");
+                break;
+            }
+            // Deux coupes d'un TALK (modele/parole.h), en pour cent de la phrase.
+            if (id >= R_TALK_HAND && id < R_TALK_HAND + 8)
+            {
+                const int bas = (v & 127) - 1, haut = (v >> 7) - 1;
+                if (bas < 0 && haut < 0)
+                    strcpy(val, "–");
+                else if (haut < 0)
+                    snprintf(val, TEXTE_VALEUR, "%d", bas * 100 / 127);
+                else
+                    snprintf(val, TEXTE_VALEUR, "%d·%d", bas * 100 / 127, haut * 100 / 127);
+                strcpy(unite, bas < 0 && haut < 0 ? "" : r->unite);
                 break;
             }
             // TRACK : OCTAVE s'ajoute à celle de la piste ; PROJECT dit son nom.

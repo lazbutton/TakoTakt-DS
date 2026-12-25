@@ -61,6 +61,14 @@ void jeu_pluck_bloc(const son_t *s);
 bool jeu_talk_note(const son_t *s, int note, int velocite);
 bool jeu_talk_fin(const son_t *s, int note);
 void jeu_talk_bloc(const son_t *s);
+// Les syllabes de PLAY › KEYS (modele/parole.h), sur une machine forte ; ailleurs aucune
+// n'est dite, et rien ne se choisit.
+int jeu_talk_dite(void);            // celle qu'on entend, sinon la dernière dite ; −1 : aucune
+bool jeu_talk_sonne(void);          // on l'entend
+int jeu_talk_suivante(void);        // celle que dira la prochaine note
+int jeu_talk_note_de(int k);        // la note qui a dit celle-ci à ce tour ; −1 : aucune encore
+void jeu_talk_choisir(int k);       // la prochaine note dira celle-ci
+void jeu_talk_quitter(void);        // le son n'est plus un TALK : la glisse du patch revient
 
 // CLOUD (T19)
 bool jeu_cloud_note(const son_t *s, int note, int velocite);
