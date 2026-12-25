@@ -747,6 +747,67 @@ static uint8_t sens_de_note(const voix_t *v, bool neuve)
     return ps->envers_tour ? SENS_ENVERS : SENS_ENDROIT;
 }
 
+#if AVEC_BANDE
+const voix_t *bande_meneuse(const bande_piste_t *b)
+{
+    const voix_t *derniere = NULL;
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        if (v->etat != VOIX_LIBRE && en_bande(v) && bande_de(v) == b && (!derniere || v->age > derniere->age))
+            derniere = v;
+    }
+    return derniere;
+}
+
+// Plus rien ne la fait tourner : elle est d'un coup à sa vitesse (sous le doigt,
+// arrêtée), sans rien garder d'un geste.
+static void bande_reposer(bande_piste_t *b)
+{
+    b->vitesse = b->doigt ? 0 : bande_cible(b);
+    b->passe = b->passe_voulu;
+    b->manque = b->a_venir = 0;
+    b->reste = b->etale = 0;
+}
+
+// Une voix (re)prend sa source, ou la bande de sa piste s'allume ou s'éteint : elle
+// la lit, ou ne la lit plus. « debut » : sa note commence, et part du bout d'où va la
+// bande ; sinon elle continue où elle est, déjà lancée. « defilait » : elle la lisait
+// déjà. (Une voix à l'envers, synthe_envers, le reste jusqu'à sa note suivante.)
+static void bande_prendre(voix_t *v, bool debut, bool defilait)
+{
+    bande_piste_t *b = bande_de(v);
+    const piste_synthe_t *son = son_de(v->piste);
+    const int lecture = lecture_de(son);
+    if (v->zone && v->zone != ZONE_FINIE)
+    {
+        if (!b->marche || lecture != LECTURE_TRAIT)
+        {
+            if (v->sens == SENS_BANDE)
+                v->sens = lecture == LECTURE_TABLE ? SENS_TABLE : SENS_ENDROIT;
+        }
+        else if (debut || (v->sens != SENS_BANDE && v->sens != SENS_ENVERS))
+        {
+            v->sens = SENS_ENDROIT;         // pas encore de celles qui la lisent
+            if (!defilait && !bande_meneuse(b))
+                bande_reposer(b);
+            bande_voix_t *t = bande_de_voix(v);
+            memset(t, 0, sizeof(*t));
+            t->bloc = b->bloc;
+            t->neuve = true;
+            t->elan = debut && b->spin && !b->doigt ? 0 : UN_Q24;
+            const sample_zone_t *z = &son->sample.zones[v->zone - 1];
+            if (debut && bande_sienne(b) < 0)
+                v->pos = z->tete + z->boucle - 1;
+            v->sens = SENS_BANDE;
+        }
+    }
+    // Une note relâchée attendait que sa bande s'arrête : elle n'en lit plus.
+    if (v->etat == VOIX_RELACHEE && !en_bande(v))
+        v->etape_a = v->etape_f = ETAPE_RELACHE;
+}
+#endif
+
 static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
 {
     const piste_synthe_t *son = son_de(v->piste);
@@ -765,6 +826,9 @@ static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
         return;                             // elle s'éteint
     if (pourquoi == SOURCE_SUITE && avant == zone)
         return;                             // la même zone, à une autre hauteur
+#if AVEC_BANDE
+    const bool defilait = en_bande(v);
+#endif
 
     v->zone = (uint8_t)zone;
     v->pas = 0;
@@ -819,6 +883,9 @@ static void prendre_source(voix_t *v, int pourquoi, bool sonnait)
             v->ic2_d = v->ic2;
         }
     }
+#if AVEC_BANDE
+    bande_prendre(v, pourquoi == SOURCE_DEBUT || !avant, defilait);
+#endif
 }
 
 // L'étalement de l'unisson se suit tant qu'une piste peut avoir des voix stéréo.
@@ -1360,6 +1427,129 @@ int synthe_boucle_lfo(int piste, int blocs)
 }
 #endif
 
+#if AVEC_BANDE
+// La bande (TAPE). Ici, ce qu'on lui demande ; ce qui avance de bloc en bloc est au
+// rendu (bande_avancer, lire_bande), quand une voix la lit.
+
+#define BANDE_DOUX 4            // blocs : une vitesse changée d'un coup prend au moins 4 ms
+#define BANDE_FILE 102          // une bande lâchée file au moins un dixième de seconde
+#define BANDE_IMAGE 17          // une image (59,8 par seconde), en blocs
+
+static bande_piste_t *bande_de_piste(int piste)
+{
+    return &S.bande[borner(piste, 0, NB_PISTES - 1)];
+}
+
+// La vitesse à rejoindre a peut-être changé (elle était « avant ») : la bande y va, en
+// ligne droite. Sous le doigt, elle attendra qu'il lâche.
+static void bande_viser(bande_piste_t *b, int32_t avant)
+{
+    if (bande_cible(b) != avant && !b->doigt)
+        b->reste = b->spin > BANDE_DOUX ? b->spin : BANDE_DOUX;
+}
+
+void synthe_bande(int piste, const synthe_bande_t *r)
+{
+    bande_piste_t *b = bande_de_piste(piste);
+    const bool marchait = b->marche;
+    const int32_t avant = bande_cible(b);
+    b->marche = r != NULL;
+    if (r)
+    {
+        const int usure = borner(r->usure, 0, 100);
+        b->propre = borner(r->vitesse, -BANDE_VITE, BANDE_VITE);
+        b->spin = borner(r->spin, 0, BANDE_SPIN_MAX);
+        if (usure != b->usure || !marchait)
+        {
+            // Deux passe-bas d'un pôle, de 16 kHz à 1,8 ; le souffle, à −35 dB au plus.
+            const double coupure = 16000 * pow(1800.0 / 16000, usure / 100.0);
+            b->usure = (uint8_t)usure;
+            b->passe_voulu = usure ? (int32_t)(32768 * (1 - exp(-2 * M_PI * coupure / FREQ_ECH))) : BANDE_OUVERTE;
+            b->souffle = usure * 6;
+        }
+        if (marchait)
+            bande_viser(b, avant);
+    }
+    else
+    {
+        b->main = 0;
+        b->doigt = false;
+    }
+    if (marchait == b->marche)
+        return;
+    bande_reposer(b);
+    for (int i = 0; i < VOIX_MAX; i++)
+        if (S.voix[i].etat != VOIX_LIBRE && bande_de(&S.voix[i]) == b)
+            bande_prendre(&S.voix[i], false, false);
+}
+
+void synthe_bande_main(int piste, int touches)
+{
+    bande_piste_t *b = bande_de_piste(piste);
+    const int32_t avant = bande_cible(b);
+    b->main = b->marche ? (uint8_t)(touches & (BANDE_FREIN | BANDE_RENVERSE | BANDE_DEMI)) : 0;
+    bande_viser(b, avant);
+}
+
+int synthe_bande_main_lue(int piste)
+{
+    return bande_de_piste(piste)->main;
+}
+
+void synthe_bande_tirer(int piste, int32_t trames)
+{
+    bande_piste_t *b = bande_de_piste(piste);
+    if (!b->marche)
+        return;
+    if (!b->doigt)
+    {
+        // Il la prend à la vitesse qu'on entend : l'élan qui manquait aux notes passe
+        // dans la vitesse de la piste, et elles ont toutes le leur.
+        const voix_t *v = bande_meneuse(b);
+        b->vitesse = v ? (int32_t)(((int64_t)b->vitesse * bande_de_voix(v)->elan) >> 24) : 0;
+        for (int i = 0; i < VOIX_MAX; i++)
+            if (S.voix[i].etat != VOIX_LIBRE && en_bande(&S.voix[i]) && bande_de(&S.voix[i]) == b)
+                bande_de_voix(&S.voix[i])->elan = UN_Q24;
+        b->doigt = true;
+        b->manque = b->a_venir = 0;
+        b->image = BANDE_IMAGE;
+    }
+    else
+    {
+        b->image += (borner(b->depuis, BANDE_IMAGE / 2, 3 * BANDE_IMAGE) - b->image) / 4;
+    }
+    b->depuis = 0;
+    b->a_venir += (int64_t)borner(trames, -(1 << 24), 1 << 24) * 65536;
+    b->etale = b->image;
+}
+
+void synthe_bande_lacher(int piste)
+{
+    bande_piste_t *b = bande_de_piste(piste);
+    if (!b->doigt)
+        return;
+    b->doigt = false;
+    b->reste = b->spin > BANDE_FILE ? b->spin : BANDE_FILE;
+}
+
+bool synthe_bande_est(int piste)
+{
+    return bande_de_piste(piste)->marche;
+}
+
+bool synthe_bande_tenue(int piste)
+{
+    return bande_de_piste(piste)->doigt;
+}
+
+int32_t synthe_bande_vitesse(int piste)
+{
+    const bande_piste_t *b = bande_de_piste(piste);
+    const voix_t *v = bande_meneuse(b);
+    return v ? (int32_t)(((int64_t)b->vitesse * bande_de_voix(v)->elan) >> 24) : 0;
+}
+#endif
+
 // La batterie
 
 void (*synthe_attente)(void);
@@ -1505,6 +1695,10 @@ static void declencher(voix_t *v)
 static void relacher(voix_t *v)
 {
     v->etat = VOIX_RELACHEE;
+#if AVEC_BANDE
+    if (en_bande(v) && bande_de(v)->spin)
+        return;             // la bande s'arrête d'abord : lire_bande relâchera ses enveloppes
+#endif
     v->etape_a = ETAPE_RELACHE;
     v->etape_f = ETAPE_RELACHE;
 }
@@ -1973,6 +2167,14 @@ void synthe_silence(void)
 #if SAMPLES
     for (int p = 0; p < NB_PISTES; p++)
         S.pistes[p].envers_tour = 1;
+#endif
+#if AVEC_BANDE
+    for (int p = 0; p < NB_PISTES; p++)     // la main et le stylet lâchent la bande
+    {
+        S.bande[p].main = 0;
+        S.bande[p].doigt = false;
+        bande_reposer(&S.bande[p]);
+    }
 #endif
     for (int f = 0; f < NB_FUTS; f++)
         S.bat_pos[f] = S.bat_long[f];

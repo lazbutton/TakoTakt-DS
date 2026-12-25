@@ -360,6 +360,62 @@ void synthe_boucle(int blocs, int32_t (*hauteur)(int piste, int blocs));
 // La vitesse du LFO d'une piste dans une boucle de « blocs » blocs, en millièmes
 // de la sienne (1000 : la même).
 int synthe_boucle_lfo(int piste, int blocs);
+
+#if SAMPLES
+// TAPE : un sample lu d'un trait devient une bande qui défile sous une tête. Sa
+// vitesse s'ajoute à celle de la note : à 100 %, le lecteur d'un trait, à
+// l'échantillon ; négative, elle recule. Le Lab ne lui parle que par
+// labo/source/moteur/bande.h.
+//
+// La note part du bout d'où va sa vitesse : du début, ou de la fin si elle recule.
+// Sous une note tenue, la bande qui change de sens se retourne où elle est : elle
+// ralentit, s'arrête, repart de l'autre côté, sans jamais sauter à l'autre bout. Au
+// bout où la mène sa vitesse, la note finit, comme un sample sans boucle ; à l'autre
+// (tirée ou lancée à contresens), elle bute et attend. Avec une boucle, elle ne finit
+// pas : elle y tourne dans les deux sens ; tirée avant le début de la tête, elle
+// passe à la fin de la boucle, raccordée.
+//
+// SPIN : une note part à l'arrêt et atteint sa vitesse au bout de « spin » blocs, en
+// ligne droite ; relâchée, elle ralentit d'autant, et ses enveloppes ne se relâchent
+// qu'une fois la bande arrêtée. Tout changement de vitesse (SPEED, le frein, la main
+// qui lâche) prend ce temps aussi, quel que soit l'écart. À 0 : d'un coup, sans clic.
+//
+// Rien ne claque : la place ne saute jamais, et la vitesse va d'un bloc à l'autre en
+// ligne droite. synthe_envers et un nuage (synthe_grain) n'y disent rien : une piste
+// lue par grains ou en table d'ondes ne lit pas la bande.
+#define BANDE_UN 65536                  // 100 %
+#define BANDE_VITE (8 * BANDE_UN)       // au plus, d'un côté comme de l'autre, main comprise
+#define BANDE_SPIN_MAX 16384            // en blocs : 16 s
+typedef struct
+{
+    int32_t vitesse;    // sur BANDE_UN, de −BANDE_VITE à BANDE_VITE ; 0 : elle ne bouge que tirée
+    int32_t spin;       // en blocs, 0 à BANDE_SPIN_MAX
+    uint8_t usure;      // AGE, 0 à 100 : les aigus s'en vont (12 dB par octave, de 16 à 1,8 kHz), un souffle vient
+} synthe_bande_t;
+// NULL : plus de bande. Redire les mêmes réglages ne change rien. Une note qui sonne
+// devient une bande, ou cesse d'en être une, à la même trame.
+void synthe_bande(int piste, const synthe_bande_t *b);
+
+// La main sur la bande. Rien de cela n'est un réglage : synthe_silence lâche tout.
+// Les touches : le frein (elle s'arrête en « spin » ; lâché, elle repart de même),
+// à rebours, à demi-vitesse.
+enum { BANDE_FREIN = 1, BANDE_RENVERSE = 2, BANDE_DEMI = 4 };
+void synthe_bande_main(int piste, int touches);
+int synthe_bande_main_lue(int piste);
+// Le stylet : elle s'arrête sous lui, puis avance de ce qu'il demande, en trames du
+// sample (négatif : elle recule), à dire à chaque image tant qu'il est posé, 0
+// compris. C'est la bande de la dernière note qui suit, à la trame ; les autres
+// notes gardent leur intervalle avec elle.
+void synthe_bande_tirer(int piste, int32_t trames);
+// Levé : de la vitesse qu'elle a, elle revient à la sienne en « spin » (au moins un
+// dixième de seconde : une bande lancée file).
+void synthe_bande_lacher(int piste);
+bool synthe_bande_est(int piste);       // elle a une bande (synthe_bande)
+bool synthe_bande_tenue(int piste);     // le stylet la tient
+// Pour l'écran : la vitesse de la dernière note, sur BANDE_UN, SPIN compris (0 : rien
+// ne sonne).
+int32_t synthe_bande_vitesse(int piste);
+#endif
 #endif
 
 #ifdef ESSAI_HOTE
