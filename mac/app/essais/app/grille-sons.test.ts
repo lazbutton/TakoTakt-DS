@@ -23,7 +23,6 @@ const BOUTON_DE_LA_FEUILLE = 'section[data-zone="grille"] button.son';
 const choisirDans = (tranche: number): string => `section [data-tranche="${tranche}"] .choisir`;
 const tuile = (id: string): string => `${FEUILLE} [data-son="${id}"]`;
 const rayon = (r: string): string => `${FEUILLE} [data-rayon="${r}"]`;
-const variation = (n: number): string => `${FEUILLE} [data-variation="${n}"]`;
 /** Annuler et Choisir, au bas de la fiche (la barre a son propre « Annuler »). */
 const auBas = (nom: string): string =>
   `[...document.querySelectorAll('${FEUILLE} aside button')].find((b) => b.innerText.trim() === ${s(nom)})`;
@@ -93,11 +92,12 @@ describe('dans la galerie, devant un faux moteur', () => {
     await quand(`document.activeElement === ${q(CHAMP)}`);
   }
 
-  it('elle s’ouvre sur la famille du son de la piste : tous les comptes, les kits fermés, la recherche', async () => {
+  it('elle s’ouvre sur tous les sons, la famille de la piste d’abord : les comptes, les kits fermés', async () => {
     await ouvrir();
     expect(await texte(`${FEUILLE} h2`)).toBe(T.titre(MELODIE));
     expect(await texte(`${FEUILLE} header`)).toContain(T.aLaPlace('Lead chant'));
-    expect(await attribut(rayon('solos'), 'aria-pressed')).toBe('true');
+    expect(await attribut(rayon('tous'), 'aria-pressed')).toBe('true');
+    expect((await tuiles())[0]).toMatch(/^solos\//);
     expect(await texte(`${rayon('tous')} .compte`)).toBe('265');
     expect(await texte(`${rayon('solos')} .compte`)).toBe('42');
     expect(await texte(`${rayon('nappes')} .compte`)).toBe('42');
@@ -131,6 +131,8 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   it('les flèches écoutent, la recherche garde le focus, un clic aussi', async () => {
     await ouvrir();
+    // Une famille seule : la liste est assez courte pour qu'une flèche tenue en atteigne le bout.
+    await cliquer(rayon('solos'));
     const liste = await tuiles();
     // Du son de la piste, à droite puis une rangée plus bas.
     const depart = liste.indexOf('solos/lead_chant');
@@ -221,7 +223,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   it('à la batterie, des kits et rien d’autre : on les écoute, on en choisit un', async () => {
     await ouvrir(BATTERIE_T);
     expect(await texte(`${FEUILLE} h2`)).toBe(T.titre(BATTERIE));
-    expect(await attribut(rayon('kits'), 'aria-pressed')).toBe('true');
+    expect(await attribut(rayon('tous'), 'aria-pressed')).toBe('true');
     expect(await lire(`${q(rayon('nappes'))}.disabled`)).toBe(true);
     const liste = await tuiles();
     expect(liste.length).toBe(8);
@@ -253,45 +255,11 @@ describe('dans la galerie, devant un faux moteur', () => {
     await quand(`${q(tuile('solos/flute'))}.textContent.includes(${s(T.pousse)})`);
   });
 
-  it('les variations : les flèches parcourent les variations, Entrée charge celle qu’on tient, « Encore » en sème d’autres', async () => {
+  it('la fiche n’a plus de variations : « Vary » est au panneau du son', async () => {
     await ouvrir();
-    await quand(`${q(variation(1))}?.disabled === false`);
-    await cliquer(variation(1));
-    await quand(`${q(variation(1))}.getAttribute('aria-pressed') === 'true'`);
-    await g.touche('ArrowDown');
-    await quand(`${q(variation(5))}.getAttribute('aria-pressed') === 'true'`);
-    await g.touche('ArrowLeft');
-    await quand(`${q(variation(4))}.getAttribute('aria-pressed') === 'true'`);
-    expect(await nomDuSon()).toBe('Lead chant, variation 4');
-    await g.photographier(join(DOSSIER, 'varier.png'));
-    // « Encore » : huit autres, et celle qu'on entendait n'est plus sur un pad.
-    const avant = await lire<string>(`${q(variation(4))}.innerHTML`);
-    await lire(
-      `[...document.querySelectorAll('${FEUILLE} aside button')].find((b) => b.innerText.trim() === ${s(T.encore)}).click()`,
-    );
-    await quand(`${q(variation(4))}.disabled === false && ${q(variation(4))}.innerHTML !== ${s(avant)}`);
-    expect(await lire(`document.querySelectorAll('${FEUILLE} [data-variation][aria-pressed="true"]').length`)).toBe(0);
-    await g.touche('ArrowRight');
-    await quand(`${q(variation(1))}.getAttribute('aria-pressed') === 'true'`);
-    await g.touche('Enter');
-    await quand(`${q(FEUILLE)} === null`);
-    expect(await nomDuSon()).toBe('Lead chant, variation 1');
-    await cliquer(`header [aria-label=${s(CADRE.barre.annuler)}]`);
-    expect(await nomDuSon()).toBe('Lead chant');
-  });
-
-  it('un clic sur une tuile ramène les flèches aux sons ; taper aussi', async () => {
-    await ouvrir();
-    await quand(`${q(variation(1))}?.disabled === false`);
-    await cliquer(variation(2));
-    await quand(`${q(variation(2))}.getAttribute('aria-pressed') === 'true'`);
-    await g.touche('ArrowRight');
-    await quand(`${q(variation(3))}.getAttribute('aria-pressed') === 'true'`);
-    const liste = await tuiles();
-    await cliquer(tuile(liste[0] ?? ''));
-    await attendreLaTuile(liste[0] ?? '');
-    await g.touche('ArrowRight');
-    await attendreLaTuile(liste[1] ?? '');
+    await cliquer(tuile('solos/banjo'));
+    await attendreLaTuile('solos/banjo');
+    expect(await lire(`document.querySelectorAll('${FEUILLE} [data-variation]').length`)).toBe(0);
   });
 
   it.each([

@@ -1,6 +1,6 @@
 # La feuille des sons, en grand
 
-`grille/SonsComplet` : ce qu'ouvrent « Changer » et « Varier » de la zone du son, et « Croiser » du son en grand (`lieux.ouvrir('sons-complet')`). Les familles et les caractères, les tuiles, la carte des sons, Varier et Croiser sur le même écran. Elle prend toute la place sous la barre, qui reste entière : la boucle se lance et s'arrête d'ici. La petite feuille est `feuilles/sons/`.
+`grille/SonsComplet`, **qui n'est qu'à Expert** (`export const expert = true`, S221) : la fenêtre la referme quand on quitte Expert. Elle s'ouvre par « The map », dans la petite feuille, et par « Varier » et « Croiser » du son en grand (`lieux.ouvrir('sons-complet', 'varier')`). Les familles et les caractères, les tuiles, la carte des sons, Varier et Croiser sur le même écran. Elle prend toute la place sous la barre, qui reste entière : la boucle se lance et s'arrête d'ici. La petite feuille, la seule hors Expert, est `feuilles/sons/`.
 
 - **Écouter n'écrit rien** dans le projet. **Fermer** et Échap rendent le son d'avant. **Choisir** (ou Entrée, ou deux clics sur la carte, un pad ou une tuile) charge ce qu'on écoute : une seule annulation.
 - **Varier, Croiser et « Garder dans mes sons »** sont ceux de la Sonothèque : mêmes coins, même graine, même écart, mêmes parts gardées (celles que l'écran Sonothèque a réglées), même « Mes sons ».
@@ -17,7 +17,7 @@
 ## Ce qui est importé, ce qui est recopié
 
 - Importés : `ChoixDeSon`, les familles, les tuiles et le dessin des formes de `feuilles/sons/` (la colonne et la grille sont resserrées par des règles `:global` de `Feuille.svelte`) ; `sonotheque` et la logique de la carte d'`ecrans/sonotheque/`.
-- Recopiés : les puces de caractère et le champ de recherche (petite feuille), les pads de variation (`feuilles/sons/Fiche.svelte`), les gestes du point et des réglettes (`ecrans/sonotheque/Croiser.svelte`, `Reglette.svelte`), la place des noms (`etiquettes()`), avec un cadre à soi.
+- Recopiés : les puces de caractère et le champ de recherche (petite feuille), les pads de variation, les gestes du point et des réglettes (`ecrans/sonotheque/Croiser.svelte`, `Reglette.svelte`), la place des noms (`etiquettes()`), avec un cadre à soi.
 - Une différence avec la Sonothèque : aux flèches, le point de Croiser s'arrondit au millième (`auMillieme`), pour que les coins rendent exactement leur son.
 
 ## Contre la planche

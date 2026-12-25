@@ -17,8 +17,16 @@ import { avancer, comptesDe, listeDe, rayonDuSon, type Rayon } from './choix';
 /** Les tuiles et les pads de variation par rangée : les flèches haut et bas en sautent autant. */
 export const COLONNES = 4;
 
-/** Ce que les flèches parcourent : la grille des sons, ou les huit variations. */
+/** Ce que les flèches parcourent : la grille des sons, ou les huit variations (la feuille en grand). */
 export type Cible = 'sons' | 'variations';
+
+/** Ce qu'une feuille change à ce qu'elle parcourt ; sans rien, tous les sons et le rayon du son de la piste. */
+export interface Reglage {
+  /** Les sons parmi lesquels elle filtre, dans l'ordre où elle les montre. */
+  readonly source?: () => readonly Entree[];
+  /** Le rayon où elle s'ouvre. */
+  readonly rayon?: Rayon;
+}
 
 export class ChoixDeSon {
   rayon = $state<Rayon>('tous');
@@ -31,11 +39,18 @@ export class ChoixDeSon {
   private enRoute = $state<string | null>(null);
   private fini = false;
 
+  constructor(private readonly reglage: Reglage = {}) {}
+
+  /** La ligne dernièrement demandée, sinon celle qu'on entend : ce que les flèches tiennent. */
+  get demandee(): string | null {
+    return this.curseur ?? this.ecoutee?.son.id ?? null;
+  }
+
   /** Une piste qui est un kit ne prend que des kits. */
   readonly kits = $derived(atelier.kit);
   readonly comptes = $derived(comptesDe(sonotheque.entrees));
-  readonly liste = $derived(
-    listeDe(sonotheque.entrees, {
+  readonly liste = $derived.by(() =>
+    listeDe(this.reglage.source?.() ?? sonotheque.entrees, {
       rayon: this.rayon,
       caracteres: this.caracteres,
       recherche: this.recherche,
@@ -55,7 +70,7 @@ export class ChoixDeSon {
   /** À l'ouverture, et quand la piste change sous la feuille. « pour » : ce que dit `lieux.ouvrir`. */
   commencer(pour: unknown): void {
     const courante = this.courante;
-    this.rayon = rayonDuSon(courante, this.kits);
+    this.rayon = this.reglage.rayon ?? rayonDuSon(courante, this.kits);
     this.caracteres = [];
     this.recherche = '';
     this.curseur = null;

@@ -1,6 +1,10 @@
+<script lang="ts" module>
+  export const expert = true;
+</script>
+
 <script lang="ts">
-  // La feuille des sons en grand (grille/SonsComplet.png, sons_complet() des maquettes) : ce qu'ouvrent « Changer »,
-  // le dé et « Croiser » en mode complet. Les familles et les caractères, les tuiles, la carte des sons, Varier et
+  // La feuille des sons en grand (grille/SonsComplet.png, sons_complet() des maquettes) : en Expert seulement, par
+  // « The map » de la petite feuille, et par « Vary » à huit et « Cross » du son en grand. Les familles et les caractères, les tuiles, la carte des sons, Varier et
   // Croiser sur le même écran. Elle prend toute la place sous la barre, qui reste entière : la boucle se lance et
   // s'arrête d'ici. Les gestes (écouter sans charger, choisir, annuler) sont ceux de la petite feuille (ChoixDeSon),
   // Varier, Croiser et « Garder » ceux de la Sonothèque. Le mode d'emploi : LISEZMOI.md.
