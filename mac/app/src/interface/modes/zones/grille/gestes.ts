@@ -124,6 +124,8 @@ export const ceuxQuiPortent = (g: GrilleDePiste): readonly number[] =>
 export const vider = (avant: Motif): Motif => avant.map(() => PAS_VIDE);
 export const estVide = (g: GrilleDePiste): boolean =>
   g.pas.every((p) => !g.actif(p) && Object.keys(p.verrous).length === 0);
+/** Aucune note ne joue : des verrous seuls, ou ce qui dort après la fin du motif, n'en font pas une. */
+export const sansNote = (g: GrilleDePiste): boolean => g.pas.every((p, i) => pasDe(i) >= g.longueur || !g.actif(p));
 
 /** Le motif dure « longueur » pas : ceux qu'il gagne redisent ce qu'on y entendait déjà, puisqu'il se répétait. Rien
  * ne change à l'oreille tant qu'on n'y écrit pas. */

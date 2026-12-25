@@ -1,7 +1,7 @@
 // TakoTakt Atelier : les sons de la DS dans la sonothèque, et leur version poussée (S30).
 //
 //   son_de_la_ds(rang)     un son d'usine : ce que l'import en fait, sa fiche (famille, caractères, note), ses huit
-//                          macros, ramené à l'intensité de la sonothèque. Aux macros près, au repos, c'est l'import.
+//                          molettes (huit.h), ramené à l'intensité de la sonothèque. Les molettes au repos, c'est l'import.
 //   pousser(son)           le même, plus riche : les règles de sa famille. Chaque ingrédient a une pleine dose, écrite
 //                          dans la règle ; ce qu'il en reste se cherche à la mesure, pour que la hauteur, le niveau et
 //                          l'enveloppe restent ceux du son de départ.
@@ -22,7 +22,7 @@ namespace atelier::outils {
 inline constexpr double VISEE_HAUTEUR_C = 2, VISEE_NIVEAU_DB = 0.5, VISEE_ENVELOPPE_DB = 1, VISEE_INTENSITE_LU = 1;
 
 int nombre_de_sons_ds();
-// « mesure » faux : sans chercher son niveau (aucun rendu).
+// « mesure » faux : sans chercher son niveau, ni ce qui le garde quand on tourne une molette (aucun rendu).
 Son son_de_la_ds(int rang, bool mesure = true);
 // Leur identifiant : « nappes/choeur », « nappes/choeur_pousse ».
 std::string identifiant(const Son& s);

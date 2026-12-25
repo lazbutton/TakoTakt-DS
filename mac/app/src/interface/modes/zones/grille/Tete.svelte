@@ -1,13 +1,16 @@
 <script lang="ts">
-  // L'en-tête de la grille (tete2() des maquettes) : la piste, son son, puis Idées, Doubler et vider.
+  // L'en-tête de la grille (tete2() des maquettes) : la piste, son son, puis Idées, Doubler et vider. Sur un motif sans
+  // note, la place libre au milieu porte l'invite.
   import { Bouton, Icone, type NomIcone } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
+  import { modes } from '../../../etat/modes.svelte';
   import { nomDuSon } from '../../../etat/vues';
   import type { Genre } from './lois/grille';
   import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { COMPOSER } from '../../../textes/composer';
   import { ecriture } from './ecriture.svelte';
+  import Invite from './Invite.svelte';
 
   const T = COMPO_GRILLE;
   /** L'icône de chaque sorte de piste. */
@@ -19,6 +22,11 @@
     batterie: 'grille',
   };
 
+  const serre = $derived(modes.taille.grille[0] < 900);
+  /** La place que l'invite demande : le nom et le son se raccourcissent avant elle. */
+  const place = $derived(ecriture.sansNote ? (serre ? 340 : 412) : 0);
+  // Dans la plus petite fenêtre, l'invite prend leurs mots aux deux boutons.
+  const sansMots = $derived(serre && ecriture.sansNote);
   const son = $derived(nomDuSon(atelier.projet, atelier.piste));
   const doubler = $derived.by((): string => {
     const d = ecriture.doublage;
@@ -35,20 +43,30 @@
   <button type="button" class="son" aria-label={T.son(son)} title={T.son(son)} onclick={() => lieux.ouvrir('sons')}>
     <span>{son}</span><Icone nom="bas" taille={11} />
   </button>
-  <span class="ressort"></span>
+  <div class="place" style:min-width="{place}px">
+    {#if ecriture.sansNote}<Invite />{/if}
+  </div>
   <div class="outils">
-    <Bouton icone="de" hauteur={30} corps={12} title={COMPOSER.ideesDit} onclick={() => ecriture.proposer()}>
-      {COMPOSER.idees}
+    <Bouton
+      icone="de"
+      hauteur={30}
+      corps={12}
+      etiquette={COMPOSER.idees}
+      title={COMPOSER.ideesDit}
+      onclick={() => ecriture.proposer()}
+    >
+      {#if !sansMots}{COMPOSER.idees}{/if}
     </Bouton>
     <Bouton
       icone="copier"
       hauteur={30}
       corps={12}
+      etiquette={COMPOSER.doubler}
       title={doubler}
       disabled={ecriture.doublage === null}
       onclick={() => ecriture.doubler()}
     >
-      {COMPOSER.doubler}
+      {#if !sansMots}{COMPOSER.doubler}{/if}
     </Bouton>
     <Bouton
       icone="corbeille"
@@ -114,8 +132,12 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .ressort {
-    flex: 1;
+  .place {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
   }
   .outils {
     display: flex;

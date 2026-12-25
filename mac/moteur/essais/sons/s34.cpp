@@ -1,7 +1,7 @@
 // TakoTakt Atelier : les sons neufs des percussions, des bruitages, des textures, et les kits (S34).
 //
 // L'essai courant relit leurs fichiers et vérifie leur compte et leur forme. Le banc les rend et dit de chacun ce
-// que personne n'a encore écouté : ce que fait chaque macro d'un bout à l'autre de sa course, ce qu'il perd en mono,
+// que personne n'a encore écouté : ce que fait chaque molette d'un bout à l'autre de sa course, ce qu'il perd en mono,
 // le son dont il est le plus près, sa hauteur s'il est accordé, sa vie sur une note de dix secondes, son coût.
 //
 //   atelier-essais --banc s34                     tout
@@ -30,9 +30,11 @@
 #include "outils/son.h"
 #include "outils/sons.h"
 #include "registre_gen.h"
+#include "sons/molettes.h"
 
 using namespace atelier;
 using namespace atelier::outils;
+using essais::reste_db;
 
 namespace {
 
@@ -137,16 +139,6 @@ double distance(const Image& a, const Image& b, double* pointe = nullptr) {
     return combien > 0 ? somme / combien : 0;
 }
 
-// Ce qui reste d'un son moins un autre, sous le niveau du premier.
-double nul(const Stereo& a, const Stereo& b) {
-    double reste = 0, tout = 0;
-    for (std::size_t i = 0; i < a.g.size(); i++) {
-        reste += (a.g[i] - b.g[i]) * (a.g[i] - b.g[i]) + (a.d[i] - b.d[i]) * (a.d[i] - b.d[i]);
-        tout += a.g[i] * a.g[i] + a.d[i] * a.d[i];
-    }
-    return reste > 0 ? db(reste / tout) : -400;
-}
-
 Stereo en_mono(const Stereo& s) {
     Stereo m = s;
     for (std::size_t i = 0; i < s.g.size(); i++) m.g[i] = m.d[i] = 0.5 * (s.g[i] + s.d[i]);
@@ -226,21 +218,13 @@ Vie vie_de(const Stereo& s) {
     return v;
 }
 
-struct EffetMacro {
-    double ecart = 0;           // dB, l'image de la phrase contre celle du repos
-    double pointe = 0;          // dB, le même là où il est le plus fort
-    double intensite = 0;       // LU
-    double largeur = 0;         // points
-    double duree = 0;           // fois celle du repos
-};
 struct Releve34 {
     MesuresSon m;
-    std::vector<std::array<EffetMacro, 2>> macros;      // à 0, à 100 %
+    essais::HuitJugees huit;
     double mono = 0;            // LU perdues, les deux côtés réunis
     double hauteur = 1e9;       // cents, autour de sa note
     Vie vie;
     double cout = 0;            // part d'un cœur, sur la phrase
-    double au_repos = -400;     // dB : ce que ses macros changent au repos, sous le son
     Image phrase_;
     std::array<double, FUTS> niveau{}, duree{};     // un kit, fût par fût : LUFS frappé chaque demi-seconde, ms
 };
@@ -269,28 +253,8 @@ Releve34 relever(const SonLu& lu) {
     static const double vide = banc::calcul_s([] { jouer(Son{}, {{}, 8}); }) / 8;
     r.cout = std::max(0.0, banc::calcul_s([&] { repos = jouer(s, ph); }) / ph.duree - vide);
     r.phrase_ = image_de(repos);
-    Son sans = s;
-    sans.macros.clear();
-    std::erase_if(sans.fils, [](const FilSon& f) { return (f.source >= reg::source::macro1 && f.source <= reg::source::macro8) || (valeur_de(f.reglages, id::fil_via) >= 1 && valeur_de(f.reglages, id::fil_via) <= 8); });
-    r.au_repos = nul(repos, jouer(sans, ph));
+    r.huit = essais::juger_les_huit(s);
     r.mono = intensite_de(en_mono(repos)) - intensite_de(repos);
-    const Partition une = s.kit() ? ph : une_note(s.note, 100, 1, 2);
-    const double duree = duree_de(s.kit() ? repos : jouer(s, une));
-    for (std::size_t k = 0; k < s.macros.size(); k++) {
-        std::array<EffetMacro, 2> e;
-        for (int bout = 0; bout < 2; bout++) {
-            if (valeur_de(s.macros[k].reglages, id::macro_valeur) == 100.0 * bout) continue;
-            Son t = s;
-            poser(t.macros[k].reglages, id::macro_valeur, 100.0 * bout);
-            const Stereo x = jouer(t, ph);
-            EffetMacro& f = e[static_cast<std::size_t>(bout)];
-            f.ecart = distance(r.phrase_, image_de(x), &f.pointe);
-            f.intensite = intensite_de(x) - r.m.intensite;
-            f.largeur = largeur_de(x) - r.m.largeur;
-            f.duree = duree_de(s.kit() ? x : jouer(t, une)) / duree;
-        }
-        r.macros.push_back(e);
-    }
     const auto accorde = ACCORDES.find(lu.id);
     if (accorde != ACCORDES.end()) {
         const Stereo x = jouer(s, une_note(s.note, 100, 1.5, 0));
@@ -328,7 +292,7 @@ bool demande(const SonLu& s) {
 }  // namespace
 
 // Ce que la fiche demande : le compte de chaque famille, des noms à eux, huit fûts par kit et deux charleys qui
-// s'étouffent. Le reste (la forme d'un fichier, ses macros, l'index) est dans sons.cpp, pour tous les sons.
+// s'étouffent. Le reste (la forme d'un fichier, ses molettes, l'index) est dans sons.cpp et molettes.cpp, pour tous les sons.
 // Un son que l'utilisateur jette après l'avoir écouté : baisser son compte ici.
 ESSAI(s34_le_compte_y_est) {
     std::map<std::string, int> compte;
@@ -406,7 +370,7 @@ ESSAI(s34_niveler_un_kit_qui_a_des_sons_de_la_ds) {
     const double gain = std::pow(10, (avant[0] - apres[0]) / 20);
     for (std::vector<double>* cote : {&b.g, &b.d})
         for (double& x : *cote) x *= gain;
-    const double reste = nul(a, b);
+    const double reste = reste_db(a, b);
     std::printf("    un fût de la DS nivelé : %+.2f LU, à %.0f dB du son de la console\n", apres[0] - avant[0], reste);
     VERIFIER(reste < -60);
     VERIFIER(valeur_de(kit.futs[0], id::fut_couleur_saturation) == 60 && valeur_de(kit.futs[0], id::fut_couleur_aigus) == -6);
@@ -442,7 +406,7 @@ ESSAI(s34_un_kit_dure_ce_que_durent_ses_futs) {
     VERIFIER(mesurer(kit).duree > 2.5 * court);
 }
 
-BANC(s34_chaque_son_et_ses_macros) {
+BANC(s34_chaque_son_et_ses_molettes) {
     std::vector<std::size_t> rangs;
     for (std::size_t i = 0; i < tous().size(); i++)
         if (est_a_nous(tous()[i]) && demande(tous()[i])) rangs.push_back(i);
@@ -455,14 +419,13 @@ BANC(s34_chaque_son_et_ses_macros) {
         auto& x = *static_cast<Travail*>(moi);
         x.r[static_cast<std::size_t>(i)] = relever(tous()[x.rangs[static_cast<std::size_t>(i)]]);
     }, &t);
-    int muettes = 0, fortes = 0;
+    int defauts = 0;
     for (std::size_t i = 0; i < rangs.size(); i++) {
         const SonLu& s = tous()[rangs[i]];
         const Releve34& r = t.r[i];
         std::printf("\n    %s « %s » : attaque %.0f ms, durée %.0f ms, brillance %.0f Hz, largeur %.1f %%, %.2f LUFS, crête %.1f dB ; continu %.0f dB ; coût %.1f %%\n", s.id.c_str(),
                     s.son.description.c_str(), r.m.attaque, r.m.duree, r.m.brillance, r.m.largeur, r.m.intensite, r.m.crete, r.m.continu, 100 * r.cout);
-        std::printf("      en mono : %+.1f LU ; macros au repos : %.0f dB", r.mono, r.au_repos);
-        VERIFIER(r.au_repos < -100);
+        std::printf("      en mono : %+.1f LU", r.mono);
         if (r.hauteur < 1e8) std::printf(" ; hauteur : %+.1f c", r.hauteur);
         if (s.son.famille == "textures")
             std::printf(" ; dix secondes : pleine en %.2f s, volume ±%.1f dB, couleur ±%.2f oct., renouveau %.1f dB, queue %.2f s", r.vie.plein_s, r.vie.volume_db, r.vie.couleur_oct, r.vie.renouveau_db,
@@ -487,18 +450,8 @@ BANC(s34_chaque_son_et_ses_macros) {
         }
         if (!qui.empty()) std::printf("\n      le plus proche : %s à %.1f dB ; sur la carte : %s à %.3f", qui.c_str(), pres, qui_carte.c_str(), carte);
         std::printf("\n");
-        for (std::size_t k = 0; k < r.macros.size(); k++) {
-            const auto& [bas, haut] = r.macros[k];
-            const bool muette = std::max(bas.ecart, haut.ecart) < 1 && std::max(bas.pointe, haut.pointe) < 6;
-            const bool forte = std::max(std::fabs(bas.intensite), std::fabs(haut.intensite)) > 3;
-            muettes += muette ? 1 : 0;
-            fortes += forte ? 1 : 0;
-            std::printf("      %-13s", s.son.macros[k].nom.c_str());
-            if (valeur_de(s.son.macros[k].reglages, id::macro_valeur) > 0) std::printf("  à 0 : %4.1f dB (%.0f) %+5.1f LU %+6.1f pt ×%.2f", bas.ecart, bas.pointe, bas.intensite, bas.largeur, bas.duree);
-            std::printf("  à 100 : %4.1f dB (%.0f) %+5.1f LU %+6.1f pt ×%.2f%s%s\n", haut.ecart, haut.pointe, haut.intensite, haut.largeur, haut.duree, muette ? "   NE FAIT RIEN" : "", forte ? "   SORT DE ±3 LU" : "");
-        }
+        defauts += essais::dire_les_huit(s.son, r.huit);
     }
-    std::printf("\n    %zu sons ; %d macros sans effet, %d qui sortent de ±3 LU\n", rangs.size(), muettes, fortes);
-    VERIFIER(muettes == 0);
-    VERIFIER(fortes == 0);
+    std::printf("\n    %zu sons ; %d défauts de leurs molettes\n", rangs.size(), defauts);
+    VERIFIER(defauts == 0);
 }

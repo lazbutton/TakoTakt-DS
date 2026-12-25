@@ -73,9 +73,9 @@ export function ceQueMene(fils: readonly (Fil | null)[], macro: number): string[
 }
 
 const NOMBRE = (v: number): string =>
-  Math.abs(v).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(v) < 10 ? 1 : 0 });
+  Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) < 10 ? 1 : 0 });
 
-/** De combien un fil pousse son réglage : « +38 % », « ±34 c », « +7 dt ». */
+/** De combien un fil pousse son réglage : « +38 % », « ±34 c », « +2.5 st ». */
 export function combien(fil: Fil): string {
   const x = lireFil(fil.reglages);
   const quantite = valeurParmi(fil.reglages, reglage('fil.quantite'));
