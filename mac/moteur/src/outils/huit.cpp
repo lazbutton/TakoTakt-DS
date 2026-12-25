@@ -400,6 +400,15 @@ bool la_longueur(const Vu&, Son& s, std::size_t k) {
     return true;
 }
 
+// Pour l'outil seul : une boucle, une relâche de quelques millisecondes ne s'allongent pas. La pièce du son dure alors
+// avec lui, de ×0,25 à ×4 elle aussi.
+bool la_longueur_et_la_piece(const Vu& v, Son& s, std::size_t k) {
+    const int e = effet_pose(s, mod::reverbe);
+    if (e < 0 || de_l_effet(s, e, id::reverbe_melange) <= 0 || !la_longueur(v, s, k)) return false;
+    Pose(s, k, AU_MILIEU).vers(id::reverbe_duree, 48.6, e);
+    return true;
+}
+
 // Width : la Largeur posée ; sinon celle de la tranche, si le son a deux côtés ; sinon une Largeur de plus.
 bool la_largeur(const Vu& v, Son& s, std::size_t k) {
     const int e = effet_pose(s, mod::largeur);
@@ -560,7 +569,7 @@ const std::vector<Chemin>& chemins(bool kit, std::size_t k) {
                                                       {la_saturation, la_distorsion, celle_du_filtre, une_saturation_de_plus},
                                                       {le_bruit, le_bruit_a_fond},
                                                       {le_vibrato_pose, le_vibrato, un_vibrato_de_plus, un_tremolo_de_plus},
-                                                      {la_longueur},
+                                                      {la_longueur, la_longueur_et_la_piece},
                                                       {la_largeur, celle_de_la_tranche, une_largeur_de_plus, le_pano},
                                                       {la_reverbe_et_l_echo, les_envois}};
     static const std::vector<Chemin> d_un_kit[8] = {{l_accord, le_corps_du_kit},
@@ -620,6 +629,44 @@ std::vector<FilSon> rattrapages(const Son& s, std::size_t k, double vers, double
 constexpr double MARGE_CRETE = -0.3;
 // En deçà, l'écart reste : le rattraper ne s'entendrait pas.
 constexpr double A_RATTRAPER_LU = 1;
+// Plus fort, le son en garde un peu : ce que chaque molette retire du volume s'additionne quand on en tourne plusieurs.
+constexpr double PLUS_FORT_LU = 2;
+// Ce que les huit peuvent retirer ensemble, en part du volume : au-delà, le son se tairait. Il en reste au moins −12 dB
+// (le volume d'un fût va au carré).
+constexpr double BUDGET = 0.75, BUDGET_D_UN_FUT = 0.5;
+
+// Ce que cette molette retire de ce volume (celui du son, ou du fût « ou »), en part de lui, au pire de ses deux bouts.
+double retire(const Son& s, std::size_t k, std::uint16_t cible, std::size_t ou, double volume) {
+    double pire = 0;
+    for (const double vers : {0.0, 100.0}) {
+        double somme = 0;
+        for (const FilSon& f : s.fils) {
+            if (f.source != src::macro1 + k || f.cible != cible || f.cible_rang != ou) continue;
+            const double apport = 0.01 * quantite_de(f) * (vers + valeur_de(f.reglages, id::fil_decalage));
+            // Ses bornes ne valent que par rapport au volume du son.
+            somme += apport > 0 ? std::min(apport, std::max(0.0, valeur_de(f.reglages, id::fil_maximum) - volume)) : std::max(apport, std::min(0.0, valeur_de(f.reglages, id::fil_minimum) - volume));
+        }
+        pire = std::max(pire, -somme);
+    }
+    return volume > 0 ? pire / volume : 0;
+}
+// Ce que chacune des huit retire ; un kit : au fût qui y perd le plus. Et le tout, en part du budget : sous 1, il tient.
+struct Retraits {
+    std::array<double, 8> de{};
+    double tout = 0;
+};
+Retraits les_retraits(const Son& s) {
+    Retraits r;
+    const auto compter = [&](std::uint16_t cible, std::size_t ou, double volume, double budget) {
+        std::array<double, 8> de{};
+        double tout = 0;
+        for (std::size_t k = 0; k < de.size(); k++) tout += de[k] = retire(s, k, cible, ou, volume);
+        if (tout / budget >= r.tout) r = {de, tout / budget};
+    };
+    if (!s.kit()) compter(id::ampli_volume, 0, valeur_de(s.reglages, id::ampli_volume), BUDGET);
+    for (std::size_t f = 0; f < s.futs.size(); f++) compter(id::fut_couleur_volume, f, valeur_de(s.futs[f], id::fut_couleur_volume), BUDGET_D_UN_FUT);
+    return r;
+}
 
 void raccourcir(Son& s, std::size_t k, double fois) {
     for (FilSon& f : s.fils)
@@ -668,11 +715,11 @@ Bout comparer_deux_phrases(const Stereo& a, const Stereo& b) {
 constexpr double TENUE_MS = 500;
 
 // Combien de temps dure une note lâchée au bout d'une demi-seconde : jusqu'à 40 dB sous son plus fort, sans sa pièce ni
-// son écho, qui durent autant quoi qu'on fasse. Pas plus bas : on y lirait ce que laissent un résonateur, une saturation. Un kit : ses fûts, chacun frappé seul, bout à bout.
-double duree_d_une_note(const Son& s) {
+// son écho, qui durent autant quoi qu'on fasse (sauf si la molette mène sa pièce : « piece »). Pas plus bas : on y lirait ce que laissent un résonateur, une saturation. Un kit : ses fûts, chacun frappé seul, bout à bout.
+double duree_d_une_note(const Son& s, bool piece) {
     constexpr std::size_t F = 96;       // 2 ms
     Jouer direct;
-    direct.sans_espace = true;
+    direct.sans_espace = !piece;
     const auto une = [&](const Partition& p) {
         const std::vector<double> e = volumes(jouer(s, p, direct), F);
         const double fort = e.empty() ? 0 : *std::max_element(e.begin(), e.end());
@@ -761,12 +808,14 @@ Jugement equilibrer(Son& s, std::size_t k, const AuRepos& la) {
                 const Stereo x = jouer(t, ph);
                 c.lu = intensite_de(x, &c.crete) - la.lu;
                 const double trop = std::max(0.0, c.crete - MARGE_CRETE);
-                if (tour + 1 == TOURS || (std::fabs(c.lu) <= (tour == 0 ? A_RATTRAPER_LU : 0.3) && trop <= 0)) {
+                // Plus faible, il revient à sa place ; plus fort, il en garde PLUS_FORT_LU.
+                const double ecart = c.lu > 0 ? std::max(0.0, c.lu - PLUS_FORT_LU) : c.lu;
+                if (tour + 1 == TOURS || (std::fabs(ecart) <= (tour == 0 && c.lu < 0 ? A_RATTRAPER_LU : 0.3) && trop <= 0)) {
                     c = comparer_deux_phrases(la.phrase, x);
                     break;
                 }
                 // La crête d'abord, tant que l'intensité reste dans ses bornes.
-                de_db -= trop > 0 ? std::max(c.lu, std::min(trop, c.lu + VISEE_MOLETTE_LU - 0.5)) : c.lu;
+                de_db -= trop > 0 ? std::max(ecart, std::min(trop, c.lu + VISEE_MOLETTE_LU - 0.5)) : ecart;
             }
             for (FilSon& f : rattrapages(s, k, vers, de_db)) poses.push_back(std::move(f));
             j.fait = j.fait || fait_ce_que_dit(nom, c);
@@ -780,9 +829,68 @@ Jugement equilibrer(Son& s, std::size_t k, const AuRepos& la) {
     }
     return j;
 }
+namespace {
+
+// Les huit ensemble : tant qu'elles retirent trop, celle qui retire le plus prend une course plus courte, si elle s'entend
+// encore. Rien n'y suffit : tous les retraits baissent d'autant, et le juge dira celle qui sort de ses bornes.
+void tenir_le_budget(Son& s, const AuRepos& la, std::array<Jugement, 8>& j) {
+    std::array<bool, 8> au_bout{};
+    for (Retraits r = les_retraits(s); r.tout > 1; r = les_retraits(s)) {
+        std::size_t k = 8;
+        for (std::size_t i = 0; i < 8; i++)
+            if (!au_bout[i] && r.de[i] > 0 && (k == 8 || r.de[i] > r.de[k])) k = i;
+        if (k == 8) {
+            for (FilSon& f : s.fils)
+                for (std::size_t i = 0; i < 8; i++)
+                    if (est_le_rattrapage(f, i) && r.de[i] > 0) poser(f.reglages, id::fil_quantite, arrondi(quantite_de(f) / r.tout));
+            for (std::size_t i = 0; i < 8; i++)
+                if (r.de[i] > 0) j[i] = juger_la_molette(s, i, la);
+            return;
+        }
+        Son t = s;
+        raccourcir(t, k, 0.75);
+        const Jugement x = equilibrer(t, k, la);
+        if (x.fait && x.tient && les_retraits(t).tout < r.tout) s = std::move(t), j[k] = x;
+        else au_bout[k] = true;
+    }
+}
+
+// La règle, pour une molette : le premier chemin qui s'entend ; sinon le premier qui convient, et le banc le dira.
+Jugement le_chemin_qui_s_entend(const Vu& v, Son& s, std::size_t k, const AuRepos& la) {
+    std::optional<Son> choisi;
+    Jugement dit;
+    for (const Chemin chemin : chemins(s.kit(), k)) {
+        Son t = s;
+        vider_la_molette(t, k);
+        if (!chemin(v, t, k)) continue;
+        const Jugement j = equilibrer(t, k, la);
+        const bool bon = j.fait && j.tient;
+        if (!bon && choisi.has_value()) continue;
+        choisi = std::move(t);
+        dit = j;
+        if (bon) break;
+    }
+    if (choisi.has_value()) s = std::move(*choisi);
+    return dit;
+}
+
+}  // namespace
+
 void equilibrer(Son& s) {
     const AuRepos la = au_repos(s);
-    for (std::size_t k = 0; k < s.macros.size(); k++) equilibrer(s, k, la);
+    std::array<Jugement, 8> j;
+    for (std::size_t k = 0; k < s.macros.size(); k++) j[k] = equilibrer(s, k, la);
+    tenir_le_budget(s, la, j);
+}
+
+void poser_les_huit_a_l_oreille(Son& s) {
+    retirer_les_macros(s);
+    const Vu v(s);
+    const AuRepos la = au_repos(s);
+    nommer_les_huit(s);
+    std::array<Jugement, 8> j;
+    for (std::size_t k = 0; k < s.macros.size(); k++) j[k] = le_chemin_qui_s_entend(v, s, k, la);
+    tenir_le_budget(s, la, j);
 }
 
 Jugement juger_la_molette(const Son& s, std::size_t k, const AuRepos& au_repos_seul) {
@@ -790,13 +898,14 @@ Jugement juger_la_molette(const Son& s, std::size_t k, const AuRepos& au_repos_s
     Jugement j;
     const double repos = repos_de(s, k);
     if (nom == "Decay") {
-        j.duree = duree_d_une_note(s);
+        const bool piece = std::any_of(s.fils.begin(), s.fils.end(), [&](const FilSon& f) { return macro_du_fil(f) == static_cast<int>(k) && f.cible == id::reverbe_duree; });
+        j.duree = duree_d_une_note(s, piece);
         double court = j.duree, longue = j.duree;
         for (int b = 0; b < 2; b++) {
             if (repos == 100.0 * b) continue;
             Bout& bout = j.bouts[static_cast<std::size_t>(b)];
             bout.joue = true;
-            bout.duree = duree_d_une_note(tournee(s, k, 100.0 * b));
+            bout.duree = duree_d_une_note(tournee(s, k, 100.0 * b), piece);
             court = std::min(court, bout.duree);
             longue = std::max(longue, bout.duree);
         }
@@ -971,21 +1080,10 @@ Recablage recabler(Son& s) {
             continue;
         }
         restes[k] = {};
-        // La règle : le premier chemin qui s'entend ; sinon le premier qui convient, et le banc le dira.
-        std::optional<Son> choisi;
-        for (const Chemin chemin : chemins(s.kit(), k)) {
-            Son t = s;
-            vider_la_molette(t, k);
-            if (!chemin(v, t, k)) continue;
-            const Jugement j = equilibrer(t, k, la);
-            const bool bon = j.fait && j.tient;
-            if (!bon && choisi.has_value()) continue;
-            choisi = std::move(t);
-            r.molettes[k] = j;
-            if (bon) break;
-        }
-        if (choisi.has_value()) s = std::move(*choisi);
+        r.molettes[k] = le_chemin_qui_s_entend(v, s, k, la);
     }
+
+    tenir_le_budget(s, la, r.molettes);
 
     // Ce qu'une macro faisait et qu'aucune molette ne mène plus, quelle qu'en soit la course.
     for (const Ancienne& a : avant) {
