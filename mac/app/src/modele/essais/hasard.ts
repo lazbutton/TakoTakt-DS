@@ -1,7 +1,6 @@
 // Pour les essais : des tirages semés, des opérations au hasard sur un projet donné.
 import {
   deNorme,
-  MODULES,
   NOMBRES,
   PORTEES,
   REGLAGES,
@@ -17,9 +16,11 @@ import {
   ecrireCible,
   LFOS,
   lireSon,
+  MODULES_DES_EFFETS,
   pasDe,
   peutEtreALaDs,
   placeDeFil,
+  PLUGIN,
   SORTES,
   TEINTES_DE_PISTE,
   tranchePour,
@@ -56,7 +57,10 @@ export class Hasard {
   }
 }
 
-const EFFETS = MODULES.filter((m) => m.famille !== null).map((m) => m.module);
+const EFFETS = MODULES_DES_EFFETS.map((m) => m.module);
+/** Deux plugins, et trois états : assez pour qu'un même plugin revienne avec un autre, ou sans. */
+const IDS = ['54414B4F455353414947414E00000001', '00112233445566778899AABBCCDDEEFF'];
+const ETATS = ['', 'QUJD', 'WFla'];
 
 function valeur(h: Hasard, r: Reglage): number {
   if (h.chance(0.1)) return r.defaut;
@@ -92,7 +96,8 @@ export function effetAuHasard(h: Hasard): Effet {
     const r = h.un(siens);
     reglages[r.id] = deNorme(r, h.part());
   }
-  return { sorte, reglages };
+  if (sorte !== PLUGIN) return { sorte, reglages };
+  return { sorte, reglages, plugin: { id: h.un(IDS), nom: 'Essai', editeur: 'TakoTakt', etat: h.un(ETATS) } };
 }
 
 export function filAuHasard(h: Hasard, tranche: number, kit = tranche === BATTERIE): Fil {

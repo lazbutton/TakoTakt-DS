@@ -7,12 +7,14 @@ import {
   adresseValide,
   borner,
   FUTS,
+  MODULES,
   NOMBRES,
   reglage,
   reglageNomme,
   TRANCHE_MORCEAU,
   TRANCHES,
   type IdReglage,
+  type Module,
   type Reglage,
 } from '../gen/registre';
 import { futDeDepart } from './kit';
@@ -45,10 +47,24 @@ export interface Nomme {
   readonly autres?: Reglages;
 }
 
+/** Le plugin d'effet du Mac que porte un emplacement (contrats/PROJET.md, « Un plugin »). */
+export interface PluginPose {
+  /** Celui de sa classe : 32 chiffres hexadécimaux, en majuscules. Lui seul le désigne. */
+  readonly id: string;
+  /** Tels qu'il se présentait quand on l'a posé : de quoi le nommer s'il manque. */
+  readonly nom: string;
+  readonly editeur: string;
+  /** Son état, en base 64, tel que le moteur l'a rendu ; vide : tel qu'on l'a posé, on ne l'a pas encore lu. */
+  readonly etat: string;
+  readonly autres?: Reglages;
+}
+
 /** Un effet dans son emplacement. Sa sorte est le nom de son module (« saturation », « fx_filtre »). */
 export interface Effet {
   readonly sorte: string;
   readonly reglages: Reglages;
+  /** Lequel, quand sa sorte est « plugin » ; toujours là alors, jamais ailleurs. */
+  readonly plugin?: PluginPose;
   readonly autres?: Reglages;
 }
 
@@ -145,6 +161,16 @@ export const BATTERIE = 4;
 /** Les tranches qui peuvent porter une piste, d'après le contrat (adresses.json) : autant de pistes au plus. */
 export const TRANCHES_DE_PISTE: readonly number[] = TRANCHES.filter((t) => t.sorte === 'piste').map((t) => t.n);
 export const POINTS_MAX = 256;
+/** La sorte de l'effet qui porte un plugin du Mac. */
+export const PLUGIN = 'plugin';
+/** Les modules qui se posent dans un emplacement. Celui des plugins n'a pas de famille : il ne se choisit pas dans la
+ * liste des effets, mais en choisissant un plugin. */
+export const MODULES_DES_EFFETS: readonly Module[] = MODULES.filter((m) => m.famille !== null || m.module === PLUGIN);
+/** Ce que le moteur prend au plus d'un état (messages.json, « plugin_etat ») : 3 Mo, en octets. */
+export const ETAT_MAX = 3 * 1024 * 1024;
+/** Ce que pèsent au plus, ensemble et en base 64, les états d'un morceau : un fichier de plus de 8 Mo ne se rouvrirait
+ * pas (TAILLE_MAX, lire.ts), et le reste d'un projet plein tient dans un. */
+export const ETATS_MAX = 6 * 1024 * 1024;
 export const LFOS = ['lfo1', 'lfo2', 'lfo3', 'lfo4'] as const;
 export type IdLfo = (typeof LFOS)[number];
 
@@ -370,6 +396,28 @@ export function busDe(p: Projet, tranche: number): Bus | undefined {
   return noeudDe(p, cheminTranche(tranche)) as Bus | undefined;
 }
 
+// --- Les plugins --------------------------------------------------------------------------------
+
+export interface PluginDuProjet {
+  readonly tranche: number;
+  /** Son emplacement. */
+  readonly rang: number;
+  readonly plugin: PluginPose;
+}
+
+/** Les plugins posés, tranche par tranche, dans l'ordre des chaînes. */
+export const lesPlugins = (p: Projet): readonly PluginDuProjet[] =>
+  TRANCHES.flatMap(({ n }) =>
+    (busDe(p, n)?.effets ?? []).flatMap((e, rang) => (e?.plugin ? [{ tranche: n, rang, plugin: e.plugin }] : [])),
+  );
+
+/** Celui de cet emplacement ; undefined : il n'en porte pas. */
+export const pluginDe = (p: Projet, tranche: number, rang: number): PluginPose | undefined =>
+  busDe(p, tranche)?.effets[rang]?.plugin;
+
+/** Ce que pèsent les états du projet dans son fichier. */
+export const poidsDesEtats = (p: Projet): number => lesPlugins(p).reduce((n, x) => n + x.plugin.etat.length, 0);
+
 // --- Les cibles ---------------------------------------------------------------------------------
 
 /** Ce que vise un fil ou un verrou, dans la même piste : un identifiant et un rang (l'emplacement, le fût, la macro). */
@@ -418,11 +466,12 @@ export function dessinDe(son: Son, lfo: IdLfo): readonly PointDessin[] {
   return (son.dessins[lfo] ?? []) as unknown as readonly PointDessin[];
 }
 
-// --- Le .sds ------------------------------------------------------------------------------------
+// --- Les octets (le .sds, l'état d'un plugin) ----------------------------------------------------
 
 export function versBase64(o: Uint8Array): string {
+  // Par morceaux : l'état d'un plugin peut faire des mégaoctets.
   let s = '';
-  for (const x of o) s += String.fromCharCode(x);
+  for (let i = 0; i < o.length; i += 0x8000) s += String.fromCharCode(...o.subarray(i, i + 0x8000));
   return btoa(s);
 }
 

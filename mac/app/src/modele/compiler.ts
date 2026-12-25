@@ -23,9 +23,11 @@ import {
   cheminTranche,
   deBase64,
   dessinDe,
+  ETAT_MAX,
   estUnKit,
   LFOS,
   lieuDe,
+  MODULES_DES_EFFETS,
   NOMME_VIDE,
   pisteVide,
   PROJET_NU,
@@ -49,7 +51,7 @@ type Messages = MessageVersMoteur[];
 
 const CODES_SOURCES = new Map<string, number>(SOURCES.map((s) => [s.id, s.n]));
 const CODES_EFFETS = new Map<string, number>(
-  MODULES.filter((m) => m.famille !== null).map((m) => [m.module, m.instances[0]?.code ?? 0]),
+  MODULES_DES_EFFETS.map((m) => [m.module, m.instances[0]?.code ?? 0]),
 );
 const REGLAGES_FIL: readonly Reglage[] = (MODULES.find((m) => m.module === 'fil')?.reglages ?? []).flatMap(
   (id) => reglageNomme(`fil.${id}`) ?? [],
@@ -124,14 +126,33 @@ function ecartFils(
   });
 }
 
+/** D'un effet à l'autre, faut-il le reposer ? Un autre plugin est un autre effet ; le même remis tel qu'on le pose aussi :
+ * le moteur ne sait pas rendre son état de départ à un plugin qui en a reçu un. */
+function seRepose(avant: Effet | null, effet: Effet | null): boolean {
+  const [a, b] = [avant?.plugin, effet?.plugin];
+  return codeEffet(avant) !== codeEffet(effet) || a?.id !== b?.id || (b?.etat === '' && a?.etat !== '');
+}
+
+/** Quel plugin, et son état ; celui-ci seul quand le plugin est déjà là. Trop lourd pour le moteur, un état (qu'un fichier
+ * peut porter) reste au projet. */
+function direLePlugin(m: Messages, tranche: number, emplacement: number, neuf: boolean, avant: Effet | null, e: Effet) {
+  if (e.plugin === undefined) return;
+  const { id, etat } = e.plugin;
+  if (neuf) m.push({ type: 'plugin', tranche, emplacement, id });
+  if (etat === '' || (!neuf && etat === avant?.plugin?.etat)) return;
+  const octets = deBase64(etat);
+  if (octets.length <= ETAT_MAX) m.push({ type: 'plugin_etat', tranche, emplacement, etat: octets });
+}
+
 function ecartEffets(m: Messages, v: Valeur[], a: Bus, b: Bus, tranche: number, entier: boolean): void {
   b.effets.forEach((effet, rang) => {
     const avant = a.effets[rang] ?? null;
     if (effet === avant) return;
     const code = codeEffet(effet);
-    const change = code !== codeEffet(avant);
+    const change = seRepose(avant, effet);
     if (change) m.push({ type: 'effet', tranche, emplacement: rang, sorte: code });
     if (code === 0 || effet === null) return;
+    direLePlugin(m, tranche, rang, change, avant, effet);
     v.push(...ecarts(change ? VIDE : (avant?.reglages ?? VIDE), effet.reglages, 'effet', tranche, rang, effet.sorte));
     // Allumé ou éteint se redit toujours : c'est un réglage de l'emplacement, pas de l'effet.
     const actif = reglageNomme('emplacement.actif');
@@ -298,6 +319,9 @@ export function compilerOperation(
 ): { readonly projet: Projet; readonly inverse: Operation; readonly messages: Messages } {
   const { projet, inverse } = appliquer(p, o);
   if (projet === p) return { projet, inverse, messages: [] };
+  // L'état vient du plugin lui-même : le lui redire le lui ferait reprendre pendant qu'on le tourne. L'annulation, elle, le
+  // lui rend (« remettre »).
+  if (o.op === 'garder_etat') return { projet, inverse, messages: [] };
   if (o.op === 'ensemble' && deplace(o)) {
     const messages: Messages = [];
     let q = p;

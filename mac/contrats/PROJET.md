@@ -107,7 +107,9 @@ Un emplacement, sur toute tranche, peut porter un plugin d'effet VST3 du Mac (S2
 ```
 
 - **Son identifiant** est celui de sa classe VST3, le même sur tous les Mac et d'une version à l'autre du plugin. C'est lui seul qui le désigne : ni son nom, ni le chemin de son paquet, qui changent (le chemin ne s'écrit d'ailleurs jamais : il dirait la machine).
-- **Son état** ne se lit pas : ce sont les octets d'un fichier `.vstpreset`, le format de Steinberg, que tout autre hôte VST3 sait ouvrir. L'app les garde et les rend, à l'octet près. 3 Mo au plus ; la plupart en font bien moins de cent mille.
+- **Son état** ne se lit pas : ce sont les octets d'un fichier `.vstpreset`, le format de Steinberg, que tout autre hôte VST3 sait ouvrir. L'app les garde et les rend, à l'octet près. 3 Mo au plus chacun, et 6 Mo en base 64 pour tous ceux d'un morceau (`ETATS_MAX`, `app/src/modele/projet.ts`) : au-delà de 8 Mo, un fichier ne se rouvre pas. L'app refuse ce qui dépasserait, et garde le dernier état qui tenait.
+- **Dire lequel est obligatoire** : `"sorte": "plugin"` sans un `id` valable, ou un état qui n'est pas en base 64, fait refuser le fichier, comme un `.sds` abîmé.
+- **Un son** (`SON.md`) en porte un de la même façon, dans ses `effets`.
 - **Un plugin qui manque** (un autre Mac, un plugin retiré) ne perd rien : l'identité et l'état restent au fichier, réécrits tels quels, et le son passe sans lui.
 - **Ses réglages à lui** sont dans son état, pas au registre : aucun fil, aucun verrou, aucune macro ne les vise. `plugin.melange` et `emplacement.actif`, qui sont à l'emplacement, se mènent et se verrouillent comme ceux des autres effets.
 

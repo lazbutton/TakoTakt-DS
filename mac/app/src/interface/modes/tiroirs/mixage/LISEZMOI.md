@@ -29,6 +29,12 @@ Ses textes : `textes/simple-bande.ts` (S214), `textes/compo-mixage.ts`, `textes/
 - **La bande** : le motif, le spectre et la courbe des égaliseurs, puis la chaîne et les molettes à gauche, le fader à droite. Sous 178 de large (une fenêtre étroite et haute, 1180 × 1100 par exemple), elle prend la forme du tiroir.
 - **Le spectre** ne se montre que si 70 points de haut lui restent : 150 à 2560 × 1440 avec deux effets, 89 à 2560 × 1300, jamais à 1920 de large, où les molettes s'empilent. Le moteur ne le calcule que ce temps-là (`regarder`).
 
+## Les plugins dans la chaîne (S223)
+
+En tête de ce que propose le « + », « Your plugins… » ouvre `ListeDePlugins.svelte` : ceux du Mac, par éditeur, avec une recherche où reste le curseur (↑ ↓ vont de l'un à l'autre, Entrée pose). Un menu de deux cents lignes aurait enterré les effets de l'app : la liste est une marche plus loin. L'ouvrir demande la liste au moteur ; la toute première fois il fait se présenter chaque plugin, et le bas de la liste dit où il en est.
+
+Un plugin posé est une pastille comme une autre, avec « Open » en tête de son menu ; son voyant est éteint tant qu'on ne l'entend pas (`data-plugin` dit où il en est). `EtatDePlugin.svelte` (« Open », et une phrase) sert à la rangée d'« Essentials » et à la page Effets. La page Effets a la même liste.
+
 ## Les volets des retours et du général
 
 Leurs tranches n'ont la place que d'une chaîne et d'un fader ; ce qui se réglait et se lisait à Mixer est dans un volet que **leur nom** ouvre et ferme. Il s'ouvre à gauche de sa tranche, par-dessus ses voisines, le même dans le tiroir et dans la bande, sans jamais sortir du mixage. Au repos, un petit signe dans la marge du nom dit qu'il s'ouvre : rien d'autre ne change.

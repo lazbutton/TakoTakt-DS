@@ -132,6 +132,14 @@ describe('le moteur', { timeout: 60_000 }, () => {
     }
   });
 
+  it('qui se tait parce qu’un plugin se charge a plus de temps, mais pas toujours', async () => {
+    const s = monter('charge', { muet: 3, tue: 10, tuePlugin: 40, relances: [] });
+    s.moteur.lancer();
+    await s.quand(() => s.moteur.etat.etat === 'absent');
+    expect(genres(s)).toEqual(['pret', 'muet', 'absent']);
+    expect(s.moteur.etat).toMatchObject({ raison: 'muet', detail: expect.stringContaining('40 pings') as string });
+  });
+
   it('qui se tait est dit muet, puis tué et relancé', async () => {
     const s = monter('fige', { muet: 3, tue: 10, relances: [0] });
     s.moteur.lancer();
