@@ -249,7 +249,14 @@ static void essai_bloc(void)
     VERIFIER(grain_borne(G_VITESSE) == 200 && grain_borne(G_LECTURE) == 2 && grain_borne(G_TEMPO) == 6
                  && grain_borne(G_EPAIS) == 3 && grain_borne(NB_G) == 0 && grain_borne(-1) == 0 && NB_G == 25,
              "les bornes ne sont pas celles du plan");
+    // Le projet et le fichier .son bornent un bloc sans le moteur
+    // (grain_octets_borner de commun.h) : aux mêmes valeurs.
+    uint8_t d[GRAIN_OCTETS];
+    memset(d, 255, sizeof(d));
+    grain_octets_borner(d);
+    VERIFIER(!memcmp(b, d, sizeof(b)), "commun.h et grain.c ne bornent pas un bloc aux mêmes valeurs");
     grain_defaut(b);
+    VERIFIER(b[G_INTERVALLE] == 0 && b[G_INT_PART] == 50, "le nuage de départ : pas d'intervalle, et la moitié des grains dès qu'on en choisit un");
     uint8_t c[GRAIN_OCTETS];
     memcpy(c, b, sizeof(c));
     grain_borner(c);

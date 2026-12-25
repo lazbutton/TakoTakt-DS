@@ -237,8 +237,10 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     // SYNTH · REC › GRAIN (E16) : le nuage de la prise, octet par octet du bloc
     [R_CLOUD_MODE] = CHOIX("MODE", "TAKE PLAYBACK", LECTURES, CLOUD_STRAIGHT, "Straight: as recorded.", "Grains: a cloud.",
                            "Table: one cycle held."),
-    [R_CLOUD_SIZE] = NOMBRE("SIZE", "GRAIN SIZE", 0, 127, 64, "", TAILLE),
-    [R_CLOUD_DENSITY] = NOMBRE("DENSITY", "GRAIN DENSITY", 0, 127, 64, "", DENSITE),
+    // Les départs du nuage sont ceux du moteur (grain_defaut de source/coeur/grain.c) :
+    // l'essai des accroches les compare un à un.
+    [R_CLOUD_SIZE] = NOMBRE("SIZE", "GRAIN SIZE", 0, 127, 83, "", TAILLE),
+    [R_CLOUD_DENSITY] = NOMBRE("DENSITY", "GRAIN DENSITY", 0, 127, 93, "", DENSITE),
     [R_CLOUD_POSITION] = NOMBRE("POSITION", NULL, 0, 127, 0, "", "Where grains start,", "inside the window.",
                                 "Table: which cycle."),
     [R_CLOUD_SPEED] = { "SPEED", "HEAD SPEED", 0, 200, 150, 100, MILIEU, TX_VITESSE, "%", NULL,

@@ -12,6 +12,7 @@
 #include <sys/stat.h>
 
 #include "banc.h"
+#include "coeur/grain.h"
 #include "ds/carte.h"
 #include "ds/micro.h"
 #include "faux_carte.h"
@@ -162,6 +163,15 @@ static void essai_nuage(void)
     banc_titre("le bloc du nuage : des zéros d'un trait, sinon un octet par réglage");
     banc_demarrer();
     uint8_t bloc[GRAIN_OCTETS], zeros[GRAIN_OCTETS] = { 0 };
+    // Les départs sont ceux du moteur (grain_defaut), la lecture à part : une
+    // prise part d'un trait. TakoTakt DS et le Lab ouvrent le même nuage.
+    grain_defaut(bloc);
+    VERIFIER(REGLAGES[R_CLOUD_MODE].depart == CLOUD_STRAIGHT && bloc[0] == CLOUD_GRAINS, "une prise part d'un trait");
+    for (int k = 1; k < NB_REGLAGES_CLOUD; k++)
+        VERIFIER(REGLAGES[R_CLOUD_MODE + k].depart == bloc[k], "%s part de %d, le moteur de %d", REGLAGES[R_CLOUD_MODE + k].nom,
+                 REGLAGES[R_CLOUD_MODE + k].depart, bloc[k]);
+    for (int k = NB_REGLAGES_CLOUD; k < GRAIN_OCTETS; k++)
+        VERIFIER(bloc[k] == 0, "le moteur part d'une réserve vide (octet %d)", k);
     son_t s;
     son_init(&s);
     son_ecrire(&s, R_CLOUD_MODE, CLOUD_GRAINS);

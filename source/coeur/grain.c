@@ -59,6 +59,7 @@ void grain_defaut(uint8_t bloc[GRAIN_OCTETS])
     bloc[G_DENSITE] = 93;           // 29 par seconde : trois grains se recouvrent, leurs cloches font une somme plate
     bloc[G_VITESSE] = 150;
     bloc[G_FENETRE_A] = 127;
+    bloc[G_INT_PART] = 50;          // sans effet sans intervalle ; un intervalle choisi s'entend aussitôt, un grain sur deux
     bloc[G_LFO_PLACE] = bloc[G_LFO_TAILLE] = bloc[G_ENV_PLACE] = bloc[G_VEL_PLACE] = 64;
 }
 
