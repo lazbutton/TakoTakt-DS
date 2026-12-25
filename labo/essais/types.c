@@ -292,6 +292,7 @@ static void essai_offert(void)
     banc_titre("la case TYPE : seulement les types livrés");
     banc_demarrer();
     prendre();
+    type_livres_poser(0);                   // comme si aucune page de type n'avait son dessin
     VERIFIER(type_livre(TYPE_NOTE) && !type_livre(TYPE_KIT) && type_dernier_livre() == TYPE_NOTE, "NOTE seul est livré");
     VERIFIER(!son_regler(R_TYPE, TYPE_KIT) && son_valeur(R_TYPE) == TYPE_NOTE && son_max(son(), R_TYPE) == TYPE_NOTE,
              "la case ne passe pas à KIT : %s", type_mot(son_valeur(R_TYPE)));
@@ -527,17 +528,13 @@ static void essai_faite(void)
     faux_carte_vider();
 }
 
-// Une page d'essai au premier rang de SYNTH, pour les KIT seulement : elle a un
-// dessin, donc l'onglet, et REC passe dans son tour. (Elle ne livre pas KIT : seule
-// la page « synth_kit » le fait.)
+// Le dessin des pages d'essai.
 static void dessiner_essai(void)
 {
     if (k_zone(K_CLE(1), 1))
         k_effacer(GRAPHE_X, GRAPHE_Y, GRAPHE_L, GRAPHE_H);
 }
-static const page_t PAGE_ESSAI = { .nom = "essai_type_kit", .lieu = LIEU_SYNTH, .rang = 0, .rail = "KIT", .source = POUR(TYPE_KIT),
-                                   .module = MODULE_OSC, .vue = "prise", .dessiner = dessiner_essai };
-// Deux autres, à un rang libre d'EXPORT : la première inscrite est aux PAD et aux
+// Deux pages d'essai, à un rang libre d'EXPORT : la première inscrite est aux PAD et aux
 // TAPE, la seconde aux PAD seulement. La plus précise doit avoir l'onglet, quel que
 // soit l'ordre où elles s'inscrivent.
 static const page_t PAGE_LARGE = { .nom = "essai_type_large", .lieu = LIEU_EXPORT, .rang = 3, .rail = "WIDE",
@@ -547,7 +544,6 @@ static const page_t PAGE_PRECISE = { .nom = "essai_type_precise", .lieu = LIEU_E
                                      .source = POUR(TYPE_PAD), .module = MODULE_AUCUN, .vue = "prise", .dessiner = dessiner_essai };
 static void __attribute__((constructor)) inscrire_page_d_essai(void)
 {
-    pages_inscrire(&PAGE_ESSAI);
     pages_inscrire(&PAGE_LARGE);
     pages_inscrire(&PAGE_PRECISE);
 }
@@ -556,8 +552,9 @@ static void essai_rails(void)
 {
     banc_titre("les rails : la page du type au premier rang de SYNTH, son mot, REC dans son tour");
     banc_demarrer();
+    const page_t *kit = page_nommee("synth_kit");
     const page_t *rec = page_nommee("synth_rec"), *osc = page_nommee("synth_osc");
-    VERIFIER(rec && osc && !type_livre(TYPE_KIT), "les pages de SYNTH");
+    VERIFIER(rec && osc && kit && type_livre(TYPE_KIT), "les pages de SYNTH");
     lieu_ouvrir(LIEU_SYNTH);
     banc_attendre(2);
     VERIFIER(!strcmp(ui_essai_page(), "synth_osc") && !strcmp(page_mot(osc), "OSC") && page_pour_ce_son(osc) && !page_pour_ce_son(rec),
@@ -566,7 +563,7 @@ static void essai_rails(void)
     prendre();
     banc_attendre(2);
     VERIFIER(!strcmp(ui_essai_page(), "synth_rec") && !strcmp(page_mot(rec), "NOTE") && !page_pour_ce_son(osc)
-             && !page_pour_ce_son(&PAGE_ESSAI), "une prise : %s, « %s »", ui_essai_page(), page_mot(rec));
+             && !page_pour_ce_son(kit), "une prise : %s, « %s »", ui_essai_page(), page_mot(rec));
     banc_capture("Types-Rail-socle");
     // Les pages posées vides ne sont là pour personne : ni rail, ni tour.
     banc_touche(KEY_R);
@@ -576,17 +573,17 @@ static void essai_rails(void)
     // Un KIT : sa page prend l'onglet (elle est plus précise que REC), sans qu'on l'ouvre.
     type_changer(TYPE_KIT);
     banc_attendre(2);
-    VERIFIER(!strcmp(ui_essai_page(), "essai_type_kit") && !strcmp(page_mot(&PAGE_ESSAI), "KIT") && !strcmp(page_mot(rec), "REC"),
+    VERIFIER(!strcmp(ui_essai_page(), "synth_kit") && !strcmp(page_mot(kit), "KIT") && !strcmp(page_mot(rec), "REC"),
              "un KIT : %s", ui_essai_page());
     // REC est la première page de son tour : R y mène, L en revient.
     banc_touche(KEY_R);
     VERIFIER(!strcmp(ui_essai_page(), "synth_rec"), "R : %s", ui_essai_page());
     banc_touche(KEY_L);
-    VERIFIER(!strcmp(ui_essai_page(), "essai_type_kit"), "L : %s", ui_essai_page());
+    VERIFIER(!strcmp(ui_essai_page(), "synth_kit"), "L : %s", ui_essai_page());
     module_ouvrir(MODULE_FILTER);
     module_ouvrir(MODULE_OSC);
     banc_attendre(2);
-    VERIFIER(!strcmp(ui_essai_page(), "essai_type_kit"), "le module de la source : %s", ui_essai_page());
+    VERIFIER(!strcmp(ui_essai_page(), "synth_kit"), "le module de la source : %s", ui_essai_page());
     // Un autre type : la page n'est plus là pour ce son, REC reprend l'onglet, sous le mot du type.
     type_changer(TYPE_TAPE);
     banc_attendre(2);
