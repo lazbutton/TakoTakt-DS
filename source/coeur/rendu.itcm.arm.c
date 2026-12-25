@@ -2319,6 +2319,88 @@ static RAREMENT int sample_muet(voix_t *v, const piste_synthe_t *ps)
 }
 #endif
 
+// Une frappe à part (batterie.h) : un sample à la demi-fréquence, stéréo ou
+// coupé dans sa boucle, toute frappe qu'une autre étouffe, et la batterie de la
+// sortie séparée. « bus » : ceux de synthe_bloc. Un sample se lit comme par une
+// voix qui le jouerait à sa racine (à la demi-fréquence, deux trames pour une) ;
+// stéréo, chacun de ses côtés va du sien, et leur moyenne à l'écho.
+static RAREMENT void fut_a_part(int f, int32_t *bus, bool separe)
+{
+    const int32_t pos = S.bat_pos[f], reste = S.bat_long[f] - pos;
+    const int debut = S.bat_debut[f], n = reste < BLOC - debut ? reste : BLOC - debut;
+    const int32_t gain = S.bat_gain[f], envoi = S.bat_envoi[f];
+    S.bat_debut[f] = 0;
+    S.bat_pos[f] = pos + n;
+    int32_t g[BLOC], d[BLOC];
+    int stereo = 0;
+#if SAMPLES
+    const sample_t *s = &FUTS.sample[f];
+    const int demi = s->nb_zones && s->frequence == SAMPLE_FREQ_DEMI;
+    stereo = s->nb_zones && s->canaux == 2;
+    if (demi | stereo)
+    {
+        voix_t v;
+        memset(&v, 0, sizeof(v));
+        v.zone = 1;
+        v.pos = (uint32_t)pos >> demi;
+        v.frac = (uint32_t)(pos & demi) << 15;
+        v.pas = 65536u >> demi;
+        source_sample(&v, s, g, d);
+        for (int i = 0; i < n; i++)
+            g[i] = (g[i] * gain) >> 6;
+        for (int i = 0; i < n && stereo; i++)
+            d[i] = (d[i] * gain) >> 6;
+    }
+    else
+#endif
+    {
+        const int16_t *son = FUTS.lu[f] + pos;
+        for (int i = 0; i < n; i++)
+            g[i] = (son[i] * gain) >> 6;
+    }
+    if (FUTS.fondu[f] && reste - n < FUT_FONDU)
+        for (int i = reste > FUT_FONDU ? reste - FUT_FONDU : 0; i < n; i++)
+        {
+            g[i] = g[i] * (reste - i) / FUT_FONDU;
+            if (stereo)
+                d[i] = d[i] * (reste - i) / FUT_FONDU;
+        }
+    int32_t *mg = bus + debut;
+    if (!separe)
+    {
+        const int32_t *droite = stereo ? d : g;
+        for (int i = 0; i < n; i++)
+        {
+            mg[i] += g[i];
+            mg[BLOC + i] += droite[i];
+        }
+        if (!envoi)
+            return;
+    }
+    for (int i = 0; i < n && stereo; i++)
+        g[i] = (g[i] + d[i]) >> 1;
+    if (separe)
+        for (int i = 0; i < n; i++)
+            mg[3 * BLOC + i] += g[i];
+    else
+        for (int i = 0; i < n; i++)
+            mg[2 * BLOC + i] += (g[i] * envoi) >> 7;
+}
+
+// Les frappes avancent sans son, comme les voix de bloc_muet.
+static RAREMENT void futs_muets(void)
+{
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        int32_t pos = S.bat_pos[f], n = S.bat_long[f];
+        if (pos >= n)
+            continue;
+        int32_t i = S.bat_debut[f];
+        S.bat_debut[f] = 0;
+        S.bat_pos[f] = pos + (n - pos < BLOC - i ? n - pos : BLOC - i);
+    }
+}
+
 // Le son joué ailleurs (synthe_muet) : aucun échantillon calculé, mais tout
 // avance comme si, au bloc près : les enveloppes (une voix relâchée se
 // libère quand elle l'aurait fait, l'allocation des suivantes est la même),
@@ -2357,15 +2439,7 @@ static __attribute__((noinline)) void bloc_muet(int16_t *sortie)
         if (fini)
             voix_liberer(v);
     }
-    for (int f = 0; f < NB_FUTS; f++)
-    {
-        int32_t pos = S.bat_pos[f], n = S.bat_long[f];
-        if (pos >= n)
-            continue;
-        int32_t i = S.bat_debut[f];
-        S.bat_debut[f] = 0;
-        S.bat_pos[f] = pos + (n - pos < BLOC - i ? n - pos : BLOC - i);
-    }
+    futs_muets();
     S.echo_calme = ECHO_MAX;
     repartir_du_silence(sortie);
 }
@@ -2489,23 +2563,26 @@ void synthe_bloc(int16_t *sortie)
     // si son fût en a (une multiplication et une addition de plus). En sortie
     // séparée, elle va seule dans son bus, sèche : l'écho est commun au
     // synthé et à la batterie, et ses répétitions mêleraient les deux côtés.
+    // (Elle s'y rend à part, comme un sample qui ne se lit pas tel quel et une
+    // frappe étouffée : fut_a_part.)
     for (int f = 0; f < NB_FUTS; f++)
     {
         int32_t pos = S.bat_pos[f], n = S.bat_long[f];
         if (pos >= n)
             continue;
+        const int16_t *son = FUTS.direct[f];
+        if (!son || separe)
+        {
+            fut_a_part(f, bus, separe);
+            continue;
+        }
         int i = S.bat_debut[f];
         S.bat_debut[f] = 0;
         int fin = n - pos < BLOC - i ? i + (n - pos) : BLOC;
-        const int16_t *son = S.bat_son[f] + pos;
+        son += pos;
         int32_t g = S.bat_gain[f], envoi = S.bat_envoi[f];
         S.bat_pos[f] = pos + (fin - i);
-        if (separe)
-        {
-            for (; i < fin; i++)
-                mb[i] += (*son++ * g) >> 6;
-        }
-        else if (envoi)
+        if (envoi)
         {
             for (; i < fin; i++)
             {
