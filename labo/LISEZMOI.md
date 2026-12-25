@@ -30,12 +30,15 @@ labo/
       phrase.*             les cinq phrases de PLAY, l'accord d'essai (Y), le clavier ; Chords : Dmaj7, C#m7,
                            D#/F#, Dmaj7 en Fa dièse mineur
       prise.*, prise_cuite.*  la prise : la capture, son traitement ; la prise gardée et son sample
+      type.*               le type de sampling d'un son : ses mots, le type déduit, ce qui est livré, le détail des types
+      cuire_<type>.c       un par type : ce qu'il fait du sample cuit (cuire_<type>) et du nuage (nuage_<type>)
       carte_sons.c         la carte : les sons lus et écrits, les projets lus (ds/carte.h)
       importer.*           les WAV de takotakt/import/ : les lister, en faire une prise (page IMPORT)
       outils_temps.*       étirer, transposer, accorder, le tempo, rééchantillonner (E05 ; la page TOOLS, CLOUD, IMPORT)
       outils_spectre.*     nettoyer, étaler, la table d'ondes (E06 ; TOOLS, CLOUD)
     moteur/                sans libnds
       moteur.h, moteur.c   labo_note_on, labo_bloc… ; les prises
+      jeu.h, jeu_<type>.c  un par type : ce qu'il fait quand une note part, finit, à chaque bloc ; les gestes de ses pages
       nuage.*              GRAIN, le sixième module de PUSH, et le micro dans le nuage (une machine forte)
       rendu_sample.*       le rendu en sample : une zone après l'autre, la boucle refermée, le niveau, le patch neutre
     ds/                    pour la DS seule
@@ -71,6 +74,9 @@ labo/
     outils_temps.c, outils_spectre.c   les outils de la prise, au centième et au décibel près
     accroches.c                  ce que le sampler a posé (E02) : les réglages réservés, la recette 2 et un son d'avant
                                  rouvert à l'octet, le tour d'un onglet, le pincement, micro_ecouter
+    types.c                      le socle des types (T00) : les numéros et la table, le type déduit et la recette d'avant
+                                 récrite à l'octet, neuf changements de type et retour, la recette 4, « TYPE », la prise
+                                 faite, les rails par type
     faux_<nom>.c                 le faux de labo/source/ds/<nom>.c (faux_pince.c : celui du pincement de coque.c)
 ```
 
@@ -118,7 +124,50 @@ Les unités de ce qui n'est pas de 0 à 100 : les temps de REC en centièmes de 
 
 **La recette** (`son_recette_ecrire`, `son_recette_lire`) : ce que le fichier `.son` garde du Lab en plus du patch et du nom, soit la source, la longueur de la prise et les réglages de REC, PUSH, PLAY et EXPORT (pas ceux du micro, qui sont à la machine). Versionnée ; une recette abîmée est refusée sans toucher au son, une plus courte laisse le reste à son départ. **La version 2** ajoute les réglages du sampler (de `R_GRAIN_ON` à `R_TAKES_LAYOUT`) ; un son qui n'en règle aucun s'écrit encore en version 1, à l'octet comme avant, parce qu'un Lab d'avant refuse une version qu'il ne connaît pas (`essais/accroches.c` garde un fichier écrit par le Lab d'avant, le rouvre et le récrit à l'octet). **La version 3** (E23) ne s'écrit que pour un son à plusieurs prises, ou aux coupes retouchées.
 
+**La version 4** (T00, les types) : les réglages jusqu'au micro (`R_TYPE`, les blocs des types, ce que PLAY y gagne), le détail des prises, puis le détail des types (`detail_types_t`). Elle ne s'écrit que pour un son qui dit quelque chose de ses types ; sinon la 1, la 2 ou la 3, à l'octet comme avant. Voir « Les types de sampling ».
+
 **Ajouter un réglage** : son `R_…` à la fin de ceux de la recette dans `labo.h` (avant ceux du micro : alors `RECETTE_VERSION` monte et l'ancienne se relit), ou tout à la fin s'il est à la machine ; sa ligne dans `REGLAGES[]`, son module dans `reglage_module` ; l'essai du modèle vérifie la ligne. C'est un fichier commun : à demander au pilote, pas à faire dans une fiche de page.
+
+## Les types de sampling (`modele/type.h`, `moteur/jeu.h`)
+
+Le socle des types (`PLAN-TYPES.md`, fiche T00). Neuf types disent ce qu'on fait de la prise : NOTE, KIT, LOOP, WAVE, PLUCK, TALK, CLOUD, PAD, TAPE (`TYPE_…`). Les en-têtes font foi ; ceci dit où poser quoi.
+
+**Le type est un réglage**, `R_TYPE`, qui se lit par `son_valeur(R_TYPE)` comme les autres. **Tant qu'on ne l'a pas choisi, il se déduit du son** (`type_deduire` : des tranches aux attaques, KIT ; des parts égales et un tempo, LOOP ; une table, WAVE ; des grains, CLOUD ; sinon NOTE) : un son d'avant les types garde son sens, et se récrit à l'octet. Dans le son, `R_TYPE` vaut donc 0 (pas dit) ou le type plus un : ne jamais lire `lab[]` à la main. **Changer de type ne change que lui** : `type_changer(type)` (une ligne de l'historique, le sample se recuit) ; chaque type garde ses réglages, la prise ne bouge pas. La case TYPE (la première de la page de chaque type) passe par `son_regler` comme toute case, et n'offre que les types livrés.
+
+**Un type est livré quand sa page de SYNTH a un dessin** (`type_livre` ; NOTE l'est toujours). Rien d'autre à faire pour le livrer, rien à faire pour le cacher : la grille (`sound_type`) et le micro (`R_MICRO_TYPE`) lisent `type_livre`.
+
+**Les numéros** (`labo.h`) : après `R_TAKES_LAYOUT`, `R_TYPE`, puis un bloc de seize par type (`R_NOTE`, `R_KIT`, `R_LOOP`, `R_WAVE`, `R_PLUCK`, `R_TALK`, `R_CLOUD`, `R_PAD`, `R_TAPE` ; `reglage_bloc(type)`), puis un bloc de vingt-quatre pour PLAY (`R_JEU` : `R_PLAY_BEAT` … `R_PLAY_FADE`), puis le micro. Les cases des planches ont leur nom et leur ligne dans la table (mots, bornes, départs : ceux des planches) ; le reste de chaque bloc est sa réserve (`RESERVE`, à zéro). **Il manque un réglage à une fiche** : elle prend le premier numéro libre de la réserve de son type, lui donne son nom dans `labo.h` et sa ligne dans `reglages.c`, et le dit ; rien d'autre ne bouge. À la machine, avec le micro : `R_MICRO_TYPE`, `R_MICRO_BARS`, `R_MICRO_COUNT`, `R_MICRO_GUIDE`.
+
+| Bloc | Ses cases, dans l'ordre | Avec, du sampler |
+|---|---|---|
+| NOTE | TAKE (`R_NOTE_TAKE` : la prise choisie ; la régler la choisit, `prises_choisir`) | START, END, ROOT, LOOP, LOOP AT, XFADE de REC |
+| KIT | HIT, START, END, TUNE, LEVEL, CHOKE, CUTS : ceux du coup choisi | les coupes de la prise (`prise_coupe_poser`) |
+| LOOP | TEMPO (en dixièmes de BPM), BARS, CUTS, FOLLOW | START, END, REVERSE de REC |
+| WAVE | POSITION, SCAN, DEPTH, RATE (`loi_wave_ms`), CYCLES, SMOOTH | ROOT de REC |
+| PLUCK | HIT (2 ms par cran ; 100 : tout le coup), DECAY (`loi_pluck_ms`), DAMP, PICK, STIFF, BODY, FEED | |
+| TALK | FLATTEN, FORMANT, ADVANCE, SPEED, GLIDE, BREATH, CUTS | |
+| CLOUD | PRESET (les cinq nuages du cœur), WINDOW, DRIFT | POSITION, SIZE, DENSITY, SPRAY du nuage (`R_CLOUD_POSITION`…) |
+| PAD | FROM, SPAN (centièmes de seconde), SMEAR, LENGTH, TONE, TUNE | ROOT de REC |
+| TAPE | SPEED (−200 à +200 %), SPIN (dixièmes de seconde), WOW, AGE | START, END, LOOP de REC |
+| PLAY | BEAT, SWING, STEPS, ORDER, GATE, PITCH, GRID, BARS, CLICK, PROJECT, TRACK, CHORD, FADE | `R_PLAY_PHRASE` gagne Yours, Track, Drone (`reglage_phrases_poser`) |
+
+Les réglages des types recuisent comme ceux de REC (`reglage_de_rec`, `reglage_de_type`) ; ceux du bloc de PLAY sont à qui écoute (`reglage_de_play`) : ni « EDITED », ni rendu à refaire.
+
+**Un type tient dans trois fichiers**, posés par le socle, que sa fiche remplit sans ouvrir `prise_cuite.c`, `son.c` ni `moteur.c` :
+
+- `modele/cuire_<type>.c` : `cuire_<type>(cuisson_t *c)` reçoit le sample que le socle a cuit comme le sampler le fait (la note, ses tranches, une zone par prise) et le retouche ou le refait : ses zones, sa table (`cycle`, `nb_cycles`), les bords des tranches. Appelée quand le son arrive et à chaque réglage qui recuit (`c->id`). `nuage_<type>(s, bloc)` reçoit le bloc du nuage de la prise et y écrit ce que le type en fait ; `son_nuage` rend ce bloc-là au moteur, à la carte (« GRAI ») et au rendu.
+- `moteur/jeu_<type>.c` : `jeu_<type>_note` (une note part : vrai, le type l'a jouée lui-même), `jeu_<type>_fin`, `jeu_<type>_bloc` (avant chaque bloc du direct), et **les gestes de ses pages**, déclarés dans `moteur/jeu.h`, dans la part de son type. Les pages ne parlent pas au synthé.
+- `ui/pages/synth_<type>.c` : sa page, posée vide avec sa signature et les cases de sa planche. Lui donner un dessin la met au premier onglet de SYNTH pour les prises de son type, sous le mot du type, et livre le type.
+
+Ce que les accroches rendent d'abord : ce que le sampler sait déjà faire de plus proche. KIT se coupe à ses attaques et LOOP en parts égales même si SLICES est à Off (`type_tranches`) ; WAVE se lit en table d'ondes et CLOUD par grains même si MODE est à Straight (`type_lecture`, `nuage_wave`, `nuage_cloud`) ; les autres jouent la note. Pour couper autrement d'après ses réglages : `prise_decouper(mode, compte, bords)`.
+
+**Ce qui est long ne se fait pas dans `cuire_<type>`** (elle passe à chaque réglage) : par étapes, ailleurs, l'écran disant où on en est (`attente`), puis `prise_recuire()`. **Ce qu'un type garde d'un calcul** (la nappe de PAD, la phrase aplatie de TALK) est **la prise faite** : `prise_faite_poser(pcm, nb, type)`, `prise_faite(&nb, &type)`, `prise_faite_oter()`. C'est une prise de plus du son, la dernière : elle s'écrit et se relit avec les autres (« PRnn »), mais personne ne la règle ni ne la choisit, et `prises_nb`, TAKES et le sample d'un instrument ne la comptent pas. Une prise neuve l'oublie.
+
+**Le détail des types** (`detail_types_t`, `son.h` ; `type_detail`, `type_detail_ecrire` puis `type_detail_change`) : ce qu'un son garde pour ses types et qui n'est pas un réglage. Par coup, l'accord, le niveau et le groupe d'étouffement (les cases TUNE, LEVEL et CHOKE sont ceux du coup choisi : `cuire_kit` les y porte quand HIT change) ; le motif YOURS de BEAT, l'ordre YOURS d'une boucle et la phrase YOURS (les octets de `beat_yours_t`, `ordre_yours_t`, `phrase_yours_t`) ; le projet et la piste de TRACK ; pour quel type la prise faite l'a été. Il est au son en cours, l'historique ne le défait pas (comme une coupe posée au stylet), la recette 4 le garde, une prise neuve le vide.
+
+**Le fichier** : un son dont le type est choisi a un morceau « TYPE » d'un octet, le premier après l'en-tête (`carte_sons.c` ; une ROM d'avant le saute). Un type déduit n'en a pas : le fichier est celui d'avant, à l'octet.
+
+**Les rails** (`pages.h`) : `page_t.source` dit pour quels sons une page est là : `POUR_TOUTES`, `POUR_OSC`, `POUR_PRISE` (une prise de tout type), ou des types (`POUR(TYPE_KIT)`, `POUR(TYPE_NOTE) | POUR(TYPE_WAVE)`). À un même rang, la plus précise a l'onglet ; une autre page de ce rang qui est aux prises passe la première dans le tour de l'onglet (REC, derrière la page de chaque type) ; une page sans dessin n'est dans aucun rail ni aucun tour. Au premier rang de SYNTH, le mot de l'onglet d'une prise est celui de son type (`page_mot`), que la page soit celle du type ou encore REC. Dans PLAY, les pages d'un type (BEAT et PADS, LOOP et SLICES, TOUCH, TAPE, les KEYS de TALK) prennent de même le rang de PHRASE et de KEYS pour leurs prises. L'écran du haut écrit le mot du type à la place de SAMPLE pour une prise que rien ne pousse : KIT, LOOP, WAVE, TALK, CLOUD, TAPE (SAMPLE reste pour NOTE, PLUCK et PAD).
 
 ## Le moteur (`moteur/moteur.h`)
 
@@ -142,6 +191,7 @@ Faire entendre un autre son sans toucher au son en cours (X tenu, l'écoute d'EX
 | La phrase | L16 | `modele/phrase.c` | `phrase_bloc` avant chaque bloc |
 | LEVEL Auto | L22 | | `labo_gain_auto(gain)` : le gain mesuré, sur 4096 ; le rendu l'appelle lui-même |
 | GRAIN | E15 | `moteur/nuage.h` | `nuage_regler` à chaque réglage de GRAIN, `nuage_bloc` après le synthé et avant les effets, `nuage_vider` quand le Lab se tait et avant chaque note du rendu, `nuage_memoire` pour le rendu. Ce que `nuage.h` doit définir, au mot près, est écrit en tête de `moteur.c` (« Les prises ») |
+| Les types | T00 | `moteur/jeu.h` | `jeu_<type>_note` avant `synthe_note_on`, `jeu_<type>_fin` avant `synthe_note_off`, `jeu_<type>_bloc` avant chaque bloc du direct, pour le type du son qu'on entend ; pas pendant un rendu |
 
 Le micro (L04) n'a pas de prise : la page Record appelle `labo_muet` et, dans sa `tache`, `micro_avancer()`.
 

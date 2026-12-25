@@ -67,7 +67,8 @@ static void essai_table(void)
         // Le module : les 40 du synthé, REC et PUSH sont dans la chaîne ; GRAIN,
         // le nuage et les tranches de la prise aussi (le sampler).
         int m = reglage_module(id);
-        if (id <= R_TONE_LEVEL || (id >= R_GRAIN_ON && id <= R_TAKES_LAYOUT))
+        // Le type et les blocs des types sont à la source, comme REC (fiche T00).
+        if (id <= R_TONE_LEVEL || (id >= R_GRAIN_ON && id < R_JEU))
             VERIFIER(m >= 0 && m < NB_MODULES, "%s : hors de la chaîne", r->nom);
         else
             VERIFIER(m == MODULE_AUCUN, "%s : dans la chaîne (%d)", r->nom, m);

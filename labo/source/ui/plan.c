@@ -69,7 +69,7 @@ static rangee_t R[NB_RANGEES];          // refait à chaque geste et à chaque p
 
 static int large_du_mot(const page_t *p)
 {
-    return k_largeur(F_CAP, p->rail);
+    return k_largeur(F_CAP, page_mot(p));
 }
 
 static int somme_des_mots(const rangee_t *r)
@@ -357,7 +357,7 @@ static void dessiner_rangee(int i, const page_t *ici, const page_t *retour)
         const page_t *p = r->c[k].p;
         bool allume = p->lieu == LIEU_PUSH && p->module >= MODULE_STACK && son_pousse(son(), p->module - MODULE_STACK);
         etats[k] = (uint32_t)((p == C.vise) | (p == ici) << 1 | (p == retour) << 2 | allume << 3);
-        g = sig_texte(sig(sig(g, etats[k]), (uint32_t)(r->c[k].x * 256 + r->c[k].l)), p->rail);
+        g = sig_texte(sig(sig(g, etats[k]), (uint32_t)(r->c[k].x * 256 + r->c[k].l)), page_mot(p));
         k_cible(CIBLE_ONGLET, PLAN_CASE + i * RANGEE_MAX + k, r->c[k].x, y, r->c[k].l, CASE_HAUT);
     }
     if (!k_zone(CLE(Z_RANGEE + i), g))
@@ -367,7 +367,7 @@ static void dessiner_rangee(int i, const page_t *ici, const page_t *retour)
     {
         const int x = r->c[k].x, l = r->c[k].l;
         const bool croix = etats[k] & 1, la = etats[k] & 2;
-        k_texte_centre(x, y + 8, l, F_CAP, croix || la ? K_BLANC : K_TEXTE, r->c[k].p->rail);
+        k_texte_centre(x, y + 8, l, F_CAP, croix || la ? K_BLANC : K_TEXTE, page_mot(r->c[k].p));
         if (etats[k] & 8)
             d_rect(x + l / 2 - 1, y + 2, 3, 3, K_BLANC);
         if (la || (etats[k] & 4))

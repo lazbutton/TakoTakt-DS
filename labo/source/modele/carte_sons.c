@@ -21,11 +21,12 @@
 #include "modele/historique.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
+#include "modele/type.h"
 #include "moteur/moteur.h"
 #include "moteur/rendu_sample.h"
 
 #define CHEMIN_MAX 128
-#define RECETTE_LUE_MAX 2304        // la plus longue, seize prises aux coupes retouchées : RECETTE_PRISES_MAX, et la suite
+#define RECETTE_LUE_MAX 3072        // la plus longue, seize prises aux coupes retouchées et le détail des types : RECETTE_TYPES_MAX, et la suite
 // À la suite de la recette du modèle, ce que la carte y ajoute :
 //   N octets    le patch d'origine d'un sample rendu (dans l'ordre des P_…)
 //   1 octet     N : 0 quand le patch du fichier est déjà celui du son
@@ -38,7 +39,7 @@
 #define FIN_OCTETS (1 + NOM_MAX + 4)
 #define SUITE_MAX (NB_PARAMS + FIN_OCTETS)
 static const char MARQUE_SUITE[4] = { 'F', 'R', 'M', '1' };
-_Static_assert(RECETTE_PRISES_MAX + SUITE_MAX <= RECETTE_LUE_MAX, "la plus longue recette se relit");
+_Static_assert(RECETTE_TYPES_MAX + SUITE_MAX <= RECETTE_LUE_MAX, "la plus longue recette se relit");
 
 static bool prete;
 static char dossier[64], dossier_sons[96], dossier_projets[96], racine[32];
@@ -368,6 +369,89 @@ static bool ecrire(void *ctx, const void *octets, uint32_t n)
     return ok;
 }
 
+// « TYPE » : le type de sampling d'un son qui le dit (type_choisi), un octet (TYPE_…),
+// dans un morceau à lui, le premier après l'en-tête : TakoTakt DS le trouve sans rien
+// lire d'autre, et une ROM d'avant le saute. Le format des morceaux est celui de
+// coeur/fichier_son.h, qui n'écrit pas encore celui-ci : il s'ajoute au passage,
+// entre l'en-tête (sa taille et son CRC refaits) et la suite, telle quelle.
+#define TYPE_MORCEAU 20             // l'étiquette, la taille, leur CRC ; l'octet et trois zéros ; leur CRC
+#define E_TAILLE 8                  // dans l'en-tête : la taille du fichier, le CRC des 60 premiers octets
+#define E_CRC 60
+static const char ETIQUETTE_TYPE[4] = { 'T', 'Y', 'P', 'E' };
+
+static void mettre32(uint8_t *o, uint32_t v)
+{
+    for (int i = 0; i < 4; i++)
+        o[i] = (uint8_t)(v >> (8 * i));
+}
+
+static uint32_t lire32(const uint8_t *o)
+{
+    return o[0] | (uint32_t)o[1] << 8 | (uint32_t)o[2] << 16 | (uint32_t)o[3] << 24;
+}
+
+static void morceau_type(uint8_t m[TYPE_MORCEAU], int type)
+{
+    memset(m, 0, TYPE_MORCEAU);
+    memcpy(m, ETIQUETTE_TYPE, 4);
+    mettre32(m + 4, 1);
+    mettre32(m + 8, fson_crc(0, m, 8));
+    m[12] = (uint8_t)type;
+    mettre32(m + 16, fson_crc(0, m + 12, 4));
+}
+
+typedef struct
+{
+    FILE *f;
+    int type;                       // −1 : le fichier tel que fson_ecrire le fait
+    uint8_t entete[FSON_ENTETE];
+    uint32_t recus;
+} sortie_t;
+
+static bool ecrire_type(void *ctx, const void *octets, uint32_t n)
+{
+    sortie_t *s = ctx;
+    const uint8_t *o = octets;
+    if (s->type < 0 || s->recus >= FSON_ENTETE)
+        return ecrire(s->f, octets, n);
+    // L'en-tête d'abord, entier : il annonce un morceau de plus.
+    uint32_t k = FSON_ENTETE - s->recus < n ? FSON_ENTETE - s->recus : n;
+    memcpy(s->entete + s->recus, o, k);
+    s->recus += k;
+    if (s->recus < FSON_ENTETE)
+        return true;
+    uint8_t m[TYPE_MORCEAU];
+    morceau_type(m, s->type);
+    mettre32(s->entete + E_TAILLE, lire32(s->entete + E_TAILLE) + TYPE_MORCEAU);
+    mettre32(s->entete + E_CRC, fson_crc(0, s->entete, E_CRC));
+    return ecrire(s->f, s->entete, FSON_ENTETE) && ecrire(s->f, m, TYPE_MORCEAU) && (k == n || ecrire(s->f, o + k, n - k));
+}
+
+// Le « TYPE » d'un fichier ouvert : avant « PATC », parmi ses premiers morceaux (un
+// son rangé a son « ETIQ » devant). −1 : il n'en a pas, ou il est abîmé.
+static int lire_type(ouvert_t *o)
+{
+    uint32_t position = FSON_ENTETE;
+    for (int k = 0; k < 4 && position + 12 + 4 <= o->octets; k++)
+    {
+        uint8_t m[12], fin[8];
+        if (!lire(o, position, m, sizeof(m)) || fson_crc(0, m, 8) != lire32(m + 8))
+            return -1;
+        const uint32_t n = lire32(m + 4);
+        if (!memcmp(m, ETIQUETTE_TYPE, 4))
+        {
+            if (n != 1 || position + TYPE_MORCEAU > o->octets || !lire(o, position + 12, fin, sizeof(fin))
+                || fson_crc(0, fin, 4) != lire32(fin + 4) || fin[0] >= NB_TYPES)
+                return -1;
+            return fin[0];
+        }
+        if (!memcmp(m, "PATC", 4) || n > o->octets)
+            return -1;
+        position += 12 + (n + 3) / 4 * 4 + 4;
+    }
+    return -1;
+}
+
 bool carte_enregistrer(const son_t *s, char fichier[FICHIER_MAX])
 {
     char cible[FICHIER_MAX];
@@ -444,7 +528,7 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
 
     static patch_t patch;
     static fson_sample_t sample;
-    static uint8_t recette[RECETTE_PRISES_MAX + SUITE_MAX];
+    static uint8_t recette[RECETTE_TYPES_MAX + SUITE_MAX];
     fson_son_t f = { .nom = s->nom, .patch = &patch };
     // Un sample rendu va avec son patch neutre : il porte déjà le reste.
     patch = quoi == ECRIRE_SAMPLE ? *rendu_patch() : s->patch;
@@ -518,7 +602,10 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
     const char *depart = historique_son_depart()->nom;
     snprintf(origine, NOM_MAX, "%s",
              !strcmp(depart, memo.nom) && !strcmp(s->nom, memo.nom) && memo.origine[0] ? memo.origine : depart);
-    int n = son_recette_ecrire_prises(s, en_detail ? &detail : NULL, recette, RECETTE_PRISES_MAX);
+    // Ce que le son garde pour ses types (une prise seulement) : la recette 4 le dit,
+    // s'il y a de quoi.
+    int n = son_recette_ecrire_types(s, en_detail ? &detail : NULL, s->source == SOURCE_PRISE ? type_detail() : NULL,
+                                     recette, RECETTE_TYPES_MAX);
     if (n <= 0)
         return false;
     if (trames)
@@ -539,7 +626,9 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
     FILE *out = fopen(tmp, "wb");
     if (!out)
         return false;
-    bool ok = fson_ecrire(&f, ecrire, out) == FSON_OK;
+    // Un type choisi : « TYPE », après l'en-tête. Sinon, le fichier d'avant, à l'octet.
+    sortie_t sortie = { .f = out, .type = s->source == SOURCE_PRISE && type_choisi(s) ? son_lire(s, R_TYPE) : -1 };
+    bool ok = fson_ecrire(&f, ecrire_type, &sortie) == FSON_OK;
     ok = fclose(out) == 0 && ok;
     if (ok)
     {
@@ -599,14 +688,25 @@ static bool lire_prises(const fson_lecteur_t *l)
     return !trop_longue;
 }
 
-static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
+// Une recette dit le détail de ses prises : la 3 toujours, la 4 si elle en a.
+static bool recette_a_prises(const uint8_t *buf, uint32_t n)
+{
+    if (n < 10 || buf[2] < RECETTE_VERSION_PRISES || buf[3] != SOURCE_PRISE)
+        return false;
+    const uint32_t ou = 10 + 2 * (buf[8] | (uint32_t)buf[9] << 8);
+    return buf[2] == RECETTE_VERSION_PRISES || (ou + 3 <= n && buf[ou + 2] != 0);
+}
+
+static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX], int type_du_fichier)
 {
     static uint8_t buf[RECETTE_LUE_MAX];
     static uint8_t tampon[FSON_BLOC];
+    static detail_types_t types;
     uint32_t frequence;
     const uint32_t trames = prise_du_fichier(l, &frequence);
     son_t lu;
     detail.nb = 0;
+    memset(&types, 0, sizeof(types));
     son_init(&lu);
     memcpy(lu.nom, l->entete.nom, NOM_MAX);
     lu.nom[NOM_MAX - 1] = 0;
@@ -625,7 +725,7 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
         // La prise, comptée à la fréquence d'ici : START, END et LOOP AT s'y
         // bornent. Trop longue pour cette machine, le son ne s'ouvre pas.
         // (Une recette 3 : elles se comptent plus bas, d'après le détail.)
-        const bool en_detail = n >= 8 && buf[2] == RECETTE_VERSION_PRISES && buf[3] == SOURCE_PRISE;
+        const bool en_detail = recette_a_prises(buf, n);
         if (en_detail)
             recette_trames(buf, prise_gardee_max());
         else if (n >= 8 && buf[3] == SOURCE_PRISE && trames)
@@ -635,7 +735,7 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
                 return false;
             recette_trames(buf, prise_trames_ici(trames, frequence));
         }
-        if (!son_recette_lire_prises(&lu, &detail, buf, (int)n))
+        if (!son_recette_lire_types(&lu, &detail, &types, buf, (int)n))
             return false;
     }
     else
@@ -676,6 +776,15 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
         lu.prise_trames = prise_trames_ici(trames, frequence);
     }
     son_borner(&lu);
+    // Ce que le son gardait pour ses types (une prise relue l'avait vidé), et sa
+    // prise faite, la dernière. Un « TYPE » que la recette ne dit pas : celui du fichier.
+    if (lu.source == SOURCE_PRISE)
+    {
+        type_detail_poser(&types);
+        prise_faite_marquer();
+        if (!type_choisi(&lu) && type_du_fichier >= 0)
+            son_ecrire(&lu, R_TYPE, type_du_fichier);
+    }
     *s = lu;
     return true;
 }
@@ -688,7 +797,7 @@ bool carte_charger(const char *fichier, son_t *s)
         return false;
     static fson_lecteur_t l;
     char origine[NOM_MAX];
-    bool ok = fson_ouvrir(&l, lire, &o, o.octets) == FSON_OK && charger_de(&l, s, origine);
+    bool ok = fson_ouvrir(&l, lire, &o, o.octets) == FSON_OK && charger_de(&l, s, origine, lire_type(&o));
     fclose(o.f);
     if (ok)
     {

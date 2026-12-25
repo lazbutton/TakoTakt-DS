@@ -21,6 +21,7 @@
 #include "ds/coque.h"
 #include "modele/historique.h"
 #include "modele/phrase.h"
+#include "modele/type.h"
 #include "moteur/rendu_sample.h"
 #include "ui/pages.h"
 
@@ -38,12 +39,16 @@ const char *const PAGES_DU_PLAN[] =
     // autres dans le tour de leur onglet (REC, NEW, SAMPLE), vides d'ici leur fiche.
     "push_grain", "synth_rec_grain", "synth_rec_outils", "synth_rec_tranches", "synth_rec_prises",
     "sound_import", "export_grain",
+    // Celles de PLAN-TYPES.md (fiche T00), vides d'ici leur fiche : la grille des
+    // types ; la page de chaque type au premier rang de SYNTH ; ce que PLAY y gagne.
+    "sound_type", "synth_note", "synth_kit", "synth_loop", "synth_wave", "synth_pluck", "synth_talk", "synth_cloud",
+    "synth_pad", "synth_tape", "play_beat", "play_pads", "play_loop", "play_slices", "play_talk", "play_touch", "play_tape",
     NULL
 };
 
 static const char *const LIEUX[NB_LIEUX] = { "SOUND", "SYNTH", "PUSH", "PLAY", "EXPORT" };
 
-#define PAGES_MAX 48
+#define PAGES_MAX 80
 static const page_t *PAGES[PAGES_MAX];
 static int nb_pages;
 
@@ -77,6 +82,13 @@ static struct
 
 void pages_inscrire(const page_t *p)
 {
+    // Un type est livré quand sa page de SYNTH a un dessin (modele/type.h) : c'est
+    // ici qu'on le sait.
+    static uint32_t livres;
+    for (int t = 0; t < NB_TYPES; t++)
+        if (p->dessiner && !strcmp(p->nom, type_page(t)))
+            livres |= 1u << t;
+    type_livres_poser(livres);
     if (nb_pages < PAGES_MAX)
         PAGES[nb_pages++] = p;
 }
@@ -110,14 +122,41 @@ const page_t *page_nommee(const char *nom)
     return i < 0 ? NULL : PAGES[i];
 }
 
+// Les rails (fiche T00 : une page est là pour des sources et des types, POUR_…).
+
 static bool pour_ce_son(const page_t *p)
 {
-    int source = son()->source;
-    return p->source == POUR_TOUTES || (p->source == POUR_OSC && source == SOURCE_OSC)
-           || (p->source == POUR_PRISE && source == SOURCE_PRISE);
+    const son_t *s = son();
+    if (p->source == POUR_TOUTES)
+        return true;
+    if (s->source != SOURCE_PRISE)
+        return (p->source & POUR_OSC) != 0;
+    return (p->source >> son_lire(s, R_TYPE) & 1) != 0;
+}
+
+bool page_pour_ce_son(const page_t *p)
+{
+    return pour_ce_son(p);
+}
+
+// À combien de sortes de sons une page est : moins il y en a, plus elle est précise.
+static int largeur_de(const page_t *p)
+{
+    int n = 0;
+    for (int b = 0; b < 16; b++)
+        n += p->source >> b & 1;
+    return p->source == POUR_TOUTES ? 17 : n;
+}
+
+// Une page qui peut tenir l'onglet de son rang pour ce son : inscrite dans un
+// rail, avec un dessin (posée vide, elle n'y est pas).
+static bool du_rail(const page_t *p, int lieu)
+{
+    return p->lieu == lieu && p->rail && !p->tour && p->dessiner && p->rang >= 0 && p->rang < RAIL_MAX && pour_ce_son(p);
 }
 
 // Les pages du rail d'un lieu, rang par rang (−1 : personne) ; rend leur nombre.
+// À un même rang, la plus précise.
 static int rail_de(int lieu, int pages[RAIL_MAX])
 {
     int n = 0;
@@ -126,13 +165,28 @@ static int rail_de(int lieu, int pages[RAIL_MAX])
     for (int i = 0; i < nb_pages; i++)
     {
         const page_t *p = PAGES[i];
-        if (p->lieu != lieu || !p->rail || p->tour || p->rang < 0 || p->rang >= RAIL_MAX || !pour_ce_son(p))
+        if (!du_rail(p, lieu))
             continue;
-        pages[p->rang] = i;
+        if (pages[p->rang] < 0 || largeur_de(p) < largeur_de(PAGES[pages[p->rang]]))
+            pages[p->rang] = i;
         if (p->rang + 1 > n)
             n = p->rang + 1;
     }
     return n;
+}
+
+const char *page_mot(const page_t *p)
+{
+    const son_t *s = son();
+    if (p->lieu == LIEU_SYNTH && p->rang == 0 && p->rail && !p->tour && s->source == SOURCE_PRISE && p->source != POUR_TOUTES
+        && !(p->source & POUR_OSC))
+    {
+        int rail[RAIL_MAX];
+        rail_de(LIEU_SYNTH, rail);
+        if (rail[0] >= 0 && PAGES[rail[0]] == p)
+            return type_mot(son_lire(s, R_TYPE));
+    }
+    return p->rail ? p->rail : "";
 }
 
 // Le tour d'un onglet : la page du rail, puis celles de son tour qui ont un
@@ -144,6 +198,15 @@ static int tour_de(int lieu, int rang, int pages[TOUR_MAX])
     if (rang < 0 || rang >= RAIL_MAX || rail[rang] < 0)
         return 0;
     pages[n++] = rail[rang];
+    // Les pages de ce rang qui sont aux prises et n'ont pas eu l'onglet (REC, quand
+    // la page du type a le sien) : les premières du tour, la plus précise d'abord.
+    for (int l = 1; l <= 16 && n < TOUR_MAX; l++)
+        for (int i = 0; i < nb_pages && n < TOUR_MAX; i++)
+        {
+            const page_t *p = PAGES[i];
+            if (i != rail[rang] && p->rang == rang && du_rail(p, lieu) && largeur_de(p) == l)
+                pages[n++] = i;
+        }
     for (int t = 1; t < TOUR_MAX && n < TOUR_MAX; t++)
         for (int i = 0; i < nb_pages; i++)
         {
@@ -329,14 +392,16 @@ void lieu_ouvrir(int lieu)
 
 void module_ouvrir(int module)
 {
-    for (int i = 0; i < nb_pages; i++)
+    // La page du rail de ce module (celle qui a l'onglet, pour ce son).
+    for (int lieu = LIEU_SYNTH; lieu <= LIEU_PUSH; lieu++)
     {
-        const page_t *p = PAGES[i];
-        if (p->module == module && p->rail && !p->tour && pour_ce_son(p))
-        {
-            aller(i);
-            return;
-        }
+        int pages[RAIL_MAX], n = rail_de(lieu, pages);
+        for (int r = 0; r < n; r++)
+            if (pages[r] >= 0 && PAGES[pages[r]]->module == module)
+            {
+                aller(pages[r]);
+                return;
+            }
     }
 }
 
@@ -830,7 +895,19 @@ void ui_tache(void)
     // qui n'est plus dans le rail laisse sa place à celle de son rang.
     const page_t *p = page();
     if (p && !pour_ce_son(p))
+    {
         page_rail(p->lieu, p->rang);
+        if (page() == p)
+            page_rail(p->lieu, 0);      // personne à ce rang pour ce son : le début du rail
+    }
+    // Il a changé de type : l'onglet de ce rang est peut-être à une autre page (celle
+    // du type, plus précise que REC).
+    static int sorte = -1;
+    const int ici = son()->source == SOURCE_PRISE ? 1 + son_valeur(R_TYPE) : 0;
+    p = page();
+    if (ici != sorte && sorte >= 0 && p && p->rail && !p->tour && p->rang >= 0)
+        page_rail(p->lieu, p->rang);
+    sorte = ici;
     // Le pincement d'abord : le doigt posé avant le second ne règle plus rien,
     // dès cette image.
     pince_socle();
@@ -858,8 +935,11 @@ enum { Z_RAIL = 1, Z_RAIL_FILET = 16, Z_LIEU = 17, Z_BARRE_BORD = 24, Z_LECTURE 
 // largeurs des mots ne se mesurent que si le rail a changé.
 static void places_du_rail(const int pages[RAIL_MAX], int n, int x[RAIL_MAX], int w[RAIL_MAX])
 {
-    static int vu[RAIL_MAX], vu_n = -1, vu_x[RAIL_MAX], vu_w[RAIL_MAX];
-    bool pareil = n == vu_n;
+    static int vu[RAIL_MAX], vu_n = -1, vu_x[RAIL_MAX], vu_w[RAIL_MAX], vu_type = -1;
+    // (Le mot du premier onglet de SYNTH est celui du type : il change sans que la page change.)
+    const int type = son()->source == SOURCE_PRISE ? son_valeur(R_TYPE) : -1;
+    bool pareil = n == vu_n && type == vu_type;
+    vu_type = type;
     for (int r = 0; r < n && pareil; r++)
         pareil = pages[r] == vu[r];
     if (!pareil)
@@ -867,7 +947,7 @@ static void places_du_rail(const int pages[RAIL_MAX], int n, int x[RAIL_MAX], in
         int mot[RAIL_MAX], somme = 0, large = 0, egal = LARGE / n;
         for (int r = 0; r < n; r++)
         {
-            mot[r] = pages[r] >= 0 ? k_largeur(F_CAP, PAGES[pages[r]]->rail) : 0;
+            mot[r] = pages[r] >= 0 ? k_largeur(F_CAP, page_mot(PAGES[pages[r]])) : 0;
             somme += mot[r];
             large = mot[r] > large ? mot[r] : large;
         }
@@ -915,7 +995,9 @@ static void dessiner_rail(void)
         int x = xs[r], w = ws[r];
         const page_t *q = pages[r] >= 0 ? PAGES[pages[r]] : NULL;
         bool choisie = p->rang == r;
-        const char *mot = q ? (choisie && p->tour && p->rail ? p->rail : q->rail) : "";
+        // Le mot de l'onglet : celui du type au premier rang de SYNTH (page_mot) ; une
+        // page du tour y met le sien tant qu'elle est ouverte.
+        const char *mot = q ? (choisie && p != q && p->rail && ici >= 0 ? p->rail : page_mot(q)) : "";
         // Dans PUSH, un point au-dessus du nom : ce module est allumé.
         bool allume = q && q->module >= MODULE_STACK && son_pousse(son(), q->module - MODULE_STACK);
         if (q)

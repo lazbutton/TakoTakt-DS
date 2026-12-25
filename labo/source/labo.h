@@ -36,6 +36,17 @@
 //    R_CLOUD_MODE + k, à la même valeur) ; son_nuage (modele/son.h) fait le bloc ;
 //  - les tranches et les prises d'un son (E23) : R_SLICE_…, R_TAKES_LAYOUT ;
 //  - les outils de la prise (E17, E24) : R_TOOL_…, à la machine comme le micro.
+//
+// Les types de sampling (PLAN-TYPES.md, fiche T00) : R_TYPE, puis un bloc de
+// BLOC_TYPE (seize) numéros par type, dans l'ordre des types, puis un bloc de
+// BLOC_JEU (vingt-quatre) pour ce que PLAY y gagne. Un bloc commence par les
+// cases des planches ; le reste est sa réserve, que la table tient à zéro
+// (RESERVE). Une fiche à qui il manque un réglage prend le premier numéro libre
+// de la réserve de son type (R_<TYPE> + le nombre de ses cases), lui donne son
+// nom ici et sa ligne dans la table, et le dit : ni les numéros d'après ni la
+// version de la recette ne bougent.
+#define BLOC_TYPE 16
+#define BLOC_JEU 24
 enum
 {
     // REC : la prise au micro comme source, à la place des oscillateurs
@@ -65,18 +76,57 @@ enum
     R_CLOUD_CLOUDS, R_CLOUD_THICK, R_CLOUD_BLEND, R_CLOUD_FOLLOW,
     // REC · les tranches (aux attaques ou en parts égales, leur nombre) et les prises d'un son
     R_SLICE_MODE, R_SLICE_COUNT, R_TAKES_LAYOUT,
+    // La recette 4 commence ici : les types.
+    // Le type de sampling (TYPE_… ; ce qu'il vaut se lit par son_lire : tant qu'on
+    // ne l'a pas choisi, il se déduit du son, modele/type.h)
+    R_TYPE,
+    // NOTE : la prise choisie (avec START, END, ROOT, LOOP, LOOP AT, XFADE de REC)
+    R_NOTE,
+    R_NOTE_TAKE = R_NOTE,
+    // KIT : les cases du coup choisi (le son garde celles de chaque coup : detail_types_t)
+    R_KIT = R_NOTE + BLOC_TYPE,
+    R_KIT_HIT = R_KIT, R_KIT_START, R_KIT_END, R_KIT_TUNE, R_KIT_LEVEL, R_KIT_CHOKE, R_KIT_CUTS,
+    // LOOP (avec START, END, REVERSE de REC)
+    R_LOOP = R_KIT + BLOC_TYPE,
+    R_LOOP_TEMPO = R_LOOP, R_LOOP_BARS, R_LOOP_CUTS, R_LOOP_FOLLOW,
+    // WAVE (avec ROOT de REC)
+    R_WAVE = R_LOOP + BLOC_TYPE,
+    R_WAVE_POSITION = R_WAVE, R_WAVE_SCAN, R_WAVE_DEPTH, R_WAVE_RATE, R_WAVE_CYCLES, R_WAVE_SMOOTH,
+    // PLUCK
+    R_PLUCK = R_WAVE + BLOC_TYPE,
+    R_PLUCK_HIT = R_PLUCK, R_PLUCK_DECAY, R_PLUCK_DAMP, R_PLUCK_PICK, R_PLUCK_STIFF, R_PLUCK_BODY, R_PLUCK_FEED,
+    // TALK
+    R_TALK = R_PLUCK + BLOC_TYPE,
+    R_TALK_FLATTEN = R_TALK, R_TALK_FORMANT, R_TALK_ADVANCE, R_TALK_SPEED, R_TALK_GLIDE, R_TALK_BREATH, R_TALK_CUTS,
+    // CLOUD (avec POSITION, SIZE, DENSITY, SPRAY du nuage de la prise)
+    R_CLOUD = R_TALK + BLOC_TYPE,
+    R_CLOUD_PRESET = R_CLOUD, R_CLOUD_WINDOW, R_CLOUD_DRIFT,
+    // PAD
+    R_PAD = R_CLOUD + BLOC_TYPE,
+    R_PAD_FROM = R_PAD, R_PAD_SPAN, R_PAD_SMEAR, R_PAD_LENGTH, R_PAD_TONE, R_PAD_TUNE,
+    // TAPE (avec START, END, LOOP de REC)
+    R_TAPE = R_PAD + BLOC_TYPE,
+    R_TAPE_SPEED = R_TAPE, R_TAPE_SPIN, R_TAPE_WOW, R_TAPE_AGE,
+    // PLAY, ce que les types y ajoutent (à qui écoute, comme R_PLAY_PHRASE … R_PLAY_HOLD)
+    R_JEU = R_TAPE + BLOC_TYPE,
+    R_PLAY_BEAT = R_JEU, R_PLAY_SWING, R_PLAY_STEPS, R_PLAY_ORDER, R_PLAY_GATE, R_PLAY_PITCH, R_PLAY_GRID, R_PLAY_BARS,
+    R_PLAY_CLICK, R_PLAY_PROJECT, R_PLAY_TRACK, R_PLAY_CHORD, R_PLAY_FADE,
     // RECORD : le micro (des réglages de la machine : pas dans la recette d'un son)
-    R_MICRO_LENGTH, R_MICRO_START, R_MICRO_GAIN,
+    R_MICRO_LENGTH = R_JEU + BLOC_JEU, R_MICRO_START, R_MICRO_GAIN,
     // TOOLS, CLOUD : ce qu'un outil fera de la prise (à la machine aussi)
     R_TOOL_STRETCH, R_TOOL_PITCH, R_TOOL_BARS, R_TOOL_CLEAN, R_TOOL_SMEAR,
+    // Le micro, réglé pour le type qu'on va enregistrer (T10 ; à la machine aussi)
+    R_MICRO_TYPE, R_MICRO_BARS, R_MICRO_COUNT, R_MICRO_GUIDE,
     NB_REGLAGES
 };
 #define R_AUCUN (-1)            // une case vide dans la liste d'une page
 #define NB_REGLAGES_LAB (NB_REGLAGES - NB_PARAMS)
 // Ceux que garde la recette : tout sauf le micro et les outils. La recette 1
-// (le Lab d'avant le sampler) s'arrêtait à R_EXPORT_RATE.
+// (le Lab d'avant le sampler) s'arrêtait à R_EXPORT_RATE ; les recettes 2 et 3
+// (le sampler), à R_TAKES_LAYOUT ; la 4 (les types) va jusqu'au micro.
 #define NB_REGLAGES_RECETTE (R_MICRO_LENGTH - NB_PARAMS)
 #define NB_REGLAGES_RECETTE_1 (R_GRAIN_ON - NB_PARAMS)
+#define NB_REGLAGES_RECETTE_2 (R_TYPE - NB_PARAMS)
 // Le bloc d'un nuage (commun.h, fiche E00) : GRAIN_OCTETS octets, dont les
 // NB_REGLAGES_CLOUD premiers ont un réglage ; le reste est sa réserve, à zéro.
 #ifndef GRAIN_OCTETS
@@ -115,10 +165,17 @@ enum { FORME_PATCH, FORME_SAMPLE };
 enum { REC_LOOP_OFF, REC_LOOP_ON, REC_LOOP_PING };
 enum { MOTION_CUTOFF, MOTION_PAN, MOTION_PITCH, MOTION_WIDTH, MOTION_LEVEL, NB_MOTION_TO };
 enum { PHRASE_CHORD, PHRASE_CHORDS, PHRASE_ARP, PHRASE_BASS, PHRASE_LEAD, NB_PHRASES };
+// Celles que les types ajoutent (fiche T22) : offertes quand elle le dit (reglage_phrases_poser).
+enum { PHRASE_YOURS = NB_PHRASES, PHRASE_TRACK, PHRASE_DRONE, NB_PHRASES_TYPES };
 enum { MICRO_HOLD, MICRO_SOUND };
 enum { CLOUD_STRAIGHT, CLOUD_GRAINS, CLOUD_TABLE };     // R_CLOUD_MODE : G_LECTURE du bloc
 enum { SLICE_OFF, SLICE_HITS, SLICE_EQUAL };            // R_SLICE_MODE
 enum { TAKES_PITCH, TAKES_KIT };                        // R_TAKES_LAYOUT
+// R_TYPE : ce qu'on fait de la prise. Trois rangs de trois : jouée telle quelle,
+// devenue un instrument de synthèse, devenue une matière ou un geste.
+enum { TYPE_NOTE, TYPE_KIT, TYPE_LOOP, TYPE_WAVE, TYPE_PLUCK, TYPE_TALK, TYPE_CLOUD, TYPE_PAD, TYPE_TAPE, NB_TYPES };
+// Le premier réglage du bloc d'un type.
+static inline int reglage_bloc(int type) { return R_NOTE + type * BLOC_TYPE; }
 
 // Les fréquences d'un sample et de la prise : le bus divisé par 2048 ou 1024.
 #define FREQ_16K 16364

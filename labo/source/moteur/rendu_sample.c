@@ -920,7 +920,7 @@ bool rendu_de(const son_t *s)
         return false;
     for (int id = NB_PARAMS; id < R_MICRO_LENGTH; id++)
     {
-        bool de_play = id >= R_PLAY_PHRASE && id <= R_PLAY_HOLD && id != R_PLAY_VELOCITY;
+        bool de_play = reglage_de_play(id) && id != R_PLAY_VELOCITY;
         if (!de_play && son_lire(s, id) != son_lire(&rendu_son, id))
             return false;
     }

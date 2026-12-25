@@ -45,8 +45,9 @@ static void essai_reglages(void)
     banc_demarrer();
     // La recette 1 ne bouge plus : 59 réglages, de START de REC à RATE d'EXPORT.
     VERIFIER(NB_REGLAGES_RECETTE_1 == 59 && R_GRAIN_ON == R_EXPORT_RATE + 1, "la recette 1 : %d réglages", NB_REGLAGES_RECETTE_1);
-    VERIFIER(R_MICRO_LENGTH == R_TAKES_LAYOUT + 1 && R_TOOL_STRETCH == R_MICRO_GAIN + 1 && NB_REGLAGES == R_TOOL_SMEAR + 1,
-             "le micro puis les outils, à la fin");
+    // (Les types, fiche T00, sont entre les deux : essais/types.c.)
+    VERIFIER(R_TYPE == R_TAKES_LAYOUT + 1 && R_MICRO_LENGTH == R_JEU + BLOC_JEU && R_TOOL_STRETCH == R_MICRO_GAIN + 1
+             && R_MICRO_TYPE == R_TOOL_SMEAR + 1, "le micro puis les outils, à la fin");
     // GRAIN : le sixième module, son interrupteur et huit réglages.
     VERIFIER(NB_MODULES_PUSH == 6 && reglage_inter(5) == R_GRAIN_ON && MODULE_GRAIN == MODULE_STACK + 5
              && R_GRAIN_MIX - R_GRAIN_ON == 8, "GRAIN, le sixième");
@@ -262,7 +263,7 @@ static void essai_recette(void)
     son_ecrire(&s, R_SLICE_COUNT, 12);
     son_ecrire(&s, R_TAKES_LAYOUT, TAKES_KIT);
     n = son_recette_ecrire(&s, buf, sizeof(buf));
-    VERIFIER(n == 8 + 2 * NB_REGLAGES_RECETTE && n <= RECETTE_MAX && buf[2] == 2, "GRAIN allumé : la recette %d, %d octets", buf[2], n);
+    VERIFIER(n == 8 + 2 * NB_REGLAGES_RECETTE_2 && n <= RECETTE_MAX && buf[2] == 2, "GRAIN allumé : la recette %d, %d octets", buf[2], n);
     VERIFIER(son_recette_ecrire(&s, buf, n - 1) == 0, "trop peu de place : rien");
     son_usine(&lu, 3);
     VERIFIER(son_recette_lire(&lu, buf, n), "la 2 relue");
@@ -348,7 +349,7 @@ static void essai_recette(void)
     VERIFIER(carte_enregistrer(son(), fichier), "avec un réglage de GRAIN");
     lus = lire_fichier(chemin, recrit, sizeof(recrit));
     // (Son morceau, de 155 octets arrondis à 156, en prend 2 par réglage de plus, arrondis de même.)
-    size_t recette_2 = (155 + 2 * (size_t)(NB_REGLAGES_RECETTE - NB_REGLAGES_RECETTE_1) + 3) / 4 * 4;
+    size_t recette_2 = (155 + 2 * (size_t)(NB_REGLAGES_RECETTE_2 - NB_REGLAGES_RECETTE_1) + 3) / 4 * 4;
     VERIFIER(lus == sizeof(SON_AVANT) - 156 + recette_2, "la recette 2 : %u octets", (unsigned)lus);
     VERIFIER(carte_charger("avant", &lu) && son_lire(&lu, R_GRAIN_SIZE) == 90 && son_lire(&lu, R_PLAY_TEMPO) == 123,
              "et relu : SIZE %d", son_lire(&lu, R_GRAIN_SIZE));

@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "ds/micro.h"
+#include "modele/type.h"
 #include "moteur/moteur.h"
 #include "ui/pages.h"
 
@@ -289,7 +290,7 @@ static void lire_plan(void)
     memset(&L, 0, sizeof(L));
     L.pour_mille = -1;
     strcpy(L.nom, "MAP");
-    copier(L.valeur, TEXTE_MAX, p->rail);
+    copier(L.valeur, TEXTE_MAX, page_mot(p));
     // « Filter » ; LFO n'est pas un mot.
     if (strcmp(p->rail, "LFO"))
         for (char *c = L.valeur + 1; *c && L.valeur[0]; c++)
@@ -306,7 +307,7 @@ static void lire_plan(void)
     bool serre = k_largeur(F_GRANDE, L.valeur) + k_largeur(F_TITRE, L.unite) > 124;
     if (retour && plan_bouge())
     {
-        snprintf(L.notes[0], TEXTE_MAX, "B goes back to %s,", retour->rail);
+        snprintf(L.notes[0], TEXTE_MAX, "B goes back to %s,", page_mot(retour));
         strcpy(L.notes[1], serre ? "just before." : "where you came from.");
         strcpy(L.notes[2], serre ? "Again: here." : "B again: back here.");
         return;
@@ -361,14 +362,19 @@ static void dessiner_nom(void)
     const char *nom = autre ? H.titre : s->nom;
     bool sample = (autre ? H.forme : son_forme(s)) == FORME_SAMPLE, modifie = !autre && son_modifie();
     uint32_t poids = autre ? H.poids : son_poids(s);
-    if (!k_zone(CLE(Z_NOM), sig(sig_texte(sig(2, poids), nom), (uint32_t)(sample * 2 + modifie))))
+    // L'étiquette : PATCH, SAMPLE, ou le mot du type d'une prise qui ne sort pas comme
+    // un sample ordinaire (KIT, LOOP, WAVE, TALK, CLOUD, TAPE ; les planches de la page
+    // des types). Un rendu fini est un sample comme un autre.
+    const int type = !autre && sample && s->source == SOURCE_PRISE && son_nb_pousses(s) == 0 ? son_lire(s, R_TYPE) : TYPE_NOTE;
+    const char *forme = !sample ? "PATCH" : type_etiquette(type) ? type_etiquette(type) : "SAMPLE";
+    if (!k_zone(CLE(Z_NOM), sig(sig_texte(sig(2, poids), nom), (uint32_t)(type * 4 + sample * 2 + modifie))))
         return;
     k_effacer(0, 0, LARGEUR, 18);
     char texte[12] = "";
     if (sample)
         son_texte_poids(poids, texte);
-    snprintf(premiere_ligne, sizeof(premiere_ligne), "%s%s · %s%s%s", nom, modifie ? " · EDITED" : "",
-             sample ? "SAMPLE" : "PATCH", sample ? " " : "", texte);
+    snprintf(premiere_ligne, sizeof(premiere_ligne), "%s%s · %s%s%s", nom, modifie ? " · EDITED" : "", forme,
+             sample ? " " : "", texte);
     int w = k_texte(MARGE, 4, F_FORTE, K_BLANC, nom);
     if (modifie)
         k_texte(MARGE + w + 6, 5, F_CAP, K_SECOND, "EDITED");
@@ -379,7 +385,6 @@ static void dessiner_nom(void)
         k_texte_droite(x, 5, F_CAP, K_SECOND, texte);
         x -= k_largeur(F_CAP, texte) + 4;
     }
-    const char *forme = sample ? "SAMPLE" : "PATCH";
     k_texte_droite(x, 5, F_CAP, K_TEXTE, forme);
     x -= k_largeur(F_CAP, forme) + 4 + 6;
     if (sample)

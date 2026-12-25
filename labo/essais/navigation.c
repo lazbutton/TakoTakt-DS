@@ -175,8 +175,8 @@ static void essai_contenu(void)
                 int g, j, x, y, l, h;
                 kit_cible_n(c, &g, &j, &x, &y, &l, &h);
                 if (g == CIBLE_ONGLET && j == id)
-                    VERIFIER(k_largeur(F_CAP, p->rail) + 4 <= l && x >= MARGE && x + l <= MARGE + LARGE, "%s : %d dans %d, à %d", p->nom,
-                             k_largeur(F_CAP, p->rail), l, x);
+                    VERIFIER(k_largeur(F_CAP, page_mot(p)) + 4 <= l && x >= MARGE && x + l <= MARGE + LARGE, "%s : %d dans %d, à %d", p->nom,
+                             k_largeur(F_CAP, page_mot(p)), l, x);
             }
         }
         VERIFIER(la == kit_nb_cibles(), "%d pages, %d cibles", la, kit_nb_cibles());

@@ -61,13 +61,14 @@ static void essai_pages(void)
         for (int k = 0; k < p->nb_cases; k++)
             VERIFIER(p->cases[k] == R_AUCUN || (p->cases[k] >= 0 && p->cases[k] < NB_REGLAGES), "%s : la case %d", p->nom, k);
     }
-    VERIFIER(attendues == 31 && pages_nb() >= attendues, "%d pages attendues, %d inscrites", attendues, pages_nb());
+    VERIFIER(attendues == 48 && pages_nb() >= attendues, "%d pages attendues, %d inscrites", attendues, pages_nb());
     // Chaque réglage du son a sa case quelque part (PHRASE se choisit par ses onglets).
     for (int id = 0; id < NB_REGLAGES; id++)
     {
+        // (Une page posée vide, sans dessin, n'est nulle part : ses cases ne comptent pas.)
         int n = 0;
         for (int i = 0; i < pages_nb(); i++)
-            for (int k = 0; k < pages_n(i)->nb_cases; k++)
+            for (int k = 0; pages_n(i)->dessiner && k < pages_n(i)->nb_cases; k++)
                 n += pages_n(i)->cases[k] == id;
         bool inter = false;
         for (int j = 0; j < NB_MODULES_PUSH; j++)
@@ -81,6 +82,13 @@ static void essai_pages(void)
             VERIFIER(n == 2, "TEMPO est dans %d cases", n);
         else if (nuage)
             VERIFIER(n <= 1, "%s est dans %d cases", REGLAGES[id].nom, n);
+        // Les types (PLAN-TYPES.md) : leurs réglages n'ont de case qu'une fois leur page
+        // livrée, et le micro par type qu'avec T10 ; la page d'un type reprend aussi des
+        // cases de REC et de PLAY.
+        else if (reglage_de_type(id) || (id >= R_JEU && id < R_MICRO_LENGTH) || id >= R_MICRO_TYPE)
+            VERIFIER(n <= NB_TYPES, "%s est dans %d cases", REGLAGES[id].nom, n);
+        else if (reglage_de_rec(id) || reglage_de_play(id))
+            VERIFIER(n >= 1, "%s n'a pas de case", REGLAGES[id].nom);
         else
             VERIFIER(n == 1, "%s est dans %d cases", REGLAGES[id].nom, n);
     }
@@ -89,8 +97,8 @@ static void essai_pages(void)
     for (int i = 0; i < pages_nb(); i++)
     {
         const page_t *p = pages_n(i);
-        if (p->source == POUR_PRISE)
-            continue;       // plus bas, avec une prise
+        if (!page_pour_ce_son(p) || !p->dessiner)
+            continue;       // celles d'une prise : plus bas, avec une prise ; les pages posées vides : avec leur fiche
         VERIFIER(banc_ouvrir(p->nom), "%s ne s'ouvre pas (%s)", p->nom, ui_essai_page());
         VERIFIER(!strcmp(haut_vue_nom(), p->vue), "%s : la vue est « %s »", p->nom, haut_vue_nom());
         banc_attendre(2);

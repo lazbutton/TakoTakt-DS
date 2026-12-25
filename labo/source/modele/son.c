@@ -1,5 +1,6 @@
 // TakoTakt Lab : le son en cours, le chemin d'écriture, les gestes.
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -7,15 +8,26 @@
 #include "modele/prise.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
+#include "modele/type.h"
 #include "moteur/moteur.h"
 
 // Lire et écrire un son
 
+// Deux réglages ne se lisent pas tels qu'ils sont gardés. R_TYPE : 0 dans le son
+// tant qu'on n'a rien choisi (il se déduit alors : type_de), sinon le type plus
+// un. R_NOTE_TAKE : la prise choisie, que le son ne garde pas (prise_cuite.c la
+// tient, la recette la dit avec ses prises) ; dans le son, toujours 0.
 int son_lire(const son_t *s, int id)
 {
     if (id < 0 || id >= NB_REGLAGES)
         return 0;
-    return id < NB_PARAMS ? s->patch.p[id] : s->lab[id - NB_PARAMS];
+    if (id < NB_PARAMS)
+        return s->patch.p[id];
+    if (id == R_TYPE)
+        return type_de(s);
+    if (id == R_NOTE_TAKE)
+        return prise_de(s) ? prises_choisie() : 0;
+    return s->lab[id - NB_PARAMS];
 }
 
 // La durée de la prise gardée, en centièmes de seconde.
@@ -34,6 +46,7 @@ int son_min(const son_t *s, int id)
         case R_REC_END: return son_lire(s, R_REC_START) + 1;
         case R_REC_LOOP_AT: return son_lire(s, R_REC_START);
         case R_EXPORT_HIGH: return son_lire(s, R_EXPORT_LOW);
+        case R_KIT_END: return son_lire(s, R_KIT_START) + 1;
         default: return REGLAGES[id].min;
     }
 }
@@ -56,6 +69,24 @@ int son_max(const son_t *s, int id)
         case R_EXPORT_LOW:
             max = son_lire(s, R_EXPORT_HIGH);
             break;
+        // Le type : ceux qui sont livrés (et celui du son, s'il ne l'est pas encore).
+        case R_TYPE:
+            max = son_lire(s, R_TYPE) > max ? son_lire(s, R_TYPE) : max;
+            break;
+        // Une prise parmi celles du son ; un coup parmi ceux qui sont cuits.
+        case R_NOTE_TAKE:
+            max = prises_nb(s) > 1 ? prises_nb(s) - 1 : 0;
+            break;
+        case R_KIT_HIT:
+            max = prise_de(s) && prise_cuite() && son_lire(s, R_TYPE) == TYPE_KIT ? prise_cuite()->nb_zones - 1 : 0;
+            break;
+        // Un coup finit après son début. (Ce que la longueur de la prise permet aux
+        // réglages d'un type ne se borne pas ici : un son qui ne s'en sert pas les
+        // garderait hors de leur départ, et ne serait plus un son d'avant. À la fiche
+        // du type de s'y tenir, dans sa cuisson.)
+        case R_KIT_START:
+            max = son_lire(s, R_KIT_END) - 1;
+            break;
         default:
             break;
     }
@@ -67,6 +98,16 @@ void son_ecrire(son_t *s, int id, int valeur)
 {
     if (id < 0 || id >= NB_REGLAGES)
         return;
+    // Le type : tous ceux de la table, livrés ou non. Celui que le son aurait de
+    // toute façon ne se dit pas : le son reste celui d'avant les types.
+    if (id == R_TYPE)
+    {
+        valeur = borner(valeur, 0, NB_TYPES - 1);
+        s->lab[id - NB_PARAMS] = (int16_t)(valeur == type_deduire(s) ? 0 : valeur + 1);
+        return;
+    }
+    if (id == R_NOTE_TAKE)
+        return;                             // elle se choisit (son_regler, prises_choisir)
     valeur = borner(valeur, son_min(s, id), son_max(s, id));
     if (id < NB_PARAMS)
         s->patch.p[id] = (uint8_t)valeur;
@@ -78,7 +119,10 @@ void son_borner(son_t *s)
 {
     for (int passe = 0; passe < 2; passe++)
         for (int id = 0; id < NB_REGLAGES; id++)
-            son_ecrire(s, id, son_lire(s, id));
+            if (id != R_TYPE)               // tel qu'il est dit, ou pas dit
+                son_ecrire(s, id, son_lire(s, id));
+    s->lab[R_TYPE - NB_PARAMS] = (int16_t)borner(s->lab[R_TYPE - NB_PARAMS], 0, NB_TYPES);
+    s->lab[R_NOTE_TAKE - NB_PARAMS] = 0;
 }
 
 void son_init(son_t *s)
@@ -114,7 +158,7 @@ static bool carre(const son_t *s)
 
 static bool en_tranches(const son_t *s)
 {
-    return s->source == SOURCE_PRISE && son_lire(s, R_SLICE_MODE) != SLICE_OFF;
+    return s->source == SOURCE_PRISE && type_tranches(s) != SLICE_OFF;
 }
 
 // Plusieurs prises, chacune sur sa touche (les tranches l'emportent).
@@ -155,7 +199,7 @@ bool son_sans_objet(const son_t *s, int id)
             return en_tranches(s) || son_lire(s, R_REC_LOOP) == REC_LOOP_OFF;
         // Le nombre de tranches, sans tranches.
         case R_SLICE_COUNT:
-            return son_lire(s, R_SLICE_MODE) == SLICE_OFF;
+            return type_tranches(s) == SLICE_OFF;
         // Le nuage : rien d'un trait ; en table d'ondes, le cycle (POSITION) et
         // ce qui le pousse.
         case R_CLOUD_MODE:
@@ -164,11 +208,14 @@ bool son_sans_objet(const son_t *s, int id)
         case R_CLOUD_LFO_POS:
         case R_CLOUD_ENV_POS:
         case R_CLOUD_VEL_POS:
-            return son_lire(s, R_CLOUD_MODE) == CLOUD_STRAIGHT;
+            return type_lecture(s) == CLOUD_STRAIGHT;
         case R_CLOUD_INT_PART:
-            return son_lire(s, R_CLOUD_MODE) != CLOUD_GRAINS || son_lire(s, R_CLOUD_INTERVAL) == 0;
+            return type_lecture(s) != CLOUD_GRAINS || son_lire(s, R_CLOUD_INTERVAL) == 0;
+        // Une corde que la prise nourrit ne s'éteint pas (planche Pluck-Feed).
+        case R_PLUCK_DECAY:
+            return son_lire(s, R_PLUCK_FEED) != 0;
         default:
-            return reglage_du_nuage(id) && son_lire(s, R_CLOUD_MODE) != CLOUD_GRAINS;
+            return reglage_du_nuage(id) && type_lecture(s) != CLOUD_GRAINS;
     }
 }
 
@@ -223,10 +270,14 @@ void son_texte_poids(uint32_t octets, char buf[12])
 void son_nuage(const son_t *s, uint8_t bloc[GRAIN_OCTETS])
 {
     memset(bloc, 0, GRAIN_OCTETS);
-    if (s->source != SOURCE_PRISE || son_lire(s, R_CLOUD_MODE) == CLOUD_STRAIGHT)
+    if (s->source != SOURCE_PRISE)
         return;
     for (int k = 0; k < NB_REGLAGES_CLOUD; k++)
         bloc[k] = (uint8_t)son_lire(s, R_CLOUD_MODE + k);
+    // Ce que le type en fait ; d'un trait, il n'y a pas de nuage : des zéros partout.
+    type_nuage(s, bloc);
+    if (bloc[0] == CLOUD_STRAIGHT)
+        memset(bloc, 0, GRAIN_OCTETS);
 }
 
 void son_nuage_poser(son_t *s, const uint8_t bloc[GRAIN_OCTETS])
@@ -248,9 +299,15 @@ _Static_assert(NB_REGLAGES_CLOUD == 25 && NB_REGLAGES_CLOUD <= GRAIN_OCTETS, "un
 // leur nombre (deux octets), et suivis du détail des prises : « PR », combien,
 // laquelle est choisie, puis chacune : ses trames, ses huit réglages de REC, son
 // tempo et ses temps, ses coupes retouchées (mode, compte, nombre, trames).
+//
+// La version 4 (fiche T00, les types) : voir son.h. Elle ne s'écrit que pour un
+// son qui dit quelque chose de ses types.
 static int version_de(const son_t *s)
 {
-    for (int i = NB_REGLAGES_RECETTE_1; i < NB_REGLAGES_RECETTE; i++)
+    for (int i = NB_REGLAGES_RECETTE_2; i < NB_REGLAGES_RECETTE; i++)
+        if (s->lab[i] != REGLAGES[NB_PARAMS + i].depart)
+            return RECETTE_VERSION_TYPES;
+    for (int i = NB_REGLAGES_RECETTE_1; i < NB_REGLAGES_RECETTE_2; i++)
         if (s->lab[i] != REGLAGES[NB_PARAMS + i].depart)
             return 2;
     return 1;
@@ -285,16 +342,57 @@ static uint32_t prendre(lecture_t *l, int octets)
     return v;
 }
 
-int son_recette_ecrire_prises(const son_t *s, const detail_prises_t *d, uint8_t *buf, int max)
+// Le détail des types, morceau par morceau : sa lettre, où il est, sa taille.
+typedef struct
 {
-    int version = d ? RECETTE_VERSION_PRISES : version_de(s);
-    int nb = version == 1 ? NB_REGLAGES_RECETTE_1 : NB_REGLAGES_RECETTE;
+    char lettre;
+    size_t ou, taille;
+} morceau_types_t;
+static const morceau_types_t MORCEAUX_TYPES[] =
+{
+    { 'K', offsetof(detail_types_t, coups), sizeof(((detail_types_t *)0)->coups) },
+    { 'M', offsetof(detail_types_t, motif), DETAIL_MOTIF },
+    { 'O', offsetof(detail_types_t, ordre), DETAIL_ORDRE },
+    { 'Y', offsetof(detail_types_t, phrase), DETAIL_PHRASE },
+    { 'T', offsetof(detail_types_t, projet), DETAIL_PROJET + 1 },      // le projet, puis la piste
+    { 'F', offsetof(detail_types_t, faite), 1 },
+};
+#define NB_MORCEAUX_TYPES ((int)(sizeof(MORCEAUX_TYPES) / sizeof(MORCEAUX_TYPES[0])))
+_Static_assert(offsetof(detail_types_t, piste) == offsetof(detail_types_t, projet) + DETAIL_PROJET, "la piste suit le projet");
+
+static bool morceau_dit(const detail_types_t *t, const morceau_types_t *m)
+{
+    if (!t)
+        return false;
+    const uint8_t *o = (const uint8_t *)t + m->ou;
+    for (size_t i = 0; i < m->taille; i++)
+        if (o[i])
+            return true;
+    return false;
+}
+
+int son_recette_ecrire_types(const son_t *s, const detail_prises_t *d, const detail_types_t *t, uint8_t *buf, int max)
+{
+    bool detail_types = false;
+    for (int k = 0; k < NB_MORCEAUX_TYPES; k++)
+        detail_types |= morceau_dit(t, &MORCEAUX_TYPES[k]);
+    int version = detail_types || version_de(s) == RECETTE_VERSION_TYPES ? RECETTE_VERSION_TYPES
+                  : d ? RECETTE_VERSION_PRISES : version_de(s);
+    const bool types = version == RECETTE_VERSION_TYPES;
+    int nb = version == 1 ? NB_REGLAGES_RECETTE_1 : types ? NB_REGLAGES_RECETTE : NB_REGLAGES_RECETTE_2;
     int n = 8 + 2 * nb;
-    if (d)
+    if (d || types)
     {
         n += 2 + 4;
-        for (int i = 0; i < d->nb; i++)
+        for (int i = 0; d && i < d->nb; i++)
             n += 4 + 2 * NB_REGLAGES_PRISE + 4 + 2 + 3 + 4 * d->p[i].coupes.nb;
+    }
+    if (types)
+    {
+        n += 2;
+        for (int k = 0; k < NB_MORCEAUX_TYPES; k++)
+            if (morceau_dit(t, &MORCEAUX_TYPES[k]))
+                n += 3 + (int)MORCEAUX_TYPES[k].taille;
     }
     if (max < n)
         return 0;
@@ -304,17 +402,17 @@ int son_recette_ecrire_prises(const son_t *s, const detail_prises_t *d, uint8_t 
     *o++ = (uint8_t)version;
     *o++ = s->source;
     o = poser(o, s->prise_trames, 4);
-    if (d)
+    if (d || types)
         o = poser(o, (uint32_t)nb, 2);
     for (int i = 0; i < nb; i++)
         o = poser(o, (uint16_t)s->lab[i], 2);
-    if (!d)
+    if (!d && !types)
         return n;
     *o++ = 'P';
     *o++ = 'R';
-    *o++ = d->nb;
-    *o++ = d->choisie;
-    for (int i = 0; i < d->nb; i++)
+    *o++ = d ? d->nb : 0;
+    *o++ = d ? d->choisie : 0;
+    for (int i = 0; d && i < d->nb; i++)
     {
         const detail_prise_t *p = &d->p[i];
         o = poser(o, p->trames, 4);
@@ -328,23 +426,45 @@ int son_recette_ecrire_prises(const son_t *s, const detail_prises_t *d, uint8_t 
         for (int k = 0; k < p->coupes.nb; k++)
             o = poser(o, p->coupes.ou[k], 4);
     }
+    if (!types)
+        return n;
+    *o++ = 'T';
+    *o++ = 'Y';
+    for (int k = 0; k < NB_MORCEAUX_TYPES; k++)
+    {
+        const morceau_types_t *m = &MORCEAUX_TYPES[k];
+        if (!morceau_dit(t, m))
+            continue;
+        *o++ = (uint8_t)m->lettre;
+        o = poser(o, (uint32_t)m->taille, 2);
+        memcpy(o, (const uint8_t *)t + m->ou, m->taille);
+        o += m->taille;
+    }
     return n;
+}
+
+int son_recette_ecrire_prises(const son_t *s, const detail_prises_t *d, uint8_t *buf, int max)
+{
+    return son_recette_ecrire_types(s, d, NULL, buf, max);
 }
 
 int son_recette_ecrire(const son_t *s, uint8_t *buf, int max)
 {
-    return son_recette_ecrire_prises(s, NULL, buf, max);
+    return son_recette_ecrire_types(s, NULL, NULL, buf, max);
 }
 
 // Le détail des prises, à la suite des réglages ; faux : abîmé. (Les valeurs de REC
-// et les coupes se bornent quand elles se posent : prises_lire_fin.)
-static bool lire_detail(lecture_t *l, detail_prises_t *d)
+// et les coupes se bornent quand elles se posent : prises_lire_fin.) « types » : dans
+// une recette 4, il peut n'y en avoir aucune, et le détail des types suit.
+static bool lire_detail(lecture_t *l, detail_prises_t *d, bool types)
 {
     memset(d, 0, sizeof(*d));
     if (prendre(l, 1) != 'P' || prendre(l, 1) != 'R')
         return false;
     d->nb = (uint8_t)prendre(l, 1);
     d->choisie = (uint8_t)prendre(l, 1);
+    if (types && d->nb == 0)
+        return !l->court && d->choisie == 0;
     if (d->nb < 1 || d->nb > PRISES_MAX || d->choisie >= d->nb)
         return false;
     for (int i = 0; i < d->nb; i++)
@@ -363,18 +483,58 @@ static bool lire_detail(lecture_t *l, detail_prises_t *d)
         for (int k = 0; k < p->coupes.nb; k++)
             p->coupes.ou[k] = prendre(l, 4);
     }
-    return !l->court && l->o == l->fin;
+    return !l->court && (types || l->o == l->fin);
 }
 
-bool son_recette_lire_prises(son_t *s, detail_prises_t *d, const uint8_t *buf, int n)
+// Le détail des types, jusqu'au bout de la recette ; faux : abîmé. Ce qui est lu est
+// remis dans ses bornes ; un morceau plus court ou plus long que celui d'ici (une
+// autre version du Lab) se lit pour ce qu'il a.
+static bool lire_detail_types(lecture_t *l, detail_types_t *t)
+{
+    memset(t, 0, sizeof(*t));
+    if (prendre(l, 1) != 'T' || prendre(l, 1) != 'Y')
+        return false;
+    while (l->o < l->fin)
+    {
+        const int lettre = (int)prendre(l, 1);
+        const size_t taille = prendre(l, 2);
+        if (l->court || (size_t)(l->fin - l->o) < taille)
+            return false;
+        for (int k = 0; k < NB_MORCEAUX_TYPES; k++)
+        {
+            const morceau_types_t *m = &MORCEAUX_TYPES[k];
+            if (m->lettre == lettre)
+                memcpy((uint8_t *)t + m->ou, l->o, taille < m->taille ? taille : m->taille);
+        }
+        l->o += taille;
+    }
+    for (int i = 0; i < DETAIL_COUPS; i++)
+    {
+        t->coups[i].accord = (int8_t)borner(t->coups[i].accord, REGLAGES[R_KIT_TUNE].min, REGLAGES[R_KIT_TUNE].max);
+        t->coups[i].niveau = (int8_t)borner(t->coups[i].niveau, REGLAGES[R_KIT_LEVEL].min, REGLAGES[R_KIT_LEVEL].max);
+        t->coups[i].groupe = (uint8_t)borner(t->coups[i].groupe, 0, REGLAGES[R_KIT_CHOKE].max);
+        t->coups[i].reserve = 0;
+    }
+    t->projet[DETAIL_PROJET - 1] = 0;
+    t->piste = (uint8_t)borner(t->piste, 0, REGLAGES[R_PLAY_TRACK].max);
+    if (t->faite > NB_TYPES)
+        t->faite = 0;
+    memset(t->reserve, 0, sizeof(t->reserve));
+    return true;
+}
+
+bool son_recette_lire_types(son_t *s, detail_prises_t *d, detail_types_t *t, const uint8_t *buf, int n)
 {
     static detail_prises_t lu_d;
-    if (n < 8 || buf[0] != 'L' || buf[1] != 'B' || buf[2] == 0 || buf[2] > RECETTE_VERSION_PRISES || buf[3] >= NB_SOURCES)
+    static detail_types_t lu_t;
+    if (n < 8 || buf[0] != 'L' || buf[1] != 'B' || buf[2] == 0 || buf[2] > RECETTE_VERSION_TYPES || buf[3] >= NB_SOURCES)
         return false;
+    const bool types = buf[2] == RECETTE_VERSION_TYPES;
     const uint8_t *valeurs = buf + 8;
     int lus = (n - 8) / 2;
     memset(&lu_d, 0, sizeof(lu_d));
-    if (buf[2] == RECETTE_VERSION_PRISES)
+    memset(&lu_t, 0, sizeof(lu_t));
+    if (buf[2] >= RECETTE_VERSION_PRISES)
     {
         lecture_t l = { .o = buf + 8, .fin = buf + n };
         lus = (int)prendre(&l, 2);
@@ -382,7 +542,7 @@ bool son_recette_lire_prises(son_t *s, detail_prises_t *d, const uint8_t *buf, i
         if (l.court || l.fin - l.o < 2 * lus)
             return false;
         l.o += 2 * lus;
-        if (!lire_detail(&l, &lu_d))
+        if (!lire_detail(&l, &lu_d, types) || (types && !lire_detail_types(&l, &lu_t)))
             return false;
     }
     else if ((n - 8) % 2)
@@ -396,8 +556,9 @@ bool son_recette_lire_prises(son_t *s, detail_prises_t *d, const uint8_t *buf, i
     // au-delà, le fichier ment, ou vient d'une machine plus forte.
     if (lu.prise_trames > prise_secondes_max() * prise_freq() || (lu.source == SOURCE_PRISE && lu.prise_trames == 0))
         return false;
-    // Une recette 1 n'a pas les réglages du sampler, quelle que soit sa longueur.
-    int connus = buf[2] == 1 ? NB_REGLAGES_RECETTE_1 : NB_REGLAGES_RECETTE;
+    // Une recette 1 n'a pas les réglages du sampler, une 2 ou une 3 pas ceux des
+    // types, quelle que soit sa longueur.
+    int connus = buf[2] == 1 ? NB_REGLAGES_RECETTE_1 : types ? NB_REGLAGES_RECETTE : NB_REGLAGES_RECETTE_2;
     if (lus > connus)
         lus = connus;
     for (int i = NB_PARAMS; i < NB_REGLAGES; i++)
@@ -408,7 +569,11 @@ bool son_recette_lire_prises(son_t *s, detail_prises_t *d, const uint8_t *buf, i
         for (int i = 0; i < lus; i++)
         {
             int16_t v = (int16_t)(valeurs[2 * i] | (valeurs[1 + 2 * i] << 8));
-            son_ecrire(&lu, NB_PARAMS + i, v);
+            // Le type, tel qu'il est gardé : 0 (pas dit), ou le type plus un.
+            if (NB_PARAMS + i == R_TYPE)
+                lu.lab[i] = (int16_t)borner(v, 0, NB_TYPES);
+            else
+                son_ecrire(&lu, NB_PARAMS + i, v);
         }
     }
     // Ce que la recette n'avait pas est resté à son départ : dans les bornes
@@ -417,12 +582,19 @@ bool son_recette_lire_prises(son_t *s, detail_prises_t *d, const uint8_t *buf, i
     *s = lu;
     if (d)
         *d = lu_d;
+    if (t)
+        *t = lu_t;
     return true;
+}
+
+bool son_recette_lire_prises(son_t *s, detail_prises_t *d, const uint8_t *buf, int n)
+{
+    return son_recette_lire_types(s, d, NULL, buf, n);
 }
 
 bool son_recette_lire(son_t *s, const uint8_t *buf, int n)
 {
-    return son_recette_lire_prises(s, NULL, buf, n);
+    return son_recette_lire_types(s, NULL, NULL, buf, n);
 }
 
 // Le son en cours
@@ -514,11 +686,31 @@ void son_geste_fin(void)
         historique_geste(&g);
 }
 
+// La case TYPE n'offre que les types livrés ; son_regler_tout les prend tous.
+static bool tout_offert;
+
+bool son_regler_tout(int id, int valeur)
+{
+    tout_offert = true;
+    bool change = son_regler(id, valeur);
+    tout_offert = false;
+    return change;
+}
+
 bool son_regler(int id, int valeur)
 {
     if (id < 0 || id >= NB_REGLAGES)
         return false;
+    // La prise choisie n'est pas gardée dans le son : la régler, c'est en choisir
+    // une autre (prises_choisir : l'historique repart, comme depuis TAKES).
+    if (id == R_NOTE_TAKE)
+    {
+        valeur = borner(valeur, 0, son_max(&SON, id));
+        return valeur != son_lire(&SON, id) && prises_choisir(valeur);
+    }
     int avant = son_lire(&SON, id);
+    if (id == R_TYPE && !tout_offert)
+        valeur = type_offert(avant, valeur);
     son_t essai = SON;
     son_ecrire(&essai, id, valeur);
     int apres = son_lire(&essai, id);
@@ -587,8 +779,9 @@ void son_changer_de_prise(const son_t *s, const char *quoi, bool altere)
 
 void son_garder_play(son_t *s)
 {
-    for (int id = R_PLAY_PHRASE; pret && id <= R_PLAY_HOLD; id++)
-        s->lab[id - NB_PARAMS] = SON.lab[id - NB_PARAMS];
+    for (int id = R_PLAY_PHRASE; pret && id < R_MICRO_LENGTH; id++)
+        if (reglage_de_play(id))
+            s->lab[id - NB_PARAMS] = SON.lab[id - NB_PARAMS];
 }
 
 void son_demarrer(void)
