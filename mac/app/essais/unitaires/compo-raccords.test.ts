@@ -15,7 +15,7 @@ import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { ecouter } from '../../src/interface/modes/tiroirs/accords/palette/ecoute';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { nomDeFichier } from '../../src/pont/noms';
-import { deNorme, reglage } from '../../src/gen/registre';
+import { deNorme, reglage, TRANCHES } from '../../src/gen/registre';
 import { appliquer, auMorceau, sorteDe, type Adresse, type Operation, type Projet } from '../../src/modele';
 import { morceauCompo } from './compo-morceau';
 import { huitPistes, NOM_DE_LA_SEPTIEME } from './compo-raccords-morceau';
@@ -103,10 +103,10 @@ describe('un son d’une piste de plus', () => {
 
 describe('le titre de la feuille des sons', () => {
   it('dit les cinq premières pistes comme avant, et une autre par son nom', () => {
-    expect(SONS_FEUILLE.titre(1, 'Basse', false)).toBe('Un son pour la Basse');
-    expect(SONS_FEUILLE.titre(4, 'Batterie', true)).toBe('Un kit pour la Batterie');
-    expect(SONS_FEUILLE.titre(9, 'Nappe', false)).toBe('Un son pour « Nappe »');
-    expect(SONS_FEUILLE.titre(1, 'Grosse', false)).toBe('Un son pour « Grosse »');
+    expect(SONS_FEUILLE.titre(1, TRANCHES[1]?.nom, false)).toBe('A sound for Bass');
+    expect(SONS_FEUILLE.titre(4, TRANCHES[4]?.nom, true)).toBe('A kit for Drums');
+    expect(SONS_FEUILLE.titre(9, 'Nappe', false)).toBe('A sound for “Nappe”');
+    expect(SONS_FEUILLE.titre(1, 'Grosse', false)).toBe('A sound for “Grosse”');
   });
 });
 

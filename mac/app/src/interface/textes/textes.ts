@@ -6,9 +6,9 @@ export const TEXTES = {
     nom: 'TakoTakt Atelier',
   },
   moteur: {
-    attente: 'Le moteur démarre…',
-    pret: (version: string) => `Moteur ${version}`,
-    reglages: (n: number) => `${n} réglages`,
-    absent: 'Le moteur ne répond pas',
+    attente: 'Starting the engine…',
+    pret: (version: string) => `Engine ${version}`,
+    reglages: (n: number) => `${n} parameters`,
+    absent: 'The engine is not responding',
   },
 } as const;

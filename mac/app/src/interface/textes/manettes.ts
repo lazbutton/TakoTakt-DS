@@ -8,9 +8,9 @@ const NOMS: Readonly<Record<NomAppareil, string>> = { apc: 'APC mini', minilab: 
 export const MANETTES = {
   noms: NOMS,
   annonces: {
-    arrive: (a: NomAppareil) => `${NOMS[a]} : branché`,
-    parti: (a: NomAppareil) => `${NOMS[a]} : débranché`,
+    arrive: (a: NomAppareil) => `${NOMS[a]}: plugged in`,
+    parti: (a: NomAppareil) => `${NOMS[a]}: unplugged`,
     /** Le MiniLab est dans un programme où l'app ne connaît ni sa molette, ni Shift. */
-    programme: 'MiniLab 3 : Shift et le pad 3, jusqu’au programme DAW',
+    programme: 'MiniLab 3: Shift and pad 3, until the DAW program',
   },
 } as const;

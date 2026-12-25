@@ -62,13 +62,13 @@ export async function lire(
   }
   try {
     const infos = await fichier.stat();
-    if (!infos.isFile()) return echec('lecture', `${chemin} : pas un fichier`);
-    if (infos.size > max) return echec('trop_grand', `${chemin} : ${infos.size} octets, ${max} au plus`);
+    if (!infos.isFile()) return echec('lecture', `${chemin}: not a file`);
+    if (infos.size > max) return echec('trop_grand', `${chemin}: ${infos.size} bytes, ${max} at most`);
     const octets = new Uint8Array(infos.size);
     let lus = 0;
     while (lus < octets.length) {
       const { bytesRead } = await fichier.read(octets, lus, octets.length - lus, lus);
-      if (bytesRead === 0) return echec('lecture', `${chemin} : coupé à ${lus} octets sur ${octets.length}`);
+      if (bytesRead === 0) return echec('lecture', `${chemin}: cut at ${lus} bytes of ${octets.length}`);
       lus += bytesRead;
     }
     return { ok: true, octets, modifie: infos.mtimeMs };
@@ -101,7 +101,7 @@ export async function ecrire(chemin: string, texte: string): Promise<Resultat<ob
     // Un alias reste un alias : c'est le fichier qu'il désigne qui change.
     const vrai = await realpath(chemin).catch(() => chemin);
     const avant = await stat(vrai).catch(() => null);
-    if (avant !== null && !avant.isFile()) return echec('ecriture', `${chemin} : pas un fichier`);
+    if (avant !== null && !avant.isFile()) return echec('ecriture', `${chemin}: not a file`);
     // Sans le nom du fichier : le sien peut déjà faire les 255 octets que macOS permet.
     provisoire = join(dirname(vrai), `.atelier-${randomBytes(6).toString('hex')}.tmp`);
     const fichier = await open(provisoire, 'wx', avant === null ? 0o644 : avant.mode & 0o777);

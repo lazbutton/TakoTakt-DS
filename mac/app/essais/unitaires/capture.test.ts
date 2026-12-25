@@ -11,6 +11,7 @@ import { Claviers } from '../../src/interface/etat/claviers.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { Partition, valeurDuPas } from '../../src/interface/ecrans/pas/partition';
+import { CLAVIERS } from '../../src/interface/textes/claviers';
 import { appliquer, auMorceau, importerProjet, projetNeuf, type Projet } from '../../src/modele';
 import type { MessageDeLInterface, MessageDuMoteur } from '../../src/pont/api';
 import { DEMO, DEMO_SDS } from './demo';
@@ -247,7 +248,7 @@ describe('le bouton de la barre', () => {
     expect(lue(a.projet)).toBe('0:60×1 2:64×1 5:67×1');
     expect(a.aCapturer).toBe(false);
     expect(messages().length).toBeGreaterThan(0);
-    expect(a.annonce?.texte).toBe('3 pas posés : Mélodie');
+    expect(a.annonce?.texte).toBe(CLAVIERS.capture(3, 'Mélodie'));
     a.annuler();
     expect(a.projet).toEqual(avant);
   });

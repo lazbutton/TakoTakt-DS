@@ -2,5 +2,5 @@
 
 export const GARDE = {
   /** La tranche, puis ce qu'on vient d'entendre. Le son est déjà revenu : rien n'est à refaire. */
-  ecarte: (tranche: string) => `${tranche} : un défaut de calcul a coupé le son un instant`,
+  ecarte: (tranche: string) => `${tranche}: a calculation fault cut the sound for a moment`,
 } as const;

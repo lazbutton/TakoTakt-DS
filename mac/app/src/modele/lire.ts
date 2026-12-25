@@ -52,7 +52,7 @@ export class ErreurProjet extends Error {
     /** L'endroit du fichier : « pistes[2].son.fils[0].source », ou rien. */
     readonly ou = '',
   ) {
-    super(ou === '' ? message : `${ou} : ${message}`);
+    super(ou === '' ? message : `${ou}: ${message}`);
   }
 }
 
@@ -64,13 +64,13 @@ function refuser(ou: string, quoi: string): never {
 
 /** Ce qui ferait trébucher la suite : trop profond, un nombre sans fin, une clé qui touche au prototype. */
 export function verifierJson(v: unknown, ou = '', profondeur = 0): Json {
-  if (profondeur > PROFONDEUR_MAX) return refuser(ou.slice(0, 80), 'trop de niveaux');
-  if (typeof v === 'number' && !Number.isFinite(v)) return refuser(ou, 'un nombre fini est attendu');
+  if (profondeur > PROFONDEUR_MAX) return refuser(ou.slice(0, 80), 'too many levels');
+  if (typeof v === 'number' && !Number.isFinite(v)) return refuser(ou, 'a finite number is expected');
   if (Array.isArray(v)) v.forEach((x, i) => verifierJson(x, `${ou}[${i}]`, profondeur + 1));
   else if (typeof v === 'object' && v !== null) {
     for (const [cle, x] of Object.entries(v)) {
       const la = ou === '' ? cle : `${ou}.${cle}`;
-      if (cle === '__proto__') return refuser(la, 'clé interdite');
+      if (cle === '__proto__') return refuser(la, 'forbidden key');
       verifierJson(x, la, profondeur + 1);
     }
   }
@@ -79,21 +79,21 @@ export function verifierJson(v: unknown, ou = '', profondeur = 0): Json {
 
 function objet(v: Json | undefined, ou: string): Objet {
   if (v === undefined) return VIDE;
-  if (typeof v !== 'object' || v === null || Array.isArray(v)) return refuser(ou, 'un objet est attendu');
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return refuser(ou, 'an object is expected');
   return v as Objet;
 }
 
 function texte(v: Json | undefined, ou: string): string {
   if (v === undefined) return '';
-  return typeof v === 'string' ? v : refuser(ou, 'un texte est attendu');
+  return typeof v === 'string' ? v : refuser(ou, 'some text is expected');
 }
 
 /** Une liste, complétée jusqu'à n par le vide ; un null y est une place libre. */
 function liste<T>(v: Json | undefined, ou: string, n: number, vide: T, un: (v: Json, ou: string) => T): readonly T[] {
   if (v === undefined) v = [];
-  if (!Array.isArray(v)) return refuser(ou, 'une liste est attendue');
+  if (!Array.isArray(v)) return refuser(ou, 'a list is expected');
   const l = v as readonly Json[];
-  if (l.length > n) return refuser(ou, `${l.length} éléments, ${n} au plus`);
+  if (l.length > n) return refuser(ou, `${l.length} items, ${n} at most`);
   return Array.from({ length: n }, (_, i) => {
     const x = l[i];
     return x === undefined || x === null ? vide : un(x, `${ou}[${i}]`);
@@ -108,7 +108,7 @@ function autres(o: Objet, connues: readonly string[]): { readonly autres?: Regla
 
 /** Une valeur : un nombre pour un réglage connu, n'importe quoi pour un autre. */
 function valeur(id: string, v: Json, ou: string): Json {
-  if (reglageNomme(id) !== undefined && typeof v !== 'number') return refuser(ou, 'un nombre est attendu');
+  if (reglageNomme(id) !== undefined && typeof v !== 'number') return refuser(ou, 'a number is expected');
   return v === 0 ? 0 : v; // −0 s'écrirait 0
 }
 
@@ -155,7 +155,7 @@ function lireNomme(v: Json, ou: string): Nomme {
 export function lireEffet(v: Json, ou: string): Effet {
   const o = objet(v, ou);
   const sorte = texte(o.sorte, `${ou}.sorte`);
-  if (sorte === '') return refuser(`${ou}.sorte`, 'il manque la sorte de l’effet');
+  if (sorte === '') return refuser(`${ou}.sorte`, 'the effect has no type');
   return { sorte, reglages: lireReglages(o.reglages, `${ou}.reglages`), ...autres(o, ['sorte', 'reglages']) };
 }
 
@@ -163,8 +163,8 @@ function lireFil(v: Json, ou: string): Fil {
   const o = objet(v, ou);
   const source = texte(o.source, `${ou}.source`);
   const cible = texte(o.cible, `${ou}.cible`);
-  if (source === '') return refuser(`${ou}.source`, 'il manque la source du fil');
-  if (cible === '') return refuser(`${ou}.cible`, 'il manque la cible du fil');
+  if (source === '') return refuser(`${ou}.source`, 'the route has no source');
+  if (cible === '') return refuser(`${ou}.cible`, 'the route has no target');
   const c = lireCible(cible);
   return {
     source,
@@ -176,14 +176,14 @@ function lireFil(v: Json, ou: string): Fil {
 
 /** Ce qui ne va pas dans le dessin d'un LFO, ou null. */
 export function fauteDuDessin(points: Json | undefined): string | null {
-  if (!Array.isArray(points)) return 'une liste de points est attendue';
-  if (points.length > POINTS_MAX) return `${points.length} points, ${POINTS_MAX} au plus`;
+  if (!Array.isArray(points)) return 'a list of points is expected';
+  if (points.length > POINTS_MAX) return `${points.length} points, ${POINTS_MAX} at most`;
   let avant = 0;
   for (const p of points as readonly Json[]) {
     const [x, y, c] = Array.isArray(p) && p.length === 3 ? (p as readonly Json[]) : [];
-    if (typeof x !== 'number' || typeof y !== 'number' || typeof c !== 'number') return 'un point a trois nombres';
-    if (!(x >= avant && x <= 1)) return 'les points vont de 0 à 1, dans l’ordre';
-    if (!(y >= 0 && y <= 1 && c >= -1 && c <= 1)) return 'un point sort de ses bornes';
+    if (typeof x !== 'number' || typeof y !== 'number' || typeof c !== 'number') return 'a point has three numbers';
+    if (!(x >= avant && x <= 1)) return 'points go from 0 to 1, in order';
+    if (!(y >= 0 && y <= 1 && c >= -1 && c <= 1)) return 'a point is out of bounds';
     avant = x;
   }
   return null;
@@ -237,8 +237,8 @@ function lireBus(v: Json, ou: string): Bus {
 function lirePiste(o: Objet, ou: string, tranche: number): Piste {
   const reglages = lireReglages(o.reglages, `${ou}.reglages`);
   const kit = estUnKit(tranche, { reglages });
-  if (kit && o.pas !== undefined) return refuser(`${ou}.pas`, 'un kit range ses pas dans ses fûts');
-  if (!kit && o.futs !== undefined) return refuser(`${ou}.futs`, 'seul un kit a des fûts');
+  if (kit && o.pas !== undefined) return refuser(`${ou}.pas`, 'a kit keeps its steps in its drums');
+  if (!kit && o.futs !== undefined) return refuser(`${ou}.futs`, 'only a kit has drums');
   const futVide = pisteVide(BATTERIE).futs[0] ?? lireFut({}, ou);
   return {
     nom: texte(o.nom, `${ou}.nom`),
@@ -257,19 +257,19 @@ function lirePiste(o: Objet, ou: string, tranche: number): Piste {
 
 /** Les pistes, dans l'ordre de leurs places ; chacune dit son adresse, la tranche où elle vit. */
 function lirePistes(v: Json | undefined): Pick<Projet, 'pistes' | 'places'> {
-  if (v !== undefined && !Array.isArray(v)) return refuser('pistes', 'une liste est attendue');
+  if (v !== undefined && !Array.isArray(v)) return refuser('pistes', 'a list is expected');
   const l = (v ?? []) as readonly Json[];
   const max = TRANCHES_DE_PISTE.length;
-  if (l.length > max) return refuser('pistes', `${l.length} éléments, ${max} au plus`);
+  if (l.length > max) return refuser('pistes', `${l.length} items, ${max} at most`);
   const lues = new Map<number, Piste>();
   for (const [i, x] of l.entries()) {
     const ou = `pistes[${i}]`;
     const o = objet(x, ou);
     const { adresse } = o;
-    if (adresse === undefined) return refuser(`${ou}.adresse`, 'il manque l’adresse de la piste');
+    if (adresse === undefined) return refuser(`${ou}.adresse`, 'the track has no address');
     if (typeof adresse !== 'number' || !TRANCHES_DE_PISTE.includes(adresse))
-      return refuser(`${ou}.adresse`, 'aucune piste n’a cette adresse');
-    if (lues.has(adresse)) return refuser(`${ou}.adresse`, 'une autre piste a déjà cette adresse');
+      return refuser(`${ou}.adresse`, 'no track has this address');
+    if (lues.has(adresse)) return refuser(`${ou}.adresse`, 'another track already has this address');
     lues.set(adresse, lirePiste(o, ou, adresse));
   }
   return { pistes: parTranche(lues), places: [...lues.keys()] };
@@ -279,7 +279,7 @@ function lireOrigine(v: Json | undefined): Origine | null {
   if (v === undefined) return null;
   const o = objet(v, 'origine');
   const sds = texte(o.sds, 'origine.sds');
-  if (!estSds(sds)) return refuser('origine.sds', 'le projet de la DS gardé ici est abîmé');
+  if (!estSds(sds)) return refuser('origine.sds', 'the DS song kept here is damaged');
   return { ds: texte(o.ds, 'origine.ds'), sds, ...autres(o, ['ds', 'sds']) };
 }
 
@@ -333,7 +333,7 @@ function versLa2(f: Objet): Objet {
   const l = f.pistes ?? [];
   if (!Array.isArray(l)) return f; // la lecture le refuse, et dit pourquoi
   const v = l as readonly Json[];
-  if (v.length > PISTES_V1.length) refuser('pistes', `${v.length} éléments, ${PISTES_V1.length} au plus`);
+  if (v.length > PISTES_V1.length) refuser('pistes', `${v.length} items, ${PISTES_V1.length} at most`);
   const pistes = PISTES_V1.map((une, i) => ({ ...objet(v[i] ?? VIDE, `pistes[${i}]`), adresse: i, ...une }));
   return { ...f, pistes };
 }
@@ -352,18 +352,18 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
 export function migrer(fichier: Objet, vers = VERSION_PROJET, migrations = MIGRATIONS): Objet {
   const v = fichier.version;
   if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) {
-    throw new ErreurProjet('version', 'la version du projet est illisible', 'version');
+    throw new ErreurProjet('version', 'the song version can’t be read', 'version');
   }
   if (v > vers) {
     throw new ErreurProjet(
       'version',
-      `ce projet vient d’une version plus récente de TakoTakt Atelier (format ${v}, ${vers} au plus ici)`,
+      `this song comes from a newer version of TakoTakt Atelier (format ${v}, ${vers} at most here)`,
     );
   }
   let f = fichier;
   for (let n = v; n < vers; n++) {
     const suivante = migrations.get(n);
-    if (suivante === undefined) throw new ErreurProjet('version', `le format ${n} ne se relit plus`);
+    if (suivante === undefined) throw new ErreurProjet('version', `format ${n} can no longer be read`);
     f = { ...suivante(f), version: n + 1 };
   }
   return f;
@@ -371,13 +371,13 @@ export function migrer(fichier: Objet, vers = VERSION_PROJET, migrations = MIGRA
 
 /** Le projet d'un fichier .atelier. Lève une ErreurProjet s'il ne se lit pas. */
 export function lireProjet(fichier: string | Uint8Array): Projet {
-  if (fichier.length > TAILLE_MAX) throw new ErreurProjet('illisible', 'le fichier est trop gros pour un projet');
+  if (fichier.length > TAILLE_MAX) throw new ErreurProjet('illisible', 'the file is too big to be a song');
   let brut: unknown;
   try {
     const t = typeof fichier === 'string' ? fichier : new TextDecoder('utf-8', { fatal: true }).decode(fichier);
     brut = JSON.parse(t.replace(/^\ufeff/, ''));
   } catch {
-    throw new ErreurProjet('illisible', 'le fichier est abîmé ou incomplet : il ne se lit pas');
+    throw new ErreurProjet('illisible', 'the file is damaged or incomplete: it can’t be read');
   }
   if (
     typeof brut !== 'object' ||
@@ -386,7 +386,7 @@ export function lireProjet(fichier: string | Uint8Array): Projet {
     !('format' in brut) ||
     brut.format !== FORMAT
   ) {
-    throw new ErreurProjet('format', 'ce fichier n’est pas un projet de TakoTakt Atelier');
+    throw new ErreurProjet('format', 'this file is not a TakoTakt Atelier song');
   }
   // La version d'abord : un format plus récent se dit, quoi qu'il contienne.
   const o = brut as Objet;

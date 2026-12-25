@@ -2,17 +2,17 @@
 // la Sonothèque (textes/sonotheque.ts) : on les lit là-bas.
 import { TRANCHES } from '../../gen/registre';
 
-/** « Un son pour la Basse » ; un kit prend un kit. Dans l'ordre des cinq premières tranches. */
+/** « A sound for Bass » ; un kit prend un kit. Dans l'ordre des cinq premières tranches. */
 const TITRES = [
-  'Un son pour les Accords',
-  'Un son pour la Basse',
-  'Un son pour l’Arpège',
-  'Un son pour la Mélodie',
-  'Un kit pour la Batterie',
+  'A sound for Chords',
+  'A sound for Bass',
+  'A sound for Arp',
+  'A sound for Melody',
+  'A kit for Drums',
 ] as const;
 
 export const SONS_FEUILLE = {
-  nom: 'Choisir un son',
+  nom: 'Choose a sound',
   /** Une piste de plus, ou qu'on a nommée autrement que sa tranche, se dit par son nom. */
   titre: (
     tranche: number,
@@ -23,36 +23,36 @@ export const SONS_FEUILLE = {
     // Un kit à la tranche d'un instrument ne prend pas le titre de celui-ci, même nommé comme lui.
     const aSaTranche = batterie === (TRANCHES[tranche]?.id === 'batterie');
     if (dit !== undefined && aSaTranche && nom === TRANCHES[tranche]?.nom) return dit;
-    return batterie ? `Un kit pour « ${nom} »` : `Un son pour « ${nom} »`;
+    return batterie ? `A kit for “${nom}”` : `A sound for “${nom}”`;
   },
-  aLaPlace: (nom: string) => `à la place de ${nom}`,
+  aLaPlace: (nom: string) => `instead of ${nom}`,
   fleches: { haut: '↑', bas: '↓', entree: '↵' },
-  ecouter: 'écouter',
-  choisirDit: 'choisir',
-  fermer: 'Fermer',
-  familles: 'Les familles',
-  tous: 'Tous les sons',
-  miens: 'Mes sons',
-  kitsSeuls: 'Un kit ne va qu’à une batterie',
-  instrumentsAilleurs: 'Un instrument ne va pas à une batterie',
-  recherche: 'Chercher un son',
-  exemple: 'Chercher un son, un caractère…',
-  caracteres: 'Les caractères',
-  liste: 'Les sons',
+  ecouter: 'listen',
+  choisirDit: 'choose',
+  fermer: 'Close',
+  familles: 'Families',
+  tous: 'All sounds',
+  miens: 'My sounds',
+  kitsSeuls: 'A kit only goes on drums',
+  instrumentsAilleurs: 'An instrument doesn’t go on drums',
+  recherche: 'Search a sound',
+  exemple: 'Search a sound, a character…',
+  caracteres: 'Characters',
+  liste: 'Sounds',
   ds: 'DS',
-  pousse: 'Poussé',
-  ecoute: 'écoute',
-  rien: 'Aucun son ne répond',
-  rienAMoi: 'Rien encore dans Mes sons',
+  pousse: 'Pushed',
+  ecoute: 'listening',
+  rien: 'No sound matches',
+  rienAMoi: 'Nothing in My sounds yet',
   version: 'Version',
-  versions: 'La version du son',
-  macros: 'Ses huit macros',
+  versions: 'Sound version',
+  macros: 'Its eight macros',
   macro: (n: number) => `Macro ${n}`,
-  varier: 'Varier',
-  encore: 'Encore',
-  variations: 'Huit variations du son',
+  varier: 'Vary',
+  encore: 'Again',
+  variations: 'Eight variations of the sound',
   variation: (n: number) => `Variation ${n}`,
-  dansLaBoucle: 'Tu l’entends dans la boucle, sans le charger',
-  annuler: 'Annuler',
-  choisir: 'Choisir',
+  dansLaBoucle: 'You hear it in the loop, without loading it',
+  annuler: 'Cancel',
+  choisir: 'Choose',
 } as const;

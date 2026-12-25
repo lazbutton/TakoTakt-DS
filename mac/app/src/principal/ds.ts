@@ -58,7 +58,7 @@ async function listerVolume(volume: string, nom: string): Promise<Resultat<{ dos
   for (const d of PROJETS_DE_LA_CARTE) {
     la = join(la, d);
     try {
-      if (!(await lstat(la)).isDirectory()) return echec('absent', `${la} : pas un dossier du volume`);
+      if (!(await lstat(la)).isDirectory()) return echec('absent', `${la}: not a folder of the volume`);
     } catch (e) {
       return echec(raisonDe(e, 'lecture'), e);
     }
@@ -139,7 +139,7 @@ export function relireParLeMoteur(
         try {
           const projet: unknown = JSON.parse(sortie);
           const format = typeof projet === 'object' && projet !== null ? (projet as { format?: unknown }).format : null;
-          if (format !== 'takotakt-ds') throw new Error('ce n’est pas le vidage d’un projet de la DS');
+          if (format !== 'takotakt-ds') throw new Error('this is not the dump of a DS song');
           ok({ ok: true, projet });
         } catch (erreur) {
           ok(echec('moteur', erreur));

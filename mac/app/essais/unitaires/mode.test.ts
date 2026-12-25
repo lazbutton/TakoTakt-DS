@@ -55,7 +55,7 @@ describe('les options au lancement', () => {
   });
 
   it('ne s’ouvre pas sans bac à sable, même demandé par l’environnement', () => {
-    expect(refusDeSOuvrir(false, ['/x/app'], true)).toContain('bac à sable');
+    expect(refusDeSOuvrir(false, ['/x/app'], true)).toContain('sandbox');
   });
 
   it('le dépôt et le paquet d’essai en prennent (les captures en ont besoin)', () => {

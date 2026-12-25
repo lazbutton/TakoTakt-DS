@@ -43,8 +43,8 @@ export function refusDeSOuvrir(permis: boolean, argv: readonly string[], sansBac
   if (permis) return null;
   // Chromium prend une option à un tiret comme à deux. « -psn_0_123 » : macOS le mettait lui-même.
   const option = argv.slice(1).find((a) => a.startsWith('-') && !/^-psn_\d+_\d+$/.test(a));
-  if (option !== undefined) return `elle ne prend pas d'option (${option.slice(0, 80)})`;
-  return sansBac ? 'le bac à sable de ses pages est ôté' : null;
+  if (option !== undefined) return `it takes no option (${option.slice(0, 80)})`;
+  return sansBac ? 'the sandbox of its pages is off' : null;
 }
 
 const ici = (): Lieu => ({
@@ -63,7 +63,7 @@ export const enDeveloppement = (): boolean => auDepot(ici());
 export function refuserLesOptions(): void {
   const refus = refusDeSOuvrir(ecoute(), process.argv, app.commandLine.hasSwitch('no-sandbox'));
   if (refus === null) return;
-  process.stderr.write(`TakoTakt Atelier ne s'ouvre pas : ${refus}\n`);
+  process.stderr.write(`TakoTakt Atelier won't open: ${refus}\n`);
   process.exit(64);
 }
 

@@ -45,11 +45,11 @@ export async function juger(donne: string): Promise<Resultat<Juge>> {
     return echec(raisonDe(e, 'lecture'), e);
   }
   const sorte = sorteDe(chemin);
-  if (sorte === 'autre' || sorte !== sorteDe(donne)) return echec('refuse', `${chemin} : ni un .atelier ni un .sds`);
+  if (sorte === 'autre' || sorte !== sorteDe(donne)) return echec('refuse', `${chemin}: neither a .atelier nor a .sds`);
   const lu = await lire(chemin, sorte === 'sds' ? SDS_MAX : TAILLE_MAX, { lien: false });
   if (!lu.ok) return lu;
   if (!commenceBien(sorte, lu.octets)) {
-    return echec(sorte === 'sds' ? 'illisible' : 'lecture', `${chemin} : pas le contenu d'un .${sorte}`);
+    return echec(sorte === 'sds' ? 'illisible' : 'lecture', `${chemin}: not the content of a .${sorte}`);
   }
   if (sorte === 'atelier') return { ok: true, sorte, chemin };
   // Lui seul, pas ses voisins : l'utilisateur n'a désigné que lui.
@@ -85,6 +85,6 @@ export class Recus {
   async juger(): Promise<Resultat<Juge>> {
     const chemin = this.pris;
     this.pris = null;
-    return chemin === null ? echec('refuse', 'aucun fichier reçu') : juger(chemin);
+    return chemin === null ? echec('refuse', 'no file received') : juger(chemin);
   }
 }

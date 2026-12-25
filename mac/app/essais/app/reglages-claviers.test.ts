@@ -51,7 +51,7 @@ describe('la page Claviers', () => {
   it('montre les claviers, et change ce que chacun joue', async () => {
     await g.app.demander({ faire: 'menu', id: 'reglages' });
     await g.attendre('les réglages', `document.querySelector('[data-feuille="reglages"]') !== null`);
-    await choisir(REGLAGES.titre, 'Claviers');
+    await choisir(REGLAGES.titre, REGLAGES.onglets[1]);
     await montre('nanoKEY2 (2)');
     // Une session réseau joue par canal, un clavier la piste choisie.
     expect(await g.app.page(`${nomme(T.joue('TakoTakt DS'))}.innerText.trim()`)).toBe(T.canal);
@@ -73,7 +73,7 @@ describe('la page Claviers', () => {
     await choisir(T.versOu, 'Boîte à rythmes');
     await recu({ type: 'midi_sortie', id: 's1' });
     await montre(T.portSansEnvoi);
-    await choisir(T.envoiDuMorceau, 'Oui');
+    await choisir(T.envoiDuMorceau, T.nonOui[1]);
     await recu({ type: 'reglage', id: reglage('morceau.envoi_horloge').code, valeur: 1 });
     await g.attendre('envoyé', `!document.body.innerText.includes(${s(T.portSansEnvoi)})`);
   });

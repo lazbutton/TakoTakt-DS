@@ -37,7 +37,7 @@ class Lu {
   ) {}
 
   static de(v: Json | undefined, ou: string): Lu {
-    if (typeof v !== 'object' || v === null || Array.isArray(v)) throw faute(ou, 'un objet est attendu');
+    if (typeof v !== 'object' || v === null || Array.isArray(v)) throw faute(ou, 'an object is expected');
     return new Lu(v as Readonly<Record<string, Json>>, ou);
   }
   private la(champ: string): string {
@@ -51,7 +51,7 @@ class Lu {
   }
   texte(champ: string): string {
     const v = this.brut(champ);
-    if (typeof v !== 'string') throw faute(this.la(champ), 'un texte est attendu');
+    if (typeof v !== 'string') throw faute(this.la(champ), 'some text is expected');
     return v;
   }
   objet(champ: string): Lu {
@@ -68,13 +68,13 @@ function faute(ou: string, quoi: string): ErreurProjet {
 }
 
 function entier(v: Json | undefined, ou: string): number {
-  if (typeof v !== 'number' || !Number.isInteger(v)) throw faute(ou, 'un nombre entier est attendu');
+  if (typeof v !== 'number' || !Number.isInteger(v)) throw faute(ou, 'a whole number is expected');
   return v;
 }
 
 function liste<T>(v: Json | undefined, ou: string, n: number, un: (v: Json, ou: string) => T): T[] {
-  if (!Array.isArray(v)) throw faute(ou, 'une liste est attendue');
-  if (v.length < n) throw faute(ou, `${v.length} éléments, ${n} attendus`);
+  if (!Array.isArray(v)) throw faute(ou, 'a list is expected');
+  if (v.length < n) throw faute(ou, `${v.length} items, ${n} expected`);
   return (v as readonly Json[]).map((x, i) => un(x, `${ou}[${i}]`));
 }
 
@@ -254,14 +254,13 @@ export function importerProjet(vidage: unknown, sds: Uint8Array): Projet {
     try {
       brut = JSON.parse(vidage);
     } catch {
-      throw new ErreurProjet('import', 'l’import de la DS ne se lit pas');
+      throw new ErreurProjet('import', 'the DS import can’t be read');
     }
   }
   const v = Lu.de(verifierJson(brut), '');
-  if (v.brut('format') !== 'takotakt-ds')
-    throw new ErreurProjet('import', 'ce n’est pas l’import d’un projet de la DS');
+  if (v.brut('format') !== 'takotakt-ds') throw new ErreurProjet('import', 'this is not the import of a DS song');
   const base64 = versBase64(sds);
-  if (!estSds(base64)) throw new ErreurProjet('import', 'ce fichier n’est pas un projet de la DS');
+  if (!estSds(base64)) throw new ErreurProjet('import', 'this file is not a DS song');
 
   const tempo = borner(reglage('morceau.tempo'), v.entier('tempo'));
   const nbAccords = v.entier('nb_accords');
@@ -309,7 +308,7 @@ export function importerProjet(vidage: unknown, sds: Uint8Array): Projet {
   try {
     return lireContenu(complet as Readonly<Record<string, Json>>);
   } catch (e) {
-    if (e instanceof ErreurProjet) throw new ErreurProjet('import', `l’import de la DS ne va pas (${e.message})`);
+    if (e instanceof ErreurProjet) throw new ErreurProjet('import', `the DS import doesn’t work out (${e.message})`);
     throw e;
   }
 }

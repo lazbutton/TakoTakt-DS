@@ -32,15 +32,15 @@ module.exports = {
     minimumSystemVersion: '13.0',
     extendInfo: {
       NSRemovableVolumesUsageDescription:
-        'TakoTakt Atelier lit les projets de la carte de la DS, pour les importer. Il n’y écrit jamais.',
+        'TakoTakt Atelier reads the songs on the DS card, to import them. It never writes to it.',
       // Cette clé remplace celle d'Electron en entier : MallocNanoZone est à lui, et se redit. L'autre : Node lit sinon un
       // dossier de code compilé d'avance (NODE_COMPILE_CACHE) sans savoir d'où il vient, et aucun fusible ne le ferme. Un
       // cache retouché ferait exécuter autre chose que l'app. macOS pose ces valeurs après celles de « open --env ».
       LSEnvironment: { MallocNanoZone: '0', NODE_DISABLE_COMPILE_CACHE: '1' },
     },
     fileAssociations: [
-      { ext: 'atelier', name: 'Projet TakoTakt Atelier', role: 'Editor', rank: 'Owner' },
-      { ext: 'sds', name: 'Projet de TakoTakt DS', role: 'Viewer', rank: 'Alternate' },
+      { ext: 'atelier', name: 'TakoTakt Atelier song', role: 'Editor', rank: 'Owner' },
+      { ext: 'sds', name: 'TakoTakt DS song', role: 'Viewer', rank: 'Alternate' },
     ],
   },
   // Une app publiée ne se lance pas comme un Node et ne se débogue pas de l'extérieur (ni par --inspect, ni par un signal),

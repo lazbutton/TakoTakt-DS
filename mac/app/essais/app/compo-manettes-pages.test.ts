@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
+import { COMPO_MANETTES } from '../../src/interface/textes/compo-manettes-pages';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { MANETTES_PAGES } from '../../src/interface/textes/manettes-pages';
 import { apc, minilab } from '../unitaires/duo';
@@ -122,7 +123,7 @@ describe('dans la galerie, par { page }, en Compo et en Live, à trois tailles',
     const gestes = (await g.executer(
       `[...document.querySelectorAll('[data-feuille="manettes"] [data-geste]')].map((e) => e.innerText.replaceAll('\\n', ' '))`,
     )) as string[];
-    expect(gestes).toContain('CLIP STOP + pad Effacer un pas Ses verrous partent avec.');
+    expect(gestes).toContain(`CLIP STOP + pad ${COMPO_MANETTES.apc.effacer.join(' ')}`);
   });
 });
 

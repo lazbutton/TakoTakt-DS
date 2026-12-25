@@ -99,29 +99,29 @@ function refuser(ou: string, quoi: string): never {
 }
 function objet(v: Json | undefined, ou: string): Objet {
   if (v === undefined) return VIDE;
-  return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Objet) : refuser(ou, 'un objet est attendu');
+  return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Objet) : refuser(ou, 'an object is expected');
 }
 function texte(v: Json | undefined, ou: string): string {
   if (v === undefined) return '';
-  return typeof v === 'string' ? v : refuser(ou, 'un texte est attendu');
+  return typeof v === 'string' ? v : refuser(ou, 'some text is expected');
 }
 function nombre(v: Json | undefined, ou: string): number {
-  return typeof v === 'number' ? v : refuser(ou, 'un nombre est attendu');
+  return typeof v === 'number' ? v : refuser(ou, 'a number is expected');
 }
 function liste(v: Json | undefined, ou: string, auPlus = Infinity): readonly Json[] {
   if (v === undefined) return [];
-  if (!Array.isArray(v)) return refuser(ou, 'une liste est attendue');
-  return v.length <= auPlus ? (v as readonly Json[]) : refuser(ou, `${v.length} éléments, ${auPlus} au plus`);
+  if (!Array.isArray(v)) return refuser(ou, 'a list is expected');
+  return v.length <= auPlus ? (v as readonly Json[]) : refuser(ou, `${v.length} items, ${auPlus} at most`);
 }
 
 const CLES_FICHE = ['nom', 'famille', 'caracteres', 'description', 'auteur', 'note', 'ds', 'pousse_de'];
 
 function lireFiche(o: Objet, ou: string): FicheSon {
   const nom = texte(o.nom, `${ou}nom`);
-  if (nom === '') return refuser(`${ou}nom`, 'il manque le nom du son');
+  if (nom === '') return refuser(`${ou}nom`, 'the sound has no name');
   const note = o.note === undefined ? NOTE : nombre(o.note, `${ou}note`);
   if (!Number.isInteger(note) || note < 0 || note > 127)
-    return refuser(`${ou}note`, 'une note de 0 à 127 est attendue');
+    return refuser(`${ou}note`, 'a note from 0 to 127 is expected');
   return {
     nom,
     famille: texte(o.famille, `${ou}famille`),
@@ -141,39 +141,39 @@ export const MIGRATIONS_SON: ReadonlyMap<number, Migration> = new Map();
 export function migrerSon(fichier: Objet, vers = VERSION_SON, migrations = MIGRATIONS_SON): Objet {
   const v = fichier.version;
   if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) {
-    throw new ErreurProjet('version', 'la version du son est illisible', 'version');
+    throw new ErreurProjet('version', 'the sound version can’t be read', 'version');
   }
   if (v > vers) {
-    throw new ErreurProjet('version', `ce son vient d’une version plus récente de TakoTakt Atelier (format ${v})`);
+    throw new ErreurProjet('version', `this sound comes from a newer version of TakoTakt Atelier (format ${v})`);
   }
   let f = fichier;
   for (let n = v; n < vers; n++) {
     const suivante = migrations.get(n);
-    if (suivante === undefined) throw new ErreurProjet('version', `le format ${n} ne se relit plus`);
+    if (suivante === undefined) throw new ErreurProjet('version', `format ${n} can no longer be read`);
     f = { ...suivante(f), version: n + 1 };
   }
   return f;
 }
 
 function deJson(fichier: string | Uint8Array, format: string, quoi: string): Objet {
-  if (fichier.length > TAILLE_MAX) throw new ErreurProjet('illisible', `le fichier est trop gros pour ${quoi}`);
+  if (fichier.length > TAILLE_MAX) throw new ErreurProjet('illisible', `the file is too big to be ${quoi}`);
   let brut: unknown;
   try {
     brut = JSON.parse(
       typeof fichier === 'string' ? fichier : new TextDecoder('utf-8', { fatal: true }).decode(fichier),
     );
   } catch {
-    throw new ErreurProjet('illisible', 'le fichier est abîmé ou incomplet : il ne se lit pas');
+    throw new ErreurProjet('illisible', 'the file is damaged or incomplete: it can’t be read');
   }
   if (typeof brut !== 'object' || brut === null || !('format' in brut) || brut.format !== format) {
-    throw new ErreurProjet('format', `ce fichier n’est pas ${quoi} de TakoTakt Atelier`);
+    throw new ErreurProjet('format', `this file is not ${quoi} of TakoTakt Atelier`);
   }
   return brut as Objet;
 }
 
 /** Le son d'un fichier. Lève une ErreurProjet, et rien d'autre, s'il ne se lit pas. */
 export function lireFichierSon(fichier: string | Uint8Array): FichierSon {
-  const brut = deJson(fichier, FORMAT_SON, 'un son');
+  const brut = deJson(fichier, FORMAT_SON, 'a sound');
   // La version d'abord : un format plus récent se dit, quoi qu'il contienne.
   if (typeof brut.version === 'number' && brut.version > VERSION_SON) migrerSon(brut);
   const o = migrerSon(verifierJson(brut) as Objet);
@@ -233,7 +233,7 @@ export function ecrireFichierSon(s: FichierSon): string {
 
 /** L'index de la sonothèque (mac/sons/index.json). */
 export function lireIndex(fichier: string | Uint8Array): readonly SonIndexe[] {
-  const o = verifierJson(deJson(fichier, FORMAT_INDEX, 'l’index des sons')) as Objet;
+  const o = verifierJson(deJson(fichier, FORMAT_INDEX, 'the sound index')) as Objet;
   return liste(o.sons, 'sons').map((v, i) => {
     const ou = `sons[${i}]`;
     const s = objet(v, ou);
@@ -297,7 +297,7 @@ export function placesSurLaCarte(sons: readonly SonIndexe[]): ReadonlyMap<string
 /** Le son d'une piste, prêt à garder dans la sonothèque : tout ce que « chargerSon » y poserait. */
 export function sonDeLaPiste(p: Projet, tranche: number, fiche: FicheSon): FichierSon {
   const piste: Piste | undefined = p.pistes[tranche];
-  if (piste === undefined) throw new ErreurOperation(`pas de son à la tranche ${tranche}`);
+  if (piste === undefined) throw new ErreurOperation(`no sound on channel ${tranche}`);
   const sans = (v: Reglages, garder: (id: string) => boolean): Reglages => {
     const e = Object.entries(v).filter(([id]) => garder(id));
     return e.length === 0 ? VIDE : Object.fromEntries(e);

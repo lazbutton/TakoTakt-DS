@@ -123,10 +123,10 @@ describe('le champ « atelier » (S14)', () => {
 describe('un import refusé', () => {
   const bon = importALaMain();
   const cas: [string, unknown, Uint8Array, string][] = [
-    ['pas du JSON', '{"format": "takot', SDS, 'ne se lit pas'],
-    ['un autre JSON', { format: 'autre' }, SDS, 'pas l’import'],
-    ['rien', null, SDS, 'objet'],
-    ['un fichier qui n’est pas un .sds', bon, new Uint8Array([1, 2, 3, 4]), 'pas un projet de la DS'],
+    ['pas du JSON', '{"format": "takot', SDS, 'can’t be read'],
+    ['un autre JSON', { format: 'autre' }, SDS, 'not the import'],
+    ['rien', null, SDS, 'object'],
+    ['un fichier qui n’est pas un .sds', bon, new Uint8Array([1, 2, 3, 4]), 'not a DS song'],
     ['un champ qui manque', { ...bon, tempo: undefined }, SDS, 'tempo'],
     ['un tempo en texte', { ...bon, tempo: '124' }, SDS, 'tempo'],
     ['moins d’accords que dit', { ...bon, nb_accords: 9 }, SDS, 'accords'],

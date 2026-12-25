@@ -32,7 +32,7 @@ const UNE = `${FINE}s`;
 describe('les durées dites d’avance', () => {
   it('le morceau des maquettes : 72 mesures à 124, la boucle quatre', () => {
     expect(dureeDite(DEMO, 'morceau')).toBe('2 min 19');
-    expect(dureeDite(DEMO, 'boucle')).toBe(`7,7${UNE}`);
+    expect(dureeDite(DEMO, 'boucle')).toBe(`7.7${UNE}`);
     expect(dureeDeLaBoucle(DEMO)).toBeCloseTo((4 * 240) / 124, 9);
     expect(dureeDite(DEMO, 'pistes')).toBe(`${fichiersDesPistes(DEMO).length} × 2 min 19`);
   });
@@ -40,14 +40,14 @@ describe('les durées dites d’avance', () => {
   it('suivent le tempo et les scènes', () => {
     const lent = regle(DEMO, auMorceau('morceau.tempo'), 62);
     expect(dureeDite(lent, 'morceau')).toBe('4 min 38');
-    expect(dureeDite(lent, 'boucle')).toBe(`15,4${UNE}`);
-    // Une seule scène de huit mesures : 15,48 s, et la virgule des secondes.
+    expect(dureeDite(lent, 'boucle')).toBe(`15.4${UNE}`);
+    // Une seule scène de huit mesures : 15.48 s, et le point des secondes.
     const courte = regle(DEMO, auMorceau('morceau.nb_scenes'), 1);
-    expect(dureeDite(courte, 'morceau')).toBe(`15,4${UNE}`);
+    expect(dureeDite(courte, 'morceau')).toBe(`15.4${UNE}`);
   });
 
   it('se tronquent comme à Jouer, sans jamais écrire 60 secondes', () => {
-    expect(EXPORTER.duree(59.99)).toBe(`59,9${UNE}`);
+    expect(EXPORTER.duree(59.99)).toBe(`59.9${UNE}`);
     expect(EXPORTER.duree(60)).toBe('1 min 00');
     expect(EXPORTER.duree(139.35)).toBe('2 min 19');
   });
@@ -125,7 +125,7 @@ describe('ce qui part au moteur', () => {
     expect([nomPropose('morceau', 'Démo'), nomPropose('pistes', 'Démo'), nomPropose('boucle', 'Démo')]).toEqual([
       'Démo',
       'Démo',
-      'Démo, la boucle',
+      EXPORTER.nomDeLaBoucle('Démo'),
     ]);
   });
 });
@@ -145,8 +145,8 @@ describe('les formats montrés', () => {
 
 describe('un chemin montré', () => {
   it.each([
-    ['/Users/x/Music/TakoTakt/Démo.wav', 'Musique › TakoTakt › Démo.wav'],
-    ['/Users/x/Desktop/Démo', 'Bureau › Démo'],
+    ['/Users/x/Music/TakoTakt/Démo.wav', 'Music › TakoTakt › Démo.wav'],
+    ['/Users/x/Desktop/Démo', 'Desktop › Démo'],
     ['/Volumes/Disque/sons/Démo.wav', 'Disque › sons › Démo.wav'],
     ['/Users/x/Documents/a/b/c/Démo.wav', 'Documents › … › c › Démo.wav'],
     ['/tmp/Démo.wav', 'tmp › Démo.wav'],

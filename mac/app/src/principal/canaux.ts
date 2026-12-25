@@ -91,7 +91,7 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
 
   function repondre(canal: string, faire: (...args: unknown[]) => unknown): void {
     ipcMain.handle(canal, (e, ...args: unknown[]) => {
-      if (!deNotrePage(e)) throw new Error(`${canal} : demande d'une autre page`);
+      if (!deNotrePage(e)) throw new Error(`${canal}: request from another page`);
       return faire(...args);
     });
   }
@@ -105,7 +105,7 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   }
   async function parBoite<T>(faire: (f: BrowserWindow) => Promise<Resultat<T>>): Promise<Resultat<T>> {
     const f = o.fenetre();
-    if (f === null || boite) return refus('une boîte de dialogue est déjà ouverte');
+    if (f === null || boite) return refus('a dialog is already open');
     boite = true;
     try {
       return await faire(f);
@@ -117,7 +117,7 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   // Le moteur
   repondre(CANAUX.moteurEtat, () => o.moteur.etat);
   repondre(CANAUX.moteurEnvoyer, (lancement, lot) => {
-    if (typeof lancement !== 'number' || !Array.isArray(lot) || lot.length > LOT_MAX) return ['lot illisible'];
+    if (typeof lancement !== 'number' || !Array.isArray(lot) || lot.length > LOT_MAX) return ['unreadable batch'];
     const bons: MessageDeLInterface[] = [];
     const refuses: string[] = [];
     for (const m of lot as unknown[]) {
@@ -162,7 +162,7 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     (typeof n === 'string' ? n : '')
       .replaceAll(/[/:\p{Cc}]/gu, ' ')
       .replace(/^[.\s]+/, '')
-      .slice(0, 100) || 'Sans nom';
+      .slice(0, 100) || 'Untitled';
 
   repondre(CANAUX.fichiersOuvrir, () =>
     parBoite(async (f) => {
@@ -174,19 +174,19 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   const siConnu =
     (faire: (chemin: string) => Promise<Resultat<FichierLu>>) =>
     async (chemin: unknown): Promise<Resultat<FichierLu>> => {
-      if (typeof chemin !== 'string') return refus('pas un chemin');
-      if (!projets.has(chemin) && !(await o.recents.contient(chemin))) return refus(`${chemin} : pas un projet connu`);
+      if (typeof chemin !== 'string') return refus('not a path');
+      if (!projets.has(chemin) && !(await o.recents.contient(chemin))) return refus(`${chemin}: not a known song`);
       return faire(chemin);
     };
   repondre(CANAUX.fichiersRouvrir, siConnu(lireProjet));
   repondre(CANAUX.fichiersRegarder, siConnu(regarderProjet));
   repondre(CANAUX.fichiersEnregistrer, (chemin, texte) => {
-    if (typeof chemin !== 'string' || !bonTexte(texte)) return refus('pas un projet');
-    if (!projets.has(chemin)) return refus(`${chemin} : ni ouvert ni enregistré ici`);
+    if (typeof chemin !== 'string' || !bonTexte(texte)) return refus('not a song');
+    if (!projets.has(chemin)) return refus(`${chemin}: neither opened nor saved here`);
     return ecrireProjet(chemin, texte);
   });
   repondre(CANAUX.fichiersEnregistrerSous, (nom, texte) => {
-    if (!bonTexte(texte)) return refus('pas un projet');
+    if (!bonTexte(texte)) return refus('not a song');
     return parBoite(async (f) => {
       const chemin = await demanderOuEnregistrer(f, bonNom(nom));
       if (chemin === null) return echec('annule', '');
@@ -196,8 +196,7 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   const aEcrire = (v: unknown): v is ProjetAEcrire =>
     typeof v === 'object' && v !== null && 'nom' in v && typeof v.nom === 'string' && 'texte' in v && bonTexte(v.texte);
   repondre(CANAUX.fichiersEnregistrerTous, (liste) => {
-    if (!Array.isArray(liste) || liste.length > PROJETS_A_LA_FOIS || !liste.every(aEcrire))
-      return refus('pas des projets');
+    if (!Array.isArray(liste) || liste.length > PROJETS_A_LA_FOIS || !liste.every(aEcrire)) return refus('not songs');
     return parBoite(async (f): Promise<Resultat<{ dossier: string; fichiers: FichierEcrit[] }>> => {
       const dossier = await demanderDossierProjets(f);
       if (dossier === null) return echec('annule', '');
@@ -220,7 +219,7 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   repondre(CANAUX.fichiersDestination, async (demande): Promise<Resultat<{ chemin: string }>> => {
     const d = objet(demande);
     const { quoi, changer } = d;
-    if (!entier(quoi, 1) || typeof changer !== 'boolean') return refus('destination mal demandée');
+    if (!entier(quoi, 1) || typeof changer !== 'boolean') return refus('badly asked destination');
     const extension = quoi === 1 ? '' : '.wav';
     const propose = await cheminLibre(dossierDesExports(), bonNom(d['nom']), extension);
     if (!changer) {
@@ -310,7 +309,7 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       typeof deroule !== 'boolean' ||
       noms === null
     ) {
-      return refus('export mal demandé');
+      return refus('badly asked export');
     }
     const partir = (chemin: string): Resultat<{ chemin: string }> => {
       // Des pistes dont l'app dit les noms : le moteur les écrit à part, dans le dossier choisi.
@@ -335,11 +334,11 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       const attendu = aRanger.get(ou);
       if (attendu !== undefined) laisserLeDossier(ou, attendu);
       aRanger.delete(ou);
-      return echec('moteur', 'le moteur n’est pas là');
+      return echec('moteur', 'the engine is not there');
     };
     if (donne !== undefined) {
       const bon = await destinationDonnee(donne, quoi);
-      if (bon === null) return refus(`${String(donne)} : pas une destination que l’app a donnée`);
+      if (bon === null) return refus(`${String(donne)}: not a destination the app gave`);
       return bon.ok ? partir(bon.chemin) : bon;
     }
     return parBoite(async (f): Promise<Resultat<{ chemin: string }>> => {
@@ -393,13 +392,13 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     return lu.ok ? { ...lu, sorte: 'atelier' } : lu;
   });
   repondre(CANAUX.dsImporter, async (chemin): Promise<Resultat<ImportSds>> => {
-    if (typeof chemin !== 'string' || !sds.has(chemin)) return refus('pas un .sds d’une liste de l’app');
+    if (typeof chemin !== 'string' || !sds.has(chemin)) return refus('not a .sds from one of the app’s lists');
     return unParUn(() => importerSds(chemin, { programme: o.programme, travail: o.travail, arret: o.arret }));
   });
   // Sa propre file : l'aperçu de celui qu'on regarde n'attend pas que toute la carte soit relue.
   const unSeul = parPaquets(1);
   repondre(CANAUX.dsApercu, async (octets): Promise<Resultat<ApercuDs>> => {
-    if (!(octets instanceof Uint8Array) || octets.length > SDS_MAX) return refus('pas un .sds');
+    if (!(octets instanceof Uint8Array) || octets.length > SDS_MAX) return refus('not a .sds');
     const programme = programmeDApercu(o.programme);
     return unSeul(() => apercevoir(octets, { programme, travail: o.travail, arret: o.arret }));
   });

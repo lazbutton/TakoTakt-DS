@@ -98,7 +98,7 @@ const index = lireIndex(texte); // mac/sons/index.json : la fiche et les mesures
 const places = placesSurLaCarte(index); // par identifiant : { x, y } de 0 à 1
 const son = lireFichierSon(octets); // un fichier, d'usine ou à soi ; lève une ErreurProjet
 atelier.faire(chargerSon(projet, tranche, 'nappes/choeur', son)); // une opération, une annulation
-ecrireFichierSon(sonDeLaPiste(projet, tranche, fiche)); // « Garder »
+ecrireFichierSon(sonDeLaPiste(projet, tranche, fiche)); // « Keep »
 ```
 
 - **Charger** (`chargerSon`, dans `operations.ts`) remplace le son, les effets et les envois de la piste, et la passe du côté Atelier ; ni les pas, ni le volume, ni le pano. Un son de la famille `kits` va sur toute piste qui est un kit, et sur elle seulement : sinon une `ErreurOperation`.
@@ -145,7 +145,7 @@ Une place où rien ne va prend la première libre de la réserve : les autres ef
 ## Varier (`varier.ts`)
 
 ```ts
-const huit = varier(son, graine); // toujours les mêmes huit ; « Encore » : une autre graine
+const huit = varier(son, graine); // toujours les mêmes huit ; « Again » : une autre graine
 varier(son, graine, { ampleur: 0.6, garde: 'enveloppes' }); // ampleur : 0 à 1 (0,25 sinon) ; garde : GARDES
 atelier.faire(chargerSon(projet, tranche, id, huit[2]));
 ```

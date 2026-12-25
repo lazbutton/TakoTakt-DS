@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { reglage } from '../../src/gen/registre';
+import { SONOTHEQUE } from '../../src/interface/textes/sonotheque';
 import {
   compter,
   entreeDe,
@@ -104,7 +105,7 @@ describe('ce que montre la liste', () => {
     const noms = (recherche: string) => filtrer(entrees, { ...TOUT, recherche }).map((e) => e.son.nom);
     expect(noms('CHOEUR')).toContain('Chœur');
     expect(noms('flute')).toContain('Flûte');
-    expect(noms('nappes chœur')).toContain('Chœur');
+    expect(noms(`${SONOTHEQUE.familles.noms.nappes} chœur`)).toContain('Chœur');
     expect(noms('choeur basses')).toEqual([]);
   });
 

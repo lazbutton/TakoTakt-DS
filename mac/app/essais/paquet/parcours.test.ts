@@ -60,10 +60,10 @@ describe('le paquet d’essai, lancé', () => {
     await importer(p);
     await p.toucher(FENETRE.boucle.choisir('Basse'));
     await p.toucher(FENETRE.dock.changer);
-    // Les sons d'usine sont dans l'interface construite : « Tous les sons » les compte tous.
+    // Les sons d'usine sont dans l'interface construite : « All sounds » les compte tous.
     await p.attendre(
       'tous les sons',
-      `[...document.querySelectorAll('[data-feuille] button')].some((b) => /^Tous les sons\\s*265$/.test(b.innerText.trim()))`,
+      `[...document.querySelectorAll('[data-feuille] button')].some((b) => /^${SONS_FEUILLE.tous}\\s*265$/.test(b.innerText.trim()))`,
     );
     expect(INDEX).toHaveLength(265);
     await p.lire();
