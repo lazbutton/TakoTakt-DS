@@ -846,6 +846,25 @@ static void clic_ajouter(int16_t *sortie)
     }
 }
 
+// Le fondu de la phrase (DRONE, fiche T22 ; phrase_gain, modele/phrase.h) : tout ce que
+// joue le synthé, avant les effets, d'un gain à l'autre au long du bloc.
+static void phrase_fondre(int16_t *sortie)
+{
+    int de, a;
+    phrase_gain(&de, &a);
+    if (de == PHRASE_GAIN_UN && a == PHRASE_GAIN_UN)
+        return;
+    int32_t g = de * 8;                         // sur 32 768
+    const int32_t pas = (a - de) * 8 / BLOC;
+    for (int i = 0; i < BLOC; i++)
+    {
+        g += pas;
+        sortie[2 * i] = (int16_t)((sortie[2 * i] * g) >> 15);
+        sortie[2 * i + 1] = (int16_t)((sortie[2 * i + 1] * g) >> 15);
+    }
+}
+_Static_assert(PHRASE_GAIN_UN * 8 == 32768, "le gain de la phrase, sur 32 768");
+
 static int16_t ecoute[ECOUTE_TRAMES * 2];
 static int ecoute_fin;
 static int crete;
@@ -863,6 +882,7 @@ void labo_bloc(int16_t *sortie)
         phrase_bloc();
         jeu_bloc();
         bloc_sec(sortie);
+        phrase_fondre(sortie);
         prises_apres(sortie);
     }
     // L'écoute et le niveau, pour l'écran. (BLOC divise ECOUTE_TRAMES.)

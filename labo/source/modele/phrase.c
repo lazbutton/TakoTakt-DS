@@ -1,21 +1,34 @@
 // TakoTakt Lab : la phrase, l'accord d'essai et le clavier (voir phrase.h).
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "modele/historique.h"
 #include "modele/phrase.h"
+#include "modele/phrase_plus.h"
+#include "modele/prise_cuite.h"
 #include "modele/son.h"
+#include "modele/type.h"
 #include "moteur/moteur.h"
+
+// YOURS, TRACK et DRONE sont là : PHRASE les offre.
+static void __attribute__((constructor)) offrir(void)
+{
+    reglage_phrases_poser(NB_PHRASES_TYPES);
+}
 
 // Qui tient une note : un bit par tenant.
 enum { PAR_PHRASE = 1, PAR_ESSAI = 2, PAR_STYLET = 4, PAR_HOLD = 8 };
 static uint8_t tenants[128];
+static bool frappe;         // une note est partie (phrase_gain)
 
 static void tenir(int note, int qui, int velocite)
 {
     if (note < 0 || note > 127)
         return;
     tenants[note] |= (uint8_t)qui;
+    frappe = true;
     labo_note_on(note, velocite);       // une note déjà tenue repart
 }
 
@@ -201,7 +214,7 @@ static bool accord_phrase_tenu(const reglages_t *r)
     return r->longueur >= 100 && r->phrase == PHRASE_CHORD;
 }
 
-int phrase_notes(phrase_note_t *notes, int max)
+static int notes_ici(phrase_note_t *notes, int max)
 {
     reglages_t r = reglages();
     bool lies = accord_phrase_tenu(&r);
@@ -264,7 +277,8 @@ _Static_assert((uint64_t)BASE + (uint64_t)BLOC * TOPS_PAR_TRAME * 240u * PHRASE_
 
 static struct
 {
-    bool joue, debut;       // debut : la première impulsion reste à jouer
+    bool joue, debut;       // debut : la première impulsion reste à jouer (DRONE : son fondu à préparer)
+    uint8_t quoi;           // ce qui joue : JOUE_…
     int place;              // l'impulsion en cours
     uint32_t reste;         // le temps passé depuis, en 1/BASE d'impulsion
     uint32_t bloc;          // le bloc du moteur à la dernière phrase_bloc
@@ -272,16 +286,13 @@ static struct
     bool garde;             // HOLD tient peut-être des notes
     uint32_t tient[4];      // les notes que tient la phrase, un bit chacune
     int8_t stylet;          // la note que tient le stylet (sans HOLD), −1
-} P = { .stylet = -1 };
+    int gain_de, gain;      // le fondu, au début et à la fin du bloc (phrase_gain)
+} P = { .stylet = -1, .gain_de = PHRASE_GAIN_UN, .gain = PHRASE_GAIN_UN };
 
 bool phrase_joue(void)
 {
-    return P.joue && !labo_est_muet();
-}
-
-int phrase_place(void)
-{
-    return phrase_joue() ? P.place : -1;
+    // (Un pad de PADS a pu lancer le motif lui-même : beat_taper.)
+    return (P.joue || beat_joue()) && !labo_est_muet();
 }
 
 // Ce que la phrase doit tenir à cette impulsion : les notes en cours, et celles
@@ -336,22 +347,396 @@ static void jouer_impulsion(int place)
             lacher(n, PAR_PHRASE);
 }
 
-void phrase_lancer(void)
+// ---------------------------------------------------------------------------
+// Ce que START joue : les phrases d'ici, ou l'un des modules de motif.h et de
+// phrase_plus.h. Eux comptent leur temps et rendent leurs notes ; elles se jouent ici,
+// au nom de la phrase, pour partager une hauteur avec Y et le clavier.
+
+enum { JOUE_PHRASE, JOUE_YOURS, JOUE_TRACK, JOUE_DRONE, JOUE_BEAT, JOUE_BOUCLE };
+
+// Ce que choisit PHRASE, le type mis à part (ce que montre la page).
+static int phrase_choisie(void)
 {
-    if (P.joue || labo_est_muet())
+    switch (son_valeur(R_PLAY_PHRASE))
+    {
+        case PHRASE_YOURS: return JOUE_YOURS;
+        case PHRASE_TRACK: return JOUE_TRACK;
+        case PHRASE_DRONE: return JOUE_DRONE;
+        default: return JOUE_PHRASE;
+    }
+}
+
+// Ce qui doit jouer, d'après le son qu'on entend. (Une prise qui n'est pas là joue les
+// oscillateurs : pas de coups.)
+static int quoi_jouer(void)
+{
+    const son_t *s = historique_entendu();
+    if (s->source == SOURCE_PRISE && prise_cuite())
+    {
+        int type = son_lire(s, R_TYPE);
+        if (type == TYPE_KIT)
+            return JOUE_BEAT;
+        if (type == TYPE_LOOP)
+            return JOUE_BOUCLE;
+    }
+    return phrase_choisie();
+}
+
+static int tempo_joue(void)
+{
+    return borner(son_valeur(R_PLAY_TEMPO), 40, 240);
+}
+
+// Les trames calculées et pas encore entendues : le tampon du flux (ds/audio.c). (Sur
+// l'iPhone, son anneau est aussi long ; le retard de sa sortie n'y est pas.)
+#define RETARD 1024
+
+// KIT et LOOP : ce qui est cuit dit les coups et leurs touches, de quelque façon que
+// le type ait coupé. La touche du premier est la dernière de sa zone (son accord, lui,
+// peut avoir changé sa racine).
+static int premiere_touche(const sample_t *c)
+{
+    return c->nb_zones > 1 ? c->zones[0].derniere : c->zones[0].racine;
+}
+
+static int beat_un_bloc(a_jouer_t *notes)
+{
+    const sample_t *c = prise_cuite();
+    beat_t b =
+    {
+        .motif = son_valeur(R_PLAY_BEAT), .pas = beat_pas(son_valeur(R_PLAY_STEPS)), .swing = son_valeur(R_PLAY_SWING),
+        .tempo = tempo_joue(), .velocite = son_valeur(R_PLAY_VELOCITY), .coups = c->nb_zones, .note = premiere_touche(c),
+    };
+    return beat_bloc(&b, (const beat_yours_t *)type_detail()->motif, notes);
+}
+
+// La coupe d'une boucle, redite quand ce qui est cuit a changé : ses tranches et les
+// mesures qu'elle dure.
+static struct
+{
+    int n, mesures;
+    uint32_t longueurs[BOUCLE_TRANCHES];
+} coupe;
+static bool boucle_prise;
+
+static int mesures_boucle(const son_t *s)
+{
+    // Une boucle d'avant les types a son tempo, et le nombre de ses temps ; choisie, ses BARS.
+    uint16_t temps = 0;
+    if (!type_choisi(s) && prise_tempo(NULL, &temps) && temps)
+        return borner((temps + 2) / 4, 1, 16);
+    return loi_mesures(son_lire(s, R_LOOP_BARS));
+}
+
+static void couper_boucle(void)
+{
+    const sample_t *c = prise_cuite();
+    int n = borner(c->nb_zones, 1, BOUCLE_TRANCHES), mesures = mesures_boucle(historique_entendu());
+    bool pareil = n == coupe.n && mesures == coupe.mesures;
+    for (int i = 0; i < n; i++)
+    {
+        uint32_t l = c->zones[i].tete + c->zones[i].boucle;
+        pareil = pareil && l == coupe.longueurs[i];
+        coupe.longueurs[i] = l;
+    }
+    if (pareil && boucle_cases() == n)
         return;
+    coupe.n = n;
+    coupe.mesures = mesures;
+    // Ses bords dans la prise si ce sont eux, sinon mis bout à bout : seules leurs parts comptent.
+    uint32_t bords[TRANCHES_MAX + 1], bout[BOUCLE_TRANCHES + 1] = { 0 };
+    bool prise = prise_tranches(bords) == n;
+    for (int i = 0; i < n; i++)
+    {
+        bout[i + 1] = bout[i] + coupe.longueurs[i];
+        prise = prise && bords[i + 1] - bords[i] == coupe.longueurs[i];
+    }
+    boucle_couper(prise ? bords : bout, n, mesures);
+}
+
+static int boucle_un_bloc(a_jouer_t *notes)
+{
+    couper_boucle();
+    boucle_t b =
+    {
+        .ordre = son_valeur(R_PLAY_ORDER), .gate = son_valeur(R_PLAY_GATE), .swing = son_valeur(R_PLAY_SWING),
+        .tempo = tempo_joue(), .velocite = son_valeur(R_PLAY_VELOCITY), .note = premiere_touche(prise_cuite()),
+        .prise = boucle_prise,
+    };
+    return boucle_bloc(&b, (ordre_yours_t *)type_detail_ecrire()->ordre, notes);
+}
+
+void phrase_boucle_prise(bool prise)
+{
+    boucle_prise = prise;
+}
+
+// YOURS : la phrase est au son, dans le détail de ses types, et s'y lit sur place.
+_Static_assert(sizeof(phrase_yours_t) == DETAIL_PHRASE && sizeof(beat_yours_t) == DETAIL_MOTIF
+               && sizeof(ordre_yours_t) == DETAIL_ORDRE && offsetof(detail_types_t, phrase) % 4 == 0, "le détail des types");
+static phrase_yours_t *yours(void)
+{
+    phrase_yours_t *y = (phrase_yours_t *)(void *)type_detail_ecrire()->phrase;
+    if (y->nb > YOURS_NOTES)
+        yours_valider(y);           // un fichier abîmé
+    return y;
+}
+
+// Elle se rejoue comme on l'a jouée : LENGTH, qui n'est pas parmi ses cases, n'y fait rien.
+static yours_t yours_reglages(void)
+{
+    return (yours_t){ .tempo = tempo_joue(), .grille = son_valeur(R_PLAY_GRID), .mesures = yours_mesures(son_valeur(R_PLAY_BARS)),
+                      .longueur = 100, .clic = son_valeur(R_PLAY_CLICK) != 0 };
+}
+
+bool phrase_yours_vide(void)
+{
+    return yours()->nb == 0;
+}
+
+// Le clavier, pendant RECORD.
+static void noter(int note, int velocite)
+{
+    yours_t r = yours_reglages();
+    if (yours_poser(&r, yours(), note, velocite, RETARD))
+        son_alterer();              // elle est au son : à enregistrer avec lui
+}
+
+static void noter_fin(int note)
+{
+    yours_t r = yours_reglages();
+    yours_lever(&r, yours(), note, RETARD);
+}
+
+// TRACK : la piste lue, et ce qu'elle est.
+_Static_assert(sizeof(((track_source_t *)0)->fichier) == DETAIL_PROJET, "le projet de TRACK");
+static track_t piste;
+static track_source_t piste_de;
+static bool piste_lue;
+static struct { int pas; uint32_t reste; int impulsions; } piste_tete;     // où l'on en est dans le pas
+
+bool phrase_piste_ouvrir(void)
+{
+    track_source_t s = { .piste = (uint8_t)son_valeur(R_PLAY_TRACK) };
+    memcpy(s.fichier, type_detail()->projet, sizeof(s.fichier));
+    s.fichier[sizeof(s.fichier) - 1] = 0;
+    if (!piste_lue || memcmp(&s, &piste_de, sizeof(s)))
+    {
+        // À part : le son se remplit pendant qu'on lit, et la piste d'avant joue encore.
+        static track_t neuve;
+        piste_lue = track_ouvrir(&neuve, &s);
+        piste = neuve;
+        piste_de = s;
+    }
+    return piste_lue && !track_vide(&piste);
+}
+
+const char *phrase_piste_projet(void)
+{
+    return piste_lue ? piste.projet : "";
+}
+
+int phrase_piste_tempo(void)
+{
+    return piste_lue ? piste.tempo : 0;
+}
+
+static int piste_octaves(void)
+{
+    return son_valeur(R_PLAY_OCTAVE) - 3;
+}
+
+static int track_un_bloc(a_jouer_t *notes)
+{
+    int tempo = tempo_joue(), n = track_bloc(&piste, tempo, piste_octaves(), notes);
+    if (track_place() != piste_tete.pas)
+    {
+        piste_tete.pas = track_place();
+        piste_tete.reste = 0;
+        piste_tete.impulsions = 0;
+        return n;
+    }
+    for (piste_tete.reste += BLOC * TOPS_PAR_TRAME * (uint32_t)tempo * PHRASE_NOIRE; piste_tete.reste >= BASE; piste_tete.reste -= BASE)
+        if (piste_tete.impulsions < PAS_IMPULSIONS - 1)
+            piste_tete.impulsions++;
+    return n;
+}
+
+static drone_t drone_reglages(void)
+{
+    return (drone_t){ .tonique = son_valeur(R_PLAY_KEY), .octave = son_valeur(R_PLAY_OCTAVE), .accord = son_valeur(R_PLAY_CHORD),
+                      .velocite = son_valeur(R_PLAY_VELOCITY), .fondu = son_valeur(R_PLAY_FADE), .tempo = tempo_joue(),
+                      .tenu = son_valeur(R_PLAY_HOLD) != 0 };
+}
+
+// Partir, se taire.
+
+static void partir(int quoi)
+{
     P.joue = true;
+    P.quoi = (uint8_t)quoi;
     P.debut = true;
     P.place = 0;
     P.reste = 0;
+    switch (quoi)
+    {
+        case JOUE_YOURS: yours_lancer(); break;
+        case JOUE_TRACK: track_lancer(); piste_tete.pas = -1; break;
+        case JOUE_DRONE: drone_lancer(); break;
+        case JOUE_BEAT: beat_lancer(); break;
+        case JOUE_BOUCLE:
+            couper_boucle();
+            boucle_lancer();
+            break;
+        default: break;
+    }
+}
+
+static void taire(void)
+{
+    // Chacun rend les fins de ce qu'il tient ; elles sont toutes au nom de la phrase.
+    static a_jouer_t fins[A_JOUER_MAX];
+    beat_arreter(fins);
+    boucle_arreter(fins);
+    yours_arreter(yours(), fins);
+    track_arreter(fins);
+    drone_arreter(fins);
+    lacher_tout(PAR_PHRASE);
+    memset(P.tient, 0, sizeof(P.tient));
+}
+
+void phrase_lancer(void)
+{
+    if (phrase_joue() || labo_est_muet())
+        return;
+    int quoi = quoi_jouer();
+    if (quoi == JOUE_TRACK)
+        phrase_piste_ouvrir();
+    if (quoi == JOUE_YOURS)
+        yours_valider(yours());
+    partir(quoi);
     P.bloc = labo_blocs();
 }
 
 void phrase_arreter(void)
 {
     P.joue = false;
-    lacher_tout(PAR_PHRASE);
-    memset(P.tient, 0, sizeof(P.tient));
+    taire();
+}
+
+bool phrase_enregistrer(void)
+{
+    int quoi = quoi_jouer();
+    if (labo_est_muet() || quoi == JOUE_BEAT || quoi == JOUE_BOUCLE)
+        return false;
+    son_regler(R_PLAY_PHRASE, PHRASE_YOURS);
+    phrase_arreter();
+    P.joue = true;
+    P.quoi = JOUE_YOURS;
+    P.bloc = labo_blocs();
+    yours_armer();
+    return true;
+}
+
+void phrase_effacer(void)
+{
+    if (yours_etat() == YOURS_ARMEE || yours_etat() == YOURS_PRISE)
+        phrase_arreter();
+    if (phrase_yours_vide())
+        return;
+    yours_effacer(yours());
+    son_alterer();
+}
+
+static void jouer(const a_jouer_t *notes, int n)
+{
+    for (int i = 0; i < n; i++)
+        switch (notes[i].quoi)
+        {
+            case JOUER_ON: tenir(notes[i].note, PAR_PHRASE, notes[i].velocite); break;
+            case JOUER_OFF: lacher(notes[i].note, PAR_PHRASE); break;
+            default: labo_clic(notes[i].quoi == JOUER_CLIC_FORT); break;
+        }
+}
+
+// Les phrases d'ici : l'impulsion en cours, et celles que ce bloc passe.
+static void avancer_ici(void)
+{
+    if (P.debut)
+    {
+        P.debut = false;
+        jouer_impulsion(0);
+        return;
+    }
+    P.reste += BLOC * TOPS_PAR_TRAME * (uint32_t)tempo_joue() * PHRASE_NOIRE;
+    while (P.reste >= BASE)
+    {
+        P.reste -= BASE;
+        P.place = P.place + 1 == PHRASE_LONGUEUR ? 0 : P.place + 1;
+        jouer_impulsion(P.place);
+    }
+}
+
+static void avancer(void)
+{
+    static a_jouer_t notes[A_JOUER_MAX];
+    int n = 0;
+    switch (P.quoi)
+    {
+        case JOUE_YOURS:
+        {
+            yours_t r = yours_reglages();
+            n = yours_bloc(&r, yours(), notes);
+            break;
+        }
+        case JOUE_TRACK: n = track_un_bloc(notes); break;
+        case JOUE_BEAT: n = beat_un_bloc(notes); break;
+        case JOUE_BOUCLE: n = boucle_un_bloc(notes); break;
+        case JOUE_DRONE:
+        {
+            drone_t r = drone_reglages();
+            if (P.debut)
+                return;             // un bloc avant l'accord : fondre
+            n = drone_bloc(&r, notes);
+            break;
+        }
+        default:
+            avancer_ici();
+            return;
+    }
+    jouer(notes, n);
+}
+
+// Le fondu, une fois les notes de ce bloc posées.
+#define GAIN_REMONTE 128        // par bloc : 32 ms du silence au plein
+static void fondre(void)
+{
+    P.gain_de = P.gain;
+    if (P.joue && P.quoi == JOUE_DRONE)
+    {
+        frappe = false;
+        if (P.debut)
+        {
+            // Un bloc avant l'accord : ce qui sonnait encore y descend au silence où il entre.
+            P.debut = false;
+            if (son_valeur(R_PLAY_FADE))
+                P.gain = 0;
+            return;
+        }
+        P.gain = drone_gain();
+        if (P.gain < P.gain_de)
+            P.gain_de = P.gain;     // il rentre (sans HOLD) : son attaque ne passe pas devant
+    }
+    else if (P.gain < PHRASE_GAIN_UN && (frappe || !labo_voix()))
+    {
+        P.gain = P.gain + GAIN_REMONTE < PHRASE_GAIN_UN ? P.gain + GAIN_REMONTE : PHRASE_GAIN_UN;
+    }
+}
+
+void phrase_gain(int *de, int *a)
+{
+    *de = P.gain_de;
+    *a = P.gain;
 }
 
 void phrase_bloc(void)
@@ -371,21 +756,77 @@ void phrase_bloc(void)
         lacher_tout(PAR_HOLD);
         P.garde = false;
     }
-    if (!P.joue)
-        return;
-    if (P.debut)
+    // Un pad de PADS a lancé le motif lui-même (beat_taper).
+    if (!P.joue && beat_joue())
     {
-        P.debut = false;
-        jouer_impulsion(0);
-        return;
+        P.joue = true;
+        P.quoi = JOUE_BEAT;
     }
-    int tempo = borner(son_valeur(R_PLAY_TEMPO), 40, 240);
-    P.reste += BLOC * TOPS_PAR_TRAME * (uint32_t)tempo * PHRASE_NOIRE;
-    while (P.reste >= BASE)
+    if (P.joue)
     {
-        P.reste -= BASE;
-        P.place = P.place + 1 == PHRASE_LONGUEUR ? 0 : P.place + 1;
-        jouer_impulsion(P.place);
+        int quoi = quoi_jouer();
+        if (quoi != P.quoi)
+        {
+            taire();
+            partir(quoi);
+        }
+        avancer();
+    }
+    fondre();
+}
+
+// ---------------------------------------------------------------------------
+// Pour la page
+
+int phrase_place(void)
+{
+    if (!phrase_joue() || P.quoi != phrase_choisie())
+        return -1;
+    switch (P.quoi)
+    {
+        case JOUE_YOURS: return yours_etat() == YOURS_JOUE ? yours_place() % phrase_longueur() : yours_place();
+        case JOUE_TRACK: return track_place() < 0 ? -1 : track_place() % 16 * PAS_IMPULSIONS + piste_tete.impulsions;
+        case JOUE_DRONE: return drone_place() % PHRASE_LONGUEUR;
+        default: return P.place;
+    }
+}
+
+int phrase_longueur(void)
+{
+    switch (phrase_choisie())
+    {
+        case JOUE_YOURS:
+        {
+            yours_t r = yours_reglages();
+            return yours_longueur(&r, yours());
+        }
+        case JOUE_TRACK: return PHRASE_MESURE;
+        default: return PHRASE_LONGUEUR;
+    }
+}
+
+int phrase_notes(phrase_note_t *notes, int max)
+{
+    switch (phrase_choisie())
+    {
+        case JOUE_YOURS:
+        {
+            yours_t r = yours_reglages();
+            return yours_notes(&r, yours(), notes, max);
+        }
+        case JOUE_TRACK:
+            return track_notes(&piste, piste_octaves(), P.quoi == JOUE_TRACK && track_place() > 0 ? track_place() / 16 * 16 : 0, 16,
+                               notes, max);
+        case JOUE_DRONE:
+        {
+            drone_t r = drone_reglages();
+            uint8_t accord[DRONE_NOTES];
+            int n = drone_accord(&r, accord);
+            for (int i = 0; i < n && i < max; i++)
+                notes[i] = (phrase_note_t){ 0, (int16_t)(r.tenu ? PHRASE_LONGUEUR : (DRONE_MESURES - 1) * PHRASE_MESURE), accord[i] };
+            return n < max ? n : max;
+        }
+        default: return notes_ici(notes, max);
     }
 }
 
@@ -422,7 +863,10 @@ bool phrase_essai_tenu(void)
 static void lacher_stylet(void)
 {
     if (P.stylet >= 0)
+    {
         lacher(P.stylet, PAR_STYLET);
+        noter_fin(P.stylet);
+    }
     P.stylet = -1;
 }
 
@@ -434,14 +878,21 @@ void clavier_poser(int note, int velocite)
     if (son_valeur(R_PLAY_HOLD))
     {
         if (tenants[note] & PAR_HOLD)
+        {
             lacher(note, PAR_HOLD);
+            noter_fin(note);
+        }
         else
+        {
             tenir(note, PAR_HOLD, velocite);
+            noter(note, velocite);
+        }
         P.garde = true;
         return;
     }
     P.stylet = (int8_t)note;
     tenir(note, PAR_STYLET, velocite);
+    noter(note, velocite);
 }
 
 void clavier_glisser(int note, int velocite)

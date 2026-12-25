@@ -27,8 +27,10 @@ labo/
       reglages.c           la table de tous les réglages
       historique.*         les gestes, revenir à une ligne, le son de départ (X), ce qu'on perdrait
       hasard.*             le tirage (RANDOM), dans la famille du son de départ
-      phrase.*             les cinq phrases de PLAY, l'accord d'essai (Y), le clavier ; Chords : Dmaj7, C#m7,
+      phrase.*             ce que START joue, l'accord d'essai (Y), le clavier ; Chords : Dmaj7, C#m7,
                            D#/F#, Dmaj7 en Fa dièse mineur
+      motif.*, phrase_plus.*  les motifs d'un kit, l'ordre d'une boucle ; YOURS, TRACK, DRONE (sans rien jouer
+                           eux-mêmes : phrase.c joue ce qu'ils rendent)
       prise.*, prise_cuite.*  la prise : la capture, son traitement ; la prise gardée et son sample
       type.*               le type de sampling d'un son : ses mots, le type déduit, ce qui est livré, le détail des types
       cuire_<type>.c       un par type : ce qu'il fait du sample cuit (cuire_<type>) et du nuage (nuage_<type>)
@@ -74,6 +76,8 @@ labo/
     outils_temps.c, outils_spectre.c   les outils de la prise, au centième et au décibel près
     accroches.c                  ce que le sampler a posé (E02) : les réglages réservés, la recette 2 et un son d'avant
                                  rouvert à l'octet, le tour d'un onglet, le pincement, micro_ecouter
+    phrase_types.c               ce que START joue, type par type (T22) : le motif d'un kit, l'ordre d'une boucle, YOURS
+                                 prise au clavier et rouverte, TRACK sans changer le projet, le fondu de DRONE
     types.c                      le socle des types (T00) : les numéros et la table, le type déduit et la recette d'avant
                                  récrite à l'octet, neuf changements de type et retour, la recette 4, « TYPE », la prise
                                  faite, les rails par type
@@ -169,6 +173,17 @@ Ce que les accroches rendent d'abord : ce que le sampler sait déjà faire de pl
 
 **Les rails** (`pages.h`) : `page_t.source` dit pour quels sons une page est là : `POUR_TOUTES`, `POUR_OSC`, `POUR_PRISE` (une prise de tout type), ou des types (`POUR(TYPE_KIT)`, `POUR(TYPE_NOTE) | POUR(TYPE_WAVE)`). À un même rang, la plus précise a l'onglet ; une autre page de ce rang qui est aux prises passe la première dans le tour de l'onglet (REC, derrière la page de chaque type) ; une page sans dessin n'est dans aucun rail ni aucun tour. Au premier rang de SYNTH, le mot de l'onglet d'une prise est celui de son type (`page_mot`), que la page soit celle du type ou encore REC. Dans PLAY, les pages d'un type (BEAT et PADS, LOOP et SLICES, TOUCH, TAPE, les KEYS de TALK) prennent de même le rang de PHRASE et de KEYS pour leurs prises. L'écran du haut écrit le mot du type à la place de SAMPLE pour une prise que rien ne pousse : KIT, LOOP, WAVE, TALK, CLOUD, TAPE (SAMPLE reste pour NOTE, PLUCK et PAD).
 
+### Ce que START joue (`modele/phrase.h`, fiche T22)
+
+`phrase_lancer`, `phrase_arreter` et `phrase_bloc` choisissent d'après le son qu'on entend : une prise de type **KIT** joue son motif (BEAT), une **LOOP** ses tranches dans leur ordre (ORDER), quelle que soit PHRASE ; tout autre son, la phrase réglée : YOURS, TRACK, DRONE, ou l'une des cinq d'avant. Changé en jouant (le type, la phrase, le son), l'un se tait et l'autre part de son début.
+
+- **Une page n'appelle ni `beat_bloc` ni `boucle_bloc`**, et ne joue pas ce qu'ils rendent : `phrase.c` le fait, au nom de la phrase (une hauteur se partage avec Y et le clavier), et donne leurs clics à `labo_clic`. Elle lit `beat_place`, `boucle_place`…, appelle les gestes (`beat_taper`, `boucle_toucher`, `boucle_lever`), et écrit YOURS dans `type_detail_ecrire()`. Un motif lancé d'un pad (`beat_taper`) compte comme lancé par START.
+- **Les coups et les tranches sont ceux de ce qui est cuit** (`prise_cuite()` : une zone chacun, le premier à la dernière touche de sa zone), de quelque façon que le type ait coupé. Une boucle dure ses BARS ; une boucle d'avant les types, les temps de son tempo.
+- **RECORD de SLICES** : `phrase_boucle_prise(true)`, et ce qu'on touche s'écrit dans l'ordre YOURS.
+- **YOURS** : `phrase_enregistrer()` arme la prise ; tout ce que joue le clavier (`clavier_poser`…) s'y écrit, d'où que vienne la page. Elle est au son (« EDITED »), et la carte la garde avec une prise. Elle se rejoue comme elle a été jouée, sans LENGTH.
+- **TRACK** : le son garde le nom du fichier du projet ; PROJECT n'est que son rang dans la liste d'aujourd'hui (`reglage_projets_poser` donne les noms à la case tant que la page les montre). `phrase_piste_ouvrir()` lit la carte : quand on choisit, et à START si la piste a changé.
+- **Le fondu de DRONE** (`phrase_gain`) est un gain sur tout ce que joue le synthé, avant les effets : une touche jouée pendant l'entrée de l'accord y passe aussi. Arrêté en plein fondu, il reste où il est tant que la relâche sonne.
+
 ## Le moteur (`moteur/moteur.h`)
 
 Le Lab joue la piste 0 du synthé (`PISTE_LABO`), en un seul instrument, au processeur normal. **Les pages ne parlent pas au synthé** : elles écrivent le son en cours, qui appelle `labo_son` (tout un son) ou `labo_regler` (un réglage). Pour jouer : `labo_note_on(note, vélocité)`, `labo_note_off`, `labo_relacher`, `labo_silence`. `labo_muet(true)` fait taire le Lab (le micro ouvert, le rendu) : c'est à qui ouvre le micro ou lance le rendu de l'appeler.
@@ -188,7 +203,7 @@ Faire entendre un autre son sans toucher au son en cours (X tenu, l'écoute d'EX
 | CHORUS, SPACE, TONE | L03 | `moteur/effets.h` | `effets_regler`, `effets_boucle`, `effets_bloc` après chaque bloc, `effets_vider` quand le Lab se tait |
 | Le lecteur de sample | L01 | `SAMPLE_ZONES_MAX` (`sample.h`) | `labo_sample(sample)` ; les oscillateurs reviennent pour une source d'oscillateurs |
 | La prise cuite | L20 | `labo_cuire` (un pointeur, que pose `modele/prise_cuite.c`) | appelée quand un son à prise arrive et quand un réglage de REC change : à elle d'appeler `labo_sample` |
-| La phrase | L16 | `modele/phrase.c` | `phrase_bloc` avant chaque bloc |
+| La phrase | L16, T22 | `modele/phrase.c` | `phrase_bloc` avant chaque bloc ; `phrase_gain` (le fondu de DRONE) après le synthé, avant les effets |
 | LEVEL Auto | L22 | | `labo_gain_auto(gain)` : le gain mesuré, sur 4096 ; le rendu l'appelle lui-même |
 | GRAIN | E15 | `moteur/nuage.h` | `nuage_regler` à chaque réglage de GRAIN, `nuage_bloc` après le synthé et avant les effets, `nuage_vider` quand le Lab se tait et avant chaque note du rendu, `nuage_memoire` pour le rendu. Ce que `nuage.h` doit définir, au mot près, est écrit en tête de `moteur.c` (« Les prises ») |
 | Les types | T00 | `moteur/jeu.h` | `jeu_<type>_note` avant `synthe_note_on`, `jeu_<type>_fin` avant `synthe_note_off`, `jeu_<type>_bloc` avant chaque bloc du direct, pour le type du son qu'on entend ; pas pendant un rendu |
@@ -430,6 +445,7 @@ Chaque planche a été mise à côté de sa capture (L24). Ce qui diffère encor
 - **Les pages du sampler** (GRAIN, TOOLS, SLICE, TAKES dans REC ; IMPORT dans NEW ; CLOUD dans SAMPLE ; GRAIN dans PUSH) n'ont pas de planche.
 - **REC au pincement** (l'iPhone, aucune planche) : deux doigts agrandissent l'onde autour d'eux, jusqu'à une trame par pixel, et la déplacent. START, END et LOOP AT restent au centième de seconde (le pas de la table) : de près, un carré avance d'un pas tous les 16 pixels et reste sous le stylet, c'est l'onde qui passe dessous ; une marque sous l'onde à chaque centième. À la trame près, il faudrait un décalage de plus dans la recette, lu par la cuisson.
 - **La carte du son** : EXPORT a quatre mots depuis CLOUD, la planche trois ; à 44 pixels la case, ils n'y tiennent plus : PLAY et EXPORT se partagent alors la ligne, chaque mot à sa largeur. « You are here… » se lit à l'arrivée, « B goes back to… » quand la croix revient sur la page (les planches montrent les deux sans dire quand) ; à côté d'un nom large, les deux dernières lignes sont plus courtes.
+- **PHRASE** (T22) : une prise a les onglets des planches Note-Phrase-… et Cloud-Phrase ; des oscillateurs gardent les cinq de Play-Phrase, parce que la carte ne garde YOURS et TRACK qu'avec une prise. DRONE Minor 9 a sa neuvième (cinq notes, quatre sur la planche). La case PROJECT a une jauge pleine (à crans, soixante projets n'y tiendraient pas) ; OCTAVE garde ses cinq crans et se lit « 0 » dans TRACK ; la piste se dit « Bass », pas « Basse ». Sur KEYS, un bouton RECORD de plus quand la phrase est YOURS.
 - **KEYS** : les touches blanches sont en `K_SECOND` ; la planche prend un gris de plus, qui n'est pas des huit du kit.
 - **Le clavier des noms** : ses rangées ont 22 pixels, la cible la plus petite permise ; elles tombent à un ou deux pixels de celles de la planche.
 - **La jauge et les vues** dépendent de ce qui joue : vides au repos, là où la planche montre un exemple.
