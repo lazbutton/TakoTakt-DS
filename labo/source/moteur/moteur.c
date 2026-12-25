@@ -202,6 +202,26 @@ static void regler_nuage(const son_t *s)
 }
 #endif
 
+// Le nuage de la prise (fiche E16) : la prise lue par grains, par les voix du
+// synthé. Rien à voir avec GRAIN de PUSH, qui passe sur ce qu'elles jouent.
+//
+// Le moteur de grains ne calcule que sur une machine forte : ailleurs, la prise
+// se lit d'un trait, et le synthé reçoit « sans nuage ». La graine et la phase
+// des grains calés sur le tempo sont reposées à chaque note du rendu : deux
+// rendus d'un même son sont les mêmes, à l'octet.
+#define GRAINE_RENDU 0x6E7561u
+static bool forte;              // une machine forte (labo_puissance)
+
+static void regler_grain(const son_t *s)
+{
+    uint8_t bloc[GRAIN_OCTETS];
+    son_nuage(s, bloc);
+    // SYNC : les trames d'un pas (une double croche) au tempo de PLAY.
+    int tempo = borner(son_lire(s, R_PLAY_TEMPO), 40, 240);
+    synthe_grain_tempo((int)(15ull * HORLOGE_BUS / ((uint64_t)TOPS_PAR_TRAME * (uint32_t)tempo)));
+    synthe_grain(PISTE_LABO, forte ? bloc : NULL);
+}
+
 static void prises_init(void)
 {
 #ifdef AVEC_EFFETS
@@ -235,7 +255,7 @@ static void prises_son(const son_t *s)
 #ifdef AVEC_NUAGE
     regler_nuage(s);
 #endif
-    (void)s;
+    regler_grain(s);
 }
 
 static void prises_regler(const son_t *s, int id)
@@ -263,6 +283,8 @@ static void prises_regler(const son_t *s, int id)
     if (module == MODULE_GRAIN)
         regler_nuage(s);
 #endif
+    if (reglage_du_nuage(id) || id == R_PLAY_TEMPO)
+        regler_grain(s);
     (void)module;
 }
 
@@ -332,7 +354,6 @@ static void regler_echo(const son_t *s)
 // tant que son calcul n'est pas mesuré sur la DS (une machine forte a toutes
 // les voix de toute façon).
 static int plafond = VOIX_DIRECT;
-static bool forte;              // une machine forte (labo_puissance)
 
 int labo_voix_direct(const son_t *s)
 {
@@ -387,7 +408,10 @@ void labo_puissance(bool f)
     synthe_processeur(f ? PROC_MAX : PROC_NORMAL);
     plafond = f ? NB_VOIX_MAX : VOIX_DIRECT;
     if (!en_rendu)
+    {
         synthe_limiter_voix(plafond);
+        regler_grain(historique_entendu());
+    }
 }
 
 bool labo_est_forte(void)
@@ -863,6 +887,9 @@ void labo_rendu_note(const son_t *s, int blocs, int note, int velocite)
 #endif
     prises_vider();
     synthe_limiter_voix(NB_VOIX_MAX);
+    regler_grain(s);
+    synthe_grain_graine(GRAINE_RENDU);
+    synthe_grain_pas(0, 0);
     synthe_note_on(PISTE_LABO, borner(note, 0, 127), borner(velocite, 1, 127));
 }
 

@@ -16,10 +16,12 @@
 #include <sys/stat.h>
 
 #include "coeur/fichier_son.h"
+#include "coeur/grain.h"
 #include "ds/carte.h"
 #include "modele/historique.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
+#include "moteur/moteur.h"
 #include "moteur/rendu_sample.h"
 
 #define CHEMIN_MAX 128
@@ -391,6 +393,16 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
             return false;
         f.prise = prise_gardee(&f.prise_trames);
     }
+    // Le nuage de la prise (« GRAI ») : TakoTakt DS joue alors le sample par
+    // grains, sans rien régler. Un rendu d'une machine forte a déjà le nuage
+    // dans ses échantillons : TakoTakt DS ne le refait pas.
+    static uint8_t grain[GRAIN_OCTETS];
+    if (s->source == SOURCE_PRISE && smp && (quoi == ECRIRE_PRISE || !labo_est_forte()))
+    {
+        son_nuage(s, grain);
+        if (grain[G_LECTURE] != LECTURE_TRAIT)
+            f.grain = grain;
+    }
 
     // D'où il vient : le son chargé avant les retouches. Rouvert de la carte
     // et réenregistré sous son nom, il garde l'origine qu'il avait.
@@ -457,6 +469,16 @@ static bool charger_de(const fson_lecteur_t *l, son_t *s, char origine[NOM_MAX])
     else
     {
         son_garder_play(&lu);               // pas fait par le Lab : il n'a pas de phrase à lui
+    }
+    // Le nuage du fichier. La recette le dit déjà ; « GRAI » l'emporte : c'est
+    // ce que TakoTakt DS joue.
+    if (l->grain)
+    {
+        uint8_t grain[GRAIN_OCTETS];
+        if (fson_lire_grain(l, grain) != FSON_OK)
+            return false;
+        if (grain[G_LECTURE] != LECTURE_TRAIT)
+            son_nuage_poser(&lu, grain);
     }
     if (lu.source == SOURCE_PRISE)
     {
