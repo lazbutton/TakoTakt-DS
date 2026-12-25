@@ -1,11 +1,13 @@
 <script lang="ts">
   // La grille des sons : quatre tuiles par rangée (la forme, le nom, deux mots, « DS »). La tuile tenue est entourée,
-  // celle qu'on entend le dit. Un clic fait entendre ; un double clic choisit.
+  // celle qu'on entend le dit. Un clic fait entendre ; un double clic choisit. Avec « etat » (la petite feuille), un son
+  // gardé porte une étoile, un son jeté une croix et s'efface.
   import { tick, untrack } from 'svelte';
 
-  import type { Entree } from '../../ecrans/sonotheque/catalogue';
+  import type { Entree, Trie } from '../../ecrans/sonotheque/catalogue';
   import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
   import { Icone, Puce } from '../../composants/grille';
+  import { SIMPLE_SONS as TRI } from '../../textes/simple-sons';
   import { SONS_FEUILLE as T } from '../../textes/sons-feuille';
   import Forme from './Forme.svelte';
   import { colonnes } from './formes';
@@ -21,8 +23,10 @@
     vide: string;
     ecouter: (e: Entree) => void;
     choisir: (e: Entree) => void;
+    /** Ce que le tri dit de chaque son ; sans lui, rien n'est marqué (la feuille en grand). */
+    etat?: Trie | undefined;
   }
-  let { liste, tenue, ecoutee, viser, vide, ecouter, choisir }: Props = $props();
+  let { liste, tenue, ecoutee, viser, vide, ecouter, choisir, etat }: Props = $props();
 
   let grille = $state<HTMLElement>();
 
@@ -45,23 +49,32 @@
     {#each liste as e (e.son.id)}
       {const ici = $derived(e.son.id === tenue)}
       {const pousse = $derived(sonotheque.estPousse(e))}
+      {const juge = $derived(etat?.(e) ?? null)}
       <button
         type="button"
-        class={['tuile', { ici }]}
+        class={['tuile', { ici, jete: juge === 'jete' }]}
         data-son={e.son.id}
+        data-tri={juge ?? undefined}
         aria-label={e.son.nom}
         aria-pressed={ici}
         onclick={(ev) => (ev.detail >= 2 ? choisir(e) : ecouter(e))}
       >
         <span class="tete">
           <span class="dessin"><Forme valeurs={colonnes(e.son.forme)} largeur={74} hauteur={24} /></span>
-          {#if e.son.id === ecoutee}
-            <span class="entend"><Icone nom="son" taille={12} />{T.ecoute}</span>
-          {:else if pousse}
-            <Puce hauteur={16} corps={9}>{T.pousse}</Puce>
-          {:else if e.origine === 'ds'}
-            <Puce hauteur={16} corps={9}>{T.ds}</Puce>
-          {/if}
+          <span class="dits">
+            {#if juge === 'garde'}
+              <span class="garde" role="img" aria-label={TRI.garde}><Icone nom="etoile" taille={13} /></span>
+            {:else if juge === 'jete'}
+              <span class="dehors" role="img" aria-label={TRI.jete}><Icone nom="croix" taille={12} /></span>
+            {/if}
+            {#if e.son.id === ecoutee}
+              <span class="entend"><Icone nom="son" taille={12} />{T.ecoute}</span>
+            {:else if pousse}
+              <Puce hauteur={16} corps={9}>{T.pousse}</Puce>
+            {:else if e.origine === 'ds'}
+              <Puce hauteur={16} corps={9}>{T.ds}</Puce>
+            {/if}
+          </span>
         </span>
         <span class="dit">
           <span class="nom">{e.son.nom}</span>
@@ -131,6 +144,22 @@
   }
   .ici .dessin {
     color: var(--piste);
+  }
+  .dits {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .garde {
+    display: flex;
+    color: var(--citron);
+  }
+  .dehors {
+    display: flex;
+    color: var(--legende);
+  }
+  .tuile.jete:not(.ici) {
+    opacity: 0.45;
   }
   .entend {
     display: flex;

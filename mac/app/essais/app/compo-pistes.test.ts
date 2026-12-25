@@ -522,10 +522,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       await cliquer(place(7));
       await cliquer(`${FEUILLE} .son`);
       await attendreLesPistes(7);
-      await attendre(
-        'la feuille des sons',
-        `document.querySelector('[data-feuille]')?.dataset.feuille === 'sons-complet'`,
-      );
+      await attendre('la feuille des sons', `document.querySelector('[data-feuille]')?.dataset.feuille === 'sons'`);
     });
   });
 

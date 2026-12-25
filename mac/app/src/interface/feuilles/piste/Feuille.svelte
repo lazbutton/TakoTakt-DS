@@ -74,7 +74,7 @@
 
   /** Créer, puis choisir tout de suite un autre son que le premier. */
   async function avecUnAutreSon(): Promise<void> {
-    if ((await creer(place, sorte)) !== null) lieux.ouvrir('sons-complet');
+    if ((await creer(place, sorte)) !== null) lieux.ouvrir('sons');
   }
 </script>
 
