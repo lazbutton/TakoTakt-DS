@@ -67,7 +67,7 @@ export const VUES: readonly VueGrille[] = [
       await souffler();
     },
     zones: {
-      barre: { x: 76, y: 0, largeur: 1364, hauteur: 53 },
+      // Pas la barre : la planche montre celle d'avant ; celle d'aujourd'hui est comparée par compo-vues.
       entrees: { x: 96, y: 234, largeur: 560, hauteur: 432 },
       morceaux: {
         x: 728,

@@ -131,14 +131,7 @@ export const VUES: readonly VueGrille[] = [
           'ajouté après la planche, à la demande de l’utilisateur le 23 décembre 2026 : elle laisse cette place vide ; le pilote retouchera la planche',
       },
       pied: { x: 668, y: 820, largeur: 756, hauteur: 64 },
-      barre: {
-        x: 76,
-        y: 0,
-        largeur: 1364,
-        hauteur: 53,
-        permis: 0.06,
-        raison: 'la barre est celle des deux modes (modes/Barre.svelte), la planche montre celle d’avant',
-      },
+      // Pas la barre : la planche montre celle d'avant ; celle d'aujourd'hui est comparée par compo-vues.
     },
   },
 ];
