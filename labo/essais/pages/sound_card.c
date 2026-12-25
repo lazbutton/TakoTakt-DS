@@ -1,9 +1,11 @@
-// TakoTakt Lab : l'essai de la page sound_card (fiche L18), sur la fausse DS.
+// TakoTakt Lab : l'essai de la page sound_card (fiches L18 et E26), sur la
+// fausse DS.
 //
 // Planches : Sound-Card, Sound-Delete, Sound-No-Card. Chaque geste au stylet et
 // aux touches, sur la carte des planches (build/carte/).
 
 #include <sys/stat.h>
+#include <utime.h>
 
 #include "banc.h"
 #include "ds/carte.h"
@@ -15,7 +17,13 @@
 
 const char *portrait_texte(int k);
 
-enum { B_SUPPRIMER = 1, B_RENOMMER, B_CHARGER, B_REGARDER };    // ceux de la page
+// Ceux de la page.
+enum
+{
+    B_SUPPRIMER = 1, B_RENOMMER, B_CHARGER, B_REGARDER, B_ETIQUETER, B_CHERCHER, B_TRIER,
+    B_ETOILE = 10, B_ANNULER_ETIQ = 20, B_ETIQ = 30,
+};
+enum { ETIQ_KICK = 1, ETIQ_SNARE, ETIQ_HAT, ETIQ_PERC };
 enum { B_CLAVIER_ANNULER_ = 0xE00, B_CLAVIER_OK_ = 0xE01, B_NON = 0xF00, B_OUI = 0xF01 };
 
 static void usine(const char *nom)
@@ -210,7 +218,8 @@ static void supprimer(void)
     VERIFIER(!feuille_ouverte() && nb_sons() == 4, "CANCEL a supprimé");
     VERIFIER(!strcmp(portrait_texte(3), "From the Lab"), "le haut après CANCEL : « %s »", portrait_texte(3));
 
-    // À la croix : ← ← jusqu'à DELETE, A, puis B.
+    // À la croix : ← ← ← (TAG, RENAME, DELETE), A, puis B.
+    banc_touche(KEY_LEFT);
     banc_touche(KEY_LEFT);
     banc_touche(KEY_LEFT);
     banc_touche(KEY_A);
@@ -280,9 +289,9 @@ static void renommer(void)
     VERIFIER(!carte_existe("brume_large") && !strcmp(son()->nom, "Brume"), "le son en cours « %s »", son()->nom);
     VERIFIER(!strcmp(portrait_texte(2), "Brume"), "choisi : « %s »", portrait_texte(2));
 
-    // À la croix : → (DELETE) → (RENAME), A ; B referme.
-    banc_touche(KEY_RIGHT);
-    banc_touche(KEY_RIGHT);
+    // À la croix : ← (TAG) ← (RENAME), A ; B referme.
+    banc_touche(KEY_LEFT);
+    banc_touche(KEY_LEFT);
     banc_touche(KEY_A);
     VERIFIER(clavier_ouvert(), "A sur RENAME");
     banc_touche(KEY_B);
@@ -325,6 +334,245 @@ static void defiler(void)
     banc_toucher(CIBLE_BOUTON, B_CHARGER);
     confirmer_si_demande();
     VERIFIER(!strcmp(son()->nom, "Gg"), "glisser en bas : « %s »", son()->nom);
+}
+
+// Ranger (fiche E26)
+
+static const fiche_son_t *fiche_de(const char *fichier)
+{
+    static fiche_son_t l[16];
+    int n = carte_lister(l, 16);
+    for (int i = 0; i < n; i++)
+        if (!strcmp(l[i].fichier, fichier))
+            return &l[i];
+    VERIFIER(0, "pas de fiche « %s »", fichier);
+    return &l[0];
+}
+
+static void chemin(const char *fichier, char ch[160])
+{
+    snprintf(ch, 160, FAUX_CARTE_RACINE "/takotakt/sons/%s.son", fichier);
+}
+
+static long taille(const char *fichier)
+{
+    char ch[160];
+    struct stat st;
+    chemin(fichier, ch);
+    return stat(ch, &st) == 0 ? (long)st.st_size : -1;
+}
+
+static void dater(const char *fichier, long quand)
+{
+    char ch[160];
+    struct utimbuf t = { .actime = quand, .modtime = quand };
+    chemin(fichier, ch);
+    VERIFIER(utime(ch, &t) == 0, "%s : pas daté", fichier);
+}
+
+// Un geste qui écrit : le mot d'abord, puis le fichier, puis la liste.
+static void toucher_et_ecrire(int genre, int id)
+{
+    banc_toucher(genre, id);
+    banc_attendre(4);
+}
+
+static void favoris(void)
+{
+    banc_titre("sound_card : l'étoile, les favoris d'abord, au stylet et à la croix");
+    faux_carte_vider();
+    banc_demarrer();
+    remplir();
+    ouvrir_page();
+    VERIFIER(banc_presente(CIBLE_BOUTON, B_ETOILE) && banc_presente(CIBLE_BOUTON, B_ETOILE + 3), "quatre étoiles");
+    long avant = taille("nuit_blanche");
+    toucher_et_ecrire(CIBLE_BOUTON, B_ETOILE + 2);
+    VERIFIER(fiche_de("nuit_blanche")->favori == 1 && fiche_de("aurora")->favori == 0, "pas favori");
+    VERIFIER(taille("nuit_blanche") == avant + FSON_ETIQ_MORCEAU, "un « ETIQ » de plus : %ld, %ld", avant, taille("nuit_blanche"));
+    // En tête, et toujours choisi.
+    VERIFIER(!strcmp(portrait_texte(2), "Aube"), "Nuit blanche en haut : « %s »", portrait_texte(2));
+    banc_toucher(CIBLE_LIGNE, 0);
+    VERIFIER(!strcmp(portrait_texte(2), "Aube"), "la première ligne : « %s »", portrait_texte(2));
+    banc_capture("Sound-Card-favori");
+
+    // À la croix : LOAD → l'étoile, A ; le son reste choisi à sa place des noms.
+    banc_touche(KEY_RIGHT);
+    banc_touche(KEY_A);
+    banc_attendre(4);
+    VERIFIER(fiche_de("nuit_blanche")->favori == 0, "l'étoile à la croix");
+    VERIFIER(taille("nuit_blanche") == avant + FSON_ETIQ_MORCEAU, "récrit sur place : %ld", taille("nuit_blanche"));
+    VERIFIER(!strcmp(portrait_texte(2), "Aube"), "toujours choisi : « %s »", portrait_texte(2));
+    // ↑ ↓ gardent l'étoile.
+    banc_touche(KEY_UP);
+    banc_touche(KEY_A);
+    banc_attendre(4);
+    VERIFIER(fiche_de("brume_large")->favori == 1, "↑ puis A : l'étoile de la ligne d'avant");
+
+    // Le son de la carte se rouvre et se réenregistre : son étoile reste.
+    toucher_et_ecrire(CIBLE_BOUTON, B_ETOILE + 1);
+    VERIFIER(fiche_de("aurora")->favori == 1 && fiche_de("brume_large")->favori == 1, "l'étoile de la deuxième ligne");
+    faux_carte_vider();
+    banc_demarrer();
+    remplir();
+    VERIFIER(carte_marquer("aurora", 1, "Pad", NULL), "aurora pas marquée");
+    sample("Pad chaud", "Aurora", 3, 1, 2);     // réenregistré sous son nom
+    VERIFIER(fiche_de("aurora")->favori == 1 && !strcmp(fiche_de("aurora")->etiquette, "Pad"), "un sample réenregistré a perdu");
+}
+
+static void etiquettes(void)
+{
+    banc_titre("sound_card : l'étiquette, au stylet et à la croix");
+    faux_carte_vider();
+    banc_demarrer();
+    remplir();
+    ouvrir_page();
+    long avant = taille("brume_large");
+    banc_toucher(CIBLE_LIGNE, 1);
+    banc_toucher(CIBLE_BOUTON, B_ETIQUETER);
+    VERIFIER(banc_presente(CIBLE_BOUTON, B_ETIQ) && banc_presente(CIBLE_BOUTON, B_ETIQ + 9)
+                 && !banc_presente(CIBLE_LIGNE, 0),
+             "la liste des étiquettes");
+    banc_capture("Sound-Card-tag");
+    banc_toucher(CIBLE_BOUTON, B_ANNULER_ETIQ);
+    VERIFIER(banc_presente(CIBLE_LIGNE, 0) && taille("brume_large") == avant, "CANCEL a écrit");
+
+    banc_toucher(CIBLE_BOUTON, B_ETIQUETER);
+    toucher_et_ecrire(CIBLE_BOUTON, B_ETIQ + ETIQ_KICK);
+    VERIFIER(!strcmp(fiche_de("brume_large")->etiquette, "Kick") && taille("brume_large") == avant + FSON_ETIQ_MORCEAU,
+             "Kick : « %s », %ld", fiche_de("brume_large")->etiquette, taille("brume_large"));
+    VERIFIER(banc_presente(CIBLE_LIGNE, 0) && !banc_presente(CIBLE_BOUTON, B_ETIQ), "la liste des sons revient");
+
+    // À la croix : ← (TAG), A ; la croix part de Kick, ↓ mène à Hat (deux colonnes), B annule.
+    banc_touche(KEY_LEFT);
+    banc_touche(KEY_A);
+    VERIFIER(banc_presente(CIBLE_BOUTON, B_ETIQ), "A sur TAG");
+    banc_touche(KEY_DOWN);
+    banc_touche(KEY_B);
+    VERIFIER(!strcmp(fiche_de("brume_large")->etiquette, "Kick"), "B a écrit");
+    banc_touche(KEY_A);
+    banc_touche(KEY_DOWN);
+    banc_touche(KEY_A);
+    banc_attendre(4);
+    VERIFIER(!strcmp(fiche_de("brume_large")->etiquette, "Hat"), "↓ A : « %s »", fiche_de("brume_large")->etiquette);
+    VERIFIER(taille("brume_large") == avant + FSON_ETIQ_MORCEAU, "sur place : %ld", taille("brume_large"));
+    // Rouvert, réenregistré sous son nom : il garde son étiquette et son étoile.
+    VERIFIER(carte_marquer("brume_large", 1, "Hat", NULL), "l'étoile");
+    ouvrir_page();
+    banc_toucher(CIBLE_LIGNE, 0);       // le favori en tête
+    banc_toucher(CIBLE_BOUTON, B_CHARGER);
+    confirmer_si_demande();
+    VERIFIER(!strcmp(son()->nom, "Brume large"), "chargé « %s »", son()->nom);
+    son_regler(P_COUPURE, 40);
+    enregistrer("Brume large");
+    VERIFIER(fiche_de("brume_large")->favori == 1 && !strcmp(fiche_de("brume_large")->etiquette, "Hat"),
+             "réenregistré : %d « %s »", fiche_de("brume_large")->favori, fiche_de("brume_large")->etiquette);
+    // None l'ôte.
+    ouvrir_page();
+    banc_toucher(CIBLE_LIGNE, 0);
+    banc_toucher(CIBLE_BOUTON, B_ETIQUETER);
+    toucher_et_ecrire(CIBLE_BOUTON, B_ETIQ);
+    VERIFIER(!fiche_de("brume_large")->etiquette[0] && fiche_de("brume_large")->favori == 1, "None");
+}
+
+static void trier_les_sons(void)
+{
+    banc_titre("sound_card : BY NAME, BY DATE, les favoris d'abord dans les deux");
+    faux_carte_vider();
+    banc_demarrer();
+    remplir();
+    dater("aurora", 1000000000);
+    dater("brume_large", 1100000000);
+    dater("nuit_blanche", 1300000000);
+    dater("verre_doux", 1200000000);
+    static fiche_son_t l[16];
+    int n = carte_lister(l, 16);
+    carte_trier(l, n, true);
+    VERIFIER(!strcmp(l[0].fichier, "nuit_blanche") && !strcmp(l[1].fichier, "verre_doux") && !strcmp(l[3].fichier, "aurora"),
+             "par date : %s, %s, %s, %s", l[0].fichier, l[1].fichier, l[2].fichier, l[3].fichier);
+    l[3].favori = 1;
+    carte_trier(l, n, true);
+    VERIFIER(!strcmp(l[0].fichier, "aurora"), "le favori d'abord : %s", l[0].fichier);
+    carte_trier(l, n, false);
+    VERIFIER(!strcmp(l[0].fichier, "aurora") && !strcmp(l[1].fichier, "brume_large") && !strcmp(l[3].fichier, "verre_doux"),
+             "par nom : %s, %s, %s, %s", l[0].fichier, l[1].fichier, l[2].fichier, l[3].fichier);
+
+    ouvrir_page();
+    banc_toucher(CIBLE_BOUTON, B_TRIER);
+    banc_toucher(CIBLE_LIGNE, 0);
+    VERIFIER(!strcmp(portrait_texte(2), "Aube"), "BY DATE : « %s » en tête", portrait_texte(2));
+    banc_toucher(CIBLE_LIGNE, 1);
+    VERIFIER(!strcmp(portrait_texte(2), "Verre"), "BY DATE : « %s » ensuite", portrait_texte(2));
+    // Le tri tient d'une arrivée à l'autre ; à la croix : → → → (étoile, SEARCH, tri), A.
+    ouvrir_page();
+    banc_toucher(CIBLE_LIGNE, 0);
+    VERIFIER(!strcmp(portrait_texte(2), "Aube"), "le tri gardé : « %s »", portrait_texte(2));
+    for (int i = 0; i < 3; i++)
+        banc_touche(KEY_RIGHT);
+    banc_touche(KEY_A);
+    banc_toucher(CIBLE_LIGNE, 0);
+    VERIFIER(!strcmp(portrait_texte(2), "Pad chaud"), "de retour BY NAME : « %s »", portrait_texte(2));
+}
+
+static void taper_touches(const int *ids, int n)
+{
+    for (int i = 0; i < n; i++)
+        banc_toucher(CIBLE_TOUCHE, ids[i]);
+}
+
+static void chercher_les_sons(void)
+{
+    banc_titre("sound_card : SEARCH au clavier, sans accents ni casse, par le nom ou l'étiquette");
+    faux_carte_vider();
+    banc_demarrer();
+    remplir();
+    usine("Verre");
+    enregistrer("Été chaud");
+    VERIFIER(carte_marquer("brume_large", 0, "Kick", NULL), "Kick");
+    ouvrir_page();
+    static const int VER[] = { 24, 2, 3 };
+    banc_toucher(CIBLE_BOUTON, B_CHERCHER);
+    VERIFIER(clavier_ouvert() && !banc_presente(CIBLE_LIGNE, 0), "le clavier");
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_ANNULER_);
+    VERIFIER(!clavier_ouvert() && banc_presente(CIBLE_LIGNE, 3), "CANCEL");
+    banc_toucher(CIBLE_BOUTON, B_CHERCHER);
+    taper_touches(VER, 3);
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
+    VERIFIER(banc_presente(CIBLE_LIGNE, 0) && !banc_presente(CIBLE_LIGNE, 1) && !strcmp(portrait_texte(2), "Verre"),
+             "« ver » : « %s »", portrait_texte(2));
+    banc_capture("Sound-Card-search");
+    // CLEAR.
+    banc_toucher(CIBLE_BOUTON, B_CHERCHER);
+    VERIFIER(banc_presente(CIBLE_LIGNE, 3), "CLEAR n'ôte pas la recherche");
+
+    // « ete » trouve « Été chaud » ; « kick » trouve ce qui est étiqueté.
+    static const int ETE[] = { 2, 4, 2 };
+    banc_toucher(CIBLE_BOUTON, B_CHERCHER);
+    taper_touches(ETE, 3);
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
+    VERIFIER(banc_presente(CIBLE_LIGNE, 0) && !banc_presente(CIBLE_LIGNE, 1), "« ete » sans accents");
+    banc_toucher(CIBLE_BOUTON, B_CHERCHER);
+    static const int KICK[] = { 17, 7, 23, 17 };
+    banc_toucher(CIBLE_BOUTON, B_CHERCHER);
+    taper_touches(KICK, 4);
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
+    VERIFIER(banc_presente(CIBLE_LIGNE, 0) && !banc_presente(CIBLE_LIGNE, 1), "« kick » par l'étiquette");
+
+    // Rien : ni ligne ni boutons du bas ; A efface la recherche.
+    static const int ZZZ[] = { 1, 1, 1 };
+    banc_toucher(CIBLE_BOUTON, B_CHERCHER);
+    banc_toucher(CIBLE_BOUTON, B_CHERCHER);
+    taper_touches(ZZZ, 3);
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
+    VERIFIER(!banc_presente(CIBLE_LIGNE, 0) && !banc_presente(CIBLE_BOUTON, B_CHARGER), "« zzz » trouve");
+    banc_touche(KEY_A);
+    VERIFIER(banc_presente(CIBLE_LIGNE, 3), "A n'efface pas la recherche");
+
+    // Quitter la page l'oublie ; la carte, elle, n'a rien changé.
+    banc_toucher(CIBLE_BOUTON, B_CHERCHER);
+    taper_touches(VER, 3);
+    banc_toucher(CIBLE_BOUTON, B_CLAVIER_OK_);
+    ouvrir_page();
+    VERIFIER(banc_presente(CIBLE_LIGNE, 3), "la recherche reste après avoir quitté la page");
 }
 
 // Ce qui fige l'écran s'annonce : beaucoup de sons à lister, un sample à relire.
@@ -413,6 +661,10 @@ static void essai(void)
     supprimer();
     renommer();
     defiler();
+    favoris();
+    etiquettes();
+    trier_les_sons();
+    chercher_les_sons();
     faux_carte_vider();
 }
 ESSAI_PAGE("sound_card", essai)

@@ -125,6 +125,7 @@ typedef struct
 {
     FILE *f;
     uint32_t octets;
+    uint32_t date;          // st_mtime, 0 : on ne sait pas
 } ouvert_t;
 
 static bool lire(void *ctx, uint32_t position, void *octets, uint32_t n)
@@ -144,6 +145,7 @@ static bool ouvrir(const char *fichier, ouvert_t *o)
         return false;
     o->f = fopen(ch, "rb");
     o->octets = (uint32_t)st.st_size;
+    o->date = st.st_mtime > 0 ? (uint32_t)st.st_mtime : 0;
     return o->f != NULL;
 }
 
@@ -194,6 +196,11 @@ static bool fiche(fiche_son_t *x)
         const uint8_t *patch;
         int nb;
         x->recette = lire_recette(&l, buf, x->origine, &patch, &nb) > 0;
+        fson_etiquette_t e;
+        fson_lire_etiquette(&l, &e);        // absente ou abîmée : ni favori ni étiquette
+        x->favori = e.favori;
+        memcpy(x->etiquette, e.texte, FSON_ETIQUETTE);
+        x->date = o.date;
     }
     fclose(o.f);
     return ok;
@@ -204,6 +211,24 @@ static int comparer(const void *a, const void *b)
     const fiche_son_t *x = a, *y = b;
     int c = strcasecmp(x->nom, y->nom);
     return c ? c : strcmp(x->fichier, y->fichier);
+}
+
+static bool trier_par_date;
+
+static int comparer_rangee(const void *a, const void *b)
+{
+    const fiche_son_t *x = a, *y = b;
+    if (x->favori != y->favori)
+        return (int)y->favori - (int)x->favori;
+    if (trier_par_date && x->date != y->date)
+        return x->date < y->date ? 1 : -1;
+    return comparer(a, b);
+}
+
+void carte_trier(fiche_son_t *liste, int n, bool par_date)
+{
+    trier_par_date = par_date;
+    qsort(liste, (size_t)n, sizeof(liste[0]), comparer_rangee);
 }
 
 static int compter(const char *ou, const char *ext)
@@ -392,6 +417,20 @@ static void ecrire_prises(fson_son_t *f)
     f->prise_trames = 0;
 }
 
+// L'« ETIQ » d'un fichier, à garder quand on récrit par-dessus ; faux s'il n'y
+// en a pas (ni fichier, ni favori, ni étiquette).
+static bool etiquette_de(const char *fichier, fson_etiquette_t *e)
+{
+    ouvert_t o;
+    if (!ouvrir(fichier, &o))
+        return false;
+    static fson_lecteur_t l;
+    bool ok = fson_ouvrir(&l, lire, &o, o.octets) == FSON_OK && fson_lire_etiquette(&l, e) == FSON_OK
+              && (e->favori || e->texte[0]);
+    fclose(o.f);
+    return ok;
+}
+
 bool carte_enregistrer_dans(const son_t *s, const char *cible)
 {
     int quoi = carte_ecriture(s);
@@ -490,6 +529,11 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
     memcpy(recette + n + nb + 1 + NOM_MAX, MARQUE_SUITE, sizeof(MARQUE_SUITE));
     f.recette = recette;
     f.recette_octets = (uint32_t)(n + nb + FIN_OCTETS);
+    // Le favori et l'étiquette sont au fichier, pas au son : ce qu'on récrit
+    // par-dessus les garde (lus avant de l'ôter).
+    static fson_etiquette_t etiquette;
+    if (etiquette_de(cible, &etiquette))
+        f.etiquette = &etiquette;
 
     FILE *out = fopen(tmp, "wb");
     if (!out)
@@ -709,6 +753,67 @@ bool carte_renommer(const char *fichier, const char *nom, char nouveau[FICHIER_M
         snprintf(memo.nom, NOM_MAX, "%s", propre);
     memcpy(nouveau, choisi, FICHIER_MAX);
     return true;
+}
+
+// Ranger un son (fiche E26)
+
+bool carte_marquer(const char *fichier, uint8_t favori, const char *etiquette, uint32_t *date)
+{
+    char ch[CHEMIN_MAX], tmp[CHEMIN_MAX];
+    if (!prete || !projet_fichier_valide(fichier) || !chemin_son(ch, fichier, "") || !chemin_son(tmp, fichier, ".tmp"))
+        return false;
+    fson_etiquette_t e;
+    fson_etiquette_regler(&e, favori, etiquette);
+    ouvert_t o;
+    if (!ouvrir(fichier, &o))
+        return false;
+    static fson_lecteur_t l;
+    static uint8_t tampon[FSON_BLOC];
+    if (fson_ouvrir(&l, lire, &o, o.octets) != FSON_OK)
+    {
+        fclose(o.f);
+        return false;
+    }
+    const uint32_t ou = fson_etiquette_ou(&l);
+    bool ok = true;
+    if (ou)
+    {
+        // Il en a une, de taille fixe : elle se récrit sur place.
+        fclose(o.f);
+        uint8_t morceau[FSON_ETIQ_MORCEAU];
+        fson_etiquette_morceau(&e, morceau);
+        FILE *f = fopen(ch, "r+b");
+        ok = f && fseek(f, (long)ou, SEEK_SET) == 0 && fwrite(morceau, 1, sizeof(morceau), f) == sizeof(morceau);
+        if (f)
+            ok = fclose(f) == 0 && ok;
+    }
+    else if (e.favori || e.texte[0])
+    {
+        // Un son d'avant : recopié à côté, avec son « ETIQ ».
+        creer_dossiers();
+        FILE *out = fopen(tmp, "wb");
+        ok = out && fson_recopier(&l, NULL, &e, ecrire, out, tampon, sizeof(tampon)) == FSON_OK;
+        if (out)
+            ok = fclose(out) == 0 && ok;
+        fclose(o.f);
+        if (ok)
+        {
+            remove(ch);
+            ok = rename(tmp, ch) == 0;
+        }
+        if (!ok)
+            remove(tmp);
+    }
+    else
+    {
+        fclose(o.f);                // rien à dire : rien à écrire
+    }
+    if (ok && date)
+    {
+        struct stat st;
+        *date = stat(ch, &st) == 0 && st.st_mtime > 0 ? (uint32_t)st.st_mtime : 0;
+    }
+    return ok;
 }
 
 // Les projets de TakoTakt DS, lus seulement
