@@ -143,7 +143,7 @@ typedef struct
     bool grains;                // TakoTakt DS le lira en nuage, sur l'iPhone
     uint32_t poids, nappe;      // en octets
     int khz;
-    bool corde;                 // la corde d'un PLUCK se calcule encore
+    bool en_route;              // sa corde, sa table se calculent encore
 } sortie_t;
 
 static void lire_sortie(sortie_t *o)
@@ -159,7 +159,7 @@ static void lire_sortie(sortie_t *o)
     o->poids = carte_poids(o->s, &o->nappe);
     if (!o->poids)
         o->poids = son_poids(o->s);
-    o->corde = o->type == TYPE_PLUCK && pluck_avance() >= 0;
+    o->en_route = type_avance() >= 0;
     o->khz = (o->smp ? o->smp->frequence : prise_freq()) > 24000 ? 32 : 16;
 }
 
@@ -293,6 +293,14 @@ static void dire_wave(dit_t *d, const sortie_t *o)
 {
     char n[24], poids[12];
     d->mot = "Wave";
+    if (o->en_route)
+    {
+        ligne(d->quoi, "Cycles cut from your take.");
+        fera(d, "TakoTakt DS plays it as an oscillator:", "in tune on every key, on the DS itself.");
+        en_haut(d, "No sample to transpose:", "a table of cycles that", "the synth reads itself.");
+        ligne(d->poids, "CUTTING THE CYCLES");
+        return;
+    }
     if (!o->smp || !o->smp->cycle)
     {
         ligne(d->quoi, "The take: no cycles cut from it.");
@@ -321,7 +329,7 @@ static void dire_pluck(dit_t *d, const sortie_t *o)
     ligne(d->quoi, "A string, struck by your hit.");
     fera(d, "The Lab renders it note by note.", "TakoTakt DS plays the result.");
     en_haut(d, "The DS cannot ring the", "string while it plays:", "it gets it rendered.");
-    if (o->corde)
+    if (o->en_route)
     {
         // Ce qui joue est la corde d'avant : ni ses zones, ni son poids. (SAVE la finit.)
         ligne(d->poids, "THE STRING IS TUNING");
@@ -506,7 +514,7 @@ static uint32_t empreinte(void)
     const son_t *s = son();
     const sample_t *c = carte_sample(s);
     uint32_t h = sig(sig(1, prise_version()), (uint32_t)carte_ecriture(s) * 2 + labo_est_forte()), milli;
-    h = sig(h, son_valeur(R_TYPE) == TYPE_PLUCK && pluck_avance() >= 0);
+    h = sig(h, type_avance() >= 0);
     uint16_t temps;
     int pour = -1;
     prise_faite(NULL, &pour);

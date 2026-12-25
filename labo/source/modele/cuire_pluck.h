@@ -3,8 +3,9 @@
 // libnds : compilé aussi sur le Mac.
 //
 // CUIRE. cuire_pluck (modele/type.h) donne au synthé la corde des réglages du son. Une
-// corde neuve se calcule par étapes, à chaque bloc (jeu_pluck.c) ; tant qu'elle n'est
-// pas prête, celle d'avant joue (de la même prise : une prise neuve joue d'abord la
+// corde neuve se calcule par étapes, à chaque image (type_avancer), une fois les réglages
+// au repos ; jamais dans un bloc du son, qu'elle ferait décrocher. Tant qu'elle n'est pas
+// prête, celle d'avant joue (de la même prise : une prise neuve joue d'abord la
 // note du socle). Prête, prise_recuire() la donne. D'un trait sur une machine forte,
 // et pendant un rendu en sample.
 //
@@ -30,7 +31,7 @@
 // La cuisson
 
 int pluck_avance(void);             // 0 à 100 ; −1 : rien ne cuit
-void pluck_avancer(uint32_t trames);    // d'à peu près « trames » trames calculées
+void pluck_avancer(int tranches);   // une fois par image : tant de fois 192 trames, le son rempli entre deux
 // La finir d'un trait et la donner au synthé : avant d'écrire le son.
 void pluck_finir(void);
 // Rendre la mémoire qui n'est plus lue : le son n'est plus un PLUCK.

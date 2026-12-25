@@ -4,9 +4,12 @@
 
 #include "modele/cuire_kit.h"
 #include "modele/cuire_pluck.h"
+#include "modele/cuire_wave.h"
 #include "modele/historique.h"
 #include "modele/prise_cuite.h"
 #include "modele/type.h"
+#include "moteur/moteur.h"
+#include "moteur/rendu_sample.h"
 
 // Dans l'ordre de TYPE_… : le mot du rail, celui de la case, la page de SYNTH,
 // l'étiquette de l'écran du haut (NULL : SAMPLE).
@@ -194,11 +197,57 @@ void type_cuire(cuisson_t *c)
     }
 }
 
-void type_finir(void)
+int type_avance(void)
 {
     const son_t *s = son();
-    if (s->source == SOURCE_PRISE && type_de(s) == TYPE_PLUCK && !historique_ecoute_depart())
-        pluck_finir();
+    const int type = s->source == SOURCE_PRISE ? type_de(s) : TYPE_NOTE;
+    return type == TYPE_PLUCK ? pluck_avance() : type == TYPE_WAVE ? wave_avance() : -1;
+}
+
+void type_finir(void)
+{
+    if (type_avance() < 0 || historique_ecoute_depart())
+        return;
+    pluck_finir();
+    wave_finir();
+}
+
+void type_avancer(void)
+{
+    if (rendu()->etat == RENDU_EN_COURS)
+        return;
+    const son_t *s = historique_entendu();
+    const int type = s->source == SOURCE_PRISE ? type_de(s) : TYPE_NOTE;
+    // Au silence, l'image peut presque tout y passer ; sous la musique, ce que le son laisse.
+    const bool joue = labo_voix() > 0, chargee = labo_voix_direct(s) < 9;
+    if (type == TYPE_PLUCK)
+        pluck_avancer(!joue ? 24 : chargee ? 6 : 12);
+    if (type == TYPE_WAVE)
+        wave_avancer(!joue ? 3 : chargee ? 1 : 2);
+    // Un son qui n'en est plus un rend leur mémoire. (Sous X, ils attendent : il revient.)
+    if (historique_ecoute_depart())
+        return;
+    if (type != TYPE_PLUCK)
+        pluck_liberer();
+    if (type != TYPE_WAVE)
+        wave_liberer();
+}
+
+bool type_recuit(const son_t *s, int id)
+{
+    switch (id)
+    {
+        case R_TAPE_SPEED:
+        case R_TAPE_SPIN:
+        case R_TAPE_AGE:
+            return false;
+        // (Une WAVE déduite : une case qui bouge est ce qui la fait couper.)
+        case R_WAVE_POSITION:
+        case R_WAVE_DEPTH:
+            return !type_choisi(s);
+        default:
+            return true;
+    }
 }
 
 void type_nuage(const son_t *s, uint8_t bloc[GRAIN_OCTETS])

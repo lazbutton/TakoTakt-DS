@@ -2,7 +2,7 @@
 // ds/deroule.c), sur la fausse DS. Il ne mesure rien ici ; il va au bout, passe par
 // chaque module et chaque page, et le dit.
 
-#define LABO_CHARGE
+#define LABO_CHARGE 1
 #include "../source/ds/deroule.c"
 
 #include <unistd.h>
@@ -50,8 +50,8 @@ int main(void)
     for (int i = 0; i < pages_nb(); i++)
         pages += pages_n(i)->dessiner != NULL;
     VERIFIER(son()->source == SOURCE_PRISE && prise_cuite(), "la prise n'est pas posée");
-    VERIFIER(lignes == NB_SONS + pages - 1 && !strncmp(derniere, "Fini", 4), "%d lignes, la dernière : %s", lignes, derniere);
-    VERIFIER(cuissons == NB_CUISSONS && pluck_avance() < 0, "%d cuissons mesurées", cuissons);
+    VERIFIER(lignes == NB_SONS + pages - 1 + NB_JEUX && !strncmp(derniere, "Fini", 4), "%d lignes, la dernière : %s", lignes, derniere);
+    VERIFIER(cuissons == NB_CUISSONS && type_avance() < 0, "%d cuissons mesurées", cuissons);
     VERIFIER(!strcmp(ui_essai_lecture(0), "WORST LOAD"), "à l'écran : %s", ui_essai_lecture(0));
     printf("  %d images : %d s sur la DS\n", images, images / 60);
     return banc_bilan("deroule");

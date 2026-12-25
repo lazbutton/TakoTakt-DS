@@ -30,7 +30,6 @@
 #include "faux_ds.h"
 #include "faux_micro.h"
 #include "modele/cuire_kit.h"
-#include "modele/cuire_pluck.h"
 #include "modele/historique.h"
 #include "modele/motif.h"
 #include "modele/phrase.h"
@@ -811,12 +810,12 @@ static void photo_de(const parcours_t *t, const char *quoi)
     photo(nom);
 }
 
-// La corde d'un PLUCK se calcule en route, sur la DS : jusqu'à ce qu'elle joue.
+// Une corde, une table se calculent en route, sur la DS : jusqu'à ce qu'elles jouent.
 static void laisser_cuire(void)
 {
-    for (int i = 0; i < 900 && pluck_avance() >= 0; i++)
+    for (int i = 0; i < 900 && type_avance() >= 0; i++)
         banc_attendre(1);
-    VERIFIER(pluck_avance() < 0, "la corde ne finit pas : %d", pluck_avance());
+    VERIFIER(type_avance() < 0, "la cuisson ne finit pas : %d", type_avance());
 }
 
 static uint32_t parties[128];       // les notes que le Lab a fait partir
@@ -900,6 +899,7 @@ static void parcours_d_un_type(const parcours_t *t)
     }
     else if (type == TYPE_WAVE)
     {
+        laisser_cuire();
         VERIFIER(prise_cuite()->cycle == 256 && prise_cuite()->nb_cycles == 64, "%d cycles de %d", prise_cuite()->nb_cycles,
                  prise_cuite()->cycle);
         son_regler(R_WAVE_POSITION, 38);

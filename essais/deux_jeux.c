@@ -743,6 +743,17 @@ int main(int argc, char **argv)
             tirer(0.8);
         }
     }
+    // La vue des sons n'en montre que huit à la fois (donner) : la suite n'en a pas besoin.
+    VERIFIER(donner("Coups lab"), "la piste ne reprend pas « Coups lab »");
+    for (int m = LAB_VAGUE; m <= LAB_BANDE; m++)
+    {
+        char ch[1300];
+        snprintf(ch, sizeof(ch), "%s/Documents/takotakt/sons/%s.son", racine, MATIERES[m].fichier);
+        VERIFIER(remove(ch) == 0, "« %s » ne s'ôte pas", MATIERES[m].fichier);
+    }
+    // (Une vue rouverte relit la carte.)
+    toucher(W_ONGLET, PAGE_SON);
+    VERIFIER(ouvrir_carte(), "la vue des sons ne se rouvre pas : %d", ds().sons);
 
     titre("le kit donné à un fût : sa première prise, à sa fréquence");
     VERIFIER(toucher(W_PISTE, PISTE_BATTERIE) && toucher(W_FUT, FUT_CAISSE) && toucher(W_BOUTON, B_FUT_SAMPLE),

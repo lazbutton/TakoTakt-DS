@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "coeur/synthe.h"
 #include "modele/cuire_pluck.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
@@ -37,6 +38,12 @@ static place_t P[2];
 static int servie = -1;             // la place donnée au synthé
 static int en_cours = -1;           // celle qu'on cuit
 static corde_t C;
+// Demandée, pas encore commencée : les images qu'elle attend. Sous un réglage qu'on tire,
+// chaque cran en demande une autre, et commencer prend des millisecondes à la DS.
+#define REPOS 6
+static int attente;
+static cle_t voulue;
+static const int16_t *voulue_prise;
 static uint32_t lignee, version_vue;
 static bool en_recuisson;
 static const int16_t *frappe;       // ce qui frappe le son en cours
@@ -89,9 +96,16 @@ uint32_t pluck_octets(void)
 void pluck_liberer(void)
 {
     en_cours = -1;
+    attente = 0;
     for (int i = 0; i < 2; i++)
         if (!lue(i))
             vider(i);
+}
+
+static void souffler(void)
+{
+    if (synthe_attente)
+        synthe_attente();
 }
 
 // ---------------------------------------------------------------------------
@@ -124,6 +138,8 @@ static void mesurer(place_t *p)
         }
         cretes[k] = c;
         haut = c > haut ? c : haut;
+        if (k % 8 == 7)
+            souffler();
     }
     for (int k = 0; k < PLUCK_ENVELOPPE; k++)
         p->enveloppe[k] = (uint8_t)(cretes[k] * 255u / haut);
@@ -151,9 +167,10 @@ void pluck_courbe(const son_t *s, uint8_t *v, int largeur, bool reglee)
         return;
     }
     // −60 dB au bout de la durée, sur une seconde.
-    const float pente = 6.9078f * 1000.0f / ((float)pluck_duree_ms(s) * (float)largeur);
-    for (int x = 0; x <= largeur; x++)
-        v[x] = (uint8_t)(255.0f * expf(-pente * (float)x) + 0.5f);
+    const float pas = expf(-6.9078f * 1000.0f / ((float)pluck_duree_ms(s) * (float)largeur));
+    float haut = 255.0f;
+    for (int x = 0; x <= largeur; x++, haut *= pas)
+        v[x] = (uint8_t)(haut + 0.5f);
 }
 
 // ---------------------------------------------------------------------------
@@ -170,7 +187,7 @@ static void terminer(void)
 
 int pluck_avance(void)
 {
-    return en_cours < 0 ? -1 : corde_avance(&C);
+    return attente ? 0 : en_cours < 0 ? -1 : corde_avance(&C);
 }
 
 // La corde de la place « finie » est prête : le son se recuit, et cuire_pluck la donne.
@@ -184,21 +201,46 @@ static void donner_au_synthe(int finie)
     menage(finie);
 }
 
-void pluck_avancer(uint32_t trames)
+static void commencer(const cle_t *k, const int16_t *prise);
+
+// Les trames d'une tranche : le son se remplit après chacune.
+#define TRANCHE 192
+
+void pluck_avancer(int tranches)
 {
-    if (en_cours < 0 || corde_avancer(&C, trames))
+    if (attente)
+    {
+        if (--attente == 0)
+            commencer(&voulue, voulue_prise);
         return;
-    const int i = en_cours;
-    terminer();
-    donner_au_synthe(i);
+    }
+    // (Avec FEED, une trame coûte le double.)
+    if (en_cours >= 0 && P[en_cours].cle.feed)
+        tranches = (tranches + 1) / 2;
+    while (en_cours >= 0 && tranches-- > 0)
+    {
+        if (!corde_avancer(&C, TRANCHE))
+        {
+            const int i = en_cours;
+            terminer();
+            donner_au_synthe(i);
+        }
+        souffler();
+    }
 }
 
 void pluck_finir(void)
 {
+    if (attente)
+    {
+        attente = 0;
+        commencer(&voulue, voulue_prise);
+    }
     if (en_cours < 0)
         return;
     const int i = en_cours;
-    corde_finir(&C);
+    while (corde_avancer(&C, TRANCHE))
+        souffler();
     terminer();
     donner_au_synthe(i);
 }
@@ -303,16 +345,23 @@ void cuire_pluck(cuisson_t *c)
         if (P[i].finie && !memcmp(&P[i].cle, &k, sizeof(k)))
         {
             en_cours = -1;          // une autre corde en route n'a plus d'objet
+            attente = 0;
             servir(c, i);
             return;
         }
+    // La machine forte la finit sur-le-champ ; un rendu en sample ne peut pas attendre.
+    const bool tout_de_suite = labo_est_forte() || rendu()->etat == RENDU_EN_COURS;
     if (en_cours < 0 || memcmp(&P[en_cours].cle, &k, sizeof(k)))
     {
         menage(-1);
-        commencer(&k, prise);
+        en_cours = -1;
+        voulue = k;
+        voulue_prise = prise;
+        attente = tout_de_suite ? 0 : REPOS;
+        if (tout_de_suite)
+            commencer(&k, prise);
     }
-    // La machine forte la finit sur-le-champ ; un rendu en sample ne peut pas attendre.
-    if (en_cours >= 0 && (labo_est_forte() || rendu()->etat == RENDU_EN_COURS))
+    if (en_cours >= 0 && tout_de_suite)
     {
         const int i = en_cours;
         corde_finir(&C);

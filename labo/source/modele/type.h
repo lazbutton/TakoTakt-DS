@@ -138,10 +138,18 @@ void cuire_tape(cuisson_t *c);
 // Celle du type de c->son (prise_cuite.c l'appelle, et lui seul).
 void type_cuire(cuisson_t *c);
 
-// Ce qu'un type calcule encore par étapes pour le son en cours (la corde de PLUCK) : le
+// Ce qu'un type calcule encore par étapes pour le son en cours (la corde de PLUCK, la table de
+// WAVE sur la DS) : le
 // finir d'un trait et le donner au synthé. À appeler avant de lire ce qui part sur la
 // carte ; rien en route, rien ne se fait. (Sous X tenu non plus : ce serait le départ.)
 void type_finir(void);
+// Où il en est : 0 à 100 ; −1 : rien en route.
+int type_avance(void);
+// Le faire avancer : une fois par image (ui_tache), quelle que soit la page.
+void type_avancer(void);
+// Ce réglage change ce qui est cuit. (La vitesse d'une bande, la place dans une table se
+// jouent : les recuire coûterait des millisecondes à chaque cran.)
+bool type_recuit(const son_t *s, int id);
 
 // Le nuage. « bloc » arrive avec les réglages du nuage de la prise (l'octet k :
 // R_CLOUD_MODE + k), d'un trait ou non ; nuage_<type> y écrit ce que le type en

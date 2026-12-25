@@ -12,6 +12,16 @@
 #include "modele/prise_cuite.h"
 #include "modele/type.h"
 #include "moteur/moteur.h"
+#include "moteur/rendu_sample.h"
+
+// En ARM : le Thumb de la DS n'a pas de produit sur 64 bits, il y passe par un appel.
+#if defined(__arm__) && !defined(__ARM_64BIT_STATE)
+#define EN_ARM __attribute__((target("arm"), noinline))
+#define EN_ARM_LIGNE __attribute__((target("arm"), always_inline))
+#else
+#define EN_ARM
+#define EN_ARM_LIGNE
+#endif
 
 #define CYCLE WAVE_CYCLE
 #define CRETE 29204             // la plus haute crête de la table : 1 dB sous le plein, comme outil_cycles
@@ -24,21 +34,46 @@
 
 _Static_assert(WAVE_CYCLE == SPECTRE_CYCLE, "les deux tables ont les mêmes cycles");
 
-// La table en cours, et celle d'avant : le synthé la lit jusqu'à la fin de la cuisson
-// qui la remplace. Elle se rend à la suivante.
+// Tout ce qui fait une table. Des nombres seuls, sans trou : on les compare à l'octet.
+typedef struct
+{
+    uint32_t lignee;            // la prise : avance quand ses échantillons changent
+    uint32_t trames;
+    int32_t debut, fin, racine, fine, cycles, lisse, envers, forte;
+} demande_t;
+
+// Deux places : la table qui joue, et celle d'avant ou celle qu'on coupe. Un réglage remis
+// où il était, X tenu puis lâché n'attendent pas.
+typedef struct
+{
+    bool la;                    // « d » dit quelque chose (même qu'aucune table ne se coupe : ech à NULL)
+    demande_t d;
+    uint32_t periode;
+    int ecart;                  // de combien de demi-tons ROOT s'écarte de la prise
+    int16_t *ech;
+    wave_table_t t;
+} place_t;
+static place_t P[2];
+static int servie = -1;         // la place donnée au synthé
+
+// Celle qu'on coupe : un cycle ou deux par image sur la DS, le son rempli entre deux.
+// (D'un trait, un cycle de quelques millisecondes après l'autre, le son d'un Lab chargé ne
+// rattrape plus son retard : mesuré, quarante secondes.)
+#define REPOS 6                 // les images qu'elle attend : sous un réglage qu'on tire, chaque cran en demande une
 static struct
 {
-    bool la;                    // « cle » dit quelque chose (même qu'aucune table ne se coupe)
-    struct
-    {
-        const int16_t *prise;
-        uint32_t version, trames, de, a, periode;
-        int cycles;
-        bool lisse, envers, forte;
-    } cle;
-    int16_t *ech, *avant;
-    wave_table_t t;
-} W;
+    int place;                  // −1 : rien ne se coupe
+    int attente;
+    demande_t d;
+    const int16_t *prise;
+    uint32_t de, a, periode, ici;       // les milieux du premier cycle et du dernier
+    int k, nb, fois;
+    int16_t *ech;
+    int16_t modele[WAVE_CYCLE];
+} N = { .place = -1 };
+
+static uint32_t lignee, version_vue, serie;
+static bool en_recuisson;
 
 static void souffler(void)
 {
@@ -46,7 +81,7 @@ static void souffler(void)
         synthe_attente();
 }
 
-static uint32_t racine_carree(uint64_t v)
+EN_ARM static uint32_t racine_carree(uint64_t v)
 {
     uint64_t r = 0, bit = 1ull << 62;
     while (bit > v)
@@ -71,7 +106,7 @@ static uint32_t racine_carree(uint64_t v)
 
 // À quel point « large » trames ressemblent à celles d'un retard plus loin : de −CORR_UN
 // à CORR_UN, quels que soient leurs niveaux.
-static int ressemblance(const int16_t *x, uint32_t large, uint32_t retard)
+EN_ARM static int ressemblance(const int16_t *x, uint32_t large, uint32_t retard)
 {
     const uint32_t saut = 1 + large / POINTS;
     const int16_t *y = x + retard;
@@ -164,6 +199,8 @@ static uint32_t sommet_pres(const oreille_t *o, uint32_t periode, uint32_t part,
         }
         avant = ici;
         ici = apres;
+        if (o->nb > 1)
+            souffler();
     }
     return trouve;
 }
@@ -205,15 +242,14 @@ static uint32_t periode_de(int centiemes)
 
 // La période de la prise, d'après la note que disent ROOT et FINE si on l'y trouve, sinon
 // d'après elle seule ; et de combien de demi-tons ROOT s'en écarte.
-static uint32_t periode_de_prise(const cuisson_t *c, uint32_t de, uint32_t a, int *ecart)
+static uint32_t periode_de_prise(const int16_t *x, int dite, uint32_t de, uint32_t a, int *ecart)
 {
-    const int dite = 100 * son_lire(c->son, R_REC_ROOT) + son_lire(c->son, R_REC_FINE);
     uint32_t periode = periode_de(dite), max = prise_freq() / HZ_MIN;
-    oreille_t o = { .x = c->prise };
+    oreille_t o = { .x = x };
     *ecart = 0;
     max = (a - de) * 2 / 5 < max ? (a - de) * 2 / 5 : max;
     o.large = max;
-    o.nb = max > prise_freq() / HZ_MAX + 2 ? endroits(c->prise, de, a, o.large + max + 1, o.ou) : 0;
+    o.nb = max > prise_freq() / HZ_MAX + 2 ? endroits(x, de, a, o.large + max + 1, o.ou) : 0;
     if (o.nb)
     {
         int force, autre;
@@ -253,7 +289,7 @@ static uint32_t periode_de_prise(const cuisson_t *c, uint32_t de, uint32_t a, in
 // Les cycles, en entiers
 
 // La prise entre ses trames, à la place p (Q16) : une cubique par quatre d'entre elles.
-static inline int32_t entre(const int16_t *x, uint32_t p)
+EN_ARM_LIGNE static inline int32_t entre(const int16_t *x, uint32_t p)
 {
     const int16_t *q = x + (p >> 16);
     const int32_t f = (int32_t)(p >> 8 & 255), a = q[-1], b = q[0], c = q[1], d = q[2];
@@ -263,7 +299,7 @@ static inline int32_t entre(const int16_t *x, uint32_t p)
 
 // Une période qui commence à la trame « ici » : elle se fond dans la suivante d'un bout à
 // l'autre, donc se referme sans marche. En 256es.
-static void couper_cycle(const int16_t *x, uint32_t ici, uint32_t periode, int32_t z[CYCLE])
+EN_ARM static void couper_cycle(const int16_t *x, uint32_t ici, uint32_t periode, int32_t z[CYCLE])
 {
     const uint32_t tour = periode << 8;
     uint32_t p = 0;
@@ -283,7 +319,7 @@ static void couper_cycle(const int16_t *x, uint32_t ici, uint32_t periode, int32
 }
 
 // Sans composante continue, la crête à CRETE. Faux : du silence.
-static bool monter(int32_t z[CYCLE], int16_t y[CYCLE])
+EN_ARM static bool monter(int32_t z[CYCLE], int16_t y[CYCLE])
 {
     int32_t moyenne = 0, haut = 0;
     for (int i = 0; i < CYCLE; i++)
@@ -301,7 +337,7 @@ static bool monter(int32_t z[CYCLE], int16_t y[CYCLE])
     return true;
 }
 
-static int64_t accord(const int16_t *y, const int16_t *modele, int tour, int pas)
+EN_ARM static int64_t accord(const int16_t *y, const int16_t *modele, int tour, int pas)
 {
     int64_t s = 0;
     for (int i = 0; i < CYCLE; i += pas)
@@ -337,59 +373,47 @@ static int tour_de(const int16_t *y, const int16_t *modele)
     return mieux & (CYCLE - 1);
 }
 
-// « nb » cycles pris de « de » à « a », le premier d'abord. Faux : pas la place de deux périodes.
-static bool couper(const int16_t *x, uint32_t trames, uint32_t de, uint32_t a, uint32_t periode, int nb, int16_t *table)
+// Le cycle N.k de N.nb, pris de N.de à N.a, le premier d'abord.
+static void couper_un(void)
 {
-    const uint32_t reserve = 2 * (periode >> 8) + (periode >> 9) + 8;      // deux périodes, et de quoi suivre la note
-    if (trames < reserve + 2)
-        return false;
-    int16_t modele[CYCLE], y[CYCLE];
+    const int16_t *x = N.prise;
+    const uint32_t trames = N.d.trames, periode = N.periode;
+    int16_t y[CYCLE];
     int32_t z[CYCLE];
-    // Le premier cycle monte de zéro, comme un sinus (une parabole par demi-tour).
+    const int k = N.k++;
+    const uint32_t milieu = N.de + (uint32_t)((uint64_t)(N.a - 1 - N.de) * (unsigned)k / (unsigned)(N.nb - 1));
+    // La période qu'il a là, près de celle du cycle d'avant, sinon à deux demi-tons de
+    // celle de la prise : la hauteur bouge (un vibrato, une voix qui glisse).
+    oreille_t o = { .x = x, .large = 2 * (periode >> 8), .nb = 1 };
+    const uint32_t long_ = 3 * (periode >> 8) + (periode >> 9) + 4;
+    if (long_ < trames)
+    {
+        int force;
+        o.ou[0] = milieu > long_ / 2 ? milieu - long_ / 2 : 0;
+        o.ou[0] = o.ou[0] + long_ > trames ? trames - long_ : o.ou[0];
+        uint32_t la = sommet_pres(&o, N.ici, 20, long_ - o.large, &force);
+        if (!la || force < NETTE)
+            la = sommet_pres(&o, periode, 8, long_ - o.large, &force);
+        const bool pres = la > periode - periode / 5 && la < periode + periode / 5;
+        N.ici = la && force >= NETTE && pres ? la : periode;
+    }
+    const uint32_t long_deux = 2 * (N.ici >> 8) + 5;
+    uint32_t debut = milieu > N.ici >> 8 ? milieu - (N.ici >> 8) : 1;
+    debut = debut < 1 ? 1 : debut + long_deux > trames ? trames - long_deux : debut;
+    couper_cycle(x, debut, N.ici, z);
+    int16_t *cycle = N.ech + k * CYCLE;
+    if (!monter(z, y))
+    {
+        // Un trou : le cycle d'avant y tient (au début, celui du modèle).
+        memcpy(cycle, k ? cycle - CYCLE : N.modele, sizeof(y));
+        return;
+    }
+    const int tour = tour_de(y, N.modele);
     for (int i = 0; i < CYCLE; i++)
     {
-        const int d = i & 127, v = d * (128 - d) * 4;
-        modele[i] = (int16_t)(i < 128 ? v : -v);
+        cycle[i] = y[(i + tour) & (CYCLE - 1)];
+        N.modele[i] = (int16_t)(k ? (3 * N.modele[i] + cycle[i]) / 4 : cycle[i]);
     }
-    uint32_t ici = periode;
-    for (int k = 0; k < nb; k++)
-    {
-        const uint32_t milieu = de + (uint32_t)((uint64_t)(a - 1 - de) * (unsigned)k / (unsigned)(nb - 1));
-        // La période qu'il a là, près de celle du cycle d'avant, sinon à deux demi-tons de
-        // celle de la prise : la hauteur bouge (un vibrato, une voix qui glisse).
-        oreille_t o = { .x = x, .large = 2 * (periode >> 8), .nb = 1 };
-        const uint32_t long_ = 3 * (periode >> 8) + (periode >> 9) + 4;
-        if (long_ < trames)
-        {
-            int force;
-            o.ou[0] = milieu > long_ / 2 ? milieu - long_ / 2 : 0;
-            o.ou[0] = o.ou[0] + long_ > trames ? trames - long_ : o.ou[0];
-            uint32_t la = sommet_pres(&o, ici, 20, long_ - o.large, &force);
-            if (!la || force < NETTE)
-                la = sommet_pres(&o, periode, 8, long_ - o.large, &force);
-            const bool pres = la > periode - periode / 5 && la < periode + periode / 5;
-            ici = la && force >= NETTE && pres ? la : periode;
-        }
-        const uint32_t long_deux = 2 * (ici >> 8) + 5;
-        uint32_t debut = milieu > ici >> 8 ? milieu - (ici >> 8) : 1;
-        debut = debut < 1 ? 1 : debut + long_deux > trames ? trames - long_deux : debut;
-        couper_cycle(x, debut, ici, z);
-        int16_t *cycle = table + k * CYCLE;
-        if (!monter(z, y))
-        {
-            // Un trou : le cycle d'avant y tient (au début, celui du modèle).
-            memcpy(cycle, k ? cycle - CYCLE : modele, sizeof(y));
-            continue;
-        }
-        const int tour = tour_de(y, modele);
-        for (int i = 0; i < CYCLE; i++)
-        {
-            cycle[i] = y[(i + tour) & (CYCLE - 1)];
-            modele[i] = (int16_t)(k ? (3 * modele[i] + cycle[i]) / 4 : cycle[i]);
-        }
-        souffler();
-    }
-    return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -478,7 +502,7 @@ static void retourner(int16_t *table, int nb)
 }
 
 // Tous les cycles au même niveau : celui du plus pointu, qui garde sa crête.
-static void egaliser(int16_t *table, int nb)
+EN_ARM static void egaliser(int16_t *table, int nb)
 {
     uint32_t bas = UINT32_MAX;
     static uint32_t niveau[128];
@@ -498,40 +522,170 @@ static void egaliser(int16_t *table, int nb)
             int16_t *e = &table[k * CYCLE + i];
             *e = (int16_t)((*e * gain) >> 15);
         }
+        souffler();
     }
 }
 
-// La table de « cle », dans une réserve neuve ; NULL : la prise est trop courte, ou plus de mémoire.
-static int16_t *faire(uint32_t de, uint32_t a)
+// Le sample qui joue lit cette place : on n'y touche pas.
+static bool lue(int i)
 {
-    const int nb = W.cle.cycles, fois = W.cle.lisse ? 1 : nb > 64 ? 2 : 4;
-    int16_t *table = malloc((size_t)nb * (size_t)fois * CYCLE * sizeof(int16_t));
-    if (!table)
-        return NULL;
-    // Le milieu du premier cycle et celui du dernier : que toute leur période soit dans ce qui sonne.
-    uint32_t bord = bord_outil(a - de);
-    if (!(W.cle.forte && par_les_outils(W.cle.prise, de, a, nb, table)))
+    const sample_t *s = prise_cuite();
+    return s && P[i].ech && s->zones[0].ech == P[i].ech;
+}
+
+// La table est faite (ech à NULL : aucune ne se coupe là) : elle prend sa place.
+static int poser(int16_t *ech, uint32_t de, uint32_t a)
+{
+    const int i = N.place, nb = N.nb * N.fois;
+    if (ech)
     {
-        bord = a - de > 4 * (W.cle.periode >> 8) ? W.cle.periode >> 8 : 0;
-        if (!couper(W.cle.prise, W.cle.trames, de + bord, a - bord, W.cle.periode, nb, table))
+        if (N.d.envers)
+            retourner(ech, N.nb);
+        egaliser(ech, N.nb);
+        for (int k = nb - 1; N.fois > 1 && k > 0; k--)
         {
-            free(table);
-            return NULL;
+            memmove(ech + k * CYCLE, ech + k / N.fois * CYCLE, CYCLE * sizeof(int16_t));
+            souffler();
         }
     }
-    de += bord;
-    a -= bord;
-    if (W.cle.envers)
-        retourner(table, nb);
-    egaliser(table, nb);
-    for (int k = nb * fois - 1; fois > 1 && k > 0; k--)
-        memmove(table + k * CYCLE, table + k / fois * CYCLE, CYCLE * sizeof(int16_t));
-    W.t.nb = nb * fois;
-    W.t.cycles = nb;
-    W.t.de = de;
-    W.t.a = a;
-    W.t.envers = W.cle.envers;
-    return table;
+    P[i] = (place_t){ .la = true, .d = N.d, .periode = N.periode, .ecart = P[i].ecart, .ech = ech };
+    P[i].t = (wave_table_t){ .ech = ech, .nb = nb, .cycles = N.nb, .de = de, .a = a, .envers = N.d.envers != 0, .serie = ++serie };
+    N.ech = NULL;
+    N.place = -1;
+    return i;
+}
+
+// Commencer. Rend la place faite, si elle l'est déjà (trop courte pour deux périodes, ou
+// ROOT seul a changé, qui ne dit que les touches) ; −1 : elle se coupe.
+static int commencer(void)
+{
+    const int i = N.place;
+    uint32_t de = (uint32_t)((uint64_t)(uint32_t)N.d.debut * prise_freq() / 100),
+             a = (uint32_t)((uint64_t)(uint32_t)N.d.fin * prise_freq() / 100);
+    a = a > N.d.trames ? N.d.trames : a;
+    serrer(N.prise, &de, &a);
+    souffler();
+    int ecart;
+    N.periode = periode_de_prise(N.prise, 100 * N.d.racine + N.d.fine, de, a, &ecart);
+    if (servie >= 0 && P[servie].la && P[servie].periode == N.periode)
+    {
+        demande_t d = N.d;
+        d.racine = P[servie].d.racine;
+        d.fine = P[servie].d.fine;
+        if (!memcmp(&d, &P[servie].d, sizeof(d)))
+        {
+            P[servie].d = N.d;
+            P[servie].ecart = ecart;
+            N.place = -1;
+            return servie;
+        }
+    }
+    free(P[i].ech);
+    P[i] = (place_t){ .ecart = ecart };
+    N.nb = N.d.cycles;
+    N.fois = N.d.lisse ? 1 : N.nb > 64 ? 2 : 4;
+    N.k = 0;
+    N.ech = malloc((size_t)N.nb * (size_t)N.fois * CYCLE * sizeof(int16_t));
+    if (!N.ech)
+        return poser(NULL, de, a);
+    // Le milieu du premier cycle et celui du dernier : que toute leur période soit dans ce qui sonne.
+    if (N.d.forte && par_les_outils(N.prise, de, a, N.nb, N.ech))
+    {
+        const uint32_t bord = bord_outil(a - de);
+        return poser(N.ech, de + bord, a - bord);
+    }
+    const uint32_t bord = a - de > 4 * (N.periode >> 8) ? N.periode >> 8 : 0;
+    N.de = de + bord;
+    N.a = a - bord;
+    N.ici = N.periode;
+    if (N.d.trames < 2 * (N.periode >> 8) + (N.periode >> 9) + 10)     // deux périodes, et de quoi suivre la note
+    {
+        free(N.ech);
+        return poser(NULL, de, a);
+    }
+    // Le premier cycle monte de zéro, comme un sinus (une parabole par demi-tour).
+    for (int j = 0; j < CYCLE; j++)
+    {
+        const int d = j & 127, v = d * (128 - d) * 4;
+        N.modele[j] = (int16_t)(j < 128 ? v : -v);
+    }
+    return -1;
+}
+
+// « cycles » de plus. Rend la place, une fois la table faite.
+static int avancer(int cycles)
+{
+    for (; cycles > 0 && N.k < N.nb; cycles--)
+    {
+        couper_un();
+        souffler();
+    }
+    return N.k < N.nb ? -1 : poser(N.ech, N.de, N.a);
+}
+
+static int tout_couper(void)
+{
+    N.attente = 0;
+    const int i = N.ech ? -1 : commencer();
+    return i >= 0 ? i : avancer(N.nb);
+}
+
+static void abandonner(void)
+{
+    free(N.ech);
+    N.ech = NULL;
+    N.place = -1;
+    N.attente = 0;
+}
+
+// Une table est prête : le son se recuit, et cuire_wave la donne.
+static void donner_au_synthe(void)
+{
+    en_recuisson = true;
+    prise_recuire();
+    en_recuisson = false;
+    // (Sous X tenu, rien n'a recuit : ce n'est pas une prise neuve pour autant.)
+    version_vue = prise_version();
+}
+
+int wave_avance(void)
+{
+    return N.place < 0 ? -1 : N.attente || !N.ech ? 0 : N.k * 100 / N.nb;
+}
+
+void wave_avancer(int cycles)
+{
+    if (N.place < 0)
+        return;
+    int fait = -1;
+    if (N.attente)
+        fait = --N.attente ? -1 : commencer();
+    else
+        fait = avancer(cycles);
+    if (fait >= 0)
+        donner_au_synthe();
+}
+
+void wave_finir(void)
+{
+    if (N.place < 0)
+        return;
+    tout_couper();
+    donner_au_synthe();
+}
+
+void wave_liberer(void)
+{
+    if (N.place >= 0)
+        abandonner();
+    for (int i = 0; i < 2; i++)
+        if (P[i].la && !lue(i))
+        {
+            free(P[i].ech);
+            P[i] = (place_t){ 0 };
+            if (servie == i)
+                servie = -1;
+        }
 }
 
 // ---------------------------------------------------------------------------
@@ -607,58 +761,78 @@ bool wave_coupee(const son_t *s)
     return false;
 }
 
-void cuire_wave(cuisson_t *c)
+// Une seule zone, celle de la prise choisie. Sa fin tourne sur le dernier cycle : qui ne
+// connaît pas les tables l'entend toute, puis tient sa note. Sans table : celui du socle,
+// la prise d'un trait.
+static void servir(cuisson_t *c, int i)
 {
-    const son_t *s = c->son;
-    if (!wave_coupee(s))
+    servie = i;
+    if (!P[i].ech)
         return;
-    if (s == son() && (c->id == R_WAVE_SCAN || c->id == R_WAVE_RATE))
-        suivre(c->id);
-    uint32_t de = (uint32_t)((uint64_t)(uint32_t)son_lire(s, R_REC_START) * prise_freq() / 100),
-             a = (uint32_t)((uint64_t)(uint32_t)son_lire(s, R_REC_END) * prise_freq() / 100);
-    a = a > c->trames ? c->trames : a;
-    if (!c->prise || de >= a)
-        return;
-    serrer(c->prise, &de, &a);
-    int ecart;
-    const uint32_t periode = periode_de_prise(c, de, a, &ecart);
-    typeof(W.cle) cle;
-    memset(&cle, 0, sizeof(cle));
-    cle.prise = c->prise;
-    cle.version = prise_version();
-    cle.trames = c->trames;
-    cle.de = de;
-    cle.a = a;
-    cle.periode = periode;
-    cle.cycles = 16 << borner(son_lire(s, R_WAVE_CYCLES), 0, 3);
-    cle.lisse = son_lire(s, R_WAVE_SMOOTH) != 0;
-    cle.envers = son_lire(s, R_REC_REVERSE) != 0;
-    cle.forte = labo_est_forte();
-    if (!W.la || memcmp(&cle, &W.cle, sizeof(cle)))
-    {
-        free(W.avant);
-        W.avant = W.ech;
-        memcpy(&W.cle, &cle, sizeof(cle));
-        W.la = true;
-        W.ech = faire(de, a);
-        W.t.ech = W.ech;
-        W.t.serie++;
-    }
-    if (!W.ech)
-        return;                 // celui du socle : la prise d'un trait
-    // Une seule zone, celle de la prise choisie. Sa fin tourne sur le dernier cycle : qui ne
-    // connaît pas les tables l'entend toute, puis tient sa note.
     sample_t *t = c->sample;
     memset(t, 0, sizeof(*t));
     t->frequence = SAMPLE_FREQ_PLEINE;
     t->canaux = 1;
     t->nb_zones = 1;
     t->cycle = CYCLE;
-    t->nb_cycles = (uint16_t)W.t.nb;
-    t->zones[0] = (sample_zone_t){ .ech = W.ech, .tete = (uint32_t)(W.t.nb - 1) * CYCLE, .boucle = CYCLE,
-                                   .racine = (uint8_t)borner(SPECTRE_CYCLE_RACINE + ecart, 0, 127),
+    t->nb_cycles = (uint16_t)P[i].t.nb;
+    t->zones[0] = (sample_zone_t){ .ech = P[i].ech, .tete = (uint32_t)(P[i].t.nb - 1) * CYCLE, .boucle = CYCLE,
+                                   .racine = (uint8_t)borner(SPECTRE_CYCLE_RACINE + P[i].ecart, 0, 127),
                                    .centiemes = SPECTRE_CYCLE_CENTIEMES, .derniere = 127 };
     *c->nb_tranches = 0;
+}
+
+void cuire_wave(cuisson_t *c)
+{
+    const son_t *s = c->son;
+    if (en_recuisson)
+        version_vue = prise_version();
+    else if (version_vue != prise_version())
+    {
+        version_vue = prise_version();
+        lignee++;
+    }
+    if (!wave_coupee(s))
+        return;
+    if (s == son() && (c->id == R_WAVE_SCAN || c->id == R_WAVE_RATE))
+        suivre(c->id);
+    demande_t d;
+    memset(&d, 0, sizeof(d));
+    d.lignee = lignee;
+    d.trames = c->trames;
+    d.debut = son_lire(s, R_REC_START);
+    d.fin = son_lire(s, R_REC_END);
+    d.racine = son_lire(s, R_REC_ROOT);
+    d.fine = son_lire(s, R_REC_FINE);
+    d.cycles = 16 << borner(son_lire(s, R_WAVE_CYCLES), 0, 3);
+    d.lisse = son_lire(s, R_WAVE_SMOOTH) != 0;
+    d.envers = son_lire(s, R_REC_REVERSE) != 0;
+    d.forte = labo_est_forte();
+    if (!c->prise || d.debut >= d.fin || (uint64_t)(uint32_t)d.debut * prise_freq() / 100 >= c->trames)
+        return;
+
+    for (int i = 0; i < 2; i++)
+        if (P[i].la && !memcmp(&P[i].d, &d, sizeof(d)))
+        {
+            abandonner();           // une autre en route n'a plus d'objet
+            servir(c, i);
+            return;
+        }
+    // En attendant, la table d'avant de la même prise ; sinon la note du socle.
+    const bool avant = servie >= 0 && P[servie].ech && P[servie].d.lignee == lignee;
+    if (N.place < 0 || memcmp(&N.d, &d, sizeof(d)))
+    {
+        abandonner();
+        N.place = lue(0) ? 1 : lue(1) ? 0 : servie == 0 ? 1 : 0;
+        N.attente = REPOS;
+        N.d = d;
+        N.prise = c->prise;
+    }
+    // La machine forte la coupe sur-le-champ ; un rendu en sample ne peut pas attendre.
+    if (d.forte || rendu()->etat == RENDU_EN_COURS)
+        servir(c, tout_couper());
+    else if (avant)
+        servir(c, servie);
 }
 
 // Le trajet dans la table, en 127es : d'où il part, et sur combien.
@@ -716,7 +890,7 @@ void nuage_wave(const son_t *s, uint8_t bloc[GRAIN_OCTETS])
 const wave_table_t *wave_table(void)
 {
     const sample_t *c = prise_cuite();
-    return c && W.ech && c->cycle && c->zones[0].ech == W.ech ? &W.t : NULL;
+    return c && servie >= 0 && P[servie].ech && c->cycle && c->zones[0].ech == P[servie].ech ? &P[servie].t : NULL;
 }
 
 void wave_cycle(const wave_table_t *t, int place, int16_t cycle[WAVE_CYCLE])

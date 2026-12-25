@@ -145,7 +145,7 @@ static void dessiner(void)
         g = sig(g, (uint32_t)traits[i] << 24 | (uint32_t)traits[i + 1] << 16 | (uint32_t)traits[i + 2] << 8 | traits[i + 3]);
     if (k_zone(K_CLE(1), g))
         dessiner_prise(x);
-    if (k_zone(K_CLE(2), sig(sig(2, U.serie), U.serie ? (uint32_t)U.place : prise_de(son()) * 2u + wave_coupee(son()))))
+    if (k_zone(K_CLE(2), sig(sig(2, U.serie), U.serie ? (uint32_t)U.place : prise_de(son()) * 4u + (wave_avance() >= 0) * 2u + wave_coupee(son()))))
     {
         k_effacer(GRAPHE_X, CYCLE_Y, GRAPHE_L, CYCLE_H);
         d_rect(GRAPHE_X, AXE_Y, GRAPHE_L, 1, K_FILET);
@@ -160,7 +160,7 @@ static void dessiner(void)
         {
             k_effacer(GRAPHE_X, AXE_Y - 6, GRAPHE_L, 13);
             k_texte_centre(GRAPHE_X, AXE_Y - 3, GRAPHE_L, F_CAP, K_SECOND,
-                           wave_coupee(son()) ? "TOO SHORT TO CUT A CYCLE" : "NOT CUT YET: SET POSITION");
+                           wave_avance() >= 0 ? "CUTTING THE CYCLES" : wave_coupee(son()) ? "TOO SHORT TO CUT A CYCLE" : "NOT CUT YET: SET POSITION");
         }
     }
     if (!U.serie)

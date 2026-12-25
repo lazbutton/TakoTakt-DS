@@ -918,6 +918,7 @@ void ui_tache(void)
     // sample n'est plus le sien, il ne s'enregistrera pas. Sa mémoire est rendue.
     if (rendu()->etat == RENDU_FINI && !rendu_de(son()))
         rendu_oublier();
+    type_avancer();
     p = page();
     if (p && p->tache)
         p->tache();

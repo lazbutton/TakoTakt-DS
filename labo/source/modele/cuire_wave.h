@@ -4,8 +4,9 @@
 // LA TABLE. CYCLES périodes de la prise, prises à égale distance dans ce qui sonne de
 // START à END (REVERSE : de END à START), chacune à la période qu'elle a là, ramenée à
 // 256 trames, refermée sur elle-même, tournée pour ressembler à celle d'avant ; toutes
-// au même niveau. En entiers sur la DS ; par outil_cycles (outils_spectre.h) sur une
-// machine forte. Elle ne dépend que de la prise, de START, END, REVERSE, CYCLES,
+// au même niveau. En entiers sur la DS, un cycle ou deux par image (type_avancer), une fois
+// les réglages au repos ; la table d'avant joue en attendant (d'une prise neuve : la prise,
+// d'un trait). Par outil_cycles (outils_spectre.h) et sur-le-champ sur une machine forte. Elle ne dépend que de la prise, de START, END, REVERSE, CYCLES,
 // SMOOTH et ROOT ; POSITION et SCAN ne la recuisent pas.
 //
 // ROOT est la touche où l'on entend la hauteur de la prise, comme pour une NOTE ; FINE
@@ -47,8 +48,16 @@ typedef struct
     uint32_t serie;         // change dès que la table change
 } wave_table_t;
 
-// La table du son en cours, telle qu'elle est cuite ; NULL : ce n'est pas une WAVE, ou
-// la prise est trop courte pour y couper un cycle.
+// La coupe en route : 0 à 100 ; −1 : rien ne se coupe. L'avancer d'autant de cycles, une
+// fois par image ; la finir d'un trait, avant d'écrire le son ; rendre la mémoire qui n'est
+// plus lue (le son n'est plus une WAVE).
+int wave_avance(void);
+void wave_avancer(int cycles);
+void wave_finir(void);
+void wave_liberer(void);
+
+// La table du son en cours, telle qu'elle est cuite ; NULL : ce n'est pas une WAVE, la
+// prise est trop courte pour y couper un cycle, ou la première se coupe encore.
 const wave_table_t *wave_table(void);
 // Ce son demande une table : son type a été choisi, ou une case de WAVE a bougé.
 bool wave_coupee(const son_t *s);

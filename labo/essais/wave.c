@@ -22,6 +22,16 @@
 
 static bool forte;
 
+// Sur la DS, une table se coupe d'image en image : ici, chaque geste attend la sienne.
+static bool regler_et_finir(int id, int v) { const bool b = son_regler(id, v); type_finir(); return b; }
+static bool changer_et_finir(int type) { const bool b = type_changer(type); type_finir(); return b; }
+static void charger_et_finir(const son_t *s, const char *quoi) { son_charger(s, quoi); type_finir(); }
+static bool revenir_et_finir(int ligne) { const bool b = historique_revenir(ligne); type_finir(); return b; }
+#define son_regler regler_et_finir
+#define type_changer changer_et_finir
+#define son_charger charger_et_finir
+#define historique_revenir revenir_et_finir
+
 #define NOTE 57                 // 220 Hz
 #define HARMO 8
 // Le synthé compte en FREQ_ECH ce qui sort au bus divisé par 1024 : ses notes, et les prises
