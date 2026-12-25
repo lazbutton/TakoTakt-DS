@@ -20,6 +20,7 @@ import {
   type Projet,
   type Son,
 } from '../../src/modele';
+import { HUIT_D_UN_INSTRUMENT } from '../../src/modele/huit';
 import { minilab } from '../unitaires/duo';
 import { place } from '../unitaires/duo-compo';
 import { auDepartDeCompo, morceauCompo, ouvrirCompo, PORTABLE, type Compo } from './compo';
@@ -148,7 +149,7 @@ describe('dans l’app, avec le vrai moteur', () => {
     const c = await auDepartDeCompo('macros-ds');
     await importer(c);
     await choisir(c, BASSE);
-    expect(await noms(c)).toEqual(['Brillance', 'Mordant', 'Grain', 'Souffle', 'Vibrato', 'Battement', 'Ouverture', 'Écho']); // prettier-ignore
+    expect(await noms(c)).toEqual([...HUIT_D_UN_INSTRUMENT]);
     expect(await bulle(c, 0)).toContain('Coupure');
     await c.photo('macros-ds');
     const avant = (await c.enregistrer('avant')).projet;

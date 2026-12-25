@@ -112,32 +112,47 @@ Un son arrive avec ses huit macros (les sons d'usine) ou sans aucune (un morceau
 ```ts
 avecLesMacrosDOffice(p); // chaque piste sans macros a les siennes : un import, un projet neuf
 avecLesMacros(p, operation); // cette opération, et ce que demandent les macros, d'une annulation (atelier.faire)
-macrosDOffice(p, tranche); // la règle : toujours huit { nom, repos, fils, reglages }
+macrosDOffice(p, tranche); // la règle : toujours les huit de huit.ts, { nom, repos, fils, reglages, effets }
 (poserLesMacros(p, t), remettreLaMacro(p, t, rang), viderLaMacro(p, t, rang)); // des opérations ; null : impossible
 assignerLaMacro(p, t, rang, 'filtre1.reso', { aLaPlace, nom }); // à la place de ce qu'elle mène, ou en plus
 ```
 
 ### La règle
 
-Pure et sans hasard. Pour chaque place, la première ligne qui s'applique. Au repos, une macro ne change rien : à 0 elle ajoute ; à 50 elle va des deux côtés ; à 100 elle retire. Pour les 57 sons de la DS, elle redonne au fil près les macros de la sonothèque (`poser_les_macros` de `fabriquer_sons.cpp` : changée là, elle se reporte ici, un essai le réclame).
+Les mêmes huit sur tous les sons (S212), dans l'ordre des molettes ; leurs noms : `huit.ts`. Pure et sans hasard : pour chaque place, le premier chemin qui convient. Au repos, une macro ne change rien : à 0 elle ajoute ; à 50 elle va des deux côtés ; à 100 elle retire. **Une molette dont le son n'a pas l'organe l'allume** : elle pose un effet de plus au bout de la chaîne, à 0 % de mélange (sa sortie est alors l'entrée, au bit près), et la molette le dose.
 
-| Place | Ce qui se prend d'abord                                             | Sinon                                                                             |
-| ----- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| 1     | Brillance : la coupure, ±50 % (filtre grand ouvert : elle le ferme) | Voyelle, sur un filtre Formant                                                    |
-| 2     | Métal : la FM, si le son est en FM                                  | Mordant : la résonance                                                            |
-| 3     | Grain : la Saturation posée                                         | la saturation du filtre                                                           |
-| 4     | Halo : le troisième oscillateur, s'il s'entend                      | Corps (le sous-oscillateur) sous un bruit ; Souffle : le bruit                    |
-| 5     | Vibrato, par un LFO dont rien ne se sert                            | Trémolo, pour un bruit                                                            |
-| 6     | Air : l'Exciteur posé                                               | Battement (deux oscillateurs) ; Note, sous un bruit ; Grave : le sous-oscillateur |
-| 7     | Largeur : l'effet posé                                              | Ouverture : ce que l'enveloppe ouvre du filtre                                    |
-| 8     | Espace : la Réverbe et l'Écho posés                                 | l'envoi vers la réverbe, puis vers l'écho (Écho), si ce retour a son effet        |
+Trois endroits disent cette règle, et disent la même : ici, `poser_les_huit` de `moteur/src/outils/huit.cpp` (les sons de la DS et leurs versions poussées), et les sons écrits à la main de `mac/sons/`, que `atelier-moteur --recabler-sons` a recâblés (il garde le fil d'une macro qui faisait déjà ce rôle, avec sa course). Un essai compare les deux premiers sur les 57 sons de la DS, un autre lit les huit noms dans les 265 fichiers.
 
-Une place où rien ne va prend la première libre de la réserve : les autres effets posés, dans l'ordre de la chaîne (Chorus, Phaser, Pixels…), Écho, Grave, Souffle, Halo, Côté, Niveau, Frappe, Zap, Hauteur, Octave.
+**Un instrument**
 
-**Un kit** : Accord, Clarté, Claque, Souffle, Grain et Écrase mènent ceux de ses fûts qui sont en couches ; puis Largeur, et Espace ou Écho. Un fût de la DS tel quel ne prend que le pano et les envois : un kit de la DS a Kick loin, Caisse loin, Charley loin, Écart, Côté, Niveau, Lointain, Écho.
+| Place | Molette | Ce qui se prend d'abord                                                                             | Sinon                                                                                                  |
+| ----- | ------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| 1     | Cutoff  | la coupure du premier filtre qui en a une, ±2,5 octaves ; un passe-bas ouvert (12 kHz et plus) : elle part à fond et le ferme de six octaves | un Formant seul : sa voyelle ; aucun filtre : un Bas 12 s'allume, muet, et elle le ferme                |
+| 2     | Reso    | la résonance de ce filtre ; un passe-bas ouvert descend en même temps de trois octaves               | celle du filtre qui s'allume                                                                           |
+| 3     | Drive   | la Saturation posée, sinon la Distorsion : sa dose et son gain                                      | la saturation du filtre ; si elle est déjà haute, une Saturation de plus                               |
+| 4     | Noise   | le bruit, en plus ; au-dessus de 30 %, des deux côtés                                               | un son tout en bruit : elle part à fond, et baissée, une note prend la place du bruit                   |
+| 5     | Vibrato | le Vibrato posé ; sinon la hauteur, un demi-ton, par un LFO dont rien ne se sert                     | un son tout en bruit : la coupure de son filtre ; plus de LFO : un Vibrato de plus                     |
+| 6     | Decay   | `ampli.longueur`, de ×0,25 à ×4                                                                     |                                                                                                        |
+| 7     | Width   | la Largeur posée (un son en mono : elle lui fabrique un côté, muet au repos)                        | la largeur de la tranche, si le son a deux côtés ; sinon une Largeur de plus                           |
+| 8     | Space   | la Réverbe et l'Écho posés                                                                          | les envois vers les retours qui ont leur effet ; aucun : une Réverbe de plus                           |
+
+**Un kit**
+
+| Place | Molette | Ses fûts en couches                                                    | Un kit de la DS tel quel : la chaîne de sa piste                        |
+| ----- | ------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 1     | Tune    | l'accord des corps, et celui des bruits de métal                       | un Résonateur (une peau accordée)                                       |
+| 2     | Tone    | la coupure des bruits                                                  | un Égaliseur : les aigus contre les graves                              |
+| 3     | Drive   | la saturation de chaque fût                                            | une Saturation                                                          |
+| 4     | Noise   | le niveau des bruits                                                   | des Bits                                                                |
+| 5     | Snap    | le niveau des claques                                                  | un Compresseur lent à l'attaque                                         |
+| 6     | Decay   | DECAY_KIT | une Porte : elle part à fond, et coupe les queues                       |
+| 7     | Width   | comme un instrument                                                    | comme un instrument                                                     |
+| 8     | Space   | comme un instrument                                                    | comme un instrument                                                     |
+
+Un fût de la DS tel quel ne prend de sa couleur que le pano et les envois : ses six premières molettes passent donc par la chaîne de la piste. Il reste une place ou deux aux effets de l'utilisateur.
 
 - **Rien d'éteint** : ni un filtre, un oscillateur ou un effet coupés, ni un envoi vers un retour sans effet (il ne ferait que remettre du son direct).
-- **Ni l'attaque ni la relâche** : le registre ne laisse aucun fil mener une enveloppe (`se_module`). Une macro ne les mène pas, assignée à la main non plus.
+- **Des enveloppes, seule la longueur se mène** (`ampli.longueur`, S202) : ni l'attaque ni la relâche ne se modulent (`se_module`), assignées à la main non plus.
 - **Jamais par-dessus** : une seule macro nommée ou câblée, et la règle ne pose rien.
 - **Une piste de la console DS** (`piste.cote` à 0) : la console joue son propre son, où aucun fil n'a prise. Tourner ou verrouiller une macro qui mène quelque chose passe la piste à l'Atelier, dans la même annulation.
 - **Un projet d'avant** s'ouvre tel quel, macros vides comprises : l'ouvrir ne le modifie pas. L'interface les pose quand on en tourne une.

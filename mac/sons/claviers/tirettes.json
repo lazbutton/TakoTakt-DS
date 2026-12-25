@@ -4,7 +4,7 @@
   "nom": "Tirettes",
   "famille": "claviers",
   "caracteres": ["large"],
-  "description": "roues, cabine",
+  "description": "tonewheels, rotary",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {

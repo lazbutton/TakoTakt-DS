@@ -19,6 +19,7 @@ mac/build/moteur/atelier-moteur --sons mac/sons                    # refait les 
 mac/build/moteur/atelier-moteur --sons mac/sons Reese Kick         # seulement ceux-là (pour régler une règle), puis l'index
 mac/build/moteur/atelier-moteur --mesurer-sons mac/sons            # l'index seul, sans toucher à un son
 mac/build/moteur/atelier-moteur --niveler-sons mac/sons/voix/x.json   # ramène un son écrit à la main à −23 LUFS
+mac/build/moteur/atelier-moteur --recabler-sons mac/sons/voix/x.json   # donne à un son écrit à la main les huit molettes de tous
 mac/build/moteur/atelier-moteur --ecouter-sons mac/sons mac/build/ecoute/sons    # les WAV, seuls
 mac/build/moteur/atelier-essais --banc sons_tous                   # tout rendre et tout juger
 ```
@@ -31,12 +32,22 @@ Trois fils par défaut ; `--fils 5` en prend cinq. `--sons` en entier : quatre m
 
 ## Ajouter un son (S32 à S34)
 
-1. Écrire `<famille>/<nom>.json` (le nom du fichier est celui du son, sans accents : `nom_de_fichier`), avec ses huit macros nommées, ses caractères, sa `note`, et sans `ds`.
+1. Écrire `<famille>/<nom>.json` (le nom du fichier est celui du son, sans accents : `nom_de_fichier`), avec ses caractères, sa `note`, ses deux mots en anglais, et sans `ds`. Sans macros : l'étape 3 les pose. Une macro écrite à la main qui fait déjà le rôle d'une molette (`filtre1.coupure`, `reverbe.melange`…) garde son fil et sa course.
 2. `--niveler-sons` sur ce fichier : il le réécrit dans sa forme exacte, à la bonne intensité. S'il manque du volume, il le dit.
-3. `--mesurer-sons mac/sons`, puis `make -C mac essais`.
-4. Écouter : `--ecouter-sons`, ou `make -C mac ecoute`.
+3. `--recabler-sons` sur ce fichier : ses huit molettes. Il dit ce que ses macros faisaient et que la règle ne reprend pas, et une molette muette ou trop forte.
+4. `--mesurer-sons mac/sons`, puis le banc de sa famille (`s32`, `s33`, `s34`).
+5. Écouter : `--ecouter-sons`, ou `make -C mac ecoute`.
 
 Un son qui a une Largeur dans sa chaîne se nivelle à sa sortie ; sinon, au volume de son ampli ; un kit, au volume de ses fûts.
+
+## Les huit molettes (S212)
+
+**Les mêmes sur les 265 sons, dans le même ordre** : Cutoff, Reso, Drive, Noise, Vibrato, Decay, Width, Space ; sur un kit : Tune, Tone, Drive, Noise, Snap, Decay, Width, Space. Ce que mène chacune, en tableau : `mac/app/src/modele/LISEZMOI.md`, « La règle ». Au repos, le son ne dépend pas d'elles (sous −120 dB) : un son recâblé sonne comme avant.
+
+- **Les sons de la DS et leurs versions poussées** : la règle les pose (`poser_les_huit`, `mac/moteur/src/outils/huit.cpp`), `--sons` les refait.
+- **Les sons écrits à la main** : `--recabler-sons`. Une macro qui faisait déjà le rôle d'une molette, dans le même sens, garde son fil et sa course ; l'écho d'un son qui avait sa macro à lui rejoint sa pièce, dans Space ; le reste suit la règle. Un son qui a déjà les huit ne bouge pas.
+- **Le volume rattrape** ce qu'une molette ôte ou ajoute : un fil de la même macro vers `ampli.volume`, mesuré à chaque bout (`equilibrer`). Quand le volume est au bout de sa course, c'est celle de la molette qui raccourcit.
+- **Le juge** (`juger_la_molette`), le même pour l'outil et pour les bancs : la phrase, une molette à un bout, contre le son au repos. Elle doit changer ce que dit son nom : le timbre ou le volume au fil du temps (Cutoff, Reso, Drive, Noise, Vibrato, Tune, Tone, Snap, Space), la largeur de deux points (Width), la durée d'une note lâchée, ×1,3 d'un bout à l'autre (Decay). Et rester à ±3 LU, sous 0 dB ; Decay excepté, dont c'est le métier de changer l'intensité. Un envoi se juge avec un Écho et une Réverbe sur les deux retours.
 
 ## Comment un son se mesure
 
@@ -92,11 +103,11 @@ La fabrication dit, son par son, la dose de chaque ingrédient. Les visées lais
 
 ## Basses, solos, voix (S33)
 
-Des sons neufs, écrits pour ce que la DS n'a pas. Chacun se juge par `atelier-essais --banc s33` (`S33_SONS=basses/bitume,voix/moine` : seulement ceux-là) : sa hauteur, ses huit macros d'un bout à l'autre, ce qu'il perd en mono, le côté de ses graves, ce que mènent la vélocité, la molette et le toucher, son coût, son voisin le plus proche sur la carte.
+Des sons neufs, écrits pour ce que la DS n'a pas. Chacun se juge par `atelier-essais --banc s33` (`S33_SONS=basses/bitume,voix/moine` : seulement ceux-là) : sa hauteur, ses huit molettes d'un bout à l'autre, ce qu'il perd en mono, le côté de ses graves, ce que mènent la vélocité, la molette et le toucher, son coût, son voisin le plus proche sur la carte.
 
 Ce qu'il a fallu apprendre, et qui sert à un autre son :
 
-- **Une macro garde le niveau.** Un filtre qui se ferme, une distorsion qu'on pousse, une réverbe qu'on noie changent le volume de 3 à 10 LU. Un fil de la même macro vers `ampli.volume` le rattrape ; quand elle va des deux côtés, il y en a deux, l'un borné par `fil.minimum`, l'autre par `fil.maximum`, au volume du son.
+- **Une macro garde le niveau** (`--recabler-sons` s'en charge depuis S212). Un filtre qui se ferme, une distorsion qu'on pousse, une réverbe qu'on noie changent le volume de 3 à 10 LU. Un fil de la même macro vers `ampli.volume` le rattrape ; quand elle va des deux côtés, il y en a deux, l'un borné par `fil.minimum`, l'autre par `fil.maximum`, au volume du son.
 - **Ces bornes sont au volume du son** : `--niveler-sons` change `ampli.volume` d'un son sans Largeur, pas ses bornes. Mettre une Largeur dans la chaîne (le niveau se règle alors à sa sortie), ou reposer les bornes après avoir nivelé.
 - **Un effet entend le son après l'ampli**, à −20 dB environ : une saturation y demande 12 dB de gain et plus. Régler `ampli.volume` haut (30 à 40 %) et laisser la Largeur redescendre.
 - **La torsion Courbure laisse une composante continue** (jusqu'à −11 dB sous le son) ; la Largeur, non.
@@ -212,7 +223,7 @@ mac/build/moteur/atelier-essais --banc s34                        # les quarante
 S34_SONS=pluie,impact mac/build/moteur/atelier-essais --banc s34   # seulement ceux-là
 ```
 
-Pour chaque son : ses mesures, ce que change chacune de ses huit macros d'un bout à l'autre (en dB sur la phrase, entre parenthèses là où elle change le plus, puis l'intensité, la largeur, la durée), ce qu'il perd en mono, le son dont il est le plus près, sa hauteur s'il est accordé, son coût. Une macro qui ne change rien, ou qui sort le son de ±3 LU, est un échec.
+Pour chaque son : ses mesures, ce que change chacune de ses huit molettes d'un bout à l'autre (« Les huit molettes », plus haut), ce qu'il perd en mono, le son dont il est le plus près, sa hauteur s'il est accordé, son coût. Une molette qui ne fait pas ce que dit son nom, ou qui sort le son de ±3 LU, est un échec.
 
 **Le coût**, sur la phrase (jusqu'à neuf voix à la fois, relâches comprises), en part d'un cœur, moteur vide déduit et machine chargée : Boréale 15 %, Abysse 15 %, Chute 14 %, Blizzard 13 %, Lave et Rouille 13 %, Turbine 12 % ; le kit le plus lourd, Poussière, 11 % ; les autres de 5 à 11 %.
 

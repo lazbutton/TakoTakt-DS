@@ -4,7 +4,7 @@
   "nom": "Diapason",
   "famille": "claviers",
   "caracteres": ["doux", "metal"],
-  "description": "lame, cristal",
+  "description": "tine, crystal",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {

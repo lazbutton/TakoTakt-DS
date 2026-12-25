@@ -4,7 +4,7 @@
   "nom": "Arcade",
   "famille": "solos",
   "caracteres": ["brillant"],
-  "description": "arpège en une note",
+  "description": "arpeggio in one note",
   "auteur": "TakoTakt",
   "note": 60,
   "son": {

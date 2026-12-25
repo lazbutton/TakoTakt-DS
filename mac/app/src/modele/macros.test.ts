@@ -1,4 +1,4 @@
-// Les macros posées d'office (macros.ts) : la règle, quand elle se pose, et ce qu'on change à une macro. Que chacune
+// Les huit molettes posées d'office (macros.ts) : la règle, quand elle se pose, et ce qu'on change à une macro. Que chacune
 // s'entende avec le vrai moteur : essais/app/compo-macros.test.ts.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -10,6 +10,7 @@ import { Hasard, operationAuHasard } from './essais/hasard';
 import {
   appliquer,
   assignerLaMacro,
+  aUnKit,
   avecLesMacros,
   avecLesMacrosDOffice,
   BATTERIE,
@@ -22,7 +23,7 @@ import {
   lireFichierSon,
   lireIndex,
   lireProjet,
-  macrosDOffice,
+  laRegle,
   meneDeja,
   poserLesMacros,
   projetNeuf,
@@ -37,6 +38,7 @@ import {
   type Son,
   viseSurLaPiste,
 } from './index';
+import { HUIT_D_UN_INSTRUMENT, HUIT_D_UN_KIT } from './huit';
 
 const SONS = join(import.meta.dirname, '..', '..', '..', 'sons');
 const index = lireIndex(readFileSync(join(SONS, 'index.json'), 'utf8'));
@@ -53,6 +55,8 @@ const avecRetours = faire(projetNeuf('Essai'), ...RETOURS);
 const poses = (s: Son): Fil[] => s.fils.filter((f) => f !== null);
 const son = (p: Projet, tranche: number): Son => p.pistes[tranche]?.son as Son;
 const noms = (p: Projet, tranche: number): string[] => son(p, tranche).macros.map((m) => m.nom);
+/** Ce qui rattrape le volume se mesure d'un côté et se prévoit de l'autre : il se compare à part. */
+const sansRattrapage = (f: Fil): boolean => !(f.source.startsWith('macro') && f.cible === 'ampli.volume');
 const deMacro = (f: Fil): boolean => f.source.startsWith('macro') || (f.reglages['fil.via'] ?? 0) !== 0;
 /** Ce son sans ses macros : ni nom, ni valeur, ni fil. */
 const sansSesMacros = (s: FichierSon): FichierSon => ({
@@ -65,36 +69,38 @@ const sansSesMacros = (s: FichierSon): FichierSon => ({
 });
 
 describe('la règle', () => {
-  it('redonne aux sons de la DS les macros que leur a posées la sonothèque, au fil près', () => {
+  it('redonne aux sons de la DS les molettes que leur a posées la sonothèque, au fil près', () => {
     const ds = index.filter((s) => s.ds !== '' && s.pousseDe === '');
     expect(ds.length).toBe(57);
     for (const { id } of ds) {
       const usine = lire(id);
-      // Seuls deux réglages du son viennent des macros : la vitesse du LFO, l'onde de la note sous un bruit.
-      const deLaMacro = (cle: string): boolean => cle === 'lfo2.vitesse' || cle === 'osc3.onde';
-      const reglages = Object.fromEntries(Object.entries(usine.son.reglages).filter(([cle]) => !deLaMacro(cle)));
-      const nu = sansSesMacros({ ...usine, son: { ...usine.son, reglages } });
+      // Ce que les molettes ont demandé au son : la vitesse d'un LFO, et un effet muet au repos.
+      const nu = sansSesMacros({
+        ...usine,
+        son: { ...usine.son, reglages: Object.fromEntries(Object.entries(usine.son.reglages).filter(([cle]) => cle !== 'lfo2.vitesse')) },
+        effets: usine.effets.map(() => null),
+      }); // prettier-ignore
       const p = faire(avecRetours, chargerSon(avecRetours, 0, id, nu));
       const q = faire(p, poserLesMacros(p, 0) as Operation);
       const voulu = faire(avecRetours, chargerSon(avecRetours, 0, id, usine));
       expect(son(q, 0).macros, id).toEqual(son(voulu, 0).macros);
-      expect(poses(son(q, 0)), id).toEqual(poses(son(voulu, 0)));
+      expect(poses(son(q, 0)).filter(sansRattrapage), id).toEqual(poses(son(voulu, 0)).filter(sansRattrapage));
       expect(son(q, 0).reglages, id).toEqual(son(voulu, 0).reglages);
+      expect(q.pistes[0]?.effets, id).toEqual(voulu.pistes[0]?.effets);
     }
   });
 
-  it('en pose toujours huit, chacune à son nom et à son but, sur n’importe quel son', () => {
+  it('pose toujours les huit de sa sorte, dans l’ordre, chacune à son but, sur n’importe quel son', () => {
     const verifier = (p: Projet, tranche: number, quoi: string): void => {
-      const l = macrosDOffice(p, tranche);
-      expect(l.length, quoi).toBe(8);
-      expect(new Set(l.map((m) => m.nom)).size, `${quoi} : ${l.map((m) => m.nom).join(', ')}`).toBe(8);
+      const l = laRegle(p, tranche);
+      expect(l.map((m) => m.nom), quoi).toEqual(aUnKit(p, tranche) ? HUIT_D_UN_KIT : HUIT_D_UN_INSTRUMENT); // prettier-ignore
       expect(new Set(l.map((m) => JSON.stringify(m.fils.map((f) => [f.source, f.cible])))).size, quoi).toBe(8);
-      for (const m of l) {
-        expect(m.nom.length, m.nom).toBeLessThanOrEqual(12);
-        for (const f of m.fils) expect(viseSurLaPiste(p, tranche, f.cible, 'fil'), `${quoi} ${f.cible}`).not.toBeNull();
-      }
+      expect(l.every((m) => m.fils.length > 0), quoi).toBe(true); // prettier-ignore
+      // Les effets qu'elle demande posés, chaque fil vise un réglage qui se mène.
+      const q = faire(p, ...l.flatMap((m) => m.effets).map((e) => ({ op: 'poser_effet', tranche, ...e }) as const));
+      for (const f of l.flatMap((m) => m.fils)) expect(viseSurLaPiste(q, tranche, f.cible, 'fil'), `${quoi} ${f.cible}`).not.toBeNull(); // prettier-ignore
       // Le même son, les mêmes macros.
-      expect(macrosDOffice(p, tranche)).toEqual(l);
+      expect(laRegle(p, tranche)).toEqual(l);
     };
     for (const { id, famille } of index) {
       const t = famille === 'kits' ? BATTERIE : 0;
@@ -108,18 +114,32 @@ describe('la règle', () => {
     }
   });
 
-  it('ne mène que ce qui joue : ni module éteint, ni envoi vers un retour vide', () => {
-    const regler = (id: 'filtre1.actif' | 'osc3.actif', valeur: number): Operation => ({ op: 'regler', adresse: { tranche: 0, rang: 0, id }, valeur }); // prettier-ignore
-    const p = faire(projetNeuf(''), regler('filtre1.actif', 0), regler('osc3.actif', 0), {
-      op: 'poser_effet',
-      tranche: 0,
-      emplacement: 2,
-      effet: { sorte: 'chorus', reglages: { 'emplacement.actif': 0 } },
-    });
-    const buts = macrosDOffice(p, 0).flatMap((m) => m.fils.map((f) => f.cible));
-    for (const c of buts) expect(c).not.toMatch(/^filtre|osc3|chorus|envoi/);
-    const posee = faire(p, { op: 'regler', adresse: { tranche: 0, rang: 2, id: 'emplacement.actif' }, valeur: 1 });
-    expect(macrosDOffice(posee, 0).flatMap((m) => m.fils.map((f) => f.cible))).toContain('chorus.melange@2');
+  it('allume l’organe qui manque, muet au repos : un filtre, un effet ; jamais un envoi vers un retour vide', () => {
+    const regler = (id: 'filtre1.actif' | 'osc1.onde', valeur: number): Operation => ({ op: 'regler', adresse: { tranche: 0, rang: 0, id }, valeur }); // prettier-ignore
+    const nu = projetNeuf('');
+    const sansFiltre = faire(nu, regler('filtre1.actif', 0));
+    const q = faire(sansFiltre, poserLesMacros(sansFiltre, 0) as Operation);
+    expect(son(q, 0).reglages['filtre1.melange']).toBe(0);
+    const de = (nom: string): string[] => laRegle(sansFiltre, 0).find((m) => m.nom === nom)?.fils.map((f) => f.cible) ?? []; // prettier-ignore
+    expect(de('Cutoff')).toEqual(['filtre1.melange', 'filtre1.coupure']);
+    // Une scie en mono, dans un morceau dont les retours sont vides : une Largeur et une Réverbe de plus, à 0 %.
+    expect([de('Width'), de('Space')]).toEqual([['largeur.melange@1'], ['reverbe.melange@2']]);
+    expect(q.pistes[0]?.effets.slice(0, 3).map((e) => [e?.sorte, e?.reglages[`${e.sorte}.melange`]])).toEqual([['saturation', 0], ['largeur', 0], ['reverbe', 0]]); // prettier-ignore
+    expect(laRegle(avecRetours, 0)[7]?.fils.map((f) => f.cible)).toEqual(['tranche.envoi_reverbe', 'tranche.envoi_echo']); // prettier-ignore
+    // Rien que du bruit : la molette part à fond, et une note prend sa place.
+    const souffle = laRegle(faire(nu, regler('osc1.onde', 4)), 0)[3];
+    expect([souffle?.repos, souffle?.fils.map((f) => f.cible)]).toEqual([100, ['melange.osc1', 'melange.osc3']]);
+  });
+
+  it('donne ses huit molettes à un kit de la DS tel quel, par la chaîne de sa piste', () => {
+    const p = faire(importe(), ...RETOURS);
+    const huit = laRegle(p, BATTERIE);
+    expect(huit.map((m) => m.nom)).toEqual(HUIT_D_UN_KIT);
+    const q = faire(p, poserLesMacros(p, BATTERIE) as Operation);
+    // Muets au repos, tous ; et il reste de la place à l'utilisateur.
+    const posesEnPlus = q.pistes[BATTERIE]?.effets.filter((e) => e !== null) ?? [];
+    expect(posesEnPlus.length).toBeLessThanOrEqual(7);
+    for (const e of posesEnPlus.filter((x) => x.sorte !== 'egaliseur')) expect(e.reglages[`${e.sorte}.melange`], e.sorte).toBe(0); // prettier-ignore
   });
 
   it('laisse le son tel qu’il est au repos : chaque fil y vaut zéro', () => {
@@ -162,7 +182,7 @@ describe('quand elles se posent', () => {
     f({ op: 'ajouter_piste', sorte: 'melodie' });
     expect(sansMacro(son(h.projet, 8))).toBe(false);
     f({ op: 'ajouter_piste', sorte: 'basse', son: { id: 'mes/nu', fichier: nu } });
-    expect(noms(h.projet, 9)[0]).toBe('Brillance');
+    expect(noms(h.projet, 9)).toEqual([...HUIT_D_UN_INSTRUMENT]);
     h.annuler();
     h.annuler();
     expect(h.projet).toEqual(avecRetours);
@@ -214,7 +234,7 @@ describe('une macro', () => {
     expect(noms(place, 0).slice(1)).toEqual(noms(p, 0).slice(1));
 
     const plus = faire(p, assignerLaMacro(p, 0, 0, 'filtre1.reso', { aLaPlace: false, nom: 'Résonance' }) as Operation);
-    expect([fils(plus, 0).sort(), noms(plus, 0)[0]]).toEqual([['filtre1.coupure', 'filtre1.reso'], 'Brillance']);
+    expect([fils(plus, 0).sort(), noms(plus, 0)[0]]).toEqual([['filtre1.coupure', 'filtre1.reso'], 'Cutoff']);
     // Là où elle se repose, le nouveau fil ne pousse rien non plus.
     const repos = valeurDe(plus, { tranche: 0, rang: 0, id: 'macro.valeur' });
     const decalages = poses(son(plus, 0))
