@@ -9,8 +9,9 @@ Ses écrans sont décidés : la page « Les types de sampling » de la toile « 
 
 Tout arrive en **quatre livraisons, chacune installable sur la DS et sur l'iPhone**, le plus intéressant d'abord : la carte, puis le rythme (KIT et LOOP), puis la bande, la corde et la table, puis ce qui demande l'iPhone. **24 fiches** en cinq lancements, et une à part. Chaque fiche est une session Claude Code : son worktree part de la branche `types`, elle committe sur sa branche, le pilote vérifie, fusionne dans `types` et lance la suite. Les fiches **T00 à T49** sont à ce plan.
 
-## Où on en est (25 décembre 2026, 21 h 40)
+## Où on en est (25 décembre 2026, 22 h 30)
 
+- **Le plan est fini.** Les quatre livraisons sont publiées (versions 275, 336, 352 et 364) : la carte et les neuf types vont de la grille à la carte SD, sur la DS et sur l'iPhone. 24 fiches en cinq lancements, du 25 décembre à 16 h 55 à 22 h 10. Rien n'a été écouté ni touché : « Ce que toi seul peux vérifier ». Reste, sur ton mot seulement : T31 (la bande dans Live), la correction des accords arpégés de TakoTakt DS (`5b5b6539`, sur sa branche `claude/practical-blackwell-c1d791`, ni dans `types` ni dans `main`), fusionner `types` dans `sampler` ou `main`, la version 3DS, la R4.
 - **La livraison 1 est publiée : la carte**, version 275 (`iphone-275`, `roms-275`, depuis `5c993ec3`, le 25 décembre à 17 h 40). T05 a fini la première, en vingt-six minutes. Sa passe : les vingt et un programmes de `labo/essais` à 0 échec (`navigation` 5 757 945 vérifications, `interface` 12 096 645, `parcours` 2 670 518), `essais/deux_jeux` à 0 échec, les deux ROM sans avertissement, la ROM de charge du Lab dans melonDS sans décrochage (89 tout allumé, comme avant). Pas vérifié : rien n'a été touché sur une DS ni sur un iPhone, et l'app n'a pas été ouverte dans le simulateur.
 - **La vague 1 est fusionnée** (T00, T01, T03 et T04 après T05), sans conflit, le 25 décembre à 18 h. Après la fusion : les vingt-quatre programmes de `labo/essais` à 0 échec, `deux_jeux`, `pile`, `sample`, `sample_32` et `fichier_son` aussi, les deux ROM sans avertissement, `takotakt.nds` identique au bit près à celle de la version 275. Deux raccords du pilote : le moteur éteint la bande hors de TAPE et de LOOP, et il a un clic de métronome (`labo_clic`).
 - **La livraison 2 est publiée : le rythme**, version 336 (`iphone-336`, `roms-336`, depuis `66ac097f`, le 25 décembre à 19 h 53) : le choix du type et le micro réglé pour lui, NOTE, KIT (BEAT, PADS), LOOP (LOOP, SLICES), YOURS et TRACK, EXPORT, le type dit par TakoTakt DS. La vague 2 (dix fiches) était arrivée avec huit programmes d'essai en échec sur trente et un et dix avertissements : cinq fiches n'avaient jamais eu le verrou. La passe T42 les a repris (la plupart des échecs venaient d'essais périmés ; dans le code : HIT d'un kit rouvert, les coupes posées par PADS, les touches que dit SLICE, EXPORT, les jauges de TAKES et de HIT, RENDER d'un CLOUD). Revérifié par le pilote avant de publier : les trente et un programmes de `labo/essais` à 0 échec, les deux ROM sans avertissement, `deux_jeux` (90 essais), `fichier_son`, `carte`, `interface` et `interface_32` à 0 échec ; T42 a vu la ROM de charge dans melonDS sans décrochage et l'app dans le simulateur. Pas vérifié : rien n'a été écouté ni touché sur une DS ou un iPhone.
@@ -18,7 +19,10 @@ Tout arrive en **quatre livraisons, chacune installable sur la DS et sur l'iPhon
 - **La livraison 3 est publiée : la bande, la corde, la table**, version 352 (`iphone-352`, `roms-352`, depuis `f761302a`, le 25 décembre à 21 h 01) : TAPE, PLUCK et WAVE, de la grille à la carte SD. La passe T43 a posé leurs raccords (enregistrer pendant que la corde se calcule écrit bien la neuve, l'écran du haut dit le bon type et le bon poids) et corrigé trois défauts que seul melonDS montrait : WAVE figeait l'écran en coupant sa table, PLUCK faisait décrocher le son en calculant sa corde dans le bloc du son, TAPE recuisait la prise pour ce qui ne fait que se jouer. Un type qui calcule longtemps passe maintenant par `type_avancer` et `type_finir`. Revérifié par le pilote : les trente-quatre programmes de `labo/essais` à 0 échec, les deux ROM sans avertissement, `deux_jeux` (113 essais), `fichier_son`, `carte`, `interface` et `interface_32` à 0 échec ; la ROM de charge entière dans melonDS : aucun décrochage sur aucune page ni aucune cuisson, mais deux au total, entre deux étapes du déroulé (à trouver : T44).
 - **Mesuré dans melonDS** (tout PUSH allumé) : WAVE 6 voix, PLUCK 9, TAPE 5 ; une corde de 2,4 s prête en 0,9 s au silence et 2,2 s sous la phrase, une corde nourrie en 3,7 s et 13,8 s, une table de 64 cycles en 0,6 s et 2,0 s. Le son et l'écran continuent pendant une cuisson.
 - **La vague 4 est fusionnée** (CLOUD, PAD, TALK, le 25 décembre à 21 h 05 ; un conflit dans `labo/LISEZMOI.md`, committé par erreur avec ses marques puis corrigé). Les neuf types ont leur page. Après la fusion : la ROM du Lab sans avertissement, les trente-sept programmes de `labo/essais` à 0 échec (une vérification de `types` reprise : chaque type a maintenant sa page). Pas encore publiée : « Ce que la vague 4 laisse à la passe ».
-- **La passe finale T44 tourne** depuis le 25 décembre à 21 h 45, sur ton « Lance-la ». À sa fin : la fusionner, la revérifier, publier la livraison 4 ; le plan sera alors fini.
+- **La livraison 4 est publiée : la matière**, version 364 (`iphone-364`, `roms-364`, depuis `de2f501b`, le 25 décembre à 22 h 10) : TALK, CLOUD et PAD. La passe T44 (lancée à 21 h 45 sur ton « Lance-la ») a fait passer MAKE de PAD et la phrase à plat de TALK par `type_avancer` et `type_finir` (MAKE continue quand on quitte la page, SAVE le finit avant d'écrire), remis le bon type et le bon poids sur l'écran du haut, montré le nuage dans PLAY › PHRASE d'un CLOUD, et trouvé les deux décrochages : la recherche de la période de WAVE laissait 14 ms sans remplir le son. Dans TakoTakt DS, un CLOUD qui porte sa nappe est donné avec Départ › Boucle (`depart_du_sample`, `source/ds/ui_grain.h`) : `takotakt.nds` a donc changé, par l'interface seule ; `source/coeur` n'a pas bougé.
+- **Publiée par la session de la passe**, sur ton « fusionne dans types et publie la livraison 4 » tapé chez elle : `types` avancée à `de2f501b` et poussée, puis les deux releases, avant que le pilote ait revérifié. Revérifié ensuite par le pilote, sur le même code (sa branche n'en diffère que par ce plan) : les deux ROM sans avertissement, les trente-sept programmes de `labo/essais` à 0 échec, `deux_jeux` (157 essais : un son de chacun des neuf types, écrit par le Lab, joué par TakoTakt DS), `fichier_son`, `carte`, `interface` et `interface_32` à 0 échec, et la ROM de charge entière dans melonDS : 0 décrochage en tout. Passés par T44 seule : `make -C essais` en entier (3DS comprise), l'app dans le simulateur, les captures contre leurs planches.
+- **Mesuré dans melonDS par T44** (tout PUSH allumé) : TALK 90 %, CLOUD 86 %, PAD 85 %, 9 voix chacun ; la page de TALK à 53 images par seconde, celle de PAD à 54, celle de CLOUD à 23 quand PLACE change à chaque image ; une nappe de 8 s sous une prise de 8 s s'ouvre sur la DS en 3 s. La démo de TakoTakt DS : 76 % au pire, aucun décrochage.
+- **Ce que la livraison 4 laisse** : la page CLOUD à 23 images par seconde sous un réglage qui change sans cesse ; un CLOUD enregistré par la DS n'a pas de nappe (TakoTakt DS y joue la prise d'un trait) ; TALK n'a entendu que des voix de synthèse.
 - **Toutes les vagues sont autorisées** : ton « Fais toutes les vagues » du 25 décembre. Mais l'app ne laisse démarrer une session que sur un message de toi ou un clic sur sa carte : chaque lancement t'attend.
 - **La base** : `types` part de `sampler` (`44bce09e`, son plan fini, la version 263 publiée par son pilote), avec la branche du pilote : les planches, leurs 93 photos, ce plan. Les types et la carte se posent sur le Lab du sampler, pas sur celui de `main` : ils rangent ce qu'il a écrit (les prises, les tranches, le kit, le nuage, la table d'ondes, les outils).
 - **Publier** : ton « Oui, publie » du 25 décembre vaut pour les quatre livraisons, sans te redemander : la branche `types` poussée, l'app iPhone et les deux ROM en release. Rien d'autre ne se publie sans ton mot.
@@ -34,6 +38,8 @@ Après chacune, les deux ROM (`labo/takotakt-lab.nds`, `takotakt.nds`) et l'app 
 | **2 · Le rythme** | Le choix du type avant la prise, le micro réglé pour lui, ce que le Lab entend. **KIT** : un coup par touche, un motif de seize pas, des pads. **LOOP** : la prise au clic, la boucle en mesure, ses tranches. NOTE, avec ta propre phrase (YOURS) et celle d'une piste d'un projet (TRACK). EXPORT et TakoTakt DS disent le type. | entière (Stretch de LOOP : l'iPhone) | T10 à T15, T22, T23, T30 | T42 |
 | **3 · La bande, la corde, la table** | **TAPE** : la bande sous le stylet. **PLUCK** : une corde frappée par la prise. **WAVE** : un oscillateur tiré de la prise. | entière | T16, T17, T21 | T43 |
 | **4 · La matière** | **TALK** : des mots sur les touches. **CLOUD** : le nuage au stylet. **PAD** : une nappe sans fin. | en partie : la page le dit | T18, T19, T20 | T44 |
+
+**Publiées**, le 25 décembre 2026 : la 1 en version 275, la 2 en 336, la 3 en 352, la 4 en 364 (les releases `iphone-N` et `roms-N` du dépôt).
 
 **Installer** : sur la DS, les deux ROM dans `Games/` de la R4, carte branchée ; sur l'iPhone, l'app se met à jour d'une release du dépôt (`outils/publier_iphone.sh`, depuis la branche `types` poussée). Pousser et publier sont publics : tu as dit oui pour ces quatre livraisons (`outils/publier_roms.sh` fait la release des deux ROM).
 
@@ -239,6 +245,8 @@ Les notes de passage : `T18-talk.md`, `T19-cloud.md`, `T20-pad.md`, et `T43-pass
 - **Les deux décrochages** du déroulé de charge entier, entre deux étapes : les trouver.
 - **Pas passés par les fiches** : `parcours` pour TALK, CLOUD et PAD ; `essais/deux_jeux` avec un son de chacun des neuf types ; la suite entière de TakoTakt DS ; l'app dans le simulateur ; les captures des six pages contre leurs photos.
 
+**Ce que T44 en a fait** (sa note : `T44-passe.md`) : le calcul par étapes de PAD et de TALK ; l'en-tête et le poids du haut ; « SMEAR » comme sur la planche ; la nappe de 8 s rouverte sur la DS (3 s) ; le poids d'un CLOUD (sa prise, et le total avec la nappe dans EXPORT) ; un CLOUD de l'iPhone qui part dans sa nappe sur TakoTakt DS ; les deux décrochages ; `parcours` et `deux_jeux` pour les neuf types, la suite entière de TakoTakt DS, le simulateur, les captures. Sa note ne dit rien de trois points : la tête de lecture d'un PAD sur REC, PLACE et les unités de la page GRAIN contre les planches, les deux raccords facultatifs de TALK.
+
 ## Les fiches
 
 ### La vague 1 · la livraison 1 et le socle
@@ -414,11 +422,19 @@ Les notes de passage : `T18-talk.md`, `T19-cloud.md`, `T20-pad.md`, et `T43-pass
 
 ## Ce que toi seul peux vérifier
 
+Rien n'a été écouté ni touché, sur la console comme sur l'iPhone. À essayer d'abord : TALK avec ta vraie voix (il n'a entendu que des voix de synthèse), un CLOUD enregistré sur l'iPhone puis joué par TakoTakt DS sur la console, la couture d'un PAD de 8 s.
+
 - **La carte sous les doigts** : SELECT puis une case, B aller et retour, sur la DS et sur l'iPhone.
-- **L'écoute** de chaque type : la corde et son accord, la table qui voyage, les mots qui suivent les touches, la couture d'une nappe, la bande sous le stylet.
-- **Le micro** : la note entendue pendant qu'on chante, les coups comptés, le clic qu'on suit des yeux.
-- **Le toucher** : la grille de neuf, les pads, les seize pas, la bande.
-- **Sur la console** : la charge de chaque type en direct, le temps d'une cuisson, ce que la DS dit quand un type demande l'iPhone.
+- **NOTE** : la note entendue pendant qu'on chante, la boucle proposée.
+- **KIT** : le compte des coups d'un vrai kit, les pads, les seize pas.
+- **LOOP** : le calage au clic (39 ms, calculés et pas mesurés), le clic qu'on suit des yeux, les tranches sous le stylet.
+- **WAVE** : la table qui voyage (SCAN), sa justesse à l'oreille.
+- **PLUCK** : le timbre et l'accord de la corde, l'attente pendant la cuisson.
+- **TALK** : une vraie voix, les consonnes à BREATH 20, la voyelle tenue, une octave plus haut ; sur la DS, la phrase à plat.
+- **CLOUD** : les grains, TOUCH et FREEZE au doigt ; sur la DS, l'entrée directe dans la nappe.
+- **PAD** : la couture, SMEAR et TONE, la durée de MAKE sur l'iPhone.
+- **TAPE** : la bande tirée et lancée au stylet.
+- **Pour tous** : la charge réelle de chaque type en direct, le micro de l'iPhone, la grille de neuf sous les doigts, la carte de la R4, ce que la DS dit quand un type demande l'iPhone.
 
 ## Lancer la suite (pour le pilote)
 
@@ -428,4 +444,4 @@ Les notes de passage : `T18-talk.md`, `T19-cloud.md`, `T20-pad.md`, et `T43-pass
 - **La livraison 1** : à la fin de la vague 1, fusionner T05 seule dans `types`, passer une fois la suite du Lab sous le verrou, construire les deux ROM, les ouvrir dans melonDS, construire l'app ; pousser et publier ; puis te le dire. Le socle (T00) et les trois autres se fusionnent ensuite par-dessus : `pages.c` est à T05 et T00, les gestes à l'une, les rails à l'autre.
 - **À la fin d'une vague** : lire les derniers messages et les notes de passage ; fusionner dans le worktree du pilote, puis `git branch -f types HEAD` ; construire une fois (`make -C labo`) avant de lancer la suite : la vague d'après part d'un `types` qui compile. Ce que les fiches n'ont pas pu passer est noté pour la passe.
 - **À chaque livraison** : fusionner sa passe, mettre « Où on en est » à jour ; pousser `types`, publier l'app (`EQUIPE=<équipe> outils/publier_iphone.sh`) et les deux ROM (`outils/publier_roms.sh`), HEAD propre ; te dire ce qui est prêt et ce qui n'a pas été vérifié. La R4 : quand tu la branches.
-- **Après T44** : attendre ton mot pour le reste (T31, fusionner dans `sampler` ou `main`).
+- **Après T44 (on y est depuis le 25 décembre à 22 h 10)** : plus rien à lancer. Attendre ton mot pour le reste : T31, la correction des accords arpégés, fusionner `types` dans `sampler` ou `main`, la version 3DS.
