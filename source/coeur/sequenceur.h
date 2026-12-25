@@ -226,4 +226,19 @@ void moteur_rendre(int16_t *sortie, int trames);
 uint32_t moteur_trames(void);       // trames calculées depuis le départ de la lecture
 uint32_t moteur_trames_sorties(void);   // trames rendues depuis le démarrage (jamais remis à zéro)
 
+// Un second moteur, à part, pour rendre un projet sans l'entendre
+// (source/ds/rendu_projet.c) : sur une machine forte seulement, hors du Lab.
+// moteur_echanger met l'état du séquenceur et du flux du son à la place de
+// celui qui est mis de côté, et l'inverse : entre deux échanges, l'heure des
+// trames, la file MIDI, la session et l'ensemble de l'autre ne bougent pas.
+// (Le synthé a le sien, S : à qui rend de l'échanger aussi.)
+#if MACHINE_FORTE && !LABO
+void moteur_echanger(void);
+// Le moteur en place repart de rien : la trame 0, à l'arrêt, sur ce projet.
+void moteur_neuf(projet_t *projet);
+// La trame où tombe l'impulsion n d'une lecture partie à la trame 0, au tempo
+// du projet (une mesure : 4 × PPQN impulsions).
+uint32_t moteur_trame_impulsion(uint32_t n);
+#endif
+
 #endif

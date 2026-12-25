@@ -56,6 +56,7 @@
 				ds/banc.c,
 				ds/dessin.c,
 				ds/horloge_audio.c,
+				ds/rendu_projet.c,
 				ds/reseau.c,
 				ds/samples.c,
 				ds/stockage.c,
