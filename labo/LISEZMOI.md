@@ -7,7 +7,7 @@ Tout est en français (code, commentaires, commits), sauf les textes de l'écran
 ## Commandes
 
 - `make -C labo` : `labo/takotakt-lab.nds`. `open -a melonDS labo/takotakt-lab.nds`.
-- `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé d'une minute et demie (`ds/deroule.c`) : la phrase Chords avec chaque module de PUSH, puis chaque page avec tout allumé, la case de la croix réglée à chaque image. La charge du processeur est écrite en bas de l'écran du haut, entre la chaîne et le niveau : le tout, `S` le son, `E` l'écran (en %), `D` les décrochages ; à la fin, la pire étape. `outils/mesurer.sh labo/takotakt-lab-charge.nds` lit une ligne par étape dans un melonDS à part (aucun autre ouvert).
+- `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé d'une minute et demie (`ds/deroule.c`) : la phrase Chords avec chaque module de PUSH, puis chaque page avec tout allumé, la case de la croix réglée à chaque image ; enfin, une prise de synthèse posée, REC et les pages de son tour (SLICE coupée en tranches). La charge du processeur est écrite en bas de l'écran du haut, entre la chaîne et le niveau : le tout, `S` le son, `E` l'écran (en %), `D` les décrochages ; à la fin, la pire étape. `outils/mesurer.sh labo/takotakt-lab-charge.nds` lit une ligne par étape dans un melonDS à part (aucun autre ouvert).
 - `make -C labo/essais` : les essais sur le Mac, tous, 0 échec attendu. `make -C labo/essais interface && (cd labo/essais && ./interface)` : un seul. Les captures : `labo/essais/captures/<Planche>.png`.
 - `make -C labo/essais COEUR=<un autre source/coeur>` : contre le cœur d'une branche pas encore fusionnée.
 

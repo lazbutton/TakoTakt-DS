@@ -8,7 +8,7 @@ Le code, les commentaires et les commits en français. **Les textes de l'écran 
 
 ## Commandes
 
-- `make -C labo` : `labo/takotakt-lab.nds` (`open -a melonDS labo/takotakt-lab.nds`). `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé (chaque module de PUSH, puis chaque page) et la charge du processeur à l'écran ; `outils/mesurer.sh labo/takotakt-lab-charge.nds` en lit les chiffres, aucun autre melonDS ouvert.
+- `make -C labo` : `labo/takotakt-lab.nds` (`open -a melonDS labo/takotakt-lab.nds`). `make -C labo CHARGE=1` : `takotakt-lab-charge.nds`, un déroulé (chaque module de PUSH, puis chaque page, celles d'une prise à la fin) et la charge du processeur à l'écran ; `outils/mesurer.sh labo/takotakt-lab-charge.nds` en lit les chiffres, aucun autre melonDS ouvert.
 - `make -C labo/essais` : les essais sur le Mac, un programme par `<nom>.c` qui a un `main` (`modele`, `interface`, puis ceux des fiches), 0 échec attendu ; captures dans `labo/essais/captures/<Planche>.png`.
 - Les deux Makefile prennent tout fichier posé sous `labo/source/` et `labo/essais/` : aucune liste à tenir.
 - `python3 outils/maquettes_labo.py` : les planches, `build/maquettes-labo/apercu.html` ; `--photos` refait `labo/maquettes/`. `python3 outils/icone.py` : `labo/icon.gif`.
