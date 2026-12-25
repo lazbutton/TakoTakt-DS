@@ -2,8 +2,8 @@
 //
 // Planche : Sound-New. D'où partir : INIT (un son neuf), RANDOM (un tirage,
 // hasard_tirer : fiche L15), FROM A PROJECT (le son d'une piste de TakoTakt DS),
-// RECORD (une prise au micro, page « record » : fiche L19). La croix va d'une
-// ligne à l'autre, A ou le stylet la prend.
+// RECORD (une prise au micro : la grille des types, puis la page « record »). La
+// croix va d'une ligne à l'autre, A ou le stylet la prend.
 
 #include <nds.h>
 
@@ -55,7 +55,7 @@ static void agir(int choix)
             page_ouvrir("sound_projet");
             break;
         case CHOIX_PRISE:
-            page_ouvrir("record");
+            page_ouvrir("sound_type");      // d'abord, ce qu'on va enregistrer
             break;
     }
 }

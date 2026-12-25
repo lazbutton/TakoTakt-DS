@@ -142,10 +142,31 @@ static void fabriquer(void)
                       .force = 14000 };
     if (son == FAUX_FORT)
         v.force = 44000;
-    if (son == FAUX_VOIX || son == FAUX_FORT)
+    if (son == FAUX_CHANT)
+    {
+        v.debut = prise_freq();
+        v.fin = SON_NB;
+        v.relache = 0.0;
+        v.force = 8000;
+    }
+    if (son == FAUX_VOIX || son == FAUX_FORT || son == FAUX_CHANT)
         faux_voix(sonne, SON_NB, &v);
     if (son == FAUX_FRAPPE)
         faux_frappe(sonne, SON_NB, debut, 16000, 25, 0);
+    if (son == FAUX_COUPS)
+        for (int i = 0; i < 6; i++)
+        {
+            static const double OU[6] = { 0, 0.31, 0.72, 1.05, 1.49, 1.8 }, FORCES[6] = { 16000, 10000, 14000, 9000, 15000, 10500 };
+            faux_frappe(sonne, SON_NB, debut + (uint32_t)(OU[i] * prise_freq()), FORCES[i], 25, 0);
+        }
+}
+
+static double ce_qui_sonne(uint32_t t)
+{
+    // Une seconde de souffle, puis la voix en rond.
+    if (son == FAUX_CHANT)
+        return sonne[t < SON_NB ? t : prise_freq() + (t - prise_freq()) % (SON_NB - prise_freq())];
+    return prend && t < SON_NB ? sonne[t] : 0.0;
 }
 
 bool micro_ouvrir(void)
@@ -157,6 +178,9 @@ bool micro_ouvrir(void)
     du = 0.0;
     prend = false;
     ouvert = true;
+    if (son == FAUX_CHANT)
+        fabriquer();
+    heure = 0;
     return true;
 }
 
@@ -210,7 +234,7 @@ void micro_avancer(void)
         int16_t pcm[64];
         uint32_t n = du < 64.0 ? (uint32_t)du : 64;
         for (uint32_t i = 0; i < n; i++, heure++)
-            x[i] = prend && heure < SON_NB ? sonne[heure] * gain : 0.0;
+            x[i] = ce_qui_sonne(heure) * gain;
         faux_convertir(x, n, &fond, pcm);
         capture_bloc(&capture, pcm, n);
         du -= n;
@@ -233,7 +257,7 @@ uint32_t micro_ecouter(int16_t *sortie, uint32_t max)
         if (n > max - pris)
             n = max - pris;
         for (uint32_t i = 0; i < n; i++, heure++)
-            x[i] = prend && heure < SON_NB ? sonne[heure] * gain : 0.0;
+            x[i] = ce_qui_sonne(heure) * gain;
         faux_convertir(x, n, &fond, sortie + pris);
         pris += n;
         du -= n;

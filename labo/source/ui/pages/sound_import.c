@@ -2,8 +2,9 @@
 //
 // IMPORT : les WAV de takotakt/import/ (modele/importer.h), ceux que la coque de
 // l'iPhone a convertis et ceux que TakoTakt DS a rendus. Un fichier touché
-// devient la prise d'un son neuf, après la question de sound_perdre, et REC
-// s'ouvre ; ALL fait de chaque fichier un son de la carte, sans en remplacer un.
+// devient la prise d'un son neuf, après la question de sound_perdre, et la grille
+// des types s'ouvre pour dire ce que c'est ; ALL fait de chaque fichier un son de
+// la carte, sans en remplacer un.
 // CHOOSE A FILE et CHOOSE A FOLDER demandent à la coque d'en apporter : là
 // seulement où il y en a une. La demande ne rend rien : la page relit le dossier
 // toutes les demi-secondes, et choisit ce qui y arrive.
@@ -31,6 +32,7 @@
 #include "ui/attente.h"
 #include "ui/clavier.h"
 #include "ui/pages.h"
+#include "ui/pages/sound_type.h"
 #include "ui/vues/portrait.h"
 
 #define LIGNES 4
@@ -378,7 +380,7 @@ static void avancer(void)
     fin_du_travail();
     P.dire = false;
     if (pose)
-        page_ouvrir("synth_rec");
+        sound_type_importee();          // la grille : ce qu'est ce fichier
     else if (p)
         haut_dire("IMPORT", "Failed", "", "Too short, or not", "enough memory.", "", -1);
     else
