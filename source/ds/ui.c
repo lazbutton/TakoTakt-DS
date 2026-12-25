@@ -510,7 +510,7 @@ static void nuage_geste(int g, bool tenu);
 static bool futs_segment(void);
 static bool futs_au_sample(int fut);
 static void futs_modele(int fut);
-static int futs_champs(int *ids);
+static int futs_champs(int ids[4]);
 static bool futs_vue(void);
 static int futs_place(void);
 static bool futs_donner(int k);
@@ -518,6 +518,7 @@ static const char *futs_nom_sample(int fut);
 static bool futs_haut(couleur_t c);
 // La page Pas (page_pas, dessiner_pas)
 static int sequence_champs(int *ids);
+static void sequence_effacer(void);
 static uint32_t sequence_sig_pas(int i);
 static void sequence_pas(int i, int x, int y, int l, int h);
 // Réglages › Rendus (sections, page_reglages)
@@ -2992,7 +2993,7 @@ static void page_son_batterie(void)
     segments_sons(4, SONS_Y, 248);
     // (une quatrième case quand le fragment des fûts la donne : l'étouffement, ui_futs.h)
     int timbre[4] = { F_SON + SON_ACCORD, F_SON + SON_DECLIN, F_SON + SON_TIMBRE };
-    panneau_reglages(4, TIMBRE_Y, 248, 38, timbre, 3 + futs_champs(timbre + 3), 0, NULL);
+    panneau_reglages(4, TIMBRE_Y, 248, 38, timbre, 3 + futs_champs(timbre), 0, NULL);
     // Le volume et l'écho (les jauges en gris quand il est coupé), Couper à côté
     int f = U.fut;
     bool coupe = fut_coupe(f), attend = seq_coupures_en_attente() >> (COUPURE_FUT + f) & 1;
@@ -7395,6 +7396,10 @@ static void deplacer(uint32_t dir)
     {
         if (i == f || W[i].genre == W_PIANO)
             continue;
+        // De la vue des sons, → et ← restent aux sons : le nom, juste au-dessus
+        // du premier, passerait devant celui d'à côté.
+        if (W[f].genre == W_PREREGLAGE && (dir & (KEY_LEFT | KEY_RIGHT)) && W[i].genre == W_BOUTON && W[i].id == B_SONS)
+            continue;
         int dx = W[i].x * 2 + W[i].l - cx, dy = W[i].y * 2 + W[i].h - cy;
         int prim, sec;
         if (dir & KEY_RIGHT) { prim = dx; sec = dy; }
@@ -7655,7 +7660,10 @@ static void appuyer(int id)
                 if (batterie_choisie())
                     ui_message("%s effacé", NOMS_FUTS[U.fut]);
                 else
+                {
+                    sequence_effacer();
                     ui_message("Piste effacée");
+                }
             }
             break;
         case B_ONGLET_PAS:

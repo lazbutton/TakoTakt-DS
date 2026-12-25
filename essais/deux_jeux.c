@@ -19,6 +19,11 @@
 //    touché, est donné à la piste et s'entend ;
 //  - un sample refait sous le même nom dans le Lab est celui que joue la
 //    piste au retour ;
+//  - le sampler : la prise est à 32 kHz ; un nuage réglé dans le Lab joue en
+//    nuage dans TakoTakt DS, sans rien y régler ; un kit de quatre prises se
+//    joue touche par touche, et donné à un fût, sa première prise ; ce que
+//    TakoTakt DS rend (Réglages › Rendus) arrive dans IMPORT et devient une
+//    prise ;
 //  - le micro ouvert se ferme quand le Lab sort de scène, et se rouvre ;
 //  - ce que la coque dit au Lab (deux doigts, un casque) et ce qu'il lui
 //    demande (importer, partager), chaque jeu à la sienne ;
@@ -44,6 +49,7 @@
 #include "../source/coeur/sequenceur.h"
 #include "../source/coeur/synthe.h"
 #include "../source/ds/plateforme.h"
+#include "../source/ds/rendu_projet.h"
 #include "../source/ds/samples.h"
 #include "../source/ds/ui_ids.h"
 #include "deux_jeux_lab.h"
@@ -95,12 +101,19 @@ static void vider(const char *dossier)
     closedir(d);
 }
 
-static bool present(const char *fichier)
+static bool carte_a(const char *chemin)
 {
     char ch[1300];
-    snprintf(ch, sizeof(ch), "%s/Documents/takotakt/sons/%s.son", racine, fichier);
+    snprintf(ch, sizeof(ch), "%s/Documents/takotakt/%s", racine, chemin);
     struct stat st;
     return stat(ch, &st) == 0;
+}
+
+static bool present(const char *fichier)
+{
+    char ch[80];
+    snprintf(ch, sizeof(ch), "sons/%s.son", fichier);
+    return carte_a(ch);
 }
 
 // Le fil du son de l'iPhone : des appels de 349 trames toutes les 10,7 ms
@@ -116,6 +129,9 @@ static double maintenant(void)
 }
 
 static int hors;        // les trames hors de [-1, 1] (ou pas des nombres)
+#define GARDE 8192
+static float garde[GARDE];      // les dernières trames tirées (à gauche), un anneau
+static uint32_t gardees;
 
 static float tirer(double secondes)
 {
@@ -127,6 +143,7 @@ static float tirer(double secondes)
         jeux_son(g, d, APPEL);
         for (int i = 0; i < APPEL; i++)
         {
+            garde[gardees++ % GARDE] = g[i];
             float a = fabsf(g[i]), b = fabsf(d[i]);
             if (!(a <= 1) || !(b <= 1))
                 hors++;
@@ -141,6 +158,19 @@ static float tirer(double secondes)
     return fort;
 }
 
+// L'amplitude de cette fréquence dans les GARDE dernières trames tirées (fenêtre de Hann).
+static double raie(double freq)
+{
+    double c = 0, s = 0;
+    for (int i = 0; i < GARDE; i++)
+    {
+        const double x = garde[(gardees + (uint32_t)i) % GARDE] * (1 - cos(2 * M_PI * i / GARDE)), t = 2 * M_PI * freq * i / TAKO_FREQ;
+        c += x * cos(t);
+        s += x * sin(t);
+    }
+    return 2 * sqrt(c * c + s * s) / GARDE;
+}
+
 static int non_noirs(const uint32_t *ecran)
 {
     int n = 0;
@@ -152,6 +182,35 @@ static int non_noirs(const uint32_t *ecran)
 static uint16_t rgb15(uint32_t c)
 {
     return (uint16_t)(0x8000 | (c & 0xFF) >> 3 | ((c >> 8) & 0xFF) >> 3 << 5 | ((c >> 16) & 0xFF) >> 3 << 10);
+}
+
+// Ce qui se joue dans TakoTakt DS, dans le fil de sa console.
+
+typedef struct
+{
+    int piste, note, vel;       // vel 0 : lâchée ; à la batterie, note : le fût
+    int grains, tete;
+} jeu_t;
+
+static void jouer_ici(void *p)
+{
+    const jeu_t *j = p;
+    if (j->piste == PISTE_BATTERIE)
+        seq_frapper(j->note, j->vel);
+    else
+        seq_note_directe(j->piste, j->note, j->vel);
+}
+
+static void grains_ici(void *p)
+{
+    jeu_t *j = p;
+    j->tete = synthe_grain_tete(j->piste, &j->grains);
+}
+
+static void jouer(int piste, int note, int vel)
+{
+    jeu_t j = { piste, note, vel, 0, 0 };
+    console_appeler(jouer_ici, &j);
 }
 
 // TakoTakt DS, vue de l'essai : dans le fil de sa console.
@@ -203,6 +262,8 @@ typedef struct
     char nom[NOM_MAX];          // le son de la piste
     int etat;                   // de son sample
     int zones;
+    int frequence;              // de ses échantillons
+    int fut_zones;              // du sample de la caisse
     uint32_t poids;
     patch_t patch;              // celui que joue le synthé
     int nb_carte;               // les sons de la carte, relus ici
@@ -218,18 +279,36 @@ static void lire_ds(void *p)
     d->page = ui_essai_page();
     d->sons = ui_essai_sons();
     d->piste = ui_essai_piste();
-    snprintf(d->nom, sizeof(d->nom), "%s", ui_essai_nom_son(d->piste));
-    d->etat = samples_etat(d->piste);
-    const sample_t *s = samples_lire(d->piste);
-    if (s)
+    const sample_t *s = samples_fut(FUT_CAISSE);
+    d->fut_zones = s ? s->nb_zones : 0;
+    if (d->piste < NB_PISTES)       // (la batterie choisie : pas de son de piste)
     {
-        d->zones = s->nb_zones;
-        d->poids = sample_octets(s);
+        snprintf(d->nom, sizeof(d->nom), "%s", ui_essai_nom_son(d->piste));
+        d->etat = samples_etat(d->piste);
+        s = samples_lire(d->piste);
+        if (s)
+        {
+            d->zones = s->nb_zones;
+            d->poids = sample_octets(s);
+            d->frequence = s->frequence;
+        }
+        d->patch = *synthe_lire_patch(d->piste);
     }
-    d->patch = *synthe_lire_patch(d->piste);
     d->nb_carte = stockage_lister_sons(fiches, SONS_LAB_MAX, NULL);
     d->joue = seq_joue();
     d->decrochages = audio_decrochages();
+}
+
+// Le son de ce nom, donné par la vue des sons ouverte à la famille Carte (moins de huit
+// sons) : un toucher le fait entendre, le second le donne.
+static bool donner(const char *nom)
+{
+    static fiche_lab_t fiches[SONS_LAB_MAX];
+    const int n = stockage_lister_sons(fiches, SONS_LAB_MAX, NULL);
+    for (int i = 0; i < n; i++)
+        if (!strcmp(fiches[i].entete.nom, nom))
+            return toucher(W_PREREGLAGE, i) && toucher(W_PREREGLAGE, i);
+    return false;
 }
 
 static ds_t ds(void)
@@ -237,6 +316,16 @@ static ds_t ds(void)
     static ds_t d;
     console_appeler(lire_ds, &d);
     return d;
+}
+
+// La vue des sons de la piste choisie, à la famille Carte.
+static bool ouvrir_carte(void)
+{
+    if (ds().sons < 0 && !toucher(W_BOUTON, B_SONS))
+        return false;
+    for (int i = 0; i < 12 && ds().sons != (NB_PREREGLAGES + 7) / 8; i++)
+        toucher(W_BOUTON, B_PRE_PREC);
+    return ds().sons == (NB_PREREGLAGES + 7) / 8;
 }
 
 // La coque, pour le micro du Lab : ses demandes comptées, et une voix.
@@ -300,8 +389,11 @@ static void demande_lab(int quoi, const char *fichier)
     snprintf(dernier, sizeof(dernier), "%s", fichier ? fichier : "(rien)");
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    // « ./deux_jeux garder » : la carte reste (deux-jeux-essai/Documents), pour la donner à la
+    // DS : make MESURE=4, puis CARTE=essais/deux-jeux-essai/Documents outils/mesurer.sh.
+    const bool garder = argc > 1 && !strcmp(argv[1], "garder");
     if (!getcwd(racine, sizeof(racine) - 32))
         return 1;
     char captures[1100];
@@ -447,7 +539,8 @@ int main(void)
     int place_rendu = -1;
     for (int i = 0; i < 3; i++)
     {
-        if (!poser(W_PREREGLAGE, i))
+        // Un toucher le fait entendre, le second le donne.
+        if (!toucher(W_PREREGLAGE, i) || !poser(W_PREREGLAGE, i))
         {
             VERIFIER(false, "pas de son à la place %d de la carte", i);
             continue;
@@ -475,7 +568,7 @@ int main(void)
         else if (!strcmp(d.nom, "Ma voix"))
         {
             vus[2] = true;
-            VERIFIER(d.etat == SAMPLE_PRET && d.zones == 1 && d.poids == prise.poids
+            VERIFIER(d.etat == SAMPLE_PRET && d.zones == 1 && d.frequence == SAMPLE_FREQ_PLEINE && d.poids == prise.poids
                          && !memcmp(&d.patch, &prise.patch, sizeof(patch_t)) && fort > 0.005f,
                      "Ma voix : état %d, %d zones, %u octets (le Lab : %u), %f au plus fort", d.etat, d.zones,
                      (unsigned)d.poids, (unsigned)prise.poids, fort);
@@ -489,7 +582,8 @@ int main(void)
              vus[1], vus[2]);
 
     titre("un sample refait dans le Lab sous le même nom : la piste joue le nouveau au retour");
-    VERIFIER(place_rendu >= 0 && toucher(W_PREREGLAGE, place_rendu), "Aurora lab ne se redonne pas");
+    VERIFIER(place_rendu >= 0 && toucher(W_PREREGLAGE, place_rendu) && toucher(W_PREREGLAGE, place_rendu),
+             "Aurora lab ne se redonne pas");
     d = ds();
     VERIFIER(!strcmp(d.nom, "Aurora lab") && d.zones == 1, "la piste joue « %s », %d zones", d.nom, d.zones);
     jeux_choisir(JEU_LAB);
@@ -531,6 +625,90 @@ int main(void)
     d = ds();
     VERIFIER(d.page == PAGE_SON && !strcmp(d.nom, "Aurora lab") && d.etat == SAMPLE_PRET, "TakoTakt DS à la fin : page %d, « %s »",
              d.page, d.nom);
+
+    titre("un nuage réglé dans le Lab joue en nuage dans TakoTakt DS ; un kit de quatre prises, touche par touche");
+    jeux_choisir(JEU_LAB);
+    tirer(0.3);
+    lab_bilan_t nuage = lab_essai_nuage("Nuage lab");
+    VERIFIER(nuage.ok && nuage.sample && nuage.zones == 1 && present("nuage_lab"), "le nuage : écrit %d, %d zones", nuage.ok,
+             nuage.zones);
+    lab_bilan_t kit = lab_essai_kit("Kit lab", 4);
+    VERIFIER(kit.ok && kit.sample && kit.zones == 4 && present("kit_lab"), "le kit : écrit %d, %d zones", kit.ok, kit.zones);
+    jeux_choisir(JEU_DS);
+    tirer(0.5);
+    VERIFIER(donner("Nuage lab"), "Nuage lab n'est pas dans la famille Carte");
+    d = ds();
+    VERIFIER(!strcmp(d.nom, "Nuage lab") && d.etat == SAMPLE_PRET && d.frequence == SAMPLE_FREQ_PLEINE,
+             "la piste joue « %s » : état %d, à %d Hz", d.nom, d.etat, d.frequence);
+    jouer(0, 60, 100);
+    fort = tirer(0.6);
+    jeu_t j = { 0, 0, 0, 0, -1 };
+    console_appeler(grains_ici, &j);
+    jouer(0, 60, 0);
+    tirer(0.6);
+    VERIFIER(j.grains > 0 && j.tete >= 0 && fort > 0.005f, "pas de nuage : %d grains, la tête à %d, %f au plus fort", j.grains,
+             j.tete, fort);
+    VERIFIER(donner("Kit lab"), "Kit lab n'est pas dans la famille Carte");
+    d = ds();
+    VERIFIER(!strcmp(d.nom, "Kit lab") && d.etat == SAMPLE_PRET && d.zones == 4 && d.poids == kit.poids,
+             "la piste joue « %s » : état %d, %d zones", d.nom, d.etat, d.zones);
+    for (int k = 0; k < 4; k++)
+    {
+        jouer(0, 60 + k, 110);
+        tirer(0.3);
+        jouer(0, 60 + k, 0);
+        int meilleure = 0;
+        for (int i = 1; i < 4; i++)
+            if (raie(lab_essai_kit_freq(i)) > raie(lab_essai_kit_freq(meilleure)))
+                meilleure = i;
+        VERIFIER(meilleure == k && raie(lab_essai_kit_freq(k)) > 0.005, "la touche %d joue la prise %d (%f)", 60 + k, meilleure,
+                 raie(lab_essai_kit_freq(k)));
+        tirer(0.8);
+    }
+
+    titre("le kit donné à un fût : sa première prise, à sa fréquence");
+    VERIFIER(toucher(W_PISTE, PISTE_BATTERIE) && toucher(W_FUT, FUT_CAISSE) && toucher(W_BOUTON, B_FUT_SAMPLE),
+             "pas de vue des sons pour la caisse");
+    VERIFIER(donner("Kit lab"), "Kit lab n'est pas offert au fût");
+    d = ds();
+    VERIFIER(d.fut_zones == 4, "la caisse n'a pas le kit : %d zones", d.fut_zones);
+    tirer(0.6);
+    jouer(PISTE_BATTERIE, FUT_CAISSE, 110);
+    tirer(0.3);
+    VERIFIER(raie(lab_essai_kit_freq(0)) > 0.005 && raie(lab_essai_kit_freq(0)) > 10 * raie(lab_essai_kit_freq(1)),
+             "la caisse joue : %f à la première prise, %f à la seconde", raie(lab_essai_kit_freq(0)), raie(lab_essai_kit_freq(1)));
+    tirer(0.4);
+
+    // La basse en nuage, et le projet sur la carte : ce qu'une DS ouvrira (« garder »).
+    VERIFIER(toucher(W_PISTE, PISTE_BASSE) && ouvrir_carte() && donner("Nuage lab"), "la basse ne prend pas le nuage : piste %d, vue %d",
+             ds().piste, ds().sons);
+    VERIFIER(toucher(W_ONGLET, PAGE_REGLAGES), "pas de Réglages");
+    VERIFIER(toucher(W_SECTION, SECTION_PROJET) && toucher(W_BOUTON, B_ENREGISTRER) && toucher(W_BOUTON, B_CLAVIER_OK),
+             "pas de Réglages › Projet › Enregistrer");
+    VERIFIER(carte_a("projets/demo.sds"), "le projet ne s'enregistre pas");
+
+    titre("ce que TakoTakt DS rend arrive dans IMPORT, et devient une prise du Lab");
+    VERIFIER(toucher(W_SECTION, SECTION_RENDUS) && toucher(W_BOUTON, B_RENDUS + 3),
+             "pas de Reprendre dans Réglages › Rendus");
+    for (int i = 0; i < 60 && rendu_projet_en_cours(); i++)
+        tirer(0.5);
+    VERIFIER(rendu_projet_etat() == RENDU_FINI && !strncmp(rendu_projet_fichier(), DOSSIER_IMPORT "/", strlen(DOSSIER_IMPORT) + 1),
+             "le rendu : état %d, « %s »", rendu_projet_etat(), rendu_projet_fichier());
+    char wav[64];
+    snprintf(wav, sizeof(wav), "%s", rendu_projet_fichier() + strlen(DOSSIER_IMPORT) + 1);
+    const uint32_t trames = rendu_projet_trames();
+    jeux_choisir(JEU_LAB);
+    tirer(0.5);
+    const lab_import_t recu = lab_essai_importer(wav);
+    VERIFIER(recu.liste && recu.ok && !recu.refus && recu.canaux == 2 && recu.frequence == SAMPLE_FREQ_PLEINE
+                 && recu.trames == trames && recu.prise == trames,
+             "« %s » dans IMPORT : montré %d, pris %d, refus %d, %d canaux, %u Hz, %u trames sur %u, la prise %u", wav,
+             recu.liste, recu.ok, recu.refus, recu.canaux, (unsigned)recu.frequence, (unsigned)recu.trames, (unsigned)trames,
+             (unsigned)recu.prise);
+    jeux_choisir(JEU_DS);
+    tirer(0.3);
+    d = ds();
+    VERIFIER(d.decrochages == 0, "%u décrochages à la fin", (unsigned)d.decrochages);
     VERIFIER(hors == 0, "%d trames hors de [-1, 1]", hors);
     VERIFIER(liste_essai_ecarts() == 0, "%d listes de dessin ne redonnent pas l'écran", liste_essai_ecarts());
     int ecarts_lab = 0, listes_lab = lab_essai_listes(&ecarts_lab);
@@ -538,7 +716,10 @@ int main(void)
              ecarts_lab);
 
     printf("%d essais, %d échecs\n", essais, echecs);
-    vider(racine);
-    rmdir(racine);
+    if (!garder)
+    {
+        vider(racine);
+        rmdir(racine);
+    }
     return echecs ? 1 : 0;
 }

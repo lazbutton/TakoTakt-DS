@@ -50,11 +50,15 @@ void (*samples_second_retire)(int piste);
 void (*samples_fut_retire)(int fut);
 static uint32_t version, refus;
 
-// Le nom que le projet donne à ce demandeur.
+// Le nom que le projet donne à ce demandeur (FICHIER_MAX octets).
 static const char *nom_de(const projet_t *p, int q)
 {
-    return q < SAMPLES_SECOND ? p->samples[q] : (q < SAMPLES_FUT ? p->samples2[q - SAMPLES_SECOND]
-                                                               : p->samples_futs[q - SAMPLES_FUT]);
+    static const char AUCUN[FICHIER_MAX];
+    if (q < SAMPLES_SECOND)
+        return p->samples[q];
+    if (q < SAMPLES_FUT)
+        return AVEC_SECONDS ? p->samples2[q - SAMPLES_SECOND] : AUCUN;
+    return p->samples_futs[q - SAMPLES_FUT];
 }
 
 // Le synthé ne lit plus le sample de ce demandeur. Une piste qui attend le

@@ -25,6 +25,7 @@
 #include "../source/coeur/synthe.h"
 #include "../source/ds/dessin.h"
 #include "../source/ds/plateforme.h"
+#include "../source/ds/rendu_projet.h"
 #include "../source/ds/samples.h"
 #include "../source/ds/ui.h"
 #include "../source/ds/ui_ids.h"
@@ -2776,6 +2777,10 @@ static void essai_hasard(int etapes)
             snprintf(contexte, sizeof(contexte), "hasard %d : attendre", e);
             attendre(1 + (int)hasard(10));
         }
+        // Un rendu parti par hasard (Réglages › Rendus) : le set de la démo dure
+        // 72 mesures. Une demi-minute de son suffit ici, le reste s'annule.
+        if (rendu_projet_en_cours() && rendu_projet_octets() > 4 * 1024 * 1024)
+            rendu_projet_annuler();
         verifier_ecrans();
         verifier_projet();
         // Un seul instrument : 14 voix ; revenu à un son par piste, celles en

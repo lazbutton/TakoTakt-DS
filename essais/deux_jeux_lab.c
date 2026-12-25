@@ -6,6 +6,7 @@
 // chargé, réglé, nommé, rendu s'il le faut, et enregistré par
 // carte_enregistrer.
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -13,6 +14,7 @@
 #include "ds/coque.h"
 #include "ds/micro.h"
 #include "ds/plateforme.h"
+#include "modele/importer.h"
 #include "modele/prise_cuite.h"
 #include "modele/son.h"
 #include "moteur/moteur.h"
@@ -178,6 +180,119 @@ lab_bilan_t lab_essai_micro_garder(const char *nom)
 {
     demande_t d = { .nom = nom };
     console_appeler(micro_garder_ici, &d);
+    return d.bilan;
+}
+
+// Une note chantée, de « secondes », entre deux dixièmes de silence.
+static bool chanter(prise_t *prise, double freq, double secondes)
+{
+    const double f = prise_freq();
+    const uint32_t blanc = (uint32_t)(f / 10), nb = (uint32_t)(f * secondes) + 2 * blanc;
+    if (nb > sizeof(prise_pcm) / sizeof(prise_pcm[0]))
+        return false;
+    for (uint32_t i = 0; i < nb; i++)
+    {
+        const double t = ((double)i - blanc) / f, x = 2 * M_PI * freq * t;
+        double niveau = t < 0 || t > secondes ? 0 : fmin(1, fmin(t, secondes - t) / 0.01);
+        prise_pcm[i] = (int16_t)(14000 * niveau * (sin(x) + 0.3 * sin(2 * x)) / 1.3);
+    }
+    prise_traiter(prise, prise_pcm, nb, DEPART_SON);
+    return !prise->vide;
+}
+
+static prise_t chantee;
+
+static bool chanter_un_son(const char *nom, double freq, double secondes)
+{
+    son_t s;
+    son_init(&s);
+    snprintf(s.nom, NOM_MAX, "%s", nom);
+    if (!chanter(&chantee, freq, secondes) || !prise_garder(&chantee, &s))
+        return false;
+    son_charger(&s, "essai");
+    return true;
+}
+
+static void nuage_ici(void *p)
+{
+    demande_t *d = p;
+    if (!chanter_un_son(d->nom, 330, 2))
+        return;
+    son_regler(R_CLOUD_MODE, CLOUD_GRAINS);
+    son_regler(R_CLOUD_SIZE, 64);
+    son_regler(R_CLOUD_DENSITY, 110);
+    son_regler(R_CLOUD_POSITION, 64);
+    enregistrer(&d->bilan);
+}
+
+lab_bilan_t lab_essai_nuage(const char *nom)
+{
+    demande_t d = { .nom = nom };
+    console_appeler(nuage_ici, &d);
+    return d.bilan;
+}
+
+double lab_essai_kit_freq(int k)
+{
+    return 300 * pow(1.5, k);
+}
+
+static void kit_ici(void *p)
+{
+    demande_t *d = p;
+    if (!chanter_un_son(d->nom, lab_essai_kit_freq(0), 0.5))
+        return;
+    for (int k = 1; k < d->valeur; k++)
+        if (!chanter(&chantee, lab_essai_kit_freq(k), 0.5) || prises_ajouter(&chantee) != PRISE_AJOUTEE)
+            return;
+    son_regler(R_TAKES_LAYOUT, TAKES_KIT);
+    enregistrer(&d->bilan);
+}
+
+lab_bilan_t lab_essai_kit(const char *nom, int nb)
+{
+    demande_t d = { .nom = nom, .valeur = nb };
+    console_appeler(kit_ici, &d);
+    return d.bilan;
+}
+
+typedef struct
+{
+    const char *fichier;
+    lab_import_t bilan;
+} importer_t;
+
+static void importer_ici(void *p)
+{
+    importer_t *d = p;
+    static import_fichier_t liste[IMPORT_MAX];
+    const int n = import_lister(liste, IMPORT_MAX);
+    for (int i = 0; i < n; i++)
+        d->bilan.liste |= !strcmp(liste[i].nom, d->fichier);
+    const import_info_t info = import_regarder(d->fichier);
+    d->bilan.refus = info.refus;
+    d->bilan.canaux = info.canaux;
+    d->bilan.frequence = info.frequence;
+    d->bilan.trames = info.trames;
+    if (!import_commencer(d->fichier))
+        return;
+    while (import_avancer())
+        ;
+    son_t s;
+    son_init(&s);
+    import_nom_du_son(d->fichier, s.nom);
+    if (import_prise() && prise_garder(import_prise(), &s))
+    {
+        son_charger(&s, "essai");
+        d->bilan.ok = prise_gardee(&d->bilan.prise) != NULL;
+    }
+    import_oublier();
+}
+
+lab_import_t lab_essai_importer(const char *fichier)
+{
+    importer_t d = { .fichier = fichier };
+    console_appeler(importer_ici, &d);
     return d.bilan;
 }
 

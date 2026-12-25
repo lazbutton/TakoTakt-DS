@@ -208,6 +208,8 @@ typedef struct
 {
     uint8_t type;           // SEQ_M_…
     uint8_t a, b, c;        // ceux de la décision (la frappe : c, le clic : a, son décalage dans le bloc)
+                            // Pour les nuages (0 : rien) : la note dit la place de son pas (v1 : la place + 1) ;
+                            // le pas de la première piste, le temps (v1 : ses trames, v2 : son rang, c : son décalage)
     bool date;
     uint32_t trame;         // date : la trame exacte (décalage compris)
     uint32_t v1, v2;

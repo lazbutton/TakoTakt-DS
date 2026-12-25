@@ -280,9 +280,13 @@ void synthe_envers(int piste, int mode);
 // du Lab ; ailleurs, sans effet.
 void synthe_begayer(int trames);
 
-// Ce que rempliront d'autres fiches de PLAN-SAMPLER.md ; sans effet d'ici là.
-void synthe_etouffe(int fut, int groupe);           // E13 : 0 : aucun
-void synthe_echo_grain(const uint8_t *reglages);    // E21 : quatre octets ; des zéros (ou NULL) : l'écho d'avant
+// L'étouffement : une frappe coupe, à sa trame et en 4 ms, les fûts du même groupe ;
+// 0 : aucun. La DS comprise.
+void synthe_etouffe(int fut, int groupe);
+// L'écho en grains : quatre octets (EG_… de projet.h) ; des zéros (ou NULL) : l'écho
+// d'avant, à l'échantillon. Ses répétitions repassent par un nuage qui lit son tampon.
+// Sur une machine forte seulement, hors du Lab ; ailleurs, sans effet.
+void synthe_echo_grain(const uint8_t *reglages);
 #if SAMPLES
 // Le second sample d'une piste, où son nuage prend une part de ses grains
 // (G_MELANGE) : la zone de la note, à sa hauteur. Les mêmes règles que

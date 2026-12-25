@@ -301,6 +301,7 @@ static void caler_images_n(void)
 // Joue le projet de départ « n » images, le bégaiement tenu entre deux d'elles.
 static void jouer_n(int16_t *son, int n, int tenu, int lache)
 {
+    caler_images_n();       // autant d'images entre le synthé neuf et la lecture, à chaque fois : ses LFO partent du même point
     demarrer();
     page_gestes_n();
     int x, y;
@@ -456,7 +457,8 @@ static void essai_nuage(void)
     printf("  cassure : %d sans, %d avec ; au-dessus de 4 kHz : %.2f sans, %.2f avec, pour %.0f à 64 Hz\n", c0, c1, haut0,
            haut1, bas1);
     VERIFIER(c1 <= 4 * c0 + 8 && c1 < 60, "un clic : cassure %d, au lieu de %d", c1, c0);
-    VERIFIER(bas1 > 300 && haut1 < bas1 / 2000, "au-dessus de 4 kHz : %.2f pour %.0f", haut1, bas1);
+    // (L'arrondi à 16 bits en laisse un pas ou deux, un clic en mettrait des dizaines.)
+    VERIFIER(bas1 > 300 && haut1 < haut0 + 1, "au-dessus de 4 kHz : %.2f au lieu de %.2f, pour %.0f", haut1, haut0, bas1);
     // Le son coupé, ou joué ailleurs, pendant le geste : rien ne se répète.
     for (int i = 0; i < 20; i++)
         image(0, true, x, y);
@@ -570,8 +572,10 @@ static void essai_nuage(void)
     ecrites_n = 0;
     for (int i = 0; i < 20; i++)
         image_son(son_n1, false, 0, 0);
-    VERIFIER(!ecarts_n(son_n1, 2 * 1024, ecrites_n, 1024) && raie_n(son_n1 + 4096, 8192, 341) > 100,
-             "le miroir ne bégaie pas : %d trames fausses", ecarts_n(son_n1, 2 * 1024, ecrites_n, 1024));
+    // (Une boucle de 1 024 trames n'a de raies que ses harmoniques : la onzième, près des 341 Hz du son.)
+    const double onze = raie_n(son_n1 + 4096, 8192, 11 * 32728.5 / 1024);
+    VERIFIER(!ecarts_n(son_n1, 2 * 1024, ecrites_n, 1024) && onze > 100,
+             "le miroir ne bégaie pas : %d trames fausses, %.0f à sa onzième raie", ecarts_n(son_n1, 2 * 1024, ecrites_n, 1024), onze);
     seq_miroir_oublier();
     ecrites_n = 0;
     for (int i = 0; i < 20; i++)

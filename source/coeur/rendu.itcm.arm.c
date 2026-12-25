@@ -2081,12 +2081,13 @@ static inline __attribute__((always_inline)) void echo_bloc(const int separe, co
 
 #if AVEC_ECHO_GRAIN
 // Ce que le tampon tient là où liront les grains : le gel attend qu'il y sonne
-// quelque chose depuis au moins un demi-grain, sans quoi il tiendrait du silence.
+// quelque chose depuis au moins un demi-grain, sans quoi il tiendrait du silence
+// (ou la seule attaque, la moitié des grains lisant avant elle).
 static bool echo_a_tenir(void)
 {
     const int demi = (int)(grain_taille_dms(S.eg.bloc[G_TAILLE]) * (HORLOGE_BUS / TOPS_PAR_TRAME) / 10000 / 2);
     int fort = 0;
-    for (int i = 0; i < demi; i += 8)
+    for (int i = demi * 3 / 4; i < demi; i += 8)
     {
         const uint32_t e = S.echo[(S.echo_pos - S.echo_entendu - i) & (ECHO_MAX - 1)];
         const int g = abs((int16_t)e), d = abs((int32_t)e >> 16);
@@ -2094,6 +2095,16 @@ static bool echo_a_tenir(void)
         fort = d > fort ? d : fort;
     }
     return fort > 300;          // −40 dB
+}
+
+// La couture d'un écho qui se remet à écrire, à la trame k : ce que tenait le tampon,
+// relu à rebours, et dans la pente où il s'était arrêté (sans elle, un coin, que
+// chaque grain qui passe dessus ferait entendre).
+static inline int32_t echo_suite(int cote, int k)
+{
+    const int16_t *a = S.eg.avant + cote;
+    const int t = 2 * k + 1;
+    return a[2 * k] + (t < 64 ? (a[0] - a[2]) * t / 64 * (64 - t) * (64 - t) / 64 : 0);
 }
 
 // L'écho granulaire, à la place d'echo_bloc : le même ping-pong, le même
@@ -2165,8 +2176,8 @@ static RAREMENT void echo_en_nuage(const int separe, const rampes_t *rp, int32_t
             if (S.eg.reprise)
             {
                 const int k = ECHO_REPRISE - S.eg.reprise--;
-                vg = (vg * (k + 1) + S.eg.avant[2 * k] * (ECHO_REPRISE - 1 - k)) / ECHO_REPRISE;
-                vd = (vd * (k + 1) + S.eg.avant[2 * k + 1] * (ECHO_REPRISE - 1 - k)) / ECHO_REPRISE;
+                vg = sat16((vg * (k + 1) + echo_suite(0, k) * (ECHO_REPRISE - 1 - k)) / ECHO_REPRISE);
+                vd = sat16((vd * (k + 1) + echo_suite(1, k) * (ECHO_REPRISE - 1 - k)) / ECHO_REPRISE);
             }
             S.echo[S.echo_pos + i] = (uint16_t)vg | ((uint32_t)(uint16_t)vd << 16);
             if ((uint32_t)(vg + 2) > 4 || (uint32_t)(vd + 2) > 4)

@@ -1996,7 +1996,12 @@ static void essai_echo(void)
         jouer(4, NULL, NULL);
         synthe_frappe(0, 110, 0);
         jouer(3 * SECONDE / BLOC, ga, da);
-        VERIFIER(!memcmp(ga, g2, 3 * SECONDE * sizeof(float)), "éteint, l'écho garde quelque chose du nuage");
+        // (Le tampon garde ce qui passe pour du silence, ±2 sur 32 768 : l'écho d'avant aussi.)
+        double pire = 0;
+        for (int i = 0; i < 3 * SECONDE; i++)
+            pire = fabs(ga[i] - g2[i]) > pire ? fabs(ga[i] - g2[i]) : pire;
+        VOIR("  éteint : %.1f au plus d'écart avec l'écho d'avant\n", pire);
+        VERIFIER(pire <= 6, "éteint, l'écho garde quelque chose du nuage : %.1f", pire);
     }
 
     // La première répétition, à gauche : sa hauteur, sa place, son niveau.
@@ -2017,7 +2022,10 @@ static void essai_echo(void)
         jouer(blocs, ga, da);
         memset(ga, 0, COUP_ICI * sizeof(float));        // le coup lui-même
         spectre(ga);
-        double la = bande(CAS[c].f * 0.97, CAS[c].f * 1.03), tout = bande(60, 8000), origine = bande(440 * 0.97, 440 * 1.03);
+        // Des grains brefs, à des places tirées au hasard : la raie s'élargit de ce que dure
+        // un grain (une cloche de T secondes : ±2 / T).
+        const double large = fmax(0.03 * CAS[c].f, 20000.0 / grain_taille_dms(CAS[c].r[2] ? CAS[c].r[2] : 83));
+        double la = bande(CAS[c].f - large, CAS[c].f + large), tout = bande(60, 8000), origine = bande(440 * 0.97, 440 * 1.03);
         double niveau = efficace(ga + ECHO_ICI - 2000, COUP_ICI + 4000);
         VOIR("  intervalle %d : %.1f %% à %.0f Hz, %.2f %% à 440 ; %+.1f dB contre l'écho d'avant\n", CAS[c].r[0],
              100 * la / tout, CAS[c].f, 100 * origine / tout, db(niveau, sec));
@@ -2108,8 +2116,14 @@ static void essai_echo(void)
         synthe_echo_grain(SANS);
         jouer(3 * SECONDE / BLOC, ga, da);
         VOIR("  relâché : le plus grand pas %.0f, contre %.0f gelé\n", saut_max(ga, 3 * SECONDE), dernier);
-        VERIFIER(!S.eg.gele && saut_max(ga, 3 * SECONDE) < 2.5 * dernier + 20, "relâché, l'écho claque : %.0f contre %.0f",
-                 saut_max(ga, 3 * SECONDE), dernier);
+        // (Relâché, l'écho reprend la suite du coup, bien plus forte que son début gelé : ce qui
+        // dirait un clic, c'est une cassure trop raide pour un son de 440 Hz de cette force.)
+        double cassure = 0;
+        for (int i = 2; i < 3 * SECONDE; i++)
+            cassure = fmax(cassure, fabs(ga[i] - 2 * ga[i - 1] + ga[i - 2]));
+        const double raide = cassure / saut_max(ga, 3 * SECONDE) / (2 * M_PI * 440 / FREQ);
+        VOIR("  relâché : la cassure, %.2f fois celle d'un son de 440 Hz\n", raide);
+        VERIFIER(!S.eg.gele && raide < 1.6, "relâché, l'écho claque : %.2f fois la cassure d'un son de 440 Hz", raide);
         jouer(4 * SECONDE / BLOC, NULL, NULL);
         jouer(SECONDE / BLOC, ga, da);
         VERIFIER(efficace(ga, SECONDE) < un / 3, "relâché, l'écho ne s'éteint pas");
