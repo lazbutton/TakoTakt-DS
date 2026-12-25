@@ -1,0 +1,1718 @@
+// TakoTakt DS : essais du moteur de grains (source/coeur/grain.h) et de ses
+// entrées dans le synthé (synthe_grain…). Compilé comme l'app de l'iPhone
+// (-DNB_VOIX_MAX=32 : une machine forte).
+//
+//   ./grain            tout ; « ./grain 20000 » : autant de graines au hasard (3 000 sinon)
+//   ./grain_cout       ce que coûtent les grains sur cette machine (compilé sans
+//                      les gardes, comme l'app), sans rien vérifier
+//   ./grain voir       les mesures, avec leurs chiffres
+//
+// Le son se juge au spectre ou à l'échantillon. Les échantillons sont dans des
+// blocs de mémoire à leur taille exacte : AddressSanitizer arrête l'essai à la
+// première lecture au-dehors.
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#include "../source/coeur/synthe_interne.h"
+
+static int echecs, essais;
+static bool voir;
+
+#define VERIFIER(cond, ...)                                     \
+    do {                                                        \
+        essais++;                                               \
+        if (!(cond)) {                                          \
+            echecs++;                                           \
+            printf("  ÉCHEC %s:%d : ", __FILE__, __LINE__);     \
+            printf(__VA_ARGS__);                                \
+            printf("\n");                                       \
+        }                                                       \
+    } while (0)
+#define VOIR(...)                                               \
+    do {                                                        \
+        if (voir)                                               \
+            printf(__VA_ARGS__);                                \
+    } while (0)
+
+static void titre(const char *t)
+{
+    printf("[essai] %s\n", t);
+}
+
+static uint32_t graine_essai = 0x6AA1;
+static uint32_t au_hasard(uint32_t n)
+{
+    return (hasard_suivant(&graine_essai) >> 8) % n;
+}
+
+#define FREQ ((double)HORLOGE_BUS / TOPS_PAR_TRAME)
+#define SECONDE 32736                   // 1 023 blocs
+static float ga[SECONDE * 8], da[SECONDE * 8];
+static grain_nuage_t nuage;
+
+// Une source faite d'une onde : trames × canaux, à libérer.
+typedef double (*onde_t)(double k, int canal);
+static double onde_freq = 440, onde_niveau = 10000;
+
+static double sinus(double k, int canal)
+{
+    (void)canal;
+    return onde_niveau * sin(2 * M_PI * onde_freq * k / FREQ);
+}
+
+static double continu(double k, int canal)
+{
+    (void)k;
+    (void)canal;
+    return onde_niveau;
+}
+
+// Une phrase : trois partiels qui montent, un peu de bruit, une attaque au début.
+static double phrase(double k, int canal)
+{
+    static uint32_t h;
+    if (k == 0 && !canal)
+        h = 0xB0B;
+    double t = k / FREQ, s = 0;
+    for (int p = 1; p <= 3; p++)
+        s += sin(2 * M_PI * p * (180 * t + 30 * t * t)) / p;
+    return 6000 * s + ((int)(hasard_suivant(&h) >> 20) - 2048) * 0.4;
+}
+
+static double souffle(double k, int canal)
+{
+    static uint32_t h;
+    if (k == 0 && !canal)
+        h = 0x50FF1E;
+    return ((int)(hasard_suivant(&h) >> 16) - 32768) * 0.4;
+}
+
+static int16_t *faire(onde_t o, uint32_t trames, int canaux)
+{
+    int16_t *e = malloc((size_t)trames * (size_t)canaux * sizeof(int16_t));
+    for (uint32_t i = 0; i < trames; i++)
+        for (int c = 0; c < canaux; c++)
+            e[i * (uint32_t)canaux + (uint32_t)c] = (int16_t)lround(o(i, c));
+    return e;
+}
+
+static grain_entree_t entree_de(const int16_t *ech, uint32_t tete, uint32_t boucle, int canaux, int frequence)
+{
+    sample_t s;
+    memset(&s, 0, sizeof(s));
+    s.frequence = (uint16_t)frequence;
+    s.canaux = (uint8_t)canaux;
+    s.nb_zones = 1;
+    s.zones[0] = (sample_zone_t){ ech, tete, boucle, 60, 0, 127 };
+    grain_entree_t e;
+    memset(&e, 0, sizeof(e));
+    e.source[0] = grain_source_zone(&s, 0);
+    e.pas[0] = e.pas[1] = e.source[0].vitesse;
+    e.allure = 1;
+    return e;
+}
+
+static void tirer_blocs(const uint8_t *b, const grain_entree_t *e, int blocs, float *g, float *d)
+{
+    for (int k = 0; k < blocs; k++)
+        grain_bloc(&nuage, b, e, g + k * BLOC, d + k * BLOC);
+}
+
+static void un_nuage(uint8_t b[GRAIN_OCTETS], int taille, int densite)
+{
+    grain_defaut(b);
+    if (taille >= 0)
+        b[G_TAILLE] = (uint8_t)taille;
+    if (densite >= 0)
+        b[G_DENSITE] = (uint8_t)densite;
+}
+
+static double efficace(const float *x, int n)
+{
+    double s = 0;
+    for (int i = 0; i < n; i++)
+        s += (double)x[i] * x[i];
+    return sqrt(s / n);
+}
+
+static double db(double a, double b)
+{
+    return 20 * log10((a > 1e-9 ? a : 1e-9) / (b > 1e-9 ? b : 1e-9));
+}
+
+// Un sinus de cette fréquence ajusté à n trames (moindres carrés) : son
+// amplitude, et ce qui reste une fois ôté.
+static double ajuster(const float *x, int n, double f, double *amplitude)
+{
+    double cc = 0, ss = 0, cs = 0, xc = 0, xs = 0, w = 2 * M_PI * f / FREQ;
+    for (int i = 0; i < n; i++)
+    {
+        double c = cos(w * i), s = sin(w * i);
+        cc += c * c;
+        ss += s * s;
+        cs += c * s;
+        xc += x[i] * c;
+        xs += x[i] * s;
+    }
+    double det = cc * ss - cs * cs, a = (xc * ss - xs * cs) / det, b = (xs * cc - xc * cs) / det, r = 0;
+    for (int i = 0; i < n; i++)
+    {
+        double e = x[i] - a * cos(w * i) - b * sin(w * i);
+        r += e * e;
+    }
+    *amplitude = sqrt(a * a + b * b);
+    return sqrt(r / n);
+}
+
+// La puissance d'une bande, par une transformée de Fourier fenêtrée de 65 536
+// trames (un demi-hertz par raie).
+#define SPECTRE 65536
+static double sp_re[SPECTRE], sp_im[SPECTRE];
+
+static void fourier(double *re, double *im, int n)
+{
+    for (int i = 1, j = 0; i < n; i++)
+    {
+        int bit = n >> 1;
+        for (; j & bit; bit >>= 1)
+            j ^= bit;
+        j ^= bit;
+        if (i < j)
+        {
+            double t = re[i];
+            re[i] = re[j];
+            re[j] = t;
+            t = im[i];
+            im[i] = im[j];
+            im[j] = t;
+        }
+    }
+    for (int l = 2; l <= n; l <<= 1)
+    {
+        double a = -2 * M_PI / l, wr = cos(a), wi = sin(a);
+        for (int i = 0; i < n; i += l)
+        {
+            double cr = 1, ci = 0;
+            for (int k = 0; k < l / 2; k++)
+            {
+                int p = i + k, q = p + l / 2;
+                double xr = re[q] * cr - im[q] * ci, xi = re[q] * ci + im[q] * cr;
+                re[q] = re[p] - xr;
+                im[q] = im[p] - xi;
+                re[p] += xr;
+                im[p] += xi;
+                double t = cr * wr - ci * wi;
+                ci = cr * wi + ci * wr;
+                cr = t;
+            }
+        }
+    }
+}
+
+static void spectre(const float *x)
+{
+    for (int i = 0; i < SPECTRE; i++)
+    {
+        double a = 2 * M_PI * i / (SPECTRE - 1);
+        sp_re[i] = x[i] * (0.35875 - 0.48829 * cos(a) + 0.14128 * cos(2 * a) - 0.01168 * cos(3 * a));
+        sp_im[i] = 0;
+    }
+    fourier(sp_re, sp_im, SPECTRE);
+}
+
+static double bande(double de, double a)
+{
+    double s = 0;
+    for (int i = (int)(de * SPECTRE / FREQ); i <= (int)(a * SPECTRE / FREQ) && i < SPECTRE / 2; i++)
+        s += sp_re[i] * sp_re[i] + sp_im[i] * sp_im[i];
+    return s;
+}
+
+static double cents(double f, double c)
+{
+    return f * pow(2, c / 1200);
+}
+
+// Le bloc : ses bornes, ses départs, ses lois.
+static void essai_bloc(void)
+{
+    titre("le bloc : ses bornes, le nuage de départ, les cinq tout faits, les lois");
+    uint8_t b[GRAIN_OCTETS];
+    memset(b, 255, sizeof(b));
+    grain_borner(b);
+    for (int i = 0; i < GRAIN_OCTETS; i++)
+        VERIFIER(b[i] == grain_borne(i), "l'octet %d borné à %d, pas %d", i, b[i], grain_borne(i));
+    VERIFIER(grain_borne(G_VITESSE) == 200 && grain_borne(G_LECTURE) == 2 && grain_borne(G_TEMPO) == 6
+                 && grain_borne(G_EPAIS) == 3 && grain_borne(NB_G) == 0 && grain_borne(-1) == 0 && NB_G == 25,
+             "les bornes ne sont pas celles du plan");
+    grain_defaut(b);
+    uint8_t c[GRAIN_OCTETS];
+    memcpy(c, b, sizeof(c));
+    grain_borner(c);
+    VERIFIER(!memcmp(b, c, sizeof(b)) && b[G_LECTURE] == LECTURE_GRAINS, "le nuage de départ sort de ses bornes");
+    b[G_PLACE] = 77;
+    b[G_FENETRE_DE] = 12;
+    b[G_FENETRE_A] = 99;
+    b[G_MELANGE] = 40;
+    for (int n = 0; n < NB_NUAGES; n++)
+    {
+        VERIFIER(grain_prereglage(n, b), "pas de nuage %d", n);
+        memcpy(c, b, sizeof(c));
+        grain_borner(c);
+        VERIFIER(!memcmp(b, c, sizeof(b)) && NOMS_NUAGES[n][0], "%s sort de ses bornes", NOMS_NUAGES[n]);
+        VERIFIER(b[G_PLACE] == 77 && b[G_FENETRE_DE] == 12 && b[G_FENETRE_A] == 99 && b[G_MELANGE] == 40,
+                 "%s ne garde pas la place, la fenêtre et le second son", NOMS_NUAGES[n]);
+        memset(c, 0, sizeof(c));
+        grain_prereglage(n, c);
+        VERIFIER(c[G_LECTURE] == LECTURE_GRAINS && c[G_FENETRE_A] == 127, "%s, depuis un trait : pas de fenêtre", NOMS_NUAGES[n]);
+    }
+    memcpy(c, b, sizeof(c));
+    VERIFIER(!grain_prereglage(NB_NUAGES, b) && !grain_prereglage(-1, b) && !memcmp(b, c, sizeof(b)),
+             "un nuage inconnu change le bloc");
+    VERIFIER(grain_taille_dms(0) == 50 && grain_taille_dms(127) == 5000 && grain_densite_c(0) == 100
+                 && grain_densite_c(127) == 10000 && grain_hauteur_c(0) == 0 && grain_hauteur_c(1) == 3
+                 && grain_hauteur_c(127) == 1200 && grain_ecart_ms(0, 2000) == 0 && grain_ecart_ms(1, 2000) == 1
+                 && grain_ecart_ms(127, 2000) == 1000 && grain_a_la_fois(0) == 16 && grain_a_la_fois(3) == 200,
+             "les lois ne vont pas d'un bout à l'autre");
+}
+
+// À la vitesse du son, sans hasard, à sa racine : le nuage redonne le son.
+static void essai_transparent(void)
+{
+    titre("à la vitesse du son et sans hasard, le nuage redonne le son");
+    const int blocs = 2 * SECONDE / BLOC;
+    for (int cas = 0; cas < 6; cas++)
+    {
+        const int demi = cas & 1, canaux = 1 + (cas >> 1 & 1), n = blocs * BLOC;
+        const uint32_t trames = (uint32_t)(n >> demi) + 200;
+        int16_t *ech = faire(phrase, trames, canaux);
+        grain_entree_t e = entree_de(ech, trames, 0, canaux, demi ? SAMPLE_FREQ_DEMI : SAMPLE_FREQ_PLEINE);
+        uint8_t b[GRAIN_OCTETS];
+        un_nuage(b, cas >= 4 ? 60 : -1, cas >= 4 ? 127 : -1);
+        b[G_FORME] = cas >= 4 ? GRAIN_TRIANGLE : GRAIN_CLOCHE;
+        grain_partir(&nuage, 1);
+        tirer_blocs(b, &e, blocs, ga, da);
+        // Tranche par tranche de 20 ms, dès la première : le niveau, et ce qui
+        // reste une fois le son ôté (à 32 kHz, où il doit sortir trame pour trame).
+        double pire = 0, reste = 0, tout = 0;
+        for (int t = 0; t + 640 <= n; t += 640)
+        {
+            static float vrai[640];
+            for (int i = 0; i < 640; i++)
+                vrai[i] = ech[(uint32_t)((t + i) >> demi) * (uint32_t)canaux];
+            double ecart = fabs(db(efficace(ga + t, 640), efficace(vrai, 640)));
+            if (ecart > pire)
+                pire = ecart;
+            for (int i = 0; i < 640; i++)
+            {
+                double r = ga[t + i] - vrai[i];
+                reste += r * r;
+                tout += (double)vrai[i] * vrai[i];
+            }
+        }
+        VOIR("  cas %d : au pire %.2f dB ; le reste à %.1f dB\n", cas, pire, 10 * log10(reste / tout));
+        VERIFIER(pire < 1, "cas %d : le niveau s'écarte de %.2f dB", cas, pire);
+        VERIFIER(demi || 10 * log10(reste / tout) < (cas == 4 ? -35 : -45), "cas %d : ce n'est pas le même son, reste %.1f dB", cas,
+                 10 * log10(reste / tout));
+        VERIFIER(canaux == 2 || !memcmp(ga, da, (size_t)n * sizeof(float)), "un son mono, sans hasard : deux côtés différents");
+        free(ech);
+    }
+
+    // À rebours, tous les grains retournés : le son à l'envers, au même niveau.
+    const uint32_t trames = SECONDE;
+    int16_t *ech = faire(phrase, trames, 1);
+    grain_entree_t e = entree_de(ech, trames, 0, 1, SAMPLE_FREQ_PLEINE);
+    uint8_t b[GRAIN_OCTETS];
+    grain_defaut(b);
+    b[G_VITESSE] = 50;
+    b[G_ENVERS] = 100;
+    grain_partir(&nuage, 1);
+    tirer_blocs(b, &e, 500, ga, da);
+    double reste = 0, tout = 0;
+    for (int i = 0; i < 500 * BLOC; i++)
+    {
+        double v = ech[trames - 1 - (uint32_t)i], r = ga[i] - v;
+        reste += r * r;
+        tout += v * v;
+    }
+    VOIR("  à l'envers : le reste à %.1f dB\n", 10 * log10(reste / tout));
+    VERIFIER(10 * log10(reste / tout) < -45, "à −100 %%, grains retournés : le son à l'envers, reste %.1f dB",
+             10 * log10(reste / tout));
+
+    // Un son en boucle se redonne sans fin, la couture comprise.
+    onde_freq = FREQ * 100 / 8192;          // cent tours par boucle
+    free(ech);
+    ech = faire(sinus, 1000 + 8192, 1);
+    e = entree_de(ech, 1000, 8192, 1, SAMPLE_FREQ_PLEINE);
+    grain_defaut(b);
+    grain_partir(&nuage, 1);
+    tirer_blocs(b, &e, 3 * SECONDE / BLOC, ga, da);
+    double amplitude, r = ajuster(ga, 3 * SECONDE, onde_freq, &amplitude);
+    VOIR("  en boucle : %.1f dB, reste %.1f dB\n", db(amplitude, onde_niveau), db(r, amplitude));
+    VERIFIER(fabs(db(amplitude, onde_niveau)) < 0.1 && db(r, amplitude) < -45, "trois secondes d'une boucle : %.2f dB, reste %.1f dB",
+             db(amplitude, onde_niveau), db(r, amplitude));
+    free(ech);
+}
+
+// Gelé, étiré : un sinus reste ce sinus.
+static void essai_gel(void)
+{
+    titre("gelé, ralenti ou transposé, un sinus reste un sinus, à sa fréquence");
+    static const double FREQS[] = { 55, 110, 440, 997.3, 3011, 5000 };
+    static const int TAILLES[][2] = { { 83, 89 }, { 102, 95 }, { 60, 118 }, { 127, 80 } };
+    double pire = -200, niveau = 0;
+    for (int f = 0; f < 6; f++)
+        for (int t = 0; t < 4; t++)
+            for (int m = 0; m < 4; m++)
+            {
+                onde_freq = FREQS[f];
+                int16_t *ech = faire(sinus, 2 * SECONDE, 1);
+                grain_entree_t e = entree_de(ech, 2 * SECONDE, 0, 1, SAMPLE_FREQ_PLEINE);
+                uint8_t b[GRAIN_OCTETS];
+                un_nuage(b, TAILLES[t][0], TAILLES[t][1]);
+                b[G_PLACE] = 100;
+                double freq = onde_freq;
+                if (m == 0)
+                    b[G_GEL] = 1;
+                else if (m == 1)
+                {
+                    b[G_VITESSE] = 125;             // deux fois plus lent
+                    b[G_PLACE] = 10;
+                }
+                else if (m == 2)
+                    b[G_VITESSE] = 60;              // à rebours
+                else
+                {
+                    b[G_GEL] = 1;                   // une quinte plus haut
+                    e.pas[0] = pow(2, 7 / 12.0);
+                    freq *= e.pas[0];
+                }
+                grain_partir(&nuage, 7);
+                tirer_blocs(b, &e, SECONDE / BLOC, ga, da);
+                double a, r = ajuster(ga, SECONDE, freq, &a), d = db(r, a), n = fabs(db(a, onde_niveau));
+                if (d > pire)
+                    pire = d;
+                if (n > niveau)
+                    niveau = n;
+                VERIFIER(d < -30, "%.0f Hz, taille %d, cas %d : le reste n'est qu'à %.1f dB du sinus", freq, TAILLES[t][0], m, d);
+                VERIFIER(n < 0.3, "%.0f Hz, taille %d, cas %d : le niveau à %.2f dB", freq, TAILLES[t][0], m, db(a, onde_niveau));
+                free(ech);
+            }
+    printf("  96 nuages : le reste à %.1f dB au pire, le niveau à %.2f dB près\n", pire, niveau);
+}
+
+// La tête : sur une rampe, le niveau dit où elle est.
+static double rampe_l;
+static double rampe(double k, int canal)
+{
+    (void)canal;
+    return 2000 + 28000 * k / rampe_l;
+}
+
+static void essai_tete(void)
+{
+    titre("la tête avance à sa vitesse, gèle, reprend au bout de la fenêtre");
+    const uint32_t trames = 4 * SECONDE;
+    rampe_l = trames;
+    int16_t *ech = faire(rampe, trames, 1);
+    static const struct { int vitesse, place; } CAS[] = { { 150, 0 }, { 125, 0 }, { 200, 30 }, { 100, 60 }, { 50, 90 }, { 0, 120 } };
+    for (int c = 0; c < 6; c++)
+    {
+        grain_entree_t e = entree_de(ech, trames, 0, 1, SAMPLE_FREQ_PLEINE);
+        uint8_t b[GRAIN_OCTETS];
+        grain_defaut(b);
+        b[G_VITESSE] = (uint8_t)CAS[c].vitesse;
+        b[G_PLACE] = (uint8_t)CAS[c].place;
+        grain_partir(&nuage, 3);
+        tirer_blocs(b, &e, SECONDE / BLOC, ga, da);
+        double pire = 0;
+        for (int t = 4000; t < SECONDE - 1100; t += 1000)
+        {
+            double m = 0;
+            for (int i = 0; i < 1024; i++)
+                m += ga[t + i] / 1024;
+            double la = (m - 2000) / 28000 * trames, vrai = CAS[c].place / 127.0 * trames + (CAS[c].vitesse - 100) / 50.0 * (t + 512);
+            // (un grain en retard d'une crête de l'autre : 5 % de niveau, donc de place, ici)
+            double ecart = fabs(la - vrai) / FREQ * 1000;
+            if (ecart > pire)
+                pire = ecart;
+        }
+        VOIR("  vitesse %d : %.0f ms au pire\n", CAS[c].vitesse, pire);
+        VERIFIER(pire < 25 + 0.055 * (2000 + CAS[c].place / 127.0 * trames) / FREQ * 1000 + 40,
+                 "vitesse %d : la tête à %.0f ms de sa place", CAS[c].vitesse, pire);
+    }
+    // Le gel, en route : elle s'arrête où elle est, et repart de là.
+    grain_entree_t e = entree_de(ech, trames, 0, 1, SAMPLE_FREQ_PLEINE);
+    uint8_t b[GRAIN_OCTETS];
+    grain_defaut(b);
+    grain_partir(&nuage, 3);
+    tirer_blocs(b, &e, 500, ga, da);
+    b[G_GEL] = 1;
+    tirer_blocs(b, &e, 1, ga, da);
+    float la = nuage.tete.vue[0];
+    e.place = 0.3;                      // gelée, plus rien ne la pousse
+    tirer_blocs(b, &e, 500, ga, da);
+    VERIFIER(fabsf(la - 500.0f * BLOC / trames) < 1e-4f && nuage.tete.vue[0] == la, "gelée, la tête va de %f à %f", la,
+             nuage.tete.vue[0]);
+    e.place = 0;
+    b[G_GEL] = 0;
+    tirer_blocs(b, &e, 101, ga, da);
+    VERIFIER(fabsf(nuage.tete.vue[0] - la - 100.0f * BLOC / trames) < 1e-4f, "dégelée, elle repart de %f à %f", la,
+             nuage.tete.vue[0]);
+    // La fenêtre : la tête y tourne, et n'en sort jamais.
+    b[G_FENETRE_DE] = 30;
+    b[G_FENETRE_A] = 40;
+    for (int v = 0; v <= 200; v += 25)
+    {
+        b[G_VITESSE] = (uint8_t)v;
+        grain_partir(&nuage, 3);
+        float mini = 2, maxi = -1;
+        for (int k = 0; k < 2000; k++)
+        {
+            tirer_blocs(b, &e, 1, ga, da);
+            mini = nuage.tete.vue[0] < mini ? nuage.tete.vue[0] : mini;
+            maxi = nuage.tete.vue[0] > maxi ? nuage.tete.vue[0] : maxi;
+        }
+        VERIFIER(mini >= 0 && maxi <= 1 && (v == 100 ? maxi == 0 : maxi - mini > 0.95f), "vitesse %d : la tête de %f à %f", v,
+                 mini, maxi);
+    }
+    free(ech);
+}
+
+// Sur un son continu, sans recouvrement : l'enveloppe des grains à nu.
+static void essai_cadence(void)
+{
+    titre("la densité et la taille se retrouvent dans l'enveloppe");
+    int16_t *ech = faire(continu, SECONDE, 1);
+    grain_entree_t e = entree_de(ech, SECONDE, 0, 1, SAMPLE_FREQ_PLEINE);
+    static const int CAS[][2] = { { 0, 127 }, { 0, 0 }, { 30, 64 }, { 60, 64 }, { 83, 30 }, { 40, 100 }, { 127, 0 } };
+    for (int c = 0; c < 7; c++)
+        for (int forme = 0; forme < NB_FORMES_GRAIN; forme++)
+        {
+            uint8_t b[GRAIN_OCTETS];
+            un_nuage(b, CAS[c][0], CAS[c][1]);
+            b[G_GEL] = 1;
+            b[G_FORME] = (uint8_t)forme;
+            grain_partir(&nuage, 1);
+            const int n = 6 * SECONDE;
+            tirer_blocs(b, &e, n / BLOC, ga, da);
+            // Les grains : ce qui dépasse zéro, d'un seul tenant.
+            // (le dernier est peut-être coupé : il ne compte que pour son départ)
+            int nb = 0, premier = -1, dernier = 0, large = 0, complets = 0, crete_a = 0;
+            float crete = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (ga[i] > 0.01f && (i == 0 || ga[i - 1] <= 0.01f))
+                {
+                    if (premier < 0)
+                        premier = i;
+                    dernier = i;
+                    nb++;
+                    complets = large;
+                }
+                large += ga[i] > 0.01f;
+                if (nb == 1 && ga[i] > crete)
+                {
+                    crete = ga[i];
+                    crete_a = i - premier;
+                }
+            }
+            double taille = grain_taille_dms(CAS[c][0]) / 10.0, densite = grain_densite_c(CAS[c][1]) / 100.0;
+            double lue = nb > 1 ? (nb - 1) * FREQ / (dernier - premier) : 0, ms = complets / (double)(nb - 1) / FREQ * 1000;
+            VERIFIER(nb > 1 && fabs(lue / densite - 1) < 0.01, "taille %d, densité %d : %.2f par seconde, pas %.2f", CAS[c][0],
+                     CAS[c][1], lue, densite);
+            VERIFIER(fabs(ms / taille - 1) < 0.08, "forme %d, taille %d : %.1f ms, pas %.1f", forme, CAS[c][0], ms, taille);
+            double ou = crete_a / (taille * FREQ / 1000);
+            VERIFIER(forme < GRAIN_PERCUSSIVE ? fabs(ou - 0.5) < 0.02 : forme == GRAIN_PERCUSSIVE ? ou < 0.22 : ou > 0.78,
+                     "forme %d, taille %d : le plus fort à %.2f du grain", forme, CAS[c][0], ou);
+            VERIFIER(crete > onde_niveau * 0.7 && crete < onde_niveau * 1.01, "forme %d : la crête à %.0f", forme, crete);
+        }
+    // Le niveau ne dépend ni de la densité ni de l'épaisseur, une fois les grains
+    // recouverts ; et ceux qui sont permis à la fois ne se dépassent pas.
+    for (int epais = 0; epais < 4; epais++)
+        for (int densite = 95; densite <= 127; densite += 16)
+        {
+            uint8_t b[GRAIN_OCTETS];
+            un_nuage(b, 110, densite);
+            b[G_GEL] = 1;
+            b[G_EPAIS] = (uint8_t)epais;
+            grain_partir(&nuage, 1);
+            int plus = 0;
+            for (int k = 0; k < 1000; k++)
+            {
+                tirer_blocs(b, &e, 1, ga + k * BLOC, da + k * BLOC);
+                plus = nuage.nb > plus ? nuage.nb : plus;
+            }
+            double attendus = grain_densite_c(densite) / 100.0 * grain_couches(epais) * grain_taille_dms(110) / 10000.0;
+            if (attendus > grain_a_la_fois(epais))
+                attendus = grain_a_la_fois(epais);
+            VERIFIER(plus <= grain_a_la_fois(epais) + 1 && fabs(plus - attendus) <= 2, "épais %d, densité %d : %d grains, pas %.1f",
+                     epais, densite, plus, attendus);
+            VERIFIER(fabs(db(efficace(ga, 32000), onde_niveau)) < 0.6, "épais %d, densité %d : %.2f dB", epais, densite,
+                     db(efficace(ga, 32000), onde_niveau));
+        }
+    free(ech);
+
+    // Ni du son : une phrase, du bruit (des grains qui ne s'ajoutent pas en phase),
+    // dès ses premières millisecondes.
+    titre("le nuage garde le niveau du son, qu'il s'ajoute en phase ou non");
+    for (int o = 0; o < 2; o++)
+    {
+        ech = faire(o ? souffle : phrase, 2 * SECONDE, 1);
+        double vrai = 0;
+        for (int i = 0; i < 2 * SECONDE; i++)
+            vrai += (double)ech[i] * ech[i] / (2 * SECONDE);
+        for (int epais = 0; epais < 4; epais++)
+            for (int m = 0; m < 4; m++)
+            {
+                e = entree_de(ech, 2 * SECONDE, 0, 1, SAMPLE_FREQ_PLEINE);
+                uint8_t b[GRAIN_OCTETS];
+                un_nuage(b, 110, 105);
+                b[G_EPAIS] = (uint8_t)epais;
+                b[G_PLACE] = 40;
+                b[G_GEL] = m < 3;
+                b[G_D_PLACE] = m == 1 ? 20 : m == 2 ? 100 : 0;
+                b[G_VITESSE] = 130;
+                grain_partir(&nuage, 2);
+                tirer_blocs(b, &e, 2 * SECONDE / BLOC, ga, da);
+                double n = db(efficace(ga, 2 * SECONDE), sqrt(vrai)), debut = db(efficace(ga, 3000), sqrt(vrai));
+                VOIR("  %s, épais %d, cas %d : %.1f dB (au début %.1f)\n", o ? "bruit" : "phrase", epais, m, n, debut);
+                VERIFIER(fabs(n) < 2.5 && fabs(debut) < 5, "%s, épais %d, cas %d : le nuage à %.1f dB du son (au début %.1f)",
+                         o ? "bruit" : "phrase", epais, m, n, debut);
+            }
+        free(ech);
+    }
+}
+
+static void essai_hauteurs(void)
+{
+    titre("la dispersion de hauteur et les intervalles se lisent dans le spectre");
+    onde_freq = 1000;
+    int16_t *ech = faire(sinus, 2 * SECONDE, 1);
+    grain_entree_t e = entree_de(ech, 2 * SECONDE, 0, 1, SAMPLE_FREQ_PLEINE);
+    uint8_t b[GRAIN_OCTETS];
+    // De longs grains : une raie de ± 5 Hz chacun.
+    for (int v = 40; v <= 127; v += 29)
+    {
+        un_nuage(b, 127, 100);
+        b[G_GEL] = 1;
+        b[G_PLACE] = 60;
+        b[G_D_HAUTEUR] = (uint8_t)v;
+        grain_partir(&nuage, 5);
+        tirer_blocs(b, &e, 8 * SECONDE / BLOC, ga, da);
+        double c = grain_hauteur_c(v), dedans = 0, haut = 0, tout = 0;
+        for (int s = 0; s < 3; s++)
+        {
+            spectre(ga + 1000 + s * SPECTRE);
+            dedans += bande(cents(1000, -c) - 8, cents(1000, c) + 8);
+            haut += bande(cents(1000, c / 2), cents(1000, c) + 8);
+            tout += bande(20, 16000);
+        }
+        VOIR("  ± %.0f centièmes : dehors %.1f dB, le quart du haut %.0f %%\n", c, 10 * log10(1 - dedans / tout), 100 * haut / tout);
+        VERIFIER(1 - dedans / tout < 0.001, "± %.0f centièmes : %.2f %% au-dehors", c, 100 * (1 - dedans / tout));
+        VERIFIER(haut / tout > 0.1 && haut / tout < 0.42, "± %.0f centièmes : %.0f %% dans le quart du haut", c, 100 * haut / tout);
+    }
+    static const double RAPPORTS[NB_INTERVALLES][2] = { { 1, 1 }, { 2, 2 }, { 0.5, 0.5 }, { 1.4983, 1.4983 }, { 1.3348, 1.3348 }, { 0.5, 2 } };
+    for (int i = 1; i < NB_INTERVALLES; i++)
+        for (int part = 50; part <= 100; part += 50)
+        {
+            un_nuage(b, 110, 110);
+            b[G_GEL] = 1;
+            b[G_PLACE] = 60;
+            b[G_INTERVALLE] = (uint8_t)i;
+            b[G_INT_PART] = (uint8_t)part;
+            grain_partir(&nuage, 5);
+            tirer_blocs(b, &e, 3 * SECONDE / BLOC, ga, da);
+            spectre(ga);
+            double tout = bande(20, 16000), base = bande(960, 1040) / tout;
+            double la = bande(1000 * RAPPORTS[i][0] - 40, 1000 * RAPPORTS[i][0] + 40) / tout;
+            double lb = bande(1000 * RAPPORTS[i][1] - 40, 1000 * RAPPORTS[i][1] + 40) / tout;
+            VOIR("  intervalle %d, %d %% : %.2f à la note, %.2f et %.2f à l'intervalle\n", i, part, base, la, lb);
+            VERIFIER(part == 100 ? base < 0.01 : base > 0.2, "intervalle %d à %d %% : %.0f %% à la note", i, part, 100 * base);
+            VERIFIER(la > (i == INTERVALLE_DEUX ? 0.08 : 0.2) && lb > (i == INTERVALLE_DEUX ? 0.08 : 0.2),
+                     "intervalle %d à %d %% : %.0f %% et %.0f %% à sa place", i, part, 100 * la, 100 * lb);
+            VERIFIER(base + la + (i == INTERVALLE_DEUX ? lb : 0) > 0.97, "intervalle %d : le reste ailleurs", i);
+        }
+    free(ech);
+
+    // Lu finement, comme lire_fin : transposé de huit demi-tons, 12 kHz ne se
+    // replie pas ; un son à 16 kHz n'a pas d'image.
+    onde_freq = 12000;
+    ech = faire(sinus, 2 * SECONDE, 1);
+    e = entree_de(ech, 2 * SECONDE, 0, 1, SAMPLE_FREQ_PLEINE);
+    e.pas[0] = pow(2, 8 / 12.0);
+    un_nuage(b, 127, 100);
+    b[G_GEL] = 1;
+    grain_partir(&nuage, 1);
+    tirer_blocs(b, &e, 3 * SECONDE / BLOC, ga, da);
+    double repli = db(efficace(ga, 2 * SECONDE), onde_niveau / sqrt(2));
+    e = entree_de(ech, 2 * SECONDE, 0, 1, SAMPLE_FREQ_DEMI);    // les mêmes trames, lues à 16 kHz : 6 kHz
+    grain_partir(&nuage, 1);
+    tirer_blocs(b, &e, 3 * SECONDE / BLOC, ga, da);
+    spectre(ga);
+    double image = 10 * log10(bande(9000, 16300) / bande(5500, 6500));
+    printf("  le repliement à huit demi-tons : %.1f dB ; les images d'un son à 16 kHz : %.1f dB\n", repli, image);
+    VERIFIER(repli < -60 && image < -60, "le repliement à %.1f dB, les images à %.1f dB", repli, image);
+    free(ech);
+}
+
+static void essai_cotes(void)
+{
+    titre("le pano et le niveau au hasard, le second sample, les poussées");
+    int16_t *ech = faire(continu, SECONDE, 1);
+    grain_entree_t e = entree_de(ech, SECONDE, 0, 1, SAMPLE_FREQ_PLEINE);
+    uint8_t b[GRAIN_OCTETS];
+    un_nuage(b, 40, 40);                // des grains séparés
+    b[G_GEL] = 1;
+    b[G_D_PAN] = 127;
+    grain_partir(&nuage, 9);
+    tirer_blocs(b, &e, 7 * SECONDE / BLOC, ga, da);
+    double gauche = 0;
+    int nb = 0, bords = 0;
+    for (int i = 1; i < 7 * SECONDE - 1; i++)
+    {
+        double p = (double)ga[i] * ga[i] + (double)da[i] * da[i], avant = (double)ga[i - 1] * ga[i - 1] + (double)da[i - 1] * da[i - 1],
+               apres = (double)ga[i + 1] * ga[i + 1] + (double)da[i + 1] * da[i + 1];
+        if (p > 1e6 && p >= avant && p > apres)
+        {
+            nb++;
+            double part = ga[i] * (double)ga[i] / p;
+            gauche += part;
+            bords += part < 0.1 || part > 0.9;
+            VERIFIER(fabs(p / (2 * onde_niveau * onde_niveau) - 1) < 0.02, "un grain de puissance %.2f", p / (2 * onde_niveau * onde_niveau));
+        }
+    }
+    VERIFIER(nb > 15 && fabs(gauche / nb - 0.5) < 0.2 && bords > nb / 8, "le pano : %d grains, %.2f à gauche, %d sur les bords", nb,
+             gauche / nb, bords);
+    b[G_D_PAN] = 0;
+    b[G_D_NIVEAU] = 127;
+    grain_partir(&nuage, 9);
+    tirer_blocs(b, &e, 7 * SECONDE / BLOC, ga, da);
+    double fort = 0, faible = 1e9;
+    for (int i = 1; i < 7 * SECONDE - 1; i++)
+        if (ga[i] > 1 && ga[i] >= ga[i - 1] && ga[i] > ga[i + 1])
+        {
+            fort = ga[i] > fort ? ga[i] : fort;
+            faible = ga[i] < faible ? ga[i] : faible;
+        }
+    VERIFIER(fort > 0.8 * onde_niveau && fort <= onde_niveau && faible < 0.3 * onde_niveau, "le niveau : de %.0f à %.0f", faible, fort);
+    free(ech);
+
+    // Deux sons : la part de chacun au spectre.
+    onde_freq = 500;
+    ech = faire(sinus, SECONDE, 1);
+    onde_freq = 2000;
+    int16_t *autre = faire(sinus, 3000, 2);
+    grain_entree_t f = entree_de(autre, 3000, 0, 2, SAMPLE_FREQ_PLEINE);
+    e = entree_de(ech, SECONDE, 0, 1, SAMPLE_FREQ_PLEINE);
+    e.source[1] = f.source[0];
+    static const int PARTS[] = { 0, 32, 64, 96, 127 };
+    for (int k = 0; k < 5; k++)
+    {
+        un_nuage(b, 83, 110);
+        b[G_MELANGE] = (uint8_t)PARTS[k];
+        grain_partir(&nuage, 11);
+        tirer_blocs(b, &e, 3 * SECONDE / BLOC, ga, da);
+        spectre(ga);
+        double p = bande(1900, 2100) / (bande(400, 600) + bande(1900, 2100)), vrai = PARTS[k] / 127.0;
+        VOIR("  second son à %d : %.2f\n", PARTS[k], p);
+        VERIFIER(k == 0 ? p < 1e-4 : k == 4 ? p > 0.9999 : fabs(p - vrai) < 0.25, "le second son à %d : %.2f de la puissance", PARTS[k], p);
+    }
+    free(ech);
+    free(autre);
+
+    // Les poussées : la place d'une demi-fenêtre, la taille de deux octaves.
+    rampe_l = SECONDE;
+    ech = faire(rampe, SECONDE, 1);
+    e = entree_de(ech, SECONDE, 0, 1, SAMPLE_FREQ_PLEINE);
+    un_nuage(b, 60, 110);
+    b[G_VITESSE] = 100;
+    e.place = 0.5;
+    e.taille = -2;
+    grain_partir(&nuage, 1);
+    tirer_blocs(b, &e, 100, ga, da);
+    VERIFIER(fabs(nuage.tete.vue[0] - 0.5) < 1e-6, "poussée d'une demi-fenêtre, la tête est à %f", nuage.tete.vue[0]);
+    VERIFIER(abs(nuage.grains[0].duree * 4 - (int)(grain_taille_dms(60) * FREQ / 10000)) < 8, "poussée de deux octaves, un grain dure %d trames",
+             nuage.grains[0].duree);
+    e.place_tenue = true;
+    b[G_PLACE] = 127;
+    tirer_blocs(b, &e, 1, ga, da);
+    VERIFIER(nuage.tete.vue[0] == 1, "sous le doigt, la tête est à %f", nuage.tete.vue[0]);
+    free(ech);
+}
+
+// Le tempo : les grains tombent sur les divisions, à la trame.
+static void essai_tempo(void)
+{
+    titre("calés sur le tempo, les grains tombent sur leur division, swing compris");
+    int16_t *ech = faire(continu, SECONDE, 1);
+    grain_entree_t e = entree_de(ech, SECONDE, 0, 1, SAMPLE_FREQ_PLEINE);
+    static const double PAS[NB_TEMPOS] = { 0, 4, 2, 4 / 3.0, 1, 2 / 3.0, 0.5 };
+    for (int d = TEMPO_NOIRE; d < NB_TEMPOS; d++)
+    {
+        uint8_t b[GRAIN_OCTETS];
+        un_nuage(b, 40, 0);
+        b[G_GEL] = 1;
+        b[G_TEMPO] = (uint8_t)d;
+        grain_temps_t t = { 17.0, 3000 };       // un pas commence avec le nuage
+        e.temps = &t;
+        grain_partir(&nuage, 1);
+        int nb = 0, faux = 0;
+        double pire = 0;
+        for (int k = 0; k < 3000; k++, t.pas += BLOC / t.trames)
+        {
+            grain_naissance_t nais[GRAIN_NAISSANCES];
+            int n = grain_tete_bloc(&nuage.tete, b, &e, nais);
+            for (int i = 0; i < n; i++)
+            {
+                if (nb++)
+                {
+                    double la = (t.pas + nais[i].trame / t.trames) / PAS[d], ecart = fabs(la - rint(la)) * PAS[d] * t.trames;
+                    pire = ecart > pire ? ecart : pire;
+                    faux += ecart > 1.01;
+                }
+                else
+                {
+                    faux += k || nais[i].trame;
+                }
+            }
+        }
+        double attendues = 3000 * BLOC / t.trames / PAS[d];
+        VERIFIER(!faux && fabs(nb - attendues) <= 1.5, "division %d : %d grains (%.1f attendus), %d à côté, %.1f trames au pire", d, nb,
+                 attendues, faux, pire);
+    }
+    e.temps = NULL;
+    free(ech);
+
+    // Par le synthé : un swing (un pas long, un pas court), le séquenceur dit
+    // chaque pas à sa trame.
+    synthe_init();
+    synthe_grain_graine(1);
+    double vrai = 0;
+    int pires = 0;
+    for (int pas = 0, trame = 0; pas < 64; pas++)
+    {
+        const int dure = pas & 1 ? 3000 : 5000, bloc = trame / BLOC;
+        synthe_grain_tempo(dure);
+        synthe_grain_pas(pas & 15, trame % BLOC);
+        int16_t s[2 * BLOC];
+        for (int k = bloc; k < (trame + dure) / BLOC; k++)
+        {
+            synthe_bloc(s);
+            vrai = pas + (k * BLOC - trame) / (double)dure;
+            double ecart = fabs(remainder(S.grain_temps.pas - vrai, 4)) * dure;
+            pires = ecart > pires ? (int)ecart : pires;
+        }
+        trame += dure;
+    }
+    VERIFIER(pires <= 1, "sous un swing, le temps du projet s'écarte de %d trames", pires);
+}
+
+// La mémoire de ce qui passe.
+static void essai_anneau(void)
+{
+    titre("un anneau qu'on remplit : transparent, tenu quand il gèle, jamais en avance");
+    enum { ANNEAU = 24000 };
+    grain_anneau_t a;
+    int16_t *memoire = malloc(ANNEAU * 2 * sizeof(int16_t));
+    grain_anneau_vider(&a, memoire, ANNEAU, 2);
+    uint8_t b[GRAIN_OCTETS];
+    grain_defaut(b);
+    b[G_PLACE] = 127;
+    int16_t *ech = faire(phrase, 3 * SECONDE, 2);
+    grain_partir(&nuage, 1);
+    for (int k = 0; k < 2 * SECONDE / BLOC; k++)
+        grain_effet(&nuage, &a, b, ech + k * BLOC * 2, ga + k * BLOC, da + k * BLOC);
+    // Le même son, à un retard près : celui qui laisse le moins de reste.
+    double mieux = 1e30;
+    int retard = 0;
+    for (int r = 0; r < 200; r++)
+    {
+        double reste = 0;
+        for (int i = SECONDE; i < SECONDE + 8000; i++)
+        {
+            double v = ga[i] - ech[(i - r) * 2];
+            reste += v * v;
+        }
+        if (reste < mieux)
+        {
+            mieux = reste;
+            retard = r;
+        }
+    }
+    double tout = 0;
+    for (int i = SECONDE; i < SECONDE + 8000; i++)
+        tout += (double)ech[(i - retard) * 2] * ech[(i - retard) * 2];
+    printf("  au présent : %.1f ms de retard, le reste à %.1f dB\n", retard / FREQ * 1000, 10 * log10(mieux / tout));
+    VERIFIER(retard <= 64 && 10 * log10(mieux / tout) < -26, "au présent : %d trames de retard, reste %.1f dB", retard,
+             10 * log10(mieux / tout));
+    free(ech);
+
+    // Gelé : ce qui sonnait tient, cinq secondes, sans que rien n'y entre plus.
+    onde_freq = 330;
+    ech = faire(sinus, SECONDE, 2);
+    grain_anneau_vider(&a, memoire, ANNEAU, 2);
+    grain_partir(&nuage, 1);
+    for (int k = 0; k < SECONDE / BLOC; k++)
+        grain_effet(&nuage, &a, b, ech + k * BLOC * 2, ga, da);
+    b[G_GEL] = 1;
+    static const int16_t rien[BLOC * 2];
+    for (int k = 0; k < 5 * SECONDE / BLOC; k++)
+        grain_effet(&nuage, &a, b, rien, ga + k * BLOC, da + k * BLOC);
+    double amplitude, r = ajuster(ga + 4 * SECONDE, SECONDE, 330, &amplitude);
+    VERIFIER(fabs(db(amplitude, onde_niveau)) < 1 && db(r, amplitude) < -25, "gelé, le son est à %.1f dB cinq secondes après, reste %.1f dB",
+             db(amplitude, onde_niveau), db(r, amplitude));
+    free(ech);
+
+    // Le présent ne se dépasse pas : au-delà de ce qui est écrit, l'anneau garde
+    // un tour d'avant, ici des crêtes qu'on ne doit jamais entendre.
+    ech = faire(continu, 1, 1);
+    for (int g = 0; g < 400; g++)
+    {
+        const int canaux = 1 + (int)au_hasard(2), trames = 3000 + (int)au_hasard(ANNEAU - 3000);
+        grain_anneau_vider(&a, memoire, (uint32_t)trames, canaux);
+        for (int i = 0; i < trames * canaux; i++)
+            memoire[i] = 30000;
+        grain_defaut(b);
+        for (int i = G_TAILLE; i < NB_G; i++)
+            if (au_hasard(2))
+                b[i] = (uint8_t)au_hasard((uint32_t)grain_borne(i) + 1);
+        b[G_FENETRE_DE] = 0;
+        b[G_FENETRE_A] = 127;
+        b[G_PLACE] = 127;
+        b[G_VITESSE] = 150;
+        b[G_D_PLACE] = 0;
+        b[G_GEL] = 0;
+        b[G_TAILLE] = (uint8_t)au_hasard(80);
+        a.ecrites = trames;         // tout l'anneau est plein de crêtes ; ce qui entre maintenant est nul
+        grain_partir(&nuage, (uint32_t)g);
+        float pire = 0;
+        for (int k = 0; k < trames / BLOC - 4; k++)
+        {
+            grain_effet(&nuage, &a, b, rien, ga, da);
+            // Les grains nés depuis assez longtemps ne lisent plus que du silence.
+            if (k * BLOC > trames * 3 / 4)
+                for (int i = 0; i < BLOC; i++)
+                    pire = fabsf(ga[i]) > pire ? fabsf(ga[i]) : pire;
+        }
+        const double t = grain_taille_dms(b[G_TAILLE]) * FREQ / 10000;
+        if (5 * t < trames * 3 / 4)
+            VERIFIER(pire < 1, "graine %d : %.0f au présent, taille %.0f sur %d trames", g, pire, t, trames);
+    }
+    free(ech);
+    free(memoire);
+}
+
+// Rien ne se lit hors du sample, ni hors de la fenêtre ; rien ne s'emballe.
+static void essai_bornes(int graines)
+{
+    titre("au hasard : rien hors du sample ni de la fenêtre, le même hasard deux fois");
+    long grains = 0;
+    static float g2[64 * BLOC], d2[64 * BLOC];
+    for (int g = 0; g < graines; g++)
+    {
+        int canaux[2], frequences[2];
+        uint32_t trames[2], boucles[2];
+        int16_t *ech[2] = { NULL, NULL };
+        grain_entree_t e, f;
+        uint8_t b[GRAIN_OCTETS];
+        const bool deux = au_hasard(3) == 0, poison = !deux && au_hasard(2);
+        for (int s = 0; s < 1 + deux; s++)
+        {
+            canaux[s] = 1 + (int)au_hasard(2);
+            frequences[s] = au_hasard(2) ? SAMPLE_FREQ_PLEINE : SAMPLE_FREQ_DEMI;
+            static const uint32_t LONGS[] = { 1, 5, 100, 3000, 40000 };
+            trames[s] = 1 + au_hasard(LONGS[au_hasard(5)]);
+            boucles[s] = au_hasard(2) ? au_hasard(trames[s] + 1) : 0;
+            ech[s] = malloc(trames[s] * (uint32_t)canaux[s] * sizeof(int16_t));
+            for (uint32_t i = 0; i < trames[s] * (uint32_t)canaux[s]; i++)
+                ech[s][i] = (int16_t)(au_hasard(20000) - 10000);
+        }
+        e = entree_de(ech[0], trames[0] - boucles[0], boucles[0], canaux[0], frequences[0]);
+        if (deux)
+        {
+            f = entree_de(ech[1], trames[1] - boucles[1], boucles[1], canaux[1], frequences[1]);
+            e.source[1] = f.source[0];
+        }
+        grain_defaut(b);
+        for (int i = G_TAILLE; i < NB_G; i++)
+            if (au_hasard(2))
+                b[i] = (uint8_t)au_hasard((uint32_t)grain_borne(i) + 1);
+        if (poison)
+        {
+            // Hors de la fenêtre, des crêtes ; dedans, du silence : il doit sortir.
+            int de = b[G_FENETRE_DE] < b[G_FENETRE_A] ? b[G_FENETRE_DE] : b[G_FENETRE_A], a = b[G_FENETRE_DE] ^ b[G_FENETRE_A] ^ de;
+            uint32_t p = (uint32_t)((uint64_t)trames[0] * (uint32_t)de / 127), q = (uint32_t)((uint64_t)trames[0] * (uint32_t)a / 127);
+            if (q - p < 48)             // une fenêtre fermée s'ouvre un peu
+            {
+                q = p + 48 < trames[0] ? p + 48 : trames[0];
+                p = q > 48 ? q - 48 : 0;
+            }
+            for (uint32_t i = 0; i < trames[0]; i++)
+                for (int k = 0; k < canaux[0]; k++)
+                    ech[0][i * (uint32_t)canaux[0] + (uint32_t)k] = i >= p && i < q ? 0 : 30000;
+        }
+        static const double HAUTEURS[] = { 1, 1, 1.0594631, 0.5, 2, 0.01, 7.99, 8.01, 40, 1625 };
+        e.pas[0] = HAUTEURS[au_hasard(10)] * e.source[0].vitesse;
+        e.pas[1] = HAUTEURS[au_hasard(10)];
+        grain_temps_t temps = { au_hasard(1000) / 7.0, 1 + au_hasard(9000) };
+        if (au_hasard(2))
+            e.temps = &temps;
+        e.max = au_hasard(3) ? 0 : 1 + (int)au_hasard(200);
+        const int blocs = 24 + (int)au_hasard(40);
+        const uint32_t graine = au_hasard(1u << 20), reprise = graine_essai;
+        for (int fois = 0; fois < 2; fois++)
+        {
+            graine_essai = reprise;
+            double pas = temps.pas;
+            uint8_t c[GRAIN_OCTETS];
+            memcpy(c, b, sizeof(c));
+            grain_partir(&nuage, graine);
+            for (int k = 0; k < blocs; k++)
+            {
+                e.place = au_hasard(4) ? 0 : au_hasard(1000) / 500.0 - 1;
+                e.taille = au_hasard(4) ? 0 : au_hasard(1000) / 250.0 - 2;
+                e.place_tenue = au_hasard(10) == 0;
+                if (au_hasard(12) == 0 && !poison)
+                {
+                    int i = 1 + (int)au_hasard(NB_G - 1);
+                    c[i] = (uint8_t)au_hasard((uint32_t)grain_borne(i) + 1);
+                }
+                grain_bloc(&nuage, c, &e, fois ? g2 + k * BLOC : ga + k * BLOC, fois ? d2 + k * BLOC : da + k * BLOC);
+                temps.pas += BLOC / temps.trames;
+                VERIFIER(nuage.nb <= GRAINS_MAX, "graine %d : %d grains", g, nuage.nb);
+                grains += nuage.nb;
+            }
+            temps.pas = pas;
+        }
+        double fort = 0;
+        for (int i = 0; i < blocs * BLOC; i++)
+        {
+            double a = fabs((double)ga[i]) + fabs((double)da[i]);
+            fort = a > fort || a != a ? a : fort;
+        }
+        VERIFIER(!memcmp(ga, g2, (size_t)blocs * BLOC * sizeof(float)) && !memcmp(da, d2, (size_t)blocs * BLOC * sizeof(float)),
+                 "graine %d : deux fois le même nuage, deux sons", g);
+        VERIFIER(poison ? fort == 0 : fort < 400000, "graine %d : %g en sortie%s", g, fort, poison ? ", d'une fenêtre muette" : "");
+        free(ech[0]);
+        free(ech[1]);
+    }
+    printf("  %d graines, %ld grains lus\n", graines, grains);
+}
+
+// Le synthé
+
+static patch_t patch_neutre(void)
+{
+    patch_t p;
+    memset(&p, 0, sizeof(p));
+    p.p[P_FORME1] = p.p[P_FORME2] = FORME_SINUS;
+    p.p[P_DEMITONS] = 24;
+    p.p[P_DESACCORD] = 50;
+    p.p[P_COUPURE] = 127;
+    p.p[P_ENV_FILTRE] = 64;
+    p.p[P_FS] = 127;
+    p.p[P_AS] = 127;
+    p.p[P_VOLUME] = 100;
+    p.p[P_PAN] = 64;
+    p.p[P_ENV_MOD] = 64;
+    p.p[P_ECART] = 40;
+    p.p[P_STEREO] = 127;
+    return p;
+}
+
+static sample_t zone_unique(const int16_t *ech, uint32_t tete, uint32_t boucle, int canaux)
+{
+    sample_t s;
+    memset(&s, 0, sizeof(s));
+    s.frequence = SAMPLE_FREQ_PLEINE;
+    s.canaux = (uint8_t)canaux;
+    s.nb_zones = 1;
+    s.zones[0] = (sample_zone_t){ ech, tete, boucle, 60, 0, 127 };
+    return s;
+}
+
+static void preparer(const patch_t *p)
+{
+    synthe_init();
+    synthe_processeur(PROC_MAX);
+    synthe_echo(FREQ_ECH / 4, 0, 0);
+    synthe_volume(127);
+    for (int t = 0; t < NB_PISTES; t++)
+        synthe_patch(t, p);
+}
+
+static void jouer(int blocs, float *g, float *d)
+{
+    int16_t s[2 * BLOC];
+    for (int b = 0; b < blocs; b++)
+    {
+        synthe_bloc(s);
+        for (int i = 0; i < BLOC; i++)
+        {
+            if (g)
+                *g++ = s[2 * i];
+            if (d)
+                *d++ = s[2 * i + 1];
+        }
+    }
+}
+
+static double saut_max(const float *x, int n)
+{
+    double pire = 0;
+    for (int i = 1; i < n; i++)
+        pire = fabs((double)x[i] - x[i - 1]) > pire ? fabs((double)x[i] - x[i - 1]) : pire;
+    return pire;
+}
+
+static void essai_synthe(void)
+{
+    titre("dans le synthé : une piste par grains contre la même d'un trait");
+    int16_t *ech = faire(phrase, 2 * SECONDE, 1);
+    sample_t s = zone_unique(ech, 2 * SECONDE, 0, 1);
+    uint8_t b[GRAIN_OCTETS];
+    grain_defaut(b);
+    // Avec tout ce qui suit la source : le même son, à moins de 1 dB.
+    for (int cas = 0; cas < 3; cas++)
+    {
+        patch_t p = patch_neutre();
+        if (cas == 1)
+        {
+            p.p[P_COUPURE] = 70;
+            p.p[P_RESO] = 60;
+            p.p[P_LFO_FILTRE] = 40;
+            p.p[P_LFO_VITESSE] = 80;
+            p.p[P_AD] = 90;
+            p.p[P_AS] = 60;
+            p.p[P_SUB] = 30;
+        }
+        if (cas == 2)
+        {
+            p.p[P_ECHO] = 80;
+            p.p[P_TREMOLO] = 50;
+            p.p[P_SATURATION] = 30;
+            p.p[P_PAN] = 40;
+        }
+        static float g1[SECONDE], d1[SECONDE];
+        for (int m = 0; m < 2; m++)
+        {
+            preparer(&p);
+            if (cas == 2)
+                synthe_echo(FREQ_ECH / 4, 60, 80);
+            synthe_sample(0, &s);
+            if (m)
+                synthe_grain(0, b);
+            synthe_note_on(0, 60, 110);
+            jouer(SECONDE / BLOC, m ? ga : g1, m ? da : d1);
+        }
+        double pire = 0;
+        for (int t = 0; t + 640 <= SECONDE; t += 640)
+        {
+            double e = fabs(db(efficace(ga + t, 640), efficace(g1 + t, 640))), f = fabs(db(efficace(da + t, 640), efficace(d1 + t, 640)));
+            pire = e > pire ? e : pire;
+            pire = f > pire ? f : pire;
+        }
+        VOIR("  cas %d : %.2f dB au pire\n", cas, pire);
+        VERIFIER(pire < 1, "cas %d : par grains, %.2f dB d'écart avec le trait", cas, pire);
+    }
+
+    titre("dans le synthé : un nuage par note, ou un seul ; leur fin ; le garde-fou des grains");
+    patch_t p = patch_neutre();
+    int grains;
+    preparer(&p);
+    synthe_sample(0, &s);
+    synthe_grain(0, b);
+    synthe_note_on(0, 60, 100);
+    jouer(200, NULL, NULL);
+    synthe_grain_tete(0, &grains);
+    int un = grains;
+    synthe_note_on(0, 64, 100);
+    synthe_note_on(0, 67, 100);
+    jouer(200, NULL, NULL);
+    synthe_grain_tete(0, &grains);
+    VERIFIER(un >= 2 && un <= 3 && grains >= 3 * un - 2 && grains <= 3 * un + 3, "un nuage par note : %d grains, puis %d à trois notes", un, grains);
+    b[G_NUAGE] = 1;
+    synthe_grain(0, b);
+    jouer(200, ga, NULL);
+    synthe_grain_tete(0, &grains);
+    VERIFIER(grains >= un - 1 && grains <= un + 1, "un seul nuage pour trois notes : %d grains", grains);
+    int seules = 0;
+    for (int i = 0; i < VOIX_MAX; i++)
+        seules += S.voix[i].etat != VOIX_LIBRE;
+    VERIFIER(seules == 3, "un seul nuage : %d voix pour trois notes", seules);
+    {
+        // Trois notes d'un même nuage : pas plus faibles qu'une seule.
+        double niveaux[2];
+        onde_freq = 440;
+        int16_t *tenu = faire(sinus, SECONDE, 1);
+        sample_t u = zone_unique(tenu, SECONDE, 0, 1);
+        uint8_t c[GRAIN_OCTETS];
+        grain_defaut(c);
+        c[G_NUAGE] = c[G_GEL] = c[G_EPAIS] = 1;
+        c[G_PLACE] = 40;
+        for (int m = 0; m < 2; m++)
+        {
+            synthe_silence();
+            synthe_sample(0, &u);
+            synthe_grain(0, c);
+            synthe_note_on(0, 60, 100);
+            if (m)
+            {
+                synthe_note_on(0, 64, 100);
+                synthe_note_on(0, 67, 100);
+            }
+            jouer(SECONDE / BLOC, ga, NULL);
+            niveaux[m] = efficace(ga + 3000, SECONDE - 6000);
+        }
+        double plus = db(niveaux[1], niveaux[0]);
+        VOIR("  un accord de trois notes dans un nuage : %+.1f dB contre une seule\n", plus);
+        VERIFIER(plus > 2 && plus < 7, "un accord dans un seul nuage : %+.1f dB contre une note", plus);
+        synthe_silence();
+        synthe_sample(0, &s);
+        synthe_grain(0, b);
+        synthe_sample(0, &s);
+        for (int n = 60; n < 68; n += 3 + (n > 60))
+            synthe_note_on(0, n, 100);
+        jouer(100, NULL, NULL);
+        free(tenu);
+    }
+    // Une note de plus s'entend tout de suite, au milieu du nuage des autres.
+    synthe_note_on(0, 84, 100);
+    jouer(3, NULL, NULL);
+    bool entre = false;
+    for (int i = 0; i < VOIX_MAX; i++)
+        entre |= S.voix[i].etat != VOIX_LIBRE && S.voix[i].note == 84 && S.nuages[i].nb > 0;
+    VERIFIER(entre, "une note qui rejoint le nuage attend son tour");
+    synthe_relacher_tout();
+    jouer(300, NULL, NULL);
+    VERIFIER(synthe_voix_actives() == 0 && synthe_grain_tete(0, &grains) == -1 && grains == 0, "relâchées, il reste %d voix et %d grains",
+             synthe_voix_actives(), grains);
+    // Seize notes de deux cents grains : le plafond, et pas de trou pour autant.
+    b[G_NUAGE] = 0;
+    b[G_EPAIS] = 3;
+    b[G_TAILLE] = 127;
+    b[G_DENSITE] = 127;
+    synthe_grain(0, b);
+    for (int n = 40; n < 56; n++)
+        synthe_note_on(0, n, 100);
+    jouer(40, NULL, NULL);
+    synthe_grain_tete(0, &grains);
+    VERIFIER(grains > GRAINS_SYNTHE - 32 && grains <= GRAINS_SYNTHE + 32, "seize nuages épais : %d grains, pas %d", grains, GRAINS_SYNTHE);
+    synthe_silence();
+
+    titre("dans le synthé : la hauteur, le vibrato et la glisse mènent les grains");
+    onde_freq = 440;
+    int16_t *la = faire(sinus, 2 * SECONDE, 1);
+    sample_t t = zone_unique(la, 2 * SECONDE, 0, 1);
+    static const int NOTES[] = { 48, 55, 60, 67, 72, 84 };
+    grain_defaut(b);
+    b[G_GEL] = 1;
+    b[G_PLACE] = 40;
+    for (int k = 0; k < 6; k++)
+    {
+        preparer(&p);
+        synthe_sample(0, &t);
+        synthe_grain(0, b);
+        synthe_note_on(0, NOTES[k], 127);
+        jouer(SECONDE / BLOC, ga, NULL);
+        double a, f = 440 * pow(2, (NOTES[k] - 60) / 12.0), r = ajuster(ga + 2000, SECONDE / 2, f, &a);
+        VERIFIER(db(r, a) < -25, "la note %d gelée : le reste à %.1f dB d'un sinus à %.0f Hz", NOTES[k], db(r, a), f);
+    }
+
+    titre("dans le synthé : le LFO, l'enveloppe et la vélocité poussent la place");
+    rampe_l = 2 * SECONDE;
+    for (int cas = 0; cas < 4; cas++)
+    {
+        patch_t q = patch_neutre();
+        q.p[P_LFO_FORME] = LFO_CARRE;
+        q.p[P_LFO_VITESSE] = 60;
+        q.p[P_FA] = 90;
+        preparer(&q);
+        synthe_sample(0, &t);
+        grain_defaut(b);
+        b[G_VITESSE] = 100;
+        b[G_PLACE] = 64;
+        if (cas < 2)
+            b[G_LFO_PLACE] = cas ? 127 : 96;
+        else
+            b[cas == 2 ? G_ENV_PLACE : G_VEL_PLACE] = cas == 2 ? 96 : 127;
+        synthe_grain(0, b);
+        synthe_note_on(0, 60, cas == 3 ? 127 : 64);
+        int mini = 65535, maxi = 0, premiere = 0;
+        for (int k = 0; k < 3000; k++)
+        {
+            jouer(1, NULL, NULL);
+            int h = synthe_grain_tete(0, NULL);
+            premiere = k ? premiere : h;
+            mini = h < mini ? h : mini;
+            maxi = h > maxi ? h : maxi;
+        }
+        const double c = 64 / 127.0 * 65535, demi = 65535 / 2.0;
+        bool bon = cas == 0   ? fabs(maxi - c - demi * 32 / 63) < 200 && fabs(c - mini - demi * 32 / 63) < 200
+                   : cas == 1 ? maxi >= 65500 && mini < 300
+                   : cas == 2 ? fabs(premiere - c) < 700 && maxi >= 65500
+                              : mini >= 65500;
+        VERIFIER(bon, "poussée %d : la tête de %d à %d (d'abord %d)", cas, mini, maxi, premiere);
+    }
+
+    titre("dans le synthé : le doigt, la place d'une note, le tempo d'une boucle");
+    preparer(&p);
+    synthe_sample(0, &t);
+    grain_defaut(b);
+    synthe_grain(0, b);
+    synthe_note_on(0, 60, 100);
+    jouer(500, NULL, NULL);
+    int avant = synthe_grain_tete(0, NULL);
+    synthe_grain_geste(0, 100, 20, 1);
+    jouer(300, NULL, NULL);
+    int doigt = synthe_grain_tete(0, NULL);
+    VERIFIER(abs(doigt - 100 * 65535 / 127) < 20 && nuage_de(&S.voix[0])->grains[0].duree < 700, "sous le doigt : la tête à %d", doigt);
+    VERIFIER(!memcmp(S.pistes[0].grain, b, sizeof(b)), "le geste touche au bloc");
+    synthe_grain_geste(0, -1, -1, -1);
+    jouer(1, NULL, NULL);
+    VERIFIER(abs(synthe_grain_tete(0, NULL) - avant) < 100, "le doigt levé, la tête à %d au lieu de %d", synthe_grain_tete(0, NULL), avant);
+    b[G_VITESSE] = 100;
+    b[G_PLACE] = 10;
+    synthe_grain(0, b);
+    for (int k = 0; k < 4; k++)
+    {
+        static const int PLACES[] = { 90, -1, 0, 127 };
+        synthe_silence();
+        synthe_grain_place(0, PLACES[k]);
+        synthe_note_on(0, 60, 100);
+        synthe_grain_place(0, 55);          // la suivante : pas celle-ci
+        jouer(20, NULL, NULL);
+        int h = synthe_grain_tete(0, NULL), attendu = (PLACES[k] < 0 ? 10 : PLACES[k]) * 65535 / 127;
+        VERIFIER(abs(h - attendu) < 20, "la place %d d'une note : la tête à %d, pas %d", PLACES[k], h, attendu);
+    }
+    synthe_grain_place(0, -1);
+    synthe_silence();
+    // Une boucle de seize pas à 120, jouée à 90 : trois quarts de sa vitesse.
+    const int pas_120 = (int)(FREQ / 8 + 0.5), pas_90 = (int)(FREQ / 6 + 0.5);
+    b[G_VITESSE] = 150;
+    b[G_PLACE] = 0;
+    b[G_SUIVRE] = 1;
+    synthe_grain(0, b);
+    synthe_grain_tempo(pas_90);
+    synthe_note_on(0, 60, 100);
+    jouer(1000, NULL, NULL);
+    int libre = synthe_grain_tete(0, NULL);
+    synthe_silence();
+    synthe_grain_boucle(0, (uint32_t)pas_120 * 16, 16);
+    synthe_note_on(0, 60, 100);
+    jouer(1000, NULL, NULL);
+    int suivi = synthe_grain_tete(0, NULL);
+    VERIFIER(fabs(suivi / (double)libre - 0.75) < 0.001, "la boucle suit le tempo : %d contre %d", suivi, libre);
+
+    titre("dans le synthé : changer de lecture, de nuage ou de sample sans clic, l'ancien libéré");
+    double sans = 0, avec = 0;
+    onde_freq = FREQ * 213 / (SECONDE - 1000);      // un nombre entier de tours dans la boucle
+    for (int m = 0; m < 2; m++)
+    {
+        int16_t *un_sample = faire(sinus, SECONDE, 1), *second = faire(sinus, 5000, 2);
+        s = zone_unique(un_sample, 1000, SECONDE - 1000, 1);
+        sample_t s2 = zone_unique(second, 5000, 0, 2);
+        preparer(&p);
+        synthe_sample(0, &s);
+        grain_defaut(b);
+        b[G_MELANGE] = 64;
+        synthe_grain(0, b);
+        VERIFIER(synthe_sample2(0, &s2), "le second sample est refusé");
+        synthe_note_on(0, 60, 100);
+        jouer(100, ga, da);
+        for (int k = 0; k < 24; k++)
+        {
+            if (m)
+                switch (k % 6)
+                {
+                    case 0:
+                        synthe_grain(0, NULL);
+                        break;
+                    case 1:
+                        synthe_grain(0, b);
+                        break;
+                    case 2:
+                        b[G_NUAGE] ^= 1;
+                        synthe_grain(0, b);
+                        break;
+                    case 3:
+                    {
+                        int16_t *neuf = faire(sinus, 7000, 1);
+                        s = zone_unique(neuf, 7000, 0, 1);
+                        synthe_sample(0, &s);
+                        free(un_sample);
+                        un_sample = neuf;
+                        break;
+                    }
+                    case 4:
+                        synthe_sample2(0, NULL);
+                        free(second);
+                        second = NULL;
+                        break;
+                    default:
+                        second = faire(sinus, 5000, 2);
+                        s2 = zone_unique(second, 5000, 0, 2);
+                        synthe_sample2(0, &s2);
+                        break;
+                }
+            jouer(60, ga + (100 + 60 * k) * BLOC, da + (100 + 60 * k) * BLOC);
+        }
+        *(m ? &avec : &sans) = saut_max(ga, (100 + 60 * 24) * BLOC);
+        synthe_silence();
+        synthe_sample(0, NULL);
+        synthe_sample2(0, NULL);
+        free(un_sample);
+        free(second);
+    }
+    VOIR("  le plus grand pas : %.0f sans rien changer, %.0f en changeant\n", sans, avec);
+    VERIFIER(avec < 2.2 * sans, "changer sous une note claque : un pas de %.0f, %.0f sans", avec, sans);
+
+    // Un sample récrit au même endroit, plus court : plus rien de l'ancien ne se
+    // lit, ni son bout (des crêtes, ici) ni ses grains en route.
+    for (int q = 0; q < 2; q++)
+    {
+        int16_t *place = faire(sinus, 20000, 1);
+        s = zone_unique(place, 20000, 0, 1);
+        preparer(&p);
+        synthe_sample(0, &s);
+        synthe_sample2(0, &s);
+        grain_defaut(b);
+        b[G_GEL] = 1;
+        b[G_PLACE] = 100;
+        b[G_MELANGE] = q ? 127 : 0;
+        synthe_grain(0, b);
+        synthe_note_on(0, 60, 127);
+        jouer(50, NULL, NULL);
+        for (int i = 0; i < 20000; i++)
+            place[i] = i < 200 ? 0 : 30000;
+        s.zones[0].tete = 200;
+        if (q)
+            synthe_sample2(0, &s);
+        else
+            synthe_sample(0, &s);
+        jouer(400, ga, da);
+        // (après le raccord, il n'en reste que la traîne du passe-haut de sortie)
+        double crete = 0;
+        for (int i = 20 * BLOC; i < 400 * BLOC; i++)
+            crete = fabsf(ga[i]) > crete ? fabsf(ga[i]) : crete;
+        VERIFIER(crete < 400 && saut_max(ga, 400 * BLOC) < 2000, "le sample %d récrit : une crête à %.0f, un pas de %.0f", q + 1, crete,
+                 saut_max(ga, 400 * BLOC));
+        synthe_silence();
+        synthe_sample(0, NULL);
+        synthe_sample2(0, NULL);
+        free(place);
+    }
+
+    titre("dans le synthé : muet, la tête avance ; des zéros, le son d'avant à l'échantillon");
+    s = zone_unique(ech, 2 * SECONDE, 0, 1);
+    preparer(&p);
+    synthe_sample(0, &s);
+    grain_defaut(b);
+    synthe_grain(0, b);
+    synthe_note_on(0, 60, 100);
+    jouer(100, NULL, NULL);
+    synthe_muet(true);
+    jouer(400, NULL, NULL);
+    synthe_muet(false);
+    jouer(1, NULL, NULL);
+    VERIFIER(abs(synthe_grain_tete(0, NULL) - (int)(500.0 * BLOC / (2 * SECONDE) * 65535)) < 3 && synthe_grain_tete(0, &grains) >= 0 && grains >= 2,
+             "après 400 blocs muets, la tête à %d, %d grains", synthe_grain_tete(0, NULL), grains);
+    static float g1[SECONDE], d1[SECONDE];
+    static const uint8_t ZEROS[GRAIN_OCTETS];
+    for (int m = 0; m < 2; m++)
+    {
+        preparer(&p);
+        synthe_sample(0, &s);
+        if (m)
+        {
+            synthe_grain(0, ZEROS);
+            synthe_grain_geste(0, 50, 50, 1);
+            synthe_grain_place(0, 30);
+            synthe_grain_tempo(3000);
+            synthe_grain_pas(3, 7);
+        }
+        synthe_note_on(0, 67, 100);
+        jouer(SECONDE / BLOC, m ? ga : g1, m ? da : d1);
+    }
+    VERIFIER(!memcmp(ga, g1, sizeof(g1)) && !memcmp(da, d1, sizeof(d1)), "des zéros changent le son d'un sample lu d'un trait");
+
+    // Le hasard reposé : les mêmes notes, les mêmes échantillons ; une autre graine, un autre son.
+    grain_prereglage(NUAGE_ESSAIM, b);
+    synthe_grain(0, b);
+    for (int m = 0; m < 3; m++)
+    {
+        synthe_silence();
+        for (int i = 0; i < VOIX_MAX; i++)
+            S.voix[i].bruit = 1;
+        synthe_grain_graine(m == 2 ? 8 : 7);
+        synthe_note_on(0, 60, 100);
+        jouer(SECONDE / BLOC, m == 1 ? g1 : ga, m == 1 ? d1 : da);
+        if (m)
+            VERIFIER(!memcmp(ga, g1, sizeof(g1)) == (m == 1), m == 1 ? "la même graine, un autre son" : "une autre graine, le même son");
+    }
+    // Sous des notes qui sonnent aussi, dans un nuage par note ou un seul.
+    for (int m = 0; m < 2; m++)
+    {
+        uint32_t vu[2];
+        b[G_NUAGE] = (uint8_t)m;
+        synthe_grain(0, b);
+        for (int k = 0; k < 2; k++)
+        {
+            jouer(10 + k, NULL, NULL);
+            synthe_grain_graine(3);
+            vu[k] = m ? S.pistes[0].tete.hasard : nuage_de(&S.voix[0])->tete.hasard;
+        }
+        VERIFIER(S.voix[0].etat != VOIX_LIBRE && vu[0] == vu[1], "la graine reposée sous une note, nuage %d : un autre hasard", m);
+    }
+    free(ech);
+    free(la);
+}
+
+// Tout le synthé au hasard, sous les gardes.
+static void essai_synthe_hasard(int graines)
+{
+    titre("dans le synthé, au hasard : notes, gestes, samples libérés, nuages changés");
+    long grains = 0;
+    for (int g = 0; g < graines; g++)
+    {
+        patch_t p = patch_neutre();
+        for (int i = 0; i < 12; i++)
+        {
+            int id = (int)au_hasard(NB_PARAMS);
+            p.p[id] = (uint8_t)au_hasard(PARAMS[id].max + 1u);
+        }
+        preparer(&p);
+        synthe_solo(au_hasard(4) == 0);
+        synthe_processeur(1 + (int)au_hasard(3));
+        int16_t *ech[NB_PISTES][2] = { { NULL } };
+        for (int k = 0; k < 60; k++)
+        {
+            const int t = (int)au_hasard(NB_PISTES);
+            switch (au_hasard(12))
+            {
+                case 0:
+                case 1:
+                {
+                    int q = (int)au_hasard(2), canaux = 1 + (int)au_hasard(2);
+                    uint32_t n = 1 + au_hasard(6000), boucle = au_hasard(n + 1);
+                    int16_t *e = faire(phrase, n, canaux);
+                    sample_t s = zone_unique(e, n - boucle, boucle, canaux);
+                    s.zones[0].racine = (uint8_t)au_hasard(128);
+                    if (au_hasard(5) == 0)
+                    {
+                        free(e);
+                        e = NULL;
+                    }
+                    if (q)
+                        synthe_sample2(t, e ? &s : NULL);
+                    else
+                        synthe_sample(t, e ? &s : NULL);
+                    free(ech[t][q]);
+                    ech[t][q] = e;
+                    break;
+                }
+                case 2:
+                case 3:
+                {
+                    uint8_t b[GRAIN_OCTETS];
+                    grain_prereglage((int)au_hasard(NB_NUAGES), memset(b, 0, sizeof(b)));
+                    for (int i = 0; i < 8; i++)
+                        b[au_hasard(GRAIN_OCTETS)] = (uint8_t)au_hasard(256);
+                    synthe_grain(t, au_hasard(8) ? b : NULL);
+                    break;
+                }
+                case 4:
+                    synthe_grain_geste(t, (int)au_hasard(130) - 1, (int)au_hasard(130) - 1, (int)au_hasard(3) - 1);
+                    break;
+                case 5:
+                    synthe_grain_place(t, (int)au_hasard(129) - 1);
+                    synthe_grain_tempo((int)au_hasard(8000));
+                    synthe_grain_pas((int)au_hasard(16), (int)au_hasard(32));
+                    synthe_grain_boucle(t, au_hasard(100000), (int)au_hasard(33));
+                    break;
+                case 6:
+                    synthe_param(t, (int)au_hasard(NB_PARAMS), (int)au_hasard(128));
+                    break;
+                case 7:
+                    if (au_hasard(3))
+                        synthe_note_off(t, 36 + (int)au_hasard(48));
+                    else if (au_hasard(2))
+                        synthe_relacher_tout();
+                    else
+                        synthe_solo(au_hasard(2));
+                    break;
+                case 8:
+                    synthe_muet(au_hasard(3) == 0);
+                    synthe_limiter_voix(1 + (int)au_hasard(32));
+                    break;
+                default:
+                    synthe_note_on(t, 36 + (int)au_hasard(48), 1 + (int)au_hasard(127));
+                    break;
+            }
+            jouer(1 + (int)au_hasard(4), ga, da);
+            for (int q = 0; q < NB_PISTES; q++)
+            {
+                int n;
+                synthe_grain_tete(q, &n);
+                grains += n;
+            }
+        }
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            synthe_sample(t, NULL);
+            synthe_sample2(t, NULL);
+            free(ech[t][0]);
+            free(ech[t][1]);
+        }
+        jouer(4, ga, da);
+        essais++;
+    }
+    printf("  %d graines, %ld grains\n", graines, grains);
+}
+
+// Ce que coûtent les grains : les nanosecondes d'un grain par trame, et la part
+// du temps réel. À lire sur un programme sans les gardes (grain_cout).
+static double secondes(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
+    return (double)t.tv_sec + t.tv_nsec * 1e-9;
+}
+
+static void mesurer_cout(void)
+{
+    int16_t *ech = faire(phrase, 4 * SECONDE, 2);
+    static const struct { const char *nom; int canaux; double pas; int hasard; } CAS[] = {
+        { "mono, à la racine", 1, 1, 0 },
+        { "mono, dispersés", 1, 1, 60 },
+        { "mono, une quinte plus haut", 1, 1.4983, 60 },
+        { "mono, deux octaves plus haut", 1, 4, 60 },
+        { "stéréo, dispersés", 2, 1, 60 },
+    };
+    printf("Ce que coûtent les grains (un nuage, en %% d'un cœur de cette machine) :\n");
+    printf("  %-32s %8s %8s %8s %8s   ns par grain et par trame\n", "", "16", "48", "100", "200");
+    for (int c = 0; c < 5; c++)
+    {
+        printf("  %-32s", CAS[c].nom);
+        double ns = 0;
+        for (int epais = 0; epais < 4; epais++)
+        {
+            grain_entree_t e = entree_de(ech, 4 * SECONDE, 0, CAS[c].canaux, SAMPLE_FREQ_PLEINE);
+            e.pas[0] = CAS[c].pas;
+            uint8_t b[GRAIN_OCTETS];
+            un_nuage(b, 127, 127);
+            b[G_VITESSE] = 110;
+            b[G_EPAIS] = (uint8_t)epais;
+            b[G_D_PLACE] = b[G_D_HAUTEUR] = b[G_D_PAN] = (uint8_t)CAS[c].hasard;
+            double mieux = 1e9;
+            for (int f = 0; f < 3; f++)
+            {
+                grain_partir(&nuage, 1);
+                tirer_blocs(b, &e, 10, ga, da);
+                double t = secondes();
+                tirer_blocs(b, &e, SECONDE / BLOC, ga, da);
+                t = secondes() - t;
+                mieux = t < mieux ? t : mieux;
+            }
+            printf(" %7.2f%%", mieux * 100);
+            ns = mieux * 1e9 / SECONDE / grain_a_la_fois(epais);
+        }
+        printf("   %.1f\n", ns);
+    }
+    // Les plus courts, les plus serrés : ce sont les naissances qui comptent.
+    for (int hasard = 0; hasard <= 60; hasard += 60)
+    {
+        grain_entree_t e = entree_de(ech, 4 * SECONDE, 0, 1, SAMPLE_FREQ_PLEINE);
+        uint8_t b[GRAIN_OCTETS];
+        un_nuage(b, 0, 127);
+        b[G_EPAIS] = 3;
+        b[G_VITESSE] = 110;
+        b[G_D_PLACE] = (uint8_t)hasard;
+        grain_partir(&nuage, 1);
+        double t = secondes();
+        tirer_blocs(b, &e, SECONDE / BLOC, ga, da);
+        printf("  1 200 naissances de 5 ms par seconde, %s : %.2f %%\n", hasard ? "dispersées" : "calées l'une sur l'autre",
+               (secondes() - t) * 100);
+    }
+    // Le synthé entier.
+    sample_t s = zone_unique(ech, 2 * SECONDE, 0, 1);
+    patch_t p = patch_neutre();
+    for (int m = 0; m < 4; m++)
+    {
+        static const char *const NOMS[] = { "huit notes d'un trait", "huit notes, le nuage de départ", "huit notes, Nappe",
+                                            "huit notes épaisses, au plafond des grains" };
+        preparer(&p);
+        synthe_sample(0, &s);
+        uint8_t b[GRAIN_OCTETS] = { 0 };
+        if (m == 2)
+            grain_prereglage(NUAGE_NAPPE, b);
+        else if (m)
+            grain_defaut(b);
+        if (m == 3)
+        {
+            b[G_EPAIS] = 3;
+            b[G_TAILLE] = b[G_DENSITE] = 127;
+            b[G_D_PLACE] = b[G_D_HAUTEUR] = 60;
+        }
+        synthe_grain(0, b);
+        for (int n = 0; n < 8; n++)
+            synthe_note_on(0, 50 + 3 * n, 100);
+        jouer(100, NULL, NULL);
+        double t = secondes();
+        jouer(SECONDE / BLOC, NULL, NULL);
+        printf("  %-42s %.2f %%\n", NOMS[m], (secondes() - t) * 100);
+    }
+    // Une note qui commence : tout son nuage d'un coup.
+    preparer(&p);
+    synthe_sample(0, &s);
+    uint8_t b[GRAIN_OCTETS];
+    grain_defaut(b);
+    b[G_EPAIS] = 3;
+    b[G_TAILLE] = b[G_DENSITE] = 127;
+    b[G_VITESSE] = 110;
+    synthe_grain(0, b);
+    synthe_note_on(0, 60, 100);
+    double t = secondes();
+    jouer(1, NULL, NULL);
+    printf("  le premier bloc d'un nuage de 200 grains calés : %.2f ms (un bloc dure 0,98 ms)\n", (secondes() - t) * 1000);
+    free(ech);
+}
+
+int main(int argc, char **argv)
+{
+    int graines = 3000;
+    if (!MACHINE_FORTE)
+    {
+        printf("l'essai n'est pas compilé comme l'app (MACHINE_FORTE)\n");
+        return 1;
+    }
+    synthe_init();
+    if (argc > 1 && !strcmp(argv[1], "cout"))
+    {
+        mesurer_cout();
+        return 0;
+    }
+    if (argc > 1 && !strcmp(argv[1], "voir"))
+        voir = true;
+    else if (argc > 1)
+        graines = atoi(argv[1]);
+    essai_bloc();
+    essai_transparent();
+    essai_gel();
+    essai_tete();
+    essai_cadence();
+    essai_hauteurs();
+    essai_cotes();
+    essai_tempo();
+    essai_anneau();
+    essai_bornes(graines);
+    essai_synthe();
+    essai_synthe_hasard(graines / 10);
+    printf("%d vérifications, %d échecs\n", essais, echecs);
+    return echecs ? 1 : 0;
+}

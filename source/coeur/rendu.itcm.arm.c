@@ -969,6 +969,177 @@ static __attribute__((noinline)) int source_sample(voix_t *v, const sample_t *s,
     return fini;
 }
 
+#if AVEC_GRAINS
+// Les nuages (grain.h) : une voix dont la piste se lit par grains prend son son
+// là, à la place de lire_fin. Ce fichier dit au moteur ce qui entoure chaque
+// nuage : le sample et sa hauteur, le LFO, l'enveloppe et la vélocité, les gestes,
+// le tempo.
+
+// Un nuage pour toute une piste : ce qui naît dans ce bloc, et entre combien de
+// voix le partager. Rien de cela ne sert au bloc suivant.
+static struct
+{
+    int voix, nb;
+    grain_naissance_t nais[GRAIN_NAISSANCES];
+} PARTAGE[NB_PISTES];
+static uint8_t RANGS[VOIX_MAX];     // le tour de chaque voix dans ce partage
+
+// Une poussée réglée de 0 à 127, 64 au milieu : de −1 à 1.
+static inline double poussee(uint8_t v)
+{
+    return (v - 64) * (1.0 / 63.0);
+}
+
+// Le bloc du nuage d'une voix, gestes compris, et ce qui l'entoure. « h » : la
+// hauteur du second sample (celle du premier est dans v->pas).
+static void entourer(const voix_t *v, const piste_synthe_t *ps, int32_t h, uint8_t b[GRAIN_OCTETS], grain_entree_t *e)
+{
+    const piste_synthe_t *sienne = &S.pistes[v->piste];
+    memcpy(b, ps->grain, GRAIN_OCTETS);
+    memset(e, 0, sizeof(*e));
+    e->source[0] = grain_source_zone(&ps->sample, v->zone - 1);
+    e->pas[0] = v->pas / 65536.0;
+    if (ps->sample2.nb_zones)
+    {
+        int note = v->note;
+#if !LABO
+        note += (ps->c.ecart2 + 128) >> 8;      // comme prendre_source
+#endif
+        int zone = sample_zone_de(&ps->sample2, note);
+        e->source[1] = grain_source_zone(&ps->sample2, zone);
+        e->pas[1] = pas_sample(&ps->sample2, &ps->sample2.zones[zone], h) / 65536.0;
+    }
+    e->allure = 1;
+    if (b[G_SUIVRE] && ps->boucle_trames)
+        e->allure = (double)ps->boucle_trames / ps->boucle_pas / S.grain_temps.trames;
+    const double lfo = ps->lfo * (1.0 / 32768.0);
+    e->place = lfo * poussee(b[G_LFO_PLACE]) / 2 + v->env_f * (1.0 / UN_Q24) * poussee(b[G_ENV_PLACE])
+               + poussee(v->vel) * poussee(b[G_VEL_PLACE]) / 2;
+    e->taille = lfo * poussee(b[G_LFO_TAILLE]) * 2;
+    e->max = S.nb_nuages ? GRAINS_SYNTHE / S.nb_nuages : GRAINS_SYNTHE;
+    e->temps = &S.grain_temps;
+
+    int place = b[G_NUAGE] ? sienne->tete_place : v->nuage_place;
+    if (place >= 0)
+        b[G_PLACE] = (uint8_t)place;
+    if (sienne->geste_place >= 0)
+    {
+        b[G_PLACE] = (uint8_t)sienne->geste_place;
+        e->place_tenue = true;
+    }
+    if (sienne->geste_taille >= 0)
+    {
+        b[G_TAILLE] = (uint8_t)sienne->geste_taille;
+        e->taille = 0;
+    }
+    if (sienne->geste_gel >= 0)
+        b[G_GEL] = (uint8_t)sienne->geste_gel;
+}
+
+// La plus récente des voix d'une piste qui se partagent un nuage (elle le mène),
+// et leur nombre ; chacune prend son rang.
+static const voix_t *meneuse(int piste, int *combien)
+{
+    const voix_t *derniere = NULL;
+    *combien = 0;
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_LIBRE || v->piste != piste || !en_nuage(v) || !son_de(piste)->grain[G_NUAGE])
+            continue;
+        RANGS[i] = (uint8_t)(*combien)++;
+        if (!derniere || v->age > derniere->age)
+            derniere = v;
+    }
+    return derniere;
+}
+
+// Avant les voix : combien de nuages, et les naissances de ceux qu'on partage.
+static __attribute__((noinline)) void preparer_nuages(void)
+{
+    const voix_t *menent[NB_PISTES];
+    S.nb_nuages = 0;
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        menent[p] = meneuse(p, &PARTAGE[p].voix);
+        PARTAGE[p].nb = 0;
+        S.nb_nuages += menent[p] != NULL;
+    }
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        S.nb_nuages += v->etat != VOIX_LIBRE && en_nuage(v) && !menent[v->piste];
+    }
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        if (!menent[p])
+            continue;
+        uint8_t b[GRAIN_OCTETS];
+        grain_entree_t e;
+        entourer(menent[p], son_de(p), menent[p]->hauteur, b, &e);
+        PARTAGE[p].nb = grain_tete_bloc(&S.pistes[p].tete, b, &e, PARTAGE[p].nais);
+    }
+}
+
+// La source d'une voix en nuage, des deux côtés, sur un bloc.
+static __attribute__((noinline)) void source_nuage(voix_t *v, const piste_synthe_t *ps, int32_t h, int32_t *x, int32_t *xd)
+{
+    grain_nuage_t *n = nuage_de(v);
+    uint8_t b[GRAIN_OCTETS];
+    grain_entree_t e;
+    float g[BLOC], d[BLOC];
+    entourer(v, ps, h, b, &e);
+    if (b[G_NUAGE])
+    {
+        // À chacune sa part des naissances, l'une après l'autre : trois notes
+        // sonnent trois fois plus clairsemées, pas trois fois moins fort.
+        const int piste = v->piste, voix = PARTAGE[piste].voix;
+        const uint32_t rang = RANGS[v - S.voix];
+        if (v->nuage_entre)
+        {
+            grain_naissance_t q;
+            grain_rejoindre(&S.pistes[piste].tete, b, &e, &q);
+            q.ensemble /= (float)voix;
+            grain_naitre(n, b, &e, &q);
+            v->nuage_entre = 0;
+        }
+        for (int k = 0; k < PARTAGE[piste].nb; k++)
+        {
+            grain_naissance_t *q = &PARTAGE[piste].nais[k];
+            if (q->rang % (uint32_t)voix != rang)
+                continue;
+            q->ensemble /= (float)voix;
+            grain_naitre(n, b, &e, q);
+        }
+        grain_lire(n, &e, g, d);
+    }
+    else
+    {
+        grain_bloc(n, b, &e, g, d);
+    }
+    for (int i = 0; i < BLOC; i++)
+    {
+        x[i] = borner((int)lrintf(g[i]), -(1 << 18), 1 << 18);
+        xd[i] = borner((int)lrintf(d[i]), -(1 << 18), 1 << 18);
+    }
+}
+
+// Le son joué ailleurs : la tête avance, aucun grain n'est lu.
+static void nuage_muet(voix_t *v, const piste_synthe_t *ps)
+{
+    uint8_t b[GRAIN_OCTETS];
+    grain_entree_t e;
+    entourer(v, ps, v->hauteur, b, &e);
+    nuage_de(v)->nb = 0;
+    v->nuage_entre = 0;
+    int combien;
+    if (!b[G_NUAGE])
+        grain_tete_muette(&nuage_de(v)->tete, b, &e);
+    else if (meneuse(v->piste, &combien) == v)
+        grain_tete_muette(&S.pistes[v->piste].tete, b, &e);
+}
+#endif
+
 // Une voix qui sonnait et change de source, ou de place dans son sample (une
 // note rejouée, la fin d'un sample) : l'écart entre ce qu'elle donnait et ce
 // qu'elle donne s'ajoute, puis s'éteint d'un quart par bloc. Sans lui, un
@@ -1357,6 +1528,11 @@ static inline __attribute__((always_inline)) void rendre(const bool sample, voix
 #endif
     {
 #if SAMPLES
+#if AVEC_GRAINS
+    if (sample && en_nuage(v))
+        source_nuage(v, ps, h1, x, xd);
+    else
+#endif
     if (sample && v->zone)
         sample_fini = source_sample(v, &ps->sample, x, xd);
 #if !LABO
@@ -1888,6 +2064,14 @@ static int sample_muet(voix_t *v, const piste_synthe_t *ps)
     voix_glisser(v, c);
     if (v->zone == ZONE_FINIE)
         return fini;
+#if AVEC_GRAINS
+    if (v->nuage)
+    {
+        nuage_muet(v, ps);
+        v->h1 = INT32_MIN;
+        return 0;
+    }
+#endif
     const sample_zone_t *z = &ps->sample.zones[v->zone - 1];
     int32_t h = v->hauteur + v->ecart;
     if (c->mode == MODE_MIX || c->mode == MODE_ANNEAU)
@@ -1960,6 +2144,10 @@ static __attribute__((noinline)) void bloc_muet(int16_t *sortie)
 
 void synthe_bloc(int16_t *sortie)
 {
+#if AVEC_GRAINS
+    S.grain_temps.pas = S.grain_suivant;
+    S.grain_suivant += BLOC / S.grain_temps.trames;
+#endif
     if (S.muet)
     {
         bloc_muet(sortie);
@@ -2016,6 +2204,9 @@ void synthe_bloc(int16_t *sortie)
     couper_en_trop();
 #if SAMPLES
     bool stereo = false;
+#endif
+#if AVEC_GRAINS
+    preparer_nuages();
 #endif
     for (int i = 0; i < VOIX_MAX; i++)
     {

@@ -13,6 +13,8 @@
 #   trois_ds   la version 3DS sans libctru (3ds/source/, sauf materiel.c)
 #   sample     le lecteur de sample du synthé, aux voix de la DS, puis (sample_32) aux 32 du Lab ;
 #              « ./sample 20000 » : autant de graines au hasard
+#   grain      le moteur de grains, seul puis dans le synthé (« ./grain voir » : ses mesures ;
+#              « make cout_grain » : ce que coûtent 16 à 200 grains sur cette machine)
 #
 #   make court tout, sauf iphone et deux_jeux (au temps réel)
 #
@@ -183,6 +185,29 @@ trois_ds: trois_ds.c png.c faux_ds.h $(wildcard $(TROIS)/*.[ch]) $(IOS)/reseau_i
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -D__3DS__ -Ihote -include $(TROIS)/console.h -c -o trois_ds_reseau.o $(IOS)/reseau_iphone.c
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ trois_ds.c png.c trois_ds_console.o trois_ds_reseau.o \
 		$(TROIS)/son.c $(TROIS)/agrandir.c $(SRC_COEUR) $(SRC_UI) $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c -lm
+
+# Le moteur de grains (source/coeur/grain.c) et ses entrées dans le synthé,
+# compilés comme l'app de l'iPhone. grain_cout : le même, sans les gardes et
+# optimisé, pour mesurer ce que coûtent les grains (il ne vérifie rien).
+grain: grain.c $(SRC_SYNTHE) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -DNB_VOIX_MAX=32 -o $@ grain.c $(SRC_SYNTHE) -lm
+
+grain_cout: grain.c $(SRC_SYNTHE) $(wildcard $(COEUR)/*.h)
+	cc -std=gnu11 -O2 -Wall -Wextra -DESSAI_HOTE -DSAMPLES -DNB_VOIX_MAX=32 -o $@ grain.c $(SRC_SYNTHE) -lm
+
+passe_grain: grain
+	./grain
+
+cout_grain: grain_cout
+	./grain_cout cout
+
+efface_grain:
+	rm -f grain grain_cout
+
+tout: passe_grain
+court: passe_grain
+clean: efface_grain
+.PHONY: passe_grain cout_grain efface_grain
 
 sample: sample.c $(SRC_SYNTHE) $(wildcard $(COEUR)/*.h)
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -o sample_32 sample.c $(SRC_SYNTHE) -lm
