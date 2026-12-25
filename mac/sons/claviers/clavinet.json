@@ -69,8 +69,7 @@
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 12.174, "fil.quantite": -16.553}
       },
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.348}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.665}}
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.322}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},

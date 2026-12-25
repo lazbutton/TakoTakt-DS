@@ -71,11 +71,6 @@
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 31.676, "fil.quantite": -8.331}
       },
-      {
-        "source": "macro7",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 31.676, "fil.quantite": -11.909}
-      },
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 35}}
     ],
     "macros": [

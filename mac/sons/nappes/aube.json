@@ -52,8 +52,8 @@
     "fils": [
       {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 3.802072, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
-      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 12.458}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
@@ -66,8 +66,6 @@
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 18.383, "fil.quantite": -100}
       },
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -9.778}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -10.644}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
@@ -76,8 +74,10 @@
       {
         "source": "macro7",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 18.383, "fil.quantite": -11.096}
-      }
+        "reglages": {"fil.decalage": -50, "fil.maximum": 18.383, "fil.quantite": -4.449}
+      },
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.516}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.123}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},

@@ -38,7 +38,6 @@
       {"source": "env_mod", "cible": "osc2.fin", "reglages": {"fil.quantite": 54.16667}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.143}},
       {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 75}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 30}},
       {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.quantite": -35}},
@@ -46,11 +45,6 @@
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
-      {
-        "source": "macro7",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 30.531, "fil.quantite": -7.213}
-      },
       {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 44}}
     ],
     "macros": [

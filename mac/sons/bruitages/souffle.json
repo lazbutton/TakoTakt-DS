@@ -54,9 +54,9 @@
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.decalage": -100, "fil.quantite": 70.866}},
       {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 100}},
-      {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.decalage": -100, "fil.quantite": 50}},
-      {"source": "macro4", "cible": "melange.osc2", "reglages": {"fil.decalage": -100, "fil.quantite": 50}},
-      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.decalage": -100, "fil.quantite": -100}},
+      {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.decalage": -100, "fil.quantite": 28.125}},
+      {"source": "macro4", "cible": "melange.osc2", "reglages": {"fil.decalage": -100, "fil.quantite": 28.125}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.decalage": -100, "fil.quantite": -56.25}},
       {"source": "lfo2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 8, "fil.sens": 1, "fil.via": 5}},
       {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "largeur.melange@1", "reglages": {"fil.quantite": 100}},
@@ -70,12 +70,10 @@
       {
         "source": "macro1",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 22.884, "fil.quantite": -23.345}
+        "reglages": {"fil.decalage": -50, "fil.maximum": 22.884, "fil.quantite": -17.539}
       },
       {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -18.45}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.93}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 15.129}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.023}}
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": 6.046}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},

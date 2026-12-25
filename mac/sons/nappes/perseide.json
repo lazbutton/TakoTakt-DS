@@ -48,11 +48,7 @@
       {"source": "lfo1", "cible": "osc1.position", "reglages": {"fil.quantite": 14, "fil.sens": 1}},
       {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.743}},
-      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -51.508}},
-      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -30.275}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 18.985}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
@@ -63,14 +59,10 @@
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 64.187, "fil.quantite": -21.313}
       },
-      {
-        "source": "macro7",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 64.187, "fil.quantite": -28.97}
-      },
       {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}},
       {"source": "macro8", "cible": "echo.melange", "reglages": {"fil.quantite": 34}},
-      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 35.813}}
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 35.813}},
+      {"source": "macro3", "cible": "saturation.melange@2", "reglages": {"fil.quantite": 100}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
@@ -104,6 +96,7 @@
         "reverbe.lieu": 3,
         "reverbe.melange": 22
       }
-    }
+    },
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}}
   ]
 }

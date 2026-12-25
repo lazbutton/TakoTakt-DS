@@ -832,14 +832,29 @@ Jugement equilibrer(Son& s, std::size_t k, const AuRepos& la) {
 namespace {
 
 // Les huit ensemble : tant qu'elles retirent trop, celle qui retire le plus prend une course plus courte, si elle s'entend
-// encore. Rien n'y suffit : tous les retraits baissent d'autant, et le juge dira celle qui sort de ses bornes.
-void tenir_le_budget(Son& s, const AuRepos& la, std::array<Jugement, 8>& j) {
+// encore. Rien n'y suffit : un autre chemin de la règle, s'il en retire moins (« v » : le son nu ; sans lui, la règle reste
+// telle quelle). Sinon tous les retraits baissent d'autant, et le juge dira celle qui sort de ses bornes.
+void tenir_le_budget(const Vu* v, Son& s, const AuRepos& la, std::array<Jugement, 8>& j) {
     std::array<bool, 8> au_bout{};
     for (Retraits r = les_retraits(s); r.tout > 1; r = les_retraits(s)) {
         std::size_t k = 8;
         for (std::size_t i = 0; i < 8; i++)
             if (!au_bout[i] && r.de[i] > 0 && (k == 8 || r.de[i] > r.de[k])) k = i;
         if (k == 8) {
+            bool autre = false;
+            for (std::size_t i = 0; v != nullptr && i < 8 && !autre; i++) {
+                if (r.de[i] <= 0) continue;
+                for (const Chemin chemin : chemins(s.kit(), i)) {
+                    Son t = s;
+                    vider_la_molette(t, i);
+                    if (!chemin(*v, t, i)) continue;
+                    const Jugement x = equilibrer(t, i, la);
+                    if (!x.fait || !x.tient || les_retraits(t).tout > 1) continue;
+                    s = std::move(t), j[i] = x, autre = true;
+                    break;
+                }
+            }
+            if (autre) return;
             for (FilSon& f : s.fils)
                 for (std::size_t i = 0; i < 8; i++)
                     if (est_le_rattrapage(f, i) && r.de[i] > 0) poser(f.reglages, id::fil_quantite, arrondi(quantite_de(f) / r.tout));
@@ -855,7 +870,39 @@ void tenir_le_budget(Son& s, const AuRepos& la, std::array<Jugement, 8>& j) {
     }
 }
 
-// La règle, pour une molette : le premier chemin qui s'entend ; sinon le premier qui convient, et le banc le dira.
+// Toutes à fond, elles s'ajoutent aussi : un filtre qui s'ouvre, une résonance, une saturation. Quand la crête passe
+// loin au-dessus de 0 dB, celle qui y compte le plus prend une course plus courte.
+constexpr double CRETE_A_FOND = 5.5;
+void tenir_a_fond(Son& s, const AuRepos& la, std::array<Jugement, 8>& j) {
+    const Partition ph = phrase(s);
+    std::array<bool, 8> au_bout{};
+    for (int tour = 0; tour < 20; tour++) {
+        const auto crete = [&](std::size_t sans) {
+            Son x = s;
+            for (std::size_t k = 0; k < 8; k++)
+                if (k != sans) poser(x.macros[k].reglages, id::macro_valeur, 100);
+            double c = 0;
+            intensite_de(jouer(x, ph), &c);
+            return c;
+        };
+        if (crete(8) < CRETE_A_FOND) return;
+        std::size_t k = 8;
+        double mieux = 1e9;
+        for (std::size_t i = 0; i < 8; i++) {
+            const double c = au_bout[i] || repos_de(s, i) == 100 ? 1e9 : crete(i);
+            if (c < mieux) mieux = c, k = i;
+        }
+        if (k == 8) return;
+        Son t = s;
+        raccourcir(t, k, 0.75);
+        const Jugement x = equilibrer(t, k, la);
+        if (x.fait && x.tient && les_retraits(t).tout <= 1) s = std::move(t), j[k] = x;
+        else au_bout[k] = true;
+    }
+}
+
+// La règle, pour une molette : le premier chemin qui s'entend ; sinon le premier qui convient (Decay : celui qui allonge le
+// plus), et le banc le dira.
 Jugement le_chemin_qui_s_entend(const Vu& v, Son& s, std::size_t k, const AuRepos& la) {
     std::optional<Son> choisi;
     Jugement dit;
@@ -865,7 +912,8 @@ Jugement le_chemin_qui_s_entend(const Vu& v, Son& s, std::size_t k, const AuRepo
         if (!chemin(v, t, k)) continue;
         const Jugement j = equilibrer(t, k, la);
         const bool bon = j.fait && j.tient;
-        if (!bon && choisi.has_value()) continue;
+        const auto course = [](const Jugement& x) { return x.bouts[1].duree - x.bouts[0].duree; };
+        if (!bon && choisi.has_value() && course(j) <= course(dit)) continue;
         choisi = std::move(t);
         dit = j;
         if (bon) break;
@@ -880,7 +928,8 @@ void equilibrer(Son& s) {
     const AuRepos la = au_repos(s);
     std::array<Jugement, 8> j;
     for (std::size_t k = 0; k < s.macros.size(); k++) j[k] = equilibrer(s, k, la);
-    tenir_le_budget(s, la, j);
+    tenir_le_budget(nullptr, s, la, j);
+    tenir_a_fond(s, la, j);
 }
 
 void poser_les_huit_a_l_oreille(Son& s) {
@@ -890,7 +939,8 @@ void poser_les_huit_a_l_oreille(Son& s) {
     nommer_les_huit(s);
     std::array<Jugement, 8> j;
     for (std::size_t k = 0; k < s.macros.size(); k++) j[k] = le_chemin_qui_s_entend(v, s, k, la);
-    tenir_le_budget(s, la, j);
+    tenir_le_budget(&v, s, la, j);
+    tenir_a_fond(s, la, j);
 }
 
 Jugement juger_la_molette(const Son& s, std::size_t k, const AuRepos& au_repos_seul) {
@@ -1083,7 +1133,8 @@ Recablage recabler(Son& s) {
         r.molettes[k] = le_chemin_qui_s_entend(v, s, k, la);
     }
 
-    tenir_le_budget(s, la, r.molettes);
+    tenir_le_budget(&v, s, la, r.molettes);
+    tenir_a_fond(s, la, r.molettes);
 
     // Ce qu'une macro faisait et qu'aucune molette ne mène plus, quelle qu'en soit la course.
     for (const Ancienne& a : avant) {

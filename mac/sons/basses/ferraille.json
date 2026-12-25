@@ -40,9 +40,9 @@
       {"source": "macro3", "cible": "distorsion.gain", "reglages": {"fil.quantite": 35}},
       {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -13.5517}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.998}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "reverbe.duree@2", "reglages": {"fil.decalage": -50, "fil.quantite": 48.6}},
       {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
       {
         "source": "macro7",

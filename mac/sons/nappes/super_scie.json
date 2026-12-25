@@ -66,17 +66,11 @@
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 14.626, "fil.quantite": -10.518}
       },
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.735}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -8.509}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.926}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
         "reglages": {"fil.decalage": -50, "fil.minimum": 14.626, "fil.quantite": -3.661}
-      },
-      {
-        "source": "macro7",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 14.626, "fil.quantite": -5.1}
       }
     ],
     "macros": [

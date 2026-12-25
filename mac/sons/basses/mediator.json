@@ -51,7 +51,6 @@
         "reglages": {"fil.decalage": -50, "fil.minimum": 34, "fil.quantite": -19.1985}
       },
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.613}},
       {"source": "macro3", "cible": "saturation.gain", "reglages": {"fil.quantite": 45}},
       {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 20}},
       {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -22.6635}},

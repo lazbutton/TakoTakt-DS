@@ -41,7 +41,7 @@
       {
         "source": "macro1",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 24, "fil.quantite": 11.168}
+        "reglages": {"fil.decalage": -50, "fil.maximum": 24, "fil.quantite": 1.632}
       },
       {
         "source": "macro1",
@@ -49,9 +49,8 @@
         "reglages": {"fil.decalage": -50, "fil.minimum": 24, "fil.quantite": 100}
       },
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -10.106}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.509}},
       {"source": "macro3", "cible": "saturation.melange@3", "reglages": {"fil.quantite": 100}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.019}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 22}},
       {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.2408}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},

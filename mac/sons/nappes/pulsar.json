@@ -49,11 +49,6 @@
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.6, "fil.sens": 1, "fil.via": 5}},
       {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
       {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
-      {
-        "source": "macro7",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 34.191, "fil.quantite": -10.467}
-      },
       {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 12.8322}}
     ],

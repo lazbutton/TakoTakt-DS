@@ -54,22 +54,17 @@
         "reglages": {"fil.decalage": -50, "fil.minimum": 16, "fil.quantite": -5.7703}
       },
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.767}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -0.599}},
       {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.256}},
-      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.365}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -10.028}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 33.75}},
       {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo3", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
-      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
-      {
-        "source": "macro7",
-        "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 16, "fil.quantite": -4.8887}
-      },
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 37.5}},
       {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 34}},
-      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.217}}
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.217}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -0.612}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},

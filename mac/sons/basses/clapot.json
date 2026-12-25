@@ -45,7 +45,6 @@
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 12}},
       {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.9707}},
       {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -3.429}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
       {"source": "macro5", "cible": "vibrato.melange@3", "reglages": {"fil.quantite": 100}},
       {"source": "macro5", "cible": "vibrato.profondeur@3", "reglages": {"fil.quantite": 20}},

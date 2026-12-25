@@ -58,10 +58,7 @@
       {"source": "macro7", "cible": "largeur.melange", "reglages": {"fil.quantite": 100}},
       {"source": "macro8", "cible": "tranche.envoi_reverbe", "reglages": {"fil.quantite": 60}},
       {"source": "macro8", "cible": "tranche.envoi_echo", "reglages": {"fil.quantite": 30}},
-      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -8.636}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -0.532}},
-      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -0.541}},
-      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.057}}
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -8.636}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 100}},

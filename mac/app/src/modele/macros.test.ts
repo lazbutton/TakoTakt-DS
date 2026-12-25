@@ -70,7 +70,7 @@ const aSaCourse = (regle: readonly Fil[], usine: readonly Fil[]): Fil[] => {
     const [ici, la] = [quantite(f), quantite(usine[i])];
     const course = courses.get(molette(f)) ?? Math.round(Math.log(Math.max(la / ici, 1e-3)) / Math.log(0.75));
     courses.set(molette(f), course);
-    const juste = course >= 0 && course <= 6 && Math.abs(ici * 0.75 ** course - la) <= 0.01;
+    const juste = course >= 0 && course <= 8 && Math.abs(ici * 0.75 ** course - la) <= 0.01;
     return juste ? { ...f, reglages: { ...f.reglages, 'fil.quantite': la } } : f;
   });
 };
