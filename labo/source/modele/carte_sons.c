@@ -319,8 +319,10 @@ int carte_ecriture(const son_t *s)
 {
     if (son_forme(s) == FORME_PATCH)
         return ECRIRE_PATCH;
+    // La prise que rien ne pousse part telle quelle, sauf si la page CLOUD vient d'en
+    // faire un rendu (son nuage, une nappe, une table d'ondes : rendu_de).
     if (s->source == SOURCE_PRISE && son_nb_pousses(s) == 0)
-        return prise_de(s) && prise_cuite() ? ECRIRE_PRISE : ECRIRE_A_RENDRE;
+        return !prise_de(s) || !prise_cuite() ? ECRIRE_A_RENDRE : rendu_de(s) ? ECRIRE_SAMPLE : ECRIRE_PRISE;
     return rendu_de(s) && (s->source != SOURCE_PRISE || prise_de(s)) ? ECRIRE_SAMPLE : ECRIRE_A_RENDRE;
 }
 
@@ -454,9 +456,16 @@ bool carte_enregistrer_dans(const son_t *s, const char *cible)
         ecrire_prises(&f);
     // Le nuage de la prise (« GRAI ») : TakoTakt DS joue alors le sample par
     // grains, sans rien régler. Un rendu d'une machine forte a déjà le nuage
-    // dans ses échantillons : TakoTakt DS ne le refait pas.
+    // dans ses échantillons : TakoTakt DS ne le refait pas. Une table d'ondes
+    // (« TABL ») se lit par lui : POSITION y dit le cycle.
     static uint8_t grain[GRAIN_OCTETS];
-    if (s->source == SOURCE_PRISE && smp && (quoi == ECRIRE_PRISE || !labo_est_forte()))
+    fson_table_t table = { 0 };
+    if (smp && smp->cycle)
+    {
+        table = (fson_table_t){ .cycle = smp->cycle, .nb_cycles = smp->nb_cycles };
+        f.table = &table;
+    }
+    if (s->source == SOURCE_PRISE && smp && (quoi == ECRIRE_PRISE || table.cycle || !labo_est_forte()))
     {
         son_nuage(s, grain);
         if (grain[G_LECTURE] != LECTURE_TRAIT)

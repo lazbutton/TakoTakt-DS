@@ -13,7 +13,13 @@
 // - Une prise qui boucle : la boucle du rendu en fait un nombre entier de tours,
 //   à la trame près (de la moitié de LOOP à un peu plus ; la tête prend ou rend
 //   la différence). STACK lit chaque voix à sa vitesse : là, c'est le fondu.
-// - Le poids est celui de son_poids, à l'octet : la boucle s'écarte d'un rien
+// - Une prise lue en nuage (R_CLOUD_MODE à Grains, sur une machine forte) : même
+//   sans boucle, elle ne finit pas, et rien ne la fait revenir au même grain. Sa
+//   boucle est celle d'EXPORT ; elle part de la fin de la tête (d'un tour de plus
+//   seulement si le son n'est pas encore posé : ses enveloppes, la queue de ses
+//   grains et celle des effets) et se referme par le fondu, calé là où les deux
+//   bouts se ressemblent (rendu_refermer).
+// - Le poids est celui de rendu_poids, à l'octet : la boucle s'écarte d'un rien
 //   d'EXPORT › LOOP (un nombre entier de blocs, et de tours pour la note
 //   rendue), la tête prend le reste.
 // - Le pano et l'écho du patch ne sont pas dans le sample : le patch qui
@@ -33,6 +39,13 @@
 
 #include "labo.h"
 
+// Ce son se rend : un module de PUSH est allumé, ou, sur une machine forte, sa
+// prise se lit en nuage (la DS, qui n'en calcule pas, la joue alors rendue).
+bool rendu_se_rend(const son_t *s);
+// Ce que pèserait son rendu, en octets, d'après EXPORT (son_poids d'un son
+// poussé ; celui d'une prise que rien ne pousse est celui de la prise).
+uint32_t rendu_poids(const son_t *s);
+
 enum { RENDU_REPOS, RENDU_EN_COURS, RENDU_FINI, RENDU_ANNULE };
 
 typedef struct
@@ -50,8 +63,9 @@ typedef struct
 int rendu_note_zone(const son_t *s, int zone);
 int rendu_derniere_zone(const son_t *s, int zone);
 
-// Commence à rendre ce son. Faux : il ne se rend pas (un patch, une prise que
-// rien ne pousse), il est trop lourd (son_poids au-delà de SAMPLES_MAX), la
+// Commence à rendre ce son. Faux : il ne se rend pas (rendu_se_rend : un patch,
+// une prise d'un trait que rien ne pousse), il est trop lourd (rendu_poids au-delà
+// de rendu_poids_max), la
 // mémoire manque, ou un rendu est déjà en cours. Le sample d'avant est perdu,
 // sauf dans ce dernier cas.
 #define SAMPLES_MAX 1024000     // le plafond d'un projet (SAMPLES_OCTETS_MAX de sample.h, que L31 comptera)
@@ -82,6 +96,42 @@ bool rendu_de(const son_t *s);
 #if __has_include("coeur/sample.h")
 #include "coeur/sample.h"
 const sample_t *rendu_sample(void);
+
+// Les rendus que fait un outil et non le moteur (la page CLOUD, fiche E24)
+//
+// « a » devient le rendu fini de ce son : il s'écoute, se montre et s'enregistre
+// comme un autre. Ses échantillons sont d'un seul bloc réservé par malloc, zone
+// après zone, qui commence à a->zones[0].ech : ils sont désormais au rendu, qui
+// les libérera. Faux, et ils restent à l'appelant : un sample illisible ou trop
+// lourd, un rendu en cours, un son poussé (l'outil ne passe pas par PUSH) ou dont
+// la source n'est pas une prise.
+//
+// Il ne porte ni le filtre ni les enveloppes : le patch qui l'accompagne est celui
+// du son, entier (rendu_patch), et rendu_de reste vrai quand on le règle. Il ne vaut
+// que pour cette prise, sa coupe (REC) et son MODE.
+//
+// Une table d'ondes (a->cycle) : le son doit être en MODE Table ; elle part avec
+// « TABL » et le nuage du son (« GRAI » : POSITION et ce qui la pousse).
+bool rendu_adopter(const son_t *s, const sample_t *a, int couture);
+// Le direct joue la table du rendu fini à la place de la prise, tant que la page qui
+// l'a faite le redemande (à chaque image) ; rien si le rendu n'en est pas une. Pour
+// en sortir : labo_son(son()).
+void rendu_jouer_table(void);
+
+// Refermer une boucle : « ech » est une tête puis une boucle, d'un seul tenant. Le
+// début de la boucle avance (20 ms au plus, que prend la tête) jusqu'où ce qui le
+// précède ressemble le plus à sa fin, puis cette fin s'y fond, à puissance égale.
+// Rend COUTURE_….
+int rendu_refermer(int16_t *ech, int canaux, uint32_t frequence, uint32_t *tete, uint32_t *boucle);
+
+// Le second son du nuage (R_CLOUD_BLEND : la part de ses grains) : le nuage le
+// prend aussitôt, en direct comme au rendu. Ses échantillons, d'un seul bloc réservé
+// par malloc qui commence à a->zones[0].ech, sont désormais ici ; faux, et ils
+// restent à l'appelant : illisible, ou pas une machine forte. a NULL : plus de second
+// son. Il va avec la prise : une autre prise l'oublie. Le fichier .son n'en garde
+// rien, seul un rendu le garde.
+bool rendu_second(const sample_t *a, const char *nom);
+const char *rendu_second_nom(void);     // NULL : aucun
 #endif
 #endif
 
