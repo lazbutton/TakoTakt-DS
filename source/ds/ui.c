@@ -499,6 +499,7 @@ static void grain_ouvrir(bool deja);
 static void grain_dessiner(void);
 static bool grain_haut(const uint8_t *p, couleur_t c, bool eclaire);
 static void grain_donne(int piste);     // donner_son : la piste vient de recevoir un son
+static int depart_du_sample(int type, const uint8_t *grain, const sample_t *s);     // et d'où partent ses notes
 // Live › Gestes (pave_xy, geste_pad, page_gestes, tactile, geste)
 static bool nuage_la(void);
 static place_t nuage_place_xy(int n);
@@ -3196,7 +3197,7 @@ static bool donner_sample(int t, int k)
     // (synthe_sample) : au neutre, pour qu'il sonne comme là-bas.
     q.p[P_DEMITONS] = 24;
     q.p[P_DESACCORD] = 50;
-    q.p[P_MIX] = 0;
+    q.p[P_MIX] = (uint8_t)depart_du_sample(s->type, samples_grain(t), samples_lire(t));
     P->pistes[t].patch = q;
     synthe_patch(t, &q);
     if (!charge)

@@ -378,6 +378,45 @@ static void essai_arret(void)
     rendu_annuler();
     VERIFIER(pad_finir() && pad_a_jour(), "après le rendu");
 
+    banc_titre("pad : le socle l'avance ; une autre prise, un autre type l'abandonnent ; la carte la finit");
+    commencer(RACINE_VOIX, 0);
+    VERIFIER(pad_commencer(), "ne part pas");
+    int images = 0;
+    for (; type_avance() >= 0 && images < 400; images++)
+        type_avancer();
+    VERIFIER(images > 5 && images < 200 && pad_boucle(&nb) && pad_a_jour(), "%d images", images);
+    // Un réglage changé en route : elle finit, et ne passe pas pour celle d'aujourd'hui.
+    VERIFIER(pad_commencer(), "ne part pas");
+    type_avancer();
+    son_regler(R_PAD_SMEAR, 55);
+    type_finir();
+    VERIFIER(type_avance() < 0 && pad_boucle(&nb) && !pad_a_jour(), "SMEAR en route : %d", type_avance());
+    VERIFIER(pad_commencer(), "ne part pas");
+    type_avancer();
+    prendre(60, 60, 0);
+    type_changer(TYPE_PAD);
+    type_avancer();
+    VERIFIER(type_avance() < 0 && !pad_boucle(&nb), "une autre prise a reçu la nappe de celle d'avant");
+    VERIFIER(pad_commencer(), "ne part pas");
+    type_avancer();
+    type_changer(TYPE_NOTE);
+    type_avancer();
+    type_changer(TYPE_PAD);
+    VERIFIER(type_avance() < 0 && !pad_boucle(&nb), "changé de type, elle se fait encore");
+    VERIFIER(pad_commencer(), "ne part pas");
+    type_avancer();
+    char fichier[FICHIER_MAX];
+    son_t s;
+    faux_carte_vider();
+    carte_init();
+    VERIFIER(type_avance() >= 0 && carte_enregistrer(son(), fichier) && type_avance() < 0, "écrite en route");
+    const uint32_t ecrite = celle_ci();
+    prendre(RACINE_VOIX, RACINE_VOIX, 0);
+    VERIFIER(carte_charger(fichier, &s), "pas rouverte");
+    son_charger(&s, "Nappe loaded");
+    VERIFIER(pad_boucle(&nb) && pad_a_jour() && celle_ci() == ecrite, "le fichier n'a pas la nappe");
+    faux_carte_vider();
+
     banc_titre("pad : la DS ne la fait pas, et le dit");
     banc_demarrer();
     prendre(RACINE_VOIX, RACINE_VOIX, 0);

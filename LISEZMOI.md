@@ -953,7 +953,8 @@ en gris : ce qui est choisi ou allumé est blanc.
   et du 32 kHz). CARD a une étoile par son, un tri, une recherche, des
   étiquettes.
 - **SYNTH** : les 40 réglages du synthé de TakoTakt DS, module par module (OSC,
-  ou la page de son type si le son part d'une prise : NOTE, KIT, LOOP, WAVE, PLUCK, TAPE ; MIX, FILTER, ENV, LFO, AMP). Un son
+  ou la page de son type si le son part d'une prise : NOTE, KIT, LOOP, WAVE,
+  PLUCK, TALK, CLOUD, PAD, TAPE ; MIX, FILTER, ENV, LFO, AMP). Un son
   façonné ici s'enregistre en **patch** : TakoTakt DS le joue et le règle comme
   un préréglage. L'onglet du type touché de nouveau (ou R) ouvre le sampler (voir
   « Le sampler »).
@@ -967,19 +968,23 @@ en gris : ce qui est choisi ou allumé est blanc.
   clavier au stylet. D'une prise, trois phrases de plus : YOURS (ce qu'on joue
   au clavier, sur 1, 2 ou 4 mesures, au clic, calé ou non), TRACK (la piste
   d'un projet de la carte, lue sans l'écrire), DRONE (un accord tenu). Un KIT,
-  une LOOP et une TAPE ont leurs propres pages. Ces réglages restent quand on charge un autre son, sauf
+  une LOOP, une TAPE, un TALK et un CLOUD ont leurs propres pages. Ces réglages restent quand on charge un autre son, sauf
   un son du Lab, qui apporte les siens.
 - **EXPORT** : FORM dit ce que le son devient, SAMPLE le rend (l'étendue, les
   zones, l'attaque, la boucle, le poids : 1 024 K au plus), le fait écouter
   contre le Lab (X échange les deux), SAVE le nomme et l'écrit. SAMPLE touché
   de nouveau : CLOUD, ce qu'on peut rendre d'une prise.
 
+SELECT ouvre **la carte du son** : chaque page a sa case, à un toucher, celles
+des onglets à plusieurs pages comprises. B ramène à la page d'où l'on vient, et de
+nouveau B à celle qu'on a quittée.
+
 #### Les types de sampling
 
 RECORD ouvre une grille : on dit ce qu'on va enregistrer, et le micro, la page de
-la prise, ce que START joue et ce que reçoit TakoTakt DS suivent. Six types sont
-là ; les trois autres (TALK, CLOUD, PAD) sont éteints en attendant. Le type se change après coup (la case TYPE) sans rien perdre : chaque
-type garde ses réglages, et la prise ne change jamais.
+la prise, ce que START joue et ce que reçoit TakoTakt DS suivent. Il y en a neuf.
+Le type se change après coup (la case TYPE) sans rien perdre : chaque type garde ses
+réglages, et la prise ne change jamais.
 
 - **NOTE** : une note tenue, jouée sur tout le clavier. Le micro dit la note qu'il
   entend, Y tenu en donne une à imiter (GUIDE). La page a START, END, la boucle,
@@ -1005,6 +1010,21 @@ type garde ses réglages, et la prise ne change jamais.
   FEED la frotte de toute la prise, comme un archet. Sur la DS la corde se calcule en
   une à quatre secondes, l'ancienne joue en attendant (« TUNING 40 % ») ; plus, si
   la musique tourne.
+- **TALK** : des mots sur les touches. Le Lab trouve les syllabes (CUTS : Auto, en
+  parts égales, ou à la main) et la note de la voix ; FLATTEN ramène la phrase sur
+  cette note, FORMANT change sa couleur, BREATH laisse plus ou moins de souffle et de
+  consonnes. ADVANCE : chaque note dit la syllabe suivante (Step), la tient (Hold), ou
+  la phrase file (Run), à la même vitesse sur toutes les touches. PLAY a KEYS avec les
+  syllabes au-dessus du clavier. C'est l'iPhone qui calcule : sur la DS, la phrase se
+  joue comme une note, plus vite en montant.
+- **CLOUD** : un nuage de grains tirés de la prise : d'où (PLACE, WINDOW), de quelle
+  taille, combien, avec quel écart ; PRESET en pose cinq tout faits, DRIFT fait bouger
+  la place. PLAY a TOUCH : la place et la taille sous le stylet, FREEZE les garde.
+  L'iPhone seul calcule les grains : sur la DS, le Lab joue la prise d'un trait.
+- **PAD** : une nappe sans fin. FROM et SPAN choisissent un morceau de la prise, SMEAR
+  l'étale, TONE l'éclaire, TUNE l'accorde ; MAKE en fait une boucle de 2, 4 ou 8 s sans
+  couture, en une seconde ou deux, même si l'on change de page (CANCEL ou B
+  l'arrêtent ; SAVE l'attend). MAKE demande l'iPhone ; faite, la nappe se joue sur la DS.
 - **TAPE** : la prise comme une bande. SPEED (à l'envers aussi), SPIN (le temps de
   se lancer et de s'arrêter), WOW, AGE. PLAY a TAPE : la bande sous le stylet, qu'on
   tire et qu'on lance, REVERSE, HALF, BRAKE tenu, LOOP ; aux touches, ↑ et ↓ la
@@ -1014,7 +1034,23 @@ La prise finie, le Lab l'écoute : s'il entend un autre type, il le dit et propo
 les deux, sans décider. (Aux touches, A prend ce qu'il propose ; garder le type
 demandé se fait au stylet, ou par la case TYPE ensuite.) Dans TakoTakt DS, un coup
 ou une tranche est une note de la piste, et la vue des sons dit le type (Note, Kit,
-Boucle, Table, Corde, Bande).
+Boucle, Table, Corde, Parole, Nuage, Nappe, Bande).
+
+Ce que TakoTakt DS reçoit de chacun, et ce que la DS n'en calcule pas :
+
+| Type | Dans le fichier | Sur l'iPhone | Sur la DS |
+|---|---|---|---|
+| NOTE | la prise et sa boucle | la note | pareil |
+| KIT, LOOP | une zone par coup ou par tranche, le tempo d'une boucle | une touche chacun | pareil |
+| WAVE | une table de cycles | un oscillateur | pareil |
+| PLUCK | la corde, en quatre zones | des samples | pareil |
+| TALK | la phrase à plat, et son nuage | les mots gardent leur vitesse ; ADVANCE et GLIDE restent au Lab | la phrase comme une note, plus vite en montant |
+| CLOUD | la prise, puis une nappe rendue du nuage ; le nuage | les grains | la nappe, dès le début de la note (Départ › Boucle ; au Début, la prise d'abord) |
+| PAD | la nappe | un sample en boucle | pareil |
+| TAPE | la prise à sa vitesse | la bande, sans SPIN ni AGE | pareil |
+
+Un CLOUD enregistré par la DS n'a pas sa nappe : une DS y joue la prise d'un trait.
+Rouvert et enregistré par l'iPhone, il l'a.
 
 #### Le sampler
 
@@ -1122,10 +1158,15 @@ LOOP. Puis TAPE, PLUCK et WAVE : 36 images par seconde sur leurs pages de SYNTH,
 42 sur PLAY › TAPE pendant que la bande défile, aucun décrochage (REC et GRAIN y
 gagnent : 26 et 43). Sans y toucher, tout PUSH allumé : 85 % du processeur pour une
 NOTE (9 voix), 84 pour une corde, 88 pour une table (6 voix), 87 pour une bande (5).
-Une corde de 2,4 s est prête en une seconde au silence, deux et demie sous la phrase
-et tout PUSH ; nourrie (FEED), en quatre et treize ; une table de 64 cycles en 0,6 et
-deux secondes, de 128 en trois. Le son et l'écran continuent pendant ce temps. Un
-déroulé de trois minutes donne ces chiffres, étape par étape :
+Une corde de 2,4 s est prête en une seconde au silence, deux sous la phrase
+et tout PUSH ; nourrie (FEED), en quatre et quatorze ; une table de 64 cycles en 0,6 et
+deux secondes, de 128 en trois. Le son et l'écran continuent pendant ce temps. Enfin
+TALK, CLOUD et PAD : 53, 23 et 54 images par seconde sur leurs pages de SYNTH (CLOUD
+quand PLACE change à chaque image), 54 et 57 sur KEYS de TALK et sur TOUCH ; tout PUSH
+allumé, 85 à 90 % du processeur et 9 voix, comme une NOTE. **D'un bout à l'autre du
+déroulé, plus aucun décrochage**, entre deux étapes non plus. Une nappe de 8 s faite sur l'iPhone, sous une prise de 8 s
+(1 572 K de fichier), s'ouvre sur la DS en trois secondes et tient dans sa mémoire. Un
+déroulé de trois minutes et demie donne ces chiffres, étape par étape :
 
 ```bash
 make -C labo CHARGE=1 && outils/mesurer.sh labo/takotakt-lab-charge.nds
@@ -1140,8 +1181,8 @@ Vérifié sur le Mac, par les essais : toute l'interface sur une fausse DS (à
 chaque image, l'écran égal à un dessin complet) ; deux parcours complets au
 stylet puis aux touches seules, un son poussé de LIBRARY à CARD et une prise de
 RECORD à sa réouverture ; un troisième, comme sur l'iPhone, un WAV importé, coupé
-en tranches, mis en nuage, rendu, enregistré et rouvert ; NOTE, KIT, LOOP, WAVE, PLUCK et
-TAPE, de la grille des types à la carte, joués, rouverts, changés de type et revenus ; le sample rendu comparé à ce que le Lab a joué ; ce
+en tranches, mis en nuage, rendu, enregistré et rouvert ; chacun des neuf
+types, de la grille à la carte, joué, rouvert, changé de type et revenu ; le sample rendu comparé à ce que le Lab a joué ; ce
 qui rate (carte absente, pleine ou abîmée, mémoire courte, rendu annulé) ;
 chaque planche des maquettes contre sa capture.
 
@@ -1153,6 +1194,8 @@ Pas vérifié, faute de console :
 - le micro : son souffle, ses gains, START Sound juste après AGAIN, le compte des
   coups d'un vrai kit, et le calage d'une boucle prise au clic (39 ms de retard,
   calculés et pas mesurés) ;
+- les types : aucun n'a été écouté, et TALK n'a eu que des voix de synthèse (les
+  consonnes à BREATH 20, la voyelle tenue, une octave plus haut) ;
 - le sampler : aucun de ses sons n'a été écouté (les outils, les nuages, leurs
   rendus), ni ce que 200 grains coûtent à l'iPhone ;
 - le toucher, et la lisibilité des gris les plus sombres ;
@@ -3295,8 +3338,7 @@ outils/maquettes_proposition.py   la nouvelle interface proposée, en maquettes
 outils/maquettes_modes.py         Compo et Live : deux modes, la gâchette R
 outils/maquettes_labo.py          TakoTakt Lab (build/maquettes-labo/ ; --photos :
                        labo/maquettes/), la carte du son et les neuf types
-                       de sampling compris : pas encore codés (le plan :
-                       labo/PLAN-TYPES.md)
+                       de sampling compris (le plan : labo/PLAN-TYPES.md)
 outils/maquettes_iphone.py        l'app iPhone, d'après l'interface elle-même
                        (build/maquettes-iphone/) ; essais/vecteur.c écrit à
                        chaque capture la liste de dessin de l'app (liste.c)

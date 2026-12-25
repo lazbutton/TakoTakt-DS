@@ -455,7 +455,7 @@ static int biblio_charger(const fiche_lab_t *s, patch_t *patch, uint8_t *grain)
     {
         patch->p[P_DEMITONS] = 24;
         patch->p[P_DESACCORD] = 50;
-        patch->p[P_MIX] = 0;
+        patch->p[P_MIX] = (uint8_t)depart_du_sample(s->type, grain, &BI.sample);
         grain[G_MELANGE] = 0;       // le second sample est celui d'avant
     }
     return etat;

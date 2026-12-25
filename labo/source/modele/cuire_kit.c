@@ -73,6 +73,12 @@ int kit_groupe(const son_t *s, int k)
     return k >= 0 && k < DETAIL_COUPS ? coup_de(s, k).groupe : 0;
 }
 
+static void souffler(void)
+{
+    if (synthe_attente)
+        synthe_attente();
+}
+
 // Des cases au détail, et du détail aux cases.
 static void noter(void)
 {
@@ -323,10 +329,13 @@ static void suivre(const cuisson_t *c)
 
 void cuire_kit(cuisson_t *c)
 {
+    // (Le son se remplit entre les étapes, tant que rien de ce qu'il lit n'est récrit.)
     suivre(c);
+    souffler();
     const son_t *s = c->son;
     uint32_t bords[TRANCHES_MAX + 1];
     const int n = couper(c, bords);
+    souffler();
     if (!n)
         return;
     const int premiere = borner(a_lui(s) ? KIT_PREMIERE : c->sample->zones[0].racine, 0, 128 - n);

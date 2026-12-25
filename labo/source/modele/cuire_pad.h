@@ -45,7 +45,10 @@ bool pad_part(uint32_t *debut, uint32_t *fin, uint32_t *de, uint32_t *a);
 
 // Faire la nappe du son en cours : pad_commencer, puis pad_avancer à chaque étape (moins
 // d'une milliseconde sur le Mac) tant qu'il rend vrai ; à la fin, elle est gardée et le son
-// recuit. Pendant un rendu, ou X tenu sur une autre prise, elle attend pour se poser.
+// recuit. C'est type_avancer (type.h) qui l'avance, à chaque image et quelle que soit la
+// page, et type_finir qui la finit d'un trait avant d'écrire sur la carte. Pendant un rendu,
+// ou X tenu sur une autre prise, elle attend pour se poser. Un réglage changé en route ne
+// l'arrête pas (elle n'est alors pas « à jour ») ; une autre prise, ou un autre type, si.
 typedef enum
 {
     PAD_RIEN,

@@ -127,20 +127,22 @@ static void essai(void)
     VERIFIER(kit_cible_pleine() < 0, "remis, AGAIN reste plein");
     page_focus_poser(CASE_SMEAR);
     banc_attendre(3);
-    VERIFIER(dit(0, "PAD SMEAR") || dit(0, "SMEAR"), "la case reprend l'écran du haut : %s", ui_essai_lecture(0));
+    VERIFIER(dit(0, "SMEAR"), "la case reprend l'écran du haut : %s", ui_essai_lecture(0));
     son_regler(R_PAD_LENGTH, 0);
     banc_attendre(2);
     banc_toucher(CIBLE_BOUTON, B_FAIRE);
     attendre();
     VERIFIER(dit(3, "Two seconds that turn") && pad_a_jour(), "deux secondes : « %s »", ui_essai_lecture(3));
 
-    banc_titre("synth_pad : quitter la page abandonne ce qui se fait, pas la nappe d'avant");
+    banc_titre("synth_pad : quitter la page n'arrête pas ce qui se fait");
     son_regler(R_PAD_SMEAR, 10);
     banc_attendre(2);
     banc_toucher(CIBLE_BOUTON, B_FAIRE);
     lieu_ouvrir(LIEU_PLAY);
     banc_attendre(4);
-    VERIFIER(pad_avance() < 0 && pad_boucle(&nb) && !pad_a_jour(), "en partant : %d", pad_avance());
+    VERIFIER(pad_avance() >= 0 && pad_boucle(&nb) && !pad_a_jour(), "en partant : %d", pad_avance());
+    attendre();
+    VERIFIER(pad_boucle(&nb) && pad_a_jour() && !strcmp(ui_essai_page(), "play_phrase"), "faite de %s", ui_essai_page());
     lieu_ouvrir(LIEU_SYNTH);
     banc_attendre(4);
     VERIFIER(!strcmp(ui_essai_page(), "synth_pad") && dit(1, "Made"), "au retour : %s", ui_essai_lecture(1));

@@ -8,9 +8,8 @@
 // sampler (l'iPhone) : un WAV importé, coupé en tranches, mis en nuage, rendu,
 // enregistré, rouvert. Ceux des types : NOTE, KIT et LOOP, choisis dans la grille,
 // pris au micro, joués par START, enregistrés, rouverts, changés de type et revenus ; de
-// même WAVE, PLUCK et TAPE
-// (leurs réglages, eux, se posent par son_regler). Chacun au stylet, puis aux touches, sans jamais poser le
-// stylet. Puis ce qui rate en route : l'annulation, le son trop
+// même WAVE, PLUCK, TAPE, TALK, CLOUD et PAD (leurs réglages, eux, se posent par
+// son_regler). Chacun au stylet, puis aux touches, sans jamais poser le stylet. Puis ce qui rate en route : l'annulation, le son trop
 // lourd, la mémoire qui manque, le rendu périmé, l'écriture ; et SAVE FIRST.
 //
 // Rien n'est appelé à la place de l'utilisateur : on touche ce qui est à l'écran.
@@ -30,11 +29,14 @@
 #include "faux_ds.h"
 #include "faux_micro.h"
 #include "modele/cuire_kit.h"
+#include "modele/cuire_pad.h"
 #include "modele/historique.h"
 #include "modele/motif.h"
+#include "modele/parole.h"
 #include "modele/phrase.h"
 #include "modele/prise_cuite.h"
 #include "modele/type.h"
+#include "moteur/jeu.h"
 #include "moteur/moteur.h"
 #include "moteur/rendu_sample.h"
 #include "ui/clavier.h"
@@ -44,6 +46,7 @@
 enum { FORM_SAVE = 1, FORM_NEXT };
 enum { S_RENDER = 1, S_CANCEL, S_LAB, S_SAMPLE, S_AGAIN, S_SAVE };
 enum { SAVED_SHAPING = 1, SAVED_NEW, SAVE_LOOK, SAVE_RENDER, SAVED_CONTINUE };
+enum { PAD_MAKE };
 enum { CARD_DELETE = 1, CARD_RENAME, CARD_LOAD };
 enum { REC_MICRO, REC_BACK, REC_AGAIN, REC_KEEP };
 enum { FEUILLE_NON = 0xF00, FEUILLE_OUI = 0xF01 };
@@ -215,8 +218,9 @@ static bool lire(void *ctx, uint32_t position, void *octets, uint32_t n)
     return fseek(ctx, (long)position, SEEK_SET) == 0 && fread(octets, 1, n, ctx) == n;
 }
 
-// Ce que TakoTakt DS prendra de ce fichier : le patch et les échantillons.
-static void carte_porte(const char *fichier, const patch_t *patch, const garde_t *g)
+// Ce que TakoTakt DS prendra de ce fichier : le patch et les échantillons. « nappe » : les
+// octets que la carte met derrière (un CLOUD de l'iPhone), où la note doit tourner.
+static void carte_porte_avec(const char *fichier, const patch_t *patch, const garde_t *g, uint32_t nappe)
 {
     char ch[128];
     snprintf(ch, sizeof(ch), FAUX_CARTE_RACINE "/takotakt/sons/%s.son", fichier);
@@ -231,19 +235,26 @@ static void carte_porte(const char *fichier, const patch_t *patch, const garde_t
     VERIFIER(fson_ouvrir(&l, lire, f, (uint32_t)st.st_size) == FSON_OK && fson_verifier(&l, tampon, sizeof(tampon)) == FSON_OK,
              "%s ne se relit pas", ch);
     VERIFIER(fson_lire_patch(&l, &p) == FSON_OK && !memcmp(p.p, patch->p, NB_PARAMS), "%s : pas le patch attendu", fichier);
-    VERIFIER(l.sample.nb_zones == g->s.nb_zones && fson_poids(&l.sample) == g->octets, "%s : %d zones, %u octets", fichier,
+    VERIFIER(l.sample.nb_zones == g->s.nb_zones && fson_poids(&l.sample) == g->octets + nappe, "%s : %d zones, %u octets", fichier,
              l.sample.nb_zones, (unsigned)fson_poids(&l.sample));
-    int16_t *zone = malloc(g->octets);
+    VERIFIER(!nappe || (l.sample.zones[0].boucle && l.sample.zones[0].tete * sizeof(int16_t) >= g->octets), "%s : la nappe tourne sur la prise",
+             fichier);
+    int16_t *zone = malloc(g->octets + nappe);
     const int16_t *la = g->ech;
     for (int z = 0; z < l.sample.nb_zones && z < g->s.nb_zones; z++)
     {
         uint32_t n = fson_octets_zone(&l.sample, z);
-        VERIFIER(fson_lire_zone(&l, z, zone, g->octets) == FSON_OK && !memcmp(zone, la, n),
+        VERIFIER(fson_lire_zone(&l, z, zone, g->octets + nappe) == FSON_OK && !memcmp(zone, la, n - nappe),
                  "%s, zone %d : pas les échantillons qu'on a entendus", fichier, z);
         la += n / sizeof(int16_t);
     }
     free(zone);
     fclose(f);
+}
+
+static void carte_porte(const char *fichier, const patch_t *patch, const garde_t *g)
+{
+    carte_porte_avec(fichier, patch, g, 0);
 }
 
 // Le bouton plein de la page SAMPLE, et le rendu jusqu'au bout.
@@ -781,6 +792,8 @@ static void parcours_d_une_prise(void)
 // ---------------------------------------------------------------------------
 // Celui des types : de la grille à la carte SD, tous ceux qui sont livrés
 
+const char *export_form_essai(int quoi);    // EXPORT › FORM ; 4 : la ligne du poids
+
 typedef struct
 {
     int type;
@@ -799,6 +812,9 @@ static const parcours_t PARCOURS[] =
     { TYPE_WAVE, { "synth_wave", "synth_rec", "play_phrase", "play_keys" }, "vague", "Vague", "table", FAUX_VOIX, 156, TYPE_PLUCK },
     { TYPE_PLUCK, { "synth_pluck", "synth_rec", "play_phrase", "play_keys" }, "corde", "Corde", "corde", FAUX_FRAPPE, 100, TYPE_WAVE },
     { TYPE_TAPE, { "synth_tape", "synth_rec", "play_tape", "play_keys" }, "bande", "Bande", "tape", FAUX_VOIX, 156, TYPE_PLUCK },
+    { TYPE_TALK, { "synth_talk", "synth_rec", "play_phrase", "play_talk" }, "mots", "Mots", "parole", FAUX_VOIX, 156, TYPE_PLUCK },
+    { TYPE_CLOUD, { "synth_cloud", "synth_rec_grain", "play_phrase", "play_touch" }, "nuage", "Nuage", "cloud", FAUX_VOIX, 156, TYPE_PLUCK },
+    { TYPE_PAD, { "synth_pad", "synth_rec_outils", "play_phrase", "play_keys" }, "nappe", "Nappe", "nappe", FAUX_VOIX, 156, TYPE_PLUCK },
 };
 #define NB_PARCOURS ((int)(sizeof(PARCOURS) / sizeof(PARCOURS[0])))
 
@@ -810,12 +826,27 @@ static void photo_de(const parcours_t *t, const char *quoi)
     photo(nom);
 }
 
-// Une corde, une table se calculent en route, sur la DS : jusqu'à ce qu'elles jouent.
+// Une corde, une table se calculent en route, sur la DS, et la nappe de MAKE sur l'iPhone :
+// jusqu'à ce qu'elles jouent.
 static void laisser_cuire(void)
 {
     for (int i = 0; i < 900 && type_avance() >= 0; i++)
         banc_attendre(1);
     VERIFIER(type_avance() < 0, "la cuisson ne finit pas : %d", type_avance());
+}
+
+// La première ligne de l'écran du haut : le mot du type, et ce que la carte écrira. (D'un
+// nuage, la prise ; sa nappe pour la DS ne s'y ajoute que dans EXPORT.)
+static void ligne_du_haut(int type)
+{
+    char fin[40], poids[12];
+    const bool sort = ui_essai_lieu() == LIEU_EXPORT;
+    son_texte_poids(type == TYPE_NOTE || type == TYPE_KIT || type == TYPE_LOOP || (type == TYPE_CLOUD && !sort)
+                        ? son_poids(son()) : carte_poids(son(), NULL), poids);
+    snprintf(fin, sizeof(fin), " · %s %s", type_etiquette(type) && !(sort && type_sort_en_sample(type)) ? type_etiquette(type) : "SAMPLE",
+             poids);
+    const char *l = ui_essai_lecture(6);
+    VERIFIER(strlen(l) > strlen(fin) && !strcmp(l + strlen(l) - strlen(fin), fin), "la première ligne : « %s », pas « …%s »", l, fin);
 }
 
 static uint32_t parties[128];       // les notes que le Lab a fait partir
@@ -921,11 +952,52 @@ static void parcours_d_un_type(const parcours_t *t)
         son_regler(R_TAPE_WOW, 30);
         son_regler(R_REC_LOOP, REC_LOOP_ON);
     }
+    else if (type == TYPE_TALK)
+    {
+        VERIFIER(prise_cuite()->nb_zones == 1 && (parole_jouee() != NULL) == forte && parole_lire()->nb > 0, "%d syllabes", parole_lire()->nb);
+        son_regler(R_TALK_FLATTEN, 90);
+        son_regler(R_TALK_FORMANT, 2);
+        son_regler(R_TALK_GLIDE, 60);
+        son_regler(R_TALK_CUTS, PAROLE_EQUAL);
+    }
+    else if (type == TYPE_CLOUD)
+    {
+        son_regler(R_CLOUD_PRESET, 3);
+        son_regler(R_CLOUD_POSITION, 50);
+        son_regler(R_CLOUD_WINDOW, 40);
+    }
+    else if (type == TYPE_PAD)
+    {
+        son_regler(R_PAD_SPAN, 45);
+        son_regler(R_PAD_TONE, 8);
+        son_regler(R_PAD_LENGTH, 1);
+        banc_attendre(2);
+        // Sur la DS, MAKE demande l'iPhone, et la prise se joue comme une note.
+        VERIFIER(banc_presente(CIBLE_BOUTON, PAD_MAKE) == forte, "MAKE");
+        if (forte)
+        {
+            // Lancée, elle se fait aussi hors de la page, et l'écran d'EXPORT le dit.
+            banc_toucher(CIBLE_BOUTON, PAD_MAKE);
+            VERIFIER(type_avance() >= 0, "MAKE ne part pas");
+            banc_toucher(CIBLE_LIEU, LIEU_EXPORT);
+            banc_attendre(2);
+            VERIFIER(type_avance() >= 0 && !strcmp(export_form_essai(4), "MAKING THE PAD"), "à %d %%, EXPORT dit « %s »", type_avance(),
+                     export_form_essai(4));
+            photo_de(t, "form-en-route");
+            laisser_cuire();
+            banc_attendre(2);
+            VERIFIER(!strncmp(export_form_essai(4), "4.0 S LOOP", 10), "faite, EXPORT dit « %s »", export_form_essai(4));
+            banc_ouvrir("synth_pad");
+            VERIFIER(prise_cuite()->nb_zones == 1 && prise_cuite()->zones[0].boucle > 3 * SAMPLE_FREQ_PLEINE && pad_a_jour(), "la nappe : %u",
+                     (unsigned)prise_cuite()->zones[0].boucle);
+        }
+    }
     else
         son_regler(R_REC_START, son_valeur(R_REC_START) + 6);
     banc_attendre(4);
     laisser_cuire();
     photo_de(t, "page");
+    ligne_du_haut(type);
 
     // START : le motif d'un kit, les tranches d'une boucle, la phrase d'une note.
     memset(parties, 0, sizeof(parties));
@@ -990,6 +1062,18 @@ static void parcours_d_un_type(const parcours_t *t)
         banc_touche(KEY_START);
         VERIFIER(phrase_joue(), "la phrase ne repart pas");
     }
+    else if (type == TYPE_CLOUD && !aux_touches)
+    {
+        // TOUCH : l'endroit et la taille sous le stylet, sans rien écrire au son.
+        const son_t son_avant = *son();
+        banc_ouvrir("play_touch");
+        for (int i = 0; i < 20; i++)
+            banc_poser(60 + 4 * i, 90 - i);
+        VERIFIER(jeu_cloud_etat().touche && (!forte || synthe_grain_tete(PISTE_LABO, NULL) >= 0), "le stylet ne tient pas le nuage");
+        photo_de(t, "play");
+        banc_lever();
+        VERIFIER(!jeu_cloud_etat().tenu && meme_son(son(), &son_avant), "le stylet levé, le nuage ne revient pas");
+    }
     banc_touche(KEY_START);
     VERIFIER(!phrase_joue() && !beat_joue() && !boucle_joue(), "START n'arrête pas");
     synthe_espion = NULL;
@@ -1004,6 +1088,7 @@ static void parcours_d_un_type(const parcours_t *t)
     VERIFIER(page_est("export_form"), "FORM : %s", ui_essai_page());
     VERIFIER(!strcmp(haut_vue_nom(), t->vue), "FORM d'%s montre « %s »", type_un(type), haut_vue_nom());
     photo_de(t, "form");
+    ligne_du_haut(type);
     appuyer_plein(FORM_SAVE);
     banc_attendre(2);
     taper(t->fichier);
@@ -1012,8 +1097,12 @@ static void parcours_d_un_type(const parcours_t *t)
     garder(&cuite, prise_cuite());
     uint32_t nb = 0, nb2 = 0;
     memcpy(prise, prise_gardee(&nb), nb * sizeof(int16_t));
+    uint32_t nappe = 0;
+    const uint32_t poids = carte_poids(son(), &nappe);
+    VERIFIER((nappe > 0) == (type == TYPE_CLOUD && forte), "%u octets de nappe", (unsigned)nappe);
     enregistrer(t->fichier, false);
-    carte_porte(t->fichier, &avant.patch, &cuite);
+    carte_porte_avec(t->fichier, &avant.patch, &cuite, nappe);
+    VERIFIER(poids == cuite.octets + nappe, "annoncé %u octets, %u écrits", (unsigned)poids, (unsigned)(cuite.octets + nappe));
 
     // Un autre son, puis celui-ci rouvert : tout y est.
     charger_usine(0);

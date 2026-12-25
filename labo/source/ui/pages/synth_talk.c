@@ -297,12 +297,6 @@ static void ouvrir(void)
 static void fermer(void)
 {
     taire();
-    // On la quitte parce que le son n'est plus un TALK (la case TYPE).
-    if (son()->source != SOURCE_PRISE || son_valeur(R_TYPE) != TYPE_TALK)
-    {
-        jeu_talk_quitter();
-        parole_liberer();
-    }
 }
 
 static const page_t PAGE_ =

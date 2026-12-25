@@ -790,6 +790,19 @@ static bool grain_haut(const uint8_t *p, couleur_t c, bool eclaire)
     return true;
 }
 
+// Départ d'un son du Lab qu'on donne à une piste. Un nuage fait sur l'iPhone porte, derrière
+// sa prise, une nappe qui tourne, pour qui ne calcule pas les grains (labo/source/modele/
+// carte_sons.c, « La nappe de CLOUD ») : la note part droit dedans. Elle se reconnaît à ce
+// que la fenêtre du nuage finit avant la boucle : une boucle que le nuage lit est la prise.
+static int depart_du_sample(int type, const uint8_t *grain, const sample_t *s)
+{
+    const sample_zone_t *z = s ? &s->zones[0] : NULL;
+    if (type != FSON_TYPE_CLOUD + 1 || !grain || !z || s->nb_zones != 1 || !z->boucle || grain[G_LECTURE] != LECTURE_GRAINS)
+        return 0;
+    const uint32_t fin = grain[G_FENETRE_DE] > grain[G_FENETRE_A] ? grain[G_FENETRE_DE] : grain[G_FENETRE_A];
+    return (uint64_t)fin * (z->tete + z->boucle) <= (uint64_t)127 * z->tete ? DEPART_BOUCLE : 0;
+}
+
 // Un son vient d'être donné à la piste : le nuage de son fichier avec lui, sinon
 // d'un trait ; à l'endroit, et seul.
 static void grain_donne(int piste)

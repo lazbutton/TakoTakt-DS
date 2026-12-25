@@ -533,6 +533,65 @@ static void essai_biblio_types(void)
     }
 }
 
+// Un nuage du Lab porte, derrière sa prise, une nappe qui tourne : la piste y part (Départ ›
+// Boucle). Tout autre son part de son début, un nuage dont la boucle est dans la prise aussi.
+static void essai_biblio_depart(void)
+{
+    titre("Vue des sons : un nuage du Lab part dans sa nappe ; les autres, de leur début");
+    demarrer();
+    faux_carte(true);
+    static const struct { const char *nom, *fichier; int type, de, a, tete; bool depart; } SONS[] =
+    {
+        { "Avec nappe", "avec_nappe", FSON_TYPE_CLOUD, 10, 60, 12000, true },
+        { "Boucle lue", "boucle_lue", FSON_TYPE_CLOUD, 0, 127, 12000, false },
+        { "Court", "court", FSON_TYPE_CLOUD, 10, 60, 24000, false },       // sans boucle
+        { "Dit nappe", "dit_nappe", FSON_TYPE_PAD, 10, 60, 12000, false },
+    };
+    static int16_t ech[24000];
+    for (int i = 0; i < 24000; i++)
+        ech[i] = (int16_t)(i * 331 % 20000 - 10000);
+    for (int i = 0; i < 4; i++)
+    {
+        uint8_t grain[GRAIN_OCTETS];
+        grain_defaut(grain);
+        grain[G_LECTURE] = LECTURE_GRAINS;
+        grain[G_FENETRE_DE] = (uint8_t)SONS[i].de;
+        grain[G_FENETRE_A] = (uint8_t)SONS[i].a;
+        fson_sample_t s = { .frequence = FSON_FREQ_BASSE, .canaux = 1, .nb_zones = 1,
+                            .zones = { { .racine = 60, .derniere = 127, .tete = (uint32_t)SONS[i].tete,
+                                         .boucle = 24000 - (uint32_t)SONS[i].tete } } };
+        fson_son_t f = { .nom = SONS[i].nom, .patch = &PREREGLAGES[0].patch, .sample = &s, .zones = { ech }, .grain = grain };
+        son_n = 0;
+        VERIFIER(fson_ecrire(&f, son_ecrire, NULL) == FSON_OK, "« %s » ne s'écrit pas", SONS[i].nom);
+        faux_son(SONS[i].fichier, son_octets, son_n);
+        biblio_typer(SONS[i].fichier, SONS[i].type);
+    }
+    biblio_rouvrir();
+    const int t = P.solo ? 0 : ui_essai_piste();
+    for (int i = 0; i < 4; i++)
+    {
+        // Le premier toucher le fait entendre, le second le donne : le même départ.
+        toucher(W_PREREGLAGE, i);
+        VERIFIER(strcmp(P.samples[t], SONS[i].fichier) && (synthe_lire_patch(t)->p[P_MIX] == DEPART_BOUCLE) == SONS[i].depart,
+                 "« %s » écouté : départ %d", SONS[i].nom, synthe_lire_patch(t)->p[P_MIX]);
+        toucher(W_PREREGLAGE, i);
+        VERIFIER(!strcmp(P.samples[t], SONS[i].fichier) && P.pistes[t].patch.p[P_MIX] == (SONS[i].depart ? DEPART_BOUCLE : 0)
+                     && synthe_lire_patch(t)->p[P_MIX] == P.pistes[t].patch.p[P_MIX],
+                 "« %s » donné : « %s », départ %d", SONS[i].nom, P.samples[t], P.pistes[t].patch.p[P_MIX]);
+        verifier_projet();
+        verifier_ecrans();
+        attendre(10);
+    }
+    biblio_donner(0);
+    toucher(W_BOUTON, B_SONS);
+    toucher(W_GROUPE, 0);
+    attendre(300);
+    verifier_ecrans();
+    capture("son-nuage-nappe");
+    toucher(W_CHAMP, F_DEPART);
+    VERIFIER(P.pistes[t].patch.p[P_MIX] == 0, "Départ retouché : %d", P.pistes[t].patch.p[P_MIX]);
+}
+
 // Le miroir n'a pas la carte : ce que la vue en montre passe par sa zone.
 static void essai_biblio_miroir(void)
 {
@@ -636,6 +695,7 @@ static void essai_biblio(void)
     essai_biblio_rangement();
     essai_biblio_fichiers();
     essai_biblio_types();
+    essai_biblio_depart();
     essai_biblio_miroir();
 }
 

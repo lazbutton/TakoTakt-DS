@@ -1576,7 +1576,8 @@ bool prise_faite_poser(const int16_t *pcm, uint32_t nb, int type)
     // Ses réglages de REC : toute la prise, d'un trait (personne ne la règle).
     for (int k = 0; k < NB_REGLAGES_PRISE; k++)
         d->rec[k] = REGLAGES[R_REC_START + k].depart;
-    d->rec[R_REC_END - R_REC_START] = (int16_t)centiemes_de(nb);
+    // (Le bout comme le borne un son rouvert, sans arrondir au-dessus : récrit, le même fichier.)
+    d->rec[R_REC_END - R_REC_START] = (int16_t)(nb * 100 / prise_freq());
     d->rec[R_REC_LOOP - R_REC_START] = REC_LOOP_OFF;
     prise_barres(copie, nb, d->petits, PRISE_PETITS);
     type_detail_ecrire()->faite = (uint8_t)(type + 1);

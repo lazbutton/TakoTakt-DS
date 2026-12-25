@@ -281,6 +281,12 @@ static void jeu_bloc(void)
     // suivrait la dernière boucle jouée.
     if (!s || son_lire(s, R_TYPE) != TYPE_LOOP)
         synthe_grain_boucle(PISTE_LABO, 0, 0);
+    // Un TALK changé de type pendant une glisse : celle du patch revient.
+    static bool parlait;
+    const bool parle = s && son_lire(s, R_TYPE) == TYPE_TALK;
+    if (parlait && !parle)
+        jeu_talk_quitter();
+    parlait = parle;
     if (s)
         JEUX[son_lire(s, R_TYPE)].bloc(s);
 }

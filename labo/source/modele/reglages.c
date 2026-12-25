@@ -390,7 +390,7 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     [R_PAD_FROM] = LOI("FROM", "PAD FROM", 0, REC_CENTIEMES, 0, TX_CENTIEMES, "Where the part of the", "take that makes the",
                        "pad begins."),
     [R_PAD_SPAN] = LOI("SPAN", "PAD SPAN", 5, REC_CENTIEMES, 60, TX_CENTIEMES, "How much of the take", "makes the pad.", ""),
-    [R_PAD_SMEAR] = NOMBRE("SMEAR", "PAD SMEAR", 0, 100, 80, "%", "How far the take is", "blurred. At 100, only", "its colour is left."),
+    [R_PAD_SMEAR] = NOMBRE("SMEAR", NULL, 0, 100, 80, "%", "How far the take is", "blurred. At 100, only", "its colour is left."),
     [R_PAD_LENGTH] = CHOIX("LENGTH", "PAD LENGTH", NAPPES, 2, "2, 4 or 8 s", "The loop the pad turns", "in, without a seam."),
     [R_PAD_TONE] = SIGNE("TONE", "PAD TONE", -50, 50, 0, 0, "", "–50 to +50", "Darker or brighter.", ""),
     [R_PAD_TUNE] = { "TUNE", "PAD TUNE", 0, 1, 1, 0, CRANS, TX_ACCORD, "", NULL, { "Off: as it is.", "On: tuned to ROOT.", "" } },

@@ -18,7 +18,8 @@ typedef struct
     bool sample;            // sa forme sur la carte : un sample, sinon un patch
     int zones;              // du sample
     int touche;             // celle de la première zone (lab_essai_type)
-    uint32_t poids;         // du sample, en octets
+    uint32_t poids;         // du sample, en octets, tel qu'il part sur la carte
+    uint32_t nappe;         // dont la nappe d'un nuage
     int cycles;             // de sa table d'ondes ; 0 : ce n'en est pas une
     patch_t patch;          // le patch écrit avec lui (les 40 réglages d'un patch, le patch neutre d'un sample
                             // rendu, le patch entier d'une prise)
@@ -48,8 +49,10 @@ LAB_VISIBLE double lab_essai_kit_freq(int k);
 // en LOOP (une tranche par coup).
 LAB_VISIBLE lab_bilan_t lab_essai_type(const char *nom, bool boucle, int nb);
 // Une prise d'une seconde (un Mi chanté ; pour la corde, un coup sec), gardée en table
-// d'ondes, en corde ou en bande lue deux fois moins vite.
-enum { LAB_VAGUE, LAB_CORDE, LAB_BANDE };
+// d'ondes, en corde ou en bande lue deux fois moins vite ; puis en note, en mots (à plat),
+// en nuage (sa nappe pour la DS derrière elle) et en nappe (MAKE, deux secondes, que
+// l'enregistrement finit).
+enum { LAB_VAGUE, LAB_CORDE, LAB_BANDE, LAB_AIR, LAB_MOTS, LAB_NUAGE, LAB_NAPPE };
 LAB_VISIBLE lab_bilan_t lab_essai_matiere(const char *nom, int quoi);
 // Un WAV de takotakt/import/, comme la page IMPORT : listé, regardé, importé, gardé
 // en son neuf. Rien ne s'enregistre.

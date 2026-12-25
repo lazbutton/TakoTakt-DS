@@ -27,6 +27,15 @@
 
 #define NB_MAINS 8                      // R_TALK_HAND et la suite : deux places par numéro
 
+// Une phrase se cuit d'un trait (4 ms pour 2,6 s, 66 pour une minute : plus que l'avance du
+// son de l'iPhone) : le son se remplit en route, une fois sur « tous » passages d'une boucle.
+// Ce que le synthé lit pendant ce temps est l'autre place, et la cuisson d'avant.
+static inline void souffler(int k, int tous)
+{
+    if (k % tous == tous - 1 && synthe_attente)
+        synthe_attente();
+}
+
 // ---------------------------------------------------------------------------
 // La prise, reconnue à ses échantillons : prise_version avance aussi quand rien n'en a
 // changé (la phrase cuite qu'on garde).
@@ -47,6 +56,7 @@ static uint32_t empreinte_de(const int16_t *pcm, uint32_t nb)
             memcpy(&mot, pcm + i, sizeof(mot));
             h = (h ^ mot) * 16777619u;
             h ^= h >> 15;
+            souffler((int)(i / 2), 2048);       // (huit secondes : 20 ms sur la DS)
         }
         vue.pcm = pcm;
         vue.nb = nb;
@@ -396,6 +406,7 @@ static bool suivre_la_hauteur(void)
     {
         const int c = garde + (int)((uint64_t)(unsigned)k * f / PAS_S / (unsigned)d);
         chercher_retards(y, carres, c < garde + m ? c : garde + m - 1, plancher, &p[k]);
+        souffler(k, 32);
         for (int e = 1; e < ETATS; e++)         // en octaves, pour compter les sauts
             p[k].note[e] = p[k].note[e] > 0 ? (float)log2(octave / p[k].note[e]) : -1;
         for (int e = 0; e < ETATS; e++)
@@ -530,6 +541,7 @@ static bool marquer(void)
         {
             m[n] = la;
             la = marque_suivante(la, -1);
+            souffler(n, 64);
         }
         m[n++] = la;
         for (int i = 0; i < n / 2; i++)
@@ -543,6 +555,7 @@ static bool marquer(void)
         {
             m[n] = la;
             la = marque_suivante(la, 1);
+            souffler(n, 64);
         }
         m[n++] = la;
         p->nb = n;
@@ -583,6 +596,7 @@ static bool mesurer(const cuisson_t *c, const cle_voix_t *cle)
         const int large = ((int)(f * 15 / 1000) + 7) & ~7;
         const float *q = V.x + MARGE_X + (int)((uint64_t)(unsigned)k * f / PAS_S) - large / 2;
         V.force[k] = sqrtf(produit(q, q, large) / (float)large);
+        souffler(k, 256);
     }
     if (!suivre_la_hauteur())
     {
@@ -729,7 +743,7 @@ typedef struct
 static void poser_la_voix(const passage_t *p, const temps_t *t, const voulu_t *v, float *voix, int base, int place)
 {
     const double *m = V.marque + p->m0;
-    int j = 1;
+    int j = 1, posees = 0;
     const double fin = en_cuite(t, m[p->nb - 2]);
     for (double o = en_cuite(t, m[1]); o <= fin + 1;)
     {
@@ -756,6 +770,7 @@ static void poser_la_voix(const passage_t *p, const temps_t *t, const voulu_t *v
             voix[k] += y * cloche(u < 0 ? -u / avant : u / apres);
         }
         o += ecart;
+        souffler(posees++, 32);
     }
 }
 
@@ -771,6 +786,7 @@ static void poser_le_reste(const temps_t *t, const voulu_t *v, float *sortie)
     for (int k = 0; k * demi < n + demi; k++)
     {
         const int o = k * demi;
+        souffler(k, 16);
         while (q < V.nb_passages && a < o + demi)
         {
             de = en_cuite(t, V.passage[q].de);
@@ -1059,7 +1075,10 @@ void parole_garder(void)
         if (i == nb)
             return;
     }
-    prise_faite_poser(q->ech, q->p.trames, TYPE_TALK);
+    // Elle se déduit du reste : la garder ne change pas le son (« EDITED »).
+    const bool modifie = son_modifie();
+    if (prise_faite_poser(q->ech, q->p.trames, TYPE_TALK) && !modifie)
+        son_marquer(false);
 #endif
 }
 

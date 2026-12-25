@@ -23,7 +23,9 @@
 //    nuage dans TakoTakt DS, sans rien y régler ; un kit de quatre prises se
 //    joue touche par touche, et donné à un fût, sa première prise ; ce que
 //    TakoTakt DS rend (Réglages › Rendus) arrive dans IMPORT et devient une
-//    prise ; une table d'ondes, une corde et une bande, à la hauteur de leur touche ;
+//    prise ; une table d'ondes, une corde, une bande, une note, des mots, un nuage et une
+//    nappe, à la hauteur de leur touche : avec le KIT et la LOOP, un son de chaque type ;
+//    d'un nuage, sans les grains (la DS), sa nappe, dès le début de la note ;
 //  - le micro ouvert se ferme quand le Lab sort de scène, et se rouvre ;
 //  - ce que la coque dit au Lab (deux doigts, un casque) et ce qu'il lui
 //    demande (importer, partager), chaque jeu à la sienne ;
@@ -48,6 +50,7 @@
 #include "../ios/TakoTaktDS/liste.h"
 #include "../source/coeur/sequenceur.h"
 #include "../source/coeur/synthe.h"
+#include "../source/coeur/synthe_interne.h"
 #include "../source/ds/plateforme.h"
 #include "../source/ds/rendu_projet.h"
 #include "../source/ds/samples.h"
@@ -205,6 +208,23 @@ static void grains_ici(void *p)
 {
     jeu_t *j = p;
     j->tete = synthe_grain_tete(j->piste, &j->grains);
+}
+
+// Ce que lit la voix de cette piste, en trames depuis le début de sa zone (−1 : rien), et
+// le nuage de la piste ôté : une machine qui ne calcule pas les grains.
+static void place_ici(void *p)
+{
+    jeu_t *j = p;
+    j->tete = -1;
+    for (int i = 0; i < VOIX_MAX; i++)
+        if (S.voix[i].etat != VOIX_LIBRE && S.voix[i].piste == j->piste)
+            j->tete = (int)S.voix[i].pos;
+}
+
+static void sans_grains_ici(void *p)
+{
+    static const uint8_t RIEN[GRAIN_OCTETS];
+    synthe_grain(((jeu_t *)p)->piste, RIEN);
 }
 
 static void jouer(int piste, int note, int vel)
@@ -703,7 +723,7 @@ int main(int argc, char **argv)
     jeux_choisir(JEU_DS);
     tirer(0.5);
 
-    titre("une table d'ondes, une corde et une bande du Lab : TakoTakt DS les joue, justes");
+    titre("une table, une corde, une bande, une note, des mots, un nuage et une nappe du Lab : TakoTakt DS les joue, justes");
     static const struct
     {
         const char *nom, *fichier;
@@ -714,9 +734,20 @@ int main(int argc, char **argv)
         [LAB_VAGUE] = { "Vague lab", "vague_lab", 1, 64, { { 64, 329.63 }, { 57, 220 } } },
         [LAB_CORDE] = { "Corde lab", "corde_lab", 4, 0, { { 57, 220 }, { 69, 440 } } },
         [LAB_BANDE] = { "Bande lab", "bande_lab", 1, 0, { { 64, 164.81 }, { 76, 329.63 } } },     // SPEED 50 : l'octave d'en dessous
+        [LAB_AIR] = { "Air lab", "air_lab", 1, 0, { { 64, 329.63 }, { 57, 220 } } },
+        [LAB_MOTS] = { "Appel lab", "appel_lab", 1, 0, { { 64, 329.63 }, { 57, 220 } } },
+        [LAB_NUAGE] = { "Brume lab", "brume_lab", 1, 0, { { 64, 329.63 }, { 57, 220 } } },
+        [LAB_NAPPE] = { "Calme lab", "calme_lab", 1, 0, { { 64, 329.63 }, { 57, 220 } } },
     };
-    for (int m = LAB_VAGUE; m <= LAB_BANDE; m++)
+    for (int m = LAB_VAGUE; m <= LAB_NAPPE; m++)
     {
+        // (La vue des sons n'en montre que huit à la fois : ceux d'avant s'en vont.)
+        if (m > LAB_VAGUE)
+        {
+            char ch[1300];
+            snprintf(ch, sizeof(ch), "%s/Documents/takotakt/sons/%s.son", racine, MATIERES[m - 1].fichier);
+            VERIFIER(remove(ch) == 0, "« %s » ne s'ôte pas", MATIERES[m - 1].fichier);
+        }
         const char *nom = MATIERES[m].nom;
         jeux_choisir(JEU_LAB);
         tirer(0.3);
@@ -730,6 +761,9 @@ int main(int argc, char **argv)
         d = ds();
         VERIFIER(!strcmp(d.nom, nom) && d.etat == SAMPLE_PRET && d.zones == b.zones && d.cycles == b.cycles && d.poids == b.poids,
                  "la piste joue « %s » : état %d, %d zones, %d cycles", d.nom, d.etat, d.zones, d.cycles);
+        // Un nuage part dans sa nappe (Départ › Boucle) ; tout autre son, de son début.
+        VERIFIER((b.nappe > 0) == (m == LAB_NUAGE) && d.patch.p[P_MIX] == (m == LAB_NUAGE ? DEPART_BOUCLE : 0), "« %s » : départ %d, %u octets de nappe",
+                 nom, d.patch.p[P_MIX], (unsigned)b.nappe);
         tirer(0.8);
         for (int k = 0; k < 2; k++)
         {
@@ -742,15 +776,35 @@ int main(int argc, char **argv)
                      raie(f / demi_ton), raie(f * demi_ton));
             tirer(0.8);
         }
+        // Les grains : l'iPhone en joue pour des mots et un nuage, pas pour le reste.
+        jeu_t g = { 0, 0, 0, 0, -1 };
+        jouer(0, 64, 110);
+        tirer(0.2);
+        console_appeler(grains_ici, &g);
+        jouer(0, 64, 0);
+        tirer(0.8);
+        VERIFIER((g.grains > 0) == (m == LAB_MOTS || m == LAB_NUAGE), "« %s » : %d grains", nom, g.grains);
+        if (m == LAB_NUAGE)
+        {
+            // Comme sur la DS, sans les grains : la note part dans la nappe, tient tant
+            // qu'on la tient (la prise dure une seconde), à sa hauteur.
+            const int prise = (int)((b.poids - b.nappe) / sizeof(int16_t));
+            console_appeler(sans_grains_ici, &g);
+            jouer(0, 64, 110);
+            tirer(0.05);
+            console_appeler(place_ici, &g);
+            tirer(2);
+            VERIFIER(g.tete >= prise, "la note part à la trame %d, la nappe est après %d", g.tete, prise);
+            VERIFIER(raie(329.63) > 0.005 && raie(329.63) > 5 * raie(311.13) && raie(329.63) > 5 * raie(349.23), "la nappe : %f à 330 Hz", raie(329.63));
+            jouer(0, 64, 0);
+            tirer(0.8);
+        }
     }
     // La vue des sons n'en montre que huit à la fois (donner) : la suite n'en a pas besoin.
     VERIFIER(donner("Coups lab"), "la piste ne reprend pas « Coups lab »");
-    for (int m = LAB_VAGUE; m <= LAB_BANDE; m++)
-    {
-        char ch[1300];
-        snprintf(ch, sizeof(ch), "%s/Documents/takotakt/sons/%s.son", racine, MATIERES[m].fichier);
-        VERIFIER(remove(ch) == 0, "« %s » ne s'ôte pas", MATIERES[m].fichier);
-    }
+    char dernier_son[1300];
+    snprintf(dernier_son, sizeof(dernier_son), "%s/Documents/takotakt/sons/%s.son", racine, MATIERES[LAB_NAPPE].fichier);
+    VERIFIER(remove(dernier_son) == 0, "la nappe ne s'ôte pas");
     // (Une vue rouverte relit la carte.)
     toucher(W_ONGLET, PAGE_SON);
     VERIFIER(ouvrir_carte(), "la vue des sons ne se rouvre pas : %d", ds().sons);

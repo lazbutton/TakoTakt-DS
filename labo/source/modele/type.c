@@ -3,9 +3,11 @@
 #include <string.h>
 
 #include "modele/cuire_kit.h"
+#include "modele/cuire_pad.h"
 #include "modele/cuire_pluck.h"
 #include "modele/cuire_wave.h"
 #include "modele/historique.h"
+#include "modele/parole.h"
 #include "modele/prise_cuite.h"
 #include "modele/type.h"
 #include "moteur/moteur.h"
@@ -201,15 +203,25 @@ int type_avance(void)
 {
     const son_t *s = son();
     const int type = s->source == SOURCE_PRISE ? type_de(s) : TYPE_NOTE;
-    return type == TYPE_PLUCK ? pluck_avance() : type == TYPE_WAVE ? wave_avance() : -1;
+    switch (type)
+    {
+        case TYPE_PLUCK: return pluck_avance();
+        case TYPE_WAVE: return wave_avance();
+        case TYPE_PAD: return pad_avance();
+        default: return -1;
+    }
 }
 
 void type_finir(void)
 {
-    if (type_avance() < 0 || historique_ecoute_depart())
+    if (historique_ecoute_depart())
+        return;
+    parole_garder();
+    if (type_avance() < 0)
         return;
     pluck_finir();
     wave_finir();
+    pad_finir();
 }
 
 void type_avancer(void)
@@ -224,6 +236,10 @@ void type_avancer(void)
         pluck_avancer(!joue ? 24 : chargee ? 6 : 12);
     if (type == TYPE_WAVE)
         wave_avancer(!joue ? 3 : chargee ? 1 : 2);
+    // (MAKE est sur une machine forte seulement : un demi-morceau de nappe par image, une
+    // demi-seconde à deux secondes en tout.)
+    for (int i = 0; type == TYPE_PAD && i < 6 && pad_avancer(); i++)
+        ;
     // Un son qui n'en est plus un rend leur mémoire. (Sous X, ils attendent : il revient.)
     if (historique_ecoute_depart())
         return;
@@ -231,6 +247,12 @@ void type_avancer(void)
         pluck_liberer();
     if (type != TYPE_WAVE)
         wave_liberer();
+    if (type != TYPE_PAD && (pad_avance() >= 0 || pad_refus() != PAD_RIEN))
+        pad_abandonner();
+    if (type == TYPE_TALK)
+        parole_garder();
+    else
+        parole_liberer();
 }
 
 bool type_recuit(const son_t *s, int id)
