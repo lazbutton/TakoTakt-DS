@@ -64,6 +64,10 @@ function rempli(p: Projet): Projet {
     q = faire(q, { op: 'ajouter_piste', sorte });
   }
 }
+/** Une scène ne dit rien d'une piste qui n'est pas là : l'app ne l'écrit jamais, et retirer la piste l'effacerait. */
+const dUneAbsente = (p: Projet, o: Operation): boolean =>
+  o.op === 'regler' && TRANCHES_DE_PISTE.some((t) => !p.places.includes(t) && reglageDeScene(t) === o.adresse.id);
+
 /** Un projet où il reste une place, et dont chaque piste a de tout : des sons, des effets, des fils, des pas. Leurs noms
  * et leurs teintes diffèrent encore. */
 function riche(): Projet {
@@ -71,7 +75,8 @@ function riche(): Projet {
   let p = faire(projetPlein(), { op: 'retirer_piste', tranche: 2 });
   for (let i = 0; i < 400; i++) {
     const o = operationAuHasard(h, p);
-    if (!o.op.endsWith('_piste') && !(o.op === 'nommer' && o.cible.quoi === 'piste')) p = faire(p, o);
+    if (!o.op.endsWith('_piste') && !(o.op === 'nommer' && o.cible.quoi === 'piste') && !dUneAbsente(p, o))
+      p = faire(p, o);
   }
   return p;
 }

@@ -38,14 +38,13 @@ const ROULER = ['click, then scroll', 'set'] as const satisfies Geste;
 
 export const GESTES = {
   // La grille
+  // Celle-ci tient entière à 1440 × 900 : 237 pixels sur deux rangées (essais/app/simple-aide.test.ts).
   'pas-frappe': {
     nom: 'Step',
     souris: [
-      ['click', 'add or remove'],
-      ['drag', 'paint or erase'],
+      ['click, drag', 'add, remove'],
       ['⌥ drag', 'velocity'],
-      ['right-click', 'select'],
-      ['⇧ drag', 'select several'],
+      ['right-click, ⇧ drag', 'select'],
     ],
     clavier: [
       ['arrows', 'another step'],

@@ -164,6 +164,25 @@ describe('chaque élément qu’on touche a sa ligne', () => {
       await passer(ou);
     });
 
+  it('dans un kit, la ligne d’un pas se lit entière', async () => {
+    for (const taille of TAILLES) {
+      await ouvrir(KIT, taille);
+      const [large, manque] = await lire<[number, number]>(`(async () => {
+        document.querySelector('[data-piece="lignes"] [role="application"]')
+          .dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true, pointerType: 'mouse' }));
+        await new Promise((ok) => setTimeout(ok, 30));
+        const p = ${q(LIGNE)};
+        // Une fenêtre trop étroite n'a pas la place de la ligne d'aide.
+        if (p === null) return [0, 0];
+        // Les deux contrôleurs branchés, l'icône qui les relie lui prend encore ceci.
+        p.style.maxWidth = p.clientWidth - 22 + 'px';
+        return [p.clientWidth, p.scrollHeight - p.clientHeight];
+      })()`);
+      if (taille[0] >= PORTABLE[0])
+        expect(manque, `${taille.join(' × ')} : ${large} px, ${manque} de trop`).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('ce qui s’ouvre d’un geste : le menu d’une piste, une liste, le volet des macros, « Tout régler », une saisie', async () => {
     const clicDroit = async (selecteur: string): Promise<void> => {
       const [x, y] = await g.milieu(selecteur);
@@ -380,7 +399,7 @@ describe('chaque geste écrit est vrai', () => {
       (await valeur(BATTERIE, 'frappe.actif', r * 64 + c)) === 1;
     const de = 'pas-frappe';
     await venir(de, pad(5, 2));
-    await geste(de, 'souris', 'click', async () => {
+    await geste(de, 'souris', 'click, drag', async () => {
       await change(
         () => cliquer(pad(5, 2)),
         async () => expect(await actif(5, 2)).toBe(true),
@@ -389,8 +408,6 @@ describe('chaque geste écrit est vrai', () => {
         () => cliquer(pad(0, 0)),
         async () => expect(await actif(0, 0)).toBe(false),
       );
-    });
-    await geste(de, 'souris', 'drag', async () => {
       await change(
         async () => tirer(await g.milieu(pad(5, 1)), await g.milieu(pad(5, 4))),
         async () => expect(await Promise.all([1, 2, 3, 4].map((c) => actif(5, c)))).toEqual([true, true, true, true]),
@@ -408,18 +425,16 @@ describe('chaque geste écrit est vrai', () => {
         async () => expect(await valeur(BATTERIE, 'frappe.velocite', 4)).toBeLessThan(avant),
       );
     });
-    await geste(de, 'souris', 'right-click', () =>
-      sansChanger(
+    await geste(de, 'souris', 'right-click, ⇧ drag', async () => {
+      await sansChanger(
         () => clicDroit(pad(0, 8)),
         async () => expect(await tenu()).toEqual({ pas: 8, rangee: 0 }),
-      ),
-    );
-    await geste(de, 'souris', '⇧ drag', () =>
-      sansChanger(
+      );
+      await sansChanger(
         async () => tirer(await g.milieu(pad(0, 0)), await g.milieu(pad(0, 5)), { maj: true }),
         async () => expect(await compter('[data-piece=lignes] .cadre')).toBe(2),
-      ),
-    );
+      );
+    });
 
     await venir(de, GRILLE, 'clavier');
     await geste(de, 'clavier', 'arrows', async () => {
