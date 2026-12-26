@@ -41,6 +41,11 @@ export interface Manettes {
   readonly bas?: { readonly role: RoleDuBas; readonly garde: boolean };
   /** Les molettes du MiniLab qu'une main tourne, comptées de 0 : la macro se montre tenue. */
   readonly molettes?: readonly number[];
+  /** Devant un kit : les huit molettes, et la centrale, sont au fût choisi (futs.choisi) et non aux macros. */
+  readonly molettesAuFut?: boolean;
+  /** Le bas et les faders de l'APC sont aux huit fûts d'un kit, le neuvième à ce kit ; ceux qu'une main mène. */
+  readonly basAuxFuts?: boolean;
+  readonly fadersDesFuts?: readonly number[];
 }
 export class Lieux {
   feuille = $state.raw<FeuilleOuverte | null>(null);
