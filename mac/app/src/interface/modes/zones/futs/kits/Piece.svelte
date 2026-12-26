@@ -15,18 +15,12 @@
   import { FUTS_KITS as T } from '../../../../textes/futs-kits';
   import Epingle from '../../fut/Epingle.svelte';
   import PetiteOnde from '../PetiteOnde.svelte';
+  import { ECART, placerLesKits, TETE } from './place';
   import { caseVoisine, lignesDesKits, prendreLaCase, vientDe, type LigneDeKit } from './kits';
 
-  const TETE = 26;
-  const ECART = 6;
-  /** Ce que prend la case autour de l'onde : son nom dessous, ses marges. */
-  const [AUTOUR_L, AUTOUR_H] = [26, 27];
-
   const t = $derived(modes.taille.futs);
-  const place = $derived(t.pieces.kits);
-  const largeur = $derived((place.largeur - t.padsDesFuts - 10 - 7 * ECART) / 8);
-  const hauteur = $derived((place.hauteur - TETE - 4 - 7 * ECART) / 8);
-  const onde = $derived([largeur - AUTOUR_L, Math.max(12, hauteur - AUTOUR_H)] as const);
+  const place = $derived(placerLesKits(t));
+  const { largeur, hauteur, onde } = $derived(place);
   const colonnes = $derived(`${t.padsDesFuts + 10 - ECART}px repeat(8, ${largeur}px)`);
 
   const tranche = $derived(atelier.piste);

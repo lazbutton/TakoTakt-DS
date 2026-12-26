@@ -15,7 +15,11 @@ const POUSSEE = 'ducks_bass';
 const COLLE = 'glue';
 const posePar = (e: Effet | null | undefined, qui: string): e is Effet => e?.autres?.[CLE] === qui;
 export const estLaColle = (e: Effet | null | undefined): e is Effet => posePar(e, COLLE) && e.sorte === 'compresseur';
-const estLaPoussee = (e: Effet | null | undefined): e is Effet => posePar(e, POUSSEE) && e.sorte === 'pompe';
+/** La pompe qu'a posée ce kit : deux kits ont chacun la leur, sur la même basse. */
+const estLaPoussee =
+  (tranche: number) =>
+  (e: Effet | null | undefined): e is Effet =>
+    posePar(e, POUSSEE) && e.sorte === 'pompe' && lire(e.reglages, 'pompe.source') === sourceDuKit(tranche);
 
 /** Le premier emplacement libre après le dernier effet ; sinon le dernier trou de la chaîne ; null : elle est pleine. */
 export function placeAuBout(effets: readonly (Effet | null)[]): number | null {
@@ -87,10 +91,10 @@ const PREMIERE_DE_PLUS = 8;
 const sourceDuKit = (tranche: number): number =>
   tranche === BATTERIE ? KICK : tranche < BATTERIE ? tranche : 13 + tranche - PREMIERE_DE_PLUS;
 
-/** De combien la basse se baisse sous le kick, de 0 à 100 %. */
-export function pousseeDeLaBasse(p: Projet): number {
+/** De combien la basse se baisse sous le kick de ce kit, de 0 à 100 %. */
+export function pousseeDeLaBasse(p: Projet, tranche: number): number {
   const basse = laBasse(p);
-  const e = basse === null ? undefined : p.pistes[basse]?.effets.find(estLaPoussee);
+  const e = basse === null ? undefined : p.pistes[basse]?.effets.find(estLaPoussee(tranche));
   return e === undefined ? 0 : lire(e.reglages, 'pompe.quantite');
 }
 /** Cette quantité en dB : 50 % font −6 dB. */
@@ -104,7 +108,13 @@ export function pousserLaBasse(p: Projet, tranche: number, quantite: number): Op
     reglages: { 'pompe.source': sourceDuKit(tranche) },
     autres: { [CLE]: POUSSEE },
   };
-  return doser(p, basse, estLaPoussee, neuf, quantite <= 0 ? null : { 'pompe.quantite': Math.min(quantite, 100) });
+  return doser(
+    p,
+    basse,
+    estLaPoussee(tranche),
+    neuf,
+    quantite <= 0 ? null : { 'pompe.quantite': Math.min(quantite, 100) },
+  );
 }
 
 // --- Glue ---------------------------------------------------------------------------------------------------
