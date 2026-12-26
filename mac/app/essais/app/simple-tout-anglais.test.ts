@@ -133,13 +133,16 @@ describe('tout se lit en anglais', () => {
     }
     await fermer();
 
-    // La feuille des sons d'un instrument et d'un kit, depuis la tête de la grille, puis « Nouvelle piste ».
+    // La feuille des sons d'un instrument et d'un kit, depuis la tête de la grille ou le tiroir, puis « Nouvelle piste ».
     for (const tranche of [BASSE, BATTERIE]) {
       await c.cliquer(`section [data-tranche="${tranche}"] .choisir`);
-      await c.cliquer('section[data-zone="grille"] .tete .son');
+      // Le nom d'un kit ouvre les kits à la place de ses lignes : sa feuille des sons s'ouvre du tiroir du son.
+      if (tranche === BATTERIE) await c.tiroir('son');
+      await c.cliquer(tranche === BATTERIE ? '[data-tiroir="son"] .choisi' : 'section[data-zone="grille"] .tete .son');
       await c.feuille('sons');
       await relever(`sons, piste ${tranche}`);
       await fermer();
+      if (tranche === BATTERIE) await c.tiroir(null);
     }
     await c.cliquer('[data-place="8"]');
     await c.feuille('piste');
