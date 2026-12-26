@@ -122,14 +122,14 @@ export interface VraiDuo extends Grille {
   jouer(...l: readonly Envoi[]): void;
   /** Branche ces appareils, et attend que l'app le dise. */
   brancher(...qui: readonly Qui[]): Promise<void>;
-  /** Attend que ce qu'ont dit les ports, ou ce que montrent les appareils, vérifie ceci. */
-  jusqua(quoi: string, vrai: () => boolean): Promise<void>;
+  /** Attend que ce qu'ont dit les ports, ou ce que montrent les appareils, vérifie ceci ; la page peut y répondre. */
+  jusqua(quoi: string, vrai: () => boolean | Promise<boolean>): Promise<void>;
 }
 
 const PATIENCE = Number(process.env['ATELIER_PATIENCE'] ?? 60_000);
-export async function attendreUnFait(quoi: string, vrai: () => boolean): Promise<void> {
+export async function attendreUnFait(quoi: string, vrai: () => boolean | Promise<boolean>): Promise<void> {
   for (let t = 0; t < PATIENCE; t += 20) {
-    if (vrai()) return;
+    if (await vrai()) return;
     await new Promise((ok) => setTimeout(ok, 20));
   }
   throw new Error(`jamais vu : ${quoi}`);

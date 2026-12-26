@@ -156,12 +156,20 @@ async function allerA(d: CompoDuo, page: string): Promise<void> {
   await d.app.page(`${onglet(PAGES.indexOf(page))}.click()`);
   await d.attendre(`la page ${page}`, `${PAGE_MONTREE} === ${s(page)}`);
 }
-/** Attend que le dessin de l'APC montre les pads que l'appareil a allumés. */
-const dessinDAccord = (d: CompoDuo, quoi: string): Promise<void> =>
-  d
-    .jusqua(quoi, () => allumes(d).length > 0) // d'abord les lumières, puis le dessin
-    .then(() => d.attendre(quoi, `JSON.stringify((${DESSINES}).map((x) => parseInt(x))) === ${s(s(allumes(d)))}`))
-    .then(() => undefined);
+/** Attend que le dessin de l'APC montre les pads que l'appareil a allumés. Les deux se relisent à chaque tour : celles
+ * d'un pad qu'on vient de lâcher sont peut-être encore en route, et le dessin ne reviendrait pas à un relevé d'avant. */
+async function dessinDAccord(d: CompoDuo, quoi: string): Promise<void> {
+  let appareil: number[] = [];
+  let dessin: number[] = [];
+  const daccord = async (): Promise<boolean> => {
+    appareil = allumes(d);
+    dessin = numeros(await d.app.page<string[]>(DESSINES));
+    return appareil.length > 0 && s(appareil) === s(dessin);
+  };
+  await d.jusqua(quoi, daccord).catch((e: unknown) => {
+    throw new Error(`jamais vu : ${quoi} ; l’appareil montre ${s(appareil)}, le dessin ${s(dessin)}`, { cause: e });
+  });
+}
 
 describe('les pages dans l’app, devant le vrai moteur et deux faux appareils', () => {
   it('la pastille de la barre ouvre la feuille, et chaque onglet sa page, sans rien l’un sur l’autre', async () => {

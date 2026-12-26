@@ -15,7 +15,7 @@ export interface CompoDuo extends Compo {
   jouer(...l: readonly Envoi[]): void;
   /** Branche ces appareils, et attend qu'ils soient allumés et que la barre le dise. */
   brancher(...qui: readonly Qui[]): Promise<void>;
-  jusqua(quoi: string, vrai: () => boolean): Promise<void>;
+  jusqua(quoi: string, vrai: () => boolean | Promise<boolean>): Promise<void>;
   lampes(): Lampes;
   /** Ce qu'a mis chaque « geste », du dernier message de l'appareil à celui que l'app en fait, arrivé au moteur (ms). */
   readonly retards: number[];
