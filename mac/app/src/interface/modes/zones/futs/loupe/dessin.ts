@@ -120,3 +120,15 @@ export function dessinerLaLoupe(p: Pinceau, d: DonneesDeLoupe): void {
     }
   }
 }
+
+/** Ses pas qui jouent toujours, en bandeau au-dessus de la forme : les mêmes ondes, sans la voie. */
+export function dessinerLeRythme(p: Pinceau, d: Omit<DonneesDeLoupe, 'voie' | 'ou' | 'barres' | 'hauteurs'>): void {
+  const { teintes: t, h } = p;
+  const c = d.muet ? meler(t.eteint, t.piste, 0.3) : t.piste;
+  for (const x of d.colonnes) {
+    const joue = x.genre !== 'vide' && x.genre !== 'retire';
+    const clair = x.c % d.parTemps === 0 ? meler(t.ecran, t.releve, 0.55) : t.ecran;
+    rect(p, d.xs[x.c] ?? 0, 0, d.pw, h, joue ? meler(t.ecran, c, x.redit ? 0.09 : 0.17) : clair, Math.min(6, d.pw / 3));
+  }
+  for (const a of d.coups) onde(p, a, h / 2, h / 2 - 4, a.genre === 'fill' ? t.citron : c);
+}

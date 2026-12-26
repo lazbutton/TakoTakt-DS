@@ -93,7 +93,9 @@
           return true;
         case 'sculpter':
           montrer('compo');
-          modes.ouvrirTiroir('son');
+          // Le son d'un kit en grand, c'est la forme de la frappe ; le tiroir et tous ses réglages restent à Expert.
+          if (atelier.kit && !modes.expert) futs.vue = 'forme';
+          else modes.ouvrirTiroir('son');
           return true;
         case 'accords':
           montrer('compo');
