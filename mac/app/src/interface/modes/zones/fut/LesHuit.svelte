@@ -111,8 +111,8 @@
   }
   /* Autour, sans rien déplacer. */
   .repere {
-    margin: 0 -8px;
-    padding: 2px 8px 0;
+    margin: -5px -8px -5px;
+    padding: 7px 8px 5px;
     border-radius: 12px;
     box-shadow: inset 0 0 0 1.5px var(--bord);
   }
