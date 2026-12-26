@@ -179,6 +179,14 @@ describe('dans le kit', () => {
     expect(atelier.projet).toEqual(MORCEAU);
   });
 
+  it('pousser le niveau d’un fût ne lui ôte ni son nom ni son kit', async () => {
+    const d = await monter();
+    const avant = d.m.compo.image.kit?.futs.map((f) => [f.son, f.kit]);
+    expect(avant?.every(([, kit]) => typeof kit === 'number')).toBe(true);
+    for (let rang = 0; rang < 8; rang++) atelier.regler({ tranche: BATTERIE, rang, id: 'fut_couleur.volume' }, 33);
+    expect(d.m.compo.image.kit?.futs.map((f) => [f.son, f.kit])).toEqual(avant);
+  });
+
   it('en Live, Shift + DRUM ouvre les scènes par fût, et un pad y met un fût', async () => {
     const d = await monter();
     modes.aller('live');

@@ -50,11 +50,16 @@ export const prendreUnFut = (
 
 // --- D'où il vient ------------------------------------------------------------------------------------------
 
+/** Le niveau d'un fût n'est pas son son : un fader poussé ne lui ôte ni son nom, ni son kit. */
+const estUnNiveau = (id: string): boolean => id === 'fut_couleur.volume' || id === 'fut.ds_volume';
+
 /** Ce qui fait le son d'un fût, écrit toujours pareil. */
 const signature = (r: Reglages): string =>
   JSON.stringify(
     Object.entries(r)
-      .filter(([id, v]) => !estAuMorceau(id) && !estUneMolette(id) && v !== reglageNomme(id)?.defaut)
+      .filter(
+        ([id, v]) => !estAuMorceau(id) && !estUneMolette(id) && !estUnNiveau(id) && v !== reglageNomme(id)?.defaut,
+      )
       .sort(([a], [b]) => (a < b ? -1 : 1)),
   );
 const signatures = new Map<number, readonly { readonly cle: string; readonly son: SonDeFut }[]>();
@@ -72,7 +77,12 @@ export function sonDuFut(p: Projet, tranche: number, f: number): SonDuFut {
   if (fut?.son !== undefined) return fut.son;
   const r = fut?.reglages ?? VIDE;
   const l = usineDe(f, signature(r));
-  const un = l.find((s) => s.de === piste?.son.nom) ?? l[0];
+  // Un kit et un modèle ne diffèrent souvent que de niveau : le kit de la piste d'abord, puis celui qui a le même.
+  const niveau = (x: Reglages): number => valeurParmi(x, reglage('fut_couleur.volume'));
+  const un =
+    l.find((s) => s.sorte === 'kit' && s.de === piste?.son.nom) ??
+    l.find((s) => niveau(s.reglages) === niveau(r)) ??
+    l[0];
   if (un !== undefined) return marque(un);
   const m = valeurParmi(r, reglage('fut.modele'));
   return { nom: NOMS_MODELES[FUTS[f]?.[0] ?? '']?.[m] ?? '', sorte: 'modele', de: '' };
