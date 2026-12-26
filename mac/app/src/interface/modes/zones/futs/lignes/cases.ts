@@ -12,6 +12,8 @@ export interface Jouee {
   readonly genre: Exclude<Genre, 'vide'>;
   readonly force: number;
   readonly coups: number;
+  /** La hauteur que lui donne un fill, en demi-tons. */
+  readonly tune?: number;
 }
 /** Le jeu d'un fût : ce qu'il joue au pas k du motif ; null : rien. */
 export type JeuDUnFut = (k: number) => Jouee | null;

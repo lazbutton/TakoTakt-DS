@@ -8,7 +8,7 @@ import { joueTelQuel, PAS_VIDE, valeurParmi, type Pas, type Reglages } from '../
 import { FIN, nouveauGeste, parTouche } from '../../../../composants/gestes';
 import { passerEnCouches } from '../../../../ecrans/batterie/fut';
 import { FORCES } from '../../../../ecrans/morceau/force';
-import { versCela, type Motif } from '../../../../ecrans/pas/motifs';
+import { avec, versCela, type Motif } from '../../../../ecrans/pas/motifs';
 import { atelier } from '../../../../etat/atelier.svelte';
 import { futs } from '../../../../etat/futs.svelte';
 import { Garde } from '../../../../etat/garder';
@@ -17,7 +17,7 @@ import { modes } from '../../../../etat/modes.svelte';
 import { ondes, type Onde } from '../../../../etat/ondes.svelte';
 import { FUTS_LOUPE } from '../../../../textes/futs-loupe';
 import { jeuMontre } from '../jeu.svelte';
-import type { Genre } from '../lignes/cases';
+import type { Genre, JeuDUnFut } from '../lignes/cases';
 import { ecriture } from '../../grille/ecriture.svelte';
 import { sousLaMain } from '../../grille/geometrie';
 import { retirerCeux } from '../../grille/gestes';
@@ -54,6 +54,8 @@ export interface Colonne {
   readonly c: number;
   readonly k: number;
   readonly pas: Pas;
+  /** La frappe telle qu'elle se joue : la sienne, celle qu'ajoute l'énergie ou un fill ; vide : rien ne sonne là. */
+  readonly jouee: Pas;
   /** Ce qu'on en entend : écrite, ajoutée par l'énergie, tue par elle, jouée par le fill. */
   readonly genre: Genre;
   /** Elle est écrite : elle se règle. */
@@ -108,6 +110,21 @@ const frappeNeuve = (force: number, coups: number): Pas => ({
   verrous: {},
 });
 
+/** Ce que joue ce pas. « j » : ce qu'en dit le jeu du kit ; undefined : il se joue tel qu'il est écrit. */
+function jouee(p: Pas, j: ReturnType<JeuDUnFut> | undefined, ou: Ou): Pas {
+  if (j === undefined) return p;
+  if (j === null || j.genre === 'retire') return PAS_VIDE;
+  // Ce qu'ajoutent l'énergie et un fill ne porte rien de ce qui est écrit là.
+  if (j.genre !== 'ecrit') return LOIS.note.ecrire(frappeNeuve(j.force, j.coups), j.tune ?? 0, ou);
+  // L'énergie peut faire rouler une frappe écrite.
+  const memes = [
+    ['frappe.velocite', j.force],
+    ['frappe.roulement', j.coups],
+  ] as const;
+  const autres = memes.filter(([id, x]) => valeurParmi(p.reglages, reglage(id)) !== x);
+  return autres.length === 0 ? p : avec(p, Object.fromEntries(autres));
+}
+
 export class Loupe {
   private readonly idees = new Garde<number>('futs.idee', 0, (v): v is number => Number.isInteger(v) && Number(v) >= 0);
 
@@ -143,16 +160,17 @@ export class Loupe {
   }
 
   readonly colonnes = $derived.by((): readonly Colonne[] => {
-    const { grille: g, fut, debut, jeu } = this;
+    const { grille: g, fut, debut, jeu, ou } = this;
     if (g.genre !== 'batterie') return [];
     const { choisis } = ecriture;
     return this.disposition.xs.map((_, c) => {
       const k = debut + c;
       const pas = g.pasA(k, fut);
       const ecrite = g.actif(pas);
-      const genre: Genre = jeu === null ? (ecrite ? 'ecrit' : 'vide') : (jeu(k)?.genre ?? 'vide');
+      const j = jeu === null ? undefined : jeu(k);
+      const genre: Genre = j === undefined ? (ecrite ? 'ecrit' : 'vide') : (j?.genre ?? 'vide');
       return {
-        ...{ c, k, pas, ecrite, genre },
+        ...{ c, k, pas, ecrite, genre, jouee: jouee(pas, j, ou) },
         redit: g.redit(k, fut),
         tenu: ecrite && choisis.includes(g.rang(k, fut)),
       };
@@ -161,24 +179,17 @@ export class Loupe {
 
   /** Chaque coup, à sa place, avec l'onde que le moteur en rend. */
   readonly coups = $derived.by((): readonly CoupVu[] => {
-    const { grille: g, fut, debut, temps, de, disposition: d, pasPx, parPas, jeu } = this;
+    const { grille: g, fut, debut, temps, de, disposition: d, pasPx, parPas, jeu, ou } = this;
     if (g.genre !== 'batterie') return [];
     const coups: (Coup & { genre: Genre })[] = [];
     const taisent: number[] = [];
     const ceux = etouffeurs(this.piste, fut).filter((f) => ecriture.eteintes[f] !== true);
     for (let k = Math.max(debut - AVANT, 0); k < debut + d.xs.length; k++) {
-      const p = g.pasA(k, fut);
       const j = jeu?.(k);
-      // Ce qu'ajoutent l'énergie et un fill ne porte rien de ce qui est écrit là.
-      const joue =
-        jeu === null || j?.genre === 'ecrit'
-          ? p
-          : j === null || j === undefined || j.genre === 'retire'
-            ? PAS_VIDE
-            : frappeNeuve(j.force, j.coups);
+      const joue = jouee(g.pasA(k, fut), j, ou);
       if (g.actif(joue)) coups.push(...coupsDuPas(temps, k, joue).map((a) => ({ ...a, genre: j?.genre ?? 'ecrit' })));
       for (const f of ceux) {
-        const q = g.pasA(k, f);
+        const q = jouee(g.pasA(k, f), jeuMontre.du(f)?.(k), ou);
         const premier = g.actif(q) ? coupsDuPas(temps, k, q)[0] : undefined;
         if (premier !== undefined) taisent.push(premier.place);
       }

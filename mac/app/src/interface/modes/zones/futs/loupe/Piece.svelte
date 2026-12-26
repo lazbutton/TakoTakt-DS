@@ -28,7 +28,7 @@
     voie: futs.voie,
     ou: loupe.ou,
     muet: loupe.muet,
-    barres: loupe.colonnes.map((x) => (x.ecrite ? loupe.yDe(x.pas) : null)),
+    barres: loupe.colonnes.map((x) => (loupe.grille.actif(x.jouee) ? loupe.yDe(x.jouee) : null)),
   }));
   const declin = reglage('fut_huit.declin');
 

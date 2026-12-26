@@ -98,10 +98,11 @@ export function dessinerLaLoupe(p: Pinceau, d: DonneesDeLoupe): void {
     const teinte = x.tenu ? t.blanc : x.redit ? t.legende : t.texte;
     if (d.voie === 'avance') {
       pointille(p, g + d.pw / 2, 4, g + d.pw / 2, h - 17, t.creux);
-      const part = LOIS.avance.lire(x.pas, d.ou) / (2 * LOIS.avance.max);
+      const part = LOIS.avance.lire(x.jouee, d.ou) / (2 * LOIS.avance.max);
       rect(p, g + d.pw / 2 + part * d.pw * 0.9 - 1.5, 4, 3, h - 21, teinte, 1.5);
     } else {
-      const verrou = d.voie === 'note' && LOIS.note.lire(x.pas, d.ou) !== 0;
+      // Un fill est déjà citron : sa barre reste claire.
+      const verrou = d.voie === 'note' && x.genre !== 'fill' && LOIS.note.lire(x.jouee, d.ou) !== 0;
       if (d.voie === 'note') pointille(p, g + 3, 5 + (h - 24) / 2, g + d.pw - 3, 5 + (h - 24) / 2, t.creux);
       rect(p, g + marge, y - 1.5, d.pw - 2 * marge, 3, verrou ? t.citron : teinte, 1.5);
     }
@@ -109,7 +110,7 @@ export function dessinerLaLoupe(p: Pinceau, d: DonneesDeLoupe): void {
     if (d.pw >= 26 || x.tenu) {
       ctx.font = `${x.tenu ? 750 : 620} 10px Inter, system-ui, sans-serif`;
       ctx.fillStyle = x.redit ? t.legende : x.tenu ? t.blanc : t.second;
-      ctx.fillText(LOIS[d.voie].dire(x.pas, d.ou), g + d.pw / 2, h - 4);
+      ctx.fillText(LOIS[d.voie].dire(x.jouee, d.ou), g + d.pw / 2, h - 4);
     }
     if (x.tenu) {
       ctx.strokeStyle = t.blanc;
