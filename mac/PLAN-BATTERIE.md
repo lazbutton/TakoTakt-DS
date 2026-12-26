@@ -24,6 +24,11 @@ Chaque fiche est une session Claude Code, comme dans les plans d'avant : son wor
 - Le 26 décembre 2026 à 3 h 15, l'utilisateur : « Lance le dev complet , met le maximum de sessions et fais le mloins de tests possibles, avance en autonomie ». Le pilote committe, fusionne et lance toutes les vagues sans redemander ; les essais se réduisent à ce que dit « Le moins d'essais possible ».
 - **Le 26 décembre 2026 vers 4 h** : S300 à S304, S310 à S313, S321, S323 et S324 sont dans `atelier`, avec l'essentiel de S330. Un kit s'ouvre sur ses huit lignes, regardé sur photos contre `Drums`, `DrumsHit`, `DrumsKits`, `DrumsMixer` et `DrumsLive`. Quatre essais de l'app (`futs-lignes`, `futs-panneau`, `futs-loupe`, `futs-mixage`) verts sur l'ensemble, devant le moteur de S301 et de S302. S300 est faite en Opus, pas en Fable. Les files ont été redistribuées en route : S323 à celle du modèle, S322 à celle du séquenceur, la première moitié de S340 à celle de l'écran.
 - **Vers 4 h 10** : les seize premières fiches sont dans `atelier`, et S340 est en cours dans quatre sessions. Le pilote a fait le tour à l'œil, d'un morceau vide à un fill, à la vraie souris ; il en a tiré sept défauts, dont deux corrigés aussitôt (« Show 4 » sur un portable, une mesure seule sur un 27 pouces). Deux fiches ont été écrites deux fois, S322 et S323 : les messages du pilote arrivaient en retard, à la fin d'une étape. **Une fiche ne change de file que si sa session l'a confirmé.**
+- **Fini à 4 h 45, le même jour** : les dix-sept fiches sont dans `atelier`. Pas de paquet, pas d'installation : elles attendent le mot de l'utilisateur.
+- **La passe courte**, tout réuni : types, ESLint et Prettier sans un mot ; 2 069 essais sans fenêtre ; les 733 du moteur tel quel ; RealtimeSanitizer sur la batterie, le séquenceur, le live et le lien ; les douze `futs-*` de l'app, dont `futs-parcours`, le parcours entier d'un kit à la vraie souris ; `compo-parcours-entier`, `compo-grille`, `compo-duo`, `compo-live`, les contrôleurs et une vingtaine d'autres d'avant qui touchaient un kit. 0 échec. La CI passe le reste à chaque poussée d'`atelier`.
+- **Ce que seules les mesures ont montré, et qui est corrigé** : Glue faisait perdre 5 LU au kit ; Ducks bass ne laissait pas la basse revenir avant le kick suivant ; glisser sur la carte faisait sauter le niveau de 10 à 15 dB ; une intro sans fût lourd se taisait quand on baissait Energy ; le séquenceur oubliait des verrous au-delà de 512 ; une pompe servait à deux kits.
+- **Pas essayé** : l'écoute, tout entière ; un vrai contrôleur (la bande du MiniLab garde-t-elle sa valeur quand le doigt la quitte ? les teintes des pads se distinguent-elles ?) ; un vrai glissé depuis le Finder et la vraie boîte de macOS ; AddressSanitizer et le fuzz sur ce que ce plan ajoute ; les cartes son à 44,1 et 96 kHz ; la cadence ; un second kit ailleurs qu'à la sixième piste.
+- **Des visées manquées** : Noise à fond change le niveau de −7,4 à +6,8 LU sur deux fûts des 64 (6 visés) ; Noise tout à gauche tait un fût qui n'est que du bruit ; en glissant sur la carte, le pire saut est de 2,7 dB, là où un son est au bout de son volume.
 - Vérifié dans la maquette : le kick de trois kits, refait en JavaScript, contre celui du vrai moteur (corrélation de 0,95 à 1,00). Les sept autres fûts ne sont pas comparés, et **personne n'a écouté**.
 - Vérifié dans le code, pour ce plan : les fichiers, les réglages et les messages que nomment les fiches existent à `df32f0b`, et les numéros qu'elles prennent sont libres. Ce que coûtera chaque fiche ne l'est pas : le « Fini quand » donne des visées, et une visée manquée se dit.
 
@@ -330,6 +335,7 @@ Ce que ce plan décide sans que tu l'aies tranché ; il part de la colonne de dr
 | Les huit molettes d'un fût | Celles du kit, dans le même ordre. Des écarts autour du son : prendre un autre son les remet au repos, glisser sur la carte les garde |
 | Jouer un fût le choisit | Toujours, même pendant une prise : l'écran suit la main. Une frappe du séquenceur, jamais |
 | Energy | La piste, la scène et la main s'additionnent ; la main ne s'enregistre pas et ne s'exporte pas |
+| Le niveau d'un son qu'on change | La carte, Vary et ‹ › gardent celui que le fût avait : entre deux sons d'usine d'un même fût, il y a jusqu'à 40 dB. Un kit entier, ou une case des kits, vient à son niveau à lui |
 | Couper un fût | À la main, cela ne change pas ce qu'Energy fait des autres. Mais Energy ne compte que les fûts que la scène fait jouer : sinon une intro de charley et de perc, à une énergie négative, se taisait en entier (vu par S301 dans l'app) |
 | Fill | Quatre fills écrits, à tour de rôle (la maquette n'en a qu'un) ; tenu, il part tout de suite |
 | Ce qu'une scène dit | Ses fûts et son énergie, pour la batterie seulement, pas pour un second kit |
@@ -360,4 +366,4 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [x] S305 · [x] S310 · [x] S311 · [x] S312 · [x] S313
 - [x] S320 · [x] S321 · [x] S322 · [x] S323 · [x] S324
 - [x] S330
-- [ ] S340
+- [x] S340

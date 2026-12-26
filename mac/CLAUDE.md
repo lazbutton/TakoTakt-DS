@@ -110,6 +110,20 @@ Ta fiche est dans `mac/PLAN-BATTERIE.md` ; lis aussi ses « Noms convenus » et 
 - **Le moins d'essais possible** (consigne de l'utilisateur, 26 décembre 2026) : pour ce plan, la section de ce nom de `mac/PLAN-BATTERIE.md` passe avant « La machine » et avant ton « Fini quand ». Ceux de ta loi une fois, un seul essai de l'app par écran, les types une fois ; rien d'avant, rien sous sanitaire, aucune passe. Dis ce que tu n'as pas essayé.
 - **Tu enchaînes les fiches de ta file** sans attendre qu'on te le dise (« Les files ») : pousse, préviens le pilote, passe à la suivante.
 - Le pilote de ce plan tient `mac/PLAN-BATTERIE.md` : tu ne le modifies pas.
+- **Depuis S300 à S340** (le 26 décembre 2026), pour qui touche à un kit :
+  - **L'écran** : le centre d'un kit est `modes/zones/futs/` (une pièce par dossier), son panneau `modes/zones/fut/`, son Live `scenes-futs/` et `live-futs/`, son mixage `modes/tiroirs/mixage/futs/` ; chacun a son `LISEZMOI.md`. `modes.enFuts` dit que le centre est celui d'un kit. `zones/grille` et `zones/son` ne dessinent plus de kit ; `ecriture` et `Surface.svelte` restent communs.
+  - **Le fût choisi** est `futs.choisi`, changé par `futs.choisir(f)` : ce qu'on joue ou touche à la main le choisit, jamais une frappe du séquenceur, ni l'écoute d'un kit à la sonothèque.
+  - **La place des pas** est `modes.taille.futs` : `ecarts` se serre quand on demande plus de mesures qu'il n'en tient, `possibles` dit celles qu'on peut demander. Ne jamais recompter un écart ailleurs.
+  - **Une onde** se demande par `ondes.de(fut, reglages, { place })`. La « place » nomme l'endroit, la piste et le fût : sinon l'onde d'un autre fût s'y montre en attendant. Ce qui n'est pas pressé attend `ondes.occupees`.
+  - **Le niveau d'un son qu'on change** : la carte, Vary et ‹ › gardent celui du fût (`niveler`, `modele/futs/niveau.ts`, d'après l'énergie que dit le moteur) ; un kit entier et une case des kits viennent au leur.
+  - **Un verrou de fût nomme son fût** : `ecrireCible('fut_huit.accord', f)`, soit « fut_huit.accord@5 ». Sans `@`, c'est le Kick.
+  - **La longueur d'un fût** : `longueurDuFut(piste, f)`, une seule définition ; 0 au réglage veut dire celle du motif.
+  - **Energy et Fill** s'écrivent en C++ (`moteur/src/sequence/futs.h`) et en TypeScript (`modele/futs/jeu.ts`), sur les vecteurs de `contrats/vecteurs/futs/jeu.json`. Energy ne compte que les fûts que la scène fait jouer ; une coupure à la main ne change rien aux autres. L'écran lit `jeuMontre` (`zones/futs/jeu.svelte.ts`), le seul endroit qui le calcule.
+  - **Ce qu'on tient du doigt** (Fill, un roulement) passe par `Tenue` (`zones/futs/tenue.svelte.ts`), qui le lâche quoi qu'il arrive. Rouler : `live.rouler(tranche, fut, pas, velocite)`, 0 pour lâcher.
+  - **Un sample** est un `Echantillon` du fût, et `fut_echantillon.actif` le fait jouer. Le morceau passe à sa version 5 seulement s'il en porte un ; les samples et les plugins s'y partagent 6 Mo (`SamplesTropLourds`). La page reçoit des octets et un nom, jamais un chemin.
+  - **« Glue »** est un compresseur du kit et **« Ducks bass »** une pompe de la Basse, une par kit : de vrais effets, qu'on retrouve en Expert (`modele/futs/effets.ts`).
+  - **Dans un essai** : `ouvrirFuts(nom)` d'`essais/app/futs.ts` ouvre un kit sur `morceauDesFuts()`, `souris(selecteur, [dx, dy])` y fait de vrais gestes. Une app pas reconstruite (`npm run construire`) essaie l'écran d'avant. `futs-parcours` est le parcours entier d'un kit. Un réglage se cherche dans sa zone : le panneau d'un kit reste derrière un tiroir, avec les mêmes `data-reglage`.
+  - Le registre compte 543 réglages, le protocole 82 messages.
 
 ## Git
 
