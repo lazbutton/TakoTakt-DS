@@ -9,6 +9,9 @@ import type { Operation } from '../operations';
 import { lesPistes, sorteDe } from '../pistes';
 import { BATTERIE, valeurParmi, VIDE, type Effet, type Projet, type Reglages } from '../projet';
 import { lire } from '../varier.commun';
+import { sonsDuFut } from './carte';
+import { niveauDuFut } from './niveau';
+import { sonDuFut } from './prendre';
 
 const CLE = 'pose_par';
 const POUSSEE = 'ducks_bass';
@@ -100,12 +103,16 @@ export function pousseeDeLaBasse(p: Projet, tranche: number): number {
 /** Cette quantité en dB : 50 % font −6 dB. */
 export const baisseDe = (quantite: number): number => 20 * Math.log10(Math.max(1 - quantite / 100, 0));
 
+/** Un kick saturé reste deux cents millisecondes au-dessus du seuil : sans tenue et en remontant vite, la basse est
+ * revenue avant le suivant, même à 170 (essais/unitaires/futs-effets.test.ts). */
+const REMONTEE: Reglages = { 'pompe.tient': 0, 'pompe.relache': 110 };
+
 export function pousserLaBasse(p: Projet, tranche: number, quantite: number): Operation | null {
   const basse = laBasse(p);
   if (basse === null) return null;
   const neuf: Effet = {
     sorte: 'pompe',
-    reglages: { 'pompe.source': sourceDuKit(tranche) },
+    reglages: { 'pompe.source': sourceDuKit(tranche), ...REMONTEE },
     autres: { [CLE]: POUSSEE },
   };
   return doser(
@@ -119,15 +126,32 @@ export function pousserLaBasse(p: Projet, tranche: number, quantite: number): Op
 
 // --- Glue ---------------------------------------------------------------------------------------------------
 
-/** Une seule quantité, de 0 à 100 : à 0 le rapport vaut 1, rien ne se serre ; à 100, 4 pour 1. Le seuil descend et le gain
- * rend ce que la colle prend. */
+/** De combien de dB ce kit joue plus fort que ses sons d'usine, d'après les niveaux de ses fûts, le plus fort d'abord. Les
+ * huit kits d'usine sont à la même intensité ; un fût qu'on ne reconnaît pas ne dit rien. */
+function monteeDuKit(p: Projet, tranche: number): number {
+  let [usine, ici] = [0, 0];
+  p.pistes[tranche]?.futs.forEach((fut, f) => {
+    const { nom, de } = sonDuFut(p, tranche, f);
+    const son = sonsDuFut(f).find((s) => s.nom === nom && (de === '' || s.de === de));
+    if (son === undefined) return;
+    usine += son.energie;
+    ici += son.energie * 10 ** ((niveauDuFut(fut.reglages) - niveauDuFut(son.reglages)) / 10);
+  });
+  return usine > 0 && ici > 0 ? 10 * Math.log10(ici / usine) : 0;
+}
+
+/** Une seule quantité, de 0 à 100 : à 0 le rapport vaut 1, rien ne se serre ; à 100, 4 pour 1. L'attaque est brève, sinon les
+ * coups passeraient devant et les crêtes monteraient ; l'écoute laisse le grave, sinon chaque kick effacerait le reste. Le
+ * gain rend ce que la colle prend, mesuré sur les huit kits et sur un kit poussé à fond : l'intensité reste à 1 LU près
+ * jusqu'à la moitié, à 2 LU à fond (essais/unitaires/futs-effets.test.ts). */
 const TAUX_DE_PLUS = 3;
-const reglagesDeLaColle = (q: number): Reglages => ({
-  'compresseur.seuil': -14 - 0.1 * q,
+const reglagesDeLaColle = (q: number, montee: number): Reglages => ({
+  'compresseur.seuil': -8 - 0.12 * q,
   'compresseur.taux': 1 + (TAUX_DE_PLUS * q) / 100,
-  'compresseur.attaque': 12,
-  'compresseur.relache': 110,
-  'compresseur.gain': 0.05 * q,
+  'compresseur.attaque': 0.1,
+  'compresseur.relache': 40,
+  'compresseur.ecoute': 250,
+  'compresseur.gain': Math.max(1.2 * (q / 50) ** 1.4 + 0.136 * montee * (q / 50) ** 0.75, 0),
 });
 
 export function colleDuKit(p: Projet, tranche: number): number {
@@ -143,5 +167,5 @@ export const coller = (p: Projet, tranche: number, quantite: number): Operation 
     tranche,
     estLaColle,
     { sorte: 'compresseur', reglages: VIDE, autres: { [CLE]: COLLE } },
-    quantite <= 0 ? null : reglagesDeLaColle(Math.min(quantite, 100)),
+    quantite <= 0 ? null : reglagesDeLaColle(Math.min(quantite, 100), monteeDuKit(p, tranche)),
   );
