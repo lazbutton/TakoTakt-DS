@@ -1,13 +1,16 @@
 // Les kits en huit par huit (mac/PLAN-BATTERIE.md, S313), devant le vrai moteur : une case ne prend que son fût, deux
 // épingles tiennent quand on passe les huit kits, tout s'annule ; les flèches, Entrée, Échap. Une photo du portable, une
 // du 27 pouces, à regarder.
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, expect, it } from 'vitest';
 
 import { FUTS } from '../../src/interface/textes/futs';
 import { FUTS_KITS as T } from '../../src/interface/textes/futs-kits';
 import { sonDuFut, sonsDuFut, type Projet } from '../../src/modele';
 import { GRAND, MOYEN, ouvrirFuts, PORTABLE } from './futs';
-import { BATTERIE, s, toutFermer } from './parcours';
+import { BATTERIE, BUILD, s, toutFermer } from './parcours';
 
 afterEach(toutFermer);
 
@@ -23,11 +26,28 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   const futDe = (p: Projet, i: number): unknown => p.pistes[BATTERIE]?.futs[i]?.reglages;
   const allumees = `[...document.querySelectorAll('${PIECE} .case[aria-pressed=true]')].map((b) => b.dataset.case)`;
 
-  // Préparées d'avance : les ondes sont toutes là quand les kits s'ouvrent, dessinées avec eux.
-  await f.attendre('les ondes d’avance', `window.recus.filter((m) => m.type === 'fut_onde').length >= 64`, 20_000);
-  const demandees = await page<number>(`window.recus.filter((m) => m.type === 'fut_onde').length`);
+  // Préparées d'avance : une fois la préparation finie (plus rien n'arrive), les kits s'ouvrent avec leurs 64 ondes.
+  const recues = `window.recus.filter((m) => m.type === 'fut_onde').length`;
+  await page(`window.stable = { n: -1, depuis: 0 }`);
+  await f.attendre(
+    'la fin de la préparation',
+    `((n) => { if (n !== window.stable.n) window.stable = { n, depuis: performance.now() }; return n > 64 && performance.now() - window.stable.depuis > 1000; })(${recues})`,
+    30_000,
+  );
+  const avant = await page<number>(recues);
+  const ouverture = await page<number>('performance.now()');
   await f.cliquer('[data-piece="tete"] [data-aide="futs-nom-du-kit"]');
-  await f.attendre('les kits', `document.querySelectorAll('${PIECE} .case').length === 64`);
+  // Une onde s'écarte de sa ligne du milieu.
+  await f.attendre(
+    'les 64 ondes dessinées',
+    `((l) => l.length === 64 && l.every((c) => { const h = Math.floor(c.height / 4); return c.getContext('2d').getImageData(0, h, c.width, 1).data.some((v) => v > 0); }))([...document.querySelectorAll('${PIECE} .case canvas')])`,
+  );
+  const duree = (await page<number>('performance.now()')) - ouverture;
+  writeFileSync(
+    join(BUILD, 'futs-kits.txt'),
+    `${avant} ondes avant, ${await page<number>(recues)} après, ${Math.round(duree)} ms\n`,
+  );
+  expect(await page<number>(recues)).toBe(avant);
   const depart = await tout();
   expect(await page(allumees)).toEqual(FUTS.noms.map((_, i) => `0 ${i}`));
 
@@ -42,7 +62,6 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   // Au clavier : d'une case à l'autre, et Entrée prend (celle du navigateur, sur un bouton).
   await f.touche('ArrowDown', {}, un(2, TOM));
   await f.attendre('la case du dessous', `document.activeElement?.dataset.case === '3 ${TOM}'`);
-  expect(await page(`window.recus.filter((m) => m.type === 'fut_onde').length`)).toBeLessThan(demandees + 16);
   await f.photo('kits-1440');
 
   // Deux épingles tiennent quand on passe les huit kits ; huit annulations rendent le départ.
