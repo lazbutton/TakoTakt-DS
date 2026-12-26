@@ -72,6 +72,47 @@ export interface GrilleMontree {
   readonly verrous: Readonly<Record<number, Readonly<Record<string, number>>>>;
 }
 
+/** Un réglage que mène un fader ou une molette : où il vit, et sa valeur du moment. */
+export interface Mene {
+  readonly adresse: Adresse;
+  readonly valeur: number;
+}
+
+/** Un fût du kit choisi. */
+export interface FutMontre {
+  readonly nom: string;
+  /** Le nom de son son, celui qu'on essaie compris. */
+  readonly son: string;
+  readonly coupe: boolean;
+  readonly seul: boolean;
+  /** Les pas qu'il joue avant de recommencer : les siens, sinon ceux du motif. Jamais 0. */
+  readonly longueur: number;
+  /** Ses huit molettes (HUIT_DU_FUT), dans leur unité. */
+  readonly huit: readonly number[];
+  /** Ce que règle son fader dans chaque banque ; « macros » est au kit. */
+  readonly menes: Readonly<Record<Exclude<Banque, 'macros'>, Mene>>;
+  /** Le kit d'usine d'où vient son son, tel quel ; null : un autre son. */
+  readonly kit: number | null;
+  /** La touche qui le joue à sa hauteur d'origine, près du do du milieu (60). */
+  readonly racine: number;
+}
+
+/** Ce qu'un kit montre de plus qu'une autre piste. Le Kick est le fût 0. */
+export interface KitMontre {
+  readonly place: number;
+  readonly tranche: number;
+  /** Le volume de sa piste, en dB. */
+  readonly volume: number;
+  readonly choisi: number;
+  /** Ce que règlent les molettes : le fût choisi, ou tout le kit. */
+  readonly onglet: 'fut' | 'kit';
+  readonly futs: readonly FutMontre[];
+  /** Combien de kits d'usine tiennent dans la vue des kits. */
+  readonly kits: number;
+  /** Les scènes disent quels fûts jouent : la batterie seule, pas un second kit. */
+  readonly enScenes: boolean;
+}
+
 /** Une case de la grille : un pas du motif, une rangée comptée du bas. */
 export interface CaseVisee {
   readonly pas: number;
@@ -88,8 +129,11 @@ export interface Image {
   readonly grille: GrilleMontree | null;
   /** Les huit macros de la piste choisie, dans leur unité. */
   readonly macros: readonly number[];
-  /** Les fûts coupés de la piste choisie, si elle est un kit ; le Kick en premier. */
-  readonly futsCoupes: readonly boolean[];
+  /** La piste choisie, si elle est un kit ; null : elle n'en est pas un, et rien de ce qui est aux fûts n'existe. */
+  readonly kit: KitMontre | null;
+  /** Le Live montre les scènes par fût, quelle que soit la piste choisie : la batterie, et pour chaque scène si chaque
+   * fût y joue. null : il montre les pistes. */
+  readonly scenesDesFuts: { readonly kit: KitMontre; readonly jouent: readonly (readonly boolean[])[] } | null;
   /** Les pas choisis ensemble, dans la piste choisie. */
   readonly choisis: readonly CaseVisee[];
   /** Les huit pas que tiennent les pads : 0 à 7. */
@@ -144,6 +188,15 @@ export type Action =
   | ({ readonly faire: 'isoler'; readonly seule: boolean } & PisteVisee & Geste)
   | ({ readonly faire: 'couper_fut'; readonly fut: number; readonly coupe: boolean } & PisteVisee & Geste)
   | ({ readonly faire: 'vider' } & PisteVisee & Geste)
+  // Les fûts d'un kit
+  /** Le fût qu'on règle ; le panneau revient au sien. */
+  | ({ readonly faire: 'choisir_fut'; readonly fut: number } & PisteVisee)
+  /** Le panneau, et donc les molettes, à tout le kit. */
+  | ({ readonly faire: 'regler_le_kit' } & PisteVisee)
+  | ({ readonly faire: 'isoler_fut'; readonly fut: number; readonly seul: boolean } & PisteVisee & Geste)
+  | ({ readonly faire: 'vider_fut'; readonly fut: number } & PisteVisee & Geste)
+  /** Ce fût prend le son du même fût de ce kit d'usine, et lui seul. */
+  | ({ readonly faire: 'prendre_fut'; readonly fut: number; readonly kit: number } & PisteVisee & Geste)
   | ({ readonly faire: 'retirer_piste' } & PisteVisee & Geste)
   /** Demander une piste de plus à cette place ; null : y renoncer. Puis montrer cette sorte, puis la créer. */
   | { readonly faire: 'demander'; readonly place: number | null }
@@ -180,13 +233,28 @@ export type Action =
   // Le live
   | { readonly faire: 'lancer'; readonly scene: number }
   | ({ readonly faire: 'scene'; readonly scene: number; readonly joue: boolean } & PisteVisee & Geste)
+  /** Les scènes par fût s'ouvrent, ou se referment. */
+  | { readonly faire: 'scenes_des_futs'; readonly ouvertes: boolean }
+  | ({
+      readonly faire: 'scene_fut';
+      readonly scene: number;
+      readonly fut: number;
+      readonly joue: boolean;
+    } & PisteVisee &
+      Geste)
+  /** L'énergie que tient la main, de −1 à 1 ; 0 : comme c'est écrit. */
+  | { readonly faire: 'energie'; readonly dose: number }
   | { readonly faire: 'tenir'; readonly effet: EffetTenu; readonly dose: number }
   | { readonly faire: 'doser'; readonly effet: EffetDose; readonly dose: number }
   // Jouer, choisir un son. Une note de velocite 0 se relâche ; un fût se frappe.
   | { readonly faire: 'note'; readonly tranche: number; readonly note: number; readonly velocite: number }
   | { readonly faire: 'fut'; readonly tranche: number; readonly fut: number; readonly velocite: number }
+  /** Un fût roule : 1 à 4, de 1/16 à 1/64 ; 0 : lâché. */
+  | { readonly faire: 'rouler'; readonly tranche: number; readonly fut: number; readonly pas: number }
   | ({ readonly faire: 'son'; readonly sens: 1 | -1 } & PisteVisee)
   | ({ readonly faire: 'garder_son' } & PisteVisee)
+  | ({ readonly faire: 'son_fut'; readonly fut: number; readonly sens: 1 | -1 } & PisteVisee)
+  | ({ readonly faire: 'garder_fut'; readonly fut: number } & PisteVisee)
   // Vers l'appareil
   | { readonly faire: 'envoyer'; readonly appareil: NomAppareil; readonly octets: Octets }
   | { readonly faire: 'rallumer'; readonly appareil: NomAppareil };
@@ -207,7 +275,8 @@ export type Tenu =
     } & CaseVisee &
       Geste)
   | { readonly quoi: 'note'; readonly tranche: number; readonly note: number }
-  | { readonly quoi: 'fut' };
+  | { readonly quoi: 'fut' }
+  | { readonly quoi: 'roule'; readonly tranche: number; readonly fut: number; readonly pas: number };
 
 /** Un bouton de droite tenu, et s'il a déjà servi : sinon, le lâcher vaut un appui seul. */
 export interface BoutonTenu {
@@ -227,6 +296,10 @@ export interface EtatApc {
   readonly garde: 'couper' | 'isoler' | null;
   /** La vue Notes et son octave, que seule l'APC montre. */
   readonly notes: boolean;
+  /** Dans la vue Notes d'un kit : les kits d'usine, au lieu de jouer. */
+  readonly kits: boolean;
+  /** « Dans le kit » de cette tranche : le bas et les faders sont à ses fûts. null : à toutes les pistes. */
+  readonly dansLeKit: number | null;
   readonly octave: number;
   readonly faders: readonly Fader[];
   readonly tenus: Readonly<Record<string, Tenu>>;
@@ -239,6 +312,8 @@ export interface EtatMinilab {
   readonly faders: readonly Fader[];
   /** Les effets tenus. */
   readonly tenus: readonly number[];
+  /** L'énergie que sa bande tient, de −1 à 1. */
+  readonly energie: number;
   /** Son programme, d'après ce qu'il envoie ; null : on ne sait pas encore. */
   readonly programme: 'daw' | 'arturia' | null;
 }

@@ -123,7 +123,7 @@ describe('CompoApc · deux vues pour les pads', () => {
     expect(app.recevoir(apc.leverPad(4, 2), apc.leverPad(4, 6))).toEqual(l.map((a) => ({ ...a, velocite: 0 })));
   });
 
-  it('Notes : tous les pads sont dans la gamme ; la batterie a une colonne par fût', () => {
+  it('Notes : tous les pads sont dans la gamme ; la batterie a une rangée par fût', () => {
     const app = new PetiteApp(['apc']);
     app.recevoir(...tenant('NOTE'));
     const l = Array.from({ length: 64 }, (_, k) => app.recevoir(...toucherPad(Math.floor(k / 8), k % 8))).flat();
@@ -132,7 +132,9 @@ describe('CompoApc · deux vues pour les pads', () => {
     for (const a of l) if (a.faire === 'note') expect(deSi).toContain(a.note % 12);
     app.recevoir(...toucherPlace(PLACE.batterie));
     expect(app.recevoir(...toucherPad(0, 5))).toEqual([
-      { faire: 'fut', tranche: TRANCHE.batterie, fut: 5, velocite: 100 },
+      { faire: 'choisir_fut', ...ou('batterie'), fut: 0 },
+      { faire: 'rouler', tranche: TRANCHE.batterie, fut: 0, pas: 2 },
+      { faire: 'rouler', tranche: TRANCHE.batterie, fut: 0, pas: 0 },
     ]);
   });
 
@@ -295,7 +297,10 @@ describe('CompoApc · écrire', () => {
   it('Poser, retirer un pas', () => {
     const app = new PetiteApp(undefined, BATTERIE);
     // Le Tom (sixième rangée), pas 1 : on le pose, il reste ; on le reprend et on le lâche, il s'en va.
-    expect(app.recevoir(...toucherPad(5, 0))).toMatchObject([{ faire: 'poser', pas: 0, rangee: 2 }]);
+    expect(app.recevoir(...toucherPad(5, 0))).toMatchObject([
+      { faire: 'choisir_fut', fut: 5 },
+      { faire: 'poser', pas: 0, rangee: 2 },
+    ]);
     expect(app.recevoir(...toucherPad(5, 0))).toMatchObject([{ faire: 'retirer', pas: 0, rangee: 2 }]);
   });
 
@@ -346,11 +351,11 @@ describe('CompoApc · écrire', () => {
     const app = new PetiteApp(undefined, BATTERIE);
     app.recevoir(minilab.molette(1, 10), apc.pad(1, 4)); // la Caisse, pas 5
     expect(app.recevoir(minilab.molette(1, 20))).toMatchObject([
-      { faire: 'verrouiller', ...ou('batterie'), rang: 64 + 4, cible: 'macro.valeur' },
+      { faire: 'verrouiller', ...ou('batterie'), rang: 64 + 4, cible: 'fut_huit.accord@1' },
     ]);
-    // Le pas lâché, la molette rend la main à la macro.
+    // Le pas lâché, la molette rend la main au fût.
     expect(app.recevoir(apc.leverPad(1, 4), minilab.molette(1, 30))).toMatchObject([
-      { faire: 'regler', adresse: { tranche: TRANCHE.batterie, rang: 0, id: 'macro.valeur' } },
+      { faire: 'regler', adresse: { tranche: TRANCHE.batterie, rang: 1, id: 'fut_huit.accord' } },
     ]);
     // Trois voix du même accord : un seul verrou.
     app.recevoir(...toucherPlace(PLACE.accords), apc.pad(0, 0), apc.pad(1, 0), apc.pad(4, 0));
@@ -450,9 +455,9 @@ describe('CompoApc · écrire', () => {
       { faire: 'couper_fut', fut: 0, coupe: false },
       { faire: 'couper_fut', fut: 7, coupe: true },
     ]);
-    // En vue Notes, une colonne par fût.
+    // En vue Notes, une rangée par fût.
     app.recevoir(...tenant('NOTE'));
-    expect(app.recevoir(...tenant('MUTE', ...toucherPad(0, 4)))).toMatchObject([{ faire: 'couper_fut', fut: 4 }]);
+    expect(app.recevoir(...tenant('MUTE', ...toucherPad(0, 4)))).toMatchObject([{ faire: 'couper_fut', fut: 0 }]);
     // Ailleurs qu'à la batterie, MUTE et un pad ne font rien, et rien ne se pose ; SOLO non plus.
     app.recevoir(...tenant('DRUM'), ...toucherPlace(PLACE.melodie));
     expect(app.recevoir(...tenant('MUTE', ...toucherPad(0, 4)), ...tenant('SOLO', ...toucherPad(0, 4)))).toEqual([]);

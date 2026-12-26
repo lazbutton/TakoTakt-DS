@@ -165,6 +165,7 @@ manettes.montrees.apc; // ses lumières en ce moment, telles qu'envoyées
 manettes.derniers.minilab; // le dernier message : { octets, commande }
 ```
 
+- **Devant un kit** (S330) : `manettes/kit.ts` dit aux rôles ce qu'est le kit, `manettes/sons-des-futs.ts` écoute et prend le son d'un fût. `midi_surface` change en route : la bande du MiniLab est à l'app tant que la piste choisie est un kit, ses touches le temps qu'une frappe est tenue (`compo.surface`). Un fût que l'app fait entendre d'elle-même se frappe par `jeu.frapper(…, false)` : il ne se choisit pas.
 - **Tout est à l'app, pas au projet** : `localStorage`, clé `manettes` (`manettes/choix.ts`). Les entrées déjà reconnues y sont : un moteur neuf reçoit `midi_surface` et `midi_gamme` avant `midi_lire`.
 - **Un geste, une annulation** (`manettes/gestes.ts`) : un pas tenu, la note qu'on lui joue et la molette qu'on tourne n'en font qu'une ; une molette ou un fader qui se repose 800 ms en commence une autre.
 - **Tenir un pas, jouer sa note, tout lâcher d'un coup** : c'est le moteur qui dit la note avant le relâché (S73). Rien n'attend ici ; l'attente de 70 ms qu'il y avait perdait le pas sur une machine chargée.

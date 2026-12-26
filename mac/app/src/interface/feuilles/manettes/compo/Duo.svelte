@@ -1,8 +1,8 @@
 <script lang="ts">
-  // Le duo en Compo (compo/CompoDuo) : les deux appareils côte à côte, numérotés, et ce que font les deux mains. Les
+  // Le duo en Compo (compo/CompoDuo, et batterie/DrumsDuo devant un kit) : les deux appareils côte à côte, numérotés, et ce que font les deux mains. Les
   // dessins sont vivants ; les légendes suivent le mode, et la vue des pads.
   import { Cap } from '../../../composants/grille';
-  import { DROITE, IMPRIME, vueDesPads } from '../../../../modele/manettes/compo';
+  import { DROITE, IMPRIME, kitEnMain, vueDesPads } from '../../../../modele/manettes/compo';
   import { manettes } from '../../../etat/manettes.svelte';
   import { modes } from '../../../etat/modes.svelte';
   import { COMPO_MANETTES } from '../../../textes/compo-manettes-pages';
@@ -43,18 +43,23 @@
   const piste = $derived(pisteChoisie(image));
   const teinte = $derived(piste?.teinte ?? 'rose');
   const live = $derived(modes.mode === 'live');
+  const kit = $derived(image.kit !== null);
+
+  type Carte = readonly [readonly Touche[], readonly [string, string]];
 
   const legende = (textes: readonly (readonly [string, string])[], teintes: readonly string[]) =>
     textes.map(([titre, texte], k) => ({ n: k + 1, teinte: teintes[k] ?? 'blanc', titre, texte }));
   const legendeApc = $derived.by(() => {
-    const vue = vueDesPads(etatMontre(), image);
+    const etat = etatMontre();
+    const vue = vueDesPads(etat, image);
+    const dans = kitEnMain(etat, image) !== null;
     return legende(
       [
-        T.apc[vue],
-        live ? T.apc.basLive : T.apc.bas,
+        vue === 'kits' || vue === 'scenes_futs' || (kit && vue !== 'scenes') ? T.kit[vue] : T.apc[vue],
+        live ? (dans ? T.kit.basLive : T.apc.basLive) : dans ? T.kit.basDans : kit ? T.kit.bas : T.apc.bas,
         live ? T.apc.droiteLive : T.apc.droite,
-        live ? T.apc.shiftLive : T.apc.shift,
-        T.apc.faders,
+        live ? (kit || dans ? T.kit.shiftLive : T.apc.shiftLive) : kit ? T.kit.shift : T.apc.shift,
+        dans ? T.kit.faders : T.apc.faders,
       ],
       ['piste', 'rouge', 'vert', 'blanc', 'ivoire'],
     );
@@ -62,18 +67,31 @@
   const legendeMinilab = $derived(
     legende(
       [
-        manettes.reglages.clavier === 'melodie' ? T.minilab.clavierMelodie : T.minilab.clavier,
-        T.minilab.molettes,
-        T.minilab.centrale,
+        manettes.reglages.clavier === 'melodie' ? T.minilab.clavierMelodie : kit ? T.kit.clavier : T.minilab.clavier,
+        image.kit === null ? T.minilab.molettes : image.kit.onglet === 'fut' ? T.kit.molettes : T.kit.molettesKit,
+        kit ? T.kit.centrale : T.minilab.centrale,
         T.minilab.pads,
         T.minilab.faders,
         T.minilab.shift,
+        ...(kit ? [T.kit.bande] : []),
       ],
-      ['piste', 'piste', 'blanc', 'rouge', 'citron', 'vert'],
+      ['piste', 'piste', 'blanc', 'rouge', 'citron', 'vert', 'citron'],
     ),
   );
 
-  const cartes = $derived<readonly (readonly [readonly [Touche, Touche], readonly [string, string]])[]>([
+  const duKit = $derived<readonly Carte[]>([
+    [[{ texte: K.unPas, teinte }, { texte: K.uneMolette }], T.kit.gestes.verrou],
+    [[{ texte: K.unPas, teinte }, { texte: K.uneTouche }], T.kit.gestes.note],
+    [
+      [
+        { texte: IMPRIME.droite[DROITE.couper] ?? '', teinte: 'vert' },
+        { texte: K.pad, teinte },
+      ],
+      T.kit.gestes.couper,
+    ],
+    [[{ texte: K.laBande, teinte: 'citron' }], T.kit.gestes.bande],
+  ]);
+  const dUnePiste = $derived<readonly Carte[]>([
     [[{ texte: K.unPas, teinte }, { texte: K.uneTouche }], T.gestes.note],
     [[{ texte: K.unPas, teinte }, { texte: K.uneMolette }], T.gestes.verrou],
     [[{ texte: K.placeLibre, teinte: 'rouge' }, { texte: K.laMolette }], T.gestes.piste],
@@ -85,10 +103,11 @@
       T.gestes.couper,
     ],
   ]);
+  const cartes = $derived(kit ? duKit : dUnePiste);
 </script>
 
 <div class="duo" style:--piste="var(--{teinte})">
-  <Tete titre={T.titre} sous={T.sous} {piste} />
+  <Tete titre={kit ? T.kit.titre : T.titre} sous={kit ? T.kit.sous : T.sous} {piste} />
 
   <div class="appareils">
     <div class="appareil">
@@ -148,6 +167,9 @@
           <Marque n={4} x={w.pads.x - 5} y={w.pads.y - 5} teinte="rouge" />
           <Marque n={5} x={w.faders.x + w.faders.w + 5} y={w.faders.y - 4} teinte="citron" />
           <Marque n={6} x={w.boutons.x - 2} y={w.boutons.y - 2} teinte="vert" />
+          {#if kit}
+            <Marque n={7} x={w.bandes.x - 2} y={w.bandes.y + w.bandes.h + 2} teinte="citron" />
+          {/if}
         </DessinMinilab>
         <div class="dessous"><Dernier appareil="minilab" /></div>
       </div>
@@ -162,12 +184,13 @@
   <div class="mains">
     <Cap>{live ? T.mainsLive : T.mains}</Cap>
     <ul>
-      {#each cartes as [[un, deux], dit] (dit[0])}
+      {#each cartes as [commandes, dit] (dit[0])}
         <li>
           <span class="touches">
-            <Chip touche={un} />
-            <span class="plus" aria-hidden="true">+</span>
-            <Chip touche={deux} />
+            {#each commandes as c, k (k)}
+              {#if k > 0}<span class="plus" aria-hidden="true">+</span>{/if}
+              <Chip touche={c} />
+            {/each}
           </span>
           <span class="dit">
             <strong>{dit[0]}</strong>

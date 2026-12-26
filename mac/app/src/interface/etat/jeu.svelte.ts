@@ -45,14 +45,15 @@ export class Jeu {
     this.montrer();
   }
 
-  /** Frappe un fût du kit de cette piste. */
-  frapper(tranche: number, fut: number, velocite: number): void {
+  /** Frappe un fût du kit de cette piste. « aLaMain » : non quand l'app le fait entendre d'elle-même (un kit qu'on
+   * écoute) ; il ne se choisit pas. */
+  frapper(tranche: number, fut: number, velocite: number, aLaMain = true): void {
     // « frappe » ne parle que de la batterie : un kit de plus se dit par sa piste.
     this.envoyer(
       tranche === BATTERIE ? { type: 'frappe', fut, velocite } : { type: 'frappe_piste', tranche, fut, velocite },
     );
     if (!this.futs.includes(fut)) this.futs = [...this.futs, fut];
-    this.auFut?.(tranche, fut);
+    if (aLaMain) this.auFut?.(tranche, fut);
   }
 
   /** Le pad se rallume au prochain coup ; le son, lui, va à son bout. */

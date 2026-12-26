@@ -36,8 +36,10 @@
   const MARGE = 16;
   const case_ = $derived(Math.floor((largeur - 2 * MARGE) / 4));
   const tranche = $derived(atelier.piste);
-  const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes);
-  const tournees = $derived(lieux.manettes.molettes ?? []);
+  // Devant un fût, les molettes sont au sien : elles ne mènent aucune macro.
+  const auxMacros = $derived(lieux.manettes.molettesAuFut !== true);
+  const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes && auxMacros);
+  const tournees = $derived(auxMacros ? (lieux.manettes.molettes ?? []) : []);
 
   // Le son seul : une note posée ne redit pas ce que mènent les macros.
   const son = pose(() => atelier.projet.pistes[tranche]?.son);

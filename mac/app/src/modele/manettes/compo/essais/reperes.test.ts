@@ -41,7 +41,7 @@ describe('CompoReperes', () => {
     const app = new PetiteApp();
     for (const [nom, place] of Object.entries(PLACE)) {
       const tranche = TRANCHE[nom as keyof typeof TRANCHE];
-      expect(app.recevoir(...toucherPlace(place))).toEqual([{ faire: 'choisir', place, tranche }]);
+      expect(app.recevoir(...toucherPlace(place))[0]).toEqual({ faire: 'choisir', place, tranche });
       expect(app.recevoir(apc.fader(place, 127), apc.fader(place, 0)).at(-1)).toMatchObject({ adresse: { tranche } });
     }
     // Une piste déplacée garde sa tranche, et change de bouton comme de fader.

@@ -2,8 +2,8 @@
 import { expect } from 'vitest';
 
 import { niveau } from '../../apc';
-import { teinteApc } from '../teintes';
-import { DONNEES, type PetiteApp } from './maquettes';
+import { teinteApc, teinteDuFut } from '../teintes';
+import { DONNEES, PLACE, type PetiteApp } from './maquettes';
 import { numeroDuPad } from './messages';
 
 /** Un pad attendu : une teinte de la palette et sa force ; null : éteint. */
@@ -23,7 +23,7 @@ export function comparer(app: PetiteApp, planche: Planche, dit = ''): void {
   });
 }
 
-/** pads_de d'outils/maquettes_compo.py : huit pas d'une piste, ses rangées. */
+/** pads_de d'outils/maquettes_compo.py : huit pas d'une piste, ses rangées ; un kit, dans les teintes de ses fûts. */
 export function padsDe(place: number, page: number, app: PetiteApp): Attendu[][] {
   const m: Attendu[][] = Array.from({ length: 8 }, () => Array.from({ length: 8 }, () => null));
   const g = app.pistes[place - 1]?.grille;
@@ -36,7 +36,11 @@ export function padsDe(place: number, page: number, app: PetiteApp): Attendu[][]
       const p = n.pas + q - page * 8;
       for (let h = 0; h < haut && p >= 0 && p < 8; h++) {
         const rangee = m[bas + (g.rangees - 1 - n.rangee) * haut + h];
-        if (rangee !== undefined) rangee[p] = [teinteApc(teinte), q === 0 ? n.force : 0.42];
+        if (rangee !== undefined)
+          rangee[p] = [
+            g.rangees === 8 && place === PLACE.batterie ? teinteDuFut(7 - n.rangee) : teinteApc(teinte),
+            q === 0 ? n.force : 0.42,
+          ];
       }
     }
   }
