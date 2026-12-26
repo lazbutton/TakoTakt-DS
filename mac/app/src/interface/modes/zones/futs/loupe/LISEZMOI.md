@@ -13,6 +13,6 @@ La pièce `loupe` du centre d'un kit (S311 ; planches `batterie/Drums`, `DrumsHa
 - **La molette de la souris** change ses coups, quelle que soit la voie. **Au clavier** : ← → d'une frappe à l'autre, ↑ ↓ sa valeur (Maj : d'un point), Suppr, Échap.
 - **Tune** est un verrou de `fut_huit.accord`, d'une octave de part et d'autre de la molette du fût. **La poignée** écrit `fut_huit.declin`. Un son de la DS joué tel quel passe d'abord en couches, dans la même annulation, et on le dit.
 - **La hauteur d'une onde est la force de sa frappe**, pas sa crête : un verrou qui la rend plus forte change sa forme, pas sa hauteur.
-- Ce qu'Energy et un fill changent vient de `../jeu.svelte.ts` : ajouté, l'onde est pâle ; retiré, sa place est en pointillé ; un fill est citron. Seul ce qui est écrit se règle.
+- Ce qu'Energy et un fill changent vient de `../jeu.svelte.ts` : ajouté, l'onde est pâle ; retiré, sa place est en pointillé ; un fill est citron. La barre et le nombre disent ce qui se joue (un roulement qu'Energy ajoute, la hauteur que donne un fill) ; seul ce qui est écrit se règle. À voir : la vue de galerie `FutsEnergie`.
 
 Essais : `essais/unitaires/futs-loupe.test.ts`, `essais/app/futs-loupe.test.ts`.
