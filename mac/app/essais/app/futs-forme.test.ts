@@ -65,6 +65,15 @@ it('tirer la longueur, l’annuler, une carte, et revenir', async () => {
   await c.app.page(`document.querySelectorAll('[data-couche="corps"] [role=radio]')[2].click()`);
   expect(await kick('carre', 'fut_corps.onde')).toBe(2);
 
+  // Le bruit au bout à droite, près de la note : les étiquettes, telles que la page les écrit, ne se recouvrent pas.
+  await trait(c, '[data-poignee="bruit"]', 420, 40);
+  await c.photo('forme-bruit');
+  const recouvrent = await c.app.page<string[]>(`(() => {
+    const l = [...document.querySelectorAll('[data-poignee] .mot')].map((e) => ({ t: e.innerText, r: e.getBoundingClientRect() }));
+    return l.flatMap((a, i) => l.slice(0, i).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom).map((b) => a.t + ' / ' + b.t));
+  })()`);
+  expect(recouvrent).toEqual([]);
+
   await c.aLaTaille(...GRAND);
   await c.releves(3);
   await c.photo('forme-2560');

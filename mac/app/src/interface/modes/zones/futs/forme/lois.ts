@@ -113,6 +113,11 @@ export const unSample = (r: Reglages): boolean => lire(r, 'fut_echantillon.actif
 
 export const POIGNEES = ['longueur', 'souffle', 'chute', 'vitesse', 'note', 'claque', 'bruit', 'debut', 'fin'] as const;
 export type NomDePoignee = (typeof POIGNEES)[number];
+export interface Etiquette {
+  readonly x: number;
+  readonly y: number;
+  readonly l: number;
+}
 export interface Poignee {
   readonly nom: NomDePoignee;
   /** Où elle est vraiment ; ce qu'on tire part de là. */
@@ -122,9 +127,14 @@ export interface Poignee {
   readonly vx: number;
   readonly vy: number;
   readonly dit: string;
+  /** Le coin de son étiquette, compté du dessin, et la largeur qu'elle a. */
+  readonly mot: Etiquette;
   readonly teinte: 'fut' | 'citron' | 'blanc' | 'gris';
   readonly sens: 'xy' | 'x' | 'y';
 }
+
+/** Une poignée avant qu'on lui trouve sa place. */
+type Nue = Omit<Poignee, 'vx' | 'vy' | 'mot'>;
 
 /** Deux centres plus proches que cela : l'une cacherait l'autre. */
 export const ECART = 26;
@@ -144,8 +154,8 @@ const niveauA = (g: Geometrie, y: number): number => borne((y - g.h / 2 - 16) / 
 const ms = (x: number): string => `${x < 10 ? Math.round(10 * x) / 10 : Math.round(x)} ms`;
 
 /** Chacune à sa place, dans l'ordre ; celle qui tomberait sur une autre s'écarte, vers la droite tant qu'il y a la place. */
-function ecarter(g: Geometrie, l: readonly Omit<Poignee, 'vx' | 'vy'>[]): Poignee[] {
-  const posees: Poignee[] = [];
+function ecarter(g: Geometrie, l: readonly Nue[]): Omit<Poignee, 'mot'>[] {
+  const posees: Omit<Poignee, 'mot'>[] = [];
   const libre = (x: number, y: number): boolean => posees.every((q) => Math.hypot(q.vx - x, q.vy - y) >= ECART);
   for (const p of l) {
     const x = borne(p.x, BORD, g.l - BORD);
@@ -161,10 +171,68 @@ function ecarter(g: Geometrie, l: readonly Omit<Poignee, 'vx' | 'vy'>[]): Poigne
   return posees;
 }
 
+/** La hauteur d'une étiquette, et sa largeur au plus : ses marges, puis chaque signe à dix points et demi. */
+export const HAUT_DU_MOT = 18;
+const largeurDuMot = (texte: string): number => Math.ceil(19 + 6.7 * texte.length);
+/** Le coin de l'étiquette sous le centre de sa poignée, quand rien ne gêne : assez haut ou assez bas pour que deux qui se
+ * suivent ne se touchent pas. */
+const SOUS_LE_CENTRE: Partial<Record<NomDePoignee, number>> = { longueur: -27, souffle: -27, note: -27, vitesse: -4 };
+
+/** Une étiquette à côté de chaque poignée, à droite d'abord. Deux ne se recouvrent jamais ; tant qu'il y a la place, aucune
+ * ne cache une poignée non plus. « noms » : ce que chacune écrit devant sa valeur. */
+function etiqueter(
+  g: Geometrie,
+  l: readonly Omit<Poignee, 'mot'>[],
+  noms: Readonly<Record<NomDePoignee, string>>,
+): Poignee[] {
+  const mises: Etiquette[] = [];
+  const entreMots = ({ x, y, l: large }: Etiquette): boolean =>
+    mises.every((q) => x >= q.x + q.l + 2 || q.x >= x + large + 2 || Math.abs(y - q.y) >= HAUT_DU_MOT + 1);
+  const surAucune = ({ x, y, l: large }: Etiquette): boolean =>
+    l.every((q) => q.vx + 9 <= x || q.vx - 9 >= x + large || q.vy + 9 <= y || q.vy - 9 >= y + HAUT_DU_MOT);
+  return l.map((p) => {
+    const large = Math.min(largeurDuMot(`${noms[p.nom]} ${p.dit}`), g.l);
+    const [droite, gauche] = [p.vx + 13, p.vx - 13 - large];
+    const y0 = p.vy + (SOUS_LE_CENTRE[p.nom] ?? -9);
+    const a = (x: number, y: number): Etiquette => ({ x, y, l: large });
+    const basDuDessin = g.h - HAUT_DU_MOT - 1;
+    const tient = (m: Etiquette): boolean => m.x >= 0 && m.x + large <= g.l && entreMots(m);
+    /** La plus proche de celles qui tiennent, sur aucune poignée si possible. */
+    const choisir = (places: readonly { mot: Etiquette; loin: number }[]): Etiquette | undefined => {
+      const l_ = places.filter((q) => tient(q.mot)).sort((u, v) => u.loin - v.loin);
+      return (l_.find((q) => surAucune(q.mot)) ?? l_[0])?.mot;
+    };
+    // À droite, puis à gauche, un peu plus haut ou plus bas s'il le faut.
+    const cote: { mot: Etiquette; loin: number }[] = [];
+    for (const [x, detour] of [
+      [droite, 0],
+      [gauche, 12],
+    ] as const) {
+      cote.push({ mot: a(x, borne(y0, 1, basDuDessin)), loin: detour });
+      for (let y = 1; y <= basDuDessin; y += 3) cote.push({ mot: a(x, y), loin: detour + Math.abs(y - y0) });
+    }
+    const partout = (): { mot: Etiquette; loin: number }[] => {
+      const l_: { mot: Etiquette; loin: number }[] = [];
+      for (let x = 0; x <= g.l - large; x += 12)
+        for (let y = 1; y <= basDuDessin; y += 6)
+          l_.push({ mot: a(x, y), loin: Math.hypot(x + large / 2 - p.vx, y + HAUT_DU_MOT / 2 - p.vy) });
+      return l_;
+    };
+    const mot = choisir(cote) ?? choisir(partout()) ?? a(0, 1);
+    mises.push(mot);
+    return { ...p, mot };
+  });
+}
+
 /** Les poignées de ce son. « r » : les huit molettes appliquées ; « corps » : la crête du corps sur celle de tout le
- * dessin, de 0 à 1. */
-export function poigneesDe(g: Geometrie, r: Reglages, corps: number): Poignee[] {
-  const l: Omit<Poignee, 'vx' | 'vy'>[] = [];
+ * dessin, de 0 à 1 ; « noms » : ceux qu'écrivent leurs étiquettes. */
+export function poigneesDe(
+  g: Geometrie,
+  r: Reglages,
+  corps: number,
+  noms: Readonly<Record<NomDePoignee, string>>,
+): Poignee[] {
+  const l: Nue[] = [];
   const y0 = g.h / 2;
   if (unSample(r)) {
     const [de, a] = [lire(r, 'fut_echantillon.debut'), lire(r, 'fut_echantillon.fin')];
@@ -210,7 +278,7 @@ export function poigneesDe(g: Geometrie, r: Reglages, corps: number): Poignee[] 
     const dit = bruit > 0 ? ms(declin) : 'off';
     l.push({ nom: 'bruit', x: xDe(g, 0.5 * declin), y: yDuNiveau(g, bruit), dit, teinte: 'gris', sens: 'xy' });
   }
-  return ecarter(g, l);
+  return etiqueter(g, ecarter(g, l), noms);
 }
 
 /** Ce qu'il faut écrire quand cette poignée, partie de sa place, est menée de (dx, dy). « r » : les réglages du fût au
