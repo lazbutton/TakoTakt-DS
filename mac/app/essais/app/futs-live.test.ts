@@ -16,12 +16,13 @@ const SCENES = 'section[data-zone="scenes-futs"]';
 const LIVE = 'section[data-zone="live-futs"]';
 const [KICK, HAT, RIDE] = [0, 2, 7];
 
-/** Le morceau des planches, où tous les fûts jouent dans la première scène ; la Ride y est coupée. */
+/** Le morceau des planches, où tous les fûts jouent, comme écrits, dans la première scène ; la Ride y est coupée. */
 const depart = (): Projet =>
-  projetFait(
-    morceauDesFuts(),
-    FUTS.noms.map((_, f) => auMorceauDe(`scene.fut${(f + 1) as 1}`, 1)),
-  );
+  projetFait(morceauDesFuts(), [
+    // Celle des planches est déjà allégée : −14.
+    auMorceauDe('scene.energie', 0),
+    ...FUTS.noms.map((_, f) => auMorceauDe(`scene.fut${(f + 1) as 1}`, 1)),
+  ]);
 
 /** Ce qui sort de sa zone, ou se coupe. */
 const COUPES = `['${SCENES}', '${LIVE}'].flatMap((z) => {
@@ -98,8 +99,12 @@ it('le Live des fûts, devant le vrai moteur', async () => {
   await page(`window.dispatchEvent(new Event('blur'))`);
   const rien = `document.querySelectorAll('${LIVE} [aria-pressed=true]').length === 0`;
   await f.attendre('plus rien ne roule', rien);
-  await crete(RIDE, 60);
-  expect(await crete(RIDE)).toBeLessThan(-60);
+  // Sa queue est longue ; si elle roulait encore, elle ne s'éteindrait jamais.
+  await f.attendre(
+    'la Ride éteinte',
+    `((l) => l.length === 15 && l.every((m) => m.futs[${RIDE}] < -60))(window.recus.filter((m) => m.type === 'niveaux').slice(-15))`,
+    20_000,
+  );
 
   // Fill tenu, puis le mode changé : lâché. Rien de tout cela n'est au projet.
   await dire(`${LIVE} [data-fill]`, 'pointerdown');

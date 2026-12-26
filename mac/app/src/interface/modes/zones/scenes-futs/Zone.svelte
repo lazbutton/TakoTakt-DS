@@ -243,9 +243,12 @@
   .etroite .pastille {
     display: none;
   }
-  .etroite.fut {
+  /* Sans pastille, le nom porte la teinte du fût. */
+  .etroite:not(.muet) {
+    color: color-mix(in srgb, var(--piste) 75%, var(--blanc));
+  }
+  .etroite {
     gap: 3px;
-    border-bottom: 2px solid color-mix(in srgb, var(--piste) 60%, var(--facade));
   }
   .muet {
     color: var(--rouge);
