@@ -156,7 +156,7 @@ public:
     std::uint32_t oublies() const noexcept [[clang::nonblocking]] { return oublies_; }
 
     static constexpr int ATTENTE_MAX = 1024;
-    static constexpr int ACTIFS_MAX = 512;
+    static constexpr int ACTIFS_MAX = 1024;    // une frappe d'un kit peut en porter 580
 
     // Humain à 100 % : l'écart le plus grand du départ (en ms) et de la vélocité.
     static constexpr double HUMAIN_MS = 20;

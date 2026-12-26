@@ -118,4 +118,4 @@ Reste un comportement que les deux séquenceurs partagent, gardé pour rester é
 
 ## Les limites
 
-`Morceau::VERROUS` (8 192 par morceau), `Sequenceur::ACTIFS_MAX` (512 verrous tenus à la fois), `ATTENTE_MAX` (1 024 notes à venir). Au-delà, `verrouiller` rend faux, ou `oublies()` compte. Une file d'événements pleine ne perd rien : la suite part au bloc suivant, et `retenus()` le compte.
+`Morceau::VERROUS` (8 192 par morceau), `Sequenceur::ACTIFS_MAX` (1 024 verrous tenus à la fois), `ATTENTE_MAX` (1 024 notes à venir). Au-delà, `verrouiller` rend faux, ou `oublies()` compte. Une file d'événements pleine ne perd rien : la suite part au bloc suivant, et `retenus()` le compte.
