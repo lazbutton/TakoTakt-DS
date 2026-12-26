@@ -6,6 +6,7 @@
   import { lireUsine } from '../../ecrans/sonotheque/sources';
   import { atelier } from '../../etat/atelier.svelte';
   import { FauxPont } from '../../etat/faux';
+  import { futs } from '../../etat/futs.svelte';
   import { imports } from '../../etat/import.svelte';
   import { lieux } from '../../etat/lieux.svelte';
   import { magasin } from '../../etat/magasin.svelte';
@@ -20,7 +21,7 @@
   const pont = new FauxPont();
   window.galerie.dire = (lot) => pont.dire(lot);
   // Comme la galerie de Compo : un essai y mène la fenêtre (« Expert », une feuille ouverte d'une autre façon).
-  window.compo = { atelier, modes, lieux, pont };
+  window.compo = { atelier, futs, modes, lieux, pont };
   /** Attend que ce qui est en route arrive : les envois du magasin, les réponses du pont. */
   const souffler = (): Promise<void> => new Promise((ok) => setTimeout(ok, 60));
 

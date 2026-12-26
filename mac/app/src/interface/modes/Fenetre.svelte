@@ -12,6 +12,7 @@
 
   import { enTeinte } from '../composants/grille';
   import { atelier } from '../etat/atelier.svelte';
+  import { futs } from '../etat/futs.svelte';
   import { lieux } from '../etat/lieux.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { modes, type Mode } from '../etat/modes.svelte';
@@ -287,6 +288,7 @@
   data-bande={modes.taille.bande}
   data-mesures={modes.taille.mesures}
   data-expert={modes.expert ? 'oui' : 'non'}
+  data-fut-choisi={futs.choisi}
   style={enTeinte(modes.teinte)}
   bind:this={boite}
   onfocusin={(e) => noterLeFocus(e.currentTarget, e)}
