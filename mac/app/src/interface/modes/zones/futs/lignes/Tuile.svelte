@@ -8,13 +8,13 @@
   import { BoutonMS, Icone } from '../../../../composants/grille';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { futs } from '../../../../etat/futs.svelte';
+  import { live } from '../../../../etat/live.svelte';
   import { MODES_TEXTES } from '../../../../textes/modes';
   import { FUTS } from '../../../../textes/futs';
   import { FUTS_LIGNES as T } from '../../../../textes/futs-lignes';
   import { ecriture } from '../../grille/ecriture.svelte';
   import { pose } from '../../grille/pose.svelte';
   import PetiteOnde from '../PetiteOnde.svelte';
-  import { rouler } from './rouler';
 
   interface Props {
     fut: number;
@@ -49,8 +49,13 @@
   const onde = $derived([grand ? 74 : 56, Math.max(14, hauteur - 12)] as const);
   const eclat = $derived(atelier.jeu.futs.includes(fut));
 
-  let tenue: { x: number; force: number; minuterie: ReturnType<typeof setTimeout> | undefined; roule: number } | null =
-    null;
+  let tenue: {
+    tranche: number;
+    x: number;
+    force: number;
+    minuterie: ReturnType<typeof setTimeout> | undefined;
+    roule: number;
+  } | null = null;
 
   function prendre(e: PointerEvent & { currentTarget: HTMLElement }): void {
     if (e.button !== 0 || e.ctrlKey) return;
@@ -61,12 +66,12 @@
     const force = Math.round(52 + 75 * Math.min(Math.max(haut, 0), 1));
     futs.toucher(fut, { entendre: true, force });
     const minuterie = atelier.joue ? setTimeout(() => serrer(1), LONGTEMPS) : undefined;
-    tenue = { x: e.clientX, force, minuterie, roule: 0 };
+    tenue = { tranche: atelier.piste, x: e.clientX, force, minuterie, roule: 0 };
   }
   function serrer(pas: number): void {
     if (tenue === null || tenue.roule === pas) return;
     tenue.roule = pas;
-    rouler(atelier.piste, fut, pas, tenue.force);
+    live.rouler(tenue.tranche, fut, pas, tenue.force);
   }
   function bouger(e: PointerEvent): void {
     if (tenue === null || tenue.roule === 0) return;
@@ -75,7 +80,7 @@
   function lacher(): void {
     if (tenue === null) return;
     clearTimeout(tenue.minuterie);
-    if (tenue.roule > 0) rouler(atelier.piste, fut, 0, 0);
+    if (tenue.roule > 0) live.rouler(tenue.tranche, fut, 0);
     tenue = null;
   }
   // La ligne s'en va, la fenêtre n'a plus la main : rien ne roule encore.
