@@ -3,6 +3,8 @@
 // quand elle arrive, dans l'app.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { ondeDuSample } from '../../src/interface/ecrans/batterie/onde-du-sample';
+import { versBase64 } from '../../src/modele';
 import { fausseOnde } from '../../src/interface/etat/fausse-onde';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
@@ -117,5 +119,20 @@ describe('les ondes des kits, d’avance', () => {
     await finir();
     expect(demandes()).toHaveLength(9);
     arreter();
+  });
+});
+
+describe('l’onde d’un sample que le moteur n’a pas', () => {
+  it('est la crête de chaque colonne, entre ses bords, à l’endroit ou à l’envers', () => {
+    // Huit trames stéréo : la voie de droite est la moitié de celle de gauche.
+    const trames = [16000, -8000, 4000, -2000, 1000, -500, 0, 0];
+    const mots = new Int16Array(trames.flatMap((x) => [x, x / 2]));
+    const e = { nom: 'a', frequence: 48000, canaux: 2 as const, octets: versBase64(new Uint8Array(mots.buffer)) };
+    expect([...ondeDuSample(e, {}, 4).points]).toEqual([-63, 127, -16, 32, -4, 8, 0, 0]);
+    expect([...ondeDuSample(e, { 'fut_echantillon.sens': 1 }, 4).points]).toEqual([0, 0, -4, 8, -16, 32, -63, 127]);
+    // Le second quart seul : il se dessine à sa crête à lui.
+    const bords = { 'fut_echantillon.debut': 25, 'fut_echantillon.fin': 50 };
+    expect([...ondeDuSample(e, bords, 2).points]).toEqual([0, 127, -63, 0]);
+    expect(ondeDuSample(e, {}, 4)).toBe(ondeDuSample(e, {}, 4));
   });
 });

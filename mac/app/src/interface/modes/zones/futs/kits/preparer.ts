@@ -16,7 +16,10 @@ export function preparerLesOndes(
   largeur: number,
   pret: () => boolean,
 ): () => void {
-  const reste = lignes.flatMap((cases) => cases.map((c, fut) => ({ fut, reglages: formeDuSon(c.reglages) })));
+  const reste = lignes.flatMap((cases) =>
+    // L'onde d'un sample gardé se lit dans ses octets, pas dans le moteur.
+    cases.flatMap((c, fut) => (c.echantillon ? [] : [{ fut, reglages: formeDuSon(c.reglages) }])),
+  );
   let minuterie: ReturnType<typeof setTimeout>;
   const suivante = (): void => {
     if (pret() && !ondes.occupees) {

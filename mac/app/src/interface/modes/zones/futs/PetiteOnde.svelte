@@ -5,7 +5,8 @@
   import type { Echantillon, Reglages } from '../../../../modele';
   import { Toile } from '../../../composants/grille';
   import type { Pinceau } from '../../../composants/dessins';
-  import { cleDuSample, ondes, type Onde } from '../../../etat/ondes.svelte';
+  import type { OndeDessinee } from '../../../ecrans/batterie/onde-du-sample';
+  import { cleDuSample, ondes } from '../../../etat/ondes.svelte';
   import { colonnesDe, formeDuSon } from './petite';
 
   interface Props {
@@ -20,18 +21,21 @@
     eteinte?: boolean;
     /** Le sample de ce fût, s'il en joue un. */
     echantillon?: Echantillon | undefined;
+    /** Une onde déjà faite, à la place de celle du moteur (ecrans/batterie/onde-du-sample.ts). */
+    faite?: OndeDessinee | undefined;
   }
-  let { fut, reglages, tranche, place, largeur, eteinte = false, echantillon }: Props = $props();
+  let { fut, reglages, tranche, place, largeur, eteinte = false, echantillon, faite }: Props = $props();
 
   /** Écrit : une note ou un fader qui bouge ne la redemande pas. */
   const duSon = $derived(JSON.stringify(formeDuSon(reglages)));
   const siens = $derived(JSON.parse(duSon) as Reglages);
   const onde = $derived(
-    ondes.de(fut, siens, { colonnes: colonnesDe(largeur), place, tranche, echantillon: cleDuSample(echantillon) }),
+    faite ??
+      ondes.de(fut, siens, { colonnes: colonnesDe(largeur), place, tranche, echantillon: cleDuSample(echantillon) }),
   );
   const donnees = $derived({ onde, eteinte });
 
-  function dessin(p: Pinceau, d: { onde: Onde | null; eteinte: boolean }): void {
+  function dessin(p: Pinceau, d: { onde: OndeDessinee | null; eteinte: boolean }): void {
     const { ctx, l, h } = p;
     const [y, demi] = [h / 2, h / 2 - 1];
     ctx.fillStyle = ctx.strokeStyle = d.eteinte ? p.teintes.eteint : p.teintes.piste;
