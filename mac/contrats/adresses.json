@@ -114,7 +114,7 @@
     {"n": 9, "id": "flanger", "nom": "Flanger", "quoi": "Tenu. Un peigne qui passe, une fois par mesure."},
     {"n": 10, "id": "grains", "nom": "Grains", "quoi": "Tenu. La dernière seconde en éclats, à l'endroit et à l'envers."},
     {"n": 11, "id": "infini", "nom": "Infinite", "quoi": "Tenu. Ce qui passe alors tourne dans un écho sans fin, par-dessus le morceau ; appuyé à fond, l'écho reste seul."},
-    {"n": 12, "id": "relance", "nom": "Fill", "quoi": "Tenu. Le séquenceur joue une relance à la place du motif de la batterie, à partir du pas suivant et jusqu'à ce qu'on lâche."},
+    {"n": 12, "id": "relance", "nom": "Fill", "quoi": "Tenu. Le séquenceur joue une relance à la place du motif de la batterie, à partir du pas suivant et jusqu'à ce qu'on lâche. Sa dose dit laquelle des quatre, par quarts."},
     {"n": 13, "id": "energie", "nom": "Energy", "quoi": "Ce que la main ajoute à l'énergie de la batterie. Le seul geste signé : de −1 à 1, 0 au repos."}
   ]
 }

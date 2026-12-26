@@ -104,6 +104,8 @@ export class Modes {
   });
   /** Le mixage est sous les yeux : dans son tiroir, ou dans la bande d'une grande fenêtre. */
   readonly mixageDeplie = $derived(this.tiroir === 'mixage' || this.taille.bande === 'tranches');
+  /** Le mixage montre les huit fûts du kit choisi, à la place des pistes. */
+  readonly mixeLesFuts = $derived.by(() => futs.mixage && this.mixageDeplie && aUnKit(atelier.projet, atelier.piste));
   /** La teinte de la fenêtre (--piste) : celle de la piste choisie quand on écrit, celle de l'app quand on joue. */
   readonly teinte = $derived(this.mode === 'compo' ? (atelier.teinteDe(atelier.piste) ?? 'rose') : 'rose');
 

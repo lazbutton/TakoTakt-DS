@@ -114,6 +114,7 @@ export interface EtatDeVueCompo {
     readonly onglet?: Futs['onglet'];
     readonly scenes?: boolean;
     readonly panneau?: boolean;
+    readonly mixage?: boolean;
   };
 }
 

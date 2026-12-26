@@ -4,6 +4,7 @@ Il joue un morceau dans le fil du son et rend des événements datés à l'écha
 
 - `morceau.*` : `Morceau`, ce qui se joue. Les noms et les unités du registre (`contrats/reglages/morceau.json`, `pas.json`). `regler(tranche, rang, id, valeur)` et `verrouiller(…)` prennent les champs des messages `reglage` et `verrou`, et rendent faux pour ce qui n'est pas au séquenceur. Taille fixe (~310 Ko) : il se construit hors du fil du son, jamais sur la pile.
 - `sequenceur.*` : `Sequenceur`. `charger`, `lire`, `lire_deroule`, `arreter`, `lancer_scene`, `regler`…, puis `avancer(n, file)` à chaque bloc et `place()` pour la position. Tout est `[[clang::nonblocking]]`, et s'appelle du fil du son seulement, entre deux blocs.
+- `futs.h` : ce qu'un kit joue de plus ou de moins que son motif, Energy et les quatre fills (S301).
 - `commandes.*` : `Commandes`, ce qu'un autre fil lui demande. Sans attente ; un envoi se prend en entier ou pas du tout ; un morceau entier passe par la même file (`charger`), et celui d'avant revient par `rendu()`, à libérer hors du fil du son.
 - `conducteur.*` : `Conducteur`, le séquenceur à sa place dans le moteur (`Meneur` de `noyau/atelier.h`) : il fait les commandes au début d'un tour, joue 64 trames, dit le tempo et la place. Une file pleine n'y perd rien, le reste attend dans le fil des ordres. Chaque morceau a un rang, que portent ses places et ses événements.
 - `direct.*` : `Direct`, ce qui arrive du dehors pendant qu'il joue (les claviers, l'horloge reçue), et ce qui en repart (l'horloge envoyée, la place des notes jouées). Le conducteur lui confie chaque tour, qu'il coupe là où quelque chose tombe.
@@ -38,6 +39,17 @@ Une piste de plus joue ce que joue une des quatre premières à qui l'on dit la 
 - **À l'arrêt** : chaque note finit, chaque verrou est rendu, puis `Arret`. `Scene` se dit au départ de la lecture, et chaque fois qu'une scène commence.
 - **La carte change de fréquence** (`preparer`) : la lecture continue, chaque chose à sa place et à son instant.
 - **Un pas qui part en avance** (décalage négatif) se décide à cet instant. Tout le reste se décide à sa place : un pas changé juste avant s'entend.
+
+## Les fûts d'un kit (S301)
+
+Quatre choses de plus, neutres par défaut : un morceau qui ne s'en sert pas ne passe jamais par `futs.h` (`changes_`), et joue les mêmes événements qu'avant.
+
+- **Une longueur par fût** (`fut_jeu.longueur`, 0 : celle du motif). Elle ne se lit que par `Morceau::longueur_de(voie)`, jamais par `motifs[…].longueur`.
+- **Energy**, de −50 à 50 : la piste (`motif.energie`), et pour la batterie de la tranche 4 la scène (`scene.energie`) et la main (le geste `energie`), additionnées, bornées ensemble, au point près. Sous 0, les frappes se taisent de la moins lourde à la plus lourde, tous fûts confondus, coupés ou non. Le rang de chacune (`Rangs::compter`) se compte une fois quand un pas, une longueur ou la division change, jamais quand l'énergie bouge ; il vaut à toute énergie. Au-dessus, les tables `FANTOMES` et `ROULEMENTS`. Les places se comptent dans la boucle du fût, d'une mesure à l'autre. Une frappe qui se tait est un pas vide, verrous compris.
+- **Fill** : tenu (le geste `relance`, sa dose dit lequel des quatre), du pas suivant à ce qu'on lâche ; ou seul (`motif.relance`), la seconde moitié de chaque quatrième, huitième ou seizième mesure de la scène, à tour de rôle d'après la mesure du morceau. Le premier fait taire les autres fûts, les trois suivants ne remplacent que ceux qu'ils nomment. Une frappe d'un fill n'a pas les verrous du pas dont elle prend la place ; le tom du premier s'accorde par un verrou à elle (`fut_huit.accord`, à partir de celui du fût).
+- **Rouler un fût** (`rouler_un_fut`, le message `fut_rouler`) : 1/16, 1/24, 1/32, 1/64, sur la grille du morceau, swing de la piste compris, à force égale. Son motif se tait, et il s'entend même coupé (`forcent`). Break et Roulement l'emportent. À l'arrêt, une frappe.
+
+La loi d'Energy et de Fill est écrite deux fois, ici et dans l'app (`app/src/modele/futs/jeu.ts`) : `essais/sequence/futs.cpp` et `essais/unitaires/futs-jeu.test.ts` la jugent sur `contrats/vecteurs/futs/jeu.json`, à chaque énergie. Une heure d'une boucle de 12 pas contre 64 : un échantillon d'écart au pire.
 
 ## Le déroulé
 

@@ -17,14 +17,26 @@
     /** Ce que lit un lecteur d'écran ; sans lui, le nom du réglage. */
     etiquette?: string | undefined;
     prendre?: (() => void) | undefined;
+    /** Ce qui s'ajoute à la valeur dite : un volume en %, en dB. */
+    detail?: string | undefined;
   }
-  let { id, valeur, changer, largeur = 120, hauteur = 18, centre = false, etiquette, prendre }: Props = $props();
+  let {
+    id,
+    valeur,
+    changer,
+    largeur = 120,
+    hauteur = 18,
+    centre = false,
+    etiquette,
+    prendre,
+    detail,
+  }: Props = $props();
 
   const r = $derived(reglage(id));
   const place = $derived(versNorme(r, valeur));
   const de = $derived(centre ? Math.min(0.5, place) : 0);
   const a = $derived(centre ? Math.max(0.5, place) : place);
-  const manette = new Manette(() => ({ id, valeur, changer, prendre, pixels: largeur, nom: etiquette }));
+  const manette = new Manette(() => ({ id, valeur, changer, prendre, pixels: largeur, nom: etiquette, detail }));
   let rail: HTMLElement | undefined = $state();
 </script>
 

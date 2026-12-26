@@ -5,9 +5,12 @@
   // contrôleur l'a changée, avec de quoi revenir.
   import { Bouton, Cap, Segments } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
+  import { futs } from '../../../etat/futs.svelte';
   import { BANQUES } from '../../../etat/live.svelte';
   import { modes } from '../../../etat/modes.svelte';
+  import { nomDuSon } from '../../../etat/vues';
   import { COMPO_PISTES as T } from '../../../textes/compo-pistes';
+  import { FUTS_MIXAGE as F } from '../../../textes/futs-mixage';
   import { SIMPLE_BANDE as S } from '../../../textes/simple-bande';
   import { bande, PLACES } from './bande.svelte';
   import { lesTues, toutRendre } from './gestes';
@@ -25,8 +28,21 @@
 </script>
 
 <div class="tete">
-  <Cap>{T.titre}</Cap>
-  <span class="combien">{T.combien(atelier.places.length, PLACES)}</span>
+  {#if deplie && atelier.kit}
+    <Segments
+      noms={[T.titre, F.futs]}
+      choisi={futs.mixage ? 1 : 0}
+      choisir={(i) => (futs.mixage = i === 1)}
+      etiquette={F.quoi}
+      hauteur={26}
+      corps={11.5}
+    />
+  {:else}
+    <Cap>{T.titre}</Cap>
+  {/if}
+  <span class="combien">
+    {modes.mixeLesFuts ? F.lesHuit(nomDuSon(atelier.projet, atelier.piste)) : T.combien(atelier.places.length, PLACES)}
+  </span>
   {#if dit !== ''}
     <span class="dit" title={dit}>{dit}</span>
     <Bouton hauteur={26} corps={11} title={T.toutRendreDit} onclick={() => toutRendre()}>{T.toutRendre}</Bouton>
