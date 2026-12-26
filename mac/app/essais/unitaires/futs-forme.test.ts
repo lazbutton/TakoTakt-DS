@@ -67,6 +67,15 @@ it('Note va de demi-ton en demi-ton ; Snap éteinte s’allume quand on la desce
   expect(L.tirer(g, r, claque, 0, 20, 1)).toMatchObject({ 'fut_claque.actif': 1 });
 });
 
+it('un sample prend la carte du corps : son niveau et son sens, jamais une onde qui ne s’entendrait pas', () => {
+  const r: Reglages = { 'fut.couches': 1, 'fut_corps.niveau': 80, 'fut_echantillon.niveau': 40 };
+  expect(L.niveauDe(r, 'corps')).toBe(80);
+  const sample = { ...r, 'fut_echantillon.actif': 1 };
+  expect(L.niveauDe(sample, 'corps')).toBe(40);
+  expect(L.reglagesDeLaCouche(sample, 'corps').matiere).toBe('fut_echantillon.sens');
+  expect(L.reglagesDeLaCouche(sample, 'claque')).toEqual(L.reglagesDeLaCouche(r, 'claque'));
+});
+
 it('deux étiquettes ne se recouvrent jamais, où que soient les poignées', () => {
   const ENTIERS = [0, 12, 40, 90, 200, 750, 3000];
   const partout = ENTIERS.flatMap((declin) =>

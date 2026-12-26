@@ -19,14 +19,12 @@ import { ondes, type Onde } from '../../../../etat/ondes.svelte';
 import { FUTS_FORME } from '../../../../textes/futs-forme';
 import { loupe } from '../loupe/loupe.svelte';
 import {
-  ACTIF,
   baseDe,
   cranDe,
   geometrieDe,
-  MATIERE,
-  NIVEAU,
   niveauDe,
   poigneesDe,
+  reglagesDeLaCouche,
   tirer,
   unSample,
   type CoucheDeForme,
@@ -187,9 +185,10 @@ export class Forme {
 
   reglerLaCouche(c: CoucheDeForme, niveau: number, geste: number): void {
     const { base } = this;
-    const v: Partial<Record<IdReglage, number>> = { [NIVEAU[c]]: baseDe(base, NIVEAU[c], niveau) };
-    if (niveau > 0 && valeurParmi(base, reglage(ACTIF[c])) < 0.5) {
-      v[ACTIF[c]] = 1;
+    const l = reglagesDeLaCouche(base, c);
+    const v: Partial<Record<IdReglage, number>> = { [l.niveau]: baseDe(base, l.niveau, niveau) };
+    if (niveau > 0 && valeurParmi(base, reglage(l.actif)) < 0.5) {
+      v[l.actif] = 1;
       // La couleur éteinte se rallume avec sa seule saturation.
       if (c === 'couleur') v['fut_couleur.ecrase'] = v['fut_couleur.graves'] = v['fut_couleur.aigus'] = 0;
     }
@@ -197,7 +196,7 @@ export class Forme {
     this.entendre(false);
   }
   choisirLaMatiere(c: CoucheDeForme, rang: number): void {
-    this.ecrire({ [MATIERE[c]]: rang }, nouveauGeste());
+    this.ecrire({ [reglagesDeLaCouche(this.base, c).matiere]: rang }, nouveauGeste());
     this.entendre(true);
   }
   /** Le niveau du fût, de 0 à 1 de la course de son réglage. */

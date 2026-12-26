@@ -15,6 +15,8 @@ export const FUTS_FORME = {
     fin: 'End',
   } satisfies Record<NomDePoignee, string>,
   couches: { corps: 'Body', claque: 'Snap', bruit: 'Noise', couleur: 'Drive' } satisfies Record<CoucheDeForme, string>,
+  /** À la place de « Body », quand le fût joue un sample. */
+  leSample: 'Sample',
   niveau: (couche: string): string => `${couche} level`,
   matiere: (couche: string): string => `${couche} type`,
   eteinte: 'off',

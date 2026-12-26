@@ -10,6 +10,7 @@ import { afterEach, expect, it } from 'vitest';
 
 import { dureeDuSample } from '../../src/interface/ecrans/batterie/sample';
 import { CLE_DES_FUTS } from '../../src/interface/ecrans/batterie/miens';
+import { FUTS_FORME } from '../../src/interface/textes/futs-forme';
 import { FUTS_LIGNES as LIGNES } from '../../src/interface/textes/futs-lignes';
 import { FUTS_PANNEAU as PANNEAU } from '../../src/interface/textes/futs-panneau';
 import { EXPORTER } from '../../src/interface/textes/exporter';
@@ -154,6 +155,15 @@ it('des fichiers du Mac se posent sur les lignes, se taillent et s’entendent',
   await f.cliquer('[data-aide="futs-loupe-forme"]');
   await f.attendre('Shape', `document.querySelector('[data-forme="6"] .dessin canvas') !== null`);
   const premier = await pose();
+  // La première carte est celle du sample : son sens se choisit là, et s'entend.
+  const carte = `document.querySelector('[data-forme] [data-couche=corps]')`;
+  expect(await page<string>(`${carte}.querySelector('.nom b').innerText`)).toBe(FUTS_FORME.leSample);
+  await f.photo('sample-shape');
+  await page(`[...${carte}.querySelectorAll('[role=radio]')].at(-1).click(), undefined`);
+  expect(valeurParmi((await futs())[6]?.reglages ?? {}, reglage('fut_echantillon.sens'))).toBe(1);
+  expect(await pose()).not.toBe(premier);
+  await f.annuler();
+  expect(await pose()).toBe(premier);
   const avant = (await futs())[6]?.reglages;
   await poser(6, ['snare_metal_12.wav'], 'dragEnter', 'dragOver', 'drop');
   await f.attendre('le second', `${nom} === 'snare_metal_12'`);

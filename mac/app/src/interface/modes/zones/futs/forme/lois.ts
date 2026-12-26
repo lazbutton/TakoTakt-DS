@@ -105,9 +105,20 @@ export const ACTIF = {
   bruit: 'fut_bruit.actif',
   couleur: 'fut_couleur.actif',
 } as const satisfies Record<CoucheDeForme, IdReglage>;
-/** Ce qu'on entend de cette couche, de 0 à 100 ; éteinte, 0. « r » : les huit molettes appliquées. */
-export const niveauDe = (r: Reglages, c: CoucheDeForme): number => (lire(r, ACTIF[c]) >= 0.5 ? lire(r, NIVEAU[c]) : 0);
 export const unSample = (r: Reglages): boolean => lire(r, 'fut_echantillon.actif') >= 0.5;
+/** Ce que règle la carte de cette couche. Un sample prend la place du corps : son niveau, et son sens pour matière. */
+export const reglagesDeLaCouche = (
+  r: Reglages,
+  c: CoucheDeForme,
+): { readonly niveau: IdReglage; readonly matiere: IdReglage; readonly actif: IdReglage } =>
+  c === 'corps' && unSample(r)
+    ? { niveau: 'fut_echantillon.niveau', matiere: 'fut_echantillon.sens', actif: 'fut_echantillon.actif' }
+    : { niveau: NIVEAU[c], matiere: MATIERE[c], actif: ACTIF[c] };
+/** Ce qu'on entend de cette couche, de 0 à 100 ; éteinte, 0. « r » : les huit molettes appliquées. */
+export function niveauDe(r: Reglages, c: CoucheDeForme): number {
+  const { actif, niveau } = reglagesDeLaCouche(r, c);
+  return lire(r, actif) >= 0.5 ? lire(r, niveau) : 0;
+}
 
 // --- Les poignées ------------------------------------------------------------------------------------------------------
 
