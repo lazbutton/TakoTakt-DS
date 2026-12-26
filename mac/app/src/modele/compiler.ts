@@ -37,6 +37,7 @@ import {
   valeurParmi,
   VIDE,
   type Bus,
+  type Echantillon,
   type Effet,
   type Fil,
   type Lieu,
@@ -160,6 +161,13 @@ function ecartEffets(m: Messages, v: Valeur[], a: Bus, b: Bus, tranche: number, 
   });
 }
 
+/** Le sample d'un fût ; sans octets, il n'en a plus. Son nom ne s'entend pas : seul, il ne se redit pas. */
+function direLeSample(m: Messages, tranche: number, fut: number, a?: Echantillon, b?: Echantillon): void {
+  if (a === b || (a?.octets === b?.octets && a?.frequence === b?.frequence && a?.canaux === b?.canaux)) return;
+  const { nom = '', frequence = 48_000, canaux = 1, octets = '' } = b ?? {};
+  m.push({ type: 'fut_echantillon', tranche, fut, nom, frequence, canaux, octets: deBase64(octets) });
+}
+
 /** Les verrous d'un pas, ou d'une frappe d'un kit : sur une même tranche, ils n'ont pas la même adresse. */
 function ecartVerrous(
   m: Messages,
@@ -204,8 +212,8 @@ function duSon(p: Piste, tranche: number, kit: boolean): Reglages {
 const AUCUN_PAS: readonly Pas[] = [];
 const AUCUN_POINT: readonly PointDessin[] = [];
 
-/** Dans une tranche : les effets et les fils (ce qui porte des réglages) d'abord, puis tous les réglages ensemble,
- * puis les dessins et les verrous. */
+/** Dans une tranche : les effets, les fils (ce qui porte des réglages) et les samples d'abord, puis tous les réglages
+ * ensemble, puis les dessins et les verrous. */
 function ecartTranche(m: Messages, avant: Projet, apres: Projet, tranche: number, entier: boolean): void {
   // Une piste qui arrive part d'une tranche nue ; une piste qui s'en va l'y ramène.
   const vide = pisteVide(tranche);
@@ -235,6 +243,8 @@ function ecartTranche(m: Messages, avant: Projet, apres: Projet, tranche: number
     v.push(...ecarts((son.macros[i] ?? NOMME_VIDE).reglages, n.reglages, 'macro', tranche, i)),
   );
   const futs = Math.max(x.futs.length, y.futs.length);
+  // Les samples avant les réglages qui les allument.
+  for (let i = 0; i < futs; i++) direLeSample(m, tranche, i, x.futs[i]?.echantillon, y.futs[i]?.echantillon);
   for (let i = 0; i < futs; i++)
     v.push(...ecarts(x.futs[i]?.reglages ?? VIDE, y.futs[i]?.reglages ?? VIDE, 'fut', tranche, i));
   // Les pas d'un instrument et les frappes d'un kit : deux rangées. Une piste qui change de sorte vide l'une, remplit

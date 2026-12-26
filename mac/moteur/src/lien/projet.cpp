@@ -117,6 +117,10 @@ void ProjetDit::noter(const msg::Message& m) {
         if (!est_piste(s->tranche) || s->lfo >= DESSINS) return;
         if (s->points.empty()) dessins_.erase({s->tranche, s->lfo});
         else if (s->points.size() <= Dessin::POINTS_MAX) dessins_[{s->tranche, s->lfo}] = *s;
+    } else if (const auto* ech = std::get_if<msg::FutEchantillon>(&m)) {
+        if (!est_piste(ech->tranche) || ech->fut >= FUTS) return;
+        if (ech->octets.octets.empty()) echantillons_.erase({ech->tranche, ech->fut});
+        else if (batterie::echantillon_lisible(ech->octets.octets.size(), ech->frequence, ech->canaux)) echantillons_[{ech->tranche, ech->fut}] = *ech;
     } else if (const auto* v = std::get_if<msg::Verrou>(&m)) {
         verrouiller(*v);
     } else if (const auto* vf = std::get_if<msg::VerrouFrappe>(&m)) {
@@ -134,6 +138,7 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
         for (std::size_t e = 0; e < EMPLACEMENTS; e++)
             if (effets_[t][e] != 0) msg::coder(msg::Effet{static_cast<std::uint8_t>(t), static_cast<std::uint8_t>(e), effets_[t][e]}, o);
     for (const auto& [ou, f] : fils_) msg::coder(f, o);
+    for (const auto& [ou, e] : echantillons_) msg::coder(e, o);
 
     auto reglages = reglages_;
     if (jouent) {
@@ -223,6 +228,10 @@ void pour_chaque_defaut_de_la_console(const std::function<void(std::uint8_t, std
     for (std::uint16_t f = 0; f < ds::FUTS_DS; f++) defaut(reg::tranche::batterie, f, reg::id::fut_jeu_muet);
 }
 
+std::shared_ptr<const batterie::Echantillon> echantillon_du(const msg::FutEchantillon& m) {
+    return batterie::echantillon_de(m.octets.octets.data(), m.octets.octets.size(), m.frequence, m.canaux);
+}
+
 bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu) {
     msg::Decoupeur decoupeur;
     decoupeur.ajouter(trames);
@@ -260,6 +269,8 @@ bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu
             std::vector<Dessin::Point> points;
             for (const msg::Point& p : s->points) points.push_back({p.x, p.y, p.courbe});
             atelier.dessiner(s->tranche, s->lfo, points.data(), static_cast<int>(points.size()));
+        } else if (const auto* ech = std::get_if<msg::FutEchantillon>(&m)) {
+            atelier.echantillon(ech->tranche, ech->fut, echantillon_du(*ech));
         } else if (const auto* v = std::get_if<msg::Verrou>(&m)) {
             verrouiller(*v);
         } else if (const auto* vf = std::get_if<msg::VerrouFrappe>(&m)) {

@@ -10,7 +10,7 @@ import {
   TRANCHES,
   type IdReglage,
 } from '../gen/registre';
-import { estUnIdDePlugin, fauteDuDessin } from './lire';
+import { estUnIdDePlugin, fauteDuDessin, fauteDuSample } from './lire';
 import {
   aUnePiste,
   aUnKit,
@@ -46,7 +46,9 @@ import {
   pisteNeuve,
   PLUGIN,
   pluginDe,
+  octetsEnBase64,
   poidsDesEtats,
+  poidsDesSamples,
   reglagesDUnKit,
   reglageVise,
   repeter,
@@ -55,6 +57,7 @@ import {
   VIDE,
   type Adresse,
   type Chemin,
+  type Echantillon,
   type Effet,
   type Fil,
   type Fut,
@@ -141,6 +144,8 @@ export type Operation =
       readonly futs?: readonly Reglages[];
       /** D'où vient chacun de ces fûts ; null, ou rien : on le retrouve d'après ses réglages. */
       readonly sons?: readonly (SonDuFut | null)[];
+      /** Le sample de chacun ; null, ou rien : comme pour poser_fut. */
+      readonly echantillons?: readonly (Echantillon | null)[];
     }
   /** Un fût d'un kit prend ces réglages à la place des siens, et ce nom ; ses frappes restent. « prendreUnFut » dit ce qui
    * est au morceau et se garde. */
@@ -150,6 +155,8 @@ export type Operation =
       readonly fut: number;
       readonly reglages: Reglages;
       readonly son: SonDuFut | null;
+      /** Son sample. Rien : le fût garde le sien si ces réglages l'allument encore, et le perd sinon. */
+      readonly echantillon?: Echantillon | null;
     }
   | { readonly op: 'inserer_accord'; readonly rang: number; readonly accord: Reglages }
   | { readonly op: 'retirer_accord'; readonly rang: number }
@@ -192,8 +199,11 @@ export class ErreurOperation extends Error {
   override readonly name = 'ErreurOperation';
 }
 
-/** Les états des plugins pèseraient plus que ne porte un morceau (ETATS_MAX) : son fichier ne se rouvrirait pas. */
+/** Les états des plugins et les samples pèseraient plus que ne porte un morceau (ETATS_MAX) : son fichier ne se rouvrirait
+ * pas. */
 export class EtatsTropLourds extends ErreurOperation {}
+/** De même, quand ce sont les samples qui grossissent. */
+export class SamplesTropLourds extends EtatsTropLourds {}
 
 function exiger(condition: boolean, quoi: string): asserts condition {
   if (!condition) throw new ErreurOperation(quoi);
@@ -486,23 +496,32 @@ function dessiner(p: Projet, tranche: number, lfo: IdLfo, points: readonly Point
   return changer(p, ['pistes', tranche, 'son', 'dessins', lfo], points.length === 0 ? undefined : points);
 }
 
-function futAvec(f: Fut, reglages: Reglages, son: SonDuFut | null): Fut {
+/** « echantillon » : son sample ; rien : le sien, si ces réglages l'allument. */
+function futAvec(f: Fut, reglages: Reglages, son: SonDuFut | null, echantillon?: Echantillon | null): Fut {
   const { frappes, autres } = f;
+  const sample = echantillon ?? (reglages['fut_echantillon.actif'] === 1 ? f.echantillon : undefined);
+  if (sample !== undefined) {
+    const faute = fauteDuSample(sample, octetsEnBase64(sample.octets));
+    exiger(faute === null, `this sample can’t be played: ${faute ?? ''}`);
+  }
   return {
     reglages,
     frappes,
+    ...(sample === undefined ? {} : { echantillon: sample }),
     ...(autres === undefined ? {} : { autres }),
     ...(son === null ? {} : { son: { ...son, nom: nomPropre(son.nom) } }),
   };
 }
 
-function poserFut(p: Projet, tranche: number, f: number, reglages: Reglages, son: SonDuFut | null): Projet {
+function poserFut(p: Projet, o: Extract<Operation, { readonly op: 'poser_fut' }>): Projet {
+  const { tranche, fut: f, reglages, son, echantillon } = o;
   const fut = p.pistes[tranche]?.futs[f];
   exiger(fut !== undefined, `no drum ${f} on channel ${tranche}`);
-  return changer(p, ['pistes', tranche, 'futs', f], futAvec(fut, propres(reglages), son));
+  return changer(p, ['pistes', tranche, 'futs', f], futAvec(fut, propres(reglages), son, echantillon));
 }
 
-function poserSon(p: Projet, { tranche, son, futs, sons }: Extract<Operation, { readonly op: 'poser_son' }>): Projet {
+function poserSon(p: Projet, o: Extract<Operation, { readonly op: 'poser_son' }>): Projet {
+  const { tranche, son, futs, sons, echantillons } = o;
   const piste = p.pistes[tranche];
   exiger(piste !== undefined, `no sound on channel ${tranche}`);
   exiger(son.fils.length === NOMBRES.fils && son.macros.length === NOMBRES.macros, 'a whole sound is expected');
@@ -522,8 +541,8 @@ function poserSon(p: Projet, { tranche, son, futs, sons }: Extract<Operation, { 
     if (v === undefined) return f;
     const reglages = { ...duJeu(propres(v), false), ...duJeu(f.reglages, true) };
     // Un fût dont rien ne change garde son nom.
-    const leMeme = sons === undefined && differences(f.reglages, reglages).length === 0;
-    return futAvec(f, reglages, leMeme ? (f.son ?? null) : (sons?.[i] ?? null));
+    const leMeme = sons === undefined && !echantillons?.[i] && differences(f.reglages, reglages).length === 0;
+    return futAvec(f, reglages, leMeme ? (f.son ?? null) : (sons?.[i] ?? null), echantillons?.[i] ?? undefined);
   });
   return { ...p, pistes: avecPiste(p.pistes, tranche, { ...piste, son: net, futs: nouveaux }) };
 }
@@ -572,6 +591,7 @@ export function chargerSon(
         tranche,
         son: { ...s.son, nom: s.nom, origine: id },
         ...(futs === undefined ? {} : { futs }),
+        ...(s.echantillons === undefined ? {} : { echantillons: s.echantillons }),
       },
       ...ENVOIS.map((r) => mener(r, envoi(r))),
       mener('piste.cote', 1),
@@ -744,7 +764,7 @@ function transformer(p: Projet, o: Operation): Projet {
     case 'poser_son':
       return poserSon(p, o);
     case 'poser_fut':
-      return poserFut(p, o.tranche, o.fut, o.reglages, o.son);
+      return poserFut(p, o);
     case 'inserer_accord':
       return inserer(p, ACCORDS, o.rang, propres(o.accord));
     case 'retirer_accord':
@@ -799,8 +819,16 @@ export function appliquer(p: Projet, o: Operation): { readonly projet: Projet; r
   const projet = transformer(p, o);
   // Un morceau déjà trop lourd (un fichier fait ailleurs) se change encore, tant qu'il ne grossit pas ; et rien n'empêche
   // jamais de revenir en arrière.
-  const poids = o.op === 'remettre' ? 0 : poidsDesEtats(projet);
-  if (poids > ETATS_MAX && poids > poidsDesEtats(p)) throw new EtatsTropLourds('the plugin states would be too big');
+  if (o.op !== 'remettre') {
+    const [etats, samples] = [poidsDesEtats(projet), poidsDesSamples(projet)];
+    if (etats + samples > ETATS_MAX) {
+      const avant = poidsDesSamples(p);
+      if (etats + samples > poidsDesEtats(p) + avant) {
+        if (samples > avant) throw new SamplesTropLourds('the samples would be too big');
+        throw new EtatsTropLourds('the plugin states would be too big');
+      }
+    }
+  }
   const noeuds = differences(p, projet);
   const inverse: Operation = { op: 'remettre', noeuds };
   if (noeuds.length === 0) return { projet: p, inverse };

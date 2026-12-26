@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -84,6 +85,10 @@ public:
 private:
     using Heure = std::chrono::steady_clock::time_point;
 
+    // Les samples des fûts, par tranche et par fût : ce que joue le moteur, et ce que lit l'onde d'un fût.
+    using Echantillons = std::map<std::pair<std::uint8_t, std::uint8_t>, std::shared_ptr<const batterie::Echantillon>>;
+    void echantillonner(const msg::FutEchantillon& m);
+
     // Un projet entier, entre projet_debut et projet_fin : son morceau, le .sds qu'il porte, et les
     // réglages que suit la console, partis de leurs valeurs par défaut. Rien ne change à ce qui joue avant
     // la fin.
@@ -96,6 +101,7 @@ private:
         Gamme gamme;
         EcouteDesFuts futs;
         plugins::Rangement plugins;
+        Echantillons echantillons;
     };
     void finir_projet();
     // Un ordre à la console, tout de suite ; pendant un projet entier, à sa fin.
@@ -191,6 +197,7 @@ private:
     // Le projet, tel que l'app l'a dit : ce que rend l'export.
     ProjetDit dit_;
     EcouteDesFuts futs_;
+    Echantillons echantillons_;
     // Ses verrous, et combien l'app en sait sans place.
     Verrous verrous_;
     std::size_t verrous_dits_ = 0;

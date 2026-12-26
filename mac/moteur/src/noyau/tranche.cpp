@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 
+#include "batterie/echantillon.h"
 #include "live/live.h"
 #include "noyau/outils.h"
 
@@ -108,6 +109,8 @@ Tranche::~Tranche() {
     delete kit_;
     delete attente_futs_;
     for (const Dessin* d : dessins_) delete d;
+    for (const batterie::EchantillonTenu* e : echantillons_) delete e;
+    for (int k = 0; k < nb_partis_; k++) delete partis_[k];
     for (int e = 0; e < EMPLACEMENTS; e++) {
         chaine_.emplacement(e).poser(nullptr, 0);
         // L'effet en place ne s'éteint que dans traiter() : ici on le reprend tel quel.
@@ -142,7 +145,36 @@ Kit* Tranche::changer_de_sorte(Kit* kit, const Contexte& ctx, const Ecoutes* eco
     }
     joue_->fils(plan_, fils_);
     joue_->reglages(table_.vue());
+    for (int f = 0; f < FUTS; f++) joue_->echantillon(f, echantillons_[f] != nullptr ? echantillons_[f]->son.get() : nullptr);
     return avant;
+}
+
+const batterie::EchantillonTenu* Tranche::poser_echantillon(int fut, const batterie::EchantillonTenu* e) noexcept [[clang::nonblocking]] {
+    if (fut < 0 || fut >= FUTS) return e;
+    const batterie::EchantillonTenu* avant = echantillons_[fut];
+    echantillons_[fut] = e;
+    if (joue_ != nullptr) joue_->echantillon(fut, e != nullptr ? e->son.get() : nullptr);
+    if (avant == nullptr || joue_ == nullptr || !joue_->lit_echantillon(avant->son.get())) return avant;
+    const batterie::EchantillonTenu* de_trop = nullptr;
+    if (nb_partis_ == PARTIS_MAX) {
+        de_trop = partis_[0];
+        joue_->lacher_echantillon(de_trop->son.get());
+        std::copy(partis_ + 1, partis_ + nb_partis_, partis_);
+        nb_partis_--;
+    }
+    partis_[nb_partis_++] = avant;
+    return de_trop;
+}
+
+const batterie::EchantillonTenu* Tranche::echantillon_rendu() noexcept [[clang::nonblocking]] {
+    for (int k = 0; k < nb_partis_; k++) {
+        const batterie::EchantillonTenu* e = partis_[k];
+        if (joue_ != nullptr && joue_->lit_echantillon(e->son.get())) continue;
+        std::copy(partis_ + k + 1, partis_ + nb_partis_, partis_ + k);
+        nb_partis_--;
+        return e;
+    }
+    return nullptr;
 }
 
 // Les réglages de la piste peuvent tous changer avec sa sorte, au même tour, et ce qui la jouait les lirait en s'éteignant.

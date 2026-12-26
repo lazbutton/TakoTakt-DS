@@ -86,6 +86,8 @@ void Coup::preparer(const Contexte& ctx, const std::vector<DemiBande>& cascade) 
     }
     c_montee_.preparer(cascade, LOT_MAX);
     for (Montee& m : b_montee_) m.preparer(cascade, LOT_MAX);
+    for (Montee& m : e_montee_) m.preparer(cascade, LOT_MAX);
+    echantillon_.preparer(ctx.frequence);
     for (Retour& r : retour_) r.preparer(cascade, LOT_MAX);
     retard_ = c_montee_.retard();
     lecture_.preparer(ctx.frequence);
@@ -147,6 +149,8 @@ void Coup::frapper(const Frappe& f, const double* const* v) noexcept [[clang::no
 
     double tampon[LOT_MAX], haut[HAUT_MAX];
     c_montee_.vider();
+    remplace_ = false;
+    echantillon_.lacher();
     if (tel_quel_) {
         // Exactement le gain de la DS, avec ses arrondis.
         const int vol = f.volume_ds * f.volume_ds / 63, vel = std::clamp(static_cast<int>(std::lround(f.velocite * 127)), 1, 127);
@@ -166,14 +170,36 @@ void Coup::frapper(const Frappe& f, const double* const* v) noexcept [[clang::no
     const double part = 0.01 * v[K_fut_couleur_velocite][0];
     avant_ = std::pow(velocite_, part);
     apres_ = PLEIN * std::pow(velocite_, 1 - part);
-    large_ = v[K_fut_bruit_stereo][0] > 0;
+    remplace_ = allume(v[K_fut_echantillon_actif]);
+    e_reste_ = 0;
+    if (remplace_ && f.echantillon != nullptr) {
+        echantillon_.commencer(f.echantillon, v[K_fut_echantillon_debut][0], v[K_fut_echantillon_fin][0], v[K_fut_echantillon_sens][0] >= 0.5);
+        e_cotes_ = echantillon_.stereo() ? 2 : 1;
+        e_reste_ = 2 * retard_;
+        for (int c = 0; c < e_cotes_; c++) e_montee_[c].vider();
+        // Le filtre qui monte est en retard : le début du sample y entre d'avance, et sort à la première trame.
+        double accord[LOT_MAX], declin[LOT_MAX], cote[LOT_MAX];
+        std::fill_n(accord, LOT_MAX, v[K_fut_huit_accord][0]);
+        std::fill_n(declin, LOT_MAX, v[K_fut_huit_declin][0]);
+        const double niveau = gain_de(v[K_fut_echantillon_niveau][0]);
+        for (int reste = retard_; reste > 0; reste -= LOT_MAX) {
+            const int n = std::min(reste, LOT_MAX);
+            echantillon_.lire(accord, declin, tampon, cote, n);
+            for (int c = 0; c < e_cotes_; c++) {
+                double* x = c == 0 ? tampon : cote;
+                for (int i = 0; i < n; i++) x[i] *= niveau;
+                e_montee_[c].passer(x, n, haut);
+            }
+        }
+    }
+    large_ = v[K_fut_bruit_stereo][0] > 0 || (remplace_ && e_reste_ > 0 && e_cotes_ == 2);
 
     ph1_ = v[K_fut_corps_phase][0] / 360;
     ph2_ = 0;
     exces_ = 1;
     x1_ = x2_ = 0;
     inc_ = -1;
-    corps_fini_ = false;
+    corps_fini_ = remplace_;
 
     const auto fut = static_cast<std::uint64_t>(f.fut);
     Hasard tirage(graine_de(f.graine, 1));
@@ -303,6 +329,24 @@ void Coup::corps(const Lot& lot, const double* const* v, double* h) noexcept [[c
             corps_fini_ = true;
             return;
         }
+    }
+}
+
+// Le sample, à la fréquence de la carte puis à la fréquence haute : d'un seul côté, il va aux deux.
+void Coup::sample(const Lot& lot, const double* const* v, double* g, double* d) noexcept [[clang::nonblocking]] {
+    double cotes[2][LOT_MAX] = {}, haut[HAUT_MAX];
+    if (echantillon_.finie()) e_reste_ -= lot.n;
+    else {
+        echantillon_.lire(v[K_fut_huit_accord], v[K_fut_huit_declin], cotes[0], cotes[1], lot.n);
+        for (int c = 0; c < e_cotes_; c++)
+            for (int i = 0; i < lot.n; i++) cotes[c][i] *= gain_de(v[K_fut_echantillon_niveau][i]);
+    }
+    for (int c = 0; c < e_cotes_; c++) {
+        e_montee_[c].passer(cotes[c], lot.n, haut);
+        double* vers = c == 0 ? g : d;
+        for (int j = 0; j < lot.nh; j++) vers[j] += haut[j];
+        if (large_ && e_cotes_ == 1)
+            for (int j = 0; j < lot.nh; j++) d[j] += haut[j];
     }
 }
 
@@ -587,6 +631,7 @@ void Coup::rendre(const Lot& lot, const double* const* vivants, const SortieInst
         corps(lot, v, hg);
         claque(lot, v, hg);
         if (large_) std::copy_n(hg, lot.nh, hd);
+        if (e_reste_ > 0) sample(lot, v, hg, hd);
         bruit(lot, v, hg, hd);
         if (avant_ != 1)
             for (int j = 0; j < lot.nh; j++) {
@@ -595,7 +640,7 @@ void Coup::rendre(const Lot& lot, const double* const* vivants, const SortieInst
             }
         // Une couche qu'on n'entend pas n'a pas à faire durer le coup.
         auto tue = [&](int actif, int niveau) { return !allume(v[actif]) || v[niveau][0] == 0; };
-        fini = (corps_fini_ || tue(K_fut_corps_actif, K_fut_corps_niveau)) && (claque_finie_ || tue(K_fut_claque_actif, K_fut_claque_niveau)) &&
+        fini = e_reste_ <= 0 && (corps_fini_ || tue(K_fut_corps_actif, K_fut_corps_niveau)) && (claque_finie_ || tue(K_fut_claque_actif, K_fut_claque_niveau)) &&
                (bruit_fini_ || tue(K_fut_bruit_actif, K_fut_bruit_niveau));
         if (!fini) queue_ = retard_ + LOT_MAX;
     }
@@ -630,7 +675,7 @@ void Coup::rendre(const Lot& lot, const double* const* vivants, const SortieInst
     if (!fige_)
         for (int k = 0; k < CLES; k++) derniers_[k] = v[k][lot.n - 1];
     if (fini) queue_ -= lot.n;
-    if (queue_ <= 0 || (pas_fondu_ > 0 && fondu_ <= 0)) sonne_ = false;
+    if (queue_ <= 0 || (pas_fondu_ > 0 && fondu_ <= 0)) couper();
 }
 
 }  // namespace atelier::batterie

@@ -40,7 +40,7 @@ void Batterie::preparer(const Contexte& ctx) {
 }
 
 bool Batterie::tel_quel(int f) const noexcept [[clang::nonblocking]] {
-    return reglage(f, K_fut_modele) < MODELES_DS && reglage(f, K_fut_couches) < 0.5;
+    return reglage(f, K_fut_modele) < MODELES_DS && reglage(f, K_fut_couches) < 0.5 && reglage(f, K_fut_echantillon_actif) < 0.5;
 }
 
 SonDs Batterie::son_voulu(int f) const noexcept [[clang::nonblocking]] {
@@ -133,7 +133,7 @@ void Batterie::frapper(const Lot& lot, const Attente& a) noexcept [[clang::nonbl
     if (f == 0) grondement_.frapper(retard_);
     const std::uint64_t graine = graine_de(lot.ctx->graine, static_cast<std::uint64_t>(f), ++compte_[f]);
     Huit huit;
-    place->frapper({f, a.velocite, ds, static_cast<int>(v[K_fut_ds_volume][0]), graine}, ds != nullptr ? v : huit.mener(v, lot.n));
+    place->frapper({f, a.velocite, ds, static_cast<int>(v[K_fut_ds_volume][0]), graine, echantillons_[f]}, ds != nullptr ? v : huit.mener(v, lot.n));
     Hasard h(graine);
     std::fill_n(derniere_[0], LOT_MAX, a.velocite);
     std::fill_n(derniere_[1], LOT_MAX, std::clamp((v[K_fut_note][0] - 60) / 60, -1.0, 1.0));
@@ -208,6 +208,17 @@ void Batterie::repartir() noexcept [[clang::nonblocking]] {
     // Ce que ses fils entendent de la dernière frappe, jusqu'à la suivante.
     for (auto& source : derniere_)
         if (!garde::est_du_son(source, LOT_MAX)) std::fill_n(source, LOT_MAX, 0.0);
+}
+
+bool Batterie::lit_echantillon(const Echantillon* e) const noexcept [[clang::nonblocking]] {
+    for (int c = 0; c < FUTS * COUPS; c++)
+        if (coups_[static_cast<std::size_t>(c)].echantillon() == e) return true;
+    return false;
+}
+
+void Batterie::lacher_echantillon(const Echantillon* e) noexcept [[clang::nonblocking]] {
+    for (int c = 0; c < FUTS * COUPS; c++)
+        if (Coup& x = coups_[static_cast<std::size_t>(c)]; x.echantillon() == e) x.couper();
 }
 
 int Batterie::voix() const noexcept [[clang::nonblocking]] {
