@@ -126,7 +126,8 @@ describe('avec le vrai moteur', () => {
     for (const fut of ['Kick', 'Hat']) {
       await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label=${s(fut)}]`);
       await c.attendre('la page du fût', `document.querySelector('.sculpter[data-page]').dataset.page === 'fut'`);
-      await c.regler('fut_couleur.volume', 'Home');
+      // Celui du tiroir : chaque ligne du kit a le sien, dessous.
+      await c.touche('Home', {}, 'section[data-tiroir="son"] [data-reglage="fut_couleur.volume"] [role=slider]');
     }
     await c.photo('fut');
     await c.entendre(KIT, false);
