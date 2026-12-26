@@ -364,7 +364,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     await ouvrir();
     await poser({ 'fut.couches': 0 });
     const depart = await projet();
-    const titre = (id: string): Promise<string> => lire(`${q(`[data-reglage="${id}"]`)}.title`);
+    // Dans la page : le panneau du kit, derrière le tiroir, a des molettes qui portent les mêmes réglages.
+    const titre = (id: string): Promise<string> => lire(`${q(`.sculpter [data-reglage="${id}"]`)}.title`);
     expect(await lire(`${q('.sculpter .frappe .note')}.textContent`)).toBe(T.frappe.telQuel);
     // La DS montre ses quatre réglages à la place du corps.
     expect(
@@ -434,6 +435,8 @@ describe('dans l’app, avec le vrai moteur', () => {
   it('la page s’ouvre sur la batterie, un réglage s’envoie au moteur et s’annule', async () => {
     const p = await ouvrirLaGrille('grille-sculpter-fut-moteur');
     await p.choisir(BATTERIE);
+    // Hors Expert, le son d'un kit en grand est la forme de la frappe (essais/app/futs-forme.test.ts).
+    await p.expert(true);
     await p.lieu('sculpter');
     await p.app.page(
       `document.querySelector('[aria-label=${s(SCULPTER.fil.kit)}] [aria-label=${s(FUTS[0]?.[0] ?? '')}]').click()`,

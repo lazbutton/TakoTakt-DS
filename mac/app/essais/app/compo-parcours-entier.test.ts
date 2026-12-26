@@ -101,8 +101,10 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   }
   await c.photo('grille');
 
-  // Les accords, de la bande au-dessus de la grille : celui de la troisième mesure devient le sixième degré.
+  // Les accords, de la bande au-dessus de la grille : celui de la troisième mesure devient le sixième degré. Un kit n'en
+  // joue pas : la mesure regardée se choisit chez lui, et elle suit d'une piste à l'autre.
   await c.toucher(COMPO_GRILLE.mesure(3));
+  await choisir('Chords');
   await c.cliquer(zone('grille', '.accords button'));
   await c.attendre('les accords', `${q('section[data-tiroir="accords"]')} !== null`);
   await c.toucher(
