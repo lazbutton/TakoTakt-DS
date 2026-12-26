@@ -14,8 +14,10 @@ const EFFETS = [...EFFETS_DOSES, ...EFFETS_TENUS];
 
 describe('les gestes du live', () => {
   it('sont ceux du contrat, un pour un et dans le même ordre', () => {
-    expect(GESTES.map((g) => g.id)).toEqual(EFFETS);
-    expect(EFFETS.map(numeroDe)).toEqual(EFFETS.map((_, i) => i));
+    // Les deux derniers ne sont pas des effets : ce que la main change à ce que joue la batterie (S301).
+    const tous = [...EFFETS, 'relance', 'energie'] as const;
+    expect(GESTES.map((g) => g.id)).toEqual(tous);
+    expect(tous.map(numeroDe)).toEqual(tous.map((_, i) => i));
   });
 
   it('partent au moteur à chaque dose qui change, et reviennent au repos quand il tombe', () => {
