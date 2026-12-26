@@ -4,8 +4,8 @@
 //   LectureEchantillon          le lit dans un coup, à la fréquence de la carte, plus vite ou moins vite, dans un sens ou l'autre
 //
 // Lu par un sinus cardinal sous une fenêtre de Kaiser. À sa hauteur et à la fréquence de la carte, chaque trame tombe sur
-// une des siennes : il ressort au bit près. Plus grave, ses images restent sous −100 dB. Plus aigu, le filtre se resserre
-// jusqu'au double, puis la lecture passe à la copie de l'octave du dessous : rien ne se replie.
+// une des siennes : il ressort au bit près. Plus grave, ses images restent sous −100 dB. Plus aigu, sa bande se resserre
+// par quarts d'octave jusqu'au double, puis la lecture passe à la copie de l'octave du dessous : rien ne se replie.
 #pragma once
 
 #include <cstddef>
@@ -41,6 +41,8 @@ struct EchantillonTenu {
     std::shared_ptr<const Echantillon> son;
 };
 
+struct FiltreDeLecture;                                 // les coefficients de la lecture, les mêmes pour tous
+
 class LectureEchantillon {
 public:
     // Hors du fil du son : la table du filtre se calcule la première fois, une pour tout le programme.
@@ -57,7 +59,7 @@ public:
 
 private:
     const Echantillon* e_ = nullptr;
-    const double* filtre_ = nullptr;
+    const FiltreDeLecture* filtre_ = nullptr;
     double carte_ = 48000, base_ = 1;                   // ses trames par trame de la carte, à sa hauteur
     double ici_ = 0, bout_ = 0, sens_ = 1, longueur_ = 1;
     double age_ = 0, eteint_ = 0;                       // en trames de la carte ; ce que Decay lui a déjà ôté, en « 60 dB »

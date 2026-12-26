@@ -11,10 +11,9 @@ namespace atelier::batterie {
 namespace {
 
 constexpr double PI = std::numbers::pi;
-// Le filtre : 32 zéros de chaque côté, 512 places entre deux, −110 dB hors de sa bande.
+// Le filtre : 32 zéros de chaque côté, 512 places entre deux trames, −110 dB hors de sa bande.
 constexpr int ZEROS = 32, PLACES = 512;
 constexpr double KAISER = 11.16;
-constexpr std::size_t LARGE = 2 * ZEROS;
 // Un son coupé à vif entre en une milliseconde et sort en deux.
 constexpr double ENTREE_S = 0.001, SORTIE_S = 0.002;
 // Au-dessous de ce niveau (−60 dB), un bord n'a pas besoin de fondu.
@@ -40,29 +39,56 @@ double noyau(double x) {
     return sinc * bessel(KAISER * std::sqrt(1 - u * u)) / bessel(KAISER);
 }
 
-// Deux rangements du même filtre. D'abord PLACES + 1 rangées de 64 coefficients contigus, pour lire à sa hauteur ou plus
-// grave ; puis une moitié d'un trait, pour l'élargir d'un rapport quelconque.
-constexpr std::size_t RANGEES = (PLACES + 1) * LARGE;
-const std::vector<double>& table() {
-    static const std::vector<double> T = [] {
-        std::vector<double> t(RANGEES + static_cast<std::size_t>(ZEROS * PLACES) + 2, 0.0);
-        for (std::size_t p = 0; p <= PLACES; p++)
-            for (std::size_t j = 0; j < LARGE; j++) {
-                const double x = static_cast<double>(j) - (ZEROS - 1) - static_cast<double>(p) / PLACES;
-                // À une trame entière, un seul coefficient : la trame elle-même, exactement.
-                t[p * LARGE + j] = p == 0 ? (x == 0 ? 1 : 0) : p == PLACES ? (x == 0 ? 1 : 0) : noyau(x);
-            }
-        for (std::size_t k = 0; k <= static_cast<std::size_t>(ZEROS * PLACES); k++) t[RANGEES + k] = noyau(static_cast<double>(k) / PLACES);
-        return t;
+// Le même filtre à cinq largeurs, d'un quart d'octave en quart d'octave : la première à la hauteur du sample et en dessous,
+// les autres pour le lire plus vite, leur bande arrêtée d'autant. Une rangée de coefficients contigus par place entre deux
+// trames, et une de plus pour finir. À une place entière, la première n'en a qu'un : la trame elle-même, exactement.
+constexpr int LARGEURS = 5, TRAMES_MAX = 4 * ZEROS;
+}  // namespace
+
+struct FiltreDeLecture {
+    struct Largeur {
+        double rapport = 1;             // jusqu'où il se lit
+        int moitie = ZEROS;             // de chaque côté ; un multiple de 4
+        std::vector<float> rangees;     // (PLACES + 1) × 2 moitiés
+    };
+    Largeur largeurs[LARGEURS];
+    double demi[2 * ZEROS] = {};        // une octave plus bas : un coefficient sur deux, d'un seul côté
+};
+
+namespace {
+
+const FiltreDeLecture& filtre() {
+    static const FiltreDeLecture F = [] {
+        FiltreDeLecture f;
+        for (int k = 0; k < LARGEURS; k++) {
+            FiltreDeLecture::Largeur& l = f.largeurs[k];
+            l.rapport = std::exp2(0.25 * k);
+            l.moitie = (static_cast<int>(std::ceil(ZEROS * l.rapport)) + 3) / 4 * 4;
+            const int n = 2 * l.moitie;
+            l.rangees.resize(static_cast<std::size_t>((PLACES + 1) * n));
+            for (int p = 0; p <= PLACES; p++)
+                for (int j = 0; j < n; j++) {
+                    const double x = j - (l.moitie - 1) - static_cast<double>(p) / PLACES;
+                    const double y = k == 0 && p % PLACES == 0 ? (x == 0 ? 1.0 : 0.0) : noyau(x / l.rapport) / l.rapport;
+                    l.rangees[static_cast<std::size_t>(p * n + j)] = static_cast<float>(y);
+                }
+        }
+        for (int j = 0; j < 2 * ZEROS; j++) f.demi[j] = 0.5 * noyau(0.5 * j);
+        return f;
     }();
-    return T;
+    return F;
 }
 
-inline double somme_droite(const float* x, const double* a, const double* b, double part) noexcept [[clang::nonblocking]] {
-    double s[4] = {};
-    for (std::size_t j = 0; j < LARGE; j += 4)
-        for (std::size_t k = 0; k < 4; k++) s[k] += static_cast<double>(x[j + k]) * (a[j + k] + part * (b[j + k] - a[j + k]));
-    return s[0] + s[1] + s[2] + s[3];
+// La somme des trames par leurs coefficients, seize à la fois : le compilateur en fait des vecteurs.
+inline double somme(const float* x, const float* w, int n) noexcept [[clang::nonblocking]] {
+    float s[16] = {};
+    int j = 0;
+    for (; j + 16 <= n; j += 16)
+        for (int k = 0; k < 16; k++) s[k] += x[j + k] * w[j + k];
+    for (; j < n; j++) s[j & 15] += x[j] * w[j];
+    double t = 0;
+    for (float v : s) t += static_cast<double>(v);
+    return t;
 }
 
 }  // namespace
@@ -95,7 +121,7 @@ std::shared_ptr<const Echantillon> echantillon_de(const std::uint8_t* octets, st
     }
     e->octaves.push_back(std::move(premiere));
     // Chaque octave : celle d'avant, filtrée à la moitié de sa bande, une trame sur deux.
-    const double* demi = table().data() + RANGEES;
+    const double* demi = filtre().demi;
     for (int k = 1; k < Echantillon::OCTAVES; k++) {
         const std::size_t avant = n;
         n = (n + 1) / 2;
@@ -106,9 +132,9 @@ std::shared_ptr<const Echantillon> echantillon_de(const std::uint8_t* octets, st
             x.assign(n + 2 * M, 0.0F);
             for (std::size_t i = 0; i < n; i++) {
                 const auto milieu = static_cast<std::ptrdiff_t>(M + 2 * i);
-                double y = 0.5 * static_cast<double>(de[static_cast<std::size_t>(milieu)]);
+                double y = demi[0] * static_cast<double>(de[static_cast<std::size_t>(milieu)]);
                 for (std::ptrdiff_t j = 1; j < 2 * ZEROS; j++) {
-                    const double w = 0.5 * demi[static_cast<std::size_t>(j) * PLACES / 2];
+                    const double w = demi[j];
                     const std::ptrdiff_t a = milieu - j, b = milieu + j;
                     if (a >= 0) y += w * static_cast<double>(de[static_cast<std::size_t>(a)]);
                     if (b < static_cast<std::ptrdiff_t>(avant + 2 * M)) y += w * static_cast<double>(de[static_cast<std::size_t>(b)]);
@@ -122,7 +148,7 @@ std::shared_ptr<const Echantillon> echantillon_de(const std::uint8_t* octets, st
 }
 
 void LectureEchantillon::preparer(double frequence) {
-    filtre_ = table().data();
+    filtre_ = &filtre();
     carte_ = frequence;
     e_ = nullptr;
 }
@@ -158,6 +184,7 @@ void LectureEchantillon::lire(const double* accord, const double* declin, double
     if (stereo_la) std::fill_n(droite, n, 0.0);
     if (e_ == nullptr) return;
     double* sorties[2] = {gauche, droite};
+    const FiltreDeLecture& F = *filtre_;
     for (int i = 0; i < n; i++) {
         if (accord[i] != accord_vu_) {
             accord_vu_ = accord[i];
@@ -196,29 +223,17 @@ void LectureEchantillon::lire(const double* accord, const double* declin, double
             ou *= 0.5;
             o++;
         }
-        const double entier = std::floor(ou), f = ou - entier;
-        const auto place = static_cast<std::ptrdiff_t>(entier) + Echantillon::MARGE;
-        const int cotes = stereo_la ? 2 : 1;
-        if (r <= 1) {
-            const double p = f * PLACES, pe = std::floor(p);
-            const double* a = filtre_ + static_cast<std::size_t>(pe) * LARGE;
-            for (int c = 0; c < cotes; c++) sorties[c][i] = gain * somme_droite(e_->octaves[o].cotes[c].data() + place - (ZEROS - 1), a, a + LARGE, p - pe);
-        } else {
-            // Plus aigu : le filtre s'élargit d'autant, sa bande s'arrête à celle de la carte.
-            const double* demi = filtre_ + RANGEES;
-            const double pas = PLACES / r;
-            const auto portee = std::min(static_cast<std::ptrdiff_t>(ZEROS * r) + 1, static_cast<std::ptrdiff_t>(Echantillon::MARGE) - 1);
-            double y[2] = {};
-            const float* x[2] = {e_->octaves[o].cotes[0].data() + place, stereo_la ? e_->octaves[o].cotes[1].data() + place : nullptr};
-            for (std::ptrdiff_t j = -portee; j <= portee; j++) {
-                const double u = std::fabs(static_cast<double>(j) - f) * pas;
-                if (u >= ZEROS * PLACES) continue;
-                const auto k = static_cast<std::size_t>(u);
-                const double w = demi[k] + (u - static_cast<double>(k)) * (demi[k + 1] - demi[k]);
-                for (int c = 0; c < cotes; c++) y[c] += w * static_cast<double>(x[c][j]);
-            }
-            for (int c = 0; c < cotes; c++) sorties[c][i] = gain * y[c] / r;
-        }
+        int largeur = 0;
+        while (largeur + 1 < LARGEURS && r > F.largeurs[largeur].rapport) largeur++;
+        const FiltreDeLecture::Largeur& l = F.largeurs[largeur];
+        const int n_poids = 2 * l.moitie;
+        const double entier = std::floor(ou), p = (ou - entier) * PLACES, pe = std::floor(p);
+        const float* a = l.rangees.data() + static_cast<std::ptrdiff_t>(pe) * n_poids;
+        const auto part = static_cast<float>(p - pe);
+        float poids[TRAMES_MAX];
+        for (int j = 0; j < n_poids; j++) poids[j] = a[j] + part * (a[j + n_poids] - a[j]);
+        const std::ptrdiff_t place = static_cast<std::ptrdiff_t>(entier) + Echantillon::MARGE - (l.moitie - 1);
+        for (int c = 0; c < (stereo_la ? 2 : 1); c++) sorties[c][i] = gain * somme(e_->octaves[o].cotes[c].data() + place, poids, n_poids);
         ici_ += sens_ * rapport_;
     }
 }
