@@ -5,6 +5,7 @@ import {
   appliquer,
   avecLesMacros,
   chargerSon,
+  prendreUnKit,
   valeurDe,
   type FichierSon,
   type Operation,
@@ -23,7 +24,7 @@ export interface AChargerSur {
 /**
  * Charger un son. Une piste importée de la DS dont le son n'a pas encore été remplacé porte au fader le niveau de
  * celui-ci (−24 dB dans la démo) : le nouveau, réglé pour 0 dB, sortirait bas. Le fader y revient, et on le dit.
- * « garderLeFader » : un son tiré de celui de la piste (une variation) en a le niveau.
+ * « epingles » : les fûts d'un kit qui restent. « garderLeFader » : un son tiré de celui de la piste (une variation) en a le niveau.
  */
 export function operationCharger(
   p: Projet,
@@ -31,8 +32,9 @@ export function operationCharger(
   id: string,
   s: FichierSon,
   garderLeFader = false,
+  epingles: readonly number[] = [],
 ): AChargerSur {
-  const base = chargerSon(p, tranche, id, s);
+  const base = s.futs === null ? chargerSon(p, tranche, id, s) : prendreUnKit(p, tranche, id, s, epingles);
   const piste = p.pistes[tranche];
   const niveauDeLaDs = !garderLeFader && p.origine !== null && piste !== undefined && piste.son.origine === '';
   const volume = { tranche, rang: 0, id: VOLUME } as const;

@@ -144,6 +144,7 @@ describe('prendre un fût', () => {
     expect(sonDuFut(p, BATTERIE, 0)).toMatchObject({ nom: 'Sheet', sorte: 'kit', de: 'Béton' });
     expect(futsDAilleurs(p, BATTERIE)).toEqual([]);
     expect(sonDuFut(projetNeuf(''), BATTERIE, 0)).toMatchObject({ nom: 'Round', sorte: 'modele', de: '' });
+    expect(sonDuFut(regler(p, 0, 'fut_couleur.volume', 40), BATTERIE, 0)).toMatchObject({ nom: 'Sheet', de: 'Béton' });
     const tourne = regler(p, 0, 'fut_corps.declin', 555);
     expect(sonDuFut(tourne, BATTERIE, 0)).toEqual({ nom: 'Sheet', sorte: 'modele', de: '' });
     expect(placeDuFut(tourne, BATTERIE, 0).x).toBeGreaterThan(0);

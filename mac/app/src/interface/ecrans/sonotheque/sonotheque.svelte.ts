@@ -46,6 +46,7 @@ import {
 import { plusProches, voisins } from './carte';
 import { estModifie, estVariationDe, nomSansVariation, numeroDeVariation, operationCharger } from './charger';
 import { ajouter, lireMiens, nomLibre, retirer, stockage, type Mien, type Rangement } from './miens';
+import { epingles } from '../batterie/choix';
 import { MELANGEURS, type Melangeurs } from './melangeurs';
 import { INDEX, lireUsine } from './sources';
 import { Tri } from './tri.svelte';
@@ -497,7 +498,9 @@ export class Sonotheque {
   private essayer(e: Ecoutee, note = true): void {
     const tranche = atelier.piste;
     try {
-      atelier.essayer(operationCharger(atelier.projet, tranche, e.id, e.son, e.garderLeFader).operation);
+      atelier.essayer(
+        operationCharger(atelier.projet, tranche, e.id, e.son, e.garderLeFader, epingles.lire()).operation,
+      );
     } catch (erreur) {
       console.warn(String(erreur));
       atelier.annoncer(T.annonces.illisible(e.nom), true);
@@ -569,7 +572,7 @@ export class Sonotheque {
     const tranche = atelier.piste;
     let a;
     try {
-      a = operationCharger(atelier.projet, tranche, id, son, garderLeFader);
+      a = operationCharger(atelier.projet, tranche, id, son, garderLeFader, epingles.lire());
     } catch (erreur) {
       console.warn(String(erreur));
       atelier.annoncer(T.annonces.illisible(son.nom), true);
