@@ -11,14 +11,16 @@ import {
   ecartPourLaPlace,
   ecartSurLaCarte,
   joueTelQuel,
-  menerLesHuit,
+  joueUnSample,
   placeDuFut,
   prendreUnFut,
+  futAGarder,
   sansLesHuit,
   niveler,
   sonALaPlace,
   sonDuFut,
   sonVoisin,
+  SUR_LUI,
   valeurParmi,
   varierUnFut,
   verrousDeLaFrappe,
@@ -95,10 +97,10 @@ export class Panneau {
   readonly place = $derived.by(() => placeDuFut(atelier.essai ?? atelier.projet, atelier.piste, futs.choisi));
   /** Ceux qu'on a gardés pour ce fût. */
   readonly miens = $derived.by(() => this.gardes.filter((s) => s.fut === futs.choisi));
+  /** Ceux qui se mêlent à leurs voisins : un sample ne se mêle pas, on le prend par ‹ ›, ou en se posant sur lui. */
+  private readonly aMeler = $derived.by(() => this.miens.filter((s) => s.echantillon === undefined));
   /** Ce qui fait le son qu'on entend. */
-  readonly parts = $derived.by(
-    (): readonly Voisin[] => sonALaPlace(futs.choisi, this.place.x, this.place.y, this.miens)?.parts ?? [],
-  );
+  readonly parts = $derived.by((): readonly Voisin[] => this.ici(this.place.x, this.place.y)?.parts ?? []);
   /** Le pas de la frappe tenue, sur ce fût ; null : aucune. */
   readonly tenue = $derived.by((): number | null => {
     const t = lieux.pasTenu;
@@ -115,28 +117,34 @@ export class Panneau {
 
   // --- La carte -----------------------------------------------------------------------------------------------
 
+  /** Ce qu'on entend à cette place : un sample gardé, si l'on est dessus ; sinon ce que font ses voisins. */
+  private ici(x: number, y: number): ReturnType<typeof sonALaPlace> {
+    const sample = this.miens.find((s) => s.echantillon !== undefined && ecartSurLaCarte(s, { x, y }) < SUR_LUI);
+    if (sample !== undefined) return { son: sample, parts: [{ son: sample, part: 1 }] };
+    return sonALaPlace(futs.choisi, x, y, this.aMeler);
+  }
   /** On est là sur la carte. */
   glisser(x: number, y: number, geste: number): void {
-    const la = sonALaPlace(futs.choisi, borne(x), borne(y), this.miens);
+    const la = this.ici(borne(x), borne(y));
     if (la !== null) this.poser(la.son, geste, this.energieDuGeste(geste), la.parts.length === 1);
   }
   /** Là où l'on en est, ce qui attend encore compris. */
-  private get ici(): { readonly x: number; readonly y: number } {
+  private get main(): { readonly x: number; readonly y: number } {
     return this.attendus.at(-1)?.son ?? this.place;
   }
   /** Le doigt se lève : tout près d'un son, c'est lui. */
   lacher(geste: number): void {
-    const { ici } = this;
-    const parts = sonALaPlace(futs.choisi, ici.x, ici.y, this.miens)?.parts ?? [];
-    const [proche] = [...parts].sort((a, b) => ecartSurLaCarte(a.son, ici) - ecartSurLaCarte(b.son, ici));
-    if (proche !== undefined && parts.length > 1 && ecartSurLaCarte(proche.son, ici) < TOUT_PRES)
+    const { main } = this;
+    const parts = this.ici(main.x, main.y)?.parts ?? [];
+    const [proche] = [...parts].sort((a, b) => ecartSurLaCarte(a.son, main) - ecartSurLaCarte(b.son, main));
+    if (proche !== undefined && parts.length > 1 && ecartSurLaCarte(proche.son, main) < TOUT_PRES)
       this.poser(proche.son, geste, this.energieDuGeste(geste), true);
     this.tenu = null;
     this.entendre(true);
   }
   /** Au clavier : d'un pas dans ce sens. */
   avancer(dx: number, dy: number, geste: number): void {
-    this.glisser(this.ici.x + dx, this.ici.y + dy, geste);
+    this.glisser(this.main.x + dx, this.main.y + dy, geste);
   }
 
   /** Celle que le fût avait quand ce geste a commencé. */
@@ -170,7 +178,9 @@ export class Panneau {
       this.attendus = [];
       return;
     }
-    const rendues = l.map((a) => ondes.de(a.fut, a.son.reglages, { force: 127, colonnes: COLONNES }));
+    const rendues = l.map((a) =>
+      ondes.de(a.fut, a.son.reglages, { force: 127, colonnes: COLONNES, tranche: a.tranche }),
+    );
     const i = rendues.findLastIndex((o) => o !== null);
     const [a, onde] = [l[i], rendues[i]];
     if (a === undefined || onde === null || onde === undefined) return;
@@ -212,7 +222,7 @@ export class Panneau {
     const { origine } = this.souche;
     const varie = sansLesHuit(varierUnFut(futs.choisi, origine.reglages, ++this.graine));
     this.poser(
-      { ...origine, sorte: 'mele', de: '', reglages: varie },
+      { ...origine, sorte: joueUnSample(varie) ? 'sample' : 'mele', de: '', reglages: varie },
       nouveauGeste(),
       origine.energie || null,
       false,
@@ -223,7 +233,7 @@ export class Panneau {
   }
   /** Ce que rend ce fût, ses molettes au repos ; 0 : on ne le sait pas encore. */
   private energieDe(reglages: Reglages): number {
-    const d = { force: 127, colonnes: COLONNES, place: 'panneau énergie' };
+    const d = { force: 127, colonnes: COLONNES, place: 'panneau énergie', tranche: this.tranche };
     const onde = ondes.de(futs.choisi, sansLesHuit(reglages), d);
     return onde?.juste === true ? onde.energie : 0;
   }
@@ -235,10 +245,17 @@ export class Panneau {
   /** « Keep » : ce qu'on entend, ses molettes comprises, à sa place sur la carte. */
   garder(): void {
     const { x, y } = this.placeLibre();
-    const reglages = sansLesHuit(menerLesHuit(this.fut.reglages));
+    const son = futAGarder(this.fut.reglages, this.fut.echantillon);
     const energie = this.energieDe(this.fut.reglages) || (this.parts[0]?.son.energie ?? 0);
     try {
-      const g = garderUnFut(this.rangement, { ...this.son, fut: futs.choisi, x, y, reglages, energie });
+      const g = garderUnFut(this.rangement, {
+        ...this.son,
+        fut: futs.choisi,
+        x,
+        y,
+        energie,
+        ...son,
+      });
       this.relire();
       atelier.annoncer(T.garde(g.nom));
     } catch (e) {
@@ -249,7 +266,7 @@ export class Panneau {
   /** Près de là où il est, là où aucun autre ne se touche. */
   private placeLibre(): { x: number; y: number } {
     const { x, y } = this.place;
-    const l = [...(sonALaPlace(futs.choisi, x, y, this.miens)?.parts ?? []).map((p) => p.son), ...this.miens];
+    const l = [...(this.ici(x, y)?.parts ?? []).map((p) => p.son), ...this.miens];
     for (let k = 0; k < 40; k++) {
       const [r, a] = [0.02 * Math.sqrt(k), 2.4 * k];
       const la = { x: borne(x + r * Math.cos(a)), y: borne(y + (r / 0.55) * Math.sin(a)) };

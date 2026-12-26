@@ -9,6 +9,8 @@ import { enEssai } from './mode';
 const T = COQUE.dialogues;
 const PROJET: FileFilter = { name: T.projet, extensions: ['atelier'] };
 const SON: FileFilter = { name: T.son, extensions: ['wav'] };
+/** Ce que la page sait décoder (interface/ecrans/batterie/sample.ts). */
+const SAMPLE: FileFilter = { name: T.sample, extensions: ['wav', 'aif', 'aiff', 'aifc', 'mp3', 'm4a', 'aac', 'flac'] };
 
 let reponses: string[] = [];
 /** La réponse qui n'en est pas une : la boîte reste ouverte jusqu'aux réponses suivantes. */
@@ -39,6 +41,19 @@ export const demanderProjet = (f: BrowserWindow): Promise<string | null> =>
     });
     return r.filePaths[0];
   });
+
+/** Un ou plusieurs fichiers de son. Dans un essai, une seule réponse les dit tous, un par ligne. */
+export async function demanderSamples(f: BrowserWindow): Promise<string[] | null> {
+  const r = await choisir(async () => {
+    const { filePaths } = await dialog.showOpenDialog(f, {
+      buttonLabel: T.choisir,
+      filters: [SAMPLE],
+      properties: ['openFile', 'multiSelections'],
+    });
+    return filePaths.length === 0 ? undefined : filePaths.join('\n');
+  });
+  return r === null ? null : r.split('\n');
+}
 
 export const demanderDossierSds = (f: BrowserWindow): Promise<string | null> =>
   choisir(async () => {

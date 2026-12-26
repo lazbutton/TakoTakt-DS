@@ -2,10 +2,12 @@
 // pures.
 import { FUTS, NOMS_MODELES, reglage } from '../../../../../gen/registre';
 import {
+  joueUnSample,
   prendreUnFut,
   sonDuFut,
   sonsDuFut,
   valeurParmi,
+  type Echantillon,
   type FichierSon,
   type Operation,
   type Projet,
@@ -17,6 +19,8 @@ import type { Entree } from '../../../../ecrans/sonotheque/catalogue';
 /** Un fût d'un kit : ce qu'il pose, et comment il se nomme. */
 export interface CaseDeKit extends SonDuFut {
   readonly reglages: Reglages;
+  /** Le sample qu'il joue ; le moteur n'en a pas les octets tant qu'aucune piste ne le porte. */
+  readonly echantillon?: Echantillon;
 }
 export interface LigneDeKit {
   readonly entree: Entree;
@@ -46,10 +50,14 @@ export function lignesDesKits(
     return [{ entree, nom, mots: entree.son.description, mien: false, cases }];
   });
   const miens = kits.flatMap((entree): LigneDeKit[] => {
-    const futs = entree.origine === 'miens' ? (lu(entree.son.id)?.futs ?? null) : null;
-    if (futs === null) return [];
+    const fichier = entree.origine === 'miens' ? lu(entree.son.id) : null;
+    if (fichier === null || fichier.futs === null) return [];
     const { nom, description } = entree.son;
-    const cases = futs.map((r, f): CaseDeKit => ({ nom: nomDuModele(f, r), sorte: 'kit', de: nom, reglages: r }));
+    const cases = fichier.futs.map((r, f): CaseDeKit => {
+      const sample = joueUnSample(r) ? fichier.echantillons?.[f] : null;
+      const commun = { sorte: 'kit', de: nom, reglages: r } as const;
+      return sample ? { ...commun, nom: sample.nom, echantillon: sample } : { ...commun, nom: nomDuModele(f, r) };
+    });
     return [{ entree, nom, mots: description, mien: true, cases }];
   });
   return [...usine, ...miens];
@@ -64,10 +72,16 @@ export function vientDe(p: Projet, tranche: number, f: number, l: LigneDeKit): b
   return son.sorte === 'kit' && son.de === l.nom;
 }
 
-/** Ce fût prend celui de cette ligne, et lui seul ; null : elle n'en a pas. */
+/** Ce fût prend celui de cette ligne, et lui seul, son sample avec lui ; null : elle n'en a pas. Les huit molettes d'un kit
+ * gardé en font partie : elles viennent aussi (ceux d'usine les ont au repos). */
 export function prendreLaCase(p: Projet, tranche: number, f: number, l: LigneDeKit): Operation | null {
   const c = l.cases[f];
-  return c === undefined ? null : prendreUnFut(p, tranche, f, c);
+  if (c === undefined) return null;
+  const o = prendreUnFut(p, tranche, f, c);
+  const huit = Object.entries(c.reglages).filter(([id]) => id.startsWith('fut_huit.'));
+  return o.op === 'poser_fut' && huit.length > 0
+    ? { ...o, reglages: { ...o.reglages, ...Object.fromEntries(huit) } }
+    : o;
 }
 
 /** Où mène une flèche, de cette case (la colonne −1 : le nom du kit) ; null : ce n'en est pas une. */

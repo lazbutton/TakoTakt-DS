@@ -6,6 +6,7 @@
   import { onMount } from 'svelte';
 
   import { Cap, enTeinte, nouveauGeste } from '../../../../composants/grille';
+  import { ondeDuSample } from '../../../../ecrans/batterie/onde-du-sample';
   import { sonotheque } from '../../../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { futs } from '../../../../etat/futs.svelte';
@@ -14,6 +15,7 @@
   import { FUTS } from '../../../../textes/futs';
   import { FUTS_KITS as T } from '../../../../textes/futs-kits';
   import Epingle from '../../fut/Epingle.svelte';
+  import { colonnesDe } from '../petite';
   import PetiteOnde from '../PetiteOnde.svelte';
   import { ECART, placerLesKits, TETE } from './place';
   import { caseVoisine, lignesDesKits, prendreLaCase, vientDe, type LigneDeKit } from './kits';
@@ -131,7 +133,14 @@
             onclick={() => prendre(i, l, f)}
           >
             <span class="onde" style:width="{onde[0]}px" style:height="{onde[1]}px">
-              <PetiteOnde fut={f} reglages={c.reglages} {tranche} place="kits {i} {f}" largeur={onde[0]} />
+              <PetiteOnde
+                fut={f}
+                reglages={c.reglages}
+                {tranche}
+                place="kits {i} {f}"
+                largeur={onde[0]}
+                faite={c.echantillon && ondeDuSample(c.echantillon, c.reglages, colonnesDe(onde[0]))}
+              />
             </span>
             <span class="son">{c.nom}</span>
           </button>

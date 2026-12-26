@@ -13,7 +13,7 @@ Dans la barre, entre la tonalité et « Expert » : ce qu'est ce qu'on survole, 
 ## Ajouter
 
 - **Rien**, si l'élément a un `aria-label` juste et aucun geste caché : un bouton se dit par son nom, et par sa bulle (`title`) si elle dit autre chose ; un réglage du registre (`data-reglage`) a déjà les siens.
-- **Un élément qui a des gestes à lui, dans une autre fiche** : `data-aide="<clé>"`, et sa ligne dans l'export `AIDE` de son `textes/simple-<fiche>.ts` (`../LISEZMOI.md`, « Se faire décrire par l'aide »). C'est l'élément le plus proche de la souris qui parle : un bouton dans un bloc qui porte `data-aide` garde sa ligne à lui. Une clé que personne n'a écrite ne cache rien : l'élément se dit par sa sorte.
+- **Un élément qui a des gestes à lui, dans une autre fiche** : `data-aide="<clé>"`, et sa ligne dans l'export `AIDE` de son `textes/simple-<fiche>.ts` (`../LISEZMOI.md`, « Se faire décrire par l'aide »). C'est l'élément le plus proche de la souris qui parle : un bouton dans un bloc qui porte `data-aide` garde sa ligne à lui, sauf dans les blocs qu'`ENTIERS` (`sortes.ts`) nomme : un curseur dont les gestes ne sont pas ceux de sa sorte. Une clé que personne n'a écrite ne cache rien : l'élément se dit par sa sorte.
 - **Une sorte de plus ici** : son sélecteur dans `sortes.ts` (avant les règles générales du bas), ses gestes dans `GESTES`, et de quoi les jouer dans l'essai. « Toute la table a été jouée » refuse un geste que rien ne joue.
 - **Un geste qui change** dans une zone se reporte dans `GESTES` : l'essai qui le joue échoue sinon.
 

@@ -9,10 +9,12 @@ import { basename, dirname, extname, isAbsolute, join } from 'node:path';
 
 import { app, ipcMain, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 
+import { NOMBRES } from '../gen/registre';
 import { EXPORTER } from '../interface/textes/exporter';
 
 import {
   CANAUX,
+  SON_OCTETS_MAX,
   type ApercuDs,
   type DossierSds,
   type Echec,
@@ -25,6 +27,7 @@ import {
   type ProjetAEcrire,
   type Reponse,
   type Resultat,
+  type SonLu,
   type SorteRecue,
 } from '../pont/api';
 import { nomDeFichier } from '../pont/noms';
@@ -37,11 +40,12 @@ import {
   demanderOuExporter,
   demanderProjet,
   demanderQuoiFaire,
+  demanderSamples,
 } from './dialogues';
 import { apercevoir, programmeDApercu } from './apercu';
 import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
 import type { DocumentOuvert } from './document';
-import { cheminLibre, echec, ecrire, lireTexte, nomDe, PROJET_MAX, ranger, type Recents } from './fichiers';
+import { cheminLibre, echec, ecrire, lire, lireTexte, nomDe, PROJET_MAX, ranger, type Recents } from './fichiers';
 import { enEssai } from './mode';
 import type { Moteur } from './moteur';
 import type { Recus } from './recus';
@@ -168,6 +172,20 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     parBoite(async (f) => {
       const chemin = await demanderProjet(f);
       return chemin === null ? echec('annule', '') : lireProjet(chemin);
+    }),
+  );
+  // Des fichiers de son pour les fûts : leurs octets et leur nom, jamais leur chemin.
+  repondre(CANAUX.fichiersOuvrirSons, () =>
+    parBoite<{ sons: SonLu[]; laisses: number }>(async (f) => {
+      const chemins = await demanderSamples(f);
+      if (chemins === null) return echec('annule', '');
+      const sons: SonLu[] = [];
+      for (const chemin of chemins.slice(0, NOMBRES.futs)) {
+        const lu = await lire(chemin, SON_OCTETS_MAX);
+        if (!lu.ok) return lu;
+        sons.push({ nom: basename(chemin), octets: lu.octets });
+      }
+      return { ok: true, sons, laisses: chemins.length - sons.length };
     }),
   );
   /** Seulement un projet que l'app connaît : ouvert, enregistré, ou récent. */

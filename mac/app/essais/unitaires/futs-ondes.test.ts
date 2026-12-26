@@ -3,6 +3,8 @@
 // quand elle arrive, dans l'app.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { ondeDuSample } from '../../src/interface/ecrans/batterie/onde-du-sample';
+import { versBase64 } from '../../src/modele';
 import { fausseOnde } from '../../src/interface/etat/fausse-onde';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
@@ -15,7 +17,9 @@ const KICK = { 'fut.modele': 4, 'fut_corps.declin': 300, 'fut_corps.accord': 50 
 async function monter() {
   const h = new FausseHorloge();
   const m = new Magasin(h);
-  const ondes = new Ondes(m);
+  /** Le sample du fût, tel que le dit le morceau. */
+  const sample = { cle: 's1' };
+  const ondes = new Ondes(m, (_, tranche = 4) => ({ tranche, cle: sample.cle }));
   const pont = new FauxPont();
   m.brancher(pont);
   await Promise.resolve();
@@ -26,10 +30,25 @@ async function monter() {
     await Promise.resolve();
     await Promise.resolve();
   };
-  return { ondes, pont, demandes, finir };
+  return { ondes, pont, demandes, finir, sample };
 }
 
 describe('ondes', () => {
+  it('un autre sample est une autre onde, sans que personne ne le dise ; sans sample, la piste ne compte pas', async () => {
+    const { ondes, demandes, finir, sample } = await monter();
+    const joue = { 'fut.couches': 1, 'fut_echantillon.actif': 1 };
+    ondes.de(1, joue);
+    ondes.de(1, joue, { tranche: 4 });
+    ondes.de(1, KICK, { tranche: 4 });
+    ondes.de(1, KICK, { tranche: 8 });
+    await finir();
+    expect(demandes().map((x) => x.type === 'fut_onde_lire' && x.tranche)).toEqual([4, 255]);
+    sample.cle = 's2';
+    ondes.de(1, joue);
+    await finir();
+    expect(demandes()).toHaveLength(3);
+  });
+
   it('la même demande ne part qu’une fois', async () => {
     const { ondes, demandes, finir } = await monter();
     expect(ondes.de(0, KICK, { colonnes: 32 })).toBeNull();
@@ -117,5 +136,20 @@ describe('les ondes des kits, d’avance', () => {
     await finir();
     expect(demandes()).toHaveLength(9);
     arreter();
+  });
+});
+
+describe('l’onde d’un sample que le moteur n’a pas', () => {
+  it('est la crête de chaque colonne, entre ses bords, à l’endroit ou à l’envers', () => {
+    // Huit trames stéréo : la voie de droite est la moitié de celle de gauche.
+    const trames = [16000, -8000, 4000, -2000, 1000, -500, 0, 0];
+    const mots = new Int16Array(trames.flatMap((x) => [x, x / 2]));
+    const e = { nom: 'a', frequence: 48000, canaux: 2 as const, octets: versBase64(new Uint8Array(mots.buffer)) };
+    expect([...ondeDuSample(e, {}, 4).points]).toEqual([-63, 127, -16, 32, -4, 8, 0, 0]);
+    expect([...ondeDuSample(e, { 'fut_echantillon.sens': 1 }, 4).points]).toEqual([0, 0, -4, 8, -16, 32, -63, 127]);
+    // Le second quart seul : il se dessine à sa crête à lui.
+    const bords = { 'fut_echantillon.debut': 25, 'fut_echantillon.fin': 50 };
+    expect([...ondeDuSample(e, bords, 2).points]).toEqual([0, 127, -63, 0]);
+    expect(ondeDuSample(e, {}, 4)).toBe(ondeDuSample(e, {}, 4));
   });
 });

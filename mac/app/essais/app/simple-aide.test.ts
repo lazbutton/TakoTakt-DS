@@ -63,7 +63,7 @@ async function ouvrir(etat = '', [l, h]: readonly [number, number] = PORTABLE, v
   if (etat !== '') await faire(etat);
 }
 const faire = async (code: string): Promise<void> => {
-  await lire(`(async () => { const { atelier, modes, lieux } = window.compo ?? window.sculpter; ${code} })()`);
+  await lire(`(async () => { const { atelier, futs, modes, lieux } = window.compo ?? window.sculpter; ${code} })()`);
   await image();
 };
 /** Ce que dit la ligne, d'un trait. */
@@ -103,6 +103,7 @@ describe('chaque élément qu’on touche a sa ligne', () => {
     expect(connus, ou).toEqual([]);
   }
   const EXPERT = 'modes.mettreExpert(true);';
+  const KIT = `lieux.choisirPiste(${BATTERIE}); futs.choisir(0);`;
   const VERROU = `atelier.faire({ op: 'verrouiller', tranche: ${MELODIE}, pas: 0, cible: 'filtre1.coupure', valeur: 900 }); lieux.choisirPiste(${MELODIE}); lieux.tenir({ pas: 0, rangee: 3 });`;
   const page = (nom: string, kit = false): string =>
     `${EXPERT} lieux.choisirPiste(${kit ? BATTERIE : MELODIE}); atelier.noterEcran('sculpter.page${kit ? '.kit' : ''}', ${s(nom)}); modes.ouvrirTiroir('son');`;
@@ -126,6 +127,19 @@ describe('chaque élément qu’on touche a sa ligne', () => {
     ['Compo, une mélodie, un pas verrouillé', EXPERT + VERROU],
     ['Compo, les accords', `${EXPERT} lieux.choisirPiste(0);`],
     ['Compo, le rouleau', `${EXPERT} lieux.choisirPiste(${MELODIE}); modes.voirMesures(4);`],
+    // La batterie (mac/PLAN-BATTERIE.md) : chaque pièce de son écran, sans Expert.
+    ['les fûts, une frappe tenue', `${KIT} lieux.tenir({ pas: 0, rangee: 0 });`],
+    [
+      'les fûts, un fût à sa longueur, Energy réglée',
+      `${KIT} futs.choisir(6); atelier.regler({ tranche: ${BATTERIE}, rang: 6, id: 'fut_jeu.longueur' }, 12); atelier.regler({ tranche: ${BATTERIE}, rang: 0, id: 'motif.energie' }, 20);`,
+    ],
+    ['les fûts, l’entrée du Live', `${KIT} futs.scenes = false; futs.panneau = false; modes.aller('live');`],
+    ['les fûts, Shape, avec Expert', `${EXPERT} ${KIT} futs.vue = 'forme';`],
+    ['les fûts, l’onglet du kit', `${KIT} futs.onglet = 'kit';`],
+    ['les fûts, les kits', `${KIT} futs.vue = 'kits';`],
+    ['les fûts, Shape', `${KIT} futs.vue = 'forme';`],
+    ['les fûts, le mixage', `${KIT} futs.mixage = true; modes.ouvrirTiroir('mixage');`],
+    ['les fûts, en Live', `${KIT} futs.scenes = true; futs.panneau = true; modes.aller('live');`],
     ['Compo, une grande fenêtre, ses tranches et la voie', `${EXPERT} lieux.choisirPiste(${MELODIE});`, GRAND],
     ['Compo, la batterie, une grande fenêtre', EXPERT, GRAND],
     ['Live', `${EXPERT} modes.aller('live');`],
@@ -161,7 +175,7 @@ describe('chaque élément qu’on touche a sa ligne', () => {
     await clicDroit('[data-zone=pistes] [data-tranche="1"] .choisir');
     expect(await lire(`${q('[data-menu-de-piste]')} !== null`)).toBe(true);
     await passer('le menu d’une piste');
-    await ouvrir(EXPERT);
+    await ouvrir(`${EXPERT} lieux.choisirPiste(${MELODIE});`);
     await clicDroit('[data-zone=son] [data-macro="0"] [role=slider]');
     expect(await lire(`${q('[data-volet-des-macros]')} !== null`)).toBe(true);
     await passer('le volet des macros');
@@ -186,7 +200,7 @@ describe('chaque élément qu’on touche a sa ligne', () => {
   it('les lignes que les autres fiches écrivent se disent mot pour mot', async () => {
     const dossier = join(import.meta.dirname, '../../src/interface/textes');
     const lignes: [string, string][] = [];
-    for (const f of readdirSync(dossier).filter((n) => /^simple(-[\w-]+)?\.ts$/.test(n))) {
+    for (const f of readdirSync(dossier).filter((n) => /^(simple|futs)(-[\w-]+)?\.ts$/.test(n))) {
       const { AIDE = {} } = (await import(join(dossier, f))) as { AIDE?: Record<string, string> };
       lignes.push(...Object.entries(AIDE));
     }
@@ -351,7 +365,7 @@ describe('chaque geste écrit est vrai', () => {
 
   const GRILLE = ':is([data-zone=grille], [data-piece=lignes]) [role=application]';
   const pad = (r: number, c: number): string =>
-    `:is([data-zone=grille] .pads > .colonne:nth-child(${c + 1}) > .case:nth-child(${r + 1}) .pad, [data-ligne="${r}"] .pad:nth-child(${c + 1}))`;
+    `:is([data-zone=grille] .pads > .colonne:nth-child(${c + 1}) > .case:nth-child(${r + 1}) .pad, [data-ligne-du-fut="${r}"] .pad:nth-child(${c + 1}))`;
   const tenu = (): Promise<{ pas: number; rangee: number } | null> => lire(`${E}.lieux.pasTenu`);
   const tenir = (pas: number, rangee: number): Promise<void> =>
     faire(`lieux.tenir({ pas: ${pas}, rangee: ${rangee} })`);
@@ -825,7 +839,7 @@ describe('chaque geste écrit est vrai', () => {
   }
 
   it('un réglage : la barre, le panneau du son, la bande', async () => {
-    await ouvrir('');
+    await ouvrir(`lieux.choisirPiste(${MELODIE});`);
     await regler('reglage', 'header .tempo [role=slider]', 'morceau.tempo');
     await regler('reglage', '[data-zone=son] [data-reglage="motif.humain"] [role=slider]', 'motif.humain');
     await regler('reglage', '[data-place="2"] [data-reglage="tranche.volume"] [role=slider]', 'tranche.volume');
@@ -1769,7 +1783,7 @@ describe('chaque geste écrit est vrai', () => {
     await geste('sorte', 'clavier', 'Enter', () => uneDePlus(() => g.touche('Enter')));
 
     await ouvrir(`${EXPERT}`);
-    const force = `[data-zone=grille] [role=radiogroup][aria-label=${s(COMPO_GRILLE.voir)}] [role=radio][tabindex="0"]`;
+    const force = `[data-piece=pied] [role=radiogroup][aria-label=${s(COMPO_GRILLE.voir)}] [role=radio][tabindex="0"]`;
     await venir('parmi', force, 'clavier');
     await geste('parmi', 'clavier', 'arrows', async () => {
       const avant = await lire(`${q(force)}.textContent.trim()`);

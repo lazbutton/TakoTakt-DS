@@ -134,8 +134,8 @@ export class Ecriture {
     };
     if (!this.m.enFuts) return disposer(t, this.rouleau, dedans);
     // Les huit lignes d'un kit ont leur place à elles, tassées ou non.
-    const { pad, pas, ecartDesLignes } = t.futs;
-    const d = disposer({ grille: [pas.largeur, pas.hauteur], pad, ecartPad: t.ecartPad }, false, dedans);
+    const { pad, pas, ecarts, ecartDesLignes } = t.futs;
+    const d = disposer({ grille: [pas.largeur, pas.hauteur], pad, ecartPad: ecarts.pad, ecarts }, false, dedans);
     const cote = Math.min(d.pw, pad[1]);
     return { ...d, ph: pad[1], ecart: ecartDesLignes, rayon: cote >= 30 ? 7 : cote >= 20 ? 5 : 3 };
   });

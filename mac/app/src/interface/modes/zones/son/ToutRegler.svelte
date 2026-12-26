@@ -34,7 +34,7 @@
     duClavier = e instanceof HTMLElement && e.matches('button:focus-visible');
     boite?.showPopover();
     if (duClavier) boite?.querySelector<HTMLElement>('button')?.focus();
-    return () => (detail.ouvert = false);
+    return detail.poser();
   });
   function fermer(): void {
     detail.ouvert = false;

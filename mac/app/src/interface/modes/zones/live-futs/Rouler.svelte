@@ -25,6 +25,8 @@
   const tenue = new Tenue({
     prendre: (haut) => {
       force = Math.round(DOUX + COURSE * (haut ?? 0.65));
+      // Ce qu'on joue à la main est ce qu'on voit et ce qu'on règle, ici comme sur les lignes.
+      if (atelier.piste === BATTERIE) futs.choisir(fut);
       live.rouler(BATTERIE, fut, 1, force);
     },
     glisser: (dx) => {

@@ -16,6 +16,7 @@ import {
   energieDuKit,
   fillDeLaMesure,
   fillTenu,
+  futsDeLaScene,
   jeuDuKit,
   pasDe,
   projetNeuf,
@@ -35,6 +36,8 @@ interface Cas {
   readonly division: number;
   readonly longueur: number;
   readonly longueurs: readonly number[];
+  /** Les fûts que la scène fait jouer, un bit par fût : eux seuls comptent, et s'entendent. */
+  readonly comptent: number;
   readonly futs: readonly (readonly Frappe[])[];
   /** L'empreinte de ce qu'on entend, à −50, −49… +50. */
   readonly energies: readonly number[];
@@ -81,8 +84,15 @@ function auHasard(graine: number): Frappe[][] {
 const cas = (
   nom: string,
   futs: Cas['futs'],
-  { division = 3, longueur = 64, longueurs = [0, 0, 0, 0, 0, 0, 0, 0] }: Partial<Cas> = {},
-): Omit<Cas, 'energies' | 'fills'> => ({ nom, division, longueur, longueurs, futs });
+  { division = 3, longueur = 64, longueurs = [0, 0, 0, 0, 0, 0, 0, 0], comptent = 255 }: Partial<Cas> = {},
+): Omit<Cas, 'energies' | 'fills'> => ({
+  nom,
+  division,
+  longueur,
+  longueurs,
+  comptent,
+  futs,
+});
 const LES_CAS = [
   cas('le rythme des maquettes', MAQUETTES, { longueurs: [0, 0, 16, 0, 0, 0, 12, 16] }),
   cas('le même en triples croches', MAQUETTES, { division: 4, longueurs: [0, 0, 32, 0, 0, 0, 12, 16] }),
@@ -94,6 +104,11 @@ const LES_CAS = [
   }),
   cas('au hasard', auHasard(301), { longueurs: [0, 13, 0, 64, 1, 0, 24, 0] }),
   cas('au hasard, court', auHasard(77), { longueur: 24, longueurs: [48, 0, 0, 5, 0, 0, 0, 9] }),
+  cas('l’Intro des maquettes : charley et perc seuls', MAQUETTES, {
+    longueurs: [0, 0, 16, 0, 0, 0, 12, 16],
+    comptent: 0b0100_0100,
+  }),
+  cas('au hasard, sans kick, ni clap, ni ride', auHasard(12), { comptent: 0b0110_1110 }),
 ];
 
 const reglerA = (id: string, valeur: number, rang = 0, tranche = BATTERIE): Operation =>
@@ -114,15 +129,16 @@ function projetDe(c: Omit<Cas, 'energies' | 'fills'>): Projet {
     }),
   );
 }
+const lesBits = (m: number): readonly boolean[] => Array.from({ length: NOMBRES.futs }, (_, f) => ((m >> f) & 1) === 1);
 /** Ce qu'on entend, en un nombre (FNV-1a) : par fût et par pas, joue, vélocité, coups, hauteur. */
-function empreinte(jeu: JeuDuKit): number {
+function empreinte(jeu: JeuDuKit, comptent = 255): number {
   let h = 0x811c9dc5;
   const octet = (v: number): void => {
     h = Math.imul(h ^ v, 0x01000193) >>> 0;
   };
-  for (const l of jeu.futs)
+  for (const [f, l] of jeu.futs.entries())
     for (const x of l) {
-      const tu = x === null || x.genre === 'retire';
+      const tu = x === null || x.genre === 'retire' || ((comptent >> f) & 1) === 0;
       for (const v of tu ? [0, 0, 0, 0] : [1, x.force, x.coups, x.tune + 64]) octet(v);
     }
   return h;
@@ -131,18 +147,25 @@ const ENERGIES = Array.from({ length: 101 }, (_, i) => i - 50);
 const jeuA = (p: Projet, energie: number, contexte: Contexte = {}): JeuDuKit =>
   jeuDuKit(faire(p, reglerA('motif.energie', energie)), BATTERIE, contexte);
 
+function empreintes(p: Projet, bits: number): Pick<Cas, 'energies' | 'fills'> {
+  const comptent = lesBits(bits);
+  return {
+    energies: ENERGIES.map((e) => empreinte(jeuA(p, e, { comptent }), bits)),
+    fills: [0, 1, 2, 3].map((r) => empreinte(jeuDuKit(p, BATTERIE, { comptent, fill: fillTenu(r) }), bits)),
+  };
+}
+
 if (process.env['REFAIRE'] === '1') {
   const lignes = LES_CAS.map((c) => {
     const p = projetDe(c);
-    const energies = ENERGIES.map((e) => empreinte(jeuA(p, e)));
-    const fills = [0, 1, 2, 3].map((rang) => empreinte(jeuDuKit(p, BATTERIE, { fill: fillTenu(rang) })));
+    const { energies, fills } = empreintes(p, c.comptent);
     const { futs, ...reste } = c;
     const tete = JSON.stringify(reste).slice(0, -1);
     return `    ${tete},\n     "futs": [\n${futs.map((l) => `       ${JSON.stringify(l)}`).join(',\n')}],\n     "energies": ${JSON.stringify(energies)},\n     "fills": ${JSON.stringify(fills)}}`;
   });
   writeFileSync(
     VECTEURS,
-    `{\n  "quoi": "Ce que joue un kit sous Energy et sous Fill (S301). Une frappe : son pas, sa vélocité, ses coups. Les empreintes (FNV-1a, 32 bits) prennent quatre octets par pas, fût après fût, sur soixante-quatre pas : 1, la vélocité, les coups et la hauteur plus 64 ; quatre zéros s'il se tait. L'énergie va de −50 à +50. Se refait par « REFAIRE=1 npx vitest run essais/unitaires/futs-jeu.test.ts ».",\n  "cas": [\n${lignes.join(',\n')}\n  ]\n}\n`,
+    `{\n  "quoi": "Ce que joue un kit sous Energy et sous Fill (S301). Une frappe : son pas, sa vélocité, ses coups. Les empreintes (FNV-1a, 32 bits) prennent quatre octets par pas, fût après fût, sur soixante-quatre pas : 1, la vélocité, les coups et la hauteur plus 64 ; quatre zéros s'il se tait. « comptent » : les fûts que la scène fait jouer, un bit par fût ; les autres se taisent, et leurs frappes ne pèsent sur aucune. L'énergie va de −50 à +50. Se refait par « REFAIRE=1 npx vitest run essais/unitaires/futs-jeu.test.ts ».",\n  "cas": [\n${lignes.join(',\n')}\n  ]\n}\n`,
   );
 }
 const lus = (JSON.parse(readFileSync(VECTEURS, 'utf8')) as { cas: Cas[] }).cas;
@@ -150,8 +173,8 @@ const lus = (JSON.parse(readFileSync(VECTEURS, 'utf8')) as { cas: Cas[] }).cas;
 describe('la loi d’Energy et de Fill', () => {
   it.each(lus.map((c) => [c.nom, c] as const))('les vecteurs : %s', (_, c) => {
     const p = projetDe(c);
-    expect(ENERGIES.map((e) => empreinte(jeuA(p, e)))).toEqual(c.energies);
-    const fills = [0, 1, 2, 3].map((rang) => empreinte(jeuDuKit(p, BATTERIE, { fill: fillTenu(rang) })));
+    const { energies, fills } = empreintes(p, c.comptent);
+    expect(energies).toEqual(c.energies);
     expect(fills).toEqual(c.fills);
   });
 
@@ -183,6 +206,24 @@ describe('la loi d’Energy et de Fill', () => {
     expect(energieDuKit(q, BATTERIE, { scene: 2, main: -0.5 })).toBe(5);
     expect(energieDuKit(q, BATTERIE, { scene: 2, main: 1 })).toBe(50);
     expect(energieDuKit(faire(q, reglerA('motif.energie', -8, 0, autre)), autre, { scene: 2, main: 1 })).toBe(-8);
+  });
+
+  it('l’énergie ne compte que les fûts que la scène fait jouer : une intro de charley et de perc ne se tait pas', () => {
+    const q = faire(p, ...[0, 1, 3, 4, 5, 7].map((f) => reglerA(`scene.fut${f + 1}`, 0, 0, 255)));
+    const comptent = futsDeLaScene(q, 0);
+    expect(comptent).toEqual(lesBits(0b0100_0100));
+    const joues = (c: Contexte): number[] =>
+      jeuA(q, -14, c).futs.map((l) => l.filter((x) => x?.genre === 'ecrit').length);
+    expect([joues({})[2], joues({})[6]]).toEqual([0, 0]);
+    const [, , charley = 0, , , , perc = 0] = joues({ comptent });
+    expect(charley).toBeGreaterThan(10);
+    expect(perc).toBeGreaterThan(5);
+    // « Write it » n'écrit que ce qu'on entend : le kick, que la scène ne joue pas, garde son motif.
+    const avant = faire(q, reglerA('motif.energie', -50));
+    const apres = faire(avant, ecrireLEnergie(avant, BATTERIE, { comptent }) ?? reglerA('morceau.tempo', 1));
+    const motif = (r: Projet, f: number): unknown => r.pistes[BATTERIE]?.futs[f]?.frappes;
+    expect(motif(apres, 0)).toEqual(motif(q, 0));
+    expect(motif(apres, 6)).not.toEqual(motif(q, 6));
   });
 
   it('une boucle plus courte redit ses pas, et le dit', () => {

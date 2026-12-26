@@ -2,11 +2,12 @@
   // L'onde d'un fût en petit, telle que la rend le moteur (etat/ondes.svelte.ts), dans la teinte de ce qui l'entoure
   // (--piste) : sur le pad d'une ligne, en tête d'une tranche. Tant qu'elle n'est pas arrivée, sa ligne seule. Elle prend
   // toute la place de son parent, qui a une taille.
-  import { reglageNomme } from '../../../../gen/registre';
   import type { Reglages } from '../../../../modele';
   import { Toile } from '../../../composants/grille';
   import type { Pinceau } from '../../../composants/dessins';
-  import { ondes, type Onde } from '../../../etat/ondes.svelte';
+  import type { OndeDessinee } from '../../../ecrans/batterie/onde-du-sample';
+  import { ondes } from '../../../etat/ondes.svelte';
+  import { colonnesDe, formeDuSon } from './petite';
 
   interface Props {
     fut: number;
@@ -18,23 +19,21 @@
     /** La largeur en points : autant de colonnes. */
     largeur: number;
     eteinte?: boolean;
+    /** Une onde déjà faite, à la place de celle du moteur (ecrans/batterie/onde-du-sample.ts). */
+    faite?: OndeDessinee | undefined;
   }
-  let { fut, reglages, tranche, place, largeur, eteinte = false }: Props = $props();
+  let { fut, reglages, tranche, place, largeur, eteinte = false, faite }: Props = $props();
 
-  /** Ce qui change le son : le jeu du morceau (couper, la boucle) et la place dans le mixage n'en sont pas. */
-  const SANS_EFFET = ['fut_couleur.volume', 'fut_couleur.pano', 'fut_couleur.echo', 'fut_couleur.reverbe'];
-  const duSon = $derived(
-    JSON.stringify(
-      Object.entries(reglages).filter(
-        ([id]) => reglageNomme(id) !== undefined && !id.startsWith('fut_jeu.') && !SANS_EFFET.includes(id),
-      ),
-    ),
+  /** Écrit : une note ou un fader qui bouge ne la redemande pas. */
+  const duSon = $derived(JSON.stringify(formeDuSon(reglages)));
+  const siens = $derived(JSON.parse(duSon) as Reglages);
+  // Deux kits se partagent l'écran : la place dit aussi la piste, sinon l'onde de l'autre s'y montrerait en attendant.
+  const onde = $derived(
+    faite ?? ondes.de(fut, siens, { colonnes: colonnesDe(largeur), place: `${place} ${tranche}`, tranche }),
   );
-  const siens = $derived(Object.fromEntries(JSON.parse(duSon) as [string, number][]) as Reglages);
-  const onde = $derived(ondes.de(fut, siens, { colonnes: Math.max(Math.round(largeur), 8), place, tranche }));
   const donnees = $derived({ onde, eteinte });
 
-  function dessin(p: Pinceau, d: { onde: Onde | null; eteinte: boolean }): void {
+  function dessin(p: Pinceau, d: { onde: OndeDessinee | null; eteinte: boolean }): void {
     const { ctx, l, h } = p;
     const [y, demi] = [h / 2, h / 2 - 1];
     ctx.fillStyle = ctx.strokeStyle = d.eteinte ? p.teintes.eteint : p.teintes.piste;
