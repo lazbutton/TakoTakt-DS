@@ -25,7 +25,7 @@
   const dessous = $derived(
     son.sorte === 'kit'
       ? T.duKit(son.de)
-      : { modele: T.duModele, mele: T.mele, mien: T.mien, sample: S.dessous }[son.sorte],
+      : { modele: T.duModele, mele: T.mele, mien: T.mien, sample: T.sample }[son.sorte],
   );
   /** Son sample, s'il en joue un : son onde prend la place de la carte. */
   const sample = $derived(joueUnSample(panneau.fut.reglages) ? panneau.fut.echantillon : undefined);

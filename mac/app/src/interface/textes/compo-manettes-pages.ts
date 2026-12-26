@@ -155,7 +155,7 @@ export const COMPO_MANETTES = {
         kits: ['Pick', 'A row is a kit, a column a drum.'],
       },
       dans: ['Into the kit, and out', 'DRUM again, on the steps: it blinks while you are in.'],
-      futs: ['Mute, solo a drum', 'In the kit. A bottom button is a drum.'],
+      futs: ['Mute a drum', 'In the kit. Same with SOLO.'],
       faders: ['The eight drums, then the kit', 'In the kit. A fader picks up as it passes.'],
       note: ['Its note', 'Only this hit. Its velocity stays.'],
       verrou: ['Only this hit', 'The eight knobs of its drum.'],

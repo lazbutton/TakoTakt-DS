@@ -141,6 +141,12 @@ export class Ondes {
     return place?.derniere ?? null;
   }
 
+  /** Une onde est en route : ce qui n'est pas pressé attend son tour (futs/kits/preparer.ts). */
+  get occupees(): boolean {
+    for (const e of this.entrees.values()) if (e.partie && e.onde === null) return true;
+    return false;
+  }
+
   private placeDe(nom: string): Place {
     let p = this.places.get(nom);
     if (p === undefined) {

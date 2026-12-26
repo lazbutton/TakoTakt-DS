@@ -241,9 +241,12 @@ describe('le niveau, étouffer, pousser, coller', () => {
     p = faire(p, { op: 'poser_effet', tranche: basse, emplacement: 0, effet: sien });
     const avant = ecrireProjet(p);
     let q = faire(p, pousserLaBasse(p, BATTERIE, 60));
-    expect([pousseeDeLaBasse(q), q.pistes[basse]?.effets[0], q.pistes[basse]?.effets[1]?.sorte]).toEqual([60, sien, 'pompe']); // prettier-ignore
+    expect([pousseeDeLaBasse(q, BATTERIE), q.pistes[basse]?.effets[0], q.pistes[basse]?.effets[1]?.sorte]).toEqual([60, sien, 'pompe']); // prettier-ignore
     q = faire(q, pousserLaBasse(q, BATTERIE, 30));
-    expect(pousseeDeLaBasse(q)).toBe(30);
+    expect(pousseeDeLaBasse(q, BATTERIE)).toBe(30);
+    // Un second kit a sa pompe à lui.
+    const deux = faire(q, pousserLaBasse(q, 8, 45));
+    expect([pousseeDeLaBasse(deux, BATTERIE), pousseeDeLaBasse(deux, 8)]).toEqual([30, 45]);
     q = faire(q, coller(q, BATTERIE, 25));
     expect(colleDuKit(q, BATTERIE)).toBe(25);
     q = faire(q, coller(q, BATTERIE, 0));

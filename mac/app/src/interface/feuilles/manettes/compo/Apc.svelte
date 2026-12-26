@@ -20,7 +20,9 @@
   const T = COMPO_MANETTES.apc;
   const K = COMPO_MANETTES.touches;
   const A = mesuresApc(42);
-  const petit = mesuresApc(15);
+  const PETIT = mesuresApc(15);
+  /** Trois vues pour un kit : plus petites, leur nom dessous ; les gestes de droite disent le reste. */
+  const MOINDRE = mesuresApc(11);
   const z = A.zones;
 
   const image = $derived(manettes.compo.image);
@@ -78,12 +80,7 @@
           geste(T.seule, imprime(DROITE.seule), UNE_PISTE),
           geste(T.garde, SHIFT, imprime(DROITE.couper)),
           geste(T.vider, imprime(DROITE.effacer), UNE_PISTE),
-          ...(kit
-            ? [
-                geste(T.kit.dans, imprime(DROITE.pas)),
-                geste(T.kit.futs, [imprime(DROITE.couper), imprime(DROITE.seule)], UN_FUT),
-              ]
-            : []),
+          ...(kit ? [geste(T.kit.dans, imprime(DROITE.pas)), geste(T.kit.futs, imprime(DROITE.couper), UN_FUT)] : []),
         ],
   );
   const ecrire = $derived(
@@ -190,16 +187,16 @@
 
       <div class="vues">
         <Cap>{V.titre}</Cap>
-        <div class="deux">
+        <div class={['deux', { trois: kit }]}>
           {#each vues as v (v.quoi)}
             <div class="vue" data-vue={v.quoi}>
-              <DessinApc mesures={petit} voyants={v.voyants} {faders} etiquette={v.dit[0]} />
+              <DessinApc mesures={kit ? MOINDRE : PETIT} voyants={v.voyants} {faders} etiquette={v.dit[0]} />
               <span class="texte">
                 <span class="nom">
                   <strong>{v.dit[0]}</strong>
                   <span class="puce">{v.avec ? `${K.shift} + ` : ''}{IMPRIME.droite[v.bouton]}</span>
                 </span>
-                <span class="phrase">{v.dit[1]}</span>
+                {#if !kit}<span class="phrase">{v.dit[1]}</span>{/if}
               </span>
             </div>
           {/each}
@@ -382,5 +379,20 @@
     min-width: 0;
     flex-direction: column;
     gap: 22px;
+  }
+  .trois {
+    justify-content: space-between;
+  }
+  .trois .vue {
+    flex: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .trois .texte {
+    width: auto;
+  }
+  .trois .puce {
+    white-space: nowrap;
   }
 </style>

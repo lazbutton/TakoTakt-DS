@@ -128,3 +128,14 @@ ESSAI(ondes_un_glisse_ne_laisse_rien_derriere_lui) {
     std::printf("    un glissé de 60 valeurs d'un coup : %zu ondes de sa clé calculées\n",
                 static_cast<std::size_t>(std::count_if(dites.begin(), dites.end(), [](const msg::FutOnde& x) { return x.cle == 7; })));
 }
+
+ESSAI(ondes_les_huit_molettes_s_y_voient) {
+    batterie::Valeurs v = batterie::modele(0, 4);
+    const msg::FutOnde avant = batterie::onde_du_fut(demande(0, v));
+    v.push_back({reg::id::fut_huit_declin, 0.5});
+    v.push_back({reg::id::fut_huit_accord, 12});
+    const msg::FutOnde apres = batterie::onde_du_fut(demande(0, v));
+    VERIFIER(apres.duree < 0.75f * avant.duree);
+    VERIFIER_PROCHE(apres.hauteur / avant.hauteur, 2, 1e-3);
+    VERIFIER(apres.colonnes.octets != avant.colonnes.octets);
+}

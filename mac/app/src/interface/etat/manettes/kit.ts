@@ -18,6 +18,7 @@ import { kitDe, passerEnCouches, telQuel, valeurMontree } from '../../ecrans/bat
 import { versCela } from '../../ecrans/pas/motifs';
 import type { GrilleDeCompo } from '../../modes/zones/grille/grille';
 import { FUTS } from '../../textes/futs';
+import { FUTS_PANNEAU } from '../../textes/futs-panneau';
 import { atelier } from '../atelier.svelte';
 import { futs } from '../futs.svelte';
 import { NB_KITS, sonMontre } from './sons-des-futs';
@@ -107,5 +108,7 @@ export const viderLeFut = (g: GrilleDeCompo, f: number): Operation | null =>
  * couches, dans la même annulation. */
 export function avecSesCouches(tranche: number, f: number, o: Operation): Operation {
   const r = kitDe(atelier.projet, tranche).futs[f]?.reglages ?? {};
-  return telQuel(r) ? { op: 'ensemble', nom: 'couches', operations: [passerEnCouches(tranche, f, r), o] } : o;
+  if (!telQuel(r)) return o;
+  atelier.annoncer(FUTS_PANNEAU.enCouches);
+  return { op: 'ensemble', nom: 'couches', operations: [passerEnCouches(tranche, f, r), o] };
 }

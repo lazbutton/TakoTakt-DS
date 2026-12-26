@@ -4,8 +4,6 @@ const suite = (noms: readonly string[]): string =>
   noms.length < 2 ? noms.join('') : `${noms.slice(0, -1).join(', ')} and ${noms.at(-1) ?? ''}`;
 
 export const FUTS_SAMPLE = {
-  /** Sous le nom du son. */
-  dessous: 'your sample',
   /** Sur la ligne, tant que le fichier est au-dessus. */
   joue: (futs: readonly string[]): string =>
     futs.length === 1 ? `${futs[0] ?? ''} plays this sound` : `${suite(futs)} play these sounds`,

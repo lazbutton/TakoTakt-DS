@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COMPOSER } from '../../src/interface/textes/composer';
+import { FUTS_PANNEAU } from '../../src/interface/textes/futs-panneau';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { AIDE, SIMPLE_SON } from '../../src/interface/textes/simple-son';
 import { HUIT_D_UN_INSTRUMENT, HUIT_D_UN_KIT, lesPistes, lireIndex, suitLesHuit, type Projet } from '../../src/modele';
@@ -30,8 +31,11 @@ const nomme = (nom: string): string => dans(`[aria-label=${s(nom)}]`);
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
 const existe = (selecteur: string): string => `${q(selecteur)} !== null`;
 const NOM = dans('.identite .nom');
-const NOM_DU_SON = `${q(NOM)}?.textContent`;
-const LES_NOMS = `[...document.querySelectorAll('${dans('.macros .nom')}')].map((e) => e.textContent)`;
+/** Au panneau d'un kit, le nom du kit est à son onglet. */
+const DU_KIT = 'section[data-zone="fut"]';
+const NOM_DU_SON = `${q(`${NOM}, ${DU_KIT} button.dit .nom`)}?.textContent`;
+/** Les macros d'un kit sont à l'onglet « Kit » de son panneau. */
+const LES_NOMS = `[...document.querySelectorAll('section:is([data-zone="son"], [data-zone="fut"]) .macros .nom')].map((e) => e.textContent)`;
 const AIDE_DE = (cle: keyof typeof AIDE): string => dans(`[data-aide=${s(cle)}]`);
 const VARY = AIDE_DE('son-vary');
 const KEEP = AIDE_DE('son-keep');
@@ -196,6 +200,8 @@ describe('dans la galerie, devant un faux moteur', () => {
       [BATTERIE, true, HUIT_D_UN_KIT],
     ] as const) {
       await ouvrir(piste);
+      await lire(`void (window.compo.futs.onglet = 'kit')`);
+      await image();
       // Un son fabriqué qui ne suit pas la règle : une de ses macros à son nom à lui.
       await lire(`void window.compo.atelier.faire({ op: 'nommer',
         cible: { quoi: 'macro', tranche: ${piste}, rang: 0 }, nom: 'Brillance' })`);
@@ -249,7 +255,8 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   it.each(TAILLES)('%i × %i : tout tient sans défiler, pas tenu et trois verrous compris', async (l, h) => {
     for (const expert of [false, true]) {
-      for (const piste of [MELODIE, BATTERIE]) {
+      // Le panneau d'un kit a son essai, aux mêmes largeurs (futs-panneau).
+      for (const piste of [MELODIE]) {
         await ouvrir(piste, [l, h], expert);
         const ici = `piste ${piste}, ${l} × ${h}, Expert ${expert}`;
         expect(await lire(COUPES), ici).toEqual([]);
@@ -369,20 +376,23 @@ describe('avec le vrai moteur', () => {
     expect(famille.length).toBeGreaterThan(3);
     const c = await ouvrirCompo('simple-son-famille');
     await choisirPiste(c, BATTERIE);
+    await c.cliquer(`${DU_KIT} .tete [role=radio]:nth-child(2)`);
+    await c.attendre('l’onglet du kit', existe(`${DU_KIT} button.dit`));
+    const [SUIVANT_DU_KIT, PRECEDENT_DU_KIT] = [FUTS_PANNEAU.kitSuivant, FUTS_PANNEAU.kitPrecedent].map((nom) => `${DU_KIT} [aria-label=${s(nom)}]`) as [string, string]; // prettier-ignore
     const depart = await nomDuSon(c);
     const tour = async (n: number): Promise<string[]> => {
       const vus = [];
-      for (let i = 0; i < n; i++) vus.push(await presser(c, SUIVANT));
+      for (let i = 0; i < n; i++) vus.push(await presser(c, SUIVANT_DU_KIT));
       return vus;
     };
     const vus = await tour(famille.length);
     expect(vus.at(-1), 'on revient au départ').toBe(depart);
     expect([...vus].sort()).toEqual([...famille].sort());
     // ‹ prend le tour à rebours.
-    expect(await presser(c, PRECEDENT)).toBe(vus.at(-2));
-    await presser(c, SUIVANT);
+    expect(await presser(c, PRECEDENT_DU_KIT)).toBe(vus.at(-2));
+    await presser(c, SUIVANT_DU_KIT);
     // « Keep » : le son de la piste, dans « Mes sons », qui est de la famille comme les autres.
-    await c.cliquer(KEEP);
+    await c.cliquer(`${DU_KIT} [data-aide="son-keep"]`);
     const miens = await c.attendre<string[]>('le son gardé', `((l) => l.length === 1 && l)(${NOMS_DES_MIENS})`);
     const tourAvecLui = await tour(famille.length + 1);
     expect(tourAvecLui.at(-1)).toBe(depart);

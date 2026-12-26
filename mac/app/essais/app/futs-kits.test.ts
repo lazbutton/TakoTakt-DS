@@ -23,6 +23,9 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   const futDe = (p: Projet, i: number): unknown => p.pistes[BATTERIE]?.futs[i]?.reglages;
   const allumees = `[...document.querySelectorAll('${PIECE} .case[aria-pressed=true]')].map((b) => b.dataset.case)`;
 
+  // Préparées d'avance : les ondes sont toutes là quand les kits s'ouvrent, dessinées avec eux.
+  await f.attendre('les ondes d’avance', `window.recus.filter((m) => m.type === 'fut_onde').length >= 64`, 20_000);
+  const demandees = await page<number>(`window.recus.filter((m) => m.type === 'fut_onde').length`);
   await f.cliquer('[data-piece="tete"] [data-aide="futs-nom-du-kit"]');
   await f.attendre('les kits', `document.querySelectorAll('${PIECE} .case').length === 64`);
   const depart = await tout();
@@ -39,8 +42,7 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   // Au clavier : d'une case à l'autre, et Entrée prend (celle du navigateur, sur un bouton).
   await f.touche('ArrowDown', {}, un(2, TOM));
   await f.attendre('la case du dessous', `document.activeElement?.dataset.case === '3 ${TOM}'`);
-  // Les ondes arrivent après la grille : toutes, une par case au moins.
-  await f.attendre('les ondes', `window.recus.filter((m) => m.type === 'fut_onde').length >= 64`);
+  expect(await page(`window.recus.filter((m) => m.type === 'fut_onde').length`)).toBeLessThan(demandees + 16);
   await f.photo('kits-1440');
 
   // Deux épingles tiennent quand on passe les huit kits ; huit annulations rendent le départ.

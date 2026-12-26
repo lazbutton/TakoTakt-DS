@@ -53,14 +53,20 @@ Valeurs avec(std::initializer_list<batterie::Valeur> plus) {
 
 ESSAI(futs_sample_ressort_comme_il_est_entre) {
     // À sa hauteur, à la fréquence de la carte : le fichier, à 3,1 dB près (le niveau d'un corps à fond). Des deux côtés.
-    const std::vector<Signal> cotes = {frappe_de(180, 0.6), frappe_de(260, 0.6, 48000, 0.2)};
+    // Son attaque monte en 5 ms : ce qu'un départ à vif a au-dessus de 20 kHz, les filtres du chemin l'ôtent, à raison.
+    std::vector<Signal> cotes = {frappe_de(180, 0.6), frappe_de(260, 0.6, 48000, 0.2)};
+    for (Signal& c : cotes)
+        for (std::size_t i = 0; i < 240; i++) c[i] *= 0.5 - 0.5 * std::cos(std::numbers::pi * static_cast<double>(i) / 240);
     const auto e = sample(cotes);
     const batterie::SonSeul s = batterie::rendre_seul(3, ALLUME, 0.7, 1, 48000, e.get());
     for (int c = 0; c < 2; c++) {
         Signal veut(s.g.size(), 0.0);
         for (std::size_t i = 0; i < cotes[static_cast<std::size_t>(c)].size(); i++)
             veut[i] = batterie::PLEIN * static_cast<double>(std::lround(cotes[static_cast<std::size_t>(c)][i] * 32767)) / 32768;
-        const double reste = nul_db(veut, c == 0 ? s.g : s.d);
+        // Sous 18 kHz : au-dessus, les filtres du chemin ôtent aussi un peu du bruit des 16 bits.
+        Signal ecart(c == 0 ? s.g : s.d);
+        for (std::size_t i = 0; i < ecart.size(); i++) ecart[i] -= veut[i];
+        const double reste = spectre(ecart, 48000).pic(20, 18000) - spectre(veut, 48000).pic(20, 18000);
         std::printf("    côté %d : %.1f dB\n", c, reste);
         VERIFIER(reste < -110);
     }
@@ -186,7 +192,7 @@ BANC(futs_sample_cout) {
     // Huit samples stéréo de quatre secondes, contre huit fûts en couches ; à leur hauteur, puis montés de cinq demi-tons.
     auto cout = [](bool samples, double dt) {
         Etabli e;
-        const auto s = sample({frappe_de(90, 4), frappe_de(130, 4)}, 44100);
+        const auto s = sample({frappe_de(90, 4, 44100), frappe_de(130, 4, 44100)}, 44100);
         for (int f = 0; f < FUTS; f++) {
             if (samples) {
                 e.regler(atelier::PISTE_BATTERIE, "fut_echantillon.actif", 1, f);
@@ -195,12 +201,15 @@ BANC(futs_sample_cout) {
             } else poser(e, f, batterie::modele(f, 4));
         }
         e.rendre(0.1);
-        return calcul_s([&] {
+        double crete = SILENCE_DB;
+        const double s_ = calcul_s([&] {
             for (int k = 0; k < 8; k++) {
                 for (int f = 0; f < FUTS; f++) e.frapper(f, 100);
-                e.rendre(0.25);
+                crete = std::max(crete, niveaux(e.rendre(0.25).g).crete_db);
             }
         });
+        VERIFIER(crete > -30);
+        return s_;
     };
     dire_cout("huit fûts en couches", cout(false, 0), 2);
     dire_cout("huit samples stéréo, à leur hauteur", cout(true, 0), 2);
