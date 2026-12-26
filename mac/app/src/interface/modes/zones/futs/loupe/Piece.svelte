@@ -5,8 +5,8 @@
   import { choixParTouche } from '../../../../composants/gestes';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { futs, VOIES_DES_FUTS } from '../../../../etat/futs.svelte';
-  import { modeleDe } from '../../../../ecrans/batterie/fut';
-  import { NOMS_MODELES, reglage } from '../../../../../gen/registre';
+  import { reglage } from '../../../../../gen/registre';
+  import { sonDuFut } from '../../../../../modele';
   import { FUTS } from '../../../../textes/futs';
   import { FUTS_LOUPE as T } from '../../../../textes/futs-loupe';
   import { dessinerLaLoupe, type DonneesDeLoupe } from './dessin';
@@ -17,7 +17,7 @@
   const h = $derived(t.pieces.loupe.hauteur);
   const grande = $derived(h > 128);
   const fut = $derived(loupe.fut);
-  const nomDuSon = $derived(NOMS_MODELES[FUTS.nom(fut)]?.[modeleDe(loupe.de)] ?? '');
+  const nomDuSon = $derived(sonDuFut(atelier.projet, atelier.piste, fut).nom);
   const donnees = $derived.by((): DonneesDeLoupe => ({
     xs: loupe.disposition.xs,
     pw: loupe.disposition.pw,
@@ -28,7 +28,7 @@
     voie: futs.voie,
     ou: loupe.ou,
     muet: loupe.muet,
-    barres: loupe.colonnes.map((x) => (x.joue ? loupe.yDe(x.pas) : null)),
+    barres: loupe.colonnes.map((x) => (x.ecrite ? loupe.yDe(x.pas) : null)),
   }));
   const declin = reglage('fut_huit.declin');
 
@@ -197,7 +197,7 @@
     justify-content: center;
   }
   .grande {
-    padding: 8px;
+    padding: 7px 8px;
     justify-content: space-between;
   }
   p {
@@ -243,7 +243,7 @@
     background: none;
   }
   .grande .voies button {
-    height: 21px;
+    height: 20px;
   }
   .large .voies button {
     font-size: 13px;

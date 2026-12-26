@@ -59,7 +59,7 @@ function onde(p: Pinceau, a: CoupVu, milieu: number, demi: number, c: string): v
   ctx.lineWidth = 1;
   ctx.lineJoin = 'round';
   const chance = LOIS.chance.lire(a.pas, { fut: 0, de: {} }) / 100;
-  ctx.globalAlpha = chance < 1 ? 0.4 + 0.5 * chance : 1;
+  ctx.globalAlpha = a.genre === 'ajoute' ? 0.55 : chance < 1 ? 0.4 + 0.5 * chance : 1;
   ctx.fill();
   ctx.stroke();
   ctx.restore();
@@ -71,10 +71,22 @@ export function dessinerLaLoupe(p: Pinceau, d: DonneesDeLoupe): void {
   const c = d.muet ? meler(t.eteint, t.piste, 0.3) : t.piste;
   const clair = meler(t.ecran, t.releve, 0.55);
   for (const x of d.colonnes) {
-    const fond = x.joue ? meler(t.ecran, c, x.redit ? 0.09 : 0.17) : x.c % d.parTemps === 0 ? clair : t.ecran;
-    rect(p, d.xs[x.c] ?? 0, 0, d.pw, h, fond, Math.min(7, d.pw / 3));
+    const joue = x.genre !== 'vide' && x.genre !== 'retire';
+    const teinte = x.genre === 'fill' ? t.citron : c;
+    const fond = joue ? meler(t.ecran, teinte, x.redit ? 0.09 : 0.17) : x.c % d.parTemps === 0 ? clair : t.ecran;
+    const g = d.xs[x.c] ?? 0;
+    rect(p, g, 0, d.pw, h, fond, Math.min(7, d.pw / 3));
+    if (x.genre !== 'retire') continue;
+    // L'énergie la tait : sa place reste, en pointillé.
+    ctx.strokeStyle = meler(t.ecran, c, 0.4);
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.roundRect(g + 1, 1, d.pw - 2, h - 2, 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
-  for (const a of d.coups) onde(p, a, milieu, demi, c);
+  for (const a of d.coups) onde(p, a, milieu, demi, a.genre === 'fill' ? t.citron : c);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';

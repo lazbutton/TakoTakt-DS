@@ -16,8 +16,10 @@ import { lieux, MESURES, PAS_PAR_MESURE } from '../../../../etat/lieux.svelte';
 import { modes } from '../../../../etat/modes.svelte';
 import { ondes, type Onde } from '../../../../etat/ondes.svelte';
 import { FUTS_LOUPE } from '../../../../textes/futs-loupe';
+import { jeuMontre } from '../jeu.svelte';
+import type { Genre } from '../lignes/cases';
 import { ecriture } from '../../grille/ecriture.svelte';
-import { disposer, sousLaMain } from '../../grille/geometrie';
+import { sousLaMain } from '../../grille/geometrie';
 import { retirerCeux } from '../../grille/gestes';
 import { poser } from '../../grille/lois/gestes';
 import { ideeDuFut } from '../../grille/lois/idees';
@@ -52,12 +54,16 @@ export interface Colonne {
   readonly c: number;
   readonly k: number;
   readonly pas: Pas;
-  readonly joue: boolean;
+  /** Ce qu'on en entend : écrite, ajoutée par l'énergie, tue par elle, jouée par le fill. */
+  readonly genre: Genre;
+  /** Elle est écrite : elle se règle. */
+  readonly ecrite: boolean;
   /** Une redite de la boucle du fût : la régler règle le pas qu'elle redit. */
   readonly redit: boolean;
   readonly tenu: boolean;
 }
 export interface CoupVu extends Coup {
+  readonly genre: Genre;
   readonly x: number;
   /** Où une autre frappe, ou un fût du même groupe, le reprend. */
   readonly fin: number;
@@ -82,18 +88,25 @@ interface Prise {
   readonly rien: Set<number>;
 }
 
+/** Sous cette part de sa crête (sur 127), une onde n'est plus qu'un trait. */
+const TRAIT = 3;
 /** Où l'onde s'éteint à l'œil, de 0 à 1 de ce que couvrent ses colonnes. */
 const bouts = new WeakMap<Int8Array, number>();
 function boutDe(o: Onde): number {
   let b = bouts.get(o.points);
   if (b === undefined) {
     let i = o.points.length - 1;
-    while (i > 0 && o.points[i] === 0) i--;
+    while (i > 0 && Math.abs(o.points[i] ?? 0) < TRAIT) i--;
     b = (Math.floor(i / 2) + 1) / Math.max(o.colonnes, 1);
     bouts.set(o.points, b);
   }
   return b;
 }
+
+const frappeNeuve = (force: number, coups: number): Pas => ({
+  reglages: { 'frappe.actif': 1, 'frappe.velocite': Math.round(force), 'frappe.roulement': coups },
+  verrous: {},
+});
 
 export class Loupe {
   private readonly idees = new Garde<number>('futs.idee', 0, (v): v is number => Number.isInteger(v) && Number(v) >= 0);
@@ -107,22 +120,11 @@ export class Loupe {
   readonly ou = $derived.by((): Ou => ({ fut: this.fut, de: this.de }));
   readonly muet = $derived.by(() => ecriture.eteintes[this.fut] === true);
 
-  // Une par une : ce qui ne change pas ne refait rien.
-  private readonly colonnesParMesure = $derived.by(() => this.grille.colonnes);
-  private readonly parTemps = $derived.by(() => this.grille.parTemps);
-  /** Le premier pas montré : celui des lignes d'au-dessus. */
-  readonly debut = $derived.by(() => {
-    const { mesures } = this.taille;
-    return Math.floor(lieux.mesure / mesures) * mesures * this.colonnesParMesure;
-  });
-  readonly disposition = $derived.by(() =>
-    disposer({ grille: [this.taille.pas.largeur, this.taille.pas.hauteur], pad: this.taille.pad, ecartPad: 5 }, false, {
-      mesures: this.taille.mesures,
-      colonnes: this.colonnesParMesure,
-      parTemps: this.parTemps,
-      rangees: NOMBRES.futs,
-    }),
-  );
+  /** Le premier pas montré, et où tombe chacun : ceux des lignes d'au-dessus. */
+  readonly debut = $derived.by(() => ecriture.debut);
+  readonly disposition = $derived.by(() => ecriture.disposition);
+  /** Ce qu'Energy et un fill changent à ce qui est écrit ; null : rien. */
+  private readonly jeu = $derived.by(() => jeuMontre.du(this.fut));
   readonly hauteurs = $derived.by(() => hauteursDe(this.taille.pieces.loupe.hauteur));
   private readonly temps = $derived.by(() => tempsDe(this.grille));
   readonly parPas = $derived.by(() => msParPas(this.temps));
@@ -141,27 +143,40 @@ export class Loupe {
   }
 
   readonly colonnes = $derived.by((): readonly Colonne[] => {
-    const { grille: g, fut, debut } = this;
+    const { grille: g, fut, debut, jeu } = this;
     if (g.genre !== 'batterie') return [];
     const { choisis } = ecriture;
     return this.disposition.xs.map((_, c) => {
       const k = debut + c;
       const pas = g.pasA(k, fut);
-      const joue = g.actif(pas);
-      return { c, k, pas, joue, redit: g.redit(k, fut), tenu: joue && choisis.includes(g.rang(k, fut)) };
+      const ecrite = g.actif(pas);
+      const genre: Genre = jeu === null ? (ecrite ? 'ecrit' : 'vide') : (jeu(k)?.genre ?? 'vide');
+      return {
+        ...{ c, k, pas, ecrite, genre },
+        redit: g.redit(k, fut),
+        tenu: ecrite && choisis.includes(g.rang(k, fut)),
+      };
     });
   });
 
   /** Chaque coup, à sa place, avec l'onde que le moteur en rend. */
   readonly coups = $derived.by((): readonly CoupVu[] => {
-    const { grille: g, fut, debut, temps, de, disposition: d, pasPx, parPas } = this;
+    const { grille: g, fut, debut, temps, de, disposition: d, pasPx, parPas, jeu } = this;
     if (g.genre !== 'batterie') return [];
-    const coups: Coup[] = [];
+    const coups: (Coup & { genre: Genre })[] = [];
     const taisent: number[] = [];
     const ceux = etouffeurs(this.piste, fut).filter((f) => ecriture.eteintes[f] !== true);
     for (let k = Math.max(debut - AVANT, 0); k < debut + d.xs.length; k++) {
       const p = g.pasA(k, fut);
-      if (g.actif(p)) coups.push(...coupsDuPas(temps, k, p));
+      const j = jeu?.(k);
+      // Ce qu'ajoutent l'énergie et un fill ne porte rien de ce qui est écrit là.
+      const joue =
+        jeu === null || j?.genre === 'ecrit'
+          ? p
+          : j === null || j === undefined || j.genre === 'retire'
+            ? PAS_VIDE
+            : frappeNeuve(j.force, j.coups);
+      if (g.actif(joue)) coups.push(...coupsDuPas(temps, k, joue).map((a) => ({ ...a, genre: j?.genre ?? 'ecrit' })));
       for (const f of ceux) {
         const q = g.pasA(k, f);
         const premier = g.actif(q) ? coupsDuPas(temps, k, q)[0] : undefined;
@@ -193,7 +208,12 @@ export class Loupe {
   readonly queue = $derived.by(() => {
     const cible = `${DECLIN}${this.fut === 0 ? '' : `@${this.fut}`}`;
     const i = this.coups.findIndex(
-      (a) => a.k >= this.debut && a.onde !== null && !(cible in a.pas.verrous) && LOIS.coups.lire(a.pas, this.ou) === 1,
+      (a) =>
+        a.k >= this.debut &&
+        a.genre === 'ecrit' &&
+        a.onde !== null &&
+        !(cible in a.pas.verrous) &&
+        LOIS.coups.lire(a.pas, this.ou) === 1,
     );
     const a = this.coups[i];
     if (a === undefined || a.onde === null) return null;
@@ -209,7 +229,7 @@ export class Loupe {
     const p = atelier.ecoute === null ? atelier.magasin.position : null;
     if (p?.lecture !== 1) return null;
     const pas = Math.max(p.pas_morceau, 0) % (MESURES * PAS_PAR_MESURE);
-    const k = (pas * this.colonnesParMesure) / PAS_PAR_MESURE;
+    const k = (pas * this.grille.colonnes) / PAS_PAR_MESURE;
     return k >= this.debut && k < this.debut + this.disposition.xs.length ? this.xDe(k) : null;
   });
 
