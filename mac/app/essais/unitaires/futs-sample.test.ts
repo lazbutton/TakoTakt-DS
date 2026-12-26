@@ -10,11 +10,13 @@ import {
   chargerSon,
   compiler,
   compilerOperation,
+  deBase64,
   ecrireFichierSon,
   ecrireProjet,
   ErreurProjet,
   ETATS_MAX,
   fichierDe,
+  futAGarder,
   joueTelQuel,
   lireFichierSon,
   lireProjet,
@@ -145,5 +147,38 @@ describe('le sample d’un fût', () => {
     for (const e of [{ octets: '???' }, { octets: '' }, { octets: 'AAAA' }, { canaux: 3 }, { frequence: 100 }, trop])
       expect(() => lireProjet(abimer(e)), JSON.stringify(e).slice(0, 40)).toThrow(ErreurProjet);
     expect(() => lireProjet(abimer({}))).not.toThrow();
+  });
+});
+
+describe('« Keep » garde ce qu’on entend', () => {
+  const tete = (e: Echantillon | undefined, n: number): number[] => {
+    const o = deBase64(e?.octets ?? '');
+    return [...new Int16Array(o.buffer, o.byteOffset, o.length >> 1)].slice(0, n);
+  };
+  const r = { 'fut.couches': 1, 'fut_echantillon.actif': 1 };
+
+  it('un fût sans sample, ou aux molettes au repos, ne change pas', () => {
+    expect(futAGarder({ 'fut.modele': 5 })).toEqual({ reglages: { 'fut.modele': 5 } });
+    expect(futAGarder(r, CLAC).echantillon).toBe(CLAC);
+  });
+
+  it('Tune entre dans sa fréquence, Decay dans ses octets, depuis la trame où il part', () => {
+    const haut = futAGarder({ ...r, 'fut_huit.accord': 12 }, CLAC);
+    expect(haut.echantillon).toEqual({ ...CLAC, frequence: 96_000 });
+    expect(Object.keys(haut.reglages).some((id) => id.startsWith('fut_huit.'))).toBe(false);
+    // 480 trames, de 25 à 100 % : 60 dB par (0,5^−1,4 − 1) sur 360 trames.
+    const court = futAGarder({ ...r, 'fut_huit.declin': 0.5, 'fut_echantillon.debut': 25 }, CLAC);
+    const [avant, apres] = [tete(CLAC, 480), tete(court.echantillon, 480)];
+    const gain = (i: number): number => Math.exp((-6.907755278982137 * (0.5 ** -1.4 - 1) * Math.max(i - 120, 0)) / 360);
+    apres.forEach((x, i) => expect(Math.abs(x - (avant[i] ?? 0) * gain(i))).toBeLessThanOrEqual(0.5001));
+  });
+
+  it('descendu au-delà de quatre secondes, il est coupé là, et ses bords suivent', () => {
+    const { reglages, echantillon } = futAGarder(
+      { ...r, 'fut_huit.accord': -12, 'fut_echantillon.fin': 40 },
+      sample('long', 4),
+    );
+    expect([echantillon?.frequence, tete(echantillon, Infinity).length]).toEqual([24_000, 96_000]);
+    expect(reglages['fut_echantillon.fin']).toBeCloseTo(80, 9);
   });
 });

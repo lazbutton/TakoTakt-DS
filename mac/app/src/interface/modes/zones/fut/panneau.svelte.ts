@@ -11,9 +11,9 @@ import {
   ecartSurLaCarte,
   joueTelQuel,
   joueUnSample,
-  menerLesHuit,
   placeDuFut,
   prendreUnFut,
+  futAGarder,
   sansLesHuit,
   sonALaPlace,
   sonDuFut,
@@ -225,7 +225,7 @@ export class Panneau {
   /** « Keep » : ce qu'on entend, ses molettes comprises, à sa place sur la carte. */
   garder(): void {
     const { x, y } = this.placeLibre();
-    const reglages = sansLesHuit(menerLesHuit(this.fut.reglages));
+    const son = futAGarder(this.fut.reglages, this.fut.echantillon);
     const energie = this.energieDe(this.fut.reglages) || (this.parts[0]?.son.energie ?? 0);
     try {
       const g = garderUnFut(this.rangement, {
@@ -233,9 +233,8 @@ export class Panneau {
         fut: futs.choisi,
         x,
         y,
-        reglages,
         energie,
-        echantillon: this.fut.echantillon,
+        ...son,
       });
       this.relire();
       atelier.annoncer(T.garde(g.nom));

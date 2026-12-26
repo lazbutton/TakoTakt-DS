@@ -251,6 +251,10 @@ Les deux rendent un son au niveau du sien (ou entre ceux des coins). Ce niveau e
 
 Une seule règle : `compiler` et `compilerEcart` disent ce qui sépare deux projets. Un projet entier part de `PROJET_NU`, ce qu'est le moteur après `projet_debut` ; une opération part du projet d'avant. Une tranche sans piste y vaut `pisteVide` : une piste ajoutée en part, une piste retirée y revient. Une opération nouvelle n'a donc rien à écrire dans `compiler.ts`.
 
+## Le sample d'un fût (S305, S322)
+
+`fut.echantillon` : son nom, sa fréquence, ses canaux, ses octets en base 64 (`contrats/PROJET.md`, « Un sample »). `fut_echantillon.actif` le fait jouer. `poser_fut` et `poser_son` le prennent, le gardent si leurs réglages l'allument encore, et l'ôtent sinon ; de l'écran, un fichier se pose par `prendreUnSample` (`modes/zones/futs/samples.svelte.ts`). `lesSamples`, `poidsDesSamples` ; `futAGarder` (`futs/sample.ts`) : ce que range « Keep », Tune et Decay dans les octets du sample. Les samples et les états des plugins partagent `ETATS_MAX` : ce qui les ferait dépasser lève `SamplesTropLourds`.
+
 ## Ce que joue un kit (`futs/jeu.ts`, S301)
 
 `jeuDuKit(p, tranche, { scene, main, fill })` rend huit fûts de soixante-quatre pas : ce qu'on entend, et d'où ça vient (`genre` : `ecrit`, `ajoute`, `retire`, `fill`). Un dessin des pas d'un kit passe par lui, jamais par les seuls réglages : l'énergie et un fill changent ce qui joue sans rien écrire. `comptent` : les fûts que la scène fait jouer (`futsDeLaScene`), à qui l'énergie compare une frappe ; ce que montre l'écran vient tout fait de `jeuMontre` (`modes/zones/futs/jeu.svelte.ts`). `fill` : `fillTenu(live.fill)`, ou `fillDeLaMesure(p, tranche, mesure, depuis)` pour celui qui vient seul. `ecrireLEnergie` : l'opération de « Write it ». `longueurDuFut` : la seule façon de lire la boucle d'un fût. La même loi est dans le moteur (`moteur/src/sequence/futs.h`), jugée sur les mêmes vecteurs.
