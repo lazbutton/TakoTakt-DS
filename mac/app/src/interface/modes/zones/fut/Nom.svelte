@@ -1,8 +1,11 @@
 <script lang="ts">
   // ‹ le nom, et d'où il vient › : celui du fût, ou celui du kit, qu'on touche pour les voir tous.
-  import { BoutonNu } from '../../../composants/grille';
+  import { BoutonNu, Etiquette } from '../../../composants/grille';
+  import { FENETRE } from '../../../textes/fenetre';
 
   interface Props {
+    /** La molette centrale du MiniLab passe d'un son à l'autre : son cadre. */
+    repere?: boolean;
     nom: string;
     dessous: string;
     precedent: string;
@@ -10,7 +13,7 @@
     voisin: (sens: 1 | -1) => void;
     ouvrir?: { readonly etiquette: string; readonly ouvert: boolean; readonly faire: () => void } | undefined;
   }
-  let { nom, dessous, precedent, suivant, voisin, ouvrir }: Props = $props();
+  let { repere = false, nom, dessous, precedent, suivant, voisin, ouvrir }: Props = $props();
 </script>
 
 {#snippet dit()}
@@ -18,7 +21,7 @@
   <span class="dessous">{dessous}</span>
 {/snippet}
 
-<div class="rang">
+<div class={['rang', { repere }]}>
   <span data-aide="futs-voisin"><BoutonNu icone="gauche" etiquette={precedent} onclick={() => voisin(-1)} /></span>
   {#if ouvrir}
     <button
@@ -35,6 +38,7 @@
     <div class="dit" data-nom-du-son>{@render dit()}</div>
   {/if}
   <span data-aide="futs-voisin"><BoutonNu icone="droite" etiquette={suivant} onclick={() => voisin(1)} /></span>
+  {#if repere}<Etiquette gauche={12}>{FENETRE.dock.molette}</Etiquette>{/if}
 </div>
 
 <style>
@@ -44,6 +48,17 @@
     align-items: center;
     gap: 6px;
     height: 40px;
+    position: relative;
+    padding: 0 8px;
+    margin: 0 -8px;
+    border-radius: 12px;
+  }
+  /* Le nom, au milieu, passe sous l'étiquette. */
+  .repere {
+    height: 47px;
+    padding-top: 7px;
+    box-sizing: border-box;
+    box-shadow: inset 0 0 0 1.5px var(--bord);
   }
   .dit {
     display: flex;

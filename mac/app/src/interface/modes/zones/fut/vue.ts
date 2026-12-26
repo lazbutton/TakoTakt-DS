@@ -12,6 +12,12 @@ export const VUES_COMPO: readonly VueCompo[] = [
     zones: { 'le panneau': PANNEAU },
   },
   {
+    nom: 'FutDuo',
+    planche: 'batterie/Drums',
+    etat: { lecture: 5, manettes: { minilab: true, reperes: true, molettesAuFut: true, molettes: [5] } },
+    zones: { 'le panneau': PANNEAU },
+  },
+  {
     nom: 'FutKit',
     planche: 'batterie/DrumsKits',
     etat: { futs: { onglet: 'kit' } },

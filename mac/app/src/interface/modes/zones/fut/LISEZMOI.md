@@ -18,4 +18,5 @@
 - **Le niveau d'un mélange** se corrige quand l'énergie vraie arrive avec l'onde (`niveler`), dans la même annulation.
 - **Une molette** écrit `fut_huit.*`, ou un verrou de la frappe tenue, qui nomme son fût (`cibleDuFut`). Un double-clic, Suppr ou Option-clic la rendent au son. Sur un son de la DS joué tel quel, la première molette le passe en couches et le dit.
 - **Les épingles** valent partout où un kit se charge : `operationCharger` (`ecrans/sonotheque/charger.ts`) les lit, « Vary » compris.
+- **MiniLab branché**, ses repères et la molette qu'on tourne se montrent sur l'onglet que mènent ses molettes : le fût (`lieux.manettes.molettesAuFut`), sinon « Kit ».
 - **Glue et Ducks bass** passent par `grondement.quantite` pour leur jauge (de 0 à 100 %, 0 au repos) : ce n'est pas le réglage qu'elles écrivent.
