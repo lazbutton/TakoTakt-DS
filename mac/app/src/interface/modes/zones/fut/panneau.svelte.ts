@@ -2,8 +2,9 @@
 // huit molettes pour le fût ou pour la seule frappe tenue. Tout passe par les opérations de modele/futs/ : un geste, une
 // annulation. Le mode d'emploi : LISEZMOI.md.
 //
-// Le niveau : entre deux sons, le modèle dit l'énergie visée ; celle que rend le moteur arrive avec l'onde, et le volume se
-// corrige dans le même geste. Le rapport du dernier point sert au suivant : le niveau ne saute pas en attendant.
+// Le niveau : glisser et varier gardent celui que le fût avait (niveler, modele/futs/niveau.ts). L'énergie d'un mélange ne
+// se devine pas (un filtre, une onde y basculent d'un voisin à l'autre) : il se pose quand le moteur l'a dite, une image ou
+// deux plus tard, tout de suite à son niveau.
 import { reglage, versNorme, type IdReglage } from '../../../../gen/registre';
 import {
   cibleDuFut,
@@ -15,6 +16,7 @@ import {
   prendreUnFut,
   futAGarder,
   sansLesHuit,
+  niveler,
   sonALaPlace,
   sonDuFut,
   sonVoisin,
@@ -48,26 +50,28 @@ const TOUT_PRES = 0.045;
 const REDIRE = 130;
 /** Une onde ne sert ici qu'à son énergie. */
 const COLONNES = 8;
-const VOLUME = 'fut_couleur.volume';
-/** En dessous, une correction du niveau ne s'entend pas : un dixième de dB. */
-const NEGLIGEABLE = 1.006;
 
-/** Un niveau à ramener à celui qu'il devrait avoir. */
-interface ANiveler {
+/** Un mélange qui attend que le moteur dise son énergie. */
+interface Attendu {
   readonly tranche: number;
   readonly fut: number;
   readonly geste: number;
-  /** Le son posé, volume compris. */
-  readonly reglages: Reglages;
-  readonly energie: number;
+  readonly son: SonDeFut;
+  /** L'énergie à lui donner. */
+  readonly visee: number;
+  readonly variation: boolean;
 }
+/** Au-delà, les plus vieux s'oublient : le moteur ne suit pas. */
+const ATTENDUS = 8;
 
 export class Panneau {
   private readonly rangement: Rangement;
   private gardes = $state.raw<readonly FutGarde[]>([]);
-  private aNiveler = $state.raw<ANiveler | null>(null);
-  /** Ce qui manquait au volume, au dernier point du glissé. */
-  private rapport = 1;
+  private attendus = $state.raw<readonly Attendu[]>([]);
+  /** Le fût tel qu'on l'a laissé : s'il a changé sans nous (une annulation), ce qui attendait ne se pose plus. */
+  private laisse: Fut | null = null;
+  /** L'énergie que ce geste garde ; null : on ne la connaît pas, chaque son vient à son niveau. */
+  private tenu: { readonly geste: number; readonly energie: number | null } | null = null;
   private derniereFrappe = -Infinity;
   /** D'où partent les variations de ce fût, et la dernière posée. */
   private souche: { readonly origine: SonDeFut; posee: Reglages } | null = null;
@@ -96,7 +100,7 @@ export class Panneau {
   /** Ceux qui se mêlent à leurs voisins : un sample ne se mêle pas, on le prend par ‹ ›, ou en se posant sur lui. */
   private readonly aMeler = $derived.by(() => this.miens.filter((s) => s.echantillon === undefined));
   /** Ce qui fait le son qu'on entend. */
-  readonly parts = $derived.by((): readonly Voisin[] => this.ici(this.place.x, this.place.y)?.parts ?? []);
+  readonly parts = $derived.by((): readonly Voisin[] => this.sonLa(this.place.x, this.place.y)?.parts ?? []);
   /** Le pas de la frappe tenue, sur ce fût ; null : aucune. */
   readonly tenue = $derived.by((): number | null => {
     const t = lieux.pasTenu;
@@ -114,64 +118,76 @@ export class Panneau {
   // --- La carte -----------------------------------------------------------------------------------------------
 
   /** Ce qu'on entend à cette place : un sample gardé, si l'on est dessus ; sinon ce que font ses voisins. */
-  private ici(x: number, y: number): ReturnType<typeof sonALaPlace> {
+  private sonLa(x: number, y: number): ReturnType<typeof sonALaPlace> {
     const sample = this.miens.find((s) => s.echantillon !== undefined && ecartSurLaCarte(s, { x, y }) < SUR_LUI);
     if (sample !== undefined) return { son: sample, parts: [{ son: sample, part: 1 }] };
     return sonALaPlace(futs.choisi, x, y, this.aMeler);
   }
   /** On est là sur la carte. */
   glisser(x: number, y: number, geste: number): void {
-    const la = this.ici(borne(x), borne(y));
-    if (la !== null) this.poser(la.son, geste, la.parts.length > 1, true);
+    const la = this.sonLa(borne(x), borne(y));
+    if (la !== null) this.poser(la.son, geste, this.energieDuGeste(geste), la.parts.length === 1);
+  }
+  /** Là où l'on en est, ce qui attend encore compris. */
+  private get ici(): { readonly x: number; readonly y: number } {
+    return this.attendus.at(-1)?.son ?? this.place;
   }
   /** Le doigt se lève : tout près d'un son, c'est lui. */
   lacher(geste: number): void {
-    const [proche] = [...this.parts].sort(
-      (a, b) => ecartSurLaCarte(a.son, this.place) - ecartSurLaCarte(b.son, this.place),
-    );
-    if (proche !== undefined && this.parts.length > 1 && ecartSurLaCarte(proche.son, this.place) < TOUT_PRES)
-      this.poser(proche.son, geste, false, true);
-    this.rapport = 1;
+    const { ici } = this;
+    const parts = this.sonLa(ici.x, ici.y)?.parts ?? [];
+    const [proche] = [...parts].sort((a, b) => ecartSurLaCarte(a.son, ici) - ecartSurLaCarte(b.son, ici));
+    if (proche !== undefined && parts.length > 1 && ecartSurLaCarte(proche.son, ici) < TOUT_PRES)
+      this.poser(proche.son, geste, this.energieDuGeste(geste), true);
+    this.tenu = null;
     this.entendre(true);
   }
   /** Au clavier : d'un pas dans ce sens. */
   avancer(dx: number, dy: number, geste: number): void {
-    this.glisser(this.place.x + dx, this.place.y + dy, geste);
+    this.glisser(this.ici.x + dx, this.ici.y + dy, geste);
   }
 
-  private poser(son: SonDeFut, geste: number, mele: boolean, garderLesHuit: boolean): void {
+  /** Celle que le fût avait quand ce geste a commencé. */
+  private energieDuGeste(geste: number): number | null {
+    if (this.tenu?.geste !== geste) this.tenu = { geste, energie: this.energieDe(this.fut.reglages) || null };
+    return this.tenu.energie;
+  }
+  /** Pose ce son en gardant les molettes, et le niveau « visee » ; null : le sien. « mesure » : son énergie est connue. */
+  private poser(son: SonDeFut, geste: number, visee: number | null, mesure: boolean, variation = false): void {
+    if (visee === null || mesure || !atelier.magasin.pret) {
+      this.attendus = [];
+      this.prendre(son, visee === null || !mesure ? son.reglages : niveler(son.reglages, son.energie, visee), geste);
+      return;
+    }
+    if (this.attendus.length === 0) this.laisse = this.fut;
+    const a: Attendu = { tranche: this.tranche, fut: futs.choisi, geste, son, visee, variation };
+    this.attendus = [...this.attendus.slice(1 - ATTENDUS), a];
+  }
+  private prendre(son: SonDeFut, reglages: Reglages, geste: number, garderLesHuit = true): void {
     const [tranche, fut] = [this.tranche, futs.choisi];
-    let { reglages } = son;
-    if (mele) reglages = { ...reglages, [VOLUME]: Math.min(volumeDe(reglages) * this.rapport, 100) };
     atelier.faire(prendreUnFut(atelier.projet, tranche, fut, { ...son, reglages }, { garderLesHuit }), geste);
-    this.aNiveler = mele ? { tranche, fut, geste, reglages, energie: son.energie } : null;
+    this.laisse = this.fut;
     this.entendre(false);
   }
 
-  /** À appeler dans un $effect : quand l'énergie vraie du dernier mélange arrive, son volume se corrige. */
+  /** À appeler dans un $effect : ce que le moteur a mesuré se pose, le plus récent seul. */
   niveler(): void {
-    const n = this.aNiveler;
-    if (n === null) return;
-    const onde = ondes.de(n.fut, n.reglages, {
-      force: 127,
-      colonnes: COLONNES,
-      place: 'panneau niveau',
-      tranche: n.tranche,
-    });
-    if (onde?.juste !== true) return;
-    this.aNiveler = null;
-    if (onde.energie <= 0) return;
-    // Le volume va au carré : l'énergie, à la puissance quatre.
-    const manque = (n.energie / onde.energie) ** 0.25;
-    const avant = volumeDe(n.reglages);
-    const volume = Math.min(avant * manque, 100);
-    this.rapport *= volume / avant;
-    if (Math.max(volume / avant, avant / volume) < NEGLIGEABLE) return;
-    // Une variation qu'on remet à son niveau reste cette variation : la suivante part toujours du son d'origine.
-    const { souche } = this;
-    const variee = souche !== null && souche.posee === this.fut.reglages;
-    atelier.regler({ tranche: n.tranche, rang: n.fut, id: VOLUME }, volume, n.geste);
-    if (variee) souche.posee = this.fut.reglages;
+    const l = this.attendus;
+    if (l.length === 0) return;
+    if (this.fut !== this.laisse || l.some((a) => a.tranche !== this.tranche || a.fut !== futs.choisi)) {
+      this.attendus = [];
+      return;
+    }
+    const rendues = l.map((a) =>
+      ondes.de(a.fut, a.son.reglages, { force: 127, colonnes: COLONNES, tranche: a.tranche }),
+    );
+    const i = rendues.findLastIndex((o) => o !== null);
+    const [a, onde] = [l[i], rendues[i]];
+    if (a === undefined || onde === null || onde === undefined) return;
+    this.attendus = l.slice(i + 1);
+    this.prendre(a.son, niveler(a.son.reglages, onde.energie, a.visee), a.geste);
+    // Une variation remise à son niveau reste cette variation : la suivante part toujours du son d'origine.
+    if (a.variation && this.souche !== null) this.souche.posee = this.fut.reglages;
   }
 
   /** À l'arrêt, le fût se fait entendre ; en lecture, la boucle le joue. */
@@ -187,7 +203,13 @@ export class Panneau {
 
   /** ‹ et › : le son d'à côté, ses molettes au repos. */
   voisin(sens: 1 | -1): void {
-    this.poser(sonVoisin(atelier.projet, this.tranche, futs.choisi, sens, this.miens), nouveauGeste(), false, false);
+    this.poser(
+      sonVoisin(atelier.projet, this.tranche, futs.choisi, sens, this.miens),
+      nouveauGeste(),
+      null,
+      true,
+      false,
+    );
   }
 
   varier(): void {
@@ -199,14 +221,15 @@ export class Panneau {
     }
     const { origine } = this.souche;
     const varie = sansLesHuit(varierUnFut(futs.choisi, origine.reglages, ++this.graine));
-    this.rapport = 1;
     this.poser(
       { ...origine, sorte: joueUnSample(varie) ? 'sample' : 'mele', de: '', reglages: varie },
       nouveauGeste(),
-      origine.energie > 0,
+      origine.energie || null,
+      false,
       true,
     );
-    this.souche.posee = this.fut.reglages;
+    // Posée tout de suite, si le moteur n'est pas là ; sinon, niveler() le note.
+    if (this.attendus.length === 0) this.souche.posee = this.fut.reglages;
   }
   /** Ce que rend ce fût, ses molettes au repos ; 0 : on ne le sait pas encore. */
   private energieDe(reglages: Reglages): number {
@@ -225,14 +248,7 @@ export class Panneau {
     const son = futAGarder(this.fut.reglages, this.fut.echantillon);
     const energie = this.energieDe(this.fut.reglages) || (this.parts[0]?.son.energie ?? 0);
     try {
-      const g = garderUnFut(this.rangement, {
-        ...this.son,
-        fut: futs.choisi,
-        x,
-        y,
-        energie,
-        ...son,
-      });
+      const g = garderUnFut(this.rangement, { ...this.son, fut: futs.choisi, x, y, energie, ...son });
       this.relire();
       atelier.annoncer(T.garde(g.nom));
     } catch (e) {
@@ -243,7 +259,7 @@ export class Panneau {
   /** Près de là où il est, là où aucun autre ne se touche. */
   private placeLibre(): { x: number; y: number } {
     const { x, y } = this.place;
-    const l = [...(this.ici(x, y)?.parts ?? []).map((p) => p.son), ...this.miens];
+    const l = [...(this.sonLa(x, y)?.parts ?? []).map((p) => p.son), ...this.miens];
     for (let k = 0; k < 40; k++) {
       const [r, a] = [0.02 * Math.sqrt(k), 2.4 * k];
       const la = { x: borne(x + r * Math.cos(a)), y: borne(y + (r / 0.55) * Math.sin(a)) };
@@ -284,7 +300,6 @@ export class Panneau {
 const PAS = 64;
 const VIDE: Fut = { reglages: {}, frappes: [] };
 const borne = (v: number): number => Math.min(Math.max(v, 0), 1);
-const volumeDe = (r: Reglages): number => valeurParmi(r, reglage(VOLUME));
 
 /** Le réglage dont une molette porte la jauge : celui dont elle montre le résultat. Tune, Tone et Decay tournent autour de
  * leur milieu : leur écart. */

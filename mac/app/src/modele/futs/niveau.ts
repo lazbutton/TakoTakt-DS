@@ -29,3 +29,12 @@ export const reglerLeNiveau = (tranche: number, f: number, r: Reglages, db: numb
   adresse: { tranche, rang: f, id: reglageDuNiveau(r) },
   valeur: valeurDuNiveau(r, db),
 });
+
+/** Ces réglages, d'une énergie à une autre par leur seul niveau, qui ne passe pas 0 dB. Il va au carré : l'énergie, à la
+ * puissance quatre. Un fût dont on change le son garde ainsi son niveau : les sons d'usine d'un même fût vont de l'un à
+ * l'autre sur quarante dB, et deux qui se touchent sur la carte peuvent en avoir vingt d'écart. */
+export function niveler(r: Reglages, de: number, vers: number): Reglages {
+  if (!(de > 0) || !(vers >= 0)) return r;
+  const x = reglage(reglageDuNiveau(r));
+  return { ...r, [x.id]: borner(x, valeurParmi(r, x) * (vers / de) ** 0.25) };
+}
