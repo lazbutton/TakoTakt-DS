@@ -10,6 +10,7 @@ import {
   ecartPourLaPlace,
   ecartSurLaCarte,
   joueTelQuel,
+  joueUnSample,
   menerLesHuit,
   placeDuFut,
   prendreUnFut,
@@ -17,6 +18,7 @@ import {
   sonALaPlace,
   sonDuFut,
   sonVoisin,
+  SUR_LUI,
   valeurParmi,
   varierUnFut,
   verrousDeLaFrappe,
@@ -37,7 +39,7 @@ import { stockage, type Rangement } from '../../../ecrans/sonotheque/miens';
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
 import { lieux } from '../../../etat/lieux.svelte';
-import { ondes } from '../../../etat/ondes.svelte';
+import { cleDuSample, ondes } from '../../../etat/ondes.svelte';
 import { FUTS_PANNEAU as T } from '../../../textes/futs-panneau';
 
 /** Lâché aussi près d'un son, c'est lui. */
@@ -90,10 +92,10 @@ export class Panneau {
   readonly place = $derived.by(() => placeDuFut(atelier.projet, atelier.piste, futs.choisi));
   /** Ceux qu'on a gardés pour ce fût. */
   readonly miens = $derived.by(() => this.gardes.filter((s) => s.fut === futs.choisi));
+  /** Ceux qui se mêlent à leurs voisins : un sample ne se mêle pas, on le prend par ‹ ›, ou en se posant sur lui. */
+  private readonly aMeler = $derived.by(() => this.miens.filter((s) => s.echantillon === undefined));
   /** Ce qui fait le son qu'on entend. */
-  readonly parts = $derived.by(
-    (): readonly Voisin[] => sonALaPlace(futs.choisi, this.place.x, this.place.y, this.miens)?.parts ?? [],
-  );
+  readonly parts = $derived.by((): readonly Voisin[] => this.ici(this.place.x, this.place.y)?.parts ?? []);
   /** Le pas de la frappe tenue, sur ce fût ; null : aucune. */
   readonly tenue = $derived.by((): number | null => {
     const t = lieux.pasTenu;
@@ -110,9 +112,15 @@ export class Panneau {
 
   // --- La carte -----------------------------------------------------------------------------------------------
 
+  /** Ce qu'on entend à cette place : un sample gardé, si l'on est dessus ; sinon ce que font ses voisins. */
+  private ici(x: number, y: number): ReturnType<typeof sonALaPlace> {
+    const sample = this.miens.find((s) => s.echantillon !== undefined && ecartSurLaCarte(s, { x, y }) < SUR_LUI);
+    if (sample !== undefined) return { son: sample, parts: [{ son: sample, part: 1 }] };
+    return sonALaPlace(futs.choisi, x, y, this.aMeler);
+  }
   /** On est là sur la carte. */
   glisser(x: number, y: number, geste: number): void {
-    const la = sonALaPlace(futs.choisi, borne(x), borne(y), this.miens);
+    const la = this.ici(borne(x), borne(y));
     if (la !== null) this.poser(la.son, geste, la.parts.length > 1, true);
   }
   /** Le doigt se lève : tout près d'un son, c'est lui. */
@@ -143,7 +151,14 @@ export class Panneau {
   niveler(): void {
     const n = this.aNiveler;
     if (n === null) return;
-    const onde = ondes.de(n.fut, n.reglages, { force: 127, colonnes: COLONNES, place: 'panneau niveau' });
+    const echantillon = cleDuSample(this.fut.echantillon);
+    const onde = ondes.de(n.fut, n.reglages, {
+      force: 127,
+      colonnes: COLONNES,
+      place: 'panneau niveau',
+      tranche: n.tranche,
+      echantillon,
+    });
     if (onde?.juste !== true) return;
     this.aNiveler = null;
     if (onde.energie <= 0) return;
@@ -186,12 +201,18 @@ export class Panneau {
     const { origine } = this.souche;
     const varie = sansLesHuit(varierUnFut(futs.choisi, origine.reglages, ++this.graine));
     this.rapport = 1;
-    this.poser({ ...origine, sorte: 'mele', de: '', reglages: varie }, nouveauGeste(), origine.energie > 0, true);
+    this.poser(
+      { ...origine, sorte: joueUnSample(varie) ? 'sample' : 'mele', de: '', reglages: varie },
+      nouveauGeste(),
+      origine.energie > 0,
+      true,
+    );
     this.souche.posee = this.fut.reglages;
   }
   /** Ce que rend ce fût, ses molettes au repos ; 0 : on ne le sait pas encore. */
   private energieDe(reglages: Reglages): number {
-    const d = { force: 127, colonnes: COLONNES, place: 'panneau énergie' };
+    const echantillon = cleDuSample(this.fut.echantillon);
+    const d = { force: 127, colonnes: COLONNES, place: 'panneau énergie', tranche: this.tranche, echantillon };
     const onde = ondes.de(futs.choisi, sansLesHuit(reglages), d);
     return onde?.juste === true ? onde.energie : 0;
   }
@@ -206,7 +227,15 @@ export class Panneau {
     const reglages = sansLesHuit(menerLesHuit(this.fut.reglages));
     const energie = this.energieDe(this.fut.reglages) || (this.parts[0]?.son.energie ?? 0);
     try {
-      const g = garderUnFut(this.rangement, { ...this.son, fut: futs.choisi, x, y, reglages, energie });
+      const g = garderUnFut(this.rangement, {
+        ...this.son,
+        fut: futs.choisi,
+        x,
+        y,
+        reglages,
+        energie,
+        echantillon: this.fut.echantillon,
+      });
       this.relire();
       atelier.annoncer(T.garde(g.nom));
     } catch (e) {
@@ -217,7 +246,7 @@ export class Panneau {
   /** Près de là où il est, là où aucun autre ne se touche. */
   private placeLibre(): { x: number; y: number } {
     const { x, y } = this.place;
-    const l = [...(sonALaPlace(futs.choisi, x, y, this.miens)?.parts ?? []).map((p) => p.son), ...this.miens];
+    const l = [...(this.ici(x, y)?.parts ?? []).map((p) => p.son), ...this.miens];
     for (let k = 0; k < 40; k++) {
       const [r, a] = [0.02 * Math.sqrt(k), 2.4 * k];
       const la = { x: borne(x + r * Math.cos(a)), y: borne(y + (r / 0.55) * Math.sin(a)) };

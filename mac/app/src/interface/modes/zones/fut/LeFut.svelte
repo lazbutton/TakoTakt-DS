@@ -1,14 +1,21 @@
 <script lang="ts">
   // L'onglet du fût choisi : ‹ son son ›, la carte, « Vary » et « Keep », ses huit molettes ; puis la frappe qu'on tient, ou
   // ce qui est au fût.
-  import { Bouton } from '../../../composants/grille';
+  import { reglage } from '../../../../gen/registre';
+  import { joueUnSample } from '../../../../modele';
+  import { Bouton, Menu, nouveauGeste } from '../../../composants/grille';
+  import { atelier } from '../../../etat/atelier.svelte';
+  import { futs } from '../../../etat/futs.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
   import { FUTS_PANNEAU as T } from '../../../textes/futs-panneau';
+  import { FUTS_SAMPLE as S } from '../../../textes/futs-sample';
+  import { samples } from '../futs/samples.svelte';
   import type { Disposition } from './disposition';
   import LaCarte from './LaCarte.svelte';
   import LaFrappe from './LaFrappe.svelte';
   import LeBas from './LeBas.svelte';
   import LesHuit from './LesHuit.svelte';
+  import LeSample from './LeSample.svelte';
   import Nom from './Nom.svelte';
   import { panneau } from './panneau.svelte';
 
@@ -16,8 +23,30 @@
 
   const son = $derived(panneau.son);
   const dessous = $derived(
-    son.sorte === 'kit' ? T.duKit(son.de) : { modele: T.duModele, mele: T.mele, mien: T.mien }[son.sorte],
+    son.sorte === 'kit'
+      ? T.duKit(son.de)
+      : { modele: T.duModele, mele: T.mele, mien: T.mien, sample: S.dessous }[son.sorte],
   );
+  /** Son sample, s'il en joue un : son onde prend la place de la carte. */
+  const sample = $derived(joueUnSample(panneau.fut.reglages) ? panneau.fut.echantillon : undefined);
+
+  // Le menu du son : « Load a sample… », et ce qui se fait d'un sample.
+  let ancre = $state.raw<HTMLElement | null>(null);
+  const gestes = $derived([
+    { texte: S.charger, faire: () => void samples.charger(futs.choisi) },
+    ...(sample === undefined
+      ? []
+      : [
+          {
+            texte: S.entier,
+            faire: () => {
+              const geste = nouveauGeste();
+              for (const id of ['fut_echantillon.debut', 'fut_echantillon.fin'] as const)
+                atelier.regler({ tranche: atelier.piste, rang: futs.choisi, id }, reglage(id).defaut, geste);
+            },
+          },
+        ]),
+  ]);
 
   const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes && lieux.manettes.molettesAuFut === true);
 
@@ -33,8 +62,25 @@
   precedent={T.precedent}
   suivant={T.suivant}
   voisin={(sens) => panneau.voisin(sens)}
+  ouvrir={{
+    etiquette: S.menu(son.nom),
+    ouvert: ancre !== null,
+    faire: (la) => (ancre = la),
+    aide: 'futs-son',
+    liste: true,
+  }}
 />
-<LaCarte dit={T.ici(son.nom, dessous)} />
+{#if ancre !== null}
+  <Menu
+    etiquette={S.menu(son.nom)}
+    options={gestes.map((g) => g.texte)}
+    choisi={-1}
+    {ancre}
+    choisir={(i) => gestes[i]?.faire()}
+    fermer={() => (ancre = null)}
+  />
+{/if}
+{#if sample === undefined}<LaCarte dit={T.ici(son.nom, dessous)} />{:else}<LeSample {sample} />{/if}
 <div class="gestes">
   <span>
     <Bouton hauteur={28} corps={12} colore title={T.varyDit} data-aide="futs-varier" onclick={() => panneau.varier()}>

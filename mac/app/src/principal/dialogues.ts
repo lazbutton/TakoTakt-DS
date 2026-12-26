@@ -9,6 +9,8 @@ import { enEssai } from './mode';
 const T = COQUE.dialogues;
 const PROJET: FileFilter = { name: T.projet, extensions: ['atelier'] };
 const SON: FileFilter = { name: T.son, extensions: ['wav'] };
+/** Ce que la page sait décoder (interface/ecrans/batterie/sample.ts). */
+const SAMPLE: FileFilter = { name: T.sample, extensions: ['wav', 'aif', 'aiff', 'aifc', 'mp3', 'm4a', 'aac', 'flac'] };
 
 let reponses: string[] = [];
 /** La réponse qui n'en est pas une : la boîte reste ouverte jusqu'aux réponses suivantes. */
@@ -35,6 +37,16 @@ export const demanderProjet = (f: BrowserWindow): Promise<string | null> =>
     const r = await dialog.showOpenDialog(f, {
       buttonLabel: T.ouvrir,
       filters: [PROJET],
+      properties: ['openFile'],
+    });
+    return r.filePaths[0];
+  });
+
+export const demanderSample = (f: BrowserWindow): Promise<string | null> =>
+  choisir(async () => {
+    const r = await dialog.showOpenDialog(f, {
+      buttonLabel: T.choisir,
+      filters: [SAMPLE],
       properties: ['openFile'],
     });
     return r.filePaths[0];
