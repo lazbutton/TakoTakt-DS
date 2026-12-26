@@ -305,7 +305,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       () => cliquer(nomme(FUTS_LIGNES.couper('Open'))),
       async () => {
         expect(await reglage(BATTERIE, 3, 'fut_jeu.muet')).toBe(1);
-        expect(await lire(`document.querySelectorAll('${ZONE} [data-ligne="3"].tait .pad').length`)).toBe(16);
+        expect(await lire(`document.querySelectorAll('${ZONE} [data-ligne-du-fut="3"].tait .pad').length`)).toBe(16);
         await g.photographier(join(DOSSIER, 'coupe.png'));
       },
     );

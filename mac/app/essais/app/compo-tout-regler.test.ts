@@ -59,7 +59,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     for (const [i, rang] of rangs.entries()) {
       const pads = `[...document.querySelectorAll('section[data-zone="grille"] .pads > .colonne:nth-child(${(rang % 64) + 1}) [role=button]')]`;
       const [x, y] = await lire<[number, number]>(
-        `(() => { const e = ${piste === BATTERIE ? q(`[data-ligne="${Math.floor(rang / 64)}"] .pad:nth-child(${(rang % 64) + 1})`) : `${pads}.find((x) => x.ariaPressed === 'true') ?? ${pads}[0]`}; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`,
+        `(() => { const e = ${piste === BATTERIE ? q(`[data-ligne-du-fut="${Math.floor(rang / 64)}"] .pad:nth-child(${(rang % 64) + 1})`) : `${pads}.find((x) => x.ariaPressed === 'true') ?? ${pads}[0]`}; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`,
       );
       await g.cliquer(x, y, 1, { maj: true });
       expect(i).toBeGreaterThanOrEqual(0);

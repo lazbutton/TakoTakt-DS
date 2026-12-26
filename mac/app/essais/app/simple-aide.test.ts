@@ -351,7 +351,7 @@ describe('chaque geste écrit est vrai', () => {
 
   const GRILLE = ':is([data-zone=grille], [data-piece=lignes]) [role=application]';
   const pad = (r: number, c: number): string =>
-    `:is([data-zone=grille] .pads > .colonne:nth-child(${c + 1}) > .case:nth-child(${r + 1}) .pad, [data-ligne="${r}"] .pad:nth-child(${c + 1}))`;
+    `:is([data-zone=grille] .pads > .colonne:nth-child(${c + 1}) > .case:nth-child(${r + 1}) .pad, [data-ligne-du-fut="${r}"] .pad:nth-child(${c + 1}))`;
   const tenu = (): Promise<{ pas: number; rangee: number } | null> => lire(`${E}.lieux.pasTenu`);
   const tenir = (pas: number, rangee: number): Promise<void> =>
     faire(`lieux.tenir({ pas: ${pas}, rangee: ${rangee} })`);
@@ -1769,7 +1769,7 @@ describe('chaque geste écrit est vrai', () => {
     await geste('sorte', 'clavier', 'Enter', () => uneDePlus(() => g.touche('Enter')));
 
     await ouvrir(`${EXPERT}`);
-    const force = `[data-zone=grille] [role=radiogroup][aria-label=${s(COMPO_GRILLE.voir)}] [role=radio][tabindex="0"]`;
+    const force = `[data-piece=pied] [role=radiogroup][aria-label=${s(COMPO_GRILLE.voir)}] [role=radio][tabindex="0"]`;
     await venir('parmi', force, 'clavier');
     await geste('parmi', 'clavier', 'arrows', async () => {
       const avant = await lire(`${q(force)}.textContent.trim()`);

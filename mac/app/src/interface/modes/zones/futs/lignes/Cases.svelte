@@ -46,7 +46,7 @@
   {const tait = $derived(eteintes.v[f] === true)}
   <div
     class={['ligne', { tait, bas: d.ph < 20, serre: d.pw < 14 }]}
-    data-ligne={f}
+    data-ligne-du-fut={f}
     style={enTeinte(futs.teinte(f))}
     style:top="{yDe(d, f)}px"
     style:width="{d.largeur}px"
