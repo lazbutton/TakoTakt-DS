@@ -57,6 +57,21 @@ describe('la mise en page d’un kit', () => {
     // Rien ne sort de la zone.
     for (const p of Object.values(f.pieces)) expect(p.y + p.hauteur).toBeLessThanOrEqual(f.dedans[1]);
   });
+
+  it('toute la place va aux pas, et quatre mesures se serrent sur un portable', () => {
+    // Une seule mesure sur un 27 pouces : les pas s'élargissent, les niveaux gardent leur largeur.
+    const large = taille(2560, 1440, { voir: 1 }).futs;
+    expect(large.pad[0]).toBeGreaterThan(90);
+    expect(large.niveaux.largeur).toBeLessThan(110);
+    const quatre = taille(1440, 900, { voir: 4 }).futs;
+    expect(quatre.mesures).toBe(4);
+    expect(quatre.pad[0]).toBeGreaterThanOrEqual(8);
+    expect(quatre.niveaux.largeur).toBeGreaterThanOrEqual(62);
+    expect(quatre.niveaux.x + quatre.niveaux.largeur).toBe(quatre.dedans[0]);
+    // La plus petite fenêtre n'en montre que deux, et n'offre pas ce qu'elle ne montrerait pas.
+    const petite = taille(1180, 760, { voir: 4 }).futs;
+    expect([petite.mesures, petite.possibles]).toEqual([2, [1, 2]]);
+  });
 });
 
 describe('le fût choisi', () => {

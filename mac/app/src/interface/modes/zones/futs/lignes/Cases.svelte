@@ -45,7 +45,7 @@
 {#each lignes as ligne, f (f)}
   {const tait = $derived(eteintes.v[f] === true)}
   <div
-    class={['ligne', { tait, bas: d.ph < 20 }]}
+    class={['ligne', { tait, bas: d.ph < 20, serre: d.pw < 14 }]}
     data-ligne={f}
     style={enTeinte(futs.teinte(f))}
     style:top="{yDe(d, f)}px"
@@ -175,6 +175,16 @@
     );
     box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--vive) calc(60% * var(--o)), var(--ecran));
   }
+  /* Quatre mesures sur un portable : une case fait dix points de large. */
+  .serre .frappe {
+    gap: 1px;
+  }
+  .serre .roule {
+    padding: 2px 1px;
+  }
+  .serre i {
+    border-radius: 0;
+  }
   em {
     position: absolute;
     right: 4px;
@@ -184,6 +194,12 @@
     border-radius: 50%;
     background: var(--citron);
     box-shadow: 0 0 0 1.5px var(--fond);
+  }
+  .serre em {
+    right: 2px;
+    top: 3px;
+    width: 4px;
+    height: 4px;
   }
   /* Ce qu'Energy tait : sa place, vide. */
   .retire .frappe {

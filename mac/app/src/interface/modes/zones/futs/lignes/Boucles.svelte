@@ -23,7 +23,8 @@
       if (c <= 0 || c > xs.length) return [];
       const auBord = c === xs.length;
       const x = auBord ? xDe(ecriture.disposition, c - 1) + pw + 4 : xDe(d, c) - ecartAvant(d, c) / 2;
-      return [{ f, pas, x, auBord }];
+      // Celle du motif, comme les autres fûts : un trait suffit, le compte vient sous la main.
+      return [{ f, pas, x, auBord, propre: pas !== ecriture.grille.longueur }];
     });
   });
 
@@ -66,7 +67,7 @@
 
 {#each poignees.v as p (p.f)}
   <div
-    class={['poignee', { auBord: p.auBord, tient: tenue?.f === p.f }]}
+    class={['poignee', { auBord: p.auBord, propre: p.propre, tient: tenue?.f === p.f }]}
     role="slider"
     tabindex="0"
     aria-label={T.boucle(FUTS.nom(p.f), p.pas)}
@@ -136,7 +137,8 @@
     background: var(--creux);
     width: 2px;
   }
-  .auBord:not(.tient, :hover, :focus-visible) .compte {
+  .auBord:not(.tient, :hover, :focus-visible) .compte,
+  .poignee:not(.propre, .tient, :hover, :focus-visible) .compte {
     display: none;
   }
 </style>
