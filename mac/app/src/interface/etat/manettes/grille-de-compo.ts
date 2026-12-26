@@ -31,7 +31,7 @@ export function montrer(g: GrilleDeCompo, premiere: number): GrilleMontree {
     const siens = Object.entries(p.verrous).filter((v): v is [string, number] => typeof v[1] === 'number');
     if (siens.length > 0) verrous[rang] = Object.fromEntries(siens);
   }
-  return { rangees, premiere, longueur: g.bout, notes: [...notes.values()], verrous };
+  return { rangees, premiere, longueur: g.longueur, notes: [...notes.values()], verrous };
 }
 
 /** La rangée de la grille (à la batterie, le fût) d'une rangée de pads. Un accord, un arpège n'en ont pas : toute la

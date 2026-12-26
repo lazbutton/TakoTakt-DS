@@ -397,7 +397,6 @@ describe('Aucun message, même absurde, ne lève', () => {
           demandee: x,
           general: x,
           macros: [x],
-          futsCoupes: [],
           choisis: [{ pas: x, rangee: x }],
           grille: {
             rangees: x,

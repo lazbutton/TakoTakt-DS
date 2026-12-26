@@ -83,6 +83,7 @@ export interface FutMontre {
   readonly nom: string;
   /** Le nom de son son, celui qu'on essaie compris. */
   readonly son: string;
+  readonly coupe: boolean;
   readonly seul: boolean;
   /** Les pas qu'il joue avant de recommencer : les siens, sinon ceux du motif. Jamais 0. */
   readonly longueur: number;
@@ -98,16 +99,18 @@ export interface FutMontre {
 
 /** Ce qu'un kit montre de plus qu'une autre piste. Le Kick est le fût 0. */
 export interface KitMontre {
+  readonly place: number;
+  readonly tranche: number;
+  /** Le volume de sa piste, en dB. */
+  readonly volume: number;
   readonly choisi: number;
   /** Ce que règlent les molettes : le fût choisi, ou tout le kit. */
   readonly onglet: 'fut' | 'kit';
   readonly futs: readonly FutMontre[];
   /** Combien de kits d'usine tiennent dans la vue des kits. */
   readonly kits: number;
-  /** Le Live montre les scènes par fût. */
-  readonly scenesOuvertes: boolean;
-  /** Pour chaque scène, si chaque fût y joue ; null : les scènes ne disent rien des fûts de ce kit. */
-  readonly scenes: readonly (readonly boolean[])[] | null;
+  /** Les scènes disent quels fûts jouent : la batterie seule, pas un second kit. */
+  readonly enScenes: boolean;
 }
 
 /** Une case de la grille : un pas du motif, une rangée comptée du bas. */
@@ -126,10 +129,11 @@ export interface Image {
   readonly grille: GrilleMontree | null;
   /** Les huit macros de la piste choisie, dans leur unité. */
   readonly macros: readonly number[];
-  /** Les fûts coupés de la piste choisie, si elle est un kit ; le Kick en premier. */
-  readonly futsCoupes: readonly boolean[];
   /** La piste choisie, si elle est un kit ; null : elle n'en est pas un, et rien de ce qui est aux fûts n'existe. */
   readonly kit: KitMontre | null;
+  /** Le Live montre les scènes par fût, quelle que soit la piste choisie : la batterie, et pour chaque scène si chaque
+   * fût y joue. null : il montre les pistes. */
+  readonly scenesDesFuts: { readonly kit: KitMontre; readonly jouent: readonly (readonly boolean[])[] } | null;
   /** Les pas choisis ensemble, dans la piste choisie. */
   readonly choisis: readonly CaseVisee[];
   /** Les huit pas que tiennent les pads : 0 à 7. */

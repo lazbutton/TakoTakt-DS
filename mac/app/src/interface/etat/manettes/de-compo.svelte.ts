@@ -4,7 +4,8 @@
 //
 // Les rôles ne changent ni devant un tiroir, ni devant une feuille : les pads tiennent les pas de la piste choisie, les
 // molettes ses macros, les faders ce que dit leur banque. Seule « Nouvelle piste » prend la molette centrale.
-import { auMorceau, lesPistes, motifVide, reglageDeScene, sorteDe, type Operation } from '../../../modele';
+import { NOMBRES } from '../../../gen/registre';
+import { auMorceau, BATTERIE, lesPistes, motifVide, reglageDeScene, sorteDe, type Operation } from '../../../modele';
 import {
   brancher,
   clavier,
@@ -16,6 +17,7 @@ import {
   PLACES,
   recevoir,
   roleDuBas,
+  surfaceDuMinilab,
   vueDesPads,
   type Action,
   type CaseVisee,
@@ -40,6 +42,7 @@ import { ecriture } from '../../modes/zones/grille/ecriture.svelte';
 import { GrilleDeCompo } from '../../modes/zones/grille/grille';
 import { macros } from '../../modes/zones/son/macros.svelte';
 import { atelier } from '../atelier.svelte';
+import { futs } from '../futs.svelte';
 import { lieux, type Manettes as Montrees } from '../lieux.svelte';
 import { live } from '../live.svelte';
 import { modes } from '../modes.svelte';
@@ -49,12 +52,12 @@ import { garder, pisteAGarder } from './garder';
 import { Gestes } from './gestes';
 import * as pads from './grille-de-compo';
 import type { Hote } from './jeu';
+import { avecSesCouches, ECLAIR, futsDeLaScene, kitMontre, mettreLeFut, viderLeFut } from './kit';
 import { Menes } from './menes';
 import { SonsDACote } from './sons.svelte';
+import { SonsDesFuts } from './sons-des-futs';
 
 const GENERAL = 7;
-/** Ce que dure la lueur d'un fût frappé d'un pad (ms) : un fût se frappe, il ne se relâche pas. */
-const ECLAIR = 120;
 const memes = (a: readonly number[], b: readonly number[]): boolean =>
   a.length === b.length && a.every((x, k) => x === b[k]);
 
@@ -68,6 +71,7 @@ export class RolesDeCompo {
 
   private readonly gestes = new Gestes();
   private readonly sons = new SonsDACote();
+  private readonly sonsDesFuts = new SonsDesFuts();
   private readonly apercu: Apercu;
   private readonly faders: Menes;
   private readonly tournees: Menes;
@@ -126,6 +130,12 @@ export class RolesDeCompo {
       }),
     ),
   );
+  private readonly kit = $derived.by(() => kitMontre(atelier.piste));
+  /** Les scènes par fût, telles que le Live les montre. */
+  private readonly scenesDesFuts = $derived.by((): Image['scenesDesFuts'] => {
+    const kit = modes.mode === 'live' && futs.scenes ? kitMontre(BATTERIE) : null;
+    return kit === null ? null : { kit, jouent: Array.from({ length: nombreDeScenes() }, (_, s) => futsDeLaScene(s)) };
+  });
   private readonly aGarder = $derived.by(() => this.ouGarder() !== null);
 
   /** Ce que les rôles lisent de l'app. Toujours à jour : la lire après une action voit ce qu'elle a changé. Sans
@@ -138,9 +148,8 @@ export class RolesDeCompo {
       choisie: atelier.placeDe(piste),
       grille: this.grille,
       macros: Array.from({ length: PLACES }, (_, rang) => atelier.valeur({ tranche: piste, rang, id: 'macro.valeur' })),
-      futsCoupes: Array.from({ length: PLACES }, (_, rang) =>
-        Boolean(atelier.valeur({ tranche: piste, rang, id: 'fut_jeu.muet' })),
-      ),
+      kit: this.kit,
+      scenesDesFuts: this.scenesDesFuts,
       choisis: this.choisis,
       page: ecriture.page,
       banque: bande.banque,
@@ -162,6 +171,11 @@ export class RolesDeCompo {
   readonly bas = $derived.by((): { readonly role: RoleDuBas; readonly garde: boolean } =>
     roleDuBas(this.etat, modes.mode),
   );
+
+  /** Ce que l'app prend au clavier du MiniLab, en ce moment. */
+  get surface(): { readonly bande: boolean; readonly touches: boolean } {
+    return surfaceDuMinilab(this.etat, this.image);
+  }
 
   /** La grille où s'écrivent les pas d'une piste : celle de l'écran, sans ses demi-tons. */
   private aEcrire(tranche: number): GrilleDeCompo {
@@ -293,6 +307,13 @@ export class RolesDeCompo {
         const geste = this.numero(a.geste);
         // Une piste sans macros reçoit les siennes au premier cran ; les suivants les règlent.
         if (adresse.id === 'macro.valeur' && macros.poserSiVides(adresse.tranche, geste)) return;
+        if (adresse.id.startsWith('fut_huit.')) {
+          atelier.faire(
+            avecSesCouches(adresse.tranche, adresse.rang, { op: 'regler', adresse, valeur: a.valeur }),
+            geste,
+          );
+          return;
+        }
         atelier.regler(adresse, a.valeur, geste);
         return;
       }
@@ -312,6 +333,23 @@ export class RolesDeCompo {
         atelier.regler(adresse, a.coupe ? 1 : 0, this.numero(a.geste));
         return;
       }
+      case 'choisir_fut':
+        if (a.tranche === atelier.piste) futs.choisir(a.fut);
+        return;
+      case 'regler_le_kit':
+        if (a.tranche === atelier.piste) futs.onglet = 'kit';
+        return;
+      case 'isoler_fut': {
+        const adresse = { tranche: a.tranche, rang: a.fut, id: 'fut_jeu.solo' } as const;
+        atelier.regler(adresse, a.seul ? 1 : 0, this.numero(a.geste));
+        return;
+      }
+      case 'vider_fut':
+        this.ecrire(a.tranche, (g) => viderLeFut(g, a.fut), a.geste);
+        return;
+      case 'prendre_fut':
+        this.sonsDesFuts.prendre(a.tranche, a.fut, a.kit, this.numero(a.geste));
+        return;
       case 'vider':
         vider(a.tranche, this.numero(a.geste));
         return;
@@ -342,7 +380,9 @@ export class RolesDeCompo {
         const { tranche, rang: pas, cible, valeur } = a;
         const geste = this.numero(a.geste);
         if (cible.startsWith('macro.valeur') && macros.poserSiVides(tranche, geste)) return;
-        atelier.faire({ op: 'verrouiller', tranche, pas, cible, valeur }, geste);
+        const o = { op: 'verrouiller', tranche, pas, cible, valeur } as const;
+        const duFut = cible.startsWith('fut_huit.');
+        atelier.faire(duFut ? avecSesCouches(tranche, Math.floor(pas / NOMBRES.pas), o) : o, geste);
         return;
       }
       case 'choisir_pas': {
@@ -393,6 +433,18 @@ export class RolesDeCompo {
       case 'scene':
         mettre(a.scene, a.tranche, a.joue, this.numero(a.geste));
         return;
+      case 'scenes_des_futs':
+        futs.scenes = a.ouvertes;
+        return;
+      case 'scene_fut':
+        mettreLeFut(a.scene, a.fut, a.joue, this.numero(a.geste));
+        return;
+      case 'energie':
+        live.energie = a.dose;
+        return;
+      case 'rouler':
+        live.rouler(a.tranche, a.fut, a.pas);
+        return;
       case 'tenir':
       case 'doser':
         live.doser(a.effet, a.dose);
@@ -408,6 +460,12 @@ export class RolesDeCompo {
         return;
       case 'son':
         void this.sons.tourner(a.tranche, a.sens);
+        return;
+      case 'son_fut':
+        this.sonsDesFuts.tourner(a.tranche, a.fut, a.sens);
+        return;
+      case 'garder_fut':
+        this.sonsDesFuts.garder(a.tranche, a.fut);
         return;
       case 'garder_son':
         void this.sons.garder(a.tranche);
@@ -463,4 +521,5 @@ export class RolesDeCompo {
 }
 
 /** Cette action change-t-elle le projet ? */
-const ecrit = (a: Action): boolean => 'geste' in a || ['garder', 'garder_son', 'annuler', 'refaire'].includes(a.faire);
+const ecrit = (a: Action): boolean =>
+  'geste' in a || ['garder', 'garder_son', 'garder_fut', 'annuler', 'refaire'].includes(a.faire);

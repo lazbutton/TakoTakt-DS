@@ -7,7 +7,9 @@ import {
   brancher,
   EFFETS_DOSES,
   ETAT_NEUF,
+  faderDe,
   lumieres,
+  moletteDe,
   SORTES,
   type Etat,
   type Image,
@@ -15,7 +17,6 @@ import {
   type NomAppareil,
   type PisteMontree,
 } from '../../../../modele/manettes/compo';
-import { faderDe } from '../../../../modele/manettes/compo/vues';
 import { atelier } from '../../../etat/atelier.svelte';
 import { manettes } from '../../../etat/manettes.svelte';
 import { COMPO_MANETTES } from '../../../textes/compo-manettes-pages';
@@ -45,6 +46,8 @@ export function ecranDe(image: Image): readonly [string, string] {
     const { place, sorte } = image.nouvelle;
     return [COMPO_MANETTES.minilab.nouvellePiste(place), SORTES.find((s) => s.id === sorte)?.nom ?? ''];
   }
+  const fut = image.kit?.onglet === 'fut' ? image.kit.futs[image.kit.choisi] : undefined;
+  if (fut !== undefined) return [fut.nom, fut.son];
   const p = pisteChoisie(image);
   return [p?.nom ?? '', p?.son ?? ''];
 }
@@ -55,7 +58,7 @@ export function fadersApc(image: Image): number[] {
   return Array.from({ length: 9 }, (_, k) => {
     const place = etat.apc.faders[k]?.place;
     if (place !== null && place !== undefined) return place;
-    const mene = faderDe(image, k);
+    const mene = faderDe(etat, image, k);
     return mene === null ? 0 : versNorme(reglage(mene.adresse.id), mene.valeur);
   });
 }
@@ -66,8 +69,12 @@ export function fadersMinilab(image: Image): number[] {
   return EFFETS_DOSES.map((_, k) => etat.minilab.faders[k]?.place ?? image.doses[k] ?? 0);
 }
 
-/** La valeur des huit macros de la piste choisie, de 0 à 1. */
-export const molettes = (image: Image): number[] => image.macros.map((v) => versNorme(reglage('macro.valeur'), v));
+/** Ce que règlent les huit molettes, de 0 à 1 : les macros de la piste choisie, ou les huit de son fût. */
+export const molettes = (image: Image): number[] =>
+  image.macros.map((_, k) => {
+    const mene = moletteDe(image, k);
+    return mene === null ? 0 : versNorme(reglage(mene.adresse.id), mene.valeur);
+  });
 
 /** Les pads de l'APC qu'un doigt tient, par leur numéro. */
 export function padsTenus(): number[] {

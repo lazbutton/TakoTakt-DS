@@ -524,7 +524,7 @@ export class Sonotheque {
   }
   /** Le kit écouté, un fût après l'autre, tant qu'on l'écoute. */
   private frapperLesFuts(tranche: number, fut: number): void {
-    atelier.jeu.frapper(tranche, fut, 100);
+    atelier.jeu.frapper(tranche, fut, 100, false);
     atelier.jeu.lever(fut);
     if (fut + 1 < NOMBRES.futs)
       this.note = setTimeout(() => {

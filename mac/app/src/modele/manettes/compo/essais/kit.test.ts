@@ -44,9 +44,10 @@ describe('DrumsDuo · l’APC', () => {
     app.changerFut(6, { longueur: 12 });
     app.montrer({ page: 1 });
     expect(app.recevoir(...toucherPad(6, 3))).toMatchObject([{ faire: 'choisir_fut' }, { faire: 'poser', pas: 11 }]);
-    // Après sa fin, rien ne se pose ; sa ligne le choisit quand même.
-    app.recevoir(...toucherPad(0, 0));
-    expect(app.recevoir(...toucherPad(6, 4))).toEqual([{ faire: 'choisir_fut', ...K, fut: 6 }]);
+    // Après sa fin, ses premiers pas se redisent, plus pâles : le pad mène à celui qu'il redit.
+    expect(pad(app, 6, 4)[2]).toBe(0);
+    expect(app.recevoir(...toucherPad(6, 4))).toMatchObject([{ faire: 'poser', pas: 0 }]);
+    expect(pad(app, 6, 4)).toEqual(allume(app, 6, 4, teinteDuFut(6), 0.42));
     // Un fût de 32 contre un motif de 16 : ► mène à ses pages, sans doubler le motif.
     app.changerFut(0, { longueur: 32 });
     expect(app.recevoir(...avecShift('►'))).toEqual([{ faire: 'page', page: 2 }]);
@@ -181,9 +182,21 @@ describe('DrumsDuo · l’APC', () => {
     expect(app.recevoir(...avecShift('NOTE'))).toEqual([{ faire: 'aller', mode: 'compo' }, ...REPRENDRE]);
   });
 
+  it('Live · les scènes par fût ouvertes à l’écran se montrent aussi devant une autre piste, et se ferment d’ici', () => {
+    const app = new PetiteApp(undefined, { mode: 'live' });
+    expect(app.recevoir(...avecShift('DRUM'))[0]).toEqual({ faire: 'aller', mode: 'compo' });
+    app.montrer({ mode: 'live' });
+    app.scenesOuvertes = true;
+    expect(app.recevoir(...toucherPad(1, 3), ...toucherPlace(1))).toMatchObject([
+      { faire: 'scene_fut', scene: 1, ...K, fut: 3, joue: false },
+      { faire: 'couper_fut', ...K, fut: 0, coupe: true },
+    ]);
+    expect(app.recevoir(...avecShift('DRUM'))[0]).toEqual({ faire: 'scenes_des_futs', ouvertes: false });
+  });
+
   it('un second kit, dont les scènes ne disent rien : Shift + DRUM mène en Compo, comme avant', () => {
     const app = kit('live');
-    app.kit = { ...app.kit, scenes: null, scenesOuvertes: true };
+    app.kit = { ...app.kit, enScenes: false };
     expect(app.recevoir(...toucherPad(2, 1))).toMatchObject([{ faire: 'scene' }]);
     expect(app.recevoir(...avecShift('DRUM'))).toEqual([{ faire: 'aller', mode: 'compo' }, ...REPRENDRE]);
   });

@@ -5,13 +5,13 @@ export { ecartDesLumieres, lumieres, placeNeuve } from './lumieres';
 export { ADIEU, brancher, commandeDe, debrancher, recevoir } from './roles';
 export { TEINTES, TEINTES_DES_FUTS } from './teintes';
 export {
-  auxFuts,
   cadreDesPads,
   clavier,
   DROITE,
   faderDe,
   futDeRangee,
   HUIT_DU_FUT,
+  kitEnMain,
   moletteDe,
   roleDuBas,
   sortesPermises,

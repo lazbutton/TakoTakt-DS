@@ -1,6 +1,7 @@
 // Quels contrôleurs sont branchés, d'après les ports MIDI du Mac ; et ce qu'il faut dire au moteur de chacun.
 import type { MsgMidiPorts } from '../../../gen/protocole';
 import { APPAREILS, reconnaitre, SURFACE, type NomAppareil } from '../../../modele/manettes';
+import { BANDE } from '../../../modele/manettes/minilab';
 import type { MessageDeLInterface } from '../../../pont/api';
 import type { Choix } from './choix';
 
@@ -41,16 +42,31 @@ export function reconnues(connus: Choix['connus'], ports: MsgMidiPorts): Choix['
   return neuves.length === 0 ? connus : { ...connus, ...Object.fromEntries(neuves.map((e) => [e.id, e.nom])) };
 }
 
+/** Les seize canaux. */
+const TOUS = 0xffff;
+export interface EnPlus {
+  readonly bande: boolean;
+  readonly touches: boolean;
+}
+const RIEN_DE_PLUS: EnPlus = { bande: false, touches: false };
+
 /** Ce qui, de cette entrée, va à l'app au lieu de jouer, et si ses notes se ramènent dans la gamme. Un contrôleur
- * dont on ne se sert pas est à l'app en entier, qui n'en fait rien : ses pads ne jouent pas des notes au hasard. */
-export function roleDeLEntree(id: string, nom: string, c: Choix): MessageDeLInterface[] {
+ * dont on ne se sert pas est à l'app en entier, qui n'en fait rien : ses pads ne jouent pas des notes au hasard.
+ * « enPlus » : ce que l'app prend au clavier du MiniLab, le temps qu'il est devant un kit (surfaceDuMinilab). */
+export function roleDeLEntree(id: string, nom: string, c: Choix, enPlus: EnPlus = RIEN_DE_PLUS): MessageDeLInterface[] {
   const appareil = reconnaitre(nom)?.appareil;
   if (appareil === undefined) return [];
   const sert = c.utilises[appareil];
-  const { canaux, controles } = sert ? SURFACE[appareil] : { canaux: 0xffff, controles: [] };
+  const { canaux, controles } = sert ? SURFACE[appareil] : { canaux: TOUS, controles: [] };
+  const plus = sert && appareil === 'minilab' ? enPlus : RIEN_DE_PLUS;
   const ramener = sert && appareil === 'minilab' && c.reglages.ramene ? 1 : 0;
   return [
-    { type: 'midi_surface', id, canaux, controles: [...controles] },
+    {
+      type: 'midi_surface',
+      id,
+      canaux: plus.touches ? TOUS : canaux,
+      controles: plus.bande ? [BANDE, ...controles] : [...controles],
+    },
     { type: 'midi_gamme', id, ramener },
   ];
 }

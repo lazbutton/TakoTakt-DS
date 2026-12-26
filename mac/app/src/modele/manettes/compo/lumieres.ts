@@ -8,9 +8,8 @@ import type { Rvb } from '../palette';
 import { affaiblir, BLANC, CITRON, ROUGE, TEINTES_TENUS, VERT } from '../teintes';
 import type { Banque, Lumiere, Lumieres, Octets } from '../types';
 import { CITRON_APC, teinteApc, teinteDuFut, TEINTES } from './teintes';
-import { SORTES, type Etat, type Image, type PisteMontree, type Reglages } from './types';
+import { SORTES, type Etat, type Image, type KitMontre, type PisteMontree, type Reglages } from './types';
 import {
-  auxFuts,
   caseDeScene,
   caseDeSceneDuFut,
   caseDuPad,
@@ -20,7 +19,9 @@ import {
   futVide,
   jeuDuPad,
   kitDuPad,
+  kitEnMain,
   noteDeLaCase,
+  pageDe,
   pisteChoisie,
   rangDuPas,
   roleDuBas,
@@ -53,13 +54,15 @@ function padDePas(n: number, e: Etat, i: Image, p: PisteMontree): Pad {
   const note = noteDeLaCase(i, c);
   if (note === undefined) return null;
   const debut = note.pas === c.pas;
+  // Après la fin d'un fût plus court, ses premiers pas se redisent, plus pâles.
+  const redit = c.pas !== pageDe(i) * 8 + (n % 8);
   const rang = rangDuPas(p.sorte, c);
   if (debut && i.choisis.some((x) => rangDuPas(p.sorte, x) === rang)) return [BLANC_APC, 1];
   const fut = p.sorte === 'batterie' ? futDeRangee(c.rangee) : null;
-  const coupe = fut !== null && i.futsCoupes[fut] === true;
+  const coupe = fut !== null && i.kit?.futs[fut]?.coupe === true;
   return [
     fut !== null && i.kit !== null ? teinteDuFut(fut) : teinteApc(p.teinte),
-    (debut ? note.force : TENUE) * (coupe ? COUPE : 1),
+    (debut && !redit ? note.force : TENUE) * (coupe ? COUPE : 1),
   ];
 }
 
@@ -68,7 +71,6 @@ function padDeNotes(n: number, e: Etat, i: Image, p: PisteMontree): Pad {
   const tenu = e.apc.tenus[`pad ${n}`];
   if (tenu !== undefined && tenu.quoi !== 'pas') return [BLANC_APC, 1];
   if (i.kit !== null) return padDeJeu(n, i);
-  if (p.sorte === 'batterie') return [teinte, i.futsCoupes[n % 8] === true ? COUPE : 1];
   if (noteDuPad(n, i.tonalite, e.apc.octave) === null) return null;
   return [teinte, n % 8 > 0 && n % 8 < 7 ? HORS_TONIQUE : 1];
 }
@@ -76,7 +78,7 @@ function padDeNotes(n: number, e: Etat, i: Image, p: PisteMontree): Pad {
 /** Une rangée par fût : ses quatre forces dans sa teinte, ses quatre roulements en citron, du plus lent au plus serré. */
 function padDeJeu(n: number, i: Image): Pad {
   const jeu = jeuDuPad(n);
-  const coupe = i.futsCoupes[jeu.fut] === true ? COUPE : 1;
+  const coupe = i.kit?.futs[jeu.fut]?.coupe === true ? COUPE : 1;
   if ('force' in jeu) return [teinteDuFut(jeu.fut), (jeu.force / 127) * coupe];
   // Il roule même coupé.
   return [CITRON_APC, 0.25 + (0.6 * jeu.pas) / FORCES.length];
@@ -113,7 +115,8 @@ const BANQUES: Readonly<Record<Banque, number>> = { volumes: 0, panos: 1, echo: 
  * tenu : ce que règlent les faders. */
 function bas(k: number, e: Etat, i: Image): Bouton {
   if (e.apc.shift) return siAllume(BANQUES[i.banque] === k);
-  if (auxFuts(e, i)) return basDuFut(k, e, i);
+  const kit = kitEnMain(e, i);
+  if (kit !== null) return basDuFut(k, e, i, kit);
   const p = i.places[k] ?? null;
   switch (roleDuBas(e, i.mode).role) {
     case 'choisir':
@@ -128,16 +131,16 @@ function bas(k: number, e: Etat, i: Image): Bouton {
 }
 
 /** Dans le kit, un bouton du bas est un fût : les mêmes lois que pour une piste. */
-function basDuFut(k: number, e: Etat, i: Image): Bouton {
+function basDuFut(k: number, e: Etat, i: Image, kit: KitMontre): Bouton {
   switch (roleDuBas(e, i.mode).role) {
     case 'choisir':
-      return siAllume(i.kit?.choisi === k);
+      return siAllume(kit.choisi === k);
     case 'couper':
-      return siAllume(i.futsCoupes[k] === true);
+      return siAllume(kit.futs[k]?.coupe === true);
     case 'isoler':
-      return siAllume(i.kit?.futs[k]?.seul === true);
+      return siAllume(kit.futs[k]?.seul === true);
     case 'effacer':
-      return siAllume(!futVide(i, k));
+      return siAllume(i.mode === 'compo' && !futVide(i, k));
   }
 }
 
@@ -160,7 +163,7 @@ function droite(k: number, e: Etat, i: Image): Bouton {
       return siAllume(i.choisis.length > 0);
     case DROITE.pas:
       // Il clignote tant qu'on est dans le kit, quoi que montrent les pads.
-      return auxFuts(e, i) ? BOUTON.clignote : siAllume(vue === 'pas');
+      return kitEnMain(e, i) !== null ? BOUTON.clignote : siAllume(vue === 'pas');
     case DROITE.notes:
       return siAllume(vue === 'notes' || vue === 'kits');
     case DROITE.lire:

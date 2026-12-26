@@ -9,6 +9,7 @@ import {
   type CaseVisee,
   type Etat,
   type GrilleMontree,
+  type KitMontre,
   type Image,
   type Mene,
   type Mode,
@@ -64,10 +65,12 @@ export function sortesPermises(i: Image): readonly Sorte[] {
 
 // --- Les boutons du bas, les pads --------------------------------------------------------------------
 
-/** Le bas et les faders de l'APC sont aux huit fûts : en Compo, dès que DRUM y est entré ; en Live, comme l'écran. */
-export const auxFuts = (e: Etat, i: Image): boolean =>
-  i.kit !== null && (i.mode === 'live' ? scenesParFut(i) : e.apc.dansLeKit === pisteChoisie(i)?.tranche);
-const scenesParFut = (i: Image): boolean => i.kit !== null && i.kit.scenes !== null && i.kit.scenesOuvertes;
+/** Le bas et les faders de l'APC sont aux huit fûts de ce kit : en Compo, dès que DRUM y est entré ; en
+ * Live, comme l'écran. null : aux pistes. */
+export function kitEnMain(e: Etat, i: Image): KitMontre | null {
+  if (i.mode === 'live') return i.scenesDesFuts?.kit ?? null;
+  return i.kit !== null && e.apc.dansLeKit === i.kit.tranche ? i.kit : null;
+}
 
 /** Ce que font les boutons du bas : ce que dit le bouton de droite tenu, sinon le rôle gardé, sinon choisir en Compo et
  * couper en Live. C'est aussi ce que l'écran rappelle. */
@@ -87,10 +90,10 @@ export function roleDuBas(e: Etat, mode: Mode): { readonly role: RoleDuBas; read
   }
 }
 
-/** « kits » et « scenes_futs » : pour un kit seulement. */
+/** « kits » : pour un kit seulement ; « scenes_futs » : la batterie. */
 export type VueDesPads = 'pas' | 'notes' | 'kits' | 'scenes' | 'scenes_futs';
 export function vueDesPads(e: Etat, i: Image): VueDesPads {
-  if (i.mode === 'live') return scenesParFut(i) ? 'scenes_futs' : 'scenes';
+  if (i.mode === 'live') return i.scenesDesFuts === null ? 'scenes' : 'scenes_futs';
   if (!e.apc.notes) return 'pas';
   return e.apc.kits && i.kit !== null ? 'kits' : 'notes';
 }
@@ -121,14 +124,16 @@ export function cadreDesPads(
   return { pas: [debut, debut + 7], rangees: [bas, Math.min(bas + RANGEES_DE_PADS, g.rangees) - 1] };
 }
 
-/** Le pas et la rangée d'un pad en vue Pas ; null : il ne sert à rien (hors du motif, ou au-dessus des rangées). */
+/** Le pas et la rangée d'un pad en vue Pas ; null : il ne sert à rien (hors du motif, ou au-dessus des rangées). Un fût
+ * plus court redit ses premiers pas : le pad mène à celui qu'il redit. */
 export function caseDuPad(pad: number, i: Image): CaseVisee | null {
   const g = i.grille;
   if (g === null) return null;
   const pas = pageDe(i) * 8 + (pad % 8);
   const rangee = premiereDe(g) + Math.floor(Math.floor(pad / 8) / hauteurDe(g));
-  const longueur = i.kit?.futs[futDeRangee(rangee)]?.longueur ?? g.longueur;
-  return rangee < g.rangees && pas < Math.min(longueur, PAS) ? { pas, rangee } : null;
+  if (rangee >= g.rangees || pas >= longueurDe(i)) return null;
+  const longueur = i.kit?.futs[futDeRangee(rangee)]?.longueur ?? 0;
+  return { pas: longueur > 0 ? pas % longueur : pas, rangee };
 }
 
 /** La note que montre cette case : celle qui y commence, sinon celle qui s'y tient encore. */
@@ -176,7 +181,7 @@ export function caseDeSceneDuFut(
   i: Image,
 ): { readonly scene: number; readonly fut: number; readonly joue: boolean } | null {
   const [scene, fut] = [7 - Math.floor(pad / 8), pad % 8];
-  const jouent = i.kit?.scenes?.[scene];
+  const jouent = i.scenesDesFuts?.jouent[scene];
   return jouent === undefined ? null : { scene, fut, joue: jouent[fut] === true };
 }
 
@@ -237,11 +242,11 @@ const PAR_BANQUE = {
 /** Ce que règle un fader de l'APC : la piste de sa place, ou une macro de la choisie ; le neuvième, le général. Aux
  * fûts, le fût de sa place, et le neuvième est le volume du kit. null : une place libre. */
 export function faderDe(e: Etat, i: Image, k: number): Mene | null {
-  const kit = auxFuts(e, i) ? pisteChoisie(i) : null;
+  const kit = kitEnMain(e, i);
   if (kit !== null && k >= FUTS) {
     return { adresse: { tranche: kit.tranche, rang: 0, id: 'tranche.volume' }, valeur: kit.volume };
   }
-  if (kit !== null && i.banque !== 'macros') return i.kit?.futs[k]?.menes[i.banque] ?? null;
+  if (kit !== null && i.banque !== 'macros') return kit.futs[k]?.menes[i.banque] ?? null;
   if (k >= PLACES) return { adresse: { tranche: GENERAL, rang: 0, id: 'tranche.volume' }, valeur: i.general };
   if (i.banque === 'macros') return macroDe(i, k);
   const p = pisteA(i, k + 1);
