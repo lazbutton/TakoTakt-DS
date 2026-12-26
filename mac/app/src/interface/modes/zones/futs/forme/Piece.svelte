@@ -2,7 +2,7 @@
   // « Shape » (S320 ; laForme() d'outils/maquettes_batterie/ecrans.js) : le rythme en bandeau, qui joue toujours ; la frappe
   // en grand et ses poignées ; dessous, quatre cartes ; à droite, Vary, Keep et le niveau. Les gestes : forme.svelte.ts.
   import { reglage } from '../../../../../gen/registre';
-  import { sonDuFut, valeurParmi } from '../../../../../modele';
+  import { NIVEAU_MIN, niveauDuFut, sonDuFut, valeurParmi } from '../../../../../modele';
   import {
     Bouton,
     enTeinte,
@@ -21,7 +21,6 @@
   import { FUTS_FORME as T } from '../../../../textes/futs-forme';
   import { FUTS_LIGNES } from '../../../../textes/futs-lignes';
   import { panneau } from '../../fut/panneau.svelte';
-  import { enDb } from '../lignes/niveau';
   import { dessinerLeRythme } from '../loupe/dessin';
   import { loupe } from '../loupe/loupe.svelte';
   import Tete from '../loupe/Tete.svelte';
@@ -44,7 +43,8 @@
     couleur: niveauDe(forme.vus, 'couleur'),
   });
   const carte = $derived((t.pas.largeur - 3 * 8) / 4);
-  const volume = $derived(valeurParmi(forme.siens, reglage('fut_couleur.volume')));
+  const db = $derived(niveauDuFut(forme.siens));
+  const volume = $derived(FUTS_LIGNES.db(db > NIVEAU_MIN ? db : -Infinity));
 
   const rythme = $derived({
     xs: loupe.disposition.xs,
@@ -198,13 +198,13 @@
       onkeydowncapture={(e) => e.repeat || (geste = nouveauGeste())}
     >
       <FaderDroit
-        dose={volume / 100}
-        changer={(dose) => forme.reglerLeNiveau(100 * dose, geste)}
+        dose={forme.dose}
+        changer={(dose) => forme.reglerLeNiveau(dose, geste)}
         etiquette={T.volume(nom)}
-        dit={FUTS_LIGNES.db(enDb(volume))}
+        dit={volume}
         hauteur={Math.max(h - forme.bandeau - 56, 60)}
       />
-      <span>{FUTS_LIGNES.db(enDb(volume))}</span>
+      <span>{volume}</span>
     </div>
   </div>
 </div>

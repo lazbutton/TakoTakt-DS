@@ -5,6 +5,7 @@ import {
   appliquer,
   joueTelQuel,
   menerLesHuit,
+  reglageDuNiveau,
   valeurParmi,
   type Operation,
   type Reglages,
@@ -16,7 +17,6 @@ import { futs } from '../../../../etat/futs.svelte';
 import { modes } from '../../../../etat/modes.svelte';
 import { ondes, type Onde } from '../../../../etat/ondes.svelte';
 import { FUTS_FORME } from '../../../../textes/futs-forme';
-import { reglerLeVolume } from '../lignes/niveau';
 import { loupe } from '../loupe/loupe.svelte';
 import {
   ACTIF,
@@ -193,8 +193,14 @@ export class Forme {
     this.ecrire({ [MATIERE[c]]: rang }, nouveauGeste());
     this.entendre(true);
   }
-  reglerLeNiveau(volume: number, geste: number): void {
-    atelier.faire(reglerLeVolume(atelier.piste, this.fut, this.siens, volume), geste);
+  /** Le niveau du fût, de 0 à 1 de la course de son réglage. */
+  readonly dose = $derived.by(() => {
+    const r = reglage(reglageDuNiveau(this.siens));
+    return valeurParmi(this.siens, r) / r.max;
+  });
+  reglerLeNiveau(dose: number, geste: number): void {
+    const { id, max } = reglage(reglageDuNiveau(this.siens));
+    atelier.regler({ tranche: atelier.piste, rang: this.fut, id: id as IdReglage }, dose * max, geste);
   }
 
   quitter(): void {
