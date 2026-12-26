@@ -2,6 +2,8 @@
 export class Fine {
   readonly hd: true;
   sansTexte: boolean;
+  /** Ce qui s'est écrit depuis le début de l'image. */
+  readonly textes: readonly { readonly s: string | number }[];
   effacer(): this;
   /** À la fin de chaque image. */
   finir(): this;

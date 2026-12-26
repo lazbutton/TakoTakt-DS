@@ -45,7 +45,7 @@ export function dessiner(T, { v, actif, nom, piste }, t) {
   iris(T, [64, 25], 25, w, libre ? 1 : 0.62, [0, 1, 2, 3].map((i) => (actif === i ? 1 : 0)), Math.floor(pas(t) / 2) % 16);
   [[16, 24, 0], [43, 44, -7], [85, 44, 7], [112, 24, 0]].forEach(([x, y, dx], i) => {
     petitAuCentre(T, x + dx, y, FICHE.molettes[i].nom, grisMot(actif, i));
-    finAuCentre(T, x, y + 7, String(grille(v[i])), 3, grisNombre(actif, i));
+    finAuCentre(T, x, y + 7, String(Math.round(v[i])), 3, grisNombre(actif, i));
     if (y < 40) T.trait([[x, y + 23], [x, 63]], libre ? 5 : actif === i ? 15 : 3, { tirets: actif === i ? null : [1, 1] });
   });
   auPlusGrand(T, 1, 1, nom, 40, libre ? 15 : 8, 2);

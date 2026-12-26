@@ -34,7 +34,7 @@ export function dessiner(T, { v, actif, nom, noms, fort, depuis = 0, film }, t) 
   for (let i = 0; i < 4; i++) {
     if (!noms[i]) continue; const [x, h] = Q[i + 1], a = actif === i, R = arc(x, h, 3);
     T.cacher(R); T.trait(R, libre || a ? 15 : 7); if (sous) T.pt(x, h, libre || a ? 15 : 7);
-    finAuCentre(T, x, 42, String(grille(v[i])), 2, grisNombre(actif, i));
+    finAuCentre(T, x, 42, String(Math.round(v[i])), 2, grisNombre(actif, i));
     const s = court(noms[i], 58, largeurPetit), l = largeurPetit(s); petit(T, grille(borne(x - (l - 1) / 2, 1, 127 - l)), i % 2 ? 59 : 53, s, grisMot(actif, i));
   }
   fin(T, 2, 1, court(nom, 106, (s) => largeurFin(s, 3)), 3, libre ? 15 : 8);

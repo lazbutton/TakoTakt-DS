@@ -51,6 +51,7 @@ export class Toile {
    * `tirets` : [plein, vide, départ], en points.
    */
   trait(pts, n = 15, { e = 1, a = 1, tirets = null } = {}) {
+    if (!pts.length) return this;
     const N = pts.length, part = typeof n === 'function', m = e / 2 + 0.5; let long = 0;
     if (part) for (let i = 1; i < N; i++) long += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
     // morceau par morceau : chacun n'éclaire que son voisinage, et le plus clair l'emporte

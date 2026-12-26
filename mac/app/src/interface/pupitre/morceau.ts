@@ -64,7 +64,10 @@ export interface AccordDessine {
   readonly notes: readonly number[];
 }
 
-export const { TEMPO, TONALITE, FUTS, pas, secondes, nomDeNote } = DEMO;
+export const { TEMPO, TONALITE, pas, secondes, nomDeNote } = DEMO;
+/** Les huit fûts ; « kit » : tous à la fois, quand on tourne une molette du kit entier. */
+export const FUTS = Object.assign([...DEMO.FUTS], { kit: 'KIT' });
+export type Fut = number | 'kit';
 export let SCENES = DEMO.SCENES;
 export let PISTES = DEMO.PISTES;
 /** Seize pas par fût : une force de 1 à 9, ou un point. */
@@ -358,7 +361,8 @@ const ageALaMain = (m: ALaMain | undefined): number =>
   m === undefined ? LOIN : Math.min(((montre - m.instant) * tempo) / 15, LOIN);
 
 /** Le dernier coup d'un fût de la batterie : son âge en pas, sa force. */
-export function frappe(fut: number, t: number): { age: number; force: number } {
+export function frappe(fut: Fut, t: number): { age: number; force: number } {
+  if (fut === 'kit') return DEMO.FUTS.map((_, f) => frappe(f, t)).reduce((a, b) => (b.age < a.age ? b : a));
   const kit = rangs[BATTERIE_AU_RANG] ?? -1;
   const main = mains.get(kit);
   let r = { age: LOIN, force: 0 };
@@ -369,7 +373,8 @@ export function frappe(fut: number, t: number): { age: number; force: number } {
   return r;
 }
 /** Le prochain : dans combien de pas, et sa force. */
-export function prochaine(fut: number, t: number): { dans: number; force: number } {
+export function prochaine(fut: Fut, t: number): { dans: number; force: number } {
+  if (fut === 'kit') return DEMO.FUTS.map((_, f) => prochaine(f, t)).reduce((a, b) => (b.dans < a.dans ? b : a));
   let r = { dans: LOIN, force: 0 };
   if (!joue || futsEntendus[fut] === false) return r;
   const p = pasA(t);

@@ -55,7 +55,7 @@ export function dessiner(T, { v, actif, niveaux }, t) {
   // les noms à l'aplomb ; le plafond porte le sien ; le volume en très grand
   petitAuCentre(T, 48, C + 3, 'CEILING', grisMot(actif, 1)); finAuCentre(T, 48, C + 10, nombre(plafond), 2, grisNombre(actif, 1));
   petitAuCentre(T, 16, 59, 'VOLUME', grisMot(actif, 0)); const V = nombre(volume), g = largeurFin(V, 5) <= 38 ? 5 : 3; fin(T, 34, 63 - 4 * g, V, g, grisNombre(actif, 0));
-  [[80, echo], [112, reverbe]].forEach(([x, db], i) => { petitAuCentre(T, x, 59, FICHE.molettes[i + 2].nom, grisMot(actif, i + 2)); petit(T, x + 4, 50, nombre(grille(db)), grisNombre(actif, i + 2)); });
+  [[80, echo], [112, reverbe]].forEach(([x, db], i) => { petitAuCentre(T, x, 59, FICHE.molettes[i + 2].nom, grisMot(actif, i + 2)); petit(T, x + 4, 50, nombre(Math.round(db)), grisNombre(actif, i + 2)); });
 }
 
 /** Dessiner par une fenêtre : rien ne change autour, pas même ce qu'elle cache. */

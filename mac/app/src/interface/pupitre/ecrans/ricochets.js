@@ -47,7 +47,7 @@ export function dessiner(T, { v, actif, mot, age }, t) {
 
   T.cacher([[82, -1], [128, -1], [128, 16], [82, 16]]); // un bond trop haut passe derrière le nom
   finADroite(T, 126, 1, 'ECHO', 3, libre ? 15 : 6);
-  const long = ms >= 1000 && !mot, mots = [mot || (long ? (ms / 1000).toFixed(1) : String(grille(ms))), retour, derive, part];
+  const long = ms >= 1000 && !mot, mots = [mot || (long ? (ms / 1000).toFixed(1) : String(Math.round(ms))), retour, derive, part];
   FICHE.molettes.forEach(({ nom }, i) => {
     petitAuCentre(T, 16 + i * 32, 44, nom, grisMot(actif, i));
     if (i || !long) finAuCentre(T, 16 + i * 32, 51, mots[i], 3, grisNombre(actif, i)); else { const w = largeurFin(mots[0], 3), x = grille(16 - (w + 5) / 2); fin(T, x, 51, mots[0], 3, grisNombre(actif, 0)); petit(T, x + w + 2, 59, 'S', grisMot(actif, 0)); }

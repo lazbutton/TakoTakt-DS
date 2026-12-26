@@ -151,6 +151,9 @@ function dessine(ecran: string, etat: Readonly<Record<string, unknown>>, t: numb
   }
   // La pieuvre éteint sa lampe : à la fin, il fait noir.
   if (toile.traits === 0 && !ecran.startsWith('adieu')) return [`${ecran} : rien de dessiné`];
+  // « 28.999999999999996 », « NaN », « undefined » : un arrondi oublié, ou une valeur qui manque.
+  for (const { s } of toile.textes)
+    if (/\d\.\d{3}|NaN|undefined|null/.test(String(s))) toile.fautes.push(`il écrit « ${s} »`);
   return [...new Set(toile.fautes)].map((f) => `${ecran}, ${f}`);
 }
 function dessineLaPage(p: Projet, page: Page, d: Direct): string[] {
@@ -223,6 +226,9 @@ describe('le morceau que lisent les dessins', () => {
     expect(frappe(0, secondes(26)).age).toBeCloseTo(2);
     expect(prochaine(0, secondes(26)).dans).toBeCloseTo(6);
     expect(frappe(1, secondes(26)).age).toBeCloseTo(6);
+    // Le kit entier : le fût le plus récent, et le premier à venir.
+    expect(frappe('kit', secondes(26)).age).toBeCloseTo(2);
+    expect(prochaine('kit', secondes(26)).dans).toBeCloseTo(6);
     expect(RYTHME[0]).toMatch(/^\d\.{7}\d\.{7}$/);
     expect(RYTHME[1]).toMatch(/^\.{4}\d\.{11}$/);
     // Coupé, un fût ne se voit plus.

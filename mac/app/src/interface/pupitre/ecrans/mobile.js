@@ -76,7 +76,7 @@ export function dessiner(T, { v, actif, scene, suite, reste }, t) {
   finADroite(T, 126, 1, String(reste).padStart(2, '0'), 4, 15);
   const vient = bref(suite, 36), l = largeurPetit(vient) + 6; T.trait(cadre(103 - l, 1, l, 9), 7); petit(T, 106 - l, 3, vient, 7);
   for (let k = 0; k < 4; k++) T.pt(108 + k * 6, 21, k === temps ? 15 : 5);
-  if (libre) { if (largeurFin(scene, 3, 2) <= 66) fin(T, 1, 50, scene, 3, 15, 2); else if (largeurFin(scene, 2) <= 66) fin(T, 1, 54, scene, 2, 15); else petit(T, 1, 57, scene, 15); } else fin(T, 1, 42, String(grille(doses[actif] * 100)), 5, 15);
+  if (libre) { if (largeurFin(scene, 3, 2) <= 66) fin(T, 1, 50, scene, 3, 15, 2); else if (largeurFin(scene, 2) <= 66) fin(T, 1, 54, scene, 2, 15); else petit(T, 1, 57, scene, 15); } else fin(T, 1, 42, String(Math.round(doses[actif] * 100)), 5, 15);
 }
 
 /** La pieuvre cachée : elle se laisse descendre par le fil, attrape la première tige d'un bras, et s'y balance avec tout le mobile. */
