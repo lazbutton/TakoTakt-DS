@@ -376,7 +376,7 @@ describe('écrire', () => {
       () => d.jouer(...tenant('MUTE', ...pad(1, 0))),
       () => {
         expect([0, 1, 2].map((f) => ecriture.estCoupe(f))).toEqual([false, true, false]);
-        expect(d.m.compo.image.futsCoupes[1]).toBe(true);
+        expect(d.m.compo.image.kit?.futs[1]?.coupe).toBe(true);
       },
     );
   });

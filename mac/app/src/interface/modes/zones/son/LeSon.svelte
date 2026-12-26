@@ -21,7 +21,7 @@
   /** L'écart de la planche. Plus près du titre « Le son », l'étiquette se pose à côté de lui, pas dessus. */
   const A_L_AISE = 14;
   /** Un cadre et son étiquette : la molette du MiniLab choisit ce son. */
-  const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes);
+  const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes && lieux.manettes.molettesAuFut !== true);
   /** Les barres du dessin : la forme du son, une colonne sur deux (forme() des maquettes). */
   const BARRES = 22;
 
