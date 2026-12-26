@@ -66,7 +66,7 @@ public:
     void faire_les_ordres() noexcept [[clang::nonblocking]] override { commandes_.appliquer(seq_, vues_); }
     void tour(Contexte& ctx, FileEvenements& file) noexcept [[clang::nonblocking]] override;
     std::uint32_t jouent() const noexcept [[clang::nonblocking]] override { return seq_.jouent(); }
-    std::uint32_t forcent() const noexcept [[clang::nonblocking]] override { return seq_.roule() ? 1u << cible_de_piste(BATTERIE) : 0; }
+    std::uint32_t forcent() const noexcept [[clang::nonblocking]] override { return seq_.forcent(); }
     std::uint32_t projet() const noexcept [[clang::nonblocking]] override { return commandes_.charges(); }
 
 private:

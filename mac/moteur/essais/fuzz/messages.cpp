@@ -91,13 +91,14 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     if (quoi < 205) return msg::Scene{l.rang8(8)};
     if (quoi < 207) return msg::SceneDeplacer{l.rang8(8), l.rang8(8), l.rang8(9)};
     if (quoi < 222) return msg::Note{piste_de(l), l.rang8(128), l.rang8(128)};
-    if (quoi < 227) return msg::Frappe{l.rang8(8), l.rang8(128)};
+    if (quoi < 226) return msg::Frappe{l.rang8(8), l.rang8(128)};
+    if (quoi < 227) return msg::FutRouler{piste_de(l), l.rang8(8), l.rang8(5), l.rang8(128)};
     if (quoi < 229) return msg::FrappePiste{piste_de(l), l.rang8(8), l.rang8(128)};
     // La sorte d'une piste, qui change sous ce qu'elle joue : trop rare si elle ne venait que des réglages.
     if (quoi < 230) return msg::Reglage{piste_de(l), 0, reg::id::piste_sorte, static_cast<double>(l.u8() % 2)};
     if (quoi < 234) return msg::Molette{piste_de(l), l.rang8(4), static_cast<float>(l.valeur(-1, 1))};
     // Un geste du live, parfois inconnu, à une dose parfois folle.
-    if (quoi < 236) return msg::LiveDose{l.rang8(static_cast<int>(reg::geste::NOMBRE)), l.u8() % 3 == 0 ? 0.0f : static_cast<float>(l.valeur(0, 1))};
+    if (quoi < 236) return msg::LiveDose{l.rang8(static_cast<int>(reg::geste::NOMBRE)), l.u8() % 3 == 0 ? 0.0f : static_cast<float>(l.valeur(-1, 1))};
     switch (quoi) {
         case 236: return msg::ToutRelacher{};
         case 237:
