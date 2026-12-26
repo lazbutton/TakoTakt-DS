@@ -71,6 +71,8 @@ export class Panneau {
   private laisse: Fut | null = null;
   /** L'énergie que ce geste garde ; null : on ne la connaît pas, chaque son vient à son niveau. */
   private tenu: { readonly geste: number; readonly energie: number | null } | null = null;
+  /** L'énergie que garde une suite de ‹ › : un son au bout de son volume ne fait pas descendre les suivants. */
+  private suite: { readonly energie: number; readonly posee: Reglages } | null = null;
   private derniereFrappe = -Infinity;
   /** D'où partent les variations de ce fût, et la dernière posée. */
   private souche: { readonly origine: SonDeFut; posee: Reglages } | null = null;
@@ -197,15 +199,14 @@ export class Panneau {
 
   // --- À côté, varier, garder -----------------------------------------------------------------------------------
 
-  /** ‹ et › : le son d'à côté, ses molettes au repos. */
+  /** ‹ et › : le son d'à côté, ses molettes au repos, au niveau que le fût avait. */
   voisin(sens: 1 | -1): void {
-    this.poser(
-      sonVoisin(atelier.projet, this.tranche, futs.choisi, sens, this.miens),
-      nouveauGeste(),
-      null,
-      true,
-      false,
-    );
+    const { reglages } = this.fut;
+    const energie = this.suite?.posee === reglages ? this.suite.energie : this.energieDe(reglages);
+    const son = sonVoisin(atelier.projet, this.tranche, futs.choisi, sens, this.miens);
+    this.attendus = [];
+    this.prendre(son, energie > 0 ? niveler(son.reglages, son.energie, energie) : son.reglages, nouveauGeste(), false);
+    this.suite = { energie, posee: this.fut.reglages };
   }
 
   varier(): void {

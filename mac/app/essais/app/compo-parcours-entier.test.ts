@@ -35,7 +35,9 @@ const q = (selecteur: string): string => `document.querySelector(${s(selecteur)}
 const zone = (nom: string, selecteur: string): string => `section[data-zone="${nom}"] ${selecteur}`;
 const place = (n: number, selecteur: string): string => zone('pistes', `[data-place="${n}"] ${selecteur}`);
 const TIROIR = 'section[data-tiroir]';
-const PADS = zone('grille', '[role=application] [role=button]');
+/** Les pas de la piste choisie : ceux de la grille, ou les huit lignes d'un kit. */
+const PAS = ':is(section[data-zone="grille"], section[data-zone="futs"] [data-piece="lignes"]) [role=application]';
+const PADS = `${PAS} [role=button]`;
 const allumes = `document.querySelectorAll(${s(`${PADS}[aria-pressed=true]`)}).length`;
 /** Les pas qui jouent dans une piste : pour la batterie, toutes ses frappes. */
 const pasQuiJouent = (p: Projet, t: number): number =>
@@ -62,10 +64,7 @@ it('de la carte au WAV du morceau entier et de ses pistes : un geste partout, fe
   };
   const choisir = async (nom: string): Promise<void> => {
     await c.toucher(COMPO_PISTES.choisir(nom));
-    await c.attendre(
-      `la grille de ${nom}`,
-      `window.nom(${q(zone('grille', '[role=application]'))}) === ${s(COMPOSER.grille(nom))}`,
-    );
+    await c.attendre(`la grille de ${nom}`, `window.nom(${q(PAS)}) === ${s(COMPOSER.grille(nom))}`);
   };
 
   // Le départ, la carte, la reprise : le morceau s'ouvre en Compo.
