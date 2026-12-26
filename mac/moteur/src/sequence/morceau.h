@@ -94,6 +94,8 @@ struct Motif {
     std::uint8_t octaves = 0, longueur = 0, division = 0;
     std::int8_t transposition = 0, octave = 0;
     bool suit = false;
+    double energie = 0;             // d'un kit : de −50 à 50 (futs.h)
+    std::uint8_t relance = 0;       // d'un kit : un fill tous les 0, 4, 8 ou 16 mesures, le rang du choix
 };
 
 struct Accord {
@@ -104,6 +106,7 @@ struct Accord {
 struct Scene {
     std::uint8_t cycle = 0;         // en mesures
     std::uint16_t jouent = 0;       // les cibles qu'elle fait jouer
+    double energie = 0;             // ce qu'elle ajoute à celle de la batterie
 };
 
 class Morceau {
@@ -123,6 +126,17 @@ public:
     std::uint16_t kits = 1u << BATTERIE;
     // fut_jeu.muet et fut_jeu.solo des autres kits, par tranche. Aucune scène ne les change : ils n'ont pas de cible.
     std::array<std::uint8_t, TRANCHES> futs_muets{}, futs_seuls{};
+    // fut_jeu.longueur : la boucle de chaque fût, en pas ; 0 : celle de son motif. Et fut_huit.accord, sa hauteur : un fill
+    // qui l'accorde part d'elle.
+    std::array<std::array<std::uint8_t, FUTS>, TRANCHES> boucles{};
+    std::array<std::array<double, FUTS>, TRANCHES> accords_des_futs{};
+
+    // Ce que dure la boucle d'une voie, en pas : la seule façon de la lire.
+    int longueur_de(int voie) const noexcept [[clang::nonblocking]] {
+        const auto t = static_cast<std::size_t>(piste_de(voie));
+        const int sienne = est_un_fut(voie) ? boucles[t][static_cast<std::size_t>(fut_de(voie))] : 0;
+        return sienne > 0 ? sienne : motifs[t].longueur;
+    }
 
     bool est_un_kit(int tranche) const noexcept [[clang::nonblocking]] { return (kits >> tranche & 1) != 0; }
     // Cette rangée est celle de sa piste, telle qu'elle est : d'un kit, les fûts ; d'un instrument, les pas.

@@ -12,6 +12,7 @@
   import { deplacer } from '../../zones/pistes/gestes';
   import PlaceLibre from '../../zones/pistes/PlaceLibre.svelte';
   import Tete from '../../zones/pistes/Tete.svelte';
+  import LesFuts from './futs/LesFuts.svelte';
   import { laPlusLongue, lignesDuBus, mesurerEnColonne } from './mesures';
   import Piste from './Piste.svelte';
   import Sorties from './Sorties.svelte';
@@ -52,17 +53,19 @@
 
 <div class="mixage" style:padding="{MARGE[0]}px {MARGE[1]}px {MARGE[0] + SOUS_LES_TRANCHES}px" style:gap="{ECART}px">
   <Tete tiroir />
-  <div class="rangee" style:gap="{ECART}px" bind:this={rangee}>
-    {#each places as tranche, i (tranche)}
-      <div class="case" style:flex-basis="{large}px">
-        <Piste {tranche} place={i + 1} large={null} {...forme} toucher={(e) => void toucher(e, tranche, i + 1)} />
-      </div>
-    {/each}
-    {#each libres as place (place)}
-      <div class="case" style:flex-basis="{large}px"><PlaceLibre {place} /></div>
-    {/each}
-    <Sorties large={false} course={forme.course} lignes={lignesDuBus(tranche, forme.course)} retour={RETOUR} />
-  </div>
+  {#if modes.mixeLesFuts}<LesFuts largeur={null} hauteur={tranche} />{:else}
+    <div class="rangee" style:gap="{ECART}px" bind:this={rangee}>
+      {#each places as tranche, i (tranche)}
+        <div class="case" style:flex-basis="{large}px">
+          <Piste {tranche} place={i + 1} large={null} {...forme} toucher={(e) => void toucher(e, tranche, i + 1)} />
+        </div>
+      {/each}
+      {#each libres as place (place)}
+        <div class="case" style:flex-basis="{large}px"><PlaceLibre {place} /></div>
+      {/each}
+      <Sorties large={false} course={forme.course} lignes={lignesDuBus(tranche, forme.course)} retour={RETOUR} />
+    </div>
+  {/if}
 </div>
 
 <style>

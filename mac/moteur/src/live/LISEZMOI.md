@@ -2,11 +2,13 @@
 
 Douze gestes sur tout ce qui sort (S63), chacun une dose de 0 à 1 (le message `live_dose`, les numéros de `gestes` dans `contrats/adresses.json`, `reg::geste::…`). Quatre se dosent (les faders), huit se tiennent (les pads : 0,5 sans appuyer, la pression mène à 1).
 
-**Rien n'est au projet** : ni enregistré, ni annulé, ni exporté (l'export n'a pas cet étage, `OptionsAtelier::live`). Les doses restent d'un projet au suivant, à l'arrêt comme en jouant, et ce qui tourne ou dure (l'Infini, le Gel) passe de l'un à l'autre. Un moteur neuf les a toutes à zéro. Une page qui plante ne peut plus rendre ce qu'elle tenait : le processus principal, qui la voit mourir, remet les douze à zéro (`app/src/principal/rechargement.ts`). Le moteur n'y est pour rien : une page neuve lui dit la même chose qu'un autre projet ouvert.
+Deux gestes de plus sont au séquenceur (S301), et ne sont pas des effets : `relance` (« Fill » tenu ; sa dose dit lequel des quatre fills, par quarts) et `energie` (la main sur l'énergie de la batterie, de −1 à 1 : le seul geste signé). Ce qu'ils font : `../sequence/LISEZMOI.md`, « Les fûts d'un kit ».
+
+**Rien n'est au projet** : ni enregistré, ni annulé, ni exporté (l'export n'a pas cet étage, `OptionsAtelier::live`). Les doses restent d'un projet au suivant, à l'arrêt comme en jouant, et ce qui tourne ou dure (l'Infini, le Gel) passe de l'un à l'autre. Un moteur neuf les a toutes à zéro. Une page qui plante ne peut plus rendre ce qu'elle tenait : le processus principal, qui la voit mourir, remet les quatorze à zéro et lâche les fûts qui roulaient (`app/src/principal/rechargement.ts`). Le moteur n'y est pour rien : une page neuve lui dit la même chose qu'un autre projet ouvert.
 
 | Fichier | Quoi |
 |---|---|
-| `jeu.h` | Break et Roulement : ce que le séquenceur retient, ce qu'il ajoute |
+| `jeu.h` | Break, Roulement, Fill et Energy : ce que le séquenceur retient, ce qu'il ajoute |
 | `live.*` | l'étage du général : les dix autres. **Ce que fait chaque dose est dans `regler()`** |
 | `valeurs.h` | les réglages d'un effet du live, menés par sa seule dose |
 | `souvenir.h` | la dernière seconde du son, pour les deux effets qui en ont besoin |

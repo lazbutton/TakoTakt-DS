@@ -41,6 +41,8 @@ export function morceauDesFuts(sons: SonsDesFuts): Projet {
   morceau('morceau.tempo', donnees.tempo);
   morceau('morceau.swing', donnees.swing);
 
+  // Le kit d'abord : il pose aussi ses envois.
+  h.faire(chargerSon(h.projet, BATTERIE, KIT, sons[KIT]));
   for (const [tranche, piste] of donnees.pistes.entries()) {
     h.faire({ op: 'nommer', cible: { quoi: 'piste', tranche }, nom: piste.nom });
     regler(tranche, 'tranche.volume', piste.volume_db);
@@ -50,7 +52,6 @@ export function morceauDesFuts(sons: SonsDesFuts): Projet {
     regler(tranche, 'tranche.muet', piste.coupee ? 1 : 0);
   }
 
-  h.faire(chargerSon(h.projet, BATTERIE, KIT, sons[KIT]));
   h.faire({ op: 'vider_motif', tranche: BATTERIE });
   regler(BATTERIE, 'motif.longueur', PAS);
   regler(BATTERIE, 'motif.relance', [0, 4, 8, 16].indexOf(donnees.relance));
