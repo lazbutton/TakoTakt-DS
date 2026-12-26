@@ -88,6 +88,8 @@ export function doubler(g: GrilleDePiste, avant: Motif, m: number): Motif {
       : [g.colonnes, d.vers * g.colonnes, (d.vers + 1) * g.colonnes];
   return avant.map((p, i) => {
     const pas = i % NOMBRES.pas;
+    // Un fût qui a sa longueur à lui ne double pas ; d'une mesure à l'autre, il ne reçoit que dans sa boucle.
+    if (d.quoi === 'motif' ? !g.suitLeMotif(i) : !g.seJoue(i)) return p;
     return pas >= de && pas < a ? (avant[i - ecart] ?? p) : p;
   });
 }

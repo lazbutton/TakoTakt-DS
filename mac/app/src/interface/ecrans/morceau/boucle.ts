@@ -79,7 +79,7 @@ function leKit(p: Projet, piste: Piste, tranche: number): Miniature {
   const notes: NoteMini[] = [];
   for (const [f, fut] of piste.futs.entries()) {
     for (let k = 0; k * q.d < TOUR * DOUBLE; k++) {
-      const frappe = fut.frappes[q.rang(k)]?.reglages ?? {};
+      const frappe = fut.frappes[q.rangDuFut(k, f)]?.reglages ?? {};
       if (v(frappe, 'frappe.actif') === 0) continue;
       notes.push(noter((k * q.d) / DOUBLE, NOMBRES.futs - 1 - f, q.d / DOUBLE, v(frappe, 'frappe.velocite')));
     }

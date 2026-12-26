@@ -13,6 +13,7 @@ import type {
   RaisonMoteur,
   Reponse,
 } from '../../pont/api';
+import { fausseOnde } from './fausse-onde';
 import telemetrie from './telemetrie-essai.json';
 
 /** La télémétrie à l'arrêt, et celle de chaque pas de la lecture. */
@@ -63,6 +64,9 @@ export class FauxPont implements Pont {
     suivre: (suite) => suivre(this.suites, suite),
     envoyer: (lancement, lot) => {
       this.lots.push({ lancement, lot });
+      const ondes = lot.flatMap((m) => (m.type === 'fut_onde_lire' ? [fausseOnde(m)] : []));
+      // Comme le vrai : après le tour en cours, jamais pendant l'envoi.
+      if (ondes.length > 0) queueMicrotask(() => this.dire(ondes));
       for (const m of lot) {
         if (m.type !== 'transport') continue;
         this.pas = m.lecture === 1 ? 0 : -1;
