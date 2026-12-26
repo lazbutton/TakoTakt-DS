@@ -153,7 +153,11 @@ export class Panneau {
     const volume = Math.min(avant * manque, 100);
     this.rapport *= volume / avant;
     if (Math.max(volume / avant, avant / volume) < NEGLIGEABLE) return;
+    // Une variation qu'on remet à son niveau reste cette variation : la suivante part toujours du son d'origine.
+    const { souche } = this;
+    const variee = souche !== null && souche.posee === this.fut.reglages;
     atelier.regler({ tranche: n.tranche, rang: n.fut, id: VOLUME }, volume, n.geste);
+    if (variee) souche.posee = this.fut.reglages;
   }
 
   /** À l'arrêt, le fût se fait entendre ; en lecture, la boucle le joue. */
@@ -180,14 +184,16 @@ export class Panneau {
       this.souche = { origine: { ...this.son, fut: futs.choisi, x, y, reglages, energie }, posee: reglages };
     }
     const { origine } = this.souche;
-    const varie = varierUnFut(futs.choisi, origine.reglages, ++this.graine);
+    const varie = sansLesHuit(varierUnFut(futs.choisi, origine.reglages, ++this.graine));
     this.rapport = 1;
     this.poser({ ...origine, sorte: 'mele', de: '', reglages: varie }, nouveauGeste(), origine.energie > 0, true);
     this.souche.posee = this.fut.reglages;
   }
   /** Ce que rend ce fût, ses molettes au repos ; 0 : on ne le sait pas encore. */
   private energieDe(reglages: Reglages): number {
-    return ondes.de(futs.choisi, sansLesHuit(reglages), { force: 127, colonnes: COLONNES })?.energie ?? 0;
+    const d = { force: 127, colonnes: COLONNES, place: 'panneau énergie' };
+    const onde = ondes.de(futs.choisi, sansLesHuit(reglages), d);
+    return onde?.juste === true ? onde.energie : 0;
   }
   /** À appeler dans un $effect : l'énergie du fût qu'on regarde est là quand on le varie ou qu'on le garde. */
   preparer(): void {
