@@ -9,6 +9,7 @@ import { varierDesReglages } from '../varier';
 import { telQuel } from '../varier.commun';
 import { ecartSurLaCarte, sonsDuFut, type SonDeFut } from './carte';
 import { estLaColle, placeAuBout } from './effets';
+import { joueUnSample } from './huit';
 
 /** Ce qui est au morceau et non au son d'un fût : le jeu, la note, le groupe, le pano, les envois. */
 const AU_MORCEAU = new Set(['fut.note', 'fut.groupe', 'fut_couleur.pano', 'fut_couleur.echo', 'fut_couleur.reverbe']);
@@ -79,6 +80,8 @@ export function sonDuFut(p: Projet, tranche: number, f: number): SonDuFut {
   const fut = piste?.futs[f];
   if (fut?.son !== undefined) return fut.son;
   const r = fut?.reglages ?? VIDE;
+  // Un kit gardé, repris en entier, ne nomme pas ses fûts : un sample porte son nom à lui.
+  if (fut?.echantillon !== undefined && joueUnSample(r)) return { nom: fut.echantillon.nom, sorte: 'sample', de: '' };
   const l = usineDe(f, signature(r));
   const un = l.find((s) => s.de === piste?.son.nom) ?? l.find((s) => memeNiveau(s.reglages, r)) ?? l[0];
   if (un !== undefined) return marque(un);
