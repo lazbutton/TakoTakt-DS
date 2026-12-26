@@ -12,6 +12,7 @@ import {
   energieDuKit,
   fillDeLaMesure,
   fillTenu,
+  futsDeLaScene,
   jeuDuKit,
   type Fill,
   type JeuDuKit,
@@ -63,10 +64,20 @@ class JeuMontre {
   readonly energie = $derived.by(() =>
     energieDuKit(atelier.projet, atelier.piste, { scene: this.scene, main: live.energie }),
   );
+  /** Les fûts que la scène fait jouer, ce qu'on coupe à la main compris : dans le morceau, ceux de la scène ; dans la
+   * boucle, ce que le moteur laisse jouer. Comme Sequenceur::futs_de_la_scene. */
+  readonly comptent = $derived.by((): readonly boolean[] | undefined => {
+    const { projet, piste } = atelier;
+    if (piste !== BATTERIE) return undefined;
+    if (this.mesure !== null && atelier.joueLeMorceau) return futsDeLaScene(projet, this.scene);
+    const jouent = atelier.ecoute === null ? atelier.magasin.jouent?.futs : undefined;
+    return jouent?.map((v, rang) => v !== 0 || atelier.valeur({ tranche: BATTERIE, rang, id: 'fut_jeu.muet' }) !== 0);
+  });
   private readonly jeu = $derived.by((): JeuDuKit | null => {
     const { fill, energie } = this;
     if (!aUnKit(atelier.projet, atelier.piste) || (energie === 0 && fill === null)) return null;
-    return jeuDuKit(atelier.projet, atelier.piste, { scene: this.scene, main: live.energie, fill });
+    const { scene, comptent } = this;
+    return jeuDuKit(atelier.projet, atelier.piste, { scene, comptent, main: live.energie, fill });
   });
 
   /** Le jeu de ce fût ; null : ce qui est écrit, tel quel. */
