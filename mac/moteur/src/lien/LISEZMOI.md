@@ -114,6 +114,7 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `midi_lire` | Ouvre le MIDI du Mac la première fois ; répond `midi_ports`, qui revient à chaque clavier branché ou débranché |
 | `midi_entree` | Ce qu'on fait d'un clavier, même absent : l'écouter ou non, ce qu'il joue, si son horloge peut mener. Écarté ou débranché, ses notes tenues se relâchent |
 | `midi_sortie`, `midi_piste` | Où part l'horloge du morceau ; la piste que jouent les claviers |
+| `fut_onde_lire` | L'onde d'un fût, calculée par `batterie::Ondes` hors du fil des ordres. Son tuyau réveille la prise (`Serveur::reveiller_pour`), et la ronde envoie les `fut_onde` prêtes |
 | `midi_surface`, `midi_gamme` | Ce qui, d'un appareil, va à l'app sans rien jouer ; si ses notes se ramènent dans la gamme. Même absent |
 | `midi_envoyer` | Des octets MIDI à un appareil, tout de suite |
 | `sorties_lire`, `sortie` | Répondent `sorties`. Une sortie qui ne s'ouvre pas : `erreur` 4, et celle d'avant reste |
