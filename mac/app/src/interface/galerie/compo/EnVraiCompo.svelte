@@ -7,20 +7,22 @@
   import { lireUsine } from '../../ecrans/sonotheque/sources';
   import { atelier } from '../../etat/atelier.svelte';
   import { FauxPont } from '../../etat/faux';
+  import { futs } from '../../etat/futs.svelte';
   import { imports } from '../../etat/import.svelte';
   import { lieux } from '../../etat/lieux.svelte';
   import { magasin } from '../../etat/magasin.svelte';
   import { modes } from '../../etat/modes.svelte';
   import Fenetre from '../../modes/Fenetre.svelte';
-  import type { VueCompo } from '../../modes/vues';
+  import { estDesFuts, type VueCompo } from '../../modes/vues';
   import '../etat.svelte';
+  import { morceauDesFuts, SONS_DES_FUTS, type SonsDesFuts } from '../futs/morceau';
   import { morceauCompo, SONS_DU_MORCEAU, type SonsDuMorceau } from './morceau';
 
   let { vue }: { vue: VueCompo } = $props();
 
   const pont = new FauxPont();
   window.galerie.dire = (lot) => pont.dire(lot);
-  window.compo = { atelier, modes, lieux, pont };
+  window.compo = { atelier, futs, modes, lieux, pont };
   // La feuille du départ lit le pont de l'app : « New song » l'ouvre ici aussi.
   window.atelier = pont;
   /** Attend que ce qui est en route arrive : les envois du magasin, les réponses du pont. */
@@ -49,10 +51,15 @@
     imports.brancher(pont);
     magasin.brancher(pont);
     pont.demarrer();
-    const lus = await Promise.all(SONS_DU_MORCEAU.map(async (id) => [id, await lireUsine(id)] as const));
-    await atelier.ouvrirImporte(morceauCompo(Object.fromEntries(lus) as SonsDuMorceau));
+    const lire = async (ids: readonly string[]): Promise<Record<string, unknown>> =>
+      Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await lireUsine(id)] as const)));
+    await atelier.ouvrirImporte(
+      estDesFuts(vue.planche)
+        ? morceauDesFuts((await lire(SONS_DES_FUTS)) as SonsDesFuts)
+        : morceauCompo((await lire(SONS_DU_MORCEAU)) as SonsDuMorceau),
+    );
     // Le dernier geste des planches : le swing du morceau à 51 %. Il y a donc de quoi annuler, et rien à refaire.
-    atelier.regler(auMorceau('morceau.swing'), 51);
+    if (!estDesFuts(vue.planche)) atelier.regler(auMorceau('morceau.swing'), 51);
 
     const { etat = {}, poser: finir } = vue;
     // D'une vue à l'autre la page reste : Expert revient à ce que dit celle-ci, avant ce qu'il laisserait s'ouvrir.
@@ -65,6 +72,13 @@
     lieux.choisirPiste(etat.piste ?? BATTERIE);
     if (etat.accord !== undefined) lieux.choisirAccord(etat.accord);
     lieux.regarder(etat.mesure ?? 0);
+    futs.choisir(etat.futs?.choisi ?? 0);
+    futs.vue = etat.futs?.vue ?? 'lignes';
+    futs.voie = etat.futs?.voie ?? 'force';
+    futs.onglet = etat.futs?.onglet ?? 'fut';
+    futs.scenes = etat.futs?.scenes ?? false;
+    futs.panneau = etat.futs?.panneau ?? false;
+    futs.mixage = etat.futs?.mixage ?? false;
     lieux.pasTenu = etat.pasTenu ?? null;
     lieux.manettes = { apc: false, minilab: false, bcr: false, reperes: false, ...etat.manettes };
     if (etat.tiroir !== undefined) modes.ouvrirTiroir(etat.tiroir);
@@ -72,7 +86,7 @@
     await souffler();
     const lecture = etat.lecture === undefined ? 8 : etat.lecture;
     if (lecture !== null) pont.dire([position(lecture)]);
-    await finir?.({ atelier, modes, lieux, magasin, pont, dire: (lot) => pont.dire(lot), souffler });
+    await finir?.({ atelier, futs, modes, lieux, magasin, pont, dire: (lot) => pont.dire(lot), souffler });
     await souffler();
     document.documentElement.dataset['posee'] = 'oui';
   }

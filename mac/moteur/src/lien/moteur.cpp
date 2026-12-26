@@ -165,6 +165,7 @@ Moteur::~Moteur() {
     sans_le_dire.places = &places_;
     plugins_.fermer_les_fenetres(sans_le_dire);
     serveur_.surveiller_aussi(-1, {});
+    serveur_.reveiller_pour(-1);
     fermer();
 }
 
@@ -296,8 +297,17 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         dire_sorties();
     } else if (const auto* ec = std::get_if<msg::Ecoute>(&m)) {
         ecouter(*ec);
+    } else if (const auto* fo = std::get_if<msg::FutOndeLire>(&m)) {
+        ondes_.demander(*fo);
+        serveur_.reveiller_pour(ondes_.reveil());
     } else if (const auto* li = std::get_if<msg::LiveDose>(&m)) {
         doser(*li, code);
+    } else if (const auto* fr = std::get_if<msg::FutRouler>(&m)) {
+        // Le lâcher passe toujours ; le prendre ouvre la carte, comme une frappe.
+        if (!est_piste(fr->tranche) || fr->fut >= FUTS) return;
+        if (fr->pas > 0 && ((futs_.kits() >> fr->tranche & 1) == 0 || !atelier_mene_ || !sonner())) return;
+        conducteur_.envoyer({.quoi = sequence::Commande::Quoi::rouler, .tranche = fr->tranche, .pas = fr->pas, .rang = fr->fut,
+                             .valeur = static_cast<double>(fr->velocite)});
     } else if (const auto* e = std::get_if<msg::Exporter>(&m)) {
         lancer_export(*e, false);
     } else if (const auto* xd = std::get_if<msg::ExporterDeroule>(&m)) {
@@ -372,8 +382,10 @@ void Moteur::doser(const msg::LiveDose& l, std::uint16_t code) {
         serveur_.envoyer(msg::Ignore{1, 0, l.geste, code});
         return;
     }
-    const double dose = std::isfinite(l.dose) ? std::clamp(static_cast<double>(l.dose), 0.0, 1.0) : 0;
-    if (l.geste == reg::geste::break_ || l.geste == reg::geste::roulement)
+    // Energy est le seul geste signé.
+    const bool energie = l.geste == reg::geste::energie;
+    const double dose = std::isfinite(l.dose) ? std::clamp(static_cast<double>(l.dose), energie ? -1.0 : 0.0, 1.0) : 0;
+    if (energie || l.geste == reg::geste::break_ || l.geste == reg::geste::roulement || l.geste == reg::geste::relance)
         conducteur_.envoyer({.quoi = sequence::Commande::Quoi::doser, .rang = l.geste, .valeur = dose});
     else atelier_.doser(l.geste, dose);
 }
@@ -630,7 +642,16 @@ void Moteur::dire_sorties() {
     serveur_.envoyer(s);
 }
 
-int Moteur::ronde() { return suivre_les_plugins(ronde_du_son()); }
+int Moteur::ronde() {
+    dire_les_ondes();
+    return suivre_les_plugins(ronde_du_son());
+}
+
+// Les ondes des fûts qui sont prêtes. Rien n'en presse : leur fil réveille la prise.
+void Moteur::dire_les_ondes() {
+    if (ondes_.reveil() < 0) return;
+    for (const msg::FutOnde& o : ondes_.prendre()) serveur_.envoyer(o);
+}
 
 bool Moteur::touche_aux_plugins(const msg::Message& m) {
     return std::visit([]<typename M>(const M&) {

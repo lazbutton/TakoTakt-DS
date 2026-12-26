@@ -89,6 +89,10 @@ export class GrilleDeCompo extends GrilleDePiste {
   get mesures(): number {
     return Math.ceil(this.longueur / this.colonnes);
   }
+  /** Celles qui se lisent : jusqu'au bout du plus long de ses fûts. */
+  get mesuresLues(): number {
+    return Math.ceil(this.bout / this.colonnes);
+  }
   /** Celles qu'il peut avoir dans la boucle : un motif ne dépasse pas soixante-quatre pas. */
   get mesuresAuPlus(): number {
     return Math.min(Math.floor(NOMBRES.pas / this.colonnes), MESURES);
@@ -258,7 +262,7 @@ export function vueDe(g: GrilleDePiste, premiere: number, mesures: number, avant
       neuve = true;
       return y.r === r && y.c === c ? y : { ...y, r, c };
     });
-    const [temps, redite] = [c % g.parTemps === 0, debut + c >= g.longueur];
+    const [temps, redite] = [c % g.parTemps === 0, debut + c >= g.bout];
     if (!neuve && ancienne !== undefined && ancienne.temps === temps && ancienne.redite === redite) return ancienne;
     neuf = true;
     return { c, k: debut + c, temps, redite, cellules };

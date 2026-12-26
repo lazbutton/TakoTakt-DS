@@ -96,6 +96,7 @@ export interface Commande {
     | 'molette' // MiniLab : 0 à 7
     | 'centrale' // MiniLab : la molette de l'écran ; n vaut 1 avec Shift
     | 'pousser' // la même, appuyée ; n vaut 1 avec Shift
+    | 'bande' // MiniLab : la bande de droite, tant que la piste choisie est un kit
     | 'shift_pad' // MiniLab : Shift et un pad, 3 à 7 (0 à 2 sont à l'appareil)
     | 'note'; // APC, en mode Note : n est la note à jouer
   readonly n: number;

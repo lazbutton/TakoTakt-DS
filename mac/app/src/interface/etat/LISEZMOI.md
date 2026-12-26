@@ -15,7 +15,8 @@
 - Les pistes d'après le général (tranches 8 à 10) arrivent par des messages à part : `magasin.niveauxSuite`, `voixSuite`, `jouentSuite`, `spectresSuite`, chacun avec `premiere`, la tranche de son premier élément. Un écran n'a pas à les lire : `atelier.niveaux.tranches`, `atelier.entendues`, `parLaScene` et `atelier.regards.spectre` les ont déjà, rangés par tranche. `baisses_suite`, elle, est remise à sa place dans `magasin.baisses`.
 - `fils.ts` : `magasin.fils`, les fils de calcul restés hors du groupe de travail de la carte (voir plus bas).
 - `magasin.suivreEnvois(suite)` : chaque message qui part au moteur, pour qui doit savoir où il en est sans qu'il le dise (les plugins).
-- `envois.ts` : ce qui se remplace dans un envoi (`reglage`, `molette`, `ecoute`).
+- `envois.ts` : ce qui se remplace dans un envoi (`reglage`, `molette`, `ecoute`, `fut_onde_lire`).
+- `ondes.svelte.ts` : `ondes`, l'onde d'une frappe d'un fût, rendue par le moteur (S303, voir « L'onde d'un fût »). `fausse-onde.ts` : celle que répondent les deux faux moteurs.
 - `faux.ts` : `FauxPont`, un faux `window.atelier` pour essayer un écran sans Electron ni moteur : `new Magasin().brancher(pont)`, `pont.demarrer()`, `pont.avancer()` (un pas de télémétrie), `pont.lots` (ce que l'interface a envoyé).
 - `telemetrie-essai.json` : cette télémétrie, écrite d'avance : l'arrêt, puis deux mesures à 124. `essais/app/faux-moteur.ts` rejoue la même.
 
@@ -58,6 +59,23 @@ regarder(() => ({ sondes: atelier.piste, spectres: true }));
 ```
 
 La demande part, suit la piste, se rend quand l'écran s'en va, et se redit à un moteur neuf après le projet. Une seule vaut pour toute l'app : ne jamais envoyer `ecoute` soi-même. Pour lire : `atelier.regards.onde(tranche, etage)`, `.modulations(tranche)`, `.spectre(tranche)`, qui valent `null` tant qu'on ne sait pas, ou pour une autre piste. `jouent` et `baisses` arrivent toujours.
+
+## L'onde d'un fût
+
+Une onde vient toujours du moteur (`fut_onde_lire`, `fut_onde`), jamais d'une loi recopiée. On la demande en la lisant, dans un `$derived`, un `$effect` ou le dessin d'une toile : ce qui l'a lue se refait quand elle arrive.
+
+```ts
+import { ondes } from '../../etat/ondes.svelte';
+
+const o = $derived(ondes.de(f, fut.reglages, { force: 100, colonnes: 64, ms: 250, place: `pad ${f}` }));
+// null : pas encore là. o.points : [bas, haut, bas, haut…] de −127 à 127 ; o.crete, o.duree (ms), o.energie, o.hauteur (Hz)
+```
+
+- `reglages` : ceux d'un fût, tels que les tient le projet, ou n'importe quels autres (un son qu'on n'a pas pris). Un verrou de frappe se pose dessus : `{ ...fut.reglages, ...verrous }`. Un même objet se relit sans calcul : garde-le (`$derived`) plutôt que d'en refaire un à chaque image.
+- `force` : la vélocité, de 1 à 127 (100 d'office). `couche` : `'corps'`, `'claque'` ou `'bruit'`, seule. `ms` : ce que couvrent les colonnes ; sans lui, tout le son. `colonnes` : 128 d'office, 2 048 au plus.
+- **`place`** : à donner dès que les réglages peuvent changer sous le doigt. C'est l'endroit de l'écran, d'un mot : il n'attend qu'une onde à la fois (celle qu'un glissé demande remplace la précédente, ici et dans le moteur), et montre celle d'avant, `juste` à faux, jusqu'à ce que la nouvelle arrive. Deux endroits, deux mots. Sans `place`, chaque demande est rendue.
+- Ce qui se demande deux fois n'est calculé qu'une ; les 768 dernières lues sont gardées. Un moteur neuf refait celles qui manquaient.
+- Un sample : `tranche` (la piste qui le porte) et `echantillon` (ce qui le distingue d'un autre : son nom, sa taille).
 
 ## Les fils de calcul qui ne sont pas prioritaires
 
@@ -118,7 +136,7 @@ atelier.plugins.muets(projet); // ceux qu'un export n'aura pas
 
 - **Lire le morceau** : `atelier.lireLeMorceau(scene?, mesure?)` (sans rien : d'où il s'est arrêté, `atelier.reprise`), `atelier.lancerScene(rang)` (elle attend sa mesure ; redemandée, elle s'annule ; à l'arrêt, le morceau part d'elle). `atelier.arreter()` arrête tout. `atelier.joueLeMorceau`, `atelier.demandee` (la scène lancée à la main, ou `null`), `atelier.deroule` (le message du moteur, tel quel).
 - **`basculerLecture()`** (la barre, la barre d'espace) lit la boucle, sauf tant qu'un lieu mène le morceau : `$effect(() => atelier.menerLeMorceau());` à sa création. Jouer le fait.
-- `live.svelte.ts` : `live`, les douze effets du live (`doses`, `doser`, `tenir`, `lacher`), la banque des faders (`live.banque`) et `live.moment` (la scène, sa mesure, celle qui suit, ce qui reste ; pour le morceau, la boucle et l'arrêt). Rien n'en va au projet. Chaque dose qui change part au moteur (`live_dose`, S63), sur le magasin que `live.brancher` relie ; quand le moteur tombe, tout revient au repos. `live.commun` : la largeur de ce qui sort, de −1 à 1 (le message `largeur`), `null` tant que le moteur n'en a rien dit (mono). Le mode d'emploi : `../modes/zones/scenes/matrice/LISEZMOI.md`.
+- `live.svelte.ts` : `live`, les douze effets du live (`doses`, `doser`, `tenir`, `lacher`), la banque des faders (`live.banque`) et `live.moment` (la scène, sa mesure, celle qui suit, ce qui reste ; pour le morceau, la boucle et l'arrêt). Rien n'en va au projet. Chaque dose qui change part au moteur (`live_dose`, S63), sur le magasin que `live.brancher` relie ; quand le moteur tombe, tout revient au repos. `live.commun` : la largeur de ce qui sort, de −1 à 1 (le message `largeur`), `null` tant que le moteur n'en a rien dit (mono). Sur les fûts (S301) : `live.energie` (la main, de −1 à 1 ; elle reste où on la laisse), `live.relancer(oui)` (« Fill » tenu, le suivant des quatre à chaque prise ; `live.fill` dit lequel) et `live.rouler(tranche, fut, pas)` (de 1 à 4, 0 : lâché ; `live.rouleDe`). `toutLacher` rend les deux derniers, `remettre` les trois. Le mode d'emploi : `../modes/zones/scenes/matrice/LISEZMOI.md`.
 
 ## Les contrôleurs (S71)
 
@@ -147,6 +165,7 @@ manettes.montrees.apc; // ses lumières en ce moment, telles qu'envoyées
 manettes.derniers.minilab; // le dernier message : { octets, commande }
 ```
 
+- **Devant un kit** (S330) : `manettes/kit.ts` dit aux rôles ce qu'est le kit, `manettes/sons-des-futs.ts` écoute et prend le son d'un fût. `midi_surface` change en route : la bande du MiniLab est à l'app tant que la piste choisie est un kit, ses touches le temps qu'une frappe est tenue (`compo.surface`). Un fût que l'app fait entendre d'elle-même se frappe par `jeu.frapper(…, false)` : il ne se choisit pas.
 - **Tout est à l'app, pas au projet** : `localStorage`, clé `manettes` (`manettes/choix.ts`). Les entrées déjà reconnues y sont : un moteur neuf reçoit `midi_surface` et `midi_gamme` avant `midi_lire`.
 - **Un geste, une annulation** (`manettes/gestes.ts`) : un pas tenu, la note qu'on lui joue et la molette qu'on tourne n'en font qu'une ; une molette ou un fader qui se repose 800 ms en commence une autre.
 - **Tenir un pas, jouer sa note, tout lâcher d'un coup** : c'est le moteur qui dit la note avant le relâché (S73). Rien n'attend ici ; l'attente de 70 ms qu'il y avait perdait le pas sur une machine chargée.

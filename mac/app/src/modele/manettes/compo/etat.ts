@@ -8,6 +8,8 @@ export const APC_NEUVE: EtatApc = {
   droite: [],
   garde: null,
   notes: false,
+  kits: false,
+  dansLeKit: null,
   octave: 0,
   faders: Array.from({ length: 9 }, () => FADER_NEUF),
   tenus: {},
@@ -18,6 +20,7 @@ export const MINILAB_NEUF: EtatMinilab = {
   molettes: Array.from({ length: 8 }, () => null),
   faders: Array.from({ length: 4 }, () => FADER_NEUF),
   tenus: [],
+  energie: 0,
   programme: null,
 };
 /** Aucun appareil. */

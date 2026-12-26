@@ -14,6 +14,7 @@ import { ranger, versCela, type Motif } from '../../../ecrans/pas/motifs';
 import { SENS } from '../../../ecrans/pas/partition';
 import { pourLaPiste } from '../../../ecrans/pas/verrous';
 import { atelier, type Atelier } from '../../../etat/atelier.svelte';
+import { futs } from '../../../etat/futs.svelte';
 import { Garde, parmi } from '../../../etat/garder';
 import { lieux, MESURES, PAS_PAR_MESURE, type Lieux } from '../../../etat/lieux.svelte';
 import { modes, type Modes } from '../../../etat/modes.svelte';
@@ -22,7 +23,7 @@ import { lecture } from '../../../ecrans/morceau/lecture.svelte';
 import * as un from './lois/gestes';
 import type { Case, Cellule } from './lois/grille';
 import { idee } from './lois/idees';
-import { disposer, octavesDe } from './geometrie';
+import { disposer, octavesDe, type Disposition } from './geometrie';
 import * as gestes from './gestes';
 import { proposees } from './invite';
 import { GrilleDeCompo, OCTAVE, PAGE, tenir, vueDe, type Vue } from './grille';
@@ -70,6 +71,7 @@ const APERCU = 220;
 const unEchelon = (v: Json): v is number | null =>
   v === null || (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 74);
 const unRang = (v: Json): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
+const pasDe = (rang: number): number => rang % NOMBRES.pas;
 /** De quoi dessiner quand le projet n'a aucune piste : rien ne le montre, mais tout ce qui se calcule a une réponse. */
 let sansPiste: Projet | null = null;
 
@@ -106,9 +108,11 @@ export class Ecriture {
   });
 
   /** Les quatre mesures demandées ne tiennent pas en pads : en rouleau. */
-  readonly rouleau = $derived.by(() => this.m.taille.rouleau);
+  readonly rouleau = $derived.by(() => !this.m.enFuts && this.m.taille.rouleau);
   /** Combien de mesures se montrent, et la première. Elles vont par pages : 1 et 2, puis 3 et 4. */
-  readonly montrees = $derived.by(() => (this.rouleau ? (this.m.voir ?? MESURES) : this.m.taille.mesures));
+  readonly montrees = $derived.by(() =>
+    this.m.enFuts ? this.m.taille.futs.mesures : this.rouleau ? (this.m.voir ?? MESURES) : this.m.taille.mesures,
+  );
   readonly premiere = $derived.by(() => Math.floor(this.l.mesure / this.montrees) * this.montrees);
   /** Ce qui n'a pas changé reste le même objet : une frappe ne redessine que son pad. */
   readonly vue = $derived.by(() => (this.dite = vueDe(this.grille, this.premiere, this.montrees, this.dite)));
@@ -120,21 +124,28 @@ export class Ecriture {
   private readonly parTemps = $derived.by(() => this.grille.parTemps);
   private readonly rangees = $derived.by(() => this.vue.rangees);
   /** Où tombe chaque pas à l'écran. */
-  readonly disposition = $derived.by(() =>
-    disposer(this.m.taille, this.rouleau, {
+  readonly disposition = $derived.by((): Disposition => {
+    const t = this.m.taille;
+    const dedans = {
       mesures: this.montrees,
       colonnes: this.colonnes,
       parTemps: this.parTemps,
       rangees: this.rangees,
-    }),
-  );
+    };
+    if (!this.m.enFuts) return disposer(t, this.rouleau, dedans);
+    // Les huit lignes d'un kit ont leur place à elles, tassées ou non.
+    const { pad, pas, ecartDesLignes } = t.futs;
+    const d = disposer({ grille: [pas.largeur, pas.hauteur], pad, ecartPad: t.ecartPad }, false, dedans);
+    const cote = Math.min(d.pw, pad[1]);
+    return { ...d, ph: pad[1], ecart: ecartDesLignes, rayon: cote >= 30 ? 7 : cote >= 20 ? 5 : 3 };
+  });
 
   /** La case tenue : là où est sa note, si le pas en a une. Un pas redit se montre dans la mesure qu'on regarde. */
   readonly tenue = $derived.by((): Cellule | null => {
     const t = this.l.pasTenu;
     if (t === null) return null;
     const { grille: g, vue: v } = this;
-    const siennes = v.colonnes.filter((x) => g.partition.rang(x.k) === t.pas);
+    const siennes = v.colonnes.filter((x) => pasDe(g.rang(x.k, t.rangee)) === t.pas);
     const col = siennes.find((x) => Math.floor(x.k / g.colonnes) === this.l.mesure) ?? siennes[0];
     if (col === undefined) return null;
     const joue = g.genre !== 'batterie' && (g.actif(g.pasA(col.k, 0)) || !g.chante);
@@ -163,7 +174,8 @@ export class Ecriture {
     for (const col of v.colonnes) {
       if (col.redite) continue;
       for (const x of col.cellules) {
-        if (x.quoi !== 'note' || !choisis.includes(g.rang(x.k, x.r))) continue;
+        if (x.quoi !== 'note' || (g.genre === 'batterie' && g.redit(x.k, x.r)) || !choisis.includes(g.rang(x.k, x.r)))
+          continue;
         l.push(cadre(x));
         if (g.genre !== 'batterie') break;
       }
@@ -191,10 +203,10 @@ export class Ecriture {
   /** Les huit pas que tiennent les pads de l'APC (0 à 7) : la page demandée tant qu'on la voit. Après la fin du motif,
    * la grille redit ses pas : les pads tiennent ceux qu'elle redit. */
   readonly page = $derived.by(() => {
-    const { colonnes, longueur } = this.grille;
+    const { colonnes, bout } = this.grille;
     const m = Math.floor((this.pageVoulue * PAGE) / colonnes);
     const vue = m >= this.premiere && m < this.premiere + this.montrees;
-    return (vue ? this.pageVoulue : Math.floor(this.debut / PAGE)) % Math.max(Math.ceil(longueur / PAGE), 1);
+    return (vue ? this.pageVoulue : Math.floor(this.debut / PAGE)) % Math.max(Math.ceil(bout / PAGE), 1);
   });
   /** L'échelon de la grille, compté du bas, que tient la rangée du bas des pads : 0, ou 7 pour la seconde octave. */
   readonly premiereRangee = $derived.by(() =>
@@ -203,7 +215,7 @@ export class Ecriture {
   /** Ce que tiennent les pads dans ce qu'on voit ; null : rien. */
   readonly pads = $derived.by((): Cadran | null => {
     const { grille: g, vue: v, page, premiereRangee } = this;
-    const siennes = v.colonnes.filter((x) => Math.floor(g.rang(x.k, 0) / PAGE) === page);
+    const siennes = v.colonnes.filter((x) => Math.floor((x.k % g.bout) / PAGE) === page);
     const ecrites = siennes.filter((x) => !x.redite);
     // On ne voit que des redites : les premières.
     const l = ecrites.length > 0 ? ecrites : siennes.filter((x, i) => x.c === (siennes[0]?.c ?? 0) + i);
@@ -299,38 +311,47 @@ export class Ecriture {
   /** Tient ce pas. La mesure regardée est la sienne, là où le motif se répète aussi. */
   tenir(k: number, r: number): void {
     const { grille: g } = this;
-    const pas = g.partition.rang(k);
+    const pas = pasDe(g.rang(k, r));
     this.demandee = null;
     this.l.tenir({ pas, rangee: r });
     this.l.regarder(Math.floor(k / g.colonnes));
     this.pageVoulue = Math.floor(pas / PAGE);
-    if (g.genre === 'batterie') this.dernierFut = r;
+    if (g.genre === 'batterie') this.choisirLeFut(r);
+  }
+  /** La frappe qu'on touche est sur ce fût : c'est lui qu'on voit et qu'on règle (etat/futs.svelte.ts). */
+  private choisirLeFut(fut: number): void {
+    this.dernierFut = fut;
+    futs.choisir(fut);
   }
   /** Choisit ces pas, et eux seuls ; on tient le dernier qu'on voit, pour ne pas changer de page. */
   choisirCeux(rangs: readonly number[]): void {
     const { grille: g } = this;
     const l = ranger(rangs);
-    const vus = new Set(this.vue.colonnes.map((x) => g.partition.rang(x.k))); // eslint-disable-line svelte/prefer-svelte-reactivity
-    const dernier = l.findLast((i) => vus.has(i % NOMBRES.pas)) ?? l.at(-1);
+    const dernier = l.findLast((i) => this.seVoit(i)) ?? l.at(-1);
     this.ensemble = { tranche: g.tranche, rangs: l };
     if (dernier === undefined) this.l.tenir(null);
     else this.tenirLeRang(dernier);
+  }
+  /** Ce rang est-il dans ce qu'on voit, lui ou sa redite ? */
+  private seVoit(rang: number): boolean {
+    const r = Math.floor(rang / NOMBRES.pas);
+    return this.vue.colonnes.some((x) => this.grille.rang(x.k, r) === rang);
   }
   private tenirLeRang(rang: number): void {
     const { grille: g } = this;
     const pas = rang % NOMBRES.pas;
     const r = g.genre === 'batterie' ? Math.floor(rang / NOMBRES.pas) : this.rangeeDe(pas);
     // Ce qu'on regarde ne bouge que si le pas n'y est pas, ni lui ni sa redite.
-    const vu = this.vue.colonnes.some((x) => g.partition.rang(x.k) === pas);
+    const vu = this.seVoit(rang);
     const { mesure } = this.l;
     this.demandee = null;
     this.l.tenir({ pas, rangee: r });
-    if (g.genre === 'batterie') this.dernierFut = r;
+    if (g.genre === 'batterie') this.choisirLeFut(r);
     this.l.regarder(vu ? mesure : Math.floor(pas / g.colonnes));
   }
   toutChoisir(): void {
     const { grille: g } = this;
-    this.choisirCeux(g.pas.flatMap((p, i) => (g.actif(p) && i % NOMBRES.pas < g.longueur ? [i] : [])));
+    this.choisirCeux(g.pas.flatMap((p, i) => (g.actif(p) && g.seJoue(i) ? [i] : [])));
   }
 
   // --- Changer les pas -------------------------------------------------------------------------------------
@@ -483,7 +504,7 @@ export class Ecriture {
     const { grille: g, debut } = this;
     if (p.ceux.length > 1) {
       const dk = gestes.bornerLePas(g, p.ceux, t.c - p.depart.c);
-      const monte = gestes.bornerLaMontee(g, p.ceux, p.depart.r - t.r);
+      const monte = gestes.bornerLaMontee(g, p.ceux, p.depart.r - t.r, dk);
       this.changer((avant) => gestes.menerCeux(g, avant, p.ceux, dk, monte), p.geste);
       const tenu = g.rang(p.k, p.depart.r);
       this.suivre(p.ceux, tenu, dk, monte);
@@ -701,7 +722,7 @@ export class Ecriture {
     const ailleurs = this.demandee !== null && this.demandee.tenu === this.l.pasTenu;
     const ou =
       ailleurs || choisis.length === 0
-        ? g.partition.rang(this.l.mesure * g.colonnes + copies.debut)
+        ? (this.l.mesure * g.colonnes + copies.debut) % g.bout
         : Math.min(...choisis.map((i) => i % NOMBRES.pas));
     return this.poserLesCopies(copies, ou);
   }
@@ -721,7 +742,7 @@ export class Ecriture {
     if (doublage?.quoi === 'motif' && tout.length > 1 && tout.every((i) => choisis.includes(i))) {
       const { longueur } = g;
       this.doubler();
-      this.choisirCeux(tout.map((i) => i + longueur));
+      this.choisirCeux(tout.map((i) => (g.suitLeMotif(i) ? i + longueur : i)));
       return true;
     }
     const copies = gestes.copier(g, choisis);

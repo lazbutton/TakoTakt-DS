@@ -84,9 +84,24 @@ export interface Son {
   readonly autres?: Reglages;
 }
 
+/** D'où vient le son d'un fût, pour le nommer : le moteur n'en reçoit rien. « de » : le nom du kit, ou rien. x, y : sa
+ * place sur la carte (futs/carte.ts), de 0 à 1. */
+export interface SonDuFut {
+  readonly nom: string;
+  readonly sorte: SorteDeSonDeFut;
+  readonly de: string;
+  readonly x?: number;
+  readonly y?: number;
+}
+/** Celui d'un kit, d'un modèle, un mélange ou une variation, un son gardé. */
+export const SORTES_DE_SON_DE_FUT = ['kit', 'modele', 'mele', 'mien'] as const;
+export type SorteDeSonDeFut = (typeof SORTES_DE_SON_DE_FUT)[number];
+
 export interface Fut {
   readonly reglages: Reglages;
   readonly frappes: readonly Pas[];
+  /** Absent : on le retrouve d'après ses réglages (sonDuFut, futs/prendre.ts). */
+  readonly son?: SonDuFut;
   readonly autres?: Reglages;
 }
 

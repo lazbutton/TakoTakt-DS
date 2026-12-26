@@ -15,8 +15,11 @@ import {
   aUnePiste,
   auMorceau,
   BATTERIE,
+  boutDuMotif,
   estUnKit,
   lesPistes,
+  longueurDuFut,
+  longueurDuMotif,
   sonProche,
   valeurDe,
   valeurParmi,
@@ -44,25 +47,32 @@ export interface Miniature {
 const joues = (pas: readonly Pas[], actif: IdReglage, velocite: IdReglage): number[] =>
   pas.map((p) => (valeurParmi(p.reglages, reglage(actif)) === 0 ? 0 : valeurParmi(p.reglages, reglage(velocite))));
 
-/** La vélocité de chaque pas d'une piste ; pour un kit, la plus forte des fûts qu'on n'a pas coupés. */
-function velocites(p: Piste): number[] {
-  if (p.futs.length === 0) return joues(p.pas, 'pas.actif', 'pas.velocite');
-  const futs = p.futs
-    .filter((f) => valeurParmi(f.reglages, reglage('fut_jeu.muet')) === 0)
-    .map((f) => joues(f.frappes, 'frappe.actif', 'frappe.velocite'));
-  return Array.from({ length: NOMBRES.pas }, (_, i) => Math.max(0, ...futs.map((f) => f[i] ?? 0)));
+/** La vélocité du pas « k », compté depuis le début du morceau ; pour un kit, la plus forte des fûts qu'on n'a pas
+ * coupés, chacun à son pas à lui. */
+function velocites(p: Piste): (k: number) => number {
+  if (p.futs.length === 0) {
+    const l = joues(p.pas, 'pas.actif', 'pas.velocite');
+    return (k) => l[k % longueurDuMotif(p)] ?? 0;
+  }
+  const futs = p.futs.flatMap((f, rang) =>
+    valeurParmi(f.reglages, reglage('fut_jeu.muet')) === 0
+      ? [{ l: joues(f.frappes, 'frappe.actif', 'frappe.velocite'), n: longueurDuFut(p, rang) }]
+      : [],
+  );
+  return (k) => Math.max(0, ...futs.map(({ l, n }) => l[k % n] ?? 0));
 }
 
 /** Le motif d'une piste : la page de seize pas où passe la lecture (« pas » : la double croche du morceau). */
 export function miniature(p: Piste | undefined, pas: number | null): Miniature {
   if (p === undefined) return { velocites: [], tete: -1 };
-  const longueur = valeurParmi(p.motif, reglage('motif.longueur'));
+  const longueur = boutDuMotif(p);
   const division = DIVISIONS[valeurParmi(p.motif, reglage('motif.division'))] ?? 1;
-  const ici = pas === null ? 0 : Math.floor(Math.max(pas, 0) / division) % longueur;
+  const k = pas === null ? 0 : Math.floor(Math.max(pas, 0) / division);
+  const ici = k % longueur;
   const page = Math.floor(ici / PAGE) * PAGE;
   const v = velocites(p);
   return {
-    velocites: Array.from({ length: PAGE }, (_, i) => (page + i < longueur ? (v[page + i] ?? 0) : null)),
+    velocites: Array.from({ length: PAGE }, (_, i) => (page + i < longueur ? v(k - ici + page + i) : null)),
     tete: pas === null ? -1 : ici - page,
   };
 }

@@ -5,10 +5,17 @@
 // L'APC écrit et mène les pistes, le MiniLab joue et règle le son ; chacun garde son rôle, seul ou non. Rien ici ne
 // lève : un message absurde ne fait rien.
 import { ACCUEIL_APC, ADIEU_APC, commandeApc, placesDesFaders, quitteSession } from '../apc';
-import { ACCUEIL_MINILAB, ADIEU_MINILAB, commandeMinilab, pressionDesPads, programmeAnnonce } from '../minilab';
+import {
+  ACCUEIL_MINILAB,
+  ADIEU_MINILAB,
+  commandeMinilab,
+  estUneTouche,
+  pressionDesPads,
+  programmeAnnonce,
+} from '../minilab';
 import type { Commande, Evenement, Exclusif, Message, NomAppareil, Octets } from '../types';
 import { APC_NEUVE, demander, enApc, enMinilab, MINILAB_NEUF, rester } from './etat';
-import { toucher } from './pas';
+import { accorder, toucher } from './pas';
 import { recevoirApc, REPRENDRE_LES_PADS, taire } from './roles-apc';
 import { presser, recevoirMinilab, tenir } from './roles-minilab';
 import type { Action, Etat, Image, Reglages, Suite } from './types';
@@ -31,7 +38,8 @@ export function brancher(e: Etat, appareil: NomAppareil): Suite {
 /** Un appareil s'en va, au besoin en plein geste : ce qu'il tenait se rend, le rôle qu'il gardait s'oublie. */
 export function debrancher(e: Etat, appareil: NomAppareil): Suite {
   if (appareil === 'minilab') {
-    return demander({ ...e, minilab: MINILAB_NEUF }, ...e.minilab.tenus.flatMap((k) => tenir(k, 0)));
+    const energie: readonly Action[] = e.minilab.energie === 0 ? [] : [{ faire: 'energie', dose: 0 }];
+    return demander({ ...e, minilab: MINILAB_NEUF }, ...e.minilab.tenus.flatMap((k) => tenir(k, 0)), ...energie);
   }
   const reste = Object.values(e.apc.tenus);
   return demander({ ...e, apc: APC_NEUVE }, ...reste.flatMap((t, k) => taire(t, reste.slice(k + 1))));
@@ -60,7 +68,8 @@ export function recevoir(e: Etat, i: Image, r: Reglages, ev: Evenement): Suite {
     return ev.appareil === 'apc' ? rester(e) : demander(e, ...e.minilab.tenus.flatMap((k) => presser(k, ev.valeur)));
   }
   const c = commandeDe(ev, r);
-  if (c === null) return rester(e);
+  // Une touche n'arrive telle quelle que pendant qu'on tient une frappe d'un kit (surfaceDuMinilab).
+  if (c === null) return estUneTouche(ev) && ev.valeur > 0 ? accorder(e, i, ev.numero) : rester(e);
   return ev.appareil === 'apc' ? recevoirApc(e, i, c, ev.valeur) : recevoirMinilab(e, i, c, ev);
 }
 

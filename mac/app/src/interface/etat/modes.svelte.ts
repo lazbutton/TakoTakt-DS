@@ -8,13 +8,15 @@
 //   modes.deplierLeMixage()         modes.replierLeMixage()        (le tiroir, ou les tranches d'une grande fenêtre)
 //   modes.voirMesures(4)            modes.voirMesures(null)        (« Voir 1 · 2 · 4 » ; null : celles qui tiennent)
 //   modes.taille                    la mise en page : modes/taille.ts, un seul calcul pour tous
+//   modes.enFuts                    la piste choisie est un kit, et son écran est là (S300) : zones futs et fut
 //   modes.expert                    « Expert » (S200) : ce qui sort de l'écran y revient. {#if modes.expert}, rien d'autre
 //   modes.basculerExpert()          l'interrupteur de la barre, le menu, ⌥⌘E : il change, et l'app le dit
 //   modes.mettreExpert(true)        sans rien dire : un essai, la galerie
-import type { Json } from '../../modele';
+import { aUnKit, BATTERIE, type Json } from '../../modele';
 import { MESURES_VUES, seRecouvrent, taille, TIROIRS, type Mesures, type NomDeZone, type Place } from '../modes/taille';
 import { SIMPLE } from '../textes/simple';
 import { atelier } from './atelier.svelte';
+import { futs } from './futs.svelte';
 import { Garde } from './garder';
 import { lieux } from './lieux.svelte';
 
@@ -25,6 +27,9 @@ export const ZONES_DU_MODE: Readonly<Record<Mode, readonly NomDeZone[]>> = {
   compo: ['grille', 'son', 'pistes'],
   live: ['scenes', 'live', 'pistes'],
 };
+
+/** Ce qui prend la place d'une zone quand on est devant un kit. */
+const POUR_UN_KIT = { grille: 'futs', son: 'fut', scenes: 'scenes-futs', live: 'live-futs' } as const;
 
 const CLE_VOIR = 'modes.voir';
 const CLE_REPLIE = 'modes.replie';
@@ -69,9 +74,27 @@ export class Modes {
   /** Le mode où l'on est. */
   readonly mode = $derived(this.gardeMode.v);
   /** La mise en page de la fenêtre : ce que chaque zone lit, sans rien recalculer. */
-  readonly taille = $derived(taille(this.largeur, this.hauteur, { voir: this.voir, replie: this.replie }));
-  /** Les zones que montre le mode. */
-  readonly zones = $derived(ZONES_DU_MODE[this.mode]);
+  readonly taille = $derived(
+    taille(this.largeur, this.hauteur, { voir: this.voir, replie: this.replie, forme: futs.vue === 'forme' }),
+  );
+  /** Les zones que la fenêtre a de quoi montrer (trouver.ts), qu'elle dit en arrivant. Une zone d'un kit qui n'y est pas
+   * laisse celle de tous. */
+  posees = $state.raw<readonly NomDeZone[]>([]);
+  /** On écrit un kit, dans son écran à lui : huit lignes, et non la grille de tous. */
+  readonly enFuts = $derived.by(() => this.posees.includes('futs') && aUnKit(atelier.projet, atelier.piste));
+  /** Les zones que montre le mode : celles d'un kit quand on est devant un kit. En Live, celles des fûts sont à la
+   * batterie, et s'ouvrent chacune de son côté (futs.scenes, futs.panneau). */
+  readonly zones = $derived.by((): readonly NomDeZone[] => {
+    const kit = aUnKit(atelier.projet, atelier.piste);
+    const batterie = atelier.projet.pistes[BATTERIE] !== undefined;
+    const veut = { grille: kit, son: kit, scenes: batterie && futs.scenes, live: batterie && futs.panneau };
+    const l = ZONES_DU_MODE[this.mode].map((nom): NomDeZone => {
+      if (nom !== 'grille' && nom !== 'son' && nom !== 'scenes' && nom !== 'live') return nom;
+      const sienne = POUR_UN_KIT[nom];
+      return veut[nom] && this.posees.includes(sienne) ? sienne : nom;
+    });
+    return l.every((nom, i) => nom === ZONES_DU_MODE[this.mode][i]) ? ZONES_DU_MODE[this.mode] : l;
+  });
   /** La place du tiroir déplié ; un tiroir que la mise en page ne connaît pas prend le rang du haut. */
   readonly placeDuTiroir = $derived.by((): Place | null => {
     const nom = this.tiroir;
@@ -81,6 +104,8 @@ export class Modes {
   });
   /** Le mixage est sous les yeux : dans son tiroir, ou dans la bande d'une grande fenêtre. */
   readonly mixageDeplie = $derived(this.tiroir === 'mixage' || this.taille.bande === 'tranches');
+  /** Le mixage montre les huit fûts du kit choisi, à la place des pistes. */
+  readonly mixeLesFuts = $derived.by(() => futs.mixage && this.mixageDeplie && aUnKit(atelier.projet, atelier.piste));
   /** La teinte de la fenêtre (--piste) : celle de la piste choisie quand on écrit, celle de l'app quand on joue. */
   readonly teinte = $derived(this.mode === 'compo' ? (atelier.teinteDe(atelier.piste) ?? 'rose') : 'rose');
 

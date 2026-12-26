@@ -405,9 +405,47 @@ export function idee(g: GrilleDePiste, n: number): Operation {
     ...(g.genre === 'arpege' ? [] : [regler('motif.division', DOUBLE_CROCHE)]),
     ...(Object.entries(motif) as [IdReglage, number][]).map(([id, v]) => regler(id, v)),
   ];
+  // Une ligne neuve se lit d'un bout à l'autre du motif : un fût qui avait sa longueur à lui reprend la sienne.
+  for (let rang = 0; g.genre === 'batterie' && rang < NOMBRES.futs; rang++)
+    if (!g.suitLeMotif(rang * NOMBRES.pas))
+      operations.push({ op: 'regler', adresse: { tranche: g.tranche, rang, id: 'fut_jeu.longueur' }, valeur: 0 });
   for (let debut = 0; debut < pas.length; debut += NOMBRES.pas) {
     const suite = pas.slice(debut, debut + longueur).map((p) => p ?? PAS_VIDE);
     operations.push({ op: 'poser_pas', tranche: g.tranche, rang: debut, pas: suite });
   }
   return { op: 'ensemble', nom: 'pas', operations };
+}
+
+// --- Un fût seul -------------------------------------------------------------------------------------------
+
+/** Ce que les styles donnent peu : de quoi changer aussi un tom, un clap, une ride. */
+const DE_PLUS: Style = {
+  [CLAP]: ['----#------+#---', '-------+----#---'],
+  [TOM]: ['---o--o---o-----', '----------o-o-oo', '#-----o-----o---'],
+  [RIDE]: ['#-+-#-+-#-+-#-+-', '--#---#---#---#-'],
+  [OUVERT]: ['--o---o---o---oo'],
+};
+
+/** Une autre ligne pour ce fût, et lui seul, d'après les styles : sa longueur, son son et les autres fûts restent. Au bout
+ * de ses lignes, les mêmes, décalées de deux doubles croches. null : il la joue déjà. */
+export function ideeDuFut(g: GrilleDePiste, fut: number, n: number): Operation | null {
+  if (g.genre !== 'batterie') return null;
+  const lignes = [...new Set([...STYLES, DE_PLUS].flatMap((s) => s[fut] ?? []))].filter((l) => /[^-]/.test(l));
+  const premiere = lignes[n % lignes.length];
+  if (premiere === undefined) return null;
+  const decale = 2 * Math.floor(n / lignes.length);
+  const des = new Des(n * 16 + fut);
+  // Une réponse à la mesure : la même, une frappe douce ou moyenne en moins ou plus douce.
+  const reponse = [...premiere].map((s) => ('o+'.includes(s) && des.chance(0.3) ? (s === 'o' ? '+' : '-') : s));
+  const longueur = g.longueurDe(fut);
+  const pas = Array.from({ length: longueur }, (_, i): Pas => {
+    // Les lignes sont en doubles croches ; un pas plus court, entre deux, se tait.
+    const place = (i * MESURE) / g.colonnes;
+    const ligne = Math.floor(place / MESURE) % 2 === 1 ? reponse : premiere;
+    const v = Number.isInteger(place) ? SIGNES[ligne[(place + decale) % MESURE] ?? '-'] : undefined;
+    return v === undefined ? PAS_VIDE : { reglages: { 'frappe.actif': 1, ...v }, verrous: {} };
+  });
+  const rang = fut * NOMBRES.pas;
+  const memes = pas.every((p, i) => JSON.stringify(p) === JSON.stringify(g.pas[rang + i] ?? PAS_VIDE));
+  return memes ? null : { op: 'poser_pas', tranche: g.tranche, rang, pas };
 }

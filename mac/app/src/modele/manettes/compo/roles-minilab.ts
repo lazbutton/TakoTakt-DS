@@ -9,7 +9,7 @@ import { demander, enMinilab, mener, neuf, remplacer, rester, RIEN } from './eta
 import { verrouiller } from './pas';
 import { choisirLaPiste } from './roles-apc';
 import type { Action, Etat, Image, Suite } from './types';
-import { macroDe, pisteChoisie, sortesPermises, viser, voisine } from './vues';
+import { moletteDe, pisteChoisie, sortesPermises, viser, voisine } from './vues';
 
 export function recevoirMinilab(e0: Etat, i: Image, c: Commande, m: Message): Suite {
   const programme = programmeDe(m) ?? e0.minilab.programme;
@@ -29,6 +29,8 @@ export function recevoirMinilab(e0: Etat, i: Image, c: Commande, m: Message): Su
         : rester(e);
     case 'centrale':
       return v === MILIEU ? rester(e) : tournerLaMolette(e, i, v > MILIEU ? 1 : -1, c.n === 1);
+    case 'bande':
+      return menerLEnergie(e, i, v);
     case 'pousser':
       return v > 0 && c.n === 0 ? appuyerLaMolette(e, i) : rester(e);
     case 'shift_pad':
@@ -40,11 +42,12 @@ export function recevoirMinilab(e0: Etat, i: Image, c: Commande, m: Message): Su
 
 // --- Le son --------------------------------------------------------------------------------------------------
 
-/** « Les huit molettes : les huit macros. Aucune valeur ne saute quand on change de piste. » */
+/** « Les huit molettes : les huit macros. Aucune valeur ne saute quand on change de piste. » Un kit : les huit du fût
+ * choisi, ou ses macros, comme le panneau. */
 function tournerUneMacro(e: Etat, i: Image, k: number, a: number): Suite {
   const avant = e.minilab.molettes[k] ?? null;
   const apres = enMinilab(e, { molettes: remplacer(e.minilab.molettes, k, a) });
-  const [p, macro] = [pisteChoisie(i), macroDe(i, k)];
+  const [p, macro] = [pisteChoisie(i), moletteDe(i, k)];
   if (p === null || macro === null) return rester(apres);
   const verrou = verrouiller(apres, i, p, k, avant, a);
   if (verrou !== null) return verrou;
@@ -53,7 +56,7 @@ function tournerUneMacro(e: Etat, i: Image, k: number, a: number): Suite {
   const v = versNorme(regle, valeur);
   const w = tourner(avant, a, v);
   if (w === v) return rester(apres);
-  const etat = mener(apres, `molette ${p.tranche} ${k}`);
+  const etat = mener(apres, `molette ${p.tranche} ${adresse.id} ${adresse.rang}`);
   return demander(etat, { faire: 'regler', adresse, valeur: deNorme(regle, w), geste: etat.geste });
 }
 
@@ -71,7 +74,10 @@ function tournerLaMolette(e: Etat, i: Image, sens: 1 | -1, shift: boolean): Suit
     return sorte === undefined ? rester(e) : demander(e, { faire: 'sorte', sorte });
   }
   const p = pisteChoisie(i);
-  return p === null ? rester(e) : demander(e, { faire: 'son', ...viser(p), sens });
+  if (p === null) return rester(e);
+  return i.kit?.onglet === 'fut'
+    ? demander(e, { faire: 'son_fut', ...viser(p), fut: i.kit.choisi, sens })
+    : demander(e, { faire: 'son', ...viser(p), sens });
 }
 
 /** « Appuyer : le garder. » Une piste de plus demandée : la créer. */
@@ -83,7 +89,10 @@ function appuyerLaMolette(e: Etat, i: Image): Suite {
     return demander(etat, { faire: 'creer', place, sorte, geste: etat.geste });
   }
   const p = pisteChoisie(i);
-  return p === null ? rester(e) : demander(e, { faire: 'garder_son', ...viser(p) });
+  if (p === null) return rester(e);
+  return i.kit?.onglet === 'fut'
+    ? demander(e, { faire: 'garder_fut', ...viser(p), fut: i.kit.choisi })
+    : demander(e, { faire: 'garder_son', ...viser(p) });
 }
 
 // --- Le live, même en Compo ------------------------------------------------------------------------------------
@@ -95,6 +104,23 @@ function doser(e: Etat, i: Image, k: number, place: number): Suite {
   const { fader, pris } = pousser(avant, effet, place, i.doses[k] ?? 0);
   const etat = enMinilab(e, { faders: remplacer(e.minilab.faders, k, fader) });
   return pris ? demander(etat, { faire: 'doser', effet, dose: place }) : rester(etat);
+}
+
+/** De chaque côté du milieu de la bande, ce qui vaut encore « comme c'est écrit » : un doigt n'y tombe pas juste. */
+const AUTOUR_DU_MILIEU = 5;
+export function energieDeLaBande(v: number): number {
+  const ecart = v - MILIEU;
+  if (Math.abs(ecart) <= AUTOUR_DU_MILIEU) return 0;
+  const course = (ecart > 0 ? 127 - MILIEU : MILIEU) - AUTOUR_DU_MILIEU;
+  return (ecart - Math.sign(ecart) * AUTOUR_DU_MILIEU) / course;
+}
+/** « La bande : Energy. Au milieu : comme c'est écrit. » Elle va droit où le doigt se pose. */
+function menerLEnergie(e: Etat, i: Image, v: number): Suite {
+  if (i.kit === null) return rester(e);
+  const energie = energieDeLaBande(v);
+  return energie === e.minilab.energie
+    ? rester(e)
+    : demander(enMinilab(e, { energie }), { faire: 'energie', dose: energie });
 }
 
 export const tenir = (k: number, dose: number): readonly Action[] => {

@@ -5,28 +5,32 @@
 //
 // « rangs » : des rangs dans la piste, ceux d'une adresse ; à la batterie, fût × 64 + pas.
 import { borner, NOMBRES, reglage } from '../../../../gen/registre';
-import { PAS_VIDE, type Pas } from '../../../../modele';
-import { avec, type Motif } from '../../../ecrans/pas/motifs';
+import { PAS_VIDE, type Operation, type Pas } from '../../../../modele';
+import { avec, versCela, type Motif } from '../../../ecrans/pas/motifs';
 import { estOccupe } from '../../../ecrans/pas/partition';
 import type { GrilleDePiste } from './lois/grille';
 
 const pasDe = (rang: number): number => rang % NOMBRES.pas;
 const futDe = (rang: number): number => Math.floor(rang / NOMBRES.pas);
+/** La longueur de la boucle où est ce rang. */
+const ligneDe = (g: GrilleDePiste, rang: number): number => g.longueurDe(futDe(rang));
 
 export const retirerCeux = (avant: Motif, rangs: readonly number[]): Motif =>
   avant.map((p, i) => (p !== PAS_VIDE && rangs.includes(i) ? PAS_VIDE : p));
 
 /** De combien ces pas peuvent avancer sans sortir du motif, au plus près de « dk ». */
 export function bornerLePas(g: GrilleDePiste, rangs: readonly number[], dk: number): number {
-  const l = rangs.map(pasDe);
-  return Math.min(Math.max(dk, -Math.min(...l)), g.longueur - 1 - Math.max(...l));
+  const place = Math.min(...rangs.map((i) => ligneDe(g, i) - 1 - pasDe(i)));
+  return Math.min(Math.max(dk, -Math.min(...rangs.map(pasDe))), place);
 }
-/** Et de combien de rangées ils peuvent monter : les fûts ne sortent pas de la grille, une note ne s'arrête qu'au
- * bout du clavier. */
-export function bornerLaMontee(g: GrilleDePiste, rangs: readonly number[], monte: number): number {
+/** Et de combien de rangées ils peuvent monter : les fûts ne sortent pas de la grille, ni une frappe de la boucle du fût
+ * où elle va, avancée de « dk » ; une note ne s'arrête qu'au bout du clavier. */
+export function bornerLaMontee(g: GrilleDePiste, rangs: readonly number[], monte: number, dk = 0): number {
   if (g.genre !== 'batterie') return g.chante ? monte : 0;
   const l = rangs.map(futDe);
-  return Math.max(Math.min(monte, Math.min(...l)), Math.max(...l) - (NOMBRES.futs - 1));
+  let m = Math.max(Math.min(monte, Math.min(...l)), Math.max(...l) - (NOMBRES.futs - 1));
+  while (m !== 0 && !rangs.every((i) => pasDe(i) + dk < g.longueurDe(futDe(i) - m))) m -= Math.sign(m);
+  return m;
 }
 
 /** Où va ce pas, mené de « dk » pas et de « monte » rangées. */
@@ -95,7 +99,7 @@ export function coller(
   ou: number,
   pour: (p: Pas) => Pas = (p) => p,
 ): { readonly apres: Motif; readonly rangs: readonly number[] } | null {
-  const dedans = copies.pas.filter((x) => ou + x.ecart < g.longueur);
+  const dedans = copies.pas.filter((x) => ou + x.ecart < g.longueurDe(x.fut));
   if (copies.batterie !== (g.genre === 'batterie') || dedans.length === 0) return null;
   const apres = [...avant];
   const rangs = dedans.map((x) => {
@@ -117,7 +121,7 @@ export function apresEux(g: GrilleDePiste, rangs: readonly number[]): number {
 
 /** Tout ce que porte le motif, jusqu'à sa fin. */
 export const ceuxQuiPortent = (g: GrilleDePiste): readonly number[] =>
-  g.pas.flatMap((p, i) => (pasDe(i) < g.longueur && porte(g, p) ? [i] : []));
+  g.pas.flatMap((p, i) => (g.seJoue(i) && porte(g, p) ? [i] : []));
 
 // --- Le motif entier -------------------------------------------------------------------------------------------
 
@@ -125,13 +129,41 @@ export const vider = (avant: Motif): Motif => avant.map(() => PAS_VIDE);
 export const estVide = (g: GrilleDePiste): boolean =>
   g.pas.every((p) => !g.actif(p) && Object.keys(p.verrous).length === 0);
 /** Aucune note ne joue : des verrous seuls, ou ce qui dort après la fin du motif, n'en font pas une. */
-export const sansNote = (g: GrilleDePiste): boolean => g.pas.every((p, i) => pasDe(i) >= g.longueur || !g.actif(p));
+export const sansNote = (g: GrilleDePiste): boolean => g.pas.every((p, i) => !g.seJoue(i) || !g.actif(p));
 
 /** Le motif dure « longueur » pas : ceux qu'il gagne redisent ce qu'on y entendait déjà, puisqu'il se répétait. Rien
- * ne change à l'oreille tant qu'on n'y écrit pas. */
+ * ne change à l'oreille tant qu'on n'y écrit pas. Un fût qui a sa longueur à lui ne gagne rien. */
 export function allonger(g: GrilleDePiste, avant: Motif, longueur: number): Motif {
   return avant.map((p, i) => {
     const pas = pasDe(i);
-    return pas >= g.longueur && pas < longueur ? (avant[i - pas + (pas % g.longueur)] ?? p) : p;
+    return g.suitLeMotif(i) && pas >= g.longueur && pas < longueur ? (avant[i - pas + (pas % g.longueur)] ?? p) : p;
   });
+}
+
+/** La boucle d'un fût prend cette longueur. Ce qu'elle gagne redit ce qu'on y entendait : allonger ne change rien à
+ * l'oreille ; raccourcie, ce qui dépasse dort. À la longueur du motif, il le suit de nouveau. « avant » : les pas d'avant
+ * le geste, dont la boucle faisait « depuis » pas. null : rien ne change. */
+export function bouclerLeFut(
+  g: GrilleDePiste,
+  fut: number,
+  longueur: number,
+  avant: Motif = g.pas,
+  depuis: number = g.longueurDe(fut),
+): Operation | null {
+  if (g.genre !== 'batterie') return null;
+  const l = Math.min(Math.max(Math.round(longueur), 1), NOMBRES.pas);
+  const apres = avant.map((p, i) => {
+    const pas = pasDe(i);
+    return futDe(i) === fut && pas >= depuis && pas < l ? (avant[i - pas + (pas % depuis)] ?? p) : p;
+  });
+  const operations: Operation[] = [];
+  if (l !== g.longueurDe(fut))
+    operations.push({
+      op: 'regler',
+      adresse: { tranche: g.tranche, rang: fut, id: 'fut_jeu.longueur' },
+      valeur: l === g.longueur ? 0 : l,
+    });
+  const pas = versCela(g.tranche, g.pas, apres);
+  if (pas !== null) operations.push(pas);
+  return operations.length === 0 ? null : { op: 'ensemble', nom: 'boucle', operations };
 }

@@ -2,6 +2,8 @@
   // Là où l'on écrit : une seule zone sous la main, pads ou rouleau. La case se calcule de la place de la souris, pour
   // qu'un trait rapide n'en saute aucune. Par-dessus : les cadres blancs des pas choisis, ce qu'on entoure, ce que
   // tiennent les pads de l'APC. Ce que fait chaque geste : ecriture.svelte.ts.
+  import type { Snippet } from 'svelte';
+
   import { Repere } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { lieux } from '../../../etat/lieux.svelte';
@@ -13,6 +15,12 @@
   import { PAGE } from './grille';
   import Pads from './Pads.svelte';
   import Rouleau from './Rouleau.svelte';
+
+  interface Props {
+    /** Ce qu'on y dessine à la place des pads : les huit lignes d'un kit (zones/futs/lignes). Les gestes sont les mêmes. */
+    dessin?: Snippet;
+  }
+  let { dessin }: Props = $props();
 
   /** Tenue plus longtemps (ms, par l'heure des événements), une note se choisit au lieu de se retirer. */
   const LONGTEMPS = 350;
@@ -134,7 +142,7 @@
   const pads = $derived(auxPas ? ecriture.pads : null);
   const pagesDits = $derived.by(() => {
     const de = ecriture.page * PAGE;
-    return COMPOSER.duo.pads(de + 1, Math.min(de + PAGE, ecriture.grille.longueur)).toUpperCase();
+    return COMPOSER.duo.pads(de + 1, Math.min(de + PAGE, ecriture.grille.bout)).toUpperCase();
   });
 
   // Quitter la grille, ou la piste, la main dessus : rien ne reste tenu.
@@ -174,7 +182,7 @@
   }}
   onkeydown={touche}
 >
-  {#if ecriture.rouleau}<Rouleau />{:else}<Pads />{/if}
+  {#if dessin}{@render dessin()}{:else if ecriture.rouleau}<Rouleau />{:else}<Pads />{/if}
   {#each ecriture.cadres as q (`${q.c} ${q.r}`)}
     {#if q.r === null}
       <span

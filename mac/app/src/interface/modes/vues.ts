@@ -7,6 +7,7 @@
 import type { MessageDuMoteur } from '../../pont/api';
 import type { Atelier } from '../etat/atelier.svelte';
 import type { FauxPont } from '../etat/faux';
+import type { Futs } from '../etat/futs.svelte';
 import type { Lieux, Manettes, PasTenu } from '../etat/lieux.svelte';
 import type { Magasin } from '../etat/magasin.svelte';
 import type { Mode, Modes } from '../etat/modes.svelte';
@@ -34,8 +35,25 @@ export const PLANCHES_COMPO = {
   CompoTailles: [1440, 900],
 } as const satisfies Record<string, readonly [number, number]>;
 export type NomDePlancheCompo = keyof typeof PLANCHES_COMPO;
-/** Une planche de Compo se nomme « compo/Compo ». */
-export type PlancheCompo = `compo/${NomDePlancheCompo}`;
+/** Les planches de la batterie (S300), dans mac/maquettes/batterie/ : 1440 × 900, sauf la grande. Une vue contre l'une
+ * d'elles s'ouvre sur le morceau de ces planches (galerie/futs/morceau.ts), la batterie choisie. */
+export const PLANCHES_DES_FUTS = [
+  'Drums',
+  'DrumsHat',
+  'DrumsHit',
+  'DrumsEnergy',
+  'DrumsKits',
+  'DrumsMap',
+  'DrumsShape',
+  'DrumsSample',
+  'DrumsLive',
+  'DrumsMixer',
+  'DrumsDuo',
+  'DrumsGrand',
+] as const;
+/** Une planche de Compo se nomme « compo/Compo », une de la batterie « batterie/Drums ». */
+export type PlancheCompo = `compo/${NomDePlancheCompo}` | `batterie/${(typeof PLANCHES_DES_FUTS)[number]}`;
+export const estDesFuts = (planche: PlancheCompo): boolean => planche.startsWith('batterie/');
 
 /** Les trois tailles de capture : le portable, un écran moyen, le 27 pouces. */
 export const TAILLES_DE_CAPTURE = [
@@ -46,6 +64,7 @@ export const TAILLES_DE_CAPTURE = [
 
 /** La taille de fenêtre où se photographie cette planche. */
 export function tailleDeLaPlanche(planche: PlancheCompo): readonly [number, number] {
+  if (estDesFuts(planche)) return planche === 'batterie/DrumsGrand' ? [2560, 1440] : [1440, 900];
   return PLANCHES_COMPO[planche.slice('compo/'.length) as NomDePlancheCompo];
 }
 
@@ -87,11 +106,22 @@ export interface EtatDeVueCompo {
   readonly lecture?: number | null;
   /** « Expert » allumé (S200) ; sans rien : éteint, comme au premier lancement. */
   readonly expert?: boolean;
+  /** Dans un kit (S300) : le fût choisi, ce que montre le centre, la voie de la loupe, l'onglet, le Live des fûts. */
+  readonly futs?: {
+    readonly choisi?: number;
+    readonly vue?: Futs['vue'];
+    readonly voie?: Futs['voie'];
+    readonly onglet?: Futs['onglet'];
+    readonly scenes?: boolean;
+    readonly panneau?: boolean;
+    readonly mixage?: boolean;
+  };
 }
 
 /** Ce que reçoit « poser » : de quoi finir l'état, sans rien importer. */
 export interface OutilsDeVueCompo {
   readonly atelier: Atelier;
+  readonly futs: Futs;
   readonly modes: Modes;
   readonly lieux: Lieux;
   readonly magasin: Magasin;

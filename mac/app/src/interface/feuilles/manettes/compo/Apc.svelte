@@ -2,7 +2,7 @@
   // L'APC mini en Compo (compo/CompoApc) : chaque bouton avec son rôle et ce qui est imprimé dessous, les vues de ses
   // pads, et ses gestes. En Live, les pads sont les scènes : les noms et les gestes suivent.
   import { Cap } from '../../../composants/grille';
-  import { DROITE, IMPRIME, lumieres, type Etat, type Image } from '../../../../modele/manettes/compo';
+  import { DROITE, IMPRIME, kitEnMain, lumieres, type Etat, type Image } from '../../../../modele/manettes/compo';
   import { manettes } from '../../../etat/manettes.svelte';
   import { modes } from '../../../etat/modes.svelte';
   import { nomDeScene, nombreDeScenes } from '../../../modes/zones/scenes/matrice/gestes';
@@ -30,27 +30,27 @@
   const faders = $derived(fadersApc(image));
   const shift = $derived(etatMontre().apc.shift);
   const live = $derived(modes.mode === 'live');
+  const kit = $derived(image.kit !== null);
+  /** Le bas et les faders sont aux fûts. */
+  const auxFuts = $derived(kitEnMain(etatMontre(), image) !== null);
   /** En Live et sans Shift, un bouton de droite lance la scène de sa rangée. */
   const droite = $derived(
     live && !shift ? T.droite.map((_, k) => (k < nombreDeScenes() ? nomDeScene(k) : T.sansScene)) : [...T.droite],
   );
 
-  /** Ce que montreraient les pads, sur ce morceau, dans la vue Pas et dans la vue Notes. La batterie n'a pas de notes :
-   * la vue Notes montre alors la première mélodie. */
-  function vue(notes: boolean): ReturnType<typeof lireApcDeCompo> {
-    const etat: Etat = { ...LES_DEUX, apc: { ...LES_DEUX.apc, notes } };
-    let { choisie } = image;
-    if (notes && piste?.sorte === 'batterie') {
-      const places = image.places.map((p, k) => ({ sorte: p?.sorte, place: k + 1 }));
-      const autre = places.find((p) => p.sorte === 'melodie') ?? places.find((p) => p.sorte && p.sorte !== 'batterie');
-      choisie = autre?.place ?? choisie;
-    }
-    const montre: Image = { ...image, mode: 'compo', choisie, nouvelle: null };
+  /** Ce que montreraient les pads, sur ce morceau, dans chaque vue : pas, notes, et pour un kit, les kits d'usine. */
+  function vue(quoi: 'pas' | 'notes' | 'kits'): ReturnType<typeof lireApcDeCompo> {
+    const etat: Etat = { ...LES_DEUX, apc: { ...LES_DEUX.apc, notes: quoi !== 'pas', kits: quoi === 'kits' } };
+    const montre: Image = { ...image, mode: 'compo', nouvelle: null };
     return lireApcDeCompo(lumieres(etat, montre, manettes.reglages).apc, manettes.reglages.lumiere);
   }
+  const V = $derived(kit ? T.kit.vues : T.vues);
   const vues = $derived([
-    { quoi: 'pas', voyants: vue(false), dit: T.vues.pas, bouton: DROITE.pas },
-    { quoi: 'notes', voyants: vue(true), dit: T.vues.notes, bouton: DROITE.notes },
+    { quoi: 'pas', voyants: vue('pas'), dit: V.pas, bouton: DROITE.pas, avec: false },
+    { quoi: 'notes', voyants: vue('notes'), dit: V.notes, bouton: DROITE.notes, avec: false },
+    ...(kit
+      ? [{ quoi: 'kits', voyants: vue('kits'), dit: T.kit.vues.kits, bouton: DROITE.notes, avec: true } as const]
+      : []),
   ] as const);
 
   // --- Les gestes ------------------------------------------------------------------------------------------
@@ -63,10 +63,14 @@
   const fleche = (icone: 'gauche' | 'droite' | 'haut' | 'bas'): Touche => ({ texte: K[icone], icone });
   const geste = (dit: readonly [string, string], ...touches: Geste['touches']): Geste => ({ touches, dit });
 
+  const UN_FUT: Touche = { texte: K.unFut, teinte: 'rouge' };
   const FADERS = [geste(T.volumes, SHIFT, [bas(0), bas(1)]), geste(T.envois, SHIFT, [bas(2), bas(3)])];
   const pistes = $derived(
     live
-      ? [geste(T.live.couper, UNE_PISTE), geste(T.live.seule, SHIFT, imprime(DROITE.seule))]
+      ? [
+          auxFuts ? geste(T.kit.basLive, UN_FUT) : geste(T.live.couper, UNE_PISTE),
+          geste(T.live.seule, SHIFT, imprime(DROITE.seule)),
+        ]
       : [
           geste(T.choisir, UNE_PISTE),
           geste(T.nouvelle, { texte: K.placeLibre, teinte: 'rouge' }),
@@ -74,24 +78,40 @@
           geste(T.seule, imprime(DROITE.seule), UNE_PISTE),
           geste(T.garde, SHIFT, imprime(DROITE.couper)),
           geste(T.vider, imprime(DROITE.effacer), UNE_PISTE),
+          ...(kit
+            ? [
+                geste(T.kit.dans, imprime(DROITE.pas)),
+                geste(T.kit.futs, [imprime(DROITE.couper), imprime(DROITE.seule)], UN_FUT),
+              ]
+            : []),
         ],
   );
   const ecrire = $derived(
     live
       ? [
-          geste(T.live.case, pad(K.pad)),
+          geste(auxFuts ? T.kit.caseLive : T.live.case, pad(K.pad)),
           geste(T.live.lancer, { texte: K.aDroite, teinte: 'vert' }),
-          geste(T.live.ecrire, SHIFT, [imprime(DROITE.pas), imprime(DROITE.notes)]),
+          ...(kit || auxFuts
+            ? [geste(T.kit.live, SHIFT, imprime(DROITE.pas)), geste(T.kit.jouerLive, SHIFT, imprime(DROITE.notes))]
+            : [geste(T.live.ecrire, SHIFT, [imprime(DROITE.pas), imprime(DROITE.notes)])]),
         ]
       : [
           geste(T.poser, pad(K.pad)),
-          geste(T.note, pad(K.padTenu), { texte: K.touche }),
-          geste(T.verrou, pad(K.padTenu), { texte: K.molette }),
+          geste(kit ? T.kit.note : T.note, pad(K.padTenu), { texte: K.touche }),
+          geste(kit ? T.kit.verrou : T.verrou, pad(K.padTenu), { texte: K.molette }),
           geste(T.plusieurs, imprime(DROITE.choisir), pad(K.pads)),
           geste(T.page, SHIFT, [fleche('gauche'), fleche('droite')]),
-          geste(T.octave, SHIFT, [fleche('haut'), fleche('bas')]),
-          geste(T.fut, imprime(DROITE.couper), pad(K.pad)),
-          geste(T.lesVues, [imprime(DROITE.pas), imprime(DROITE.notes)]),
+          ...(kit
+            ? [
+                geste(T.fut, imprime(DROITE.couper), pad(K.pad)),
+                geste(T.kit.jouer, imprime(DROITE.notes), pad(K.quatreGauche)),
+                geste(T.kit.rouler, imprime(DROITE.notes), pad(K.quatreDroite)),
+                geste(T.kit.prendre, SHIFT, imprime(DROITE.notes)),
+              ]
+            : [
+                geste(T.octave, SHIFT, [fleche('haut'), fleche('bas')]),
+                geste(T.lesVues, [imprime(DROITE.pas), imprime(DROITE.notes)]),
+              ]),
         ],
   );
   const suite = $derived(
@@ -161,7 +181,7 @@
           </span>
         {/each}
         <span class="dit pistes" style:left="{A.w + 12}px" style:top="{A.h + 12}px">
-          {live ? T.lesPistesLive : T.lesPistes}
+          {live ? T.lesPistesLive : auxFuts ? T.lesFuts : T.lesPistes}
         </span>
         <span class="dit" style:left="{A.w + 12}px" style:top="{A.h + 38}px">{T.avecShift}</span>
       </div>
@@ -169,7 +189,7 @@
       <div class="dernier"><Dernier appareil="apc" /></div>
 
       <div class="vues">
-        <Cap>{T.vues.titre}</Cap>
+        <Cap>{V.titre}</Cap>
         <div class="deux">
           {#each vues as v (v.quoi)}
             <div class="vue" data-vue={v.quoi}>
@@ -177,7 +197,7 @@
               <span class="texte">
                 <span class="nom">
                   <strong>{v.dit[0]}</strong>
-                  <span class="puce">{IMPRIME.droite[v.bouton]}</span>
+                  <span class="puce">{v.avec ? `${K.shift} + ` : ''}{IMPRIME.droite[v.bouton]}</span>
                 </span>
                 <span class="phrase">{v.dit[1]}</span>
               </span>
@@ -189,7 +209,7 @@
 
     <div class="colonne">
       <Groupe titre={T.groupes.pistes} gestes={pistes} />
-      <Groupe titre={T.groupes.faders} gestes={FADERS} />
+      <Groupe titre={T.groupes.faders} gestes={auxFuts ? [geste(T.kit.faders), ...FADERS] : FADERS} />
     </div>
     <div class="colonne">
       <Groupe titre={live ? T.groupes.scenes : T.groupes.ecrire} gestes={ecrire} />

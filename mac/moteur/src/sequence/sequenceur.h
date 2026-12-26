@@ -23,6 +23,7 @@
 
 #include "live/jeu.h"
 #include "noyau/evenement.h"
+#include "sequence/futs.h"
 #include "sequence/morceau.h"
 
 namespace atelier::sequence {
@@ -113,11 +114,19 @@ public:
     // comme sur la DS. C'est aussi le réglage tranche.solo d'une piste, fut_jeu.solo d'un fût.
     void ecouter_seule(int cible, bool seule) noexcept [[clang::nonblocking]];
 
-    // La dose d'un geste du live que joue le séquenceur (S63) : reg::geste::break_, reg::geste::roulement. Elle vaut tout
-    // de suite, et reste jusqu'à ce qu'on la rende : ni un arrêt ni un autre morceau n'y touchent.
+    // La dose d'un geste du live que joue le séquenceur (S63, S301) : reg::geste::break_, roulement, relance, energie. Elle
+    // vaut tout de suite, et reste jusqu'à ce qu'on la rende : ni un arrêt ni un autre morceau n'y touchent.
     void doser(std::uint8_t geste, double dose) noexcept [[clang::nonblocking]];
     // La caisse roule : la batterie s'entend, même coupée.
     bool roule() const noexcept [[clang::nonblocking]] { return lit_ && live_.roule(); }
+
+    // Un fût d'un kit roule (S301, fut_rouler) : « pas » de 1 à 4 (1/16, 1/24, 1/32, 1/64), 0 : lâché. Une frappe à chaque
+    // place de la grille du morceau, swing de la piste compris, à la place de son motif et même coupé ; plusieurs à la fois.
+    // Redit pendant qu'il roule, il change de pas sans repartir. À l'arrêt, une seule frappe, et il roulera avec la lecture.
+    // Break et Roulement l'emportent. Comme leurs doses, il reste jusqu'à ce qu'on le lâche.
+    void rouler_un_fut(int tranche, int fut, int pas, double velocite) noexcept [[clang::nonblocking]];
+    // Les pistes qu'un geste fait entendre même coupées, un bit par cible.
+    std::uint32_t forcent() const noexcept [[clang::nonblocking]];
 
     // La graine du hasard (chances, humain, arpège au hasard). Un même morceau, lu du même endroit avec
     // la même graine, joue toujours pareil.
@@ -168,6 +177,7 @@ private:
         std::uint8_t voie = 0, note = 0;
         bool verrous = false;           // l'application des verrous du pas
         bool rend = false;              // ou seulement la fin de ceux d'avant : la scène fait taire ce pas
+        std::uint16_t fill = AUCUN_VERROU;      // celui d'un fill (futs::du_fill), à la place de ceux du pas
         bool glisse = false;
         std::uint8_t duree = 0;         // en pas
     };
@@ -205,7 +215,12 @@ private:
     void cesser(bool fini) noexcept [[clang::nonblocking]];
     std::uint16_t jouent_a(double place_) const noexcept [[clang::nonblocking]];
     bool voie_joue(int voie, double place_) const noexcept [[clang::nonblocking]];
-    const Pas& pas_de(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
+    int rang_du_pas(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] { return static_cast<int>(k % m_->longueur_de(voie)); }
+    // Le pas tel qu'on l'entendra : écrit, ou ce qu'en font l'énergie et le fill de son kit.
+    Pas pas_de(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
+    void voir_les_kits() noexcept [[clang::nonblocking]];
+    int energie_a(int tranche, double place_) const noexcept [[clang::nonblocking]];
+    int fill_a(int tranche, std::int64_t place_) const noexcept [[clang::nonblocking]];
     bool pas_sort(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     bool pas_agit(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     Instant depart_du_pas(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
@@ -233,6 +248,17 @@ private:
     Instant instant_du_roulement() const noexcept [[clang::nonblocking]];
     void viser_le_roulement() noexcept [[clang::nonblocking]];
     bool rouler(FileEvenements& f) noexcept [[clang::nonblocking]];
+
+    // Un fût qui roule : son prochain coup, compté en pas du roulement depuis le début du morceau, et la place du dernier.
+    struct Rouleau {
+        std::int64_t n = 0;
+        double dernier = -1, velocite = 0;
+        std::uint8_t voie = 0, pas = 0;
+    };
+    Instant instant_du_rouleau(const Rouleau& r) const noexcept [[clang::nonblocking]];
+    void viser(Rouleau& r) noexcept [[clang::nonblocking]];
+    bool rouler(FileEvenements& f, Rouleau& r) noexcept [[clang::nonblocking]];
+    bool frapper_a_l_arret(FileEvenements& f) noexcept [[clang::nonblocking]];
 
     Morceau* m_ = nullptr;
     double frequence_ = 48000;
@@ -292,6 +318,16 @@ private:
     live::Jeu live_;
     double roule_ = 0, roule_dernier_ = -1, roule_premier_ = -1;
     std::uint32_t roule_depart_ = 0;
+    // Les fûts qui roulent sous un doigt, le départ pour lequel leurs places valent, et ceux qui ont encore leur coup de
+    // l'arrêt à dire.
+    std::array<Rouleau, VOIES_VIVANTES> rouleaux_{}, coups_{};
+    int nb_rouleaux_ = 0, nb_coups_ = 0;
+    std::uint32_t rouleaux_depart_ = 0;
+    std::array<bool, VOIES> roulent_{};
+    // Les kits (un bit par tranche) dont l'énergie ou un fill peut changer ce qui est écrit ; aucun : rien d'ici ne se lit.
+    std::uint16_t changes_ = 0;
+    std::uint16_t a_compter_ = TOUTES;          // ceux dont le motif a changé depuis que leurs rangs sont comptés
+    std::array<futs::Rangs, TRANCHES> rangs_{};
     std::uint32_t retenus_ = 0, oublies_ = 0;
 };
 

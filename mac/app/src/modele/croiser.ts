@@ -64,12 +64,14 @@ interface Coin {
   readonly cles: readonly (string | null)[];
 }
 
-const plusProche = (l: readonly Coin[]): Coin | undefined =>
-  l.reduce<Coin | undefined>((a, b) => (a === undefined || b.part > a.part ? b : a), undefined);
+const plusProche = <T extends { readonly part: number }>(l: readonly T[]): T | undefined =>
+  l.reduce<T | undefined>((a, b) => (a === undefined || b.part > a.part ? b : a), undefined);
 
 /** Une valeur de chaque coin, avec ce qu'il pèse. */
-const peser = (l: readonly Coin[], valeur: (c: Coin) => number): readonly (readonly [valeur: number, part: number])[] =>
-  l.map((c) => [valeur(c), c.part] as const);
+const peser = <T extends { readonly part: number }>(
+  l: readonly T[],
+  valeur: (c: T) => number,
+): readonly (readonly [valeur: number, part: number])[] => l.map((c) => [valeur(c), c.part] as const);
 
 /** La moyenne de ces valeurs sur la jauge du réglage ; si elles sont toutes la même, elle-même, au bit près. */
 function meler(r: Reglage, l: readonly (readonly [valeur: number, part: number])[]): number {
@@ -90,7 +92,7 @@ function melerEnPuissance(l: readonly (readonly [valeur: number, part: number])[
 }
 
 /** Un réglage parmi des coins qui le portent : mêlé s'il est continu, sinon celui du plus proche. */
-function choisir(r: Reglage, l: readonly Coin[], de: (c: Coin) => Reglages): number {
+function choisir<T extends { readonly part: number }>(r: Reglage, l: readonly T[], de: (c: T) => Reglages): number {
   if (r.genre === 'continu')
     return meler(
       r,
@@ -300,8 +302,16 @@ const COUCHES = /^fut_(corps|claque|bruit)$/;
 const PLACE = /^fut_couleur\.(pano|echo|reverbe)$/;
 const REGLAGES_DU_FUT = REGLAGES.filter((r) => !r.retire && r.portee === 'fut' && r.module !== 'fut_jeu');
 
-function futMele(coins: readonly Coin[], proche: Coin, rang: number): Reglages {
-  const de = (c: Coin): Reglages => c.s.futs?.[rang] ?? VIDE;
+const futMele = (coins: readonly Coin[], rang: number): Reglages =>
+  melerUnFut(coins.map((c) => ({ reglages: c.s.futs?.[rang] ?? VIDE, part: c.part })));
+
+/** Un fût de plusieurs sons, chacun pour sa part : ceux des coins d'un croisement, ou les voisins de la carte
+ * (futs/carte.ts). Ce qui ne se mêle pas vient de celui qui pèse le plus ; à égalité, du premier. */
+export function melerUnFut(coins: readonly { readonly reglages: Reglages; readonly part: number }[]): Reglages {
+  type Coin = (typeof coins)[number];
+  const de = (c: Coin): Reglages => c.reglages;
+  const proche = plusProche(coins);
+  if (proche === undefined) return VIDE;
   const v = inconnus(de(proche));
   // Les couches d'un fût rejoué tel quel ne disent rien, ni sa couleur s'il ne la prend pas.
   const allume = (c: Coin, r: Reglage): boolean => {
@@ -369,7 +379,7 @@ export function croisementBrut(sons: Coins, x: number, y: number): FichierSon {
     ds: '',
     pousseDe: '',
     son,
-    futs: proche.s.futs?.map((_, rang) => futMele(coins, proche, rang)) ?? null,
+    futs: proche.s.futs?.map((_, rang) => futMele(coins, rang)) ?? null,
     effets: [...effets, ...repeter(NOMBRES.emplacements - effets.length, null)],
     tranche,
   };

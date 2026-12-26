@@ -8,8 +8,11 @@
 // l'humain ne se montrent pas : une note est dessinée à la place de son pas.
 import { borner, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
 import {
+  boutDuMotif,
   estUnKit,
   lesPistes,
+  longueurDuFut,
+  longueurDuMotif,
   PAS_VIDE,
   valeurParmi,
   type Morceau,
@@ -73,10 +76,10 @@ function noteDuDegre(accord: Morceau['accords'][number], degre: number, octave: 
 }
 
 const juste = (n: number): number => Math.min(Math.max(n, 0), 127);
+const modulo = (a: number, n: number): number => ((a % n) + n) % n;
 const pgcd = (a: number, b: number): number => (b === 0 ? a : pgcd(b, a % b));
 const ppcm = (a: number, b: number): number => (a / pgcd(a, b)) * b;
 const dureeDuPas = (p: Piste): number => DIVISIONS[valeurParmi(p.motif, reglage('motif.division'))] ?? 6;
-const longueurDe = (p: Piste): number => valeurParmi(p.motif, reglage('motif.longueur'));
 
 /** Au bout de combien tout recommence pareil : la progression et le motif de chaque instrument (les kits mis à
  * part), en mesures entières, quatre au moins. */
@@ -84,7 +87,7 @@ export function periode(p: Projet): number {
   const accords = accordsJoues(p.morceau).reduce((s, a) => s + valeurParmi(a, reglage('accord.duree')) * NOIRE, 0);
   return lesPistes(p)
     .filter((x) => !estUnKit(x.tranche, x.piste))
-    .reduce((s, x) => ppcm(s, longueurDe(x.piste) * dureeDuPas(x.piste)), ppcm(4 * MESURE, Math.max(accords, 1)));
+    .reduce((s, x) => ppcm(s, longueurDuMotif(x.piste) * dureeDuPas(x.piste)), ppcm(4 * MESURE, Math.max(accords, 1)));
 }
 
 function accordsJoues(m: Morceau): Morceau['accords'] {
@@ -92,7 +95,11 @@ function accordsJoues(m: Morceau): Morceau['accords'] {
 }
 
 export class Partition {
+  /** Celle du motif ; un fût d'un kit peut avoir la sienne (longueurDe). */
   readonly longueur: number;
+  /** Le dernier pas qui se lit : la fin du motif, ou celle du plus long de ses fûts. */
+  readonly bout: number;
+  private readonly longueurs: readonly number[];
   /** Ce que dure un pas, en impulsions. */
   readonly d: number;
   readonly sens: number;
@@ -115,7 +122,9 @@ export class Partition {
   ) {
     const v = (id: IdReglage): number => valeurParmi(piste.motif, reglage(id));
     this.kit = estUnKit(tranche, piste);
-    this.longueur = longueurDe(piste);
+    this.longueur = longueurDuMotif(piste);
+    this.bout = this.kit ? boutDuMotif(piste) : this.longueur;
+    this.longueurs = this.kit ? piste.futs.map((_, f) => longueurDuFut(piste, f)) : [];
     this.d = dureeDuPas(piste);
     this.sens = v('motif.sens');
     this.suit = v('motif.suit') !== 0;
@@ -128,9 +137,17 @@ export class Partition {
     this.total = this.durees.reduce((s, x) => s + x, 0);
   }
 
+  /** Au bout de combien de pas ce fût recommence ; pour un instrument, celle du motif. */
+  longueurDe(fut: number): number {
+    return this.longueurs[fut] ?? this.longueur;
+  }
   /** Le pas du motif que joue le pas k. */
   rang(k: number): number {
-    return ((k % this.longueur) + this.longueur) % this.longueur;
+    return modulo(k, this.longueur);
+  }
+  /** Celui qu'y joue ce fût, qui tourne à sa longueur à lui. */
+  rangDuFut(k: number, fut: number): number {
+    return modulo(k, this.longueurDe(fut));
   }
   pas(k: number): Pas {
     return this.piste.pas[this.rang(k)] ?? PAS_VIDE;
@@ -206,9 +223,8 @@ export class Partition {
 
   /** Les fûts que frappe le pas k. */
   private futs(k: number): number[] {
-    const i = this.rang(k);
     return this.piste.futs.flatMap((f, rang) =>
-      valeurParmi(f.frappes[i]?.reglages ?? {}, reglage('frappe.actif')) !== 0 ? [rang] : [],
+      valeurParmi(f.frappes[this.rangDuFut(k, rang)]?.reglages ?? {}, reglage('frappe.actif')) !== 0 ? [rang] : [],
     );
   }
 

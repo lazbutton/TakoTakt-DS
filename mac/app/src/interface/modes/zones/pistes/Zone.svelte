@@ -13,6 +13,7 @@
   import { modes } from '../../../etat/modes.svelte';
   import { regarder } from '../../../etat/regarder.svelte';
   import { COMPO_PISTES as T } from '../../../textes/compo-pistes';
+  import LesFuts from '../../tiroirs/mixage/futs/LesFuts.svelte';
   import { BUS_PLUS_HAUTS, DEUX_COLONNES, laPlusLongue, mesurer, mesurerEnColonne } from '../../tiroirs/mixage/mesures';
   import Piste from '../../tiroirs/mixage/Piste.svelte';
   import Sorties from '../../tiroirs/mixage/Sorties.svelte';
@@ -30,7 +31,7 @@
   const pas = $derived(pasDesPlaces(t));
   const places = $derived(atelier.places);
   const libres = $derived(Array.from({ length: PLACES - places.length }, (_, i) => places.length + 1 + i));
-  const reperes = $derived(lieux.manettes.apc && lieux.manettes.reperes);
+  const reperes = $derived(lieux.manettes.apc && lieux.manettes.reperes && lieux.manettes.basAuxFuts !== true);
   const bas = $derived(lieux.manettes.bas);
   const repere = $derived(bas === undefined || bas.role === 'choisir' ? T.reperes : T.reperesBas(bas.role, bas.garde));
   const enTranches = $derived(t.bande === 'tranches');
@@ -42,7 +43,7 @@
   const large = $derived(deuxColonnes ? mesurer(d.largeur, hauteurDesTranches, chaine) : null);
   const colonne = $derived(enTranches && !deuxColonnes ? mesurerEnColonne(hauteurDesTranches, chaine) : null);
   // Le moteur ne calcule les spectres que le temps où des tranches en montrent.
-  const voitLesSpectres = $derived((large?.spectre ?? 0) > 0);
+  const voitLesSpectres = $derived(!modes.mixeLesFuts && (large?.spectre ?? 0) > 0);
   regarder(() => ({ spectres: voitLesSpectres }));
   /** La piste du menu a pu s'en aller sous lui (⌘Z). */
   const menu = $derived(bande.menu !== null && places.includes(bande.menu) ? bande.menu : null);
@@ -136,46 +137,50 @@
 <Carte souple marge="{MARGE[0]}px {MARGE[1]}px {MARGE[0] + (enTranches ? SOUS_LES_TRANCHES : 0)}px">
   <div class="bande" style:gap="{ECART}px">
     <Tete />
-    <div class="rangee" style:gap="{ECART}px">
-      <div class={['places', { glisse: glisse !== null }]} style:gap="{ECART}px" bind:this={rangee}>
-        {#each places as tranche, i (tranche)}
-          <div class={['porte', { menee: glisse?.tranche === tranche }]} style:transform={decalage(tranche, i + 1)}>
-            {#if !enTranches}
-              <Place
-                {tranche}
-                place={i + 1}
-                {d}
-                prendre={(e) => prendre(e, tranche)}
-                toucher={(e) => toucher(e, tranche, i + 1)}
-                glissee={() => vientDeGlisser}
-              />
-            {:else}
-              <Piste
-                {tranche}
-                place={i + 1}
-                {large}
-                {...colonne}
-                largeur={d.largeur}
-                hauteur={hauteurDesTranches}
-                prendre={(e) => prendre(e, tranche)}
-                toucher={(e) => toucher(e, tranche, i + 1)}
-                glissee={() => vientDeGlisser}
-                ouvrirLeMenu={() => (bande.menu = tranche)}
-              />
-            {/if}
-          </div>
-        {/each}
-        {#each libres as place (place)}
-          <PlaceLibre {place} d={enTranches ? { largeur: d.largeur, hauteur: hauteurDesTranches } : d} />
-        {/each}
-        {#if reperes}<Repere texte={repere} bas />{/if}
+    {#if modes.mixeLesFuts && enTranches}
+      <LesFuts largeur={t.fenetre[0] - 2 * t.marge - 2 * MARGE[1]} hauteur={hauteurDesTranches} />
+    {:else}
+      <div class="rangee" style:gap="{ECART}px">
+        <div class={['places', { glisse: glisse !== null }]} style:gap="{ECART}px" bind:this={rangee}>
+          {#each places as tranche, i (tranche)}
+            <div class={['porte', { menee: glisse?.tranche === tranche }]} style:transform={decalage(tranche, i + 1)}>
+              {#if !enTranches}
+                <Place
+                  {tranche}
+                  place={i + 1}
+                  {d}
+                  prendre={(e) => prendre(e, tranche)}
+                  toucher={(e) => toucher(e, tranche, i + 1)}
+                  glissee={() => vientDeGlisser}
+                />
+              {:else}
+                <Piste
+                  {tranche}
+                  place={i + 1}
+                  {large}
+                  {...colonne}
+                  largeur={d.largeur}
+                  hauteur={hauteurDesTranches}
+                  prendre={(e) => prendre(e, tranche)}
+                  toucher={(e) => toucher(e, tranche, i + 1)}
+                  glissee={() => vientDeGlisser}
+                  ouvrirLeMenu={() => (bande.menu = tranche)}
+                />
+              {/if}
+            </div>
+          {/each}
+          {#each libres as place (place)}
+            <PlaceLibre {place} d={enTranches ? { largeur: d.largeur, hauteur: hauteurDesTranches } : d} />
+          {/each}
+          {#if reperes}<Repere texte={repere} bas />{/if}
+        </div>
+        {#if !enTranches}
+          <General {d} />
+        {:else}
+          <Sorties large hauteur={hauteurDesTranches + BUS_PLUS_HAUTS} retour={t.retour} />
+        {/if}
       </div>
-      {#if !enTranches}
-        <General {d} />
-      {:else}
-        <Sorties large hauteur={hauteurDesTranches + BUS_PLUS_HAUTS} retour={t.retour} />
-      {/if}
-    </div>
+    {/if}
   </div>
 </Carte>
 {#if menu !== null}{#key menu}<Menu tranche={menu} fermer={() => (bande.menu = null)} />{/key}{/if}

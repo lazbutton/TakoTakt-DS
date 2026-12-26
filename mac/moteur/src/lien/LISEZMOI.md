@@ -114,13 +114,15 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `midi_lire` | Ouvre le MIDI du Mac la première fois ; répond `midi_ports`, qui revient à chaque clavier branché ou débranché |
 | `midi_entree` | Ce qu'on fait d'un clavier, même absent : l'écouter ou non, ce qu'il joue, si son horloge peut mener. Écarté ou débranché, ses notes tenues se relâchent |
 | `midi_sortie`, `midi_piste` | Où part l'horloge du morceau ; la piste que jouent les claviers |
+| `fut_onde_lire` | L'onde d'un fût, calculée par `batterie::Ondes` hors du fil des ordres. Son tuyau réveille la prise (`Serveur::reveiller_pour`), et la ronde envoie les `fut_onde` prêtes |
 | `midi_surface`, `midi_gamme` | Ce qui, d'un appareil, va à l'app sans rien jouer ; si ses notes se ramènent dans la gamme. Même absent |
 | `midi_envoyer` | Des octets MIDI à un appareil, tout de suite |
 | `sorties_lire`, `sortie` | Répondent `sorties`. Une sortie qui ne s'ouvre pas : `erreur` 4, et celle d'avant reste |
 | `ecoute` | Ce que l'app veut regarder : le fil d'une tranche (`sondes`, puis `modulations` si c'est une piste), les `spectres`. Rien ne se calcule sans elle |
 | `exporter` | Le projet tel qu'on l'entend (tout ce que l'app en a dit, les coupures de la scène, l'écoute seule). `mesures` 0 : un tour. `frequence` 0 : 48 000 ; de 44 100 à 96 000. `format` 0 : 24 bits, 1 : 32 flottants, 2 : 16 bits avec un tramage (S63). Un seul à la fois |
 | `exporter_deroule` (6201, S62) | Le morceau entier, de sa première scène à la fin de la dernière, avec ce qui s'éteint ; `quoi` 1 : ses pistes, une par fichier. Les coupures sont celles du projet, et rien de la scène qui joue à ce moment. Mêmes réponses qu'`exporter`, dont il partage la place : un seul des deux à la fois |
-| `live_dose` (6300, S63) | La dose d'un geste du live (`../live/LISEZMOI.md`), de 0 à 1 : Break et Roulement au séquenceur, les autres à l'étage du général. Ni au projet, ni à l'export ; n'ouvre pas la carte. Un geste inconnu : `ignore` (quoi 1, `rang` le geste). Pendant l'écoute d'un `.sds`, Break et Roulement ne font rien : la console mène |
+| `live_dose` (6300, S63) | La dose d'un geste du live (`../live/LISEZMOI.md`), de 0 à 1 (Energy, de −1 à 1) : Break, Roulement, Fill et Energy au séquenceur, les autres à l'étage du général. Ni au projet, ni à l'export ; n'ouvre pas la carte. Un geste inconnu : `ignore` (quoi 1, `rang` le geste). Pendant l'écoute d'un `.sds`, Break et Roulement ne font rien : la console mène |
+| `fut_rouler` (30100, S301) | Un fût d'un kit roule (`../sequence/LISEZMOI.md`, « Les fûts d'un kit »). Le prendre ouvre la carte, comme une frappe ; une piste qui n'est pas un kit n'en fait rien ; lâcher passe toujours |
 
 Ce qu'il dit, trente fois par seconde au plus, et seulement s'il y a du neuf : au repos il se tait. `position`, `niveaux` et `voix` sont ceux de ce qu'on **entend**, le retard de la carte compris.
 

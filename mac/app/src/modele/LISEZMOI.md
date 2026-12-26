@@ -218,6 +218,22 @@ Dans un coin, c'est l'objet du coin lui-même. Ailleurs :
 
 Quatre kits ou quatre instruments : sinon une `ErreurOperation`. Garder les mêmes objets pour les coins pendant qu'on tire le point : leur niveau prévu se retient.
 
+## Les fûts d'un kit (`futs/`, S304)
+
+Du TypeScript sans écran ; tout s'importe de `modele/index`. Chaque fonction rend une opération, qui s'annule d'un coup, ou `null` quand il n'y a rien à faire.
+
+| Quoi | Où |
+|---|---|
+| Sa boucle : `longueurDuFut`, `longueursDesFuts`, `boutDuMotif` (le plus long). Aucun autre code ne lit `motif.longueur` pour un fût ; un écran passe par `Partition.rangDuFut`, `GrilleDePiste.longueurDe` et `seJoue`, et la change par `bouclerLeFut` (`modes/zones/grille/gestes.ts`) | `longueur.ts` |
+| Son niveau en dB : `niveauDuFut`, `reglerLeNiveau` | `niveau.ts` |
+| La carte : `sonsDuFut(f)`, `sonALaPlace(f, x, y, miens)` (le son qu'on y entend, ses voisins, l'énergie visée), `autourDe`, `melerLesFuts` | `carte.ts` |
+| Prendre : `prendreUnFut`, `prendreUnKit` ; d'où il vient : `sonDuFut`, `placeDuFut`, `futsDAilleurs`, `sonVoisin` ; `varierUnFut` (repartir toujours du son d'origine) | `prendre.ts` |
+| Choked by, Ducks bass, Glue : `etoufferPar`, `pousserLaBasse`, `coller`, et ce qu'ils valent (`etouffePar`, `pousseeDeLaBasse`, `colleDuKit`) | `effets.ts` |
+
+- **Les 128 sons** sont dans `mac/sons/futs.json`, avec leur place. Entre deux sons, un son de la DS est joué par ses couches ; sur sa place, tel quel.
+- **D'où vient un son** (`Fut.son`) n'est au fichier que si on l'a pris à part ; sinon il se retrouve d'après ses réglages. Le moteur ne le reçoit pas.
+- **Les effets de Ducks bass et de Glue** se reconnaissent à la clé `pose_par` : un effet posé par l'utilisateur ne l'a pas.
+
 ## Leur niveau (`varier.niveau.ts`)
 
 Les deux rendent un son au niveau du sien (ou entre ceux des coins). Ce niveau est **prévu**, en une quinzaine de millisecondes, par une voix réduite : mêmes lois que le moteur (les voix entières et le bruit de la DS compris), 32 kHz, mono, cinq notes. Elle ne sert qu'à comparer deux sons proches. **Une loi changée dans `moteur/src/voix/` s'y reporte** ; un essai compare la prévision aux mesures de l'index.
@@ -234,6 +250,10 @@ Les deux rendent un son au niveau du sien (ou entre ceux des coins). Ce niveau e
 ## Compiler
 
 Une seule règle : `compiler` et `compilerEcart` disent ce qui sépare deux projets. Un projet entier part de `PROJET_NU`, ce qu'est le moteur après `projet_debut` ; une opération part du projet d'avant. Une tranche sans piste y vaut `pisteVide` : une piste ajoutée en part, une piste retirée y revient. Une opération nouvelle n'a donc rien à écrire dans `compiler.ts`.
+
+## Ce que joue un kit (`futs/jeu.ts`, S301)
+
+`jeuDuKit(p, tranche, { scene, main, fill })` rend huit fûts de soixante-quatre pas : ce qu'on entend, et d'où ça vient (`genre` : `ecrit`, `ajoute`, `retire`, `fill`). Un dessin des pas d'un kit passe par lui, jamais par les seuls réglages : l'énergie et un fill changent ce qui joue sans rien écrire. `fill` : `fillTenu(live.fill)`, ou `fillDeLaMesure(p, tranche, mesure, depuis)` pour celui qui vient seul. `ecrireLEnergie` : l'opération de « Write it ». `longueurDuFut` : la seule façon de lire la boucle d'un fût. La même loi est dans le moteur (`moteur/src/sequence/futs.h`), jugée sur les mêmes vecteurs.
 
 ## Ajouter
 

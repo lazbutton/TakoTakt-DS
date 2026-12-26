@@ -32,6 +32,7 @@
 #include "plugins/liste.h"
 #include "plugins/rangement.h"
 #include "sequence/conducteur.h"
+#include "sequence/futs.h"
 
 namespace atelier::outils {
 
@@ -241,17 +242,23 @@ int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent) {
     for (const int p : LES_PISTES) {
         if ((jouent >> cible_de_piste(p) & 1) == 0) continue;
         const sequence::Motif& motif = m.motifs[static_cast<std::size_t>(p)];
+        const long pas_dure = sequence::DIVISIONS[motif.division];
+        const auto boucler = [&](long impulsions) {
+            plus_long = std::max(plus_long, impulsions);
+            if (tous <= MESURES_MAX * MESURE) tous = std::lcm(tous, impulsions);
+        };
         bool joue = false;
         for (int v = 0; v < sequence::VOIES; v++) {
             if (sequence::piste_de(v) != p || !m.vit(v)) continue;
             if (sequence::est_un_fut(v) && !fut_joue(m, v, jouent)) continue;
             const auto& pas = m.pas[static_cast<std::size_t>(v)];
-            joue = joue || std::any_of(pas.begin(), pas.begin() + motif.longueur, [](const sequence::Pas& s) { return s.actif; });
+            const int longueur = m.longueur_de(v);
+            if (!std::any_of(pas.begin(), pas.begin() + longueur, [](const sequence::Pas& s) { return s.actif; })) continue;
+            joue = true;
+            boucler(std::max(longueur, 1) * pas_dure);
         }
-        if (!joue) continue;
-        const long longueur = std::max<long>(1, motif.longueur) * sequence::DIVISIONS[motif.division];
-        plus_long = std::max(plus_long, longueur);
-        if (tous <= MESURES_MAX * MESURE) tous = std::lcm(tous, longueur);
+        // Un fill qui vient seul tourne sur ses mesures.
+        if (joue && m.est_un_kit(p) && motif.relance != 0) boucler(sequence::futs::TOUS_LES[motif.relance] * MESURE);
     }
     const long impulsions = tous <= MESURES_MAX * MESURE ? tous : plus_long;
     return static_cast<int>(std::clamp((impulsions + MESURE - 1) / MESURE, 1L, MESURES_MAX));

@@ -13,6 +13,8 @@ export type NomTeinte =
   | 'cyan'
   | 'kick'
   | 'charley'
+  | 'grave'
+  | 'aigu'
   | 'blanc'
   | 'rouge'
   | 'citron'
