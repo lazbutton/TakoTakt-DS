@@ -72,6 +72,10 @@ function lesCas(): Cas[] {
     'fut_couleur.aigus': -9,
     'fut_huit.couleur': 50,
   });
+  const sample = { 'fut.couches': 1, 'fut_echantillon.actif': 1, 'fut_echantillon.niveau': 80 };
+  ajouter('un sample, toutes', { ...sample, ...toutes });
+  ajouter('un sample, sali', { ...sample, 'fut_huit.saturation': 70 });
+  ajouter('un sample, monté', { 'fut_echantillon.actif': 1, 'fut_huit.accord': 7 });
   ajouter('baisser une couche éteinte ne l’allume pas', { ...eteint, 'fut_bruit.niveau': 60, 'fut_huit.bruit': -30 });
   return cas;
 }

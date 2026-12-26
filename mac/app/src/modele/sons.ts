@@ -1,13 +1,23 @@
 // Les sons de la sonothèque : leur fichier (mac/contrats/SON.md), leur index. En charger un : chargerSon (operations.ts).
 // Rien ici ne lit de fichier ni ne rend de son : les mesures viennent de l'index, que le moteur refait.
 import { NOMBRES, type IdReglage } from '../gen/registre';
-import { ecrireEffet, ecrireSon, enTexte } from './ecrire';
-import { ErreurProjet, lireEffet, lireReglages, lireSon, TAILLE_MAX, verifierJson, type Migration } from './lire';
+import { ecrireEchantillon, ecrireEffet, ecrireSon, enTexte } from './ecrire';
+import {
+  ErreurProjet,
+  lireEchantillon,
+  lireEffet,
+  lireReglages,
+  lireSon,
+  TAILLE_MAX,
+  verifierJson,
+  type Migration,
+} from './lire';
 import { ErreurOperation } from './operations';
 import {
   estUnKit,
   repeter,
   VIDE,
+  type Echantillon,
   type Effet,
   type Fil,
   type Json,
@@ -77,6 +87,8 @@ export interface FichierSon extends FicheSon {
   readonly son: Son;
   /** Les huit fûts d'un kit ; null : un instrument. */
   readonly futs: readonly Reglages[] | null;
+  /** Le sample de chacun de ces fûts, s'il en est un qui en porte. */
+  readonly echantillons?: readonly (Echantillon | null)[];
   readonly effets: readonly (Effet | null)[];
   /** Ses envois. Le volume est au mixage. */
   readonly tranche: Reglages;
@@ -198,6 +210,9 @@ export function lireFichierSon(fichier: string | Uint8Array): FichierSon {
   const futs = liste(o.futs, 'futs', NOMBRES.futs).map((f, i) =>
     f === null ? VIDE : lireReglages(objet(f, `futs[${i}]`).reglages, `futs[${i}].reglages`),
   );
+  const echantillons = liste(o.futs, 'futs', NOMBRES.futs).map((f, i) =>
+    f === null ? null : lireEchantillon(objet(f, `futs[${i}]`).echantillon, `futs[${i}].echantillon`),
+  );
   const effets = liste(o.effets, 'effets', NOMBRES.emplacements).map((e, i) =>
     e === null ? null : lireEffet(e, `effets[${i}]`),
   );
@@ -207,6 +222,9 @@ export function lireFichierSon(fichier: string | Uint8Array): FichierSon {
     ...lireFiche(o, ''),
     son: { ...lireSon(o.son), nom: '', origine: '' },
     futs: futs.length === 0 ? null : [...futs, ...repeter(NOMBRES.futs - futs.length, VIDE)],
+    ...(echantillons.every((e) => e === null)
+      ? {}
+      : { echantillons: [...echantillons, ...repeter(NOMBRES.futs - echantillons.length, null)] }),
     effets: [...effets, ...repeter(NOMBRES.emplacements - effets.length, null)],
     tranche: lireReglages(o.tranche, 'tranche'),
     ...(autres.length === 0 ? {} : { autres: Object.fromEntries(autres) }),
@@ -236,7 +254,18 @@ export function ecrireFichierSon(s: FichierSon): string {
     ['ds', s.ds],
     ['pousse_de', s.pousseDe],
     ['son', ecrireSon({ ...s.son, nom: '', origine: '' })],
-    ['futs', coupee((s.futs ?? []).map((f) => (Object.keys(f).length === 0 ? {} : { reglages: triees(f) })))],
+    [
+      'futs',
+      coupee(
+        (s.futs ?? []).map((f, i) => {
+          const e = s.echantillons?.[i];
+          return {
+            ...(Object.keys(f).length === 0 ? {} : { reglages: triees(f) }),
+            ...(e ? { echantillon: ecrireEchantillon(e) } : {}),
+          };
+        }),
+      ),
+    ],
     ['effets', coupee(s.effets.map(ecrireEffet))],
     ['tranche', triees(s.tranche)],
   ];
@@ -327,6 +356,9 @@ export function sonDeLaPiste(p: Projet, tranche: number, fiche: FicheSon): Fichi
     futs: estUnKit(tranche, piste)
       ? piste.futs.map((f) => sans(f.reglages, (id) => !id.startsWith('fut_jeu.') && id !== NOTE_DU_FUT))
       : null,
+    ...(estUnKit(tranche, piste) && piste.futs.some((f) => f.echantillon !== undefined)
+      ? { echantillons: piste.futs.map((f) => f.echantillon ?? null) }
+      : {}),
     effets: piste.effets,
     tranche: sans(piste.tranche, (id) => ENVOIS.some((e) => e === id)),
   };

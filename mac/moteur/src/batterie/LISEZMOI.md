@@ -2,10 +2,11 @@
 
 L'instrument de la piste 4 (S13), et de toute autre piste qui est un kit (S116 : `noyau/LISEZMOI.md`, « Un instrument ou un kit »). Rien d'ici ne sait sur quelle piste il joue : un kit y sonne pareil partout. Il s'inscrit au rang `VRAI` et remplace l'exemple de l'ossature (`exemple/futs.cpp`, gardé pour les essais de celle-ci).
 
-Un fût joue l'une de ces deux choses, choisie **à chaque frappe** :
+Un fût joue l'une de ces trois choses, choisie **à chaque frappe** :
 
 - **un son de la DS tel quel** (`fut.modele` de 0 à 3 et `fut.couches` à 0, la valeur par défaut) : les entiers de `source/coeur/batterie.arm.c`, réglés par `fut.ds_accord`, `ds_declin`, `ds_timbre`, `ds_volume` ;
-- **un son en couches** (`fut.couches` à 1, ou un modèle de l'Atelier, 4 à 7) : le corps, la claque, le bruit.
+- **un son en couches** (`fut.couches` à 1, ou un modèle de l'Atelier, 4 à 7) : le corps, la claque, le bruit ;
+- **un sample** (`fut_echantillon.actif` à 1, quel que soit le modèle), à la place du corps ; la claque, le bruit et la couleur s'y ajoutent.
 
 La couleur (saturation, écrasement, graves, aigus, volume, pano, envois) est celle des couches. **Un son de la DS tel quel n'en prend que le pano et les envois** (S35) : c'est la console, exactement. Ses couches peuvent ainsi être écrites d'avance, leur saturation, leurs aigus et leur volume compris (`couches_de_la_ds`, ce que fait l'import et ce que pose `modeles.json`), sans le changer ; `fut.couches` à 1, un seul bouton, les fait entendre au même niveau. Pour colorer le son tel quel : `fut.ds_couleur` à 1, et toute la couleur vaut de nouveau pour lui.
 
@@ -15,13 +16,14 @@ La couleur (saturation, écrasement, graves, aigus, volume, pano, envois) est ce
 |---|---|
 | `batterie.h`, `batterie.cpp` | l'instrument : les frappes, les groupes, les reprises, les sons de la DS à calculer |
 | `coup.h`, `coup.cpp` | un coup : une frappe d'un fût, de son début à sa fin. Tout le son est là |
+| `echantillon.h`, `echantillon.cpp` | un sample : ses copies par octave, et sa lecture (S305) |
 | `huit.h`, `huit.cpp` | les huit molettes d'un fût : des écarts autour de son son (S302) |
 | `grondement.h`, `grondement.cpp` | Rumble : la queue du Kick dans une grande salle (S302) |
 | `son_ds.h`, `son_ds.cpp` | les douze sons de la DS, repris ligne à ligne, en entiers, et coupés en morceaux |
 | `lecture_ds.h`, `lecture_ds.cpp` | les relire à la fréquence de la carte |
 | `outils_son.h` | un sinus rapide, un carré et un triangle sans repliement, monter et redescendre d'un canal |
 | `modeles.h`, `modeles.cpp` | les 64 modèles ; `couches_de_la_ds` (d'un son de la DS aux couches) ; `rendre_seul` (le son d'un fût, hors du moteur) |
-| `ondes.h`, `ondes.cpp` | l'onde d'une frappe, pour l'écran (S303) : `rendre_seul` réduit en colonnes, dans un fil à lui, à basse priorité ; une demande d'une même clé remplace celle qui attend. Les 64 modèles : 300 ms de calcul en tout |
+| `ondes.h`, `ondes.cpp` | l'onde d'une frappe, pour l'écran (S303) : `rendre_seul` réduit en colonnes, dans un fil à lui, à basse priorité ; une demande d'une même clé remplace celle qui attend. Les 64 modèles : 300 à 350 ms de calcul en tout, selon ce que fait la machine |
 | `modeles.json` | les mêmes modèles, pour l'app. Fabriqué : voir plus bas |
 
 ## Le chemin du son
@@ -75,6 +77,18 @@ Mesuré sur les 64 fûts des kits d'usine, chaque molette à ses deux bouts (`at
 | Snap | −0,1 à +1,2 | −1,9 à +3,1 | à gauche, 39 fûts sans claque |
 | Decay | −15,9 à −1,1 | +2,2 à +9,7 | |
 | Width | 0 | 0 | 25 fûts sans bruit, ou dont le bruit ne s'entend pas |
+
+## Un sample (S305)
+
+Le message `fut_echantillon` porte ses octets, un sample par fût. `echantillon_de` le prépare **hors du fil du son** : l'original en 32 bits, puis quatre copies, chacune d'une octave de moins. Il arrive par la file des ordres (`Atelier::echantillon`), la tranche le garde, que sa piste soit un kit ou le devienne. **Une frappe qui sonne finit sur le sien** : l'ancien attend dans `Tranche::partis_`, et repart par la poubelle des projets quand plus aucune ne le lit (`lit_echantillon`) ; au dix-septième en attente, le plus vieux se coupe net. Sans sample, un fût qui l'allume se tait.
+
+`LectureEchantillon` le lit à la fréquence de la carte par un sinus cardinal de 64 coefficients, puis il monte à la fréquence haute avec le reste. À sa hauteur, chaque trame est une des siennes. Plus aigu, le filtre s'élargit par quarts d'octave jusqu'au double, puis la lecture passe à la copie d'en dessous.
+
+- **`debut`, `fin`, `sens`** se prennent à la frappe : les tourner ne touche pas à ce qui sonne. Un début qui n'est pas celui du fichier entre en 1 ms ; une fin qui n'est pas la sienne, ou un fichier qui finit à vif, sort en 2 ms.
+- **`niveau`** va au carré ; à 100 %, le sample sort 3,1 dB sous le fichier, comme un corps à fond.
+- **Tune** le lit plus vite ou moins vite. **Decay**, sous ×1, l'éteint plus tôt (60 dB à la fin, puis d'autant plus vite) ; au-dessus, elle ne peut rien : il n'a pas de queue à lui rendre. **Noise** et **Snap** ajoutent leur couche, **Width** n'écarte que ce bruit.
+
+Mesuré (`atelier-essais futs_sample`, `--banc futs_sample`, à 48 kHz) : à sa hauteur, il ressort à −130 dB de l'original sous 18 kHz ; monté de deux octaves, sa plus forte raie étrangère est à −179 dB, de sept demi-tons à −127, descendu d'une octave à −176. Huit samples stéréo de quatre secondes coûtent 5,7 % d'un cœur, montés 6,2 ; huit fûts en couches, 7,4 au même moment. En préparer un : 25 ms, hors du fil du son.
 
 ## Rumble (S302)
 

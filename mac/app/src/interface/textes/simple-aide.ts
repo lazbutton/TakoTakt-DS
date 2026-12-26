@@ -100,7 +100,6 @@ export const GESTES = {
       ['⌥ drag', 'reset'],
     ],
   },
-  fut: { souris: [['⌥ click', 'solo']] },
 
   // Les pistes
   piste: {

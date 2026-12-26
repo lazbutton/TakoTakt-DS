@@ -58,12 +58,14 @@ private:
 };
 
 // Ce que ces réglages disent de la durée du son ; ce qui l'allonge encore (une saturation) se voit au rendu.
-double secondes_prevues(int fut, const Lus& r, bool tel_quel) {
+double secondes_prevues(int fut, const Lus& r, bool tel_quel, const Echantillon* echantillon) {
     // Les huit molettes ne font rien à un son de la DS joué tel quel.
     if (tel_quel) return secondes_ds(famille_de(fut), static_cast<int>(r.lire(id::fut_modele)), static_cast<int>(r.lire(id::fut_ds_declin))) + 0.05;
     const double huit = r.lire(id::fut_huit_declin);
     double ms = 5;
-    if (r.oui(id::fut_corps_actif)) ms = std::max(ms, r.lire(id::fut_corps_declin) * std::max(1.0, r.lire(id::fut_corps_second_declin) / 100) * huit);
+    if (r.oui(id::fut_echantillon_actif)) {
+        if (echantillon != nullptr) ms = std::max(ms, 1000 * echantillon->n / echantillon->frequence * std::exp2(-r.lire(id::fut_huit_accord) / 12));
+    } else if (r.oui(id::fut_corps_actif)) ms = std::max(ms, r.lire(id::fut_corps_declin) * std::max(1.0, r.lire(id::fut_corps_second_declin) / 100) * huit);
     if (r.oui(id::fut_claque_actif)) ms = std::max(ms, r.lire(id::fut_claque_retard) + r.lire(id::fut_claque_duree) * std::sqrt(huit));
     if (r.oui(id::fut_bruit_actif))
         ms = std::max(ms, r.lire(id::fut_bruit_attaque) + r.lire(id::fut_bruit_declin) * huit + (r.lire(id::fut_bruit_eclats) - 1) * r.lire(id::fut_bruit_ecart));
@@ -86,7 +88,7 @@ std::size_t trames_entendues(const SonSeul& s, double crete) {
 
 }  // namespace
 
-msg::FutOnde onde_du_fut(const msg::FutOndeLire& demande) {
+msg::FutOnde onde_du_fut(const msg::FutOndeLire& demande, const Echantillon* echantillon) {
     msg::FutOnde o;
     o.jeton = demande.jeton;
     o.cle = demande.cle;
@@ -100,7 +102,7 @@ msg::FutOnde onde_du_fut(const msg::FutOndeLire& demande) {
     const int fut = demande.fut;
     Lus r(demande.reglages);
     const auto modele = static_cast<int>(r.lire(id::fut_modele));
-    const bool tel_quel = modele < MODELES_DS && !r.oui(id::fut_couches);
+    const bool tel_quel = modele < MODELES_DS && !r.oui(id::fut_couches) && !r.oui(id::fut_echantillon_actif);
 
     // Une couche seule : les autres éteintes, la couleur et tout ce qui suit gardés. Un son de la DS tel quel n'en a pas :
     // il est tout entier son corps.
@@ -120,8 +122,8 @@ msg::FutOnde onde_du_fut(const msg::FutOndeLire& demande) {
     std::size_t entendues = 0;
     if (!muette) {
         // La prévision suffit presque toujours ; un son qui dure encore à sa fin se refait plus long.
-        for (double secondes = std::min(secondes_prevues(fut, r, tel_quel), ONDE_MAX_S);; secondes = std::min(2 * secondes, ONDE_MAX_S)) {
-            s = rendre_seul(fut, r.tous(), secondes, std::min<int>(demande.velocite, 127) / 127.0, FREQUENCE);
+        for (double secondes = std::min(secondes_prevues(fut, r, tel_quel, echantillon), ONDE_MAX_S);; secondes = std::min(2 * secondes, ONDE_MAX_S)) {
+            s = rendre_seul(fut, r.tous(), secondes, std::min<int>(demande.velocite, 127) / 127.0, FREQUENCE, echantillon);
             crete = crete_de(s);
             entendues = trames_entendues(s, crete);
             if (secondes >= ONDE_MAX_S || static_cast<double>(entendues) < 0.97 * static_cast<double>(s.g.size())) break;
@@ -172,7 +174,7 @@ Ondes::~Ondes() {
         if (fd >= 0) close(fd);
 }
 
-void Ondes::demander(msg::FutOndeLire demande) {
+void Ondes::demander(msg::FutOndeLire demande, std::shared_ptr<const Echantillon> echantillon) {
     if (!fil_.joinable()) {
         if (pipe(tuyau_) == 0)
             for (const int fd : tuyau_) {
@@ -184,13 +186,13 @@ void Ondes::demander(msg::FutOndeLire demande) {
     }
     {
         const std::lock_guard garde(verrou_);
-        const auto meme = std::find_if(attendent_.begin(), attendent_.end(), [&](const msg::FutOndeLire& d) { return d.cle == demande.cle; });
+        const auto meme = std::find_if(attendent_.begin(), attendent_.end(), [&](const Demande& d) { return d.quoi.cle == demande.cle; });
         if (meme != attendent_.end()) {
-            *meme = std::move(demande);
+            *meme = {std::move(demande), std::move(echantillon)};
             remplacees_++;
         } else {
             if (attendent_.size() >= FILE_MAX) attendent_.pop_front();
-            attendent_.push_back(std::move(demande));
+            attendent_.push_back({std::move(demande), std::move(echantillon)});
         }
     }
     a_faire_.notify_one();
@@ -222,10 +224,10 @@ void Ondes::tourner() {
     for (;;) {
         a_faire_.wait(l, [this] { return fini_ || !attendent_.empty(); });
         if (fini_) return;
-        const msg::FutOndeLire d = std::move(attendent_.front());
+        const Demande d = std::move(attendent_.front());
         attendent_.pop_front();
         l.unlock();
-        msg::FutOnde o = onde_du_fut(d);
+        msg::FutOnde o = onde_du_fut(d.quoi, d.echantillon.get());
         l.lock();
         calculees_++;
         pretes_.push_back(std::move(o));

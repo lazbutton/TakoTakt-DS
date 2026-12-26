@@ -1,6 +1,6 @@
 // TakoTakt Atelier : un coup, une frappe d'un fût du début à la fin de son son.
 //
-//   à la fréquence haute :  le corps + la claque + le bruit (ou un son de la DS tel quel) → la saturation
+//   à la fréquence haute :  le corps (ou un sample) + la claque + le bruit (ou un son de la DS tel quel) → la saturation
 //   à celle de la carte  :  → l'écrasement → les graves, les aigus → le volume, le pano, les envois
 //
 // Un fût en a quatre : une frappe nouvelle prend un coup libre, celui d'avant s'éteint en quelques
@@ -11,6 +11,7 @@
 #include <memory>
 #include <vector>
 
+#include "batterie/echantillon.h"
 #include "batterie/lecture_ds.h"
 #include "batterie/outils_son.h"
 #include "noyau/modules.h"
@@ -19,8 +20,8 @@
 
 namespace atelier::batterie {
 
-// Les réglages d'un fût que lit un coup. L'ordre n'engage à rien : c'est celui d'une table en mémoire. Les huit derniers,
-// un coup ne les voit pas : ils changent les autres avant qu'il les lise (huit.h).
+// Les réglages d'un fût que lit un coup. L'ordre n'engage à rien : c'est celui d'une table en mémoire. Les huit
+// molettes changent les autres avant qu'il les lise (huit.h) ; un sample, lui, lit Tune et Decay dans les leurs.
 #define ATELIER_REGLAGES_FUT(X)                                                                                              \
     X(fut_modele) X(fut_ds_accord) X(fut_ds_declin) X(fut_ds_timbre) X(fut_ds_volume) X(fut_groupe) X(fut_note) X(fut_couches) \
     X(fut_ds_couleur)                                                                                                        \
@@ -36,7 +37,8 @@ namespace atelier::batterie {
     X(fut_couleur_aigus) X(fut_couleur_volume) X(fut_couleur_pano) X(fut_couleur_echo) X(fut_couleur_reverbe)                \
     X(fut_couleur_velocite)                                                                                                  \
     X(fut_huit_accord) X(fut_huit_couleur) X(fut_huit_saturation) X(fut_huit_bruit) X(fut_huit_claque) X(fut_huit_declin)    \
-    X(fut_huit_largeur) X(fut_huit_espace)
+    X(fut_huit_largeur) X(fut_huit_espace)                                                                                   \
+    X(fut_echantillon_actif) X(fut_echantillon_debut) X(fut_echantillon_fin) X(fut_echantillon_sens) X(fut_echantillon_niveau)
 
 enum Cle : int {
 #define X(nom) K_##nom,
@@ -68,6 +70,7 @@ struct Frappe {
     const TamponDs* ds = nullptr;           // le son de la DS à rejouer tel quel ; nul : les couches
     int volume_ds = 100;                    // son volume (0 à 127)
     std::uint64_t graine = 0;               // propre à cette frappe
+    const Echantillon* echantillon = nullptr;   // le sample du fût ; il ne sert que si ses réglages l'allument
 };
 
 class Coup {
@@ -81,13 +84,18 @@ public:
     // Il s'éteint en tant de millisecondes, à partir de l'instant où la frappe qui le remplace s'entendra. Ses
     // réglages restent ce qu'ils étaient : le verrou de la frappe nouvelle n'est pas pour lui.
     void eteindre(double ms, bool tout_de_suite = false) noexcept [[clang::nonblocking]];
-    void couper() noexcept [[clang::nonblocking]] { sonne_ = false; }
+    void couper() noexcept [[clang::nonblocking]] {
+        sonne_ = false;
+        echantillon_.lacher();
+    }
 
     bool sonne() const noexcept [[clang::nonblocking]] { return sonne_; }
     bool s_eteint() const noexcept [[clang::nonblocking]] { return pas_fondu_ > 0; }
     double fondu() const noexcept [[clang::nonblocking]] { return fondu_; }
     // Un son de la DS joué tel quel : les huit molettes ne sont pas pour lui.
     bool tel_quel() const noexcept [[clang::nonblocking]] { return tel_quel_; }
+    // Le sample que lit encore cette frappe.
+    const Echantillon* echantillon() const noexcept [[clang::nonblocking]] { return sonne_ ? echantillon_.echantillon() : nullptr; }
     const TamponDs* tampon() const noexcept [[clang::nonblocking]] { return sonne_ && tel_quel_ ? lecture_.tampon() : nullptr; }
 
 private:
@@ -95,6 +103,7 @@ private:
         double ic1 = 0, ic2 = 0;
     };
     void corps(const Lot& lot, const double* const* v, double* h) noexcept [[clang::nonblocking]];
+    void sample(const Lot& lot, const double* const* v, double* g, double* d) noexcept [[clang::nonblocking]];
     void claque(const Lot& lot, const double* const* v, double* h) noexcept [[clang::nonblocking]];
     void bruit(const Lot& lot, const double* const* v, double* g, double* d) noexcept [[clang::nonblocking]];
     void saturer(const Lot& lot, const double* const* v, double* g, double* d) noexcept [[clang::nonblocking]];
@@ -126,6 +135,11 @@ private:
     // Le corps.
     double ph1_ = 0, ph2_ = 0, inc_ = 0, exces_ = 1, x1_ = 0, x2_ = 0, a1_ = 0, a2_ = 0, fm_ = 0;
     bool corps_fini_ = false;
+    // Le sample, à la place du corps.
+    LectureEchantillon echantillon_;
+    Montee e_montee_[2];
+    bool remplace_ = false;                             // il joue, et le corps se tait ; même s'il n'a rien à lire
+    int e_cotes_ = 1, e_reste_ = 0;                     // les trames qui restent dans son filtre, une fois lu
     // La claque.
     double cph1_ = 0, cph2_ = 0, cexces_ = 1, cx_ = 0, ca_ = 0, cage_ = 0, clp_ = 0, chp_ = 0, c_hauteur_ = 1, c_niveau_ = 1;
     bool claque_finie_ = false, claque_partie_ = false;

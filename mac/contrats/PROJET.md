@@ -115,6 +115,22 @@ Un emplacement, sur toute tranche, peut porter un plugin d'effet VST3 du Mac (S2
 - **Un plugin qui manque** (un autre Mac, un plugin retiré) ne perd rien : l'identité et l'état restent au fichier, réécrits tels quels, et le son passe sans lui.
 - **Ses réglages à lui** sont dans son état, pas au registre : aucun fil, aucun verrou, aucune macro ne les vise. `plugin.melange` et `emplacement.actif`, qui sont à l'emplacement, se mènent et se verrouillent comme ceux des autres effets.
 
+## Un sample
+
+Un fût, dans tout kit, peut porter un sample (S305), à côté de ses `reglages` et de ses `frappes` :
+
+```
+"futs": [ { "reglages": { "fut.couches": 1, "fut_echantillon.actif": 1 },
+            "echantillon": { "nom": "clac",             // celui du fichier, sans son extension
+                             "frequence": 48000, "canaux": 1,
+                             "octets": "AAD/fw…" } }, … ]  // 16 bits, petit-boutistes, canaux entrelacés, en base 64
+```
+
+- **Ses octets voyagent avec le morceau**, jamais un chemin. Quatre secondes au plus, un ou deux canaux, de 8 à 192 kHz : ce qui n'y est pas fait refuser le fichier, avec l'endroit et la raison.
+- **C'est `fut_echantillon.actif` qui le fait jouer** ; sans lui, il reste au morceau et se tait. L'app l'ôte quand le fût prend un autre son.
+- **Son poids** : les samples et les états des plugins d'un morceau partagent 6 Mo en base 64 (`ETATS_MAX`) : au-delà de 8 Mo, un fichier ne se rouvre pas. Quatre secondes en stéréo à 48 kHz en font un. Ce qui dépasserait est refusé avant d'entrer (`SamplesTropLourds`) ; ce qui allège passe toujours.
+- **Un kit gardé** (`SON.md`) en porte de la même façon, dans ses `futs`.
+
 ## Les huit pistes du moteur
 
 Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batterie à la tranche 4, et trois instruments de plus aux tranches 8, 9 et 10. Tout ce qu'une tranche de 0 à 3 reçoit (le motif, les pas et leurs verrous, le son, ses fils, ses macros, les effets, la tranche), celles-là le reçoivent par les mêmes messages, au même rang.
@@ -131,6 +147,7 @@ Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batteri
 | un réglage | `reglage` (tranche, rang, code, valeur), ou `reglages` pour plusieurs |
 | l'effet d'un emplacement | `effet` (sorte : le code de son module), puis ses réglages au rang de l'emplacement |
 | le plugin d'un emplacement | `plugin` (son identifiant), puis `plugin_etat`, juste après son `effet` |
+| le sample d'un fût | `fut_echantillon`, avant les réglages qui l'allument ; sans octets, il n'en a plus |
 | un fil | `fil` (sa place dans la table, sa source, le réglage visé), puis `fil.*` au rang de sa place |
 | le dessin d'un LFO | `lfo_dessin` ; sans aucun point, il n'y en a plus |
 | un verrou d'un pas, ou d'une frappe de la batterie | `verrou` |
@@ -139,7 +156,7 @@ Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batteri
 
 Une piste ajoutée se dit depuis une tranche nue, une piste retirée ramène la sienne à ce qu'elle est après `projet_debut`, et le suiveur ou la Pompe qui l'écoutait, à sa source par défaut ; sa place, son nom et sa teinte ne se disent pas.
 
-Un projet entier part entre `projet_debut` et `projet_fin`. Les adresses (tranche, rang) : `adresses.json`. Dans une tranche, l'ordre est : les effets (chacun suivi, si c'en est un, de son plugin et de l'état de celui-ci), les fils, tous les réglages, les dessins, les verrous.
+Un projet entier part entre `projet_debut` et `projet_fin`. Les adresses (tranche, rang) : `adresses.json`. Dans une tranche, l'ordre est : les effets (chacun suivi, si c'en est un, de son plugin et de l'état de celui-ci), les fils, les samples, tous les réglages, les dessins, les verrous.
 
 Ce que l'app tient pour vrai du moteur, et que les messages supposent :
 
@@ -169,6 +186,7 @@ Un projet de la DS dont on a changé les pistes : la console ne joue que celles 
 
 - **3** (S116) : une piste autre que la batterie peut être un kit (`piste.sorte` dans ses `reglages`), et porte alors `futs` au lieu de `pas`. Rien d'autre ne change. **Un projet s'écrit dans la plus ancienne version qui sache le lire en entier** : sans kit de plus, il reste en version 2, à l'octet près ce qu'il était, et l'app d'avant l'ouvre encore ; avec un, elle le refuse et dit pourquoi, au lieu d'en perdre les fûts.
 - **4** (S223) : un emplacement peut porter un plugin (`"sorte": "plugin"` et sa clé `plugin`). Rien d'autre ne change, et la même règle vaut : sans plugin, le projet reste dans sa version d'avant.
+- **5** (S305) : un fût peut porter un sample (`echantillon`, « Un sample »). Rien d'autre ne change, et la même règle vaut : sans sample, le projet reste dans sa version d'avant.
 
 ## Une version de plus
 

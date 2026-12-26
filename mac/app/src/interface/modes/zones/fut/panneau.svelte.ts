@@ -85,9 +85,10 @@ export class Panneau {
     return atelier.piste;
   }
   readonly fut = $derived.by((): Fut => kitDe(atelier.projet, atelier.piste).futs[futs.choisi] ?? VIDE);
-  readonly son = $derived.by(() => sonDuFut(atelier.projet, atelier.piste, futs.choisi));
+  /** Celui qu'on écoute de la molette du MiniLab, avant de le garder, se nomme et se place déjà. */
+  readonly son = $derived.by(() => sonDuFut(atelier.essai ?? atelier.projet, atelier.piste, futs.choisi));
   /** Où il est sur la carte. */
-  readonly place = $derived.by(() => placeDuFut(atelier.projet, atelier.piste, futs.choisi));
+  readonly place = $derived.by(() => placeDuFut(atelier.essai ?? atelier.projet, atelier.piste, futs.choisi));
   /** Ceux qu'on a gardés pour ce fût. */
   readonly miens = $derived.by(() => this.gardes.filter((s) => s.fut === futs.choisi));
   /** Ce qui fait le son qu'on entend. */

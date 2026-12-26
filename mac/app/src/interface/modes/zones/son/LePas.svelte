@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Le pas tenu (la rangée « Le pas » de panneau2() des maquettes) : sa force, sa durée ou sa répétition, sa chance,
+  // Le pas tenu (la rangée « Le pas » de panneau2() des maquettes) : sa force, sa durée, sa chance,
   // puis ses verrous en citron. Sur la réglette d'un verrou, Suppr et Option-clic le libèrent : un verrou n'a pas de
   // valeur par défaut à rendre. La liste des verrous défile si elle ne tient pas.
   import { ecrireEnLigne, reglage, type IdReglage } from '../../../../gen/registre';
@@ -7,7 +7,7 @@
   import { BoutonNu, Cap, enTeinte, Glissiere, Icone, nouveauGeste, Segments } from '../../../composants/grille';
   import { atelier } from '../../../etat/atelier.svelte';
   import { FORCES } from '../../../ecrans/morceau/force';
-  import { IDS, type Genre } from '../grille/lois/grille';
+  import { IDS } from '../grille/lois/grille';
   import { COMPO_SON } from '../../../textes/compo-son';
   import { COMPOSER } from '../../../textes/composer';
   import { detail } from './detail.svelte';
@@ -18,23 +18,21 @@
   interface Props {
     degre: Degre;
     largeur: number;
-    genre: Genre;
     tenu: PasDuPanneau;
   }
-  let { degre, largeur, genre, tenu }: Props = $props();
+  let { degre, largeur, tenu }: Props = $props();
 
   const T = COMPOSER;
   const VELOCITES = [FORCES.doux, FORCES.moyen, FORCES.fort] as const;
   const DUREES = [1, 2, 3, 4, 6, 8];
   /** La colonne du nom d'un verrou : le cadenas et le nom d'une macro, jusqu'à douze lettres (« Tremblements »). */
   const NOM_DU_VERROU = 104;
-  const FOIS = [1, 2, 3, 4];
   /** Un choix, une réglette : ce que la rangée leur laisse. */
   const choix = $derived(largeur - 108);
   const rail = $derived(largeur - 166);
 
   const tranche = $derived(atelier.piste);
-  const ids = $derived(genre === 'batterie' ? IDS.frappe : IDS.pas);
+  const ids = IDS.pas;
   const lire = (id: IdReglage): number => valeurParmi(tenu.pas.reglages, reglage(id));
   /** Le segment le plus proche : une note de la DS garde sa vélocité tant qu'on n'y touche pas. */
   const force = $derived.by(() => {
@@ -83,29 +81,16 @@
       largeur={choix}
     />
   </Ligne>
-  {#if genre === 'batterie'}
-    <Ligne nom={T.repeter} hauteur={degre.ligne}>
-      <Segments
-        etiquette={T.repeter}
-        noms={FOIS.map(T.fois)}
-        choisi={FOIS.indexOf(lire(ids.roulement))}
-        choisir={(i) => poser(ids.roulement, FOIS[i])}
-        hauteur={degre.choix}
-        largeur={choix}
-      />
-    </Ligne>
-  {:else}
-    <Ligne nom={T.duree} hauteur={degre.ligne}>
-      <Segments
-        etiquette={T.duree}
-        noms={DUREES.map(String)}
-        choisi={DUREES.indexOf(lire('pas.duree'))}
-        choisir={(i) => poser('pas.duree', DUREES[i])}
-        hauteur={degre.choix}
-        largeur={choix}
-      />
-    </Ligne>
-  {/if}
+  <Ligne nom={T.duree} hauteur={degre.ligne}>
+    <Segments
+      etiquette={T.duree}
+      noms={DUREES.map(String)}
+      choisi={DUREES.indexOf(lire('pas.duree'))}
+      choisir={(i) => poser('pas.duree', DUREES[i])}
+      hauteur={degre.choix}
+      largeur={choix}
+    />
+  </Ligne>
   <Ligne nom={T.chance} hauteur={degre.ligne} valeur={ecrireEnLigne(reglage(ids.chance), chance)}>
     <Glissiere
       id={ids.chance}

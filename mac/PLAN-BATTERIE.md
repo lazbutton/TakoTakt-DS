@@ -22,6 +22,7 @@ Chaque fiche est une session Claude Code, comme dans les plans d'avant : son wor
 
 - Fait : les maquettes, ce plan, et **le contrat entier** (les réglages, les gestes et les messages de toutes les fiches, posés d'un coup par le pilote). Le plan part de `df32f0b`.
 - Le 26 décembre 2026 à 3 h 15, l'utilisateur : « Lance le dev complet , met le maximum de sessions et fais le mloins de tests possibles, avance en autonomie ». Le pilote committe, fusionne et lance toutes les vagues sans redemander ; les essais se réduisent à ce que dit « Le moins d'essais possible ».
+- **Le 26 décembre 2026 vers 4 h** : S300 à S304, S310 à S313, S321, S323 et S324 sont dans `atelier`, avec l'essentiel de S330. Un kit s'ouvre sur ses huit lignes, regardé sur photos contre `Drums`, `DrumsHit`, `DrumsKits`, `DrumsMixer` et `DrumsLive`. Quatre essais de l'app (`futs-lignes`, `futs-panneau`, `futs-loupe`, `futs-mixage`) verts sur l'ensemble, devant le moteur de S301 et de S302. S300 est faite en Opus, pas en Fable. Les files ont été redistribuées en route : S323 à celle du modèle, S322 à celle du séquenceur, la première moitié de S340 à celle de l'écran.
 - Vérifié dans la maquette : le kick de trois kits, refait en JavaScript, contre celui du vrai moteur (corrélation de 0,95 à 1,00). Les sept autres fûts ne sont pas comparés, et **personne n'a écouté**.
 - Vérifié dans le code, pour ce plan : les fichiers, les réglages et les messages que nomment les fiches existent à `df32f0b`, et les numéros qu'elles prennent sont libres. Ce que coûtera chaque fiche ne l'est pas : le « Fini quand » donne des visées, et une visée manquée se dit.
 
@@ -130,7 +131,7 @@ Sauf mention, un chemin part de `mac/app/src/interface/`. S300 pose les premiers
 ### S301 · Le séquenceur : une longueur par fût, Energy, Fill, rouler n'importe quel fût : Opus 5.6, `xhigh`, L
 - Après : rien, le contrat est là.
 - **Une longueur par fût** : `fut_jeu.longueur` (n 2, de 0 à 64, 0 par défaut : celle du motif). Un fût de 12 pas tourne contre un kick de 64. Tout passe par `Sequenceur::pas_de` : rien d'autre ne doit lire `motifs[…].longueur` pour un fût.
-- **Energy**, de −50 à +50, 0 : comme c'est écrit. Trois s'additionnent, bornés ensemble : la piste (`motif.energie`, n 10), la scène (`scene.energie`, n 17, pour la batterie de la tranche 4), la main (le geste 13 du live, `energie`, de −1 à 1 : le seul geste qui descende sous 0, là où `Moteur::doser` et l'app bornent aujourd'hui toute dose de 0 à 1 ; son repos reste 0). En dessous de 0, les frappes les moins lourdes se taisent ; au-dessus viennent des fantômes et des roulements. La loi est celle de la maquette (`jouer` de `musique.js` : le poids d'un fût, sa place dans la mesure, sa force ; les tables des fantômes et des roulements), à trois précisions près : les places se comptent dans la mesure, pas en pas (un motif à 1/32 ou en triolets n'a que celles qui tombent sur un pas) ; une coupure ne change rien aux autres fûts ; un fût sans aucune frappe écrite ne joue rien de plus.
+- **Energy**, de −50 à +50, 0 : comme c'est écrit. Trois s'additionnent, bornés ensemble : la piste (`motif.energie`, n 10), la scène (`scene.energie`, n 17, pour la batterie de la tranche 4), la main (le geste 13 du live, `energie`, de −1 à 1 : le seul geste qui descende sous 0, là où `Moteur::doser` et l'app bornent aujourd'hui toute dose de 0 à 1 ; son repos reste 0). En dessous de 0, les frappes les moins lourdes se taisent ; au-dessus viennent des fantômes et des roulements. La loi est celle de la maquette (`jouer` de `musique.js` : le poids d'un fût, sa place dans la mesure, sa force ; les tables des fantômes et des roulements), à trois précisions près : les places se comptent dans la mesure, pas en pas (un motif à 1/32 ou en triolets n'a que celles qui tombent sur un pas) ; le poids d'une frappe se compare à celles des fûts que la scène fait jouer, et une coupure à la main ne change rien aux autres ; un fût sans aucune frappe écrite ne joue rien de plus.
 - **Fill** : tenu (le geste 12, `relance`), il part au pas suivant et redit sa demi-mesure, calée sur le temps, jusqu'à ce qu'on lâche ; seul (`motif.relance`, n 11 : Off, 4, 8, 16), il prend la fin de chaque quatrième, huitième ou seizième mesure, comptées depuis le début de la scène. **Quatre fills écrits**, à tour de rôle, sans hasard : celui de la maquette, et trois tirés de `RELANCES` (`modes/zones/grille/lois/idees.ts`). Rien ne se compose ici.
 - **Rouler un fût** : `fut_rouler` (30100 : la tranche, le fût, le pas, la force). 1/16, 1/24, 1/32, 1/64 ; 0 : lâché. Sur la grille du morceau, avec le swing de la piste ; son motif se tait le temps du roulement ; plusieurs à la fois ; il s'entend même coupé, comme le Roulement. À l'arrêt, une seule frappe. Le Roulement d'aujourd'hui ne change pas, et Break l'emporte toujours.
 - **Rien de tout cela n'est écrit au motif**, et l'export prend la piste et la scène, pas la main.
@@ -328,7 +329,7 @@ Ce que ce plan décide sans que tu l'aies tranché ; il part de la colonne de dr
 | Les huit molettes d'un fût | Celles du kit, dans le même ordre. Des écarts autour du son : prendre un autre son les remet au repos, glisser sur la carte les garde |
 | Jouer un fût le choisit | Toujours, même pendant une prise : l'écran suit la main. Une frappe du séquenceur, jamais |
 | Energy | La piste, la scène et la main s'additionnent ; la main ne s'enregistre pas et ne s'exporte pas |
-| Couper un fût | Ne change pas ce qu'Energy fait des autres |
+| Couper un fût | À la main, cela ne change pas ce qu'Energy fait des autres. Mais Energy ne compte que les fûts que la scène fait jouer : sinon une intro de charley et de perc, à une énergie négative, se taisait en entier (vu par S301 dans l'app) |
 | Fill | Quatre fills écrits, à tour de rôle (la maquette n'en a qu'un) ; tenu, il part tout de suite |
 | Ce qu'une scène dit | Ses fûts et son énergie, pour la batterie seulement, pas pour un second kit |
 | Rumble | Sur le Kick, un par kit |
@@ -354,8 +355,8 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 
 - [x] Le plan, les maquettes et les planches dans `atelier`
 - [x] Le contrat entier (543 réglages, 82 messages)
-- [ ] S300 · [ ] S301 · [ ] S302 · [ ] S303 · [ ] S304
-- [ ] S305 · [ ] S310 · [ ] S311 · [ ] S312 · [ ] S313
-- [ ] S320 · [ ] S321 · [ ] S322 · [ ] S323 · [ ] S324
+- [x] S300 · [x] S301 · [x] S302 · [x] S303 · [x] S304
+- [ ] S305 · [x] S310 · [x] S311 · [x] S312 · [x] S313
+- [ ] S320 · [x] S321 · [ ] S322 · [x] S323 · [x] S324
 - [ ] S330
 - [ ] S340

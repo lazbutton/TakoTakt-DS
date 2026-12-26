@@ -104,7 +104,7 @@ ReglagesDs reglages_ds_neufs(int fut) {
     }
 }
 
-SonSeul rendre_seul(int fut, const Valeurs& reglages, double secondes, double velocite, double frequence) {
+SonSeul rendre_seul(int fut, const Valeurs& reglages, double secondes, double velocite, double frequence, const Echantillon* echantillon) {
     Contexte ctx;
     ctx.regler(frequence);
     ctx.graine = 1;
@@ -122,7 +122,7 @@ SonSeul rendre_seul(int fut, const Valeurs& reglages, double secondes, double ve
         v[k] = &place[static_cast<std::size_t>(k * LOT_MAX)];
     }
     std::unique_ptr<TamponDs> ds;
-    if (v[K_fut_modele][0] < MODELES_DS && v[K_fut_couches][0] < 0.5) {
+    if (v[K_fut_modele][0] < MODELES_DS && v[K_fut_couches][0] < 0.5 && v[K_fut_echantillon_actif][0] < 0.5) {
         ds = std::make_unique<TamponDs>();
         CalculDs c;
         c.commencer({famille_de(fut), static_cast<int>(v[K_fut_modele][0]), static_cast<int>(v[K_fut_ds_accord][0]), static_cast<int>(v[K_fut_ds_declin][0]),
@@ -133,7 +133,7 @@ SonSeul rendre_seul(int fut, const Valeurs& reglages, double secondes, double ve
     // Les huit molettes du fût, comme dans le moteur : sur un son en couches seulement.
     Huit huit;
     const double* const* mene = ds != nullptr ? v : huit.mener(v, LOT_MAX);
-    coup->frapper({fut, velocite, ds.get(), static_cast<int>(v[K_fut_ds_volume][0]), graine_de(1, static_cast<std::uint64_t>(fut), 1)}, mene);
+    coup->frapper({fut, velocite, ds.get(), static_cast<int>(v[K_fut_ds_volume][0]), graine_de(1, static_cast<std::uint64_t>(fut), 1), echantillon}, mene);
     // Le retard du calcul est ôté : le son commence à la première trame.
     const auto n = static_cast<std::size_t>(secondes * frequence), saute = static_cast<std::size_t>(coup->retard());
     SonSeul s{std::vector<double>(n + saute + LOT_MAX, 0.0), std::vector<double>(n + saute + LOT_MAX, 0.0)};

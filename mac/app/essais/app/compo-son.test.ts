@@ -12,6 +12,8 @@ import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '..
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COMPO_SON } from '../../src/interface/textes/compo-son';
 import { COMPOSER } from '../../src/interface/textes/composer';
+import { FUTS_LIGNES } from '../../src/interface/textes/futs-lignes';
+import { FUTS_PANNEAU } from '../../src/interface/textes/futs-panneau';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { SIMPLE_PASSE } from '../../src/interface/textes/simple-passe';
 import { appliquer, type Projet, HUIT_D_UN_INSTRUMENT, HUIT_D_UN_KIT } from '../../src/modele';
@@ -277,13 +279,12 @@ describe('dans la galerie, devant un faux moteur', () => {
       expect(await lire(existe(rail(COMPOSER.egrener)))).toBe(false);
     });
 
-    it('le pas tenu : force, durée ou répétition, chance', async () => {
-      for (const piste of [MELODIE, BATTERIE]) {
+    it('le pas tenu : force, durée, chance ; une frappe tenue d’un kit : force, coups, chance', async () => {
+      for (const piste of [MELODIE]) {
         await ouvrir(piste);
         const pas = await tenir();
         expect(pas).toBeGreaterThanOrEqual(0);
-        const [forceId, chanceId] =
-          piste === BATTERIE ? ['frappe.velocite', 'frappe.chance'] : ['pas.velocite', 'pas.chance'];
+        const [forceId, chanceId] = ['pas.velocite', 'pas.chance'];
         const rang = pas;
         const velocite = await reglage(piste, rang, forceId);
         const autre = velocite === 45 ? 2 : 0;
@@ -291,19 +292,12 @@ describe('dans la galerie, devant un faux moteur', () => {
           () => cliquer(choix(COMPOSER.force, autre)),
           async () => expect(await reglage(piste, rang, forceId)).toBe(autre === 0 ? 45 : 100),
         );
-        if (piste === BATTERIE) {
-          await geste(
-            () => cliquer(choix(COMPOSER.repeter, 2)),
-            async () => expect(await reglage(piste, rang, 'frappe.roulement')).toBe(3),
-          );
-        } else {
-          const duree = await reglage(piste, rang, 'pas.duree');
-          const i = duree === 4 ? 2 : 3;
-          await geste(
-            () => cliquer(choix(COMPOSER.duree, i)),
-            async () => expect(await reglage(piste, rang, 'pas.duree')).toBe([1, 2, 3, 4][i]),
-          );
-        }
+        const duree = await reglage(piste, rang, 'pas.duree');
+        const i = duree === 4 ? 2 : 3;
+        await geste(
+          () => cliquer(choix(COMPOSER.duree, i)),
+          async () => expect(await reglage(piste, rang, 'pas.duree')).toBe([1, 2, 3, 4][i]),
+        );
         const chance = await reglage(piste, rang, chanceId);
         await geste(
           () => frapper(rail(COMPOSER.chance), 'ArrowLeft'),
@@ -312,6 +306,27 @@ describe('dans la galerie, devant un faux moteur', () => {
         await lacher();
         expect(await lire(existe(LE_PAS))).toBe(false);
       }
+      // Le panneau d'un kit (zones/fut/) : la frappe tenue y prend le bas.
+      await ouvrir(BATTERIE);
+      await lire('void window.compo.lieux.tenir({ pas: 0, rangee: 0 })');
+      await image();
+      const auFut = (nom: string): string => `section[data-zone="fut"] [data-rangee=${s(nom)}]`;
+      for (const [nom, id] of [
+        [FUTS_PANNEAU.force, 'frappe.velocite'],
+        [FUTS_PANNEAU.chance, 'frappe.chance'],
+      ] as const) {
+        const avant = await reglage(BATTERIE, 0, id);
+        await geste(
+          () => frapper(`${auFut(nom)} [role=slider]`, 'ArrowLeft'),
+          async () => expect(await reglage(BATTERIE, 0, id)).toBeLessThan(avant),
+        );
+      }
+      await geste(
+        () => cliquer(`${auFut(FUTS_PANNEAU.coups)} [role=radio]:nth-child(3)`),
+        async () => expect(await reglage(BATTERIE, 0, 'frappe.roulement')).toBe(3),
+      );
+      await lacher();
+      expect(await lire(existe(auFut(FUTS_PANNEAU.coups)))).toBe(false);
     });
 
     it('un verrou du pas : sa réglette le règle ; Suppr et Option-clic le libèrent ; sa macro le montre', async () => {
@@ -450,7 +465,9 @@ describe('avec le vrai moteur', () => {
     }).projet;
     const avant = await ouvrirLaGrille('compo-son-un-pas', { projet: { ...court, ecran: { piste: BATTERIE } } });
     const p = enCompo(avant);
-    await p.attendre('la zone du son', existe(LE_MOTIF));
+    // La vitesse d'un pas d'un kit est au pied de ses lignes.
+    const VITESSE = `[data-piece="pied"] [aria-label=${s(FUTS_LIGNES.vitesse)}]`;
+    await p.attendre('le pied du kit', existe(VITESSE));
     const clic = (selecteur: string): Promise<unknown> => p.app.page(`document.querySelector(${s(selecteur)}).click()`);
     /** La crête de la batterie en fin de première mesure, une mesure sur deux (le motif à la croche en prend deux),
      * sur les tours à venir. */
@@ -463,7 +480,7 @@ describe('avec le vrai moteur', () => {
     await p.lire();
     await p.sonne(BATTERIE);
     const double = await fin();
-    await clic(choix(COMPO_SON.unPas, 0));
+    await clic(`${VITESSE} [role=radio]:nth-child(1)`);
     const croche = await fin();
     expect(croche, `à la double croche : ${double} dB`).toBeGreaterThan(Math.max(double + 12, SONNE));
     await p.annuler();
@@ -473,19 +490,21 @@ describe('avec le vrai moteur', () => {
   });
 
   it('tout se touche sur chaque piste sans que le moteur refuse rien', async () => {
+    /** Celui du son, ou celui d'un kit. */
+    const PANNEAU = 'section:is([data-zone="son"], [data-zone="fut"]) .panneau';
     for (const piste of PISTES) {
       const avant = await ouvrirLaGrille(`compo-son-pistes-${piste}`, {
         projet: { ...morceau(), ecran: { piste } },
       });
       const p = enCompo(avant);
-      await p.attendre('la zone du son', existe(LE_MOTIF));
+      await p.attendre('la zone du son', existe(PANNEAU));
       // Chaque réglette et chaque molette d'un cran, chaque choix.
       await p.app.page(`(() => {
-        for (const e of document.querySelectorAll(${s(dans('[role=slider]'))})) {
+        for (const e of document.querySelectorAll(${s(`${PANNEAU} [role=slider]`)})) {
           e.focus();
           window.touche(e, Number(e.getAttribute('aria-valuenow')) > Number(e.getAttribute('aria-valuemin')) ? 'ArrowDown' : 'ArrowUp');
         }
-        for (const g of document.querySelectorAll(${s(dans('[role=radiogroup]'))})) {
+        for (const g of document.querySelectorAll(${s(`${PANNEAU} [role=radiogroup]`)})) {
           const libre = g.querySelector('[role=radio][aria-checked=false]');
           libre.click();
         }

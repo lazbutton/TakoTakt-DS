@@ -1,13 +1,10 @@
 <script lang="ts">
-  // Le nom des rangées, à gauche de la grille (noms2() des maquettes) : une note, son rôle dans l'accord, ou un fût. Un
-  // clic sur le nom d'un fût le coupe ; avec Option, on n'écoute que lui.
-  import { Icone } from '../../../composants/grille';
+  // Le nom des rangées, à gauche de la grille (noms2() des maquettes) : une note, ou son rôle dans l'accord. Un kit a ses
+  // huit lignes à lui (zones/futs/).
   import { modes } from '../../../etat/modes.svelte';
-  import { COMPO_GRILLE } from '../../../textes/compo-grille';
   import { ecriture } from './ecriture.svelte';
   import { pose, poseListe } from './pose.svelte';
 
-  const T = COMPO_GRILLE;
   const leGenre = pose(() => ecriture.grille.genre);
   const genre = $derived(leGenre.v);
   const laDisposition = pose(() => ecriture.disposition);
@@ -23,8 +20,6 @@
       long,
       tonique,
       dehors: ecriture.grille.toutes && !ecriture.grille.dansLaGamme(i),
-      coupe: ecriture.estCoupe(i),
-      eteinte: ecriture.eteintes[i] === true,
     })),
   );
 </script>
@@ -35,28 +30,13 @@
   style:gap="{d.ecart}px"
 >
   {#each lesRangees.v as r, i (i)}
-    {#if genre === 'batterie'}
-      <button
-        type="button"
-        class={['nom', 'fut', { ici: ici === i, eteint: r.eteinte }]}
-        style:height="{d.ph}px"
-        aria-label={T.couperFut(r.court)}
-        aria-pressed={r.coupe}
-        title={T.couperDit}
-        onclick={(e) => (e.altKey ? ecriture.isolerLeFut(i) : ecriture.couperLeFut(i))}
-      >
-        {#if r.coupe}<span class="coupe"><Icone nom="coupe" taille={13} /></span>{/if}
-        <span class="mots"><span class="court">{r.court}</span><span class="long">{r.long}</span></span>
-      </button>
-    {:else}
-      <div
-        class={['nom', { ici: ici === i, tonique: r.tonique, dehors: r.dehors }]}
-        style:height="{d.ph}px"
-        aria-hidden="true"
-      >
-        <span class="mots"><span class="court">{r.court}</span><span class="long">{r.long}</span></span>
-      </div>
-    {/if}
+    <div
+      class={['nom', { ici: ici === i, tonique: r.tonique, dehors: r.dehors }]}
+      style:height="{d.ph}px"
+      aria-hidden="true"
+    >
+      <span class="mots"><span class="court">{r.court}</span><span class="long">{r.long}</span></span>
+    </div>
   {/each}
 </div>
 
@@ -123,30 +103,5 @@
   }
   .deux.serre .long {
     display: none;
-  }
-  .fut .court {
-    font-size: 13px;
-    font-weight: 620;
-    color: var(--texte);
-  }
-  .grand .fut .court {
-    font-size: 14px;
-  }
-  .grand .fut .long {
-    font-size: 11.5px;
-  }
-  .fut:hover .court {
-    color: var(--blanc);
-  }
-  .fut.ici .court {
-    font-weight: 700;
-    color: var(--blanc);
-  }
-  .fut.eteint .court,
-  .fut.eteint .long {
-    color: var(--discret);
-  }
-  .coupe {
-    color: var(--rouge);
   }
 </style>

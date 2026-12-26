@@ -25,12 +25,19 @@ const MODELES_DS = 4;
 const lire = (r: Reglages, id: IdReglage): number => valeurParmi(r, reglage(id));
 const allume = (r: Reglages, id: IdReglage): boolean => lire(r, id) >= 0.5;
 
-/** Un son de la DS rejoué avec les entiers de la DS : les huit molettes n'y font rien (`passerEnCouches` d'abord). */
-export const joueTelQuel = (r: Reglages): boolean => lire(r, 'fut.modele') < MODELES_DS && !allume(r, 'fut.couches');
+/** Le fût joue son sample, à la place de son corps. */
+export const joueUnSample = (r: Reglages): boolean => allume(r, 'fut_echantillon.actif');
 
-/** Ce fût a-t-il un corps, qui fait sa hauteur et sa durée ? Sinon c'est son bruit. */
+/** Un son de la DS rejoué avec les entiers de la DS : les huit molettes n'y font rien (`passerEnCouches` d'abord). */
+export const joueTelQuel = (r: Reglages): boolean =>
+  lire(r, 'fut.modele') < MODELES_DS && !allume(r, 'fut.couches') && !joueUnSample(r);
+
+/** Ce fût a-t-il un corps, qui fait sa hauteur et sa durée ? Sinon c'est son bruit, ou son sample. */
 export const aUnCorps = (r: Reglages): boolean =>
-  allume(r, 'fut_corps.actif') && lire(r, 'fut_corps.niveau') > 20 && lire(r, 'fut_corps.accord') < 1200;
+  !joueUnSample(r) &&
+  allume(r, 'fut_corps.actif') &&
+  lire(r, 'fut_corps.niveau') > 20 &&
+  lire(r, 'fut_corps.accord') < 1200;
 
 /** Les huit sont-elles toutes au repos ? */
 export const huitAuRepos = (r: Reglages): boolean => HUIT_DU_FUT.every((id) => lire(r, id) === reglage(id).defaut);
@@ -97,7 +104,12 @@ function energie(v: Reglages, durees: Reglages): number {
   const ga = couleur ? 10 ** (lire(v, 'fut_couleur.aigus') / 10) : 1;
   let e = 0;
   let crete = 0;
-  if (allume(v, 'fut_corps.actif')) {
+  if (joueUnSample(v)) {
+    // On ne sait rien d'un sample : un son de trois dixièmes de seconde, au milieu du spectre.
+    const f = gainDe(lire(v, 'fut_echantillon.niveau')) ** 2;
+    crete += f;
+    e += 0.5 * f * 300 * oreille(1000) * egaliseur(1000, gg, ga);
+  } else if (allume(v, 'fut_corps.actif')) {
     const f = gainDe(lire(v, 'fut_corps.niveau')) ** 2;
     const hz = lire(v, 'fut_corps.accord');
     crete += f;
@@ -152,7 +164,10 @@ export function menerLesHuit(r: Reglages): Reglages {
   poser('fut_corps.accord', lire(r, 'fut_corps.accord') * t);
   poser('fut_bruit.accord', lire(r, 'fut_bruit.accord') + accord);
   poser('fut_claque.hauteur', lire(r, 'fut_claque.hauteur') * Math.sqrt(t) * 2 ** (1.2 * k));
-  poser('fut_bruit.coupure', lire(r, 'fut_bruit.coupure') * (aUnCorps(r) ? 1 : t ** 0.6) * 2 ** (1.4 * k));
+  poser(
+    'fut_bruit.coupure',
+    lire(r, 'fut_bruit.coupure') * (joueUnSample(r) || aUnCorps(r) ? 1 : t ** 0.6) * 2 ** (1.4 * k),
+  );
   if (couleur !== 0 || saturation !== 0) {
     // La couleur éteinte compte pour rien du tout : ni saturation, ni écrasement, ni graves, ni aigus.
     const la = allume(r, 'fut_couleur.actif');
@@ -178,7 +193,8 @@ export function menerLesHuit(r: Reglages): Reglages {
   return { ...r, ...v };
 }
 
-/** Le réglage que cette molette montre : celui dont elle écrit la valeur. Tone n'en a pas, il en mène quatre. */
+/** Le réglage que cette molette montre : celui dont elle écrit la valeur. Tone n'en a pas, il en mène quatre ; ni Tune ni
+ * Decay sur un sample, qui n'a ni note ni durée à lui. */
 export function montrePar(r: Reglages, rang: RangDesHuit): IdReglage | null {
   switch (rang) {
     case 0:
@@ -192,7 +208,7 @@ export function montrePar(r: Reglages, rang: RangDesHuit): IdReglage | null {
     case 4:
       return 'fut_claque.niveau';
     case 5:
-      return aUnCorps(r) ? 'fut_corps.declin' : 'fut_bruit.declin';
+      return joueUnSample(r) ? null : aUnCorps(r) ? 'fut_corps.declin' : 'fut_bruit.declin';
     case 6:
       return 'fut_bruit.stereo';
     case 7:

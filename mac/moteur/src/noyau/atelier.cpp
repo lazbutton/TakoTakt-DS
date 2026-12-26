@@ -6,6 +6,7 @@
 #include <cstring>
 #include <utility>
 
+#include "batterie/echantillon.h"
 #include "mixage/fin.h"
 
 namespace atelier {
@@ -50,6 +51,7 @@ Atelier::~Atelier() {
         else if (c.quoi == Commande::Quoi::montage) delete static_cast<Montage*>(c.objet);
         else if (c.quoi == Commande::Quoi::dessin) delete static_cast<Dessin*>(c.objet);
         else if (c.quoi == Commande::Quoi::sorte) delete static_cast<Kit*>(c.objet);
+        else if (c.quoi == Commande::Quoi::echantillon) delete static_cast<batterie::EchantillonTenu*>(c.objet);
     }
     ramasser();
     delete montage_;
@@ -256,6 +258,19 @@ Atelier::Suite Atelier::dessiner(std::uint8_t tranche, std::uint8_t lfo, const D
     return s;
 }
 
+Atelier::Suite Atelier::echantillon(std::uint8_t tranche, std::uint8_t fut, std::shared_ptr<const batterie::Echantillon> e) {
+    if (!est_piste(tranche) || fut >= FUTS) return Suite::hors_portee;
+    batterie::EchantillonTenu* tenu = e ? new batterie::EchantillonTenu{std::move(e)} : nullptr;
+    Commande c;
+    c.quoi = Commande::Quoi::echantillon;
+    c.tranche = tranche;
+    c.a = fut;
+    c.objet = tenu;
+    const Suite s = ordonner(c);
+    if (s != Suite::fait) delete tenu;
+    return s;
+}
+
 Atelier::Suite Atelier::jouer(const Evenement& e) {
     if (!est_piste(e.tranche) || !std::isfinite(e.valeur)) return Suite::hors_portee;
     // Une note pour un projet en construction n'a pas de sens : elle va à celui qui joue.
@@ -295,6 +310,7 @@ void Atelier::liberer(const Dechet& d) {
         case Dechet::Quoi::montage: delete static_cast<Montage*>(d.objet); break;
         case Dechet::Quoi::dessin: delete static_cast<Dessin*>(d.objet); break;
         case Dechet::Quoi::kit: delete static_cast<Kit*>(d.objet); break;
+        case Dechet::Quoi::echantillon: delete static_cast<batterie::EchantillonTenu*>(d.objet); break;
     }
 }
 
@@ -378,6 +394,9 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
         case Commande::Quoi::molette: t.molette(c.a, c.valeur); break;
         case Commande::Quoi::dessin:
             rendre(Dechet::Quoi::dessin, const_cast<Dessin*>(t.dessiner(c.a, static_cast<const Dessin*>(c.objet))));
+            break;
+        case Commande::Quoi::echantillon:
+            rendre(Dechet::Quoi::echantillon, const_cast<batterie::EchantillonTenu*>(t.poser_echantillon(c.a, static_cast<const batterie::EchantillonTenu*>(c.objet))));
             break;
         case Commande::Quoi::sorte: rendre(Dechet::Quoi::kit, t.changer_de_sorte(static_cast<Kit*>(c.objet), ctx_, &ecoutes_, a_cote)); break;
         default: break;
@@ -689,6 +708,9 @@ void Atelier::noter() noexcept [[clang::nonblocking]] {
             pannes_[static_cast<std::size_t>(t)].fetch_or(pannes, std::memory_order_relaxed);
             ecartes_.fetch_add(m.tranches[t]->prendre_ecartes(), std::memory_order_relaxed);
         }
+        // Un sample remplacé, que sa dernière frappe vient de finir de lire.
+        if (const batterie::EchantillonTenu* e = m.tranches[t]->echantillon_rendu(); e != nullptr)
+            jeter({Dechet::Quoi::echantillon, const_cast<batterie::EchantillonTenu*>(e)});
         if (m.tranches[t]->perdus() > 0) perdus_.fetch_add(m.tranches[t]->prendre_perdus(), std::memory_order_relaxed);
     }
     for (int f = 0; f < FUTS; f++) {

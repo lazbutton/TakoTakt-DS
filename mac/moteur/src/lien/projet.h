@@ -17,6 +17,7 @@
 #include <utility>
 #include <vector>
 
+#include "batterie/echantillon.h"
 #include "ds/console.h"
 #include "noyau/atelier.h"
 #include "protocole_gen.h"
@@ -46,6 +47,7 @@ private:
     std::map<std::tuple<std::uint8_t, std::uint16_t, std::uint16_t>, double> reglages_;     // tranche, rang, id
     std::map<std::pair<std::uint8_t, std::uint16_t>, msg::Fil> fils_;
     std::map<std::pair<std::uint8_t, std::uint8_t>, msg::LfoDessin> dessins_;
+    std::map<std::pair<std::uint8_t, std::uint8_t>, msg::FutEchantillon> echantillons_;     // tranche, fût
     // Tranche, numéro du pas ou de la frappe (sequence::numero_de_la_frappe), puis le rang et l'identifiant du réglage.
     std::map<std::tuple<std::uint8_t, std::uint16_t, std::uint16_t, std::uint16_t>, double> verrous_;
 };
@@ -82,6 +84,9 @@ private:
 std::function<void(ds::ConsoleDS&)> ordre_a_la_console(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur);
 // Les mêmes à leurs valeurs par défaut : un projet part de celles du registre, non de celles de son .sds.
 void pour_chaque_defaut_de_la_console(const std::function<void(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur)>& dire);
+
+// Le sample d'un message, prêt à jouer ; nul : il n'en porte pas, ou ne se lit pas.
+std::shared_ptr<const batterie::Echantillon> echantillon_du(const msg::FutEchantillon& m);
 
 // Un projet relu de ses trames, prêt à jouer hors ligne : le moteur Atelier a pris ce qui est à lui (entre
 // projet_debut et projet_fin, que cette fonction appelle).
