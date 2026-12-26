@@ -29,6 +29,9 @@ namespace atelier {
 namespace live {
 class Live;
 }
+namespace batterie {
+struct EchantillonTenu;
+}
 
 // Un kit, prêt à jouer une piste : la batterie de la tranche 4, ou celui d'une autre piste (piste.sorte). Il se construit
 // et se libère hors du fil du son.
@@ -74,6 +77,12 @@ public:
     ReglagesFil& fil(int place) noexcept [[clang::nonblocking]] { return fils_[place]; }
     // Le dessin d'un LFO (nul : il n'en a plus). Rend celui d'avant, à libérer hors du fil du son.
     const Dessin* dessiner(int lfo, const Dessin* dessin) noexcept [[clang::nonblocking]];
+    // Le sample d'un fût (nul : il n'en a plus), que la piste soit un kit ou le devienne. Une frappe qui sonne finit sur
+    // celui d'avant : il ne se rend qu'ensuite, par echantillon_rendu(). Rend ce qui se libère tout de suite, hors du fil
+    // du son.
+    const batterie::EchantillonTenu* poser_echantillon(int fut, const batterie::EchantillonTenu* e) noexcept [[clang::nonblocking]];
+    // Un sample que plus aucune frappe ne lit, à libérer hors du fil du son ; nul : aucun.
+    const batterie::EchantillonTenu* echantillon_rendu() noexcept [[clang::nonblocking]];
     // De combien l'effet de cet emplacement baisse le son, en dB. Rien, si la chaîne ne tourne pas.
     double baisse(int emplacement) const noexcept [[clang::nonblocking]] { return queue_ > 0 ? chaine_.emplacement(emplacement).reduction_db() : 0; }
     // Une molette de la piste bouge (reg::molette::…).
@@ -162,6 +171,11 @@ private:
     mixage::Fader fader_;
     const PlanGrille* plan_ = nullptr;
     const Dessin* dessins_[DESSINS] = {};
+    // Les samples de ses fûts, et ceux qu'une frappe lit encore. Dix-sept en quelques secondes : le plus vieux se coupe.
+    static constexpr int PARTIS_MAX = 16;
+    const batterie::EchantillonTenu* echantillons_[FUTS] = {};
+    const batterie::EchantillonTenu* partis_[PARTIS_MAX] = {};
+    int nb_partis_ = 0;
     ReglagesFil fils_[FILS];
     modulation::Menes menes_;               // les réglages de la piste menés par la grille
     bool menee_[PlanGrille::CIBLES_MAX] = {};       // cette cible du plan est bien là : son effet est dans son emplacement

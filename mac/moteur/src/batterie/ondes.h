@@ -10,10 +10,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <vector>
 
+#include "batterie/echantillon.h"
 #include "protocole_gen.h"
 
 namespace atelier::batterie {
@@ -23,7 +25,8 @@ inline constexpr int COLONNES_MAX = 2048;
 inline constexpr double ONDE_MAX_S = 12;
 
 // Une demande impossible (un fût qui n'existe pas, un réglage inconnu) se ramène dans ses bornes : elle a sa réponse.
-msg::FutOnde onde_du_fut(const msg::FutOndeLire& demande);
+// « echantillon » : le sample du fût, si ses réglages en allument un.
+msg::FutOnde onde_du_fut(const msg::FutOndeLire& demande, const Echantillon* echantillon = nullptr);
 
 class Ondes {
 public:
@@ -33,7 +36,7 @@ public:
     Ondes& operator=(const Ondes&) = delete;
 
     // Remplace celle qui attend encore sous la même clé, à sa place dans la file. Le premier appel lance le fil.
-    void demander(msg::FutOndeLire demande);
+    void demander(msg::FutOndeLire demande, std::shared_ptr<const Echantillon> echantillon = nullptr);
     // Celles qui sont prêtes, dans l'ordre où elles l'ont été.
     std::vector<msg::FutOnde> prendre();
     // Se lit quand il y en a (−1 tant qu'on n'a rien demandé).
@@ -44,11 +47,15 @@ public:
     std::size_t remplacees() const;
 
 private:
+    struct Demande {
+        msg::FutOndeLire quoi;
+        std::shared_ptr<const Echantillon> echantillon;
+    };
     void tourner();
 
     mutable std::mutex verrou_;
     std::condition_variable a_faire_;
-    std::deque<msg::FutOndeLire> attendent_;
+    std::deque<Demande> attendent_;
     std::vector<msg::FutOnde> pretes_;
     std::size_t calculees_ = 0, remplacees_ = 0;
     bool fini_ = false;

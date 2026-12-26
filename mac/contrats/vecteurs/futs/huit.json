@@ -1595,6 +1595,63 @@
    }
   },
   {
+   "nom": "un sample, toutes",
+   "reglages": {
+    "fut.couches": 1,
+    "fut_echantillon.actif": 1,
+    "fut_echantillon.niveau": 80,
+    "fut_huit.accord": 3.5,
+    "fut_huit.couleur": -20,
+    "fut_huit.saturation": 15,
+    "fut_huit.bruit": 12,
+    "fut_huit.claque": -8,
+    "fut_huit.declin": 1.7,
+    "fut_huit.largeur": 30,
+    "fut_huit.espace": 22
+   },
+   "attendu": {
+    "fut_corps.accord": 63.650784251842076,
+    "fut_bruit.accord": 3.5,
+    "fut_claque.hauteur": 2248.351717714412,
+    "fut_bruit.coupure": 2553.1321535294765,
+    "fut_couleur.aigus": -2.4000000000000004,
+    "fut_couleur.graves": 0.8,
+    "fut_couleur.saturation": 15,
+    "fut_bruit.niveau": 12,
+    "fut_corps.declin": 484.5,
+    "fut_bruit.declin": 187,
+    "fut_claque.duree": 7.8230428862431785,
+    "fut_bruit.stereo": 30,
+    "fut_couleur.reverbe": 22,
+    "fut_couleur.volume": 98.17917775667239
+   }
+  },
+  {
+   "nom": "un sample, sali",
+   "reglages": {
+    "fut.couches": 1,
+    "fut_echantillon.actif": 1,
+    "fut_echantillon.niveau": 80,
+    "fut_huit.saturation": 70
+   },
+   "attendu": {
+    "fut_couleur.saturation": 70,
+    "fut_couleur.volume": 64.44842823209385
+   }
+  },
+  {
+   "nom": "un sample, monté",
+   "reglages": {
+    "fut_echantillon.actif": 1,
+    "fut_huit.accord": 7
+   },
+   "attendu": {
+    "fut_corps.accord": 77.91196799758744,
+    "fut_bruit.accord": 7,
+    "fut_claque.hauteur": 2937.728503931173
+   }
+  },
+  {
    "nom": "baisser une couche éteinte ne l’allume pas",
    "reglages": {
     "fut.modele": 4,

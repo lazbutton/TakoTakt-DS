@@ -35,11 +35,13 @@ Valeurs couches_de_la_ds(int fut, int modele, const ReglagesDs& son);
 // fut.modele compris.
 Valeurs modele(int fut, int rang);
 
-// Le son de la frappe d'un fût seul, sur les deux côtés : ses réglages, le reste aux valeurs par défaut.
+// Le son de la frappe d'un fût seul, sur les deux côtés : ses réglages, le reste aux valeurs par défaut. « echantillon » :
+// son sample, si ses réglages en allument un (sans lui, sa place se tait).
 struct SonSeul {
     std::vector<double> g, d;
 };
-SonSeul rendre_seul(int fut, const Valeurs& reglages, double secondes, double velocite = 1, double frequence = 48000);
+SonSeul rendre_seul(int fut, const Valeurs& reglages, double secondes, double velocite = 1, double frequence = 48000,
+                    const struct Echantillon* echantillon = nullptr);
 
 // modeles.json.
 std::string modeles_en_json();

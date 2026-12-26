@@ -3,7 +3,7 @@
 import { FUTS, NOMS_MODELES, reglage, reglageNomme } from '../../gen/registre';
 import { entreeDuModele } from '../kit';
 import { chargerSon, type Operation } from '../operations';
-import { valeurParmi, VIDE, type Projet, type Reglages, type SonDuFut } from '../projet';
+import { valeurParmi, VIDE, type Echantillon, type Projet, type Reglages, type SonDuFut } from '../projet';
 import type { FichierSon } from '../sons';
 import { varierDesReglages } from '../varier';
 import { telQuel } from '../varier.commun';
@@ -38,7 +38,7 @@ export const prendreUnFut = (
   p: Projet,
   tranche: number,
   f: number,
-  son: SonDuFut & { readonly reglages: Reglages },
+  son: SonDuFut & { readonly reglages: Reglages; readonly echantillon?: Echantillon },
   { garderLesHuit = false } = {},
 ): Operation => ({
   op: 'poser_fut',
@@ -46,6 +46,7 @@ export const prendreUnFut = (
   fut: f,
   reglages: reglagesPris(p.pistes[tranche]?.futs[f]?.reglages ?? VIDE, son.reglages, garderLesHuit),
   son: marque(son),
+  ...(son.echantillon === undefined ? {} : { echantillon: son.echantillon }),
 });
 
 // --- D'où il vient ------------------------------------------------------------------------------------------
@@ -122,7 +123,8 @@ export function prendreUnKit(
 ): Operation {
   const piste = p.pistes[tranche];
   const futs = kit.futs?.map((r, f) => (epingles.includes(f) ? (piste?.futs[f]?.reglages ?? r) : r)) ?? null;
-  const charger = chargerSon(p, tranche, id, { ...kit, futs });
+  const echantillons = kit.echantillons?.map((e, f) => (epingles.includes(f) ? null : e));
+  const charger = chargerSon(p, tranche, id, { ...kit, futs, ...(echantillons === undefined ? {} : { echantillons }) });
   const operations = charger.operations.map((o): Operation =>
     o.op === 'poser_son'
       ? { ...o, sons: futs?.map((_, f) => (epingles.includes(f) ? sonDuFut(p, tranche, f) : null)) ?? [] }

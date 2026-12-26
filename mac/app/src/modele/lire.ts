@@ -14,10 +14,13 @@ import {
   pisteVide,
   PLUGIN,
   POINTS_MAX,
+  SAMPLE_FREQUENCES,
+  SAMPLE_SECONDES_MAX,
   SORTES_DE_SON_DE_FUT,
   TRANCHES_DE_PISTE,
   VIDE,
   type Bus,
+  type Echantillon,
   type Effet,
   type Fil,
   type Fut,
@@ -34,13 +37,14 @@ import {
 } from './projet';
 
 export const FORMAT = 'takotakt-atelier';
-export const VERSION_PROJET = 4;
+export const VERSION_PROJET = 5;
 /** Ce qu'écrit un projet, selon ce qu'il porte (versionDe, ecrire.ts) : la 3 ne dit de plus que les kits d'une autre piste
- * que la batterie, la 4 que les plugins. */
+ * que la batterie, la 4 que les plugins, la 5 que les samples. */
 export const VERSION_SANS_KIT_DE_PLUS = 2;
 export const VERSION_DES_KITS = 3;
 export const VERSION_DES_PLUGINS = 4;
-/** Bien plus qu'un projet plein, qui tient dans un mégaoctet, états des plugins à part (ETATS_MAX, projet.ts) ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
+export const VERSION_DES_SAMPLES = 5;
+/** Bien plus qu'un projet plein, qui tient dans un mégaoctet, états des plugins et samples à part (ETATS_MAX, projet.ts) ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
  * exprès prendrait des gigaoctets à la page, et le projet ouvert partirait avec elle. */
 export const TAILLE_MAX = 8 * 1024 * 1024;
 const PROFONDEUR_MAX = 64;
@@ -252,14 +256,41 @@ function lireSonDuFut(v: Json | undefined): SonDuFut | null {
   return place(x) && place(y) ? { nom, sorte: s, de, x, y } : null;
 }
 
+/** Ce qui empêche le moteur de lire ce sample, ou null : le même jugement que echantillon_lisible (batterie/echantillon.cpp). */
+export function fauteDuSample(e: Pick<Echantillon, 'frequence' | 'canaux'>, octets: number): string | null {
+  if (!(e.frequence >= SAMPLE_FREQUENCES.min && e.frequence <= SAMPLE_FREQUENCES.max))
+    return 'its rate is out of bounds';
+  const parTrame = 2 * e.canaux;
+  if (octets === 0 || octets % parTrame !== 0) return 'its data is cut short';
+  return octets / parTrame > SAMPLE_SECONDES_MAX * e.frequence + 0.5 ? 'it is longer than four seconds' : null;
+}
+
+/** Le sample d'un fût, dans un projet ou dans un kit. */
+export function lireEchantillon(v: Json | undefined, ou: string): Echantillon | null {
+  if (v === undefined || v === null) return null;
+  const o = objet(v, ou);
+  const { frequence, canaux } = o;
+  if (typeof frequence !== 'number' || !Number.isInteger(frequence))
+    return refuser(`${ou}.frequence`, 'the sample has no rate');
+  if (canaux !== 1 && canaux !== 2) return refuser(`${ou}.canaux`, 'a sample is mono or stereo');
+  const octets = texte(o.octets, `${ou}.octets`);
+  if (!estBase64(octets)) return refuser(`${ou}.octets`, 'the sample kept here is damaged');
+  const e = { nom: texte(o.nom, `${ou}.nom`), frequence, canaux, octets } as const;
+  const faute = fauteDuSample(e, deBase64(octets).length);
+  if (faute !== null) return refuser(`${ou}.octets`, `the sample kept here can’t be played: ${faute}`);
+  return { ...e, ...autres(o, ['nom', 'frequence', 'canaux', 'octets']) };
+}
+
 function lireFut(v: Json, ou: string): Fut {
   const o = objet(v, ou);
   const son = lireSonDuFut(o.son);
+  const echantillon = lireEchantillon(o.echantillon, `${ou}.echantillon`);
   return {
     reglages: lireReglages(o.reglages, `${ou}.reglages`),
     frappes: liste(o.frappes, `${ou}.frappes`, NOMBRES.pas, PAS_VIDE, lirePas),
+    ...(echantillon === null ? {} : { echantillon }),
     ...(son === null ? {} : { son }),
-    ...autres(o, son === null ? ['reglages', 'frappes'] : ['reglages', 'frappes', 'son']),
+    ...autres(o, ['reglages', 'frappes', 'echantillon', ...(son === null ? [] : ['son'])]),
   };
 }
 
@@ -395,11 +426,15 @@ const versLa3: Migration = (f) => f;
 /** De 3 à 4 : rien à traduire non plus. La 4 dit seulement qu'un emplacement peut porter un plugin du Mac. */
 const versLa4: Migration = (f) => f;
 
+/** De 4 à 5 : de même. La 5 dit seulement qu'un fût peut porter un sample. */
+const versLa5: Migration = (f) => f;
+
 /** Par version de départ. */
 export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
   [1, versLa2],
   [2, versLa3],
   [3, versLa4],
+  [4, versLa5],
 ]);
 
 /** Amène un fichier à la version voulue, une version après l'autre. */

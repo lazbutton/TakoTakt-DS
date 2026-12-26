@@ -1,0 +1,154 @@
+{
+  "format": "takotakt-atelier",
+  "version": 5,
+  "nom": "Samples",
+  "pistes": [
+    {"adresse": 0, "nom": "Chords", "teinte": "rose", "motif": {"motif.sens": 4}},
+    {"adresse": 1, "nom": "Bass", "teinte": "bleu", "motif": {"motif.sens": 5}},
+    {"adresse": 2, "nom": "Arp", "teinte": "vert"},
+    {"adresse": 3, "nom": "Melody", "teinte": "violet", "motif": {"motif.sens": 5, "motif.suit": 0}},
+    {
+      "adresse": 4,
+      "nom": "Drums",
+      "teinte": "cyan",
+      "futs": [
+        {
+          "reglages": {
+            "fut.ds_accord": 50,
+            "fut.ds_declin": 70,
+            "fut.ds_volume": 110,
+            "fut_corps.accord": 51.7165,
+            "fut_corps.chute": 29.6244,
+            "fut_corps.declin": 284.967,
+            "fut_corps.vitesse": 20.0241,
+            "fut_couleur.volume": 82.0547
+          }
+        },
+        {
+          "reglages": {"fut.couches": 1, "fut.note": 38, "fut_echantillon.actif": 1},
+          "echantillon": {
+            "nom": "clac",
+            "frequence": 48000,
+            "canaux": 1,
+            "octets": "4rHuQOLfcNQXIs0EQucVJBAk/AVxGYISmSq83YHv7hpWGaTH8hYL/Gcz8SQ904gB/DCMFTsQoghdLWcsSPKL7lAjpu6D3Jbr4PjR630qgQW6FV0jNNdT63cFyQAY+VflEiNO2sD0IPNpDS8iLwG55a34a+++9VH6pPNPAjYICe2KHBT92xgjCfkIEgFTACgM7RuF+ecMxfBABRX3BPau+fEQbxUy6qwR6ej4+oftxenPGZ7xtwYu7uH9igSG7hsUGRInEq4RfBKxCxL2oeom9fLtCuvaBPv0xQmT/2kHyPW5Duz1Q/uiDgPynP887pQOxgSJDrbvbw2o9VoPHQK7BaD4XfcL9/UBkfL8B+AFMAbz/9TyJ/WFC/n1CgVoCuXz5Qk4CWoMTQuCBg3+9/ljBe8Ip/30+dz9mghKAcf8mgL4BI78pQRt/vD5QvyGCZMJiQIIB84HdvqlAnL59P8BAbMEnwez/8j6H/+S+p0CWAD3ABsA7gPt/b0DBvkU/ZkAyfsfAxz9ZPwnAg//avqLAyQEQwUhBTwCmQVI+h4DMAGaApAEwvru+177u/uI+8n6GgGfBNn8S/wH/boBgP2V/7IERv+cAYMCEf9B/yL8p/2lAgcEFv2GAxIA8/yw/c8AcP3C/Ef+GQFqANz/kAP5/GT/tv6Z/Kf8bP9M/UT+vALEAakBnP8tAs0CzQH1AGwAIP95//z/+f9fADMB4gC0ADIB+wHBAXQCsf/w/zYCRQJU/wr+R/+9Ae8ADgH+AT4BwP7l/j4BX/6wATQBiQDUACMAyP9nATwAYAEr/6sAxP+i/+z+TgAZ/1MBDwF6/5YAMgHN/mj/SAGA/uj+s/+d/o0AIAEW/zX/OAGKACP///5UAMP+ygA6AJ4AGP+Y/4IAEQEcADQAoAB0AIQANgAk/wn/PQBu/yoAf/9z/zwAQACaAIL/wgAs/1kA1f+FAEgAhwBT/7YAAACJAOH/lwB2AFsAogCMAIj/VAB+/3T/pQClAGH/av+t/5kAfgCaALb/nf9n//b/EwCQ/8n/+v+u/3v/ev+K/yUA9/9WAD8AAwA2AOL/HgB5AEUAdQA1ABoASgCx/5n/NQAiAPD/CgDn////rv+j/6f/4f/g/8P/HAC1/6j/n/9BAEYAq/8yAN//7v9JADQAq/9VAM7/GAD0/7T/y/8pACgA2f83ADAA5f/6/+P/3P82ADQAGQAAADIAKwApACIAPQAYAOX/GgDq/ywA2P8pABIAJAD8/yEAJADO/+P/3//O/wgAIAANACMA"
+          },
+          "son": {"nom": "clac", "sorte": "sample"}
+        },
+        {
+          "reglages": {
+            "fut.ds_declin": 40,
+            "fut.ds_timbre": 40,
+            "fut.ds_volume": 80,
+            "fut.groupe": 1,
+            "fut.note": 42,
+            "fut_bruit.accord": -0.0208827,
+            "fut_bruit.coupure": 3978.38,
+            "fut_bruit.declin": 68.1045,
+            "fut_bruit.filtre": 2,
+            "fut_bruit.mele": 31.4961,
+            "fut_bruit.niveau": 51.388,
+            "fut_bruit.reso": 12.5,
+            "fut_bruit.sorte": 2,
+            "fut_corps.actif": 0,
+            "fut_couleur.volume": 58.9226
+          }
+        },
+        {
+          "reglages": {
+            "fut.groupe": 1,
+            "fut.modele": 4,
+            "fut.note": 46,
+            "fut_bruit.accord": 1,
+            "fut_bruit.coupure": 7200,
+            "fut_bruit.declin": 620,
+            "fut_bruit.filtre": 2,
+            "fut_bruit.hasard": 60,
+            "fut_bruit.mele": 30,
+            "fut_bruit.niveau": 42,
+            "fut_bruit.reso": 16,
+            "fut_bruit.sorte": 2,
+            "fut_bruit.stereo": 45,
+            "fut_corps.actif": 0,
+            "fut_couleur.volume": 89
+          }
+        },
+        {
+          "reglages": {
+            "fut.modele": 4,
+            "fut.note": 39,
+            "fut_bruit.coupure": 1350,
+            "fut_bruit.declin": 480,
+            "fut_bruit.ecart": 11,
+            "fut_bruit.eclats": 4,
+            "fut_bruit.hasard": 70,
+            "fut_bruit.niveau": 49,
+            "fut_bruit.reso": 19,
+            "fut_bruit.stereo": 60,
+            "fut_bruit.traine": 45,
+            "fut_corps.actif": 0,
+            "fut_couleur.volume": 61
+          }
+        },
+        {
+          "reglages": {"fut.couches": 1, "fut.note": 45, "fut_echantillon.actif": 1},
+          "echantillon": {
+            "nom": "boum",
+            "frequence": 44100,
+            "canaux": 2,
+            "octets": "4rGiQCzgB9V6IbIE7Of0IsYivgVQGJsRVyiz34XwKBmPF9XLJRVf/O8ulCF/12EB7Cs8E2wOowfxJ+smCPTW8IkeEfGY4Zfu8/nx7sAjnAQeElodS97/7noEowBl+njqMhzV4Qn3yvWXCt4a7QCJ61P6NPMf+Kf7mPbAATEGwvFWFdP9ahK9BpYGyAA8AM4IIRRa+zcJLPW3A7f5//iW+8cL1Q778B4MPfCV/IHzCPFNEWf2dgQ39Jr++gKa9A4NswuuC1MLyQtrB7r5j/I0+b/0//L/Ajr5+wW+/34E1PnZCPj5Lv2tCL/3xv+c9X0IxAJjCKX2rgcd+rMIMQE4A+H7MvsK+xQBofhdBDIDWgP5/+/4NfogBrL6pwJ1Ba75JAXFBGQGywVSAwL/8/y2AnoE1P7//PH+PASiAG7+QwFmAlj+OQJA/yD9PP57BHsELgFDA5sDdP02AQT9+/90ABwCaQPd/7D9nf+d/SQBJgBrAAwAsAEd/5cBDP3E/kAAPf5MAc7+g/7iAJ3/u/1vAasBHAIMAuMANwK//TkBdwADAcQB/P1x/jv+Yf5P/gr+agC5AdT+of7o/qIAF//Z/7IBvf+UAOUAq/+9/6T+Lv/sAGYB/v42AQYA9v43/0YAJP/r/m3/XQAjAPT/KgEE/83/lv/o/u7+0f8l/3T/3ACNAIQA4f+sANwAjQBKACEAvP/X/////v8cAFoAQgA0AFkAkwCBALQA6v/7/6AAowDQ/3T/zf97AEIASgCLAFYAqv+0/1UAkf9zAFEAJAA3AAkA8v9dABAAWgDK/ysA8f/o/7v/EwDH/1QAQgDf/yQASgC2/9z/TgCl/77/7v+t/yEAQwDK/9H/RwAfAM7/xv8TALn/LQANACMAzf/p/xwAOwAGAAsAIgAZABwACwDS/8z/DQDi/wkA5v/j/wwADQA="
+          },
+          "son": {"nom": "boum", "sorte": "sample"}
+        },
+        {
+          "reglages": {
+            "fut.modele": 4,
+            "fut.note": 56,
+            "fut_claque.coupe_bas": 700,
+            "fut_claque.duree": 18,
+            "fut_claque.durete": 80,
+            "fut_claque.hasard": 12,
+            "fut_claque.hauteur": 1700,
+            "fut_claque.niveau": 55,
+            "fut_claque.sorte": 1,
+            "fut_corps.accord": 540,
+            "fut_corps.chute": 2,
+            "fut_corps.declin": 95,
+            "fut_corps.niveau": 84,
+            "fut_corps.rapport": 2.57,
+            "fut_corps.second": 28,
+            "fut_corps.second_declin": 55,
+            "fut_corps.vitesse": 5,
+            "fut_couleur.volume": 81
+          }
+        },
+        {
+          "reglages": {
+            "fut.modele": 4,
+            "fut.note": 51,
+            "fut_bruit.accord": 5,
+            "fut_bruit.coupure": 5200,
+            "fut_bruit.declin": 1100,
+            "fut_bruit.filtre": 2,
+            "fut_bruit.hasard": 50,
+            "fut_bruit.mele": 12,
+            "fut_bruit.niveau": 32,
+            "fut_bruit.reso": 12,
+            "fut_bruit.sorte": 2,
+            "fut_bruit.stereo": 40,
+            "fut_corps.accord": 690,
+            "fut_corps.chute": 0,
+            "fut_corps.courbe": -30,
+            "fut_corps.declin": 1300,
+            "fut_corps.fm": 12,
+            "fut_corps.niveau": 65,
+            "fut_corps.rapport": 4.13,
+            "fut_corps.second": 58,
+            "fut_couleur.volume": 91
+          }
+        }
+      ]
+    }
+  ],
+  "retours": [{}, {}],
+  "general": {"reglages": {"general.continu": 1}}
+}

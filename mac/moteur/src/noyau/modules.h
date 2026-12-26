@@ -28,6 +28,9 @@ namespace atelier {
 
 struct PlanGrille;
 struct ReglagesFil;
+namespace batterie {
+struct Echantillon;
+}
 
 // Un unisson de voix entières (melange.unisson « Voix », comme sur la DS) : chaque unité sort seule des
 // oscillateurs, en mono, sans son gain ni son côté, pour avoir sa saturation et son filtre à elle. Ses
@@ -201,6 +204,17 @@ public:
     // Sa piste a changé de sorte (piste.sorte) : un autre la joue. Il rend d'un coup tout ce qu'il tenait, et ne garde rien
     // pour le jour où il y reviendra. Dans le fil d'evenement(), entre deux tours.
     virtual void taire() noexcept [[clang::nonblocking]] {}
+    // Un kit : le sample de ce fût (nul : il n'en a plus), à partir de la frappe suivante. Il reste à la tranche, qui ne le
+    // rend que quand plus personne ne le lit : lit_echantillon() le demande, lacher_echantillon() l'impose, sans fondu.
+    virtual void echantillon(int fut, const batterie::Echantillon* e) noexcept [[clang::nonblocking]] {
+        (void)fut;
+        (void)e;
+    }
+    virtual bool lit_echantillon(const batterie::Echantillon* e) const noexcept [[clang::nonblocking]] {
+        (void)e;
+        return false;
+    }
+    virtual void lacher_echantillon(const batterie::Echantillon* e) noexcept [[clang::nonblocking]] { (void)e; }
 };
 
 // La fabrique : qui fait quoi. Un module s'inscrit par une variable de fichier, dans son .cpp :

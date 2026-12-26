@@ -1,9 +1,10 @@
 // Écrire un fichier .atelier. Le même projet donne toujours les mêmes octets : les clés du format dans leur ordre,
 // les réglages par ordre alphabétique (connus ou non : une version plus neuve écrit donc pareil), rien de ce qui
 // est vide ou à sa valeur par défaut.
-import { BATTERIE, lesPlugins } from './projet';
+import { BATTERIE, lesPlugins, lesSamples } from './projet';
 import type {
   Bus,
+  Echantillon,
   Effet,
   Fil,
   Fut,
@@ -17,7 +18,7 @@ import type {
   Son,
   SonDuFut,
 } from './projet';
-import { FORMAT, VERSION_DES_KITS, VERSION_DES_PLUGINS, VERSION_SANS_KIT_DE_PLUS } from './lire';
+import { FORMAT, VERSION_DES_KITS, VERSION_DES_PLUGINS, VERSION_DES_SAMPLES, VERSION_SANS_KIT_DE_PLUS } from './lire';
 import { aUnKit, lesPistes } from './pistes';
 
 type Paires = readonly (readonly [cle: string, valeur: Json | undefined])[];
@@ -119,11 +120,23 @@ const sonDuFut = (s: SonDuFut): Json =>
     ['y', s.y],
   ]);
 
+export const ecrireEchantillon = (e: Echantillon): Json =>
+  objet(
+    [
+      ['nom', e.nom],
+      ['frequence', e.frequence],
+      ['canaux', e.canaux],
+      ['octets', e.octets],
+    ],
+    e.autres,
+  );
+
 const fut = (f: Fut): Json =>
   objet(
     [
       ['reglages', reglages(f.reglages)],
       ['frappes', liste(f.frappes, pas)],
+      ['echantillon', f.echantillon && ecrireEchantillon(f.echantillon)],
       ['son', f.son && sonDuFut(f.son)],
     ],
     f.autres,
@@ -153,10 +166,11 @@ function piste(p: Piste, adresse: number): Json {
   );
 }
 
-/** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans plugin ni kit de plus reste
+/** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans sample, plugin ni kit de plus reste
  * donc en version 2, à l'octet près ce qu'il était, et s'ouvre encore dans l'app d'avant ; les autres, elle les refuse au
  * lieu de les perdre. */
 function versionDe(p: Projet): number {
+  if (lesSamples(p).length > 0) return VERSION_DES_SAMPLES;
   if (lesPlugins(p).length > 0) return VERSION_DES_PLUGINS;
   return p.places.some((t) => t !== BATTERIE && aUnKit(p, t)) ? VERSION_DES_KITS : VERSION_SANS_KIT_DE_PLUS;
 }

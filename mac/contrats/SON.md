@@ -14,7 +14,8 @@ Un fichier par son : `mac/sons/<famille>/<nom>.json` pour les sons d'usine, le m
   "ds": "Chœur",                                // le son de la DS dont il vient, s'il en vient
   "pousse_de": "nappes/choeur",                 // le son dont il est la version poussée, si c'en est une
   "son": { "reglages": { … }, "fils": [ … ], "dessins": { … }, "macros": [ … ] },
-  "futs": [ { "reglages": { … } }, … ],         // un kit : ses fûts, à la place d'un instrument
+  "futs": [ { "reglages": { … } }, … ],         // un kit : ses fûts, à la place d'un instrument ; un fût peut y porter
+                                                // un « echantillon » (PROJET.md, « Un sample »)
   "effets": [ { "sorte": "exciteur", "reglages": { … } }, … ],
   "tranche": { "tranche.envoi_echo": 39.0625 }
 }

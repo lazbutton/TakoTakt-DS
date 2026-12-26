@@ -222,13 +222,13 @@ Quatre kits ou quatre instruments : sinon une `ErreurOperation`. Garder les mêm
 
 Du TypeScript sans écran ; tout s'importe de `modele/index`. Chaque fonction rend une opération, qui s'annule d'un coup, ou `null` quand il n'y a rien à faire.
 
-| Quoi | Où |
-|---|---|
+| Quoi                                                                                                                                                                                                                                                                                     | Où            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | Sa boucle : `longueurDuFut`, `longueursDesFuts`, `boutDuMotif` (le plus long). Aucun autre code ne lit `motif.longueur` pour un fût ; un écran passe par `Partition.rangDuFut`, `GrilleDePiste.longueurDe` et `seJoue`, et la change par `bouclerLeFut` (`modes/zones/grille/gestes.ts`) | `longueur.ts` |
-| Son niveau en dB : `niveauDuFut`, `reglerLeNiveau` | `niveau.ts` |
-| La carte : `sonsDuFut(f)`, `sonALaPlace(f, x, y, miens)` (le son qu'on y entend, ses voisins, l'énergie visée), `autourDe`, `melerLesFuts` | `carte.ts` |
-| Prendre : `prendreUnFut`, `prendreUnKit` ; d'où il vient : `sonDuFut`, `placeDuFut`, `futsDAilleurs`, `sonVoisin` ; `varierUnFut` (repartir toujours du son d'origine) | `prendre.ts` |
-| Choked by, Ducks bass, Glue : `etoufferPar`, `pousserLaBasse`, `coller`, et ce qu'ils valent (`etouffePar`, `pousseeDeLaBasse`, `colleDuKit`) | `effets.ts` |
+| Son niveau en dB : `niveauDuFut`, `reglerLeNiveau`                                                                                                                                                                                                                                       | `niveau.ts`   |
+| La carte : `sonsDuFut(f)`, `sonALaPlace(f, x, y, miens)` (le son qu'on y entend, ses voisins, l'énergie visée), `autourDe`, `melerLesFuts`                                                                                                                                               | `carte.ts`    |
+| Prendre : `prendreUnFut`, `prendreUnKit` ; d'où il vient : `sonDuFut`, `placeDuFut`, `futsDAilleurs`, `sonVoisin` ; `varierUnFut` (repartir toujours du son d'origine)                                                                                                                   | `prendre.ts`  |
+| Choked by, Ducks bass, Glue : `etoufferPar`, `pousserLaBasse`, `coller`, et ce qu'ils valent (`etouffePar`, `pousseeDeLaBasse`, `colleDuKit`)                                                                                                                                            | `effets.ts`   |
 
 - **Les 128 sons** sont dans `mac/sons/futs.json`, avec leur place. Entre deux sons, un son de la DS est joué par ses couches ; sur sa place, tel quel.
 - **D'où vient un son** (`Fut.son`) n'est au fichier que si on l'a pris à part ; sinon il se retrouve d'après ses réglages. Le moteur ne le reçoit pas.
