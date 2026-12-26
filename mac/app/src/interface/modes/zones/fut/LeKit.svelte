@@ -28,7 +28,7 @@
   const nom = $derived(T.plus(nomDuSon(p, tranche), futsDAilleurs(p, tranche).length));
   const mots = $derived(sonotheque.deLaPiste(p, tranche)?.son.description ?? T.partiDe);
   const [planche] = $derived(degres(modes.taille.panneauDuSon, modes.taille.grand));
-  const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes);
+  const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes && lieux.manettes.molettesAuFut !== true);
   const degre = $derived(
     planche === undefined
       ? undefined
@@ -50,6 +50,7 @@
 
 <Nom
   {nom}
+  {repere}
   dessous={mots}
   precedent={T.kitPrecedent}
   suivant={T.kitSuivant}
