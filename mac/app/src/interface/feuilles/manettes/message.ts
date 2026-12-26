@@ -29,6 +29,8 @@ function nomDe(appareil: NomAppareil, c: Commande, note: number): string {
       return T.centrale(c.n === 1);
     case 'pousser':
       return T.pousser(c.n === 1);
+    case 'bande':
+      return T.bande;
     case 'shift_pad':
       return T.shiftPad(c.n + 1);
     case 'note':

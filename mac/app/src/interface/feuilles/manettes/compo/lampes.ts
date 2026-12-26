@@ -2,15 +2,19 @@
 // Les couleurs sont celles des deux modes : un pad de
 // l'APC a la teinte de sa piste, parmi huit, et les pads du MiniLab montrent les scènes et Shift autrement.
 import { rvb } from '../../../../modele/manettes/palette';
-import { teinteApc, TEINTES } from '../../../../modele/manettes/compo/teintes';
+import { CITRON_APC, teinteApc, teinteDuFut, TEINTES } from '../../../../modele/manettes/compo/teintes';
 import { BLANC, CITRON, ROUGE, VERT } from '../../../../modele/manettes/teintes';
 import type { Lumiere } from '../../../../modele/manettes';
 import { lireApc, lireMinilab, type Lampe, type NomTeinte, type VoyantsApc, type VoyantsMinilab } from '../lampes';
 
-/** La teinte d'une piste que dit cette vélocité de pad ; toute autre (le blanc d'un pas tenu) : blanc. */
-const DE_LA_PISTE = new Map<number, NomTeinte>(
-  (Object.keys(TEINTES) as (keyof typeof TEINTES)[]).map((t) => [teinteApc(t), t]),
-);
+/** La teinte que dit cette vélocité de pad : celle d'une piste, d'un fût (le médium est le cyan) ou d'un roulement ; toute
+ * autre (le blanc d'un pas tenu) : blanc. */
+const DU_PAD = new Map<number, NomTeinte>([
+  [teinteDuFut(0), 'grave'],
+  [teinteDuFut(2), 'aigu'],
+  [CITRON_APC, 'citron'],
+  ...(Object.keys(TEINTES) as (keyof typeof TEINTES)[]).map((t) => [teinteApc(t), t] as const),
+]);
 
 const octetsDe = (lumieres: readonly Lumiere[]) => new Map(lumieres.map((l) => [l.cle, l.octets]));
 
@@ -21,7 +25,7 @@ export function lireApcDeCompo(lumieres: readonly Lumiere[], lumiere: number): V
   return {
     ...lus,
     pads: lus.pads.map((p, n): Lampe | null =>
-      p === null ? null : { force: p.force, teinte: DE_LA_PISTE.get(m.get(`pad ${n}`)?.[2] ?? 0) ?? 'blanc' },
+      p === null ? null : { force: p.force, teinte: DU_PAD.get(m.get(`pad ${n}`)?.[2] ?? 0) ?? 'blanc' },
     ),
   };
 }
