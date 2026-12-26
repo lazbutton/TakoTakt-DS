@@ -17,5 +17,5 @@ export const FUTS_MIXAGE = {
 
 export const AIDE = {
   'futs-tranche': 'Drum · click: select it, its knobs come to the right',
-  'futs-colle': 'Glue · drag: squeeze the eight drums together',
+  'futs-mixage-colle': 'Glue · drag: squeeze the eight drums together',
 } as const satisfies Record<string, string>;
