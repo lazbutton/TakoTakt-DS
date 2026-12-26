@@ -100,6 +100,7 @@ Sauf mention, un chemin part de `mac/app/src/interface/`. S300 pose les premiers
 - **L'état** (S300) : `etat/futs.svelte.ts`, `futs`. `futs.choisi` (0 à 7, gardé avec le projet), `futs.toucher(f, { entendre })`, `futs.vue` (`'lignes'`, `'kits'`, `'forme'`), `futs.voie` (`'force'`, `'coups'`, `'chance'`, `'avance'`, `'note'`), `futs.onglet` (`'fut'`, `'kit'`), `futs.epingles`, `futs.scenes` et `futs.panneau` (le Live montre les fûts à gauche, à droite). La frappe tenue reste `lieux.pasTenu`, les frappes choisies `ecriture.choisis`.
 - **Les huit d'un fût** (S302) : le module `fut_huit` (code 61) : `accord`, `couleur`, `saturation`, `bruit`, `claque`, `declin`, `largeur`, `espace`, que l'écran nomme Tune, Tone, Drive, Noise, Snap, Decay, Width, Space (`HUIT_D_UN_KIT`, dans cet ordre). **Des écarts autour du son, pas des valeurs** : au repos, rien ne change.
 - **Le séquenceur** (S301) : `fut_jeu.longueur` (0 : celle du motif), `motif.energie`, `motif.relance`, `scene.energie`, les gestes 12 `relance` et 13 `energie`, le message `fut_rouler`.
+- **Les messages** : `fut_rouler` (30100), `fut_onde_lire` (30300) et `fut_onde` (30310), `fut_echantillon` (30500) ; l'erreur 9, `echantillon`. Leurs champs, et ce que veut dire chacun : `contrats/messages.json`.
 - **Rumble** (S302) : le module `grondement` (code 13, portée `piste`). **Un sample** (S305) : le module `fut_echantillon` (code 62) et le message `fut_echantillon`.
 - **L'onde** (S303) : `etat/ondes.svelte.ts`, `ondes.de(fut, reglages, { force, couche, colonnes, ms })` : ses colonnes, sa durée, sa crête, son énergie ; `null` tant qu'elle n'est pas arrivée. Aucune fiche ne redessine une onde d'après des lois recopiées.
 - **Le modèle** (S301, S302, S304) : `src/modele/futs/`, du TypeScript pur, tout s'importe de `modele/index`.
@@ -352,7 +353,7 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-BATTERIE.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », « Tes décisions », ses planches, `modes/LISEZMOI.md`, le `LISEZMOI.md` de ses dossiers), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
 - [x] Le plan, les maquettes et les planches dans `atelier`
-- [ ] Le contrat entier
+- [x] Le contrat entier (543 réglages, 82 messages)
 - [ ] S300 · [ ] S301 · [ ] S302 · [ ] S303 · [ ] S304
 - [ ] S305 · [ ] S310 · [ ] S311 · [ ] S312 · [ ] S313
 - [ ] S320 · [ ] S321 · [ ] S322 · [ ] S323 · [ ] S324

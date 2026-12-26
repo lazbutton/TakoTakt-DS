@@ -1,0 +1,19 @@
+{
+  "fiche": "S302",
+  "quoi": "Rumble : la queue du Kick dans une grande salle, gardée dans le grave, qui s’efface sous chaque kick.",
+  "modules": [
+    {
+      "module": "grondement",
+      "nom": "Rumble",
+      "portee": "piste",
+      "code": 13,
+      "note": "À la piste d’un kit ; sur un instrument, il attend.",
+      "reglages": [
+        {"n": 0, "id": "quantite", "nom": "Rumble", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "Kits only: the tail of the Kick in a large room, kept low, that steps back under every kick."},
+        {"n": 1, "id": "coupure", "nom": "Cutoff", "genre": "continu", "unite": "Hz", "min": 40, "max": 240, "defaut": 95, "courbe": "exp", "ecriture": "frequence", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "duree", "nom": "Length", "genre": "continu", "unite": "ms", "min": 100, "max": 4000, "defaut": 900, "courbe": "exp", "ecriture": "duree", "se_verrouille": true},
+        {"n": 3, "id": "creux", "nom": "Duck", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_verrouille": true, "note": "How far it steps back under a kick."}
+      ]
+    }
+  ]
+}

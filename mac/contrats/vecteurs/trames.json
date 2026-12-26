@@ -83,6 +83,11 @@
     {"nom": "la fenêtre d’un plugin, demandée", "message": {"type": "plugin_ouvrir", "tranche": 5, "emplacement": 2, "piste": "Écho"}, "hexa": "0b000000b85605020500c38963686f"},
     {"nom": "la fenêtre d’un plugin, à fermer", "message": {"type": "plugin_fermer", "tranche": 5, "emplacement": 2}, "hexa": "04000000b9560502"},
     {"nom": "une fenêtre qui ne s’ouvre pas", "message": {"type": "plugin_fenetre", "tranche": 5, "emplacement": 2, "etat": 0, "pourquoi": "This plugin has no window of its own"}, "hexa": "2b000000c25605020024005468697320706c7567696e20686173206e6f2077696e646f77206f6620697473206f776e"},
-    {"nom": "l’état d’un plugin a changé", "message": {"type": "plugin_change", "tranche": 5, "emplacement": 2}, "hexa": "04000000c3560502"}
+    {"nom": "l’état d’un plugin a changé", "message": {"type": "plugin_change", "tranche": 5, "emplacement": 2}, "hexa": "04000000c3560502"},
+    {"nom": "un fût qui roule", "message": {"type": "fut_rouler", "tranche": 4, "fut": 1, "pas": 3, "velocite": 100}, "hexa": "06000000947504010364"},
+    {"nom": "l’onde d’un fût, demandée", "message": {"type": "fut_onde_lire", "jeton": 70000, "cle": 12, "fut": 0, "couche": 0, "velocite": 100, "colonnes": 256, "duree": 0, "tranche": 255, "reglages": [{"rang": 0, "id": 14594, "valeur": 55}]}, "hexa": "200000005c76701101000c00000064000100000000ff0100000002390000000000804b40"},
+    {"nom": "l’onde d’un fût", "message": {"type": "fut_onde", "jeton": 70000, "cle": 12, "couverte": 512, "duree": 330.5, "crete": 0.75, "energie": 0.03125, "hauteur": 55, "colonnes": "818000007f7f"}, "hexa": "260000006676701101000c00000000440040a5430000403f0000003d00005c4206000000818000007f7f"},
+    {"nom": "le sample d’un fût", "message": {"type": "fut_echantillon", "tranche": 4, "fut": 6, "nom": "hé_07", "frequence": 44100, "canaux": 1, "octets": "0000ff7f0080"}, "hexa": "1b00000024770406060068c3a95f303744ac000001060000000000ff7f0080"},
+    {"nom": "un fût qui n’a plus de sample", "message": {"type": "fut_echantillon", "tranche": 4, "fut": 6, "nom": "", "frequence": 48000, "canaux": 1, "octets": ""}, "hexa": "0f00000024770406000080bb00000100000000"}
   ]
 }

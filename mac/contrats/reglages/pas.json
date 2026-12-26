@@ -1,5 +1,5 @@
 {
-  "fiche": "S04, S07, S21, S116",
+  "fiche": "S04, S07, S21, S116, S301",
   "quoi": "La piste, son motif, ses pas ; les frappes d’un kit (un pas d’un fût).",
   "modules": [
     {
@@ -27,7 +27,9 @@
         {"n": 6, "id": "swing", "nom": "Swing", "genre": "continu", "unite": "%", "min": 50, "max": 75, "defaut": 50},
         {"n": 7, "id": "transposition", "nom": "Transp.", "genre": "entier", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Transpose"},
         {"n": 8, "id": "egrenage", "nom": "Strum", "genre": "continu", "unite": "ms", "min": 0, "max": 200, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "ds": "piste_t.mode (Accords)"},
-        {"n": 9, "id": "octave", "nom": "Octave", "genre": "entier", "min": -3, "max": 3, "defaut": 0, "signe": true, "centre": 0, "ds": "piste_t.octave"}
+        {"n": 9, "id": "octave", "nom": "Octave", "genre": "entier", "min": -3, "max": 3, "defaut": 0, "signe": true, "centre": 0, "ds": "piste_t.octave"},
+        {"n": 10, "id": "energie", "nom": "Energy", "genre": "continu", "min": -50, "max": 50, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_lisse": false, "note": "Kits only. At 0 the kit plays what is written; below, its lightest hits fall silent; above, ghost hits and rolls come in. The pattern itself never changes."},
+        {"n": 11, "id": "relance", "nom": "Fill", "genre": "choix", "choix": ["Off", "4 bars", "8 bars", "16 bars"], "defaut": 0, "note": "Kits only. The end of every fourth, eighth or sixteenth bar, counted from the start of the scene, leads into the next one. The pattern itself never changes."}
       ]
     },
     {
@@ -57,9 +59,9 @@
         {"n": 0, "id": "actif", "nom": "On", "genre": "bascule", "defaut": 0, "ds": "pas_t.on"},
         {"n": 1, "id": "velocite", "nom": "Velocity", "genre": "entier", "min": 1, "max": 127, "defaut": 100, "ds": "pas_t.vel"},
         {"n": 2, "id": "chance", "nom": "Chance", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "ds": "pas_t.prob"},
-        {"n": 3, "id": "roulement", "nom": "Repeat", "genre": "entier", "min": 1, "max": 4, "defaut": 1, "ecriture": "fois", "nom_long": "Repeat"},
+        {"n": 3, "id": "roulement", "nom": "Rolls", "genre": "entier", "min": 1, "max": 4, "defaut": 1, "ecriture": "fois", "nom_long": "Rolls"},
         {"n": 4, "id": "elan", "nom": "Ramp", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0},
-        {"n": 5, "id": "decalage", "nom": "Offset", "genre": "continu", "unite": "ms", "min": -50, "max": 50, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Timing offset"}
+        {"n": 5, "id": "decalage", "nom": "Timing", "genre": "continu", "unite": "ms", "min": -50, "max": 50, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Timing offset"}
       ]
     },
     {
@@ -70,7 +72,8 @@
       "note": "Ce que le morceau fait d'un fût, à part son son : en changer de son n'y touche pas.",
       "reglages": [
         {"n": 0, "id": "muet", "nom": "Mute", "genre": "bascule", "defaut": 0, "ds": "batterie_t.muets"},
-        {"n": 1, "id": "solo", "nom": "Solo", "genre": "bascule", "defaut": 0, "nom_long": "Solo"}
+        {"n": 1, "id": "solo", "nom": "Solo", "genre": "bascule", "defaut": 0, "nom_long": "Solo"},
+        {"n": 2, "id": "longueur", "nom": "Loops", "genre": "entier", "unite": "pas", "min": 0, "max": 64, "defaut": 0, "texte_min": "Track", "nom_long": "Loop length", "note": "The steps this drum plays before it starts again. Track: as long as the pattern."}
       ]
     }
   ]

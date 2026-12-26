@@ -1,0 +1,9 @@
+{
+  "reglages": {
+    "fut_echantillon.actif": {"code": 15872, "genre": "bascule", "unite": "", "choix": 0},
+    "fut_echantillon.debut": {"code": 15873, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_echantillon.fin": {"code": 15874, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_echantillon.sens": {"code": 15875, "genre": "choix", "unite": "", "choix": 2},
+    "fut_echantillon.niveau": {"code": 15876, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

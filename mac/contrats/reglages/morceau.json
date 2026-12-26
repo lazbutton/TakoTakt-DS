@@ -56,7 +56,8 @@
         {"n": 13, "id": "fut8", "nom": "Ride", "genre": "bascule", "defaut": 1},
         {"n": 14, "id": "piste6", "nom": "Track 6", "genre": "bascule", "defaut": 1},
         {"n": 15, "id": "piste7", "nom": "Track 7", "genre": "bascule", "defaut": 1},
-        {"n": 16, "id": "piste8", "nom": "Track 8", "genre": "bascule", "defaut": 1}
+        {"n": 16, "id": "piste8", "nom": "Track 8", "genre": "bascule", "defaut": 1},
+        {"n": 17, "id": "energie", "nom": "Energy", "genre": "continu", "min": -50, "max": 50, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_lisse": false, "note": "What this scene adds to the energy of Drums (slot 4). 0: as written."}
       ]
     }
   ]

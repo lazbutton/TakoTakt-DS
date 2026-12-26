@@ -1,0 +1,19 @@
+{
+  "fiche": "S305",
+  "quoi": "Le sample d’un fût. Ses octets arrivent par le message fut_echantillon.",
+  "modules": [
+    {
+      "module": "fut_echantillon",
+      "nom": "Sample",
+      "portee": "fut",
+      "code": 62,
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "On", "genre": "bascule", "defaut": 0, "note": "The drum plays its sample in place of its body. The snap, the noise, the color and the eight knobs still apply."},
+        {"n": 1, "id": "debut", "nom": "Start", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "fin", "nom": "End", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "sens", "nom": "Direction", "genre": "choix", "choix": ["Forward", "Reverse"], "defaut": 0},
+        {"n": 4, "id": "niveau", "nom": "Level", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

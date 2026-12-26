@@ -12,6 +12,8 @@
     "motif.transposition": {"code": 2311, "genre": "entier", "unite": "dt", "choix": 0},
     "motif.egrenage": {"code": 2312, "genre": "continu", "unite": "ms", "choix": 0},
     "motif.octave": {"code": 2313, "genre": "entier", "unite": "", "choix": 0},
+    "motif.energie": {"code": 2314, "genre": "continu", "unite": "", "choix": 0},
+    "motif.relance": {"code": 2315, "genre": "choix", "unite": "", "choix": 4},
     "pas.actif": {"code": 2560, "genre": "bascule", "unite": "", "choix": 0},
     "pas.note": {"code": 2561, "genre": "entier", "unite": "", "choix": 0},
     "pas.velocite": {"code": 2562, "genre": "entier", "unite": "", "choix": 0},
@@ -29,6 +31,7 @@
     "frappe.elan": {"code": 2820, "genre": "continu", "unite": "%", "choix": 0},
     "frappe.decalage": {"code": 2821, "genre": "continu", "unite": "ms", "choix": 0},
     "fut_jeu.muet": {"code": 3072, "genre": "bascule", "unite": "", "choix": 0},
-    "fut_jeu.solo": {"code": 3073, "genre": "bascule", "unite": "", "choix": 0}
+    "fut_jeu.solo": {"code": 3073, "genre": "bascule", "unite": "", "choix": 0},
+    "fut_jeu.longueur": {"code": 3074, "genre": "entier", "unite": "pas", "choix": 0}
   }
 }

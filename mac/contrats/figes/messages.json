@@ -77,6 +77,10 @@
     "22200": "plugin_ouvrir(u8,u8,chaine)",
     "22201": "plugin_fermer(u8,u8)",
     "22210": "plugin_fenetre(u8,u8,u8,chaine)",
-    "22211": "plugin_change(u8,u8)"
+    "22211": "plugin_change(u8,u8)",
+    "30100": "fut_rouler(u8,u8,u8,u8)",
+    "30300": "fut_onde_lire(u32,u16,u8,u8,u8,u16,f32,u8,Valeur[])",
+    "30310": "fut_onde(u32,u16,f32,f32,f32,f32,f32,octets)",
+    "30500": "fut_echantillon(u8,u8,chaine,u32,u8,octets)"
   }
 }

@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "fut_huit.accord": {"code": 15616, "genre": "continu", "unite": "dt", "choix": 0},
+    "fut_huit.couleur": {"code": 15617, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_huit.saturation": {"code": 15618, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_huit.bruit": {"code": 15619, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_huit.claque": {"code": 15620, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_huit.declin": {"code": 15621, "genre": "continu", "unite": "", "choix": 0},
+    "fut_huit.largeur": {"code": 15622, "genre": "continu", "unite": "%", "choix": 0},
+    "fut_huit.espace": {"code": 15623, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}
