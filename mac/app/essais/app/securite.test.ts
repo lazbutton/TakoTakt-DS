@@ -312,6 +312,8 @@ describe('un nom qui porte du HTML', () => {
     await partout(g, net);
     // Les deux feuilles des sons, celle d'Exporter, et le départ, dont les récents ont maintenant ce projet.
     await g.lieu('composer');
+    // Le tour finit sur la batterie : la feuille des sons s'ouvre d'un instrument.
+    await g.cliquer('section[data-zone="pistes"] [data-tranche="0"] .choisir');
     for (const [nom, ouvrir] of [
       ['la grande feuille', () => g.changerDeSon()],
       ['la petite', () => g.cliquer('section[data-zone="grille"] button.son')],

@@ -27,7 +27,10 @@
   /** Écrit : une note ou un fader qui bouge ne la redemande pas. */
   const duSon = $derived(JSON.stringify(formeDuSon(reglages)));
   const siens = $derived(JSON.parse(duSon) as Reglages);
-  const onde = $derived(faite ?? ondes.de(fut, siens, { colonnes: colonnesDe(largeur), place, tranche }));
+  // Deux kits se partagent l'écran : la place dit aussi la piste, sinon l'onde de l'autre s'y montrerait en attendant.
+  const onde = $derived(
+    faite ?? ondes.de(fut, siens, { colonnes: colonnesDe(largeur), place: `${place} ${tranche}`, tranche }),
+  );
   const donnees = $derived({ onde, eteinte });
 
   function dessin(p: Pinceau, d: { onde: OndeDessinee | null; eteinte: boolean }): void {

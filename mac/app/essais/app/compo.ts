@@ -5,6 +5,9 @@
 import { CLE_EXPERT, type Mode } from '../../src/interface/etat/modes.svelte';
 import { taille as miseEnPage, type Place, type Taille } from '../../src/interface/modes/taille';
 import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
+import { FUTS_LIVE } from '../../src/interface/textes/futs-live';
+import { FUTS_MIXAGE } from '../../src/interface/textes/futs-mixage';
+import { FUTS_PANNEAU } from '../../src/interface/textes/futs-panneau';
 import { MODES_TEXTES } from '../../src/interface/textes/modes';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import type { Projet } from '../../src/modele';
@@ -219,8 +222,59 @@ export const A_PORTEE = HORS_D_ATTEINTE.replace(
   `.filter((e) => !(${DEFILE})(e) && e.checkVisibility`,
 );
 
+/** Le tiroir du son d'un kit : sans Expert, la commande du menu mène à Shape ; « Effects », de l'onglet « Kit », l'ouvre. */
+export async function tiroirDuKit(c: Compo): Promise<void> {
+  const onglet = `document.querySelectorAll('section[data-zone="fut"] .tete [role=radio]')[1]`;
+  await c.attendre('le panneau du kit', `${onglet} !== undefined`);
+  await c.app.page(`${onglet}.click()`);
+  await c.cliquer(`section[data-zone="fut"] [title=${s(FUTS_PANNEAU.effetsDit)}]`);
+  await c.attendre('le tiroir du son', `document.querySelector('section[data-tiroir="son"]') !== null`);
+}
+
+/** Partout où mène la batterie choisie (mac/PLAN-BATTERIE.md) : l'onglet « Kit », les kits en huit par huit, Shape, le
+ * mixage des fûts, et leur Live des deux côtés. Tout est rendu comme c'était : le fût au panneau, les lignes, Compo. */
+async function partoutDansLeKit(c: Compo, faire: (ou: string) => Promise<void>): Promise<void> {
+  /** Un choix d'un groupe, par son rang, une fois qu'il est là. */
+  const prendre = async (groupe: string, rang: number): Promise<void> => {
+    const la = `document.querySelectorAll(${s(`${groupe} [role=radio]`)})[${rang}]`;
+    await c.attendre(groupe, `${la} !== undefined`);
+    await c.app.page(`${la}.click()`);
+    await c.attendre(`${groupe}, ${rang}`, `${la}.ariaChecked === 'true'`);
+  };
+  const vue = (nom: string): Promise<unknown> =>
+    c.attendre(`la pièce « ${nom} »`, `document.querySelector('[data-piece="${nom}"]') !== null`);
+  await prendre('section[data-zone="fut"] .tete', 1);
+  await faire('futs-kit');
+  await prendre('section[data-zone="fut"] .tete', 0);
+  await c.cliquer('[data-piece="tete"] [data-aide="futs-nom-du-kit"]');
+  await vue('kits');
+  await faire('futs-kits');
+  await c.cliquer('[data-piece="tete"] [data-aide="futs-nom-du-kit"]');
+  await vue('loupe');
+  await c.cliquer('[data-aide="futs-loupe-forme"]');
+  await vue('forme');
+  await faire('futs-shape');
+  await c.cliquer('[data-aide="futs-forme-retour"]');
+  await vue('loupe');
+  const mixage = `[role=radiogroup][aria-label=${s(FUTS_MIXAGE.quoi)}]`;
+  await c.tiroir('mixage');
+  await prendre(mixage, 1);
+  await faire('futs-mixage');
+  await prendre(mixage, 0);
+  await c.tiroir(null);
+  await c.mode('live');
+  await c.cliquer('section[data-zone="scenes"] [data-aide="futs-live-ouvrir"]');
+  await prendre(`[data-lequel] [role=radiogroup][aria-label=${s(FUTS_LIVE.lequel)}]`, 1);
+  await c.attendre('les scènes par fût', `document.querySelector('section[data-zone="scenes-futs"]') !== null`);
+  await faire('futs-live');
+  await prendre(`[data-lequel] [role=radiogroup][aria-label=${s(FUTS_LIVE.lequel)}]`, 0);
+  await c.cliquer('section[data-zone="scenes-futs"] [data-aide="futs-live-pistes"]');
+  await c.attendre('les pistes', `document.querySelector('section[data-zone="scenes"]') !== null`);
+  await c.mode('compo');
+}
+
 /** Partout où cette fenêtre mène : chaque sorte de piste dans la grille, le rouleau, chaque tiroir et chaque page du son,
- * Live ; le son en grand hors Expert aussi (sa page unique, un kit), puis Expert allumé, rendu comme il était. Le projet a une Basse et une Batterie, sous ces tranches-là ; « faire » reçoit le nom de l'endroit. */
+ * Live, et tout ce qui est aux fûts de la batterie ; le son en grand hors Expert aussi (sa page unique, un kit), puis Expert allumé, rendu comme il était. Le projet a une Basse et une Batterie, sous ces tranches-là ; « faire » reçoit le nom de l'endroit. */
 export async function partoutEnCompo(c: Compo, faire: (ou: string) => Promise<void>): Promise<void> {
   const choisir = async (tranche: number): Promise<void> => {
     const bouton = `section [data-tranche="${tranche}"] .choisir`;
@@ -242,11 +296,16 @@ export async function partoutEnCompo(c: Compo, faire: (ou: string) => Promise<vo
     await choisir(t);
     await faire(`compo-piste-${t}`);
   }
-  // Un projet sans aucune piste n'a pas de grille, ni donc de « Voir ».
-  if (tranches.length > 0) {
+  // Un projet sans aucune piste n'a pas de grille, ni donc de « Voir » ; un kit a la sienne, au pied de ses lignes.
+  if (tranches.includes(BASSE)) {
+    await choisir(BASSE);
     await voir(2);
     await faire('compo-quatre-mesures');
     await voir(0);
+  }
+  if (tranches.includes(BATTERIE)) {
+    await choisir(BATTERIE);
+    await partoutDansLeKit(c, faire);
   }
   // Hors Expert : une page, ses effets dedans.
   await c.expert(false);
@@ -265,6 +324,10 @@ export async function partoutEnCompo(c: Compo, faire: (ou: string) => Promise<vo
     await faire('compo-kit-forme');
     await c.touche('Escape');
     await c.attendre('les lignes', `document.querySelector('[data-piece="forme"]') === null`);
+    await tiroirDuKit(c);
+    await c.attendre('la rangée des effets', `document.querySelector('[data-rangee-effets]') !== null`);
+    await faire(`compo-son-simple-${BATTERIE}`);
+    await c.tiroir(null);
   }
   await c.expert(true);
   if (tranches.includes(BASSE)) {
