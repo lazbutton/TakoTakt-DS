@@ -202,13 +202,9 @@ export class Panneau {
 
   /** ‹ et › : le son d'à côté, ses molettes au repos. */
   voisin(sens: 1 | -1): void {
-    this.poser(
-      sonVoisin(atelier.projet, this.tranche, futs.choisi, sens, this.miens),
-      nouveauGeste(),
-      null,
-      true,
-      false,
-    );
+    const son = sonVoisin(atelier.projet, this.tranche, futs.choisi, sens, this.miens);
+    this.attendus = [];
+    this.prendre(son, son.reglages, nouveauGeste(), false);
   }
 
   varier(): void {
