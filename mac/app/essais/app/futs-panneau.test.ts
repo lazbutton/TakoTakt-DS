@@ -82,7 +82,7 @@ it('le panneau d’un kit, devant le vrai moteur', async () => {
 
   // La basse baisse sous le kick, d'un vrai effet.
   await f.touche('End', {}, `${ZONE} [data-rangee=${s(T.pousse)}] [role=slider]`);
-  expect(pousseeDeLaBasse(await tout(f))).toBe(100);
+  expect(pousseeDeLaBasse(await tout(f), BATTERIE)).toBe(100);
   await f.annuler();
 
   // Le kit : une épingle, la colle, le kit d'à côté.

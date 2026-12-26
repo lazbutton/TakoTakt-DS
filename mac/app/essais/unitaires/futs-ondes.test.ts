@@ -1,12 +1,13 @@
 // Les ondes des fûts (S303) : ce qui est demandé deux fois n'est calculé qu'une, un glissé ne laisse rien derrière lui,
 // un moteur neuf refait ce qui manque. Devant le faux pont : l'onde vraie s'essaie dans le moteur, et ce qui se redessine
 // quand elle arrive, dans l'app.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fausseOnde } from '../../src/interface/etat/fausse-onde';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { Ondes } from '../../src/interface/etat/ondes.svelte';
+import { preparerLesOndes } from '../../src/interface/modes/zones/futs/kits/preparer';
 import { FausseHorloge } from './horloge';
 
 const KICK = { 'fut.modele': 4, 'fut_corps.declin': 300, 'fut_corps.accord': 50 };
@@ -82,5 +83,39 @@ describe('ondes', () => {
     const m = { type: 'fut_onde_lire', jeton: 1, cle: 2, fut: 0, velocite: 127, colonnes: 64, duree: 0 } as const;
     const o = fausseOnde({ ...m, couche: 0, tranche: 255, reglages: [{ rang: 0, id: 0, valeur: 0 }] });
     expect(Math.max(...new Int8Array(o.colonnes.buffer).map((y) => Math.abs(y)))).toBe(127);
+  });
+});
+
+describe('les ondes des kits, d’avance', () => {
+  afterEach(() => void vi.useRealTimers());
+
+  it('partent une à une, jamais devant une onde qu’on attend', async () => {
+    const { ondes, demandes, finir } = await monter();
+    vi.useFakeTimers();
+    const ligne = Array.from({ length: 8 }, (_, f) => ({
+      nom: '',
+      sorte: 'kit' as const,
+      de: '',
+      reglages: { ...KICK, 'fut_corps.declin': 100 + f },
+    }));
+    const arreter = preparerLesOndes(ondes, [ligne], 40, () => true);
+    vi.advanceTimersByTime(650);
+    expect(demandes()).toHaveLength(0);
+    // La loupe en demande une : rien d'autre ne part tant qu'elle n'est pas là.
+    ondes.de(0, KICK, { place: 'loupe 0' });
+    vi.advanceTimersByTime(500);
+    expect(ondes.occupees).toBe(true);
+    await finir();
+    expect(demandes()).toHaveLength(1);
+    for (let k = 1; k <= 8; k++) {
+      vi.advanceTimersByTime(200);
+      await finir();
+      expect(demandes()).toHaveLength(1 + k);
+    }
+    expect(ondes.de(7, ligne[7]?.reglages ?? {}, { colonnes: 40, place: 'kits 0 7' })?.juste).toBe(true);
+    vi.advanceTimersByTime(500);
+    await finir();
+    expect(demandes()).toHaveLength(9);
+    arreter();
   });
 });

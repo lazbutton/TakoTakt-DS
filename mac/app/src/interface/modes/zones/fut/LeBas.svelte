@@ -37,7 +37,7 @@
     if (o !== null) atelier.faire(o, nouveauGeste());
   }
 
-  const poussee = $derived(pousseeDeLaBasse(p));
+  const poussee = $derived(pousseeDeLaBasse(p, tranche));
   const baisse = $derived(-baisseDe(poussee));
   function pousser(q: number, geste: number): void {
     const o = pousserLaBasse(atelier.projet, tranche, q);
