@@ -57,6 +57,7 @@
   role="slider"
   tabindex="0"
   aria-label={T.carte}
+  aria-busy={panneau.attend}
   aria-valuemin="0"
   aria-valuemax="100"
   aria-valuenow={Math.round(100 * panneau.place.x)}
