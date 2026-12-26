@@ -43,8 +43,9 @@ export interface Place {
   readonly largeur: number;
   readonly hauteur: number;
 }
-/** Les zones des deux modes. Les scènes ont la place de la grille, le live celle du son. */
-export const ZONES = ['grille', 'son', 'pistes', 'scenes', 'live'] as const;
+/** Les zones des deux modes. Les scènes ont la place de la grille, le live celle du son ; celles d'un kit (S300) prennent
+ * la place de celles d'une piste : futs celle de grille, fut celle de son, et de même en Live. */
+export const ZONES = ['grille', 'son', 'pistes', 'scenes', 'live', 'futs', 'fut', 'scenes-futs', 'live-futs'] as const;
 export type NomDeZone = (typeof ZONES)[number];
 /** Les tiroirs qui ont leur place. Un autre prend le rang du haut. */
 export const TIROIRS = ['mixage', 'son', 'accords'] as const;
@@ -55,6 +56,40 @@ export interface Choix {
   readonly voir?: Mesures | null | undefined;
   /** La bande repliée en places, même là où les tranches tiendraient. */
   readonly replie?: boolean | undefined;
+  /** « Shape » d'un kit est ouvert : ses huit lignes se tassent (futs.vue vaut 'forme'). */
+  readonly forme?: boolean | undefined;
+}
+
+/** Les pièces du centre d'un kit : zones/futs/<pièce>/Piece.svelte. */
+export const PIECES_DES_FUTS = ['tete', 'lignes', 'loupe', 'pied', 'kits', 'forme'] as const;
+export type PieceDesFuts = (typeof PIECES_DES_FUTS)[number];
+
+/** Le centre d'un kit : ce qu'écrit donnees.json de mac/maquettes/batterie/ sous « tailles ». Tout se compte en pixels
+ * depuis l'intérieur des marges de la zone. */
+export interface TailleDesFuts {
+  /** Les marges de la zone : les côtés ; le haut et le bas. */
+  readonly marges: readonly [number, number];
+  /** Ce qui reste entre elles. */
+  readonly dedans: readonly [number, number];
+  /** Les mesures montrées, et celles qui tiennent d'elles-mêmes. */
+  readonly mesures: Mesures;
+  readonly tiennent: Mesures;
+  /** Un pas : sa largeur, sa hauteur. */
+  readonly pad: readonly [number, number];
+  /** Les huit lignes et leurs pas, sans les pads des fûts ni les niveaux. */
+  readonly pas: Place;
+  /** Entre deux lignes. */
+  readonly ecartDesLignes: number;
+  /** Les pads des fûts, à gauche. */
+  readonly padsDesFuts: number;
+  /** Les niveaux, à droite ; aussi la colonne des boutons de la loupe. */
+  readonly niveaux: { readonly x: number; readonly largeur: number };
+  /** Les numéros des pas, sous les lignes : 14 de haut. */
+  readonly numerosY: number;
+  /** Les lignes sont tassées, la forme a leur place. */
+  readonly forme: boolean;
+  /** La place de chaque pièce. */
+  readonly pieces: Readonly<Record<PieceDesFuts, Place>>;
 }
 
 /** Ce qu'écrit donnees.json sous « tailles », et la place de chaque zone. */
@@ -101,6 +136,8 @@ export interface Taille {
   /** La hauteur de la grille et du son, au-dessus de la bande. */
   readonly rangDuHaut: number;
   readonly zones: Readonly<Record<NomDeZone, Place>>;
+  /** Le centre d'un kit : un seul calcul pour toutes ses pièces. */
+  readonly futs: TailleDesFuts;
   readonly tiroirs: Readonly<Record<NomDeTiroir, Place>>;
 }
 
@@ -110,6 +147,61 @@ const div = (a: number, b: number): number => Math.floor(a / b);
 /** Où commence le pas i, compté du premier pas montré (xp() des maquettes). */
 export function debutDuPas(i: number, pad: number): number {
   return i * (pad + PE) + div(i, 4) * PT + div(i, 16) * (PM - PT);
+}
+
+/** Un pas d'un kit garde cette largeur pour qu'une mesure de plus se montre d'elle-même ; demandée, elle se montre
+ * jusqu'à la seconde. */
+export const PAD_ETROIT_D_UN_KIT = 32;
+const PAD_DEMANDE_D_UN_KIT = 18;
+/** Entre deux pièces : les lignes et leurs numéros, les numéros et la loupe, la loupe et le pied. */
+const [SOUS_LES_LIGNES, NUMEROS, SOUS_LES_NUMEROS, SOUS_LA_LOUPE] = [6, 14, 6, 12];
+
+/** Le centre d'un kit : la seconde moitié de disposer(), outils/maquettes_batterie/ecrans.js. « mesureHaute » : la hauteur
+ * d'une mesure du pied. */
+function tailleDesFuts(centre: Place, grand: boolean, mesureHaute: number, choix: Choix): TailleDesFuts {
+  const [mx, my] = grand ? [20, 18] : [16, 14];
+  const [large, haut] = [centre.largeur - 2 * mx, centre.hauteur - 2 * my];
+  const padsDesFuts = grand ? 190 : 156;
+  const x = padsDesFuts + 10;
+  const auxPas = large - x - 12 - (grand ? 84 : 62);
+  const pad = (n: number): number => Math.trunc(((auxPas - (n - 1) * (PM + PE)) / n - 15 * PE - 3 * PT) / 16);
+  const tiennent = MESURES_VUES.findLast((n) => n === 1 || pad(n) >= PAD_ETROIT_D_UN_KIT) ?? 1;
+  const voulues = choix.voir ?? tiennent;
+  const mesures = pad(voulues) < PAD_DEMANDE_D_UN_KIT ? tiennent : voulues;
+  const pw = Math.min(pad(mesures), PAD_LARGE);
+  const largeur = debutDuPas(16 * mesures - 1, pw) + pw;
+  const tete = 36;
+  const y = tete + (grand ? 16 : 12);
+  const reste = haut - y - SOUS_LES_LIGNES - NUMEROS - SOUS_LES_NUMEROS - SOUS_LA_LOUPE - mesureHaute;
+  const forme = choix.forme === true;
+  const ph = forme ? (grand ? 17 : 13) : div(reste * 0.735 - 7 * PE, 8);
+  const ecart = forme ? 3 : PE;
+  const hauteur = 8 * ph + 7 * ecart;
+  const numerosY = y + hauteur + SOUS_LES_LIGNES;
+  const loupe = { x: 0, y: numerosY + NUMEROS + SOUS_LES_NUMEROS, largeur: large, hauteur: reste - hauteur };
+  const piedY = loupe.y + loupe.hauteur + SOUS_LA_LOUPE;
+  const xNiveaux = x + largeur + 12;
+  return {
+    marges: [mx, my],
+    dedans: [large, haut],
+    mesures,
+    tiennent,
+    pad: [pw, ph],
+    pas: { x, y, largeur, hauteur },
+    ecartDesLignes: ecart,
+    padsDesFuts,
+    niveaux: { x: xNiveaux, largeur: large - xNiveaux },
+    numerosY,
+    forme,
+    pieces: {
+      tete: { x: 0, y: 0, largeur: large, hauteur: tete },
+      lignes: { x: 0, y, largeur: large, hauteur: numerosY + NUMEROS - y },
+      loupe,
+      pied: { x: 0, y: piedY, largeur: large, hauteur: mesureHaute },
+      kits: { x: 0, y, largeur: large, hauteur: piedY - SOUS_LA_LOUPE - y },
+      forme: loupe,
+    },
+  };
 }
 
 /** La mise en page d'une fenêtre de cette taille. */
@@ -182,7 +274,18 @@ export function taille(w: number, h: number, choix: Choix = {}): Taille {
     mesure,
     voieDeLaForce,
     rangDuHaut,
-    zones: { grille: centre, son: droite, pistes: bas, scenes: centre, live: droite },
+    zones: {
+      grille: centre,
+      son: droite,
+      pistes: bas,
+      scenes: centre,
+      live: droite,
+      futs: centre,
+      fut: droite,
+      'scenes-futs': centre,
+      'live-futs': droite,
+    },
+    futs: tailleDesFuts(centre, grand, mesure[1], choix),
     tiroirs: {
       // Le mixage se déplie de la bande, vers le haut ; le son en grand et les accords laissent la bande visible.
       mixage: { x: marge, y: ht - marge - mixage, largeur: l - 2 * marge, hauteur: mixage },

@@ -20,6 +20,10 @@ const FIXES = [
   'cyan',
   'citron',
   'rouge',
+  // Les registres d'un kit (modes/teintes.css) : un dessin qui montre plusieurs fûts à la fois.
+  'grave',
+  'medium',
+  'aigu',
 ] as const;
 export type NomTeinte = (typeof FIXES)[number];
 
