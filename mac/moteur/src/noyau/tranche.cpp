@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "batterie/echantillon.h"
+#include "voix/oscillateurs/sample.h"
 #include "live/live.h"
 #include "noyau/outils.h"
 
@@ -111,6 +112,7 @@ Tranche::~Tranche() {
     for (const Dessin* d : dessins_) delete d;
     for (const batterie::EchantillonTenu* e : echantillons_) delete e;
     for (int k = 0; k < nb_partis_; k++) delete partis_[k];
+    delete son_;
     for (int e = 0; e < EMPLACEMENTS; e++) {
         chaine_.emplacement(e).poser(nullptr, 0);
         // L'effet en place ne s'éteint que dans traiter() : ici on le reprend tel quel.
@@ -206,6 +208,7 @@ void Tranche::rendre_la_fin(const Contexte& ctx, const Ecoutes* ecoutes) noexcep
         lot.flexion = flexion_;
         lot.tranche = rang_;
         lot.dessins = dessins_;
+        lot.son = son_ != nullptr ? son_->son.get() : nullptr;
         faire_les_sources(lot);
         double son[Fin::CANAUX][LOT_MAX] = {};
         joue_->rendre(lot, {son[0], son[1], {son[2], son[3]}, {son[4], son[5]}});
@@ -412,6 +415,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
         lot.flexion = flexion_;
         lot.tranche = rang_;
         lot.dessins = dessins_;
+        lot.son = son_ != nullptr ? son_->son.get() : nullptr;
 
         faire_les_sources(lot);
 

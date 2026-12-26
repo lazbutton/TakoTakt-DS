@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "ds/reechantillonneur.h"
+#include "ds/sons_coeur.h"
 #include "noyau/bloc.h"
 #include "noyau/outils.h"
 #include "registre_gen.h"
@@ -112,6 +113,10 @@ Son par_la_console(const patch_t& son, const Jeu& jeu, const Options& o, double&
     synthe_init();
     synthe_processeur(o.oscillateurs_fins ? PROC_MAX : PROC_NORMAL);
     synthe_patch(0, &son);
+    if (o.sample) {
+        synthe_sample(0, &o.sample->coeur().sample);
+        synthe_envers(0, o.envers);
+    }
     // Un autre tirage : d'autres graines pour le bruit des voix (celles de synthe_init, décalées).
     if (o.tirage != 0)
         for (int v = 0; v < VOIX_MAX; v++) S.voix[v].bruit = 0x12345u + static_cast<std::uint32_t>(v + 64 * o.tirage) * 7919u;
@@ -152,7 +157,7 @@ Son par_la_console(const patch_t& son, const Jeu& jeu, const Options& o, double&
 }
 
 Son par_l_atelier(const patch_t& son, const Jeu& jeu, const Options& o) {
-    outils::SonAtelier a = outils::importer_son(son.p, 100);
+    outils::SonAtelier a = outils::importer_son(son.p, 100, o.sample ? outils::Source::sample : outils::Source::oscillateurs);
     if (o.echo) outils::envoyer_les_voix_entieres(a, son.p);       // comme dans un projet
     banc::Etabli e({FREQUENCE, 0, false, static_cast<std::uint64_t>(1 + o.tirage)});
     auto nom = [](std::uint16_t id) { return std::string(reg::trouver(id)->id); };
@@ -176,6 +181,7 @@ Son par_l_atelier(const patch_t& son, const Jeu& jeu, const Options& o) {
         for (const outils::Valeur& v : echo.effet) e.regler(RETOUR_ECHO, nom(v.id), v.valeur, 0);
         for (const outils::Valeur& v : echo.tranche) e.regler(RETOUR_ECHO, nom(v.id), v.valeur);
     }
+    if (o.sample) e.moteur().son_de_piste(0, o.sample->pour_les_voix(son.p[P_MIX] == DEPART_BOUCLE, o.envers));
     const int retard = e.moteur().retard();
     e.note(0, jeu.note, jeu.velocite);
     Son rendu;

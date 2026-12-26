@@ -7,19 +7,23 @@
 // box, en vrai UDP sur le Mac : trois consoles dans trois processus, un chef,
 // un miroir et un membre ; le chef lance, les deux autres jouent avec lui, le
 // miroir montre son écran. Puis la mise à jour de l'app (maj.c), la coque
-// faite ici : ses demandes, ses réponses. Puis le processeur au maximum
+// faite ici : ses demandes, ses réponses ; et ce qu'un jeu demande à la coque
+// (coque.c : importer, partager). Puis le processeur au maximum
 // (le réglage par défaut de l'iPhone) : 32 voix, et le son calculé finement
 // (une FM aiguë : bien moins de repliement qu'au processeur normal). Enfin toute la console dans son
 // fil : le son tiré comme par le fil du son de l'iPhone, START appuyé, la
 // démo qui joue sans décrocher, les écrans publiés, la session avec un faux
 // Mac (invitation, synchro, MIDI reçu), et Réglages › Écran touché au stylet
-// (Chercher, puis Installer, demandés à la coque). La carte de chaque console est un dossier de
+// (Chercher, puis Installer, demandés à la coque). Avant tout cela, dans deux
+// processus à part, le projet rendu en WAV sans l'entendre (rendu_projet.c) :
+// le même son qu'en direct, à l'échantillon (« ./iphone rendu » : lui seul). La carte de chaque console est un dossier de
 // essais/iphone-essai/ (son HOME), vidé à chaque essai ; les écrans de
 // l'ensemble vont dans essais/captures/iphone-*.png.
 
 #include <dirent.h>
 #include <fcntl.h>
 #include <math.h>
+#include <pthread.h>
 #include <stdatomic.h>
 #include <netinet/in.h>
 #include <stdio.h>
@@ -35,11 +39,16 @@
 
 #include "../ios/TakoTaktDS/Pont.h"
 #include "../ios/TakoTaktDS/console.h"
+#include "../ios/TakoTaktDS/liste.h"
 #include "../source/coeur/ensemble.h"
+#include "../source/coeur/grain.h"
 #include "../source/coeur/rtpmidi.h"
 #include "../source/coeur/sequenceur.h"
 #include "../source/coeur/synthe.h"
+#include "../source/coeur/wav.h"
 #include "../source/ds/plateforme.h"
+#include "../source/ds/rendu_projet.h"
+#include "../source/ds/samples.h"
 #include "../source/ds/ui_ids.h"
 #include "faux_ds.h"
 
@@ -185,6 +194,8 @@ static double maintenant(void)
 
 static uint32_t tirees;     // les trames tirées, en tout
 static void (*pendant_tirer)(void);     // à chaque appel (le faux Mac)
+static int16_t *prise_son;              // où garder ce qui sort, en stéréo (NULL : nulle part)
+static uint32_t prise_trames, prise_max;
 
 // Tire le son par appels de « appel » trames pendant « secondes » ; rend le
 // plus fort, compte les trames hors de [-1, 1] (ou pas des nombres).
@@ -206,6 +217,11 @@ static float tirer(int appel, double secondes, int *hors)
                 (*hors)++;
             else if (a > fort || b > fort)
                 fort = a > b ? a : b;
+            if (prise_son && prise_trames < prise_max)
+            {
+                prise_son[prise_trames * 2] = (int16_t)lrintf(g[i] * 32768);
+                prise_son[prise_trames++ * 2 + 1] = (int16_t)lrintf(d[i] * 32768);
+            }
         }
         prochain += appel / TAKO_FREQ;
         double reste = prochain - maintenant();
@@ -655,6 +671,41 @@ static void essai_maj(void)
     atomic_store(&maj_demandes[1], 0);
 }
 
+// Importer, partager : coque.c entre un jeu (le fil de sa console) et la
+// coque, faite ici.
+static int coque_nb, coque_quoi;
+static char coque_fichier[64];
+
+static void coque_recue(int quoi, const char *fichier)
+{
+    coque_nb++;
+    coque_quoi = quoi;
+    snprintf(coque_fichier, sizeof(coque_fichier), "%s", fichier ? fichier : "(rien)");
+}
+
+static void essai_coque(void)
+{
+    titre("la coque : importer un son, un dossier, partager un fichier");
+    VERIFIER(!coque_demander(COQUE_PRESENTE, NULL) && !coque_demander(COQUE_IMPORTER, NULL),
+             "sans coque : une demande part");
+    tako_coque_brancher(coque_recue);
+    VERIFIER(coque_demander(COQUE_PRESENTE, NULL) && coque_nb == 0, "présente : %d demandes", coque_nb);
+    VERIFIER(coque_demander(COQUE_IMPORTER, NULL) && coque_nb == 1 && coque_quoi == TAKO_COQUE_IMPORTER,
+             "importer : %d demandes, la %d", coque_nb, coque_quoi);
+    VERIFIER(coque_demander(COQUE_IMPORTER_DOSSIER, NULL) && coque_nb == 2 && coque_quoi == TAKO_COQUE_IMPORTER_DOSSIER,
+             "importer un dossier : %d demandes, la %d", coque_nb, coque_quoi);
+    VERIFIER(coque_demander(COQUE_PARTAGER, "rendus/demo.wav") && coque_nb == 3 && coque_quoi == TAKO_COQUE_PARTAGER
+                 && !strcmp(coque_fichier, "rendus/demo.wav"),
+             "partager : %d demandes, la %d, « %s »", coque_nb, coque_quoi, coque_fichier);
+    // Rien ne sort de takotakt/.
+    static const char *const refuses[] = { "", "/etc/hosts", "../reglages", "rendus/../../x.wav", "rendus/", "rendus//x.wav",
+                                           "rendus/.cache" };
+    for (size_t i = 0; i < sizeof(refuses) / sizeof(refuses[0]); i++)
+        VERIFIER(!coque_demander(COQUE_PARTAGER, refuses[i]), "partager « %s » : accepté", refuses[i]);
+    VERIFIER(!coque_demander(COQUE_PARTAGER, NULL) && !coque_demander(99, NULL) && coque_nb == 3,
+             "des demandes sans objet arrivent à la coque (%d)", coque_nb);
+}
+
 // Le processeur au maximum : 32 voix, et chaque voix calculée à deux fois la
 // fréquence. Une FM riche sur un C6 (2 093 Hz), au processeur normal puis au
 // maximum : dans le spectre de la sortie, ce qui n'est pas une harmonique de
@@ -783,6 +834,121 @@ static void essai_maximum(void)
     VERIFIER(fabs(niveau) < 0.3, "le calcul fin change le niveau des harmoniques : %+.2f dB", niveau);
 }
 
+// Les samples au processeur maximum : lus par un sinus cardinal fenêtré
+// (lire_fin de rendu.itcm.arm.c) au lieu d'une droite entre deux trames.
+// Trois mesures au spectre, au normal (le lecteur de la DS) puis au maximum :
+// un sample à 16 kHz joué à sa racine (ses images au-delà de 8 kHz, qu'il n'a
+// pas), un sample à 32 kHz joué huit demi-tons plus haut (ses aigus qui se
+// replient), et un sample à 32 kHz à sa racine, qui doit sortir tel quel.
+#define SF_N 8192
+
+static int16_t sf_ech[SF_N];
+
+// Une boucle de SF_N trames : deux sinus qui y font k1 et k2 tours (0 : sans).
+static sample_t sample_sinus(int frequence, int k1, int k2)
+{
+    for (int i = 0; i < SF_N; i++)
+        sf_ech[i] = (int16_t)lround(6000 * sin(2 * M_PI * k1 * i / SF_N) + (k2 ? 6000 * sin(2 * M_PI * k2 * i / SF_N) : 0));
+    sample_t e = { .frequence = (uint16_t)frequence, .canaux = 1, .nb_zones = 1 };
+    e.zones[0] = (sample_zone_t){ .ech = sf_ech, .tete = 0, .boucle = SF_N, .racine = 60, .derniere = 127 };
+    return e;
+}
+
+static int16_t sf_son[(8192 + SPECTRE_N) * 2];
+static double sf_re[SPECTRE_N], sf_im[SPECTRE_N];
+
+// La note jouée sur ce sample au processeur « proc » : le spectre de la gauche.
+static void spectre_sample(int proc, const sample_t *e, int note)
+{
+    synthe_init();
+    synthe_processeur(proc);
+    synthe_echo(FREQ_ECH / 4, 0, 0);
+    patch_t p;
+    memset(&p, 0, sizeof(p));
+    p.p[P_FORME1] = p.p[P_FORME2] = 3;
+    p.p[P_DEMITONS] = 24;
+    p.p[P_DESACCORD] = 50;
+    p.p[P_COUPURE] = 127;
+    p.p[P_ENV_FILTRE] = p.p[P_ENV_MOD] = 64;
+    p.p[P_FS] = p.p[P_AS] = 127;
+    p.p[P_VOLUME] = 100;
+    p.p[P_PAN] = 64;
+    synthe_patch(0, &p);
+    synthe_sample(0, e);
+    synthe_note_on(0, note, 127);
+    for (int t = 0; t < 8192 + SPECTRE_N; t += BLOC)
+        synthe_bloc(sf_son + t * 2);
+    for (int i = 0; i < SPECTRE_N; i++)
+    {
+        double a = 2 * M_PI * i / (SPECTRE_N - 1);
+        double w = 0.35875 - 0.48829 * cos(a) + 0.14128 * cos(2 * a) - 0.01168 * cos(3 * a);
+        sf_re[i] = sf_son[(8192 + i) * 2] * w;
+        sf_im[i] = 0;
+    }
+    fourier(sf_re, sf_im, SPECTRE_N);
+    synthe_sample(0, NULL);
+}
+
+// La puissance autour d'une raie.
+static double raie(double k)
+{
+    double s = 0;
+    for (int i = (int)k - 8; i <= (int)k + 9; i++)
+        s += sf_re[i] * sf_re[i] + sf_im[i] * sf_im[i];
+    return s;
+}
+
+static void essai_sample_fin(void)
+{
+    titre("les samples au processeur maximum : lus finement, sans images ni repliement");
+    VERIFIER(MACHINE_FORTE, "l'essai n'est pas compilé comme l'app (MACHINE_FORTE)");
+
+    // Un sample à 16 kHz, un sinus de 3 kHz, à sa racine : il sort à 3 kHz ;
+    // son image, à 16,4 − 3 = 13,4 kHz, est ce que la droite laisse passer.
+    sample_t e = sample_sinus(SAMPLE_FREQ_DEMI, 1502, 0);
+    double images[2], niveaux[2];
+    for (int m = 0; m < 2; m++)
+    {
+        spectre_sample(m ? PROC_MAX : PROC_NORMAL, &e, 60);
+        niveaux[m] = raie(1502);
+        images[m] = 10 * log10(raie(SF_N - 1502) / niveaux[m]);
+    }
+    printf("  16 kHz à la racine : l'image à %.1f dB au normal, %.1f dB au maximum ; le sinus %+.2f dB\n", images[0], images[1],
+           10 * log10(niveaux[1] / niveaux[0]));
+    VERIFIER(images[0] > -35 && images[1] < -70, "l'image d'un sample à 16 kHz : %.1f dB au normal, %.1f au maximum", images[0],
+             images[1]);
+    VERIFIER(fabs(10 * log10(niveaux[1] / niveaux[0])) < 1.5, "le sinus change de niveau : %+.2f dB",
+             10 * log10(niveaux[1] / niveaux[0]));
+
+    // Un sample à 32 kHz, 2 kHz et 12 kHz, huit demi-tons plus haut : 3,2 kHz
+    // reste, 19 kHz ne tient pas dans la sortie et se replie à 13,7 kHz.
+    e = sample_sinus(SAMPLE_FREQ_PLEINE, 501, 3004);
+    const double r = pow(2.0, 8 / 12.0) * SPECTRE_N / SF_N;
+    double replis[2];
+    for (int m = 0; m < 2; m++)
+    {
+        spectre_sample(m ? PROC_MAX : PROC_NORMAL, &e, 68);
+        niveaux[m] = raie(501 * r);
+        replis[m] = 10 * log10(raie(SPECTRE_N - 3004 * r) / niveaux[m]);
+    }
+    printf("  32 kHz, huit demi-tons plus haut : le repli à %.1f dB au normal, %.1f dB au maximum ; le grave %+.2f dB\n",
+           replis[0], replis[1], 10 * log10(niveaux[1] / niveaux[0]));
+    VERIFIER(replis[0] > -10 && replis[1] < -60, "le repli d'un aigu : %.1f dB au normal, %.1f au maximum", replis[0],
+             replis[1]);
+    VERIFIER(fabs(10 * log10(niveaux[1] / niveaux[0])) < 0.5, "le grave change de niveau : %+.2f dB",
+             10 * log10(niveaux[1] / niveaux[0]));
+
+    // À la racine, trame pour trame : le même son, à l'échantillon près.
+    static int16_t normal[(8192 + SPECTRE_N) * 2];
+    spectre_sample(PROC_NORMAL, &e, 60);
+    memcpy(normal, sf_son, sizeof(normal));
+    spectre_sample(PROC_MAX, &e, 60);
+    int ecarts = 0;
+    for (size_t i = 0; i < sizeof(normal) / sizeof(normal[0]); i++)
+        ecarts += normal[i] != sf_son[i];
+    VERIFIER(ecarts == 0, "à sa racine, un sample à 32 kHz change au maximum : %d échantillons", ecarts);
+}
+
 // Toucher un élément de l'écran du bas là où la console l'a dessiné (lu
 // dans son fil), puis la laisser faire quelques images.
 typedef struct
@@ -833,6 +999,30 @@ static void essai_console(void)
     VERIFIER(n > 0, "aucune image publiée");
     VERIFIER(non_noirs(haut) > 1000 && non_noirs(bas) > 1000, "écrans noirs : %d, %d pixels allumés",
              non_noirs(haut), non_noirs(bas));
+    // La liste de dessin, ce que la coque redessine à la définition de
+    // l'iPhone : le fond d'abord, des textes, et tout l'écran à dessiner à la
+    // première lecture.
+    static tako_element_t elements[TAKO_ELEMENTS_MAX];
+    static char textes[TAKO_TEXTES_MAX];
+    uint32_t numeros[2] = { 0, 0 };
+    for (int e = 0; e < 2; e++)
+    {
+        tako_etat_t etat = { { 0, 0, 0, 0 }, 0, 0, false };
+        int nb = tako_liste(e, &numeros[e], elements, TAKO_ELEMENTS_MAX, textes, TAKO_TEXTES_MAX, &etat);
+        int ecrits = 0;
+        for (int i = 0; i < nb; i++)
+            ecrits += elements[i].op == TAKO_E_TEXTE && elements[i].b > 0
+                      && strlen(textes + elements[i].a) == (size_t)elements[i].b;
+        VERIFIER(nb > 20 && numeros[e], "pas de liste de dessin pour l'écran %d : %d éléments", e, nb);
+        VERIFIER(nb > 0 && elements[0].op == TAKO_E_RECT && elements[0].l == 256 && elements[0].h == 192,
+                 "la liste de l'écran %d ne commence pas par le fond", e);
+        // (en haut, au départ : le logo, son nom et sa devise)
+        VERIFIER(ecrits >= 2, "la liste de l'écran %d n'a que %d textes", e, ecrits);
+        VERIFIER(etat.sale.x0 == 0 && etat.sale.y0 == 0 && etat.sale.x1 == 256 && etat.sale.y1 == 192,
+                 "la première lecture de l'écran %d ne demande pas de tout dessiner", e);
+        VERIFIER(etat.accent && etat.blanc && !etat.live, "l'état lu avec la liste : accent %04X, blanc %04X, Live %d",
+                 etat.accent, etat.blanc, etat.live);
+    }
     char projets[1300];
     snprintf(projets, sizeof(projets), "%s/Documents/takotakt/projets", racine);
     VERIFIER(present(projets), "pas de dossier des projets dans les documents de l'app");
@@ -871,6 +1061,13 @@ static void essai_console(void)
     VERIFIER(ecart > -2048 && ecart < 2048, "%u trames rendues pour %u tirées", (unsigned)rendues,
              (unsigned)(tirees - avant));
     VERIFIER(tako_ecrans(n, haut, bas) != n, "les écrans ne changent plus en lecture");
+    // En lecture, la liste du haut change aussi, et dit où : pas tout l'écran
+    // à chaque image (une seconde lecture, sitôt après, ne trouve rien ou peu).
+    tako_etat_t etat = { { 0, 0, 0, 0 }, 0, 0, false };
+    uint32_t avant_lecture = numeros[0];
+    int nb = tako_liste(0, &numeros[0], elements, TAKO_ELEMENTS_MAX, textes, TAKO_TEXTES_MAX, &etat);
+    VERIFIER(nb > 20 && numeros[0] != avant_lecture, "la liste du haut ne change pas en lecture : %d éléments", nb);
+    VERIFIER(etat.sale.x0 < etat.sale.x1 && etat.sale.y0 < etat.sale.y1, "rien à redessiner en lecture");
 
     // L'app passe derrière : la coque demande 150 ms d'avance, puis l'écran
     // verrouillé, iOS tire de gros morceaux. Aucun décrochage, l'anneau a
@@ -913,6 +1110,493 @@ static void essai_console(void)
     tako_ecrans(0, ecrans.haut, ecrans.bas);
     capture("lecture-maximum", &ecrans);
     VERIFIER(audio_decrochages() == 0, "au maximum, la démo décroche : %u", (unsigned)audio_decrochages());
+}
+
+// Le projet rendu en WAV sans l'entendre (source/ds/rendu_projet.c). Deux
+// processus en même temps, chacun sa carte. Le premier, sans console ni temps
+// réel : ce qui se rend est, à l'échantillon, ce que le moteur joue en direct,
+// quoi qu'il se passe entre deux tranches. Le second, dans la vraie console,
+// avec le faux Mac : le rendu lancé en pleine lecture, puis la démo rejouée et
+// prise à la sortie.
+
+static projet_t rp;             // le projet qu'on rend
+#define RENDU_MAX 500000        // trames : quinze secondes
+static int16_t rp_direct[2 * RENDU_MAX], rp_relu[2 * RENDU_MAX];
+
+// Relit le WAV du dernier rendu ; rend ses trames (0 : illisible).
+static uint32_t rendu_relire(void)
+{
+    const char *f = rendu_projet_fichier(), *barre = strchr(f, '/');
+    char dossier[32], chemin[300];
+    if (!barre)
+        return 0;
+    snprintf(dossier, sizeof(dossier), "%.*s", (int)(barre - f), f);
+    wav_lu_t l;
+    if (!stockage_chemin(dossier, barre + 1, chemin, sizeof(chemin)) || wav_ouvrir(&l, chemin) != WAV_OK)
+        return 0;
+    uint32_t n = l.canaux == 2 && l.bits == 16 && l.frequence == SAMPLE_FREQ_PLEINE ? wav_lire(&l, rp_relu, RENDU_MAX) : 0;
+    if (n != l.trames || wav_octets(n, 2) != rendu_projet_octets())
+        n = 0;
+    wav_fermer(&l);
+    return n;
+}
+
+// Le même en direct : le moteur du début, par morceaux de toutes tailles.
+static void rendu_direct(int cible, uint32_t trames)
+{
+    uint32_t g = 77;
+    seq_init(&rp);
+    rendu_projet_synthe_neuf();
+    seq_solo(cible);
+    // Le bloc entamé avant part d'abord.
+    int16_t reste[BLOC * 2];
+    while (moteur_trames_sorties() % BLOC)
+        moteur_rendre(reste, 1);
+    rendu_projet_synthe_neuf();
+    seq_lecture();
+    for (uint32_t t = 0; t < trames;)
+    {
+        uint32_t n = 1 + hasard_suivant(&g) % 900;
+        n = n < trames - t ? n : trames - t;
+        moteur_rendre(rp_direct + t * 2, (int)n);
+        t += n;
+    }
+    seq_arret();
+}
+
+static uint32_t rendu_ecarts(uint32_t trames, uint32_t *premier)
+{
+    uint32_t n = 0;
+    *premier = 0;
+    for (uint32_t i = 0; i < trames; i++)
+        if (rp_direct[i * 2] != rp_relu[i * 2] || rp_direct[i * 2 + 1] != rp_relu[i * 2 + 1])
+        {
+            if (!n++)
+                *premier = i;
+        }
+    return n;
+}
+
+static double rendu_fort(uint32_t de, uint32_t a)
+{
+    int fort = 0;
+    for (uint32_t i = de * 2; i < a * 2; i++)
+        fort = abs(rp_relu[i]) > fort ? abs(rp_relu[i]) : fort;
+    return fort;
+}
+
+// Un rendu entier. « derange » : entre deux tranches, le direct joue, reçoit
+// du MIDI, change de sons et de projet ; ses trames et sa file MIDI n'avancent
+// que des siennes.
+static bool rendre_tout(int cible, int mesures, const char *dossier, bool derange)
+{
+    if (!rendu_projet_lancer(&rp, cible, mesures, dossier))
+        return false;
+    projet_t garde = rp;
+    int part = 0;
+    bool monte = true, siennes = true;
+    for (int i = 0; rendu_projet_etat() == RENDU_EN_COURS; i++)
+    {
+        uint32_t t = moteur_trames_sorties();
+        midi_horodate_t e;
+        while (seq_midi_horodate(&e))
+            ;
+        rendu_projet_avancer(1 + i % 12);
+        // (audio_tache, dans rendu_projet_avancer, remplit l'anneau, que
+        // personne ne tire : une fois plein, plus rien.)
+        siennes = siennes && (!i || moteur_trames_sorties() == t) && !seq_midi_horodate(&e);
+        monte = monte && rendu_projet_part() >= part;
+        part = rendu_projet_part();
+        if (derange)
+        {
+            int16_t s[2 * 700];
+            const uint8_t on[3] = { 0x90, (uint8_t)(40 + i % 40), 100 };
+            seq_midi_recu(on, 3);
+            synthe_param(i % NB_PISTES, i % NB_PARAMS, i * 37 % 128);
+            synthe_grain_graine((uint32_t)i);
+            rp.tempo = (uint16_t)(60 + i % 100);
+            rp.batterie.son[i % NB_FUTS][SON_DECLIN] = (uint8_t)(i * 13 % 128);
+            seq_appliquer();
+            if (i % 7 == 3)
+                seq_lecture();
+            moteur_rendre(s, 1 + i * 53 % 700);
+        }
+    }
+    VERIFIER(monte && part == 1000, "la part du rendu recule, ou finit à %d", part);
+    VERIFIER(siennes, "le rendu fait avancer les trames du direct, ou sa file MIDI");
+    if (derange)
+    {
+        seq_arret();
+        rp = garde;
+    }
+    return rendu_projet_etat() == RENDU_FINI;
+}
+
+static void rendu_comparer(const char *quoi, int cible, int mesures, bool derange)
+{
+    double t0 = maintenant();
+    bool ok = rendre_tout(cible, mesures, DOSSIER_RENDUS, derange);
+    t0 = maintenant() - t0;
+    VERIFIER(ok, "%s : le rendu finit à l'état %d", quoi, rendu_projet_etat());
+    uint32_t n = rendu_relire(), premier;
+    // Une mesure : 4 × 60 / tempo secondes, à la trame.
+    double duree = 240.0 / rp.tempo * mesures * HORLOGE_BUS / TOPS_PAR_TRAME;
+    VERIFIER(fabs(n - duree) < 1.5, "%s : %u trames au lieu de %.1f", quoi, n, duree);
+    if (n)
+        rendu_direct(cible, n);
+    uint32_t e = rendu_ecarts(n, &premier);
+    VERIFIER(e == 0, "%s : %u trames sur %u ne sont pas celles du direct, dès la %u", quoi, e, n, premier);
+    VERIFIER(rendu_fort(0, n) > 1000, "%s : un rendu presque muet", quoi);
+    printf("  %s : %u trames, %u écarts (%.1f s de son en %.2f s)\n", quoi, n, e, n / TAKO_FREQ, t0);
+}
+
+static void rendu_hors_temps(void)
+{
+    char maison[1300];
+    snprintf(maison, sizeof(maison), "%s/rendu-1", racine);
+    mkdir(maison, 0777);
+    setenv("HOME", maison, 1);
+    horloge_init(NULL);
+    synthe_init();
+    synthe_processeur(PROC_MAX);
+    VERIFIER(stockage_init(), "pas de carte");
+    projet_defaut(&rp);
+    seq_init(&rp);
+
+    rendu_comparer("la démo, quatre mesures", RENDU_TOUT, 4, false);
+    VERIFIER(!strcmp(rendu_projet_fichier(), "rendus/demo.wav"), "le fichier : %s", rendu_projet_fichier());
+    rendu_comparer("la démo, le direct qui bouge entre les tranches", RENDU_TOUT, 2, true);
+    VERIFIER(!strcmp(rendu_projet_fichier(), "rendus/demo_2.wav"), "le deuxième fichier : %s", rendu_projet_fichier());
+    rp.pistes[PISTE_BASSE].muet = 1;
+    rendu_comparer("la basse seule, coupée dans le projet", PISTE_BASSE, 1, true);
+    VERIFIER(!strcmp(rendu_projet_fichier(), "rendus/demo_basse.wav"), "le fichier de la basse : %s", rendu_projet_fichier());
+    rp.pistes[PISTE_BASSE].muet = 0;
+    rendu_comparer("la batterie seule", PISTE_BATTERIE, 2, false);
+
+    // Tous les hasards : les chances des pas, un arpège au hasard, un LFO au
+    // hasard, et un nuage de grains sur un sample.
+    for (int i = 0; i < PAS_MAX; i++)
+    {
+        rp.pistes[PISTE_MELODIE].pas[i].prob = 50;
+        rp.batterie.pas[FUT_CHARLEY][i].prob = 60;
+    }
+    rp.pistes[PISTE_ARPEGE].mode = ARP_HASARD;
+    rp.pistes[PISTE_ACCORDS].patch.p[P_LFO_FORME] = 3;
+    rp.pistes[PISTE_ACCORDS].patch.p[P_LFO_FILTRE] = 110;
+    for (int i = 0; i < SF_N; i++)
+        sf_ech[i] = (int16_t)lround(9000 * sin(2 * M_PI * 64 * i / SF_N) * (1 + 0.5 * sin(2 * M_PI * i / SF_N)));
+    sample_t e = { .frequence = SAMPLE_FREQ_PLEINE, .canaux = 1, .nb_zones = 1 };
+    e.zones[0] = (sample_zone_t){ .ech = sf_ech, .tete = 0, .boucle = SF_N, .racine = 60, .derniere = 127 };
+    synthe_sample(PISTE_ACCORDS, &e);
+    grain_prereglage(2, rp.grains[PISTE_ACCORDS]);
+    synthe_grain(PISTE_ACCORDS, rp.grains[PISTE_ACCORDS]);
+    seq_appliquer();
+    rendu_comparer("tous les hasards, un nuage de grains compris", RENDU_TOUT, 4, false);
+    memcpy(rp_direct, rp_relu, sizeof(rp_relu));
+    VERIFIER(rendre_tout(RENDU_TOUT, 4, DOSSIER_IMPORT, true), "le second rendu : %d", rendu_projet_etat());
+    VERIFIER(!strcmp(rendu_projet_fichier(), "import/demo.wav"), "le fichier pour le Lab : %s", rendu_projet_fichier());
+    uint32_t n = rendu_relire(), premier, ecarts = rendu_ecarts(n, &premier);
+    VERIFIER(n && ecarts == 0, "deux rendus ne sont pas les mêmes : %u écarts sur %u", ecarts, n);
+    synthe_sample(PISTE_ACCORDS, NULL);
+
+    // Le morceau : trois scènes, la batterie une mesure, rien pendant deux,
+    // la batterie encore une, puis ce qui résonne. À 240 BPM, sans écho.
+    projet_defaut(&rp);
+    rp.tempo = 240;
+    rp.echo_niveau = 0;
+    rp.echo_retour = 0;
+    rp.nb_scenes = 3;
+    scene_nouvelle(&rp.scenes[0], 1, 0xF0);
+    scene_nouvelle(&rp.scenes[1], 2, 0);
+    scene_nouvelle(&rp.scenes[2], 3, 0xF0);
+    rp.scenes[0].cycle = rp.scenes[2].cycle = 1;
+    rp.scenes[1].cycle = 2;
+    seq_init(&rp);
+    VERIFIER(rendre_tout(RENDU_TOUT, RENDU_MORCEAU, DOSSIER_RENDUS, false), "le morceau : %d", rendu_projet_etat());
+    n = rendu_relire();
+    const uint32_t mesure = (uint32_t)TAKO_FREQ;    // une seconde
+    VERIFIER(n > 4 * mesure && n < 12 * mesure, "le morceau : %u trames", n);
+    VERIFIER(rendu_fort(0, mesure) > 3000, "la première scène ne s'entend pas");
+    VERIFIER(rendu_fort(2 * mesure, 3 * mesure - 8) < 40, "la deuxième scène n'est pas muette : %.0f",
+             rendu_fort(2 * mesure, 3 * mesure - 8));
+    VERIFIER(rendu_fort(3 * mesure, 3 * mesure + 700) > 3000, "la troisième scène n'est pas à sa mesure");
+    // (Au bout, ce que le passe-haut de la sortie laisse : le direct s'y coupe aussi.)
+    VERIFIER(rendu_fort(n - 40, n) < 100, "le morceau est coupé avant le silence : %.0f", rendu_fort(n - 40, n));
+
+    // Un écho qui ne finit pas : douze secondes au plus, en fondu.
+    rp.echo_niveau = rp.echo_retour = 127;
+    rp.batterie.echo[FUT_KICK] = rp.batterie.echo[FUT_CAISSE] = 127;
+    rp.nb_scenes = 1;
+    seq_init(&rp);
+    VERIFIER(rendre_tout(RENDU_TOUT, RENDU_MORCEAU, DOSSIER_RENDUS, false), "un long écho : %d", rendu_projet_etat());
+    n = rendu_relire();
+    VERIFIER(n <= mesure + TRAMES_MS(12000) + 2 * BLOC && rendu_fort(n - 40, n) < 300, "un long écho : %u trames, %.0f au bout",
+             n, rendu_fort(n - 40, n));
+
+    // Annulé, un sample changé, une carte qui refuse : rien ne reste, et le
+    // suivant repart.
+    char chemin[300];
+    VERIFIER(rendu_projet_lancer(&rp, RENDU_TOUT, 4, DOSSIER_IMPORT) && !rendu_projet_lancer(&rp, 0, 1, DOSSIER_IMPORT),
+             "deux rendus à la fois");
+    rendu_projet_avancer(5);
+    VERIFIER(stockage_chemin(DOSSIER_IMPORT, "demo_2.wav", chemin, sizeof(chemin)) && present(chemin), "le fichier n'est pas là");
+    rendu_projet_annuler();
+    VERIFIER(rendu_projet_etat() == RENDU_ANNULE && !present(chemin) && !rendu_projet_avancer(5), "annulé : état %d, le fichier %s",
+             rendu_projet_etat(), present(chemin) ? "reste" : "effacé");
+    VERIFIER(rendu_projet_lancer(&rp, RENDU_TOUT, 4, DOSSIER_IMPORT), "ne repart pas après une annulation");
+    rendu_projet_avancer(5);
+    uint32_t version = samples_version();
+    samples_oublier();
+    rendu_projet_avancer(5);
+    VERIFIER(samples_version() == version ? rendu_projet_en_cours() : rendu_projet_etat() == RENDU_SAMPLE && !present(chemin),
+             "les samples oubliés : état %d", rendu_projet_etat());
+    rendu_projet_annuler();
+    VERIFIER(!rendu_projet_lancer(&rp, RENDU_TOUT, 1, "../ailleurs") && rendu_projet_etat() == RENDU_CARTE,
+             "un dossier refusé : état %d", rendu_projet_etat());
+    VERIFIER(!rendu_projet_lancer(&rp, NB_PISTES + 1, 1, DOSSIER_IMPORT) && !rendu_projet_lancer(&rp, 0, -1, DOSSIER_IMPORT),
+             "une cible ou des mesures hors bornes : acceptées");
+}
+
+// Dans la console : le rendu avance par appels depuis un autre fil, comme il
+// le fera à chaque image.
+
+typedef struct
+{
+    bool ok, joue;
+    int64_t avance;             // l'heure de la trame qui se calcule, moins maintenant (0,1 ms)
+    int voix;
+} rendu_vu_t;
+
+static atomic_bool rendu_va;
+
+static void rendu_voir(void *p)
+{
+    rendu_vu_t *v = p;
+    v->joue = seq_joue();
+    v->avance = (int64_t)audio_heure_trame(moteur_trames_sorties()) - (int64_t)horloge_100us();
+    v->voix = synthe_voix_permises();
+}
+
+static int rendu_mesures;
+
+static void rendu_partir(void *p)
+{
+    projet_defaut(&rp);
+    ((rendu_vu_t *)p)->ok = rendu_projet_lancer(&rp, RENDU_TOUT, rendu_mesures, DOSSIER_RENDUS);
+}
+
+static void rendu_image(void *rien)
+{
+    (void)rien;
+    atomic_store(&rendu_va, rendu_projet_avancer(10));
+}
+
+static void *rendu_fil(void *rien)
+{
+    (void)rien;
+    do
+    {
+        console_appeler(rendu_image, NULL);
+        usleep(6000);
+    }
+    while (atomic_load(&rendu_va));
+    return NULL;
+}
+
+// La lecture du début ; à sa première note (la session ouverte, elle vient
+// 62 ms après), le synthé est mis comme au début d'un rendu.
+static void rendu_premiere(int quoi, int a, int b, int c)
+{
+    (void)a;
+    (void)b;
+    (void)c;
+    if (quoi != ESPION_ON && quoi != ESPION_FRAPPE)
+        return;
+    synthe_espion = NULL;
+    rendu_projet_synthe_neuf();
+}
+
+static void rendu_taire(void *rien)
+{
+    (void)rien;
+    rendu_projet_synthe_neuf();
+}
+
+static void rendu_arreter(void *rien)
+{
+    (void)rien;
+    seq_arret();
+}
+
+static void rendu_rejouer(void *rien)
+{
+    (void)rien;
+    synthe_espion = rendu_premiere;
+    seq_lecture();
+}
+
+static void rendu_en_console(void)
+{
+    char maison[1300];
+    snprintf(maison, sizeof(maison), "%s/rendu-2", racine);
+    mkdir(maison, 0777);
+    setenv("HOME", maison, 1);
+    reseau_essai(0, 0, true);
+    tako_latence(0.01);
+    tako_demarrer();
+    // (Au processeur normal, comme les consoles de l'ensemble : l'essai compte le temps réel.)
+    console_appeler(processeur_normal, NULL);
+    int hors = 0;
+    tirer(APPEL, 0.5, &hors);
+    VERIFIER(fm_ouvrir(), "pas de ports pour le faux Mac");
+    pendant_tirer = fm_pomper;
+    console_appeler(ouvrir_session, NULL);
+    tako_touches(TAKO_START);
+    tako_touches(0);
+    float fort = tirer(APPEL, 1.0, &hors);
+    rendu_vu_t avant, apres;
+    console_appeler(rendu_voir, &avant);
+    VERIFIER(avant.joue && fort > 0.01f, "la démo ne joue pas avant le rendu");
+
+    // En pleine lecture, le morceau entier (deux minutes et vingt secondes de
+    // son) : elle s'arrête, l'iPhone se tait, le rendu avance.
+    rendu_vu_t v;
+    rendu_mesures = RENDU_MORCEAU;
+    console_appeler(rendu_partir, &v);
+    VERIFIER(v.ok, "le rendu ne part pas : %d", rendu_projet_etat());
+    atomic_store(&rendu_va, true);
+    uint32_t trames = moteur_trames_sorties(), sorties = tirees;
+    pthread_t fil;
+    pthread_create(&fil, NULL, rendu_fil, NULL);
+    double t0 = maintenant();
+    tirer(APPEL, 0.2, &hors);
+    float silence = 0;
+    int muets = 0;
+    while (atomic_load(&rendu_va) && maintenant() - t0 < 60)
+    {
+        // (Le rendu fini, ce qui résonnait encore de la lecture revient.)
+        float f = tirer(APPEL, 0.05, &hors);
+        if (atomic_load(&rendu_va))
+        {
+            silence = fmaxf(silence, f);
+            muets++;
+        }
+    }
+    pthread_join(fil, NULL);
+    t0 = maintenant() - t0;
+    const uint32_t morceau = rendu_projet_trames();
+    tirer(APPEL, 0.2, &hors);       // l'anneau, plus plein pendant le rendu, redescend
+    int ecart = (int)((moteur_trames_sorties() - trames) - (tirees - sorties));
+    console_appeler(rendu_voir, &apres);
+    VERIFIER(rendu_projet_etat() == RENDU_FINI, "le rendu finit à l'état %d", rendu_projet_etat());
+    VERIFIER(morceau > (uint32_t)(72 * 240 / 124.0 * TAKO_FREQ), "le morceau : %u trames", morceau);
+    VERIFIER(silence == 0 && muets > 3, "l'iPhone ne se tait pas pendant le rendu : %f (%d fois)", silence, muets);
+    VERIFIER(!apres.joue, "la lecture continue après le rendu");
+    VERIFIER(audio_decrochages() == 0, "pendant le rendu : %u décrochages", (unsigned)audio_decrochages());
+    VERIFIER(ecart > -2048 && ecart < 2048, "pendant le rendu : %d trames de plus que tirées", ecart);
+    VERIFIER(llabs(apres.avance - avant.avance) < 250, "l'heure des trames a bougé de %.1f ms",
+             (apres.avance - avant.avance) / 10.0);
+
+    // Quatre mesures, puis la démo rejouée, prise à la sortie : ce que dit le
+    // fichier. Une machine chargée fait décrocher ce qui joue au temps réel :
+    // trois prises au plus, une seule sans décrochage suffit (un défaut du
+    // rendu se verrait aux trois).
+    rendu_mesures = 4;
+    console_appeler(rendu_partir, &v);
+    VERIFIER(v.ok, "le second rendu ne part pas : %d", rendu_projet_etat());
+    pthread_create(&fil, NULL, rendu_fil, NULL);
+    do
+        tirer(APPEL, 0.1, &hors);
+    while (rendu_projet_etat() == RENDU_EN_COURS);
+    pthread_join(fil, NULL);
+    const int paquets = fm_midi;
+    const uint32_t n = rendu_relire();
+    uint32_t e = 0, premier = 0, sautes = 0;
+    bool tient = false;
+    for (int essai = 0; essai < 3; essai++)
+    {
+        console_appeler(rendu_taire, NULL);
+        tirer(APPEL, 0.2, &hors);
+        VERIFIER(tirer(APPEL, 0.1, &hors) == 0, "du bruit avant la lecture");
+        sautes = audio_decrochages();
+        prise_son = rp_direct;
+        prise_max = RENDU_MAX;
+        prise_trames = 0;
+        console_appeler(rendu_rejouer, NULL);
+        tirer(APPEL, n / TAKO_FREQ + 0.5, &hors);
+        prise_son = NULL;
+        sautes = audio_decrochages() - sautes;
+        console_appeler(rendu_voir, &apres);
+        // La première trame qui sonne, de part et d'autre.
+        uint32_t a = 0, b = 0;
+        while (a < prise_trames && !rp_direct[a * 2] && !rp_direct[a * 2 + 1])
+            a++;
+        while (b < n && !rp_relu[b * 2] && !rp_relu[b * 2 + 1])
+            b++;
+        tient = a >= b && a - b + n <= prise_trames;
+        if (tient)
+            memmove(rp_direct, rp_direct + (a - b) * 2, (size_t)n * 4);
+        e = rendu_ecarts(n, &premier);
+        if (!sautes)
+            break;
+        printf("  (la prise %d a décroché : la machine est chargée)\n", essai + 1);
+        console_appeler(rendu_arreter, NULL);
+    }
+    VERIFIER(tient, "la démo rejouée ne tient pas dans la prise : %u trames", prise_trames);
+    VERIFIER(n > 200000 && e == 0, "la démo rejouée : %u trames sur %u ne sont pas celles du fichier, dès la %u (%d voix permises)", e, n,
+             premier, apres.voix);
+    VERIFIER(apres.joue && sautes == 0 && hors == 0, "la lecture repartie : %u décrochages, %d trames hors de [-1, 1]", sautes, hors);
+    console_appeler(lire_session, NULL);
+    VERIFIER(session.etat == RTP_CONNECTE && fm_ck >= 2 && fm_midi - paquets > 40, "la session : état %d, %d synchros, %d paquets MIDI",
+             session.etat, fm_ck, fm_midi - paquets);
+    VERIFIER(llabs(apres.avance - avant.avance) < 250, "l'heure des trames, la lecture repartie : %.1f ms",
+             (apres.avance - avant.avance) / 10.0);
+    printf("  dans la console : %.1f s de son rendues en %.2f s, puis %u trames rejouées, %u écarts, %u décrochages\n", morceau / TAKO_FREQ, t0, n,
+           e, sautes);
+}
+
+static void essai_rendu(void)
+{
+    titre("le projet rendu en WAV sans l'entendre : le même son qu'en direct, à l'échantillon");
+    vider(racine);
+    mkdir(racine, 0777);
+    fflush(stdout);
+    static void (*const PARTIES[2])(void) = { rendu_hors_temps, rendu_en_console };
+    pid_t pid[2];
+    int fd[2];
+    for (int k = 0; k < 2; k++)
+    {
+        int p[2];
+        if (pipe(p) != 0)
+        {
+            VERIFIER(false, "pas de tube");
+            return;
+        }
+        pid[k] = fork();
+        if (pid[k] == 0)
+        {
+            close(p[0]);
+            essais = echecs = 0;
+            PARTIES[k]();
+            fflush(stdout);
+            const int bilan_rendu[2] = { essais, echecs };
+            ecrire_tout(p[1], bilan_rendu, sizeof(bilan_rendu));
+            _exit(0);
+        }
+        close(p[1]);
+        fd[k] = p[0];
+    }
+    for (int k = 0; k < 2; k++)
+    {
+        int b[2] = { 0, 0 }, statut = 0;
+        bool lu = lire_tout(fd[k], b, sizeof(b));
+        close(fd[k]);
+        waitpid(pid[k], &statut, 0);
+        essais += b[0];
+        echecs += b[1];
+        VERIFIER(lu && WIFEXITED(statut) && WEXITSTATUS(statut) == 0, "l'essai %d du rendu s'est arrêté avant la fin (%d)", k + 1,
+                 statut);
+    }
 }
 
 // ./iphone chef [secondes] : pas un essai, un chef sur le Mac pour essayer
@@ -961,14 +1645,37 @@ int main(int argc, char **argv)
         return 1;
     if (argc > 1 && !strcmp(argv[1], "chef"))
         return chef_seul(argc > 2 ? atof(argv[2]) : 60);
+    // ./iphone sample : seulement les mesures du lecteur fin des samples.
+    if (argc > 1 && !strcmp(argv[1], "sample"))
+    {
+        essai_sample_fin();
+        printf("%d essais, %d échecs\n", essais, echecs);
+        return echecs ? 1 : 0;
+    }
     strcat(racine, "/iphone-essai");
+    // ./iphone rendu : seulement le projet rendu en WAV.
+    if (argc > 1 && !strcmp(argv[1], "rendu"))
+    {
+        essai_rendu();
+        printf("%d essais, %d échecs\n", essais, echecs);
+        vider(racine);
+        rmdir(racine);
+        return echecs ? 1 : 0;
+    }
     essai_entrees();
+    essai_rendu();
     // Les trois consoles de l'ensemble partent d'ici, avant que ce processus
     // n'ait des fils à lui.
     essai_ensemble();
     essai_maj();
+    essai_coque();
     essai_maximum();
+    essai_sample_fin();
     essai_console();
+    // Dans la vraie boucle (un écran par image), chaque liste rejouée en
+    // pixels a redonné l'écran.
+    VERIFIER(liste_essai_rejouees() > 50 && liste_essai_ecarts() == 0, "%d listes rejouées, %d ne redonnent pas l'écran",
+             liste_essai_rejouees(), liste_essai_ecarts());
     printf("%d essais, %d échecs\n", essais, echecs);
     vider(racine);
     rmdir(racine);

@@ -137,6 +137,15 @@ void pas(Json& j, const pas_t* s, int combien) {
     j.fermer(']');
 }
 
+// Des noms de fichiers, un par piste ou par fût ; "" : aucun.
+template <std::size_t N>
+void noms(Json& j, const char* champ, const char (&liste)[N][FICHIER_MAX]) {
+    j.nom(champ);
+    j.ouvrir('[');
+    for (const auto& n : liste) j.chaine(n);
+    j.fermer(']');
+}
+
 // Le son d'usine qui est exactement ce patch, ou rien.
 const char* prereglage_de(const patch_t& p) {
     for (int i = 0; i < NB_PREREGLAGES; i++)
@@ -248,6 +257,25 @@ std::string importer_json(std::span<const std::uint8_t> sds, const std::string& 
         j.fermer('}');
     }
     j.fermer(']');
+    // Les samples du Lab que nomme le projet (version 8), puis le sampler (version 9).
+    j.a_la_ligne();
+    noms(j, "samples", p.samples);
+    j.a_la_ligne();
+    j.nom("grains");
+    j.ouvrir('[');
+    for (const auto& nuage : p.grains) j.liste(nuage, GRAIN_OCTETS);
+    j.fermer(']');
+    j.a_la_ligne();
+    j.nom("places");
+    j.ouvrir('[');
+    for (int t = 0; t < NB_PISTES; t++) j.liste(p.places[t], p.pistes[t].longueur);
+    j.fermer(']');
+    j.a_la_ligne();
+    noms(j, "samples2", p.samples2);
+    j.champ_liste("envers", p.envers, NB_PISTES);
+    noms(j, "samples_futs", p.samples_futs);
+    j.champ_liste("etouffe", p.etouffe, NB_FUTS);
+    j.champ_liste("echo_grain", p.echo_grain, ECHO_GRAIN_OCTETS);
     j.a_la_ligne();
     j.nom("prereglages");
     j.ouvrir('[');
@@ -276,6 +304,10 @@ std::string importer_json(std::span<const std::uint8_t> sds, const std::string& 
     j.a_la_ligne();
     j.nom("atelier");
     j.brut(champ_atelier(p));
+    // Les mêmes, pour une piste qui joue le sample qu'elle nomme : l'app choisit, selon que le fichier du Lab est là ou non.
+    j.a_la_ligne();
+    j.nom("avec_sample");
+    j.brut(champ_avec_sample(p));
     j.texte += "\n}\n";
     return j.texte;
 }

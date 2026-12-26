@@ -4,16 +4,25 @@
 // Ce qui se joue (tempo, accords, pas, scènes, coupures) devient des réglages de l'Atelier. Les sons de la DS restent
 // tels quels dans « ds », à côté de leur traduction, que donne le champ « atelier » de l'import (S14).
 //
+// Un morceau peut nommer des sons du Lab (« samples », depuis la version 8 de la DS) : l'app les lit sur la carte et les
+// donne ici. Lu d'un trait, un sample se joue dans la voix de l'Atelier ; par grains ou en table d'ondes, elle ne sait pas
+// (encore) : la piste reste à la console, qui le joue comme la DS. Celui qui manque : la piste joue ses oscillateurs, comme
+// sur une DS dont la carte ne l'a pas.
+//
 // Les cinq pistes arrivent du côté de l'Atelier (S217) : « piste.cote » y est à sa valeur par défaut, et ne s'écrit
 // donc pas. La console ne joue plus un morceau repris que si on le demande (« DS original », aLaConsole dans
 // continu.ts). Un morceau repris avant dit 0 dans son fichier, et y reste.
 import { borner, FUTS, reglage, type IdReglage } from '../gen/registre';
+import { modeleDuSonDs } from './futs/ds';
 import { estSds, ErreurProjet, FORMAT, lireContenu, verifierJson, VERSION_PROJET } from './lire';
+import { allegerSonLab, lireSonLab, sonsNommes, type SonLab } from './sonLab';
 import {
   BATTERIE,
   DE_LA_SORTE,
+  ETATS_MAX,
   MOTIFS,
   SORTES,
+  SAMPLE_SECONDES_MAX,
   VIDE,
   versBase64,
   type Json,
@@ -29,6 +38,10 @@ const OCTAVE_DS = 3;
 /** Les impulsions d'une noire : l'égrenage de la DS se compte ainsi. */
 const PPQN = 24;
 const [ACCORDS, BASSE, ARPEGE, MELODIE] = [0, 1, 2, 3];
+/** Le mélange des oscillateurs (P_MIX), qui dit à un sample de partir de sa boucle quand il est à fond (DEPART_BOUCLE). */
+const [P_MIX, DEPART_BOUCLE] = [4, 127];
+/** La lecture d'un nuage (G_LECTURE, le premier de ses octets) : d'un trait, par grains, en table d'ondes. */
+const [PAR_GRAINS, EN_TABLE] = [1, 2];
 
 /** Un objet de l'import. Un champ qui manque ou qui n'est pas ce qu'il devrait est une erreur ; un champ de plus
  * s'ignore. */
@@ -106,8 +119,37 @@ function frappe(v: Json, ou: string): Json {
     'frappe.actif': s.entier('on'),
     'frappe.velocite': s.entier('vel'),
     'frappe.chance': s.entier('prob'),
+    // Un pas de batterie compte ses frappes là où une piste compte sa durée.
+    'frappe.roulement': s.entier('duree'),
   });
 }
+
+/** Les sons du Lab qui sont là : ce qu'on en sait, et leurs octets pour le morceau, en base 64. */
+type SonsLus = Readonly<Record<string, { readonly son: SonLab; readonly octets: string }>>;
+
+/** Relit et allège ceux qu'on a trouvés, dans l'ordre où le morceau les nomme. Ce qui ne se lit pas manque ; ce qui ne
+ * tiendrait pas dans un morceau aussi (ETATS_MAX). */
+function relireSons(noms: readonly string[], sons: Readonly<Record<string, Uint8Array>>): SonsLus {
+  const lus: Record<string, { son: SonLab; octets: string }> = {};
+  let poids = 0;
+  for (const nom of noms) {
+    const fichier = sons[nom];
+    if (nom === '' || fichier === undefined || Object.hasOwn(lus, nom)) continue;
+    const son = lireSonLab(fichier);
+    if (son === null) continue;
+    const octets = versBase64(allegerSonLab(fichier));
+    if (poids + octets.length > ETATS_MAX) continue;
+    poids += octets.length;
+    lus[nom] = { son, octets };
+  }
+  return lus;
+}
+
+/** Les noms d'une liste de l'import ; un import d'avant les samples n'en a pas. */
+const nomsDe = (v: Lu, champ: string, n: number): readonly string[] =>
+  v.brut(champ) === undefined
+    ? Array.from({ length: n }, () => '')
+    : v.liste(champ, n, (x) => (typeof x === 'string' ? x : ''));
 
 /** Le son d'usine le plus proche, que dit l'import ; rien, si c'est lui (« prereglage » le nomme) ou s'il ne le dit pas. */
 function procheDe(v: Json | undefined): Json | undefined {
@@ -122,6 +164,8 @@ function pisteDe(
   tempo: number,
   prereglage: string | null,
   proche: Json | undefined,
+  nomme: string,
+  sample: SampleJoue | null,
 ): Json {
   const p = Lu.de(v, ou);
   const mode = p.entier('mode');
@@ -129,14 +173,17 @@ function pisteDe(
   return {
     adresse: t,
     ...DE_LA_SORTE[sorte],
+    ...(sample !== null && !sample.ici ? { reglages: { 'piste.cote': 0 } } : {}),
     ds: {
       patch: p.liste('patch', NB_PARAMS, entier),
       prereglage,
       ...(prereglage === null && proche !== undefined ? { proche } : {}),
+      ...(nomme === '' ? {} : { sample: nomme }),
       canal: p.entier('canal'),
       sortie: p.entier('sortie'),
     },
-    son: { nom: prereglage ?? '' },
+    son:
+      sample === null ? { nom: prereglage ?? '' } : { nom: sample.nom, ...(sample.ici ? { sample: sample.ici } : {}) },
     motif: {
       ...MOTIFS[sorte],
       ...valeurs({
@@ -151,7 +198,21 @@ function pisteDe(
   };
 }
 
-function batterieDe(b: Lu): Json {
+/** Le son du Lab d'une piste : son nom à l'écran, et ce que la voix de l'Atelier en joue ; rien si c'est à la console. */
+interface SampleJoue {
+  readonly nom: string;
+  readonly ici: Reglages | null;
+}
+
+/** Le sample d'un fût : sa première zone, jouée une fois à sa fréquence, comme sur la DS ; quatre secondes au plus ici. */
+function sampleDuFut(nom: string, son: SonLab): Json {
+  const zone = son.zones[0]?.octets ?? new Uint8Array();
+  const trames = Math.min(zone.length / (2 * son.canaux), SAMPLE_SECONDES_MAX * son.frequence);
+  const octets = zone.slice(0, Math.floor(trames) * 2 * son.canaux);
+  return { nom, frequence: son.frequence, canaux: son.canaux, octets: versBase64(octets) };
+}
+
+function batterieDe(b: Lu, samples: readonly string[], etouffe: readonly number[], sons: SonsLus): Json {
   const pas = b.liste('pas', FUTS_DS, (v, ou) => liste(v, ou, 1, frappe));
   const son = b.liste('son', FUTS_DS, (v, ou) => liste(v, ou, 4, entier));
   const modele = b.liste('modele', FUTS_DS, entier);
@@ -167,25 +228,29 @@ function batterieDe(b: Lu): Json {
       envoi: b.entier('envoi'),
       canal: b.entier('canal'),
       sortie: b.entier('sortie'),
+      ...(samples.some((n) => n !== '') ? { samples } : {}),
     },
     motif: valeurs({ 'motif.longueur': b.entier('longueur') }),
     futs: FUTS.map(([, note], f) => {
       const [accord = 0, declin = 0, timbre = 0, volume = 0] = son[f] ?? [];
+      const sample = sons[samples[f] ?? ''];
       return {
         reglages: valeurs({
           'fut.note': note,
           ...(f < FUTS_DS
             ? {
-                'fut.modele': modele[f] ?? 0,
+                'fut.modele': modeleDuSonDs(modele[f] ?? 0),
                 'fut.ds_accord': accord,
                 'fut.ds_declin': declin,
                 'fut.ds_timbre': timbre,
                 'fut.ds_volume': volume,
                 'fut_jeu.muet': (muets >> f) & 1,
+                'fut.groupe': etouffe[f] ?? 0,
               }
             : {}),
         }),
         frappes: pas[f] ?? [],
+        ...(sample === undefined ? {} : { echantillon: sampleDuFut(sample.son.nom, sample.son) }),
       };
     }),
     tranche: valeurs({ 'tranche.muet': b.entier('muet') }),
@@ -247,8 +312,13 @@ function fusionner(base: Json | undefined, plus: Json | undefined): Json {
  * Le projet d'un .sds. Lève une ErreurProjet (code « import ») si l'import ne se lit pas.
  * @param vidage ce qu'écrit « atelier-moteur --importer », texte ou déjà relu
  * @param sds les octets du fichier de la DS
+ * @param fichiers les sons du Lab qu'on a trouvés, par le nom que leur donne le morceau
  */
-export function importerProjet(vidage: unknown, sds: Uint8Array): Projet {
+export function importerProjet(
+  vidage: unknown,
+  sds: Uint8Array,
+  fichiers: Readonly<Record<string, Uint8Array>> = {},
+): Projet {
   let brut = vidage;
   if (typeof vidage === 'string') {
     try {
@@ -268,6 +338,28 @@ export function importerProjet(vidage: unknown, sds: Uint8Array): Projet {
   const noms = v.liste('prereglages', PISTES_DS, (n) => (typeof n === 'string' ? n : null));
   const proches = v.brut('proches') === undefined ? [] : v.liste('proches', PISTES_DS, (p) => p);
   const pistes = v.liste('pistes', PISTES_DS, (p) => p).slice(0, PISTES_DS);
+  const samples = nomsDe(v, 'samples', PISTES_DS);
+  const samplesDesFuts = nomsDe(v, 'samples_futs', FUTS_DS);
+  const sons = relireSons(sonsNommes(brut), fichiers);
+  const nuages = v.brut('grains') === undefined ? [] : v.liste('grains', PISTES_DS, (x, ou) => liste(x, ou, 1, entier));
+  const envers = v.brut('envers') === undefined ? [] : v.liste('envers', PISTES_DS, entier);
+  const etouffe = v.brut('etouffe') === undefined ? [] : v.liste('etouffe', FUTS_DS, entier);
+  const seul = v.entier('solo') !== 0;
+  /** Un seul instrument : toutes les pistes jouent le son de la première, son sample compris. */
+  const sampleDe = (t: number): SampleJoue | null => {
+    const de = seul ? 0 : t;
+    const nom = samples[de] ?? '';
+    const lu = sons[nom];
+    if (lu === undefined) return null;
+    const lecture = nuages[de]?.[0] ?? 0;
+    if (lecture === PAR_GRAINS || (lecture === EN_TABLE && lu.son.table)) return { nom: lu.son.nom, ici: null };
+    const mix = Lu.de(pistes[de], `pistes[${de}]`).liste('patch', NB_PARAMS, entier)[P_MIX];
+    return {
+      nom: lu.son.nom,
+      ici: { nom, boucle: mix === DEPART_BOUCLE ? 1 : 0, envers: envers[de] ?? 0, octets: lu.octets },
+    };
+  };
+  const joues = pistes.map((_, t) => sampleDe(t));
   const fichier: Json = {
     format: FORMAT,
     version: VERSION_PROJET,
@@ -275,6 +367,9 @@ export function importerProjet(vidage: unknown, sds: Uint8Array): Projet {
     origine: {
       ds: v.texte('fichier'),
       sds: base64,
+      ...(Object.keys(sons).length === 0
+        ? {}
+        : { sons: Object.fromEntries(Object.entries(sons).map(([nom, x]) => [nom, x.octets])) }),
       version: v.entier('version'),
       echo_temps: v.entier('echo_temps'),
       echo_retour: v.entier('echo_retour'),
@@ -299,12 +394,44 @@ export function importerProjet(vidage: unknown, sds: Uint8Array): Projet {
       scenes: v.liste('scenes', nbScenes, scene),
     },
     pistes: [
-      ...pistes.map((p, t) => pisteDe(p, `pistes[${t}]`, t, tempo, noms[t] ?? null, procheDe(proches[t]))),
-      batterieDe(v.objet('batterie')),
+      ...pistes.map((p, t) => {
+        // Le son d'usine le plus proche est celui d'oscillateurs qu'on n'entend pas.
+        const sample = joues[t] ?? null;
+        const [nom, proche] = sample === null ? [noms[t] ?? null, procheDe(proches[t])] : [null, undefined];
+        return pisteDe(p, `pistes[${t}]`, t, tempo, nom, proche, samples[seul ? 0 : t] ?? '', sample);
+      }),
+      batterieDe(v.objet('batterie'), samplesDesFuts, etouffe, sons),
     ],
   };
+  // Les réglages qui redonnent les sons : ceux d'une piste qui joue son sample, à la place de ceux de ses oscillateurs ; et
+  // d'un fût qui en joue un, tout ce qui n'est pas lui se tait, à son volume de la DS.
   const atelier = v.brut('atelier');
-  const complet = estObjet(atelier) ? fusionner(fichier, atelier) : fichier;
+  const avecSample = v.brut('avec_sample');
+  const deLaPiste = (x: Json, t: number): Json =>
+    joues[t]?.ici && Array.isArray(avecSample) ? ((avecSample as readonly Json[])[t] ?? x) : x;
+  const reprises =
+    estObjet(atelier) && Array.isArray(atelier.pistes)
+      ? { ...atelier, pistes: (atelier.pistes as readonly Json[]).map(deLaPiste) }
+      : atelier;
+  const volumes = v.objet('batterie').liste('son', FUTS_DS, (x, ou) => liste(x, ou, 4, entier));
+  const futs = samplesDesFuts.map((nom, f): Json =>
+    sons[nom] === undefined
+      ? null
+      : {
+          reglages: {
+            'fut.couches': 1,
+            'fut_echantillon.actif': 1,
+            'fut_claque.actif': 0,
+            'fut_bruit.actif': 0,
+            'fut_couleur.actif': 0,
+            'fut_couleur.volume': (100 * (volumes[f]?.[3] ?? 0)) / 127,
+          },
+        },
+  );
+  const avecLesFuts = futs.every((f) => f === null)
+    ? reprises
+    : fusionner(reprises, { pistes: [null, null, null, null, { futs }] });
+  const complet = estObjet(avecLesFuts) ? fusionner(fichier, avecLesFuts) : fichier;
   try {
     return lireContenu(complet as Readonly<Record<string, Json>>);
   } catch (e) {
@@ -315,6 +442,26 @@ export function importerProjet(vidage: unknown, sds: Uint8Array): Projet {
 
 /** Le projet vient de la DS : la console a de quoi le jouer. */
 export const vientDeLaDs = (p: Projet): boolean => p.origine !== null;
+
+/** Ce que devient un son du Lab que nomme le morceau de la DS : l'Atelier le joue, la console le joue (par grains, ou en
+ * table d'ondes), ou son fichier manquait, et la piste joue ses oscillateurs. */
+export type SortDuSample = 'ici' | 'console' | 'manque';
+
+/** Les sons du Lab que cette piste nommait sur la DS, et ce qu'ils deviennent. */
+export function samplesDeLaDs(
+  p: Projet,
+  tranche: number,
+): readonly { readonly nom: string; readonly sort: SortDuSample }[] {
+  const { sample, samples } = p.pistes[tranche]?.ds ?? VIDE;
+  const noms = typeof sample === 'string' ? [sample] : Array.isArray(samples) ? (samples as readonly Json[]) : [];
+  const la = (nom: string): SortDuSample =>
+    p.origine?.sons?.[nom] === undefined
+      ? 'manque'
+      : tranche === BATTERIE || p.pistes[tranche]?.son.sample !== undefined
+        ? 'ici'
+        : 'console';
+  return noms.flatMap((nom) => (typeof nom === 'string' && nom !== '' ? [{ nom, sort: la(nom) }] : []));
+}
 
 /** Le son de la DS d'une piste, tel quel : ses 40 valeurs, dans l'ordre des P_… ; null pour la batterie, ou pour un
  * projet qui ne vient pas de la DS. */

@@ -93,6 +93,11 @@ inline double somme(const float* x, const float* w, int n) noexcept [[clang::non
 
 }  // namespace
 
+RangeesDeLecture rangees_de_lecture() {
+    const FiltreDeLecture::Largeur& l = filtre().largeurs[0];
+    return {l.rangees.data(), l.moitie, PLACES};
+}
+
 bool echantillon_lisible(std::size_t taille, double frequence, int canaux) {
     if ((canaux != 1 && canaux != 2) || !(frequence >= Echantillon::FREQUENCE_MIN && frequence <= Echantillon::FREQUENCE_MAX)) return false;
     const std::size_t par_trame = 2 * static_cast<std::size_t>(canaux);

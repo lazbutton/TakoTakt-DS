@@ -521,7 +521,12 @@ void Sequenceur::jouer_notes(int voie, std::int64_t k, const Pas& p, const Insta
             a.ordre = ordre_++;
             a.voie = static_cast<std::uint8_t>(voie);
             a.note = notes[j];
-            if (fut) continue;
+            if (fut) {
+                a.coup = static_cast<std::uint8_t>(h);
+                a.coups = static_cast<std::uint8_t>(frappes);
+                a.pas_depart = depart.place;
+                continue;
+            }
             a.glisse = p.glisse && h == 0;
             if (h < frappes - 1) {
                 a.fin = instant(base + (h + 1) * pas_reel / frappes, depart.ecart + retard);
@@ -548,7 +553,7 @@ bool Sequenceur::dire(FileEvenements& f, const Evenement& e) noexcept [[clang::n
     Evenement x = e;
     x.quand = static_cast<std::uint32_t>(std::max<std::int64_t>(curseur_ - debut_, 0));
     x.fraction = fraction_;
-    x.impulsion = impulsion_;
+    if (e.coup == 0) x.impulsion = impulsion_;
     return f.ajouter(x);
 }
 
@@ -705,6 +710,15 @@ bool Sequenceur::jouer_note(FileEvenements& f, const Attente& a) noexcept [[clan
     e.valeur = a.velocite;
     if (est_un_fut(a.voie)) {
         e.rang = static_cast<std::uint16_t>(fut_de(a.voie));
+        if (a.coup > 0) {
+            // Coupé, ou une autre voie écoutée seule, depuis le début de son pas : les frappes qui lui restent se taisent.
+            if (!voie_joue(a.voie, a.quand.place)) return true;
+            e.coup = a.coup;
+            e.coups = a.coups;
+            e.depuis_le_pas = (a.quand.place - a.pas_depart) * par_impulsion_;
+            e.depuis_l_impulsion = (a.quand.place - std::round(a.quand.place)) * par_impulsion_;
+            e.impulsion = (a.pas_depart - std::floor(a.pas_depart + RIEN)) * par_impulsion_;
+        }
         return dire(f, e);
     }
     e.note = a.note;
@@ -721,6 +735,7 @@ bool Sequenceur::jouer_note(FileEvenements& f, const Attente& a) noexcept [[clan
             e.valeur = a.velocite;
         }
         e.sorte = Sorte::NoteJouee;
+        e.pas = static_cast<std::uint8_t>(rang_du_pas(a.voie, a.pas) + 1);
         for (int j = 0; j < nb_tenues_ && a.glisse; j++)
             if (tenues_[z(j)].voie == a.voie && tenues_[z(j)].pas != a.pas) e.glisse = 1;
         if (!dire(f, e)) return false;

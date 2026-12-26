@@ -13,6 +13,28 @@
 #include <string.h>
 
 #include "synthe_interne.h"
+#if MACHINE_FORTE
+#include <math.h>       // le lecteur fin des samples
+#include <stdlib.h>
+#endif
+
+// Ce qui ne sert que rarement n'a pas à prendre la mémoire rapide du code
+// (32 Ko, presque pleins) : dans la mémoire principale. (Les sections .text de
+// ce fichier vont toutes en ITCM ; celles-ci, avec le reste du programme.)
+#if defined(ARM9)
+#define RAREMENT __attribute__((noinline, section(".gnu.linkonce.t.rendu_rare")))
+#else
+#define RAREMENT __attribute__((noinline))
+#endif
+
+// Le chemin d'une voix d'oscillateurs, d'un seul tenant : un appel de fonction
+// de moins par bloc et par voix se voit au banc (0,1 %). Le Lab en a plusieurs
+// autres, et la même mémoire rapide : une seule copie de chaque.
+#if LABO
+#define SUR_PLACE
+#else
+#define SUR_PLACE inline __attribute__((always_inline))
+#endif
 
 static inline int32_t sat16(int32_t x)
 {
@@ -241,7 +263,7 @@ static inline __attribute__((always_inline)) void deux_osc(const int f1, const i
 // Rend 0 si la paire n'a pas sa boucle : avec un carré (deux sauts à
 // surveiller, et sa largeur), les valeurs d'une trame ne tiennent plus dans
 // les registres, et deux boucles vont plus vite (mesuré au banc).
-static int osc_deux(int f1, int f2, int32_t *x, uint32_t *phase1, uint32_t inc1, uint32_t inv1, uint32_t *phase2,
+static SUR_PLACE int osc_deux(int f1, int f2, int32_t *x, uint32_t *phase1, uint32_t inc1, uint32_t inv1, uint32_t *phase2,
                     uint32_t inc2, uint32_t inv2, uint32_t largeur, int32_t m1, int32_t m2)
 {
     switch (f1 * 4 + f2)
@@ -416,7 +438,7 @@ static void ajouter_bruit(int32_t *x, uint32_t *bruit, int32_t niveau)
 }
 
 // Le sous-oscillateur : un carré une octave sous l'oscillateur 1.
-static void ajouter_sub(int32_t *x, uint32_t *phase, uint32_t inc, uint32_t inv, int32_t niveau)
+static SUR_PLACE void ajouter_sub(int32_t *x, uint32_t *phase, uint32_t inc, uint32_t inv, int32_t niveau)
 {
     uint32_t p = *phase, inc2 = inc << 1;
     for (int i = 0; i < BLOC; i++)
@@ -501,6 +523,135 @@ static void avancer_lfo(piste_synthe_t *ps)
     }
 }
 
+#if LABO
+// La pile et la boucle fermée du Lab (synthe_pile, synthe_boucle).
+
+// Ce qui s'ajoute à la hauteur d'une voix (demi-tons × 256) : le mouvement de
+// sa piste et, dans une pile, son écart, son octave et sa dérive.
+static inline int32_t pile_hauteur(const voix_t *v, const cuit_t *c, const uint32_t derive[2], int32_t mouvement)
+{
+    if (!v->pile_nb)
+        return mouvement;
+    int32_t octave = v->uni == RANG_GRAVE ? -3072 : v->uni == RANG_AIGU ? 3072 : 0;
+    int32_t d = T_SINUS[derive[0] >> 22] + T_SINUS[derive[1] >> 22];
+    return mouvement + octave + c->pile_ecart * v->place / 256 + ((d * c->pile_derive) >> 20);
+}
+
+// Le gain d'une voix de la pile, sur 32 768 : celui de l'unisson (GAIN_UNISSON),
+// continué ; une octave à son niveau.
+static inline int32_t pile_gain(const voix_t *v, const piste_synthe_t *ps)
+{
+    static const uint16_t GAIN_PILE[PILE_MAX] =
+        { 128 << 8, 96 << 8, 80 << 8, 70 << 8, 63 << 8, 58 << 8, 54 << 8 };
+    return v->uni == RANG_GRAVE ? ps->pile_grave : v->uni == RANG_AIGU ? ps->pile_aigu : GAIN_PILE[v->pile_nb - 1];
+}
+
+// La part d'une voix de la pile qui va de son côté, sur 32 768, à cette largeur.
+static inline int32_t pile_part(const voix_t *v, int32_t largeur)
+{
+    return ((v->place < 0 ? -v->place : v->place) * largeur) >> 8;
+}
+
+// Au début de la boucle : ce que chaque oscillateur de la voix avancerait d'ici
+// sa fin, et ce qui y manque pour un tour entier. Tout ce qui mène sa hauteur
+// (enveloppe, glisse, LFO, dérive, mouvement) se rejoue à blanc, bloc par bloc,
+// comme le fera rendre_voix, d'où viennent ces hauteurs h1 et h2 (un changement
+// de l'un se reporte dans l'autre ; l'esclave de la synchro, que son maître
+// ramène à chaque tour, n'a pas à s'accorder).
+static __attribute__((noinline)) void boucle_accorder(voix_t *v, const piste_synthe_t *ps)
+{
+    piste_synthe_t t = *ps;         // son LFO, à blanc
+    const cuit_t *c = &ps->c;
+    int32_t env_f = v->env_f, hauteur = v->hauteur, mouvement = ps->decalage.hauteur;
+    uint8_t etape_f = v->etape_f;
+    uint32_t derive[2] = { v->derive[0], v->derive[1] };
+    int32_t vu1 = INT32_MIN, vu2 = INT32_MIN;
+    uint32_t inc1 = 0, inc2 = 0, inv;
+    uint64_t total[3] = { 0, 0, 0 };
+    for (int b = 0;;)
+    {
+        int32_t h = hauteur + v->ecart + ((t.lfo * c->lfo_hauteur) >> 15) + pile_hauteur(v, c, derive, mouvement);
+        int32_t env = (int32_t)(((int64_t)c->env_mod * env_f) >> 24);
+        int32_t h1 = h, h2 = h + c->ecart2;
+        if (c->mode == MODE_MIX || c->mode == MODE_ANNEAU)
+        {
+            h1 += env;
+            h2 += env;
+        }
+        if (h1 != vu1)
+            hauteur_vers_inc(h1, &inc1, &inv);
+        if (h2 != vu2)
+            hauteur_vers_inc(h2, &inc2, &inv);
+        vu1 = h1;
+        vu2 = h2;
+        total[0] += inc1;
+        total[1] += inc2;
+        total[2] += inc1 >> 1;
+        if (++b >= S.boucle)
+            break;
+        avancer_lfo(&t);
+        env_avancer(&env_f, &etape_f, c->fa, c->fd, c->fs, c->fr);
+        if (c->glisse)
+        {
+            int32_t ecart = (int32_t)(((int64_t)(hauteur - v->cible) * c->glisse) >> 24);
+            hauteur = (ecart > -2 && ecart < 2) ? v->cible : v->cible + ecart;
+        }
+        derive[0] += v->derive_pas[0];
+        derive[1] += v->derive_pas[1];
+        if (S.boucle_hauteur)
+            mouvement = S.boucle_hauteur((int)(ps - S.pistes), b);
+    }
+    for (int k = 0; k < 3; k++)
+    {
+        uint64_t avance = total[k] * BLOC, tours = (avance + (1u << 31)) >> 32;
+        int64_t manque = (int64_t)((tours ? tours : 1) << 32) - (int64_t)avance;
+        int32_t q = (int32_t)(manque / S.boucle), r = (int32_t)(manque % S.boucle);
+        v->tour_q[k] = r < 0 ? q - 1 : q;
+        v->tour_r[k] = r < 0 ? r + S.boucle : r;
+        v->tour_a[k] = 0;
+    }
+}
+
+// L'avance d'un oscillateur sur ce bloc, sa part du tour entier comprise ; son
+// avance par trame suit (à moins d'une unité près, que rendre_voix rattrape).
+static inline uint32_t boucle_avance(voix_t *v, int k, uint32_t *inc)
+{
+    int32_t plus = v->tour_q[k];
+    v->tour_a[k] += v->tour_r[k];
+    if (v->tour_a[k] >= S.boucle)
+    {
+        v->tour_a[k] -= S.boucle;
+        plus++;
+    }
+    uint32_t avance = *inc * BLOC + (uint32_t)plus;
+    *inc += (uint32_t)(plus >> 5);
+    return avance;
+}
+
+// Avant chaque bloc : la place dans la boucle. À son début, ce qui tourne
+// repart exactement d'où il était au début de la précédente, le hasard compris.
+static void boucle_suivre(void)
+{
+    S.boucle_debut = S.boucle_pos == 0;
+    if (++S.boucle_pos >= S.boucle)
+        S.boucle_pos = 0;
+    if (!S.boucle_debut)
+        return;
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        S.pistes[p].lfo_phase = S.pistes[p].lfo_depart;
+        S.pistes[p].lfo_hasard = S.pistes[p].lfo_hasard_depart;
+    }
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        v->bruit = 0x12345u + i * 7919u;
+        v->derive[0] = v->derive_depart[0];
+        v->derive[1] = v->derive_depart[1];
+    }
+}
+#endif
+
 typedef struct
 {
     int32_t ic1, ic2, a1, a2, a3, k, gc, dg;
@@ -568,7 +719,963 @@ static inline __attribute__((always_inline)) void voix_liberer(voix_t *v)
     v->etape_a = v->etape_f = ETAPE_ARRET;
     v->env_a = v->env_f = 0;
     v->ic1 = v->ic2 = 0;
+#if SAMPLES
+    oublier_source(v);
+#endif
 }
+
+#if SAMPLES
+// Un sample à la place des oscillateurs (sample.h). La voix en lit la zone de
+// sa note, d'après sa hauteur : interpolée entre deux trames, sans filtre
+// contre le repliement au-dessus de la racine. (Au processeur maximum d'une
+// machine forte : lire_fin, plus bas.)
+
+// 2^(n/12) en Q16.
+static const uint32_t DEMITONS[12] = { 65536, 69433, 73562, 77936, 82570, 87480,
+                                       92682, 98193, 104032, 110218, 116772, 123715 };
+
+// L'avance dans une zone par trame du son, en Q16, pour la hauteur h (demi-tons
+// × 256, bornée comme celle des oscillateurs) : 1 à la racine, 1/2 si le sample
+// est à la demi-fréquence. Au plus 1 625 (la note 127 d'une racine 0 à −100
+// centièmes) : un bloc entier tient encore sur 32 bits.
+static __attribute__((noinline)) uint32_t pas_sample(const sample_t *s, const sample_zone_t *z, int32_t h)
+{
+    int32_t cents = z->centiemes * 256;
+    int32_t d = borner(h, 0, 127 * 256) - z->racine * 256 - (cents + (cents < 0 ? -50 : 50)) / 100;
+    uint32_t u = (uint32_t)(d + 11 * 3072);                 // au-dessus de zéro : d ≥ −128 demi-tons
+    uint32_t octave = u / 3072, reste = u % 3072;
+    uint32_t r = (uint32_t)(((uint64_t)DEMITONS[reste >> 8] * T_FRAC[reste & 255]) >> 4);   // de 1 à 2, Q28
+    uint32_t decale = 12 + 11 - octave + (s->frequence == SAMPLE_FREQ_DEMI);
+    return (r + (1u << (decale - 1))) >> decale;
+}
+
+// La boucle chaude, une par nombre de canaux : BLOC trames de suite, toutes
+// dans la zone, la suivante de chacune comprise. La différence de deux
+// trames (17 bits) par une fraction de 15 bits tient sur 32.
+static inline __attribute__((always_inline)) void lire_dedans(const int canaux, const int16_t *e, uint32_t p,
+                                                               uint32_t pas, int32_t *x, int32_t *xd)
+{
+    for (int i = 0; i < BLOC; i++)
+    {
+        const int16_t *q = e + (p >> 16) * canaux;
+        int32_t f = (int32_t)((p << 16) >> 17);
+        int32_t a = q[0], b = q[canaux];
+        x[i] = a + (((b - a) * f) >> 15);
+        if (canaux == 2)
+        {
+            a = q[1];
+            b = q[3];
+            xd[i] = a + (((b - a) * f) >> 15);
+        }
+        p += pas;
+    }
+}
+
+// Une place au-delà de la boucle, ramenée dedans. La division ne sert qu'aux
+// boucles plus courtes que l'avance.
+static inline uint32_t rentrer(const sample_zone_t *z, uint32_t pos)
+{
+    pos -= z->boucle;
+    return pos < z->tete + z->boucle ? pos : z->tete + (pos - z->tete) % z->boucle;
+}
+
+// Un bloc qui touche la fin de la zone, trame par trame : la dernière de la
+// boucle s'interpole avec sa première ; sans boucle, la dernière trame tient
+// jusqu'au bout du bloc. Rend 1 si le sample est fini.
+// « sens », constant à chaque appel : 1, ou −1 pour une zone lue à l'envers
+// (zone_envers).
+static inline __attribute__((always_inline)) int lire_bord(const int sens, voix_t *v, const sample_zone_t *z, int stereo,
+                                                           int32_t *x, int32_t *xd)
+{
+    const int16_t *e = z->ech;
+    const uint32_t tete = z->tete, boucle = z->boucle, fin = tete + boucle;
+    uint32_t pos = v->pos, p = v->frac, pas = v->pas;
+    // Une boucle plus courte que l'avance : la même place, sans en faire
+    // plusieurs tours par trame (elle a moins de 1 625 trames).
+    uint32_t pas_boucle = boucle && (pas >> 16) >= boucle ? pas % (boucle << 16) : pas;
+    for (int i = 0; i < BLOC; i++)
+    {
+        if (pos >= fin && boucle)
+            pos = rentrer(z, pos);
+        uint32_t suivante = pos + 1;
+        if (suivante >= fin)
+        {
+            if (!boucle)
+            {
+                const int16_t *q = e + sens * (int32_t)((fin - 1) << stereo);
+                for (; i < BLOC; i++)
+                {
+                    x[i] = q[0];
+                    if (stereo)
+                        xd[i] = q[1];
+                }
+                v->zone = ZONE_FINIE;
+                return 1;
+            }
+            suivante = tete;
+        }
+        int32_t f = (int32_t)(p >> 1);
+        const int16_t *q = e + sens * (int32_t)(pos << stereo), *r = e + sens * (int32_t)(suivante << stereo);
+        x[i] = q[0] + (((r[0] - q[0]) * f) >> 15);
+        if (stereo)
+            xd[i] = q[1] + (((r[1] - q[1]) * f) >> 15);
+        p += pos < tete ? pas : pas_boucle;
+        pos += p >> 16;
+        p &= 0xFFFF;
+    }
+    v->pos = pos;
+    v->frac = p;
+    return 0;
+}
+
+#if MACHINE_FORTE
+// Le lecteur fin, au processeur maximum d'une machine forte (l'iPhone) : au
+// lieu d'une droite entre deux trames, chaque trame qui sort est la somme de
+// ses voisines pesées par un sinus cardinal fenêtré (T_NOYAU), NOYAU_DEMI de
+// chaque côté. Ce qu'une droite laisse passer s'en va : les images d'un
+// sample à 16 kHz (ce qu'il n'a pas, au-delà de 8 kHz, et qu'on entend en
+// grain), et, au-dessus de la racine, les aigus qui se replieraient : le noyau
+// s'étire alors d'autant, et coupe plus bas. À la racine, trame pour trame,
+// le sample sort tel quel, comme du lecteur de la DS.
+//
+// Les trames d'avant le début valent la première ; celles d'après la fin, la
+// dernière, ou, dans une boucle, celles du début de la boucle (la boucle du Lab
+// se referme comme si sa première trame suivait sa dernière). Du calcul
+// flottant, que seule une machine forte se permet.
+
+static inline float noyau(float u)
+{
+    float a = (u < 0 ? -u : u) * NOYAU_PAR;
+    if (a >= NOYAU_DEMI * NOYAU_PAR)
+        return 0;
+    int i = (int)a;
+    return T_NOYAU[i] + (T_NOYAU[i + 1] - T_NOYAU[i]) * (a - (float)i);
+}
+
+// Un bloc, trame par trame. Rend 1 si le sample est fini. « sens » : 1, ou −1 pour
+// une zone lue à l'envers (zone_envers) ; elle est alors toute dans sa boucle, et les
+// trames d'avant son début sont celles de la fin du tour.
+static __attribute__((noinline)) int lire_fin(const int sens, voix_t *v, const sample_zone_t *z, int stereo, int32_t *x,
+                                              int32_t *xd)
+{
+    const int16_t *e = z->ech;
+    const uint32_t tete = z->tete, boucle = z->boucle, fin = tete + boucle;
+    uint32_t pos = v->pos, p = v->frac, pas = v->pas;
+    uint32_t pas_boucle = boucle && (pas >> 16) >= boucle ? pas % (boucle << 16) : pas;
+    // Au-dessus de la racine : le noyau étiré de ce dont on transpose.
+    const float etire = pas > 65536 ? (float)pas * (1.0f / 65536.0f) : 1.0f, serre = 1.0f / etire;
+    const int demi = (int)((float)NOYAU_DEMI * etire) + 1;
+    for (int i = 0; i < BLOC; i++)
+    {
+        if (pos >= fin && boucle)
+            pos = rentrer(z, pos);
+        if (pos + 1 >= fin && !boucle)
+        {
+            const int16_t *q = e + sens * (int32_t)((fin - 1) << stereo);
+            for (; i < BLOC; i++)
+            {
+                x[i] = q[0];
+                if (stereo)
+                    xd[i] = q[1];
+            }
+            v->zone = ZONE_FINIE;
+            return 1;
+        }
+        const float t = (float)p * (1.0f / 65536.0f);
+        float g = 0, d = 0, somme = 0;
+        if (pos >= (uint32_t)demi && pos + (uint32_t)demi < fin)
+        {
+            // Loin des bords : les trames telles qu'elles sont rangées.
+            const int16_t *q = e + sens * (int32_t)((pos + 1 - (uint32_t)demi) << stereo);
+            float u = ((float)(1 - demi) - t) * serre;
+            for (int j = 1 - demi; j <= demi; j++, u += serre, q += sens * (1 + stereo))
+            {
+                float c = noyau(u);
+                somme += c;
+                g += c * (float)q[0];
+                if (stereo)
+                    d += c * (float)q[1];
+            }
+        }
+        else
+        {
+            for (int j = 1 - demi; j <= demi; j++)
+            {
+                float c = noyau(((float)j - t) * serre);
+                int64_t k = (int64_t)pos + j;
+                if (k < 0)
+                    k = sens < 0 && boucle ? boucle - 1 - (-k - 1) % boucle : 0;
+                uint32_t q = (uint32_t)k;
+                if (q >= fin)
+                    q = boucle ? tete + (q - tete) % boucle : fin - 1;
+                const int16_t *r = e + sens * (int32_t)(q << stereo);
+                somme += c;
+                g += c * (float)r[0];
+                if (stereo)
+                    d += c * (float)r[1];
+            }
+        }
+        // Pesée par la somme du noyau : le niveau ne dépend pas de la place entre deux trames.
+        const float n = 1.0f / somme;
+        x[i] = (int32_t)lrintf(g * n);
+        if (stereo)
+            xd[i] = (int32_t)lrintf(d * n);
+        p += pos < tete ? pas : pas_boucle;
+        pos += p >> 16;
+        p &= 0xFFFF;
+    }
+    v->pos = pos;
+    v->frac = p;
+    return 0;
+}
+#endif
+
+// La trame qui suit la dernière que lirait ce bloc : dans la zone, le bloc se
+// lit d'une traite.
+static inline uint32_t bout_du_bloc(const voix_t *v)
+{
+    return v->pos + ((v->frac + (BLOC - 1) * v->pas) >> 16) + 1;
+}
+
+static inline void avancer_bloc(voix_t *v)
+{
+    uint32_t p = v->frac + BLOC * v->pas;
+    v->pos += p >> 16;
+    v->frac = p & 0xFFFF;
+}
+
+// À l'envers, et en table d'ondes (synthe_envers, LECTURE_TABLE) : rien de cela n'est
+// dans la mémoire rapide de la DS, et une voix lue d'un trait n'en paie rien.
+
+// Une zone lue depuis sa fin est la même retournée : sa dernière trame y est la
+// première, et chacune recule. Avec une boucle, on part de sa fin et on y reste : la
+// tête, qui la précède, n'est jamais atteinte. v->pos compte dans cette zone-là.
+static inline sample_zone_t zone_envers(const sample_zone_t *z, int stereo)
+{
+    sample_zone_t r = *z;
+    r.ech = z->ech + ((z->tete + z->boucle - 1) << stereo);
+    if (z->boucle)
+        r.tete = 0;
+    return r;
+}
+
+// Comme lire_dedans, en reculant.
+static inline __attribute__((always_inline)) void reculer_dedans(const int canaux, const int16_t *e, uint32_t p,
+                                                                  uint32_t pas, int32_t *x, int32_t *xd)
+{
+    for (int i = 0; i < BLOC; i++)
+    {
+        const int16_t *q = e - (int32_t)(p >> 16) * canaux;
+        int32_t f = (int32_t)((p << 16) >> 17);
+        int32_t a = q[0], b = q[-canaux];
+        x[i] = a + (((b - a) * f) >> 15);
+        if (canaux == 2)
+        {
+            a = q[1];
+            b = q[-1];
+            xd[i] = a + (((b - a) * f) >> 15);
+        }
+        p += pas;
+    }
+}
+
+static RAREMENT int lire_envers(voix_t *v, const sample_zone_t *zone, int stereo, int32_t *x, int32_t *xd)
+{
+    const sample_zone_t z = zone_envers(zone, stereo);
+#if MACHINE_FORTE
+    if (S.proc == PROC_MAX)
+        return lire_fin(-1, v, &z, stereo, x, xd);
+#endif
+    if (bout_du_bloc(v) >= z.tete + z.boucle)
+        return lire_bord(-1, v, &z, stereo, x, xd);
+    const int16_t *e = z.ech - (int32_t)(v->pos << stereo);
+    if (stereo)
+        reculer_dedans(2, e, v->frac, v->pas, x, xd);
+    else
+        reculer_dedans(1, e, v->frac, v->pas, x, xd);
+    avancer_bloc(v);
+    return 0;
+}
+
+// La place d'une voix dans sa table à la fin de ce bloc, comme voix_t.cycle : celle
+// que demandent le bloc et ce qui la pousse (les mêmes lois que pour un nuage : grain.h),
+// rejointe d'un quart de l'écart par bloc. Un saut du premier cycle au dernier
+// passe donc par tous les autres, en quelques millisecondes.
+static RAREMENT int32_t cycle_suivant(const voix_t *v, int32_t dernier)
+{
+    const piste_synthe_t *ps = son_de(v->piste), *sienne = &S.pistes[v->piste];
+    const uint8_t *b = ps->grain;
+    int32_t place;      // Q15
+    if (sienne->geste_place >= 0)
+    {
+        place = sienne->geste_place * 32768 / 127;      // sous le doigt, rien ne la pousse
+    }
+    else if (v->cycle >= 0 && (sienne->geste_gel >= 0 ? sienne->geste_gel : b[G_GEL]))
+    {
+        return v->cycle;
+    }
+    else
+    {
+        place = (v->nuage_place >= 0 ? v->nuage_place : b[G_PLACE]) * 32768 / 127;
+        place += ps->lfo * (b[G_LFO_PLACE] - 64) / 126;
+        place += (v->env_f >> 9) * (b[G_ENV_PLACE] - 64) / 63;
+        place += (v->vel - 64) * (b[G_VEL_PLACE] - 64) * 16384 / (63 * 63);
+        place = borner(place, 0, 32768);
+    }
+    const int32_t cible = (int32_t)(((int64_t)place * dernier) >> 15);
+    if (v->cycle < 0)
+        return cible;
+    const int32_t ecart = cible - v->cycle;
+    return ecart > -256 && ecart < 256 ? cible : v->cycle + ecart / 4;
+}
+
+// Des trames d'une table : la même place dans deux cycles voisins (le second est
+// « voisin » échantillons plus loin), mêlés d'après la place dans la table (c, Q16, qui
+// glisse de dc par trame, sans sortir de ce cycle). « tour » : les trames d'un cycle, et p
+// la place dans le cycle, Q16.
+static inline __attribute__((always_inline)) uint32_t tourner(const int canaux, int n, const int16_t *q, int32_t voisin,
+                                                              uint32_t tour, uint32_t p, uint32_t pas, int32_t c, int32_t dc,
+                                                              int32_t *x, int32_t *xd)
+{
+    const uint32_t bout = tour - 65536;
+    uint32_t part = (uint32_t)c << 16 >> 1;         // celle du voisin, dans les bits du haut
+    const uint32_t de_plus = (uint32_t)dc << 15;
+    do
+    {
+        const int16_t *a = q + (p >> 16) * (uint32_t)canaux, *b = p >= bout ? q : a + canaux;
+        int32_t f = (int32_t)((p << 16) >> 17), m = (int32_t)(part >> 16);
+        int32_t u = a[0], w = a[voisin];
+        u += ((b[0] - u) * f) >> 15;
+        w += ((b[voisin] - w) * f) >> 15;
+        *x++ = u + (((w - u) * m) >> 15);
+        if (canaux == 2)
+        {
+            u = a[1];
+            w = a[voisin + 1];
+            u += ((b[1] - u) * f) >> 15;
+            w += ((b[voisin + 1] - w) * f) >> 15;
+            *xd++ = u + (((w - u) * m) >> 15);
+        }
+        part += de_plus;
+        p += pas;
+        if (p >= tour)
+            p -= tour;
+    } while (--n);
+    return p;
+}
+
+#if MACHINE_FORTE
+// Le même, finement : le noyau de lire_fin sur un cycle qui se suit lui-même.
+static __attribute__((noinline)) uint32_t tourner_fin(const int16_t *e, int stereo, uint32_t long_, int32_t dernier, uint32_t p,
+                                                      uint32_t pas, float etire, int32_t c, int32_t dc, int32_t *x, int32_t *xd)
+{
+    const uint32_t tour = long_ << 16;
+    const int32_t un_cycle = (int32_t)long_ << stereo;
+    const float serre = 1.0f / etire;
+    const int demi = (int)((float)NOYAU_DEMI * etire) + 1;
+    const uint32_t recul = (long_ - (uint32_t)(demi - 1) % long_) % long_;
+    for (int i = 0; i < BLOC; i++, c += dc)
+    {
+        const int16_t *q = e + (c >> 16) * un_cycle;
+        const int32_t voisin = c < dernier ? un_cycle : 0;
+        const float m = (float)(c & 0xFFFF) * (1.0f / 65536.0f), t = (float)(p & 0xFFFF) * (1.0f / 65536.0f);
+        float a[2] = { 0, 0 }, b[2] = { 0, 0 }, somme = 0;
+        uint32_t la = ((p >> 16) + recul) % long_;
+        for (int j = 1 - demi; j <= demi; j++)
+        {
+            const float n = noyau(((float)j - t) * serre);
+            somme += n;
+            for (int k = 0; k <= stereo; k++)
+            {
+                const int16_t *r = q + (la << stereo) + k;
+                a[k] += n * (float)r[0];
+                b[k] += n * (float)r[voisin];
+            }
+            if (++la == long_)
+                la = 0;
+        }
+        for (int k = 0; k <= stereo; k++)
+            (k ? xd : x)[i] = (int32_t)lrintf((a[k] + (b[k] - a[k]) * m) / somme);
+        p += pas;
+        if (p >= tour)
+            p -= tour;
+    }
+    return p;
+}
+#endif
+
+static RAREMENT void lire_table(voix_t *v, const sample_t *s, int stereo, int32_t *x, int32_t *xd)
+{
+    const int32_t dernier = cycle_dernier(s);
+    const uint32_t long_ = s->cycle, tour = long_ << 16;
+    // (Une table changée sous la note peut avoir moins de cycles.)
+    v->cycle = v->cycle > dernier ? dernier : v->cycle;
+    const int32_t apres = cycle_suivant(v, dernier), avant = v->cycle < 0 ? apres : v->cycle, dc = (apres - avant) / BLOC;
+    const uint32_t pas = v->pas < tour ? v->pas : v->pas % tour;
+    const int16_t *e = s->zones[0].ech;
+    uint32_t p = v->pos << 16 | v->frac;
+#if MACHINE_FORTE
+    if (S.proc == PROC_MAX)
+        p = tourner_fin(e, stereo, long_, dernier, p, pas, v->pas > 65536 ? (float)v->pas * (1.0f / 65536.0f) : 1.0f, avant, dc,
+                        x, xd);
+    else
+#endif
+    // D'une traite dans le même cycle ; trame par trame dans un bloc qui en change.
+    for (int i = 0, c = avant, n = c >> 16 == (c + (BLOC - 1) * dc) >> 16 ? BLOC : 1; i < BLOC; i += n, c += n * dc)
+    {
+        const int32_t un_cycle = (int32_t)long_ << stereo, voisin = c < dernier ? un_cycle : 0;
+        const int16_t *q = e + (c >> 16) * un_cycle;
+        if (stereo)
+            p = tourner(2, n, q, voisin, tour, p, pas, c, dc, x + i, xd + i);
+        else
+            p = tourner(1, n, q, voisin, tour, p, pas, c, dc, x + i, xd + i);
+    }
+    v->pos = p >> 16;
+    v->frac = p & 0xFFFF;
+    v->cycle = apres;
+}
+
+#if AVEC_BANDE
+// La bande de TakoTakt Lab (synthe_bande) : un sample lu d'un trait à une vitesse qui
+// change, dans les deux sens. Une voix en bande (SENS_BANDE) passe par source_rare :
+// rien de ce qui suit n'est dans la mémoire rapide, et aucune autre voix n'en paie rien.
+// v->pos y compte toujours depuis le début de la zone, même en reculant.
+
+// Choisis en simulation : un trait régulier au pixel près (2,6 par image à 100 %) donne
+// une vitesse à 4 % près, et la bande a 40 ms de retard sur lui.
+#define BANDE_IMMOBILE 32       // blocs : le temps dans lequel la bande suit un stylet presque arrêté
+#define BANDE_PRES (64 * BLOC)  // trames d'écart, à la hauteur de la note, qui le divisent par deux
+#define BANDE_LOIN ((int64_t)1 << 40)   // 16 millions de trames : au-delà, un geste ne se compte plus
+#define BANDE_PAS_MAX (1000 << 16)      // l'avance d'une voix par trame : un bloc entier tient sur 32 bits
+
+// Sous le doigt. Ce que le stylet a demandé arrive par images, et au pixel près : la
+// bande le reçoit étalé sur la durée d'une image, puis le rejoint sans jamais le
+// dépasser (un ressort à l'amorti critique), d'autant plus vite qu'elle en est loin.
+// Ainsi un trait régulier donne une vitesse régulière, et un coup sec s'entend. « pas » :
+// l'avance de la note qui mène, à 100 %.
+static RAREMENT void bande_suivre(bande_piste_t *b, uint32_t pas)
+{
+    b->depuis++;
+    if (b->etale)
+    {
+        const int64_t part = b->a_venir / b->etale--;
+        b->a_venir -= part;
+        b->manque += part;
+        if (b->manque > BANDE_LOIN || b->manque < -BANDE_LOIN)
+            b->manque = b->manque < 0 ? -BANDE_LOIN : BANDE_LOIN;
+    }
+    const int64_t loin = (b->manque < 0 ? -b->manque : b->manque) / pas;       // en trames, à 100 %
+    const int32_t k = loin >= 5 * BANDE_PRES ? 65536 / 4 : (int32_t)(65536 + loin * 65536 / BANDE_PRES) / BANDE_IMMOBILE;
+    // En trames du sample par bloc, Q16.
+    const int64_t avant = (int64_t)b->vitesse * pas / (BANDE_UN / BLOC);
+    int64_t apres = avant + ((k * (((k * b->manque) >> 16) - 2 * avant)) >> 16);
+    apres = apres * (BANDE_UN / BLOC) / pas;
+    b->vitesse = apres > BANDE_VITE ? BANDE_VITE : apres < -BANDE_VITE ? -BANDE_VITE : (int32_t)apres;
+    b->manque -= (avant + (int64_t)b->vitesse * pas / (BANDE_UN / BLOC)) / 2;
+}
+
+// Une fois par bloc et par piste, quand la première de ses voix la lit : une bande que
+// rien ne lit n'avance pas (bande_reposer la mettra à sa vitesse).
+static RAREMENT void bande_avancer(bande_piste_t *b, const voix_t *v)
+{
+    b->bloc++;
+    b->passe = glisser(b->passe, b->passe_voulu);
+    if (b->doigt)
+    {
+        const voix_t *mene = bande_meneuse(b);
+        bande_suivre(b, mene && mene->pas ? mene->pas : v->pas);
+    }
+    else if (b->reste)
+    {
+        b->vitesse += (bande_cible(b) - b->vitesse) / b->reste--;       // en ligne droite, et juste à l'arrivée
+    }
+}
+
+// D'une traite, quand le bloc reste loin des bords : comme lire_dedans, l'avance (Q16,
+// signée) changeant de ds par trame. Rend la place d'après le bloc.
+static inline __attribute__((always_inline)) int32_t derouler(const int canaux, const int16_t *e, int32_t p, int32_t s,
+                                                              const int32_t ds, int32_t *x, int32_t *xd)
+{
+    for (int i = 0; i < BLOC; i++)
+    {
+        const int16_t *q = e + (p >> 16) * canaux;
+        int32_t f = (int32_t)(((uint32_t)p << 16) >> 17);
+        int32_t a = q[0], b = q[canaux];
+        x[i] = a + (((b - a) * f) >> 15);
+        if (canaux == 2)
+        {
+            a = q[1];
+            b = q[3];
+            xd[i] = a + (((b - a) * f) >> 15);
+        }
+        p += s;
+        s += ds;
+    }
+    return p;
+}
+
+// Une avance de « a » (Q16) depuis la place d'une voix, les bords compris : la boucle se
+// tourne dans les deux sens ; sans elle, la bande bute sur sa première et sa dernière
+// trame.
+static inline __attribute__((always_inline)) void bande_place(const sample_zone_t *z, uint32_t *pos, uint32_t *frac, int32_t a)
+{
+    const uint32_t tete = z->tete, boucle = z->boucle, fin = tete + boucle;
+    const int32_t q = (int32_t)*frac + a, n = q >> 16;
+    const uint32_t f = (uint32_t)q & 0xFFFF;
+    if (n < 0 && boucle && *pos >= tete && *pos - tete < (uint32_t)-n)
+    {
+        const uint32_t manque = ((uint32_t)-n - (*pos - tete)) % boucle;        // reculée d'autant au-delà de la couture
+        *pos = manque ? fin - manque : tete;
+        *frac = f;
+        return;
+    }
+    if (n < 0 && *pos < (uint32_t)-n)
+    {
+        *pos = *frac = 0;
+        return;
+    }
+    *pos += (uint32_t)n;
+    *frac = f;
+    if (boucle)
+    {
+        if (*pos >= fin)
+            *pos = rentrer(z, *pos);
+    }
+    else if (*pos + 1 >= fin)
+    {
+        *pos = fin - 1;
+        *frac = 0;
+    }
+}
+
+#if MACHINE_FORTE
+// Une trame, finement : le noyau de lire_fin, étiré de l'avance qu'a la bande à cette
+// trame-là (32 fois au plus : une bande lancée sur une note très haute).
+static void bande_noyau(const sample_zone_t *z, int stereo, uint32_t pos, uint32_t frac, int32_t s, int32_t *x, int32_t *xd)
+{
+    const uint32_t tete = z->tete, boucle = z->boucle, fin = tete + boucle;
+    const float vite = (float)(s < 0 ? -s : s) * (1.0f / 65536.0f), etire = vite > 32 ? 32 : vite > 1 ? vite : 1;
+    const float serre = 1.0f / etire, t = (float)frac * (1.0f / 65536.0f);
+    const int demi = (int)((float)NOYAU_DEMI * etire) + 1;
+    const bool loin = pos >= (uint32_t)demi && pos + (uint32_t)demi < fin;
+    float g = 0, d = 0, somme = 0;
+    for (int j = 1 - demi; j <= demi; j++)
+    {
+        int64_t k = (int64_t)pos + j;
+        if (!loin)
+        {
+            // Avant le début, la première trame ; ou, si tout est boucle, la fin du tour.
+            if (k < 0)
+                k = boucle && !tete ? boucle - 1 - (-k - 1) % boucle : 0;
+            else if (k >= fin)
+                k = boucle ? tete + (k - tete) % boucle : fin - 1;
+        }
+        const int16_t *q = z->ech + (k << stereo);
+        const float c = noyau(((float)j - t) * serre);
+        somme += c;
+        g += c * (float)q[0];
+        if (stereo)
+            d += c * (float)q[1];
+    }
+    *x = (int32_t)lrintf(g / somme);
+    if (stereo)
+        *xd = (int32_t)lrintf(d / somme);
+}
+#endif
+
+// L'usure : deux passe-bas d'un pôle à la suite, puis un souffle, qui se tait avec la
+// bande (« allure » : sa vitesse, sur BANDE_UN, sans son signe). À 0, rien ne se
+// calcule ; les états suivent le son, pour que l'usure vienne sans clic.
+static RAREMENT void user(const bande_piste_t *b, bande_voix_t *t, voix_t *v, int stereo, int32_t allure, int32_t *x,
+                          int32_t *xd)
+{
+    const int32_t a = b->passe, souffle = b->souffle * (allure < BANDE_UN ? allure : BANDE_UN) / BANDE_UN;
+    for (int c = 0; c <= stereo; c++, x = xd)
+    {
+        int32_t u = t->passe[c][0], w = t->passe[c][1];
+        if (a >= BANDE_OUVERTE)
+        {
+            u = w = x[BLOC - 1] * 16;
+        }
+        else
+        {
+            for (int i = 0; i < BLOC; i++)
+            {
+                u += mulw(x[i] * 16 - u, a) * 2;
+                w += mulw(u - w, a) * 2;
+                x[i] = w >> 4;
+            }
+        }
+        t->passe[c][0] = u;
+        t->passe[c][1] = w;
+        for (int i = 0; i < BLOC && souffle; i++)
+            x[i] += (((int32_t)(hasard_suivant(&v->bruit) >> 16) - 32768) * souffle) >> 15;
+    }
+}
+
+static RAREMENT int lire_bande(voix_t *v, const sample_zone_t *z, int stereo, int32_t *x, int32_t *xd)
+{
+    bande_piste_t *b = bande_de(v);
+    bande_voix_t *t = bande_de_voix(v);
+    const uint32_t tete = z->tete, boucle = z->boucle, fin = tete + boucle;
+    if (t->bloc == b->bloc)
+        bande_avancer(b, v);
+    t->bloc = b->bloc;
+
+    // SPIN : l'élan de cette note, qui monte tant qu'elle est tenue et retombe ensuite.
+    const int32_t part = b->spin ? UN_Q24 / b->spin + 1 : UN_Q24;
+    t->elan = borner(t->elan + (v->etat == VOIX_RELACHEE && b->spin ? -part : part), 0, UN_Q24);
+    const int32_t allure = (int32_t)(((int64_t)b->vitesse * t->elan) >> 24);
+    const int64_t voulu = ((int64_t)allure * v->pas) >> 16;
+    const int32_t pas = voulu > BANDE_PAS_MAX ? BANDE_PAS_MAX : voulu < -BANDE_PAS_MAX ? -BANDE_PAS_MAX : (int32_t)voulu;
+    const int32_t avant = !t->neuve ? t->pas : t->elan < UN_Q24 ? 0 : pas, ds = (pas - avant) / BLOC;
+    t->pas = pas;
+    t->neuve = false;
+
+    // Où elle en est. (Une zone changée sous la note peut finir plus tôt.)
+    uint32_t pos = v->pos, frac = v->frac;
+    if (t->butee && boucle && pas < 0)
+    {
+        pos = fin - 1;          // reculée au-delà de la tête : elle continue dans la boucle
+        frac = 0;
+        v->raccord = RACCORD_NEUF;
+    }
+    t->butee = false;
+    if (pos >= fin)
+    {
+        pos = boucle ? rentrer(z, pos) : fin - 1;
+        frac = boucle ? frac : 0;
+    }
+
+    int bout = 0;
+    const uint32_t vite = (uint32_t)(avant < 0 ? -avant : avant), vite2 = (uint32_t)(pas < 0 ? -pas : pas);
+    const uint32_t loin = (((vite > vite2 ? vite : vite2) * BLOC) >> 16) + 2, bas = boucle && pos >= tete ? tete : 0;
+#if MACHINE_FORTE
+    const bool fine = S.proc == PROC_MAX;
+#else
+    const bool fine = false;
+#endif
+    if (!fine && pos - bas >= loin && pos + loin < fin)
+    {
+        const int16_t *e = z->ech + (pos << stereo);
+        const int32_t p = stereo ? derouler(2, e, (int32_t)frac, avant, ds, x, xd) : derouler(1, e, (int32_t)frac, avant, ds, x, xd);
+        pos += (uint32_t)(p >> 16);
+        frac = (uint32_t)p & 0xFFFF;
+    }
+    else
+    {
+        // (Posée sur sa dernière trame, sans boucle : elle y est, sans fraction.)
+        if (!boucle && pos == fin - 1)
+            frac = 0;
+        for (int i = 0, s = avant; i < BLOC; i++, s += ds)
+        {
+            // Au bout où elle va, elle tient sa trame, telle quelle. (La première d'une
+            // boucle sans tête n'en est pas un : la dernière la suit.)
+            bout = s < 0 ? -(!(pos | frac) && (tete || !boucle)) : !boucle && pos == fin - 1;
+#if MACHINE_FORTE
+            if (fine && !bout)
+                bande_noyau(z, stereo, pos, frac, s, x + i, xd + i);
+            else
+#endif
+            {
+                const uint32_t suivante = pos + 1 < fin ? pos + 1 : boucle ? tete : pos;
+                const int16_t *q = z->ech + (pos << stereo), *r = z->ech + (suivante << stereo);
+                const int32_t f = (int32_t)(frac >> 1);
+                x[i] = q[0] + (((r[0] - q[0]) * f) >> 15);
+                if (stereo)
+                    xd[i] = q[1] + (((r[1] - q[1]) * f) >> 15);
+            }
+            bande_place(z, &pos, &frac, s);
+        }
+        t->butee = bout < 0;
+    }
+    v->pos = pos;
+    v->frac = frac;
+    // Sous le doigt, elle glisse au bout de la prise : ce qu'il tire au-delà est perdu.
+    if (bout && !boucle && b->doigt && (bout > 0) == (b->manque > 0) && v == bande_meneuse(b))
+        b->manque = b->a_venir = 0;
+    user(b, t, v, stereo, allure < 0 ? -allure : allure, x, xd);
+
+    // Arrêtée (ou SPIN ôté entre-temps) : la note relâchée peut s'éteindre.
+    if (v->etat == VOIX_RELACHEE && v->etape_a != ETAPE_RELACHE && (!b->spin || !(avant | pas)))
+        v->etape_a = v->etape_f = ETAPE_RELACHE;
+    // Au bout où la menait sa vitesse, sans que rien ne la tienne : c'est la fin.
+    if (!boucle && !b->doigt && bout && (bout < 0 ? pas < 0 && bande_sienne(b) < 0 : pas > 0 && bande_sienne(b) > 0))
+    {
+        v->zone = ZONE_FINIE;
+        return 1;
+    }
+    return 0;
+}
+#endif
+
+// Une voix qui ne se lit pas d'un trait à l'endroit (ou plus du tout : le silence qui
+// suit la fin d'un sample).
+static RAREMENT int source_rare(voix_t *v, const sample_t *s, int stereo, int32_t *x, int32_t *xd)
+{
+    if (v->zone == ZONE_FINIE)
+    {
+        memset(x, 0, BLOC * sizeof(int32_t));
+        if (v->stereo)
+            memset(xd, 0, BLOC * sizeof(int32_t));
+        return 0;
+    }
+#if AVEC_BANDE
+    if (v->sens == SENS_BANDE)
+        return lire_bande(v, &s->zones[v->zone - 1], stereo, x, xd);
+#endif
+    if (v->sens == SENS_ENVERS)
+        return lire_envers(v, &s->zones[v->zone - 1], stereo, x, xd);
+    lire_table(v, s, stereo, x, xd);
+    return 0;
+}
+
+// La source d'une voix à sample sur un bloc : la gauche dans x et, pour une
+// voix stéréo, la droite dans xd. Rend 1 si le sample finit dans ce bloc.
+static __attribute__((noinline)) int source_sample(voix_t *v, const sample_t *s, int32_t *x, int32_t *xd)
+{
+    int fini = 0, stereo = s->canaux - 1;
+    if (v->zone == ZONE_FINIE || v->sens)
+    {
+        fini = source_rare(v, s, stereo, x, xd);
+    }
+    else
+    {
+        const sample_zone_t *z = &s->zones[v->zone - 1];
+#if MACHINE_FORTE
+        if (S.proc == PROC_MAX)
+            fini = lire_fin(1, v, z, stereo, x, xd);
+        else
+#endif
+        if (bout_du_bloc(v) >= z->tete + z->boucle)
+        {
+            fini = lire_bord(1, v, z, stereo, x, xd);
+        }
+        else
+        {
+            const int16_t *e = z->ech + (v->pos << stereo);
+            if (stereo)
+                lire_dedans(2, e, v->frac, v->pas, x, xd);
+            else
+                lire_dedans(1, e, v->frac, v->pas, x, xd);
+            avancer_bloc(v);
+        }
+    }
+    if (v->stereo && !stereo)
+        memcpy(xd, x, BLOC * sizeof(int32_t));
+    return fini;
+}
+
+#if AVEC_GRAINS
+// Les nuages (grain.h) : une voix dont la piste se lit par grains prend son son
+// là, à la place de lire_fin. Ce fichier dit au moteur ce qui entoure chaque
+// nuage : le sample et sa hauteur, le LFO, l'enveloppe et la vélocité, les gestes,
+// le tempo.
+
+// Un nuage pour toute une piste : ce qui naît dans ce bloc, et entre combien de
+// voix le partager. Rien de cela ne sert au bloc suivant.
+static struct
+{
+    int voix, nb;
+    grain_naissance_t nais[GRAIN_NAISSANCES];
+} PARTAGE[NB_PISTES];
+static uint8_t RANGS[VOIX_MAX];     // le tour de chaque voix dans ce partage
+
+// Une poussée réglée de 0 à 127, 64 au milieu : de −1 à 1.
+static inline double poussee(uint8_t v)
+{
+    return (v - 64) * (1.0 / 63.0);
+}
+
+// Le bloc du nuage d'une voix, gestes compris, et ce qui l'entoure. « h » : la
+// hauteur du second sample (celle du premier est dans v->pas).
+static void entourer(const voix_t *v, const piste_synthe_t *ps, int32_t h, uint8_t b[GRAIN_OCTETS], grain_entree_t *e)
+{
+    const piste_synthe_t *sienne = &S.pistes[v->piste];
+    memcpy(b, ps->grain, GRAIN_OCTETS);
+    memset(e, 0, sizeof(*e));
+    e->source[0] = grain_source_zone(&ps->sample, v->zone - 1);
+    e->pas[0] = v->pas / 65536.0;
+    if (ps->sample2.nb_zones)
+    {
+        int note = v->note;
+#if !LABO
+        note += (ps->c.ecart2 + 128) >> 8;      // comme prendre_source
+#endif
+        int zone = sample_zone_de(&ps->sample2, note);
+        e->source[1] = grain_source_zone(&ps->sample2, zone);
+        e->pas[1] = pas_sample(&ps->sample2, &ps->sample2.zones[zone], h) / 65536.0;
+    }
+    e->allure = 1;
+    if (b[G_SUIVRE] && ps->boucle_trames)
+        e->allure = (double)ps->boucle_trames / ps->boucle_pas / S.grain_temps.trames;
+    const double lfo = ps->lfo * (1.0 / 32768.0);
+    e->place = lfo * poussee(b[G_LFO_PLACE]) / 2 + v->env_f * (1.0 / UN_Q24) * poussee(b[G_ENV_PLACE])
+               + poussee(v->vel) * poussee(b[G_VEL_PLACE]) / 2;
+    e->taille = lfo * poussee(b[G_LFO_TAILLE]) * 2;
+    e->max = S.nb_nuages ? GRAINS_SYNTHE / S.nb_nuages : GRAINS_SYNTHE;
+    e->temps = &S.grain_temps;
+
+    int place = b[G_NUAGE] ? sienne->tete_place : v->nuage_place;
+    if (place >= 0)
+        b[G_PLACE] = (uint8_t)place;
+    if (sienne->geste_place >= 0)
+    {
+        b[G_PLACE] = (uint8_t)sienne->geste_place;
+        e->place_tenue = true;
+    }
+    if (sienne->geste_taille >= 0)
+    {
+        b[G_TAILLE] = (uint8_t)sienne->geste_taille;
+        e->taille = 0;
+    }
+    if (sienne->geste_gel >= 0)
+        b[G_GEL] = (uint8_t)sienne->geste_gel;
+}
+
+// La plus récente des voix d'une piste qui se partagent un nuage (elle le mène),
+// et leur nombre ; chacune prend son rang.
+static const voix_t *meneuse(int piste, int *combien)
+{
+    const voix_t *derniere = NULL;
+    *combien = 0;
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_LIBRE || v->piste != piste || !en_nuage(v) || !son_de(piste)->grain[G_NUAGE])
+            continue;
+        RANGS[i] = (uint8_t)(*combien)++;
+        if (!derniere || v->age > derniere->age)
+            derniere = v;
+    }
+    return derniere;
+}
+
+// Avant les voix : combien de nuages, et les naissances de ceux qu'on partage.
+static __attribute__((noinline)) void preparer_nuages(void)
+{
+    const voix_t *menent[NB_PISTES];
+    S.nb_nuages = 0;
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        menent[p] = meneuse(p, &PARTAGE[p].voix);
+        PARTAGE[p].nb = 0;
+        S.nb_nuages += menent[p] != NULL;
+    }
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        const voix_t *v = &S.voix[i];
+        S.nb_nuages += v->etat != VOIX_LIBRE && en_nuage(v) && !menent[v->piste];
+    }
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        if (!menent[p])
+            continue;
+        uint8_t b[GRAIN_OCTETS];
+        grain_entree_t e;
+        entourer(menent[p], son_de(p), menent[p]->hauteur, b, &e);
+        PARTAGE[p].nb = grain_tete_bloc(&S.pistes[p].tete, b, &e, PARTAGE[p].nais);
+    }
+}
+
+// La source d'une voix en nuage, des deux côtés, sur un bloc.
+static __attribute__((noinline)) void source_nuage(voix_t *v, const piste_synthe_t *ps, int32_t h, int32_t *x, int32_t *xd)
+{
+    grain_nuage_t *n = nuage_de(v);
+    uint8_t b[GRAIN_OCTETS];
+    grain_entree_t e;
+    float g[BLOC], d[BLOC];
+    entourer(v, ps, h, b, &e);
+    if (b[G_NUAGE])
+    {
+        // À chacune sa part des naissances, l'une après l'autre : trois notes
+        // sonnent trois fois plus clairsemées, pas trois fois moins fort.
+        const int piste = v->piste, voix = PARTAGE[piste].voix;
+        const uint32_t rang = RANGS[v - S.voix];
+        if (v->nuage_entre)
+        {
+            grain_naissance_t q;
+            grain_rejoindre(&S.pistes[piste].tete, b, &e, &q);
+            q.ensemble /= (float)voix;
+            grain_naitre(n, b, &e, &q);
+            v->nuage_entre = 0;
+        }
+        for (int k = 0; k < PARTAGE[piste].nb; k++)
+        {
+            grain_naissance_t *q = &PARTAGE[piste].nais[k];
+            if (q->rang % (uint32_t)voix != rang)
+                continue;
+            q->ensemble /= (float)voix;
+            grain_naitre(n, b, &e, q);
+        }
+        grain_lire(n, &e, g, d);
+    }
+    else
+    {
+        grain_bloc(n, b, &e, g, d);
+    }
+    for (int i = 0; i < BLOC; i++)
+    {
+        x[i] = borner((int)lrintf(g[i]), -(1 << 18), 1 << 18);
+        xd[i] = borner((int)lrintf(d[i]), -(1 << 18), 1 << 18);
+    }
+}
+
+// Le son joué ailleurs : la tête avance, aucun grain n'est lu.
+static void nuage_muet(voix_t *v, const piste_synthe_t *ps)
+{
+    uint8_t b[GRAIN_OCTETS];
+    grain_entree_t e;
+    entourer(v, ps, v->hauteur, b, &e);
+    nuage_de(v)->nb = 0;
+    v->nuage_entre = 0;
+    int combien;
+    if (!b[G_NUAGE])
+        grain_tete_muette(&nuage_de(v)->tete, b, &e);
+    else if (meneuse(v->piste, &combien) == v)
+        grain_tete_muette(&S.pistes[v->piste].tete, b, &e);
+}
+#endif
+
+// Une voix qui sonnait et change de source, ou de place dans son sample (une
+// note rejouée, la fin d'un sample) : l'écart entre ce qu'elle donnait et ce
+// qu'elle donne s'ajoute, puis s'éteint d'un quart par bloc. Sans lui, un
+// claquement. (Q8 : les pas de la rampe ne s'entendent pas.)
+static void raccorder(voix_t *v, int32_t *x, int32_t *xd)
+{
+    if (v->raccord == RACCORD_NEUF)
+    {
+        v->saut_g = borner(v->fin_g - x[0], -(1 << 18), 1 << 18) * 256;
+        if (v->stereo)
+            v->saut_d = borner(v->fin_d - xd[0], -(1 << 18), 1 << 18) * 256;
+    }
+    v->raccord--;
+    int32_t *y = x, *saut = &v->saut_g;
+    for (int cote = 0; cote <= v->stereo; cote++, y = xd, saut = &v->saut_d)
+    {
+        int32_t s = *saut, apres = v->raccord ? s - s / 4 : 0, ds = (apres - s) / BLOC;
+        for (int i = 0; i < BLOC; i++)
+        {
+            y[i] += s >> 8;
+            s += ds;
+        }
+        *saut = apres;
+    }
+}
+
+// Ce qui suit la source d'une voix qui lit un sample, ou qui en a lu un.
+static __attribute__((noinline)) void apres_sample(voix_t *v, int sample_fini, int32_t *x, int32_t *xd)
+{
+    if (v->stereo && !v->zone)
+        memcpy(xd, x, BLOC * sizeof(int32_t));      // revenue aux oscillateurs : les deux côtés pareils
+    if (v->raccord)
+        raccorder(v, x, xd);
+    if (v->stereo)
+        v->fin_d = xd[BLOC - 1];
+    if (sample_fini)
+        v->raccord = RACCORD_NEUF;                  // de sa dernière trame au silence
+}
+#endif
 
 #if VOIX_EN_PLUS
 // L'iPhone au processeur maximum : les oscillateurs d'une voix se calculent
@@ -666,7 +1773,11 @@ static void demi_bloc_fin(voix_t *v, const cuit_t *c, int32_t *x, int32_t *b, ui
             break;
     }
     if (c->sub)
+#if LABO
+        ajouter_sub(x, &v->ph3, v->inc3 >> 1, inv1 << 1, c->sub);
+#else
         ajouter_sub(x, &v->ph3, inc1 >> 1, inv1 << 1, c->sub);
+#endif
     if (c->bruit)
         ajouter_bruit(x, &v->bruit, (c->bruit * 181) >> 7);
 }
@@ -705,14 +1816,9 @@ static void oscillateurs_fins(voix_t *v, const cuit_t *c, int32_t *x, uint32_t i
 }
 #endif
 
-static void rendre_voix(voix_t *v, int32_t *dest)
+// La glisse d'une voix vers sa note, sur un bloc.
+static inline __attribute__((always_inline)) void voix_glisser(voix_t *v, const cuit_t *c)
 {
-    piste_synthe_t *ps = son_de(v->piste);
-    const cuit_t *c = &ps->c;
-
-    int fini = voix_avancer(v, c);
-
-    // Glisse
     if (c->glisse)
     {
         int32_t ecart = (int32_t)(((int64_t)(v->hauteur - v->cible) * c->glisse) >> 24);
@@ -722,79 +1828,13 @@ static void rendre_voix(voix_t *v, int32_t *dest)
     {
         v->hauteur = v->cible;
     }
+}
 
-    int32_t lfo = ps->lfo;
-    int32_t h = v->hauteur + v->ecart + ((lfo * c->lfo_hauteur) >> 15);
-    // L'enveloppe de modulation : la hauteur des deux oscillateurs (mélange,
-    // anneau), celle de l'esclave (synchro), ou l'indice (FM).
-    int32_t env = (int32_t)(((int64_t)c->env_mod * v->env_f) >> 24);
-    int32_t h1 = h, h2 = h + c->ecart2;
-    if (c->mode == MODE_MIX || c->mode == MODE_ANNEAU)
-    {
-        h1 += env;
-        h2 += env;
-    }
-    else if (c->mode == MODE_SYNC)
-    {
-        h2 += env;
-    }
-    // L'avance de phase ne se recalcule que si la hauteur a bougé (sans
-    // vibrato, glisse ni enveloppe de hauteur, elle ne bouge pas).
-    if (h1 != v->h1)
-    {
-        hauteur_vers_inc(h1, &v->inc1, &v->inv1);
-        v->h1 = h1;
-    }
-    if (h2 != v->h2)
-    {
-        hauteur_vers_inc(h2, &v->inc2, &v->inv2);
-        v->h2 = h2;
-    }
-    uint32_t inc1 = v->inc1, inv1 = v->inv1, inc2 = v->inc2, inv2 = v->inv2;
-
-    int32_t d = c->largeur + ((lfo * c->lfo_largeur) >> 15);
-    d = borner(d, 3277, 62259);
-    uint32_t largeur = (uint32_t)d << 16;
-
-    // Filtre : coupure du bloc, puis ses coefficients (filtre d'état à
-    // intégrateurs trapézoïdaux, stable à toute coupure).
-    int32_t coupure = c->coupure
-                      + (int32_t)(((int64_t)c->env_filtre * v->env_f) >> 24)
-                      + (((v->note - 60) * 256 * c->suivi) >> 7)
-                      + (((v->vel - 64) * c->vel * 3) >> 2)
-                      + ((lfo * c->lfo_filtre) >> 15);
-    coupure = borner(coupure, 0, 130 * 256);
-    int n = coupure >> 8, f = coupure & 255;
-    int32_t g = T_G[n] + (((T_G[n + 1] - T_G[n]) * f) >> 8);
-    int32_t k = c->k;
-    uint32_t den = 65536 + (uint32_t)(((int64_t)g * (g + k)) >> 16);
-    int32_t a1 = (int32_t)diviser_ffffffff(den);    // den < 2^22
-    int32_t a2 = mulq16(g, a1);
-    int32_t a3 = mulq16(g, a2);
-
-    // Gain : enveloppe × vélocité × volume × unisson × trémolo, glissé sur le bloc.
-    int32_t e = v->env_a >> 9;
-    int32_t velg = 32767 - (((127 - v->vel) * c->vel) << 1);
-    // Sur 32 bits : e ≤ 32 768, velg et le volume < 32 768, le facteur du
-    // trémolo ≤ 32 768 ; aucun produit n'atteint 2^31.
-    int32_t gain = (((e * velg) >> 15) * ps->volume) >> 15;
-    gain = (gain * c->gain_uni) >> 7;
-    if (c->tremolo)
-        gain = (gain * (32768 - ((c->tremolo * ((32768 - lfo) >> 1)) >> 15))) >> 15;
-    if (fini)
-        gain = 0;
-    gain = borner(gain, 0, 32767);
-    int32_t gc = v->gain;
-    int32_t dg = (gain - gc) / BLOC;
-
-    // Les oscillateurs (au processeur maximum, ceux du calcul fin)
-    int32_t x[BLOC];
-#if VOIX_EN_PLUS
-    if (S.proc == PROC_MAX)
-        oscillateurs_fins(v, c, x, inc1, inv1, inc2, inv2, largeur, env);
-    else
-#endif
-    {
+// Les oscillateurs d'une voix selon le mode, sur un bloc.
+static inline __attribute__((always_inline)) void oscillateurs(voix_t *v, const cuit_t *c, int32_t x[BLOC],
+                                                                uint32_t inc1, uint32_t inv1, uint32_t inc2,
+                                                                uint32_t inv2, uint32_t largeur, int32_t env)
+{
     int32_t b[BLOC];
     int32_t m1 = c->m1, m2 = c->m2;
     switch (c->mode)
@@ -804,7 +1844,7 @@ static void rendre_voix(voix_t *v, int32_t *dest)
             if (m2)
                 synchro_esclave(c->forme2, x, v->ph1, inc1, inv1, &v->ph2, inc2, inv2, largeur, m2);
             else
-                memset(x, 0, sizeof(x));
+                memset(x, 0, BLOC * sizeof(int32_t));
             if (m1)
                 osc_ajouter(x, c->forme1, &v->ph1, inc1, inv1, largeur, &v->bruit, m1);
             else
@@ -834,15 +1874,228 @@ static void rendre_voix(voix_t *v, int32_t *dest)
             else if (m2)
                 osc_ecrire(x, c->forme2, &v->ph2, inc2, inv2, largeur, &v->bruit, m2);
             else if (!m1)
-                memset(x, 0, sizeof(x));
+                memset(x, 0, BLOC * sizeof(int32_t));
             break;
     }
+}
+
+#if SAMPLES && !LABO
+// Les mêmes, pour une voix qui a lu un sample (il vient d'être ôté) : le temps
+// de se raccorder, ou jusqu'à sa fin si elle est restée stéréo.
+static RAREMENT void oscillateurs_retour(voix_t *v, const cuit_t *c, int32_t x[BLOC], uint32_t inc1, uint32_t inv1,
+                                         uint32_t inc2, uint32_t inv2, uint32_t largeur, int32_t env)
+{
+    oscillateurs(v, c, x, inc1, inv1, inc2, inv2, largeur, env);
+}
+#endif
+
+// « sample » : la voix en lit un, ou en a lu un (voix_a_sample). Constant à
+// chaque appel, sauf dans le Lab : deux fonctions en sortent (rendre_voix), et
+// une voix d'oscillateurs ne paie rien de ce qui suit pour les samples.
+static inline __attribute__((always_inline)) void rendre(const bool sample, voix_t *v, int32_t *dest)
+{
+    piste_synthe_t *ps = son_de(v->piste);
+    // Le compilateur recalculerait sinon cette adresse (une multiplication par
+    // la taille de piste_synthe_t) à chaque réglage lu : une dizaine de fois.
+    __asm__("" : "+r"(ps));
+    const cuit_t *c = &ps->c;
+
+    int fini = voix_avancer(v, c);
+    voix_glisser(v, c);
+
+    int32_t lfo = ps->lfo;
+    int32_t h = v->hauteur + v->ecart + ((lfo * c->lfo_hauteur) >> 15);
+#if LABO
+    h += pile_hauteur(v, c, v->derive, ps->decalage.hauteur);
+#endif
+    // L'enveloppe de modulation : la hauteur des deux oscillateurs (mélange,
+    // anneau), celle de l'esclave (synchro), ou l'indice (FM).
+    int32_t env = (int32_t)(((int64_t)c->env_mod * v->env_f) >> 24);
+    int32_t h1 = h, h2 = h + c->ecart2;
+    if (c->mode == MODE_MIX || c->mode == MODE_ANNEAU)
+    {
+        h1 += env;
+        h2 += env;
+    }
+    else if (c->mode == MODE_SYNC)
+    {
+        h2 += env;
+    }
+#if SAMPLES
+    if (sample && v->zone)
+    {
+#if !LABO
+        h1 += c->ecart2;                // les demi-tons et le désaccord le transposent, sub compris
+#endif
+        if (v->zone == ZONE_FINIE)
+            fini |= !v->raccord;        // lu jusqu'au bout, et son raccord éteint
+        else if (h1 != v->h1 || !v->pas)
+            v->pas = pas_sample(&ps->sample, &ps->sample.zones[v->zone - 1], h1);
+    }
+#endif
+    // L'avance de phase ne se recalcule que si la hauteur a bougé (sans
+    // vibrato, glisse ni enveloppe de hauteur, elle ne bouge pas).
+    if (h1 != v->h1)
+    {
+        hauteur_vers_inc(h1, &v->inc1, &v->inv1);
+        v->h1 = h1;
+    }
+    if (h2 != v->h2)
+    {
+        hauteur_vers_inc(h2, &v->inc2, &v->inv2);
+        v->h2 = h2;
+    }
+    uint32_t inc1 = v->inc1, inv1 = v->inv1, inc2 = v->inc2, inv2 = v->inv2;
+#if LABO
+    // La boucle fermée : où chaque phase sera à la fin du bloc. (L'esclave de la
+    // synchro suit son maître.)
+    uint32_t suite1 = v->ph1, suite2 = v->ph2, suite3 = v->ph3;
+    v->inc3 = inc1 >> 1;
+    if (S.boucle)
+    {
+        if (S.boucle_debut)
+            boucle_accorder(v, ps);
+        suite1 += boucle_avance(v, 0, &inc1);
+        if (c->mode != MODE_SYNC)
+            suite2 += boucle_avance(v, 1, &inc2);
+        suite3 += boucle_avance(v, 2, &v->inc3);
+    }
+    v->derive[0] += v->derive_pas[0];
+    v->derive[1] += v->derive_pas[1];
+#endif
+
+    int32_t d = c->largeur + ((lfo * c->lfo_largeur) >> 15);
+    d = borner(d, 3277, 62259);
+    uint32_t largeur = (uint32_t)d << 16;
+
+    // Filtre : coupure du bloc, puis ses coefficients (filtre d'état à
+    // intégrateurs trapézoïdaux, stable à toute coupure).
+    int32_t coupure = c->coupure
+                      + (int32_t)(((int64_t)c->env_filtre * v->env_f) >> 24)
+                      + (((v->note - 60) * 256 * c->suivi) >> 7)
+                      + (((v->vel - 64) * c->vel * 3) >> 2)
+                      + ((lfo * c->lfo_filtre) >> 15);
+    coupure = borner(coupure, 0, 130 * 256);
+    int n = coupure >> 8, f = coupure & 255;
+    int32_t g = T_G[n] + (((T_G[n + 1] - T_G[n]) * f) >> 8);
+    int32_t k = c->k;
+    uint32_t den = 65536 + (uint32_t)(((int64_t)g * (g + k)) >> 16);
+    int32_t a1 = (int32_t)diviser_ffffffff(den);    // den < 2^22
+    int32_t a2 = mulq16(g, a1);
+    int32_t a3 = mulq16(g, a2);
+
+    // Gain : enveloppe × vélocité × volume × unisson × trémolo, glissé sur le bloc.
+    int32_t e = v->env_a >> 9;
+    int32_t velg = 32767 - (((127 - v->vel) * c->vel) << 1);
+    // Sur 32 bits : e ≤ 32 768, velg et le volume < 32 768, le facteur du
+    // trémolo ≤ 32 768 ; aucun produit n'atteint 2^31.
+    int32_t gain = (((e * velg) >> 15) * ps->volume) >> 15;
+#if LABO
+    if (v->pile_nb)
+        gain = (gain * pile_gain(v, ps)) >> 15;
+    else
+#endif
+    gain = (gain * c->gain_uni) >> 7;
+    if (c->tremolo)
+        gain = (gain * (32768 - ((c->tremolo * ((32768 - lfo) >> 1)) >> 15))) >> 15;
+    if (fini)
+        gain = 0;
+    gain = borner(gain, 0, 32767);
+    int32_t gc = v->gain;
+    int32_t dg = (gain - gc) / BLOC;
+
+    // Les oscillateurs (au processeur maximum, ceux du calcul fin)
+    int32_t x[BLOC];
+#if SAMPLES
+    // Ou un sample (lu finement au processeur maximum d'une machine forte :
+    // lire_fin) ; xd : la droite d'une voix stéréo.
+    int32_t xd[BLOC];
+    int sample_fini = 0;
+#endif
+#if VOIX_EN_PLUS
+    if (S.proc == PROC_MAX && !(sample && lit_un_sample(v)))
+#if SAMPLES
+        // Revenue d'un sample : deux blocs pour rien remplissent d'abord le
+        // filtre demi-bande. Il rend une trame 23 trames plus tard : sans
+        // eux, le son arriverait d'un coup, une fois l'écart pris.
+        for (int n = sample && v->raccord == RACCORD_NEUF ? 3 : 1; n; n--)
+#endif
+        oscillateurs_fins(v, c, x, inc1, inv1, inc2, inv2, largeur, env);
+    else
+#endif
+    {
+#if SAMPLES
+#if AVEC_GRAINS
+    if (sample && en_nuage(v))
+        source_nuage(v, ps, h1, x, xd);
+    else
+#endif
+    if (sample && v->zone)
+        sample_fini = source_sample(v, &ps->sample, x, xd);
+#if !LABO
+    else if (sample)
+        oscillateurs_retour(v, c, x, inc1, inv1, inc2, inv2, largeur, env);
+#endif
+    else
+#endif
+        oscillateurs(v, c, x, inc1, inv1, inc2, inv2, largeur, env);
+#if SAMPLES
+    // Le sub et le bruit vont des deux côtés d'une voix stéréo : sa droite les
+    // attend, moins la gauche.
+    const bool des_deux_cotes = sample && v->stereo && v->zone && (c->sub | c->bruit);
+    if (des_deux_cotes)
+        for (int i = 0; i < BLOC; i++)
+            xd[i] -= x[i];
+#endif
     if (c->sub)
+#if LABO
+        ajouter_sub(x, &v->ph3, v->inc3, inv1 << 1, c->sub);
+#else
         ajouter_sub(x, &v->ph3, inc1 >> 1, inv1 << 1, c->sub);
+#endif
     if (c->bruit)
         ajouter_bruit(x, &v->bruit, c->bruit);
+#if SAMPLES
+    if (des_deux_cotes)
+        for (int i = 0; i < BLOC; i++)
+            xd[i] += x[i];
+#endif
     }
 
+#if SAMPLES
+    if (sample)
+        apres_sample(v, sample_fini, x, xd);
+    v->fin_g = x[BLOC - 1];
+
+    // Une voix stéréo passe deux fois par le filtre et le gain : la gauche,
+    // puis la droite (ses états prennent la place des autres), chacune baissée
+    // si l'unisson étale la voix de l'autre côté.
+    const int32_t gain_avant = gc;
+    const int stereo = sample && v->stereo;
+    for (int cote = 0;; cote++)
+    {
+    if (stereo)
+    {
+        int32_t avant = 16384, apres = 16384;
+        if (v->cote == (cote ? COTE_GAUCHE : COTE_DROITE))
+        {
+#if LABO
+            if (v->pile_nb)
+            {
+                avant -= pile_part(v, ps->pile_largeur_avant) >> 1;
+                apres -= pile_part(v, ps->pile_largeur) >> 1;
+            }
+            else
+#endif
+            {
+                avant -= ps->etale_avant;
+                apres -= ps->etale;
+            }
+        }
+        gc = (gain_avant * avant) >> 14;
+        dg = (((gain * apres) >> 14) - gc) / BLOC;
+    }
+#endif
     // Coefficients en Q15 (a1 ≤ 1, a2 ≤ 1/2, a3 ≤ 1), k en Q14 (k ≤ 2).
     etat_filtre_t ef = { v->ic1, v->ic2, a1 >= 65535 ? 32767 : (a1 + 1) >> 1, (a2 + 1) >> 1,
                          a3 >= 65535 ? 32767 : (a3 + 1) >> 1, k >= 131072 ? 32767 : k >> 2, gc, dg };
@@ -858,11 +2111,98 @@ static void rendre_voix(voix_t *v, int32_t *dest)
 
     v->ic1 = borner(ef.ic1, -(1 << 24), 1 << 24);
     v->ic2 = borner(ef.ic2, -(1 << 24), 1 << 24);
+#if SAMPLES
+    if (!stereo)
+        break;
+    int32_t ic1 = v->ic1, ic2 = v->ic2;
+    v->ic1 = v->ic1_d;
+    v->ic2 = v->ic2_d;
+    v->ic1_d = ic1;
+    v->ic2_d = ic2;
+    if (cote)
+        break;
+    memcpy(x, xd, sizeof(x));
+    dest += BLOC;                       // COTE_STEREO_D suit COTE_STEREO_G
+    }
+#endif
     v->gain = gain;
+#if LABO
+    if (S.boucle)
+    {
+        v->ph1 = suite1;
+        if (c->mode != MODE_SYNC)
+            v->ph2 = suite2;
+        v->ph3 = suite3;
+    }
+#endif
 
     if (fini)
         voix_liberer(v);
 }
+
+#if SAMPLES && !LABO
+static __attribute__((noinline)) void rendre_voix_sample(voix_t *v, int32_t *dest)
+{
+    rendre(true, v, dest);
+}
+#endif
+
+static SUR_PLACE void rendre_voix(voix_t *v, int32_t *dest)
+{
+#if LABO
+    // Le Lab : une seule, la mémoire rapide du code n'en tiendrait pas deux.
+    rendre(voix_a_sample(v), v, dest);
+#elif SAMPLES
+    if (voix_a_sample(v))
+        rendre_voix_sample(v, dest);
+    else
+        rendre(false, v, dest);
+#else
+    rendre(false, v, dest);
+#endif
+}
+
+#if LABO
+// Une voix de la pile, à sa place entre les côtés : la part que mesure sa
+// distance au centre va dans le tampon de son côté (tout à gauche ou tout à
+// droite), le reste dans celui du centre. Le côté opposé baisse, le sien reste
+// plein et l'écho reçoit tout, comme dans l'unisson. « bus » et « active » : les
+// tampons de la piste.
+static void rendre_pile(voix_t *v, int32_t (*bus)[BLOC], bool *active)
+{
+    const piste_synthe_t *ps = son_de(v->piste);
+    int cote = v->cote;
+    int32_t part = pile_part(v, ps->pile_largeur_avant), fin = pile_part(v, ps->pile_largeur);
+    const bool sert[2] = { part < 32768 || fin < 32768, part || fin };     // le centre, le côté
+    for (int k = 0; k < 2; k++)
+    {
+        int b = k ? cote : COTE_CENTRE;
+        if (sert[k] && !active[b])
+        {
+            memset(bus[b], 0, sizeof(bus[b]));
+            active[b] = true;
+        }
+    }
+    if (!sert[1] || !sert[0])
+    {
+        rendre_voix(v, bus[sert[1] ? cote : COTE_CENTRE]);
+        return;
+    }
+    int32_t x[BLOC];
+    memset(x, 0, sizeof(x));
+    rendre_voix(v, x);
+    int32_t *centre = bus[COTE_CENTRE], *bord = bus[cote], d = (fin - part) / BLOC;
+    if (part > 32767)
+        part = 32767;
+    for (int i = 0; i < BLOC; i++)
+    {
+        int32_t y = mulw(x[i], part) * 2;
+        bord[i] += y;
+        centre[i] += x[i] - y;
+        part += d;
+    }
+}
+#endif
 
 // Sortie « son + clic » : le son en mono à gauche, les impulsions à droite.
 static void ajouter_clic(int16_t *sortie)
@@ -908,6 +2248,13 @@ static void couper_en_trop(void)
                 || (v->etat == pire->etat && v->age < pire->age))
                 pire = v;
         }
+#if LABO
+        // Une pile : chaque note en rend, au lieu que la plus ancienne se taise.
+        int combien;
+        voix_t *autre = pire->etat == VOIX_RELACHEE ? NULL : pile_victime(&combien);
+        if (autre)
+            pire = autre;
+#endif
         pire->coupee = 1;
         actives--;
     }
@@ -1010,6 +2357,136 @@ static inline __attribute__((always_inline)) void echo_bloc(const int separe, co
     S.echo_lp_d = lpd;
 }
 
+#if AVEC_ECHO_GRAIN
+// Ce que le tampon tient là où liront les grains : le gel attend qu'il y sonne
+// quelque chose depuis au moins un demi-grain, sans quoi il tiendrait du silence
+// (ou la seule attaque, la moitié des grains lisant avant elle).
+static bool echo_a_tenir(void)
+{
+    const int demi = (int)(grain_taille_dms(S.eg.bloc[G_TAILLE]) * (HORLOGE_BUS / TOPS_PAR_TRAME) / 10000 / 2);
+    int fort = 0;
+    for (int i = demi * 3 / 4; i < demi; i += 8)
+    {
+        const uint32_t e = S.echo[(S.echo_pos - S.echo_entendu - i) & (ECHO_MAX - 1)];
+        const int g = abs((int16_t)e), d = abs((int32_t)e >> 16);
+        fort = g > fort ? g : fort;
+        fort = d > fort ? d : fort;
+    }
+    return fort > 300;          // −40 dB
+}
+
+// La couture d'un écho qui se remet à écrire, à la trame k : ce que tenait le tampon,
+// relu à rebours, et dans la pente où il s'était arrêté (sans elle, un coin, que
+// chaque grain qui passe dessus ferait entendre).
+static inline int32_t echo_suite(int cote, int k)
+{
+    const int16_t *a = S.eg.avant + cote;
+    const int t = 2 * k + 1;
+    return a[2 * k] + (t < 64 ? (a[0] - a[2]) * t / 64 * (64 - t) * (64 - t) / 64 : 0);
+}
+
+// L'écho granulaire, à la place d'echo_bloc : le même ping-pong, le même
+// passe-bas, le même compte des trames muettes ; ce qu'on lit du tampon passe
+// par un nuage (grain.h), qui y lit autour du temps de l'écho. D'un écho à
+// l'autre, un fondu de 16 ms. Gelé, le tampon ne s'écrit plus : les envois
+// n'y entrent plus, le nuage tient ce qu'il y a.
+static RAREMENT void echo_en_nuage(const int separe, const rampes_t *rp, int32_t *mg, int32_t *md, const int32_t *mb,
+                                   const int32_t *me)
+{
+    if (S.eg.neuf)
+    {
+        grain_partir(&S.eg.nuage, 0xEC40);
+        S.eg.ecrites = ECHO_MAX + S.echo_pos;
+        S.eg.neuf = false;
+    }
+    const bool gele = S.eg.marche && S.eg.bloc[G_GEL] && S.eg.mele == ECHO_MELE && (S.eg.gele || echo_a_tenir());
+    if (S.eg.gele && !gele)
+    {
+        for (int i = 0; i < ECHO_REPRISE; i++)
+        {
+            const uint32_t m = S.echo[(S.echo_pos - 1 - i) & (ECHO_MAX - 1)];
+            S.eg.avant[2 * i] = (int16_t)m;
+            S.eg.avant[2 * i + 1] = (int16_t)(m >> 16);
+        }
+        S.eg.reprise = ECHO_REPRISE;
+    }
+    S.eg.gele = gele;
+
+    uint8_t bloc[GRAIN_OCTETS];
+    memcpy(bloc, S.eg.bloc, sizeof(bloc));
+    bloc[G_GEL] = gele;
+    grain_entree_t e;
+    memset(&e, 0, sizeof(e));
+    e.source[0] = (grain_source_t){ .ech = (const int16_t *)S.echo, .canaux = 2, .anneau = true, .vivant = !gele,
+                                    .trames = ECHO_MAX, .vitesse = 1, .ecrites = S.eg.ecrites };
+    e.pas[0] = e.pas[1] = e.allure = 1;
+    // Le bloc qui se calcule ne s'écrira qu'après : le présent est un bloc plus tôt.
+    e.place = -(double)(S.echo_entendu - BLOC) / ECHO_MAX;
+    float ng[BLOC], nd[BLOC];
+    grain_bloc(&S.eg.nuage, bloc, &e, ng, nd);
+
+    int32_t mele = S.eg.mele, rq = rp->rq, nq = rp->nq, a = rp->a, lpg = S.echo_lp_g, lpd = S.echo_lp_d;
+    const int32_t dmele = (S.eg.marche && mele < ECHO_MELE) - (!S.eg.marche && mele > 0);
+    int dernier = -1;
+    for (int i = 0; i < BLOC; i++)
+    {
+        const uint32_t m = S.echo[(S.echo_pos + i - S.echo_entendu) & (ECHO_MAX - 1)];
+        int32_t eg = (int16_t)m, ed = (int32_t)m >> 16;
+        if (S.echo_fondu)
+        {
+            const uint32_t q = S.echo[(rp->la + i) & (ECHO_MAX - 1)];
+            const int32_t qg = (int16_t)q, qd = (int32_t)q >> 16;
+            eg = qg + (((eg - qg) * a) >> 14);
+            ed = qd + (((ed - qd) * a) >> 14);
+            a += 16384 / ECHO_FONDU;
+        }
+        const float part = (float)mele / ECHO_MELE;
+        eg = (int32_t)sat16((int32_t)((float)eg + (ng[i] - (float)eg) * part));
+        ed = (int32_t)sat16((int32_t)((float)ed + (nd[i] - (float)ed) * part));
+        mele += dmele * (ECHO_MELE / 512);
+
+        if (!gele)
+        {
+            const int32_t wg = me[i] + (ed * rq) / 32768, wd = (eg * rq) / 32768;
+            lpg += ((wg - lpg) * 5) >> 3;
+            lpd += ((wd - lpd) * 5) >> 3;
+            int32_t vg = sat16(lpg), vd = sat16(lpd);
+            if (S.eg.reprise)
+            {
+                const int k = ECHO_REPRISE - S.eg.reprise--;
+                vg = sat16((vg * (k + 1) + echo_suite(0, k) * (ECHO_REPRISE - 1 - k)) / ECHO_REPRISE);
+                vd = sat16((vd * (k + 1) + echo_suite(1, k) * (ECHO_REPRISE - 1 - k)) / ECHO_REPRISE);
+            }
+            S.echo[S.echo_pos + i] = (uint16_t)vg | ((uint32_t)(uint16_t)vd << 16);
+            if ((uint32_t)(vg + 2) > 4 || (uint32_t)(vd + 2) > 4)
+                dernier = i;
+        }
+        if (separe)
+        {
+            mg[i] = ((mg[i] + md[i]) >> 1) + (((eg + ed) * nq) >> 16);
+            md[i] = mb[i];
+        }
+        else
+        {
+            mg[i] += (eg * nq) >> 15;
+            md[i] += (ed * nq) >> 15;
+        }
+        rq += rp->drq;
+        nq += rp->dnq;
+    }
+    S.eg.mele = mele;
+    S.eg.neuf = !mele;          // parti : le suivant repartira de rien
+    if (gele)
+        return;
+    S.echo_pos = (S.echo_pos + BLOC) & (ECHO_MAX - 1);
+    S.eg.ecrites += BLOC;
+    const int32_t calme = dernier < 0 ? S.echo_calme + BLOC : BLOC - 1 - dernier;
+    S.echo_calme = calme < ECHO_MAX ? calme : ECHO_MAX;
+    S.echo_lp_g = lpg;
+    S.echo_lp_d = lpd;
+}
+#endif
+
 // La saturation douce d'un bloc déjà écrit tel quel (sortir), où un niveau
 // a dépassé son seuil.
 static void adoucir(const int32_t *mg, const int32_t *md, int16_t *sortie)
@@ -1098,126 +2575,17 @@ static inline __attribute__((always_inline)) void melanger(const int centre, con
     }
 }
 
-#ifdef ESSAI_HOTE
-uint32_t synthe_blocs_calcules;
-#endif
-
-// Un bloc muet, l'écho éteint : ce qu'on entend repart du silence au bloc
-// suivant (le volume et l'écho à leur valeur, les pistes sans voix).
-static void repartir_du_silence(int16_t *sortie)
+// Les côtés « premier » à « fin » − 1 de chaque piste, vers la gauche, la
+// droite et l'écho.
+static inline __attribute__((always_inline)) void melanger_cotes(const int premier, const int fin,
+                                                                  int32_t (*pistes)[NB_COTES][BLOC],
+                                                                  bool (*active)[NB_COTES], int32_t *mg, int32_t *md,
+                                                                  int32_t *me)
 {
-    memset(sortie, 0, BLOC * 2 * sizeof(int16_t));
-    S.echo_lp_g = S.echo_lp_d = 0;
-    S.dc_xg = S.dc_xd = S.dc_yg = S.dc_yd = 0;
-    S.gain_sortie = S.volume << 7;
-    S.echo_retour_q = S.echo_retour << 8;
-    S.echo_niveau_q = S.echo_niveau << 8;
-    S.echo_entendu = S.echo_long;
-    S.echo_fondu = 0;
-    memset(S.sonne, 0, sizeof(S.sonne));
-    ajouter_clic(sortie);
-}
-
-// Le son joué ailleurs (synthe_muet) : aucun échantillon calculé, mais tout
-// avance comme si, au bloc près : les enveloppes (une voix relâchée se
-// libère quand elle l'aurait fait, l'allocation des suivantes est la même),
-// les frappes, le garde-fou. Les oscillateurs et les filtres attendent ;
-// la voix qui sonnera de nouveau part d'un gain nul, le temps d'un bloc.
-// Le clic continue. (synthe_muet a vidé l'écho, que rien n'écrit plus.)
-static __attribute__((noinline)) void bloc_muet(int16_t *sortie)
-{
-    for (int p = 0; p < NB_PISTES; p++)
-        S.pistes[p].volume = S.pistes[p].c.volume;
-    couper_en_trop();
-    for (int i = 0; i < VOIX_MAX; i++)
-    {
-        voix_t *v = &S.voix[i];
-        if (v->etat == VOIX_LIBRE)
-            continue;
-        int fini = voix_avancer(v, &son_de(v->piste)->c);
-        v->hauteur = v->cible;
-        v->gain = 0;
-        v->ic1 = v->ic2 = 0;
-        if (fini)
-            voix_liberer(v);
-    }
-    for (int f = 0; f < NB_FUTS; f++)
-    {
-        int32_t pos = S.bat_pos[f], n = S.bat_long[f];
-        if (pos >= n)
-            continue;
-        int32_t i = S.bat_debut[f];
-        S.bat_debut[f] = 0;
-        S.bat_pos[f] = pos + (n - pos < BLOC - i ? n - pos : BLOC - i);
-    }
-    S.echo_calme = ECHO_MAX;
-    repartir_du_silence(sortie);
-}
-
-void synthe_bloc(int16_t *sortie)
-{
-    if (S.muet)
-    {
-        bloc_muet(sortie);
-        return;
-    }
-    // Les bus du mélange (gauche, droite, écho, batterie seule) d'un seul
-    // tenant : un seul registre les adresse tous dans une boucle.
-    int32_t bus[4 * BLOC];
-    int32_t *mg = bus, *md = bus + BLOC, *me = bus + 2 * BLOC, *mb = bus + 3 * BLOC;
-    // En sortie séparée, la batterie a son bus à elle (mb), qui sort à droite.
-    bool separe = S.casque == CASQUE_SEPARE;
-    int32_t pistes[NB_PISTES][NB_COTES][BLOC];
-    bool active[NB_PISTES][NB_COTES];
-    memset(active, 0, sizeof(active));
-    memset(bus, 0, (separe ? 4 : 3) * BLOC * sizeof(int32_t));
-
     for (int p = 0; p < NB_PISTES; p++)
     {
         piste_synthe_t *ps = &S.pistes[p];
-        avancer_lfo(ps);
-        ps->volume = glisser(ps->volume, ps->c.volume);
-    }
-
-    // Le silence ne se calcule pas : aucune voix ni frappe, et l'écho éteint
-    // dans tout son tampon. Le clic, lui, continue.
-    bool voix = false;
-    for (int i = 0; i < VOIX_MAX && !voix; i++)
-        voix = S.voix[i].etat != VOIX_LIBRE;
-    for (int f = 0; f < NB_FUTS && !voix; f++)
-        voix = S.bat_pos[f] < S.bat_long[f];
-    if (!voix && S.echo_calme >= ECHO_MAX)
-    {
-        repartir_du_silence(sortie);
-        return;
-    }
-#ifdef ESSAI_HOTE
-    synthe_blocs_calcules++;
-#endif
-
-    couper_en_trop();
-    for (int i = 0; i < VOIX_MAX; i++)
-    {
-        voix_t *v = &S.voix[i];
-        if (v->etat == VOIX_LIBRE)
-            continue;
-        int p = S.solo ? 0 : v->piste;
-        if (!active[p][v->cote])
-        {
-            memset(pistes[p][v->cote], 0, sizeof(pistes[0][0]));
-            active[p][v->cote] = true;
-        }
-        rendre_voix(v, pistes[p][v->cote]);
-    }
-
-    // Pano, étalement de l'unisson et envoi d'écho : une fois par piste et
-    // par côté. Réglés en jouant, ils glissent comme le volume (sur 16 384,
-    // pour SMULWB) ; à leur valeur, la boucle simple. Un côté qui se tait
-    // n'est pas suivi : il repart de sa valeur.
-    for (int p = 0; p < NB_PISTES; p++)
-    {
-        piste_synthe_t *ps = &S.pistes[p];
-        for (int cote = 0; cote < NB_COTES; cote++)
+        for (int cote = premier; cote < fin; cote++)
         {
             bool a = active[p][cote];
             if (a && !S.sonne[p][cote])
@@ -1261,29 +2629,442 @@ void synthe_bloc(int16_t *sortie)
             }
         }
     }
+}
+
+#if SAMPLES
+// Ce que seuls demandent les samples stéréo : à part, pour que le reste ne
+// paie rien.
+static __attribute__((noinline)) void melanger_stereo(int32_t (*pistes)[NB_COTES][BLOC], bool (*active)[NB_COTES],
+                                                      int32_t *mg, int32_t *md, int32_t *me)
+{
+    melanger_cotes(COTE_STEREO_G, NB_COTES, pistes, active, mg, md, me);
+}
+
+static __attribute__((noinline)) void glisser_etalement(void)
+{
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        piste_synthe_t *ps = &S.pistes[p];
+        ps->etale_avant = ps->etale;
+        ps->etale = glisser(ps->etale, ps->c.stereo << 7);
+    }
+}
+#endif
+
+#ifdef ESSAI_HOTE
+uint32_t synthe_blocs_calcules;
+#endif
+
+#if AVEC_BEGAIEMENT
+static inline float en_s(float t)
+{
+    return t * t * (3 - 2 * t);     // un fondu sans coude à ses bouts
+}
+
+// Le bégaiement (synthe_begayer), sur le bloc qui sort, avant le clic. La boucle est
+// prise d'un coup dans l'anneau, avec les BEGAIE_FONDU trames d'avant elle : à la
+// couture, sa fin passe à elles par un fondu, et son début, l'attaque comprise, arrive
+// entier, à sa suite. Elle change donc de longueur sans rien raccorder, tant que sa fin
+// n'est pas entamée.
+static void begayer(int16_t *sortie)
+{
+    typeof(S.begaie) *b = &S.begaie;
+    if (S.muet)
+        return;
+    if (!b->fondu && b->tient != (b->voulu > 0))
+    {
+        b->tient = !b->tient;
+        b->fondu = BEGAIE_FONDU;
+        if (b->tient)
+        {
+            b->longueur = b->pris = b->voulu;
+            b->pos = 0;
+            const uint32_t debut = b->ecrites - (uint32_t)(b->pris + BEGAIE_FONDU);
+            for (int i = 0; i < b->pris + BEGAIE_FONDU; i++)
+                memcpy(b->boucle + 2 * i, b->anneau + 2 * ((debut + (uint32_t)i) & (BEGAIE_ANNEAU - 1)), 4);
+        }
+    }
+    for (int i = 0; i < BLOC && (b->tient || b->fondu); i++)
+    {
+        const int32_t voulu = b->voulu < b->pris ? b->voulu : b->pris;
+        if (b->voulu && b->pos < (voulu < b->longueur ? voulu : b->longueur) - BEGAIE_FONDU)
+            b->longueur = voulu;
+        const int32_t reste = b->longueur - b->pos;
+        const int16_t *x = b->boucle + 2 * (BEGAIE_FONDU + b->pos);
+        float part = 1;         // celle de la boucle, contre ce qui joue dessous
+        if (b->fondu)
+        {
+            const float u = en_s((float)b->fondu-- / BEGAIE_FONDU);
+            part = b->tient ? 1 - u : u;
+        }
+        const float couture = reste <= BEGAIE_FONDU ? en_s((float)(BEGAIE_FONDU - reste + 1) / BEGAIE_FONDU) : 0;
+        for (int c = 0; c < 2; c++)
+        {
+            float y = x[c];
+            if (reste <= BEGAIE_FONDU)
+                y += (b->boucle[2 * (BEGAIE_FONDU - reste) + c] - y) * couture;
+            sortie[2 * i + c] = (int16_t)lrintf(sortie[2 * i + c] + (y - sortie[2 * i + c]) * part);
+        }
+        if (++b->pos >= b->longueur)
+            b->pos = 0;
+    }
+    memcpy(b->anneau + 2 * (b->ecrites & (BEGAIE_ANNEAU - 1)), sortie, BLOC * 2 * sizeof(int16_t));
+    b->ecrites += BLOC;
+}
+#endif
+
+// Un bloc muet, l'écho éteint : ce qu'on entend repart du silence au bloc
+// suivant (le volume et l'écho à leur valeur, les pistes sans voix).
+static void repartir_du_silence(int16_t *sortie)
+{
+    memset(sortie, 0, BLOC * 2 * sizeof(int16_t));
+    S.echo_lp_g = S.echo_lp_d = 0;
+    S.dc_xg = S.dc_xd = S.dc_yg = S.dc_yd = 0;
+    S.gain_sortie = S.volume << 7;
+    S.echo_retour_q = S.echo_retour << 8;
+    S.echo_niveau_q = S.echo_niveau << 8;
+    S.echo_entendu = S.echo_long;
+    S.echo_fondu = 0;
+#if AVEC_ECHO_GRAIN
+    S.eg.mele = S.eg.marche ? ECHO_MELE : 0;
+    S.eg.neuf = true;
+    S.eg.gele = false;
+    S.eg.reprise = 0;
+#endif
+    memset(S.sonne, 0, sizeof(S.sonne));
+#if AVEC_BEGAIEMENT
+    begayer(sortie);
+#endif
+    ajouter_clic(sortie);
+}
+
+#if SAMPLES
+// Un sample aussi avance sans se lire : sans boucle, sa voix se libère à la
+// fin, au même bloc que si on l'entendait (au vibrato près : les LFO
+// attendent). Rend 1 quand elle est finie.
+static RAREMENT int sample_muet(voix_t *v, const piste_synthe_t *ps)
+{
+    const cuit_t *c = &ps->c;
+    v->fin_d = v->saut_g = v->saut_d = 0;
+    v->ic1_d = v->ic2_d = 0;
+    if (!v->zone)
+    {
+        v->hauteur = v->cible;      // revenue aux oscillateurs
+        return 0;
+    }
+    int fini = v->zone == ZONE_FINIE && !v->raccord;
+    if (v->raccord)
+        v->raccord--;
+    voix_glisser(v, c);
+    if (v->zone == ZONE_FINIE)
+        return fini;
+#if AVEC_GRAINS
+    if (v->nuage)
+    {
+        nuage_muet(v, ps);
+        v->h1 = INT32_MIN;
+        return 0;
+    }
+#endif
+    const sample_zone_t *z = &ps->sample.zones[v->zone - 1];
+    int32_t h = v->hauteur + v->ecart;
+    if (c->mode == MODE_MIX || c->mode == MODE_ANNEAU)
+        h += (int32_t)(((int64_t)c->env_mod * v->env_f) >> 24);
+    v->pas = pas_sample(&ps->sample, z, h);
+    v->h1 = INT32_MIN;      // l'avance se recalcule au retour du son
+    if (v->sens == SENS_TABLE)
+    {
+        const uint32_t p = ((v->pos << 16 | v->frac) + (uint64_t)v->pas * BLOC) % ((uint32_t)ps->sample.cycle << 16);
+        v->pos = p >> 16;
+        v->frac = p & 0xFFFF;
+        v->cycle = CYCLE_NEUF;
+        return 0;
+    }
+#if AVEC_BANDE
+    // (Le Lab ne se tait jamais par là. Une bande y avancerait comme un sample d'un trait,
+    // sans attendre son arrêt ; la lire ici ferait grossir bloc_muet, en mémoire rapide.)
+    if (v->sens == SENS_BANDE && v->etat == VOIX_RELACHEE)
+        v->etape_a = v->etape_f = ETAPE_RELACHE;
+#endif
+    // (À l'envers aussi : sans boucle, la même longueur ; avec, le lecteur ramène dans
+    // le tour une place comptée avec la tête.)
+    if (!z->boucle && bout_du_bloc(v) >= z->tete)
+    {
+        v->zone = ZONE_FINIE;
+        v->raccord = RACCORD_NEUF;
+        return 0;
+    }
+    avancer_bloc(v);
+    if (v->pos >= z->tete + z->boucle && z->boucle)
+        v->pos = rentrer(z, v->pos);
+    return 0;
+}
+#endif
+
+// Une frappe à part (batterie.h) : un sample à la demi-fréquence, stéréo ou
+// coupé dans sa boucle, toute frappe qu'une autre étouffe, et la batterie de la
+// sortie séparée. « bus » : ceux de synthe_bloc. Un sample se lit comme par une
+// voix qui le jouerait à sa racine (à la demi-fréquence, deux trames pour une) ;
+// stéréo, chacun de ses côtés va du sien, et leur moyenne à l'écho.
+static RAREMENT void fut_a_part(int f, int32_t *bus, bool separe)
+{
+    const int32_t pos = S.bat_pos[f], reste = S.bat_long[f] - pos;
+    const int debut = S.bat_debut[f], n = reste < BLOC - debut ? reste : BLOC - debut;
+    const int32_t gain = S.bat_gain[f], envoi = S.bat_envoi[f];
+    S.bat_debut[f] = 0;
+    S.bat_pos[f] = pos + n;
+    int32_t g[BLOC], d[BLOC];
+    int stereo = 0;
+#if SAMPLES
+    const sample_t *s = &FUTS.sample[f];
+    const int demi = s->nb_zones && s->frequence == SAMPLE_FREQ_DEMI;
+    stereo = s->nb_zones && s->canaux == 2;
+    if (demi | stereo)
+    {
+        voix_t v;
+        memset(&v, 0, sizeof(v));
+        v.zone = 1;
+        v.pos = (uint32_t)pos >> demi;
+        v.frac = (uint32_t)(pos & demi) << 15;
+        v.pas = 65536u >> demi;
+        source_sample(&v, s, g, d);
+        for (int i = 0; i < n; i++)
+            g[i] = (g[i] * gain) >> 6;
+        for (int i = 0; i < n && stereo; i++)
+            d[i] = (d[i] * gain) >> 6;
+    }
+    else
+#endif
+    {
+        const int16_t *son = FUTS.lu[f] + pos;
+        for (int i = 0; i < n; i++)
+            g[i] = (son[i] * gain) >> 6;
+    }
+    if (FUTS.fondu[f] && reste - n < FUT_FONDU)
+        for (int i = reste > FUT_FONDU ? reste - FUT_FONDU : 0; i < n; i++)
+        {
+            g[i] = g[i] * (reste - i) / FUT_FONDU;
+            if (stereo)
+                d[i] = d[i] * (reste - i) / FUT_FONDU;
+        }
+    int32_t *mg = bus + debut;
+    if (!separe)
+    {
+        const int32_t *droite = stereo ? d : g;
+        for (int i = 0; i < n; i++)
+        {
+            mg[i] += g[i];
+            mg[BLOC + i] += droite[i];
+        }
+        if (!envoi)
+            return;
+    }
+    for (int i = 0; i < n && stereo; i++)
+        g[i] = (g[i] + d[i]) >> 1;
+    if (separe)
+        for (int i = 0; i < n; i++)
+            mg[3 * BLOC + i] += g[i];
+    else
+        for (int i = 0; i < n; i++)
+            mg[2 * BLOC + i] += (g[i] * envoi) >> 7;
+}
+
+// Les frappes avancent sans son, comme les voix de bloc_muet.
+static RAREMENT void futs_muets(void)
+{
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        int32_t pos = S.bat_pos[f], n = S.bat_long[f];
+        if (pos >= n)
+            continue;
+        int32_t i = S.bat_debut[f];
+        S.bat_debut[f] = 0;
+        S.bat_pos[f] = pos + (n - pos < BLOC - i ? n - pos : BLOC - i);
+    }
+}
+
+// Le son joué ailleurs (synthe_muet) : aucun échantillon calculé, mais tout
+// avance comme si, au bloc près : les enveloppes (une voix relâchée se
+// libère quand elle l'aurait fait, l'allocation des suivantes est la même),
+// les frappes, le garde-fou. Les oscillateurs et les filtres attendent ;
+// la voix qui sonnera de nouveau part d'un gain nul, le temps d'un bloc.
+// Le clic continue. (synthe_muet a vidé l'écho, que rien n'écrit plus.)
+static __attribute__((noinline)) void bloc_muet(int16_t *sortie)
+{
+    for (int p = 0; p < NB_PISTES; p++)
+        S.pistes[p].volume = S.pistes[p].c.volume;
+#if SAMPLES
+    if (S.stereo_sonne | S.sample_stereo)
+        for (int p = 0; p < NB_PISTES; p++)
+            S.pistes[p].etale = S.pistes[p].etale_avant = S.pistes[p].c.stereo << 7;
+#endif
+    couper_en_trop();
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_LIBRE)
+            continue;
+        const piste_synthe_t *ps = son_de(v->piste);
+        __asm__("" : "+r"(ps));     // comme dans rendre()
+        int fini = voix_avancer(v, &ps->c);
+#if SAMPLES
+        if (voix_a_sample(v))
+            fini |= sample_muet(v, ps);
+        else
+#endif
+        v->hauteur = v->cible;
+#if SAMPLES
+        v->fin_g = 0;
+#endif
+        v->gain = 0;
+        v->ic1 = v->ic2 = 0;
+        if (fini)
+            voix_liberer(v);
+    }
+    futs_muets();
+    S.echo_calme = ECHO_MAX;
+    repartir_du_silence(sortie);
+}
+
+void synthe_bloc(int16_t *sortie)
+{
+#if AVEC_GRAINS
+    S.grain_temps.pas = S.grain_suivant;
+    S.grain_suivant += BLOC / S.grain_temps.trames;
+#endif
+    if (S.muet)
+    {
+        bloc_muet(sortie);
+        return;
+    }
+    // Les bus du mélange (gauche, droite, écho, batterie seule) d'un seul
+    // tenant : un seul registre les adresse tous dans une boucle.
+    int32_t bus[4 * BLOC];
+    int32_t *mg = bus, *md = bus + BLOC, *me = bus + 2 * BLOC, *mb = bus + 3 * BLOC;
+    // En sortie séparée, la batterie a son bus à elle (mb), qui sort à droite.
+    bool separe = S.casque == CASQUE_SEPARE;
+    int32_t pistes[NB_PISTES][NB_COTES][BLOC];
+    bool active[NB_PISTES][NB_COTES];
+    memset(active, 0, sizeof(active));
+    memset(bus, 0, (separe ? 4 : 3) * BLOC * sizeof(int32_t));
+#if LABO
+    if (S.boucle)
+        boucle_suivre();
+#endif
+
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        piste_synthe_t *ps = &S.pistes[p];
+#if LABO
+        ps->pile_largeur_avant = ps->pile_largeur;
+        ps->pile_largeur = glisser(ps->pile_largeur, ps->c.pile_largeur);
+        ps->pile_grave = glisser(ps->pile_grave, ps->c.pile_grave);
+        ps->pile_aigu = glisser(ps->pile_aigu, ps->c.pile_aigu);
+#endif
+        avancer_lfo(ps);
+        ps->volume = glisser(ps->volume, ps->c.volume);
+    }
+#if SAMPLES
+    if (S.stereo_sonne | S.sample_stereo)
+        glisser_etalement();
+#endif
+
+    // Le silence ne se calcule pas : aucune voix ni frappe, et l'écho éteint
+    // dans tout son tampon. Le clic, lui, continue.
+    bool voix = false;
+    for (int i = 0; i < VOIX_MAX && !voix; i++)
+        voix = S.voix[i].etat != VOIX_LIBRE;
+    for (int f = 0; f < NB_FUTS && !voix; f++)
+        voix = S.bat_pos[f] < S.bat_long[f];
+    if (!voix && S.echo_calme >= ECHO_MAX)
+    {
+        repartir_du_silence(sortie);
+        return;
+    }
+#ifdef ESSAI_HOTE
+    synthe_blocs_calcules++;
+#endif
+
+    couper_en_trop();
+#if SAMPLES
+    bool stereo = false;
+#endif
+#if AVEC_GRAINS
+    preparer_nuages();
+#endif
+    for (int i = 0; i < VOIX_MAX; i++)
+    {
+        voix_t *v = &S.voix[i];
+        if (v->etat == VOIX_LIBRE)
+            continue;
+        int p = S.solo ? 0 : v->piste, cote = v->cote;
+#if LABO
+        bool en_pile = v->pile_nb;
+#if SAMPLES
+        en_pile = en_pile && !v->stereo;    // sa largeur : rendre_voix, entre ses deux côtés
+#endif
+        if (en_pile)
+        {
+            rendre_pile(v, pistes[p], active[p]);
+            continue;
+        }
+#endif
+#if SAMPLES
+        if (v->stereo)
+        {
+            // Ses deux tampons se suivent ; la gauche, comme une autre.
+            cote = COTE_STEREO_G;
+            if (!active[p][COTE_STEREO_D])
+            {
+                memset(pistes[p][COTE_STEREO_D], 0, sizeof(pistes[0][0]));
+                active[p][COTE_STEREO_D] = stereo = true;
+            }
+        }
+#endif
+        if (!active[p][cote])
+        {
+            memset(pistes[p][cote], 0, sizeof(pistes[0][0]));
+            active[p][cote] = true;
+        }
+        rendre_voix(v, pistes[p][cote]);
+    }
+
+    // Pano, étalement de l'unisson et envoi d'écho : une fois par piste et
+    // par côté. Réglés en jouant, ils glissent comme le volume (sur 16 384,
+    // pour SMULWB) ; à leur valeur, la boucle simple. Un côté qui se tait
+    // n'est pas suivi : il repart de sa valeur.
+    melanger_cotes(0, NB_COTES_MONO, pistes, active, mg, md, me);
+#if SAMPLES
+    if (stereo | S.stereo_sonne)        // et au bloc où elles se taisent : leurs côtés repartiront de leur valeur
+        melanger_stereo(pistes, active, mg, md, me);
+    S.stereo_sonne = stereo;
+#endif
 
     // La batterie : chaque frappe en cours rejoue son son calculé, au centre
     // (une multiplication et deux additions par trame), et l'envoie à l'écho
     // si son fût en a (une multiplication et une addition de plus). En sortie
     // séparée, elle va seule dans son bus, sèche : l'écho est commun au
     // synthé et à la batterie, et ses répétitions mêleraient les deux côtés.
+    // (Elle s'y rend à part, comme un sample qui ne se lit pas tel quel et une
+    // frappe étouffée : fut_a_part.)
     for (int f = 0; f < NB_FUTS; f++)
     {
         int32_t pos = S.bat_pos[f], n = S.bat_long[f];
         if (pos >= n)
             continue;
+        const int16_t *son = FUTS.direct[f];
+        if (!son || separe)
+        {
+            fut_a_part(f, bus, separe);
+            continue;
+        }
         int i = S.bat_debut[f];
         S.bat_debut[f] = 0;
         int fin = n - pos < BLOC - i ? i + (n - pos) : BLOC;
-        const int16_t *son = S.bat_son[f] + pos;
+        son += pos;
         int32_t g = S.bat_gain[f], envoi = S.bat_envoi[f];
         S.bat_pos[f] = pos + (fin - i);
-        if (separe)
-        {
-            for (; i < fin; i++)
-                mb[i] += (*son++ * g) >> 6;
-        }
-        else if (envoi)
+        if (envoi)
         {
             for (; i < fin; i++)
             {
@@ -1331,6 +3112,15 @@ void synthe_bloc(int16_t *sortie)
     // tour du tampon au milieu d'un bloc ; la lecture, une fois par tour.
     bool contigu = !(S.echo_pos & (BLOC - 1))
                    && ((S.echo_pos - S.echo_entendu) & (ECHO_MAX - 1)) <= ECHO_MAX - BLOC;
+#if AVEC_ECHO_GRAIN
+    if (S.eg.marche || S.eg.mele)
+    {
+        echo_en_nuage(separe, &rp, mg, md, mb, me);
+        if (S.echo_fondu)
+            S.echo_fondu -= BLOC;
+    }
+    else
+#endif
     if (S.echo_fondu)
     {
         if (separe)
@@ -1363,5 +3153,8 @@ void synthe_bloc(int16_t *sortie)
         sortir(1, &rp, mg, md, sortie);
     else
         sortir(0, &rp, mg, md, sortie);
+#if AVEC_BEGAIEMENT
+    begayer(sortie);
+#endif
     ajouter_clic(sortie);
 }

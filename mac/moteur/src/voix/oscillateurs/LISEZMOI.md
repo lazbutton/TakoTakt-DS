@@ -12,6 +12,7 @@
 | `tables.h`, `tables.cpp` | la banque de tables d'ondes, fabriquée au lancement ; sa lecture |
 | `bruit.h` | le bruit : blanc, rose, en bande |
 | `sinus.h` | sin(2π·x) par un polynôme, juste à −224 dB |
+| `sample.h`, `sample.cpp` | un son du Lab à la place de l'oscillateur 1 : `SonDePiste` (ses zones en flottants, la suite de la boucle derrière elle, une version à rebours), `LectureSample` (une voix qui le lit) |
 | `../../../../sons/tables/usine.h` | les recettes des tables d'usine (le seul endroit où une table se décrit) |
 
 Les essais : `mac/moteur/essais/voix/oscillateurs/`. Le module y est mesuré **seul** (`outils_osc.h` : ni filtre, ni enveloppe), sauf `voix_entiere.cpp`, qui passe par l'établi et règle lui-même le filtre et l'enveloppe.
@@ -103,6 +104,8 @@ Avec l'unisson, les unités vont par paires : l'unité u de l'un avec l'unité (
 | `P_BRUIT` | `melange.bruit` = 100·p/127, `bruit_sorte` = Blanc (même densité que le bruit de la DS dans ce qu'on entend) |
 | `P_UNISSON` (0 à 3), `P_ECART`, `P_STEREO` | `osc1.unisson` = `osc2.unisson` = p + 1, `ecart` = 50·p/127 (centièmes), `stereo` = 100·p/127 sur les deux : mêmes écarts, mêmes côtés, mêmes gains (128, 96, 80, 70 sur 128) |
 | la phase | `osc1.phase` = Recalée. `osc2.phase` = Libre, sauf en FM : Recalée (le modulant part avec la porteuse) |
+
+**Un son du Lab** (`piste_son`) prend la place de l'oscillateur 1, qui garde sa hauteur, son unisson, son étalement et son niveau ; le mode est alors « Mix ». L'import lui donne `P_DEMITONS` et `P_DESACCORD`, sans l'écart de 2,09 centièmes : la DS relit un sample à sa hauteur exacte. Contre la console (`essais/tels_quels/samples.cpp`, quatre zones, 16 et 32 kHz, stéréo, transposé, unisson, filtre et enveloppes, sans boucle, à l'envers) : 0,03 centième, 0,04 dB, 0,02 dB par harmonique au pire ; l'enveloppe à 0,43 dB près là où le son finit seul. Sur deux vraies prises du Lab, note par note : 0,05 centième et 0,06 dB. Une boucle ne s'entend pas : sous −85 dB, le grain de ses 16 bits. Un écart reste : le sous-oscillateur d'un sample est, sur la DS, 2,09 centièmes trop bas ; ici il est juste. **Ce qu'elle ne sait pas** : lire par grains, ou en table d'ondes ; ces pistes restent à la console.
 
 Ce qui diffère, à savoir avant de comparer :
 - La DS désaccorde la **voix entière** (un filtre par voix d'unisson) et a un **sous-oscillateur et un bruit par voix** : c'est `melange.unisson` « Voix » (S35), que l'import pose. En « Oscillateurs » (par défaut), l'Atelier désaccorde chaque oscillateur devant un seul sous-oscillateur, un seul bruit et un seul filtre.

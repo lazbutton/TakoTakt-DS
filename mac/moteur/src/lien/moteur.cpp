@@ -131,7 +131,7 @@ Moteur::Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie
     plugins::dire_a_l_export(lieux_);
     // Un moteur neuf : le projet par défaut, vide, que mène déjà le séquenceur Atelier.
     atelier_.mener(&conducteur_);
-    fil_.charger_menee(ds::ConsoleDS::projet_neuf(), rang_);
+    fil_.charger_menee(ds::ConsoleDS::projet_neuf(), {}, rang_);
     fil_.rappel().apport(&passage_);
     serveur_.surveiller_aussi(claviers_.reveil(), [this] { claviers_.vider(); });     // la ronde fait le reste
     // La boucle de Cocoa, seulement tant qu'une fenêtre de plugin la demande ; et de quoi nous servir quand il la retient.
@@ -191,7 +191,7 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* p = std::get_if<msg::DsProjet>(&m)) {
         const std::vector<std::uint8_t>& sds = p->sds.octets;
         // La relecture a une mémoire à elle : au fil de la console, seul à appeler le cœur.
-        const bool bon = chantier_ ? fil_.demander([&sds](ds::ConsoleDS&) { return ds::ConsoleDS::lisible(sds); }) : fil_.charger(sds);
+        const bool bon = chantier_ ? fil_.demander([&sds](ds::ConsoleDS&) { return ds::ConsoleDS::lisible(sds); }) : fil_.charger(sds, sons_);
         if (!bon) serveur_.envoyer(msg::Erreur{msg::erreur::projet_ds, "le projet de la DS est illisible"});
         else if (chantier_) {
             chantier_->sds = sds;
@@ -311,6 +311,10 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
                              .valeur = static_cast<double>(fr->velocite)});
     } else if (const auto* ech = std::get_if<msg::FutEchantillon>(&m)) {
         echantillonner(*ech);
+    } else if (const auto* sl = std::get_if<msg::SonLab>(&m)) {
+        prendre_un_son(*sl);
+    } else if (const auto* ps = std::get_if<msg::PisteSon>(&m)) {
+        suite(atelier_.son_de_piste(ps->tranche, son_de_la_piste(*ps, chantier_ ? chantier_->sons : sons_)), 1, ps->tranche, 0, 0);
     } else if (const auto* e = std::get_if<msg::Exporter>(&m)) {
         lancer_export(*e, false);
     } else if (const auto* xd = std::get_if<msg::ExporterDeroule>(&m)) {
@@ -319,6 +323,16 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         // Un message d'une fiche à venir, ou d'un code inconnu : noté, jamais une erreur.
         serveur_.envoyer(msg::Ignore{1, 0, 0, code});
     }
+}
+
+// Un son du Lab. Il se relit ici, dans le fil des ordres : un mégaoctet prend quelques millisecondes.
+void Moteur::prendre_un_son(const msg::SonLab& m) {
+    std::shared_ptr<const ds::SonDuLab> son;
+    if (!m.octets.octets.empty()) {
+        son = ds::SonDuLab::lire(m.octets.octets);
+        if (!son) serveur_.envoyer(msg::Erreur{msg::erreur::son_lab, "un son du Lab illisible : " + m.nom});
+    }
+    (chantier_ ? chantier_->sons : sons_).poser(m.nom, std::move(son));
 }
 
 // Le sample d'un fût. Il se prépare ici, ses copies filtrées comprises : quelques dizaines de millisecondes au plus.
@@ -495,7 +509,8 @@ void Moteur::finir_projet() {
     chantier_.reset();
     const bool sans_ds = c.sds.empty();
     const double tempo = c.morceau->tempo;
-    fil_.charger_menee(sans_ds ? ds::ConsoleDS::projet_neuf() : std::move(c.sds), rang_ + 1);
+    sons_ = std::move(c.sons);
+    fil_.charger_menee(sans_ds ? ds::ConsoleDS::projet_neuf() : std::move(c.sds), sons_, rang_ + 1);
     for (auto& r : c.reglages) fil_.faire(std::move(r));
     atelier_mene_ = true;
     dit_ = std::move(c.dit);
@@ -1126,7 +1141,7 @@ void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
     // passe par toutes ses scènes : les coupures du projet, et rien de celle qui joue. Un .sds seul (l'écoute
     // d'Importer) : celui de la console, comme l'app l'ouvrirait.
     std::vector<std::uint8_t> projet;
-    if (!atelier_mene_) projet = ProjetDit::depuis_ds(fil_.demander([](ds::ConsoleDS& c) { return c.projet(); })).en_trames();
+    if (!atelier_mene_) projet = ProjetDit::depuis_ds(fil_.demander([](ds::ConsoleDS& c) { return c.projet(); }), dit_.sons()).en_trames();
     else projet = deroule ? dit_.en_trames() : dit_.en_trames(jouent_maintenant());
     if (atelier_mene_) plugins_.ajouter_a(projet);
     if (e.quoi > 1 || e.format > 2) pourquoi = "une sorte d'export inconnue";

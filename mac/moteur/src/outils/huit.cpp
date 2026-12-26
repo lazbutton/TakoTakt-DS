@@ -12,6 +12,7 @@
 #include <utility>
 #include <vector>
 
+#include "batterie/son_ds.h"
 #include "registre_gen.h"
 
 namespace atelier::outils {
@@ -458,7 +459,7 @@ bool les_envois(const Vu&, Son& s, std::size_t k) {
 }
 
 // ---- Un kit : ses fûts en couches. Un fût de la DS tel quel ne prend de sa couleur que le pano et les envois.
-bool en_couches(const std::vector<Valeur>& f) { return valeur_de(f, id::fut_modele) >= 4 || valeur_de(f, id::fut_couches) != 0; }
+bool en_couches(const std::vector<Valeur>& f) { return !batterie::est_de_la_ds(valeur_de(f, id::fut_modele)) || valeur_de(f, id::fut_couches) != 0; }
 bool joue(const std::vector<Valeur>& f, std::uint16_t actif, std::uint16_t niveau) { return en_couches(f) && valeur_de(f, actif) != 0 && valeur_de(f, niveau) > 0; }
 template <class Faire>
 bool pour_chaque_fut(Son& s, std::size_t k, double repos, Faire faire) {

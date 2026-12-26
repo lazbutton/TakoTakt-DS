@@ -36,9 +36,6 @@ enum { GLISSE_EXPO = 1 };                           // melange.glisse_loi
 constexpr double FREQ_CALCUL = FREQ_ECH;
 constexpr double FREQ_JOUEE = static_cast<double>(HORLOGE_BUS) / TOPS_PAR_TRAME;
 
-// Les sons de la DS au choix pour chaque fût (fut.modele : « DS 1 » à « DS 4 »).
-constexpr int MODELES_DS_PAR_FUT = 4;
-
 // La moitié de la course de la largeur d'un carré, en part du cycle : de 50 % à 5 %, sur 65 536.
 constexpr double COURSE_LARGEUR = 0.45 * 65536;
 
@@ -112,11 +109,13 @@ Ajuste ajuster(double blocs_ds, Entre entre, double k_impose = -1) {
 
 double accord_de_la_console() { return 1200 * std::log2(FREQ_JOUEE / FREQ_CALCUL); }
 
-SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
+SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source source) {
     const Patch p(brut);
     SonAtelier s;
     Liste son, tranche;
-    const int mode = p[P_MODE];
+    const bool sample = source == Source::sample;
+    // Un sample n'a ni mode, ni largeur, ni indice : il joue seul, comme l'oscillateur 1 d'un Mix.
+    const int mode = sample ? static_cast<int>(MODE_MIX) : p[P_MODE];
     const int voix = p[P_UNISSON] + 1;
     const double accord = accord_de_la_console();
     auto fil = [&](std::uint8_t source, std::uint16_t cible, double quantite, bool autour, double decalage = 0, double lissage = 0) {
@@ -127,7 +126,8 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
     // Deux ondes que la DS ne joue pas comme elles se nomment : en FM la porteuse est un sinus quelle que
     // soit son onde (un bruit, ici, n'aurait pas d'unisson) ; en Sync un esclave de bruit est une scie.
     enum { SCIE = 0, CARRE = 1, SINUS = 3, BRUIT = 4 };
-    const int forme[2] = {mode == MODE_FM && p[P_FORME1] == BRUIT ? SINUS : p[P_FORME1], mode == MODE_SYNC && p[P_FORME2] == BRUIT ? SCIE : p[P_FORME2]};
+    // (Sous un sample, la première n'est rien : une scie, riche comme lui, pour qui lit les réglages sans le son.)
+    const int forme[2] = {sample ? SCIE : (mode == MODE_FM && p[P_FORME1] == BRUIT ? SINUS : p[P_FORME1]), mode == MODE_SYNC && p[P_FORME2] == BRUIT ? SCIE : p[P_FORME2]};
     const std::uint16_t osc[2] = {reg::code_module::osc1 << 8, reg::code_module::osc2 << 8};
     auto de = [&](int o, std::uint16_t du_premier) { return static_cast<std::uint16_t>(osc[o] | (du_premier & 255)); };
     // L'écart de l'oscillateur 2 : des demi-tons, et des centièmes comptés au 256e de demi-ton.
@@ -138,11 +138,13 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
     for (int o = 0; o < 2; o++) {
         son.poser(de(o, id::osc1_actif), 1);
         son.poser(de(o, id::osc1_onde), forme[o]);
-        son.poser(de(o, id::osc1_demi_tons), o == 1 ? p[P_DEMITONS] - 24 : 0);
-        son.poser(de(o, id::osc1_fin), (o == 1 ? fin2 * 100 / 256.0 : 0) + accord);
+        // (Un sample est transposé en entier, et relu à sa racine exactement comme il est.)
+        const bool transpose = sample ? o == 0 : o == 1;
+        son.poser(de(o, id::osc1_demi_tons), transpose ? p[P_DEMITONS] - 24 : 0);
+        son.poser(de(o, id::osc1_fin), (transpose ? fin2 * 100 / 256.0 : 0) + (sample && o == 0 ? 0 : accord));
         // Le modulant d'une FM part avec sa porteuse, comme sur la DS ; ailleurs l'oscillateur 2 part d'où il veut.
         son.poser(de(o, id::osc1_phase), o == 0 || mode == MODE_FM ? RECALEE : LIBRE);
-        const bool carre = forme[o] == CARRE && !(o == 0 && mode == MODE_FM) && (p[P_LARGEUR] != 0 || p[P_LFO_LARGEUR] != 0);
+        const bool carre = !sample && forme[o] == CARRE && !(o == 0 && mode == MODE_FM) && (p[P_LARGEUR] != 0 || p[P_LFO_LARGEUR] != 0);
         son.poser(de(o, id::osc1_torsion), carre ? TORSION_LARGEUR : TORSION_NON);
         son.poser(de(o, id::osc1_quantite), carre ? 100 * moins_large / COURSE_LARGEUR : 0);
         // L'unisson : les deux oscillateurs à la fois, mêmes écarts, mêmes côtés, mêmes gains.
@@ -155,7 +157,7 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
     }
 
     // ---- Le mélange.
-    const int m2 = p[P_MIX] * 128 / 127;
+    const int m2 = sample ? 0 : p[P_MIX] * 128 / 127;
     son.poser(id::melange_osc1, (128 - m2) * 100 / 128.0);
     son.poser(id::melange_osc2, m2 * 100 / 128.0);
     son.poser(id::melange_mode, mode);
@@ -185,7 +187,7 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general) {
     const int env_mod = p[P_ENV_MOD] - 64;
     if (mode == MODE_FM) {
         fil(reg::source::env_mod, id::melange_fm, 100 * (env_mod * 2649) / PLEIN_INDICE, false);
-    } else {
+    } else if (!sample || p[P_MODE] == MODE_MIX || p[P_MODE] == MODE_ANNEAU) {
         const double hauteur = 100 * (env_mod * 195 / 256.0) / 48;      // 100 % : 48 demi-tons
         if (mode != MODE_SYNC) fil(reg::source::env_mod, id::osc1_fin, hauteur, false);
         fil(reg::source::env_mod, id::osc2_fin, hauteur, false);
@@ -362,7 +364,7 @@ KitAtelier importer_kit(const batterie_t& kit, int volume_general) {
         // la DS est rejoué tel quel, et ni leur saturation, ni leurs aigus, ni leur volume ne le touchent.
         const batterie::ReglagesDs ds{borner(kit.son[f][0], 0, 127), borner(kit.son[f][1], 0, 127), borner(kit.son[f][2], 0, 127), borner(kit.son[f][3], 0, 127)};
         // À six chiffres, comme modeles.json les écrit : pour les réglages d'un kit neuf, ce sont les mêmes nombres.
-        for (const batterie::Valeur& c : batterie::couches_de_la_ds(f, borner(kit.modele[f], 0, MODELES_DS_PAR_FUT - 1), ds)) {
+        for (const batterie::Valeur& c : batterie::couches_de_la_ds(f, borner(kit.modele[f], 0, nb_modeles_fut(f) - 1), ds)) {
             char six[32];
             std::snprintf(six, sizeof six, "%.6g", c.valeur);
             fut.poser(c.id, std::strtod(six, nullptr));
@@ -448,6 +450,24 @@ std::string son_json(const SonAtelier& s) {
 }
 
 }  // namespace
+
+std::string champ_avec_sample(const projet_t& p) {
+    std::string s = "[";
+    for (int t = 0; t < NB_PISTES; t++) {
+        // Un seul instrument : le son de la première piste, son sample compris.
+        const int de = p.solo ? 0 : t;
+        s += t > 0 ? ",\n" : "\n";
+        if (p.samples[de][0] == 0) {
+            s += "null";
+            continue;
+        }
+        const patch_t& patch = p.pistes[de].patch;
+        SonAtelier son = importer_son(patch.p, p.volume, Source::sample);
+        envoyer_les_voix_entieres(son, patch.p);
+        s += son_json(son);
+    }
+    return s + "]";
+}
 
 std::string champ_atelier(const projet_t& p) {
     std::string s = "{\n\"pistes\": [";

@@ -239,7 +239,8 @@ describe('les dessins', () => {
         expect(forme.duree).toBeGreaterThan(0);
         vus++;
       }
-    expect(vus).toBe(NOMBRES.futs * 8);
+    // Huit par fût, et ceux que la DS a gagnés : « Tek » partout, « Zap » au Kick et au Tom.
+    expect(vus).toBe(NOMBRES.futs * 9 + 2);
   });
 
   it('l’axe du temps contient tout le son', () => {

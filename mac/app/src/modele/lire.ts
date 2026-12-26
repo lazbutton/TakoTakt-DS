@@ -32,18 +32,20 @@ import {
   type PluginPose,
   type Projet,
   type Reglages,
+  type SampleDePiste,
   type Son,
   type SonDuFut,
 } from './projet';
 
 export const FORMAT = 'takotakt-atelier';
-export const VERSION_PROJET = 5;
+export const VERSION_PROJET = 6;
 /** Ce qu'écrit un projet, selon ce qu'il porte (versionDe, ecrire.ts) : la 3 ne dit de plus que les kits d'une autre piste
- * que la batterie, la 4 que les plugins, la 5 que les samples. */
+ * que la batterie, la 4 que les plugins, la 5 que les samples des fûts, la 6 que les sons du Lab. */
 export const VERSION_SANS_KIT_DE_PLUS = 2;
 export const VERSION_DES_KITS = 3;
 export const VERSION_DES_PLUGINS = 4;
 export const VERSION_DES_SAMPLES = 5;
+export const VERSION_DES_SONS_DU_LAB = 6;
 /** Bien plus qu'un projet plein, qui tient dans un mégaoctet, états des plugins et samples à part (ETATS_MAX, projet.ts) ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
  * exprès prendrait des gigaoctets à la page, et le projet ouvert partirait avec elle. */
 export const TAILLE_MAX = 8 * 1024 * 1024;
@@ -230,9 +232,38 @@ function lireDessins(v: Json | undefined, ou: string): Reglages {
   return paires.length === 0 ? VIDE : Object.fromEntries(paires);
 }
 
-/** Un son, seul ou dans une piste : la sonothèque garde les siens sous cette forme. */
-export function lireSon(v: Json | undefined, ou = 'son'): Son {
+/** Du base 64 qui commence comme un son du Lab (« TSON »). Le reste, seul le moteur sait le relire. */
+const estUnSonDuLab = (base64: string): boolean => {
+  try {
+    return String.fromCharCode(...deBase64(base64.slice(0, 8)).subarray(0, 4)) === 'TSON' && estBase64(base64);
+  } catch {
+    return false;
+  }
+};
+
+/** Le son du Lab d'une piste. Ses octets sont là, ou avec l'origine du morceau (« deLOrigine »). */
+function lireSampleDePiste(
+  v: Json | undefined,
+  ou: string,
+  deLOrigine: Readonly<Record<string, string>>,
+): SampleDePiste | null {
+  if (v === undefined || v === null) return null;
   const o = objet(v, ou);
+  const nom = texte(o.nom, `${ou}.nom`);
+  const { boucle = 0, envers = 0 } = o;
+  if (boucle !== 0 && boucle !== 1) return refuser(`${ou}.boucle`, '0 or 1 is expected');
+  if (envers !== 0 && envers !== 1 && envers !== 2) return refuser(`${ou}.envers`, '0, 1 or 2 is expected');
+  const octets = o.octets === undefined ? deLOrigine[nom] : texte(o.octets, `${ou}.octets`);
+  if (octets === undefined) return refuser(`${ou}.octets`, 'the Lab sound this track plays is missing');
+  if (!estUnSonDuLab(octets)) return refuser(`${ou}.octets`, 'the Lab sound kept here is damaged');
+  return { nom, boucle, envers, octets };
+}
+
+/** Un son, seul ou dans une piste : la sonothèque garde les siens sous cette forme. « sons » : ceux du Lab que porte
+ * l'origine du morceau. */
+export function lireSon(v: Json | undefined, ou = 'son', sons: Readonly<Record<string, string>> = {}): Son {
+  const o = objet(v, ou);
+  const sample = lireSampleDePiste(o.sample, `${ou}.sample`, sons);
   return {
     nom: texte(o.nom, `${ou}.nom`),
     origine: texte(o.origine, `${ou}.origine`),
@@ -240,7 +271,8 @@ export function lireSon(v: Json | undefined, ou = 'son'): Son {
     fils: liste(o.fils, `${ou}.fils`, NOMBRES.fils, null, lireFil),
     dessins: lireDessins(o.dessins, `${ou}.dessins`),
     macros: liste(o.macros, `${ou}.macros`, NOMBRES.macros, NOMME_VIDE, lireNomme),
-    ...autres(o, ['nom', 'origine', 'reglages', 'fils', 'dessins', 'macros']),
+    ...(sample === null ? {} : { sample }),
+    ...autres(o, ['nom', 'origine', 'reglages', 'fils', 'dessins', 'macros', 'sample']),
   };
 }
 
@@ -306,7 +338,7 @@ function lireBus(v: Json, ou: string): Bus {
   };
 }
 
-function lirePiste(o: Objet, ou: string, tranche: number): Piste {
+function lirePiste(o: Objet, ou: string, tranche: number, sons: Readonly<Record<string, string>>): Piste {
   const reglages = lireReglages(o.reglages, `${ou}.reglages`);
   const kit = estUnKit(tranche, { reglages });
   if (kit && o.pas !== undefined) return refuser(`${ou}.pas`, 'a kit keeps its steps in its drums');
@@ -316,7 +348,7 @@ function lirePiste(o: Objet, ou: string, tranche: number): Piste {
     nom: texte(o.nom, `${ou}.nom`),
     teinte: texte(o.teinte, `${ou}.teinte`),
     reglages,
-    son: lireSon(o.son, `${ou}.son`),
+    son: lireSon(o.son, `${ou}.son`, sons),
     motif: lireReglages(o.motif, `${ou}.motif`),
     pas: kit ? [] : liste(o.pas, `${ou}.pas`, NOMBRES.pas, PAS_VIDE, lirePas),
     futs: kit ? liste(o.futs, `${ou}.futs`, NOMBRES.futs, futVide, lireFut) : [],
@@ -328,7 +360,7 @@ function lirePiste(o: Objet, ou: string, tranche: number): Piste {
 }
 
 /** Les pistes, dans l'ordre de leurs places ; chacune dit son adresse, la tranche où elle vit. */
-function lirePistes(v: Json | undefined): Pick<Projet, 'pistes' | 'places'> {
+function lirePistes(v: Json | undefined, sons: Readonly<Record<string, string>>): Pick<Projet, 'pistes' | 'places'> {
   if (v !== undefined && !Array.isArray(v)) return refuser('pistes', 'a list is expected');
   const l = (v ?? []) as readonly Json[];
   const max = TRANCHES_DE_PISTE.length;
@@ -342,7 +374,7 @@ function lirePistes(v: Json | undefined): Pick<Projet, 'pistes' | 'places'> {
     if (typeof adresse !== 'number' || !TRANCHES_DE_PISTE.includes(adresse))
       return refuser(`${ou}.adresse`, 'no track has this address');
     if (lues.has(adresse)) return refuser(`${ou}.adresse`, 'another track already has this address');
-    lues.set(adresse, lirePiste(o, ou, adresse));
+    lues.set(adresse, lirePiste(o, ou, adresse, sons));
   }
   return { pistes: parTranche(lues), places: [...lues.keys()] };
 }
@@ -352,7 +384,17 @@ function lireOrigine(v: Json | undefined): Origine | null {
   const o = objet(v, 'origine');
   const sds = texte(o.sds, 'origine.sds');
   if (!estSds(sds)) return refuser('origine.sds', 'the DS song kept here is damaged');
-  return { ds: texte(o.ds, 'origine.ds'), sds, ...autres(o, ['ds', 'sds']) };
+  const sons = Object.entries(objet(o.sons, 'origine.sons')).map(([nom, x]) => {
+    const la = `origine.sons.${nom}`;
+    const octets = texte(x, la);
+    return estUnSonDuLab(octets) ? ([nom, octets] as const) : refuser(la, 'the Lab sound kept here is damaged');
+  });
+  return {
+    ds: texte(o.ds, 'origine.ds'),
+    sds,
+    ...(sons.length === 0 ? {} : { sons: Object.fromEntries(sons) }),
+    ...autres(o, ['ds', 'sds', 'sons']),
+  };
 }
 
 /** Du base 64 qui commence comme un .sds (« SYDS »). Le reste, seul le moteur sait le relire. */
@@ -376,16 +418,17 @@ function estBase64(texte: string): boolean {
 /** Le contenu d'un fichier de la version en cours. */
 export function lireContenu(o: Objet): Projet {
   const morceau = objet(o.morceau, 'morceau');
+  const origine = lireOrigine(o.origine);
   return {
     nom: texte(o.nom, 'nom'),
-    origine: lireOrigine(o.origine),
+    origine,
     morceau: {
       reglages: lireReglages(morceau.reglages, 'morceau.reglages'),
       accords: liste(morceau.accords, 'morceau.accords', NOMBRES.accords, VIDE, lireReglages),
       scenes: liste(morceau.scenes, 'morceau.scenes', NOMBRES.scenes, NOMME_VIDE, lireNomme),
       ...autres(morceau, ['reglages', 'accords', 'scenes']),
     },
-    ...lirePistes(o.pistes),
+    ...lirePistes(o.pistes, origine?.sons ?? {}),
     retours: liste<Json>(o.retours, 'retours', 2, VIDE, (x) => x).map((r, i) => lireBus(r, `retours[${i}]`)),
     general: lireBus(o.general ?? VIDE, 'general'),
     app: lireReglages(o.app, 'app'),
@@ -429,12 +472,16 @@ const versLa4: Migration = (f) => f;
 /** De 4 à 5 : de même. La 5 dit seulement qu'un fût peut porter un sample. */
 const versLa5: Migration = (f) => f;
 
+/** De 5 à 6 : de même. La 6 dit seulement qu'une piste peut jouer un son du Lab, et l'origine en porter. */
+const versLa6: Migration = (f) => f;
+
 /** Par version de départ. */
 export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
   [1, versLa2],
   [2, versLa3],
   [3, versLa4],
   [4, versLa5],
+  [5, versLa6],
 ]);
 
 /** Amène un fichier à la version voulue, une version après l'autre. */

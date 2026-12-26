@@ -19,17 +19,17 @@
 
 const char *const NOMS_MODELES[NB_FUTS][NB_MODELES_FUT] =
 {
-    { "Rond", "808", "Sec", "Dur" },
-    { "Claire", "Clap", "Rim", "Grosse" },
-    { "808", "Bruit", "Shaker", "Ride" },
+    { "Rond", "808", "Sec", "Dur", "Tek", "Zap" },
+    { "Claire", "Clap", "Rim", "Grosse", "Tek", NULL },
+    { "808", "Bruit", "Shaker", "Ride", "Tek", NULL },
 };
 
 // La durée de chaque son, par rapport à celle que donne le Déclin.
 static const double FACTEUR[NB_FUTS][NB_MODELES_FUT] =
 {
-    { 1.0, 1.6, 0.6, 1.0 },
-    { 1.0, 0.8, 0.35, 1.2 },
-    { 1.0, 0.8, 1.2, 3.0 },
+    { 1.0, 1.6, 0.6, 1.0, 1.0, 1.0 },
+    { 1.0, 0.8, 0.35, 1.2, 1.0, 1.0 },
+    { 1.0, 0.8, 1.2, 3.0, 1.0, 1.0 },
 };
 
 static inline int32_t mul30(int32_t a, int32_t b)
@@ -97,14 +97,15 @@ static double secondes(int fut, int modele, int declin)
         case FUT_CAISSE: s = 0.06 * pow(10.0, x); break;   // 60 à 600 ms
         default: s = 0.025 * pow(24.0, x); break;          // 25 à 600 ms
     }
-    s *= FACTEUR[fut][borner(modele, 0, NB_MODELES_FUT - 1)];
+    s *= FACTEUR[fut][borner(modele, 0, nb_modeles_fut(fut) - 1)];
     double max = (double)BATTERIE_MAX / FREQ_ECH;
     return s < 0.02 ? 0.02 : (s > max ? max : s);
 }
 
 // La fréquence que règle l'Accord : la hauteur d'arrivée du kick, le corps
-// de la caisse (ou la bande du clap, la hauteur du rim), la coupure du
-// charley (ou la bande du shaker, la cloche du ride).
+// de la caisse (ou la bande du clap, la hauteur du rim, le centre du bruit de
+// la Tek), la coupure du charley (ou la bande du shaker, la cloche du ride,
+// le centre du bruit du Tek).
 static double hertz(int fut, int modele, int accord)
 {
     double x = accord / 127.0, o = (accord - 64) / 64.0;
@@ -118,6 +119,7 @@ static double hertz(int fut, int modele, int accord)
                 case 1: return 1200.0 * pow(2.0, o);        // 600 Hz à 2,4 kHz
                 case 2: return 800.0 * pow(2.0, o);         // 400 Hz à 1,6 kHz
                 case 3: return 100.0 * pow(2.8, x);         // 100 à 280 Hz
+                case 4: return 2800.0 * pow(4.0, x);        // 2,8 à 11,2 kHz
                 default: return 120.0 * pow(2.83, x);       // 120 à 340 Hz
             }
         default:
@@ -126,6 +128,7 @@ static double hertz(int fut, int modele, int accord)
                 case 1: return 6000.0 * pow(2.0, o);        // 3 à 12 kHz
                 case 2: return 5000.0 * pow(2.0, o * 0.67); // 3,1 à 7,9 kHz
                 case 3: return 3000.0 * pow(2.0, o);        // 1,5 à 6 kHz
+                case 4: return 2000.0 * pow(5.5, x);        // 2 à 11 kHz
                 default: return 7000.0 * pow(2.0, (accord - 64) / 127.0);  // 4,9 à 9,9 kHz
             }
     }
@@ -167,8 +170,8 @@ void batterie_texte(int fut, int modele, int reglage, int valeur, char *buf)
 // saturé (T : de ×1 à ×8 avant la saturation).
 static void kick(int modele, int a, int t, int n, int32_t r, int16_t *dest, void (*attente)(void))
 {
-    static const double RAPPORT[NB_MODELES_FUT] = { 9.0, 2.0, 4.0, 4.0 };
-    static const double TAU[NB_MODELES_FUT] = { 0.02, 0.05, 0.01, 0.02 };
+    static const double RAPPORT[4] = { 9.0, 2.0, 4.0, 4.0 };
+    static const double TAU[4] = { 0.02, 0.05, 0.01, 0.02 };
     double tt = t / 127.0;
     uint32_t inc = increment(hertz(FUT_KICK, modele, a));
     int32_t sup = (int32_t)(inc * (modele <= 1 ? RAPPORT[modele] * tt : RAPPORT[modele]));
@@ -194,6 +197,195 @@ static void kick(int modele, int a, int t, int n, int32_t r, int16_t *dest, void
         ph += inc + (uint32_t)mul30(sup, envp);
         envp = mul30(envp, rp);
         env = mul30(env, r);
+        ATTENDRE(i);
+    }
+}
+
+// La tangente hyperbolique, Q12 → Q15 : la saturation des kicks Tek et Zap
+// (ses harmoniques impaires retombent d'un seul trait : −15, −25, −38 dB pour
+// les harmoniques 3, 5, 7 d'un sinus poussé ×2, comme mesuré sur ces kicks ;
+// la cubique, elle, se plie à ±1,5 et y met un coude).
+static int16_t T_TANH[258];
+
+static void tanh_preparer(void)
+{
+    if (T_TANH[257])
+        return;
+    for (int i = 0; i < 258; i++)
+        T_TANH[i] = (int16_t)(32767.0 * tanh(i / 64.0));
+}
+
+static inline int32_t tanh_q(int32_t x)
+{
+    int32_t v = x < 0 ? -x : x;
+    if (v >= 16384)
+        v = 16383;                  // au-delà de 4 : ±1
+    int i = v >> 6;
+    int32_t y = T_TANH[i] + (((T_TANH[i + 1] - T_TANH[i]) * (v & 63)) >> 6);
+    return x < 0 ? -y : y;
+}
+
+// Kick Tek et kick Zap, ceux des machines de tekno : une chute de hauteur
+// puis une note tenue. Leur fabrique est la même, réglée sur quatre kicks de
+// hardtek et de tribe mesurés (leur chute par les passages par zéro du kick
+// moyen, le reste par la carte de leurs bandes toutes les 10 ms) :
+//  - la hauteur : f × (1 + c e^(−t/τ)) plus un clac bref ;
+//  - le sinus saturé avant l'enveloppe (sa couleur ne dépend pas du niveau :
+//    le Déclin ne change pas la couleur), par une tangente hyperbolique ;
+//  - le grain : une part du sinus écrêté net (un carré, ou presque), qui met
+//    des harmoniques jusqu'en haut du médium, à −40 ou −50 dB : sans lui le
+//    kick est trop propre ; le sinus est aussi décalé un peu avant de saturer
+//    (les harmoniques paires) ;
+//  - l'attaque en retrait : le niveau part de bas et monte (le Tek : du quart,
+//    en 26 ms de constante de temps) ;
+//  - tenu plein, puis éteint jusqu'à −48 dB à la fin (ces kicks ne
+//    s'éteignent pas jusqu'au silence avant le suivant).
+//
+// Tek : la chute part de 5,6 fois l'accord au-dessus de lui et y tombe en
+// 8,3 ms de constante de temps (61 Hz : 230 Hz après 5,5 ms, 146 Hz après
+// 11 ms, 88 Hz après 20 ms, mesuré), après un clac de 1 ms. Le Timbre : du
+// sinus presque pur à la saturation (×2 dès le tiers : l'harmonique 3 vers
+// −15 dB), puis le grain, de plus en plus (12 % au milieu, le kick sec d'un
+// morceau ; 40 % vers la fin, le kick tenu tout le temps d'un autre), qui
+// s'arrondit à mesure : au-delà de 55 %, ses harmoniques s'arrêtent de plus
+// en plus bas (vers 3 kHz au milieu, 1 kHz à 85 %, pour un kick de 57 Hz).
+// Tenu plein le premier quart de sa durée.
+//
+// Zap : une longue chute en 22 ms de constante de temps, le « piou » des
+// kicks de tribe. Le Timbre va d'un son à l'autre des deux kicks mesurés : à
+// 0, une chute ample (de 7 fois l'accord au-dessus : 50 Hz : 342 Hz après
+// 4 ms, 116 Hz après 35 ms, 58 Hz après 86 ms), un sinus presque pur dont le
+// grain s'éteint en 37 ms et dont le niveau monte lentement ; à partir du
+// milieu, une chute plus courte (de 4 fois l'accord) qui commence par un clac
+// de 900 Hz, très bref (2,5 ms), un sinus saturé (×1,5, davantage au-delà) et
+// un grain qui reste, l'attaque plus vive. Tenu plein le premier tiers.
+static void tek(bool zap, int a, int t, int n, int16_t *dest, void (*attente)(void))
+{
+    double tt = t / 127.0;
+    double forme = tt < 0.5 ? 2.0 * tt : 1.0;      // le Zap : de la chute ample à la chute courte
+    tanh_preparer();
+    uint32_t inc = increment(hertz(FUT_KICK, 4, a));
+    // La chute : un clac (constante de temps courte) et une traîne
+    int32_t clac = (int32_t)increment(zap ? 900.0 * forme : 1500.0);
+    int32_t traine = (int32_t)(inc * (zap ? 7.0 - 3.0 * forme : 5.6));
+    int32_t e1 = UN_Q30, r1 = constante(zap ? 0.0025 : 0.001), e2 = UN_Q30, r2 = constante(zap ? 0.022 : 0.0083);
+    // La saturation (Q12), ce qu'elle a de plus à l'attaque, le grain (Q15) et le décalage (Q15)
+    double grain = zap ? 0.34 + (tt > 0.5 ? 0.4 * (tt - 0.5) : 0.0) : (tt > 0.25 ? 0.55 * pow((tt - 0.25) / 0.75, 1.5) : 0.0);
+    double g0 = zap ? 0.63 + 1.8 * tt : (tt < 0.35 ? 0.6 + 4.0 * tt : 2.0);
+    double decale = zap ? 0.25 - 0.11 * forme : 0.2 * grain;
+    int32_t pousse = (int32_t)(4096.0 * g0);
+    int32_t plus = zap ? (int32_t)(4096.0 * 3.4 * forme) : 0, rplus = constante(0.032);
+    int32_t part = (int32_t)(32768.0 * grain), rpart = constante(zap ? 0.037 + 0.26 * forme : 0.25);
+    // le grain du Tek s'arrondit quand il devient fort : ses harmoniques s'arrêtent plus bas
+    int32_t net = (int32_t)(zap ? 11.0 + 14.0 * forme : (tt < 0.55 ? 30.0 : 30.0 - 55.0 * (tt - 0.55)));
+    int32_t biais = (int32_t)(32768.0 * decale);
+    int tenu = zap ? n / 3 : n / 4;
+    int32_t env = UN_Q30, r = (int32_t)(pow(0.004, 1.0 / (n - tenu)) * UN_Q30);       // −48 dB
+    int32_t creux = (int32_t)((zap ? 0.69 + 0.29 * forme : 0.75) * UN_Q30);
+    int32_t ra = constante(zap ? 0.073 - 0.0676 * forme : 0.026);
+    uint32_t ph = 0;
+    for (int i = 0; i < n; i++)
+    {
+        int32_t s = sinus(ph), g = pousse + plus;
+        // le sinus décalé, saturé, sans la part continue que le décalage y met
+        int32_t doux = tanh_q(((s + biais) * g) >> 15) - tanh_q((biais * g) >> 15);
+        int32_t dur = borner(s * net, -32767, 32767);
+        int32_t v = mul30(doux + mul15(dur - doux, part), env);
+        dest[i] = (int16_t)borner(v - mul30(v, creux), -32767, 32767);
+        ph += inc + (uint32_t)mul30(clac, e1) + (uint32_t)mul30(traine, e2);
+        e1 = mul30(e1, r1);
+        e2 = mul30(e2, r2);
+        creux = mul30(creux, ra);
+        plus = mul30(plus, rplus);
+        part = mul30(part, rpart);
+        if (i >= tenu)
+            env = mul30(env, r);
+        ATTENDRE(i);
+    }
+}
+
+// Un passe-bande à deux pôles, de gain 1 à son centre (coefficients en Q28) :
+// y = b (x − x″) − a1 y′ − a2 y″. Pour les deux sons « Tek » en bruit.
+typedef struct
+{
+    int32_t b, a1, a2, x1, x2, y1, y2;
+} bande_t;
+
+static void bande_regler(bande_t *f, double fc, double q)
+{
+    double w = 2.0 * M_PI * fc / FREQ_ECH, al = sin(w) / (2.0 * q), a0 = 1.0 + al;
+    f->b = (int32_t)(al / a0 * (1 << 28));
+    f->a1 = (int32_t)(-2.0 * cos(w) / a0 * (1 << 28));
+    f->a2 = (int32_t)((1.0 - al) / a0 * (1 << 28));
+    f->x1 = f->x2 = f->y1 = f->y2 = 0;
+}
+
+static inline int32_t bande(bande_t *f, int32_t x)
+{
+    int64_t s = (int64_t)f->b * (x - f->x2) - (int64_t)f->a1 * f->y1 - (int64_t)f->a2 * f->y2;
+    int32_t y = (int32_t)(s >> 28);
+    f->x2 = f->x1;
+    f->x1 = x;
+    f->y2 = f->y1;
+    f->y1 = y;
+    return y;
+}
+
+// Caisse Tek, celle des machines de tekno : du bruit dans une bande autour de
+// l'Accord (2,8 à 11 kHz ; la bande mesurée sur une caisse de hardtek : vers
+// 5,5 kHz, −5 dB à 4 kHz, −6 à 8, −11 à 2 et à 12,7 kHz, −15 à 1 kHz, soit un
+// Q de 1,2), et un corps bref à 280 Hz qui s'éteint en 25 ms (T : sa part).
+// Le niveau ne tombe que de 10 dB sur sa durée, puis le son est coupé net
+// (son dernier huitième) : 115 ms pour cette caisse.
+static void caisse_tek(int a, int t, int n, int16_t *dest, void (*attente)(void))
+{
+    bande_t f;
+    bande_regler(&f, hertz(FUT_CAISSE, 4, a), 1.2);
+    int coupe = n - n / 8;
+    int32_t env = UN_Q30, r = (int32_t)(pow(0.316, 1.0 / coupe) * UN_Q30);      // −10 dB
+    int32_t envc = UN_Q30, rc = constante(0.025), gc = (int32_t)(32768.0 * 0.6 * t / 127.0);
+    uint32_t pc = 0, ic = increment(280.0), hasard = 0xBB67AE85u;
+    for (int i = 0; i < n; i++)
+    {
+        int32_t x = (int32_t)hasard_suivant(&hasard) >> 16;
+        int32_t v = mul30(bande(&f, x), env) + mul15(mul30(sinus(pc), envc), gc);
+        if (i >= coupe)
+            v = v * (n - i) / (n - coupe);
+        dest[i] = (int16_t)borner(v >> 1, -32767, 32767);
+        pc += ic;
+        envc = mul30(envc, rc);
+        env = mul30(env, r);
+        ATTENDRE(i);
+    }
+}
+
+// Charley Tek : du bruit dans une bande dont l'Accord donne le centre (2 à
+// 11 kHz) et le Timbre la largeur, de très large (Q 0,3 : presque plat sur
+// deux octaves ; vers Q 0,6 et 6 kHz, le charley ouvert mesuré sur un morceau
+// de hardtek) à étroite (Q 6 ; vers Q 2 à 3 et 7 kHz, les charleys en bande
+// d'un autre). Sous la bande, deux passe-haut à 0,35 fois le centre : ces
+// charleys n'ont presque rien entre 1 et 2 kHz (20 dB sous leur centre), où
+// la bande seule en laisserait trop. Plein un douzième de sa durée, puis il
+// s'éteint jusqu'à −40 dB et s'arrête là : net, pas traîné.
+static void charley_tek(int a, int t, int n, int16_t *dest, void (*attente)(void))
+{
+    bande_t f;
+    double centre = hertz(FUT_CHARLEY, 4, a);
+    bande_regler(&f, centre, 0.3 * pow(20.0, t / 127.0));
+    int32_t ah = coef_haut(0.35 * centre), h1 = 0, h2 = 0, x1 = 0, x2 = 0;
+    int tenu = n / 12;
+    int32_t env = UN_Q30, r = (int32_t)(pow(0.01, 1.0 / (n - tenu)) * UN_Q30);  // −40 dB
+    uint32_t hasard = 0x1F83D9ABu;
+    for (int i = 0; i < n; i++)
+    {
+        int32_t x = bande(&f, (int32_t)hasard_suivant(&hasard) >> 16);
+        h1 = mul15(ah, h1 + x - x1);
+        x1 = x;
+        h2 = mul15(ah, h2 + h1 - x2);
+        x2 = h1;
+        dest[i] = (int16_t)borner(mul30(h2, env) >> 1, -32767, 32767);
+        if (i >= tenu)
+            env = mul30(env, r);
         ATTENDRE(i);
     }
 }
@@ -435,7 +627,7 @@ static void ride(int a, int t, int n, int32_t r, int16_t *dest, void (*attente)(
 int batterie_calculer(int fut, int modele, const uint8_t son[NB_SONS_FUT], int16_t *dest, void (*attente)(void))
 {
     fut = borner(fut, 0, NB_FUTS - 1);
-    modele = borner(modele, 0, NB_MODELES_FUT - 1);
+    modele = borner(modele, 0, nb_modeles_fut(fut) - 1);
     int a = borner(son[SON_ACCORD], 0, 127), t = borner(son[SON_TIMBRE], 0, 127);
     double s = secondes(fut, modele, borner(son[SON_DECLIN], 0, 127));
     int n = borner((int)(s * FREQ_ECH), 64, BATTERIE_MAX);
@@ -446,12 +638,16 @@ int batterie_calculer(int fut, int modele, const uint8_t son[NB_SONS_FUT], int16
         case FUT_KICK * NB_MODELES_FUT + 1:
         case FUT_KICK * NB_MODELES_FUT + 2:
         case FUT_KICK * NB_MODELES_FUT + 3: kick(modele, a, t, n, r, dest, attente); break;
+        case FUT_KICK * NB_MODELES_FUT + 4: tek(false, a, t, n, dest, attente); break;
+        case FUT_KICK * NB_MODELES_FUT + 5: tek(true, a, t, n, dest, attente); break;
         case FUT_CAISSE * NB_MODELES_FUT + 1: clap(a, t, n, s, dest, attente); break;
         case FUT_CAISSE * NB_MODELES_FUT + 2: rim(a, t, n, r, dest, attente); break;
         case FUT_CAISSE * NB_MODELES_FUT + 3: grosse(a, t, n, s, r, dest, attente); break;
+        case FUT_CAISSE * NB_MODELES_FUT + 4: caisse_tek(a, t, n, dest, attente); break;
         case FUT_CHARLEY * NB_MODELES_FUT + 1: bruit(a, t, n, r, dest, attente); break;
         case FUT_CHARLEY * NB_MODELES_FUT + 2: shaker(a, t, n, r, dest, attente); break;
         case FUT_CHARLEY * NB_MODELES_FUT + 3: ride(a, t, n, r, dest, attente); break;
+        case FUT_CHARLEY * NB_MODELES_FUT + 4: charley_tek(a, t, n, dest, attente); break;
         case FUT_CAISSE * NB_MODELES_FUT + 0: claire(a, t, n, s, r, dest, attente); break;
         default: charley(a, t, n, r, dest, attente); break;
     }

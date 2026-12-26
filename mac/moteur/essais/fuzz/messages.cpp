@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "ds/son_d_essai.h"
 #include "fuzz/lecteur.h"
 #include "noyau/bloc.h"
 
@@ -147,7 +148,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     // ce qu'il fait de ceux qui manquent, et d'un état qui n'en est pas un.
     const std::uint8_t tranche = l.rang8(NB_TRANCHES), emplacement = l.rang8(EMPLACEMENTS);
     // Leurs fenêtres (S222) non plus : sans plugin, la réponse est un refus, et Cocoa n'est jamais appelé.
-    switch (l.u8() % 11) {
+    switch (l.u8() % 13) {
         case 0:
         case 1: return msg::Effet{tranche, emplacement, reg::code_module::plugin};
         case 2:
@@ -182,6 +183,18 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
             for (int n = l.entre(0, 64); n > 0 && !l.fini(); n--) m.octets.octets.insert(m.octets.octets.end(), 4, l.u8());
             return m;
         }
+        case 11: {
+            // Un son du Lab, une fois sur deux intact, sinon abîmé de quelques octets (ses CRC le refusent), ou aucun.
+            static const std::vector<std::uint8_t> SON = essais::son_d_essai({.harmoniques = 2});
+            msg::SonLab m{l.u8() % 2 != 0 ? "x" : "y", {SON}};
+            for (int n = l.u8() % 2 != 0 ? 0 : l.entre(1, 8); n > 0 && !l.fini(); n--) {
+                const std::uint8_t ou = l.u8();
+                m.octets.octets[(ou | l.u8() << 8) % SON.size()] = l.u8();
+            }
+            if (l.u8() % 8 == 0) m.octets.octets.clear();
+            return m;
+        }
+        case 12: return msg::PisteSon{l.u8() % 16 != 0 ? piste_de(l) : l.u8(), l.u8() % 4 == 0 ? "" : (l.u8() % 2 != 0 ? "x" : "y"), l.rang8(2), l.rang8(3)};
         default: return msg::Note{piste_de(l), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
     }
 }

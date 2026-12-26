@@ -6,6 +6,9 @@
 // seule, en mono, avec son sous-oscillateur et son bruit, sans son gain ni son côté, que les filtres lui
 // donnent après l'avoir saturée et filtrée à part (Filtre::rendre_voix).
 //
+// Une piste peut jouer un son du Lab à la place de l'oscillateur 1 (lot.son, sample.h) : il prend sa hauteur, son unisson,
+// son niveau. L'oscillateur 2 s'y ajoute alors sans mode : un sample n'a pas de phase à synchroniser ni à moduler.
+//
 // Rien ne se replie dans ce qu'on entend : chaque onde est calculée telle quelle, puis chaque saut et
 // chaque cassure sont corrigés (unite.h, corrections.h) ; les tables n'ont que les harmoniques qu'il
 // faut (tables.h). La sortie a deux échantillons hauts de retard (5 µs).
@@ -23,6 +26,7 @@
 #include "noyau/outils.h"
 #include "noyau/ports.h"
 #include "voix/oscillateurs/bruit.h"
+#include "voix/oscillateurs/sample.h"
 #include "voix/oscillateurs/unite.h"
 
 namespace atelier::voix {
@@ -150,11 +154,18 @@ public:
         voix_ = 1;
         graine_ = ctx.graine;
         neuve_ = true;
+        son_ = nullptr;
+        for (LectureSample& l : lectures_) {
+            l.preparer();
+            l.lacher();
+        }
     }
 
     void attaquer(const DebutNote& note) noexcept [[clang::nonblocking]] override {
         // Une note liée ou reprise continue son onde. Une note neuve repart : au prochain lot, quand
         // ses réglages (la phase, libre ou recalée) seront là.
+        // Un sample, lui, se relit du début à chaque note qui n'est pas liée.
+        if (!note.liee) rebours_ = note.rebours, sample_repart_ = true;
         if (note.liee || note.reprise) return;
         graine_ = note.graine;
         neuve_ = true;
@@ -162,11 +173,14 @@ public:
 
     void rendre(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] override {
         const int nh = lot.nh;
+        const bool sonnait = !neuve_;
         if (neuve_) demarrer(lot);
+        if (lot.son != son_ || (sample_repart_ && lot.son != nullptr)) prendre_le_son(lot, sonnait);
         Brouillon& b = *b_;
         // Des voix entières : autant que l'unisson de l'oscillateur 1. Une seule : rien ne change.
         const int n1 = std::clamp(static_cast<int>(std::lround(lot.r[ports_[0].unisson][0])), 1, UNITES);
-        const bool entieres = lot.r[p_unisson_][0] >= 0.5 && n1 > 1;
+        // Un sample stéréo garde ses deux côtés : ses voix s'ajoutent avant les filtres.
+        const bool entieres = lot.r[p_unisson_][0] >= 0.5 && n1 > 1 && (son_ == nullptr || son_->canaux == 1);
         if (entieres != entieres_ || (entieres && n1 != voix_)) {
             // L'unisson change de façon en pleine note : ce que le lot d'avant avait posé d'avance ne vaut plus.
             vider_les_reports();
@@ -188,13 +202,14 @@ public:
 
         for (int o = 0; o < OSCILLATEURS; o++) planifier(o, lot);
         // Un mode lie les deux premiers oscillateurs : il faut les deux.
-        const int mode = plans_[0].actif && plans_[1].actif ? std::clamp(static_cast<int>(lot.r[p_mode_][0]), 0, 3) : static_cast<int>(MIX);
+        const int mode = plans_[0].actif && plans_[1].actif && son_ == nullptr ? std::clamp(static_cast<int>(lot.r[p_mode_][0]), 0, 3) : static_cast<int>(MIX);
         switch (mode) {
             case SYNC: synchro(lot); break;
             case FM: fm(lot); break;
             case ANNEAU: anneau(lot); break;
             default:
-                jouer_oscillateur(0, lot, Sorties{});
+                if (son_ != nullptr) jouer_sample(lot);
+                else jouer_oscillateur(0, lot, Sorties{});
                 jouer_oscillateur(1, lot, Sorties{});
                 break;
         }
@@ -286,11 +301,13 @@ private:
         Plan& plan = plans_[o];
         const double fh = lot.ctx->frequence_haute;
         plan.actif = lot.r[p.actif][0] >= 0.5;
-        plan.onde = std::clamp(static_cast<int>(lot.r[p.onde][0]), 0, NB_ONDES - 1);
+        // Un sample à sa place : il a sa hauteur, son unisson et son niveau, ni onde ni torsion.
+        const bool sample = o == 0 && son_ != nullptr;
+        plan.onde = sample ? static_cast<int>(SCIE) : std::clamp(static_cast<int>(lot.r[p.onde][0]), 0, NB_ONDES - 1);
         plan.table = std::clamp(static_cast<int>(lot.r[p.table][0]), 0, banque_->tables() - 1);
         // Un bruit n'a pas d'unisson ; en voix entières, chacune a le sien.
         plan.n = plan.onde == BRUIT ? voix_ : std::clamp(static_cast<int>(std::lround(lot.r[p.unisson][0])), 1, UNITES);
-        const int torsion = plan.onde == BRUIT ? static_cast<int>(NON) : std::clamp(static_cast<int>(lot.r[p.torsion][0]), 0, NB_TORSIONS - 1);
+        const int torsion = plan.onde == BRUIT || sample ? static_cast<int>(NON) : std::clamp(static_cast<int>(lot.r[p.torsion][0]), 0, NB_TORSIONS - 1);
         // Des unités de plus ou de moins : celles qui arrivent n'ont pas d'échantillon d'avant.
         for (int u = e.n; u < plan.n; u++) e.unites[u].neuve = true;
         e.n = plan.n;
@@ -473,6 +490,75 @@ private:
             entieres_vues_.gain_d[v] = d;
         }
         gains_neufs_ = false;
+    }
+
+    // Le son du Lab de la piste arrive, s'en va, ou se relit pour une note. Sa zone est celle de la note demandée, avec les
+    // demi-tons de l'oscillateur, sans ce que les fils ajoutent à sa hauteur.
+    void prendre_le_son(const Lot& lot, bool sonnait) noexcept [[clang::nonblocking]] {
+        son_ = lot.son;
+        sample_repart_ = false;
+        etats_[0].neuf = etats_[0].neuf || !sonnait;
+        const int note = lot.note + static_cast<int>(std::lround(lot.r[ports_[0].demi_tons][0]));
+        for (LectureSample& l : lectures_) {
+            if (son_ == nullptr) l.lacher();
+            else l.commencer(*son_, note, rebours_ && son_->envers == 2, sonnait);
+        }
+        lues_ = 0;
+    }
+
+    // Les voix de l'unisson, chacune à sa hauteur et de son côté, à la place de l'oscillateur 1.
+    void jouer_sample(const Lot& lot) noexcept [[clang::nonblocking]] {
+        const Etat& e = etats_[0];
+        const Plan& plan = plans_[0];
+        const int facteur = lot.ctx->facteur;
+        // Tant de trames du son par cycle de la note : à la racine de sa zone, il se relit à sa fréquence.
+        const double par_cycle = son_->frequence / (440.0 * std::exp2((lectures_[0].racine() - 69) * (1.0 / 12)));
+        double sg[FACTEUR_MAX], sd[FACTEUR_MAX];
+        for (int u = 0; u < plan.n; u++) {
+            LectureSample& l = lectures_[u];
+            const double place = place_de(plan.n, u);
+            const int cote = cote_de(plan.n, u);
+            auto vitesse = [&](int i) { return plan.pas[i] * rapport(place * plan.ecart[i]) * par_cycle; };
+            auto gain_g = [&](double niveau, int i) { return cote > 0 ? niveau * (1 - plan.stereo[i]) : niveau; };
+            auto gain_d = [&](double niveau, int i) { return cote < 0 ? niveau * (1 - plan.stereo[i]) : niveau; };
+            if (u >= lues_) {
+                // La première fois depuis que la note est partie, ou une voix de plus en pleine note : là où est la première.
+                if (lues_ > 0) l = lectures_[0];
+                vitesses_[u] = vitesse(0);
+                gains_s_g_[u] = gain_g(e.niveau, 0);
+                gains_s_d_[u] = gain_d(e.niveau, 0);
+            }
+            const bool deux = l.stereo();
+            double* const wg = sortie_g(u) + RETARD;
+            double* const wd = sortie_d() + RETARD;
+            double v = vitesses_[u], g = gains_s_g_[u], d = gains_s_d_[u];
+            for (int i = 0, j = 0; i < lot.n; i++) {
+                const double cible = vitesse(i), dv = (cible - v) * lot.ctx->inv_facteur;
+                const double vers_g = gain_g(plan.niveau[i], i), vers_d = gain_d(plan.niveau[i], i);
+                if (plan.sonne) {
+                    l.lire(v + dv, dv, facteur, sg, sd);
+                    const double dg = (vers_g - g) * lot.ctx->inv_facteur, dd = (vers_d - d) * lot.ctx->inv_facteur;
+                    for (int k = 0; k < facteur; k++, j++) {
+                        g += dg;
+                        d += dd;
+                        wg[j] += sg[k] * g;
+                        wd[j] += (deux ? sd[k] : sg[k]) * d;
+                    }
+                } else {
+                    // Il se tait : il avance quand même, pour revenir où il en serait.
+                    l.avancer(0.5 * (v + cible) * facteur);
+                    j += facteur;
+                }
+                v = cible;
+                g = vers_g;
+                d = vers_d;
+            }
+            vitesses_[u] = v;
+            gains_s_g_[u] = g;
+            gains_s_d_[u] = d;
+        }
+        lues_ = plan.n;
+        ranger(0, lot);
     }
 
     // Joue les unités d'un oscillateur dans la somme de la voix.
@@ -776,6 +862,13 @@ private:
     double indice_ = 0, sub_niveau_ = 0, bruit_niveau_ = 0;
     std::uint64_t graine_ = 0;
     bool neuve_ = true, premier_ = true;
+    // Le son du Lab du lot en cours ; combien de ses voix ont joué depuis le départ de la note, leur dernière vitesse et
+    // leurs derniers gains.
+    const SonDePiste* son_ = nullptr;
+    LectureSample lectures_[UNITES];
+    int lues_ = 0;
+    double vitesses_[UNITES] = {}, gains_s_g_[UNITES] = {}, gains_s_d_[UNITES] = {};
+    bool rebours_ = false, sample_repart_ = false;
 };
 
 const fabrique::Inscription inscription(fabrique::VRAI, +[]() -> std::unique_ptr<Oscillateur> { return std::make_unique<Oscillateurs>(); });

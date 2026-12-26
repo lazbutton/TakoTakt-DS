@@ -2,14 +2,15 @@
 
 - `atelier-moteur --rendre <x.sds> <x.wav>` : rend le projet hors ligne, comme l'app l'ouvre et l'entend. Options : `--frequence` (de 44100 à 96000 ; 48000), `--format 16|24|32` (16 et 24 bits avec bruit de dispersion, ou 32 bits flottants), `--mesures n` (sinon un tour : quand accords et motifs se retrouvent à leur début), `--deroule` (le morceau entier, scène après scène, au lieu de ces mesures), `--pistes` (un fichier par tranche qui s'entend, dans le dossier `x.wav`), `--avance` (une ligne par centième fait). `-` : le projet vient de l'entrée standard.
 - `--messages` : le projet n'est pas un `.sds` mais les trames du protocole, de `projet_debut` à `projet_fin` (`lien/projet.h`). C'est ainsi que l'export de l'app rend un projet de l'Atelier.
+- `--sons <takotakt/sons>` : les sons du Lab que nomme le `.sds`, pris dans ce dossier. Sans lui, ou sans le fichier, la piste joue ses oscillateurs.
 - `--ds` : la console DS seule, avec son propre séquenceur : la référence. Elle va de 8 000 à 384 000 Hz.
 - `atelier-moteur --importer <x.sds>` : le projet en JSON, tel que le dit `mac/contrats/IMPORT.md`.
 - `atelier-moteur --demo <x.sds>` : écrit la démo de la DS.
 - `atelier-moteur --sons <mac/sons> [--fils n] [nom…]`, `--mesurer-sons <mac/sons>`, `--niveler-sons <x.json>…`, `--recabler-sons [--fils n] <x.json>…`, `--ecouter-sons <mac/sons> <dossier>` : la sonothèque (S30). Quand s'en servir : `mac/sons/LISEZMOI.md`.
-- `atelier-moteur --mesurer-futs <mac/sons> [--fils n]` : les 128 sons d'un fût, leurs mesures et leur place sur la carte (`futs.*`, S304), dans `mac/sons/futs.json`. À relancer quand un kit, un modèle ou le son d'un fût change : l'essai `futs_les_128_sons_sont_ceux_du_moteur` le réclame.
+- `atelier-moteur --mesurer-futs <mac/sons> [--fils n]` : les 138 sons d'un fût, leurs mesures et leur place sur la carte (`futs.*`, S304), dans `mac/sons/futs.json`. À relancer quand un kit, un modèle ou le son d'un fût change : l'essai `futs_les_sons_sont_ceux_du_moteur` le réclame.
 - `atelier-moteur --intensites [--fils n]` (S31) : l'intensité de sons donnés à l'entrée, sans rien écrire. Un son par ligne (son JSON sur une ligne) ; à la sortie, une ligne par son, dans le même ordre : `-23.004 -6.120` (LUFS, vraie crête en dB, avec un point), ou « illisible » et pourquoi. Code 1 si l'un d'eux l'est.
 - `atelier-moteur --plugins [dossier…]` (S203) : cherche les plugins VST3 et les écrit, un par ligne, puis ceux qui ne se sont pas présentés. Sans dossier, ceux du Mac : chacun se charge alors dans un programme à part, `atelier-moteur --sonder-plugin <x.vst3>`. À lancer **à la main** : aucun essai ne le fait sans dossier. `src/plugins/LISEZMOI.md`.
-- `atelier-apercu <x.sds> <x.png>` : **un autre programme**, à côté du moteur. Les deux écrans de la DS pour ce projet, à l'arrêt, page Pas : 512 × 780, l'écran du haut, 12 lignes noires, l'écran du bas. 0 : écrit ; 1 : projet illisible ou image pas écrite ; 2 : mal appelé.
+- `atelier-apercu <x.sds> <x.png>` : **un autre programme**, à côté du moteur. Les deux écrans de la DS pour ce projet, à l'arrêt, page Pas : 512 × 780, l'écran du haut, 12 lignes noires, l'écran du bas. Il ne voit pas la carte : il ôte au projet les noms de ses samples, sinon la DS dirait par-dessus la page qu'ils manquent. 0 : écrit ; 1 : projet illisible ou image pas écrite ; 2 : mal appelé.
 
 `commandes.*` (la ligne de commande), `rendre_projet.cpp` (l'export), `rendre.cpp` (la console seule), `importer.*`, `wav.*` (écrit à côté, ne prend son nom qu'une fois complet).
 

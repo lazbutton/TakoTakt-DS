@@ -930,15 +930,15 @@ def ecran_son_plus():
 # sons comme batterie_texte() les écrit (texte, unité, position de la jauge).
 FUTS = [
     dict(nom='Kick', pas={0: (110, 100), 4: (110, 100), 8: (110, 100), 12: (110, 100)},
-         sons=['Rond', '808', 'Sec', 'Dur'], son=0, midi='C1', coupe='coupé',
+         sons=['Rond', '808', 'Sec', 'Dur', 'Tek', 'Zap'], son=0, midi='C1', coupe='coupé',
          accord=('52', 'Hz', 50 / 127), declin=('285', 'ms', 70 / 127), timbre=('50', '%', 64 / 127),
          volume=110, echo=0, duree=285),
     dict(nom='Caisse', pas={4: (100, 100), 12: (100, 100)},
-         sons=['Claire', 'Clap', 'Rim', 'Grosse'], son=0, midi='D1', coupe='coupée',
+         sons=['Claire', 'Clap', 'Rim', 'Grosse', 'Tek'], son=0, midi='D1', coupe='coupée',
          accord=('203', 'Hz', 64 / 127), declin=('230', 'ms', 64 / 127), timbre=('62', '%', 80 / 127),
          volume=95, echo=30, duree=230),
     dict(nom='Charley', pas={2: (90, 100), 6: (90, 100), 10: (90, 100), 14: (90, 100), 15: (55, 50)},
-         sons=['808', 'Bruit', 'Shaker', 'Ride'], son=0, midi='F#1', coupe='coupé',
+         sons=['808', 'Bruit', 'Shaker', 'Ride', 'Tek'], son=0, midi='F#1', coupe='coupé',
          accord=('7,0', 'kHz', 64 / 127), declin=('68', 'ms', 40 / 127), timbre=('31', '%', 40 / 127),
          volume=80, echo=40, duree=68),
 ]
@@ -1125,7 +1125,7 @@ def onde_fut(amp=28):
 
 def haut_batterie_son(choisi=2, focus=1, fut=None):
     """L'afficheur de la page Son de la batterie, sans son pied : la forme du
-    son du fût choisi, ses quatre sons, ses cinq valeurs (celle du curseur
+    son du fût choisi, ses sons (cinq, six pour le kick), ses cinq valeurs (celle du curseur
     éclairée : 0 à 2 le timbre, 3 le volume, 4 l'écho). fut : un fût à
     montrer à la place de FUTS[choisi] (d'autres valeurs)."""
     c = COUL[4]
@@ -1146,11 +1146,12 @@ def haut_batterie_son(choisi=2, focus=1, fut=None):
         inner += rect(x, 73, 1, 3, K['creux'])
         inner += tx(x, 82, 'p', K['legende'], lab) if n < 2 else tx_d(242, 82, 'p', K['legende'], lab, W=248)
     h += panneau(4, 37, 248, 86, inner, fond=K['facade'], relief=K['case'])
-    # Les quatre sons du fût
+    # Les sons du fût sur 210 de large : cinq de 40, ou les six du kick de 33
     h += tx(6, 138, 'c', K['legende'], 'SONS')
+    ls = (212 - 2 * len(k['sons'])) // len(k['sons'])
     for m, nom in enumerate(k['sons']):
         sel = m == k['son']
-        h += boite(40 + m * 53, 127, 51, 15, tx_c(0, 11, 51, 'p', K['texte'] if sel else K['second'], nom),
+        h += boite(40 + m * (ls + 2), 127, ls, 15, tx_c(0, 11, ls, 'p', K['texte'] if sel else K['second'], nom),
                    mel(K['facade'], c, 4) if sel else K['facade'], 3, contour(c) if sel else contour(K['case']))
     # Ses valeurs ; celle du curseur en bas est éclairée
     vals = [('ACCORD', k['accord'][:2]), ('DÉCLIN', k['declin'][:2]), ('TIMBRE', k['timbre'][:2]),

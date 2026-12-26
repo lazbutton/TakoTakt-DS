@@ -71,6 +71,19 @@ export interface Effet {
 /** Un point d'un LFO dessiné : sa place (0 à 1), sa valeur (0 à 1), la courbure du segment qui suit (−1 à 1). */
 export type PointDessin = readonly [x: number, y: number, courbe: number];
 
+/** Le son du Lab que joue une piste d'instrument à la place de son oscillateur 1 (contrats/PROJET.md, « Un son du Lab »). Il
+ * va avec le son de la piste : en charger un autre l'emporte. */
+export interface SampleDePiste {
+  /** Celui de son fichier sur la carte de la DS, sans « .son ». */
+  readonly nom: string;
+  /** 1 : une note part au début de sa boucle, sans la tête. */
+  readonly boucle: 0 | 1;
+  /** 0 : à l'endroit ; 1 : à l'envers ; 2 : un sens sur deux, d'une note à l'autre. */
+  readonly envers: 0 | 1 | 2;
+  /** Le fichier .son, en base 64. */
+  readonly octets: string;
+}
+
 /** Le son d'une piste. Celui d'un kit n'a que ses fils, ses macros et son suiveur : le reste est aux fûts. */
 export interface Son {
   readonly nom: string;
@@ -81,6 +94,7 @@ export interface Son {
   /** Par LFO (« lfo2 »), ses points. */
   readonly dessins: Reglages;
   readonly macros: readonly Nomme[];
+  readonly sample?: SampleDePiste;
   readonly autres?: Reglages;
 }
 
@@ -148,6 +162,9 @@ export interface Origine {
   readonly ds: string;
   /** Le .sds entier, en base 64 : la console DS du moteur le rejoue. */
   readonly sds: string;
+  /** Les sons du Lab qu'il nomme, en base 64, par le nom de leur fichier : la console les joue avec lui. Celui qui manquait
+   * à l'import n'y est pas. */
+  readonly sons?: Readonly<Record<string, string>>;
   /** Ce que le .sds dit de commun aux pistes et qui attend sa traduction : echo_temps, echo_retour… */
   readonly autres?: Reglages;
 }
@@ -459,9 +476,21 @@ export const lesSamples = (p: Projet): readonly SampleDuProjet[] =>
   p.pistes.flatMap((piste, tranche) =>
     piste.futs.flatMap(({ echantillon }, fut) => (echantillon === undefined ? [] : [{ tranche, fut, echantillon }])),
   );
-/** Ce que pèsent les samples d'un projet dans son fichier, en base 64. */
+/** Le son du Lab que joue cette piste ; undefined : aucun. Un kit n'en joue pas. */
+export const sampleDeLaPiste = (p: Projet, tranche: number): SampleDePiste | undefined => {
+  const piste = p.pistes[tranche];
+  return piste === undefined || estUnKit(tranche, piste) ? undefined : piste.son.sample;
+};
+/** Vient-il du morceau de la DS, tel quel ? Ses octets ne s'écrivent alors qu'une fois, avec l'origine. */
+export const estDeLOrigine = (o: Origine | null, s: SampleDePiste): boolean => o?.sons?.[s.nom] === s.octets;
+/** Le morceau porte-t-il des sons du Lab, par son origine ou par une de ses pistes ? */
+export const aDesSonsDuLab = (p: Projet): boolean =>
+  Object.keys(p.origine?.sons ?? {}).length > 0 || p.pistes.some((x) => x.son.sample !== undefined);
+/** Ce que pèsent les samples d'un projet dans son fichier, en base 64 : ceux des fûts, et les sons du Lab. */
 export const poidsDesSamples = (p: Projet): number =>
-  lesSamples(p).reduce((n, x) => n + x.echantillon.octets.length, 0);
+  lesSamples(p).reduce((n, x) => n + x.echantillon.octets.length, 0) +
+  Object.values(p.origine?.sons ?? {}).reduce((n, x) => n + x.length, 0) +
+  p.pistes.reduce((n, { son: { sample: s } }) => n + (s && !estDeLOrigine(p.origine, s) ? s.octets.length : 0), 0);
 
 // --- Les cibles ---------------------------------------------------------------------------------
 

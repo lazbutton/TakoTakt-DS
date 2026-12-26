@@ -1,5 +1,6 @@
 // TakoTakt Atelier : les sons de la DS refaits en couches. La même hauteur (±5 cents), la même durée (±5 %),
-// le même niveau (±0,5 dB) que le son rejoué tel quel, dans le moteur entier.
+// le même niveau (±0,5 dB) que le son rejoué tel quel, dans le moteur entier. Du Tek et du Zap, les couches n'ont que
+// l'allure (tenus, puis coupés : aucune couche ne fait cela) : leur hauteur et leur niveau, leur durée à un tiers près.
 #include "batterie/outils_batterie.h"
 
 using namespace atelier;
@@ -62,9 +63,10 @@ ESSAI(batterie_couches_refont_la_ds) {
     std::printf("    %-16s %9s %9s %10s %9s\n", "", "cents", "durée %", "niveau dB", "crête dB");
     Plateau p;
     for (int fut = 0; fut < 3; fut++)
-        for (int m = 0; m < 4; m++) {
+        for (int m = 0; m < batterie::modeles_ds(fut); m++) {
             Ecarts pire;
-            comparer_hauteurs(p, fut, m, batterie::reglages_ds_neufs(fut), pire);
+            const bool tek = m >= 4;
+            if (!tek) comparer_hauteurs(p, fut, m, batterie::reglages_ds_neufs(fut), pire);
             // Le réglage d'un projet neuf, puis des bouts de course, à deux vélocités.
             const batterie::ReglagesDs essais[] = {batterie::reglages_ds_neufs(fut), {20, 30, 100, 127}, {110, 100, 10, 90}, {64, 127, 127, 64}, {90, 10, 0, 110}};
             for (const auto& s : essais)
@@ -76,7 +78,7 @@ ESSAI(batterie_couches_refont_la_ds) {
                 }
             std::printf("    %-16s %9.2f %9.2f %10.2f %9.2f%s\n", nom_de(fut, m).c_str(), pire.cents, pire.duree, pire.niveau, pire.crete, pire.hauteurs > 0 ? "" : "  (pas de hauteur)");
             VERIFIER(pire.cents < 5);
-            VERIFIER(std::fabs(pire.duree) < 5);
+            VERIFIER(std::fabs(pire.duree) < (tek ? 33 : 5));
             VERIFIER(std::fabs(pire.niveau) < 0.5);
         }
 }

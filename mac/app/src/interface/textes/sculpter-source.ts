@@ -29,6 +29,9 @@ export const SOURCE = {
     seul: (n: number) => `One voice only: oscillator ${n} unison is “Off”`,
     enVoix: 'In “Voices” unison, the stereo is oscillator 1’s',
     enFm: 'In FM, the first oscillator is a sine, unless it is a table',
+    sample: (nom: string) => `sample ${nom}`,
+    dessinSample: (nom: string) => `The sample ${nom}`,
+    auSample: 'This track plays its sample instead of a wave',
   },
 
   melange: {

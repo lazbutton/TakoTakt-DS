@@ -4,11 +4,11 @@ Un JSON par son, rangé par famille : `<famille>/<nom>.json`. Son format : `mac/
 
 ## Ce qu'il y a
 
-- **Les 57 sons de la DS**, tels que l'import les traduit (S14), à une même intensité et avec huit macros (`"ds": "Chœur"`).
+- **Les 65 sons de la DS**, tels que l'import les traduit (S14), à une même intensité et avec huit macros (`"ds": "Chœur"`).
 - **Leur version poussée**, à côté : `<nom>_pousse.json` (`"pousse_de": "nappes/choeur"`).
 - **Les sons neufs**, sans `ds` ni `pousse_de` : nappes, claviers et cloches (S32), basses, solos et voix (S33), percussions, bruitages, textures et kits (S34). Ce que S33 et S34 ont appris est plus bas.
 - **`index.json`** : la fiche, les mesures et la forme de chaque son. C'est ce que lit l'app pour la liste et la carte.
-- **`futs.json`** : les 128 sons d'un fût seul (S304), seize par fût, ceux des huit kits et des huit modèles : leurs réglages, leurs mesures, leur place sur la carte. Fabriqué par `--mesurer-futs`.
+- **`futs.json`** : les 138 sons d'un fût seul (S304), dix-sept ou dix-huit par fût, ceux des huit kits et de ses modèles : leurs réglages, leurs mesures, leur place sur la carte. Fabriqué par `--mesurer-futs`.
 
 **Aucun des sons de la DS ni de leurs versions poussées ne s'écrit à la main.** Les règles sont dans `mac/moteur/src/outils/fabriquer_sons.cpp`.
 
@@ -19,7 +19,7 @@ make -C mac moteur
 mac/build/moteur/atelier-moteur --sons mac/sons                    # refait les sons de la DS, les poussés, l'index
 mac/build/moteur/atelier-moteur --sons mac/sons Reese Kick         # seulement ceux-là (pour régler une règle), puis l'index
 mac/build/moteur/atelier-moteur --mesurer-sons mac/sons            # l'index seul, sans toucher à un son
-mac/build/moteur/atelier-moteur --mesurer-futs mac/sons            # les 128 sons d’un fût et leur carte (futs.json)
+mac/build/moteur/atelier-moteur --mesurer-futs mac/sons            # les 138 sons d’un fût et leur carte (futs.json)
 mac/build/moteur/atelier-moteur --niveler-sons mac/sons/voix/x.json   # ramène un son écrit à la main à −23 LUFS
 mac/build/moteur/atelier-moteur --recabler-sons mac/sons/voix/x.json   # donne à un son écrit à la main les huit molettes de tous
 mac/build/moteur/atelier-moteur --ecouter-sons mac/sons mac/build/ecoute/sons    # les WAV, seuls
@@ -44,7 +44,7 @@ Un son qui a une Largeur dans sa chaîne se nivelle à sa sortie ; sinon, au vol
 
 ## Les huit molettes (S212)
 
-**Les mêmes sur les 265 sons, dans le même ordre** : Cutoff, Reso, Drive, Noise, Vibrato, Decay, Width, Space ; sur un kit : Tune, Tone, Drive, Noise, Snap, Decay, Width, Space. Ce que mène chacune, en tableau : `mac/app/src/modele/LISEZMOI.md`, « La règle ». Au repos, le son ne dépend pas d'elles (sous −120 dB) : un son recâblé sonne comme avant.
+**Les mêmes sur les 281 sons, dans le même ordre** : Cutoff, Reso, Drive, Noise, Vibrato, Decay, Width, Space ; sur un kit : Tune, Tone, Drive, Noise, Snap, Decay, Width, Space. Ce que mène chacune, en tableau : `mac/app/src/modele/LISEZMOI.md`, « La règle ». Au repos, le son ne dépend pas d'elles (sous −120 dB) : un son recâblé sonne comme avant.
 
 - **Les sons de la DS et leurs versions poussées** : la règle les pose (`poser_les_huit`, `mac/moteur/src/outils/huit.cpp`), `--sons` les refait.
 - **Les sons écrits à la main** : `--recabler-sons`. Une macro qui faisait déjà le rôle d'une molette, dans le même sens, garde son fil et sa course ; l'écho d'un son qui avait sa macro à lui rejoint sa pièce, dans Space ; le reste suit la règle. Un son qui a déjà les huit ne bouge pas.
@@ -89,7 +89,7 @@ Un ingrédient a une pleine dose. La fabrication garde la plus forte qui laisse 
 
 ## Mesuré
 
-`atelier-essais --banc sons_tous`, le 25 décembre 2026, avec les huit molettes (S212). **Les 265 sons sont sains** (ni silence, ni valeur folle, vraie crête sous 0 dB) et **les 57 poussés tiennent toutes leurs visées**. Au pire de chaque famille ; le timbre est la moyenne des écarts par tiers d'octave, le côté ce que gagne sa part dans la puissance (médianes) :
+`atelier-essais --banc sons_tous`, le 25 décembre 2026, avec les huit molettes (S212). **Les 265 sons sont sains** (ni silence, ni valeur folle, vraie crête sous 0 dB) et **les 57 poussés tiennent toutes leurs visées**. (Les seize d'après, huit sons de la DS et leurs versions poussées, ont été faits le 26 décembre par les mêmes règles : aucun hors des visées, d'après l'outil ; le banc entier n'a pas été repassé.) Au pire de chaque famille ; le timbre est la moyenne des écarts par tiers d'octave, le côté ce que gagne sa part dans la puissance (médianes) :
 
 | Famille | Intensité, importés (LUFS) | Intensité, poussés | Hauteur | Niveau | Enveloppe | Timbre | Côté |
 |---|---|---|---|---|---|---|---|

@@ -9,6 +9,7 @@ export * from './compiler';
 export * from './historique';
 export * from './continu';
 export * from './importer';
+export * from './sonLab';
 export * from './sons';
 export * from './varier';
 export * from './croiser';

@@ -458,6 +458,16 @@
       {"nom": "frequence", "type": "u32", "quoi": "En Hz, de 8 000 à 192 000."},
       {"nom": "canaux", "type": "u8", "quoi": "1 ou 2."},
       {"nom": "octets", "type": "octets", "quoi": "Des entiers de 16 bits, petit-boutistes, les canaux entrelacés ; quatre secondes au plus."}
+    ]},
+    {"code": 35000, "nom": "son_lab", "vers": "moteur", "quoi": "Un son du Lab (.son), tel que la carte de la DS le garde. Un projet de la DS le nomme (ds_projet), une piste peut le jouer (piste_son). Entre projet_debut et projet_fin, avant ceux qui le nomment ; hors d'un projet, pour le ds_projet seul qui suit, et qui les prend tous.", "champs": [
+      {"nom": "nom", "type": "chaine", "quoi": "Celui de son fichier, sans « .son » ; la casse ne compte pas."},
+      {"nom": "octets", "type": "octets"}
+    ]},
+    {"code": 35001, "nom": "piste_son", "vers": "moteur", "quoi": "Le son du Lab que joue une piste à la place de son premier oscillateur. Dans un projet comme en jouant ; une note qui sonne passe au nouveau sans claquer. Sans nom, ou d'un nom que rien n'a dit : son oscillateur revient.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "boucle", "type": "u8", "quoi": "1 : une note part au début de sa boucle, sans la tête."},
+      {"nom": "envers", "type": "u8", "quoi": "0 : à l'endroit ; 1 : à l'envers ; 2 : un sens sur deux, d'une note à l'autre."}
     ]}
   ],
   "erreurs": [
@@ -469,6 +479,7 @@
     {"code": 6, "id": "adresse", "quoi": "Une tranche ou un rang hors de la portée du réglage."},
     {"code": 7, "id": "verrous", "quoi": "Le morceau a plus de verrous que le séquenceur n'en garde (8 192) : ceux de trop attendent, leurs pas jouent sans eux."},
     {"code": 8, "id": "plugin", "quoi": "L'état d'un plugin n'a pas pu se donner ou se lire : illisible, trop gros (3 Mo), celui d'un autre plugin, ou refusé par lui. Le plugin garde celui qu'il avait."},
-    {"code": 9, "id": "echantillon", "quoi": "Un sample illisible, trop long (quatre secondes), ou d'une fréquence que le moteur ne lit pas. Le fût garde celui qu'il avait."}
+    {"code": 9, "id": "echantillon", "quoi": "Un sample illisible, trop long (quatre secondes), ou d'une fréquence que le moteur ne lit pas. Le fût garde celui qu'il avait."},
+    {"code": 10, "id": "son_lab", "quoi": "Un son du Lab illisible, ou sans sample. Ce qui le nomme joue ses oscillateurs, ou son modèle."}
   ]
 }

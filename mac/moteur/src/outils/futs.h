@@ -1,4 +1,4 @@
-// TakoTakt Atelier : les 128 sons d'un fût seul (S304), ceux des huit kits et des huit modèles, et leur place sur la carte
+// TakoTakt Atelier : les 138 sons d'un fût seul (S304), ceux des huit kits et de ses modèles, et leur place sur la carte
 // où l'app glisse d'un son à l'autre (app/src/modele/futs/carte.ts).
 //
 //   --mesurer-futs <sons> [--fils n]      rend chaque son, le mesure, et refait <sons>/futs.json
@@ -22,7 +22,7 @@ struct SonDeFut {
     double x = 0, y = 0;                // sa place, de 0 à 1 : court à gauche, long à droite ; sombre en bas, brillant en haut
 };
 
-// Les sons et leurs mesures, fût par fût : les huit modèles, puis les kits. « dossier » : mac/sons, à côté de contrats/, d'où
+// Les sons et leurs mesures, fût par fût : ses modèles (neuf, ou dix pour ceux qui ont le Zap), puis les kits. « dossier » : mac/sons, à côté de contrats/, d'où
 // viennent les noms des modèles. Faux : un fichier ne se lit pas ; « pourquoi » le nomme.
 bool mesurer_les_futs(const std::string& dossier, int fils, std::vector<SonDeFut>& sons, std::string& pourquoi);
 std::string futs_json(const std::vector<SonDeFut>& sons);

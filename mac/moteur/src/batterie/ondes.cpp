@@ -60,7 +60,7 @@ private:
 // Ce que ces réglages disent de la durée du son ; ce qui l'allonge encore (une saturation) se voit au rendu.
 double secondes_prevues(int fut, const Lus& r, bool tel_quel, const Echantillon* echantillon) {
     // Les huit molettes ne font rien à un son de la DS joué tel quel.
-    if (tel_quel) return secondes_ds(famille_de(fut), static_cast<int>(r.lire(id::fut_modele)), static_cast<int>(r.lire(id::fut_ds_declin))) + 0.05;
+    if (tel_quel) return secondes_ds(famille_de(fut), son_ds_de(famille_de(fut), static_cast<int>(r.lire(id::fut_modele))), static_cast<int>(r.lire(id::fut_ds_declin))) + 0.05;
     const double huit = r.lire(id::fut_huit_declin);
     double ms = 5;
     if (r.oui(id::fut_echantillon_actif)) {
@@ -102,7 +102,7 @@ msg::FutOnde onde_du_fut(const msg::FutOndeLire& demande, const Echantillon* ech
     const int fut = demande.fut;
     Lus r(demande.reglages);
     const auto modele = static_cast<int>(r.lire(id::fut_modele));
-    const bool tel_quel = modele < MODELES_DS && !r.oui(id::fut_couches) && !r.oui(id::fut_echantillon_actif);
+    const bool tel_quel = est_de_la_ds(modele) && !r.oui(id::fut_couches) && !r.oui(id::fut_echantillon_actif);
 
     // Une couche seule : les autres éteintes, la couleur et tout ce qui suit gardés. Un son de la DS tel quel n'en a pas :
     // il est tout entier son corps.

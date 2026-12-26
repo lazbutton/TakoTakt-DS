@@ -14,6 +14,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `historique.ts` | le projet ouvert : faire, annuler, rétablir, enregistré ou non                                                          |
 | `continu.ts`    | le coupe-continu du général, qui suit le côté des pistes                                                                |
 | `importer.ts`   | l'import de la DS vers un projet, ses cinq pistes à l'Atelier                                                           |
+| `sonLab.ts`     | un son du Lab de la DS (`.son`) : le relire, l'alléger, ceux que nomme un import                                        |
 | `sons.ts`       | un son de la sonothèque : son fichier, l'index, la carte, charger, garder (`contrats/SON.md`)                           |
 | `varier.ts`     | huit variations d'un son, et leurs bornes, module par module (`varier.commun.ts`, `varier.niveau.ts` : le niveau prévu) |
 | `croiser.ts`    | quatre sons aux coins, un point : un son                                                                                |
@@ -230,7 +231,8 @@ Du TypeScript sans écran ; tout s'importe de `modele/index`. Chaque fonction re
 | Prendre : `prendreUnFut`, `prendreUnKit` ; d'où il vient : `sonDuFut`, `placeDuFut`, `futsDAilleurs`, `sonVoisin` ; `varierUnFut` (repartir toujours du son d'origine)                                                                                                                   | `prendre.ts`  |
 | Choked by, Ducks bass, Glue : `etoufferPar`, `pousserLaBasse`, `coller`, et ce qu'ils valent (`etouffePar`, `pousseeDeLaBasse`, `colleDuKit`)                                                                                                                                            | `effets.ts`   |
 
-- **Les 128 sons** sont dans `mac/sons/futs.json`, avec leur place. Entre deux sons, un son de la DS est joué par ses couches ; sur sa place, tel quel.
+- **Les 138 sons** sont dans `mac/sons/futs.json`, avec leur place. Entre deux sons, un son de la DS est joué par ses couches ; sur sa place, tel quel. La carte se refait quand il en vient d'autres, et les places bougent un peu : un son d'usine se montre où elle le met aujourd'hui, pas où le morceau l'avait noté (`placeDuFut`).
+- **Quels modèles sont de la DS** : `estDeLaDs(modele)` et `modeleDuSonDs(son)` (`ds.ts`), jamais une comparaison à 4. Ses sons Tek et Zap sont au bout de la liste, après ceux de l'Atelier.
 - **D'où vient un son** (`Fut.son`) n'est au fichier que si on l'a pris à part ; sinon il se retrouve d'après ses réglages. Le moteur ne le reçoit pas.
 - **Les effets de Ducks bass et de Glue** se reconnaissent à la clé `pose_par` : un effet posé par l'utilisateur ne l'a pas.
 
@@ -254,6 +256,15 @@ Une seule règle : `compiler` et `compilerEcart` disent ce qui sépare deux proj
 ## Le sample d'un fût (S305, S322)
 
 `fut.echantillon` : son nom, sa fréquence, ses canaux, ses octets en base 64 (`contrats/PROJET.md`, « Un sample »). `fut_echantillon.actif` le fait jouer. `poser_fut` et `poser_son` le prennent, le gardent si leurs réglages l'allument encore, et l'ôtent sinon ; de l'écran, un fichier se pose par `prendreUnSample` (`modes/zones/futs/samples.svelte.ts`). `lesSamples`, `poidsDesSamples` ; `futAGarder` (`futs/sample.ts`) : ce que range « Keep », Tune et Decay dans les octets du sample. Les samples et les états des plugins partagent `ETATS_MAX` : ce qui les ferait dépasser lève `SamplesTropLourds`.
+
+## Les sons du Lab d'un morceau de la DS (`sonLab.ts`)
+
+La forme : `contrats/PROJET.md`, « Un son du Lab ». `importerProjet(vidage, sds, fichiers)` reçoit les `.son` trouvés sur la carte, par leur nom, et les met à l'origine du morceau (`origine.sons`), allégés de ce que seul le Lab relit.
+
+- `sampleDeLaPiste(p, tranche)` : ce qu'elle joue à la place de son premier oscillateur ; rien, d'un kit ou d'une piste sans sample. `estDeLOrigine` : ses octets sont ceux du morceau, et ne s'écrivent pas deux fois.
+- `samplesDeLaDs(p, tranche)` : ceux que nommait la DS, et leur sort : `ici`, `console` (par grains ou en table d'ondes, que la voix ne sait pas lire : `piste.cote` 0), `manque`.
+- **Un autre son sur la piste l'ôte** ; « Vary » et un croisement le gardent (celui du plus proche) ; « Keep » le range avec ses octets.
+- **Au moteur** : `son_lab` pour ceux de l'origine, avant le `ds_projet`, puis `piste_son`. Celui d'une piste d'un autre morceau part sous le nom « tranche/nom », que nul fichier de la carte ne peut avoir : deux morceaux ont pu nommer pareil deux sons.
 
 ## Ce que joue un kit (`futs/jeu.ts`, S301)
 

@@ -5,6 +5,7 @@
   import { nouveauGeste } from '../../../../../../composants/grille';
   import { ONDE, onde as dessinerOnde, TORSION } from '../../../../../../ecrans/son/ondes';
   import { oscDe } from '../../../../../../ecrans/son/piste';
+  import { sampleMontre, SANS_EFFET } from '../../../../../../ecrans/son/sample';
   import { atelier } from '../../../../../../etat/atelier.svelte';
   import { Garde, parmi } from '../../../../../../etat/garder';
   import { SOURCE } from '../../../../../../textes/sculpter-source';
@@ -23,6 +24,8 @@
   const POINTS = 200;
 
   const osc = $derived(oscDe(n));
+  /** Un son du Lab, à la place du premier oscillateur. */
+  const sample = $derived(n === 1 ? sampleMontre() : null);
   const table = $derived(osc.onde === ONDE.table);
   const tordu = $derived(osc.torsion !== TORSION.non);
   /** En FM, le premier oscillateur est le porteur : un sinus, à moins qu'il ne soit une table. */
@@ -41,7 +44,7 @@
     if (court === 'onde') {
       return {
         ...choixOuNon(id, `osc${n}.actif`, T.ondes, reglage(id).nom),
-        pourquoi: porteur ? T.enFm : undefined,
+        pourquoi: sample !== null ? T.auSample : porteur ? T.enFm : undefined,
       };
     }
     const seule = (court === 'ecart' || court === 'stereo') && osc.unisson < 2;
@@ -49,7 +52,15 @@
       id,
       nom: court === 'demi_tons' ? T.noms.demi_tons : undefined,
       unite: court === 'demi_tons' ? '' : undefined,
-      pourquoi: !osc.actif ? T.eteint(n) : court === 'stereo' && enVoix ? T.enVoix : seule ? T.seul(n) : undefined,
+      pourquoi: !osc.actif
+        ? T.eteint(n)
+        : sample !== null && SANS_EFFET.includes(court)
+          ? T.auSample
+          : court === 'stereo' && enVoix
+            ? T.enVoix
+            : seule
+              ? T.seul(n)
+              : undefined,
     };
   }
   const reglages = $derived<ReglageDeRangee[]>((seconde ? faces.derriere : faces.devant).map(cellule));
@@ -57,7 +68,7 @@
   const tours = $derived(cycles(osc.demiTons));
   const points = $derived(dessinerOnde(montre, POINTS, tours));
   const derriere = $derived(lesCopies(montre, POINTS, tours, decalages(osc.unisson, osc.ecart)));
-  const note = $derived(noteOsc({ ...osc, porteur }));
+  const note = $derived(sample !== null && osc.actif ? T.sample(sample.nom) : noteOsc({ ...osc, porteur }));
 
   const suite = $derived({
     cachees: faces.derriere.length,
@@ -76,7 +87,9 @@
 >
   {#snippet ecran(l, h)}
     <div class={['dessin', { eteint: !osc.actif }]} data-piste={atelier.piste}>
-      {#if table}
+      {#if sample !== null}
+        <Onde {l} {h} points={sample.forme} etiquette={T.dessinSample(sample.nom)} />
+      {:else if table}
         <Table {l} {h} osc={montre} etiquette={T.table(n)} />
       {:else}
         <Onde {l} {h} {points} copies={derriere} etiquette={T.dessin(n)} />

@@ -192,6 +192,9 @@ private:
     int derniere_ = -1;             // la dernière voix attaquée
     // Poly : les voix qu'une note a prises à cet instant du tour. Un accord qui glisse en prend une par note.
     std::uint32_t instant_ = 0, prises_a_l_instant_ = 0;
+    // Un son du Lab qui change de sens à chaque note : le compte des notes de la piste, celles d'un accord ensemble.
+    bool rebours_ = true, a_joue_a_l_instant_ = false;
+    std::uint32_t instant_du_sens_ = 0;
     std::uint64_t notes_ = 0;       // jouées depuis le début : la graine de chacune en vient
     int queue_ = 0;                 // trames où le filtre de retour rend encore du son après la dernière voix
     int p_jeu_;

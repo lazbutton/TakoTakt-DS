@@ -114,14 +114,19 @@ inline projet_t projet_au_hasard(std::uint32_t graine) {
 // Ce que dure une impulsion, en trames de la DS.
 inline double trames_par_impulsion(const projet_t& p) { return ds::FREQUENCE_DS * 60 / (p.tempo * PPQN); }
 
-// Le premier bloc à partir de celui-ci dont le bord est loin (3 trames) de tout ce que la DS décide :
-// un ordre donné là tombe du même côté pour les deux séquenceurs.
+// Le premier bloc à partir de celui-ci dont le bord est loin (3 trames) de tout ce que la DS décide, les frappes d'un pas
+// qui en a deux ou trois comprises : un ordre donné là tombe du même côté pour les deux séquenceurs.
 inline long bloc_calme(const projet_t& p, long bloc) {
-    const double impulsion = trames_par_impulsion(p), pas_impair = std::fmod((p.swing - SWING_DROIT) * 0.12, 1.0);
+    const double impulsion = trames_par_impulsion(p), retard = (p.swing - SWING_DROIT) * 0.12, pas_impair = std::fmod(retard, 1.0);
+    std::vector<double> frappes;
+    for (const double part : {1 / 3.0, 1 / 2.0, 2 / 3.0}) {
+        frappes.push_back(std::fmod(part * (TICKS_PAS + retard), 1.0));
+        frappes.push_back(std::fmod(retard + part * (TICKS_PAS - retard), 1.0));
+    }
     for (;; bloc++) {
         const double x = std::fmod(static_cast<double>(bloc) * BLOC / impulsion, 1.0), marge = 3 / impulsion;
         auto loin = [x, marge](double a) { return std::min({std::fabs(x - a), std::fabs(x - a - 1), std::fabs(x - a + 1)}) > marge; };
-        if (loin(0) && loin(pas_impair)) return bloc;
+        if (loin(0) && loin(pas_impair) && std::all_of(frappes.begin(), frappes.end(), loin)) return bloc;
     }
 }
 
@@ -279,6 +284,10 @@ struct Ecart {
     std::size_t notes = 0;
 };
 
+// Une frappe d'un pas qui en a deux ou trois : la DS donne au pas des trames entières, puis à chaque frappe une part entière
+// de celles-ci. Elle tombe donc jusqu'à une trame plus tôt encore que ce que l'arrondi d'une note demande.
+inline double plus_tard(int piste) { return piste == PISTE_BATTERIE ? 1 : 0; }
+
 // Les deux ont-ils joué pareil ? Note par note : les mêmes départs et les mêmes fins, dans le même
 // ordre, à [−avant, +apres] trames près, à la même vélocité. Rend la première différence, ou rien.
 inline std::string comparer(const std::vector<Joue>& ds, const std::vector<Joue>& atelier, double avant, double apres, Ecart& ecart) {
@@ -287,11 +296,12 @@ inline std::string comparer(const std::vector<Joue>& ds, const std::vector<Joue>
     for (const Joue& j : atelier) par_note[{j.piste, j.note}].second.push_back(j);
     for (const auto& [quoi, deux] : par_note) {
         const auto& [a, b] = deux;
+        const double au_plus = apres + plus_tard(quoi.first);
         for (std::size_t i = 0; i < std::max(a.size(), b.size()); i++) {
             if (i >= a.size()) return "de trop : " + texte(b[i]);
             if (i >= b.size()) return "il manque : " + texte(a[i]);
             const double d = b[i].t - a[i].t;
-            if (a[i].debut != b[i].debut || a[i].velocite != b[i].velocite || d < -avant || d > apres)
+            if (a[i].debut != b[i].debut || a[i].velocite != b[i].velocite || d < -avant || d > au_plus)
                 return "la DS : " + texte(a[i]) + " ; l'Atelier : " + texte(b[i]);
             ecart.avant = std::max(ecart.avant, -d);
             ecart.apres = std::max(ecart.apres, d);

@@ -43,6 +43,15 @@ struct EchantillonTenu {
 
 struct FiltreDeLecture;                                 // les coefficients de la lecture, les mêmes pour tous
 
+// Les mêmes, à la hauteur d'un son ou plus bas, pour qui lit autre chose qu'un fût (voix/oscillateurs/sample.h) : 2 × moitie
+// coefficients par place, « places » places d'une trame à la suivante, et une rangée de plus. La trame juste avant la
+// place lue est au rang moitie − 1. À demander hors du fil du son.
+struct RangeesDeLecture {
+    const float* coefficients = nullptr;
+    int moitie = 0, places = 0;
+};
+RangeesDeLecture rangees_de_lecture();
+
 class LectureEchantillon {
 public:
     // Hors du fil du son : la table du filtre se calcule la première fois, une pour tout le programme.

@@ -21,6 +21,16 @@ La démo, à l'Atelier contre la console (25 décembre 2026, `essais/app/simple-
 | Batterie | 0,00 dB         | −0,01 dB   | −0,03 dB à 4000 Hz |
 | Écho     | −0,15 dB        | −0,48 dB   | −1,58 dB à 500 Hz  |
 
+## Les samples du Lab (26 décembre 2026)
+
+Un morceau peut nommer des sons du Lab (`takotakt/sons/*.son`). L'app les prend sur la carte en même temps que lui (`principal/LISEZMOI.md`, « La carte de la DS ») ; il les emporte dans son fichier, et la carte peut partir. La puce de la piste dit ce qu'il en est (`arrivees.ts`, textes de `simple-reprise.ts`) :
+
+- rien de plus : l'Atelier joue le sample ;
+- **« no sample »** : son fichier n'est pas là, la piste joue le son qu'elle a dessous, comme sur la DS. La bulle le nomme. Le morceau se relit quand on revient à la feuille ou au départ : le fichier a pu arriver ;
+- **« DS »** : elle le lit par grains, ou en table d'ondes, ce que la voix de l'Atelier ne sait pas. La console la joue : ni ses réglages, ni son fader, ni ses effets n'y font rien, et l'écran le dit (« The DS plays this sound: these settings aren't heard »).
+
+Une piste qui joue un sample ne se pousse pas : le préréglage qu'on lui trouverait est celui d'oscillateurs qui se taisent.
+
 ## Le morceau entier
 
 La DS écrit dans son fichier les coupures de la scène en cours. À la reprise d'un morceau qui a **plusieurs scènes**, `toutEntendre` (`arrivees.ts`) remet `tranche.muet` et `fut_jeu.muet` à 0, en une opération, avant l'ouverture (elle ne s'annule donc pas : le projet s'ouvre ainsi). Avec une scène ou aucune, les coupures sont gardées.

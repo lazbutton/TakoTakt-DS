@@ -50,9 +50,29 @@ const reg::Reglage* qualite_de(std::uint8_t sorte) {
 
 }  // namespace
 
-ProjetDit ProjetDit::depuis_ds(std::span<const std::uint8_t> sds) {
+std::vector<std::string> sons_nommes(std::span<const std::uint8_t> sds) {
+    std::vector<std::string> noms;
+    projet_t p;
+    if (projet_relire(sds.data(), sds.size(), &p) == 0) return noms;
+    auto prendre = [&noms](const char* nom) {
+        if (nom[0] != 0 && std::find(noms.begin(), noms.end(), nom) == noms.end()) noms.emplace_back(nom);
+    };
+    for (const auto& n : p.samples) prendre(n);
+    for (const auto& n : p.samples2) prendre(n);
+    for (const auto& n : p.samples_futs) prendre(n);
+    return noms;
+}
+
+std::shared_ptr<const voix::osc::SonDePiste> son_de_la_piste(const msg::PisteSon& m, const ds::SonsDuLab& sons) {
+    const auto son = sons.de(m.nom);
+    return son ? son->pour_les_voix(m.boucle != 0, m.envers) : nullptr;
+}
+
+ProjetDit ProjetDit::depuis_ds(std::span<const std::uint8_t> sds, const SonsDits& sons) {
     ProjetDit d;
     d.sds_.assign(sds.begin(), sds.end());
+    for (const std::string& nom : sons_nommes(sds))
+        if (const auto s = sons.find(ds::SonsDuLab::cle(nom)); s != sons.end()) d.sons_.insert(*s);
     projet_t p;
     if (projet_relire(sds.data(), sds.size(), &p) == 0) return d;
     for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++) d.regler(t, 0, reg::id::piste_cote, 0);
@@ -127,18 +147,28 @@ void ProjetDit::noter(const msg::Message& m) {
         verrouiller(*vf);
     } else if (const auto* p = std::get_if<msg::DsProjet>(&m)) {
         sds_ = p->sds.octets;
+    } else if (const auto* sl = std::get_if<msg::SonLab>(&m)) {
+        if (sl->nom.empty()) return;
+        if (sl->octets.octets.empty()) sons_.erase(ds::SonsDuLab::cle(sl->nom));
+        else sons_[ds::SonsDuLab::cle(sl->nom)] = sl->octets.octets;
+    } else if (const auto* ps = std::get_if<msg::PisteSon>(&m)) {
+        if (!est_instrument(ps->tranche)) return;
+        if (ps->nom.empty()) sons_des_pistes_.erase(ps->tranche);
+        else sons_des_pistes_[ps->tranche] = *ps;
     }
 }
 
 std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> jouent) const {
     std::vector<std::uint8_t> o;
     msg::coder(msg::ProjetDebut{}, o);
+    for (const auto& [nom, octets] : sons_) msg::coder(msg::SonLab{nom, {octets}}, o);
     if (!sds_.empty()) msg::coder(msg::DsProjet{{sds_}}, o);
     for (std::size_t t = 0; t < TRANCHES; t++)
         for (std::size_t e = 0; e < EMPLACEMENTS; e++)
             if (effets_[t][e] != 0) msg::coder(msg::Effet{static_cast<std::uint8_t>(t), static_cast<std::uint8_t>(e), effets_[t][e]}, o);
     for (const auto& [ou, f] : fils_) msg::coder(f, o);
     for (const auto& [ou, e] : echantillons_) msg::coder(e, o);
+    for (const auto& [tranche, s] : sons_des_pistes_) msg::coder(s, o);
 
     auto reglages = reglages_;
     if (jouent) {
@@ -277,6 +307,10 @@ bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu
             verrouiller(*vf);
         } else if (const auto* p = std::get_if<msg::DsProjet>(&m)) {
             lu.sds = p->sds.octets;
+        } else if (const auto* sl = std::get_if<msg::SonLab>(&m)) {
+            lu.sons.poser(sl->nom, ds::SonDuLab::lire(sl->octets.octets));
+        } else if (const auto* ps = std::get_if<msg::PisteSon>(&m)) {
+            atelier.son_de_piste(ps->tranche, son_de_la_piste(*ps, lu.sons));
         } else if (std::holds_alternative<msg::ProjetFin>(m)) {
             fini = true;
         }

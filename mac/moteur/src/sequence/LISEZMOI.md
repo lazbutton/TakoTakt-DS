@@ -105,7 +105,7 @@ Tout porte l'heure du Mac ; `materiel/ancre.h` la change en trames.
 
 ## La DS, à l'identique
 
-`essais/sequence/equivalence.cpp` : la démo et 200 projets au hasard, sur 16 mesures, scènes, coupures et écoute seule comprises. La référence est le cœur lui-même, lu par ses messages MIDI (datés à la trame ; son synthé prend les notes au début du bloc de 32). L'écart reste sous deux trames. Pour les chances : 1 000 mesures.
+`essais/sequence/equivalence.cpp` : la démo et 200 projets au hasard, sur 16 mesures, scènes, coupures et écoute seule comprises. La référence est le cœur lui-même, lu par ses messages MIDI (datés à la trame ; son synthé prend les notes au début du bloc de 32). L'écart reste sous deux trames, sous trois pour les frappes d'un pas qui en a plusieurs (la DS leur donne des parts entières du pas : `Evenement::coup`, que la console menée refait au bit près, `../ds/partition.h`). Coupé ou écouté seul entre deux de ces frappes, un fût se tait dès la suivante. Pour les chances : 1 000 mesures.
 
 Cette comparaison a trouvé deux défauts de la DS, tous deux dans des accords égrenés, corrigés depuis dans `source/coeur/sequenceur.c` (le 22 décembre 2026) :
 

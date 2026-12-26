@@ -5,7 +5,7 @@
 // fichiers nommés d'après leur projet, renommés avec lui, les copies du même
 // nom, les fichiers venus du Mac, et la reprise de ce qui vient d'avant (les
 // fichiers numérotés, les 8 emplacements, les réglages de 56 octets avec le
-// numéro du projet en cours).
+// numéro du projet en cours) ; et les sons du Lab (takotakt/sons/).
 
 #include <dirent.h>
 #include <stdio.h>
@@ -218,6 +218,305 @@ static void essai_nommes(void)
     VERIFIER(!config_lire(&r), "des réglages coupés court sont acceptés");
 }
 
+// Les sons du Lab
+
+#define SONS RACINE "/takotakt/sons/"
+
+static bool ecrire_son(void *ctx, const void *octets, uint32_t n)
+{
+    return fwrite(octets, 1, n, ctx) == n;
+}
+
+// Écrit un .son comme le Lab : un patch, ou un sample d'une zone.
+static patch_t son(const char *chemin, const char *nom, int prereglage, bool sample)
+{
+    static int16_t trames[6000];
+    static const uint8_t recette[90] = { 1, 2, 3 };
+    fson_sample_t s = { .frequence = FSON_FREQ_BASSE, .canaux = 1, .nb_zones = 1,
+                        .zones = { { .racine = 60, .derniere = 127, .tete = 5000, .boucle = 1000 } } };
+    fson_son_t x = { .nom = nom, .patch = &PREREGLAGES[prereglage].patch, .recette = recette, .recette_octets = 90,
+                     .sample = sample ? &s : NULL, .zones = { trames } };
+    FILE *f = fopen(chemin, "wb");
+    VERIFIER(f && fson_ecrire(&x, ecrire_son, f) == FSON_OK, "%s ne s'écrit pas", chemin);
+    if (f)
+        fclose(f);
+    return PREREGLAGES[prereglage].patch;
+}
+
+// Change un octet d'un fichier, ou (octet −1) le coupe là.
+static void abimer(const char *chemin, long ou, int octet)
+{
+    if (octet < 0)
+    {
+        VERIFIER(truncate(chemin, ou) == 0, "%s ne se coupe pas", chemin);
+        return;
+    }
+    FILE *f = fopen(chemin, "r+b");
+    fseek(f, ou, SEEK_SET);
+    fputc(octet, f);
+    fclose(f);
+}
+
+static int entre_deux;
+
+static void entre(void)
+{
+    entre_deux++;
+}
+
+static void essai_sons(void)
+{
+    titre("les sons du Lab : le dossier créé au démarrage ; sans lui, ou vide, aucun son");
+    carte_vide();
+    VERIFIER(stockage_init() && present(SONS), "pas de dossier des sons");
+    rmdir(SONS);
+    static fiche_lab_t l[SONS_LAB_MAX];
+    VERIFIER(stockage_lister_sons(l, SONS_LAB_MAX, NULL) == 0, "des sons sans dossier");
+    mkdir(SONS, 0777);
+    VERIFIER(stockage_lister_sons(l, SONS_LAB_MAX, entre) == 0 && entre_deux == 0, "des sons dans un dossier vide");
+
+    titre("les sons du Lab : un patch et ses réglages, un sample et son poids, triés par nom");
+    patch_t verre = son(SONS "verre_doux.son", "Verre doux", 3, false);
+    patch_t brume = son(SONS "BRUME~1.SON", "brume large", 2, false);     // l'extension comme FAT l'écrit
+    son(SONS "aurora.son", "Aurora", 0, true);
+    ecrire_fichier(SONS "._aurora.son", "\0\0", 2);     // ce que le Mac laisse
+    ecrire_fichier(SONS "notes.txt", "x", 1);
+    int n = stockage_lister_sons(l, SONS_LAB_MAX, entre);
+    VERIFIER(n == 3 && entre_deux == 3, "%d sons, %d fois entre deux", n, entre_deux);
+    VERIFIER(!strcmp(l[0].entete.nom, "Aurora") && l[0].entete.forme == FSON_SAMPLE && l[0].entete.poids == 12000
+                 && l[0].entete.nb_zones == 1 && !strcmp(l[0].fichier, "aurora"),
+             "le sample : « %s » (%s), forme %d, %u octets", l[0].entete.nom, l[0].fichier, l[0].entete.forme,
+             (unsigned)l[0].entete.poids);
+    VERIFIER(!strcmp(l[1].entete.nom, "brume large") && l[1].entete.forme == FSON_PATCH
+                 && !memcmp(&l[1].patch, &brume, sizeof(brume)) && !strcmp(l[1].fichier, "BRUME~1"),
+             "le patch : « %s » (%s)", l[1].entete.nom, l[1].fichier);
+    VERIFIER(!strcmp(l[2].entete.nom, "Verre doux") && !memcmp(&l[2].patch, &verre, sizeof(verre)), "l'autre : « %s »",
+             l[2].entete.nom);
+    VERIFIER(stockage_lister_sons(l, 2, NULL) == 2, "plus de sons que la liste n'en tient");
+
+    titre("les sons du Lab : coupés, abîmés, d'une version à venir ou pas des sons, ils n'y sont pas");
+    son(SONS "coupe.son", "Coupé", 1, false);
+    abimer(SONS "coupe.son", 100, -1);
+    son(SONS "abime.son", "Abîmé", 1, false);
+    abimer(SONS "abime.son", 64 + 12 + 5, 200);     // un réglage du patch : l'en-tête, lui, est bon
+    son(SONS "demain.son", "Demain", 1, false);
+    abimer(SONS "demain.son", 4, 2);
+    ecrire_fichier(SONS "vide.son", "", 0);
+    ecrire_fichier(SONS "projet.son", "SDSP rien d'un son", 18);
+    mkdir(SONS "dossier.son", 0777);
+    n = stockage_lister_sons(l, SONS_LAB_MAX, NULL);
+    VERIFIER(n == 3 && !strcmp(l[0].entete.nom, "Aurora") && !strcmp(l[2].entete.nom, "Verre doux"),
+             "%d sons, le premier « %s »", n, l[0].entete.nom);
+}
+
+// Un fichier de la carte, entier, en mémoire.
+static uint8_t *contenu_de(const char *chemin, long *n)
+{
+    FILE *f = fopen(chemin, "rb");
+    *n = 0;
+    if (!f)
+        return NULL;
+    fseek(f, 0, SEEK_END);
+    *n = ftell(f);
+    rewind(f);
+    uint8_t *o = malloc((size_t)*n + 1);
+    *n = (long)fread(o, 1, (size_t)*n, f);
+    fclose(f);
+    return o;
+}
+
+static const fiche_lab_t *fiche_de(const fiche_lab_t *l, int n, const char *fichier)
+{
+    for (int i = 0; i < n; i++)
+        if (!strcmp(l[i].fichier, fichier))
+            return &l[i];
+    return NULL;
+}
+
+// « TYPE » entre l'en-tête et la suite d'un .son, comme le Lab le pose.
+static void typer(const char *chemin, uint8_t type)
+{
+    long n;
+    uint8_t *o = contenu_de(chemin, &n), *t = malloc((size_t)n + 20);
+    memcpy(t, o, FSON_ENTETE);
+    memcpy(t + FSON_ENTETE, "TYPE\1\0\0\0", 8);
+    memset(t + FSON_ENTETE + 8, 0, 12);
+    t[FSON_ENTETE + 12] = type;
+    memcpy(t + FSON_ENTETE + 20, o + FSON_ENTETE, (size_t)n - FSON_ENTETE);
+    const uint32_t c1 = fson_crc(0, t + FSON_ENTETE, 8), c2 = fson_crc(0, t + FSON_ENTETE + 12, 4), octets = (uint32_t)n + 20;
+    memcpy(t + FSON_ENTETE + 8, &c1, 4);
+    memcpy(t + FSON_ENTETE + 16, &c2, 4);
+    memcpy(t + 8, &octets, 4);
+    const uint32_t c = fson_crc(0, t, 60);
+    memcpy(t + 60, &c, 4);
+    ecrire_fichier(chemin, t, (int)octets);
+    free(o);
+    free(t);
+}
+
+static int attentes_copie;
+static void attente_copie(void)
+{
+    attentes_copie++;
+}
+
+static void essai_ranger(void)
+{
+    titre("ranger les sons : la liste donne le favori, l'étiquette, la date et ce que le fichier porte de plus");
+    carte_vide();
+    VERIFIER(stockage_init() && present(RACINE "/takotakt/import") && present(RACINE "/takotakt/rendus"),
+             "pas de dossiers import/ et rendus/");
+    static fiche_lab_t l[SONS_LAB_MAX];
+    son(SONS "aurora.son", "Aurora", 0, true);
+    son(SONS "verre_doux.son", "Verre doux", 3, false);
+    // Un son du sampler, comme le Lab l'écrira : rangé, avec un nuage, un tempo, une table et une prise.
+    static int16_t trames[6000];
+    static const uint8_t nuage[GRAIN_OCTETS] = { 1, 40, 60, 64, 150 };
+    const fson_sample_t fs = { .frequence = FSON_FREQ_HAUTE, .canaux = 1, .nb_zones = 1,
+                               .zones = { { .racine = 60, .derniere = 127, .tete = 2048, .boucle = 0 } } };
+    const fson_tempo_t tempo = { 120000, 8 };
+    const fson_table_t table = { 256, 8 };
+    fson_etiquette_t rangee;
+    fson_etiquette_regler(&rangee, 1, "Texture");
+    fson_son_t x = { .nom = "Nappe", .patch = &PREREGLAGES[1].patch, .sample = &fs, .zones = { trames }, .grain = nuage,
+                     .tempo = &tempo, .table = &table, .etiquette = &rangee,
+                     .prises = { [2] = { FSON_FREQ_HAUTE, 3000 } }, .prises_ech = { [2] = trames } };
+    FILE *f = fopen(SONS "nappe.son", "wb");
+    VERIFIER(f && fson_ecrire(&x, ecrire_son, f) == FSON_OK && fclose(f) == 0, "le son du sampler ne s'écrit pas");
+    int n = stockage_lister_sons(l, SONS_LAB_MAX, NULL);
+    const fiche_lab_t *a = fiche_de(l, n, "aurora"), *v = fiche_de(l, n, "verre_doux"), *np = fiche_de(l, n, "nappe");
+    VERIFIER(n == 3 && a && v && np, "%d sons", n);
+    if (!a || !v || !np)
+        return;
+    VERIFIER(!a->etiquette.favori && !a->etiquette.texte[0] && !a->sampler && !v->etiquette.favori && !v->sampler,
+             "un son d'avant est rangé : favori %d, « %s », %d", a->etiquette.favori, a->etiquette.texte, a->sampler);
+    VERIFIER(np->etiquette.favori == 1 && !strcmp(np->etiquette.texte, "Texture")
+                 && np->sampler == (FICHE_NUAGE | FICHE_TEMPO | FICHE_TABLE | FICHE_PRISES),
+             "le son du sampler : favori %d, « %s », %d", np->etiquette.favori, np->etiquette.texte, np->sampler);
+    VERIFIER(!a->type && !v->type && !np->type, "un type sans « TYPE » : %d, %d, %d", a->type, v->type, np->type);
+    // Le type que le Lab a écrit : celui d'un sample, pas celui d'un patch.
+    static const char *const TYPES[2] = { SONS "nappe.son", SONS "verre_doux.son" };
+    long tn[2];
+    uint8_t *tel_quel[2];
+    for (int i = 0; i < 2; i++)
+    {
+        tel_quel[i] = contenu_de(TYPES[i], &tn[i]);
+        typer(TYPES[i], FSON_TYPE_CLOUD);
+    }
+    n = stockage_lister_sons(l, SONS_LAB_MAX, NULL);
+    v = fiche_de(l, n, "verre_doux");
+    np = fiche_de(l, n, "nappe");
+    VERIFIER(n == 3 && v && np && np->type == FSON_TYPE_CLOUD + 1 && !v->type && np->etiquette.favori == 1,
+             "typés : %d sons, %d et %d", n, np ? np->type : -1, v ? v->type : -1);
+    for (int i = 0; i < 2; i++)
+    {
+        ecrire_fichier(TYPES[i], tel_quel[i], (int)tn[i]);
+        free(tel_quel[i]);
+    }
+    n = stockage_lister_sons(l, SONS_LAB_MAX, NULL);
+    a = fiche_de(l, n, "aurora");
+    VERIFIER(n == 3 && a && !fiche_de(l, n, "nappe")->type, "le type reste après son morceau");
+    struct stat st;
+    VERIFIER(stat(SONS "aurora.son", &st) == 0 && a->date == (uint32_t)st.st_mtime && a->date > 1700000000u,
+             "la date d'Aurora : %u", a->date);
+
+    titre("ranger les sons : marquer (sur place, ou en recopiant un son d'avant), le reste du fichier ne bouge pas");
+    long avant_n, apres_n;
+    uint8_t *avant = contenu_de(SONS "nappe.son", &avant_n);
+    VERIFIER(stockage_son_marquer("nappe", 0, "  Pad  "), "marquer un son rangé");
+    uint8_t *apres = contenu_de(SONS "nappe.son", &apres_n);
+    int changes = 0;
+    for (long i = 0; i < avant_n && i < apres_n; i++)
+        changes += avant[i] != apres[i];
+    VERIFIER(avant_n == apres_n && changes > 0 && changes <= 20, "sur place : %ld octets puis %ld, %d changés", avant_n,
+             apres_n, changes);
+    free(avant);
+    free(apres);
+    avant = contenu_de(SONS "aurora.son", &avant_n);
+    synthe_attente = attente_copie;
+    VERIFIER(stockage_son_marquer("aurora", 1, "Loop"), "marquer un son d'avant");
+    synthe_attente = NULL;
+    apres = contenu_de(SONS "aurora.son", &apres_n);
+    VERIFIER(apres_n == avant_n + FSON_ETIQ_MORCEAU && !memcmp(avant + 64, apres + 64 + FSON_ETIQ_MORCEAU, (size_t)avant_n - 64)
+                 && !present(SONS "aurora.son.tmp"), "recopié : %ld octets puis %ld", avant_n, apres_n);
+    VERIFIER(attentes_copie >= 3, "le son rempli %d fois pendant la copie", attentes_copie);
+    free(avant);
+    free(apres);
+    VERIFIER(stockage_son_marquer("aurora", 1, ""), "marquer une seconde fois");
+    n = stockage_lister_sons(l, SONS_LAB_MAX, NULL);
+    a = fiche_de(l, n, "aurora");
+    np = fiche_de(l, n, "nappe");
+    VERIFIER(n == 3 && a && np && a->etiquette.favori == 1 && !a->etiquette.texte[0] && !np->etiquette.favori
+                 && !strcmp(np->etiquette.texte, "Pad") && a->entete.poids == 12000
+                 && np->sampler == (FICHE_NUAGE | FICHE_TEMPO | FICHE_TABLE | FICHE_PRISES),
+             "après : Aurora favori %d « %s », Nappe favori %d « %s »", a ? a->etiquette.favori : -1,
+             a ? a->etiquette.texte : "", np ? np->etiquette.favori : -1, np ? np->etiquette.texte : "");
+    VERIFIER(!stockage_son_marquer("nulle_part", 1, "x") && !stockage_son_marquer("../projets/demo", 1, "x"),
+             "marquer un son qui n'existe pas");
+    // Un fichier abîmé ne se recopie pas : il reste tel quel, sans fichier à côté.
+    son(SONS "abime.son", "Abîmé", 2, true);
+    abimer(SONS "abime.son", 300, 77);
+    avant = contenu_de(SONS "abime.son", &avant_n);
+    VERIFIER(!stockage_son_marquer("abime", 1, "Kick") && !stockage_son_dupliquer("abime", (char[FICHIER_MAX]){ 0 }),
+             "un son abîmé se range ou se copie");
+    apres = contenu_de(SONS "abime.son", &apres_n);
+    VERIFIER(avant_n == apres_n && !memcmp(avant, apres, (size_t)avant_n) && !present(SONS "abime.son.tmp")
+                 && !present(SONS "abime_2.son") && !present(SONS "abime_2.son.tmp"), "le son abîmé a changé");
+    free(avant);
+    free(apres);
+    remove(SONS "abime.son");
+
+    titre("ranger les sons : renommer (le fichier suit le nom), dupliquer (le premier fichier libre), supprimer");
+    char fichier[FICHIER_MAX] = "";
+    VERIFIER(stockage_son_renommer("aurora", "Aube  claire", fichier) && !strcmp(fichier, "aube_claire")
+                 && present(SONS "aube_claire.son") && !present(SONS "aurora.son"), "renommé dans « %s »", fichier);
+    VERIFIER(stockage_son_renommer("aube_claire", "AUBE CLAIRE", fichier) && !strcmp(fichier, "aube_claire"),
+             "le même fichier pour le même nom : « %s »", fichier);
+    // Le nom d'un autre son : le fichier d'à côté.
+    VERIFIER(stockage_son_renommer("verre_doux", "Nappe", fichier) && !strcmp(fichier, "nappe_2")
+                 && present(SONS "nappe_2.son") && present(SONS "nappe.son"), "le nom d'un autre : « %s »", fichier);
+    char copie[FICHIER_MAX] = "";
+    VERIFIER(stockage_son_dupliquer("nappe", copie) && !strcmp(copie, "nappe_3"), "dupliqué dans « %s »", copie);
+    avant = contenu_de(SONS "nappe.son", &avant_n);
+    apres = contenu_de(SONS "nappe_3.son", &apres_n);
+    VERIFIER(avant_n == apres_n && avant && apres && !memcmp(avant, apres, (size_t)avant_n) && !present(SONS "nappe_3.son.tmp"),
+             "la copie n'est pas le fichier (%ld octets, %ld)", avant_n, apres_n);
+    free(avant);
+    free(apres);
+    n = stockage_lister_sons(l, SONS_LAB_MAX, NULL);
+    VERIFIER(n == 4 && !strcmp(l[0].entete.nom, "AUBE CLAIRE") && l[0].etiquette.favori == 1 && l[0].entete.forme == FSON_SAMPLE
+                 && !strcmp(l[1].entete.nom, "Nappe") && !strcmp(l[2].entete.nom, "Nappe") && !strcmp(l[3].entete.nom, "Nappe")
+                 && !strcmp(l[1].fichier, "nappe") && !strcmp(l[2].fichier, "nappe_2") && l[2].entete.forme == FSON_PATCH
+                 && !memcmp(&l[2].patch, &PREREGLAGES[3].patch, sizeof(patch_t)),
+             "%d sons : « %s » (%s), « %s » (%s), « %s » (%s)", n, l[0].entete.nom, l[0].fichier, l[1].entete.nom,
+             l[1].fichier, l[2].entete.nom, l[2].fichier);
+    VERIFIER(stockage_son_supprimer("nappe_2") && !present(SONS "nappe_2.son") && !stockage_son_supprimer("nappe_2")
+                 && !stockage_son_supprimer("../reglages") && stockage_lister_sons(l, SONS_LAB_MAX, NULL) == 3,
+             "supprimer");
+    VERIFIER(!stockage_son_renommer("nulle_part", "X", fichier) && !stockage_son_dupliquer("nulle_part", copie),
+             "ranger un son qui n'existe pas");
+    // Un projet n'est pas un son : ni renommé, ni marqué.
+    ecrire_fichier(SONS "faux.son", "SYDS pas un son du tout, mais assez long pour un en-tête de soixante-quatre octets", 80);
+    VERIFIER(!stockage_son_renommer("faux", "Vrai", fichier) && present(SONS "faux.son") && !stockage_son_marquer("faux", 1, ""),
+             "autre chose qu'un son se range");
+
+    titre("les dossiers partagés : le chemin d'un fichier d'import/ ou de rendus/, pas d'ailleurs");
+    char ch[200];
+    VERIFIER(stockage_chemin(DOSSIER_RENDUS, "demo.wav", ch, sizeof(ch)) && !strcmp(ch, RACINE "/takotakt/rendus/demo.wav"),
+             "le chemin : %s", ch);
+    rmdir(RACINE "/takotakt/import");
+    VERIFIER(stockage_chemin(DOSSIER_IMPORT, "Prise du 25.wav", ch, sizeof(ch)) && present(RACINE "/takotakt/import"),
+             "le dossier n'est pas refait");
+    f = fopen(ch, "wb");
+    VERIFIER(f != NULL, "%s ne s'ouvre pas", ch);
+    if (f)
+        fclose(f);
+    VERIFIER(!stockage_chemin(DOSSIER_IMPORT, "../reglages.bin", ch, sizeof(ch))
+                 && !stockage_chemin("..", "x.wav", ch, sizeof(ch)) && !stockage_chemin(DOSSIER_IMPORT, "", ch, sizeof(ch))
+                 && !stockage_chemin(DOSSIER_IMPORT, ".cache", ch, sizeof(ch))
+                 && !stockage_chemin(DOSSIER_IMPORT, "demo.wav", ch, 20), "un chemin dangereux, ou trop long");
+}
+
 // Les réglages d'avant : 56 octets, le numéro du projet en cours.
 static void reglages_d_avant(uint16_t numero)
 {
@@ -301,6 +600,8 @@ static void essai_reprise(void)
 int main(void)
 {
     essai_nommes();
+    essai_sons();
+    essai_ranger();
     essai_reprise();
     vider(RACINE);
     rmdir(RACINE);

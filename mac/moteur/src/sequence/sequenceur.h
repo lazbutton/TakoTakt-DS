@@ -180,6 +180,9 @@ private:
         std::uint16_t fill = AUCUN_VERROU;      // celui d'un fill (futs::du_fill), à la place de ceux du pas
         bool glisse = false;
         std::uint8_t duree = 0;         // en pas
+        // Une frappe d'un pas qui en a plusieurs : laquelle, sur combien, et où commence son pas (Evenement::coup).
+        std::uint8_t coup = 0, coups = 1;
+        double pas_depart = 0;
     };
     // Une note qui sonne, et sa fin.
     struct Tenue {

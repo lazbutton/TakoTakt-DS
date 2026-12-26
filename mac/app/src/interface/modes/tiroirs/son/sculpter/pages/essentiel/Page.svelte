@@ -8,10 +8,12 @@
   import { donnerLaCouleur } from '../../../../../../ecrans/batterie/fut';
   import { courbe, enDb, frequenceDe, module_, reponse, reponseDe, TYPE } from '../../../../../../ecrans/son/filtre';
   import { enParallele, filtresDe, frequenceNote, noteTenue, oscDe } from '../../../../../../ecrans/son/piste';
+  import { sampleMontre } from '../../../../../../ecrans/son/sample';
   import { atelier } from '../../../../../../etat/atelier.svelte';
   import { modes } from '../../../../../../etat/modes.svelte';
   import { regarder } from '../../../../../../etat/regarder.svelte';
   import { SCULPTER } from '../../../../../../textes/sculpter';
+  import { SOURCE } from '../../../../../../textes/sculpter-source';
   import Corps from '../../Corps.svelte';
   import Barres from '../../dessins/Barres.svelte';
   import Enveloppe from '../../dessins/Enveloppe.svelte';
@@ -48,6 +50,8 @@
 
   // --- La source ----------------------------------------------------------------------------------------------
 
+  /** Un son du Lab, à la place du premier oscillateur. */
+  const sample = $derived(kit ? null : sampleMontre());
   const oscs = $derived(([1, 2, 3] as const).map(oscDe));
   const somme = $derived(harmoniques(oscs));
   const onde = $derived(dessiner(somme, 200, 2));
@@ -75,7 +79,10 @@
     const [n1, n2] = [lire('melange.osc1'), lire('melange.osc2')];
     const seul = lire('osc1.unisson') < 2;
     return [
-      choixOuNon('osc1.onde', 'osc1.actif', T.source.formes, T.source.onde(1)),
+      {
+        ...choixOuNon('osc1.onde', 'osc1.actif', T.source.formes, T.source.onde(1)),
+        ...(sample === null ? {} : { pourquoi: SOURCE.osc.auSample }),
+      },
       choixOuNon('osc2.onde', 'osc2.actif', T.source.formes, T.source.onde(2)),
       { id: 'osc2.demi_tons', nom: T.source.demiTons, unite: '', pourquoi: oscs[1]?.actif ? undefined : non2 },
       {
@@ -211,8 +218,18 @@
       </Rangee>
     {/if}
   {:else}
-    <Rangee nom={T.source.titre} note={T.source.note} reglages={source}>
-      {#snippet ecran(l, h)}<Onde {l} {h} points={onde} {copies} etiquette={T.source.dessin} />{/snippet}
+    <Rangee
+      nom={T.source.titre}
+      note={sample === null ? T.source.note : SOURCE.osc.sample(sample.nom)}
+      reglages={source}
+    >
+      {#snippet ecran(l, h)}
+        {#if sample === null}
+          <Onde {l} {h} points={onde} {copies} etiquette={T.source.dessin} />
+        {:else}
+          <Onde {l} {h} points={sample.forme} etiquette={SOURCE.osc.dessinSample(sample.nom)} />
+        {/if}
+      {/snippet}
     </Rangee>
     <Rangee
       nom={T.filtre.titre}

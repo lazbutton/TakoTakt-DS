@@ -72,9 +72,10 @@ public:
         return reponse.get();
     }
     // Charge un projet : le son d'avant s'éteint d'abord, en quelques millisecondes. Faux : illisible.
-    bool charger(std::vector<std::uint8_t> sds) { return charger(std::move(sds), false, 0); }
+    // « sons » : les sons du Lab qu'il nomme.
+    bool charger(std::vector<std::uint8_t> sds, SonsDuLab sons = {}) { return charger(std::move(sds), std::move(sons), false, 0); }
     // Le même, joué par le séquenceur Atelier : elle ne prend que les événements de ce rang de projet.
-    bool charger_menee(std::vector<std::uint8_t> sds, std::uint32_t projet) { return charger(std::move(sds), true, projet); }
+    bool charger_menee(std::vector<std::uint8_t> sds, SonsDuLab sons, std::uint32_t projet) { return charger(std::move(sds), std::move(sons), true, projet); }
 
     // Le nombre de projets chargés. Un instantané d'un rang plus petit est encore du projet d'avant.
     std::uint32_t projets() const { return projets_.load(std::memory_order_acquire); }
@@ -107,7 +108,7 @@ public:
     void connue_jusqu_a(std::uint64_t trame) noexcept [[clang::nonblocking]] { partition_.connue_jusqu_a(trame + retard()); }
 
 private:
-    bool charger(std::vector<std::uint8_t> sds, bool menee, std::uint32_t projet);
+    bool charger(std::vector<std::uint8_t> sds, SonsDuLab sons, bool menee, std::uint32_t projet);
     void tourner();
     bool produire();
     void rendre_un_bloc();

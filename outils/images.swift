@@ -6,6 +6,8 @@
 // alpha sur 16 niveaux (et une « capitale » espacée, pour les titres de
 // groupe en majuscules) ; dessine les icônes, l'anneau des potentiomètres et
 // les coins arrondis. Avec un dossier, écrit aussi un aperçu PNG (×3).
+// Écrit aussi ios/TakoTaktDS/Icones.swift : les mêmes icônes, pour l'app
+// iPhone qui les redessine en vecteurs.
 
 import CoreGraphics
 import CoreText
@@ -513,6 +515,32 @@ extern const uint8_t COINS[9][64];
 """
 try! h.write(to: sortieH, atomically: true, encoding: .utf8)
 print("écrit source/ds/images.c et images.h")
+
+// Les mêmes icônes pour l'app iPhone, qui les redessine en vecteurs à sa
+// définition : le texte de leurs dessins (ce fichier, de « Icônes :
+// dessinées » à la fin de leur liste), rangé dans ios/TakoTaktDS/Icones.swift.
+let moi = try! String(contentsOf: URL(fileURLWithPath: CommandLine.arguments[0]), encoding: .utf8)
+let debutIcones = moi.range(of: "// Icônes : dessinées")!.lowerBound
+let finIcones = moi.range(of: "\n]\n", range: debutIcones..<moi.endIndex)!.upperBound
+var pourIphone = """
+// TakoTakt DS sur l'iPhone : les icônes de l'interface, en vecteurs.
+// Fabriqué par outils/images.swift (le texte de ses propres dessins), ne pas
+// modifier. Le rang d'une icône est celui de ICONE_… dans images.h.
+
+import CoreGraphics
+import Foundation
+
+enum Icones {
+
+"""
+for ligne in moi[debutIcones..<finIcones].split(separator: "\n", omittingEmptySubsequences: false) {
+    if ligne.isEmpty { pourIphone += "\n"; continue }
+    let statique = ligne.hasPrefix("let ") || ligne.hasPrefix("func ")
+    pourIphone += "    " + (statique ? "static " : "") + ligne + "\n"
+}
+pourIphone += "}\n"
+try! pourIphone.write(to: racine.appendingPathComponent("ios/TakoTaktDS/Icones.swift"), atomically: true, encoding: .utf8)
+print("écrit ios/TakoTaktDS/Icones.swift")
 
 // Aperçu ×3
 if let dossier = apercu {

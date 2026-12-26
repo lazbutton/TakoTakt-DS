@@ -88,6 +88,9 @@
     {"nom": "l’onde d’un fût, demandée", "message": {"type": "fut_onde_lire", "jeton": 70000, "cle": 12, "fut": 0, "couche": 0, "velocite": 100, "colonnes": 256, "duree": 0, "tranche": 255, "reglages": [{"rang": 0, "id": 14594, "valeur": 55}]}, "hexa": "200000005c76701101000c00000064000100000000ff0100000002390000000000804b40"},
     {"nom": "l’onde d’un fût", "message": {"type": "fut_onde", "jeton": 70000, "cle": 12, "couverte": 512, "duree": 330.5, "crete": 0.75, "energie": 0.03125, "hauteur": 55, "colonnes": "818000007f7f"}, "hexa": "260000006676701101000c00000000440040a5430000403f0000003d00005c4206000000818000007f7f"},
     {"nom": "le sample d’un fût", "message": {"type": "fut_echantillon", "tranche": 4, "fut": 6, "nom": "hé_07", "frequence": 44100, "canaux": 1, "octets": "0000ff7f0080"}, "hexa": "1b00000024770406060068c3a95f303744ac000001060000000000ff7f0080"},
-    {"nom": "un fût qui n’a plus de sample", "message": {"type": "fut_echantillon", "tranche": 4, "fut": 6, "nom": "", "frequence": 48000, "canaux": 1, "octets": ""}, "hexa": "0f00000024770406000080bb00000100000000"}
+    {"nom": "un fût qui n’a plus de sample", "message": {"type": "fut_echantillon", "tranche": 4, "fut": 6, "nom": "", "frequence": 48000, "canaux": 1, "octets": ""}, "hexa": "0f00000024770406000080bb00000100000000"},
+    {"nom": "un son du Lab", "message": {"type": "son_lab", "nom": "ma_prise", "octets": "54534f4e"}, "hexa": "14000000b88808006d615f70726973650400000054534f4e"},
+    {"nom": "une piste joue un son du Lab", "message": {"type": "piste_son", "tranche": 0, "nom": "ma_prise", "boucle": 1, "envers": 2}, "hexa": "0f000000b9880008006d615f70726973650102"},
+    {"nom": "une piste revient à ses oscillateurs", "message": {"type": "piste_son", "tranche": 8, "nom": "", "boucle": 0, "envers": 0}, "hexa": "07000000b9880800000000"}
   ]
 }

@@ -2,7 +2,7 @@
 // ses filtres, avec les lois de l'écran Son (son/ondes.ts, son/filtre.ts). Pour un kit : le coup de ses trois premiers
 // fûts, l'un après l'autre. Une courbe à regarder, pas le son : les enveloppes et les effets ne s'y voient pas.
 import { reglage, type IdReglage } from '../../../gen/registre';
-import { valeurParmi, type FichierSon, type Reglages } from '../../../modele';
+import { estDeLaDs, valeurParmi, type FichierSon, type Reglages } from '../../../modele';
 import { enDb, reponse, type Filtre } from '../son/filtre';
 import { melanger, recomposer, spectre, type Spectre } from '../son/ondes';
 
@@ -89,8 +89,10 @@ function filtrer(s: Spectre, filtres: [Filtre, Filtre], parallele: boolean, note
 function coup(f: Reglages): { hz: number; ton: number; bruit: number; declin: number; volume: number } {
   const lire = lecteur(f);
   // Un fût de la console rejoué tel quel se règle par ses quatre réglages de la DS.
-  if (lire('fut.modele') < 4 && lire('fut.couches') === 0) {
-    const bruit = lire('fut.modele') === 0 ? 0 : lire('fut.modele') === 1 ? 0.5 : 1;
+  if (estDeLaDs(lire('fut.modele')) && lire('fut.couches') === 0) {
+    const modele = lire('fut.modele');
+    // Tek et Zap se dessinent comme un Kick : c'est au Kick que leur nom se choisit d'abord.
+    const bruit = modele === 0 || modele > 7 ? 0 : modele === 1 ? 0.5 : 1;
     return {
       hz: 40 + 4 * lire('fut.ds_accord'),
       ton: 1 - bruit,

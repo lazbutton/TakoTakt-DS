@@ -15,6 +15,7 @@
 #include <span>
 #include <vector>
 
+#include "ds/sons.h"
 #include "noyau/evenement.h"
 
 namespace atelier::ds {
@@ -58,8 +59,9 @@ public:
     ConsoleDS& operator=(const ConsoleDS&) = delete;
 
     // Relit un projet de la DS (projet_relire, toutes ses versions) dans une console remise à neuf : le
-    // même projet rend toujours le même son. Illisible : rend faux, et rien ne change.
-    bool charger(std::span<const std::uint8_t> sds);
+    // même projet rend toujours le même son. Illisible : rend faux, et rien ne change. « sons » : les sons du Lab
+    // qu'il nomme ; celui qui n'y est pas manque comme sur une carte qui ne l'a pas (la piste joue ses oscillateurs).
+    bool charger(std::span<const std::uint8_t> sds, SonsDuLab sons = {});
     static bool lisible(std::span<const std::uint8_t> sds);
     void charger_demo();
     static std::vector<std::uint8_t> projet_neuf();     // « Sans titre », aucun pas
@@ -125,7 +127,7 @@ public:
 
 private:
     struct Etat;
-    void remettre_a_neuf();
+    void remettre_a_neuf(SonsDuLab sons = {});
     void appliquer_ecoutes();
     bool sonne(int piste) const;
     void relacher(int piste);

@@ -68,8 +68,9 @@ bool contient(std::vector<Joue> tout, const std::vector<Joue>& part, double avan
     for (const Joue& j : part) {
         if (!j.debut) continue;
         bool la = false;
-        for (auto i = std::lower_bound(tout.begin(), tout.end(), j.t - avant, [](const Joue& a, double t) { return a.t < t; });
-             !la && i != tout.end() && i->t <= j.t + apres; ++i)
+        const double plus = plus_tard(j.piste);
+        for (auto i = std::lower_bound(tout.begin(), tout.end(), j.t - avant - plus, [](const Joue& a, double t) { return a.t < t; });
+             !la && i != tout.end() && i->t <= j.t + apres + plus; ++i)
             la = i->debut && i->piste == j.piste && i->velocite == j.velocite && (j.piste == PISTE_ARPEGE || i->note == j.note);
         if (!la) return false;
     }

@@ -13,22 +13,28 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <tuple>
 #include <utility>
 #include <vector>
 
 #include "batterie/echantillon.h"
 #include "ds/console.h"
+#include "ds/sons.h"
 #include "noyau/atelier.h"
 #include "protocole_gen.h"
 #include "sequence/morceau.h"
 
 namespace atelier::lien {
 
+// Les sons du Lab d'un projet, tels que l'app les a donnés : leurs octets, par nom (ds::SonsDuLab::cle).
+using SonsDits = std::map<std::string, std::vector<std::uint8_t>>;
+
 class ProjetDit {
 public:
-    // Un projet de la DS, tel que la DS le joue : son .sds, son morceau, ses cinq pistes du côté DS.
-    static ProjetDit depuis_ds(std::span<const std::uint8_t> sds);
+    // Un projet de la DS, tel que la DS le joue : son .sds, son morceau, ses cinq pistes du côté DS. « sons » : là où
+    // prendre ceux du Lab qu'il nomme.
+    static ProjetDit depuis_ds(std::span<const std::uint8_t> sds, const SonsDits& sons = {});
 
     // Un message qui change le projet (un réglage, un effet, un fil, un dessin, un verrou, un .sds) ; les
     // autres ne font rien. Une adresse fausse ou un réglage inconnu s'oublie.
@@ -36,6 +42,7 @@ public:
     // Tout le projet, de projet_debut à projet_fin. « jouent » : ce que laissent jouer les coupures et la scène
     // (Sequenceur::jouent) ; les coupures du projet deviennent celles-là.
     std::vector<std::uint8_t> en_trames(std::optional<std::uint32_t> jouent = {}) const;
+    const SonsDits& sons() const { return sons_; }
 
 private:
     void regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur);
@@ -43,6 +50,8 @@ private:
     void verrouiller(const Verrou& v);
 
     std::vector<std::uint8_t> sds_;
+    SonsDits sons_;
+    std::map<std::uint8_t, msg::PisteSon> sons_des_pistes_;                                 // tranche
     std::array<std::array<std::uint8_t, EMPLACEMENTS>, TRANCHES> effets_{};
     std::map<std::tuple<std::uint8_t, std::uint16_t, std::uint16_t>, double> reglages_;     // tranche, rang, id
     std::map<std::pair<std::uint8_t, std::uint16_t>, msg::Fil> fils_;
@@ -88,11 +97,18 @@ void pour_chaque_defaut_de_la_console(const std::function<void(std::uint8_t tran
 // Le sample d'un message, prêt à jouer ; nul : il n'en porte pas, ou ne se lit pas.
 std::shared_ptr<const batterie::Echantillon> echantillon_du(const msg::FutEchantillon& m);
 
+// Les noms des sons du Lab d'un .sds : ceux de ses pistes, puis les seconds de leurs nuages, puis ceux de ses fûts. Un nom n'y
+// est qu'une fois.
+std::vector<std::string> sons_nommes(std::span<const std::uint8_t> sds);
+// Ce que joue une piste d'après ce message ; nul : aucun son, ou pas parmi ceux-là.
+std::shared_ptr<const voix::osc::SonDePiste> son_de_la_piste(const msg::PisteSon& m, const ds::SonsDuLab& sons);
+
 // Un projet relu de ses trames, prêt à jouer hors ligne : le moteur Atelier a pris ce qui est à lui (entre
 // projet_debut et projet_fin, que cette fonction appelle).
 struct ProjetLu {
     std::unique_ptr<sequence::Morceau> morceau = std::make_unique<sequence::Morceau>();
     std::vector<std::uint8_t> sds;
+    ds::SonsDuLab sons;
     std::vector<std::function<void(ds::ConsoleDS&)>> reglages;     // à faire à la console, une fois son .sds chargé
 };
 // Faux : ce ne sont pas des trames.

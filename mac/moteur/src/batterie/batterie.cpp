@@ -40,12 +40,12 @@ void Batterie::preparer(const Contexte& ctx) {
 }
 
 bool Batterie::tel_quel(int f) const noexcept [[clang::nonblocking]] {
-    return reglage(f, K_fut_modele) < MODELES_DS && reglage(f, K_fut_couches) < 0.5 && reglage(f, K_fut_echantillon_actif) < 0.5;
+    return est_de_la_ds(reglage(f, K_fut_modele)) && reglage(f, K_fut_couches) < 0.5 && reglage(f, K_fut_echantillon_actif) < 0.5;
 }
 
 SonDs Batterie::son_voulu(int f) const noexcept [[clang::nonblocking]] {
     auto entier = [&](Cle k) { return static_cast<int>(reglage(f, k)); };
-    return {famille_de(f), entier(K_fut_modele), entier(K_fut_ds_accord), entier(K_fut_ds_declin), entier(K_fut_ds_timbre)};
+    return {famille_de(f), son_ds_de(famille_de(f), entier(K_fut_modele)), entier(K_fut_ds_accord), entier(K_fut_ds_declin), entier(K_fut_ds_timbre)};
 }
 
 bool Batterie::a_calculer(int f) const noexcept [[clang::nonblocking]] {
@@ -91,7 +91,7 @@ const TamponDs* Batterie::son_ds(int f) noexcept [[clang::nonblocking]] {
 }
 
 void Batterie::evenement(const Evenement& e) noexcept [[clang::nonblocking]] {
-    if (nb_attentes_ >= FRAPPES_MAX) return;
+    if (nb_attentes_ >= ATTENTES_MAX) return;
     if (e.sorte == Sorte::Arret) {
         attentes_[nb_attentes_++] = {e.quand, 0, 0, true};
         return;

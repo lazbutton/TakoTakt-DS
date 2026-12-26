@@ -77,14 +77,15 @@ target_link_libraries(atelier-options INTERFACE atelier-sanitaire)
 
 # Le cœur de la DS, tel quel : le synthé, le séquenceur, la batterie et les projets (pas le réseau :
 # rtpmidi.c, ensemble.c et envoi.c ne servent à rien ici). La recette d'essais/Makefile, moins
-# ESSAI_HOTE (les espions des essais de la DS). NB_VOIX_MAX=32 : les 32 voix et les oscillateurs fins
-# de l'iPhone ; il change la taille de ses structures, donc tout ce qui lit ses en-têtes le reçoit.
+# ESSAI_HOTE (les espions des essais de la DS). NB_VOIX_MAX=32 : les 32 voix, les oscillateurs fins et les
+# nuages de grains de l'iPhone ; SAMPLES : les sons du Lab, comme toutes les versions de la DS. Ils changent
+# la taille de ses structures : tout ce qui lit ses en-têtes les reçoit.
 set(DS_COEUR ${CMAKE_CURRENT_SOURCE_DIR}/../../source/coeur)
 set(SOURCES_COEUR ${DS_COEUR}/synthe.c ${DS_COEUR}/rendu.itcm.arm.c ${DS_COEUR}/accords.c ${DS_COEUR}/projet.c
-                  ${DS_COEUR}/sequenceur.c ${DS_COEUR}/batterie.arm.c)
+                  ${DS_COEUR}/sequenceur.c ${DS_COEUR}/batterie.arm.c ${DS_COEUR}/grain.c ${DS_COEUR}/fichier_son.c)
 add_library(coeur-ds STATIC ${SOURCES_COEUR})
 set_target_properties(coeur-ds PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
-target_compile_definitions(coeur-ds PUBLIC NB_VOIX_MAX=32)
+target_compile_definitions(coeur-ds PUBLIC NB_VOIX_MAX=32 SAMPLES)
 target_include_directories(coeur-ds SYSTEM INTERFACE ${DS_COEUR})
 target_compile_options(coeur-ds PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
 target_link_libraries(coeur-ds PRIVATE atelier-sanitaire)
@@ -114,7 +115,7 @@ target_link_libraries(atelier-moteur PRIVATE atelier)
 # Les essais comparent la console à ce qu'il rend, échantillon pour échantillon.
 add_executable(coeur-temoin essais/temoin/coeur_temoin.c ${SOURCES_COEUR})
 set_target_properties(coeur-temoin PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
-target_compile_definitions(coeur-temoin PRIVATE NB_VOIX_MAX=32 ESSAI_HOTE)
+target_compile_definitions(coeur-temoin PRIVATE NB_VOIX_MAX=32 SAMPLES ESSAI_HOTE)
 target_include_directories(coeur-temoin PRIVATE ${DS_COEUR})
 target_compile_options(coeur-temoin PRIVATE -O1 -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
 
@@ -123,11 +124,12 @@ target_compile_options(coeur-temoin PRIVATE -O1 -Wall -Wextra -Wno-unused-parame
 # essais. L'app le lance à côté d'atelier-moteur.
 set(DS_RACINE ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 add_executable(atelier-apercu src/outils/apercu.c ${SOURCES_COEUR}
-    ${DS_COEUR}/rtpmidi.c ${DS_COEUR}/ensemble.c ${DS_COEUR}/envoi.c
-    ${DS_RACINE}/source/ds/ui.c ${DS_RACINE}/source/ds/dessin.c ${DS_RACINE}/source/ds/images.c
+    ${DS_COEUR}/rtpmidi.c ${DS_COEUR}/ensemble.c ${DS_COEUR}/envoi.c ${DS_COEUR}/wav.c
+    ${DS_RACINE}/source/ds/ui.c ${DS_RACINE}/source/ds/samples.c ${DS_RACINE}/source/ds/rendu_projet.c
+    ${DS_RACINE}/source/ds/dessin.c ${DS_RACINE}/source/ds/images.c
     ${DS_RACINE}/essais/faux_ds.c ${DS_RACINE}/essais/png.c)
 set_target_properties(atelier-apercu PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
-target_compile_definitions(atelier-apercu PRIVATE ESSAI_HOTE)
+target_compile_definitions(atelier-apercu PRIVATE ESSAI_HOTE SAMPLES)
 target_include_directories(atelier-apercu PRIVATE ${DS_RACINE}/essais/hote)
 target_compile_options(atelier-apercu PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
 # Ses sources sont hors de ce dossier : le nom de leurs objets porte leur chemin entier, et le binaire
@@ -200,7 +202,7 @@ if(ATELIER_FUZZ)
     list(REMOVE_ITEM SOURCES_APERCU src/outils/apercu.c)
     add_executable(atelier-fuzz-apercu essais/fuzz/apercu.c ${SOURCES_APERCU})
     set_target_properties(atelier-fuzz-apercu PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
-    target_compile_definitions(atelier-fuzz-apercu PRIVATE ESSAI_HOTE)
+    target_compile_definitions(atelier-fuzz-apercu PRIVATE ESSAI_HOTE SAMPLES)
     target_include_directories(atelier-fuzz-apercu PRIVATE ${DS_RACINE}/essais/hote)
     target_link_libraries(atelier-fuzz-apercu PRIVATE atelier-sanitaire)
     target_link_options(atelier-fuzz-apercu PRIVATE -fsanitize=fuzzer)

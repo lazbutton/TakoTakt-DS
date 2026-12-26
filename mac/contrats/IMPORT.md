@@ -11,6 +11,7 @@ C'est un vidage fidèle de `projet_t` (`source/coeur/projet.h`), sans rien inter
 - **Les tableaux sont coupés à leur longueur utile** : `accords` à `nb_accords`, `scenes` à `nb_scenes`, les `pas` d'une piste à sa `longueur`, ceux de la batterie à la sienne.
 - **Un son** (`patch_t`) est le tableau `patch` de ses `NB_PARAMS` valeurs, dans l'ordre des `P_…` de `source/coeur/synthe.h`.
 - **La batterie** : `pas` est un tableau par fût (`NB_FUTS`), `son` aussi, `echo` et `modele` un nombre par fût.
+- **Les sons du Lab** (version 8) : `samples` nomme celui de chaque piste, `samples2` le second de son nuage, `samples_futs` celui de chaque fût ; `""` : aucun. Un nom est celui d'un fichier `.son`, sans son extension : ni le moteur ni ce vidage ne le lisent, c'est l'app qui le cherche sur la carte. `places` (la place de chaque pas dans un nuage) est coupé comme les `pas`.
 
 S'y ajoutent, en tête :
 
@@ -19,7 +20,8 @@ S'y ajoutent, en tête :
 - `"fichier"` : son nom, sans dossier ;
 - `"prereglages"` : pour chaque piste, le nom du son d'usine de la DS dont le `patch` est exactement celui-là, ou `null` ;
 - `"proches"` : pour chaque piste, le son d'usine le plus proche de son `patch` et ce qui l'en sépare : `{"nom": "Reese", "ecart": 12.87}`. L'écart est la moyenne, sur les 40 réglages, de leur différence en part de leur course (un choix différent, une onde, un filtre, un mode, compte pour toute la course), en % ; 0 : c'est lui, et `prereglages` le nomme aussi ;
-- `"atelier"` : les réglages de l'Atelier qui redonnent les mêmes sons (plus bas).
+- `"atelier"` : les réglages de l'Atelier qui redonnent les mêmes sons (plus bas) ;
+- `"avec_sample"` : pour chaque piste, `null`, ou la même chose que sa place dans `atelier.pistes` si elle joue bien le son du Lab qu'elle nomme (plus bas).
 
 Un champ de plus dans `projet_t` (une version de plus du `.sds`) s'ajoute ici de lui-même. Le lecteur ignore un champ qu'il ne connaît pas.
 
@@ -27,7 +29,7 @@ Un champ de plus dans `projet_t` (une version de plus du `.sds`) s'ajoute ici de
 
 ```json
 {
-  "format": "takotakt-ds", "version": 7, "fichier": "demo.sds",
+  "format": "takotakt-ds", "version": 9, "fichier": "demo.sds",
   "nom": "Démo", "tempo": 124, "swing": 51, "tonique": 11, "mode": 0, "nb_accords": 3,
   "horloge": 0, "envoi_horloge": 0, "echo_temps": 6, "echo_retour": 50, "echo_niveau": 40,
   "volume": 100, "septiemes": 1, "solo": 0,
@@ -45,9 +47,12 @@ Un champ de plus dans `projet_t` (une version de plus du `.sds`) s'ajoute ici de
   },
   "nb_scenes": 1, "depart": 0,
   "scenes": [ { "nom": "Intro", "cycle": 4, "jouent": 255 } ],
+  "samples": ["ma_prise", "", "", ""], "grains": [ [32 octets], … ], "places": [ [0, 0, …], … ],
+  "samples2": ["", "", "", ""], "envers": [0, 0, 0, 0], "samples_futs": ["", "", ""], "etouffe": [0, 0, 0], "echo_grain": [0, 0, 0, 0],
   "prereglages": ["Flûte", null, null, null],
   "proches": [ {"nom": "Flûte", "ecart": 0}, {"nom": "Reese", "ecart": 12.87}, {"nom": "Chœur", "ecart": 4.04}, {"nom": "Caisse", "ecart": 3.01} ],
-  "atelier": { "pistes": [ … ], "retours": [ … ] }
+  "atelier": { "pistes": [ … ], "retours": [ … ] },
+  "avec_sample": [ { "son": { … }, "tranche": { … } }, null, null, null ]
 }
 ```
 
@@ -82,6 +87,12 @@ Un `.atelier` partiel (`PROJET.md`), que l'app pose par-dessus le projet qu'elle
 - **Le retour Écho** : l'effet `echo` dans son premier emplacement, réglé comme l'écho de la DS, et le volume du retour (`echo_niveau`).
 - **Le côté n'y est pas** (`piste.cote`), et l'app ne l'écrit pas non plus (S217) : un morceau repris a ses cinq pistes à l'Atelier. La console les rejoue sur demande, par « DS original » du menu du morceau (`aLaConsole`, dans `app/src/modele/continu.ts`), sans rien écrire.
 - **`osc.fin` vaut −2,09 centièmes** au moins : la console joue de tant sous le diapason (elle calcule ses notes pour 32 768 Hz et sort son son à 32 728,5).
+
+## Le champ `avec_sample`
+
+Sur la DS, un sample prend la place des deux oscillateurs, et quelques réglages changent alors de sens : `P_DEMITONS` et `P_DESACCORD` le transposent, `P_MIX` dit seulement d'où part la note (à fond : de la boucle), le mode ne compte plus, et l'enveloppe de modulation ne mène la hauteur qu'en Mix et en Anneau. Le moteur écrit donc deux traductions : `atelier.pistes` pour les oscillateurs, `avec_sample` pour le sample. L'app prend la seconde quand elle a trouvé le fichier et que la voix sait le lire, la première sinon.
+
+Il n'a pas l'écart de −2,09 centièmes des oscillateurs : la DS relit un sample à sa hauteur exacte. (Le sous-oscillateur, lui, l'a sur la DS et pas ici.)
 
 ## En cas d'erreur
 

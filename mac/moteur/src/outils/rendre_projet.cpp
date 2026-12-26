@@ -80,7 +80,7 @@ private:
 class ConsoleMenee {
 public:
     ConsoleMenee(const lien::ProjetLu& projet, double frequence, std::uint32_t rang, bool separee) : frequence_(frequence), separee_(separee), melange_(frequence) {
-        if (projet.sds.empty() || !console_.charger(projet.sds)) console_.charger(ds::ConsoleDS::projet_neuf());
+        if (projet.sds.empty() || !console_.charger(projet.sds, projet.sons)) console_.charger(ds::ConsoleDS::projet_neuf());
         console_.menee(true);
         for (const auto& r : projet.reglages) r(console_);
         partition_.projet(rang);
@@ -90,7 +90,15 @@ public:
 
     // De l'instant décidé à celui où elle peut l'avoir joué : le tour du séquenceur, un bloc, et ce que le
     // rééchantillonneur demande d'avance.
-    int retard_min() const { return TOUR + 2 + static_cast<int>(std::ceil((melange_.reech.marge() + ds::BLOC_DS) * frequence_ / ds::FREQUENCE_DS)); }
+    int retard_min() const { return TOUR + 2 + static_cast<int>(std::ceil((melange_.reech.marge() + ds::BLOC_DS + ds::Partition::EN_AVANCE) * frequence_ / ds::FREQUENCE_DS)); }
+    // Le premier retard, à partir de celui-là, qui fait partir la lecture au bord d'un bloc de la console, comme quand elle
+    // joue seule : elle prend ses notes au début de leur bloc, et calée ailleurs elle les avancerait toutes, jusqu'à une
+    // milliseconde. « avant » : les trames entre son premier bloc et la lecture.
+    int retard_au_bord(int retard, int avant) const {
+        const double rapport = ds::FREQUENCE_DS / frequence_;
+        while (std::fmod((avant + retard) * rapport, static_cast<double>(ds::BLOC_DS)) >= rapport) retard++;
+        return retard;
+    }
     void repartir(std::uint64_t trame, int retard) {
         retard_ = retard;
         partition_.repartir(frequence_, trame);
@@ -307,7 +315,7 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
         std::vector<double> vide(2 * TOUR);
         atelier.ajouter(vide.data(), TOUR);
         const Alignement& a = atelier.alignement();
-        const int retard = std::max(console->retard_min(), a.pistes + a.retours);
+        const int retard = console->retard_au_bord(std::max(console->retard_min(), a.pistes + a.retours), PRELUDE_TOURS * static_cast<int>(TOUR));
         atelier.console(retard);
         console->repartir(atelier.trames(), retard);
     }

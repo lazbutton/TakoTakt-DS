@@ -149,7 +149,7 @@ ESSAI(tels_quels_les_conversions_retombent_sur_le_coeur) {
         // Le filtre : un type DS, le second éteint.
         VERIFIER(de(a.son, id::filtre1_type) == 7 + c.filtre && de(a.son, id::filtre1_actif) == 1 && de(a.son, id::filtre2_actif) == 0);
     }
-    VERIFIER(sons == 257);
+    VERIFIER(sons == NB_PREREGLAGES + 200);
 }
 
 // ---- Les enveloppes et le LFO sur le grain de la console : elle avance d'un bloc à la fois (0,98 ms).

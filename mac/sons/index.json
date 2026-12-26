@@ -385,6 +385,101 @@
       "forme": [8, 15, 21, 28, 35, 41, 51, 57, 64, 70, 78, 82, 88, 98, 100, 92, 90, 83, 83, 86, 86, 64, 52, 38, 30, 26, 23, 16, 12, 10, 9, 7, 5, 4, 3, 2, 2, 1, 1, 1, 1, 1, 0, 0]
     },
     {
+      "id": "nappes/pad_large",
+      "nom": "Pad large",
+      "famille": "nappes",
+      "caracteres": ["doux", "sombre", "large"],
+      "description": "octaves, open",
+      "auteur": "TakoTakt DS",
+      "note": 60,
+      "ds": "Pad large",
+      "empreinte": "0084166f865d840e",
+      "mesures": {"attaque": 104, "duree": 1376, "brillance": 544, "largeur": 49.1, "intensite": -23, "crete": -12},
+      "forme": [35, 70, 73, 73, 74, 75, 78, 83, 83, 86, 86, 90, 95, 95, 96, 97, 98, 99, 100, 100, 93, 61, 40, 26, 16, 10, 6, 4, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "nappes/pad_large_pousse",
+      "nom": "Pad large",
+      "famille": "nappes",
+      "caracteres": ["doux", "sombre", "large"],
+      "description": "octaves, open",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "ds": "Pad large",
+      "pousse_de": "nappes/pad_large",
+      "empreinte": "e0e2144090e529e9",
+      "mesures": {
+        "attaque": 152,
+        "duree": 1496,
+        "brillance": 619,
+        "largeur": 54.7,
+        "intensite": -22.57,
+        "crete": -10.2
+      },
+      "forme": [30, 62, 70, 74, 73, 70, 70, 74, 74, 77, 79, 87, 95, 97, 93, 89, 86, 90, 100, 100, 93, 60, 36, 19, 12, 10, 9, 8, 5, 4, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0]
+    },
+    {
+      "id": "nappes/pad_octave",
+      "nom": "Pad octave",
+      "famille": "nappes",
+      "caracteres": ["doux", "sombre"],
+      "description": "octaves, slow",
+      "auteur": "TakoTakt DS",
+      "note": 60,
+      "ds": "Pad octave",
+      "empreinte": "0a0522569f2db1d0",
+      "mesures": {"attaque": 112, "duree": 1360, "brillance": 528, "largeur": 0, "intensite": -23, "crete": -12.1},
+      "forme": [34, 64, 72, 77, 77, 82, 82, 87, 91, 92, 95, 95, 98, 99, 100, 100, 100, 99, 98, 97, 87, 59, 36, 23, 14, 9, 6, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "nappes/pad_octave_pousse",
+      "nom": "Pad octave",
+      "famille": "nappes",
+      "caracteres": ["doux", "sombre"],
+      "description": "octaves, slow",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "ds": "Pad octave",
+      "pousse_de": "nappes/pad_octave",
+      "empreinte": "43da0aee5edc4b33",
+      "mesures": {
+        "attaque": 104,
+        "duree": 1920,
+        "brillance": 586,
+        "largeur": 14.5,
+        "intensite": -23.02,
+        "crete": -12.1
+      },
+      "forme": [33, 66, 80, 82, 82, 83, 85, 87, 90, 89, 93, 94, 100, 98, 98, 93, 92, 95, 95, 95, 85, 57, 35, 26, 21, 19, 20, 19, 18, 15, 13, 11, 9, 9, 7, 6, 5, 4, 3, 3, 3, 2, 2, 2]
+    },
+    {
+      "id": "nappes/pad_pulse",
+      "nom": "Pad pulsé",
+      "famille": "nappes",
+      "caracteres": ["doux", "large"],
+      "description": "beating, breathing",
+      "auteur": "TakoTakt DS",
+      "note": 60,
+      "ds": "Pad pulsé",
+      "empreinte": "54972833844fe023",
+      "mesures": {"attaque": 8, "duree": 1056, "brillance": 1000, "largeur": 39.8, "intensite": -23, "crete": -12},
+      "forme": [100, 81, 66, 52, 54, 57, 61, 50, 41, 44, 57, 58, 49, 44, 42, 49, 52, 55, 50, 43, 35, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "nappes/pad_pulse_pousse",
+      "nom": "Pad pulsé",
+      "famille": "nappes",
+      "caracteres": ["doux", "large"],
+      "description": "beating, breathing",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "ds": "Pad pulsé",
+      "pousse_de": "nappes/pad_pulse",
+      "empreinte": "7eeb32d112f459b8",
+      "mesures": {"attaque": 8, "duree": 1376, "brillance": 1041, "largeur": 40.1, "intensite": -22.79, "crete": -11.1},
+      "forme": [100, 77, 66, 50, 47, 58, 62, 51, 43, 42, 52, 52, 48, 44, 45, 49, 50, 53, 51, 47, 37, 10, 7, 6, 5, 5, 4, 4, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0]
+    },
+    {
       "id": "nappes/pad_pwm",
       "nom": "Pad PWM",
       "famille": "nappes",
@@ -679,6 +774,33 @@
       "empreinte": "96c84e3348f8b768",
       "mesures": {"attaque": 8, "duree": 1016, "brillance": 139, "largeur": 0.5, "intensite": -23.12, "crete": -14.2},
       "forme": [92, 81, 79, 82, 89, 100, 94, 83, 100, 99, 92, 95, 100, 98, 85, 97, 100, 86, 88, 100, 21, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/basse_tenue",
+      "nom": "Basse tenue",
+      "famille": "basses",
+      "caracteres": ["sombre"],
+      "description": "held, dark",
+      "auteur": "TakoTakt DS",
+      "note": 36,
+      "ds": "Basse tenue",
+      "empreinte": "139ec232c801e48f",
+      "mesures": {"attaque": 8, "duree": 1008, "brillance": 67, "largeur": 0, "intensite": -23, "crete": -15.1},
+      "forme": [97, 96, 100, 98, 96, 99, 100, 98, 97, 100, 99, 98, 98, 100, 97, 97, 100, 98, 98, 99, 47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/basse_tenue_pousse",
+      "nom": "Basse tenue",
+      "famille": "basses",
+      "caracteres": ["sombre"],
+      "description": "held, dark",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "ds": "Basse tenue",
+      "pousse_de": "basses/basse_tenue",
+      "empreinte": "577c0fd939fe0dc6",
+      "mesures": {"attaque": 8, "duree": 1016, "brillance": 71, "largeur": 0.5, "intensite": -23.23, "crete": -11.7},
+      "forme": [94, 88, 96, 89, 87, 92, 93, 89, 87, 92, 92, 90, 88, 95, 92, 92, 100, 98, 94, 100, 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "basses/bitume",
@@ -994,6 +1116,33 @@
       "empreinte": "7d11b072273066ce",
       "mesures": {"attaque": 0, "duree": 1016, "brillance": 107, "largeur": 0, "intensite": -23, "crete": -21.2},
       "forme": [100, 93, 92, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/sub_glisse",
+      "nom": "Sub glissé",
+      "famille": "basses",
+      "caracteres": ["doux", "sombre"],
+      "description": "deep, sliding",
+      "auteur": "TakoTakt DS",
+      "note": 36,
+      "ds": "Sub glissé",
+      "empreinte": "4147f6e89333c0d6",
+      "mesures": {"attaque": 0, "duree": 1024, "brillance": 89, "largeur": 0, "intensite": -23, "crete": -18.9},
+      "forme": [93, 92, 99, 100, 92, 92, 100, 96, 92, 99, 100, 92, 92, 100, 97, 92, 99, 100, 91, 92, 56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "basses/sub_glisse_pousse",
+      "nom": "Sub glissé",
+      "famille": "basses",
+      "caracteres": ["doux", "sombre"],
+      "description": "deep, sliding",
+      "auteur": "TakoTakt",
+      "note": 36,
+      "ds": "Sub glissé",
+      "pousse_de": "basses/sub_glisse",
+      "empreinte": "18980c559954c6bd",
+      "mesures": {"attaque": 0, "duree": 1024, "brillance": 95, "largeur": 0.5, "intensite": -23.14, "crete": -17.3},
+      "forme": [100, 89, 95, 96, 89, 89, 96, 93, 89, 95, 96, 89, 89, 96, 93, 89, 95, 96, 89, 89, 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "basses/sub_pousse",
@@ -1502,6 +1651,60 @@
       "empreinte": "0eeab7d841ffbd5f",
       "mesures": {"attaque": 0, "duree": 176, "brillance": 502, "largeur": 26.6, "intensite": -23, "crete": -5.7},
       "forme": [100, 48, 19, 6, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/stab_doux",
+      "nom": "Stab doux",
+      "famille": "claviers",
+      "caracteres": ["doux"],
+      "description": "short, swelling",
+      "auteur": "TakoTakt DS",
+      "note": 60,
+      "ds": "Stab doux",
+      "empreinte": "a649b9946458cdcd",
+      "mesures": {"attaque": 32, "duree": 1056, "brillance": 745, "largeur": 0, "intensite": -23, "crete": -14.1},
+      "forme": [100, 100, 65, 65, 63, 63, 62, 62, 61, 61, 59, 59, 58, 56, 56, 55, 55, 54, 54, 53, 41, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/stab_doux_pousse",
+      "nom": "Stab doux",
+      "famille": "claviers",
+      "caracteres": ["doux"],
+      "description": "short, swelling",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "ds": "Stab doux",
+      "pousse_de": "claviers/stab_doux",
+      "empreinte": "c5e39f6abb65a338",
+      "mesures": {"attaque": 40, "duree": 1160, "brillance": 767, "largeur": 6.3, "intensite": -22.87, "crete": -13.6},
+      "forme": [99, 100, 65, 66, 68, 68, 65, 64, 65, 65, 64, 63, 62, 61, 62, 60, 60, 61, 60, 62, 48, 5, 4, 4, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/stab_large",
+      "nom": "Stab large",
+      "famille": "claviers",
+      "caracteres": ["doux", "large"],
+      "description": "short, spread",
+      "auteur": "TakoTakt DS",
+      "note": 60,
+      "ds": "Stab large",
+      "empreinte": "01e7217018e28072",
+      "mesures": {"attaque": 32, "duree": 1064, "brillance": 862, "largeur": 48.4, "intensite": -23, "crete": -14.1},
+      "forme": [100, 100, 65, 64, 63, 63, 64, 63, 63, 63, 63, 63, 64, 63, 63, 63, 63, 64, 64, 64, 53, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "claviers/stab_large_pousse",
+      "nom": "Stab large",
+      "famille": "claviers",
+      "caracteres": ["doux", "large"],
+      "description": "short, spread",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "ds": "Stab large",
+      "pousse_de": "claviers/stab_large",
+      "empreinte": "778f394865888357",
+      "mesures": {"attaque": 32, "duree": 1184, "brillance": 915, "largeur": 54.6, "intensite": -22.83, "crete": -13.2},
+      "forme": [100, 100, 62, 70, 71, 71, 68, 63, 66, 67, 68, 68, 65, 66, 69, 67, 67, 67, 63, 62, 53, 7, 6, 4, 3, 3, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "claviers/stab_quinte",
@@ -2110,6 +2313,40 @@
         "crete": -15.3
       },
       "forme": [59, 100, 99, 89, 77, 73, 68, 65, 59, 59, 52, 57, 59, 54, 59, 69, 75, 79, 84, 91, 86, 23, 9, 8, 9, 11, 10, 10, 5, 3, 3, 3, 3, 4, 4, 3, 1, 1, 1, 1, 1, 1, 1, 1]
+    },
+    {
+      "id": "solos/voix",
+      "nom": "Voix",
+      "famille": "solos",
+      "caracteres": ["doux", "souffle"],
+      "description": "airy, sung",
+      "auteur": "TakoTakt DS",
+      "note": 60,
+      "ds": "Voix",
+      "empreinte": "74e4a1275c5c25da",
+      "mesures": {"attaque": 72, "duree": 1064, "brillance": 1758, "largeur": 0, "intensite": -23, "crete": -12.7},
+      "forme": [51, 91, 95, 99, 100, 94, 98, 98, 100, 96, 98, 98, 94, 98, 96, 99, 96, 97, 96, 96, 75, 7, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    },
+    {
+      "id": "solos/voix_pousse",
+      "nom": "Voix",
+      "famille": "solos",
+      "caracteres": ["doux", "souffle"],
+      "description": "airy, sung",
+      "auteur": "TakoTakt",
+      "note": 60,
+      "ds": "Voix",
+      "pousse_de": "solos/voix",
+      "empreinte": "b39baf6905364483",
+      "mesures": {
+        "attaque": 80,
+        "duree": 1752,
+        "brillance": 1772,
+        "largeur": 19.8,
+        "intensite": -23.03,
+        "crete": -11.5
+      },
+      "forme": [49, 87, 91, 100, 99, 89, 93, 92, 92, 90, 91, 91, 93, 95, 95, 98, 95, 95, 93, 96, 78, 16, 12, 12, 12, 11, 12, 12, 5, 4, 4, 4, 3, 3, 4, 3, 1, 1, 1, 1, 1, 1, 1, 0]
     },
     {
       "id": "cloches/angelus",

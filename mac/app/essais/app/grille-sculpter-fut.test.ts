@@ -294,13 +294,14 @@ describe('dans la galerie, devant un faux moteur', () => {
 
   // --- Les fûts et leurs modèles --------------------------------------------------------------------------------
 
-  it('les huit fûts et leurs huit modèles se choisissent ; à l’arrêt, on entend le modèle pris', async () => {
+  it('les huit fûts et leurs modèles se choisissent ; à l’arrêt, on entend le modèle pris', async () => {
     await ouvrir();
     for (let f = 0; f < FUTS.length; f++) {
       await surLeFut(f);
       expect(await lire(`${q('.sculpter .frappe .tete .gauche span')}.textContent`)).toBe(T.titres[f]);
       const noms = NOMS_MODELES[FUTS[f]?.[0] ?? ''] ?? [];
-      expect(noms).toHaveLength(8);
+      // Huit, et ceux que la DS a gagnés : « Tek » partout, « Zap » au Kick et au Tom.
+      expect(noms).toHaveLength(f === 0 || f === 5 ? 10 : 9);
       for (let m = 0; m < noms.length; m++) {
         await cliquer(`${tete(f)} [role=radio]:nth-child(${m + 1})`);
         expect((await reglagesDuFut(f))['fut.modele'] ?? 0, `${f} ${m}`).toBe(m);

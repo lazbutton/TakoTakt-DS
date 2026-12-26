@@ -17,13 +17,20 @@ constexpr std::int32_t CRETE = 26000;
 
 enum { KICK, CAISSE, CHARLEY };
 
-constexpr double FACTEUR[FAMILLES][MODELES_DS] = {{1.0, 1.6, 0.6, 1.0}, {1.0, 0.8, 0.35, 1.2}, {1.0, 0.8, 1.2, 3.0}};
+constexpr double FACTEUR[FAMILLES][MODELES_DS] = {{1.0, 1.6, 0.6, 1.0, 1.0, 1.0}, {1.0, 0.8, 0.35, 1.2, 1.0, 1.0}, {1.0, 0.8, 1.2, 3.0, 1.0, 1.0}};
 constexpr double METAL[6] = {205.3, 304.4, 369.6, 522.7, 540.0, 800.0};
 
 // La table de sinus de la DS (T_SINUS), remplie avant tout fil du son.
 const std::array<std::int16_t, 1024> SINUS = [] {
     std::array<std::int16_t, 1024> t{};
     for (int i = 0; i < 1024; i++) t[static_cast<std::size_t>(i)] = static_cast<std::int16_t>(32767.0 * std::sin(2.0 * PI * i / 1024.0));
+    return t;
+}();
+
+// Sa tangente hyperbolique (T_TANH), Q12 → Q15 : la saturation des kicks Tek et Zap.
+const std::array<std::int16_t, 258> TANH = [] {
+    std::array<std::int16_t, 258> t{};
+    for (std::size_t i = 0; i < t.size(); i++) t[i] = static_cast<std::int16_t>(32767.0 * std::tanh(static_cast<double>(i) / 64.0));
     return t;
 }();
 
@@ -46,6 +53,12 @@ inline std::int32_t sinus(std::uint32_t ph) noexcept {
     const std::uint32_t i = ph >> 22;
     const std::int32_t a = SINUS[i], b = SINUS[(i + 1) & 1023];
     return a + (((b - a) * static_cast<std::int32_t>((ph >> 6) & 0xFFFF)) >> 16);
+}
+inline std::int32_t tanh_q(std::int32_t x) noexcept {
+    const std::int32_t v = std::min(x < 0 ? -x : x, 16383);
+    const auto i = static_cast<std::size_t>(v >> 6);
+    const std::int32_t y = TANH[i] + (((TANH[i + 1] - TANH[i]) * (v & 63)) >> 6);
+    return x < 0 ? -y : y;
 }
 inline std::int32_t metal(std::uint32_t* phs, const std::uint32_t* incs) noexcept {
     std::int32_t m = 0;
@@ -86,6 +99,7 @@ double hertz_ds(int famille, int modele, int accord) noexcept [[clang::nonblocki
             case 1: return 1200.0 * std::pow(2.0, o);
             case 2: return 800.0 * std::pow(2.0, o);
             case 3: return 100.0 * std::pow(2.8, x);
+            case 4: return 2800.0 * std::pow(4.0, x);
             default: return 120.0 * std::pow(2.83, x);
         }
     }
@@ -93,6 +107,7 @@ double hertz_ds(int famille, int modele, int accord) noexcept [[clang::nonblocki
         case 1: return 6000.0 * std::pow(2.0, o);
         case 2: return 5000.0 * std::pow(2.0, o * 0.67);
         case 3: return 3000.0 * std::pow(2.0, o);
+        case 4: return 2000.0 * std::pow(5.5, x);
         default: return 7000.0 * std::pow(2.0, (accord - 64) / 127.0);
     }
 }
@@ -108,12 +123,19 @@ void CalculDs::commencer(const SonDs& son, std::int16_t* ou) noexcept [[clang::n
     const double s = secondes_ds(son.famille, son.modele, son.declin), f = hertz_ds(son.famille, son.modele, a), tt = t / 127.0;
     n_ = std::clamp(static_cast<int>(s * FREQ_CALCUL_DS), 64, SON_DS_MAX);
     e.r = decroissance(s);
+    // Un passe-bande à deux pôles, de gain 1 à son centre.
+    auto regler_la_bande = [&e](double fc, double q) {
+        const double w = 2.0 * PI * fc / FREQ_CALCUL_DS, al = std::sin(w) / (2.0 * q), a0 = 1.0 + al;
+        e.b0 = static_cast<std::int32_t>(al / a0 * (1 << 28));
+        e.a1 = static_cast<std::int32_t>(-2.0 * std::cos(w) / a0 * (1 << 28));
+        e.a2 = static_cast<std::int32_t>((1.0 - al) / a0 * (1 << 28));
+    };
     switch (son.famille * MODELES_DS + son.modele) {
         case KICK * MODELES_DS + 0:
         case KICK * MODELES_DS + 1:
         case KICK * MODELES_DS + 2:
         case KICK * MODELES_DS + 3: {
-            constexpr double RAPPORT[MODELES_DS] = {9.0, 2.0, 4.0, 4.0}, TAU[MODELES_DS] = {0.02, 0.05, 0.01, 0.02};
+            constexpr double RAPPORT[4] = {9.0, 2.0, 4.0, 4.0}, TAU[4] = {0.02, 0.05, 0.01, 0.02};
             const double rapport = RAPPORT[son.modele];
             e.inc1 = increment(f);
             e.sup1 = static_cast<std::int32_t>(e.inc1 * (son.modele <= 1 ? rapport * tt : rapport));
@@ -125,6 +147,47 @@ void CalculDs::commencer(const SonDs& son, std::int16_t* ou) noexcept [[clang::n
             e.hasard = 0x6A09E667u;
             break;
         }
+        case KICK * MODELES_DS + 4:
+        case KICK * MODELES_DS + 5: {
+            const bool zap = son.modele == 5;
+            const double forme = tt < 0.5 ? 2.0 * tt : 1.0;
+            e.inc1 = increment(f);
+            e.clac = static_cast<std::int32_t>(increment(zap ? 900.0 * forme : 1500.0));
+            e.chute = static_cast<std::int32_t>(e.inc1 * (zap ? 7.0 - 3.0 * forme : 5.6));
+            e.r1 = constante(zap ? 0.0025 : 0.001);
+            e.rt = constante(zap ? 0.022 : 0.0083);
+            const double grain = zap ? 0.34 + (tt > 0.5 ? 0.4 * (tt - 0.5) : 0.0) : (tt > 0.25 ? 0.55 * std::pow((tt - 0.25) / 0.75, 1.5) : 0.0);
+            const double g0 = zap ? 0.63 + 1.8 * tt : (tt < 0.35 ? 0.6 + 4.0 * tt : 2.0);
+            const double decale = zap ? 0.25 - 0.11 * forme : 0.2 * grain;
+            e.pousse = static_cast<std::int32_t>(4096.0 * g0);
+            e.plus = zap ? static_cast<std::int32_t>(4096.0 * 3.4 * forme) : 0;
+            e.rplus = constante(0.032);
+            e.part = static_cast<std::int32_t>(32768.0 * grain);
+            e.rpart = constante(zap ? 0.037 + 0.26 * forme : 0.25);
+            e.net = static_cast<std::int32_t>(zap ? 11.0 + 14.0 * forme : (tt < 0.55 ? 30.0 : 30.0 - 55.0 * (tt - 0.55)));
+            e.biais = static_cast<std::int32_t>(32768.0 * decale);
+            e.tenu = zap ? n_ / 3 : n_ / 4;
+            e.r = static_cast<std::int32_t>(std::pow(0.004, 1.0 / (n_ - e.tenu)) * UN);
+            e.creux = static_cast<std::int32_t>((zap ? 0.69 + 0.29 * forme : 0.75) * UN);
+            e.ra = constante(zap ? 0.073 - 0.0676 * forme : 0.026);
+            break;
+        }
+        case CAISSE * MODELES_DS + 4:
+            regler_la_bande(f, 1.2);
+            e.tenu = n_ - n_ / 8;
+            e.r = static_cast<std::int32_t>(std::pow(0.316, 1.0 / e.tenu) * UN);
+            e.rc = constante(0.025);
+            e.g1 = static_cast<std::int32_t>(32768.0 * 0.6 * t / 127.0);
+            e.inc1 = increment(280.0);
+            e.hasard = 0xBB67AE85u;
+            break;
+        case CHARLEY * MODELES_DS + 4:
+            regler_la_bande(f, 0.3 * std::pow(20.0, t / 127.0));
+            e.ah = coef_haut(0.35 * f);
+            e.tenu = n_ / 12;
+            e.r = static_cast<std::int32_t>(std::pow(0.01, 1.0 / (n_ - e.tenu)) * UN);
+            e.hasard = 0x1F83D9ABu;
+            break;
         case CAISSE * MODELES_DS + 1:
             e.ah = coef_haut(f * 0.5);
             e.bl = coef_bas(f * 2.0);
@@ -203,6 +266,16 @@ void CalculDs::rendre(int de, int a) noexcept [[clang::nonblocking]] {
         e.prec = x;
         e.lp += mul15(e.hp - e.lp, e.bl);
     };
+    // Le bruit par la bande à deux pôles des sons Tek.
+    auto deux_poles = [&e](std::int32_t x) {
+        const std::int64_t somme = static_cast<std::int64_t>(e.b0) * (x - e.x2) - static_cast<std::int64_t>(e.a1) * e.y1 - static_cast<std::int64_t>(e.a2) * e.y2;
+        const auto y = static_cast<std::int32_t>(somme >> 28);
+        e.x2 = e.x1;
+        e.x1 = x;
+        e.y2 = e.y1;
+        e.y1 = y;
+        return y;
+    };
     switch (son_.famille * MODELES_DS + son_.modele) {
         case KICK * MODELES_DS + 0:
         case KICK * MODELES_DS + 1:
@@ -222,6 +295,44 @@ void CalculDs::rendre(int de, int a) noexcept [[clang::nonblocking]] {
                 e.ph1 += e.inc1 + static_cast<std::uint32_t>(mul30(e.sup1, e.envp));
                 e.envp = mul30(e.envp, e.rp);
                 e.env = mul30(e.env, e.r);
+            }
+            break;
+        case KICK * MODELES_DS + 4:
+        case KICK * MODELES_DS + 5:
+            for (int i = de; i < a; i++) {
+                const std::int32_t x = sinus(e.ph1), g = e.pousse + e.plus;
+                const std::int32_t doux = tanh_q(((x + e.biais) * g) >> 15) - tanh_q((e.biais * g) >> 15);
+                const std::int32_t dur = std::clamp(x * e.net, -32767, 32767);
+                const std::int32_t v = mul30(doux + mul15(dur - doux, e.part), e.env);
+                ecrire(i, v - mul30(v, e.creux), -32767);
+                e.ph1 += e.inc1 + static_cast<std::uint32_t>(mul30(e.clac, e.e1)) + static_cast<std::uint32_t>(mul30(e.chute, e.e2));
+                e.e1 = mul30(e.e1, e.r1);
+                e.e2 = mul30(e.e2, e.rt);
+                e.creux = mul30(e.creux, e.ra);
+                e.plus = mul30(e.plus, e.rplus);
+                e.part = mul30(e.part, e.rpart);
+                if (i >= e.tenu) e.env = mul30(e.env, e.r);
+            }
+            break;
+        case CAISSE * MODELES_DS + 4:
+            for (int i = de; i < a; i++) {
+                std::int32_t v = mul30(deux_poles(static_cast<std::int32_t>(tirer(e.hasard)) >> 16), e.env) + mul15(mul30(sinus(e.ph1), e.envc), e.g1);
+                if (i >= e.tenu) v = v * (n_ - i) / (n_ - e.tenu);
+                ecrire(i, v >> 1, -32767);
+                e.ph1 += e.inc1;
+                e.envc = mul30(e.envc, e.rc);
+                e.env = mul30(e.env, e.r);
+            }
+            break;
+        case CHARLEY * MODELES_DS + 4:
+            for (int i = de; i < a; i++) {
+                const std::int32_t x = deux_poles(static_cast<std::int32_t>(tirer(e.hasard)) >> 16);
+                e.h1 = mul15(e.h1 + x - e.p1, e.ah);
+                e.p1 = x;
+                e.h2 = mul15(e.h2 + e.h1 - e.p2, e.ah);
+                e.p2 = e.h1;
+                ecrire(i, mul30(e.h2, e.env) >> 1, -32767);
+                if (i >= e.tenu) e.env = mul30(e.env, e.r);
             }
             break;
         case CAISSE * MODELES_DS + 1: {

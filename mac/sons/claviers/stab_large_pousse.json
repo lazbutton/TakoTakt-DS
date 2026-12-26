@@ -1,0 +1,117 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Stab large",
+  "famille": "claviers",
+  "caracteres": ["doux", "large"],
+  "description": "short, spread",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "ds": "Stab large",
+  "pousse_de": "claviers/stab_large",
+  "son": {
+    "reglages": {
+      "ampli.velocite": 68.21289,
+      "ampli.volume": 16.647,
+      "env_ampli.attaque": 58.11703,
+      "env_ampli.courbe": -20,
+      "env_ampli.declin": 29.21002,
+      "env_ampli.maintien": 56.69291,
+      "env_ampli.palier": 0.5474026,
+      "env_ampli.relache": 166.5089,
+      "env_filtre.attaque": 0.02346579,
+      "env_filtre.courbe": 100,
+      "env_filtre.declin": 0.846624,
+      "env_filtre.maintien": 5.511811,
+      "env_filtre.palier": 1.443146,
+      "env_filtre.relache": 4.741388,
+      "filtre1.coupure": 2073.731,
+      "filtre1.env": 32.625,
+      "filtre1.reso": 2.361936,
+      "filtre1.saturation": 2.916667,
+      "filtre1.suivi": 68.75,
+      "filtre1.type": 7,
+      "filtre1.velocite": 69.29134,
+      "lfo1.forme": 0,
+      "lfo1.phase": 90.0088,
+      "lfo1.vitesse": 0.05,
+      "lfo2.vitesse": 5.5,
+      "lfo3.vitesse": 0.13,
+      "melange.bruit_sorte": 3,
+      "melange.glisse_loi": 1,
+      "melange.osc1": 75,
+      "melange.osc2": 25,
+      "melange.osc3": 30,
+      "melange.sub_onde": 1,
+      "melange.unisson": 1,
+      "osc1.ecart": 11.71875,
+      "osc1.fin": -2.088268,
+      "osc1.phase": 1,
+      "osc1.stereo": 100,
+      "osc1.unisson": 2,
+      "osc2.ecart": 11.71875,
+      "osc2.fin": 0.6461066,
+      "osc2.stereo": 100,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": 12,
+      "osc3.ecart": 7,
+      "osc3.fin": -2.088268,
+      "osc3.onde": 5,
+      "osc3.position": 25,
+      "osc3.stereo": 100,
+      "osc3.table": 1,
+      "osc3.unisson": 3
+    },
+    "fils": [
+      {"source": "lfo3", "cible": "osc3.position", "reglages": {"fil.quantite": 12, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 16.647, "fil.quantite": -12.647}
+      },
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -0.77}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 16.647, "fil.quantite": -10.572}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 16.647, "fil.quantite": -1.389}
+      },
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 50}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 8.385}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {"largeur.graves": 1, "largeur.largeur": 114.7, "largeur.sortie": 0.94, "largeur.sous": 70}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 200, "reverbe.duree": 1400, "reverbe.lieu": 3, "reverbe.melange": 16}
+    }
+  ],
+  "tranche": {"tranche.envoi_echo": 100}
+}

@@ -27,7 +27,7 @@ namespace {
 
 // Un projet de la DS fait moins de 3 Ko : au-delà d'un mégaoctet, ce n'en est pas un. Un projet de l'Atelier,
 // dit par ses messages, moins d'un mégaoctet aussi, verrous compris ; on laisse de la marge.
-constexpr std::size_t FICHIER_MAX_OCTETS = 1 << 20, MESSAGES_MAX_OCTETS = 1 << 26;
+constexpr std::size_t FICHIER_MAX_OCTETS = 1 << 20, MESSAGES_MAX_OCTETS = 1 << 26, SON_MAX_OCTETS = 1 << 26;
 
 bool lire_fichier(const std::string& chemin, std::vector<std::uint8_t>& o, std::size_t au_plus = FICHIER_MAX_OCTETS) {
     std::FILE* f = chemin == "-" ? stdin : std::fopen(chemin.c_str(), "rb");
@@ -44,6 +44,18 @@ bool lire_fichier(const std::string& chemin, std::vector<std::uint8_t>& o, std::
     if (f != stdin) std::fclose(f);
     if (rate) std::fprintf(stderr, "atelier-moteur : %s : %s\n", chemin.c_str(), std::strerror(erreur));
     return !rate;
+}
+
+// Les sons du Lab que nomme un .sds, pris dans ce dossier (takotakt/sons/ d'une carte). Celui qui n'y est pas se dit, et
+// manquera au morceau comme sur la DS.
+lien::SonsDits sons_du_dossier(const std::vector<std::uint8_t>& sds, const std::string& dossier) {
+    lien::SonsDits sons;
+    if (dossier.empty()) return sons;
+    for (const std::string& nom : lien::sons_nommes(sds)) {
+        std::vector<std::uint8_t> o;
+        if (lire_fichier(dossier + "/" + nom + ".son", o, SON_MAX_OCTETS)) sons[ds::SonsDuLab::cle(nom)] = std::move(o);
+    }
+    return sons;
 }
 
 std::string sans_dossier(const std::string& chemin) {
@@ -96,6 +108,7 @@ void arreter(int) { arrete = 1; }
 int rendre_fichier(int argc, char** argv) {
     Rendu quoi;
     std::vector<std::string> noms;
+    std::string dossier_des_sons;
     bool suivre = false, compris = true, messages = false, ds_seule = false;
     for (int i = 2; i < argc && compris; i++) {
         std::string_view a = argv[i];
@@ -105,6 +118,7 @@ int rendre_fichier(int argc, char** argv) {
         else if (a == "--avance") suivre = true;
         else if (a == "--messages") messages = true;
         else if (a == "--ds") ds_seule = true;
+        else if (a == "--sons" && i + 1 < argc) dossier_des_sons = argv[++i];
         else if (a == "--frequence" && i + 1 < argc && nombre(argv[i + 1], FREQUENCE_MIN, FREQUENCE_MAX, v)) {
             quoi.frequence = static_cast<std::uint32_t>(v);
             i++;
@@ -146,8 +160,11 @@ int rendre_fichier(int argc, char** argv) {
     Rendus faits;
     std::string pourquoi;
     // Un .sds se rend comme l'app l'ouvre : le séquenceur Atelier le joue, la console rend ses cinq pistes.
-    if (!messages && !ds_seule) o = lien::ProjetDit::depuis_ds(o).en_trames();
-    if (!(ds_seule ? rendre : rendre_projet)(o, noms[1], quoi, faits, pourquoi, avance)) {
+    const lien::SonsDits sons = messages ? lien::SonsDits{} : sons_du_dossier(o, dossier_des_sons);
+    ds::SonsDuLab lus;
+    for (const auto& [nom, octets] : sons) lus.poser(nom, ds::SonDuLab::lire(octets));
+    if (!messages && !ds_seule) o = lien::ProjetDit::depuis_ds(o, sons).en_trames();
+    if (!(ds_seule ? rendre(o, noms[1], quoi, faits, pourquoi, avance, lus) : rendre_projet(o, noms[1], quoi, faits, pourquoi, avance))) {
         std::fprintf(stderr, "atelier-moteur : %s\n", pourquoi.c_str());
         return 1;
     }

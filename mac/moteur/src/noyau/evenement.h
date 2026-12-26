@@ -36,6 +36,14 @@ struct Evenement {
     // Le temps écoulé, en échantillons, depuis la dernière impulsion (24 par noire) jusqu'à cet instant exact :
     // 0 s'il tombe sur une impulsion. La DS compte de là, en trames entières, un pas que le swing retarde.
     double impulsion = 0;
+    // NoteJouee : la place de son pas dans le motif, à partir de 1 ; 0 : jouée à la main. La console DS y lit d'où partent
+    // ses grains (projet_t.places).
+    uint8_t pas = 0;
+    // Frappe : la énième d'un pas qui en a plusieurs (0 : la première), leur nombre, et le temps écoulé depuis le début du pas,
+    // en échantillons. « impulsion » est alors celle du pas. La DS les compte en trames entières, depuis lui.
+    uint8_t coup = 0, coups = 1;
+    double depuis_le_pas = 0;
+    double depuis_l_impulsion = 0;      // depuis l'impulsion la plus proche, en trames ; négatif : elle vient après
 };
 
 // Les événements d'un bloc, triés par instant ; à instant égal, dans l'ordre où le séquenceur les a

@@ -122,10 +122,10 @@ SonSeul rendre_seul(int fut, const Valeurs& reglages, double secondes, double ve
         v[k] = &place[static_cast<std::size_t>(k * LOT_MAX)];
     }
     std::unique_ptr<TamponDs> ds;
-    if (v[K_fut_modele][0] < MODELES_DS && v[K_fut_couches][0] < 0.5 && v[K_fut_echantillon_actif][0] < 0.5) {
+    if (est_de_la_ds(v[K_fut_modele][0]) && v[K_fut_couches][0] < 0.5 && v[K_fut_echantillon_actif][0] < 0.5) {
         ds = std::make_unique<TamponDs>();
         CalculDs c;
-        c.commencer({famille_de(fut), static_cast<int>(v[K_fut_modele][0]), static_cast<int>(v[K_fut_ds_accord][0]), static_cast<int>(v[K_fut_ds_declin][0]),
+        c.commencer({famille_de(fut), son_ds_de(famille_de(fut), static_cast<int>(v[K_fut_modele][0])), static_cast<int>(v[K_fut_ds_accord][0]), static_cast<int>(v[K_fut_ds_declin][0]),
                      static_cast<int>(v[K_fut_ds_timbre][0])}, ds->debut());
         c.avancer(2 * SON_DS_MAX);
         ds->finir(c.longueur());
@@ -163,7 +163,7 @@ Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {
     auto tau_ms = [&](double secondes) { return ms(secondes) * SOIXANTE_TAU; };
     constexpr double BRUIT = 1 / PLEIN_BRUIT, CLAQUE = 1 / PLEIN_SOUFFLE;      // le gain d'un bruit de ±1 de la DS
     Liste l;
-    l.poser(id::fut_modele, modele);
+    l.poser(id::fut_modele, modele_de(modele));
     l.poser(id::fut_couches, 1);
     auto corps = [&](double hz, double chute, double vitesse, double declin, double niveau) {
         l.poser(id::fut_corps_accord, hz);
@@ -183,6 +183,7 @@ Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {
         l.poser(id::fut_claque_niveau, niveau_de(niveau * p.gain * CLAQUE));
     };
     bool avec_corps = true;
+    enum { CAISSE_ = MODELES_DS, CHARLEY_ = 2 * MODELES_DS };
     switch (famille * MODELES_DS + modele) {
         case 0: corps(f, demi_tons(1 + 9 * t), ms(0.02), ms(s), 1); break;
         case 1: corps(f, demi_tons(1 + 2 * t), ms(0.05), ms(s), 1); break;
@@ -195,14 +196,31 @@ Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {
             l.poser(id::fut_couleur_genre, DURE);
             l.poser(id::fut_couleur_saturation, saturation_de(1 + 7 * t));
             break;
-        case 4: {
+        // Le Tek : son clac, sa chute, puis une note saturée, tenue avant de tomber.
+        case 4:
+            corps(f, demi_tons(6.6), ms(0.0083), ms(1.15 * s), 1);
+            l.poser(id::fut_corps_courbe, 45);
+            claque(900, 0.002, 0.25);
+            l.poser(id::fut_couleur_genre, TAPE);
+            l.poser(id::fut_couleur_saturation, saturation_de(t < 0.35 ? 1 + 3 * t : 2));
+            break;
+        // Le Zap : la longue chute, d'ample et pure à courte et saturée.
+        case 5: {
+            const double forme = std::min(1.0, 2 * t);
+            corps(f, demi_tons(8 - 3 * forme), ms(0.022), ms(1.15 * s), 1);
+            l.poser(id::fut_corps_courbe, 45);
+            l.poser(id::fut_couleur_genre, TAPE);
+            l.poser(id::fut_couleur_saturation, saturation_de(1.2 + 1.5 * t));
+            break;
+        }
+        case CAISSE_: {
             corps(f, demi_tons(1.6), ms(0.01), ms(std::max(s * 0.5, 0.04)), 1 - 0.7 * t);
             const double g = l.bande(1000, 8000);
             l.poser(id::fut_bruit_declin, ms(s));
             l.poser(id::fut_bruit_niveau, niveau_de(BRUIT * g * (0.25 + 0.75 * t)));
             break;
         }
-        case 5:
+        case CAISSE_ + 1:
             avec_corps = false;
             l.bande(f / PLUS_BAS * 0.5, f / PLUS_BAS * 2);
             l.poser(id::fut_bruit_eclats, 3);
@@ -210,14 +228,22 @@ Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {
             l.poser(id::fut_bruit_traine, 100 * (0.3 + 0.7 * t));
             l.poser(id::fut_bruit_declin, ms(s > 0.05 ? s - 0.02 : 0.03));
             break;
-        case 6:
+        case CAISSE_ + 2:
             corps(f, 0, ms(0.02), ms(s), 1);
             l.poser(id::fut_corps_rapport, 2.3);
             l.poser(id::fut_corps_second, 50 * t);
             l.poser(id::fut_corps_second_declin, 50);
             claque(3000, 0.001, 1);
             break;
-        case 7: {
+        // La caisse Tek : du bruit dans une bande, qui faiblit peu puis se coupe, et un corps bref.
+        case CAISSE_ + 4: {
+            corps(280 * PLUS_BAS, 0, ms(0.02), tau_ms(0.025), 0.6 * t);
+            const double g = l.bande(f / PLUS_BAS * 0.667, f / PLUS_BAS * 1.5);
+            l.poser(id::fut_bruit_declin, ms(2.2 * s));
+            l.poser(id::fut_bruit_niveau, niveau_de(BRUIT * g));
+            break;
+        }
+        case CAISSE_ + 3: {
             corps(f, demi_tons(1.3), ms(0.015), ms(std::max(s * 0.7, 0.05)), 0.5 * (1 - 0.6 * t));
             l.poser(id::fut_corps_rapport, 1.6);
             l.poser(id::fut_corps_second, 50);
@@ -226,7 +252,7 @@ Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {
             l.poser(id::fut_bruit_niveau, niveau_de(BRUIT * g * (0.2 + 0.7 * t)));
             break;
         }
-        case 8:
+        case CHARLEY_:
             avec_corps = false;
             l.poser(id::fut_bruit_sorte, METAL);
             l.poser(id::fut_bruit_accord, demi_tons(std::exp2((son.accord - 64) / 64.0) * PLUS_BAS));
@@ -236,7 +262,7 @@ Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {
             l.poser(id::fut_bruit_reso, 12.5);
             l.poser(id::fut_bruit_declin, ms(s));
             break;
-        case 9:
+        case CHARLEY_ + 1:
             avec_corps = false;
             l.poser(id::fut_bruit_filtre, HAUT);
             l.poser(id::fut_bruit_coupure, pole_haut(f / PLUS_BAS).hz);
@@ -245,7 +271,15 @@ Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {
             // Le passe-bas de 8 à 15 kHz de la DS : une pente douce dans l'aigu.
             l.poser(id::fut_couleur_aigus, -10 * std::log10(1 + std::pow(12000 / pole_bas(8000 + 7000 * t).hz, 2)));
             break;
-        case 10:
+        // Le charley Tek : du bruit dans une bande, de très large (Timbre à 0) à étroite, net.
+        case CHARLEY_ + 4: {
+            avec_corps = false;
+            const double demi = 0.5 / (0.3 * std::pow(20.0, t)), cote = std::sqrt(1 + demi * demi);
+            l.bande(std::max(0.35, cote - demi) * f / PLUS_BAS, std::min((cote + demi) * f / PLUS_BAS, 15000.0));
+            l.poser(id::fut_bruit_declin, ms(1.4 * s));
+            break;
+        }
+        case CHARLEY_ + 2:
             avec_corps = false;
             l.bande(f / PLUS_BAS * 0.7, f / PLUS_BAS * 1.4);
             l.poser(id::fut_bruit_attaque, ms(std::min(0.005 + 0.035 * t, 0.5 * s)));
@@ -275,7 +309,7 @@ Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {
 
     // Le niveau : la DS ramène chaque son à la même crête. On rend les deux, et on compare leur énergie.
     const double secondes = 1.05 * s + 0.1;
-    const Valeurs tel_quel = {{id::fut_modele, static_cast<double>(modele)}, {id::fut_ds_accord, static_cast<double>(son.accord)},
+    const Valeurs tel_quel = {{id::fut_modele, static_cast<double>(modele_de(modele))}, {id::fut_ds_accord, static_cast<double>(son.accord)},
                               {id::fut_ds_declin, static_cast<double>(son.declin)}, {id::fut_ds_timbre, static_cast<double>(son.timbre)}, {id::fut_ds_volume, 127}};
     const double voulu = energie(rendre_seul(fut, tel_quel, secondes));
     double k = std::sqrt(voulu / energie(rendre_seul(fut, l.ecarts(), secondes)));
@@ -449,7 +483,7 @@ Valeurs modele_atelier(int fut, int rang) {
         },
     };
     Liste l;
-    l.poser(fut_modele, MODELES_DS + rang);
+    l.poser(fut_modele, PREMIER_ATELIER + rang);
     for (const Valeur& v : M[fut][rang]) l.poser(v.id, v.valeur);
     auto poids = [&](std::uint16_t n) { return gain_de(l.lire(n)); };
     // La crête commune : celle d'un fût de la DS réglé à 110 et frappé à fond, −6,6 dB.
@@ -470,7 +504,8 @@ Valeurs modele_atelier(int fut, int rang) {
 }  // namespace
 
 Valeurs modele(int fut, int rang) {
-    if (rang >= MODELES_DS) return modele_atelier(fut, rang - MODELES_DS);
+    if (!est_de_la_ds(rang)) return modele_atelier(fut, rang - PREMIER_ATELIER);
+    const int son_ds = son_ds_de(famille_de(fut), rang);
     const ReglagesDs son = reglages_ds_neufs(fut);
     Liste l;
     l.poser(id::fut_modele, rang);
@@ -478,7 +513,7 @@ Valeurs modele(int fut, int rang) {
     l.poser(id::fut_ds_declin, son.declin);
     l.poser(id::fut_ds_timbre, son.timbre);
     l.poser(id::fut_ds_volume, son.volume);
-    for (const Valeur& v : couches_de_la_ds(fut, rang, son)) l.poser(v.id, v.valeur);
+    for (const Valeur& v : couches_de_la_ds(fut, son_ds, son)) l.poser(v.id, v.valeur);
     return l.ecarts();
 }
 
@@ -492,7 +527,8 @@ std::string modeles_en_json() {
     s += "  \"groupes\": [0, 0, 1, 1, 0, 0, 0, 0],\n  \"futs\": {\n";
     for (int f = 0; f < FUTS; f++) {
         s += std::string("    \"") + NOMS[f] + "\": [\n";
-        for (int m = 0; m < 8; m++) {
+        const int nombre = nb_modeles(famille_de(f));
+        for (int m = 0; m < nombre; m++) {
             s += "      {";
             bool premier = true;
             Valeurs v = modele(f, m);
@@ -503,7 +539,7 @@ std::string modeles_en_json() {
                 s += t;
                 premier = false;
             }
-            s += m < 7 ? "},\n" : "}\n";
+            s += m < nombre - 1 ? "},\n" : "}\n";
         }
         s += f < FUTS - 1 ? "    ],\n" : "    ]\n";
     }

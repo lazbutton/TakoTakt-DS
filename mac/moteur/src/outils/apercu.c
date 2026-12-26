@@ -32,7 +32,7 @@
 // Une image de la DS : 1/60 s, et les trames de son qu'elle compte (comme essais/interface.c).
 #define IMAGE_US 16667
 #define IMAGE_TRAMES 546
-// Un projet fait moins de 3 Ko : au-delà, ce n'en est pas un.
+// Un projet fait moins de 4 Ko : au-delà, ce n'en est pas un.
 #define FICHIER_OCTETS_MAX 65536
 
 static projet_t projet;
@@ -55,6 +55,11 @@ static int lire(const char *chemin)
         fprintf(stderr, "atelier-apercu : %s : le projet de la DS est illisible\n", chemin);
         return 0;
     }
+    // Ses samples sont sur la carte, que ce programme ne voit pas : nommés, la DS dirait par-dessus la page qu'ils
+    // manquent. L'app, elle, sait s'ils sont là, et le dit.
+    memset(projet.samples, 0, sizeof(projet.samples));
+    memset(projet.samples2, 0, sizeof(projet.samples2));
+    memset(projet.samples_futs, 0, sizeof(projet.samples_futs));
     return 1;
 }
 

@@ -8,7 +8,6 @@
   import {
     kitDe,
     modeleDe,
-    MODELES_DS,
     nomDuFut,
     passerEnCouches,
     reglagesDuModele,
@@ -17,6 +16,7 @@
     valeurMontree,
   } from '../../../../../../ecrans/batterie/fut';
   import { atelier } from '../../../../../../etat/atelier.svelte';
+  import { estDeLaDs } from '../../../../../../../modele';
   import { SCULPTER_FUT as T } from '../../../../../../textes/sculpter-fut';
   import Ecran from '../../Ecran.svelte';
   import { frappeDessinee, type LireFrappe } from './dessin';
@@ -74,7 +74,7 @@
     <div class="gauche">
       <Cap ton="blanc">{T.titres[fut]}</Cap>
       <span class="note">{exact ? T.frappe.telQuel : T.frappe.duree(frappeDessinee(lire, 100, 100).duree)}</span>
-      {#if modele < MODELES_DS}
+      {#if estDeLaDs(modele)}
         <Segments
           etiquette={T.sortes.nom}
           noms={T.sortes.noms}

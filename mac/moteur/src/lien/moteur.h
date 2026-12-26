@@ -88,6 +88,7 @@ private:
     // Les samples des fûts, par tranche et par fût : ce que joue le moteur, et ce que lit l'onde d'un fût.
     using Echantillons = std::map<std::pair<std::uint8_t, std::uint8_t>, std::shared_ptr<const batterie::Echantillon>>;
     void echantillonner(const msg::FutEchantillon& m);
+    void prendre_un_son(const msg::SonLab& m);
 
     // Un projet entier, entre projet_debut et projet_fin : son morceau, le .sds qu'il porte, et les
     // réglages que suit la console, partis de leurs valeurs par défaut. Rien ne change à ce qui joue avant
@@ -102,6 +103,7 @@ private:
         EcouteDesFuts futs;
         plugins::Rangement plugins;
         Echantillons echantillons;
+        ds::SonsDuLab sons;
     };
     void finir_projet();
     // Un ordre à la console, tout de suite ; pendant un projet entier, à sa fin.
@@ -198,6 +200,7 @@ private:
     ProjetDit dit_;
     EcouteDesFuts futs_;
     Echantillons echantillons_;
+    ds::SonsDuLab sons_;                    // les sons du Lab du morceau, et ceux du .sds qu'on écoute
     // Ses verrous, et combien l'app en sait sans place.
     Verrous verrous_;
     std::size_t verrous_dits_ = 0;

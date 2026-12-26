@@ -1,73 +1,68 @@
-// L'écran de l'iPhone : les deux écrans de la DS l'un sur l'autre, celui du
-// bas tactile (le doigt y est le stylet), et les touches de la console en
-// dessous. Plusieurs doigts à la fois : tenir L en touchant l'écran, tenir A
-// en appuyant sur la croix.
+// L'écran de l'iPhone : les deux écrans de la DS l'un sur l'autre, sans
+// charnière, sur toute la largeur, celui du bas tactile (le doigt y est le
+// stylet), et les touches de la console en dessous (Touches.swift). Plusieurs
+// doigts à la fois : tenir L en touchant l'écran, tenir A en appuyant sur la
+// croix.
+//
+// Deux jeux, côte à côte comme deux pages : TakoTakt DS à gauche, TakoTakt Lab
+// à droite (Ecran.swift redessine les écrans de l'un comme de l'autre à la
+// définition de l'iPhone). On passe de l'un à l'autre en glissant
+// l'écran du haut, qui ne sert à rien d'autre sous le doigt : les écrans
+// suivent le doigt, et lâchés au-delà du quart de la largeur (ou lancés d'un
+// geste vif), ils laissent la place à l'autre jeu. Les touches ne bougent pas.
+//
+// Dans le Lab, un second doigt sur l'écran du bas fait un pincement : le premier
+// n'est plus le stylet, le Lab reçoit leur milieu et leur écart (lab_pince). Un
+// doigt levé, le pincement est fini ; celui qui reste ne fait plus rien, pour ne
+// pas toucher ce qui se trouve dessous.
 
 import UIKit
 
 final class Console: UIView {
-    // Les teintes de l'interface de la DS (source/ds/dessin.c, palette rose).
-    private static func rvb5(_ r: Int, _ g: Int, _ b: Int) -> UIColor {
-        func huit(_ c: Int) -> CGFloat { CGFloat(c << 3 | c >> 2) / 255 }
-        return UIColor(red: huit(r), green: huit(g), blue: huit(b), alpha: 1)
-    }
-
-    private static let facade = rvb5(2, 2, 3)
-    private static let caseTouche = rvb5(5, 5, 6)
-    private static let texte = rvb5(28, 28, 29)
-    private static let accent = rvb5(30, 14, 21)
-    private static let espace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
-
-    private struct Touche {
-        let nom: String
-        let masque: UInt32
-        var cadre = CGRect.zero
-    }
-
     private enum Doigt {
         case stylet
         case touche(Int)
+        case glisse(depart: CGPoint, date: TimeInterval)
+        case pince
         case rien
     }
 
-    // Dans cet ordre : les gâchettes, SELECT et START, la croix, X Y A B.
-    private var touches = [
-        Touche(nom: "L", masque: UInt32(TAKO_L)),
-        Touche(nom: "R", masque: UInt32(TAKO_R)),
-        Touche(nom: "SELECT", masque: UInt32(TAKO_SELECT)),
-        Touche(nom: "START", masque: UInt32(TAKO_START)),
-        Touche(nom: "▲", masque: UInt32(TAKO_HAUT)),
-        Touche(nom: "▼", masque: UInt32(TAKO_BAS)),
-        Touche(nom: "◀", masque: UInt32(TAKO_GAUCHE)),
-        Touche(nom: "▶", masque: UInt32(TAKO_DROITE)),
-        Touche(nom: "X", masque: UInt32(TAKO_X)),
-        Touche(nom: "Y", masque: UInt32(TAKO_Y)),
-        Touche(nom: "A", masque: UInt32(TAKO_A)),
-        Touche(nom: "B", masque: UInt32(TAKO_B)),
-    ]
-    private static let premiereCroix = 4, premierBouton = 8
-
-    private let haut = CALayer()
-    private let bas = CALayer()
+    // Les écrans de chaque jeu, dans une vue qui glisse.
+    private let scenes = [UIView(), UIView()]
+    private let haut = Ecran(quel: 0)
+    private let bas = Ecran(quel: 1)
+    private let hautLab = Ecran(quel: 0, lab: true)
+    private let basLab = Ecran(quel: 1, lab: true)
+    private let touches = Touches()
     private var echelle: CGFloat = 1
-    private var centreCroix = CGRect.zero
+    private var zone = CGRect.zero              // les deux écrans du jeu en scène
+    private var jeu = Jeu.garde
+    private var position: CGFloat               // 0 : TakoTakt DS ; 1 : le Lab ; entre les deux : en glissant
+    private var etats: [tako_etat_t?] = [nil, nil]      // l'accent de chaque jeu, pour les touches
     private var doigts: [ObjectIdentifier: Doigt] = [:]
+    private var pinces: [UITouch] = []          // les deux doigts d'un pincement
+    private var ecartPose: CGFloat = 1          // leur écart à la pose
     private var tenues: UInt32 = 0
-    private var pixelsHaut = [UInt32](repeating: 0, count: 256 * 192)
-    private var pixelsBas = [UInt32](repeating: 0, count: 256 * 192)
-    private var vue: UInt32 = 0
     private let vibreur = UIImpactFeedbackGenerator(style: .light)
+    private let cran = UIImpactFeedbackGenerator(style: .medium)
 
     override init(frame: CGRect) {
+        Polices.enregistrer()
+        position = CGFloat(jeu)
         super.init(frame: frame)
-        backgroundColor = Console.facade
+        backgroundColor = .black
         isMultipleTouchEnabled = true
-        contentMode = .redraw
-        for ecran in [haut, bas] {
-            ecran.magnificationFilter = .nearest
-            ecran.backgroundColor = UIColor.black.cgColor
-            layer.addSublayer(ecran)
+        // Les touches dessous : la lumière de l'écran du bas déborde sur elles.
+        addSubview(touches)
+        scenes[0].addSubview(haut)
+        scenes[0].addSubview(bas)
+        scenes[1].addSubview(hautLab)
+        scenes[1].addSubview(basLab)
+        for s in scenes {
+            s.isUserInteractionEnabled = false
+            addSubview(s)
         }
+        eclairer()
         let lien = CADisplayLink(target: self, selector: #selector(rafraichir))
         lien.add(to: .main, forMode: .common)
     }
@@ -82,133 +77,178 @@ final class Console: UIView {
         UIApplication.shared.isIdleTimerDisabled = window != nil
     }
 
-    // Disposition : les écrans aussi grands que possible, les touches dessous.
+    // Disposition : sous l'encoche, les écrans aussi grands que possible (toute la largeur, s'il reste
+    // la place des touches) ; les touches dessous, jusqu'en bas (le milieu du bas reste à la barre d'iOS).
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let zone = bounds.inset(by: safeAreaInsets)
-        let commandes: CGFloat = 176, charniere: CGFloat = 6
-        echelle = max(0.5, min(zone.width / 256, (zone.height - commandes - charniere) / 384))
-        let l = 256 * echelle, h = 192 * echelle
-        let x = (zone.midX - l / 2).rounded()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        haut.frame = CGRect(x: x, y: zone.minY, width: l, height: h)
-        bas.frame = CGRect(x: x, y: zone.minY + h + charniere, width: l, height: h)
-        CATransaction.commit()
-        disposer(CGRect(x: zone.minX, y: bas.frame.maxY, width: zone.width, height: zone.maxY - bas.frame.maxY))
-        setNeedsDisplay()
+        let k = max(traitCollection.displayScale, 1)
+        let pied: CGFloat = safeAreaInsets.bottom > 0 ? 17 : 8
+        let libre = bounds.height - safeAreaInsets.top - Touches.hauteur - pied
+        let e = max(0.5, min(bounds.width / Ecran.largeur, libre / (2 * Ecran.hauteur)))
+        // Un nombre entier de pixels de l'iPhone : le dessin y tombe juste.
+        let l = (Ecran.largeur * e * k).rounded(.down) / k, h = (Ecran.hauteur * e * k).rounded(.down) / k
+        let x = ((bounds.width - l) / 2 * k).rounded() / k
+        echelle = l / Ecran.largeur
+        zone = CGRect(x: x, y: safeAreaInsets.top, width: l, height: 2 * h)
+        haut.frame = CGRect(x: 0, y: 0, width: l, height: h)
+        bas.frame = CGRect(x: 0, y: h, width: l, height: h)
+        hautLab.frame = haut.frame
+        basLab.frame = bas.frame
+        placer()
+        touches.pied = pied
+        touches.frame = CGRect(x: 0, y: zone.maxY, width: bounds.width, height: bounds.height - zone.maxY)
     }
 
-    private func disposer(_ r: CGRect) {
-        let zone = r.insetBy(dx: 12, dy: 10)
-        let ligne: CGFloat = 36
-        let epaule = CGSize(width: 76, height: ligne)
-        touches[0].cadre = CGRect(origin: CGPoint(x: zone.minX, y: zone.minY), size: epaule)
-        touches[1].cadre = CGRect(origin: CGPoint(x: zone.maxX - epaule.width, y: zone.minY), size: epaule)
-        let petit = CGSize(width: 72, height: 28)
-        let y = zone.minY + (ligne - petit.height) / 2
-        touches[2].cadre = CGRect(origin: CGPoint(x: zone.midX - 6 - petit.width, y: y), size: petit)
-        touches[3].cadre = CGRect(origin: CGPoint(x: zone.midX + 6, y: y), size: petit)
-
-        // La croix à gauche, X Y A B à droite (comme sur la console).
-        let dessous = zone.minY + ligne + 8
-        let cote = max(60, min(zone.maxY - dessous, 150, (zone.width - 24) / 2))
-        let c = cote / 3
-        let y0 = dessous + max(0, (zone.maxY - dessous - cote) / 2)
-        func case_(_ x: CGFloat, _ i: Int, _ j: Int) -> CGRect {
-            CGRect(x: x + CGFloat(i) * c, y: y0 + CGFloat(j) * c, width: c, height: c)
-        }
-        let croix = zone.minX, boutons = zone.maxX - cote
-        touches[4].cadre = case_(croix, 1, 0)
-        touches[5].cadre = case_(croix, 1, 2)
-        touches[6].cadre = case_(croix, 0, 1)
-        touches[7].cadre = case_(croix, 2, 1)
-        centreCroix = case_(croix, 1, 1)
-        touches[8].cadre = case_(boutons, 1, 0)
-        touches[9].cadre = case_(boutons, 0, 1)
-        touches[10].cadre = case_(boutons, 2, 1)
-        touches[11].cadre = case_(boutons, 1, 2)
-    }
-
-    override func draw(_ rect: CGRect) {
-        Console.caseTouche.setFill()
-        UIBezierPath(rect: centreCroix.insetBy(dx: -1, dy: 2)).fill()
-        UIBezierPath(rect: centreCroix.insetBy(dx: 2, dy: -1)).fill()
-        for (i, t) in touches.enumerated() {
-            let appuyee = tenues & t.masque != 0
-            let forme: UIBezierPath
-            if i >= Console.premierBouton {
-                forme = UIBezierPath(ovalIn: t.cadre.insetBy(dx: 3, dy: 3))
-            } else if i >= Console.premiereCroix {
-                forme = UIBezierPath(roundedRect: t.cadre.insetBy(dx: 2, dy: 2), cornerRadius: 6)
-            } else {
-                forme = UIBezierPath(roundedRect: t.cadre, cornerRadius: t.cadre.height / 2)
-            }
-            (appuyee ? Console.accent : Console.caseTouche).setFill()
-            forme.fill()
-            let police = UIFont.systemFont(ofSize: i == 2 || i == 3 ? 11 : 16, weight: .bold)
-            let attributs: [NSAttributedString.Key: Any] = [
-                .font: police,
-                .foregroundColor: appuyee ? Console.facade : Console.texte,
-            ]
-            let nom = t.nom as NSString
-            let taille = nom.size(withAttributes: attributs)
-            nom.draw(at: CGPoint(x: t.cadre.midX - taille.width / 2, y: t.cadre.midY - taille.height / 2),
-                     withAttributes: attributs)
+    /// Les deux jeux à leur place : celui en scène dans la zone des écrans, l'autre une largeur plus loin.
+    private func placer() {
+        let k = max(traitCollection.displayScale, 1)
+        for (i, s) in scenes.enumerated() {
+            let dx = ((CGFloat(i) - position) * bounds.width * k).rounded() / k
+            s.frame = zone.offsetBy(dx: dx, dy: 0)
         }
     }
 
-    // Les écrans : une image nouvelle de la console, à chaque image de l'iPhone.
+    // Les écrans : ce que les consoles ont dessiné de nouveau, à chaque image de l'iPhone.
 
     @objc private func rafraichir() {
-        let n = pixelsHaut.withUnsafeMutableBufferPointer { h in
-            pixelsBas.withUnsafeMutableBufferPointer { b in
-                tako_ecrans(vue, h.baseAddress, b.baseAddress)
+        let ecrans = [(haut, bas), (hautLab, basLab)]
+        for (i, (h, b)) in ecrans.enumerated() {
+            let a = h.actualiser(), c = b.actualiser()
+            if let etat = c ?? a {
+                etats[i] = etat
+                eclairer()
             }
         }
-        guard n != vue else { return }
-        vue = n
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        haut.contents = image(pixelsHaut)
-        bas.contents = image(pixelsBas)
-        CATransaction.commit()
     }
 
-    private func image(_ pixels: [UInt32]) -> CGImage? {
-        let donnees = pixels.withUnsafeBytes { Data($0) }
-        guard let fournisseur = CGDataProvider(data: donnees as CFData) else { return nil }
-        return CGImage(width: 256, height: 192, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 256 * 4,
-                       space: Console.espace, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
-                       provider: fournisseur, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+    /// Les touches tenues s'allument de la teinte du jeu en scène : l'accent de TakoTakt DS (son blanc en
+    /// Live), le blanc du Lab.
+    private func eclairer() {
+        if let etat = etats[Int(jeu)] {
+            touches.eclairer(accent: etat.accent, blanc: etat.blanc, live: etat.live)
+        }
     }
 
-    // Les doigts : le premier posé sur l'écran du bas est le stylet ; les
-    // autres tiennent une touche, et passent d'une touche à l'autre en
+    // D'un jeu à l'autre
+
+    /// Où sont les écrans quand le doigt a glissé de dx : ils le suivent ; au-delà du dernier jeu, ils résistent.
+    private func position(glissee dx: CGFloat) -> CGFloat {
+        let p = CGFloat(jeu) - dx / max(bounds.width, 1)
+        if p < 0 { return p / 4 }
+        if p > 1 { return 1 + (p - 1) / 4 }
+        return p
+    }
+
+    private func poser(sur cible: Int32) {
+        if cible != jeu {
+            jeu = cible
+            Jeu.garder(cible)
+            cran.impactOccurred()
+            // Les touches tenues passent au jeu qui arrive (jeux_choisir les a lâchées dans l'autre).
+            jeux_choisir(cible)
+            tenues = 0
+            envoyer()
+            eclairer()
+        }
+        UIView.animate(withDuration: 0.28, delay: 0, usingSpringWithDamping: 0.9, initialSpringVelocity: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+            self.position = CGFloat(cible)
+            self.placer()
+        }
+    }
+
+    /// Le doigt levé après avoir glissé : l'autre jeu s'il est allé assez loin ou assez vite, sinon on revient.
+    private func lacher(depuis depart: CGPoint, date: TimeInterval, en p: CGPoint, a maintenant: TimeInterval) {
+        let dx = p.x - depart.x, dy = p.y - depart.y
+        let vif = maintenant - date < 0.3 && abs(dx) > 40
+        let loin = abs(dx) > bounds.width / 4
+        var cible = jeu
+        if abs(dx) > abs(dy) && (vif || loin) {
+            cible = dx < 0 ? Jeu.lab : Jeu.ds
+        }
+        poser(sur: cible)
+    }
+
+    // Les doigts : le premier posé sur l'écran du bas est le stylet ; un doigt posé sur l'écran du haut
+    // glisse d'un jeu à l'autre ; les autres tiennent une touche, et passent d'une touche à l'autre en
     // glissant (sur la croix).
 
+    private var zoneHaut: CGRect {
+        CGRect(x: 0, y: zone.minY, width: bounds.width, height: zone.height / 2)
+    }
+
+    private var zoneBas: CGRect {
+        CGRect(x: zone.minX, y: zone.midY, width: zone.width, height: zone.height / 2)
+    }
+
     private func touche(en p: CGPoint) -> Int? {
-        touches.firstIndex { $0.cadre.contains(p) }
+        touches.touche(en: convert(p, to: touches))
     }
 
     private func stylet(_ p: CGPoint, appuye: Bool) {
-        let x = Int32(((p.x - bas.frame.minX) / echelle).rounded(.down))
-        let y = Int32(((p.y - bas.frame.minY) / echelle).rounded(.down))
-        tako_stylet(appuye, x, y)
+        let x = Int32(((p.x - zoneBas.minX) / echelle).rounded(.down))
+        let y = Int32(((p.y - zoneBas.minY) / echelle).rounded(.down))
+        jeux_stylet(appuye, x, y)
     }
 
     private var styletPose: Bool {
         doigts.values.contains { if case .stylet = $0 { return true } else { return false } }
     }
 
+    private var glisse: Bool {
+        doigts.values.contains { if case .glisse = $0 { return true } else { return false } }
+    }
+
+    // Deux doigts dans le Lab
+
+    private var ecart: CGFloat {
+        let a = pinces[0].location(in: self), b = pinces[1].location(in: self)
+        // Deux doigts presque joints : sans plancher, un rien les écarterait dix fois.
+        return max(hypot(a.x - b.x, a.y - b.y), 16 * echelle)
+    }
+
+    /// Le second doigt posé : le premier n'est plus le stylet.
+    private func pincer(avec second: UITouch, evenement: UIEvent?) -> Bool {
+        guard jeu == Jeu.lab, pinces.isEmpty,
+              let id = doigts.first(where: { if case .stylet = $0.value { return true } else { return false } })?.key,
+              let premier = evenement?.allTouches?.first(where: { ObjectIdentifier($0) == id })
+        else { return false }
+        pinces = [premier, second]
+        doigts[id] = .pince
+        doigts[ObjectIdentifier(second)] = .pince
+        ecartPose = ecart
+        // Le pincement d'abord : le Lab sait alors que le stylet qui se lève n'est pas un toucher.
+        direPince()
+        stylet(premier.location(in: self), appuye: false)
+        return true
+    }
+
+    private func direPince() {
+        let a = pinces[0].location(in: self), b = pinces[1].location(in: self)
+        lab_pince(true, Int32((((a.x + b.x) / 2 - zoneBas.minX) / echelle).rounded(.down)),
+                  Int32((((a.y + b.y) / 2 - zoneBas.minY) / echelle).rounded(.down)),
+                  Int32((256 * ecart / ecartPose).rounded()))
+    }
+
+    private func finirPince() {
+        for t in pinces {
+            doigts[ObjectIdentifier(t)] = .rien
+        }
+        pinces = []
+        lab_pince(false, 0, 0, 256)
+    }
+
     override func touchesBegan(_ posees: Set<UITouch>, with evenement: UIEvent?) {
         for t in posees {
             let p = t.location(in: self)
             let id = ObjectIdentifier(t)
-            if bas.frame.contains(p) && !styletPose {
+            if zoneBas.contains(p) && !styletPose && !glisse && pinces.isEmpty {
                 doigts[id] = .stylet
                 stylet(p, appuye: true)
+            } else if zoneBas.contains(p) && pincer(avec: t, evenement: evenement) {
+                continue
+            } else if zoneHaut.contains(p) && !glisse && !styletPose && pinces.isEmpty {
+                doigts[id] = .glisse(depart: p, date: t.timestamp)
             } else {
                 doigts[id] = touche(en: p).map { .touche($0) } ?? .rien
             }
@@ -221,11 +261,20 @@ final class Console: UIView {
             let id = ObjectIdentifier(t)
             guard let d = doigts[id] else { continue }
             let p = t.location(in: self)
-            if case .stylet = d {
+            switch d {
+            case .stylet:
                 stylet(p, appuye: true)
-            } else {
+            case .glisse(let depart, _):
+                position = position(glissee: p.x - depart.x)
+                placer()
+            case .pince:
+                break           // les deux ensemble, plus bas
+            default:
                 doigts[id] = touche(en: p).map { .touche($0) } ?? .rien
             }
+        }
+        if pinces.contains(where: { bougees.contains($0) }) {
+            direPince()
         }
         envoyer()
     }
@@ -233,8 +282,16 @@ final class Console: UIView {
     override func touchesEnded(_ levees: Set<UITouch>, with evenement: UIEvent?) {
         for t in levees {
             let id = ObjectIdentifier(t)
-            if case .stylet = doigts[id] {
+            switch doigts[id] {
+            case .stylet:
                 stylet(t.location(in: self), appuye: false)
+            case .glisse(let depart, let date):
+                doigts[id] = nil
+                lacher(depuis: depart, date: date, en: t.location(in: self), a: t.timestamp)
+            case .pince:
+                finirPince()
+            default:
+                break
             }
             doigts[id] = nil
         }
@@ -242,6 +299,14 @@ final class Console: UIView {
     }
 
     override func touchesCancelled(_ annulees: Set<UITouch>, with evenement: UIEvent?) {
+        // Un geste qu'iOS reprend : rien ne change de jeu.
+        for t in annulees {
+            let id = ObjectIdentifier(t)
+            if case .glisse = doigts[id] {
+                doigts[id] = nil
+                poser(sur: jeu)
+            }
+        }
         touchesEnded(annulees, with: evenement)
     }
 
@@ -249,7 +314,7 @@ final class Console: UIView {
         var masque: UInt32 = 0
         for d in doigts.values {
             if case .touche(let i) = d {
-                masque |= touches[i].masque
+                masque |= touches.masque(i)
             }
         }
         guard masque != tenues else { return }
@@ -257,7 +322,7 @@ final class Console: UIView {
             vibreur.impactOccurred()
         }
         tenues = masque
-        tako_touches(masque)
-        setNeedsDisplay()
+        jeux_touches(masque)
+        touches.tenues = masque
     }
 }

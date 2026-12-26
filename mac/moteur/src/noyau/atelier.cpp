@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "batterie/echantillon.h"
+#include "voix/oscillateurs/sample.h"
 #include "mixage/fin.h"
 
 namespace atelier {
@@ -52,6 +53,7 @@ Atelier::~Atelier() {
         else if (c.quoi == Commande::Quoi::dessin) delete static_cast<Dessin*>(c.objet);
         else if (c.quoi == Commande::Quoi::sorte) delete static_cast<Kit*>(c.objet);
         else if (c.quoi == Commande::Quoi::echantillon) delete static_cast<batterie::EchantillonTenu*>(c.objet);
+        else if (c.quoi == Commande::Quoi::son) delete static_cast<voix::osc::SonDePisteTenu*>(c.objet);
     }
     ramasser();
     delete montage_;
@@ -271,6 +273,18 @@ Atelier::Suite Atelier::echantillon(std::uint8_t tranche, std::uint8_t fut, std:
     return s;
 }
 
+Atelier::Suite Atelier::son_de_piste(std::uint8_t tranche, std::shared_ptr<const voix::osc::SonDePiste> son) {
+    if (!est_instrument(tranche)) return Suite::hors_portee;
+    voix::osc::SonDePisteTenu* tenu = son ? new voix::osc::SonDePisteTenu{std::move(son)} : nullptr;
+    Commande c;
+    c.quoi = Commande::Quoi::son;
+    c.tranche = tranche;
+    c.objet = tenu;
+    const Suite s = ordonner(c);
+    if (s != Suite::fait) delete tenu;
+    return s;
+}
+
 Atelier::Suite Atelier::jouer(const Evenement& e) {
     if (!est_piste(e.tranche) || !std::isfinite(e.valeur)) return Suite::hors_portee;
     // Une note pour un projet en construction n'a pas de sens : elle va à celui qui joue.
@@ -311,6 +325,7 @@ void Atelier::liberer(const Dechet& d) {
         case Dechet::Quoi::dessin: delete static_cast<Dessin*>(d.objet); break;
         case Dechet::Quoi::kit: delete static_cast<Kit*>(d.objet); break;
         case Dechet::Quoi::echantillon: delete static_cast<batterie::EchantillonTenu*>(d.objet); break;
+        case Dechet::Quoi::son: delete static_cast<voix::osc::SonDePisteTenu*>(d.objet); break;
     }
 }
 
@@ -397,6 +412,9 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
             break;
         case Commande::Quoi::echantillon:
             rendre(Dechet::Quoi::echantillon, const_cast<batterie::EchantillonTenu*>(t.poser_echantillon(c.a, static_cast<const batterie::EchantillonTenu*>(c.objet))));
+            break;
+        case Commande::Quoi::son:
+            rendre(Dechet::Quoi::son, const_cast<voix::osc::SonDePisteTenu*>(t.poser_son(static_cast<const voix::osc::SonDePisteTenu*>(c.objet))));
             break;
         case Commande::Quoi::sorte: rendre(Dechet::Quoi::kit, t.changer_de_sorte(static_cast<Kit*>(c.objet), ctx_, &ecoutes_, a_cote)); break;
         default: break;

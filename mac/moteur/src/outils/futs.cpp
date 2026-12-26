@@ -17,7 +17,9 @@
 #include <utility>
 #include <vector>
 
+#include "batterie/batterie.h"
 #include "batterie/modeles.h"
+#include "batterie/son_ds.h"
 #include "outils/commandes.h"
 #include "outils/json.h"
 #include "outils/son.h"
@@ -31,7 +33,7 @@ namespace {
 namespace fs = std::filesystem;
 namespace id = reg::id;
 
-constexpr int FUTS = 8, MODELES = 8;
+constexpr int FUTS = 8;
 constexpr double FREQUENCE = 48000, SECONDES = 6;
 constexpr std::array<const char*, FUTS> NOMS = {"Kick", "Snare", "Hat", "Open", "Clap", "Tom", "Perc", "Ride"};
 // Dans l'ordre où l'app les montre.
@@ -71,7 +73,7 @@ void mesurer_un(SonDeFut& s) {
     s.hauteur = valeur_de(s.reglages, id::fut_corps_actif) >= 0.5 ? valeur_de(s.reglages, id::fut_corps_accord) : 0;
 }
 
-// Une moitié vient de la mesure, l'autre de son rang parmi les seize.
+// Une moitié vient de la mesure, l'autre de son rang parmi ceux du fût.
 std::vector<double> ranges(const std::vector<double>& mesures) {
     std::vector<double> x;
     for (const double m : mesures) x.push_back(std::log(std::max(m, 1e-6)));
@@ -129,8 +131,9 @@ bool mesurer_les_futs(const std::string& dossier, int fils, std::vector<SonDeFut
     sons.clear();
     for (int f = 0; f < FUTS; f++) {
         const std::vector<Json>& siens = noms[NOMS[static_cast<std::size_t>(f)]].liste;
-        if (siens.size() != MODELES) return rate(contrat, "pas huit noms de modèles");
-        for (int m = 0; m < MODELES; m++) {
+        const int nombre = batterie::nb_modeles(batterie::famille_de(f));
+        if (siens.size() != static_cast<std::size_t>(nombre)) return rate(contrat, "pas un nom par modèle");
+        for (int m = 0; m < nombre; m++) {
             SonDeFut s{f, siens[static_cast<std::size_t>(m)].s, "", {}};
             // Comme modeles.json, que lit l'app : six chiffres.
             for (const batterie::Valeur& v : batterie::modele(f, m)) s.reglages.push_back({v.id, arrondi(v.valeur, 6)});
@@ -140,13 +143,17 @@ bool mesurer_les_futs(const std::string& dossier, int fils, std::vector<SonDeFut
             SonDeFut s{f, "", k.nom, {}};
             for (const Valeur& v : k.futs[static_cast<std::size_t>(f)])
                 if (v.id != id::fut_note && v.id != id::fut_groupe) s.reglages.push_back(v);
-            s.nom = siens[static_cast<std::size_t>(std::clamp(static_cast<int>(valeur_de(s.reglages, id::fut_modele)), 0, MODELES - 1))].s;
+            s.nom = siens[static_cast<std::size_t>(std::clamp(static_cast<int>(valeur_de(s.reglages, id::fut_modele)), 0, nombre - 1))].s;
             sons.push_back(std::move(s));
         }
     }
     a_plusieurs(static_cast<int>(sons.size()), fils, [](void* moi, int i) { mesurer_un((*static_cast<std::vector<SonDeFut>*>(moi))[static_cast<std::size_t>(i)]); }, &sons);
-    const std::size_t par_fut = sons.size() / FUTS;
-    for (std::size_t f = 0; f < FUTS; f++) placer(&sons[f * par_fut], par_fut);
+    for (std::size_t de = 0; de < sons.size();) {
+        std::size_t a = de;
+        while (a < sons.size() && sons[a].fut == sons[de].fut) a++;
+        placer(&sons[de], a - de);
+        de = a;
+    }
     return true;
 }
 

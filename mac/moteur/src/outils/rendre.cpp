@@ -97,14 +97,14 @@ private:
 }  // namespace
 
 bool rendre(std::span<const std::uint8_t> sds, const std::string& vers, const Rendu& quoi, Rendus& faits,
-            std::string& pourquoi, const Avance& avance) {
+            std::string& pourquoi, const Avance& avance, const ds::SonsDuLab& sons) {
     faits = {};
     if (quoi.frequence < FREQUENCE_MIN || quoi.frequence > FREQUENCE_MAX) {
         pourquoi = "fréquence hors de 8 000 à 384 000 Hz";
         return false;
     }
     ds::ConsoleDS console;
-    if (!console.charger(sds)) {
+    if (!console.charger(sds, sons)) {
         pourquoi = "le projet de la DS est illisible";
         return false;
     }
@@ -127,7 +127,7 @@ bool rendre(std::span<const std::uint8_t> sds, const std::string& vers, const Re
     double faites = 0;
     for (int t : pistes) {
         // Remise à neuf à chaque fois : chaque piste sort comme si elle était rendue la première.
-        console.charger(sds);
+        console.charger(sds, sons);
         console.ecouter_seule(t, true);
         std::string chemin = vers + "/" + std::to_string(t + 1) + " " + nom_de_tranche(t) + ".wav";
         auto part = [&](double p) { return !avance || avance((faites + p) / static_cast<double>(pistes.size())); };

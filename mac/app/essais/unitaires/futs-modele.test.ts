@@ -2,7 +2,7 @@
 // Chaque opération s'annule d'un coup, au même octet.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FUTS, reglage, REGLAGES, versNorme } from '../../src/gen/registre';
+import { FUTS, NOMS_MODELES, reglage, REGLAGES, versNorme } from '../../src/gen/registre';
 import {
   appliquer,
   BATTERIE,
@@ -56,21 +56,24 @@ const regler = (p: Projet, rang: number, id: string, valeur: number): Projet =>
   appliquer(p, { op: 'regler', adresse: { tranche: BATTERIE, rang, id: id as 'fut.note' }, valeur }).projet;
 const beton = (): Projet => faire(projetNeuf(''), prendreUnKit(projetNeuf(''), BATTERIE, 'kits/beton', kit('beton')));
 
-describe('les 128 sons', () => {
+/** Combien de modèles a ce fût : huit, et ceux que la DS a gagnés. */
+const modelesDe = (f: number): number => NOMS_MODELES[FUTS[f]?.[0] ?? '']?.length ?? 0;
+
+describe('les 138 sons', () => {
   it('sont ceux des kits et des modèles', () => {
-    expect(SONS_DES_FUTS).toHaveLength(128);
+    expect(SONS_DES_FUTS).toHaveLength(138);
     const lus = KITS.map(kit);
     for (const s of SONS_DES_FUTS) {
       const pareils =
         s.sorte === 'kit'
           ? lus.find((k) => k.nom === s.de)?.futs?.[s.fut]
-          : Array.from({ length: 8 }, (_, m) => entreeDuModele(s.fut, m)).find(
+          : Array.from({ length: modelesDe(s.fut) }, (_, m) => entreeDuModele(s.fut, m)).find(
               (e) => (e['fut.modele'] ?? 0) === (s.reglages['fut.modele'] ?? 0),
             );
       for (const id of new Set([...Object.keys(s.reglages), ...Object.keys(pareils ?? {})]))
         if (id !== 'fut.groupe') expect([s.nom, id, v(s.reglages, id)]).toEqual([s.nom, id, v(pareils ?? {}, id)]);
     }
-    for (let f = 0; f < FUTS.length; f++) expect(sonsDuFut(f)).toHaveLength(16);
+    for (let f = 0; f < FUTS.length; f++) expect(sonsDuFut(f)).toHaveLength(KITS.length + modelesDe(f));
   });
 });
 
@@ -80,12 +83,13 @@ describe('la carte', () => {
     const p = beton();
     const vus = new Set<string>();
     let q = p;
-    for (let i = 0; i < 16; i++) {
+    const tous = sonsDuFut(0).length;
+    for (let i = 0; i < tous; i++) {
       const s = sonVoisin(q, BATTERIE, 0, 1);
       vus.add(`${s.de}/${s.nom}`);
       q = appliquer(q, prendreUnFut(q, BATTERIE, 0, s)).projet;
     }
-    expect(vus.size).toBe(16);
+    expect(vus.size).toBe(tous);
     expect(sonDuFut(q, BATTERIE, 0)).toEqual(sonDuFut(p, BATTERIE, 0));
   });
 

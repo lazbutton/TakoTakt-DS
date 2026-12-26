@@ -74,8 +74,8 @@ describe('les sons d’usine', () => {
       for (const c of s.caracteres) expect(CARACTERES).toContain(c);
       if (s.pousseDe !== '') expect(existsSync(join(SONS, `${s.pousseDe}.json`))).toBe(true);
     }
-    expect(index.filter((s) => s.ds !== '' && s.pousseDe === '')).toHaveLength(57);
-    expect(index.filter((s) => s.pousseDe !== '')).toHaveLength(57);
+    expect(index.filter((s) => s.ds !== '' && s.pousseDe === '')).toHaveLength(65);
+    expect(index.filter((s) => s.pousseDe !== '')).toHaveLength(65);
   });
 
   it('ont huit macros nommées, qui mènent chacune quelque chose', () => {

@@ -371,3 +371,4 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [x] S320 · [x] S321 · [x] S322 · [x] S323 · [x] S324
 - [x] S330
 - [x] S340
+- [x] La CI, passe entière, verte sur `b9fbe97f` (26 décembre 2026) : le moteur, l'app et les sanitaires, quatre travaux sur quatre

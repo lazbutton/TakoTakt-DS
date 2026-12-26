@@ -81,6 +81,8 @@
     "30100": "fut_rouler(u8,u8,u8,u8)",
     "30300": "fut_onde_lire(u32,u16,u8,u8,u8,u16,f32,u8,Valeur[])",
     "30310": "fut_onde(u32,u16,f32,f32,f32,f32,f32,octets)",
-    "30500": "fut_echantillon(u8,u8,chaine,u32,u8,octets)"
+    "30500": "fut_echantillon(u8,u8,chaine,u32,u8,octets)",
+    "35000": "son_lab(chaine,octets)",
+    "35001": "piste_son(u8,chaine,u8,u8)"
   }
 }

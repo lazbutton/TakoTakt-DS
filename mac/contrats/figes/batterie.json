@@ -1,6 +1,6 @@
 {
   "reglages": {
-    "fut.modele": {"code": 14336, "genre": "choix", "unite": "", "choix": 8},
+    "fut.modele": {"code": 14336, "genre": "choix", "unite": "", "choix": 10},
     "fut.ds_accord": {"code": 14337, "genre": "entier", "unite": "", "choix": 0},
     "fut.ds_declin": {"code": 14338, "genre": "entier", "unite": "", "choix": 0},
     "fut.ds_timbre": {"code": 14339, "genre": "entier", "unite": "", "choix": 0},

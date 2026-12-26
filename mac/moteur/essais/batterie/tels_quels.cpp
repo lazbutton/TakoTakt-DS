@@ -37,13 +37,14 @@ std::vector<std::int16_t> d_ici(const SonDs& s, int morceau) {
 }  // namespace
 
 ESSAI(batterie_ds_echantillon_pour_echantillon) {
-    static_assert(BATTERIE_MAX == batterie::SON_DS_MAX && FREQ_ECH == batterie::FREQ_CALCUL_DS);
+    static_assert(BATTERIE_MAX == batterie::SON_DS_MAX && FREQ_ECH == batterie::FREQ_CALCUL_DS && NB_MODELES_FUT == batterie::MODELES_DS);
+    for (int f = 0; f < NB_FUTS; f++) VERIFIER(nb_modeles_fut(f) == batterie::modeles_ds(f));
     // La console remplit la table de sinus du cœur.
     ds::ConsoleDS console;
     Hasard h(13);
     int compares = 0, faux = 0;
     for (int f = 0; f < NB_FUTS; f++)
-        for (int m = 0; m < NB_MODELES_FUT; m++)
+        for (int m = 0; m < nb_modeles_fut(f); m++)
             for (int k = 0; k < 40; k++) {
                 SonDs s{f, m, 64, 64, 64};
                 auto tirer = [&] { return static_cast<int>(h.suivant() % 128); };
@@ -55,7 +56,7 @@ ESSAI(batterie_ds_echantillon_pour_echantillon) {
                 compares++;
                 if (a != b) faux++;
             }
-    VERIFIER(compares == 480 && faux == 0);
+    VERIFIER(compares == 640 && faux == 0);
 }
 
 ESSAI(batterie_ds_rejoue_le_son_du_coeur) {
@@ -63,8 +64,10 @@ ESSAI(batterie_ds_rejoue_le_son_du_coeur) {
     ds::ConsoleDS console;
     Plateau p;
     const int retard = Etabli().moteur().retard();
-    for (int m = 0; m < 12; m++) {
-        const SonDs s{m / 4, m % 4, 50, 70, 64};
+    std::vector<SonDs> tous;
+    for (int f = 0; f < NB_FUTS; f++)
+        for (int m = 0; m < nb_modeles_fut(f); m++) tous.push_back({f, m, 50, 70, 64});
+    for (const SonDs& s : tous) {
         const auto brut = du_coeur(s);
         std::vector<std::int16_t> stereo(2 * (brut.size() + 400), 0);
         for (std::size_t i = 0; i < brut.size(); i++) stereo[2 * i] = stereo[2 * i + 1] = brut[i];

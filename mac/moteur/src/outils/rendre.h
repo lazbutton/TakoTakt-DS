@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "ds/sons.h"
 #include "outils/wav.h"
 #include "sequence/morceau.h"
 
@@ -52,9 +53,9 @@ using Avance = std::function<bool(double)>;
 // comme l'écran. La console DS a les siens, en français, qui restent sur la DS.
 const char* nom_de_tranche(int tranche);
 
-// Rend un projet de la DS (.sds) dans « vers », par la console seule.
+// Rend un projet de la DS (.sds) dans « vers », par la console seule. « sons » : ceux du Lab qu'il nomme.
 bool rendre(std::span<const std::uint8_t> sds, const std::string& vers, const Rendu& quoi, Rendus& faits,
-            std::string& pourquoi, const Avance& avance = {});
+            std::string& pourquoi, const Avance& avance = {}, const ds::SonsDuLab& sons = {});
 
 // Rend un projet dit par ses messages (lien/projet.h) dans « vers ». Les pistes séparées sortent avant le
 // général : ses effets, son volume et son limiteur n'y sont pas ; les retours Écho et Réverbe ont leur fichier.

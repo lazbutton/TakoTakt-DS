@@ -274,6 +274,7 @@ describe('relire un projet de la DS par le moteur', () => {
       ok: true,
       projet: { format: 'takotakt-ds', version: 7, fichier: 'demo_2.sds', nom: 'Démo 2' },
       sds: new Uint8Array(readFileSync(chemin)),
+      sons: {},
     });
     expect(readdirSync(TRAVAIL)).toEqual([]);
   });

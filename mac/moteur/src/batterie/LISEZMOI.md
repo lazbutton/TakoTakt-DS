@@ -102,6 +102,8 @@ Mesuré sur les kicks de Béton et de Forge, à 170 BPM : sa crête est à 5 dB 
 
 `CalculDs` refait le calcul du cœur au lieu de l'appeler : celui-ci calcule un son d'un trait (jusqu'à 26 214 trames) et lit la table de sinus que la console remplit. Un son dont un réglage change se recalcule dans le fil du son, 2 048 trames par lot (une dizaine de microsecondes) ; une frappe qui n'attend pas le fait finir tout de suite (0,2 ms au plus). **Un son de la DS corrigé dans `source/coeur/batterie.arm.c` se reporte dans `son_ds.cpp`** : l'essai `batterie_ds_echantillon_pour_echantillon` le réclame.
 
+**Ils sont six** depuis le 25 décembre 2026 : les quatre premiers, « Tek » pour tout fût, « Zap » pour le Kick et le Tom. Dans `fut.modele`, un rang déjà écrit dans un morceau ne change pas de sens : 0 à 3 sont les quatre premiers de la DS, 4 à 7 ceux de l'Atelier, 8 Tek, 9 Zap. `est_de_la_ds(modele)` et `modele_de(son)` (`son_ds.h`) disent lequel est à qui, et `modele/futs/ds.ts` la même chose dans l'app : ne jamais comparer à 4. Tous sont ceux de la console, échantillon pour échantillon (640 sons tirés au hasard) ; rejoués à la fréquence de la carte, ils s'en tiennent à −119 dB passé les trois premières millisecondes.
+
 Le gain est celui de la console, arrondis compris, son volume général à 100 et celui du kit à 100.
 
 `couches_de_la_ds(fut, modele, son)` donne les réglages des couches qui refont ce son. Elle rend les deux et règle le volume pour qu'ils aient la même énergie : quelques millisecondes, hors du fil du son. Le même fût (modèle et réglages) donne toujours les mêmes couches : elles sont gardées (S41), un dossier de projets qui partagent un kit ne les calcule qu'une fois.

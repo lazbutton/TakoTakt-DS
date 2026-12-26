@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "batterie/son_ds.h"
 #include "outils/huit.h"
 #include "registre_gen.h"
 
@@ -38,6 +39,9 @@ constexpr Fiche FICHES[] = {
     {"Chœur", "nappes", 60, "voices, wide", "doux"},
     {"Pad PWM", "nappes", 60, "vintage chorus", ""},
     {"Aube", "nappes", 60, "dark, rising", "doux sombre"},
+    {"Pad octave", "nappes", 60, "octaves, slow", "doux sombre"},
+    {"Pad large", "nappes", 60, "octaves, open", "doux sombre"},
+    {"Pad pulsé", "nappes", 60, "beating, breathing", "doux"},
     {"Basse ronde", "basses", 36, "round, full", "doux"},
     {"Basse acide", "basses", 36, "acid, resonant", "sale"},
     {"Sub", "basses", 36, "deep, pure", "doux sombre"},
@@ -47,6 +51,8 @@ constexpr Fiche FICHES[] = {
     {"Basse boom", "basses", 36, "long, driven", "sombre sale"},
     {"Wobble", "basses", 36, "a talking filter", "sale"},
     {"Contrebasse", "basses", 36, "woody, plucked", "doux bois"},
+    {"Basse tenue", "basses", 36, "held, dark", "sombre"},
+    {"Sub glissé", "basses", 36, "deep, sliding", "doux sombre"},
     {"Pluck", "claviers", 60, "plucked, lively", "brillant"},
     {"Piano FM", "claviers", 60, "struck, clear", "metal"},
     {"Clavecin", "claviers", 60, "plucked, nasal", "brillant"},
@@ -57,8 +63,11 @@ constexpr Fiche FICHES[] = {
     {"Clavinet", "claviers", 60, "funky, snappy", "brillant sale"},
     {"Kalimba", "claviers", 72, "plucked tines", "doux metal"},
     {"Harpe", "claviers", 60, "soft, long", "doux"},
+    {"Stab doux", "claviers", 60, "short, swelling", "doux"},
+    {"Stab large", "claviers", 60, "short, spread", "doux"},
     {"Lead carré", "solos", 60, "hollow, singing", ""},
     {"Lead chant", "solos", 60, "legato, singing", ""},
+    {"Voix", "solos", 60, "airy, sung", "doux souffle"},
     {"Sync lead", "solos", 60, "tearing", "brillant sale"},
     {"Lead FM", "solos", 60, "acid, nasal", "metal"},
     {"Cuivres", "solos", 60, "blazing, full", "brillant"},
@@ -348,7 +357,7 @@ void qualifier(Son& s) {
 
 // Un fût qui rejoue un son de la DS tel quel, sans la couleur : ni son volume ni le reste de fut_couleur ne le touchent.
 bool est_la_console(const std::vector<Valeur>& f) {
-    return valeur_de(f, id::fut_modele) < 4 && valeur_de(f, id::fut_couches) == 0 && valeur_de(f, id::fut_ds_couleur) == 0;
+    return batterie::est_de_la_ds(valeur_de(f, id::fut_modele)) && valeur_de(f, id::fut_couches) == 0 && valeur_de(f, id::fut_ds_couleur) == 0;
 }
 // Il suit son volume, et rien d'autre : la saturation, l'écrasement, les graves et les aigus qu'il porte sont ceux de ses
 // couches. On ne les entendait pas ; ils restent écrits, la couleur éteinte (elle ne saute pas le volume).

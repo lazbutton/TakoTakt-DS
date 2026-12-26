@@ -15,6 +15,9 @@ export class FauxMoteur {
   private dessins = new Map<string, string>();
   private verrous = new Map<string, number>();
   private ds = '';
+  /** Les sons du Lab qu'on lui a dits, et celui que lit chaque piste. */
+  private sons = new Map<string, string>();
+  private lus = new Map<string, string>();
 
   constructor(private readonly variante: Variante) {}
 
@@ -54,12 +57,29 @@ export class FauxMoteur {
       case 'projet_debut':
         this.ds = '';
         for (const t of [this.valeurs, this.effets, this.plugins, this.fils, this.dessins, this.verrous]) t.clear();
+        for (const t of [this.sons, this.lus]) t.clear();
         break;
       case 'projet_fin':
         break;
       case 'ds_projet':
         this.ds = Buffer.from(m.sds).toString('hex');
         break;
+      case 'fut_echantillon':
+        if (m.octets.length === 0) this.lus.delete(`${m.tranche}/${m.fut}`);
+        else this.lus.set(`${m.tranche}/${m.fut}`, `${m.frequence} ${m.canaux} ${versBase64(m.octets)}`);
+        break;
+      case 'son_lab':
+        if (m.octets.length === 0) this.sons.delete(m.nom);
+        else this.sons.set(m.nom, versBase64(m.octets));
+        break;
+      case 'piste_son': {
+        const son = this.sons.get(m.nom);
+        if (m.nom === '') this.lus.delete(`${m.tranche}`);
+        else if (son === undefined) throw new Error(`un son qu'on n'a pas dit : ${m.nom}`);
+        // Ce qu'elle lit, pas le nom qu'on lui donne : deux chemins peuvent le nommer autrement.
+        else this.lus.set(`${m.tranche}`, `${m.boucle} ${m.envers} ${son}`);
+        break;
+      }
       case 'reglage':
         this.regler(m.tranche, m.rang, m.id, m.valeur);
         break;
@@ -162,6 +182,7 @@ export class FauxMoteur {
       fils: trie(this.fils),
       dessins: trie(this.dessins),
       verrous: trie(this.verrous),
+      samples: trie(this.lus),
     };
   }
 }

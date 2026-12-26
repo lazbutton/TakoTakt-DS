@@ -58,7 +58,7 @@ void FilConsole::ouvrir(double frequence, std::uint32_t bloc, bool temps_reel) {
         avance_.store(a, std::memory_order_relaxed);
         // Menée : pour tenir cette avance, elle rend un bloc que le rééchantillonneur demande encore plus
         // tôt ; et le séquenceur n'a joué que des tours entiers.
-        const double plus_tot = (reech_->marge() + BLOC_DS) * frequence / FREQUENCE_DS;
+        const double plus_tot = (reech_->marge() + BLOC_DS + Partition::EN_AVANCE) * frequence / FREQUENCE_DS;
         retard_.store(static_cast<std::uint32_t>(a + static_cast<std::size_t>(std::ceil(plus_tot))) + TOUR_DU_MOTEUR + 2, std::memory_order_relaxed);
         partition_.repartir(frequence, anneau_.ecrites());
         partition_.connue_jusqu_a(anneau_.lues() + retard());
@@ -84,12 +84,12 @@ void FilConsole::fermer() {
     });
 }
 
-bool FilConsole::charger(std::vector<std::uint8_t> sds, bool menee, std::uint32_t projet) {
-    return demander([this, menee, projet, sds = std::move(sds)](ConsoleDS& c) {
+bool FilConsole::charger(std::vector<std::uint8_t> sds, SonsDuLab sons, bool menee, std::uint32_t projet) {
+    return demander([this, menee, projet, sds = std::move(sds), sons = std::move(sons)](ConsoleDS& c) {
         if (!ConsoleDS::lisible(sds)) return false;
         if (ouvert_ && !c.au_repos()) eteindre();
         if (courant_.son_s > 0) noter();
-        c.charger(sds);
+        c.charger(sds, sons);
         c.menee(menee);
         menee_ = menee;
         partition_.projet(projet);

@@ -25,6 +25,7 @@ Un fichier par son : `mac/sons/<famille>/<nom>.json` pour les sons d'usine, le m
 
 - **Celles de `PROJET.md` valent ici** : des réglages par identifiant, dans leur unité ; seul ce qui s'écarte de la valeur par défaut ; ce que cette version ne connaît pas se garde et se réécrit ; une clé vide ne s'écrit pas ; le même son donne les mêmes octets.
 - **`son`** a la forme du son d'une piste d'un projet (`lireSon`, sans `nom` ni `origine`) : c'est ce qu'attend `poser_son`. **`futs`** est ce qu'il attend pour la batterie ; un son est un kit s'il en a.
+- **`son.sample`** : le son du Lab que joue une piste reprise de la DS (`PROJET.md`, « Un son du Lab »), avec ses `octets` : un son gardé l'emporte en entier.
 - **`effets`** : la chaîne qui fait partie du son, dans les huit emplacements de la piste, dans l'ordre. Charger un son remplace la chaîne de la piste, vide comprise (et les verrous des pas qui visaient l'ancienne s'en vont).
 - **`tranche`** : ses envois, vers l'écho et vers la réverbe, rien d'autre. **Le volume, le pano, le muet sont au mixage** : charger un son n'y touche pas. Son niveau est dans le son.
 - **`famille`** : `nappes`, `basses`, `claviers`, `solos`, `cloches`, `percussions`, `bruitages`, `textures`, `voix`, `kits`. **`caracteres`** : `doux`, `sombre`, `brillant`, `large`, `sale`, `metal`, `bois`, `souffle`. On n'ajoute qu'à la fin de ces listes (`sons.ts` et `son.h`, les deux ; un essai les compare par les fichiers).

@@ -6,7 +6,9 @@
 // où tombe le début de son premier bloc. La trame de la DS s'en déduit exactement, sans rien accumuler.
 #pragma once
 
+#include <array>
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 
 #include "ds/console.h"
@@ -17,6 +19,11 @@ namespace atelier::ds {
 
 class Partition {
 public:
+    // Une frappe d'un pas qui en a plusieurs tombe jusqu'à trois trames de la DS avant son instant exact : la DS donne au
+    // pas des trames entières, et à chaque frappe une part entière de celles-ci (Evenement::coup). Un bloc attend donc ce
+    // qui est décidé jusque-là : qui compte le retard de la console compte ces trames.
+    static constexpr int EN_AVANCE = 3;
+
     // ---- Le fil du son.
     // Un événement à cette trame ; ils viennent dans l'ordre. Faux : la file est pleine, il est perdu.
     bool ajouter(std::uint64_t trame, std::uint32_t projet, const Evenement& e) noexcept [[clang::nonblocking]] {
@@ -48,12 +55,15 @@ private:
         std::int64_t trame = 0;
     };
     Quand quand(const AJouer& a) const;
+    double instant_exact(const AJouer& a) const;
+    // Le joue s'il tombe avant cette trame ; faux : il est pour plus tard.
+    bool jouer_avant(ConsoleDS& c, const AJouer& a, double fin) const;
 
     File<AJouer> file_{4096};
     std::atomic<std::uint64_t> connue_{0};
     // Au fil de la console.
-    AJouer suivant_;
-    bool a_un_suivant_ = false;
+    std::array<AJouer, 128> tires_{};           // tirés de la file, pour un bloc d'après ; dans l'ordre où ils ont été dits
+    std::size_t nb_tires_ = 0;
     std::uint32_t projet_ = 0;
     double rapport_ = FREQUENCE_DS / 48000;     // trames de la DS par trame de la carte
     std::uint64_t depart_ = 0;

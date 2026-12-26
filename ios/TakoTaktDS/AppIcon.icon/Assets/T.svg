@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><linearGradient id="rose" gradientUnits="userSpaceOnUse" x1="0" y1="142" x2="0" y2="882"><stop offset="0" stop-color="#FFB5D4"/><stop offset="0.5" stop-color="#F773AD"/><stop offset="1" stop-color="#E23D8B"/></linearGradient></defs>
+  <rect x="142" y="142" width="164" height="164" rx="44" fill="url(#rose)"/>
+  <rect x="334" y="142" width="164" height="164" rx="44" fill="url(#rose)"/>
+  <rect x="526" y="142" width="164" height="164" rx="44" fill="url(#rose)"/>
+  <rect x="718" y="142" width="164" height="164" rx="44" fill="url(#rose)"/>
+  <rect x="334" y="334" width="164" height="164" rx="44" fill="url(#rose)"/>
+  <rect x="526" y="334" width="164" height="164" rx="44" fill="url(#rose)"/>
+  <rect x="334" y="526" width="164" height="164" rx="44" fill="url(#rose)"/>
+  <rect x="526" y="526" width="164" height="164" rx="44" fill="url(#rose)"/>
+  <rect x="334" y="718" width="164" height="164" rx="44" fill="url(#rose)"/>
+  <rect x="526" y="718" width="164" height="164" rx="44" fill="url(#rose)"/>
+</svg>

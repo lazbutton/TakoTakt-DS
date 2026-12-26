@@ -383,6 +383,7 @@ void Synthe::evenement(const Evenement& e) noexcept [[clang::nonblocking]] {
                 if (reserve_.voix(i).piste() == piste_ && reserve_.voix(i).etat() == Voix::Etat::jouee)
                     ordonner({e.quand, Quoi::relacher, static_cast<std::uint8_t>(i), {}, 0});
             nb_tenues_ = 0;
+            rebours_ = true;
             break;
         default: break;
     }
@@ -407,6 +408,11 @@ void Synthe::jouer(const Evenement& e) noexcept [[clang::nonblocking]] {
     note.note = e.note;
     note.velocite = std::clamp(e.valeur / 127.0, 0.0, 1.0);
     note.graine = graine_de(ctx_.graine, static_cast<std::uint64_t>(piste_), ++notes_);
+    // La première note à l'endroit, la suivante à l'envers ; les notes d'un accord ont le même sens, une note liée garde le sien.
+    if (e.glisse == 0 && (!a_joue_a_l_instant_ || e.quand != instant_du_sens_)) rebours_ = !rebours_;
+    a_joue_a_l_instant_ = true;
+    instant_du_sens_ = e.quand;
+    note.rebours = rebours_;
     // Le jeu de la piste (Poly, Mono, Legato), tel qu'il était au dernier lot.
     const int jeu = table_ != nullptr ? static_cast<int>(table_[p_jeu_][0]) : 0;
     const double depuis = derniere_ >= 0 && reserve_.voix(derniere_).piste() == piste_ ? reserve_.voix(derniere_).note() : SANS_GLISSE;
@@ -507,6 +513,7 @@ void Synthe::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [[c
     if (etages_ != nullptr) *etages_ = {};
     // Les ordres dont c'est l'instant, dans l'ordre où ils sont venus.
     prises_a_l_instant_ = 0;        // un autre tour viendra
+    a_joue_a_l_instant_ = false;
     int faits = 0;
     while (faits < nb_ordres_ && ordres_[faits].quand <= static_cast<std::uint32_t>(lot.debut)) {
         const Ordre& o = ordres_[faits++];

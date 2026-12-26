@@ -77,6 +77,8 @@ void dire_projet_ds(const projet_t& p,
             dire(BATTERIE, rang, id::frappe_actif, s.on);
             dire(BATTERIE, rang, id::frappe_velocite, s.vel);
             dire(BATTERIE, rang, id::frappe_chance, s.prob);
+            // Un pas de batterie compte ses frappes là où une piste compte sa durée (pas_t.duree, FRAPPES_MAX).
+            dire(BATTERIE, rang, id::frappe_roulement, s.duree);
         }
     }
 }

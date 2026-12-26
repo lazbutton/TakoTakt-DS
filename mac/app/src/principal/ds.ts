@@ -6,6 +6,7 @@ import { constants, watch, type FSWatcher } from 'node:fs';
 import { lstat, mkdtemp, open, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, sep } from 'node:path';
 
+import { sonsNommes } from '../modele/sonLab';
 import type { DossierSds, FichierSds, ImportSds, Resultat } from '../pont/api';
 import { codeDe, echec, lire, nomDe, raisonDe } from './fichiers';
 
@@ -13,6 +14,12 @@ import { codeDe, echec, lire, nomDe, raisonDe } from './fichiers';
 export const SDS_MAX = 1024 * 1024;
 /** Le dossier de l'app sur une carte (source/ds/stockage.c). */
 const PROJETS_DE_LA_CARTE = ['takotakt', 'projets'];
+/** Le dossier des sons du Lab, à côté de celui des projets. */
+const SONS_DE_LA_CARTE = 'sons';
+/** Un son du Lab : deux mégaoctets au plus sur une DS, davantage d'un iPhone ; au-delà de ceci, aucun morceau ne le porterait. */
+const SON_MAX = 16 * 1024 * 1024;
+/** Un nom que la DS accepte (projet_fichier_valide, source/coeur/projet.c) : jamais un chemin. */
+const NOM_DE_SON = /^[^./\\:\p{Cc}][^/\\:\p{Cc}]{0,30}$/u;
 /** Le vidage d'un projet de la DS fait quelques centaines de Ko. */
 const JSON_MAX = 16 * 1024 * 1024;
 /** Relire un projet prend des millisecondes ; au-delà, le moteur est bloqué. */
@@ -159,6 +166,36 @@ export interface OptionsImport {
   ouvrir?: typeof open;
 }
 
+/**
+ * Les sons du Lab que nomme ce projet, d'où qu'il vienne : sur une carte, takotakt/sons/ est à côté de takotakt/projets/ ;
+ * d'un dossier copié sur le Mac, ils peuvent aussi être dedans, ou avec les projets. Celui qui n'y est pas manque, sans
+ * empêcher l'import. Ni un lien, ni un dossier qui en est un, ne se suit (voir listerVolume).
+ */
+async function trouverSons(
+  chemin: string,
+  noms: readonly string[],
+  ouvrir?: typeof open,
+): Promise<Record<string, Uint8Array>> {
+  const sons: Record<string, Uint8Array> = {};
+  const la = dirname(chemin);
+  for (const dossier of [join(dirname(la), SONS_DE_LA_CARTE), join(la, SONS_DE_LA_CARTE), la]) {
+    const manquent = noms.filter((n) => NOM_DE_SON.test(n) && !Object.hasOwn(sons, n));
+    if (manquent.length === 0) break;
+    const vrai = await lstat(dossier).catch(() => null);
+    if (vrai === null || !vrai.isDirectory()) continue;
+    const entrees = await readdir(dossier, { withFileTypes: true }).catch(() => []);
+    // La carte de la DS ne distingue pas Aurora.son d'aurora.son.
+    const presents = new Map(entrees.filter((e) => e.isFile()).map((e) => [e.name.toLowerCase(), e.name]));
+    for (const nom of manquent) {
+      const fichier = presents.get(`${nom}.son`.toLowerCase());
+      if (fichier === undefined) continue;
+      const lu = await lire(join(dossier, fichier), SON_MAX, { ouvrir, lien: false });
+      if (lu.ok) sons[nom] = lu.octets;
+    }
+  }
+  return sons;
+}
+
 /** Lit un `.sds` une seule fois, puis le fait relire par le moteur : le projet et le fichier vont ensemble. */
 export async function importerSds(chemin: string, options: OptionsImport): Promise<Resultat<ImportSds>> {
   // La liste ne donne pas de lien : s'il y en a un à cette place, il est arrivé depuis.
@@ -171,7 +208,9 @@ export async function importerSds(chemin: string, options: OptionsImport): Promi
     const copie = join(dossier, basename(chemin));
     await writeFile(copie, lu.octets, { flag: constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, mode: 0o600 });
     const relu = await relireParLeMoteur(options.programme, copie, options);
-    return relu.ok ? { ok: true, projet: relu.projet, sds: lu.octets } : relu;
+    if (!relu.ok) return relu;
+    const sons = await trouverSons(chemin, sonsNommes(relu.projet), options.ouvrir);
+    return { ok: true, projet: relu.projet, sds: lu.octets, sons };
   } catch (e) {
     return echec('moteur', e);
   } finally {

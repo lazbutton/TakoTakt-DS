@@ -124,6 +124,12 @@ Ta fiche est dans `mac/PLAN-BATTERIE.md` ; lis aussi ses « Noms convenus » et 
   - **« Glue »** est un compresseur du kit et **« Ducks bass »** une pompe de la Basse, une par kit : de vrais effets, qu'on retrouve en Expert (`modele/futs/effets.ts`).
   - **Dans un essai** : `ouvrirFuts(nom)` d'`essais/app/futs.ts` ouvre un kit sur `morceauDesFuts()`, `souris(selecteur, [dx, dy])` y fait de vrais gestes. Une app pas reconstruite (`npm run construire`) essaie l'écran d'avant. `futs-parcours` est le parcours entier d'un kit. Un réglage se cherche dans sa zone : le panneau d'un kit reste derrière un tiroir, avec les mêmes `data-reglage`.
   - Le registre compte 543 réglages, le protocole 82 messages.
+- **Depuis la DS d'aujourd'hui** (26 décembre 2026 : `main`, avec ses samples, ses sons Tek et Zap et ses projets en version 9, fusionnée dans `atelier`) :
+  - **Un morceau de la DS peut nommer des sons du Lab** (`takotakt/sons/*.son`) : `contrats/PROJET.md`, « Un son du Lab ». L'app les prend sur la carte (`principal/ds.ts`), le morceau les emporte (version 6), la voix les joue à la place de l'oscillateur 1 (`moteur/src/voix/oscillateurs/sample.*`), la console aussi (`moteur/src/ds/sons.*`). Lus par grains ou en table d'ondes, ils restent à la console. Un essai s'en fabrique un par `son_d_essai` (`moteur/essais/ds/son_d_essai.h`), ou prend `contrats/vecteurs/import/essai.son` : jamais un sample de l'utilisateur dans le dépôt.
+  - **Un modèle de fût est-il de la DS ?** `estDeLaDs(modele)` (`modele/futs/ds.ts`), `est_de_la_ds` (`batterie/son_ds.h`), jamais « < 4 » : Tek et Zap sont aux rangs 8 et 9.
+  - **Un pas de batterie à deux ou trois frappes** : la console menée les rend au bit près, avec les arrondis de la DS (`moteur/src/ds/LISEZMOI.md`). Un événement de plus dans ce cas porte `coup`, `coups`, `depuis_le_pas` et `depuis_l_impulsion` (`noyau/evenement.h`).
+  - **La DS change de version** : `importer.cpp` écrit chaque champ de `projet_t` dans l'ordre du C (un essai le réclame), `sons_ceux_de_la_ds_suivent_l_import` réclame un son d'usine par préréglage neuf (`FICHES` de `fabriquer_sons.cpp`, puis `--sons mac/sons <noms>`), et la démo de `contrats/vecteurs/import/` se refait.
+  - 281 sons d'usine, dont 65 de la DS et leurs 65 versions poussées ; 138 sons de fûts. Le registre compte 543 réglages, le protocole 84 messages.
 
 ## Git
 

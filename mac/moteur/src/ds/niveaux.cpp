@@ -14,19 +14,34 @@ namespace atelier::ds {
 
 namespace {
 
-// L'état du synthé, moins ses deux grands tampons : le son des fûts, que rien ne modifie en rendant ;
-// et l'écho, dont un bloc n'écrit que BLOC mots.
+// L'état du synthé, moins ses grands tampons : le son des fûts, que rien ne modifie en rendant ; l'écho, dont
+// un bloc n'écrit que BLOC mots ; les nuages de grains (640 Ko), dont on ne note que ceux qui sonnent, et leurs
+// seuls grains nés ; l'anneau du bégaiement, que l'Atelier ne demande jamais (le bloc suivant récrit la même place).
 constexpr std::size_t AVANT_ECHO = offsetof(synthe_t, echo);
 constexpr std::size_t APRES_ECHO = offsetof(synthe_t, echo_pos);
 constexpr std::size_t AVANT_FUTS = offsetof(synthe_t, bat_son);
 constexpr std::size_t APRES_FUTS = offsetof(synthe_t, bat_long);
+constexpr std::size_t AVANT_NUAGES = offsetof(synthe_t, nuages);
+constexpr std::size_t ECHO_EN_NUAGE = offsetof(synthe_t, eg);
+constexpr std::size_t TETE_DE_L_ECHO = sizeof(synthe_t::eg) - sizeof(grain_nuage_t);
+// Le nuage de l'écho est au bout de l'état : tout ce qui le précède se note d'un trait.
+static_assert(sizeof(synthe_t) == ECHO_EN_NUAGE + sizeof(synthe_t::eg));
+
+void copier_nuage(const grain_nuage_t& de, grain_nuage_t& vers) {
+    std::memcpy(&vers, &de, offsetof(grain_nuage_t, grains));
+    std::copy_n(de.grains, std::clamp(de.nb, 0, GRAINS_MAX), vers.grains);
+}
 
 struct Note {
     std::array<std::byte, AVANT_ECHO> a;
     std::array<std::byte, AVANT_FUTS - APRES_ECHO> b;
-    std::array<std::byte, sizeof(synthe_t) - APRES_FUTS> c;
+    std::array<std::byte, AVANT_NUAGES - APRES_FUTS> c;
+    std::array<std::byte, TETE_DE_L_ECHO> d;
     std::array<voix_t, VOIX_MAX> voix;
     std::array<std::uint32_t, BLOC> echo;
+    std::array<grain_nuage_t, VOIX_MAX> nuages;
+    grain_nuage_t nuage_de_l_echo;
+    std::uint32_t begaie_ecrites;
 
     static std::byte* octets() { return reinterpret_cast<std::byte*>(&S); }
 
@@ -34,15 +49,26 @@ struct Note {
         std::memcpy(a.data(), octets(), a.size());
         std::memcpy(b.data(), octets() + APRES_ECHO, b.size());
         std::memcpy(c.data(), octets() + APRES_FUTS, c.size());
+        std::memcpy(d.data(), octets() + ECHO_EN_NUAGE, d.size());
         std::copy_n(S.voix, voix.size(), voix.begin());
         for (std::size_t i = 0; i < echo.size(); i++) echo[i] = S.echo[place(i)];
+        for (std::size_t i = 0; i < voix.size(); i++)
+            if (voix[i].nuage != 0) copier_nuage(S.nuages[i], nuages[i]);
+        if (S.eg.marche || S.eg.mele != 0) copier_nuage(S.eg.nuage, nuage_de_l_echo);
+        begaie_ecrites = S.begaie.ecrites;
     }
-    void remettre() const {
+    // « piste » : celle qui vient de se calculer, dont les nuages ont avancé.
+    void remettre(int piste) const {
         std::memcpy(octets(), a.data(), a.size());
         std::memcpy(octets() + APRES_ECHO, b.data(), b.size());
         std::memcpy(octets() + APRES_FUTS, c.data(), c.size());
+        std::memcpy(octets() + ECHO_EN_NUAGE, d.data(), d.size());
         std::copy(voix.begin(), voix.end(), S.voix);
         for (std::size_t i = 0; i < echo.size(); i++) S.echo[place(i)] = echo[i];
+        for (std::size_t i = 0; i < voix.size(); i++)
+            if (voix[i].nuage != 0 && voix[i].piste == piste) copier_nuage(nuages[i], S.nuages[i]);
+        if (S.eg.marche || S.eg.mele != 0) copier_nuage(nuage_de_l_echo, S.eg.nuage);
+        S.begaie.ecrites = begaie_ecrites;
     }
     static std::size_t place(std::size_t i) { return (static_cast<std::size_t>(S.echo_pos) + i) & (ECHO_MAX - 1); }
 };
@@ -87,7 +113,7 @@ struct NiveauxDS::Etat {
         S.dc_yd = ph.yd;
         synthe_bloc(sortie);
         ph = {S.dc_xg, S.dc_xd, S.dc_yg, S.dc_yd};
-        note.remettre();
+        note.remettre(piste);
     }
 };
 

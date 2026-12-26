@@ -3,7 +3,7 @@
 // l'écran ne s'ouvre : c'est là que macOS peut demander l'accès au volume.
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
-import { ErreurProjet, importerProjet, type Projet } from '../../modele';
+import { ErreurProjet, importerProjet, lesPistes, samplesDeLaDs, type Projet } from '../../modele';
 import type { DossierSds, FichierSds, Pont } from '../../pont/api';
 import { COQUE } from '../textes/coque';
 import { atelier, type Atelier } from './atelier.svelte';
@@ -13,7 +13,8 @@ export type Source = 'carte' | 'dossier';
 /** Ce qu'on sait d'un fichier de la liste. */
 export type Lecture =
   | { etat: 'lecture' }
-  | { etat: 'lu'; projet: Projet; sds: Uint8Array }
+  /** « incomplet » : un sample qu'il nomme n'y était pas. Il a pu arriver depuis : on le relit quand on revient. */
+  | { etat: 'lu'; projet: Projet; sds: Uint8Array; incomplet: boolean }
   /** Il ne se lit pas ; le mot pour le dire. */
   | { etat: 'echec'; pourquoi: string; aRetenter: boolean };
 
@@ -23,6 +24,9 @@ export type Apercu = string | null;
 const APERCUS_GARDES = 8;
 
 const EN_LECTURE: Lecture = { etat: 'lecture' };
+
+const incomplet = (p: Projet): boolean =>
+  lesPistes(p).some(({ tranche }) => samplesDeLaDs(p, tranche).some((s) => s.sort === 'manque'));
 
 /** Un fichier changé est un autre fichier. */
 export const cleDe = (f: FichierSds): string => `${f.chemin} ${f.modifie} ${f.taille}`;
@@ -205,7 +209,7 @@ export class Import {
   private async toutLire(): Promise<void> {
     const aLire = this.fichiers.filter((f) => {
       const l = this.lectures.get(cleDe(f));
-      return l === undefined || (l.etat === 'echec' && l.aRetenter);
+      return l === undefined || (l.etat === 'echec' && l.aRetenter) || (l.etat === 'lu' && l.incomplet);
     });
     await Promise.all(aLire.map((f) => this.relire(f)));
   }
@@ -213,7 +217,8 @@ export class Import {
   private async relire(f: FichierSds): Promise<void> {
     const cle = cleDe(f);
     if (this.pont === null) return;
-    this.lectures.set(cle, EN_LECTURE);
+    // Celui qu'on relit pour un sample reste montré tel qu'il est en attendant.
+    if (this.lectures.get(cle)?.etat !== 'lu') this.lectures.set(cle, EN_LECTURE);
     const r = await this.pont.ds.importer(f.chemin);
     if (!r.ok) {
       console.warn(`${f.nom} : ${r.raison}, ${r.detail}`);
@@ -223,7 +228,8 @@ export class Import {
       return;
     }
     try {
-      this.lectures.set(cle, { etat: 'lu', projet: importerProjet(r.projet, r.sds), sds: r.sds });
+      const projet = importerProjet(r.projet, r.sds, r.sons);
+      this.lectures.set(cle, { etat: 'lu', projet, sds: r.sds, incomplet: incomplet(projet) });
     } catch (e) {
       if (!(e instanceof ErreurProjet)) throw e;
       console.warn(`${f.nom} : ${e.message}`);

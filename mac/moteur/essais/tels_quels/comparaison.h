@@ -2,9 +2,11 @@
 // importer_son, et ce qui les sépare. Le mode d'emploi et les mesures : LISEZMOI.md.
 #pragma once
 
+#include <memory>
 #include <string>
 #include <vector>
 
+#include "ds/sons.h"
 #include "mesures/banc.h"
 #include "outils/importer_son.h"
 
@@ -70,6 +72,10 @@ struct Options {
     // contre le retour Écho de l'Atelier réglé par importer_echo. L'envoi est celui du son (P_ECHO).
     bool echo = false;
     int echo_temps = 3, echo_retour = 70, echo_niveau = 100;
+    // Un son du Lab à la place des oscillateurs (synthe_sample d'un côté, piste_son de l'autre) ; « envers » : 0, 1 ou 2.
+    // Où part la note, P_MIX le dit.
+    std::shared_ptr<const ds::SonDuLab> sample;
+    int envers = 0;
 };
 
 // Un son de bruit se mesure sur plusieurs tirages : chaque côté tire le sien, et un seul ne dit le niveau

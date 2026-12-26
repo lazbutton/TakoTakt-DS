@@ -5,6 +5,7 @@ import {
   appliquer,
   auMorceau,
   BATTERIE,
+  samplesDeLaDs,
   sonProche,
   valeurDe,
   type Operation,
@@ -55,6 +56,10 @@ export interface Arrivee {
   /** Le son qu'elle aura ici. */
   readonly apres: string;
   readonly pousse: boolean;
+  /** Les fichiers de samples que nomme le morceau et qu'on n'a pas trouvés. */
+  readonly manquent: readonly string[];
+  /** Elle lit son sample d'une façon que l'Atelier ne sait pas : la console la joue. */
+  readonly aLaConsole: boolean;
   /** Sa forme, en 22 barres ; vide : on ne la connaît pas. La batterie montre son motif. */
   readonly forme: readonly number[];
 }
@@ -70,6 +75,7 @@ export function arrivees(p: Projet, index: readonly SonIndexe[], pousses: boolea
     const prereglage = p.pistes[tranche]?.ds.prereglage;
     const usine = typeof prereglage === 'string' ? prereglage : sonProche(p, tranche)?.nom;
     const dUsine = index.find((s) => s.ds !== '' && s.pousseDe === '' && s.ds === usine);
+    const samples = samplesDeLaDs(p, tranche);
     const forme = batterie
       ? enBarres(miniature(p.pistes[BATTERIE], null).velocites.map((v) => v ?? 0))
       : enBarres((version ?? dUsine)?.forme ?? []);
@@ -80,6 +86,8 @@ export function arrivees(p: Projet, index: readonly SonIndexe[], pousses: boolea
       avant,
       apres: version?.nom ?? (batterie ? T.kitDs : avant),
       pousse: version !== undefined,
+      manquent: samples.flatMap((s) => (s.sort === 'manque' ? [`${s.nom}.son`] : [])),
+      aLaConsole: samples.some((s) => s.sort === 'console'),
       forme: forme.some((v) => v > 0) ? forme : [],
     };
   });

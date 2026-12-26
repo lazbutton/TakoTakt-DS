@@ -96,7 +96,7 @@ int dire_les_huit(const Son& s, const HuitJugees& h) {
 // ---- Ce qui se lit sans rien jouer.
 
 ESSAI(huit_chaque_son_les_porte_dans_l_ordre) {
-    VERIFIER(tous().size() == 265);
+    VERIFIER(tous().size() == 281);
     for (const SonLu& s : tous()) {
         const auto non = [&](const std::string& quoi) { echec(__FILE__, __LINE__, s.id + " : " + quoi); };
         if (!suit_les_huit(s.son)) {

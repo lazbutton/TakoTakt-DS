@@ -5,6 +5,10 @@
 // touches et redessine les écrans. Le son est calculé dans cette boucle (flux
 // maxmod en mode manuel), jamais dans une interruption.
 
+#ifdef MESURE
+#include <malloc.h>
+#include <stdio.h>
+#endif
 #include <string.h>
 
 #include <nds.h>
@@ -13,6 +17,9 @@
 #include "coeur/synthe.h"
 #include "ds/dessin.h"
 #include "ds/plateforme.h"
+#ifdef MESURE
+#include "ds/samples.h"
+#endif
 #include "ds/ui.h"
 
 #ifndef BANC     // make BANC=1 : le banc du moteur, ds/banc.c
@@ -52,6 +59,54 @@ static void son_si_besoin(void)
     }
 }
 
+#ifdef MESURE
+// La charge, lue deux fois par seconde (charge_fenetre), va aussi au journal de
+// l'émulateur : cinq secondes pour se poser, puis vingt mesurées
+// (outils/mesurer.sh le lit). Et la mémoire qui reste, le Wi-Fi allumé ou non.
+static void mesurer(void)
+{
+    static uint32_t vue, n, somme[NB_CHARGES], pire, decr, son0;
+    static uint64_t t0;
+    static int voix = NB_VOIX_MAX;
+    uint32_t ms = horloge_ms();
+    if (n > 50 || ms - vue < 500)
+        return;
+    vue = ms;
+    if (n == 10)
+    {
+        decr = audio_decrochages();
+        son0 = audio_tops_son();
+        t0 = horloge_tops64();
+    }
+    if (n++ < 10)
+        return;
+    for (int i = 0; i < NB_CHARGES; i++)
+        somme[i] += (uint32_t)charge(i);
+    pire = (uint32_t)charge_totale() > pire ? (uint32_t)charge_totale() : pire;
+    voix = synthe_voix_permises() < voix ? synthe_voix_permises() : voix;
+    if (n < 51)
+        return;
+    struct mallinfo m = mallinfo();
+    uint32_t reste = (uint32_t)(getHeapLimit() - getHeapEnd()) + (uint32_t)m.fordblks;
+    // Le son au centième : le reste vient de l'écran, au pour cent entier.
+    unsigned son = (unsigned)((uint64_t)(audio_tops_son() - son0) * 10000 / (horloge_tops64() - t0));
+#define DIXIEMES(i) (unsigned)(somme[i] * 10 / 41 / 10), (unsigned)(somme[i] * 10 / 41 % 10)
+    // Sans « % » : melonDS y chercherait une variable.
+    fprintf(stderr, "Mesure %d : son %u,%02u, ecran %u,%u, reseau %u,%u, libre %u,%u ; au pire %u ; "
+            "%d voix permises au moins, %u decrochages\n", MESURE, son / 100, son % 100, DIXIEMES(CHARGE_ECRAN),
+            DIXIEMES(CHARGE_RESEAU), DIXIEMES(CHARGE_LIBRE), (unsigned)pire, voix,
+            (unsigned)(audio_decrochages() - decr));
+#if MESURE == 4
+    fprintf(stderr, "Projet : %s ; samples : %u octets ; etats", projet.nom, (unsigned)samples_poids());
+    for (int i = 0; i < SAMPLES_DEMANDES; i++)
+        fprintf(stderr, " %d", samples_etat(i));
+    fprintf(stderr, "\n");
+#endif
+    fprintf(stderr, "Memoire : %u octets pris, %u libres ; Wi-Fi : %s\nFini.\n", (unsigned)m.uordblks,
+            (unsigned)reste, reseau_texte());
+}
+#endif
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -74,8 +129,11 @@ int main(int argc, char **argv)
 #ifdef MESURE
     // make MESURE=1 : la démo en un seul instrument, le plus de voix possible,
     // lancée tout de suite (mesure du processeur dans l'émulateur) ; MESURE=3 :
-    // la démo sans son ici (ui.c, son_ailleurs).
+    // la démo sans son ici (ui.c, son_ailleurs) ; MESURE=4 : le projet en cours
+    // de la carte, tel quel (CARTE=… outils/mesurer.sh : la carte d'un iPhone).
+#if MESURE != 4
     projet_defaut(&projet);
+#endif
 #if MESURE == 1
     projet.solo = 1;
     projet.pistes[0].patch = PREREGLAGES[prereglage_nomme("Super scie")].patch;
@@ -88,6 +146,7 @@ int main(int argc, char **argv)
     audio_init();
 #ifdef MESURE
     seq_lecture();
+    consoleDebugInit(DebugDevice_NOCASH);
 #endif
 
     // Le Wi-Fi et la session : ui_tache les allume quand le projet se sert du
@@ -128,6 +187,9 @@ int main(int argc, char **argv)
             ui_dessiner(numero++ & 1);
             charge_ajouter(CHARGE_ECRAN, horloge_tops() - t0 - (audio_tops_son() - s0) - (reseau_pendant - r0));
             audio_tache();
+#ifdef MESURE
+            mesurer();
+#endif
         }
     }
 }

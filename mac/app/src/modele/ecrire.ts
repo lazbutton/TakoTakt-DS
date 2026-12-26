@@ -1,7 +1,7 @@
 // Écrire un fichier .atelier. Le même projet donne toujours les mêmes octets : les clés du format dans leur ordre,
 // les réglages par ordre alphabétique (connus ou non : une version plus neuve écrit donc pareil), rien de ce qui
 // est vide ou à sa valeur par défaut.
-import { BATTERIE, lesPlugins, lesSamples } from './projet';
+import { aDesSonsDuLab, BATTERIE, estDeLOrigine, lesPlugins, lesSamples } from './projet';
 import type {
   Bus,
   Echantillon,
@@ -10,15 +10,24 @@ import type {
   Fut,
   Json,
   Nomme,
+  Origine,
   Pas,
   Piste,
   PluginPose,
   Projet,
   Reglages,
+  SampleDePiste,
   Son,
   SonDuFut,
 } from './projet';
-import { FORMAT, VERSION_DES_KITS, VERSION_DES_PLUGINS, VERSION_DES_SAMPLES, VERSION_SANS_KIT_DE_PLUS } from './lire';
+import {
+  FORMAT,
+  VERSION_DES_KITS,
+  VERSION_DES_PLUGINS,
+  VERSION_DES_SAMPLES,
+  VERSION_DES_SONS_DU_LAB,
+  VERSION_SANS_KIT_DE_PLUS,
+} from './lire';
 import { aUnKit, lesPistes } from './pistes';
 
 type Paires = readonly (readonly [cle: string, valeur: Json | undefined])[];
@@ -96,8 +105,17 @@ function fil(f: Fil | null): Json {
   );
 }
 
-/** Un son, seul : la forme que relit lireSon. */
-export function ecrireSon(s: Son): Json {
+/** Le son du Lab d'une piste ; ses octets n'y sont pas quand l'origine du morceau les porte déjà. */
+const sampleDePiste = (s: SampleDePiste, origine: Origine | null): Json =>
+  objet([
+    ['nom', s.nom],
+    ['boucle', s.boucle === 0 ? undefined : s.boucle],
+    ['envers', s.envers === 0 ? undefined : s.envers],
+    ['octets', estDeLOrigine(origine, s) ? undefined : s.octets],
+  ]);
+
+/** Un son, seul : la forme que relit lireSon. « origine » : celle du morceau où il est. */
+export function ecrireSon(s: Son, origine: Origine | null = null): Json {
   return objet(
     [
       ['nom', s.nom],
@@ -106,6 +124,7 @@ export function ecrireSon(s: Son): Json {
       ['fils', liste(s.fils, fil)],
       ['dessins', reglages(s.dessins)],
       ['macros', liste(s.macros, nomme)],
+      ['sample', s.sample && sampleDePiste(s.sample, origine)],
     ],
     s.autres,
   );
@@ -148,7 +167,7 @@ const pairesBus = (b: Bus): Paires => [
 ];
 const bus = (b: Bus): Json => objet([['reglages', reglages(b.reglages)], ...pairesBus(b)], b.autres);
 
-function piste(p: Piste, adresse: number): Json {
+function piste(p: Piste, adresse: number, origine: Origine | null): Json {
   return objet(
     [
       ['adresse', adresse],
@@ -156,7 +175,7 @@ function piste(p: Piste, adresse: number): Json {
       ['teinte', p.teinte],
       ['reglages', reglages(p.reglages)],
       ['ds', p.ds],
-      ['son', ecrireSon(p.son)],
+      ['son', ecrireSon(p.son, origine)],
       ['motif', reglages(p.motif)],
       ['pas', liste(p.pas, pas)],
       ['futs', liste(p.futs, fut)],
@@ -166,10 +185,11 @@ function piste(p: Piste, adresse: number): Json {
   );
 }
 
-/** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans sample, plugin ni kit de plus reste
+/** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans son du Lab, sample, plugin ni kit de plus reste
  * donc en version 2, à l'octet près ce qu'il était, et s'ouvre encore dans l'app d'avant ; les autres, elle les refuse au
  * lieu de les perdre. */
 function versionDe(p: Projet): number {
+  if (aDesSonsDuLab(p)) return VERSION_DES_SONS_DU_LAB;
   if (lesSamples(p).length > 0) return VERSION_DES_SAMPLES;
   if (lesPlugins(p).length > 0) return VERSION_DES_PLUGINS;
   return p.places.some((t) => t !== BATTERIE && aUnKit(p, t)) ? VERSION_DES_KITS : VERSION_SANS_KIT_DE_PLUS;
@@ -184,7 +204,10 @@ export function fichierDe(p: Projet): Json {
       ['format', FORMAT],
       ['version', versionDe(p)],
       ['nom', p.nom],
-      ['origine', o && { ds: o.ds, sds: o.sds, ...Object.fromEntries(triees(o.autres)) }],
+      [
+        'origine',
+        o && { ds: o.ds, sds: o.sds, ...(o.sons && { sons: o.sons }), ...Object.fromEntries(triees(o.autres)) },
+      ],
       [
         'morceau',
         objet(
@@ -196,7 +219,7 @@ export function fichierDe(p: Projet): Json {
           m.autres,
         ),
       ],
-      ['pistes', lesPistes(p).map((x) => piste(x.piste, x.tranche))],
+      ['pistes', lesPistes(p).map((x) => piste(x.piste, x.tranche, o))],
       ['retours', p.retours.map(bus)],
       ['general', bus(p.general)],
       ['app', reglages(p.app)],

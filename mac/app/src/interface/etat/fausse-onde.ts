@@ -2,6 +2,7 @@
 // dessinées de l'ancien écran Batterie. À l'œil près : le vrai moteur seul dit ce qu'on entend.
 import type { MsgFutOnde, MsgFutOndeLire } from '../../gen/protocole.ts';
 import { reglage, reglageDeCode, type IdReglage } from '../../gen/registre.ts';
+import { estDeLaDs } from '../../modele/futs/ds.ts';
 import { corps, enveloppe, tirage, type DessinId } from '../ecrans/batterie/dessins.ts';
 
 const PARTS = 4;
@@ -17,7 +18,7 @@ export function fausseOnde(m: MsgFutOndeLire): MsgFutOnde {
     return id === 'fut_corps.declin' || id === 'fut_bruit.declin' ? x * huit.declin : x;
   };
   // Un son de la DS tel quel n'a pas de couches : une seule courbe, à la durée que dit son déclin.
-  const ds = lire('fut.modele') < 4 && lire('fut.couches') < 0.5;
+  const ds = estDeLaDs(lire('fut.modele')) && lire('fut.couches') < 0.5;
   const la = (couche: number, module: 'fut_corps' | 'fut_claque' | 'fut_bruit'): number =>
     (m.couche === 0 || m.couche === couche) && lire(`${module}.actif`) >= 0.5 ? lire(`${module}.niveau`) / 100 : 0;
   const n = { corps: la(1, 'fut_corps'), claque: la(2, 'fut_claque'), bruit: la(3, 'fut_bruit') };

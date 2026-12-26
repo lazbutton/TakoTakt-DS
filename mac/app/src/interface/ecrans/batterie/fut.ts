@@ -4,6 +4,7 @@
 import { borner, FUTS, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
 import {
   BATTERIE,
+  estDeLaDs,
   estUnKit,
   pisteVide,
   entreeDuModele,
@@ -17,8 +18,6 @@ import {
 
 /** Les trois couches d'un son refait : ce qui change le son de la DS pour de bon. */
 export const COUCHES = ['fut_corps', 'fut_claque', 'fut_bruit'] as const;
-/** Les modèles de la DS : les quatre premiers. */
-export const MODELES_DS = 4;
 /** Ce que le choix d'un modèle remet à zéro, sauf ces trois-là (modeles.json le dit). */
 const DU_SON = [...COUCHES, 'fut_couleur'];
 const GARDES = new Set<string>(['fut_couleur.pano', 'fut_couleur.echo', 'fut_couleur.reverbe']);
@@ -33,8 +32,7 @@ export function kitDe(p: Projet, tranche: number): Piste {
 export const nomDuFut = (f: number): string => FUTS[f]?.[0] ?? '';
 export const modeleDe = (r: Reglages): number => valeurParmi(r, reglage('fut.modele'));
 /** Un son de la DS rejoué avec les entiers de la DS : ses couches ne s'entendent pas. */
-export const telQuel = (r: Reglages): boolean =>
-  modeleDe(r) < MODELES_DS && valeurParmi(r, reglage('fut.couches')) === 0;
+export const telQuel = (r: Reglages): boolean => estDeLaDs(modeleDe(r)) && valeurParmi(r, reglage('fut.couches')) === 0;
 /** Un son de la DS joué sans la couleur : ni saturation, ni écrasement, ni graves, ni aigus, ni volume (S35). */
 const sansCouleur = (r: Reglages): boolean => telQuel(r) && valeurParmi(r, reglage('fut.ds_couleur')) === 0;
 const eteinte = (r: Reglages): boolean => valeurParmi(r, reglage('fut_couleur.actif')) === 0;

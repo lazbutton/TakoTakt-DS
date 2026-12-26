@@ -6,6 +6,7 @@
 // HUIT_D_UN_KIT.
 import { borner, ecrire, reglage, versNorme, type Ecrit, type IdReglage } from '../../gen/registre';
 import { valeurParmi, type Reglages } from '../projet';
+import { estDeLaDs } from './ds';
 
 /** Leurs réglages, dans l'ordre des huit : Tune, Tone, Drive, Noise, Snap, Decay, Width, Space. */
 export const HUIT_DU_FUT = [
@@ -21,7 +22,6 @@ export const HUIT_DU_FUT = [
 /** De 0 (Tune) à 7 (Space). */
 export type RangDesHuit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-const MODELES_DS = 4;
 const lire = (r: Reglages, id: IdReglage): number => valeurParmi(r, reglage(id));
 const allume = (r: Reglages, id: IdReglage): boolean => lire(r, id) >= 0.5;
 
@@ -30,7 +30,7 @@ export const joueUnSample = (r: Reglages): boolean => allume(r, 'fut_echantillon
 
 /** Un son de la DS rejoué avec les entiers de la DS : les huit molettes n'y font rien (`passerEnCouches` d'abord). */
 export const joueTelQuel = (r: Reglages): boolean =>
-  lire(r, 'fut.modele') < MODELES_DS && !allume(r, 'fut.couches') && !joueUnSample(r);
+  estDeLaDs(lire(r, 'fut.modele')) && !allume(r, 'fut.couches') && !joueUnSample(r);
 
 /** Ce fût a-t-il un corps, qui fait sa hauteur et sa durée ? Sinon c'est son bruit, ou son sample. */
 export const aUnCorps = (r: Reglages): boolean =>

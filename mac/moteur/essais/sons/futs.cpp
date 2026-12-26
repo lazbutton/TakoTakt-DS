@@ -1,4 +1,4 @@
-// Les 128 sons d'un fût (S304) : le fichier que lit l'app est celui que rend ce moteur.
+// Les 138 sons d'un fût (S304) : le fichier que lit l'app est celui que rend ce moteur.
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -15,13 +15,14 @@ using namespace atelier::outils;
 
 // S'il échoue, un kit, un modèle ou le moteur a changé : relancer « atelier-moteur --mesurer-futs mac/sons », puis committer
 // mac/sons/futs.json.
-ESSAI(futs_les_128_sons_sont_ceux_du_moteur) {
+ESSAI(futs_les_sons_sont_ceux_du_moteur) {
     const std::string dossier = std::string(ATELIER_VECTEURS) + "/../../sons";
     std::vector<SonDeFut> sons;
     std::string pourquoi;
     VERIFIER(mesurer_les_futs(dossier, 2, sons, pourquoi));
     VERIFIER_TEXTE(pourquoi, "");
-    VERIFIER(sons.size() == 128);
+    // Huit kits, et neuf modèles par fût, dix pour les deux qui ont le Zap.
+    VERIFIER(sons.size() == 8 * (8 + 9) + 2);
     std::ifstream f(dossier + "/futs.json", std::ios::binary);
     const std::string texte{std::istreambuf_iterator<char>(f), {}};
     Json ecrit, neuf;

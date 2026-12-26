@@ -6,7 +6,22 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		7A4B00000000000000000020 /* libTakoTaktLab.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 7A4B00000000000000000021 /* libTakoTaktLab.a */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7A4B00000000000000000022 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7A4B00000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7A4B00000000000000000023;
+			remoteInfo = TakoTaktLab;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		7A4B00000000000000000021 /* libTakoTaktLab.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libTakoTaktLab.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A4B00000000000000000004 /* TakoTaktDS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TakoTaktDS.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A4B00000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -16,11 +31,39 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				ds/banc.c,
+				ds/dessin.c,
 				ds/horloge_audio.c,
 				ds/reseau.c,
 				main.c,
 			);
 			target = 7A4B00000000000000000009 /* TakoTaktDS */;
+		};
+		7A4B0000000000000000002C /* Exceptions for "labo" folder in "TakoTaktLab" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ds/audio.c,
+				ds/carte.c,
+				ds/coque.c,
+				ds/deroule.c,
+				ds/micro.c,
+				main.c,
+			);
+			target = 7A4B00000000000000000023 /* TakoTaktLab */;
+		};
+		7A4B0000000000000000002D /* Exceptions for "source" folder in "TakoTaktLab" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ds/banc.c,
+				ds/dessin.c,
+				ds/horloge_audio.c,
+				ds/rendu_projet.c,
+				ds/reseau.c,
+				ds/samples.c,
+				ds/stockage.c,
+				ds/ui.c,
+				main.c,
+			);
+			target = 7A4B00000000000000000023 /* TakoTaktLab */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -34,15 +77,44 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				7A4B00000000000000000008 /* Exceptions for "source" folder in "TakoTaktDS" target */,
+				7A4B0000000000000000002D /* Exceptions for "source" folder in "TakoTaktLab" target */,
 			);
 			name = source;
 			path = ../source;
+			sourceTree = "<group>";
+		};
+		7A4B00000000000000000013 /* polices */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = polices;
+			path = ../outils/polices;
+			sourceTree = "<group>";
+		};
+		7A4B0000000000000000002A /* TakoTaktLab */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = TakoTaktLab;
+			sourceTree = "<group>";
+		};
+		7A4B0000000000000000002B /* labo */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7A4B0000000000000000002C /* Exceptions for "labo" folder in "TakoTaktLab" target */,
+			);
+			name = labo;
+			path = ../labo/source;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		7A4B0000000000000000000B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7A4B00000000000000000020 /* libTakoTaktLab.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A4B00000000000000000026 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -56,7 +128,10 @@
 			isa = PBXGroup;
 			children = (
 				7A4B00000000000000000006 /* TakoTaktDS */,
+				7A4B0000000000000000002A /* TakoTaktLab */,
 				7A4B00000000000000000007 /* source */,
+				7A4B0000000000000000002B /* labo */,
+				7A4B00000000000000000013 /* polices */,
 				7A4B00000000000000000005 /* Info.plist */,
 				7A4B00000000000000000003 /* Products */,
 			);
@@ -66,6 +141,7 @@
 			isa = PBXGroup;
 			children = (
 				7A4B00000000000000000004 /* TakoTaktDS.app */,
+				7A4B00000000000000000021 /* libTakoTaktLab.a */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -84,10 +160,12 @@
 			buildRules = (
 			);
 			dependencies = (
+				7A4B00000000000000000024 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				7A4B00000000000000000006 /* TakoTaktDS */,
 				7A4B00000000000000000007 /* source */,
+				7A4B00000000000000000013 /* polices */,
 			);
 			name = TakoTaktDS;
 			packageProductDependencies = (
@@ -95,6 +173,30 @@
 			productName = TakoTaktDS;
 			productReference = 7A4B00000000000000000004 /* TakoTaktDS.app */;
 			productType = "com.apple.product-type.application";
+		};
+		7A4B00000000000000000023 /* TakoTaktLab */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A4B00000000000000000027 /* Build configuration list for PBXNativeTarget "TakoTaktLab" */;
+			buildPhases = (
+				7A4B00000000000000000025 /* Sources */,
+				7A4B00000000000000000026 /* Frameworks */,
+				7A4B0000000000000000002E /* Rien ne dépasse que lab_… */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7A4B0000000000000000002A /* TakoTaktLab */,
+				7A4B0000000000000000002B /* labo */,
+				7A4B00000000000000000007 /* source */,
+			);
+			name = TakoTaktLab;
+			packageProductDependencies = (
+			);
+			productName = TakoTaktLab;
+			productReference = 7A4B00000000000000000021 /* libTakoTaktLab.a */;
+			productType = "com.apple.product-type.library.static";
 		};
 /* End PBXNativeTarget section */
 
@@ -107,6 +209,9 @@
 				LastUpgradeCheck = 2730;
 				TargetAttributes = {
 					7A4B00000000000000000009 = {
+						CreatedOnToolsVersion = 27.3;
+					};
+					7A4B00000000000000000023 = {
 						CreatedOnToolsVersion = 27.3;
 					};
 				};
@@ -126,6 +231,7 @@
 			projectRoot = "";
 			targets = (
 				7A4B00000000000000000009 /* TakoTaktDS */,
+				7A4B00000000000000000023 /* TakoTaktLab */,
 			);
 		};
 /* End PBXProject section */
@@ -140,6 +246,29 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		7A4B0000000000000000002E /* Rien ne dépasse que lab_… */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/libTakoTaktLab.a",
+			);
+			name = "Rien ne dépasse que lab_…";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Les deux jeux compilent le même cœur : si la bibliothèque du Lab montrait ses symboles, l'éditeur de liens\n# confondrait en silence ceux des deux jeux.\nif nm -g \"$BUILT_PRODUCTS_DIR/libTakoTaktLab.a\" 2>/dev/null | grep -v ' U ' | grep ' _' | grep -v ' _lab_' | head -5 | grep . ; then\n    echo \"error: libTakoTaktLab.a montre d'autres symboles que lab_… (les symboles du Lab doivent rester cachés)\"\n    exit 1\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		7A4B0000000000000000000A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -148,7 +277,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A4B00000000000000000025 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7A4B00000000000000000024 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7A4B00000000000000000023 /* TakoTaktLab */;
+			targetProxy = 7A4B00000000000000000022 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		7A4B0000000000000000000E /* Debug */ = {
@@ -239,17 +383,20 @@
 		7A4B00000000000000000011 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					"NB_VOIX_MAX=32",
+					"SAMPLES=1",
 				);
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/../essais/hote";
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "TakoTakt DS";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "TakoTakt Lab enregistre des sons au micro, dans sa page Record.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -274,17 +421,20 @@
 		7A4B00000000000000000012 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					"NB_VOIX_MAX=32",
+					"SAMPLES=1",
 				);
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/../essais/hote";
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "TakoTakt DS";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "TakoTakt Lab enregistre des sons au micro, dans sa page Record.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -306,6 +456,62 @@
 			};
 			name = Release;
 		};
+		7A4B00000000000000000028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"LABO=1",
+					"NB_VOIX_MAX=32",
+					"SAMPLES=1",
+				);
+				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+				GENERATE_MASTER_OBJECT_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../essais/hote",
+					"$(SRCROOT)/../labo/source",
+					"$(SRCROOT)/../source",
+					"$(SRCROOT)/../source/coeur",
+				);
+				OTHER_CFLAGS = "-fvisibility=hidden";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				USE_HEADERMAP = NO;
+			};
+			name = Debug;
+		};
+		7A4B00000000000000000029 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"LABO=1",
+					"NB_VOIX_MAX=32",
+					"SAMPLES=1",
+				);
+				GCC_SYMBOLS_PRIVATE_EXTERN = YES;
+				GENERATE_MASTER_OBJECT_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/../essais/hote",
+					"$(SRCROOT)/../labo/source",
+					"$(SRCROOT)/../source",
+					"$(SRCROOT)/../source/coeur",
+				);
+				OTHER_CFLAGS = "-fvisibility=hidden";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				USE_HEADERMAP = NO;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -323,6 +529,15 @@
 			buildConfigurations = (
 				7A4B00000000000000000011 /* Debug */,
 				7A4B00000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A4B00000000000000000027 /* Build configuration list for PBXNativeTarget "TakoTaktLab" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A4B00000000000000000028 /* Debug */,
+				7A4B00000000000000000029 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

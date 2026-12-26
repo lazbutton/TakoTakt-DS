@@ -1,15 +1,23 @@
 // TakoTakt Atelier : l'import d'un projet de la DS, contre mac/contrats/IMPORT.md. Toutes les
 // versions que la DS relit, les fichiers abîmés, et la preuve qu'aucun champ ne manque.
 #include <algorithm>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <ios>
 #include <regex>
 #include <string>
 #include <vector>
 
 extern "C" {
+#include "grain.h"
 #include "projet.h"
 #include "synthe.h"
 }
 
+#include "ds/son_d_essai.h"
+#include "ds/sons.h"
 #include "essai.h"
 #include "outils/importer.h"
 #include "outils/lecture.h"
@@ -63,9 +71,12 @@ projet_t ancien_possible(int version) {
 // description (projet.h, projet.c), sans ses types.
 std::vector<std::uint8_t> ecrire_version(const projet_t& p, int version) {
     std::vector<std::uint8_t> v7 = sds(p), o;
-    if (version == 7) return v7;
-    if (version == 6) {
-        // Celle d'aujourd'hui sans le set, et sans le volume ni l'envoi de la batterie (nuls).
+    if (version == PROJET_VERSION) return v7;
+    if (version == 7 || version == 8) {
+        // Celle d'aujourd'hui, sans le sampler (8), ni les samples (7).
+        o.assign(v7.begin(), v7.begin() + (version == 8 ? 2864 : 2736));
+    } else if (version == 6) {
+        // Sans le set non plus, ni le volume et l'envoi de la batterie (nuls).
         o.assign(v7.begin(), v7.begin() + 2604);
         std::fill(o.end() - 4, o.end(), std::uint8_t{0});
     } else {
@@ -139,7 +150,7 @@ void verifier_champs(const Json& j, const std::string& entete, const std::string
     // Ceux du C, dans leur ordre ; ce que l'import ajoute mis à part.
     std::vector<std::string> ecrits;
     for (const std::string& n : j.noms)
-        if (structure != "projet_t" || (n != "format" && n != "version" && n != "fichier" && n != "prereglages" && n != "proches" && n != "atelier")) ecrits.push_back(n);
+        if (structure != "projet_t" || (n != "format" && n != "version" && n != "fichier" && n != "prereglages" && n != "proches" && n != "atelier" && n != "avec_sample")) ecrits.push_back(n);
     std::string a, b;
     for (const std::string& n : attendus) a += n + " ";
     for (const std::string& n : ecrits) b += n + " ";
@@ -208,20 +219,93 @@ ESSAI(import_le_vecteur_de_la_demo) {
     VERIFIER(importer_json(demo, "demo.sds") == std::string(json.begin(), json.end()));
 }
 
+ESSAI(import_le_vecteur_des_samples) {
+    // Un morceau qui nomme des sons du Lab, et ce son : ce que l'app relit dans ses propres essais. Pour le refaire :
+    // SAMPLES=<dossier> atelier-essais import_le_vecteur_des_samples.
+    projet_t p;
+    projet_vide(&p);
+    std::strcpy(p.nom, "Samples");
+    p.nb_accords = 1;
+    for (piste_t& t : p.pistes) {
+        t.pas[0].on = 1;
+        t.pas[0].duree = 8;
+    }
+    // Un seul son, « essai », lu de trois façons : depuis sa boucle ; par grains ; transposé, un coup sur deux à l'envers.
+    // La quatrième piste en nomme un qu'on n'a pas.
+    std::strcpy(p.samples[PISTE_ACCORDS], "essai");
+    p.pistes[PISTE_ACCORDS].patch.p[P_MIX] = DEPART_BOUCLE;
+    std::strcpy(p.samples[PISTE_BASSE], "essai");
+    grain_prereglage(NUAGE_ESSAIM, p.grains[PISTE_BASSE]);
+    p.grains[PISTE_BASSE][G_LECTURE] = LECTURE_GRAINS;
+    std::strcpy(p.samples[PISTE_ARPEGE], "absent");
+    std::strcpy(p.samples[PISTE_MELODIE], "essai");
+    p.pistes[PISTE_MELODIE].patch.p[P_MIX] = 0;
+    p.pistes[PISTE_MELODIE].patch.p[P_DEMITONS] = 31;
+    p.envers[PISTE_MELODIE] = ENVERS_ALTERNE;
+    // Les sons Tek et Zap, un pas à trois frappes, et un fût qui joue le sample.
+    p.batterie.modele[FUT_KICK] = 5;
+    p.batterie.modele[FUT_CHARLEY] = 4;
+    std::strcpy(p.samples_futs[FUT_CAISSE], "essai");
+    p.etouffe[FUT_CHARLEY] = 1;
+    p.batterie.pas[FUT_KICK][0].on = 1;
+    p.batterie.pas[FUT_KICK][0].duree = 3;
+    p.batterie.pas[FUT_CAISSE][4].on = 1;
+    const std::string dossier = std::string(ATELIER_VECTEURS) + "/import/";
+    const std::string json = importer_json(sds(p), "samples.sds");
+    if (const char* ou = std::getenv("SAMPLES")) {
+        const std::vector<std::uint8_t> son = essais::son_d_essai({.harmoniques = 4}), o = sds(p);
+        std::ofstream(std::string(ou) + "/essai.son", std::ios::binary).write(reinterpret_cast<const char*>(son.data()), static_cast<std::streamsize>(son.size()));
+        std::ofstream(std::string(ou) + "/samples.sds", std::ios::binary).write(reinterpret_cast<const char*>(o.data()), static_cast<std::streamsize>(o.size()));
+        std::ofstream(std::string(ou) + "/samples.json", std::ios::binary) << json;
+    }
+    VERIFIER(octets_de(dossier + "samples.sds") == sds(p));
+    const std::vector<std::uint8_t> lu = octets_de(dossier + "samples.json"), son = octets_de(dossier + "essai.son");
+    VERIFIER(json == std::string(lu.begin(), lu.end()));
+    VERIFIER(ds::SonDuLab::lire(son) != nullptr);
+}
+
 ESSAI(import_toutes_les_versions) {
     for (int version = 1; version <= PROJET_VERSION; version++) {
         projet_t p = ancien_possible(version);
         std::vector<std::uint8_t> o = ecrire_version(p, version);
-        const std::size_t TAILLES[8] = {0, 0, 0, 656, 916, 924, 2604, sizeof(projet_t)};
+        const std::size_t TAILLES[PROJET_VERSION + 1] = {0, 0, 0, 656, 916, 924, 2604, 2736, 2864, sizeof(projet_t)};
         if (version >= 3) VERIFIER(o.size() == TAILLES[version]);
         // Relu, il dit la même chose que le projet d'aujourd'hui, à sa version près.
         std::string attendu = importer_json(sds(p), "x.sds"), lu = importer_json(o, "x.sds");
         VERIFIER(!lu.empty());
-        VERIFIER_TEXTE(lu, remplacer(attendu, "\"version\": 7", "\"version\": " + std::to_string(version)));
+        VERIFIER_TEXTE(lu, remplacer(attendu, "\"version\": " + std::to_string(PROJET_VERSION), "\"version\": " + std::to_string(version)));
         // Coupé d'un seul octet, il est refusé.
         o.pop_back();
         VERIFIER(importer_json(o, "x.sds").empty());
     }
+}
+
+ESSAI(import_les_samples) {
+    // Ce que nomme un projet, et ce que serait une piste qui joue le sien : ses oscillateurs s'effacent, tout le reste demeure.
+    projet_t p;
+    projet_vide(&p);
+    std::strcpy(p.samples[PISTE_BASSE], "ma_prise");
+    std::strcpy(p.samples2[PISTE_BASSE], "nappe");
+    std::strcpy(p.samples_futs[FUT_CAISSE], "clac");
+    p.envers[PISTE_BASSE] = ENVERS_ALTERNE;
+    p.etouffe[FUT_CHARLEY] = 1;
+    p.places[PISTE_BASSE][3] = 90;
+    patch_t& patch = p.pistes[PISTE_BASSE].patch;
+    patch.p[P_DEMITONS] = 31;
+    patch.p[P_MIX] = 64;
+    patch.p[P_MODE] = MODE_FM;
+    patch.p[P_ENV_MOD] = 100;
+    Json j = Json::lire(std::regex_replace(importer_json(sds(p), "x.sds"), std::regex("(-?[0-9]+)\\.[0-9]+"), "$1"));
+    VERIFIER(j["samples"].taille() == 4 && j["samples"][0].s.empty());
+    VERIFIER_TEXTE(j["samples"][1].s, "ma_prise");
+    VERIFIER_TEXTE(j["samples2"][1].s, "nappe");
+    VERIFIER_TEXTE(j["samples_futs"][1].s, "clac");
+    VERIFIER(static_cast<int>(j["envers"][1].n) == ENVERS_ALTERNE && j["etouffe"][2].n == 1 && j["places"][1][3].n == 90);
+    VERIFIER(j["avec_sample"].taille() == 4 && j["avec_sample"][0].genre == Json::rien && j["avec_sample"][1].genre == Json::objet);
+    const Json &avec = j["avec_sample"][1]["son"], &sans = j["atelier"]["pistes"][1]["son"];
+    VERIFIER(avec["reglages"]["osc1.demi_tons"].n == 7 && sans["reglages"]["osc2.demi_tons"].n == 7);
+    // En FM, l'enveloppe menait l'indice : rien à mener dans un sample.
+    VERIFIER(avec["fils"].taille() == 0 && sans["fils"].taille() == 1);
 }
 
 ESSAI(import_un_fichier_abime) {

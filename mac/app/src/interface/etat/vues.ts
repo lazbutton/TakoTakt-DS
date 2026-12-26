@@ -17,6 +17,7 @@ import {
   BATTERIE,
   boutDuMotif,
   estUnKit,
+  joueUnSample,
   lesPistes,
   longueurDuFut,
   longueurDuMotif,
@@ -77,11 +78,13 @@ export function miniature(p: Piste | undefined, pas: number | null): Miniature {
   };
 }
 
-/** Le nom du modèle de chacun des trois fûts de la DS : « Rond », « Claire », « 808 ». */
+/** Le nom du modèle de chacun des trois fûts de la DS : « Rond », « Claire », « 808 » ; ou de son sample. */
 export function modelesDesFuts(p: Projet): string[] {
   const modele = reglage('fut.modele');
   return FUTS.slice(0, FUTS_DS).map(([fut], f) => {
-    const m = valeurParmi(p.pistes[BATTERIE]?.futs[f]?.reglages ?? {}, modele);
+    const ici = p.pistes[BATTERIE]?.futs[f];
+    if (ici?.echantillon !== undefined && joueUnSample(ici.reglages)) return ici.echantillon.nom;
+    const m = valeurParmi(ici?.reglages ?? {}, modele);
     return NOMS_MODELES[fut]?.[m] ?? modele.choix[m] ?? '';
   });
 }

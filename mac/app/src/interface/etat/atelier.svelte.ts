@@ -18,6 +18,7 @@ import {
   estUnKit,
   Historique,
   lireProjet,
+  messagesDesSons,
   nomDeLaPiste,
   placeDeLaTranche,
   projetNeuf,
@@ -418,7 +419,11 @@ export class Atelier {
   ecouter(e: Ecoute): void {
     this.finirEssai();
     this.jeu.toutLacher();
-    const parti = this.magasin.envoyer({ type: 'ds_projet', sds: e.sds }, { type: 'transport', lecture: 1, mesure: 0 });
+    const parti = this.magasin.envoyer(
+      ...messagesDesSons(e.projet.origine),
+      { type: 'ds_projet', sds: e.sds },
+      { type: 'transport', lecture: 1, mesure: 0 },
+    );
     if (!parti) return;
     this.ecoute = e;
     this.niveaux.recommencer();

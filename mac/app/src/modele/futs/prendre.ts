@@ -89,9 +89,12 @@ export function sonDuFut(p: Projet, tranche: number, f: number): SonDuFut {
   return { nom: NOMS_MODELES[FUTS[f]?.[0] ?? '']?.[m] ?? '', sorte: 'modele', de: '' };
 }
 
-/** Sa place sur la carte : la sienne, sinon celle du son d'usine de son modèle. */
+/** Sa place sur la carte. Un son d'usine est où elle le met aujourd'hui : elle se refait quand il en vient d'autres, et le
+ * morceau garde la place qu'il avait. Tout autre, la sienne, sinon celle du son d'usine de son modèle. */
 export function placeDuFut(p: Projet, tranche: number, f: number): { readonly x: number; readonly y: number } {
-  const { x, y, nom } = sonDuFut(p, tranche, f);
+  const { x, y, nom, sorte, de } = sonDuFut(p, tranche, f);
+  const usine = sonsDuFut(f).find((s) => s.nom === nom && s.sorte === sorte && s.de === de);
+  if (usine !== undefined) return { x: usine.x, y: usine.y };
   if (x !== undefined && y !== undefined) return { x, y };
   return sonsDuFut(f).find((s) => s.nom === nom) ?? { x: 0.5, y: 0.5 };
 }

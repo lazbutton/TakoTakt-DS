@@ -16,6 +16,10 @@
 
 namespace atelier {
 
+namespace voix::osc {
+struct SonDePiste;
+}
+
 inline constexpr int TOUR = 64;
 inline constexpr int LOT_MAX = 16;
 inline constexpr int FACTEUR_MAX = 16;     // à l'export ; en jouant, 8 au plus
@@ -108,6 +112,7 @@ struct DebutNote {
     bool reprise = false;           // la voix sonnait encore (Mono) : oscillateurs et filtres gardent leur état,
                                     // les enveloppes repartent de là où elles sont
     std::uint64_t graine = 0;       // propre à cette note : même projet, même fichier
+    bool rebours = false;           // un pas sur deux de sa piste : le sens d'un son du Lab qui en change à chaque note
 };
 
 // Un LFO dessiné à la main, sur un cycle : ses points, triés par place. Le message lfo_dessin le pose.
@@ -147,6 +152,9 @@ struct Lot {
     int tranche = 0;
     // Les LFO dessinés de la piste : dessins[lfo] pour le LFO de ce rang (0 à 3) ; nul : il n'a pas de dessin.
     const Dessin* const* dessins = nullptr;
+    // Le son du Lab que ses voix jouent à la place de l'oscillateur 1 ; nul : l'oscillateur. Il vaut pour ce lot : un autre
+    // peut avoir pris sa place au suivant, et celui-ci être libéré.
+    const voix::osc::SonDePiste* son = nullptr;
 };
 
 // Le son à chaque étage d'une voix pendant un lot, pour les sondes de l'écran : une valeur par trame, la

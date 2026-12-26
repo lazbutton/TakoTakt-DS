@@ -1,6 +1,7 @@
 // TakoTakt Atelier : d'un son de la DS à ses réglages de l'Atelier, pour qu'il reste le même (S14).
 //
 //   importer_son(patch, volume)        les 40 réglages d'un son (P_…) : l'instrument, ses fils, sa tranche
+//   importer_son(…, Source::sample)    les mêmes, quand la piste joue un son du Lab à la place de ses oscillateurs
 //   importer_echo(temps, retour, …)    l'écho de la DS, sur le retour Écho
 //   importer_kit(batterie, volume)     le kit : le volume de sa tranche, l'envoi de chaque fût vers l'écho
 //   prereglage_proche(patch)           le son d'usine le plus proche, et de combien il s'en écarte
@@ -52,7 +53,12 @@ double accord_de_la_console();
 // « patch » : NB_PARAMS valeurs, dans l'ordre des P_… (bornées ici comme par synthe_patch).
 // « volume_general » : celui du projet (projet_t.volume, 100 pour un projet neuf) ; il va dans le volume
 // de la tranche, parce que le général de l'Atelier reçoit aussi le son de la console, déjà à son volume.
-SonAtelier importer_son(const std::uint8_t* patch, int volume_general = 100);
+// « source » : un sample prend la place des deux oscillateurs (synthe_sample, source/coeur/synthe.h). P_DEMITONS et
+// P_DESACCORD le transposent alors, sans l'écart de diapason de la console : elle le relit trame pour trame. Son mode, ses
+// formes, son mélange et son indice n'ont plus d'objet ; l'enveloppe de modulation mène sa hauteur en Mix et en Anneau, et rien
+// ailleurs. P_MIX à fond (DEPART_BOUCLE) dit où part la note : c'est au message piste_son, pas à un réglage.
+enum class Source : std::uint8_t { oscillateurs, sample };
+SonAtelier importer_son(const std::uint8_t* patch, int volume_general = 100, Source source = Source::oscillateurs);
 
 // L'envoi vers l'écho d'une piste de la DS dont l'unisson est étalé. La console y envoie chaque voix entière, avant
 // son étalement comme avant son pano ; une tranche envoie leur mélange, où une voix de côté pèse moins dans la
@@ -92,5 +98,8 @@ std::vector<Valeur> ecarts(const std::vector<Valeur>& v);
 // Le champ « atelier » de l'import : un .atelier partiel, à poser par-dessus le reste (PROJET.md).
 // Un objet JSON, sans retour à la ligne final.
 std::string champ_atelier(const projet_t& p);
+// Le champ « avec_sample » : pour chaque piste qui nomme un sample, ce que serait la sienne dans « atelier » si elle le joue ;
+// null pour les autres. Une liste JSON.
+std::string champ_avec_sample(const projet_t& p);
 
 }  // namespace atelier::outils

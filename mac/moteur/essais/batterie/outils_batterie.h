@@ -18,7 +18,7 @@ namespace atelier::banc {
 
 inline const char* const NOMS_FUTS[FUTS] = {"Kick", "Caisse", "Charley", "Ouvert", "Clap", "Tom", "Perc", "Ride"};
 inline const char* const NOMS_DS[batterie::FAMILLES][batterie::MODELES_DS] = {
-    {"Rond", "808", "Sec", "Dur"}, {"Claire", "Clap", "Rim", "Grosse"}, {"808", "Bruit", "Shaker", "Ride"}};
+    {"Rond", "808", "Sec", "Dur", "Tek", "Zap"}, {"Claire", "Clap", "Rim", "Grosse", "Tek"}, {"808", "Bruit", "Shaker", "Ride", "Tek"}};
 
 inline std::string nom_de(int fut, int modele) { return std::string(NOMS_FUTS[fut]) + " " + NOMS_DS[batterie::famille_de(fut)][modele]; }
 
@@ -26,15 +26,15 @@ inline std::string nom_de(int fut, int modele) { return std::string(NOMS_FUTS[fu
 inline void poser(Etabli& e, int fut, const batterie::Valeurs& v) {
     for (const batterie::Valeur& x : v) e.regler(PISTE_BATTERIE, reg::trouver(x.id)->id, x.valeur, fut);
 }
-// Un son de la DS rejoué tel quel.
+// Un son de la DS rejoué tel quel ; « modele » : son rang parmi ceux de la DS.
 inline batterie::Valeurs tel_quel(int modele, const batterie::ReglagesDs& s) {
-    return {{reg::id::fut_modele, double(modele)}, {reg::id::fut_couches, 0},          {reg::id::fut_ds_accord, double(s.accord)},
+    return {{reg::id::fut_modele, double(batterie::modele_de(modele))}, {reg::id::fut_couches, 0},          {reg::id::fut_ds_accord, double(s.accord)},
             {reg::id::fut_ds_declin, double(s.declin)}, {reg::id::fut_ds_timbre, double(s.timbre)}, {reg::id::fut_ds_volume, double(s.volume)}};
 }
 // Le même, refait en couches.
 inline batterie::Valeurs en_couches(int fut, int modele, const batterie::ReglagesDs& s) {
     batterie::Valeurs v = batterie::couches_de_la_ds(fut, modele, s);
-    v.push_back({reg::id::fut_modele, double(modele)});
+    v.push_back({reg::id::fut_modele, double(batterie::modele_de(modele))});
     v.push_back({reg::id::fut_couches, 1});
     return v;
 }

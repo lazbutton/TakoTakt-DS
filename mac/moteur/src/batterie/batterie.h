@@ -37,7 +37,7 @@ public:
     void lacher_echantillon(const Echantillon* e) noexcept [[clang::nonblocking]] override;
 
 private:
-    static constexpr int FRAPPES_MAX = 64, COUPS = 4, TAMPONS = 3;
+    static constexpr int ATTENTES_MAX = 64, COUPS = 4, TAMPONS = 3;
     struct Attente {
         std::uint32_t quand = 0;
         int fut = 0;
@@ -73,7 +73,7 @@ private:
     const Echantillon* echantillons_[FUTS] = {};    // le sample de chaque fût ; ils sont à la tranche
     std::uint64_t compte_[FUTS] = {};
     double seul_[FUTS][LOT_MAX] = {};
-    Attente attentes_[FRAPPES_MAX];
+    Attente attentes_[ATTENTES_MAX];
     int nb_attentes_ = 0;
     double derniere_[3][LOT_MAX] = {};          // la vélocité, la note, le hasard de la dernière frappe
     const double* sources_[SOURCES] = {};

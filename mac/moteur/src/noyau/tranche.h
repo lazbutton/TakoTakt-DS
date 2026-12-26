@@ -32,6 +32,9 @@ class Live;
 namespace batterie {
 struct EchantillonTenu;
 }
+namespace voix::osc {
+struct SonDePisteTenu;
+}
 
 // Un kit, prêt à jouer une piste : la batterie de la tranche 4, ou celui d'une autre piste (piste.sorte). Il se construit
 // et se libère hors du fil du son.
@@ -83,6 +86,9 @@ public:
     const batterie::EchantillonTenu* poser_echantillon(int fut, const batterie::EchantillonTenu* e) noexcept [[clang::nonblocking]];
     // Un sample que plus aucune frappe ne lit, à libérer hors du fil du son ; nul : aucun.
     const batterie::EchantillonTenu* echantillon_rendu() noexcept [[clang::nonblocking]];
+    // Le son du Lab que jouent ses voix (nul : leur oscillateur). Une note qui sonne y passe au lot suivant, sans claquer :
+    // celui d'avant, que cette méthode rend, ne se lit plus. À libérer hors du fil du son.
+    const voix::osc::SonDePisteTenu* poser_son(const voix::osc::SonDePisteTenu* son) noexcept [[clang::nonblocking]] { return std::exchange(son_, son); }
     // De combien l'effet de cet emplacement baisse le son, en dB. Rien, si la chaîne ne tourne pas.
     double baisse(int emplacement) const noexcept [[clang::nonblocking]] { return queue_ > 0 ? chaine_.emplacement(emplacement).reduction_db() : 0; }
     // Une molette de la piste bouge (reg::molette::…).
@@ -176,6 +182,7 @@ private:
     const batterie::EchantillonTenu* echantillons_[FUTS] = {};
     const batterie::EchantillonTenu* partis_[PARTIS_MAX] = {};
     int nb_partis_ = 0;
+    const voix::osc::SonDePisteTenu* son_ = nullptr;
     ReglagesFil fils_[FILS];
     modulation::Menes menes_;               // les réglages de la piste menés par la grille
     bool menee_[PlanGrille::CIBLES_MAX] = {};       // cette cible du plan est bien là : son effet est dans son emplacement

@@ -136,6 +136,8 @@ export interface ImportSds {
   projet: unknown;
   /** Le fichier lui-même, pour le message ds_projet et pour le garder dans le projet. */
   sds: Uint8Array;
+  /** Les sons du Lab qu'il nomme (takotakt/sons/ de la carte), par leur nom ; celui qu'on n'a pas trouvé n'y est pas. */
+  sons?: Record<string, Uint8Array>;
 }
 
 /** Les deux écrans de la DS pour un projet. */

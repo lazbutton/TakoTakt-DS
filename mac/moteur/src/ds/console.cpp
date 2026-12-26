@@ -8,12 +8,15 @@
 #include <cstdlib>
 #include <cstring>
 #include <numeric>
+#include <utility>
 
 extern "C" {
 #include "projet.h"
 #include "sequenceur.h"
 #include "synthe.h"
 }
+
+#include "ds/sons_coeur.h"
 
 namespace atelier::ds {
 
@@ -46,6 +49,7 @@ struct ConsoleDS::Etat {
     std::array<bool, PISTES_DS> atelier{};
     std::array<bool, PISTES_DS> otees{};
     bool menee = false;
+    SonsDuLab sons;                 // ceux que lit le synthé : ils vivent autant que lui sur ce projet
     // Où l'on est entre deux impulsions du séquenceur : la dernière vue, et les trames rendues depuis.
     std::uint32_t impulsion = 0;
     std::uint32_t depuis = 0;
@@ -60,11 +64,14 @@ ConsoleDS::ConsoleDS() : e_(std::make_unique<Etat>()) {
     remettre_a_neuf();
 }
 
-ConsoleDS::~ConsoleDS() { une_console.store(false); }
+ConsoleDS::~ConsoleDS() {
+    synthe_init();                  // le cœur reste, ses samples s'en vont avec elle
+    une_console.store(false);
+}
 
 // Le synthé et le séquenceur comme au démarrage, sur le projet de l'état. Un bloc se rend toujours en
 // entier : moteur_rendre ne garde rien d'un son à l'autre.
-void ConsoleDS::remettre_a_neuf() {
+void ConsoleDS::remettre_a_neuf(SonsDuLab sons) {
     projet_t& p = e_->p;
     // L'Atelier mène : la console n'attend jamais une horloge MIDI.
     p.horloge = 0;
@@ -77,9 +84,24 @@ void ConsoleDS::remettre_a_neuf() {
     e_->menee = false;
     e_->impulsion = 0;
     e_->depuis = 0;
-    synthe_init();
+    synthe_init();                  // il ne lit plus aucun sample : ceux d'avant peuvent partir
+    e_->sons = std::move(sons);
     synthe_processeur(PROC_MAX);
     seq_init(&p);
+    // Les samples du projet, comme samples.c et l'interface de la DS les donnent au synthé.
+    for (int t = 0; t < NB_PISTES; t++) {
+        if (const auto un = e_->sons.de(p.samples[t])) {
+            const SonDuLab::Coeur& c = un->coeur();
+            synthe_sample(t, &c.sample);
+            // Ce que dure sa boucle à sa vitesse, pour un nuage qui suit le tempo (ui_sequence.h).
+            const std::uint64_t trames = c.tempo.milli_bpm != 0
+                ? static_cast<std::uint64_t>(HORLOGE_BUS) * 60000 / TOPS_PAR_TRAME * c.tempo.temps / c.tempo.milli_bpm : 0;
+            synthe_grain_boucle(t, static_cast<std::uint32_t>(trames), trames != 0 ? c.tempo.temps * 4 : 0);
+        }
+        if (const auto deux = e_->sons.de(p.samples2[t])) synthe_sample2(t, &deux->coeur().sample);
+    }
+    for (int f = 0; f < NB_FUTS; f++)
+        if (const auto son = e_->sons.de(p.samples_futs[f])) synthe_fut_sample(f, &son->coeur().sample);
 }
 
 bool ConsoleDS::lisible(std::span<const std::uint8_t> sds) {
@@ -87,11 +109,11 @@ bool ConsoleDS::lisible(std::span<const std::uint8_t> sds) {
     return projet_relire(sds.data(), sds.size(), &lu) != 0;
 }
 
-bool ConsoleDS::charger(std::span<const std::uint8_t> sds) {
+bool ConsoleDS::charger(std::span<const std::uint8_t> sds, SonsDuLab sons) {
     projet_t lu;
     if (projet_relire(sds.data(), sds.size(), &lu) == 0) return false;
     e_->p = lu;
-    remettre_a_neuf();
+    remettre_a_neuf(std::move(sons));
     return true;
 }
 
@@ -248,7 +270,13 @@ void ConsoleDS::jouer(const Evenement& e, int decalage) {
     const int velocite = arrondi(e.valeur, 1, 127);
     switch (e.sorte) {
         case Sorte::NoteJouee:
-            if (piste < NB_PISTES && e.note < 128 && sonne(piste)) synthe_note_on(piste, e.note, velocite);
+            if (piste < NB_PISTES && e.note < 128 && sonne(piste)) {
+                // D'où partent ses grains, si ce pas du projet le dit (Q.place, sequenceur.c).
+                const int place = e.pas >= 1 && e.pas <= PAS_MAX ? e_->p.places[piste][e.pas - 1] : 0;
+                if (place != 0) synthe_grain_place(piste, place - 1);
+                synthe_note_on(piste, e.note, velocite);
+                if (place != 0) synthe_grain_place(piste, -1);
+            }
             break;
         case Sorte::NoteRelachee:
             if (piste < NB_PISTES && e.note < 128) synthe_note_off(piste, e.note);

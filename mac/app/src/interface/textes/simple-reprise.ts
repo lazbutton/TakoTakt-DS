@@ -5,6 +5,14 @@ export const REPRISE = {
    * et où retrouver la console. Une ligne à 1440 de large : une de plus tasse les sons de la carte. */
   explication:
     'As is: the DS sounds, through Atelier. Pushed: wider, cleaner. The console: DS original, in the song menu.',
+  /** Un sample du Lab que nomme le morceau, quand son fichier n'est pas là, ou quand la console le garde. */
+  sample: {
+    manque: 'no sample',
+    manqueBulle: (fichiers: string) =>
+      `Not on this card: ${fichiers}. The track plays the sound under it, as the DS does`,
+    console: 'DS',
+    consoleBulle: 'It plays in grains or as a wavetable: the DS console plays this track',
+  },
   /** Le menu du morceau : la console joue à la place de l'Atelier. */
   original: {
     nom: 'DS original',

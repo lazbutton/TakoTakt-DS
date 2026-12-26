@@ -1,6 +1,7 @@
 // Ce que Varier et Croiser ont en commun : poser une valeur comme le fichier d'un son l'attend, et savoir ce qui
 // s'entend dans un son (un module éteint, ou à zéro, garde des réglages qui ne disent rien de lui).
 import { borner, deNorme, reglage, reglageNomme, versNorme, type IdReglage, type Reglage } from '../gen/registre';
+import { estDeLaDs } from './futs/ds';
 import { valeurParmi, type Effet, type Fil, type Json, type Reglages } from './projet';
 import type { FichierSon } from './sons';
 
@@ -58,7 +59,7 @@ export const estNiveau = (cible: string): boolean =>
   /^(ampli\.(volume|pano)|tranche\.(volume|pano)|fut_couleur\.(volume|pano)|\w+\.sortie)(@\d+)?$/.test(cible);
 
 /** Un fût dont le modèle est de la DS se rejoue tel quel, sauf si on le refait par ses couches. */
-export const telQuel = (fut: Reglages): boolean => lire(fut, 'fut.modele') < 4 && lire(fut, 'fut.couches') === 0;
+export const telQuel = (fut: Reglages): boolean => estDeLaDs(lire(fut, 'fut.modele')) && lire(fut, 'fut.couches') === 0;
 
 /** Un effet qui agit : posé et allumé. */
 export const agit = (e: Effet | null | undefined): e is Effet =>

@@ -95,7 +95,17 @@
               {/each}
             </svg>
             <span class="apres" title={l.apres}>{l.apres}</span>
-            <Puce teinte={l.pousse ? l.teinte : undefined} hauteur={22}>{l.pousse ? T.pousse : T.telQuel}</Puce>
+            {#if l.manquent.length > 0}
+              <span class="etat" title={REPRISE.sample.manqueBulle(l.manquent.join(', '))}>
+                <Puce hauteur={22}>{REPRISE.sample.manque}</Puce>
+              </span>
+            {:else if l.aLaConsole}
+              <span class="etat" title={REPRISE.sample.consoleBulle}>
+                <Puce hauteur={22}>{REPRISE.sample.console}</Puce>
+              </span>
+            {:else}
+              <Puce teinte={l.pousse ? l.teinte : undefined} hauteur={22}>{l.pousse ? T.pousse : T.telQuel}</Puce>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -258,6 +268,10 @@
     font-size: 13px;
     font-weight: 620;
     color: var(--blanc);
+  }
+  .etat {
+    display: flex;
+    flex: none;
   }
   footer {
     flex: none;

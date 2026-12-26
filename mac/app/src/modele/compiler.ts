@@ -1,7 +1,7 @@
 // Du projet aux messages du protocole. Une seule règle : les messages mènent d'un état à un autre. Un projet
 // entier part de PROJET_NU (ce qu'est le moteur après projet_debut) ; une opération, du projet d'avant. Le moteur
 // finit donc au même état par les deux chemins.
-import type { MessageVersMoteur, Valeur } from '../gen/protocole';
+import type { MessageVersMoteur, MsgSonLab, Valeur } from '../gen/protocole';
 import {
   adresseValide,
   MODULES,
@@ -24,6 +24,7 @@ import {
   deBase64,
   dessinDe,
   ETAT_MAX,
+  estDeLOrigine,
   estUnKit,
   LFOS,
   lieuDe,
@@ -41,11 +42,13 @@ import {
   type Effet,
   type Fil,
   type Lieu,
+  type Origine,
   type Pas,
   type Piste,
   type PointDessin,
   type Projet,
   type Reglages,
+  type SampleDePiste,
 } from './projet';
 
 type Messages = MessageVersMoteur[];
@@ -168,6 +171,29 @@ function direLeSample(m: Messages, tranche: number, fut: number, a?: Echantillon
   m.push({ type: 'fut_echantillon', tranche, fut, nom, frequence, canaux, octets: deBase64(octets) });
 }
 
+/** Le son du Lab d'une piste ; sans nom, son oscillateur revient. Le moteur a déjà ceux de l'origine ; un autre lui est
+ * donné d'abord, sous un nom que nul fichier de la carte ne peut avoir : deux morceaux ont pu nommer pareil deux sons. */
+function direLeSon(
+  m: Messages,
+  tranche: number,
+  origine: Origine | null,
+  a: SampleDePiste | undefined,
+  b: SampleDePiste | undefined,
+): void {
+  if (a === b || (a && b && a.octets === b.octets && a.boucle === b.boucle && a.envers === b.envers)) return;
+  if (b === undefined) {
+    m.push({ type: 'piste_son', tranche, nom: '', boucle: 0, envers: 0 });
+    return;
+  }
+  const nom = estDeLOrigine(origine, b) ? b.nom : `${tranche}/${b.nom}`;
+  if (nom !== b.nom) m.push({ type: 'son_lab', nom, octets: deBase64(b.octets) });
+  m.push({ type: 'piste_son', tranche, nom, boucle: b.boucle, envers: b.envers });
+}
+
+/** Les sons du Lab que porte l'origine d'un morceau de la DS : la console les joue avec lui. À dire avant son ds_projet. */
+export const messagesDesSons = (o: Origine | null): MsgSonLab[] =>
+  Object.entries(o?.sons ?? {}).map(([nom, octets]) => ({ type: 'son_lab', nom, octets: deBase64(octets) }));
+
 /** Les verrous d'un pas, ou d'une frappe d'un kit : sur une même tranche, ils n'ont pas la même adresse. */
 function ecartVerrous(
   m: Messages,
@@ -243,6 +269,8 @@ function ecartTranche(m: Messages, avant: Projet, apres: Projet, tranche: number
     v.push(...ecarts((son.macros[i] ?? NOMME_VIDE).reglages, n.reglages, 'macro', tranche, i)),
   );
   const futs = Math.max(x.futs.length, y.futs.length);
+  if (tranche !== BATTERIE)
+    direLeSon(m, tranche, apres.origine, kits[0] ? undefined : son.sample, kits[1] ? undefined : y.son.sample);
   // Les samples avant les réglages qui les allument.
   for (let i = 0; i < futs; i++) direLeSample(m, tranche, i, x.futs[i]?.echantillon, y.futs[i]?.echantillon);
   for (let i = 0; i < futs; i++)
@@ -292,13 +320,15 @@ function ecartProjet(avant: Projet, apres: Projet, entier: boolean): Messages {
 
 /** Le projet entier, de projet_debut à projet_fin. */
 export function compiler(p: Projet): Messages {
-  const ds: Messages = p.origine === null ? [] : [{ type: 'ds_projet', sds: deBase64(p.origine.sds) }];
+  const ds: Messages =
+    p.origine === null ? [] : [...messagesDesSons(p.origine), { type: 'ds_projet', sds: deBase64(p.origine.sds) }];
   return [{ type: 'projet_debut' }, ...ds, ...ecartProjet(PROJET_NU, p, true), { type: 'projet_fin' }];
 }
 
 /** Ce qui mène le moteur d'un projet à l'autre. */
 export function compilerEcart(avant: Projet, apres: Projet): Messages {
-  return avant.origine?.sds === apres.origine?.sds ? ecartProjet(avant, apres, false) : compiler(apres);
+  const [a, b] = [avant.origine, apres.origine];
+  return a?.sds === b?.sds && a?.sons === b?.sons ? ecartProjet(avant, apres, false) : compiler(apres);
 }
 
 /** Ce que cette opération déplace parmi les huit places des scènes : une scène insérée vient de la dernière, une

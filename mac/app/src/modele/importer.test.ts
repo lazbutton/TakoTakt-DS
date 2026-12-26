@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
-import { DEMO, DEMO_SDS } from '../../essais/unitaires/demo';
+import { DEMO_7, DEMO_SDS_7 } from '../../essais/unitaires/demo';
 import { coder } from '../gen/protocole';
 import { ecrire, reglage, type IdReglage } from '../gen/registre';
 import { importALaMain, importe, lireVecteur, SDS, vecteurs } from './essais/exemples';
@@ -136,8 +136,8 @@ describe('« DS original » d’un morceau tout juste repris', () => {
   const cas: [string, unknown, Uint8Array, string, string][] = [
     [
       'la démo',
-      DEMO,
-      DEMO_SDS,
+      DEMO_7,
+      DEMO_SDS_7,
       'd26529170f9ad6ba4d40b3f4d48876a1f0a8c7486f19c426d632a06d5f18cb68',
       'b7e556ff7e72cd7dd847a5b59edd9635d8da39e511e4f6ca71fc9c9982db6451',
     ],
