@@ -50,7 +50,7 @@ Son accords() {
         for (int v = 0; v < 4; v++) jouer(s, 2.4 * m, 2.35, ACCORDS[m][v], 0.13, -0.6 + 0.4 * v, 2500);
     return s;
 }
-Son batterie() {
+Son la_batterie() {
     Son s = vide(9.6);
     Hasard h(21);
     for (int k = 0; k < 32; k++) {
@@ -84,7 +84,7 @@ void apres(const std::string& nom, const Son& avant, const std::string& module, 
 }  // namespace
 
 ECOUTE(couleur_ecoute_saturations) {
-    const Son b = basse(), a = accords(), p = batterie();
+    const Son b = basse(), a = accords(), p = la_batterie();
     VERIFIER(ecouter("effets", "couleur - avant, basse", b) && ecouter("effets", "couleur - avant, accords", a) && ecouter("effets", "couleur - avant, batterie", p));
     static const char* GENRES[] = {"lampe", "bande", "diode", "dure"};
     for (int g = 0; g < 4; g++) apres(std::string("saturation - basse, ") + GENRES[g], b, "saturation", {{"saturation.genre", g}, {"saturation.gain", 18}, {"saturation.biais", 15}});
@@ -98,7 +98,7 @@ ECOUTE(couleur_ecoute_saturations) {
 }
 
 ECOUTE(couleur_ecoute_autres) {
-    const Son b = basse(), a = accords(), p = batterie();
+    const Son b = basse(), a = accords(), p = la_batterie();
     apres("bits - batterie, 6 bits a 11 kHz", p, "bits", {{"bits.bits", 6}, {"bits.frequence", 11025}});
     apres("bits - batterie, 12 bits a 26 kHz, lisse", p, "bits", {{"bits.bits", 12}, {"bits.frequence", 26040}, {"bits.lissage", 60}, {"bits.gain", 6}});
     apres("bits - accords, 8 bits a 6 kHz, gigue", a, "bits", {{"bits.bits", 8}, {"bits.frequence", 6000}, {"bits.gigue", 30}, {"bits.lissage", 40}});

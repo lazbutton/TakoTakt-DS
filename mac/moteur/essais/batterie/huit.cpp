@@ -102,7 +102,7 @@ ESSAI(futs_huit_la_loi_des_vecteurs) {
             std::fill_n(&place[static_cast<std::size_t>(k * LOT_MAX)], LOT_MAX, x);
         }
         // Un son de la DS tel quel les ignore : l'instrument lui donne ses réglages d'avant.
-        const bool tel = v[batterie::K_fut_modele][0] < batterie::MODELES_DS && v[batterie::K_fut_couches][0] < 0.5;
+        const bool tel = v[batterie::K_fut_modele][0] < batterie::MODELES_DS && v[batterie::K_fut_couches][0] < 0.5 && v[batterie::K_fut_echantillon_actif][0] < 0.5;
         batterie::Huit huit;
         const double* const* m = tel ? v : huit.mener(v, LOT_MAX);
         for (int k = 0; k < batterie::CLES; k++) {

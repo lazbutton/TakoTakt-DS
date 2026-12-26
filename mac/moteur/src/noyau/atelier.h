@@ -145,6 +145,8 @@ public:
     Suite molette(std::uint8_t tranche, std::uint8_t quoi, double valeur);
     // Le dessin à la main d'un LFO d'une piste (0 à 3) ; sans aucun point, il n'en a plus.
     Suite dessiner(std::uint8_t tranche, std::uint8_t lfo, const Dessin::Point* points, int nombre);
+    // Le sample d'un fût d'une piste ; nul : il n'en a plus. Une frappe qui sonne finit sur celui d'avant.
+    Suite echantillon(std::uint8_t tranche, std::uint8_t fut, std::shared_ptr<const batterie::Echantillon> e);
     // Un événement à jouer au prochain tour (une note du clavier, une frappe d'un pad).
     Suite jouer(const Evenement& e);
     // Un projet entier : entre les deux, tout ce qui est réglé, posé, branché va à un projet construit à
@@ -237,7 +239,7 @@ private:
         bool kits[TRANCHES] = {};           // cette piste est un kit (la batterie n'y est pas : elle l'est toujours)
     };
     struct Commande {
-        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures, sorte };
+        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures, sorte, echantillon };
         Quoi quoi = Quoi::reglage;
         std::uint8_t tranche = 0;
         std::uint8_t a = 0, b = 0;
@@ -247,7 +249,7 @@ private:
         Evenement evenement;
     };
     struct Dechet {
-        enum class Quoi : std::uint8_t { effet, plan, montage, dessin, kit };
+        enum class Quoi : std::uint8_t { effet, plan, montage, dessin, kit, echantillon };
         Quoi quoi = Quoi::effet;
         void* objet = nullptr;
     };

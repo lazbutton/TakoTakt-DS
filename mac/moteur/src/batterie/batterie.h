@@ -1,5 +1,5 @@
 // TakoTakt Atelier : la batterie, l'instrument de la piste 4. Huit fûts, chacun un son de la DS rejoué tel
-// quel ou un son en couches (coup.h) ; ses huit molettes (huit.h) ; et Rumble, la queue du Kick (grondement.h).
+// quel, un sample (echantillon.h) ou un son en couches (coup.h) ; ses huit molettes (huit.h) ; et Rumble, la queue du Kick (grondement.h).
 #pragma once
 
 #include <cstdint>
@@ -30,6 +30,11 @@ public:
     void repartir() noexcept [[clang::nonblocking]] override;
     const double* const* sources() const noexcept [[clang::nonblocking]] override { return sources_; }
     void reglages(const double* const* table) noexcept [[clang::nonblocking]] override { table_ = table; }
+    void echantillon(int fut, const Echantillon* e) noexcept [[clang::nonblocking]] override {
+        if (fut >= 0 && fut < FUTS) echantillons_[fut] = e;
+    }
+    bool lit_echantillon(const Echantillon* e) const noexcept [[clang::nonblocking]] override;
+    void lacher_echantillon(const Echantillon* e) noexcept [[clang::nonblocking]] override;
 
 private:
     static constexpr int FRAPPES_MAX = 64, COUPS = 4, TAMPONS = 3;
@@ -65,6 +70,7 @@ private:
     std::unique_ptr<Coup[]> coups_;             // COUPS par fût
     SonsDs ds_[FUTS];
     Grondement grondement_;
+    const Echantillon* echantillons_[FUTS] = {};    // le sample de chaque fût ; ils sont à la tranche
     std::uint64_t compte_[FUTS] = {};
     double seul_[FUTS][LOT_MAX] = {};
     Attente attentes_[FRAPPES_MAX];

@@ -51,7 +51,7 @@ Son accords() {
         for (int v = 0; v < 4; v++) jouer(s, 2.4 * m, 2.3, ACCORDS[m][v], 0.13, 0, 2500);
     return s;
 }
-Son batterie() {
+Son la_batterie() {
     Son s = vide(9.6);
     Hasard h(21);
     for (int k = 0; k < 16; k++) {
@@ -98,7 +98,7 @@ void cout(const std::string& module, const Reglages& r, const std::string& quoi)
 }  // namespace
 
 ECOUTE(espace_ecoute) {
-    const Son a = arpege(), c = accords(), b = batterie();
+    const Son a = arpege(), c = accords(), b = la_batterie();
     VERIFIER(ecouter("effets", "espace - avant, arpege", a) && ecouter("effets", "espace - avant, accords", c) && ecouter("effets", "espace - avant, batterie", b));
     apres("echo - arpege, croise, 3 pas", a, "echo", {{"echo.temps_pas", 3}, {"echo.retour", 55}, {"echo.melange", 35}});
     apres("echo - arpege, comme la DS", a, "echo", {{"echo.temps_pas", 3}, {"echo.retour", 55}, {"echo.coupe_haut", 5579}, {"echo.melange", 35}});

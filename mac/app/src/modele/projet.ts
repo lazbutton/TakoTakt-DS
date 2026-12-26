@@ -93,13 +93,26 @@ export interface SonDuFut {
   readonly x?: number;
   readonly y?: number;
 }
-/** Celui d'un kit, d'un modèle, un mélange ou une variation, un son gardé. */
-export const SORTES_DE_SON_DE_FUT = ['kit', 'modele', 'mele', 'mien'] as const;
+/** Celui d'un kit, d'un modèle, un mélange ou une variation, un son gardé, un fichier posé sur sa ligne. */
+export const SORTES_DE_SON_DE_FUT = ['kit', 'modele', 'mele', 'mien', 'sample'] as const;
 export type SorteDeSonDeFut = (typeof SORTES_DE_SON_DE_FUT)[number];
+
+/** Le sample d'un fût (contrats/PROJET.md, « Un sample »). Ses octets voyagent avec le morceau ; le fût le joue quand
+ * « fut_echantillon.actif » vaut 1. */
+export interface Echantillon {
+  readonly nom: string;
+  /** En Hz. */
+  readonly frequence: number;
+  readonly canaux: 1 | 2;
+  /** Des entiers de 16 bits, petit-boutistes, les canaux entrelacés, en base 64. */
+  readonly octets: string;
+  readonly autres?: Reglages;
+}
 
 export interface Fut {
   readonly reglages: Reglages;
   readonly frappes: readonly Pas[];
+  readonly echantillon?: Echantillon;
   /** Absent : on le retrouve d'après ses réglages (sonDuFut, futs/prendre.ts). */
   readonly son?: SonDuFut;
   readonly autres?: Reglages;
@@ -183,7 +196,10 @@ export const PLUGIN = 'plugin';
 export const MODULES_DES_EFFETS: readonly Module[] = MODULES.filter((m) => m.famille !== null || m.module === PLUGIN);
 /** Ce que le moteur prend au plus d'un état (messages.json, « plugin_etat ») : 3 Mo, en octets. */
 export const ETAT_MAX = 3 * 1024 * 1024;
-/** Ce que pèsent au plus, ensemble et en base 64, les états d'un morceau : un fichier de plus de 8 Mo ne se rouvrirait
+/** Un sample : quatre secondes au plus, de 8 à 192 kHz (messages.json, « fut_echantillon »). */
+export const SAMPLE_SECONDES_MAX = 4;
+export const SAMPLE_FREQUENCES = { min: 8000, max: 192_000 } as const;
+/** Ce que pèsent au plus, ensemble et en base 64, les états des plugins et les samples d'un morceau : un fichier de plus de 8 Mo ne se rouvrirait
  * pas (TAILLE_MAX, lire.ts), et le reste d'un projet plein tient dans un. */
 export const ETATS_MAX = 6 * 1024 * 1024;
 export const LFOS = ['lfo1', 'lfo2', 'lfo3', 'lfo4'] as const;
@@ -433,6 +449,20 @@ export const pluginDe = (p: Projet, tranche: number, rang: number): PluginPose |
 /** Ce que pèsent les états du projet dans son fichier. */
 export const poidsDesEtats = (p: Projet): number => lesPlugins(p).reduce((n, x) => n + x.plugin.etat.length, 0);
 
+/** Un sample du projet, et où il est. */
+export interface SampleDuProjet {
+  readonly tranche: number;
+  readonly fut: number;
+  readonly echantillon: Echantillon;
+}
+export const lesSamples = (p: Projet): readonly SampleDuProjet[] =>
+  p.pistes.flatMap((piste, tranche) =>
+    piste.futs.flatMap(({ echantillon }, fut) => (echantillon === undefined ? [] : [{ tranche, fut, echantillon }])),
+  );
+/** Ce que pèsent les samples d'un projet dans son fichier, en base 64. */
+export const poidsDesSamples = (p: Projet): number =>
+  lesSamples(p).reduce((n, x) => n + x.echantillon.octets.length, 0);
+
 // --- Les cibles ---------------------------------------------------------------------------------
 
 /** Ce que vise un fil ou un verrou, dans la même piste : un identifiant et un rang (l'emplacement, le fût, la macro). */
@@ -491,6 +521,9 @@ export function versBase64(o: Uint8Array): string {
 }
 
 /** Lève une erreur si le texte n'est pas en base 64. */
+/** Combien d'octets fait ce texte, sans le décoder. */
+export const octetsEnBase64 = (texte: string): number =>
+  (texte.length / 4) * 3 - (texte.endsWith('==') ? 2 : texte.endsWith('=') ? 1 : 0);
 export function deBase64(texte: string): Uint8Array {
   return Uint8Array.from(atob(texte), (c) => c.charCodeAt(0));
 }

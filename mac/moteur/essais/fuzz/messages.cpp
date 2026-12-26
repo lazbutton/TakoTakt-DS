@@ -147,7 +147,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     // ce qu'il fait de ceux qui manquent, et d'un état qui n'en est pas un.
     const std::uint8_t tranche = l.rang8(NB_TRANCHES), emplacement = l.rang8(EMPLACEMENTS);
     // Leurs fenêtres (S222) non plus : sans plugin, la réponse est un refus, et Cocoa n'est jamais appelé.
-    switch (l.u8() % 10) {
+    switch (l.u8() % 11) {
         case 0:
         case 1: return msg::Effet{tranche, emplacement, reg::code_module::plugin};
         case 2:
@@ -174,6 +174,12 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
                 const reg::Reglage& r = l.reglage();
                 m.reglages.push_back({0, r.code, l.valeur(r.min, r.max)});
             }
+            return m;
+        }
+        case 10: {
+            // Un sample, presque toujours lisible : quelques trames, une fréquence et des canaux parfois impossibles.
+            msg::FutEchantillon m{piste_de(l), l.rang8(8), "x", l.u8() % 8 != 0 ? 8000 + 4 * static_cast<std::uint32_t>(l.u16()) : l.u16(), static_cast<std::uint8_t>(1 + l.u8() % 2), {}};
+            for (int n = l.entre(0, 64); n > 0 && !l.fini(); n--) m.octets.octets.insert(m.octets.octets.end(), 4, l.u8());
             return m;
         }
         default: return msg::Note{piste_de(l), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};

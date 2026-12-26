@@ -56,7 +56,12 @@ double energie(const double* const* v, const double* const* durees, int i) noexc
     const bool couleur = allume(v[K_fut_couleur_actif]);
     const double gg = couleur ? std::pow(10.0, r(K_fut_couleur_graves) / 10) : 1, ga = couleur ? std::pow(10.0, r(K_fut_couleur_aigus) / 10) : 1;
     double e = 0, crete = 0;
-    if (allume(v[K_fut_corps_actif])) {
+    if (allume(v[K_fut_echantillon_actif])) {
+        // On ne sait rien d'un sample : un son de trois dixièmes de seconde, au milieu du spectre.
+        const double f = carre_de(gain_de(r(K_fut_echantillon_niveau)));
+        crete += f;
+        e += 0.5 * f * 300 * oreille(1000) * egaliseur(1000, gg, ga);
+    } else if (allume(v[K_fut_corps_actif])) {
         const double f = carre_de(gain_de(r(K_fut_corps_niveau)));
         crete += f;
         e += 0.5 * f * durees[K_fut_corps_declin][i] * oreille(r(K_fut_corps_accord)) * egaliseur(r(K_fut_corps_accord), gg, ga);
@@ -121,7 +126,7 @@ const double* const* Huit::mener(const double* const* v, int n) noexcept [[clang
     if (!sans_accord || !sans_couleur) {
         const double *hz = v[K_fut_corps_accord], *metal = v[K_fut_bruit_accord], *hauteur = v[K_fut_claque_hauteur], *coupure = v[K_fut_bruit_coupure];
         // Un fût sans corps n'a pas de hauteur : c'est la coupure de son bruit qui monte et descend.
-        const bool corps = allume(v[K_fut_corps_actif]) && v[K_fut_corps_niveau][0] > 20 && hz[0] < 1200;
+        const bool corps = allume(v[K_fut_echantillon_actif]) || (allume(v[K_fut_corps_actif]) && v[K_fut_corps_niveau][0] > 20 && hz[0] < 1200);
         double accord_vu = JAMAIS, couleur_vue = JAMAIS, t = 1, claque_t = 1, bruit_t = 1, claque_k = 1, bruit_k = 1;
         for (int i = 0; i < n; i++) {
             if (accord[i] != accord_vu) {

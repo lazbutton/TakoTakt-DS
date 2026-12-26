@@ -298,7 +298,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* ec = std::get_if<msg::Ecoute>(&m)) {
         ecouter(*ec);
     } else if (const auto* fo = std::get_if<msg::FutOndeLire>(&m)) {
-        ondes_.demander(*fo);
+        const auto son = echantillons_.find({fo->tranche, fo->fut});
+        ondes_.demander(*fo, son != echantillons_.end() ? son->second : nullptr);
         serveur_.reveiller_pour(ondes_.reveil());
     } else if (const auto* li = std::get_if<msg::LiveDose>(&m)) {
         doser(*li, code);
@@ -308,6 +309,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         if (fr->pas > 0 && ((futs_.kits() >> fr->tranche & 1) == 0 || !atelier_mene_ || !sonner())) return;
         conducteur_.envoyer({.quoi = sequence::Commande::Quoi::rouler, .tranche = fr->tranche, .pas = fr->pas, .rang = fr->fut,
                              .valeur = static_cast<double>(fr->velocite)});
+    } else if (const auto* ech = std::get_if<msg::FutEchantillon>(&m)) {
+        echantillonner(*ech);
     } else if (const auto* e = std::get_if<msg::Exporter>(&m)) {
         lancer_export(*e, false);
     } else if (const auto* xd = std::get_if<msg::ExporterDeroule>(&m)) {
@@ -316,6 +319,26 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         // Un message d'une fiche à venir, ou d'un code inconnu : noté, jamais une erreur.
         serveur_.envoyer(msg::Ignore{1, 0, 0, code});
     }
+}
+
+// Le sample d'un fût. Il se prépare ici, ses copies filtrées comprises : quelques dizaines de millisecondes au plus.
+void Moteur::echantillonner(const msg::FutEchantillon& m) {
+    if (!est_piste(m.tranche) || m.fut >= FUTS) {
+        serveur_.envoyer(msg::Erreur{msg::erreur::adresse, "un sample hors d'un kit"});
+        return;
+    }
+    std::shared_ptr<const batterie::Echantillon> son;
+    if (!m.octets.octets.empty()) {
+        son = echantillon_du(m);
+        if (!son) {
+            serveur_.envoyer(msg::Erreur{msg::erreur::echantillon, "un sample illisible : " + m.nom});
+            return;
+        }
+    }
+    Echantillons& ou = chantier_ ? chantier_->echantillons : echantillons_;
+    if (son) ou[{m.tranche, m.fut}] = son;
+    else ou.erase({m.tranche, m.fut});
+    suite(atelier_.echantillon(m.tranche, m.fut, std::move(son)), 1, m.tranche, m.fut, 0);
 }
 
 // Un pad, dans le kit de cette piste. Une piste qui n'en est pas un n'en fait rien, et la carte ne s'ouvre pas pour elle.
@@ -477,6 +500,7 @@ void Moteur::finir_projet() {
     atelier_mene_ = true;
     dit_ = std::move(c.dit);
     futs_ = c.futs;
+    echantillons_ = std::move(c.echantillons);
     {
         const plugins::cocoa::Pendant ici;
         plugins_.fermer_les_fenetres(vers_l_app());
