@@ -38,6 +38,7 @@ const pont: Pont = {
     destination: (demande) => demander(CANAUX.fichiersDestination, demande),
     prendreRecu: () => demander(CANAUX.fichiersPrendreRecu),
     lireRecu: () => demander(CANAUX.fichiersLireRecu),
+    choisirSons: () => demander(CANAUX.fichiersChoisirSons),
     suivreRecus: (suite) => suivre(CANAUX.fichiersAttend, () => suite()),
   },
   ds: {

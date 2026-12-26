@@ -145,6 +145,12 @@ export type SorteRecue = 'atelier' | 'sds' | 'autre';
 /** Un fichier donné par macOS : un projet, lu ; un `.sds`, seul dans sa liste, que importer() sait lire. */
 export type FichierRecu = ({ sorte: 'atelier' } & FichierLu) | { sorte: 'sds'; dossier: DossierSds };
 
+/** Un fichier de son qu'on a choisi : son nom, sans dossier mais avec son extension, et ses octets, que la page décode. */
+export interface SonLu {
+  nom: string;
+  octets: Uint8Array<ArrayBuffer>;
+}
+
 /** L'export en WAV : le message « exporter », ou « exporter_deroule », moins le chemin, que l'app demande elle-même ou
  * qu'elle a donné. */
 export interface DemandeExport {
@@ -231,6 +237,8 @@ export interface Pont {
     prendreRecu(): Promise<SorteRecue | null>;
     /** Lit le fichier qu'on vient de prendre, une fois ; sans cet appel, il est oublié. */
     lireRecu(): Promise<Resultat<FichierRecu>>;
+    /** Demande des fichiers de son, et rend leurs octets : ni leur chemin, ni leur dossier. */
+    choisirSons(): Promise<Resultat<{ sons: SonLu[] }>>;
     /** Appelle « suite » quand un fichier attend ; rend de quoi ne plus suivre. */
     suivreRecus(suite: () => void): () => void;
   };
@@ -287,6 +295,7 @@ export const CANAUX = {
   fichiersPrendreRecu: 'fichiers:prendre-recu',
   fichiersLireRecu: 'fichiers:lire-recu',
   fichiersAttend: 'fichiers:attend',
+  fichiersChoisirSons: 'fichiers:choisir-sons',
   dsCartes: 'ds:cartes',
   dsCartesChangent: 'ds:cartes-changent',
   dsChoisirDossier: 'ds:choisir-dossier',

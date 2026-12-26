@@ -95,6 +95,7 @@ export class FauxPont implements Pont {
       Promise.resolve({ ok: true, chemin: `/Users/moi/Music/TakoTakt/${d.nom}${d.quoi === 1 ? '' : '.wav'}` }),
     prendreRecu: () => Promise.resolve(null),
     lireRecu: () => Promise.resolve(ANNULE),
+    choisirSons: () => Promise.resolve(ANNULE),
     suivreRecus: () => () => undefined,
   };
   ds: Pont['ds'] = {

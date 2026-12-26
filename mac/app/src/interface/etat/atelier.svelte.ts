@@ -14,6 +14,7 @@ import {
   ecrireProjet,
   ErreurProjet,
   EtatsTropLourds,
+  SamplesTropLourds,
   estUnKit,
   Historique,
   lireProjet,
@@ -45,6 +46,7 @@ import { CADRE } from '../textes/cadre';
 import { CLAVIERS } from '../textes/claviers';
 import { COMPO_MACROS } from '../textes/compo-macros';
 import { COQUE } from '../textes/coque';
+import { FUTS_SAMPLE } from '../textes/futs-sample';
 import { GARDE } from '../textes/garde';
 import { SIMPLE_PLUGINS } from '../textes/simple-plugins';
 import { capturer } from './capture';
@@ -287,7 +289,7 @@ export class Atelier {
     } catch (e) {
       // Dupliquer une piste dont les plugins pèsent lourd : le morceau ne se rouvrirait plus.
       if (!(e instanceof EtatsTropLourds)) throw e;
-      this.annoncer(SIMPLE_PLUGINS.annonces.piste, true);
+      this.annoncer(e instanceof SamplesTropLourds ? FUTS_SAMPLE.tropLourd : SIMPLE_PLUGINS.annonces.piste, true);
       return;
     }
     // Elle y passe sans qu'on l'ait demandé : on le dit.
@@ -557,6 +559,11 @@ export class Atelier {
   async recents(): Promise<Recent[]> {
     const tous = (await this.pont?.fichiers.recents()) ?? [];
     return tous.filter((r) => r.present && r.chemin !== this.fichier?.chemin);
+  }
+
+  /** Des fichiers de son, par une boîte de dialogue : leurs octets, pas leur chemin. null : pas d'app autour. */
+  async choisirSons(): Promise<Awaited<ReturnType<Pont['fichiers']['choisirSons']>> | null> {
+    return (await this.pont?.fichiers.choisirSons()) ?? null;
   }
 
   async ouvrir(): Promise<void> {

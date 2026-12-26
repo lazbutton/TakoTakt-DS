@@ -8,8 +8,9 @@
    drapeaux redessinent. */
 import type { MsgFutOndeLire, Valeur } from '../../gen/protocole';
 import { reglageNomme } from '../../gen/registre';
-import type { Reglages } from '../../modele';
+import type { Echantillon, Reglages } from '../../modele';
 import type { MessageDuMoteur } from '../../pont/api';
+import { atelier } from './atelier.svelte';
 import type { Magasin } from './magasin.svelte';
 import { magasin } from './magasin.svelte';
 
@@ -28,9 +29,8 @@ export interface DemandeOnde {
   /** L'endroit de l'écran, d'un mot (« loupe 3 »). Il ne garde qu'une demande à la fois, et l'onde d'avant s'y lit
    * (« juste » : false) jusqu'à ce que la nouvelle arrive. */
   place?: string | undefined;
-  /** La piste dont ce fût joue le sample, et ce qui distingue ce sample d'un autre. */
+  /** La piste dont ce fût joue le sample ; rien : la piste choisie. */
   tranche?: number | undefined;
-  echantillon?: string | undefined;
 }
 
 export interface Onde {
@@ -49,6 +49,20 @@ export interface Onde {
   readonly energie: number;
   /** La note de son corps, en Hz ; 0 : il n'en a pas. */
   readonly hauteur: number;
+}
+
+/** Le sample que joue un fût : sa piste, et ce qui le distingue d'un autre. */
+export interface SampleDuFut {
+  readonly tranche: number;
+  readonly cle: string;
+}
+/** Un sample ne change jamais sur place : son rang d'arrivée le nomme. */
+const cles = new WeakMap<Echantillon, string>();
+let samplesVus = 0;
+function cleDuSample(e: Echantillon): string {
+  let cle = cles.get(e);
+  if (cle === undefined) cles.set(e, (cle = `s${++samplesVus}`));
+  return cle;
 }
 
 const FORCE = 100;
@@ -111,7 +125,12 @@ export class Ondes {
   private libre = CLES_DES_PLACES;
   private rang = 0;
 
-  constructor(private readonly m: Magasin) {
+  /** « sampleDe » : le sample de ce fût, sur cette piste ou sur la piste choisie : son octets changent l'onde, pas ses
+   * réglages. */
+  constructor(
+    private readonly m: Magasin,
+    private readonly sampleDe: (fut: number, tranche?: number) => SampleDuFut | null = () => null,
+  ) {
     m.entendre((x) => this.prendre(x));
     m.auChangement(() => this.moteurNeuf());
   }
@@ -151,9 +170,9 @@ export class Ondes {
     const couche = COUCHES.indexOf(d.couche ?? 'tout');
     const duree = Math.max(d.ms ?? 0, 0);
     // La piste ne compte que si le fût joue un sample.
-    const sample = reglages['fut_echantillon.actif'] === 1;
-    const tranche = sample ? (d.tranche ?? AUCUNE_TRANCHE) : AUCUNE_TRANCHE;
-    const quoi = `${fut} ${velocite} ${couche} ${colonnes} ${duree} ${tranche} ${sample ? (d.echantillon ?? '') : ''}`;
+    const sample = reglages['fut_echantillon.actif'] === 1 ? this.sampleDe(fut, d.tranche) : null;
+    const tranche = sample?.tranche ?? AUCUNE_TRANCHE;
+    const quoi = `${fut} ${velocite} ${couche} ${colonnes} ${duree} ${tranche} ${sample?.cle ?? ''}`;
     const cle = `${quoi}|${lu.texte}`;
     let e = this.entrees.get(cle);
     if (e === undefined) {
@@ -252,4 +271,7 @@ export class Ondes {
 }
 
 /** Les ondes de l'app. */
-export const ondes = new Ondes(magasin);
+export const ondes = new Ondes(magasin, (fut, tranche = atelier.piste) => {
+  const echantillon = atelier.projet.pistes[tranche]?.futs[fut]?.echantillon;
+  return echantillon === undefined ? null : { tranche, cle: cleDuSample(echantillon) };
+});

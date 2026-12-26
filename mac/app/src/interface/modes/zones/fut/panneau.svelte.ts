@@ -13,6 +13,7 @@ import {
   menerLesHuit,
   placeDuFut,
   prendreUnFut,
+  sampleCuit,
   sansLesHuit,
   sonALaPlace,
   sonDuFut,
@@ -186,7 +187,9 @@ export class Panneau {
     const { origine } = this.souche;
     const varie = sansLesHuit(varierUnFut(futs.choisi, origine.reglages, ++this.graine));
     this.rapport = 1;
-    this.poser({ ...origine, sorte: 'mele', de: '', reglages: varie }, nouveauGeste(), origine.energie > 0, true);
+    // Varié, un sample reste le sien.
+    const sorte = origine.sorte === 'sample' ? 'sample' : 'mele';
+    this.poser({ ...origine, sorte, de: '', reglages: varie }, nouveauGeste(), origine.energie > 0, true);
     this.souche.posee = this.fut.reglages;
   }
   /** Ce que rend ce fût, ses molettes au repos ; 0 : on ne le sait pas encore. */
@@ -204,9 +207,11 @@ export class Panneau {
   garder(): void {
     const { x, y } = this.placeLibre();
     const reglages = sansLesHuit(menerLesHuit(this.fut.reglages));
+    const sample = this.fut.echantillon;
+    const echantillon = sample === undefined ? {} : { echantillon: sampleCuit(sample, this.fut.reglages) };
     const energie = this.energieDe(this.fut.reglages) || (this.parts[0]?.son.energie ?? 0);
     try {
-      const g = garderUnFut(this.rangement, { ...this.son, fut: futs.choisi, x, y, reglages, energie });
+      const g = garderUnFut(this.rangement, { ...this.son, fut: futs.choisi, x, y, reglages, energie, ...echantillon });
       this.relire();
       atelier.annoncer(T.garde(g.nom));
     } catch (e) {

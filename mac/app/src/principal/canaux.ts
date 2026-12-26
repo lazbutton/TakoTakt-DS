@@ -25,6 +25,7 @@ import {
   type ProjetAEcrire,
   type Reponse,
   type Resultat,
+  type SonLu,
   type SorteRecue,
 } from '../pont/api';
 import { nomDeFichier } from '../pont/noms';
@@ -37,11 +38,12 @@ import {
   demanderOuExporter,
   demanderProjet,
   demanderQuoiFaire,
+  demanderSons,
 } from './dialogues';
 import { apercevoir, programmeDApercu } from './apercu';
 import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
 import type { DocumentOuvert } from './document';
-import { cheminLibre, echec, ecrire, lireTexte, nomDe, PROJET_MAX, ranger, type Recents } from './fichiers';
+import { cheminLibre, echec, ecrire, lire, lireTexte, nomDe, PROJET_MAX, ranger, type Recents } from './fichiers';
 import { enEssai } from './mode';
 import type { Moteur } from './moteur';
 import type { Recus } from './recus';
@@ -51,6 +53,9 @@ import { vientDeLaPage } from './securite';
 const LOT_MAX = 200_000;
 /** Une carte porte quelques dizaines de projets. */
 const PROJETS_A_LA_FOIS = 1000;
+/** Un par fût. Un fichier plus gros n'est pas une frappe : la page le refuse aussi (SON_MAX d'ecrans/batterie/sample.ts). */
+const SONS_A_LA_FOIS = 8;
+const SON_MAX = 64 * 1024 * 1024;
 
 export interface OptionsCanaux {
   fenetre: () => BrowserWindow | null;
@@ -168,6 +173,19 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     parBoite(async (f) => {
       const chemin = await demanderProjet(f);
       return chemin === null ? echec('annule', '') : lireProjet(chemin);
+    }),
+  );
+  repondre(CANAUX.fichiersChoisirSons, () =>
+    parBoite(async (f): Promise<Resultat<{ sons: SonLu[] }>> => {
+      const chemins = await demanderSons(f);
+      if (chemins === null) return echec('annule', '');
+      const sons: SonLu[] = [];
+      for (const chemin of chemins.slice(0, SONS_A_LA_FOIS)) {
+        const lu = await lire(chemin, SON_MAX);
+        if (!lu.ok) return lu;
+        sons.push({ nom: basename(chemin), octets: lu.octets });
+      }
+      return { ok: true, sons };
     }),
   );
   /** Seulement un projet que l'app connaît : ouvert, enregistré, ou récent. */

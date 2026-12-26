@@ -4,12 +4,16 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import { garderUnFut, lireMesFuts } from '../../src/interface/ecrans/batterie/miens';
+import { lireAiff, nomDuSample, SampleRefuse, tailler } from '../../src/interface/ecrans/batterie/sample';
 import {
   appliquer,
   BATTERIE,
   chargerSon,
   compiler,
   compilerOperation,
+  deBase64,
+  dureeDuSample,
   ecrireFichierSon,
   ecrireProjet,
   ErreurProjet,
@@ -23,8 +27,11 @@ import {
   projetNeuf,
   SamplesTropLourds,
   sonDeLaPiste,
+  sampleCuit,
+  sonALaPlace,
   sonDuFut,
   TAILLE_MAX,
+  tramesDuSample,
   versBase64,
   type Echantillon,
   type Operation,
@@ -145,5 +152,94 @@ describe('le sample d’un fût', () => {
     for (const e of [{ octets: '???' }, { octets: '' }, { octets: 'AAAA' }, { canaux: 3 }, { frequence: 100 }, trop])
       expect(() => lireProjet(abimer(e)), JSON.stringify(e).slice(0, 40)).toThrow(ErreurProjet);
     expect(() => lireProjet(abimer({}))).not.toThrow();
+  });
+});
+
+describe('d’un fichier à un fût', () => {
+  const sinus = (n: number, f = 0.05, a = 0.5): Float32Array =>
+    Float32Array.from({ length: n }, (_, i) => a * Math.sin(f * i));
+  /** Un AIFF de 24 bits : ses morceaux dans l'ordre où l'écrit le Finder, un de trop au milieu. */
+  function aiff(cotes: readonly Float32Array[], frequence: number): ArrayBuffer {
+    const n = cotes[0]?.length ?? 0;
+    const son = new Uint8Array(n * cotes.length * 3);
+    cotes.forEach((c, k) =>
+      c.forEach((x, i) => {
+        const v = Math.round(x * 2 ** 23);
+        [v >> 16, v >> 8, v].forEach((o, j) => (son[3 * (i * cotes.length + k) + j] = o & 255));
+      }),
+    );
+    const o = new Uint8Array(12 + 26 + 10 + 16 + son.length);
+    const v = new DataView(o.buffer);
+    const mot = (ou: number, m: string): void => [...m].forEach((x, i) => v.setUint8(ou + i, x.charCodeAt(0)));
+    mot(0, 'FORM');
+    v.setUint32(4, o.length - 8);
+    mot(8, 'AIFFCOMM');
+    v.setUint32(16, 18);
+    v.setUint16(20, cotes.length);
+    v.setUint32(22, n);
+    v.setUint16(26, 24);
+    const e = Math.floor(Math.log2(frequence));
+    v.setUint16(28, 16_383 + e);
+    v.setUint32(30, frequence * 2 ** (31 - e));
+    mot(38, 'ANNO');
+    v.setUint32(42, 1); // un octet, donc un de plus pour finir pair
+    mot(48, 'SSND');
+    v.setUint32(52, son.length + 8);
+    o.set(son, 64);
+    return o.buffer;
+  }
+
+  it('un AIFF se lit à la main, à sa fréquence', () => {
+    const [g, d] = [sinus(1000), sinus(1000, 0.08)];
+    const lu = lireAiff(aiff([g, d], 44_100));
+    expect(lu?.frequence).toBe(44_100);
+    expect(lu?.cotes).toHaveLength(2);
+    lu?.cotes.forEach((c, k) => c.forEach((x, i) => expect(x).toBeCloseTo([g, d][k]?.[i] ?? 9, 6)));
+    expect(lireAiff(new ArrayBuffer(40))).toBeNull();
+    expect(lireAiff(aiff([g], 44_100).slice(0, 60))).toBeNull();
+  });
+
+  it('le silence du début s’ôte, quatre secondes au plus, un seul canal si les deux sont pareils', () => {
+    const f = 48_000;
+    const avant = new Float32Array(4800 + 2400);
+    avant.set(sinus(2400, 0.05), 4800);
+    const { echantillon, coupe } = tailler({ frequence: f, cotes: [avant, avant] }, 'clac');
+    expect(coupe).toBe(false);
+    expect(echantillon.canaux).toBe(1);
+    // Une milliseconde gardée avant l'attaque, et rien d'autre du dixième de seconde de silence.
+    expect(tramesDuSample(echantillon)).toBeGreaterThanOrEqual(2400);
+    expect(tramesDuSample(echantillon)).toBeLessThan(2400 + 60);
+    const long = tailler({ frequence: f, cotes: [sinus(5 * f), sinus(5 * f, 0.02)] }, 'long');
+    expect([long.coupe, dureeDuSample(long.echantillon), long.echantillon.canaux]).toEqual([true, 4000, 2]);
+    expect(() => tailler({ frequence: f, cotes: [new Float32Array(500)] }, 'rien')).toThrow(SampleRefuse);
+    expect(nomDuSample('snare_metal_12.wav')).toBe('snare_metal_12');
+  });
+
+  it('« Keep » garde ce qu’on entend : Tune dans sa fréquence, Decay dans ses octets', () => {
+    const { echantillon } = tailler({ frequence: 24_000, cotes: [sinus(12_000)] }, 'clac');
+    const r = { 'fut_echantillon.actif': 1 };
+    expect(sampleCuit(echantillon, r)).toBe(echantillon);
+    const haut = sampleCuit(echantillon, { ...r, 'fut_huit.accord': 12 });
+    expect([haut.frequence, haut.octets === echantillon.octets]).toEqual([48_000, true]);
+    const court = deBase64(sampleCuit(echantillon, { ...r, 'fut_huit.declin': 0.5 }).octets);
+    const fin = new Int16Array(court.buffer, 0, court.length >> 1).slice(-3000);
+    expect(Math.max(...fin.map(Math.abs))).toBeLessThan(20);
+  });
+
+  it('gardé dans « My drums », il a sa place sur la carte et ne se mêle à rien', () => {
+    const l = new Map<string, string>();
+    const rangement = { getItem: (k: string) => l.get(k) ?? null, setItem: (k: string, v: string) => void l.set(k, v) };
+    const son = { fut: 1, nom: 'clac', sorte: 'sample', de: '', x: 0.5, y: 0.5, energie: 0.01, reglages: { 'fut.couches': 1, 'fut_echantillon.actif': 1 }, echantillon: CLAC } as const; // prettier-ignore
+    garderUnFut(rangement as Storage, son);
+    const miens = lireMesFuts(rangement as Storage);
+    expect(miens[0]?.echantillon).toEqual(CLAC);
+    expect(sonALaPlace(1, 0.51, 0.5, miens)?.son.nom).toBe('clac');
+    for (const [x, y] of [
+      [0.6, 0.5],
+      [0.4, 0.3],
+      [0.5, 0.75],
+    ] as const)
+      // prettier-ignore
+      expect(sonALaPlace(1, x, y, miens)?.parts.some((p) => p.son.echantillon !== undefined)).toBe(false);
   });
 });

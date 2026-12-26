@@ -75,7 +75,7 @@ const o = $derived(ondes.de(f, fut.reglages, { force: 100, colonnes: 64, ms: 250
 - `force` : la vélocité, de 1 à 127 (100 d'office). `couche` : `'corps'`, `'claque'` ou `'bruit'`, seule. `ms` : ce que couvrent les colonnes ; sans lui, tout le son. `colonnes` : 128 d'office, 2 048 au plus.
 - **`place`** : à donner dès que les réglages peuvent changer sous le doigt. C'est l'endroit de l'écran, d'un mot : il n'attend qu'une onde à la fois (celle qu'un glissé demande remplace la précédente, ici et dans le moteur), et montre celle d'avant, `juste` à faux, jusqu'à ce que la nouvelle arrive. Deux endroits, deux mots. Sans `place`, chaque demande est rendue.
 - Ce qui se demande deux fois n'est calculé qu'une ; les 768 dernières lues sont gardées. Un moteur neuf refait celles qui manquaient.
-- Un sample : `tranche` (la piste qui le porte) et `echantillon` (ce qui le distingue d'un autre : son nom, sa taille).
+- Un sample : `tranche`, la piste qui le porte ; sans elle, la piste choisie. L'onde se refait d'elle-même quand il change (`sampleDe`).
 
 ## Les fils de calcul qui ne sont pas prioritaires
 

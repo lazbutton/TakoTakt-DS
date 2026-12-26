@@ -2,8 +2,12 @@
 // (ecrans/sonotheque/miens.ts), avec la place qu'ils ont prise sur la carte. Ce qui ne se relit pas reste tel quel, sans se
 // montrer : une version plus récente de l'app pourra le lire.
 import { NOMBRES } from '../../../gen/registre';
-import { lireReglages, type Json, type SonDeFut } from '../../../modele';
+import { lireEchantillon, lireReglages, type Json, type SonDeFut } from '../../../modele';
 import { nomLibre, type Rangement } from '../sonotheque/miens';
+
+// Un sample s'y range avec ses octets, en base 64. Le stockage de l'app tient cinq millions de caractères en tout : cinq
+// samples de quatre secondes en stéréo, ou une centaine de frappes d'un quart de seconde en mono. Plein, setItem lève, et
+// rien n'est changé.
 
 export const CLE_DES_FUTS = 'mes-futs';
 
@@ -30,7 +34,9 @@ function lire(v: unknown): FutGarde | null {
   if (typeof id !== 'string' || typeof nom !== 'string' || !entre(fut, NOMBRES.futs - 1)) return null;
   if (!entre(x, 1) || !entre(y, 1) || !entre(energie, 1e6)) return null;
   try {
-    return { id, fut, nom, sorte: 'mien', de: '', x, y, energie, reglages: lireReglages(v.reglages, id) };
+    const echantillon = lireEchantillon(v.echantillon, id);
+    const reglages = lireReglages(v.reglages, id);
+    return { id, fut, nom, sorte: 'mien', de: '', x, y, energie, reglages, ...(echantillon && { echantillon }) };
   } catch {
     return null;
   }
@@ -47,8 +53,11 @@ export function garderUnFut(r: Rangement, son: SonDeFut): FutGarde {
   );
   let n = l.length + 1;
   while (l.some((x) => x.id === `fut-${n}`)) n++;
-  const { fut, x, y, energie, reglages } = son;
-  const garde: FutGarde = { id: `fut-${n}`, fut, nom, sorte: 'mien', de: '', x, y, energie, reglages };
+  const { fut, x, y, energie, reglages, echantillon } = son;
+  const garde: FutGarde = {
+    ...{ id: `fut-${n}`, fut, nom, sorte: 'mien', de: '', x, y, energie, reglages },
+    ...(echantillon && { echantillon }),
+  };
   r.setItem(CLE_DES_FUTS, JSON.stringify([...bruts(r), garde]));
   return garde;
 }

@@ -10,6 +10,7 @@ La zone du centre en Compo quand la piste choisie est un kit. Planches `batterie
 | `lignes/Piece.svelte`                | les huit lignes, tassées ou non, les numéros, la colonne qui joue                                                |
 | `lignes/Tuile.svelte`                | le pad d'un fût : le choisir, l'entendre (plus fort en haut), le rouler en le tenant, M et S                     |
 | `lignes/Cases.svelte`, `cases.ts`    | les pas : ce que dit chaque case (sans écran), et son dessin                                                     |
+| `lignes/Depot.svelte`                | un fichier du Finder tenu sur une ligne : elle s'éclaire, dit ce qu'elle jouera ; lâché, il y joue (S322)        |
 | `lignes/Boucles.svelte`              | la poignée au bout de la boucle d'un fût ; au bord droit de ce qu'on voit, elle ne se montre que sous la main    |
 | `lignes/Niveau.svelte`               | la réglette d'un fût, et ce qu'il joue (`atelier.niveaux.futs[tranche][f]`)                                      |
 | `tenue.svelte.ts`                    | `Tenue` : ce qu'on tient du doigt (« Fill », un fût qui roule), et tout ce qui le lâche                          |
