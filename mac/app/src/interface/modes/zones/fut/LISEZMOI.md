@@ -15,7 +15,7 @@
 | `disposition.ts`                 | ce que le panneau serre quand la fenêtre est basse ; la carte prend ce qui reste, rien ne défile                                |
 
 - **Glisser** : `panneau.glisser(x, y, geste)` pose le mélange (`sonALaPlace`), molettes gardées ; `lacher` prend le son quand on finit dessus. ‹ › et une case des kits remettent les molettes au repos.
-- **Le niveau d'un mélange** se corrige quand l'énergie vraie arrive avec l'onde (`niveler`), dans la même annulation.
+- **Le niveau** : glisser et « Vary » gardent celui que le fût avait (`niveler`, `modele/futs/niveau.ts`), même en finissant sur un son. L'énergie d'un mélange ne se devine pas : il attend que le moteur la dise (`panneau.niveler`, une image ou deux), puis se pose, d'une annulation. Mesuré sur les huit fûts : `essais/unitaires/futs-carte-niveau.test.ts`. ‹ ›, eux, prennent le son à son niveau.
 - **Une molette** écrit `fut_huit.*`, ou un verrou de la frappe tenue, qui nomme son fût (`cibleDuFut`). Un double-clic, Suppr ou Option-clic la rendent au son. Sur un son de la DS joué tel quel, la première molette le passe en couches et le dit.
 - **Les épingles** valent partout où un kit se charge : `operationCharger` (`ecrans/sonotheque/charger.ts`) les lit, « Vary » compris.
 - **MiniLab branché**, ses repères et la molette qu'on tourne se montrent sur l'onglet que mènent ses molettes : le fût (`lieux.manettes.molettesAuFut`), sinon « Kit ».

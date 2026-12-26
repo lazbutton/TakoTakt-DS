@@ -81,8 +81,8 @@ export function autourDe(f: number, x: number, y: number, miens: readonly SonDeF
 /** Un son de la DS joué tel quel n'a pas de couches à mêler : entre deux sons, il joue les siennes. */
 const enCouches = (r: Reglages): Reglages => (telQuel(r) ? { ...r, 'fut.couches': 1 } : r);
 
-/** L'énergie qu'aurait ce mélange si elle allait en ligne droite d'un son à l'autre, en dB. Le volume se pose d'après
- * elle : aucune place de la carte ne saute. */
+/** L'énergie qu'aurait ce mélange si elle allait en ligne droite d'un son à l'autre, en dB. Une indication :
+ * un filtre ou une onde y basculent d'un voisin à l'autre, et seul le moteur dit ce qu'il rend. */
 export const energieVisee = (parts: readonly Voisin[]): number =>
   Math.exp(parts.reduce((n, { son, part }) => n + part * Math.log(Math.max(son.energie, 1e-12)), 0));
 
