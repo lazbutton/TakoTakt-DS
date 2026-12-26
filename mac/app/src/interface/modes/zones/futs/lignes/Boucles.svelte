@@ -78,7 +78,7 @@
     aria-orientation="horizontal"
     data-boucle={p.f}
     data-aide="futs-lignes-boucle"
-    style:left="{p.x - 8}px"
+    style:left="{p.x - 12}px"
     style:top="{yDe(d, p.f) - 1}px"
     style:height="{d.ph + 2}px"
     onpointerdown={(e) => prendre(e, p.f)}
@@ -106,7 +106,7 @@
   }
   .trait {
     position: absolute;
-    left: 6.5px;
+    left: 10.5px;
     top: 0;
     width: 3px;
     height: 100%;
@@ -115,8 +115,10 @@
   }
   .compte {
     position: absolute;
-    left: 13px;
+    left: 17px;
     top: 50%;
+    /* Son compte est posé sur le pas d'après, qui se touche toujours. */
+    pointer-events: none;
     height: 16px;
     padding: 0 5px;
     display: flex;

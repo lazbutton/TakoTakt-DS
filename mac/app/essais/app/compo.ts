@@ -250,13 +250,22 @@ export async function partoutEnCompo(c: Compo, faire: (ou: string) => Promise<vo
   }
   // Hors Expert : une page, ses effets dedans.
   await c.expert(false);
-  for (const t of [BASSE, BATTERIE].filter((x) => tranches.includes(x))) {
-    await choisir(t);
+  if (tranches.includes(BASSE)) {
+    await choisir(BASSE);
     await c.tiroir('son');
     await c.attendre('la rangée des effets', `document.querySelector('[data-rangee-effets]') !== null`);
-    await faire(`compo-son-simple-${t}`);
+    await faire(`compo-son-simple-${BASSE}`);
   }
   await c.tiroir(null);
+  // Celui d'un kit est la forme de la frappe (S320), au centre ; Échap revient aux lignes.
+  if (tranches.includes(BATTERIE)) {
+    await choisir(BATTERIE);
+    await c.app.demander({ faire: 'menu', id: 'sculpter' });
+    await c.attendre('la forme', `document.querySelector('[data-piece="forme"]') !== null`);
+    await faire('compo-kit-forme');
+    await c.touche('Escape');
+    await c.attendre('les lignes', `document.querySelector('[data-piece="forme"]') === null`);
+  }
   await c.expert(true);
   if (tranches.includes(BASSE)) {
     await choisir(BASSE);
