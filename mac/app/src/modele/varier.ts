@@ -27,6 +27,8 @@ import { intensitePrevue, monterDe } from './varier.niveau';
 export const NB_VARIATIONS = 8;
 /** Ce que montre la maquette : 25 %. */
 export const AMPLEUR_DE_DEPART = 0.25;
+/** Un fût seul va plus loin qu'un kit : on n'entend que lui. */
+const AMPLEUR_DU_FUT = 0.6;
 /** Ce que Varier laisse tel quel. */
 export const GARDES = ['rien', 'enveloppes', 'filtres', 'effets'] as const;
 export type Garde = (typeof GARDES)[number];
@@ -390,6 +392,10 @@ function varierTable(t: Tour, avant: Reglages, regles: Regles, ou: string): Regl
   }
   return Object.keys(v).length === 0 ? VIDE : v;
 }
+
+/** Les réglages d'un seul fût, à l'ampleur de départ (varierUnFut, futs/prendre.ts). */
+export const varierDesReglages = (avant: Reglages, graine: number): Reglages =>
+  varierTable(new Tour(graine, 0, AMPLEUR_DU_FUT), avant, BORNES_DES_FUTS, 'fut');
 
 /** Une variation (rang : de 0 à 7), avant qu'on la remette à son niveau : pour les essais ; ailleurs, « varier ». */
 export function variationBrute(

@@ -14,6 +14,7 @@ import {
   pisteVide,
   PLUGIN,
   POINTS_MAX,
+  SORTES_DE_SON_DE_FUT,
   TRANCHES_DE_PISTE,
   VIDE,
   type Bus,
@@ -29,6 +30,7 @@ import {
   type Projet,
   type Reglages,
   type Son,
+  type SonDuFut,
 } from './projet';
 
 export const FORMAT = 'takotakt-atelier';
@@ -238,12 +240,26 @@ export function lireSon(v: Json | undefined, ou = 'son'): Son {
   };
 }
 
+/** D'où vient le son d'un fût. Ce qui ne se lit pas ne nomme rien, et reste au fichier : ce n'est qu'un nom. */
+function lireSonDuFut(v: Json | undefined): SonDuFut | null {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return null;
+  const { nom, sorte, de = '', x, y, ...reste } = v as Objet;
+  const s = SORTES_DE_SON_DE_FUT.find((k) => k === sorte);
+  if (typeof nom !== 'string' || s === undefined || typeof de !== 'string' || Object.keys(reste).length > 0)
+    return null;
+  if (x === undefined && y === undefined) return { nom, sorte: s, de };
+  const place = (n: Json | undefined): n is number => typeof n === 'number' && n >= 0 && n <= 1;
+  return place(x) && place(y) ? { nom, sorte: s, de, x, y } : null;
+}
+
 function lireFut(v: Json, ou: string): Fut {
   const o = objet(v, ou);
+  const son = lireSonDuFut(o.son);
   return {
     reglages: lireReglages(o.reglages, `${ou}.reglages`),
     frappes: liste(o.frappes, `${ou}.frappes`, NOMBRES.pas, PAS_VIDE, lirePas),
-    ...autres(o, ['reglages', 'frappes']),
+    ...(son === null ? {} : { son }),
+    ...autres(o, son === null ? ['reglages', 'frappes'] : ['reglages', 'frappes', 'son']),
   };
 }
 
