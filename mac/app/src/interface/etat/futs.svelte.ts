@@ -10,6 +10,7 @@
 //   futs.onglet = 'kit'             'fut', 'kit' ; choisir un fût ramène au sien
 //   futs.epingles[2]                ce fût reste quand le kit change ; futs.epingler(2) le change
 //   futs.scenes, futs.panneau       le Live montre les fûts à gauche, à droite
+//   futs.mixage                     le mixage montre les huit fûts, quand la piste choisie est un kit (S324)
 //   futs.teinte(2)                  le nom de sa teinte ('aigu') : style={enTeinte(futs.teinte(f))}
 //
 // Un fût frappé à la main (une touche du Mac, un pad, une touche d'un contrôleur) se choisit de lui-même ; une frappe du
@@ -46,6 +47,9 @@ export class Futs {
   /** En Live : les huit fûts à la place des pistes ; leur panneau à la place de celui du morceau. */
   scenes = $state(false);
   panneau = $state(false);
+  /** « Tracks | Drums », en tête du mixage : ce qu'on y a voulu. Une piste qui n'est pas un kit montre les pistes, et le
+   * rend au kit suivant. */
+  mixage = $state(false);
 
   private readonly gardeEpingles = new Garde('futs.epingles', 0, parmi(1 << NOMBRES.futs));
 

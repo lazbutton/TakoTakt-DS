@@ -15,8 +15,10 @@
     retour: number;
     /** Dans la bande : leur hauteur. */
     hauteur?: number | undefined;
+    /** Le général seul : à côté des huit fûts d'un kit (S324). */
+    seul?: boolean;
   }
-  let { large, course, lignes, retour, hauteur }: Props = $props();
+  let { large, course, lignes, retour, hauteur, seul = false }: Props = $props();
 
   const SORTIES = [5, 6, 7] as const;
   const GENERAL = 7;
@@ -47,7 +49,7 @@
 <svelte:window onkeydowncapture={toucher} />
 
 <span class="filet"></span>
-{#each SORTIES as t (t)}
+{#each seul ? [GENERAL] : SORTIES as t (t)}
   <Bus
     tranche={t}
     {large}

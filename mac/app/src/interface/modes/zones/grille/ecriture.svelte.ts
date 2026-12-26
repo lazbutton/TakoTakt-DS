@@ -14,6 +14,7 @@ import { ranger, versCela, type Motif } from '../../../ecrans/pas/motifs';
 import { SENS } from '../../../ecrans/pas/partition';
 import { pourLaPiste } from '../../../ecrans/pas/verrous';
 import { atelier, type Atelier } from '../../../etat/atelier.svelte';
+import { futs } from '../../../etat/futs.svelte';
 import { Garde, parmi } from '../../../etat/garder';
 import { lieux, MESURES, PAS_PAR_MESURE, type Lieux } from '../../../etat/lieux.svelte';
 import { modes, type Modes } from '../../../etat/modes.svelte';
@@ -22,7 +23,7 @@ import { lecture } from '../../../ecrans/morceau/lecture.svelte';
 import * as un from './lois/gestes';
 import type { Case, Cellule } from './lois/grille';
 import { idee } from './lois/idees';
-import { disposer, octavesDe } from './geometrie';
+import { disposer, octavesDe, type Disposition } from './geometrie';
 import * as gestes from './gestes';
 import { proposees } from './invite';
 import { GrilleDeCompo, OCTAVE, PAGE, tenir, vueDe, type Vue } from './grille';
@@ -107,9 +108,11 @@ export class Ecriture {
   });
 
   /** Les quatre mesures demandées ne tiennent pas en pads : en rouleau. */
-  readonly rouleau = $derived.by(() => this.m.taille.rouleau);
+  readonly rouleau = $derived.by(() => !this.m.enFuts && this.m.taille.rouleau);
   /** Combien de mesures se montrent, et la première. Elles vont par pages : 1 et 2, puis 3 et 4. */
-  readonly montrees = $derived.by(() => (this.rouleau ? (this.m.voir ?? MESURES) : this.m.taille.mesures));
+  readonly montrees = $derived.by(() =>
+    this.m.enFuts ? this.m.taille.futs.mesures : this.rouleau ? (this.m.voir ?? MESURES) : this.m.taille.mesures,
+  );
   readonly premiere = $derived.by(() => Math.floor(this.l.mesure / this.montrees) * this.montrees);
   /** Ce qui n'a pas changé reste le même objet : une frappe ne redessine que son pad. */
   readonly vue = $derived.by(() => (this.dite = vueDe(this.grille, this.premiere, this.montrees, this.dite)));
@@ -121,14 +124,21 @@ export class Ecriture {
   private readonly parTemps = $derived.by(() => this.grille.parTemps);
   private readonly rangees = $derived.by(() => this.vue.rangees);
   /** Où tombe chaque pas à l'écran. */
-  readonly disposition = $derived.by(() =>
-    disposer(this.m.taille, this.rouleau, {
+  readonly disposition = $derived.by((): Disposition => {
+    const t = this.m.taille;
+    const dedans = {
       mesures: this.montrees,
       colonnes: this.colonnes,
       parTemps: this.parTemps,
       rangees: this.rangees,
-    }),
-  );
+    };
+    if (!this.m.enFuts) return disposer(t, this.rouleau, dedans);
+    // Les huit lignes d'un kit ont leur place à elles, tassées ou non.
+    const { pad, pas, ecartDesLignes } = t.futs;
+    const d = disposer({ grille: [pas.largeur, pas.hauteur], pad, ecartPad: t.ecartPad }, false, dedans);
+    const cote = Math.min(d.pw, pad[1]);
+    return { ...d, ph: pad[1], ecart: ecartDesLignes, rayon: cote >= 30 ? 7 : cote >= 20 ? 5 : 3 };
+  });
 
   /** La case tenue : là où est sa note, si le pas en a une. Un pas redit se montre dans la mesure qu'on regarde. */
   readonly tenue = $derived.by((): Cellule | null => {
@@ -306,7 +316,12 @@ export class Ecriture {
     this.l.tenir({ pas, rangee: r });
     this.l.regarder(Math.floor(k / g.colonnes));
     this.pageVoulue = Math.floor(pas / PAGE);
-    if (g.genre === 'batterie') this.dernierFut = r;
+    if (g.genre === 'batterie') this.choisirLeFut(r);
+  }
+  /** La frappe qu'on touche est sur ce fût : c'est lui qu'on voit et qu'on règle (etat/futs.svelte.ts). */
+  private choisirLeFut(fut: number): void {
+    this.dernierFut = fut;
+    futs.choisir(fut);
   }
   /** Choisit ces pas, et eux seuls ; on tient le dernier qu'on voit, pour ne pas changer de page. */
   choisirCeux(rangs: readonly number[]): void {
@@ -331,7 +346,7 @@ export class Ecriture {
     const { mesure } = this.l;
     this.demandee = null;
     this.l.tenir({ pas, rangee: r });
-    if (g.genre === 'batterie') this.dernierFut = r;
+    if (g.genre === 'batterie') this.choisirLeFut(r);
     this.l.regarder(vu ? mesure : Math.floor(pas / g.colonnes));
   }
   toutChoisir(): void {
