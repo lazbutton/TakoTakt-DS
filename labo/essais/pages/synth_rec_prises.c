@@ -105,6 +105,26 @@ static void essai(void)
     banc_attendre(2);
     VERIFIER(prises_nb(son()) == 2 && prise_cuite()->nb_zones == 2, "REMOVE : %d prises", prises_nb(son()));
 
+    banc_titre("synth_rec_prises : la même note plusieurs fois, chacune s'entend quand on la touche");
+    for (int nb = 2; nb <= 4; nb++)
+    {
+        while (prises_nb(son()) > 1)
+            prises_oter();
+        VERIFIER(essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU)), "pas gardée");
+        while (prises_nb(son()) < nb)
+            VERIFIER(prises_ajouter(essai_prendre(FAUX_VOIX, DEPART_TENU)) == PRISE_AJOUTEE, "pas ajoutée");
+        banc_ouvrir("synth_rec_prises");
+        for (int i = 0; i < nb; i++)
+        {
+            int x = 0, y = 0;
+            VERIFIER(kit_centre(CIBLE_ONGLET, i, &x, &y), "la place %d", i + 1);
+            for (int k = 0; k < 5; k++)
+                banc_poser(x, y);               // tenue : elle joue
+            VERIFIER(prises_choisie() == i && prise_tete() > 0, "la prise %d de %d ne joue pas", i + 1, nb);
+            banc_lever();
+        }
+    }
+
     banc_titre("synth_rec_prises : seize");
     // (Une demi-seconde chacune : seize de plus de deux secondes ne tiennent pas sur la DS.)
     prise_t p = *essai_prendre(FAUX_FRAPPE, DEPART_SON);

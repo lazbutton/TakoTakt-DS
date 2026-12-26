@@ -194,7 +194,9 @@ void prise_coupes_oublier(void);                // revenir à celles qui se calc
 // (REC, son tempo, ses coupes retouchées) et ce qui en est cuit.
 //
 //  - Pitch : chacune une zone à sa note (ROOT, FINE), transposée jusqu'à mi-chemin
-//    de ses voisines ;
+//    de ses voisines. Plusieurs d'une même note, ou presque, gardent chacune au moins
+//    une touche, dans l'ordre de leur hauteur puis de leur rang : trois A3 jouent
+//    l'une jusqu'à G#3, l'autre A3, la dernière à partir de A#3 ;
 //  - Kit : chacune sur sa touche, telle quelle : la première sur KIT_NOTE, les autres
 //    à la suite. ROOT et FINE n'y font rien.
 //
@@ -214,7 +216,7 @@ typedef struct
 {
     uint32_t trames;                // ce qu'on en joue, de START à END
     int racine, centiemes;          // ROOT et FINE
-    int note;                       // la touche où l'entendre telle quelle
+    int note;                       // la touche où l'entendre : telle quelle, sauf si une autre de sa note l'a prise
     const uint8_t *traits;          // son onde entière, en PRISE_PETITS crêtes (0 à 255)
 } prise_vue_t;
 #define PRISE_PETITS 12

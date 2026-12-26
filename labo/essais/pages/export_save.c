@@ -268,6 +268,23 @@ static void prise(void)
     VERIFIER(nb2 == nb && !memcmp(p2, gardee, nb * 2), "la même prise");
 }
 
+// Le même La repris trois fois : une zone par prise, SAVE les enregistre.
+static void prises_du_meme_la(void)
+{
+    banc_titre("export_save : trois prises de la même note");
+    repartir();
+    VERIFIER(essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU)), "pas de prise");
+    for (int k = 0; k < 2; k++)
+        VERIFIER(prises_ajouter(essai_prendre(FAUX_VOIX, DEPART_TENU)) == PRISE_AJOUTEE, "pas ajoutée");
+    banc_attendre(2);
+    ouvrir_page();
+    enregistrer_au_stylet(B_CLAVIER_OK_);
+    banc_attendre(2);
+    banc_capture("Export-Saved-takes");
+    VERIFIER(!clavier_ouvert() && strcmp(ui_essai_lecture(1), "Failed"), "SAVE : « %s », %s", ui_essai_lecture(1), ui_essai_lecture(3));
+    VERIFIER(carte_lister(liste, 16) == 1 && liste[0].zones == 3, "%d sons", carte_lister(liste, 16));
+}
+
 static void sans_rendu(void)
 {
     banc_titre("export_save : un son poussé pas rendu, ou trop lourd, mène au rendu");
@@ -335,6 +352,7 @@ static void essai(void)
     patch();
     sample_des_planches();
     prise();
+    prises_du_meme_la();
     sans_rendu();
     sans_carte();
     echec();

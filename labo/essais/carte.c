@@ -845,6 +845,117 @@ static void essai_types(bool forte)
     labo_puissance(false);
 }
 
+// ---------------------------------------------------------------------------
+// Des prises d'une même hauteur, ou presque
+
+// Une courte prise de plus, à cette hauteur (en centièmes de demi-ton).
+static void ajouter_a(int hauteur)
+{
+    static int16_t pcm[4000];
+    for (int i = 0; i < 4000; i++)
+        pcm[i] = (int16_t)(8000 * sin(i * (0.05 + 0.01 * prises_nb(son()))));
+    const prise_t p = { .pcm = pcm, .nb = 4000, .fin = 4000, .note = PRISE_SANS_NOTE };
+    if (!prises_nb(son()))
+        VERIFIER(essai_garder(&p), "pas gardée");
+    else
+        VERIFIER(prises_ajouter(&p) == PRISE_AJOUTEE, "pas ajoutée");
+    const int racine = (hauteur + 50) / 100;
+    son_regler(R_REC_ROOT, racine);
+    son_regler(R_REC_FINE, hauteur - 100 * racine);
+}
+
+// Chaque prise a sa zone, chaque zone sa touche, et la note que dit la prise la fait
+// entendre, elle. Là où couper à mi-chemin suffit, rien d'autre ne coupe.
+static void zones_partagees(const char *quand)
+{
+    const sample_t *s = prise_cuite();
+    const int n = prises_nb(son());
+    VERIFIER(s && s->nb_zones == n && s->zones[n - 1].derniere == 127, "%s : %d zones", quand, s ? s->nb_zones : 0);
+    int milieu[SAMPLE_ZONES_MAX];
+    bool suffit = true;
+    for (int z = 0; z + 1 < n; z++)
+    {
+        const sample_zone_t *a = &s->zones[z], *b = a + 1;
+        VERIFIER(100 * a->racine + a->centiemes <= 100 * b->racine + b->centiemes, "%s : la zone %d mal rangée", quand, z);
+        VERIFIER(a->derniere < b->derniere, "%s : les zones %d et %d finissent à %d et %d", quand, z, z + 1, a->derniere, b->derniere);
+        milieu[z] = (100 * (a->racine + b->racine) + a->centiemes + b->centiemes) / 200;
+        suffit = suffit && (!z || milieu[z - 1] < milieu[z]);
+    }
+    for (int z = 0; suffit && z + 1 < n; z++)
+        VERIFIER(s->zones[z].derniere == milieu[z], "%s : la zone %d finit à %d, plus à %d", quand, z, s->zones[z].derniere, milieu[z]);
+    for (int i = 0; i < n; i++)
+    {
+        prise_vue_t v;
+        uint32_t de, a;
+        VERIFIER(prises_choisir(i) && prises_vue(i, &v), "%s : la prise %d", quand, i + 1);
+        const int z = prise_zone(&de, &a);
+        s = prise_cuite();
+        VERIFIER(sample_zone_de(s, v.note) == z, "%s : la prise %d s'entend sur %d, où joue la zone %d", quand, i + 1, v.note,
+                 sample_zone_de(s, v.note));
+        VERIFIER(v.note == v.racine || sample_zone_de(s, v.racine) != z, "%s : la prise %d s'entend sur %d, pas sur sa note", quand, i + 1,
+                 v.note);
+    }
+}
+
+static void essai_meme_hauteur(bool forte)
+{
+    banc_titre(forte ? "des prises d'une même hauteur, sur une machine forte" : "des prises d'une même hauteur : enregistrées, rouvertes");
+    fichier_t f;
+    char nom[NOM_MAX];
+    for (int type = -1; type <= TYPE_NOTE; type++)
+        for (int nb = 2; nb <= 4; nb++)
+        {
+            demarrer();
+            labo_puissance(forte);
+            garder_voix();
+            if (type >= 0)
+                type_changer(type);
+            while (prises_nb(son()) < nb)
+                VERIFIER(prises_ajouter(essai_prendre(FAUX_VOIX, DEPART_TENU)) == PRISE_AJOUTEE, "la prise %d", prises_nb(son()) + 1);
+            snprintf(nom, sizeof(nom), "Meme %d %d", nb, type + 1);
+            zones_partagees(nom);
+            char fichier[FICHIER_MAX];
+            const bool ecrit = carte_enregistrer(son(), fichier);
+            VERIFIER(ecrit, "%s : pas enregistré", nom);
+            if (!ecrit)
+                continue;
+            aller_retour(nom, true, &f);
+            VERIFIER(prises_nb(son()) == nb && f.l.sample.nb_zones == nb, "%s : rouvert, %d prises", nom, prises_nb(son()));
+            for (int i = 0; i < nb; i++)
+                VERIFIER(f.l.prises[i].trames, "%s : la prise %d n'est pas dans le fichier", nom, i + 1);
+            zones_partagees(nom);
+            fermer(&f);
+        }
+
+    // Trois du même La : la touche du milieu est la sienne, quel que soit leur FINE.
+    for (int fine = -50; fine < 50; fine += 7)
+    {
+        demarrer();
+        labo_puissance(forte);
+        for (int k = 0; k < 3; k++)
+            ajouter_a(6900 + fine);
+        const sample_t *s = prise_cuite();
+        VERIFIER(s->zones[0].derniere == 68 && s->zones[1].derniere == 69, "FINE %d : jusqu'à %d, %d", fine, s->zones[0].derniere,
+                 s->zones[1].derniere);
+    }
+
+    // Aux bouts de ROOT, seize à la fois ; puis des hauteurs au hasard, serrées ou non.
+    for (int essai = 0; essai < 42; essai++)
+    {
+        const int large = essai % 3 == 0 ? 150 : essai % 3 == 1 ? 900 : 7200;
+        const int nb = essai < 2 ? PRISES_MAX : 2 + rand() % (PRISES_MAX - 1), bas = 2400 + rand() % (7201 - large);
+        demarrer();
+        labo_puissance(forte);
+        for (int k = 0; k < nb; k++)
+            ajouter_a(essai == 0 ? 2350 : essai == 1 ? 9650 : bas + rand() % large);
+        snprintf(nom, sizeof(nom), "Serre %d", essai);
+        zones_partagees(nom);
+        VERIFIER(ecrire_et_lire(nom, &f) && f.l.sample.nb_zones == nb, "%s : pas écrit, ou illisible", nom);
+        fermer(&f);
+    }
+    labo_puissance(false);
+}
+
 static void essai_boucle(void)
 {
     banc_titre("LOOP : le tempo de la prise, celui de ses cases, et celui d'un rendu par EXPORT");
@@ -1196,6 +1307,8 @@ int main(int argc, char **argv)
     essai_projets();
     essai_types(false);
     essai_types(true);
+    essai_meme_hauteur(false);
+    essai_meme_hauteur(true);
     essai_boucle();
     essai_table();
     essai_nappe();

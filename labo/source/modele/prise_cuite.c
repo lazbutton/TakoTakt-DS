@@ -886,8 +886,32 @@ static int premiere_note(const son_t *s, int n)
 // ---------------------------------------------------------------------------
 // La cuisson
 
-// La prise choisie au milieu des autres : par hauteur, chacune jusqu'à mi-chemin de la
-// suivante ; en kit, chacune sur sa touche.
+// Où finit chaque zone, de la plus grave à la plus aiguë : à mi-chemin de la suivante.
+// Plusieurs prises d'une même hauteur, ou presque, n'y auraient pas toutes une touche, et
+// le fichier refuse une zone sans touche : leurs limites s'écartent alors d'une touche
+// l'une de l'autre, autant en bas qu'en haut (« monte » les pousse vers l'aigu, « descend »
+// vers le grave). Des limites déjà sur des touches différentes n'en bougent pas. (ROOT va
+// de 24 à 96 : seize prises tiennent toujours dans le clavier.)
+static void partager_clavier(sample_t *s)
+{
+    const int limites = s->nb_zones - 1;
+    int32_t milieu[SAMPLE_ZONES_MAX], monte[SAMPLE_ZONES_MAX], descend = 0;     // en centièmes de demi-ton
+    for (int k = 0; k < limites; k++)
+    {
+        const sample_zone_t *a = &s->zones[k], *b = a + 1;
+        milieu[k] = (100 * (a->racine + b->racine) + a->centiemes + b->centiemes) / 2;
+        monte[k] = k && monte[k - 1] + 100 > milieu[k] ? monte[k - 1] + 100 : milieu[k];
+    }
+    for (int k = limites - 1; k >= 0; k--)
+    {
+        descend = k < limites - 1 && descend - 100 < milieu[k] ? descend - 100 : milieu[k];
+        s->zones[k].derniere = (uint8_t)borner((monte[k] + descend) / 200, 0, 127);
+    }
+    s->zones[limites].derniere = 127;
+}
+
+// La prise choisie au milieu des autres : par hauteur, chacune autour de sa note ; en
+// kit, chacune sur sa touche.
 static void rassembler(sample_t *s, const sample_zone_t *celle, bool kit)
 {
     s->nb_zones = 0;
@@ -911,12 +935,10 @@ static void rassembler(sample_t *s, const sample_zone_t *celle, bool kit)
         s->zones[k] = z;
         zone_prise[k] = (uint8_t)i;
     }
-    for (int k = 0; !kit && k + 1 < s->nb_zones; k++)
-    {
-        const sample_zone_t *a = &s->zones[k], *b = a + 1;
-        s->zones[k].derniere = (uint8_t)borner((100 * (a->racine + b->racine) + a->centiemes + b->centiemes) / 200, 0, 127);
-    }
-    s->zones[s->nb_zones - 1].derniere = 127;
+    if (kit)
+        s->zones[s->nb_zones - 1].derniere = 127;
+    else
+        partager_clavier(s);
 }
 
 // « change » : le synthé a peut-être lu autre chose, ou ces échantillons ont
@@ -1505,6 +1527,17 @@ int prises_ajouter(const prise_t *p)
     return PRISE_AJOUTEE;
 }
 
+// La touche où s'entend la prise i, rangée par hauteur : sa note, ou la plus proche que
+// lui laissent des prises de la même (partager_clavier). (Un type qui refait les zones à
+// sa façon, une corde par exemple, n'y a pas la prise : sa note.)
+static int touche_de(int i, int racine)
+{
+    for (int z = 0; nb_prises > 1 && z < sample.nb_zones; z++)
+        if (zone_prise[z] == i && sample.zones[z].racine == racine)
+            return borner(racine, z ? sample.zones[z - 1].derniere + 1 : 0, sample.zones[z].derniere);
+    return racine;
+}
+
 bool prises_vue(int i, prise_vue_t *v)
 {
     const son_t *s = son();
@@ -1515,7 +1548,7 @@ bool prises_vue(int i, prise_vue_t *v)
     v->racine = rec[R_REC_ROOT - R_REC_START];
     v->centiemes = rec[R_REC_FINE - R_REC_START];
     v->note = en_tranches(s) ? prise_tranche_note(0)
-              : nb_prises > 1 && son_lire(s, R_TAKES_LAYOUT) == TAKES_KIT ? KIT_NOTE + i : v->racine;
+              : nb_prises > 1 && son_lire(s, R_TAKES_LAYOUT) == TAKES_KIT ? KIT_NOTE + i : touche_de(i, v->racine);
     v->traits = prises[i].petits;
     return true;
 }

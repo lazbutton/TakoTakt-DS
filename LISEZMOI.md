@@ -1067,7 +1067,8 @@ Les pages du tour du premier onglet de SYNTH, pour un son qui part d'une prise. 
 - **SLICE** : la prise coupée à ses attaques ou en parts égales, 2 à 16
   tranches, une par touche à partir de ROOT (C1 pour un KIT) ; une coupe se tire au stylet.
 - **TAKES** : jusqu'à seize prises dans un son, rangées par leur note, ou en kit,
-  une par touche à partir de C3.
+  une par touche à partir de C3. Plusieurs prises de la même note se rangent sur
+  des touches voisines : trois A3 jouent jusqu'à G#3, sur A3, et à partir de A#3.
 - **CLOUD** (EXPORT, iPhone) : le nuage rendu en sample, pour que la DS le joue ;
   PAD (une nappe d'un geste), SMEAR (la prise étirée de 10 à 100 fois),
   WAVETABLE (64 cycles de la prise), VOICE GRAINS (la voix accordée à chaque
