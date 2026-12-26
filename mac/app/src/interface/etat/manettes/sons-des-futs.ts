@@ -1,6 +1,7 @@
 // La molette du MiniLab, devant un fût : écouter son son d'à côté sans l'écrire, puis le garder ; et les pads de l'APC en
 // vue « kits », qui prennent d'un coup le fût d'un kit d'usine. Le pendant de sons.svelte.ts pour un seul fût.
 import { prendreUnFut, sonDuFut, sonsDuFut, sonVoisin, type Projet, type SonDeFut } from '../../../modele';
+import { panneau } from '../../modes/zones/fut/panneau.svelte';
 import { atelier } from '../atelier.svelte';
 import { frapperUneFois } from './kit';
 
@@ -49,7 +50,13 @@ export class SonsDesFuts {
     if (atelier.ecoute !== null || tranche !== atelier.piste) return;
     // Un cran de plus part de ce qu'on écoute, pas de ce qui est écrit.
     const deja = this.ecoutee(tranche, fut);
-    const son = sonVoisin(deja === null ? atelier.projet : (atelier.essai ?? atelier.projet), tranche, fut, sens);
+    const son = sonVoisin(
+      deja === null ? atelier.projet : (atelier.essai ?? atelier.projet),
+      tranche,
+      fut,
+      sens,
+      panneau.miens,
+    );
     atelier.essayer(prendreUnFut(atelier.projet, tranche, fut, son));
     if (atelier.essai === null) return;
     this.ecoute = { tranche, fut, son, essai: atelier.essai };
