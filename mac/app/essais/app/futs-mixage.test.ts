@@ -42,6 +42,12 @@ it('une tranche par fût, dans le tiroir et dans la bande', async () => {
 
   await f.app.page(`${rangee}.querySelector('[aria-label=${s(L.couper('Kick'))}]').click()`);
   expect(await lu('fut_jeu.muet', 0)).toBe(1);
+  // Les huit ondes viennent du moteur, et se dessinent.
+  await f.attendre(
+    'les huit ondes',
+    `[...document.querySelectorAll('[data-mixage=futs] canvas')].filter((c) => c.width > 0 &&
+      c.getContext('2d').getImageData(0, 0, c.width, Math.floor(c.height / 3)).data.some((x) => x > 0)).length === 8`,
+  );
   await f.photo('mixage-1440');
 
   await f.tiroir(null);

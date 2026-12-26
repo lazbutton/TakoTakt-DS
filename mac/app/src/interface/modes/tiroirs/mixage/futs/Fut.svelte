@@ -78,16 +78,12 @@
 
 {#snippet onde(h: number)}
   <span class="onde" style:height="{h}px" bind:clientWidth={ondeLarge}>
-    <span>
-      <PetiteOnde
-        {fut}
-        reglages={r}
-        {tranche}
-        place="mixage {fut}"
-        largeur={Math.max(ondeLarge - 16, 8)}
-        eteinte={v.eteint}
-      />
-    </span>
+    <!-- Pas avant de connaître sa largeur : une onde demandée pour rien retarderait les autres. -->
+    {#if ondeLarge > 16}
+      <span>
+        <PetiteOnde {fut} reglages={r} {tranche} place="mixage {fut}" largeur={ondeLarge - 16} eteinte={v.eteint} />
+      </span>
+    {/if}
   </span>
 {/snippet}
 {#snippet envois()}
