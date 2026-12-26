@@ -1,7 +1,7 @@
 // Un fichier de son posé sur une ligne, devant le vrai moteur (mac/PLAN-BATTERIE.md, S322), en un seul essai court : un WAV
 // du Finder éclaire la ligne visée, puis s'y joue ; un MP3, un M4A, un FLAC et un AIFF d'un coup prennent les suivantes,
 // d'une annulation ; ce qui n'est pas du son donne un mot et ne change rien ; « Load a sample… » passe par une boîte ; ses
-// bords se tirent ; « Keep » garde ses molettes ; l'export du morceau le joue. Comment il se taille : unitaires/futs-fichier.test.ts. Deux photos, à regarder :
+// bords se tirent ; « Keep » garde ses molettes, et ‹ › le reprennent ; Shape montre le sien ; la feuille Exporter le joue. Comment il se taille : unitaires/futs-fichier.test.ts. Deux photos, à regarder :
 // mac/build/essais-app/futs-sample-<pid>/.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,6 +12,7 @@ import { dureeDuSample } from '../../src/interface/ecrans/batterie/sample';
 import { CLE_DES_FUTS } from '../../src/interface/ecrans/batterie/miens';
 import { FUTS_LIGNES as LIGNES } from '../../src/interface/textes/futs-lignes';
 import { FUTS_PANNEAU as PANNEAU } from '../../src/interface/textes/futs-panneau';
+import { EXPORTER } from '../../src/interface/textes/exporter';
 import { FUTS_SAMPLE as T } from '../../src/interface/textes/futs-sample';
 import { reglage } from '../../src/gen/registre';
 import { valeurParmi, type Fut } from '../../src/modele';
@@ -122,16 +123,61 @@ it('des fichiers du Mac se posent sur les lignes, se taillent et s’entendent',
   const [garde] = await page<{ echantillon: { frequence: number } }[]>(`JSON.parse(localStorage.getItem(${s(CLE_DES_FUTS)}))`); // prettier-ignore
   expect(garde?.echantillon.frequence).toBe(Math.round(44_100 * 2 ** (accord / 12)));
 
-  // L'export du morceau, la caisse seule : c'est le sample qu'on y entend, un sinus de 210 Hz à gauche.
+  // Le fût passe à un son d'usine, et le sample s'en va ; ‹ › le retrouvent parmi les siens, Tune dedans et molettes au
+  // repos. (« My drums » est à chaque fût : gardé sur Perc, il ne se montre que là.)
+  const nom = `document.querySelector('[data-nom-du-son] .nom').textContent`;
+  await f.toucher(PANNEAU.suivant);
+  await f.attendre('un son d’usine', `${nom} !== 'hey_take_07'`);
+  expect((await futs())[6]?.echantillon).toBeUndefined();
+  for (let i = 0; i < 20 && (await page<string>(nom)) !== 'hey_take_07'; i++) await f.toucher(PANNEAU.suivant);
+  const repris = (await futs())[6];
+  expect(repris?.echantillon?.frequence).toBe(garde?.echantillon.frequence);
+  expect(valeurParmi(repris?.reglages ?? {}, reglage('fut_huit.accord'))).toBe(0);
+  expect(valeurParmi(repris?.reglages ?? {}, reglage('fut_echantillon.sens'))).toBe(1);
+
+  // Shape montre l'onde du sample qu'on entend : un second, sous les mêmes réglages, la change ; ⌘Z la rend.
+  const dessin = `document.querySelector('[data-forme] .dessin canvas').toDataURL()`;
+  /** Le dessin, une fois qu'il ne bouge plus depuis un quart de seconde. */
+  const pose = (): Promise<string> =>
+    page(`(async () => {
+      let [avant, depuis] = ['', performance.now()];
+      for (const debut = depuis; performance.now() - debut < 8000;) {
+        await new Promise((ok) => setTimeout(ok, 40));
+        const la = ${dessin};
+        if (la !== avant) [avant, depuis] = [la, performance.now()];
+        else if (performance.now() - depuis > 250) return la;
+      }
+      return 'il bouge encore';
+    })()`);
+  await poser(6, ['hey_take_07.wav'], 'dragEnter', 'dragOver', 'drop');
+  await f.attendre('le sample nu', `document.querySelector('[data-aide=futs-sample-envers]')?.ariaPressed === 'false'`);
+  await f.cliquer('[data-aide="futs-loupe-forme"]');
+  await f.attendre('Shape', `document.querySelector('[data-forme="6"] .dessin canvas') !== null`);
+  const premier = await pose();
+  const avant = (await futs())[6]?.reglages;
+  await poser(6, ['snare_metal_12.wav'], 'dragEnter', 'dragOver', 'drop');
+  await f.attendre('le second', `${nom} === 'snare_metal_12'`);
+  expect((await futs())[6]?.reglages).toEqual(avant);
+  expect(await pose()).not.toBe(premier);
+  await f.annuler();
+  await f.attendre('le premier', `${nom} === 'hey_take_07'`);
+  expect(await pose()).toBe(premier);
+  await f.touche('Escape');
+  await f.attendre('les lignes', `document.querySelector('[data-forme]') === null`);
+
+  // L'export par sa feuille, la caisse seule : c'est le sample qu'on y entend, un sinus de 210 Hz à gauche.
   await f.souris('[data-fut="1"] .pad-du-fut');
   await f.toucher(LIGNES.seul('Snare'));
-  await futs();
-  const vers = join(f.dossier, 'export.wav');
-  await f.app.demander({ faire: 'dialogues', chemins: [vers] });
-  const demande = { nom: 'export', quoi: 0, format: 0, frequence: 48_000, mesures: 1 };
-  expect(await page(`window.atelier.fichiers.exporter(${s(demande)})`)).toMatchObject({ ok: true });
-  await f.attendre('l’export', `window.recus.some((m) => m.type === 'export_fini' && m.ok === 1)`);
-  const o = readFileSync(vers);
+  await f.touche('e', { metaKey: true });
+  await f.feuille('exporter');
+  await f.cliquer('[data-choix=boucle]');
+  await f.attendre('où', `document.querySelector('[data-chemin]').innerText !== ''`);
+  await page(`[...document.querySelectorAll('[data-feuille] button')].findLast((b) => b.innerText.trim() === ${s(EXPORTER.exporter)}).click()`); // prettier-ignore
+  await f.attendre('l’export', `window.recus.some((m) => m.type === 'export_fini')`, 60_000);
+  const [fini] = await f.recus('export_fini');
+  expect(fini).toMatchObject({ ok: 1 });
+  await f.feuille(null);
+  const o = readFileSync(fini?.chemin ?? '');
   const la = o.indexOf('data') + 8;
   const gauche = Array.from(
     { length: Math.floor((o.length - la) / 6) },
