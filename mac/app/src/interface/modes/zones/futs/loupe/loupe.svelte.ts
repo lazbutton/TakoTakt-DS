@@ -25,6 +25,7 @@ import { poser } from '../../grille/lois/gestes';
 import { ideeDuFut } from '../../grille/lois/idees';
 import {
   coupsDuPas,
+  entre,
   direLaLongueur,
   etouffeurs,
   hauteursDe,
@@ -82,6 +83,9 @@ interface Prise {
   readonly ceux: readonly number[];
   readonly valeur: number;
   c: number;
+  /** Où elle était, et ce que valait sa hauteur : de quoi régler ce qu'elle a sauté. */
+  dernierX: number;
+  derniere: number;
   /** Où en est la main ; avec Maj, elle avance dix fois moins. */
   main: number;
   dernierY: number;
@@ -203,7 +207,8 @@ export class Loupe {
       const x = this.xDe(a.place);
       const fin = Math.min(reprise === Infinity ? Infinity : this.xDe(reprise), d.largeur + 2);
       if (fin <= 0) return [];
-      const place = `loupe ${a.k - debut} ${a.rang}`;
+      // Le fût et sa piste en sont : l'onde d'avant n'attend la nouvelle que si c'est le même.
+      const place = `loupe ${g.tranche} ${fut} ${a.k - debut} ${a.rang}`;
       const onde = ondes.de(fut, reglagesDeLaFrappe(a.pas, fut, de), {
         force: a.force,
         colonnes: n,
@@ -269,7 +274,9 @@ export class Loupe {
     const { choisis } = ecriture;
     const geste = nouveauGeste();
     this.prise = {
-      ...{ geste, k, x, y, c, pose, avant: g.pas, main: y, dernierY: y, bouge: false, rien: new Set<number>() }, // eslint-disable-line svelte/prefer-svelte-reactivity
+      ...{ geste, k, x, y, c, pose, avant: g.pas, main: y, dernierX: x, dernierY: y, bouge: false },
+      rien: new Set<number>(), // eslint-disable-line svelte/prefer-svelte-reactivity
+      derniere: valeurA(futs.voie, y, this.hauteurs, false),
       ceux: !pose && choisis.length > 1 && choisis.includes(rang) ? choisis : [rang],
       valeur: LOIS[futs.voie].lire(p, this.ou),
     };
@@ -282,6 +289,8 @@ export class Loupe {
     const p = this.prise;
     if (p === null) return;
     if (!p.bouge && Math.hypot(x - p.x, y - p.y) < SEUIL) return;
+    // Partie de côté d'une case vide, la main balaie : ce que l'appui a posé s'en va, rien ne se crée.
+    if (!p.bouge && p.pose && Math.abs(x - p.x) > Math.abs(y - p.y)) this.changer(p.avant, p.geste);
     p.bouge = true;
     p.main += (y - p.dernierY) * (fin ? FIN : 1);
     p.dernierY = y;
@@ -291,11 +300,19 @@ export class Loupe {
       // Ensemble : chacune garde son écart aux autres.
       this.regler(p.avant, p.ceux, (v) => v + valeur - p.valeur, p.geste, p.rien);
     } else {
+      // Un trait rapide saute des cases : chacune prend la valeur qu'avait la main en passant à son milieu.
+      const { xs, pw } = this.disposition;
       const [de, a] = [Math.min(p.c, c), Math.max(p.c, c)];
-      const rangs = Array.from({ length: a - de + 1 }, (_, i) => this.grille.rang(this.debut + de + i, this.fut));
-      this.regler(this.grille.pas, rangs, () => valeur, p.geste, p.rien);
+      const valeurs = new Map<number, number>(); // eslint-disable-line svelte/prefer-svelte-reactivity
+      for (let i = de; i <= a; i++) {
+        const t = de === a ? 1 : ((xs[i] ?? 0) + pw / 2 - p.dernierX) / (x - p.dernierX);
+        valeurs.set(this.grille.rang(this.debut + i, this.fut), entre(futs.voie, p.derniere, valeur, t, fin));
+      }
+      this.regler(this.grille.pas, [...valeurs.keys()], (_, rang) => valeurs.get(rang) ?? valeur, p.geste, p.rien);
     }
     p.c = c;
+    p.dernierX = x;
+    p.derniere = valeur;
   }
   lacher(): void {
     const p = this.prise;
@@ -303,7 +320,7 @@ export class Loupe {
     if (p === null) return;
     if (p.bouge) {
       if (p.rien.size > 0) this.retirer([...p.rien], p.geste);
-      else if (futs.voie !== 'force') this.entendre(this.debut + p.c);
+      else if (futs.voie !== 'force' && this.colonnes[p.c]?.ecrite === true) this.entendre(this.debut + p.c);
       return;
     }
     if (p.pose) return;
@@ -342,7 +359,7 @@ export class Loupe {
   private regler(
     avant: Motif,
     rangs: readonly number[],
-    f: (valeur: number) => number,
+    f: (valeur: number, rang: number) => number,
     geste: number,
     rien: Set<number> | null,
     voie = futs.voie,
@@ -358,7 +375,7 @@ export class Loupe {
       avant.map((p, i) => {
         if (!ceux.has(i) || !g.actif(p)) return p;
         const ou = ouDe(i);
-        const v = f(loi.lire(p, ou));
+        const v = f(loi.lire(p, ou), i);
         if (voie === 'force' && rien !== null) {
           if (v < RIEN) rien.add(i);
           else rien.delete(i);

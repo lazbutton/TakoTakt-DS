@@ -150,6 +150,12 @@ export function valeurA(voie: VoieDesFuts, y: number, { h, milieu, demi }: Haute
   return Math.round(x);
 }
 
+/** Entre deux hauteurs de la main, à la part « t » du chemin : un crescendo se dessine d'un trait. */
+export function entre(voie: VoieDesFuts, de: number, a: number, t: number, fin: boolean): number {
+  const x = de + (a - de) * Math.min(Math.max(t, 0), 1);
+  return voie === 'chance' && !fin ? Math.round(x / 5) * 5 : Math.round(x);
+}
+
 // --- Le temps ----------------------------------------------------------------------------------------------------
 
 /** Ce que le temps du motif doit au morceau. */
