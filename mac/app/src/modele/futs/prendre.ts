@@ -50,11 +50,18 @@ export const prendreUnFut = (
 
 // --- D'où il vient ------------------------------------------------------------------------------------------
 
+/** Son niveau ne fait pas son nom : le baisser n'en fait pas un autre son. */
+const NIVEAUX = ['fut_couleur.volume', 'fut.ds_volume'] as const;
+const memeNiveau = (a: Reglages, b: Reglages): boolean =>
+  NIVEAUX.every((id) => valeurParmi(a, reglage(id)) === valeurParmi(b, reglage(id)));
 /** Ce qui fait le son d'un fût, écrit toujours pareil. */
 const signature = (r: Reglages): string =>
   JSON.stringify(
     Object.entries(r)
-      .filter(([id, v]) => !estAuMorceau(id) && !estUneMolette(id) && v !== reglageNomme(id)?.defaut)
+      .filter(
+        ([id, v]) =>
+          !estAuMorceau(id) && !estUneMolette(id) && !NIVEAUX.some((n) => n === id) && v !== reglageNomme(id)?.defaut,
+      )
       .sort(([a], [b]) => (a < b ? -1 : 1)),
   );
 const signatures = new Map<number, readonly { readonly cle: string; readonly son: SonDeFut }[]>();
@@ -72,7 +79,7 @@ export function sonDuFut(p: Projet, tranche: number, f: number): SonDuFut {
   if (fut?.son !== undefined) return fut.son;
   const r = fut?.reglages ?? VIDE;
   const l = usineDe(f, signature(r));
-  const un = l.find((s) => s.de === piste?.son.nom) ?? l[0];
+  const un = l.find((s) => s.de === piste?.son.nom) ?? l.find((s) => memeNiveau(s.reglages, r)) ?? l[0];
   if (un !== undefined) return marque(un);
   const m = valeurParmi(r, reglage('fut.modele'));
   return { nom: NOMS_MODELES[FUTS[f]?.[0] ?? '']?.[m] ?? '', sorte: 'modele', de: '' };
@@ -124,7 +131,7 @@ export function prendreUnKit(
   const futs = kit.futs?.map((r, f) => (epingles.includes(f) ? (piste?.futs[f]?.reglages ?? r) : r)) ?? null;
   const charger = chargerSon(p, tranche, id, { ...kit, futs });
   const operations = charger.operations.map((o): Operation =>
-    o.op === 'poser_son'
+    o.op === 'poser_son' && epingles.length > 0
       ? { ...o, sons: futs?.map((_, f) => (epingles.includes(f) ? sonDuFut(p, tranche, f) : null)) ?? [] }
       : o,
   );
@@ -132,7 +139,7 @@ export function prendreUnKit(
   const place = colle === undefined ? null : placeAuBout(kit.effets);
   if (colle !== undefined && place !== null)
     operations.push({ op: 'poser_effet', tranche, emplacement: place, effet: colle });
-  return { ...charger, nom: 'kit', operations };
+  return { ...charger, operations };
 }
 
 // --- Varier --------------------------------------------------------------------------------------------------

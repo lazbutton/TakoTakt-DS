@@ -16,9 +16,8 @@
 // Un fût frappé à la main (une touche du Mac, un pad, une touche d'un contrôleur) se choisit de lui-même ; une frappe du
 // séquenceur, jamais.
 import { NOMBRES } from '../../gen/registre';
-import { choix } from '../ecrans/batterie/choix';
+import { choix, epingles } from '../ecrans/batterie/choix';
 import { atelier } from './atelier.svelte';
-import { Garde, parmi } from './garder';
 import { lieux } from './lieux.svelte';
 
 export const VUES_DES_FUTS = ['lignes', 'kits', 'forme'] as const;
@@ -51,15 +50,13 @@ export class Futs {
    * rend au kit suivant. */
   mixage = $state(false);
 
-  private readonly gardeEpingles = new Garde('futs.epingles', 0, parmi(1 << NOMBRES.futs));
-
   /** Le fût choisi, de 0 à 7, gardé avec le projet : celui de la page « Drum » aussi (ecrans/batterie/choix.ts). */
   get choisi(): number {
     return choix.fut;
   }
   /** Les fûts qui restent quand le kit change, gardés avec le projet. */
   readonly epingles = $derived.by((): readonly boolean[] =>
-    Array.from({ length: NOMBRES.futs }, (_, f) => ((this.gardeEpingles.v >> f) & 1) === 1),
+    Array.from({ length: NOMBRES.futs }, (_, f) => ((epingles.bits >> f) & 1) === 1),
   );
 
   constructor() {
@@ -86,7 +83,7 @@ export class Futs {
   /** Ce fût reste quand le kit change, ou ne reste plus. */
   epingler(fut: number, oui = !this.epingles[fut]): void {
     const bit = 1 << fut;
-    this.gardeEpingles.v = oui ? this.gardeEpingles.v | bit : this.gardeEpingles.v & ~bit;
+    epingles.bits = oui ? epingles.bits | bit : epingles.bits & ~bit;
   }
   /** Le nom de sa teinte. */
   teinte(fut: number): TeinteDeFut {

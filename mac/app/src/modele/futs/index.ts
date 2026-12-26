@@ -6,3 +6,4 @@ export * from './carte';
 export * from './prendre';
 export * from './effets';
 export * from './jeu';
+export * from './frappe';

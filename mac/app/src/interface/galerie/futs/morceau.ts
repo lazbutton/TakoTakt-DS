@@ -10,6 +10,7 @@ import {
   auMorceau,
   BATTERIE,
   chargerSon,
+  cibleDuFut,
   ErreurOperation,
   Historique,
   type FichierSon,
@@ -76,7 +77,7 @@ export function morceauDesFuts(sons: SonsDesFuts): Projet {
       if (x.fois !== undefined) regler(BATTERIE, 'frappe.roulement', x.fois, rang);
       if (x.chance !== undefined) regler(BATTERIE, 'frappe.chance', x.chance, rang);
       if (x.decalage_ms !== undefined) regler(BATTERIE, 'frappe.decalage', x.decalage_ms, rang);
-      if (x.hauteur !== undefined) verrouiller(h, rang, 'fut_huit.accord', x.hauteur);
+      if (x.hauteur !== undefined) verrouiller(h, rang, cibleDuFut('fut_huit.accord', f), x.hauteur);
     }
   }
 
@@ -90,7 +91,7 @@ export function morceauDesFuts(sons: SonsDesFuts): Projet {
   return { ...h.projet, nom: 'Tekno 170' };
 }
 
-function verrouiller(h: Historique, pas: number, cible: IdReglage, valeur: number): void {
+function verrouiller(h: Historique, pas: number, cible: string, valeur: number): void {
   const o: Operation = { op: 'verrouiller', tranche: BATTERIE, pas, cible, valeur };
   try {
     h.faire(o);
