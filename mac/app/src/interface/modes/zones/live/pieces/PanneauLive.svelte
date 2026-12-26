@@ -7,6 +7,9 @@
   import { lieux } from '../../../../etat/lieux.svelte';
   import { live } from '../../../../etat/live.svelte';
   import { JOUER } from '../../../../textes/jouer';
+  import { BATTERIE } from '../../../../../modele';
+  import { atelier } from '../../../../etat/atelier.svelte';
+  import Lequel from '../../live-futs/Lequel.svelte';
   import PadLive from './PadLive.svelte';
 
   /** La hauteur des faders : 104 à Jouer. */
@@ -32,7 +35,14 @@
 <div class="live" data-live>
   <Carte marge="16px 12px 14px">
     <div class="pile">
-      <div class="ligne"><Cap>{T.titre}</Cap><span class="mot">{T.partout}</span></div>
+      <div class="ligne">
+        <Cap>{T.titre}</Cap>
+        {#if atelier.projet.pistes[BATTERIE] !== undefined}
+          <span class="lequel"><Lequel /></span>
+        {:else}
+          <span class="mot">{T.partout}</span>
+        {/if}
+      </div>
       <div class="faders" style={enTeinte('citron')}>
         {#each EFFETS_DOSES as e (e)}
           {const dose = $derived(live.doses[e])}
@@ -80,6 +90,10 @@
     justify-content: space-between;
     gap: 8px;
     white-space: nowrap;
+  }
+  /* Plus haut que la rangée, qui ne grandit pas pour lui : les faders gardent leur course. */
+  .lequel {
+    margin: -8px 0;
   }
   .mot {
     font-size: 11px;
