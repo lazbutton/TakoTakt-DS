@@ -57,6 +57,7 @@ it('le panneau d’un kit, devant le vrai moteur', async () => {
   await page('window.finir()');
   await f.sonne(BATTERIE, 4);
   await f.attendre('un mélange', `${q('[data-nom-du-son] .dessous')}.textContent === ${s(T.mele)}`);
+  await f.attendre('le dernier mélange posé', `${q('[data-carte-du-fut]')}.ariaBusy === 'false'`);
   const mele = await tout(f);
   expect(sonDuFut(mele, BATTERIE, KICK).sorte).toBe('mele');
   expect(mele.pistes[BATTERIE]?.futs[TOM]).toEqual(depart.pistes[BATTERIE]?.futs[TOM]);

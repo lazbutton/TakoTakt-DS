@@ -133,7 +133,7 @@
       <div class="toile"><Toile dessin={dessinerLaForme} {donnees} etiquette={T.dessin(nom)} /></div>
       {#each forme.poignees as p (p.nom)}
         <div
-          class={['poignee', p.teinte, p.sens, { tenue: forme.tenue === p.nom, aGauche: p.vx > g.l - 150 }]}
+          class={['poignee', p.teinte, p.sens, { tenue: forme.tenue === p.nom }]}
           role="slider"
           tabindex="0"
           aria-label={T.poignees[p.nom]}
@@ -152,7 +152,9 @@
           onlostpointercapture={() => forme.lacher()}
           onkeydown={(e) => touche(e, p.nom)}
         >
-          <i></i><span class="mot"><b>{T.poignees[p.nom]}</b>{p.dit}</span>
+          <i></i><span class="mot" style:left="{p.mot.x - p.vx + 13}px" style:top="{p.mot.y - p.vy + 13}px">
+            <b>{T.poignees[p.nom]}</b>{p.dit}
+          </span>
         </div>
       {/each}
     </div>
@@ -356,8 +358,6 @@
   }
   .mot {
     position: absolute;
-    left: 26px;
-    top: 4px;
     height: 18px;
     padding: 0 6px;
     border-radius: 6px;
@@ -374,19 +374,6 @@
   .mot b {
     font-weight: 680;
     color: var(--c);
-  }
-  .aGauche .mot {
-    left: auto;
-    right: 26px;
-  }
-  /* Deux qui se suivent n'écrivent pas l'une sur l'autre. */
-  [data-poignee='longueur'] .mot,
-  [data-poignee='souffle'] .mot,
-  [data-poignee='note'] .mot {
-    top: -14px;
-  }
-  [data-poignee='vitesse'] .mot {
-    top: 9px;
   }
   .cartes {
     flex: none;

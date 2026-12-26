@@ -68,7 +68,12 @@ export class Forme {
   readonly vus = $derived.by(() => menerLesHuit(this.base));
 
   private readonly dure = $derived.by(
-    () => ondes.de(this.fut, this.siens, { colonnes: 8, place: 'forme durée', tranche: atelier.piste })?.duree ?? 300,
+    () =>
+      ondes.de(this.fut, this.siens, {
+        colonnes: 8,
+        place: `forme ${atelier.piste} ${this.fut} durée`,
+        tranche: atelier.piste,
+      })?.duree ?? 300,
   );
   private readonly libre = $derived.by((): Geometrie => {
     const t = this.taille;
@@ -82,12 +87,14 @@ export class Forme {
     const { fut, siens, geometrie: g, vus } = this;
     const l: CoucheVue[] = [];
     const telQuel = joueTelQuel(siens);
+    // Le fût et sa piste sont de la place : l'onde d'un autre ne s'y montre pas.
+    const ou = `forme ${atelier.piste} ${fut}`;
     for (const couche of ['bruit', 'corps', 'claque'] as const) {
       const la = telQuel || (couche === 'corps' && unSample(vus)) ? couche === 'corps' : niveauDe(vus, couche) > 0;
       if (!la) continue;
       const commun = { couche, colonnes: COLONNES, tranche: atelier.piste };
-      const tout = ondes.de(fut, siens, { ...commun, ms: g.duree, place: `forme ${couche}` });
-      const debut = ondes.de(fut, siens, { ...commun, ms: g.duree / DEBUT, place: `forme ${couche} de près` });
+      const tout = ondes.de(fut, siens, { ...commun, ms: g.duree, place: `${ou} ${couche}` });
+      const debut = ondes.de(fut, siens, { ...commun, ms: g.duree / DEBUT, place: `${ou} ${couche} de près` });
       // Une onde d'une autre échelle ou d'un autre fût ne se pose pas sur celle-ci.
       if (tout === null || Math.abs(tout.couverte - g.duree) > 1) continue;
       l.push({ couche, tout, debut });
@@ -101,7 +108,7 @@ export class Forme {
   );
   /** Le corps sur tout le dessin ; pendant qu'on tire, ce qu'il était. */
   readonly partDuCorps = $derived.by(() => this.prise?.corps ?? this.corps);
-  readonly poignees = $derived.by(() => poigneesDe(this.geometrie, this.vus, this.partDuCorps));
+  readonly poignees = $derived.by(() => poigneesDe(this.geometrie, this.vus, this.partDuCorps, FUTS_FORME.poignees));
 
   // --- Écrire ----------------------------------------------------------------------------------------------
 

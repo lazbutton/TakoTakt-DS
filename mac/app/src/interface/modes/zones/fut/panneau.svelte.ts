@@ -60,13 +60,13 @@ interface Attendu {
   readonly visee: number;
   readonly variation: boolean;
 }
-/** Au-delà, les plus vieux s'oublient : le moteur ne suit pas. */
-const ATTENDUS = 8;
-
 export class Panneau {
   private readonly rangement: Rangement;
   private gardes = $state.raw<readonly FutGarde[]>([]);
+  /** Celui dont le moteur calcule l'onde, et le dernier demandé depuis : le son suit le doigt de deux calculs au plus. */
   private attendus = $state.raw<readonly Attendu[]>([]);
+  /** Un mélange n'est pas encore posé. */
+  readonly attend = $derived.by(() => this.attendus.length > 0);
   /** Le fût tel qu'on l'a laissé : s'il a changé sans nous (une annulation), ce qui attendait ne se pose plus. */
   private laisse: Fut | null = null;
   /** L'énergie que ce geste garde ; null : on ne la connaît pas, chaque son vient à son niveau. */
@@ -160,7 +160,7 @@ export class Panneau {
     }
     if (this.attendus.length === 0) this.laisse = this.fut;
     const a: Attendu = { tranche: this.tranche, fut: futs.choisi, geste, son, visee, variation };
-    this.attendus = [...this.attendus.slice(1 - ATTENDUS), a];
+    this.attendus = [...this.attendus.slice(0, 1), a];
   }
   private prendre(son: SonDeFut, reglages: Reglages, geste: number, garderLesHuit = true): void {
     const [tranche, fut] = [this.tranche, futs.choisi];
@@ -169,7 +169,7 @@ export class Panneau {
     this.entendre(false);
   }
 
-  /** À appeler dans un $effect : ce que le moteur a mesuré se pose, le plus récent seul. */
+  /** À appeler dans un $effect : ce que le moteur a mesuré se pose. */
   niveler(): void {
     const l = this.attendus;
     if (l.length === 0) return;
@@ -177,13 +177,10 @@ export class Panneau {
       this.attendus = [];
       return;
     }
-    const rendues = l.map((a) =>
-      ondes.de(a.fut, a.son.reglages, { force: 127, colonnes: COLONNES, tranche: a.tranche }),
-    );
-    const i = rendues.findLastIndex((o) => o !== null);
-    const [a, onde] = [l[i], rendues[i]];
+    const [a] = l;
+    const onde = a && ondes.de(a.fut, a.son.reglages, { force: 127, colonnes: COLONNES, tranche: a.tranche });
     if (a === undefined || onde === null || onde === undefined) return;
-    this.attendus = l.slice(i + 1);
+    this.attendus = l.slice(1);
     this.prendre(a.son, niveler(a.son.reglages, onde.energie, a.visee), a.geste);
     // Une variation remise à son niveau reste cette variation : la suivante part toujours du son d'origine.
     if (a.variation && this.souche !== null) this.souche.posee = this.fut.reglages;

@@ -73,7 +73,8 @@ it('tirer, balayer, tenir, annuler ; et l’onde du vrai moteur', async () => {
   const balaye = await frappes('balaye');
   expect(actives(balaye)).toEqual(kicks);
   const forces = kicks.filter((i) => i < 16).map((i) => v(balaye[i], 'frappe.velocite'));
-  expect(forces.slice(1).every((x) => x === forces[1] && x > 30 && x < 90)).toBe(true);
+  // La main descend jusqu'au milieu, puis reste : les forces aussi.
+  expect(forces.every((x) => x > 60 && x < 125) && forces.at(-1) === forces.at(-2), forces.join(' ')).toBe(true);
   // Une annulation pour tout le trait.
   await c.annuler();
   expect(await frappes('annule')).toEqual(avant);
@@ -85,6 +86,24 @@ it('tirer, balayer, tenir, annuler ; et l’onde du vrai moteur', async () => {
   expect(actives(await frappes('pose'))).toEqual([...kicks, 1].sort((x, y) => x - y));
   await trait(c, [[vide, bas - 30], [vide, bas - 10], [vide, bas]]); // prettier-ignore
   expect(actives(await frappes('retire'))).toEqual(kicks);
+
+  const avantDeCote = await frappes('avant-de-cote');
+  // Parti de côté d'une case vide, on balaie : rien ne se crée, et rien n'est à annuler. Vers le haut, la frappe reste.
+  await trait(c, [[vide, bas - 30], [vide + 12, bas - 30], [vide + 1.2 * pas, bas - 30]]); // prettier-ignore
+  expect(await frappes('de-cote')).toEqual(avantDeCote);
+  await trait(c, [[vide, bas - 20], [vide, bas - 32], [vide, bas - 44]]); // prettier-ignore
+  expect(actives(await frappes('vers-le-haut'))).toContain(1);
+  await c.annuler();
+  // Un trait rapide, deux points seulement : un crescendo, pas des marches.
+  await trait(c, [[b.x + 4, bas - 12], [b.x + b.l - 4, bas - 52]]); // prettier-ignore
+  const monte = (await frappes('crescendo')).filter((p, i) => i < 16 && v(p, 'frappe.actif') === 1);
+  const montee = monte.map((p) => v(p, 'frappe.velocite'));
+  expect(montee.length).toBeGreaterThanOrEqual(4);
+  expect(
+    montee.every((x, i) => i === 0 || x > (montee[i - 1] ?? 0) + 8),
+    montee.join(' '),
+  ).toBe(true);
+  await c.annuler();
 
   // Un clic sur une frappe la tient ; au clavier, sa valeur change et se dit.
   await trait(c, [[b.x + 0.4 * pas, bas - 30]]);

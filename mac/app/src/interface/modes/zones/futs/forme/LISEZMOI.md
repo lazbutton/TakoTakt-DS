@@ -10,7 +10,7 @@ La pièce `forme` du centre d'un kit (S320 ; planche `batterie/DrumsShape`), qua
 | `Piece.svelte`    | la page, et Échap                                                                                                            |
 
 - **On tire ce qu'on entend, la base s'en déduit** (`baseDe`) : les huit molettes du fût gardent leur écart. Une molette de `modele/futs/huit.ts` qui changerait de loi s'y reporte (`parLesHuit`).
-- Revenue à sa place, une poignée rend la valeur exacte. Celle qui tomberait sur une autre s'écarte, sans que son réglage bouge. Maj : dix fois plus fin. Au clavier, les flèches la mènent comme la main ; Note va de demi-ton en demi-ton.
+- Revenue à sa place, une poignée rend la valeur exacte. Celle qui tomberait sur une autre s'écarte, sans que son réglage bouge ; son étiquette se met à droite, à gauche, plus haut ou plus bas, là où elle n'en recouvre aucune. Maj : dix fois plus fin. Au clavier, les flèches la mènent comme la main ; Note va de demi-ton en demi-ton.
 - **Un fût sans corps** n'a que Length (celle de son bruit) et Snap ; **un sample**, son début, sa fin, Snap et Noise.
 - **Un son de la DS joué tel quel** passe en couches au premier geste, dans la même annulation, et on le dit.
 - Le dessin garde son échelle tant qu'on tire.
