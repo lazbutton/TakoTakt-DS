@@ -13,14 +13,14 @@ import type { GrilleDeCompo } from '../../modes/zones/grille/grille';
 
 /** Ce que les pads en montrent. « premiere » : la rangée que tient le bas des pads, 0 ou 7 sur deux octaves. */
 export function montrer(g: GrilleDeCompo, premiere: number): GrilleMontree {
-  const mesures = Array.from({ length: g.mesures }, (_, m) => g.mesure(m));
+  const mesures = Array.from({ length: g.mesuresLues }, (_, m) => g.mesure(m));
   const hautes = Math.max(...mesures.map((m) => m.rangees.length), 0);
   // Un arpège de plus de huit marches se serre dans les huit rangées ; une mélodie garde les siennes.
   const rangees = g.genre === 'melodie' ? hautes : Math.min(hautes, HUIT);
   const notes = new Map<string, NoteDeGrille>();
   for (const { rangees: siennes, cellules } of mesures) {
     for (const x of cellules) {
-      if (x.quoi !== 'note' || x.k >= g.longueur) continue;
+      if (x.quoi !== 'note' || x.k >= g.bout) continue;
       const rangee = Math.floor(((siennes.length - 1 - x.r) * rangees) / hautes);
       const cle = `${x.k} ${rangee}`;
       if (!notes.has(cle)) notes.set(cle, { pas: x.k, rangee, duree: g.duree(g.pasA(x.k, x.r)), force: x.force });

@@ -24,6 +24,7 @@
 #include <utility>
 #include <vector>
 
+#include "batterie/ondes.h"
 #include "ds/fil_console.h"
 #include "lien/claviers.h"
 #include "lien/export.h"
@@ -71,6 +72,7 @@ public:
     sequence::Conducteur& conducteur() { return conducteur_; }
     ds::FilConsole& console() { return fil_; }
     plugins::Rangement& plugins() { return plugins_; }
+    const batterie::Ondes& ondes() const { return ondes_; }
     // Ce message ôte, pose ou refait un plugin : il ne peut pas se faire pendant que l'un d'eux est sur la pile, au milieu
     // d'un événement de sa fenêtre (plugins/cocoa.h).
     static bool touche_aux_plugins(const msg::Message& m);
@@ -154,6 +156,7 @@ private:
     void dire_les_plugins();
     int suivre_les_plugins(int delai);
     int ronde_du_son();
+    void dire_les_ondes();
     void noter(std::uint8_t tranche, std::uint8_t note, std::uint8_t velocite);
 
     Serveur& serveur_;
@@ -233,6 +236,7 @@ private:
 
     std::optional<Chantier> chantier_;
     Export export_;
+    batterie::Ondes ondes_;                 // l'onde d'un fût, calculée dans un fil à elle
 
     plugins::Lieux lieux_;
     plugins::Liste liste_;

@@ -30,6 +30,7 @@ import {
   type Projet,
   type Reglages,
 } from '../projet';
+import { longueurDuFut } from './longueur';
 
 /** Ce que dure un pas de chaque motif.division, en impulsions (24 par noire). */
 const DIVISIONS = [24, 12, 8, 6, 3] as const;
@@ -209,12 +210,6 @@ export function energieDuKit(p: Projet, tranche: number, { scene = null, main = 
 const divisionDe = (motif: Reglages): number =>
   DIVISIONS[valeurParmi(motif, reglage('motif.division'))] ?? DOUBLE_CROCHE;
 
-/** La boucle d'un fût, en pas : la sienne, sinon celle du motif. */
-export function longueurDuFut(p: Projet, tranche: number, fut: number): number {
-  const sienne = valeurParmi(p.pistes[tranche]?.futs[fut]?.reglages ?? VIDE, reglage('fut_jeu.longueur'));
-  return sienne > 0 ? sienne : valeurParmi(motifDe(p, tranche), reglage('motif.longueur'));
-}
-
 /** Tous les combien, en mesures, un fill vient seul (motif.relance) ; 0 : jamais. */
 export const tousLesCombien = (p: Projet, tranche: number): number =>
   [0, 4, 8, 16][valeurParmi(motifDe(p, tranche), reglage('motif.relance'))] ?? 0;
@@ -260,7 +255,7 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
   const motif = motifDe(p, tranche);
   const pas = divisionDe(motif);
   const energie = energieDuKit(p, tranche, contexte);
-  const longueurs = FUTS.map((_, f) => longueurDuFut(p, tranche, f));
+  const longueurs = FUTS.map((_, f) => (piste === undefined ? NOMBRES.pas : longueurDuFut(piste, f)));
   const frappes = FUTS.map((_, f) => piste?.futs[f]?.frappes ?? []);
   const nb = frappes.reduce(
     (n, l, f) => n + l.slice(0, longueurs[f]).filter((x) => valeurParmi(x.reglages, actif) === 1).length,

@@ -4,3 +4,10 @@
 :root {
   --ambre: #f5a45a;
 }
+/* Les trois registres d'un kit (outils/maquettes_batterie/base.js) : le grave tire vers le bleu, l'aigu vers le blanc.
+   Chaque fût a la sienne : TEINTES_DES_FUTS (etat/futs.svelte.ts). */
+:root {
+  --grave: #64bce5;
+  --medium: #52ced6;
+  --aigu: #a5ebef;
+}

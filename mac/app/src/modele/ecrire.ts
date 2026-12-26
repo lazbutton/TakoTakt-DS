@@ -2,7 +2,21 @@
 // les réglages par ordre alphabétique (connus ou non : une version plus neuve écrit donc pareil), rien de ce qui
 // est vide ou à sa valeur par défaut.
 import { BATTERIE, lesPlugins } from './projet';
-import type { Bus, Effet, Fil, Fut, Json, Nomme, Pas, Piste, PluginPose, Projet, Reglages, Son } from './projet';
+import type {
+  Bus,
+  Effet,
+  Fil,
+  Fut,
+  Json,
+  Nomme,
+  Pas,
+  Piste,
+  PluginPose,
+  Projet,
+  Reglages,
+  Son,
+  SonDuFut,
+} from './projet';
 import { FORMAT, VERSION_DES_KITS, VERSION_DES_PLUGINS, VERSION_SANS_KIT_DE_PLUS } from './lire';
 import { aUnKit, lesPistes } from './pistes';
 
@@ -96,11 +110,21 @@ export function ecrireSon(s: Son): Json {
   );
 }
 
+const sonDuFut = (s: SonDuFut): Json =>
+  objet([
+    ['nom', s.nom],
+    ['sorte', s.sorte],
+    ['de', s.de],
+    ['x', s.x],
+    ['y', s.y],
+  ]);
+
 const fut = (f: Fut): Json =>
   objet(
     [
       ['reglages', reglages(f.reglages)],
       ['frappes', liste(f.frappes, pas)],
+      ['son', f.son && sonDuFut(f.son)],
     ],
     f.autres,
   );

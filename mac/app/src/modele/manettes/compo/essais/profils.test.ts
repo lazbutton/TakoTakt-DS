@@ -95,7 +95,7 @@ describe('Chaque bouton est couvert, dans les deux modes', () => {
       'compo',
       ['annuler', '', '', 'garder', '', '', 'etat', 'arreter'],
       ['refaire', 'etat', 'etat', 'garder', '', 'envoyer rallumer', 'envoyer rallumer', 'arreter'],
-      ['choisir', 'choisir', 'choisir', 'choisir', 'choisir', 'choisir', 'demander', 'demander'],
+      ['choisir', 'choisir', 'choisir', 'choisir', 'choisir regler_le_kit', 'choisir', 'demander', 'demander'],
       ['banque', 'banque', 'banque', 'banque', 'octave', 'octave', 'page', 'page'],
     ],
     [
@@ -397,7 +397,6 @@ describe('Aucun message, même absurde, ne lève', () => {
           demandee: x,
           general: x,
           macros: [x],
-          futsCoupes: [],
           choisis: [{ pas: x, rangee: x }],
           grille: {
             rangees: x,
@@ -433,6 +432,8 @@ describe('Aucun message, même absurde, ne lève', () => {
         vues.add(a.faire);
         if (a.faire === 'note') tenues.set(`${a.tranche} ${a.note}`, a.velocite);
         if (a.faire === 'tenir') tenues.set(a.effet, a.dose);
+        if (a.faire === 'rouler') tenues.set(`roule ${a.tranche} ${a.fut}`, a.pas);
+        if (a.faire === 'energie') tenues.set('energie', a.dose);
         if (a.faire === 'regler' || a.faire === 'verrouiller') expect(Number.isFinite(a.valeur)).toBe(true);
         // Une place va de 1 à 8 ; une action sur une piste vise celle qui y est, ou qui y était à l'instant.
         if ('place' in a && a.place !== null) {
@@ -462,7 +463,7 @@ describe('Aucun message, même absurde, ne lève', () => {
     app.debrancher('apc');
     app.debrancher('minilab');
     noter(app.lire());
-    // Rien ne reste tenu : ni une note, ni un effet.
+    // Rien ne reste tenu : ni une note, ni un effet, ni un roulement, ni l'énergie.
     expect([...tenues].filter(([, n]) => n !== 0)).toEqual([]);
     // Le hasard a tout fait faire, ou presque : ce sont bien ces gestes-là qui n'ont pas levé.
     expect(vues.size).toBeGreaterThan(30);

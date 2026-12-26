@@ -12,6 +12,7 @@
 
   import { enTeinte } from '../composants/grille';
   import { atelier } from '../etat/atelier.svelte';
+  import { futs } from '../etat/futs.svelte';
   import { lieux } from '../etat/lieux.svelte';
   import { magasin } from '../etat/magasin.svelte';
   import { modes, type Mode } from '../etat/modes.svelte';
@@ -27,7 +28,7 @@
   import Barre from './Barre.svelte';
   import { changerDePartie, entrerDansLeTiroir, noterLeFocus, Retour } from './clavier';
   import { BARRE } from './taille';
-  import { tiroirExpert, tiroirNomme, zoneNommee } from './trouver';
+  import { tiroirExpert, tiroirNomme, zoneNommee, zonesPosees } from './trouver';
   import { ecriture } from './zones/grille/ecriture.svelte';
 
   const T = MODES_TEXTES;
@@ -35,6 +36,8 @@
   // La taille : dès l'arrivée, puis chaque fois qu'on tire la fenêtre. Le changement se dessine dans l'image même où
   // il arrive : rien ne saute.
   modes.mesurer(window.innerWidth, window.innerHeight);
+  // Ce qui a de quoi se montrer : une zone d'un kit qui manque laisse celle de tous.
+  modes.posees = zonesPosees();
 
   const zones = $derived(
     modes.zones.map((nom) => ({
@@ -285,6 +288,7 @@
   data-bande={modes.taille.bande}
   data-mesures={modes.taille.mesures}
   data-expert={modes.expert ? 'oui' : 'non'}
+  data-fut-choisi={futs.choisi}
   style={enTeinte(modes.teinte)}
   bind:this={boite}
   onfocusin={(e) => noterLeFocus(e.currentTarget, e)}

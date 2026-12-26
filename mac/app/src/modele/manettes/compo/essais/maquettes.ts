@@ -8,6 +8,7 @@ import {
   brancher,
   debrancher,
   ETAT_NEUF,
+  HUIT_DU_FUT,
   lumieres,
   PLACES,
   recevoir,
@@ -18,8 +19,10 @@ import {
   type GrilleMontree,
   type Image,
   type Lumiere,
+  type Mene,
   type NomAppareil,
   type NoteDeGrille,
+  type KitMontre,
   type PisteMontree,
   type Reglages,
   type Sorte,
@@ -136,11 +139,41 @@ const PISTES: readonly (Piste | null)[] = Array.from({ length: PLACES }, (_, k) 
   };
 });
 
+const SCENES = DONNEES.scenes.length;
+/** Le kit de batterie/DrumsDuo : le Charley choisi, chaque fût du kit que dit la planche « Pick ». */
+const KIT: KitMontre = {
+  place: PLACE.batterie,
+  tranche: TRANCHE.batterie,
+  volume: 0,
+  choisi: 2,
+  onglet: 'fut',
+  futs: ['Kick', 'Snare', 'Hat', 'Open', 'Clap', 'Tom', 'Perc', 'Ride'].map((nom, rang) => {
+    const mene = (id: Mene['adresse']['id'], valeur: number): Mene => ({ adresse: { tranche: 4, rang, id }, valeur });
+    return {
+      nom,
+      son: nom === 'Hat' ? 'Wire' : `Son ${nom}`,
+      coupe: false,
+      seul: false,
+      longueur: 64,
+      huit: [0, 0, 0, 0, 0, 1, 0, 0],
+      menes: {
+        volumes: mene('fut_couleur.volume', 80),
+        panos: mene('fut_couleur.pano', 0),
+        echo: mene('fut_couleur.echo', 0),
+        reverbe: mene('fut_couleur.reverbe', 0),
+      },
+      kit: [0, 4, 2, 6, 0, 3, 1, 2][rang] ?? null,
+      racine: 60,
+    };
+  }),
+  kits: 8,
+  enScenes: true,
+};
+
 /** Ce que montrent CompoDuo et CompoReperes : la Mélodie, première page ; la scène 3 (Refrain) joue. */
-const SANS_PISTES: Omit<Image, 'places' | 'grille' | 'macros'> = {
+const SANS_PISTES: Omit<Image, 'places' | 'grille' | 'macros' | 'kit' | 'scenesDesFuts'> = {
   mode: 'compo',
   choisie: PLACE.melodie,
-  futsCoupes: DONNEES.futs.map(() => false),
   choisis: [],
   page: 0,
   banque: 'volumes',
@@ -172,6 +205,13 @@ export class PetiteApp {
   reglages: Reglages;
   pistes: readonly (Piste | null)[] = PISTES;
   private reste = SANS_PISTES;
+  /** Ce que montre le kit, quand c'est lui qu'on a choisi. */
+  kit: KitMontre = KIT;
+  /** Les fûts dans chaque scène, et si le Live les montre. */
+  futsDesScenes: readonly (readonly boolean[])[] = Array.from({ length: SCENES }, () =>
+    Array.from({ length: 8 }, () => true),
+  );
+  scenesOuvertes = false;
   /** Ce que montre l'image à la place de ce que l'app sait : un essai qui veut dire n'importe quoi. */
   private force: Partial<Image> = {};
   /** Tout ce qui a été demandé depuis le dernier « lire ». */
@@ -192,8 +232,15 @@ export class PetiteApp {
       places: this.pistes.map((x) => x?.vue ?? null),
       grille: p?.grille ?? null,
       macros: p?.macros ?? [],
+      kit: p?.vue.sorte === 'batterie' ? this.leKit(this.reste.choisie ?? 0) : null,
+      scenesDesFuts: this.scenesOuvertes ? { kit: this.leKit(PLACE.batterie), jouent: this.futsDesScenes } : null,
       ...this.force,
     };
+  }
+
+  private leKit(place: number): KitMontre {
+    const vue = this.pistes[place - 1]?.vue;
+    return { ...this.kit, place, tranche: vue?.tranche ?? 4, volume: vue?.volume ?? 0 };
   }
 
   brancher(a: NomAppareil): void {
@@ -204,10 +251,12 @@ export class PetiteApp {
   }
   /** L'utilisateur change quelque chose à l'écran, ou dans les réglages. */
   montrer(image: Partial<Image>, reglages: Partial<Reglages> = {}): void {
-    const { places, grille, macros, ...reste } = image;
+    const { places, grille, macros, kit, scenesDesFuts, ...reste } = image;
     this.reste = { ...this.reste, ...reste };
     if (places !== undefined) this.force = { ...this.force, places };
     if (grille !== undefined) this.force = { ...this.force, grille };
+    if (scenesDesFuts !== undefined) this.force = { ...this.force, scenesDesFuts };
+    if (kit !== undefined) this.force = { ...this.force, kit };
     if (macros !== undefined) this.force = { ...this.force, macros };
     this.reglages = { ...this.reglages, ...reglages };
   }
@@ -253,8 +302,22 @@ export class PetiteApp {
     const notes = change(grille.notes);
     this.changer(place, { grille: { notes }, vue: { vide: notes.length === 0 } });
   }
+  /** Change un fût du kit. */
+  changerFut(fut: number, change: Partial<KitMontre['futs'][number]>): void {
+    this.kit = { ...this.kit, futs: this.kit.futs.map((f, k) => (k === fut ? { ...f, ...change } : f)) };
+  }
   private regler(a: Extract<Action, { faire: 'regler' }>): void {
     const { tranche, rang, id } = a.adresse;
+    if (id.startsWith('fut_huit.')) {
+      const k = HUIT_DU_FUT.findIndex((h) => h === id);
+      return this.changerFut(rang, { huit: (this.kit.futs[rang]?.huit ?? []).map((v, j) => (j === k ? a.valeur : v)) });
+    }
+    if (id.startsWith('fut_couleur.')) {
+      const f = this.kit.futs[rang];
+      if (f === undefined) return;
+      const menes = Object.entries(f.menes).map(([b, m]) => [b, m.adresse.id === id ? { ...m, valeur: a.valeur } : m]);
+      return this.changerFut(rang, { menes: Object.fromEntries(menes) as typeof f.menes });
+    }
     if (id === 'tranche.volume' && tranche === 7) {
       this.reste = { ...this.reste, general: a.valeur };
       return;
@@ -286,7 +349,27 @@ export class PetiteApp {
       case 'isoler':
         return this.changer(a.place, { vue: { seule: a.seule } });
       case 'couper_fut':
-        return montrer({ futsCoupes: i.futsCoupes.map((c, k) => (k === a.fut ? a.coupe : c)) });
+        return this.changerFut(a.fut, { coupe: a.coupe });
+      case 'choisir_fut':
+        this.kit = { ...this.kit, choisi: a.fut, onglet: 'fut' };
+        return;
+      case 'regler_le_kit':
+        this.kit = { ...this.kit, onglet: 'kit' };
+        return;
+      case 'isoler_fut':
+        return this.changerFut(a.fut, { seul: a.seul });
+      case 'vider_fut':
+        return this.notes(a.place, (n) => n.filter((x) => 7 - x.rangee !== a.fut));
+      case 'prendre_fut':
+        return this.changerFut(a.fut, { kit: a.kit });
+      case 'scenes_des_futs':
+        this.scenesOuvertes = a.ouvertes;
+        return;
+      case 'scene_fut':
+        this.futsDesScenes = this.futsDesScenes.map((s, k) =>
+          k === a.scene ? s.map((j, f) => (f === a.fut ? a.joue : j)) : s,
+        );
+        return;
       case 'vider':
         return this.notes(a.place, () => []);
       case 'retirer_piste':

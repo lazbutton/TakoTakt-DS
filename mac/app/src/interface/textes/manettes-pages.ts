@@ -184,6 +184,7 @@ export const MANETTES_PAGES = {
     general: 'master fader',
     molette: (n: number) => `knob ${n}`,
     centrale: (shift: boolean) => (shift ? 'main knob (Shift)' : 'main knob'),
+    bande: 'right strip',
     pousser: (shift: boolean) => (shift ? 'main knob pressed (Shift)' : 'main knob pressed'),
     shiftPad: (n: number) => `Shift + pad ${n}`,
     note: (n: number) => `note ${nomDeNote(n)}`,

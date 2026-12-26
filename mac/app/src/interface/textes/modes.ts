@@ -17,6 +17,10 @@ export const MODES_TEXTES = {
     pistes: 'Tracks',
     scenes: 'Scenes',
     live: 'Live',
+    futs: 'Drum hits',
+    fut: 'Drum sound',
+    'scenes-futs': 'Drum scenes',
+    'live-futs': 'Drums live',
   } satisfies Record<NomDeZone, string>,
   /** Le mot d'une zone dont la place est encore vide. */
   vides: {
@@ -25,6 +29,10 @@ export const MODES_TEXTES = {
     pistes: 'Tracks will go here',
     scenes: 'Scenes will go here',
     live: 'Live will go here',
+    futs: 'The eight drums will go here',
+    fut: 'The sound of a drum will go here',
+    'scenes-futs': 'Scenes, drum by drum, will go here',
+    'live-futs': 'The live drums will go here',
   } satisfies Record<NomDeZone, string>,
   tiroirs: {
     nom: (nom: string) => `${{ son: 'Shape', mixage: 'Mixer', accords: 'Chords' }[nom] ?? nom} drawer`,

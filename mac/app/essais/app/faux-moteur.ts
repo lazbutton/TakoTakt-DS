@@ -32,6 +32,7 @@ import {
   type Message,
   type MsgMidiPorts,
 } from '../../src/gen/protocole.ts';
+import { fausseOnde } from '../../src/interface/etat/fausse-onde.ts';
 import { ports as portsDuDuo } from '../unitaires/duo-ports.ts';
 
 const VERSION = '0.0.0-faux';
@@ -189,6 +190,9 @@ function servir(chemin: string): void {
         } else dire(...arret);
         break;
       }
+      case 'fut_onde_lire':
+        dire(fausseOnde(m));
+        break;
       case 'midi_entree':
         ports.entrees = ports.entrees.map((e) =>
           e.id === m.id ? { ...e, active: m.active, vers: m.vers, horloge: m.horloge } : e,
