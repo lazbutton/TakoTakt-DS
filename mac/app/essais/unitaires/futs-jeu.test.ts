@@ -230,5 +230,10 @@ describe('la loi d’Energy et de Fill', () => {
       expect(empreinte(jeuDuKit(projet, BATTERIE))).toBe(empreinte(jeuDuKit(avant, BATTERIE)));
       expect(appliquer(projet, inverse).projet).toEqual(avant);
     }
+    // La scène qui joue et la main s'écrivent avec elle, et ne s'appliquent pas une seconde fois.
+    const avant = faire(p, reglerA('motif.energie', 45), reglerA('scene.energie', -14, 1, 255));
+    const entendu = empreinte(jeuDuKit(avant, BATTERIE, { scene: 1, main: 0.1 }));
+    const apres = faire(avant, ecrireLEnergie(avant, BATTERIE, { scene: 1, main: 0.1 }) ?? reglerA('morceau.tempo', 1));
+    expect(empreinte(jeuDuKit(apres, BATTERIE, { scene: 1 }))).toBe(entendu);
   });
 });
