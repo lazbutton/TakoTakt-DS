@@ -25,6 +25,7 @@
   const minilab = $derived(lireMinilabDeCompo(lumieresDe('minilab', image)));
   const piste = $derived(pisteChoisie(image));
   const teinte = $derived(piste?.teinte ?? 'rose');
+  const kit = $derived(image.kit);
   const arturia = $derived(manettes.compo.etat.minilab.programme === 'arturia');
 
   /** Une case d'une rangée : sa teinte mêlée au panneau, et la force du mélange ; sans teinte, elle est éteinte. */
@@ -63,20 +64,27 @@
   });
 
   const jouer = $derived([
-    geste(manettes.reglages.clavier === 'melodie' ? T.clavierMelodie : T.clavier, { texte: K.leClavier, teinte }),
+    geste(manettes.reglages.clavier === 'melodie' ? T.clavierMelodie : kit ? T.kit.clavier : T.clavier, {
+      texte: K.leClavier,
+      teinte,
+    }),
     geste(T.garder, SHIFT, { texte: K.pad7, teinte: 'rouge' }),
     geste(T.note, { texte: K.padTenu, teinte }, { texte: K.touche }),
   ]);
   const son = $derived([
-    geste(T.macros, { texte: K.huitMolettes, teinte }),
-    geste(T.son, MOLETTE),
+    geste(kit === null ? T.macros : kit.onglet === 'fut' ? T.kit.huit : T.kit.macros, {
+      texte: K.huitMolettes,
+      teinte,
+    }),
+    geste(kit?.onglet === 'fut' ? T.kit.son : T.son, MOLETTE),
     geste(T.piste, SHIFT, MOLETTE),
   ]);
-  const LIVE = [
+  const LIVE = $derived([
+    ...(kit === null ? [] : [geste(T.kit.bande, { texte: K.laBande, teinte: 'citron' })]),
     geste(T.effets, { texte: K.padsA, teinte: 'rouge' }),
     geste(T.scenes, { texte: K.padsB, teinte: 'vert' }),
     geste(T.faders, { texte: K.quatreFaders, teinte: 'citron' }),
-  ];
+  ]);
 </script>
 
 <div class="page" style:--piste="var(--{teinte})">

@@ -19,6 +19,7 @@ make -C mac moteur
 mac/build/moteur/atelier-moteur --sons mac/sons                    # refait les sons de la DS, les poussés, l'index
 mac/build/moteur/atelier-moteur --sons mac/sons Reese Kick         # seulement ceux-là (pour régler une règle), puis l'index
 mac/build/moteur/atelier-moteur --mesurer-sons mac/sons            # l'index seul, sans toucher à un son
+mac/build/moteur/atelier-moteur --mesurer-futs mac/sons            # les 128 sons d’un fût et leur carte (futs.json)
 mac/build/moteur/atelier-moteur --niveler-sons mac/sons/voix/x.json   # ramène un son écrit à la main à −23 LUFS
 mac/build/moteur/atelier-moteur --recabler-sons mac/sons/voix/x.json   # donne à un son écrit à la main les huit molettes de tous
 mac/build/moteur/atelier-moteur --ecouter-sons mac/sons mac/build/ecoute/sons    # les WAV, seuls

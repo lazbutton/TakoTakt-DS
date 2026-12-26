@@ -103,6 +103,7 @@ Trois sortes, que Shift + pad 3 fait défiler : Arturia, DAW, et ceux de l'utili
 | La bande de droite           | contrôle 1                                                                   | pareil                            | [M] p. 11                           |
 | Le clavier                   | des notes, sur le canal choisi par Shift + une touche (1 à 16)               | pareil                            | [M] p. 10                           |
 
+- **La bande de droite est au clavier** (la modulation de la piste), sauf devant un kit : l'app la prend alors par `midi_surface`, et la rend ensuite (S330). Pas vérifié sur l'appareil : qu'elle garde sa valeur quand le doigt la quitte, sans revenir au milieu.
 - **Les huit molettes envoient une place** de 0 à 127, pas un sens [B] (lu en programme DAW). L'app n'en prend que l'écart : une macro part de sa valeur, et arrive au bout en même temps que la molette. Rien ne saute quand on change de piste.
 - **Shift + pad 1, 2, 3** (Arp, Pads A et B, Programme), **Hold**, **Oct − et Oct +** sont à l'appareil : il n'en dit rien par ces messages [M] p. 10.
 

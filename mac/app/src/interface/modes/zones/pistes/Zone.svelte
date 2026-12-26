@@ -31,7 +31,7 @@
   const pas = $derived(pasDesPlaces(t));
   const places = $derived(atelier.places);
   const libres = $derived(Array.from({ length: PLACES - places.length }, (_, i) => places.length + 1 + i));
-  const reperes = $derived(lieux.manettes.apc && lieux.manettes.reperes);
+  const reperes = $derived(lieux.manettes.apc && lieux.manettes.reperes && lieux.manettes.basAuxFuts !== true);
   const bas = $derived(lieux.manettes.bas);
   const repere = $derived(bas === undefined || bas.role === 'choisir' ? T.reperes : T.reperesBas(bas.role, bas.garde));
   const enTranches = $derived(t.bande === 'tranches');

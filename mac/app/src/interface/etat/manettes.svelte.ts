@@ -39,6 +39,7 @@ import {
   presentsDans,
   reconnues,
   roleDeLEntree,
+  type EnPlus,
   type Presents,
 } from './manettes/ports';
 
@@ -74,6 +75,7 @@ export class Manettes {
   /** Ce qui a été envoyé à chaque appareil ; undefined : rien de sûr, tout repart. */
   private envoyees: Record<NomAppareil, Lumieres[NomAppareil] | undefined> = { apc: undefined, minilab: undefined };
   private pisteDite = -1;
+  private surfaceDite: EnPlus = { bande: false, touches: false };
   private lumierePrevue = false;
   private derniereLumiere = -Infinity;
 
@@ -159,6 +161,12 @@ export class Manettes {
   suivreLApp(): void {
     this.compo.suivre();
     if (this.compo.pisteDuClavier() !== this.pisteDite) atelier.claviers.direPiste();
+    // Devant un kit, la bande du MiniLab est à l'app ; ses touches aussi, tant qu'une frappe est tenue.
+    const { surface } = this.compo;
+    if (surface.bande !== this.surfaceDite.bande || surface.touches !== this.surfaceDite.touches) {
+      this.surfaceDite = surface;
+      this.direLesRoles();
+    }
     this.allumerBientot();
   }
 
@@ -201,7 +209,7 @@ export class Manettes {
   /** Dit au moteur le rôle de chaque entrée connue, s'il ne le sait pas déjà. */
   private direLesRoles(): void {
     for (const [id, nom] of Object.entries(this.choix.connus)) {
-      const l = roleDeLEntree(id, nom, this.choix);
+      const l = roleDeLEntree(id, nom, this.choix, this.compo.surface);
       const cle = JSON.stringify(l);
       if (this.dites[id] !== cle && atelier.magasin.envoyer(...l)) this.dites[id] = cle;
     }

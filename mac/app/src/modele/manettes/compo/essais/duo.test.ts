@@ -31,7 +31,10 @@ describe('CompoDuo · l’APC mini', () => {
   it('En bas : les pistes. Un bouton choisit sa piste. Une place libre : une piste de plus.', () => {
     const app = new PetiteApp();
     for (const nom of ['accords', 'basse', 'arpege', 'melodie', 'batterie', 'acide'] as const) {
-      expect(app.recevoir(...toucherPlace(PLACE[nom]))).toEqual([{ faire: 'choisir', ...ou(nom) }]);
+      expect(app.recevoir(...toucherPlace(PLACE[nom]))).toEqual([
+        { faire: 'choisir', ...ou(nom) },
+        ...(nom === 'batterie' ? [{ faire: 'regler_le_kit', ...ou(nom) }] : []),
+      ]);
       expect(app.boutons('bas')).toEqual([PLACE[nom]]);
     }
     expect(app.recevoir(...toucherPlace(7))).toEqual([{ faire: 'demander', place: 7 }]);
