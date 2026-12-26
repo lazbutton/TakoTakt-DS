@@ -13,6 +13,7 @@ import {
   debrancher,
   EFFETS_DOSES,
   ETAT_NEUF,
+  kitEnMain,
   lumieres,
   PLACES,
   recevoir,
@@ -75,11 +76,17 @@ export class RolesDeCompo {
   private readonly apercu: Apercu;
   private readonly faders: Menes;
   private readonly tournees: Menes;
+  private readonly fadersDesFuts: Menes;
+  private futsMenes = $state.raw<readonly number[]>([]);
   private gardee: { readonly de: readonly unknown[]; readonly grille: GrilleMontree } | null = null;
 
   constructor(private readonly hote: Hote) {
     this.apercu = new Apercu(hote.horloge);
     this.faders = new Menes(hote.horloge, (tenus) => (bande.tenus = tenus));
+    this.fadersDesFuts = new Menes(hote.horloge, (tenus) => {
+      this.futsMenes = tenus;
+      this.suivre();
+    });
     this.tournees = new Menes(hote.horloge, (tenus) => {
       this.molettes = tenus;
       this.suivre();
@@ -210,6 +217,7 @@ export class RolesDeCompo {
     if (a === 'apc') {
       this.apercu.lacher();
       this.faders.oublier();
+      this.fadersDesFuts.oublier();
     } else this.tournees.oublier();
     this.executer(debrancher(this.etat, a));
   }
@@ -235,6 +243,9 @@ export class RolesDeCompo {
       pads: apc.branche && vueDesPads(this.etat, this.image) === 'pas',
       bas: this.bas,
       molettes: this.molettes,
+      molettesAuFut: this.image.kit?.onglet === 'fut',
+      basAuxFuts: apc.branche && kitEnMain(this.etat, this.image) !== null,
+      fadersDesFuts: this.futsMenes,
     };
     if (JSON.stringify(v) !== JSON.stringify(lieux.manettes)) lieux.manettes = v;
   }
@@ -292,7 +303,7 @@ export class RolesDeCompo {
     const c = this.commandeDe(ev);
     if (c === null || !this.etat[ev.appareil].branche) return;
     if (ev.appareil === 'apc' && c.nom === 'fader' && typeof this.etat.apc.faders[c.n]?.pose === 'number')
-      this.faders.bouger(c.n);
+      (kitEnMain(this.etat, this.image) === null ? this.faders : this.fadersDesFuts).bouger(c.n);
     if (ev.appareil === 'minilab' && c.nom === 'molette') this.tournees.bouger(c.n);
   }
 
