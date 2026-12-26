@@ -7,7 +7,7 @@
 //
 //   jeuDuKit(p, tranche, { scene, main, fill })   fût par fût, soixante-quatre pas : ce qu'on entend, et d'où ça vient
 //   fillDeLaMesure(p, tranche, mesure, depuis)    le fill qui finit cette mesure, s'il y en a un
-//   ecrireLEnergie(p, tranche)                    « Write it » : ce qu'on entend devient le motif
+//   ecrireLEnergie(p, tranche, { scene, main })   « Write it » : ce qu'on entend devient le motif
 //
 // Energy. De −50 à +50 ; 0 : comme c'est écrit. En dessous, les frappes se taisent de la moins lourde à la plus lourde :
 // le fût, sa place dans la mesure, sa force. Au-dessus viennent des fantômes, puis des roulements, chacun à partir de
@@ -309,13 +309,22 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
   return { energie, longueur: valeurParmi(motif, reglage('motif.longueur')), longueurs, futs };
 }
 
-/** « Write it » : ce que l'énergie de la piste fait entendre devient le motif, et elle revient à 0. null : elle y est
- * déjà. Celles de la scène et de la main n'en sont pas : elles restent où elles sont. */
-export function ecrireLEnergie(p: Projet, tranche: number): Operation | null {
+/** « Write it » : ce qu'on entend devient le motif, et l'énergie de la piste revient à 0 ; pour la batterie, celle de la
+ * scène qui joue aussi, sinon elle s'appliquerait deux fois. La main, elle, n'est pas au morceau : à l'appelant de la
+ * rendre. null : tout est déjà comme c'est écrit. */
+export function ecrireLEnergie(
+  p: Projet,
+  tranche: number,
+  { scene = null, main = 0 }: Contexte = {},
+): Operation | null {
   const piste = p.pistes[tranche];
-  if (piste === undefined || !aUnKit(p, tranche) || valeurParmi(piste.motif, reglage('motif.energie')) === 0)
-    return null;
-  const { futs, longueurs } = jeuDuKit(p, tranche);
+  if (piste === undefined || !aUnKit(p, tranche)) return null;
+  const rendues = [
+    { tranche, rang: 0, id: 'motif.energie' } as const,
+    ...(tranche === BATTERIE && scene !== null ? [auMorceau('scene.energie', scene)] : []),
+  ].filter((a) => valeurDe(p, a) !== 0);
+  if (rendues.length === 0 && energieDuKit(p, tranche, { scene, main }) === 0) return null;
+  const { futs, longueurs } = jeuDuKit(p, tranche, { scene, main });
   const operations = futs.flatMap((l, f): Operation[] => {
     const avant = piste.futs[f]?.frappes ?? [];
     let change = false;
@@ -332,6 +341,6 @@ export function ecrireLEnergie(p: Projet, tranche: number): Operation | null {
   return {
     op: 'ensemble',
     nom: 'energie',
-    operations: [...operations, { op: 'regler', adresse: { tranche, rang: 0, id: 'motif.energie' }, valeur: null }],
+    operations: [...operations, ...rendues.map((adresse): Operation => ({ op: 'regler', adresse, valeur: null }))],
   };
 }
