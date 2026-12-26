@@ -254,6 +254,8 @@ describe('les fichiers', () => {
       ok: true,
       projet: { format: 'takotakt-ds', version: 7, fichier: 'p_3.sds', nom: 'Projet 3' },
       sds: [...Buffer.from('FAUX Projet 3')],
+      // Il ne nomme aucun son du Lab.
+      sons: {},
     });
     expect(await importer('casse.sds')).toMatchObject({ ok: false, raison: 'illisible' });
     expect(await app.page(`window.atelier.ds.importer('/etc/hosts')`)).toMatchObject({ ok: false, raison: 'refuse' });

@@ -41,7 +41,7 @@ function vidage(rang: number): unknown {
     patch,
   };
   const frappes = (tous: number, de: number): unknown[] =>
-    Array.from({ length: 16 }, (_, i) => ({ on: i % tous === de ? 1 : 0, vel: 100, prob: 100 }));
+    Array.from({ length: 16 }, (_, i) => ({ on: i % tous === de ? 1 : 0, vel: 100, duree: 1, prob: 100 }));
   return {
     format: 'takotakt-ds',
     version: 7,
