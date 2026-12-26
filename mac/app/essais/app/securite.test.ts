@@ -252,6 +252,12 @@ describe('la page', () => {
     expect(readdirSync(choisi)).toHaveLength(noms.length);
     expect(readdirSync(choisi).every((f) => f.endsWith('.atelier') && !f.startsWith('.'))).toBe(true);
     expect(readdirSync(dossier).sort()).toEqual(['choisi', 'lien.atelier', 'secret.atelier', 'volumes']);
+    // Un son choisi dans la boîte : son nom et ses octets, jamais où il est ; ce que la page demande ne compte pas.
+    await app.demander({ faire: 'dialogues', chemins: [secret] });
+    const sons = await app.page<string>(
+      `window.atelier.fichiers.ouvrirSons('/etc/hosts').then((x) => JSON.stringify({ ...x, sons: x.sons.map((y) => ({ ...y, octets: new TextDecoder().decode(y.octets) })) }))`,
+    );
+    expect(JSON.parse(sons)).toEqual({ ok: true, laisses: 0, sons: [{ nom: 'secret.atelier', octets: 'à moi' }] });
     expect(await app.page('document.documentElement.dataset.moteur')).toBe('pret');
     await p.sansReproche();
   });

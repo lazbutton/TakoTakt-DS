@@ -10,13 +10,14 @@ import { FUTS } from '../../src/interface/textes/futs';
 import { FUTS_KITS as T } from '../../src/interface/textes/futs-kits';
 import { sonDuFut, sonsDuFut, type Projet } from '../../src/modele';
 import { GRAND, MOYEN, ouvrirFuts, PORTABLE } from './futs';
+import { note, wav } from '../unitaires/futs-sons';
 import { BATTERIE, BUILD, s, toutFermer } from './parcours';
 
 afterEach(toutFermer);
 
 const PIECE = '[data-piece="kits"]';
 const KITS = sonsDuFut(0).flatMap((x) => (x.sorte === 'kit' ? [x.de] : []));
-const [HAT, TOM] = [2, 5];
+const [HAT, TOM, PERC] = [2, 5, 6];
 const un = (ligne: number, colonne: number): string => `${PIECE} [data-case="${ligne} ${colonne}"]`;
 
 it('les kits en huit par huit, devant le vrai moteur', async () => {
@@ -85,7 +86,53 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   }
   await f.photo('kits-2560');
 
+  for (const i of [HAT, TOM]) await f.toucher(T.epingler(FUTS.nom(i)));
   await f.touche('Escape');
   await f.attendre('le rythme', `document.querySelector(${s(PIECE)}) === null`);
+
+  // Un kit gardé, dont la Perc joue un fichier du Mac : sa ligne, sous « My sounds ».
+  await f.aLaTaille(...PORTABLE);
+  const chemin = join(f.dossier, 'perc_maison.wav');
+  writeFileSync(chemin, wav([note(0.3, { hz: 420 }).map((x, i) => x * Math.exp(-i / 3000))]));
+  const [x, y] = await page<[number, number]>(
+    `((r) => [r.x + 300, r.y + r.height / 2])(document.querySelector('[data-fut="${PERC}"]').getBoundingClientRect())`,
+  );
+  const data = { items: [], files: [chemin], dragOperationsMask: 1 };
+  for (const type of ['dragEnter', 'dragOver', 'drop'])
+    await f.app.demander({ faire: 'commande', nom: 'Input.dispatchDragEvent', parametres: { type, x, y, data } });
+  await f.attendre('le sample', `document.querySelector('[data-fut="${PERC}"]').innerText.includes('perc_maison')`);
+  const sample = async (): Promise<string | undefined> =>
+    (await tout()).pistes[BATTERIE]?.futs[PERC]?.echantillon?.octets;
+  const octets = await sample();
+  expect(octets).toBeDefined();
+  await page(`[...document.querySelectorAll('section[data-zone="fut"] .tete [role=radio]')][1].click()`);
+  await f.cliquer('section[data-zone="fut"] [data-aide="son-keep"]');
+  await f.cliquer('[data-piece="tete"] [data-aide="futs-nom-du-kit"]');
+  await f.attendre('sa ligne', `document.querySelector('${un(8, PERC)}')?.innerText.includes('perc_maison')`);
+  await page(`document.querySelector('${un(8, PERC)}').scrollIntoView()`);
+  // Son onde se lit dans ses octets : forte au début, éteinte à la fin.
+  await f.attendre(
+    'l’onde du sample',
+    `((c) => { const h = Math.floor(c.height / 4); const l = c.getContext('2d').getImageData(0, h, c.width, 1).data; const la = (de, a) => l.slice(4 * Math.floor(de * c.width), 4 * Math.floor(a * c.width)).some((v) => v > 0); return la(0, 0.2) && !la(0.8, 1); })(document.querySelector('${un(8, PERC)} canvas'))`,
+  );
+  await f.photo('kits-miens-1440');
+
+  // En entier, puis ce seul fût : le sample vient avec lui, et avec lui seul.
+  await f.toucher(T.prendreLeKit('Forge'));
+  await f.attendre('Forge', `${allumees}.filter((c) => c.startsWith('1 ')).length === 8`);
+  expect(await sample()).toBeUndefined();
+  const forge = await tout();
+  await f.cliquer(un(8, -1));
+  await f.attendre('mon kit', `${allumees}.filter((c) => c.startsWith('8 ')).length === 8`);
+  expect(await sample()).toBe(octets);
+  await f.annuler();
+  await f.cliquer(un(8, PERC));
+  const pris = await tout();
+  expect(pris.pistes[BATTERIE]?.futs[PERC]?.echantillon?.octets).toBe(octets);
+  expect(sonDuFut(pris, BATTERIE, PERC).nom).toBe('perc_maison');
+  for (const i of [0, 1, 2, 3, 4, 5, 7]) expect(futDe(pris, i)).toEqual(futDe(forge, i));
+  expect(await page(allumees)).toContain(`8 ${PERC}`);
+  await f.annuler();
+  expect((await tout()).pistes).toEqual(forge.pistes);
   await f.sansReproche();
 });
