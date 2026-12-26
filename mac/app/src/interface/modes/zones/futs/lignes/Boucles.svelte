@@ -76,7 +76,7 @@
     aria-valuetext={T.pas(p.pas)}
     aria-orientation="horizontal"
     data-boucle={p.f}
-    data-aide="futs-boucle"
+    data-aide="futs-lignes-boucle"
     style:left="{p.x - 8}px"
     style:top="{yDe(d, p.f) - 1}px"
     style:height="{d.ph + 2}px"

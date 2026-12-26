@@ -7,6 +7,7 @@
   import { BoutonMS, enTeinte, Numero } from '../../../../composants/grille';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { futs } from '../../../../etat/futs.svelte';
+  import { lieux } from '../../../../etat/lieux.svelte';
   import { modes } from '../../../../etat/modes.svelte';
   import { placeDuNiveau, SILENCE } from '../../../../etat/niveaux.svelte';
   import { FUTS } from '../../../../textes/futs';
@@ -60,6 +61,9 @@
   const db = $derived(niveauDuFut(r));
   const niveau = $derived(placeDuNiveau(atelier.niveaux.futs[tranche]?.[fut] ?? SILENCE));
 
+  /** L'APC, dans le kit, tient ce fader. */
+  const tenu = $derived(lieux.manettes.fadersDesFuts?.includes(fut) ?? false);
+
   let ondeLarge = $state(0);
 
   const molette = (cle: 'echo' | 'reverbe' | 'pano', titre: string) => {
@@ -78,16 +82,12 @@
 
 {#snippet onde(h: number)}
   <span class="onde" style:height="{h}px" bind:clientWidth={ondeLarge}>
-    <span>
-      <PetiteOnde
-        {fut}
-        reglages={r}
-        {tranche}
-        place="mixage {fut}"
-        largeur={Math.max(ondeLarge - 16, 8)}
-        eteinte={v.eteint}
-      />
-    </span>
+    <!-- Pas avant de connaître sa largeur : une onde demandée pour rien retarderait les autres. -->
+    {#if ondeLarge > 16}
+      <span>
+        <PetiteOnde {fut} reglages={r} {tranche} place="mixage {fut}" largeur={ondeLarge - 16} eteinte={v.eteint} />
+      </span>
+    {/if}
   </span>
 {/snippet}
 {#snippet envois()}
@@ -107,6 +107,7 @@
         hauteur={h}
         largeur={40}
         eteint={v.eteint}
+        {tenu}
         changer={(x, geste) => atelier.regler({ tranche, rang: fut, id }, x, geste)}
       />
     </span>

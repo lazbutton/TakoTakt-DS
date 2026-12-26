@@ -11,6 +11,7 @@
 #include <numbers>
 
 #include "batterie/batterie.h"
+#include "batterie/huit.h"
 #include "ds/console.h"
 
 namespace atelier::batterie {
@@ -129,7 +130,10 @@ SonSeul rendre_seul(int fut, const Valeurs& reglages, double secondes, double ve
         c.avancer(2 * SON_DS_MAX);
         ds->finir(c.longueur());
     }
-    coup->frapper({fut, velocite, ds.get(), static_cast<int>(v[K_fut_ds_volume][0]), graine_de(1, static_cast<std::uint64_t>(fut), 1)}, v);
+    // Les huit molettes du fût, comme dans le moteur : sur un son en couches seulement.
+    Huit huit;
+    const double* const* mene = ds != nullptr ? v : huit.mener(v, LOT_MAX);
+    coup->frapper({fut, velocite, ds.get(), static_cast<int>(v[K_fut_ds_volume][0]), graine_de(1, static_cast<std::uint64_t>(fut), 1)}, mene);
     // Le retard du calcul est ôté : le son commence à la première trame.
     const auto n = static_cast<std::size_t>(secondes * frequence), saute = static_cast<std::size_t>(coup->retard());
     SonSeul s{std::vector<double>(n + saute + LOT_MAX, 0.0), std::vector<double>(n + saute + LOT_MAX, 0.0)};
@@ -141,7 +145,7 @@ SonSeul rendre_seul(int fut, const Valeurs& reglages, double secondes, double ve
         lot.n = LOT_MAX;
         lot.nh = LOT_MAX * ctx.facteur;
         std::fill_n(seul, LOT_MAX, 0.0);
-        coup->rendre(lot, v, {&s.g[i], &s.d[i], {nullptr, nullptr}, {nullptr, nullptr}}, seul);
+        coup->rendre(lot, mene, {&s.g[i], &s.d[i], {nullptr, nullptr}, {nullptr, nullptr}}, seul);
     }
     for (std::vector<double>* c : {&s.g, &s.d}) {
         c->erase(c->begin(), c->begin() + static_cast<std::ptrdiff_t>(saute));

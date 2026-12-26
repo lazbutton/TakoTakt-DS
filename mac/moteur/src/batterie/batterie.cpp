@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "batterie/huit.h"
 #include "noyau/garde.h"
 #include "noyau/outils.h"
 #include "noyau/ports.h"
@@ -21,6 +22,8 @@ constexpr int MORCEAU = 2048;
 
 Batterie::Batterie() : p_futs_(ports::futs(0)), par_fut_(ports::nb_fut()), coups_(std::make_unique<Coup[]>(static_cast<std::size_t>(FUTS * COUPS))) {
     for (int k = 0; k < CLES; k++) port_[k] = ports::fut(CODES[k]);
+    int k = 0;
+    for (std::uint16_t code : {reg::id::grondement_quantite, reg::id::grondement_coupure, reg::id::grondement_duree, reg::id::grondement_creux}) p_grondement_[k++] = ports::piste(code);
     for (SonsDs& s : ds_) s.places = std::make_unique<TamponDs[]>(TAMPONS);
     sources_[reg::source::velocite] = derniere_[0];
     sources_[reg::source::note] = derniere_[1];
@@ -31,6 +34,7 @@ void Batterie::preparer(const Contexte& ctx) {
     const std::vector<DemiBande> cascade = concevoir_cascade(ctx.frequence, ctx.facteur);
     for (int c = 0; c < FUTS * COUPS; c++) coups_[static_cast<std::size_t>(c)].preparer(ctx, cascade);
     retard_ = coups_[0].retard();
+    grondement_.preparer(ctx);
     std::fill(std::begin(compte_), std::end(compte_), 0);
     nb_attentes_ = 0;
 }
@@ -126,8 +130,10 @@ void Batterie::frapper(const Lot& lot, const Attente& a) noexcept [[clang::nonbl
         x.eteindre(REPRISE_MS);
         if (place == nullptr || (place->sonne() && (!x.sonne() || x.fondu() < place->fondu()))) place = &x;
     }
+    if (f == 0) grondement_.frapper(retard_);
     const std::uint64_t graine = graine_de(lot.ctx->graine, static_cast<std::uint64_t>(f), ++compte_[f]);
-    place->frapper({f, a.velocite, ds, static_cast<int>(v[K_fut_ds_volume][0]), graine}, v);
+    Huit huit;
+    place->frapper({f, a.velocite, ds, static_cast<int>(v[K_fut_ds_volume][0]), graine}, ds != nullptr ? v : huit.mener(v, lot.n));
     Hasard h(graine);
     std::fill_n(derniere_[0], LOT_MAX, a.velocite);
     std::fill_n(derniere_[1], LOT_MAX, std::clamp((v[K_fut_note][0] - 60) / 60, -1.0, 1.0));
@@ -170,16 +176,24 @@ void Batterie::rendre(const Lot& lot, const SortieInstrument& sortie) noexcept [
 
     std::fill_n(sortie.gauche, lot.n, 0.0);
     std::fill_n(sortie.droite, lot.n, 0.0);
+    bool kick = false;
     for (int f = 0; f < FUTS; f++) {
         std::fill_n(seul_[f], lot.n, 0.0);
         Coup* miens = &coups_[static_cast<std::size_t>(f * COUPS)];
         bool sonne = false;
         for (int c = 0; c < COUPS; c++) sonne = sonne || miens[c].sonne();
         if (!sonne) continue;
+        kick = kick || f == 0;
         const double* v[CLES];
         vue_du_fut(lot, f, v);
-        for (int c = 0; c < COUPS; c++) miens[c].rendre(lot, v, sortie, seul_[f]);
+        Huit huit;
+        const double* const* mene = huit.mener(v, lot.n);
+        for (int c = 0; c < COUPS; c++) miens[c].rendre(lot, miens[c].tel_quel() ? v : mene, sortie, seul_[f]);
     }
+
+    // Rumble : à 0, et une fois sa queue finie, rien ne se calcule.
+    const Grondement::Reglages r = reglages_du_grondement(lot.r);
+    if (grondement_.sonne() || (kick && (r.quantite[0] > 0 || r.quantite[lot.n - 1] > 0))) grondement_.rendre(lot, r, seul_[0], sortie.gauche, sortie.droite);
 }
 
 // Un coup ne garde rien pour le suivant : le fût en panne perd les siens, les autres continuent.
@@ -189,6 +203,8 @@ void Batterie::repartir() noexcept [[clang::nonblocking]] {
         for (int c = 0; c < COUPS; c++) coups_[static_cast<std::size_t>(f * COUPS + c)].couper();
         std::fill_n(seul_[f], LOT_MAX, 0.0);
     }
+    // Rumble garde ce qu'il a reçu du Kick : il repart de rien.
+    grondement_.vider();
     // Ce que ses fils entendent de la dernière frappe, jusqu'à la suivante.
     for (auto& source : derniere_)
         if (!garde::est_du_son(source, LOT_MAX)) std::fill_n(source, LOT_MAX, 0.0);
@@ -205,7 +221,7 @@ int Batterie::voix() const noexcept [[clang::nonblocking]] {
 }
 
 bool Batterie::au_repos() const noexcept [[clang::nonblocking]] {
-    if (nb_attentes_ > 0 || voix() > 0) return false;
+    if (nb_attentes_ > 0 || voix() > 0 || grondement_.sonne()) return false;
     // Un son de la DS à calculer : pas encore au repos, il sera prêt à la première frappe.
     if (table_ != nullptr)
         for (int f = 0; f < FUTS; f++)

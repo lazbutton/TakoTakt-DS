@@ -19,7 +19,8 @@
 
 namespace atelier::batterie {
 
-// Les réglages d'un fût que lit un coup. L'ordre n'engage à rien : c'est celui d'une table en mémoire.
+// Les réglages d'un fût que lit un coup. L'ordre n'engage à rien : c'est celui d'une table en mémoire. Les huit derniers,
+// un coup ne les voit pas : ils changent les autres avant qu'il les lise (huit.h).
 #define ATELIER_REGLAGES_FUT(X)                                                                                              \
     X(fut_modele) X(fut_ds_accord) X(fut_ds_declin) X(fut_ds_timbre) X(fut_ds_volume) X(fut_groupe) X(fut_note) X(fut_couches) \
     X(fut_ds_couleur)                                                                                                        \
@@ -33,7 +34,9 @@ namespace atelier::batterie {
     X(fut_bruit_ecart) X(fut_bruit_traine) X(fut_bruit_hasard)                                                               \
     X(fut_couleur_actif) X(fut_couleur_genre) X(fut_couleur_saturation) X(fut_couleur_ecrase) X(fut_couleur_graves)          \
     X(fut_couleur_aigus) X(fut_couleur_volume) X(fut_couleur_pano) X(fut_couleur_echo) X(fut_couleur_reverbe)                \
-    X(fut_couleur_velocite)
+    X(fut_couleur_velocite)                                                                                                  \
+    X(fut_huit_accord) X(fut_huit_couleur) X(fut_huit_saturation) X(fut_huit_bruit) X(fut_huit_claque) X(fut_huit_declin)    \
+    X(fut_huit_largeur) X(fut_huit_espace)
 
 enum Cle : int {
 #define X(nom) K_##nom,
@@ -83,6 +86,8 @@ public:
     bool sonne() const noexcept [[clang::nonblocking]] { return sonne_; }
     bool s_eteint() const noexcept [[clang::nonblocking]] { return pas_fondu_ > 0; }
     double fondu() const noexcept [[clang::nonblocking]] { return fondu_; }
+    // Un son de la DS joué tel quel : les huit molettes ne sont pas pour lui.
+    bool tel_quel() const noexcept [[clang::nonblocking]] { return tel_quel_; }
     const TamponDs* tampon() const noexcept [[clang::nonblocking]] { return sonne_ && tel_quel_ ? lecture_.tampon() : nullptr; }
 
 private:

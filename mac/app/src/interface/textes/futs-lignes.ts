@@ -7,7 +7,7 @@ export const FUTS_LIGNES = {
   couper: (nom: string) => `Mute ${nom}`,
   seul: (nom: string) => `Solo ${nom}`,
   niveau: (nom: string) => `${nom} level`,
-  db: (db: number) => (Number.isFinite(db) ? `${db.toFixed(1)} dB` : 'off'),
+  db: (db: number) => (Number.isFinite(db) ? `${db.toFixed(1).replace('-', '\u2212')} dB` : 'off'),
   /** La poignée au bout de la boucle d'un fût. */
   boucle: (nom: string, pas: number) => `${nom} loops after ${pas} steps`,
   pas: (n: number) => `${n} steps`,
@@ -23,7 +23,7 @@ export const FUTS_LIGNES = {
 
 export const AIDE = {
   'futs-pad': 'Drum · click: hear it, louder near the top · hold while playing: roll, right for faster',
-  'futs-boucle': 'Loop length · drag: longer or shorter · ← →: one step',
+  'futs-lignes-boucle': 'Loop length · drag: longer or shorter · ← →: one step',
   'futs-niveau': 'Level · drag: set · double-click: type a value · ⌥ click: reset',
   'futs-nom-du-kit': 'Kit · click: browse the kits',
 } as const satisfies Record<string, string>;

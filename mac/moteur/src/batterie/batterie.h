@@ -1,11 +1,12 @@
 // TakoTakt Atelier : la batterie, l'instrument de la piste 4. Huit fûts, chacun un son de la DS rejoué tel
-// quel ou un son en couches (coup.h).
+// quel ou un son en couches (coup.h) ; ses huit molettes (huit.h) ; et Rumble, la queue du Kick (grondement.h).
 #pragma once
 
 #include <cstdint>
 #include <memory>
 
 #include "batterie/coup.h"
+#include "batterie/grondement.h"
 #include "noyau/modules.h"
 
 namespace atelier::batterie {
@@ -53,11 +54,17 @@ private:
     void frapper(const Lot& lot, const Attente& a) noexcept [[clang::nonblocking]];
     void vue_du_fut(const Lot& lot, int f, const double** v) const noexcept [[clang::nonblocking]];
 
+    Grondement::Reglages reglages_du_grondement(const double* const* r) const noexcept [[clang::nonblocking]] {
+        return {r[p_grondement_[0]], r[p_grondement_[1]], r[p_grondement_[2]], r[p_grondement_[3]]};
+    }
+
     int p_futs_, par_fut_, port_[CLES];
+    int p_grondement_[4];                       // quantite, coupure, duree, creux
     const double* const* table_ = nullptr;
     int retard_ = 0;
     std::unique_ptr<Coup[]> coups_;             // COUPS par fût
     SonsDs ds_[FUTS];
+    Grondement grondement_;
     std::uint64_t compte_[FUTS] = {};
     double seul_[FUTS][LOT_MAX] = {};
     Attente attentes_[FRAPPES_MAX];
