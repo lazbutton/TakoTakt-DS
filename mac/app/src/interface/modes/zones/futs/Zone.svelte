@@ -23,7 +23,7 @@
 
   // Les ondes des kits se préparent dès qu'un kit est là, au repos : les ouvrir n'attend pas. Seule la largeur d'une case, ou
   // un kit gardé de plus, les refait.
-  const largeurDUneOnde = $derived(Math.max(Math.round(placerLesKits(modes.taille.futs).onde[0]), 8));
+  const largeurDUneOnde = $derived(placerLesKits(modes.taille.futs).onde[0]);
   const kits = $derived(lignesDesKits(sonotheque.entrees, (id) => sonotheque.dejaLu(id)).map((l) => l.cases));
   $effect(() => preparerLesOndes(ondes, kits, largeurDUneOnde, () => atelier.magasin.pret));
 
