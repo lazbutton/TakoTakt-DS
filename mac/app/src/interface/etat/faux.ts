@@ -104,6 +104,9 @@ export class FauxPont implements Pont {
     choisirDossier: () => Promise.resolve(ANNULE),
     importer: () => Promise.resolve(ANNULE),
     apercu: () => Promise.resolve(ANNULE),
+    ecouterLeWifi: () => Promise.resolve({ ecoute: 'non', adresses: [], arrive: null, fini: null }),
+    suivreLeWifi: () => () => undefined,
+    recus: () => Promise.resolve({ nom: '', chemin: '', fichiers: [] }),
   };
   /** Ce que l'interface a dit du projet ouvert, et ce que répondra l'utilisateur. */
   readonly documents: EtatDocument[] = [];

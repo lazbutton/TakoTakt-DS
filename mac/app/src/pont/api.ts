@@ -149,6 +149,25 @@ export interface ApercuDs {
   image: string;
 }
 
+/** Le Wi-Fi : l'app écoute-t-elle les DS du réseau, et ce qu'elles envoient. */
+export interface EtatWifi {
+  /** « pris » : une autre app tient déjà le port ; « refuse » : macOS ne laisse pas l'app toucher au réseau local. */
+  readonly ecoute: 'non' | 'oui' | 'pris' | 'refuse';
+  /** Les adresses de ce Mac, pour une DS qui ne le trouverait pas seule. */
+  readonly adresses: readonly string[];
+  /** Le morceau qui arrive ; « part » : de 0 à 1. */
+  readonly arrive: { readonly morceau: string; readonly console: string; readonly part: number } | null;
+  /** Comment a fini le dernier ; « n » change à chaque fois. « illisible » : il vient d'une DS plus récente que l'app. */
+  readonly fini: {
+    readonly n: number;
+    readonly morceau: string;
+    readonly console: string;
+    readonly comment: 'recu' | 'illisible' | 'coupe';
+    /** Son fichier, dans la liste que rend recus(). */
+    readonly chemin: string;
+  } | null;
+}
+
 /** Ce que l'extension d'un fichier donné par macOS dit de lui. */
 export type SorteRecue = 'atelier' | 'sds' | 'autre';
 /** Un fichier donné par macOS : un projet, lu ; un `.sds`, seul dans sa liste, que importer() sait lire. */
@@ -258,6 +277,12 @@ export interface Pont {
     importer(chemin: string): Promise<Resultat<ImportSds>>;
     /** Les écrans de la DS pour le fichier qu'a rendu importer(), sans rien changer au moteur qui joue. */
     apercu(sds: Uint8Array): Promise<Resultat<ApercuDs>>;
+    /** Écoute ce que les DS du réseau envoient, ou cesse. La première fois, macOS demande l'accès au réseau local. */
+    ecouterLeWifi(oui: boolean): Promise<EtatWifi>;
+    /** Appelle « suite » à chaque changement : l'écoute, ce qui arrive, ce qui est arrivé. */
+    suivreLeWifi(suite: (etat: EtatWifi) => void): () => void;
+    /** Les morceaux arrivés par le Wi-Fi, comme ceux d'une carte. */
+    recus(): Promise<DossierSds>;
   };
   /** Le projet ouvert, pour ce que macOS en montre et pour ne pas le perdre en fermant. */
   document: {
@@ -305,6 +330,9 @@ export const CANAUX = {
   dsChoisirDossier: 'ds:choisir-dossier',
   dsImporter: 'ds:importer',
   dsApercu: 'ds:apercu',
+  dsEcouterLeWifi: 'ds:ecouter-le-wifi',
+  dsWifiChange: 'ds:wifi-change',
+  dsRecus: 'ds:recus',
   documentDire: 'document:dire',
   documentQuoiFaire: 'document:quoi-faire',
   documentEnregistrer: 'document:enregistrer',

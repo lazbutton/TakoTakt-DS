@@ -6,6 +6,7 @@
 //   ATELIER_CAPTURE=x.png    la fenêtre photographiée par capturePage, une fois dessinée
 //   ATELIER_RESULTAT=x.json  ce que l'essai a vu : l'état du moteur, son processus, le texte affiché
 //   ATELIER_FICHIER=x        macOS donne ce fichier à l'app avant qu'elle ne soit prête (un double-clic qui la lance)
+//   ATELIER_WIFI=5009        le port où l'app écoute les DS, à la boucle locale seulement (sans lui : un port libre)
 //   ATELIER_ECRANS=[[x,y,l,h]]  les écrans de l'essai : la fenêtre s'y retrouve comme au dernier lancement (sans lui :
 //                            toujours 1440 × 900, à la taille d'origine)
 //   ATELIER_RESTE=1          l'app reste ouverte après, et obéit à l'essai (voir Ordre)

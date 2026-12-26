@@ -2,6 +2,10 @@
 
 La planche `grille/Importer`. S'ouvre depuis le départ, ou par le menu « Importer de la DS… » (`modes/actions.ts`). Un `.sds` double-cliqué dans le Finder y mène aussi, seul dans sa liste, côté « Un dossier » (`etat/recus.ts`). Ouverte depuis le départ, Échap et « Fermer » y reviennent.
 
+## Par le Wi-Fi (26 décembre 2026)
+
+Un troisième choix, à côté de la carte et du dossier : ce que la DS envoie (Réglages › Projet › Mac, sur elle). Y venir allume l'écoute ; l'en-tête de la liste dit où elle en est et l'adresse du Mac, « Turn off » l'éteint. Pendant qu'un morceau arrive, une barre au-dessus de la liste ; arrivé, il y est, choisi. Sous la liste, toujours, où toucher sur la DS, et ce que macOS doit permettre s'il refuse. Textes : `textes/wifi.ts` ; le chemin du bouton y est écrit comme la DS l'écrit, en français. L'état : `etat/LISEZMOI.md`, « Un morceau envoyé par la DS » ; la réception : `principal/LISEZMOI.md`.
+
 ## Ce qui sert de l'ancien écran
 
 `etat/import.svelte.ts` (la carte, les lectures, l'écoute), `sons.svelte.ts` (tels quels ou poussés) et `pousses.ts`, dans ce dossier. Recopié de `sons.svelte.ts` : reprendre un projet (les sons poussés, puis l'ouverture), parce que le morceau entier se fait entre les deux. Laissés de côté : les coches et « tout choisir » (on reprend celui qu'on regarde) : la planche ne les montre pas. Les écrans de la DS sont revenus, refondus (plus bas).
@@ -54,7 +58,7 @@ Ajoutés après la planche, à la demande de l'utilisateur (le 23 décembre 2026
 
 ## Les fichiers
 
-`Feuille.svelte`, `Projets.svelte` (la liste), `Arrivees.svelte` (le projet regardé), `Apercu.svelte` (ses écrans sur la DS), `arrivees.ts` (sans écran), `sons.svelte.ts`, `pousses.ts`, `vue.ts`. Textes : `textes/depart.ts`, `textes/importer-apercu.ts`, `textes/simple-reprise.ts`. Essais : `essais/app/grille-depart.test.ts`, `essais/app/grille-apercu.test.ts`, `essais/app/simple-reprise.test.ts`.
+`Feuille.svelte`, `Projets.svelte` (la liste, l'écoute du Wi-Fi), `Arrivees.svelte` (le projet regardé), `Apercu.svelte` (ses écrans sur la DS), `arrivees.ts` (sans écran), `sons.svelte.ts`, `pousses.ts`, `vue.ts`. Textes : `textes/depart.ts`, `textes/importer-apercu.ts`, `textes/simple-reprise.ts`. Essais : `essais/app/grille-depart.test.ts`, `essais/app/grille-apercu.test.ts`, `essais/app/simple-reprise.test.ts`.
 
 Clavier : ↑ ↓ choisissent, Entrée reprend, Espace écoute, Échap ferme.
 

@@ -47,6 +47,9 @@ const pont: Pont = {
     choisirDossier: () => demander(CANAUX.dsChoisirDossier),
     importer: (chemin) => demander(CANAUX.dsImporter, chemin),
     apercu: (sds) => demander(CANAUX.dsApercu, sds),
+    ecouterLeWifi: (oui) => demander(CANAUX.dsEcouterLeWifi, oui),
+    suivreLeWifi: (suite) => suivre(CANAUX.dsWifiChange, suite),
+    recus: () => demander(CANAUX.dsRecus),
   },
   document: {
     dire: (etat) => ipcRenderer.send(CANAUX.documentDire, etat),

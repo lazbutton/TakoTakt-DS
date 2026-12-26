@@ -50,6 +50,7 @@ import { enEssai } from './mode';
 import type { Moteur } from './moteur';
 import type { Recus } from './recus';
 import { vientDeLaPage } from './securite';
+import type { Wifi } from './wifi';
 
 /** Un lot de l'interface part soixante fois par seconde ; un projet entier tient largement dedans. */
 const LOT_MAX = 200_000;
@@ -67,6 +68,8 @@ export interface OptionsCanaux {
   document: DocumentOuvert;
   /** Le fichier que macOS a donné. */
   recus: Recus;
+  /** Les morceaux qu'une DS envoie. */
+  wifi: Wifi;
   /** Le dossier des volumes de macOS (dans les essais, un faux). */
   volumes: string;
   /** Un dossier pour les copies que le moteur relit. */
@@ -395,6 +398,8 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     return dossier;
   };
   repondre(CANAUX.dsCartes, async () => (await listerCartes(o.volumes)).map(donner));
+  repondre(CANAUX.dsEcouterLeWifi, (oui) => o.wifi.ecouter(oui === true));
+  repondre(CANAUX.dsRecus, async () => donner(await o.wifi.lister()));
   repondre(CANAUX.dsChoisirDossier, () =>
     parBoite(async (f): Promise<Resultat<{ dossier: DossierSds }>> => {
       const chemin = await demanderDossierSds(f);

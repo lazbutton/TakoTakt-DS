@@ -1,19 +1,29 @@
 <script lang="ts">
-  // La carte, ou le dossier, et ses projets (table_projets() des maquettes). On regarde une ligne ; un double clic
-  // la reprend. Les flèches et Entrée sont à la feuille.
+  // La carte, le dossier ou ce qui est venu par le Wi-Fi, et ses projets (table_projets() des maquettes). On regarde une
+  // ligne ; un double clic la reprend. Les flèches et Entrée sont à la feuille.
   import { Bouton, Icone, Puce } from '../../composants/grille';
   import { cleDe, imports } from '../../etat/import.svelte';
   import { jour, tempo, tonalite } from '../../etat/vues';
   import { auMorceau, valeurDe } from '../../../modele';
   import type { FichierSds } from '../../../pont/api';
   import { REPRENDRE as T } from '../../textes/depart';
+  import { WIFI } from '../../textes/wifi';
 
   let { reprendre }: { reprendre: () => void } = $props();
 
   const carte = $derived(imports.source === 'carte');
+  const parWifi = $derived(imports.source === 'wifi');
   const vu = $derived(imports.vu);
   const n = $derived(imports.fichiers.length);
-  const titre = $derived(carte ? (vu === null ? T.pasDeCarte : T.carteDe) : (vu?.nom ?? T.dossier));
+  const titre = $derived(
+    parWifi ? WIFI.titre : carte ? (vu === null ? T.pasDeCarte : T.carteDe) : (vu?.nom ?? T.dossier),
+  );
+  const { ecoute, adresses, arrive } = $derived(imports.wifi);
+  const allume = $derived(ecoute === 'oui' || ecoute === 'refuse');
+  const etat = $derived.by(() => {
+    if (ecoute === 'oui') return adresses.length === 0 ? WIFI.etat.sansReseau : WIFI.etat.oui(adresses);
+    return WIFI.etat[ecoute];
+  });
 
   /** Ce que montre une ligne : le nom du projet vient du projet, celui du fichier en attendant. */
   function ligne(f: FichierSds): { nom: string; tempo: string; ton: string; scenes: string; echec: boolean } {
@@ -36,18 +46,32 @@
 
 <section aria-label={titre}>
   <header>
-    <span class="case"><Icone nom="carte" taille={20} epaisseur={1.7} /></span>
+    <span class="case"><Icone nom={parWifi ? 'wifi' : 'carte'} taille={20} epaisseur={1.7} /></span>
     <span class="textes">
       <span class="titre">{titre}</span>
-      {#if carte && vu !== null}<span class="chemin">{T.chemin}</span>{/if}
+      {#if parWifi}<span class="chemin" title={etat}>{etat}</span>
+      {:else if carte && vu !== null}<span class="chemin">{T.chemin}</span>{/if}
     </span>
-    {#if !carte}
+    {#if parWifi}
+      <Bouton hauteur={30} corps={12} onclick={() => void imports.ecouterLeWifi(!allume)}>
+        {allume ? WIFI.eteindre : WIFI.allumer}
+      </Bouton>
+    {:else if !carte}
       <Bouton icone="dossier" hauteur={30} corps={12} onclick={() => void imports.choisirDossier()}>
         {T.autreDossier}
       </Bouton>
     {/if}
-    {#if vu !== null}<Puce teinte="cyan" hauteur={24} corps={12}>{T.projets(n)}</Puce>{/if}
+    {#if vu !== null && !(parWifi && n === 0)}<Puce teinte="cyan" hauteur={24} corps={12}>{T.projets(n)}</Puce>{/if}
   </header>
+
+  {#if parWifi && arrive !== null}
+    {const pourCent = $derived(Math.round(arrive.part * 100))}
+    {const quoi = $derived(WIFI.arrive(arrive.morceau, arrive.console))}
+    <div class="arrive" role="progressbar" aria-label={quoi} aria-valuenow={pourCent}>
+      <span class="nom">{quoi}</span><span class="chiffre">{pourCent} %</span>
+      <span class="barre"><span style:width="{pourCent}%"></span></span>
+    </div>
+  {/if}
 
   {#if n > 0}
     <div class="colonnes" aria-hidden="true">
@@ -81,7 +105,7 @@
         </button>
       {/each}
     </div>
-  {:else}
+  {:else if !parWifi}
     <p>
       {#if vu !== null}{T.aucun}{:else if carte}{imports.cartes === null
           ? T.enLecture
@@ -92,6 +116,13 @@
         <Bouton icone="dossier" onclick={() => void imports.choisirDossier()}>{T.autreDossier}</Bouton>
       </span>
     {/if}
+  {/if}
+  {#if parWifi}
+    <p class="guide">
+      <strong>{WIFI.commentFaire}</strong>
+      <span>{WIFI.memeReseau}</span>
+      {#if ecoute === 'refuse'}<span class="alerte">{WIFI.autoriser}</span>{/if}
+    </p>
   {/if}
 </section>
 
@@ -222,6 +253,48 @@
   .chercher {
     display: flex;
     padding: 0 8px;
+  }
+  .arrive {
+    flex: none;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px 12px;
+    margin-bottom: 14px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--panneau);
+  }
+  .arrive .nom {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .barre {
+    grid-column: 1 / -1;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--releve);
+  }
+  .barre span {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--rose);
+  }
+  .guide {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 12px;
+    line-height: 1.45;
+  }
+  .guide strong {
+    font-weight: 600;
+    color: var(--second);
+  }
+  .alerte {
+    color: var(--rose);
   }
   /* Une petite fenêtre : la liste cède de la place à ce qui arrive. */
   @media (max-width: 1300px) {

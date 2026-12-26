@@ -1,9 +1,10 @@
 // Un fichier donné par macOS : un double-clic dans le Finder, un fichier glissé sur l'icône. L'app le garde et prévient ;
 // d'ici, on le prend sans jamais dire lequel (principal/recus.ts). Un `.atelier` s'ouvre comme un récent, dans le lieu où
-// on l'a laissé ; un `.sds` mène à Importer, sur lui. Les deux interfaces obéissent.
-import type { Pont } from '../../pont/api';
+// on l'a laissé ; un `.sds` mène à Importer, sur lui. Un morceau que la DS envoie par le Wi-Fi y mène aussi.
+import type { EtatWifi, Pont } from '../../pont/api';
 import { COQUE } from '../textes/coque';
 import { RECUS } from '../textes/recus';
+import { WIFI } from '../textes/wifi';
 import type { Atelier } from './atelier.svelte';
 import type { Import } from './import.svelte';
 import type { Lieux } from './lieux.svelte';
@@ -24,8 +25,10 @@ export class Reception {
     this.pont = pont;
     const fin = pont.fichiers.suivreRecus(() => void this.recevoir());
     void this.recevoir();
+    this.imports.auWifi = (etat, avant) => void this.duWifi(etat, avant);
     return () => {
       fin();
+      this.imports.auWifi = () => undefined;
       this.pont = null;
     };
   }
@@ -65,6 +68,27 @@ export class Reception {
     } else if (this.atelier.ouvrirLe(recu)) {
       // Ce qui était posé par-dessus le projet d'avant cacherait celui-ci.
       while (this.lieux.feuille !== null) this.lieux.fermer();
+    }
+  }
+
+  /** Une DS envoie son morceau : on le dit, puis on le montre. Celui qui joue garde son écran : on lui dit où c'est. */
+  private async duWifi({ arrive, fini }: EtatWifi, avant: EtatWifi): Promise<void> {
+    const A = WIFI.annonces;
+    const { atelier, imports, lieux } = this;
+    const ouvert = lieux.feuille?.nom === 'importer';
+    if (arrive !== null && avant.arrive === null && !(ouvert && imports.source === 'wifi')) {
+      atelier.annoncer(A.arrive(arrive.morceau));
+    }
+    if (fini === null || fini.n === avant.fini?.n) return;
+    if (fini.comment !== 'recu') {
+      atelier.annoncer(A[fini.comment](fini.morceau), true);
+      return;
+    }
+    await imports.regarderLesRecus(fini.chemin);
+    if (atelier.joue && !ouvert) atelier.annoncer(A.recu(fini.morceau));
+    else {
+      atelier.annoncer('');
+      this.montrerImporter();
     }
   }
 

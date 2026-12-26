@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Reprendre un morceau de la DS (importer() de outils/maquettes_grille.py, grille/Importer) : la carte R4 ou un
-  // dossier à gauche, le projet regardé et ce qui en arrive à droite. Rien n'est écrit sur la carte.
+  // Reprendre un morceau de la DS (importer() de outils/maquettes_grille.py, grille/Importer) : la carte R4, un dossier
+  // ou ce que la DS a envoyé par le Wi-Fi à gauche, le projet regardé et ce qui en arrive à droite. Rien n'est écrit sur
+  // la carte.
   //
   // Ce qui lit et ce qui écoute est l'état de l'ancien écran Importer (etat/import.svelte.ts), ses sons poussés
   // aussi (sons.svelte.ts) ; ses coches ne servent pas ici : on reprend celui qu'on regarde. Les écrans de la DS
@@ -12,17 +13,26 @@
   import { pousser } from './pousses';
   import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
   import { atelier } from '../../etat/atelier.svelte';
-  import { imports } from '../../etat/import.svelte';
+  import { imports, type Source } from '../../etat/import.svelte';
   import { lieux } from '../../etat/lieux.svelte';
   import { REPRENDRE as T } from '../../textes/depart';
+  import { WIFI } from '../../textes/wifi';
   import Arrivees from './Arrivees.svelte';
   import { toutEntendre } from './arrivees';
   import Projets from './Projets.svelte';
 
   let racine: HTMLElement | undefined = $state();
 
+  const SOURCES: readonly { source: Source; nom: string; intact: string }[] = [
+    { source: 'carte', nom: T.carte, intact: T.intacte },
+    { source: 'dossier', nom: T.dossier, intact: T.dossierIntact },
+    { source: 'wifi', nom: WIFI.source, intact: WIFI.intact },
+  ];
+  const rang = $derived(SOURCES.findIndex((x) => x.source === imports.source));
+
   // La première fois, macOS peut demander l'accès au volume.
   $effect(() => void imports.regarderLesCartes());
+  $effect(() => void imports.regarderLeWifi());
   onDestroy(() => atelier.finirEcoute());
 
   /** Ouvert depuis le départ, on y revient. */
@@ -81,16 +91,16 @@
   <header>
     <h1>{T.titre}</h1>
     <Segments
-      noms={[T.carte, T.dossier]}
-      choisi={imports.source === 'carte' ? 0 : 1}
-      choisir={(i) => void imports.choisirSource(i === 0 ? 'carte' : 'dossier')}
+      noms={SOURCES.map((x) => x.nom)}
+      choisi={rang}
+      choisir={(i) => void imports.choisirSource(SOURCES[i]?.source ?? 'carte')}
       etiquette={T.source}
       hauteur={34}
       corps={13}
       neutre
     />
     <span class="intacte">
-      <Icone nom="cadenas" taille={13} />{imports.source === 'carte' ? T.intacte : T.dossierIntact}
+      <Icone nom="cadenas" taille={13} />{SOURCES[rang]?.intact}
     </span>
     <Bouton hauteur={34} onclick={fermer}>{T.fermer}</Bouton>
   </header>

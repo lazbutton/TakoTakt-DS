@@ -24,6 +24,10 @@
 
 `Reception` (`recus.ts`), que `entree.ts` branche une fois la fenêtre posée, le demande à l'app en arrivant puis chaque fois qu'elle prévient, un à la fois. Un `.atelier` : `atelier.peutPartir()`, la lecture, `atelier.ouvrirLe(lu)`, puis les feuilles se ferment, et l'on est au lieu gardé dans le projet. Un `.sds` : `imports.recevoir(dossier)`, seul dans sa liste à la place du dossier choisi, puis la feuille `importer` ; la question se pose à la reprise. L'ancienne interface passe par le même chemin (`atelier.aller('importer')`). Ce que l'app vérifie avant : `principal/LISEZMOI.md`.
 
+## Un morceau envoyé par la DS
+
+`imports.wifi` dit l'écoute, ce qui arrive et comment a fini le dernier envoi (`EtatWifi` de `pont/api.ts`) ; `imports.source` vaut alors `'wifi'`, et `imports.recus` est la liste de ce qui est venu, relue comme une carte. `imports.ecouterLeWifi(oui)` allume ou éteint, et s'en souvient (`localStorage`, clé `import.wifi`) : au lancement suivant l'app écoute déjà, et Importer s'ouvre sur cet onglet. `Reception` (`recus.ts`) décide de l'écran : un envoi s'annonce sous la barre, puis ouvre Importer sur lui ; pendant qu'un morceau joue, il s'annonce seulement. Avant : `principal/LISEZMOI.md`.
+
 ## Depuis un écran
 
 ```ts

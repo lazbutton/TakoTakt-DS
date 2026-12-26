@@ -1,14 +1,15 @@
-// L'import de la DS : les projets de la carte ou d'un dossier, relus un par un par le moteur (l'app en
-// fait la queue, quatre à la fois), celui qu'on regarde, ceux qu'on a cochés. Rien n'est lu avant que
-// l'écran ne s'ouvre : c'est là que macOS peut demander l'accès au volume.
+// L'import de la DS : les projets de la carte, d'un dossier, ou envoyés par le Wi-Fi, relus un par un par le moteur
+// (l'app en fait la queue, quatre à la fois), celui qu'on regarde, ceux qu'on a cochés. Rien n'est lu avant que
+// l'écran ne s'ouvre : c'est là que macOS peut demander l'accès au volume. De même, l'app n'écoute le réseau qu'une
+// fois ce choix fait à l'écran ; elle s'en souvient au lancement suivant.
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 
 import { ErreurProjet, importerProjet, lesPistes, samplesDeLaDs, type Projet } from '../../modele';
-import type { DossierSds, FichierSds, Pont } from '../../pont/api';
+import type { DossierSds, EtatWifi, FichierSds, Pont } from '../../pont/api';
 import { COQUE } from '../textes/coque';
 import { atelier, type Atelier } from './atelier.svelte';
 
-export type Source = 'carte' | 'dossier';
+export type Source = 'carte' | 'dossier' | 'wifi';
 
 /** Ce qu'on sait d'un fichier de la liste. */
 export type Lecture =
@@ -28,21 +29,33 @@ const EN_LECTURE: Lecture = { etat: 'lecture' };
 const incomplet = (p: Projet): boolean =>
   lesPistes(p).some(({ tranche }) => samplesDeLaDs(p, tranche).some((s) => s.sort === 'manque'));
 
+/** Où l'on se souvient que l'app écoute le Wi-Fi : « oui » ou « non », dans le localStorage de l'app. */
+export const CLE_WIFI = 'import.wifi';
+const choixDuWifi = (): string | null => (typeof localStorage === 'undefined' ? null : localStorage.getItem(CLE_WIFI));
+
 /** Un fichier changé est un autre fichier. */
 export const cleDe = (f: FichierSds): string => `${f.chemin} ${f.modifie} ${f.taille}`;
 
 export class Import {
-  source = $state<Source>('carte');
+  source = $state<Source>(choixDuWifi() === 'oui' ? 'wifi' : 'carte');
   /** Les cartes branchées ; null : pas encore regardé. */
   cartes = $state.raw<readonly DossierSds[] | null>(null);
   dossier = $state.raw<DossierSds | null>(null);
+  /** Ce que les DS ont envoyé par le Wi-Fi ; null : pas encore regardé. */
+  recus = $state.raw<DossierSds | null>(null);
+  /** L'écoute du Wi-Fi, et ce qui en arrive. */
+  wifi = $state.raw<EtatWifi>({ ecoute: 'non', adresses: [], arrive: null, fini: null });
+  /** Ce que fait la fenêtre quand il change (etat/recus.ts). */
+  auWifi: (etat: EtatWifi, avant: EtatWifi) => void = () => undefined;
   readonly coches = new SvelteSet<string>();
   private readonly lectures = new SvelteMap<string, Lecture>();
   private readonly apercus = new SvelteMap<string, Apercu>();
   private dessine = false;
   private regarde = $state<string | null>(null);
 
-  readonly vu = $derived(this.source === 'carte' ? (this.cartes?.[0] ?? null) : this.dossier);
+  readonly vu = $derived(
+    this.source === 'carte' ? (this.cartes?.[0] ?? null) : this.source === 'wifi' ? this.recus : this.dossier,
+  );
   /** Le plus récent d'abord. */
   readonly fichiers = $derived((this.vu?.fichiers ?? []).toSorted((a, b) => b.modifie - a.modifie));
   /** Le rang de celui qu'on regarde ; −1 : la liste est vide. */
@@ -81,8 +94,15 @@ export class Import {
     const fin = pont.ds.suivreCartes(() => {
       if (this.cartes !== null) void this.regarderLesCartes();
     });
+    const finWifi = pont.ds.suivreLeWifi((etat) => {
+      const avant = this.wifi;
+      this.wifi = etat;
+      this.auWifi(etat, avant);
+    });
+    if (choixDuWifi() === 'oui') void this.ecouterLeWifi(true);
     return () => {
       fin();
+      finWifi();
       this.pont = null;
     };
   }
@@ -98,6 +118,33 @@ export class Import {
     const cartes = await this.pont.ds.cartes();
     if (tour !== this.tour) return;
     this.cartes = cartes;
+    this.oublierLesAbsents();
+    void this.toutLire();
+  }
+
+  /** Écoute les DS du réseau, ou cesse ; l'app s'en souvient. */
+  async ecouterLeWifi(oui: boolean): Promise<void> {
+    if (this.pont === null) return;
+    if (typeof localStorage !== 'undefined') localStorage.setItem(CLE_WIFI, oui ? 'oui' : 'non');
+    this.wifi = await this.pont.ds.ecouterLeWifi(oui);
+  }
+
+  /** L'écran s'ouvre : ce qui est arrivé, et l'adresse du Mac, qui a pu changer de réseau depuis. */
+  async regarderLeWifi(): Promise<void> {
+    if (choixDuWifi() === 'oui') void this.ecouterLeWifi(true);
+    await this.regarderLesRecus();
+  }
+
+  /** Les morceaux arrivés par le Wi-Fi ; « chemin » : celui qu'on veut voir. */
+  async regarderLesRecus(chemin?: string): Promise<void> {
+    if (this.pont === null) return;
+    this.recus = await this.pont.ds.recus();
+    const f = this.recus.fichiers.find((x) => x.chemin === chemin);
+    if (f !== undefined) {
+      this.atelier.finirEcoute();
+      this.regarde = cleDe(f);
+      this.source = 'wifi';
+    }
     this.oublierLesAbsents();
     void this.toutLire();
   }
@@ -122,6 +169,10 @@ export class Import {
   async choisirSource(source: Source): Promise<void> {
     if (source === 'dossier' && this.dossier === null) return this.choisirDossier();
     this.prendre(source);
+    if (source !== 'wifi') return;
+    // Y venir, c'est vouloir recevoir ; sauf si on l'a éteint.
+    if (choixDuWifi() !== 'non') void this.ecouterLeWifi(true);
+    await this.regarderLesRecus();
   }
   private prendre(source: Source): void {
     if (source !== this.source) this.atelier.finirEcoute();

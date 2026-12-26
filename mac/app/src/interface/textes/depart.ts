@@ -10,9 +10,9 @@ export const DEPART = {
   reprendre: {
     titre: 'Import from the DS',
     /** On n'a pas encore regardé les volumes. */
-    attente: 'from the R4 card, or a folder',
+    attente: 'from the R4 card, a folder or Wi-Fi',
     carte: (n: number) => `R4 card plugged in: ${n} song${s(n)}`,
-    sansCarte: 'no card: a folder works too',
+    sansCarte: 'no card: a folder or Wi-Fi works too',
   },
   ouvrir: { titre: 'Open a file', quoi: 'an .atelier', touche: '⌘O' },
   morceaux: 'Your songs',
@@ -47,7 +47,7 @@ export const REPRENDRE = {
   carteDe: 'R4 card',
   chemin: 'takotakt / projets',
   pasDeCarte: 'No card',
-  branche: 'Plug in the R4 card, or choose a folder.',
+  branche: 'Plug in the R4 card, choose a folder, or send a song over Wi-Fi.',
   choisisUnDossier: 'Choose a folder of DS songs (.sds).',
   aucun: 'No DS songs here.',
   projets: (n: number) => `${n} song${s(n)}`,

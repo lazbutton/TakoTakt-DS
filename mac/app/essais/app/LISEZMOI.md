@@ -22,6 +22,8 @@ Un faux volume va dans `ATELIER_VOLUMES`, sous `mac/build/`. Le journal d'un ess
 
 - `securite.test.ts` : la coque tenue (S44). Tout ce que la page tente pour sortir, devant deux témoins qui écoutent sur la machine ; chaque canal demandé de travers ; des noms qui portent du HTML et des projets inventés, sur chaque écran ; le bac à sable des processus, demandé au noyau ; et une vraie copie empaquetée d'Electron, qui n'écoute ni variable ni option (`gardee.ts` : l'app y finit au moment de créer sa fenêtre, donc rien ne se montre même si l'essai échoue). Le même fichier passe sur le vrai paquet : `essais/paquet/coque.test.ts`.
 
+- `wifi.test.ts` : la DS envoie son morceau par le Wi-Fi (son propre code, `essais/unitaires/fausse-ds.ts`, en vrai UDP à la boucle locale) : l'onglet qui allume l'écoute, l'avancement, le morceau et son sample, la reprise, un second qui arrive pendant que ça joue, l'écoute éteinte ; et, à chaque étape, les prises que tient l'app.
+
 - `double-clic.test.ts` : un fichier du Finder (S48), avant que l'app ne soit prête (`ATELIER_FICHIER`) ou une fois ouverte, projet modifié ou non, sous une feuille, sous une boîte de dialogue, pendant que la page se recharge ; ce qui est refusé. Jamais `open -a`, qui ouvrirait une vraie fenêtre. Le même fichier passe sur le paquet d'essai : `essais/paquet/double-clic.test.ts`.
 
 ## L'app entière (S42)

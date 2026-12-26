@@ -17,9 +17,9 @@ const PROJETS_DE_LA_CARTE = ['takotakt', 'projets'];
 /** Le dossier des sons du Lab, à côté de celui des projets. */
 const SONS_DE_LA_CARTE = 'sons';
 /** Un son du Lab : deux mégaoctets au plus sur une DS, davantage d'un iPhone ; au-delà de ceci, aucun morceau ne le porterait. */
-const SON_MAX = 16 * 1024 * 1024;
+export const SON_MAX = 16 * 1024 * 1024;
 /** Un nom que la DS accepte (projet_fichier_valide, source/coeur/projet.c) : jamais un chemin. */
-const NOM_DE_SON = /^[^./\\:\p{Cc}][^/\\:\p{Cc}]{0,30}$/u;
+export const NOM_DE_SON = /^[^./\\:\p{Cc}][^/\\:\p{Cc}]{0,30}$/u;
 /** Le vidage d'un projet de la DS fait quelques centaines de Ko. */
 const JSON_MAX = 16 * 1024 * 1024;
 /** Relire un projet prend des millisecondes ; au-delà, le moteur est bloqué. */

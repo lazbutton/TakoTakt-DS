@@ -124,8 +124,9 @@ target_compile_options(coeur-temoin PRIVATE -O1 -Wall -Wextra -Wno-unused-parame
 # essais. L'app le lance à côté d'atelier-moteur.
 set(DS_RACINE ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 add_executable(atelier-apercu src/outils/apercu.c ${SOURCES_COEUR}
-    ${DS_COEUR}/rtpmidi.c ${DS_COEUR}/ensemble.c ${DS_COEUR}/envoi.c ${DS_COEUR}/wav.c
+    ${DS_COEUR}/rtpmidi.c ${DS_COEUR}/ensemble.c ${DS_COEUR}/envoi.c ${DS_COEUR}/colis.c ${DS_COEUR}/wav.c
     ${DS_RACINE}/source/ds/ui.c ${DS_RACINE}/source/ds/samples.c ${DS_RACINE}/source/ds/rendu_projet.c
+    ${DS_RACINE}/source/ds/vers_atelier.c
     ${DS_RACINE}/source/ds/dessin.c ${DS_RACINE}/source/ds/images.c
     ${DS_RACINE}/essais/faux_ds.c ${DS_RACINE}/essais/png.c)
 set_target_properties(atelier-apercu PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
@@ -139,6 +140,14 @@ target_link_options(atelier-apercu PRIVATE -Wl,-S)
 if(ATELIER_SANITAIRE STREQUAL "adresse")
     target_link_libraries(atelier-apercu PRIVATE atelier-sanitaire)
 endif()
+
+# La fausse DS qui envoie un morceau par le Wi-Fi (« colis ds », essais/colis.c) : pour les essais de l'app, jamais embarquée.
+add_executable(atelier-fausse-ds ${DS_RACINE}/essais/colis.c ${SOURCES_COEUR})
+target_sources(atelier-fausse-ds PRIVATE ${DS_COEUR}/colis.c)
+set_target_properties(atelier-fausse-ds PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+target_compile_definitions(atelier-fausse-ds PRIVATE ESSAI_HOTE SAMPLES)
+target_compile_options(atelier-fausse-ds PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
+target_link_options(atelier-fausse-ds PRIVATE -Wl,-S)
 
 # Le plugin d'essai (S203), seul plugin que chargent les essais : de vrais paquets .vst3, sous build/. Un même fichier, une
 # façon de se tenir par paquet. Sans les vérificateurs : le code d'un plugin n'est jamais le nôtre.

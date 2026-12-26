@@ -15,7 +15,7 @@ import { HORLOGE, Regroupeur } from '../pont/regroupeur';
 import { ouvrirCanaux } from './canaux';
 import { demanderQuoiFaire } from './dialogues';
 import { DocumentOuvert } from './document';
-import { suivreVolumes } from './ds';
+import { importerSds, suivreVolumes } from './ds';
 import { preparerEssai, suivreEssai, volumesDeLEssai } from './essai';
 import { FEUX, LaFenetre, mettreEnPleinEcran, retrouver } from './fenetre';
 import { Recents } from './fichiers';
@@ -27,6 +27,7 @@ import { toutRendre } from './rechargement';
 import { Recus } from './recus';
 import { couperLeReseau, fermerLaPage, fermerLaSession } from './securite';
 import { cleDeTelemetrie, presse } from './telemetrie';
+import { Wifi } from './wifi';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
 const INTERFACE = join(ICI, '..', 'interface');
@@ -160,7 +161,19 @@ app.on('web-contents-created', (_, contenu) => fermerLaPage(contenu));
 
 const arret = new AbortController();
 const volumes = enEssai() ? volumesDeLEssai() : '/Volumes';
+/** Où poser les copies que le moteur relit. */
+const travail = enEssai() ? app.getPath('userData') : app.getPath('temp');
 let nePlusSuivreLesVolumes: () => void = () => undefined;
+
+const wifi = new Wifi({
+  dossier: join(app.getPath('userData'), 'from-ds'),
+  juger: async (chemin) => {
+    const r = await importerSds(chemin, { programme: PROGRAMME, travail, arret: arret.signal });
+    return r.ok || r.raison !== 'illisible';
+  },
+  change: (etat) => dire(CANAUX.dsWifiChange, etat),
+  essai: enEssai() ? Number(env('ATELIER_WIFI') ?? 0) : undefined,
+});
 
 void app.whenReady().then(() => {
   fermerLaSession(session.defaultSession, INTERFACE);
@@ -177,8 +190,9 @@ void app.whenReady().then(() => {
     recents: new Recents(join(app.getPath('userData'), 'recents.json')),
     document: documentOuvert,
     recus,
+    wifi,
     volumes,
-    travail: enEssai() ? app.getPath('userData') : app.getPath('temp'),
+    travail,
     arret: arret.signal,
   });
   fenetre = ouvrirFenetre();
@@ -203,6 +217,7 @@ app.on('before-quit', (e) => {
   void documentOuvert.demanderAFermer().then((oui) => {
     if (!oui) return;
     nePlusSuivreLesVolumes();
+    wifi.fermer();
     arret.abort();
     return moteur.arreter().finally(() => {
       arrete = true;

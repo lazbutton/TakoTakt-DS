@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { MANETTES_PAGES } from '../../src/interface/textes/manettes-pages';
 import { REGLAGES } from '../../src/interface/textes/reglages';
+import { SUR_LA_DS, WIFI } from '../../src/interface/textes/wifi';
 import { ecrireProjet, projetNeuf } from '../../src/modele';
 import { ouvrirCompo, partoutEnCompo, tiroirDuKit, type Compo } from './compo';
 import { auMorceauDe, BASSE, BATTERIE, projetFait, s, toutFermer } from './parcours';
@@ -80,8 +81,8 @@ describe('tout se lit en anglais', () => {
     const relever = async (ou: string): Promise<void> => {
       for (const texte of await c.app.page<string[]>(LU)) {
         if (DE_LA_CARTE.includes(texte)) continue;
-        // Les chemins du dossier de l'essai sont ceux de la machine.
-        let sans = texte.split(c.dossier).join('');
+        // Les chemins du dossier de l'essai sont ceux de la machine ; un bouton de la DS se nomme comme elle l'écrit.
+        let sans = texte.split(c.dossier).join('').split(SUR_LA_DS).join('');
         for (const nom of SONS) sans = sans.split(nom).join('');
         if (!ACCENT.test(sans) && !MOT.test(sans)) continue;
         const ici = restes.get(texte) ?? new Set<string>();
@@ -119,6 +120,8 @@ describe('tout se lit en anglais', () => {
     await fermer();
     await feuille('importer', 'importer');
     await relever('importer');
+    await c.toucher(WIFI.source);
+    await relever('importer, Wi-Fi');
     await fermer();
     await feuille('reglages', 'reglages');
     for (const onglet of REGLAGES.onglets) {

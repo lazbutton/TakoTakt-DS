@@ -16,7 +16,7 @@ export const MOTEUR = process.env['ATELIER_AUTRE_MOTEUR'] ?? join(BUILD, 'moteur
 /** Un moteur d'essai qui parle le protocole et rejoue une télémétrie écrite d'avance (ATELIER_MOTEUR). */
 export const FAUX_MOTEUR = join(import.meta.dirname, 'faux-moteur.ts');
 
-export { attendreLaFin, vivant } from './processus';
+export { attendreLaFin, vivant } from './processus.ts';
 
 export interface Lancee {
   processus: ChildProcess;
