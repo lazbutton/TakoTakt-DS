@@ -16,6 +16,27 @@ interface Regle {
 /** Ce que porte la fiche qui a des gestes à elle. */
 export const AIDE = '[data-aide]';
 
+/** Ces blocs-là parlent pour ce qu'ils contiennent : leur curseur, leurs boutons ont des gestes à eux, que la ligne de leur
+ * sorte ne dirait pas. Ce qui y porte son propre data-aide garde la sienne. */
+const ENTIERS = [
+  'futs-energie',
+  'futs-tous-les',
+  'futs-molette',
+  'futs-molette-frappe',
+  'futs-voisin',
+  'futs-grondement',
+  'futs-pousse',
+  'futs-etouffe',
+  'futs-boucle',
+  'futs-colle',
+  'futs-mixage-colle',
+  'futs-live-lequel',
+  'futs-live-case',
+  'futs-live-scene',
+]
+  .map((cle) => `[data-aide="${cle}"]`)
+  .join(', ');
+
 /** Un pas : selon ce qu'écrit la piste, les mêmes gestes ne font pas la même chose. */
 const lePas = (): Sorte => {
   const { genre, chante } = ecriture.grille;
@@ -105,7 +126,9 @@ export interface Cible {
  * de data-aide que connaissent les fiches ; une clé sans ligne ne cache pas l'élément, il se dit par sa sorte.
  */
 export function reconnaitre(e: EventTarget | null, lignes: Readonly<Record<string, string>>): Cible | null {
-  for (let ici = e instanceof Element ? e.closest(TOUT) : null; ici !== null; ici = plusHaut(ici)) {
+  const bloc = e instanceof Element ? e.closest(AIDE) : null;
+  const depart = bloc?.matches(ENTIERS) === true ? bloc : e;
+  for (let ici = depart instanceof Element ? depart.closest(TOUT) : null; ici !== null; ici = plusHaut(ici)) {
     const cle = ici.getAttribute('data-aide');
     if (cle !== null && Object.hasOwn(lignes, cle)) return { element: ici, sorte: { cle } };
     for (const r of REGLES) {
