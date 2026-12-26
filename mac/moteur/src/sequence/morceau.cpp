@@ -110,6 +110,12 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         case id::accord_octave: accords[rang].octave = static_cast<std::int8_t>(v); return true;
         case id::accord_duree: accords[rang].duree = octet(v); return true;
         case id::scene_cycle: scenes[rang].cycle = octet(v); return true;
+        case id::scene_energie: scenes[rang].energie = v; return true;
+        case id::fut_jeu_longueur: boucles[tranche][rang] = octet(v); return true;
+        case id::fut_huit_accord:
+            // À la batterie, qui en fait le son : ici, on ne fait que le savoir.
+            accords_des_futs[tranche][rang] = v;
+            return false;
         case id::fut_jeu_muet:
         case id::fut_jeu_solo:
             if (tranche == BATTERIE) {
@@ -144,6 +150,8 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
             case id::motif_transposition: m.transposition = static_cast<std::int8_t>(v); return true;
             case id::motif_egrenage: m.egrenage = v; return true;
             case id::motif_octave: m.octave = static_cast<std::int8_t>(v); return true;
+            case id::motif_energie: m.energie = v; return true;
+            case id::motif_relance: m.relance = octet(v); return true;
             default: return false;
         }
     }

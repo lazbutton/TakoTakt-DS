@@ -14,6 +14,8 @@ afterEach(toutFermer);
 const ZONE = 'section[data-zone="fut"]';
 const q = (selecteur: string): string => `document.querySelector(${s(`${ZONE} ${selecteur}`)})`;
 const huit = (rang: number): string => `[data-huit="${rang}"] [role=slider]`;
+/** La grille des pas, celle des huit lignes ou celle d'avant. */
+const SURFACE = 'section[data-zone=futs] .surface, section[data-zone=grille] .surface';
 const [TOM, KICK] = [5, 0];
 
 /** Ce qui défile, ce qui sort du panneau, un mot coupé dans un choix. */
@@ -66,10 +68,16 @@ it('le panneau d’un kit, devant le vrai moteur', async () => {
   await f.touche('ArrowRight', {}, `${ZONE} ${huit(5)}`);
   expect((await tout(f)).pistes[BATTERIE]?.futs[KICK]?.reglages['fut_huit.declin']).toBeGreaterThan(1);
   await f.annuler();
-  await page(`document.querySelector('[data-tranche="${BATTERIE}"] .choisir').focus()`);
-  await f.app.page(`window.futsEssai?.()`).catch(() => undefined);
-  const pas = depart.pistes[BATTERIE]?.futs[KICK]?.frappes.findIndex((x) => x.reglages['frappe.actif'] === 1) ?? -1;
-  expect(pas).toBe(0);
+  await f.touche('ArrowRight', {}, SURFACE);
+  await f.attendre('une frappe tenue', `${q(`[data-rangee=${s(T.coups)}]`)} !== null`);
+  await f.touche('ArrowRight', {}, `${ZONE} ${huit(0)}`);
+  const verrous = async (): Promise<unknown> => (await tout(f)).pistes[BATTERIE]?.futs[KICK]?.frappes[0]?.verrous;
+  expect(await verrous()).toEqual({ 'fut_huit.accord': expect.any(Number) as number });
+  await f.photo('panneau-frappe-1440');
+  expect(await page(COUPES)).toEqual([]);
+  await page(`${q(huit(0))}.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))`);
+  expect(await verrous()).toEqual({});
+  await f.toucher(T.fini);
   await f.photo('panneau-1440');
 
   // La basse baisse sous le kick, d'un vrai effet.

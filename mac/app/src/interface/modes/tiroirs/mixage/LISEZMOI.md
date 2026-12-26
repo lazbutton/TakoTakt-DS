@@ -2,21 +2,22 @@
 
 S107 de `mac/PLAN-COMPO.md`, et S117 pour les volets des retours et du général. Les mêmes tranches à deux endroits : le tiroir qui recouvre la bande en places (`Tiroir.svelte`, `modes.deplierLeMixage()`), et la bande elle-même quand `modes.taille.bande` vaut `'tranches'`, où le tiroir ne s'ouvre pas (`zones/pistes/Zone.svelte`). D'après `tiroir_mixage`, `tranche2`, `tranche_etroite2`, `bande_tranches` et `tranche_large` d'`outils/maquettes_compo.py` ; ses planches : `compo/CompoMixage`, `CompoMoyen`, `CompoGrand`, `CompoGrandMelodie`.
 
-| Fichier                 | Quoi                                                                                             |
-| ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `Tiroir.svelte`         | la tête de la bande, une tranche par piste, les places libres, les retours et le général         |
-| `Piste.svelte`          | la tranche d'une piste, en une colonne (le tiroir) ou en deux (la bande d'une grande fenêtre)    |
-| `Bus.svelte`            | un retour, ou le général : M et S, sa chaîne, son long fader et ses niveaux                      |
-| `Sorties.svelte`        | le filet, les deux retours, le général ; lequel a son volet ouvert, et Échap                     |
-| `Volet.svelte`          | le cadre d'un volet : son titre, sa croix, à gauche de sa tranche                                |
-| `VoletDuRetour.svelte`  | l'écho : calé ou libre, temps, retour ; la réverbe : lieu, durée ; pano et largeur               |
-| `VoletDuGeneral.svelte` | ce qui sort, puis le plafond, la largeur, le limiteur, le continu                                |
-| `CeQuiSort.svelte`      | l'intensité et sa courbe, la crête, ce que retient le limiteur, la largeur mesurée               |
-| `recente.svelte.ts`     | l'intensité de la dernière minute, le temps où le volet est ouvert                               |
-| `PanoEtLargeur.svelte`  | le pano et la largeur d'une piste au même endroit                                                |
-| `Effets.svelte`         | la chaîne d'une tranche : poser, couper, déplacer, retirer ; « +2 » quand elle ne tient pas      |
-| `mesures.ts`            | ce que mesurent les tranches, sans écran : la course des faders, les lignes, la place du spectre |
-| `vue.ts`                | sa vue (`Mixage`) ; celles de la bande en tranches sont dans `zones/pistes/vue.ts`               |
+| Fichier                 | Quoi                                                                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `Tiroir.svelte`         | la tête de la bande, une tranche par piste, les places libres, les retours et le général                                             |
+| `Piste.svelte`          | la tranche d'une piste, en une colonne (le tiroir) ou en deux (la bande d'une grande fenêtre)                                        |
+| `Bus.svelte`            | un retour, ou le général : M et S, sa chaîne, son long fader et ses niveaux                                                          |
+| `Sorties.svelte`        | le filet, les deux retours, le général ; lequel a son volet ouvert, et Échap                                                         |
+| `Volet.svelte`          | le cadre d'un volet : son titre, sa croix, à gauche de sa tranche                                                                    |
+| `VoletDuRetour.svelte`  | l'écho : calé ou libre, temps, retour ; la réverbe : lieu, durée ; pano et largeur                                                   |
+| `VoletDuGeneral.svelte` | ce qui sort, puis le plafond, la largeur, le limiteur, le continu                                                                    |
+| `CeQuiSort.svelte`      | l'intensité et sa courbe, la crête, ce que retient le limiteur, la largeur mesurée                                                   |
+| `recente.svelte.ts`     | l'intensité de la dernière minute, le temps où le volet est ouvert                                                                   |
+| `PanoEtLargeur.svelte`  | le pano et la largeur d'une piste au même endroit                                                                                    |
+| `Effets.svelte`         | la chaîne d'une tranche : poser, couper, déplacer, retirer ; « +2 » quand elle ne tient pas                                          |
+| `futs/`                 | le mixage d'un kit (S324) : `LesFuts` (la rangée), `Fut`, `Kit` ; « Tracks \| Drums » de la tête, `futs.mixage`, `modes.mixeLesFuts` |
+| `mesures.ts`            | ce que mesurent les tranches, sans écran : la course des faders, les lignes, la place du spectre                                     |
+| `vue.ts`                | sa vue (`Mixage`) ; celles de la bande en tranches sont dans `zones/pistes/vue.ts`                                                   |
 
 Ses textes : `textes/simple-bande.ts` (S214), `textes/compo-mixage.ts`, `textes/compo-sorties.ts` pour les volets, et ceux de la chaîne et des molettes, qui sont à `textes/mixer.ts`. Ses essais : `essais/app/simple-bande.test.ts` (hors Expert), `compo-mixage.test.ts` et `compo-sorties.test.ts` (Expert allumé) ; `minute.test.ts`.
 

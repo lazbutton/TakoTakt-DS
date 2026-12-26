@@ -29,6 +29,7 @@
    "attendu": {
     "fut_corps.accord": 20,
     "fut_claque.hauteur": 725,
+    "fut_couleur.volume": 83.12039460926542,
     "fut_bruit.accord": -24
    }
   },
@@ -60,6 +61,7 @@
    "attendu": {
     "fut_corps.accord": 220,
     "fut_claque.hauteur": 2900,
+    "fut_couleur.volume": 64.9456059464071,
     "fut_bruit.accord": 24
    }
   },
@@ -91,6 +93,7 @@
    "attendu": {
     "fut_claque.hauteur": 631.14915838969,
     "fut_couleur.graves": 7,
+    "fut_couleur.volume": 58.664048154418225,
     "fut_bruit.coupure": 1174.6803390455586,
     "fut_couleur.aigus": -12
    }
@@ -123,6 +126,7 @@
    "attendu": {
     "fut_claque.hauteur": 3331.225229491401,
     "fut_couleur.graves": -1,
+    "fut_couleur.volume": 76.44121717131273,
     "fut_bruit.coupure": 8180.949046791944,
     "fut_couleur.aigus": 12
    }
@@ -153,7 +157,8 @@
     "fut_huit.saturation": -100
    },
    "attendu": {
-    "fut_couleur.saturation": 0
+    "fut_couleur.saturation": 0,
+    "fut_couleur.volume": 83.12039460926542
    }
   },
   {
@@ -182,7 +187,8 @@
     "fut_huit.saturation": 100
    },
    "attendu": {
-    "fut_couleur.saturation": 100
+    "fut_couleur.saturation": 100,
+    "fut_couleur.volume": 64.53964096006553
    }
   },
   {
@@ -238,6 +244,7 @@
     "fut_huit.bruit": 100
    },
    "attendu": {
+    "fut_couleur.volume": 58.14879027408852,
     "fut_bruit.niveau": 100
    }
   },
@@ -267,7 +274,8 @@
     "fut_huit.claque": -100
    },
    "attendu": {
-    "fut_claque.niveau": 0
+    "fut_claque.niveau": 0,
+    "fut_couleur.volume": 69.42640917552252
    }
   },
   {
@@ -296,7 +304,8 @@
     "fut_huit.claque": 100
    },
    "attendu": {
-    "fut_claque.niveau": 100
+    "fut_claque.niveau": 100,
+    "fut_couleur.volume": 73.56487134206378
    }
   },
   {
@@ -489,6 +498,7 @@
    },
    "attendu": {
     "fut_bruit.coupure": 3395.147196854884,
+    "fut_couleur.volume": 83.12039460926542,
     "fut_corps.accord": 20,
     "fut_bruit.accord": -24,
     "fut_claque.hauteur": 1200
@@ -510,6 +520,7 @@
    },
    "attendu": {
     "fut_bruit.coupure": 17919.694337953744,
+    "fut_couleur.volume": 69.54836879125749,
     "fut_corps.accord": 208,
     "fut_bruit.accord": 24,
     "fut_claque.hauteur": 4800
@@ -531,6 +542,7 @@
    },
    "attendu": {
     "fut_bruit.coupure": 2955.6473046952765,
+    "fut_couleur.volume": 83.12039460926542,
     "fut_claque.hauteur": 1044.660675955349,
     "fut_couleur.aigus": -12,
     "fut_couleur.graves": 4
@@ -552,6 +564,7 @@
    },
    "attendu": {
     "fut_bruit.coupure": 20000,
+    "fut_couleur.volume": 39.389815181260325,
     "fut_claque.hauteur": 5513.7521039857675,
     "fut_couleur.aigus": 12,
     "fut_couleur.graves": -4
@@ -588,6 +601,7 @@
     "fut_huit.saturation": 100
    },
    "attendu": {
+    "fut_couleur.volume": 45.75618801897348,
     "fut_couleur.saturation": 100
    }
   },
@@ -606,7 +620,8 @@
     "fut_huit.bruit": -100
    },
    "attendu": {
-    "fut_bruit.niveau": 0
+    "fut_bruit.niveau": 0,
+    "fut_couleur.volume": 83.12039460926542
    }
   },
   {
@@ -624,7 +639,8 @@
     "fut_huit.bruit": 100
    },
    "attendu": {
-    "fut_bruit.niveau": 100
+    "fut_bruit.niveau": 100,
+    "fut_couleur.volume": 31.053907938431305
    }
   },
   {
@@ -658,6 +674,7 @@
     "fut_huit.claque": 100
    },
    "attendu": {
+    "fut_couleur.volume": 69.60921582892743,
     "fut_claque.niveau": 100
    }
   },
@@ -789,6 +806,7 @@
    },
    "attendu": {
     "fut_bruit.coupure": 511.6399770603981,
+    "fut_couleur.volume": 89.38517875096575,
     "fut_corps.accord": 20,
     "fut_bruit.accord": -24,
     "fut_claque.hauteur": 1200
@@ -812,6 +830,7 @@
    },
    "attendu": {
     "fut_bruit.coupure": 2700.4519887954293,
+    "fut_couleur.volume": 59.178542790115024,
     "fut_corps.accord": 208,
     "fut_bruit.accord": 24,
     "fut_claque.hauteur": 4800
@@ -835,6 +854,7 @@
    },
    "attendu": {
     "fut_bruit.coupure": 445.40847023474566,
+    "fut_couleur.volume": 89.38517875096575,
     "fut_claque.hauteur": 1044.660675955349,
     "fut_couleur.aigus": -12,
     "fut_couleur.graves": 4
@@ -858,6 +878,7 @@
    },
    "attendu": {
     "fut_bruit.coupure": 3102.0047572777817,
+    "fut_couleur.volume": 40.51560210466889,
     "fut_claque.hauteur": 5513.7521039857675,
     "fut_couleur.aigus": 12,
     "fut_couleur.graves": -4
@@ -898,6 +919,7 @@
     "fut_huit.saturation": 100
    },
    "attendu": {
+    "fut_couleur.volume": 35.92322476554757,
     "fut_couleur.saturation": 100
    }
   },
@@ -918,7 +940,8 @@
     "fut_huit.bruit": -100
    },
    "attendu": {
-    "fut_bruit.niveau": 0
+    "fut_bruit.niveau": 0,
+    "fut_couleur.volume": 89.38517875096575
    }
   },
   {
@@ -938,7 +961,8 @@
     "fut_huit.bruit": 100
    },
    "attendu": {
-    "fut_bruit.niveau": 100
+    "fut_bruit.niveau": 100,
+    "fut_couleur.volume": 28.619116766484318
    }
   },
   {
@@ -976,6 +1000,7 @@
     "fut_huit.claque": 100
    },
    "attendu": {
+    "fut_couleur.volume": 71.85025771218108,
     "fut_claque.niveau": 100
    }
   },
@@ -1138,6 +1163,7 @@
     "fut_bruit.niveau": 44,
     "fut_couleur.saturation": 37,
     "fut_couleur.aigus": -11.4,
+    "fut_couleur.volume": 55.157892572444766,
     "fut_bruit.accord": 3.5,
     "fut_claque.hauteur": 2248.351717714412,
     "fut_couleur.graves": 0.8,
@@ -1194,6 +1220,7 @@
     "fut_bruit.stereo": 70,
     "fut_bruit.niveau": 42,
     "fut_couleur.saturation": 40,
+    "fut_couleur.volume": 46.30032423478962,
     "fut_bruit.accord": 3.5,
     "fut_couleur.aigus": -2.4000000000000004,
     "fut_couleur.graves": 0.8,
@@ -1230,6 +1257,7 @@
     "fut_bruit.declin": 272,
     "fut_bruit.stereo": 100,
     "fut_bruit.niveau": 44,
+    "fut_couleur.volume": 73.4289703063589,
     "fut_corps.accord": 63.650784251842076,
     "fut_bruit.accord": 3.5,
     "fut_claque.hauteur": 2248.351717714412,
@@ -1269,6 +1297,7 @@
     "fut_bruit.coupure": 4277.102736020544,
     "fut_bruit.declin": 1530,
     "fut_bruit.niveau": 61,
+    "fut_couleur.volume": 75.63450479745481,
     "fut_corps.accord": 63.650784251842076,
     "fut_bruit.accord": 3.5,
     "fut_claque.hauteur": 2248.351717714412,
@@ -1316,6 +1345,7 @@
     "fut_bruit.stereo": 60,
     "fut_bruit.niveau": 56,
     "fut_couleur.saturation": 67,
+    "fut_couleur.volume": 65.82765565892315,
     "fut_bruit.accord": 3.5,
     "fut_claque.hauteur": 2248.351717714412,
     "fut_couleur.aigus": -2.4000000000000004,
@@ -1370,6 +1400,7 @@
     "fut_bruit.declin": 442,
     "fut_bruit.stereo": 70,
     "fut_bruit.niveau": 31,
+    "fut_couleur.volume": 66.9479674987794,
     "fut_bruit.accord": 3.5,
     "fut_couleur.aigus": -2.4000000000000004,
     "fut_couleur.graves": 0.8,
@@ -1419,7 +1450,8 @@
     "fut_bruit.niveau": 12,
     "fut_bruit.declin": 187,
     "fut_bruit.stereo": 30,
-    "fut_couleur.reverbe": 22
+    "fut_couleur.reverbe": 22,
+    "fut_couleur.volume": 97.4193967243195
    }
   },
   {
@@ -1464,6 +1496,7 @@
     "fut_bruit.stereo": 100,
     "fut_bruit.niveau": 43,
     "fut_bruit.accord": -5.5,
+    "fut_couleur.volume": 59.56321606095394,
     "fut_claque.hauteur": 2248.351717714412,
     "fut_couleur.aigus": -2.4000000000000004,
     "fut_couleur.graves": 0.8,
@@ -1537,7 +1570,8 @@
     "fut_bruit.declin": 187,
     "fut_claque.duree": 7.8230428862431785,
     "fut_bruit.stereo": 30,
-    "fut_couleur.reverbe": 22
+    "fut_couleur.reverbe": 22,
+    "fut_couleur.volume": 90.81243432409468
    }
   },
   {

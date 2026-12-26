@@ -78,6 +78,7 @@
     futs.onglet = etat.futs?.onglet ?? 'fut';
     futs.scenes = etat.futs?.scenes ?? false;
     futs.panneau = etat.futs?.panneau ?? false;
+    futs.mixage = etat.futs?.mixage ?? false;
     lieux.pasTenu = etat.pasTenu ?? null;
     lieux.manettes = { apc: false, minilab: false, bcr: false, reperes: false, ...etat.manettes };
     if (etat.tiroir !== undefined) modes.ouvrirTiroir(etat.tiroir);
