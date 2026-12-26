@@ -9,7 +9,7 @@
   import { dureeDuSample } from '../../../ecrans/batterie/sample';
   import { atelier } from '../../../etat/atelier.svelte';
   import { futs } from '../../../etat/futs.svelte';
-  import { cleDuSample, ondes, type Onde } from '../../../etat/ondes.svelte';
+  import { ondes, type Onde } from '../../../etat/ondes.svelte';
   import { FUTS_SAMPLE as T } from '../../../textes/futs-sample';
   import { panneau } from './panneau.svelte';
 
@@ -46,7 +46,6 @@
           ms: duree,
           place: 'panneau sample',
           tranche: atelier.piste,
-          echantillon: cleDuSample(sample),
         }),
   );
   const donnees = $derived({ onde, de: bords.debut / 100, a: bords.fin / 100 });

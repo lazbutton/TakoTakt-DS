@@ -1,7 +1,7 @@
 // Un fichier de son, prêt pour un fût (S322) : ses octets seulement, jamais son chemin. Chromium lit le WAV, le MP3,
 // l'AAC et le FLAC (OfflineAudioContext, qui n'ouvre pas la carte son) ; l'AIFF, qu'il ne connaît pas, se lit ici.
 //
-// Il est décodé à sa propre fréquence, lue dans son en-tête : un son de 44 100 Hz n'est pas passé à 48 000 pour rien, et un
+// Il est décodé à sa propre fréquence, 48 000 Hz au plus, lue dans son en-tête : un son de 44 100 Hz n'est pas passé à 48 000 pour rien, et un
 // WAV de 16 bits ressort au bit près. Puis on le taille : le silence du début s'ôte, quatre secondes au plus, deux voies au
 // plus, une seule si elles disent la même chose, 16 bits.
 import { SAMPLE_FREQUENCES, SAMPLE_SECONDES_MAX, versBase64, type Echantillon } from '../../../modele';
@@ -24,6 +24,8 @@ export type Decodeur = (octets: Uint8Array<ArrayBuffer>, frequence: number) => P
 const COMPRIME_MAX = SON_OCTETS_MAX / 2;
 /** Sans en-tête qui la dise. */
 const FREQUENCE = 48_000;
+/** Au-dessus, un sample pèserait le double au morceau pour ce que personne n'entend : il y est ramené. */
+const FREQUENCE_MAX = 48_000;
 /** En dessous, il n'y a rien à entendre : −70 dB. */
 const RIEN = 0.0003;
 /** Le son commence là où il passe −48 dB sous sa crête, moins une milliseconde ; il finit à −72. */
@@ -155,12 +157,37 @@ export const parChromium: Decodeur = async (octets, frequence) => {
   };
 };
 
+/** Ce son en WAV, en 32 bits flottants : ce que le décodeur lit sans rien y perdre. */
+function enWav({ frequence, voies }: Sons): Uint8Array<ArrayBuffer> {
+  const [n, trames] = [voies.length, voies[0]?.length ?? 0];
+  const o = new Uint8Array(44 + 4 * n * trames);
+  const v = vue(o);
+  const ecrire = (i: number, m: string): void => [...m].forEach((x, k) => v.setUint8(i + k, x.charCodeAt(0)));
+  ecrire(0, 'RIFF');
+  v.setUint32(4, o.length - 8, true);
+  ecrire(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 3, true);
+  v.setUint16(22, n, true);
+  v.setUint32(24, frequence, true);
+  v.setUint32(28, 4 * n * frequence, true);
+  v.setUint16(32, 4 * n, true);
+  v.setUint16(34, 32, true);
+  ecrire(36, 'data');
+  v.setUint32(40, 4 * n * trames, true);
+  voies.forEach((l, c) => l.forEach((x, i) => v.setFloat32(44 + 4 * (i * n + c), x, true)));
+  return o;
+}
+
 export async function decoder(octets: Uint8Array<ArrayBuffer>, decodeur: Decodeur = parChromium): Promise<Sons> {
   if (octets.length === 0) throw new SampleRefuse('vide');
   const brut = mot(octets, 0) === 'RIFF' || mot(octets, 0) === 'FORM';
   if (octets.length > (brut ? SON_OCTETS_MAX : COMPRIME_MAX)) throw new SampleRefuse('trop_gros');
   try {
-    return lireAiff(octets) ?? (await decodeur(octets, frequenceDuFichier(octets)));
+    const aiff = lireAiff(octets);
+    if (aiff === null) return await decodeur(octets, Math.min(frequenceDuFichier(octets), FREQUENCE_MAX));
+    // Trop haut, il repasse par le décodeur, qui sait changer de fréquence sans rien replier.
+    return aiff.frequence > FREQUENCE_MAX ? await decodeur(enWav(aiff), FREQUENCE_MAX) : aiff;
   } catch (e) {
     throw e instanceof SampleRefuse ? e : new SampleRefuse('pas_du_son');
   }

@@ -17,7 +17,9 @@ const KICK = { 'fut.modele': 4, 'fut_corps.declin': 300, 'fut_corps.accord': 50 
 async function monter() {
   const h = new FausseHorloge();
   const m = new Magasin(h);
-  const ondes = new Ondes(m);
+  /** Le sample du fût, tel que le dit le morceau. */
+  const sample = { cle: 's1' };
+  const ondes = new Ondes(m, (_, tranche = 4) => ({ tranche, cle: sample.cle }));
   const pont = new FauxPont();
   m.brancher(pont);
   await Promise.resolve();
@@ -28,10 +30,25 @@ async function monter() {
     await Promise.resolve();
     await Promise.resolve();
   };
-  return { ondes, pont, demandes, finir };
+  return { ondes, pont, demandes, finir, sample };
 }
 
 describe('ondes', () => {
+  it('un autre sample est une autre onde, sans que personne ne le dise ; sans sample, la piste ne compte pas', async () => {
+    const { ondes, demandes, finir, sample } = await monter();
+    const joue = { 'fut.couches': 1, 'fut_echantillon.actif': 1 };
+    ondes.de(1, joue);
+    ondes.de(1, joue, { tranche: 4 });
+    ondes.de(1, KICK, { tranche: 4 });
+    ondes.de(1, KICK, { tranche: 8 });
+    await finir();
+    expect(demandes().map((x) => x.type === 'fut_onde_lire' && x.tranche)).toEqual([4, 255]);
+    sample.cle = 's2';
+    ondes.de(1, joue);
+    await finir();
+    expect(demandes()).toHaveLength(3);
+  });
+
   it('la même demande ne part qu’une fois', async () => {
     const { ondes, demandes, finir } = await monter();
     expect(ondes.de(0, KICK, { colonnes: 32 })).toBeNull();

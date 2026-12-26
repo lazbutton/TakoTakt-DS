@@ -9,6 +9,7 @@ import { basename, dirname, extname, isAbsolute, join } from 'node:path';
 
 import { app, ipcMain, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
 
+import { NOMBRES } from '../gen/registre';
 import { EXPORTER } from '../interface/textes/exporter';
 
 import {
@@ -39,7 +40,7 @@ import {
   demanderOuExporter,
   demanderProjet,
   demanderQuoiFaire,
-  demanderSample,
+  demanderSamples,
 } from './dialogues';
 import { apercevoir, programmeDApercu } from './apercu';
 import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
@@ -173,13 +174,18 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       return chemin === null ? echec('annule', '') : lireProjet(chemin);
     }),
   );
-  // Un fichier de son pour un fût : ses octets et son nom, jamais son chemin.
-  repondre(CANAUX.fichiersOuvrirSon, () =>
-    parBoite<SonLu>(async (f) => {
-      const chemin = await demanderSample(f);
-      if (chemin === null) return echec('annule', '');
-      const lu = await lire(chemin, SON_OCTETS_MAX);
-      return lu.ok ? { ok: true, nom: nomDe(chemin), octets: lu.octets } : lu;
+  // Des fichiers de son pour les fûts : leurs octets et leur nom, jamais leur chemin.
+  repondre(CANAUX.fichiersOuvrirSons, () =>
+    parBoite<{ sons: SonLu[]; laisses: number }>(async (f) => {
+      const chemins = await demanderSamples(f);
+      if (chemins === null) return echec('annule', '');
+      const sons: SonLu[] = [];
+      for (const chemin of chemins.slice(0, NOMBRES.futs)) {
+        const lu = await lire(chemin, SON_OCTETS_MAX);
+        if (!lu.ok) return lu;
+        sons.push({ nom: basename(chemin), octets: lu.octets });
+      }
+      return { ok: true, sons, laisses: chemins.length - sons.length };
     }),
   );
   /** Seulement un projet que l'app connaît : ouvert, enregistré, ou récent. */

@@ -666,10 +666,10 @@ export class Atelier {
     this.exporte = false;
     return this.echouer(r);
   }
-  /** Demande un fichier de son (« Load a sample… ») ; null : aucun, et le refus est dit. */
-  async demanderUnSon(): Promise<SonLu | null> {
+  /** Demande des fichiers de son (« Load a sample… ») ; null : aucun, et le refus est dit. */
+  async demanderDesSons(): Promise<{ readonly sons: readonly SonLu[]; readonly laisses: number } | null> {
     if (this.pont === null) return null;
-    const r = await this.pont.fichiers.ouvrirSon();
+    const r = await this.pont.fichiers.ouvrirSons();
     if (r.ok) return r;
     this.echouer(r);
     return null;

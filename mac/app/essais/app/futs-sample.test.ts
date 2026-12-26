@@ -1,14 +1,17 @@
 // Un fichier de son posé sur une ligne, devant le vrai moteur (mac/PLAN-BATTERIE.md, S322), en un seul essai court : un WAV
 // du Finder éclaire la ligne visée, puis s'y joue ; un MP3, un M4A, un FLAC et un AIFF d'un coup prennent les suivantes,
 // d'une annulation ; ce qui n'est pas du son donne un mot et ne change rien ; « Load a sample… » passe par une boîte ; ses
-// bords se tirent. Comment il se taille : unitaires/futs-fichier.test.ts. Deux photos, à regarder :
+// bords se tirent ; « Keep » garde ses molettes ; l'export du morceau le joue. Comment il se taille : unitaires/futs-fichier.test.ts. Deux photos, à regarder :
 // mac/build/essais-app/futs-sample-<pid>/.
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, expect, it } from 'vitest';
 
 import { dureeDuSample } from '../../src/interface/ecrans/batterie/sample';
+import { CLE_DES_FUTS } from '../../src/interface/ecrans/batterie/miens';
+import { FUTS_LIGNES as LIGNES } from '../../src/interface/textes/futs-lignes';
+import { FUTS_PANNEAU as PANNEAU } from '../../src/interface/textes/futs-panneau';
 import { FUTS_SAMPLE as T } from '../../src/interface/textes/futs-sample';
 import { reglage } from '../../src/gen/registre';
 import { valeurParmi, type Fut } from '../../src/modele';
@@ -29,7 +32,7 @@ it('des fichiers du Mac se posent sur les lignes, se taillent et s’entendent',
     'un.mp3': MP3,
     'deux.m4a': M4A,
     'trois.flac': FLAC,
-    'quatre.aiff': aiff([queue(180)], { bits: 24 }),
+    'quatre.aiff': aiff([queue(180)], { bits: 24, frequence: 96_000 }),
     'hey_take_07.wav': wav([queue(420)]),
     'lisez.txt': new TextEncoder().encode('ce n’est pas du son'),
   };
@@ -74,6 +77,8 @@ it('des fichiers du Mac se posent sur les lignes, se taillent et s’entendent',
     expect(dureeDuSample(x.echantillon)).toBeGreaterThan(190);
     expect(dureeDuSample(x.echantillon)).toBeLessThan(260);
   }
+  // À 96 kHz, il est ramené à 48.
+  expect((await futs())[5]?.echantillon?.frequence).toBe(48_000);
   await f.annuler();
   expect(await noms()).toEqual([undefined, 'snare_metal_12', ...Array<undefined>(6).fill(undefined)]);
 
@@ -82,13 +87,17 @@ it('des fichiers du Mac se posent sur les lignes, se taillent et s’entendent',
   await annonce(T.pasDuSon('lisez'));
   expect((await noms())[0]).toBeUndefined();
 
-  // « Load a sample… », dans le menu du son de Perc.
+  // « Load a sample… », dans le menu du son de Perc : deux fichiers d'un coup, pour lui et la ligne d'après.
   await f.souris('[data-fut="6"] .pad-du-fut');
-  await f.app.demander({ faire: 'dialogues', chemins: [chemins['hey_take_07.wav'] ?? ''] });
+  await f.app.demander({
+    faire: 'dialogues',
+    chemins: [[chemins['hey_take_07.wav'], chemins['snare_metal_12.wav']].join('\n')],
+  });
   await f.cliquer('[data-aide="futs-son"]');
   await page(`[...document.querySelectorAll('[role=option]')].find((o) => o.innerText.includes(${s(T.charger)})).click(), undefined`); // prettier-ignore
   await f.attendre('son nom', `document.querySelector('[data-nom-du-son]').innerText.includes('hey_take_07')`);
   await f.attendre('son onde', `document.querySelector('[data-bord=fin]') !== null`);
+  expect((await noms()).slice(6)).toEqual(['hey_take_07', 'snare_metal_12']);
 
   // La fin se tire, au quart de sa course ; ⌘Z la rend. « Reverse » le joue à l'envers.
   const large = await page<number>(`document.querySelector('[data-sample]').clientWidth`);
@@ -103,6 +112,37 @@ it('des fichiers du Mac se posent sur les lignes, se taillent et s’entendent',
   expect(await fin()).toBe(100);
   await f.cliquer('[data-aide="futs-sample-envers"]');
   expect(valeurParmi((await futs())[6]?.reglages ?? {}, reglage('fut_echantillon.sens'))).toBe(1);
+
+  // « Keep » garde ce qu'on entend : Tune, tourné, est dans le sample rangé.
+  await f.touche('ArrowUp', {}, '[data-huit="0"] [role=slider]');
+  const accord = valeurParmi((await futs())[6]?.reglages ?? {}, reglage('fut_huit.accord'));
+  expect(accord).toBeGreaterThan(0);
+  await f.toucher(PANNEAU.keep);
+  await f.attendre('gardé', `localStorage.getItem(${s(CLE_DES_FUTS)}) !== null`);
+  const [garde] = await page<{ echantillon: { frequence: number } }[]>(`JSON.parse(localStorage.getItem(${s(CLE_DES_FUTS)}))`); // prettier-ignore
+  expect(garde?.echantillon.frequence).toBe(Math.round(44_100 * 2 ** (accord / 12)));
+
+  // L'export du morceau, la caisse seule : c'est le sample qu'on y entend, un sinus de 210 Hz à gauche.
+  await f.souris('[data-fut="1"] .pad-du-fut');
+  await f.toucher(LIGNES.seul('Snare'));
+  await futs();
+  const vers = join(f.dossier, 'export.wav');
+  await f.app.demander({ faire: 'dialogues', chemins: [vers] });
+  const demande = { nom: 'export', quoi: 0, format: 0, frequence: 48_000, mesures: 1 };
+  expect(await page(`window.atelier.fichiers.exporter(${s(demande)})`)).toMatchObject({ ok: true });
+  await f.attendre('l’export', `window.recus.some((m) => m.type === 'export_fini' && m.ok === 1)`);
+  const o = readFileSync(vers);
+  const la = o.indexOf('data') + 8;
+  const gauche = Array.from(
+    { length: Math.floor((o.length - la) / 6) },
+    (_, i) => o.readIntLE(la + 6 * i, 3) / 2 ** 23,
+  );
+  const haut = gauche.reduce((m, x, i) => (Math.abs(x) > Math.abs(gauche[m] ?? 0) ? i : m), 0);
+  expect(Math.abs(gauche[haut] ?? 0)).toBeGreaterThan(0.05);
+  const dixieme = gauche.slice(haut, haut + 4800);
+  const tours = dixieme.filter((x, i) => x >= 0 && (dixieme[i - 1] ?? 0) < 0).length;
+  expect(tours).toBeGreaterThanOrEqual(20);
+  expect(tours).toBeLessThanOrEqual(22);
 
   // La page n'a appris aucun chemin.
   expect(await page<boolean>(`document.body.innerText.includes(${s(dossier)})`)).toBe(false);

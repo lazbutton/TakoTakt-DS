@@ -2,11 +2,11 @@
   // L'onde d'un fût en petit, telle que la rend le moteur (etat/ondes.svelte.ts), dans la teinte de ce qui l'entoure
   // (--piste) : sur le pad d'une ligne, en tête d'une tranche. Tant qu'elle n'est pas arrivée, sa ligne seule. Elle prend
   // toute la place de son parent, qui a une taille.
-  import type { Echantillon, Reglages } from '../../../../modele';
+  import type { Reglages } from '../../../../modele';
   import { Toile } from '../../../composants/grille';
   import type { Pinceau } from '../../../composants/dessins';
   import type { OndeDessinee } from '../../../ecrans/batterie/onde-du-sample';
-  import { cleDuSample, ondes } from '../../../etat/ondes.svelte';
+  import { ondes } from '../../../etat/ondes.svelte';
   import { colonnesDe, formeDuSon } from './petite';
 
   interface Props {
@@ -19,19 +19,17 @@
     /** La largeur en points : autant de colonnes. */
     largeur: number;
     eteinte?: boolean;
-    /** Le sample de ce fût, s'il en joue un. */
-    echantillon?: Echantillon | undefined;
     /** Une onde déjà faite, à la place de celle du moteur (ecrans/batterie/onde-du-sample.ts). */
     faite?: OndeDessinee | undefined;
   }
-  let { fut, reglages, tranche, place, largeur, eteinte = false, echantillon, faite }: Props = $props();
+  let { fut, reglages, tranche, place, largeur, eteinte = false, faite }: Props = $props();
 
   /** Écrit : une note ou un fader qui bouge ne la redemande pas. */
   const duSon = $derived(JSON.stringify(formeDuSon(reglages)));
   const siens = $derived(JSON.parse(duSon) as Reglages);
+  // Deux kits se partagent l'écran : la place dit aussi la piste, sinon l'onde de l'autre s'y montrerait en attendant.
   const onde = $derived(
-    faite ??
-      ondes.de(fut, siens, { colonnes: colonnesDe(largeur), place, tranche, echantillon: cleDuSample(echantillon) }),
+    faite ?? ondes.de(fut, siens, { colonnes: colonnesDe(largeur), place: `${place} ${tranche}`, tranche }),
   );
   const donnees = $derived({ onde, eteinte });
 

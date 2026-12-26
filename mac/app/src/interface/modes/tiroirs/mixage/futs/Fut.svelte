@@ -85,15 +85,7 @@
     <!-- Pas avant de connaître sa largeur : une onde demandée pour rien retarderait les autres. -->
     {#if ondeLarge > 16}
       <span>
-        <PetiteOnde
-          {fut}
-          reglages={r}
-          {tranche}
-          place="mixage {fut}"
-          largeur={ondeLarge - 16}
-          eteinte={v.eteint}
-          echantillon={atelier.projet.pistes[tranche]?.futs[fut]?.echantillon}
-        />
+        <PetiteOnde {fut} reglages={r} {tranche} place="mixage {fut}" largeur={ondeLarge - 16} eteinte={v.eteint} />
       </span>
     {/if}
   </span>

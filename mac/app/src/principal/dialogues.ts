@@ -42,15 +42,18 @@ export const demanderProjet = (f: BrowserWindow): Promise<string | null> =>
     return r.filePaths[0];
   });
 
-export const demanderSample = (f: BrowserWindow): Promise<string | null> =>
-  choisir(async () => {
-    const r = await dialog.showOpenDialog(f, {
+/** Un ou plusieurs fichiers de son. Dans un essai, une seule réponse les dit tous, un par ligne. */
+export async function demanderSamples(f: BrowserWindow): Promise<string[] | null> {
+  const r = await choisir(async () => {
+    const { filePaths } = await dialog.showOpenDialog(f, {
       buttonLabel: T.choisir,
       filters: [SAMPLE],
-      properties: ['openFile'],
+      properties: ['openFile', 'multiSelections'],
     });
-    return r.filePaths[0];
+    return filePaths.length === 0 ? undefined : filePaths.join('\n');
   });
+  return r === null ? null : r.split('\n');
+}
 
 export const demanderDossierSds = (f: BrowserWindow): Promise<string | null> =>
   choisir(async () => {
