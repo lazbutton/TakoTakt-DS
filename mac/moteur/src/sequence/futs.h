@@ -5,8 +5,9 @@
 // (contrats/vecteurs/futs/jeu.json) : ce qui change ici change là-bas. Tout s'y compte en entiers.
 //
 // Energy, de −50 à +50 ; 0 : comme c'est écrit. En dessous, les frappes se taisent de la moins lourde à la plus lourde :
-// le fût, sa place dans la mesure, sa force. Le rang de chacune se compte une fois quand le motif change (Rangs::compter),
-// et vaut pour toute énergie : la tourner ne recalcule rien. Au-dessus viennent des fantômes, puis des roulements, chacun
+// le fût, sa place dans la mesure, sa force. Le poids d'une frappe se compare à celles des fûts que la scène fait jouer :
+// sinon une intro de charley et de perc, les plus légers, se tairait en entier. Le rang de chacune se compte une fois quand
+// le motif ou ces fûts changent (Rangs::compter), et vaut pour toute énergie : la tourner ne recalcule rien. Au-dessus viennent des fantômes, puis des roulements, chacun
 // à partir de son énergie. Les places se comptent en doubles croches de la mesure, d'un bout à l'autre de la boucle du
 // fût ; un motif à 1/32 ou en triolets n'a que celles qui tombent sur un de ses pas.
 //
@@ -60,11 +61,16 @@ struct Roule {
 };
 inline constexpr std::array<Roule, 5> ROULEMENTS = {{{CHARLEY, 7, 2, 22}, {CHARLEY, 15, 2, 29}, {CHARLEY, 3, 2, 35}, {CHARLEY, 15, 3, 41}, {CAISSE, 12, 2, 46}}};
 
-// Le rang de chaque frappe d'un kit parmi toutes les siennes, de la moins lourde à la plus lourde.
+// Tous les fûts d'un kit, un bit par fût.
+inline constexpr int TOUS_LES_FUTS = (1 << FUTS) - 1;
+
+// Le rang de chaque frappe d'un kit parmi celles des fûts qui comptent, de la moins lourde à la plus lourde.
 class Rangs {
 public:
-    // Au fil du son, quand le motif a changé : cinq cent douze frappes au plus, triées sur place.
-    void compter(const Morceau& m, int tranche) noexcept [[clang::nonblocking]] {
+    // Au fil du son, quand le motif ou les fûts qui comptent (« comptent », un bit par fût) ont changé : cinq cent douze
+    // frappes au plus, triées sur place. Une frappe d'un fût qui ne compte pas a son rang parmi les autres.
+    void compter(const Morceau& m, int tranche, int comptent) noexcept [[clang::nonblocking]] {
+        comptent_ = comptent;
         nombre_ = 0;
         const int d = DIVISIONS[m.motifs[z(tranche)].division];
         const auto poids = [&](int f, int k, const Pas& p) noexcept [[clang::nonblocking]] {
@@ -81,7 +87,7 @@ public:
         joue_ = {};
         chaque([&](int f, int, std::uint16_t v) noexcept [[clang::nonblocking]] {
             joue_[z(f)] = true;
-            tous[z(nombre_++)] = v;
+            if ((comptent >> f & 1) != 0) tous[z(nombre_++)] = v;
         });
         // Le tri de Shell : sur place, sans rien appeler.
         for (int ecart = nombre_ / 2; ecart > 0; ecart /= 2)
@@ -101,6 +107,9 @@ public:
             dessous_[z(f * PAS + k)] = static_cast<std::uint16_t>(bas);
         });
     }
+    // Ceux pour qui il est compté ; −1 : il ne l'est pas, ou plus.
+    int comptent() const noexcept [[clang::nonblocking]] { return comptent_; }
+    void oublier() noexcept [[clang::nonblocking]] { comptent_ = -1; }
     // Cette frappe se tait à cette énergie, sous 0.
     bool se_tait(int f, int k, int energie) const noexcept [[clang::nonblocking]] {
         return std::min(-energie * nombre_ / ENERGIE_MAX, nombre_ - 1) >= dessous_[z(f * PAS + k)];
@@ -112,7 +121,7 @@ private:
     static constexpr std::size_t z(int i) noexcept [[clang::nonblocking]] { return static_cast<std::size_t>(i); }
     std::array<std::uint16_t, FUTS * PAS> dessous_{}, tri_{};      // combien ne pèsent pas plus qu'elle, elle comprise
     std::array<bool, FUTS> joue_{};
-    int nombre_ = 0;
+    int nombre_ = 0, comptent_ = -1;
 };
 
 // Le pas k de la boucle du fût f, à cette énergie. Une frappe qui se tait est un pas vide : ses verrous non plus ne valent

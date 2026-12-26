@@ -1,6 +1,7 @@
 // Les ondes des kits, calculées d'avance : ouvrir les kits les trouve prêtes. Une à la fois, et seulement quand le moteur
 // n'en a aucune autre à rendre : la loupe ou un glissé n'attendent jamais plus que celle qui est en route.
 import type { Ondes } from '../../../../etat/ondes.svelte';
+import { colonnesDe, formeDuSon } from '../petite';
 import type { CaseDeKit } from './kits';
 
 /** Après l'arrivée d'un kit, le temps que l'écran se pose ; puis d'une onde à l'autre, en ms. */
@@ -12,16 +13,16 @@ const ENTRE = 16;
 export function preparerLesOndes(
   ondes: Pick<Ondes, 'de' | 'occupees'>,
   lignes: readonly (readonly CaseDeKit[])[],
-  colonnes: number,
+  largeur: number,
   pret: () => boolean,
 ): () => void {
-  const reste = lignes.flatMap((cases) => cases.map((c, fut) => ({ fut, reglages: c.reglages })));
+  const reste = lignes.flatMap((cases) => cases.map((c, fut) => ({ fut, reglages: formeDuSon(c.reglages) })));
   let minuterie: ReturnType<typeof setTimeout>;
   const suivante = (): void => {
     if (pret() && !ondes.occupees) {
       const c = reste.shift();
       if (c === undefined) return;
-      ondes.de(c.fut, c.reglages, { colonnes });
+      ondes.de(c.fut, c.reglages, { colonnes: colonnesDe(largeur) });
     }
     minuterie = setTimeout(suivante, ENTRE);
   };

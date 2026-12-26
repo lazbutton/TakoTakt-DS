@@ -186,6 +186,9 @@ export interface JeuDuKit {
 export interface Contexte {
   /** La scène qui joue : son énergie s'ajoute à celle de la batterie. Absente : aucune. */
   readonly scene?: number | null;
+  /** Les fûts que la scène fait jouer : c'est à leurs frappes qu'on compare le poids d'une frappe. Absent : les huit. Un
+   * fût coupé à la main y reste, sinon le couper changerait les autres (futsDeLaScene). */
+  readonly comptent?: readonly boolean[] | undefined;
   /** Ce qu'ajoute la main, de −1 à 1 (live.energie). */
   readonly main?: number;
   readonly fill?: Fill | null;
@@ -229,27 +232,43 @@ const actif = reglage('frappe.actif');
 const velocite = reglage('frappe.velocite');
 const roulement = reglage('frappe.roulement');
 
-/** Combien de frappes du kit ne pèsent pas plus que celle-ci : de quoi savoir, à toute énergie, si elle se tait. */
+/** Les fûts de la batterie que cette scène fait jouer (scene.fut1 à fut8). */
+export const futsDeLaScene = (p: Projet, scene: number): readonly boolean[] =>
+  FUTS.map((_, f) => valeurDe(p, auMorceau(`scene.fut${(f + 1) as 1}`, scene)) !== 0);
+
+/** Combien de frappes, parmi celles des fûts qui comptent, ne pèsent pas plus que celle-ci : de quoi savoir, à toute
+ * énergie, si elle se tait ; et combien il y en a. */
 function rangs(
   frappes: readonly (readonly Pas[])[],
   longueurs: readonly number[],
   pas: number,
-): (fut: number, k: number) => number {
+  compte: (fut: number) => boolean,
+): { readonly nb: number; readonly dessous: (fut: number, k: number) => number } {
   const poids = (f: number, k: number, x: Pas): number =>
     5 * (POIDS_DU_FUT[f] ?? 0) + 3 * poidsDeLaPlace((k * pas) % MESURE) + 2 * valeurParmi(x.reglages, velocite);
   const tous = frappes
     .flatMap((l, f) =>
-      l.slice(0, longueurs[f]).flatMap((x, k) => (valeurParmi(x.reglages, actif) === 1 ? [poids(f, k, x)] : [])),
+      compte(f)
+        ? l.slice(0, longueurs[f]).flatMap((x, k) => (valeurParmi(x.reglages, actif) === 1 ? [poids(f, k, x)] : []))
+        : [],
     )
     .sort((a, b) => a - b);
-  const compte = new Map(tous.map((v, i) => [v, i + 1]));
-  return (f, k) => {
+  const dessous = (f: number, k: number): number => {
     const x = frappes[f]?.[k];
-    return x === undefined ? 0 : (compte.get(poids(f, k, x)) ?? 0);
+    if (x === undefined) return 0;
+    const sien = poids(f, k, x);
+    let [bas, haut] = [0, tous.length];
+    while (bas < haut) {
+      const milieu = (bas + haut) >> 1;
+      if ((tous[milieu] ?? 0) <= sien) bas = milieu + 1;
+      else haut = milieu;
+    }
+    return bas;
   };
+  return { nb: tous.length, dessous };
 }
 
-/** Ce que joue ce kit, fût par fût et pas par pas. Une coupure n'y change rien : elle se lit au morceau. */
+/** Ce que joue ce kit, fût par fût et pas par pas. Une coupure à la main n'y change rien : elle se lit au morceau. */
 export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): JeuDuKit {
   const piste = aUnKit(p, tranche) ? p.pistes[tranche] : undefined;
   const motif = motifDe(p, tranche);
@@ -257,11 +276,8 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
   const energie = energieDuKit(p, tranche, contexte);
   const longueurs = FUTS.map((_, f) => (piste === undefined ? NOMBRES.pas : longueurDuFut(piste, f)));
   const frappes = FUTS.map((_, f) => piste?.futs[f]?.frappes ?? []);
-  const nb = frappes.reduce(
-    (n, l, f) => n + l.slice(0, longueurs[f]).filter((x) => valeurParmi(x.reglages, actif) === 1).length,
-    0,
-  );
-  const dessous = energie < 0 ? rangs(frappes, longueurs, pas) : () => 0;
+  const compte = (f: number): boolean => contexte.comptent?.[f] ?? true;
+  const { nb, dessous } = energie < 0 ? rangs(frappes, longueurs, pas, compte) : { nb: 0, dessous: () => 0 };
   const seuil = Math.min(Math.floor((-energie * nb) / ENERGIE_MAX), nb - 1);
 
   const boucle = (f: number): (FrappeJouee | null)[] => {
@@ -311,11 +327,11 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
 
 /** « Write it » : ce qu'on entend devient le motif, et l'énergie de la piste revient à 0 ; pour la batterie, celle de la
  * scène qui joue aussi, sinon elle s'appliquerait deux fois. La main, elle, n'est pas au morceau : à l'appelant de la
- * rendre. null : tout est déjà comme c'est écrit. */
+ * rendre. Un fût que la scène ne joue pas garde son motif : on ne l'entend pas. null : tout est déjà comme c'est écrit. */
 export function ecrireLEnergie(
   p: Projet,
   tranche: number,
-  { scene = null, main = 0 }: Contexte = {},
+  { scene = null, main = 0, comptent }: Contexte = {},
 ): Operation | null {
   const piste = p.pistes[tranche];
   if (piste === undefined || !aUnKit(p, tranche)) return null;
@@ -324,8 +340,9 @@ export function ecrireLEnergie(
     ...(tranche === BATTERIE && scene !== null ? [auMorceau('scene.energie', scene)] : []),
   ].filter((a) => valeurDe(p, a) !== 0);
   if (rendues.length === 0 && energieDuKit(p, tranche, { scene, main }) === 0) return null;
-  const { futs, longueurs } = jeuDuKit(p, tranche, { scene, main });
+  const { futs, longueurs } = jeuDuKit(p, tranche, { scene, main, comptent });
   const operations = futs.flatMap((l, f): Operation[] => {
+    if (comptent?.[f] === false) return [];
     const avant = piste.futs[f]?.frappes ?? [];
     let change = false;
     const apres = avant.map((x, k): Pas => {

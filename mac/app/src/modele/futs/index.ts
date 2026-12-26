@@ -7,3 +7,4 @@ export * from './prendre';
 export * from './effets';
 export * from './jeu';
 export * from './frappe';
+export * from './sample';

@@ -23,6 +23,7 @@ Chaque fiche est une session Claude Code, comme dans les plans d'avant : son wor
 - Fait : les maquettes, ce plan, et **le contrat entier** (les réglages, les gestes et les messages de toutes les fiches, posés d'un coup par le pilote). Le plan part de `df32f0b`.
 - Le 26 décembre 2026 à 3 h 15, l'utilisateur : « Lance le dev complet , met le maximum de sessions et fais le mloins de tests possibles, avance en autonomie ». Le pilote committe, fusionne et lance toutes les vagues sans redemander ; les essais se réduisent à ce que dit « Le moins d'essais possible ».
 - **Le 26 décembre 2026 vers 4 h** : S300 à S304, S310 à S313, S321, S323 et S324 sont dans `atelier`, avec l'essentiel de S330. Un kit s'ouvre sur ses huit lignes, regardé sur photos contre `Drums`, `DrumsHit`, `DrumsKits`, `DrumsMixer` et `DrumsLive`. Quatre essais de l'app (`futs-lignes`, `futs-panneau`, `futs-loupe`, `futs-mixage`) verts sur l'ensemble, devant le moteur de S301 et de S302. S300 est faite en Opus, pas en Fable. Les files ont été redistribuées en route : S323 à celle du modèle, S322 à celle du séquenceur, la première moitié de S340 à celle de l'écran.
+- **Vers 4 h 10** : les seize premières fiches sont dans `atelier`, et S340 est en cours dans quatre sessions. Le pilote a fait le tour à l'œil, d'un morceau vide à un fill, à la vraie souris ; il en a tiré sept défauts, dont deux corrigés aussitôt (« Show 4 » sur un portable, une mesure seule sur un 27 pouces). Deux fiches ont été écrites deux fois, S322 et S323 : les messages du pilote arrivaient en retard, à la fin d'une étape. **Une fiche ne change de file que si sa session l'a confirmé.**
 - Vérifié dans la maquette : le kick de trois kits, refait en JavaScript, contre celui du vrai moteur (corrélation de 0,95 à 1,00). Les sept autres fûts ne sont pas comparés, et **personne n'a écouté**.
 - Vérifié dans le code, pour ce plan : les fichiers, les réglages et les messages que nomment les fiches existent à `df32f0b`, et les numéros qu'elles prennent sont libres. Ce que coûtera chaque fiche ne l'est pas : le « Fini quand » donne des visées, et une visée manquée se dit.
 
@@ -356,7 +357,7 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [x] Le plan, les maquettes et les planches dans `atelier`
 - [x] Le contrat entier (543 réglages, 82 messages)
 - [x] S300 · [x] S301 · [x] S302 · [x] S303 · [x] S304
-- [ ] S305 · [x] S310 · [x] S311 · [x] S312 · [x] S313
-- [ ] S320 · [x] S321 · [ ] S322 · [x] S323 · [x] S324
-- [ ] S330
+- [x] S305 · [x] S310 · [x] S311 · [x] S312 · [x] S313
+- [x] S320 · [x] S321 · [x] S322 · [x] S323 · [x] S324
+- [x] S330
 - [ ] S340

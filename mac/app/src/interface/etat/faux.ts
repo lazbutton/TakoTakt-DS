@@ -84,6 +84,7 @@ export class FauxPont implements Pont {
     ouvrir: () => Promise.resolve(ANNULE),
     rouvrir: () => Promise.resolve(ANNULE),
     regarder: () => Promise.resolve(ANNULE),
+    ouvrirSon: () => Promise.resolve(ANNULE),
     enregistrer: () => Promise.resolve(ANNULE),
     enregistrerSous: () => Promise.resolve(ANNULE),
     enregistrerTous: () => Promise.resolve(ANNULE),

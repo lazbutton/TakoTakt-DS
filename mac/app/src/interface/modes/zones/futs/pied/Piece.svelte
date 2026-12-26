@@ -62,6 +62,7 @@
       etiquette={COMPO_GRILLE.voir}
       noms={COMPO_GRILLE.combien}
       choisi={MESURES_VUES.indexOf(t.mesures)}
+      grises={MESURES_VUES.flatMap((n, i) => (t.possibles.includes(n) ? [] : [i]))}
       choisir={(i) => {
         const n = MESURES_VUES[i] ?? 1;
         // Celles qui tiennent d'elles-mêmes suivent la fenêtre qu'on tire.

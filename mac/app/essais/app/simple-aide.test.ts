@@ -175,7 +175,7 @@ describe('chaque élément qu’on touche a sa ligne', () => {
     await clicDroit('[data-zone=pistes] [data-tranche="1"] .choisir');
     expect(await lire(`${q('[data-menu-de-piste]')} !== null`)).toBe(true);
     await passer('le menu d’une piste');
-    await ouvrir(EXPERT);
+    await ouvrir(`${EXPERT} lieux.choisirPiste(${MELODIE});`);
     await clicDroit('[data-zone=son] [data-macro="0"] [role=slider]');
     expect(await lire(`${q('[data-volet-des-macros]')} !== null`)).toBe(true);
     await passer('le volet des macros');
@@ -839,7 +839,7 @@ describe('chaque geste écrit est vrai', () => {
   }
 
   it('un réglage : la barre, le panneau du son, la bande', async () => {
-    await ouvrir('');
+    await ouvrir(`lieux.choisirPiste(${MELODIE});`);
     await regler('reglage', 'header .tempo [role=slider]', 'morceau.tempo');
     await regler('reglage', '[data-zone=son] [data-reglage="motif.humain"] [role=slider]', 'motif.humain');
     await regler('reglage', '[data-place="2"] [data-reglage="tranche.volume"] [role=slider]', 'tranche.volume');

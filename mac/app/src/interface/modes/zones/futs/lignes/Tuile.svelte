@@ -36,6 +36,7 @@
   const lesReglages = pose(() => atelier.projet.pistes[atelier.piste]?.futs[fut]?.reglages ?? VIDE);
   const reglages = $derived(lesReglages.v);
   const saMarque = pose(() => atelier.projet.pistes[atelier.piste]?.futs[fut]?.son);
+  const sonSample = pose(() => atelier.projet.pistes[atelier.piste]?.futs[fut]?.echantillon);
   /** Son nom ne se recherche que si le son change, pas à chaque frappe. */
   const son = $derived.by(() => {
     void reglages;
@@ -137,7 +138,15 @@
     </span>
   {:else}
     <span class="onde" style:width="{onde[0]}px" style:height="{onde[1]}px">
-      <PetiteOnde {fut} {reglages} tranche={atelier.piste} place="ligne {fut}" largeur={onde[0]} eteinte={seTait.v} />
+      <PetiteOnde
+        {fut}
+        {reglages}
+        tranche={atelier.piste}
+        place="ligne {fut}"
+        largeur={onde[0]}
+        eteinte={seTait.v}
+        echantillon={sonSample.v}
+      />
     </span>
   {/if}
 </div>

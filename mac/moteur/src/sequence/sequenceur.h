@@ -220,6 +220,8 @@ private:
     Pas pas_de(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     void voir_les_kits() noexcept [[clang::nonblocking]];
     int energie_a(int tranche, double place_) const noexcept [[clang::nonblocking]];
+    int scene_a(double place_) const noexcept [[clang::nonblocking]];
+    int futs_de_la_scene(double place_) const noexcept [[clang::nonblocking]];
     int fill_a(int tranche, std::int64_t place_) const noexcept [[clang::nonblocking]];
     bool pas_sort(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     bool pas_agit(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
@@ -327,7 +329,9 @@ private:
     // Les kits (un bit par tranche) dont l'énergie ou un fill peut changer ce qui est écrit ; aucun : rien d'ici ne se lit.
     std::uint16_t changes_ = 0;
     std::uint16_t a_compter_ = TOUTES;          // ceux dont le motif a changé depuis que leurs rangs sont comptés
+    // Pour la batterie, ceux de la mesure en cours, et de celle qui vient quand une autre scène y joue d'autres fûts.
     std::array<futs::Rangs, TRANCHES> rangs_{};
+    futs::Rangs rangs_apres_;
     std::uint32_t retenus_ = 0, oublies_ = 0;
 };
 

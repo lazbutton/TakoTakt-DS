@@ -14,7 +14,7 @@ import { futs } from '../../../../etat/futs.svelte';
 import { Garde } from '../../../../etat/garder';
 import { lieux, MESURES, PAS_PAR_MESURE } from '../../../../etat/lieux.svelte';
 import { modes } from '../../../../etat/modes.svelte';
-import { ondes, type Onde } from '../../../../etat/ondes.svelte';
+import { cleDuSample, ondes, type Onde } from '../../../../etat/ondes.svelte';
 import { FUTS_LOUPE } from '../../../../textes/futs-loupe';
 import { jeuMontre } from '../jeu.svelte';
 import type { Genre } from '../lignes/cases';
@@ -187,6 +187,7 @@ export class Loupe {
     // Une colonne par point, et la même étendue pour toutes : deux frappes pareilles n'ont qu'une onde.
     const n = Math.min(Math.ceil(d.largeur / 64) * 64, 2048);
     const ms = Math.round(((n * parPas) / pasPx) * 100) / 100;
+    const sample = cleDuSample(atelier.projet.pistes[g.tranche]?.futs[fut]?.echantillon);
     return coups.flatMap((a, i) => {
       const reprise = Math.min(coups[i + 1]?.place ?? Infinity, ...taisent.filter((t) => t > a.place));
       const x = this.xDe(a.place);
@@ -199,6 +200,7 @@ export class Loupe {
         ms,
         place,
         tranche: g.tranche,
+        echantillon: sample,
       });
       return [{ ...a, x, fin, onde }];
     });

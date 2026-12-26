@@ -156,7 +156,7 @@ describe('écrire', () => {
     await d.geste(avecShift('►'), 'le motif doublé', ecrit(BATTERIE));
     await d.attendre(
       'la mesure 2',
-      `document.querySelector('[data-zone="grille"] .mesures .va.ici').innerText.trim() === '2'`,
+      `document.querySelector('[data-piece="pied"] .mesures .va.ici').innerText.trim() === '2'`,
     );
     await d.annulerTout(1);
     // L'arrêt ; la vue Notes : tenir tient, et les coins blancs de la grille se taisent.
@@ -315,7 +315,8 @@ describe('le MiniLab', () => {
     await d.entendre(ACIDE, true);
     await d.annulerTout(1);
     d.jouer(minilab.centrale(-1, true));
-    await choisie(d, 5, 'Batterie');
+    // Dans un kit, le MiniLab dit le fût que tiennent ses molettes (S330).
+    await choisie(d, 5, 'Kick');
     await d.oublier();
     for (const [fut, note] of [60, 62, 64, 65, 67, 69, 71, 72].entries()) {
       d.jouer(minilab.touche(note, 110), minilab.touche(note, 0));
