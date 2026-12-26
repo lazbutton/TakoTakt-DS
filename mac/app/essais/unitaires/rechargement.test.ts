@@ -5,9 +5,10 @@ import { expect, it } from 'vitest';
 import { GESTES } from '../../src/gen/registre';
 import { toutRendre } from '../../src/principal/rechargement';
 
-it('les notes, et les douze effets du live au repos', () => {
-  const [notes, ...doses] = toutRendre();
+it('les notes, et les quatorze gestes du live au repos', () => {
+  const [notes, ...reste] = toutRendre();
+  const doses = reste.filter((m) => m.type === 'live_dose');
   expect(notes).toEqual({ type: 'tout_relacher' });
-  expect(GESTES).toHaveLength(12);
+  expect(GESTES).toHaveLength(14);
   expect(doses).toEqual(GESTES.map((g) => ({ type: 'live_dose', geste: g.n, dose: 0 })));
 });
