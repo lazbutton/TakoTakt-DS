@@ -257,14 +257,25 @@ describe('écrire', () => {
         expect(Object.keys(p?.verrous ?? {})).toEqual(['macro.valeur']);
       },
     );
-    // À la batterie, la touche est un fût : il s'ajoute à ce pas.
+    // À la batterie, la touche est la note de cette frappe (S330) : elle arrive telle quelle, et n'ajoute aucun fût.
     lieux.choisirPiste(BATTERIE);
     d.laisser(40);
-    d.jouer(apc.pad(0, 1));
-    d.touche(1, 61);
-    d.jouer(apc.lever(0, 1));
-    expect([0, 1].map((f) => du(frappe(f, 1), 'frappe.actif'))).toEqual([1, 1]);
-    expect(du(frappe(1, 1), 'frappe.velocite')).toBe(61);
+    expect(du(frappe(0, 1), 'frappe.actif')).toBe(0);
+    await dUnCoup(
+      () => {
+        d.jouer(apc.pad(0, 1));
+        d.laisser(2000);
+        d.jouer(minilab.touche(71, 61), minilab.touche(71, 0), minilab.touche(60, 61), minilab.touche(60, 0));
+        const grave = frappe(0, 1)?.verrous['fut_huit.accord'];
+        d.jouer(minilab.touche(71, 61), minilab.touche(71, 0), apc.lever(0, 1));
+        // Onze demi-tons de plus que le do.
+        expect(Number(frappe(0, 1)?.verrous['fut_huit.accord']) - Number(grave)).toBeCloseTo(11);
+      },
+      () => {
+        expect([0, 1].map((f) => du(frappe(f, 1), 'frappe.actif'))).toEqual([1, 0]);
+        expect(Object.keys(frappe(0, 1)?.verrous ?? {})).toEqual(['fut_huit.accord']);
+      },
+    );
   });
 
   it('verrouiller : tenir un pas et tourner une molette ne change que ce pas ; elle se montre tenue', async () => {
@@ -625,8 +636,18 @@ describe('le morceau et le live', () => {
     d.jouer(apc.lever(4, 0), apc.lever(4, 2));
     expect(atelier.jeu.notes).toEqual([]);
     d.partis('frappe');
-    d.jouer(...place(5), ...pad(0, 2));
-    expect(d.partis('frappe')).toMatchObject([{ fut: 2 }]);
+    // Un kit : une rangée par fût, quatre forces à gauche ; à droite, tenus, ses roulements (S330).
+    d.jouer(...place(5), ...pad(2, 0), ...pad(0, 3));
+    expect(d.partis('frappe')).toMatchObject([
+      { fut: 2, velocite: 40 },
+      { fut: 0, velocite: 127 },
+    ]);
+    d.partis('fut_rouler');
+    d.jouer(...pad(2, 7));
+    expect(d.partis('fut_rouler')).toMatchObject([
+      { tranche: BATTERIE, fut: 2, pas: 4 },
+      { tranche: BATTERIE, fut: 2, pas: 0 },
+    ]);
   });
 
   it('envoyer, rallumer : Shift et NOTE rendent les pads à l’app, et tout se rallume', async () => {

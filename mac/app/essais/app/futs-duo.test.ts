@@ -60,6 +60,35 @@ describe('le duo dans un kit', () => {
     await d.sansReproche();
   });
 
+  it('en Live, Shift + DRUM ouvre les scènes par fût : l’écran et les pads les montrent, un pad en ôte un', async () => {
+    const d = await ouvrirCompoDuo('futs-duo-live', PORTABLE, { projet: morceauDesFuts() });
+    const zone = (nom: string): string => `document.querySelector('section[data-zone="${nom}"]') !== null`;
+    d.jouer(...place(5));
+    await d.jusqua('la batterie choisie', () => d.lampes().apc.has(lampeDeLaPlace(5)));
+    await d.mode('live');
+    d.jouer(...avecShift('DRUM'));
+    await d.attendre('les scènes par fût', zone('scenes-futs'));
+    // Le Clap de la deuxième scène : le moteur le reçoit, sa case à l'écran suit, son pad aussi.
+    const casier = `document.querySelector('section[data-zone="scenes-futs"] [data-case="1-${CLAP}"]')`;
+    const etat = `${casier}.ariaPressed ?? ${casier}.ariaChecked`;
+    const avant = await d.app.page<string>(etat);
+    const leClap = (m: Arrive): boolean =>
+      m.type === 'reglage' && m.id === reglage('scene.fut5').code && m.rang === 1; // prettier-ignore
+    await d.jusqua('les pads des scènes', () => d.lampes().apc.has(6 * 8 + CLAP) === (avant === 'true'));
+    await d.geste(pad(1, CLAP), 'le Clap dans la scène 2', leClap);
+    await d.attendre('la case', `(${etat}) !== ${s(avant)}`);
+    await d.jusqua('le pad', () => d.lampes().apc.has(6 * 8 + CLAP) !== (avant === 'true'));
+    // En bas, sans rien tenir, un fût se coupe.
+    const muet = (m: Arrive): boolean =>
+      m.type === 'reglage' && m.id === reglage('fut_jeu.muet').code && m.rang === HAT; // prettier-ignore
+    await d.geste(place(HAT + 1), 'le Charley coupé', muet);
+    await d.photo('live');
+    d.jouer(...avecShift('DRUM'));
+    await d.attendre('les pistes', zone('scenes'));
+    await d.annulerTout(2);
+    await d.sansReproche();
+  });
+
   it('les pages Contrôleurs, devant un kit : photographiées', async () => {
     const d = await ouvrirCompoDuo('futs-duo-pages', PORTABLE, { projet: morceauDesFuts() });
     d.jouer(...place(5), ...pad(HAT, 1));
