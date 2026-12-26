@@ -20,7 +20,6 @@ import {
   sonALaPlace,
   sonDuFut,
   sonVoisin,
-  SUR_LUI,
   valeurParmi,
   varierUnFut,
   verrousDeLaFrappe,
@@ -117,9 +116,9 @@ export class Panneau {
 
   // --- La carte -----------------------------------------------------------------------------------------------
 
-  /** Ce qu'on entend à cette place : un sample gardé, si l'on est dessus ; sinon ce que font ses voisins. */
+  /** Ce qu'on entend à cette place : un sample gardé, si l'on est tout près ; sinon ce que font ses voisins. */
   private sonLa(x: number, y: number): ReturnType<typeof sonALaPlace> {
-    const sample = this.miens.find((s) => s.echantillon !== undefined && ecartSurLaCarte(s, { x, y }) < SUR_LUI);
+    const sample = this.miens.find((s) => s.echantillon !== undefined && ecartSurLaCarte(s, { x, y }) < TOUT_PRES);
     if (sample !== undefined) return { son: sample, parts: [{ son: sample, part: 1 }] };
     return sonALaPlace(futs.choisi, x, y, this.aMeler);
   }
