@@ -30,12 +30,22 @@ const motsVides = (zones: readonly NomDeZone[]): string[] =>
 const TIROIRS_POSES = join(import.meta.dirname, '..', '..', 'src', 'interface', 'modes', 'tiroirs');
 const tiroirVide = (nom: string): boolean => !existsSync(join(TIROIRS_POSES, nom, 'Tiroir.svelte'));
 const MOTS = `[...document.querySelectorAll('section[data-zone]')].map((z) => z.innerText.trim()).filter((t) => ${s(Object.values(T.vides))}.includes(t))`;
-/** Les zones du mode, à la place que dit la mise en page. */
-const attendues = (mode: 'compo' | 'live', l: number, h: number): Record<string, Place> => {
+/** Ce que montre Compo d'après la piste choisie : un kit a ses deux zones à lui (S300), aux places de celles d'une
+ * mélodie. Les planches s'ouvrent sur la batterie. */
+const ECRANS = [
+  { quoi: 'un kit', piste: BATTERIE, centre: 'futs', droite: 'fut' },
+  { quoi: 'une mélodie', piste: BASSE, centre: 'grille', droite: 'son' },
+] as const;
+type Ecran = (typeof ECRANS)[number];
+const [UN_KIT, UNE_MELODIE] = ECRANS;
+/** Les zones de Compo pour cette piste, à la place que dit la mise en page. */
+const enCompo = (e: Ecran, l: number, h: number, choix: { replie?: boolean } = {}): Record<string, Place> => {
+  const z = taille(l, h, choix).zones;
+  return { [e.centre]: z.grille, [e.droite]: z.son, pistes: z.pistes };
+};
+const enLive = (l: number, h: number): Record<string, Place> => {
   const z = taille(l, h).zones;
-  return mode === 'compo'
-    ? { grille: z.grille, son: z.son, pistes: z.pistes }
-    : { scenes: z.scenes, live: z.live, pistes: z.pistes };
+  return { scenes: z.scenes, live: z.live, pistes: z.pistes };
 };
 
 describe('dans la galerie, devant un faux moteur', () => {
@@ -68,25 +78,32 @@ describe('dans la galerie, devant un faux moteur', () => {
   const ou = (): Promise<Ou> => lire(OU);
   const pastille = (mode: 'compo' | 'live'): string =>
     `header [role=radiogroup] [role=radio]:nth-child(${mode === 'compo' ? 1 : 2})`;
+  const choisir = async (piste: number): Promise<void> => {
+    await lire(`void window.compo.lieux.choisirPiste(${piste})`);
+    await image();
+  };
 
   describe('aux six tailles des maquettes', () => {
     it.each(TAILLES)('%i × %i : chaque zone vide a exactement sa place, rien ne sort de la fenêtre', async (l, h) => {
       await ouvrir('compo-Socle', l, h);
       const t = taille(l, h);
-      const compoVu = await ou();
-      expect(compoVu).toMatchObject({ mode: 'compo', tiroir: null, feuille: null, bande: t.bande });
-      expect(compoVu.zones).toEqual(attendues('compo', l, h));
-      // Une zone qui manque dit son mot, dans sa place.
-      expect(await lire(MOTS)).toEqual(motsVides(['grille', 'son', 'pistes']));
-      expect(await lire(HORS_D_ATTEINTE)).toEqual([]);
-      await g.photographier(join(DOSSIER, `compo-${l}-${h}.png`), l, h);
+      for (const e of ECRANS) {
+        await choisir(e.piste);
+        const compoVu = await ou();
+        expect(compoVu, e.quoi).toMatchObject({ mode: 'compo', tiroir: null, feuille: null, bande: t.bande });
+        expect(compoVu.zones, e.quoi).toEqual(enCompo(e, l, h));
+        // Une zone qui manque dit son mot, dans sa place.
+        expect(await lire(MOTS), e.quoi).toEqual(motsVides([e.centre, e.droite, 'pistes']));
+        expect(await lire(HORS_D_ATTEINTE), e.quoi).toEqual([]);
+        await g.photographier(join(DOSSIER, `compo-${e.centre}-${l}-${h}.png`), l, h);
+      }
 
       // Live : les scènes à la place de la grille, le live à celle du son, les mêmes pistes dessous.
       await cliquer(pastille('live'));
       await image();
       const liveVu = await ou();
       expect(liveVu.mode).toBe('live');
-      expect(liveVu.zones).toEqual(attendues('live', l, h));
+      expect(liveVu.zones).toEqual(enLive(l, h));
       expect(await lire(MOTS)).toEqual(motsVides(['scenes', 'live', 'pistes']));
       expect(await lire(HORS_D_ATTEINTE)).toEqual([]);
       // Rien ne défile, rien ne dépasse de la fenêtre.
@@ -132,8 +149,9 @@ describe('dans la galerie, devant un faux moteur', () => {
     });
   });
 
-  it('la fenêtre qu’on tire : la mise en page suit dans l’image même, sans saut', async () => {
+  it.each(ECRANS)('la fenêtre qu’on tire, sur $quoi : la mise en page suit dans l’image même, sans saut', async (e) => {
     await ouvrir('compo-Socle');
+    await choisir(e.piste);
     // À chaque changement de taille, ce qui se dessinera à l'image suivante : relevé juste avant qu'elle soit peinte.
     await lire(`(() => {
       window.vus = [];
@@ -156,7 +174,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     const tailles = new Set<string>();
     const bandes = new Set<string>();
     for (const v of vus) {
-      expect(v.ou.zones, `${v.l} × ${v.h}`).toEqual(attendues('compo', v.l, v.h));
+      expect(v.ou.zones, `${v.l} × ${v.h}`).toEqual(enCompo(e, v.l, v.h));
       expect(v.ou.bande).toBe(taille(v.l, v.h).bande);
       tailles.add(`${v.l} × ${v.h}`);
       bandes.add(v.ou.bande);
@@ -254,24 +272,28 @@ describe('dans la galerie, devant un faux moteur', () => {
           expect(await lire(A_PORTEE)).toEqual([]);
         }
         // Le mixage recouvre tout ; le son en grand laisse la bande des pistes ; les accords laissent aussi le son.
-        await deplier('mixage');
-        expect(await inertes()).toEqual(['grille', 'son', 'pistes']);
-        expect(await auMilieu('pistes')).toBe('tiroir');
-        await g.photographier(join(DOSSIER, `tiroir-mixage-${l}-${h}.png`), l, h);
-        await deplier('son');
-        expect(await inertes()).toEqual(['grille', 'son']);
-        expect([await auMilieu('grille'), await auMilieu('pistes')]).toEqual(['tiroir', 'pistes']);
-        await g.photographier(join(DOSSIER, `tiroir-son-${l}-${h}.png`), l, h);
-        await deplier('accords');
-        expect(await inertes()).toEqual(['grille']);
-        expect([await auMilieu('grille'), await auMilieu('son'), await auMilieu('pistes')]).toEqual([
-          'tiroir',
-          'son',
-          'pistes',
-        ]);
-        await g.photographier(join(DOSSIER, `tiroir-accords-${l}-${h}.png`), l, h);
-        await deplier(null);
-        expect(await inertes()).toEqual([]);
+        for (const { quoi, piste, centre, droite } of ECRANS) {
+          await deplier(null);
+          await choisir(piste);
+          await deplier('mixage');
+          expect(await inertes(), quoi).toEqual([centre, droite, 'pistes']);
+          expect(await auMilieu('pistes'), quoi).toBe('tiroir');
+          await g.photographier(join(DOSSIER, `tiroir-mixage-${centre}-${l}-${h}.png`), l, h);
+          await deplier('son');
+          expect(await inertes(), quoi).toEqual([centre, droite]);
+          expect([await auMilieu(centre), await auMilieu('pistes')], quoi).toEqual(['tiroir', 'pistes']);
+          await g.photographier(join(DOSSIER, `tiroir-son-${centre}-${l}-${h}.png`), l, h);
+          await deplier('accords');
+          expect(await inertes(), quoi).toEqual([centre]);
+          expect([await auMilieu(centre), await auMilieu(droite), await auMilieu('pistes')], quoi).toEqual([
+            'tiroir',
+            droite,
+            'pistes',
+          ]);
+          await g.photographier(join(DOSSIER, `tiroir-accords-${centre}-${l}-${h}.png`), l, h);
+          await deplier(null);
+          expect(await inertes(), quoi).toEqual([]);
+        }
       },
     );
 
@@ -309,13 +331,11 @@ describe('dans la galerie, devant un faux moteur', () => {
       );
       const replie = await ou();
       expect(replie.bande).toBe('places');
-      expect(replie.zones).toEqual(
-        ((z) => ({ grille: z.grille, son: z.son, pistes: z.pistes }))(taille(1920, 1080, { replie: true }).zones),
-      );
+      expect(replie.zones).toEqual(enCompo(UN_KIT, 1920, 1080, { replie: true }));
       await lire(
         `(async () => { window.compo.modes.deplierLeMixage(); await new Promise((ok) => requestAnimationFrame(ok)); })()`,
       );
-      expect((await ou()).zones).toEqual(attendues('compo', 1920, 1080));
+      expect((await ou()).zones).toEqual(enCompo(UN_KIT, 1920, 1080));
     });
   });
 
@@ -473,7 +493,7 @@ describe('dans l’app, devant le faux moteur', () => {
       await app.page(`[...document.querySelectorAll('header button')].map((b) => b.getAttribute('aria-label'))`),
     ).toEqual([FENETRE.barre.manettes, FENETRE.barre.manettes]);
     await fermerLeDepart();
-    expect(await app.page(OU)).toMatchObject({ mode: 'compo', tiroir: null, zones: attendues('compo', ...PORTABLE) });
+    expect(await app.page(OU)).toMatchObject({ mode: 'compo', tiroir: null, zones: enCompo(UNE_MELODIE, ...PORTABLE) });
     expect(await app.page(`[${q('.fenetre')}.dataset.mode, ${q('.fenetre')}.dataset.lieu ?? null]`)).toEqual([
       'compo',
       null,
@@ -548,7 +568,7 @@ describe('avec le vrai moteur, le morceau des planches', () => {
       mode: 'compo',
       tiroir: null,
       feuille: null,
-      zones: attendues('compo', ...PORTABLE),
+      zones: enCompo(UNE_MELODIE, ...PORTABLE),
     });
     expect(await c.app.page(`${q('header .projet .nom')}.innerText`)).toBe('Départ');
 
@@ -608,7 +628,7 @@ describe('avec le vrai moteur, le morceau des planches', () => {
       const t = await c.aLaTaille(l, h);
       const vu = await c.ou();
       expect(vu.bande, `${l} × ${h}`).toBe(t.bande);
-      expect(vu.zones, `${l} × ${h}`).toEqual(attendues('compo', l, h));
+      expect(vu.zones, `${l} × ${h}`).toEqual(enCompo(UNE_MELODIE, l, h));
       expect(await c.app.page(HORS_D_ATTEINTE), `${l} × ${h}`).toEqual([]);
       await c.sonne(BATTERIE);
       const photo = await c.photo(`fenetre-${l}-${h}`);

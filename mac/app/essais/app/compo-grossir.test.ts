@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { taille } from '../../src/interface/modes/taille';
 import { GROSSISSEMENT } from '../../src/interface/textes/menus';
-import { CRANS, tient, type Gardee } from '../../src/principal/place';
+import { CRANS, lesEcrans, placer, tient, type Gardee } from '../../src/principal/place';
 import { GRAND, HORS_D_ATTEINTE, ouvrirCompo, PORTABLE, type Compo } from './compo';
 import { attendreLaFin, FAUX_MOTEUR, lancerApp, type Lancee } from './lancer';
 import { s, toutFermer } from './parcours';
@@ -208,7 +208,10 @@ describe('la fenêtre retrouvée', () => {
     expect(await b.demander({ faire: 'plein-ecran' })).toBe(true);
     expect((await b.demander({ faire: 'etat' })) as object).toMatchObject({ fenetreVisible: false });
     await b.demander({ faire: 'plein-ecran', oui: false });
-    expect(await quitter(b)).toEqual({ ...gardee, pleinEcran: false });
+    // Sur une machine à petit écran (celle de la CI), la fenêtre agrandie passait au-dessus du haut : l'app l'a remise
+    // dans l'écran de l'essai.
+    const cadre = placer(gardee.cadre, lesEcrans(UN_ECRAN));
+    expect(await quitter(b)).toEqual({ ...gardee, cadre, pleinEcran: false });
 
     const c = await lancer('trois', UN_ECRAN);
     await c.quand('innerWidth === 1545');

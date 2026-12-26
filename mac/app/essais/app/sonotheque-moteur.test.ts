@@ -9,8 +9,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { reglage } from '../../src/gen/registre';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { SONOTHEQUE as T } from '../../src/interface/textes/sonotheque';
+import { FUTS_PANNEAU } from '../../src/interface/textes/futs-panneau';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { CARACTERES, FAMILLES, lireIndex, valeurDe, type Caractere } from '../../src/modele';
+import { SON_EN_GRAND, tiroirDuKit } from './compo';
 import { enGrille, type Grille } from './grille';
 import {
   ACCORDS,
@@ -43,9 +45,9 @@ afterEach(toutFermer);
 async function ouvrir(nom: string, depart: Omit<Depart, 'projet'> = {}): Promise<Grille> {
   return enGrille(await partir(nom, depart));
 }
-/** Le nom du son, en tête de la grille : il ouvre la feuille, sur la piste choisie. */
-async function changer(g: Grille): Promise<void> {
-  await cliquer(g, 'section[data-zone="grille"] button.son');
+/** Le nom du son, en tête de la grille (du son en grand, pour un kit) : il ouvre la feuille, sur la piste choisie. */
+async function changer(g: Grille, bouton = 'section[data-zone="grille"] button.son'): Promise<void> {
+  await cliquer(g, bouton);
   await g.attendre('la feuille des sons', `document.activeElement === ${q(CHAMP)}`);
 }
 async function echapper(g: Grille): Promise<void> {
@@ -134,8 +136,10 @@ describe('tous les sons', () => {
     await g.lire();
     const kits = INDEX.filter((x) => x.famille === 'kits');
     expect(kits).toHaveLength(8);
+    // Une fois déplié, le son en grand reste là, sous la feuille qu'il ouvre.
+    await tiroirDuKit(g);
     for (const kit of kits) {
-      await changer(g);
+      await changer(g, SON_EN_GRAND);
       await cliquer(g, tuile(kit.id));
       await g.attendre(`${kit.nom} écouté`, tenueEcoutee(kit.id));
       await g.oublier();
@@ -157,8 +161,9 @@ describe('tous les sons', () => {
       await g.annuler();
     }
     expect((await g.enregistrer('après')).projet.pistes).toEqual(avant.projet.pistes);
-    // Les flèches de la zone du son passent d'un kit à l'autre.
-    await g.toucher(CADRE.onglets.suivant);
+    // Les flèches du panneau, à l'onglet « Kit », passent d'un kit à l'autre.
+    await g.tiroir(null);
+    await g.toucher(FUTS_PANNEAU.kitSuivant);
     await g.attendre('un kit chargé', `!${ANNULER}.disabled`);
     await g.sansReproche();
   });

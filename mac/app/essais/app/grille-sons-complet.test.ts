@@ -14,6 +14,7 @@ import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { SONS_COMPLET as T } from '../../src/interface/textes/sons-complet';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { appliquer, lireFichierSon, sonDeLaPiste, varier, type FichierSon, type Projet } from '../../src/modele';
+import { SON_EN_GRAND } from './compo';
 import { morceau, ouvrirLaGrille, type Grille } from './grille';
 import { MELODIE, s, toutFermer } from './parcours';
 
@@ -133,7 +134,11 @@ describe('dans la galerie, devant un faux moteur', () => {
     if (tranche !== MELODIE_T) await lire(`${q(choisirDans(tranche))}.click()`);
     await quand(`${q(choisirDans(tranche))}.ariaPressed === 'true'`);
     if (pour === 'carte') {
-      await lire(`${q(NOM_EN_TETE)}.click()`);
+      // Un kit y va par le son en grand : son nom à lui ouvre la vue des kits.
+      const nom = tranche === BATTERIE_T ? SON_EN_GRAND : NOM_EN_TETE;
+      if (tranche === BATTERIE_T) await lire(`void window.compo.modes.ouvrirTiroir('son')`);
+      await quand(`${q(nom)} !== null`);
+      await lire(`${q(nom)}.click()`);
       await quand(`${q(PAR_LA_CARTE)} !== null`);
       await lire(`${q(PAR_LA_CARTE)}.click()`);
     } else await lire(`void window.compo.lieux.ouvrir('sons-complet', 'varier')`);

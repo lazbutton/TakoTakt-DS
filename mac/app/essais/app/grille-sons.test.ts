@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { SONS_FEUILLE as T } from '../../src/interface/textes/sons-feuille';
+import { SON_EN_GRAND } from './compo';
 import { ouvrirLaGrille } from './grille';
 import { BATTERIE, MELODIE, s, toutFermer } from './parcours';
 
@@ -82,13 +83,16 @@ describe('dans la galerie, devant un faux moteur', () => {
   };
 
   /** La fenêtre sur la Mélodie du morceau (ou une autre piste), puis le nom du son en tête de la grille : la feuille
-   * est là, la recherche a le focus. */
+   * est là, la recherche a le focus. Pour un kit, par le son en grand. */
   async function ouvrir(tranche = MELODIE_T, largeur = 1440, hauteur = 900): Promise<void> {
     expect(await g.ouvrir('grille-SocleMelodie', largeur, hauteur)).toBe(false);
     await g.executer(POSEE);
     if (tranche !== MELODIE_T) await lire(`${q(choisirDans(tranche))}.click()`);
     await quand(`${q(choisirDans(tranche))}.ariaPressed === 'true'`);
-    await lire(`${q(BOUTON_DE_LA_FEUILLE)}.click()`);
+    const bouton = tranche === BATTERIE_T ? SON_EN_GRAND : BOUTON_DE_LA_FEUILLE;
+    if (tranche === BATTERIE_T) await lire(`void window.compo.modes.ouvrirTiroir('son')`);
+    await quand(`${q(bouton)} !== null`);
+    await cliquer(bouton);
     await quand(`document.activeElement === ${q(CHAMP)}`);
   }
 
@@ -230,12 +234,18 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(liste.every((id) => id.startsWith('kits/'))).toBe(true);
     await cliquer(rayon('tous'));
     expect(await tuiles()).toEqual(liste);
+    expect(await texte(SON_EN_GRAND)).toBe('Néon');
     const autre = liste.find((id) => id !== 'kits/neon') ?? '';
+    const nom = await attribut(tuile(autre), 'aria-label');
     await cliquer(tuile(autre));
     await attendreLaTuile(autre);
     await g.touche('Enter');
     await quand(`${q(FEUILLE)} === null`);
-    expect(await nomDuSon()).not.toBe('Néon');
+    // Le kit choisi est là où on l'a demandé, et au centre, une fois le son en grand replié.
+    expect(await texte(SON_EN_GRAND)).toBe(nom);
+    await g.touche('Escape');
+    await quand(`${q('section[data-tiroir]')} === null`);
+    expect(await texte('[data-piece="tete"] [data-aide="futs-nom-du-kit"]')).toBe(nom);
   });
 
   it('la version poussée se choisit dans la fiche, et c’est elle qu’on charge', async () => {

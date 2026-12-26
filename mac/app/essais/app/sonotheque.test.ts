@@ -16,6 +16,7 @@ import { SONOTHEQUE as T } from '../../src/interface/textes/sonotheque';
 import { SONS_COMPLET } from '../../src/interface/textes/sons-complet';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { lireIndex, lireProjet, valeurDe } from '../../src/modele';
+import { SON_EN_GRAND } from './compo';
 import { enGrille, type Grille } from './grille';
 import { APP, attendreLaFin } from './lancer';
 import { ACCORDS, ARPEGE, BATTERIE, importer, partir, s, toutFermer, type Depart } from './parcours';
@@ -58,6 +59,16 @@ async function quitterLeDepart(g: Grille): Promise<void> {
 async function changer(g: Grille): Promise<void> {
   await g.expert(true);
   await g.toucher(FENETRE.dock.changer);
+  await g.attendre('la feuille des sons', `document.activeElement === ${q(CHAMP)}`);
+}
+/** Celle d'un kit, qui n'a pas « Changer » (son nom ouvre la vue des kits) : le son en grand, son nom, puis « The map ». */
+async function changerLeKit(g: Grille): Promise<void> {
+  await g.expert(true);
+  await g.tiroir('son');
+  await g.cliquer(SON_EN_GRAND);
+  await g.feuille('sons');
+  await g.cliquer('[data-feuille="sons"] [data-aide="sons-carte"]');
+  await g.feuille('sons-complet');
   await g.attendre('la feuille des sons', `document.activeElement === ${q(CHAMP)}`);
 }
 const fermee = (g: Grille): Promise<unknown> => g.attendre('la feuille fermée', `${q(FEUILLE)} === null`);
@@ -290,23 +301,24 @@ describe('dans l’app construite', () => {
     const [premier, second] = KITS;
     if (premier === undefined || second === undefined) throw new Error('il faut deux kits');
     const idDe = (nom: string): string => INDEX.find((x) => x.famille === 'kits' && x.nom === nom)?.id ?? '';
-    const auSon = AU_SON;
+    const auSon = `${q(SON_EN_GRAND)}?.textContent.trim()`;
     const origine = async (): Promise<string | undefined> =>
       lireProjet((await ecrit(g)).texte).pistes[BATTERIE]?.son.origine;
-    await changer(g);
+    await changerLeKit(g);
     await g.attendre('les kits', `${tuiles}.length === ${KITS.length}`);
     await cliquer(g, tuile(idDe(premier.nom)), 2);
     await fermee(g);
     await g.attendre(premier.nom, `${auSon} === ${s(premier.nom)}`);
     expect(await origine()).toBe(idDe(premier.nom));
-    await g.toucher(CADRE.onglets.suivant);
+    // La flèche du tiroir : le panneau du fût, dessous, en a une du même nom.
+    await g.cliquer(`section[data-tiroir="son"] .tete [aria-label=${s(CADRE.onglets.suivant)}]`);
     await g.attendre(second.nom, `${auSon} === ${s(second.nom)}`);
     expect(await origine()).toBe(idDe(second.nom));
 
-    await changer(g);
+    await changerLeKit(g);
     expect(new Set(await variations(g)).size).toBeGreaterThan(1);
     await cliquer(g, variation(2));
-    await g.attendre('la variation 2', `${AU_SON} === ${s(T.varier.variationDe(second.nom, 2))}`);
+    await g.attendre('la variation 2', `${auSon} === ${s(T.varier.variationDe(second.nom, 2))}`);
     // Les quatre coins sont des kits, et le point les mêle.
     const coins = await g.app.page<string[]>(
       `[...document.querySelectorAll('${FEUILLE} [data-coin] .nom')].map((t) => t.textContent.trim())`,
@@ -319,7 +331,7 @@ describe('dans l’app construite', () => {
         coin,
       ).toBe(true);
     await auCoin(g, 'ArrowRight', 'ArrowDown');
-    await g.attendre('le croisement', `${AU_SON} === ${s(T.croiser.croisement)}`);
+    await g.attendre('le croisement', `${auSon} === ${s(T.croiser.croisement)}`);
     await g.photo('batterie');
     await choisir(g);
     await g.sansReproche();

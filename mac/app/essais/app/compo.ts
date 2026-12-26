@@ -222,6 +222,10 @@ export const A_PORTEE = HORS_D_ATTEINTE.replace(
   `.filter((e) => !(${DEFILE})(e) && e.checkVisibility`,
 );
 
+/** Le nom du son dans la tête du son en grand. Il ouvre la feuille des sons, et c'est la seule voie d'un kit : son nom à
+ * lui, au centre comme au panneau, ouvre la vue des kits. */
+export const SON_EN_GRAND = 'section[data-tiroir="son"] .tete .choisi';
+
 /** Le tiroir du son d'un kit : sans Expert, la commande du menu mène à Shape ; « Effects », de l'onglet « Kit », l'ouvre. */
 export async function tiroirDuKit(c: Compo): Promise<void> {
   const onglet = `document.querySelectorAll('section[data-zone="fut"] .tete [role=radio]')[1]`;

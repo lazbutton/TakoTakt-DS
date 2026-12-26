@@ -1,6 +1,6 @@
-// Changer le son d'une piste dans la fenêtre à deux modes, par de vrais clics : le nom du son en tête de la grille (la
-// feuille des sons) et, en Expert, « The map » (la grande), un autre son écouté, « Choisir ». La
-// piste prend ce son : dans le projet, à l'écran, et dans le moteur, qui ne doit pas retrouver l'ancien quand la
+// Changer le son d'une piste dans la fenêtre à deux modes, par de vrais clics : le nom du son en tête de la grille, ou du
+// son en grand pour un kit (la feuille des sons) et, en Expert, « The map » (la grande), un autre son écouté,
+// « Choisir ». La piste prend ce son : dans le projet, à l'écran, et dans le moteur, qui ne doit pas retrouver l'ancien quand la
 // feuille se ferme. Dans la galerie, ce que le faux moteur a reçu ; avec le vrai, ce qu'on entend.
 //
 // Ce que ces essais empêchent de revenir : en se fermant, la feuille finit l'essai du son écouté (« finirEssai », de
@@ -18,27 +18,29 @@ import { CADRE } from '../../src/interface/textes/cadre';
 import { SONS_COMPLET } from '../../src/interface/textes/sons-complet';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { lireIndex } from '../../src/modele';
-import { ouvrirCompo, PORTABLE, type Compo } from './compo';
+import { ouvrirCompo, PORTABLE, SON_EN_GRAND, type Compo } from './compo';
 import { BATTERIE, MELODIE, projetNu, regle, s, SONNE, toutFermer } from './parcours';
 
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
 const FEUILLE = '[data-feuille]';
 const GRILLE = 'section[data-zone="grille"] .tete .son';
 const CARTE = '[data-feuille="sons"] [data-aide="sons-carte"]';
-/** Les clics qui ouvrent chaque feuille des sons, et son bouton « Choisir ». La grande n'est qu'à Expert, par la carte. */
+/** Les deux feuilles des sons, et leur bouton « Choisir ». La grande n'est qu'à Expert, par la carte de l'autre. */
 const FEUILLES = [
-  { feuille: 'sons-complet', ouvre: [GRILLE, CARTE], expert: true, choisir: SONS_COMPLET.choisir },
-  { feuille: 'sons', ouvre: [GRILLE], expert: false, choisir: SONS_FEUILLE.choisir },
+  { feuille: 'sons-complet', carte: true, choisir: SONS_COMPLET.choisir },
+  { feuille: 'sons', carte: false, choisir: SONS_FEUILLE.choisir },
 ] as const;
 /** Le nom du son, dans le panneau. */
 const NOM = 'section[data-zone="son"] .identite .nom';
+/** Celui d'un kit : dans la tête du son en grand, qui ouvre aussi la feuille. */
+const nomDe = (piste: number): string => (piste === BATTERIE ? SON_EN_GRAND : NOM);
 /** Le milieu du bouton de la feuille qui porte ce texte. */
 const boutonDeLaFeuille = (texte: string): string =>
   `((b) => { const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })(
     [...document.querySelectorAll('${FEUILLE} button')].findLast((b) => b.innerText.trim() === ${s(texte)}))`;
 /** La première tuile de la feuille qui n'est pas le son de la piste. */
-const UNE_AUTRE = `[...document.querySelectorAll('${FEUILLE} [data-son]')]
-  .find((b) => b.getAttribute('aria-label') !== ${q(NOM)}.textContent)?.dataset.son`;
+const uneAutre = (nom: string): string => `[...document.querySelectorAll('${FEUILLE} [data-son]')]
+  .find((b) => b.getAttribute('aria-label') !== ${s(nom)})?.dataset.son`;
 
 describe('dans la galerie, devant un faux moteur', () => {
   const DOSSIER = join(import.meta.dirname, '..', '..', '..', 'build', 'essais-app', `compo-sons-${process.pid}`);
@@ -76,6 +78,8 @@ describe('dans la galerie, devant un faux moteur', () => {
   };
   const origine = (tranche: number): Promise<string> =>
     lire(`window.compo.atelier.projet.pistes[${tranche}].son.origine`);
+  /** Le nom du son de cette piste, là où l'écran le dit. */
+  const nom = (piste: number): Promise<string> => lire(`${q(nomDe(piste))}.textContent.trim()`);
 
   /**
    * Ce que le moteur tient du son d'une piste, contre ce qu'en recevrait un moteur neuf : le dernier mot dit sur
@@ -102,37 +106,39 @@ describe('dans la galerie, devant un faux moteur', () => {
       return { ecarts: ecarts.map((k) => k + ' : ' + recu[k] + ', et non ' + neuf[k]), mots: Object.keys(neuf).length, neuf };
     })()`);
 
-  describe.each(FEUILLES)('la feuille « $feuille »', ({ feuille, ouvre, expert, choisir }) => {
+  describe.each(FEUILLES)('la feuille « $feuille »', ({ feuille, carte, choisir }) => {
     /** Cette piste choisie, la feuille ouverte par de vrais clics, puis une autre tuile que son son, écoutée. */
     async function ecouter(piste: number) {
       expect(await g.ouvrir('compo-Son', ...PORTABLE)).toBe(false);
       await g.executer(POSEE);
-      await lire(`void window.compo.modes.mettreExpert(${String(expert)})`);
+      await lire(`void window.compo.modes.mettreExpert(${String(carte)})`);
       await lire(`void window.compo.lieux.choisirPiste(${piste})`);
+      if (piste === BATTERIE) await lire(`void window.compo.modes.ouvrirTiroir('son')`);
+      await quand(`${q(nomDe(piste))} !== null`);
       await lot();
-      const avant = { origine: await origine(piste), nom: await lire<string>(`${q(NOM)}.textContent`) };
+      const avant = { origine: await origine(piste), nom: await nom(piste) };
       const moteurAvant = await duMoteur(piste);
       expect(moteurAvant.ecarts, 'avant de rien toucher').toEqual([]);
 
       // La feuille s'ouvre, la recherche a le focus.
-      for (const selecteur of ouvre) {
+      for (const selecteur of [piste === BATTERIE ? SON_EN_GRAND : GRILLE, ...(carte ? [CARTE] : [])]) {
         await quand(`${q(selecteur)} !== null`);
         await cliquer(selecteur);
       }
       await quand(
         `${q(FEUILLE)}?.dataset.feuille === ${s(feuille)} && document.activeElement === ${q(`${FEUILLE} input`)}`,
       );
-      const id = await lire<string>(UNE_AUTRE);
+      const id = await lire<string>(uneAutre(avant.nom));
       expect(id, 'une autre tuile').toEqual(expect.any(String));
       const tuile = `${FEUILLE} [data-son="${id}"]`;
-      const nom = await lire<string>(`${q(tuile)}.getAttribute('aria-label')`);
+      const nomChoisi = await lire<string>(`${q(tuile)}.getAttribute('aria-label')`);
       await cliquer(tuile);
       await quand(`${q(tuile)}.textContent.includes(${s(SONS_FEUILLE.ecoute)})`);
       await lot();
       // Écouter n'écrit rien : le moteur seul a le son écouté.
       expect(await origine(piste)).toBe(avant.origine);
       expect((await duMoteur(piste)).ecarts.length, 'le moteur joue le son écouté').toBeGreaterThan(0);
-      return { avant, moteurAvant, id, nom };
+      return { avant, moteurAvant, id, nomChoisi };
     }
 
     it.each([
@@ -141,7 +147,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     ])(
       '%s : le son choisi est dans le projet, à l’écran, et le moteur le tient ; annuler rend l’ancien',
       async (_, piste) => {
-        const { avant, moteurAvant, id, nom } = await ecouter(piste);
+        const { avant, moteurAvant, id, nomChoisi } = await ecouter(piste);
 
         // « Choisir » : la feuille se ferme, la piste a ce son.
         const [x, y] = await lire<[number, number]>(boutonDeLaFeuille(choisir));
@@ -149,7 +155,7 @@ describe('dans la galerie, devant un faux moteur', () => {
         await quand(`${q(FEUILLE)} === null`);
         await lot();
         expect(await origine(piste)).toBe(id);
-        expect(await lire(`${q(NOM)}.textContent`)).toBe(nom);
+        expect(await nom(piste)).toBe(nomChoisi);
         expect(await lire(`window.compo.atelier.essai`)).toBeNull();
         // Le moteur tient ce son-là, et non celui d'avant : un moteur neuf ne recevrait rien d'autre.
         const moteur = await duMoteur(piste);
@@ -160,7 +166,7 @@ describe('dans la galerie, devant un faux moteur', () => {
 
         // Une seule annulation rend l'ancien, au moteur aussi.
         await cliquer(`header [aria-label=${s(CADRE.barre.annuler)}]`);
-        await quand(`${q(NOM)}.textContent === ${s(avant.nom)}`);
+        await quand(`${q(nomDe(piste))}.textContent.trim() === ${s(avant.nom)}`);
         await lot();
         expect(await origine(piste)).toBe(avant.origine);
         expect((await duMoteur(piste)).ecarts, 'après l’annulation').toEqual([]);
@@ -175,7 +181,7 @@ describe('dans la galerie, devant un faux moteur', () => {
       await quand(`${q(FEUILLE)} === null`);
       await lot();
       expect(await origine(MELODIE)).toBe(avant.origine);
-      expect(await lire(`${q(NOM)}.textContent`)).toBe(avant.nom);
+      expect(await nom(MELODIE)).toBe(avant.nom);
       expect(await lire(`window.compo.atelier.essai`)).toBeNull();
       expect((await duMoteur(MELODIE)).ecarts, 'le son rendu au moteur').toEqual([]);
     });

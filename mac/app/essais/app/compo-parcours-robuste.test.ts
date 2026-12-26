@@ -282,11 +282,25 @@ it('un nom qui porte du HTML reste un texte : les pistes, les scènes, les macro
     expect(v, ou).toEqual([0, null]);
   };
   const lu = (): Promise<unknown> => c.attendre('le nom', `document.body.innerText.includes('<b class=evade>')`);
-  const mien = ecrireFichierSon({
-    ...sonDeLaPiste(depart, 0, { nom: 'x', famille: 'nappes', caracteres: [], mots: [] } as never),
-    nom: mal('mien'),
-  });
-  await c.app.page(`localStorage.setItem('mes-sons', ${s(s([{ id: 'miens/x', fichier: mien }]))})`);
+  /** Un son gardé, piégé partout où sa fiche porte un texte. */
+  const mien = (tranche: number, famille: string): string =>
+    ecrireFichierSon(
+      sonDeLaPiste(depart, tranche, {
+        nom: mal(`mien ${famille}`),
+        famille,
+        caracteres: [mal('caractère')],
+        description: mal('description'),
+        auteur: mal('auteur'),
+        note: 60,
+        ds: '',
+        pousseDe: '',
+      }),
+    );
+  const miens = [
+    { id: 'miens/x', fichier: mien(0, 'nappes') },
+    { id: 'miens/kit', fichier: mien(BATTERIE, 'kits') },
+  ];
+  await c.app.page(`localStorage.setItem('mes-sons', ${s(s(miens))})`);
   const chemin = join(c.dossier, '<b class=evade>.atelier');
   writeFileSync(chemin, ecrireProjet(projet));
   await c.ouvrir(chemin);
@@ -307,10 +321,22 @@ it('un nom qui porte du HTML reste un texte : les pistes, les scènes, les macro
     await c.touche('Escape', {}, '[data-feuille]');
     await c.feuille(null);
   }
+  // Sur une mélodie : la feuille d'un kit ne montrerait pas le son gardé, qui est une nappe.
+  await c.cliquer('section[data-zone="pistes"] [data-tranche="0"] .choisir');
   await c.cliquer('section[data-zone="grille"] .son');
   await c.feuille('sons');
-  await c.attendre('des sons', `${q('[data-feuille] [data-son]')} !== null`);
+  await c.attendre('le son gardé', `${q('[data-feuille] [data-son="miens/x"]')} !== null`);
   await net('les sons');
+  await c.touche('Escape', {}, '[data-feuille]');
+  await c.feuille(null);
+  // Et le kit gardé, dans la vue des kits.
+  await c.cliquer(`section[data-zone="pistes"] [data-tranche="${BATTERIE}"] .choisir`);
+  await c.cliquer('[data-piece="tete"] [data-aide="futs-nom-du-kit"]');
+  await c.attendre(
+    'le kit gardé',
+    `${q('[data-piece="kits"]')}?.textContent.includes('<b class=evade>mien kits</b>') === true`,
+  );
+  await net('les kits');
   expect(c.app.journal()).not.toMatch(/Uncaught|TrustedHTML/);
 });
 

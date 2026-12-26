@@ -23,7 +23,7 @@ import { SONS_COMPLET } from '../../src/interface/textes/sons-complet';
 import { appliquer, aUnKit, valeurDe, type Operation, type Projet } from '../../src/modele';
 import { apc, minilab } from '../unitaires/duo';
 import { pad, place, tenant } from '../unitaires/duo-compo';
-import { A_PORTEE, lireWav, morceauCompo, MOYEN, ouvrirCompo, PORTABLE, type Compo } from './compo';
+import { A_PORTEE, lireWav, morceauCompo, MOYEN, ouvrirCompo, PORTABLE, SON_EN_GRAND, type Compo } from './compo';
 import { ecrit, ouvrirCompoDuo, regle_ } from './compo-duo';
 import { BASSE, BATTERIE, s, toutFermer } from './parcours';
 
@@ -93,7 +93,7 @@ describe('avec le vrai moteur', () => {
     // Le nom du kit ouvre les kits (futs-kits) ; la feuille s'ouvre du son en grand, et la grande n'est qu'à Expert.
     await c.expert(true);
     await c.tiroir('son');
-    await c.cliquer('section[data-tiroir="son"] .tete .choisi');
+    await c.cliquer(SON_EN_GRAND);
     await c.feuille('sons');
     await c.cliquer('[data-feuille] [data-aide="sons-carte"]');
     await c.feuille('sons-complet');

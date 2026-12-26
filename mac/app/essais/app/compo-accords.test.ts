@@ -1,6 +1,7 @@
 // Le tiroir des accords de la fenêtre à deux modes (S109). Dans la galerie, devant un faux moteur : sa place aux cinq
-// tailles, rien qui sorte ni qui déborde ; ouvert sans accord choisi ; par la bande de la grille ; fermé ; chaque geste
-// avec de vrais événements, son annulation, et la bande de la grille qui suit ; et, faute de planche à lui, le tiroir
+// tailles, rien qui sorte ni qui déborde, sur un kit comme sur une mélodie ; ouvert sans accord choisi ; par la bande de
+// la grille (qu'un kit n'a pas : ses fûts ne suivent pas l'accord) ; fermé ; chaque geste avec de vrais événements, son
+// annulation, et la bande de la grille qui suit ; et, faute de planche à lui, le tiroir
 // contre grille/Accord, morceau par morceau, à sa nouvelle place. Avec le vrai moteur : poser, colorer, déplacer,
 // allonger, ajouter, retirer s'entendent sur les pistes qui suivent l'accord, et s'annulent. La barre et le panneau du
 // son contre compo/Compo, tiroir ouvert : compo-vues.test.ts. Les gestes du lieu eux-mêmes : grille-accords.test.ts.
@@ -85,6 +86,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.cliquer(x, y, 1, { option });
     await image();
   };
+  /** Les planches s'ouvrent sur la batterie, et la bande des accords est au-dessus d'une mélodie. */
+  const surLesAccords = (): Promise<void> => faire(`window.compo.lieux.choisirPiste(${ACCORDS})`);
   const photo = (nom: string, l?: number, h?: number): Promise<void> =>
     g.photographier(join(DOSSIER, `${nom}.png`), l, h);
   const progression = (): Promise<string[]> => lire(PROGRESSION);
@@ -136,18 +139,25 @@ describe('dans la galerie, devant un faux moteur', () => {
       expect(await place('section[data-tiroir]')).toEqual(taille(l, h).tiroirs.accords);
       expect(await reproches()).toEqual([]);
       await photo(`taille-${l}`, l, h);
-      // La grille ne se touche plus ; le son et les pistes restent.
-      expect(
-        await lire(
-          `[...document.querySelectorAll('section[data-zone]')].filter((z) => z.inert).map((z) => z.dataset.zone)`,
-        ),
-      ).toEqual(['grille']);
-      expect(
-        await lire(`(() => {
-          const r = ${q('section[data-zone="son"]')}.getBoundingClientRect();
-          return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('section[data-zone]')?.dataset.zone;
-        })()`),
-      ).toBe('son');
+      // Le centre ne se touche plus ; le son et les pistes restent. D'abord le kit des planches, puis une mélodie.
+      for (const [centre, droite] of [
+        ['futs', 'fut'],
+        ['grille', 'son'],
+      ]) {
+        if (centre === 'grille') await surLesAccords();
+        expect(
+          await lire(
+            `[...document.querySelectorAll('section[data-zone]')].filter((z) => z.inert).map((z) => z.dataset.zone)`,
+          ),
+        ).toEqual([centre]);
+        expect(
+          await lire(`(() => {
+            const r = ${q(`section[data-zone="${droite}"]`)}.getBoundingClientRect();
+            return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2).closest('section[data-zone]')?.dataset.zone;
+          })()`),
+        ).toBe(droite);
+        expect(await reproches(), centre).toEqual([]);
+      }
       // Neuf notes : les noms et les notes les plus longs.
       await cliquer(segment(T.couleur.notes.etiquette, 2));
       expect(await reproches()).toEqual([]);
@@ -194,6 +204,7 @@ describe('dans la galerie, devant un faux moteur', () => {
 
     it('la bande de la grille l’ouvre sur l’accord touché', async () => {
       await ouvrir('Socle');
+      await surLesAccords();
       await faire(`window.compo.lieux.regarder(3)`);
       expect(await bande()).toEqual(['D']);
       await cliquer(`section[data-zone="grille"] ${nomme(COMPOSER.accord('D'))}`);
@@ -204,6 +215,7 @@ describe('dans la galerie, devant un faux moteur', () => {
 
     it('Échap, « Replier » et Tab le replient ; la grille revient', async () => {
       await ouvrir('Accords');
+      await surLesAccords();
       await g.touche('Escape');
       await image();
       expect(await tiroir()).toBeNull();
@@ -222,6 +234,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     /** La fenêtre aux quatre mesures : la bande montre toute la progression. Rien à annuler que le swing du morceau. */
     async function preparer(): Promise<void> {
       await ouvrir('Socle');
+      await surLesAccords();
       await faire(`window.compo.modes.voirMesures(4); window.compo.modes.ouvrirTiroir('accords');
         window.compo.lieux.choisirAccord(1)`);
       expect(await progression()).toEqual(DEPART);
