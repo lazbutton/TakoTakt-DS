@@ -34,7 +34,11 @@ const auCrayon = (e: Element): boolean => (e.closest('.rangee')?.querySelector('
 
 /** La première qui convient l'emporte. */
 const REGLES: readonly Regle[] = [
-  { la: '[data-zone="grille"] [role="application"]', sorte: lePas, entier: true },
+  {
+    la: '[data-zone="grille"] [role="application"], [data-piece="lignes"] [role="application"]',
+    sorte: lePas,
+    entier: true,
+  },
   { la: '[data-zone="grille"] .voie', sorte: 'voie', entier: true },
   { la: '[data-zone="grille"] button.fut', sorte: 'fut' },
 

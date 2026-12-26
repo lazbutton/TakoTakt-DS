@@ -26,6 +26,7 @@ export function cleDeTelemetrie(m: MessageDuMoteur): string | null {
       return `bouton ${m.entree} ${m.canal} ${m.numero}`;
     case 'sondes':
     case 'modulations':
+    case 'niveaux_futs':
       return `${m.type} ${m.tranche}`;
     default:
       return null;

@@ -228,9 +228,10 @@ ESSAI(live_ne_s_exporte_pas_et_le_16_bits) {
     const Wav w = lire_wav(d / "app.wav");
     VERIFIER(w.bon && w.bits == 16 && w.format == 1);
     // Un geste qui n'existe pas : noté, jamais une erreur.
-    app.envoyer(msg::LiveDose{12, 1});
+    constexpr std::uint8_t PERSONNE = reg::geste::NOMBRE;
+    app.envoyer(msg::LiveDose{PERSONNE, 1});
     msg::Ignore i;
-    VERIFIER(app.guetter(i) && i.quoi == 1 && i.rang == 12 && i.id == 6300);
+    VERIFIER(app.guetter(i) && i.quoi == 1 && i.rang == PERSONNE && i.id == 6300);
     app.envoyer(msg::AuRevoir{});
     VERIFIER(moteur.attendre_fin() == 0);
 }
