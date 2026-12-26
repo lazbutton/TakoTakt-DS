@@ -67,8 +67,14 @@ export function capturer(
   const posees = notes.filter((n) => n.tranche === tranche).map(placer);
   if (posees.length === 0) return null;
   const dernier = Math.max(...posees.map((x) => x.k));
+  // Un fût garde le dernier tour de sa boucle à lui.
+  if (estUnKit(tranche, piste))
+    return capturerLesFuts(
+      p,
+      q,
+      posees.filter((x) => x.k > dernier - q.longueurDe(x.note.note)),
+    );
   const phrase = posees.filter((x) => x.k > dernier - q.longueur);
-  if (estUnKit(tranche, piste)) return capturerLesFuts(p, q, phrase);
 
   // La plus haute de chaque pas ; la même note rejouée dans le pas : la dernière.
   const gardees: Posee[] = [];
@@ -95,10 +101,10 @@ function capturerLesFuts(p: Projet, q: Partition, phrase: readonly Posee[]): Ret
   const futs = p.pistes[q.tranche]?.futs ?? [];
   const parPas = new Map<number, Pas>();
   for (const { k, note } of phrase) {
-    const avant = futs[note.note]?.frappes[q.rang(k)];
+    const avant = futs[note.note]?.frappes[q.rangDuFut(k, note.note)];
     if (futs[note.note] === undefined) continue;
     parPas.set(
-      note.note * PAS + q.rang(k),
+      note.note * PAS + q.rangDuFut(k, note.note),
       pasJoue(avant ?? PAS_VIDE, { 'frappe.actif': 1, 'frappe.velocite': velociteDe('frappe.velocite', note) }),
     );
   }

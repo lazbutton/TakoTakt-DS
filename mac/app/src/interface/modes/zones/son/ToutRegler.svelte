@@ -50,7 +50,7 @@
       if (!presente) return void (detail.ouvert = false);
       if (choisis.length === 0) {
         const { grille } = ecriture;
-        const premier = grille.pas.findIndex((p, i) => i % NOMBRES.pas < grille.longueur && grille.actif(p));
+        const premier = grille.pas.findIndex((p, i) => grille.seJoue(i) && grille.actif(p));
         ecriture.choisirCeux([Math.max(premier, 0)]);
         return;
       }

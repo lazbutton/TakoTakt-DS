@@ -14,10 +14,20 @@ import {
   type IdReglage,
   type Reglage,
 } from '../../../../../gen/registre';
-import { ecrireCible, lireCible, PAS_VIDE, valeurParmi, type Operation, type Pas } from '../../../../../modele';
+import {
+  ecrireCible,
+  lireCible,
+  longueurAPart,
+  longueursDesFuts,
+  PAS_VIDE,
+  valeurParmi,
+  type Operation,
+  type Pas,
+} from '../../../../../modele';
 import { nouveauGeste } from '../../../../composants/gestes';
 import { nomDuFut } from '../../../../ecrans/batterie/fut';
 import type { Edition } from '../../../../ecrans/pas/edition.svelte';
+import { MESURE } from '../../../../ecrans/pas/partition';
 import { avec, ranger, versCela, type Motif } from '../../../../ecrans/pas/motifs';
 import {
   cibleDe,
@@ -39,6 +49,8 @@ const v = (p: Pas | undefined, id: IdReglage): number => valeurParmi(p?.reglages
 const frappe = (p: Pas | undefined): boolean => v(p, 'frappe.actif') !== 0;
 const occupe = (p: Pas | undefined): boolean => p !== undefined && (frappe(p) || Object.keys(p.verrous).length > 0);
 
+/** Ce que montre le rouleau, au plus. */
+const PERIODE_MAX = 64 * MESURE;
 const pgcd = (a: number, b: number): number => (b === 0 ? a : pgcd(b, a % b));
 
 /** La même cible, au fût f : un verrou du corps du kick devient celui du corps de la caisse. */
@@ -77,15 +89,29 @@ export class Frappes implements Editeur {
   }
   private readonly piste = $derived.by(() => this.e.a.projet.pistes[this.tranche]);
   private readonly motif: Motif = $derived.by(() => (this.piste?.futs ?? []).flatMap((f) => f.frappes));
+  /** Celle du motif ; chaque fût peut avoir la sienne. */
   readonly longueur = $derived.by(() => valeurParmi(this.piste?.motif ?? {}, reglage('motif.longueur')));
+  private readonly longueurs = $derived.by(() => (this.piste === undefined ? [] : longueursDesFuts(this.piste)));
+  private longueurDe(fut: number): number {
+    return this.longueurs[fut] ?? this.longueur;
+  }
+  private suit(fut: number): boolean {
+    return this.piste === undefined || longueurAPart(this.piste, fut) === 0;
+  }
   /** Ce que dure un pas : la partition le sait pour toute piste. */
   get d(): number {
     return this.e.partition.d;
   }
   /** Celle des autres pistes ne compte pas le motif d'un kit. */
   get periode(): number {
-    const [a, b] = [this.e.periode, this.longueur * this.d];
-    return (a / pgcd(a, b)) * b;
+    let a = this.e.periode;
+    for (const l of [this.longueur, ...this.longueurs]) {
+      const b = l * this.d;
+      const ensemble = (a / pgcd(a, b)) * b;
+      // Huit fûts de huit longueurs ne se retrouvent parfois qu'au bout d'heures : on s'arrête avant.
+      if (ensemble <= PERIODE_MAX || l === this.longueur) a = ensemble;
+    }
+    return a;
   }
 
   readonly pas = $derived.by(() => this.pasDe(this.ici));
@@ -99,7 +125,7 @@ export class Frappes implements Editeur {
     return id % FUTS;
   }
   rang(id: number): number {
-    return this.fut(id) * PAS + (this.k(id) % this.longueur);
+    return this.fut(id) * PAS + (this.k(id) % this.longueurDe(this.fut(id)));
   }
   idA(k: number, note: number): number {
     return k * FUTS + note;
@@ -153,11 +179,18 @@ export class Frappes implements Editeur {
   }
   /** Tout ce qui frappe dans le tour du motif où l'on est. */
   toutChoisir(): void {
-    const debut = this.k(this.ici) - (this.k(this.ici) % this.longueur);
-    this.choisirCeux(this.occupees().map((rang) => this.idA(debut + (rang % PAS), Math.floor(rang / PAS))));
+    const ici = this.k(this.ici);
+    this.choisirCeux(
+      this.occupees().map((rang) => {
+        const f = Math.floor(rang / PAS);
+        return this.idA(ici - (ici % this.longueurDe(f)) + (rang % PAS), f);
+      }),
+    );
   }
   private occupees(): number[] {
-    return this.motif.flatMap((p, rang) => (rang % PAS < this.longueur && occupe(p) ? [rang] : []));
+    return this.motif.flatMap((p, rang) =>
+      rang % PAS < this.longueurDe(Math.floor(rang / PAS)) && occupe(p) ? [rang] : [],
+    );
   }
   voisin(dk: number, etendre: boolean): void {
     const k = Math.min(Math.max(this.k(this.ici) + dk, 0), Math.ceil(this.periode / this.d) - 1);
@@ -209,7 +242,7 @@ export class Frappes implements Editeur {
     );
     const pleines = places.filter((p) => occupe(avant[p.rang]));
     const apres = [...avant];
-    const bouge = df !== 0 || juste % this.longueur !== 0;
+    const bouge = df !== 0 || places.some((p) => juste % this.longueurDe(p.f) !== 0);
     if (!(copie && bouge)) for (const p of pleines) apres[p.rang] = PAS_VIDE;
     for (const { k, f, rang } of pleines)
       apres[this.rang(this.idA(k + juste, f + df))] = verrousAuFut(avant[rang] ?? PAS_VIDE, f + df);
@@ -396,7 +429,7 @@ export class Frappes implements Editeur {
   }
   /** Chaque frappe garde son fût. Ce qui dépasse la fin du motif n'est pas collé. */
   private collerA(presse: readonly { dk: number; f: number; pas: Pas }[], k: number): void {
-    const dedans = presse.filter((x) => (k % this.longueur) + x.dk < this.longueur);
+    const dedans = presse.filter((x) => (k % this.longueurDe(x.f)) + x.dk < this.longueurDe(x.f));
     if (dedans.length === 0) return;
     const apres = [...this.motif];
     for (const x of dedans) apres[this.rang(this.idA(k + x.dk, x.f))] = x.pas;
@@ -422,7 +455,9 @@ export class Frappes implements Editeur {
   doubler(): void {
     const l = this.longueur;
     if (!this.peutDoubler) return;
-    const apres = this.motif.map((p, i) => (i % PAS >= l && i % PAS < 2 * l ? (this.motif[i - l] ?? p) : p));
+    const apres = this.motif.map((p, i) =>
+      this.suit(Math.floor(i / PAS)) && i % PAS >= l && i % PAS < 2 * l ? (this.motif[i - l] ?? p) : p,
+    );
     const adresse = { tranche: this.tranche, rang: 0, id: 'motif.longueur' } as const;
     this.poserMotif(apres, nouveauGeste(), [{ op: 'regler', adresse, valeur: 2 * l }]);
   }

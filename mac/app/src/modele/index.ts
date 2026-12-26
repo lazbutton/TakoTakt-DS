@@ -15,4 +15,5 @@ export * from './croiser';
 export * from './macros';
 export * from './huit';
 export * from './departs';
+export * from './futs';
 export { intensitePrevue, monterDe } from './varier.niveau';
