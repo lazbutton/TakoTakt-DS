@@ -12,10 +12,10 @@ export const FUTS_MIXAGE = {
   colle: 'Glue',
   salir: 'Drive',
   volumeDuKit: 'Kit volume',
-  db: (db: number) => (Number.isFinite(db) ? db.toFixed(1) : 'off'),
+  db: (db: number) => (Number.isFinite(db) ? db.toFixed(1).replace('-', '\u2212') : 'off'),
 } as const;
 
 export const AIDE = {
   'futs-tranche': 'Drum · click: select it, its knobs come to the right',
-  'futs-colle': 'Glue · drag: squeeze the eight drums together',
+  'futs-mixage-colle': 'Glue · drag: squeeze the eight drums together',
 } as const satisfies Record<string, string>;

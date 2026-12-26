@@ -5,6 +5,7 @@
   import { colleDuKit, coller } from '../../../../../modele';
   import { enTeinte } from '../../../../composants/grille';
   import { atelier } from '../../../../etat/atelier.svelte';
+  import { lieux } from '../../../../etat/lieux.svelte';
   import { placeDuNiveau, SILENCE } from '../../../../etat/niveaux.svelte';
   import { FUTS_MIXAGE as T } from '../../../../textes/futs-mixage';
   import { MIXER } from '../../../../textes/mixer';
@@ -15,10 +16,12 @@
 
   let { largeur, hauteur }: { largeur: number; hauteur: number } = $props();
 
+  /** Le neuvième fader de l'APC, dans le kit. */
+  const NEUVIEME = 8;
   /** Drive, dans les huit d'un kit. */
   const DRIVE = 2;
   /** Ce qui n'est pas au fader : la marge, le nom, les deux molettes, la valeur, les écarts. */
-  const AUTOUR = 218;
+  const AUTOUR = 246;
 
   const tranche = $derived(atelier.piste);
   const vue = pose(
@@ -35,6 +38,8 @@
   const course = $derived(Math.max(hauteur - AUTOUR, 80));
   const drive = $derived(v.nomDeDrive === '' ? T.salir : v.nomDeDrive);
 
+  const tenu = $derived(lieux.manettes.fadersDesFuts?.includes(NEUVIEME) ?? false);
+
   function reglerLaColle(x: number, geste: number): void {
     const o = coller(atelier.projet, tranche, x);
     if (o !== null) atelier.faire(o, geste);
@@ -50,7 +55,7 @@
 >
   <b>{T.kit}</b>
   <!-- La colle n'a pas de réglage à elle : sa molette va de 0 à 100 comme une macro. -->
-  <span class="molette" data-aide="futs-colle">
+  <span class="molette" data-aide="futs-mixage-colle">
     <Rond id="macro.valeur" valeur={v.colle} changer={reglerLaColle} nom={T.colle} etiquette={T.colle} />
   </span>
   <span class="molette">
@@ -70,6 +75,7 @@
       etiquette={T.volumeDuKit}
       hauteur={course}
       largeur={40}
+      {tenu}
       changer={(x, geste) => atelier.regler({ tranche, rang: 0, id: 'tranche.volume' }, x, geste)}
     />
     <span class="niveaux" role="img" aria-label={MIXER.tranche.niveau(T.kit)}>

@@ -15,6 +15,8 @@ La couleur (saturation, écrasement, graves, aigus, volume, pano, envois) est ce
 |---|---|
 | `batterie.h`, `batterie.cpp` | l'instrument : les frappes, les groupes, les reprises, les sons de la DS à calculer |
 | `coup.h`, `coup.cpp` | un coup : une frappe d'un fût, de son début à sa fin. Tout le son est là |
+| `huit.h`, `huit.cpp` | les huit molettes d'un fût : des écarts autour de son son (S302) |
+| `grondement.h`, `grondement.cpp` | Rumble : la queue du Kick dans une grande salle (S302) |
 | `son_ds.h`, `son_ds.cpp` | les douze sons de la DS, repris ligne à ligne, en entiers, et coupés en morceaux |
 | `lecture_ds.h`, `lecture_ds.cpp` | les relire à la fréquence de la carte |
 | `outils_son.h` | un sinus rapide, un carré et un triangle sans repliement, monter et redescendre d'un canal |
@@ -45,6 +47,42 @@ Chaque fût a quatre coups. Une frappe en prend un ; celui d'avant s'éteint en 
 - **`fut.ds_couleur`** : pour un son de la DS tel quel. À 0 (par défaut), ni saturation, ni écrasement, ni graves, ni aigus, ni volume de la couleur (`Coup::pur_`, pris à la frappe). À 1, tous.
 - **`groupe`** : une frappe éteint en 10 ms les autres fûts de son groupe. Au même instant, le fût du plus petit rang l'emporte : le charley fermé (2) sur l'ouvert (3).
 - **`fut_jeu.muet`** n'est pas lu ici : le séquenceur l'applique (une scène peut rendre un fût que ce réglage dit coupé).
+
+## Les huit molettes (S302)
+
+Tune, Tone, Drive, Noise, Snap, Decay, Width, Space : le module `fut_huit`. Des **écarts autour du son**, pas des valeurs. `Huit::mener` change la vue qu'un coup a de ses réglages, après la grille et les verrous, dans `Batterie::frapper`, `Batterie::rendre` et `rendre_seul` ; un coup ne les connaît pas, et fige le résultat quand un autre le remplace. Au repos, elle rend la vue reçue : les mêmes octets. Un son de la DS joué tel quel les ignore, un coup d'avant qui finit en couches les garde.
+
+| Molette | Ce qu'elle mène |
+|---|---|
+| Tune | `corps.accord` et `bruit.accord` d'autant ; `claque.hauteur` de moitié ; sans corps (éteint, sous 20 % ou au-dessus de 1 200 Hz), `bruit.coupure` à la puissance 0,6 |
+| Tone | `bruit.coupure` (1,4 octave à fond), `claque.hauteur` (1,2), `aigus` (12 dB), `graves` (4 dB à l'envers) |
+| Drive, Noise, Snap | s'ajoutent à `saturation`, `bruit.niveau`, `claque.niveau`. Une couche éteinte compte pour 0, la monter l'allume ; de même la couleur, sous Drive et Tone |
+| Decay | multiplie `corps.declin` et `bruit.declin` ; `claque.duree`, de la racine |
+| Width, Space | s'ajoutent à `bruit.stereo`, `couleur.reverbe` |
+
+Chaque résultat reste dans les bornes de son réglage. **La compensation** : ce que les cinq premières font gagner ou perdre de force se rend aux quatre cinquièmes au volume, d'après une énergie estimée (chaque couche, son filtre, l'oreille, la saturation) ; 3 dB de mieux au plus, jamais au-dessus de 100 %. Decay n'est pas compensée.
+
+La même loi est dans `app/src/modele/futs/huit.ts`, pour l'écran : l'une changée, l'autre aussi, puis `FUTS_HUIT=1 npx vitest run essais/unitaires/futs-huit.test.ts` refait les vecteurs que lisent les deux (`contrats/vecteurs/futs/huit.json`).
+
+Mesuré sur les 64 fûts des kits d'usine, chaque molette à ses deux bouts (`atelier-essais --banc futs_huit`) :
+
+| | À fond à gauche (LU) | À fond à droite (LU) | Ce qu'elle ne peut pas |
+|---|---|---|---|
+| Tune | −5,7 à +2,1 | −2,3 à +1,8 | |
+| Tone | −3,9 à +1,4 | −2,8 à +2,6 | assombrir deux toms (Crypte, Néon) déjà sans rien au-dessus du grave |
+| Drive | −3,8 à +0,9 | −0,9 à +5,7 | à gauche, 39 fûts qui ne saturent pas |
+| Noise | le bruit s'en va | −7,4 à +6,8 | à gauche, 15 fûts sans bruit ; un fût qui n'a que lui se tait |
+| Snap | −0,1 à +1,2 | −1,9 à +3,1 | à gauche, 39 fûts sans claque |
+| Decay | −15,9 à −1,1 | +2,2 à +9,7 | |
+| Width | 0 | 0 | 25 fûts sans bruit, ou dont le bruit ne s'entend pas |
+
+## Rumble (S302)
+
+Le module `grondement`, à la piste du kit. Le Kick (`fut(0)`, sa vélocité et son volume compris) entre dans une grande salle, deux passe-bas (105 et 120 Hz pour une coupure de 95) et une saturation, puis s'efface sous chaque kick : il plonge en 4 ms, tient 1,1 pas et revient en 0,75. Au centre, ajouté à la sortie du kit : les effets de la piste le prennent, pas les envois. Tout est sous 300 Hz, la salle se calcule donc une trame sur seize (3 kHz) : seize retards de 31 à 130 ms, 30 Ko. `quantite` règle ce qui entre dans la saturation : à 20 % il est propre, à 80 % il est plein et sale. À 0, il ne se calcule pas et se vide.
+
+Mesuré sur les kicks de Béton et de Forge, à 170 BPM : sa crête est à 5 dB sous celle du kick à 20 %, 4 dB au-dessus à 50 et à 80 % ; il s'efface de 52 dB sous le kick ; ce qui reste au-dessus de 150 Hz est de 15 à 21 dB sous le tout ; 0,05 % d'un cœur (`--banc futs_rumble`).
+
+À écouter : `mac/build/moteur/atelier-essais --ecoute mac/build/ecoute futs_`.
 
 ## Les sons de la DS
 
