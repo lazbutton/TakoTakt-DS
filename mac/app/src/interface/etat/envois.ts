@@ -11,6 +11,8 @@ export function cleDEnvoi(m: MessageDeLInterface): string | null {
       return `m ${m.tranche} ${m.quoi}`;
     case 'ecoute':
       return 'ecoute';
+    case 'fut_onde_lire':
+      return `onde ${m.cle}`;
     default:
       return null;
   }

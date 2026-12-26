@@ -55,9 +55,10 @@ function verrousDe(p: Projet, tranche: number, pas: Pas): VerrouDuPas[] {
 
 /** Ce pas tenu s'il joue une note de la piste de cette grille ; sinon rien. */
 export function pasDuPanneau(g: GrilleDePiste, tenu: PasTenu | null): PasDuPanneau | null {
-  if (tenu === null || tenu.pas < 0 || tenu.pas >= g.longueur) return null;
+  if (tenu === null) return null;
   const fut = g.genre === 'batterie' ? tenu.rangee : 0;
   if (fut < 0 || fut >= NOMBRES.futs) return null;
+  if (tenu.pas < 0 || tenu.pas >= g.longueurDe(fut)) return null;
   const k = tenu.pas;
   const pas = g.pasA(k, fut);
   if (!g.actif(pas)) return null;

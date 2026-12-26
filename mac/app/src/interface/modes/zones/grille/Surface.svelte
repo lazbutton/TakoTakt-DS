@@ -134,7 +134,7 @@
   const pads = $derived(auxPas ? ecriture.pads : null);
   const pagesDits = $derived.by(() => {
     const de = ecriture.page * PAGE;
-    return COMPOSER.duo.pads(de + 1, Math.min(de + PAGE, ecriture.grille.longueur)).toUpperCase();
+    return COMPOSER.duo.pads(de + 1, Math.min(de + PAGE, ecriture.grille.bout)).toUpperCase();
   });
 
   // Quitter la grille, ou la piste, la main dessus : rien ne reste tenu.

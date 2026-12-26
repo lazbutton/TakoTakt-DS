@@ -405,6 +405,10 @@ export function idee(g: GrilleDePiste, n: number): Operation {
     ...(g.genre === 'arpege' ? [] : [regler('motif.division', DOUBLE_CROCHE)]),
     ...(Object.entries(motif) as [IdReglage, number][]).map(([id, v]) => regler(id, v)),
   ];
+  // Une ligne neuve se lit d'un bout à l'autre du motif : un fût qui avait sa longueur à lui reprend la sienne.
+  for (let rang = 0; g.genre === 'batterie' && rang < NOMBRES.futs; rang++)
+    if (!g.suitLeMotif(rang * NOMBRES.pas))
+      operations.push({ op: 'regler', adresse: { tranche: g.tranche, rang, id: 'fut_jeu.longueur' }, valeur: 0 });
   for (let debut = 0; debut < pas.length; debut += NOMBRES.pas) {
     const suite = pas.slice(debut, debut + longueur).map((p) => p ?? PAS_VIDE);
     operations.push({ op: 'poser_pas', tranche: g.tranche, rang: debut, pas: suite });
