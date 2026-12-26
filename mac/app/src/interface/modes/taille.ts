@@ -29,6 +29,13 @@ export const BANDE_EN_PLACES = 170;
 export const TIROIR_DU_MIXAGE = 574;
 /** L'écart entre deux pads, ce qu'un temps ajoute, l'écart entre deux mesures, l'écart entre deux places. */
 const [PE, PT, PM, CG] = [5, 7, 16, 8];
+/** Les trois premiers, d'un mot. */
+export interface Ecarts {
+  readonly pad: number;
+  readonly temps: number;
+  readonly mesure: number;
+}
+const LARGES: Ecarts = { pad: PE, temps: PT, mesure: PM };
 /** Une place : sa hauteur. */
 const CH = 112;
 
@@ -71,11 +78,13 @@ export interface TailleDesFuts {
   readonly marges: readonly [number, number];
   /** Ce qui reste entre elles. */
   readonly dedans: readonly [number, number];
-  /** Les mesures montrées, et celles qui tiennent d'elles-mêmes. */
+  /** Les mesures montrées, celles qui tiennent d'elles-mêmes, et toutes celles qu'on peut demander. */
   readonly mesures: Mesures;
   readonly tiennent: Mesures;
-  /** Un pas : sa largeur, sa hauteur. */
+  readonly possibles: readonly Mesures[];
+  /** Un pas : sa largeur, sa hauteur ; ce qui le sépare des autres. */
   readonly pad: readonly [number, number];
+  readonly ecarts: Ecarts;
   /** Les huit lignes et leurs pas, sans les pads des fûts ni les niveaux. */
   readonly pas: Place;
   /** Entre deux lignes. */
@@ -145,14 +154,17 @@ export interface Taille {
 const div = (a: number, b: number): number => Math.floor(a / b);
 
 /** Où commence le pas i, compté du premier pas montré (xp() des maquettes). */
-export function debutDuPas(i: number, pad: number): number {
-  return i * (pad + PE) + div(i, 4) * PT + div(i, 16) * (PM - PT);
+export function debutDuPas(i: number, pad: number, e: Ecarts = LARGES): number {
+  return i * (pad + e.pad) + div(i, 4) * e.temps + div(i, 16) * (e.mesure - e.temps);
 }
 
 /** Un pas d'un kit garde cette largeur pour qu'une mesure de plus se montre d'elle-même ; demandée, elle se montre
- * jusqu'à la seconde. */
+ * jusqu'à la seconde. En dessous, les pas se serrent, et l'on voit quatre mesures sur un portable : jusqu'à la
+ * troisième, qui se vise encore. */
 export const PAD_ETROIT_D_UN_KIT = 32;
 const PAD_DEMANDE_D_UN_KIT = 18;
+const PAD_SERRE_D_UN_KIT = 8;
+const SERRES: Ecarts = { pad: 2, temps: 3, mesure: 8 };
 /** Entre deux pièces : les lignes et leurs numéros, les numéros et la loupe, la loupe et le pied. */
 const [SOUS_LES_LIGNES, NUMEROS, SOUS_LES_NUMEROS, SOUS_LA_LOUPE] = [6, 14, 6, 12];
 
@@ -164,12 +176,16 @@ function tailleDesFuts(centre: Place, grand: boolean, mesureHaute: number, choix
   const padsDesFuts = grand ? 190 : 156;
   const x = padsDesFuts + 10;
   const auxPas = large - x - 12 - (grand ? 84 : 62);
-  const pad = (n: number): number => Math.trunc(((auxPas - (n - 1) * (PM + PE)) / n - 15 * PE - 3 * PT) / 16);
+  const pad = (n: number, e = LARGES): number =>
+    Math.trunc(((auxPas - (n - 1) * (e.mesure + e.pad)) / n - 15 * e.pad - 3 * e.temps) / 16);
   const tiennent = MESURES_VUES.findLast((n) => n === 1 || pad(n) >= PAD_ETROIT_D_UN_KIT) ?? 1;
-  const voulues = choix.voir ?? tiennent;
-  const mesures = pad(voulues) < PAD_DEMANDE_D_UN_KIT ? tiennent : voulues;
-  const pw = Math.min(pad(mesures), PAD_LARGE);
-  const largeur = debutDuPas(16 * mesures - 1, pw) + pw;
+  const ecartsDe = (n: number): Ecarts => (n <= tiennent || pad(n) >= PAD_DEMANDE_D_UN_KIT ? LARGES : SERRES);
+  const possibles = MESURES_VUES.filter((n) => n <= tiennent || pad(n, ecartsDe(n)) >= PAD_SERRE_D_UN_KIT);
+  const mesures = possibles.findLast((n) => n <= (choix.voir ?? tiennent)) ?? 1;
+  const ecarts = ecartsDe(mesures);
+  // Les pas prennent toute la place : les niveaux gardent la leur, si grande que soit la fenêtre.
+  const pw = pad(mesures, ecarts);
+  const largeur = debutDuPas(16 * mesures - 1, pw, ecarts) + pw;
   const tete = 36;
   const y = tete + (grand ? 16 : 12);
   const reste = haut - y - SOUS_LES_LIGNES - NUMEROS - SOUS_LES_NUMEROS - SOUS_LA_LOUPE - mesureHaute;
@@ -186,7 +202,9 @@ function tailleDesFuts(centre: Place, grand: boolean, mesureHaute: number, choix
     dedans: [large, haut],
     mesures,
     tiennent,
+    possibles,
     pad: [pw, ph],
+    ecarts,
     pas: { x, y, largeur, hauteur },
     ecartDesLignes: ecart,
     padsDesFuts,

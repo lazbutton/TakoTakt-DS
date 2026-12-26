@@ -3,13 +3,14 @@
 import { dialog, type BrowserWindow, type FileFilter } from 'electron';
 
 import { COQUE } from '../interface/textes/coque';
-import { EXTENSIONS_DES_SONS, FUTS_SAMPLE } from '../interface/textes/futs-sample';
 import type { Reponse } from '../pont/api';
 import { enEssai } from './mode';
 
 const T = COQUE.dialogues;
 const PROJET: FileFilter = { name: T.projet, extensions: ['atelier'] };
 const SON: FileFilter = { name: T.son, extensions: ['wav'] };
+/** Ce que la page sait décoder (interface/ecrans/batterie/sample.ts). */
+const SAMPLE: FileFilter = { name: T.sample, extensions: ['wav', 'aif', 'aiff', 'aifc', 'mp3', 'm4a', 'aac', 'flac'] };
 
 let reponses: string[] = [];
 /** La réponse qui n'en est pas une : la boîte reste ouverte jusqu'aux réponses suivantes. */
@@ -41,19 +42,15 @@ export const demanderProjet = (f: BrowserWindow): Promise<string | null> =>
     return r.filePaths[0];
   });
 
-/** Des fichiers de son, un ou plusieurs ; null : annulé. Dans un essai, une seule réponse les dit tous, un par ligne. */
-export async function demanderSons(f: BrowserWindow): Promise<string[] | null> {
-  const r = await choisir(async () => {
-    const { filePaths } = await dialog.showOpenDialog(f, {
-      message: FUTS_SAMPLE.boite,
-      buttonLabel: T.ouvrir,
-      filters: [{ name: FUTS_SAMPLE.sons, extensions: [...EXTENSIONS_DES_SONS] }],
-      properties: ['openFile', 'multiSelections'],
+export const demanderSample = (f: BrowserWindow): Promise<string | null> =>
+  choisir(async () => {
+    const r = await dialog.showOpenDialog(f, {
+      buttonLabel: T.choisir,
+      filters: [SAMPLE],
+      properties: ['openFile'],
     });
-    return filePaths.length === 0 ? undefined : filePaths.join('\n');
+    return r.filePaths[0];
   });
-  return r === null ? null : r.split('\n');
-}
 
 export const demanderDossierSds = (f: BrowserWindow): Promise<string | null> =>
   choisir(async () => {

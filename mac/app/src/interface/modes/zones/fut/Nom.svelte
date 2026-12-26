@@ -11,7 +11,16 @@
     precedent: string;
     suivant: string;
     voisin: (sens: 1 | -1) => void;
-    ouvrir?: { readonly etiquette: string; readonly ouvert: boolean; readonly faire: () => void } | undefined;
+    /** « aide » : la clé de sa ligne d'aide ; sans elle, celle du kit. */
+    ouvrir?:
+      | {
+          readonly etiquette: string;
+          readonly ouvert: boolean;
+          readonly faire: (ancre: HTMLElement) => void;
+          readonly aide?: string;
+          readonly liste?: boolean;
+        }
+      | undefined;
   }
   let { repere = false, nom, dessous, precedent, suivant, voisin, ouvrir }: Props = $props();
 </script>
@@ -29,8 +38,10 @@
       class="dit"
       aria-label={ouvrir.etiquette}
       aria-expanded={ouvrir.ouvert}
-      data-aide="futs-nom-du-kit"
-      onclick={ouvrir.faire}
+      aria-haspopup={ouvrir.liste === true ? 'listbox' : undefined}
+      data-aide={ouvrir.aide ?? 'futs-nom-du-kit'}
+      data-nom-du-son={ouvrir.liste === true ? '' : undefined}
+      onclick={(e) => ouvrir.faire(e.currentTarget)}
     >
       {@render dit()}
     </button>

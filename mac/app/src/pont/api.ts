@@ -79,6 +79,13 @@ export interface FichierLu {
   nom: string;
   texte: string;
 }
+/** Ce que pèse au plus un fichier de son qu'on pose sur un fût : trois minutes de WAV, dont on garde quatre secondes. */
+export const SON_OCTETS_MAX = 32 * 1024 * 1024;
+/** Un fichier de son : ses octets et son nom, sans dossier. La page n'apprend jamais où il est. */
+export interface SonLu {
+  nom: string;
+  octets: Uint8Array<ArrayBuffer>;
+}
 export interface FichierEcrit {
   chemin: string;
   nom: string;
@@ -145,12 +152,6 @@ export type SorteRecue = 'atelier' | 'sds' | 'autre';
 /** Un fichier donné par macOS : un projet, lu ; un `.sds`, seul dans sa liste, que importer() sait lire. */
 export type FichierRecu = ({ sorte: 'atelier' } & FichierLu) | { sorte: 'sds'; dossier: DossierSds };
 
-/** Un fichier de son qu'on a choisi : son nom, sans dossier mais avec son extension, et ses octets, que la page décode. */
-export interface SonLu {
-  nom: string;
-  octets: Uint8Array<ArrayBuffer>;
-}
-
 /** L'export en WAV : le message « exporter », ou « exporter_deroule », moins le chemin, que l'app demande elle-même ou
  * qu'elle a donné. */
 export interface DemandeExport {
@@ -211,6 +212,8 @@ export interface Pont {
     rouvrir(chemin: string): Promise<Resultat<FichierLu>>;
     /** Lit un projet déjà ouvert ou récent sans l'ouvrir : l'ordre des récents n'en change pas. */
     regarder(chemin: string): Promise<Resultat<FichierLu>>;
+    /** Demande un fichier de son et le lit : « Load a sample… » (S322). */
+    ouvrirSon(): Promise<Resultat<SonLu>>;
     /** Écrit un projet là où il a été ouvert ou enregistré. */
     enregistrer(chemin: string, texte: string): Promise<Resultat<FichierEcrit>>;
     /** Demande où écrire, puis écrit. « nom » : celui proposé, sans extension. */
@@ -237,8 +240,6 @@ export interface Pont {
     prendreRecu(): Promise<SorteRecue | null>;
     /** Lit le fichier qu'on vient de prendre, une fois ; sans cet appel, il est oublié. */
     lireRecu(): Promise<Resultat<FichierRecu>>;
-    /** Demande des fichiers de son, et rend leurs octets : ni leur chemin, ni leur dossier. */
-    choisirSons(): Promise<Resultat<{ sons: SonLu[] }>>;
     /** Appelle « suite » quand un fichier attend ; rend de quoi ne plus suivre. */
     suivreRecus(suite: () => void): () => void;
   };
@@ -285,6 +286,7 @@ export const CANAUX = {
   fichiersOuvrir: 'fichiers:ouvrir',
   fichiersRouvrir: 'fichiers:rouvrir',
   fichiersRegarder: 'fichiers:regarder',
+  fichiersOuvrirSon: 'fichiers:ouvrir-son',
   fichiersEnregistrer: 'fichiers:enregistrer',
   fichiersEnregistrerSous: 'fichiers:enregistrer-sous',
   fichiersEnregistrerTous: 'fichiers:enregistrer-tous',
@@ -295,7 +297,6 @@ export const CANAUX = {
   fichiersPrendreRecu: 'fichiers:prendre-recu',
   fichiersLireRecu: 'fichiers:lire-recu',
   fichiersAttend: 'fichiers:attend',
-  fichiersChoisirSons: 'fichiers:choisir-sons',
   dsCartes: 'ds:cartes',
   dsCartesChangent: 'ds:cartes-changent',
   dsChoisirDossier: 'ds:choisir-dossier',

@@ -10,7 +10,8 @@ La zone du centre en Compo quand la piste choisie est un kit. Planches `batterie
 | `lignes/Piece.svelte`                | les huit lignes, tassées ou non, les numéros, la colonne qui joue                                                |
 | `lignes/Tuile.svelte`                | le pad d'un fût : le choisir, l'entendre (plus fort en haut), le rouler en le tenant, M et S                     |
 | `lignes/Cases.svelte`, `cases.ts`    | les pas : ce que dit chaque case (sans écran), et son dessin                                                     |
-| `lignes/Depot.svelte`                | un fichier du Finder tenu sur une ligne : elle s'éclaire, dit ce qu'elle jouera ; lâché, il y joue (S322)        |
+| `lignes/Depot.svelte`                | un fichier du Finder au-dessus des lignes : celles qu'il prendra s'éclairent, et le disent                       |
+| `samples.svelte.ts`                  | `samples` : poser des fichiers sur les fûts, d'une annulation ; « Load a sample… »                               |
 | `lignes/Boucles.svelte`              | la poignée au bout de la boucle d'un fût ; au bord droit de ce qu'on voit, elle ne se montre que sous la main    |
 | `lignes/Niveau.svelte`               | la réglette d'un fût, et ce qu'il joue (`atelier.niveaux.futs[tranche][f]`)                                      |
 | `tenue.svelte.ts`                    | `Tenue` : ce qu'on tient du doigt (« Fill », un fût qui roule), et tout ce qui le lâche                          |
@@ -21,3 +22,5 @@ La zone du centre en Compo quand la piste choisie est un kit. Planches `batterie
 - **Une case ne se redessine que si elle dit autre chose** : une liste par fût (`poseListe`). Ce qui s'ajoute à une case va dans `CaseDeFut`.
 - **Le nom d'une case** est celui de la grille (« Kick, step 5 ») : un lecteur d'écran et les essais la trouvent comme avant.
 - **Energy et Fill** (S321) : `jeuMontre` montre l'énergie qu'on entend, soit la piste, la scène qui joue et la main ; la réglette ne règle que la piste, et un point citron dit où l'on en est vraiment. « Write it » écrit ce total et rend les trois. Un fill se voit quand on le tient, ou dès le début de la mesure qu'il finira ; le bouton « Fill » se cercle alors, même si l'on regarde une autre mesure.
+- **Un fichier de son** (S322) se lit et se taille dans `ecrans/batterie/sample.ts` : décodé à sa propre fréquence, le silence du début ôté, quatre secondes au plus, 16 bits. Chromium lit le WAV, le MP3, l'AAC et le FLAC ; l'AIFF se lit à la main. La page n'a que les octets du fichier, jamais son chemin. Un fichier de plus de 32 Mo (16 s'il est comprimé), vide, muet ou illisible donne un mot, et rien ne change.
+- **Toute onde d'un fût dit son sample** : `ondes.de(…, { tranche, echantillon: cleDuSample(fut.echantillon) })`. Sans la clé, deux samples posés l'un après l'autre sur le même fût montreraient la même onde.

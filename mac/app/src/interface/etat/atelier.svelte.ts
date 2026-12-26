@@ -39,6 +39,7 @@ import type {
   Echec,
   FichierLu,
   MessageDeLInterface,
+  SonLu,
   Pont,
   Recent,
 } from '../../pont/api';
@@ -46,8 +47,8 @@ import { CADRE } from '../textes/cadre';
 import { CLAVIERS } from '../textes/claviers';
 import { COMPO_MACROS } from '../textes/compo-macros';
 import { COQUE } from '../textes/coque';
-import { FUTS_SAMPLE } from '../textes/futs-sample';
 import { GARDE } from '../textes/garde';
+import { FUTS_SAMPLE } from '../textes/futs-sample';
 import { SIMPLE_PLUGINS } from '../textes/simple-plugins';
 import { capturer } from './capture';
 import { Claviers } from './claviers.svelte';
@@ -289,7 +290,7 @@ export class Atelier {
     } catch (e) {
       // Dupliquer une piste dont les plugins pèsent lourd : le morceau ne se rouvrirait plus.
       if (!(e instanceof EtatsTropLourds)) throw e;
-      this.annoncer(e instanceof SamplesTropLourds ? FUTS_SAMPLE.tropLourd : SIMPLE_PLUGINS.annonces.piste, true);
+      this.annoncer(e instanceof SamplesTropLourds ? FUTS_SAMPLE.lourd : SIMPLE_PLUGINS.annonces.piste, true);
       return;
     }
     // Elle y passe sans qu'on l'ait demandé : on le dit.
@@ -561,11 +562,6 @@ export class Atelier {
     return tous.filter((r) => r.present && r.chemin !== this.fichier?.chemin);
   }
 
-  /** Des fichiers de son, par une boîte de dialogue : leurs octets, pas leur chemin. null : pas d'app autour. */
-  async choisirSons(): Promise<Awaited<ReturnType<Pont['fichiers']['choisirSons']>> | null> {
-    return (await this.pont?.fichiers.choisirSons()) ?? null;
-  }
-
   async ouvrir(): Promise<void> {
     if (this.pont === null || !(await this.peutPartir())) return;
     const lu = await this.pont.fichiers.ouvrir();
@@ -669,6 +665,14 @@ export class Atelier {
     if (r.ok) return true;
     this.exporte = false;
     return this.echouer(r);
+  }
+  /** Demande un fichier de son (« Load a sample… ») ; null : aucun, et le refus est dit. */
+  async demanderUnSon(): Promise<SonLu | null> {
+    if (this.pont === null) return null;
+    const r = await this.pont.fichiers.ouvrirSon();
+    if (r.ok) return r;
+    this.echouer(r);
+    return null;
   }
   /** Où iraient les fichiers d'un export (« changer » : le demande d'abord). null : rien, et le refus est dit. */
   async destination(demande: DemandeDestination): Promise<string | null> {

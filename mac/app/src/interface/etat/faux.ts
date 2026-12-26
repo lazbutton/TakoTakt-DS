@@ -84,6 +84,7 @@ export class FauxPont implements Pont {
     ouvrir: () => Promise.resolve(ANNULE),
     rouvrir: () => Promise.resolve(ANNULE),
     regarder: () => Promise.resolve(ANNULE),
+    ouvrirSon: () => Promise.resolve(ANNULE),
     enregistrer: () => Promise.resolve(ANNULE),
     enregistrerSous: () => Promise.resolve(ANNULE),
     enregistrerTous: () => Promise.resolve(ANNULE),
@@ -95,7 +96,6 @@ export class FauxPont implements Pont {
       Promise.resolve({ ok: true, chemin: `/Users/moi/Music/TakoTakt/${d.nom}${d.quoi === 1 ? '' : '.wav'}` }),
     prendreRecu: () => Promise.resolve(null),
     lireRecu: () => Promise.resolve(ANNULE),
-    choisirSons: () => Promise.resolve(ANNULE),
     suivreRecus: () => () => undefined,
   };
   ds: Pont['ds'] = {

@@ -1,167 +1,111 @@
-// Un WAV posé sur une ligne (mac/PLAN-BATTERIE.md, S322), devant le vrai moteur : on tient deux fichiers sur la caisse, on
-// lâche, ils jouent ; on taille, on retourne, on annule ; la boîte donne les autres formats ; ce qui n'est pas du son se dit
-// et ne change rien ; enregistré et rouvert, l'export l'a. Une photo du portable, une du 27 pouces, à regarder.
-import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+// Un fichier de son posé sur une ligne, devant le vrai moteur (mac/PLAN-BATTERIE.md, S322), en un seul essai court : un WAV
+// du Finder éclaire la ligne visée, puis s'y joue ; un MP3, un M4A, un FLAC et un AIFF d'un coup prennent les suivantes,
+// d'une annulation ; ce qui n'est pas du son donne un mot et ne change rien ; « Load a sample… » passe par une boîte ; ses
+// bords se tirent. Comment il se taille : unitaires/futs-fichier.test.ts. Deux photos, à regarder :
+// mac/build/essais-app/futs-sample-<pid>/.
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+
 import { afterEach, expect, it } from 'vitest';
 
-import { FUTS } from '../../src/interface/textes/futs';
+import { dureeDuSample } from '../../src/interface/ecrans/batterie/sample';
 import { FUTS_SAMPLE as T } from '../../src/interface/textes/futs-sample';
-import { dureeDuSample, lireProjet, sonDuFut, type Projet } from '../../src/modele';
-import { GRAND, lireWav } from './compo';
-import { ouvrirFuts } from './futs';
-import { MOTEUR } from './lancer';
-import { BATTERIE, enTrames, s, toutFermer } from './parcours';
+import { reglage } from '../../src/gen/registre';
+import { valeurParmi, type Fut } from '../../src/modele';
+import { aiff, FLAC, M4A, MP3, note, wav } from '../unitaires/futs-sons';
+import { GRAND, ouvrirFuts } from './futs';
+import { BATTERIE, s, toutFermer } from './parcours';
 
 afterEach(toutFermer);
 
-const [SNARE, HAT, OPEN, PERC] = [1, 2, 3, 6];
-
-/** Un WAV de 16 bits en stéréo, à 44,1 kHz : un sinus qui meurt, après un dixième de seconde de silence. */
-function wav(hz: number, secondes: number): Buffer {
-  const [f, vide] = [44_100, 4410];
-  const n = vide + Math.round(secondes * f);
-  const o = Buffer.alloc(44 + 4 * n);
-  o.write('RIFF', 0);
-  o.writeUInt32LE(o.length - 8, 4);
-  o.write('WAVEfmt ', 8);
-  o.writeUInt32LE(16, 16);
-  [1, 2].forEach((v, i) => o.writeUInt16LE(v, 20 + 2 * i));
-  o.writeUInt32LE(f, 24);
-  o.writeUInt32LE(4 * f, 28);
-  [4, 16].forEach((v, i) => o.writeUInt16LE(v, 32 + 2 * i));
-  o.write('data', 36);
-  o.writeUInt32LE(4 * n, 40);
-  for (let i = vide; i < n; i++) {
-    const t = (i - vide) / f;
-    const x = 24_000 * Math.exp((-5 * t) / secondes) * Math.sin(2 * Math.PI * hz * t);
-    o.writeInt16LE(Math.round(x), 44 + 4 * i);
-    o.writeInt16LE(Math.round(0.6 * x), 46 + 4 * i);
-  }
-  return o;
-}
-
-it('un WAV sur une ligne, devant le vrai moteur', async () => {
+it('des fichiers du Mac se posent sur les lignes, se taillent et s’entendent', async () => {
   const f = await ouvrirFuts('futs-sample');
-  const page = <V>(code: string): Promise<V> => f.app.page<V>(code);
-  const tout = async (): Promise<Projet> => (await f.enregistrer()).projet;
-  const futDe = (p: Projet, i: number) => p.pistes[BATTERIE]?.futs[i];
-  const nom = `document.querySelector('[data-nom-du-son] .nom')?.textContent`;
-  const dit = (mot: string): Promise<unknown> =>
-    f.attendre(`« ${mot} »`, `document.body.innerText.includes(${s(mot)})`);
-  /** Des fichiers tenus au-dessus de cette ligne, puis lâchés : les événements que fait le Finder. */
-  const tenir = (ligne: number, fichiers: Readonly<Record<string, Buffer>>): Promise<boolean> =>
-    page(`(() => {
-      const d = new DataTransfer();
-      for (const [nom, o] of ${s(Object.entries(fichiers).map(([n, o]) => [n, o.toString('base64')]))})
-        d.items.add(new File([Uint8Array.from(atob(o), (c) => c.charCodeAt(0))], nom));
-      const r = document.querySelector('[data-depot]').getBoundingClientRect();
-      const [x, y] = [r.left + r.width / 2, r.top + (r.height * ${ligne + 0.5}) / 8];
-      const dire = (type) => {
-        const e = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: d, clientX: x, clientY: y });
-        document.elementFromPoint(x, y).dispatchEvent(e);
-        return e.defaultPrevented;
-      };
-      window.lacher = () => dire('drop');
-      return dire('dragover');
-    })()`);
-  const depart = await tout();
-
-  // Tenus : les deux lignes s'éclairent et disent ce qu'elles joueront. Lâchés : ils y jouent, d'une annulation.
-  expect(await tenir(SNARE, { 'snare_metal.wav': wav(330, 0.3), 'tss.wav': wav(5000, 0.1) })).toBe(true);
-  await dit(T.ici([FUTS.nom(SNARE), FUTS.nom(HAT)]));
-  await f.photo('sample-tenu-1440');
-  await f.oublier();
-  await page('window.lacher()');
-  await f.attendre('le sample de la caisse', `${nom} === 'snare_metal'`);
-  await f.attendre('la caisse sonne', `window.recus.some((m) => m.type === 'niveaux' && m.futs[${SNARE}] > -40)`);
-  const pose = await tout();
-  expect(sonDuFut(pose, BATTERIE, HAT)).toMatchObject({ nom: 'tss', sorte: 'sample' });
-  const caisse = futDe(pose, SNARE)?.echantillon;
-  expect([caisse?.frequence, caisse?.canaux]).toEqual([44_100, 2]);
-  // Le silence du début est ôté, une milliseconde gardée.
-  expect(caisse === undefined ? 0 : dureeDuSample(caisse)).toBeLessThan(310);
-  expect(futDe(pose, 0)).toEqual(futDe(depart, 0));
-
-  // Son onde est celle du moteur, à la place de la carte. Sa fin se tire, il se retourne ; tout s'annule.
-  await f.attendre('son onde', `window.recus.some((m) => m.type === 'fut_onde' && m.crete > 0.2)`);
-  await f.touche('ArrowLeft', { shiftKey: false }, '[data-bord=fin]');
-  await f.cliquer('[data-aide=futs-sample-envers]');
-  const taille = (await tout()).pistes[BATTERIE]?.futs[SNARE]?.reglages;
-  expect(taille).toMatchObject({ 'fut_echantillon.fin': 99, 'fut_echantillon.sens': 1 });
-  await f.releves(3);
-  await f.photo('sample-1440');
-  for (let i = 0; i < 3; i++) await f.annuler();
-  expect((await tout()).pistes).toEqual(depart.pistes);
-
-  // Par la boîte : les autres formats, chacun sur sa ligne, à partir du fût choisi.
-  const source = join(f.dossier, 'source.wav');
-  writeFileSync(source, wav(700, 0.25));
-  const autres = (
-    [
-      ['cloche.aiff', ['-f', 'AIFF', '-d', 'BEI24']],
-      ['souffle.m4a', ['-f', 'm4af', '-d', 'aac']],
-      ['choc.flac', ['-f', 'flac', '-d', 'flac']],
-    ] as const
-  ).map(([n, options]) => {
-    const vers = join(f.dossier, n);
-    const r = spawnSync('afconvert', [source, vers, ...options], { encoding: 'utf8' });
-    expect([n, r.status, r.stderr]).toEqual([n, 0, '']);
-    return vers;
-  });
-  await f.cliquer(`[data-fut="${OPEN}"] .pad-du-fut`);
-  await f.app.demander({ faire: 'dialogues', chemins: [autres.join('\n')] });
-  await f.toucher(T.charger);
-  await dit(T.jouent(3));
-  const trois = await f.enregistrer();
-  expect([OPEN, OPEN + 1, OPEN + 2].map((i) => sonDuFut(trois.projet, BATTERIE, i).nom)).toEqual([
-    'cloche',
-    'souffle',
-    'choc',
-  ]);
-  for (const i of [OPEN, OPEN + 1, OPEN + 2]) {
-    const e = futDe(trois.projet, i)?.echantillon;
-    expect(e === undefined ? 0 : dureeDuSample(e), `${i}`).toBeGreaterThan(200);
-  }
-  // La page n'apprend aucun chemin : ni dans le morceau, ni à l'écran.
-  expect(trois.texte).not.toContain(f.dossier);
-  expect(await page('document.body.innerText')).not.toContain(f.dossier);
-
-  // Ce qui n'est pas du son se dit, et ne change rien.
-  for (const [fichier, octets, mot] of [
-    ['notes.txt', Buffer.from('pas un son'.repeat(50)), T.refuses.illisible('notes.txt')],
-    ['rien.wav', Buffer.alloc(0), T.refuses.vide('rien.wav')],
-    ['coupe.wav', wav(300, 0.1).subarray(0, 30), T.refuses.illisible('coupe.wav')],
-  ] as const) {
-    await tenir(PERC, { [fichier]: octets });
-    await page('window.lacher()');
-    await dit(mot);
-  }
-  expect((await tout()).pistes).toEqual(trois.projet.pistes);
-
-  // Rouvert, le morceau a ses samples ; l'export du moteur aussi : sans eux, il ne rend pas la même chose.
-  await f.aLaTaille(...GRAND);
-  await f.ouvrir(trois.chemin);
-  await f.attendre('les samples', `document.querySelector('[data-fut="${OPEN}"] .son')?.textContent === 'cloche'`);
-  await f.cliquer(`[data-fut="${OPEN}"] .pad-du-fut`);
-  await f.attendre('son onde', `document.querySelector('[data-sample-du-fut]') !== null`);
-  await f.releves(4);
-  await f.photo('sample-2560');
-  const rendre = (p: Projet, n: string): Buffer => {
-    const vers = join(f.dossier, `${n}.wav`);
-    const r = spawnSync(MOTEUR, ['--rendre', '-', vers, '--messages', '--mesures', '1'], {
-      input: enTrames(p),
-      encoding: 'utf8',
-      maxBuffer: 1 << 26,
-    });
-    expect([r.status, r.stderr]).toEqual([0, '']);
-    return readFileSync(vers);
+  const dossier = join(f.dossier, 'sons');
+  mkdirSync(dossier, { recursive: true });
+  // Une queue qui meurt en trois dixièmes, comme une vraie caisse.
+  const queue = (hz: number): number[] => note(0.4, { hz, silence: 0.05 }).map((x, i) => x * Math.exp(-i / 5000));
+  const fichiers: Readonly<Record<string, Uint8Array>> = {
+    'snare_metal_12.wav': wav([queue(210), queue(310)]),
+    'un.mp3': MP3,
+    'deux.m4a': M4A,
+    'trois.flac': FLAC,
+    'quatre.aiff': aiff([queue(180)], { bits: 24 }),
+    'hey_take_07.wav': wav([queue(420)]),
+    'lisez.txt': new TextEncoder().encode('ce n’est pas du son'),
   };
-  const relu = lireProjet(readFileSync(trois.chemin, 'utf8'));
-  const [un, sans] = [rendre(relu, 'un'), rendre(depart, 'sans')];
-  expect(relu).toEqual(trois.projet);
-  expect(un.equals(sans)).toBe(false);
-  expect(lireWav(un).crete).toBeGreaterThan(-20);
+  const chemins = Object.fromEntries(Object.keys(fichiers).map((nom) => [nom, join(dossier, nom)]));
+  for (const [nom, octets] of Object.entries(fichiers)) writeFileSync(join(dossier, nom), octets);
+
+  const page = <V>(js: string): Promise<V> => f.app.page<V>(js);
+  const futs = async (): Promise<readonly Fut[]> => (await f.enregistrer()).projet.pistes[BATTERIE]?.futs ?? [];
+  const noms = async (): Promise<(string | undefined)[]> => (await futs()).map((x) => x.echantillon?.nom);
+  const annonce = (texte: string): Promise<unknown> =>
+    f.attendre(texte, `document.querySelector('.annonces').innerText.includes(${s(texte)})`);
+  /** De vrais fichiers, tenus au-dessus d'une ligne, puis lâchés si on le demande. */
+  const poser = async (fut: number, noms: readonly string[], ...types: readonly string[]): Promise<void> => {
+    const [x, y] = await page<[number, number]>(
+      `((r) => [r.x + 300, r.y + r.height / 2])(document.querySelector('[data-fut="${fut}"]').getBoundingClientRect())`,
+    );
+    const data = { items: [], files: noms.map((n) => chemins[n]), dragOperationsMask: 1 };
+    for (const type of types)
+      await f.app.demander({ faire: 'commande', nom: 'Input.dispatchDragEvent', parametres: { type, x, y, data } });
+  };
+
+  // Tenu au-dessus de la caisse, il l'éclaire et le dit ; ailleurs, rien ; lâché, elle le joue.
+  await poser(1, ['snare_metal_12.wav'], 'dragEnter', 'dragOver');
+  await f.attendre('la ligne le dit', `document.querySelector('[data-depot]').innerText === ${s(T.joue(['Snare']))}`);
+  await f.photo('sample-1440');
+  await f.oublier();
+  await poser(1, ['snare_metal_12.wav'], 'drop');
+  await f.attendre('son onde', `document.querySelector('[data-sample]') !== null`);
+  await f.attendre('la caisse', `window.recus.some((m) => m.type === 'niveaux' && m.futs[1] > -40)`);
+  const [, caisse] = await futs();
+  expect(caisse?.echantillon).toMatchObject({ nom: 'snare_metal_12', frequence: 44_100, canaux: 2 });
+  expect(await f.fut()).toBe(1);
+
+  // Quatre formats d'un coup, sur le charley et les trois lignes d'après.
+  await poser(2, ['un.mp3', 'deux.m4a', 'trois.flac', 'quatre.aiff'], 'dragEnter', 'dragOver', 'drop');
+  await f.attendre('les quatre', `document.querySelector('[data-fut="5"]').innerText.includes('quatre')`);
+  expect(await noms()).toEqual([undefined, 'snare_metal_12', 'un', 'deux', 'trois', 'quatre', undefined, undefined]);
+  for (const x of (await futs()).slice(2, 5)) {
+    if (x.echantillon === undefined) throw new Error('pas de sample');
+    expect(x.echantillon.frequence).toBe(44_100);
+    // Deux dixièmes de son, le silence du début ôté ; un son comprimé en déborde un peu.
+    expect(dureeDuSample(x.echantillon)).toBeGreaterThan(190);
+    expect(dureeDuSample(x.echantillon)).toBeLessThan(260);
+  }
+  await f.annuler();
+  expect(await noms()).toEqual([undefined, 'snare_metal_12', ...Array<undefined>(6).fill(undefined)]);
+
+  // Un fichier qui n'est pas du son : un mot, et rien ne change.
+  await poser(0, ['lisez.txt'], 'dragEnter', 'dragOver', 'drop');
+  await annonce(T.pasDuSon('lisez'));
+  expect((await noms())[0]).toBeUndefined();
+
+  // « Load a sample… », dans le menu du son de Perc.
+  await f.souris('[data-fut="6"] .pad-du-fut');
+  await f.app.demander({ faire: 'dialogues', chemins: [chemins['hey_take_07.wav'] ?? ''] });
+  await f.cliquer('[data-aide="futs-son"]');
+  await page(`[...document.querySelectorAll('[role=option]')].find((o) => o.innerText.includes(${s(T.charger)})).click(), undefined`); // prettier-ignore
+  await f.attendre('son nom', `document.querySelector('[data-nom-du-son]').innerText.includes('hey_take_07')`);
+  await f.attendre('son onde', `document.querySelector('[data-bord=fin]') !== null`);
+
+  // La fin se tire, au quart de sa course ; ⌘Z la rend. « Reverse » le joue à l'envers.
+  const large = await page<number>(`document.querySelector('[data-sample]').clientWidth`);
+  await f.souris('[data-bord=fin]', [-large / 4, 0]);
+  const fin = async (): Promise<number> =>
+    valeurParmi((await futs())[6]?.reglages ?? {}, reglage('fut_echantillon.fin'));
+  expect(await fin()).toBeGreaterThan(70);
+  expect(await fin()).toBeLessThan(80);
+  await f.aLaTaille(...GRAND);
+  await f.photo('sample-2560');
+  await f.annuler();
+  expect(await fin()).toBe(100);
+  await f.cliquer('[data-aide="futs-sample-envers"]');
+  expect(valeurParmi((await futs())[6]?.reglages ?? {}, reglage('fut_echantillon.sens'))).toBe(1);
+
+  // La page n'a appris aucun chemin.
+  expect(await page<boolean>(`document.body.innerText.includes(${s(dossier)})`)).toBe(false);
+  expect(JSON.stringify((await f.enregistrer()).projet)).not.toContain(dossier);
   await f.sansReproche();
-}, 300_000);
+});

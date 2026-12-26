@@ -2,7 +2,7 @@
 // outils/maquettes_compo.py). La taille d'un pad et de la grille vient de modes.taille, jamais d'un calcul refait ici.
 // Ce qui s'ajoute : un temps occupe toujours la même place, qu'il ait deux pas ou huit ; les rangées se partagent la
 // hauteur, quel que soit leur nombre. Des fonctions pures.
-import { debutDuPas, type Taille } from '../../taille';
+import { debutDuPas, type Ecarts, type Taille } from '../../taille';
 
 /** Sous cette hauteur, les rangées se rapprochent. */
 const RANGEE_BASSE = 20;
@@ -30,9 +30,9 @@ export interface Disposition {
   readonly parTemps: number;
 }
 
-/** « colonnes » : celles d'une mesure ; « parTemps » : celles d'un temps. */
+/** « colonnes » : celles d'une mesure ; « parTemps » : celles d'un temps. « ecarts » : ceux d'un kit, qui se serrent. */
 export function disposer(
-  t: Pick<Taille, 'grille' | 'pad' | 'ecartPad'>,
+  t: Pick<Taille, 'grille' | 'pad' | 'ecartPad'> & { readonly ecarts?: Ecarts },
   rouleau: boolean,
   { mesures, colonnes, parTemps, rangees }: { mesures: number; colonnes: number; parTemps: number; rangees: number },
 ): Disposition {
@@ -45,11 +45,11 @@ export function disposer(
   }
   // Un temps : quatre pads et leurs écarts, partagés entre ses pas.
   const unTemps = 4 * t.pad[0] + 3 * t.ecartPad;
-  const entre = parTemps > 4 ? 3 : t.ecartPad;
+  const entre = parTemps > 4 ? Math.min(3, t.ecartPad - 1) : t.ecartPad;
   const pw = Math.floor((unTemps - (parTemps - 1) * entre) / parTemps);
   const xs = Array.from(
     { length: total },
-    (_, c) => debutDuPas(4 * Math.floor(c / parTemps), t.pad[0]) + (c % parTemps) * (pw + entre),
+    (_, c) => debutDuPas(4 * Math.floor(c / parTemps), t.pad[0], t.ecarts) + (c % parTemps) * (pw + entre),
   );
   const avec = (e: number): number => (hauteur - (rangees - 1) * e) / rangees;
   let ecart = t.ecartPad;

@@ -13,6 +13,7 @@ import { EXPORTER } from '../interface/textes/exporter';
 
 import {
   CANAUX,
+  SON_OCTETS_MAX,
   type ApercuDs,
   type DossierSds,
   type Echec,
@@ -38,7 +39,7 @@ import {
   demanderOuExporter,
   demanderProjet,
   demanderQuoiFaire,
-  demanderSons,
+  demanderSample,
 } from './dialogues';
 import { apercevoir, programmeDApercu } from './apercu';
 import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
@@ -53,9 +54,6 @@ import { vientDeLaPage } from './securite';
 const LOT_MAX = 200_000;
 /** Une carte porte quelques dizaines de projets. */
 const PROJETS_A_LA_FOIS = 1000;
-/** Un par fût. Un fichier plus gros n'est pas une frappe : la page le refuse aussi (SON_MAX d'ecrans/batterie/sample.ts). */
-const SONS_A_LA_FOIS = 8;
-const SON_MAX = 64 * 1024 * 1024;
 
 export interface OptionsCanaux {
   fenetre: () => BrowserWindow | null;
@@ -175,17 +173,13 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       return chemin === null ? echec('annule', '') : lireProjet(chemin);
     }),
   );
-  repondre(CANAUX.fichiersChoisirSons, () =>
-    parBoite(async (f): Promise<Resultat<{ sons: SonLu[] }>> => {
-      const chemins = await demanderSons(f);
-      if (chemins === null) return echec('annule', '');
-      const sons: SonLu[] = [];
-      for (const chemin of chemins.slice(0, SONS_A_LA_FOIS)) {
-        const lu = await lire(chemin, SON_MAX);
-        if (!lu.ok) return lu;
-        sons.push({ nom: basename(chemin), octets: lu.octets });
-      }
-      return { ok: true, sons };
+  // Un fichier de son pour un fût : ses octets et son nom, jamais son chemin.
+  repondre(CANAUX.fichiersOuvrirSon, () =>
+    parBoite<SonLu>(async (f) => {
+      const chemin = await demanderSample(f);
+      if (chemin === null) return echec('annule', '');
+      const lu = await lire(chemin, SON_OCTETS_MAX);
+      return lu.ok ? { ok: true, nom: nomDe(chemin), octets: lu.octets } : lu;
     }),
   );
   /** Seulement un projet que l'app connaît : ouvert, enregistré, ou récent. */

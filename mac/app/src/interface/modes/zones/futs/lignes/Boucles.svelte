@@ -23,7 +23,8 @@
       if (c <= 0 || c > xs.length) return [];
       const auBord = c === xs.length;
       const x = auBord ? xDe(ecriture.disposition, c - 1) + pw + 4 : xDe(d, c) - ecartAvant(d, c) / 2;
-      return [{ f, pas, x, auBord }];
+      // Celle du motif, comme les autres fûts : un trait suffit, le compte vient sous la main.
+      return [{ f, pas, x, auBord, propre: pas !== ecriture.grille.longueur }];
     });
   });
 
@@ -66,7 +67,7 @@
 
 {#each poignees.v as p (p.f)}
   <div
-    class={['poignee', { auBord: p.auBord, tient: tenue?.f === p.f }]}
+    class={['poignee', { auBord: p.auBord, propre: p.propre, tient: tenue?.f === p.f }]}
     role="slider"
     tabindex="0"
     aria-label={T.boucle(FUTS.nom(p.f), p.pas)}
@@ -77,7 +78,7 @@
     aria-orientation="horizontal"
     data-boucle={p.f}
     data-aide="futs-lignes-boucle"
-    style:left="{p.x - 8}px"
+    style:left="{p.x - 12}px"
     style:top="{yDe(d, p.f) - 1}px"
     style:height="{d.ph + 2}px"
     onpointerdown={(e) => prendre(e, p.f)}
@@ -105,7 +106,7 @@
   }
   .trait {
     position: absolute;
-    left: 6.5px;
+    left: 10.5px;
     top: 0;
     width: 3px;
     height: 100%;
@@ -114,8 +115,10 @@
   }
   .compte {
     position: absolute;
-    left: 13px;
+    left: 17px;
     top: 50%;
+    /* Son compte est posé sur le pas d'après, qui se touche toujours. */
+    pointer-events: none;
     height: 16px;
     padding: 0 5px;
     display: flex;
@@ -136,7 +139,8 @@
     background: var(--creux);
     width: 2px;
   }
-  .auBord:not(.tient, :hover, :focus-visible) .compte {
+  .auBord:not(.tient, :hover, :focus-visible) .compte,
+  .poignee:not(.propre, .tient, :hover, :focus-visible) .compte {
     display: none;
   }
 </style>

@@ -119,7 +119,9 @@ describe('avec le vrai moteur', () => {
     await c.annuler();
     await c.attendre('le premier kit rendu', `${NOM_DU_KIT} === ${s(premier)}`); // prettier-ignore
 
-    // Régler un fût, dans le son en grand : son volume tout en bas, il ne reste que l'autre ; puis l'autre aussi.
+    // Régler un fût, dans le son en grand (celui d'un kit n'est qu'à Expert, S320) : son volume tout en bas, il ne reste
+    // que l'autre ; puis l'autre aussi.
+    await c.expert(true);
     await c.tiroir('son');
     for (const fut of ['Kick', 'Hat']) {
       await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label=${s(fut)}]`);
@@ -136,6 +138,7 @@ describe('avec le vrai moteur', () => {
     await c.annuler();
     await c.entendre(KIT, true);
     await c.tiroir(null);
+    await c.expert(false);
     await c.arreter();
 
     // Dupliquer, puis retirer d'une annulation.
@@ -235,12 +238,12 @@ describe('avec le vrai moteur', () => {
     await d.geste(tenant('MUTE', ...pad(0, 3)), 'le Kick coupé', regle_('fut_jeu.muet', KIT, 0));
     await d.entendre(KIT, false);
     await d.annulerTout(2);
-    // La vue Notes : une colonne par fût ; et les touches blanches du MiniLab.
+    // La vue Notes : une rangée par fût, à gauche quatre forces (S330) ; et les touches blanches du MiniLab.
     d.jouer(...tenant('NOTE'));
     const frappe = (fut: number): string =>
       `window.recus.some((m) => m.type === 'note_jouee' && m.tranche === ${KIT} && m.note === ${fut} && m.velocite > 0)`;
     await d.oublier();
-    d.jouer(apc.pad(0, 5), apc.lever(0, 5));
+    d.jouer(apc.pad(5, 0), apc.lever(5, 0));
     await d.attendre('le Tom, d’un pad', frappe(5));
     d.jouer(minilab.touche(62, 110), minilab.touche(62, 0));
     await d.attendre('la Caisse, d’une touche', frappe(1));
@@ -273,6 +276,11 @@ describe('avec le vrai moteur', () => {
     await choisir(c, KIT);
     await vu('grille');
     await c.cliquer(`[data-piece="lignes"] [aria-label=${s(l === 1920 ? COMPO_GRILLE.case('Kick', 1, 1) : COMPOSER.case('Kick', 1))}]`); // prettier-ignore
+    // Le son d'un kit en grand n'est qu'à Expert (S320) ; sans lui, « Shape » est la forme de la frappe.
+    await c.app.demander({ faire: 'menu', id: 'sculpter' });
+    await c.attendre('la forme', `document.querySelector('[data-piece="forme"]') !== null`);
+    await vu('forme');
+    await c.expert(true);
     await c.tiroir('son');
     await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label="Snare"]`);
     await c.attendre('le fût', `document.querySelector('.sculpter[data-page]').dataset.page === 'fut'`);
@@ -280,9 +288,6 @@ describe('avec le vrai moteur', () => {
     await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label=${s(SCULPTER.fil.leKit)}]`);
     await c.attendre('le kit', `document.querySelector('.sculpter[data-page]').dataset.page === 'essentiel'`);
     await vu('kit');
-    // Ses fils et la page de ses effets ne sont qu'à Expert (S213).
-    await c.expert(true);
-    await vu('kit-expert');
     for (const [bouton, page] of [
       [SCULPTER.essentiel.kit.mouvement, 'mouvement'],
       [SCULPTER.essentiel.kit.effets, 'effets'],

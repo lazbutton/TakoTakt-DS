@@ -29,6 +29,7 @@ const pont: Pont = {
     ouvrir: () => demander(CANAUX.fichiersOuvrir),
     rouvrir: (chemin) => demander(CANAUX.fichiersRouvrir, chemin),
     regarder: (chemin) => demander(CANAUX.fichiersRegarder, chemin),
+    ouvrirSon: () => demander(CANAUX.fichiersOuvrirSon),
     enregistrer: (chemin, texte) => demander(CANAUX.fichiersEnregistrer, chemin, texte),
     enregistrerSous: (nom, texte) => demander(CANAUX.fichiersEnregistrerSous, nom, texte),
     enregistrerTous: (projets) => demander(CANAUX.fichiersEnregistrerTous, projets),
@@ -38,7 +39,6 @@ const pont: Pont = {
     destination: (demande) => demander(CANAUX.fichiersDestination, demande),
     prendreRecu: () => demander(CANAUX.fichiersPrendreRecu),
     lireRecu: () => demander(CANAUX.fichiersLireRecu),
-    choisirSons: () => demander(CANAUX.fichiersChoisirSons),
     suivreRecus: (suite) => suivre(CANAUX.fichiersAttend, () => suite()),
   },
   ds: {

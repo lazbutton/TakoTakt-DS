@@ -5,7 +5,7 @@
 // Rien ne saute en chemin : la part d'un voisin s'annule là où le quatrième prend sa place, et vaut tout sur un son.
 import futs from '../../../../sons/futs.json';
 import { melerUnFut } from '../croiser';
-import type { Echantillon, Reglages, SonDuFut } from '../projet';
+import type { Reglages, SonDuFut } from '../projet';
 import { telQuel } from '../varier.commun';
 
 /** Un son de la carte : ce qu'il pose sur le fût, et sa place, de 0 à 1 (y monte vers le brillant). */
@@ -14,8 +14,6 @@ export interface SonDeFut extends SonDuFut {
   readonly x: number;
   readonly y: number;
   readonly reglages: Reglages;
-  /** Son sample, si c'en est un qu'on a gardé. */
-  readonly echantillon?: Echantillon;
   /** Ce que rend sa frappe la plus forte : la somme des carrés, par seconde, d'une voie à l'autre en moyenne. */
   readonly energie: number;
 }
@@ -61,17 +59,12 @@ export interface PlaceSurLaCarte {
 }
 /** Aussi près d'un son, c'est lui. */
 export const SUR_LUI = 0.012;
-/** Un sample ne se mêle à rien : il a sa place à lui, un peu plus grande, et ne pèse nulle part ailleurs. */
-export const SUR_UN_SAMPLE = 0.045;
 const VOISINS = 3;
 
 /** Les trois sons les plus proches de cette place, chacun d'autant plus qu'il l'est, le plus proche d'abord ; sur un son,
  * lui seul. « miens » : ceux qu'on a gardés pour ce fût. */
 export function autourDe(f: number, x: number, y: number, miens: readonly SonDeFut[] = []): readonly Voisin[] {
-  const samples = miens.filter((s) => s.echantillon !== undefined);
-  const sample = samples.find((s) => ecartSurLaCarte(s, { x, y }) <= SUR_UN_SAMPLE);
-  if (sample !== undefined) return [{ son: sample, part: 1 }];
-  const l = [...sonsDuFut(f), ...miens.filter((s) => s.echantillon === undefined)]
+  const l = [...sonsDuFut(f), ...miens]
     .map((son) => ({ son, d: ecartSurLaCarte(son, { x, y }) - SUR_LUI }))
     .sort((a, b) => a.d - b.d);
   const [premier] = l;

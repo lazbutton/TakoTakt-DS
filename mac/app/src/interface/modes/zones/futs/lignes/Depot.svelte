@@ -1,99 +1,107 @@
 <script lang="ts">
-  // Un fichier du Finder tenu au-dessus des lignes (S322) : la ligne visée s'éclaire et dit ce qu'elle jouera ; plusieurs
-  // d'un coup, les suivantes aussi. Rien ne se voit et rien ne se touche tant qu'on ne tient pas de fichier.
+  // Un fichier du Finder au-dessus des huit lignes (S322) : celle qu'on vise s'éclaire et dit ce qu'elle jouera ; plusieurs
+  // fichiers prennent les suivantes, dans l'ordre. Lâchés, la page n'en lit que les octets, jamais où ils sont. Ailleurs
+  // dans la fenêtre, un fichier ne fait rien.
+  import { NOMBRES } from '../../../../../gen/registre';
+  import { SON_OCTETS_MAX } from '../../../../../pont/api';
   import { enTeinte } from '../../../../composants/grille';
+  import { SampleRefuse } from '../../../../ecrans/batterie/sample';
   import { futs } from '../../../../etat/futs.svelte';
+  import { modes } from '../../../../etat/modes.svelte';
   import { FUTS } from '../../../../textes/futs';
   import { FUTS_SAMPLE as T } from '../../../../textes/futs-sample';
-  import { samples } from '../../fut/samples.svelte';
+  import { samples } from '../samples.svelte';
 
-  let { pas, hauteur, largeur }: { pas: number; hauteur: number; largeur: number } = $props();
+  const t = $derived(modes.taille.futs);
+  const pas = $derived(t.pad[1] + t.ecartDesLignes);
+  const vises = $derived.by((): readonly number[] => {
+    const { vise } = samples;
+    if (vise === null) return [];
+    return Array.from({ length: Math.min(vise.nombre, NOMBRES.futs - vise.fut) }, (_, i) => vise.fut + i);
+  });
+  let lieu: HTMLElement | undefined = $state();
 
-  const NB = 8;
-  let zone: HTMLDivElement | undefined = $state();
-
-  const vise = $derived(samples.vise);
-  const lignes = $derived(
-    vise === null ? [] : Array.from({ length: Math.min(vise.nombre, NB - vise.fut) }, (_, i) => vise.fut + i),
-  );
-
-  /** Ce qu'on tient, si ce sont des fichiers ; sinon null : du texte, une piste qu'on déplace. */
-  const fichiers = (e: DragEvent): DataTransfer | null =>
-    e.dataTransfer?.types.includes('Files') === true ? e.dataTransfer : null;
-  function ligneSous(e: DragEvent): number | null {
-    const r = zone?.getBoundingClientRect();
-    if (r === undefined || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+  const porteUnFichier = (e: DragEvent): boolean => e.dataTransfer?.types.includes('Files') === true;
+  /** La ligne sous la souris ; null : elle n'est sur aucune. */
+  function ligneDe(e: DragEvent): number | null {
+    const r = lieu?.getBoundingClientRect();
+    if (r === undefined || lieu?.closest('[inert]') !== null) return null;
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY >= r.top + NOMBRES.futs * pas)
       return null;
-    // Les lignes peuvent être agrandies avec toute la fenêtre.
-    return Math.min(Math.floor(((e.clientY - r.top) / r.height) * NB), NB - 1);
+    return Math.min(Math.floor((e.clientY - r.top) / pas), NOMBRES.futs - 1);
   }
-  function viser(e: DragEvent): void {
-    const d = fichiers(e);
-    if (d === null) return;
-    // Sans cela, la page refuse le lâcher, et macOS renvoie le fichier d'où il vient.
+
+  function survoler(e: DragEvent): void {
+    if (!porteUnFichier(e) || e.dataTransfer === null) return;
+    // Sans cela, la page refuserait le dépôt ; hors des lignes, elle le refuse.
     e.preventDefault();
-    const fut = ligneSous(e);
-    d.dropEffect = fut === null ? 'none' : 'copy';
-    const nombre = Math.max(d.items.length, 1);
-    if (fut === null) samples.vise = null;
-    else if (samples.vise?.fut !== fut || samples.vise.nombre !== nombre) samples.vise = { fut, nombre };
+    const fut = ligneDe(e);
+    e.dataTransfer.dropEffect = fut === null ? 'none' : 'copy';
+    samples.viser(fut, Math.max([...e.dataTransfer.items].filter((i) => i.kind === 'file').length, 1));
   }
   function lacher(e: DragEvent): void {
-    const d = fichiers(e);
-    if (d === null) return;
+    if (!porteUnFichier(e)) return;
     e.preventDefault();
-    const fut = ligneSous(e);
-    samples.vise = null;
-    if (fut !== null && d.files.length > 0) void samples.poser([...d.files], fut);
+    const fut = ligneDe(e);
+    samples.viser(null);
+    if (fut === null) return;
+    const fichiers = [...(e.dataTransfer?.files ?? [])];
+    void samples.poser(
+      fut,
+      fichiers.map((f) => ({
+        nom: f.name,
+        // Trop gros, il ne se lit même pas.
+        lire: async () => {
+          if (f.size > SON_OCTETS_MAX) throw new SampleRefuse('trop_gros');
+          return new Uint8Array(await f.arrayBuffer());
+        },
+      })),
+    );
   }
-  // Les lignes s'en vont pendant qu'on tient un fichier : plus rien n'est visé.
-  $effect(() => () => (samples.vise = null));
 </script>
 
 <svelte:window
-  ondragenter={viser}
-  ondragover={viser}
-  ondragleave={(e) => {
-    if (e.relatedTarget === null) samples.vise = null;
-  }}
+  ondragover={survoler}
   ondrop={lacher}
+  ondragleave={(e) => {
+    if (e.relatedTarget === null) samples.viser(null);
+  }}
 />
 
-<div class="zone" bind:this={zone} style:width="{largeur}px" style:height="{NB * pas}px" data-depot>
-  {#each lignes as f, i (f)}
+<div class="lieu" bind:this={lieu} data-depot>
+  {#if vises.length > 0}
     <div
-      class="ici"
-      style={enTeinte(futs.teinte(f))}
-      style:top="{f * pas - 2}px"
-      style:height="{hauteur + 4}px"
-      data-ligne-visee={f}
+      class="vise"
+      role="status"
+      style={enTeinte(futs.teinte(vises[0] ?? 0))}
+      style:top="{(vises[0] ?? 0) * pas - 2}px"
+      style:height="{vises.length * pas - t.ecartDesLignes + 4}px"
     >
-      {#if i === 0}{T.ici(lignes.map((x) => FUTS.nom(x)))}{/if}
+      {T.joue(vises.map((f) => FUTS.nom(f)))}
     </div>
-  {/each}
+  {/if}
 </div>
 
 <style>
-  .zone {
+  .lieu {
     position: absolute;
+    inset: 0;
     z-index: 3;
-    left: 0;
-    top: 0;
     pointer-events: none;
   }
-  .ici {
+  .vise {
     position: absolute;
     left: -2px;
     right: -2px;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-sizing: border-box;
     border-radius: 11px;
-    background: color-mix(in srgb, var(--piste) 86%, transparent);
-    box-shadow: inset 0 0 0 1.5px var(--blanc);
+    border: 2px solid var(--blanc);
+    background: color-mix(in srgb, var(--piste) 85%, transparent);
+    color: var(--encre);
     font-size: 14px;
     font-weight: 700;
-    color: var(--ecran);
   }
 </style>

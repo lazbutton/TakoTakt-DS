@@ -48,7 +48,7 @@
   </Surface>
   {#if !t.forme}<Boucles />{/if}
 </div>
-<Depot {pas} hauteur={t.pad[1]} largeur={t.forme ? t.pas.x + d.largeur : t.niveaux.x + t.niveaux.largeur} />
+<Depot />
 <div class="numeros" style:left="{t.pas.x}px" style:top="{t.numerosY - t.pas.y - 1}px"><Numeros /></div>
 
 <style>
