@@ -8,12 +8,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import donnees from '../../../maquettes/batterie/donnees.json';
 import type { IdReglage } from '../../src/gen/registre';
-import { BATTERIE, ecrireProjet, lireProjet, valeurDe } from '../../src/modele';
+import { BATTERIE, ecrireCible, ecrireProjet, Historique, lireProjet, projetNeuf, valeurDe } from '../../src/modele';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { futs, TEINTES_DES_FUTS } from '../../src/interface/etat/futs.svelte';
 import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { modes } from '../../src/interface/etat/modes.svelte';
 import { ZONES, taille, type TailleDesFuts } from '../../src/interface/modes/taille';
+import { casesDuFut } from '../../src/interface/modes/zones/futs/lignes/cases';
+import { GrilleDePiste } from '../../src/interface/modes/zones/grille/lois/grille';
 import { morceauDesFuts } from './futs-morceau';
 
 const INTERFACE = join(import.meta.dirname, '..', '..', 'src', 'interface');
@@ -154,5 +156,20 @@ describe('le morceau des planches', () => {
     expect(a('frappe.chance', 6 * 64 + 7)).toBe(75);
     expect(p.pistes[BATTERIE]?.son.nom).toBe('Béton');
     expect(p.morceau.scenes.slice(0, 6).map((s) => s.nom)).toEqual(donnees.scenes.map((s) => s.nom));
+  });
+});
+
+describe('les cases d’une ligne', () => {
+  it('le point citron : un verrou du fût lui-même, pas celui d’un autre', () => {
+    const TOM = 5;
+    const verrou = (cible: string): boolean => {
+      const h = new Historique(projetNeuf(''), false);
+      const rang = TOM * 64;
+      h.faire({ op: 'regler', adresse: { tranche: BATTERIE, rang, id: 'frappe.actif' }, valeur: 1 });
+      h.faire({ op: 'verrouiller', tranche: BATTERIE, pas: rang, cible, valeur: 3 });
+      return casesDuFut(new GrilleDePiste(h.projet, BATTERIE), TOM, 0, 16, 100, null)[0]?.verrou === true;
+    };
+    expect(verrou(ecrireCible('fut_huit.accord', TOM))).toBe(true);
+    expect(verrou(ecrireCible('fut_huit.accord', 0))).toBe(false);
   });
 });
