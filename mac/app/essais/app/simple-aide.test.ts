@@ -475,7 +475,9 @@ describe('chaque geste écrit est vrai', () => {
           // La copie est tenue, après l'original.
           expect((await tenu())?.pas).toBeGreaterThan(choisis?.pas ?? 0);
           expect(
-            await lire<number>(`document.querySelectorAll(':is([data-zone=grille], [data-piece=lignes]) .pad.allume:not(.queue)').length`),
+            await lire<number>(
+              `document.querySelectorAll(':is([data-zone=grille], [data-piece=lignes]) .pad.allume:not(.queue)').length`,
+            ),
           ).toBeGreaterThanOrEqual(avant);
         },
       );
