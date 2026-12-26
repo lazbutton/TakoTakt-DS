@@ -151,7 +151,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await texte(`${FEUILLE} header`)).toContain(T.pour(MELODIE, 'Lead chant'));
     expect(await nomRegarde()).toBe('Lead chant');
     expect(await attribut(rayon('solos'), 'aria-pressed')).toBe('true');
-    expect(await texte(`${rayon('tous')} .compte`)).toBe('265');
+    expect(await texte(`${rayon('tous')} .compte`)).toBe('281');
     expect(await lire(`${q(rayon('kits'))}.disabled`)).toBe(true);
     expect(await tenue()).toBeNull();
     // La carte montre un point par son de la piste, versions poussées dans leur fiche, les kits à part.
@@ -164,7 +164,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.photographier(join(DOSSIER, 'ouverture.png'));
   });
 
-  it('les 265 sons s’y trouvent : les instruments ici, leur version poussée dans leur fiche, les kits à la batterie', async () => {
+  it('les 281 sons s’y trouvent : les instruments ici, leur version poussée dans leur fiche, les kits à la batterie', async () => {
     await ouvrir();
     await cliquer(rayon('tous'));
     const instruments = await tuiles();
@@ -181,7 +181,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await ouvrir(BATTERIE_T);
     const kits = await tuiles();
     expect(await points()).toHaveLength(kits.length);
-    expect(instruments.length + doubles + kits.length).toBe(265);
+    expect(instruments.length + doubles + kits.length).toBe(281);
   });
 
   it('les flèches écoutent, rangée de trois tuiles ; la recherche garde le focus', async () => {
@@ -275,7 +275,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   it('les familles, les caractères et la recherche filtrent les tuiles', async () => {
     await ouvrir();
     await cliquer(`${FEUILLE} [data-caractere="doux"]`);
-    await quand(`document.querySelectorAll('${FEUILLE} [data-son]').length === 9`);
+    await quand(`document.querySelectorAll('${FEUILLE} [data-son]').length === 10`);
     await cliquer(rayon('nappes'));
     await quand(`${q(`${FEUILLE} [data-son^="nappes/"]`)} !== null`);
     await cliquer(rayon('tous'));
@@ -348,7 +348,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await attendreLaTuile('solos/banjo');
     await lire(`${q(`${FEUILLE} .son button[aria-label=${s(T.garder)}]`)}.click()`);
     await quand(`${q(`${rayon('miens')} .compte`)}.innerText === '1'`);
-    expect(await texte(`${rayon('tous')} .compte`)).toBe('266');
+    expect(await texte(`${rayon('tous')} .compte`)).toBe('282');
     await cliquer(rayon('miens'));
     await quand(`document.querySelectorAll('${FEUILLE} [data-son]').length === 1`);
     expect((await tuiles())[0]).toMatch(/^miens\//);

@@ -102,9 +102,9 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await texte(`${FEUILLE} header`)).toContain(T.aLaPlace('Lead chant'));
     expect(await attribut(rayon('tous'), 'aria-pressed')).toBe('true');
     expect((await tuiles())[0]).toMatch(/^solos\//);
-    expect(await texte(`${rayon('tous')} .compte`)).toBe('265');
-    expect(await texte(`${rayon('solos')} .compte`)).toBe('42');
-    expect(await texte(`${rayon('nappes')} .compte`)).toBe('42');
+    expect(await texte(`${rayon('tous')} .compte`)).toBe('281');
+    expect(await texte(`${rayon('solos')} .compte`)).toBe('44');
+    expect(await texte(`${rayon('nappes')} .compte`)).toBe('48');
     expect(await lire(`${q(rayon('kits'))}.disabled`)).toBe(true);
     expect(await lire(`${q(rayon('nappes'))}.disabled`)).toBe(false);
     // Rien d'écouté : aucune tuile tenue ; la fiche montre le son de la piste.
@@ -113,7 +113,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.photographier(join(DOSSIER, 'ouverture.png'));
   });
 
-  it('les 265 sons s’y trouvent : les instruments ici, leur version poussée dans leur fiche, les kits à la batterie', async () => {
+  it('les 281 sons s’y trouvent : les instruments ici, leur version poussée dans leur fiche, les kits à la batterie', async () => {
     await ouvrir();
     await cliquer(rayon('tous'));
     const instruments = await tuiles();
@@ -130,7 +130,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     );
     await ouvrir(BATTERIE_T);
     const kits = await tuiles();
-    expect(instruments.length + doubles + kits.length).toBe(265);
+    expect(instruments.length + doubles + kits.length).toBe(281);
   });
 
   it('les flèches écoutent, la recherche garde le focus, un clic aussi', async () => {
@@ -213,12 +213,12 @@ describe('dans la galerie, devant un faux moteur', () => {
 
     await cliquer(rayon('solos'));
     await cliquer(`${FEUILLE} [data-caractere="doux"]`);
-    await quand(`document.querySelectorAll('${FEUILLE} [data-son]').length === 9`);
+    await quand(`document.querySelectorAll('${FEUILLE} [data-son]').length === 10`);
     expect(await attribut(`${FEUILLE} [data-caractere="doux"]`, 'aria-pressed')).toBe('true');
     await cliquer(`${FEUILLE} [data-caractere="souffle"]`);
-    await quand(`document.querySelectorAll('${FEUILLE} [data-son]').length === 3`);
+    await quand(`document.querySelectorAll('${FEUILLE} [data-son]').length === 4`);
     // Le compte des familles ne suit pas les filtres.
-    expect(await texte(`${rayon('solos')} .compte`)).toBe('42');
+    expect(await texte(`${rayon('solos')} .compte`)).toBe('44');
     await cliquer(rayon('miens'));
     await quand(`${q(`${FEUILLE} p`)} !== null`);
     expect(await texte(`${FEUILLE} p`)).toBe(T.rienAMoi);
@@ -385,7 +385,7 @@ describe('avec le vrai moteur, le morceau des maquettes', () => {
     await g.app.page(`${q(BOUTON_DE_LA_FEUILLE)}.click()`);
     await g.attendre('la feuille', `${q(FEUILLE)} !== null`);
     await g.attendre('le compte de Mes sons', `${q(`${rayon('miens')} .compte`)}.innerText === '1'`);
-    expect(await g.app.page(`${q(`${rayon('tous')} .compte`)}.innerText`)).toBe('266');
+    expect(await g.app.page(`${q(`${rayon('tous')} .compte`)}.innerText`)).toBe('282');
     await g.app.page(`${q(rayon('miens'))}.click()`);
     await g.attendre('mon son', `${q(tuile('miens/mon_sifflet'))} !== null`);
     await g.app.page(`${q(tuile('miens/mon_sifflet'))}.click()`);

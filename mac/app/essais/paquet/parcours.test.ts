@@ -68,10 +68,10 @@ describe('le paquet d’essai, lancé', () => {
     await importer(p);
     await lesSonsDeLaBasse(p);
     // Les sons d'usine sont dans l'interface construite : « All sounds » les compte tous, versions poussées comprises.
-    expect(INDEX).toHaveLength(265);
+    expect(INDEX).toHaveLength(281);
     await p.attendre(
       'tous les sons',
-      `document.querySelector('[data-feuille="sons"] [data-rayon="tous"] .compte')?.textContent === '265'`,
+      `document.querySelector('[data-feuille="sons"] [data-rayon="tous"] .compte')?.textContent === '281'`,
     );
     await p.lire();
     await p.sonne(BASSE, 20);
