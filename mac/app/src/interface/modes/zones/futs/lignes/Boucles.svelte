@@ -13,6 +13,8 @@
   import { bouclerLeFut } from '../../grille/gestes';
   import { poseListe } from '../../grille/pose.svelte';
 
+  /** De chaque côté de son trait, en points. */
+  const COTE = 12;
   const d = $derived(ecriture.disposition);
   /** Celles qu'on voit. Au bord droit de ce qu'on voit, une poignée ne se montre que sous la main. */
   const poignees = poseListe(() => {
@@ -23,8 +25,10 @@
       if (c <= 0 || c > xs.length) return [];
       const auBord = c === xs.length;
       const x = auBord ? xDe(ecriture.disposition, c - 1) + pw + 4 : xDe(d, c) - ecartAvant(d, c) / 2;
+      // Ce qu'elle prend de chaque côté : jamais plus du quart d'un pas, qui doit toujours se toucher.
+      const cote = Math.min((auBord ? 4 : ecartAvant(d, c) / 2) + pw / 4, COTE);
       // Celle du motif, comme les autres fûts : un trait suffit, le compte vient sous la main.
-      return [{ f, pas, x, auBord, propre: pas !== ecriture.grille.longueur }];
+      return [{ f, pas, x, auBord, propre: pas !== ecriture.grille.longueur, cote }];
     });
   });
 
@@ -78,7 +82,9 @@
     aria-orientation="horizontal"
     data-boucle={p.f}
     data-aide="futs-lignes-boucle"
-    style:left="{p.x - 12}px"
+    style:left="{p.x - p.cote}px"
+    style:width="{p.cote + (p.auBord ? COTE : p.cote)}px"
+    style:--cote="{p.cote}px"
     style:top="{yDe(d, p.f) - 1}px"
     style:height="{d.ph + 2}px"
     onpointerdown={(e) => prendre(e, p.f)}
@@ -96,7 +102,6 @@
 <style>
   .poignee {
     position: absolute;
-    width: 24px;
     cursor: ew-resize;
     touch-action: none;
     z-index: 3;
@@ -106,7 +111,7 @@
   }
   .trait {
     position: absolute;
-    left: 10.5px;
+    left: calc(var(--cote) - 1.5px);
     top: 0;
     width: 3px;
     height: 100%;
@@ -115,7 +120,7 @@
   }
   .compte {
     position: absolute;
-    left: 17px;
+    left: calc(var(--cote) + 5px);
     top: 50%;
     /* Son compte est posé sur le pas d'après, qui se touche toujours. */
     pointer-events: none;
