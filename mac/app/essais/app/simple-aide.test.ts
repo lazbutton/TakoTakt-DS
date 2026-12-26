@@ -1769,7 +1769,7 @@ describe('chaque geste écrit est vrai', () => {
     await geste('sorte', 'clavier', 'Enter', () => uneDePlus(() => g.touche('Enter')));
 
     await ouvrir(`${EXPERT}`);
-    const force = `[data-zone=grille] [role=radiogroup][aria-label=${s(COMPO_GRILLE.voir)}] [role=radio][tabindex="0"]`;
+    const force = `[data-piece=pied] [role=radiogroup][aria-label=${s(COMPO_GRILLE.voir)}] [role=radio][tabindex="0"]`;
     await venir('parmi', force, 'clavier');
     await geste('parmi', 'clavier', 'arrows', async () => {
       const avant = await lire(`${q(force)}.textContent.trim()`);
