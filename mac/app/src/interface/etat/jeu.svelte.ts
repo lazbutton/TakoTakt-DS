@@ -19,6 +19,9 @@ export class Jeu {
   notes = $state.raw<readonly number[]>([]);
   futs = $state.raw<readonly number[]>([]);
 
+  /** Un fût vient d'être frappé à la main, d'ici ou d'un contrôleur : etat/futs.svelte.ts le choisit. */
+  auFut: ((tranche: number, fut: number) => void) | null = null;
+
   private tenues: Tenue[] = [];
   /** Celles d'un clavier MIDI : le moteur les joue déjà, on les montre. */
   private dehors: { tranche: number; note: number }[] = [];
@@ -49,6 +52,7 @@ export class Jeu {
       tranche === BATTERIE ? { type: 'frappe', fut, velocite } : { type: 'frappe_piste', tranche, fut, velocite },
     );
     if (!this.futs.includes(fut)) this.futs = [...this.futs, fut];
+    this.auFut?.(tranche, fut);
   }
 
   /** Le pad se rallume au prochain coup ; le son, lui, va à son bout. */
@@ -61,7 +65,9 @@ export class Jeu {
   entendre(m: MsgNoteJouee, piste: number, kit: boolean): void {
     if (m.midi === 0) return;
     if (kit) {
-      if (m.velocite === 0 || piste !== m.tranche || this.futs.includes(m.note)) return;
+      if (m.velocite === 0 || piste !== m.tranche) return;
+      this.auFut?.(m.tranche, m.note);
+      if (this.futs.includes(m.note)) return;
       this.futs = [...this.futs, m.note];
       // Un pad MIDI ne dit pas toujours qu'il se lève.
       setTimeout(() => this.lever(m.note), ECLAIR);

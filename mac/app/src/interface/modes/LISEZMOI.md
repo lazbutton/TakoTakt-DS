@@ -166,6 +166,42 @@ La barre fait 52 de haut ; la marge de la fenêtre 14 en haut, 16 sur les côté
 - **La teinte** : `--piste` est posée sur la fenêtre (`modes.teinte`) : celle de la piste choisie en Compo, rose en Live. Tout élément la prend ; `style={enTeinte('ambre')}` la change pour une place. Elle vient encore de la tranche (`TRANCHES`) : avec le modèle à huit pistes (S101), elle viendra du projet, à cet endroit seulement.
 - **Les teintes** : celles de `../modes/CADRE.md`, et de plus `--ambre`. Aucune couleur en dur (un essai le refuse) ; un mélange s'écrit `color-mix(in srgb, var(--piste) 34%, var(--panneau))`.
 
+## Poser une pièce d'un kit
+
+L'écran de la batterie (`mac/PLAN-BATTERIE.md`, S300 et après). Quand la piste choisie est un kit (`aUnKit(p, tranche)`), `modes.zones` met des zones à la place de celles de tous, à la même place exactement :
+
+| Zone d'un kit                             | À la place de | Se montre quand                                                         |
+| ----------------------------------------- | ------------- | ----------------------------------------------------------------------- |
+| `zones/futs/` (posée par S300)            | `grille`      | la piste choisie est un kit, et `zones/futs/lignes/Piece.svelte` est là |
+| `zones/fut/Zone.svelte` (le panneau)      | `son`         | la piste choisie est un kit                                             |
+| `zones/scenes-futs/Zone.svelte` (le Live) | `scenes`      | `futs.scenes`, et la batterie de la tranche 4 est là                    |
+| `zones/live-futs/Zone.svelte`             | `live`        | `futs.panneau`, et la batterie de la tranche 4 est là                   |
+
+Un fichier qui manque laisse la zone d'aujourd'hui : rien n'est à inscrire. `modes.enFuts` dit que le centre est celui d'un kit.
+
+**Le centre est fait de pièces** : `zones/futs/<pièce>/Piece.svelte`, où la pièce est `tete`, `lignes`, `loupe`, `pied`, `kits` ou `forme`. Elle se trouve seule ; tant qu'elle manque, sa place reste vide. Elle ne reçoit aucune propriété : son parent est une boîte en colonne souple, à la taille exacte de `modes.taille.futs.pieces[<pièce>]` ; elle lit le reste dans `modes.taille.futs` et `futs`. Rien ne la coupe : une poignée peut déborder d'un pixel ou deux. `modes/zones/futs/Zone.svelte` ne se modifie pas.
+
+| `futs.vue` | Les pièces montrées, de haut en bas                         |
+| ---------- | ----------------------------------------------------------- |
+| `'lignes'` | `tete`, `lignes` (et les numéros des pas), `loupe`, `pied`  |
+| `'kits'`   | `tete`, `kits` (la place des lignes et de la loupe), `pied` |
+| `'forme'`  | `tete`, `lignes` (tassées), `forme`, `pied`                 |
+
+```ts
+const t = modes.taille.futs; // en pixels, depuis l'intérieur des marges de la zone
+t.pieces.loupe; // { x, y, largeur, hauteur } : la place de chaque pièce
+t.pas; // { x, y, largeur, hauteur } : les pas des huit lignes ; t.pas.x vaut aussi pour la loupe et la forme
+t.pad; // [largeur, hauteur] d'un pas ; debutDuPas(i, t.pad[0]) : où il commence, compté de t.pas.x
+(t.ecartDesLignes, t.mesures, t.padsDesFuts); // 5 ou 3 ; 1, 2 ou 4 ; 156 ou 190 (la colonne de gauche)
+(t.niveaux, t.numerosY, t.forme); // la colonne de droite ; les numéros ; les lignes sont tassées
+```
+
+**L'état** est `futs` (`etat/futs.svelte.ts`, dont l'en-tête dit tout) : `futs.choisi`, `futs.choisir(f)`, `futs.toucher(f, { entendre, force })`, `futs.vue`, `futs.voie`, `futs.onglet`, `futs.epingles` et `futs.epingler(f)`, `futs.scenes`, `futs.panneau`, `futs.teinte(f)`. La frappe tenue est `lieux.pasTenu` (`rangee` : le fût), les frappes choisies `ecriture.choisis` (fût × 64 + pas) ; la première mesure montrée, `ecriture.premiere`. Choisir un autre fût lâche la frappe tenue et ramène le panneau au fût.
+
+**La teinte d'un fût** : `style={enTeinte(futs.teinte(f))}` sur ce qui est à lui, puis `var(--piste)` ; dans une toile, `teintes.piste`, ou `teintes.grave`, `medium`, `aigu`.
+
+**Les textes** : `textes/futs-<fiche>.ts`, en anglais, avec `AIDE` (des clés `futs-…`) ; les noms des fûts et des voies sont dans `textes/futs.ts` (`FUTS.nom(f)`, `FUTS.voies`). **Les essais** : `essais/unitaires/futs-<nom>.test.ts`, `essais/app/futs-<nom>.test.ts`, qui ouvre l'app par `ouvrirFuts(nom, taille)` d'`essais/app/futs.ts` ; le morceau des planches `batterie/…` est `morceauDesFuts()` (`galerie/futs/morceau.ts`).
+
 ## La taille : `modes.taille`
 
 `taille(w, h, { voir, replie })` de `taille.ts`, une fonction pure : la règle de `regler()` des maquettes, recopiée. La fenêtre la mesure à son arrivée et chaque fois qu'on la tire (`modes.mesurer`) ; la mise en page se dessine dans l'image même où la taille change.

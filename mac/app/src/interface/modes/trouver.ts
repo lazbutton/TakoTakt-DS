@@ -3,6 +3,8 @@
 // place reste vide. Les feuilles se trouvent de même (feuilles.ts), et la ligne d'aide de la barre (aide/Aide.svelte).
 import type { Component } from 'svelte';
 
+import { ZONES as NOMS, type NomDeZone, type PieceDesFuts } from './taille';
+
 interface Trouve {
   default: Component;
   /** Un tiroir peut dire qu'il n'est qu'à Expert (<script module> : export const expert = true) : la fenêtre le
@@ -11,10 +13,21 @@ interface Trouve {
 }
 
 const ZONES = import.meta.glob<Trouve>('./zones/*/Zone.svelte', { eager: true });
+// Les pièces du centre d'un kit (S300) se posent de même, une par une : zones/futs/Zone.svelte les met à leur place.
+const PIECES = import.meta.glob<Trouve>('./zones/futs/*/Piece.svelte', { eager: true });
 const TIROIRS = import.meta.glob<Trouve>('./tiroirs/*/Tiroir.svelte', { eager: true });
 
 /** La zone de ce nom ; undefined : sa fiche n'est pas faite. */
 export const zoneNommee = (nom: string): Component | undefined => ZONES[`./zones/${nom}/Zone.svelte`]?.default;
+
+/** La pièce de ce nom, au centre d'un kit ; undefined : sa fiche n'est pas faite. */
+export const pieceDesFuts = (nom: PieceDesFuts): Component | undefined =>
+  PIECES[`./zones/futs/${nom}/Piece.svelte`]?.default;
+
+/** Les zones qui ont de quoi se montrer. Le centre d'un kit n'en est une qu'avec ses lignes : jusque-là, un kit garde la
+ * grille de tous. */
+export const zonesPosees = (): readonly NomDeZone[] =>
+  NOMS.filter((nom) => zoneNommee(nom) !== undefined && (nom !== 'futs' || pieceDesFuts('lignes') !== undefined));
 
 /** Le tiroir de ce nom ; undefined : sa fiche n'est pas faite. */
 export const tiroirNomme = (nom: string): Component | undefined => TIROIRS[`./tiroirs/${nom}/Tiroir.svelte`]?.default;
@@ -33,6 +46,14 @@ export const aideTrouvee = (): Component | undefined => AIDES['./aide/Aide.svelt
 // textes, textes/simple-<fiche>.ts, sous l'export AIDE. Ils se trouvent seuls, eux aussi : les fiches ne se voient pas.
 const LIGNES = import.meta.glob<{ AIDE?: Readonly<Record<string, string>> }>('../textes/simple*.ts', { eager: true });
 
+// Celles de la batterie (S300 et après) : textes/futs-<fiche>.ts, le même export.
+const LIGNES_DES_FUTS = import.meta.glob<{ AIDE?: Readonly<Record<string, string>> }>('../textes/futs*.ts', {
+  eager: true,
+});
+
 /** La ligne de chaque clé d'aide, toutes fiches confondues (un essai refuse deux fois la même clé). */
 export const lignesDAide = (): Readonly<Record<string, string>> =>
-  Object.assign({}, ...Object.values(LIGNES).map((m) => m.AIDE ?? {})) as Readonly<Record<string, string>>;
+  Object.assign(
+    {},
+    ...[...Object.values(LIGNES), ...Object.values(LIGNES_DES_FUTS)].map((m) => m.AIDE ?? {}),
+  ) as Readonly<Record<string, string>>;
