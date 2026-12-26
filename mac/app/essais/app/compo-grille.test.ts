@@ -11,12 +11,14 @@ import donnees from '../../../maquettes/compo/donnees.json';
 import { construireGalerie, lancerGalerie, POSEE, type GalerieOuverte } from '../../outils/galerie';
 import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
 import { COMPOSER } from '../../src/interface/textes/composer';
+import { FUTS_LIGNES } from '../../src/interface/textes/futs-lignes';
 import { appliquer, type Projet } from '../../src/modele';
 import { GRAND, HORS_D_ATTEINTE, morceauCompo, MOYEN, ouvrirCompo, PORTABLE } from './compo';
 import { ARPEGE, BASSE, BATTERIE, MELODIE, s, toutFermer } from './parcours';
 
 const T = COMPO_GRILLE;
-const ZONE = 'section[data-zone=grille]';
+/** Le centre : la grille, ou les huit lignes d'un kit (S310), qui ont les mêmes gestes. */
+const ZONE = 'section:is([data-zone=grille], [data-zone=futs])';
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
 const nomme = (nom: string): string => `${ZONE} [aria-label=${s(nom)}]`;
 /** Un pad : seule une mesure se montre ; puis, quand il y en a plusieurs. */
@@ -228,25 +230,29 @@ describe('dans la galerie, devant un faux moteur', () => {
   });
 
   it('la voie de la force : un trait la dessine, Option la rend', async () => {
-    await ouvrir(BATTERIE, GRAND);
-    const voie = nomme(T.voie('Kick'));
+    // Celle d'un kit est sa loupe (essais/app/futs-loupe.test.ts).
+    await ouvrir(MELODIE, GRAND);
+    const notes = await lire<number[]>(`window.compo.atelier.projet.pistes[${MELODIE}].pas.flatMap((p, i) => p.reglages['pas.actif'] === 1 && i < 16 ? [i] : [])`); // prettier-ignore
+    const [une = 0, autre = 0, loin = 0] = [notes[0], notes[1], notes.at(-1)];
+    expect(new Set([une, autre, loin]).size).toBe(3);
+    const voie = nomme(T.voie(T.chaqueNote));
     const r = await lire<{ x: number; y: number; h: number }>(`(() => { const r = ${q(voie)}.getBoundingClientRect(); return { x: r.x, y: r.y, h: r.height }; })()`); // prettier-ignore
-    const auPas = async (pas: number): Promise<number> => (await g.milieu(padDe('Kick', 1, pas)))[0];
+    const derniere = await reglage(MELODIE, loin, 'pas.velocite');
+    const auPas = async (pas: number): Promise<number> =>
+      (await g.milieu(`${ZONE} .pads > .colonne:nth-child(${pas + 1})`))[0];
     await geste(
-      async () => g.glisser([[await auPas(1), r.y + r.h / 2], [await auPas(9), r.y + r.h * 0.75]]), // prettier-ignore
+      async () => g.glisser([[await auPas(une), r.y + r.h / 2], [await auPas(autre), r.y + r.h * 0.75]]), // prettier-ignore
       async () => {
-        expect(await Promise.all([0, 4, 8, 12].map((i) => reglage(BATTERIE, i, 'frappe.velocite')))).toEqual([50, 25, 25, 100]); // prettier-ignore
+        expect(await Promise.all([une, autre].map((i) => reglage(MELODIE, i, 'pas.velocite')))).toEqual([50, 25]);
+        expect(await reglage(MELODIE, loin, 'pas.velocite')).toBe(derniere);
         await g.photographier(join(DOSSIER, 'force.png'), ...GRAND);
       },
     );
-    await lire(`void window.compo.atelier.regler({ tranche: 4, rang: 4, id: 'frappe.velocite' }, 30)`);
+    await lire(`void window.compo.atelier.regler({ tranche: ${MELODIE}, rang: ${autre}, id: 'pas.velocite' }, 30)`);
     await geste(
-      async () => g.cliquer(await auPas(5), r.y + r.h - 4, 1, { option: true }),
-      async () => expect(await reglage(BATTERIE, 4, 'frappe.velocite')).toBe(100),
+      async () => g.cliquer(await auPas(autre), r.y + r.h - 4, 1, { option: true }),
+      async () => expect(await reglage(MELODIE, autre, 'pas.velocite')).toBe(100),
     );
-    // Une frappe d'un autre fût : la voie devient la sienne.
-    await cliquer(padDe('Ride', 1, 2));
-    expect(await lire(`${q(nomme(T.voie('Ride')))} !== null`)).toBe(true);
   });
 
   it('les mesures : en voir une, en ajouter, ôter la dernière ; Idées, Doubler, vider, sur chaque piste', async () => {
@@ -276,10 +282,12 @@ describe('dans la galerie, devant un faux moteur', () => {
         () => g.photographier(join(DOSSIER, `idee-${piste}.png`)),
       );
       await lire(`void window.compo.atelier.regler({ tranche: ${piste}, rang: 0, id: ${s(piste === BATTERIE ? 'frappe.velocite' : 'pas.velocite')} }, 33)`); // prettier-ignore
-      await geste(
-        () => bouton(COMPOSER.doubler),
-        async () => expect(await lire('window.compo.lieux.mesure')).toBeGreaterThan(0),
-      );
+      // La tête d'un kit n'a pas « Double » : ⌘D redit ce qu'on a choisi (compo-parcours-clavier).
+      if (piste !== BATTERIE)
+        await geste(
+          () => bouton(COMPOSER.doubler),
+          async () => expect(await lire('window.compo.lieux.mesure')).toBeGreaterThan(0),
+        );
       await geste(
         () => bouton(T.vider),
         async () => {
@@ -290,21 +298,24 @@ describe('dans la galerie, devant un faux moteur', () => {
     }
   });
 
-  it('le nom d’un fût le coupe, avec Option n’écoute que lui ; le son ouvre sa feuille, l’accord son tiroir', async () => {
+  it('un fût choisi se coupe, ou s’écoute seul ; le son d’une piste ouvre sa feuille, l’accord son tiroir', async () => {
     await ouvrir(BATTERIE);
+    await cliquer(`${ZONE} [data-fut="3"] .nom`);
     await geste(
-      () => cliquer(nomme(T.couperFut('Open'))),
+      () => cliquer(nomme(FUTS_LIGNES.couper('Open'))),
       async () => {
         expect(await reglage(BATTERIE, 3, 'fut_jeu.muet')).toBe(1);
-        expect(await lire(`document.querySelectorAll('${ZONE} .case.eteint').length`)).toBe(16);
+        expect(await lire(`document.querySelectorAll('${ZONE} [data-ligne="3"].tait .pad').length`)).toBe(16);
         await g.photographier(join(DOSSIER, 'coupe.png'));
       },
     );
+    await cliquer(`${ZONE} [data-fut="0"] .nom`);
     await geste(
-      () => cliquer(nomme(T.couperFut('Kick')), { option: true }),
+      () => cliquer(nomme(FUTS_LIGNES.seul('Kick'))),
       async () => expect(await reglage(BATTERIE, 0, 'fut_jeu.solo')).toBe(1),
     );
-    await cliquer(nomme(T.son('Néon')));
+    await ouvrir(BASSE);
+    await cliquer(`${ZONE} .tete button.son`);
     expect(await lire(`window.compo.lieux.feuille?.nom`)).toBe('sons');
     await lire('void window.compo.lieux.fermer()');
     await image();
@@ -484,7 +495,7 @@ describe('avec le vrai moteur', () => {
     await c.toucher(COMPOSER.case('Kick', 1));
     await c.sonne(BATTERIE);
     await c.photo('kick');
-    await c.toucher(T.couperFut('Kick'));
+    await c.toucher(FUTS_LIGNES.couper('Kick'));
     await c.tait(BATTERIE);
     await c.annuler();
     await c.sonne(BATTERIE);

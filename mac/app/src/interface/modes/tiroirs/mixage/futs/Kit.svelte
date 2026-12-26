@@ -21,7 +21,7 @@
   /** Drive, dans les huit d'un kit. */
   const DRIVE = 2;
   /** Ce qui n'est pas au fader : la marge, le nom, les deux molettes, la valeur, les écarts. */
-  const AUTOUR = 246;
+  const AUTOUR = 252;
 
   const tranche = $derived(atelier.piste);
   const vue = pose(
@@ -124,6 +124,8 @@
   }
   .valeur {
     align-self: flex-end;
+    /* La hauteur de M et S, au pied des fûts : les valeurs s'alignent. */
+    line-height: 20px;
     font-size: 11px;
     font-weight: 600;
     color: var(--legende);

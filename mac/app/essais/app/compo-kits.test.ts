@@ -15,6 +15,7 @@ import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
 import { COMPO_KITS } from '../../src/interface/textes/compo-kits';
 import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
 import { COMPOSER } from '../../src/interface/textes/composer';
+import { FUTS_LIGNES } from '../../src/interface/textes/futs-lignes';
 import { EXPORTER } from '../../src/interface/textes/exporter';
 import { FENETRE } from '../../src/interface/textes/fenetre';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
@@ -40,8 +41,9 @@ const court = (tranche: number): Operation => ({ op: 'regler', adresse: { tranch
 
 const choisir = (c: Compo, tranche: number): Promise<void> =>
   c.cliquer(`section[data-zone="pistes"] [data-tranche="${tranche}"] .choisir`);
-const nomDuSon = (c: Compo): Promise<string> =>
-  c.app.page(`document.querySelector('section[data-zone="son"] .identite .nom').textContent`);
+/** Le nom du kit, dans la tête de ses huit lignes. */
+const NOM_DU_KIT = `document.querySelector('[data-piece="tete"] .kit span').textContent`;
+const nomDuSon = (c: Compo): Promise<string> => c.app.page(NOM_DU_KIT);
 
 describe('avec le vrai moteur', () => {
   it('une deuxième batterie : la créer, y écrire, choisir son kit, régler, couper, écouter seule, l’exporter', async () => {
@@ -67,8 +69,11 @@ describe('avec le vrai moteur', () => {
     await c.photo('ecrit');
 
     // Couper un fût, puis l'autre : il ne reste rien ; la batterie, elle, garde les siens.
-    await c.toucher(COMPO_GRILLE.couperFut('Kick'));
-    await c.toucher(COMPO_GRILLE.couperFut('Hat'));
+    // M est sur la ligne du fût choisi ; le choisir le frappe une fois.
+    await c.cliquer('[data-fut="0"] .pad-du-fut');
+    await c.toucher(FUTS_LIGNES.couper('Kick'));
+    await c.cliquer('[data-fut="2"] .pad-du-fut');
+    await c.toucher(FUTS_LIGNES.couper('Hat'));
     await c.entendre(KIT, false);
     await c.entendre(BATTERIE, true);
     await c.annuler();
@@ -85,9 +90,12 @@ describe('avec le vrai moteur', () => {
     await c.entendre(BATTERIE, true);
 
     // Choisir son kit : la feuille n'offre que des kits, et le nouveau s'entend.
-    // « Changer » et la grande feuille ne sont qu'à Expert (S220).
+    // Le nom du kit ouvre les kits (futs-kits) ; la feuille s'ouvre du son en grand, et la grande n'est qu'à Expert.
     await c.expert(true);
-    await c.cliquer('section[data-zone="son"] .changer button');
+    await c.tiroir('son');
+    await c.cliquer('section[data-tiroir="son"] .tete .choisi');
+    await c.feuille('sons');
+    await c.cliquer('[data-feuille] [data-aide="sons-carte"]');
     await c.feuille('sons-complet');
     expect(await c.app.page(`document.querySelector('[data-feuille] header').textContent`)).toContain(
       SONS_COMPLET.pour(KIT, premier, NOM),
@@ -102,13 +110,14 @@ describe('avec le vrai moteur', () => {
     await c.photo('choisir');
     await c.toucher(SONS_COMPLET.choisir);
     await c.feuille(null);
+    await c.tiroir(null);
     await c.expert(false);
     expect(await nomDuSon(c)).not.toBe(premier);
     await c.entendre(KIT, true);
     const avecLAutre = await c.enregistrer('autre-kit');
     expect([avecLAutre.projet.pistes[KIT]?.son.origine, aUnKit(avecLAutre.projet, KIT)]).toEqual([autre, true]);
     await c.annuler();
-    await c.attendre('le premier kit rendu', `document.querySelector('section[data-zone="son"] .identite .nom').textContent === ${s(premier)}`); // prettier-ignore
+    await c.attendre('le premier kit rendu', `${NOM_DU_KIT} === ${s(premier)}`); // prettier-ignore
 
     // Régler un fût, dans le son en grand : son volume tout en bas, il ne reste que l'autre ; puis l'autre aussi.
     await c.tiroir('son');
@@ -133,7 +142,7 @@ describe('avec le vrai moteur', () => {
     await c.app.page(`document.querySelector('${PISTE} .choisir').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))`); // prettier-ignore
     await c.toucher(COMPO_PISTES.menu.dupliquer);
     await c.attendre('sa copie, un kit', `document.querySelector('section[data-zone="pistes"] .choisie b')?.textContent === 'Drums 2'`); // prettier-ignore
-    expect(await c.app.page(`window.bouton(${s(COMPO_GRILLE.couperFut('Ride'))}) !== undefined`)).toBe(true);
+    expect(await c.app.page(`document.querySelector('[data-piece="lignes"] [data-fut="7"]') !== null`)).toBe(true);
     await c.annuler();
     await c.attendre('la copie partie', `document.querySelectorAll('section[data-zone="pistes"] [data-tranche]').length === 7`); // prettier-ignore
 
@@ -263,7 +272,7 @@ describe('avec le vrai moteur', () => {
     };
     await choisir(c, KIT);
     await vu('grille');
-    await c.cliquer(`section[data-zone="grille"] [aria-label=${s(l === 1920 ? COMPO_GRILLE.case('Kick', 1, 1) : COMPOSER.case('Kick', 1))}]`); // prettier-ignore
+    await c.cliquer(`[data-piece="lignes"] [aria-label=${s(l === 1920 ? COMPO_GRILLE.case('Kick', 1, 1) : COMPOSER.case('Kick', 1))}]`); // prettier-ignore
     await c.tiroir('son');
     await c.cliquer(`[aria-label=${s(SCULPTER.fil.kit)}] [aria-label="Snare"]`);
     await c.attendre('le fût', `document.querySelector('.sculpter[data-page]').dataset.page === 'fut'`);
