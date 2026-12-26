@@ -7,6 +7,7 @@ import { taille as miseEnPage, type Place, type Taille } from '../../src/interfa
 import { COMPO_GRILLE } from '../../src/interface/textes/compo-grille';
 import { FUTS_LIVE } from '../../src/interface/textes/futs-live';
 import { FUTS_MIXAGE } from '../../src/interface/textes/futs-mixage';
+import { FUTS_PANNEAU } from '../../src/interface/textes/futs-panneau';
 import { MODES_TEXTES } from '../../src/interface/textes/modes';
 import { SCULPTER } from '../../src/interface/textes/sculpter';
 import type { Projet } from '../../src/modele';
@@ -221,6 +222,15 @@ export const A_PORTEE = HORS_D_ATTEINTE.replace(
   `.filter((e) => !(${DEFILE})(e) && e.checkVisibility`,
 );
 
+/** Le tiroir du son d'un kit : sans Expert, la commande du menu mène à Shape ; « Effects », de l'onglet « Kit », l'ouvre. */
+export async function tiroirDuKit(c: Compo): Promise<void> {
+  const onglet = `document.querySelectorAll('section[data-zone="fut"] .tete [role=radio]')[1]`;
+  await c.attendre('le panneau du kit', `${onglet} !== undefined`);
+  await c.app.page(`${onglet}.click()`);
+  await c.cliquer(`section[data-zone="fut"] [title=${s(FUTS_PANNEAU.effetsDit)}]`);
+  await c.attendre('le tiroir du son', `document.querySelector('section[data-tiroir="son"]') !== null`);
+}
+
 /** Partout où mène la batterie choisie (mac/PLAN-BATTERIE.md) : l'onglet « Kit », les kits en huit par huit, Shape, le
  * mixage des fûts, et leur Live des deux côtés. Tout est rendu comme c'était : le fût au panneau, les lignes, Compo. */
 async function partoutDansLeKit(c: Compo, faire: (ou: string) => Promise<void>): Promise<void> {
@@ -300,8 +310,9 @@ export async function partoutEnCompo(c: Compo, faire: (ou: string) => Promise<vo
   // Hors Expert : une page, ses effets dedans.
   await c.expert(false);
   for (const t of [BASSE, BATTERIE].filter((x) => tranches.includes(x))) {
+    await c.tiroir(null);
     await choisir(t);
-    await c.tiroir('son');
+    await (t === BATTERIE ? tiroirDuKit(c) : c.tiroir('son'));
     await c.attendre('la rangée des effets', `document.querySelector('[data-rangee-effets]') !== null`);
     await faire(`compo-son-simple-${t}`);
   }

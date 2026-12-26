@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { MANETTES_PAGES } from '../../src/interface/textes/manettes-pages';
 import { REGLAGES } from '../../src/interface/textes/reglages';
 import { ecrireProjet, projetNeuf } from '../../src/modele';
-import { ouvrirCompo, partoutEnCompo, type Compo } from './compo';
+import { ouvrirCompo, partoutEnCompo, tiroirDuKit, type Compo } from './compo';
 import { auMorceauDe, BASSE, BATTERIE, projetFait, s, toutFermer } from './parcours';
 
 afterEach(toutFermer);
@@ -137,7 +137,7 @@ describe('tout se lit en anglais', () => {
     for (const tranche of [BASSE, BATTERIE]) {
       await c.cliquer(`section [data-tranche="${tranche}"] .choisir`);
       // Le nom d'un kit ouvre les kits à la place de ses lignes : sa feuille des sons s'ouvre du tiroir du son.
-      if (tranche === BATTERIE) await c.tiroir('son');
+      if (tranche === BATTERIE) await tiroirDuKit(c);
       await c.cliquer(tranche === BATTERIE ? '[data-tiroir="son"] .choisi' : 'section[data-zone="grille"] .tete .son');
       await c.feuille('sons');
       await relever(`sons, piste ${tranche}`);
