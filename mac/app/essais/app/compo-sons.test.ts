@@ -215,6 +215,23 @@ describe('avec le vrai moteur', () => {
       return [r.x + r.width / 2, r.y + r.height / 2];
     })(${q(selecteur)})`;
 
+  /**
+   * Ce qu'on entend de ce qu'on vient de faire : au milieu de la note d'une mesure commencée après. Une mesure qui
+   * commence, sa fin, puis la suivante. Plus tôt, on entendrait un son remplacer l'autre sous la même note, plus fort que
+   * chacun des deux.
+   */
+  async function auMilieuDUneNote(c: Compo): Promise<number> {
+    for (const [de, a] of [
+      [0, 4],
+      [12, 16],
+    ] as const) {
+      await c.oublier();
+      await c.crete(MELODIE, de, a, 16, 1);
+    }
+    await c.oublier();
+    return c.crete(MELODIE, 4, 12);
+  }
+
   it('le son choisi est celui qu’on entend ensuite, et qui s’enregistre ; annuler rend l’ancien', async () => {
     // Un sinus tenu d'un bout à l'autre de la mesure : son niveau ne bouge pas, celui d'un autre son s'en écarte.
     const c = await ouvrirCompo('compo-sons', PORTABLE, {
@@ -247,26 +264,15 @@ describe('avec le vrai moteur', () => {
     const tuile = `${FEUILLE} [data-son="${reese}"]`;
     await cliquer(c, 'la tuile du Reese', milieu(tuile));
     await c.attendre('le Reese écouté', `${q(tuile)}.textContent.includes(${s(SONS_FEUILLE.ecoute)})`);
-    await c.oublier();
-    const ecoute = await c.attendre<number>(
-      'un autre son que le sinus',
-      `((h) => Math.abs(h - ${sinus}) > 1 && h > ${SONNE} && h)(window.haut(${MELODIE}, 20))`,
-    );
+    const ecoute = await auMilieuDUneNote(c);
+    expect(ecoute, 'le Reese écouté s’entend').toBeGreaterThan(SONNE);
+    expect(Math.abs(ecoute - sinus), 'le Reese écouté n’est pas le sinus').toBeGreaterThan(1);
 
-    // « Choisir », par un vrai clic : la feuille se ferme, le panneau dit le Reese. Ce qu'on entend ensuite se relève
-    // au milieu de la note d'une mesure commencée après le choix : une mesure qui commence, sa fin, puis la suivante.
+    // « Choisir », par un vrai clic : la feuille se ferme, le panneau dit le Reese, et c'est lui qu'on entend ensuite.
     await cliquer(c, '« Choisir »', boutonDeLaFeuille(SONS_COMPLET.choisir));
     await c.feuille(null);
     expect(await c.app.page(`${q(NOM)}.textContent`)).toBe('Reese');
-    for (const [de, a] of [
-      [0, 4],
-      [12, 16],
-    ] as const) {
-      await c.oublier();
-      await c.crete(MELODIE, de, a, 16, 1);
-    }
-    await c.oublier();
-    const choisi = await c.crete(MELODIE, 4, 12);
+    const choisi = await auMilieuDUneNote(c);
     const niveaux = `après « Choisir » : ${choisi} dB ; le Reese écouté : ${ecoute} dB ; le sinus d’avant : ${sinus} dB`;
     expect(choisi, niveaux).toBeGreaterThan(SONNE);
     expect(Math.abs(choisi - sinus), niveaux).toBeGreaterThan(1);

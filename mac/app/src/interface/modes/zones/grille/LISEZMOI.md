@@ -100,6 +100,8 @@ ecriture.grille; // GrilleDeCompo : genre, longueur, colonnes, bas, mesure(m), h
 
 L'essai (`plus de 1 280 pads…`) compte en **étalons**, un calcul toujours le même mesuré avant chaque geste, parce que la vitesse d'un cœur change du simple au triple sur une machine chargée. L'interface en souffre plus que lui : la lecture va de 0,5 à 0,8 étalon sous la charge, et une passe malheureuse en a donné 1,67. Il prend donc le plus rapide de dix tours, et la meilleure de huit passes au plus ; il s'arrête à la première où tout tient. Un vrai réveil de trop est dans toutes : la grille d'avant S113 échoue aux huit.
 
+**Depuis le 26 décembre 2026, la page est occupée un dixième de seconde avant chaque mesure**, hors du temps compté. Sans cela, macOS met une page cachée, qui travaille une milliseconde toutes les seize, sur un cœur économe, et l'en change sans prévenir : une note y coûte 4,2 ms au lieu de 1,5, et l'essai échouait deux fois sur trois sur une machine calme. Avec, les chiffres ne varient plus que de 3 % d'un lancement à l'autre, et sont ceux du 24 au soir : 1,5 ms en places, 1,6 en tranches, 0,5 la lecture, 0,2 le prix fixe.
+
 Deux règles :
 
 - **Dans une boucle de mille pads, ne rien lire qui dérive du projet**, même si la valeur ne change pas : tout se réveille. Passer par `pose`, ou par `poseListe` pour ce que parcourt un `{#each}` ; un objet refait à chaque fois se compare par `memesChamps`. `col.temps`, lu par chaque pad, en réveillait vingt-six par note.

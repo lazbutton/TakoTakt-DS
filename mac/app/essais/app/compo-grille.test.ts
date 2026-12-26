@@ -415,7 +415,17 @@ describe('dans la galerie, devant un faux moteur', () => {
         }`,
       };
       type Quoi = keyof typeof FAIRE;
+      // Une page cachée, qui travaille une milliseconde toutes les seize, va sur un cœur économe, trois fois plus lent, et
+      // en change sans prévenir : l'étalon tombait sur un cœur rapide, le geste sur un lent. Un dixième de seconde de
+      // travail avant chaque mesure, hors du temps compté, la pose sur un cœur rapide et l'y garde.
+      const OCCUPER = `{
+        const fin = performance.now() + 100;
+        let h = 1;
+        while (performance.now() < fin) for (let k = 0; k < 2000; k++) h = (Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) + k) | 0;
+        window.occupe = h;
+      }`;
       const images = async (quoi: Quoi, tour: number): Promise<number> => {
+        await lire(OCCUPER);
         const avant = await calcul();
         await lire(`(async () => {
           const tour = ${tour};
@@ -431,7 +441,8 @@ describe('dans la galerie, devant un faux moteur', () => {
       // Chaque geste, au plus rapide de dix tours, contre l'étalon au plus rapide des mêmes tours : ceux que les autres
       // programmes ont le moins gênés. Une charge qui dure plus qu'une passe gêne l'un et pas l'autre (la lecture a pris
       // 1,67 étalon une fois, quatre essais et une compilation de front) : la meilleure de huit passes au plus compte, et
-      // l'on s'arrête dès que tout tient. Un vrai réveil de trop est dans toutes les passes.
+      // l'on s'arrête dès que tout tient, les millisecondes comprises : à la première passe, la page est encore froide, et
+      // une note posée y coûte un quart de plus. Un vrai réveil de trop est dans toutes les passes.
       //
       // Le 24 décembre 2026, passe par passe, calme puis chargée (de 4 à 17) ; à droite, la grille d'avant S113, que ces
       // bornes refusent :            aujourd'hui                             avant
@@ -439,12 +450,21 @@ describe('dans la galerie, devant un faux moteur', () => {
       //   la lecture                 0,49 à 0,84                             1,06 à 1,49
       //   une note, en places        1,70 à 2,42                             3,52 à 4,08
       //   une note, en tranches      1,90 à 2,69                             4,39 à 6,00
+      // Le 26, la page occupée avant chaque mesure, trois lancements : 0,30 à 0,35 ; 0,74 à 0,81 ; 2,28 à 2,33 ; 2,37 à
+      // 2,49, dès la première passe.
       const BORNES = { fixe: 0.7, lecture: 1, peindre: bande === 'places' ? 3 : 3.5 };
+      // En millisecondes, tant que la machine va à peu près à son pas (l'étalon sous 1,5 ms) : 0,45 à 0,7 et 1,5 à 2,4
+      // mesurées, pour 2 visées. Au-delà, une note seulement.
+      const EN_MS = { etalon: 1.5, lecture: 1.5, peindre: 4.5, au_pire: 8 };
       const GESTES = ['fixe', 'lecture', 'peindre'] as const;
       const mieux = { fixe: Infinity, lecture: Infinity, peindre: Infinity };
       const ms = { etalon: Infinity, fixe: Infinity, lecture: Infinity, peindre: Infinity };
+      const tient = (): boolean =>
+        GESTES.every((q) => mieux[q] < BORNES[q]) &&
+        ms.peindre < EN_MS.au_pire &&
+        (ms.etalon >= EN_MS.etalon || (ms.lecture < EN_MS.lecture && ms.peindre < EN_MS.peindre));
       let passes = 0;
-      while (passes < PASSES && GESTES.some((q) => mieux[q] >= BORNES[q])) {
+      while (passes < PASSES && !tient()) {
         const passe = { etalon: Infinity, fixe: Infinity, lecture: Infinity, peindre: Infinity };
         for (let tour = 0; tour < TOURS; tour++)
           for (const quoi of GESTES) {
@@ -461,13 +481,14 @@ describe('dans la galerie, devant un faux moteur', () => {
           `lecture ${dire('lecture')}, une note ${dire('peindre')} ; passes : ${passes}`,
       );
       for (const quoi of GESTES) expect(mieux[quoi], quoi).toBeLessThan(BORNES[quoi]);
-      // En millisecondes, tant que la machine va à peu près à son pas : 0,45 à 0,7 et 1,5 à 2,4 mesurées, pour 2 visées.
-      if (ms.etalon < 1.5) {
-        expect(ms.lecture).toBeLessThan(1.5);
-        expect(ms.peindre).toBeLessThan(4.5);
+      if (ms.etalon < EN_MS.etalon) {
+        expect(ms.lecture).toBeLessThan(EN_MS.lecture);
+        expect(ms.peindre).toBeLessThan(EN_MS.peindre);
       }
-      expect(ms.peindre).toBeLessThan(8);
+      expect(ms.peindre).toBeLessThan(EN_MS.au_pire);
     },
+    // Huit passes prennent près de deux minutes.
+    300_000,
   );
 });
 
