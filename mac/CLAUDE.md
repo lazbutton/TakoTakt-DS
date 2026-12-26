@@ -1,13 +1,13 @@
 # TakoTakt Atelier : consignes pour les sessions Claude
 
-L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md` ; pour la nouvelle interface (S60 et après), `mac/PLAN-INTERFACE.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
+L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md` ; pour la nouvelle interface (S60 et après), `mac/PLAN-INTERFACE.md` ; pour la batterie (S300 et après), `mac/PLAN-BATTERIE.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
 
 ## Ta fiche
 
 Tu fais une fiche de `mac/PLAN.md`, et seulement elle. Lis-la, puis les fichiers qu'elle nomme.
 
 - **Ton périmètre** : les fichiers de ta fiche. Jamais `source/`, `essais/`, `ios/`, `3ds/`, `box/`, `outils/` ni les fichiers de la racine : le code de la DS se compile tel quel, sans en changer une ligne. Un défaut que tu trouves dans le code de la DS : dis-le dans ton message de fin (le fichier, ce qui le montre), ne le corrige pas.
-- **Les fichiers du pilote** : `mac/PLAN.md`, `mac/PLAN-FAIT.md`, `mac/CLAUDE.md`, `mac/LISEZMOI.md`, `mac/Makefile`, `mac/TIERS.md`. Tu ne les modifies pas (sauf S00, qui les crée). Ce qui doit y entrer, dis-le dans ton message de fin.
+- **Les fichiers du pilote** : `mac/PLAN.md` et les autres `mac/PLAN-*.md`, `mac/PLAN-FAIT.md`, `mac/CLAUDE.md`, `mac/LISEZMOI.md`, `mac/Makefile`, `mac/TIERS.md`. Tu ne les modifies pas (sauf S00, qui les crée). Ce qui doit y entrer, dis-le dans ton message de fin.
 - **Fini** veut dire : les essais qui touchent tes fichiers à 0 échec et sans avertissement (« La machine ») ; une mesure pour chaque promesse de ta fiche ; les captures regardées pour toute interface ; le `LISEZMOI.md` de ton dossier à jour. La passe entière (`make -C mac essais`) ne se fait qu'une fois, à la fin d'un plan, par la fiche qui en est chargée : jamais par toi, même si ta fiche l'écrit encore.
 - **Une visée manquée se dit.** Jamais un essai affaibli, sauté, ou une référence refaite pour qu'il passe. Écris l'écart et sa raison.
 - **Ton message de fin** : ce qui est fait, les mesures, ce que tu n'as pas pu vérifier (l'écoute, le toucher), ce que le pilote doit reporter dans ses fichiers.
@@ -97,6 +97,19 @@ Ta fiche est dans `mac/PLAN-SIMPLE.md` ; lis aussi ses « Noms convenus », son 
   - **La reprise** (S217) : un morceau repris de la DS arrive du côté de l'Atelier (`piste.cote` à 1) ; « DS original », au menu du morceau, rend la console sans rien écrire au morceau. L'import écrit les noms des cinq pistes, en anglais depuis S201. L'export d'un morceau repris passe par le moteur Atelier : dix fois plus long que par la console.
   - **Les plugins** (S203, S222, S223) : le format du morceau est à sa version 4, seulement pour un morceau qui porte un plugin ; dans le modèle, un effet se reconnaît à `MODULES_DES_EFFETS` ; l'app passe par `atelier.plugins` (`etat/LISEZMOI.md`). La fenêtre d'un plugin est tenue par le moteur (`moteur/src/plugins/LISEZMOI.md`, « Sa fenêtre ») : ses messages vont de 22200 à 22211. Un `.mm` qui inclut AppKit commence par `<cfloat>`, sinon il ne compile pas avec le clang de LLVM. Les essais de la fenêtre demandent une session d'écran.
   - **Depuis la passe entière** (S230) : une demande au moteur ou au processus principal qui ne passe pas par le lot des envois, et qui en dépend (l'export), appelle d'abord `magasin.presser()` : sinon les réglages encore en attente partent après elle. Dans un essai de l'app, la page se recharge par `Page.reload`, pas par `location.reload()`, que la page refuse (`essais/app/LISEZMOI.md`). Les macros d'office au repos : au bit près sur une piste où la règle ne pose que des fils, sous −150 dB là où elle pose un effet muet (`compo-macros`). `mac/TIERS.md` : les trois premières colonnes du tableau « Ce que l'app embarque » se lisent à l'écran des réglages, en anglais.
+
+## La batterie, repensée (S300 et après)
+
+Ta fiche est dans `mac/PLAN-BATTERIE.md` ; lis aussi ses « Noms convenus » et « Tes décisions ». Tout ce qui est écrit ici vaut pour toi, « Au plus simple » compris (l'anglais à l'écran, « Expert », un morceau d'avant qui ne change jamais), avec ceci en plus :
+
+- **Les maquettes** sont `mac/maquettes/batterie/*.png` (une planche se nomme `batterie/Drums`) ; leur morceau et leur mise en page à six tailles, `mac/maquettes/batterie/donnees.json`. Leurs lois sont dans `outils/maquettes_batterie/` (`musique.js` : la carte, les huit molettes, Energy, Fill ; `ecrans.js` : la mise en page ; `son.js` : Rumble) : lis-les, ne les modifie pas. Elles ne jugent pas ton écran : photographie-le aux six tailles et regarde-le.
+- **Tes textes** vont dans `textes/futs-<fiche>.ts`, tes essais dans `essais/app/futs-<nom>.test.ts` et `essais/unitaires/futs-<nom>.test.ts`. Une pièce de l'écran se pose seule : `modes/zones/futs/<pièce>/Piece.svelte`.
+- **Une loi écrite en C++ et en TypeScript** (Energy et Fill, les huit molettes d'un fût) se juge des deux côtés sur les mêmes vecteurs, dans `contrats/vecteurs/futs/`. **Une onde vient toujours du moteur** (`etat/ondes.svelte.ts`), jamais d'une loi recopiée.
+- **Au repos, rien ne change** : tout réglage neuf est neutre par défaut, et un morceau qui ne s'en sert pas rend les mêmes octets qu'avant toi. Prouve-le.
+- **Le contrat est déjà posé**, en entier (réglages, gestes, messages). Ce qui te manque s'ajoute à la fin, et se dit.
+- **Le moins d'essais possible** (consigne de l'utilisateur, 26 décembre 2026) : pour ce plan, la section de ce nom de `mac/PLAN-BATTERIE.md` passe avant « La machine » et avant ton « Fini quand ». Ceux de ta loi une fois, un seul essai de l'app par écran, les types une fois ; rien d'avant, rien sous sanitaire, aucune passe. Dis ce que tu n'as pas essayé.
+- **Tu enchaînes les fiches de ta file** sans attendre qu'on te le dise (« Les files ») : pousse, préviens le pilote, passe à la suivante.
+- Le pilote de ce plan tient `mac/PLAN-BATTERIE.md` : tu ne le modifies pas.
 
 ## Git
 
