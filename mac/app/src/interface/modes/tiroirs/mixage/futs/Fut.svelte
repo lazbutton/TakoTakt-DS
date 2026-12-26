@@ -7,6 +7,7 @@
   import { BoutonMS, enTeinte, Numero } from '../../../../composants/grille';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { futs } from '../../../../etat/futs.svelte';
+  import { lieux } from '../../../../etat/lieux.svelte';
   import { modes } from '../../../../etat/modes.svelte';
   import { placeDuNiveau, SILENCE } from '../../../../etat/niveaux.svelte';
   import { FUTS } from '../../../../textes/futs';
@@ -60,6 +61,9 @@
   const db = $derived(niveauDuFut(r));
   const niveau = $derived(placeDuNiveau(atelier.niveaux.futs[tranche]?.[fut] ?? SILENCE));
 
+  /** L'APC, dans le kit, tient ce fader. */
+  const tenu = $derived(lieux.manettes.fadersDesFuts?.includes(fut) ?? false);
+
   let ondeLarge = $state(0);
 
   const molette = (cle: 'echo' | 'reverbe' | 'pano', titre: string) => {
@@ -103,6 +107,7 @@
         hauteur={h}
         largeur={40}
         eteint={v.eteint}
+        {tenu}
         changer={(x, geste) => atelier.regler({ tranche, rang: fut, id }, x, geste)}
       />
     </span>

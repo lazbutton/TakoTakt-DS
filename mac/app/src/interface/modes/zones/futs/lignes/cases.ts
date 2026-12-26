@@ -1,7 +1,7 @@
 // Ce que montre chaque case d'une ligne, sans écran : la frappe écrite, et ce qu'Energy et un fill y changent (jeuDuKit).
 // Des fonctions pures. Une case qui dit la même chose se garde (poseListe) : une frappe ne redessine que la sienne.
-import { reglage } from '../../../../../gen/registre';
-import { PAS_VIDE, valeurParmi, type Pas } from '../../../../../modele';
+import { reglage, reglageNomme } from '../../../../../gen/registre';
+import { lireCible, PAS_VIDE, valeurParmi, type Pas } from '../../../../../modele';
 import type { GrilleDePiste } from '../../grille/lois/grille';
 
 /** D'où vient ce qu'on voit : écrit, ajouté par l'énergie, tu par elle, joué par le fill. */
@@ -29,6 +29,13 @@ export interface CaseDeFut {
   /** En pas : son avance (moins de 0) ou son retard. */
   readonly decale: number;
   readonly verrou: boolean;
+}
+
+/** Ce verrou s'entend-il sur ce fût ? Un réglage de fût nomme le sien (« fut_huit.accord@5 ») ; celui d'un autre n'y fait
+ * rien. */
+function duFut(cible: string, fut: number): boolean {
+  const { id, rang } = lireCible(cible);
+  return reglageNomme(id)?.portee !== 'fut' || rang === fut;
 }
 
 /** Les cases d'un fût, de la colonne 0 à la dernière montrée. « debut » : le premier pas montré ; « pasMs » : ce que dure
@@ -64,7 +71,7 @@ export function casesDuFut(
       coups: j.coups,
       chance: sienne ? g.valeur(p, 'chance') / 100 : 1,
       decale: sienne ? valeurParmi(p.reglages, reglage('frappe.decalage')) / pasMs : 0,
-      verrou: sienne && Object.keys(p.verrous).length > 0,
+      verrou: sienne && Object.keys(p.verrous).some((cible) => duFut(cible, fut)),
     };
   });
 }
