@@ -61,6 +61,8 @@
   const db = $derived(niveauDuFut(r));
   const niveau = $derived(placeDuNiveau(atelier.niveaux.futs[tranche]?.[fut] ?? SILENCE));
 
+  const choisir = (): void => futs.toucher(fut, { entendre: true });
+
   /** L'APC, dans le kit, tient ce fader. */
   const tenu = $derived(lieux.manettes.fadersDesFuts?.includes(fut) ?? false);
 
@@ -134,12 +136,17 @@
 {/snippet}
 {#snippet valeur()}<span class="valeur">{T.db(db > NIVEAU_MIN ? db : -Infinity)}</span>{/snippet}
 
+<!-- Au clavier, c'est le bouton du haut qui mène la tranche, comme celle d'une piste : sur toute la hauteur, un fader ou une
+     molette en couvrirait le milieu. Ce qui reste d'elle, hors de ce qui s'y règle, se touche comme son nom. -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div
   class={['tranche', { ici, eteint: v.eteint, large: large !== null, grand: modes.taille.grand }]}
   data-tranche-du-fut={fut}
+  data-aide="futs-tranche"
   style={enTeinte(futs.teinte(fut))}
   style:width={largeur === null ? undefined : `${largeur}px`}
   style:height="{hauteur}px"
+  onclick={(e) => e.target === e.currentTarget && choisir()}
 >
   <button
     type="button"
@@ -148,7 +155,7 @@
     data-aide="futs-tranche"
     aria-label={T.choisir(nom)}
     aria-pressed={ici}
-    onclick={() => futs.toucher(fut, { entendre: true })}
+    onclick={choisir}
     onkeydown={toucher}
   ></button>
   {#if large === null}
@@ -189,6 +196,7 @@
     padding: 12px 10px;
     border-radius: 12px;
     background: var(--panneau);
+    container-type: inline-size;
     contain: layout;
   }
   .large {
@@ -211,11 +219,18 @@
     border-radius: 0 0 3px 3px;
     background: var(--piste);
   }
-  /* Toute la tranche choisit son fût : ce qui se règle est par-dessus. */
   .choisir {
     position: absolute;
-    inset: 0;
-    border-radius: inherit;
+    inset: 0 0 auto;
+    height: 34px;
+    border-radius: 12px 12px 0 0;
+  }
+  .choisir:focus-visible {
+    outline: none;
+  }
+  .tranche:has(> .choisir:focus-visible) {
+    outline: 2px solid var(--piste);
+    outline-offset: -2px;
   }
   .nom,
   .onde,
@@ -322,5 +337,14 @@
     font-size: 11px;
     font-weight: 600;
     color: var(--legende);
+  }
+  /* La plus petite fenêtre : deux molettes de 54 n'y tiennent pas de front, elles se serrent comme celles d'une piste. */
+  @container (max-width: 108px) {
+    .paire {
+      justify-content: center;
+    }
+    .molette {
+      width: 44px;
+    }
   }
 </style>

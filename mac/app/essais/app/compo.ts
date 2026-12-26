@@ -261,7 +261,8 @@ async function partoutDansLeKit(c: Compo, faire: (ou: string) => Promise<void>):
   await c.cliquer('[data-aide="futs-forme-retour"]');
   await vue('loupe');
   const mixage = `[role=radiogroup][aria-label=${s(FUTS_MIXAGE.quoi)}]`;
-  await c.tiroir('mixage');
+  // La bande d'une grande fenêtre porte déjà les tranches : le tiroir ne s'y déplie pas.
+  if ((await c.ou()).bande !== 'tranches') await c.tiroir('mixage');
   await prendre(mixage, 1);
   await faire('futs-mixage');
   await prendre(mixage, 0);

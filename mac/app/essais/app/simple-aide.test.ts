@@ -254,7 +254,10 @@ describe('dans la barre', () => {
         expect(await lire(DITE)).toBeNull();
         continue;
       }
-      expect(await lire(DITE)).toMatch(/^Step · click: add or remove/);
+      // La vue s'ouvre sur un kit : c'est la ligne d'un de ses pas, telle que l'écrit la table.
+      const { nom, souris } = GESTES['pas-frappe'];
+      const debut = `${nom} · ${souris[0].join(': ')}`;
+      expect((await lire<string | null>(DITE))?.slice(0, debut.length)).toBe(debut);
       const debord = await lire<number>(
         `(() => { const [p, b] = [${q(LIGNE)}.getBoundingClientRect(), ${q('header [data-barre="aide"]')}.getBoundingClientRect()]; return Math.max(b.top - p.top, p.bottom - b.bottom, p.right - b.right, 0); })()`,
       );

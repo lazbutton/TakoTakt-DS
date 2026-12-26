@@ -15,9 +15,9 @@ import { SCULPTER } from '../../src/interface/textes/sculpter';
 import { SOURCE } from '../../src/interface/textes/sculpter-source';
 import { projetNeuf, type Projet } from '../../src/modele';
 import { TEXTES_COMPOSANTS } from '../../src/interface/textes/composants';
-import { ouvrirLaGrille } from './grille';
+import { morceau, ouvrirLaGrille } from './grille';
 import { MOTEUR } from './lancer';
-import { auMorceauDe, enTrames, MELODIE, projetFait, s, SONNE, toutFermer } from './parcours';
+import { auMorceauDe, enTrames, MELODIE, projetFait, regle, s, SONNE, toutFermer } from './parcours';
 
 const T = SOURCE;
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
@@ -343,7 +343,12 @@ describe('dans l’app, avec le vrai moteur', () => {
   afterEach(toutFermer);
 
   it('les deux pages se regardent en lecture, un réglage s’entend et s’annule', async () => {
-    const p = await ouvrirLaGrille('grille-sculpter-source-moteur', { expert: true });
+    // Le son de la mélodie souffle du bruit par sa quatrième molette (S212) : au repos ici, pour que ses trois
+    // oscillateurs soient tout ce qu'on entend d'elle.
+    const projet = projetFait(morceau(), [regle(MELODIE, 'macro.valeur', 0, 3)]);
+    const fils = projet.pistes[MELODIE]?.son.fils ?? [];
+    expect(fils.some((f) => f?.source === 'macro4' && f.cible === 'melange.bruit')).toBe(true);
+    const p = await ouvrirLaGrille('grille-sculpter-source-moteur', { expert: true, projet });
     await p.choisir(MELODIE);
     await p.lieu('sculpter');
     const etage = (nom: string): Promise<unknown> => p.app.page(`${q(`.fil ${nomme(nom)}`)}.click()`);

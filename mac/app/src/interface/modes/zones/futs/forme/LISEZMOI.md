@@ -14,6 +14,7 @@ La pièce `forme` du centre d'un kit (S320 ; planche `batterie/DrumsShape`), qua
 - **Un fût sans corps** n'a que Length (celle de son bruit) et Snap ; **un sample**, son début, sa fin, Snap et Noise.
 - **Un son de la DS joué tel quel** passe en couches au premier geste, dans la même annulation, et on le dit.
 - Le dessin garde son échelle tant qu'on tire.
+- **La hauteur se partage par `partager`** (`lois.ts`) : dans une petite fenêtre, le bandeau du rythme cède le premier (de 70 à 34), jamais le dessin où l'on tire, qui garde de quoi écrire quatre étiquettes l'une sous l'autre. Les cartes y sont étroites : chaque matière prend la place de son mot.
 - **« Sculpter » du menu** ouvre la forme sur un kit ; en Expert, le tiroir du son, que « All controls » ouvre aussi d'ici.
 
 Essais : `essais/unitaires/futs-forme.test.ts` (les 128 sons d'usine, à trois tailles), `essais/app/futs-forme.test.ts`.

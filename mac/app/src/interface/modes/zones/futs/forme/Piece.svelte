@@ -43,6 +43,11 @@
     couleur: niveauDe(forme.vus, 'couleur'),
   });
   const carte = $derived((t.pas.largeur - 3 * 8) / 4);
+  /** Dans la plus petite fenêtre, quatre matières de front prennent sur les marges de leur carte. */
+  const etroite = $derived(carte < 150);
+  const dansLaCarte = $derived(carte - (etroite ? 10 : 22));
+  /** « Vary » et « Keep », au-dessus du niveau. */
+  const BOUTONS = 70;
   const nomDe = (c: CoucheDeForme): string => (c === 'corps' && sample ? T.leSample : T.couches[c]);
   const db = $derived(niveauDuFut(forme.siens));
   const volume = $derived(FUTS_LIGNES.db(db > NIVEAU_MIN ? db : -Infinity));
@@ -162,7 +167,7 @@
     <div class="cartes">
       {#each COUCHES as c (c)}
         {const siens = $derived(reglagesDeLaCouche(forme.vus, c))}
-        <div class={['carte', { muette: niveaux[c] <= 0 }]} style={enTeinte(teinteDe(c))} data-couche={c}>
+        <div class={['carte', { etroite, muette: niveaux[c] <= 0 }]} style={enTeinte(teinteDe(c))} data-couche={c}>
           <div class="nom">
             <i></i><b>{nomDe(c)}</b><span>{niveaux[c] > 0 ? `${Math.round(niveaux[c])} %` : T.eteinte}</span>
           </div>
@@ -170,7 +175,7 @@
             id={siens.niveau}
             valeur={niveaux[c]}
             changer={(v, geste_) => forme.reglerLaCouche(c, v, geste_)}
-            largeur={carte - 22}
+            largeur={dansLaCarte}
             hauteur={16}
             etiquette={T.niveau(nomDe(c))}
           />
@@ -180,8 +185,8 @@
             choisi={Math.round(valeurParmi(forme.vus, reglage(siens.matiere)))}
             choisir={(i) => forme.choisirLaMatiere(c, i)}
             hauteur={24}
-            corps={10.5}
-            largeur={carte - 22}
+            corps={etroite ? 10 : 10.5}
+            largeur={dansLaCarte}
             neutre={c === 'claque' || (c === 'bruit' && corps)}
           />
         </div>
@@ -206,7 +211,7 @@
         changer={(dose) => forme.reglerLeNiveau(dose, geste)}
         etiquette={T.volume(nom)}
         dit={volume}
-        hauteur={Math.max(h - forme.bandeau - 56, 60)}
+        hauteur={Math.max(h - Math.max(forme.bandeau, BOUTONS) - 56, 60)}
       />
       <span>{volume}</span>
     </div>
@@ -393,6 +398,17 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+  }
+  /* Chaque matière y prend la place de son mot, pas un quart de la rangée : « Diode » ne touche plus « Hard ». */
+  .etroite {
+    padding-inline: 5px;
+  }
+  .etroite .nom {
+    padding-inline: 4px;
+  }
+  .etroite :global([role='radio']) {
+    flex: 1 1 auto;
+    padding: 0;
   }
   .nom {
     display: flex;

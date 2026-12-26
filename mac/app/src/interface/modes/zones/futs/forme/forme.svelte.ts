@@ -23,6 +23,7 @@ import {
   cranDe,
   geometrieDe,
   niveauDe,
+  partager,
   poigneesDe,
   reglagesDeLaCouche,
   tirer,
@@ -46,12 +47,12 @@ const COLONNES = 2048;
 const DEBUT = 16;
 /** À l'arrêt, un glissé refait entendre le fût à cet écart, en ms. */
 const REDIRE = 140;
-/** Le bandeau du rythme, les cartes et ce qui les sépare. */
-const [CARTES, ENTRE] = [84, 10];
 
 export class Forme {
   readonly taille = $derived.by(() => modes.taille.futs);
-  readonly bandeau = $derived.by(() => (modes.taille.grand ? 92 : 70));
+  private readonly parts = $derived.by(() => partager(this.taille.pieces.forme.hauteur, modes.taille.grand));
+  /** La hauteur du rythme, en haut. */
+  readonly bandeau = $derived.by(() => this.parts.bandeau);
   readonly fut = $derived.by(() => futs.choisi);
   /** Les réglages du fût, tels qu'il les a. */
   readonly siens = $derived.by((): Reglages => atelier.projet.pistes[atelier.piste]?.futs[this.fut]?.reglages ?? {});
@@ -73,11 +74,9 @@ export class Forme {
         tranche: atelier.piste,
       })?.duree ?? 300,
   );
-  private readonly libre = $derived.by((): Geometrie => {
-    const t = this.taille;
-    const h = t.pieces.forme.hauteur - this.bandeau - CARTES - 2 * ENTRE;
-    return geometrieDe(t.pas.largeur, Math.max(h, 60), this.dure, loupe.parPas);
-  });
+  private readonly libre = $derived.by((): Geometrie =>
+    geometrieDe(this.taille.pas.largeur, this.parts.dessin, this.dure, loupe.parPas),
+  );
   /** Le dessin garde son échelle tant qu'on tire : la poignée reste sous le doigt. */
   readonly geometrie = $derived.by(() => this.prise?.g ?? this.libre);
 

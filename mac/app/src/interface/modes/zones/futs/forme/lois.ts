@@ -41,6 +41,17 @@ export function baseDe(r: Reglages, id: IdReglage, voulue: number): number {
 
 // --- La géométrie ----------------------------------------------------------------------------------------------------
 
+/** Les quatre cartes du bas, et ce qui sépare le bandeau du rythme, le dessin et elles. */
+const [CARTES, ENTRE] = [84, 10];
+/** Le bandeau : entier, dans une grande fenêtre, au moins ; et ce qu'a le dessin avant que le bandeau ne soit entier. */
+const [BANDEAU, EN_GRAND, AU_MOINS, DESSIN_D_ABORD] = [70, 92, 34, 120];
+/** La page dans sa hauteur. Dans une petite fenêtre, c'est le bandeau qui cède, pas le dessin où l'on tire. */
+export function partager(hauteur: number, grand: boolean): { readonly bandeau: number; readonly dessin: number } {
+  const libre = hauteur - CARTES - 2 * ENTRE;
+  const bandeau = borne(libre - DESSIN_D_ABORD, AU_MOINS, grand ? EN_GRAND : BANDEAU);
+  return { bandeau, dessin: libre - bandeau };
+}
+
 /** Le temps s'étale au début, où tout se joue : la moitié du dessin pour le premier quart du son. */
 const ETALE = 0.55;
 /** Combien de pas montre le dessin. */

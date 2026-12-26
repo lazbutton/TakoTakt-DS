@@ -6,11 +6,19 @@ import type { IdReglage } from '../../src/gen/registre';
 import { joueTelQuel, menerLesHuit, SONS_DES_FUTS, type Reglages } from '../../src/modele';
 import { entreeDuModele } from '../../src/modele/kit';
 import { FUTS_FORME } from '../../src/interface/textes/futs-forme';
+import donnees from '../../../maquettes/batterie/donnees.json';
+import { taille } from '../../src/interface/modes/taille';
 import * as L from '../../src/interface/modes/zones/futs/forme/lois';
 
 const PAR_PAS = 60000 / (170 * 4);
-/** Les places du dessin : 1180 × 760, 1440 × 900, 2560 × 1440. */
-const PLACES = [[560, 90], [800, 182], [1749, 300]] as const; // prettier-ignore
+/** La page aux six tailles de fenêtre : sa hauteur, son bandeau, son dessin. */
+const PAGES = donnees.tailles.map(({ fenetre: [l = 0, h = 0] }) => {
+  const t = taille(l, h, { forme: true });
+  const { hauteur } = t.futs.pieces.forme;
+  return { fenetre: `${l} × ${h}`, large: t.futs.pas.largeur, hauteur, ...L.partager(hauteur, t.grand) };
+});
+/** Les places du dessin : de la plus petite fenêtre à la plus grande. */
+const PLACES = PAGES.map((p) => [p.large, p.dessin] as const);
 /** Un son de la DS joué tel quel se tire en couches. */
 const SONS = SONS_DES_FUTS.map((s): { nom: string; duree: number; r: Reglages } => ({
   nom: `${s.fut} ${s.de} ${s.nom}`,
@@ -20,6 +28,16 @@ const SONS = SONS_DES_FUTS.map((s): { nom: string; duree: number; r: Reglages } 
     : s.reglages,
 }));
 const TOURNEES = { 'fut_huit.accord': 5, 'fut_huit.declin': 0.6, 'fut_huit.claque': 20, 'fut_huit.bruit': 10 };
+
+it('la page tient dans sa hauteur, et le dessin où l’on tire passe avant le bandeau du rythme', () => {
+  for (const { fenetre, hauteur, bandeau, dessin } of PAGES) {
+    // Les cartes font 84, les deux écarts 20.
+    expect(bandeau + dessin + 84 + 20, fenetre).toBe(hauteur);
+    expect(dessin, fenetre).toBeGreaterThan(bandeau);
+    // Quatre étiquettes l'une sous l'autre.
+    expect(dessin, fenetre).toBeGreaterThanOrEqual(4 * L.HAUT_DU_MOT + 3);
+  }
+});
 
 it('deux poignées ne se recouvrent jamais, et toutes sont dans le dessin', () => {
   for (const [l, h] of PLACES)
