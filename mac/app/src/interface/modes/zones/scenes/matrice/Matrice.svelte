@@ -7,12 +7,12 @@
   // Les flèches vont de pad en pad, Entrée le bascule. Jouer complet s'en sert avec ses treize colonnes.
   import { NOMBRES } from '../../../../../gen/registre';
   import { BATTERIE } from '../../../../../modele';
-  import { enTeinte, Icone, Pad, Repere, Voyant } from '../../../../composants/grille';
+  import { enTeinte, Pad, Repere, Voyant } from '../../../../composants/grille';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { futs } from '../../../../etat/futs.svelte';
   import { lieux } from '../../../../etat/lieux.svelte';
   import { live } from '../../../../etat/live.svelte';
-  import { modes } from '../../../../etat/modes.svelte';
+  import { FUTS_LIVE } from '../../../../textes/futs-live';
   import { JOUER } from '../../../../textes/jouer';
   import { joueDansLaScene, sousTitre, type Colonne } from './colonnes';
   import { basculerDansLaScene, estEntendue, nombreDeScenes, nomDeScene } from './gestes';
@@ -39,12 +39,10 @@
   const rangees = Array.from({ length: NOMBRES.scenes }, (_, k) => k);
   const pas = $derived(largeur + ECART);
 
-  /** La tête de la batterie ouvre ses scènes fût par fût (zones/scenes-futs, S323). */
-  const parFut = (c: Colonne): boolean =>
-    c.piste === BATTERIE && c.fut === null && modes.posees.includes('scenes-futs');
+  /** Choisit la piste ; la tête de la batterie ouvre aussi ses scènes, fût par fût (S323). */
   function choisir(c: Colonne): void {
     lieux.choisirPiste(c.piste);
-    if (parFut(c)) futs.scenes = true;
+    if (c.piste === BATTERIE && c.fut === null) futs.scenes = true;
   }
 
   /** Le pad où entrent les touches. */
@@ -91,13 +89,11 @@
         style:width="{largeur}px"
         aria-label={T.choisir(c.nom)}
         aria-pressed={choisie}
-        data-aide={parFut(c) ? 'futs-scenes-ouvrir' : undefined}
+        title={c.piste === BATTERIE && c.fut === null ? FUTS_LIVE.ouvrir : undefined}
+        data-aide={c.piste === BATTERIE && c.fut === null ? 'futs-live-ouvrir' : undefined}
         onclick={() => choisir(c)}
       >
-        <span class="nom">
-          <Voyant allume={entendues[i] !== false} /><span>{c.nom}</span>
-          {#if parFut(c)}<Icone nom="droite" taille={11} />{/if}
-        </span>
+        <span class="nom"><Voyant allume={entendues[i] !== false} /><span>{c.nom}</span></span>
         <span class="son">{sousTitre(atelier.projet, c)}</span>
       </button>
     {/each}

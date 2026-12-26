@@ -1,14 +1,14 @@
-// Le Live des fûts contre sa planche : elle ne juge pas (mac/PLAN-BATTERIE.md, « Les noms convenus »), l'écart se relève.
+// Le Live des fûts contre sa planche. Elle ne juge pas : l'écart se relève, l'écran se regarde.
 import type { VueCompo } from '../../vues';
 
 export const VUES_COMPO: readonly VueCompo[] = [
   {
     nom: 'FutsLive',
     planche: 'batterie/DrumsLive',
-    etat: { mode: 'live', lecture: 5, futs: { scenes: true, panneau: true } },
+    etat: { mode: 'live', futs: { scenes: true, panneau: true } },
     zones: {
-      'le centre': { x: 16, y: 66, largeur: 1080, hauteur: 636 },
-      'le panneau': { x: 1108, y: 66, largeur: 316, hauteur: 636 },
+      'les scènes': { x: 16, y: 66, largeur: 1080, hauteur: 636 },
+      'le live': { x: 1108, y: 66, largeur: 316, hauteur: 636 },
     },
   },
 ];

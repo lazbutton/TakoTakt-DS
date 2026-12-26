@@ -3,13 +3,13 @@
   // huit effets à tenir. Jouer, Jouer complet et Mixer montrent le même ; rien n'est au projet : tout est dans
   // etat/live.svelte.ts, que les contrôleurs mènent aussi.
   import { EFFETS_DOSES, EFFETS_TENUS, type EffetTenu } from '../../../../../modele/manettes/types';
-  import { aUnePiste, BATTERIE } from '../../../../../modele';
   import { Cap, Carte, enTeinte, Etiquette, FaderDroit } from '../../../../composants/grille';
-  import { atelier } from '../../../../etat/atelier.svelte';
   import { lieux } from '../../../../etat/lieux.svelte';
   import { live } from '../../../../etat/live.svelte';
   import { JOUER } from '../../../../textes/jouer';
-  import Choix from '../../live-futs/Choix.svelte';
+  import { BATTERIE } from '../../../../../modele';
+  import { atelier } from '../../../../etat/atelier.svelte';
+  import Lequel from '../../live-futs/Lequel.svelte';
   import PadLive from './PadLive.svelte';
 
   /** La hauteur des faders : 104 à Jouer. */
@@ -37,10 +37,11 @@
     <div class="pile">
       <div class="ligne">
         <Cap>{T.titre}</Cap>
-        {#if aUnePiste(atelier.projet, BATTERIE)}
-          <!-- « Song | Drums » (S323) : il ne prend pas plus de hauteur que ce qu'il remplace. -->
-          <div class="choix"><Choix hauteur={24} /></div>
-        {:else}<span class="mot">{T.partout}</span>{/if}
+        {#if atelier.projet.pistes[BATTERIE] !== undefined}
+          <span class="lequel"><Lequel /></span>
+        {:else}
+          <span class="mot">{T.partout}</span>
+        {/if}
       </div>
       <div class="faders" style={enTeinte('citron')}>
         {#each EFFETS_DOSES as e (e)}
@@ -90,8 +91,9 @@
     gap: 8px;
     white-space: nowrap;
   }
-  .choix {
-    margin: -6px 0;
+  /* Plus haut que la rangée, qui ne grandit pas pour lui : les faders gardent leur course. */
+  .lequel {
+    margin: -8px 0;
   }
   .mot {
     font-size: 11px;

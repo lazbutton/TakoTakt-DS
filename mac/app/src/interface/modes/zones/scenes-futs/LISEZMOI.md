@@ -1,12 +1,8 @@
-# scenes-futs : les scènes, fût par fût (S323)
+# zones/scenes-futs : les scènes, fût par fût (S323)
 
-Le centre du Live quand on y ouvre la batterie (`futs.scenes`), planche `batterie/DrumsLive`. On y entre par la tête de la batterie, dans la matrice des pistes (`../scenes/matrice/Matrice.svelte`, `parFut`) ; « ‹ Tracks » en sort.
+À la place de `zones/scenes` en Live, quand `futs.scenes` est vrai. La tête de la batterie, dans la matrice des pistes, l'ouvre ; « ‹ Tracks » en revient. Planche `batterie/DrumsLive`.
 
-| Fichier       | Quoi                                                                                                                          |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `Zone.svelte` | huit scènes par huit fûts, l'énergie de chaque scène, la scène                                                                |
-| `place.ts`    | les largeurs et les hauteurs, d'après `modes.taille.zones['scenes-futs']` ; dans une petite fenêtre, les cases cèdent d'abord |
-
-- **Rien de neuf dans les gestes** : une case, une coupure, une scène passent par `../scenes/matrice/gestes.ts` et `Scene.svelte`, avec les huit dernières colonnes de `colonnes.ts`. `scene.fut1` à `scene.fut8`, `fut_jeu.muet`.
-- **L'énergie d'une scène** est `scene.energie`, par `../futs/Energie.svelte`, la réglette de la tête d'un kit. Elle s'ajoute à celle du motif et à la main.
-- **Une scène ne dit rien d'un kit de plus** : seule la batterie de la tranche 4 a cette zone.
+- Une case est `scene.fut1` à `scene.fut8`, l'énergie d'une scène `scene.energie` : cela ne vaut que pour la batterie de la tranche 4.
+- Les colonnes sont celles de la matrice (`COLONNES`, les huit fûts), ses gestes les siens (`scenes/matrice/gestes.ts`) ; une scène est `matrice/Scene.svelte`, tel quel.
+- La tête d'une colonne coupe le fût partout (`fut_jeu.muet`). Une scène où la batterie ne joue pas est pâle : ses fûts ne s'y entendent pas.
+- `place.ts` : où va chaque chose, d'après la taille de la zone.
