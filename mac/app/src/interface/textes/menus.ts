@@ -23,6 +23,8 @@ export const COMMANDES = {
   mixer: { nom: 'Mixer', raccourci: 'CmdOrCtrl+4' },
   accords: { nom: 'Chords', raccourci: 'CmdOrCtrl+5' },
   controleurs: { nom: 'Controllers', raccourci: null },
+  // La petite fenêtre des dessins du Pupitre (interface/pupitre/).
+  mini: { nom: 'Mini screen', raccourci: 'CmdOrCtrl+6' },
   // Toute l'interface, cran par cran (principal/fenetre.ts) : la page n'en reçoit que ce que la fenêtre refuse.
   grossir: { nom: 'Zoom in', raccourci: 'CmdOrCtrl+Plus' },
   reduire: { nom: 'Zoom out', raccourci: 'CmdOrCtrl+-' },

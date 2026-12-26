@@ -13,6 +13,7 @@ export const FENETRE = {
     uneAutreSeule: (piste: string) => `Another track is soloed: you can’t hear ${piste}`,
   },
   barre: {
+    mini: 'Mini screen',
     depart: 'Back to the start',
     garder: 'Capture',
     rienAGarder: 'Nothing to capture: play while the song plays',

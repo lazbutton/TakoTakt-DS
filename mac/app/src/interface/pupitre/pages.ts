@@ -1,0 +1,888 @@
+// Quel dessin montre quel réglage de l'app, et avec quelles valeurs. Des lectures du projet, sans écran : on demande
+// « pageDe » pour l'adresse qu'on vient de toucher, et elle dit ce qu'il faut donner au dessin tant qu'il se montre.
+//
+// Un dessin a quatre molettes, dans les unités où il a été dessiné ; leurs bornes et leurs choix sont dans sa fiche
+// (ecrans/). Un réglage de l'app s'y range par son nom de choix, ou dans ses bornes. Celui qu'aucune des quatre ne porte
+// montre le dessin quand même, sans molette allumée.
+import { FUTS as LES_FUTS, NOMBRES, reglage, reglageDeCode, versNorme, type Reglage } from '../../gen/registre';
+import {
+  auMorceau,
+  BATTERIE,
+  estUnKit,
+  lesPistes,
+  lireCible,
+  nomDeLaPiste,
+  pasDeLaPiste,
+  placeDeLaTranche,
+  placeDesHuit,
+  sonDuFut,
+  sorteDe,
+  suitLesHuit,
+  valeurDe,
+  valeurParmi,
+  type Adresse,
+  type Echantillon,
+  type Nommable,
+  type Projet,
+} from '../../modele';
+import { montrePar, type RangDesHuit } from '../../modele/futs/huit';
+import type { Effet as EffetDuLive } from '../etat/live.svelte';
+import { notesDe } from '../etat/accords';
+import { nomDuSon } from '../etat/vues';
+import { gammeDe } from '../ecrans/morceau/gamme';
+import { MESURE, Partition } from '../ecrans/pas/partition';
+import { bref, court } from './ecrans/lettres.js';
+import { ECRANS, type Molette } from './ecrans/tous.js';
+import { EFFETS_DESSINES, idDe, type Ou } from './effets';
+import { CHOISIE, FUTS, NOTES, note, nomsDesScenes } from './morceau';
+
+/** Ce que le moteur dit en ce moment, et ce qu'on tient. */
+export interface Direct {
+  /** La montre, en secondes. */
+  readonly montre: number;
+  readonly pas: number;
+  /** Par tranche, de 0 à 1. */
+  readonly niveaux: readonly number[];
+  /** De combien chaque emplacement baisse le son, en dB, par tranche. */
+  readonly baisses: readonly { readonly points: readonly number[] }[];
+  readonly entendues: readonly boolean[];
+  readonly scene: number;
+  readonly suivante: number | null;
+  /** Les mesures déjà jouées de la scène, et celles qui restent. */
+  readonly faites: number;
+  readonly reste: number;
+  readonly doses: Readonly<Record<EffetDuLive, number>>;
+  /** Ce que la main ajoute à l'énergie de la batterie, de −1 à 1. */
+  readonly energie: number;
+}
+type Valeurs = Readonly<Record<string, unknown>> & { readonly v: readonly number[] };
+
+export interface Page {
+  readonly ecran: string;
+  /** Celle qu'on touche, de 0 à 3 ; −1 : aucune des quatre. */
+  readonly molette: number;
+  /** La piste qu'il montre. */
+  readonly tranche: number;
+  /** Le même sujet, une autre molette : rien ne passe d'un dessin à l'autre. */
+  readonly cle: string;
+  readonly etat: (p: Projet, d: Direct) => Valeurs;
+  /** Le pas qu'il croit lire, s'il ne compte pas comme le morceau. */
+  readonly pas?: (p: Projet, d: Direct) => number;
+  /** Les noms de ses molettes, quand le son a les siens. */
+  readonly noms?: (p: Projet) => readonly string[];
+}
+
+const PAS = 16;
+const MOITIE = 50;
+/** La place d'une étiquette de molette, en points : six lettres. */
+const ETIQUETTE = 25;
+const RETOUR_ECHO = 5;
+const RETOUR_REVERBE = 6;
+const GENERAL = 7;
+
+const net = (s: string): string => s.toUpperCase().replace(/[^A-Z0-9/+#]/g, '');
+/** Le rang d'un choix dans ceux d'un dessin, par son nom ; le premier, s'il ne l'a pas. */
+export function rangDuChoix(choix: readonly string[], texte: string): number {
+  const x = net(texte);
+  const i = choix.findIndex((c) => net(c) === x);
+  return Math.max(i >= 0 ? i : choix.findIndex((c) => x !== '' && (net(c).startsWith(x) || x.startsWith(net(c)))), 0);
+}
+/** Une valeur dans la course d'une molette : un entier, si la course compte en entiers. */
+export function dansLaCourse(m: Molette | undefined, v: number): number {
+  const [de, a] = [m?.de ?? 0, m?.a ?? 100];
+  const x = Math.min(Math.max(v, Math.min(de, a)), Math.max(de, a));
+  return Number.isInteger(de) && Number.isInteger(a) ? Math.round(x) : Number(x.toPrecision(3));
+}
+const moletteDe = (ecran: string, i: number): Molette | undefined => ECRANS[ecran]?.FICHE.molettes[i];
+
+/** Ce réglage, comme l'écrit la molette « i » de ce dessin. */
+function lire(ecran: string, i: number, o: Ou, r: Reglage, dire?: (v: number, o: Ou) => number): number {
+  const m = moletteDe(ecran, i);
+  const x = valeurDe(o.p, { tranche: o.tranche, rang: o.rang, id: r.id });
+  if (m?.choix !== undefined) return rangDuChoix(m.choix, r.genre === 'choix' ? (r.choix[x] ?? '') : String(x));
+  return dansLaCourse(m, dire === undefined ? x : dire(x, o));
+}
+/** En centièmes de sa course. */
+const enCent =
+  (r: Reglage) =>
+  (x: number): number =>
+    versNorme(r, x) * 100;
+
+const nomDe = (p: Projet, tranche: number): string => court(nomDeLaPiste(p, tranche));
+const kitDe = (p: Projet, tranche: number): boolean => estUnKit(tranche, p.pistes[tranche]);
+/** « piste », comme ce dessin la veut : par son nom, ou par son rang. */
+const pisteDe = (ecran: string, p: Projet, tranche: number): string | number =>
+  typeof ECRANS[ecran]?.FICHE.repos['piste'] === 'number' ? CHOISIE : nomDe(p, tranche);
+
+const page = (
+  ecran: string,
+  a: { readonly tranche: number; readonly rang?: number },
+  molette: number | undefined,
+  etat: Page['etat'],
+  plus: Partial<Pick<Page, 'pas' | 'noms'>> = {},
+): Page => ({
+  ecran,
+  molette: molette ?? -1,
+  tranche: a.tranche,
+  cle: `${ecran} ${a.tranche} ${a.rang ?? ''}`,
+  etat,
+  ...plus,
+});
+
+// --- Le son d'un instrument -----------------------------------------------------------------------
+
+function source(a: Adresse, prefixe: string, molette: number | undefined): Page {
+  const o = (p: Projet): Ou => ({ p, tranche: a.tranche, rang: 0 });
+  const ids = ['onde', 'unisson', 'ecart'].map((n) => reglage(idDe(prefixe, n)));
+  return page('spirographe', a, molette, (p) => ({
+    v: [...ids.map((r, i) => lire('spirographe', i, o(p), r)), lire('spirographe', 3, o(p), reglage('melange.sub'))],
+    table: valeurDe(p, { tranche: a.tranche, rang: 0, id: idDe(prefixe, 'position') }) / 100,
+  }));
+}
+function table(a: Adresse, prefixe: string, molette: number | undefined): Page {
+  const ids = ['table', 'position', 'torsion', 'quantite'].map((n) => reglage(idDe(prefixe, n)));
+  return page('kaleidoscope', a, molette, (p, d) => ({
+    v: ids.map((r, i) => lire('kaleidoscope', i, { p, tranche: a.tranche, rang: 0 }, r)),
+    niveau: d.niveaux[a.tranche] ?? 0,
+  }));
+}
+function filtre(a: Adresse, prefixe: string, molette: number | undefined): Page {
+  const coupure = reglage(idDe(prefixe, 'coupure'));
+  const [reso, saturation, bruit] = [
+    reglage(idDe(prefixe, 'reso')),
+    reglage(idDe(prefixe, 'saturation')),
+    reglage('melange.bruit'),
+  ];
+  return page('iris', a, molette, (p) => {
+    const o = { p, tranche: a.tranche, rang: 0 };
+    return {
+      v: [
+        lire('iris', 0, o, coupure, enCent(coupure)),
+        lire('iris', 1, o, reso),
+        lire('iris', 2, o, saturation),
+        lire('iris', 3, o, bruit),
+      ],
+      nom: court(nomDuSon(p, a.tranche)),
+      piste: nomDe(p, a.tranche),
+    };
+  });
+}
+function enveloppe(a: Adresse, prefixe: string, molette: number | undefined): Page {
+  const ids = ['attaque', 'declin', 'maintien', 'relache'].map((n) => reglage(idDe(prefixe, n)));
+  return page('montagnes', a, molette, (p) => ({
+    v: ids.map((r, i) => lire('montagnes', i, { p, tranche: a.tranche, rang: 0 }, r)),
+  }));
+}
+function voix(a: Adresse, molette: number | undefined): Page {
+  const ids = (['melange.jeu', 'melange.glisse', 'ampli.velocite', 'ampli.molette'] as const).map((id) => reglage(id));
+  return page('patineur', a, molette, (p) => ({
+    v: ids.map((r, i) => lire('patineur', i, { p, tranche: a.tranche, rang: 0 }, r)),
+    notes: NOTES[nomDe(p, a.tranche)] ?? NOTES['MELODY'],
+  }));
+}
+
+/** Ce que vise un fil, chez les dessins. */
+function butDe(cible: string): string {
+  const { id } = lireCible(cible);
+  const [module = '', nom = ''] = id.split('.');
+  if (/coupure|frequence/.test(nom)) return 'CUTOFF';
+  if (nom === 'reso') return 'RESO';
+  if (/demi_tons|fin|hauteur|note|accord/.test(nom)) return 'PITCH';
+  if (/position|quantite|table/.test(nom)) return 'WAVE';
+  if (nom === 'pano') return 'PAN';
+  if (/stereo|largeur|ecart/.test(nom)) return 'WIDTH';
+  if (/saturation|gain/.test(nom)) return 'DRIVE';
+  if (/declin|longueur|relache|duree/.test(nom)) return 'DECAY';
+  if (/bruit/.test(nom) || module === 'fut_bruit') return 'NOISE';
+  return 'VOLUME';
+}
+const SOURCES: Readonly<Record<string, string>> = {
+  lfo1: 'LFO 1',
+  lfo2: 'LFO 2',
+  lfo3: 'LFO 1',
+  lfo4: 'LFO 2',
+  env_filtre: 'FILT ENV',
+  env_mod: 'MOD ENV',
+  env_ampli: 'MOD ENV',
+  velocite: 'VELOCITY',
+  note: 'NOTE',
+  molette: 'WHEEL',
+  toucher: 'TOUCH',
+  hasard: 'RANDOM',
+};
+function lfo(a: Adresse, prefixe: string, molette: number | undefined): Page {
+  const [forme, vitesse, division] = ['forme', 'vitesse', 'division'].map((n) => idDe(prefixe, n));
+  return page('bateau', a, molette, (p) => {
+    const o = { tranche: a.tranche, rang: 0 };
+    const v = (id: typeof forme): number => (id === undefined ? 0 : valeurDe(p, { ...o, id }));
+    const cale = v(idDe(prefixe, 'synchro')) === 1;
+    const fil = p.pistes[a.tranche]?.son.fils.find((f) => f?.source === prefixe) ?? null;
+    // Libre, sa division est la plus proche de sa vitesse : de huit mesures à la triple croche, chacune double l'autre.
+    const tempo = valeurDe(p, auMorceau('morceau.tempo'));
+    const proche = Math.round(Math.log2((v(vitesse) * 32 * 60) / tempo));
+    return {
+      v: [
+        rangDuChoix(
+          moletteDe('bateau', 0)?.choix ?? [],
+          forme === undefined ? '' : (reglage(forme).choix[v(forme)] ?? ''),
+        ),
+        Math.min(Math.max(cale ? v(division) : proche, 0), 8),
+        Math.round(Math.abs(fil === null ? 0 : valeurParmi(fil.reglages, reglage('fil.quantite')))),
+        rangDuChoix(moletteDe('bateau', 3)?.choix ?? [], fil === null ? '' : butDe(fil.cible)),
+      ],
+      lfo: Number(prefixe.slice(-1)),
+    };
+  });
+}
+export function pageDUnFil(tranche: number, rang: number, molette = -1): Page {
+  return page('marionnette', { tranche, rang }, molette, (p) => {
+    const f = p.pistes[tranche]?.son.fils[rang] ?? null;
+    const v = (id: 'fil.quantite' | 'fil.courbe'): number => (f === null ? 0 : valeurParmi(f.reglages, reglage(id)));
+    return {
+      v: [
+        rangDuChoix(moletteDe('marionnette', 0)?.choix ?? [], SOURCES[f?.source ?? ''] ?? ''),
+        rangDuChoix(moletteDe('marionnette', 1)?.choix ?? [], f === null ? '' : butDe(f.cible)),
+        Math.round(v('fil.quantite')),
+        v('fil.courbe'),
+      ],
+    };
+  });
+}
+
+/** Les huit macros d'une piste : deux dessins de quatre. Un son qui a ses propres noms les garde. */
+function macro(a: Adresse, p0: Projet): Page {
+  const kit = kitDe(p0, a.tranche);
+  const de = a.rang < 4 ? 0 : 4;
+  const ecran = kit ? (de === 0 ? 'goutte' : 'ronds') : de === 0 ? 'iris' : 'diapason';
+  const valeur = (p: Projet, i: number): number =>
+    Math.round(valeurDe(p, { tranche: a.tranche, rang: de + i, id: 'macro.valeur' }));
+  return page(
+    ecran,
+    { tranche: a.tranche, rang: de },
+    a.rang - de,
+    (p) => {
+      const v = [0, 1, 2, 3].map((i) => valeur(p, i));
+      // L'accord d'un kit va des deux côtés, en demi-tons.
+      if (ecran === 'goutte') v[0] = Math.round((((v[0] ?? MOITIE) - MOITIE) * 24) / MOITIE);
+      return { v, nom: court(nomDuSon(p, a.tranche)), piste: nomDe(p, a.tranche), fut: 'kit' };
+    },
+    {
+      noms: (p) => {
+        const noms = (p.pistes[a.tranche]?.son.macros ?? []).map((m) => m.nom);
+        return suitLesHuit(noms, kit) ? [] : noms.slice(de, de + 4).map((n) => bref(n, ETIQUETTE));
+      },
+    },
+  );
+}
+
+// --- La batterie ----------------------------------------------------------------------------------
+
+/** Un fût : ses huit molettes, sur deux dessins. */
+export function pageDUnFut(tranche: number, fut: number, rang: number): Page {
+  const ecran = rang < 4 ? 'goutte' : 'ronds';
+  const de = rang < 4 ? 0 : 4;
+  return page(ecran, { tranche, rang: fut }, rang < 0 ? -1 : rang - de, (p) => {
+    const r = p.pistes[tranche]?.futs[fut]?.reglages ?? {};
+    const v = [0, 1, 2, 3].map((i) => Math.round(placeDesHuit(r, (de + i) as RangDesHuit) * 100));
+    if (ecran === 'goutte') v[0] = Math.round((((v[0] ?? MOITIE) - MOITIE) * 24) / MOITIE);
+    return { v, fut };
+  });
+}
+const enDecibels = (cent: number): number => (cent <= 0 ? -60 : 20 * Math.log10(cent / 100));
+export function pageDesFuts(tranche: number, fut: number, molette: number): Page {
+  return page('verres', { tranche }, molette, (p) => {
+    const r = (f: number): Readonly<Parameters<typeof valeurParmi>[0]> => p.pistes[tranche]?.futs[f]?.reglages ?? {};
+    const volume = (f: number): number =>
+      dansLaCourse(moletteDe('verres', 2), enDecibels(valeurParmi(r(f), reglage('fut_couleur.volume'))));
+    return {
+      v: [fut, fut, volume(fut), Math.round(valeurParmi(r(fut), reglage('fut_couleur.pano')))],
+      futs: LES_FUTS.map((_, f) => [f, volume(f)]),
+      kits: LES_FUTS.map((_, f) => court(sonDuFut(p, tranche, f).nom, 8)),
+    };
+  });
+}
+
+/** Les crêtes d'un sample, de 0 à 1 : ce que coupent les ciseaux. */
+const CRETES = 56;
+const formes = new WeakMap<Echantillon, readonly number[]>();
+function formeDe(e: Echantillon | undefined): readonly number[] | undefined {
+  if (e === undefined) return undefined;
+  const faite = formes.get(e);
+  if (faite !== undefined) return faite;
+  const lu = atob(e.octets);
+  const n = Math.floor(lu.length / 2);
+  const forme = Array.from({ length: CRETES }, (_, i) => {
+    let haut = 0;
+    const [de, a] = [Math.floor((i * n) / CRETES), Math.floor(((i + 1) * n) / CRETES)];
+    // Un échantillon sur quelques-uns suffit à dire la crête.
+    for (let k = de; k < a; k += Math.max(1, Math.floor((a - de) / 200))) {
+      const x = lu.charCodeAt(2 * k) | (lu.charCodeAt(2 * k + 1) << 8);
+      haut = Math.max(haut, Math.abs(x >= 0x8000 ? x - 0x10000 : x) / 0x8000);
+    }
+    return haut;
+  });
+  const fort = Math.max(...forme, 0.01);
+  const l = forme.map((x) => Math.max(x / fort, 0.03));
+  formes.set(e, l);
+  return l;
+}
+function sample(a: Adresse, molette: number | undefined): Page {
+  const ids = (['debut', 'fin', 'sens', 'niveau'] as const).map((n) => reglage(`fut_echantillon.${n}`));
+  return page('ciseaux', a, molette, (p) => {
+    const forme = formeDe(p.pistes[a.tranche]?.futs[a.rang]?.echantillon);
+    return {
+      v: ids.map((r, i) => lire('ciseaux', i, { p, tranche: a.tranche, rang: a.rang }, r)),
+      lecture: -1,
+      ...(forme === undefined ? {} : { forme }),
+    };
+  });
+}
+
+// --- Les pas --------------------------------------------------------------------------------------
+
+/** Le pas d'un instrument : la mesure où il est, avec ses vraies notes. « rang » : sa place dans le motif. */
+export function pageDUnPas(tranche: number, rang: number, molette: number, ecran: 'oiseaux' | 'nid' = 'oiseaux'): Page {
+  return page(ecran, { tranche, rang: ecran === 'nid' ? rang : -1 }, molette, (p, d) => {
+    const piste = p.pistes[tranche];
+    const v = (id: Parameters<typeof reglage>[0]): number => valeurDe(p, { tranche, rang, id });
+    if (piste === undefined) return { v: [1, 60, 1, 100], notes: [], gamme: gammeDe(p).demiTons };
+    const part = new Partition(p.morceau, piste, tranche);
+    // Le tour du motif qui joue : sous un autre accord, le même pas sonne autrement.
+    const tour = Math.floor((d.pas * 6) / part.d / part.longueur) * part.longueur;
+    const mesure = Math.floor(rang / PAS);
+    const notesDuPas = part.notes(tour + rang).notes;
+    const n = Math.round(notesDuPas.at(-1) ?? v('pas.note'));
+    if (ecran === 'nid') {
+      const suite = [...Array(part.longueur).keys()].map((k) => tour + rang + 1 + k).find((k) => part.joue(k));
+      return {
+        v: [
+          Math.round(v('pas.chance')),
+          v('pas.roulement'),
+          Math.round(v('pas.decalage')),
+          v('pas.glisse') === 0 ? 0 : 1,
+        ],
+        step: (rang % PAS) + 1,
+        n,
+        l: v('pas.duree'),
+        suivante: suite === undefined ? n : (part.notes(suite).notes.at(-1) ?? n),
+      };
+    }
+    const debut = tour + mesure * PAS;
+    const notes = [...Array(PAS).keys()]
+      .filter((s) => mesure * PAS + s < part.longueur && part.joue(debut + s))
+      .flatMap((s) => {
+        const pas = part.pas(debut + s);
+        const l = valeurParmi(pas.reglages, reglage('pas.duree'));
+        const f = valeurParmi(pas.reglages, reglage('pas.velocite')) / 127;
+        return part.notes(debut + s).notes.map((x) => ({ p: s, n: x, l, f }));
+      });
+    return {
+      v: [(rang % PAS) + 1, n, dansLaCourse(moletteDe('oiseaux', 2), v('pas.duree')), Math.round(v('pas.velocite'))],
+      notes,
+      mesure: mesure + 1,
+      mesures: Math.max(Math.ceil(part.longueur / PAS), 1),
+      gamme: gammeDe(p)
+        .demiTons.map((x) => (x + gammeDe(p).tonique) % 12)
+        .sort((x, y) => x - y),
+    };
+  });
+}
+/** Une frappe d'un kit : la mesure où elle est, les huit fûts. */
+export function pageDUneFrappe(tranche: number, rang: number, molette: number): Page {
+  const [fut, k] = [Math.floor(rang / NOMBRES.pas), rang % NOMBRES.pas];
+  return page('vague', { tranche }, molette, (p) => {
+    const piste = p.pistes[tranche];
+    const mesure = Math.floor(k / PAS);
+    const v = (id: 'frappe.velocite' | 'frappe.roulement'): number => valeurDe(p, { tranche, rang, id });
+    const frappe = (f: number, s: number): Readonly<Parameters<typeof valeurParmi>[0]> =>
+      piste?.futs[f]?.frappes[mesure * PAS + s]?.reglages ?? {};
+    const rolls: Record<string, number> = {};
+    const motif = LES_FUTS.map((_, f) =>
+      [...Array(PAS).keys()]
+        .map((s) => {
+          const r = frappe(f, s);
+          if (valeurParmi(r, reglage('frappe.actif')) === 0) return '.';
+          const fois = valeurParmi(r, reglage('frappe.roulement'));
+          if (fois > 1) rolls[`${f}-${s}`] = fois;
+          return String(Math.max(1, Math.round((valeurParmi(r, reglage('frappe.velocite')) / 127) * 9)));
+        })
+        .join(''),
+    );
+    const longueur = piste === undefined ? PAS : valeurParmi(piste.motif, reglage('motif.longueur'));
+    return {
+      v: [(k % PAS) + 1, fut, Math.round(v('frappe.velocite')), v('frappe.roulement')],
+      motif,
+      rolls,
+      mesure: [mesure, Math.min(Math.max(Math.ceil(longueur / PAS), 1), 4)],
+    };
+  });
+}
+/** Le premier pas qui diffère entre deux projets, sur cette piste ; null : aucun. */
+export function premierPasChange(avant: Projet, apres: Projet, tranche: number): number | null {
+  const [a, b] = [avant.pistes[tranche], apres.pistes[tranche]];
+  if (a === undefined || b === undefined || a === b) return null;
+  const [x, y] = [pasDeLaPiste(tranche, a), pasDeLaPiste(tranche, b)];
+  const i = y.findIndex((pas, k) => pas !== x[k]);
+  return i < 0 ? null : i;
+}
+
+/** Les vingt et une qualités de l'app dans les douze du dessin. */
+const QUALITES = [0, 1, 2, 3, 4, 5, 5, 5, 6, 7, 8, 8, 9, 9, 10, 10, 11, 11, 11, 1, 0];
+export function pageDUnAccord(rang: number, molette: number): Page {
+  const combien = (p: Projet): number => valeurDe(p, auMorceau('morceau.nb_accords'));
+  const lireUn = (p: Projet, k: number): number[] => {
+    const v = (id: 'accord.fondamentale' | 'accord.qualite' | 'accord.renversement'): number =>
+      valeurDe(p, auMorceau(id, k));
+    return [v('accord.fondamentale'), QUALITES[v('accord.qualite')] ?? 0, v('accord.renversement')];
+  };
+  return page(
+    'flute',
+    { tranche: 0 },
+    molette,
+    (p) => {
+      const ici = Math.min(rang, combien(p) - 1);
+      const coups = (NOTES['CHORDS'] ?? []).filter((q) => q.f > 0).map((q) => [Math.floor(q.p), q.f]);
+      return {
+        v: [ici + 1, ...lireUn(p, ici)],
+        suite: Array.from({ length: combien(p) }, (_, k) => lireUn(p, k)),
+        coups: coups.length === 0 ? [[0, 0]] : coups,
+      };
+    },
+    {
+      // Il compte un accord par mesure ; un vrai dure de un à seize temps.
+      pas: (p, d) => {
+        const durees = Array.from({ length: combien(p) }, (_, k) => 4 * valeurDe(p, auMorceau('accord.duree', k)));
+        const total = durees.reduce((s, x) => s + x, 0);
+        let reste = total > 0 ? d.pas % total : 0;
+        for (const [k, x] of durees.entries()) {
+          if (reste < x) return k * PAS + (reste % PAS);
+          reste -= x;
+        }
+        return 0;
+      },
+    },
+  );
+}
+function arpege(a: Adresse, molette: number | undefined): Page {
+  const ids = (['motif.sens', 'motif.octaves', 'motif.division', 'motif.humain'] as const).map((id) => reglage(id));
+  return page('grenouille', a, molette, (p, d) => {
+    const piste = p.pistes[a.tranche];
+    const accord =
+      piste === undefined ? null : new Partition(p.morceau, piste, a.tranche).accordA(d.pas * (MESURE / PAS));
+    return {
+      v: ids.map((r, i) => lire('grenouille', i, { p, tranche: a.tranche, rang: 0 }, r)),
+      tenues: accord === null || accord.notes.length === 0 ? notesDe({}) : accord.notes.slice(0, 5),
+    };
+  });
+}
+function motif(a: Adresse, molette: number | undefined): Page {
+  const ids = (['motif.longueur', 'motif.division', 'motif.swing', 'motif.octave'] as const).map((id) => reglage(id));
+  return page('escargot', a, molette, (p) => {
+    const piste = p.pistes[a.tranche];
+    const kit = kitDe(p, a.tranche);
+    const pas = piste === undefined ? [] : kit ? (piste.futs[0]?.frappes ?? []) : piste.pas;
+    const [actif, velocite] = kit
+      ? (['frappe.actif', 'frappe.velocite'] as const)
+      : (['pas.actif', 'pas.velocite'] as const);
+    return {
+      v: ids.map((r, i) => lire('escargot', i, { p, tranche: a.tranche, rang: 0 }, r)),
+      notes: pas.flatMap((x, k) =>
+        valeurParmi(x.reglages, reglage(actif)) === 0
+          ? []
+          : [
+              {
+                p: k,
+                l: kit ? 1 : valeurParmi(x.reglages, reglage('pas.duree')),
+                f: valeurParmi(x.reglages, reglage(velocite)) / 127,
+              },
+            ],
+      ),
+    };
+  });
+}
+/** Le jeu d'un kit : son énergie, sa relance, et deux de ses macros. */
+export function pageDuJeu(tranche: number, molette: number): Page {
+  return page('parapluie', { tranche }, molette, (p, d) => {
+    const m = (rang: number): number => valeurDe(p, { tranche, rang, id: 'macro.valeur' });
+    const energie = valeurDe(p, { tranche, rang: 0, id: 'motif.energie' });
+    const main = tranche === BATTERIE ? d.energie * MOITIE : 0;
+    return {
+      v: [
+        dansLaCourse(moletteDe('parapluie', 0), energie + main),
+        valeurDe(p, { tranche, rang: 0, id: 'motif.relance' }),
+        Math.round(((m(0) - MOITIE) * 24) / MOITIE),
+        Math.round(m(5)),
+      ],
+    };
+  });
+}
+
+// --- Le mixage ------------------------------------------------------------------------------------
+
+export function pageDuVolume(p0: Projet, tranche: number): Page | null {
+  const place = placeDeLaTranche(p0, tranche);
+  if (place === null) return pageDuGeneral(tranche === GENERAL ? 0 : tranche === RETOUR_ECHO ? 2 : 3);
+  const premiere = place > 4 ? 4 : 0;
+  return page('bougies', { tranche: premiere }, place - 1 - premiere, (p, d) => {
+    const l = lesPistes(p);
+    const quatre = [0, 1, 2, 3].map((i) => l[premiere + i]?.tranche);
+    return {
+      v: quatre.map((t, i) =>
+        t === undefined
+          ? 0
+          : dansLaCourse(moletteDe('bougies', i), valeurDe(p, { tranche: t, rang: 0, id: 'tranche.volume' })),
+      ),
+      premiere,
+      coupees: quatre.map((t) => (t !== undefined && d.entendues[t] === false ? 1 : 0)),
+      pistes: l.map((x) => nomDe(p, x.tranche)),
+      niveaux: quatre.map((t) => (t === undefined ? 0 : (d.niveaux[t] ?? 0))),
+    };
+  });
+}
+function espace(a: Adresse, molette: number): Page {
+  const ids = (['pano', 'largeur', 'envoi_echo', 'envoi_reverbe'] as const).map((n) => reglage(`tranche.${n}`));
+  return page('phare', a, molette, (p, d) => ({
+    v: ids.map((r, i) => lire('phare', i, { p, tranche: a.tranche, rang: 0 }, r)),
+    piste: nomDe(p, a.tranche),
+    force: d.niveaux[a.tranche] ?? 0,
+  }));
+}
+function pageDuGeneral(molette: number): Page {
+  return page('plafond', { tranche: GENERAL }, molette, (p, d) => {
+    const volume = (tranche: number): number =>
+      dansLaCourse(moletteDe('plafond', 0), valeurDe(p, { tranche, rang: 0, id: 'tranche.volume' }));
+    return {
+      v: [
+        volume(GENERAL),
+        Number(valeurDe(p, { tranche: GENERAL, rang: 0, id: 'general.plafond' }).toFixed(1)),
+        volume(RETOUR_ECHO),
+        volume(RETOUR_REVERBE),
+      ],
+      niveaux: [GENERAL, RETOUR_ECHO, RETOUR_REVERBE].map((t) => d.niveaux[t] ?? 0),
+    };
+  });
+}
+/** Qui joue : un bras par piste. */
+export function pageDesPistes(tranche: number, molette: number): Page {
+  return page('bras-pistes', { tranche: -1 }, molette, (p, d) => {
+    const l = lesPistes(p);
+    const ici = Math.max(
+      l.findIndex((x) => x.tranche === tranche),
+      0,
+    );
+    const seule = valeurDe(p, { tranche, rang: 0, id: 'tranche.solo' });
+    return {
+      v: [
+        ici,
+        dansLaCourse(moletteDe('bras-pistes', 1), valeurDe(p, { tranche, rang: 0, id: 'tranche.volume' })),
+        seule,
+        8,
+      ],
+      noms: l.map((x) => nomDe(p, x.tranche)),
+      coupees: l.map((x) => (d.entendues[x.tranche] === false ? 1 : 0)),
+    };
+  });
+}
+
+// --- Les effets d'une piste -------------------------------------------------------------------------
+
+function pageDUnEffet(a: Adresse, module: string, nom: string): Page | null {
+  const e = EFFETS_DESSINES[module];
+  if (e === undefined) return null;
+  const liens = e.molettes.map((m) =>
+    m === null ? null : typeof m === 'string' ? { nom: m, dire: undefined } : { nom: m[0], dire: m[1] },
+  );
+  const molette = liens.findIndex((l) => l?.nom === nom);
+  return page(e.ecran, a, molette >= 0 ? molette : (e.aussi?.[nom] ?? -1), (p, d) => {
+    const o = { p, tranche: a.tranche, rang: a.rang };
+    const v = liens.map((l, i) => (l === null ? 0 : lire(e.ecran, i, o, reglage(idDe(module, l.nom)), l.dire)));
+    const fort = d.niveaux[a.tranche] ?? 0;
+    const baisse = Math.abs(d.baisses[a.tranche]?.points[a.rang] ?? 0);
+    const plus: Record<string, unknown> = { piste: pisteDe(e.ecran, p, a.tranche) };
+    switch (module) {
+      case 'echo': {
+        const cale = valeurDe(p, { ...a, id: 'echo.synchro' }) === 1;
+        plus['mot'] = cale ? fraction(valeurDe(p, { ...a, id: 'echo.temps_pas' })) : '';
+        plus['age'] = Math.min(note(nomDe(p, a.tranche), d.montre).age, 64);
+        break;
+      }
+      case 'chorus':
+      case 'flanger':
+      case 'phaser':
+      case 'tremolo':
+        // Elle tourne à la montre, morceau arrêté compris.
+        plus['phase'] = d.montre * Math.min(v[module === 'chorus' || module === 'phaser' ? 1 : 0] ?? 1, 5);
+        break;
+      case 'gel':
+        plus['gele'] = valeurDe(p, { ...a, id: 'gel.geler' }) === 1 ? PAS : -1;
+        break;
+      case 'egaliseur':
+        plus['bandes'] = [fort, fort, fort, fort];
+        break;
+      case 'exciteur':
+        plus['eclat'] = 0.35 + 0.65 * fort;
+        break;
+      case 'compresseur':
+        Object.assign(plus, { entree: fort, retenu: baisse });
+        break;
+      case 'limiteur':
+        Object.assign(plus, { entree: fort, retenu: Math.min(baisse / 6, 1) });
+        break;
+      case 'plugin': {
+        const nomDuPlugin = p.pistes[a.tranche]?.effets[a.rang]?.plugin?.nom ?? 'PLUGIN';
+        Object.assign(plus, { nom: court(nomDuPlugin, 10), noms: ['', '', '', 'MIX'], fort, depuis: 0, film: 0 });
+        break;
+      }
+      default:
+        plus['force'] = fort;
+    }
+    return { v, ...plus };
+  });
+}
+/** Des doubles croches en fraction de ronde : 6, « 3/8 ». */
+function fraction(pas: number): string {
+  let [n, d] = [Math.round(pas), PAS];
+  while (n % 2 === 0 && d > 1) [n, d] = [n / 2, d / 2];
+  return `${n}/${d}`;
+}
+
+/** Le lampion de chaque sorte d'effet ; la famille de ceux qu'il ne nomme pas. */
+const LAMPIONS: Readonly<Record<string, number>> = {
+  echo: 1,
+  grains: 2,
+  gel: 2,
+  resonateur: 2,
+  reverbe: 3,
+  largeur: 3,
+  chorus: 4,
+  rotatif: 4,
+  flanger: 5,
+  phaser: 6,
+  tremolo: 6,
+  vibrato: 6,
+  hachoir: 6,
+  egaliseur: 7,
+  exciteur: 7,
+  fx_filtre: 8,
+  anneau: 8,
+  compresseur: 9,
+  limiteur: 9,
+  porte: 10,
+  pompe: 11,
+  distorsion: 12,
+  saturation: 12,
+  pli: 12,
+  plugin: 12,
+  bits: 13,
+};
+export function pageDeLaChaine(tranche: number, emplacement: number, molette: number): Page {
+  return page('lampions', { tranche }, molette, (p) => {
+    const effets = (tranche < 5 || tranche > GENERAL ? p.pistes[tranche] : null)?.effets ?? [];
+    const chaine = Array.from({ length: NOMBRES.emplacements }, (_, i) => {
+      const e = effets[i];
+      if (e === null || e === undefined) return [0, 0, 0, 1];
+      const melange = reglageDeMelange(e.sorte);
+      const part = melange === null ? 100 : Math.round(valeurParmi(e.reglages, melange));
+      return [LAMPIONS[e.sorte] ?? 1, 70, part, valeurDe(p, { tranche, rang: i, id: 'emplacement.actif' })];
+    });
+    const [sorte = 0, dose = 0, part = 0] = chaine[emplacement] ?? [];
+    return { v: [emplacement + 1, sorte, dose, part], chaine, nom: nomDe(p, tranche), piste: CHOISIE };
+  });
+}
+const reglageDeMelange = (module: string): Reglage | null =>
+  EFFETS_DESSINES[module] === undefined ? null : reglage(idDe(module, 'melange'));
+
+// --- Le morceau -----------------------------------------------------------------------------------
+
+export function pageDesScenes(rang: number, molette: number): Page {
+  return page('roue', { tranche: 0 }, molette, (p, d) => {
+    const v = (id: 'scene.cycle' | 'scene.energie'): number => Math.round(valeurDe(p, auMorceau(id, rang)));
+    return {
+      v: [d.suivante ?? d.scene, valeurDe(p, auMorceau('morceau.depart')), v('scene.cycle'), v('scene.energie')],
+      noms: nomsDesScenes(p),
+      joue: Math.min(d.scene, nomsDesScenes(p).length - 1),
+      fait: d.faites,
+    };
+  });
+}
+/** Les scènes à la suite : des pierres dans un gué. */
+export function pageDeLOrdre(rang: number, molette: number): Page {
+  return page('gue', { tranche: 0 }, molette, (p, d) => {
+    const noms = nomsDesScenes(p);
+    const mesures = (k: number): number => valeurDe(p, auMorceau('scene.cycle', k));
+    const ici = Math.min(rang, noms.length - 1);
+    return {
+      v: [ici + 1, ici + 1, 1, mesures(ici)],
+      ordre: noms.map((_, k) => [k + 1, 1, mesures(k)]),
+      scenes: noms,
+      ici: Math.min(d.scene, noms.length - 1) + 1,
+      fois: 0,
+      part: d.reste <= 1,
+    };
+  });
+}
+const temps = (molette: number): Page =>
+  page('metronome', { tranche: 0 }, molette, (p) => ({
+    v: (['morceau.tempo', 'morceau.swing', 'morceau.tonique', 'morceau.mode'] as const).map((id, i) =>
+      lire('metronome', i, { p, ...auMorceau(id) }, reglage(id)),
+    ),
+  }));
+const horloge = (molette: number): Page =>
+  page('coucou', { tranche: 0 }, molette, (p) => {
+    const envoi = valeurDe(p, auMorceau('morceau.envoi_horloge'));
+    return { v: [valeurDe(p, auMorceau('morceau.horloge')), envoi, 0, envoi], recue: true };
+  });
+/** Un nom qu'on change : la plume. */
+export function pageDUnNom(cible: Nommable, nom: string): Page {
+  const quoi = { projet: 0, scene: 1, piste: 2, son: 3, macro: 3 }[cible.quoi];
+  const lettres = [...nom.slice(0, 12)];
+  const derniere = (lettres.at(-1) ?? ' ').toUpperCase();
+  return page('plume', { tranche: 0 }, -1, () => ({
+    v: [
+      Math.max(lettres.length, 1),
+      Math.max((moletteDe('plume', 1)?.choix ?? []).indexOf(derniere), 0),
+      /[a-z]/.test(nom) ? 1 : 0,
+      quoi,
+    ],
+    nom:
+      court(nom) === ''
+        ? ' '
+        : nom
+            .normalize('NFD')
+            .replace(/[^A-Za-z0-9 ]/g, '')
+            .slice(0, 12),
+  }));
+}
+
+/** Ce qu'on tient en jouant : le mobile des quatre faders, les deux rubans des huit pads. */
+const DU_LIVE: Readonly<Record<EffetDuLive, readonly [ecran: 'mobile' | 'ruban' | 'ruban2', molette: number]>> = {
+  filtre: ['mobile', 0],
+  echo: ['mobile', 1],
+  reverbe: ['mobile', 2],
+  distorsion: ['mobile', 3],
+  roulement: ['ruban', 0],
+  gel: ['ruban', 1],
+  hachoir: ['ruban', 2],
+  infini: ['ruban', 3],
+  break: ['ruban2', 0],
+  bits: ['ruban2', 1],
+  flanger: ['ruban2', 2],
+  grains: ['ruban2', 3],
+};
+export function pageDuLive(effet: EffetDuLive): Page {
+  const [ecran, molette] = DU_LIVE[effet];
+  const quatre = (Object.keys(DU_LIVE) as EffetDuLive[]).filter((e) => DU_LIVE[e][0] === ecran);
+  return page(ecran, { tranche: GENERAL }, molette, (p, d) => {
+    const v = [0, 0, 0, 0];
+    for (const e of quatre) v[DU_LIVE[e][1]] = Math.round((d.doses[e] ?? 0) * 100);
+    const noms = nomsDesScenes(p);
+    return { v, scene: noms[d.scene] ?? '', suite: noms[d.suivante ?? d.scene] ?? '', reste: Math.max(d.reste, 1) };
+  });
+}
+
+// --- D'une adresse à sa page ----------------------------------------------------------------------
+
+const rang = (nom: string, ...noms: readonly string[]): number => noms.indexOf(nom);
+
+/** Le dessin du réglage de cette adresse ; null : aucun ne le montre (il s'annonce autrement, ou pas du tout). */
+export function pageDe(p: Projet, a: Adresse): Page | null {
+  const r = reglage(a.id);
+  const { module, court: nom, prefixe } = r;
+  const kit = kitDe(p, a.tranche);
+  switch (module) {
+    case 'osc':
+      return rang(nom, 'table', 'position', 'torsion', 'quantite') >= 0
+        ? table(a, prefixe, rang(nom, 'table', 'position', 'torsion', 'quantite'))
+        : source(a, prefixe, rang(nom, 'onde', 'unisson', 'ecart'));
+    case 'melange':
+      if (/^(jeu|glisse)/.test(nom)) return voix(a, nom === 'jeu' ? 0 : 1);
+      if (/^bruit/.test(nom)) return filtre(a, 'filtre1', 3);
+      return source(a, 'osc1', nom.startsWith('sub') ? 3 : -1);
+    case 'ampli':
+      if (nom === 'velocite' || nom === 'molette') return voix(a, nom === 'velocite' ? 2 : 3);
+      return nom === 'longueur' ? macro({ ...a, id: 'macro.valeur', rang: 5 }, p) : enveloppe(a, 'env_ampli', -1);
+    case 'filtre':
+      return filtre(a, prefixe, rang(nom, 'coupure', 'reso', 'saturation'));
+    case 'filtres':
+      return filtre(a, 'filtre1', -1);
+    case 'enveloppe':
+      return enveloppe(a, prefixe, rang(nom, 'attaque', 'declin', 'maintien', 'relache'));
+    case 'lfo':
+      return lfo(a, prefixe, nom === 'forme' ? 0 : /vitesse|synchro|division/.test(nom) ? 1 : -1);
+    case 'fil':
+      return pageDUnFil(a.tranche, a.rang, nom === 'courbe' ? 3 : nom === 'quantite' ? 2 : -1);
+    case 'macro':
+      return macro(a, p);
+    case 'fut_huit':
+      return pageDUnFut(
+        a.tranche,
+        a.rang,
+        rang(nom, 'accord', 'couleur', 'saturation', 'bruit', 'claque', 'declin', 'largeur', 'espace'),
+      );
+    case 'fut_echantillon':
+      return sample(a, rang(nom, 'debut', 'fin', 'sens', 'niveau'));
+    case 'fut':
+    case 'fut_corps':
+    case 'fut_claque':
+    case 'fut_bruit':
+    case 'fut_couleur': {
+      if (nom === 'volume' || nom === 'pano') return pageDesFuts(a.tranche, a.rang, nom === 'volume' ? 2 : 3);
+      if (nom === 'modele') return pageDesFuts(a.tranche, a.rang, 1);
+      const reglages = p.pistes[a.tranche]?.futs[a.rang]?.reglages ?? {};
+      return pageDUnFut(
+        a.tranche,
+        a.rang,
+        [0, 1, 2, 3, 4, 5, 6, 7].findIndex((i) => montrePar(reglages, i as RangDesHuit) === a.id),
+      );
+    }
+    case 'fut_jeu':
+      return nom === 'longueur' ? pageDUneFrappe(a.tranche, a.rang * NOMBRES.pas, 1) : null;
+    case 'tranche':
+      if (nom === 'volume') return pageDuVolume(p, a.tranche);
+      if (nom === 'muet' || nom === 'solo') return null;
+      return placeDeLaTranche(p, a.tranche) === null
+        ? null
+        : espace(a, rang(nom, 'pano', 'largeur', 'envoi_echo', 'envoi_reverbe'));
+    case 'general':
+      return pageDuGeneral(nom === 'continu' ? -1 : 1);
+    case 'emplacement':
+      return pageDeLaChaine(a.tranche, a.rang, 0);
+    case 'motif':
+      if (nom === 'energie' || nom === 'relance') return pageDuJeu(a.tranche, nom === 'energie' ? 0 : 1);
+      if (!kit && (sorteDe(p, a.tranche) === 'arpege' || nom === 'sens' || nom === 'humain') && nom !== 'longueur')
+        return arpege(a, rang(nom, 'sens', 'octaves', 'division', 'humain'));
+      return motif(a, rang(nom, 'longueur', 'division', 'swing', 'octave'));
+    case 'pas':
+      return rang(nom, 'chance', 'roulement', 'decalage', 'glisse') >= 0
+        ? pageDUnPas(a.tranche, a.rang, rang(nom, 'chance', 'roulement', 'decalage', 'glisse'), 'nid')
+        : pageDUnPas(a.tranche, a.rang, nom === 'degre' ? 1 : rang(nom, 'actif', 'note', 'duree', 'velocite'));
+    case 'frappe':
+      return pageDUneFrappe(
+        a.tranche,
+        a.rang,
+        nom === 'actif' ? 0 : nom === 'velocite' ? 2 : nom === 'roulement' ? 3 : -1,
+      );
+    case 'accord':
+      return pageDUnAccord(a.rang, 1 + rang(nom, 'fondamentale', 'qualite', 'renversement'));
+    case 'scene':
+      if (nom === 'cycle') return pageDeLOrdre(a.rang, 3);
+      return nom === 'energie' ? pageDesScenes(a.rang, 3) : null;
+    case 'morceau':
+      if (nom === 'horloge' || nom === 'envoi_horloge') return horloge(nom === 'horloge' ? 0 : 1);
+      if (nom === 'depart' || nom === 'nb_scenes') return pageDesScenes(0, nom === 'depart' ? 1 : -1);
+      if (nom === 'nb_accords' || nom === 'septiemes') return pageDUnAccord(0, -1);
+      return temps(rang(nom, 'tempo', 'swing', 'tonique', 'mode'));
+    default:
+      return pageDUnEffet(a, module, nom);
+  }
+}
+/** La page d'un effet qu'on vient de poser, aucune molette allumée. */
+export const pageDeLEffet = (tranche: number, emplacement: number, sorte: string): Page | null =>
+  pageDUnEffet({ tranche, rang: emplacement, id: 'emplacement.actif' }, sorte, '');
+/** Celle d'un réglage tel qu'il voyage vers le moteur. */
+export function pageDuCode(p: Projet, tranche: number, rangDuReglage: number, code: number): Page | null {
+  const r = reglageDeCode(code);
+  return r === undefined ? null : pageDe(p, { tranche, rang: rangDuReglage, id: r.id });
+}
+/** Le nom d'un fût, écrit court. */
+export const nomDuFut = (fut: number): string => FUTS[fut] ?? '';

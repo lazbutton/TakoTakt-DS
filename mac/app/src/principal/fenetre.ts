@@ -32,7 +32,7 @@ export function retrouver(): Gardee | null {
 }
 
 /** Ce que chaque écran laisse à une fenêtre ; le principal d'abord. */
-function lesVrais(): Cadre[] {
+export function lesVrais(): Cadre[] {
   const principal = screen.getPrimaryDisplay().id;
   return screen
     .getAllDisplays()

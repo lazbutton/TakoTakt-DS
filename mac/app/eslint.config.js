@@ -15,7 +15,8 @@ const { default: svelte } = await import('eslint-plugin-svelte');
 const { default: globals } = await import('globals');
 
 export default [
-  { ignores: ['node_modules/', 'src/gen/'] },
+  // Les dessins du Pupitre arrivent tout faits (outils/pupitre.mjs).
+  { ignores: ['node_modules/', 'src/gen/', 'src/interface/pupitre/ecrans/'] },
   js.configs.recommended,
   ...tseslint.configs.strict,
   ...svelte.configs.recommended,

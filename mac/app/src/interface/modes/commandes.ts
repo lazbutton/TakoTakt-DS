@@ -4,6 +4,7 @@ import type { Pont } from '../../pont/api';
 import { atelier } from '../etat/atelier.svelte';
 import { lieux } from '../etat/lieux.svelte';
 import { modes } from '../etat/modes.svelte';
+import { mini } from '../pupitre/mini.svelte';
 import { GROSSISSEMENT, type CommandeMenu } from '../textes/menus';
 import { ouvrirLeDepart } from '../feuilles/depart/ouvrir';
 import { sortie } from '../feuilles/reglages/sortie.svelte';
@@ -39,6 +40,8 @@ export function executer(commande: CommandeMenu): void {
       return atelier.basculerLecture();
     case 'expert':
       return modes.basculerExpert();
+    case 'mini':
+      return mini.basculer();
     // Fait par l'app (principal/fenetre.ts) : ils n'arrivent ici que refusés.
     case 'grossir':
       return atelier.annoncer(GROSSISSEMENT.auPlus);

@@ -21,6 +21,7 @@ import { FEUX, LaFenetre, mettreEnPleinEcran, retrouver } from './fenetre';
 import { Recents } from './fichiers';
 import { Adieux } from './manettes';
 import { poserMenus } from './menus';
+import { laisserOuvrirLaMini } from './mini';
 import { enDeveloppement, enEssai, env, refuserLesOptions } from './mode';
 import { Moteur } from './moteur';
 import { toutRendre } from './rechargement';
@@ -130,6 +131,7 @@ function ouvrirFenetre(): BrowserWindow {
     },
   });
   suivie = new LaFenetre(f, gardee);
+  laisserOuvrirLaMini(f);
   f.once('ready-to-show', () => {
     if (!enEssai()) f.show();
     if (gardee?.pleinEcran === true) mettreEnPleinEcran(f, true);

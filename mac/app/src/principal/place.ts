@@ -66,6 +66,13 @@ export function placer(cadre: Cadre, ecrans: readonly Cadre[]): Cadre {
 const unObjet = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const unEntier = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && Math.abs(v) < 1e5;
 
+/** Relit un rectangle gardé ; null : ce n'en est pas un. */
+export function relireUnCadre(v: unknown): Cadre | null {
+  if (!unObjet(v)) return null;
+  const { x, y, largeur, hauteur } = v;
+  return unEntier(x) && unEntier(y) && unEntier(largeur) && unEntier(hauteur) ? { x, y, largeur, hauteur } : null;
+}
+
 /** Relit ce que l'app a gardé ; null : rien, ou un fichier abîmé, et la fenêtre s'ouvre comme la première fois. */
 export function relire(texte: string): Gardee | null {
   let v: unknown;
@@ -74,9 +81,10 @@ export function relire(texte: string): Gardee | null {
   } catch {
     return null;
   }
-  if (!unObjet(v) || !unObjet(v['cadre'])) return null;
-  const { x, y, largeur, hauteur } = v['cadre'];
-  if (!unEntier(x) || !unEntier(y) || !unEntier(largeur) || !unEntier(hauteur)) return null;
+  if (!unObjet(v)) return null;
+  const cadre = relireUnCadre(v['cadre']);
+  if (cadre === null) return null;
+  const { x, y, largeur, hauteur } = cadre;
   const { grossissement } = v;
   return {
     cadre: { x, y, largeur: Math.max(largeur, PLUS_PETITE[0]), hauteur: Math.max(hauteur, PLUS_PETITE[1]) },

@@ -33,6 +33,7 @@
   import { MODES_TEXTES } from '../textes/modes';
   import { SIMPLE } from '../textes/simple';
   import { REPRISE } from '../textes/simple-reprise';
+  import { mini } from '../pupitre/mini.svelte';
   import Manettes from './Manettes.svelte';
   import { aideTrouvee } from './trouver';
 
@@ -130,10 +131,21 @@
     <div class="gauche">
       <span class="feux"></span>
       <span class="app">
-        <Logo />
         {#if reduite}
+          <Logo />
           <span class="nom">{FENETRE.app}</span>
         {:else}
+          <!-- La pieuvre ouvre sa fenêtre. -->
+          <button
+            type="button"
+            class="logo"
+            aria-label={T.mini}
+            title={T.mini}
+            aria-pressed={mini.ouverte}
+            onclick={() => mini.basculer()}
+          >
+            <Logo />
+          </button>
           <button
             type="button"
             class="projet"
@@ -366,6 +378,11 @@
     gap: 8px;
     flex: 0 1 auto;
     min-width: 0;
+  }
+  .logo {
+    display: flex;
+    flex: none;
+    border-radius: 6px;
   }
   .projet {
     display: flex;

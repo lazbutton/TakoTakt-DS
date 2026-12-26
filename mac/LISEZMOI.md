@@ -27,6 +27,8 @@ Un cinquième plan repense la batterie, le 26 décembre 2026 : `PLAN-BATTERIE.md
 
 La grille de pads d'un kit a disparu, en Expert aussi. Un morceau d'avant s'ouvre et sonne comme avant. La passe de ce plan est courte, sur la demande de l'utilisateur : 2 069 essais sans fenêtre, 733 du moteur, les douze parcours de la batterie dans l'app et une vingtaine d'avant, à 0 échec. **Rien n'a été écouté, aucun contrôleur branché** : `PLAN-BATTERIE.md`, « Où on en est ».
 
+**La mini-fenêtre** (26 décembre 2026) : la pieuvre en haut à gauche, View › Mini screen ou ⌘6 ouvrent une petite fenêtre toujours devant, où passent les 181 dessins du Pupitre en haute définition. On touche un réglage, son dessin paraît avec sa vraie valeur ; on ne touche à rien, une vue danse avec le morceau, et chaque scène a son carton. Un clic change de vue, deux la mettent en grand. Comment c'est fait : `app/src/interface/pupitre/LISEZMOI.md`.
+
 Un double-clic sur un `.atelier` l'ouvre dans l'app, et mène un `.sds` à la reprise. À la reprise, la feuille montre les deux écrans de la DS du projet regardé, tels que la console les rend.
 
 Pour l'essayer sans carte : `make -C mac lancer`, « Import from the DS », choisir un dossier, puis `mac/contrats/vecteurs/import/`, qui contient la démo.

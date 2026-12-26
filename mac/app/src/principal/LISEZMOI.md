@@ -6,6 +6,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `principal.ts`                 | l'app : la fenêtre (barre cachée, 1440 × 900 la première fois), l'ordre de départ et d'arrêt, la page rechargée si elle plante (3 fois au plus)          |
 | `fenetre.ts`, `place.ts`       | la fenêtre retrouvée (taille, place, plein écran) et le grossissement ; `place.ts` : les lois, sans Electron                                             |
+| `mini.ts`                      | la mini-fenêtre du Pupitre : la seule que la page puisse ouvrir ; un panneau, sa place gardée                                                            |
 | `moteur.ts`                    | le moteur : lancé, surveillé, relancé, arrêté                                                                                                            |
 | `canaux.ts`                    | ce que la fenêtre peut demander, chaque argument vérifié                                                                                                 |
 | `fichiers.ts`                  | lire, écrire d'un coup, les récents ; sans Electron                                                                                                      |

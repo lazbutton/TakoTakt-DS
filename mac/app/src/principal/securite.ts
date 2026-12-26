@@ -41,7 +41,8 @@ export function fermerLaSession(session: Session, interfaceDossier: string): voi
   session.on('will-download', (e) => e.preventDefault());
 }
 
-/** La page ne va nulle part ailleurs et n'ouvre rien. */
+/** La page ne va nulle part ailleurs et n'ouvre rien. (La grande fenêtre reçoit ensuite le droit d'en ouvrir une, la
+ * mini : mini.ts.) */
 export function fermerLaPage(contenu: WebContents): void {
   contenu.on('will-navigate', (e) => e.preventDefault());
   contenu.on('will-frame-navigate', (e) => e.preventDefault());
