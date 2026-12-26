@@ -26,6 +26,8 @@
     /** Un contrôleur la tient : elle se montre tenue sans avoir le focus. */
     tenue?: boolean;
     prendre?: (() => void) | undefined;
+    /** Ce qu'on lit à la place de la valeur : le résultat d'un écart (« F1 », « 330 ms »). */
+    dit?: string | undefined;
   }
   let {
     id,
@@ -41,11 +43,12 @@
     mod,
     tenue = false,
     prendre,
+    dit,
   }: Props = $props();
 
   const r = $derived(reglage(id));
   const ecrit = $derived(ecrire(r, valeur));
-  const manette = new Manette(() => ({ id, valeur, changer, prendre, nom: etiquette ?? nom }));
+  const manette = new Manette(() => ({ id, valeur, changer, prendre, nom: etiquette ?? nom, detail: dit }));
   const tient = $derived(tenue || manette.prise);
   let corps: HTMLElement | undefined = $state();
 </script>
@@ -55,7 +58,9 @@
     {#if numero !== undefined}<span class="numero">{numero}</span>{/if}
     <Couronne place={versNorme(r, valeur)} {taille} {centre} {eteinte} {mod} tenue={tient} />
     <span class="nom">{nom ?? r.nom}</span>
-    <span class={['valeur', { eteinte }]}>{ecrit.texte}{ecrit.unite === '' ? '' : `${FINE}${ecrit.unite}`}</span>
+    <span class={['valeur', { eteinte }]}>
+      {dit ?? (ecrit.unite === '' ? ecrit.texte : `${ecrit.texte}${FINE}${ecrit.unite}`)}
+    </span>
   </div>
   {#if manette.ouverte}
     <div class="saisie">
