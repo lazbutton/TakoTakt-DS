@@ -16,7 +16,9 @@
 
   const son = $derived(panneau.son);
   const dessous = $derived(
-    son.sorte === 'kit' ? T.duKit(son.de) : { modele: T.duModele, mele: T.mele, mien: T.mien }[son.sorte],
+    son.sorte === 'kit'
+      ? T.duKit(son.de)
+      : { modele: T.duModele, mele: T.mele, mien: T.mien, sample: T.sample }[son.sorte],
   );
 
   const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes && lieux.manettes.molettesAuFut === true);
