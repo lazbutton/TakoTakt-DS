@@ -57,6 +57,7 @@ import {
   type Chemin,
   type Effet,
   type Fil,
+  type Fut,
   type IdLfo,
   type Json,
   type Nomme,
@@ -66,6 +67,7 @@ import {
   type Projet,
   type Reglages,
   type Son,
+  type SonDuFut,
   type Sorte,
 } from './projet';
 import type { FichierSon } from './sons';
@@ -132,7 +134,23 @@ export type Operation =
       readonly points: readonly PointDessin[];
     }
   /** Remplace le son d'une piste ; pour un kit, les réglages de ses fûts avec. Ni les pas, ni les effets. */
-  | { readonly op: 'poser_son'; readonly tranche: number; readonly son: Son; readonly futs?: readonly Reglages[] }
+  | {
+      readonly op: 'poser_son';
+      readonly tranche: number;
+      readonly son: Son;
+      readonly futs?: readonly Reglages[];
+      /** D'où vient chacun de ces fûts ; null, ou rien : on le retrouve d'après ses réglages. */
+      readonly sons?: readonly (SonDuFut | null)[];
+    }
+  /** Un fût d'un kit prend ces réglages à la place des siens, et ce nom ; ses frappes restent. « prendreUnFut » dit ce qui
+   * est au morceau et se garde. */
+  | {
+      readonly op: 'poser_fut';
+      readonly tranche: number;
+      readonly fut: number;
+      readonly reglages: Reglages;
+      readonly son: SonDuFut | null;
+    }
   | { readonly op: 'inserer_accord'; readonly rang: number; readonly accord: Reglages }
   | { readonly op: 'retirer_accord'; readonly rang: number }
   | { readonly op: 'deplacer_accord'; readonly de: number; readonly vers: number }
@@ -468,7 +486,23 @@ function dessiner(p: Projet, tranche: number, lfo: IdLfo, points: readonly Point
   return changer(p, ['pistes', tranche, 'son', 'dessins', lfo], points.length === 0 ? undefined : points);
 }
 
-function poserSon(p: Projet, tranche: number, son: Son, futs: readonly Reglages[] | undefined): Projet {
+function futAvec(f: Fut, reglages: Reglages, son: SonDuFut | null): Fut {
+  const { frappes, autres } = f;
+  return {
+    reglages,
+    frappes,
+    ...(autres === undefined ? {} : { autres }),
+    ...(son === null ? {} : { son: { ...son, nom: nomPropre(son.nom) } }),
+  };
+}
+
+function poserFut(p: Projet, tranche: number, f: number, reglages: Reglages, son: SonDuFut | null): Projet {
+  const fut = p.pistes[tranche]?.futs[f];
+  exiger(fut !== undefined, `no drum ${f} on channel ${tranche}`);
+  return changer(p, ['pistes', tranche, 'futs', f], futAvec(fut, propres(reglages), son));
+}
+
+function poserSon(p: Projet, { tranche, son, futs, sons }: Extract<Operation, { readonly op: 'poser_son' }>): Projet {
   const piste = p.pistes[tranche];
   exiger(piste !== undefined, `no sound on channel ${tranche}`);
   exiger(son.fils.length === NOMBRES.fils && son.macros.length === NOMBRES.macros, 'a whole sound is expected');
@@ -486,7 +520,10 @@ function poserSon(p: Projet, tranche: number, son: Son, futs: readonly Reglages[
   const nouveaux = piste.futs.map((f, i) => {
     const v = futs?.[i];
     if (v === undefined) return f;
-    return { ...f, reglages: { ...duJeu(propres(v), false), ...duJeu(f.reglages, true) } };
+    const reglages = { ...duJeu(propres(v), false), ...duJeu(f.reglages, true) };
+    // Un fût dont rien ne change garde son nom.
+    const leMeme = sons === undefined && differences(f.reglages, reglages).length === 0;
+    return futAvec(f, reglages, leMeme ? (f.son ?? null) : (sons?.[i] ?? null));
   });
   return { ...p, pistes: avecPiste(p.pistes, tranche, { ...piste, son: net, futs: nouveaux }) };
 }
@@ -705,7 +742,9 @@ function transformer(p: Projet, o: Operation): Projet {
     case 'dessiner':
       return dessiner(p, o.tranche, o.lfo, o.points);
     case 'poser_son':
-      return poserSon(p, o.tranche, o.son, o.futs);
+      return poserSon(p, o);
+    case 'poser_fut':
+      return poserFut(p, o.tranche, o.fut, o.reglages, o.son);
     case 'inserer_accord':
       return inserer(p, ACCORDS, o.rang, propres(o.accord));
     case 'retirer_accord':

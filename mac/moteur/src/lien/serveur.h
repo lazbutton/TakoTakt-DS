@@ -47,6 +47,8 @@ public:
     void surveiller(int fd, std::function<void()> lisible);
     // Le même, pour un autre descripteur (le MIDI) : les deux se surveillent ensemble.
     void surveiller_aussi(int fd, std::function<void()> lisible);
+    // Un troisième, dont la ronde fait tout (les ondes des fûts) : il ne fait que réveiller.
+    void reveiller_pour(int fd) { reveil_ = fd; }
 
     // ---- Quand le fil principal est retenu plus haut dans la pile (un plugin y fait tourner sa boucle : plugins/cocoa.h).
     // Attendre autrement que par poll ; mêmes arguments, même résultat.
@@ -111,7 +113,7 @@ private:
     bool entretemps_ = false, occupe_ = false;
     std::deque<std::pair<msg::Message, std::uint16_t>> retenus_;    // ce qui attend que la pile se vide, dans l'ordre
     std::optional<Heure> partie_;           // l'app s'en va, et la pile n'est pas vide
-    int surveille_ = -1, surveille_aussi_ = -1;
+    int surveille_ = -1, surveille_aussi_ = -1, reveil_ = -1;
     std::function<void()> lisible_, lisible_aussi_;
 };
 

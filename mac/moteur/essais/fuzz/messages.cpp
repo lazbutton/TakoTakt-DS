@@ -161,6 +161,20 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         case 6: return msg::PluginsLire{static_cast<std::uint8_t>(l.u8() % 2)};
         case 7: return msg::PluginOuvrir{tranche, emplacement, std::string(l.u8(), 'x')};
         case 8: return msg::PluginFermer{tranche, emplacement};
+        case 9: {
+            msg::FutOndeLire m;
+            m.cle = l.u8();
+            m.fut = l.rang8(8);
+            m.couche = l.rang8(4);
+            m.velocite = l.u8();
+            m.colonnes = l.rang16(2048);
+            m.duree = static_cast<float>(l.valeur(0, 500));
+            for (int n = l.entre(0, 12); n > 0 && !l.fini(); n--) {
+                const reg::Reglage& r = l.reglage();
+                m.reglages.push_back({0, r.code, l.valeur(r.min, r.max)});
+            }
+            return m;
+        }
         default: return msg::Note{piste_de(l), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
     }
 }

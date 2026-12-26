@@ -8,6 +8,7 @@ Un JSON par son, rangé par famille : `<famille>/<nom>.json`. Son format : `mac/
 - **Leur version poussée**, à côté : `<nom>_pousse.json` (`"pousse_de": "nappes/choeur"`).
 - **Les sons neufs**, sans `ds` ni `pousse_de` : nappes, claviers et cloches (S32), basses, solos et voix (S33), percussions, bruitages, textures et kits (S34). Ce que S33 et S34 ont appris est plus bas.
 - **`index.json`** : la fiche, les mesures et la forme de chaque son. C'est ce que lit l'app pour la liste et la carte.
+- **`futs.json`** : les 128 sons d'un fût seul (S304), seize par fût, ceux des huit kits et des huit modèles : leurs réglages, leurs mesures, leur place sur la carte. Fabriqué par `--mesurer-futs`.
 
 **Aucun des sons de la DS ni de leurs versions poussées ne s'écrit à la main.** Les règles sont dans `mac/moteur/src/outils/fabriquer_sons.cpp`.
 

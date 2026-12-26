@@ -7,12 +7,14 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import donnees from '../../../maquettes/batterie/donnees.json';
-import { BATTERIE } from '../../src/modele';
+import type { IdReglage } from '../../src/gen/registre';
+import { BATTERIE, ecrireProjet, lireProjet, valeurDe } from '../../src/modele';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { futs, TEINTES_DES_FUTS } from '../../src/interface/etat/futs.svelte';
 import { lieux } from '../../src/interface/etat/lieux.svelte';
 import { modes } from '../../src/interface/etat/modes.svelte';
 import { ZONES, taille, type TailleDesFuts } from '../../src/interface/modes/taille';
+import { morceauDesFuts } from './futs-morceau';
 
 const INTERFACE = join(import.meta.dirname, '..', '..', 'src', 'interface');
 
@@ -140,5 +142,17 @@ describe('les règles du plan', () => {
         prises.set(cle, f);
       }
     }
+  });
+});
+
+describe('le morceau des planches', () => {
+  it('s’écrit, se relit, et dit ce que dit donnees.json', () => {
+    const p = lireProjet(ecrireProjet(morceauDesFuts()));
+    const a = (id: IdReglage, rang = 0): number => valeurDe(p, { tranche: BATTERIE, rang, id });
+    expect(donnees.futs.map((_, f) => a('fut_jeu.longueur', f))).toEqual([0, 0, 16, 0, 0, 0, 12, 16]);
+    expect(a('frappe.roulement', 2 * 64 + 11)).toBe(3);
+    expect(a('frappe.chance', 6 * 64 + 7)).toBe(75);
+    expect(p.pistes[BATTERIE]?.son.nom).toBe('Béton');
+    expect(p.morceau.scenes.slice(0, 6).map((s) => s.nom)).toEqual(donnees.scenes.map((s) => s.nom));
   });
 });
