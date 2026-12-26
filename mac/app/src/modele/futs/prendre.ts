@@ -124,7 +124,7 @@ export function prendreUnKit(
   const futs = kit.futs?.map((r, f) => (epingles.includes(f) ? (piste?.futs[f]?.reglages ?? r) : r)) ?? null;
   const charger = chargerSon(p, tranche, id, { ...kit, futs });
   const operations = charger.operations.map((o): Operation =>
-    o.op === 'poser_son'
+    o.op === 'poser_son' && epingles.length > 0
       ? { ...o, sons: futs?.map((_, f) => (epingles.includes(f) ? sonDuFut(p, tranche, f) : null)) ?? [] }
       : o,
   );
@@ -132,7 +132,7 @@ export function prendreUnKit(
   const place = colle === undefined ? null : placeAuBout(kit.effets);
   if (colle !== undefined && place !== null)
     operations.push({ op: 'poser_effet', tranche, emplacement: place, effet: colle });
-  return { ...charger, nom: 'kit', operations };
+  return { ...charger, operations };
 }
 
 // --- Varier --------------------------------------------------------------------------------------------------
