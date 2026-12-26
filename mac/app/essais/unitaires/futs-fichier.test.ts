@@ -63,6 +63,22 @@ describe('ce que dit un fichier', () => {
     compresse.set(new TextEncoder().encode('ima4'), 38);
     expect(raison(() => lireAiff(compresse))).toBe('pas_du_son');
   });
+  it('au-dessus de 48 000 Hz, il y est ramené, l’AIFF aussi', async () => {
+    const vus: [string, number][] = [];
+    const decodeur = (o: Uint8Array, frequence: number): Promise<Sons> => {
+      vus.push([String.fromCharCode(...o.subarray(0, 4)), frequence]);
+      return Promise.resolve({ frequence, voies: [voie(note(0.01))] });
+    };
+    for (const o of [wav([note(0.05)], 96_000), aiff([note(0.05)], { frequence: 96_000 }), wav([note(0.05)])])
+      await decoder(o, decodeur);
+    expect(vus).toEqual([
+      ['RIFF', 48_000],
+      ['RIFF', 48_000],
+      ['RIFF', F],
+    ]);
+    expect((await decoder(aiff([note(0.05)]), decodeur)).frequence).toBe(F);
+    expect(vus).toHaveLength(3);
+  });
   it('un fichier vide, trop gros, abîmé, ou qui n’est pas du son se refuse', async () => {
     const jamais = (): Promise<Sons> => Promise.reject(new Error('illisible'));
     const refus = (o: Uint8Array<ArrayBuffer>): Promise<string> =>

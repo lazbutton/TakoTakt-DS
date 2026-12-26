@@ -212,8 +212,9 @@ export interface Pont {
     rouvrir(chemin: string): Promise<Resultat<FichierLu>>;
     /** Lit un projet déjà ouvert ou récent sans l'ouvrir : l'ordre des récents n'en change pas. */
     regarder(chemin: string): Promise<Resultat<FichierLu>>;
-    /** Demande un fichier de son et le lit : « Load a sample… » (S322). */
-    ouvrirSon(): Promise<Resultat<SonLu>>;
+    /** Demande des fichiers de son et les lit, un par fût au plus : « Load a sample… » (S322). « laisses » : combien ont été
+     * choisis en trop, et pas lus. */
+    ouvrirSons(): Promise<Resultat<{ sons: SonLu[]; laisses: number }>>;
     /** Écrit un projet là où il a été ouvert ou enregistré. */
     enregistrer(chemin: string, texte: string): Promise<Resultat<FichierEcrit>>;
     /** Demande où écrire, puis écrit. « nom » : celui proposé, sans extension. */
@@ -286,7 +287,7 @@ export const CANAUX = {
   fichiersOuvrir: 'fichiers:ouvrir',
   fichiersRouvrir: 'fichiers:rouvrir',
   fichiersRegarder: 'fichiers:regarder',
-  fichiersOuvrirSon: 'fichiers:ouvrir-son',
+  fichiersOuvrirSons: 'fichiers:ouvrir-sons',
   fichiersEnregistrer: 'fichiers:enregistrer',
   fichiersEnregistrerSous: 'fichiers:enregistrer-sous',
   fichiersEnregistrerTous: 'fichiers:enregistrer-tous',

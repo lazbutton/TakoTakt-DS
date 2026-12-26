@@ -58,14 +58,17 @@ export class Samples {
     else if (this.vise?.fut !== fut || this.vise.nombre !== nombre) this.vise = { fut, nombre };
   }
 
-  /** « Load a sample… » : un fichier du Mac, pour ce fût. */
+  /** « Load a sample… » : des fichiers du Mac, pour ce fût et les suivants. */
   async charger(fut: number): Promise<void> {
-    const lu = await atelier.demanderUnSon();
-    if (lu !== null) await this.poser(fut, [{ nom: lu.nom, lire: () => Promise.resolve(lu.octets) }]);
+    const lus = await atelier.demanderDesSons();
+    if (lus === null) return;
+    const fichiers = lus.sons.map(({ nom, octets }) => ({ nom, lire: () => Promise.resolve(octets) }));
+    await this.poser(fut, fichiers, lus.laisses);
   }
 
-  /** Pose ces fichiers à partir de ce fût. Celui qui ne se lit pas ne change rien, et le dit ; les autres se posent. */
-  async poser(fut: number, fichiers: readonly APoser[]): Promise<void> {
+  /** Pose ces fichiers à partir de ce fût. Celui qui ne se lit pas ne change rien, et le dit ; les autres se posent.
+   * « laisses » : ceux qu'on avait choisis en plus. */
+  async poser(fut: number, fichiers: readonly APoser[], laisses = 0): Promise<void> {
     const tranche = atelier.piste;
     if (this.occupe || !aUnKit(atelier.projet, tranche)) return;
     const pris = fichiers.slice(0, NOMBRES.futs - fut);
@@ -90,7 +93,8 @@ export class Samples {
     } finally {
       this.occupe = false;
     }
-    if (fichiers.length > pris.length) mots.push({ texte: T.deTrop(fichiers.length - pris.length), erreur: true });
+    const deTrop = fichiers.length - pris.length + laisses;
+    if (deTrop > 0) mots.push({ texte: T.deTrop(deTrop), erreur: true });
     // Le temps de les lire, la piste a pu s'en aller.
     const avant = atelier.projet;
     if (poses.length > 0 && aUnKit(avant, tranche)) {

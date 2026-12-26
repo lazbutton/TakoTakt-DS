@@ -39,7 +39,7 @@ import { stockage, type Rangement } from '../../../ecrans/sonotheque/miens';
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
 import { lieux } from '../../../etat/lieux.svelte';
-import { cleDuSample, ondes } from '../../../etat/ondes.svelte';
+import { ondes } from '../../../etat/ondes.svelte';
 import { FUTS_PANNEAU as T } from '../../../textes/futs-panneau';
 
 /** Lâché aussi près d'un son, c'est lui. */
@@ -152,13 +152,11 @@ export class Panneau {
   niveler(): void {
     const n = this.aNiveler;
     if (n === null) return;
-    const echantillon = cleDuSample(this.fut.echantillon);
     const onde = ondes.de(n.fut, n.reglages, {
       force: 127,
       colonnes: COLONNES,
       place: 'panneau niveau',
       tranche: n.tranche,
-      echantillon,
     });
     if (onde?.juste !== true) return;
     this.aNiveler = null;
@@ -212,8 +210,7 @@ export class Panneau {
   }
   /** Ce que rend ce fût, ses molettes au repos ; 0 : on ne le sait pas encore. */
   private energieDe(reglages: Reglages): number {
-    const echantillon = cleDuSample(this.fut.echantillon);
-    const d = { force: 127, colonnes: COLONNES, place: 'panneau énergie', tranche: this.tranche, echantillon };
+    const d = { force: 127, colonnes: COLONNES, place: 'panneau énergie', tranche: this.tranche };
     const onde = ondes.de(futs.choisi, sansLesHuit(reglages), d);
     return onde?.juste === true ? onde.energie : 0;
   }
