@@ -23,7 +23,7 @@ La couleur (saturation, écrasement, graves, aigus, volume, pano, envois) est ce
 | `lecture_ds.h`, `lecture_ds.cpp` | les relire à la fréquence de la carte |
 | `outils_son.h` | un sinus rapide, un carré et un triangle sans repliement, monter et redescendre d'un canal |
 | `modeles.h`, `modeles.cpp` | les 64 modèles ; `couches_de_la_ds` (d'un son de la DS aux couches) ; `rendre_seul` (le son d'un fût, hors du moteur) |
-| `ondes.h`, `ondes.cpp` | l'onde d'une frappe, pour l'écran (S303) : `rendre_seul` réduit en colonnes, dans un fil à lui, à basse priorité ; une demande d'une même clé remplace celle qui attend. Les 64 modèles : 300 ms de calcul en tout |
+| `ondes.h`, `ondes.cpp` | l'onde d'une frappe, pour l'écran (S303) : `rendre_seul` réduit en colonnes, dans un fil à lui, à basse priorité ; une demande d'une même clé remplace celle qui attend. Les 64 modèles : 300 à 350 ms de calcul en tout, selon ce que fait la machine |
 | `modeles.json` | les mêmes modèles, pour l'app. Fabriqué : voir plus bas |
 
 ## Le chemin du son
