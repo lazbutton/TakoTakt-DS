@@ -177,10 +177,10 @@ void Serveur::servir(int fd_vie, const Recu& recu, const Ronde& ronde) {
 
 std::vector<pollfd> Serveur::a_surveiller(bool occupe) const {
     const short app = attente_.empty() ? POLLIN : static_cast<short>(POLLIN | POLLOUT);
-    std::vector<pollfd> f = {{fd_vie_, POLLIN, 0}, {tuyau_signal[0], POLLIN, 0}, {ecoute_, POLLIN, 0}, {app_, app, 0}, {surveille_, POLLIN, 0}, {surveille_aussi_, POLLIN, 0}};
+    std::vector<pollfd> f = {{fd_vie_, POLLIN, 0}, {tuyau_signal[0], POLLIN, 0}, {ecoute_, POLLIN, 0}, {app_, app, 0}, {surveille_, POLLIN, 0}, {surveille_aussi_, POLLIN, 0}, {reveil_, POLLIN, 0}};
     // Son départ est noté : l'entendre encore réveillerait sans fin. Et ce que personne ne lira tout de suite, de même.
     if (partie_) f[0].fd = f[1].fd = -1;
-    if (occupe) f[2].fd = f[4].fd = f[5].fd = -1;
+    if (occupe) f[2].fd = f[4].fd = f[5].fd = f[6].fd = -1;
     return f;
 }
 
