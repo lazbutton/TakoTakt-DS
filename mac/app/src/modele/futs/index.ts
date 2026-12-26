@@ -1,4 +1,5 @@
-// Les fûts d'un kit, sans écran. Une ligne par fichier : chaque fiche ajoute la sienne.
+// Les fûts dans le modèle (mac/PLAN-BATTERIE.md) : du TypeScript pur, sans écran. Une ligne par fichier.
+export * from './huit';
 export * from './longueur';
 export * from './niveau';
 export * from './carte';
