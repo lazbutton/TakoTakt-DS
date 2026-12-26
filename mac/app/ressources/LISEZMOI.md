@@ -1,9 +1,10 @@
 # ressources : ce que le paquet ajoute à l'app
 
-| Fichier        | Quoi                                                                                                                                                                                                                                   |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `icone.icns`   | l'icône, fabriquée par `npm run icone` (`outils/icone.mjs`) : le logo (seize pads, ceux du T allumés), aux teintes de `teintes.css`, sur un carré arrondi de 824 dans 1024. L'image de 1024 de côté : `mac/build/icone/icone-1024.png` |
-| `droits.plist` | les droits de la vraie signature, voir plus bas                                                                                                                                                                                        |
+| Fichier        | Quoi                                                                                                                                                                                                                               |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `icone.icns`   | l'icône, fabriquée par `npm run icone` (`outils/icone.mjs`) à partir des trois dessins d'`icone/`. L'image de 1024 de côté : `mac/build/icone/icone-1024.png`                                                                      |
+| `icone/`       | la pieuvre, d'un seul trait blanc sur un carré arrondi noir de 824 dans 1024 : `grande.svg` dès 128 points, `moyenne.svg` pour 32 et 64 (un trait plus gras, moins de vagues), `petite.svg` pour 16 (son propre dessin, sans yeux) |
+| `droits.plist` | les droits de la vraie signature, voir plus bas                                                                                                                                                                                    |
 
 ## Construire le paquet
 

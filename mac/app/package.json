@@ -24,7 +24,7 @@
     "comparer": "node outils/comparer.ts",
     "galerie": "node outils/galerie.ts",
     "paquet": "npm run construire && node outils/paquet.mjs",
-    "icone": "electron --force-device-scale-factor=1 --force-color-profile=srgb outils/icone.mjs",
+    "icone": "node outils/icone.mjs",
     "essai:paquet": "npm run paquet && node outils/paquet.mjs --essai && node outils/paquet.mjs --gardee && ATELIER_ESSAIS=paquet vitest run"
   },
   "devDependencies": {

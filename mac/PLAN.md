@@ -160,7 +160,7 @@ Les sessions mesurent, elles n'entendent pas. `make -C mac ecoute` écrit tout d
 |---|---|---|
 | La licence du projet | S45 | Aucune dépendance sous GPL, AGPL ou LGPL, pour garder le choix |
 | Le nom définitif | La première sortie | S43 est partie avec « TakoTakt Atelier », identifiant `com.takotakt.atelier`, écrits à un seul endroit du paquet : en changer est un geste, puis refaire le DMG |
-| L'icône de l'app | Quand tu veux | S43 l'a tirée du logo : le T en seize pads, rose sur un carré arrondi sombre (`mac/app/ressources/icone.icns` ; `npm run icone` la refait et en écrit l'image dans `mac/build/icone/icone-1024.png`). À toi de dire si elle te va : la changer, c'est retoucher `mac/app/outils/icone.mjs` et refaire le paquet |
+| L'icône de l'app | Fait, le 26 décembre 2026 | Une pieuvre d'un seul trait, blanc sur noir : l'onde d'un coup de kick. L'utilisateur l'a choisie, à la place du T en pads ; elle est aussi dans la barre de l'app et ses réglages (`composants/Logo.svelte`). Ses trois dessins sont dans `mac/app/ressources/icone/` ; `npm run icone` refait `icone.icns`, et la nouvelle icône ne se voit qu'une fois le paquet refait |
 | Deux outils du paquet sous des licences hors de la règle | Avant S45 | `argparse` (Python-2.0) et `truncate-utf8-bytes` (WTFPL), que demande electron-builder : permissives, jamais embarquées. Tolérées et notées dans `mac/TIERS.md`. Une règle sans exception demanderait un autre outil pour faire le paquet |
 | Fusionner `atelier` dans `main` | Quand tu veux | Ce push vers `main` appellera tes publications iPhone et 3DS |
 | Signer et notariser | La première sortie | Signature « ad hoc » |
