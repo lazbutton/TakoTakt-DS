@@ -1,6 +1,7 @@
 <script lang="ts">
   // La tête d'un kit : le nom de sa piste, celui du kit (qui ouvre les kits), au milieu ce qui charge et allège le rythme
   // (Energie.svelte, S321) ou l'invite d'un motif vide, puis « Ideas » et vider.
+  import { futsDAilleurs } from '../../../../../modele';
   import { Bouton, Icone } from '../../../../composants/grille';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { futs } from '../../../../etat/futs.svelte';
@@ -17,7 +18,11 @@
   import Milieu from './Milieu.svelte';
 
   const serre = $derived(modes.taille.futs.dedans[0] < 900);
-  const kit = $derived(nomDuSon(atelier.projet, atelier.piste));
+  /** « Béton + 1 » : un fût vient d'ailleurs. */
+  const leKit = pose(() =>
+    T.leKit(nomDuSon(atelier.projet, atelier.piste), futsDAilleurs(atelier.projet, atelier.piste).length),
+  );
+  const kit = $derived(leKit.v);
   const ouverts = $derived(futs.vue === 'kits');
   const sansNote = pose(() => ecriture.sansNote);
   const vide = pose(() => ecriture.vide);

@@ -2,9 +2,10 @@
   // Le pad d'un fût, au bout gauche de sa ligne : son nom, son son, sa petite onde ; M et S à la place de l'onde quand il
   // est choisi. Le toucher le choisit et le fait entendre, plus fort en haut ; le tenir, morceau lancé, le roule, et
   // glisser à droite serre les coups.
-  import { NOMS_MODELES } from '../../../../../gen/registre';
+  import { untrack } from 'svelte';
+
+  import { sonDuFut, VIDE } from '../../../../../modele';
   import { BoutonMS, Icone } from '../../../../composants/grille';
-  import { modeleDe } from '../../../../ecrans/batterie/fut';
   import { atelier } from '../../../../etat/atelier.svelte';
   import { futs } from '../../../../etat/futs.svelte';
   import { MODES_TEXTES } from '../../../../textes/modes';
@@ -32,9 +33,15 @@
   const SERRES = 4;
 
   const nom = $derived(FUTS.nom(fut));
-  const lesReglages = pose(() => atelier.projet.pistes[atelier.piste]?.futs[fut]?.reglages ?? {});
+  const lesReglages = pose(() => atelier.projet.pistes[atelier.piste]?.futs[fut]?.reglages ?? VIDE);
   const reglages = $derived(lesReglages.v);
-  const son = $derived(NOMS_MODELES[nom]?.[modeleDe(reglages)] ?? '');
+  const saMarque = pose(() => atelier.projet.pistes[atelier.piste]?.futs[fut]?.son);
+  /** Son nom ne se recherche que si le son change, pas à chaque frappe. */
+  const son = $derived.by(() => {
+    void reglages;
+    void saMarque.v;
+    return untrack(() => sonDuFut(atelier.projet, atelier.piste, fut).nom);
+  });
   const ici = $derived(futs.choisi === fut);
   const leMuet = pose(() => ecriture.estCoupe(fut));
   const leSeul = pose(() => atelier.valeur({ tranche: atelier.piste, rang: fut, id: 'fut_jeu.solo' }) !== 0);

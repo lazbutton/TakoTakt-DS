@@ -11,7 +11,8 @@ export const FUTS_LIGNES = {
   /** La poignée au bout de la boucle d'un fût. */
   boucle: (nom: string, pas: number) => `${nom} loops after ${pas} steps`,
   pas: (n: number) => `${n} steps`,
-  /** Le nom du kit, dans la tête. */
+  /** Le nom du kit, dans la tête, et combien de fûts viennent d'ailleurs. */
+  leKit: (nom: string, ailleurs: number) => (ailleurs === 0 ? nom : `${nom} + ${ailleurs}`),
   kit: (nom: string) => `Change kit: ${nom}`,
   revenir: 'Back to the beat',
   vitesse: 'Step',

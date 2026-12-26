@@ -11,7 +11,9 @@ export { GRAND, MOYEN, PORTABLE } from './compo';
 export interface Futs extends Compo {
   /** Choisit la piste de cette tranche, dans la bande, et attend. */
   choisirLaPiste(tranche: number): Promise<void>;
-  /** Le fût choisi, celui que garde l'app avec le projet ; lu sur la ligne qui le dit (data-fut-choisi de la fenêtre). */
+  /** De vrais gestes de la souris, au milieu de cet élément : un clic, ou un glissé de (dx, dy). */
+  souris(selecteur: string, glisse?: readonly [number, number]): Promise<void>;
+  /** Le fût choisi, de 0 à 7 (data-fut-choisi de la fenêtre). */
   fut(): Promise<number>;
 }
 
@@ -27,6 +29,31 @@ export async function ouvrirFuts(
       const bouton = `section [data-tranche="${tranche}"] .choisir`;
       await c.cliquer(bouton);
       await c.attendre(`la piste ${tranche} choisie`, `document.querySelector(${s(bouton)}).ariaPressed === 'true'`);
+    },
+    souris: async (selecteur, glisse = [0, 0]) => {
+      await c.attendre(selecteur, `document.querySelector(${s(selecteur)}) !== null`);
+      const [x, y] = await c.app.page<[number, number]>(
+        `((r) => [r.x + r.width / 2, r.y + r.height / 2])(document.querySelector(${s(selecteur)}).getBoundingClientRect())`,
+      );
+      const envoyer = (type: string, a: number, b: number, buttons: number): Promise<unknown> =>
+        c.app.demander({
+          faire: 'commande',
+          nom: 'Input.dispatchMouseEvent',
+          parametres: {
+            type,
+            x: a,
+            y: b,
+            button: type === 'mouseMoved' && buttons === 0 ? 'none' : 'left',
+            buttons,
+            clickCount: 1,
+          },
+        });
+      const [dx, dy] = glisse;
+      await envoyer('mouseMoved', x, y, 0);
+      await envoyer('mousePressed', x, y, 1);
+      if (dx !== 0 || dy !== 0)
+        for (let i = 1; i <= 4; i++) await envoyer('mouseMoved', x + (dx * i) / 4, y + (dy * i) / 4, 1);
+      await envoyer('mouseReleased', x + dx, y + dy, 0);
     },
     fut: () => c.app.page<number>(`Number(document.querySelector('.fenetre.modes').dataset.futChoisi)`),
   };

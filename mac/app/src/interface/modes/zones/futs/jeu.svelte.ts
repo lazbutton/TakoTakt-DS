@@ -4,9 +4,7 @@ import type { JeuDUnFut } from './lignes/cases';
 
 class JeuMontre {
   /** Le jeu de ce fût ; null : ce qui est écrit, tel quel. */
-  du(_fut: number): JeuDUnFut | null {
-    return null;
-  }
+  readonly du: (fut: number) => JeuDUnFut | null = () => null;
 }
 
 export const jeuMontre = new JeuMontre();
