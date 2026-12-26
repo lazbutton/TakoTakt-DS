@@ -400,7 +400,8 @@ describe('dans la galerie, devant un faux moteur', () => {
     })()`;
 
     it.each(TAILLES)('%i × %i : chaque piste, sans pas, avec un pas, avec ses verrous', async (l, h) => {
-      for (const piste of PISTES) {
+      // Le panneau d'un kit a son essai (futs-panneau).
+      for (const piste of PISTES.filter((t) => t !== BATTERIE)) {
         await ouvrir(piste, [l, h]);
         const ici = `piste ${piste}, ${l} × ${h}`;
         expect(await lire(COUPES), ici).toEqual([]);
