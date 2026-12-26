@@ -126,7 +126,8 @@ describe('chaque élément qu’on touche a sa ligne', () => {
     ['Compo, une mélodie, un pas verrouillé', EXPERT + VERROU],
     ['Compo, les accords', `${EXPERT} lieux.choisirPiste(0);`],
     ['Compo, le rouleau', `${EXPERT} lieux.choisirPiste(${MELODIE}); modes.voirMesures(4);`],
-    ['Compo, une grande fenêtre, ses tranches et la voie', EXPERT, GRAND],
+    ['Compo, une grande fenêtre, ses tranches et la voie', `${EXPERT} lieux.choisirPiste(${MELODIE});`, GRAND],
+    ['Compo, la batterie, une grande fenêtre', EXPERT, GRAND],
     ['Live', `${EXPERT} modes.aller('live');`],
     ['Live, une fenêtre moyenne', `${EXPERT} modes.aller('live');`, MOYEN],
     ['le mixage', `${EXPERT} modes.ouvrirTiroir('mixage');`],
@@ -212,7 +213,7 @@ describe('dans la barre', () => {
         h,
       ]);
       const avant = await lire(PLACES);
-      const [x, y] = await g.milieu('[data-zone=grille] [role=application]');
+      const [x, y] = await g.milieu(':is([data-zone=grille], [data-piece=lignes]) [role=application]');
       await g.commande('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none' });
       await image();
       expect(await lire(PLACES)).toEqual(avant);
@@ -348,9 +349,9 @@ describe('chaque geste écrit est vrai', () => {
 
   // --- La grille
 
-  const GRILLE = '[data-zone=grille] [role=application]';
+  const GRILLE = ':is([data-zone=grille], [data-piece=lignes]) [role=application]';
   const pad = (r: number, c: number): string =>
-    `[data-zone=grille] .pads > .colonne:nth-child(${c + 1}) > .case:nth-child(${r + 1}) .pad`;
+    `:is([data-zone=grille] .pads > .colonne:nth-child(${c + 1}) > .case:nth-child(${r + 1}) .pad, [data-ligne="${r}"] .pad:nth-child(${c + 1}))`;
   const tenu = (): Promise<{ pas: number; rangee: number } | null> => lire(`${E}.lieux.pasTenu`);
   const tenir = (pas: number, rangee: number): Promise<void> =>
     faire(`lieux.tenir({ pas: ${pas}, rangee: ${rangee} })`);
@@ -402,7 +403,7 @@ describe('chaque geste écrit est vrai', () => {
     await geste(de, 'souris', '⇧ drag', () =>
       sansChanger(
         async () => tirer(await g.milieu(pad(0, 0)), await g.milieu(pad(0, 5)), { maj: true }),
-        async () => expect(await compter('[data-zone=grille] .cadre')).toBe(2),
+        async () => expect(await compter('[data-piece=lignes] .cadre')).toBe(2),
       ),
     );
 
@@ -465,7 +466,7 @@ describe('chaque geste écrit est vrai', () => {
     await geste(de, 'clavier', '⌘D', async () => {
       await tenir(plein, rangee);
       const avant = await lire<number>(
-        `document.querySelectorAll('[data-zone=grille] .pad.allume:not(.queue)').length`,
+        `document.querySelectorAll(':is([data-zone=grille], [data-piece=lignes]) .pad.allume:not(.queue)').length`,
       );
       const choisis = await tenu();
       await change(
@@ -474,7 +475,7 @@ describe('chaque geste écrit est vrai', () => {
           // La copie est tenue, après l'original.
           expect((await tenu())?.pas).toBeGreaterThan(choisis?.pas ?? 0);
           expect(
-            await lire<number>(`document.querySelectorAll('[data-zone=grille] .pad.allume:not(.queue)').length`),
+            await lire<number>(`document.querySelectorAll(':is([data-zone=grille], [data-piece=lignes]) .pad.allume:not(.queue)').length`),
           ).toBeGreaterThanOrEqual(avant);
         },
       );
@@ -639,30 +640,25 @@ describe('chaque geste écrit est vrai', () => {
     await copierEtRedire(de, 4, 6, rangee ?? 0, actif);
   });
 
-  it('la voie de la force, le nom d’un fût', async () => {
-    await ouvrir('', GRAND);
-    const velocite = (): Promise<number> => valeur(BATTERIE, 'frappe.velocite', 4);
+  it('la voie de la force', async () => {
+    await ouvrir(`lieux.choisirPiste(${MELODIE});`, GRAND);
+    // La deuxième note des planches, au quatrième pas.
+    const PAS = 3;
+    const velocite = (): Promise<number> => valeur(MELODIE, 'pas.velocite', PAS);
     await venir('voie', '[data-zone=grille] .voie');
     const b = await boite('[data-zone=grille] .voie');
-    const [x] = await g.milieu(pad(0, 4));
+    const [x] = await g.milieu(pad(0, PAS));
     await geste('voie', 'souris', 'drag', () =>
       change(
         () => tirer([x, b.y + b.h * 0.6], [x, b.y + b.h - 6]),
         async () => expect(await velocite()).toBeLessThan(40),
       ),
     );
-    await faire(`atelier.regler({ tranche: ${BATTERIE}, rang: 4, id: 'frappe.velocite' }, 30)`);
+    await faire(`atelier.regler({ tranche: ${MELODIE}, rang: ${PAS}, id: 'pas.velocite' }, 30)`);
     await geste('voie', 'souris', '⌥ drag', () =>
       change(
         () => tirer([x, b.y + b.h - 6], [x + 4, b.y + b.h - 6], { option: true }),
         async () => expect(await velocite()).toBe(100),
-      ),
-    );
-    await venir('fut', '[data-zone=grille] button.fut');
-    await geste('fut', 'souris', '⌥ click', () =>
-      change(
-        () => cliquer('[data-zone=grille] button.fut', { option: true }),
-        async () => expect(await valeur(BATTERIE, 'fut_jeu.solo', 0)).toBe(1),
       ),
     );
   });

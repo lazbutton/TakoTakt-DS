@@ -40,7 +40,6 @@ const REGLES: readonly Regle[] = [
     entier: true,
   },
   { la: '[data-zone="grille"] .voie', sorte: 'voie', entier: true },
-  { la: '[data-zone="grille"] button.fut', sorte: 'fut' },
 
   { la: '[data-zone="pistes"] [data-tranche] > .choisir', sorte: 'piste' },
   { la: '[data-tiroir="mixage"] [data-tranche] > .choisir', sorte: 'tranche' },

@@ -1,8 +1,7 @@
 <script lang="ts">
-  // La force des pas, sous la grille d'une grande fenêtre (voie2() des maquettes) : une barre par pas ; à la batterie,
-  // celles d'un fût, le dernier touché. Un trait les règle l'une après l'autre ; avec Option, chacune revient à la force
-  // d'une note neuve.
-  import { FUTS } from '../../../../gen/registre';
+  // La force des pas, sous la grille d'une grande fenêtre (voie2() des maquettes) : une barre par pas. Un trait
+  // les règle l'une après l'autre ; avec Option, chacune revient à la force d'une note neuve. Celle d'un kit est sa loupe
+  // (zones/futs/loupe/).
   import { atelier } from '../../../etat/atelier.svelte';
   import { modes } from '../../../etat/modes.svelte';
   import { FORCES, forceDe } from '../../../ecrans/morceau/force';
@@ -16,8 +15,7 @@
   const d = pose(() => ecriture.disposition);
   /** Le premier pas redit ; après lui, tous le sont. */
   const redites = pose(() => v.colonnes.findIndex((x) => x.redite));
-  const leNom = pose(() => (ecriture.grille.genre === 'batterie' ? (FUTS[ecriture.fut]?.[0] ?? '') : T.chaqueNote));
-  const quoi = $derived(leNom.v);
+  const quoi = T.chaqueNote;
   // La barre d'un pas reste là quand la note s'en va, cachée, à sa dernière force : ôter et remettre un élément refait
   // la mise en page, et l'assemblage de toute la zone.
   let dernieres: readonly number[] = [];

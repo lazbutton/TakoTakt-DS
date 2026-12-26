@@ -26,7 +26,7 @@
   const T = COMPO_SON;
   /** Les rangées du motif : un pas, le swing, l'humain, et ce qui est à la sorte de la piste. */
   const RANGEES = { arpege: 5, accords: 4, batterie: 3, basse: 3, melodie: 3 } as const;
-  /** Les rangées d'un pas : la force, la durée ou la répétition, la chance ; chaque verrou en ajoute une. */
+  /** Les rangées d'un pas : la force, la durée, la chance ; chaque verrou en ajoute une. */
   const DU_PAS = 3;
 
   const t = $derived(modes.taille);
@@ -76,7 +76,7 @@
       <LesMacros degre={d} largeur={t.panneauDuSon} verrous={tenu?.verrous ?? []} />
       {#if tenu !== null}
         <span class="filet"></span>
-        <LePas degre={d} largeur={t.panneauDuSon} genre={grille.genre} {tenu} />
+        <LePas degre={d} largeur={t.panneauDuSon} {tenu} />
       {/if}
       {#if tenu === null || disposition.lesDeux}
         <span class="filet"></span>

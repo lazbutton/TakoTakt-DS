@@ -21,7 +21,8 @@ import { appliquer, type Projet } from '../../src/modele';
 import { HORS_D_ATTEINTE, morceauCompo, ouvrirCompo, PORTABLE, type Compo } from './compo';
 import { ACCORDS, ARPEGE, BASSE, BATTERIE, MELODIE, s, toutFermer } from './parcours';
 
-const ZONE = 'section[data-zone=grille]';
+/** Le centre : la grille, ou les huit lignes d'un kit (S310). */
+const ZONE = 'section:is([data-zone=grille], [data-zone=futs])';
 const IDEE = (i: number): string => `${ZONE} [data-idee="${i}"]`;
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
 const TAILLES = donnees.tailles.map((t) => t.fenetre as [number, number]);
@@ -29,7 +30,7 @@ const TAILLES = donnees.tailles.map((t) => t.fenetre as [number, number]);
 const SORTES = [ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE];
 const COMBIEN_DE_PAS = (tranche: number): number => (tranche === BATTERIE ? 512 : 64);
 /** Un pad de la troisième colonne : le poser à la main. */
-const UN_PAD = `${ZONE} .pads > .colonne:nth-of-type(3) .pad`;
+const UN_PAD = `${ZONE} :is(.pads > .colonne:nth-of-type(3) .pad, .ligne .pad:nth-of-type(3))`;
 /** Ce que dessinent les trois idées. */
 const DESSINS = `[...document.querySelectorAll('${ZONE} [data-idee] svg')].map((v) => v.innerHTML)`;
 
@@ -152,7 +153,7 @@ describe('dans la galerie, devant un faux moteur', () => {
   const ENTETE = `(() => {
     const z = ${q(ZONE)}.getBoundingClientRect();
     const de = (sel) => [...document.querySelectorAll('${ZONE} ' + sel)].filter((e) => e.checkVisibility());
-    const places = ['.tuile', 'h2', '.son', '.invite', '.autres', '.outils'].flatMap((n) => de(n).map((e) => ({ n, e, r: e.getBoundingClientRect() })));
+    const places = ['.tuile', '.icone', 'h2', '.son', '.kit', '.invite', '.autres', '.outils'].flatMap((n) => de('.tete ' + n).map((e) => ({ n, e, r: e.getBoundingClientRect() })));
     const dehors = places.filter(({ r }) => r.left < z.left - 0.5 || r.right > z.right + 0.5 || r.top < z.top - 0.5 || r.bottom > z.bottom + 0.5).map((p) => p.n);
     const croises = [];
     for (let i = 0; i < places.length; i++) for (let j = i + 1; j < places.length; j++) {
@@ -162,7 +163,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     const rect = (sel) => { const e = de(sel)[0]; if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), l: Math.round(r.width), h: Math.round(r.height) }; };
     const coupee = de('.autres span').some((e) => e.scrollWidth > e.clientWidth);
     return { dehors, croises, invite: rect('.invite'), indice: rect('.autres'), coupee,
-      grille: rect('[role=application]'), mots: de('.outils button').map((b) => b.innerText.trim()) };
+      grille: rect('[role=application]'), mots: de('.tete .outils button').map((b) => b.innerText.trim()) };
   })()`;
   interface Entete {
     readonly dehors: string[];
@@ -183,8 +184,9 @@ describe('dans la galerie, devant un faux moteur', () => {
       expect(await lire(HORS_D_ATTEINTE), `piste ${tranche}`).toEqual([]);
       expect(await invite()).toBe(3);
       expect(e.coupee, `piste ${tranche}`).toBe(false);
-      // Dans la plus petite fenêtre, « Idées » et « Doubler » laissent leurs mots à l'invite.
-      expect(e.mots.filter((m) => m !== '')).toEqual(l < 1440 ? [] : [COMPOSER.idees, COMPOSER.doubler]);
+      // Dans la plus petite fenêtre, « Idées » et « Doubler » laissent leurs mots à l'invite ; un kit n'a pas « Doubler ».
+      const mots = tranche === BATTERIE ? [COMPOSER.idees] : [COMPOSER.idees, COMPOSER.doubler];
+      expect(e.mots.filter((m) => m !== '')).toEqual(l < 1440 ? [] : mots);
       appendFileSync(RELEVE, `${l} × ${h}, piste ${tranche} : invite ${JSON.stringify(e.invite)}, indice ${JSON.stringify(e.indice)}\n`); // prettier-ignore
       if (tranche === BASSE || tranche === BATTERIE)
         await g.photographier(join(DOSSIER, `invite-${tranche}-${l}-${h}.png`), l, h);
