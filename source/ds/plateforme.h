@@ -10,6 +10,7 @@
 #include <string.h>
 #include <strings.h>
 
+#include "../coeur/colis.h"
 #include "../coeur/commun.h"
 #include "../coeur/ensemble.h"
 #include "../coeur/envoi.h"
@@ -360,6 +361,37 @@ ens_t *ensemble(void);      // le protocole : ce que l'écran montre, les demand
 // l'ensemble).
 bool ensemble_envoyer(void);
 envoi_t *ensemble_envoi(void);
+
+// Envoyer le projet en cours, avec les sons du Lab qu'il nomme, à TakoTakt
+// Atelier sur le Mac (coeur/colis.h ; vers_atelier.c). Le Wi-Fi s'allume s'il le
+// faut, par le réseau de la config ; l'offre part à l'adresse du Mac et à tout
+// le réseau, et l'Atelier vient prendre.
+enum
+{
+    ATELIER_RIEN,
+    ATELIER_WIFI,           // attend d'être connecté
+    ATELIER_CHERCHE,        // aucun Atelier n'a encore répondu
+    ATELIER_ENVOIE,
+    ATELIER_RECU,           // il a tout
+    ATELIER_REFUSE,         // il ne sait pas lire ce projet
+    ATELIER_SANS_WIFI,      // pas de réseau choisi, ou il ne répond pas
+    ATELIER_ABSENT,         // personne n'a répondu
+    ATELIER_PERDU,          // il s'est tu en route
+};
+void atelier_envoyer(const projet_t *p, const config_t *c);
+void atelier_arreter(void);             // et oublier comment il a fini
+int atelier_etat(int *pour_cent);       // « pour_cent » : NULL si l'on n'en veut pas
+bool atelier_occupe(void);              // le Wi-Fi sert à l'envoi
+void atelier_tache(void);               // reseau_tache l'appelle, à chaque tour
+
+// Sa prise UDP (PORT_COLIS), que tient le réseau de chaque machine. Une adresse
+// est celle de sin_addr ; ATELIER_A_TOUS : tout le réseau.
+#define ATELIER_A_TOUS 0xFFFFFFFFu
+bool reseau_colis_ouvrir(void);
+void reseau_colis_fermer(void);
+void reseau_colis_ecrire(uint32_t ip, uint16_t port, const uint8_t *b, int n);
+int reseau_colis_lire(uint32_t *ip, uint16_t *port, uint8_t *b, int n);    // 0 : plus rien
+void reseau_nom_console(char *nom, int n);
 
 // Mise à jour de l'app : l'iPhone cherche sa dernière version publiée sur
 // GitHub (les releases « iphone-N » du dépôt, N la version) et la fait

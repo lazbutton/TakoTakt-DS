@@ -63,6 +63,43 @@ static void son_si_besoin(void)
 // La charge, lue deux fois par seconde (charge_fenetre), va aussi au journal de
 // l'émulateur : cinq secondes pour se poser, puis vingt mesurées
 // (outils/mesurer.sh le lit). Et la mémoire qui reste, le Wi-Fi allumé ou non.
+#if MESURE == 5
+// L'envoi à l'Atelier : la charge pendant qu'il prend les morceaux.
+static void mesurer(void)
+{
+    static int avant = -1;
+    static uint32_t vue, n, somme[NB_CHARGES], pire, decr, debut;
+    int pour_cent;
+    const int e = atelier_etat(&pour_cent);
+    const uint32_t ms = horloge_ms();
+    if (e != avant)
+    {
+        const uint32_t ip = reseau_ip();
+        fprintf(stderr, "Envoi : etat %d a %u ms ; la DS est a %u.%u.%u.%u\n", e, (unsigned)ms, (unsigned)(ip & 255),
+                (unsigned)(ip >> 8 & 255), (unsigned)(ip >> 16 & 255), (unsigned)(ip >> 24));
+        if (e == ATELIER_ENVOIE)
+        {
+            debut = ms;
+            decr = audio_decrochages();
+        }
+        if (avant == ATELIER_ENVOIE)
+            fprintf(stderr, "Mesure 5 : %u ms ; son %u, ecran %u, reseau %u, libre %u ; au pire %u ; %u decrochages\n",
+                    (unsigned)(ms - debut), (unsigned)(somme[CHARGE_SON] / (n + !n)),
+                    (unsigned)(somme[CHARGE_ECRAN] / (n + !n)), (unsigned)(somme[CHARGE_RESEAU] / (n + !n)),
+                    (unsigned)(somme[CHARGE_LIBRE] / (n + !n)), (unsigned)pire, (unsigned)(audio_decrochages() - decr));
+        if (!atelier_occupe())
+            fprintf(stderr, "Fini.\n");
+        avant = e;
+    }
+    if (e != ATELIER_ENVOIE || ms - debut < 1000 || ms - vue < 500)
+        return;
+    vue = ms;
+    n++;
+    for (int i = 0; i < NB_CHARGES; i++)
+        somme[i] += (uint32_t)charge(i);
+    pire = (uint32_t)charge_totale() > pire ? (uint32_t)charge_totale() : pire;
+}
+#else
 static void mesurer(void)
 {
     static uint32_t vue, n, somme[NB_CHARGES], pire, decr, son0;
@@ -106,6 +143,7 @@ static void mesurer(void)
             (unsigned)reste, reseau_texte());
 }
 #endif
+#endif
 
 int main(int argc, char **argv)
 {
@@ -130,8 +168,14 @@ int main(int argc, char **argv)
     // make MESURE=1 : la démo en un seul instrument, le plus de voix possible,
     // lancée tout de suite (mesure du processeur dans l'émulateur) ; MESURE=3 :
     // la démo sans son ici (ui.c, son_ailleurs) ; MESURE=4 : le projet en cours
-    // de la carte, tel quel (CARTE=… outils/mesurer.sh : la carte d'un iPhone).
-#if MESURE != 4
+    // de la carte, tel quel (CARTE=… outils/mesurer.sh : la carte d'un iPhone) ;
+    // MESURE=5 : le même, envoyé à l'Atelier par le Wi-Fi de melonDS, qui voit
+    // ce Mac à 10.64.0.1.
+#if MESURE == 5
+    config.wifi = 2;
+    strcpy(config.ssid, "melonAP");
+    memcpy(config.ip, (const uint8_t[4]){ 10, 64, 0, 1 }, 4);
+#elif MESURE != 4
     projet_defaut(&projet);
 #endif
 #if MESURE == 1
@@ -147,6 +191,9 @@ int main(int argc, char **argv)
 #ifdef MESURE
     seq_lecture();
     consoleDebugInit(DebugDevice_NOCASH);
+#if MESURE == 5
+    atelier_envoyer(&projet, &config);
+#endif
 #endif
 
     // Le Wi-Fi et la session : ui_tache les allume quand le projet se sert du

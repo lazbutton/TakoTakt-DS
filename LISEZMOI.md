@@ -406,6 +406,12 @@ make -C essais
   jouer le patch au bit près ; la mémoire comptée, partagée, rendue, refusée
   en route ; la piste qui attend se tait en 20 ms, sans claquer ; puis 400
   projets au hasard pendant que ça joue.
+- `essais/colis` : l'envoi d'un morceau à TakoTakt Atelier, contre un Atelier
+  écrit là, sur un chemin qui perd, double et mélange les paquets (jusqu'à trois
+  sur dix) : tout arrive au bit près ; personne, un Atelier qui se tait, un
+  envoi arrêté, un refus ; 200 000 paquets au hasard. `./colis ds <port>
+  <x.sds> <dossier des sons> [pertes]` est une fausse DS, en vrai UDP, pour les
+  essais de l'app Mac.
 - `essais/fichier_son`, `essais/sample`, `essais/sample_32` et `essais/pile` :
   le fichier `.son`, le lecteur de sample du synthé (aux voix de la DS, puis à
   32) et l'unisson étendu de TakoTakt Lab. `essais/sample` lit aussi à
@@ -537,7 +543,10 @@ instrument (« Super scie ») lancée au démarrage, page Réglages ouverte ;
 `make MESURE=3` fait `takotakt-mesure3.nds`, la démo sans son ici, comme
 quand un miroir la joue (« Le miroir », « Son ici ») ; `make MESURE=4` fait
 `takotakt-mesure4.nds`, le projet en cours d'une carte, ses samples compris
-(`CARTE=<dossier> outils/mesurer.sh takotakt-mesure4.nds`). `cd essais &&
+(`CARTE=<dossier> outils/mesurer.sh takotakt-mesure4.nds`) ; `make MESURE=5`
+fait `takotakt-mesure5.nds`, le même envoyé à TakoTakt Atelier par le Wi-Fi de
+melonDS (`node mac/app/outils/recevoir.ts <dossier>` la lance et compare ce qui
+arrive à la carte, octet par octet). `cd essais &&
 ./deux_jeux garder` laisse une telle carte, faite par l'app de l'iPhone, dans
 `essais/deux-jeux-essai/Documents`. Chaque ROM
 a son dossier `build/` : passer de l'une à l'autre recompile ce qu'il faut.
@@ -1613,9 +1622,9 @@ celles de Live, plus bas.
   un cadenas),
   Projet
   (le projet en cours, la liste des projets de la carte en rangées de 22 ;
-  Enregistrer, Ouvrir, Copie… sous un autre nom, et ⋯, qui montre à leur
-  place Nouveau, Démo, Renommer, Supprimer ; ⋯ encore, ou une autre page,
-  les rend), Écran (la couleur d'accent),
+  Enregistrer, Ouvrir, Copie… sous un autre nom, Mac, qui l'envoie à TakoTakt
+  Atelier par le Wi-Fi, et ⋯, qui montre à leur place Nouveau, Démo,
+  Renommer, Supprimer ; ⋯ encore, ou une autre page, les rend), Écran (la couleur d'accent),
   Rendus (sur l'iPhone : voir « Le sampler »),
   Ensemble (mener, rejoindre, quitter, par la box ou non ; par la box, le
   miroir ; l'adresse du chef ; les chefs trouvés, les membres ; le chef
@@ -2029,6 +2038,45 @@ maintenant en vraies trames (`HORLOGE_BUS` et `TOPS_PAR_TRAME`, `commun.h`) :
 à 120 BPM, la 2 880e impulsion tombe à 60 s, à la trame près (30 µs). Le
 synthé, lui, calcule toujours comme à 32 768 Hz : ses notes sortent
 2 centièmes de demi-ton plus bas que le La 440, ce qui ne s'entend pas.
+
+## Envoyer son morceau à TakoTakt Atelier
+
+TakoTakt Atelier, l'app Mac (branche `atelier`), reprend un morceau de la DS et
+pousse ses sons plus loin. Il lui arrive par le Wi-Fi, ses samples avec lui,
+sans sortir la carte :
+
+1. Sur le Mac, « Import from the DS » › **Wi-Fi**. La première fois, macOS
+   demande si l'app peut joindre le réseau local : oui. Ensuite elle écoute
+   toute seule, dès qu'elle est ouverte.
+2. Sur la DS, Réglages › Projet › **Mac**. Le Wi-Fi s'allume s'il était en
+   veille, la DS cherche l'Atelier, puis montre où elle en est ; « Arrêter »
+   l'interrompt. On peut continuer de jouer : ce qui part est le morceau tel
+   qu'il était au toucher, enregistré ou non.
+3. Le morceau s'ouvre dans l'Atelier, prêt à être repris.
+
+La DS et le Mac doivent être sur le même Wi-Fi (« Relier la DS au Mac en
+MIDI » dit lesquels une DS peut rejoindre) : celui de la box, par exemple. La DS
+appelle à la fois l'adresse du Mac réglée dans Réglages › MIDI et tout le
+réseau : d'ordinaire, il n'y a donc rien à régler. L'iPhone, à qui iOS interdit
+d'appeler tout le réseau, a besoin de cette adresse (l'Atelier la montre) ;
+dans melonDS, le Mac est à 10.64.0.1. Sans box, l'ensemble prend la radio : on
+le quitte d'abord.
+
+| La DS dit | Ce que ça veut dire |
+|---|---|
+| Choisis un réseau : Réglages › MIDI | aucun Wi-Fi n'est réglé |
+| Aucun Atelier : ouvre son onglet Wi-Fi | personne n'a répondu en 15 s : l'app fermée, son onglet jamais ouvert, ou un autre Wi-Fi |
+| L'Atelier ne répond plus | il s'est tu pendant 8 s |
+| L'Atelier ne sait pas le lire : mets-le à jour | la DS est plus récente que lui |
+
+**Comment.** Un protocole à nous, en UDP, port 5009 (`source/coeur/colis.c`, ses
+paquets y sont décrits ; `mac/app/src/principal/colis.ts` en face). La DS offre :
+le nom du morceau, ceux de ses samples, leurs tailles. L'Atelier vient prendre :
+il demande des morceaux de 1 Ko, trente-deux à la fois, redemande ceux qui se
+sont perdus, et dit l'écart qu'il veut entre deux. La DS ne compte aucune perte
+et ne garde rien à renvoyer ; elle lit la carte au fur et à mesure, ses fichiers
+ouverts une fois pour toutes au départ. Un morceau de 700 Ko prend 3,5 s dans
+melonDS.
 
 ## Jouer à plusieurs DS : l'ensemble
 
@@ -2829,6 +2877,16 @@ Le clic, que l'autre logiciel lit :
   membre avec ses samples, seulement sur la fausse DS ; choisir un sample et sa
   page Son, seulement sur la fausse DS aussi : le temps d'attente entre deux
   ‹ › sur une vraie carte, et le décrochage à l'ouverture du fichier si ça joue.
+- **L'envoi à TakoTakt Atelier** (26 décembre) : la vraie ROM, dans melonDS, a
+  envoyé à l'app Mac un morceau et son sample de 700 Ko pendant qu'il jouait :
+  3,5 s, au bit près, aucun décrochage (son 30 %, écran 10 %, réseau 18 %,
+  73 % au pire). La démo ne coûte rien de plus (56,3 % de son), la mémoire
+  libre a 15 Ko de moins. Le protocole avec trois paquets perdus sur dix, le bouton et
+  ses messages sur la fausse DS, les prises de l'iPhone sur le Mac
+  (`./iphone atelier`). **Pas vérifié** : une vraie DS, donc le débit de sa radio
+  et la lecture de la carte d'une R4 (si le morceau joue, l'ouverture de ses
+  samples au départ peut faire un accroc) ; un vrai iPhone, une 3DS ;
+  l'autorisation que demande macOS.
 - **Le sampler** (25 décembre), sur le Mac : l'onglet Grain, la place des pas,
   la batterie en samples, la vue des sons, Rendus et les gestes de Live, au
   stylet et aux touches, chaque image égale à un dessin complet, un miroir au
@@ -3286,6 +3344,8 @@ source/coeur/          sans la DS : se compile aussi sur le Mac
                        le flot du miroir (l'état, les décisions, les reçus)
   envoi.c              le projet du chef envoyé aux membres : morceaux,
                        accusés, renvois, CRC
+  colis.c              un projet et ses samples envoyés à TakoTakt Atelier : la
+                       DS offre, l'Atelier demande les morceaux
   projet.c             le projet, la démo et son set, la relecture
   sample.h             un sample en mémoire, ce que lit une voix
   fichier_son.c        le fichier .son de TakoTakt Lab (un patch ou un sample)
@@ -3303,6 +3363,8 @@ source/ds/             la DS
   images.c             police Inter et icônes (fabriqué, ne pas modifier)
   reseau.c             Wi-Fi et prises UDP ; l'ensemble (sans-fil local, ou
                        par la box : UDP 5008)
+  vers_atelier.c       l'envoi à TakoTakt Atelier (UDP 5009) : le Wi-Fi, les
+                       fichiers de la carte, à qui écrire
   horloge_audio.c      horloge (TIMER1 et TIMER2), flux audio maxmod
   horloge_calcul.h     l'heure longue tirée des deux timers (essayée sur le Mac)
   stockage.c           projets (un fichier nommé d'après chacun), sons du Lab

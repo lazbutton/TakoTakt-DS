@@ -4,7 +4,8 @@
 // réseau local (en0, sinon le partage de connexion). Les prises UDP sont
 // celles de la DS, et leur code est repris de source/ds/reseau.c : la
 // session MIDI réseau avec le Mac (5004 et 5005), l'ensemble par la box
-// (5008 : chef, membre ou miroir) et l'envoi du projet. L'ensemble sans box
+// (5008 : chef, membre ou miroir), l'envoi du projet, et celui à l'Atelier
+// (5009 : vers_atelier.c). L'ensemble sans box
 // (le sans-fil local des jeux de la DS) n'existe pas ici.
 //
 // Un changement des prises ou de leurs paquets se reporte dans les deux
@@ -48,7 +49,7 @@
 #endif
 
 // Les ports : ceux de la DS, sauf pour les essais (reseau_essai).
-static int port_session = 5004, port_ensemble = PORT_ENSEMBLE;
+static int port_session = 5004, port_ensemble = PORT_ENSEMBLE, port_colis = PORT_COLIS;
 static bool boucle_locale;          // les essais : la boucle locale compte comme un réseau
 
 void reseau_essai(int session, int ensemble, bool boucle)
@@ -56,6 +57,11 @@ void reseau_essai(int session, int ensemble, bool boucle)
     port_session = session;
     port_ensemble = ensemble;
     boucle_locale = boucle;
+}
+
+void reseau_essai_colis(int port)
+{
+    port_colis = port;
 }
 
 static bool initialise;
@@ -775,6 +781,62 @@ void reseau_envoyer_midi(void)
         pomper_box();
 }
 
+void reseau_nom_console(char *nom, int n)
+{
+    memset(nom, 0, (size_t)n);
+    strncpy(nom, NOM_CONSOLE, (size_t)n - 1);
+}
+
+// L'envoi du projet à l'Atelier (vers_atelier.c) : une prise à lui, le temps de
+// l'envoi, sur un port quelconque (l'Atelier répond d'où on lui écrit).
+
+static int prise_colis = -1;
+
+void reseau_colis_fermer(void)
+{
+    if (prise_colis >= 0)
+        close(prise_colis);
+    prise_colis = -1;
+}
+
+bool reseau_colis_ouvrir(void)
+{
+    reseau_colis_fermer();
+    prise_colis = prise(0, false);
+    if (prise_colis < 0)
+        return false;
+    int oui = 1;
+    setsockopt(prise_colis, SOL_SOCKET, SO_BROADCAST, &oui, sizeof(oui));
+    return true;
+}
+
+void reseau_colis_ecrire(uint32_t ip, uint16_t port, const uint8_t *b, int n)
+{
+    struct sockaddr_in a;
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_port = htons(port == PORT_COLIS ? (uint16_t)port_colis : port);
+    a.sin_addr.s_addr = ip;
+    // Un paquet refusé (la file de la radio pleine) est un paquet perdu :
+    // l'Atelier le redemande. Écrire à tout le réseau demande à iOS un droit que
+    // l'app n'a pas : là, l'offre n'arrive qu'à l'adresse du Mac. Un essai
+    // n'écrit qu'au Mac où il tourne.
+    if (prise_colis >= 0 && !(boucle_locale && ip == ATELIER_A_TOUS))
+        sendto(prise_colis, b, (size_t)n, 0, (struct sockaddr *)&a, sizeof(a));
+}
+
+int reseau_colis_lire(uint32_t *ip, uint16_t *port, uint8_t *b, int n)
+{
+    struct sockaddr_in de;
+    socklen_t l = sizeof(de);
+    const int lu = prise_colis < 0 ? 0 : (int)recvfrom(prise_colis, b, (size_t)n, 0, (struct sockaddr *)&de, &l);
+    if (lu <= 0)
+        return 0;
+    *ip = de.sin_addr.s_addr;
+    *port = ntohs(de.sin_port);
+    return lu;
+}
+
 void reseau_tache(void)
 {
     initialiser();
@@ -847,5 +909,6 @@ void reseau_tache(void)
         rtp_tache(&rtp, t);
     }
 
+    atelier_tache();
     reseau_envoyer_midi();
 }

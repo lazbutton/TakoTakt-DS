@@ -17,6 +17,7 @@
 - **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. A drum step can hit one, two or three times, evenly spread over the step (two hits make 32nd notes, for rolls). Swing goes from 50 to 75 %.
 - **Two modes, Compo and Live**, swapped with the R trigger. Compo is for writing the song. Live plays it as a set of up to 8 scenes (what plays, a cycle length in bars). Each scene loops until *Next*, and the next one starts on the downbeat of a bar, after 4 bars, or at the end of the cycle. Live also has pads to mute or solo tracks and drums, gestures to hold (break, snare roll, delay throw, an XY filter; on iPhone, a grain cloud under the finger, freeze and stutter), a mixer, and a dashboard on the top screen.
 - **MIDI**: one channel per track to the Mac, internal or external clock. Messages are timestamped to the sample frame and sent 62 ms early, so Wi-Fi hiccups don't reach the Mac.
+- **To the Mac**: *Réglages › Projet › Mac* sends the current project and its samples over Wi-Fi to TakoTakt Atelier, the Mac app (`atelier` branch), which opens it.
 - **Ensemble**: several DSes play together, either over the DS's local wireless (no router) or through a Wi-Fi router, which also lets an emulator on a phone follow a real DS. One DS leads with its tempo, start/stop and chord progression, and up to 15 others follow it to the sample frame. Each DS keeps its own steps and sounds, and can play its own set in Live. The leader can also send its whole project to the followers, who open it, save it to their card or ignore it. Through a router, a DS (typically an emulator on a phone) can instead be a **mirror**: it replays everything the leader plays, at the same time, and shows the leader's screens.
 - **Interface**: the top screen is a display (piano roll, chord strip, voices, levels; in Live, the set dashboard) and the bottom screen a control panel. In Compo, touch targets are at least 24 × 22 pixels, sub-pages included (Wi-Fi networks, the on-screen keyboard), and each page shows one settings panel at a time. Four accent colours to choose from.
 - **Projects**: up to 500 named projects on the flashcart's SD card, each in a file named after it in snake_case (`mon_morceau.sds`). Older file versions still load.
@@ -80,6 +81,7 @@ make -C essais
 | `essais/essais` | The core: synth, chords, sequencer, clock, RTP-MIDI against a fake Mac, the ensemble (a follower against a leader, two drifting clocks), the mirror (a leader and its mirror packet by packet, with lost packets, and in a model of an emulator), sending a project over a lossy link, project files, fuzzing. It also writes `essais/demo.wav` and `essais/batterie.wav` for listening. `./essais prereglages` (in `essais/`) runs no test: it writes one WAV per preset in `essais/prereglages/`, each playing the same short phrase. `./essais tekno` runs no test either: it writes four hardtek projects (`essais/tekno-1.sds` to `tekno-4.sds`, which can be copied to the card's `takotakt/projets/` folder) and eight bars of each as audio (`essais/tekno-1.wav` to `tekno-4.wav`). Each one copies four exact bars of a hardtek track with nothing made up: every sound and its place come from a survey of those bars (the level of 27 third-octave bands per eighth of a sixteenth note, the spectral lines of each sound, the track's average kick), compared with the same survey of the render. |
 | `essais/carte` | `source/ds/stockage.c` as it runs on the DS, on a host folder (`essais/carte-essai/`, removed afterwards; `essais/hote/fat.h` stands in for libnds): files named after their project, same-name copies, renames, files copied from a computer, names that would escape the folder, Lab sounds (patches, samples, damaged files), and the upgrade of older cards (numbered files, settings with a project number). |
 | `essais/samples_projet` | A project's samples (`source/ds/samples.c` and `stockage.c` as they run on the DS, on a host folder): a project loaded from the card plays bit for bit as if its samples were handed straight to the synth; missing, damaged, newer, patch-only or too heavy files leave the track on its patch; memory is counted, shared and given back; a waiting track goes silent within 20 ms without a click; then 400 random projects while playing. |
+| `essais/colis` | Sending a project and its samples to TakoTakt Atelier (`source/coeur/colis.c`), against a receiver written in the test, over a link that drops, doubles and reorders packets (up to 30% lost): every byte arrives. Also nobody answering, a receiver that goes silent, a cancelled send, and 200,000 random packets. `./colis ds <port> <x.sds> <sounds folder> [loss %]` is a fake DS over real UDP, used by the Mac app's tests. |
 | `essais/fichier_son`, `essais/sample`, `essais/sample_32`, `essais/pile` | The `.son` file, the synth's sample reader (with the DS's voices, then with 32), and TakoTakt Lab's extended unison. |
 | `essais/grain`, `essais/wav` | The grain engine, alone then inside the synth, checked against spectra and samples (a frozen sine stays a sine, a cloud at the sound's own speed gives it back, nothing is read outside the sample), and the granular delay. WAV files written and read back in blocks, damaged ones included. `make -C essais cout_grain` measures what 16 to 200 grains cost on this machine. |
 | `essais/interface_32`, `essais/liste_32` | The UI test and its display-list twin built like the iPhone app, for what only exists there (Grain tab, cloud gestures, renders). They run after `essais/interface`, whose mirror screens they read back. |
@@ -100,6 +102,7 @@ They must all end with **`0 échecs`** (0 failures). For a longer random run, pa
 | `make MESURE=1` | `takotakt-mesure1.nds` | Demo on a single instrument, started at boot, to read the CPU load |
 | `make MESURE=2` | `takotakt-mesure2.nds` | Same with the demo as-is |
 | `make MESURE=3` | `takotakt-mesure3.nds` | The demo as-is with the sound off, as when a mirror plays it (*Son ici* off) |
+| `make MESURE=5` | `takotakt-mesure5.nds` | Sends the card's current project to TakoTakt Atelier over melonDS's Wi-Fi (run it with `node mac/app/outils/recevoir.ts <card folder>`) |
 | `make RADIO=1` | `takotakt-radio.nds` | Experimental: Wi-Fi sleep also turns the radio off |
 | `make COMPDB=1` | `compile_commands.json` | For clangd and other editor tooling |
 | `make clean` | | Removes `build/` and the ROM |
@@ -305,6 +308,7 @@ source/
     ensemble.c        Several DSes: leader and follower packets, clock offset, shared chords,
                       the mirror stream (state chunks, decisions, acknowledgements)
     envoi.c           Sending the leader's project: chunks, acknowledgements, resends, CRC
+    colis.c           Sending a project and its samples to TakoTakt Atelier: the DS offers, the Mac asks for chunks
     projet.c          Project format (v9), demo and its set, loading of versions 1 to 8
     sample.h          A sample in memory, as a voice reads it
     fichier_son.c     The .son file from TakoTakt Lab (a patch or a sample)
@@ -318,6 +322,7 @@ source/
     dessin.c          16-bit drawing, anti-aliased text, dirty regions, colour palettes
     images.c          Font and icons (generated: do not edit)
     reseau.c          Wi-Fi, UDP sockets, Wi-Fi sleep, the ensemble (local wireless, or UDP 5008)
+    vers_atelier.c    Sending to TakoTakt Atelier (UDP 5009): Wi-Fi, files on the card, who to write to
     horloge_audio.c   Clock (TIMER1 + TIMER2), maxmod stream, CPU load
     stockage.c        Projects (one file each, named after it), Lab sounds (listed and read) and settings on the SD card
     samples.c         The project's samples: read from the card, kept in memory, handed to the synth

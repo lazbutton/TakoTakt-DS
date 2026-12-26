@@ -141,6 +141,8 @@ enum
     B_SON_ICI,      // le chef par la box : le son ici, ou seulement chez ses miroirs
     B_MAJ,          // Réglages › Écran, sur l'iPhone : chercher la dernière version de l'app, ou l'installer
     B_SONS,         // Son : le nom du son, qui ouvre et ferme la vue des sons
+    B_AU_MAC,       // Réglages › Projet : l'envoyer à TakoTakt Atelier ; pendant l'envoi : l'arrêter
+    B_AU_MAC_ARRETER,
     B_FIN,
     // Les boutons des lots, une plage chacun (lot_du_bouton de ui.c). Le
     // clavier ouvert pour l'un d'eux (ouvrir_clavier) revient à son fragment.
