@@ -12,7 +12,9 @@
     valeurParmi,
     type RangDesHuit,
   } from '../../../../modele';
-  import { enTeinte, Molette } from '../../../composants/grille';
+  import { enTeinte, Etiquette, Molette } from '../../../composants/grille';
+  import { lieux } from '../../../etat/lieux.svelte';
+  import { FENETRE } from '../../../textes/fenetre';
   import { FUTS_PANNEAU as T } from '../../../textes/futs-panneau';
   import type { Disposition } from './disposition';
   import { panneau, reglageMontre } from './panneau.svelte';
@@ -20,6 +22,10 @@
   let { d, largeur }: { d: Disposition; largeur: number } = $props();
 
   const case_ = $derived(Math.floor(largeur / 4));
+  /** Devant un fût, les molettes du MiniLab sont à lui (S330) : son cadre, et celles qu'une main tourne. */
+  const auFut = $derived(lieux.manettes.molettesAuFut === true);
+  const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes && auFut);
+  const tournees = $derived(auFut ? (lieux.manettes.molettes ?? []) : []);
   const deLaFrappe = $derived(panneau.tenue !== null);
   const huit = $derived(
     HUIT_D_UN_KIT.map((nom, i) => {
@@ -52,7 +58,7 @@
 </script>
 
 <div
-  class="huit"
+  class={['huit', { repere }]}
   role="group"
   aria-label={T.molettes}
   style:grid-template-columns="repeat(4, {case_}px)"
@@ -85,17 +91,27 @@
         largeur={case_}
         centre={auMilieu(m.rang) && m.rang !== 5}
         eteinte={m.sourde}
+        tenue={tournees.includes(m.rang)}
         changer={(v, geste) => panneau.tourner(m.rang, v, geste)}
       />
     </div>
   {/each}
+  {#if repere}<Etiquette gauche={12}>{FENETRE.dock.molettes}</Etiquette>{/if}
 </div>
 
 <style>
   .huit {
     display: grid;
     flex: none;
-    padding-top: 2px;
+    position: relative;
+    padding: 2px 8px 0;
+    margin: 0 -8px;
+    border-radius: 12px;
+  }
+  /* Sous l'étiquette, la place des numéros. */
+  .repere {
+    padding: 10px 8px 4px;
+    box-shadow: inset 0 0 0 1.5px var(--bord);
   }
   .une {
     border-radius: 8px;

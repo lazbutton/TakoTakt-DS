@@ -2,6 +2,7 @@
   // L'onglet du fût choisi : ‹ son son ›, la carte, « Vary » et « Keep », ses huit molettes ; puis la frappe qu'on tient, ou
   // ce qui est au fût.
   import { Bouton } from '../../../composants/grille';
+  import { lieux } from '../../../etat/lieux.svelte';
   import { FUTS_PANNEAU as T } from '../../../textes/futs-panneau';
   import type { Disposition } from './disposition';
   import LaCarte from './LaCarte.svelte';
@@ -18,12 +19,21 @@
     son.sorte === 'kit' ? T.duKit(son.de) : { modele: T.duModele, mele: T.mele, mien: T.mien }[son.sorte],
   );
 
+  const repere = $derived(lieux.manettes.minilab && lieux.manettes.reperes && lieux.manettes.molettesAuFut === true);
+
   // L'énergie vraie du son : elle nivelle ce qu'on mêle et ce qu'on varie.
   $effect(() => panneau.preparer());
   $effect(() => panneau.niveler());
 </script>
 
-<Nom nom={son.nom} {dessous} precedent={T.precedent} suivant={T.suivant} voisin={(sens) => panneau.voisin(sens)} />
+<Nom
+  {repere}
+  nom={son.nom}
+  {dessous}
+  precedent={T.precedent}
+  suivant={T.suivant}
+  voisin={(sens) => panneau.voisin(sens)}
+/>
 <LaCarte dit={T.ici(son.nom, dessous)} />
 <div class="gestes">
   <span>
