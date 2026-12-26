@@ -5,8 +5,20 @@ import { ecrireCible } from '../../projet';
 import { tourner } from '../prises';
 import type { Touche } from '../types';
 import { demander, enApc, mener, neuf, rester } from './etat';
-import type { Action, CaseVisee, Etat, Image, Suite, Tenu } from './types';
-import { DROITE, macroDe, pisteDe, rangDuPas, viser, type PisteALaPlace } from './vues';
+import type { Action, CaseVisee, Etat, Image, Mene, Suite, Tenu } from './types';
+import {
+  DROITE,
+  huitDe,
+  HUIT_DU_FUT,
+  macroDe,
+  pisteChoisie,
+  pisteDe,
+  rangDuPas,
+  viser,
+  type PisteALaPlace,
+} from './vues';
+
+const PAS = 64;
 
 type PasTenu = Extract<Tenu, { quoi: 'pas' }>;
 
@@ -50,12 +62,14 @@ function sousLaMain(
 /** Le geste de ces pas : celui du doigt qui les tient, sinon le dernier commencé. */
 const gesteDe = (e: Etat, p: PisteALaPlace): number => pasTenus(e, p)[0]?.geste ?? e.geste;
 
-/** « Tenir un pas, jouer une note : le pas prend la note, et sa force. » */
+/** « Tenir un pas, jouer une note : le pas prend la note, et sa force. » D'un kit, le moteur ne dit que le fût : sa note
+ * arrive par accorder. */
 export function toucher(e: Etat, i: Image, t: Touche): Suite {
   const p = pisteDe(i, t.piste);
   if (p === null || t.velocite === 0) return rester(e);
   const l = sousLaMain(e, i, p);
   if (l === null) return rester(e);
+  if (p.sorte === 'batterie') return rester(l.etat);
   const geste = gesteDe(l.etat, p);
   return demander(
     l.etat,
@@ -66,8 +80,33 @@ export function toucher(e: Etat, i: Image, t: Touche): Suite {
   );
 }
 
+/** « Un pad et une touche : la note de la frappe. » Un verrou de son accord, en demi-tons autour de la touche qui joue le
+ * fût à sa hauteur. */
+export function accorder(e: Etat, i: Image, note: number): Suite {
+  const p = pisteChoisie(i);
+  const l = p === null || i.kit === null ? null : sousLaMain(e, i, p);
+  if (p === null || l === null) return rester(e);
+  const geste = gesteDe(l.etat, p);
+  const regle = reglage(HUIT_DU_FUT[0]);
+  const rangs = [...new Set(l.pas.map((c) => rangDuPas(p.sorte, c)))];
+  return demander(
+    l.etat,
+    ...rangs.map((rang): Action => {
+      const fut = Math.floor(rang / PAS);
+      const valeur = Math.min(Math.max(note - (i.kit?.futs[fut]?.racine ?? 60), regle.min), regle.max);
+      return { faire: 'verrouiller', ...viser(p), rang, cible: ecrireCible(regle.id, fut), valeur, geste };
+    }),
+  );
+}
+
+/** Ce que verrouille une molette sur ce pas : une des huit de son fût pour un kit, sinon une macro. */
+function verrouDe(i: Image, k: number, rang: number): { readonly cible: string; readonly mene: Mene } | null {
+  const mene = i.kit === null ? macroDe(i, k) : huitDe(i, Math.floor(rang / PAS), k);
+  return mene === null ? null : { cible: ecrireCible(mene.adresse.id, mene.adresse.rang), mene };
+}
+
 /** « Tenir un pas, tourner une molette : le réglage ne vaut que pour ce pas. » null : aucun pas sous la main, c'est la
- * macro qui tourne. */
+ * macro, ou la molette du fût, qui tourne. */
 export function verrouiller(
   e: Etat,
   i: Image,
@@ -78,13 +117,15 @@ export function verrouiller(
 ): Suite | null {
   const l = sousLaMain(e, i, p, `verrou ${p.tranche} ${macro}`);
   if (l === null) return null;
-  const regle = reglage('macro.valeur');
-  const cible = ecrireCible(regle.id, macro);
   const geste = gesteDe(l.etat, p);
   // Deux voix d'un accord choisies sont le même pas : un verrou, pas deux.
   const rangs = [...new Set(l.pas.map((c) => rangDuPas(p.sorte, c)))];
   const actions = rangs.flatMap((rang): readonly Action[] => {
-    const v = versNorme(regle, i.grille?.verrous[rang]?.[cible] ?? macroDe(i, macro)?.valeur ?? regle.defaut);
+    const verrou = verrouDe(i, macro, rang);
+    if (verrou === null) return [];
+    const { cible, mene } = verrou;
+    const regle = reglage(mene.adresse.id);
+    const v = versNorme(regle, i.grille?.verrous[rang]?.[cible] ?? mene.valeur);
     const w = tourner(avant, a, v);
     return w === v ? [] : [{ faire: 'verrouiller', ...viser(p), rang, cible, valeur: deNorme(regle, w), geste }];
   });

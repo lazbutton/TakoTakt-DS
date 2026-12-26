@@ -3,14 +3,19 @@ export * from './types';
 export { ETAT_NEUF } from './etat';
 export { ecartDesLumieres, lumieres, placeNeuve } from './lumieres';
 export { ADIEU, brancher, commandeDe, debrancher, recevoir } from './roles';
-export { TEINTES } from './teintes';
+export { TEINTES, TEINTES_DES_FUTS } from './teintes';
 export {
+  auxFuts,
   cadreDesPads,
   clavier,
   DROITE,
+  faderDe,
   futDeRangee,
+  HUIT_DU_FUT,
+  moletteDe,
   roleDuBas,
   sortesPermises,
+  surfaceDuMinilab,
   vueDesPads,
   type VueDesPads,
 } from './vues';

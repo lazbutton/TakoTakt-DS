@@ -26,17 +26,25 @@ const CONTROLES = {
   ]),
 } as const;
 
-/** Tous ses contrôles qui sont à l'app. La modulation (1) et la pédale (64) n'en sont pas : elles sont au clavier. */
+/** La bande de droite. Elle est au clavier (la modulation de la piste), sauf sur un kit, où l'app la demande. */
+export const BANDE = 1;
+
+/** Tous ses contrôles qui sont toujours à l'app. La bande (1) et la pédale (64) n'en sont pas : elles sont au clavier. */
 export const CONTROLES_DE_L_APP: readonly number[] = [...CONTROLES.daw.keys(), ...CONTROLES.arturia.keys()].sort(
   (a, b) => a - b,
 );
 
 export function commandeMinilab(m: Message): Commande | null {
+  if (m.sorte === 'controle' && m.numero === BANDE) return { nom: 'bande', n: 0 };
   if (m.sorte === 'controle') return CONTROLES.daw.get(m.numero) ?? CONTROLES.arturia.get(m.numero) ?? null;
   if (m.sorte === 'pression_canal' || m.canal !== CANAL_PADS) return null;
   const n = m.numero - PREMIER_PAD;
   return n >= 0 && n < NB_PADS ? { nom: 'pad', n } : null;
 }
+
+/** Une touche du clavier, et non un pad. */
+export const estUneTouche = (m: Message): boolean =>
+  m.appareil === 'minilab' && m.sorte === 'note' && m.canal !== CANAL_PADS;
 
 /** Le programme que l'appareil annonce : « … 02 00 40 62 01 » Arturia, « … 62 02 » DAW ; null : autre chose. */
 export function programmeAnnonce(o: readonly number[]): 'daw' | 'arturia' | null {

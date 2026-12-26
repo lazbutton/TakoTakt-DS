@@ -77,6 +77,10 @@ export const minilab = {
   fader: (n: number, valeur: number): Message => controle('minilab', FADERS[n - 1] ?? 0, valeur),
   centrale: (crans: number, shift = false): Message => controle('minilab', shift ? 29 : 28, 64 + crans),
   appuyer: (shift = false): Message[] => [127, 0].map((v) => controle('minilab', shift ? 119 : 118, v)),
+  /** La bande de droite. */
+  bande: (valeur: number): Message => controle('minilab', 1, valeur),
+  /** Une touche telle quelle : pendant qu'on tient une frappe d'un kit. */
+  touche: (numero: number, force = 90): Message => note('minilab', 0, numero, force),
   /** Shift et un pad, de 4 à 8. */
   shiftPad: (n: number, heure?: number): Message => ({
     ...controle('minilab', 101 + n, 127),

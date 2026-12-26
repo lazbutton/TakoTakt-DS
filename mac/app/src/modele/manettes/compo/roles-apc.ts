@@ -7,13 +7,19 @@ import { pousser } from '../prises';
 import type { Banque, Commande } from '../types';
 import { demander, enApc, mener, neuf, remplacer, rester, RIEN } from './etat';
 import { pasTenus, servirLesBoutons } from './pas';
-import type { Action, BoutonTenu, CaseVisee, Etat, Image, Suite, Tenu } from './types';
+import type { Action, BoutonTenu, CaseVisee, Etat, Image, RoleDuBas, Suite, Tenu } from './types';
 import {
+  auxFuts,
   caseDeScene,
+  caseDeSceneDuFut,
   caseDuPad,
   DROITE,
   faderDe,
   futDuPad,
+  futVide,
+  jeuDuPad,
+  kitDuPad,
+  longueurDe,
   noteDeLaCase,
   pageDe,
   pagesDe,
@@ -77,7 +83,10 @@ function presserADroite(e: Etat, i: Image, bouton: number): Suite {
       return rester(enApc(tenirADroite(e, bouton), { garde: null }));
     case DROITE.pas:
     case DROITE.notes: {
-      const etat = enApc(e, { notes: bouton === DROITE.notes });
+      const duKit = bouton === DROITE.pas ? entrerDansLeKit(e, i) : null;
+      if (duKit !== null) return demander(duKit.etat, ...duKit.actions, ...(shift ? REPRENDRE_LES_PADS : RIEN));
+      const kits = bouton === DROITE.notes && shift && i.kit !== null && i.mode === 'compo';
+      const etat = enApc(e, { notes: bouton === DROITE.notes, kits });
       const aller: readonly Action[] = i.mode === 'live' ? [{ faire: 'aller', mode: 'compo' }] : RIEN;
       return demander(etat, ...aller, ...(shift ? REPRENDRE_LES_PADS : RIEN));
     }
@@ -86,6 +95,18 @@ function presserADroite(e: Etat, i: Image, bouton: number): Suite {
     default:
       return rester(e);
   }
+}
+
+/** « DRUM : entrer dans le kit, en sortir. » En Live, avec Shift : les scènes par fût. null : ce n'est pas un kit, ou les
+ * pads montrent autre chose que ses pas ; DRUM y ramène d'abord. */
+function entrerDansLeKit(e: Etat, i: Image): Suite | null {
+  const p = pisteChoisie(i);
+  if (i.kit === null || p === null) return null;
+  if (i.mode === 'live') {
+    return i.kit.scenes === null ? null : demander(e, { faire: 'scenes_des_futs', ouvertes: !i.kit.scenesOuvertes });
+  }
+  if (vueDesPads(e, i) !== 'pas') return null;
+  return rester(enApc(e, { dansLeKit: auxFuts(e, i) ? null : p.tranche }));
 }
 
 const sansBouton = (e: Etat, bouton: number): Etat =>
@@ -112,13 +133,16 @@ function lacherADroite(e: Etat, i: Image, bouton: number): Suite {
 function presserUnePlace(e0: Etat, i: Image, place: number): Suite {
   const { role } = roleDuBas(e0, i.mode);
   const e = servirLesBoutons(e0);
+  if (auxFuts(e, i)) return presserUnFut(e, i, place - 1, role);
   const p = pisteA(i, place);
   if (p === null) return role === 'choisir' && i.mode === 'compo' ? demanderUnePiste(e, i, place) : rester(e);
   const etat = neuf(e);
   const { geste } = etat;
   switch (role) {
-    case 'choisir':
-      return choisirLaPiste(e, i, p);
+    case 'choisir': {
+      const s = choisirLaPiste(e, i, p);
+      return p.sorte === 'batterie' ? demander(s.etat, ...s.actions, { faire: 'regler_le_kit', ...viser(p) }) : s;
+    }
     case 'couper':
       return demander(etat, { faire: 'couper', ...viser(p), coupee: !p.coupee, geste });
     case 'isoler':
@@ -126,6 +150,29 @@ function presserUnePlace(e0: Etat, i: Image, place: number): Suite {
     case 'effacer':
       return demander(etat, { faire: p.vide ? 'retirer_piste' : 'vider', ...viser(p), geste });
   }
+}
+
+/** Dans le kit, les huit boutons du bas sont ses huit fûts. */
+function presserUnFut(e: Etat, i: Image, fut: number, role: RoleDuBas): Suite {
+  const p = pisteChoisie(i);
+  if (p === null) return rester(e);
+  const etat = neuf(e);
+  const { geste } = etat;
+  switch (role) {
+    case 'choisir':
+      return demander(e, ...choisirLeFut(i, p, fut));
+    case 'couper':
+      return demander(etat, { faire: 'couper_fut', ...viser(p), fut, coupe: i.futsCoupes[fut] !== true, geste });
+    case 'isoler':
+      return demander(etat, { faire: 'isoler_fut', ...viser(p), fut, seul: i.kit?.futs[fut]?.seul !== true, geste });
+    case 'effacer':
+      return futVide(i, fut) ? rester(e) : demander(etat, { faire: 'vider_fut', ...viser(p), fut, geste });
+  }
+}
+/** « Le dernier pad touché dit quel fût on règle » : rien s'il l'est déjà. */
+function choisirLeFut(i: Image, p: PisteALaPlace, fut: number): readonly Action[] {
+  if (i.kit === null || (i.kit.choisi === fut && i.kit.onglet === 'fut')) return RIEN;
+  return [{ faire: 'choisir_fut', ...viser(p), fut }];
 }
 
 /** Choisir une piste renonce à celle qu'on demandait. */
@@ -159,7 +206,7 @@ const PAS_MAX = 64;
 /** « La page de huit pas. Au bout du motif : le doubler », et l'on voit la copie. */
 function tournerLaPage(e: Etat, i: Image, p: PisteALaPlace, sens: 1 | -1): Suite {
   const longueur = i.grille?.longueur ?? 0;
-  const pages = pagesDe(longueur);
+  const pages = pagesDe(longueurDe(i));
   // Une page d'après la fin du motif : on part de la dernière, sans quoi ◄ le doublerait.
   const ici = Math.min(pageDe(i), Math.max(pages - 1, 0));
   const page = ici + sens;
@@ -177,7 +224,7 @@ function tournerLaPage(e: Etat, i: Image, p: PisteALaPlace, sens: 1 | -1): Suite
 function bougerUnFader(e: Etat, i: Image, k: number, place: number): Suite {
   const avant = e.apc.faders[k];
   if (avant === undefined) return rester(e);
-  const mene = faderDe(i, k);
+  const mene = faderDe(e, i, k);
   // Une place libre : retenir où il est, il saura s'il passe sur la valeur quand une piste y viendra.
   if (mene === null) {
     return rester(enApc(e, { faders: remplacer(e.apc.faders, k, { place, cible: '', pose: null }) }));
@@ -205,6 +252,12 @@ const tenirUnPad = (e: Etat, cle: string, t: Tenu): Etat => enApc(e, { tenus: { 
 /** Relâcher la note que tient ce pad, sauf si un autre la tient aussi : la tonique d'une rangée est la dernière note de
  * celle du dessous. */
 export function taire(t: Tenu, autres: readonly Tenu[]): readonly Action[] {
+  if (t.quoi === 'roule') {
+    // Un autre pad roule encore ce fût : c'est son pas qui reprend.
+    const { tranche, fut } = t;
+    const reste = autres.findLast((x) => x.quoi === 'roule' && x.tranche === tranche && x.fut === fut);
+    return [{ faire: 'rouler', tranche, fut, pas: reste?.quoi === 'roule' ? reste.pas : 0 }];
+  }
   if (t.quoi !== 'note') return RIEN;
   if (autres.some((x) => x.quoi === 'note' && x.tranche === t.tranche && x.note === t.note)) return RIEN;
   return [{ faire: 'note', tranche: t.tranche, note: t.note, velocite: 0 }];
@@ -223,13 +276,24 @@ function poserUnDoigt(e0: Etat, i: Image, c: Commande): Suite {
   const [bouton, e] = [e0.apc.droite.at(-1), servirLesBoutons(e0)];
   const vue = c.nom === 'note' ? 'notes' : vueDesPads(e, i);
   if (vue === 'scenes') return basculerDansLaScene(e, i, c.n);
+  if (vue === 'scenes_futs') return basculerLeFutDansLaScene(e, i, c.n);
   const p = pisteChoisie(i);
   if (p === null) return rester(e);
   if (bouton !== undefined) {
     // En mode Note, l'appareil dit des notes, pas des pads : on ne sait pas lequel.
     return c.nom === 'note' ? rester(e) : padEtBouton(e, i, p, c.n, bouton);
   }
-  return vue === 'notes' ? jouerUnPad(e, i, p, c, cle) : prendreUnPas(e, i, p, c.n, cle);
+  switch (vue) {
+    case 'kits':
+      return prendreUnFut(e, i, p, c.n, cle);
+    case 'notes':
+      return jouerUnPad(e, i, p, c, cle);
+    case 'pas': {
+      const fut = futDuPad(c.n, e, i);
+      const s = prendreUnPas(e, i, p, c.n, cle);
+      return fut === null ? s : demander(s.etat, ...choisirLeFut(i, p, fut), ...s.actions);
+    }
+  }
 }
 
 /** « Une rangée par scène, une colonne par place. » Un pad : la piste joue dans la scène, ou non. */
@@ -241,10 +305,48 @@ function basculerDansLaScene(e: Etat, i: Image, pad: number): Suite {
   return demander(etat, { faire: 'scene', scene, ...viser(piste), joue: !joue, geste: etat.geste });
 }
 
-/** « Sans clavier : la gamme, une octave par rangée. » La batterie : une colonne par fût. */
+/** « Une rangée par scène, une colonne par fût. » */
+function basculerLeFutDansLaScene(e: Etat, i: Image, pad: number): Suite {
+  const [c, p] = [caseDeSceneDuFut(pad, i), pisteChoisie(i)];
+  if (c === null || p === null) return rester(e);
+  const etat = neuf(e);
+  const { scene, fut, joue } = c;
+  return demander(etat, { faire: 'scene_fut', scene, ...viser(p), fut, joue: !joue, geste: etat.geste });
+}
+
+/** « Une rangée par kit, une colonne par fût. Un pad, un son, pendant que ça joue. » */
+function prendreUnFut(e: Etat, i: Image, p: PisteALaPlace, pad: number, cle: string): Suite {
+  const c = kitDuPad(pad, i);
+  if (c === null) return rester(e);
+  const etat = neuf(tenirUnPad(e, cle, { quoi: 'fut' }));
+  return demander(etat, ...choisirLeFut(i, p, c.fut), { faire: 'prendre_fut', ...viser(p), ...c, geste: etat.geste });
+}
+
+/** « Une rangée par fût. À gauche, de doux à fort ; à droite, tenus, des roulements de 1/16 à 1/64. » */
+function jouerUnFut(e: Etat, i: Image, p: PisteALaPlace, pad: number, cle: string): Suite {
+  const { tranche } = p;
+  const jeu = jeuDuPad(pad);
+  const { fut } = jeu;
+  const choisir = choisirLeFut(i, p, fut);
+  if ('force' in jeu) {
+    const tenu = tenirUnPad(e, cle, { quoi: 'fut' });
+    return demander(tenu, ...choisir, { faire: 'fut', tranche, fut, velocite: jeu.force });
+  }
+  const { pas } = jeu;
+  return demander(tenirUnPad(e, cle, { quoi: 'roule', tranche, fut, pas }), ...choisir, {
+    faire: 'rouler',
+    tranche,
+    fut,
+    pas,
+  });
+}
+
+/** « Sans clavier : la gamme, une octave par rangée. » Un kit : ses fûts. */
 function jouerUnPad(e: Etat, i: Image, p: PisteALaPlace, c: Commande, cle: string): Suite {
   const { tranche } = p;
   if (p.sorte === 'batterie') {
+    if (c.nom === 'pad' && i.kit !== null) return jouerUnFut(e, i, p, c.n, cle);
+    // En mode Note, l'appareil dit une note, pas un pad : la rangée ne se retrouve pas.
     return demander(tenirUnPad(e, cle, { quoi: 'fut' }), { faire: 'fut', tranche, fut: c.n % 8, velocite: FORCE });
   }
   const note = c.nom === 'note' ? ramener(c.n, i.tonalite) : noteDuPad(c.n, i.tonalite, e.apc.octave);

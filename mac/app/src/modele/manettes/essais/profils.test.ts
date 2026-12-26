@@ -96,8 +96,8 @@ describe('Des octets aux événements', () => {
     const compris = TOUS.filter(
       (numero) => commandeMinilab(message({ appareil: 'minilab', sorte: 'controle', numero })) !== null,
     );
-    expect(SURFACE.minilab.controles).toEqual(compris);
-    expect(compris).not.toContain(1);
+    // La bande est une commande, mais l'app ne la prend au clavier que devant un kit.
+    expect([1, ...SURFACE.minilab.controles]).toEqual(compris);
     expect(compris).not.toContain(64);
   });
 });
@@ -129,12 +129,12 @@ describe('Chaque bouton est couvert', () => {
       'shift 0',
       ...suite('shift_pad', 5, 3),
     ];
-    expect([...parNumero].sort()).toEqual([...daw, ...suite('molette', 8), ...suite('fader', 4)].sort());
+    expect([...parNumero].sort()).toEqual(['bande 0', ...daw, ...suite('molette', 8), ...suite('fader', 4)].sort());
     // Son clavier est au moteur : une note hors du canal des pads n'est pas une commande.
     expect(commandeMinilab(message({ appareil: 'minilab', numero: 40 }))).toBeNull();
   });
-  it('les numéros ne se marchent pas dessus : les bandes, la pédale et la hauteur restent au moteur', () => {
-    for (const numero of [0, 1, 7, 64]) {
+  it('les numéros ne se marchent pas dessus : la première bande, la pédale et la hauteur restent au moteur', () => {
+    for (const numero of [0, 7, 64]) {
       expect(commandeDe(message({ appareil: 'minilab', sorte: 'controle', numero }), REGLAGES)).toBeNull();
     }
   });

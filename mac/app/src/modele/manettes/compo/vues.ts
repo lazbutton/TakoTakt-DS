@@ -1,7 +1,7 @@
 // Ce que montre chaque appareil, d'après l'app et ce qu'il retient. Les rôles et les lumières lisent la même vue : un
 // pad allumé est donc toujours le pad qui agit.
 import { reglage, type IdReglage } from '../../../gen/registre';
-import { BATTERIE, type Adresse } from '../../projet';
+import { BATTERIE } from '../../projet';
 import type { Banque, NoteDeGrille } from '../types';
 import {
   PLACES,
@@ -10,6 +10,7 @@ import {
   type Etat,
   type GrilleMontree,
   type Image,
+  type Mene,
   type Mode,
   type PisteMontree,
   type PisteVisee,
@@ -20,6 +21,7 @@ import {
 
 const PAS = 64;
 const GENERAL = 7;
+const FUTS = 8;
 const RANGEES_DE_PADS = 8;
 
 /** Les boutons de droite de l'APC, de haut en bas : ce qui est imprimé dessous. */
@@ -62,6 +64,11 @@ export function sortesPermises(i: Image): readonly Sorte[] {
 
 // --- Les boutons du bas, les pads --------------------------------------------------------------------
 
+/** Le bas et les faders de l'APC sont aux huit fûts : en Compo, dès que DRUM y est entré ; en Live, comme l'écran. */
+export const auxFuts = (e: Etat, i: Image): boolean =>
+  i.kit !== null && (i.mode === 'live' ? scenesParFut(i) : e.apc.dansLeKit === pisteChoisie(i)?.tranche);
+const scenesParFut = (i: Image): boolean => i.kit !== null && i.kit.scenes !== null && i.kit.scenesOuvertes;
+
 /** Ce que font les boutons du bas : ce que dit le bouton de droite tenu, sinon le rôle gardé, sinon choisir en Compo et
  * couper en Live. C'est aussi ce que l'écran rappelle. */
 export function roleDuBas(e: Etat, mode: Mode): { readonly role: RoleDuBas; readonly garde: boolean } {
@@ -80,13 +87,20 @@ export function roleDuBas(e: Etat, mode: Mode): { readonly role: RoleDuBas; read
   }
 }
 
-export type VueDesPads = 'pas' | 'notes' | 'scenes';
-export const vueDesPads = (e: Etat, i: Image): VueDesPads =>
-  i.mode === 'live' ? 'scenes' : e.apc.notes ? 'notes' : 'pas';
+/** « kits » et « scenes_futs » : pour un kit seulement. */
+export type VueDesPads = 'pas' | 'notes' | 'kits' | 'scenes' | 'scenes_futs';
+export function vueDesPads(e: Etat, i: Image): VueDesPads {
+  if (i.mode === 'live') return scenesParFut(i) ? 'scenes_futs' : 'scenes';
+  if (!e.apc.notes) return 'pas';
+  return e.apc.kits && i.kit !== null ? 'kits' : 'notes';
+}
 
 export const pageDe = (i: Image): number => Math.min(Math.max(Math.trunc(i.page) || 0, 0), PAS / 8 - 1);
 /** Les pages de huit pas d'un motif. */
 export const pagesDe = (longueur: number): number => Math.ceil(longueur / 8);
+/** Les pas qu'on peut écrire : ceux du motif, ou du plus long des fûts. */
+export const longueurDe = (i: Image): number =>
+  Math.min(Math.max(i.grille?.longueur ?? 0, ...(i.kit?.futs ?? []).map((f) => f.longueur)), PAS);
 
 /** Combien de rangées de pads prend une rangée de l'écran : deux pour les quatre voix d'un accord. */
 const hauteurDe = (g: GrilleMontree): number =>
@@ -113,7 +127,8 @@ export function caseDuPad(pad: number, i: Image): CaseVisee | null {
   if (g === null) return null;
   const pas = pageDe(i) * 8 + (pad % 8);
   const rangee = premiereDe(g) + Math.floor(Math.floor(pad / 8) / hauteurDe(g));
-  return rangee < g.rangees && pas < Math.min(g.longueur, PAS) ? { pas, rangee } : null;
+  const longueur = i.kit?.futs[futDeRangee(rangee)]?.longueur ?? g.longueur;
+  return rangee < g.rangees && pas < Math.min(longueur, PAS) ? { pas, rangee } : null;
 }
 
 /** La note que montre cette case : celle qui y commence, sinon celle qui s'y tient encore. */
@@ -126,6 +141,10 @@ export function noteDeLaCase(i: Image, { pas, rangee }: CaseVisee): NoteDeGrille
 
 /** Le fût d'une rangée de la grille : le Kick est en haut. */
 export const futDeRangee = (rangee: number): number => 7 - rangee;
+/** Ce fût n'a aucune frappe. */
+export const futVide = (i: Image, fut: number): boolean =>
+  !(i.grille?.notes ?? []).some((n) => futDeRangee(n.rangee) === fut);
+
 /** Le rang d'un pas dans sa piste, comme dans le projet : fût × 64 + pas pour un kit. */
 export const rangDuPas = (sorte: Sorte, { pas, rangee }: CaseVisee): number =>
   sorte === 'batterie' ? futDeRangee(rangee) * PAS + pas : pas;
@@ -134,7 +153,8 @@ export const rangDuPas = (sorte: Sorte, { pas, rangee }: CaseVisee): number =>
 export function futDuPad(pad: number, e: Etat, i: Image): number | null {
   const vue = vueDesPads(e, i);
   if (pisteChoisie(i)?.sorte !== 'batterie' || vue === 'scenes') return null;
-  if (vue === 'notes') return pad % 8;
+  if (vue === 'kits' || vue === 'scenes_futs') return pad % 8;
+  if (vue === 'notes') return futDeRangee(Math.floor(pad / 8));
   // Un pad après la fin du motif est encore dans la rangée de son fût.
   const rangee = Math.floor(pad / 8);
   return rangee < (i.grille?.rangees ?? 0) ? futDeRangee(rangee) : null;
@@ -150,13 +170,55 @@ export function caseDeScene(
   return jouent === undefined || piste === null ? null : { scene, piste, joue: jouent[k] === true };
 }
 
-// --- Les faders, les macros ------------------------------------------------------------------------------
-
-/** Un réglage que mène un fader ou une molette : où il vit, et sa valeur du moment. */
-export interface Mene {
-  readonly adresse: Adresse;
-  readonly valeur: number;
+/** La scène et le fût d'un pad en Live, les scènes ouvertes par fût ; null : pas de telle scène. */
+export function caseDeSceneDuFut(
+  pad: number,
+  i: Image,
+): { readonly scene: number; readonly fut: number; readonly joue: boolean } | null {
+  const [scene, fut] = [7 - Math.floor(pad / 8), pad % 8];
+  const jouent = i.kit?.scenes?.[scene];
+  return jouent === undefined ? null : { scene, fut, joue: jouent[fut] === true };
 }
+
+/** Les quatre forces d'un fût joué d'un pad, de gauche à droite ; puis ses quatre roulements, de 1/16 à 1/64. */
+export const FORCES = [40, 70, 100, 127] as const;
+export function jeuDuPad(
+  pad: number,
+): { readonly fut: number } & ({ readonly force: number } | { readonly pas: number }) {
+  const [fut, k] = [futDeRangee(Math.floor(pad / 8)), pad % 8];
+  const force = FORCES[k];
+  return force === undefined ? { fut, pas: k - FORCES.length + 1 } : { fut, force };
+}
+/** Le kit d'usine et le fût d'un pad : le premier kit en haut ; null : pas de tel kit. */
+export function kitDuPad(pad: number, i: Image): { readonly kit: number; readonly fut: number } | null {
+  const kit = 7 - Math.floor(pad / 8);
+  return i.kit !== null && kit < i.kit.kits ? { kit, fut: pad % 8 } : null;
+}
+
+// --- Les faders, les macros, les molettes ------------------------------------------------------------------
+
+/** Les huit molettes d'un fût, de Tune à Space. */
+export const HUIT_DU_FUT = [
+  'fut_huit.accord',
+  'fut_huit.couleur',
+  'fut_huit.saturation',
+  'fut_huit.bruit',
+  'fut_huit.claque',
+  'fut_huit.declin',
+  'fut_huit.largeur',
+  'fut_huit.espace',
+] as const satisfies readonly IdReglage[];
+
+/** Cette molette d'un fût : son adresse, sa valeur. */
+export function huitDe(i: Image, fut: number, k: number): Mene | null {
+  const [p, id] = [pisteChoisie(i), HUIT_DU_FUT[k]];
+  const f = i.kit?.futs[fut];
+  if (p === null || id === undefined || f === undefined) return null;
+  return { adresse: { tranche: p.tranche, rang: fut, id }, valeur: f.huit[k] ?? reglage(id).defaut };
+}
+/** Ce que règle une molette du MiniLab : le fût choisi, si le panneau est au sien ; sinon une macro de la piste. */
+export const moletteDe = (i: Image, k: number): Mene | null =>
+  i.kit?.onglet === 'fut' ? huitDe(i, i.kit.choisi, k) : macroDe(i, k);
 
 export function macroDe(i: Image, k: number): Mene | null {
   const p = pisteChoisie(i);
@@ -172,9 +234,14 @@ const PAR_BANQUE = {
   reverbe: ['tranche.envoi_reverbe', 'reverbe'],
 } as const satisfies Readonly<Record<Exclude<Banque, 'macros'>, readonly [IdReglage, keyof PisteMontree]>>;
 
-/** Ce que règle un fader de l'APC : la piste de sa place, ou une macro de la choisie. Le neuvième est toujours le
- * général. null : une place libre. */
-export function faderDe(i: Image, k: number): Mene | null {
+/** Ce que règle un fader de l'APC : la piste de sa place, ou une macro de la choisie ; le neuvième, le général. Aux
+ * fûts, le fût de sa place, et le neuvième est le volume du kit. null : une place libre. */
+export function faderDe(e: Etat, i: Image, k: number): Mene | null {
+  const kit = auxFuts(e, i) ? pisteChoisie(i) : null;
+  if (kit !== null && k >= FUTS) {
+    return { adresse: { tranche: kit.tranche, rang: 0, id: 'tranche.volume' }, valeur: kit.volume };
+  }
+  if (kit !== null && i.banque !== 'macros') return i.kit?.futs[k]?.menes[i.banque] ?? null;
   if (k >= PLACES) return { adresse: { tranche: GENERAL, rang: 0, id: 'tranche.volume' }, valeur: i.general };
   if (i.banque === 'macros') return macroDe(i, k);
   const p = pisteA(i, k + 1);
@@ -190,4 +257,14 @@ export function faderDe(i: Image, k: number): Mene | null {
 export function clavier(i: Image, r: Reglages): { readonly tranche: number | null; readonly ramene: boolean } {
   const melodie = r.clavier === 'melodie' ? i.places.find((p) => p?.sorte === 'melodie') : undefined;
   return { tranche: (melodie ?? pisteChoisie(i))?.tranche ?? null, ramene: r.ramene };
+}
+
+/** Ce que le moteur doit donner à l'app, du MiniLab, en plus de ses commandes de toujours : sa bande, tant que la piste
+ * choisie est un kit ; ses touches, tant qu'on tient une frappe de ce kit (il ne dit d'elles que leur fût). */
+export function surfaceDuMinilab(e: Etat, i: Image): { readonly bande: boolean; readonly touches: boolean } {
+  const p = pisteChoisie(i);
+  if (i.kit === null || p === null || !e.minilab.branche) return { bande: false, touches: false };
+  const tenue = Object.values(e.apc.tenus).some((t) => t.quoi === 'pas' && t.tranche === p.tranche);
+  const choisies = i.choisis.length > 0 && e.apc.droite.some((d) => d.bouton === DROITE.choisir);
+  return { bande: true, touches: tenue || choisies };
 }
