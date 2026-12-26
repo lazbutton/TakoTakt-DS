@@ -2,7 +2,10 @@
 // l'énergie et le fill (S301, S321). Un seul endroit le calcule. null : rien ne change ce qui est écrit.
 //
 // L'énergie est celle qu'on entend : la piste, la scène qui joue, la main. Un fill se montre quand on le tient, et dès le
-// début de la mesure qu'il finira.
+// début de la mesure qu'il finira. Rien ne change qu'à la mesure, pas à chaque pas.
+//
+//   jeuMontre.du(f)       ce que joue ce fût au pas k : (k) => FrappeJouee | null ; null : ce qui est écrit, tel quel
+//   jeuMontre.energie     de −50 à 50, tout compris ; jeuMontre.scene, jeuMontre.fill : d'où elle vient, ce qu'on y joue
 import {
   aUnKit,
   BATTERIE,
@@ -34,7 +37,8 @@ class JeuMontre {
    * pas d'un cycle de plus.) */
   private depart = 0;
   private suivre(m: MessageDuMoteur): void {
-    if (m.type !== 'position') return;
+    // Pendant l'écoute d'un .sds, la place est celle de la console.
+    if (m.type !== 'position' || atelier.ecoute !== null) return;
     if (m.lecture === 0) {
       this.mesure = null;
       this.scene = m.scene;
