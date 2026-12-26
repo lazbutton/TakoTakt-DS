@@ -96,7 +96,8 @@ describe('dans la galerie, de vraies touches', () => {
     await ouvrir(PORTABLE, `modes.ouvrirTiroir('son')`);
     expect(await tour(4)).toEqual(['son', 'pistes', 'header', 'son']);
     await ouvrir(PORTABLE, `modes.ouvrirTiroir('accords')`);
-    expect(await tour(5)).toEqual(['accords', 'son', 'pistes', 'header', 'accords']);
+    // La piste choisie est la batterie : à droite, le panneau d'un kit.
+    expect(await tour(5)).toEqual(['accords', 'fut', 'pistes', 'header', 'accords']);
     await ouvrir(PORTABLE, `modes.ouvrirTiroir('mixage')`);
     expect(await tour(3)).toEqual(['mixage', 'header', 'mixage']);
     await ouvrir(PORTABLE, `lieux.ouvrir('exporter')`);
@@ -105,7 +106,7 @@ describe('dans la galerie, de vraies touches', () => {
   });
 
   it('ouverts au clavier, un tiroir et une feuille rendent le focus en se fermant ; à la souris, rien ne l’a', async () => {
-    await ouvrir();
+    await ouvrir(PORTABLE, `lieux.choisirPiste(${MELODIE})`);
     const focus = (nom: string): Promise<void> =>
       lire(`[...document.querySelectorAll('section[data-zone] button')].find((b) => ${NOM}(b) === ${s(nom)}).focus()`);
     // « Changer » n'est qu'à Expert (S220).

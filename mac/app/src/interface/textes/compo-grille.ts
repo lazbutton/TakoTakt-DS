@@ -12,9 +12,6 @@ export const COMPO_GRILLE = {
   vider: 'Clear pattern',
   /** Une case, quand la grille montre plusieurs mesures : « Kick, mesure 2, pas 5 ». */
   case: (rangee: string, mesure: number, pas: number) => `${rangee}, bar ${mesure}, step ${pas}`,
-  /** Le nom d'un fût, à gauche de sa rangée. */
-  couperFut: (nom: string) => `Mute ${nom}`,
-  couperDit: 'Mute this drum; with Option, solo it',
   mesure: (n: number) => `Bar ${n}`,
   ajouter: (n: number) => `Add bar ${n}`,
   ajouterDit: 'Extend the pattern to there: it repeats what you heard',
@@ -25,7 +22,7 @@ export const COMPO_GRILLE = {
   mesures: 'bars',
   combien: ['1', '2', '4'],
   force: 'Velocity',
-  /** Sous « Force » : une barre par note, ou par frappe du fût. */
+  /** Sous « Force » : une barre par note. */
   chaqueNote: 'each note',
   voie: (quoi: string) => `Velocity: ${quoi}`,
 } as const;

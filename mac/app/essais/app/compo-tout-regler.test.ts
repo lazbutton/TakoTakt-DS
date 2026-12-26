@@ -20,7 +20,8 @@ const VOLUME = 'Amp, Voice volume';
 const VOLET = '[data-detail]';
 const q = (selecteur: string): string => `document.querySelector(${s(selecteur)})`;
 const nomme = (nom: string): string => `[aria-label=${s(nom)}]`;
-const OUVRIR = `section[data-zone="son"] ${nomme(T.ouvrir)}`;
+/** Au panneau du son, ou à celui d'une frappe tenue dans un kit. */
+const OUVRIR = `section:is([data-zone="son"], [data-zone="fut"]) ${nomme(T.ouvrir)}`;
 const NOM = `((e) => e.getAttribute('aria-label') ?? e.innerText.trim())`;
 /** Une ligne d'une liste ouverte. */
 const ligne = (nom: string): string =>
@@ -58,7 +59,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     for (const [i, rang] of rangs.entries()) {
       const pads = `[...document.querySelectorAll('section[data-zone="grille"] .pads > .colonne:nth-child(${(rang % 64) + 1}) [role=button]')]`;
       const [x, y] = await lire<[number, number]>(
-        `(() => { const e = ${piste === BATTERIE ? `${pads}[${Math.floor(rang / 64)}]` : `${pads}.find((x) => x.ariaPressed === 'true') ?? ${pads}[0]`}; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`,
+        `(() => { const e = ${piste === BATTERIE ? q(`[data-ligne="${Math.floor(rang / 64)}"] .pad:nth-child(${(rang % 64) + 1})`) : `${pads}.find((x) => x.ariaPressed === 'true') ?? ${pads}[0]`}; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`,
       );
       await g.cliquer(x, y, 1, { maj: true });
       expect(i).toBeGreaterThanOrEqual(0);

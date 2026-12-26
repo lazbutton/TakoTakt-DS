@@ -1,5 +1,7 @@
 # La zone du son (S106)
 
+**Un kit a son panneau à lui**, `../fut/` (S312), qui reprend d'ici `LesMacros`, `ToutRegler` et le volet des macros.
+
 À droite de la grille en Compo : le son de la piste choisie, ses huit macros, puis le motif ou le pas tenu. Les planches : la zone du son de `compo/Compo`, `CompoMelodie`, `CompoReperes`, `CompoMoyen` et `CompoGrand` (`panneau2()` d'`outils/maquettes_compo.py`). Depuis S220 (`mac/PLAN-SIMPLE.md`) elle est allégée et ne suit plus les planches sur ce point : voir « Le son, allégé (S220) ».
 
 | Fichier                 | Ce qu'il est                                                                                        |
@@ -9,7 +11,7 @@
 | `LesMacros.svelte`      | Deux rangées de quatre molettes ; la valeur verrouillée par le pas tenu, en citron                  |
 | `VoletDesMacros.svelte` | Ce que mène une macro, et de quoi l'assigner (`macros.svelte.ts` : son état)                        |
 | `LeMotif.svelte`        | Un pas, Sens et Octaves (arpège), Égrener (accords), Swing, Humain                                  |
-| `LePas.svelte`          | Force, Durée ou Répéter, Chance, puis les verrous                                                   |
+| `LePas.svelte`          | Force, Durée, Chance, puis les verrous                                                              |
 | `ToutRegler.svelte`     | « Tout régler » : le volet de tout le pas et de tout le motif (`detail.svelte.ts` : ouvert, ou non) |
 | `Ligne.svelte`          | Une rangée : le nom, ce qui le règle, la valeur                                                     |
 | `disposition.ts`        | La mise en page, sans écran : à quel point se resserrer, et si le motif reste                       |
@@ -31,7 +33,7 @@ De haut en bas : **‹ le nom ›** (le nom ouvre la feuille `sons`, ‹ et › 
 
 ## Ce qu'elle lit, ce qu'elle écrit
 
-- La piste : `atelier.piste`. Le pas tenu : `lieux.pasTenu` (`{ pas, rangee }` ; dans un kit, la rangée est le fût), **seul** : ni la mesure regardée ni l'octave de la grille. Elle n'en tient ni n'en lâche aucun : c'est à la grille (S104).
+- La piste : `atelier.piste`. Le pas tenu : `lieux.pasTenu` (`{ pas, rangee }`), **seul** : ni la mesure regardée ni l'octave de la grille. Elle n'en tient ni n'en lâche aucun : c'est à la grille (S104).
 - La place : `modes.taille` (`zones.son`, `panneauDuSon`, `grand`).
 - Le projet ne change que par `atelier.regler` et `atelier.faire` (`verrouiller`).
 - « Sculpter » : `modes.ouvrirTiroir('son')`. Le nom du son : la feuille `sons`. Changer et le dé (Expert) : la grande feuille `sons-complet`.

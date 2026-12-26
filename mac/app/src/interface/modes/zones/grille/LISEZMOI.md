@@ -1,11 +1,13 @@
 # grille : écrire une piste, dans la fenêtre à deux modes (S104)
 
+**Un kit n'y vient plus** (S310, S340) : il a ses huit lignes, `../futs/`, qui reprennent d'ici `Surface.svelte` (tous les gestes), `ecriture`, `Numeros`, `Mesures` et `Invite`.
+
 La zone du centre en Compo : l'en-tête, l'accord sous lequel on écrit, les pas en pads (ou en rouleau), leurs numéros, la force des pas dans une grande fenêtre, les mesures du motif. D'après `editeur2` de `outils/maquettes_compo.py` ; planches `compo/Compo`, `CompoMelodie`, `CompoQuatre`, `CompoMoyen`, `CompoGrand`, `CompoGrandMelodie`, `CompoGrandQuatre`.
 
 | Fichier                                                          | Quoi                                                                                                               |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `Zone.svelte`                                                    | la mise en page                                                                                                    |
-| `Tete`, `Octaves`, `Accords`, `Noms`, `Numeros`, `Force`, `Pied` | chacun sa ligne ; `Pied` : les mesures, « La gamme \| Toutes », « Voir »                                           |
+| `Tete`, `Octaves`, `Accords`, `Noms`, `Numeros`, `Force`, `Pied` | chacun sa ligne ; `Pied` : les mesures (`Mesures.svelte`), « La gamme \| Toutes », « Voir »                        |
 | `Surface.svelte`                                                 | la seule zone sous la main, pads ou rouleau ; les cadres, ce qu'on entoure, le repère de l'APC                     |
 | `Pads.svelte`, `Rouleau.svelte`                                  | deux dessins des mêmes pas, sans aucun geste                                                                       |
 | `ecriture.svelte.ts`                                             | `ecriture` : ce qu'on voit, ce qu'on tient, tous les gestes. Sans écran                                            |
@@ -39,7 +41,6 @@ Ceux de Composer (`../../../modes/zones/grille/lois/LISEZMOI.md`, « Les gestes 
 | ⌘C, ⌘X ; ⌘V                        | copie, coupe les pas choisis, avec tout ce qu'ils portent ; les colle (voir plus bas)                                 |
 | ⌘D                                 | les redit juste après eux, au temps qui suit s'ils durent plus d'un temps ; tout le motif choisi : il double          |
 | la voie de la force                | un trait règle chaque pas qu'il traverse ; au-dessus de la voie, de 100 à 127 ; Option rend la force d'une note neuve |
-| le nom d'un fût                    | le coupe ; avec Option, n'écoute que lui                                                                              |
 | une place en pointillé             | allonge le motif jusque-là : il y redit ce qu'on y entendait, rien ne change à l'oreille                              |
 | ✕, au survol de la dernière mesure | l'ôte                                                                                                                 |
 | la molette sur une mélodie ; ⌄ ⌃   | d'autres notes, rangée par rangée ; une octave                                                                        |

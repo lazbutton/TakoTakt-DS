@@ -125,7 +125,7 @@ export class Ondes {
   private libre = CLES_DES_PLACES;
   private rang = 0;
 
-  /** « sampleDe » : le sample de ce fût, sur cette piste ou sur la piste choisie : son octets changent l'onde, pas ses
+  /** « sampleDe » : le sample de ce fût, sur cette piste ou sur la piste choisie  : ses octets changent l'onde, pas ses
    * réglages. */
   constructor(
     private readonly m: Magasin,
@@ -147,6 +147,12 @@ export class Ondes {
     if (place === null) e.sansPlace = true;
     this.demander(e);
     return place?.derniere ?? null;
+  }
+
+  /** Une onde est en route : ce qui n'est pas pressé attend son tour (futs/kits/preparer.ts). */
+  get occupees(): boolean {
+    for (const e of this.entrees.values()) if (e.partie && e.onde === null) return true;
+    return false;
   }
 
   private placeDe(nom: string): Place {

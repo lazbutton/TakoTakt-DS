@@ -12,6 +12,7 @@ export const FUTS_PANNEAU = {
   duModele: 'built in',
   mele: 'your mix',
   mien: 'my drums',
+  sample: 'your sample',
 
   carte: 'Sound map',
   brillant: 'bright',

@@ -13,7 +13,6 @@ export const FUTS_SAMPLE = {
   /** Sur la ligne, pendant qu'on y tient un fichier. */
   ici: (futs: readonly string[]): string =>
     futs.length < 2 ? `${futs[0] ?? ''} plays this sound` : `${futs.join(', ')} play these sounds`,
-  votreSample: 'your sample',
 
   joue: (fut: string, nom: string): string => `${fut} plays ${cite(nom)}.`,
   jouent: (n: number): string => `${n} drums play your sounds.`,

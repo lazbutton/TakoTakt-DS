@@ -296,6 +296,12 @@
     margin-right: -4px;
     opacity: 1;
   }
+  /* Serrée, elle n'a pas d'écart à leur céder : ils ne touchent pas la durée. */
+  .serree:hover .plus,
+  .serree.joue .plus,
+  .serree .plus:focus-within {
+    margin-right: 0;
+  }
   .avance {
     position: absolute;
     left: 10px;
