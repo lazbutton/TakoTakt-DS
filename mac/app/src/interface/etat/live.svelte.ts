@@ -5,15 +5,29 @@
 //   live.doser('echo', 0.38)       un effet dosé (les faders) : de 0 à 1, il reste où on le laisse
 //   live.tenir('hachoir')          un effet tenu (les pads) : 0,5 à la souris, plus fort si l'on appuie ; 0 : lâché
 //   live.lacher('hachoir')         live.toutLacher()     les huit pads      live.remettre()     tout au repos
+//   live.energie = 0.5             la main sur l'énergie de la batterie : de −1 à 1, 0 au repos ; elle reste où on la laisse
+//   live.relancer(true)            « Fill » tenu : à chaque prise, le fill suivant des quatre ; relancer(false) : lâché
+//   live.rouler(4, 1, 3)           la caisse de la batterie roule à 1/32 (1 : 1/16, 2 : 1/24, 3 : 1/32, 4 : 1/64) ; 0 : lâchée
 //   live.banque                    ce que règlent les huit faders de Jouer : 'volumes', 'panos', 'echo'…
 //   live.moment                    où en est ce qui joue : la scène, sa mesure, celle qui suit, ce qui reste
 //   live.commun                    la largeur de ce qui sort : ce que ses deux voies ont de commun, de −1 à 1
 //
-// Chaque dose qui change part au moteur (live_dose, S63), qui en fait douze gestes sur tout ce qui sort. Un moteur neuf les
-// a toutes à zéro : quand le nôtre tombe, tout revient au repos ici aussi.
+// Chaque dose qui change part au moteur (live_dose, S63), qui en fait douze gestes sur tout ce qui sort, et deux sur ce que
+// joue la batterie (relance, energie : S301). Un moteur neuf les a toutes à zéro : quand le nôtre tombe, tout revient au
+// repos ici aussi.
 import type { MsgDeroule, MsgPosition } from '../../gen/protocole';
 import { GESTES } from '../../gen/registre';
-import { aUnePiste, auMorceau, BATTERIE, valeurDe, type Json, type Projet } from '../../modele';
+import {
+  aUnePiste,
+  aUnKit,
+  auMorceau,
+  BATTERIE,
+  ENERGIE_MAX,
+  NB_FILLS,
+  valeurDe,
+  type Json,
+  type Projet,
+} from '../../modele';
 import { EFFETS_DOSES, EFFETS_TENUS, type Banque, type EffetDose, type EffetTenu } from '../../modele/manettes/types';
 import { COMPO_KITS } from '../textes/compo-kits';
 import { atelier } from './atelier.svelte';
@@ -21,6 +35,15 @@ import { Garde } from './garder';
 import type { Magasin } from './magasin.svelte';
 
 export type Effet = EffetDose | EffetTenu;
+/** Un geste du live, tel que le contrat le nomme : un effet, ou ce que la main change à ce que joue la batterie. */
+export type Geste = Effet | 'relance' | 'energie';
+/** Un fût qui roule, et tous les combien : 1 (1/16), 2 (1/24), 3 (1/32), 4 (1/64). */
+export interface Rouleau {
+  readonly tranche: number;
+  readonly fut: number;
+  readonly pas: number;
+}
+export const PAS_DE_ROULEAU = ['1/16', '1/24', '1/32', '1/64'] as const;
 /** La dose d'un pad tenu sans qu'on sache combien l'on appuie : à la souris, au clavier. */
 export const DOSE_TENUE = 0.5;
 
@@ -33,7 +56,7 @@ const AU_REPOS = Object.fromEntries([...EFFETS_DOSES, ...EFFETS_TENUS].map((e) =
 >;
 /** Le numéro de chaque geste dans le protocole : celui du contrat, jamais recopié. */
 const NUMEROS = new Map<string, number>(GESTES.map((g) => [g.id, g.n]));
-export function numeroDe(effet: Effet): number {
+export function numeroDe(effet: Geste): number {
   const n = NUMEROS.get(effet);
   if (n === undefined) throw new Error(`le geste « ${effet} » n'est pas au contrat`);
   return n;
@@ -130,8 +153,18 @@ export class Live {
   doses = $state.raw<Readonly<Record<Effet, number>>>(AU_REPOS);
   /** Les effets tenus en ce moment, le dernier pris à la fin. */
   tenus = $state.raw<readonly EffetTenu[]>([]);
+  /** Le fill qu'on tient, de 0 à 3 ; null : aucun. */
+  fill = $state.raw<number | null>(null);
+  /** Les fûts qui roulent sous un doigt. */
+  rouleaux = $state.raw<readonly Rouleau[]>([]);
   /** Appelé à chaque dose qui change, avec la nouvelle. */
-  auMoteur: ((effet: Effet, dose: number) => void) | null = null;
+  auMoteur: ((geste: Geste, dose: number) => void) | null = null;
+  /** Appelé à chaque fût qui se met à rouler, change de pas ou se lâche (pas : 0). */
+  auFut: ((r: Rouleau, velocite: number) => void) | null = null;
+
+  private main = $state.raw(0);
+  /** Celui que prendra le prochain « Fill ». */
+  private fillSuivant = 0;
   /** Ce que les deux voies de la sortie ont de commun : 1, les mêmes (mono, ou le silence) ; 0, rien ; en dessous, elles
    * s'effacent l'une l'autre en mono. null : le moteur n'en a encore rien dit, le son est resté mono. */
   commun = $state.raw<number | null>(null);
@@ -161,6 +194,9 @@ export class Live {
     this.auMoteur = (effet, dose) => {
       magasin.envoyer({ type: 'live_dose', geste: numeroDe(effet), dose });
     };
+    this.auFut = (r, velocite) => {
+      magasin.envoyer({ type: 'fut_rouler', ...r, velocite });
+    };
     const finChangement = magasin.auChangement(() => {
       this.commun = null;
       this.remettre();
@@ -172,7 +208,51 @@ export class Live {
       finChangement();
       finEcoute();
       this.auMoteur = null;
+      this.auFut = null;
     };
+  }
+
+  /** Ce que la main ajoute à l'énergie de la batterie, de −1 (elle s'allège) à 1 ; 0 : rien. Au point près de l'énergie,
+   * comme le moteur la compte. */
+  get energie(): number {
+    return this.main;
+  }
+  set energie(v: number) {
+    const d = Number.isFinite(v) ? Math.round(borner(v, -1, 1) * ENERGIE_MAX) / ENERGIE_MAX : 0;
+    if (d === this.main) return;
+    this.main = d;
+    this.auMoteur?.('energie', d);
+  }
+
+  /** « Fill », tenu ou lâché. Chaque prise joue le suivant des quatre fills ; la dose dit lequel. */
+  relancer(oui: boolean): void {
+    if (oui === (this.fill !== null) || (oui && !aUnePiste(atelier.entendu, BATTERIE))) return;
+    if (oui) {
+      this.fill = this.fillSuivant;
+      this.fillSuivant = (this.fillSuivant + 1) % NB_FILLS;
+    } else {
+      this.fill = null;
+    }
+    this.auMoteur?.('relance', this.fill === null ? 0 : (this.fill + 1) / NB_FILLS);
+  }
+
+  /** Un fût d'un kit roule à ce pas (1 à 4), ou se lâche (0). Redit, il change de pas sans repartir. */
+  rouler(tranche: number, fut: number, pas: number, velocite = 100): void {
+    const avant = this.rouleaux.find((r) => r.tranche === tranche && r.fut === fut);
+    if ((avant?.pas ?? 0) === pas || (pas > 0 && !aUnKit(atelier.entendu, tranche))) return;
+    const r = { tranche, fut, pas };
+    const autres = this.rouleaux.filter((x) => x !== avant);
+    this.rouleaux = pas === 0 ? autres : [...autres, r];
+    this.auFut?.(r, velocite);
+  }
+  /** À quel pas roule ce fût ; 0 : il ne roule pas. */
+  rouleDe(tranche: number, fut: number): number {
+    return this.rouleaux.find((r) => r.tranche === tranche && r.fut === fut)?.pas ?? 0;
+  }
+  /** « Fill » et les roulements : ce qu'un doigt tient sur les fûts. L'énergie, elle, reste où on l'a mise. */
+  lacherLesFuts(): void {
+    this.relancer(false);
+    for (const r of this.rouleaux) this.rouler(r.tranche, r.fut, 0);
   }
 
   /** On a dit pourquoi le Roulement qu'on tient ne fait rien : une pression de plus ne le redit pas. */
@@ -206,14 +286,17 @@ export class Live {
   lacher(effet: EffetTenu): void {
     this.doser(effet, 0);
   }
-  /** Les huit pads : la fenêtre n'a plus la main, un contrôleur se débranche. */
+  /** Les huit pads, « Fill » et les fûts qui roulent : la fenêtre n'a plus la main, un contrôleur se débranche. */
   toutLacher(): void {
     for (const e of this.tenus) this.lacher(e);
+    this.lacherLesFuts();
   }
-  /** Les douze au repos. */
+  /** Tous au repos ; les fills reprennent au premier. */
   remettre(): void {
     this.toutLacher();
     for (const e of EFFETS_DOSES) this.doser(e, 0);
+    this.energie = 0;
+    this.fillSuivant = 0;
   }
 }
 
