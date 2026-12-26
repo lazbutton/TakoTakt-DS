@@ -15,7 +15,7 @@ import { passerEnCouches } from '../../../../ecrans/batterie/fut';
 import { atelier } from '../../../../etat/atelier.svelte';
 import { futs } from '../../../../etat/futs.svelte';
 import { modes } from '../../../../etat/modes.svelte';
-import { ondes, type Onde } from '../../../../etat/ondes.svelte';
+import { cleDuSample, ondes, type Onde } from '../../../../etat/ondes.svelte';
 import { FUTS_FORME } from '../../../../textes/futs-forme';
 import { loupe } from '../loupe/loupe.svelte';
 import {
@@ -67,8 +67,13 @@ export class Forme {
   /** Ce qu'on en entend, les huit molettes comprises. */
   readonly vus = $derived.by(() => menerLesHuit(this.base));
 
+  /** Son sample, s'il en joue un : deux samples sous les mêmes réglages n'ont pas la même onde. */
+  private readonly sonSample = $derived.by(() => ({
+    tranche: atelier.piste,
+    echantillon: cleDuSample(atelier.projet.pistes[atelier.piste]?.futs[this.fut]?.echantillon),
+  }));
   private readonly dure = $derived.by(
-    () => ondes.de(this.fut, this.siens, { colonnes: 8, place: 'forme durée', tranche: atelier.piste })?.duree ?? 300,
+    () => ondes.de(this.fut, this.siens, { colonnes: 8, place: 'forme durée', ...this.sonSample })?.duree ?? 300,
   );
   private readonly libre = $derived.by((): Geometrie => {
     const t = this.taille;
@@ -85,7 +90,7 @@ export class Forme {
     for (const couche of ['bruit', 'corps', 'claque'] as const) {
       const la = telQuel || (couche === 'corps' && unSample(vus)) ? couche === 'corps' : niveauDe(vus, couche) > 0;
       if (!la) continue;
-      const commun = { couche, colonnes: COLONNES, tranche: atelier.piste };
+      const commun = { couche, colonnes: COLONNES, ...this.sonSample };
       const tout = ondes.de(fut, siens, { ...commun, ms: g.duree, place: `forme ${couche}` });
       const debut = ondes.de(fut, siens, { ...commun, ms: g.duree / DEBUT, place: `forme ${couche} de près` });
       // Une onde d'une autre échelle ou d'un autre fût ne se pose pas sur celle-ci.

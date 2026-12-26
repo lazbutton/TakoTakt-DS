@@ -235,7 +235,11 @@ export const noteDeHz = (hz: number): number => Math.round(69 + 12 * Math.log2(h
  * corps n'a pas de note : l'écart, en demi-tons. */
 export function valeurDesHuit(r: Reglages, rang: RangDesHuit): Ecrit {
   const id = montrePar(r, rang);
-  if (id === null) return ecrire(reglage(HUIT_DU_FUT[rang]), lire(r, HUIT_DU_FUT[rang]));
+  if (id === null) {
+    const e = ecrire(reglage(HUIT_DU_FUT[rang]), lire(r, HUIT_DU_FUT[rang]));
+    // Decay, sur un sample : un rapport, faute d'une durée à lui.
+    return rang === 5 ? { ...e, texte: `×${e.texte}` } : e;
+  }
   const x = entendu(menerLesHuit(r), id);
   return rang === 0 ? ecrire(reglage('fut.note'), noteDeHz(x)) : ecrire(reglage(id), x);
 }
