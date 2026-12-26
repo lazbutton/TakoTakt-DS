@@ -21,6 +21,8 @@ export default defineConfig({
         ? ['essais/app/**/*.test.ts']
         : ['essais/unitaires/**/*.test.ts', 'src/**/*.test.ts'],
     env: paquet ? { ATELIER_PAQUET: PAQUET_D_ESSAI } : {},
+    // En partant, faire oublier à macOS les formes d'essai : il les ouvrirait à la place de l'app installée.
+    globalSetup: paquet ? ['essais/paquet/oublier.ts'] : [],
     environment: 'node',
     fileParallelism: !app && !paquet,
     testTimeout: app || paquet ? 120_000 : 10_000,

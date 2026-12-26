@@ -11,7 +11,19 @@ import type { ResultatEssai } from '../../src/principal/essai';
 import { lancerGardee, ouverture } from '../app/gardee';
 import { BUILD, partir, toutFermer } from '../app/parcours';
 import { vivant } from '../app/processus';
-import { ARCHIVE, DEPOT, ESSAI, GARDEE, lireArchive, NOM_APP, PROGRAMME, recrire, sha256, TEMOIN } from './formes';
+import {
+  ARCHIVE,
+  DEPOT,
+  ESSAI,
+  GARDEE,
+  lireArchive,
+  LSREGISTER,
+  NOM_APP,
+  PROGRAMME,
+  recrire,
+  sha256,
+  TEMOIN,
+} from './formes';
 
 const DOSSIER = join(BUILD, `ecoute-${process.pid}`);
 const TRAVAIL = join(DOSSIER, 'travail');
@@ -168,8 +180,6 @@ describe('le cache de code de Node', () => {
     expect(combien(cache)).toBeGreaterThan(0);
     rmSync(cache, { recursive: true, force: true });
 
-    const lsregister =
-      '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
     const env = [`GARDE_DOSSIER=${TRAVAIL}`, `NODE_COMPILE_CACHE=${cache}`, 'NODE_DISABLE_COMPILE_CACHE='];
     const args = ['-n', '-g', '-j', ...env.flatMap((e) => ['--env', e]), copie];
     try {
@@ -184,7 +194,7 @@ describe('le cache de code de Node', () => {
         for (const pid of restes.split('\n').filter(Boolean).map(Number)) if (vivant(pid)) process.kill(pid, 'SIGKILL');
       }
     } finally {
-      execFileSync(lsregister, ['-u', copie]);
+      execFileSync(LSREGISTER, ['-u', copie]);
     }
     expect(ouverture(TRAVAIL)).toEqual({ ecoute: false });
     expect(combien(cache)).toBe(0);

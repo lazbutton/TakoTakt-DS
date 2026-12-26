@@ -9,13 +9,13 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { COMPO_PISTES } from '../../src/interface/textes/compo-pistes';
 import { DEPART, REPRENDRE } from '../../src/interface/textes/depart';
-import { FENETRE } from '../../src/interface/textes/fenetre';
 import { SONS_FEUILLE } from '../../src/interface/textes/sons-feuille';
 import { lireIndex } from '../../src/modele';
 import type { ResultatEssai } from '../../src/principal/essai';
-import { auDepart } from '../app/grille';
-import { BASSE, BUILD, FICHIER_DEMO, importer, partir, s, toutFermer, type Parcours } from '../app/parcours';
+import { auDepartDeCompo, type Compo } from '../app/compo';
+import { BASSE, BUILD, FICHIER_DEMO, importer, partir, PISTES, s, toutFermer, type Parcours } from '../app/parcours';
 // Le parcours entier, tel quel, sur l'app empaquetée.
 import '../app/compo-parcours-entier.test';
 
@@ -35,37 +35,44 @@ async function moteurDe(p: Parcours): Promise<string> {
   return commande(etat.moteur.pid ?? 0);
 }
 
+/** Les sons de la Basse : elle, puis le nom de son son, en tête de la grille. */
+async function lesSonsDeLaBasse(c: Compo): Promise<void> {
+  await c.toucher(COMPO_PISTES.choisir(PISTES[BASSE]));
+  await c.cliquer('section[data-zone="grille"] .tete .son');
+  await c.feuille('sons');
+}
+
 describe('le paquet d’essai, lancé', () => {
-  it('s’ouvre sur la nouvelle interface, au départ : de la carte à Composer, et ses sons', async () => {
-    const g = await auDepart('paquet-nouvelle');
+  it('s’ouvre au départ : de la carte à Compo, et ses sons', async () => {
+    const c = await auDepartDeCompo('paquet-depart');
     expect(PAQUET).toContain('paquet/essai/');
-    await g.toucher(DEPART.reprendre.titre);
-    await g.toucher(REPRENDRE.reprendre);
-    await g.attendre('Composer', `document.querySelector('.fenetre').dataset.lieu === 'composer'`);
-    await g.choisir(BASSE);
-    await g.toucher(FENETRE.dock.changer);
-    await g.attendre('les sons', `document.querySelectorAll('[data-feuille] [data-son]').length > 5`);
-    await g.touche('Escape', {}, '[data-feuille]');
-    await g.lire();
-    await g.sonne(BASSE, 20);
-    await g.arreter();
-    await g.sansReproche();
+    await c.toucher(DEPART.reprendre.titre);
+    await c.toucher(REPRENDRE.reprendre);
+    await c.feuille(null);
+    expect(await c.ou()).toMatchObject({ mode: 'compo', tiroir: null });
+    await lesSonsDeLaBasse(c);
+    await c.attendre('les sons', `document.querySelectorAll('[data-feuille] [data-son]').length > 5`);
+    await c.touche('Escape', {}, '[data-feuille]');
+    await c.feuille(null);
+    await c.lire();
+    await c.sonne(BASSE, 20);
+    await c.arreter();
+    await c.sansReproche();
   });
 
   it('a ses deux programmes à lui : les écrans de la DS se dessinent, un son de la feuille des sons se charge', async () => {
     expect(PAQUET).toContain('paquet/essai/');
-    const p = await partir('paquet-sons');
+    const p = await auDepartDeCompo('paquet-sons');
     expect(await moteurDe(p)).toContain(join(PAQUET, 'Contents/Resources/moteur/atelier-moteur'));
     expect(await p.app.page(APERCU_DEMO)).toMatchObject({ ok: true });
     await importer(p);
-    await p.toucher(FENETRE.boucle.choisir('Basse'));
-    await p.toucher(FENETRE.dock.changer);
-    // Les sons d'usine sont dans l'interface construite : « All sounds » les compte tous.
+    await lesSonsDeLaBasse(p);
+    // Les sons d'usine sont dans l'interface construite : « All sounds » les compte tous, versions poussées comprises.
+    expect(INDEX).toHaveLength(265);
     await p.attendre(
       'tous les sons',
-      `[...document.querySelectorAll('[data-feuille] button')].some((b) => /^${SONS_FEUILLE.tous}\\s*265$/.test(b.innerText.trim()))`,
+      `document.querySelector('[data-feuille="sons"] [data-rayon="tous"] .compte')?.textContent === '265'`,
     );
-    expect(INDEX).toHaveLength(265);
     await p.lire();
     await p.sonne(BASSE, 20);
     await p.app.page(

@@ -12,6 +12,9 @@ export const GARDEE = join(PAQUET, 'gardee/mac-arm64', NOM_APP);
 export const TEMOIN = 'essais-permis';
 export const ARCHIVE = join('Contents', 'Resources', 'app.asar');
 export const PROGRAMME = join('Contents', 'MacOS', 'TakoTakt Atelier');
+/** Ce que macOS sait des apps de la machine : « -u » lui en fait oublier une, sans rien effacer. */
+export const LSREGISTER =
+  '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
 
 export const sha256 = (o: Uint8Array | string): string => createHash('sha256').update(o).digest('hex');
 

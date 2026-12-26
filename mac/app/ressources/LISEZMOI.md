@@ -22,6 +22,20 @@ Les fusibles d'Electron, tous dits dans `electron-builder.cjs`, avec leur raison
 
 `LSEnvironment`, dans l'`Info.plist`, ferme ce qu'aucun fusible ne ferme : le cache de code compilé que Node lit où dit `NODE_COMPILE_CACHE`, sans vérifier d'où il vient. macOS pose cette valeur après l'environnement de qui lance l'app (`open --env`). Lancée directement par son programme, l'app n'en est pas gardée. La clé d'`extendInfo` remplace celle d'Electron en entier : `MallocNanoZone` s'y redit.
 
+## L'installer sur ce Mac
+
+Sur la demande de l'utilisateur seulement, et l'app fermée (`ps` le dit ; on ne la quitte pas à sa place).
+
+1. Si `package-lock.json` n'a pas changé depuis l'installation des dépendances, `touch mac/app/node_modules/.installe` : les dates d'un worktree neuf font relancer `npm ci`, qui laisse Electron vide. Puis `make -C mac paquet FILS=2`.
+2. `ditto` de l'app vers Applications sous un nom provisoire, `codesign --verify --deep --strict` ; l'ancienne à la corbeille (`/usr/bin/trash`) sous un nom qui dit sa date ; la nouvelle prend sa place.
+3. Regarder quelle app macOS ouvrirait. Ce doit être celle d'Applications :
+
+```
+osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier("com.takotakt.atelier").path.js'
+```
+
+Sinon, c'est une forme d'essai lancée par une session, qui passe devant : `lsregister -u <son chemin>` la fait oublier sans rien effacer (`essais/paquet/formes.ts` dit où est ce programme).
+
 ## Ouvrir l'app téléchargée (signée « ad hoc »)
 
 macOS refuse au premier lancement une app sans notarisation (`spctl --assess` dit « rejected »). Ce n'est pas vérifié à l'écran ; la marche à suivre attendue :
