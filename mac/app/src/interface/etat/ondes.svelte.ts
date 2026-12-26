@@ -84,12 +84,16 @@ interface Place {
   derniere: Onde | null;
 }
 
-/** Les réglages d'un fût en valeurs du protocole : ceux de portée « fut » qui ne sont pas à leur défaut. */
+/** Ce qui ne change pas l'onde d'une frappe : le jeu du morceau (couper, la boucle), sa note, son groupe, ses envois. */
+const SANS_EFFET = new Set(['fut.note', 'fut.groupe', 'fut_couleur.echo', 'fut_couleur.reverbe']);
+
+/** Les réglages d'un fût en valeurs du protocole : ceux qui font son onde, et qui ne sont pas à leur défaut. */
 export function valeursDuFut(reglages: Reglages): Valeur[] {
   const valeurs: Valeur[] = [];
   for (const [id, v] of Object.entries(reglages)) {
     const r = reglageNomme(id);
-    if (r?.portee !== 'fut' || typeof v !== 'number' || !Number.isFinite(v) || v === r.defaut) continue;
+    if (r?.portee !== 'fut' || r.prefixe === 'fut_jeu' || SANS_EFFET.has(id)) continue;
+    if (typeof v !== 'number' || !Number.isFinite(v) || v === r.defaut) continue;
     valeurs.push({ rang: 0, id: r.code, valeur: v });
   }
   return valeurs.sort((a, b) => a.id - b.id);
