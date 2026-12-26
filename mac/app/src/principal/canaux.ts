@@ -13,6 +13,7 @@ import { EXPORTER } from '../interface/textes/exporter';
 
 import {
   CANAUX,
+  SON_OCTETS_MAX,
   type ApercuDs,
   type DossierSds,
   type Echec,
@@ -25,6 +26,7 @@ import {
   type ProjetAEcrire,
   type Reponse,
   type Resultat,
+  type SonLu,
   type SorteRecue,
 } from '../pont/api';
 import { nomDeFichier } from '../pont/noms';
@@ -37,11 +39,12 @@ import {
   demanderOuExporter,
   demanderProjet,
   demanderQuoiFaire,
+  demanderSample,
 } from './dialogues';
 import { apercevoir, programmeDApercu } from './apercu';
 import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
 import type { DocumentOuvert } from './document';
-import { cheminLibre, echec, ecrire, lireTexte, nomDe, PROJET_MAX, ranger, type Recents } from './fichiers';
+import { cheminLibre, echec, ecrire, lire, lireTexte, nomDe, PROJET_MAX, ranger, type Recents } from './fichiers';
 import { enEssai } from './mode';
 import type { Moteur } from './moteur';
 import type { Recus } from './recus';
@@ -168,6 +171,15 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
     parBoite(async (f) => {
       const chemin = await demanderProjet(f);
       return chemin === null ? echec('annule', '') : lireProjet(chemin);
+    }),
+  );
+  // Un fichier de son pour un fût : ses octets et son nom, jamais son chemin.
+  repondre(CANAUX.fichiersOuvrirSon, () =>
+    parBoite<SonLu>(async (f) => {
+      const chemin = await demanderSample(f);
+      if (chemin === null) return echec('annule', '');
+      const lu = await lire(chemin, SON_OCTETS_MAX);
+      return lu.ok ? { ok: true, nom: nomDe(chemin), octets: lu.octets } : lu;
     }),
   );
   /** Seulement un projet que l'app connaît : ouvert, enregistré, ou récent. */

@@ -30,7 +30,11 @@
     atelier.regler(adresse, souris && Math.abs(v) < AIMANT ? 0 : Math.round(v), geste);
 
   function ecrire(): void {
-    const o = ecrireLEnergie(atelier.projet, tranche, { scene: jeuMontre.scene, main: live.energie });
+    const o = ecrireLEnergie(atelier.projet, tranche, {
+      scene: jeuMontre.scene,
+      comptent: jeuMontre.comptent,
+      main: live.energie,
+    });
     if (o === null) return;
     atelier.faire(o);
     live.energie = 0;

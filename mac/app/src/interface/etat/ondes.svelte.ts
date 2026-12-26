@@ -8,10 +8,21 @@
    drapeaux redessinent. */
 import type { MsgFutOndeLire, Valeur } from '../../gen/protocole';
 import { reglageNomme } from '../../gen/registre';
-import type { Reglages } from '../../modele';
+import type { Echantillon, Reglages } from '../../modele';
 import type { MessageDuMoteur } from '../../pont/api';
 import type { Magasin } from './magasin.svelte';
 import { magasin } from './magasin.svelte';
+
+const cles = new WeakMap<Echantillon, string>();
+let samples = 0;
+/** Ce qui distingue ce sample d'un autre, pour « echantillon » d'une demande : deux samples du même fût, sous les mêmes
+ * réglages, n'ont pas la même onde. */
+export function cleDuSample(e: Echantillon | undefined): string | undefined {
+  if (e === undefined) return undefined;
+  let cle = cles.get(e);
+  if (cle === undefined) cles.set(e, (cle = `s${++samples}`));
+  return cle;
+}
 
 export const COUCHES = ['tout', 'corps', 'claque', 'bruit'] as const;
 export type Couche = (typeof COUCHES)[number];

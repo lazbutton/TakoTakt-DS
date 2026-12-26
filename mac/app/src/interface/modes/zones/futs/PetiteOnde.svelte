@@ -3,10 +3,10 @@
   // (--piste) : sur le pad d'une ligne, en tête d'une tranche. Tant qu'elle n'est pas arrivée, sa ligne seule. Elle prend
   // toute la place de son parent, qui a une taille.
   import { reglageNomme } from '../../../../gen/registre';
-  import type { Reglages } from '../../../../modele';
+  import type { Echantillon, Reglages } from '../../../../modele';
   import { Toile } from '../../../composants/grille';
   import type { Pinceau } from '../../../composants/dessins';
-  import { ondes, type Onde } from '../../../etat/ondes.svelte';
+  import { cleDuSample, ondes, type Onde } from '../../../etat/ondes.svelte';
 
   interface Props {
     fut: number;
@@ -18,8 +18,10 @@
     /** La largeur en points : autant de colonnes. */
     largeur: number;
     eteinte?: boolean;
+    /** Le sample de ce fût, s'il en joue un. */
+    echantillon?: Echantillon | undefined;
   }
-  let { fut, reglages, tranche, place, largeur, eteinte = false }: Props = $props();
+  let { fut, reglages, tranche, place, largeur, eteinte = false, echantillon }: Props = $props();
 
   /** Ce qui change le son : le jeu du morceau (couper, la boucle) et la place dans le mixage n'en sont pas. */
   const SANS_EFFET = ['fut_couleur.volume', 'fut_couleur.pano', 'fut_couleur.echo', 'fut_couleur.reverbe'];
@@ -31,7 +33,14 @@
     ),
   );
   const siens = $derived(Object.fromEntries(JSON.parse(duSon) as [string, number][]) as Reglages);
-  const onde = $derived(ondes.de(fut, siens, { colonnes: Math.max(Math.round(largeur), 8), place, tranche }));
+  const onde = $derived(
+    ondes.de(fut, siens, {
+      colonnes: Math.max(Math.round(largeur), 8),
+      place,
+      tranche,
+      echantillon: cleDuSample(echantillon),
+    }),
+  );
   const donnees = $derived({ onde, eteinte });
 
   function dessin(p: Pinceau, d: { onde: Onde | null; eteinte: boolean }): void {

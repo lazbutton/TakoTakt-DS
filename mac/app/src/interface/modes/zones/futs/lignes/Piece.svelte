@@ -14,6 +14,7 @@
   import Surface from '../../grille/Surface.svelte';
   import Boucles from './Boucles.svelte';
   import Cases from './Cases.svelte';
+  import Depot from './Depot.svelte';
   import Niveau from './Niveau.svelte';
   import Tuile from './Tuile.svelte';
 
@@ -47,6 +48,7 @@
   </Surface>
   {#if !t.forme}<Boucles />{/if}
 </div>
+<Depot />
 <div class="numeros" style:left="{t.pas.x}px" style:top="{t.numerosY - t.pas.y - 1}px"><Numeros /></div>
 
 <style>

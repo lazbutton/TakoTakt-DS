@@ -245,17 +245,30 @@ Pas Sequenceur::pas_de(int voie, std::int64_t k) const noexcept [[clang::nonbloc
     const int t = piste_de(voie), f = fut_de(voie), d = DIVISIONS[m_->motifs[z(t)].division];
     if ((changes_ >> t & 1) == 0) return p;
     if (const int fill = fill_a(t, k * d); fill >= 0 && futs::remplir(fill, f, k * d, p)) return p;
-    return futs::mener(p, rangs_[z(t)], f, i, d, energie_a(t, static_cast<double>(k * d)));
+    const auto place_ = static_cast<double>(k * d);
+    const bool apres = t == BATTERIE && rangs_apres_.comptent() >= 0 && place_ >= static_cast<double>(mesure_ * IMPULSIONS_MESURE);
+    return futs::mener(p, apres ? rangs_apres_ : rangs_[z(t)], f, i, d, energie_a(t, place_));
+}
+
+// La scène qui joue à cette place : celle qui part avec la mesure à venir y joue déjà.
+int Sequenceur::scene_a(double place_) const noexcept [[clang::nonblocking]] {
+    if (place_ >= static_cast<double>(mesure_ * IMPULSIONS_MESURE))
+        if (const int qui = ce_qui_commence(); qui >= 0) return qui;
+    return scene_;
+}
+
+// Les fûts de la batterie qu'on y joue, un bit par fût, ce que la main coupe compris : ce sont eux qui comptent pour
+// l'énergie. Dans le déroulé, ceux de la scène ; dans la boucle, ce que les scènes lancées ont laissé jouer.
+int Sequenceur::futs_de_la_scene(double place_) const noexcept [[clang::nonblocking]] {
+    const std::uint16_t jouent = deroule_ ? m_->scenes[z(scene_a(place_))].jouent : static_cast<std::uint16_t>(jouent_a(place_) | m_->muets);
+    return jouent >> CIBLE_FUT & futs::TOUS_LES_FUTS;
 }
 
 // L'énergie d'un kit à cette place : la piste, et pour la batterie la scène qui y joue et la main ; bornées ensemble.
 int Sequenceur::energie_a(int tranche, double place_) const noexcept [[clang::nonblocking]] {
     double e = m_->motifs[z(tranche)].energie;
     if (tranche == BATTERIE) {
-        int scene = scene_;
-        if (place_ >= static_cast<double>(mesure_ * IMPULSIONS_MESURE))
-            if (const int qui = ce_qui_commence(); qui >= 0) scene = qui;
-        e += m_->scenes[z(scene)].energie + live_.energie() * futs::ENERGIE_MAX;
+        e += m_->scenes[z(scene_a(place_))].energie + live_.energie() * futs::ENERGIE_MAX;
     }
     return static_cast<int>(std::clamp(std::floor(e + 0.5), -1.0 * futs::ENERGIE_MAX, 1.0 * futs::ENERGIE_MAX));
 }
@@ -284,9 +297,16 @@ void Sequenceur::voir_les_kits() noexcept [[clang::nonblocking]] {
         }
         if (!change) continue;
         changes_ = static_cast<std::uint16_t>(changes_ | bit(t));
-        if ((a_compter_ >> t & 1) == 0) continue;
+        // Les scènes ne disent rien des fûts d'un autre kit : tous comptent.
+        const double la = static_cast<double>(mesure_ * IMPULSIONS_MESURE);
+        const int ici = t == BATTERIE ? futs_de_la_scene(la - 1) : futs::TOUS_LES_FUTS;
+        const bool change_de_motif = (a_compter_ >> t & 1) != 0;
         a_compter_ = static_cast<std::uint16_t>(a_compter_ & ~bit(t));
-        rangs_[t].compter(*m_, t);
+        if (change_de_motif || rangs_[t].comptent() != ici) rangs_[t].compter(*m_, t, ici);
+        if (t != BATTERIE) continue;
+        const int apres = futs_de_la_scene(la);
+        if (apres == ici) rangs_apres_.oublier();
+        else if (change_de_motif || rangs_apres_.comptent() != apres) rangs_apres_.compter(*m_, t, apres);
     }
 }
 
@@ -596,6 +616,8 @@ bool Sequenceur::commencer_mesure(FileEvenements& f) noexcept [[clang::nonblocki
     }
     mesure_++;
     ech_mesure_ = instant(static_cast<double>(mesure_ * IMPULSIONS_MESURE), 0).ech;
+    // La mesure à venir devient celle qui joue, et une autre scène vient peut-être derrière elle.
+    if (changes_ != 0) voir_les_kits();
     return true;
 }
 

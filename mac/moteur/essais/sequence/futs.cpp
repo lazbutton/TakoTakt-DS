@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -130,6 +131,10 @@ ESSAI(futs_les_vecteurs_d_energy_et_de_fill) {
             ecrire(k.a, static_cast<int>(f), l);
             regler(k.a, BATTERIE_, static_cast<int>(f), id::fut_jeu_longueur, c["longueurs"][f].n);
         }
+        // Les fûts que la scène fait jouer : elle est lancée, dans la boucle.
+        const int comptent = static_cast<int>(c["comptent"].n);
+        for (int f = 0; f < FUTS_; f++) regler(k.a, 255, 0, static_cast<std::uint16_t>(id::scene_fut1 + f), comptent >> f & 1);
+        k.a.s->lancer_scene(0);
         regler(k.a, BATTERIE_, 0, id::motif_longueur, c["longueur"].n);
         regler(k.a, BATTERIE_, 0, id::motif_division, c["division"].n);
         const double pas = k.a.s->par_impulsion() * seq::DIVISIONS[static_cast<std::size_t>(c["division"].n)];
@@ -185,6 +190,33 @@ ESSAI(futs_l_energie_d_une_scene_part_avec_elle) {
     k.jusqu_au_pas(40);
     VERIFIER(k.frappes(KICK).size() == 5 && k.frappes(CAISSE).size() == 3 && k.frappes(CHARLEY).size() == 8);
     VERIFIER_PROCHE(k.frappes(KICK).back(), 16, 1e-3);      // de la seconde mesure, le premier temps seul
+}
+
+ESSAI(futs_l_energie_ne_compte_que_les_futs_de_la_scene) {
+    // Trois scènes d'une mesure : tout le kit, puis le charley seul à −25, puis tout le kit à −25. Le charley, le plus
+    // léger, se tairait en entier s'il se comparait aux autres.
+    const auto jouer = [](bool caisse_coupee) {
+        auto k = std::make_unique<UnKit>();
+        regler(k->a, 255, 0, id::morceau_nb_scenes, 3);
+        for (int s = 0; s < 3; s++) {
+            regler(k->a, 255, s, id::scene_cycle, 1);
+            if (s > 0) regler(k->a, 255, s, id::scene_energie, -25);
+        }
+        for (const int f : {KICK, CAISSE, 3}) regler(k->a, 255, 1, static_cast<std::uint16_t>(id::scene_fut1 + f), 0);
+        if (caisse_coupee) regler(k->a, BATTERIE_, CAISSE, id::fut_jeu_muet, 1);
+        k->a.s->lire_deroule(0, 0);
+        k->depart = k->a.t;
+        k->jusqu_au_pas(56);
+        return k;
+    };
+    const auto k = jouer(false);
+    const std::vector<double> charley = k->frappes(CHARLEY);
+    VERIFIER(entre(charley, 0, 16) == 8 && entre(charley, 32, 48) == 0);
+    VERIFIER(entre(charley, 16, 32) >= 4 && entre(charley, 16, 32) < 8);
+    // Couper la caisse à la main ne change rien aux autres.
+    const auto coupe = jouer(true);
+    VERIFIER(coupe->frappes(CAISSE).empty() && !k->frappes(CAISSE).empty());
+    for (const int f : {KICK, CHARLEY, 3}) VERIFIER(coupe->frappes(f) == k->frappes(f));
 }
 
 ESSAI(futs_une_boucle_de_douze_contre_soixante_quatre_tombe_juste) {

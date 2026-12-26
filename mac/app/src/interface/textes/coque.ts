@@ -32,6 +32,7 @@ export const COQUE = {
   dialogues: {
     projet: 'TakoTakt Atelier song',
     son: 'WAV audio',
+    sample: 'Audio',
     ouvrir: 'Open',
     enregistrer: 'Save',
     exporter: 'Export',

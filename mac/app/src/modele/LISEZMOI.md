@@ -253,7 +253,7 @@ Une seule règle : `compiler` et `compilerEcart` disent ce qui sépare deux proj
 
 ## Ce que joue un kit (`futs/jeu.ts`, S301)
 
-`jeuDuKit(p, tranche, { scene, main, fill })` rend huit fûts de soixante-quatre pas : ce qu'on entend, et d'où ça vient (`genre` : `ecrit`, `ajoute`, `retire`, `fill`). Un dessin des pas d'un kit passe par lui, jamais par les seuls réglages : l'énergie et un fill changent ce qui joue sans rien écrire. `fill` : `fillTenu(live.fill)`, ou `fillDeLaMesure(p, tranche, mesure, depuis)` pour celui qui vient seul. `ecrireLEnergie` : l'opération de « Write it ». `longueurDuFut` : la seule façon de lire la boucle d'un fût. La même loi est dans le moteur (`moteur/src/sequence/futs.h`), jugée sur les mêmes vecteurs.
+`jeuDuKit(p, tranche, { scene, main, fill })` rend huit fûts de soixante-quatre pas : ce qu'on entend, et d'où ça vient (`genre` : `ecrit`, `ajoute`, `retire`, `fill`). Un dessin des pas d'un kit passe par lui, jamais par les seuls réglages : l'énergie et un fill changent ce qui joue sans rien écrire. `comptent` : les fûts que la scène fait jouer (`futsDeLaScene`), à qui l'énergie compare une frappe ; ce que montre l'écran vient tout fait de `jeuMontre` (`modes/zones/futs/jeu.svelte.ts`). `fill` : `fillTenu(live.fill)`, ou `fillDeLaMesure(p, tranche, mesure, depuis)` pour celui qui vient seul. `ecrireLEnergie` : l'opération de « Write it ». `longueurDuFut` : la seule façon de lire la boucle d'un fût. La même loi est dans le moteur (`moteur/src/sequence/futs.h`), jugée sur les mêmes vecteurs.
 
 ## Ajouter
 
