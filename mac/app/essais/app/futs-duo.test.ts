@@ -64,6 +64,16 @@ describe('le duo dans un kit', () => {
     const d = await ouvrirCompoDuo('futs-duo-pages', PORTABLE, { projet: morceauDesFuts() });
     d.jouer(...place(5), ...pad(HAT, 1));
     await d.jusqua('le Charley au MiniLab', () => d.lampes().ecran.includes('Hat'));
+    // Au panneau du fût, le cadre du MiniLab est autour des huit molettes, et celle qu'on tourne se montre tenue.
+    d.jouer(minilab.molette(5, 40), minilab.molette(5, 90));
+    await d.attendre(
+      'le cadre des huit',
+      `document.querySelector('[data-huit="5"]')?.closest('.huit.repere') !== null`,
+    );
+    await d.photo('ecran-1440');
+    await d.aLaTaille(...GRAND);
+    await d.photo('ecran-2560');
+    await d.aLaTaille(...PORTABLE);
     await d.app.page(`document.querySelector('header [aria-label=${s(FENETRE.barre.manettes)}]').click()`);
     // Les kits d'usine sur les pads : une rangée par kit.
     d.jouer(...avecShift('NOTE'));

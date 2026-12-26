@@ -18,7 +18,7 @@
   /** Drive, dans les huit d'un kit. */
   const DRIVE = 2;
   /** Ce qui n'est pas au fader : la marge, le nom, les deux molettes, la valeur, les écarts. */
-  const AUTOUR = 218;
+  const AUTOUR = 246;
 
   const tranche = $derived(atelier.piste);
   const vue = pose(

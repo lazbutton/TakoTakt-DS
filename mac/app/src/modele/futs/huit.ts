@@ -2,7 +2,8 @@
 //
 // La loi est écrite deux fois : ici, pour que l'écran dise la valeur qui en résulte (« 330 ms », « G0 »), et dans
 // moteur/src/batterie/huit.cpp, qui la joue. Les deux lisent les mêmes vecteurs, contrats/vecteurs/futs/huit.json :
-// ce qui change ici s'y reporte. L'ordre est celui de HUIT_D_UN_KIT.
+// ce qui change ici s'y reporte (moteur/src/batterie/LISEZMOI.md, « Les huit molettes »). L'ordre est celui de
+// HUIT_D_UN_KIT.
 import { borner, ecrire, reglage, versNorme, type Ecrit, type IdReglage } from '../../gen/registre';
 import { valeurParmi, type Reglages } from '../projet';
 
@@ -39,6 +40,93 @@ export const sansLesHuit = (r: Reglages): Reglages =>
   HUIT_DU_FUT.some((id) => id in r)
     ? Object.fromEntries(Object.entries(r).filter(([id]) => !(HUIT_DU_FUT as readonly string[]).includes(id)))
     : r;
+
+// La compensation : une molette change le timbre plus que le volume. Ce que le son gagne ou perd de force se rend, en
+// partie, à son volume, d'après une énergie estimée. Le pourquoi de chaque nombre est dans huit.cpp, qui fait foi.
+const PART = 0.42;
+const GAIN_MIN = 0.1;
+const GAIN_MAX = 1.41;
+const RIEN = 1e-9;
+const PLEIN_BRUIT = 10;
+const gainDe = (niveau: number): number => niveau * niveau * 1e-4;
+
+function oreille(hz: number): number {
+  const r = (hz / 38) ** 2;
+  const a = (hz / 1500) ** 2;
+  return (r / (1 + r)) ** 2 * (1 + (1.5 * a) / (1 + a));
+}
+function egaliseur(hz: number, gg: number, ga: number): number {
+  const a = (hz / 5000) ** 2;
+  const g = 1 / (1 + (hz / 120) ** 2);
+  return (1 + (gg - 1) * g) * (1 + ((ga - 1) * a) / (1 + a));
+}
+
+/** La part de sa puissance que laisse passer le filtre du bruit : un bruit plat, un rose, les carrés du métal. */
+function partDuBruit(v: Reglages): number {
+  const filtre = lire(v, 'fut_bruit.filtre');
+  const hz = lire(v, 'fut_bruit.coupure');
+  const q = 0.25 * 2 ** (lire(v, 'fut_bruit.reso') / 12.5);
+  const n = 1 / Math.max(1, q);
+  const f0 = 460 * 2 ** (lire(v, 'fut_bruit.accord') / 12);
+  const auDessus = Math.min(1, (0.405 * f0) / hz);
+  const [blanc, rose, metal] =
+    filtre === 0
+      ? [
+          n * Math.min(1, (1.5708 * hz * Math.min(1, q)) / 16384),
+          n * Math.max(0.02, Math.log(hz / 20) / 6.68),
+          n * Math.max(0.02, 1 - auDessus),
+        ]
+      : filtre === 1
+        ? [
+            Math.min((1.5708 * hz) / q, 16384) / 16384,
+            Math.min(1, 1.5708 / q / 6.68),
+            Math.min(1, (0.636 * f0) / (hz * q)),
+          ]
+        : filtre === 2
+          ? [n * Math.max(0.05, 1 - hz / 20000), n * Math.max(0.02, Math.log(20000 / hz) / 6.68), n * auDessus]
+          : [1, 1, 1];
+  const m = lire(v, 'fut_bruit.mele') / 100;
+  const sorte = lire(v, 'fut_bruit.sorte');
+  return sorte === 0 ? blanc / 3 : sorte === 1 ? rose / 3 : 0.14 * (1 - m) ** 2 * metal + (m ** 2 * blanc) / 3;
+}
+
+/** L'énergie estimée d'une frappe de ces réglages ; ses durées viennent de « durees » : Decay n'est pas compensée. */
+function energie(v: Reglages, durees: Reglages): number {
+  const couleur = allume(v, 'fut_couleur.actif');
+  const gg = couleur ? 10 ** (lire(v, 'fut_couleur.graves') / 10) : 1;
+  const ga = couleur ? 10 ** (lire(v, 'fut_couleur.aigus') / 10) : 1;
+  let e = 0;
+  let crete = 0;
+  if (allume(v, 'fut_corps.actif')) {
+    const f = gainDe(lire(v, 'fut_corps.niveau')) ** 2;
+    const hz = lire(v, 'fut_corps.accord');
+    crete += f;
+    e += 0.5 * f * lire(durees, 'fut_corps.declin') * oreille(hz) * egaliseur(hz, gg, ga);
+  }
+  if (allume(v, 'fut_claque.actif')) {
+    const f = gainDe(lire(v, 'fut_claque.niveau')) ** 2;
+    const hz = lire(v, 'fut_claque.hauteur');
+    crete += f;
+    e +=
+      (0.5 * f * lire(durees, 'fut_claque.duree') * oreille(hz) * egaliseur(hz, gg, ga)) /
+      (1 + (lire(v, 'fut_claque.coupe_bas') / hz) ** 2);
+  }
+  if (allume(v, 'fut_bruit.actif') && lire(v, 'fut_bruit.niveau') > 0) {
+    const f = (PLEIN_BRUIT * gainDe(lire(v, 'fut_bruit.niveau'))) ** 2 * partDuBruit(v);
+    const filtre = lire(v, 'fut_bruit.filtre');
+    const coupure = lire(v, 'fut_bruit.coupure');
+    const hz = filtre === 0 ? 0.5 * coupure : filtre === 1 ? coupure : Math.max(coupure, 4000);
+    crete += f;
+    e += f * lire(durees, 'fut_bruit.declin') * oreille(hz) * egaliseur(hz, gg, ga);
+  }
+  const saturation = lire(v, 'fut_couleur.saturation');
+  if (couleur && saturation > 0) {
+    const p2 = (16 * gainDe(saturation)) ** 2;
+    const x = p2 * Math.max(crete, RIEN);
+    e *= (Math.log1p(x) / x) * (1 + p2);
+  }
+  return e;
+}
 
 /** Ce que joue le fût : ses réglages, les huit appliquées. Les mêmes si elles sont au repos, ou sur un son de la DS tel
  * quel. Pour une frappe : ses verrous par-dessus les réglages du fût, puis ceci. */
@@ -82,6 +170,11 @@ export function menerLesHuit(r: Reglages): Reglages {
   poser('fut_claque.duree', lire(r, 'fut_claque.duree') * Math.sqrt(declin));
   poser('fut_bruit.stereo', lire(r, 'fut_bruit.stereo') + largeur);
   poser('fut_couleur.reverbe', lire(r, 'fut_couleur.reverbe') + espace);
+  if ([accord, couleur, saturation, bruit, claque].some((x) => x !== 0)) {
+    const g = ((energie(r, r) + RIEN) / (energie({ ...r, ...v }, r) + RIEN)) ** PART;
+    // Le volume va au carré.
+    poser('fut_couleur.volume', lire(r, 'fut_couleur.volume') * Math.sqrt(Math.min(Math.max(g, GAIN_MIN), GAIN_MAX)));
+  }
   return { ...r, ...v };
 }
 
