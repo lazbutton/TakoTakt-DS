@@ -8,7 +8,16 @@
 // Rien n'est caché : une note que les huit rangées de la Mélodie ne montrent pas se voit au bord, dans sa colonne
 // (« hors »), et une note hors de la gamme se voit sur la rangée du dessous, avec son nom.
 import { FUTS, NOMBRES, NOMS_MODELES, reglage, type IdReglage } from '../../../../../gen/registre';
-import { estUnKit, PAS_VIDE, pisteVide, valeurParmi, type Pas, type Projet } from '../../../../../modele';
+import {
+  estUnKit,
+  longueurAPart,
+  PAS_VIDE,
+  pisteVide,
+  valeurParmi,
+  type Pas,
+  type Piste,
+  type Projet,
+} from '../../../../../modele';
 import { nomDeNote } from '../../../../composants/touches';
 import { MESURE, NOIRE, Partition, SENS, type AccordPose } from '../../../../ecrans/pas/partition';
 import { forceDe } from '../../../../ecrans/morceau/force';
@@ -130,6 +139,7 @@ export class GrilleDePiste {
   readonly parTemps: number;
   /** L'échelon de la gamme de la rangée du bas (la Mélodie). */
   readonly bas: number;
+  private readonly piste: Piste;
   private readonly faites = new Map<number, MesureDeGrille>();
 
   /** « bas » : l'échelon de la gamme où commence la grille de la Mélodie ; null : celui qui montre le plus de notes. */
@@ -140,6 +150,7 @@ export class GrilleDePiste {
   ) {
     // Un projet peut n'avoir aucune piste, ou pas celle-là : sa grille est vide.
     const piste = projet.pistes[tranche] ?? pisteVide(tranche);
+    this.piste = piste;
     this.partition = new Partition(projet.morceau, piste, tranche);
     this.gamme = gammeDe(projet);
     const { hauteur, sens } = this.partition;
@@ -159,8 +170,16 @@ export class GrilleDePiste {
     this.bas = this.genre === 'melodie' ? (bas ?? this.basDuDepart()) : 0;
   }
 
+  /** Celle du motif. Un fût peut avoir la sienne (longueurDe), et la grille va jusqu'au plus long (bout). */
   get longueur(): number {
     return this.partition.longueur;
+  }
+  get bout(): number {
+    return this.partition.bout;
+  }
+  /** La longueur de la rangée « r » : à la batterie, celle du fût. */
+  longueurDe(r: number): number {
+    return this.genre === 'batterie' ? this.partition.longueurDe(r) : this.longueur;
   }
   /** Chaque pas n'a qu'une note, dont on choisit la hauteur : la Mélodie, la Basse. */
   get chante(): boolean {
@@ -176,7 +195,19 @@ export class GrilleDePiste {
 
   /** Le rang de ce pas dans la piste. « r » ne compte qu'à la batterie : c'est le fût. */
   rang(k: number, r: number): number {
-    return (this.genre === 'batterie' ? r * NOMBRES.pas : 0) + this.partition.rang(k);
+    return this.genre === 'batterie' ? r * NOMBRES.pas + this.partition.rangDuFut(k, r) : this.partition.rang(k);
+  }
+  /** Le pas k redit-il, sur cette rangée, un pas d'avant ? */
+  redit(k: number, r: number): boolean {
+    return k >= this.longueurDe(r);
+  }
+  /** Un fût qui a sa longueur à lui n'allonge ni ne double avec le motif. */
+  suitLeMotif(rang: number): boolean {
+    return this.genre !== 'batterie' || longueurAPart(this.piste, Math.floor(rang / NOMBRES.pas)) === 0;
+  }
+  /** Ce rang de la piste est-il joué ? Ce qui est écrit après la fin de sa boucle dort. */
+  seJoue(rang: number): boolean {
+    return rang % NOMBRES.pas < this.longueurDe(Math.floor(rang / NOMBRES.pas));
   }
   pasA(k: number, r: number): Pas {
     return this.pas[this.rang(k, r)] ?? PAS_VIDE;
@@ -457,7 +488,7 @@ export function grilleDe(
   bas: number | null = null,
 ): { readonly rangees: number; readonly notes: readonly NoteDeGrille[] } {
   const g = new GrilleDePiste(projet, tranche, bas);
-  const mesures = Math.ceil(g.longueur / g.colonnes);
+  const mesures = Math.ceil(g.bout / g.colonnes);
   const hautes = Array.from({ length: mesures }, (_, m) => g.mesure(m).rangees.length);
   const rangees = Math.max(...hautes);
   const vues = Math.min(rangees, HUIT);
@@ -466,7 +497,7 @@ export function grilleDe(
     const n = hautes[m] ?? rangees;
     const vuesIci = new Set<string>();
     for (const x of g.mesure(m).cellules) {
-      if (x.quoi !== 'note' || x.k >= g.longueur) continue;
+      if (x.quoi !== 'note' || x.k >= g.bout) continue;
       const rangee = Math.floor(((n - 1 - x.r) * vues) / rangees);
       const cle = `${x.k} ${rangee}`;
       if (vuesIci.has(cle)) continue;

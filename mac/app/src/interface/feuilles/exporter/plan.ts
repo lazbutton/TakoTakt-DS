@@ -6,6 +6,7 @@ import {
   BATTERIE,
   estUnKit,
   lesPistes,
+  longueurDuFut,
   nomDeLaPiste,
   reglageDeScene,
   valeurDe,
@@ -51,10 +52,13 @@ const SCENES_DES_FUTS = [
  * Un fût écouté seul joue quoi qu'en disent la scène et son muet, et fait taire les autres (S86). Une scène ne dit rien
  * des fûts d'un kit de plus : son muet les tient seul (S116). */
 function futsQuiJouent(p: Projet, tranche: number, scenes: readonly number[]): number[] {
-  const futs = p.pistes[tranche]?.futs ?? [];
+  const piste = p.pistes[tranche];
+  if (piste === undefined) return [];
   const seuls = futsSeuls(p, tranche);
-  return futs.flatMap((fut, rang) => {
-    if (!fut.frappes.some((f) => (f.reglages['frappe.actif'] ?? 0) !== 0)) return [];
+  return piste.futs.flatMap((fut, rang) => {
+    // Ce qui est écrit après la fin de sa boucle dort.
+    if (!fut.frappes.slice(0, longueurDuFut(piste, rang)).some((f) => (f.reglages['frappe.actif'] ?? 0) !== 0))
+      return [];
     if (seuls.length > 0) return seuls.includes(rang) ? [rang] : [];
     if (valeurDe(p, { tranche, rang, id: 'fut_jeu.muet' }) !== 0) return [];
     if (tranche !== BATTERIE) return [rang];
