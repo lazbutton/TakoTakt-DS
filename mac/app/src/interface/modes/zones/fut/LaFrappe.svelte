@@ -18,7 +18,7 @@
   let { d, largeur, pas }: { d: Disposition; largeur: number; pas: number } = $props();
 
   const FOIS = [1, 2, 3, 4];
-  const rail = $derived(largeur - 134);
+  const rail = $derived(largeur - 138);
   const frappe = $derived(panneau.fut.frappes[pas] ?? PAS_VIDE);
   const lire = (id: IdReglage): number => valeurParmi(frappe.reglages, reglage(id));
   const regler = (id: IdReglage, valeur: number | undefined, geste = nouveauGeste()): void => {
@@ -63,7 +63,7 @@
     choisi={FOIS.indexOf(lire('frappe.roulement'))}
     choisir={(i) => regler('frappe.roulement', FOIS[i])}
     hauteur={d.choix}
-    largeur={largeur - 74}
+    largeur={largeur - 78}
     corps={11}
   />
 </Rangee>

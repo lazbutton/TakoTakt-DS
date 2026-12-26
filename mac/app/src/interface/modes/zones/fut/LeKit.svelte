@@ -22,7 +22,7 @@
 
   let { d, largeur }: { d: Disposition; largeur: number } = $props();
 
-  const rail = $derived(largeur - 134);
+  const rail = $derived(largeur - 138);
   const tranche = $derived(atelier.piste);
   const p = $derived(atelier.projet);
   const nom = $derived(T.plus(nomDuSon(p, tranche), futsDAilleurs(p, tranche).length));

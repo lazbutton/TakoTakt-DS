@@ -19,8 +19,8 @@
   const BOUCLES = [8, 12, 16, 32, 64];
   /** Qui étouffe d'habitude : le charley, le kick, la caisse, puis les autres. */
   const D_HABITUDE = [2, 0, 1, 4, 3, 5, 6, 7];
-  const rail = $derived(largeur - 134);
-  const choix = $derived(largeur - 74);
+  const rail = $derived(largeur - 138);
+  const choix = $derived(largeur - 78);
 
   const tranche = $derived(atelier.piste);
   const f = $derived(futs.choisi);

@@ -38,7 +38,7 @@
     opacity: 0.45;
   }
   .nom {
-    width: 66px;
+    width: 70px;
     flex: none;
     overflow: hidden;
     white-space: nowrap;
