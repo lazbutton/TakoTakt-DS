@@ -11,7 +11,7 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 - **La vague 0 est lancée**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
 - **P00 est faite** : la maquette, ses images de référence et ce plan sont dans le dépôt.
 - **P01, le crayon, tourne** dans sa session. Elle est en Opus 5.6 et non en Fable : l'app ne l'a pas permis depuis cette session.
-- **P02 est dessinée, ton avis est attendu** : la nouvelle page Son et les trente-deux états qui manquaient. La maquette couvre toutes les pages du jeu.
+- **P02 est dessinée, ton avis est attendu** : la nouvelle page Son et tout ce qui manquait (le clavier, les projets, les sons de la carte, le groupe, le miroir). 86 états, contre 53 : la maquette couvre toutes les pages du jeu.
 - **La page Son du jeu est en cours** dans une autre session (`ecstatic-yalow-28238b`). P03 l'attend.
 
 ## La page Son en cours : comment elle entre
