@@ -29,6 +29,8 @@ export class Fine {
     options?: { readonly e?: number; readonly a?: number; readonly tirets?: readonly number[] | null },
   ): this;
   cacher(points: Trait): this;
+  /** Du noir de part et d'autre d'une ligne. */
+  ourler(points: Trait, large?: number): this;
   /** Ce qui est clair est un peu plus épais. */
   protected epaisseur(gris: number, e?: number): number;
   // Ce que chaque toile fait à sa façon ; les places sont en points de la dalle.

@@ -3,8 +3,6 @@ import { borne, grille, H, mel } from './toile.js';
 import { bras, corps, place, regard, souple, tete } from './poulpe.js';
 import { coller, DUREE, tour } from './passages.js';
 
-/** En haute définition : du noir de part et d'autre d'une ligne, pour que les deux pages n'y arrivent pas en escalier. */
-const ourlet = (T, P, w = 1.3) => { for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], l = Math.hypot(c - a, d - b); if (l < 1e-6) continue; const u = (-(d - b) / l) * w, v = ((c - a) / l) * w, x = ((c - a) / l) * 0.4, y = ((d - b) / l) * 0.4; T.cacher([[a + u - x, b + v - y], [c + u + x, d + v + y], [c - u + x, d - v + y], [a - u - x, b - v - y]]); } };
 /** En haute définition : un bras part juste du cou, même quand elle se penche ; l'écart se perd en route. */
 const raccord = (P, [x, y], m = 8) => { const u = x - P[0][0], v = y - P[0][1]; return P.map(([a, b], i) => { const k = Math.max(0, 1 - i / m); return [a + u * k, b + v * k]; }); };
 const RIEN = { nom: '' };
@@ -29,7 +27,7 @@ export function dessiner(T, etat, t) {
   coller(T, avant, (x, y) => pale * (1 - borne(x - X[y] + 0.5))); if (!T.hd) for (let i = 0; i < T.p.length; i++) if (T.p[i] < 3.2) T.p[i] = 0; // les gris trop faibles ne valent pas leur poids
   coller(T, apres, (x, y) => borne(x - X[y] + 0.5), Math.max(0, B));
   // deux plis derrière les mains, puis elle, penchée en arrière de tout son poids
-  if (T.hd) ourlet(T, N); T.trait(N, 15); for (const [x, y] of mains) T.trait([[x + 4, y], [x + 12 + 10 * tend, y + (y < 30 ? 2 : -2)]], 8 * tend + 3);
+  if (T.hd) T.ourler(N); T.trait(N, 15); for (const [x, y] of mains) T.trait([[x + 4, y], [x + 12 + 10 * tend, y + (y < 30 ? 2 : -2)]], 8 * tend + 3);
   const C = { x: B - 27, y: 40, r: 12, rot: -0.075 - 0.02 * tend, ey: 0.97 }, P = corps(C, bras(C, -1, { sol: 61, hanche: 9, pied: -3 }), souple([[C.x + 3, C.y], [C.x + 9, 61], [C.x + 13, 47], mains[1]], 10));
   if (T.hd) {
     const G = raccord(bras(C, -1, { sol: 61, hanche: 9, pied: -3 }), place(C, -3, 0)), D = raccord(souple([[C.x + 3, C.y], [C.x + 7.5, 58], [C.x + 9.4, 60.5], [C.x + 11, 57], [C.x + 14.5, 47.5], mains[1]], 16), place(C, 3, 0), 16);

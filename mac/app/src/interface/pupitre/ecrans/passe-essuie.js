@@ -17,8 +17,6 @@ function grosFin(P, e) {
   const N = P.length - 1, g = [], d = []; let s = 0; P.forEach(([x, y], i) => { const [a, b] = P[Math.max(0, i - 1)], [p, q] = P[Math.min(N, i + 1)], l = Math.hypot(p - a, q - b) || 1, w = e(S[i] / S[N]), u = ((q - b) / l) * w, v = (-(p - a) / l) * w; g.push([x + u, y + v]); d.push([x - u, y - v]); s = Math.atan2(q - b, p - a); });
   const [x, y] = P[N], w = e(1), bout = Array.from({ length: 25 }, (_, i) => { const t = s - Math.PI / 2 + (i / 24) * Math.PI; return [x + Math.cos(t) * w, y + Math.sin(t) * w]; }); return [...g, ...bout, ...d.reverse()];
 }
-/** En haute définition : du noir de part et d'autre d'une ligne, pour que les deux pages n'y arrivent pas en escalier. */
-const ourlet = (T, P, w = 1.3) => { for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], l = Math.hypot(c - a, d - b); if (l < 1e-6) continue; const u = (-(d - b) / l) * w, v = ((c - a) / l) * w, x = ((c - a) / l) * 0.4, y = ((d - b) / l) * 0.4; T.cacher([[a + u - x, b + v - y], [c + u + x, d + v + y], [c - u + x, d - v + y], [a - u - x, b - v - y]]); } };
 const RIEN = { nom: '' };
 export const FICHE = {
   titre: 'PASSAGE · WIPE', figure: 'un bras essuie la vitre',
@@ -43,7 +41,7 @@ export function dessiner(T, etat, t) {
   coller(T, avant, (x, y) => pale * (1 - derriere(x, y))); coller(T, apres, derriere);
   if (T.hd) { // plus serré : le bras, puis sa boucle, qui tourne de plus en plus ; au-delà du bout, la vitre est coupée net
     const F = Array.from({ length: 81 }, (_, i) => { const r = 12 + (i / 80) * 68, q = angle(r); return [P[0] + Math.sin(q) * r, P[1] - Math.cos(q) * r]; }); let [u, v] = F[80], q = Math.atan2(v - F[79][1], u - F[79][0]);
-    ourlet(T, Array.from({ length: 23 }, (_, i) => { const r = 78 + i * 2.4, z = angle(Math.min(r, 110)); return [P[0] + Math.sin(z) * r, P[1] - Math.cos(z) * r]; }), 1);
+    T.ourler(Array.from({ length: 23 }, (_, i) => { const r = 78 + i * 2.4, z = angle(Math.min(r, 110)); return [P[0] + Math.sin(z) * r, P[1] - Math.cos(z) * r]; }), 1);
     for (let i = 1; i <= 70; i++) { q -= borne(plie * 5, -1, 1) * 0.086 * (i / 70) ** 0.8; u += Math.cos(q) * 0.33; v += Math.sin(q) * 0.33; F.push([u, v]); }
     const G = grosFin(F, (z) => mel(10, 1.2, z ** 1.1)); T.cacher(G); T.trait(G, 15);
   } else { T.cacher(B); T.trait(B, 15); }

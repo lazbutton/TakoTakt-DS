@@ -46,6 +46,8 @@ export class Fine {
   }
   rond(cx, cy, r, n = 15, o = {}) { return this.trait(arc(cx, cy, r), n, o); }
   cacher(pts) { this._vider(); const P = pts.filter(([x, y]) => Number.isFinite(x + y)).map(([x, y]) => [x + 0.5, y + 0.5]); if (P.length > 2) this._cache(P); return this; }
+  /** Du noir de part et d'autre d'une ligne, sur `w` points de chaque côté : là où deux pages se rejoignent, aucune n'arrive en escalier. */
+  ourler(P, w = 1.3) { for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], l = Math.hypot(c - a, d - b); if (l < 1e-6) continue; const u = (-(d - b) / l) * w, v = ((c - a) / l) * w, x = ((c - a) / l) * 0.4, y = ((d - b) / l) * 0.4; this.cacher([[a + u - x, b + v - y], [c + u + x, d + v + y], [c - u + x, d - v + y], [a - u - x, b - v - y]]); } return this; }
   voile(k) { this._vider(); this._voile(k); return this; }
   /** Le tour d'une forme donnée par sa distance au bord (négative dedans) : elle cache ce qui est derrière, puis on suit son bord. */
   contour(d, n, [x0, y0, x1, y1] = [0, 0, L - 1, H - 1], pas = 0.5) {
@@ -84,9 +86,9 @@ export class ToileCanvas extends Fine {
   /** Garder l'image telle qu'elle est. */
   photo() { this.finir(); const n = document.createElement('canvas'); n.width = this.canvas.width; n.height = this.canvas.height; n.getContext('2d').drawImage(this.canvas, 0, 0); return n; }
   neuve() { return new ToileCanvas(document.createElement('canvas')).tailler(this.canvas.width); }
-  /** Poser une photo retournée comme une feuille : `m` dit d'où vient chaque point, `F` la feuille, `k` sa force. */
+  /** Poser une photo retournée comme une feuille, sur du noir : `m` dit d'où vient chaque point, `F` la feuille, `k` sa force. */
   refleter(image, m, F, k) {
-    this._vider(); const c = this.c, s = this.canvas.width / L, o = m(-0.5, -0.5), a = m(0.5, -0.5), b = m(-0.5, 0.5); c.save(); c.setTransform(s, 0, 0, s, 0, 0); c.beginPath(); F.forEach(([x, y], i) => (i ? c.lineTo(x + 0.5, y + 0.5) : c.moveTo(x + 0.5, y + 0.5))); c.closePath(); c.clip();
+    this.cacher(F); const c = this.c, s = this.canvas.width / L, o = m(-0.5, -0.5), a = m(0.5, -0.5), b = m(-0.5, 0.5); c.save(); c.setTransform(s, 0, 0, s, 0, 0); c.beginPath(); F.forEach(([x, y], i) => (i ? c.lineTo(x + 0.5, y + 0.5) : c.moveTo(x + 0.5, y + 0.5))); c.closePath(); c.clip();
     c.setTransform(a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1], (o[0] + 0.5) * s, (o[1] + 0.5) * s); c.globalCompositeOperation = 'lighten'; c.globalAlpha = lumiere(k * 15); c.drawImage(image, 0, 0); c.restore();
   }
   /** Poser une photo ; `garde(x, y)` : ce qu'on en garde, de 0 à 1. */
@@ -110,6 +112,6 @@ export class ToileImage extends Fine {
   _voile(k) { for (let i = 0; i < this.q.length; i++) this.q[i] *= k; }
   photo() { this.finir(); return Float32Array.from(this.q); }
   neuve() { return new ToileImage(this.z); }
-  refleter(image, m, F, k) { this._vider(); const z = this.z, f = lumiere(k * 15), dans = (x, y) => { let d = false; for (let i = 0, j = F.length - 1; i < F.length; j = i++) if (F[i][1] > y !== F[j][1] > y && x < ((F[j][0] - F[i][0]) * (y - F[i][1])) / (F[j][1] - F[i][1]) + F[i][0]) d = !d; return d; }; for (let y = 0; y < this.h; y++) for (let x = 0; x < this.l; x++) { const u = (x + 0.5) / z - 0.5, w = (y + 0.5) / z - 0.5; if (!dans(u, w)) continue; const q = m(u, w), a = Math.floor((q[0] + 0.5) * z), b = Math.floor((q[1] + 0.5) * z); if (a >= 0 && b >= 0 && a < this.l && b < this.h) { const i = y * this.l + x, n = image[b * this.l + a] * f; if (n > this.q[i]) this.q[i] = n; } } }
+  refleter(image, m, F, k) { this.cacher(F); const z = this.z, f = lumiere(k * 15), dans = (x, y) => { let d = false; for (let i = 0, j = F.length - 1; i < F.length; j = i++) if (F[i][1] > y !== F[j][1] > y && x < ((F[j][0] - F[i][0]) * (y - F[i][1])) / (F[j][1] - F[i][1]) + F[i][0]) d = !d; return d; }; for (let y = 0; y < this.h; y++) for (let x = 0; x < this.l; x++) { const u = (x + 0.5) / z - 0.5, w = (y + 0.5) / z - 0.5; if (!dans(u, w)) continue; const q = m(u, w), a = Math.floor((q[0] + 0.5) * z), b = Math.floor((q[1] + 0.5) * z); if (a >= 0 && b >= 0 && a < this.l && b < this.h) { const i = y * this.l + x, n = image[b * this.l + a] * f; if (n > this.q[i]) this.q[i] = n; } } }
   coller(image, garde, dx = 0, dy = 0) { this._vider(); const z = this.z; for (let y = 0; y < this.h; y++) for (let x = 0; x < this.l; x++) { const u = Math.round(x - dx * z), w = Math.round(y - dy * z), g = garde ? borne(garde(Math.min(L - 1, Math.floor(x / z)), Math.min(H - 1, Math.floor(y / z))) || 0) : 1; if (g <= 0) continue; const i = y * this.l + x, n = u >= 0 && w >= 0 && u < this.l && w < this.h ? image[w * this.l + u] : 0; this.q[i] = this.q[i] * (1 - g) + n * g; } }
 }

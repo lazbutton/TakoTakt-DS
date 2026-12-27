@@ -1,7 +1,7 @@
 // Chaque dessin du Pupitre sur deux toiles : celle de la mini-fenêtre (mini.ts, un programme à part), et celle de l'iPad. Au
 // repos, une molette tournée, sa pieuvre sortie. Puis les passages de l'un à l'autre, sur celle de l'iPad. Chargée par
 // principal.mjs, fenêtre cachée.
-import { ToileLumiere, type Photo } from '../../../src/aquarium/toile-lumiere';
+import { ToileLumiere, type Page, type Photo } from '../../../src/aquarium/toile-lumiere';
 import { dessiner, seCache, type Sujet } from '../../../src/interface/pupitre/dessin';
 import { PIEUVRE } from '../../../src/interface/pupitre/ecrans/pages.js';
 import { ECRANS, type Etat } from '../../../src/interface/pupitre/ecrans/tous.js';
@@ -71,7 +71,8 @@ function comparer(nom: string, quoi: string): Comparaison {
   }
 }
 
-/** Un passage : au début, l'image d'avant ; à la fin, celle d'après ; entre les deux, il dessine quelque chose. */
+/** Un passage : au début, l'image d'avant ; à la fin, celle d'après ; entre les deux, il dessine quelque chose, et le même dessin
+ * que ce qui vient soit une photo ou se trace en direct. */
 function passer(nom: string): Comparaison {
   const poser = (ecran: string): Photo =>
     B.photographier(null, L, H, () => {
@@ -83,8 +84,18 @@ function passer(nom: string): Comparaison {
     });
   try {
     const [avant, apres] = [poser('iris'), poser('roue')];
-    const image = (k: number): Float32Array => {
-      const etat = { v: [0, 0, 0, 0], actif: -1, avant, apres, k };
+    const vive: Page = {
+      tracer: (dx, dy) => {
+        const z = L / 128;
+        B.effacer();
+        B.placer(dx * z, dy * z, z, [0, 0, L, H]);
+        const etat = { ...ECRANS['roue']?.FICHE.repos, actif: -1 } as Etat;
+        dessiner(B, { cle: '', ecran: 'roue', nature: 'vue', t: 1.3, v: 0, tranche: -1, etat }, 0);
+        B.finir();
+      },
+    };
+    const image = (k: number, vient: Page | Photo = apres): Float32Array => {
+      const etat = { v: [0, 0, 0, 0], actif: -1, avant, apres: vient, k };
       surB(() => ECRANS[nom]?.dessiner(B, etat, 0));
       return paves(canvasB);
     };
@@ -98,7 +109,8 @@ function passer(nom: string): Comparaison {
     const [debut, fin] = [image(0), image(1)];
     const milieu = image(0.5).reduce((a, b) => a + b, 0);
     const part = milieu > 50 ? 0 : 1;
-    return { nom, loin: loin(debut, seule('iris')) + loin(fin, seule('roue')), part };
+    const direct = [0.15, 0.4, 0.65, 0.9, 1].reduce((s, k) => s + loin(image(k), image(k, vive)), 0);
+    return { nom, loin: loin(debut, seule('iris')) + loin(fin, seule('roue')) + direct, part };
   } catch (e) {
     return { nom, loin: -1, part: 1, erreur: String(e) };
   }

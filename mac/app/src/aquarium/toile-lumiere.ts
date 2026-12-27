@@ -7,8 +7,12 @@
 // raccord ne se voit. essais/app/aquarium-page.test.ts compare les deux toiles, dessin par dessin.
 //
 // Les dessins cachent sans cesse ce qui est derrière (« cacher »), et s'arrêter à chaque fois coûterait plus que tracer. Une
-// image part donc d'un coup, à sa fin : les caches d'abord, chacun à son rang dans la profondeur, puis tous les traits. Un
+// image part donc d'un coup, à sa fin : les photos, les caches, chacun à son rang dans la profondeur, puis tous les traits. Un
 // trait d'avant un cache a un rang plus petit que lui : il ne se voit pas là où il passe dessous.
+//
+// Rien ne se peint à côté pendant une image : la puce de cet iPad peint l'écran d'un trait, et la faire aller et venir entre deux
+// toiles, ou lui envoyer une image en route, la fait attendre d'avoir tout fini. D'un dessin à l'autre, seul celui qui s'en va
+// est une photo, prise une fois ; celui qui vient se trace à sa place, caché là où le geste n'est pas encore passé.
 //
 // « placer » dit où va la dalle de 128 × 64 d'un dessin, en points de l'écran, et à quelle taille.
 import { Fine, lumiere, type Trait } from '../interface/pupitre/ecrans/toile-hd.js';
@@ -16,6 +20,7 @@ import { Fine, lumiere, type Trait } from '../interface/pupitre/ecrans/toile-hd.
 type Zone = readonly [x0: number, y0: number, x1: number, y1: number];
 type Gris = NonNullable<Parameters<Fine['trait']>[1]>;
 type Options = NonNullable<Parameters<Fine['trait']>[2]>;
+type Garde = (x: number, y: number) => number;
 const LARGE = 128;
 const HAUT = 64;
 
@@ -27,6 +32,15 @@ const CAPSULES = 16384;
 const PAR_SOMMET = 3;
 /** Combien de caches avant de remettre la profondeur à zéro. */
 const RANGS = 2048;
+/** Comment un cache se remplit : une forme quelconque, par le pochoir ; en étoile autour de son milieu, d'un éventail ; le long
+ * d'une ligne, d'un ruban. */
+const QUELCONQUE = 0;
+const ETOILE = 1;
+const RUBAN = 2;
+/** Des pavés, qui cachent les traits d'avant sans rien noircir : ce qui est dessous n'est pas à eux. */
+const VOLET = 3;
+/** Ce qu'on garde d'une photo se demande par pavés de tant de points. */
+const PAVE = 4;
 /** Un cercle plus petit que cela, en points de l'écran, est un seul anneau ; un plus grand coûterait plus que ses traits. */
 const ANNEAU = 90;
 
@@ -78,29 +92,24 @@ const POINTS_PLATS = `
 precision mediump float;
 uniform vec4 couleur;
 void main() { gl_FragColor = couleur; }`;
-/** Une image posée : ce qu'en garde le masque, et sa force. */
+/** Une photo posée, et sa force. */
 const SOMMETS_IMAGES = `
 attribute vec2 place;
-attribute vec4 vers;
+attribute vec2 vers;
 uniform vec2 taille;
 varying vec2 vImage;
-varying vec2 vMasque;
 void main() {
-  vImage = vers.xy;
-  vMasque = vers.zw;
+  vImage = vers;
   gl_Position = vec4(place.x / taille.x * 2.0 - 1.0, 1.0 - place.y / taille.y * 2.0, 0.0, 1.0);
 }`;
 const POINTS_IMAGES = `
 precision highp float;
 uniform sampler2D image;
-uniform sampler2D masque;
 uniform float force;
 varying vec2 vImage;
-varying vec2 vMasque;
 void main() {
   vec2 d = step(vec2(0.0), vImage) * step(vImage, vec2(1.0));
-  float g = texture2D(masque, vMasque).r;
-  gl_FragColor = vec4(texture2D(image, vec2(vImage.x, 1.0 - vImage.y)).rgb * d.x * d.y * g * force, g);
+  gl_FragColor = vec4(texture2D(image, vec2(vImage.x, 1.0 - vImage.y)).rgb * d.x * d.y, 1.0) * force;
 }`;
 
 /** Un dessin gardé tel quel : l'image de l'un, pendant que la pieuvre passe à l'autre. */
@@ -109,6 +118,22 @@ export interface Photo {
   readonly cadre: WebGLFramebuffer;
   readonly l: number;
   readonly h: number;
+}
+
+/** Un dessin qui se trace en direct, décalé de tant de points de la dalle : il se place lui-même (« placer »). */
+export interface Page {
+  readonly tracer: (dx: number, dy: number) => void;
+}
+
+/** Une photo qui attend d'être posée. */
+interface Pose {
+  readonly photo: Photo;
+  readonly force: number;
+  /** Le contour où elle se voit, sur du noir ; null : partout où elle est posée. */
+  readonly feuille: Float32Array | null;
+  /** Des triangles : de chaque sommet, sa place sur l'écran et dans la photo. */
+  readonly places: Float32Array;
+  readonly fenetre: Zone | null;
 }
 
 export class ToileLumiere extends Fine {
@@ -123,15 +148,14 @@ export class ToileLumiere extends Fine {
   private readonly coins: WebGLBuffer;
   private readonly tampon: WebGLBuffer;
   private readonly places: WebGLBuffer;
-  private readonly grains: WebGLTexture;
   private readonly t = new Float32Array(CAPSULES * PAR_CAPSULE);
   private readonly gardes = new Uint8Array(LARGE * HAUT);
+  private readonly coinsGardes = new Uint8Array((LARGE / PAVE + 1) * (HAUT / PAVE + 1));
   private readonly u: Readonly<
     Record<'traits' | 'plats' | 'images' | 'couleur' | 'force', WebGLUniformLocation | null>
   >;
   private n = 0;
-  /** Les caches qui attendent : leurs sommets, puis de chacun son premier sommet, combien il en a, et s'il est en étoile
-   * autour de son milieu (alors un éventail le remplit) ou d'une forme quelconque (le pochoir). */
+  /** Les caches qui attendent : leurs sommets, puis de chacun son premier sommet, combien il en a, et comment il se remplit. */
   private sommets = new Float32Array(3 * 2048);
   private nSommets = 0;
   private readonly caches: number[] = [];
@@ -139,6 +163,10 @@ export class ToileLumiere extends Fine {
   /** Les plages : ce qui attend, fenêtre par fenêtre. De chacune, sa première capsule, son premier cache, et sa fenêtre. */
   private readonly plages: number[] = [];
   private readonly fenetres: (Zone | null)[] = [];
+  /** Les photos à poser, avant tout le reste ; et ce qui attendait déjà quand on est arrivé dans cette case. */
+  private readonly poses: Pose[] = [];
+  private dejaN = 0;
+  private dejaC = 0;
   private x = 0;
   private y = 0;
   private z = 1;
@@ -182,13 +210,10 @@ export class ToileLumiere extends Fine {
     this.coins = tamponDe(gl);
     this.tampon = tamponDe(gl);
     this.places = tamponDe(gl);
-    this.grains = textureDe(gl);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.coins);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.useProgram(this.images);
     gl.uniform1i(gl.getUniformLocation(this.images, 'image'), 0);
-    gl.uniform1i(gl.getUniformLocation(this.images, 'masque'), 1);
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.clearColor(0, 0, 0, 1);
     gl.disable(gl.DITHER);
   }
@@ -210,6 +235,8 @@ export class ToileLumiere extends Fine {
     [this.x, this.y, this.z, this.coupe] = [x, y, z, coupe];
     this.gras = 1.12 - 0.32 * Math.min(Math.max((z - 2) / 12, 0), 1);
     this._fenetre(null);
+    this.dejaN = this.n;
+    this.dejaC = this.caches.length;
     return this;
   }
   /** Pose tout : à la fin de l'image. */
@@ -217,14 +244,13 @@ export class ToileLumiere extends Fine {
     this._vider();
     this.pousser();
   }
-  /** Garde ce que « dessiner » dessine, dans la même photo si elle a cette taille. */
+  /** Garde ce que « faire » dessine, dans la même photo si elle a cette taille. Avant l'image, jamais au milieu : cette puce peint
+   * tout l'écran d'un trait, et la faire aller et venir entre deux toiles le lui ferait relire et réécrire en entier. */
   photographier(photo: Photo | null, l: number, h: number, faire: () => void): Photo {
-    this.montrer();
     const p = photo !== null && photo.l === l && photo.h === h ? photo : this.tirer(photo, l, h);
     this.peindre(p);
     faire();
     this.montrer();
-    this.peindre(null, false);
     return p;
   }
 
@@ -247,7 +273,7 @@ export class ToileLumiere extends Fine {
     return { image, cadre, l, h };
   }
   /** Sur l'écran, ou dans une photo. */
-  private peindre(photo: Photo | null, neuve = true): void {
+  private peindre(photo: Photo | null): void {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, photo?.cadre ?? null);
     [this.l, this.h] = photo === null ? [this.canvas.width, this.canvas.height] : [photo.l, photo.h];
@@ -255,7 +281,7 @@ export class ToileLumiere extends Fine {
     gl.disable(gl.SCISSOR_TEST);
     gl.viewport(0, 0, this.l, this.h);
     gl.depthMask(true);
-    gl.clear(neuve ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT : gl.DEPTH_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
     this.rang = 0;
     this.plage();
     for (const quoi of ['traits', 'plats', 'images'] as const) {
@@ -553,9 +579,58 @@ export class ToileLumiere extends Fine {
     }
     this.masquer();
   }
-  /** Le contour qu'on vient de lire devient un cache, au rang suivant. */
-  private masquer(): void {
+  /** Un seul ruban le long de la ligne, au lieu d'un cache par morceau. */
+  override ourler(pts: Trait, w = 1.3): this {
+    this._vider();
+    this.nLigne = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i] as readonly [number, number];
+      const { ligne: l, nLigne: n } = this;
+      if (!Number.isFinite(p[0] + p[1])) continue;
+      const seul = n === 0 || distance(l[2 * n - 2] ?? 0, l[2 * n - 1] ?? 0, p[0] + 0.5, p[1] + 0.5) > 1e-6;
+      if (seul) this.ajouter(p[0] + 0.5, p[1] + 0.5);
+    }
     const { ligne: l, nLigne: n, x: X, y: Y, z } = this;
+    if (n < 2) return this;
+    const rang = this.rangSuivant();
+    const premier = this.reserver(2 * n, RUBAN);
+    let ux = 0;
+    let uy = 0;
+    for (let i = 0; i < n; i++) {
+      const x = l[2 * i] as number;
+      const y = l[2 * i + 1] as number;
+      let vx = ux;
+      let vy = uy;
+      if (i + 1 < n) {
+        vx = (l[2 * i + 2] as number) - x;
+        vy = (l[2 * i + 3] as number) - y;
+        const d = Math.sqrt(vx * vx + vy * vy);
+        vx /= d;
+        vy /= d;
+      }
+      if (i === 0) {
+        ux = vx;
+        uy = vy;
+      }
+      // Entre deux morceaux, le ruban passe par la bissectrice ; à un angle vif, il s'arrête à deux fois sa largeur.
+      let nx = -(uy + vy);
+      let ny = ux + vx;
+      const q = Math.sqrt(nx * nx + ny * ny);
+      const large = q > 1 ? (2 * w) / q / q : w;
+      if (q > 1e-6) {
+        nx *= large;
+        ny *= large;
+      }
+      const bout = i === 0 ? -0.4 : i === n - 1 ? 0.4 : 0;
+      const [cx, cy] = [x + vx * bout, y + vy * bout];
+      this.sommet(premier + 2 * i, X + (cx + nx) * z, Y + (cy + ny) * z, rang);
+      this.sommet(premier + 2 * i + 1, X + (cx - nx) * z, Y + (cy - ny) * z, rang);
+      ux = vx;
+      uy = vy;
+    }
+    return this;
+  }
+  private rangSuivant(): number {
     if (this.rang + 2 >= RANGS) {
       this.pousser();
       this.gl.depthMask(true);
@@ -563,7 +638,24 @@ export class ToileLumiere extends Fine {
       this.gl.clear(this.gl.DEPTH_BUFFER_BIT);
       this.rang = 0;
     }
-    const rang = ++this.rang;
+    return ++this.rang;
+  }
+  /** De la place pour un cache de plus ; rend son premier sommet. */
+  private reserver(combien: number, sorte: number): number {
+    const premier = this.nSommets;
+    if (PAR_SOMMET * (premier + combien) > this.sommets.length) {
+      const plus = new Float32Array(2 * PAR_SOMMET * (premier + combien));
+      plus.set(this.sommets);
+      this.sommets = plus;
+    }
+    this.nSommets += combien;
+    this.caches.push(premier, combien, sorte);
+    return premier;
+  }
+  /** Le contour qu'on vient de lire devient un cache, au rang suivant. */
+  private masquer(): void {
+    const { ligne: l, nLigne: n, x: X, y: Y, z } = this;
+    const rang = this.rangSuivant();
     let cx = 0;
     let cy = 0;
     for (let i = 0; i < 2 * n; i += 2) {
@@ -592,15 +684,7 @@ export class ToileLumiere extends Fine {
       ay = by;
     }
     if (passages !== 2) etoile = false;
-    const combien = etoile ? n + 2 : n + 4;
-    const premier = this.nSommets;
-    if (PAR_SOMMET * (premier + combien) > this.sommets.length) {
-      const plus = new Float32Array(2 * PAR_SOMMET * (premier + combien));
-      plus.set(this.sommets);
-      this.sommets = plus;
-    }
-    this.nSommets += combien;
-    this.caches.push(premier, combien, etoile ? 1 : 0);
+    const premier = this.reserver(etoile ? n + 2 : n + 4, etoile ? ETOILE : QUELCONQUE);
     if (etoile) {
       this.sommet(premier, X + cx * z, Y + cy * z, rang);
       for (let i = 0; i < n; i++)
@@ -645,76 +729,94 @@ export class ToileLumiere extends Fine {
 
   // --- Les photos : ce que font les passages d'un dessin à l'autre --------------------------------------
 
-  /** Poser une photo, décalée ; « garde(x, y) » : ce qu'on en garde, de 0 à 1. */
-  coller(photo: Photo, garde: ((x: number, y: number) => number) | null | undefined, dx = 0, dy = 0): void {
-    const m = this.gardes;
-    if (garde === null || garde === undefined) m.fill(255);
-    else
-      for (let j = 0, i = 0; j < HAUT; j++)
-        for (let k = 0; k < LARGE; k++) m[i++] = 255 * Math.min(Math.max(garde(k, j) || 0, 0), 1);
-    const [a, b] = [-dx / LARGE, -dy / HAUT];
-    const { gl } = this;
-    this.appliquer(photo, 1, [
-      [0, 0, a, b, 0, 0],
-      [LARGE, 0, 1 + a, b, 1, 0],
-      [0, HAUT, a, 1 + b, 0, 1],
-      [LARGE, HAUT, 1 + a, 1 + b, 1, 1],
-    ]);
-    this.melanger(gl.FUNC_ADD, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.disable(gl.BLEND);
+  /** Poser une photo ou un dessin, décalé ; « garde(x, y) » : ce qu'on en garde, à chaque point. Elle dit une seule force, là où
+   * l'on garde quelque chose ; son bord va de point en point, et un ruban noir le couvre toujours (« ourler »). */
+  coller(image: Photo | Page, garde: Garde | null | undefined, dx = 0, dy = 0): void {
+    if (garde === null || garde === undefined) this.gardes.fill(255);
+    else this.demander(garde);
+    if ('tracer' in image) return this.devoiler(image, dx, dy);
+    const force = this.gardes.reduce((a, b) => (b > a ? b : a), 0);
+    if (force === 0) return;
+    const coins = this.bandes((v) => 2 * v > force).map(([x, y]) => [x, y, (x - dx) / LARGE, (y - dy) / HAUT]);
+    this.poser(image, force / 255, null, coins);
   }
-  /** Poser une photo retournée comme une feuille : « m » dit d'où vient chaque point, « F » la feuille, « k » sa force. */
+  /** Poser une photo retournée comme une feuille, sur du noir : « m » dit d'où vient chaque point, « F » la feuille, « k » sa
+   * force. */
   refleter(photo: Photo, m: (x: number, y: number) => readonly [number, number], F: Trait, k: number): void {
-    const { gl } = this;
-    this._vider();
-    this.pousser();
-    this.ouvrir(this.dedans);
-    const f = F.flatMap(([x, y]) => [this.x + (x + 0.5) * this.z, this.y + (y + 0.5) * this.z, 0]);
-    this.plat(new Float32Array(f), 1);
-    gl.enable(gl.STENCIL_TEST);
-    gl.colorMask(false, false, false, false);
-    gl.stencilFunc(gl.ALWAYS, 0, 1);
-    gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
-    gl.drawArrays(gl.TRIANGLE_FAN, 0, F.length);
-    gl.colorMask(true, true, true, true);
-    gl.stencilFunc(gl.NOTEQUAL, 0, 1);
-    gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-    this.gardes.fill(255);
     const coin = (x: number, y: number): number[] => {
       const [a, b] = m(x - 0.5, y - 0.5);
-      return [a + 0.5, b + 0.5, x / LARGE, y / HAUT, 0, 0];
+      return [a + 0.5, b + 0.5, x / LARGE, y / HAUT];
     };
-    this.appliquer(photo, lumiere(k * 15), [coin(0, 0), coin(LARGE, 0), coin(0, HAUT), coin(LARGE, HAUT)]);
-    this.melanger(this.max, gl.ONE, gl.ONE);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    gl.disable(gl.BLEND);
-    gl.disable(gl.STENCIL_TEST);
-    gl.clear(gl.STENCIL_BUFFER_BIT);
+    const feuille = F.flatMap(([x, y]) => [this.x + (x + 0.5) * this.z, this.y + (y + 0.5) * this.z, 0]);
+    const [a, b, c, d] = [coin(0, 0), coin(LARGE, 0), coin(0, HAUT), coin(LARGE, HAUT)];
+    this.poser(photo, lumiere(k * 15), new Float32Array(feuille), [a, b, c, c, b, d]);
   }
-  /** Prépare une photo : quatre coins, chacun sa place sur la dalle, dans la photo et dans le masque. */
-  private appliquer(photo: Photo, force: number, coins: readonly (readonly number[])[]): void {
+  /** Une photo attend elle aussi la fin de l'image : elle part la première. Ce qui est déjà tracé dans cette case part donc avant
+   * elle ; les autres cases sont ailleurs sur l'écran. « coins » : des triangles, de chaque sommet sa place sur la dalle, puis
+   * dans la photo. */
+  private poser(
+    photo: Photo,
+    force: number,
+    feuille: Float32Array | null,
+    coins: readonly (readonly number[])[],
+  ): void {
     this._vider();
-    this.pousser();
-    this.ouvrir(this.dedans);
-    const { gl } = this;
-    gl.useProgram(this.images);
-    gl.uniform1f(this.u.force, force);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.grains);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, LARGE, HAUT, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, this.gardes);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, photo.image);
-    const f = new Float32Array(
-      coins.flatMap(([x = 0, y = 0, ...r]) => [this.x + x * this.z, this.y + y * this.z, ...r]),
-    );
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.places);
-    gl.bufferData(gl.ARRAY_BUFFER, f, gl.STREAM_DRAW);
-    this.attributs(2);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0);
-    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 24, 8);
+    if (this.n > this.dejaN || this.caches.length > this.dejaC) this.pousser();
+    const places = coins.flatMap(([x = 0, y = 0, u = 0, v = 0]) => [this.x + x * this.z, this.y + y * this.z, u, v]);
+    this.poses.push({ photo, force, feuille, places: new Float32Array(places), fenetre: this.dedans });
   }
-
+  /** Tracer un dessin, puis cacher ce qu'on n'en garde pas. */
+  private devoiler(page: Page, dx: number, dy: number): void {
+    const { x: X, y: Y, z, coupe } = this;
+    this._vider();
+    page.tracer(dx, dy);
+    this.placer(X, Y, z, coupe as Zone);
+    const cachees = this.bandes((v) => v < 128);
+    if (cachees.length === 0) return;
+    const rang = this.rangSuivant();
+    let i = this.reserver(cachees.length, VOLET);
+    for (const [x, y] of cachees) this.sommet(i++, X + x * z, Y + y * z, rang);
+  }
+  /** Les points dont la garde est « bonne », en triangles : ligne par ligne, et deux lignes pareilles font une seule bande. */
+  private bandes(bonne: (v: number) => boolean): [number, number][] {
+    const { gardes: m } = this;
+    const l: [number, number][] = [];
+    let ici: number[] = [];
+    let haut = 0;
+    for (let y = 0; y <= HAUT; y++) {
+      const bords: number[] = [];
+      if (y < HAUT)
+        for (let x = 0, dedans = false; x <= LARGE; x++) {
+          const oui = x < LARGE && bonne(m[y * LARGE + x] as number);
+          if (oui !== dedans) bords.push(x);
+          dedans = oui;
+        }
+      if (y < HAUT && bords.length === ici.length && bords.every((v, i) => v === ici[i])) continue;
+      for (let i = 0; i < ici.length; i += 2) {
+        const [a, b] = [ici[i] ?? 0, ici[i + 1] ?? 0];
+        l.push([a, haut], [b, haut], [a, y], [a, y], [b, haut], [b, y]);
+      }
+      ici = bords;
+      haut = y;
+    }
+    return l;
+  }
+  /** Un pavé dont les quatre coins disent pareil dit pareil partout : seul le bord entre deux pages se demande point par point. */
+  private demander(garde: Garde): void {
+    const { gardes: m, coinsGardes: c } = this;
+    const dire = (x: number, y: number): number => (255 * Math.min(Math.max(garde(x, y) || 0, 0), 1)) | 0;
+    const [l, h] = [LARGE / PAVE, HAUT / PAVE];
+    for (let j = 0, i = 0; j <= h; j++)
+      for (let k = 0; k <= l; k++) c[i++] = dire(Math.min(k * PAVE, LARGE - 1), Math.min(j * PAVE, HAUT - 1));
+    for (let j = 0; j < h; j++)
+      for (let k = 0; k < l; k++) {
+        const i = j * (l + 1) + k;
+        const v = c[i] as number;
+        const pareil = v === c[i + 1] && v === c[i + l + 1] && v === c[i + l + 2];
+        for (let y = j * PAVE; y < (j + 1) * PAVE; y++)
+          for (let x = k * PAVE; x < (k + 1) * PAVE; x++) m[y * LARGE + x] = pareil ? v : dire(x, y);
+      }
+  }
   // --- La carte graphique ---------------------------------------------------------------------------
 
   private melanger(comment: number, source: number, dessous: number): void {
@@ -741,9 +843,10 @@ export class ToileLumiere extends Fine {
     this.attributs(1);
     gl.vertexAttribPointer(0, PAR_SOMMET, gl.FLOAT, false, 0, 0);
   }
-  /** Tout ce qui attend, à l'écran : les caches, puis les traits. */
+  /** Tout ce qui attend, à l'écran : les photos, les caches, puis les traits. */
   private pousser(): void {
     const { gl, plages: p, fenetres: f, caches, n } = this;
+    if (this.poses.length > 0) this.poserLesPhotos();
     if (n === 0 && caches.length === 0) return;
     p.push(n, caches.length);
     gl.enable(gl.DEPTH_TEST);
@@ -751,24 +854,66 @@ export class ToileLumiere extends Fine {
     if (n > 0) this.poserLesTraits();
     gl.disable(gl.DEPTH_TEST);
     this.capsules += n;
-    this.n = this.nSommets = caches.length = p.length = f.length = 0;
+    this.n = this.nSommets = caches.length = p.length = f.length = this.dejaN = this.dejaC = 0;
     this.plage();
   }
-  /** Du noir, et le rang de chacun : là où deux se recouvrent, celui du dernier. */
+  private poserLesPhotos(): void {
+    const { gl } = this;
+    for (const { photo, force, feuille, places, fenetre } of this.poses) {
+      this.ouvrir(fenetre);
+      if (feuille !== null) {
+        // Le pochoir retient la feuille ; elle est noire, puis la photo s'y pose.
+        this.plat(feuille, 1);
+        gl.enable(gl.STENCIL_TEST);
+        gl.colorMask(false, false, false, false);
+        gl.stencilFunc(gl.ALWAYS, 0, 1);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
+        gl.drawArrays(gl.TRIANGLE_FAN, 0, feuille.length / PAR_SOMMET);
+        gl.colorMask(true, true, true, true);
+        gl.stencilFunc(gl.NOTEQUAL, 0, 1);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+        gl.drawArrays(gl.TRIANGLE_FAN, 0, feuille.length / PAR_SOMMET);
+      }
+      gl.useProgram(this.images);
+      gl.uniform1f(this.u.force, force);
+      gl.bindTexture(gl.TEXTURE_2D, photo.image);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.places);
+      gl.bufferData(gl.ARRAY_BUFFER, places, gl.STREAM_DRAW);
+      this.attributs(2);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+      gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+      if (feuille === null) this.melanger(gl.FUNC_ADD, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      else this.melanger(this.max, gl.ONE, gl.ONE);
+      gl.drawArrays(gl.TRIANGLES, 0, places.length / 4);
+      gl.disable(gl.BLEND);
+      if (feuille === null) continue;
+      gl.disable(gl.STENCIL_TEST);
+      gl.clear(gl.STENCIL_BUFFER_BIT);
+    }
+    this.poses.length = 0;
+  }
+  /** Du noir, et le rang de chacun. Du dernier au premier : là où deux se recouvrent, seul le dernier se peint. */
   private poserLesCaches(): void {
     const { gl, plages: p, fenetres: f, caches } = this;
     this.plat(this.sommets.subarray(0, PAR_SOMMET * this.nSommets), 1);
     gl.depthMask(true);
-    gl.depthFunc(gl.ALWAYS);
-    for (let k = 0; k < f.length; k++) {
+    gl.depthFunc(gl.LESS);
+    for (let k = f.length - 1; k >= 0; k--) {
       const [de, a] = [p[2 * k + 1] ?? 0, p[2 * k + 3] ?? 0];
       if (de === a) continue;
       this.ouvrir(f[k] ?? null);
-      for (let i = de; i < a; i += 3) {
+      for (let i = a - 3; i >= de; i -= 3) {
         const premier = caches[i] ?? 0;
         const combien = caches[i + 1] ?? 0;
-        if (caches[i + 2] === 1) {
-          gl.drawArrays(gl.TRIANGLE_FAN, premier, combien);
+        const sorte = caches[i + 2];
+        if (sorte === VOLET) {
+          gl.colorMask(false, false, false, false);
+          gl.drawArrays(gl.TRIANGLES, premier, combien);
+          gl.colorMask(true, true, true, true);
+          continue;
+        }
+        if (sorte !== QUELCONQUE) {
+          gl.drawArrays(sorte === ETOILE ? gl.TRIANGLE_FAN : gl.TRIANGLE_STRIP, premier, combien);
           continue;
         }
         // Une forme quelconque : le pochoir retient ce qui est dedans, et le rectangle qui l'entoure s'y peint.

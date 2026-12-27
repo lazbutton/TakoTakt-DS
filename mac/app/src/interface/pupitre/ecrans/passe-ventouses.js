@@ -17,8 +17,6 @@ function grosFin(P, e) {
   const N = P.length - 1, g = [], d = []; let s = 0; P.forEach(([x, y], i) => { const [a, b] = P[Math.max(0, i - 1)], [p, q] = P[Math.min(N, i + 1)], l = Math.hypot(p - a, q - b) || 1, w = e(S[i] / S[N]), u = ((q - b) / l) * w, v = (-(p - a) / l) * w; g.push([x + u, y + v]); d.push([x - u, y - v]); s = Math.atan2(q - b, p - a); });
   const [x, y] = P[N], w = e(1), bout = Array.from({ length: 25 }, (_, i) => { const t = s - Math.PI / 2 + (i / 24) * Math.PI; return [x + Math.cos(t) * w, y + Math.sin(t) * w]; }); return [...g, ...bout, ...d.reverse()];
 }
-/** En haute définition : du noir de part et d'autre d'une ligne, pour que les deux pages n'y arrivent pas en escalier. */
-const ourlet = (T, P, w = 1.3) => { for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], l = Math.hypot(c - a, d - b); if (l < 1e-6) continue; const u = (-(d - b) / l) * w, v = ((c - a) / l) * w, x = ((c - a) / l) * 0.4, y = ((d - b) / l) * 0.4; T.cacher([[a + u - x, b + v - y], [c + u + x, d + v + y], [c - u + x, d - v + y], [a - u - x, b - v - y]]); } };
 const RIEN = { nom: '' };
 export const FICHE = {
   titre: 'PASSAGE · GRAB', figure: 'des bras emportent la page',
@@ -37,7 +35,7 @@ export function dessiner(T, etat, t) {
   // deux images et demie pour monter et s'accrocher, le reste pour tout emporter
   const p = k * 7, monte = borne(p / 2.4) ** 0.7, tire = borne((p - 2) / 4.6) ** 1.35, haut = 66 * tire;
   const bord = (x) => { const s = Math.min(...BRAS.map(([a]) => Math.abs(x - a))); return haut - 1.5 + (tire ? -0.028 * s * s * Math.min(1, tire * 4) : 0); };
-  if (tire) { coller(T, apres, (x, y) => borne(bord(x) - y + 0.5)); coller(T, avant, (x, y) => pale * borne(y - bord(x) + 0.5), 0, haut); const ligne = T.hd ? Array.from({ length: 4 * L + 9 }, (_, x) => [x / 4 - 1, bord(x / 4 - 1)]) : Array.from({ length: L }, (_, x) => [x, bord(x)]); if (T.hd) ourlet(T, ligne); T.trait(ligne, 15); } else coller(T, avant, () => pale);
+  if (tire) { coller(T, apres, (x, y) => borne(bord(x) - y + 0.5)); coller(T, avant, (x, y) => pale * borne(y - bord(x) + 0.5), 0, haut); const ligne = T.hd ? Array.from({ length: 4 * L + 9 }, (_, x) => [x / 4 - 1, bord(x / 4 - 1)]) : Array.from({ length: L }, (_, x) => [x, bord(x)]); if (T.hd) T.ourler(ligne); T.trait(ligne, 15); } else coller(T, avant, () => pale);
   if (!T.hd) for (let i = 0; i < T.p.length; i++) if (T.p[i] < 3.2) T.p[i] = 0; // les gris trop faibles ne valent pas leur poids
   BRAS.forEach(([x, x0, c], i) => {
     const y = tire ? haut + 1.5 : mel(74, 3, borne(monte * 1.15 - (i % 2) * 0.13)), B = [x0, 90], s = (y + 84) / 2, u = borne((78 - y) / 60, 0.25);
