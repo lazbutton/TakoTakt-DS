@@ -29,3 +29,5 @@ La fenêtre à deux modes (S100, `mac/PLAN-COMPO.md`), sans écran :
 - `compo-raccords.test.ts` (S118) : ce que les fiches ont laissé hors de leur dossier, et ces deux modes d'emploi.
 - `compo-morceau.ts`, `compo-raccords-morceau.ts` : le morceau des planches (six pistes), et le même à huit.
 - `duo.ts`, `duo-compo.ts`, `duo-ports.ts` : les gestes des deux contrôleurs, en octets, et leurs ports.
+
+Le pont d'une coque (S402, `src/pont-coque/`) : `pont-coque-fil.test.ts` (le fil d'une coque native, le base64), `pont-coque-moteur.test.ts` (le bonjour, les pings, chaque état quand le tuyau se ferme et se rouvre), `pont-coque-pont.test.ts` (le même `Pont` qu'Electron, ce qui part vérifié, les lots et le message pressé, ce qu'un téléphone n'a pas ; le magasin par-dessus), `pont-coque-fichiers.test.ts` (les morceaux dans le dossier). `pont-coque-faux.ts` : `FausseCoque`, une coque en mémoire avec un faux moteur au bout de son tuyau.

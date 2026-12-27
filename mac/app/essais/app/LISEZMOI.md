@@ -99,3 +99,12 @@ Tout ici est mené avec le vrai moteur, par `parcours.ts` : `partir(nom, { proje
 - `simple-depart.test.ts` (S210) : chaque style sonne dès qu'on le touche, un envoi s'entend dans un morceau neuf, l'app relancée rouvre le morceau quitté, le départ aux six tailles. **Relancer l'app sur les mêmes données (`ATELIER_DONNEES`) rouvre son dernier morceau** : le départ ne s'y ouvre plus de lui-même, il faut ⌘N.
 - `simple-tout-anglais.test.ts` (S230) : partout, Expert éteint puis allumé, rien de ce qui se lit ni aucune étiquette n'a de lettre accentuée ni de mot de gauche du glossaire (`mac/PLAN-SIMPLE.md`) ; l'échec nomme chaque texte et l'endroit, et la liste entière va dans `mac/build/tout-anglais-*.txt`. Les deux mots des sons d’usine ont leur cas à part.
 - Le mode d'emploi : `src/interface/modes/LISEZMOI.md`, « Dans un essai ».
+
+## La page d'une coque (S402, `mac/PLAN-IPHONE.md`)
+
+Pour l'iPhone et l'iPad, l'interface ne passe plus par Electron : son pont est dans la page (`src/pont-coque/`), au-dessus d'une coque. Ces essais-là n'ouvrent donc pas l'app du Mac.
+
+- `coque-essai.ts` : **la coque d'essai**. `ouvrirCoque(nom, { fichiers, taille })` lance le vrai moteur sans carte son, ouvre `mac/build/app/coque/` dans une fenêtre cachée et lui donne ce que dit `src/pont-coque/coque.ts`, par le même fil de texte que la coque en Swift. Electron n'y est qu'un navigateur, mené par le protocole de débogage de Chromium sur un tuyau : pas de preload, pas de canal, aucun port. Elle rend `page`, `attendre`, `photo`, `taille`, `commande` (de vrais doigts : `Input.dispatchTouchEvent`), `moteur()`, `vie(moment)`, `debit()`, `journal()`, `fermer()` ; `fichiers` est le dossier de l'app que voit la page, `TAILLES` les six tailles convenues (`iphone`, `couche`, `ipad`, `debout`, `mac`, `grand`). `afterEach(toutFermerLesCoques)`.
+- `pont-coque.test.ts` : la fenêtre d'aujourd'hui ouverte sur la démo posée dans le dossier, et jouée ; le moteur tué, puis figé, remplacé avec son projet, et l'interface le dit ; dix secondes de télémétrie pleine sans retard qui grandit, leur débit écrit dans `mac/build/pont-coque-debit.txt` (`--reporter=default` pour le lire à l'écran). Son nom : `coque.test.ts` était pris, c'est la coque d'Electron (S02).
+- Les aides de `parcours.ts` qui ne parlent qu'à la page valent ici aussi : `OUTILS` (ce que dit le moteur, les crêtes rangées à leur place), `laDemoReprise()`.
+- Les essais de l'établi s'ouvriront par elle (`ouvrirEtabli`, S410). Le mode d'emploi du pont : `src/pont-coque/LISEZMOI.md`.
