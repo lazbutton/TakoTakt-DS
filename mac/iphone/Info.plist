@@ -7,6 +7,12 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<!-- Une seule fenêtre, sur l'iPad aussi : il n'y a qu'un moteur. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
 	<!-- Le dossier de l'app se voit dans Fichiers, et ses morceaux s'y ouvrent sur place. -->
 	<key>UIFileSharingEnabled</key>
 	<true/>

@@ -14,6 +14,8 @@ import SwiftUI
 
 @main
 struct Atelier: App {
+    init() { Dossier.poserLaDemo() }
+
     var body: some Scene {
         WindowGroup {
             PageVue()

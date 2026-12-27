@@ -14,6 +14,8 @@ CURRENT_PROJECT_VERSION = 1
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
 TARGETED_DEVICE_FAMILY = 1,2
 
-// Le moteur (make -C mac moteur-ios) et la page (build/app/coque), fabriqués avant d'ouvrir Xcode par make -C mac iphone.
+// Le moteur (make -C mac moteur-ios), la page (build/app/coque) et la démo (demo.mjs) : fabriqués par make -C mac iphone,
+// avant d'ouvrir Xcode.
 ATELIER_MOTEUR = $(SRCROOT)/../build/moteur-ios/$(PLATFORM_NAME)/libatelier-embarque.a
 ATELIER_PAGE = $(SRCROOT)/../build/app/coque
+ATELIER_DEMO = $(SRCROOT)/../build/iphone/Demo.atelier

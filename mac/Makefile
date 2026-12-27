@@ -185,3 +185,9 @@ midi: moteur
 
 propre:
 	rm -rf $(BUILD) moteur/gen app/src/gen
+
+# L'app de l'iPhone et de l'iPad (S403) : le moteur pour iOS, la page, la démo, puis l'app, pas signée. Après quoi le projet
+# iphone/Atelier.xcodeproj se lance depuis Xcode. Le simulateur, la signature : iphone/iphone.sh.
+.PHONY: iphone
+iphone:
+	@FILS=$(FILS) iphone/iphone.sh --compiler

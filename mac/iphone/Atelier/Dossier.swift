@@ -68,6 +68,16 @@ enum Dossier {
         throw Refus(raison: errno == EACCES || errno == EPERM ? "interdit" : "ecriture", detail: "\(nom) : \(String(cString: strerror(errno)))")
     }
 
+    /// Au tout premier lancement, la démo dans le dossier : de quoi jouer sans rien aller chercher. Une fois seulement : une
+    /// démo jetée ne revient pas.
+    static func poserLaDemo() {
+        let cle = "demo.posee"
+        guard !UserDefaults.standard.bool(forKey: cle), let demo = Bundle.main.url(forResource: "Demo", withExtension: "atelier") else { return }
+        let la = racine.appendingPathComponent("Démo.atelier")
+        if !FileManager.default.fileExists(atPath: la.path) { try? FileManager.default.copyItem(at: demo, to: la) }
+        UserDefaults.standard.set(true, forKey: cle)
+    }
+
     /// Le fichier que nomme la page. Refuse ce qui sortirait du dossier.
     private static func fichier(_ nom: String) throws -> URL {
         let parts = nom.split(separator: "/", omittingEmptySubsequences: false)

@@ -137,7 +137,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# La page et le moteur se fabriquent avant : ni CMake ni Node ne sont dans le PATH de Xcode.\nif [ ! -f \"$ATELIER_PAGE/index.html\" ] || [ ! -f \"$ATELIER_MOTEUR\" ]; then\n    echo \"error: La page ou le moteur manque. Dans un terminal, à la racine du dépôt : make -C mac iphone\"\n    exit 1\nfi\n# Les plans des sources (.map) ne servent qu'à la mise au point sur le Mac.\nrsync -a --delete --exclude '*.map' \"$ATELIER_PAGE/\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/page/\"\n";
+			shellScript = "# La page, le moteur et la démo se fabriquent avant : ni CMake ni Node ne sont dans le PATH de Xcode.\nif [ ! -f \"$ATELIER_PAGE/index.html\" ] || [ ! -f \"$ATELIER_MOTEUR\" ] || [ ! -f \"$ATELIER_DEMO\" ]; then\n    echo \"error: La page, le moteur ou la démo manque. Dans un terminal, à la racine du dépôt : make -C mac iphone\"\n    exit 1\nfi\n# Les plans des sources (.map) ne servent qu'à la mise au point sur le Mac.\nrsync -a --delete --exclude '*.map' \"$ATELIER_PAGE/\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/page/\"\ncp \"$ATELIER_DEMO\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Demo.atelier\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -205,7 +205,6 @@
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/../moteur/src";
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarHidden = YES;
@@ -237,7 +236,6 @@
 				HEADER_SEARCH_PATHS = "$(SRCROOT)/../moteur/src";
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UIStatusBarHidden = YES;

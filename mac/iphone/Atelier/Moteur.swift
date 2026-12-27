@@ -94,7 +94,7 @@ final class Moteur {
     /// Le simulateur joue sur les haut-parleurs du Mac : tout s'y calcule, et rien n'en sort. « --avec-son » le rend.
     private static var drapeaux: UInt32 {
         #if targetEnvironment(simulator)
-        ProcessInfo.processInfo.arguments.contains("--avec-son") ? 0 : UInt32(ATELIER_A_ZERO.rawValue)
+        ProcessInfo.processInfo.arguments.contains("--avec-son") ? 0 : UInt32(ATELIER_A_ZERO)
         #else
         0
         #endif

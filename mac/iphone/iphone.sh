@@ -65,7 +65,7 @@ dans_le_simulateur() {
     for tour in 1 2; do
         dit=$sortie/simulateur-$tour.txt
         # L'app joue le parcours, dit ce qu'elle voit, puis reste ouverte le temps de la capture.
-        SIMCTL_CHILD_ATELIER_ESSAI=$(cat "essais/parcours-$tour.js") \
+        SIMCTL_CHILD_ATELIER_ESSAI=$(cat "essais/parcours.js") \
             xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" > "$dit" 2>&1 &
         lance=$!
         n=0
