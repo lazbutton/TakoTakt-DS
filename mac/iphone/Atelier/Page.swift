@@ -1,0 +1,83 @@
+// La vue web, plein écran, sur la page embarquée.
+//
+// La page ne se charge pas du disque : elle est faite de modules, et WebKit refuse un module de « file: » (son origine y
+// est nulle). Elle vient donc d'un schéma à nous, atelier://app/, que « Fichiers » sert depuis le paquet de l'app. Son
+// origine tient d'un lancement à l'autre : ce qu'elle garde (localStorage) aussi. Rien d'autre ne s'y charge.
+
+import SwiftUI
+import WebKit
+
+struct PageVue: UIViewRepresentable {
+    func makeUIView(context: Context) -> WKWebView { context.coordinator.vue }
+    func updateUIView(_ vue: WKWebView, context: Context) {}
+    func makeCoordinator() -> Page { Page() }
+}
+
+@MainActor
+final class Page: NSObject, WKNavigationDelegate {
+    static let accueil = URL(string: "atelier://app/index.html")!
+
+    let vue: WKWebView
+    private let coque: Coque
+
+    override init() {
+        let reglages = WKWebViewConfiguration()
+        reglages.setURLSchemeHandler(Fichiers(), forURLScheme: "atelier")
+        vue = WKWebView(frame: .zero, configuration: reglages)
+        coque = Coque(vue: vue)
+        super.init()
+        vue.navigationDelegate = self
+        vue.isOpaque = false
+        vue.backgroundColor = .black
+        vue.scrollView.backgroundColor = .black
+        vue.scrollView.bounces = false
+        vue.scrollView.contentInsetAdjustmentBehavior = .never
+        vue.allowsLinkPreview = false
+        #if DEBUG
+        vue.isInspectable = true
+        #endif
+        vue.load(URLRequest(url: Self.accueil))
+    }
+
+    /// La page ne va nulle part ailleurs.
+    func webView(_ vue: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = action.request.url, url.scheme == "atelier", url.host() == "app" else { return .cancel }
+        return .allow
+    }
+
+    /// iOS a repris le programme de la page (la mémoire, une panne) : elle se recharge, et redemandera un moteur neuf.
+    func webViewWebContentProcessDidTerminate(_ vue: WKWebView) {
+        coque.pageTombee()
+        vue.reload()
+    }
+}
+
+/// Sert les fichiers de la page, depuis le paquet de l'app.
+private final class Fichiers: NSObject, WKURLSchemeHandler {
+    private static let racine = Bundle.main.resourceURL!.appendingPathComponent("page", isDirectory: true).standardizedFileURL
+    private static let sortes = [
+        "html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
+        "json": "application/json", "woff2": "font/woff2", "svg": "image/svg+xml", "png": "image/png",
+    ]
+
+    func webView(_ vue: WKWebView, start tache: any WKURLSchemeTask) {
+        guard let url = tache.request.url else { return tache.didFailWithError(URLError(.badURL)) }
+        let fichier = Self.racine.appendingPathComponent(url.path).standardizedFileURL
+        // Lu d'un trait sur le fil principal : le plus gros morceau pèse un méga-octet, et une tâche arrêtée entre-temps
+        // (« stop ») ne peut alors pas se faire répondre.
+        guard fichier.path.hasPrefix(Self.racine.path + "/"),
+              let octets = try? Data(contentsOf: fichier, options: .mappedIfSafe),
+              let reponse = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [
+                  "Content-Type": Self.sortes[fichier.pathExtension] ?? "application/octet-stream",
+                  "Content-Length": String(octets.count),
+                  // Une app mise à jour ne doit pas resservir l'ancienne page.
+                  "Cache-Control": "no-store",
+              ])
+        else { return tache.didFailWithError(URLError(.fileDoesNotExist)) }
+        tache.didReceive(reponse)
+        tache.didReceive(octets)
+        tache.didFinish()
+    }
+
+    func webView(_ vue: WKWebView, stop tache: any WKURLSchemeTask) {}
+}
