@@ -82,6 +82,11 @@ Atelier::Montage* Atelier::monter() {
 void Atelier::frequence(double f) {
     if (f == ctx_.frequence) return;
     ctx_.regler(f);
+    vider();
+}
+
+void Atelier::vider() {
+    const double f = ctx_.frequence;
     pas_fondu_ = 1.0 / (FONDU_PROJET_S * f);
     reserve_.preparer(ctx_);
     for (Montage* m : {montage_, montage_suivant_, chantier_})

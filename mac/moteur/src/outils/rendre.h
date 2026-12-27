@@ -15,6 +15,7 @@
 #include <string>
 #include <vector>
 
+#include "ds/console.h"
 #include "ds/sons.h"
 #include "outils/wav.h"
 #include "sequence/morceau.h"
@@ -60,8 +61,10 @@ bool rendre(std::span<const std::uint8_t> sds, const std::string& vers, const Re
 // Rend un projet dit par ses messages (lien/projet.h) dans « vers ». Les pistes séparées sortent avant le
 // général : ses effets, son volume et son limiteur n'y sont pas ; les retours Écho et Réverbe ont leur fichier.
 // Leur somme est le morceau, tant que le général n'y change rien. Un fichier par tranche qui s'entend.
+// « pretee » : la console à prendre, dans un programme qui en a déjà une (l'app d'un téléphone). Sans elle, un projet qui en
+// veut une ne se rend pas là, et le dit.
 bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers, const Rendu& quoi, Rendus& faits,
-                   std::string& pourquoi, const Avance& avance = {});
+                   std::string& pourquoi, const Avance& avance = {}, ds::ConsoleDS* pretee = nullptr);
 
 // La longueur d'un tour, en mesures : après lui, les accords et tous les motifs qui jouent se retrouvent
 // ensemble à leur début. Au plus 64 (sinon : le plus long d'entre eux). « jouent » : les cibles qui jouent.

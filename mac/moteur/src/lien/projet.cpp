@@ -6,6 +6,7 @@
 #include <type_traits>
 #include <variant>
 
+#include "ds/relire.h"
 #include "registre_gen.h"
 #include "sequence/depuis_ds.h"
 
@@ -53,7 +54,7 @@ const reg::Reglage* qualite_de(std::uint8_t sorte) {
 std::vector<std::string> sons_nommes(std::span<const std::uint8_t> sds) {
     std::vector<std::string> noms;
     projet_t p;
-    if (projet_relire(sds.data(), sds.size(), &p) == 0) return noms;
+    if (!ds::relire_projet(sds, p)) return noms;
     auto prendre = [&noms](const char* nom) {
         if (nom[0] != 0 && std::find(noms.begin(), noms.end(), nom) == noms.end()) noms.emplace_back(nom);
     };
@@ -74,7 +75,7 @@ ProjetDit ProjetDit::depuis_ds(std::span<const std::uint8_t> sds, const SonsDits
     for (const std::string& nom : sons_nommes(sds))
         if (const auto s = sons.find(ds::SonsDuLab::cle(nom)); s != sons.end()) d.sons_.insert(*s);
     projet_t p;
-    if (projet_relire(sds.data(), sds.size(), &p) == 0) return d;
+    if (!ds::relire_projet(sds, p)) return d;
     for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++) d.regler(t, 0, reg::id::piste_cote, 0);
     sequence::dire_projet_ds(p, [&d](std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double v) { d.regler(tranche, rang, id, v); });
     return d;

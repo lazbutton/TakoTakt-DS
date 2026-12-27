@@ -31,7 +31,7 @@ Xcode ne refait ni le moteur ni la page : après un changement dans `mac/moteur/
 - **Un seul paquet en vol.** Tant que la page n'a pas pris le précédent, la prise n'est pas lue ; elle ne retient que 64 Ko. Le retard ne grandit donc pas, et une app passée derrière ne remplit pas la mémoire : c'est le moteur qui jette sa position et ses niveaux.
 - **La page tombe, le moteur aussi** : iOS peut reprendre le programme de la page. Elle se recharge et demande un moteur neuf, à qui elle redit le projet.
 - **Une seule fenêtre**, sur l'iPad aussi : un programme ne porte qu'un moteur.
-- **Le moteur se lie en entier** (`-force_load`) : ses modules du son s'inscrivent seuls, et l'éditeur de liens les jetterait sans rien dire. Le parcours affiche leur nombre.
+- **Le moteur se lie comme une archive ordinaire** (`moteur/src/embarque/LISEZMOI.md`) : elle ne contient qu'un objet, donc rien ne s'en perd. Le parcours affiche le nombre de ses modules.
 - **Le simulateur se tait toujours** : le moteur y met sa sortie à zéro (`ATELIER_A_ZERO`). `--avec-son`, donné à l'app, le rend.
 - **Pas encore là** : la veille quand l'app passe derrière sans jouer, l'écran verrouillé, un appel (S452 ; `Moteur.veiller` est prêt) ; ouvrir un fichier depuis Fichiers (S411).
 

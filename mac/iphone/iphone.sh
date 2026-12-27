@@ -26,8 +26,9 @@ un_a_la_fois() {
     lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-$verrou.verrou" "$@"
 }
 
+# Pour quelles machines le moteur se refait : les deux, sauf si l'on n'en nomme qu'une.
 preparer() {
-    un_a_la_fois essais make -C .. moteur-ios FILS="$FILS"
+    un_a_la_fois essais make -C .. moteur-ios FILS="$FILS" ${1:+SORTES="$1"}
     make -C .. app
     node demo.mjs "$sortie/Demo.atelier"
 }
@@ -98,7 +99,7 @@ case "$1" in
     exec "$sortie/essais"
     ;;
 --simulateur)
-    [ -n "$VITE" ] || preparer
+    [ -n "$VITE" ] || preparer iphonesimulator
     construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
     un_a_la_fois app ./iphone.sh --dans-le-simulateur
     ;;

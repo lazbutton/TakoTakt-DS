@@ -79,7 +79,10 @@ private:
 // La console menée, hors ligne : elle rend dès qu'elle peut, et garde ce qu'on ne lui a pas encore pris.
 class ConsoleMenee {
 public:
-    ConsoleMenee(const lien::ProjetLu& projet, double frequence, std::uint32_t rang, bool separee) : frequence_(frequence), separee_(separee), melange_(frequence) {
+    // « pretee » : celle du programme, ou nulle : une à elle.
+    ConsoleMenee(ds::ConsoleDS* pretee, const lien::ProjetLu& projet, double frequence, std::uint32_t rang, bool separee)
+        : a_elle_(pretee == nullptr ? std::make_unique<ds::ConsoleDS>() : nullptr), console_(pretee == nullptr ? *a_elle_ : *pretee),
+          frequence_(frequence), separee_(separee), melange_(frequence) {
         if (projet.sds.empty() || !console_.charger(projet.sds, projet.sons)) console_.charger(ds::ConsoleDS::projet_neuf());
         console_.menee(true);
         for (const auto& r : projet.reglages) r(console_);
@@ -156,7 +159,8 @@ private:
         ds::Reechantillonneur reech;
         std::vector<double> tg, td, g, d;
     };
-    ds::ConsoleDS console_;
+    std::unique_ptr<ds::ConsoleDS> a_elle_;
+    ds::ConsoleDS& console_;
     ds::NiveauxDS niveaux_;
     ds::Partition partition_;
     double frequence_;
@@ -273,7 +277,7 @@ int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent) {
 }
 
 bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers, const Rendu& quoi, Rendus& faits,
-                   std::string& pourquoi, const Avance& avance) {
+                   std::string& pourquoi, const Avance& avance, ds::ConsoleDS* pretee) {
     faits = {};
     if (quoi.frequence < FREQUENCE_EXPORT_MIN || quoi.frequence > FREQUENCE_EXPORT_MAX) {
         pourquoi = "fréquence hors de 44 100 à 96 000 Hz";
@@ -300,6 +304,10 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
     }
     bool une_ds = false;
     for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++) une_ds = une_ds || atelier.cote_ds(t);
+    if (une_ds && pretee == nullptr && ds::ConsoleDS::une_la()) {
+        pourquoi = "This song needs the DS side, which is playing something else";
+        return false;
+    }
     const double tempo = projet.morceau->tempo;
     if (quoi.deroule) faits.mesures = projet.morceau->debut_de(projet.morceau->nb_scenes);
     else faits.mesures = quoi.mesures > 0 ? quoi.mesures : tour_du_morceau(*projet.morceau, entendues(*projet.morceau));
@@ -310,7 +318,7 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
 
     std::unique_ptr<ConsoleMenee> console;
     if (une_ds) {
-        console = std::make_unique<ConsoleMenee>(projet, f, rang, quoi.pistes);
+        console = std::make_unique<ConsoleMenee>(pretee, projet, f, rang, quoi.pistes);
         // Un tour à vide dit les retards de l'Atelier. Elle l'attend s'il retarde plus qu'elle ; sinon, c'est lui.
         std::vector<double> vide(2 * TOUR);
         atelier.ajouter(vide.data(), TOUR);

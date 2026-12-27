@@ -9,7 +9,7 @@
 - `verrous.h` : les verrous que le séquenceur a la place de garder, et ceux qui attendent.
 - `claviers.*` : les claviers MIDI branchés, ce que joue chacun, sa pédale, ses notes tenues. Ses messages arrivent dans le fil de Core MIDI ; les notes et l'horloge partent droit au fil du son, le reste (molettes, boutons, un clavier qui arrive) attend la ronde, qu'un tuyau réveille.
 - `moteur_midi.cpp` : la part du MIDI dans `Moteur` : ses messages, et ce que la ronde en porte.
-- `export.*` : l'export, dans un autre processus (`--rendre --messages`) : la musique continue.
+- `export.*` : l'export, dans un autre processus (`--rendre --messages`) : la musique continue. Dans l'app d'un téléphone, c'est `embarque/export_ici.*` (S400), qui prend la console du moteur quand le morceau a une piste du côté de la DS.
 
 ## Qui mène
 
