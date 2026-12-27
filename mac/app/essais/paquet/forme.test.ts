@@ -21,7 +21,19 @@ import { FuseState, FuseV1Options, getCurrentFuseWire } from '@electron/fuses';
 import { describe, expect, it } from 'vitest';
 
 import { droitsDe } from '../../outils/droits';
-import { ARCHIVE, DEPOT, ESSAI, GARDEE, lireArchive, NOM_APP, PAQUET, PUBLIER, sha256, TEMOIN } from './formes';
+import {
+  ARCHIVE,
+  DEPOT,
+  ESSAI,
+  GARDEE,
+  lireArchive,
+  NOM_APP,
+  PAQUET,
+  PROGRAMME,
+  PUBLIER,
+  sha256,
+  TEMOIN,
+} from './formes';
 
 const TRAVAIL = join(DEPOT, 'mac/build/essais-app', `forme-${process.pid}`);
 
@@ -152,6 +164,7 @@ describe('le paquet', () => {
     ).toEqual(['NSLocalNetworkUsageDescription', 'NSRemovableVolumesUsageDescription']);
     expect(p['NSRemovableVolumesUsageDescription']).toContain('DS card');
     expect(p['NSLocalNetworkUsageDescription']).toContain('your DS sends');
+    expect(p['NSLocalNetworkUsageDescription']).toContain('your iPad');
     expect(p['NSAppTransportSecurity']).toBeUndefined();
     const types = p['CFBundleDocumentTypes'] as { CFBundleTypeExtensions: string[]; CFBundleTypeRole: string }[];
     expect(types.map((t) => [t.CFBundleTypeExtensions[0], t.CFBundleTypeRole])).toEqual([
@@ -160,6 +173,16 @@ describe('le paquet', () => {
     ]);
     const icone = join(PUBLIER, 'Contents/Resources', String(p['CFBundleIconFile']));
     expect(readFileSync(icone).subarray(0, 4).toString()).toBe('icns');
+  });
+
+  // macOS tient l'accès au réseau local par cet UUID : partagé avec une autre app d'Electron, il s'y perd (outils/uuid.ts).
+  it('a un UUID à lui, pas celui que portent toutes les apps du même Electron', () => {
+    const uuid = (chemin: string): string =>
+      /^UUID: ([0-9A-F-]{36}) \(arm64\)/.exec(dire('/usr/bin/dwarfdump', ['--uuid', chemin]))?.[1] ?? 'aucun';
+    const electron = uuid(join(DEPOT, 'mac/app/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron'));
+    const nous = uuid(join(PUBLIER, PROGRAMME));
+    expect([electron, nous]).not.toContain('aucun');
+    expect(nous).not.toBe(electron);
   });
 
   it('ferme le cache de code de Node, que rien d’autre ne ferme, sans rien ôter à Electron', () => {

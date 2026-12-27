@@ -8,9 +8,9 @@
 //
 // electron-builder monte l'app sans la signer (electron-builder.cjs), et met lui-même dans l'archive ce qu'une forme a de
 // plus : son empreinte, dans l'Info.plist, le couvre. Ce script retire les demandes d'accès qu'Electron écrit d'avance,
-// signe « ad hoc » de l'intérieur vers l'extérieur, puis fait le DMG.
+// donne au programme principal un UUID à lui (uuid.ts), signe « ad hoc » de l'intérieur vers l'extérieur, puis fait le DMG.
 import { execFileSync } from 'node:child_process';
-import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, rmSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { build, Platform, Arch } from 'electron-builder';
 
 import { droitsDe } from './droits.ts';
+import { avecUuidDe } from './uuid.ts';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILD = join(APP, '..', 'build');
@@ -122,6 +123,8 @@ for (const cle of DEMANDES_A_RETIRER) lancer('/usr/bin/plutil', ['-remove', cle,
 // L'app d'exemple d'Electron, que rien ne lance : retirée, avec son empreinte.
 rmSync(join(app, 'Contents', 'Resources', 'default_app.asar'), { force: true });
 lancer('/usr/bin/plutil', ['-remove', 'ElectronAsarIntegrity.Resources/default_app\\.asar', plist]);
+const programme = join(app, 'Contents', 'MacOS', paquet.productName);
+writeFileSync(programme, avecUuidDe(paquet.atelier.identifiant, readFileSync(programme)));
 signer(app);
 
 if (forme === 'publier') {

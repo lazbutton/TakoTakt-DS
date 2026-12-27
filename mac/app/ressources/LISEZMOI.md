@@ -23,6 +23,8 @@ Les fusibles d'Electron, tous dits dans `electron-builder.cjs`, avec leur raison
 
 `LSEnvironment`, dans l'`Info.plist`, ferme ce qu'aucun fusible ne ferme : le cache de code compilé que Node lit où dit `NODE_COMPILE_CACHE`, sans vérifier d'où il vient. macOS pose cette valeur après l'environnement de qui lance l'app (`open --env`). Lancée directement par son programme, l'app n'en est pas gardée. La clé d'`extendInfo` remplace celle d'Electron en entier : `MallocNanoZone` s'y redit.
 
+Le programme principal a son UUID à lui (`outils/uuid.ts`), posé juste avant la signature. Celui d'Electron est le même dans toutes les apps faites avec la même version : l'Atelier avait celui de l'app Claude. macOS s'en sert pour tenir l'accès de chaque app au réseau local, et deux apps qui le partagent s'y mélangent (note technique TN3179 d'Apple). L'Atelier demande cet accès pour la DS et pour l'iPad. Lire : `dwarfdump --uuid`.
+
 ## L'installer sur ce Mac
 
 Sur la demande de l'utilisateur seulement, et l'app fermée (`ps` le dit ; on ne la quitte pas à sa place).

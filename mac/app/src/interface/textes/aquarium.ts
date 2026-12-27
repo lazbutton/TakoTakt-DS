@@ -3,7 +3,7 @@
 export const AQUARIUM = {
   onglet: 'iPad',
   titre: 'iPad screen',
-  dit: 'An octopus holds your song: one arm per track, one sucker per step. Turn a knob, and its drawing takes the stage.',
+  dit: 'An octopus holds your song, one arm per track. Turn a knob, and its drawing takes the stage.',
   allumer: 'Turn on',
   eteindre: 'Turn off',
   etat: {
