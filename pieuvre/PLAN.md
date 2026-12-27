@@ -6,12 +6,13 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 
 **La maquette fait foi** : l'artefact « TakoTakt DS · maquette », tes mots « Parfait » compris. 19 fiches en cinq vagues, trois livraisons installables. Rien n'est lancé.
 
-## Où on en est (28 décembre 2026, 0 h 05)
+## Où on en est (28 décembre 2026, 0 h 50)
 
 - **La vague 0 est lancée**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
 - **La vague 1 est autorisée** (« Oui, enchaîne », le 28 décembre) : chaque fiche part dès que ce qu'elle attend est prêt, et tout s'arrête à la livraison 1. La page Son se fusionne dans `main`, en local, dès qu'elle est finie (« Fusionne la page Son dans main dès qu'elle est finie »). Pousser reste à toi.
 - **P00 est faite** : la maquette, ses images de référence et ce plan sont dans le dépôt.
-- **P01, le crayon, tourne** dans sa session. Elle est en Opus 5.6 et non en Fable : l'app ne l'a pas permis depuis cette session.
+- **P01, le crayon, est faite** et fusionnée dans `pieuvre` : l'écran du bas type sort au pixel près, l'iris sans pixel faux, les temps sont meilleurs que ceux de l'essai (tableau plus bas). Elle a tourné en Opus 5.6 et non en Fable : l'app ne l'a pas permis depuis cette session.
+- **P04, les moments cuits, est lancée** ; elle porte aussi la pieuvre elle-même (`poulpe.c`), dont presque tous les dessins se servent.
 - **P02 est faite et acceptée** (« Oui, elles me vont », le 28 décembre à minuit) : la nouvelle page Son et tout ce qui manquait (le clavier, les projets, les sons de la carte, le groupe, le miroir). 86 états, contre 53 : la maquette couvre toutes les pages du jeu.
 - **La page Son du jeu est en cours** dans une autre session (`ecstatic-yalow-28238b`), rien de committé à minuit ; ses sous-pages sont encore celles de la maquette. P03 l'attend.
 
@@ -164,7 +165,8 @@ Celles de `CLAUDE.md` valent partout (le verrou en deux files, deux fils, une fi
 - Compile le reste de `source/` en place : le son, la carte, le Wi-Fi, les samples, le passage au Lab.
 - Fini quand : la ROM démarre dans melonDS, ouvre un projet, joue, et passe au Lab et en revient.
 
-**P04 · Les moments cuits** — `pieuvre/outils/cuire.mjs`, `pieuvre/source/moments.c`
+**P04 · Les moments cuits** — `pieuvre/source/dessins/poulpe.c`, `pieuvre/outils/cuire.mjs`, `pieuvre/source/moments.c`
+- D'abord la pieuvre (`poulpe.js` : la tête, les bras, les yeux), en C et une seule fois : P05 et les fiches d'après s'en servent. Committée à part.
 - Les vingt et un dessins qui passent une seconde ou deux ne dépendent presque que du temps : l'outil en cuit les images en traits, la ROM les rejoue et écrit le nom par-dessus.
 - MUTE, CLEAR, COPY, DOUBLE, REC, NEW SONG, KEPT, UNDO, TAP, SAVED, LOADING, EXPORT, OOPS, la tonalité, le casque, la charge, et les cinq cartons de scène.
 - Fini quand : les vingt et un tiennent dans 120 Ko et chaque image coûte moins de 6 ms.
