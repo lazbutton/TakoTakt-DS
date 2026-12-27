@@ -8,6 +8,7 @@ import { Ecran } from '../maquette/ecran.js';
 import * as O from '../maquette/outils.js';
 import { arc, bezier } from '../maquette/dessins/toile.js';
 import { fin, petit, petitADroite, finAuCentre, auPlusGrand, bref } from '../maquette/dessins/lettres.js';
+import * as P from '../maquette/dessins/poulpe.js';
 import { NOTES, secondes } from '../maquette/dessins/musique.js';
 
 const ICI = new URL('.', import.meta.url).pathname, R = `${ICI}reference/`, verifier = process.argv.includes('--verifier'); mkdirSync(R, { recursive: true });
@@ -71,5 +72,27 @@ planche('traits-interface', (E) => {
 const I = await O.charger('iris', 'dessins-ds'); void I; NOTES[''] = NOTES.BASS;
 const IRIS = { 'repos': [[58, 35, 60, 25], -1, 99], 'ouvert': [[100, 100, 100, 100], -1, 99], 'ferme': [[0, 0, 0, 0], -1, 99], 'resonance': [[82, 78, 20, 0], 1, 99], 'mordant': [[40, 10, 90, 5], 2, 99], 'bruit': [[70, 0, 35, 88], 3, 99], 'note': [[58, 35, 60, 25], 0, 8.5], 'note-tardive': [[30, 60, 0, 40], -1, 13.2] };
 for (const [nom, [v, actif, p]] of Object.entries(IRIS)) planche(`iris-${nom}`, (E) => { if (p === 99) { const g = NOTES['']; NOTES[''] = []; O.dessin(E, 'iris', 4, 18, { v, actif, nom: '', piste: '', t: 0 }, { dossier: 'dessins-ds' }); NOTES[''] = g; } else O.dessin(E, 'iris', 4, 18, { v, actif, nom: '', piste: '', t: secondes(p) }, { dossier: 'dessins-ds' }); });
+
+// --- La pieuvre ----------------------------------------------------------------------------------------------------------------
+const HUMEURS = ['ouverts', 'clos', 'rire', 'effort', 'etourdi', 'surpris', 'mefiant', 'amour', 'clin', 'lunettes', 'vide'], POSES = ['debout', 'marche', 'saute', 'assise', 'dort', 'pend', 'guette', 'monte'];
+planche('poulpe-lignes', (E) => {
+  poser(E, 4, 2, (T) => {
+    [[2, 0], [3, 0.1], [5, -0.08], [8, 0.04], [11, 0]].reduce((x, [r, rot]) => { const C = { x: x + r + 2, y: 32, r, rot, ex: 1 + rot, ey: 1 - rot }; T.trait(P.tete(C, 30), 15); P.regard(T, C); T.pt(...P.place(C, 0, 20), 9); return x + 2 * r + 4; }, 0);
+    T.trait(P.souple([[80, 4], [90, 20], [104, 2], [120, 16], [110, 30]]), 15); T.trait(P.onde([[80, 40], [88, 58], [100, 42], [112, 60], [124, 40]]), 15); T.trait(P.adoucir([[2, 60], [12, 44], [24, 60], [36, 44], [60, 58]], 1.5), 15); T.trait(P.adoucir([[2, 50], [12, 38], [24, 50]], 0.7), 7);
+  });
+  poser(E, 4, 128, (T) => { const C = { x: 30, y: 27, r: 8 }; P.huitBras(C, [[2, 4], [6, 12], [4, 22], [12, 30], [48, 30], [56, 22], [54, 12], [58, 4]]).forEach((b, i) => T.trait(b, 15 - i)); T.trait(P.tete(C, 30), 15); P.yeux(T, { x: 90, y: 28, r: 11 }, { og: 1, od: 0, du: 1, dv: -1, l: 3, n: 12, ecart: 5 }); T.trait(P.tete({ x: 90, y: 28, r: 11 }, 30), 12); });
+});
+planche('poulpe-corps', (E) => {
+  poser(E, 4, 2, (T) => { P.pieuvre(T, { x: 22, y: 34 }, {}); P.pieuvre(T, { x: 64, y: 34, rot: 0.02 }, { g: { main: [44, 20] }, d: { main: [90, 50], coude: 8, sol: 52 }, humeur: 'rire' }); P.pieuvre(T, { x: 108, y: 34, r: 8, ex: 1.1 }, { g: { pied: 2, hanche: 3 }, d: { main: [124, 12], coude: -4 }, humeur: 'clin', du: 1.5, dv: 1, n: 9 }); });
+  poser(E, 4, 128, (T) => { T.trait([[0, 12], [127, 12]], 7); P.nageuse(T, { x: 20, y: 18, r: 7 }, { elan: 0.8, phase: 0.2, long: 24, cache: true }); P.nageuse(T, { x: 60, y: 16, r: 5, rot: 0.22 }, { elan: 0, phase: 0.6, humeur: 'effort' }); P.pieuvre(T, { x: 104, y: 20, r: 9 }, { sol: 29, cache: true, humeur: 'surpris' }); });
+});
+planche('poulpe-humeurs', (E) => {
+  poser(E, 4, 2, (T) => HUMEURS.forEach((h, i) => { const C = { x: 10 + (i % 6) * 21, y: 26 + Math.floor(i / 6) * 32, r: 9, rot: (i % 3) * 0.02 }; T.trait(P.tete(C, 30), 7); P.regard(T, C, h, { du: 0.5, dv: -0.5 }); }));
+  poser(E, 4, 128, (T) => HUMEURS.forEach((h, i) => { const C = { x: 6 + i * 11, y: 14, r: 4.5 }; T.trait(P.tete(C, 30), 11); P.regard(T, C, h); P.regard(T, { x: 6 + i * 11, y: 28, r: 2.5 }, h, { n: 9 }); }));
+});
+planche('poulpe-minis', (E) => {
+  poser(E, 4, 2, (T) => { T.trait([[0, 20], [127, 20]], 5); T.trait([[0, 50], [127, 50]], 5); POSES.forEach((pose, i) => { const y = pose === 'pend' ? 4 : 20; P.mini(T, 8 + i * 16, y, { pose }); P.mini(T, 8 + i * 16, y + 30, { pose, temps: 0.5, c: -1, r: 4.2, du: 0.4, dv: -0.3, humeur: i & 1 ? 'clos' : undefined, cache: pose !== 'guette' }); }); });
+  poser(E, 4, 128, (T) => { [1.2, 1.8, 2.4, 2.9, 3.2, 3.4, 3.8].forEach((r, i) => { P.mini(T, 6 + i * 11, 14, { r, rot: i * 0.01, temps: i * 0.37, pose: i & 1 ? 'marche' : 'debout' }); P.mini(T, 6 + i * 11, 29, { r, pose: i & 1 ? 'dort' : 'assise', temps: i * 0.7, n: 9 }); }); });
+});
 
 console.log(`${nb} planches, ${change} ${verifier ? 'à refaire' : 'écrites'}`); process.exit(verifier && change ? 1 : 0);
