@@ -5,7 +5,8 @@
 #   mac/iphone/iphone.sh --compiler      la même chose, puis l'app pour un iPhone, sans la signer (make -C mac iphone)
 #   mac/iphone/iphone.sh --essais        les essais du tuyau et du dossier, sur le Mac
 #   mac/iphone/iphone.sh --simulateur    l'app dans un simulateur sans fenêtre et sans un son : elle ouvre la démo, la joue,
-#                                        se ferme, repart ; ce qu'elle dit, et deux captures dans mac/build/iphone/
+#                                        se ferme, repart, passe derrière, revient ; ce qu'elle dit et deux captures dans
+#                                        mac/build/iphone/
 #   EQUIPE=<équipe Apple> mac/iphone/iphone.sh --signer      l'app signée pour l'iPhone de l'équipe
 #   mac/iphone/iphone.sh --installer     la met sur l'iPhone branché (APPAREIL=<son identifiant> s'il y en a plusieurs)
 #
@@ -65,23 +66,34 @@ dans_le_simulateur() {
     bilan=0
     for tour in 1 2; do
         dit=$sortie/simulateur-$tour.txt
-        # L'app joue le parcours, dit ce qu'elle voit, puis reste ouverte le temps de la capture.
-        SIMCTL_CHILD_ATELIER_ESSAI=$(cat "essais/parcours.js") \
+        : > "$dit"
+        SIMCTL_CHILD_ATELIER_ESSAI=$(cat essais/parcours.js) SIMCTL_CHILD_ATELIER_TOUR=$tour \
             xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" > "$dit" 2>&1 &
         lance=$!
         n=0
-        while ! grep -q '^essai : fini' "$dit" && [ $n -lt 90 ] && kill -0 "$lance" 2> /dev/null; do
-            sleep 1
+        while ! grep -q '^essai : fini' "$dit" && [ $n -lt 180 ] && kill -0 "$lance" 2> /dev/null; do
+            # Ce que le parcours demande au-dehors : une capture, une autre app devant puis la nôtre.
+            if grep -q '^essai : capture ?' "$dit" && [ ! -f "$sortie/simulateur-$tour.png.fait" ]; then
+                xcrun simctl io "$id" screenshot "$sortie/simulateur-$tour.png" > /dev/null 2>&1
+                touch "$sortie/simulateur-$tour.png.fait"
+            fi
+            if grep -q '^essai : derrière ?' "$dit" && [ ! -f "$sortie/derriere.fait" ]; then
+                touch "$sortie/derriere.fait"
+                xcrun simctl launch "$id" com.apple.Preferences > /dev/null
+                sleep 3
+                xcrun simctl launch "$id" "$IDENTIFIANT" > /dev/null
+            fi
+            sleep 0.5
             n=$((n + 1))
         done
-        xcrun simctl io "$id" screenshot "$sortie/simulateur-$tour.png" > /dev/null 2>&1
         xcrun simctl terminate "$id" "$IDENTIFIANT" || true
         wait "$lance" || true
+        rm -f "$sortie/simulateur-$tour.png.fait" "$sortie/derriere.fait"
         echo "Lancement $tour :"
         grep -E '^(essai|page|coque) : ' "$dit" || true
         grep -q '^essai : fini, 0 échec' "$dit" || bilan=1
     done
-    echo "Captures : mac/build/iphone/simulateur-1.png et simulateur-2.png"
+    echo "Captures : mac/build/iphone/simulateur-1.png (debout) et simulateur-2.png (couché)"
     [ $bilan = 0 ] || { echo "Le parcours a échoué." >&2; exit 1; }
 }
 

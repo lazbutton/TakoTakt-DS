@@ -19,12 +19,14 @@ final class Page: NSObject, WKNavigationDelegate {
 
     let vue: WKWebView
     private let coque: Coque
+    /// La dernière fois que la page est tombée.
+    private var chute = Date.distantPast
 
     override init() {
         let reglages = WKWebViewConfiguration()
         reglages.setURLSchemeHandler(Fichiers(), forURLScheme: "atelier")
         #if targetEnvironment(simulator)
-        Essai.ecouter(reglages.userContentController)
+        Essai.ecouter(reglages)
         #endif
         vue = WKWebView(frame: .zero, configuration: reglages)
         coque = Coque(vue: vue)
@@ -48,10 +50,14 @@ final class Page: NSObject, WKNavigationDelegate {
         return .allow
     }
 
-    /// iOS a repris le programme de la page (la mémoire, une panne) : elle se recharge, et redemandera un moteur neuf.
+    /// iOS a repris le programme de la page : courant quand l'app est derrière et que la mémoire manque. La page revient
+    /// comme à l'ouverture, sur le dernier morceau, avec un moteur neuf. Mais si elle retombe aussitôt, c'est peut-être ce
+    /// morceau : « reload » dit à l'interface de ne pas le rouvrir (feuilles/depart/ouvrir.ts).
     func webViewWebContentProcessDidTerminate(_ vue: WKWebView) {
         coque.pageTombee()
-        vue.reload()
+        let encore = Date().timeIntervalSince(chute) < 30
+        chute = Date()
+        if encore { vue.reload() } else { vue.load(URLRequest(url: Self.accueil)) }
     }
 }
 

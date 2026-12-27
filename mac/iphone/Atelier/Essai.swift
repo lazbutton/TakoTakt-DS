@@ -1,7 +1,8 @@
 // Dans le simulateur seulement : un parcours, dicté par iphone.sh --simulateur (rien ne sait toucher l'écran d'un
-// simulateur sans fenêtre). La variable ATELIER_ESSAI porte du JavaScript, lancé dans la page une fois l'interface
-// dessinée ; ce qu'il dit par dire(…) s'écrit sur la sortie de l'app, avec ce que le moteur sait de lui-même.
-// Rien de ceci n'entre dans l'app d'un iPhone.
+// simulateur sans fenêtre). La variable ATELIER_ESSAI porte du JavaScript (essais/parcours.js), lancé dans la page chaque
+// fois que l'interface est dessinée. Il reçoit « tour » (le lancement, ATELIER_TOUR) et « page » (1, puis 2 si la page est
+// tombée), et trois fonctions : dire(texte), sur la sortie de l'app ; moteur(), où en est le moteur (atelier_regarder) ;
+// tomber(), qui arrête le programme de la page comme iOS le ferait. Rien de ceci n'entre dans l'app d'un iPhone.
 
 #if targetEnvironment(simulator)
 import WebKit
@@ -9,12 +10,16 @@ import WebKit
 @MainActor
 enum Essai {
     private static let script = ProcessInfo.processInfo.environment["ATELIER_ESSAI"]
+    private static let tour = Int(ProcessInfo.processInfo.environment["ATELIER_TOUR"] ?? "") ?? 1
+    private static var page = 0
+    /// On vient d'arrêter la page exprès : ce que rend son parcours ne compte pas, la suivante finira.
+    private static var tombe = false
 
-    /// Avant que la page ne se charge : ses erreurs, et ce qu'une CSP refuse, sur notre sortie.
-    static func ecouter(_ controleur: WKUserContentController) {
+    /// Avant que la page ne se charge : ses erreurs, et ce que sa politique (CSP) refuse, sur notre sortie.
+    static func ecouter(_ reglages: WKWebViewConfiguration) {
         guard script != nil else { return }
-        controleur.add(Ecoute(), name: "essai")
-        controleur.addUserScript(WKUserScript(source: """
+        reglages.userContentController.add(Ecoute(), name: "essai")
+        reglages.userContentController.addUserScript(WKUserScript(source: """
         (() => {
           const dire = (...mots) => webkit.messageHandlers.essai.postMessage(mots.map(String).join(' '));
           addEventListener('error', (e) => dire('erreur', e.message ?? `pas chargé ${e.target?.src ?? e.target?.href}`, e.filename ?? '', e.lineno ?? ''), true);
@@ -30,17 +35,31 @@ enum Essai {
 
     static func commencer(_ vue: WKWebView, _ moteur: Moteur) {
         guard let script else { return }
-        vue.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { resultat in
-            switch resultat {
-            case .success(let dit): dire("essai", "\(dit)")
-            case .failure(let erreur): dire("essai", "ÉCHEC : \(erreur)")
+        page += 1
+        // Couché, au second lancement.
+        if tour == 2, page == 1 {
+            vue.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: .landscapeRight)) { dire("essai", "couché : \($0)") }
+        }
+        let outils = vue.configuration.userContentController
+        outils.removeScriptMessageHandler(forName: "essaiMoteur", contentWorld: .page)
+        outils.addScriptMessageHandler(Regard(moteur), contentWorld: .page, name: "essaiMoteur")
+        let corps = """
+        const dire = (texte) => webkit.messageHandlers.essai.postMessage({ dire: texte });
+        const moteur = () => webkit.messageHandlers.essaiMoteur.postMessage('');
+        const tomber = () => { webkit.messageHandlers.essai.postMessage({ tomber: true }); return new Promise(() => {}); };
+        \(script)
+        """
+        vue.callAsyncJavaScript(corps, arguments: ["tour": tour, "page": page], in: nil, in: .page) { resultat in
+            if tombe {
+                tombe = false
+                return
             }
-            moteur.regarder { etat in
-                if let e = etat {
-                    dire("essai", "moteur \(Moteur.version) : \(e.modules) modules, sortie \(e.ouverte == 1 ? "ouverte" : "fermée"), "
-                        + "\(Int(e.frequence)) Hz, bloc \(e.bloc), \(e.appels) appels, \(e.decrochages) décrochages")
-                }
-                dire("essai", "fini, \(etat == nil || (try? resultat.get()) == nil ? "échec" : "0 échec")")
+            switch resultat {
+            case .success: dire("essai", "fini, 0 échec")
+            case .failure(let erreur):
+                let quoi = (erreur as NSError).userInfo["WKJavaScriptExceptionMessage"] ?? erreur
+                dire("essai", "ÉCHEC : \(quoi)")
+                dire("essai", "fini, 1 échec")
             }
         }
     }
@@ -52,7 +71,25 @@ enum Essai {
 
     private final class Ecoute: NSObject, WKScriptMessageHandler {
         func userContentController(_ controleur: WKUserContentController, didReceive message: WKScriptMessage) {
-            dire("page", "\(message.body)")
+            guard let mots = message.body as? [String: Any] else { return dire("page", "\(message.body)") }
+            if let texte = mots["dire"] as? String { dire("essai", texte) }
+            if mots["tomber"] != nil {
+                tombe = true
+                message.webView?.perform(NSSelectorFromString("_killWebContentProcess"))
+            }
+        }
+    }
+
+    private final class Regard: NSObject, WKScriptMessageHandlerWithReply {
+        private let moteur: Moteur
+        init(_ moteur: Moteur) { self.moteur = moteur }
+        func userContentController(_ controleur: WKUserContentController, didReceive message: WKScriptMessage,
+                                   replyHandler repondre: @escaping (Any?, String?) -> Void) {
+            moteur.regarder { etat in
+                guard let e = etat else { return repondre(nil, "pas de moteur") }
+                repondre(["modules": e.modules, "ouverte": e.ouverte, "frequence": e.frequence, "bloc": e.bloc,
+                          "appels": e.appels, "decrochages": e.decrochages], nil)
+            }
         }
     }
 }
