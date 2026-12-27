@@ -29,6 +29,7 @@ const N = +(process.argv[2] ?? 4000); console.log(`[essai] ${N} gestes au hasard
 const S = neuf(), TOUCHES = [() => A.lecture(S), () => A.mode(S), () => A.ongletSuivant(S), () => A.pisteSuivante(S), () => A.suivante(S), () => A.rejouer(S)]; let vues = new Set(), dernier = '';
 for (let i = 0; i < N; i++) {
   try {
+    if (i === Math.floor(N / 2)) { S.table = 0; S.M.pistes[0].table = 1; }     // la seconde moitié : un son qui se lit à une place
     const R = rendre(S); verifier((R.bas.cadres ?? 0) <= 1, `au geste ${i}, après « ${dernier} » : ${R.bas.cadres} cadres`); vues.add(`${S.mode}.${S.page[S.mode]}.${S.piste}.${S.groupe}.${S.section}.${S.liste}`);
     const q = hasard();
     if (q < 0.08) { dernier = 'touche'; TOUCHES[entier(TOUCHES.length)](); }

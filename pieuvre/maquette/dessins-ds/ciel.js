@@ -52,7 +52,7 @@ function etoile(T, x, y, r, n, d = 0) {
   for (const [l, s, k] of [[r, 0, 1], [d, 0.125, 0.7]]) if (l > 0.7) for (let i = 0; i < 4; i++) { const a = (i / 4 + s) * TOUR; for (const [u, g] of [[1, 0.32], [0.68, 0.6], [0.38, 1]]) T.trait([[x, y], [x + Math.sin(a) * l * u, y - Math.cos(a) * l * u]], n * k * g, { e: 0.55 + 0.35 * g }); }
 }
 
-export function dessiner(T, { v, actif, nom, piste, sons }, t) {
+export function dessiner(T, { v, actif, nom, piste, sons, famille }, t) {
   const libre = actif < 0, [f, s, vary, dB] = v.map(Math.round), N = FAMILLES.length, k = pas(t), page = Math.floor(s / 12) * 12, nb = Math.min(12, Math.max(2, sons[f] - page)), ici = Math.min(s - page, nb - 1);
   const ciel = libre ? 1 : actif < 2 ? 1 : 0.55, { P, traits, rang } = constellation(f, nb), [x, y] = P[rang[ici]];
   T.fenetre(0, 11, 127, 44);
@@ -81,7 +81,7 @@ export function dessiner(T, { v, actif, nom, piste, sons }, t) {
   for (let i = 1; i <= d; i++) for (const [p, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) T.pt(x + p * i, y + z * i, vif * (i === 1 ? 0.7 : 0.4)); }
   T.fenetre();
   // en haut, la légende ; en bas, le nom
-  const fam = FAMILLES[f], l = largeurPetit(fam) + 6, x0 = Math.max(1, grille(16 - l / 2)); petit(T, x0 + 3, 3, fam, grisMot(actif, 0));
+  const fam = famille ?? FAMILLES[f], l = largeurPetit(fam) + 6, x0 = Math.max(1, grille(16 - l / 2)); petit(T, x0 + 3, 3, fam, grisMot(actif, 0));
   const cote = (cx, mot, val, i) => { const a = largeurPetit(mot), w = a + 4 + largeurFin(val, 2), X = Math.min(127 - w, grille(cx - w / 2)); petit(T, X, 3, mot, grisMot(actif, i)); fin(T, X + a + 4, 1, val, 2, grisNombre(actif, i)); };
   
   const g = largeurFin(nom, 4) <= 100 ? 4 : 3, w = largeurFin(nom, g); fin(T, Math.min(Math.max(1, grille(48 - w / 2)), 127 - w), 62 - 4 * g, nom, g, grisNombre(actif, 1));

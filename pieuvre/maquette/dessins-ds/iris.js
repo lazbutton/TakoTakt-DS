@@ -39,14 +39,14 @@ function iris(T, C, R, [coupure, reso, mordant, bruit], n, forts, graine) {
   for (let i = 0; i < N; i++) { const p = sur(...C, Math.sqrt((i + 0.3 + 0.6 * hasard(i + graine, 7)) / N) * (q - 2), i * 0.618 + 0.12 * hasard(i + graine, 3)); T.pt(p[0], p[1], mel(7, 15, hasard(i, 9)) * Math.max(n, forts[3])); }
 }
 
-export function dessiner(T, { v, actif, nom, piste }, t) {
+export function dessiner(T, { v, actif, nom, piste, dits }, t) {
   const libre = actif < 0;
   // il respire : chaque note l'ouvre un peu, puis il retombe
   const q = note(piste, t), souffle = q.f * Math.min(1, q.age * 3) * Math.exp(-q.age * 0.55), w = v.map((x) => x / 100); w[0] = borne(w[0] + (0.05 + 0.13 * w[0]) * souffle);
   iris(T, [64, 25], 25, w, libre ? 1 : 0.62, [0, 1, 2, 3].map((i) => (actif === i ? 1 : 0)), Math.floor(pas(t) / 2) % 16);
   [[16, 24, 0], [43, 44, -7], [85, 44, 7], [112, 24, 0]].forEach(([x, y, dx], i) => {
     petitAuCentre(T, x + dx, y, FICHE.molettes[i].nom, grisMot(actif, i));
-    finAuCentre(T, x, y + 7, String(Math.round(v[i])), 3, grisNombre(actif, i));
+    finAuCentre(T, x, y + 7, dits?.[i] ?? String(Math.round(v[i])), 3, grisNombre(actif, i));
     if (y < 40) T.trait([[x, y + 23], [x, 63]], libre ? 5 : actif === i ? 15 : 3, { tirets: actif === i ? null : [1, 1] });
   });
   auPlusGrand(T, 1, 1, nom, 40, libre ? 15 : 8, 2);
