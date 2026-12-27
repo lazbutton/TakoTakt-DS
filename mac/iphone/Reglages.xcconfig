@@ -1,0 +1,21 @@
+// Les réglages de l'app qui se changent, une fois chacun. L'équipe Apple n'y est pas : elle se choisit dans Xcode
+// (Signing & Capabilities), ou se donne à iphone.sh ; elle ne se committe pas.
+
+// L'identifiant de l'app. C'est aussi celui de l'app Mac (app/package.json) ; pas encore validé par l'utilisateur
+// (PLAN-IPHONE.md, « Tes décisions »).
+PRODUCT_BUNDLE_IDENTIFIER = com.takotakt.atelier
+// Le nom sous l'icône.
+INFOPLIST_KEY_CFBundleDisplayName = Atelier
+
+MARKETING_VERSION = 0.1
+CURRENT_PROJECT_VERSION = 1
+
+// iPhone et iPad, iOS 17 au moins.
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+TARGETED_DEVICE_FAMILY = 1,2
+
+// Le moteur (make -C mac moteur-ios), la page (build/app/coque) et la démo (demo.mjs) : fabriqués par make -C mac iphone,
+// avant d'ouvrir Xcode.
+ATELIER_MOTEUR = $(SRCROOT)/../build/moteur-ios/$(PLATFORM_NAME)/libatelier-embarque.a
+ATELIER_PAGE = $(SRCROOT)/../build/app/coque
+ATELIER_DEMO = $(SRCROOT)/../build/iphone/Demo.atelier

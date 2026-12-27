@@ -200,3 +200,9 @@ moteur-ios-%: contrats
 	$(call compiler,moteur-ios/$*,-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$* -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0)
 	@if nm -u $(BUILD)/moteur-ios/$*/libatelier-embarque.a | grep -E "posix_spawn|_NS(App|Window|View|Screen|Event|Menu)"; then \
 		echo "moteur-ios/$* : ce qui est au-dessus n'est pas pour un téléphone"; exit 1; fi
+
+# L'app de l'iPhone et de l'iPad (S403) : le moteur pour iOS, la page, la démo, puis l'app, pas signée. Après quoi le projet
+# iphone/Atelier.xcodeproj se lance depuis Xcode. Le simulateur, la signature : iphone/iphone.sh.
+.PHONY: iphone
+iphone:
+	@FILS=$(FILS) iphone/iphone.sh --compiler
