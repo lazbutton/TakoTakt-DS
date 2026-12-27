@@ -2,6 +2,8 @@
 
 ROM Nintendo DS (BlocksDS) : synthé, éditeur d'accords et séquenceur, relié au Mac en MIDI réseau (RTP-MIDI) par le Wi-Fi. Ce qu'elle fait, comment la jouer et ce qui a été vérifié : `LISEZMOI.md`. Elle va avec l'app Mac TakoTakt (`../TakoTakt`), qui peut suivre son clic d'horloge sur une entrée de la carte son.
 
+Elle n'est plus seule : `PROJETS.md` est la carte des projets TakoTakt (le Lab, l'iPhone, les iPad, la 3DS, la box, l'Atelier, le Pupitre), de ce qui les relie et de ce qu'ils partagent. À lire avant de toucher à un format, un port, un nom ou une ressource commune ; à mettre à jour quand une de ses lignes change.
+
 ## Langue
 
 Tout en français : interface, commentaires, messages de commit, LISEZMOI. Notes en lettres (MIDI 60 = C3, `texte_note`), nombres à la française. À l'écran, des libellés courts : peu de phrases. Seule exception : `README.md`, en anglais, pour les développeurs du projet open source.
