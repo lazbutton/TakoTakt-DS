@@ -12,6 +12,8 @@ import {
   dessinerA,
   frappe,
   jouerALaMain,
+  lire,
+  lireLe,
   niveau,
   nombreDePistes,
   nomsDesScenes,
@@ -29,10 +31,12 @@ import {
 } from '../../src/interface/pupitre/morceau';
 import {
   dansLaCourse,
+  ouOnEnEst,
   pageDe,
   pageDUneFrappe,
   pageDUnPas,
   pageDuLive,
+  quiJoue,
   rangDuChoix,
 } from '../../src/interface/pupitre/pages';
 import type { Direct, Page } from '../../src/interface/pupitre/pages';
@@ -462,6 +466,19 @@ describe('les vues et les annonces, sur n’importe quel morceau', () => {
         scenes: [nomsDesScenes(p)[0] ?? ''],
       };
       for (const f of [...PIEUVRE.vues, ...VUES]) fautes.push(...dessine(f, etat, secondes(ici)));
+      const joue = h.chance(0.85);
+      const scene = h.entier(10);
+      const m = { scene, mesure: 1, mesures: 8, avance: h.part(), demandee: false, reste: h.entier(13) };
+      const suivante = h.chance(0.7) ? h.entier(9) : null;
+      const quoi = h.chance(0.5) ? 'morceau' : 'boucle';
+      fautes.push(
+        ...dessine(
+          'tablette-joue',
+          { ...quiJoue(p, direct({ entendues: i.entendues }), h.entier(12), joue) },
+          secondes(ici),
+        ),
+        ...dessine('tablette-chemin', ouOnEnEst({ ...m, suivante, quoi }, joue), secondes(ici)),
+      );
       const t = h.part() * 2.4;
       const simple = { v: [0, 0, 0, 0], nom: 'UN NOM LONG', piste: 'MELODY', quoi: 'TRACKS', reste: 3, place: 0.4 };
       for (const f of [...PIEUVRE.cartons, ...CARTONS, ...PIEUVRE.annonces, ...PIEUVRE.veilles, ...PIEUVRE.allumages])
@@ -470,6 +487,38 @@ describe('les vues et les annonces, sur n’importe quel morceau', () => {
         fautes.push(...dessine(f, { v: [0, 0, 0, 0], notes: NOTES['MELODY'] }, secondes(ici)));
     }
     expect([...new Set(fautes)].slice(0, 25)).toEqual([]);
+  });
+});
+
+describe('sous le grand dessin de l’iPad', () => {
+  const moment = { scene: 2, mesure: 3, mesures: 8, avance: 0.3, suivante: 3, demandee: false, reste: 6 } as const;
+
+  it('qui joue : chaque piste à sa place, coupée ou non, et la choisie', () => {
+    const l = lesPistes(COMPO).map((x) => x.tranche);
+    const [, basse = -1] = l;
+    const entendues = Array.from({ length: 11 }, (_, t) => t !== basse);
+    const etat = quiJoue(COMPO, direct({ entendues }), l[2] ?? -1, true);
+    expect(etat).toMatchObject({ choisie: 2, joue: 1, coupees: l.map((t) => (t === basse ? 1 : 0)) });
+    expect(etat['noms']).toHaveLength(l.length);
+  });
+
+  it('où l’on en est : ce qui vient, sinon la boucle ou la fin', () => {
+    expect(ouOnEnEst({ ...moment, quoi: 'morceau' }, true)).toMatchObject({ ici: 2, avance: 0.3, reste: 6, suit: 3 });
+    expect(ouOnEnEst({ ...moment, quoi: 'boucle', suivante: null }, true)).toMatchObject({ suit: -1, sinon: 'LOOP' });
+    expect(ouOnEnEst({ ...moment, quoi: 'morceau', suivante: null }, true)).toMatchObject({ suit: -1, sinon: 'END' });
+  });
+
+  it('deux pistes du même nom jouent chacune leurs notes', () => {
+    suivre(instant(COMPO, 67.5), 1);
+    const l = lireLe();
+    if (l === null) throw new Error('rien de lu');
+    const t = secondes(67.5);
+    dessinerA(t, 0);
+    const avant = l.noms.map((_, i) => note(i, t));
+    expect(new Set(avant.map((x) => `${x.age} ${x.n}`)).size).toBeGreaterThan(2);
+    lire({ ...l, noms: l.noms.map(() => 'BASS') });
+    expect(l.noms.map((_, i) => note(i, t))).toEqual(avant);
+    lire(l);
   });
 });
 

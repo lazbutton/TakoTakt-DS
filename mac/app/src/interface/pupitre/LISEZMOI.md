@@ -1,6 +1,6 @@
 # pupitre : la mini-fenêtre et ses dessins
 
-Les 185 dessins du Pupitre (le contrôleur maison, une dalle de 128 × 64 points) en haute définition, dans une petite fenêtre de deux sur un, toujours devant. Elle montre ce qu'on fait ; quand on ne fait rien, elle regarde le morceau.
+Les 187 dessins du Pupitre (le contrôleur maison, une dalle de 128 × 64 points) en haute définition, dans une petite fenêtre de deux sur un, toujours devant. Elle montre ce qu'on fait ; quand on ne fait rien, elle regarde le morceau.
 
 On l'ouvre par la pieuvre en haut à gauche, le menu View › Mini screen, ou ⌘6. On la prend n'importe où pour la déplacer, par un bord pour l'agrandir ; un clic passe à la vue suivante, deux la mettent en grand, puis en petit. À l'arrêt, la pieuvre suit la souris des yeux, où qu'elle soit dans l'app, et le clic la fait rire. Elle ne prend jamais le clavier. Sa place et sa taille se gardent (`mini.json`).
 

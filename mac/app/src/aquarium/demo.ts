@@ -124,7 +124,7 @@ export class Demo {
       joue: true,
       niveaux,
       sujet,
-      cotes: this.cotes(sujet, pas, rang, faites, mesures, entendues),
+      cotes: this.cotes(pas, rang, faites, mesures, entendues),
       ...(lu === undefined ? {} : { lu }),
     };
   }
@@ -186,7 +186,7 @@ export class Demo {
     if (n < this.jusqua) return this.vue(this.liste[this.choix] ?? 'vue-danse', pas, rang, entendues);
     if (faites < 1.7)
       return this.poser(CARTONS[rang] ?? 'carton-drop', 'scene', pas, { nom: scene }, { t: secondes(faites * PAS) });
-    const reste = mesures - faites;
+    const reste = Math.ceil(mesures - faites);
     if ((scene === 'BUILD' || scene === 'RISE') && reste <= 4)
       return this.poser('carton-compte', 'compte', pas, { reste }, { t: secondes(pas % PAS) });
     const tour = Math.floor(pas / PAS / TOUT) * SCENES.length + rang;
@@ -204,21 +204,11 @@ export class Demo {
     const l = k % 2 === 0 ? (PIEUVRE['vues'] ?? VUES) : VUES;
     return this.vue(l[Math.floor(k / 2) % l.length] ?? 'vue-danse', pas, rang, entendues);
   }
-  /** À côté : la pieuvre qui tient les pistes, et la roue des scènes. */
-  private cotes(
-    s: Sujet,
-    pas: number,
-    rang: number,
-    faites: number,
-    mesures: number,
-    entendues: readonly number[],
-  ): Sujet[] {
-    const coupees = entendues.map((e) => 1 - e);
-    const noms = SCENES.map(([nom]) => nom);
-    const v = [(rang + 1) % SCENES.length, 2, mesures, SCENES[rang]?.[2] ?? 0];
-    return [
-      this.poser('bras-pistes', 'geste', pas, { v: [3, -3, 0, 8], noms: PISTES.map((x) => x.nom), coupees }),
-      this.poser('roue', 'geste', pas, { v, noms, joue: rang, fait: faites }),
-    ].map((x) => (x.ecran === s.ecran ? this.vue('aurore', pas, rang, entendues) : x));
+  /** Dessous : qui joue, et où l'on en est. */
+  private cotes(pas: number, rang: number, faites: number, mesures: number, entendues: readonly number[]): Sujet[] {
+    const suit = rang + 1 < SCENES.length ? rang + 1 : -1;
+    const ou = { ici: rang, avance: faites / mesures, reste: Math.ceil(mesures - faites), suit, sinon: 'END', joue: 1 };
+    const qui = { noms: PISTES.map((x) => x.nom), coupees: entendues.map((e) => 1 - e), choisie: 3, joue: 1 };
+    return [this.poser('tablette-joue', 'vue', pas, qui), this.poser('tablette-chemin', 'vue', pas, ou)];
   }
 }

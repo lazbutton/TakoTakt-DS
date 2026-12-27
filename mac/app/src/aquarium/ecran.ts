@@ -1,8 +1,9 @@
 // L'écran de l'iPad : trois dessins du Pupitre, tels quels. En grand, ce qui passe dans la mini-fenêtre : le réglage qu'on
-// touche, une vue, une annonce, le carton d'une scène. Dessous, à moitié taille, la pieuvre qui tient les pistes, et la roue
-// des scènes. Deux fois plus larges que hauts, ils remplissent à eux trois un écran de quatre sur trois.
+// touche, une vue, une annonce, le carton d'une scène. Dessous, à moitié taille, toujours les deux mêmes : qui joue (elle joue
+// toutes les pistes, un bras sur chaque nom), et où l'on en est (elle marche sur le relief du morceau). Deux fois plus larges
+// que hauts, ils remplissent à eux trois un écran de quatre sur trois.
 //
-// Rien ici n'est dessiné pour l'iPad : le trait et la pieuvre sont les leurs. Un dessin prend la place d'un autre d'un coup, sans
+// Le trait et la pieuvre sont ceux du Pupitre. Un dessin prend la place d'un autre d'un coup, sans
 // les passages de la mini-fenêtre : l'utilisateur les a fait retirer (27 décembre 2026).
 //
 // L'Atelier parle soixante fois par seconde, mais le Wi-Fi hésite : une image n'attend jamais une nouvelle. Chacune porte

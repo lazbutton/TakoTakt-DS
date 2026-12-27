@@ -26,7 +26,7 @@ import {
   type Projet,
 } from '../../modele';
 import { montrePar, type RangDesHuit } from '../../modele/futs/huit';
-import type { Effet as EffetDuLive } from '../etat/live.svelte';
+import type { Effet as EffetDuLive, Moment } from '../etat/live.svelte';
 import { notesDe } from '../etat/accords';
 import { nomDuSon } from '../etat/vues';
 import { gammeDe } from '../ecrans/morceau/gamme';
@@ -583,6 +583,28 @@ export function pageDesPistes(tranche: number, molette: number): Page {
     };
   });
 }
+
+// --- Sous le grand dessin, sur l'iPad ---------------------------------------------------------------
+
+/** Qui joue : un bras sur chaque nom. « tranche » : la piste choisie. */
+export function quiJoue(p: Projet, d: Direct, tranche: number, joue: boolean): Readonly<Record<string, unknown>> {
+  const l = lesPistes(p).map((x) => x.tranche);
+  return {
+    noms: l.map((t) => nomDe(p, t)),
+    coupees: l.map((t) => (d.entendues[t] === false ? 1 : 0)),
+    choisie: l.indexOf(tranche),
+    joue: joue ? 1 : 0,
+  };
+}
+/** Où l'on en est : la scène, ce qu'il en reste, celle qui vient. Sans suivante, la scène tourne, ou le morceau finit. */
+export const ouOnEnEst = (m: Moment, joue: boolean): Readonly<Record<string, unknown>> => ({
+  ici: m.scene,
+  avance: m.avance,
+  reste: m.reste,
+  suit: m.suivante ?? -1,
+  sinon: m.quoi === 'boucle' ? 'LOOP' : 'END',
+  joue: joue ? 1 : 0,
+});
 
 // --- Les effets d'une piste -------------------------------------------------------------------------
 

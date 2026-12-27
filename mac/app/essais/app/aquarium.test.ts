@@ -100,9 +100,10 @@ describe('l’écran de l’iPad', () => {
     // L'iPad arrive : on lui dit tout, puis seulement ce qui change.
     const i = new IPad(adresse);
     const premiere = await i.quand('le morceau', (n) => n.lu !== undefined);
-    // Elle se réveille en grand ; à côté, les pistes et les scènes.
+    // Elle se réveille en grand ; dessous, qui joue et où l'on en est.
     expect(premiere).toMatchObject({ joue: false, sujet: { nature: 'annonce' } });
-    expect(premiere.cotes.map((s) => s.ecran)).toEqual(['bras-pistes', 'roue']);
+    expect(premiere.cotes.map((s) => s.ecran)).toEqual(['tablette-joue', 'tablette-chemin']);
+    expect(premiere.cotes[0]?.etat).toMatchObject({ noms: premiere.lu?.noms, joue: 0 });
     expect(premiere.lu?.noms).toHaveLength(morceauCompo().places.length);
     expect(premiere.lu?.scenes.length).toBeGreaterThan(0);
     await p.attendre(
@@ -117,6 +118,9 @@ describe('l’écran de l’iPad', () => {
     await p.lire();
     const a = await i.quand('la lecture', (n) => n.joue && n.niveaux.some((x) => x > 0.05));
     const b = await i.quand('la suite', (n) => n.pas > a.pas + 4);
+    // Dessous, les pistes qu'on entend, et la place dans la scène.
+    expect(b.cotes[0]?.etat).toMatchObject({ joue: 1, coupees: expect.arrayContaining([0]) as number[] });
+    expect(b.cotes[1]?.etat['avance']).toBeGreaterThan(Number(a.cotes[1]?.etat['avance']));
     // La place et la montre disent le même tempo.
     expect(((b.pas - a.pas) * 15) / (b.h - a.h) / a.tempo).toBeCloseTo(1, 1);
 

@@ -49,13 +49,13 @@ import {
 } from './morceau';
 import {
   nomDuFut,
+  ouOnEnEst,
   pageDe,
   pageDeLaChaine,
   pageDeLEffet,
   pageDeLOrdre,
   pageDesFuts,
   pageDesPistes,
-  pageDesScenes,
   pageDuCode,
   pageDuJeu,
   pageDuLive,
@@ -65,6 +65,7 @@ import {
   pageDUnNom,
   pageDUnPas,
   premierPasChange,
+  quiJoue,
   type Direct,
   type Page,
 } from './pages';
@@ -564,17 +565,17 @@ export class Regie {
     this.nature = s.nature;
     return s;
   }
-  /** À côté de ce qui passe, sur l'iPad : la pieuvre qui tient les pistes, et la roue des scènes. Celui qui passe déjà en
-   * grand laisse sa place à la vue du moment. */
-  aCote(s: Sujet): Sujet[] {
+  /** Sous ce qui passe, sur l'iPad, toujours les deux mêmes : qui joue, et où l'on en est. */
+  aCote(): Sujet[] {
     const { direct: d } = this;
-    const p = atelier.entendu;
     if (d === null) return [];
-    return [pageDesPistes(atelier.piste, -1), pageDesScenes(d.scene, -1)].map((page) =>
-      page.ecran === s.ecran
-        ? this.sujetDeLaVue(p)
-        : { ...this.sujetDuGeste({ page, vu: this.n }, p, d), calme: false },
-    );
+    const joue = this.instant?.joue === true;
+    const poser = (ecran: string, etat: Readonly<Record<string, unknown>>): Sujet =>
+      this.simple('vue', ecran, secondes(this.pas), this.allure, etat);
+    return [
+      poser('tablette-joue', quiJoue(atelier.entendu, d, atelier.piste, joue)),
+      poser('tablette-chemin', ouOnEnEst(live.moment, joue)),
+    ];
   }
   /** Ce dessin a échoué : il ne passe plus ; le morceau, lui, continue. */
   refuser(ecran: string, raison: string): void {

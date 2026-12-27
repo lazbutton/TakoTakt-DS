@@ -263,9 +263,9 @@ const trancheNommee = (nom: string): number | null => {
   return parNom.get(nom) ?? (rang < 0 ? null : (rangs[rang] ?? null));
 };
 
-/** La dernière note d'une piste, par son nom ou par celui de son rôle. */
-export function note(piste: string, t: number): Derniere {
-  const tranche = trancheNommee(piste);
+/** La dernière note d'une piste, par son nom, par celui de son rôle, ou par sa place : deux pistes peuvent se nommer pareil. */
+export function note(piste: string | number, t: number): Derniere {
+  const tranche = typeof piste === 'number' ? (places[piste] ?? null) : trancheNommee(piste);
   let r: Derniere = { age: LOIN, n: 60, f: 0, l: 0, tenue: false };
   if (tranche === null) return r;
   const main = mains.get(tranche);

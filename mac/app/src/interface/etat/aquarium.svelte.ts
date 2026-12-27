@@ -99,7 +99,7 @@ export class Aquarium {
         joue: i.joue,
         niveaux: i.niveaux,
         sujet,
-        cotes: regie.aCote(sujet),
+        cotes: regie.aCote(),
         ...(mains.length === 0 ? {} : { mains: mains.splice(0) }),
         ...(change ? { lu: maintenant } : {}),
       };

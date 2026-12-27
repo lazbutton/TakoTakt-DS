@@ -37,8 +37,10 @@ export const nomDeNote = (n) => TOUCHES[mod(n, 12)] + (Math.floor(n / 12) - 2);
 export function frappe(f, t) { const p = pas(t); let r = { age: 99, force: 0 }; [...RYTHME[f]].forEach((c, s) => { if (c === '.') return; const age = mod(p - s, 16); if (age < r.age) r = { age, force: +c / 9 }; }); return r; }
 /** Le prochain : dans combien de pas, et sa force. */
 export function prochaine(f, t) { const p = pas(t); let r = { dans: 99, force: 0 }; [...RYTHME[f]].forEach((c, s) => { if (c === '.') return; const dans = mod(s - p, 16); if (dans < r.dans) r = { dans, force: +c / 9 }; }); return r; }
-/** La dernière note d'une piste (son nom) : son âge en pas, la note, sa force, et si elle est encore tenue. */
-export function note(piste, t) { const p = pas(t); let r = { age: 99, n: 60, f: 0, l: 0, tenue: false }; for (const q of NOTES[piste] ?? []) { const age = mod(p - q.p, 16); if (age < r.age) r = { age, n: q.n, f: q.f, l: q.l, tenue: age < q.l }; } return r; }
+/** La dernière note d'une piste (son nom, ou sa place) : son âge en pas, la note, sa force, et si elle est encore tenue ; par sa place, une batterie rend son dernier coup. */
+export function note(piste, t) {
+  if (typeof piste === 'number') { const P = PISTES[piste]; if (P?.kit) return FUTS.reduce((r, _, f) => { const c = frappe(f, t); return c.age < r.age ? { age: c.age, n: f, f: c.force, l: 1, tenue: c.age < 1 } : r; }, { age: 99, n: 0, f: 0, l: 0, tenue: false }); piste = P?.nom; }
+  const p = pas(t); let r = { age: 99, n: 60, f: 0, l: 0, tenue: false }; for (const q of NOTES[piste] ?? []) { const age = mod(p - q.p, 16); if (age < r.age) r = { age, n: q.n, f: q.f, l: q.l, tenue: age < q.l }; } return r; }
 /** Le niveau d'une piste (son rang dans PISTES), de 0 à 1 : celui du vu-mètre que l'app envoie. */
 export function niveau(i, t) {
   const P = PISTES[i]; if (!P) return 0;
