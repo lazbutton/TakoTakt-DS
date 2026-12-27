@@ -15,7 +15,7 @@ import { Ecran } from './ecran.js';
 import { arc } from './dessins/toile.js';
 import { secondes } from './dessins/musique.js';
 import { AMBRE, AQUA, BLANC, BLEU, CLAIR, FAIBLE, FOND, LILAS, MENTHE, MOT, PICTOS, ROSE, barre, cadre, charger, dessin, forme, grain, largeurMot, largeurNombre, mot, nombre, rond, trait, vider } from './outils.js';
-import { DEGRES, GAMME_MAJEURE, NB_PAGES_SONS, NOTES, PISTES, RESEAUX, SONS, TYPES, accordAu, nomAccord, nomDeNote, notesAccord, sonnent } from './morceau.js';
+import { DEGRES, GAMME_MAJEURE, NB_PAGES_SONS, NOTES, PISTES, RESEAUX, SONS, SOUS_PAGES, TEMPOS, TYPES, accordAu, casesDuSon, nomSousPage, sousPageSert, nomAccord, nomDeNote, notesAccord, sonnent } from './morceau.js';
 
 // La géométrie du jeu (ui.c)
 const BARRE_Y = 162, GRILLE_Y = 28, PAS_H = 27, LIGNE_Y = 89, PANNEAU_Y = 115, PANNEAU_H = 42;
@@ -29,10 +29,11 @@ const CIBLES = ['CHORDS', 'BASS', 'ARP', 'MELODY', 'DRUMS', 'KICK', 'SNARE', 'HA
 const CARTONS = { INTRO: 'carton-intro', VERSE: 'carton-verse', CHORUS: 'carton-drop', BRIDGE: 'carton-break', OUTRO: 'carton-outro' };
 
 /** Les dessins dont la maquette se sert : à charger avant le premier `rendre`. */
-const DESSINS = [['pieuvre'], ['oiseaux'], ['grenouille'], ['flute'], ['escargot'], ['spirographe'], ['bateau'], ['phare'], ['marionnette'], ['joue-piano'], ['goutte'], ['metronome'], ['coucou'], ['annonce-casque'], ['pieuvre-noeud'], ['vue-chef'], ['ficelle'],
+const DESSINS = [['pieuvre'], ['oiseaux'], ['grenouille'], ['flute'], ['escargot'], ['spirographe'], ['joue-piano'], ['goutte'], ['metronome'], ['coucou'], ['annonce-casque'], ['pieuvre-noeud'], ['vue-chef'], ['ficelle'],
   ['annonce-coffre'], ['annonce-carillon'], ['annonce-balai'], ['annonce-etire'], ['annonce-copie'], ['annonce-oups'], ['pieuvre-enregistre'], ['pieuvre-attend'], ['pieuvre-chut'], ['pieuvre-tape'], ['bouteille'], ['bocal'], ['yoyo'], ['plume'],
   ['carton-intro'], ['carton-verse'], ['carton-drop'], ['carton-break'], ['carton-outro'], ['vague', 'dessins-ds'], ['roue', 'dessins-ds'], ['iris', 'dessins-ds'], ['ciel', 'dessins-ds'], ['montagnes', 'dessins-ds'], ['ricochets', 'dessins-ds'], ['disques', 'dessins-ds'],
-  ['tulipes', 'dessins-neufs'], ['poteau', 'dessins-neufs'], ['balance', 'dessins-neufs'], ['coquillages', 'dessins-neufs'], ['crayons', 'dessins-neufs'], ['canetons', 'dessins-neufs'], ['tenus', 'dessins-neufs']];
+  ['tulipes', 'dessins-neufs'], ['poteau', 'dessins-neufs'], ['balance', 'dessins-neufs'], ['coquillages', 'dessins-neufs'], ['crayons', 'dessins-neufs'], ['canetons', 'dessins-neufs'], ['tenus', 'dessins-neufs'],
+  ['bateau', 'dessins-ds'], ['patineur', 'dessins-ds'], ['colline', 'dessins-ds'], ['ampoule', 'dessins-ds'], ['phare', 'dessins-ds']];
 export const preparer = () => Promise.all(DESSINS.map(([n, d]) => charger(n, d)));
 
 /** Un libellé (7 pixels et demi). */
@@ -146,14 +147,14 @@ function rail(X) {
 const dire = (r) => { const v = r.choix ? r.choix[r.v] : r.v; return r.dit ? r.dit(v) : String(v); };
 /** Un réglage : son nom, sa valeur, sa jauge (de la teinte de la piste) ; dans un cadre blanc quand la croix est dessus.
  *  On le touche (un choix passe au suivant) ou on glisse dessus (vers la droite ou vers le haut : plus). */
-function reglage(X, x, y, l, h, r, { teinte = null, petit = false, id = r.nom, nom = r.nom } = {}) {
-  const { S, bas: E } = X, cx = x + l / 2, valeur = dire(r), choisi = S.croix === id, grand = !petit && largeurNombre(valeur, 2) <= l - 10;
+function reglage(X, x, y, l, h, r, { teinte = null, petit = false, id = r.nom, nom = r.nom, vain = false } = {}) {
+  const { S, bas: E } = X, cx = x + l / 2, valeur = dire(r), choisi = S.croix === id, grand = !petit && largeurNombre(valeur, 2) <= l - 10, encre = vain ? FAIBLE : BLANC;   // vain : ce son ne l'entend pas
   if (choisi) cadre(E, x + 1, y - 1, l - 2, petit ? h : h + 1, BLANC, { r: 5 });
   if (nom) lib(E, cx, y + 3, nom, { n: choisi ? BLANC : MOT, a: 'c' });
-  if (grand) nombre(E, cx, y + h - 27, valeur, { r: 2, n: BLANC, a: 'c' }); else { const z = largeurMot(valeur) <= l - 10 ? 2 : 1.5; mot(E, cx, y + (petit ? (nom ? 13 : 5) : h - 22) + (z < 2 ? 1 : 0), valeur, { n: BLANC, a: 'c', z }); }
-  const a = x + 9, b = x + l - 9, yj = y + h - 3;
-  if (r.choix && r.choix.length <= 6) { const w = (b - a) / r.choix.length; for (let i = 0; i < r.choix.length; i++) trait(E, [[a + i * w + 1, yj], [a + (i + 1) * w - 1, yj]], i === r.v ? BLANC : 3, { gras: i === r.v ? 0.8 : 0.6, teinte: i === r.v ? teinte : null }); }
-  else { const de = r.choix ? 0 : r.de, au = r.choix ? r.choix.length - 1 : r.a, k = (r.v - de) / (au - de), m = de < 0 ? (a + b) / 2 : a, v = a + (b - a) * k; trait(E, [[a, yj], [b, yj]], 3, { gras: 0.6 }); if (Math.abs(v - m) > 1) trait(E, [[m, yj], [v, yj]], BLANC, { gras: 0.8, teinte }); trait(E, [[v, yj - 2], [v, yj + 1]], BLANC, { gras: 0.8 }); }
+  if (grand) nombre(E, cx, y + h - 27, valeur, { r: 2, n: encre, a: 'c' }); else { const z = largeurMot(valeur) <= l - 10 ? 2 : 1.5; mot(E, cx, y + (petit ? (nom ? 13 : 5) : h - 22) + (z < 2 ? 1 : 0), valeur, { n: encre, a: 'c', z }); }
+  const d = l < 56 ? 6 : 9, a = x + d, b = x + l - d, yj = y + h - 3; if (vain) teinte = null;
+  if (r.choix && r.choix.length <= 6) { const w = (b - a) / r.choix.length; for (let i = 0; i < r.choix.length; i++) trait(E, [[a + i * w + 1, yj], [a + (i + 1) * w - 1, yj]], i === r.v ? encre : 3, { gras: i === r.v ? 0.8 : 0.6, teinte: i === r.v ? teinte : null }); }
+  else { const de = r.choix ? 0 : r.de, au = r.choix ? r.choix.length - 1 : r.a, k = (r.v - de) / (au - de), m = de < 0 ? (a + b) / 2 : a, v = a + (b - a) * k; trait(E, [[a, yj], [b, yj]], 3, { gras: 0.6 }); if (Math.abs(v - m) > 1) trait(E, [[m, yj], [v, yj]], encre, { gras: 0.8, teinte }); trait(E, [[v, yj - 2], [v, yj + 1]], encre, { gras: 0.8 }); }
   X.cible(x, y, l, h, () => { if (S.croix === id && r.choix) r.v = (r.v + 1) % r.choix.length; S.croix = id; }, { nom: `réglage ${id}`, glisser: (d, v0) => { const de = r.choix ? 0 : r.de, au = r.choix ? r.choix.length - 1 : r.a; r.v = borne(Math.round(v0 + (d * (au - de)) / 90), de, au); S.croix = id; }, valeur: () => r.v });
 }
 /** Un réglage qui lit et écrit ailleurs (un pas, une piste). */
@@ -311,7 +312,13 @@ function basSon(X) {
   if (S.groupe === 5) trait(E, [[224, 70.5], [239, 70.5]], BLANC, { teinte });
   X.cible(210, 52, 42, 26, () => { S.groupe = 5; S.croix = null; }, { nom: 'groupe piano' });
   if (S.groupe === 5) { piano(X, teinte); return; }
-  P.son.groupes[S.groupe].forEach((r, i) => reglage(X, 4 + (i % 4) * 62, i < 4 ? 80 : 120, 62, 39, r, { teinte, id: `son.${S.groupe}.${i}` }));
+  // les huit réglages ; à leur gauche, les sous-pages du groupe s'il en a (les enveloppes, les LFO, ce qu'il y a de plus)
+  const n = SOUS_PAGES[S.groupe].length, k = S.sous[S.groupe], x0 = n > 1 ? 52 : 4, l = (252 - x0) / 4;
+  if (n > 1) for (let i = 0; i < n; i++) {
+    const h = 78 / n, y = 80 + i * h, cy = y + h / 2; choix(E, 27, Math.round(cy - 5), nomSousPage(P.son, S.groupe, i), i === k, { teinte }); if (i !== k && sousPageSert(P.son, S.groupe, i)) grain(E, 27, Math.round(cy - 5) + 11.5, CLAIR, 0.8, teinte);
+    X.cible(4, y, 46, h, () => { S.sous[S.groupe] = i; S.croix = null; }, { nom: `sous-page ${nomSousPage(P.son, S.groupe, i)}` });
+  }
+  casesDuSon(P.son, S.groupe, k).forEach(({ cle, r, vain, nom }, i) => reglage(X, x0 + (i % 4) * l, i < 4 ? 80 : 120, l, 39, r, { teinte, id: `son.${cle}`, nom, vain }));
 }
 /** Le sixième onglet du son : deux octaves pour l'essayer, et leur octave. */
 function piano(X, teinte) {
@@ -491,7 +498,7 @@ function basMixage(X) {
   const { S, M, bas: E } = X, G = (M.mixage ??= { niveau: { nom: 'LEVEL', v: 70, de: 0, a: 100 }, volume: { nom: 'VOL', v: 100, de: 0, a: 127 } });
   ['CHORD', 'BASS', 'ARP', 'MELO', 'DRUMS', 'MAIN'].forEach((nom, k) => {
     const x = 4 + k * 42, cx = x + 20, teinte = k < 5 ? COUL[k] : null, o = k < 4 ? M.pistes[k] : M.batterie, coupe = k < 5 && o.coupe, attente = k < 5 && S.attentes[k];
-    const vol = k < 4 ? o.son.groupes[3][5] : k === 4 ? lie('VOL', o, 'volume', { a: 127 }) : G.volume, echo = k < 4 ? o.son.groupes[3][7] : k === 4 ? lie('ECHO', o, 'echo') : G.niveau;
+    const vol = k < 4 ? o.son.p.volume : k === 4 ? lie('VOL', o, 'volume', { a: 127 }) : G.volume, echo = k < 4 ? o.son.p.echo : k === 4 ? lie('ECHO', o, 'echo') : G.niveau;
     (coupe ? barre : mot)(E, cx, 6, nom, { n: coupe ? FAIBLE : BLANC, z: 1.5, a: 'c' }); dessous(E, x + 8, x + 32, 17.5, { n: coupe ? 3 : BLANC, teinte: coupe ? null : teinte });
     lib(E, cx, 23, k < 5 ? 'ECHO' : 'LEVEL', { n: FAIBLE, a: 'c' }); lib(E, cx, 34, String(echo.v), { n: CLAIR, a: 'c' });
     X.cible(x, 20, 40, 26, () => {}, { nom: `écho ${nom}`, glisser: (d, v0) => { echo.v = borne(Math.round(v0 + d), 0, 100); }, valeur: () => echo.v });
@@ -523,7 +530,7 @@ function sonEnBande(E, piste, nom, resume) {
   if (nom) { lib(E, G_HAUT, BANDE_Y + 2, PISTES[piste], { n: BLANC, teinte: COUL[piste] }); mot(E, G_HAUT, BANDE_Y + 14, nom, { n: BLANC }); lib(E, D_HAUT, BANDE_Y + 16, resume, { n: FAIBLE, a: 'd' }); }
   else { lib(E, G_HAUT, BANDE_Y + 9, PISTES[piste], { n: BLANC, teinte: COUL[piste] }); lib(E, D_HAUT, BANDE_Y + 9, resume, { n: FAIBLE, a: 'd' }); }
 }
-const resumeDuSon = (s) => { const [o1, o2, semi] = s.groupes[0], uni = s.groupes[4][4].v; return `${dire(o1)} + ${dire(o2)}${semi.v ? ` ${dire(semi)}` : ''} · ${dire(s.groupes[0][7])}${uni > 1 ? ` · ${uni} VOICES` : ''}`; };
+const resumeDuSon = ({ p }) => { const uni = p.unisson.v; return `${dire(p.osc1)} + ${dire(p.osc2)}${p.semi.v ? ` ${dire(p.semi)}` : ''} · ${dire(p.jeu)}${uni > 1 ? ` · ${uni} VOICES` : ''}`; };
 /** Où est la croix dans un panneau : son rang parmi `prefixe…`, ou −1. */
 const rang = (S, prefixe) => (S.croix?.startsWith(prefixe) ? +S.croix.slice(prefixe.length) : -1);
 /** Ce qui vient souvent après chaque degré de la gamme majeure (des rangs de DEGRES), le plus fréquent d'abord. */
@@ -591,20 +598,34 @@ function haut(X) {
       dessin(E, 'ciel', DESSIN_X, DESSIN_Y, { v: [fam, i % 10, 0, 0], nom: S.tenu >= 0 ? nomDuSon(S.tenu) : M.pistes[t].son.nom, piste: PISTES[t], sons: [10, 10, 10, 10, 10, 10, 10, 10, 10], t: 0.3 }, { dossier: 'dessins-ds', cachette: 1 });
       sonEnBande(E, t, '', resumeDuSon(M.pistes[t].son));
     } else {
-      const s = M.pistes[t].son, G = s.groupes, g = S.groupe, i = rang(S, `son.${g}.`), bas = i >= 4; let resume = resumeDuSon(s);
+      const s = M.pistes[t].son, p = s.p, g = S.groupe, k = S.sous[g] ?? 0, C = g < 5 ? casesDuSon(s, g, k) : [], i = C.findIndex((c) => `son.${c.cle}` === S.croix), cle = C[i]?.cle, bas = i >= 4; let resume = resumeDuSon(s);
+      const R = C.slice(bas ? 4 : 0, bas ? 8 : 4), rangee = { noms: R.map((c) => c.nom), dits: R.map((c) => dire(c.r)) }, dit = i < 0 ? undefined : dire(C[i].r), a = i < 0 ? -1 : i % 4;
+      const pose = (nom, e, o = { dossier: 'dessins-ds' }) => dessin(E, nom, DESSIN_X, DESSIN_Y, { ...e, ...quand }, o);
       /** Les deux oscillateurs : la balance. Sous elle, la rangée du panneau où est la croix. */
-      const balance = (rangee, a) => dessin(E, 'balance', DESSIN_X, DESSIN_Y, { v: [G[0][0].v, G[0][1].v, G[0][2].v, G[0][3].v], mix: G[0][4].v, large: G[0][5].v, actif: a, ...(rangee ? { noms: rangee.map((r) => r.nom), dits: rangee.map(dire) } : {}), ...quand }, neufs);
-      if (g === 0) balance(bas ? G[0].slice(4) : null, bas ? i - 4 : i);
-      else if (g === 1) dessin(E, 'iris', DESSIN_X, DESSIN_Y, { v: [G[1][1].v, G[1][2].v, G[1][6].v, G[1][7].v], actif: { 1: 0, 2: 1, 6: 2, 7: 3 }[i] ?? -1, nom: '', piste: '', ...quand }, { dossier: 'dessins-ds' });
+      const balance = () => pose('balance', { v: [p.osc1.v, p.osc2.v, p.semi.v, p.detune.v], mix: (p.mix.v / 127) * 100, large: (p.largeur.v / 127) * 100, actif: a, ...(bas || g === 4 ? rangee : {}) }, neufs);
+      const spirale = (actif) => pose('spirographe', { v: [p.osc1.v, p.unisson.v, p.ecart.v, p.sub.v], actif }, { mots: { 2: 'SPREAD' } });
+      if (g === 0 && (cle === 'glisse' || cle === 'jeu')) pose('patineur', { v: [p.jeu.v, p.glisse.v * 12, 100, 0], dit: dire(p.glisse), actif: cle === 'jeu' ? 0 : 1 }, { dossier: 'dessins-ds', mots: { 2: '', 3: '' } });
+      else if (g === 0) balance();
+      else if (g === 1 || cle === 'bruitEnv') { pose('iris', { v: [p.coupure.v, Math.round(p.reso.v / 1.27), Math.round(p.satur.v / 1.27), Math.round(p.bruit.v / 1.27)], actif: { coupure: 0, reso: 1, satur: 2, bruit: 3, bruitEnv: 3 }[cle] ?? -1, dits: [p.coupure, p.reso, p.satur, p.bruit].map(dire), nom: '', piste: '' }); if (g === 1) resume = `${dire(p.type)} · ENV ${dire(p.envFiltre)} · KEY ${dire(p.suivi)}`; }
       else if (g === 2) {
-        // les deux enveloppes : celle où est la croix devant, l'autre derrière en pointillé
-        const env = (k) => [G[2][k].v, G[2][k + 1].v, Math.round((G[2][k + 2].v / 127) * 100), G[2][k + 3].v], devant = i >= 0 && i < 4 ? 0 : 4;
-        dessin(E, 'montagnes', DESSIN_X, DESSIN_Y, { v: env(devant), autre: env(4 - devant), actif: i >= 0 ? i % 4 : -1, ...quand }, { dossier: 'dessins-ds' }); resume = devant ? 'AMP ENVELOPE · FILTER BEHIND' : 'FILTER ENVELOPE · AMP BEHIND';
-      } else if (g === 3 && bas) dessin(E, 'phare', DESSIN_X, DESSIN_Y, { v: [G[3][6].v * 2, G[3][4].v * 2, G[3][7].v, G[3][5].v], actif: { 4: 1, 5: 3, 6: 0, 7: 2 }[i], piste: PISTES[t], ...quand }, { mots: { 3: 'VOLUME' } });
-      else if (g === 3) { const filtre = i === 3 || (!G[3][2].v && G[3][3].v > 0); dessin(E, 'bateau', DESSIN_X, DESSIN_Y, { v: [[0, 1, 2, 3, 5][G[3][0].v], enNotes(G[3][1].v / 10, M.tempo), filtre ? G[3][3].v : G[3][2].v, filtre ? 0 : 2], actif: { 0: 0, 1: 1, 2: 2, 3: 2 }[i] ?? -1, lfo: 1, ...quand }); }
-      else if (g === 4 && (i === 0 || i === 1)) balance(G[4].slice(0, 4), i);
-      else if (g === 4 && i === 2) dessin(E, 'marionnette', DESSIN_X, DESSIN_Y, { v: [2, 2, Math.round((G[4][2].v / 48) * 100), 0], actif: 2, ...quand });
-      else if (g === 4) dessin(E, 'spirographe', DESSIN_X, DESSIN_Y, { v: [G[0][0].v, G[4][4].v, G[4][5].v, G[4][3].v], actif: { 3: 3, 4: 1, 5: 2 }[i] ?? -1, ...quand }, { mots: { 2: 'SPREAD' } });
+        // les trois enveloppes : celle qu'on règle devant ; les autres, si le son s'en sert, derrière en pointillé
+        const env = (e) => { const q = 'afh'[e]; return { v: [p[`${q}a`].v, p[`${q}d`].v, Math.round((p[`${q}s`].v / 127) * 100), p[`${q}r`].v], forme: [p[`${q}t`].v, p[`${q}c`].v / 64] }; }, derriere = [0, 1, 2].filter((e) => e !== k && sousPageSert(s, 2, e));
+        pose('montagnes', { ...env(k), autres: derriere.map(env), actif: a, tout: bas, ...rangee }); resume = `${nomSousPage(s, 2, k)}${derriere.length ? ` · ${derriere.map((e) => nomSousPage(s, 2, e)).join(', ')} BEHIND` : ''}`;
+      } else if (g === 3) {
+        // un LFO : le bateau. Il vise plusieurs choses ; on dit celle où est la croix, sinon la plus forte
+        const onde = (n) => { const l = `l${n + 1}`, sync = p[`${l}tempo`].v; return [[1, 2, 4, 5, 0, 3, 7, 8][p[`${l}forme`].v], sync ? [0, 1, 2, 3, 4, 4, 5, 5, 5, 6, 6, 7, 7, 8][sync] : enNotes(p[`${l}vitesse`].v / 10, M.tempo), Math.min(100, Math.round(Math.max(...['hauteur', 'filtre', 'volume', 'timbre'].map((q) => p[l + q].v))))]; };
+        const l = `l${k + 1}`, cibles = C.slice(4), fort = cibles.reduce((m, c) => (c.r.v > m.r.v ? c : m), cibles[0]), vise = bas ? C[i] : fort, W = onde(k), sync = p[`${l}tempo`].v;
+        pose('bateau', { v: [W[0], W[1], vise.r.v, 0], actif: bas ? 2 : { 0: 0, 1: 1, 2: 1 }[i] ?? -1, lfo: k + 1, vers: vise.r.v || bas ? vise.nom : 'NOTHING', dits: [dire(p[`${l}forme`]), sync ? TEMPOS[sync] : `${dire(p[`${l}vitesse`])} HZ`], ...(sousPageSert(s, 3, 1 - k) ? { autre: onde(1 - k) } : {}) });
+        resume = `STARTS ${p[`${l}depart`].v === 0 ? 'FREE' : p[`${l}depart`].v === 1 ? 'ON NOTE' : 'WITH A FADE'}${sousPageSert(s, 3, 1 - k) ? ` · LFO ${2 - k} BEHIND` : ''}`;
+      } else if (g === 4 && k === 0) {
+        if (cle === 'lofi') pose('colline', { v: [p.lofi.v ? Math.round(8 - (p.lofi.v / 127) * 7) : 16, p.lofi.v ? Math.round(24000 / (1 + p.lofi.v / 14)) : 48000, 0, 100], dose: p.lofi.v, actif: 0 });
+        else if (cle === 'saturSorte') pose('ampoule', { v: [[1, 3, 0][p.saturSorte.v], (p.satur.v / 127) * 24, 0, 80], dit: dire(p.saturSorte), dose: p.satur.v, actif: 0 });
+        else if (cle === 'sub' || cle === 'subSorte') spirale(3);
+        else balance();
+      } else if (g === 4) {
+        if (['stereo', 'volume', 'pan', 'echo'].includes(cle)) pose('phare', { v: [p.pan.v * 2, Math.round((p.stereo.v / 127) * 200), Math.round(p.echo.v / 1.27), Math.round(p.volume.v / 1.27)], actif: { pan: 0, stereo: 1, echo: 2, volume: 3 }[cle], dit, piste: PISTES[t] }, { dossier: 'dessins-ds', mots: { 1: 'STEREO', 3: 'VOLUME' } });
+        else spirale({ unisson: 1, ecart: 2, derive: 2 }[cle] ?? -1);
+      }
       else dessin(E, 'joue-piano', DESSIN_X, DESSIN_Y, { piste: PISTES[t], son: s.nom, notes: S.touche ? [{ p: 0, n: S.touche, l: 16, f: 0.9 }] : notesAccord(M.accords[ac.rang], 66).slice(0, 2).map((n) => ({ p: 0, n, l: 1, f: 0.4 })), t: S.touche ? 0.05 : secondes(9) });
       sonEnBande(E, t, g === 5 ? '' : s.nom, resume);
     }

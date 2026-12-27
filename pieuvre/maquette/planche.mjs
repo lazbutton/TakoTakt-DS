@@ -13,6 +13,8 @@ const ICI = new URL('.', import.meta.url).pathname, CAPTURES = `${ICI}../../essa
 const compo = (page, f = () => {}) => (S) => { S.page.compo = page; f(S); };
 const live = (page, f = () => {}) => (S) => { S.mode = 'live'; S.page.live = page; S.scene = 2; f(S); };
 const joue = (S, t, debut = 64) => { S.joue = true; S.t = t; S.debut = debut; };
+/** Des réglages du son de la piste choisie. */
+const regle = (S, o) => { for (const [c, v] of Object.entries(o)) S.M.pistes[S.piste].son.p[c].v = v; };
 /** Un dessin qui passe, arrêté à son image de repos. */
 const passe = (S, nom, etat) => { S.moment = { nom, etat, de: 0, dure: 8, fige: true }; };
 /** Chaque page : la capture du jeu qui lui correspond, et l'état de la maquette qui la refait. */
@@ -24,11 +26,8 @@ export const PAGES = {
   'pas-melodie': { capture: 'pas-melodie', titre: 'COMPO · STEPS · MELODY', etat: compo(0, (S) => { S.piste = 3; S.pas = 3; S.croix = 'pas.note'; joue(S, 19, 0); }) },
   'pas-batterie': { capture: 'batterie-pas', titre: 'COMPO · STEPS · DRUMS', etat: compo(0, (S) => { S.piste = 4; S.pas = 4; S.fut = 1; }) },
   accords: { capture: 'accords', titre: 'COMPO · CHORDS', etat: compo(1) },
-  'son-osc': { capture: 'son', titre: 'COMPO · SOUND · OSC', etat: compo(2, (S) => { S.groupe = 0; S.croix = 'son.0.0'; }) },
-  'son-filtre': { capture: 'avant/captures/son-filtre', titre: 'COMPO · SOUND · FILTER', etat: compo(2, (S) => { S.groupe = 1; S.croix = 'son.1.1'; }) },
-  'son-env': { capture: 'avant/captures/son-env', titre: 'COMPO · SOUND · ENV', etat: compo(2, (S) => { S.groupe = 2; }) },
-  'son-lfo': { capture: 'avant/captures/son-lfo', titre: 'COMPO · SOUND · LFO', etat: compo(2, (S) => { S.groupe = 3; }) },
-  'son-plus': { titre: 'COMPO · SOUND · MORE', etat: compo(2, (S) => { S.groupe = 4; }) },
+  'son-osc': { capture: 'son', titre: 'COMPO · SOUND · OSC', etat: compo(2, (S) => { S.groupe = 0; S.croix = 'son.osc1'; }) },
+  'son-filtre': { capture: 'avant/captures/son-filtre', titre: 'COMPO · SOUND · FILTER', etat: compo(2, (S) => { S.groupe = 1; S.croix = 'son.coupure'; }) },
   'son-piano': { capture: 'son-piano', titre: 'COMPO · SOUND · KEYS', etat: compo(2, (S) => { S.groupe = 5; S.touche = 50; }) },
   'son-liste': { capture: 'son-vue-sons-tenu', titre: 'COMPO · SOUND · THE SOUND LIST', etat: compo(2, (S) => { S.liste = true; S.tenu = 5; }) },
   'son-batterie': { capture: 'batterie-son', titre: 'COMPO · SOUND · DRUMS', etat: compo(2, (S) => { S.piste = 4; S.fut = 2; S.croix = 'fut.5'; }) },
@@ -46,10 +45,20 @@ export const PAGES = {
   'pas-longueur': { titre: 'COMPO · STEPS · BASS · TRACK', etat: compo(0, (S) => { S.piste = 1; S.segment = 1; S.croix = 'piste.longueur'; }) },
   'accords-ton': { titre: 'COMPO · CHORDS · KEY', etat: compo(1, (S) => { S.tonalite = true; }) },
   'accords-ensuite': { titre: 'COMPO · CHORDS · WHAT COMES NEXT', etat: compo(1, (S) => { S.croix = 'degre.0'; }) },
-  'son-osc-2': { titre: 'COMPO · SOUND · OSC · ROW 2', etat: compo(2, (S) => { S.groupe = 0; S.croix = 'son.0.4'; }) },
-  'son-env-filtre': { titre: 'COMPO · SOUND · ENV · FILTER', etat: compo(2, (S) => { S.groupe = 2; S.croix = 'son.2.1'; }) },
-  'son-lfo-2': { titre: 'COMPO · SOUND · LFO · ROW 2', etat: compo(2, (S) => { S.groupe = 3; S.croix = 'son.3.6'; }) },
-  'son-plus-mod': { titre: 'COMPO · SOUND · MORE · ENV MOD', etat: compo(2, (S) => { S.groupe = 4; S.croix = 'son.4.2'; S.M.pistes[0].son.groupes[4][2].v = 12; }) },
+  'son-osc-2': { titre: 'COMPO · SOUND · OSC · ROW 2', etat: compo(2, (S) => { S.groupe = 0; S.croix = 'son.mix'; }) },
+  'son-osc-jeu': { titre: 'COMPO · SOUND · OSC · GLIDE', etat: compo(2, (S) => { S.piste = 3; S.groupe = 0; S.croix = 'son.glisse'; regle(S, { glisse: 40, jeu: 2 }); }) },
+  'son-osc-fm': { titre: 'COMPO · SOUND · OSC, IN FM', etat: compo(2, (S) => { S.piste = 1; S.groupe = 0; S.croix = 'son.fm'; regle(S, { mode: 2, fm: 62 }); }) },
+  'son-env': { titre: 'COMPO · SOUND · ENV · AMP', etat: compo(2, (S) => { S.groupe = 2; S.croix = 'son.ad'; }) },
+  'son-env-tenue': { titre: 'COMPO · SOUND · ENV · AMP, HOLD', etat: compo(2, (S) => { S.groupe = 2; S.croix = 'son.at'; regle(S, { at: 140, ac: 30 }); }) },
+  'son-env-filtre': { titre: 'COMPO · SOUND · ENV · FILTER', etat: compo(2, (S) => { S.groupe = 2; S.sous[2] = 1; S.croix = 'son.fd'; }) },
+  'son-env-hauteur': { titre: 'COMPO · SOUND · ENV · PITCH', etat: compo(2, (S) => { S.piste = 3; S.groupe = 2; S.sous[2] = 2; S.croix = 'son.envHauteur'; regle(S, { envHauteur: 24, hs: 0, hc: -40 }); }) },
+  'son-lfo': { titre: 'COMPO · SOUND · LFO 1', etat: compo(2, (S) => { S.groupe = 3; }) },
+  'son-lfo-2': { titre: 'COMPO · SOUND · LFO 2, IN TIME', etat: compo(2, (S) => { S.piste = 2; S.groupe = 3; S.sous[3] = 1; S.croix = 'son.l2filtre'; regle(S, { l2forme: 7, l2tempo: 9, l2filtre: 70 }); }) },
+  'son-plus': { titre: 'COMPO · SOUND · MORE · TONE', etat: compo(2, (S) => { S.piste = 1; S.groupe = 4; S.croix = 'son.mode'; }) },
+  'son-plus-lofi': { titre: 'COMPO · SOUND · MORE · LO-FI', etat: compo(2, (S) => { S.piste = 2; S.groupe = 4; S.croix = 'son.lofi'; regle(S, { lofi: 74 }); }) },
+  'son-plus-satur': { titre: 'COMPO · SOUND · MORE · DRIVE', etat: compo(2, (S) => { S.piste = 1; S.groupe = 4; S.croix = 'son.saturSorte'; regle(S, { satur: 80, saturSorte: 2 }); }) },
+  'son-plus-voix': { titre: 'COMPO · SOUND · MORE · VOICE', etat: compo(2, (S) => { S.piste = 2; S.groupe = 4; S.sous[4] = 1; S.croix = 'son.unisson'; regle(S, { unisson: 3 }); }) },
+  'son-plus-pan': { titre: 'COMPO · SOUND · MORE · PAN', etat: compo(2, (S) => { S.piste = 2; S.groupe = 4; S.sous[4] = 1; S.croix = 'son.pan'; regle(S, { pan: -24 }); }) },
   'reglages-horloge': { titre: 'COMPO · SETUP · PLAY · CLOCK', etat: compo(3, (S) => { S.croix = 'lecture.2'; }) },
   'reglages-echo': { titre: 'COMPO · SETUP · PLAY · ECHO', etat: compo(3, (S) => { S.croix = 'lecture.4'; }) },
   'reglages-casque': { titre: 'COMPO · SETUP · PLAY · PHONES', etat: compo(3, (S) => { S.croix = 'lecture.8'; }) },

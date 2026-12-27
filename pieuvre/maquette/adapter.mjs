@@ -26,15 +26,66 @@ const CHANGES = {
     ['export function cachette(T, { v, noms, joue, fait }, t, vie) {', 'export function cachette(T, { v, noms, joue, fait, attend = true }, t, vie) {'],
     ['depart = Math.min(mesures, quand === 0 ? Math.floor(ici) + 1 : quand === 1 ? (Math.floor(ici / 4) + 1) * 4 : mesures), saut =', 'depart = !attend ? mesures : Math.min(mesures, quand === 0 ? Math.floor(ici) + 1 : quand === 1 ? (Math.floor(ici / 4) + 1) * 4 : mesures), saut ='],
   ],
-  // LE FILTRE : sur la DS, la piste et le nom du son sont écrits sous le dessin ; pas de cartouche vide.
+  // LE FILTRE : sur la DS, la piste et le nom du son sont écrits sous le dessin ; pas de cartouche vide. Les quatre valeurs se
+  // lisent comme sur l'écran du bas (`dits` : 3.2K et non 66).
   iris: [
+    ['String(Math.round(v[i]))', 'dits?.[i] ?? String(Math.round(v[i]))'],
+    ['export function dessiner(T, { v, actif, nom, piste }, t) {', 'export function dessiner(T, { v, actif, nom, piste, dits }, t) {'],
     ['const ou = bref(piste, 36), l = largeurPetit(ou) + 6; T.trait(cadre(127 - l, 1, l, 9), 7); petit(T, 130 - l, 3, ou, 7);', 'if (piste) { const ou = bref(piste, 36), l = largeurPetit(ou) + 6; T.trait(cadre(127 - l, 1, l, 9), 7); petit(T, 130 - l, 3, ou, 7); }'],
   ],
-  // LES ENVELOPPES : la DS en a deux par son, celle du volume et celle du filtre. Celle où est la croix est la voie ; l'autre
-  // passe derrière, en pointillé (`autre`).
+  // LES ENVELOPPES : la DS en a trois par son (le volume, le filtre, la hauteur), avec une tenue en haut et une courbe. Celle
+  // qu'on règle est la voie ; les autres, si le son s'en sert, passent derrière en pointillé (`autres`). Quand la croix est sur
+  // la seconde rangée du panneau, ce sont ses noms et ses valeurs qu'on lit (`noms`, `dits`).
   montagnes: [
-    ['export function dessiner(T, { v, actif }, t) {', 'export function dessiner(T, { v, actif, autre }, t) {'],
-    ['  T.trait([[0, SOL], [127, SOL]], libre ? 5 : 3);\n', '  T.trait([[0, SOL], [127, SOL]], libre ? 5 : 3);\n  if (autre) voie(autre).P.forEach((q) => T.trait(q, 5, { tirets: [1, 2] }));\n'],
+    ['const pente = (xa, ya, xb, yb) => { const m = (xb - xa) * 0.5; return bezier([xa, ya], [xa + m, ya], [xb - m, yb], [xb, yb], 20); };',
+      '/** `c` : la courbe, de −1 (sèche) à 1 (ronde) ; 0, telle quelle. */\nconst pente = (xa, ya, xb, yb, c = 0) => { const m = (xb - xa) * 0.5, vers = c > 0 ? Math.min(ya, yb) : Math.max(ya, yb), k = Math.abs(c) * 0.85; return bezier([xa, ya], [xa + m, mel(ya, vers, k)], [xb - m, mel(yb, vers, k)], [xb, yb], 20); };'],
+    ['function voie(v) {\n', 'function voie(v, [tenue = 0, courbe = 0] = []) {\n'],
+    ['la = large(a), ld = large(d), lr = large(r),', 'la = large(a), lt = tenue ? mel(3, 14, part(tenue)) : 0, ld = Math.min(large(d), COL - lt), lr = large(r),'],
+    ['...pente(xs - la, SOL - 1, xs, CIME)], [...pente(xs, CIME, xs + ld, plat), [xp, plat]]', '...pente(xs - la, SOL - 1, xs, CIME, courbe)], [[xs, CIME], ...pente(xs + lt, CIME, xs + lt + ld, plat, courbe), [xp, plat]]'],
+    ['[...pente(xr, plat, xr + lr, SOL - 1), [126, SOL - 1]]', '[...pente(xr, plat, xr + lr, SOL - 1, courbe), [126, SOL - 1]]'],
+    ['mel(xs, xs + ld, (ms - a) / d) : mel(xs + ld, xr,', 'mel(xs, xs + lt + ld, (ms - a) / d) : mel(xs + lt + ld, xr,'],
+    ['export function dessiner(T, { v, actif }, t) {\n  const libre = actif < 0, { P, haut, train } = voie(v);', 'export function dessiner(T, { v, actif, forme, autres = [], noms, dits, tout }, t) {\n  const libre = actif < 0, { P, haut, train } = voie(v, forme);'],
+    ['  const g = (i) => (libre ? 14 : actif === i ? 15 : 6);', '  const g = (i) => (libre || tout ? 14 : actif === i ? 15 : 6);'],
+    ['  T.trait([[0, SOL], [127, SOL]], libre ? 5 : 3);\n', '  T.trait([[0, SOL], [127, SOL]], libre ? 5 : 3);\n  for (const q of autres) voie(q.v, q.forme).P.forEach((l) => T.trait(l, 5, { tirets: [1, 2] }));\n'],
+    ["[q, u] = i === 2 ? [String(v[2]), ''] : ecrire(v[i]), l =", "[q, u] = dits ? [dits[i], ''] : i === 2 ? [String(v[2]), ''] : ecrire(v[i]), l ="],
+    ['petitAuCentre(T, x0, 0, nom, grisMot(actif, i));', 'petitAuCentre(T, x0, 0, noms?.[i] ?? nom, grisMot(actif, i));'],
+    ['export function cachette(T, { v }, t, vie) {', 'export function cachette(T, { v, forme }, t, vie) {'],
+    ['  const { haut, train } = voie(v), avant', '  const { haut, train } = voie(v, forme), avant'],
+  ],
+  // LE LFO : ses huit formes sur la DS (deux de plus : DRIFT, un hasard lisse, et PUMP, qui remonte d'un coup puis s'arrondit),
+  // libre ou au tempo ; il vise plusieurs choses à la fois, on dit celle où est la croix. L'autre LFO passe derrière (`autre`).
+  bateau: [
+    ['hasard(k, 5) * 2 - 1, Math.floor(q * 5) / 2 - 1][f];', 'hasard(k, 5) * 2 - 1, Math.floor(q * 5) / 2 - 1, mel(hasard(k, 5), hasard(k + 1, 5), lisse(q)) * 2 - 1, 1 - 2 * (1 - q) ** 3][f];'],
+    ['export function dessiner(T, { v, actif, lfo }, t) {', 'export function dessiner(T, { v, actif, lfo, dits, vers: ou, autre }, t) {'],
+    ["T.trait(F, libre ? 5 : 3, { tirets: [9, 6, pas(t) * 2] });", "if (!autre) T.trait(F, libre ? 5 : 3, { tirets: [9, 6, pas(t) * 2] });\n  // l'autre LFO, s'il mène quelque chose : son onde, en pointillé\n  if (autre) { const [f2, r2, d2] = autre, l2 = [120, 106, 94, 82, 70, 58, 48, 40, 34][r2], O = []; for (let x = 0; x <= 127; x += 0.5) O.push([x, MER - (d2 / 100) * 11 * onde(f2, (x - BATEAU) / l2 + pas(t) / PAS[r2])]); T.trait(O, 5, { tirets: [1, 2] }); }"],
+    ['finADroite(T, 126, 8, VERS[vers], 3,', 'finADroite(T, 126, 8, ou ?? VERS[vers], 3,'],
+    ['petitAuCentre(T, 16, 58, FORMES[f],', 'petitAuCentre(T, 16, 58, dits?.[0] ?? FORMES[f],'],
+    ['petitAuCentre(T, 48, 58, DIVISIONS[r],', 'petitAuCentre(T, 48, 58, dits?.[1] ?? DIVISIONS[r],'],
+  ],
+  // LA PLACE D'UNE PISTE : la valeur qu'on tourne, dite comme sur l'écran du bas (`dit`).
+  phare: [
+    ['export function dessiner(T, { v, actif, piste, force }, t) {', 'export function dessiner(T, { v, actif, piste, force, dit }, t) {'],
+    ['finADroite(T, 126, 1, actif ? String(v[actif])', 'finADroite(T, 126, 1, dit !== undefined ? dit : actif ? String(v[actif])'],
+  ],
+  // LE JEU D'UNE PISTE : la DS a le mode et la glisse ; ni vélocité ni molette de hauteur à cet endroit.
+  patineur: [
+    ['const [ms, unite] = temps(glisse),', 'const [ms, unite] = dit !== undefined ? [dit, \'\'] : temps(glisse),'],
+    ['export function dessiner(T, { v, actif, notes }, t) {', 'export function dessiner(T, { v, actif, notes, dit }, t) {'],
+    ['  [[2, velo], [3, bend]].forEach(([i, s]) =>', '  [[2, velo], [3, bend]].filter(([i]) => FICHE.molettes[i].nom).forEach(([i, s]) =>'],
+  ],
+  // LE LO-FI : un seul réglage sur la DS, qui prend à la fois les bits et la fréquence.
+  colline: [
+    ["fin(T, 1, 1, 'BITS', 3, libre ? 15 : actif === 0 ? 15 : 6, 2); finAuCentre(T, 16, 18, String(bits), 3, grisNombre(actif, 0));", "fin(T, 1, 1, 'LO-FI', 3, 15, 2); fin(T, 1, 18, String(dose), 3, 15);"],
+    ['export function dessiner(T, { v, actif, force }, t) {', 'export function dessiner(T, { v, actif, force, dose }, t) {'],
+    ["  const F = frequence(freq); let x = 48; petitAuCentre(T, x, 1, 'FREQ', grisMot(actif, 1));\n  if (!F[1]) finAuCentre(T, x, 9, F[0], 2, grisNombre(actif, 1)); else { const l = largeurFin(F[0], 2) + 6, g = grille(x - l / 2 + 0.5); fin(T, g, 9, F[0], 2, grisNombre(actif, 1)); petit(T, g + l - 4, 13, F[1], grisMot(actif, 1)); }\n  [[80, 'JITTER', gigue, 2], [112, 'MIX', mix, 3]].forEach(([x, nom, q, i]) => { petitAuCentre(T, x, 1, nom, grisMot(actif, i)); finAuCentre(T, x, 9, String(q), 2, grisNombre(actif, i)); });\n", ''],
+  ],
+  // LA SATURATION : sa sorte et sa dose ; ni biais ni mélange sur la DS.
+  ampoule: [
+    ["petitAuCentre(T, 16, 2, 'TYPE', grisMot(actif, 0));", "petitAuCentre(T, 16, 2, 'CLIP', grisMot(actif, 0));"],
+    ["finAuCentre(T, 16, 9, FICHE.molettes[0].choix[type], 2, grisNombre(actif, 0));", "finAuCentre(T, 16, 9, dit, 2, grisNombre(actif, 0));"],
+    ["petitAuCentre(T, 48, 2, 'GAIN', grisMot(actif, 1)); finAuCentre(T, 48, 9, (gain > 0 ? '+' : '') + Math.round(gain), 2, grisNombre(actif, 1));", "petitAuCentre(T, 48, 2, 'DRIVE', grisMot(actif, 1)); finAuCentre(T, 48, 9, String(dose), 2, grisNombre(actif, 1));"],
+    ["  petitAuCentre(T, 80, 48, 'BIAS', grisMot(actif, 2)); finAuCentre(T, 80, 55, String(Math.round(biais)), 2, grisNombre(actif, 2));\n  petitAuCentre(T, 112, 48, 'MIX', grisMot(actif, 3)); finAuCentre(T, 112, 55, String(Math.round(mix)), 2, grisNombre(actif, 3));\n  fin(T, 1, 32, 'SATURATION', 2, repos ? 15 : 6);", "  fin(T, 1, 44, 'DRIVE', 4, repos ? 15 : 6);"],
+    ['export function dessiner(T, { v, actif, force }, t) {', 'export function dessiner(T, { v, actif, force, dit, dose }, t) {'],
   ],
   // LES MORCEAUX : la tonalité sans son cadre. La pochette, elle, est un objet : elle garde son bord.
   disques: [
