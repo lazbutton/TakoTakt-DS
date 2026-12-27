@@ -73,6 +73,29 @@ const CHANGES = {
     ['export function dessiner(T, { v, actif, notes }, t) {', 'export function dessiner(T, { v, actif, notes, dit }, t) {'],
     ['  [[2, velo], [3, bend]].forEach(([i, s]) =>', '  [[2, velo], [3, bend]].filter(([i]) => FICHE.molettes[i].nom).forEach(([i, s]) =>'],
   ],
+  // LA PLACE DANS UN SON, SOUS LE STYLET (Live) : le kaléidoscope tourne avec elle ; ni torsion ni dose sur la DS.
+  kaleidoscope: [
+    ["import { fin, finAuCentre, grisMot, grisNombre, petitAuCentre } from '../dessins/lettres.js';", "import { fin, finAuCentre, grisMot, grisNombre, petit, petitAuCentre } from '../dessins/lettres.js';"],
+    ["  petitAuCentre(T, 80, 37, 'WARP', grisMot(actif, 2)); petitAuCentre(T, 80, 45, TORSIONS[sorte], grisNombre(actif, 2));\n", ''],
+    ["  petitAuCentre(T, 112, 48, 'AMOUNT', grisMot(actif, 3)); finAuCentre(T, 112, 55, String(dose), 2, grisNombre(actif, 3));\n", ''],
+    ["petitAuCentre(T, 48, 37, 'POSITION', grisMot(actif, 1)); finAuCentre(T, 48, 44, String(position), 2, grisNombre(actif, 1));", "petitAuCentre(T, 112, 41, 'PLACE', grisMot(actif, 1)); finAuCentre(T, 112, 48, String(position), 3, grisNombre(actif, 1));"],
+    ["petitAuCentre(T, 16, 48, 'TABLE', grisMot(actif, 0)); fin(T, 4, 55, TABLES[table], 2, grisNombre(actif, 0));", "petit(T, 2, 41, 'TABLE', grisMot(actif, 0)); fin(T, 1, 48, piste, 3, grisNombre(actif, 0));"],
+    ['export function dessiner(T, { v, actif, onde, niveau }, t) {', 'export function dessiner(T, { v, actif, onde, niveau, piste }, t) {'],
+  ],
+  // UN NOM À ÉCRIRE : la plume, telle quelle ; ses minuscules servent aussi au clavier de l'écran du bas.
+  plume: [
+    ['function lettre(T, x, y, c, n) {', 'export function lettre(T, x, y, c, n) {'],
+  ],
+  // UN SON DU LAB : la DS ne coupe pas le sample, elle le joue ; à la place des coupes, ce qu'on y règle (`noms`, `dits`).
+  ciseaux: [
+    ['export function dessiner(T, { v, actif, forme, lecture }, t) {', 'export function dessiner(T, { v, actif, forme, lecture, noms, dits }, t) {'],
+    ['  const mots = [String(debut), String(fin0), FICHE.molettes[2].choix[sens], String(niveau)];\n  FICHE.molettes.forEach(({ nom }, i) => { const x = 16 + i * 32; petitAuCentre(T, x, 59, nom, grisMot(actif, i)); if (i === 2)', '  const mots = dits ?? [String(debut), String(fin0), FICHE.molettes[2].choix[sens], String(niveau)];\n  FICHE.molettes.forEach(({ nom: nom0 }, i) => { const nom = noms?.[i] ?? nom0, x = 16 + i * 32; petitAuCentre(T, x, 59, nom, grisMot(actif, i)); if (dits ? /[A-Z]/.test(mots[i]) : i === 2)'],
+  ],
+  // RIEN SUR LA CARTE : le même désert, d'autres mots.
+  cactus: [
+    ['export function dessiner(T, _, t) {', 'export function dessiner(T, { mots }, t) {'],
+    ["fin(T, 3, 9, 'NO TRACK', 3, 15); petit(T, 4, 29, 'ADD A TRACK', 8);", "fin(T, 3, 9, mots?.[0] ?? 'NO TRACK', 3, 15); petit(T, 4, 29, mots?.[1] ?? 'ADD A TRACK', 8);"],
+  ],
   // LE LO-FI : un seul réglage sur la DS, qui prend à la fois les bits et la fréquence.
   colline: [
     ["fin(T, 1, 1, 'BITS', 3, libre ? 15 : actif === 0 ? 15 : 6, 2); finAuCentre(T, 16, 18, String(bits), 3, grisNombre(actif, 0));", "fin(T, 1, 1, 'LO-FI', 3, 15, 2); fin(T, 1, 18, String(dose), 3, 15);"],
@@ -97,6 +120,8 @@ const CHANGES = {
   ],
   // CHOISIR UN SON : la DS n'a pas de variations, et le volume se règle ailleurs. Il reste la famille, le ciel, le nom.
   ciel: [
+    ['const fam = FAMILLES[f],', 'const fam = famille ?? FAMILLES[f],'],
+    ['export function dessiner(T, { v, actif, nom, piste, sons }, t) {', 'export function dessiner(T, { v, actif, nom, piste, sons, famille }, t) {'],
     ['T.trait(cadre(x0, 1, l, 9), grisMot(actif, 0)); ', ''],
     ["cote(78, 'VARY', String(vary), 2); cote(112, 'DB', dB > 0 ? '+' + dB : String(dB), 3);", ''],
   ],

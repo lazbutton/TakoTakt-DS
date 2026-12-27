@@ -6,13 +6,19 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { Ecran } from './ecran.js';
 import { Image, imageDe, lirePNG } from './png.mjs';
 import { mot } from './outils.js';
-import { neuf } from './morceau.js';
+import { KICK, MORCEAUX, SAMPLE, neuf } from './morceau.js';
 import { accueil, preparer, rendre } from './pages.js';
 
 const ICI = new URL('.', import.meta.url).pathname, CAPTURES = `${ICI}../../essais/captures/`;
 const compo = (page, f = () => {}) => (S) => { S.page.compo = page; f(S); };
 const live = (page, f = () => {}) => (S) => { S.mode = 'live'; S.page.live = page; S.scene = 2; f(S); };
 const joue = (S, t, debut = 64) => { S.joue = true; S.t = t; S.debut = debut; };
+/** Écrire : ce qu'on nomme, ce qui est déjà écrit. */
+const ecrit = (S, quoi, texte, o = {}) => { S.clavier = { quoi, texte, max: 23, maj: false, signes: false, croix: [0, 5], ...o }; };
+const groupe = (S, o) => { S.section = 5; Object.assign(S.ensemble, o); };
+const dits = (S, texte, attend = false) => { S.message = { texte, attend }; };
+/** Un son du Lab sur la piste choisie. */
+const sample = (S, o = {}) => { S.groupe = 0; const P = S.M.pistes[S.piste]; P.son.sample = { ...SAMPLE, ...o }; P.son.nom = P.son.sample.nom; P.son.p.semi.v = 0; };
 /** Des réglages du son de la piste choisie. */
 const regle = (S, o) => { for (const [c, v] of Object.entries(o)) S.M.pistes[S.piste].son.p[c].v = v; };
 /** Un dessin qui passe, arrêté à son image de repos. */
@@ -65,7 +71,7 @@ export const PAGES = {
   'reglages-cpu': { titre: 'COMPO · SETUP · PLAY · CPU', etat: compo(3, (S) => { S.croix = 'lecture.10'; }) },
   'reglages-reseaux': { titre: 'COMPO · SETUP · MIDI · NETWORKS', etat: compo(3, (S) => { S.section = 2; S.reseaux = true; S.wifi = { allume: true, cherche: 0, choisi: 0, rejoint: 0 }; S.croix = 'reseau.0'; }) },
   'reglages-session': { titre: 'COMPO · SETUP · MIDI · SESSION OPEN', etat: compo(3, (S) => { S.section = 2; S.wifi = { allume: true, cherche: 0, choisi: 0, rejoint: 0 }; S.session = true; }) },
-  'reglages-ensemble-chef': { titre: 'COMPO · SETUP · GROUP · LEADING', etat: compo(3, (S) => { S.section = 5; S.ensemble = { role: 'LEAD', nb: 2, cherche: 0 }; }) },
+  'reglages-ensemble-chef': { titre: 'COMPO · SETUP · GROUP · LEADING', etat: compo(3, (S) => { S.section = 5; groupe(S, { role: 'LEAD', nb: 2 }); }) },
   'moment-efface': { titre: 'A MOMENT · ERASE', etat: compo(0, (S) => { S.piste = 1; S.segment = 1; S.M.pistes[1].pas = {}; passe(S, 'annonce-balai', { quoi: 'BASS' }); }) },
   'moment-page': { titre: 'A MOMENT · A PAGE MORE', etat: compo(0, (S) => { S.piste = 1; passe(S, 'annonce-etire', { mesures: 2, piste: 'BASS' }); }) },
   'moment-coupe': { titre: 'A MOMENT · MUTE', etat: compo(0, (S) => { S.piste = 1; S.M.pistes[1].coupe = true; passe(S, 'pieuvre-chut', { piste: 'BASS' }); }) },
@@ -77,7 +83,34 @@ export const PAGES = {
   'moment-garde': { titre: 'A MOMENT · KEEP IN SCENE', etat: live(0, (S) => { passe(S, 'bocal', { quoi: 'KEPT', nom: 'CHORUS' }); }) },
   'moment-revient': { titre: 'A MOMENT · REVERT SCENE', etat: live(0, (S) => { passe(S, 'yoyo', { sens: -1, quoi: 'SCENE' }); }) },
   'moment-tap': { titre: 'A MOMENT · TAP', etat: live(1, (S) => { passe(S, 'pieuvre-tape', { bpm: 124 }); }) },
-  'moment-renomme': { titre: 'A MOMENT · RENAME', etat: live(1, (S) => { passe(S, 'plume', { nom: 'CHORUS', v: [6, 19, 0, 1] }); }) },
+  // --- les pages qui n'étaient pas dans la première maquette (P02) -------------------------------------------------------
+  'pas-place': { titre: 'COMPO · STEPS · THE PLACE OF A STEP', etat: compo(0, (S) => { S.pas = 4; S.M.pistes[0].table = 1; S.M.pistes[0].pas[4] = { v: 100, l: 1, c: 100, place: 34 }; S.croix = 'pas.place'; }) },
+  'clavier-copie': { capture: 'clavier', titre: 'SETUP · SONG · NEW COPY', etat: compo(3, (S) => { S.section = 3; ecrit(S, 'NEW COPY', 'My song', { croix: [0, 5] }); }) },
+  'clavier-signes': { capture: 'clavier-chiffres', titre: 'SETUP · SONG · RENAME, SIGNS', etat: compo(3, (S) => { S.section = 3; ecrit(S, 'RENAME', 'Demo 2', { signes: true, croix: [0, 1] }); }) },
+  'clavier-scene': { capture: 'clavier-scene', titre: 'LIVE · SCENES · RENAME', etat: live(1, (S) => { ecrit(S, 'RENAME', 'Chorus', { max: 11, supprime: true, scene: true, croix: [1, 0] }); }) },
+  'clavier-cle': { titre: 'SETUP · NETWORKS · THE KEY', etat: compo(3, (S) => { S.section = 2; S.reseaux = true; S.wifi = { allume: true, cherche: 0, choisi: 1, rejoint: -1 }; ecrit(S, 'KEY', 'Tako2', { maj: false, croix: [2, 0] }); }) },
+  'clavier-cherche': { capture: 'biblio-clavier-chercher', titre: 'SOUND · SEARCH', etat: compo(2, (S) => { S.liste = true; ecrit(S, 'SEARCH', 'BR', { maj: true, croix: [0, 3] }); }) },
+  'projet-liste': { capture: 'projets-liste', titre: 'SETUP · SONG · THE CARD', etat: compo(3, (S) => { S.section = 3; S.morceaux = [{ nom: 'DEMO', tempo: 124, ton: 'B MAJ', minutes: 2 }, ...MORCEAUX]; S.morceau = 1; S.croix = 'morceau.1'; }) },
+  'projet-suite': { capture: 'projets-suite', titre: 'SETUP · SONG · MORE', etat: compo(3, (S) => { S.section = 3; S.morceaux = [{ nom: 'DEMO', tempo: 124, ton: 'B MAJ', minutes: 2 }, ...MORCEAUX]; S.morceau = 2; S.suite = true; dits(S, 'DEMO SAVED'); }) },
+  'projet-cherche-mac': { capture: 'projet-cherche-atelier', titre: 'SETUP · SONG · LOOKING FOR THE MAC', etat: compo(3, (S) => { S.section = 3; S.envoi = 0; }) },
+  'projet-vers-mac': { capture: 'projet-vers-atelier', titre: 'SETUP · SONG · TO THE MAC', etat: compo(3, (S) => { S.section = 3; S.envoi = 69; }) },
+  'son-carte': { capture: 'biblio-tri-date', titre: 'SOUND · THE CARD', etat: compo(2, (S) => { S.liste = true; S.pageSons = 9; S.tenu = 72; S.favoris = ['AURORA']; }) },
+  'son-carte-vide': { capture: 'son-vue-carte-vide', titre: 'SOUND · AN EMPTY CARD', etat: compo(2, (S) => { S.liste = true; S.pageSons = 9; S.carte = 'vide'; }) },
+  'son-carte-absente': { capture: 'son-carte-absente', titre: 'SOUND · NO CARD', etat: compo(2, (S) => { S.liste = true; S.pageSons = 9; S.carte = 'absente'; }) },
+  'son-range': { capture: 'biblio-panneau', titre: 'SOUND · KEEP IT TIDY', etat: compo(2, (S) => { S.liste = true; S.pageSons = 9; S.panneau = { nom: 'AURORA', tag: 'PAD', favori: true }; S.croix = 'panneau.1'; }) },
+  'son-supprime': { capture: 'biblio-supprimer', titre: 'SOUND · DELETE', etat: compo(2, (S) => { S.liste = true; S.pageSons = 9; S.panneau = { nom: 'SOFT GLASS', tag: '', favori: false, sur: true }; S.croix = 'panneau.4'; dits(S, 'DELETE FROM THE CARD ? PRESS AGAIN', true); }) },
+  'son-sample': { capture: 'son-sample-0', titre: 'SOUND · A SOUND FROM THE LAB', etat: compo(2, (S) => { sample(S); S.croix = 'son.sDepart'; S.M.pistes[0].son.sample.depart = 1; }) },
+  'son-sample-absent': { capture: 'son-sample-absent', titre: 'SOUND · MISSING FROM THE CARD', etat: compo(2, (S) => { sample(S, { absent: true }); }) },
+  'son-nuage': { capture: 'grain-ds', titre: 'SOUND · A CLOUD, ON THE DS', etat: compo(2, (S) => { sample(S, { nom: 'DRONE', zones: 1, boucle: '', nuage: true }); dits(S, 'CLOUD PLAYS STRAIGHT HERE', true); }) },
+  'son-fut-sample': { capture: 'futs-kick', titre: 'SOUND · DRUMS · A SAMPLE', etat: compo(2, (S) => { S.piste = 4; S.fut = 0; S.M.batterie.futs[0].sample = KICK; S.croix = 'fut.4'; }) },
+  'groupe-box': { capture: 'ensemble-box', titre: 'SETUP · GROUP · VIA THE BOX', etat: compo(3, (S) => { groupe(S, {}); rendre(S); S.M.reglages.box = true; }) },
+  'groupe-cherche': { capture: 'ensemble-recherche', titre: 'SETUP · GROUP · WHO LEADS', etat: compo(3, (S) => { groupe(S, { role: 'FOLLOW', cherche: 9, trouves: [['LAZ', 0], ['CAMILLE', 1]] }); S.croix = 'chef-trouve.0'; }) },
+  'groupe-suit': { capture: 'ensemble-membre', titre: 'SETUP · GROUP · FOLLOWING', etat: compo(3, (S) => { groupe(S, { role: 'FOLLOW', nb: 2, chef: 'LAZ' }); }) },
+  'groupe-recu': { capture: 'ensemble-membre-recu', titre: 'SETUP · GROUP · A SONG CAME', etat: compo(3, (S) => { groupe(S, { role: 'FOLLOW', nb: 2, chef: 'LAZ', recu: 'NIGHT BUS' }); dits(S, 'NIGHT BUS FROM LAZ', true); }) },
+  'groupe-envoi': { capture: 'ensemble-chef-envoi', titre: 'SETUP · GROUP · SENDING', etat: compo(3, (S) => { groupe(S, { role: 'LEAD', nb: 3, envoi: true }); joue(S, 21, 16); dits(S, 'SENDING DEMO', true); }) },
+  'miroir-pas': { capture: 'miroir-pas', titre: 'A MIRROR · STEPS', etat: compo(0, (S) => { S.piste = 1; S.pas = 5; S.ensemble.role = 'MIRROR'; dits(S, 'MIRROR OF TAKO'); }) },
+  'miroir-jouer': { capture: 'miroir-jouer', titre: 'A MIRROR · LIVE', etat: live(0, (S) => { joue(S, 72); S.ensemble.role = 'MIRROR'; }) },
+  'live-table': { capture: 'nuage-live-ds-tenu', titre: 'LIVE · HOLD, A SOUND WITH A TABLE', etat: live(2, (S) => { joue(S, 87); S.table = 0.78; S.tenus = { FREEZE: true }; }) },
   'moment-scene': { titre: 'LIVE · A SCENE STARTS', etat: live(0, (S) => { joue(S, 66); S.moment = { nom: 'carton-drop', etat: { nom: 'CHORUS' }, de: 0, dure: 16, fige: true }; }) },
   'moment-enregistre': { titre: 'COMPO · SETUP · SONG · SAVED', etat: compo(3, (S) => { S.section = 3; S.M.enregistre = true; S.moment = { nom: 'annonce-coffre', etat: { nom: 'DEMO' }, de: 0, dure: 12, fige: true }; }) },
 };

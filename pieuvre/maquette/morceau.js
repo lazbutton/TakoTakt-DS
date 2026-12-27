@@ -48,11 +48,15 @@ const unCarre = (p) => p.osc2.v === 1 || (p.osc1.v === 1 && p.mode.v !== 2);
 /** Les huit cases d'une sous-page, telles que ce son les montre : la sixième d'OSC est ce qui lui sert (l'indice en FM, la
  *  largeur s'il a un carré, sinon le sub) ; `vain` : il n'entend pas ce réglage, la case est grise (`sans_effet` d'`ui.c`). */
 export function casesDuSon(s, g, k) {
+  if (s.sample && g === 0) { const X = s.sample, absent = X.absent, p = s.p; X.R ??= { nom: { nom: 'SAMPLE', v: 0, choix: [X.nom] }, zones: { nom: 'ZONES', v: 0, choix: [absent ? '-' : String(X.zones)] }, depart: { nom: 'START', v: X.depart ?? 0, choix: absent || X.nuage ? ['-'] : ['HEAD', 'LOOP'] }, boucle: { nom: 'LOOP', v: 0, choix: [absent || !X.boucle ? '-' : X.boucle] } }; return [['sNom', X.R.nom], ['sZones', X.R.zones], ['semi', p.semi], ['detune', p.detune], ['sDepart', X.R.depart], ['sBoucle', X.R.boucle], ['glisse', p.glisse], ['jeu', p.jeu]].map(([cle, r]) => ({ cle, r, vain: !!absent && /^s[A-Z]/.test(cle), nom: r.nom })); }
   const p = s.p, m = p.mode.v, fm = m === 2, seul1 = !fm && !p.mix.v, timbre = unCarre(p) ? 'WIDTH' : fm ? 'FM' : 'PAN';
   const vains = { osc1: fm || (m === 0 && p.mix.v === 127), osc2: seul1, semi: seul1, detune: seul1, largeur: !unCarre(p), fm: !fm, ecart: p.unisson.v < 2, stereo: p.unisson.v < 2, subSorte: !p.sub.v, saturSorte: !p.satur.v, bruitEnv: !p.bruit.v, velHauteur: !p.envHauteur.v, l1vitesse: p.l1tempo.v > 0, l2vitesse: p.l2tempo.v > 0 };
   for (const q of 'adsrtc') { vains[`f${q}`] = !p.envFiltre.v && !(p.bruit.v && p.bruitEnv.v); vains[`h${q}`] = !p.envHauteur.v; }
   return SOUS_PAGES[g][k][1].map((c) => { const cle = g === 0 && c === 'largeur' ? (fm ? 'fm' : unCarre(p) ? 'largeur' : 'sub') : c; return { cle, r: p[cle], vain: !!vains[cle], nom: c.endsWith('timbre') ? timbre : c === 'envFiltre' && g === 2 ? 'AMOUNT' : p[cle].nom }; });
 }
+/** Un son du Lab, posé sur une piste : un sample et ce qu'on y règle. La première page du Son est la sienne. */
+export const SAMPLE = { nom: 'AURORA', zones: 4, boucle: '4.0', debut: 34, forme: Array.from({ length: 56 }, (_, i) => Math.min(1, 0.1 + i / 9) * (0.72 + 0.28 * Math.sin(i * 1.7) * Math.sin(i * 0.31))) };
+export const KICK = { nom: 'KICK 808 LAZ', forme: Array.from({ length: 56 }, (_, i) => Math.min(1, i / 9 + 0.35) * Math.exp(-Math.max(0, i - 9) / 11)) };
 /** La troisième enveloppe porte le nom de ce qu'elle mène ; un point sous une sous-page dit que le son s'en sert. */
 export const nomSousPage = (s, g, k) => (g === 2 && k === 2 ? ['PITCH', 'SYNC', 'FM', 'PITCH'][s.p.mode.v] : SOUS_PAGES[g][k][0]);
 export function sousPageSert(s, g, k) { const p = s.p; if (g === 2) return k === 0 || !casesDuSon(s, 2, k)[0].vain; if (g !== 3) return false; const l = `l${k + 1}`; return p[`${l}hauteur`].v + p[`${l}filtre`].v + p[`${l}volume`].v + p[`${l}timbre`].v > 0; }
@@ -89,6 +93,10 @@ export const SONS = [
   ['PIANO', 'KEYS'], ['E. PIANO'], ['ORGAN'], ['CLAV'], ['FLUTE', 'LEAD'], ['SAW LEAD'], ['SQUARE LEAD'], ['WHISTLE'],
 ];
 export const NB_PAGES_SONS = 10;
+/** Les sons faits dans le Lab, sur la carte : un sample (un point plein) ou des réglages (un rond). La dernière page de la vue. */
+export const CARTE = [['AURORA', 1, 'NOTE'], ['WIDE MIST', 0, ''], ['WHITE NIGHT', 1, 'LOOP'], ['SOFT GLASS', 0, ''], ['KICK 808 LAZ', 1, 'KIT'], ['LONG AH', 1, 'TALK'], ['DRONE', 1, 'CLOUD'], ['STRING', 0, 'PLUCK']];
+/** Des morceaux sur la carte. */
+export const MORCEAUX = [['NIGHT BUS', 140, 'F# MIN', 6], ['HANGAR', 165, 'G MIN', 8], ['SLOW TIDE', 96, 'G MAJ', 8], ['MAGNET', 160, 'G# MIN', 3], ['AFTER RAIN', 110, 'C MAJ', 6]].map(([nom, tempo, ton, minutes]) => ({ nom, tempo, ton, minutes }));
 /** Les réseaux que la DS trouve, dans la maquette : leur nom, leur force (1 à 3), et s'ils sont ouverts. */
 export const RESEAUX = [{ nom: 'TAKOTAKT', force: 3, ouvert: true }, { nom: 'STUDIO', force: 2, ouvert: false }, { nom: 'CAFE 12', force: 1, ouvert: true }];
 
@@ -104,12 +112,15 @@ export function neuf() {
     section: 0, croix: null,                                // la section des réglages ; où est la croix (un nom de réglage)
     joue: false, t: 0,                                      // la position, en pas depuis le départ
     scene: 0, attente: -1, attentes: [0, 0, 0, 0, 0, 0, 0, 0], ecarts: 0,
-    xy: [0, 0], tenus: {}, filtre: [1, 0, 1, 0],
+    xy: [0, 0], tenus: {}, filtre: [1, 0, 1, 0], table: -1,   // Tenir ; table : où est le stylet dans le nuage (−1 : la piste n'en a pas)
     moment: null,                                           // un dessin qui passe : { nom, etat, de, dure } (un carton de scène, une annonce)
     horloge: 0,                                             // le temps qui passe, en pas, que le morceau joue ou non
     reseaux: false, session: false, wifi: { allume: false, cherche: 0, choisi: -1, rejoint: -1 },   // Réglages › MIDI : la sous-page des réseaux, la session du Mac
-    ensemble: { role: 'ALONE', nb: 0, cherche: 0 },         // Réglages › Groupe
-    message: '',
+    ensemble: { role: 'ALONE', nb: 0, cherche: 0, chef: 'TAKO', trouves: [], recu: '', envoi: false },         // Réglages › Groupe
+    message: null,                                          // un mot au pied de l'écran du haut : { texte, attend }
+    clavier: null,                                          // écrire : { quoi, texte, max, maj, signes, croix: [rangée, touche] }
+    morceaux: [], morceau: 0, decal: 0, suite: false, envoi: -1,   // Réglages › Projet : ceux de la carte, le choisi, « ••• », l'envoi au Mac (−1 : rien ; 0 : on cherche)
+    carte: 'pleine', favoris: [], tri: 0, panneau: null, recherche: '',   // la vue des sons : la carte (pleine, vide, absente), ranger un son
   };
 }
 /** Qui joue dans la scène, coupures comprises : les quatre pistes, la batterie, les trois fûts. */

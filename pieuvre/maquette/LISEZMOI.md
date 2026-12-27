@@ -14,7 +14,7 @@ Demandée le 27 décembre 2026. Ses mots, dans l'ordre :
 
 10. Devant les marges de l'écran du bas : « Parfait », et la demande d'en faire une vraie ROM (`../PLAN.md`).
 
-**Où on en est** : la maquette est acceptée. Elle fait foi pour la ROM : chaque état est dans `reference/`, ses deux écrans aux vrais pixels (`node reference.mjs` les refait, `--verifier` les compare). La page qu'on touche : l'artefact privé « TakoTakt DS · maquette », https://claude.ai/artifact/AFUNP57q5UVgFgcSSFGDky . Les pages qui lui manquent encore : la fiche P02 du plan.
+**Où on en est** : la maquette est acceptée. Elle fait foi pour la ROM : chaque état est dans `reference/`, ses deux écrans aux vrais pixels (`node reference.mjs` les refait, `--verifier` les compare). La page qu'on touche : l'artefact privé « TakoTakt DS · maquette », https://claude.ai/artifact/AFUNP57q5UVgFgcSSFGDky . Depuis P02, toutes les pages du jeu y sont, la nouvelle page Son comprise.
 
 ## Les règles (les mêmes sur toutes les pages)
 
@@ -22,6 +22,8 @@ Demandée le 27 décembre 2026. Ses mots, dans l'ordre :
 - **Un seul crayon** : tout passe par la toile en trait fin des dessins (`dessins/toile-hd.js`), sur du noir, 5 bits par couleur comme la DS. Un trait d'interface a l'épaisseur d'un trait de dessin.
 - **Les mêmes lettres** : celles des dessins (`dessins/lettres.js`), en anglais et en capitales. Trois tailles : les libellés (7 pixels et demi), les noms (10), les valeurs en trait fin (18) ; une quatrième, fine (9), là où il faut un dièse ou un « m » dans une petite case (la note d'un pas, un degré). On abrège quand c'est évident (VEL, CHORD, MELO, MA7).
 - **L'écran du haut** : une ligne d'état, UN dessin (248 × 124, tel quel, à peine réduit), une bande, le pied. Ses marges sont celles de l'écran du bas : 4 pixels pour les traits (`essai.mjs` vérifie que rien ne s'y allume), 6 pour les mots, le pied à la hauteur des noms d'onglets. Le dessin est celui de ce qu'on règle en bas : il suit la croix. Quand elle est sur un réglage, sa part du dessin passe en blanc et le reste s'éteint (la « molette tournée » de la charte).
+- **Les deux écrans disent la même valeur** : ce que le dessin écrit est ce que la case écrit (3.2K, pas 66).
+- **Un réglage que le son n'entend pas** : sa valeur et sa jauge en gris. Un seul choix possible : pas de jauge. **Un mot au pied de l'écran du haut** prend la place du reste ; en ambre s'il attend une réponse.
 - **Un dessin qui passe** (un « moment ») : après un geste qui fait quelque chose (effacer, couper, garder, enregistrer, envoyer), son dessin prend l'écran du haut une seconde ou deux, puis celui de la page revient. Ce sont ses dessins de moments, tels quels.
 - **Blanc** : ce qui est choisi, ce qui joue ; **gris** : le reste. **Un cadre** : la croix est ici, et rien d'autre ; un seul par écran au plus, aucun en haut (`essai.mjs` les compte). Un bouton est son mot ou son icône ; ce qui mène ailleurs porte un chevron. **Un trait dessous** : celui qu'on a choisi parmi ses voisins (une piste, un fût, une page, une scène ; pas les onglets du bas : celui où l'on est est en blanc, sans trait) ou ce qui est allumé (un pas, un pad qui sonne, un geste tenu) ; à peine visible quand c'est éteint ; **ambre et en tirets** : ce qui attend la mesure. **Barré** : ce qui est coupé.
 - **La couleur, en discret** : elle ne remplit rien, elle teinte un trait fin. Elle dit QUI : une teinte par piste (CHORDS rose, BASS bleu, ARP menthe, MELODY lilas, DRUMS aqua), sur le souligné de la piste, ses pas allumés, ses jauges, le trait sous son pad quand il sonne, ses voix. L'ambre, la seule chaude, dit ce qui ATTEND la mesure. Rien d'autre n'est en couleur : les dessins, les valeurs, la croix restent blancs. Les teintes ne sont pas celles du jeu : cinq douces de même clarté et de même force (OKLCH 0,80 / 0,13, une tous les 50° du rose à la menthe), dans `outils.js`.
@@ -42,11 +44,17 @@ Demandée le 27 décembre 2026. Ses mots, dans l'ordre :
 | Compo › Accords | `flute` | |
 | Compo › Accords : la tonalité | `annonce-carillon` | |
 | Compo › Accords : la croix sur un degré | `poteau` : un poteau indicateur, une flèche par accord qui vient souvent ensuite ; en blanc, celui qui est déjà écrit après | **neuf** |
-| Compo › Son : Osc (et MODE, FM de l'onglet Plus) | `balance` : une onde sur chaque plateau, le mélange fait pencher le fléau, l'onde du second se serre quand on l'accorde plus haut | **neuf** |
-| Compo › Son : Filtre | `iris` | adapté : sans son cartouche |
-| Compo › Son : Env | `montagnes` : l'enveloppe où est la croix, l'autre derrière en pointillé | adapté |
-| Compo › Son : LFO | `bateau` ; la seconde rangée (largeur, volume, pan, écho) : `phare` | REVERB dit VOLUME |
-| Compo › Son : Plus | `spirographe` ; ENV MOD : `marionnette` | DETUNE dit SPREAD |
+| Compo › Son : OSC | `balance` ; GLIDE et MODE : `patineur` | **neuf** ; adapté : sans VELO ni BEND |
+| Compo › Son : FILTER | `iris` | adapté : les valeurs comme en bas, sans son cartouche |
+| Compo › Son : ENV (AMP, FILTER, PITCH) | `montagnes` : celle qu'on règle, sa tenue et sa courbe ; les autres derrière en pointillé | adapté |
+| Compo › Son : LFO 1, LFO 2 | `bateau` : ses huit formes, l'autre LFO derrière en pointillé | adapté |
+| Compo › Son : MORE, TONE | `balance` ; LO-FI : `colline` ; SUB : `spirographe` ; CLIP : `ampoule` ; BURST : `iris` | adaptés |
+| Compo › Son : MORE, VOICE | `spirographe` ; STEREO, VOLUME, PAN, ECHO : `phare` | adapté |
+| Compo › Son : un son du Lab | `ciseaux` : son onde, sa boucle entre les deux paires ; introuvable : `annonce-loupe` | adapté |
+| Compo › Son : la carte vide ou absente | `cactus` | adapté : ses mots |
+| Compo › Son : un fût en sample | `ciseaux` | adapté |
+| Écrire un nom ; une clé ; une recherche | `plume` ; `coquillages` ; `ciel` | ses minuscules servent aussi au clavier |
+| Live › Tenir, un son qui se lit à une place | `kaleidoscope`, tant que le stylet y est | adapté : sans WARP ni AMOUNT |
 | Compo › Son : ♪ | `joue-piano` | |
 | Compo › Son : la vue des sons | `ciel` | adapté : sans VARY ni DB, la famille sans son cadre |
 | Compo › Son : la batterie | `goutte` | DRIVE et NOISE dits DECAY et LEVEL |
@@ -97,7 +105,7 @@ Voir la page sans l'artefact : `python3 -m http.server 8139 --bind 127.0.0.1` da
 
 ## Ce que la maquette ne fait pas
 
-Le son. Les sous-pages, sauf Réseaux (le clavier pour nommer ou pour écrire une clé : un réseau fermé répond « KEY NEEDED » ; la liste des projets qui défile ; Rendus). L'édition fine : on allume un pas, on glisse un réglage, on coupe une piste, on lance une scène ; pas plus. Le Wi-Fi, la session du Mac et le groupe sont joués : trois réseaux inventés, deux autres joueurs qui arrivent au bout d'une recherche. Les messages du pied de l'écran du haut.
+Le son. Les rendus en WAV, que la DS n'a pas. L'édition fine : on allume un pas, on glisse un réglage, on coupe une piste, on lance une scène ; pas plus. Le Wi-Fi, la session du Mac et le groupe sont joués : trois réseaux inventés, deux autres joueurs qui arrivent au bout d'une recherche. Les messages du pied de l'écran du haut.
 
 ## Pas vérifié
 

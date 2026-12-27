@@ -13,9 +13,10 @@
 //  - trois tailles de lettres : les libellés (7 pixels et demi), les noms (10), les valeurs en trait fin (18).
 import { Ecran } from './ecran.js';
 import { arc } from './dessins/toile.js';
+import { bref } from './dessins/lettres.js';
 import { secondes } from './dessins/musique.js';
 import { AMBRE, AQUA, BLANC, BLEU, CLAIR, FAIBLE, FOND, LILAS, MENTHE, MOT, PICTOS, ROSE, barre, cadre, charger, dessin, forme, grain, largeurMot, largeurNombre, mot, nombre, rond, trait, vider } from './outils.js';
-import { DEGRES, GAMME_MAJEURE, NB_PAGES_SONS, NOTES, PISTES, RESEAUX, SONS, SOUS_PAGES, TEMPOS, TYPES, accordAu, casesDuSon, nomSousPage, sousPageSert, nomAccord, nomDeNote, notesAccord, sonnent } from './morceau.js';
+import { CARTE, DEGRES, GAMME_MAJEURE, KICK, MORCEAUX, NB_PAGES_SONS, NOTES, PISTES, RESEAUX, SONS, SOUS_PAGES, TEMPOS, TYPES, accordAu, casesDuSon, nomSousPage, sousPageSert, nomAccord, nomDeNote, notesAccord, sonnent } from './morceau.js';
 
 // La géométrie du jeu (ui.c)
 const BARRE_Y = 162, GRILLE_Y = 28, PAS_H = 27, LIGNE_Y = 89, PANNEAU_Y = 115, PANNEAU_H = 42;
@@ -30,11 +31,12 @@ const CARTONS = { INTRO: 'carton-intro', VERSE: 'carton-verse', CHORUS: 'carton-
 
 /** Les dessins dont la maquette se sert : à charger avant le premier `rendre`. */
 const DESSINS = [['pieuvre'], ['oiseaux'], ['grenouille'], ['flute'], ['escargot'], ['spirographe'], ['joue-piano'], ['goutte'], ['metronome'], ['coucou'], ['annonce-casque'], ['pieuvre-noeud'], ['vue-chef'], ['ficelle'],
-  ['annonce-coffre'], ['annonce-carillon'], ['annonce-balai'], ['annonce-etire'], ['annonce-copie'], ['annonce-oups'], ['pieuvre-enregistre'], ['pieuvre-attend'], ['pieuvre-chut'], ['pieuvre-tape'], ['bouteille'], ['bocal'], ['yoyo'], ['plume'],
+  ['annonce-coffre'], ['annonce-carillon'], ['annonce-balai'], ['annonce-etire'], ['annonce-copie'], ['annonce-oups'], ['annonce-oeuf'], ['pieuvre-enregistre'], ['pieuvre-attend'], ['pieuvre-chut'], ['pieuvre-tape'], ['bouteille'], ['bocal'], ['yoyo'],
   ['carton-intro'], ['carton-verse'], ['carton-drop'], ['carton-break'], ['carton-outro'], ['vague', 'dessins-ds'], ['roue', 'dessins-ds'], ['iris', 'dessins-ds'], ['ciel', 'dessins-ds'], ['montagnes', 'dessins-ds'], ['ricochets', 'dessins-ds'], ['disques', 'dessins-ds'],
   ['tulipes', 'dessins-neufs'], ['poteau', 'dessins-neufs'], ['balance', 'dessins-neufs'], ['coquillages', 'dessins-neufs'], ['crayons', 'dessins-neufs'], ['canetons', 'dessins-neufs'], ['tenus', 'dessins-neufs'],
-  ['bateau', 'dessins-ds'], ['patineur', 'dessins-ds'], ['colline', 'dessins-ds'], ['ampoule', 'dessins-ds'], ['phare', 'dessins-ds']];
-export const preparer = () => Promise.all(DESSINS.map(([n, d]) => charger(n, d)));
+  ['bateau', 'dessins-ds'], ['patineur', 'dessins-ds'], ['colline', 'dessins-ds'], ['ampoule', 'dessins-ds'], ['plume', 'dessins-ds'], ['ciseaux', 'dessins-ds'], ['cactus', 'dessins-ds'], ['annonce-loupe'], ['kaleidoscope', 'dessins-ds'], ['phare', 'dessins-ds']];
+let PLUME = null;   // ses minuscules : le clavier écrit avec
+export const preparer = async () => { await Promise.all(DESSINS.map(([n, d]) => charger(n, d))); PLUME = await charger('plume', 'dessins-ds'); };
 
 /** Un libellé (7 pixels et demi). */
 const lib = (E, x, y, s, o = {}) => mot(E, x, y, s, { z: 1.5, ...o });
@@ -70,7 +72,7 @@ export function avancer(S, d) {
   S.horloge += d; const W = S.wifi, G = S.ensemble;
   if (S.moment && S.horloge >= S.moment.de + S.moment.dure) S.moment = null;
   if (W.cherche > 0) W.cherche = Math.max(0, W.cherche - d);                                        // la recherche des réseaux finit
-  if (G.cherche > 0) { G.cherche = Math.max(0, G.cherche - d); if (!G.cherche) G.nb = 2; }           // les autres du groupe arrivent
+  if (G.cherche > 0) { G.cherche = Math.max(0, G.cherche - d); if (!G.cherche) { if (G.role === 'LEAD') G.nb = 2; else G.trouves = [['LAZ', 0], ['CAMILLE', 1]]; } }           // les autres du groupe arrivent
   if (!S.joue) return;
   const avant = Math.floor(S.t / 16); S.t += d;
   if (Math.floor(S.t / 16) === avant) return;
@@ -79,9 +81,9 @@ export function avancer(S, d) {
 }
 /** Ce que font les touches et le stylet. Chaque geste change l'état ; on redessine après. */
 export const A = {
-  onglet: (S, i) => { S.page[S.mode] = i; S.liste = false; S.croix = null; S.tenu = -1; },
+  onglet: (S, i) => { S.clavier = null; S.panneau = null; S.page[S.mode] = i; S.liste = false; S.croix = null; S.tenu = -1; },
   ongletSuivant: (S) => A.onglet(S, (S.page[S.mode] + 1) % 4),
-  mode: (S) => { S.mode = S.mode === 'compo' ? 'live' : 'compo'; S.croix = null; S.liste = false; },
+  mode: (S) => { S.clavier = null; S.mode = S.mode === 'compo' ? 'live' : 'compo'; S.croix = null; S.liste = false; },
   lecture: (S) => { if (S.joue && S.mode === 'live' && S.attente !== -2) { S.attente = -2; return; } S.joue = !S.joue; S.attente = -1; S.t = 0; S.debut = 0; if (S.joue && S.mode === 'live') partir(S, S.scene); if (!S.joue) { S.attentes.forEach((a, k) => { if (a) basculer(S, k); }); S.attentes.fill(0); S.moment = null; } },
   piste: (S, t) => { if (S.piste === t) { basculer(S, t); if (!S.joue && coupee(S, t)) moment(S, 'pieuvre-chut', { piste: PISTES[t] }, 10); } else { S.piste = t; S.vue = 0; S.croix = null; S.tenu = -1; } },
   pisteSuivante: (S) => { S.piste = (S.piste + 1) % 5; S.vue = 0; S.croix = null; },
@@ -93,24 +95,25 @@ export const A = {
   scene: (S, k) => { if (S.joue) S.attente = S.attente === k ? -1 : k; else S.scene = k; },
   revenir: (S, dit = true) => { const defait = S.ecarts + S.attentes.filter(Boolean).length + [0, 1, 2, 3, 4, 5, 6, 7].filter((k) => coupee(S, k)).length; [0, 1, 2, 3, 4, 5, 6, 7].forEach((k) => { if (coupee(S, k)) basculer(S, k); }); S.attentes.fill(0); S.ecarts = 0; if (dit && defait) moment(S, 'yoyo', { sens: -1, quoi: 'SCENE' }, 10); },
   son: (S, i, nom) => { if (S.tenu === i) { S.M.pistes[S.piste].son.nom = nom; } S.tenu = i; },
-  enregistrer: (S) => { S.M.enregistre = true; moment(S, 'annonce-coffre', { nom: S.M.nom }, 12); },
+  enregistrer: (S) => { S.M.enregistre = true; if (!S.morceaux.some((q) => q.nom === S.M.nom)) S.morceaux.unshift({ nom: S.M.nom, tempo: S.M.tempo, ton: `${NOTES[S.M.tonique]} MAJ`, minutes: 2 }); moment(S, 'annonce-coffre', { nom: S.M.nom }, 12); },
 };
 
 // --- Ce qui est sur toutes les pages ---------------------------------------------------------------------------------
 
 /** L'écran du haut : la ligne d'état, petite, et un filet. Le dessin est dessous. */
-function entete(E, { joue = false, tempo = '124.0', position: pos = '', cpu = 62 } = {}) {
+function entete(E, { joue = false, tempo = '124.0', position: pos = '', cpu = 62, horloge = 'INT' } = {}) {
   let x = G_HAUT + mot(E, G_HAUT, 5, tempo, { n: BLANC });
   x += 5 + lib(E, x + 5, 7, 'BPM', { n: FAIBLE });
   if (joue) { trait(E, [[x + 9, 7], [x + 14, 10.5], [x + 9, 14], [x + 9, 7]], BLANC, { gras: 0.8 }); lib(E, x + 19, 7, pos, { n: CLAIR }); }
   lib(E, D_HAUT, 7, `CPU ${cpu}`, { n: FAIBLE, a: 'd' });
   rond(E, 202, 10.5, 3.5, FAIBLE);                                                           // le MIDI
   for (const r of [2.5, 5.5, 8.5]) trait(E, arc(186, 15, r, r, -0.125, 0.125), FAIBLE);    // le Wi-Fi
-  lib(E, 171, 7, 'INT', { n: MOT, a: 'd' });                                               // l'horloge
+  lib(E, 171, 7, horloge, { n: horloge === 'INT' ? MOT : BLANC, a: 'd' });                                               // l'horloge
 }
 /** L'écran du haut : le pied. Les voix (chacune de la teinte de la piste qui la tient), les niveaux, le mode. */
-function pied(E, { voix = [], max = 12, niveau = 0, live = false } = {}) {
+function pied(E, { voix = [], max = 12, niveau = 0, live = false, message = null } = {}) {
   const y0 = PIED_Y;
+  if (message) { grain(E, G_HAUT + 2, y0 + 4, BLANC, 1.1, message.attend ? AMBRE : null); lib(E, G_HAUT + 9, y0, message.texte, { n: BLANC, teinte: message.attend ? AMBRE : null }); return; }   // ce qu'elle a à dire, à la place du reste
   for (let i = 0; i < max; i++) { const x = G_HAUT + 1 + i * 4; if (i < voix.length) trait(E, [[x, y0 + 0.5], [x, y0 + 6.5]], BLANC, { teinte: COUL[voix[i]] }); else grain(E, x, y0 + 4, FAIBLE, 0.8); }
   lib(E, 59, y0, `${voix.length}/${max}`, { n: voix.length ? CLAIR : MOT });
   for (const y of [y0 + 2, y0 + 6]) { trait(E, [[92, y], [138, y]], 3, { tirets: [1, 2], gras: 0.6 }); if (niveau > 0) trait(E, [[92, y], [92 + 46 * niveau * (y === y0 + 2 ? 1 : 0.9), y]], BLANC, { gras: 0.8 }); }
@@ -153,7 +156,8 @@ function reglage(X, x, y, l, h, r, { teinte = null, petit = false, id = r.nom, n
   if (nom) lib(E, cx, y + 3, nom, { n: choisi ? BLANC : MOT, a: 'c' });
   if (grand) nombre(E, cx, y + h - 27, valeur, { r: 2, n: encre, a: 'c' }); else { const z = largeurMot(valeur) <= l - 10 ? 2 : 1.5; mot(E, cx, y + (petit ? (nom ? 13 : 5) : h - 22) + (z < 2 ? 1 : 0), valeur, { n: encre, a: 'c', z }); }
   const d = l < 56 ? 6 : 9, a = x + d, b = x + l - d, yj = y + h - 3; if (vain) teinte = null;
-  if (r.choix && r.choix.length <= 6) { const w = (b - a) / r.choix.length; for (let i = 0; i < r.choix.length; i++) trait(E, [[a + i * w + 1, yj], [a + (i + 1) * w - 1, yj]], i === r.v ? encre : 3, { gras: i === r.v ? 0.8 : 0.6, teinte: i === r.v ? teinte : null }); }
+  if (r.choix && r.choix.length < 2) ;   // rien à choisir : pas de jauge
+  else if (r.choix && r.choix.length <= 6) { const w = (b - a) / r.choix.length; for (let i = 0; i < r.choix.length; i++) trait(E, [[a + i * w + 1, yj], [a + (i + 1) * w - 1, yj]], i === r.v ? encre : 3, { gras: i === r.v ? 0.8 : 0.6, teinte: i === r.v ? teinte : null }); }
   else { const de = r.choix ? 0 : r.de, au = r.choix ? r.choix.length - 1 : r.a, k = (r.v - de) / (au - de), m = de < 0 ? (a + b) / 2 : a, v = a + (b - a) * k; trait(E, [[a, yj], [b, yj]], 3, { gras: 0.6 }); if (Math.abs(v - m) > 1) trait(E, [[m, yj], [v, yj]], encre, { gras: 0.8, teinte }); trait(E, [[v, yj - 2], [v, yj + 1]], encre, { gras: 0.8 }); }
   X.cible(x, y, l, h, () => { if (S.croix === id && r.choix) r.v = (r.v + 1) % r.choix.length; S.croix = id; }, { nom: `réglage ${id}`, glisser: (d, v0) => { const de = r.choix ? 0 : r.de, au = r.choix ? r.choix.length - 1 : r.a; r.v = borne(Math.round(v0 + (d * (au - de)) / 90), de, au); S.croix = id; }, valeur: () => r.v });
 }
@@ -207,10 +211,9 @@ function basPas(X) {
     pagesDePas(X, P, teinte, PISTES[t]);
     const q = P.pas[ici] ?? { v: 100, l: 1, c: 100 }, note = P.pas[ici]?.n ? { nom: 'NOTE', v: q.n, de: 36, a: 108, dit: nomDeNote, set: null } : { nom: 'NOTE', v: 0, de: 0, a: 1, dit: () => P.pas[ici]?.choix ?? (P.pas[ici] && t === 1 ? 'ROOT' : '-') };
     if (P.pas[ici]?.n) Object.defineProperty(note, 'v', { get: () => q.n, set: (v) => { q.n = v; } });
-    reglage(X, 4, PANNEAU_Y, 62, PANNEAU_H, note, { teinte, id: 'pas.note' });
-    reglage(X, 66, PANNEAU_Y, 62, PANNEAU_H, lie('VEL', q, 'v', { de: 1, a: 127 }), { teinte, id: 'pas.vel' });
-    reglage(X, 128, PANNEAU_Y, 62, PANNEAU_H, lie('LENGTH', q, 'l', { de: 1, a: 16 }), { teinte, id: 'pas.duree' });
-    reglage(X, 190, PANNEAU_Y, 62, PANNEAU_H, lie('CHANCE', q, 'c'), { teinte, id: 'pas.chance' });
+    // quatre réglages ; un cinquième quand le son se lit à une place (une table, un nuage) : celle de ce pas, ou celle de la piste
+    const cinq = P.table !== undefined, l = cinq ? 49.6 : 62; q.place ??= -1;
+    [[note, 'pas.note'], [lie('VEL', q, 'v', { de: 1, a: 127 }), 'pas.vel'], [lie('LENGTH', q, 'l', { de: 1, a: 16 }), 'pas.duree'], [lie('CHANCE', q, 'c'), 'pas.chance'], ...(cinq ? [[lie('PLACE', q, 'place', { de: -1, a: 100, dit: (v) => (v < 0 ? 'TRACK' : String(v)) }), 'pas.place']] : [])].forEach(([r, id], k) => reglage(X, 4 + k * l, PANNEAU_Y, l, PANNEAU_H, r, { teinte, id }));
     return;
   }
   aDroite(E, 248, LIGNE_Y + 5, 'ERASE', corbeille, CLAIR);
@@ -282,14 +285,16 @@ const nomDuSon = (i) => SONS[i]?.[0] ?? `SOUND ${i + 1}`;
 /** ‹, le nom du son (il ouvre la liste), › ; la liste ouverte : sa page, le tri, la recherche. */
 function ligneDuSon(X, P) {
   const { S, bas: E } = X, ici = Math.max(0, SONS.findIndex(([n]) => n === P.son.nom));
-  for (const [x, s] of [[4, -1], [222, 1]]) { chevron(E, s < 0 ? 12 : 244, 39, s); X.cible(x, 26, 30, 26, () => { if (S.liste) S.pageSons = (S.pageSons + s + NB_PAGES_SONS) % NB_PAGES_SONS; else P.son.nom = nomDuSon((ici + s + SONS.length) % SONS.length); }, { nom: s < 0 ? '‹' : '›' }); }
+  for (const [x, s] of [[4, -1], [222, 1]]) { chevron(E, s < 0 ? 12 : 244, 39, s); X.cible(x, 26, 30, 26, () => { if (S.liste) { S.pageSons = (S.pageSons + s + NB_PAGES_SONS) % NB_PAGES_SONS; S.panneau = null; } else P.son.nom = nomDuSon((ici + s + SONS.length) % SONS.length); }, { nom: s < 0 ? '‹' : '›' }); }
   if (S.liste) {
-    const w = mot(E, 37, 34, `SOUNDS ${S.pageSons + 1}/${NB_PAGES_SONS}`, { n: BLANC }); trait(E, [[w + 44, 41], [w + 48, 36.5], [w + 52, 41]], BLANC);
+    const w = mot(E, 37, 34, S.recherche ? `${S.recherche} · 1/1` : S.pageSons === NB_PAGES_SONS - 1 ? 'CARD' : `SOUNDS ${S.pageSons + 1}/${NB_PAGES_SONS}`, { n: BLANC }); trait(E, [[w + 44, 41], [w + 48, 36.5], [w + 52, 41]], BLANC);
     X.cible(37, 26, 122, 26, () => { S.liste = false; S.tenu = -1; }, { nom: 'fermer la liste' });
-    lib(E, 176, 35, 'A-Z', { n: MOT, a: 'c' });
-    rond(E, 205, 38, 4, CLAIR); trait(E, [[208, 41], [212, 45]], CLAIR);
+    lib(E, 176, 35, S.tri ? 'DATE' : 'A-Z', { n: MOT, a: 'c' }); X.cible(162, 26, 28, 26, () => { S.tri = 1 - S.tri; }, { nom: 'tri' });
+    rond(E, 205, 38, 4, S.recherche ? BLANC : CLAIR); trait(E, [[208, 41], [212, 45]], S.recherche ? BLANC : CLAIR); if (S.recherche) dessous(E, 199, 213, 49, { n: BLANC, teinte: COUL[S.piste] }); X.cible(192, 26, 28, 26, () => { if (S.recherche) S.recherche = ''; else ecrire(S, 'SEARCH'); }, { nom: 'chercher un son' });
   } else { const w = mot(E, 128, 34, P.son.nom, { n: BLANC, a: 'c' }) / 2; trait(E, [[w + 135, 37], [w + 139, 41.5], [w + 143, 37]], CLAIR); X.cible(37, 26, 182, 26, () => { S.liste = true; S.pageSons = Math.floor(ici / 8); }, { nom: 'ouvrir la liste' }); }
 }
+/** Une étoile : un favori. */
+const etoile = (E, x, y, n, teinte = null) => trait(E, Array.from({ length: 11 }, (_, i) => { const a = (i * Math.PI) / 5, r = i % 2 ? 2.6 : 6; return [x + r * Math.sin(a), y - r * Math.cos(a)]; }), n, { gras: 0.7, teinte });
 function basSon(X) {
   const { S, M, bas: E } = X, t = S.piste, teinte = COUL[t];
   rail(X);
@@ -297,17 +302,29 @@ function basSon(X) {
   const P = M.pistes[t];
   ligneDuSon(X, P);
   if (S.liste) {
-    // la vue des sons : huit par page ; un toucher fait entendre, le second donne
+    // la vue des sons : huit par page ; un toucher fait entendre, le second donne. La dernière page : ceux du Lab, sur la carte
+    const laCarte = S.pageSons === NB_PAGES_SONS - 1, C = laCarte ? (S.carte === 'pleine' ? CARTE : []) : [];
+    if (S.panneau) {
+      // ranger un son de la carte
+      const N = S.panneau, tenir = (q) => () => { S.croix = `panneau.${q}`; }; chevron(E, 12, 65, -1); mot(E, 24, 60, N.nom, { n: BLANC }); X.cible(4, 54, 248, 24, () => { S.panneau = null; S.message = null; S.croix = null; }, { nom: 'fermer le panneau' });
+      [['FAVOURITE', 0, 0], [`TAG · ${N.tag || 'NONE'}`, 1, 0], ['RENAME', 0, 1], ['DUPLICATE', 1, 1], ['DELETE', 0, 2]].forEach(([q, cx, cy], k) => {
+        const x = 4 + cx * 126, y = 80 + cy * 26, ici = S.croix === `panneau.${k}`; if (ici) cadre(E, x, y, 122, 24, BLANC, { r: 5 }); lib(E, x + 24, y + 9, q, { n: ici || (k === 0 && N.favori) ? BLANC : CLAIR, teinte: k === 4 && N.sur ? AMBRE : null }); if (k === 0) etoile(E, x + 11, y + 12, N.favori ? BLANC : MOT, N.favori ? teinte : null); if (k === 4 && N.sur) dessous(E, x + 24, x + 24 + largeurMot('DELETE', 1.5), y + 19, { attend: true });
+        X.cible(x, y, 122, 24, () => { S.croix = `panneau.${k}`; if (k === 0) N.favori = !N.favori; if (k === 1) N.tag = { '': 'KICK', KICK: 'PAD', PAD: '' }[N.tag] ?? ''; if (k === 2) ecrire(S, 'RENAME', N.nom[0] + N.nom.slice(1).toLowerCase()); if (k === 4) { N.sur = !N.sur; S.message = N.sur ? { texte: 'DELETE FROM THE CARD ? PRESS AGAIN', attend: true } : null; } }, { nom: `ranger ${q}` });
+      });
+      return;
+    }
+    if (laCarte && !C.length) return;   // l'écran du haut le dit
     for (let k = 0; k < 8; k++) {
-      const i = S.pageSons * 8 + k, x = k < 4 ? 4 : 130, y = 54 + (k % 4) * 26, nom = nomDuSon(i), sien = nom === P.son.nom;
-      if (i === S.tenu) cadre(E, x, y, 122, 24, BLANC, { r: 5 });
-      const w = mot(E, x + 8, y + 7, nom, { n: i === S.tenu || sien ? BLANC : CLAIR }); if (sien) trait(E, [[x + 8, y + 20.5], [x + 8 + w, y + 20.5]], BLANC, { gras: 0.6, teinte });
-      if (SONS[i]?.[1]) lib(E, x + 116, y + 9, SONS[i][1], { n: FAIBLE, a: 'd' });
-      X.cible(x, y, 122, 24, () => A.son(S, i, nom), { nom: `son ${nom}` });
+      const i = S.pageSons * 8 + k, x = k < 4 ? 4 : 130, y = 54 + (k % 4) * 26, q = C[k], nom = laCarte ? q[0] : nomDuSon(i), sien = nom === P.son.nom, tenu = i === S.tenu, x1 = laCarte ? x + 17 : x + 8, etiquette = laCarte ? q[2] : SONS[i]?.[1];
+      if (tenu) cadre(E, x, y, 122, 24, BLANC, { r: 5 }); if (laCarte) { if (q[1]) grain(E, x + 9, y + 12, tenu ? BLANC : MOT, 1.6, tenu ? teinte : null); else rond(E, x + 9, y + 12, 1.8, tenu ? BLANC : MOT, { gras: 0.6 }); }
+      const court = tenu && laCarte, dit = court ? bref(nom, 34) : nom, w = mot(E, x1, y + 7, dit, { n: tenu || sien ? BLANC : CLAIR }); if (sien) trait(E, [[x1, y + 20.5], [x1 + w, y + 20.5]], BLANC, { gras: 0.6, teinte });
+      if (court) { const F = S.favoris.includes(nom); etoile(E, x + 90, y + 12, F ? BLANC : MOT, F ? teinte : null); for (const dx of [-5, 0, 5]) grain(E, x + 109 + dx, y + 12, CLAIR, 0.9); } else if (etiquette && largeurMot(dit) + largeurMot(etiquette, 1.5) < (laCarte ? 94 : 104)) lib(E, x + 116, y + 9, etiquette, { n: FAIBLE, a: 'd' });
+      X.cible(x, y, court ? 74 : 122, 24, () => A.son(S, i, nom), { nom: `son ${nom}` });
+      if (court) { X.cible(x + 74, y, 24, 24, () => { S.favoris = S.favoris.includes(nom) ? S.favoris.filter((f) => f !== nom) : [...S.favoris, nom]; }, { nom: 'favori' }); X.cible(x + 98, y, 24, 24, () => { S.panneau = { nom, tag: '', favori: S.favoris.includes(nom) }; }, { nom: 'ranger' }); }
     }
     return;
   }
-  GROUPES.forEach((nom, g) => { choix(E, (XG[g] + XG[g + 1]) / 2, 59, nom, g === S.groupe, { teinte }); X.cible(XG[g], 52, XG[g + 1] - XG[g], 26, () => { S.groupe = g; S.croix = null; }, { nom: `groupe ${nom}` }); });
+  GROUPES.forEach((nom, g) => { choix(E, (XG[g] + XG[g + 1]) / 2, 59, g === 0 && P.son.sample ? 'SMPL' : nom, g === S.groupe, { teinte }); X.cible(XG[g], 52, XG[g + 1] - XG[g], 26, () => { S.groupe = g; S.croix = null; }, { nom: `groupe ${nom}` }); });
   const cle = S.groupe === 5 ? BLANC : MOT; rond(E, 228.5, 66, 2.6, cle); trait(E, [[231, 66], [231, 56], [236, 58.5], [236, 61]], cle);   // une note : le clavier
   if (S.groupe === 5) trait(E, [[224, 70.5], [239, 70.5]], BLANC, { teinte });
   X.cible(210, 52, 42, 26, () => { S.groupe = 5; S.croix = null; }, { nom: 'groupe piano' });
@@ -336,8 +353,8 @@ function piano(X, teinte) {
 function basSonBatterie(X) {
   const { S, M, bas: E } = X, B = M.batterie, F = B.futs[S.fut], teinte = COUL[4];
   B.futs.forEach((f, k) => { choix(E, 45 + k * 83, 33, f.nom, k === S.fut, { teinte, coupe: f.coupe }); X.cible(4 + k * 83, 26, 82, 26, () => A.fut(S, k), { nom: `fût ${f.nom}` }); });
-  const l = 248 / 6; F.modeles.forEach((m, k) => { choix(E, 4 + (k + 0.5) * l, 59, m, k === F.modele, { teinte }); X.cible(4 + k * l, 52, l, 26, () => { F.modele = k; }, { nom: `modèle ${m}` }); });
-  F.reglages.slice(0, 4).forEach((r, i) => reglage(X, 4 + i * 62, 80, 62, 39, r, { teinte, id: `fut.${i}` }));
+  const joue = F.sample, noms = [...F.modeles, 'SMPL'], W = noms.map((m) => largeurMot(m, 1.5)), ecart = (240 - W.reduce((a, b) => a + b, 0)) / (noms.length - 1); let mx = 8; noms.forEach((m, k) => { const a = k ? Math.round(mx - ecart / 2) : 4, b = k === noms.length - 1 ? 252 : Math.round(mx + W[k] + ecart / 2), der = k === F.modeles.length; choix(E, mx + W[k] / 2, 59, m, der ? !!joue : k === F.modele && !joue, { teinte }); X.cible(a, 52, b - a, 26, () => { if (der) F.sample = joue ? null : KICK; else { F.modele = k; F.sample = null; } }, { nom: `modèle ${m}` }); mx += W[k] + ecart; });
+  F.reglages.slice(0, 4).forEach((r, i) => reglage(X, 4 + i * 62, 80, 62, 39, joue && i < 3 ? { nom: r.nom, v: 0, choix: ['-'] } : r, { teinte, id: `fut.${i}`, vain: !!joue && i < 3 }));
   reglage(X, 4, 120, 93, 39, F.reglages[4], { teinte, id: 'fut.4' }); reglage(X, 98, 120, 93, 39, F.reglages[5], { teinte, id: 'fut.5' });
   lib(E, 223, 123, 'MUTE', { n: F.coupe ? BLANC : MOT, a: 'c' }); curseur(E, 212, 137, F.coupe);
   X.cible(194, 120, 58, 39, () => { F.coupe = !F.coupe; }, { nom: 'MUTE' });
@@ -381,14 +398,23 @@ function basReglages(X) {
     lib(E, 176, 117, 'FIXED', { n: MOT }); interrupteur(X, 222, 115, G, 'fixe');
     grain(E, 16, 146, S.session ? BLANC : FAIBLE, 1); lib(E, 32, 142, S.session ? 'SESSION OPEN' : 'SESSION STOPPED', { n: S.session ? CLAIR : MOT });
   } else if (S.section === 3) {
-    lib(E, 6, 28, 'CURRENT', { n: FAIBLE }); lib(E, 249, 28, M.enregistre ? '1 SONG ON CARD' : '0 SONGS ON CARD', { n: FAIBLE, a: 'd' });
-    nombre(E, 6, 38, M.nom, { r: 2, n: BLANC }); lib(E, 12 + largeurNombre(M.nom), 49, M.enregistre ? 'SAVED' : 'NOT SAVED', { n: MOT });
-    if (M.enregistre) { const w = mot(E, 6, 72, M.nom, { n: BLANC }); dessous(E, 6, 6 + w, 86, { n: BLANC }); lib(E, 212, 74, `${M.tempo} · ${NOTES[M.tonique]} MAJ`, { n: MOT, a: 'd' }); } else lib(E, 6, 74, 'NO SONG SAVED', { n: FAIBLE });
-    for (const [y, s] of [[60, -1], [96, 1]]) trait(E, [[232, y + 16 - s * 3], [238, y + 16 + s * 3], [244, y + 16 - s * 3]], MOT);
-    mot(E, 6, 141, 'SAVE', { n: BLANC }); X.cible(4, 132, 66, 28, () => A.enregistrer(S), { nom: 'SAVE' });
-    const FAIT = { OPEN: () => moment(S, 'pieuvre-attend', { morceau: M.nom }, 12), COPY: () => moment(S, 'annonce-copie', { quoi: M.nom }, 12), MAC: () => (S.wifi.rejoint >= 0 ? moment(S, 'bouteille', (k) => ({ film: 0, fait: Math.min(100, Math.round(k * 112)), nom: M.nom }), 24) : moment(S, 'annonce-oups', { quoi: 'NO WI-FI' }, 12)) };
-    [['OPEN', 73, 44], ['COPY', 120, 44], ['MAC', 167, 48]].forEach(([s, bx, l]) => { lib(E, bx + l / 2, 142, s, { n: CLAIR, a: 'c' }); X.cible(bx, 132, l, 28, FAIT[s], { nom: s }); });
-    for (const dx of [-6, 0, 6]) grain(E, 235 + dx, 146, CLAIR, 0.9);
+    const L = S.morceaux, nb = L.length, sur = L.some((q) => q.nom === M.nom); S.morceau = borne(S.morceau, 0, Math.max(0, nb - 1)); S.decal = borne(S.decal, 0, Math.max(0, nb - 3));
+    lib(E, 6, 28, 'CURRENT', { n: FAIBLE }); lib(E, 249, 28, `${nb} SONG${nb === 1 ? '' : 'S'} ON CARD`, { n: FAIBLE, a: 'd' });
+    nombre(E, 6, 38, M.nom, { r: 2, n: BLANC }); lib(E, 12 + largeurNombre(M.nom), 49, sur ? 'SAVED' : 'NOT SAVED', { n: MOT });
+    // ceux de la carte, trois à la fois ; un trait sous celui qu'on a choisi
+    if (!nb) lib(E, 6, 74, 'NO SONG SAVED', { n: FAIBLE });
+    L.slice(S.decal, S.decal + 3).forEach((q, k) => { const i = S.decal + k, y = 61 + k * 23, la = i === S.morceau, w = mot(E, 10, y + 5, q.nom, { n: la ? BLANC : CLAIR }); if (S.croix === `morceau.${i}`) cadre(E, 4, y, 216, 23, BLANC, { r: 5 }); else if (la) dessous(E, 10, 10 + w, y + 18, { n: BLANC }); lib(E, 214, y + 7, q.nom === M.nom ? 'OPEN NOW' : `${q.tempo} · ${q.ton}`, { n: q.nom === M.nom ? BLANC : FAIBLE, a: 'd' }); X.cible(4, y, 216, 23, () => { S.morceau = i; S.croix = `morceau.${i}`; }, { nom: `morceau ${i + 1}` }); });
+    for (const [y, d] of [[60, -1], [96, 1]]) { const va = d < 0 ? S.decal > 0 : S.decal + 3 < nb; trait(E, [[232, y + 16 - d * 3], [238, y + 16 + d * 3], [244, y + 16 - d * 3]], va ? CLAIR : 3); X.cible(224, y, 28, 34, () => { S.decal += d; S.croix = null; }, { nom: d < 0 ? 'liste ↑' : 'liste ↓' }); }
+    if (S.envoi >= 0) {
+      // vers le Mac : on le cherche, puis le morceau part ; tout s'arrête d'un toucher
+      const cherche = !S.envoi; for (const r of [2.5, 5.5, 8.5]) trait(E, arc(14, 151, r, r, -0.125, 0.125), BLANC, { teinte: cherche ? AMBRE : null }); lib(E, 28, 139, cherche ? 'LOOKING FOR THE MAC' : `TO THE MAC · ${S.envoi}`, { n: BLANC, teinte: cherche ? AMBRE : null });
+      if (cherche) dessous(E, 28, 180, 152, { attend: true }); else { trait(E, [[28, 152], [180, 152]], 3, { gras: 0.6 }); trait(E, [[28, 152], [28 + 1.52 * S.envoi, 152]], BLANC, { gras: 0.9 }); }
+      lib(E, 248, 142, 'STOP', { n: CLAIR, a: 'd' }); X.cible(196, 132, 56, 28, () => { S.envoi = -1; }, { nom: 'arrêter l’envoi' }); return;
+    }
+    const FAIT = { SAVE: () => A.enregistrer(S), OPEN: () => { const q = L[S.morceau]; if (q) { M.nom = q.nom; M.tempo = q.tempo; } moment(S, 'pieuvre-attend', { morceau: M.nom }, 12); }, COPY: () => ecrire(S, 'NEW COPY', 'My song'), MAC: () => { if (S.wifi.rejoint >= 0) S.envoi = 0; else moment(S, 'annonce-oups', { quoi: 'NO WI-FI' }, 12); }, NEW: () => moment(S, 'annonce-oeuf', { nom: 'UNTITLED' }, 12), DEMO: () => moment(S, 'pieuvre-attend', { morceau: 'DEMO' }, 12), RENAME: () => ecrire(S, 'RENAME', 'Demo'), DELETE: () => { L.splice(S.morceau, 1); moment(S, 'annonce-balai', { quoi: 'SONG' }, 14); } };
+    if (S.suite) [['NEW', 4, 46], ['DEMO', 54, 46], ['RENAME', 104, 56], ['DELETE', 162, 54]].forEach(([q, bx, l], k) => { if (k) lib(E, bx + l / 2, 142, q, { n: CLAIR, a: 'c' }); else lib(E, 6, 142, q, { n: CLAIR }); X.cible(bx, 132, l, 28, FAIT[q], { nom: q }); });
+    else { mot(E, 6, 141, 'SAVE', { n: BLANC }); X.cible(4, 132, 66, 28, FAIT.SAVE, { nom: 'SAVE' }); [['OPEN', 73, 44], ['COPY', 120, 44], ['MAC', 167, 48]].forEach(([q, bx, l]) => { lib(E, bx + l / 2, 142, q, { n: CLAIR, a: 'c' }); X.cible(bx, 132, l, 28, FAIT[q], { nom: q }); }); }
+    for (const dx of [-6, 0, 6]) grain(E, 235 + dx, 146, S.suite ? BLANC : CLAIR, 0.9); if (S.suite) dessous(E, 226, 244, 152, { n: BLANC }); X.cible(220, 132, 32, 28, () => { S.suite = !S.suite; }, { nom: 'suite' });
   } else if (S.section === 4) {
     lib(E, 6, 28, 'ACCENT', { n: FAIBLE });
     [['ROSE', [ROSE, BLEU, MENTHE, LILAS, AQUA]], ['LILAC', [LILAS, BLEU, MENTHE, ROSE, AQUA]], ['MINT', [MENTHE, BLEU, LILAS, ROSE, AQUA]], ['AMBER', [AMBRE, BLEU, MENTHE, LILAS, AQUA]]].forEach(([nom, T], k) => {
@@ -399,10 +425,25 @@ function basReglages(X) {
     });
     lib(E, 6, 142, 'TAKOTAKT LAB', { n: MOT }); mene(E, 250, 142, 'OPEN');
   } else {
-    const Q = S.ensemble, seul = Q.role === 'ALONE', cherche = Q.cherche > 0, role = (r) => () => { Q.role = Q.role === r ? 'ALONE' : r; Q.nb = 0; Q.cherche = Q.role === 'ALONE' ? 0 : 24; };
-    for (const r of [3, 7, 11]) trait(E, arc(16, 48, r, r, -0.125, 0.125), seul ? MOT : BLANC); mot(E, 32, 31, 'GROUP', { n: BLANC }); lib(E, 32, 45, seul ? 'ALONE' : cherche ? 'SEARCHING' : `${Q.role === 'LEAD' ? 'LEADING' : 'FOLLOWING'} · ${Q.nb + 1} PLAYERS`, { n: seul ? FAIBLE : CLAIR, teinte: cherche ? AMBRE : null });
-    [['LEAD', 4], ['FOLLOW', 130]].forEach(([r, bx]) => { const la = Q.role === r; const w = mot(E, bx + 28, 73, r === 'LEAD' ? 'LEAD' : 'JOIN', { n: la ? BLANC : seul ? CLAIR : MOT }); if (la) dessous(E, bx + 28, bx + 28 + w, 87, { n: BLANC, attend: cherche }); X.cible(bx, 62, 122, 30, role(r), { nom: `groupe ${r}` }); });
-    lib(E, 32, 106, 'VIA THE BOX', { n: MOT }); interrupteur(X, 158, 104, G, 'box');
+    const Q = S.ensemble, seul = Q.role === 'ALONE', cherche = Q.cherche > 0, mene_ = Q.role === 'LEAD', quitter = () => { Object.assign(Q, { role: 'ALONE', nb: 0, cherche: 0, trouves: [], recu: '' }); }, texte = (y, a, b, n = CLAIR) => { mot(E, 32, y, a, { n }); if (b) lib(E, 248, y + 2, b, { n: MOT, a: 'd' }); };
+    for (const r of [3, 7, 11]) trait(E, arc(16, 48, r, r, -0.125, 0.125), seul ? MOT : BLANC); mot(E, 32, 31, 'GROUP', { n: BLANC });
+    lib(E, 32, 45, seul ? 'ALONE' : cherche ? 'SEARCHING' : mene_ ? `LEADING · ${Q.nb + 1} PLAYERS` : `${Q.role === 'MIRROR' ? 'MIRROR OF' : 'FOLLOWING'} ${Q.chef}`, { n: seul ? FAIBLE : CLAIR, teinte: cherche ? AMBRE : null });
+    if (seul) {
+      // seul : mener, rejoindre, ou se faire le miroir d'une autre ; sans box, ou par elle, à l'adresse de celle qui mène
+      [['LEAD', 'LEAD', 0], ['JOIN', 'FOLLOW', 1], ['MIRROR', 'MIRROR', 2]].forEach(([nom, r, k]) => { const bx = 4 + k * 84; mot(E, bx + (k ? 40 : 28), 73, nom, { n: CLAIR, a: k ? 'c' : 'g' }); X.cible(bx, 62, 80, 30, () => { Q.role = r; Q.nb = 0; Q.cherche = 24; Q.trouves = []; }, { nom: `groupe ${r}` }); });
+      lib(E, 32, 104, 'VIA THE BOX', { n: G.box ? BLANC : MOT }); interrupteur(X, 120, 102, G, 'box');
+      if (G.box) { lib(E, 12, 134, 'LEADER', { n: FAIBLE }); (G.chef ??= [192, 168, 1, 20].map((v) => ({ nom: '', v, de: 0, a: 255 }))).forEach((r, i) => { reglage(X, 60 + i * 48, 126, 46, 30, r, { teinte, petit: true, id: `chef.${i}`, nom: '' }); if (i < 3) grain(E, 107 + i * 48, 144, MOT, 0.8); }); }
+    } else if (cherche || Q.trouves.length) {
+      const L = Q.trouves; lib(E, 248, 73, 'LEAVE', { n: CLAIR, a: 'd' }); X.cible(190, 62, 62, 30, quitter, { nom: 'quitter' }); lib(E, 32, 73, L.length ? `${L.length} LEADERS` : 'NO LEADER YET', { n: MOT }); if (cherche) dessous(E, 32, 110, 86, { attend: true });
+      L.forEach(([nom, plein], k) => { const y = 92 + k * 24; if (S.croix === `chef-trouve.${k}`) cadre(E, 24, y, 228, 24, BLANC, { r: 5 }); mot(E, 32, y + 6, nom, { n: plein ? MOT : BLANC }); lib(E, 242, y + 8, plein ? 'FULL' : 'JOIN', { n: plein ? FAIBLE : MOT, a: 'd' }); X.cible(24, y, 228, 24, () => { S.croix = `chef-trouve.${k}`; if (!plein) { Q.chef = nom; Q.cherche = 0; Q.trouves = []; Q.nb = 1; } }, { nom: `chef ${nom}` }); });
+    } else {
+      if (mene_) { mot(E, 32, 73, 'SEND SONG', { n: BLANC }); if (Q.envoi) dessous(E, 32, 32 + largeurMot('SEND SONG'), 87, { attend: true }); X.cible(24, 62, 150, 30, () => { Q.envoi = !Q.envoi; S.message = Q.envoi ? { texte: `SENDING ${M.nom}`, attend: true } : null; }, { nom: 'envoyer le projet' }); }
+      else if (Q.recu) { mot(E, 32, 73, 'OPEN', { n: BLANC }); lib(E, 104, 75, 'KEEP', { n: CLAIR }); lib(E, 150, 75, 'IGNORE', { n: CLAIR }); [['OPEN', 24, 66], ['KEEP', 92, 46], ['IGNORE', 140, 56]].forEach(([q, bx, l]) => X.cible(bx, 62, l, 30, () => { Q.recu = ''; S.message = null; }, { nom: q })); }
+      else lib(E, 32, 75, 'YOUR STEPS AND SOUNDS STAY YOURS', { n: FAIBLE });
+      if (mene_ || Q.recu) { lib(E, 248, 75, 'LEAVE', { n: CLAIR, a: 'd' }); X.cible(204, 62, 48, 30, quitter, { nom: 'quitter' }); } else { lib(E, 248, 45, 'LEAVE', { n: CLAIR, a: 'd' }); X.cible(196, 28, 56, 34, quitter, { nom: 'quitter' }); }
+      const L = mene_ ? [['SAM', '1.2 MS'], ['ALIX', '2.4 MS'], ['NOE', '3.6 MS'], ['LOU', '2.0 MS']].slice(0, Q.nb).map(([a, b]) => [a, Q.envoi ? 'RECEIVING' : `IN TIME · ${b}`]) : [[Q.chef, 'LEADS'], ...(Q.recu ? [[Q.recu, 'RECEIVED']] : [])];
+      if (mene_ && !L.length) lib(E, 32, 104, 'NOBODY YET', { n: FAIBLE }); L.slice(0, 3).forEach(([a, b], k) => texte(98 + k * 20, a, b));
+    }
   }
 }
 /** Réglages › MIDI › Réseaux : ceux que la DS a trouvés. Un toucher choisit, le second rejoint ; Retour en haut à gauche. */
@@ -419,12 +460,46 @@ function basReseaux(X) {
     if (la) cadre(E, 4, y, 248, 28, BLANC, { r: 5 }); if (joint) trait(E, [[14, y + 22.5], [14 + w, y + 22.5]], BLANC, { gras: 0.6, teinte: COUL[0] });
     lib(E, 204, y + 11, joint ? 'JOINED' : r.ouvert ? 'OPEN' : 'KEY', { n: joint ? BLANC : MOT, a: 'd' });
     for (let b = 0; b < 3; b++) trait(E, arc(228, y + 22, 4 + b * 4, 4 + b * 4, -0.125, 0.125), b < r.force ? (la || joint ? BLANC : CLAIR) : 3);
-    X.cible(4, y, 248, 30, () => { if (W.choisi === k) { if (r.ouvert) W.rejoint = k; else moment(S, 'annonce-oups', { quoi: 'KEY NEEDED' }, 12); } W.choisi = k; S.croix = `reseau.${k}`; }, { nom: `réseau ${r.nom}` });
+    X.cible(4, y, 248, 30, () => { if (W.choisi === k) { if (r.ouvert) W.rejoint = k; else ecrire(S, 'KEY', '', { max: 23, maj: false }); } W.choisi = k; S.croix = `reseau.${k}`; }, { nom: `réseau ${r.nom}` });
   }
 }
 /** Un interrupteur : un trait, un rond d'un côté ou de l'autre. */
 function curseur(E, x, y, on) { trait(E, [[x, y + 6], [x + 22, y + 6]], FAIBLE); vider(E, on ? x + 16 : x - 1, y, 12, 12); rond(E, on ? x + 21 : x + 4, y + 6, 4.5, on ? BLANC : MOT); }
 function interrupteur(X, x, y, o, cle) { curseur(X.bas, x, y, o[cle]); X.cible(x - 6, y - 6, 36, 24, () => { o[cle] = !o[cle]; }, { nom: `interrupteur ${cle}` }); }
+
+// --- Le clavier ------------------------------------------------------------------------------------------------------
+
+const LETTRES = ['azertyuiop', 'qsdfghjklm', '^wxcvbn\u00e9\u00e8<', ['123', '\u00e0', '\u00e7', ' ', '-', "'"]], SIGNES = ['1234567890', '\u00ea\u00f4\u00ee\u00fb\u00eb\u00ef\u00fc()?', '^#&+=!,.:<', ['abc', '/', '%', ' ', '_', '@']];
+const ACCENTS = { '\u00e9': ['e', '\u00b4'], '\u00e8': ['e', '`'], '\u00e0': ['a', '`'], '\u00e7': ['c', '\u00b8'], '\u00ea': ['e', '^'], '\u00f4': ['o', '^'], '\u00ee': ['i', '^'], '\u00fb': ['u', '^'], '\u00eb': ['e', ':'], '\u00ef': ['i', ':'], '\u00fc': ['u', ':'] };
+/** Une lettre telle qu'on l'écrit, majuscule ou minuscule, son accent compris ; (x, y) : son milieu, le haut des capitales. */
+function lettre(E, x, y, c, n = BLANC, z = 1) {
+  const T = E.vue(z, x, y, null, 1.9 / z), petit = c.toLowerCase() === c, [base, accent] = ACCENTS[c.toLowerCase()] ?? [c], q = petit ? base : base.toUpperCase(), h = petit ? 3 : -3;
+  if (/[a-zA-Z0-9]/.test(base)) PLUME.lettre(T, 0, 0, base === 'i' && accent && petit ? 'i' : q, n); else if (base === '_') T.trait([[-3, 12], [3, 12]], n); else if (base === '@') { T.rond(0, 6.5, 5.5, n); T.rond(0, 6.5, 2, n); } else if (base !== ' ') { T.finir(); mot(E, x, y + 2 * z, base === '`' ? "'" : base, { n, a: 'c', z: z * 2 }); return; }
+  if (accent === '\u00b4') T.trait([[-1, h], [1.5, h - 2.5]], n); if (accent === '`') T.trait([[1, h], [-1.5, h - 2.5]], n); if (accent === '^') T.trait([[-2, h], [0, h - 2.5], [2, h]], n); if (accent === ':') { T.pt(-2, h - 1, n); T.pt(2, h - 1, n); } if (accent === '\u00b8') T.trait([[0, 12], [1, 14], [-1, 15]], n);
+  T.finir();
+}
+/** Écrire un nom, une clé, une recherche : le champ, et les touches à leur place d'aujourd'hui (AZERTY). */
+function basClavier(X) {
+  const { S, bas: E } = X, K = S.clavier, R = K.signes ? SIGNES : LETTRES;
+  lib(E, 8, 9, 'CANCEL', { n: MOT }); X.cible(4, 0, 62, 26, () => { S.clavier = null; }, { nom: 'annuler' });
+  if (K.supprime) { corbeille(E, 88, 13, CLAIR); lib(E, 100, 9, 'DELETE SCENE', { n: CLAIR }); X.cible(76, 0, 100, 26, () => { S.clavier = null; }, { nom: 'supprimer la scène' }); } else mot(E, 128, 7, K.quoi, { n: BLANC, a: 'c' });
+  mot(E, 248, 7, 'OK', { n: BLANC, a: 'd' }); X.cible(190, 0, 62, 26, () => { S.clavier = null; if (K.quoi === 'KEY') S.wifi.rejoint = S.wifi.choisi; if (K.quoi === 'SEARCH') S.recherche = K.texte.toUpperCase().slice(0, 8); }, { nom: 'valider' });
+  // ce qu'on écrit, son curseur, ce qui reste
+  let x = 9; for (const c of K.texte) { const w = c === ' ' ? 7 : c === 'i' || c === 'l' ? 7 : 12; lettre(E, x + w / 2, 30, c, BLANC, 1.5); x += w; } if (K.texte.length < K.max) trait(E, [[x + 3, 30], [x + 3, 49]], BLANC, { teinte: COUL[0] });
+  dessous(E, 6, 250, 53, { n: FOND }); lib(E, 250, 36, `${K.max - K.texte.length} LEFT`, { n: FAIBLE, a: 'd' });
+  const taper = (c) => () => { if (c === '<') K.texte = K.texte.slice(0, -1); else if (c === '^') K.maj = !K.maj; else if (c === '123' || c === 'abc') K.signes = !K.signes; else if (K.texte.length < K.max) K.texte += K.maj ? c.toUpperCase() : c; };
+  R.forEach((rang, r) => {
+    const y = 56 + r * 26, large = typeof rang !== 'string', L = large ? [54, 24, 24, 92, 26, 28] : null; let kx = 4;
+    [...rang].forEach((c, k) => {
+      const l = large ? L[k] : 24.8, cx = kx + l / 2, ici = K.croix[0] === r && K.croix[1] === k, n = ici ? BLANC : CLAIR; if (ici) cadre(E, Math.round(kx), y, Math.round(l), 25, BLANC, { r: 5 });
+      if (c === '^') { trait(E, [[cx - 5, y + 13], [cx, y + 7], [cx + 5, y + 13]], K.maj ? BLANC : MOT); trait(E, [[cx, y + 8], [cx, y + 18]], K.maj ? BLANC : MOT); if (K.maj) dessous(E, cx - 6, cx + 6, y + 21, { n: BLANC, teinte: COUL[0] }); }
+      else if (c === '<') { trait(E, [[cx - 8, y + 12.5], [cx - 3, y + 7], [cx + 7, y + 7], [cx + 7, y + 18], [cx - 3, y + 18], [cx - 8, y + 12.5]], MOT); trait(E, [[cx - 1, y + 10], [cx + 4, y + 15]], MOT); trait(E, [[cx + 4, y + 10], [cx - 1, y + 15]], MOT); }
+      else if (c === ' ') { trait(E, [[cx - 30, y + 11], [cx - 30, y + 16], [cx + 30, y + 16], [cx + 30, y + 11]], n); } else if (c.length > 1) lib(E, cx, y + 9, c === '123' ? '123' : 'ABC', { n, a: 'c' }); else lettre(E, cx, y + 6, K.maj ? c.toUpperCase() : c, n);
+      X.cible(Math.round(kx), y, Math.round(kx + l) - Math.round(kx), 26, () => { K.croix = [r, k]; taper(c)(); }, { nom: `touche ${c}` }); kx += l;
+    });
+  });
+}
+const ecrire = (S, quoi, texte = '', o = {}) => { S.clavier = { quoi, texte, max: 23, maj: !texte, signes: false, croix: [0, 0], ...o }; };
 
 // --- Live ------------------------------------------------------------------------------------------------------------
 
@@ -477,9 +552,25 @@ function basScenes(X) {
   X.cible(4, 126, 55, 28, () => pas(-1), { nom: 'cycle −' }); X.cible(59, 126, 55, 28, () => pas(1), { nom: 'cycle +' });
   garder(E, 130, 140); lib(E, 141, 136, 'KEEP', { n: CLAIR }); X.cible(118, 126, 70, 28, () => moment(S, 'bocal', { quoi: 'KEPT', nom: Sc.nom }, 8), { nom: 'garder la scène' });
   lib(E, 248, 136, 'RENAME', { n: CLAIR, a: 'd' });
-  X.cible(192, 126, 60, 28, () => moment(S, 'plume', { nom: Sc.nom, v: [Math.min(12, Sc.nom.length), Math.max(0, ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.indexOf(Sc.nom.at(-1))), 0, 1] }, 12), { nom: 'renommer' });
+  X.cible(192, 126, 60, 28, () => ecrire(S, 'RENAME', Sc.nom[0] + Sc.nom.slice(1).toLowerCase(), { max: 11, supprime: true, scene: true }), { nom: 'renommer' });
 }
+/** Tenir, quand le son d'une piste se lit à une place (une table, un nuage) : le filtre à gauche, cette place à droite, les
+ *  gestes dessous, un de plus (geler). */
+function basGestesTable(X) {
+  const { S, bas: E } = X, [gx, gy] = S.xy, tenu = gx || gy, P = S.table, plat = (cx, cy, a, b) => { for (const [x0, y0, x1, y1] of [[cx, cy - b, cx, cy + b], [cx - a, cy, cx + a, cy]]) { if (x0 === x1 && !b) continue; const v = x0 === x1; trait(E, [[x0, y0], [x1, y1]], FOND, { gras: 0.6 }); for (const [u, w] of [[x0, y0], [x1, y1]]) trait(E, v ? [[u - 3, w], [u + 3, w]] : [[u, w - 3], [u, w + 3]], MOT, { gras: 0.6 }); } };
+  lib(E, 8, 8, 'FILTER', { n: tenu ? BLANC : CLAIR }); plat(64, 44, 54, 24); if (tenu) lib(E, 120, 8, `${gx > 0 ? '+' : ''}${Math.round(gx * 50)} · ${gy > 0 ? '+' : ''}${Math.round(gy * 77)}`, { n: BLANC, a: 'd' }); lib(E, 8, 73, 'DARK', { n: FAIBLE }); lib(E, 120, 73, 'BRIGHT', { n: FAIBLE, a: 'd' });
+  if (tenu) trait(E, [[64, 44], [64 + gx * 54, 44 - gy * 24]], CLAIR, { gras: 0.6 }); vider(E, Math.round(64 + gx * 54) - 5, Math.round(44 - gy * 24) - 5, 10, 10); rond(E, 64 + gx * 54, 44 - gy * 24, tenu ? 5 : 4, tenu ? BLANC : MOT);
+  X.cible(4, 4, 122, 80, () => { S.xy = [0, 0]; }, { nom: 'filtre', glisser: (d, v0, x, y) => { S.xy = [borne((x - 64) / 54, -1, 1), borne((44 - y) / 24, -1, 1)]; }, valeur: () => 0, lacher: () => { S.xy = [0, 0]; } });
+  lib(E, 136, 8, 'TABLE', { n: P > 0 ? BLANC : CLAIR }); lib(E, 248, 8, String(Math.round(P * 100)), { n: P > 0 ? BLANC : MOT, a: 'd' }); plat(192, 44, 54, 0); lib(E, 136, 73, 'START', { n: FAIBLE }); lib(E, 248, 73, 'END', { n: FAIBLE, a: 'd' });
+  trait(E, [[138, 44], [138 + P * 108, 44]], BLANC, { gras: 0.8, teinte: COUL[0] }); vider(E, Math.round(138 + P * 108) - 5, 39, 10, 10); rond(E, 138 + P * 108, 44, P > 0 ? 5 : 4, P > 0 ? BLANC : MOT);
+  X.cible(130, 4, 122, 80, () => { S.table = 0; }, { nom: 'table', glisser: (d, v0, x) => { S.table = borne((x - 138) / 108, 0, 1); }, valeur: () => 0 });
+  [['BREAK', 'Y'], ['ROLL', 'X'], ['ECHO', 'B'], ['FREEZE', '']].forEach(([nom, touche], k) => { const x = 4 + k * 62, on = S.tenus[nom]; mot(E, x + 29, 91, nom, { n: on ? BLANC : CLAIR, a: 'c', z: nom.length > 5 ? 1.5 : 2 }); lib(E, x + 29, 105, touche || 'CLOUD', { n: FAIBLE, a: 'c' }); dessous(E, x + 5, x + 53, 116, on ? { n: BLANC } : {}); X.cible(x, 86, 58, 36, () => { S.tenus[nom] = !on; }, { nom: `geste ${nom}` }); });
+  cibles(X);
+}
+/** Les pistes que visent le filtre et l'écho. */
+function cibles(X) { const { S, bas: E } = X; PISTES.slice(0, 4).forEach((nom, t) => { const x = 4 + t * 62, on = S.filtre[t]; lib(E, x + 29, 135, nom, { n: on ? BLANC : MOT, a: 'c' }); dessous(E, x + 5, x + 53, 147, on ? { n: BLANC, teinte: COUL[t] } : {}); X.cible(x, 124, 58, 28, () => { S.filtre[t] = on ? 0 : 1; }, { nom: `filtre ${nom}` }); }); }
 function basGestes(X) {
+  if (X.S.table >= 0) { basGestesTable(X); return; }
   const { S, M, bas: E } = X, [gx, gy] = S.xy, cx = 80, cy = 63, px = cx + gx * 70, py = cy - gy * 52, tenu = gx || gy;
   lib(E, 8, 8, 'FILTER', { n: tenu ? BLANC : CLAIR }); if (tenu) lib(E, 150, 8, `${gx > 0 ? '+' : ''}${Math.round(gx * 50)} · ${gy > 0 ? '+' : ''}${Math.round(gy * 77)}`, { n: BLANC, a: 'd' });
   // ses deux axes, d'un bout à l'autre de la course du stylet ; un petit trait à chaque bout
@@ -492,7 +583,7 @@ function basGestes(X) {
     mot(E, 172, y + 4, nom, { n: t ? BLANC : CLAIR }); lib(E, 172, y + 18, quoi, { n: FAIBLE }); lib(E, 248, y + 6, touche, { n: MOT, a: 'd' }); dessous(E, 172, 248, y + 31, t ? { n: BLANC } : {});
     X.cible(160, y, 92, 36, () => { S.tenus[nom] = !S.tenus[nom]; }, { nom: `geste ${nom}` });
   });
-  PISTES.slice(0, 4).forEach((nom, t) => { const x = 4 + t * 62, on = S.filtre[t]; lib(E, x + 29, 135, nom, { n: on ? BLANC : MOT, a: 'c' }); dessous(E, x + 5, x + 53, 147, on ? { n: BLANC, teinte: COUL[t] } : {}); X.cible(x, 124, 58, 28, () => { S.filtre[t] = on ? 0 : 1; }, { nom: `filtre ${nom}` }); });
+  cibles(X);
 }
 function basMixage(X) {
   const { S, M, bas: E } = X, G = (M.mixage ??= { niveau: { nom: 'LEVEL', v: 70, de: 0, a: 100 }, volume: { nom: 'VOL', v: 100, de: 0, a: 127 } });
@@ -543,12 +634,19 @@ function haut(X) {
   const { S, M, haut: E } = X, live = S.mode === 'live', page = S.page[S.mode], t = S.piste, tq = secondes(S.t), ac = accordAu(M, S.t), vont = sonnent(S);
   const voix = S.joue ? [0, 0, 0, 1, 2, 3].filter((k) => vont[k]) : S.tenu >= 0 || S.touche ? [t, t, t].slice(0, t < 4 ? 3 : 0) : [];
   const quand = S.joue ? { t: tq } : {}, elle = S.joue ? 0 : 1, neufs = { dossier: 'dessins-neufs', cachette: elle };
-  entete(E, { joue: S.joue, tempo: M.tempo.toFixed(1), position: S.joue ? position(S.t) : '' });
+  entete(E, { joue: S.joue, tempo: M.tempo.toFixed(1), position: S.joue ? position(S.t) : '', horloge: { LEAD: 'LEAD', FOLLOW: 'FOLLOW', MIRROR: 'MIRROR' }[S.ensemble.role] ?? ['INT', 'EXT'][M.reglages?.lecture[2].v ?? 0] });
   if (S.moment) { const m = S.moment, e = typeof m.etat === 'function' ? m.etat(Math.min(1, (S.horloge - m.de) / m.dure)) : m.etat; dessin(E, m.nom, DESSIN_X, DESSIN_Y, { ...e, ...(m.fige ? {} : { t: secondes(S.horloge - m.de) }) }, { dossier: m.dossier ?? 'dessins' }); }
+  else if (S.clavier) {
+    const K = S.clavier, der = K.texte.at(-1) ?? ' ', SIGNES_ = ' ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', simple = K.texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (K.quoi === 'KEY') dessin(E, 'coquillages', DESSIN_X, DESSIN_Y, { reseaux: RESEAUX, choisi: S.wifi.choisi, rejoint: -1, cherche: false, eteint: false, t: secondes(S.horloge) }, neufs);
+    else if (K.quoi === 'SEARCH') dessin(E, 'ciel', DESSIN_X, DESSIN_Y, { v: [0, 3, 0, 0], nom: K.texte.toUpperCase() || 'SEARCH', piste: PISTES[t], sons: [10, 10, 10, 10, 10, 10, 10, 10, 10], t: 0.3 }, { dossier: 'dessins-ds', cachette: 1 });
+    else dessin(E, 'plume', DESSIN_X, DESSIN_Y, { v: [borne(simple.length, 1, 12), Math.max(0, SIGNES_.indexOf((simple.at(-1) ?? ' ').toUpperCase())), der.toLowerCase() === der ? 1 : 0, K.scene ? 1 : page === 2 ? 3 : 0], nom: simple.slice(0, 12), t: secondes(S.joue ? S.t : 1) }, { dossier: 'dessins-ds', cachette: elle });
+  }
   else if (live) {
     const Sc = M.scenes[S.scene], N = M.scenes.length, attend = S.attente >= 0, fait = S.joue ? ((S.t - (S.debut ?? 0)) / 16) % Sc.mesures : 0;
     // Tenir : le ruban, et ce qu'on y tient. Ailleurs : la grande roue, une cabine par scène, sa jante pour le cycle.
-    if (page === 2) dessin(E, 'tenus', DESSIN_X, DESSIN_Y, { v: [S.xy[0] || S.xy[1] ? 100 : 0, S.tenus.BREAK ? 100 : 0, S.tenus.ROLL ? 100 : 0, S.tenus.ECHO ? 100 : 0], xy: S.xy, ...quand }, neufs);
+    if (page === 2 && S.table > 0) dessin(E, 'kaleidoscope', DESSIN_X, DESSIN_Y, { v: [2, Math.round(S.table * 100), 0, 0], actif: 1, piste: PISTES[0], ...quand }, { dossier: 'dessins-ds' });
+    else if (page === 2) dessin(E, 'tenus', DESSIN_X, DESSIN_Y, { v: [S.xy[0] || S.xy[1] ? 100 : 0, S.tenus.BREAK ? 100 : 0, S.tenus.ROLL ? 100 : 0, S.tenus.ECHO ? 100 : 0], xy: S.xy, ...quand }, neufs);
     else dessin(E, 'roue', DESSIN_X, DESSIN_Y, { v: [attend ? S.attente : (S.scene + 1) % N, M.quand, Sc.mesures, -50], noms: M.scenes.map((s) => s.nom), joue: S.scene, fait, attend, t: tq }, { dossier: 'dessins-ds', cachette: elle });
     const suivant = M.accords[(ac.rang + 1) % M.accords.length], x = G_HAUT + nombre(E, G_HAUT, BANDE_Y + 1, nomAccord(M.accords[ac.rang]), { r: 2, n: BLANC }) + 9;
     trait(E, [[x, BANDE_Y + 10], [x + 10, BANDE_Y + 10]], MOT); trait(E, [[x + 6, BANDE_Y + 6], [x + 10, BANDE_Y + 10], [x + 6, BANDE_Y + 14]], MOT);
@@ -590,13 +688,15 @@ function haut(X) {
   } else if (page === 2) {
     if (t === 4) {
       // un fût : la goutte et sa couronne
-      const F = M.batterie.futs[S.fut]; dessin(E, 'goutte', DESSIN_X, DESSIN_Y, { v: [Math.round((F.reglages[0].v - 50) / 2), F.reglages[2].v, Math.min(100, Math.round(F.reglages[1].v / 8)), Math.round((F.reglages[4].v / 127) * 100)], actif: { 'fut.0': 0, 'fut.2': 1, 'fut.1': 2, 'fut.4': 3 }[S.croix] ?? -1, fut: S.fut, ...quand }, { mots: { 2: 'DECAY', 3: 'LEVEL' } });
-      lib(E, G_HAUT, BANDE_Y + 9, 'DRUMS', { n: BLANC, teinte: COUL[4] }); lib(E, D_HAUT, BANDE_Y + 9, `${F.modeles[F.modele]} · MIDI ${nomDeNote(36 + S.fut * 2)}`, { n: FAIBLE, a: 'd' });
+      const F = M.batterie.futs[S.fut]; if (F.sample) { const R = [F.reglages[4], F.reglages[5], F.reglages[3]]; dessin(E, 'ciseaux', DESSIN_X, DESSIN_Y, { v: [0, 100, 0, 85], forme: F.sample.forme, noms: ['VOLUME', 'ECHO', 'CHOKE', 'SAMPLE'], dits: [...R.map(dire), 'KICK'], actif: { 'fut.4': 0, 'fut.5': 1, 'fut.3': 2 }[S.croix] ?? -1, ...quand }, { dossier: 'dessins-ds' }); } else dessin(E, 'goutte', DESSIN_X, DESSIN_Y, { v: [Math.round((F.reglages[0].v - 50) / 2), F.reglages[2].v, Math.min(100, Math.round(F.reglages[1].v / 8)), Math.round((F.reglages[4].v / 127) * 100)], actif: { 'fut.0': 0, 'fut.2': 1, 'fut.1': 2, 'fut.4': 3 }[S.croix] ?? -1, fut: S.fut, ...quand }, { mots: { 2: 'DECAY', 3: 'LEVEL' } });
+      lib(E, G_HAUT, BANDE_Y + 9, 'DRUMS', { n: BLANC, teinte: COUL[4] }); lib(E, D_HAUT, BANDE_Y + 9, `${F.sample ? F.sample.nom : F.modeles[F.modele]} · MIDI ${nomDeNote(36 + S.fut * 2)}`, { n: FAIBLE, a: 'd' });
     } else if (S.liste) {
       // la vue des sons : la carte du ciel. Une famille est une constellation, un son une étoile ; celui qu'on écoute brille.
+      const laCarte = S.pageSons === NB_PAGES_SONS - 1;
+      if (laCarte && S.carte !== 'pleine') { dessin(E, 'cactus', DESSIN_X, DESSIN_Y, { mots: S.carte === 'absente' ? ['NO CARD', 'PUT IT BACK'] : ['NO SOUND', 'MAKE ONE IN THE LAB'], ...(S.joue ? { t: tq } : {}) }, { dossier: 'dessins-ds' }); sonEnBande(E, t, '', resumeDuSon(M.pistes[t].son)); pied(E, { voix, message: S.message }); return; }
       const i = S.tenu >= 0 ? S.tenu : S.pageSons * 8, fam = [0, 1, 2, 3][Math.min(3, Math.floor(i / 8))] ?? 0;
-      dessin(E, 'ciel', DESSIN_X, DESSIN_Y, { v: [fam, i % 10, 0, 0], nom: S.tenu >= 0 ? nomDuSon(S.tenu) : M.pistes[t].son.nom, piste: PISTES[t], sons: [10, 10, 10, 10, 10, 10, 10, 10, 10], t: 0.3 }, { dossier: 'dessins-ds', cachette: 1 });
-      sonEnBande(E, t, '', resumeDuSon(M.pistes[t].son));
+      dessin(E, 'ciel', DESSIN_X, DESSIN_Y, { v: [fam, i % 10, 0, 0], nom: S.panneau ? S.panneau.nom : S.tenu >= 0 ? (laCarte ? CARTE[S.tenu % 8][0] : nomDuSon(S.tenu)) : M.pistes[t].son.nom, famille: laCarte ? 'CARD' : undefined, piste: PISTES[t], sons: [10, 10, 10, 10, 10, 10, 10, 10, 10], t: 0.3 }, { dossier: 'dessins-ds', cachette: 1 });
+      const lui = laCarte && (S.panneau ? CARTE.find((q) => q[0] === S.panneau.nom) : CARTE[S.tenu % 8]); sonEnBande(E, t, '', lui ? (lui[1] ? `SAMPLE${lui[2] ? ` · ${lui[2]}` : ''}` : 'SETTINGS ONLY') : resumeDuSon(M.pistes[t].son));
     } else {
       const s = M.pistes[t].son, p = s.p, g = S.groupe, k = S.sous[g] ?? 0, C = g < 5 ? casesDuSon(s, g, k) : [], i = C.findIndex((c) => `son.${c.cle}` === S.croix), cle = C[i]?.cle, bas = i >= 4; let resume = resumeDuSon(s);
       const R = C.slice(bas ? 4 : 0, bas ? 8 : 4), rangee = { noms: R.map((c) => c.nom), dits: R.map((c) => dire(c.r)) }, dit = i < 0 ? undefined : dire(C[i].r), a = i < 0 ? -1 : i % 4;
@@ -604,13 +704,15 @@ function haut(X) {
       /** Les deux oscillateurs : la balance. Sous elle, la rangée du panneau où est la croix. */
       const balance = () => pose('balance', { v: [p.osc1.v, p.osc2.v, p.semi.v, p.detune.v], mix: (p.mix.v / 127) * 100, large: (p.largeur.v / 127) * 100, actif: a, ...(bas || g === 4 ? rangee : {}) }, neufs);
       const spirale = (actif) => pose('spirographe', { v: [p.osc1.v, p.unisson.v, p.ecart.v, p.sub.v], actif }, { mots: { 2: 'SPREAD' } });
-      if (g === 0 && (cle === 'glisse' || cle === 'jeu')) pose('patineur', { v: [p.jeu.v, p.glisse.v * 12, 100, 0], dit: dire(p.glisse), actif: cle === 'jeu' ? 0 : 1 }, { dossier: 'dessins-ds', mots: { 2: '', 3: '' } });
+      if (g === 0 && s.sample?.absent) dessin(E, 'annonce-loupe', DESSIN_X, DESSIN_Y, { nom: s.sample.nom });
+      else if (g === 0 && s.sample && cle !== 'glisse' && cle !== 'jeu') { pose('ciseaux', { v: [s.sample.boucle ? s.sample.debut : 0, 100, 0, 85], forme: s.sample.forme, actif: a, ...rangee }); resume = `${s.sample.zones} ZONE${s.sample.zones > 1 ? 'S' : ''} · 654 KB`; }
+      else if (g === 0 && (cle === 'glisse' || cle === 'jeu')) pose('patineur', { v: [p.jeu.v, p.glisse.v * 12, 100, 0], dit: dire(p.glisse), actif: cle === 'jeu' ? 0 : 1 }, { dossier: 'dessins-ds', mots: { 2: '', 3: '' } });
       else if (g === 0) balance();
       else if (g === 1 || cle === 'bruitEnv') { pose('iris', { v: [p.coupure.v, Math.round(p.reso.v / 1.27), Math.round(p.satur.v / 1.27), Math.round(p.bruit.v / 1.27)], actif: { coupure: 0, reso: 1, satur: 2, bruit: 3, bruitEnv: 3 }[cle] ?? -1, dits: [p.coupure, p.reso, p.satur, p.bruit].map(dire), nom: '', piste: '' }); if (g === 1) resume = `${dire(p.type)} · ENV ${dire(p.envFiltre)} · KEY ${dire(p.suivi)}`; }
       else if (g === 2) {
         // les trois enveloppes : celle qu'on règle devant ; les autres, si le son s'en sert, derrière en pointillé
         const env = (e) => { const q = 'afh'[e]; return { v: [p[`${q}a`].v, p[`${q}d`].v, Math.round((p[`${q}s`].v / 127) * 100), p[`${q}r`].v], forme: [p[`${q}t`].v, p[`${q}c`].v / 64] }; }, derriere = [0, 1, 2].filter((e) => e !== k && sousPageSert(s, 2, e));
-        pose('montagnes', { ...env(k), autres: derriere.map(env), actif: a, tout: bas, ...rangee }); resume = `${nomSousPage(s, 2, k)}${derriere.length ? ` · ${derriere.map((e) => nomSousPage(s, 2, e)).join(', ')} BEHIND` : ''}`;
+        pose('montagnes', { ...env(k), autres: derriere.map(env), actif: a, tout: bas, ...rangee }); resume = `${nomSousPage(s, 2, k)}${derriere.length ? ` · ${derriere.map((e) => nomSousPage(s, 2, e)).join(' + ')} BEHIND` : ''}`;
       } else if (g === 3) {
         // un LFO : le bateau. Il vise plusieurs choses ; on dit celle où est la croix, sinon la plus forte
         const onde = (n) => { const l = `l${n + 1}`, sync = p[`${l}tempo`].v; return [[1, 2, 4, 5, 0, 3, 7, 8][p[`${l}forme`].v], sync ? [0, 1, 2, 3, 4, 4, 5, 5, 5, 6, 6, 7, 7, 8][sync] : enNotes(p[`${l}vitesse`].v / 10, M.tempo), Math.min(100, Math.round(Math.max(...['hauteur', 'filtre', 'volume', 'timbre'].map((q) => p[l + q].v))))]; };
@@ -640,13 +742,14 @@ function haut(X) {
     // les réseaux : des coquillages ; la session du Mac : le téléphone à ficelle
     else if (s === 2 && S.reseaux) dessin(E, 'coquillages', DESSIN_X, DESSIN_Y, { reseaux: S.wifi.allume ? RESEAUX : [], choisi: S.wifi.cherche > 0 ? -1 : S.wifi.choisi, rejoint: S.wifi.cherche > 0 ? -1 : S.wifi.rejoint, cherche: S.wifi.cherche > 0, eteint: !S.wifi.allume, t: secondes(S.horloge) }, { dossier: 'dessins-neufs', cachette: S.wifi.cherche > 0 ? 0 : 1 });
     else if (s === 2) dessin(E, 'ficelle', DESSIN_X, DESSIN_Y, { lien: S.session ? 2 : S.wifi.rejoint >= 0 && !(S.wifi.cherche > 0) ? 1 : 0, ...(S.session ? { t: secondes(S.horloge) } : {}) });
-    else if (s === 3) dessin(E, 'disques', DESSIN_X, DESSIN_Y, { v: [0, 0, 0, 0], morceaux: [{ nom: M.nom, tempo: M.tempo, ton: `${NOTES[M.tonique]} MAJ`, minutes: 2 }, { nom: 'NIGHT BUS', tempo: 140, ton: 'F# MIN', minutes: 6 }, { nom: 'HANGAR', tempo: 165, ton: 'G MIN', minutes: 8 }, { nom: 'SLOW TIDE', tempo: 96, ton: 'G MAJ', minutes: 8 }, { nom: 'MAGNET', tempo: 160, ton: 'G# MIN', minutes: 3 }, { nom: 'AFTER RAIN', tempo: 110, ton: 'C MAJ', minutes: 6 }], ouvert: M.nom }, { dossier: 'dessins-ds' });
+    else if (s === 3 && S.envoi > 0) dessin(E, 'bouteille', DESSIN_X, DESSIN_Y, { film: 0, fait: S.envoi, nom: M.nom, ...quand });
+    else if (s === 3) { const L = S.morceaux.length ? S.morceaux : [{ nom: M.nom, tempo: M.tempo, ton: `${NOTES[M.tonique]} MAJ`, minutes: 2 }]; dessin(E, 'disques', DESSIN_X, DESSIN_Y, { v: [borne(S.morceau, 0, L.length - 1), 0, 0, 0], morceaux: L, ouvert: M.nom }, { dossier: 'dessins-ds' }); }
     // l'accent : des crayons de couleur ; le groupe : la cane et ses canetons
     else if (s === 4) dessin(E, 'crayons', DESSIN_X, DESSIN_Y, { v: [G.accent, 0, 0, 0], teintes: [ROSE, LILAS, MENTHE, AMBRE], ...quand }, neufs);
-    else dessin(E, 'canetons', DESSIN_X, DESSIN_Y, { role: S.ensemble.role, nb: S.ensemble.nb, cherche: S.ensemble.cherche > 0, box: G.box, t: secondes(S.joue ? S.t : S.horloge) }, neufs);
+    else dessin(E, 'canetons', DESSIN_X, DESSIN_Y, { role: S.ensemble.role, nb: S.ensemble.nb, cherche: S.ensemble.cherche > 0 || S.ensemble.trouves.length > 0, box: G.box, t: secondes(S.joue ? S.t : S.horloge) }, neufs);
     mot(E, G_HAUT, BANDE_Y + 8, M.nom, { n: BLANC }); lib(E, D_HAUT, BANDE_Y + 9, `${NOTES[M.tonique]} MAJOR · ${G.lecture[10].v ? 12 : 8} VOICES`, { n: FAIBLE, a: 'd' });
   }
-  pied(E, { voix, niveau: S.joue ? 0.55 + 0.25 * Math.abs(Math.sin(S.t * 0.8)) : voix.length ? 0.5 : 0, live });
+  pied(E, { voix, niveau: S.joue ? 0.55 + 0.25 * Math.abs(Math.sin(S.t * 0.8)) : voix.length ? 0.5 : 0, live, message: S.message });
 }
 
 // --- Tout ------------------------------------------------------------------------------------------------------------
@@ -656,7 +759,7 @@ export function rendre(S) {
   const X = { S, M: S.M, haut: new Ecran(), bas: new Ecran(), C: [] };
   X.cible = (x, y, l, h, faire, o = {}) => X.C.push({ x, y, l, h, faire, ...o });
   haut(X);
-  (S.mode === 'live' ? [basJouer, basScenes, basGestes, basMixage] : [basPas, basAccords, basSon, basReglages])[S.page[S.mode]](X);
+  if (S.clavier) basClavier(X); else (S.mode === 'live' ? [basJouer, basScenes, basGestes, basMixage] : [basPas, basAccords, basSon, basReglages])[S.page[S.mode]](X);
   onglets(X);
   return { haut: X.haut, bas: X.bas, cibles: X.C };
 }

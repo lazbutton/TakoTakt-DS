@@ -6,11 +6,13 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 
 **La maquette fait foi** : l'artefact « TakoTakt DS · maquette », tes mots « Parfait » compris. 19 fiches en cinq vagues, trois livraisons installables. Rien n'est lancé.
 
-## Où on en est (27 décembre 2026, 23 h 47)
+## Où on en est (27 décembre 2026, 23 h 58)
 
-- **La vague 0 est lancée**, sur ton « Oui, lance-la ». P00 est faite : la maquette, ses images de référence et ce plan sont sur la branche `pieuvre`, partie de `main` (`00a0a159`). Rien n'est poussé.
-- **Le trait fin est mesuré** (plus bas). Il tient, à deux conditions que le plan impose. Mesuré dans melonDS, pas sur ta DS.
-- **La page Son est en cours** dans une autre session (`ecstatic-yalow-28238b`), rien de committé encore. P03 l'attend.
+- **La vague 0 est lancée**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
+- **P00 est faite** : la maquette, ses images de référence et ce plan sont dans le dépôt.
+- **P01, le crayon, tourne** dans sa session. Elle est en Opus 5.6 et non en Fable : l'app ne l'a pas permis depuis cette session.
+- **P02 est dessinée, ton avis est attendu** : la nouvelle page Son et les trente-deux états qui manquaient. La maquette couvre toutes les pages du jeu.
+- **La page Son du jeu est en cours** dans une autre session (`ecstatic-yalow-28238b`). P03 l'attend.
 
 ## La page Son en cours : comment elle entre
 
@@ -153,9 +155,9 @@ Celles de `CLAUDE.md` valent partout (le verrou en deux files, deux fils, une fi
 - Fini quand : la ROM démarre dans melonDS, ouvre un projet, joue, et passe au Lab et en revient.
 
 **P04 · Les moments cuits** — `pieuvre/outils/cuire.mjs`, `pieuvre/source/moments.c`
-- Les vingt dessins qui passent une seconde ou deux ne dépendent presque que du temps : l'outil en cuit les images en traits, la ROM les rejoue et écrit le nom par-dessus.
-- MUTE, CLEAR, COPY, DOUBLE, REC, KEPT, UNDO, TAP, SAVED, LOADING, EXPORT, OOPS, la tonalité, le casque, la charge, et les cinq cartons de scène.
-- Fini quand : les vingt tiennent dans 120 Ko et chaque image coûte moins de 6 ms.
+- Les vingt et un dessins qui passent une seconde ou deux ne dépendent presque que du temps : l'outil en cuit les images en traits, la ROM les rejoue et écrit le nom par-dessus.
+- MUTE, CLEAR, COPY, DOUBLE, REC, NEW SONG, KEPT, UNDO, TAP, SAVED, LOADING, EXPORT, OOPS, la tonalité, le casque, la charge, et les cinq cartons de scène.
+- Fini quand : les vingt et un tiennent dans 120 Ko et chaque image coûte moins de 6 ms.
 
 **P05 · Pas** — les tulipes, les oiseaux, la grenouille, la vague, l'escargot
 - Les cinq pistes, le pas et la piste, les pages, la lecture.
@@ -173,21 +175,21 @@ Celles de `CLAUDE.md` valent partout (le verrou en deux files, deux fils, une fi
 
 **P14 · Live : Jouer, Scènes** — la grande roue. Les coupures qui attendent, la scène qui part et son carton, revenir, garder, le cycle, le tempo.
 
-**P15 · Live : Tenir, Mixage** — le ruban. Le filtre au stylet, la coupure, le roulement, l'écho, le nuage ; les niveaux et les envois.
+**P15 · Live : Tenir, Mixage** — le ruban, le kaléidoscope. Le filtre au stylet, la coupure, le roulement, l'écho, le nuage ; les niveaux et les envois.
 
 **Livraison 2** : le pilote fusionne, passe tous les essais une fois, mesure.
 
 ### Vague 3 : la page Son
 
-**P20 · Son : la page, OSC, FILTER, MORE** — la balance, l'iris, le spirographe
+**P20 · Son : la page, OSC, FILTER, MORE** — la balance, le patineur, l'iris, le spirographe, la colline, l'ampoule
 - Pose d'abord la page (les onglets, les sous-pages, les cases et leurs gris) : les trois autres fiches s'y accrochent.
 - Reprend les règles de la session de la page Son telles qu'elles sont dans son code : ce qui est gris, ce que la sixième case devient, les noms qui changent avec le son.
 
-**P21 · Son : ENV, LFO** — les montagnes, le bateau, le phare, la marionnette. Les trois enveloppes avec leur tenue et leur courbe, les deux LFO, libres ou au tempo.
+**P21 · Son : ENV, LFO** — les montagnes, le bateau, le phare. Les trois enveloppes avec leur tenue et leur courbe, les deux LFO, libres ou au tempo.
 
-**P22 · Son : la vue des sons, le piano** — le ciel, la pieuvre au clavier. Les familles, la carte, écouter puis prendre, ranger.
+**P22 · Son : la vue des sons, le piano** — le ciel, le cactus, la pieuvre au clavier. Les familles, la carte, écouter puis prendre, ranger.
 
-**P23 · Son : la batterie, les samples, le grain** — la goutte. Les modèles de fûts, leurs samples, l'onde et la boucle d'un son du Lab, le nuage, la place d'un pas.
+**P23 · Son : la batterie, les samples, le grain** — la goutte, les ciseaux, la loupe. Les modèles de fûts, leurs samples, l'onde et la boucle d'un son du Lab, le nuage, la place d'un pas.
 
 ### Vague 4 : `takotakt`
 
