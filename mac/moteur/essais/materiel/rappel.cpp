@@ -6,8 +6,8 @@
 #include <vector>
 
 #include "essai.h"
-#include "materiel/sortie_coreaudio.h"
 #include "materiel/sortie_muette.h"
+#include "materiel/tampons.h"
 
 using namespace atelier;
 using namespace atelier::materiel;
@@ -159,13 +159,50 @@ ESSAI(rappel_coupe_avant_de_fermer) {
     VERIFIER(!r.eteint());
 }
 
+ESSAI(rappel_a_zero_calcule_tout_et_ne_rend_rien) {
+    // Le drapeau des essais du simulateur : l'anneau se vide, l'apport est appelé, et il ne sort que des zéros.
+    struct Compte final : Apport {
+        void ajouter(double* entrelace, std::size_t n) noexcept [[clang::nonblocking]] override {
+            for (std::size_t i = 0; i < 2 * n; i++) entrelace[i] += 0.5;
+            trames += n;
+        }
+        std::size_t trames = 0;
+    } apport;
+    Anneau a(1024);
+    Rappel r(a);
+    r.apport(&apport);
+    r.a_zero(true);
+    std::vector<double> fort(1000, 0.25);
+    a.ecrire(fort.data(), fort.data(), 1000);
+    Tampon s(300);
+    r.remplir(s.g(), s.d(), 300);
+    VERIFIER(std::all_of(s.son.begin(), s.son.end(), [](float x) { return x == 0; }));
+    VERIFIER(a.attente() == 700 && apport.trames == 300 && r.appels() == 1);
+    r.a_zero(false);
+    r.remplir(s.g(), s.d(), 300);
+    VERIFIER(s.son.front() == 0.75f && s.son.back() == 0.75f);
+}
+
+ESSAI(rappel_les_trames_sautees_se_comptent) {
+    // Un iPhone ne dit rien d'un tour manqué : l'heure de l'appel suivant saute. Des blocs qui changent de taille, eux, se suivent.
+    SuiteDesAppels s;
+    double ou = 1e6;
+    for (const std::uint32_t n : {256u, 256u, 235u, 236u, 4096u, 256u}) {
+        VERIFIER(!s.saute(ou, n));
+        ou += n;
+    }
+    VERIFIER(s.saute(ou + 256, 256) && !s.saute(ou + 512, 256));
+    s.repartir();
+    VERIFIER(!s.saute(ou + 99999, 256));
+}
+
 ESSAI(coreaudio_les_tampons_de_toutes_les_cartes) {
     // Les tampons d'une carte, fabriqués : le stéréo va dans ses deux canaux, le silence ailleurs.
     struct Cas {
         std::vector<std::uint32_t> canaux;
         Canaux ou;
     };
-    const Cas CAS[] = {{{2}, {1, 2}}, {{1, 1}, {1, 2}}, {{8}, {3, 4}}, {{2, 2, 2}, {5, 6}}, {{2, 4}, {2, 3}}, {{1}, {1, 1}}, {{4}, {9, 10}}};
+    const Cas CAS[] = {{{2}, {1, 2}}, {{1, 1}, {1, 2}}, {{8}, {3, 4}}, {{2, 2, 2}, {5, 6}}, {{2, 4}, {2, 3}}, {{1}, {1, 1}}, {{4}, {9, 10}}};      // le deuxième : un iPhone
     for (const Cas& cas : CAS) {
         Anneau a(1024);
         Rappel r(a);

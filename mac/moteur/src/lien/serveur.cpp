@@ -254,7 +254,8 @@ void Serveur::lire() {
         lacher();
         return;
     }
-    if (!saluee_ && (avant_bonjour_ += static_cast<std::size_t>(n)) > AVANT_BONJOUR_MAX) {
+    // (Un bout qu'on nous a donné : l'app peut y écrire son morceau dans la foulée de son bonjour.)
+    if (!saluee_ && !donnee_ && (avant_bonjour_ += static_cast<std::size_t>(n)) > AVANT_BONJOUR_MAX) {
         lacher();
         return;
     }

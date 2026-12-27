@@ -9,10 +9,12 @@
 #include <memory>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <poll.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "atelier_embarque.h"
@@ -21,6 +23,7 @@
 #include "lien/projet.h"
 #include "lien/projet_par_messages.h"
 #include "lien/regie.h"
+#include "mesures/morceau.h"
 #include "moteur_lance.h"
 #include "noyau/modules.h"
 #include "outils/importer.h"
@@ -126,6 +129,19 @@ ESSAI(embarque_se_lance_et_joue) {
     e.app.envoyer(msg::Ping{42});
     msg::Pong p;
     VERIFIER(e.app.guetter(p) && p.jeton == 42);
+}
+
+ESSAI(embarque_prend_le_morceau_dans_la_foulee_du_bonjour) {
+    // L'app n'a pas à attendre la réponse au bonjour : tout ce qu'elle écrit d'un trait se lit dans l'ordre.
+    Embarque e;
+    std::vector<std::uint8_t> d_un_trait;
+    msg::coder(msg::Bonjour{msg::VERSION, "", "essais"}, d_un_trait);
+    const std::vector<std::uint8_t> trames = la_demo(1).en_trames();
+    d_un_trait.insert(d_un_trait.end(), trames.begin(), trames.end());
+    msg::coder(msg::Transport{1, 0}, d_un_trait);
+    e.app.brut(d_un_trait);
+    msg::BonjourRetour r;
+    VERIFIER(e.app.attendre(r) && e.arrive_au_pas(1));
 }
 
 ESSAI(embarque_s_arrete_avec_sa_prise) {
@@ -400,4 +416,22 @@ ESSAI(embarque_importe_un_sds) {
     VERIFIER(atelier_importer(sds.data(), 100, "coupé.sds", &n) == nullptr && n == 0);
     VERIFIER(e.arrive_au_pas(1));
     VERIFIER_TEXTE(atelier_version(), VERSION_MOTEUR);
+}
+
+// Les morceaux que joue le témoin dans le simulateur (temoin.mm), et celui des empreintes du Mac : leurs trames, dans
+// build/temoin/. « demo » : l'accompagnement joué par la DS, le reste par l'Atelier.
+BANC(embarque_trames) {
+    const std::string dossier = chemin_moteur().substr(0, chemin_moteur().rfind('/')) + "/../temoin";
+    mkdir(dossier.c_str(), 0755);
+    ProjetDit demo = la_demo(1);
+    for (std::uint8_t t = 0; t <= 2; t += 2) demo.noter(msg::Reglage{t, 0, id::piste_cote, 0});
+    const std::pair<const char*, ProjetDit> TOUS[] = {{"demo", demo}, {"poussee", banc::la_demo_poussee()}};
+    for (const auto& [nom, p] : TOUS) {
+        const std::vector<std::uint8_t> o = p.en_trames();
+        const std::string ou = dossier + "/" + nom + ".trames";
+        FILE* f = std::fopen(ou.c_str(), "wb");
+        if (f == nullptr || std::fwrite(o.data(), 1, o.size(), f) != o.size()) echec(__FILE__, __LINE__, ou);
+        if (f != nullptr) std::fclose(f);
+        std::printf("    %s : %zu octets\n", nom, o.size());
+    }
 }
