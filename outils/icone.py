@@ -6,7 +6,8 @@
 # sont sur la grille 15 bits de la DS, comme ceux de l'interface.
 #
 #   python3 outils/icone.py        écrit icon.gif, 3ds/icone.png (48 × 48),
-#                                  ios/TakoTaktDS/AppIcon.icon (l'app iPhone) et
+#                                  ios/TakoTaktDS/AppIcon.icon (l'app iPhone),
+#                                  ipad/Icone-76.png et son double (l'app de l'iPad mini) et
 #                                  labo/icon.gif (TakoTakt Lab : un L, en gris)
 
 import json
@@ -146,6 +147,46 @@ def png(img, palette, cote):
 
 with open("3ds/icone.png", "wb") as f:
     f.write(png(img, PALETTE, 48))
+
+
+# Celle de l'app de l'iPad mini (iOS 9) : 76 × 76 et son double pour un écran
+# Retina, le carré entier (iOS en arrondit les coins lui-même), le même T en
+# pads de 12 pixels, redessiné au pixel.
+def icone_ipad(k):
+    cote, pad, jeu = 76, 12, 4
+    marge = (cote - 4 * pad - 3 * jeu) // 2
+    img = [[1 if y < cote // 2 else 2 for _ in range(cote)] for y in range(cote)]
+    # La lueur derrière la lettre, entre ses pads.
+    for y in range(marge, cote - marge):
+        for x in range(marge, cote - marge):
+            if y < marge + pad or marge + pad + jeu <= x < marge + 3 * pad + 2 * jeu:
+                img[y][x] = 8
+    for r in range(4):
+        for c in range(4):
+            for dy in range(pad):
+                for dx in range(pad):
+                    if dx in (0, pad - 1) and dy in (0, pad - 1):
+                        continue        # coin coupé
+                    if (c, r) in ALLUMES:
+                        couleur = 4 if dy < 4 else (6 if dy >= pad - 2 else 5)
+                    else:
+                        couleur = 7
+                    img[marge + r * (pad + jeu) + dy][marge + c * (pad + jeu) + dx] = couleur
+    lignes = b""
+    for y in range(cote * k):
+        lignes += b"\0" + b"".join(bytes(PALETTE[img[y // k][x // k]]) + b"\xff" for x in range(cote * k))
+
+    def bloc(sorte, corps):
+        return struct.pack(">I", len(corps)) + sorte + corps + struct.pack(">I", zlib.crc32(sorte + corps))
+
+    return (b"\x89PNG\r\n\x1a\n" + bloc(b"IHDR", struct.pack(">IIBBBBB", cote * k, cote * k, 8, 6, 0, 0, 0))
+            + bloc(b"IDAT", zlib.compress(lignes, 9)) + bloc(b"IEND", b""))
+
+
+with open("ipad/Icone-76.png", "wb") as f:
+    f.write(icone_ipad(1))
+with open("ipad/Icone-76@2x.png", "wb") as f:
+    f.write(icone_ipad(2))
 
 
 # Celle de l'app iPhone : le même T, en vecteurs, dans un document d'Icon

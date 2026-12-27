@@ -12,6 +12,7 @@
 #              bibliothèque aux symboles cachés) : passer de l'un à l'autre, le son partagé de bout en bout
 #   trois_ds   la version 3DS sans libctru (3ds/source/, sauf materiel.c)
 #   wav        le WAV, écrit et lu par blocs
+#   ipad       l'app de l'iPad mini sans sa coque : la disposition et les doigts (ipad/source/disposition.c)
 #   sample     le lecteur de sample du synthé, aux voix de la DS, puis (sample_32) aux 32 du Lab ;
 #              « ./sample 20000 » : autant de graines au hasard
 #   grain      le moteur de grains, seul puis dans le synthé (« ./grain voir » : ses mesures ;
@@ -261,6 +262,22 @@ tout: passe_grain
 court: passe_grain
 clean: efface_grain
 .PHONY: passe_grain cout_grain efface_grain
+
+# L'app de l'iPad mini sans sa coque : ses deux planches et les doigts.
+IPAD := ../ipad/source
+ipad: ipad.c $(IPAD)/disposition.c $(IPAD)/disposition.h $(IOS)/Pont.h
+	cc $(OPTIONS) -o $@ ipad.c $(IPAD)/disposition.c
+
+passe_ipad: ipad
+	./ipad
+
+efface_ipad:
+	rm -f ipad
+
+tout: passe_ipad
+court: passe_ipad
+clean: efface_ipad
+.PHONY: passe_ipad efface_ipad
 
 sample: sample.c $(SRC_SYNTHE) $(wildcard $(COEUR)/*.h)
 	cc $(OPTIONS) -DNB_VOIX_MAX=32 -o sample_32 sample.c $(SRC_SYNTHE) -lm
