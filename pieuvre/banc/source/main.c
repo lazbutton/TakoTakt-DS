@@ -19,7 +19,7 @@ int main(void)
     consoleDebugInit(DebugDevice_NOCASH); ecrans_init(); for (int i = 0; i < 30; i++) swiWaitForVBlank();
     vue_t H = vue_interface(HAUT), B = vue_interface(BAS), D = vue_dessin(HAUT, 4, 18); musique_t M = { 0 };
 
-    banc_poulpe();
+    banc_poulpe(); banc_moments();
 
     // l'iris qui vit : une mesure, dix images par seconde, la coupure qui tourne, une note toutes les trois doubles croches
     unsigned somme = 0, pire = 0, lent = 0; enum { IMAGES = 20 };

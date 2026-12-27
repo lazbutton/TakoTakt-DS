@@ -37,6 +37,8 @@ typedef struct
 typedef void dessin_t(const vue_t *V, const etat_t *E, const musique_t *M);
 
 dessin_t dessin_iris;           // Son : Filtre. v : CUTOFF, RESO, DRIVE, NOISE, de 0 à 100
+dessin_t dessin_bouteille;      // l'envoi au Mac. v[0] : ce qui est fait, de 0 à 100 ; nom : le morceau. Vit d'horloge
+dessin_t dessin_yoyo;           // UNDO, REDO, un moment. v[0] : -1 ou 1 ; nom : quoi. Vit d'horloge, depuis son début
 
 // Une valeur telle qu'on la lit : ce que l'écran du bas en dit, sinon son nombre, écrit dans `t`
 static inline const char *dit(const etat_t *E, int i, char t[8]) { return E->dits[i] ? E->dits[i] : nombre(t, E->v[i], false); }

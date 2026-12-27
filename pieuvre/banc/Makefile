@@ -13,7 +13,7 @@ else
 NAME		:= banc-crayon
 endif
 GAME_TITLE	:= Banc du crayon
-SOURCEDIRS	:= ../source/trait ../source/dessins source
+SOURCEDIRS	:= ../source/trait ../source/dessins ../source/moments source
 INCLUDEDIRS	:= build/donnees
 LIBS		:= -lnds9
 LIBDIRS		:= $(BLOCKSDS)/libs/libnds

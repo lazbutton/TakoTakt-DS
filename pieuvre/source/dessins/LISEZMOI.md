@@ -77,6 +77,10 @@ Pas porté : `adoucir` et `joindre` (ici, `corps` ramène un bras à côté du c
 
 Ce qu'elle coûte : la petite, 1,2 ms (0,6 quand elle guette) ; debout, 1,8 ms (r = 4), 2,8 (r = 11), 3,8 (r = 20) ; sa tête seule, 0,4 à 0,9 ; la nageuse, 1,8.
 
+## Les moments
+
+Ce qui passe une seconde ou deux ne se porte pas : l'outil le cuit (`outils/cuire.mjs`, `moments/moments.h`). À porter en C seulement si le dessin dépend d'une valeur, comme `bouteille.c` et `yoyo.c`.
+
 ## La marche à suivre
 
 1. **Lire le JavaScript et ses usages dans `pages.js`.** Ne porter que ce que le jeu montre : l'iris a perdu son nom, son cartouche et sa cachette, que la page Son ne lui demande jamais. Le dire en tête du fichier.
@@ -87,7 +91,7 @@ Ce qu'elle coûte : la petite, 1,2 ms (0,6 quand elle guette) ; debout, 1,8 ms (
    - *À chaque trait* : le reste, avec le moins de points possible.
 3. **Peu de points.** En JavaScript une courbe a un point tous les demi-points ; il en faut un tous les deux ou trois. `arc` choisit seul. Une droite : deux points. Le crayon réunit ce qui est aligné, mais chaque point calculé se paie.
 4. **Les tableaux** : `static`, ou petits (64 points au plus) sur la pile, qui est courte. Un dessin n'en appelle jamais un autre au milieu d'un trait.
-5. **Comparer** (plus bas), puis **mesurer** (`banc/`) : 6 ms par image pour un dessin animé, dix images par seconde. Une ligne coûte 1,2 µs par pixel de long ; un vrai angle, une vingtaine de µs de plus ; un grain, 11 µs. Au-delà de 6 ms, appeler `dessin_pause` entre deux traits : le crayon ne garde rien en cours d'un appel à l'autre.
+5. **Comparer** (plus bas), puis **mesurer** (`banc/`) : 6 ms par image pour un dessin animé, dix images par seconde. Une ligne coûte 1,2 µs par pixel de long ; un vrai angle, une vingtaine de µs de plus ; un grain, 11 µs ; un long trait en tirets, penché ou courbe, six fois plus qu'un plein ; `cacher` un rectangle, six fois plus que `vider`. Au-delà de 6 ms, appeler `dessin_pause` entre deux traits : le crayon ne garde rien en cours d'un appel à l'autre.
 
 ## Vérifier
 
