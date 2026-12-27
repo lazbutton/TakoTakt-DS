@@ -33,6 +33,7 @@ final class Moteur {
             }
             var options = atelier_options_neuves()
             options.drapeaux = Self.drapeaux
+            options.fils = UInt32(clamping: UserDefaults.standard.integer(forKey: Banc.fils))
             var pourquoi = [CChar](repeating: 0, count: 256)
             guard let moteur = atelier_lancer(bouts.moteur, &options, &pourquoi, pourquoi.count) else {
                 close(bouts.tuyau)
@@ -92,7 +93,7 @@ final class Moteur {
     }
 
     /// Le simulateur joue sur les haut-parleurs du Mac : tout s'y calcule, et rien n'en sort. « --avec-son » le rend.
-    private static var drapeaux: UInt32 {
+    static var drapeaux: UInt32 {
         #if targetEnvironment(simulator)
         ProcessInfo.processInfo.arguments.contains("--avec-son") ? 0 : UInt32(ATELIER_A_ZERO)
         #else

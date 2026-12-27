@@ -133,7 +133,16 @@ endif()
 # La bibliothèque : un seul objet, d'où rien ne dépasse que « atelier_… » (atelier_embarque.h). Ainsi l'éditeur de liens de
 # l'app la prend toute ou pas du tout, et ne peut pas y jeter un module du son qui s'inscrit seul ; et elle peut vivre à côté
 # d'un autre moteur, ou d'un autre cœur de la DS, sans que leurs noms se confondent (atelier-essais le fait).
-add_library(atelier-embarque-objets OBJECT ${EMBARQUE})
+# Ce que joue le banc d'un téléphone (src/embarque/banc.h) : la démo et quelques sons, dans le programme.
+set(DONNEES ${CMAKE_CURRENT_BINARY_DIR}/donnees_du_banc.cpp)
+file(GLOB_RECURSE FICHIERS_SONS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../sons/*.json)
+add_custom_command(
+    OUTPUT ${DONNEES}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/src/embarque/donnees.py ${CMAKE_CURRENT_SOURCE_DIR}/.. ${DONNEES}
+    DEPENDS src/embarque/donnees.py src/embarque/morceaux.cpp ${CONTRATS}/vecteurs/import/demo.sds ${FICHIERS_SONS}
+    COMMENT "Les sons du banc"
+    VERBATIM)
+add_library(atelier-embarque-objets OBJECT ${EMBARQUE} ${DONNEES})
 target_include_directories(atelier-embarque-objets PRIVATE src ${GEN})
 target_link_libraries(atelier-embarque-objets PRIVATE atelier-options)
 target_compile_definitions(atelier-embarque-objets PRIVATE $<TARGET_PROPERTY:coeur-ds,INTERFACE_COMPILE_DEFINITIONS>)
@@ -144,8 +153,9 @@ add_custom_command(
     OUTPUT ${UN_SEUL}
     COMMAND ld -r -S -arch arm64 -exported_symbol _atelier_* -o ${UN_SEUL}
             "$<FILTER:$<TARGET_OBJECTS:atelier>,EXCLUDE,${PAS_EMBARQUE}>" $<TARGET_OBJECTS:atelier-embarque-objets> $<TARGET_OBJECTS:coeur-ds>
-    # Un nom de plus serait un nom de trop : l'éditeur de liens de l'app le confondrait en silence avec un autre.
-    COMMAND sh -c "! nm -gU $1 | grep -v ' _atelier_'" verifier ${UN_SEUL}
+    # Un nom de plus serait un nom de trop : l'éditeur de liens de l'app le confondrait en silence avec un autre. (Celui
+    # d'AddressSanitizer est à tout le programme.)
+    COMMAND sh -c "! nm -gU $1 | grep -v -e ' _atelier_' -e _asan_" verifier ${UN_SEUL}
     DEPENDS atelier atelier-embarque-objets coeur-ds $<TARGET_OBJECTS:atelier> $<TARGET_OBJECTS:atelier-embarque-objets> $<TARGET_OBJECTS:coeur-ds>
     COMMAND_EXPAND_LISTS VERBATIM
     COMMENT "Le moteur embarqué, en un seul objet")
@@ -238,7 +248,8 @@ file(GLOB_RECURSE ESSAIS CONFIGURE_DEPENDS essais/*.cpp essais/*.mm)
 list(FILTER ESSAIS EXCLUDE REGEX "/essais/(plugins/vst3/|embarque/temoin)")
 file(GLOB_RECURSE ESSAIS_COCOA CONFIGURE_DEPENDS essais/*.mm)
 set_source_files_properties(${ESSAIS_COCOA} PROPERTIES COMPILE_OPTIONS -fobjc-arc)
-add_executable(atelier-essais ${ESSAIS} ${GEN}/vecteurs_gen.cpp)
+# Les morceaux du banc sont aussi ceux des mesures du Mac (essais/mesures/morceau.h).
+add_executable(atelier-essais ${ESSAIS} ${GEN}/vecteurs_gen.cpp src/embarque/morceaux.cpp ${DONNEES})
 target_include_directories(atelier-essais PRIVATE essais)
 target_compile_definitions(atelier-essais PRIVATE
     ATELIER_DS_COEUR="${DS_COEUR}" ATELIER_VECTEURS="${CONTRATS}/vecteurs"

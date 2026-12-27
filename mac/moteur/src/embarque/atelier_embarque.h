@@ -83,6 +83,8 @@ typedef struct atelier_etat {
     uint32_t retard;            /* celles entre le moteur et l'oreille, telles que l'appareil les annonce */
     uint64_t appels;            /* les appels de la carte depuis le lancement */
     uint32_t decrochages;       /* et ceux où le son a manqué */
+    uint32_t facteur;           /* la puissance : les voix à tant de fois la fréquence de la carte */
+    uint32_t fils;              /* les fils qui aident celui du son */
 } atelier_etat;
 void atelier_regarder(const atelier_moteur *moteur, atelier_etat *etat);
 

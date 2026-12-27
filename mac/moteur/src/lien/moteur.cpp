@@ -119,13 +119,14 @@ bool silencieux(const ds::Mesures& m) {
 // Les fils qui aident le fil du son : à cinq en tout, ils se partagent les huit pistes, chacun prenant la suivante dès
 // qu'il en a fini une. Pas un par piste : un fil de plus que de cœurs rapides (quatre sur la plus petite puce) irait
 // sur un cœur économe, deux à trois fois plus lent, et le fil du son l'attendrait (noyau/LISEZMOI.md, « Les fils »).
+// Un téléphone, qui n'a que deux cœurs rapides, en demande un autre nombre au lancement (OptionsMoteur::fils).
 constexpr int FILS_DE_PISTE = 4;
 
 Moteur::Moteur(Serveur& serveur, const OptionsMoteur& options, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi,
                std::unique_ptr<Export> exporte)
     : serveur_(serveur),
       avec_son_(options.avec_son),
-      atelier_(OptionsAtelier{48000, FILS_DE_PISTE, 1, true, options.comme_l_export, true}),
+      atelier_(OptionsAtelier{48000, options.fils > 0 ? std::min(options.fils, PISTES) : FILS_DE_PISTE, 1, true, options.comme_l_export, true, options.facteur}),
       passage_(atelier_, fil_, conducteur_.direct()),
       claviers_(std::move(midi), conducteur_.direct()),
       sortie_(std::move(sortie)),

@@ -8,21 +8,29 @@
 //   Moteur.swift    le moteur, lancé sur un bout d'un socketpair
 //   Tuyau.swift     l'autre bout : les octets, par lots
 //   Dossier.swift   le dossier de l'app, que montre Fichiers
+//   Banc/           le banc (S404) : ce téléphone tient-il un morceau ? À la place de la page, moteur arrêté
 //   Essai.swift     dans le simulateur seulement : un parcours dicté par iphone.sh
 
 import SwiftUI
 
 @main
 struct Atelier: App {
+    @UIApplicationDelegateAdaptor(Raccourci.self) private var raccourci
+    @ObservedObject private var banc = Banc.partage
+
     init() { Dossier.poserLaDemo() }
 
     var body: some Scene {
         WindowGroup {
-            PageVue()
-                .ignoresSafeArea()
-                .background(.black)
-                .statusBarHidden()
-                .persistentSystemOverlays(.hidden)
+            if banc.ouvert {
+                BancVue()
+            } else {
+                PageVue()
+                    .ignoresSafeArea()
+                    .background(.black)
+                    .statusBarHidden()
+                    .persistentSystemOverlays(.hidden)
+            }
         }
     }
 }

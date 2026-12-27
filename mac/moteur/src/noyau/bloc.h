@@ -52,6 +52,12 @@ inline constexpr int SOURCES = 24;          // les numéros des sources de modul
 
 // Le suréchantillonnage des voix : huit fois à 44,1 et 48 kHz, quatre à 88,2 et 96, deux au-delà.
 constexpr int facteur_pour(double frequence) noexcept { return frequence < 60000 ? 8 : (frequence < 120000 ? 4 : 2); }
+// La puissance (S404) : une machine moins forte peut les calculer moins finement, quatre ou deux fois. Jamais plus que
+// ci-dessus. 0 : pas de choix. C'est un réglage de l'app, jamais du morceau, et l'export n'en tient pas compte.
+constexpr int facteur_choisi(double frequence, int voulu) noexcept {
+    const int plein = facteur_pour(frequence), rond = voulu >= 8 ? 8 : (voulu >= 4 ? 4 : 2);
+    return voulu <= 0 || rond > plein ? plein : rond;
+}
 // À l'export, hors ligne : le double. Seize fois à 44,1 et 48 kHz.
 constexpr int facteur_hors_ligne(double frequence) noexcept { return 2 * facteur_pour(frequence); }
 
@@ -80,10 +86,11 @@ struct Contexte {
     bool denormaux_gardes = false;      // pour le banc seulement : les nombres dénormaux ne sont pas coupés
     // L'export : rien ne presse, le calcul est plus fin là où naissent des harmoniques. À lire dans preparer().
     bool hors_ligne = false;
+    int puissance = 0;                  // le facteur choisi au lancement (facteur_choisi)
 
     constexpr void regler(double f) noexcept {
         frequence = f;
-        facteur = hors_ligne ? facteur_hors_ligne(f) : facteur_pour(f);
+        facteur = hors_ligne ? facteur_hors_ligne(f) : facteur_choisi(f, puissance);
         frequence_haute = f * facteur;
         inv_facteur = 1.0 / facteur;
     }

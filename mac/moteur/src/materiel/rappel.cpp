@@ -22,6 +22,8 @@ void Rappel::repartir() noexcept {
 void Rappel::remplir(Voie gauche, Voie droite, std::size_t n, std::uint64_t heure) noexcept [[clang::nonblocking]] {
     constexpr std::size_t LOT = 256;
     double lot[2 * LOT];
+    Chrono* const chrono = chrono_.load(std::memory_order_acquire);
+    const std::uint64_t debut = chrono != nullptr ? tops_horloge() : 0;
     appels_.fetch_add(1, std::memory_order_relaxed);
     if (apport_ != nullptr) apport_->demande(heure != 0 ? heure : tops_horloge(), n);
     const bool coupe = coupe_.load(std::memory_order_acquire);
@@ -61,6 +63,7 @@ void Rappel::remplir(Voie gauche, Voie droite, std::size_t n, std::uint64_t heur
         faites += k;
     }
     eteint_.store(coupe && gain_sortie_ <= 0, std::memory_order_release);
+    if (chrono != nullptr) chrono->noter(tops_horloge() - debut, n);
 }
 
 }  // namespace atelier::materiel

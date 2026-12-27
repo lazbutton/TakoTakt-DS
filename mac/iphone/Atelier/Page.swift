@@ -11,6 +11,8 @@ struct PageVue: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView { context.coordinator.vue }
     func updateUIView(_ vue: WKWebView, context: Context) {}
     func makeCoordinator() -> Page { Page() }
+    /// Le banc prend la place : il lui faut le seul moteur que l'app puisse porter.
+    static func dismantleUIView(_ vue: WKWebView, coordinator: Page) { coordinator.partir() }
 }
 
 @MainActor
@@ -48,6 +50,12 @@ final class Page: NSObject, WKNavigationDelegate {
     func webView(_ vue: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = action.request.url, url.scheme == "atelier", url.host() == "app" else { return .cancel }
         return .allow
+    }
+
+    func partir() {
+        vue.stopLoading()
+        vue.configuration.userContentController.removeAllScriptMessageHandlers()
+        coque.pageTombee()
     }
 
     /// iOS a repris le programme de la page : courant quand l'app est derrière et que la mémoire manque. La page revient

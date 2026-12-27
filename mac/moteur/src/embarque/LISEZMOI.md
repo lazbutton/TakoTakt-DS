@@ -1,6 +1,6 @@
 # embarque : le moteur dans l'app d'un téléphone
 
-Écrit par S400. Sur le Mac, le moteur est un programme à part, `atelier-moteur`, que l'app lance. Un téléphone n'en lance pas : le même code se compile donc aussi en bibliothèque, `libatelier-embarque.a`, qui tourne dans l'app. Elle parle le même protocole, sur une prise que l'app lui donne.
+Écrit par S400 ; le banc et la puissance par S404. Sur le Mac, le moteur est un programme à part, `atelier-moteur`, que l'app lance. Un téléphone n'en lance pas : le même code se compile donc aussi en bibliothèque, `libatelier-embarque.a`, qui tourne dans l'app. Elle parle le même protocole, sur une prise que l'app lui donne.
 
 | Fichier | Quoi |
 |---|---|
@@ -9,6 +9,10 @@
 | `export_ici.*` | l'export dans le même programme, par un second moteur |
 | `sans_plugins.cpp` | ce que le moteur demande à `plugins/`, sans plugins |
 | `fil.*` | un fil avec la pile d'un programme (8 Mo) |
+| `un_seul.h` | la place du seul moteur : à l'app, ou au banc |
+| `banc.h` | **le banc, en C** : ce téléphone tient-il un morceau ? |
+| `banc.cpp`, `donnees.*` | ses mesures ; la démo et les sons qu'il porte dans le programme (fabriqués par `donnees.py`) |
+| `morceaux.*` | la démo, la démo poussée, huit pistes pleines : les mêmes que `essais/mesures/morceau.*`, qui les prend ici |
 
 ## La construire, la lier
 
@@ -42,5 +46,20 @@ Construite pour macOS (par les essais), elle garde `sortie_coreaudio`. Le progra
 - **La veille** ferme la sortie et ne laisse tourner aucun fil : ils attendent tous, sans réveil périodique. Du côté de l'Atelier, ce qui joue reprend à l'échantillon près ; du côté de la DS, les notes que la console avait reçues d'avance (une trentaine de millisecondes) se perdent, comme quand on change de carte sur le Mac. Ce qui a sonné il y a plus d'une seconde ne rouvre pas la sortie au réveil.
 - **Un plugin** du Mac garde sa place et son état dans le morceau, l'app apprend qu'il manque (`plugin_dit`, présence 0), et le son passe. L'export s'en passe sans se plaindre.
 - **Relire un `.sds`** passe par `ds::relire_projet`, un fil à la fois : pour une ancienne version, le cœur travaille dans une mémoire commune à tout le programme.
+
+## La puissance et les fils (S404)
+
+`atelier_options.facteur` : combien de fois la fréquence de la carte calculent les voix, 8 (le Mac), 4 ou 2. `atelier_options.fils` : ceux qui aident le fil du son (4 sur un Mac, qui a quatre cœurs rapides ; un iPhone en a deux). Les deux se donnent au lancement et valent pour ce moteur ; ce sont des réglages de l'app, jamais du morceau. Au-dessus de 60 kHz la carte en demande moins, et le choix n'y ajoute rien (`facteur_choisi`, `noyau/bloc.h`). L'export prend toujours le plus fin. `atelier_regarder` dit ceux qui jouent.
+
+Ce que perd le son à 4, puis à 2 (`atelier-essais --banc embarque_la_puissance`) : `essais/mesures/LISEZMOI.md`, « La puissance ».
+
+## Le banc (S404)
+
+`atelier_banc_lancer` joue, par la vraie sortie et dans les fils du son, comme l'app :
+
+1. **le morceau plein, à 8, avec deux, trois puis quatre fils** (vingt secondes chacun). Il garde ceux qui laissent le moins de trous, puis la moindre charge ; à deux centièmes près, les moins nombreux ;
+2. **la démo, la démo poussée et le morceau plein, à 8 puis à 4**, une minute chacun, avec ces fils-là.
+
+Pour chacun : la part du temps d'un bloc que prend le rappel, en moyenne, pour 99 blocs sur 100, et au pire ; les trous ; la chaleur du téléphone. Le temps est celui de l'horloge, l'attente des autres fils comprise : c'est lui que la carte attend. Le verdict suit la règle du plan : 8 si 99 blocs sur 100 du morceau plein tiennent sous 70 %, sans un trou ; sinon 4. En tout, un peu plus de sept minutes. Les fils retenus se gardent dans l'app et valent au lancement suivant ; la puissance reste à 8 tant que l'utilisateur n'a pas lu le banc. Un moteur neuf pour chaque mesure, et aucun autre dans l'app pendant ce temps.
 
 Les essais : `atelier-essais embarque` (`essais/embarque/`). `essais/embarque/lien.c` est le petit programme qui prouve que la bibliothèque se lie pour iOS.

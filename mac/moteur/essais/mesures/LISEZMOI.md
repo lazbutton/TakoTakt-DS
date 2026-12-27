@@ -193,6 +193,36 @@ Le second kit ajoute 6 points sans effet, 10 avec ses huit effets : autant que l
 
 **Avec l'équipe** (cinq fils, les tours refaits sur le papier comme ci-dessus) : 99 tours sur 100 tiennent en 28,0 % de leur durée avec un kit, en 29,8 % avec deux ; le pire, 30,0 et 38,8 %. C'est toujours la piste la plus lourde qui fait la longueur du tour, et ce n'est pas un kit.
 
+## Sur un iPhone (S404, le banc de l'app)
+
+**À remplir par l'utilisateur : rien n'est mesuré sur un iPhone.** Le banc est dans l'app (`mac/iphone/LISEZMOI.md`, « Le banc ») ; son texte donne ces nombres tels quels. Dans un simulateur, ce sont ceux du Mac.
+
+Appareil, iOS : … ; la sortie : … Hz, … trames ; les fils gardés : … (à deux : … %, à trois : … %, à quatre : … %, 99 blocs sur 100 du morceau plein à 8).
+
+| | Voix | En moyenne | 99 blocs sur 100 sous | Le pire | Trous en une minute |
+|---|---|---|---|---|---|
+| La démo, cinq pistes | 8 fois | | | | |
+| | 4 fois | | | | |
+| La démo poussée, huit effets par piste | 8 fois | | | | |
+| | 4 fois | | | | |
+| Huit pistes pleines | 8 fois | | | | |
+| | 4 fois | | | | |
+
+## La puissance (S404, `atelier-essais --banc embarque_la_puissance`)
+
+Ce que le son perd quand les voix se calculent à quatre ou deux fois la fréquence de la carte au lieu de huit. La plus forte fausse note sous 20 kHz, par rapport à la plus forte vraie ; le moteur entier, une note tenue à 48 kHz, comme dans `mac/TECHNOS.md`. La FM est à huit radians, le plus fort de la DS ; la scie passe par un filtre ouvert, sa saturation à fond. Mesuré le 28 décembre 2026 (du calcul : il ne dépend pas de la machine).
+
+| | Note | 8 fois (le Mac) | 4 fois | 2 fois |
+|---|---|---|---|---|
+| FM aiguë | C5 | −180 dB | −180 dB | −180 dB |
+| | C6 | −180 dB | −180 dB | −180 dB |
+| | C7 | −138 dB | −138 dB | −95 dB |
+| Scie saturée à fond | C5 | −96 dB | −79 dB | −72 dB |
+| | C6 | −90 dB | −73 dB | −66 dB |
+| | C7 | −84 dB | −67 dB | −60 dB |
+
+**À 4, une FM ne perd rien jusqu'à C7, et une saturation à fond perd 17 dB** : ses fausses notes restent 67 dB au moins sous le son. Pour comparer (`mac/TECHNOS.md`) : une scie très saturée fait −19 dB en calcul simple, une FM aiguë −35 dB sur la DS. L'export prend toujours le plus fin, quelle que soit la puissance.
+
 ## Dix minutes sur une carte (`atelier-essais --banc carte_dix_minutes`)
 
 Le moteur lancé pour de vrai, la démo poussée en lecture, 48 kHz, 128 trames, à l'heure de l'horloge. `SORTIE=blackhole` ouvre la carte BlackHole si elle est installée (rien ne s'entend, le général est baissé de 60 dB au cas où quelque chose l'écouterait, et aucune autre carte n'est jamais ouverte) : c'est la première fois que Core Audio, son groupe de travail et la priorité des fils de piste tournent sous un essai. `MINUTES=10`. Ce n'est pas un essai : il dure, et il dépend de la machine.

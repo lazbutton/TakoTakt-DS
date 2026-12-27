@@ -21,6 +21,7 @@
 
 #include "embarque/export_ici.h"
 #include "embarque/fil.h"
+#include "embarque/un_seul.h"
 #include "lien/moteur.h"
 #include "lien/serveur.h"
 #include "materiel/midi.h"
@@ -55,9 +56,6 @@ struct atelier_moteur {
 };
 
 namespace {
-
-// Le cœur de la DS n'a qu'un état par programme (ds/console.h) : un second moteur l'arrêterait.
-std::atomic<bool> un_moteur{false};
 
 atelier_moteur* rater(char* ou, std::size_t place, const std::string& pourquoi) {
     if (ou != nullptr && place > 0) std::snprintf(ou, place, "%s", pourquoi.c_str());
@@ -97,6 +95,8 @@ void atelier_moteur::noter(lien::Moteur& moteur) {
     etat.frequence = o != nullptr ? o->frequence : 0;
     etat.bloc = o != nullptr ? o->bloc : 0;
     etat.retard = o != nullptr ? o->retard + static_cast<std::uint32_t>(moteur.atelier().retard()) : 0;
+    etat.facteur = static_cast<std::uint32_t>(moteur.atelier().contexte().facteur);
+    etat.fils = static_cast<std::uint32_t>(moteur.atelier().equipe().fils());
     etat.appels = r.appels();
     etat.decrochages = r.decrochages();
 }
@@ -110,6 +110,8 @@ void atelier_moteur::tourner() {
         o.avec_son = avec_son;
         o.a_zero = (options.drapeaux & ATELIER_A_ZERO) != 0;
         o.plugins = false;
+        o.facteur = static_cast<int>(std::min(options.facteur, 8u));
+        o.fils = static_cast<int>(std::min(options.fils, 8u));
         lien::Moteur moteur(serveur, o, materiel::creer_sortie(avec_son), materiel::creer_midi(avec_son), std::make_unique<embarque::ExportIci>());
         serveur.servir(
             vie[0], [&moteur](const msg::Message& m, std::uint16_t code, lien::Serveur&) { moteur.recu(m, code); },
@@ -129,7 +131,7 @@ atelier_moteur* atelier_lancer(int prise, const atelier_options* options, char* 
     int sorte = 0;
     socklen_t taille = sizeof sorte;
     if (getsockopt(prise, SOL_SOCKET, SO_TYPE, &sorte, &taille) != 0 || sorte != SOCK_STREAM) return rater(pourquoi, place, "This is not one end of a stream socket pair");
-    if (un_moteur.exchange(true)) return rater(pourquoi, place, "An engine is already running in this app");
+    if (!embarque::UnSeul::prendre()) return rater(pourquoi, place, embarque::DEJA_UN);
     auto m = std::make_unique<atelier_moteur>();
     m->prise = prise;
     m->options = pris(options);
@@ -145,7 +147,7 @@ atelier_moteur* atelier_lancer(int prise, const atelier_options* options, char* 
         if (m->fil == nullptr) non = "The system has no thread left for the engine";
     }
     if (non.empty()) return m.release();
-    un_moteur.store(false);
+    embarque::UnSeul::rendre();
     return rater(pourquoi, place, non);
 }
 
@@ -155,7 +157,7 @@ void atelier_arreter(atelier_moteur* m) {
     m->vie[1] = -1;
     m->fil.reset();
     delete m;
-    un_moteur.store(false);
+    embarque::UnSeul::rendre();
 }
 
 int atelier_tourne(const atelier_moteur* m) { return m != nullptr && m->tourne ? 1 : 0; }

@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "materiel/anneau.h"
+#include "materiel/chrono.h"
 
 namespace atelier::materiel {
 
@@ -56,6 +57,8 @@ public:
     // Tout se calcule, et rien ne s'entend : ce qui part à la carte est mis à zéro au dernier moment. Pour les essais dans le
     // simulateur d'un iPhone, qui joue sur les haut-parleurs du Mac (embarque/atelier_embarque.h).
     void a_zero(bool oui) noexcept { a_zero_.store(oui, std::memory_order_relaxed); }
+    // Chronomètre chaque appel (nul : aucun), pour le banc d'un téléphone.
+    void chronometrer(Chrono* c) noexcept { chrono_.store(c, std::memory_order_release); }
     // Une nouvelle sortie s'ouvre : l'anneau s'y remplit avant qu'un manque compte.
     void repartir() noexcept;
 
@@ -72,6 +75,7 @@ private:
     double gain_ = 1;           // celui de l'anneau : il descend quand l'anneau manque
     double gain_sortie_ = 1;    // celui de tout : il descend quand on coupe
     Apport* apport_ = nullptr;
+    std::atomic<Chrono*> chrono_{nullptr};
     double derniere_[2] = {0, 0};
 };
 

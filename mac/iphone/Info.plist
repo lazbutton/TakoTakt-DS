@@ -7,6 +7,20 @@
 	<array>
 		<string>audio</string>
 	</array>
+	<!-- L'appui long sur l'icône : le banc (Atelier/Banc). -->
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>banc</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Bench</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Can this phone play a full song?</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>gauge.with.needle</string>
+		</dict>
+	</array>
 	<!-- Une seule fenêtre, sur l'iPad aussi : il n'y a qu'un moteur. -->
 	<key>UIApplicationSceneManifest</key>
 	<dict>

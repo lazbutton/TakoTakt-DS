@@ -7,6 +7,7 @@
 #   mac/iphone/iphone.sh --simulateur    l'app dans un simulateur sans fenêtre et sans un son : elle ouvre la démo, la joue,
 #                                        se ferme, repart, passe derrière, revient ; ce qu'elle dit et deux captures dans
 #                                        mac/build/iphone/
+#   mac/iphone/iphone.sh --banc          le banc de la charge (S404) dans ce simulateur : il tourne et écrit son fichier
 #   EQUIPE=<équipe Apple> mac/iphone/iphone.sh --signer      l'app signée pour l'iPhone de l'équipe
 #   mac/iphone/iphone.sh --installer     la met sur l'iPhone branché (APPAREIL=<son identifiant> s'il y en a plusieurs)
 #
@@ -97,6 +98,42 @@ dans_le_simulateur() {
     [ $bilan = 0 ] || { echo "Le parcours a échoué." >&2; exit 1; }
 }
 
+# Le banc de la charge (Atelier/Banc), sans un son. Ses nombres sont ceux du Mac : il prouve qu'il tourne et qu'il écrit son
+# fichier, rien d'autre. SECONDES : de chaque morceau (3).
+banc_dans_le_simulateur() {
+    app=$sortie/xcode/Build/Products/Debug-iphonesimulator/Atelier.app
+    ligne=$(xcrun simctl list devices available | grep -F "    $SIMULATEUR (" | head -1)
+    id=$(echo "$ligne" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+    [ -n "$id" ] || { echo "Pas de simulateur « $SIMULATEUR » : xcrun simctl list devices available" >&2; exit 1; }
+    case "$ligne" in
+    *Booted*) echo "« $SIMULATEUR » est déjà démarré : il sert à quelqu'un d'autre. En choisir un : SIMULATEUR=…" >&2; exit 1 ;;
+    esac
+    trap 'xcrun simctl shutdown "$id"' EXIT
+    trap 'exit 1' INT TERM
+    xcrun simctl boot "$id"
+    xcrun simctl bootstatus "$id" > /dev/null
+    xcrun simctl uninstall "$id" "$IDENTIFIANT"
+    xcrun simctl install "$id" "$app"
+    dit=$sortie/banc.txt
+    : > "$dit"
+    xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" --banc --secondes "${SECONDES:-3}" > "$dit" 2>&1 &
+    lance=$!
+    n=0
+    while ! grep -q '^banc : fini' "$dit" && [ $n -lt 600 ] && kill -0 "$lance" 2> /dev/null; do
+        sleep 1
+        n=$((n + 1))
+    done
+    sleep 1
+    xcrun simctl io "$id" screenshot "$sortie/banc.png" > /dev/null 2>&1
+    dossier=$(xcrun simctl get_app_container "$id" "$IDENTIFIANT" data)/Documents
+    ls -l "$dossier"
+    cat "$dossier"/Bench*.txt
+    xcrun simctl terminate "$id" "$IDENTIFIANT" || true
+    wait "$lance" || true
+    echo "La capture : mac/build/iphone/banc.png"
+    grep -q '^banc : fini, écrit' "$dit" || { echo "Le banc a échoué : mac/build/iphone/banc.txt" >&2; exit 1; }
+}
+
 case "$1" in
 --preparer)
     preparer
@@ -117,6 +154,14 @@ case "$1" in
     ;;
 --dans-le-simulateur)
     dans_le_simulateur
+    ;;
+--banc)
+    [ -n "$VITE" ] || preparer
+    construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+    un_a_la_fois app ./iphone.sh --banc-dans-le-simulateur
+    ;;
+--banc-dans-le-simulateur)
+    banc_dans_le_simulateur
     ;;
 --signer)
     [ -n "$EQUIPE" ] || { echo "Donner l'équipe Apple qui signe : EQUIPE=XXXXXXXXXX $0 --signer" >&2; exit 1; }
@@ -148,7 +193,7 @@ FIN
     exec xcrun devicectl device install app --device "$APPAREIL" "$sortie/signee/Atelier.app"
     ;;
 *)
-    echo "Usage : $0 --preparer | --compiler | --essais | --simulateur | --signer | --installer" >&2
+    echo "Usage : $0 --preparer | --compiler | --essais | --simulateur | --banc | --signer | --installer" >&2
     exit 1
     ;;
 esac

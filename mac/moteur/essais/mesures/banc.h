@@ -134,6 +134,7 @@ struct OptionsEtabli {
     int fils = 0;
     bool exemples = false;          // ne prendre que les modules d'exemple de l'ossature
     std::uint64_t graine = 1;
+    int facteur = 0;                // la puissance (S404) : 8, 4 ou 2 ; 0 : celle du Mac
 };
 class Etabli {
 public:

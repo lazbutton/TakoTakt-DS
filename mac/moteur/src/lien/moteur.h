@@ -54,6 +54,8 @@ struct OptionsMoteur {
     // Avec le calcul de l'export, plus fin et trop lent pour jouer ; un essai compare alors ce qu'on entend au fichier, octet
     // pour octet.
     bool comme_l_export = false;
+    int facteur = 0;                // la puissance (OptionsAtelier::facteur)
+    int fils = 0;                   // ceux qui aident le fil du son, huit au plus ; 0 : quatre, pour un Mac (FILS_DE_PISTE)
     bool a_zero = false;            // la carte s'ouvre, et rien ne s'entend (materiel/rappel.h)
     bool plugins = true;            // non : là où il n'y en a pas (embarque/), rien ne se cherche ni ne se garde
 };
