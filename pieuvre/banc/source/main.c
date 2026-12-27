@@ -34,12 +34,12 @@ int main(void)
         swiWaitForVBlank(); ecrans_envoyer();
     }
     fprintf(stderr, "l'iris anime, lettres comprises : %u us en moyenne, %u au pire, %u la premiere fois\n", somme / (IMAGES - 1), pire, lent);
-    etat_t E = { .v = { 66, 0, 0, 18 }, .actif = 0, .piste = -1 };
+    etat_t E = { .v = { 66, 0, 0, 14 }, .dits = { "3.2K", "0", "0", "18" }, .actif = 0, .piste = -1 };
     debut(); for (int i = 0; i < TOURS; i++) { vider_vue(&D); dessin_iris(&D, &E, &M); } fprintf(stderr, "l'iris de la page Son : %u us\n", us(TOURS));
     etat_t P = { .v = { 100, 100, 100, 100 }, .actif = -1, .piste = -1 };
     debut(); for (int i = 0; i < TOURS; i++) { vider_vue(&D); dessin_iris(&D, &P, &M); } fprintf(stderr, "l'iris au plus charge : %u us\n", us(TOURS));
     debut(); for (int i = 0; i < TOURS; i++) vider_vue(&D); fprintf(stderr, "  dont vider sa place : %u us\n", us(TOURS));
-    debut(); for (int i = 0; i < TOURS; i++) { texte(&D, 0, 0, 0, "CUTOFFRESODRIVENOISE", BLANC); texte(&D, 3, 0, PT(10), "66 0 0 18", BLANC); } fprintf(stderr, "  dont ses lettres : %u us\n", us(TOURS));
+    debut(); for (int i = 0; i < TOURS; i++) { texte(&D, 0, 0, 0, "CUTOFFRESODRIVENOISE", BLANC); texte(&D, 3, 0, PT(10), "3.2K 0 0 18", BLANC); } fprintf(stderr, "  dont ses lettres : %u us\n", us(TOURS));
 
     debut(); for (int i = 0; i < TOURS; i++) { vider_vue(&B); ecran_type_bas(); } fprintf(stderr, "un ecran du bas entier (Son, Filtre), lettres comprises : %u us\n", us(TOURS));
     debut(); for (int i = 0; i < TOURS; i++) ecran_type_case(1); fprintf(stderr, "une case de reglage, son cadre compris : %u us\n", us(TOURS));

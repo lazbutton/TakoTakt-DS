@@ -91,7 +91,7 @@ void dessin_iris(const vue_t *V, const etat_t *E, const musique_t *M)
     {
         const int x = PT(OU[i].x), y = PT(OU[i].y); char t[8];
         texte_au_centre(V, 0, x + PT(1) * OU[i].dx, y, NOMS[i], gris_mot(E->actif, i));
-        texte_au_centre(V, 3, x, y + PT(7), nombre(t, E->v[i], false), gris_nombre(E->actif, i));
+        texte_au_centre(V, 3, x, y + PT(7), dit(E, i, t), gris_nombre(E->actif, i));
         if (OU[i].y >= 40) continue;
         // l'aplomb : jusqu'en bas, sous sa valeur
         const pt_t P[2] = { pt(x, y + PT(23)), pt(x, PT(63)) };

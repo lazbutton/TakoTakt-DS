@@ -25,8 +25,8 @@ static void reglage(int x, int y, const char *nom, const char *valeur, int part,
     ligne(&FIN8, v, yj - PX(2), v, yj + PX(1), BLANC);
 }
 static const struct { const char *nom, *valeur; int16_t part, depuis; uint8_t choix; } CASES[8] = {
-    { "TYPE", "LP", 0, 0, 3 }, { "CUTOFF", "3.2K", PART(0.66), 0, 0 }, { "RESO", "0", 0, 0, 0 }, { "ENV", "+6", PART(0.56), 128, 0 },
-    { "KEY", "64", PART(0.504), 0, 0 }, { "VEL", "40", PART(0.315), 0, 0 }, { "DRIVE", "0", 0, 0, 0 }, { "NOISE", "18", PART(0.18), 0, 0 } };
+    { "TYPE", "LP", 0, 0, 5 }, { "CUTOFF", "3.2K", PART(0.66), 0, 0 }, { "RESO", "0", 0, 0, 0 }, { "ENV", "+6", PART(0.551), 128, 0 },
+    { "KEY", "64", PART(0.504), 0, 0 }, { "VEL", "20", PART(0.157), 0, 0 }, { "DRIVE", "0", 0, 0, 0 }, { "NOISE", "18", PART(0.142), 0, 0 } };
 static void une_case(int i) { reglage(4 + (i % 4) * 62, i < 4 ? 80 : 120, CASES[i].nom, CASES[i].valeur, CASES[i].part, CASES[i].depuis, i == 1, CASES[i].choix); }
 void ecran_type_case(int i) { crayons(); vider(&V, 4 + (i % 4) * 62, i < 4 ? 79 : 120, 62, i < 4 ? 41 : 39); une_case(i); }
 

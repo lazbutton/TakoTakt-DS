@@ -47,17 +47,17 @@ Mesuré dans melonDS. « L'essai » : la petite ROM du 27 décembre (`maquette/b
 
 | Quoi | L'essai | Le crayon |
 |---|---|---|
-| Les dessins des six pages, sans leurs lettres, les mêmes traits | 2,3 à 14,8 ms | 2,1 à 13,8 ms |
-| Les écrans du bas des six pages, sans leurs lettres | 4,0 à 6,8 ms | 3,0 à 4,9 ms |
-| **L'iris de la page Son, entier, ses lettres comprises** | 8,1 ms, sans lettres, avec les traits de la ligne d'état et du pied | **4,4 ms** |
-| L'iris qui vit, tous ses réglages qui tournent | | 6,2 ms en moyenne, 7,2 au pire |
-| L'iris au plus chargé (les quatre valeurs à 100) | | 8,5 ms |
-| **Un écran du bas entier (Son, Filtre), ses lettres comprises** | 20,4 ms | **8,4 ms** |
+| Les dessins des six pages, sans leurs lettres, les mêmes traits | 2,3 à 14,8 ms | 2,2 à 13,9 ms |
+| Les écrans du bas des six pages, sans leurs lettres | 4,0 à 6,8 ms | 2,9 à 4,9 ms |
+| **L'iris de la page Son, entier, ses lettres comprises** | 8,1 ms, sans lettres, avec les traits de la ligne d'état et du pied | **4,3 ms** |
+| L'iris qui vit, tous ses réglages qui tournent | | 6,1 ms en moyenne, 7,1 au pire |
+| L'iris au plus chargé (les quatre valeurs à 100) | | 8,4 ms |
+| **Un écran du bas entier (Son, Filtre), ses lettres comprises** | 20,4 ms | **8,2 ms** |
 | Une case de réglage redessinée, son cadre compris | | 1,1 ms |
-| Cent lettres en images | 3,0 ms | 2,6 ms (libellés), 3,0 (noms), 5,0 (valeurs) |
+| Cent lettres en images | 3,0 ms | 2,4 ms (libellés), 2,8 (noms), 4,6 (valeurs) |
 | Trois grands chiffres tracés (le tempo) | | 1,9 ms |
 | Envoyer un écran, à un octet par pixel | 1,7 ms | 1,4 ms ; un dessin, 0,9 ; une rangée de cases, 0,3 |
-| Un sinus en virgule flottante / dans une table | 25 µs / 1,4 µs | / 0,8 µs |
+| Un sinus en virgule flottante / dans une table | 25 µs / 1,4 µs | / 0,9 µs |
 
 - **La mémoire rapide du code**, essayée (`make -C pieuvre/banc RAPIDE=1`), pas prise : 3,3 Ko sur les 4,1 qui restent feraient gagner 8 % sur un dessin, 11 % sur un écran du bas, 19 % sur les lettres. Si P31 en cherche : les lettres seules (`poser_lettre`, 0,8 Ko) devraient suffire pour leurs 19 %, à vérifier.
 - **La place** : les deux écrans, 96 Ko au lieu de 192. Les lettres, 36 Ko pour huit tailles (la police et les icônes d'aujourd'hui : 50). Le code du crayon et ses tables, 25 Ko ; sa mémoire de travail, 12 Ko. L'iris : 1,7 Ko de code, 0,8 de mémoire.

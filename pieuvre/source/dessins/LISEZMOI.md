@@ -9,7 +9,7 @@ void dessin_iris(const vue_t *V, const etat_t *E, const musique_t *M);
 ```
 
 - `V` : la toile. 128 × 64 points, déjà vidée par celui qui appelle, posée en haut (`vue_dessin(HAUT, 4, 18)`). On n'en sort pas : la découpe est faite. Pour changer de teinte ou de fenêtre, on prend une copie (`vue_t F = vue_fenetre(V, 0, 0, 127, 40);`), il n'y a rien à remettre.
-- `E` : ce qu'il montre. `v[4]`, dans les unités de sa `FICHE` ; `actif`, la valeur qu'on règle (−1 : aucune) ; `piste`, celle qui le fait vivre ; `cachette`, la pieuvre (0 à 255) ; `nom` ; `plus`, une structure à lui, déclarée dans son `.h` s'il en faut une.
+- `E` : ce qu'il montre. `v[4]`, dans les unités de sa `FICHE`, ce qui lui donne sa forme ; `dits[4]`, ces valeurs telles que l'écran du bas les écrit (« 3.2K ») : `dit(E, i, t)` rend le texte, ou le nombre s'il n'y en a pas ; `actif`, la valeur qu'on règle (−1 : aucune) ; `piste`, celle qui le fait vivre ; `cachette`, la pieuvre (0 à 255) ; `nom` ; `plus`, une structure à lui, déclarée dans son `.h` s'il en faut une.
 - `M` : ce qui joue vraiment, relevé une fois par image dans le séquenceur. `position` et tous les âges en 1/256 de pas. C'est elle qui remplace `musique.js` : `note(piste, t)` devient `M->note[E->piste]`, `frappe(f, t)` `M->coup[f]`, `niveau(i, t)` `M->niveau[i]`, `pas(t)` `M->position / 256`. Ce qui bouge sans musique (une recherche) suit `M->horloge`.
 
 Même état, même musique : même image. Un dessin ne se souvient de rien, sauf de ce qui ne change jamais.
@@ -45,6 +45,7 @@ Les macros prennent une constante à virgule (`PT(2.5)`) ou un entier, variable 
 | `arc`, `bezier`, `sur` | les mêmes, qui écrivent dans un tableau et rendent combien de points |
 | `petit(T, x, y, s, n)` | `texte(V, 0, x, y, s, GRIS(n))` |
 | `fin(T, x, y, s, r, n)` | `texte(V, r, …)` ; `…AuCentre` : `texte_au_centre`, `…ADroite` : `texte_a_droite` |
+| `dits?.[i] ?? String(v[i])` | `dit(E, i, t)` |
 | `String(v)`, `+12` | `nombre(t, v, false)`, `nombre(t, v, true)` |
 | `hasard(a, b)` | le même nombre, de 0 à 65535, mais il coûte dix sinus |
 

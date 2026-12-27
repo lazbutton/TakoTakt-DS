@@ -23,7 +23,8 @@ typedef struct
 // Ce qu'un dessin montre.
 typedef struct
 {
-    int16_t v[4];               // ses quatre valeurs, dans les unités de sa FICHE
+    int16_t v[4];               // ses quatre valeurs, dans les unités de sa FICHE : ce qui donne sa forme au dessin
+    const char *dits[4];        // les mêmes, telles que l'écran du bas les écrit (« 3.2K ») ; 0 : le nombre de `v`
     int8_t actif;               // celle qu'on règle (0 à 3) ; -1 : aucune, tout est au repos
     int8_t piste;               // la piste qui le fait vivre (0 à 3 ; 4 : la batterie) ; -1 : aucune
     uint8_t cachette;           // la pieuvre s'y montre, de 0 à 255 ; un dessin que le jeu ne cache jamais l'ignore
@@ -36,6 +37,9 @@ typedef struct
 typedef void dessin_t(const vue_t *V, const etat_t *E, const musique_t *M);
 
 dessin_t dessin_iris;           // Son : Filtre. v : CUTOFF, RESO, DRIVE, NOISE, de 0 à 100
+
+// Une valeur telle qu'on la lit : ce que l'écran du bas en dit, sinon son nombre, écrit dans `t`
+static inline const char *dit(const etat_t *E, int i, char t[8]) { return E->dits[i] ? E->dits[i] : nombre(t, E->v[i], false); }
 
 // Le gris d'un libellé et celui d'une valeur, pour la molette i (`grisMot`, `grisNombre` de lettres.js)
 static inline int gris_mot(int actif, int i) { return actif < 0 ? GRIS(7) : actif == i ? GRIS(15) : GRIS(3); }

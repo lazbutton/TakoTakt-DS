@@ -115,6 +115,22 @@ static void cadres(void)
     printf("       un cadre et son reflet : %d clartés d'écart au plus\n", pire); verifier(pire <= 7, "les coins d'un cadre se ressemblent");
 }
 
+// Un trait est le même que sa table soit déjà en mémoire ou non : on le trace, on remplit les tables d'autres encres, on recommence.
+static int au(int a, int b);
+static void deux_fois(void)
+{
+    static uint8_t G[2][ECRAN_H][ECRAN_L]; int autres = 0; vue_t V = vue_interface(HAUT);
+    for (int i = 0; i < 1500; i++)
+    {
+        int gris = au(9, 240), x = au(20, 60) * 64 + au(0, 63), y = au(20, 60) * 64 + au(0, 63); pt_t P[2] = { pt(x, y), pt(x + au(-600, 600), y + au(-600, 600)) }; bool point = i % 5 == 0;
+        effacer(); if (point) grain(&V, x, y, gris); else trait(&V, P, 2, gris);
+        memcpy(G, ecran_image, sizeof G); ligne(&V, 0, PX(150), PX(200), PX(160), i % 2 ? gris : au(9, 240)); for (int k = 0; k < 20 * (i % 3); k++) ligne(&V, 0, PX(150), PX(200), PX(160), au(9, 240));
+        effacer(); if (point) grain(&V, x, y, gris); else trait(&V, P, 2, gris);
+        autres += memcmp(G, ecran_image, sizeof G) != 0;
+    }
+    verifier(!autres, "le même trait, tables pleines ou vides");
+}
+
 // --- L'iris -----------------------------------------------------------------------------------------------------------------
 static void iris(const char *nom, etat_t E, int age, int position)
 {
@@ -131,7 +147,7 @@ static void les_iris(void)
     iris("note", ETAT(58, 35, 60, 25, 0), PAS(0.5), PAS(8.5)); iris("note-tardive", ETAT(30, 60, 0, 40, -1), PAS(2.2), PAS(13.2));       // la note de 11, de force 0,7
     // la page Son elle-même
     musique_t M = { .position = PAS(13.95) }; effacer();        // l'instant que montre la maquette à l'arrêt
-    vue_t V = vue_dessin(HAUT, 4, 18); etat_t E = { .v = { 66, 0, 0, 18 }, .actif = 0, .piste = -1 }; dessin_iris(&V, &E, &M);
+    vue_t V = vue_dessin(HAUT, 4, 18); etat_t E = { .v = { 66, 0, 0, 14 }, .dits = { "3.2K", "0", "0", "18" }, .actif = 0, .piste = -1 }; dessin_iris(&V, &E, &M);
     juger("son-filtre-haut", HAUT, "../maquette/reference/son-filtre-haut.png", 4, 18, 248, 124, MOYEN_DESSIN);
     verifier(ecran_sale[HAUT] == 0x3fffc && !ecran_sale[BAS], "l'iris salit les bandes du dessin, et elles seules");
 }
@@ -222,7 +238,7 @@ static void hasards(int tours)
 int main(int n, char **v)
 {
     if (n > 2) GRAINE = (uint32_t)atoi(v[2]);
-    calculs(); couleurs(); textes(); lettres_interface(); lettres_dessin(); lettres_tracees(); traits_eventail(); traits_courbes(); traits_interface(); cadres(); les_iris();
+    calculs(); couleurs(); textes(); lettres_interface(); lettres_dessin(); lettres_tracees(); traits_eventail(); traits_courbes(); traits_interface(); cadres(); deux_fois(); les_iris();
     effacer(); ecran_type_bas(); juger("son-filtre-bas", BAS, "../maquette/reference/son-filtre-bas.png", 0, 0, 256, 192, MOYEN_INTERFACE);
     static uint8_t G[2][ECRAN_H][ECRAN_L]; memcpy(G, ecran_image, sizeof G); for (int i = 0; i < 8; i++) ecran_type_case(i); verifier(pareil(&G[0][0][0]), "une case redessinée seule redonne l'écran");
     hasards(n > 1 ? atoi(v[1]) : 6000);

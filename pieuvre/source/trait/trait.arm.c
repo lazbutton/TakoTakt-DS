@@ -55,6 +55,16 @@ static encre_t encre(const plume_t *S, int gris)
     return (encre_t){ ((m * S->e) >> 8) + 128, T_CLARTE[gris] };
 }
 
+// Une case de chaque table. Un petit trait qui s'en passe les calcule une à une : l'image ne dépend pas de ce qui est en mémoire.
+FONDUE int case_t(encre_t E, int i, int teinte)
+{   // la case i va de i × 8 à i × 8 + 7, la case -1 - i de même : on prend le milieu
+    const int d = E.r - ((i < 0 ? -1 - i : i) * 8 + 4), v = d > 0 ? octet(E.clair, mini(d, 256), teinte) : 0; return v < 8 ? 0 : v;
+}
+FONDUE int case_rond(encre_t E, int i, int teinte)
+{
+    const int d = E.r - T_RACINE[mini(i * 2 + 1, 255)] * 2, v = d > 0 ? octet(E.clair, mini(d, 256), teinte) : 0; return v < 8 ? 0 : v;
+}
+
 // La table d'une encre ; `faire` : la calculer si elle n'y est pas (un petit trait n'en vaut pas la peine). 0 : il n'y en a pas.
 static nuance_t *nuancier(encre_t E, int teinte, bool faire)
 {
@@ -66,17 +76,13 @@ static nuance_t *nuancier(encre_t E, int teinte, bool faire)
     if (!faire) return 0;
     N->cle = cle; N->r = (int16_t)E.r; N->clair = (uint8_t)E.clair; N->ronde = false;
     memset(N->t, 0, sizeof N->t); uint8_t *t = N->t + T_DEMI;
-    for (int i = 0, d = E.r - 4; d > 0; i++, d -= 8)
-    {   // la case i va de i × 8 à i × 8 + 7, la case -1 - i de même : on prend le milieu
-        int v = octet(E.clair, mini(d, 256), teinte); if (v < 8) break;
-        t[i] = t[-1 - i] = (uint8_t)v;
-    }
+    for (int i = 0, v; (v = case_t(E, i, teinte)) != 0; i++) t[i] = t[-1 - i] = (uint8_t)v;
     return N;
 }
 static void arrondir(nuance_t *N)
 {
-    N->ronde = true; const int teinte = N->cle & 7;
-    for (int i = 0; i < ROND_MAX; i++) { int d = N->r - T_RACINE[mini(i * 2 + 1, 255)] * 2, v = d > 0 ? octet(N->clair, mini(d, 256), teinte) : 0; N->rond[i] = v < 8 ? 0 : (uint8_t)v; }
+    N->ronde = true; const encre_t E = { N->r, N->clair };
+    for (int i = 0; i < ROND_MAX; i++) N->rond[i] = (uint8_t)case_rond(E, i, N->cle & 7);
 }
 
 // --- Les boucles --------------------------------------------------------------------------------------------------------------
@@ -103,6 +109,7 @@ CRAYON_RAPIDE SEULE static void tache(const plume_t *S, int x, int y, encre_t E,
     for (; j <= f; j++, v += 16, rangee += ECRAN_L) for (int i = n, u = u0 + 16 * n; i <= 0; i++, u += 16)
     {
         unsigned dd = (unsigned)(u * u + v * v); if (dd >= loin) continue;
+        if (plafond == 256 && E.r <= R_MAX) { poser(rangee + i, case_rond(E, (int)(dd >> 3), S->teinte)); continue; }
         poser(rangee + i, octet(E.clair, mini(E.r - (dd < 1024 ? T_RACINE[dd >> 2] * 2 : (int)racine(dd << 8)), plafond), S->teinte));
     }
 }
@@ -212,7 +219,9 @@ static SEULE void corps_soigne(const plume_t *S, const seg_t *G, int a, int b, e
                 d = mini(d, mini(q, S->plein - q) + 128);
                 q += dq;
             }
-            if (d <= 0 || (net0 && ici < 0) || (net1 && ici > fin)) continue;
+            if ((net0 && ici < 0) || (net1 && ici > fin)) continue;
+            if (!periode && E.r <= R_MAX) { poser(p, case_t(E, e >> 3, teinte)); continue; }
+            if (d <= 0) continue;
             poser(p, octet(E.clair, mini(d, 256), teinte));
         }
     }
