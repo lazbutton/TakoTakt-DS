@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "porte.seuil": {"code": 22016, "genre": "continu", "unite": "dB", "choix": 0},
+    "porte.plage": {"code": 22017, "genre": "continu", "unite": "dB", "choix": 0},
+    "porte.attaque": {"code": 22018, "genre": "continu", "unite": "ms", "choix": 0},
+    "porte.tient": {"code": 22019, "genre": "continu", "unite": "ms", "choix": 0},
+    "porte.relache": {"code": 22020, "genre": "continu", "unite": "ms", "choix": 0},
+    "porte.hysteresis": {"code": 22021, "genre": "continu", "unite": "dB", "choix": 0},
+    "porte.ecoute": {"code": 22022, "genre": "continu", "unite": "Hz", "choix": 0},
+    "porte.melange": {"code": 22023, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

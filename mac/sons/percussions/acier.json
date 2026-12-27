@@ -1,0 +1,84 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Acier",
+  "famille": "percussions",
+  "caracteres": ["brillant", "metal"],
+  "description": "sheet steel, singing",
+  "auteur": "TakoTakt",
+  "note": 67,
+  "son": {
+    "reglages": {
+      "ampli.volume": 40,
+      "env_ampli.attaque": 1,
+      "env_ampli.courbe": -20,
+      "env_ampli.declin": 1100,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 350,
+      "env_filtre.attaque": 45,
+      "env_filtre.declin": 600,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 50,
+      "filtre1.coupure": 7000,
+      "lfo2.vitesse": 5.5,
+      "melange.osc1": 80,
+      "melange.osc3": 12,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc2.demi_tons": 12,
+      "osc2.onde": 3,
+      "osc2.phase": 1,
+      "osc3.demi_tons": 12,
+      "osc3.ecart": 6,
+      "osc3.onde": 5,
+      "osc3.position": 18,
+      "osc3.stereo": 100,
+      "osc3.table": 7,
+      "osc3.unisson": 2
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "melange.osc2", "reglages": {"fil.quantite": 55}},
+      {"source": "env_mod", "cible": "melange.osc3", "reglages": {"fil.quantite": 40}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 1.25}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 20}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -25}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -19.376}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 36}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.210751}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 7,
+        "largeur.graves": 1,
+        "largeur.largeur": 50,
+        "largeur.sortie": -2.921,
+        "largeur.sous": 200
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 200, "reverbe.duree": 1300, "reverbe.lieu": 3, "reverbe.melange": 14}
+    }
+  ]
+}

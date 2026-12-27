@@ -1,0 +1,87 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Cajon",
+  "famille": "percussions",
+  "caracteres": ["bois"],
+  "description": "box, woody",
+  "auteur": "TakoTakt",
+  "note": 43,
+  "son": {
+    "reglages": {
+      "ampli.volume": 50,
+      "env_ampli.attaque": 0.5,
+      "env_ampli.declin": 190,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 120,
+      "env_filtre.attaque": 0,
+      "env_filtre.declin": 30,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 50,
+      "filtre1.coupure": 230,
+      "filtre1.melange": 90,
+      "filtre1.reso": 25,
+      "filtre1.type": 1,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 1500,
+      "filtre2.env": 10,
+      "filtre2.melange": 85,
+      "filtre2.reso": 45,
+      "filtre2.type": 3,
+      "filtres.routage": 1,
+      "melange.bruit": 85,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 75,
+      "osc1.onde": 3,
+      "osc1.phase": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": 10.41667}},
+      {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 22}},
+      {"source": "macro2", "cible": "filtre2.reso", "reglages": {"fil.quantite": 36}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -9.981}},
+      {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 80}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {
+        "source": "macro4",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 50, "fil.quantite": -60.007}
+      },
+      {"source": "macro5", "cible": "vibrato.melange@4", "reglages": {"fil.quantite": 100}},
+      {"source": "macro5", "cible": "vibrato.profondeur@4", "reglages": {"fil.quantite": 20}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur@2", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 38}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 20.62688}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {"sorte": "saturation", "reglages": {"saturation.gain": 12, "saturation.melange": 10, "saturation.sortie": -8}},
+    {"sorte": "exciteur", "reglages": {"exciteur.frequence": 1500, "exciteur.harmoniques": 2, "exciteur.quantite": 10}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 3,
+        "largeur.graves": 1,
+        "largeur.largeur": 35,
+        "largeur.sortie": 5.829,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.duree": 350, "reverbe.lieu": 0, "reverbe.melange": 16, "reverbe.taille": 35}
+    },
+    {"sorte": "vibrato", "reglages": {"vibrato.melange": 0, "vibrato.vitesse": 5.5}}
+  ]
+}

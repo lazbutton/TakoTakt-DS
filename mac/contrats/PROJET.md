@@ -1,0 +1,219 @@
+# Le projet `.atelier`
+
+Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac/app/src/modele/`) ; le moteur reçoit des messages.
+
+- **Un JSON versionné**, en UTF-8. `"format": "takotakt-atelier"`, `"version": 2` ; 3 dès qu'une autre piste que la batterie est un kit ; 4 dès qu'un emplacement porte un plugin.
+- **Les réglages par identifiant** : `"filtre1.coupure": 3300`. La clé est l'identifiant du registre (`reglages/`), la valeur est dans l'unité du réglage. Jamais de code numérique dans le fichier : les codes ne servent qu'au protocole.
+- **Seul ce qui s'écarte de la valeur par défaut s'écrit.** Un réglage absent vaut sa valeur par défaut du registre, une clé vide ne s'écrit pas, une liste s'arrête à sa dernière place occupée. Une valeur par défaut qui change dans le registre change donc le son des projets déjà enregistrés.
+- **Ce que cette version ne connaît pas se garde** (un réglage, un effet, une source, une clé d'une version plus neuve ; un réglage retiré) : relu, réécrit tel quel, jamais envoyé au moteur.
+- **Une valeur hors de ses bornes se garde aussi**, mais se lit et se joue dans ses bornes. Une valeur qui n'est pas un nombre, pour un réglage connu, fait refuser le fichier.
+- **Le même projet donne les mêmes octets** : les clés du format dans l'ordre ci-dessous, les réglages par ordre alphabétique, connus ou non.
+- **Ce que le moteur ne lit pas reste dans le fichier** : les noms, l'origine d'un son, l'état de l'écran.
+
+## Sa forme
+
+```
+{
+  "format": "takotakt-atelier", "version": 2,
+  "nom": "Démo",
+  "origine": { "ds": "demo.sds", "sds": "U1lEUw…",        // s'il vient de la DS : son fichier, et ses octets en base 64
+               "echo_niveau": 40, "echo_retour": 50, "echo_temps": 6, "solo": 0, "version": 7, "volume": 100 },
+  "morceau": { "reglages": { "morceau.tempo": 124 },
+               "accords": [ { "accord.duree": 8, "accord.fondamentale": 11, "accord.qualite": 3 }, … ],
+               "scenes": [ { "nom": "Intro", "reglages": { "scene.cycle": 4, "scene.melodie": 0 } }, … ] },
+  "pistes": [                                             // dans l'ordre de leurs places ; aucune, ou jusqu'à huit
+    { "adresse": 0, "nom": "Accords", "teinte": "rose",   // la tranche où elle vit, son nom, sa teinte
+      "reglages": { "piste.cote": 0 },
+      "ds": { "patch": [ 40 valeurs ], "prereglage": "Flûte", "canal": 0, "sortie": 1 },   // le son de la DS, tel quel
+      "son": { "nom": "Flûte", "origine": "",
+               "reglages": { "filtre1.coupure": 3300, "osc1.onde": 3, "suiveur.source": 6 },
+               "fils": [ { "source": "lfo2", "cible": "filtre1.coupure", "reglages": { "fil.quantite": 38 } }, null, … ],
+               "dessins": { "lfo2": [ [0, 1, 0], [0.19, 0, 0] ] },
+               "macros": [ { "nom": "Souffle", "reglages": { "macro.valeur": 42 } }, … ] },
+      "motif": { "motif.longueur": 32 },
+      "pas": [ { "pas.actif": 1, "pas.note": 59, "verrous": { "filtre1.coupure": 1900, "saturation.gain@2": 6 } }, {}, … ],
+      "effets": [ { "sorte": "saturation", "reglages": { "emplacement.actif": 0, "saturation.gain": 12 } }, null, … ],
+      "tranche": { "tranche.envoi_echo": 31, "tranche.volume": -3.5 } },
+    …
+    { "adresse": 4, "nom": "Batterie", "teinte": "cyan",
+      "son": { "nom": "Kit", "fils": [ … ], "macros": [ … ] },                            // un kit : pas de « pas »
+      "motif": { … },
+      "futs": [ { "reglages": { "fut.modele": 1, "fut_corps.accord": 52 }, "frappes": [ { "frappe.actif": 1 }, … ] }, … ],
+      "effets": [ … ], "tranche": { … } }
+  ],
+  "retours": [ { "effets": [ { "sorte": "echo" } ], "tranche": { … } }, { … } ],          // Écho, Réverbe (tranches 5 et 6)
+  "general": { "reglages": { "general.plafond": -1 }, "effets": [ … ], "tranche": { … } },   // tranche 7
+  "app": { "importer.sons": 1 },                          // les réglages de portée « app »
+  "ecran": { … }                                          // l'état de l'écran, libre ; ni annulé, ni envoyé
+}
+```
+
+- **Une piste a une place et une tranche.** Sa place est son rang dans `pistes`, à partir de 1 : c'est ce que comptent l'écran et les contrôleurs, et la déplacer ne change que cela. Sa tranche est son `adresse` dans le protocole, qui ne change pas tant qu'elle vit : 4 pour la batterie, les autres tranches de sorte `piste` d'`adresses.json` pour un instrument. `adresse` s'écrit toujours ; deux pistes n'ont jamais la même. Une piste de plus prend la première tranche libre. Ce qui nomme une piste ailleurs (`ecran.piste`, `scene.basse`, `suiveur.source`) parle de sa tranche.
+- **`nom`** et **`teinte`** : absents, la piste porte ceux de sa sorte (« Ce que joue une piste »). Une teinte est un nom de `teintes.css` : rose, bleu, vert, violet, cyan, ambre, menthe ou lilas ; une autre se garde, mais ne se montre pas.
+- **Ailleurs, une place est un rang** : le troisième élément de `pas`, `fils`, `effets`, `futs`, `accords`… est au rang 2 du protocole. Une place libre est `{}`, ou `null` pour un effet et un fil. La place d'un fil ne change pas tant qu'il vit.
+- **Une cible** (celle d'un fil, celle d'un verrou) est un identifiant de la même piste, suivi de `@rang` quand son rang n'est pas 0 : `saturation.gain@2` est l'effet de l'emplacement 2, `fut_corps.accord@2` le troisième fût, `macro.valeur@3` la macro 4.
+- **Où va un réglage** : selon la portée de son module. Trois exceptions pour la portée `piste` : `motif.*` dans `motif`, `suiveur.*` dans le son (c'est une source de la grille, il va avec ses fils), `piste.*` dans `reglages`. `emplacement.*` va avec les réglages de l'effet.
+- **`sorte`** est le nom du module de l'effet : `saturation`, `fx_filtre`. Celui d'un plugin est `plugin`, avec une clé de plus, `plugin` (« Un plugin », ci-dessous).
+- **`ecran`** : `piste` et `onglet`, puis ce que chaque écran garde, sous « écran.quoi » : `pas.0` à `pas.3` (la fenêtre, les voies, les pistes derrière), `son.face.…`, `son.enveloppe`, `son.lfo`, `modulation.vue`, `batterie.fut`. Tout y est facultatif : ce qui manque ou ne se lit pas vaut le départ (`app/src/interface/etat/garder.ts`).
+- **Le coupe-continu** (`general.continu`) n'est allumé ni par le moteur ni par l'import : c'est l'app (`app/src/modele/continu.ts`). Un projet neuf l'écrit à 1 dans `general.reglages` ; la première piste passée du côté Atelier l'allume, la dernière revenue du côté DS le coupe. Un fichier qui ne le dit pas se lit coupé.
+- **Au plus** : autant de pistes que de tranches de sorte `piste` (`adresses.json`), kits compris ; 64 pas, 8 fûts, 8 emplacements, 256 fils, 8 macros, 16 accords, 8 scènes, 256 points par dessin. Au-delà, le fichier est refusé.
+
+## Ce que joue une piste
+
+Une piste est un **instrument** ou un **kit** (« Un kit », ci-dessous) : la batterie se reconnaît à sa tranche, un kit de plus à `piste.sorte`. Pour un instrument, c'est son motif qui dit le reste, ni son nom, ni sa tranche (`sorteDe`, `app/src/modele/pistes.ts`) :
+
+| Sorte | `motif.sens` | `motif.suit` | Elle joue |
+|---|---|---|---|
+| Accords | Accord | Accords | l'accord plaqué, égrené de `motif.egrenage` |
+| Basse | Joué | Accords | `pas.degre`, dans l'accord |
+| Arpège | Monte, Descend, Aller-ret., Hasard | Accords | l'accord arpégé sur `motif.octaves` |
+| Mélodie | tout sens | Non | `pas.note` |
+
+`motif.swing` à 50 % (sa valeur par défaut) veut dire : comme le morceau (`morceau.swing`). L'import n'écrit que celui du morceau. `fut_jeu.muet` coupe un fût, `fut_jeu.solo` l'écoute seul (il l'emporte sur les coupures et sur la scène, comme `tranche.solo` pour une piste) ; ils appartiennent au morceau, un changement de kit n'y touche pas.
+
+## Un kit
+
+Huit fûts, chacun avec son son et ses frappes, au lieu d'un instrument et de ses pas. La batterie, à la tranche 4, en est un, toujours. **Toute autre piste** (les tranches 0 à 3, 8, 9 et 10) en est un si `piste.sorte` vaut « Kit » (S116) : autant de kits que de pistes, la batterie comprise.
+
+Pourquoi un réglage : la portée d'un module dit où un réglage *peut* vivre, une fois pour toutes ; ce qu'est une piste, c'est le projet qui le dit. Il part, s'enregistre, revient par défaut et s'échange avec un projet comme tout autre réglage, et il n'existait pas : aucune valeur par défaut n'a changé. Un choix plutôt qu'une bascule, pour qu'une autre sorte puisse s'y ajouter, à la fin. Sur la tranche 4 il ne fait rien et ne s'écrit pas.
+
+**Ce que porte une piste, selon ce qu'elle est :**
+
+| | Un instrument | Un kit |
+|---|---|---|
+| Dans le fichier | `pas` ; pas de `futs` | `futs` (huit, chacun ses `reglages` et ses `frappes`) ; pas de `pas` |
+| Son son | les portées `son` (oscillateurs, filtres, enveloppes, LFO…) et `macro` ; ses `fils`, ses `dessins` | la portée `fut` ; ses `fils`, ses `macros`, son `suiveur` ; pas de `dessins` |
+| Son motif | tout `motif.*` | `motif.longueur`, `division`, `swing`, `humain` ; le sens, les accords, les octaves, la transposition ne lui disent rien |
+| Ses pas | la portée `pas`, au rang du pas ; leurs verrous par `verrou` | la portée `frappe`, au rang fût × 64 + pas ; leurs verrous par `verrou_frappe` (`verrou` sur la batterie) |
+| Le reste | ses effets, sa tranche, son nom, sa teinte, sa place : pareils | pareils |
+
+- **Une adresse ne dépend jamais de ce qu'est la piste.** `fut` et `frappe` sont ouvertes à toute tranche de piste, `son` et `pas` restent fermées à la batterie. Sur la tranche 8, `pas.actif` au rang 3 et `frappe.actif` au rang 3 sont deux choses, et `verrou` y parle d'un pas quand `verrou_frappe` y parle d'une frappe : l'ordre des messages ne compte donc pas.
+- **Changer de sorte.** Pour le moteur, l'instrument et le kit d'une piste sont deux rangées côte à côte : `piste.sorte` dit laquelle joue, l'autre se tait et garde tout, ses pas compris, tant que l'app ne l'a pas remis par défaut. En jouant, ce qui sonnait s'éteint sans claquer, aucune note ne reste tenue. Dans un projet, une piste ne porte qu'une des deux : elle ne change pas de sorte, on la retire et on en ajoute une autre (`regler` refuse `piste.sorte`), et l'annulation rend l'ancienne avec ses pas. Ce que l'app en dit au moteur vide alors l'une et remplit l'autre.
+- **Un kit de plus est toujours à l'Atelier**, même aux tranches 0 à 3 : la console DS ne connaît que sa batterie. Son `piste.cote` ne fait rien.
+- **Ce qui nomme un fût sans dire sa piste parle de la batterie**, celle de la tranche 4 : le message `frappe` (d'un autre kit : `frappe_piste`), les choix Kick à Ride de `suiveur.source` et `pompe.source`, `scene.fut1` à `scene.fut8`, le canal 10 d'une session MIDI, le Roulement du live. Un kit de plus s'écoute en entier, par le choix de sa piste.
+- **Une scène** dit si un kit de plus joue, par le réglage de sa piste (`scene.accords`, `scene.piste6`…), et **rien de ses fûts** : `fut_jeu.muet` et `fut_jeu.solo` les tiennent seuls, d'une scène à l'autre. Il y faudrait cinquante-six réglages de plus par scène, pour un fût qu'on coupe d'un clic ; ils pourraient s'ajouter un jour, à la fin, à 1 par défaut.
+- **Écouter un fût seul** (`fut_jeu.solo`) vaut dans tout kit, comme dans la batterie : on n'entend que lui, avec les pistes et les fûts isolés comme lui.
+- **D'où vient le son d'un fût** (`son`, S304), à côté de ses `reglages` et de ses `frappes` : `{"nom": "Laser", "sorte": "kit", "de": "Néon", "x": 0.41, "y": 0.6}`. `sorte` vaut `kit`, `modele`, `mele` (un mélange de la carte, une variation) ou `mien` ; `x` et `y` : sa place sur la carte, de 0 à 1. Le moteur ne le reçoit pas. Il n'est écrit que pour un fût pris à part : sinon son nom se retrouve d'après ses réglages, et un fichier d'avant se réécrit au même octet. Ce qui ne s'y lit pas reste tel quel et ne nomme rien. La version ne change pas : une app d'avant le garde comme une clé qu'elle ne connaît pas.
+- **Un effet posé par une réglette du panneau d'un kit** porte `pose_par` : `ducks_bass` (une Pompe, sur la Basse) ou `glue` (un Compresseur, sur le kit). Sans cette clé, l'effet est à l'utilisateur, et ces réglettes n'y touchent pas.
+
+## Un plugin
+
+Un emplacement, sur toute tranche, peut porter un plugin d'effet VST3 du Mac (S203). Le moteur le charge par son identifiant ; le morceau, lui, garde de quoi le retrouver, le nommer s'il manque, et le remettre comme il était :
+
+```
+"effets": [ { "sorte": "plugin",
+              "plugin": { "id": "565354…",              // PluginTrouve.id : 32 chiffres hexadécimaux, en majuscules
+                          "nom": "Nom", "editeur": "Éditeur",   // tels qu'ils se présentaient en le posant
+                          "etat": "VlNUMwEAAAA…" },      // plugin_etat_dit.etat, en base 64 ; absent : tel qu'on l'a posé
+              "reglages": { "plugin.melange": 80 } }, null, … ]
+```
+
+- **Son identifiant** est celui de sa classe VST3, le même sur tous les Mac et d'une version à l'autre du plugin. C'est lui seul qui le désigne : ni son nom, ni le chemin de son paquet, qui changent (le chemin ne s'écrit d'ailleurs jamais : il dirait la machine).
+- **Son état** ne se lit pas : ce sont les octets d'un fichier `.vstpreset`, le format de Steinberg, que tout autre hôte VST3 sait ouvrir. L'app les garde et les rend, à l'octet près. 3 Mo au plus chacun, et 6 Mo en base 64 pour tous ceux d'un morceau (`ETATS_MAX`, `app/src/modele/projet.ts`) : au-delà de 8 Mo, un fichier ne se rouvre pas. L'app refuse ce qui dépasserait, et garde le dernier état qui tenait.
+- **Dire lequel est obligatoire** : `"sorte": "plugin"` sans un `id` valable, ou un état qui n'est pas en base 64, fait refuser le fichier, comme un `.sds` abîmé.
+- **Un son** (`SON.md`) en porte un de la même façon, dans ses `effets`.
+- **Un plugin qui manque** (un autre Mac, un plugin retiré) ne perd rien : l'identité et l'état restent au fichier, réécrits tels quels, et le son passe sans lui.
+- **Ses réglages à lui** sont dans son état, pas au registre : aucun fil, aucun verrou, aucune macro ne les vise. `plugin.melange` et `emplacement.actif`, qui sont à l'emplacement, se mènent et se verrouillent comme ceux des autres effets.
+
+## Un sample
+
+Un fût, dans tout kit, peut porter un sample (S305), à côté de ses `reglages` et de ses `frappes` :
+
+```
+"futs": [ { "reglages": { "fut.couches": 1, "fut_echantillon.actif": 1 },
+            "echantillon": { "nom": "clac",             // celui du fichier, sans son extension
+                             "frequence": 48000, "canaux": 1,
+                             "octets": "AAD/fw…" } }, … ]  // 16 bits, petit-boutistes, canaux entrelacés, en base 64
+```
+
+- **Ses octets voyagent avec le morceau**, jamais un chemin. Quatre secondes au plus, un ou deux canaux, de 8 à 192 kHz : ce qui n'y est pas fait refuser le fichier, avec l'endroit et la raison.
+- **C'est `fut_echantillon.actif` qui le fait jouer** ; sans lui, il reste au morceau et se tait. L'app l'ôte quand le fût prend un autre son.
+- **Son poids** : les samples et les états des plugins d'un morceau partagent 6 Mo en base 64 (`ETATS_MAX`) : au-delà de 8 Mo, un fichier ne se rouvre pas. Quatre secondes en stéréo à 48 kHz en font un. Ce qui dépasserait est refusé avant d'entrer (`SamplesTropLourds`) ; ce qui allège passe toujours.
+- **Un kit gardé** (`SON.md`) en porte de la même façon, dans ses `futs`.
+
+## Un son du Lab
+
+Depuis la version 8 de ses projets, une piste ou un fût de la DS peut jouer un son du Lab : un fichier `.son` (`source/coeur/fichier_son.h`), jusqu'à seize zones de samples en 16 bits, chacune avec sa boucle. Le `.sds` n'en garde que le nom ; l'app le prend sur la carte et le met dans le morceau.
+
+```
+"origine": { "sds": "…", "sons": { "ma_prise": "VFNPTg…" } },     // par le nom que leur donne le .sds, en base 64
+"pistes": [ { "son": { "nom": "Ma prise",
+                       "sample": { "nom": "ma_prise", "boucle": 0, "envers": 0 } } }, … ]
+```
+
+- **Le fichier est allégé** : la recette du Lab et la prise brute, que rien ne relit ici, en sont ôtées (`allegerSonLab`). Ce qui reste est intact, au bit près.
+- **`sample`** : ce que la piste joue à la place de son premier oscillateur. `boucle` 1 : une note part au début de la boucle, sans la tête. `envers` 0 : à l'endroit ; 1 : à l'envers ; 2 : un sens sur deux, d'une note à l'autre. `octets` ne s'écrit que si ce ne sont pas ceux de l'origine, sous ce nom : une piste d'un autre morceau, un son gardé (`SON.md`).
+- **Tout le reste du son vaut** : la hauteur, l'unisson et le niveau de l'oscillateur 1 sont ceux du sample ; l'onde, la phase, la torsion et la table ne font rien, le mode est « Mix ». Un sample stéréo sort en stéréo, l'unisson aussi.
+- **Ce que la voix ne sait pas** : lire par grains, ou en table d'ondes. La piste n'a alors pas de `sample` et reste à la console (`piste.cote` 0), qui le joue comme la DS.
+- **Un fût** porte le sien comme tout sample (« Un sample ») : sa première zone, quatre secondes au plus.
+- **Celui qui manque** (le `.sds` sans la carte) : la piste joue ses oscillateurs, comme sur une DS sans le fichier. `ds.sample` garde le nom qu'elle demandait (`ds.samples` pour les trois fûts), et l'app le dit à l'import.
+- **Leur poids** compte dans les 6 Mo des samples et des plugins (`ETATS_MAX`). Une prise de quatre zones en pèse un peu moins d'un.
+
+## Les huit pistes du moteur
+
+Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batterie à la tranche 4, et trois instruments de plus aux tranches 8, 9 et 10. Tout ce qu'une tranche de 0 à 3 reçoit (le motif, les pas et leurs verrous, le son, ses fils, ses macros, les effets, la tranche), celles-là le reçoivent par les mêmes messages, au même rang.
+
+- **Elles sont toujours du côté Atelier** : la console DS ne connaît que les cinq premières. Leur `piste.cote` ne fait rien.
+- **Une scène** dit si elles jouent par `scene.piste6` (tranche 8), `scene.piste7` (9) et `scene.piste8` (10), à 1 par défaut, comme `scene.accords` et les autres.
+- **Le suiveur et la Pompe** les écoutent : les choix 13, 14 et 15 de `suiveur.source` et de `pompe.source` (« Piste 6 » à « Piste 8 »), après les cinq premières pistes et les huit fûts.
+- **Après `projet_debut`**, elles sont là comme les autres, à leurs valeurs par défaut : aucun pas, donc aucun son. Un projet qui ne s'en sert pas n'en dit rien.
+
+## D'un projet à des messages
+
+| Dans le fichier | Message |
+|---|---|
+| un réglage | `reglage` (tranche, rang, code, valeur), ou `reglages` pour plusieurs |
+| l'effet d'un emplacement | `effet` (sorte : le code de son module), puis ses réglages au rang de l'emplacement |
+| le plugin d'un emplacement | `plugin` (son identifiant), puis `plugin_etat`, juste après son `effet` |
+| le sample d'un fût | `fut_echantillon`, avant les réglages qui l'allument ; sans octets, il n'en a plus |
+| un son du Lab de l'origine | `son_lab`, avant le `ds_projet` qui le nomme |
+| le son du Lab d'une piste | `piste_son` ; sans nom, son oscillateur revient. S'il n'est pas de l'origine, un `son_lab` d'abord, sous le nom « tranche/nom » |
+| un fil | `fil` (sa place dans la table, sa source, le réglage visé), puis `fil.*` au rang de sa place |
+| le dessin d'un LFO | `lfo_dessin` ; sans aucun point, il n'y en a plus |
+| un verrou d'un pas, ou d'une frappe de la batterie | `verrou` |
+| un verrou d'une frappe d'un autre kit | `verrou_frappe` |
+| le `.sds` d'origine | `ds_projet`, juste après `projet_debut` et ses sons du Lab |
+
+Une piste ajoutée se dit depuis une tranche nue, une piste retirée ramène la sienne à ce qu'elle est après `projet_debut`, et le suiveur ou la Pompe qui l'écoutait, à sa source par défaut ; sa place, son nom et sa teinte ne se disent pas.
+
+Un projet entier part entre `projet_debut` et `projet_fin`. Les adresses (tranche, rang) : `adresses.json`. Dans une tranche, l'ordre est : les effets (chacun suivi, si c'en est un, de son plugin et de l'état de celui-ci), les fils, les samples, tous les réglages, les dessins, les verrous.
+
+Ce que l'app tient pour vrai du moteur, et que les messages supposent :
+
+- Une tranche dont chaque réglage est revenu par défaut, sans effet, ni fil, ni dessin, ni verrou, est comme neuve : une piste retirée ne laisse rien à celle qui prendra sa tranche.
+- `projet_debut` oublie aussi le `.sds` du projet d'avant, et les sons du Lab : un projet sans `ds_projet` n'en a pas.
+- `effet` remet l'emplacement à ses valeurs par défaut, mais ne touche ni aux fils ni aux verrous qui le visent : l'app les retire elle-même.
+- `scene_deplacer` déplace une scène, ses réglages et la lecture ; l'app redit ensuite ce que la place a de neuf (une scène insérée) ou perdu (une scène retirée). Ses réglages redits à un autre rang feraient changer la scène qu'on entend.
+- `effet_deplacer` déplace l'effet, ses réglages et ce qu'il fait sonner, mais ni les fils ni les verrous : l'app redit ensuite ceux qui le suivent.
+- `plugin` et `plugin_etat` ne remettent aucun réglage par défaut. Un `effet` sur le même emplacement oublie le plugin, et son état avec lui ; `effet_deplacer` les emmène.
+- `fil` sur une place prise la remplace. L'app redit alors tous les réglages du fil, si bien que le moteur peut les garder ou les remettre par défaut.
+- Un fil ou un verrou peut viser un réglage que rien ne porte (un emplacement vide) : il attend, sans erreur.
+
+## L'import de la DS
+
+`importerProjet` prend le JSON de `atelier-moteur --importer` (`IMPORT.md`) et le `.sds`. Il rend cinq pistes, aux tranches 0 à 4 et dans cet ordre.
+
+- **Ce qui se joue est traduit** : tempo, swing, tonalité, accords (l'octave 3 de la DS est le 0 de l'Atelier), scènes, longueurs, pas, coupures, modèle et réglages `fut.ds_*` des trois premiers fûts. L'égrenage passe des impulsions aux millisecondes, au tempo du projet. Un pas de batterie à deux ou trois frappes devient un `frappe.roulement`, l'étouffement un `fut.groupe`, et les sons Tek et Zap de la DS sont les derniers modèles de `fut.modele` (`moteur/src/batterie/LISEZMOI.md`).
+- **Ce que l'Atelier ne reprend pas** de la version 9 de la DS : l'écho granulaire, et la place d'un pas dans un nuage. La console, elle, les joue.
+- **Les sons restent ceux de la DS**, dans `ds`, sans interprétation : les 40 valeurs d'une piste ; `son`, `modele`, `echo`, `volume`, `envoi` de la batterie. De même, dans `origine` : l'écho, le volume général et `solo` (toutes les pistes jouent le son de la première). `canal` et `sortie` n'ont pas de réglage dans l'Atelier. Une piste dont le son n'est aucun préréglage exact garde aussi `proche` (`{ "nom": "Reese", "ecart": 12.87 }`, le `proches` de l'import) : à 15 % d'écart au plus, l'app la nomme « d'après Reese », et « Reese » à 1 % au plus. Les cinq pistes arrivent à l'Atelier (S217) : `piste.cote` ne s'écrit pas. Un morceau repris avant dit 0, et y reste.
+- **Le champ `atelier` (S14)** a la forme de ce fichier, réduite à ce qu'il apporte. Il se pose par-dessus le reste, objet dans objet et liste place par place, un `null` laissant la place telle quelle : `{ "pistes": [ { "son": { "reglages": { … }, "fils": [ … ] }, "tranche": { … } }, … ], "retours": [ … ] }`. L'import n'y écrit ni `piste.cote` ni rien sur le général : ces réglages sont ce que joue l'Atelier ; « DS original » (`aLaConsole`) rend les pistes à la console, sans rien écrire. Il passe par la même validation. Tant qu'il est vide, il ne change rien.
+
+Un projet de la DS dont on a changé les pistes : la console ne joue que celles du `.sds`, aux tranches 0 à 4. Une piste ajoutée ou dupliquée y est donc à l'Atelier, même à une de ces tranches ; la copie d'une piste de la DS ne garde de `ds` que d'où vient son son (`prereglage`, `proche`).
+
+## Les versions
+
+- **1** : cinq pistes, toujours, à leur rang : Accords, Basse, Arpège, Mélodie, Batterie. Ni `adresse`, ni `nom`, ni `teinte` ; les dernières ne s'écrivaient pas si elles étaient vides.
+- **2** (S101) : de zéro à huit pistes, dans l'ordre de leurs places, chacune avec son adresse. Un fichier de la version 1 s'ouvre avec ses cinq pistes, sous les noms et les teintes d'alors, et fait envoyer au moteur les mêmes octets.
+
+- **3** (S116) : une piste autre que la batterie peut être un kit (`piste.sorte` dans ses `reglages`), et porte alors `futs` au lieu de `pas`. Rien d'autre ne change. **Un projet s'écrit dans la plus ancienne version qui sache le lire en entier** : sans kit de plus, il reste en version 2, à l'octet près ce qu'il était, et l'app d'avant l'ouvre encore ; avec un, elle le refuse et dit pourquoi, au lieu d'en perdre les fûts.
+- **4** (S223) : un emplacement peut porter un plugin (`"sorte": "plugin"` et sa clé `plugin`). Rien d'autre ne change, et la même règle vaut : sans plugin, le projet reste dans sa version d'avant.
+- **5** (S305) : un fût peut porter un sample (`echantillon`, « Un sample »). Rien d'autre ne change, et la même règle vaut : sans sample, le projet reste dans sa version d'avant.
+- **6** (26 décembre 2026) : un morceau peut porter des sons du Lab (`origine.sons`, `son.sample`, « Un son du Lab »). Rien d'autre ne change, et la même règle vaut.
+
+## Une version de plus
+
+1. Monter `VERSION_PROJET` (`lire.ts`) et mettre dans `MIGRATIONS`, sous le numéro de l'ancienne, la fonction qui fait d'un fichier de l'ancienne un fichier de la nouvelle.
+2. Ajouter à `vecteurs/projets/` des fichiers de la nouvelle (`v4_….atelier`) ; ceux des anciennes restent. Si la nouvelle écrit autrement tout projet, à chacun répond celui du même nom dans la nouvelle, et l'essai compare ce que devient l'ancien, réécrit, à celui-là. Si elle ne fait qu'ajouter ce que certains projets portent, les autres gardent leur version (`versionDe`, `ecrire.ts`), comme la 3.
+3. Un fichier d'une version plus récente que l'app est refusé, et l'erreur le dit.
+
+Un réglage, un effet ou une clé de plus ne change pas la version. Une clé qui change de sens ou de place, si.

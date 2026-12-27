@@ -3649,8 +3649,9 @@ static const fiche_projet_t *fiche_choisie(void)
 }
 
 // Le projet en cours, la liste de la carte (des rangées de 22, triées par
-// nom), puis quatre boutons : Enregistrer, Ouvrir, Copie… et ⋯, qui montre à
-// leur place les autres actions (Nouveau, Démo, Renommer, Supprimer).
+// nom), puis cinq boutons : Enregistrer, Ouvrir, Copie…, Mac (l'envoyer à
+// TakoTakt Atelier par le Wi-Fi) et ⋯, qui montre à leur place les autres
+// actions (Nouveau, Démo, Renommer, Supprimer).
 static void reglages_projet(void)
 {
     if (!U.liste_valide)
@@ -3728,8 +3729,32 @@ static void reglages_projet(void)
     bouton(B_LISTE_HAUT, 226, 60, 26, 34, ICONE_HAUT, NULL, STYLE_NORMAL);
     bouton(B_LISTE_BAS, 226, 96, 26, 34, ICONE_BAS, NULL, STYLE_NORMAL);
 
-    // Les actions : les quatre principales, ou celles de ⋯
+    // Les actions : les quatre principales, ou celles de ⋯ ; pendant un envoi à
+    // l'Atelier, où il en est.
     const int y = 134, h = 24;
+    if (atelier_occupe())
+    {
+        int pour_cent;
+        const int e = atelier_etat(&pour_cent);
+        char ou[40];
+        if (e == ATELIER_ENVOIE)
+            snprintf(ou, sizeof(ou), "Vers l'Atelier · %d %%", pour_cent);
+        else
+            strcpy(ou, e == ATELIER_WIFI ? "Se connecte au Wi-Fi…" : "Cherche l'Atelier…");
+        if (zone(cle(W_DECOR, 72), sig_texte(sig(e, pour_cent), ou)))
+        {
+            sous(4, y, 184, h);
+            d_panneau(4, y, 184, h, 4, C_PANNEAU, C_RELEVE);
+            d_icone(11, y + 5, ICONE_WIFI, e == ATELIER_ENVOIE ? C_ACCENT : C_ATTENTE);
+            tx(31, y + 11, &POLICE_PETITE, C_TEXTE, ou);
+            d_arrondi(31, y + 16, 150, 3, 1, C_CASE);
+            if (pour_cent)
+                d_arrondi(31, y + 16, 150 * pour_cent / 100 < 3 ? 3 : 150 * pour_cent / 100, 3, 1, C_ACCENT);
+            d_clip_tout();
+        }
+        bouton_p(B_AU_MAC_ARRETER, 192, y, 60, h, -1, "Arrêter", STYLE_DANGER, &POLICE_PETITE, 4);
+        return;
+    }
     if (U.suite)
     {
         bouton_p(B_NOUVEAU, 4, y, 50, h, -1, "Nouveau", STYLE_NORMAL, &POLICE_PETITE, 4);
@@ -3739,9 +3764,10 @@ static void reglages_projet(void)
     }
     else
     {
-        bouton_p(B_ENREGISTRER, 4, y, 78, h, -1, "Enregistrer", STYLE_PLEIN, &POLICE_PETITE, 4);
-        bouton_p(B_CHARGER, 86, y, 60, h, -1, "Ouvrir", STYLE_NORMAL, &POLICE_PETITE, 4);
-        bouton_p(B_ENREG_SOUS, 150, y, 64, h, -1, "Copie…", STYLE_NORMAL, &POLICE_PETITE, 4);
+        bouton_p(B_ENREGISTRER, 4, y, 68, h, -1, "Enregistrer", STYLE_PLEIN, &POLICE_PETITE, 4);
+        bouton_p(B_CHARGER, 75, y, 44, h, -1, "Ouvrir", STYLE_NORMAL, &POLICE_PETITE, 4);
+        bouton_p(B_ENREG_SOUS, 122, y, 42, h, -1, "Copie…", STYLE_NORMAL, &POLICE_PETITE, 4);
+        bouton_p(B_AU_MAC, 167, y, 48, h, ICONE_WIFI, "Mac", STYLE_NORMAL, &POLICE_PETITE, 4);
     }
     bouton_p(B_SUITE, 218, y, 34, h, ICONE_SUITE, NULL, U.suite ? STYLE_ALLUME : STYLE_NORMAL, &POLICE_TEXTE, 4);
 }
@@ -7560,6 +7586,25 @@ static void messages_envoi(void)
     }
 }
 
+// L'envoi à l'Atelier, fini : comment.
+static void messages_atelier(void)
+{
+    const int e = atelier_etat(NULL);
+    if (e == ATELIER_RIEN || atelier_occupe())
+        return;
+    switch (e)
+    {
+        case ATELIER_RECU: message(MSG_OK, "Le morceau est dans l'Atelier"); break;
+        case ATELIER_REFUSE: message(MSG_ALERTE, "L'Atelier ne sait pas le lire : mets-le à jour"); break;
+        case ATELIER_SANS_WIFI:
+            message(MSG_ALERTE, C->wifi ? "Pas de Wi-Fi : Réglages › MIDI" : "Choisis un réseau : Réglages › MIDI");
+            break;
+        case ATELIER_ABSENT: message(MSG_ALERTE, "Aucun Atelier : ouvre son onglet Wi-Fi"); break;
+        default: message(MSG_ALERTE, "L'Atelier ne répond plus"); break;
+    }
+    atelier_arreter();
+}
+
 // En Live, START lance la scène choisie, et arrête au premier temps de la
 // mesure suivante (encore : tout de suite).
 static void lecture(void)
@@ -7859,6 +7904,16 @@ static void appuyer(int id)
             C->ens_box = !C->ens_box;
             sauver_config();
             ui_message(C->ens_box ? "Par la box : sur le Wi-Fi" : "Sans box : DS à DS");
+            break;
+        case B_AU_MAC:
+            if (ensemble_etat() != ENS_E_AUCUN && !ensemble_par_box())
+                message(MSG_ATTENTE, "La radio sert à l'ensemble");
+            else
+                atelier_envoyer(P, C);
+            break;
+        case B_AU_MAC_ARRETER:
+            atelier_arreter();
+            ui_message("Envoi arrêté");
             break;
         case B_SON_ICI:
             C->muet_miroir = !C->muet_miroir;
@@ -8642,8 +8697,8 @@ static void touche_y(bool appuye)
 
 static bool besoin_midi(void)
 {
-    // L'ensemble par la box passe par le Wi-Fi.
-    if (C->wifi_fixe || P->horloge || P->envoi_horloge || ensemble_par_box())
+    // L'ensemble par la box passe par le Wi-Fi, l'envoi à l'Atelier aussi.
+    if (C->wifi_fixe || P->horloge || P->envoi_horloge || ensemble_par_box() || atelier_occupe())
         return true;
     for (int t = 0; t < NB_PISTES; t++)
         if (P->pistes[t].sortie & SORTIE_MIDI)
@@ -9074,6 +9129,7 @@ void ui_tache(void)
     }
     U.l_tenu = (tenu & KEY_L) != 0;
     messages_envoi();
+    messages_atelier();
 
     if (seq_role() == ENS_MEMBRE)
         U.accord = borner(U.accord, 0, P->nb_accords - 1);

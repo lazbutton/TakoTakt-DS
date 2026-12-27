@@ -1,0 +1,110 @@
+{
+  "fiche": "S13",
+  "quoi": "Les huit fûts, chacun en couches : corps, claque, bruit, couleur.",
+  "modules": [
+    {
+      "module": "fut",
+      "nom": "Drum",
+      "portee": "fut",
+      "code": 56,
+      "noms_modeles": {"Kick": ["Round", "808", "Tight", "Hard", "Thunder", "Cardboard", "Sheet", "Heart", "Tek", "Zap"], "Snare": ["Bright", "Clap", "Rim", "Fat", "Plank", "Alley", "Paper", "Steel", "Tek"], "Hat": ["808", "Noise", "Shaker", "Ride", "Wire", "Sand", "Glass", "Steam", "Tek"], "Open": ["808", "Noise", "Shaker", "Ride", "Long", "Silk", "Rust", "Tide", "Tek"], "Clap": ["Bright", "Clap", "Rim", "Fat", "Hall", "Crowd", "Snaps", "Slap", "Tek"], "Tom": ["Round", "808", "Tight", "Hard", "Skin", "Floor", "Laser", "Drum", "Tek", "Zap"], "Perc": ["Bright", "Clap", "Rim", "Fat", "Wood", "Block", "Cowbell", "Drop", "Tek"], "Ride": ["808", "Noise", "Shaker", "Ride", "Bell", "Disc", "Crash", "Gong", "Tek"]},
+      "futs": [["Kick", 36], ["Snare", 38], ["Hat", 42], ["Open", 46], ["Clap", 39], ["Tom", 45], ["Perc", 56], ["Ride", 51]],
+      "reglages": [
+        {"n": 0, "id": "modele", "nom": "Model", "genre": "choix", "choix": ["DS 1", "DS 2", "DS 3", "DS 4", "Atelier 1", "Atelier 2", "Atelier 3", "Atelier 4", "DS 5", "DS 6"], "defaut": 0, "ds": "batterie_t.modele", "note": "The names depend on the drum. DS 5 and DS 6 are the Tek and Zap sounds the DS got later; only Kick and Tom have both, elsewhere DS 6 is DS 5."},
+        {"n": 1, "id": "ds_accord", "nom": "Tune", "genre": "entier", "min": 0, "max": 127, "defaut": 64, "ds": "batterie_t.son[0]", "note": "For a DS model replayed as is."},
+        {"n": 2, "id": "ds_declin", "nom": "Decay", "genre": "entier", "min": 0, "max": 127, "defaut": 64, "ds": "batterie_t.son[1]"},
+        {"n": 3, "id": "ds_timbre", "nom": "Tone", "genre": "entier", "min": 0, "max": 127, "defaut": 64, "ds": "batterie_t.son[2]"},
+        {"n": 4, "id": "ds_volume", "nom": "Volume", "genre": "entier", "min": 0, "max": 127, "defaut": 100, "ds": "batterie_t.son[3]"},
+        {"n": 5, "id": "groupe", "nom": "Choke", "genre": "entier", "min": 0, "max": 4, "defaut": 0, "texte_min": "Off", "note": "Drums of the same group choke each other: the open hat by the closed one."},
+        {"n": 6, "id": "note", "nom": "Note", "genre": "entier", "min": 0, "max": 127, "defaut": 36, "ecriture": "note", "ds": "NOTES_FUTS"},
+        {"n": 7, "id": "couches", "nom": "Layers", "genre": "bascule", "defaut": 0, "note": "For a DS model. Off: it is replayed as is, with its DS settings. On: it is rebuilt from layers. An Atelier model is always layered."},
+        {"n": 8, "id": "ds_couleur", "nom": "Color", "genre": "bascule", "defaut": 0, "nom_long": "Color on the DS sound", "note": "For a DS model replayed as is. Off: it is exactly the console’s sound; of the color, only pan and sends apply (drive, crush, lows, highs and volume belong to the layers, ready for when you switch to them). On: all the color applies to it too."}
+      ]
+    },
+    {
+      "module": "fut_corps",
+      "nom": "Body",
+      "portee": "fut",
+      "code": 57,
+      "facade": ["accord", "chute", "vitesse", "declin", "courbe", "fm", "phase", "niveau"],
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "On", "genre": "bascule", "defaut": 1},
+        {"n": 1, "id": "onde", "nom": "Wave", "genre": "choix", "choix": ["Sine", "Tri", "Square"], "defaut": 0},
+        {"n": 2, "id": "accord", "nom": "Tune", "genre": "continu", "unite": "Hz", "min": 20, "max": 2000, "defaut": 52, "courbe": "exp", "ecriture": "frequence", "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "chute", "nom": "Drop", "genre": "continu", "unite": "dt", "min": 0, "max": 48, "defaut": 18, "signe": true, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "vitesse", "nom": "Time", "genre": "continu", "unite": "ms", "min": 0, "max": 2000, "defaut": 26, "courbe": "exp", "plancher": 1, "ecriture": "duree", "nom_long": "Drop time", "se_verrouille": true},
+        {"n": 5, "id": "declin", "nom": "Decay", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 285, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "courbe", "nom": "Curve", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 7, "id": "fm", "nom": "FM", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "phase", "nom": "Phase", "genre": "continu", "unite": "°", "min": 0, "max": 360, "defaut": 0},
+        {"n": 9, "id": "niveau", "nom": "Level", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 10, "id": "rapport", "nom": "Ratio", "genre": "continu", "min": 0.25, "max": 8, "defaut": 1.6, "courbe": "exp", "decimales": 2, "nom_long": "Ratio of the second sound", "se_module": true, "se_verrouille": true, "note": "Pitch of the second sound, relative to the first; also that of the FM modulator."},
+        {"n": 11, "id": "second", "nom": "Second", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Second sound", "se_module": true, "se_verrouille": true, "note": "0: the first sound alone; 50: both equal; 100: the second alone."},
+        {"n": 12, "id": "second_declin", "nom": "Decay 2", "genre": "continu", "unite": "%", "min": 10, "max": 200, "defaut": 100, "nom_long": "Decay of the second sound", "se_module": true, "se_verrouille": true, "note": "As a share of the body’s decay."}
+      ]
+    },
+    {
+      "module": "fut_claque",
+      "nom": "Snap",
+      "portee": "fut",
+      "code": 58,
+      "facade": ["hauteur", "duree", "coupe_bas", "durete", "retard", "hasard", "velocite", "niveau"],
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "On", "genre": "bascule", "defaut": 1},
+        {"n": 1, "id": "sorte", "nom": "Type", "genre": "choix", "choix": ["Click", "Wood", "Metal", "Air"], "defaut": 0},
+        {"n": 2, "id": "hauteur", "nom": "Pitch", "genre": "continu", "unite": "Hz", "min": 100, "max": 16000, "defaut": 2400, "courbe": "exp", "ecriture": "frequence", "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "duree", "nom": "Length", "genre": "continu", "unite": "ms", "min": 0, "max": 500, "defaut": 6, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "coupe_bas", "nom": "Lo cut", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 1200, "courbe": "exp", "ecriture": "frequence", "nom_long": "Low cut", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "durete", "nom": "Hardness", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "retard", "nom": "Delay", "genre": "continu", "unite": "ms", "min": 0, "max": 100, "defaut": 0, "courbe": "exp", "plancher": 0.1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 7, "id": "hasard", "nom": "Random", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "velocite", "nom": "Velo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 70, "nom_long": "Velocity to snap", "se_verrouille": true},
+        {"n": 9, "id": "niveau", "nom": "Level", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true}
+      ]
+    },
+    {
+      "module": "fut_bruit",
+      "nom": "Noise",
+      "portee": "fut",
+      "code": 59,
+      "facade": ["filtre", "coupure", "reso", "declin", "attaque", "eclats", "stereo", "niveau"],
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "On", "genre": "bascule", "defaut": 1},
+        {"n": 1, "id": "sorte", "nom": "Type", "genre": "choix", "choix": ["White", "Pink", "Metal"], "defaut": 0},
+        {"n": 2, "id": "filtre", "nom": "Filter", "genre": "choix", "choix": ["LP", "BP", "HP", "Notch"], "defaut": 1},
+        {"n": 3, "id": "coupure", "nom": "Cutoff", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 3100, "courbe": "exp", "ecriture": "frequence", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "reso", "nom": "Reso", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 20, "nom_long": "Resonance", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "declin", "nom": "Decay", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 110, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "attaque", "nom": "Attack", "genre": "continu", "unite": "ms", "min": 0, "max": 1000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 7, "id": "eclats", "nom": "Bursts", "genre": "entier", "min": 1, "max": 4, "defaut": 1},
+        {"n": 8, "id": "stereo", "nom": "Stereo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 9, "id": "niveau", "nom": "Level", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 10, "id": "accord", "nom": "Tune", "genre": "continu", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Metal tune", "se_module": true, "se_verrouille": true, "note": "The six squares of the Metal type."},
+        {"n": 11, "id": "mele", "nom": "Blend", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "White noise blended into the metal", "se_module": true, "se_verrouille": true},
+        {"n": 12, "id": "ecart", "nom": "Spacing", "genre": "continu", "unite": "ms", "min": 1, "max": 50, "defaut": 10, "courbe": "exp", "ecriture": "duree", "nom_long": "Burst spacing", "se_module": true, "se_verrouille": true},
+        {"n": 13, "id": "traine", "nom": "Tail", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Tail after the bursts", "se_module": true, "se_verrouille": true},
+        {"n": 14, "id": "hasard", "nom": "Random", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "0: the same noise at every hit, like the DS; 100: a different one each time."}
+      ]
+    },
+    {
+      "module": "fut_couleur",
+      "nom": "Color",
+      "portee": "fut",
+      "code": 60,
+      "facade": ["saturation", "ecrase", "graves", "aigus", "volume", "pano", "echo", "reverbe"],
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "On", "genre": "bascule", "defaut": 1},
+        {"n": 1, "id": "genre", "nom": "Type", "genre": "choix", "choix": ["Tube", "Tape", "Diode", "Hard"], "defaut": 0},
+        {"n": 2, "id": "saturation", "nom": "Drive", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Drive", "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "ecrase", "nom": "Crush", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "graves", "nom": "Lows", "genre": "continu", "unite": "dB", "min": -18, "max": 18, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 5, "id": "aigus", "nom": "Highs", "genre": "continu", "unite": "dB", "min": -18, "max": 18, "defaut": 0, "signe": true, "centre": 0, "se_verrouille": true},
+        {"n": 6, "id": "volume", "nom": "Volume", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "ds": "batterie_t.son[3]", "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "pano", "nom": "Pan", "genre": "continu", "min": -100, "max": 100, "defaut": 0, "ecriture": "pano", "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "echo", "nom": "Echo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Send to echo", "ds": "batterie_t.echo", "se_module": true, "se_verrouille": true},
+        {"n": 9, "id": "reverbe", "nom": "Reverb", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Send to reverb", "se_module": true, "se_verrouille": true},
+        {"n": 10, "id": "velocite", "nom": "Velo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Velocity to drive", "se_verrouille": true, "note": "What velocity pushes into the drive; at 0, it only changes the volume, as on the DS."}
+      ]
+    }
+  ]
+}

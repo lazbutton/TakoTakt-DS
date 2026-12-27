@@ -1,0 +1,88 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Tirettes",
+  "famille": "claviers",
+  "caracteres": ["large"],
+  "description": "tonewheels, rotary",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 5,
+      "ampli.volume": 15.864,
+      "env_ampli.attaque": 4,
+      "env_ampli.declin": 60,
+      "env_ampli.maintien": 96,
+      "env_ampli.relache": 60,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 110,
+      "env_filtre.relache": 40,
+      "filtre1.coupure": 7000,
+      "lfo2.vitesse": 5.5,
+      "melange.osc1": 42,
+      "melange.osc2": 12,
+      "melange.osc3": 16,
+      "osc1.onde": 5,
+      "osc1.position": 18,
+      "osc1.table": 5,
+      "osc2.demi_tons": 19,
+      "osc2.fin": 2,
+      "osc2.onde": 3,
+      "osc3.demi_tons": -12,
+      "osc3.onde": 5,
+      "osc3.position": 40,
+      "osc3.table": 5
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "melange.osc2", "reglages": {"fil.quantite": 34}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 32}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 52.5}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -10.36}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 15.864, "fil.quantite": -9.37}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 15.864, "fil.quantite": -1.536}
+      }
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "rotatif",
+      "reglages": {"rotatif.ecart": 55, "rotatif.equilibre": 40, "rotatif.lent": 0.9, "rotatif.saturation": 18}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 900,
+        "reverbe.lieu": 5,
+        "reverbe.melange": 10
+      }
+    }
+  ]
+}

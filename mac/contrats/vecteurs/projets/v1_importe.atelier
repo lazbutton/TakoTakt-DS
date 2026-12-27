@@ -1,0 +1,265 @@
+{
+  "format": "takotakt-atelier",
+  "version": 1,
+  "nom": "À la main",
+  "origine": {
+    "ds": "a_la_main.sds",
+    "sds": "U1lEUwcAAACA/wECAw==",
+    "echo_niveau": 40,
+    "echo_retour": 50,
+    "echo_temps": 6,
+    "solo": 0,
+    "version": 6,
+    "volume": 100
+  },
+  "morceau": {
+    "reglages": {
+      "morceau.depart": 2,
+      "morceau.envoi_horloge": 1,
+      "morceau.horloge": 1,
+      "morceau.mode": 6,
+      "morceau.nb_accords": 3,
+      "morceau.nb_scenes": 2,
+      "morceau.septiemes": 1,
+      "morceau.swing": 57,
+      "morceau.tempo": 124,
+      "morceau.tonique": 11
+    },
+    "accords": [
+      {"accord.duree": 8, "accord.fondamentale": 11, "accord.qualite": 3},
+      {
+        "accord.fondamentale": 11,
+        "accord.octave": -1,
+        "accord.qualite": 4,
+        "accord.renversement": 1,
+        "accord.voicing": 1
+      },
+      {
+        "accord.duree": 16,
+        "accord.fondamentale": 2,
+        "accord.octave": 3,
+        "accord.qualite": 20,
+        "accord.renversement": 3,
+        "accord.voicing": 3
+      }
+    ],
+    "scenes": [
+      {"nom": "Intro", "reglages": {"scene.basse": 0, "scene.cycle": 4, "scene.fut2": 0}},
+      {"nom": "Refrain", "reglages": {"scene.cycle": 16}}
+    ]
+  },
+  "pistes": [
+    {
+      "reglages": {"piste.cote": 0},
+      "ds": {
+        "patch": [3, 1, 36, 50, 64, 64, 0, 0, 0, 90, 20, 64, 64, 40, 0, 0, 0, 50, 40, 40, 2, 60, 90, 45, 0, 60, 0, 0, 0, 100, 64, 30, 0, 0, 0, 0, 0, 20, 64, 0],
+        "prereglage": "Flûte",
+        "canal": 0,
+        "sortie": 1
+      },
+      "son": {"nom": "Flûte"},
+      "motif": {"motif.egrenage": 40.32258064516129, "motif.sens": 4},
+      "pas": [
+        {"pas.actif": 1},
+        {"pas.velocite": 99},
+        {"pas.actif": 1},
+        {"pas.velocite": 97},
+        {"pas.actif": 1, "pas.chance": 50},
+        {"pas.velocite": 95},
+        {"pas.actif": 1},
+        {"pas.velocite": 93},
+        {"pas.actif": 1},
+        {"pas.velocite": 91},
+        {"pas.actif": 1},
+        {"pas.velocite": 89},
+        {"pas.actif": 1},
+        {"pas.velocite": 87},
+        {"pas.actif": 1},
+        {"pas.velocite": 85}
+      ]
+    },
+    {
+      "reglages": {"piste.cote": 0},
+      "ds": {
+        "patch": [3, 1, 36, 50, 64, 64, 0, 0, 0, 91, 21, 65, 65, 41, 1, 1, 1, 51, 41, 41, 3, 61, 91, 46, 1, 61, 1, 1, 1, 101, 65, 31, 1, 1, 1, 1, 1, 21, 65, 1],
+        "prereglage": null,
+        "canal": 1,
+        "sortie": 3
+      },
+      "motif": {"motif.longueur": 8, "motif.octave": -1, "motif.sens": 5},
+      "pas": [
+        {"pas.actif": 1},
+        {"pas.degre": 1, "pas.velocite": 99},
+        {"pas.degre": 2},
+        {"pas.actif": 1, "pas.degre": 3, "pas.velocite": 97},
+        {"pas.chance": 50, "pas.degre": 4},
+        {"pas.degre": 5, "pas.velocite": 95},
+        {"pas.actif": 1},
+        {"pas.degre": 1, "pas.velocite": 93}
+      ]
+    },
+    {
+      "reglages": {"piste.cote": 0},
+      "ds": {
+        "patch": [3, 1, 36, 50, 64, 64, 0, 0, 0, 92, 22, 66, 66, 42, 2, 2, 2, 52, 42, 42, 4, 62, 92, 47, 2, 62, 2, 2, 2, 102, 66, 32, 2, 2, 2, 2, 2, 22, 66, 2],
+        "prereglage": "Chœur",
+        "canal": 2,
+        "sortie": 1
+      },
+      "son": {"nom": "Chœur"},
+      "motif": {"motif.octave": 1, "motif.octaves": 3, "motif.sens": 2},
+      "pas": [
+        {"pas.actif": 1},
+        {"pas.velocite": 99},
+        {},
+        {"pas.velocite": 97},
+        {"pas.actif": 1, "pas.chance": 50},
+        {"pas.velocite": 95},
+        {},
+        {"pas.velocite": 93},
+        {"pas.actif": 1},
+        {"pas.velocite": 91},
+        {},
+        {"pas.velocite": 89},
+        {"pas.actif": 1},
+        {"pas.velocite": 87},
+        {},
+        {"pas.velocite": 85}
+      ]
+    },
+    {
+      "reglages": {"piste.cote": 0},
+      "ds": {
+        "patch": [3, 1, 36, 50, 64, 64, 0, 0, 0, 93, 23, 67, 67, 43, 3, 3, 3, 53, 43, 43, 5, 63, 93, 48, 3, 63, 3, 3, 3, 103, 67, 33, 3, 3, 3, 3, 3, 23, 67, 3],
+        "prereglage": null,
+        "canal": 3,
+        "sortie": 2
+      },
+      "motif": {"motif.longueur": 32, "motif.sens": 5, "motif.suit": 0},
+      "pas": [
+        {"pas.actif": 1, "pas.duree": 2},
+        {"pas.duree": 2, "pas.note": 61, "pas.velocite": 99},
+        {"pas.duree": 2, "pas.note": 62},
+        {"pas.duree": 2, "pas.note": 63, "pas.velocite": 97},
+        {"pas.chance": 50, "pas.duree": 2, "pas.note": 64},
+        {"pas.actif": 1, "pas.duree": 2, "pas.note": 65, "pas.velocite": 95},
+        {"pas.duree": 2, "pas.note": 66},
+        {"pas.duree": 2, "pas.note": 67, "pas.velocite": 93},
+        {"pas.duree": 2, "pas.note": 68},
+        {"pas.duree": 2, "pas.note": 69, "pas.velocite": 91},
+        {"pas.actif": 1, "pas.duree": 2, "pas.note": 70},
+        {"pas.duree": 2, "pas.note": 71, "pas.velocite": 89},
+        {"pas.duree": 2},
+        {"pas.duree": 2, "pas.note": 61, "pas.velocite": 87},
+        {"pas.duree": 2, "pas.note": 62},
+        {"pas.actif": 1, "pas.duree": 2, "pas.note": 63, "pas.velocite": 85},
+        {"pas.duree": 2, "pas.note": 64},
+        {"pas.duree": 2, "pas.note": 65, "pas.velocite": 83},
+        {"pas.duree": 2, "pas.note": 66},
+        {"pas.duree": 2, "pas.note": 67, "pas.velocite": 81},
+        {"pas.actif": 1, "pas.duree": 2, "pas.note": 68},
+        {"pas.duree": 2, "pas.note": 69, "pas.velocite": 79},
+        {"pas.duree": 2, "pas.note": 70},
+        {"pas.duree": 2, "pas.note": 71, "pas.velocite": 77},
+        {"pas.duree": 2},
+        {"pas.actif": 1, "pas.duree": 2, "pas.note": 61, "pas.velocite": 75},
+        {"pas.duree": 2, "pas.note": 62},
+        {"pas.duree": 2, "pas.note": 63, "pas.velocite": 73},
+        {"pas.duree": 2, "pas.note": 64},
+        {"pas.duree": 2, "pas.note": 65, "pas.velocite": 71},
+        {"pas.actif": 1, "pas.duree": 2, "pas.note": 66},
+        {"pas.duree": 2, "pas.note": 67, "pas.velocite": 69}
+      ],
+      "tranche": {"tranche.muet": 1}
+    },
+    {
+      "reglages": {"piste.cote": 0},
+      "ds": {
+        "son": [[64, 64, 64, 100], [70, 30, 90, 80], [64, 20, 64, 90]],
+        "modele": [0, 1, 3],
+        "echo": [0, 30, 0],
+        "volume": 110,
+        "envoi": 12,
+        "canal": 9,
+        "sortie": 1
+      },
+      "futs": [
+        {
+          "frappes": [
+            {"frappe.actif": 1, "frappe.velocite": 120},
+            {"frappe.velocite": 119},
+            {"frappe.velocite": 118},
+            {"frappe.velocite": 117},
+            {"frappe.actif": 1, "frappe.velocite": 116},
+            {"frappe.velocite": 115},
+            {"frappe.velocite": 114},
+            {"frappe.velocite": 113},
+            {"frappe.actif": 1, "frappe.velocite": 112},
+            {"frappe.velocite": 111},
+            {"frappe.velocite": 110},
+            {"frappe.velocite": 109},
+            {"frappe.actif": 1, "frappe.velocite": 108},
+            {"frappe.velocite": 107},
+            {"frappe.velocite": 106},
+            {"frappe.velocite": 105}
+          ]
+        },
+        {
+          "reglages": {
+            "fut.ds_accord": 70,
+            "fut.ds_declin": 30,
+            "fut.ds_timbre": 90,
+            "fut.ds_volume": 80,
+            "fut.modele": 1,
+            "fut.note": 38
+          },
+          "frappes": [
+            {"frappe.actif": 1, "frappe.velocite": 120},
+            {"frappe.velocite": 119},
+            {"frappe.velocite": 118},
+            {"frappe.velocite": 117},
+            {"frappe.velocite": 116},
+            {"frappe.velocite": 115},
+            {"frappe.velocite": 114},
+            {"frappe.velocite": 113},
+            {"frappe.actif": 1, "frappe.velocite": 112},
+            {"frappe.velocite": 111},
+            {"frappe.velocite": 110},
+            {"frappe.velocite": 109},
+            {"frappe.velocite": 108},
+            {"frappe.velocite": 107},
+            {"frappe.velocite": 106},
+            {"frappe.velocite": 105}
+          ]
+        },
+        {
+          "reglages": {"fut.ds_declin": 20, "fut.ds_volume": 90, "fut.modele": 3, "fut.note": 42, "fut_jeu.muet": 1},
+          "frappes": [
+            {"frappe.actif": 1, "frappe.velocite": 120},
+            {"frappe.velocite": 119},
+            {"frappe.actif": 1, "frappe.velocite": 118},
+            {"frappe.velocite": 117},
+            {"frappe.actif": 1, "frappe.velocite": 116},
+            {"frappe.velocite": 115},
+            {"frappe.actif": 1, "frappe.velocite": 114},
+            {"frappe.velocite": 113},
+            {"frappe.actif": 1, "frappe.velocite": 112},
+            {"frappe.velocite": 111},
+            {"frappe.actif": 1, "frappe.velocite": 110},
+            {"frappe.velocite": 109},
+            {"frappe.actif": 1, "frappe.velocite": 108},
+            {"frappe.velocite": 107},
+            {"frappe.actif": 1, "frappe.velocite": 106},
+            {"frappe.velocite": 105}
+          ]
+        },
+        {"reglages": {"fut.note": 46}},
+        {"reglages": {"fut.note": 39}},
+        {"reglages": {"fut.note": 45}},
+        {"reglages": {"fut.note": 56}},
+        {"reglages": {"fut.note": 51}}
+      ]
+    }
+  ],
+  "retours": [{}, {}]
+}

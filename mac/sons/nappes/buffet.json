@@ -1,0 +1,79 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Buffet",
+  "famille": "nappes",
+  "description": "organ, full stops",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 12,
+      "ampli.volume": 31.806,
+      "env_ampli.attaque": 38,
+      "env_ampli.declin": 300,
+      "env_ampli.maintien": 94,
+      "env_ampli.relache": 240,
+      "env_mod.attaque": 4,
+      "env_mod.declin": 90,
+      "env_mod.relache": 60,
+      "filtre1.coupure": 6200,
+      "filtre1.suivi": 20,
+      "lfo1.vitesse": 0.35,
+      "lfo2.vitesse": 5.5,
+      "melange.osc1": 34,
+      "melange.osc2": 24,
+      "melange.osc3": 16,
+      "osc1.ecart": 3,
+      "osc1.onde": 5,
+      "osc1.position": 46,
+      "osc1.stereo": 60,
+      "osc1.table": 5,
+      "osc1.unisson": 2,
+      "osc2.demi_tons": -12,
+      "osc2.fin": 2,
+      "osc2.onde": 5,
+      "osc2.position": 20,
+      "osc2.table": 5,
+      "osc3.demi_tons": 12,
+      "osc3.ecart": 3,
+      "osc3.fin": -2,
+      "osc3.onde": 5,
+      "osc3.position": 66,
+      "osc3.stereo": 90,
+      "osc3.table": 5,
+      "osc3.unisson": 2
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "melange.bruit", "reglages": {"fil.quantite": 26}},
+      {"source": "lfo1", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.05, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "saturation.melange@1", "reglages": {"fil.quantite": 100}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 20}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {"source": "macro8", "cible": "reverbe.melange", "reglages": {"fil.quantite": 36}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 40, "reverbe.coupe_bas": 120, "reverbe.duree": 4200, "reverbe.lieu": 4}
+    },
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}}
+  ]
+}

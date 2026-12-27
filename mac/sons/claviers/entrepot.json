@@ -1,0 +1,110 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Entrepôt",
+  "famille": "claviers",
+  "caracteres": ["large"],
+  "description": "rave chord",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 60,
+      "ampli.volume": 72.505,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 420,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 260,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 260,
+      "env_filtre.relache": 200,
+      "filtre1.coupure": 640,
+      "filtre1.env": 34,
+      "filtre1.reso": 30,
+      "filtre1.saturation": 16,
+      "filtre1.suivi": 30,
+      "filtre1.type": 1,
+      "filtre1.velocite": 30,
+      "lfo2.vitesse": 5.5,
+      "melange.osc1": 55,
+      "melange.osc2": 46,
+      "melange.osc3": 44,
+      "osc1.ecart": 8,
+      "osc1.phase": 1,
+      "osc1.stereo": 65,
+      "osc1.unisson": 2,
+      "osc2.demi_tons": 3,
+      "osc2.ecart": 8,
+      "osc2.onde": 5,
+      "osc2.phase": 1,
+      "osc2.position": 40,
+      "osc2.stereo": 65,
+      "osc2.table": 4,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": 7,
+      "osc3.ecart": 8,
+      "osc3.phase": 1,
+      "osc3.stereo": 70,
+      "osc3.unisson": 2
+    },
+    "fils": [
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 15.895}},
+      {"source": "macro1", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -10.8301}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 28.9}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -6.29}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 30.345}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -30.4025}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 72.505, "fil.quantite": -23.724}
+      },
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 25.313}},
+      {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 19.125}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 27.495}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "bits",
+      "reglages": {
+        "bits.bits": 6,
+        "bits.frequence": 11000,
+        "bits.gain": 9,
+        "bits.lissage": 30,
+        "bits.melange": 18,
+        "bits.sortie": -9
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 300,
+        "echo.coupe_haut": 3500,
+        "echo.melange": 10,
+        "echo.retour": 34,
+        "echo.temps_pas": 3
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 40, "reverbe.coupe_bas": 250, "reverbe.duree": 1500, "reverbe.melange": 18}
+    }
+  ]
+}

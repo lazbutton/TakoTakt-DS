@@ -1,0 +1,443 @@
+// TakoTakt Atelier : ce que la fenêtre peut demander au processus principal (pont/api.ts). La page
+// n'est pas à croire : chaque demande vient de notre page ou n'est pas entendue, chaque argument est
+// vérifié, et un chemin n'est lu ou écrit que si c'est l'app qui l'a donné (une boîte de dialogue,
+// une liste, les récents).
+import { randomBytes } from 'node:crypto';
+import { mkdirSync, rmdirSync, rmSync } from 'node:fs';
+import { mkdir } from 'node:fs/promises';
+import { basename, dirname, extname, isAbsolute, join } from 'node:path';
+
+import { app, ipcMain, type BrowserWindow, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron';
+
+import { NOMBRES } from '../gen/registre';
+import { EXPORTER } from '../interface/textes/exporter';
+
+import {
+  CANAUX,
+  SON_OCTETS_MAX,
+  type ApercuDs,
+  type DossierSds,
+  type Echec,
+  type FichierEcrit,
+  type FichierLu,
+  type FichierRecu,
+  type ImportSds,
+  type MessageDeLInterface,
+  type NomDeFichier,
+  type ProjetAEcrire,
+  type Reponse,
+  type Resultat,
+  type SonLu,
+  type SorteRecue,
+} from '../pont/api';
+import { nomDeFichier } from '../pont/noms';
+import { MessageRefuse, valider } from '../pont/valider';
+import {
+  demanderDossierPistes,
+  demanderDossierProjets,
+  demanderDossierSds,
+  demanderOuEnregistrer,
+  demanderOuExporter,
+  demanderProjet,
+  demanderQuoiFaire,
+  demanderSamples,
+} from './dialogues';
+import { apercevoir, programmeDApercu } from './apercu';
+import { importerSds, listerCartes, listerSds, parPaquets, SDS_MAX, surUneCarte } from './ds';
+import type { DocumentOuvert } from './document';
+import { cheminLibre, echec, ecrire, lire, lireTexte, nomDe, PROJET_MAX, ranger, type Recents } from './fichiers';
+import { enEssai } from './mode';
+import type { Moteur } from './moteur';
+import type { Recus } from './recus';
+import { vientDeLaPage } from './securite';
+import type { Aquarium } from './aquarium';
+import type { Wifi } from './wifi';
+
+/** Un lot de l'interface part soixante fois par seconde ; un projet entier tient largement dedans. */
+const LOT_MAX = 200_000;
+/** Une carte porte quelques dizaines de projets. */
+const PROJETS_A_LA_FOIS = 1000;
+/** Le morceau entier, en JSON, en prend quelques dizaines de milliers. */
+const NOUVELLE_MAX = 2_000_000;
+
+export interface OptionsCanaux {
+  fenetre: () => BrowserWindow | null;
+  /** Le chemin de la page de l'interface. */
+  page: string;
+  moteur: Moteur;
+  /** Le chemin de atelier-moteur, pour relire les `.sds`. */
+  programme: string;
+  recents: Recents;
+  document: DocumentOuvert;
+  /** Le fichier que macOS a donné. */
+  recus: Recus;
+  /** Les morceaux qu'une DS envoie. */
+  wifi: Wifi;
+  /** L'écran de l'iPad. */
+  aquarium: Aquarium;
+  /** Le dossier des volumes de macOS (dans les essais, un faux). */
+  volumes: string;
+  /** Un dossier pour les copies que le moteur relit. */
+  travail: string;
+  /** L'app se ferme. */
+  arret: AbortSignal;
+}
+
+const refus = (detail: string): Echec => echec('refuse', detail);
+
+export function ouvrirCanaux(o: OptionsCanaux): void {
+  // Les chemins que l'app a donnés à la page.
+  const projets = new Set<string>();
+  const sds = new Set<string>();
+  // Ceux où elle peut exporter. « propose » : sous un nom libre, jamais par-dessus un fichier ; « confirme » : choisi
+  // dans la boîte d'enregistrement, qui a demandé avant d'écraser ; « dossier » : celui des pistes, choisi.
+  const destinations = new Map<string, 'propose' | 'confirme' | 'dossier'>();
+  // Le dernier dossier choisi ; sans lui, « TakoTakt » de Musique (dans les essais, des données de l'essai).
+  let dossierChoisi: string | null = null;
+  const dossierDesExports = (): string =>
+    dossierChoisi ?? join(enEssai() ? app.getPath('userData') : app.getPath('music'), 'TakoTakt');
+  const unParUn = parPaquets();
+
+  const deNotrePage = (e: IpcMainEvent | IpcMainInvokeEvent): boolean =>
+    vientDeLaPage(e.senderFrame, o.fenetre()?.webContents, o.page);
+
+  function repondre(canal: string, faire: (...args: unknown[]) => unknown): void {
+    ipcMain.handle(canal, (e, ...args: unknown[]) => {
+      if (!deNotrePage(e)) throw new Error(`${canal}: request from another page`);
+      return faire(...args);
+    });
+  }
+
+  /** Une demande qui ouvre une boîte de dialogue ; une seule à la fois. */
+  let boite = false;
+  /** Un fichier venu du Finder pendant qu'elle était là attendait qu'elle se ferme. */
+  function boiteFermee(): void {
+    boite = false;
+    o.recus.rappeler();
+  }
+  async function parBoite<T>(faire: (f: BrowserWindow) => Promise<Resultat<T>>): Promise<Resultat<T>> {
+    const f = o.fenetre();
+    if (f === null || boite) return refus('a dialog is already open');
+    boite = true;
+    try {
+      return await faire(f);
+    } finally {
+      boiteFermee();
+    }
+  }
+
+  // Le moteur
+  repondre(CANAUX.moteurEtat, () => o.moteur.etat);
+  repondre(CANAUX.moteurEnvoyer, (lancement, lot) => {
+    if (typeof lancement !== 'number' || !Array.isArray(lot) || lot.length > LOT_MAX) return ['unreadable batch'];
+    const bons: MessageDeLInterface[] = [];
+    const refuses: string[] = [];
+    for (const m of lot as unknown[]) {
+      try {
+        bons.push(valider(m));
+      } catch (e) {
+        if (!(e instanceof MessageRefuse)) throw e;
+        refuses.push(e.message);
+      }
+    }
+    o.moteur.envoyer(bons, lancement);
+    return refuses;
+  });
+  ipcMain.on(CANAUX.moteurRelancer, (e) => {
+    if (deNotrePage(e)) o.moteur.relancer();
+  });
+
+  // Les projets
+  /** Le lit, sans plus : ni en tête des récents, ni bon à écrire. */
+  async function regarderProjet(chemin: string): Promise<Resultat<FichierLu>> {
+    const lu = await lireTexte(chemin);
+    return lu.ok ? { ok: true, chemin, nom: nomDe(chemin), texte: lu.texte } : lu;
+  }
+  async function lireProjet(chemin: string): Promise<Resultat<FichierLu>> {
+    const lu = await regarderProjet(chemin);
+    if (!lu.ok) return lu;
+    projets.add(chemin);
+    await o.recents.ajouter(chemin);
+    return lu;
+  }
+  async function ecrireProjet(chemin: string, texte: string): Promise<Resultat<FichierEcrit>> {
+    if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
+    const ecrit = await ecrire(chemin, texte);
+    if (!ecrit.ok) return ecrit;
+    projets.add(chemin);
+    await o.recents.ajouter(chemin);
+    return { ok: true, chemin, nom: nomDe(chemin) };
+  }
+  const bonTexte = (t: unknown): t is string => typeof t === 'string' && t.length <= PROJET_MAX;
+  /** Un nom proposé : jamais un chemin. */
+  const bonNom = (n: unknown): string =>
+    (typeof n === 'string' ? n : '')
+      .replaceAll(/[/:\p{Cc}]/gu, ' ')
+      .replace(/^[.\s]+/, '')
+      .slice(0, 100) || 'Untitled';
+
+  repondre(CANAUX.fichiersOuvrir, () =>
+    parBoite(async (f) => {
+      const chemin = await demanderProjet(f);
+      return chemin === null ? echec('annule', '') : lireProjet(chemin);
+    }),
+  );
+  // Des fichiers de son pour les fûts : leurs octets et leur nom, jamais leur chemin.
+  repondre(CANAUX.fichiersOuvrirSons, () =>
+    parBoite<{ sons: SonLu[]; laisses: number }>(async (f) => {
+      const chemins = await demanderSamples(f);
+      if (chemins === null) return echec('annule', '');
+      const sons: SonLu[] = [];
+      for (const chemin of chemins.slice(0, NOMBRES.futs)) {
+        const lu = await lire(chemin, SON_OCTETS_MAX);
+        if (!lu.ok) return lu;
+        sons.push({ nom: basename(chemin), octets: lu.octets });
+      }
+      return { ok: true, sons, laisses: chemins.length - sons.length };
+    }),
+  );
+  /** Seulement un projet que l'app connaît : ouvert, enregistré, ou récent. */
+  const siConnu =
+    (faire: (chemin: string) => Promise<Resultat<FichierLu>>) =>
+    async (chemin: unknown): Promise<Resultat<FichierLu>> => {
+      if (typeof chemin !== 'string') return refus('not a path');
+      if (!projets.has(chemin) && !(await o.recents.contient(chemin))) return refus(`${chemin}: not a known song`);
+      return faire(chemin);
+    };
+  repondre(CANAUX.fichiersRouvrir, siConnu(lireProjet));
+  repondre(CANAUX.fichiersRegarder, siConnu(regarderProjet));
+  repondre(CANAUX.fichiersEnregistrer, (chemin, texte) => {
+    if (typeof chemin !== 'string' || !bonTexte(texte)) return refus('not a song');
+    if (!projets.has(chemin)) return refus(`${chemin}: neither opened nor saved here`);
+    return ecrireProjet(chemin, texte);
+  });
+  repondre(CANAUX.fichiersEnregistrerSous, (nom, texte) => {
+    if (!bonTexte(texte)) return refus('not a song');
+    return parBoite(async (f) => {
+      const chemin = await demanderOuEnregistrer(f, bonNom(nom));
+      if (chemin === null) return echec('annule', '');
+      return ecrireProjet(extname(chemin) === '' ? `${chemin}.atelier` : chemin, texte);
+    });
+  });
+  const aEcrire = (v: unknown): v is ProjetAEcrire =>
+    typeof v === 'object' && v !== null && 'nom' in v && typeof v.nom === 'string' && 'texte' in v && bonTexte(v.texte);
+  repondre(CANAUX.fichiersEnregistrerTous, (liste) => {
+    if (!Array.isArray(liste) || liste.length > PROJETS_A_LA_FOIS || !liste.every(aEcrire)) return refus('not songs');
+    return parBoite(async (f): Promise<Resultat<{ dossier: string; fichiers: FichierEcrit[] }>> => {
+      const dossier = await demanderDossierProjets(f);
+      if (dossier === null) return echec('annule', '');
+      const fichiers: FichierEcrit[] = [];
+      for (const p of liste) {
+        const ecrit = await ecrireProjet(await cheminLibre(dossier, bonNom(p.nom), '.atelier'), p.texte);
+        if (!ecrit.ok) return ecrit;
+        fichiers.push({ chemin: ecrit.chemin, nom: ecrit.nom });
+      }
+      // C'est le premier qui s'ouvre : c'est lui, le dernier morceau que l'app rouvrira.
+      const [premier] = fichiers;
+      if (premier !== undefined) await o.recents.ajouter(premier.chemin);
+      return { ok: true, dossier: basename(dossier), fichiers };
+    });
+  });
+  repondre(CANAUX.fichiersRecents, () => o.recents.lister());
+  repondre(CANAUX.fichiersOublierRecents, () => o.recents.oublier());
+  const entier = (v: unknown, max: number): v is number =>
+    typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max;
+  const objet = (v: unknown): Record<string, unknown> =>
+    (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+
+  repondre(CANAUX.fichiersDestination, async (demande): Promise<Resultat<{ chemin: string }>> => {
+    const d = objet(demande);
+    const { quoi, changer } = d;
+    if (!entier(quoi, 1) || typeof changer !== 'boolean') return refus('badly asked destination');
+    const extension = quoi === 1 ? '' : '.wav';
+    const propose = await cheminLibre(dossierDesExports(), bonNom(d['nom']), extension);
+    if (!changer) {
+      destinations.set(propose, 'propose');
+      return { ok: true, chemin: propose };
+    }
+    return parBoite(async (f): Promise<Resultat<{ chemin: string }>> => {
+      const dit =
+        quoi === 1 ? await demanderDossierPistes(f) : await demanderOuExporter(f, propose.slice(0, -extension.length));
+      if (dit === null || !isAbsolute(dit)) return echec('annule', '');
+      if (await surUneCarte(dit, o.volumes)) return echec('carte_ds', dit);
+      const chemin = quoi === 0 && extname(dit) === '' ? `${dit}${extension}` : dit;
+      dossierChoisi = quoi === 1 ? chemin : dirname(chemin);
+      destinations.set(chemin, quoi === 1 ? 'dossier' : 'confirme');
+      return { ok: true, chemin };
+    });
+  });
+
+  /** Le chemin donné, ou un autre quand un fichier a pris sa place depuis ; son dossier, fait. null : pas à nous. */
+  async function destinationDonnee(chemin: unknown, quoi: number): Promise<Resultat<{ chemin: string }> | null> {
+    if (typeof chemin !== 'string') return null;
+    const sorte = destinations.get(chemin);
+    if (sorte === undefined || (quoi === 1) === (extname(chemin) === '.wav')) return null;
+    if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
+    const extension = quoi === 1 ? '' : '.wav';
+    try {
+      await mkdir(dirname(chemin), { recursive: true });
+    } catch (e) {
+      return echec('ecriture', String(e));
+    }
+    const libre =
+      sorte === 'propose' ? await cheminLibre(dirname(chemin), basename(chemin, extension), extension) : chemin;
+    // Confirmé une fois : au second export vers lui, rien ne sera écrasé sans le redemander.
+    if (sorte !== 'dossier') destinations.set(libre, 'propose');
+    return { ok: true, chemin: libre };
+  }
+
+  /** Les noms des fichiers des pistes, s'ils sont bien demandés ; chacun nettoyé, jamais un chemin. null : de travers. */
+  function bonsNoms(v: unknown): ReadonlyMap<number, string> | null {
+    if (v === undefined) return new Map();
+    if (!Array.isArray(v) || v.length > 32) return null;
+    const noms = new Map<number, string>();
+    for (const x of v as unknown[]) {
+      const { tranche, nom } = objet(x) as Partial<NomDeFichier>;
+      if (!entier(tranche, 255) || typeof nom !== 'string' || nom.length > 1000 || nomDeFichier(nom) === '')
+        return null;
+      noms.set(tranche, nomDeFichier(nom));
+    }
+    return noms;
+  }
+
+  // L'export des pistes s'écrit d'abord dans un dossier à part, dans celui qu'on a choisi : le moteur nomme ses fichiers
+  // d'après la tranche, et rien de ce qui est déjà là ne doit recevoir leur nom. Fini, ils prennent le leur.
+  const aRanger = new Map<string, { dossier: string; noms: ReadonlyMap<number, string>; cree: boolean }>();
+  o.moteur.retoucher((m) => {
+    if (m.type !== 'export_fini') return m;
+    const attendu = aRanger.get(m.chemin);
+    if (attendu === undefined) return m;
+    aRanger.delete(m.chemin);
+    const rate = m.ok === 1 ? ranger(m.chemin, attendu.dossier, attendu.noms) : null;
+    if (m.ok !== 1) laisserLeDossier(m.chemin, attendu);
+    if (rate !== null) return { ...m, ok: 0, chemin: attendu.dossier, texte: EXPORTER.pasRanges(m.chemin, rate) };
+    return { ...m, chemin: attendu.dossier };
+  });
+
+  /** Un export qui ne s'est pas fait ne laisse ni son dossier de travail, ni le dossier qu'on avait fait pour lui. */
+  function laisserLeDossier(travail: string, { dossier, cree }: { dossier: string; cree: boolean }): void {
+    rmSync(travail, { recursive: true, force: true });
+    if (!cree) return;
+    try {
+      rmdirSync(dossier);
+    } catch {
+      // Pas vide : ce qui y est n'est pas à nous.
+    }
+  }
+
+  repondre(CANAUX.fichiersExporter, async (demande): Promise<Resultat<{ chemin: string }>> => {
+    const d = objet(demande);
+    const { quoi, format, frequence, mesures, deroule = false, chemin: donne } = d;
+    const noms = bonsNoms(d['noms']);
+    if (
+      !entier(quoi, 1) ||
+      !entier(frequence, 768_000) ||
+      !entier(mesures, 0xffff) ||
+      !EXPORTER.formats.some((x) => x.code === format) ||
+      typeof format !== 'number' ||
+      typeof deroule !== 'boolean' ||
+      noms === null
+    ) {
+      return refus('badly asked export');
+    }
+    const partir = (chemin: string): Resultat<{ chemin: string }> => {
+      // Des pistes dont l'app dit les noms : le moteur les écrit à part, dans le dossier choisi.
+      let ou = chemin;
+      if (quoi === 1 && noms.size > 0) {
+        let cree: boolean;
+        ou = join(chemin, `.export-${randomBytes(6).toString('hex')}`);
+        try {
+          cree = mkdirSync(chemin, { recursive: true }) !== undefined;
+          mkdirSync(ou);
+        } catch (e) {
+          return echec('ecriture', String(e));
+        }
+        aRanger.set(ou, { dossier: chemin, noms, cree });
+      }
+      const parti = o.moteur.envoyer([
+        deroule
+          ? { type: 'exporter_deroule', chemin: ou, quoi, format, frequence }
+          : { type: 'exporter', chemin: ou, quoi, format, frequence, mesures },
+      ]);
+      if (parti) return { ok: true, chemin };
+      const attendu = aRanger.get(ou);
+      if (attendu !== undefined) laisserLeDossier(ou, attendu);
+      aRanger.delete(ou);
+      return echec('moteur', 'the engine is not there');
+    };
+    if (donne !== undefined) {
+      const bon = await destinationDonnee(donne, quoi);
+      if (bon === null) return refus(`${String(donne)}: not a destination the app gave`);
+      return bon.ok ? partir(bon.chemin) : bon;
+    }
+    return parBoite(async (f): Promise<Resultat<{ chemin: string }>> => {
+      const chemin = quoi === 1 ? await demanderDossierPistes(f) : await demanderOuExporter(f, bonNom(d['nom']));
+      if (chemin === null || !isAbsolute(chemin)) return echec('annule', '');
+      if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
+      return partir(chemin);
+    });
+  });
+
+  // Le projet ouvert
+  ipcMain.on(CANAUX.documentDire, (e, etat: unknown) => {
+    // Son chemin va dans la barre de la fenêtre, d'où il se glisse vers le Finder : un de ceux que l'app a donnés.
+    if (deNotrePage(e)) o.document.dire(etat, (chemin) => projets.has(chemin));
+  });
+  ipcMain.on(CANAUX.documentEnregistre, (e, fait: unknown) => {
+    if (deNotrePage(e)) o.document.enregistre(fait === true);
+  });
+  repondre(CANAUX.documentQuoiFaire, async (): Promise<Reponse> => {
+    const f = o.fenetre();
+    if (f === null || boite) return 'annuler';
+    boite = true;
+    try {
+      return await demanderQuoiFaire(f, o.document.nom);
+    } finally {
+      boiteFermee();
+    }
+  });
+
+  // Les projets de la DS, en lecture seule
+  const donner = (dossier: DossierSds): DossierSds => {
+    for (const f of dossier.fichiers) sds.add(f.chemin);
+    return dossier;
+  };
+  repondre(CANAUX.dsCartes, async () => (await listerCartes(o.volumes)).map(donner));
+  repondre(CANAUX.dsEcouterLeWifi, (oui) => o.wifi.ecouter(oui === true));
+  repondre(CANAUX.dsRecus, async () => donner(await o.wifi.lister()));
+
+  // L'écran de l'iPad : ce que la page écrit lui est transmis tel quel, sans être lu.
+  repondre(CANAUX.aquariumEcouter, (oui) => o.aquarium.ecouter(oui === true));
+  ipcMain.on(CANAUX.aquariumDire, (e, nouvelle: unknown, tout: unknown) => {
+    if (deNotrePage(e) && typeof nouvelle === 'string' && nouvelle.length < NOUVELLE_MAX)
+      o.aquarium.dire(nouvelle, tout === true);
+  });
+  repondre(CANAUX.dsChoisirDossier, () =>
+    parBoite(async (f): Promise<Resultat<{ dossier: DossierSds }>> => {
+      const chemin = await demanderDossierSds(f);
+      if (chemin === null) return echec('annule', '');
+      const liste = await listerSds(chemin);
+      return liste.ok ? { ok: true, dossier: donner(liste.dossier) } : liste;
+    }),
+  );
+  // Le fichier que macOS a donné : la page le demande sans le nommer (recus.ts).
+  repondre(CANAUX.fichiersPrendreRecu, (): SorteRecue | null => (boite ? null : o.recus.prendre()));
+  repondre(CANAUX.fichiersLireRecu, async (): Promise<Resultat<FichierRecu>> => {
+    const recu = await o.recus.juger();
+    if (!recu.ok) return recu;
+    if (recu.sorte === 'sds') return { ok: true, sorte: 'sds', dossier: donner(recu.dossier) };
+    const lu = await lireProjet(recu.chemin);
+    return lu.ok ? { ...lu, sorte: 'atelier' } : lu;
+  });
+  repondre(CANAUX.dsImporter, async (chemin): Promise<Resultat<ImportSds>> => {
+    if (typeof chemin !== 'string' || !sds.has(chemin)) return refus('not a .sds from one of the app’s lists');
+    return unParUn(() => importerSds(chemin, { programme: o.programme, travail: o.travail, arret: o.arret }));
+  });
+  // Sa propre file : l'aperçu de celui qu'on regarde n'attend pas que toute la carte soit relue.
+  const unSeul = parPaquets(1);
+  repondre(CANAUX.dsApercu, async (octets): Promise<Resultat<ApercuDs>> => {
+    if (!(octets instanceof Uint8Array) || octets.length > SDS_MAX) return refus('not a .sds');
+    const programme = programmeDApercu(o.programme);
+    return unSeul(() => apercevoir(octets, { programme, travail: o.travail, arret: o.arret }));
+  });
+}

@@ -1,0 +1,67 @@
+{
+  "format": "takotakt-atelier",
+  "version": 3,
+  "nom": "Deux kits",
+  "morceau": {
+    "reglages": {"morceau.nb_scenes": 2, "morceau.tempo": 148},
+    "scenes": [{"nom": "Tout"}, {"nom": "Sans le second", "reglages": {"scene.fut1": 0, "scene.piste6": 0}}]
+  },
+  "pistes": [
+    {
+      "adresse": 4,
+      "nom": "Batterie",
+      "teinte": "cyan",
+      "futs": [
+        {
+          "reglages": {"fut.modele": 4},
+          "frappes": [{"frappe.actif": 1}, {}, {}, {}, {"frappe.actif": 1, "verrous": {"fut_corps.accord": 47}}]
+        }
+      ]
+    },
+    {
+      "adresse": 8,
+      "nom": "Tôle",
+      "teinte": "ambre",
+      "reglages": {"piste.sorte": 1},
+      "son": {
+        "nom": "Forge",
+        "origine": "kits/forge",
+        "fils": [{"source": "velocite", "cible": "fut_corps.accord@1", "reglages": {"fil.quantite": 30}}],
+        "macros": [{"nom": "Grain", "reglages": {"macro.valeur": 25}}]
+      },
+      "motif": {"motif.longueur": 24, "motif.swing": 58},
+      "futs": [
+        {
+          "reglages": {"fut.modele": 5, "fut_corps.accord": 61},
+          "frappes": [{}, {}, {}, {"frappe.actif": 1, "frappe.velocite": 80}]
+        },
+        {"reglages": {"fut.note": 38, "fut_jeu.muet": 1}},
+        {},
+        {
+          "frappes": [
+            {"frappe.actif": 1, "frappe.roulement": 3, "verrous": {"fut_bruit.coupure@3": 5200, "saturation.gain": 9}}
+          ]
+        }
+      ],
+      "effets": [{"sorte": "saturation", "reglages": {"saturation.gain": 4}}],
+      "tranche": {"tranche.pano": 35, "tranche.volume": -4}
+    },
+    {
+      "adresse": 0,
+      "nom": "Accords",
+      "teinte": "rose",
+      "motif": {"motif.sens": 4},
+      "pas": [{"pas.actif": 1, "verrous": {"filtre1.coupure": 900}}]
+    },
+    {
+      "adresse": 1,
+      "nom": "Ruelle",
+      "teinte": "bleu",
+      "reglages": {"piste.sorte": 1},
+      "futs": [{}, {"frappes": [{"frappe.actif": 1}]}]
+    }
+  ],
+  "retours": [{}, {}],
+  "general": {"reglages": {"general.continu": 1}},
+  "ecran": {"piste": 8}
+}

@@ -1,0 +1,101 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Diapason",
+  "famille": "claviers",
+  "caracteres": ["doux", "metal"],
+  "description": "tine, crystal",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 70,
+      "ampli.volume": 49.709,
+      "env_ampli.attaque": 1,
+      "env_ampli.declin": 3600,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 1500,
+      "env_filtre.attaque": 1,
+      "env_filtre.declin": 240,
+      "env_filtre.maintien": 14,
+      "env_filtre.relache": 200,
+      "filtre1.coupure": 7000,
+      "filtre1.suivi": 25,
+      "filtre1.velocite": 20,
+      "lfo2.vitesse": 5.5,
+      "melange.fm": 1.2,
+      "melange.mode": 2,
+      "melange.osc1": 44,
+      "melange.osc3": 9,
+      "osc1.ecart": 2,
+      "osc1.onde": 3,
+      "osc1.phase": 1,
+      "osc1.stereo": 60,
+      "osc1.unisson": 2,
+      "osc2.demi_tons": 24,
+      "osc2.ecart": 2,
+      "osc2.onde": 3,
+      "osc2.phase": 1,
+      "osc2.stereo": 60,
+      "osc2.unisson": 2,
+      "osc3.demi_tons": 12,
+      "osc3.onde": 5,
+      "osc3.phase": 1,
+      "osc3.position": 8,
+      "osc3.table": 1
+    },
+    "fils": [
+      {"source": "env_filtre", "cible": "melange.fm", "reglages": {"fil.quantite": 13}},
+      {"source": "velocite", "cible": "melange.fm", "reglages": {"fil.quantite": 5}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 30}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": -25}},
+      {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 80}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.quantite": -4.928}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 45}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 20.44221}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "saturation",
+      "reglages": {
+        "saturation.gain": 15,
+        "saturation.graves": 80,
+        "saturation.melange": 10,
+        "saturation.sortie": -12.54
+      }
+    },
+    {
+      "sorte": "chorus",
+      "reglages": {"chorus.coupe_bas": 200, "chorus.melange": 12, "chorus.vitesse": 0.7, "chorus.voix": 2}
+    },
+    {"sorte": "tremolo", "reglages": {"tremolo.profondeur": 26, "tremolo.stereo": 180, "tremolo.vitesse": 4.6}},
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 45,
+        "reverbe.coupe_bas": 200,
+        "reverbe.duree": 1200,
+        "reverbe.lieu": 3,
+        "reverbe.melange": 12
+      }
+    }
+  ]
+}

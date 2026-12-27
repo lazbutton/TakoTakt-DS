@@ -1,0 +1,95 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Boréale",
+  "famille": "textures",
+  "caracteres": ["doux", "brillant", "large"],
+  "description": "light, rippling",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.volume": 53.718,
+      "env_ampli.attaque": 1600,
+      "env_ampli.relache": 1100,
+      "filtre1.coupure": 7000,
+      "lfo1.vitesse": 0.09,
+      "lfo2.phase": 180,
+      "lfo2.vitesse": 0.14,
+      "lfo3.vitesse": 0.23,
+      "lfo4.vitesse": 5.5,
+      "melange.osc1": 50,
+      "melange.osc2": 32,
+      "melange.osc3": 28,
+      "osc1.ecart": 12,
+      "osc1.onde": 5,
+      "osc1.position": 40,
+      "osc1.stereo": 100,
+      "osc1.table": 3,
+      "osc1.unisson": 3,
+      "osc2.demi_tons": 7,
+      "osc2.ecart": 9,
+      "osc2.onde": 5,
+      "osc2.position": 60,
+      "osc2.stereo": 100,
+      "osc2.table": 3,
+      "osc2.unisson": 2,
+      "osc3.onde": 3
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.position", "reglages": {"fil.quantite": 36, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "osc2.position", "reglages": {"fil.quantite": 34, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "melange.osc2", "reglages": {"fil.quantite": 22, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 36}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -37.809}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 22}},
+      {"source": "lfo4", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo4", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo4", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 53.718, "fil.quantite": -20.837}
+      },
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 53.718, "fil.quantite": -4.694}
+      },
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.decalage": -50, "fil.quantite": 44}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space", "reglages": {"macro.valeur": 50}}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "phaser",
+      "reglages": {
+        "phaser.etages": 4,
+        "phaser.frequence": 1600,
+        "phaser.largeur": 4,
+        "phaser.melange": 42,
+        "phaser.profondeur": 80,
+        "phaser.retour": 45,
+        "phaser.stereo": 100,
+        "phaser.vitesse": 0.07
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 30, "reverbe.coupe_bas": 180, "reverbe.duree": 5000, "reverbe.melange": 32}
+    }
+  ]
+}

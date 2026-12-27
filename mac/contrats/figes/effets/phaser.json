@@ -1,0 +1,14 @@
+{
+  "reglages": {
+    "phaser.etages": {"code": 18944, "genre": "choix", "unite": "", "choix": 5},
+    "phaser.vitesse": {"code": 18945, "genre": "continu", "unite": "Hz", "choix": 0},
+    "phaser.profondeur": {"code": 18946, "genre": "continu", "unite": "%", "choix": 0},
+    "phaser.frequence": {"code": 18947, "genre": "continu", "unite": "Hz", "choix": 0},
+    "phaser.retour": {"code": 18948, "genre": "continu", "unite": "%", "choix": 0},
+    "phaser.stereo": {"code": 18949, "genre": "continu", "unite": "%", "choix": 0},
+    "phaser.largeur": {"code": 18950, "genre": "continu", "unite": "oct.", "choix": 0},
+    "phaser.melange": {"code": 18951, "genre": "continu", "unite": "%", "choix": 0},
+    "phaser.synchro": {"code": 18952, "genre": "bascule", "unite": "", "choix": 0},
+    "phaser.division": {"code": 18953, "genre": "choix", "unite": "", "choix": 16}
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "fiche": "S16",
+  "quoi": "L’effet Hachoir.",
+  "modules": [
+    {
+      "module": "hachoir",
+      "nom": "Chop",
+      "portee": "effet",
+      "code": 78,
+      "famille": "Motion",
+      "reglages": [
+        {"n": 0, "id": "vitesse", "nom": "Rate", "genre": "continu", "unite": "Hz", "min": 0.1, "max": 40, "defaut": 8, "courbe": "exp", "synchro": ["synchro", "division"], "se_module": true, "se_verrouille": true, "note": "In steps per second; synced, a step lasts the division."},
+        {"n": 1, "id": "motif", "nom": "Pattern", "genre": "entier", "min": 1, "max": 16, "defaut": 1, "note": "Sixteen patterns of sixteen steps; the first one opens on every step."},
+        {"n": 2, "id": "profondeur", "nom": "Depth", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "nom_long": "Depth", "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "largeur", "nom": "Width", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "Share of the time open", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "lissage", "nom": "Smooth", "genre": "continu", "unite": "ms", "min": 0, "max": 100, "defaut": 2, "courbe": "exp", "plancher": 0.1, "ecriture": "duree", "se_verrouille": true, "note": "Time to open, and to close. Never less than 0.5 ms, even at 0."},
+        {"n": 5, "id": "swing", "nom": "Swing", "genre": "continu", "unite": "%", "min": 50, "max": 75, "defaut": 50, "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "stereo", "nom": "Stereo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true, "note": "At 100%, the right follows half a step later."},
+        {"n": 7, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "synchro", "nom": "Sync", "genre": "bascule", "defaut": 1},
+        {"n": 9, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 D", "1/8 D", "1/16 D"], "defaut": 7}
+      ]
+    }
+  ]
+}

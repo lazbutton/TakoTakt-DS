@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "distorsion.genre": {"code": 16640, "genre": "choix", "unite": "", "choix": 4},
+    "distorsion.gain": {"code": 16641, "genre": "continu", "unite": "dB", "choix": 0},
+    "distorsion.ton": {"code": 16642, "genre": "continu", "unite": "%", "choix": 0},
+    "distorsion.forme": {"code": 16643, "genre": "continu", "unite": "%", "choix": 0},
+    "distorsion.coupe_bas": {"code": 16644, "genre": "continu", "unite": "Hz", "choix": 0},
+    "distorsion.sortie": {"code": 16645, "genre": "continu", "unite": "dB", "choix": 0},
+    "distorsion.qualite": {"code": 16646, "genre": "choix", "unite": "", "choix": 4},
+    "distorsion.melange": {"code": 16647, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

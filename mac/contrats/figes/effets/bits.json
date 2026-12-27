@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "bits.bits": {"code": 17152, "genre": "continu", "unite": "", "choix": 0},
+    "bits.frequence": {"code": 17153, "genre": "continu", "unite": "Hz", "choix": 0},
+    "bits.gigue": {"code": 17154, "genre": "continu", "unite": "%", "choix": 0},
+    "bits.lissage": {"code": 17155, "genre": "continu", "unite": "%", "choix": 0},
+    "bits.tremblement": {"code": 17156, "genre": "continu", "unite": "%", "choix": 0},
+    "bits.gain": {"code": 17157, "genre": "continu", "unite": "dB", "choix": 0},
+    "bits.sortie": {"code": 17158, "genre": "continu", "unite": "dB", "choix": 0},
+    "bits.melange": {"code": 17159, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

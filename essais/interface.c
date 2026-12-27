@@ -2054,6 +2054,100 @@ static void essai_projets(void)
     verifier_ecrans();
 }
 
+// Touche Mac, et attend que l'envoi finisse (« images » au plus) ; le message d'à la fin.
+static const char *envoyer_au_mac(int images)
+{
+    toucher(W_BOUTON, B_AU_MAC);
+    for (int i = 0; i < images && atelier_occupe(); i++)
+        attendre(1);
+    attendre(1);
+    return ui_essai_message();
+}
+
+static void essai_au_mac(void)
+{
+    titre("Projet › Mac : sans réseau, sans Atelier, puis le morceau et son sample");
+    demarrer();
+    // Un gros fichier : l'envoi en porte les octets, il ne les lit pas.
+    static uint8_t gros[90000];
+    faux_son("nappe", gros, sizeof(gros));
+    P.horloge = P.envoi_horloge = 0;
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_PROJET);
+    cibles_compo("Réglages, Projet");
+    capture("projet-boutons");
+    C.wifi = 0;
+    VERIFIER(strstr(envoyer_au_mac(10), "Choisis un réseau"), "sans réseau : « %s »", ui_essai_message());
+    // Le Wi-Fi en veille se rallume pour l'envoi, et retourne en veille après (rien n'est en MIDI).
+    C.wifi = 2;
+    strcpy(C.ssid, "Studio-DS");
+    for (int t = 0; t < NB_PISTES; t++)
+        P.pistes[t].sortie = SORTIE_SYNTHE;
+    P.batterie.sortie = SORTIE_SYNTHE;
+    toucher(W_BOUTON, B_AU_MAC);
+    attendre(3);
+    VERIFIER(reseau_etat() == WIFI_CONNECTE && atelier_etat(NULL) == ATELIER_CHERCHE, "Wi-Fi %d, envoi %d", reseau_etat(),
+             atelier_etat(NULL));
+    VERIFIER(present(W_BOUTON, B_AU_MAC_ARRETER) && !present(W_BOUTON, B_ENREGISTRER) && !present(W_BOUTON, B_SUITE),
+             "pendant l'envoi, un seul bouton : l'arrêter");
+    cibles_compo("Réglages, Projet, pendant l'envoi");
+    verifier_ecrans();
+    capture("projet-cherche-atelier");
+    toucher(W_BOUTON, B_AU_MAC_ARRETER);
+    VERIFIER(!atelier_occupe() && present(W_BOUTON, B_ENREGISTRER) && strstr(ui_essai_message(), "arrêté"), "« %s »",
+             ui_essai_message());
+    VERIFIER(strstr(envoyer_au_mac(1200), "Aucun Atelier"), "personne : « %s »", ui_essai_message());
+
+    faux_atelier(FAUX_ATELIER_LA);
+    strcpy(P.nom, "Pour le Mac");
+    strcpy(P.samples[2], "nappe");
+    toucher(W_BOUTON, B_AU_MAC);
+    int vu = 0, avant = 0;
+    for (int i = 0; i < 1200 && atelier_occupe(); i++)
+    {
+        int pour_cent;
+        atelier_etat(&pour_cent);
+        VERIFIER(pour_cent >= avant, "de %d à %d %%", avant, pour_cent);
+        avant = pour_cent;
+        attendre(1);
+        if (!vu && pour_cent > 40 && ++vu)
+        {
+            verifier_ecrans();
+            capture("projet-vers-atelier");
+        }
+    }
+    VERIFIER(vu && strstr(ui_essai_message(), "dans l'Atelier"), "reçu : « %s »", ui_essai_message());
+    VERIFIER(faux_atelier_octets() == sizeof(projet_t) + sizeof(gros) && !strcmp(faux_atelier_projet(), "Pour le Mac"),
+             "%u octets de « %s »", faux_atelier_octets(), faux_atelier_projet());
+    verifier_ecrans();
+    capture("projet-dans-atelier");
+    attendre(700);
+    VERIFIER(reseau_etat() == WIFI_VEILLE, "le Wi-Fi reste allumé (%d)", reseau_etat());
+
+    titre("Projet › Mac : un Atelier trop vieux, un qui se tait, un sample qui n'est plus là");
+    faux_atelier(FAUX_ATELIER_REFUSE);
+    VERIFIER(strstr(envoyer_au_mac(1200), "mets-le à jour"), "refusé : « %s »", ui_essai_message());
+    faux_atelier(FAUX_ATELIER_SE_TAIT);
+    VERIFIER(strstr(envoyer_au_mac(1200), "ne répond plus"), "muet : « %s »", ui_essai_message());
+    faux_atelier(FAUX_ATELIER_LA);
+    strcpy(P.samples[2], "parti");
+    VERIFIER(strstr(envoyer_au_mac(1200), "dans l'Atelier") && faux_atelier_octets() == sizeof(projet_t),
+             "sans son sample : « %s », %u octets", ui_essai_message(), faux_atelier_octets());
+    P.samples[2][0] = 0;
+
+    titre("Projet › Mac : l'ensemble sans box prend la radio, l'envoi s'arrête et n'en repart pas");
+    faux_atelier(FAUX_ATELIER_ABSENT);
+    toucher(W_BOUTON, B_AU_MAC);
+    attendre(3);
+    VERIFIER(atelier_occupe() && ensemble_mener(false), "l'ensemble ne part pas pendant l'envoi");
+    attendre(2);
+    VERIFIER(!atelier_occupe() && present(W_BOUTON, B_ENREGISTRER), "l'envoi continue sans Wi-Fi");
+    VERIFIER(strstr(envoyer_au_mac(5), "La radio sert"), "« %s »", ui_essai_message());
+    ensemble_quitter();
+    attendre(2);
+    verifier_ecrans();
+}
+
 static void essai_reseau(void)
 {
     titre("Réglages › MIDI : Wi-Fi et session (simulés)");
@@ -3714,6 +3808,7 @@ int main(int argc, char **argv)
     essai_accords();
     essai_clavier_accords();
     essai_projets();
+    essai_au_mac();
     essai_reseau();
     essai_ensemble();
     essai_miroir();

@@ -1,0 +1,82 @@
+# TakoTakt Atelier
+
+L'app Mac de TakoTakt DS : elle ouvre les projets de la DS (`.sds`) et pousse leurs sons plus loin. En construction, session par session : le plan est dans `PLAN.md`, les technos et leurs raisons dans `TECHNOS.md`, les règles des sessions dans `CLAUDE.md`.
+
+Aujourd'hui (23 décembre 2026) : **l'app joue un projet de la DS, et ce qu'on y change s'entend**. Elle lit la carte de la R4 ou un dossier, fait écouter un projet, l'importe, le joue avec le son exact de la DS, coupe ou isole une piste, enregistre un `.atelier`, le rouvre, exporte un WAV du morceau ou de ses pistes. On y compose, on joue le morceau scène après scène, on sculpte le son et on mixe ; les écrans montrent ce que le moteur mesure : l'onde du son à chaque étage, les LFO qui tournent, la baisse d'un compresseur, le spectre derrière l'égaliseur. DS | ATELIER passe une piste de la console au nouveau moteur, avec le son que l'import lui a traduit. On joue au clavier du Mac ou à un clavier MIDI, et le bouton rouge garde dans les pas ce qu'on vient de jouer. Les réglages (la sortie son, les claviers) et les menus de macOS sont là. La sonothèque a ses 200 sons (`mac/sons/` : les 57 de la DS et 143 neufs), une version poussée de chaque son de la DS et huit kits ; l'app les cherche, les filtre, les fait écouter dans la boucle sans les charger, les charge et garde les tiens. Varier en tire huit variations, Croiser en mêle quatre. L'app est essayée de bout en bout avec son vrai moteur, de la carte au WAV. Elle prévient, dans la barre et dans Réglages › Son, quand des fils de calcul du son ne sont pas prioritaires. Elle s'empaquette : un DMG pour puce Apple et macOS 13 ou plus, signé « ad hoc » (`app/ressources/LISEZMOI.md` : le construire, l'ouvrir une première fois, le signer). Publiée, elle n'écoute ni son environnement ni aucune option, ne fait aucune connexion, et refuse avec ses mots un fichier abîmé ou hostile (`app/src/principal/LISEZMOI.md`). Un calcul qui ne rend plus du son est écarté le temps d'un bloc, et l'app le dit.
+
+En dessous, le séquenceur Atelier mène le moteur (tempo au dixième, horloge MIDI reçue ou envoyée) et la console DS, qui joue les pistes restées de son côté ; les deux côtés sont alignés. Le moteur Atelier (64 bits, huit fois la fréquence de la carte, 32 voix, un fil par piste) a ses oscillateurs (huit tables d'ondes), ses filtres (dix types, dont celui de la DS), ses enveloppes, ses LFO et sa grille, sa batterie (huit fûts, les sons de la DS ou des couches), ses 25 effets, et un général avec son limiteur. Un projet importé garde ses cinq pistes du côté DS. Sur les 57 sons d'usine de la DS, 42 sonnent pareil dans le moteur Atelier, à la mesure ; les 15 autres s'en écartent encore, dont onze par la seule console du moteur (`mac/moteur/essais/tels_quels/LISEZMOI.md`). **Presque rien de ce moteur n'a encore été écouté** : `make -C mac ecoute` écrit de quoi le faire dans `mac/build/ecoute/`.
+
+L'interface a été refaite ce même jour, et l'ancienne retirée : quatre lieux (Composer, Jouer, Sculpter, Mixer), en deux modes (Simple, Complet), et deux contrôleurs, l'APC mini mk2 et le MiniLab 3. Son plan : `PLAN-INTERFACE.md` ; ce qui est fait : `PLAN-INTERFACE-FAIT.md`. Cette fenêtre des quatre lieux est retirée à son tour depuis le 25 décembre 2026 : ses feuilles, ses pages du son, sa palette d'accords, ses scènes et son mixage vivent dans la fenêtre à deux modes du plan suivant. Aucun vrai contrôleur n'a encore été branché.
+
+Un troisième plan refait l'écran où l'on écrit : `PLAN-COMPO.md`. Deux modes (Compo, Live), jusqu'à huit pistes, l'écran rangé comme les deux contrôleurs, une fenêtre qui s'adapte du portable au 27 pouces. Ses maquettes sont faites, et ses 21 fiches aussi : c'est la fenêtre de l'app, la seule depuis le 25 décembre 2026. On y écrit dans la grille, on y règle le son, et la bande du bas montre jusqu'à huit pistes (sept instruments et la batterie), qu'on choisit, coupe, écoute seules, ajoute, retire, déplace, renomme et teinte. « Sculpter » y déplie le son en grand à la place de la grille et du panneau ; la bande des pistes reste, on y change de piste. La bande d'accords, au-dessus de la grille, déplie à sa place la palette, la couleur et la progression ; Échap ou « Replier » rend la grille. En Live (Tab), la grille laisse sa place à huit scènes et aux pistes du projet : on lance une scène, on dit case par case ce qui y joue, « Garder ici » y écrit ce qui joue à cet instant ; à droite, la scène en cours et les effets du live, et « lire » lit le morceau, scène après scène. L'APC mini et le MiniLab 3 mènent cette fenêtre avec leurs nouveaux rôles, devant de faux appareils seulement : aucun vrai n'y a été branché. La pastille des contrôleurs, dans la barre, ouvre leurs pages : « Le duo », « APC mini » et « MiniLab 3 » disent chaque geste et dessinent les appareils tels qu'ils s'allument, en Compo comme en Live. « Mixage » déplie le mixage par-dessus : chaque piste y devient sa tranche (ses effets, ses envois, son pano, son fader), à côté des deux retours et du général ; dans une fenêtre de 1920 × 1080 et plus, il reste sous les yeux, dans la bande. Cliquer sur « Écho », « Réverbe » ou « Général » y ouvre leurs réglages à côté de la tranche ; le général y montre l'intensité, la crête et ce que retient le limiteur. ⌘ +, ⌘ − et ⌘ 0 grossissent toute l'interface, et l'app se rouvre où on l'a laissée, à sa taille. L'export piste par piste donne un fichier par piste, à son nom, numéroté comme sa place. Un morceau repris de la DS y reçoit ses huit macros d'office, et chacune se réassigne depuis le panneau du son. Une deuxième batterie s'ajoute par « Nouvelle piste » : elle s'écrit, prend son kit, se règle fût par fût et se joue comme la première.
+
+Depuis le 26 décembre 2026, elle ouvre aussi les morceaux que la DS a écrits avec des sons du Lab : le sample vient avec le morceau et se joue dans l'Atelier, avec son volume, ses molettes et ses effets. Les sons Tek et Zap de la batterie et les frappes doublées ou triplées arrivent tels quels (avant, ils se perdaient sans un mot). Restent à la console, et le disent : une piste qui lit son sample par grains, ou en table d'ondes. Ne se reprend pas : l'écho granulaire.
+
+Le même jour, **la DS envoie son morceau par le Wi-Fi**, ses samples avec lui, sans sortir la carte : « Import from the DS » › « Wi-Fi » sur le Mac, Réglages › Projet › Mac sur la DS (`LISEZMOI.md` de la racine, « Envoyer son morceau à TakoTakt Atelier »). Il s'ouvre dans la feuille d'import, prêt à être repris. L'app n'écoute le réseau que si on l'a demandé, et s'en souvient. Essayé avec la vraie ROM dans melonDS (700 Ko en 3,5 s, au bit près), **pas avec une vraie DS**.
+
+Un quatrième plan, le 25 décembre 2026, rend tout cela plus simple : `PLAN-SIMPLE.md`, ses dix-neuf fiches faites. **L'écran parle anglais**, registre compris, avec le point des décimales. Au lancement l'app rouvre le dernier morceau ; « New song » propose quatre styles (Tekno 170, Techno 132, House 124, Ambient 90) et « Empty », chacun avec de vrais sons, et un écho et une réverbe dans ses deux retours. Les 265 sons d'usine ont **les mêmes huit molettes** (Cutoff, Reso, Drive, Noise, Vibrato, Decay, Width, Space ; pour un kit : Tune, Tone, Drive, Noise, Snap, Decay, Width, Space), à l'écran comme sur le MiniLab. Le panneau du son montre ‹ le nom du son ›, « Vary » (une autre version, sur place) et « Keep » ; le nom ouvre la seule feuille des sons, triée pour la piste, où l'on trie aussi à l'oreille (→ garde, ← jette). « Shape » règle un son sur une page, « Essentials », avec sa chaîne d'effets. Les faders de la bande sont des volumes ; une tranche du mixage n'a que son nom, deux envois, son pano, son fader, M et S ; « ··· » ouvre le menu d'une piste ou d'une scène. Une grille vide propose trois idées, et une ligne de la barre dit les gestes de ce qu'on survole. Un morceau repris de la DS arrive du côté du moteur Atelier ; « DS original », au menu du morceau, rend la console, et l'export d'un morceau repris, qui passe maintenant par le moteur Atelier, est dix fois plus long. Un écho ou une réverbe posé sur un retour est à 100 % de mélange. **Tout le reste existe toujours, derrière l'interrupteur « Expert »** (⌥⌘E) : les cinq pages du son, la modulation, la grande feuille des sons, les chaînes et les volets du mixage, les banques des faders, DS | ATELIER. Enfin l'app héberge des **plugins d'effet VST3** dans une chaîne d'effets (« Your plugins… » dans la liste des effets, « Open » pour leur fenêtre, Settings › Plugins) : le moteur les charge, leur état est gardé au morceau, un plugin absent se dit « Missing ». La passe entière du 25 décembre est à 0 échec (777 cas dans l'app, 1 943 essais sans fenêtre, 709 du moteur, 693 sous chaque sanitaire). **Rien de cela n'a été écouté, aucun vrai plugin n'a été chargé, aucun contrôleur branché** : `PLAN-SIMPLE.md`, « À écouter, à faire à la main ».
+
+Un cinquième plan repense la batterie, le 26 décembre 2026 : `PLAN-BATTERIE.md`, ses dix-sept fiches faites. Un kit s'ouvre sur **huit lignes, une par fût**, toujours à la même place : son pad, ses pas, son niveau. Le fût qu'on touche est celui qu'on voit et celui qu'on règle.
+- **Sous les lignes, la loupe** montre l'onde de chaque frappe à sa place dans le temps, telle que le moteur la rend : on la tire pour changer sa force, ses roulements, sa chance, son avance ou sa note, on balaye pour les changer toutes.
+- **À droite, la carte des sons** : on glisse d'un son à l'autre, et tout ce qui est entre deux s'entend. Dessous, les huit mêmes molettes que le kit (Tune, Tone, Drive, Noise, Snap, Decay, Width, Space), pour ce fût ou pour une seule frappe. Puis « Rumble » (la queue du kick), « Ducks bass » (la basse s'efface sous lui) et « Loops » : chaque fût peut boucler à sa longueur.
+- **Les kits** s'ouvrent en huit par huit : on prend un kit entier ou un seul de ses fûts, et une épingle garde un fût quand le kit change. **Un fichier de son** (WAV, AIFF, MP3, M4A, FLAC) se pose sur une ligne et y joue, quatre secondes au plus ; il est dans le morceau.
+- **« Energy »** allège ou charge le rythme sans le réécrire (« Write it » l'écrit) ; **« Fill »** joue un fill tant qu'on le tient, ou à la fin de toutes les 4, 8 ou 16 mesures.
+- **« Shape »** montre une frappe en grand, et la règle par ses poignées. Les 49 réglages d'un fût restent derrière « Expert ».
+- **En Live**, « Drums » montre les scènes fût par fût, avec l'énergie de chacune, et huit pads à rouler. **Au mixage**, « Drums » montre une tranche par fût, avec « Glue » pour tout le kit.
+- **Le duo** : DRUM fait entrer l'APC dans le kit (ses huit lignes sur les pads) ; les huit molettes du MiniLab sont celles du fût, et sa bande mène Energy.
+
+La grille de pads d'un kit a disparu, en Expert aussi. Un morceau d'avant s'ouvre et sonne comme avant. La passe de ce plan est courte, sur la demande de l'utilisateur : 2 069 essais sans fenêtre, 733 du moteur, les douze parcours de la batterie dans l'app et une vingtaine d'avant, à 0 échec. **Rien n'a été écouté, aucun contrôleur branché** : `PLAN-BATTERIE.md`, « Où on en est ».
+
+**La mini-fenêtre** (26 décembre 2026) : la pieuvre en haut à gauche, View › Mini screen ou ⌘6 ouvrent une petite fenêtre toujours devant, où passent les 181 dessins du Pupitre en haute définition. On touche un réglage, son dessin paraît avec sa vraie valeur ; on ne touche à rien, une vue danse avec le morceau, et chaque scène a son carton. Un clic change de vue, deux la mettent en grand. Comment c'est fait : `app/src/interface/pupitre/LISEZMOI.md`.
+
+**L'écran de l'iPad** (27 décembre 2026) : les mêmes dessins, en grand et sans fil. View › iPad screen… ou ⌘7, puis « Turn on » : l'Atelier sert une page sur le Wi-Fi, qu'un iPad ouvre dans Safari (un code QR y mène) ou dans son app, qui trouve le Mac toute seule. En haut ce qui passe dans la mini-fenêtre ; dessous, la pieuvre qui tient les pistes et la grande roue des scènes. Fait pour un iPad mini 2, qui s'arrête à iOS 12.5.8. Comment c'est fait : `app/src/aquarium/LISEZMOI.md` ; l'app de l'iPad : `ipad/LISEZMOI.md`.
+
+Un double-clic sur un `.atelier` l'ouvre dans l'app, et mène un `.sds` à la reprise. À la reprise, la feuille montre les deux écrans de la DS du projet regardé, tels que la console les rend.
+
+Pour l'essayer sans carte : `make -C mac lancer`, « Import from the DS », choisir un dossier, puis `mac/contrats/vecteurs/import/`, qui contient la démo.
+
+## Il faut
+
+Un Mac à puce Apple, les outils de ligne de commande de Xcode (clang 17 ou plus), CMake 3.24 ou plus, Python 3.9 ou plus, Node 24 et npm. Le clang de LLVM (`brew install llvm`) ajoute les essais sous RealtimeSanitizer ; sans lui ils sont sautés, et dits sautés.
+
+## Compiler, lancer, essayer
+
+```bash
+make -C mac
+```
+
+```bash
+make -C mac lancer
+```
+
+```bash
+make -C mac essais
+```
+
+- `make -C mac` : les contrats (vérifiés, le C++ et le TypeScript fabriqués), le moteur (`mac/build/moteur/atelier-moteur`), l'app (`mac/build/app/`). La première fois, `npm ci` installe les dépendances de l'app dans `mac/app/node_modules/`, et Electron se télécharge.
+- `make -C mac lancer` : ouvre l'app, avec le son. Espace lit et arrête ; la rangée du milieu du clavier joue la piste choisie ; ⌘S enregistre, ⌘Z annule, ⌘E exporte.
+- `make -C mac essais` : tout, à 0 échec et sans avertissement. Les essais du générateur des contrats ; ceux du moteur, trois fois (tel quel, avec AddressSanitizer et UBSan, avec RealtimeSanitizer) ; les types, ESLint et Prettier de l'app ; ses essais unitaires ; l'app entière, fenêtre cachée. Aucun essai ne joue de son ni n'ouvre de fenêtre visible.
+- `make -C mac essais-moteur` ou `essais-app` : un seul côté. `make -C mac cadence` : les images sautées de l'interface, à compter quand rien d'autre ne tourne sur la machine. `FILS=2` borne le nombre de compilations à la fois.
+- `make -C mac paquet` : l'app et son DMG, dans `mac/build/paquet/publier/`. `make -C mac essais-paquet` : construit les trois formes du paquet (celle à publier ; la même avec un témoin dans son archive, qui permet le mode d'essai ; et une forme gardée, qui finit avant d'ouvrir sa fenêtre), puis les essaie : la première regardée sans la lancer, les deux autres lancées sans rien montrer. Hors de `essais` : le premier DMG fait télécharger un outil à electron-builder.
+- `make -C mac fuzz` : des fichiers et des messages hostiles, inventés dix minutes par cible, pour le moteur (il y faut le clang de LLVM) puis pour le modèle de l'app. Une heure et demie, hors de `essais`.
+- `make -C mac contrats`, `figer`, `moteur`, `app`, `ecoute`, `banc`, `maquettes`, `propre` : voir `Makefile`.
+
+## Ce qu'il y a
+
+```
+mac/
+  contrats/     le registre des réglages, le protocole, leurs vecteurs, le générateur (LISEZMOI.md)
+  moteur/       le moteur sonore, C++20 (LISEZMOI.md)
+  app/          l'app, Electron, TypeScript et Svelte (LISEZMOI.md)
+  maquettes/    les photos de référence des maquettes
+  sons/         les sons d'usine, un JSON par son (LISEZMOI.md) ; les tables d'ondes, fabriquées par des formules (tables/)
+  build/        ce que les compilations écrivent (non suivi par git)
+```
+
+Deux processus. L'app lance le moteur, lui écrit un secret sur son entrée standard, se connecte à sa prise Unix (un chemin unique par lancement, dans le dossier temporaire de l'utilisateur) et lui dit bonjour avec ce secret. Le moteur s'arrête quand son entrée standard se ferme : que l'app se ferme ou plante, aucun moteur ne reste.
+
+Le moteur ne lit jamais de JSON. C'est l'app qui tient le projet, et le lui envoie en messages : les réglages par leur code, leur valeur dans leur unité. Un réglage ou un message que le moteur ne connaît pas encore est ignoré et noté, jamais une erreur.
+
+## Les dépendances
+
+Chacune, sa version et sa licence : `TIERS.md`.

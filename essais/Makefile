@@ -34,7 +34,7 @@ SRC_COEUR := $(wildcard $(COEUR)/*.c)
 SRC_SYNTHE := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.c $(wildcard $(COEUR)/grain.c)
 # L'interface, les samples du projet qu'elle accorde, et le projet rendu sans
 # l'entendre (sur une machine forte).
-SRC_UI := $(DS)/ui.c $(DS)/samples.c $(DS)/rendu_projet.c
+SRC_UI := $(DS)/ui.c $(DS)/samples.c $(DS)/rendu_projet.c $(DS)/vers_atelier.c
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
            -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE -DSAMPLES
 
@@ -100,6 +100,23 @@ tout: passe_wav
 court: passe_wav
 clean: efface_wav
 .PHONY: passe_wav efface_wav
+
+# L'envoi d'un projet à TakoTakt Atelier (source/coeur/colis.c), contre un
+# Atelier écrit là. « ./colis ds … » : une fausse DS, pour les essais de l'app
+# Mac, qui la compile de son côté (mac/moteur/CMakeLists.txt).
+colis: colis.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -o $@ colis.c $(SRC_COEUR) -lm
+
+passe_colis: colis
+	./colis
+
+efface_colis:
+	rm -f colis
+
+tout: passe_colis
+court: passe_colis
+clean: efface_colis
+.PHONY: passe_colis efface_colis
 
 # Les samples d'un projet (source/ds/samples.c), lus sur un dossier du Mac
 # (essais/samples-essai/) et comparés à la lecture directe.

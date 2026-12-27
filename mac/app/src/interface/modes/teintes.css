@@ -1,0 +1,13 @@
+/* La teinte que la fenêtre à deux modes a de plus : AMBRE d'outils/maquettes_compo.py, celle d'une sixième piste
+   (aucune des cinq, ni le citron du live, ni le rouge). Un essai la compare au générateur. Les autres sont celles de
+   ../teintes.css et de ../composants/grille/teintes.css. */
+:root {
+  --ambre: #f5a45a;
+}
+/* Les trois registres d'un kit (outils/maquettes_batterie/base.js) : le grave tire vers le bleu, l'aigu vers le blanc.
+   Chaque fût a la sienne : TEINTES_DES_FUTS (etat/futs.svelte.ts). */
+:root {
+  --grave: #64bce5;
+  --medium: #52ced6;
+  --aigu: #a5ebef;
+}

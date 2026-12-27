@@ -53,5 +53,6 @@ void console_appeler(void (*f)(void *), void *arg);
 // Les essais (reseau_iphone.c) : les ports de la session et de l'ensemble,
 // et la boucle locale (127.0.0.1) comptée comme un réseau. Avant tako_demarrer.
 void reseau_essai(int port_session, int port_ensemble, bool boucle_locale);
+void reseau_essai_colis(int port);      // celui où écoute le faux Atelier d'un essai
 
 #endif

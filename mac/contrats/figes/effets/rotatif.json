@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "rotatif.allure": {"code": 19712, "genre": "choix", "unite": "", "choix": 3},
+    "rotatif.lent": {"code": 19713, "genre": "continu", "unite": "Hz", "choix": 0},
+    "rotatif.rapide": {"code": 19714, "genre": "continu", "unite": "Hz", "choix": 0},
+    "rotatif.elan": {"code": 19715, "genre": "continu", "unite": "ms", "choix": 0},
+    "rotatif.equilibre": {"code": 19716, "genre": "continu", "unite": "%", "choix": 0},
+    "rotatif.ecart": {"code": 19717, "genre": "continu", "unite": "%", "choix": 0},
+    "rotatif.saturation": {"code": 19718, "genre": "continu", "unite": "%", "choix": 0},
+    "rotatif.melange": {"code": 19719, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

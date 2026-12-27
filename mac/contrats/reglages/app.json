@@ -1,0 +1,29 @@
+{
+  "fiche": "S05, S26, S31",
+  "quoi": "Ce que règlent des cellules de l'app sans que le moteur le sache : la sonothèque, Varier, Croiser, l'import. Jamais envoyé au moteur (portée app).",
+  "modules": [
+    {
+      "module": "sonotheque",
+      "nom": "Sound library",
+      "portee": "app",
+      "code": 96,
+      "reglages": [
+        {"n": 0, "id": "rayon", "nom": "Radius", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 20, "nom_long": "Radius around the chosen sound on the map", "se_lisse": false},
+        {"n": 1, "id": "ecoute", "nom": "Listen", "genre": "choix", "choix": ["Solo", "In loop"], "defaut": 1},
+        {"n": 2, "id": "varier_ecart", "nom": "Spread", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 25, "nom_long": "Variation spread", "se_lisse": false},
+        {"n": 3, "id": "varier_garde", "nom": "Keep", "genre": "choix", "choix": ["None", "Env", "Filter", "Osc"], "defaut": 1, "nom_long": "What Vary leaves alone"},
+        {"n": 4, "id": "croiser_x", "nom": "Cross X", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "The Cross point, left to right", "se_lisse": false},
+        {"n": 5, "id": "croiser_y", "nom": "Cross Y", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 50, "nom_long": "The Cross point, top to bottom", "se_lisse": false}
+      ]
+    },
+    {
+      "module": "importer",
+      "nom": "Import",
+      "portee": "app",
+      "code": 97,
+      "reglages": [
+        {"n": 0, "id": "sons", "nom": "Sounds arrive", "genre": "choix", "choix": ["As is", "Pushed"], "defaut": 0}
+      ]
+    }
+  ]
+}

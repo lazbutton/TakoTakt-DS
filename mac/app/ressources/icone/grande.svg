@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" color="#fff">
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#000"/>
+  <g transform="translate(212.0 224.5) scale(6.25)"><path d="M2 64C5.844 64 4.356 58 8.2 58C13.036 58 11.164 72.5 16 72.5C21.084 72.5 19.116 55 24.2 55C29.78 55 26 86 33.2 86C39.6 86 41 72.5 41 61.5C41 51 25 47 25 29C25 16.297 35.297 6 48 6C60.703 6 71 16.297 71 29C71 47 55 51 55 61.5C55 72.5 56.4 86 62.8 86C70 86 66.22 55 71.8 55C76.884 55 74.916 72.5 80 72.5C84.836 72.5 82.964 58 87.8 58C91.644 58 90.156 64 94 64" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="39.4" cy="31" r="3.1" fill="currentColor"/><circle cx="56.6" cy="31" r="3.1" fill="currentColor"/></g>
+</svg>

@@ -24,6 +24,12 @@ void faux_son(const char *fichier, const void *octets, uint32_t n);
 void faux_coque(bool presente);
 int faux_coque_demandes(int *quoi, const char **fichier);
 void faux_reseau_init(void);
+// Le Mac et son Atelier, à qui la DS envoie son projet (source/ds/vers_atelier.c) : personne, un Atelier qui prend tout
+// (un paquet sur huit perdu), un qui le refuse, un qui se tait en route.
+enum { FAUX_ATELIER_ABSENT, FAUX_ATELIER_LA, FAUX_ATELIER_REFUSE, FAUX_ATELIER_SE_TAIT };
+void faux_atelier(int comment);
+uint32_t faux_atelier_octets(void);     // ce qu'il a reçu, en tout
+const char *faux_atelier_projet(void);  // le nom du projet offert en dernier ("" : aucun)
 void faux_mac_invite(const uint8_t ip[4], int port);   // le Mac invite la DS
 void faux_membres(int n);           // l'ensemble : de faux membres (0 à 3) répondent au chef
 void faux_chef_joue(bool joue);     // le faux chef que rejoint un membre lance ou arrête

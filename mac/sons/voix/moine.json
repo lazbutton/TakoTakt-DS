@@ -1,0 +1,75 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Moine",
+  "famille": "voix",
+  "caracteres": ["sombre"],
+  "description": "low, held",
+  "auteur": "TakoTakt",
+  "note": 40,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 20,
+      "env_ampli.attaque": 230,
+      "env_ampli.relache": 420,
+      "filtre1.coupure": 1300,
+      "filtre2.actif": 1,
+      "filtre2.melange": 85,
+      "filtre2.reso": 45,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 78,
+      "lfo1.vitesse": 0.23,
+      "lfo2.vitesse": 5.5,
+      "lfo3.forme": 3,
+      "lfo3.lissage": 250,
+      "lfo3.vitesse": 3,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 80,
+      "melange.osc2": 8,
+      "osc1.ecart": 8,
+      "osc1.stereo": 60,
+      "osc1.unisson": 3,
+      "osc2.demi_tons": -12,
+      "osc2.onde": 5,
+      "osc2.position": 70,
+      "osc2.table": 6
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 7, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.1, "fil.sens": 1}},
+      {"source": "molette", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": -40}},
+      {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.841}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 40}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 38}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {"largeur.graves": 1, "largeur.largeur": 90, "largeur.sortie": 6.841, "largeur.sous": 180}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 180, "reverbe.duree": 4200, "reverbe.lieu": 4, "reverbe.melange": 26}
+    }
+  ]
+}

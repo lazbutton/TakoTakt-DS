@@ -1,0 +1,84 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Octet",
+  "famille": "basses",
+  "caracteres": ["sale"],
+  "description": "video game, rough",
+  "auteur": "TakoTakt",
+  "note": 43,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 30,
+      "env_ampli.attaque": 0,
+      "env_ampli.declin": 560,
+      "env_ampli.maintien": 0,
+      "env_ampli.relache": 20,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 180,
+      "filtre1.coupure": 9000,
+      "lfo2.vitesse": 5.5,
+      "melange.jeu": 1,
+      "melange.osc1": 80,
+      "osc1.onde": 1,
+      "osc1.phase": 1,
+      "osc1.quantite": 35,
+      "osc1.torsion": 5,
+      "osc2.demi_tons": 12,
+      "osc2.onde": 1,
+      "osc2.phase": 1
+    },
+    "fils": [
+      {"source": "env_mod", "cible": "osc1.quantite", "reglages": {"fil.quantite": 25}},
+      {"source": "molette", "cible": "bits.frequence", "reglages": {"fil.quantite": -25}},
+      {"source": "toucher", "cible": "osc1.quantite", "reglages": {"fil.quantite": 25}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.792}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro8", "cible": "echo.melange@2", "reglages": {"fil.quantite": 35}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 14.0171}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "bits",
+      "reglages": {"bits.bits": 5, "bits.frequence": 9000, "bits.gain": 12, "bits.lissage": 10, "bits.sortie": -10}
+    },
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 5,
+        "largeur.graves": 1,
+        "largeur.largeur": 20,
+        "largeur.sortie": -3.269,
+        "largeur.sous": 200
+      }
+    },
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 300,
+        "echo.coupe_haut": 5000,
+        "echo.melange": 0,
+        "echo.retour": 30,
+        "echo.temps_pas": 2
+      }
+    }
+  ]
+}

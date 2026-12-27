@@ -1,0 +1,95 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Pad chaud",
+  "famille": "nappes",
+  "caracteres": ["doux", "sombre"],
+  "description": "warm, round",
+  "auteur": "TakoTakt DS",
+  "note": 60,
+  "ds": "Pad chaud",
+  "son": {
+    "reglages": {
+      "ampli.velocite": 31.00586,
+      "ampli.volume": 16.777,
+      "env_ampli.attaque": 331.2904,
+      "env_ampli.courbe": -20,
+      "env_ampli.declin": 821.0144,
+      "env_ampli.maintien": 78.74016,
+      "env_ampli.palier": 0.1585665,
+      "env_ampli.relache": 1179.862,
+      "env_filtre.attaque": 475.1124,
+      "env_filtre.courbe": -20,
+      "env_filtre.declin": 1179.862,
+      "env_filtre.maintien": 47.24409,
+      "env_filtre.palier": 0.5560965,
+      "env_filtre.relache": 1179.862,
+      "filtre1.coupure": 551.4958,
+      "filtre1.env": 18,
+      "filtre1.reso": 15.74756,
+      "filtre1.suivi": 50,
+      "filtre1.type": 7,
+      "filtre1.velocite": 31.49606,
+      "lfo1.forme": 0,
+      "lfo1.phase": 90.05801,
+      "lfo1.vitesse": 0.3296041,
+      "lfo2.vitesse": 5.5,
+      "melange.bruit_sorte": 3,
+      "melange.glisse_loi": 1,
+      "melange.osc1": 50,
+      "melange.osc2": 50,
+      "melange.sub_onde": 1,
+      "melange.unisson": 1,
+      "osc1.ecart": 15.625,
+      "osc1.fin": -2.088268,
+      "osc1.phase": 1,
+      "osc1.stereo": 70.3125,
+      "osc2.ecart": 15.625,
+      "osc2.fin": 5.724232,
+      "osc2.stereo": 70.3125
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 3.168393, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.melange", "reglages": {"fil.quantite": 100}},
+      {"source": "macro8", "cible": "tranche.envoi_reverbe", "reglages": {"fil.quantite": 60}},
+      {"source": "macro8", "cible": "tranche.envoi_echo", "reglages": {"fil.quantite": 30}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 16.777, "fil.quantite": -49.422}
+      },
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.075}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.763}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width"},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 80,
+        "largeur.melange": 0,
+        "largeur.sous": 80
+      }
+    }
+  ],
+  "tranche": {"tranche.envoi_echo": 31.25}
+}

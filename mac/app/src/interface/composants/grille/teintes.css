@@ -1,0 +1,13 @@
+/* Les teintes que la nouvelle interface a de plus : K de outils/maquettes_grille_base.py, à l'identique avec
+   ../../teintes.css et l'encre de ../composants.css (un essai le vérifie). Les trois fûts que la DS coupe à part
+   sont à tous ; « discret » et « legende », plus clairs dans les nouvelles maquettes, ne le sont que sous .grille :
+   l'ancienne interface reste au pixel près. */
+:root {
+  --kick: #2f9fad;
+  --caisse: #52ced6;
+  --charley: #a5ebef;
+}
+.grille {
+  --discret: #8e8ea6;
+  --legende: #a9a9bc;
+}

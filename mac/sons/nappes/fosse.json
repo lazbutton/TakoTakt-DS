@@ -1,0 +1,101 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Fosse",
+  "famille": "nappes",
+  "caracteres": ["sombre"],
+  "description": "very deep, vast",
+  "auteur": "TakoTakt",
+  "note": 36,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 59.073,
+      "env_ampli.attaque": 1400,
+      "env_ampli.declin": 2000,
+      "env_ampli.maintien": 92,
+      "env_ampli.relache": 4200,
+      "filtre1.coupure": 420,
+      "filtre1.reso": 10,
+      "filtre1.suivi": 30,
+      "filtre1.type": 1,
+      "lfo1.vitesse": 0.07,
+      "lfo2.vitesse": 3.6,
+      "lfo3.phase": 90,
+      "lfo3.vitesse": 0.11,
+      "melange.fm": 3,
+      "melange.mode": 2,
+      "melange.osc1": 44,
+      "melange.osc3": 20,
+      "melange.sub": 8,
+      "osc1.ecart": 3,
+      "osc1.onde": 3,
+      "osc1.stereo": 50,
+      "osc1.unisson": 2,
+      "osc2.demi_tons": 12,
+      "osc2.ecart": 5,
+      "osc2.fin": 2,
+      "osc2.onde": 3,
+      "osc2.stereo": 60,
+      "osc2.unisson": 2,
+      "osc3.ecart": 9,
+      "osc3.onde": 5,
+      "osc3.position": 28,
+      "osc3.stereo": 100,
+      "osc3.table": 3,
+      "osc3.unisson": 3
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "melange.fm", "reglages": {"fil.quantite": 3, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "osc3.position", "reglages": {"fil.quantite": 10, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 15.6}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -42.307}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.9, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 80}},
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 38}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 59.073, "fil.quantite": -37.876}
+      }
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "phaser",
+      "reglages": {
+        "phaser.frequence": 320,
+        "phaser.largeur": 3,
+        "phaser.melange": 0,
+        "phaser.retour": 45,
+        "phaser.vitesse": 0.09
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 60,
+        "reverbe.coupe_bas": 60,
+        "reverbe.duree": 7000,
+        "reverbe.lieu": 4,
+        "reverbe.melange": 34
+      }
+    }
+  ]
+}

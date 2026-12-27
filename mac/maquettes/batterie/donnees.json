@@ -1,0 +1,1090 @@
+{
+ "quoi": "Le morceau des planches de la batterie (outils/maquettes_batterie/), et leur mise en page. Les pas se comptent de 0, une force est une vélocité sur 100, une hauteur est en demi-tons, une longueur en pas. Les mesures sont en pixels depuis le coin de la zone, sauf « zone » et « panneau », depuis celui de la fenêtre.",
+ "tempo": 170,
+ "swing": 53,
+ "tonalite": "F minor",
+ "kit": "kits/beton",
+ "energie": 0,
+ "relance": 8,
+ "grondement": 22,
+ "pousse_la_basse": 60,
+ "futs": [
+  {
+   "nom": "Kick",
+   "son": "Sheet",
+   "de": "Béton",
+   "longueur": 64,
+   "niveau_db": 0,
+   "pano": 0,
+   "reverbe": 0,
+   "coupe": false,
+   "frappes": [
+    {
+     "pas": 0,
+     "force": 100
+    },
+    {
+     "pas": 4,
+     "force": 100
+    },
+    {
+     "pas": 8,
+     "force": 100
+    },
+    {
+     "pas": 12,
+     "force": 100
+    },
+    {
+     "pas": 16,
+     "force": 100
+    },
+    {
+     "pas": 20,
+     "force": 100
+    },
+    {
+     "pas": 24,
+     "force": 100
+    },
+    {
+     "pas": 28,
+     "force": 100
+    },
+    {
+     "pas": 32,
+     "force": 100
+    },
+    {
+     "pas": 36,
+     "force": 100
+    },
+    {
+     "pas": 40,
+     "force": 100
+    },
+    {
+     "pas": 44,
+     "force": 100
+    },
+    {
+     "pas": 48,
+     "force": 100
+    },
+    {
+     "pas": 52,
+     "force": 100
+    },
+    {
+     "pas": 56,
+     "force": 100
+    },
+    {
+     "pas": 60,
+     "force": 100
+    },
+    {
+     "pas": 62,
+     "force": 72
+    }
+   ]
+  },
+  {
+   "nom": "Snare",
+   "son": "Alley",
+   "de": "Béton",
+   "longueur": 64,
+   "niveau_db": -3,
+   "pano": 0,
+   "reverbe": 14,
+   "coupe": false,
+   "frappes": [
+    {
+     "pas": 4,
+     "force": 100
+    },
+    {
+     "pas": 12,
+     "force": 100
+    },
+    {
+     "pas": 20,
+     "force": 100
+    },
+    {
+     "pas": 28,
+     "force": 100
+    },
+    {
+     "pas": 31,
+     "force": 45
+    },
+    {
+     "pas": 36,
+     "force": 100
+    },
+    {
+     "pas": 44,
+     "force": 100
+    },
+    {
+     "pas": 52,
+     "force": 100
+    },
+    {
+     "pas": 55,
+     "force": 45
+    },
+    {
+     "pas": 60,
+     "force": 100
+    },
+    {
+     "pas": 62,
+     "force": 72
+    },
+    {
+     "pas": 63,
+     "force": 100,
+     "fois": 4
+    }
+   ]
+  },
+  {
+   "nom": "Hat",
+   "son": "Wire",
+   "de": "Béton",
+   "longueur": 16,
+   "niveau_db": -2,
+   "pano": 8,
+   "reverbe": 4,
+   "coupe": false,
+   "frappes": [
+    {
+     "pas": 1,
+     "force": 45
+    },
+    {
+     "pas": 3,
+     "force": 80
+    },
+    {
+     "pas": 5,
+     "force": 50,
+     "chance": 60
+    },
+    {
+     "pas": 7,
+     "force": 86
+    },
+    {
+     "pas": 9,
+     "force": 45
+    },
+    {
+     "pas": 11,
+     "force": 74,
+     "fois": 3
+    },
+    {
+     "pas": 13,
+     "force": 38
+    },
+    {
+     "pas": 15,
+     "force": 90,
+     "decalage_ms": -14
+    }
+   ]
+  },
+  {
+   "nom": "Open",
+   "son": "Rust",
+   "de": "Béton",
+   "longueur": 64,
+   "niveau_db": -4,
+   "pano": -10,
+   "reverbe": 10,
+   "coupe": false,
+   "frappes": [
+    {
+     "pas": 2,
+     "force": 100
+    },
+    {
+     "pas": 6,
+     "force": 100
+    },
+    {
+     "pas": 10,
+     "force": 100
+    },
+    {
+     "pas": 14,
+     "force": 100
+    },
+    {
+     "pas": 18,
+     "force": 100
+    },
+    {
+     "pas": 22,
+     "force": 100
+    },
+    {
+     "pas": 26,
+     "force": 100
+    },
+    {
+     "pas": 30,
+     "force": 100
+    },
+    {
+     "pas": 34,
+     "force": 100
+    },
+    {
+     "pas": 38,
+     "force": 100
+    },
+    {
+     "pas": 42,
+     "force": 100
+    },
+    {
+     "pas": 46,
+     "force": 100
+    },
+    {
+     "pas": 50,
+     "force": 100
+    },
+    {
+     "pas": 54,
+     "force": 100
+    },
+    {
+     "pas": 58,
+     "force": 100
+    }
+   ]
+  },
+  {
+   "nom": "Clap",
+   "son": "Slap",
+   "de": "Béton",
+   "longueur": 64,
+   "niveau_db": -3,
+   "pano": 0,
+   "reverbe": 26,
+   "coupe": false,
+   "frappes": [
+    {
+     "pas": 12,
+     "force": 72
+    },
+    {
+     "pas": 44,
+     "force": 72
+    },
+    {
+     "pas": 52,
+     "force": 72
+    },
+    {
+     "pas": 60,
+     "force": 100
+    }
+   ]
+  },
+  {
+   "nom": "Tom",
+   "son": "Floor",
+   "de": "Béton",
+   "longueur": 64,
+   "niveau_db": -1,
+   "pano": -14,
+   "reverbe": 18,
+   "coupe": false,
+   "frappes": [
+    {
+     "pas": 3,
+     "force": 72
+    },
+    {
+     "pas": 10,
+     "force": 72,
+     "hauteur": 3
+    },
+    {
+     "pas": 19,
+     "force": 72
+    },
+    {
+     "pas": 26,
+     "force": 72,
+     "hauteur": 5
+    },
+    {
+     "pas": 29,
+     "force": 72,
+     "hauteur": 3
+    },
+    {
+     "pas": 35,
+     "force": 72
+    },
+    {
+     "pas": 42,
+     "force": 72,
+     "hauteur": 3
+    },
+    {
+     "pas": 51,
+     "force": 72
+    },
+    {
+     "pas": 54,
+     "force": 72
+    },
+    {
+     "pas": 58,
+     "force": 72,
+     "hauteur": 7
+    },
+    {
+     "pas": 61,
+     "force": 72,
+     "hauteur": 5
+    }
+   ]
+  },
+  {
+   "nom": "Perc",
+   "son": "Block",
+   "de": "Béton",
+   "longueur": 12,
+   "niveau_db": 0,
+   "pano": 22,
+   "reverbe": 22,
+   "coupe": false,
+   "frappes": [
+    {
+     "pas": 2,
+     "force": 72
+    },
+    {
+     "pas": 5,
+     "force": 45
+    },
+    {
+     "pas": 7,
+     "force": 72,
+     "chance": 75
+    },
+    {
+     "pas": 10,
+     "force": 45
+    }
+   ]
+  },
+  {
+   "nom": "Ride",
+   "son": "Crash",
+   "de": "Béton",
+   "longueur": 16,
+   "niveau_db": -2,
+   "pano": 12,
+   "reverbe": 16,
+   "coupe": true,
+   "frappes": [
+    {
+     "pas": 0,
+     "force": 72
+    },
+    {
+     "pas": 4,
+     "force": 72
+    },
+    {
+     "pas": 8,
+     "force": 72
+    },
+    {
+     "pas": 12,
+     "force": 72
+    }
+   ]
+  }
+ ],
+ "pistes": [
+  {
+   "place": 1,
+   "nom": "Chords",
+   "son": "Super scie",
+   "volume_db": -12.4,
+   "echo": 18,
+   "reverbe": 34,
+   "pano": 0,
+   "coupee": false
+  },
+  {
+   "place": 2,
+   "nom": "Bass",
+   "son": "Bitume",
+   "volume_db": -6.2,
+   "echo": 0,
+   "reverbe": 4,
+   "pano": 0,
+   "coupee": true
+  },
+  {
+   "place": 3,
+   "nom": "Arp",
+   "son": "Vipère",
+   "volume_db": -14,
+   "echo": 42,
+   "reverbe": 22,
+   "pano": -18,
+   "coupee": false
+  },
+  {
+   "place": 4,
+   "nom": "Melody",
+   "son": "Rasoir",
+   "volume_db": -9.6,
+   "echo": 36,
+   "reverbe": 28,
+   "pano": 12,
+   "coupee": false
+  },
+  {
+   "place": 5,
+   "nom": "Drums",
+   "son": "Béton",
+   "volume_db": -1,
+   "echo": 0,
+   "reverbe": 8,
+   "pano": 0,
+   "coupee": false
+  }
+ ],
+ "scenes": [
+  {
+   "nom": "Intro",
+   "mesures": 8,
+   "futs": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "energie": -14
+  },
+  {
+   "nom": "Build",
+   "mesures": 8,
+   "futs": [
+    1,
+    0,
+    1,
+    1,
+    0,
+    0,
+    1,
+    0
+   ],
+   "energie": 0
+  },
+  {
+   "nom": "Drop",
+   "mesures": 16,
+   "futs": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0
+   ],
+   "energie": 0
+  },
+  {
+   "nom": "Break",
+   "mesures": 8,
+   "futs": [
+    0,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    0
+   ],
+   "energie": -8
+  },
+  {
+   "nom": "Drop 2",
+   "mesures": 16,
+   "futs": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "energie": 28
+  },
+  {
+   "nom": "Outro",
+   "mesures": 8,
+   "futs": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "energie": -28
+  }
+ ],
+ "tailles": [
+  {
+   "fenetre": [
+    1180,
+    760
+   ],
+   "zone": {
+    "x": 16,
+    "y": 66,
+    "largeur": 820,
+    "hauteur": 496
+   },
+   "panneau": {
+    "x": 848,
+    "y": 66,
+    "largeur": 316,
+    "hauteur": 496
+   },
+   "marges": [
+    16,
+    14
+   ],
+   "mesures": 1,
+   "pads_des_futs": 156,
+   "pas_x": 166,
+   "pas_largeur": 544,
+   "niveaux": {
+    "x": 722,
+    "largeur": 66
+   },
+   "tete": 36,
+   "lignes": {
+    "pad": [
+     28,
+     27
+    ],
+    "ecart_des_lignes": 5,
+    "lignes": {
+     "y": 48,
+     "hauteur": 251
+    },
+    "numeros_y": 305,
+    "loupe": {
+     "y": 325,
+     "hauteur": 91
+    },
+    "pied": {
+     "y": 428,
+     "hauteur": 40
+    }
+   },
+   "forme": {
+    "pad": [
+     28,
+     13
+    ],
+    "ecart_des_lignes": 3,
+    "lignes": {
+     "y": 48,
+     "hauteur": 125
+    },
+    "numeros_y": 179,
+    "loupe": {
+     "y": 199,
+     "hauteur": 217
+    },
+    "pied": {
+     "y": 428,
+     "hauteur": 40
+    }
+   }
+  },
+  {
+   "fenetre": [
+    1440,
+    900
+   ],
+   "zone": {
+    "x": 16,
+    "y": 66,
+    "largeur": 1080,
+    "hauteur": 636
+   },
+   "panneau": {
+    "x": 1108,
+    "y": 66,
+    "largeur": 316,
+    "hauteur": 636
+   },
+   "marges": [
+    16,
+    14
+   ],
+   "mesures": 1,
+   "pads_des_futs": 156,
+   "pas_x": 166,
+   "pas_largeur": 800,
+   "niveaux": {
+    "x": 978,
+    "largeur": 70
+   },
+   "tete": 36,
+   "lignes": {
+    "pad": [
+     44,
+     39
+    ],
+    "ecart_des_lignes": 5,
+    "lignes": {
+     "y": 48,
+     "hauteur": 347
+    },
+    "numeros_y": 401,
+    "loupe": {
+     "y": 421,
+     "hauteur": 135
+    },
+    "pied": {
+     "y": 568,
+     "hauteur": 40
+    }
+   },
+   "forme": {
+    "pad": [
+     44,
+     13
+    ],
+    "ecart_des_lignes": 3,
+    "lignes": {
+     "y": 48,
+     "hauteur": 125
+    },
+    "numeros_y": 179,
+    "loupe": {
+     "y": 199,
+     "hauteur": 357
+    },
+    "pied": {
+     "y": 568,
+     "hauteur": 40
+    }
+   }
+  },
+  {
+   "fenetre": [
+    1680,
+    1050
+   ],
+   "zone": {
+    "x": 16,
+    "y": 66,
+    "largeur": 1320,
+    "hauteur": 786
+   },
+   "panneau": {
+    "x": 1348,
+    "y": 66,
+    "largeur": 316,
+    "hauteur": 786
+   },
+   "marges": [
+    16,
+    14
+   ],
+   "mesures": 1,
+   "pads_des_futs": 156,
+   "pas_x": 166,
+   "pas_largeur": 1040,
+   "niveaux": {
+    "x": 1218,
+    "largeur": 70
+   },
+   "tete": 36,
+   "lignes": {
+    "pad": [
+     59,
+     53
+    ],
+    "ecart_des_lignes": 5,
+    "lignes": {
+     "y": 48,
+     "hauteur": 459
+    },
+    "numeros_y": 513,
+    "loupe": {
+     "y": 533,
+     "hauteur": 173
+    },
+    "pied": {
+     "y": 718,
+     "hauteur": 40
+    }
+   },
+   "forme": {
+    "pad": [
+     59,
+     13
+    ],
+    "ecart_des_lignes": 3,
+    "lignes": {
+     "y": 48,
+     "hauteur": 125
+    },
+    "numeros_y": 179,
+    "loupe": {
+     "y": 199,
+     "hauteur": 507
+    },
+    "pied": {
+     "y": 718,
+     "hauteur": 40
+    }
+   }
+  },
+  {
+   "fenetre": [
+    1920,
+    1080
+   ],
+   "zone": {
+    "x": 16,
+    "y": 66,
+    "largeur": 1528,
+    "hauteur": 571
+   },
+   "panneau": {
+    "x": 1556,
+    "y": 66,
+    "largeur": 348,
+    "hauteur": 571
+   },
+   "marges": [
+    16,
+    14
+   ],
+   "mesures": 2,
+   "pads_des_futs": 156,
+   "pas_x": 166,
+   "pas_largeur": 1237,
+   "niveaux": {
+    "x": 1415,
+    "largeur": 81
+   },
+   "tete": 36,
+   "lignes": {
+    "pad": [
+     32,
+     33
+    ],
+    "ecart_des_lignes": 5,
+    "lignes": {
+     "y": 48,
+     "hauteur": 299
+    },
+    "numeros_y": 353,
+    "loupe": {
+     "y": 373,
+     "hauteur": 118
+    },
+    "pied": {
+     "y": 503,
+     "hauteur": 40
+    }
+   },
+   "forme": {
+    "pad": [
+     32,
+     13
+    ],
+    "ecart_des_lignes": 3,
+    "lignes": {
+     "y": 48,
+     "hauteur": 125
+    },
+    "numeros_y": 179,
+    "loupe": {
+     "y": 199,
+     "hauteur": 292
+    },
+    "pied": {
+     "y": 503,
+     "hauteur": 40
+    }
+   }
+  },
+  {
+   "fenetre": [
+    2560,
+    1345
+   ],
+   "zone": {
+    "x": 20,
+    "y": 70,
+    "largeur": 2114,
+    "hauteur": 761
+   },
+   "panneau": {
+    "x": 2148,
+    "y": 70,
+    "largeur": 392,
+    "hauteur": 761
+   },
+   "marges": [
+    20,
+    18
+   ],
+   "mesures": 2,
+   "pads_des_futs": 190,
+   "pas_x": 200,
+   "pas_largeur": 1749,
+   "niveaux": {
+    "x": 1961,
+    "largeur": 113
+   },
+   "tete": 36,
+   "lignes": {
+    "pad": [
+     48,
+     49
+    ],
+    "ecart_des_lignes": 5,
+    "lignes": {
+     "y": 52,
+     "hauteur": 427
+    },
+    "numeros_y": 485,
+    "loupe": {
+     "y": 505,
+     "hauteur": 164
+    },
+    "pied": {
+     "y": 681,
+     "hauteur": 44
+    }
+   },
+   "forme": {
+    "pad": [
+     48,
+     17
+    ],
+    "ecart_des_lignes": 3,
+    "lignes": {
+     "y": 52,
+     "hauteur": 157
+    },
+    "numeros_y": 215,
+    "loupe": {
+     "y": 235,
+     "hauteur": 434
+    },
+    "pied": {
+     "y": 681,
+     "hauteur": 44
+    }
+   }
+  },
+  {
+   "fenetre": [
+    2560,
+    1440
+   ],
+   "zone": {
+    "x": 20,
+    "y": 70,
+    "largeur": 2114,
+    "hauteur": 761
+   },
+   "panneau": {
+    "x": 2148,
+    "y": 70,
+    "largeur": 392,
+    "hauteur": 761
+   },
+   "marges": [
+    20,
+    18
+   ],
+   "mesures": 2,
+   "pads_des_futs": 190,
+   "pas_x": 200,
+   "pas_largeur": 1749,
+   "niveaux": {
+    "x": 1961,
+    "largeur": 113
+   },
+   "tete": 36,
+   "lignes": {
+    "pad": [
+     48,
+     49
+    ],
+    "ecart_des_lignes": 5,
+    "lignes": {
+     "y": 52,
+     "hauteur": 427
+    },
+    "numeros_y": 485,
+    "loupe": {
+     "y": 505,
+     "hauteur": 164
+    },
+    "pied": {
+     "y": 681,
+     "hauteur": 44
+    }
+   },
+   "forme": {
+    "pad": [
+     48,
+     17
+    ],
+    "ecart_des_lignes": 3,
+    "lignes": {
+     "y": 52,
+     "hauteur": 157
+    },
+    "numeros_y": 215,
+    "loupe": {
+     "y": 235,
+     "hauteur": 434
+    },
+    "pied": {
+     "y": 681,
+     "hauteur": 44
+    }
+   }
+  }
+ ],
+ "planches": [
+  {
+   "nom": "Drums",
+   "titre": "La batterie : huit lignes, la loupe, le son du fût",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "DrumsHat",
+   "titre": "Un charley dans la loupe : force, roulement, chance, avance",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "DrumsHit",
+   "titre": "Une frappe tenue : sa note, son son à elle",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "DrumsEnergy",
+   "titre": "Energy et Fill : le rythme se charge sans rien réécrire",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "DrumsKits",
+   "titre": "Huit kits par huit fûts : un pad, un son",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "DrumsMap",
+   "titre": "La carte : glisser entre les sons",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "DrumsShape",
+   "titre": "« Shape » : la frappe en grand, par ses poignées",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "DrumsSample",
+   "titre": "Un WAV posé sur une ligne",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "DrumsLive",
+   "titre": "Live : huit scènes par huit fûts, l’énergie, le fill, les roulements",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "DrumsMixer",
+   "titre": "Le mixage du kit : une tranche par fût",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "DrumsDuo",
+   "titre": "Sous les doigts : l’APC mini et le MiniLab",
+   "taille": [
+    1440,
+    900
+   ]
+  },
+  {
+   "nom": "DrumsGrand",
+   "titre": "Sur le 27 pouces, 2560 × 1440",
+   "taille": [
+    2560,
+    1440
+   ]
+  }
+ ]
+}

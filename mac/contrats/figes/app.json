@@ -1,0 +1,11 @@
+{
+  "reglages": {
+    "sonotheque.rayon": {"code": 24576, "genre": "continu", "unite": "%", "choix": 0},
+    "sonotheque.ecoute": {"code": 24577, "genre": "choix", "unite": "", "choix": 2},
+    "sonotheque.varier_ecart": {"code": 24578, "genre": "continu", "unite": "%", "choix": 0},
+    "sonotheque.varier_garde": {"code": 24579, "genre": "choix", "unite": "", "choix": 4},
+    "sonotheque.croiser_x": {"code": 24580, "genre": "continu", "unite": "%", "choix": 0},
+    "sonotheque.croiser_y": {"code": 24581, "genre": "continu", "unite": "%", "choix": 0},
+    "importer.sons": {"code": 24832, "genre": "choix", "unite": "", "choix": 2}
+  }
+}

@@ -1,0 +1,31 @@
+# unitaires : les essais sans fenêtre (`npm test`). `contrats.test.ts` : les vecteurs relus et réécrits à l'identique ; `teintes.test.ts` : les teintes sont celles des maquettes ; `comparer.test.ts` : l'outil de comparaison et les neuf photos ; `moteur.test.ts` : le moteur lancé, relancé, muet, arrêté (avec `essais/app/faux-moteur.ts`) ; `fichiers.test.ts` : les projets, les récents, la carte de la DS et l'import ; `capture.test.ts` : une phrase jouée de travers retrouvée dans les pas, les claviers MIDI, leurs boutons ; `pont.test.ts` : la validation et le regroupement ; `magasin.test.ts` : le magasin et la télémétrie ; `fils.test.ts` : ce que l'app retient de `fils_du_son`. `horloge.ts` : une horloge que l'essai fait avancer ; `dossier.ts` : un dossier à soi sous `mac/build/`. `mode.test.ts` : ce qu'une app publiée écoute du dehors ; `fuzz.test.ts` : de vrais fichiers abîmés au hasard (`abimer.ts`) et donnés au modèle, un passage court et semé ici, dix minutes par `ATELIER_FUZZ=600 npx vitest run essais/unitaires/fuzz.test.ts --testTimeout=0` (S44). `apercu.test.ts` : les écrans de la DS par le vrai `atelier-apercu`, contre sa capture (S28).
+
+Depuis la vague 1, s'y ajoutent ceux de la coque et des composants (`composants.test.ts`, `courbes.test.ts`, `fichiers.test.ts`, `gestes.test.ts`, `magasin.test.ts`, `moteur.test.ts`, `pont.test.ts`, `saisie.test.ts`, `touches.test.ts`) ; ceux du modèle sont à côté de son code, dans `src/modele/`.
+
+La nouvelle interface (S60) : `grille-regles.test.ts` (ses teintes contre `K` de `maquettes_grille_base.py`, aucune couleur en dur, ses icônes, aucun texte hors de `textes/`, dans `composants/grille/`, `fenetre/`, `lieux/` et `feuilles/`), `grille-socle.test.ts` (où l'on est, la gamme, la boucle, le morceau des maquettes, chaque vue déclarée). `morceau.ts` : le morceau des maquettes, ses sons lus sur le disque.
+
+Ses fiches, sans écran :
+
+- `composer.test.ts` (S65) : la grille de chaque piste, aucune note cachée, chaque geste et son annulation, les idées.
+- `grille-accords.test.ts` (S66) : l'harmonie des sept modes sur les douze toniques contre des tables écrites à la main ; la boucle dit les mêmes degrés.
+- `grille-sons.test.ts` (S67) : les comptes et les listes des sons, la marche des flèches, les formes.
+- `depart.test.ts` (S68) : les derniers morceaux, ce qui arrive de chaque piste de la DS.
+- `simple-depart.test.ts` (S210) : les quatre styles et « Empty » (un vrai son par piste, une mesure de batterie, les retours équipés), ce que l'app ouvre en se lançant, un style lu avant que le moteur soit là.
+- `jouer-deroule.test.ts` (S69) : le morceau ou la boucle, une scène lancée, ce que tient le live, un fût isolé.
+- `rouleau.test.ts` (S74) : les rangées du rouleau, ses gestes, les huit fûts, les idées.
+- `grille-sculpter.test.ts` (S76) : les noms de ce qui bouge, le clavier, le spectre derrière un filtre, le fil au repos.
+- `grille-retouches.test.ts` (S85) : la boucle comparée à la grille sur 200 motifs au hasard, ses traits, sa loupe ; « #iv » ; une note écoutée qui ne se garde pas ; une piste coupée qui se dit ; « abandonner » retenu.
+- `rechargement.test.ts` (S87) : ce que le processus principal rend au moteur quand la page plante.
+- `recus.test.ts` (S48) : un fichier donné par macOS : ce qui est refusé, à un octet près ; un seul attend ; la question avant la lecture, devant un faux pont.
+
+La fenêtre à deux modes (S100, `mac/PLAN-COMPO.md`), sans écran :
+
+- `compo-socle.test.ts` (S100) : la mise en page, l'état, le morceau des planches, chaque vue déclarée, les règles que tient `modes/`.
+- `compo-grille.test.ts` (S104) : ce que dit la grille, et chaque geste à l'octet près.
+- `compo-manettes.test.ts` (S111) : des octets entrent, l'app change, des octets sortent ; un essai par action des rôles.
+- `compo-manettes-pages.test.ts` (S112) : les lumières que relisent les dessins des pages Contrôleurs.
+- `compo-kits.test.ts` (S119) : un deuxième kit, famille par famille, sur trois morceaux ; ce qui reste à la batterie de la tranche 4 ; un morceau à un seul kit qui ne change pas.
+- `compo-scenes.test.ts` : « Garder ici », ce qui s'écrit dans la scène et ce qui ne s'écrit pas.
+- `compo-raccords.test.ts` (S118) : ce que les fiches ont laissé hors de leur dossier, et ces deux modes d'emploi.
+- `compo-morceau.ts`, `compo-raccords-morceau.ts` : le morceau des planches (six pistes), et le même à huit.
+- `duo.ts`, `duo-compo.ts`, `duo-ports.ts` : les gestes des deux contrôleurs, en octets, et leurs ports.

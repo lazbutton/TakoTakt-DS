@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "grains.taille": {"code": 20736, "genre": "continu", "unite": "ms", "choix": 0},
+    "grains.densite": {"code": 20737, "genre": "continu", "unite": "/s", "choix": 0},
+    "grains.position": {"code": 20738, "genre": "continu", "unite": "%", "choix": 0},
+    "grains.ecart": {"code": 20739, "genre": "continu", "unite": "%", "choix": 0},
+    "grains.hauteur": {"code": 20740, "genre": "continu", "unite": "dt", "choix": 0},
+    "grains.sens": {"code": 20741, "genre": "choix", "unite": "", "choix": 3},
+    "grains.geler": {"code": 20742, "genre": "bascule", "unite": "", "choix": 0},
+    "grains.melange": {"code": 20743, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

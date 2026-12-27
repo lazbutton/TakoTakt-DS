@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TakoTakt Atelier : la batterie jouable</title>
+<meta name="claude:search" content="Maquette jouable de la nouvelle batterie de TakoTakt Atelier, une app Mac de musique : huit lignes, une par fût, une loupe qui montre l'onde de chaque frappe, une carte des sons, huit molettes, l'énergie du rythme, huit kits à mélanger. On clique, on tire, on écoute dans le navigateur. Interface sombre, bleu cyan ; un guide en français dit quoi essayer. Playable drum machine mock-up, step sequencer, 170 BPM tekno.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+<style>
+:root { color-scheme: dark }
+html, body { height: 100%; margin: 0; background: #050509; overflow: hidden }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit }
+button:focus-visible, [data-g]:focus-visible { outline: 2px solid #FCFCFF; outline-offset: 2px }
+#fenetre { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #0A0A11; color: #ECECF4; font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none }
+#centre, #son, #pistes { isolation: isolate }
+#z-barre { position: absolute; left: 0; top: 0 }
+#z-tiroir { position: absolute; left: 0; top: 0; isolation: isolate }
+#repere, #depot { position: absolute; pointer-events: none }
+#repere { inset: 0; animation: battre 1.6s ease-in-out infinite }
+@keyframes battre { 50% { opacity: .35 } }
+#depot { display: none; box-sizing: border-box; border: 2px solid #FCFCFF; border-radius: 12px; background: rgba(82, 206, 214, .82); color: #050509; font-weight: 750; font-size: 15px; align-items: center; justify-content: center }
+#guide { position: fixed; left: 0; right: 0; bottom: 0; height: 50px; box-sizing: border-box; padding: 0 18px; background: #F773AD; color: #1B0A12; font: 15px/1.25 Inter, system-ui, sans-serif; display: flex; align-items: center; gap: 16px }
+#guide b { font-weight: 760; white-space: nowrap }
+#guide-texte { flex: 1 1 0; min-width: 0; font-weight: 560 }
+#guide-points { display: flex; gap: 0 }
+#guide-points button { width: 18px; height: 32px; display: flex; align-items: center; justify-content: center }
+#guide-points button::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: rgba(27, 10, 18, .32) }
+#guide-points button[aria-current="step"]::before { background: #1B0A12; box-shadow: 0 0 0 3px rgba(27, 10, 18, .2) }
+#guide .fleche { width: 34px; height: 34px; border-radius: 9px; background: rgba(27, 10, 18, .13); display: flex; align-items: center; justify-content: center; font-weight: 800 }
+#guide .fleche svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round }
+@media (max-width: 820px) { #guide { gap: 10px; padding: 0 10px; font-size: 12.500px } #guide b, #guide-points { display: none } }
+@media (prefers-reduced-motion: reduce) { #repere { animation: none } }
+</style>
+</head>
+<body>
+<div id="fenetre">
+<div id="z-barre"></div>
+<div id="centre"><div id="dedans"><div id="z-tete"></div><div id="z-l0"></div><div id="z-l1"></div><div id="z-l2"></div><div id="z-l3"></div><div id="z-l4"></div><div id="z-l5"></div><div id="z-l6"></div><div id="z-l7"></div><div id="z-num"></div><div id="z-loupe"></div><div id="z-kits"></div><div id="z-pied"></div><div id="colonne"></div><div id="trait"></div></div></div>
+<div id="son"><div id="z-son"></div></div>
+<div id="pistes"><div id="z-pistes"></div></div>
+<div id="z-tiroir"></div>
+<div id="repere"></div>
+<div id="depot"></div>
+</div>
+<div id="guide" lang="fr"><b>À essayer</b><span id="guide-texte" aria-live="polite"></span><span id="guide-points"></span><button type="button" class="fleche" id="guide-avant" aria-label="Étape précédente"><svg viewBox="0 0 16 16"><path d="M10 3.500 5.500 8l4.500 4.500"/></svg></button><button type="button" class="fleche" id="guide-apres" aria-label="Étape suivante"><svg viewBox="0 0 16 16"><path d="M6 3.500 10.500 8 6 12.500"/></svg></button></div>
+<!-- SCRIPTS -->
+<script>
+gestesDePlus();
+const chaud = window.claude?.hot;
+chaud?.snapshot?.(() => ({ doc: E.doc, guide: Guide.n }));
+if (chaud?.ready) chaud.ready(demarrer);
+else demarrer(chaud?.data);
+</script>
+</body>
+</html>

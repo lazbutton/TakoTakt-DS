@@ -1,0 +1,188 @@
+// TakoTakt Atelier : ce que joue le séquenceur. Le morceau, ses accords, ses scènes, le motif de
+// chaque piste, ses pas, les frappes des fûts, et ce que des pas verrouillent.
+//
+// Les noms sont ceux du registre (contrats/reglages/morceau.json et pas.json), et les valeurs dans
+// son unité. Tout est d'une taille fixe : le fil du son change un pas sans rien allouer. Un Morceau
+// est gros (~310 Ko) : il se construit hors du fil du son, et jamais sur la pile.
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+
+#include "noyau/bloc.h"
+#include "registre_gen.h"
+
+namespace atelier::sequence {
+
+// Les tranches et les cibles sont celles du moteur (noyau/bloc.h) : huit pistes, la batterie comprise.
+using atelier::CIBLES;
+using atelier::FUTS;
+using atelier::PISTES;
+inline constexpr int BATTERIE = reg::tranche::batterie;
+inline constexpr int PAS = static_cast<int>(reg::nb::pas);
+static_assert(PISTES == reg::nb::pistes && FUTS == reg::nb::futs && TRANCHES == reg::tranche::NOMBRE && PISTE_BATTERIE == BATTERIE);
+
+// Une voie est une rangée de pas : les quatre premiers instruments, les huit fûts de la batterie, les trois instruments de
+// plus, puis les huit fûts du kit que peut être chacune des sept autres pistes (S116). Une piste a donc deux rangées, celle
+// d'un instrument et celle d'un kit : piste.sorte dit laquelle joue (Morceau::vit). Le hasard d'un pas vient de sa voie :
+// celles d'avant n'ont pas bougé.
+inline constexpr int VOIE_DE_PLUS = BATTERIE + FUTS;
+inline constexpr int VOIE_DE_KIT = VOIE_DE_PLUS + INSTRUMENTS - BATTERIE;
+inline constexpr int VOIES = VOIE_DE_KIT + INSTRUMENTS * FUTS;
+// Ce que joue un morceau : une rangée par instrument, huit par kit.
+inline constexpr int VOIES_VIVANTES = PISTES * FUTS;
+constexpr bool est_un_fut(int voie) noexcept [[clang::nonblocking]] { return (voie >= BATTERIE && voie < VOIE_DE_PLUS) || voie >= VOIE_DE_KIT; }
+// Son rang dans son kit, si c'est un fût.
+constexpr int fut_de(int voie) noexcept [[clang::nonblocking]] { return voie < VOIE_DE_PLUS ? voie - BATTERIE : (voie - VOIE_DE_KIT) % FUTS; }
+// La tranche d'une voie ; la voie d'un instrument, celle d'un fût.
+constexpr int piste_de(int voie) noexcept [[clang::nonblocking]] {
+    if (voie >= VOIE_DE_KIT) {
+        const int rang = (voie - VOIE_DE_KIT) / FUTS;
+        return rang < BATTERIE ? rang : rang - BATTERIE + PISTE_DE_PLUS;
+    }
+    return voie < BATTERIE ? voie : (voie < VOIE_DE_PLUS ? BATTERIE : voie - VOIE_DE_PLUS + PISTE_DE_PLUS);
+}
+constexpr int voie_de(int tranche) noexcept [[clang::nonblocking]] { return tranche < BATTERIE ? tranche : tranche - PISTE_DE_PLUS + VOIE_DE_PLUS; }
+constexpr int voie_du_fut(int tranche, int fut) noexcept [[clang::nonblocking]] {
+    if (tranche == BATTERIE) return BATTERIE + fut;
+    return VOIE_DE_KIT + (tranche < BATTERIE ? tranche : tranche - PISTE_DE_PLUS + BATTERIE) * FUTS + fut;
+}
+static_assert(voie_du_fut(TRANCHES - 1, FUTS - 1) == VOIES - 1 && piste_de(VOIES - 1) == TRANCHES - 1 && voie_de(TRANCHES - 1) == VOIE_DE_KIT - 1);
+
+// Le numéro d'un pas dans sa tranche, tel que le prennent les verrous : son rang. Une frappe d'un kit de plus vient après
+// les pas de l'instrument que sa piste peut être aussi.
+constexpr std::uint16_t numero_de_la_frappe(int tranche, int rang) noexcept [[clang::nonblocking]] {
+    return static_cast<std::uint16_t>(tranche == BATTERIE ? rang : PAS + rang);
+}
+
+// Une cible se coupe ou s'écoute seule. Un ensemble de cibles est un masque, un bit par cible.
+inline constexpr std::uint16_t TOUTES = 0xFFFF;
+static_assert(TOUTES == (1u << CIBLES) - 1);
+
+// Le temps musical se compte en impulsions, 24 par noire, comme sur la DS.
+inline constexpr int IMPULSIONS_NOIRE = 24;
+inline constexpr int IMPULSIONS_MESURE = 4 * IMPULSIONS_NOIRE;
+// Ce que dure un pas, selon motif.division : 1/4, 1/8, 1/8 T, 1/16, 1/32.
+inline constexpr std::array<int, 5> DIVISIONS = {24, 12, 8, 6, 3};
+inline constexpr int TRIOLET = 2;
+
+// motif.sens
+enum class Sens : std::uint8_t { monte, descend, aller_retour, hasard, accord, joue };
+
+inline constexpr std::uint16_t AUCUN_VERROU = 0xFFFF;
+
+// Un pas verrouille un réglage de sa piste : (rang, id) est son adresse dans la tranche.
+struct Verrou {
+    double valeur = 0;
+    std::uint16_t rang = 0, id = 0;
+    std::uint16_t suivant = AUCUN_VERROU;
+};
+
+// Un pas d'une piste (pas.*), ou une frappe d'un fût (frappe.*, qui n'a ni note, ni durée, ni degré,
+// ni glisse).
+struct Pas {
+    double chance = 0, elan = 0, decalage = 0;
+    std::uint8_t note = 0, velocite = 0, duree = 0, roulement = 0, degre = 0;
+    bool actif = false, glisse = false;
+    std::uint16_t verrous = AUCUN_VERROU;   // le premier de ses verrous
+};
+
+struct Motif {
+    double humain = 0, swing = 0, egrenage = 0;
+    Sens sens = Sens::monte;
+    std::uint8_t octaves = 0, longueur = 0, division = 0;
+    std::int8_t transposition = 0, octave = 0;
+    bool suit = false;
+    double energie = 0;             // d'un kit : de −50 à 50 (futs.h)
+    std::uint8_t relance = 0;       // d'un kit : un fill tous les 0, 4, 8 ou 16 mesures, le rang du choix
+};
+
+struct Accord {
+    std::uint8_t fondamentale = 0, qualite = 0, renversement = 0, voicing = 0, duree = 0;
+    std::int8_t octave = 0;
+};
+
+struct Scene {
+    std::uint8_t cycle = 0;         // en mesures
+    std::uint16_t jouent = 0;       // les cibles qu'elle fait jouer
+    double energie = 0;             // ce qu'elle ajoute à celle de la batterie
+};
+
+class Morceau {
+public:
+    // Un morceau neuf : chaque réglage à sa valeur par défaut du registre, aucun pas.
+    Morceau() noexcept;
+
+    double tempo = 0, swing = 0;
+    std::uint8_t nb_accords = 0, nb_scenes = 0, depart = 0;
+    bool externe = false, envoi_horloge = false;    // morceau.horloge : EXT ; le conducteur les lit
+    std::array<Accord, reg::nb::accords> accords{};
+    std::array<Scene, reg::nb::scenes> scenes{};
+    std::array<Motif, TRANCHES> motifs{};   // par tranche ; ceux des retours et du général ne servent pas
+    std::array<std::array<Pas, PAS>, VOIES> pas{};
+    std::uint16_t muets = 0, seules = 0;    // tranche.muet et tranche.solo ; fut_jeu.muet et fut_jeu.solo de la batterie
+    // piste.sorte : les pistes qui sont des kits, un bit par tranche. La batterie l'est toujours.
+    std::uint16_t kits = 1u << BATTERIE;
+    // fut_jeu.muet et fut_jeu.solo des autres kits, par tranche. Aucune scène ne les change : ils n'ont pas de cible.
+    std::array<std::uint8_t, TRANCHES> futs_muets{}, futs_seuls{};
+    // fut_jeu.longueur : la boucle de chaque fût, en pas ; 0 : celle de son motif. Et fut_huit.accord, sa hauteur : un fill
+    // qui l'accorde part d'elle.
+    std::array<std::array<std::uint8_t, FUTS>, TRANCHES> boucles{};
+    std::array<std::array<double, FUTS>, TRANCHES> accords_des_futs{};
+
+    // Ce que dure la boucle d'une voie, en pas : la seule façon de la lire.
+    int longueur_de(int voie) const noexcept [[clang::nonblocking]] {
+        const auto t = static_cast<std::size_t>(piste_de(voie));
+        const int sienne = est_un_fut(voie) ? boucles[t][static_cast<std::size_t>(fut_de(voie))] : 0;
+        return sienne > 0 ? sienne : motifs[t].longueur;
+    }
+
+    bool est_un_kit(int tranche) const noexcept [[clang::nonblocking]] { return (kits >> tranche & 1) != 0; }
+    // Cette rangée est celle de sa piste, telle qu'elle est : d'un kit, les fûts ; d'un instrument, les pas.
+    bool vit(int voie) const noexcept [[clang::nonblocking]] { return est_un_fut(voie) == est_un_kit(piste_de(voie)); }
+    // Un fût d'un kit de plus est écouté seul : ce qui n'est pas isolé comme lui se tait.
+    bool un_fut_seul() const noexcept [[clang::nonblocking]];
+    // Cette voie s'entend, si les coupures et la scène laissent jouer « jouent », et si « ecoutees » est écouté seul (des
+    // cibles). Une écoute seule l'emporte sur tout ; celle d'un fût, sur les autres fûts de son kit.
+    bool s_entend(int voie, std::uint16_t jouent, std::uint16_t ecoutees) const noexcept [[clang::nonblocking]];
+
+    // Pose un réglage à son adresse, dans ses bornes. Rend faux s'il n'est pas à nous (ou hors de sa
+    // portée) : le séquenceur n'en fait rien, un autre module peut-être.
+    bool regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur) noexcept [[clang::nonblocking]];
+
+    // Déplace une scène ; celles d'entre les deux places glissent d'un cran. Faux : une place n'existe pas.
+    bool deplacer_scene(int de, int vers) noexcept [[clang::nonblocking]];
+
+    // Un pas (ou une frappe) verrouille un réglage de sa tranche, ou le relâche ; « pas_ » : son numéro, soit son rang, et
+    // numero_de_la_frappe() pour un kit de plus. Faux : ce réglage ne se verrouille pas, l'adresse est fausse, ou il n'y a
+    // plus de place (VERROUS).
+    bool verrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint16_t rang, std::uint16_t id,
+                     double valeur) noexcept [[clang::nonblocking]];
+    bool deverrouiller(std::uint8_t tranche, std::uint16_t pas_, std::uint16_t rang,
+                       std::uint16_t id) noexcept [[clang::nonblocking]];
+
+    const Verrou& verrou(std::uint16_t i) const noexcept [[clang::nonblocking]] { return verrous_[i]; }
+
+    // Le déroulé : les scènes dans l'ordre, chacune le temps de son cycle. La mesure où commence celle-ci ; celle
+    // d'après la dernière (nb_scenes) : ce que dure le morceau.
+    int debut_de(int scene) const noexcept [[clang::nonblocking]];
+
+    // Le pas d'un instrument, ou la frappe d'un fût, peut-il verrouiller ce réglage ? L'instrument d'une piste n'est pas à
+    // un fût, ni un fût à un instrument : leur adresse est bonne sur la même tranche, qui est l'un ou l'autre (piste.sorte).
+    static constexpr bool a_lui(const reg::Reglage& r, bool frappe) noexcept [[clang::nonblocking]] {
+        return r.portee != (frappe ? reg::Portee::son : reg::Portee::fut);
+    }
+
+    // La voie et le pas de ce numéro ; faux s'il n'est celui d'aucun.
+    static bool situer(std::uint8_t tranche, std::uint16_t pas_, int& voie, int& i) noexcept [[clang::nonblocking]];
+
+    // Les verrous de tout le morceau, en tout.
+    static constexpr std::size_t VERROUS = 8192;
+
+private:
+    std::array<Verrou, VERROUS> verrous_;
+    std::uint16_t libre_ = 0;       // le premier de ceux qui ne servent pas, chaînés
+};
+
+}  // namespace atelier::sequence

@@ -1,0 +1,92 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Gorge",
+  "famille": "voix",
+  "caracteres": ["metal"],
+  "description": "whistle over drone",
+  "auteur": "TakoTakt",
+  "note": 43,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 30,
+      "ampli.volume": 18,
+      "env_ampli.attaque": 110,
+      "env_ampli.relache": 260,
+      "filtre1.melange": 70,
+      "filtre1.reso": 30,
+      "filtre1.type": 6,
+      "filtre1.voyelle": 88,
+      "filtre2.actif": 1,
+      "filtre2.coupure": 1177,
+      "filtre2.melange": 26,
+      "filtre2.reso": 88,
+      "filtre2.type": 3,
+      "filtres.routage": 1,
+      "lfo1.depart": 1,
+      "lfo1.forme": 6,
+      "lfo1.lissage": 60,
+      "lfo1.vitesse": 0.45,
+      "lfo2.vitesse": 5.5,
+      "melange.glisse": 90,
+      "melange.jeu": 2,
+      "melange.osc1": 80,
+      "melange.sub": 10,
+      "osc1.onde": 5,
+      "osc1.position": 62,
+      "osc1.table": 6
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 4.5, "fil.sens": 1}},
+      {"source": "molette", "cible": "filtre2.coupure", "reglages": {"fil.quantite": 14}},
+      {"source": "toucher", "cible": "filtre2.reso", "reglages": {"fil.quantite": 8}},
+      {"source": "velocite", "cible": "filtre2.melange", "reglages": {"fil.decalage": -79, "fil.quantite": 12}},
+      {"source": "macro1", "cible": "filtre2.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 18}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 18, "fil.quantite": 7.3383}
+      },
+      {"source": "macro2", "cible": "filtre2.reso", "reglages": {"fil.quantite": 6.75}},
+      {"source": "macro3", "cible": "filtre2.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.maximum": 18, "fil.quantite": -5.4998}
+      },
+      {"source": "macro8", "cible": "reverbe.melange@1", "reglages": {"fil.quantite": 40}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 5.3224}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -2.767}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 24,
+        "largeur.sortie": 11.574,
+        "largeur.sous": 250
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 35, "reverbe.coupe_bas": 250, "reverbe.duree": 3000, "reverbe.melange": 20}
+    }
+  ]
+}

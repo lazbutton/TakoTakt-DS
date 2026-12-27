@@ -1,0 +1,20 @@
+// TakoTakt Atelier : pour l'export, un effet qui sature calculé deux fois plus fin.
+//
+// Les effets de couleur montent au plus à huit fois la fréquence. Hors ligne rien ne presse : on les fait
+// tourner tels quels à deux fois celle du fichier, entre une montée et une descente. À 44,1 et 48 kHz, ce qui
+// sature est donc calculé à seize fois ; à 88,2 et 96 kHz, huit fois suffisent (la même fréquence).
+#pragma once
+
+#include <cstdint>
+#include <memory>
+
+#include "noyau/modules.h"
+
+namespace atelier::mixage {
+
+// Un effet de cette sorte crée des harmoniques qu'une fréquence plus haute aide à ne pas replier.
+bool gagne_a_etre_fin(std::uint8_t sorte);
+// Le même effet, à deux fois la fréquence. Rien d'autre ne change pour qui s'en sert, sauf son retard.
+std::unique_ptr<Effet> plus_fin(std::unique_ptr<Effet> effet, std::uint8_t sorte);
+
+}  // namespace atelier::mixage

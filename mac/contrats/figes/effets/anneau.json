@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "anneau.frequence": {"code": 17408, "genre": "continu", "unite": "Hz", "choix": 0},
+    "anneau.onde": {"code": 17409, "genre": "choix", "unite": "", "choix": 4},
+    "anneau.suivi": {"code": 17410, "genre": "bascule", "unite": "", "choix": 0},
+    "anneau.ecart": {"code": 17411, "genre": "continu", "unite": "c", "choix": 0},
+    "anneau.biais": {"code": 17412, "genre": "continu", "unite": "%", "choix": 0},
+    "anneau.coupe_haut": {"code": 17413, "genre": "continu", "unite": "Hz", "choix": 0},
+    "anneau.sortie": {"code": 17414, "genre": "continu", "unite": "dB", "choix": 0},
+    "anneau.melange": {"code": 17415, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

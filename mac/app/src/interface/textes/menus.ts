@@ -1,0 +1,68 @@
+// TakoTakt Atelier : les menus de macOS et leurs raccourcis (S27). Du texte seul, lu par le processus
+// principal (qui fait le menu) et par la fenêtre (qui les montre dans Réglages) : une commande ne
+// s'écrit qu'ici.
+
+/** Ce qu'un menu demande à la fenêtre : son nom dans le menu et, s'il en a un, son raccourci d'Electron. */
+export const COMMANDES = {
+  apropos: { nom: 'About TakoTakt Atelier', raccourci: null },
+  reglages: { nom: 'Settings…', raccourci: 'CmdOrCtrl+,' },
+  nouveau: { nom: 'New song', raccourci: 'CmdOrCtrl+N' },
+  ouvrir: { nom: 'Open…', raccourci: 'CmdOrCtrl+O' },
+  enregistrer: { nom: 'Save', raccourci: 'CmdOrCtrl+S' },
+  'enregistrer-sous': { nom: 'Save as…', raccourci: 'Shift+CmdOrCtrl+S' },
+  importer: { nom: 'Import from the DS…', raccourci: 'Shift+CmdOrCtrl+I' },
+  exporter: { nom: 'Export as WAV…', raccourci: 'CmdOrCtrl+E' },
+  annuler: { nom: 'Undo', raccourci: 'CmdOrCtrl+Z' },
+  refaire: { nom: 'Redo', raccourci: 'Shift+CmdOrCtrl+Z' },
+  dupliquer: { nom: 'Duplicate steps', raccourci: 'CmdOrCtrl+D' },
+  lire: { nom: 'Play or stop', raccourci: null },
+  // Les deux modes de la fenêtre, et ce qui s'y déplie.
+  composer: { nom: 'Compo', raccourci: 'CmdOrCtrl+1' },
+  jouer: { nom: 'Live', raccourci: 'CmdOrCtrl+2' },
+  sculpter: { nom: 'Shape', raccourci: 'CmdOrCtrl+3' },
+  mixer: { nom: 'Mixer', raccourci: 'CmdOrCtrl+4' },
+  accords: { nom: 'Chords', raccourci: 'CmdOrCtrl+5' },
+  controleurs: { nom: 'Controllers', raccourci: null },
+  // La petite fenêtre des dessins du Pupitre (interface/pupitre/).
+  mini: { nom: 'Mini screen', raccourci: 'CmdOrCtrl+6' },
+  // Les mêmes, en grand, sur un iPad (src/aquarium/) : Réglages › iPad.
+  ipad: { nom: 'iPad screen…', raccourci: 'CmdOrCtrl+7' },
+  // Toute l'interface, cran par cran (principal/fenetre.ts) : la page n'en reçoit que ce que la fenêtre refuse.
+  grossir: { nom: 'Zoom in', raccourci: 'CmdOrCtrl+Plus' },
+  reduire: { nom: 'Zoom out', raccourci: 'CmdOrCtrl+-' },
+  'taille-normale': { nom: 'Actual size', raccourci: 'CmdOrCtrl+0' },
+  // Ce qui sort de l'écran y revient (S200) : l'interrupteur de la barre, etat/modes.svelte.ts.
+  expert: { nom: 'Expert', raccourci: 'Alt+CmdOrCtrl+E' },
+} as const satisfies Record<string, { nom: string; raccourci: string | null }>;
+
+export type CommandeMenu = keyof typeof COMMANDES;
+
+export const estUnGrossissement = (c: CommandeMenu): boolean =>
+  c === 'grossir' || c === 'reduire' || c === 'taille-normale';
+/** Ce que dit la page d'un cran refusé. */
+export const GROSSISSEMENT = {
+  auPlus: 'The interface can’t get any bigger in this window.',
+  auMoins: 'The interface is already at its actual size.',
+} as const;
+
+/** Les menus eux-mêmes, et ce que macOS fait seul. */
+export const MENUS = {
+  masquer: 'Hide TakoTakt Atelier',
+  masquerAutres: 'Hide others',
+  toutAfficher: 'Show all',
+  quitter: 'Quit TakoTakt Atelier',
+  fichier: 'File',
+  fermer: 'Close window',
+  edition: 'Edit',
+  couper: 'Cut',
+  copier: 'Copy',
+  coller: 'Paste',
+  toutSelectionner: 'Select all',
+  morceau: 'Song',
+  affichage: 'View',
+  pleinEcran: 'Full screen',
+  outils: 'Developer tools',
+  fenetre: 'Window',
+  placerDansLeDock: 'Minimize',
+  reduireAgrandir: 'Zoom',
+} as const;

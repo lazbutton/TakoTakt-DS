@@ -1,0 +1,36 @@
+/* TakoTakt Atelier : les teintes. Ce sont celles de K dans outils/maquettes_mac_base.py, à
+   l'identique (un essai le vérifie) : aucune couleur en dur ailleurs dans l'interface. */
+:root {
+  /* Les fonds : l'encre de la DS, du plus noir au plus clair */
+  --nuit: #050509;
+  --ecran: #0a0a11;
+  --facade: #12121a;
+  --panneau: #1a1a24;
+  --releve: #252531;
+  --survol: #30303e;
+  /* Les filets et ce qui est éteint */
+  --filet: #2b2b38;
+  --bord: #363645;
+  --creux: #3d3d4c;
+  --eteint: #56566a;
+  /* Les textes */
+  --discret: #83839a;
+  --legende: #a3a3b6;
+  --second: #c6c6d4;
+  --texte: #ececf4;
+  --blanc: #fcfcff;
+  /* Ce qu'on attrape : touches, curseurs */
+  --ivoire: #ececf3;
+  --ivoire_ombre: #bcbccb;
+  /* Les pistes : Accords, Basse, Arpège, Mélodie, Batterie */
+  --rose: #f773ad;
+  --bleu: #7ba5f7;
+  --vert: #4ac68c;
+  --violet: #c694ef;
+  --cyan: #52ced6;
+  /* Les rôles : ce qui module, ce qui est coupé */
+  --citron: #efe75a;
+  --rouge: #f75a52;
+  --menthe: #5ae7b5;
+  --lilas: #ad7bff;
+}

@@ -1,0 +1,485 @@
+{
+  "quoi": "Le protocole entre l'app et le moteur, sur une prise Unix. Une trame : sa longueur (u32, sans compter ces quatre octets), le code du message (u16), puis ses champs dans l'ordre. Tout est petit-boutiste. chaine : u16 d'octets puis de l'UTF-8 ; octets : u32 puis les octets ; T[] : u16 d'éléments puis les éléments. Un code inconnu se saute (la longueur le permet) et se note par le message « ignore » : jamais une erreur. Un message qui change prend un nouveau code ; la version monte quand un ancien code cesse d'être compris.",
+  "version": 1,
+  "trame_max": 16777216,
+  "structures": [
+    {"nom": "Valeur", "quoi": "Un réglage dans une tranche.", "champs": [
+      {"nom": "rang", "type": "u16"},
+      {"nom": "id", "type": "u16"},
+      {"nom": "valeur", "type": "f64"}
+    ]},
+    {"nom": "Point", "quoi": "Un point d'un LFO dessiné : sa place dans le cycle (0 à 1), sa valeur (0 à 1), la courbure du segment qui le suit (−1 à 1).", "champs": [
+      {"nom": "x", "type": "f32"},
+      {"nom": "y", "type": "f32"},
+      {"nom": "courbe", "type": "f32"}
+    ]},
+    {"nom": "Niveau", "quoi": "Les niveaux d'une tranche, en dB (−200 : silence).", "champs": [
+      {"nom": "crete_g", "type": "f32"},
+      {"nom": "crete_d", "type": "f32"},
+      {"nom": "rms_g", "type": "f32"},
+      {"nom": "rms_d", "type": "f32"}
+    ]},
+    {"nom": "Courbe", "quoi": "Une suite de points à dessiner.", "champs": [
+      {"nom": "points", "type": "f32[]"}
+    ]},
+    {"nom": "SortieSon", "quoi": "Une sortie son du Mac.", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "frequences", "type": "f64[]"}
+    ]},
+    {"nom": "EntreeMidi", "quoi": "Un clavier MIDI branché, et ce qu'on en fait (voir midi_entree).", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "reseau", "type": "u8", "quoi": "1 : une session MIDI réseau (la DS, un autre Mac)."},
+      {"nom": "active", "type": "u8"},
+      {"nom": "vers", "type": "u8"},
+      {"nom": "horloge", "type": "u8"}
+    ]},
+    {"nom": "SortieMidi", "quoi": "Un port MIDI où envoyer.", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "nom", "type": "chaine"}
+    ]},
+    {"nom": "PluginTrouve", "quoi": "Un plugin d'effet VST3 de ce Mac, tel qu'il s'est présenté.", "champs": [
+      {"nom": "id", "type": "chaine", "quoi": "Son identifiant : 32 chiffres hexadécimaux en majuscules, le même sur tous les Mac (la classe VST3)."},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "editeur", "type": "chaine"},
+      {"nom": "version", "type": "chaine"},
+      {"nom": "genres", "type": "chaine", "quoi": "Ce qu'il dit être, en anglais, séparé par des barres : « Fx|Delay »."},
+      {"nom": "chemin", "type": "chaine", "quoi": "Son paquet .vst3, qui peut porter plusieurs plugins."}
+    ]},
+    {"nom": "PluginRefuse", "quoi": "Un paquet .vst3 qui ne s'est pas présenté.", "champs": [
+      {"nom": "chemin", "type": "chaine"},
+      {"nom": "pourquoi", "type": "chaine"}
+    ]}
+  ],
+  "messages": [
+    {"code": 1, "nom": "bonjour", "vers": "moteur", "quoi": "Le premier message de l'app. Un secret faux ou une version que le moteur ne parle pas : il ferme la prise.", "champs": [
+      {"nom": "protocole", "type": "u16", "quoi": "La version du protocole de l'app."},
+      {"nom": "secret", "type": "chaine", "quoi": "Celui que le moteur a reçu sur son entrée standard."},
+      {"nom": "app", "type": "chaine", "quoi": "La version de l'app."}
+    ]},
+    {"code": 2, "nom": "au_revoir", "vers": "moteur", "quoi": "Le moteur s'arrête proprement.", "champs": []},
+    {"code": 3, "nom": "ping", "vers": "moteur", "quoi": "Le moteur répond pong avec le même jeton.", "champs": [
+      {"nom": "jeton", "type": "u32"}
+    ]},
+
+    {"code": 10, "nom": "projet_debut", "vers": "moteur", "quoi": "Un projet entier commence : tout repart des valeurs par défaut du registre, emplacements vides, aucun fil, aucun pas. Le moteur le construit à côté de celui qui joue.", "champs": []},
+    {"code": 11, "nom": "projet_fin", "vers": "moteur", "quoi": "Le projet commencé par projet_debut est complet : le moteur l'échange avec celui qui joue.", "champs": []},
+    {"code": 12, "nom": "reglage", "vers": "moteur", "quoi": "Un réglage change. Sa valeur est dans son unité (Hz, ms, dB, le rang d'un choix…). Un identifiant inconnu est ignoré et noté.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "rang", "type": "u16"},
+      {"nom": "id", "type": "u16"},
+      {"nom": "valeur", "type": "f64"}
+    ]},
+    {"code": 13, "nom": "reglages", "vers": "moteur", "quoi": "Plusieurs réglages d'une tranche d'un coup, pris ensemble.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "valeurs", "type": "Valeur[]"}
+    ]},
+    {"code": 14, "nom": "effet", "vers": "moteur", "quoi": "Pose un effet dans un emplacement, à ses valeurs par défaut (sorte : le code de son module dans le registre ; 0 : le vide).", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "sorte", "type": "u8"}
+    ]},
+    {"code": 15, "nom": "effet_deplacer", "vers": "moteur", "quoi": "Déplace un effet avec ses réglages et ce qu'il fait sonner ; ceux d'entre les deux places glissent d'un cran.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "de", "type": "u8"},
+      {"nom": "vers", "type": "u8"}
+    ]},
+    {"code": 16, "nom": "fil", "vers": "moteur", "quoi": "Pose un fil de modulation à cette place de la table : une source, le réglage visé. Source 255 : le fil est retiré. Ses réglages (fil.quantite…) partent par reglage, au même rang.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "rang", "type": "u16", "quoi": "La place du fil dans la table de la piste."},
+      {"nom": "source", "type": "u8"},
+      {"nom": "cible_rang", "type": "u16"},
+      {"nom": "cible_id", "type": "u16"}
+    ]},
+    {"code": 17, "nom": "lfo_dessin", "vers": "moteur", "quoi": "Le dessin à la main d'un LFO (sa forme Dessin), sur un cycle.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "lfo", "type": "u8", "quoi": "0 à 3."},
+      {"nom": "points", "type": "Point[]"}
+    ]},
+    {"code": 18, "nom": "verrou", "vers": "moteur", "quoi": "Un pas verrouille un réglage de sa piste à cette valeur (pose : 1), ou le relâche (pose : 0).", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "pas", "type": "u16", "quoi": "Le rang du pas (portée pas) ; sur la tranche de la batterie, celui de la frappe (portée frappe). Pour un autre kit : verrou_frappe."},
+      {"nom": "cible_rang", "type": "u16"},
+      {"nom": "cible_id", "type": "u16"},
+      {"nom": "valeur", "type": "f64"},
+      {"nom": "pose", "type": "u8"}
+    ]},
+    {"code": 19, "nom": "ds_projet", "vers": "moteur", "quoi": "Un projet de la DS (.sds), tel que la carte le garde : la console DS du moteur le relit (projet_relire).", "champs": [
+      {"nom": "sds", "type": "octets"}
+    ]},
+
+    {"code": 20, "nom": "transport", "vers": "moteur", "quoi": "Lire (1) ou arrêter (0), depuis cette mesure.", "champs": [
+      {"nom": "lecture", "type": "u8"},
+      {"nom": "mesure", "type": "u16"}
+    ]},
+    {"code": 21, "nom": "scene", "vers": "moteur", "quoi": "Lance une scène : elle part selon morceau.depart.", "champs": [
+      {"nom": "scene", "type": "u8"}
+    ]},
+    {"code": 22, "nom": "note", "vers": "moteur", "quoi": "Une note jouée au clavier sur une piste ; vélocité 0 : elle est relâchée.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "note", "type": "u8"},
+      {"nom": "velocite", "type": "u8"}
+    ]},
+    {"code": 23, "nom": "frappe", "vers": "moteur", "quoi": "Un fût de la batterie frappé sur un pad (d'un autre kit : frappe_piste).", "champs": [
+      {"nom": "fut", "type": "u8"},
+      {"nom": "velocite", "type": "u8"}
+    ]},
+    {"code": 24, "nom": "molette", "vers": "moteur", "quoi": "Une molette ou le toucher bouge (quoi : les molettes d'adresses.json).", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "quoi", "type": "u8"},
+      {"nom": "valeur", "type": "f32"}
+    ]},
+    {"code": 25, "nom": "tout_relacher", "vers": "moteur", "quoi": "Toutes les notes passent en relâche.", "champs": []},
+
+    {"code": 30, "nom": "ecoute", "vers": "moteur", "quoi": "Ce que l'app veut recevoir en plus : les sondes du fil de cette tranche (255 : aucune), les spectres.", "champs": [
+      {"nom": "sondes", "type": "u8"},
+      {"nom": "spectres", "type": "u8"}
+    ]},
+    {"code": 31, "nom": "sorties_lire", "vers": "moteur", "quoi": "Le moteur répond par le message sorties.", "champs": []},
+    {"code": 32, "nom": "sortie", "vers": "moteur", "quoi": "Choisit la sortie son, sa fréquence et la taille du bloc (id vide : celle du système ; 0 : ce que la carte propose).", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "frequence", "type": "f64"},
+      {"nom": "bloc", "type": "u32"}
+    ]},
+    {"code": 33, "nom": "exporter", "vers": "moteur", "quoi": "Rend le morceau hors ligne dans un WAV (quoi 0 : le morceau, 1 : les pistes séparées, le chemin est alors un dossier ; format 0 : 24 bits, 1 : 32 bits flottants, 2 : 16 bits).", "champs": [
+      {"nom": "chemin", "type": "chaine"},
+      {"nom": "quoi", "type": "u8"},
+      {"nom": "format", "type": "u8"},
+      {"nom": "frequence", "type": "u32"},
+      {"nom": "mesures", "type": "u16"}
+    ]},
+
+    {"code": 64, "nom": "bonjour_retour", "vers": "app", "quoi": "La réponse à bonjour.", "champs": [
+      {"nom": "protocole", "type": "u16"},
+      {"nom": "moteur", "type": "chaine", "quoi": "La version du moteur."},
+      {"nom": "reglages", "type": "u16", "quoi": "Le nombre de réglages de son registre."}
+    ]},
+    {"code": 65, "nom": "pong", "vers": "app", "quoi": "La réponse à ping.", "champs": [
+      {"nom": "jeton", "type": "u32"}
+    ]},
+    {"code": 70, "nom": "position", "vers": "app", "quoi": "Où en est la lecture.", "champs": [
+      {"nom": "lecture", "type": "u8"},
+      {"nom": "mesure", "type": "u16", "quoi": "À partir de 0."},
+      {"nom": "temps", "type": "u8", "quoi": "0 à 3."},
+      {"nom": "pas", "type": "u8", "quoi": "0 à 3 dans le temps."},
+      {"nom": "pas_morceau", "type": "f64", "quoi": "Le pas depuis le début, avec sa fraction."},
+      {"nom": "accord", "type": "u8"},
+      {"nom": "scene", "type": "u8"},
+      {"nom": "scene_suivante", "type": "u8", "quoi": "255 : aucune n'attend."},
+      {"nom": "mesure_scene", "type": "u16", "quoi": "La mesure dans le cycle de la scène."},
+      {"nom": "tempo", "type": "f32"}
+    ]},
+    {"code": 71, "nom": "niveaux", "vers": "app", "quoi": "Les niveaux des huit premières tranches (les autres : niveaux_suite), et les mesures du général.", "champs": [
+      {"nom": "tranches", "type": "Niveau[]"},
+      {"nom": "futs", "type": "f32[]", "quoi": "La crête de chaque fût de la batterie, en dB (un autre kit : niveaux_futs)."},
+      {"nom": "intensite", "type": "f32", "quoi": "LUFS, sur trois secondes."},
+      {"nom": "intensite_morceau", "type": "f32", "quoi": "LUFS, depuis le début de la lecture."},
+      {"nom": "vraie_crete", "type": "f32", "quoi": "dB, la plus haute depuis le début de la lecture."}
+    ]},
+    {"code": 72, "nom": "voix", "vers": "app", "quoi": "Les voix prises, piste par piste : les cinq premières (les autres : voix_suite).", "champs": [
+      {"nom": "total", "type": "u8"},
+      {"nom": "pistes", "type": "u8[]"}
+    ]},
+    {"code": 73, "nom": "charge", "vers": "app", "quoi": "La part du temps disponible que prend le calcul (0 à 1), sa crête, et les décrochages depuis le lancement.", "champs": [
+      {"nom": "part", "type": "f32"},
+      {"nom": "crete", "type": "f32"},
+      {"nom": "decrochages", "type": "u32"}
+    ]},
+    {"code": 74, "nom": "sondes", "vers": "app", "quoi": "L'onde à chaque étage du fil de la tranche écoutée (les sondes d'adresses.json), de −1 à 1.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "etages", "type": "Courbe[]"}
+    ]},
+    {"code": 75, "nom": "spectres", "vers": "app", "quoi": "Le spectre des huit premières tranches (les autres : spectres_suite), en dB par bande, des graves aux aigus.", "champs": [
+      {"nom": "tranches", "type": "Courbe[]"}
+    ]},
+    {"code": 76, "nom": "erreur", "vers": "app", "quoi": "Ce que le moteur n'a pas pu faire (code : les erreurs ci-dessous).", "champs": [
+      {"nom": "code", "type": "u16"},
+      {"nom": "texte", "type": "chaine"}
+    ]},
+    {"code": 77, "nom": "ignore", "vers": "app", "quoi": "Ce que le moteur a reçu sans le connaître et a laissé passer (quoi 0 : un réglage, id son identifiant ; 1 : un message, id son code ; 2 : un effet, id sa sorte).", "champs": [
+      {"nom": "quoi", "type": "u8"},
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "rang", "type": "u16"},
+      {"nom": "id", "type": "u16"}
+    ]},
+    {"code": 78, "nom": "sorties", "vers": "app", "quoi": "Les sorties son du Mac, et celle qui joue.", "champs": [
+      {"nom": "liste", "type": "SortieSon[]"},
+      {"nom": "id", "type": "chaine"},
+      {"nom": "frequence", "type": "f64"},
+      {"nom": "bloc", "type": "u32"}
+    ]},
+    {"code": 79, "nom": "export_avance", "vers": "app", "quoi": "L'export en cours, de 0 à 1.", "champs": [
+      {"nom": "part", "type": "f32"}
+    ]},
+    {"code": 80, "nom": "export_fini", "vers": "app", "quoi": "L'export est écrit (ok : 1), ou a échoué.", "champs": [
+      {"nom": "ok", "type": "u8"},
+      {"nom": "chemin", "type": "chaine"},
+      {"nom": "texte", "type": "chaine"}
+    ]},
+
+    {"code": 1900, "nom": "jouent", "vers": "app", "quoi": "Ce que les coupures et la scène laissent jouer, quand on l'entend (1 : joue). Une scène peut contredire tranche.muet et fut_jeu.muet. L'écoute seule n'y est pas : elle l'emporte sur tout.", "champs": [
+      {"nom": "pistes", "type": "u8[]", "quoi": "Les cinq premières pistes (les autres : jouent_suite)."},
+      {"nom": "futs", "type": "u8[]", "quoi": "Les huit fûts de la batterie. Ceux d'un autre kit : aucune scène ne les change, fut_jeu.muet dit tout."}
+    ]},
+    {"code": 1901, "nom": "baisses", "vers": "app", "quoi": "De combien les effets de dynamique baissent le son en ce moment, en dB (0 : pas du tout).", "champs": [
+      {"nom": "tranches", "type": "Courbe[]", "quoi": "Pour chacune des huit premières tranches (les autres : baisses_suite), une valeur par emplacement."},
+      {"nom": "limiteur", "type": "f32", "quoi": "Le limiteur du général (general.limiteur)."}
+    ]},
+    {"code": 1902, "nom": "modulations", "vers": "app", "quoi": "Ce que font les modulations de la piste que l'app regarde (ecoute.sondes), dans sa dernière voix.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "phases", "type": "f32[]", "quoi": "Où en est chacun des quatre LFO dans son cycle, de 0 à 1 (−1 : il ne tourne pas, aucun fil ne s'en sert ou rien ne sonne)."},
+      {"nom": "valeurs", "type": "f32[]", "quoi": "La valeur de chacun, de −1 à 1."},
+      {"nom": "suiveur", "type": "f32", "quoi": "Le niveau du suiveur, de 0 à 1."}
+    ]},
+    {"code": 4000, "nom": "midi_lire", "vers": "moteur", "quoi": "Ouvre le MIDI du Mac, s'il ne l'est pas, et répond par midi_ports ; qui revient ensuite à chaque clavier branché ou débranché. Sans ce message, rien ne s'ouvre.", "champs": []},
+    {"code": 4001, "nom": "midi_entree", "vers": "moteur", "quoi": "Ce qu'on fait d'un clavier, branché ou pas encore. Sans rien dire : il joue la piste choisie ; une session réseau, la piste de chaque canal.", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "active", "type": "u8", "quoi": "0 : on ne l'écoute pas."},
+      {"nom": "vers", "type": "u8", "quoi": "La tranche d'une piste (0 à 4, 8 à 10) : celle-là ; 254 : celle de son canal, comme la DS (1 à 4, et 10 pour la batterie) ; 255 : celle que dit midi_piste."},
+      {"nom": "horloge", "type": "u8", "quoi": "1 : son horloge peut mener, si morceau.horloge est EXT."}
+    ]},
+    {"code": 4002, "nom": "midi_sortie", "vers": "moteur", "quoi": "Où part l'horloge du morceau, si morceau.envoi_horloge le demande (vide : nulle part).", "champs": [
+      {"nom": "id", "type": "chaine"}
+    ]},
+    {"code": 4003, "nom": "midi_piste", "vers": "moteur", "quoi": "La piste choisie dans l'app : celle que jouent les claviers.", "champs": [
+      {"nom": "tranche", "type": "u8"}
+    ]},
+    {"code": 4010, "nom": "midi_ports", "vers": "app", "quoi": "Les ports MIDI du Mac, et la sortie de l'horloge.", "champs": [
+      {"nom": "entrees", "type": "EntreeMidi[]"},
+      {"nom": "sorties", "type": "SortieMidi[]"},
+      {"nom": "sortie", "type": "chaine"}
+    ]},
+    {"code": 4011, "nom": "note_jouee", "vers": "app", "quoi": "Une note jouée à la main, par un clavier MIDI ou par l'app, et où en était ce qu'on entendait alors.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "note", "type": "u8", "quoi": "Pour la batterie, ou un autre kit : le fût."},
+      {"nom": "velocite", "type": "u8", "quoi": "0 : relâchée."},
+      {"nom": "midi", "type": "u8", "quoi": "1 : d'un clavier MIDI ; 0 : de l'app."},
+      {"nom": "lecture", "type": "u8"},
+      {"nom": "pas_morceau", "type": "f64", "quoi": "Comme dans position."}
+    ]},
+    {"code": 4012, "nom": "controle_midi", "vers": "app", "quoi": "Un bouton d'un clavier MIDI tourne : à l'app de savoir ce qu'il règle.", "champs": [
+      {"nom": "entree", "type": "chaine"},
+      {"nom": "canal", "type": "u8", "quoi": "0 à 15."},
+      {"nom": "numero", "type": "u8"},
+      {"nom": "valeur", "type": "f32", "quoi": "0 à 1."}
+    ]},
+    {"code": 4013, "nom": "horloge_midi", "vers": "app", "quoi": "L'horloge MIDI reçue, quand morceau.horloge est EXT.", "champs": [
+      {"nom": "etat", "type": "u8", "quoi": "0 : aucune ; 1 : elle bat ; 2 : le morceau joue avec elle."},
+      {"nom": "tempo", "type": "f32"}
+    ]},
+    {"code": 4100, "nom": "fils_du_son", "vers": "app", "quoi": "À l'ouverture d'une carte, si des fils de piste n'ont pas pu entrer dans son groupe de travail audio : ils calculent quand même, mais le système ne sait pas qu'ils servent la même échéance, et un décrochage s'expliquerait par là. Rien ne part quand tous y sont entrés.", "champs": [
+      {"nom": "fils", "type": "u8", "quoi": "Les fils de piste du moteur."},
+      {"nom": "hors_groupe", "type": "u8", "quoi": "Ceux qui sont restés hors du groupe de travail audio."}
+    ]},
+    {"code": 4900, "nom": "son_ecarte", "vers": "app", "quoi": "Le garde-fou a joué : une tranche a rendu autre chose que du son (un « pas un nombre », un infini, un nombre démesuré). Ces trames-là sont devenues du silence, ce qui les a faites s'est vidé, et le son est revenu aussitôt. C'est un défaut du moteur, jamais un geste de l'utilisateur. Une fois par seconde au plus pour une tranche.", "champs": [
+      {"nom": "tranche", "type": "u8", "quoi": "0 à 4, 8 à 10 : une piste ; 5 et 6 : un retour ; 7 : le général."},
+      {"nom": "etage", "type": "u8", "quoi": "Le premier en cause. 0 : ce qui la joue, ou ce qui y entre ; 1 : ses effets ou son fader ; 2 : le bout du général (le limiteur, les mesures)."}
+    ]},
+    {"code": 6100, "nom": "midi_surface", "vers": "moteur", "quoi": "Ce qui, d'un appareil MIDI branché ou pas encore, est une surface de contrôle : cela ne joue rien et va à l'app tel quel, par surface_midi. Le reste joue comme avant (midi_entree). canaux 0 et controles vide : ce n'est qu'un clavier. Un appareil que midi_entree n'écoute pas (active 0) ne dit rien.", "champs": [
+      {"nom": "id", "type": "chaine", "quoi": "Son entrée dans midi_ports."},
+      {"nom": "canaux", "type": "u16", "quoi": "Un bit par canal (1 : le canal 1 ; 512 : le canal 10 ; 65535 : tous) : tout ce qui arrive sur ceux-là."},
+      {"nom": "controles", "type": "u8[]", "quoi": "Les contrôles qui y vont aussi, sur les autres canaux : les molettes d'un clavier, dont les notes jouent. Ceux-là n'arrivent plus par controle_midi."}
+    ]},
+    {"code": 6101, "nom": "midi_gamme", "vers": "moteur", "quoi": "Ramène dans la gamme du morceau (morceau.tonique, morceau.mode) les notes que joue ce clavier : la plus proche ; entre deux, la plus basse. La batterie et la surface n'en font rien.", "champs": [
+      {"nom": "id", "type": "chaine"},
+      {"nom": "ramener", "type": "u8", "quoi": "0 : les notes sont libres."}
+    ]},
+    {"code": 6102, "nom": "midi_envoyer", "vers": "moteur", "quoi": "Envoie tout de suite des messages MIDI à un appareil : allumer ses pads, écrire sur son écran. Débranché, ils se perdent.", "champs": [
+      {"nom": "id", "type": "chaine", "quoi": "Sa sortie dans midi_ports (pas son entrée)."},
+      {"nom": "messages", "type": "octets", "quoi": "Des messages entiers, bout à bout et dans l'ordre, chacun avec son octet d'état ; un exclusif va de F0 à F7. 4 096 octets au plus. Un seul qui ne se lit pas : rien ne part, et le moteur répond par l'erreur protocole."}
+    ]},
+    {"code": 6110, "nom": "surface_midi", "vers": "app", "quoi": "Un message d'une surface de contrôle, tel qu'il est arrivé (voir midi_surface). Ses exclusifs aussi, jusqu'à 128 octets.", "champs": [
+      {"nom": "entree", "type": "chaine"},
+      {"nom": "heure", "type": "f64", "quoi": "En secondes, à l'horloge du Mac : l'écart entre deux messages, rien d'autre."},
+      {"nom": "message", "type": "octets", "quoi": "L'octet d'état (le canal dans ses quatre bits du bas), puis ses données."}
+    ]},
+    {"code": 6200, "nom": "lire_deroule", "vers": "moteur", "quoi": "Lit le déroulé, depuis cette mesure de cette scène : les scènes dans l'ordre, chacune le temps de son cycle, puis la lecture s'arrête d'elle-même. Déjà en lecture : repart de là. « scene » en lance une autre, selon morceau.depart et au plus tard à la fin de celle qui joue, et l'ordre reprend après elle. « transport » l'arrête, ou lit la boucle.", "champs": [
+      {"nom": "scene", "type": "u8", "quoi": "Une scène qui n'existe pas : rien ne change."},
+      {"nom": "mesure", "type": "u16", "quoi": "Dans la scène, à partir de 0 ; ramenée à sa dernière."}
+    ]},
+    {"code": 6201, "nom": "exporter_deroule", "vers": "moteur", "quoi": "Rend le déroulé hors ligne, de la première scène à la fin de la dernière, puis ce qui s'éteint : ce qu'on entendrait en le lisant du début. Répond comme exporter, par export_avance puis export_fini.", "champs": [
+      {"nom": "chemin", "type": "chaine"},
+      {"nom": "quoi", "type": "u8", "quoi": "0 : le morceau ; 1 : les pistes séparées, le chemin est alors un dossier."},
+      {"nom": "format", "type": "u8", "quoi": "0 : 24 bits ; 1 : 32 bits flottants ; 2 : 16 bits, avec un tramage."},
+      {"nom": "frequence", "type": "u32", "quoi": "De 44 100 à 96 000 ; 0 : 48 000."}
+    ]},
+    {"code": 6202, "nom": "deroule", "vers": "app", "quoi": "Où en est le déroulé qu'on entend, tant qu'il joue ; puis une fois quand il s'arrête, là où il s'est arrêté. Rien ne part tant qu'aucun lire_deroule n'est venu.", "champs": [
+      {"nom": "lecture", "type": "u8", "quoi": "1 : il joue. 0 : il est arrêté, ou c'est la boucle qui joue."},
+      {"nom": "fini", "type": "u8", "quoi": "1 : il s'est arrêté de lui-même, à la fin de la dernière scène."},
+      {"nom": "scene", "type": "u8"},
+      {"nom": "mesure", "type": "u16", "quoi": "Dans la scène, à partir de 0."},
+      {"nom": "mesures", "type": "u16", "quoi": "Ce que dure la scène."},
+      {"nom": "pas_scene", "type": "f64", "quoi": "Le pas depuis le début de la scène, avec sa fraction."},
+      {"nom": "suivante", "type": "u8", "quoi": "La scène qui suivra ; 255 : la fin du morceau."},
+      {"nom": "demandee", "type": "u8", "quoi": "1 : elle est lancée à la main (le message scene) ; 0 : elle vient dans l'ordre."},
+      {"nom": "reste", "type": "u16", "quoi": "Les mesures avant elle, celle qui joue comprise."}
+    ]},
+    {"code": 6300, "nom": "live_dose", "vers": "moteur", "quoi": "La dose d'un geste du live, sur tout ce qui sort. Elle n'est pas au projet : rien ne l'enregistre, ne l'annule ni ne l'exporte, et elle reste d'un projet au suivant. La dernière reçue compte ; un moteur neuf les a toutes à zéro.", "champs": [
+      {"nom": "geste", "type": "u8", "quoi": "GESTES (adresses.json) : de 0 (Filtre) à 11 (Infini). Un autre : ignore."},
+      {"nom": "dose", "type": "f32", "quoi": "De 0 (au repos) à 1. Un pad tenu sans qu'on appuie : 0,5."}
+    ]},
+    {"code": 6310, "nom": "largeur", "vers": "app", "quoi": "La largeur de ce qui sort, après le limiteur : ce que ses deux voies ont de commun depuis un tiers de seconde. Trente fois par seconde au plus, quand cela change.", "champs": [
+      {"nom": "commun", "type": "f32", "quoi": "1 : les mêmes (mono, ou le silence) ; 0 : rien de commun, très large ; en dessous : elles se contredisent, et s'effacent l'une l'autre en mono. −1 : opposées."}
+    ]},
+    {"code": 8200, "nom": "scene_deplacer", "vers": "moteur", "quoi": "Déplace une scène avec ses réglages ; celles d'entre les deux places glissent d'un cran. La lecture suit celle qui joue, et la lancée à la main celle qui attend. Les huit places existent toujours : insérer une scène, c'est y amener la dernière place ; en retirer une, l'y emmener.", "champs": [
+      {"nom": "de", "type": "u8"},
+      {"nom": "vers", "type": "u8"},
+      {"nom": "nombre", "type": "u8", "quoi": "morceau.nb_scenes, après. Une scène emmenée au-delà n'est plus du morceau : si elle jouait, celle qui prend sa place continue ; si elle attendait, plus rien n'attend."}
+    ]},
+    {"code": 10200, "nom": "niveaux_suite", "vers": "app", "quoi": "La suite de « niveaux », qui ne porte que huit tranches : celles d'après le général. Part avec lui tant que l'une d'elles sonne, puis une fois quand elles se taisent.", "champs": [
+      {"nom": "premiere", "type": "u8", "quoi": "La tranche du premier élément (8) ; les autres suivent."},
+      {"nom": "tranches", "type": "Niveau[]"}
+    ]},
+    {"code": 10201, "nom": "voix_suite", "vers": "app", "quoi": "La suite de « voix » : celles des pistes d'après le général. Le total de « voix » les compte. Part quand cela change.", "champs": [
+      {"nom": "premiere", "type": "u8", "quoi": "La tranche du premier élément (8)."},
+      {"nom": "pistes", "type": "u8[]"}
+    ]},
+    {"code": 10202, "nom": "jouent_suite", "vers": "app", "quoi": "La suite de « jouent » : ce que les coupures et la scène laissent jouer des pistes d'après le général (1 : joue). Part quand cela change, et après chaque projet.", "champs": [
+      {"nom": "premiere", "type": "u8", "quoi": "La tranche du premier élément (8)."},
+      {"nom": "pistes", "type": "u8[]"}
+    ]},
+    {"code": 10203, "nom": "baisses_suite", "vers": "app", "quoi": "La suite de « baisses » : de combien les effets de dynamique des tranches d'après le général baissent le son, en dB. Part quand cela change.", "champs": [
+      {"nom": "premiere", "type": "u8", "quoi": "La tranche du premier élément (8)."},
+      {"nom": "tranches", "type": "Courbe[]", "quoi": "Pour chacune, une valeur par emplacement."}
+    ]},
+    {"code": 10204, "nom": "spectres_suite", "vers": "app", "quoi": "La suite de « spectres », demandés comme eux (ecoute.spectres) : ceux des tranches d'après le général. Part avec eux tant que l'une d'elles sonne, puis une fois quand elles se taisent.", "champs": [
+      {"nom": "premiere", "type": "u8", "quoi": "La tranche du premier élément (8)."},
+      {"nom": "tranches", "type": "Courbe[]"}
+    ]},
+    {"code": 11600, "nom": "verrou_frappe", "vers": "moteur", "quoi": "Un pas d'un fût verrouille un réglage de sa piste (pose : 1), ou le relâche (pose : 0). Pour toute piste qui peut être un kit : le rang de « verrou », sur la tranche d'un instrument, est celui d'un pas. Sur la batterie, le même que « verrou ».", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "frappe", "type": "u16", "quoi": "Son rang (portée frappe) : fût × 64 + pas."},
+      {"nom": "cible_rang", "type": "u16"},
+      {"nom": "cible_id", "type": "u16"},
+      {"nom": "valeur", "type": "f64"},
+      {"nom": "pose", "type": "u8"}
+    ]},
+    {"code": 11601, "nom": "frappe_piste", "vers": "moteur", "quoi": "Un fût frappé sur un pad, dans le kit de cette piste (« frappe » ne parle que de la batterie). Une piste qui n'est pas un kit n'en fait rien.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "fut", "type": "u8"},
+      {"nom": "velocite", "type": "u8"}
+    ]},
+    {"code": 11610, "nom": "niveaux_futs", "vers": "app", "quoi": "La crête de chaque fût d'un kit de plus (ceux de la batterie sont dans « niveaux »). Un message par kit, avec « niveaux » tant qu'il sonne, puis une fois quand il se tait.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "futs", "type": "f32[]", "quoi": "En dB (−200 : silence)."}
+    ]},
+    {"code": 20300, "nom": "plugin", "vers": "moteur", "quoi": "Quel plugin porte cet emplacement, où le message effet vient de poser la sorte « plugin ». Le moteur le charge aussitôt, et répond par plugin_dit (présence 4 avant de le charger : cela peut être long, et rien d'autre ne lui parle pendant ce temps). Sans ce message, l'emplacement laisse passer le son. Il ne remet rien par défaut : les réglages de l'emplacement peuvent partir avant ou après. Un autre effet posé là l'oublie ; effet_deplacer l'emmène, lui et son état.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "id", "type": "chaine", "quoi": "PluginTrouve.id ; vide : aucun."}
+    ]},
+    {"code": 20301, "nom": "plugin_etat", "vers": "moteur", "quoi": "L'état du plugin de cet emplacement : tel que plugin_etat_dit l'a rendu. Après « plugin », et avant de jouer ; ou plus tard, pour une annulation : le plugin reste, son son ne se coupe pas. D'un plugin qui manque, le moteur le garde, le rend tel quel, et le lui donne s'il arrive.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "etat", "type": "octets", "quoi": "Un fichier .vstpreset (le format de Steinberg) : l'identifiant du plugin, l'état de son calcul, celui de sa fenêtre. 3 Mo au plus. Vide : rien ne change."}
+    ]},
+    {"code": 20302, "nom": "plugin_etat_lire", "vers": "moteur", "quoi": "Le moteur répond par plugin_etat_dit, dès que l'app a lu ce qui précède. Un emplacement sans plugin ne répond rien.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"}
+    ]},
+    {"code": 20303, "nom": "plugins_lire", "vers": "moteur", "quoi": "Le moteur répond aussitôt par « plugins », avec ce qu'il sait déjà, et regarde les paquets neufs ou changés depuis la dernière fois.", "champs": [
+      {"nom": "refaire", "type": "u8", "quoi": "1 : tout est cherché à nouveau, et ce qui avait été écarté a de nouveau sa chance."}
+    ]},
+    {"code": 20310, "nom": "plugin_dit", "vers": "app", "quoi": "Ce que le moteur sait du plugin d'un emplacement : après « plugin », puis quand cela change (la recherche l'a trouvé, son retard a changé, il a été écarté).", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "id", "type": "chaine"},
+      {"nom": "presence", "type": "u8", "quoi": "0 : il manque, aucun plugin de ce Mac n'a cet identifiant ; 1 : il est là, et on l'entend ; 2 : il ne se charge pas ; 3 : écarté, il a rendu autre chose que du son ou fait tomber le moteur ; 4 : pas encore, on le cherche ou il se charge. Partout ailleurs qu'à 1, le son passe sans lui."},
+      {"nom": "nom", "type": "chaine", "quoi": "Vide s'il manque : le morceau garde le sien."},
+      {"nom": "editeur", "type": "chaine"},
+      {"nom": "retard", "type": "u32", "quoi": "De combien son emplacement retarde le son, en trames de la carte. Tout le reste l'attend."},
+      {"nom": "pourquoi", "type": "chaine", "quoi": "En anglais, pour l'écran : ce qui l'empêche (présence 2 et 3) ; vide sinon."}
+    ]},
+    {"code": 20311, "nom": "plugin_etat_dit", "vers": "app", "quoi": "L'état du plugin d'un emplacement, à garder tel quel dans le morceau : la réponse à plugin_etat_lire.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "id", "type": "chaine"},
+      {"nom": "etat", "type": "octets", "quoi": "Voir plugin_etat. Vide : le plugin manque et n'a jamais eu d'état, ou n'a pas voulu le donner (l'erreur plugin le dit)."}
+    ]},
+    {"code": 20312, "nom": "plugins", "vers": "app", "quoi": "Les plugins d'effet VST3 de ce Mac. Pendant une recherche, à chaque paquet regardé ; une dernière fois quand elle finit.", "champs": [
+      {"nom": "cherche", "type": "u8", "quoi": "1 : la recherche n'est pas finie."},
+      {"nom": "faits", "type": "u16", "quoi": "Les paquets déjà regardés, sur « total »."},
+      {"nom": "total", "type": "u16"},
+      {"nom": "dossiers", "type": "chaine[]", "quoi": "Ceux où l'on cherche, sous-dossiers compris."},
+      {"nom": "trouves", "type": "PluginTrouve[]"},
+      {"nom": "refuses", "type": "PluginRefuse[]"}
+    ]},
+    {"code": 22200, "nom": "plugin_ouvrir", "vers": "moteur", "quoi": "Ouvre la fenêtre du plugin de cet emplacement : une fenêtre de macOS, que tient le moteur, devant celle de l'app. Déjà ouverte, elle repasse devant. Le moteur répond par plugin_fenetre. effet_deplacer l'emmène avec son plugin.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "piste", "type": "chaine", "quoi": "Le nom de la piste, du retour ou du général, tel que l'écran l'écrit : la fenêtre se nomme d'après le plugin et lui. Vide : le plugin seul."}
+    ]},
+    {"code": 22201, "nom": "plugin_fermer", "vers": "moteur", "quoi": "Ferme la fenêtre du plugin de cet emplacement, s'il en a une d'ouverte.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"}
+    ]},
+    {"code": 22210, "nom": "plugin_fenetre", "vers": "app", "quoi": "La fenêtre d'un plugin s'ouvre ou se ferme, quelle qu'en soit la cause : l'app, l'utilisateur qui la ferme, le plugin qui s'en va, un autre morceau.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "etat", "type": "u8", "quoi": "0 : fermée ; 1 : ouverte ; 2 : elle s'ouvre (cela peut être long, comme la présence 4 de plugin_dit : un plugin qui demande sa licence)."},
+      {"nom": "pourquoi", "type": "chaine", "quoi": "En anglais, pour l'écran : ce qui l'a empêchée de s'ouvrir ; vide si elle s'est seulement fermée."}
+    ]},
+    {"code": 22211, "nom": "plugin_change", "vers": "app", "quoi": "L'état de ce plugin a changé : l'utilisateur a tourné quelque chose dans sa fenêtre, ou le plugin s'est changé lui-même. L'app le relit par plugin_etat_lire et le garde au morceau. Quatre fois par seconde au plus tant que cela bouge, puis une dernière fois quand cela s'arrête : ce que l'app lit alors est l'état final. Un état donné par plugin_etat n'en fait pas partie.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"}
+    ]},
+    {"code": 30100, "nom": "fut_rouler", "vers": "moteur", "quoi": "Un fût d'un kit roule, tant qu'on ne le lâche pas : une frappe à chaque pas de la grille, à la place de son motif, même coupé. Rien n'en va au projet. À l'arrêt, une seule frappe. Une piste qui n'est pas un kit n'en fait rien.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "fut", "type": "u8"},
+      {"nom": "pas", "type": "u8", "quoi": "0 : lâché ; 1 : 1/16, 2 : 1/24, 3 : 1/32, 4 : 1/64. Redit pendant qu'il roule : il change de pas."},
+      {"nom": "velocite", "type": "u8"}
+    ]},
+    {"code": 30300, "nom": "fut_onde_lire", "vers": "moteur", "quoi": "L'onde d'une frappe d'un fût, tel que ces réglages le font sonner : le moteur la calcule à part, sans rien lire du morceau ni toucher à ce qui joue, et répond par fut_onde. Une demande remplace celle qui attend encore sous la même clé.", "champs": [
+      {"nom": "jeton", "type": "u32", "quoi": "Rendu tel quel par la réponse."},
+      {"nom": "cle", "type": "u16", "quoi": "L'endroit de l'écran qui la demande."},
+      {"nom": "fut", "type": "u8", "quoi": "0 à 7."},
+      {"nom": "couche", "type": "u8", "quoi": "0 : tout le fût ; 1 : son corps (ou son sample), 2 : sa claque, 3 : son bruit, seuls."},
+      {"nom": "velocite", "type": "u8"},
+      {"nom": "colonnes", "type": "u16", "quoi": "2 048 au plus."},
+      {"nom": "duree", "type": "f32", "quoi": "Ce que couvrent les colonnes, en ms ; 0 : tout le son."},
+      {"nom": "tranche", "type": "u8", "quoi": "La piste dont ce fût joue le sample, si ses réglages en allument un ; 255 : aucune."},
+      {"nom": "reglages", "type": "Valeur[]", "quoi": "Les réglages du fût qui ne sont pas à leur valeur par défaut (le rang ne sert pas)."}
+    ]},
+    {"code": 30310, "nom": "fut_onde", "vers": "app", "quoi": "La réponse à fut_onde_lire.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "cle", "type": "u16"},
+      {"nom": "couverte", "type": "f32", "quoi": "Ce que couvrent les colonnes, en ms."},
+      {"nom": "duree", "type": "f32", "quoi": "Le temps que met le son à perdre 60 dB, en ms."},
+      {"nom": "crete", "type": "f32", "quoi": "De 0 à 1 (la pleine échelle), et au-delà."},
+      {"nom": "energie", "type": "f32", "quoi": "La somme de ses carrés, en secondes de pleine échelle : de quoi mettre deux sons au même niveau."},
+      {"nom": "hauteur", "type": "f32", "quoi": "La note de son corps, en Hz ; 0 : il n'en a pas."},
+      {"nom": "colonnes", "type": "octets", "quoi": "Deux octets signés par colonne, le plus bas puis le plus haut, de −127 à 127 : la crête du son en vaut 127."}
+    ]},
+    {"code": 30500, "nom": "fut_echantillon", "vers": "moteur", "quoi": "Le sample d'un fût d'un kit. Dans un projet (entre projet_debut et projet_fin) comme en jouant ; une frappe qui sonne finit sur l'ancien. Aucun octet : il n'en a plus.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "fut", "type": "u8"},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "frequence", "type": "u32", "quoi": "En Hz, de 8 000 à 192 000."},
+      {"nom": "canaux", "type": "u8", "quoi": "1 ou 2."},
+      {"nom": "octets", "type": "octets", "quoi": "Des entiers de 16 bits, petit-boutistes, les canaux entrelacés ; quatre secondes au plus."}
+    ]},
+    {"code": 35000, "nom": "son_lab", "vers": "moteur", "quoi": "Un son du Lab (.son), tel que la carte de la DS le garde. Un projet de la DS le nomme (ds_projet), une piste peut le jouer (piste_son). Entre projet_debut et projet_fin, avant ceux qui le nomment ; hors d'un projet, pour le ds_projet seul qui suit, et qui les prend tous.", "champs": [
+      {"nom": "nom", "type": "chaine", "quoi": "Celui de son fichier, sans « .son » ; la casse ne compte pas."},
+      {"nom": "octets", "type": "octets"}
+    ]},
+    {"code": 35001, "nom": "piste_son", "vers": "moteur", "quoi": "Le son du Lab que joue une piste à la place de son premier oscillateur. Dans un projet comme en jouant ; une note qui sonne passe au nouveau sans claquer. Sans nom, ou d'un nom que rien n'a dit : son oscillateur revient.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "boucle", "type": "u8", "quoi": "1 : une note part au début de sa boucle, sans la tête."},
+      {"nom": "envers", "type": "u8", "quoi": "0 : à l'endroit ; 1 : à l'envers ; 2 : un sens sur deux, d'une note à l'autre."}
+    ]}
+  ],
+  "erreurs": [
+    {"code": 1, "id": "protocole", "quoi": "Une trame illisible : trop longue, tronquée, ou des champs qui ne tiennent pas."},
+    {"code": 2, "id": "version", "quoi": "L'app parle une version du protocole que le moteur ne connaît pas."},
+    {"code": 3, "id": "projet_ds", "quoi": "Le projet de la DS est illisible."},
+    {"code": 4, "id": "sortie", "quoi": "La sortie son ne s'ouvre pas."},
+    {"code": 5, "id": "export_wav", "quoi": "L'export a échoué."},
+    {"code": 6, "id": "adresse", "quoi": "Une tranche ou un rang hors de la portée du réglage."},
+    {"code": 7, "id": "verrous", "quoi": "Le morceau a plus de verrous que le séquenceur n'en garde (8 192) : ceux de trop attendent, leurs pas jouent sans eux."},
+    {"code": 8, "id": "plugin", "quoi": "L'état d'un plugin n'a pas pu se donner ou se lire : illisible, trop gros (3 Mo), celui d'un autre plugin, ou refusé par lui. Le plugin garde celui qu'il avait."},
+    {"code": 9, "id": "echantillon", "quoi": "Un sample illisible, trop long (quatre secondes), ou d'une fréquence que le moteur ne lit pas. Le fût garde celui qu'il avait."},
+    {"code": 10, "id": "son_lab", "quoi": "Un son du Lab illisible, ou sans sample. Ce qui le nomme joue ses oscillateurs, ou son modèle."}
+  ]
+}

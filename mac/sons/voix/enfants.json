@@ -1,0 +1,93 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Enfants",
+  "famille": "voix",
+  "caracteres": ["brillant", "large"],
+  "description": "clear choir, high",
+  "auteur": "TakoTakt",
+  "note": 72,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 40,
+      "ampli.volume": 16,
+      "env_ampli.attaque": 120,
+      "env_ampli.relache": 320,
+      "env_filtre.attaque": 0,
+      "env_filtre.maintien": 100,
+      "env_filtre.relache": 10000,
+      "env_mod.attaque": 0,
+      "env_mod.declin": 110,
+      "filtre1.coupure": 3600,
+      "filtre1.suivi": 30,
+      "filtre2.actif": 1,
+      "filtre2.env": 5,
+      "filtre2.melange": 86,
+      "filtre2.reso": 40,
+      "filtre2.type": 6,
+      "filtre2.voyelle": 5,
+      "lfo2.vitesse": 5.5,
+      "lfo3.forme": 3,
+      "lfo3.lissage": 180,
+      "lfo3.vitesse": 4,
+      "melange.bruit": 2,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 70,
+      "osc1.ecart": 11,
+      "osc1.stereo": 85,
+      "osc1.unisson": 5
+    },
+    "fils": [
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.2, "fil.sens": 1}},
+      {"source": "env_mod", "cible": "osc1.fin", "reglages": {"fil.quantite": -1.2}},
+      {"source": "env_mod", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 14}},
+      {"source": "molette", "cible": "filtre2.voyelle", "reglages": {"fil.quantite": 10}},
+      {"source": "toucher", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 12}},
+      {"source": "velocite", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -79, "fil.quantite": 8}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -10.235}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 16}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 35}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 36}},
+      {"source": "macro8", "cible": "echo.melange@1", "reglages": {"fil.quantite": 32}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 19.083}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.graves": 1, "largeur.sortie": 5.451, "largeur.sous": 250}},
+    {
+      "sorte": "echo",
+      "reglages": {
+        "echo.coupe_bas": 300,
+        "echo.coupe_haut": 6000,
+        "echo.melange": 0,
+        "echo.retour": 20,
+        "echo.temps_pas": 8
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 25,
+        "reverbe.coupe_bas": 300,
+        "reverbe.duree": 1700,
+        "reverbe.lieu": 1,
+        "reverbe.melange": 18
+      }
+    }
+  ]
+}

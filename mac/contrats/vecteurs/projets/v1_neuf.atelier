@@ -1,0 +1,24 @@
+{
+  "format": "takotakt-atelier",
+  "version": 1,
+  "nom": "Sans titre",
+  "pistes": [
+    {"motif": {"motif.sens": 4}},
+    {"motif": {"motif.sens": 5}},
+    {},
+    {"motif": {"motif.sens": 5, "motif.suit": 0}},
+    {
+      "futs": [
+        {},
+        {"reglages": {"fut.note": 38}},
+        {"reglages": {"fut.note": 42}},
+        {"reglages": {"fut.note": 46}},
+        {"reglages": {"fut.note": 39}},
+        {"reglages": {"fut.note": 45}},
+        {"reglages": {"fut.note": 56}},
+        {"reglages": {"fut.note": 51}}
+      ]
+    }
+  ],
+  "retours": [{}, {}]
+}

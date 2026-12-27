@@ -1,0 +1,96 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Wobble",
+  "famille": "basses",
+  "caracteres": ["sale"],
+  "description": "a talking filter",
+  "auteur": "TakoTakt DS",
+  "note": 36,
+  "ds": "Wobble",
+  "son": {
+    "reglages": {
+      "ampli.velocite": 15.50293,
+      "ampli.volume": 9.979,
+      "env_ampli.attaque": 1.001207,
+      "env_ampli.courbe": -20,
+      "env_ampli.declin": 192.4995,
+      "env_ampli.maintien": 90.55118,
+      "env_ampli.palier": 0.9542754,
+      "env_ampli.relache": 31.40711,
+      "env_filtre.attaque": 0.02346579,
+      "env_filtre.courbe": 100,
+      "env_filtre.declin": 0.846624,
+      "env_filtre.maintien": 100,
+      "env_filtre.palier": 1.443146,
+      "env_filtre.relache": 0.846624,
+      "filtre1.coupure": 299.2837,
+      "filtre1.reso": 59.05475,
+      "filtre1.saturation": 55,
+      "filtre1.suivi": 31.25,
+      "filtre1.type": 7,
+      "filtre1.velocite": 15.74803,
+      "lfo1.phase": 0.706949,
+      "lfo1.vitesse": 4.016906,
+      "lfo2.vitesse": 5.5,
+      "melange.bruit_sorte": 3,
+      "melange.glisse": 3.723575,
+      "melange.glisse_loi": 1,
+      "melange.jeu": 2,
+      "melange.osc1": 60.9375,
+      "melange.osc2": 39.0625,
+      "melange.sub": 31.25,
+      "melange.sub_onde": 1,
+      "melange.unisson": 1,
+      "osc1.ecart": 15.625,
+      "osc1.fin": -2.088268,
+      "osc1.phase": 1,
+      "osc2.demi_tons": -12,
+      "osc2.ecart": 15.625,
+      "osc2.fin": -0.1351434,
+      "osc2.onde": 1
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 23.76295, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "saturation.melange", "reglages": {"fil.quantite": 100}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.melange@1", "reglages": {"fil.quantite": 100}},
+      {"source": "macro8", "cible": "tranche.envoi_reverbe", "reglages": {"fil.quantite": 60}},
+      {"source": "macro8", "cible": "tranche.envoi_echo", "reglages": {"fil.quantite": 30}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 9.979, "fil.quantite": -8.061}
+      },
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -5.182}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width"},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 80,
+        "largeur.melange": 0,
+        "largeur.sous": 80
+      }
+    }
+  ]
+}

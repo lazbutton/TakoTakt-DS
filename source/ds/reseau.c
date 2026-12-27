@@ -478,7 +478,7 @@ static bool trame_de_tops(uint64_t tops, uint32_t *trame)
 }
 
 // Le nom de la console (réglages de la DS), en UTF-8.
-static void nom_console(char *nom, int n)
+void reseau_nom_console(char *nom, int n)
 {
     memset(nom, 0, (size_t)n);
     int l = PersonalData->nameLen;
@@ -527,7 +527,7 @@ static void ens_preparer(void)
     ens_pret = true;
     static const ens_horloge_t h = { tops_de_trame, trame_de_tops };
     char nom[NOM_MAX];
-    nom_console(nom, sizeof(nom));
+    reseau_nom_console(nom, sizeof(nom));
     uint8_t mac[6] = { 0 };
     Wifi_GetData(WIFIGETDATA_MACADDRESS, 6, mac);
     ens_init(&ens, ens_projet, &h, nom, (uint16_t)(mac[4] << 8 | mac[5]));
@@ -1191,10 +1191,73 @@ void reseau_envoyer_midi(void)
     ensemble_pomper();
 }
 
+// L'envoi du projet à l'Atelier (vers_atelier.c) : une prise à lui, le temps de
+// l'envoi, sur un port quelconque (l'Atelier répond d'où on lui écrit).
+
+static int prise_colis = -1;
+
+void reseau_colis_fermer(void)
+{
+    if (prise_colis >= 0)
+        closesocket(prise_colis);
+    prise_colis = -1;
+}
+
+bool reseau_colis_ouvrir(void)
+{
+    reseau_colis_fermer();
+    const int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0)
+        return false;
+    struct sockaddr_in a;
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_addr.s_addr = INADDR_ANY;
+    if (bind(s, (struct sockaddr *)&a, sizeof(a)) < 0)
+    {
+        closesocket(s);
+        return false;
+    }
+    int sans_attendre = 1;
+    ioctl(s, FIONBIO, &sans_attendre);
+    prise_colis = s;
+    int oui = 1;
+    setsockopt(prise_colis, SOL_SOCKET, SO_BROADCAST, &oui, sizeof(oui));
+    return true;
+}
+
+void reseau_colis_ecrire(uint32_t ip, uint16_t port, const uint8_t *b, int n)
+{
+    struct sockaddr_in a;
+    memset(&a, 0, sizeof(a));
+    a.sin_family = AF_INET;
+    a.sin_port = htons(port);
+    a.sin_addr.s_addr = ip;
+    // Un paquet refusé (la file de la radio pleine) est un paquet perdu :
+    // l'Atelier le redemande.
+    if (prise_colis >= 0)
+        sendto(prise_colis, b, (size_t)n, 0, (struct sockaddr *)&a, sizeof(a));
+}
+
+int reseau_colis_lire(uint32_t *ip, uint16_t *port, uint8_t *b, int n)
+{
+    struct sockaddr_in de;
+    socklen_t l = sizeof(de);
+    const int lu = prise_colis < 0 ? 0 : (int)recvfrom(prise_colis, b, (size_t)n, 0, (struct sockaddr *)&de, &l);
+    if (lu <= 0)
+        return 0;
+    *ip = de.sin_addr.s_addr;
+    *port = ntohs(de.sin_port);
+    return lu;
+}
+
 void reseau_tache(void)
 {
     if (radio_ensemble())
     {
+        // Un envoi à l'Atelier en route : il n'a plus de Wi-Fi.
+        if (atelier_occupe())
+            atelier_arreter();
         ensemble_tache();
         reseau_envoyer_midi();
         return;
@@ -1327,6 +1390,7 @@ void reseau_tache(void)
         rtp_tache(&rtp, t);
     }
 
+    atelier_tache();
     reseau_envoyer_midi();
 }
 

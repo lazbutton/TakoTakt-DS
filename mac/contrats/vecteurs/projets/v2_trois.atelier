@@ -1,0 +1,20 @@
+{
+  "format": "takotakt-atelier",
+  "version": 2,
+  "nom": "Trois",
+  "morceau": {"scenes": [{}, {"reglages": {"scene.melodie": 0}}]},
+  "pistes": [
+    {
+      "adresse": 3,
+      "nom": "Acide",
+      "teinte": "ambre",
+      "motif": {"motif.sens": 5, "motif.suit": 0},
+      "pas": [{"pas.actif": 1, "pas.note": 47}, {}, {"pas.actif": 1, "pas.note": 59, "pas.velocite": 72}]
+    },
+    {"adresse": 0, "nom": "Accords", "teinte": "rose", "motif": {"motif.sens": 4}},
+    {"adresse": 1, "teinte": "bleu", "motif": {"motif.sens": 5}}
+  ],
+  "retours": [{}, {}],
+  "general": {"reglages": {"general.continu": 1}},
+  "ecran": {"piste": 3}
+}

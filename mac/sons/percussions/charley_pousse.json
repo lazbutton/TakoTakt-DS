@@ -1,0 +1,102 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Charley",
+  "famille": "percussions",
+  "caracteres": ["brillant", "large", "metal"],
+  "description": "high, short",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "ds": "Charley",
+  "pousse_de": "percussions/charley",
+  "son": {
+    "reglages": {
+      "ampli.velocite": 46.50879,
+      "env_ampli.attaque": 1.001207,
+      "env_ampli.courbe": -20,
+      "env_ampli.declin": 45.13446,
+      "env_ampli.maintien": 0,
+      "env_ampli.palier": 0.9542754,
+      "env_ampli.relache": 39.04057,
+      "env_filtre.attaque": 0.02346579,
+      "env_filtre.courbe": 100,
+      "env_filtre.declin": 0.846624,
+      "env_filtre.maintien": 100,
+      "env_filtre.palier": 1.443146,
+      "env_filtre.relache": 0.846624,
+      "filtre1.coupure": 4231.592,
+      "filtre1.reso": 15.74756,
+      "filtre1.type": 9,
+      "filtre1.velocite": 47.24409,
+      "lfo1.forme": 0,
+      "lfo1.phase": 90.0088,
+      "lfo1.vitesse": 0.05,
+      "lfo2.vitesse": 5.5,
+      "melange.bruit_sorte": 3,
+      "melange.glisse_loi": 1,
+      "melange.osc1": 50,
+      "melange.osc2": 50,
+      "melange.sub_onde": 1,
+      "melange.unisson": 1,
+      "osc1.ecart": 15.625,
+      "osc1.fin": -2.088268,
+      "osc1.onde": 4,
+      "osc1.phase": 1,
+      "osc1.stereo": 70.3125,
+      "osc2.ecart": 15.625,
+      "osc2.fin": -2.088268,
+      "osc2.onde": 4,
+      "osc2.stereo": 70.3125,
+      "osc3.demi_tons": 24,
+      "osc3.onde": 1
+    },
+    "fils": [
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 15.821}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "saturation.gain", "reglages": {"fil.quantite": 45}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -55.296}},
+      {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.decalage": -100, "fil.quantite": 50}},
+      {"source": "macro4", "cible": "melange.osc2", "reglages": {"fil.decalage": -100, "fil.quantite": 50}},
+      {"source": "macro4", "cible": "melange.osc3", "reglages": {"fil.decalage": -100, "fil.quantite": -100}},
+      {"source": "lfo2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 8, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.largeur@1", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro7", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": -12.388}},
+      {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 21.094}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise", "reglages": {"macro.valeur": 100}},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {"sorte": "saturation", "reglages": {"saturation.gain": 9, "saturation.graves": 60, "saturation.sortie": -9}},
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 5,
+        "largeur.graves": 1,
+        "largeur.largeur": 65,
+        "largeur.sortie": 1.668,
+        "largeur.sous": 90
+      }
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {
+        "reverbe.amorti": 40,
+        "reverbe.coupe_bas": 250,
+        "reverbe.duree": 450,
+        "reverbe.lieu": 0,
+        "reverbe.melange": 14
+      }
+    }
+  ],
+  "tranche": {"tranche.envoi_echo": 11.71875}
+}

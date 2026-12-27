@@ -1,0 +1,14 @@
+{
+  "reglages": {
+    "vibrato.vitesse": {"code": 19456, "genre": "continu", "unite": "Hz", "choix": 0},
+    "vibrato.profondeur": {"code": 19457, "genre": "continu", "unite": "c", "choix": 0},
+    "vibrato.forme": {"code": 19458, "genre": "choix", "unite": "", "choix": 5},
+    "vibrato.montee": {"code": 19459, "genre": "continu", "unite": "ms", "choix": 0},
+    "vibrato.stereo": {"code": 19460, "genre": "continu", "unite": "\u00b0", "choix": 0},
+    "vibrato.retard": {"code": 19461, "genre": "continu", "unite": "ms", "choix": 0},
+    "vibrato.lissage": {"code": 19462, "genre": "continu", "unite": "%", "choix": 0},
+    "vibrato.melange": {"code": 19463, "genre": "continu", "unite": "%", "choix": 0},
+    "vibrato.synchro": {"code": 19464, "genre": "bascule", "unite": "", "choix": 0},
+    "vibrato.division": {"code": 19465, "genre": "choix", "unite": "", "choix": 16}
+  }
+}

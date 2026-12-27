@@ -1,0 +1,89 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Canopée",
+  "famille": "nappes",
+  "caracteres": ["large"],
+  "description": "swaying, vast",
+  "auteur": "TakoTakt",
+  "note": 60,
+  "son": {
+    "reglages": {
+      "ampli.velocite": 35,
+      "ampli.volume": 57.493,
+      "env_ampli.attaque": 1700,
+      "env_ampli.declin": 2500,
+      "env_ampli.maintien": 95,
+      "env_ampli.relache": 3200,
+      "filtre1.coupure": 5200,
+      "filtre1.reso": 6,
+      "filtre1.suivi": 30,
+      "lfo1.depart": 1,
+      "lfo1.forme": 7,
+      "lfo1.vitesse": 0.24,
+      "lfo2.vitesse": 4.6,
+      "lfo3.forme": 0,
+      "lfo3.vitesse": 0.11,
+      "melange.osc1": 34,
+      "melange.osc2": 24,
+      "melange.osc3": 14,
+      "osc1.ecart": 13,
+      "osc1.onde": 5,
+      "osc1.position": 30,
+      "osc1.stereo": 100,
+      "osc1.table": 3,
+      "osc1.unisson": 4,
+      "osc2.demi_tons": -12,
+      "osc2.ecart": 9,
+      "osc2.onde": 5,
+      "osc2.position": 52,
+      "osc2.stereo": 90,
+      "osc2.table": 3,
+      "osc2.unisson": 3,
+      "osc3.demi_tons": 7,
+      "osc3.ecart": 8,
+      "osc3.onde": 5,
+      "osc3.position": 16,
+      "osc3.stereo": 100,
+      "osc3.table": 3,
+      "osc3.unisson": 3
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.position", "reglages": {"fil.quantite": 26, "fil.sens": 1}},
+      {"source": "lfo3", "cible": "osc2.position", "reglages": {"fil.quantite": 20, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 34}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 16.575}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 0.5, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "tranche.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {"source": "macro8", "cible": "reverbe.melange", "reglages": {"fil.quantite": 45}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 57.493, "fil.quantite": -25.157}
+      },
+      {"source": "macro3", "cible": "saturation.melange@1", "reglages": {"fil.quantite": 100}}
+    ],
+    "dessins": {"lfo1": [[0, 0.2, 0], [0.18, 0.62, 0.3], [0.3, 0.4, 0], [0.55, 1, -0.2], [0.72, 0.55, 0], [1, 0.2, 0]]},
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.amorti": 35, "reverbe.coupe_bas": 180, "reverbe.duree": 2800, "reverbe.melange": 24}
+    },
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}}
+  ]
+}

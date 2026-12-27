@@ -1,0 +1,853 @@
+// Les opérations : tout changement du projet en est une, nommée, faite de données. appliquer rend le projet
+// d'après et l'opération qui défait exactement celle-ci.
+import {
+  borner,
+  NOMBRES,
+  reglage,
+  reglageNomme,
+  SOURCES,
+  TRANCHE_MORCEAU,
+  TRANCHES,
+  type IdReglage,
+} from '../gen/registre';
+import { estUnIdDePlugin, fauteDuDessin, fauteDuSample } from './lire';
+import {
+  aUnePiste,
+  aUnKit,
+  estUneTeinte,
+  nomDeLaPiste,
+  nomLibre,
+  peutEtreALaDs,
+  reglageDeScene,
+  sourceDeLaPiste,
+  teinteDeLaPiste,
+  teinteLibre,
+  trancheEcoutee,
+  tranchePour,
+  type TeinteDePiste,
+} from './pistes';
+import {
+  aSaPlace,
+  avecPiste,
+  BATTERIE,
+  busDe,
+  cheminPas,
+  cheminReglages,
+  cheminTranche,
+  ecrireCible,
+  ETAT_MAX,
+  ETATS_MAX,
+  LFOS,
+  lireCible,
+  MODULES_DES_EFFETS,
+  noeudDe,
+  NOMME_VIDE,
+  PAS_VIDE,
+  pisteNeuve,
+  PLUGIN,
+  pluginDe,
+  octetsEnBase64,
+  poidsDesEtats,
+  poidsDesSamples,
+  reglagesDUnKit,
+  reglageVise,
+  repeter,
+  TRANCHES_DE_PISTE,
+  valeurDe,
+  VIDE,
+  type Adresse,
+  type Chemin,
+  type Echantillon,
+  type Effet,
+  type Fil,
+  type Fut,
+  type IdLfo,
+  type Json,
+  type Nomme,
+  type Pas,
+  type Piste,
+  type PointDessin,
+  type Projet,
+  type Reglages,
+  type Son,
+  type SonDuFut,
+  type Sorte,
+} from './projet';
+import type { FichierSon } from './sons';
+
+/** Ce qui porte un nom. */
+export type Nommable =
+  | { readonly quoi: 'projet' }
+  /** Vide : la piste porte le nom de sa sorte. */
+  | { readonly quoi: 'piste'; readonly tranche: number }
+  | { readonly quoi: 'son'; readonly tranche: number }
+  | { readonly quoi: 'macro'; readonly tranche: number; readonly rang: number }
+  | { readonly quoi: 'scene'; readonly rang: number };
+
+/** Un son de la sonothèque, et son identifiant (« nappes/choeur »). */
+export interface SonNomme {
+  readonly id: string;
+  readonly fichier: FichierSon;
+}
+
+/** Un nœud du projet et ce qu'il vaut (sans valeur : la clé s'en va). */
+export interface Noeud {
+  readonly chemin: Chemin;
+  readonly valeur?: unknown;
+}
+
+export type Operation =
+  /** Un réglage prend une valeur (ramenée dans ses bornes) ; null : celle par défaut. */
+  | { readonly op: 'regler'; readonly adresse: Adresse; readonly valeur: number | null }
+  /** Un pas (ou une frappe : fût × 64 + pas) verrouille une cible de sa piste ; null : il la relâche. */
+  | {
+      readonly op: 'verrouiller';
+      readonly tranche: number;
+      readonly pas: number;
+      readonly cible: string;
+      readonly valeur: number | null;
+    }
+  /** Remplace des pas qui se suivent : coller, effacer, tirer au hasard. */
+  | { readonly op: 'poser_pas'; readonly tranche: number; readonly rang: number; readonly pas: readonly Pas[] }
+  /** Pose un effet ; null : le retire. Les fils et les verrous qui visaient l'effet d'avant s'en vont avec lui. */
+  | {
+      readonly op: 'poser_effet';
+      readonly tranche: number;
+      readonly emplacement: number;
+      readonly effet: Effet | null;
+    }
+  /** L'état que le plugin de cet emplacement dit avoir, en base 64 : ce qu'on a tourné dans sa fenêtre. Le moteur n'en
+   * reçoit rien, c'est lui qui le dit ; la défaire le lui rend. « id » : le plugin dont il est. */
+  | {
+      readonly op: 'garder_etat';
+      readonly tranche: number;
+      readonly emplacement: number;
+      readonly id: string;
+      readonly etat: string;
+    }
+  /** Déplace un effet ; ceux d'entre les deux places glissent d'un cran, les fils et les verrous suivent. */
+  | { readonly op: 'deplacer_effet'; readonly tranche: number; readonly de: number; readonly vers: number }
+  /** Pose un fil à cette place de la table ; null : le retire. */
+  | { readonly op: 'poser_fil'; readonly tranche: number; readonly rang: number; readonly fil: Fil | null }
+  /** Le dessin d'un LFO ; aucun point : il n'en a plus. */
+  | {
+      readonly op: 'dessiner';
+      readonly tranche: number;
+      readonly lfo: IdLfo;
+      readonly points: readonly PointDessin[];
+    }
+  /** Remplace le son d'une piste ; pour un kit, les réglages de ses fûts avec. Ni les pas, ni les effets. */
+  | {
+      readonly op: 'poser_son';
+      readonly tranche: number;
+      readonly son: Son;
+      readonly futs?: readonly Reglages[];
+      /** D'où vient chacun de ces fûts ; null, ou rien : on le retrouve d'après ses réglages. */
+      readonly sons?: readonly (SonDuFut | null)[];
+      /** Le sample de chacun ; null, ou rien : comme pour poser_fut. */
+      readonly echantillons?: readonly (Echantillon | null)[];
+    }
+  /** Un fût d'un kit prend ces réglages à la place des siens, et ce nom ; ses frappes restent. « prendreUnFut » dit ce qui
+   * est au morceau et se garde. */
+  | {
+      readonly op: 'poser_fut';
+      readonly tranche: number;
+      readonly fut: number;
+      readonly reglages: Reglages;
+      readonly son: SonDuFut | null;
+      /** Son sample. Rien : le fût garde le sien si ces réglages l'allument encore, et le perd sinon. */
+      readonly echantillon?: Echantillon | null;
+    }
+  | { readonly op: 'inserer_accord'; readonly rang: number; readonly accord: Reglages }
+  | { readonly op: 'retirer_accord'; readonly rang: number }
+  | { readonly op: 'deplacer_accord'; readonly de: number; readonly vers: number }
+  | { readonly op: 'inserer_scene'; readonly rang: number; readonly scene: Nomme }
+  | { readonly op: 'retirer_scene'; readonly rang: number }
+  | { readonly op: 'deplacer_scene'; readonly de: number; readonly vers: number }
+  | { readonly op: 'nommer'; readonly cible: Nommable; readonly nom: string }
+  /** Une piste de plus, à la première tranche libre de sa sorte (tranchePour la dit d'avance) ; une deuxième batterie est
+   * un kit, à la tranche d'un instrument. À cette place, de 1 à 8,
+   * elle repousse les suivantes ; à une place libre, quelle qu'elle soit, ou sans place dite, elle arrive après la
+   * dernière. Sans nom ni teinte : ceux de sa sorte, ou les premiers libres. Elle joue dans toutes les scènes. */
+  | {
+      readonly op: 'ajouter_piste';
+      readonly sorte: Sorte;
+      readonly son?: SonNomme;
+      readonly place?: number;
+      readonly nom?: string;
+      readonly teinte?: TeinteDePiste;
+    }
+  /** Sa tranche revient à ce qu'est le moteur sans elle, et les scènes l'oublient. Un suiveur ou une Pompe qui
+   * l'écoutait revient à sa source par défaut, le Kick. */
+  | { readonly op: 'retirer_piste'; readonly tranche: number }
+  /** La même à une autre tranche : son son, son motif, ses effets, son mixage, les scènes où elle joue. Sa place comme
+   * ajouter_piste ; un autre nom, une autre teinte. */
+  | { readonly op: 'dupliquer_piste'; readonly tranche: number; readonly place?: number }
+  /** L'amène à cette place, de 1 à 8 (une place libre : la dernière) ; celles d'entre les deux glissent d'un cran. Le
+   * moteur n'en sait rien. */
+  | { readonly op: 'deplacer_piste'; readonly tranche: number; readonly place: number }
+  | { readonly op: 'teinter_piste'; readonly tranche: number; readonly teinte: TeinteDePiste }
+  /** Plus aucun pas, ni aucun verrou. La longueur du motif, son sens et le reste de ses réglages restent. */
+  | { readonly op: 'vider_motif'; readonly tranche: number }
+  /** Plusieurs opérations qui n'en font qu'une, sous un nom (« varier », « coller »). */
+  | { readonly op: 'ensemble'; readonly nom: string; readonly operations: readonly Operation[] }
+  /** Remet des nœuds tels qu'ils étaient : ce que rend l'inverse de la plupart des autres. */
+  | { readonly op: 'remettre'; readonly noeuds: readonly Noeud[] };
+
+/** Une opération qui ne va pas sur ce projet : une faute de l'appelant. Le projet n'a pas changé. */
+export class ErreurOperation extends Error {
+  override readonly name = 'ErreurOperation';
+}
+
+/** Les états des plugins et les samples pèseraient plus que ne porte un morceau (ETATS_MAX) : son fichier ne se rouvrirait
+ * pas. */
+export class EtatsTropLourds extends ErreurOperation {}
+/** De même, quand ce sont les samples qui grossissent. */
+export class SamplesTropLourds extends EtatsTropLourds {}
+
+function exiger(condition: boolean, quoi: string): asserts condition {
+  if (!condition) throw new ErreurOperation(quoi);
+}
+
+const entre = (x: number, min: number, max: number): boolean => Number.isInteger(x) && x >= min && x <= max;
+
+// --- Les nœuds ----------------------------------------------------------------------------------
+
+type Objet = Record<string | number, unknown>;
+const estObjet = (v: unknown): v is Objet => typeof v === 'object' && v !== null;
+
+/** L'arbre où ce nœud vaut cela. Ce qui n'est pas sur le chemin est partagé. */
+function mettre(racine: unknown, chemin: Chemin, valeur: unknown): unknown {
+  const [cle, ...suite] = chemin;
+  if (cle === undefined) return valeur;
+  exiger(estObjet(racine), 'this path leads nowhere');
+  if (Array.isArray(racine)) {
+    const l = racine as readonly unknown[];
+    exiger(typeof cle === 'number' && cle < l.length, 'this path leaves a list');
+    const x = mettre(l[cle], suite, valeur);
+    // Rien, dans une liste : une piste qui s'en va, et laisse un trou. slice garde les autres trous, with les comblerait.
+    if (x === undefined) return avecPiste(l as readonly Piste[], cle, null);
+    const copie = l.slice();
+    copie[cle] = x;
+    return copie;
+  }
+  const v = mettre(Object.hasOwn(racine, cle) ? racine[cle] : undefined, suite, valeur);
+  if (v !== undefined) return { ...racine, [cle]: v };
+  return Object.fromEntries(Object.entries(racine).filter(([c]) => c !== cle));
+}
+
+const changer = (p: Projet, chemin: Chemin, valeur: unknown): Projet => mettre(p, chemin, valeur) as Projet;
+
+/** Les plus petits nœuds qui diffèrent entre deux projets, avec ce qu'ils valent dans le premier. Deux listes de
+ * longueurs différentes diffèrent en entier. */
+export function differences(a: unknown, b: unknown, chemin: Chemin = []): Noeud[] {
+  if (a === b) return [];
+  if (estObjet(a) && estObjet(b) && Array.isArray(a) === Array.isArray(b)) {
+    if (!Array.isArray(a) || a.length === (b as unknown as unknown[]).length) {
+      const cles = Array.isArray(a) ? a.keys() : new Set([...Object.keys(a), ...Object.keys(b)]);
+      return [...cles].flatMap((c) => {
+        const [la, ici] = [Object.hasOwn(a, c), Object.hasOwn(b, c)];
+        if (la && ici) return differences(a[c], b[c], [...chemin, c]);
+        // Dans aucun des deux : une tranche sans piste.
+        if (!la && !ici) return [];
+        return [la ? { chemin: [...chemin, c], valeur: a[c] } : { chemin: [...chemin, c] }];
+      });
+    }
+  }
+  return [{ chemin, valeur: a }];
+}
+
+// --- Ce que les opérations partagent --------------------------------------------------------------
+
+/** Le tempo se règle au dixième ; les autres réglages continus, sans pas. */
+function valeurReglee(id: IdReglage, v: number): number {
+  return id === 'morceau.tempo' ? Math.round(v * 10) / 10 : v;
+}
+
+/** Des réglages venus de l'appelant : des nombres finis, sans ceux par défaut. */
+function propres(v: Reglages): Reglages {
+  const paires = Object.entries(v).filter(([id, x]) => {
+    const r = reglageNomme(id);
+    exiger(r === undefined || (typeof x === 'number' && Number.isFinite(x)), `${id}: a finite number is expected`);
+    return r === undefined || r.retire || x !== r.defaut;
+  });
+  return paires.length === 0 ? VIDE : Object.fromEntries(paires);
+}
+
+function pasPropre(p: Pas): Pas {
+  for (const [cle, x] of Object.entries(p.verrous)) {
+    exiger(
+      reglageNomme(lireCible(cle).id) === undefined || (typeof x === 'number' && Number.isFinite(x)),
+      `${cle}: a finite number is expected`,
+    );
+  }
+  return { ...p, reglages: propres(p.reglages) };
+}
+
+const nommePropre = (n: Nomme): Nomme => ({ ...n, nom: nomPropre(n.nom), reglages: propres(n.reglages) });
+const filPropre = (f: Fil): Fil => ({ ...f, reglages: propres(f.reglages) });
+
+/** Un nom d'une ligne, sans caractère de contrôle, de 80 caractères au plus. */
+export function nomPropre(nom: string): string {
+  const net = nom.replace(/\p{Cc}+/gu, ' ');
+  return [...net.trim()].slice(0, 80).join('').trim();
+}
+
+const nbPas = (kit: boolean): number => (kit ? NOMBRES.futs * NOMBRES.pas : NOMBRES.pas);
+
+/** Change la cible de chaque fil et de chaque verrou d'une tranche : f rend la nouvelle, ou null pour l'ôter. */
+function changerCibles(p: Projet, tranche: number, f: (cible: string) => string | null): Projet {
+  const piste = p.pistes[tranche];
+  if (piste === undefined) return p; // un retour, le général : ni fil, ni pas
+  const surPas = (pas: Pas): Pas => {
+    const cles = Object.keys(pas.verrous);
+    if (cles.every((c) => f(c) === c)) return pas;
+    const paires = Object.entries(pas.verrous).flatMap(([c, v]) => {
+      const vers = f(c);
+      return vers === null ? [] : [[vers, v] as const];
+    });
+    return { ...pas, verrous: Object.fromEntries(paires) };
+  };
+  const surFil = (fil: Fil | null): Fil | null => {
+    if (fil === null) return null;
+    const cible = f(fil.cible);
+    if (cible === fil.cible) return fil;
+    return cible === null ? null : { ...fil, cible };
+  };
+  const apres = {
+    ...piste,
+    son: { ...piste.son, fils: piste.son.fils.map(surFil) },
+    pas: piste.pas.map(surPas),
+    futs: piste.futs.map((fut) => ({ ...fut, frappes: fut.frappes.map(surPas) })),
+  };
+  return { ...p, pistes: avecPiste(p.pistes, tranche, apres) };
+}
+
+/** L'emplacement que vise cette cible, si c'est un effet. Un effet inconnu se reconnaît au nom de sa sorte. */
+function emplacementVise(cible: string, effets: readonly (Effet | null)[]): number | null {
+  const { id, rang } = lireCible(cible);
+  const r = reglageNomme(id);
+  if (rang >= NOMBRES.emplacements) return null;
+  if (r !== undefined) return r.portee === 'effet' ? rang : null;
+  return effets[rang]?.sorte === id.slice(0, id.indexOf('.')) ? rang : null;
+}
+
+/** Une liste dont l'élément « de » est passé en « vers ». */
+export function deplacer<T>(l: readonly T[], de: number, vers: number): readonly T[] {
+  return l.toSpliced(de, 1).toSpliced(vers, 0, ...l.slice(de, de + 1));
+}
+
+/** Où va le rang i quand « de » passe en « vers ». */
+function rangApres(i: number, de: number, vers: number): number {
+  if (i === de) return vers;
+  if (de < vers) return i > de && i <= vers ? i - 1 : i;
+  return i >= vers && i < de ? i + 1 : i;
+}
+
+// --- Les listes du morceau : les accords et les scènes --------------------------------------------
+
+interface Suite {
+  readonly cle: 'accords' | 'scenes';
+  readonly nombre: IdReglage;
+  readonly vide: Reglages | Nomme;
+  readonly max: number;
+}
+const ACCORDS: Suite = { cle: 'accords', nombre: 'morceau.nb_accords', vide: VIDE, max: NOMBRES.accords };
+const SCENES: Suite = { cle: 'scenes', nombre: 'morceau.nb_scenes', vide: NOMME_VIDE, max: NOMBRES.scenes };
+
+const nombreDe = (p: Projet, s: Suite): number => {
+  const r = reglageNomme(s.nombre);
+  const v = p.morceau.reglages[s.nombre];
+  return r === undefined ? 0 : typeof v === 'number' ? borner(r, v) : r.defaut;
+};
+
+function changerSuite(p: Projet, s: Suite, liste: readonly unknown[], n: number): Projet {
+  const avec = changer(p, ['morceau', s.cle], liste);
+  return regler(avec, { tranche: 255, rang: 0, id: s.nombre }, n);
+}
+
+function inserer(p: Projet, s: Suite, rang: number, x: Reglages | Nomme): Projet {
+  const n = nombreDe(p, s);
+  exiger(n < s.max, `${s.max} ${s.cle} at most`);
+  exiger(entre(rang, 0, n), `${s.cle}: no slot ${rang}`);
+  return changerSuite(p, s, p.morceau[s.cle].toSpliced(rang, 0, x as never).slice(0, s.max), n + 1);
+}
+
+function retirer(p: Projet, s: Suite, rang: number): Projet {
+  const n = nombreDe(p, s);
+  exiger(n > 1, `${s.cle}: one always stays`);
+  exiger(entre(rang, 0, n - 1), `${s.cle}: no slot ${rang}`);
+  return changerSuite(p, s, [...p.morceau[s.cle].toSpliced(rang, 1), s.vide], n - 1);
+}
+
+function deplacerDans(p: Projet, s: Suite, de: number, vers: number): Projet {
+  const n = nombreDe(p, s);
+  exiger(entre(de, 0, n - 1) && entre(vers, 0, n - 1), `${s.cle}: from ${de} to ${vers}?`);
+  return changer(p, ['morceau', s.cle], deplacer<unknown>(p.morceau[s.cle], de, vers));
+}
+
+// --- Une par une ----------------------------------------------------------------------------------
+
+function regler(p: Projet, a: Adresse, valeur: number | null): Projet {
+  const r = reglageNomme(a.id);
+  exiger(r !== undefined && !r.retire, `${a.id}: unknown or removed parameter`);
+  exiger(
+    aSaPlace(r, a.tranche, a.rang, aUnKit(p, a.tranche)) &&
+      (a.tranche === TRANCHE_MORCEAU || busDe(p, a.tranche) !== undefined),
+    `${a.id}: nothing on channel ${a.tranche}, slot ${a.rang}`,
+  );
+  // Son son et ses pas n'iraient plus : on la retire, et on en ajoute une autre.
+  exiger(a.id !== 'piste.sorte', 'a track’s type is chosen when it is added');
+  if (r.portee === 'fil')
+    exiger((p.pistes[a.tranche]?.son.fils[a.rang] ?? null) !== null, `no route in slot ${a.rang}`);
+  if (r.portee === 'effet') {
+    const sorte = busDe(p, a.tranche)?.effets[a.rang]?.sorte;
+    exiger(sorte !== undefined, `no effect in slot ${a.rang}`);
+    exiger(r.module === 'emplacement' || r.module === sorte, `${a.id}: the effect in this slot is “${sorte}”`);
+  }
+  exiger(valeur === null || !Number.isNaN(valeur), `${a.id}: a number is expected`);
+  let v = valeur === null ? r.defaut : borner(r, valeurReglee(a.id, valeur));
+  if (v === 0) v = 0; // jamais −0
+  // Une piste que la DS n'a pas ne quitte pas l'Atelier.
+  if (a.id === 'piste.cote' && !peutEtreALaDs(p, a.tranche)) v = r.defaut;
+  return changer(p, [...cheminReglages(r, a.tranche, a.rang), a.id], v === r.defaut ? undefined : v);
+}
+
+function verrouiller(p: Projet, tranche: number, pas: number, cible: string, valeur: number | null): Projet {
+  const kit = aUnKit(p, tranche);
+  exiger(aUnePiste(p, tranche) && entre(pas, 0, nbPas(kit) - 1), `no step ${pas} on channel ${tranche}`);
+  const c = lireCible(cible);
+  const chemin = [...cheminPas(tranche, pas, kit), 'verrous', ecrireCible(c.id, c.rang)];
+  if (valeur === null) return noeudDe(p, chemin) === undefined ? p : changer(p, chemin, undefined);
+  const v = reglageVise(cible, tranche, 'verrou', kit);
+  exiger(v !== null, `${cible}: can’t be locked here`);
+  exiger(!Number.isNaN(valeur), `${cible}: a number is expected`);
+  const x = borner(v.r, valeur);
+  return changer(p, chemin, x === 0 ? 0 : x);
+}
+
+function poserPas(p: Projet, tranche: number, rang: number, pas: readonly Pas[]): Projet {
+  const kit = aUnKit(p, tranche);
+  exiger(
+    aUnePiste(p, tranche) && entre(rang, 0, nbPas(kit)) && rang + pas.length <= nbPas(kit),
+    `${pas.length} steps don’t fit at position ${rang} of channel ${tranche}`,
+  );
+  return pas.reduce((q, x, i) => changer(q, cheminPas(tranche, rang + i, kit), pasPropre(x)), p);
+}
+
+function poserEffet(p: Projet, tranche: number, emplacement: number, effet: Effet | null): Projet {
+  const bus = busDe(p, tranche);
+  exiger(bus !== undefined && entre(emplacement, 0, 7), `no slot ${emplacement} on channel ${tranche}`);
+  if (effet !== null) {
+    exiger(
+      MODULES_DES_EFFETS.some((m) => m.module === effet.sorte),
+      `unknown effect: ${effet.sorte}`,
+    );
+    exiger(
+      (effet.sorte === PLUGIN) === (effet.plugin !== undefined),
+      'a plugin effect says which plugin, no other does',
+    );
+    exiger(effet.plugin === undefined || estUnIdDePlugin(effet.plugin.id), 'a plugin needs its identity');
+  }
+  const net = effet === null ? null : { ...effet, reglages: propres(effet.reglages) };
+  const q = changer(p, [...cheminTranche(tranche), 'effets', emplacement], net);
+  if (bus.effets[emplacement]?.sorte === effet?.sorte) return q;
+  return changerCibles(q, tranche, (c) => (emplacementVise(c, bus.effets) === emplacement ? null : c));
+}
+
+function garderEtat(p: Projet, o: Extract<Operation, { op: 'garder_etat' }>): Projet {
+  const { tranche, emplacement, id, etat } = o;
+  exiger(pluginDe(p, tranche, emplacement)?.id === id, `another plugin in slot ${emplacement} on channel ${tranche}`);
+  // Un plugin qui ne dit rien garde ce qu'on sait de lui.
+  if (etat === '') return p;
+  exiger(etat.length <= 4 * Math.ceil(ETAT_MAX / 3), 'this plugin state is too big');
+  return changer(p, [...cheminTranche(tranche), 'effets', emplacement, 'plugin', 'etat'], etat);
+}
+
+function deplacerEffet(p: Projet, tranche: number, de: number, vers: number): Projet {
+  const bus = busDe(p, tranche);
+  exiger(bus !== undefined && entre(de, 0, 7) && entre(vers, 0, 7), `effect: from ${de} to ${vers}?`);
+  const q = changer(p, [...cheminTranche(tranche), 'effets'], deplacer(bus.effets, de, vers));
+  return changerCibles(q, tranche, (c) => {
+    const e = emplacementVise(c, bus.effets);
+    return e === null ? c : ecrireCible(lireCible(c).id, rangApres(e, de, vers));
+  });
+}
+
+function poserFil(p: Projet, tranche: number, rang: number, fil: Fil | null): Projet {
+  exiger(aUnePiste(p, tranche) && entre(rang, 0, NOMBRES.fils - 1), `no route ${rang} on channel ${tranche}`);
+  if (fil !== null) {
+    exiger(
+      SOURCES.some((s) => s.id === fil.source),
+      `unknown source: ${fil.source}`,
+    );
+    exiger(
+      reglageVise(fil.cible, tranche, 'fil', aUnKit(p, tranche)) !== null,
+      `${fil.cible}: can’t be modulated here`,
+    );
+  }
+  return changer(p, ['pistes', tranche, 'son', 'fils', rang], fil && filPropre(fil));
+}
+
+function dessiner(p: Projet, tranche: number, lfo: IdLfo, points: readonly PointDessin[]): Projet {
+  exiger(aUnePiste(p, tranche) && !aUnKit(p, tranche) && LFOS.includes(lfo), `no ${lfo} on channel ${tranche}`);
+  const faute = fauteDuDessin(points as unknown as Json);
+  exiger(faute === null, faute ?? '');
+  return changer(p, ['pistes', tranche, 'son', 'dessins', lfo], points.length === 0 ? undefined : points);
+}
+
+/** « echantillon » : son sample ; rien : le sien, si ces réglages l'allument. */
+function futAvec(f: Fut, reglages: Reglages, son: SonDuFut | null, echantillon?: Echantillon | null): Fut {
+  const { frappes, autres } = f;
+  const sample = echantillon ?? (reglages['fut_echantillon.actif'] === 1 ? f.echantillon : undefined);
+  if (sample !== undefined) {
+    const faute = fauteDuSample(sample, octetsEnBase64(sample.octets));
+    exiger(faute === null, `this sample can’t be played: ${faute ?? ''}`);
+  }
+  return {
+    reglages,
+    frappes,
+    ...(sample === undefined ? {} : { echantillon: sample }),
+    ...(autres === undefined ? {} : { autres }),
+    ...(son === null ? {} : { son: { ...son, nom: nomPropre(son.nom) } }),
+  };
+}
+
+function poserFut(p: Projet, o: Extract<Operation, { readonly op: 'poser_fut' }>): Projet {
+  const { tranche, fut: f, reglages, son, echantillon } = o;
+  const fut = p.pistes[tranche]?.futs[f];
+  exiger(fut !== undefined, `no drum ${f} on channel ${tranche}`);
+  return changer(p, ['pistes', tranche, 'futs', f], futAvec(fut, propres(reglages), son, echantillon));
+}
+
+function poserSon(p: Projet, o: Extract<Operation, { readonly op: 'poser_son' }>): Projet {
+  const { tranche, son, futs, sons, echantillons } = o;
+  const piste = p.pistes[tranche];
+  exiger(piste !== undefined, `no sound on channel ${tranche}`);
+  exiger(son.fils.length === NOMBRES.fils && son.macros.length === NOMBRES.macros, 'a whole sound is expected');
+  exiger(futs === undefined || aUnKit(p, tranche), 'only a kit has drums');
+  const net: Son = {
+    ...son,
+    nom: nomPropre(son.nom),
+    reglages: propres(son.reglages),
+    fils: son.fils.map((f) => f && filPropre(f)),
+    macros: son.macros.map(nommePropre),
+  };
+  // Un fût coupé, ou écouté seul, le reste : c'est le jeu du morceau, pas le son.
+  const duJeu = (r: Reglages, oui: boolean): Reglages =>
+    Object.fromEntries(Object.entries(r).filter(([id]) => id.startsWith('fut_jeu.') === oui));
+  const nouveaux = piste.futs.map((f, i) => {
+    const v = futs?.[i];
+    if (v === undefined) return f;
+    const reglages = { ...duJeu(propres(v), false), ...duJeu(f.reglages, true) };
+    // Un fût dont rien ne change garde son nom.
+    const leMeme = sons === undefined && !echantillons?.[i] && differences(f.reglages, reglages).length === 0;
+    return futAvec(f, reglages, leMeme ? (f.son ?? null) : (sons?.[i] ?? null), echantillons?.[i] ?? undefined);
+  });
+  return { ...p, pistes: avecPiste(p.pistes, tranche, { ...piste, son: net, futs: nouveaux }) };
+}
+
+const ENVOIS: readonly IdReglage[] = ['tranche.envoi_echo', 'tranche.envoi_reverbe'];
+const NOTE_DU_FUT: IdReglage = 'fut.note';
+
+/**
+ * Charger un son sur une piste : ses effets, son son (et les fûts d'un kit), ses envois. La piste passe du côté
+ * Atelier. Ni ses pas, ni son volume, ni son pano ne bougent ; un verrou sur un effet de l'ancienne chaîne s'en va avec
+ * lui. Une seule opération, donc une seule annulation.
+ * @param id son identifiant dans la sonothèque (le projet le garde dans « origine »)
+ */
+export function chargerSon(
+  p: Projet,
+  tranche: number,
+  id: string,
+  s: FichierSon,
+): Extract<Operation, { op: 'ensemble' }> {
+  const kit = tranche === BATTERIE || aUnKit(p, tranche);
+  if (kit !== (s.futs !== null)) {
+    throw new ErreurOperation(kit ? 'a kit takes a kit sound' : 'a track takes an instrument');
+  }
+  const mener = (r: IdReglage, valeur: number): Operation => ({
+    op: 'regler',
+    adresse: { tranche, rang: 0, id: r },
+    valeur,
+  });
+  const envoi = (r: IdReglage): number => {
+    const v = s.tranche[r];
+    return typeof v === 'number' ? v : reglage(r).defaut;
+  };
+  // La note MIDI d'un fût appartient au projet : un kit n'en porte pas.
+  const futs = s.futs?.map((f, i) => {
+    const note = p.pistes[tranche]?.futs[i]?.reglages[NOTE_DU_FUT];
+    return note === undefined ? f : { ...f, [NOTE_DU_FUT]: note };
+  });
+  return {
+    op: 'ensemble',
+    nom: 'charger',
+    operations: [
+      // Les effets d'abord : en poser un retire les fils qui visaient celui d'avant.
+      ...s.effets.map((effet, emplacement): Operation => ({ op: 'poser_effet', tranche, emplacement, effet })),
+      {
+        op: 'poser_son',
+        tranche,
+        son: { ...s.son, nom: s.nom, origine: id },
+        ...(futs === undefined ? {} : { futs }),
+        ...(s.echantillons === undefined ? {} : { echantillons: s.echantillons }),
+      },
+      ...ENVOIS.map((r) => mener(r, envoi(r))),
+      mener('piste.cote', 1),
+    ],
+  };
+}
+
+// --- Les pistes elles-mêmes -----------------------------------------------------------------------
+
+/** Ce que disent les scènes d'une piste ; pour la batterie, de ses fûts aussi. (D'un autre kit, elles disent s'il joue :
+ * ses fûts ne suivent que fut_jeu, contrats/PROJET.md.) */
+function reglagesDesScenes(tranche: number): readonly IdReglage[] {
+  const sien = reglageDeScene(tranche);
+  const futs =
+    tranche === BATTERIE
+      ? Array.from({ length: NOMBRES.futs }, (_, f) => reglageNomme(`scene.fut${f + 1}`)?.id ?? null)
+      : [];
+  return [sien, ...futs].filter((id) => id !== null);
+}
+
+/** Les scènes disent de cette tranche ce qu'elles disent de l'autre ; null : elles l'oublient, et elle y joue. */
+function dansLesScenes(p: Projet, tranche: number, comme: number | null): Projet {
+  const sources = comme === null ? [] : reglagesDesScenes(comme);
+  return reglagesDesScenes(tranche).reduce(
+    (q, id, i) =>
+      q.morceau.scenes.reduce((s, scene, rang) => {
+        const source = sources[i];
+        const v = source === undefined ? undefined : scene.reglages[source];
+        return scene.reglages[id] === v ? s : changer(s, ['morceau', 'scenes', rang, 'reglages', id], v);
+      }, q),
+    p,
+  );
+}
+
+/** Une place de 1 à 8. */
+function exigerUnePlace(place: number): void {
+  exiger(entre(place, 1, TRANCHES_DE_PISTE.length), `there is no slot ${place}`);
+}
+
+/** Pose une piste neuve à une tranche libre, à cette place ou à la fin. Les places libres sont toutes à la fin. */
+function installer(p: Projet, tranche: number, piste: Piste, place = TRANCHES_DE_PISTE.length): Projet {
+  exigerUnePlace(place);
+  const places = p.places.toSpliced(place - 1, 0, tranche);
+  return { ...p, pistes: avecPiste(p.pistes, tranche, piste), places };
+}
+
+/** La piste de cette tranche ; l'appelant se trompe s'il n'y en a pas. */
+function pisteDe(p: Projet, tranche: number): Piste {
+  const piste = p.pistes[tranche];
+  exiger(piste !== undefined, `no track on channel ${tranche}`);
+  return piste;
+}
+
+function prendreTranche(p: Projet, sorte: Sorte): number {
+  const tranche = tranchePour(p, sorte);
+  exiger(tranche !== null, 'there is no free track left');
+  return tranche;
+}
+
+function ajouterPiste(p: Projet, o: Extract<Operation, { op: 'ajouter_piste' }>): Projet {
+  const tranche = prendreTranche(p, o.sorte);
+  const neuve = pisteNeuve(o.sorte, tranche);
+  exiger(o.teinte === undefined || estUneTeinte(o.teinte), `unknown color: ${o.teinte}`);
+  const piste: Piste = {
+    ...neuve,
+    nom: o.nom === undefined ? nomLibre(p, neuve.nom) : nomPropre(o.nom),
+    teinte: o.teinte ?? (estUneTeinte(neuve.teinte) ? teinteLibre(p, neuve.teinte) : neuve.teinte),
+  };
+  const q = dansLesScenes(installer(p, tranche, piste, o.place), tranche, null);
+  return o.son === undefined ? q : transformer(q, chargerSon(q, tranche, o.son.id, o.son.fichier));
+}
+
+/** Où une source écoute cette piste : le suiveur de chaque piste, la Pompe de chaque chaîne, retours et général compris. */
+function quiEcoutent(p: Projet, tranche: number): Adresse[] {
+  const chaines = TRANCHES.filter((t) => busDe(p, t.n) !== undefined);
+  const suiveurs = p.places.map((t): Adresse => ({ tranche: t, rang: 0, id: 'suiveur.source' }));
+  const pompes = chaines.flatMap(({ n }) =>
+    (busDe(p, n)?.effets ?? []).flatMap((e, rang): Adresse[] =>
+      e?.sorte === 'pompe' ? [{ tranche: n, rang, id: 'pompe.source' }] : [],
+    ),
+  );
+  return [...suiveurs, ...pompes].filter((a) => trancheEcoutee(valeurDe(p, a)) === tranche);
+}
+
+function retirerPiste(p: Projet, tranche: number): Projet {
+  pisteDe(p, tranche);
+  const q = dansLesScenes(p, tranche, null);
+  const sans = { ...q, pistes: avecPiste(p.pistes, tranche, null), places: p.places.filter((t) => t !== tranche) };
+  // Ce qui l'écoutait n'entendrait plus rien, puis la piste qui prendra sa tranche : il revient au départ, le Kick.
+  return quiEcoutent(sans, tranche).reduce<Projet>((r, a) => regler(r, a, null), sans);
+}
+
+/** Du son de la DS, la copie ne garde que d'où il vient : la console ne joue que la piste du .sds, ou sa batterie. */
+const DE_LA_CONSOLE = ['patch', 'canal', 'sortie', 'son', 'modele', 'echo', 'volume', 'envoi'];
+
+function dupliquerPiste(p: Projet, de: number, place: number | undefined): Projet {
+  const modele = pisteDe(p, de);
+  const kit = aUnKit(p, de);
+  const tranche = prendreTranche(p, kit ? 'batterie' : 'melodie');
+  const sans = (v: Reglages, cles: readonly string[]): Reglages =>
+    Object.fromEntries(Object.entries(v).filter(([c]) => !cles.includes(c)));
+  const piste: Piste = {
+    ...modele,
+    nom: nomPropre(nomLibre(p, nomDeLaPiste(p, de))),
+    teinte: teinteLibre(p, teinteDeLaPiste(p, de) ?? 'rose'),
+    reglages: { ...sans(modele.reglages, ['piste.cote', 'piste.sorte']), ...(kit ? reglagesDUnKit(tranche) : {}) },
+    ds: sans(modele.ds, DE_LA_CONSOLE),
+  };
+  const q = dansLesScenes(installer(p, tranche, piste, place), tranche, de);
+  // Celle qui s'écoutait elle-même : sa copie aussi, et non l'original. (Une copie de la batterie qui en écoutait un fût
+  // l'écoute encore : aucune source ne nomme les siens, et ils jouent d'abord la même chose.)
+  return quiEcoutent(q, de)
+    .filter((a) => a.tranche === tranche && valeurDe(q, a) === sourceDeLaPiste(de))
+    .reduce((r, a) => regler(r, a, sourceDeLaPiste(tranche)), q);
+}
+
+function deplacerPiste(p: Projet, tranche: number, place: number): Projet {
+  pisteDe(p, tranche);
+  exigerUnePlace(place);
+  const [de, vers] = [p.places.indexOf(tranche), Math.min(place, p.places.length) - 1];
+  return de === vers ? p : { ...p, places: deplacer(p.places, de, vers) };
+}
+
+function teinterPiste(p: Projet, tranche: number, teinte: string): Projet {
+  pisteDe(p, tranche);
+  exiger(estUneTeinte(teinte), `unknown color: ${teinte}`);
+  return changer(p, ['pistes', tranche, 'teinte'], teinte);
+}
+
+const SANS_PAS = repeter(NOMBRES.pas, PAS_VIDE);
+
+function viderMotif(p: Projet, tranche: number): Projet {
+  const piste = pisteDe(p, tranche);
+  const vide = aUnKit(p, tranche) ? { futs: piste.futs.map((f) => ({ ...f, frappes: SANS_PAS })) } : { pas: SANS_PAS };
+  return { ...p, pistes: avecPiste(p.pistes, tranche, { ...piste, ...vide }) };
+}
+
+function nommer(p: Projet, c: Nommable, brut: string): Projet {
+  const nom = nomPropre(brut);
+  if (c.quoi === 'projet') return changer(p, ['nom'], nom);
+  if (c.quoi === 'scene') {
+    exiger(entre(c.rang, 0, NOMBRES.scenes - 1), `no scene ${c.rang}`);
+    return changer(p, ['morceau', 'scenes', c.rang, 'nom'], nom);
+  }
+  exiger(aUnePiste(p, c.tranche), `no track on channel ${c.tranche}`);
+  if (c.quoi === 'piste') return changer(p, ['pistes', c.tranche, 'nom'], nom);
+  if (c.quoi === 'son') return changer(p, ['pistes', c.tranche, 'son', 'nom'], nom);
+  exiger(entre(c.rang, 0, NOMBRES.macros - 1), `no macro ${c.rang}`);
+  return changer(p, ['pistes', c.tranche, 'son', 'macros', c.rang, 'nom'], nom);
+}
+
+function transformer(p: Projet, o: Operation): Projet {
+  switch (o.op) {
+    case 'regler':
+      return regler(p, o.adresse, o.valeur);
+    case 'verrouiller':
+      return verrouiller(p, o.tranche, o.pas, o.cible, o.valeur);
+    case 'poser_pas':
+      return poserPas(p, o.tranche, o.rang, o.pas);
+    case 'poser_effet':
+      return poserEffet(p, o.tranche, o.emplacement, o.effet);
+    case 'garder_etat':
+      return garderEtat(p, o);
+    case 'deplacer_effet':
+      return deplacerEffet(p, o.tranche, o.de, o.vers);
+    case 'poser_fil':
+      return poserFil(p, o.tranche, o.rang, o.fil);
+    case 'dessiner':
+      return dessiner(p, o.tranche, o.lfo, o.points);
+    case 'poser_son':
+      return poserSon(p, o);
+    case 'poser_fut':
+      return poserFut(p, o);
+    case 'inserer_accord':
+      return inserer(p, ACCORDS, o.rang, propres(o.accord));
+    case 'retirer_accord':
+      return retirer(p, ACCORDS, o.rang);
+    case 'deplacer_accord':
+      return deplacerDans(p, ACCORDS, o.de, o.vers);
+    case 'inserer_scene':
+      return inserer(p, SCENES, o.rang, nommePropre(o.scene));
+    case 'retirer_scene':
+      return retirer(p, SCENES, o.rang);
+    case 'deplacer_scene':
+      return deplacerDans(p, SCENES, o.de, o.vers);
+    case 'nommer':
+      return nommer(p, o.cible, o.nom);
+    case 'ajouter_piste':
+      return ajouterPiste(p, o);
+    case 'retirer_piste':
+      return retirerPiste(p, o.tranche);
+    case 'dupliquer_piste':
+      return dupliquerPiste(p, o.tranche, o.place);
+    case 'deplacer_piste':
+      return deplacerPiste(p, o.tranche, o.place);
+    case 'teinter_piste':
+      return teinterPiste(p, o.tranche, o.teinte);
+    case 'vider_motif':
+      return viderMotif(p, o.tranche);
+    case 'ensemble':
+      return o.operations.reduce(transformer, p);
+    case 'remettre':
+      return o.noeuds.reduce((q, n) => changer(q, n.chemin, n.valeur), p);
+  }
+}
+
+/** L'opération de scène qui rend la scène, ou la place, que celle-ci a changée ; null : ce n'en est pas une. */
+function retourDeScene(p: Projet, o: Operation): Operation | null {
+  switch (o.op) {
+    case 'deplacer_scene':
+      return { ...o, de: o.vers, vers: o.de };
+    case 'inserer_scene':
+      return { op: 'retirer_scene', rang: o.rang };
+    case 'retirer_scene': {
+      const scene = p.morceau.scenes[o.rang];
+      return scene === undefined ? null : { op: 'inserer_scene', rang: o.rang, scene };
+    }
+    default:
+      return null;
+  }
+}
+
+/** Le projet d'après, et l'opération qui le défait. Une opération qui ne change rien rend le même projet (===). */
+export function appliquer(p: Projet, o: Operation): { readonly projet: Projet; readonly inverse: Operation } {
+  const projet = transformer(p, o);
+  // Un morceau déjà trop lourd (un fichier fait ailleurs) se change encore, tant qu'il ne grossit pas ; et rien n'empêche
+  // jamais de revenir en arrière.
+  if (o.op !== 'remettre') {
+    const [etats, samples] = [poidsDesEtats(projet), poidsDesSamples(projet)];
+    if (etats + samples > ETATS_MAX) {
+      const avant = poidsDesSamples(p);
+      if (etats + samples > poidsDesEtats(p) + avant) {
+        if (samples > avant) throw new SamplesTropLourds('the samples would be too big');
+        throw new EtatsTropLourds('the plugin states would be too big');
+      }
+    }
+  }
+  const noeuds = differences(p, projet);
+  const inverse: Operation = { op: 'remettre', noeuds };
+  if (noeuds.length === 0) return { projet: p, inverse };
+  if (o.op === 'deplacer_effet') {
+    // Le moteur garde ce qu'un effet déplacé fait sonner : le défaire est aussi un déplacement, s'il est exact.
+    const retour: Operation = { ...o, de: o.vers, vers: o.de };
+    if (differences(p, transformer(projet, retour)).length === 0) return { projet, inverse: retour };
+  }
+  const retour = retourDeScene(p, o);
+  // Le moteur suit la scène qui joue : défaire sa place la lui rend aussi.
+  if (retour !== null && differences(p, transformer(projet, retour)).length === 0) return { projet, inverse: retour };
+  return { projet, inverse };
+}
+
+/** La première place libre de la table des fils d'une piste, ou null. */
+export function placeDeFil(p: Projet, tranche: number): number | null {
+  const i = p.pistes[tranche]?.son.fils.indexOf(null) ?? -1;
+  return i < 0 ? null : i;
+}
+
+/** Un pas de ces réglages. */
+export const pasDe = (reglages: Reglages, verrous: Reglages = VIDE): Pas => ({ ...PAS_VIDE, reglages, verrous });

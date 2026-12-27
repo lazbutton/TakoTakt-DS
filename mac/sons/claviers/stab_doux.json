@@ -1,0 +1,94 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Stab doux",
+  "famille": "claviers",
+  "caracteres": ["doux"],
+  "description": "short, swelling",
+  "auteur": "TakoTakt DS",
+  "note": 60,
+  "ds": "Stab doux",
+  "son": {
+    "reglages": {
+      "ampli.velocite": 68.21289,
+      "ampli.volume": 12.426,
+      "env_ampli.attaque": 58.11703,
+      "env_ampli.courbe": -20,
+      "env_ampli.declin": 29.21002,
+      "env_ampli.maintien": 56.69291,
+      "env_ampli.palier": 0.5474026,
+      "env_ampli.relache": 166.5089,
+      "env_filtre.attaque": 0.02346579,
+      "env_filtre.courbe": 100,
+      "env_filtre.declin": 0.846624,
+      "env_filtre.maintien": 5.511811,
+      "env_filtre.palier": 1.443146,
+      "env_filtre.relache": 4.741388,
+      "filtre1.coupure": 2073.731,
+      "filtre1.env": 32.625,
+      "filtre1.reso": 2.361936,
+      "filtre1.saturation": 2.916667,
+      "filtre1.suivi": 68.75,
+      "filtre1.type": 7,
+      "filtre1.velocite": 69.29134,
+      "lfo1.forme": 0,
+      "lfo1.phase": 90.0088,
+      "lfo1.vitesse": 0.05,
+      "lfo2.vitesse": 5.5,
+      "melange.bruit_sorte": 3,
+      "melange.glisse_loi": 1,
+      "melange.osc1": 75,
+      "melange.osc2": 25,
+      "melange.sub_onde": 1,
+      "melange.unisson": 1,
+      "osc1.ecart": 15.625,
+      "osc1.fin": -2.088268,
+      "osc1.phase": 1,
+      "osc1.stereo": 70.3125,
+      "osc2.ecart": 15.625,
+      "osc2.fin": 0.6461066,
+      "osc2.stereo": 70.3125
+    },
+    "fils": [
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.melange", "reglages": {"fil.quantite": 100}},
+      {"source": "macro8", "cible": "tranche.envoi_reverbe", "reglages": {"fil.quantite": 60}},
+      {"source": "macro8", "cible": "tranche.envoi_echo", "reglages": {"fil.quantite": 30}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 12.426, "fil.quantite": -7.919}
+      },
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -0.812}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width"},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 80,
+        "largeur.melange": 0,
+        "largeur.sous": 80
+      }
+    }
+  ],
+  "tranche": {"tranche.envoi_echo": 50}
+}

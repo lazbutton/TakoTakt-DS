@@ -1,0 +1,14 @@
+{
+  "reglages": {
+    "tremolo.vitesse": {"code": 19200, "genre": "continu", "unite": "Hz", "choix": 0},
+    "tremolo.profondeur": {"code": 19201, "genre": "continu", "unite": "%", "choix": 0},
+    "tremolo.forme": {"code": 19202, "genre": "choix", "unite": "", "choix": 5},
+    "tremolo.lissage": {"code": 19203, "genre": "continu", "unite": "%", "choix": 0},
+    "tremolo.stereo": {"code": 19204, "genre": "continu", "unite": "\u00b0", "choix": 0},
+    "tremolo.montee": {"code": 19205, "genre": "continu", "unite": "ms", "choix": 0},
+    "tremolo.phase": {"code": 19206, "genre": "continu", "unite": "\u00b0", "choix": 0},
+    "tremolo.melange": {"code": 19207, "genre": "continu", "unite": "%", "choix": 0},
+    "tremolo.synchro": {"code": 19208, "genre": "bascule", "unite": "", "choix": 0},
+    "tremolo.division": {"code": 19209, "genre": "choix", "unite": "", "choix": 16}
+  }
+}

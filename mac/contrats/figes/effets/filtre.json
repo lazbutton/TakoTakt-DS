@@ -1,0 +1,14 @@
+{
+  "reglages": {
+    "fx_filtre.type": {"code": 17664, "genre": "choix", "unite": "", "choix": 7},
+    "fx_filtre.coupure": {"code": 17665, "genre": "continu", "unite": "Hz", "choix": 0},
+    "fx_filtre.reso": {"code": 17666, "genre": "continu", "unite": "%", "choix": 0},
+    "fx_filtre.saturation": {"code": 17667, "genre": "continu", "unite": "%", "choix": 0},
+    "fx_filtre.vitesse": {"code": 17668, "genre": "continu", "unite": "Hz", "choix": 0},
+    "fx_filtre.profondeur": {"code": 17669, "genre": "continu", "unite": "dt", "choix": 0},
+    "fx_filtre.suiveur": {"code": 17670, "genre": "continu", "unite": "%", "choix": 0},
+    "fx_filtre.melange": {"code": 17671, "genre": "continu", "unite": "%", "choix": 0},
+    "fx_filtre.synchro": {"code": 17672, "genre": "bascule", "unite": "", "choix": 0},
+    "fx_filtre.division": {"code": 17673, "genre": "choix", "unite": "", "choix": 16}
+  }
+}

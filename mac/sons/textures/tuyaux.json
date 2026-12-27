@@ -1,0 +1,94 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Tuyaux",
+  "famille": "textures",
+  "caracteres": ["sombre", "large", "souffle"],
+  "description": "hollow, breathing",
+  "auteur": "TakoTakt",
+  "note": 48,
+  "son": {
+    "reglages": {
+      "ampli.volume": 50,
+      "env_ampli.attaque": 750,
+      "env_ampli.boucle": 1,
+      "env_ampli.courbe": 30,
+      "env_ampli.declin": 1350,
+      "env_ampli.maintien": 18,
+      "env_ampli.relache": 900,
+      "env_filtre.attaque": 750,
+      "env_filtre.boucle": 1,
+      "env_filtre.declin": 1350,
+      "filtre1.coupure": 700,
+      "filtre1.env": 26,
+      "filtre1.suivi": 50,
+      "lfo1.vitesse": 0.17,
+      "lfo2.depart": 1,
+      "lfo2.forme": 3,
+      "lfo2.lissage": 500,
+      "lfo2.vitesse": 0.4762,
+      "lfo3.vitesse": 5.5,
+      "melange.bruit": 85,
+      "melange.bruit_sorte": 1,
+      "melange.osc1": 14,
+      "osc1.onde": 1
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "ampli.pano", "reglages": {"fil.quantite": 55, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 11, "fil.sens": 1}},
+      {"source": "lfo2", "cible": "resonateur.brillance@1", "reglages": {"fil.quantite": 22, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 26}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "saturation.melange@4", "reglages": {"fil.quantite": 100}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.574}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.decalage": -50, "fil.quantite": 14}},
+      {"source": "macro4", "cible": "melange.osc1", "reglages": {"fil.decalage": -50, "fil.quantite": -10}},
+      {"source": "macro4", "cible": "ampli.volume", "reglages": {"fil.decalage": -50, "fil.quantite": 14.41248}},
+      {"source": "lfo3", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro6", "cible": "resonateur.duree@1", "reglages": {"fil.decalage": -50, "fil.quantite": 36.5}},
+      {"source": "macro7", "cible": "largeur.largeur", "reglages": {"fil.decalage": -50, "fil.quantite": 60}},
+      {
+        "source": "macro7",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 50, "fil.quantite": -26.656}
+      },
+      {"source": "macro8", "cible": "reverbe.melange@3", "reglages": {"fil.quantite": 42}},
+      {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 9.425111}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise", "reglages": {"macro.valeur": 50}},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width", "reglages": {"macro.valeur": 50}},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {"sorte": "largeur", "reglages": {"largeur.sortie": -0.399}},
+    {
+      "sorte": "resonateur",
+      "reglages": {
+        "resonateur.amorti": 45,
+        "resonateur.duree": 1200,
+        "resonateur.ecart": 8,
+        "resonateur.melange": 62,
+        "resonateur.note": 60,
+        "resonateur.sorte": 1,
+        "resonateur.suivi": 1
+      }
+    },
+    {
+      "sorte": "phaser",
+      "reglages": {"phaser.etages": 2, "phaser.melange": 0, "phaser.retour": 50, "phaser.vitesse": 0.2}
+    },
+    {
+      "sorte": "reverbe",
+      "reglages": {"reverbe.coupe_bas": 80, "reverbe.duree": 3800, "reverbe.lieu": 4, "reverbe.melange": 26}
+    },
+    {"sorte": "saturation", "reglages": {"saturation.gain": 24, "saturation.melange": 0, "saturation.sortie": -20}}
+  ]
+}

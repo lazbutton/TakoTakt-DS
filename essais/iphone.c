@@ -601,6 +601,89 @@ static bool maj_vaut(int etat, uint32_t version, uint32_t nouvelle)
     return m.etat == etat && m.version == version && m.nouvelle == nouvelle;
 }
 
+// Le projet envoyé à TakoTakt Atelier par les prises de l'iPhone : la console
+// dans un processus, et ici un Atelier qui prend le projet d'une demande. (Le
+// protocole, ses pertes et les sons : colis.c.)
+static void envoyer_au_mac(void *rien)
+{
+    static projet_t p;
+    static config_t c;
+    projet_defaut(&p);
+    strcpy(p.nom, "Du bus");
+    config_defaut(&c);
+    memcpy(c.ip, (const uint8_t[4]){ 127, 0, 0, 1 }, 4);
+    atelier_envoyer(&p, &c);
+}
+
+static void lire_occupe(void *occupe) { *(bool *)occupe = atelier_occupe(); }
+
+static void essai_vers_atelier(void)
+{
+    titre("le projet envoyé à l'Atelier par le Wi-Fi de l'iPhone");
+    vider(racine);
+    mkdir(racine, 0777);
+    const int s = prise_sur(0), port = port_de(s);
+    fcntl(s, F_SETFL, O_NONBLOCK);
+    fflush(stdout);
+    const pid_t pid = fork();
+    if (pid == 0)
+    {
+        close(s);
+        setenv("HOME", racine, 1);
+        reseau_essai(0, 0, true);
+        reseau_essai_colis(port);
+        tako_demarrer();
+        console_appeler(envoyer_au_mac, NULL);
+        bool occupe = true;
+        for (int i = 0; i < 300 && occupe; i++)
+        {
+            usleep(10000);
+            console_appeler(lire_occupe, &occupe);
+        }
+        _exit(occupe);
+    }
+    static uint8_t recu[sizeof(projet_t)];
+    projet_t attendu;
+    projet_defaut(&attendu);
+    strcpy(attendu.nom, "Du bus");
+    uint32_t octets = 0;
+    char console[NOM_MAX] = "";
+    int fini = -1;
+    for (int i = 0; i < 500 && waitpid(pid, &fini, WNOHANG) == 0; i++, usleep(10000))
+    {
+        uint8_t b[COLIS_PAQUET], d[28] = "TCD\1";
+        struct sockaddr_in de;
+        socklen_t l = sizeof(de);
+        for (int n; (n = (int)recvfrom(s, b, sizeof(b), 0, (struct sockaddr *)&de, &l)) > 0; l = sizeof(de))
+        {
+            uint32_t ou;
+            memcpy(d + 4, b + 4, 4);
+            memcpy(&ou, b + 12, 4);
+            if (b[2] == 'O')
+            {
+                memcpy(console, b + 12, NOM_MAX - 1);
+                d[11] = COLIS_MORCEAU >> 8;
+                memset(d + 16, 0xFF, 4);
+                sendto(s, d, 28, 0, (struct sockaddr *)&de, l);
+            }
+            else if (b[2] == 'M' && ou + (uint32_t)n - 16 <= sizeof(recu))
+            {
+                memcpy(recu + ou, b + 16, (size_t)n - 16);
+                octets += (uint32_t)n - 16;
+            }
+            if (octets < sizeof(projet_t))
+                continue;
+            d[2] = 'F';
+            d[8] = 1;
+            sendto(s, d, 9, 0, (struct sockaddr *)&de, l);
+        }
+    }
+    close(s);
+    VERIFIER(WIFEXITED(fini) && WEXITSTATUS(fini) == 0, "l'envoi ne finit pas (%d)", fini);
+    VERIFIER(octets == sizeof(projet_t) && !memcmp(recu, &attendu, sizeof(projet_t)) && console[0],
+             "%u octets reçus de « %s »", octets, console);
+}
+
 static void essai_maj(void)
 {
     titre("la mise à jour de l'app : l'interface demande, la coque cherche et installe");
@@ -1662,11 +1745,21 @@ int main(int argc, char **argv)
         rmdir(racine);
         return echecs ? 1 : 0;
     }
+    // ./iphone atelier : seulement l'envoi à TakoTakt Atelier.
+    if (argc > 1 && !strcmp(argv[1], "atelier"))
+    {
+        essai_vers_atelier();
+        printf("%d essais, %d échecs\n", essais, echecs);
+        vider(racine);
+        rmdir(racine);
+        return echecs ? 1 : 0;
+    }
     essai_entrees();
     essai_rendu();
     // Les trois consoles de l'ensemble partent d'ici, avant que ce processus
     // n'ait des fils à lui.
     essai_ensemble();
+    essai_vers_atelier();
     essai_maj();
     essai_coque();
     essai_maximum();

@@ -478,6 +478,8 @@ void faux_reseau_init(void)
     memset(&rtp, 0, sizeof(rtp));
     memset(tenues_midi, 0, sizeof(tenues_midi));
     notes_envoyees = 0;
+    atelier_arreter();
+    faux_atelier(FAUX_ATELIER_ABSENT);
 }
 
 static int ens_etat = ENS_E_AUCUN;
@@ -614,6 +616,118 @@ bool reseau_mac_invite(uint8_t ip[4], int *port)
     memcpy(ip, invite_ip, 4);
     *port = invite_port;
     return true;
+}
+
+// Le faux Atelier : une demande à la fois, redite quand la DS se remet à offrir.
+static struct
+{
+    int comment;
+    bool prise, demande, fini;
+    uint32_t numero, taille[COLIS_FICHIERS_MAX], octets, position, voulus, total;
+    int nb, fichier, compte;
+    char projet[NOM_MAX];
+} mac_d_ici;
+
+void faux_atelier(int comment)
+{
+    memset(&mac_d_ici, 0, sizeof(mac_d_ici));
+    mac_d_ici.comment = comment;
+}
+uint32_t faux_atelier_octets(void) { return mac_d_ici.octets; }
+const char *faux_atelier_projet(void) { return mac_d_ici.projet; }
+
+bool reseau_colis_ouvrir(void) { return mac_d_ici.prise = true; }
+void reseau_colis_fermer(void) { mac_d_ici.prise = false; }
+void reseau_nom_console(char *nom, int n)
+{
+    memset(nom, 0, (size_t)n);
+    strcpy(nom, "Laz");
+}
+
+static uint32_t petit32(const uint8_t *b)
+{
+    return (uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
+}
+
+// Les morceaux suivants à demander : ceux de ce fichier, sinon du prochain.
+static void mac_avancer(void)
+{
+    while (!mac_d_ici.voulus && mac_d_ici.fichier < mac_d_ici.nb)
+    {
+        const uint32_t reste = mac_d_ici.position < mac_d_ici.taille[mac_d_ici.fichier]
+                                   ? mac_d_ici.taille[mac_d_ici.fichier] - mac_d_ici.position : 0;
+        const uint32_t n = (reste + COLIS_MORCEAU - 1) / COLIS_MORCEAU;
+        if (n)
+        {
+            mac_d_ici.voulus = n >= 32 ? 0xFFFFFFFFu : (1u << n) - 1;
+            return;
+        }
+        mac_d_ici.fichier++;
+        mac_d_ici.position = 0;
+    }
+    mac_d_ici.fini = !mac_d_ici.voulus;
+}
+
+void reseau_colis_ecrire(uint32_t ip, uint16_t port, const uint8_t *b, int n)
+{
+    // L'offre part deux fois : à l'adresse du Mac, et à tout le réseau.
+    if (!mac_d_ici.prise || mac_d_ici.comment == FAUX_ATELIER_ABSENT || ip == ATELIER_A_TOUS || port != PORT_COLIS
+        || ++mac_d_ici.compte % 8 == 0)
+        return;
+    if (b[2] == 'O')
+    {
+        if (petit32(b + 4) != mac_d_ici.numero)
+        {
+            const int comment = mac_d_ici.comment;
+            faux_atelier(comment);
+            mac_d_ici.prise = true;
+            mac_d_ici.numero = petit32(b + 4);
+            mac_d_ici.nb = b[8];
+            memcpy(mac_d_ici.projet, b + 36, NOM_MAX);
+            for (int i = 0; i < mac_d_ici.nb; i++)
+                mac_d_ici.total += mac_d_ici.taille[i] = petit32(b + 60 + 36 * i);
+            mac_avancer();
+        }
+        mac_d_ici.demande = true;
+    }
+    else if (b[2] == 'M' && b[8] == mac_d_ici.fichier && n > 16)
+    {
+        const uint32_t bit = 1u << (petit32(b + 12) - mac_d_ici.position) / COLIS_MORCEAU;
+        if (mac_d_ici.voulus & bit)
+            mac_d_ici.octets += (uint32_t)n - 16;
+        mac_d_ici.voulus &= ~bit;
+        if (!mac_d_ici.voulus)
+        {
+            mac_d_ici.position += 32 * COLIS_MORCEAU;
+            mac_avancer();
+            mac_d_ici.demande = true;
+        }
+    }
+}
+
+int reseau_colis_lire(uint32_t *ip, uint16_t *port, uint8_t *b, int n)
+{
+    if (!mac_d_ici.demande || n < 28 || (mac_d_ici.comment == FAUX_ATELIER_SE_TAIT && mac_d_ici.octets > 3000))
+        return 0;
+    mac_d_ici.demande = false;
+    *ip = 0x0101A8C0u;      // 192.168.1.1
+    *port = PORT_COLIS;
+    memset(b, 0, 28);
+    memcpy(b, "TCD\1", 4);
+    memcpy(b + 4, &mac_d_ici.numero, 4);
+    if (mac_d_ici.fini)
+    {
+        b[2] = 'F';
+        b[8] = mac_d_ici.comment == FAUX_ATELIER_REFUSE ? 2 : 1;
+        return 9;
+    }
+    b[8] = (uint8_t)mac_d_ici.fichier;
+    b[11] = COLIS_MORCEAU >> 8;
+    memcpy(b + 12, &mac_d_ici.position, 4);
+    memcpy(b + 16, &mac_d_ici.voulus, 4);
+    memcpy(b + 20, &mac_d_ici.octets, 4);
+    memcpy(b + 24, &mac_d_ici.total, 4);
+    return 28;
 }
 
 const rtp_t *reseau_rtp(void) { return &rtp; }
@@ -1018,6 +1132,9 @@ void reseau_tache(void)
 {
     if (ens_etat != ENS_E_AUCUN)
         ensemble_tache();
+    if (ens_etat != ENS_E_AUCUN && !ens_box)
+        atelier_arreter();      // comme reseau.c : la radio n'est plus au Wi-Fi
+    atelier_tache();
     uint8_t b[512];
     int n;
     while ((n = seq_midi_a_envoyer(b, sizeof(b))) > 0)

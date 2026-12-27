@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "gel.geler": {"code": 20992, "genre": "bascule", "unite": "", "choix": 0},
+    "gel.taille": {"code": 20993, "genre": "continu", "unite": "ms", "choix": 0},
+    "gel.fondu": {"code": 20994, "genre": "continu", "unite": "ms", "choix": 0},
+    "gel.diffusion": {"code": 20995, "genre": "continu", "unite": "%", "choix": 0},
+    "gel.hauteur": {"code": 20996, "genre": "continu", "unite": "dt", "choix": 0},
+    "gel.coupe_haut": {"code": 20997, "genre": "continu", "unite": "Hz", "choix": 0},
+    "gel.largeur": {"code": 20998, "genre": "continu", "unite": "%", "choix": 0},
+    "gel.melange": {"code": 20999, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

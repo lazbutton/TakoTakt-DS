@@ -1,0 +1,28 @@
+{
+  "fiche": "S12",
+  "quoi": "Les quatre LFO d’une voix. Le dessin à la main part par le message lfo_dessin.",
+  "modules": [
+    {
+      "module": "lfo",
+      "nom": "LFO",
+      "portee": "son",
+      "instances": [
+        {"prefixe": "lfo1", "code": 32, "nom": "LFO 1"},
+        {"prefixe": "lfo2", "code": 33, "nom": "LFO 2"},
+        {"prefixe": "lfo3", "code": 34, "nom": "LFO 3"},
+        {"prefixe": "lfo4", "code": 35, "nom": "LFO 4"}
+      ],
+      "reglages": [
+        {"n": 0, "id": "forme", "nom": "Shape", "genre": "choix", "choix": ["Tri", "Square", "Saw", "Random", "Sine", "Down", "Stairs", "Drawn"], "defaut": 4, "ds": "P_LFO_FORME", "note": "The DS: its triangle starts from the top (Tri, phase 90°), its saw goes down (Down)."},
+        {"n": 1, "id": "vitesse", "nom": "Rate", "genre": "continu", "unite": "Hz", "min": 0.05, "max": 20, "defaut": 2, "courbe": "exp", "synchro": ["synchro", "division"], "ds": "P_LFO_VITESSE", "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "synchro", "nom": "Sync", "genre": "bascule", "defaut": 0},
+        {"n": 3, "id": "division", "nom": "Division", "genre": "choix", "choix": ["8 bars", "4 bars", "2 bars", "1 bar", "1/2", "1/4", "1/8", "1/16", "1/32", "1/2 T", "1/4 T", "1/8 T", "1/16 T", "1/4 D", "1/8 D", "1/16 D"], "defaut": 3},
+        {"n": 4, "id": "depart", "nom": "Start", "genre": "choix", "choix": ["Free", "Note", "Bar"], "defaut": 0},
+        {"n": 5, "id": "montee", "nom": "Fade in", "genre": "continu", "unite": "ms", "min": 0, "max": 10000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree", "se_verrouille": true},
+        {"n": 6, "id": "phase", "nom": "Phase", "genre": "continu", "unite": "°", "min": 0, "max": 360, "defaut": 0},
+        {"n": 7, "id": "lissage", "nom": "Smooth", "genre": "continu", "unite": "ms", "min": 0, "max": 1000, "defaut": 0, "courbe": "exp", "plancher": 1, "ecriture": "duree"},
+        {"n": 8, "id": "stereo", "nom": "Stereo", "genre": "continu", "unite": "°", "min": 0, "max": 180, "defaut": 0, "nom_long": "Phase spread between left and right", "note": "No effect: a modulation source carries one value, the same on both sides."}
+      ]
+    }
+  ]
+}

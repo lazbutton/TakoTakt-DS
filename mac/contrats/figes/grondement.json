@@ -1,0 +1,8 @@
+{
+  "reglages": {
+    "grondement.quantite": {"code": 3328, "genre": "continu", "unite": "%", "choix": 0},
+    "grondement.coupure": {"code": 3329, "genre": "continu", "unite": "Hz", "choix": 0},
+    "grondement.duree": {"code": 3330, "genre": "continu", "unite": "ms", "choix": 0},
+    "grondement.creux": {"code": 3331, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

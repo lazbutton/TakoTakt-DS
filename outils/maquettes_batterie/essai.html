@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>essai</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap">
+<style id="s"></style></head><body><div id="f"></div>
+<script src="../../build/maquettes-batterie/sons-donnees.js"></script>
+<script src="../../build/maquettes-batterie/manettes-donnees.js"></script><script src="synthe.js"></script><script src="base.js"></script><script src="musique.js"></script><script src="etat.js"></script><script src="ecrans.js"></script><script src="suite.js"></script><script src="fenetre.js"></script><script src="planches.js"></script>
+<script>
+document.getElementById('s').textContent = STYLE;
+const nom = decodeURIComponent(location.hash.slice(1)) || 'Drums';
+const P = PLANCHES.find((p) => p.nom === nom);
+P.regler?.(E); E.accorder();
+const Z = disposer(P.w ?? 1440, P.h ?? 900, E.vue);
+document.getElementById('f').innerHTML = P.dessiner ? P.dessiner(E, Z) : fenetre(E, Z, P.dessus?.(E, Z) ?? '');
+document.title = 'prêt';
+</script></body></html>

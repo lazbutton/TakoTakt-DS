@@ -1,0 +1,23 @@
+{
+  "fiche": "S302",
+  "quoi": "Les huit molettes d’un fût : des écarts autour de son son. Au repos, elles ne changent rien.",
+  "modules": [
+    {
+      "module": "fut_huit",
+      "nom": "Drum knobs",
+      "portee": "fut",
+      "code": 61,
+      "note": "Elles s’appliquent aux réglages du fût là où ils arrivent à ses frappes. Un son de la DS joué tel quel les ignore.",
+      "reglages": [
+        {"n": 0, "id": "accord", "nom": "Tune", "genre": "continu", "unite": "dt", "min": -24, "max": 24, "defaut": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "couleur", "nom": "Tone", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 2, "id": "saturation", "nom": "Drive", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "bruit", "nom": "Noise", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "claque", "nom": "Snap", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "declin", "nom": "Decay", "genre": "continu", "min": 0.25, "max": 4, "defaut": 1, "courbe": "exp", "centre": 1, "decimales": 2, "nom_long": "Drum length", "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "largeur", "nom": "Width", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "espace", "nom": "Space", "genre": "continu", "unite": "%", "min": -100, "max": 100, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_module": true, "se_verrouille": true}
+      ]
+    }
+  ]
+}

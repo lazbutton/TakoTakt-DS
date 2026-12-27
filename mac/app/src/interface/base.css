@@ -1,0 +1,27 @@
+/* Le socle de la fenêtre : ce que les maquettes posent sur leur page (STYLE et fenetre() de
+   outils/maquettes_mac_base.py). */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--facade);
+  color: var(--texte);
+  font-family: Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+}
+#app {
+  height: 100%;
+}

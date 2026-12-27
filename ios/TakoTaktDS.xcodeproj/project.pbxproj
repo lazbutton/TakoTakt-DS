@@ -61,6 +61,7 @@
 				ds/samples.c,
 				ds/stockage.c,
 				ds/ui.c,
+				ds/vers_atelier.c,
 				main.c,
 			);
 			target = 7A4B00000000000000000023 /* TakoTaktLab */;

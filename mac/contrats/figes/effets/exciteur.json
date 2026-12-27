@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "exciteur.frequence": {"code": 18176, "genre": "continu", "unite": "Hz", "choix": 0},
+    "exciteur.quantite": {"code": 18177, "genre": "continu", "unite": "%", "choix": 0},
+    "exciteur.harmoniques": {"code": 18178, "genre": "choix", "unite": "", "choix": 3},
+    "exciteur.graves": {"code": 18179, "genre": "continu", "unite": "%", "choix": 0},
+    "exciteur.sous": {"code": 18180, "genre": "continu", "unite": "Hz", "choix": 0},
+    "exciteur.air": {"code": 18181, "genre": "continu", "unite": "dB", "choix": 0},
+    "exciteur.sortie": {"code": 18182, "genre": "continu", "unite": "dB", "choix": 0},
+    "exciteur.melange": {"code": 18183, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}

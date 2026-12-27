@@ -17,9 +17,11 @@ BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 # la démo sans son ici, comme quand un miroir la joue (Réglages › Ensemble ›
 # Son ici éteint) ; MESURE=4 : takotakt-mesure4.nds, le projet en cours de la
 # carte (CARTE=<dossier> outils/mesurer.sh takotakt-mesure4.nds : celle d'un
-# iPhone, ses samples compris). Chaque valeur a sa ROM et son
-# dossier build/ : les objets ne dépendent pas des options de compilation,
-# une ROM commune garderait la mesure d'avant.
+# iPhone, ses samples compris) ; MESURE=5 : takotakt-mesure5.nds, le même,
+# envoyé à l'Atelier par le Wi-Fi de melonDS (l'app en essai, ATELIER_WIFI=5009,
+# doit l'attendre). Chaque valeur a sa ROM et son dossier build/ : les objets
+# ne dépendent pas des options de compilation, une ROM commune garderait la
+# mesure d'avant.
 # make RADIO=1 : la ROM d'essai takotakt-radio.nds, où la veille du Wi-Fi
 # éteint aussi la radio (voir reseau.c). Son propre dossier build/.
 ifeq ($(BANC),1)

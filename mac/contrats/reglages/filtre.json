@@ -1,0 +1,36 @@
+{
+  "fiche": "S11",
+  "quoi": "Les deux filtres d’une voix, en série ou en parallèle.",
+  "modules": [
+    {
+      "module": "filtre",
+      "nom": "Filter",
+      "portee": "son",
+      "instances": [
+        {"prefixe": "filtre1", "code": 24, "nom": "Filter 1"},
+        {"prefixe": "filtre2", "code": 25, "nom": "Filter 2"}
+      ],
+      "reglages": [
+        {"n": 0, "id": "actif", "nom": "On", "genre": "bascule", "defaut": 1, "defauts": {"filtre2": 0}},
+        {"n": 1, "id": "type", "nom": "Type", "genre": "choix", "choix": ["LP 12", "LP 24", "HP", "BP", "Notch", "Comb", "Formant", "DS LP", "DS BP", "DS HP"], "defaut": 0, "ds": "P_FILTRE", "note": "DS LP, DS BP, DS HP: the console’s filter rebuilt in floating point, its three outputs. Formant does not read the cutoff: its vowel replaces it."},
+        {"n": 2, "id": "coupure", "nom": "Cutoff", "genre": "continu", "unite": "Hz", "min": 20, "max": 20000, "defaut": 20000, "courbe": "exp", "ecriture": "frequence", "ds": "P_COUPURE", "se_module": true, "se_verrouille": true},
+        {"n": 3, "id": "reso", "nom": "Reso", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Resonance", "ds": "P_RESO", "se_module": true, "se_verrouille": true},
+        {"n": 4, "id": "env", "nom": "Env", "genre": "continu", "unite": "dt", "min": -72, "max": 72, "defaut": 0, "signe": true, "centre": 0, "nom_long": "Envelope to cutoff", "ds": "P_ENV_FILTRE", "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "suivi", "nom": "Key track", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Keyboard tracking", "ds": "P_SUIVI", "se_module": true, "se_verrouille": true},
+        {"n": 6, "id": "velocite", "nom": "Velo", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Velocity to cutoff", "ds": "P_VELOCITE", "se_module": true, "se_verrouille": true},
+        {"n": 7, "id": "saturation", "nom": "Drive", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "nom_long": "Drive in the loop", "ds": "P_SATURATION", "se_module": true, "se_verrouille": true},
+        {"n": 8, "id": "voyelle", "nom": "Vowel", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "ecriture": "etapes", "etapes": ["A", "E", "I", "O", "U"], "se_module": true, "se_verrouille": true},
+        {"n": 9, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+      ]
+    },
+    {
+      "module": "filtres",
+      "nom": "Filters",
+      "portee": "son",
+      "code": 26,
+      "reglages": [
+        {"n": 0, "id": "routage", "nom": "Routing", "genre": "choix", "choix": ["Serial", "Parallel"], "defaut": 0}
+      ]
+    }
+  ]
+}

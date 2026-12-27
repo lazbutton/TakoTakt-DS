@@ -1,0 +1,98 @@
+{
+  "format": "takotakt-son",
+  "version": 1,
+  "nom": "Violon",
+  "famille": "solos",
+  "caracteres": ["brillant"],
+  "description": "bowed, vibrato",
+  "auteur": "TakoTakt DS",
+  "note": 72,
+  "ds": "Violon",
+  "son": {
+    "reglages": {
+      "ampli.velocite": 38.75732,
+      "ampli.volume": 15.794,
+      "env_ampli.attaque": 89.80071,
+      "env_ampli.courbe": -20,
+      "env_ampli.declin": 397.5485,
+      "env_ampli.maintien": 90.55118,
+      "env_ampli.palier": 0.1511563,
+      "env_ampli.relache": 276.6367,
+      "env_filtre.attaque": 76.6984,
+      "env_filtre.courbe": -20,
+      "env_filtre.declin": 571.3082,
+      "env_filtre.maintien": 62.99213,
+      "env_filtre.palier": 1.031788,
+      "env_filtre.relache": 192.4995,
+      "filtre1.coupure": 1691.477,
+      "filtre1.env": 11.25,
+      "filtre1.reso": 19.68465,
+      "filtre1.suivi": 54.6875,
+      "filtre1.type": 7,
+      "filtre1.velocite": 39.37008,
+      "lfo1.phase": 0.9835777,
+      "lfo1.vitesse": 5.588719,
+      "lfo2.vitesse": 5.5,
+      "melange.bruit": 6.25,
+      "melange.bruit_sorte": 3,
+      "melange.glisse": 4.714151,
+      "melange.glisse_loi": 1,
+      "melange.jeu": 2,
+      "melange.osc1": 50,
+      "melange.osc2": 50,
+      "melange.sub_onde": 1,
+      "melange.unisson": 1,
+      "osc1.ecart": 15.625,
+      "osc1.fin": -2.088268,
+      "osc1.phase": 1,
+      "osc1.stereo": 70.3125,
+      "osc2.ecart": 15.625,
+      "osc2.fin": 0.6461066,
+      "osc2.stereo": 70.3125
+    },
+    "fils": [
+      {"source": "lfo1", "cible": "osc1.fin", "reglages": {"fil.quantite": 0.390625, "fil.sens": 1}},
+      {"source": "lfo1", "cible": "osc2.fin", "reglages": {"fil.quantite": 0.390625, "fil.sens": 1}},
+      {"source": "lfo1", "cible": "filtre1.coupure", "reglages": {"fil.quantite": 1.901036, "fil.sens": 1}},
+      {"source": "macro1", "cible": "filtre1.coupure", "reglages": {"fil.decalage": -50, "fil.quantite": 50}},
+      {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
+      {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
+      {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
+      {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
+      {"source": "macro6", "cible": "ampli.longueur", "reglages": {"fil.decalage": -50, "fil.quantite": 100}},
+      {"source": "macro7", "cible": "largeur.melange", "reglages": {"fil.quantite": 100}},
+      {"source": "macro8", "cible": "tranche.envoi_reverbe", "reglages": {"fil.quantite": 60}},
+      {"source": "macro8", "cible": "tranche.envoi_echo", "reglages": {"fil.quantite": 30}},
+      {
+        "source": "macro1",
+        "cible": "ampli.volume",
+        "reglages": {"fil.decalage": -50, "fil.minimum": 15.794, "fil.quantite": -17.312}
+      },
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.407}}
+    ],
+    "macros": [
+      {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},
+      {"nom": "Reso"},
+      {"nom": "Drive"},
+      {"nom": "Noise"},
+      {"nom": "Vibrato"},
+      {"nom": "Decay", "reglages": {"macro.valeur": 50}},
+      {"nom": "Width"},
+      {"nom": "Space"}
+    ]
+  },
+  "effets": [
+    {
+      "sorte": "largeur",
+      "reglages": {
+        "largeur.decalage": 12,
+        "largeur.graves": 1,
+        "largeur.largeur": 80,
+        "largeur.melange": 0,
+        "largeur.sous": 80
+      }
+    }
+  ],
+  "tranche": {"tranche.envoi_echo": 39.0625}
+}

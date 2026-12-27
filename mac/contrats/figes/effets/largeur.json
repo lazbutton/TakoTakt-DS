@@ -1,0 +1,12 @@
+{
+  "reglages": {
+    "largeur.largeur": {"code": 21504, "genre": "continu", "unite": "%", "choix": 0},
+    "largeur.pivot": {"code": 21505, "genre": "continu", "unite": "", "choix": 0},
+    "largeur.graves": {"code": 21506, "genre": "choix", "unite": "", "choix": 2},
+    "largeur.sous": {"code": 21507, "genre": "continu", "unite": "Hz", "choix": 0},
+    "largeur.decalage": {"code": 21508, "genre": "continu", "unite": "ms", "choix": 0},
+    "largeur.phase": {"code": 21509, "genre": "continu", "unite": "\u00b0", "choix": 0},
+    "largeur.sortie": {"code": 21510, "genre": "continu", "unite": "dB", "choix": 0},
+    "largeur.melange": {"code": 21511, "genre": "continu", "unite": "%", "choix": 0}
+  }
+}
