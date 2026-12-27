@@ -10,6 +10,7 @@
 import { dessiner, type Sujet } from '../interface/pupitre/dessin';
 import { ECRANS } from '../interface/pupitre/ecrans/tous.js';
 import { avancer, jouerALaMain, lire } from '../interface/pupitre/lecture';
+import { Suivi, SUIT } from '../interface/pupitre/suivi';
 import type { Nouvelle, Reponse } from './nouvelle';
 import { ToileLumiere } from './toile-lumiere';
 
@@ -99,6 +100,9 @@ export class Ecran {
   private ecarts: number[] = [];
   private decalage = 0;
   private pas = 0;
+  /** Le doigt, que la pieuvre suit quand rien ne joue ; et la place du grand dessin, pour savoir où il est. */
+  private readonly suivi = new Suivi();
+  private grand: readonly [gauche: number, haut: number, large: number] = [0, 0, 1];
 
   constructor(canvas: HTMLCanvasElement) {
     this.toile = new ToileLumiere(canvas);
@@ -121,6 +125,17 @@ export class Ecran {
   /** L'Atelier est parti. */
   perdre(): void {
     this.nouvelle = null;
+  }
+  /** Le doigt est là, en points de l'image. */
+  viser(x: number, y: number): void {
+    const [gauche, haut, large] = this.grand;
+    this.suivi.viser(((x - gauche) / large) * LARGE, ((y - haut) / large) * LARGE, this.n);
+  }
+  /** Le Mac ne sait pas où est le doigt : c'est ici qu'on le dit au dessin. La page d'exemple a le sien, tant qu'il n'y en a pas. */
+  private suivre(s: Sujet, dt: number): Sujet {
+    const vise = this.suivi.avancer(this.n, dt);
+    if (s.ecran !== SUIT || (s.etat['film'] === 1 && !this.suivi.attentive(this.n))) return s;
+    return { ...s, etat: { ...s.etat, vise, film: 0 } };
   }
   /** On a touché l'écran. */
   toucher(): void {
@@ -157,7 +172,8 @@ export class Ecran {
     const dessous = Math.round(large * (0.5 + ENTRE));
     const tout = this.seul ? large / 2 : dessous + large / 4;
     const [gauche, haut] = [Math.round((l - large) / 2), Math.round((h - tout) / 2)];
-    const places: Place[] = [[x.sujet, gauche, haut, large]];
+    this.grand = [gauche, haut, large];
+    const places: Place[] = [[this.suivre(x.sujet, dt), gauche, haut, large]];
     if (!this.seul)
       x.cotes.slice(0, 2).forEach((s, i) => places.push([s, gauche + (i * large) / 2, haut + dessous, large / 2]));
     this.peindre(places, dt, depuis);

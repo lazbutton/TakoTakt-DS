@@ -1,6 +1,7 @@
 // La mini-fenêtre du Pupitre : une petite fenêtre de deux sur un, toujours devant, qui montre ce qu'on fait et ce qui
 // joue (regie.svelte.ts). Elle n'a ni barre ni bouton : on la prend n'importe où pour la déplacer, par un bord pour
-// l'agrandir ; un clic passe à la vue suivante, deux la mettent en grand, et en petit.
+// l'agrandir ; un clic passe à la vue suivante, deux la mettent en grand, et en petit. À l'arrêt, la pieuvre suit la souris
+// des yeux, où qu'elle soit dans l'app, et le clic la fait rire.
 //
 // C'est la page qui la dessine : elle partage son programme (window.open), donc elle lit le morceau sans que rien ne
 // voyage, et ne peut rien demander à l'app. Les dessins, un gros morceau de code, ne se chargent qu'à la première
@@ -77,10 +78,16 @@ export class Mini {
     };
     this.manier(f, regie);
     battre();
+    // La souris, dans l'une et l'autre fenêtre : sa place à l'écran dit de quel côté elle est.
+    const suivre = (e: PointerEvent): void =>
+      regie.viser(((e.screenX - f.screenX) / f.innerWidth) * 128, ((e.screenY - f.screenY) / f.innerHeight) * 64);
+    window.addEventListener('pointermove', suivre, { passive: true });
+    f.document.addEventListener('pointermove', suivre, { passive: true });
     const partir = (): void => f.close();
     window.addEventListener('pagehide', partir);
     this.fin = () => {
       debrancher();
+      window.removeEventListener('pointermove', suivre);
       window.removeEventListener('pagehide', partir);
     };
   }
@@ -116,7 +123,10 @@ export class Mini {
       const clique = prise !== null && !prise.bouge;
       prise = null;
       clearTimeout(clic);
-      if (clique) clic = setTimeout(() => regie.suivante(), DOUBLE);
+      if (!clique) return;
+      // Elle rit tout de suite ; pour changer de vue, on attend de savoir si c'est un double clic.
+      if (regie.attend) regie.suivante();
+      else clic = setTimeout(() => regie.suivante(), DOUBLE);
     });
     d.addEventListener('pointercancel', () => (prise = null));
     d.addEventListener('dblclick', () => {

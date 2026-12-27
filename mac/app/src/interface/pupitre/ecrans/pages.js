@@ -16,7 +16,7 @@ export const VUES = ['aurore', 'ville', 'feux', 'aquarium', 'ble', 'orage', 'cer
 /** Une scène commence : son carton, une mesure ou deux. */
 export const CARTONS = ['aube', 'sentier', 'echelle', 'plongeoir', 'meteore', 'duvet', 'montgolfiere', 'sommet', 'voilier'];
 /** Les annonces : une seconde ou deux, ou tant que ça dure. */
-export const MOMENTS = ['yoyo', 'bocal', 'chat', 'pigeon', 'bouteille', 'volcan', 'cactus', 'pieuvre-tape', 'pieuvre-enregistre', 'pieuvre-chut', 'pieuvre-seule', 'pieuvre-encre', 'pieuvre-noeud', 'pieuvre-apprend', 'pieuvre-attend'];
+export const MOMENTS = ['yoyo', 'bocal', 'chat', 'lance-yeux', 'pigeon', 'bouteille', 'volcan', 'cactus', 'pieuvre-tape', 'pieuvre-enregistre', 'pieuvre-chut', 'pieuvre-seule', 'pieuvre-encre', 'pieuvre-noeud', 'pieuvre-apprend', 'pieuvre-attend'];
 /** La pieuvre partout (`PLAN-3.md`), par familles. */
 export const PIEUVRE = {
   bras: ['bras-pistes', 'bras-mixage', 'bras-relance'],
@@ -24,7 +24,7 @@ export const PIEUVRE = {
   vues: ['vue-danse', 'vue-platines', 'vue-fleur', 'vue-geante', 'vue-surf', 'vue-corde', 'vue-nage', 'vue-funambule', 'vue-chef', 'vue-espace', 'vue-fanfare', 'vue-tunnel'],
   cartons: ['carton-intro', 'carton-verse', 'carton-build', 'carton-compte', 'carton-drop', 'carton-break', 'carton-rise', 'carton-peak', 'carton-outro'],
   annonces: ['annonce-oeuf', 'annonce-pousse', 'annonce-copie', 'annonce-tampon', 'annonce-balai', 'annonce-coffre', 'annonce-refait', 'annonce-bravo', 'annonce-oups', 'annonce-loupe', 'annonce-chapeau', 'annonce-des', 'annonce-etire', 'annonce-cerceau', 'annonce-cymbales', 'annonce-casque', 'annonce-carillon', 'annonce-plateau'],
-  veilles: ['veille-dort', 'veille-peche', 'veille-tricot', 'veille-livre', 'veille-the', 'veille-yoga', 'veille-savon', 'veille-peint', 'veille-arrose', 'veille-pot', 'veille-camoufle', 'veille-crepe', 'veille-telescope', 'veille-dominos', 'veille-balancoire'],
+  veilles: ['veille-dort', 'veille-peche', 'veille-tricot', 'veille-livre', 'veille-the', 'veille-yoga', 'veille-savon', 'veille-peint', 'veille-arrose', 'veille-pot', 'veille-camoufle', 'veille-crepe', 'veille-telescope', 'veille-dominos', 'veille-balancoire', 'veille-toc', 'veille-buee', 'veille-suit'],
   passages: ['passe-encre', 'passe-tire', 'passe-nage', 'passe-essuie', 'passe-page', 'passe-ventouses'],
   allumages: ['allume-encre', 'allume-pelote', 'allume-parachute', 'allume-vitre', 'allume-reveil', 'adieu-lumiere', 'adieu-bulle', 'etape-heure', 'etape-minuit', 'etape-mille'],
 };

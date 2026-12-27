@@ -1,8 +1,8 @@
 # pupitre : la mini-fenêtre et ses dessins
 
-Les 181 dessins du Pupitre (le contrôleur maison, une dalle de 128 × 64 points) en haute définition, dans une petite fenêtre de deux sur un, toujours devant. Elle montre ce qu'on fait ; quand on ne fait rien, elle regarde le morceau.
+Les 185 dessins du Pupitre (le contrôleur maison, une dalle de 128 × 64 points) en haute définition, dans une petite fenêtre de deux sur un, toujours devant. Elle montre ce qu'on fait ; quand on ne fait rien, elle regarde le morceau.
 
-On l'ouvre par la pieuvre en haut à gauche, le menu View › Mini screen, ou ⌘6. On la prend n'importe où pour la déplacer, par un bord pour l'agrandir ; un clic passe à la vue suivante, deux la mettent en grand, puis en petit. Elle ne prend jamais le clavier. Sa place et sa taille se gardent (`mini.json`).
+On l'ouvre par la pieuvre en haut à gauche, le menu View › Mini screen, ou ⌘6. On la prend n'importe où pour la déplacer, par un bord pour l'agrandir ; un clic passe à la vue suivante, deux la mettent en grand, puis en petit. À l'arrêt, la pieuvre suit la souris des yeux, où qu'elle soit dans l'app, et le clic la fait rire. Elle ne prend jamais le clavier. Sa place et sa taille se gardent (`mini.json`).
 
 | Fichier           | Quoi                                                                                                                              |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -10,6 +10,7 @@ On l'ouvre par la pieuvre en haut à gauche, le menu View › Mini screen, ou �
 | `cadre.ts`        | son nom et sa taille, pour la page et pour l'app (`principal/mini.ts`)                                                            |
 | `regie.svelte.ts` | ce qui passe, et quand : une page touchée, une annonce, un carton de scène, une vue, la pieuvre au repos ; et comment on enchaîne |
 | `pages.ts`        | quel dessin montre quel réglage de l'app, avec ses vraies valeurs                                                                 |
+| `suivi.ts`        | où elle regarde quand elle nous suit : la souris, ou le doigt sur l'iPad                                                          |
 | `effets.ts`       | la même chose pour les effets : un dessin chacun, et le réglage de ses quatre molettes                                            |
 | `morceau.ts`      | tire du projet ce que les dessins lisent : les notes, les coups, les scènes, en nombres et en mots                                |
 | `lecture.ts`      | ce qu'ils lisent, sous les noms de la démonstration, et où en est la lecture ; ne connaît rien de l'app : l'iPad s'en sert aussi  |
@@ -28,6 +29,12 @@ Le morceau de démonstration sur lequel ils ont été dessinés est `ecrans/musi
 - **Le temps** : un dessin reçoit « t » en secondes à 140 et en tire son pas. On lui donne le pas du morceau remis en ces secondes-là (`secondes`), quel que soit le tempo.
 - **Les rangs** : les pistes par rôle (accords, basse, arpège, mélodie, batterie), puis les autres. Un rôle sans piste prend un instrument qui reste.
 - **Les notes** : celles de `Partition`, donc telles que le séquenceur les joue, dans une mesure qui glisse avec la lecture. Chaque rôle a l'étendue où il a été dessiné ; un dessin qui écrit le nom d'une note reçoit la vraie par son état.
+
+## Lancer, arrêter, attendre
+
+Ses yeux le disent (`lance-yeux`) : deux carrés qui deviennent deux triangles de lecture, et l'inverse ; à peine plus d'une seconde. L'utilisateur a voulu autre chose que le chat, « quelque chose de court avec les pieuvres », et des écrans d'attente où elle s'adresse à nous (27 décembre 2026). `ecrans/chat.js` reste, parce que d'autres dessins se servent de ses outils ; l'app ne le montre plus.
+
+À l'arrêt, elle vient tout de suite : `veille-suit`, où elle suit la souris des yeux et rit quand on clique. Au bout de vingt-quatre secondes, elle passe à une autre occupation ; deux d'entre elles sont aussi pour nous, `veille-toc` (elle toque à la vitre) et `veille-buee` (elle dessine la lecture dans la buée). Un clic la ramène toujours à `veille-suit`.
 
 ## Un réglage de plus
 

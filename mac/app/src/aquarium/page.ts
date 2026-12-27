@@ -52,17 +52,26 @@ if (demo === null) {
 
 // --- Le doigt ---------------------------------------------------------------------------------------
 
-/** Un doigt : la vue suivante. Deux : le grand dessin seul, ou les trois. Trois : la cadence, écrite en petit. */
+/** Un doigt : la vue suivante, ou la pieuvre qui rit ; quand rien ne joue, elle le suit des yeux. Deux : le grand dessin seul, ou les trois. Trois : la cadence, écrite en petit. */
 let releve: HTMLElement | null = null;
 const refuser = (e: Event): void => e.preventDefault();
 for (const quoi of ['touchmove', 'gesturestart', 'contextmenu'])
   document.addEventListener(quoi, refuser, { passive: false });
 let doigts = 0;
+const viser = (x: number, y: number): void =>
+  ecran.viser((x / window.innerWidth) * canvas.width, (y / window.innerHeight) * canvas.height);
+const suivre = (e: TouchEvent): void => {
+  const doigt = e.touches[0];
+  if (doigt !== undefined) viser(doigt.clientX, doigt.clientY);
+};
+document.addEventListener('touchmove', suivre);
+document.addEventListener('mousemove', (e) => viser(e.clientX, e.clientY));
 document.addEventListener(
   'touchstart',
   (e) => {
     e.preventDefault();
     doigts = Math.max(doigts, e.touches.length);
+    suivre(e);
   },
   { passive: false },
 );

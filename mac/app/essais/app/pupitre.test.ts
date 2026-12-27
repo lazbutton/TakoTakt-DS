@@ -59,9 +59,9 @@ describe('la mini-fenêtre', () => {
     expect(await p.app.page(`window.open('about:blank', 'autre') === null`)).toBe(true);
     expect(await p.app.page(`window.open('about:blank', '_blank') === null`)).toBe(true);
 
-    // Ça joue : le chat, puis une vue.
+    // Ça joue : ses yeux le disent, puis une vue.
     await p.lire();
-    await passe(p, 'le chat', ['chat']);
+    await passe(p, 'ses yeux', ['lance-yeux']);
     await passe(p, 'une vue', TOUTES);
     await p.sonne(0);
     await p.releves(20);
@@ -91,12 +91,37 @@ describe('la mini-fenêtre', () => {
     await souris(p, -60, -40);
     await p.attendre('sa nouvelle place', `${MINI}.screenX === ${x - 60} && ${MINI}.screenY === ${y - 40}`);
 
-    // À l'arrêt, la pieuvre finit par s'occuper autrement.
+    // À l'arrêt, ses yeux encore, puis elle nous suit : d'un côté de la mini, puis de l'autre, elle ne montre pas la même
+    // chose. On clique : elle rit, et reste là.
     await p.arreter();
-    await passe(p, 'une occupation', PIEUVRE.veilles);
+    await passe(p, 'ses yeux', ['lance-yeux']);
+    await passe(p, 'elle nous suit', ['veille-suit']);
+    const pause = (ms: number): Promise<unknown> => p.app.page(`new Promise((ok) => setTimeout(ok, ${ms}))`);
+    const vers = (dx: number): Promise<unknown> =>
+      p.app.page(`window.dispatchEvent(new PointerEvent('pointermove', {
+        screenX: ${MINI}.screenX + ${dx}, screenY: ${MINI}.screenY + 100 }))`);
     // Le temps que le passage s'achève.
-    await p.app.page(`new Promise((ok) => setTimeout(ok, 900))`);
-    await photo(p, 'arret');
+    await pause(900);
+    const milieu = async (nom: string): Promise<number> => {
+      expect(await photo(p, nom)).toBeGreaterThan(0.004);
+      return p.app.page<number>(`(() => {
+        const c = [...${MINI}.document.querySelectorAll('canvas')].at(-1);
+        const { data } = c.getContext('2d').getImageData(0, 0, c.width, Math.round(c.height * 0.8));
+        let [n, s] = [0, 0];
+        for (let i = 0; i < data.length; i += 4) if (data[i] > 150) { n++; s += (i / 4) % c.width; }
+        return s / n / c.width;
+      })()`);
+    };
+    await vers(-300);
+    await pause(700);
+    const gauche = await milieu('suit-gauche');
+    await vers(800);
+    await pause(700);
+    expect((await milieu('suit-droite')) - gauche).toBeGreaterThan(0.03);
+    await souris(p);
+    await pause(250);
+    await photo(p, 'rit');
+    expect(await ecran(p)).toBe('veille-suit');
 
     await p.app.page(`(window.laMini = ${MINI}, 0)`);
     await menu();

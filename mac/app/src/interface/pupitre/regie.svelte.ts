@@ -5,7 +5,8 @@
 //   on fait quelque chose     une annonce d'une seconde ou deux (couper, annuler, enregistrer, ajouter une piste…)
 //   une scène commence        son carton ; quatre mesures avant un drop, elle compte
 //   rien, et ça joue          une vue du Live, une autre à chaque scène, ou toutes les seize mesures
-//   rien, et rien ne joue     la pieuvre vit sa vie
+//   on arrête                 la pieuvre nous suit des yeux ; on la touche, elle rit
+//   rien, et rien ne joue     la pieuvre vit sa vie, et vient parfois toquer à la vitre
 //
 // Il ne demande rien à personne : il regarde ce que l'atelier, le live et le magasin savent déjà. Personne ne l'appelle,
 // et il ne change rien au morceau. Il ne dessine pas non plus : la mini-fenêtre (projecteur.ts) et l'iPad
@@ -34,6 +35,7 @@ import { court } from './ecrans/lettres.js';
 import { CARTONS, PIEUVRE, VUES } from './ecrans/pages.js';
 import type { Nature, Sujet } from './dessin';
 import { ECRANS } from './ecrans/tous.js';
+import { Suivi, SUIT } from './suivi';
 import {
   jouerALaMain,
   mesureDe,
@@ -74,6 +76,11 @@ const SORTIE = 1.8;
 /** Rien ne joue et rien ne bouge : au bout de ce temps, la pieuvre vit sa vie ; elle change d'occupation. */
 const ARRET = 9;
 const VEILLE = 24;
+/** Ses yeux disent qu'on lance ou qu'on arrête : le temps de les voir, pas plus. */
+const LANCE = 1.25;
+const STOPPE = 1.45;
+/** Le temps d'un passage d'un dessin à l'autre, à peu près. */
+const PASSAGE = 0.25;
 /** Une vue, en pas : seize mesures. */
 const TOUR_DE_VUE = 16 * 16;
 const CARTON = 2.4;
@@ -226,7 +233,11 @@ export class Regie {
   private allumage: Annonce | null = null;
   private annonce: Annonce | null = null;
   private touche: { page: Page; vu: number } | null = null;
-  private veille: { ecran: string; debut: number; place: number } | null = null;
+  /** « touche » : l'instant où on l'a touchée, dans son temps à elle. */
+  private veille: { ecran: string; debut: number; fin: number; place: number; touche: number } | null = null;
+  private nature: Nature = 'vue';
+  private readonly suivi = new Suivi();
+  private vise: readonly [number, number] | null = null;
   /** Les vues, la pieuvre une fois sur deux, dans un ordre qui change à chaque ouverture. */
   private readonly vues: readonly string[];
   private vue = 0;
@@ -482,11 +493,14 @@ export class Regie {
     const mesure = Math.floor(this.pas / 16) + 1;
     const scene = nomsDesScenes(atelier.entendu)[live.moment.scene] ?? '';
     this.annoncer(
-      'chat',
+      'lance-yeux',
       { joue: joue ? 1 : 0, ou: joue ? scene : `BAR ${mesure}`, film: '', depuis: 0 },
-      joue ? 1.5 : 2.2,
+      joue ? LANCE : STOPPE,
     );
-    if (joue) this.changerDeVue();
+    if (joue) return this.changerDeVue();
+    // Elle vient tout de suite, sans attendre qu'on ne fasse plus rien.
+    this.occuper(SUIT);
+    this.bougeA = this.n - ARRET;
   }
   private voirLaScene(scene: number): void {
     this.changerDeVue();
@@ -506,14 +520,33 @@ export class Regie {
   }
   /** On a cliqué : ce qui passe laisse sa place à la vue d'après. */
   suivante(): void {
+    if (this.attend) return this.chatouiller();
     this.bougeA = this.n;
-    if (this.veille !== null) {
-      this.veille = null;
-      this.bougeA = this.n - ARRET;
-      return;
-    }
     if (this.allumage === null && this.annonce === null && this.touche === null) this.changerDeVue();
     this.allumage = this.annonce = this.touche = null;
+  }
+
+  /** La souris, ou le doigt : en points de la dalle, même hors d'elle. */
+  viser(x: number, y: number): void {
+    this.suivi.viser(x, y, this.n);
+  }
+  /** Rien ne joue : la pieuvre est là, et un clic est pour elle. */
+  get attend(): boolean {
+    return this.nature === 'veille';
+  }
+  /** On a cliqué pendant qu'elle attend : elle rit. Si elle faisait autre chose, elle vient d'abord. */
+  private chatouiller(): void {
+    const { n } = this;
+    const la = this.veille?.ecran === SUIT;
+    if (!la) this.occuper(SUIT);
+    // Venue d'un autre dessin, elle attend d'être là pour rire.
+    if (this.veille !== null)
+      this.veille = { ...this.veille, fin: n + VEILLE, touche: la ? n - this.veille.debut : PASSAGE };
+  }
+  private occuper(voulue?: string): void {
+    const ecran =
+      voulue !== undefined && !(voulue in this.erreurs) ? voulue : this.parmi(PIEUVRE.veilles, this.veille?.ecran);
+    this.veille = { ecran, debut: this.n, fin: this.n + VEILLE, place: Math.random() * 2 - 1, touche: -99 };
   }
 
   // --- À chaque image -----------------------------------------------------------------------------
@@ -525,8 +558,10 @@ export class Regie {
     this.n = n;
     this.envois.length = 0;
     this.avancer(dt);
+    this.vise = this.suivi.avancer(n, dt);
     const s = this.sujet();
     this.ecran = s.ecran;
+    this.nature = s.nature;
     return s;
   }
   /** À côté de ce qui passe, sur l'iPad : la pieuvre qui tient les pistes, et la roue des scènes. Celui qui passe déjà en
@@ -657,14 +692,13 @@ export class Regie {
       return this.sujetDeLaVue(p);
     }
     if (n < this.bougeA + ARRET) return this.sujetDeLaVue(p);
-    if (this.veille === null || n >= this.veille.debut + VEILLE)
-      this.veille = {
-        ecran: this.parmi(PIEUVRE.veilles, this.veille?.ecran),
-        debut: n,
-        place: Math.random() * 2 - 1,
-      };
-    const { ecran, debut, place } = this.veille;
-    return { ...this.simple('veille', ecran, n - debut, 1, { place }), cle: `${ecran} ${debut}` };
+    if (this.veille === null || n >= this.veille.fin) this.occuper();
+    const { veille } = this;
+    if (veille === null) return this.sujetDeLaVue(p);
+    const { ecran, debut, place, touche } = veille;
+    // Les uns lisent « place », les autres « ou » : la même chose, où elle se met.
+    const etat = { place, ou: place, touche, vise: this.vise, film: 0 };
+    return { ...this.simple('veille', ecran, n - debut, 1, etat), cle: `${ecran} ${debut}` };
   }
   /** Un de la liste, qui n'est ni celui-là, ni l'un de ceux qui ont échoué. */
   private parmi(l: readonly string[], sauf?: string): string {

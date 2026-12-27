@@ -37,6 +37,7 @@ import {
 } from '../../src/interface/pupitre/pages';
 import type { Direct, Page } from '../../src/interface/pupitre/pages';
 import { genreDe, monte, motDe } from '../../src/interface/pupitre/regie.svelte';
+import { Suivi } from '../../src/interface/pupitre/suivi';
 import {
   appliquer,
   auMorceau,
@@ -469,6 +470,44 @@ describe('les vues et les annonces, sur n’importe quel morceau', () => {
         fautes.push(...dessine(f, { v: [0, 0, 0, 0], notes: NOTES['MELODY'] }, secondes(ici)));
     }
     expect([...new Set(fautes)].slice(0, 25)).toEqual([]);
+  });
+});
+
+describe('la pieuvre qui nous suit', () => {
+  it('va vers la souris sans sauter, puis revient à nous', () => {
+    const suivi = new Suivi();
+    const avancer = (de: number, vers: number): readonly [number, number] => {
+      let ici = suivi.avancer(de, 0);
+      for (let n = de; n < vers; n += 1 / 60) {
+        const [x] = ici;
+        ici = suivi.avancer(n, 1 / 60);
+        expect(Math.abs(ici[0] - x)).toBeLessThan(30);
+      }
+      return [...ici];
+    };
+    expect(avancer(0, 1)).toEqual([64, 30]);
+    // Loin à gauche, hors de la dalle : elle ne regarde pas plus loin qu'il ne faut.
+    suivi.viser(-5000, 40, 1);
+    const [x, y] = avancer(1, 2);
+    expect(x).toBeCloseTo(-96, 0);
+    expect(y).toBeCloseTo(40, 0);
+    suivi.viser(Number.NaN, 0, 2);
+    expect(avancer(2, 3)[0]).toBeCloseTo(-96, 0);
+    // Plus rien ne bouge : c'est nous qu'elle regarde.
+    expect(avancer(5.1, 7)[0]).toBeCloseTo(64, 0);
+  });
+
+  it('se dessine où qu’on soit, et quand on la touche ; ses yeux disent lecture et arrêt', () => {
+    const v = [0, 0, 0, 0];
+    const fautes: string[] = [];
+    for (let t = 0; t < 9; t += 0.13) {
+      for (const vise of [null, [64, 30], [-96, 190], [224, -130]])
+        for (const touche of [-99, 0.25, t, t - 0.4])
+          fautes.push(...dessine('veille-suit', { v, vise, touche, film: 0 }, t));
+      for (const joue of [0, 1])
+        fautes.push(...dessine('lance-yeux', { v, joue, ou: 'UN NOM LONG', film: '', depuis: 0 }, t));
+    }
+    expect([...new Set(fautes)]).toEqual([]);
   });
 });
 
