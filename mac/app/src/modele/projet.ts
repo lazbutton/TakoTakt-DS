@@ -151,7 +151,7 @@ export interface Piste extends Bus {
   readonly pas: readonly Pas[];
   /** Huit fûts pour un kit (estUnKit) ; aucun pour un instrument. */
   readonly futs: readonly Fut[];
-  /** Le son de la DS tel quel (projet importé) : « patch » et ses 40 valeurs ; pour la batterie, « son », « modele »,
+  /** Le son de la DS tel quel (projet importé) : « patch » et ses 68 valeurs (40 avant la version 10 de la DS) ; pour la batterie, « son », « modele »,
    * « echo », « volume », « envoi ». Et ce qui n'a pas de réglage ici : « canal », « sortie ». */
   readonly ds: Reglages;
 }

@@ -57,7 +57,7 @@ static void ouvrir(void)
     if (son()->source == SOURCE_PRISE)
         haut_dire("FORM", "Sample", "", "A take, as it is.", "Plays through the", "synth of TakoTakt DS.", -1);
     else
-        haut_dire("FORM", "Patch", "", "40 settings, 64 bytes.", "Plays live in", "TakoTakt DS.", -1);
+        haut_dire("FORM", "Patch", "", "68 settings, 92 bytes.", "Plays live in", "TakoTakt DS.", -1);
 }
 
 static void dessiner(void)

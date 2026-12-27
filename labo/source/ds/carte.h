@@ -40,7 +40,7 @@ typedef struct
 // Ce que CARD et SAVE peuvent écrire du son en cours.
 enum
 {
-    ECRIRE_PATCH,       // ses 40 réglages
+    ECRIRE_PATCH,       // ses 68 réglages
     ECRIRE_PRISE,       // une prise telle quelle, avec son patch entier
     ECRIRE_SAMPLE,      // le sample rendu et son patch neutre
     ECRIRE_A_RENDRE,    // un son poussé dont le rendu n'est pas fini, ou n'est plus le sien (rendu_de)

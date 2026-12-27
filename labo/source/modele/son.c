@@ -98,6 +98,19 @@ int son_max(const son_t *s, int id)
     return max < min ? min : max;
 }
 
+int son_compagnon(int id)
+{
+    switch (id)
+    {
+        case P_FA: return P_HA;
+        case P_FD: return P_HD;
+        case P_FS: return P_HS;
+        case P_FR: return P_HR;
+        case P_VELOCITE: return P_VEL_FILTRE;
+        default: return -1;
+    }
+}
+
 void son_ecrire(son_t *s, int id, int valeur)
 {
     if (id < 0 || id >= NB_REGLAGES)
@@ -114,9 +127,16 @@ void son_ecrire(son_t *s, int id, int valeur)
         return;                             // elle se choisit (son_regler, prises_choisir)
     valeur = borner(valeur, son_min(s, id), son_max(s, id));
     if (id < NB_PARAMS)
+    {
+        const int avec = son_compagnon(id);
+        if (avec >= 0 && s->patch.p[avec] == s->patch.p[id])
+            s->patch.p[avec] = (uint8_t)valeur;
         s->patch.p[id] = (uint8_t)valeur;
+    }
     else
+    {
         s->lab[id - NB_PARAMS] = (int16_t)valeur;
+    }
 }
 
 void son_borner(son_t *s)

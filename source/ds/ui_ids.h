@@ -83,10 +83,10 @@ enum
     // de chaque fût
     F_F_VOLUME = 80, F_F_ECHO = 83,
     F_SON = 90,         // les réglages du fût choisi (SON_…), 90 à 93
-    F_PARAM = 100,
+    F_PARAM = 100,      // les réglages du son : F_PARAM + P_… (NB_PARAMS)
     // Live › Mixage : le volume et l'envoi vers l'écho des quatre pistes et
     // de toute la batterie (la cinquième)
-    F_MIX_VOLUME = 150, F_MIX_ECHO = 155,
+    F_MIX_VOLUME = 180, F_MIX_ECHO = 185,
     // Les champs des lots, une plage chacun (lot_du_champ de ui.c)
     F_LOTS = 200,
     F_GRAIN = F_LOTS,                       // 48 : F_GRAIN + G_… (grain.h), un par octet du bloc du nuage,
@@ -99,6 +99,13 @@ enum
     F_LOTS_FIN = F_BIBLIO + 16,
 };
 
+_Static_assert(F_PARAM + NB_PARAMS <= F_MIX_VOLUME, "les réglages du son débordent sur le mixage");
+
+// Les groupes de réglages de la page Son (NOMS_GROUPES). Env, LFO et Plus ont des
+// sous-pages de huit cases (B_SOUS_PAGE) : les trois enveloppes, les deux LFO, le
+// timbre et les voix.
+enum { GROUPE_OSC, GROUPE_FILTRE, GROUPE_ENV, GROUPE_LFO, GROUPE_PLUS };
+#define SOUS_PAGES_MAX 3
 // Le groupe de la page Son qui montre le piano (l'onglet ♪, après les
 // groupes de réglages)
 #define GROUPE_PIANO NB_GROUPES
@@ -144,7 +151,8 @@ enum
     B_AU_MAC,       // Réglages › Projet : l'envoyer à TakoTakt Atelier ; pendant l'envoi : l'arrêter
     B_AU_MAC_ARRETER,
     B_AUTRE_JEU,    // Réglages › Écran, sur la DS : passer à TakoTakt Lab (autre_jeu.h)
-    B_FIN,
+    B_SOUS_PAGE,    // Son : les sous-pages d'un groupe (SOUS_PAGES_MAX)
+    B_FIN = B_SOUS_PAGE + SOUS_PAGES_MAX,
     // Les boutons des lots, une plage chacun (lot_du_bouton de ui.c). Le
     // clavier ouvert pour l'un d'eux (ouvrir_clavier) revient à son fragment.
     B_LOTS = 200,
@@ -178,6 +186,7 @@ int ui_essai_mode(void);
 int ui_essai_scene(void);
 int ui_essai_section(void);
 int ui_essai_groupe(void);
+int ui_essai_sous_page(void);       // celle du groupe choisi
 int ui_essai_sons(void);     // la page de la vue des sons, −1 fermée
 const char *ui_essai_nom_son(int piste);     // le nom du son d'une piste, "" s'il est retouché
 int ui_essai_octave_clavier(void);

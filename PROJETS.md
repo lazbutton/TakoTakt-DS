@@ -27,7 +27,7 @@ Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 déce
 
 | De | Vers | Par quoi | État |
 |---|---|---|---|
-| DS, iPhone, iPad mini 1, 3DS | entre eux | l'ensemble et le miroir : sans-fil local entre DS, ou UDP 5008 par la box | la DS a mené l'iPhone le 21 décembre ; pas réessayé depuis le miroir 3. Tous à la même version. Entre deux DS : jamais essayé |
+| DS, iPhone, iPad mini 1, 3DS | entre eux | l'ensemble et le miroir : sans-fil local entre DS, ou UDP 5008 par la box | la DS a mené l'iPhone le 21 décembre ; pas réessayé depuis le miroir 3 (le 4 depuis la version 10 des projets). Tous à la même version. Entre deux DS : jamais essayé |
 | DS, iPhone | la box | le même miroir, sourd | a marché le 21 décembre ; coupé depuis : la box est restée au miroir 1 |
 | Lab | TakoTakt DS | le `.son`, sur la carte ou dans l'app | marche dans les essais ; pas écouté |
 | TakoTakt DS | Lab, et retour | sur la DS, une ROM lance l'autre (`source/ds/autre_jeu.c`) | essayé dans melonDS ; pas sur une R4 |
@@ -47,9 +47,9 @@ Un format qui change monte de version, relit les anciennes, et suit **dans la m�
 
 | Format | Version | Défini dans | Qui doit suivre |
 |---|---|---|---|
-| Projet de la DS, `.sds` | 9 | `source/coeur/projet.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, `box/`, l'Atelier (`mac/contrats/IMPORT.md`), `morceaux/sds.py` |
-| Son du Lab, `.son` | 2 | `source/coeur/fichier_son.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, l'Atelier (`mac/app/src/modele/sonLab.ts`) |
-| Miroir | 3 | `source/coeur/ensemble.h` | la DS, `ios/`, `ipad/`, `3ds/`, `box/jni/spectateur.c` |
+| Projet de la DS, `.sds` | 10 | `source/coeur/projet.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, `box/`, l'Atelier (`mac/contrats/IMPORT.md`), `morceaux/sds.py` |
+| Son du Lab, `.son` | 3 | `source/coeur/fichier_son.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, l'Atelier (`mac/app/src/modele/sonLab.ts`) |
+| Miroir | 4 | `source/coeur/ensemble.h` | la DS, `ios/`, `ipad/`, `3ds/`, `box/jni/spectateur.c` |
 | Envoi à l'Atelier, `colis` | 1 | `source/coeur/colis.c` | la DS, `ios/`, `ipad/`, `3ds/`, `mac/app/src/principal/colis.ts` |
 | Morceau de l'Atelier, `.atelier` | 6 | `mac/app/src/modele/lire.ts` | l'Atelier |
 | Réglages et messages du moteur | figés | `mac/contrats/` | le moteur et l'app, fabriqués par `generer.py` |

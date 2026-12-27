@@ -67,14 +67,25 @@ projet_t ancien_possible(int version) {
     return p;
 }
 
+// Ce que la DS relit d'un projet d'avant la version 10 : ses patchs de 40 réglages, au même son.
+projet_t relu_de(projet_t p, int version) {
+    for (int t = 0; t < NB_PISTES && version < 10; t++) patch_depuis_v9(&p.pistes[t].patch);
+    return p;
+}
+
 // Le même projet, écrit octet par octet comme l'écrivait cette version de la DS : d'après sa
 // description (projet.h, projet.c), sans ses types.
 std::vector<std::uint8_t> ecrire_version(const projet_t& p, int version) {
     std::vector<std::uint8_t> v7 = sds(p), o;
     if (version == PROJET_VERSION) return v7;
-    if (version == 7 || version == 8) {
+    // Jusqu'à la version 9, des patchs de 40 réglages : 28 octets de moins par piste, à la fin de chacune.
+    for (int t = NB_PISTES - 1; t >= 0; t--) {
+        const auto fin = v7.begin() + static_cast<long>(offsetof(projet_t, pistes) + sizeof(piste_t) * static_cast<std::size_t>(t + 1));
+        v7.erase(fin - (NB_PARAMS - 40), fin);
+    }
+    if (version >= 7) {
         // Celle d'aujourd'hui, sans le sampler (8), ni les samples (7).
-        o.assign(v7.begin(), v7.begin() + (version == 8 ? 2864 : 2736));
+        o.assign(v7.begin(), v7.begin() + (version == 9 ? 3520 : version == 8 ? 2864 : 2736));
     } else if (version == 6) {
         // Sans le set non plus, ni le volume et l'envoi de la batterie (nuls).
         o.assign(v7.begin(), v7.begin() + 2604);
@@ -268,10 +279,10 @@ ESSAI(import_toutes_les_versions) {
     for (int version = 1; version <= PROJET_VERSION; version++) {
         projet_t p = ancien_possible(version);
         std::vector<std::uint8_t> o = ecrire_version(p, version);
-        const std::size_t TAILLES[PROJET_VERSION + 1] = {0, 0, 0, 656, 916, 924, 2604, 2736, 2864, sizeof(projet_t)};
+        const std::size_t TAILLES[PROJET_VERSION + 1] = {0, 0, 0, 656, 916, 924, 2604, 2736, 2864, 3520, sizeof(projet_t)};
         if (version >= 3) VERIFIER(o.size() == TAILLES[version]);
         // Relu, il dit la même chose que le projet d'aujourd'hui, à sa version près.
-        std::string attendu = importer_json(sds(p), "x.sds"), lu = importer_json(o, "x.sds");
+        std::string attendu = importer_json(sds(relu_de(p, version)), "x.sds"), lu = importer_json(o, "x.sds");
         VERIFIER(!lu.empty());
         VERIFIER_TEXTE(lu, remplacer(attendu, "\"version\": " + std::to_string(PROJET_VERSION), "\"version\": " + std::to_string(version)));
         // Coupé d'un seul octet, il est refusé.

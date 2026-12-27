@@ -328,6 +328,150 @@ static void essai_pages(void)
     verifier_ecrans();
 }
 
+// Le son de la piste choisie, donné sans passer par les touches.
+static void donner_prereglage(int piste, const char *nom)
+{
+    P.pistes[piste].patch = PREREGLAGES[prereglage_nomme(nom)].patch;
+    synthe_patch(piste, &P.pistes[piste].patch);
+    attendre(2);
+}
+
+static void donner_reglage(int piste, int id, int v)
+{
+    P.pistes[piste].patch.p[id] = (uint8_t)v;
+    synthe_param(piste, id, v);
+}
+
+static void essai_sous_pages(void)
+{
+    titre("Son : les sous-pages d'Env, de LFO et de Plus, huit cases chacune, tous les réglages une fois au moins");
+    demarrer();
+    toucher(W_ONGLET, PAGE_SON);
+    toucher(W_PISTE, PISTE_BASSE);
+    donner_prereglage(PISTE_BASSE, "Basse acide");
+    static const int NB[NB_GROUPES] = { 1, 1, 3, 2, 2 };
+    bool vus[NB_PARAMS] = { false };
+    for (int g = 0; g < NB_GROUPES; g++)
+    {
+        toucher(W_GROUPE, g);
+        for (int k = 0; k < SOUS_PAGES_MAX; k++)
+            VERIFIER(present(W_BOUTON, B_SOUS_PAGE + k) == (NB[g] > 1 && k < NB[g]), "groupe %d : la sous-page %d", g, k);
+        for (int k = 0; k < NB[g]; k++)
+        {
+            if (NB[g] > 1)
+                toucher(W_BOUTON, B_SOUS_PAGE + k);
+            VERIFIER(ui_essai_groupe() == g && ui_essai_sous_page() == k, "groupe %d, sous-page %d au lieu de %d",
+                     ui_essai_groupe(), ui_essai_sous_page(), k);
+            int cases = 0;
+            for (int id = 0; id < NB_PARAMS; id++)
+                if (present(W_CHAMP, F_PARAM + id))
+                {
+                    vus[id] = true;
+                    cases++;
+                }
+            VERIFIER(cases == 8, "groupe %d, sous-page %d : %d cases", g, k, cases);
+            verifier_ecrans();
+        }
+    }
+    for (int id = 0; id < NB_PARAMS; id++)
+        VERIFIER(vus[id], "%s (%d) n'est sur aucune page", PARAMS[id].nom, id);
+
+    titre("Son : l'onglet touché de nouveau tourne ses sous-pages, et chacun retient la sienne");
+    toucher(W_GROUPE, GROUPE_ENV);
+    toucher(W_BOUTON, B_SOUS_PAGE);
+    for (int k = 1; k <= 3; k++)
+    {
+        toucher(W_GROUPE, GROUPE_ENV);
+        VERIFIER(ui_essai_sous_page() == k % 3, "Env touché %d fois : sous-page %d", k, ui_essai_sous_page());
+    }
+    toucher(W_BOUTON, B_SOUS_PAGE + 1);
+    toucher(W_GROUPE, GROUPE_OSC);
+    toucher(W_GROUPE, GROUPE_OSC);
+    VERIFIER(ui_essai_sous_page() == 0 && present(W_CHAMP, F_PARAM + P_FORME1), "Osc touché deux fois");
+    toucher(W_GROUPE, GROUPE_ENV);
+    VERIFIER(ui_essai_sous_page() == 1 && present(W_CHAMP, F_PARAM + P_FA), "Env a oublié sa sous-page");
+
+    titre("Son : la sixième case d'Osc est ce qui sert à ce son : le sub, la largeur d'un carré, l'indice de FM");
+    toucher(W_GROUPE, GROUPE_OSC);
+    donner_reglage(PISTE_BASSE, P_MODE, 0);
+    attendre(2);
+    VERIFIER(present(W_CHAMP, F_PARAM + P_SUB) && !present(W_CHAMP, F_PARAM + P_LARGEUR), "deux scies : pas de sub");
+    donner_reglage(PISTE_BASSE, P_FORME2, 1);
+    attendre(2);
+    VERIFIER(present(W_CHAMP, F_PARAM + P_LARGEUR) && !present(W_CHAMP, F_PARAM + P_SUB), "un carré : pas de largeur");
+    donner_reglage(PISTE_BASSE, P_MODE, 2);
+    attendre(2);
+    VERIFIER(present(W_CHAMP, F_PARAM + P_FM) && !present(W_CHAMP, F_PARAM + P_LARGEUR), "en FM : pas d'indice");
+    verifier_ecrans();
+
+    titre("Son : une forme, un filtre passent au suivant d'un toucher, et reviennent au premier");
+    donner_prereglage(PISTE_BASSE, "Basse acide");
+    toucher(W_GROUPE, GROUPE_FILTRE);
+    int f0 = P.pistes[PISTE_BASSE].patch.p[P_FILTRE];
+    for (int k = 1; k <= 5; k++)
+    {
+        toucher(W_CHAMP, F_PARAM + P_FILTRE);
+        VERIFIER(P.pistes[PISTE_BASSE].patch.p[P_FILTRE] == (f0 + k) % 5, "filtre touché %d fois : %d", k,
+                 P.pistes[PISTE_BASSE].patch.p[P_FILTRE]);
+        verifier_ecrans();
+    }
+
+    titre("Son : les écrans des sous-pages");
+    donner_prereglage(PISTE_BASSE, "Wobble");
+    static const struct { int id, v; } REGLES[] =
+    {
+        { P_AT, 60 }, { P_AC, 100 }, { P_AD, 90 }, { P_AS, 40 }, { P_ENV_FILTRE, 100 }, { P_FD, 80 }, { P_FS, 30 },
+        { P_ENV_MOD, 90 }, { P_HD, 60 }, { P_HS, 0 }, { P_LFO_TEMPO, 9 }, { P_LFO2_FORME, 7 }, { P_LFO2_TEMPO, 6 },
+        { P_LFO2_VOLUME, 90 }, { P_SATURATION, 60 }, { P_SATUR_SORTE, 2 }, { P_LOFI, 30 }, { P_SUB_SORTE, 1 },
+    };
+    for (unsigned i = 0; i < sizeof(REGLES) / sizeof(REGLES[0]); i++)
+        donner_reglage(PISTE_BASSE, REGLES[i].id, REGLES[i].v);
+    static const char *const CAPTURES[NB_GROUPES][3] =
+    {
+        { "son-regle-osc" }, { "son-regle-filtre" }, { "son-regle-env-volume", "son-regle-env-filtre", "son-regle-env-hauteur" },
+        { "son-regle-lfo-1", "son-regle-lfo-2" }, { "son-regle-timbre", "son-regle-voix" },
+    };
+    for (int g = 0; g < NB_GROUPES; g++)
+    {
+        toucher(W_GROUPE, g);
+        for (int k = 0; k < NB[g]; k++)
+        {
+            if (NB[g] > 1)
+                toucher(W_BOUTON, B_SOUS_PAGE + k);
+            image(0, false, 0, 0);
+            attendre(2);
+            verifier_ecrans();
+            capture(CAPTURES[g][k]);
+        }
+    }
+    // Chaque forme de LFO, chaque filtre, à l'écran du haut
+    toucher(W_GROUPE, GROUPE_LFO);
+    toucher(W_BOUTON, B_SOUS_PAGE);
+    for (int f = 0; f <= PARAMS[P_LFO_FORME].max; f++)
+    {
+        donner_reglage(PISTE_BASSE, P_LFO_FORME, f);
+        donner_reglage(PISTE_BASSE, P_LFO_DEPART, f % 3 * 40);
+        attendre(2);
+        verifier_ecrans();
+        char nom[32];
+        snprintf(nom, sizeof(nom), "son-lfo-forme-%d", f);
+        capture(nom);
+    }
+    for (int m = 0; m < 4; m++)
+    {
+        donner_reglage(PISTE_BASSE, P_MODE, m);
+        attendre(2);
+        verifier_ecrans();
+    }
+    donner_reglage(PISTE_BASSE, P_FILTRE, 3);
+    attendre(2);
+    capture("son-filtre-24");
+    donner_reglage(PISTE_BASSE, P_FILTRE, 4);
+    attendre(2);
+    capture("son-filtre-creux");
+    verifier_ecrans();
+}
+
 static void essai_groupes(void)
 {
     titre("Son : passer d'un groupe à l'autre et revenir");
@@ -1646,8 +1790,13 @@ static void essai_cibles(void)
     for (int g = 0; g <= GROUPE_PIANO; g++)
     {
         toucher(W_GROUPE, g);
-        snprintf(ou, sizeof(ou), "Son, groupe %d", g);
-        cibles_compo(ou);
+        for (int k = 0; k == 0 || (k < SOUS_PAGES_MAX && present(W_BOUTON, B_SOUS_PAGE + k)); k++)
+        {
+            if (k)
+                toucher(W_BOUTON, B_SOUS_PAGE + k);
+            snprintf(ou, sizeof(ou), "Son, groupe %d, sous-page %d", g, k);
+            cibles_compo(ou);
+        }
     }
     toucher(W_GROUPE, 0);
     toucher(W_BOUTON, B_SONS);
@@ -2281,6 +2430,7 @@ static void essai_reseau(void)
     toucher(W_ONGLET, PAGE_SON);
     toucher(W_PISTE, PISTE_ARPEGE);
     toucher(W_GROUPE, NB_GROUPES - 1);
+    toucher(W_BOUTON, B_SOUS_PAGE + 1);
     attendre(2);
     verifier_ecrans();
     capture("son-plus-instrument");
@@ -3347,7 +3497,7 @@ static void essai_miroir(void)
              ui_essai_message());
     verifier_ecrans();
     capture("miroir-chef-son-ailleurs");
-    static page_miroir_t pages[13];
+    static page_miroir_t pages[15];
     int np = 0;
     toucher(W_ONGLET, PAGE_PAS);
     touche(KEY_SELECT);
@@ -3356,6 +3506,14 @@ static void essai_miroir(void)
     toucher(W_ONGLET, PAGE_SON);
     toucher(W_GROUPE, 1);
     garder_page(&pages[np++], "son");
+    // Une sous-page d'Env, une de LFO : le miroir montre la même.
+    toucher(W_GROUPE, GROUPE_ENV);
+    toucher(W_BOUTON, B_SOUS_PAGE + 2);
+    garder_page(&pages[np++], "son-env");
+    toucher(W_GROUPE, GROUPE_LFO);
+    toucher(W_BOUTON, B_SOUS_PAGE + 1);
+    garder_page(&pages[np++], "son-lfo");
+    toucher(W_GROUPE, 1);
     toucher(W_BOUTON, B_SONS);
     toucher(W_BOUTON, B_PRE_SUIV);
     garder_page(&pages[np++], "sons");
@@ -3894,6 +4052,7 @@ int main(int argc, char **argv)
     return echecs ? 1 : 0;
 #endif
     essai_pages();
+    essai_sous_pages();
     essai_groupes();
     essai_prereglages();
     essai_familles();

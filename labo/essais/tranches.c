@@ -555,7 +555,7 @@ static void essai_fichier(void)
     fseek(f, 0, SEEK_END);
     uint32_t octets = (uint32_t)ftell(f);
     VERIFIER(fson_ouvrir(&l, lire_fichier, f, octets) == FSON_OK && l.sample.nb_zones == 4 && !l.prise_trames && l.prises[3].trames
-                 && !l.prises[4].trames && tete_de("kit") == 1 && !l.tempo.milli_bpm,
+                 && !l.prises[4].trames && tete_de("kit") == FSON_VERSION && !l.tempo.milli_bpm,
              "le fichier : version %d, %d zones", tete_de("kit"), l.sample.nb_zones);
     fclose(f);
     garder(faire_voix(50, 0, 300));
@@ -599,12 +599,12 @@ static void essai_fichier(void)
     free(tout);
     free(b2);
 
-    banc_titre("neuf prises et plus : la version 2 du fichier ; une seule aux coupes retouchées");
+    banc_titre("neuf prises et plus, jusqu'à seize zones ; une seule aux coupes retouchées");
     while (prises_nb(son()) < 16)
         ajouter(faire_voix(48 + prises_nb(son()), 0, 200));
     photo_t seize = photo();
     enregistrer("seize");
-    VERIFIER(tete_de("seize") == 2, "seize zones : version %d", tete_de("seize"));
+    VERIFIER(tete_de("seize") == FSON_VERSION, "seize zones : version %d", tete_de("seize"));
     garder(faire_break());
     son_regler(R_SLICE_MODE, SLICE_EQUAL);
     prise_coupe_poser(4, 12340);

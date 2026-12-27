@@ -144,7 +144,7 @@ static void liste(void)
     VERIFIER(banc_presente(CIBLE_LIGNE, 0) && banc_presente(CIBLE_LIGNE, 3), "quatre lignes");
     banc_toucher(CIBLE_LIGNE, 1);
     VERIFIER(!strcmp(portrait_texte(0), "PADS · CARD"), "titre « %s »", portrait_texte(0));
-    VERIFIER(!strcmp(portrait_texte(1), "Patch, 40 settings"), "FORM « %s »", portrait_texte(1));
+    VERIFIER(!strcmp(portrait_texte(1), "Patch, 68 settings"), "FORM « %s »", portrait_texte(1));
     VERIFIER(!strcmp(portrait_texte(2), "Brume"), "FROM « %s »", portrait_texte(2));
     VERIFIER(!strcmp(portrait_texte(3), "From the Lab"), "SAVED « %s »", portrait_texte(3));
     banc_capture("Sound-Card");

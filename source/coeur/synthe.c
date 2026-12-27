@@ -51,15 +51,25 @@ static int32_t T_ATT[128];      // attaque : pas par bloc, Q24
 static int32_t T_COEF[128];     // déclin, relâche : coefficient par bloc, Q24
 static int32_t T_GLISSE[128];   // glisse : coefficient par bloc, Q24
 static uint32_t T_LFO[128];     // avance de phase du LFO par bloc
+static uint16_t T_SATUR[128];   // gain avant la saturation, ×256 : de ⅔ (elle ne change presque rien) à 16
+static uint16_t T_BRUIT[128];   // niveau du bruit, sur 32 768
 static uint32_t T_DIX_MS[128];  // durée des enveloppes, dixièmes de ms
 static uint32_t T_GLISSE_MS[128];
 static uint32_t T_LFO_CHZ[128]; // vitesse du LFO, centièmes de Hz
 static uint32_t T_COUPURE_HZ[128];
 
+// Les trames d'une double croche à 120, tant que personne n'a dit le tempo.
+#define LFO_TRAMES_DEFAUT ((int32_t)(HORLOGE_BUS / TOPS_PAR_TRAME * 60 / 120 / 4))
+
 const char *const NOMS_GROUPES[NB_GROUPES] = { "Osc", "Filtre", "Env", "LFO", "Plus" };
 
+// Un LFO calé : ses tours en LFO_CYCLE pas (douze mesures : toutes les divisions y
+// tombent juste).
+const uint16_t LFO_TEMPOS[NB_LFO_TEMPOS] = { 0, 3, 6, 12, 24, 32, 48, 64, 72, 96, 144, 192, 288, 384 };
+
 enum { AFF_NOMBRE, AFF_FORME, AFF_DEMITONS, AFF_CENTS, AFF_BIPOLAIRE, AFF_TEMPS, AFF_FILTRE,
-       AFF_JEU, AFF_LFO, AFF_PAN, AFF_VITESSE, AFF_COUPURE, AFF_GLISSE, AFF_MODE, AFF_UNISSON, AFF_ECART };
+       AFF_JEU, AFF_LFO, AFF_PAN, AFF_VITESSE, AFF_COUPURE, AFF_GLISSE, AFF_MODE, AFF_UNISSON, AFF_ECART,
+       AFF_TENUE, AFF_TEMPO, AFF_DEPART, AFF_SUB, AFF_SATUR, AFF_PHASE };
 
 const param_info_t PARAMS[NB_PARAMS] =
 {
@@ -67,11 +77,11 @@ const param_info_t PARAMS[NB_PARAMS] =
     [P_FORME2]      = { "Osc 2",   4,   AFF_FORME },
     [P_DEMITONS]    = { "Demi-t.", 48,  AFF_DEMITONS },
     [P_DESACCORD]   = { "Désacc.", 100, AFF_CENTS },
-    [P_MIX]         = { "Mix 1-2", 127, AFF_NOMBRE },
+    [P_MIX]         = { "Mix 1·2", 127, AFF_NOMBRE },
     [P_LARGEUR]     = { "Largeur", 127, AFF_NOMBRE },
     [P_GLISSE]      = { "Glisse",  127, AFF_GLISSE },
     [P_JEU]         = { "Jeu",     2,   AFF_JEU },
-    [P_FILTRE]      = { "Filtre",  2,   AFF_FILTRE },
+    [P_FILTRE]      = { "Filtre",  4,   AFF_FILTRE },
     [P_COUPURE]     = { "Coupure", 127, AFF_COUPURE },
     [P_RESO]        = { "Réso",    127, AFF_NOMBRE },
     [P_ENV_FILTRE]  = { "Env",     127, AFF_BIPOLAIRE },
@@ -79,82 +89,119 @@ const param_info_t PARAMS[NB_PARAMS] =
     [P_VELOCITE]    = { "Vélo.",   127, AFF_NOMBRE },
     [P_SATURATION]  = { "Satur.",  127, AFF_NOMBRE },
     [P_BRUIT]       = { "Bruit",   127, AFF_NOMBRE },
-    [P_FA]          = { "F Att.",  127, AFF_TEMPS },
-    [P_FD]          = { "F Décl.", 127, AFF_TEMPS },
-    [P_FS]          = { "F Main.", 127, AFF_NOMBRE },
-    [P_FR]          = { "F Rel.",  127, AFF_TEMPS },
-    [P_AA]          = { "A Att.",  127, AFF_TEMPS },
-    [P_AD]          = { "A Décl.", 127, AFF_TEMPS },
-    [P_AS]          = { "A Main.", 127, AFF_NOMBRE },
-    [P_AR]          = { "A Rel.",  127, AFF_TEMPS },
-    [P_LFO_FORME]   = { "LFO",     4,   AFF_LFO },
+    [P_FA]          = { "Attaque", 127, AFF_TEMPS },
+    [P_FD]          = { "Déclin",  127, AFF_TEMPS },
+    [P_FS]          = { "Maintien", 127, AFF_NOMBRE },
+    [P_FR]          = { "Relâche", 127, AFF_TEMPS },
+    [P_AA]          = { "Attaque", 127, AFF_TEMPS },
+    [P_AD]          = { "Déclin",  127, AFF_TEMPS },
+    [P_AS]          = { "Maintien", 127, AFF_NOMBRE },
+    [P_AR]          = { "Relâche", 127, AFF_TEMPS },
+    [P_LFO_FORME]   = { "Forme",   NB_LFO_FORMES - 1, AFF_LFO },
     [P_LFO_VITESSE] = { "Vitesse", 127, AFF_VITESSE },
-    [P_LFO_HAUTEUR] = { "Vibrato", 127, AFF_NOMBRE },
-    [P_LFO_FILTRE]  = { "LFO filtre", 127, AFF_NOMBRE },
-    [P_LFO_LARGEUR] = { "LFO larg.", 127, AFF_NOMBRE },
+    [P_LFO_HAUTEUR] = { "Hauteur", 127, AFF_NOMBRE },
+    [P_LFO_FILTRE]  = { "Filtre",  127, AFF_NOMBRE },
+    [P_LFO_LARGEUR] = { "Largeur", 127, AFF_NOMBRE },
     [P_VOLUME]      = { "Volume",  127, AFF_NOMBRE },
     [P_PAN]         = { "Pano",    127, AFF_PAN },
     [P_ECHO]        = { "Écho",    127, AFF_NOMBRE },
     [P_MODE]        = { "Mode",    NB_MODES_OSC - 1, AFF_MODE },
     [P_FM]          = { "FM",      127, AFF_NOMBRE },
-    [P_ENV_MOD]     = { "Env mod", 127, AFF_BIPOLAIRE },
+    [P_ENV_MOD]     = { "Effet",   127, AFF_BIPOLAIRE },
     [P_SUB]         = { "Sub",     127, AFF_NOMBRE },
     [P_UNISSON]     = { "Unisson", 3,   AFF_UNISSON },
     [P_ECART]       = { "Écart",   127, AFF_ECART },
     [P_STEREO]      = { "Stéréo",  127, AFF_NOMBRE },
-    [P_TREMOLO]     = { "Trémolo", 127, AFF_NOMBRE },
+    [P_TREMOLO]     = { "Volume",  127, AFF_NOMBRE },
+    [P_HA]          = { "Attaque", 127, AFF_TEMPS },
+    [P_HD]          = { "Déclin",  127, AFF_TEMPS },
+    [P_HS]          = { "Maintien", 127, AFF_NOMBRE },
+    [P_HR]          = { "Relâche", 127, AFF_TEMPS },
+    [P_FT]          = { "Tenue",   127, AFF_TENUE },
+    [P_FC]          = { "Courbe",  127, AFF_BIPOLAIRE },
+    [P_AT]          = { "Tenue",   127, AFF_TENUE },
+    [P_AC]          = { "Courbe",  127, AFF_BIPOLAIRE },
+    [P_HT]          = { "Tenue",   127, AFF_TENUE },
+    [P_HC]          = { "Courbe",  127, AFF_BIPOLAIRE },
+    [P_VEL_FILTRE]  = { "Vélo.",   127, AFF_NOMBRE },
+    [P_VEL_HAUTEUR] = { "Vélo.",   127, AFF_NOMBRE },
+    [P_LFO_TEMPO]   = { "Tempo",   NB_LFO_TEMPOS - 1, AFF_TEMPO },
+    [P_LFO_DEPART]  = { "Départ",  127, AFF_DEPART },
+    [P_LFO2_FORME]  = { "Forme",   NB_LFO_FORMES - 1, AFF_LFO },
+    [P_LFO2_VITESSE] = { "Vitesse", 127, AFF_VITESSE },
+    [P_LFO2_TEMPO]  = { "Tempo",   NB_LFO_TEMPOS - 1, AFF_TEMPO },
+    [P_LFO2_DEPART] = { "Départ",  127, AFF_DEPART },
+    [P_LFO2_HAUTEUR] = { "Hauteur", 127, AFF_NOMBRE },
+    [P_LFO2_FILTRE] = { "Filtre",  127, AFF_NOMBRE },
+    [P_LFO2_VOLUME] = { "Volume",  127, AFF_NOMBRE },
+    [P_LFO2_TIMBRE] = { "Largeur", 127, AFF_NOMBRE },
+    [P_SUB_SORTE]   = { "Type sub",     NB_SUBS - 1, AFF_SUB },
+    [P_SATUR_SORTE] = { "Type sat.",  NB_SATURS - 1, AFF_SATUR },
+    [P_BRUIT_ENV]   = { "Claque",  127, AFF_NOMBRE },
+    [P_LOFI]        = { "Lo-fi",   127, AFF_NOMBRE },
+    [P_DERIVE]      = { "Dérive",  127, AFF_NOMBRE },
+    [P_PHASE]       = { "Départ",  1,   AFF_PHASE },
 };
 
 // Ordre : Osc 1, Osc 2, demi-tons (24 = 0), désaccord (50 = 0), mix, largeur,
 // glisse, jeu | filtre, coupure, réso, env (64 = 0), suivi, vélo, satur,
 // bruit | F A D S R | A A D S R | LFO forme, vitesse, →haut, →filtre, →larg,
-// volume, pano, écho | mode, FM, env mod (64 = 0), sub, unisson, écart,
+// volume, pano, écho | mode, FM, env de hauteur (64 = 0), sub, unisson, écart,
 // stéréo, trémolo. Rangés par familles : nappes, basses, claviers, solos,
 // cloches, percussions (à jouer sur une note choisie), bruitages. Une famille
 // commence par le préréglage que nomme famille() de ui.c.
 #define PLUS_DEFAUT 0, 0, 64, 0, 0, 40, 90, 0
+// Un patch de 40 réglages : les suivants comme les donne patch_depuis_v9, ceux d'un
+// son qui ne s'en sert pas (l'enveloppe de la hauteur suit celle du filtre).
+#define SUITE_PATCH(fa, fd, fs, fr, velo) fa, fd, fs, fr, 0, COURBE_DROITE, 0, COURBE_DROITE, 0, COURBE_DROITE, \
+        velo, 0, 0, 0, LFO_SINUS, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+#define SON40(o1, o2, o3, o4, o5, o6, o7, o8, f1, f2, f3, f4, f5, f6, f7, f8, fa, fd, fs, fr, aa, ad, as, ar, \
+              l1, l2, l3, l4, l5, l6, l7, l8, m1, m2, m3, m4, m5, m6, m7, m8)                                 \
+    {{ o1, o2, o3, o4, o5, o6, o7, o8, f1, f2, f3, f4, f5, f6, f7, f8, fa, fd, fs, fr, aa, ad, as, ar,        \
+       l1, l2, l3, l4, l5, l6, l7, l8, m1, m2, m3, m4, m5, m6, m7, m8, SUITE_PATCH(fa, fd, fs, fr, f6) }}
+#define SON(...) SON40(__VA_ARGS__)     // (en deux fois : PLUS_DEFAUT y devient ses huit valeurs)
 const prereglage_t PREREGLAGES[] =
 {
     // Nappes
-    { "Pad chaud",   {{ 0, 0, 24, 58, 64, 0, 0, 0,   0, 60, 20, 80, 64, 40, 0, 0,
-                        85, 95, 60, 95,  80, 90, 100, 95,  0, 40, 0, 10, 0, 90, 64, 40, PLUS_DEFAUT }} },
-    { "Cordes",      {{ 0, 0, 24, 62, 64, 0, 0, 0,   0, 75, 10, 70, 64, 50, 0, 0,
-                        70, 80, 90, 80,  72, 80, 110, 85,  0, 55, 6, 0, 0, 85, 64, 30, PLUS_DEFAUT }} },
-    { "Brume",       {{ 0, 0, 24, 54, 64, 0, 0, 0,   0, 42, 35, 72, 40, 20, 0, 8,
+    { "Pad chaud",   SON(0, 0, 24, 58, 64, 0, 0, 0,   0, 60, 20, 80, 64, 40, 0, 0,
+                        85, 95, 60, 95,  80, 90, 100, 95,  0, 40, 0, 10, 0, 90, 64, 40, PLUS_DEFAUT) },
+    { "Cordes",      SON(0, 0, 24, 62, 64, 0, 0, 0,   0, 75, 10, 70, 64, 50, 0, 0,
+                        70, 80, 90, 80,  72, 80, 110, 85,  0, 55, 6, 0, 0, 85, 64, 30, PLUS_DEFAUT) },
+    { "Brume",       SON(0, 0, 24, 54, 64, 0, 0, 0,   0, 42, 35, 72, 40, 20, 0, 42,
                         95, 100, 60, 100, 95, 100, 110, 105, 4, 45, 0, 45, 0, 85, 64, 60,
-                        0, 0, 64, 0, 1, 45, 120, 0 }} },
-    { "Super scie",  {{ 0, 0, 24, 52, 64, 0, 0, 0,   0, 88, 15, 70, 64, 40, 0, 0,
+                        0, 0, 64, 0, 1, 45, 120, 0) },
+    { "Super scie",  SON(0, 0, 24, 52, 64, 0, 0, 0,   0, 88, 15, 70, 64, 40, 0, 0,
                         0, 75, 80, 70,   8, 70, 110, 80,   0, 0, 0, 0, 0, 78, 64, 45,
-                        0, 0, 64, 0, 2, 60, 120, 0 }} },
-    { "Pad FM",      {{ 3, 3, 36, 51, 20, 0, 0, 0,   0, 110, 0, 64, 0, 30, 0, 0,
+                        0, 0, 64, 0, 2, 60, 120, 0) },
+    { "Pad FM",      SON(3, 3, 36, 51, 20, 0, 0, 0,   0, 110, 0, 64, 0, 30, 0, 0,
                         85, 100, 70, 95, 90, 95, 110, 100, 4, 50, 8, 0, 0, 90, 64, 55,
-                        MODE_FM, 35, 72, 0, 1, 30, 110, 0 }} },
-    { "Chœur",       {{ 0, 0, 24, 50, 0, 0, 0, 0,    1, 70, 70, 64, 50, 20, 0, 6,
+                        MODE_FM, 35, 72, 0, 1, 30, 110, 0) },
+    { "Chœur",       SON(0, 0, 24, 50, 0, 0, 0, 0,    1, 70, 70, 64, 50, 20, 0, 37,
                         0, 0, 127, 0,    75, 90, 110, 95,  4, 90, 18, 8, 0, 95, 64, 50,
-                        0, 0, 64, 0, 2, 55, 127, 0 }} },
+                        0, 0, 64, 0, 2, 55, 127, 0) },
     // Deux carrés à 6 centièmes dont le LFO (triangle, 0,67 Hz) fait varier
     // la largeur de 15 à 64 % : le chœur des vieux synthés à cordes.
-    { "Pad PWM",     {{ 1, 1, 24, 56, 64, 30, 0, 0,  0, 78, 20, 72, 50, 30, 0, 0,
+    { "Pad PWM",     SON(1, 1, 24, 56, 64, 30, 0, 0,  0, 78, 20, 72, 50, 30, 0, 0,
                         80, 95, 70, 95,  70, 90, 110, 92,  0, 55, 0, 0, 70, 66, 64, 45,
-                        0, 0, 64, 20, 0, 40, 90, 0 }} },
+                        0, 0, 64, 20, 0, 40, 90, 0) },
     // Le filtre s'ouvre en 3 s (de 120 Hz à 2 kHz environ) puis se pose : la
     // nappe se lève sous les doigts.
-    { "Aube",        {{ 0, 0, 24, 54, 64, 0, 0, 0,   0, 30, 45, 110, 64, 20, 0, 0,
+    { "Aube",        SON(0, 0, 24, 54, 64, 0, 0, 0,   0, 30, 45, 110, 64, 20, 0, 0,
                         112, 115, 90, 105, 100, 100, 120, 105, 4, 30, 0, 12, 0, 95, 64, 60,
-                        0, 0, 64, 0, 1, 40, 120, 0 }} },
+                        0, 0, 64, 0, 1, 40, 120, 0) },
     // Une scie et un sinus à l'octave, à 2 centièmes l'un de l'autre (ils
     // battent lentement), sombres (1,3 kHz) : l'attaque en 0,1 s, la relâche
     // en 0,8 s. Une voix par note. Ajusté sur la nappe de « Rëd Blue »
     // (MANARËM).
-    { "Pad octave",  {{ 0, 3, 36, 52, 64, 0, 0, 0,   0, 77, 0, 64, 32, 0, 0, 0,
+    { "Pad octave",  SON(0, 3, 36, 52, 64, 0, 0, 0,   0, 77, 0, 64, 32, 0, 0, 0,
                         0, 0, 127, 0,    64, 0, 127, 92,   0, 0, 0, 0, 0, 85, 64, 80,
-                        0, 0, 64, 0, 0, 40, 110, 0 }} },
+                        0, 0, 64, 0, 0, 40, 110, 0) },
     // Le même, deux voix par note à 4 centièmes de part et d'autre, l'une à
     // gauche et l'autre à droite : la nappe du morceau, large comme elle
     // l'est. Trois notes tenues prennent six voix.
-    { "Pad large",   {{ 0, 3, 36, 52, 64, 0, 0, 0,   0, 77, 0, 64, 32, 0, 0, 0,
+    { "Pad large",   SON(0, 3, 36, 52, 64, 0, 0, 0,   0, 77, 0, 64, 32, 0, 0, 0,
                         0, 0, 127, 0,    64, 0, 127, 92,   0, 0, 0, 0, 0, 85, 64, 40,
-                        0, 0, 64, 0, 1, 10, 127, 0 }} },
+                        0, 0, 64, 0, 1, 10, 127, 0) },
     // Deux scies à l'octave dans un filtre à 2 kHz, deux voix par note à 15
     // centièmes de part et d'autre, l'une à gauche et l'autre à droite. La
     // frappe retombe en un quart de seconde vers la moitié de son niveau :
@@ -162,109 +209,109 @@ const prereglage_t PREREGLAGES[] =
     // ouvre aussi le filtre), elle bat comme la nappe de « Moon (And It Went
     // Like) » (Julia Minkin et Kid Francescoli), sur laquelle elle est
     // ajustée. Trois notes tenues prennent six voix.
-    { "Pad pulsé",   {{ 0, 0, 36, 62, 66, 0, 0, 0,   0, 85, 29, 64, 0, 50, 0, 0,
+    { "Pad pulsé",   SON(0, 0, 36, 62, 66, 0, 0, 0,   0, 85, 29, 64, 0, 50, 0, 0,
                         0, 0, 127, 0,    30, 92, 64, 70,   0, 0, 0, 0, 0, 90, 64, 30,
-                        0, 0, 64, 0, 1, 38, 115, 0 }} },
+                        0, 0, 64, 0, 1, 38, 115, 0) },
     // Basses
-    { "Basse ronde", {{ 0, 1, 12, 50, 50, 20, 0, 1,  0, 40, 50, 90, 40, 60, 20, 0,
-                        0, 65, 30, 50,   0, 75, 100, 45,   0, 0, 0, 0, 0, 100, 64, 0, PLUS_DEFAUT }} },
-    { "Basse acide", {{ 0, 0, 24, 50, 0, 0, 40, 2,   0, 35, 100, 100, 30, 80, 50, 0,
-                        0, 62, 10, 40,   0, 80, 110, 40,   0, 0, 0, 0, 0, 95, 64, 10, PLUS_DEFAUT }} },
-    { "Sub",         {{ 3, 2, 24, 50, 30, 0, 0, 1,   0, 60, 0, 64, 0, 30, 30, 0,
-                        0, 0, 127, 0,    0, 70, 110, 50,   0, 0, 0, 0, 0, 105, 64, 0, PLUS_DEFAUT }} },
-    { "Reese",       {{ 0, 0, 24, 54, 64, 0, 10, 2,  0, 48, 25, 72, 30, 40, 40, 0,
+    { "Basse ronde", SON(0, 1, 12, 50, 50, 20, 0, 1,  0, 40, 50, 90, 40, 60, 64, 0,
+                        0, 65, 30, 50,   0, 75, 100, 45,   0, 0, 0, 0, 0, 100, 64, 0, PLUS_DEFAUT) },
+    { "Basse acide", SON(0, 0, 24, 50, 0, 0, 40, 2,   0, 35, 100, 100, 30, 80, 93, 0,
+                        0, 62, 10, 40,   0, 80, 110, 40,   0, 0, 0, 0, 0, 95, 64, 10, PLUS_DEFAUT) },
+    { "Sub",         SON(3, 2, 24, 50, 30, 0, 0, 1,   0, 60, 0, 64, 0, 30, 76, 0,
+                        0, 0, 127, 0,    0, 70, 110, 50,   0, 0, 0, 0, 0, 105, 64, 0, PLUS_DEFAUT) },
+    { "Reese",       SON(0, 0, 24, 54, 64, 0, 10, 2,  0, 48, 25, 72, 30, 40, 86, 0,
                         0, 70, 40, 60,   0, 70, 110, 50,   0, 0, 0, 0, 0, 90, 64, 0,
-                        0, 0, 64, 60, 1, 30, 40, 0 }} },
-    { "Basse FM",    {{ 3, 3, 24, 50, 0, 0, 0, 1,    0, 127, 0, 64, 0, 50, 10, 0,
+                        0, 0, 64, 60, 1, 30, 40, 0) },
+    { "Basse FM",    SON(3, 3, 24, 50, 0, 0, 0, 1,    0, 127, 0, 64, 0, 50, 46, 0,
                         0, 62, 20, 50,   0, 70, 100, 45,   0, 0, 0, 0, 0, 100, 64, 0,
-                        MODE_FM, 40, 100, 30, 0, 40, 90, 0 }} },
-    { "Basse sync",  {{ 0, 0, 31, 50, 30, 0, 0, 1,   0, 60, 30, 80, 30, 60, 20, 0,
+                        MODE_FM, 40, 100, 30, 0, 40, 90, 0) },
+    { "Basse sync",  SON(0, 0, 31, 50, 30, 0, 0, 1,   0, 60, 30, 80, 30, 60, 64, 0,
                         0, 60, 0, 50,    0, 70, 100, 45,   0, 0, 0, 0, 0, 95, 64, 0,
-                        MODE_SYNC, 0, 96, 50, 0, 40, 90, 0 }} },
+                        MODE_SYNC, 0, 96, 50, 0, 40, 90, 0) },
     // Un sinus long et saturé qui tombe de 6 demi-tons en 45 ms, legato et
     // glissé d'une note liée à l'autre.
-    { "Basse boom",  {{ 3, 3, 24, 50, 0, 0, 60, 2,   0, 85, 0, 64, 0, 40, 45, 0,
+    { "Basse boom",  SON(3, 3, 24, 50, 0, 0, 60, 2,   0, 85, 0, 64, 0, 40, 90, 0,
                         0, 52, 0, 40,    0, 108, 0, 60,    0, 0, 0, 0, 0, 108, 64, 0,
-                        0, 0, 72, 0, 0, 40, 0, 0 }} },
+                        0, 0, 72, 0, 0, 40, 0, 0) },
     // Le LFO (4 Hz : des croches à 120) ouvre et ferme un filtre résonant.
-    { "Wobble",      {{ 0, 1, 12, 52, 50, 0, 20, 2,  0, 48, 75, 64, 40, 20, 70, 0,
+    { "Wobble",      SON(0, 1, 12, 52, 50, 0, 20, 2,  0, 48, 75, 64, 40, 20, 105, 0,
                         0, 0, 127, 0,    0, 70, 115, 45,   4, 93, 0, 75, 0, 90, 64, 0,
-                        0, 0, 64, 40, 0, 40, 0, 0 }} },
+                        0, 0, 64, 40, 0, 40, 0, 0) },
     // Triangle et sinus à l'octave, pincés : le filtre se ferme en 70 ms et la
     // corde descend d'un demi-ton et demi à l'attaque.
-    { "Contrebasse", {{ 2, 3, 36, 50, 30, 0, 0, 1,   0, 45, 15, 88, 64, 70, 10, 6,
+    { "Contrebasse", SON(2, 3, 36, 50, 30, 0, 0, 1,   0, 45, 15, 88, 64, 70, 46, 37,
                         0, 58, 15, 50,   0, 92, 0, 55,     0, 0, 0, 0, 0, 115, 64, 10,
-                        0, 0, 66, 0, 0, 40, 0, 0 }} },
+                        0, 0, 66, 0, 0, 40, 0, 0) },
     // Une scie et sa sous-octave dans un filtre fermé (135 Hz), tenue sans
     // déclin : la basse de « Rëd Blue ». Sans saturation : elle écraserait
     // la scie sous la sous-octave, et une note jouée à l'octave du dessous
     // (où la sous-octave ne s'entend plus) disparaîtrait.
-    { "Basse tenue", {{ 0, 0, 24, 50, 0, 0, 0, 1,    0, 33, 10, 64, 0, 0, 0, 0,
+    { "Basse tenue", SON(0, 0, 24, 50, 0, 0, 0, 1,    0, 33, 10, 64, 0, 0, 0, 0,
                         0, 0, 127, 0,    20, 0, 127, 40,   0, 0, 0, 0, 0, 100, 64, 0,
-                        0, 0, 64, 96, 0, 40, 0, 0 }} },
+                        0, 0, 64, 96, 0, 40, 0, 0) },
     // Une scie dans un filtre presque fermé et résonant (210 Hz au Do3, qui
     // suit la note à moitié : 90 Hz sous un Sol0), presque un sinus, mono,
     // sans déclin ; elle glisse d'une note à la suivante en un dixième de
     // seconde. La basse de « Moon (And It Went Like) », jouée tout en bas.
-    { "Sub glissé",  {{ 0, 0, 24, 50, 0, 0, 80, 1,   0, 41, 93, 64, 64, 0, 0, 0,
+    { "Sub glissé",  SON(0, 0, 24, 50, 0, 0, 80, 1,   0, 41, 93, 64, 64, 0, 0, 0,
                         0, 0, 127, 0,    15, 0, 127, 55,   0, 0, 0, 0, 0, 100, 64, 0,
-                        0, 0, 64, 0, 0, 40, 0, 0 }} },
+                        0, 0, 64, 0, 0, 40, 0, 0) },
     // Claviers et cordes pincées
-    { "Pluck",       {{ 0, 1, 36, 54, 40, 30, 0, 0,  0, 45, 40, 100, 64, 60, 0, 0,
-                        0, 68, 0, 60,    0, 78, 0, 72,     0, 0, 0, 0, 0, 95, 64, 50, PLUS_DEFAUT }} },
-    { "Piano FM",    {{ 3, 3, 24, 51, 10, 0, 0, 0,   0, 127, 0, 64, 0, 80, 0, 0,
+    { "Pluck",       SON(0, 1, 36, 54, 40, 30, 0, 0,  0, 45, 40, 100, 64, 60, 0, 0,
+                        0, 68, 0, 60,    0, 78, 0, 72,     0, 0, 0, 0, 0, 95, 64, 50, PLUS_DEFAUT) },
+    { "Piano FM",    SON(3, 3, 24, 51, 10, 0, 0, 0,   0, 127, 0, 64, 0, 80, 0, 0,
                         0, 85, 15, 70,   0, 100, 30, 75,   0, 0, 0, 0, 0, 95, 64, 30,
-                        MODE_FM, 25, 95, 0, 0, 40, 90, 0 }} },
-    { "Clavecin",    {{ 1, 0, 36, 50, 60, 40, 0, 0,  0, 95, 10, 80, 64, 30, 0, 0,
-                        0, 70, 0, 60,    0, 85, 0, 70,     0, 0, 0, 0, 0, 90, 64, 35, PLUS_DEFAUT }} },
-    { "Marimba",     {{ 3, 3, 48, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 60, 0, 0,
+                        MODE_FM, 25, 95, 0, 0, 40, 90, 0) },
+    { "Clavecin",    SON(1, 0, 36, 50, 60, 40, 0, 0,  0, 95, 10, 80, 64, 30, 0, 0,
+                        0, 70, 0, 60,    0, 85, 0, 70,     0, 0, 0, 0, 0, 90, 64, 35, PLUS_DEFAUT) },
+    { "Marimba",     SON(3, 3, 48, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 60, 0, 0,
                         0, 48, 0, 45,    0, 82, 0, 78,     0, 0, 0, 0, 0, 105, 64, 30,
-                        MODE_FM, 0, 90, 0, 0, 40, 90, 0 }} },
-    { "Vibraphone",  {{ 3, 3, 36, 50, 15, 0, 0, 0,   0, 127, 0, 64, 0, 50, 0, 0,
+                        MODE_FM, 0, 90, 0, 0, 40, 90, 0) },
+    { "Vibraphone",  SON(3, 3, 36, 50, 15, 0, 0, 0,   0, 127, 0, 64, 0, 50, 0, 0,
                         0, 0, 127, 0,    0, 100, 0, 95,    4, 92, 0, 0, 0, 95, 64, 45,
-                        0, 0, 64, 0, 0, 40, 90, 70 }} },
-    { "Stab quinte", {{ 0, 0, 31, 50, 64, 0, 0, 0,   0, 55, 40, 100, 64, 60, 10, 0,
+                        0, 0, 64, 0, 0, 40, 90, 70) },
+    { "Stab quinte", SON(0, 0, 31, 50, 64, 0, 0, 0,   0, 55, 40, 100, 64, 60, 46, 0,
                         0, 64, 0, 60,    0, 75, 0, 65,     0, 0, 0, 0, 0, 85, 64, 60,
-                        0, 0, 64, 0, 1, 25, 100, 0 }} },
+                        0, 0, 64, 0, 1, 25, 100, 0) },
     // FM à 1:1 : l'indice part de 2,7 radians et retombe en 0,3 s (la lame
     // frappée), le son s'éteint en 2 s, trémolo de 2,8 Hz.
-    { "Piano élec.", {{ 3, 3, 24, 51, 0, 0, 0, 0,    0, 100, 0, 64, 30, 60, 18, 0,
+    { "Piano élec.", SON(3, 3, 24, 51, 0, 0, 0, 0,    0, 100, 0, 64, 30, 60, 62, 0,
                         0, 78, 20, 70,   0, 105, 0, 72,    4, 85, 0, 0, 0, 90, 64, 35,
-                        MODE_FM, 18, 84, 0, 0, 40, 90, 40 }} },
+                        MODE_FM, 18, 84, 0, 0, 40, 90, 40) },
     // Carré étroit (16 %) et scie à l'octave, filtre résonant qui claque à
     // la vélocité, étouffé dès qu'on lâche.
-    { "Clavinet",    {{ 1, 0, 36, 50, 35, 95, 0, 0,  0, 70, 45, 92, 80, 90, 25, 0,
-                        0, 55, 25, 30,   0, 80, 70, 35,    0, 0, 0, 0, 0, 80, 64, 15, PLUS_DEFAUT }} },
+    { "Clavinet",    SON(1, 0, 36, 50, 35, 95, 0, 0,  0, 70, 45, 92, 80, 90, 71, 0,
+                        0, 55, 25, 30,   0, 80, 70, 35,    0, 0, 0, 0, 0, 80, 64, 15, PLUS_DEFAUT) },
     // FM inharmonique (3,6:1) dont l'indice retombe en 18 ms : la lame
     // pincée, puis un sinus qui sonne 0,7 s.
-    { "Kalimba",     {{ 3, 3, 46, 54, 0, 0, 0, 0,    0, 127, 0, 64, 0, 50, 0, 0,
+    { "Kalimba",     SON(3, 3, 46, 54, 0, 0, 0, 0,    0, 127, 0, 64, 0, 50, 0, 0,
                         0, 40, 0, 40,    0, 90, 0, 82,     0, 0, 0, 0, 0, 98, 64, 40,
-                        MODE_FM, 6, 100, 0, 0, 40, 90, 0 }} },
+                        MODE_FM, 6, 100, 0, 0, 40, 90, 0) },
     // Triangle et sinus à l'octave, pincés doucement, qui sonnent encore
     // une seconde après le relâché.
-    { "Harpe",       {{ 2, 3, 36, 50, 40, 0, 0, 0,   0, 85, 10, 80, 64, 60, 0, 0,
-                        0, 70, 0, 60,    5, 102, 0, 95,    0, 0, 0, 0, 0, 100, 64, 50, PLUS_DEFAUT }} },
+    { "Harpe",       SON(2, 3, 36, 50, 40, 0, 0, 0,   0, 85, 10, 80, 64, 60, 0, 0,
+                        0, 70, 0, 60,    5, 102, 0, 95,    0, 0, 0, 0, 0, 100, 64, 50, PLUS_DEFAUT) },
     // Deux scies à 3 centièmes dans un filtre à 2 kHz, plus clair et plus
     // fort à la vélocité : le coup monte en 60 ms, retombe à 60 % et s'éteint
     // en 0,14 s. Des accords en coups courts, ceux de « Rëd Blue ».
-    { "Stab doux",   {{ 0, 0, 24, 53, 32, 0, 0, 0,   0, 86, 3, 93, 88, 88, 4, 0,
-                        0, 3, 7, 40,     56, 44, 72, 68,   0, 0, 0, 0, 0, 90, 64, 64, PLUS_DEFAUT }} },
+    { "Stab doux",   SON(0, 0, 24, 53, 32, 0, 0, 0,   0, 86, 3, 93, 88, 88, 31, 0,
+                        0, 3, 7, 40,     56, 44, 72, 68,   0, 0, 0, 0, 0, 90, 64, 64, PLUS_DEFAUT) },
     // Le même, deux voix par note à 12 centièmes de part et d'autre, l'une à
     // gauche et l'autre à droite : dans le morceau, les deux côtés de ces
     // accords n'ont presque rien de commun (corrélation 0,05). Un accord de
     // trois notes prend six voix.
-    { "Stab large",  {{ 0, 0, 24, 53, 32, 0, 0, 0,   0, 86, 3, 93, 88, 88, 4, 0,
+    { "Stab large",  SON(0, 0, 24, 53, 32, 0, 0, 0,   0, 86, 3, 93, 88, 88, 31, 0,
                         0, 3, 7, 40,     56, 44, 72, 68,   0, 0, 0, 0, 0, 90, 64, 64,
-                        0, 0, 64, 0, 1, 30, 127, 0 }} },
+                        0, 0, 64, 0, 1, 30, 127, 0) },
     // Solos
-    { "Lead carré",  {{ 1, 1, 24, 56, 64, 40, 30, 2, 0, 80, 40, 75, 64, 40, 30, 0,
-                        30, 70, 70, 60,  10, 60, 110, 55,  0, 70, 10, 0, 30, 90, 64, 45, PLUS_DEFAUT }} },
+    { "Lead carré",  SON(1, 1, 24, 56, 64, 40, 30, 2, 0, 80, 40, 75, 64, 40, 76, 0,
+                        30, 70, 70, 60,  10, 60, 110, 55,  0, 70, 10, 0, 30, 90, 64, 45, PLUS_DEFAUT) },
     // Deux scies à 7 centièmes, une seule voix par note (la démo n'a que 8
     // voix) ; legato et glisse de 36 ms, vibrato sinus de 5,5 Hz à 12
     // centièmes, le filtre s'ouvre à l'attaque puis se pose, relâche de
     // 0,3 s dans l'écho, qui l'élargit.
-    { "Lead chant",  {{ 0, 0, 24, 57, 64, 0, 42, 2,  0, 90, 30, 80, 64, 50, 20, 0,
-                        0, 78, 55, 70,   22, 80, 110, 78,  4, 100, 13, 0, 0, 82, 64, 70, PLUS_DEFAUT }} },
+    { "Lead chant",  SON(0, 0, 24, 57, 64, 0, 42, 2,  0, 90, 30, 80, 64, 50, 64, 0,
+                        0, 78, 55, 70,   22, 80, 110, 78,  4, 100, 13, 0, 0, 82, 64, 70, PLUS_DEFAUT) },
     // Une voix chantée : deux triangles à l'octave dans un filtre passe-bande
     // résonant (un formant vers 2 kHz) et un peu de souffle. Chaque note
     // monte en 90 ms, glisse depuis la précédente et arrive par en dessous
@@ -272,108 +319,108 @@ const prereglage_t PREREGLAGES[] =
     // modulation) ; pas de vibrato. Ajustée sur la voix de « Moon (And It
     // Went Like) » : ses harmoniques, son attaque, sa hauteur à l'entrée de
     // chaque note. La vélocité n'y change rien.
-    { "Voix",        {{ 2, 2, 36, 50, 70, 40, 58, 0, 1, 85, 105, 64, 30, 0, 10, 8,
+    { "Voix",        SON(2, 2, 36, 50, 70, 40, 58, 0, 1, 85, 105, 64, 30, 0, 46, 42,
                         0, 81, 0, 40,    62, 0, 127, 68,   0, 0, 0, 0, 0, 90, 64, 30,
-                        0, 0, 61, 0, 0, 40, 90, 0 }} },
-    { "Sync lead",   {{ 0, 0, 31, 50, 100, 0, 25, 2, 0, 95, 20, 64, 40, 40, 0, 0,
+                        0, 0, 61, 0, 0, 40, 90, 0) },
+    { "Sync lead",   SON(0, 0, 31, 50, 100, 0, 25, 2, 0, 95, 20, 64, 40, 40, 0, 0,
                         0, 80, 30, 70,   5, 60, 110, 55,   4, 90, 12, 0, 0, 90, 64, 45,
-                        MODE_SYNC, 0, 100, 0, 0, 40, 90, 0 }} },
-    { "Lead FM",     {{ 3, 0, 24, 50, 0, 0, 30, 2,   0, 100, 10, 64, 40, 40, 0, 0,
+                        MODE_SYNC, 0, 100, 0, 0, 40, 90, 0) },
+    { "Lead FM",     SON(3, 0, 24, 50, 0, 0, 30, 2,   0, 100, 10, 64, 40, 40, 0, 0,
                         0, 80, 60, 60,   5, 60, 110, 55,   4, 92, 10, 0, 0, 85, 64, 45,
-                        MODE_FM, 30, 85, 0, 0, 40, 90, 0 }} },
-    { "Cuivres",     {{ 0, 0, 24, 56, 64, 0, 0, 0,   0, 55, 25, 85, 64, 70, 10, 0,
-                        50, 75, 70, 70,  45, 70, 105, 70,  0, 0, 0, 0, 0, 90, 64, 25, PLUS_DEFAUT }} },
-    { "Flûte",       {{ 3, 2, 36, 50, 15, 0, 0, 0,   0, 95, 0, 70, 64, 40, 0, 18,
-                        40, 70, 80, 60,  50, 70, 110, 60,  4, 92, 22, 0, 0, 95, 64, 40, PLUS_DEFAUT }} },
-    { "Orgue",       {{ 3, 3, 36, 50, 50, 0, 0, 0,   0, 127, 0, 64, 0, 0, 20, 0,
-                        0, 0, 127, 40,   10, 0, 127, 45,   4, 70, 4, 0, 0, 85, 64, 20, PLUS_DEFAUT }} },
+                        MODE_FM, 30, 85, 0, 0, 40, 90, 0) },
+    { "Cuivres",     SON(0, 0, 24, 56, 64, 0, 0, 0,   0, 55, 25, 85, 64, 70, 46, 0,
+                        50, 75, 70, 70,  45, 70, 105, 70,  0, 0, 0, 0, 0, 90, 64, 25, PLUS_DEFAUT) },
+    { "Flûte",       SON(3, 2, 36, 50, 15, 0, 0, 0,   0, 95, 0, 70, 64, 40, 0, 58,
+                        40, 70, 80, 60,  50, 70, 110, 60,  4, 92, 22, 0, 0, 95, 64, 40, PLUS_DEFAUT) },
+    { "Orgue",       SON(3, 3, 36, 50, 50, 0, 0, 0,   0, 127, 0, 64, 0, 0, 64, 0,
+                        0, 0, 127, 40,   10, 0, 127, 45,   4, 70, 4, 0, 0, 85, 64, 20, PLUS_DEFAUT) },
     // Carré et scie à l'octave, deux voix à 23 centièmes l'une de l'autre :
     // le battement du musette.
-    { "Accordéon",   {{ 1, 0, 36, 50, 40, 20, 0, 0,  0, 88, 10, 64, 40, 30, 15, 0,
+    { "Accordéon",   SON(1, 0, 36, 50, 40, 20, 0, 0,  0, 88, 10, 64, 40, 30, 57, 0,
                         0, 0, 127, 0,    45, 70, 118, 50,  0, 80, 0, 0, 15, 85, 64, 25,
-                        0, 0, 64, 0, 1, 30, 60, 0 }} },
+                        0, 0, 64, 0, 1, 30, 60, 0) },
     // Sinus et un peu de triangle, legato, glisse de 136 ms, vibrato large
     // (±47 centièmes, 5 Hz).
-    { "Thérémine",   {{ 3, 2, 24, 50, 15, 0, 70, 2,  0, 100, 0, 64, 0, 20, 0, 0,
+    { "Thérémine",   SON(3, 2, 24, 50, 15, 0, 70, 2,  0, 100, 0, 64, 0, 20, 0, 0,
                         0, 0, 127, 0,    55, 80, 120, 80,  4, 98, 26, 0, 0, 95, 64, 60,
-                        0, 0, 64, 0, 0, 40, 90, 15 }} },
+                        0, 0, 64, 0, 0, 40, 90, 15) },
     // Deux scies à 3 centièmes, l'archet en 90 ms avec son grain (bruit),
     // vibrato de 5,6 Hz.
-    { "Violon",      {{ 0, 0, 24, 53, 64, 0, 25, 2,  0, 82, 25, 74, 70, 50, 0, 8,
-                        60, 85, 80, 70,  62, 80, 115, 75,  4, 100, 18, 6, 0, 112, 64, 50, PLUS_DEFAUT }} },
+    { "Violon",      SON(0, 0, 24, 53, 64, 0, 25, 2,  0, 82, 25, 74, 70, 50, 0, 42,
+                        60, 85, 80, 70,  62, 80, 115, 75,  4, 100, 18, 6, 0, 112, 64, 50, PLUS_DEFAUT) },
     // Un carré à 50 % (les harmoniques impaires) et un peu de souffle.
-    { "Clarinette",  {{ 1, 3, 24, 50, 25, 0, 20, 2,  0, 72, 15, 72, 90, 60, 0, 10,
-                        45, 80, 60, 60,  48, 70, 118, 58,  4, 96, 14, 4, 0, 92, 64, 40, PLUS_DEFAUT }} },
+    { "Clarinette",  SON(1, 3, 24, 50, 25, 0, 20, 2,  0, 72, 15, 72, 90, 60, 0, 46,
+                        45, 80, 60, 60,  48, 70, 118, 58,  4, 96, 14, 4, 0, 92, 64, 40, PLUS_DEFAUT) },
     // Un carré à 25 %, sans filtre ni vélocité, coupé net.
-    { "8 bits",      {{ 1, 1, 24, 50, 0, 71, 30, 1,  0, 127, 0, 64, 0, 0, 0, 0,
-                        0, 0, 127, 0,    0, 80, 100, 20,   0, 104, 18, 0, 0, 78, 64, 30, PLUS_DEFAUT }} },
+    { "8 bits",      SON(1, 1, 24, 50, 0, 71, 30, 1,  0, 127, 0, 64, 0, 0, 0, 0,
+                        0, 0, 127, 0,    0, 80, 100, 20,   0, 104, 18, 0, 0, 78, 64, 30, PLUS_DEFAUT) },
     // Cloches et métal
-    { "Verre",       {{ 3, 2, 36, 50, 50, 0, 0, 0,   0, 100, 0, 64, 0, 60, 0, 0,
-                        0, 60, 0, 60,    0, 75, 0, 75,     0, 0, 0, 0, 0, 100, 64, 60, PLUS_DEFAUT }} },
-    { "Cloche",      {{ 3, 3, 43, 57, 45, 0, 0, 0,   0, 127, 0, 64, 0, 50, 0, 0,
-                        0, 0, 127, 0,    0, 92, 0, 90,     0, 0, 0, 0, 0, 100, 64, 60, PLUS_DEFAUT }} },
-    { "Cloche FM",   {{ 3, 3, 46, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 40, 0, 0,
+    { "Verre",       SON(3, 2, 36, 50, 50, 0, 0, 0,   0, 100, 0, 64, 0, 60, 0, 0,
+                        0, 60, 0, 60,    0, 75, 0, 75,     0, 0, 0, 0, 0, 100, 64, 60, PLUS_DEFAUT) },
+    { "Cloche",      SON(3, 3, 43, 57, 45, 0, 0, 0,   0, 127, 0, 64, 0, 50, 0, 0,
+                        0, 0, 127, 0,    0, 92, 0, 90,     0, 0, 0, 0, 0, 100, 64, 60, PLUS_DEFAUT) },
+    { "Cloche FM",   SON(3, 3, 46, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 40, 0, 0,
                         0, 100, 0, 100,  0, 110, 0, 105,   0, 0, 0, 0, 0, 95, 64, 60,
-                        MODE_FM, 30, 100, 0, 0, 40, 90, 0 }} },
-    { "Métal",       {{ 3, 3, 41, 57, 127, 0, 0, 0,  0, 127, 0, 64, 0, 40, 0, 0,
+                        MODE_FM, 30, 100, 0, 0, 40, 90, 0) },
+    { "Métal",       SON(3, 3, 41, 57, 127, 0, 0, 0,  0, 127, 0, 64, 0, 40, 0, 0,
                         0, 0, 127, 0,    0, 95, 0, 95,     0, 0, 0, 0, 0, 100, 64, 55,
-                        MODE_ANNEAU, 0, 64, 0, 0, 40, 90, 0 }} },
+                        MODE_ANNEAU, 0, 64, 0, 0, 40, 90, 0) },
     // FM inharmonique (√2:1) dont l'indice monte encore 0,7 s après la
     // frappe : le gong s'épanouit, puis sonne 7 s. À jouer grave.
-    { "Gong",        {{ 3, 3, 30, 57, 10, 0, 0, 0,   0, 95, 0, 64, 0, 40, 0, 0,
+    { "Gong",        SON(3, 3, 30, 57, 10, 0, 0, 0,   0, 95, 0, 64, 0, 40, 0, 0,
                         90, 115, 30, 110, 8, 122, 0, 110,  4, 40, 0, 0, 0, 88, 64, 55,
-                        MODE_FM, 45, 84, 0, 0, 40, 90, 20 }} },
+                        MODE_FM, 45, 84, 0, 0, 40, 90, 20) },
     // FM inharmonique (2,67:1) peu profonde, deux voix à 5 centièmes : elles
     // battent lentement, d'un côté à l'autre, 9 s durant.
-    { "Bol",         {{ 3, 3, 41, 50, 25, 0, 0, 0,   0, 127, 0, 64, 0, 40, 0, 0,
+    { "Bol",         SON(3, 3, 41, 50, 25, 0, 0, 0,   0, 127, 0, 64, 0, 40, 0, 0,
                         0, 95, 50, 100,  30, 125, 0, 112, 4, 50, 0, 0, 0, 100, 64, 50,
-                        MODE_FM, 25, 76, 0, 1, 6, 127, 25 }} },
+                        MODE_FM, 25, 76, 0, 1, 6, 127, 25) },
     // Percussions
-    { "Kick",        {{ 3, 3, 24, 50, 0, 0, 0, 1,    0, 127, 0, 64, 0, 60, 40, 0,
+    { "Kick",        SON(3, 3, 24, 50, 0, 0, 0, 1,    0, 127, 0, 64, 0, 60, 86, 0,
                         0, 55, 0, 50,    0, 72, 0, 60,     0, 0, 0, 0, 0, 115, 64, 0,
-                        0, 0, 110, 0, 0, 40, 90, 0 }} },
-    { "Caisse",      {{ 2, 2, 36, 50, 30, 0, 0, 0,   0, 110, 20, 64, 0, 60, 30, 90,
+                        0, 0, 110, 0, 0, 40, 90, 0) },
+    { "Caisse",      SON(2, 2, 36, 50, 30, 0, 0, 0,   0, 110, 20, 64, 0, 60, 76, 110,
                         0, 55, 0, 50,    0, 62, 0, 58,     0, 0, 0, 0, 0, 100, 64, 15,
-                        0, 0, 80, 0, 0, 40, 90, 0 }} },
-    { "Charley",     {{ 4, 4, 24, 50, 64, 0, 0, 0,   2, 100, 20, 64, 0, 60, 0, 0,
-                        0, 0, 127, 0,    0, 50, 0, 48,     0, 0, 0, 0, 0, 120, 64, 15, PLUS_DEFAUT }} },
-    { "Tom",         {{ 3, 2, 24, 50, 20, 0, 0, 1,   0, 127, 0, 64, 0, 60, 20, 10,
+                        0, 0, 80, 0, 0, 40, 90, 0) },
+    { "Charley",     SON(4, 4, 24, 50, 64, 0, 0, 0,   2, 100, 20, 64, 0, 60, 0, 0,
+                        0, 0, 127, 0,    0, 50, 0, 48,     0, 0, 0, 0, 0, 120, 64, 15, PLUS_DEFAUT) },
+    { "Tom",         SON(3, 2, 24, 50, 20, 0, 0, 1,   0, 127, 0, 64, 0, 60, 64, 46,
                         0, 60, 0, 55,    0, 78, 0, 70,     0, 0, 0, 0, 0, 105, 64, 20,
-                        0, 0, 90, 0, 0, 40, 90, 0 }} },
+                        0, 0, 90, 0, 0, 40, 90, 0) },
     // Une peau : un sinus et son mode à 1,59, une claque de bruit filtrée en
     // 13 ms, la hauteur qui tombe de deux demi-tons.
-    { "Conga",       {{ 3, 3, 32, 50, 25, 0, 0, 0,   0, 58, 0, 110, 64, 80, 20, 25,
+    { "Conga",       SON(3, 3, 32, 50, 25, 0, 0, 0,   0, 58, 0, 110, 64, 80, 64, 66,
                         0, 35, 0, 30,    0, 70, 0, 60,     0, 0, 0, 0, 0, 108, 64, 15,
-                        0, 0, 67, 0, 0, 40, 90, 0 }} },
+                        0, 0, 67, 0, 0, 40, 90, 0) },
     // Un sinus de 32 ms, et un clic de FM : à jouer aigu.
-    { "Clave",       {{ 3, 3, 36, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 60, 0, 0,
+    { "Clave",       SON(3, 3, 36, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 60, 0, 0,
                         0, 25, 0, 25,    0, 48, 0, 40,     0, 0, 0, 0, 0, 124, 64, 20,
-                        MODE_FM, 10, 90, 0, 0, 40, 90, 0 }} },
+                        MODE_FM, 10, 90, 0, 0, 40, 90, 0) },
     // Deux carrés à 6,8 demi-tons l'un de l'autre (550 et 820 Hz sur un C#4)
     // dans un passe-bande.
-    { "Cloche vache", {{ 1, 1, 31, 30, 64, 0, 0, 0,  1, 72, 20, 64, 64, 50, 0, 0,
-                        0, 0, 127, 0,    0, 70, 0, 50,     0, 0, 0, 0, 0, 127, 64, 15, PLUS_DEFAUT }} },
-    { "Laser",       {{ 3, 3, 24, 50, 0, 0, 0, 1,    0, 127, 0, 64, 0, 40, 0, 0,
+    { "Cloche vache", SON(1, 1, 31, 30, 64, 0, 0, 0,  1, 72, 20, 64, 64, 50, 0, 0,
+                        0, 0, 127, 0,    0, 70, 0, 50,     0, 0, 0, 0, 0, 127, 64, 15, PLUS_DEFAUT) },
+    { "Laser",       SON(3, 3, 24, 50, 0, 0, 0, 1,    0, 127, 0, 64, 0, 40, 0, 0,
                         0, 70, 0, 60,    0, 75, 0, 65,     0, 0, 0, 0, 0, 85, 64, 60,
-                        0, 0, 127, 0, 0, 40, 90, 0 }} },
+                        0, 0, 127, 0, 0, 40, 90, 0) },
     // Bruitages
-    { "Souffle",     {{ 4, 4, 24, 50, 64, 0, 0, 0,   1, 70, 90, 64, 64, 0, 0, 0,
-                        0, 0, 127, 0,    70, 80, 110, 85,  0, 30, 0, 40, 0, 90, 64, 50, PLUS_DEFAUT }} },
+    { "Souffle",     SON(4, 4, 24, 50, 64, 0, 0, 0,   1, 70, 90, 64, 64, 0, 0, 0,
+                        0, 0, 127, 0,    70, 80, 110, 85,  0, 30, 0, 40, 0, 90, 64, 50, PLUS_DEFAUT) },
     // Du bruit dont le LFO (sinus, 10 s) ouvre le filtre et monte le volume
     // ensemble : le ressac.
-    { "Vagues",      {{ 4, 4, 24, 50, 64, 0, 0, 0,   0, 70, 10, 64, 0, 0, 0, 0,
+    { "Vagues",      SON(4, 4, 24, 50, 64, 0, 0, 0,   0, 70, 10, 64, 0, 0, 0, 0,
                         0, 0, 127, 0,    95, 100, 127, 110, 4, 14, 0, 55, 0, 95, 64, 30,
-                        0, 0, 64, 0, 0, 40, 90, 90 }} },
+                        0, 0, 64, 0, 0, 40, 90, 90) },
     // Anneau d'un sinus et d'un carré à la quinte, que le LFO (hasard,
     // 8 Hz) fait sauter de ±7 demi-tons : un ordinateur qui bavarde.
-    { "Robot",       {{ 3, 1, 31, 50, 100, 0, 0, 0,  0, 100, 30, 64, 50, 30, 0, 0,
+    { "Robot",       SON(3, 1, 31, 50, 100, 0, 0, 0,  0, 100, 30, 64, 50, 30, 0, 0,
                         0, 0, 127, 0,    0, 70, 110, 50,   3, 108, 100, 20, 0, 75, 64, 40,
-                        MODE_ANNEAU, 0, 64, 0, 0, 40, 90, 0 }} },
+                        MODE_ANNEAU, 0, 64, 0, 0, 40, 90, 0) },
     // Un sinus qui descend de 20 demi-tons en 55 ms, en trillant (14 Hz) :
     // à jouer aigu.
-    { "Oiseau",      {{ 3, 3, 24, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 30, 0, 0,
+    { "Oiseau",      SON(3, 3, 24, 50, 0, 0, 0, 0,    0, 127, 0, 64, 0, 30, 0, 0,
                         0, 55, 0, 40,    10, 72, 0, 50,    4, 120, 45, 0, 0, 90, 64, 55,
-                        0, 0, 90, 0, 0, 40, 90, 0 }} },
+                        0, 0, 90, 0, 0, 40, 90, 0) },
 };
 const int NB_PREREGLAGES = sizeof(PREREGLAGES) / sizeof(PREREGLAGES[0]);
 
@@ -389,6 +436,54 @@ void patch_completer(patch_t *p)
 {
     static const uint8_t plus[8] = { PLUS_DEFAUT };
     memcpy(&p->p[P_MODE], plus, sizeof(plus));
+}
+
+int patch_timbre(const patch_t *p, bool sample)
+{
+    if (sample)
+        return TIMBRE_PANO;
+    const bool fm = p->p[P_MODE] == MODE_FM;    // la porteuse y est toujours un sinus
+    if (p->p[P_FORME2] == FORME_CARRE || (!fm && p->p[P_FORME1] == FORME_CARRE))
+        return TIMBRE_LARGEUR;
+    return fm ? TIMBRE_FM : TIMBRE_PANO;
+}
+
+// La saturation et le bruit montaient tout droit : dès le premier cran, 3,5 dB de
+// plus pour l'une, un souffle à −42 dB pour l'autre. Depuis la version 10, leur
+// course est progressive (cuire) ; ici, la valeur d'aujourd'hui de celles d'avant.
+void patch_depuis_v9(patch_t *p)
+{
+    static const uint8_t SATUR[128] =
+    {
+        0, 19, 23, 27, 31, 34, 37, 40, 43, 45, 46, 49, 51, 53, 55, 57,
+        58, 60, 62, 63, 64, 66, 67, 68, 70, 71, 72, 73, 74, 75, 76, 77,
+        78, 80, 81, 82, 82, 83, 84, 85, 86, 87, 87, 88, 89, 90, 90, 91,
+        92, 93, 93, 94, 95, 95, 96, 96, 97, 98, 98, 99, 100, 100, 101, 101,
+        102, 102, 103, 103, 104, 105, 105, 106, 106, 106, 107, 107, 108, 108, 109, 109,
+        110, 110, 111, 111, 112, 112, 112, 113, 113, 114, 114, 114, 115, 115, 116, 116,
+        117, 117, 117, 118, 118, 118, 119, 119, 119, 120, 120, 121, 121, 121, 121, 122,
+        122, 123, 123, 123, 124, 124, 124, 124, 125, 125, 125, 126, 126, 126, 127, 127
+    };
+    static const uint8_t BRUIT[128] =
+    {
+        0, 18, 24, 28, 32, 35, 37, 40, 42, 44, 46, 48, 49, 51, 52, 54,
+        55, 57, 58, 59, 60, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72,
+        73, 74, 75, 76, 76, 77, 78, 79, 80, 81, 81, 82, 83, 84, 84, 85,
+        86, 86, 87, 88, 89, 89, 90, 91, 91, 92, 93, 93, 94, 94, 95, 96,
+        96, 97, 97, 98, 99, 99, 100, 100, 101, 101, 102, 103, 103, 104, 104, 105,
+        105, 106, 106, 107, 107, 108, 108, 109, 109, 110, 110, 111, 111, 112, 112, 113,
+        113, 114, 114, 115, 115, 116, 116, 116, 117, 117, 118, 118, 119, 119, 120, 120,
+        120, 121, 121, 122, 122, 123, 123, 123, 124, 124, 125, 125, 125, 126, 126, 127
+    };
+    uint8_t *q = p->p;
+    const uint8_t suite[] = { SUITE_PATCH(q[P_FA], q[P_FD], q[P_FS], q[P_FR], q[P_VELOCITE]) };
+    _Static_assert(sizeof(suite) == NB_PARAMS - NB_PARAMS_V9, "un réglage ajouté : sa valeur neutre dans SUITE_PATCH");
+    memcpy(q + NB_PARAMS_V9, suite, sizeof(suite));
+    q[P_SATURATION] = SATUR[borner(q[P_SATURATION], 0, 127)];
+    q[P_BRUIT] = BRUIT[borner(q[P_BRUIT], 0, 127)];
+    // Sans carré, elle ne menait rien.
+    if (patch_timbre(p, false) != TIMBRE_LARGEUR)
+        q[P_LFO_LARGEUR] = 0;
 }
 
 // Durée d'une enveloppe : de 1 ms (0) à 10 s (127).
@@ -484,6 +579,8 @@ void synthe_init(void)
         double fl = 0.05 * pow(400.0, p / 127.0);
         T_LFO[p] = (uint32_t)(fl * BLOC / FREQ_ECH * 4294967296.0);
         T_LFO_CHZ[p] = (uint32_t)(fl * 100.0 + 0.5);
+        T_SATUR[p] = (uint16_t)(256.0 * 2 / 3 * pow(24.0, p / 127.0) + 0.5);
+        T_BRUIT[p] = (uint16_t)(32768.0 * pow(p / 127.0, 2.5) + 0.5);
 
         double fc = 440.0 * pow(2.0, (20.0 + p * 112.0 / 127.0 - 69.0) / 12.0);
         T_COUPURE_HZ[p] = (uint32_t)(fc + 0.5);
@@ -500,6 +597,7 @@ void synthe_init(void)
     S.voix_limite = VOIX_MAX;
     S.proc = PROC_NORMAL;
     S.kit_gain = S.kit_envoi = 4096;
+    S.lfo_trames = LFO_TRAMES_DEFAUT;
     memset(&FUTS, 0, sizeof(FUTS));
     for (int v = 0; v < VOIX_MAX; v++)
     {
@@ -510,6 +608,8 @@ void synthe_init(void)
     for (int p = 0; p < NB_PISTES; p++)
     {
         S.pistes[p].lfo_hasard = 0xC0FFEEu + p;
+        S.pistes[p].lfo2_hasard = 0xBADCAFEu + p;
+        S.pistes[p].lfo_monte = S.pistes[p].lfo2_monte = UN_Q24;
         S.pistes[p].derniere = -1;
         synthe_patch(p, &PREREGLAGES[prereglage_nomme(defaut[p])].patch);
     }
@@ -550,6 +650,7 @@ static void cuire_labo(piste_synthe_t *ps)
     if (d->pano)
     {
         int32_t place = borner(c->pan_d - c->pan_g + (d->pano >> 8), -128, 128);
+        c->pan = place;
         c->pan_g = place > 0 ? 128 - place : 128;
         c->pan_d = place < 0 ? 128 + place : 128;
     }
@@ -566,9 +667,29 @@ static void cuire_labo(piste_synthe_t *ps)
     c->stereo = c->pile ? 128 : borner(c->stereo + (d->largeur >> 8), 0, 128);
 
     if (S.boucle)
+    {
         c->lfo_pas = boucle_tour(c->lfo_pas, S.boucle);
+        c->lfo2_pas = boucle_tour(c->lfo2_pas, S.boucle);
+    }
 }
 #endif
+
+// L'avance d'un LFO par bloc : à sa vitesse, ou calé au tempo.
+static uint32_t lfo_allure(int vitesse, int tempo)
+{
+    if (!tempo)
+        return T_LFO[vitesse];
+    return (uint32_t)((((uint64_t)LFO_TEMPOS[tempo] * BLOC << 32) / LFO_CYCLE) / (uint32_t)(S.lfo_trames ? S.lfo_trames : LFO_TRAMES_DEFAUT));    // la box règle sans synthe_init
+}
+
+// Le pas de son fondu d'entrée (P_LFO_DEPART), et la durée qu'on en dit : de 20 ms à
+// 10 s, sur la course des enveloppes.
+#define DEPART_ENV(d) (40 + (d) * 87 / 127)
+
+static int32_t lfo_entree(int depart)
+{
+    return depart == 0 ? 0 : (depart == 1 ? UN_Q24 : T_ATT[DEPART_ENV(depart)]);
+}
 
 // Ce que le rendu lit d'un patch.
 static void cuire(piste_synthe_t *ps)
@@ -586,31 +707,87 @@ static void cuire(piste_synthe_t *ps)
     c->ecart2 = (p[P_DEMITONS] - 24) * 256 + (p[P_DESACCORD] - 50) * 256 / 100;
     c->m2 = p[P_MIX] * 128 / 127;
     c->m1 = 128 - c->m2;
-    c->bruit = p[P_BRUIT] * 128 / 127;
+    c->bruit = T_BRUIT[p[P_BRUIT]];
+    c->bruit_env = p[P_BRUIT_ENV] * 32768 / 127;
     c->largeur = 32768 - p[P_LARGEUR] * 29491 / 127;
     c->coupure = 20 * 256 + p[P_COUPURE] * 112 * 256 / 127;
     c->k = 131072 - p[P_RESO] * (131072 - 5243) / 127;
+    if (c->filtre == FILTRE_BAS_24)
+        c->k = (int32_t)sqrtf(65536.0f * c->k);     // deux filtres de suite : à eux deux, la même pointe
     c->env_filtre = (p[P_ENV_FILTRE] - 64) * 288;
     c->suivi = p[P_SUIVI] * 128 / 127;
     c->vel = p[P_VELOCITE];
-    c->sat = p[P_SATURATION] ? 16 + p[P_SATURATION] * 240 / 127 : 0;
+    c->vel_f = p[P_VEL_FILTRE];
+    c->vel_h = p[P_VEL_HAUTEUR];
+    c->sat = p[P_SATURATION] ? T_SATUR[p[P_SATURATION]] : 0;
+    c->sat_sorte = p[P_SATUR_SORTE];
+    c->sub_sorte = p[P_SUB_SORTE];
+    c->phase = p[P_PHASE];
+    c->derive = p[P_DERIVE] * 77 / 127;     // 30 centièmes au plus
+    // Le lo-fi : des marches de plus en plus hautes (de 16 bits à moins de 4), et une
+    // valeur tenue 2, 4 puis 8 trames à chaque quart de la course.
+    c->lofi = p[P_LOFI] ? 2 << (p[P_LOFI] * 23 / 127 / 2) : 0;
+    if (p[P_LOFI] * 23 / 127 & 1)
+        c->lofi += c->lofi / 2;
+    c->lofi_inv = c->lofi ? 65536 / c->lofi : 0;
+    c->lofi_tient = 1 << (p[P_LOFI] >> 5);
     c->fa = T_ATT[p[P_FA]];
     c->fd = T_COEF[p[P_FD]];
     c->fs = p[P_FS] * (UN_Q24 / 127);
     c->fr = T_COEF[p[P_FR]];
+    c->ft = p[P_FT] ? T_ATT[p[P_FT]] : 0;
+    c->fc = p[P_FC] - COURBE_DROITE;
     c->aa = T_ATT[p[P_AA]];
     c->ad = T_COEF[p[P_AD]];
     c->as = p[P_AS] * (UN_Q24 / 127);
     c->ar = T_COEF[p[P_AR]];
+    c->at = p[P_AT] ? T_ATT[p[P_AT]] : 0;
+    c->ac = p[P_AC] - COURBE_DROITE;
+    c->ha = T_ATT[p[P_HA]];
+    c->hd = T_COEF[p[P_HD]];
+    c->hs = p[P_HS] * (UN_Q24 / 127);
+    c->hr = T_COEF[p[P_HR]];
+    c->ht = p[P_HT] ? T_ATT[p[P_HT]] : 0;
+    c->hc = p[P_HC] - COURBE_DROITE;
     c->glisse = p[P_GLISSE] ? T_GLISSE[p[P_GLISSE]] : 0;
-    c->lfo_pas = T_LFO[p[P_LFO_VITESSE]];
+    // Les LFO. La quatrième case de chacun, selon le son : la largeur, l'indice de FM
+    // (jusqu'à ±4 radians) ou le pano (d'un bord à l'autre).
+#if SAMPLES
+    c->timbre = (uint8_t)patch_timbre(&ps->patch, ps->sample.nb_zones != 0);
+#else
+    c->timbre = (uint8_t)patch_timbre(&ps->patch, false);
+#endif
+    c->lfo_pas = lfo_allure(p[P_LFO_VITESSE], p[P_LFO_TEMPO]);
+    c->lfo_fondu = lfo_entree(p[P_LFO_DEPART]);
+    c->lfo2_forme = p[P_LFO2_FORME];
+    c->lfo2_pas = lfo_allure(p[P_LFO2_VITESSE], p[P_LFO2_TEMPO]);
+    c->lfo2_fondu = lfo_entree(p[P_LFO2_DEPART]);
+    c->lfo2_hauteur = (p[P_LFO2_HAUTEUR] * p[P_LFO2_HAUTEUR] / 127) * 24;
+    c->lfo2_filtre = p[P_LFO2_FILTRE] * 97;
+    c->tremolo2 = p[P_LFO2_VOLUME] * 258;
+    c->lfo2_largeur = c->timbre == TIMBRE_LARGEUR ? p[P_LFO2_TIMBRE] * 232 : 0;
+    c->lfo_indice = c->timbre == TIMBRE_FM ? p[P_LFO_LARGEUR] * 657 : 0;
+    c->lfo2_indice = c->timbre == TIMBRE_FM ? p[P_LFO2_TIMBRE] * 657 : 0;
+    c->lfo_pano = c->timbre == TIMBRE_PANO ? p[P_LFO_LARGEUR] * 128 / 127 : 0;
+    c->lfo2_pano = c->timbre == TIMBRE_PANO ? p[P_LFO2_TIMBRE] * 128 / 127 : 0;
+    c->lfo_sert = 0;
+    if (p[P_LFO_HAUTEUR] | p[P_LFO_FILTRE] | p[P_LFO_LARGEUR] | p[P_TREMOLO] | c->lfo_fondu)
+        c->lfo_sert |= LFO_PREMIER;
+    if (p[P_LFO2_HAUTEUR] | p[P_LFO2_FILTRE] | p[P_LFO2_VOLUME] | p[P_LFO2_TIMBRE])
+        c->lfo_sert |= LFO_SECOND;
+    if (!c->lfo_sert)
+    {
+        ps->m_hauteur = ps->m_filtre = ps->m_largeur = ps->m_indice = 0;
+        ps->m_volume = 32768;
+    }
     c->lfo_hauteur = (p[P_LFO_HAUTEUR] * p[P_LFO_HAUTEUR] / 127) * 24;
     c->lfo_filtre = p[P_LFO_FILTRE] * 97;
-    c->lfo_largeur = p[P_LFO_LARGEUR] * 232;
+    c->lfo_largeur = c->timbre == TIMBRE_LARGEUR ? p[P_LFO_LARGEUR] * 232 : 0;
     c->volume = p[P_VOLUME] * p[P_VOLUME] * 2;
     int pan = p[P_PAN];
     c->pan_g = pan <= 64 ? 128 : (127 - pan) * 128 / 63;
     c->pan_d = pan >= 64 ? 128 : pan * 2;
+    c->pan = c->pan_d - c->pan_g;
     c->echo = p[P_ECHO] * 128 / 127;
 
     c->mode = p[P_MODE];
@@ -804,7 +981,7 @@ static void bande_prendre(voix_t *v, bool debut, bool defilait)
     }
     // Une note relâchée attendait que sa bande s'arrête : elle n'en lit plus.
     if (v->etat == VOIX_RELACHEE && !en_bande(v))
-        v->etape_a = v->etape_f = ETAPE_RELACHE;
+        v->etape_a = v->etape_f = v->etape_h = ETAPE_RELACHE;
 }
 #endif
 
@@ -914,6 +1091,7 @@ bool synthe_sample(int piste, const sample_t *sample)
         ps->sample = *sample;
     else
         memset(&ps->sample, 0, sizeof(ps->sample));
+    cuire(ps);                  // ce que mène la quatrième case de ses LFO
     suivre_etalement();
     for (int i = 0; i < VOIX_MAX; i++)
         if (S.voix[i].etat != VOIX_LIBRE && son_de(S.voix[i].piste) == ps)
@@ -1044,6 +1222,14 @@ void synthe_grain_place(int piste, int place)
 
 void synthe_grain_tempo(int trames_par_pas)
 {
+    const int32_t trames = trames_par_pas > 0 ? borner(trames_par_pas, BLOC, FREQ_ECH * 4) : LFO_TRAMES_DEFAUT;
+    if (trames != S.lfo_trames)
+    {
+        S.lfo_trames = trames;
+        for (int p = 0; p < NB_PISTES; p++)
+            if (S.pistes[p].patch.p[P_LFO_TEMPO] | S.pistes[p].patch.p[P_LFO2_TEMPO])
+                cuire(&S.pistes[p]);
+    }
 #if AVEC_GRAINS
     S.grain_temps.trames = trames_par_pas > 0 ? trames_par_pas : HORLOGE_BUS / (double)TOPS_PAR_TRAME * 60 / 120 / 4;
 #else
@@ -1066,6 +1252,38 @@ void synthe_grain_pas(int rang, int trame)
     (void)rang;
     (void)trame;
 #endif
+}
+
+// Un LFO calé qui tourne sans fin, remis où le veut ce pas : son avance d'un bloc
+// s'ajoute avant qu'on l'entende (avancer_lfo). Passer ainsi la fin de son tour tire
+// une valeur au hasard, comme d'y arriver.
+static void lfo_caler(uint32_t *phase, uint32_t pas, int tempo, uint32_t k, int trame, int32_t *tenu, int32_t *quitte,
+                      uint32_t *hasard)
+{
+    const uint32_t tours = k % LFO_CYCLE * LFO_TEMPOS[tempo] % LFO_CYCLE;
+    const uint32_t la = (uint32_t)(((uint64_t)tours << 32) / LFO_CYCLE) - (uint32_t)((uint64_t)pas * (uint32_t)trame / BLOC);
+    if (la < *phase && *phase - la > 0x80000000u)
+    {
+        *quitte = *tenu;
+        *tenu = (int32_t)(hasard_suivant(hasard) >> 16) - 32768;
+    }
+    *phase = la;
+}
+
+void synthe_lfo_pas(uint32_t k, int trame)
+{
+    trame = borner(trame, 0, BLOC - 1);
+    for (int p = 0; p < NB_PISTES; p++)
+    {
+        piste_synthe_t *ps = &S.pistes[p];
+        const uint8_t *q = ps->patch.p;
+        if (q[P_LFO_TEMPO] && !q[P_LFO_DEPART])
+            lfo_caler(&ps->lfo_phase, ps->c.lfo_pas, q[P_LFO_TEMPO], k, trame, &ps->lfo_tenu, &ps->lfo_quitte,
+                      &ps->lfo_hasard);
+        if (q[P_LFO2_TEMPO] && !q[P_LFO2_DEPART])
+            lfo_caler(&ps->lfo2_phase, ps->c.lfo2_pas, q[P_LFO2_TEMPO], k, trame, &ps->lfo2_tenu, &ps->lfo2_quitte,
+                      &ps->lfo2_hasard);
+    }
 }
 
 void synthe_grain_boucle(int piste, uint32_t trames, int pas)
@@ -1404,6 +1622,8 @@ void synthe_boucle(int blocs, int32_t (*hauteur)(int piste, int blocs))
         piste_synthe_t *ps = &S.pistes[p];
         ps->lfo_depart = ps->lfo_phase;
         ps->lfo_hasard_depart = ps->lfo_hasard;
+        ps->lfo2_depart = ps->lfo2_phase;
+        ps->lfo2_hasard_depart = ps->lfo2_hasard;
         cuire(ps);
     }
     for (int i = 0; i < VOIX_MAX; i++)
@@ -1422,7 +1642,8 @@ void synthe_boucle(int blocs, int32_t (*hauteur)(int piste, int blocs))
 
 int synthe_boucle_lfo(int piste, int blocs)
 {
-    uint32_t pas = T_LFO[S.pistes[borner(piste, 0, NB_PISTES - 1)].patch.p[P_LFO_VITESSE]];
+    const uint8_t *p = S.pistes[borner(piste, 0, NB_PISTES - 1)].patch.p;
+    uint32_t pas = lfo_allure(p[P_LFO_VITESSE], p[P_LFO_TEMPO]);
     return (int)((uint64_t)boucle_tour(pas, borner(blocs, 2, BOUCLE_MAX)) * 1000 / pas);
 }
 #endif
@@ -1688,8 +1909,26 @@ void synthe_clic(int decalage, int niveau)
 
 static void declencher(voix_t *v)
 {
-    v->etape_a = ETAPE_ATTAQUE;
-    v->etape_f = ETAPE_ATTAQUE;
+    v->etape_a = v->etape_f = v->etape_h = ETAPE_ATTAQUE;
+}
+
+// Les LFO qui partent avec les notes : au début de leur tour, le fondu à refaire.
+static void lfo_partir(piste_synthe_t *ps)
+{
+    if (ps->c.lfo_fondu)
+    {
+        ps->lfo_phase = 0;
+        ps->lfo_monte = 0;
+        ps->lfo_quitte = 0;
+        ps->lfo_tenu = (int32_t)(hasard_suivant(&ps->lfo_hasard) >> 16) - 32768;
+    }
+    if (ps->c.lfo2_fondu)
+    {
+        ps->lfo2_phase = 0;
+        ps->lfo2_monte = 0;
+        ps->lfo2_quitte = 0;
+        ps->lfo2_tenu = (int32_t)(hasard_suivant(&ps->lfo2_hasard) >> 16) - 32768;
+    }
 }
 
 static void relacher(voix_t *v)
@@ -1699,8 +1938,7 @@ static void relacher(voix_t *v)
     if (en_bande(v) && bande_de(v)->spin)
         return;             // la bande s'arrête d'abord : lire_bande relâchera ses enveloppes
 #endif
-    v->etape_a = ETAPE_RELACHE;
-    v->etape_f = ETAPE_RELACHE;
+    v->etape_a = v->etape_f = v->etape_h = ETAPE_RELACHE;
 }
 
 #if LABO
@@ -1901,6 +2139,12 @@ static void placer(voix_t *v, int uni, int n, const cuit_t *c)
     v->uni = (uint8_t)uni;
     v->cote = COTES[n - 1][uni];
     v->ecart = n > 1 ? c->ecart_uni * (2 * uni - (n - 1)) / (n - 1) : 0;
+    if (c->derive)
+    {
+        uint32_t h = v->age * 0x9E3779B9u;      // d'après le rang de la note : la même suite, le même son
+        hasard_suivant(&h);
+        v->ecart += (int32_t)(hasard_suivant(&h) >> 16) % (2 * c->derive + 1) - c->derive;
+    }
 }
 
 static void pile_retirer(piste_synthe_t *ps, int note)
@@ -2012,7 +2256,12 @@ void synthe_note_on(int piste, int note, int velocite)
             if (!c->glisse)
                 v->hauteur = cible;
             if (!lie)
+            {
+                if (c->derive)
+                    placer(v, RANG(c, u), n, c);
                 declencher(v);
+                lfo_partir(son_de(piste));
+            }
 #if SAMPLES
             v->nuage_place = ps->place_suivante;
             prendre_source(v, lie && v->zone != ZONE_FINIE ? SOURCE_SUITE : SOURCE_DEBUT, true);
@@ -2039,6 +2288,7 @@ void synthe_note_on(int piste, int note, int velocite)
         }
     }
 
+    lfo_partir(son_de(piste));
     int32_t depart = (c->glisse && ps->derniere >= 0) ? ps->derniere : cible;
     for (int u = 0; u < n; u++)
     {
@@ -2063,12 +2313,14 @@ void synthe_note_on(int piste, int note, int velocite)
             // l'autre le même son (et pas de composante continue à 1:1).
             v->ph2 = c->mode == MODE_FM ? v->ph1 : hasard_suivant(&v->bruit);
             v->ph3 = 0;
+            if (c->phase)
+                v->ph1 = v->ph2 = 0;
 #if LABO
             if (c->pile && c->pile_phase == PHASE_CALEE)
                 v->ph1 = v->ph2 = 0;
 #endif
             v->ic1 = v->ic2 = 0;
-            v->env_a = v->env_f = 0;
+            v->env_a = v->env_f = v->env_h = 0;
             v->gain = 0;
             v->indice = 0;
 #if VOIX_EN_PLUS
@@ -2151,8 +2403,8 @@ void synthe_silence(void)
         voix_t *v = &S.voix[i];
         v->etat = VOIX_LIBRE;
         v->coupee = 0;
-        v->etape_a = v->etape_f = ETAPE_ARRET;
-        v->env_a = v->env_f = 0;
+        v->etape_a = v->etape_f = v->etape_h = ETAPE_ARRET;
+        v->env_a = v->env_f = v->env_h = 0;
         v->gain = 0;
         v->ic1 = v->ic2 = 0;
 #if VOIX_EN_PLUS
@@ -2238,9 +2490,13 @@ int synthe_voix_par_piste(int n[NB_PISTES])
 // Affichage des valeurs
 
 static const char *const NOMS_FORMES[] = { "Scie", "Carré", "Tri.", "Sinus", "Bruit" };
-static const char *const NOMS_FILTRES[] = { "Bas", "Bande", "Haut" };
+static const char *const NOMS_FILTRES[] = { "Bas", "Bande", "Haut", "Bas 24", "Creux" };
 static const char *const NOMS_JEUX[] = { "Poly", "Mono", "Legato" };
-static const char *const NOMS_LFO[] = { "Tri.", "Carré", "Scie", "Hasard", "Sinus" };
+static const char *const NOMS_LFO[NB_LFO_FORMES] = { "Tri.", "Carré", "Scie", "Hasard", "Sinus", "Rampe", "Dérive", "Pompe" };
+static const char *const NOMS_TEMPOS[NB_LFO_TEMPOS] = { "Libre", "4 mes.", "2 mes.", "1 mes.", "1/2", "1/4.", "1/4", "1/8.",
+                                                        "1/4 T", "1/8", "1/8 T", "1/16", "1/16 T", "1/32" };
+static const char *const NOMS_SUBS[NB_SUBS] = { "Carré", "Sinus", "Carré 2", "Sinus 2" };
+static const char *const NOMS_SATURS[NB_SATURS] = { "Douce", "Dure", "Pli" };
 static const char *const NOMS_MODES_OSC[NB_MODES_OSC] = { "Mix", "Sync", "FM", "Anneau" };
 
 // Un nombre avec une décimale, virgule à la française : 14 → « 1,4 ».
@@ -2272,13 +2528,25 @@ void synthe_texte_valeur(int id, int v, char *buf)
             strcpy(buf, NOMS_FORMES[borner(v, 0, 4)]);
             break;
         case AFF_FILTRE:
-            strcpy(buf, NOMS_FILTRES[borner(v, 0, 2)]);
+            strcpy(buf, NOMS_FILTRES[borner(v, 0, 4)]);
             break;
         case AFF_JEU:
             strcpy(buf, NOMS_JEUX[borner(v, 0, 2)]);
             break;
         case AFF_LFO:
-            strcpy(buf, NOMS_LFO[borner(v, 0, 4)]);
+            strcpy(buf, NOMS_LFO[borner(v, 0, NB_LFO_FORMES - 1)]);
+            break;
+        case AFF_TEMPO:
+            strcpy(buf, NOMS_TEMPOS[borner(v, 0, NB_LFO_TEMPOS - 1)]);
+            break;
+        case AFF_SUB:
+            strcpy(buf, NOMS_SUBS[borner(v, 0, NB_SUBS - 1)]);
+            break;
+        case AFF_SATUR:
+            strcpy(buf, NOMS_SATURS[borner(v, 0, NB_SATURS - 1)]);
+            break;
+        case AFF_PHASE:
+            strcpy(buf, v ? "Calé" : "Libre");
             break;
         case AFF_MODE:
             strcpy(buf, NOMS_MODES_OSC[borner(v, 0, NB_MODES_OSC - 1)]);
@@ -2315,9 +2583,17 @@ void synthe_texte_valeur(int id, int v, char *buf)
             else
                 sprintf(buf, "D %d", v - 64);
             break;
+        case AFF_TENUE:
+        case AFF_DEPART:
+            if (v <= (PARAMS[id].genre == AFF_DEPART))
+            {
+                strcpy(buf, PARAMS[id].genre == AFF_TENUE ? "Non" : (v ? "Note" : "Libre"));
+                break;
+            }
+            // fallthrough
         case AFF_TEMPS:
         {
-            unsigned d = T_DIX_MS[borner(v, 0, 127)];
+            unsigned d = T_DIX_MS[PARAMS[id].genre == AFF_DEPART ? DEPART_ENV(borner(v, 0, 127)) : borner(v, 0, 127)];
             if (d < 10000)
                 decimale(buf, d, "ms");
             else

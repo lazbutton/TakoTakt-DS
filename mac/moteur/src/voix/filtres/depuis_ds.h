@@ -13,8 +13,12 @@
 
 namespace atelier::voix::filtres {
 
-// P_FILTRE (0 bas, 1 bande, 2 haut) → filtre1.type.
-constexpr int ds_vers_type(int p_filtre) noexcept { return DS_BAS + std::clamp(p_filtre, 0, 2); }
+// P_FILTRE (0 bas, 1 bande, 2 haut, 3 bas à 24 dB, 4 creux) → filtre1.type. Les deux derniers n'ont pas
+// de type DS : ceux de l'Atelier qui font la même chose.
+constexpr int ds_vers_type(int p_filtre) noexcept {
+    enum { LP_24 = 1, CREUX = 4 };
+    return p_filtre == 3 ? LP_24 : p_filtre == 4 ? CREUX : DS_BAS + std::clamp(p_filtre, 0, 2);
+}
 
 // P_COUPURE → filtre1.coupure, en Hz : la note 20 + p × 112 / 127, au 256e de demi-ton.
 inline double ds_vers_coupure(int p) noexcept {
@@ -34,17 +38,23 @@ constexpr double ds_vers_env(int p) noexcept { return (p - 64) * 288 / 256.0; }
 // P_SUIVI → filtre1.suivi, en %. Le clavier compte autour de C3 (60), des deux côtés.
 constexpr double ds_vers_suivi(int p) noexcept { return (p * 128 / 127) / 128.0 * 100; }
 
-// P_VELOCITE → filtre1.velocite, en %. La part qui va à la coupure ; celle qui va au volume est à
+// P_VEL_FILTRE → filtre1.velocite, en %. La part qui va à la coupure ; celle qui va au volume est à
 // ampli.velocite.
 constexpr double ds_vers_velocite(int p) noexcept { return p / 1.27; }
 
-// P_SATURATION → filtre1.saturation, en % : le signal multiplié par 1 à 16 (au seizième près), ou pas
-// de saturation du tout à 0.
-constexpr double ds_vers_saturation(int p) noexcept {
+// P_SATURATION → filtre1.saturation, en % : le signal multiplié par ⅔ à 16 (au 256e près), ou pas de
+// saturation du tout à 0. Celle de l'Atelier multiplie par 1 au moins, et entre en fondu jusqu'à son
+// premier cran (DS_SATURE_PREMIER_CRAN) : les premiers crans de la DS, à peine audibles, y tombent.
+inline double ds_pousse_de(int p) noexcept { return std::floor(256.0 * 2 / 3 * std::pow(24.0, p / 127.0) + 0.5) / 256; }
+inline double ds_vers_saturation(int p) noexcept {
     if (p <= 0) return 0;
-    const int sat = 16 + p * 240 / 127;
-    return (sat / 16.0 - 1) / 15 * 100;
+    constexpr double PREMIER = 1 + 15 * DS_SATURE_PREMIER_CRAN, BAS = 2.0 / 3;
+    const double pousse = ds_pousse_de(p);
+    return 100 * (pousse >= PREMIER ? (pousse - 1) / 15 : DS_SATURE_PREMIER_CRAN * (pousse - BAS) / (PREMIER - BAS));
 }
+
+// P_BRUIT → melange.bruit, en % (T_BRUIT : la puissance 2,5 de sa course).
+inline double ds_vers_bruit(int p) noexcept { return std::floor(32768 * std::pow(p / 127.0, 2.5) + 0.5) / 327.68; }
 
 // P_LFO_FILTRE → la quantité d'un fil du LFO vers filtre1.coupure, en % (100 % : toute la course de la
 // coupure, de 20 Hz à 20 kHz). Sur la DS : ± p × 97 / 256 demi-tons.

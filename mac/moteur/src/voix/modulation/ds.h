@@ -45,12 +45,13 @@ struct Lfo {
     double phase = 0;           // degrés
     double vitesse = 2;         // Hz
 };
-// P_LFO_FORME (Tri., Carré, Scie, Hasard, Sinus) et P_LFO_VITESSE. Le reste : synchro 0, départ Libre,
-// ni montée ni lissage. Ce qu'il mène passe par des fils, « Autour ».
+// P_LFO_FORME (Tri., Carré, Scie, Hasard, Sinus, Rampe, Dérive, Pompe) et P_LFO_VITESSE. Ce qu'il mène
+// passe par des fils, « Autour ». La dérive est un hasard lissé (lfo.lissage, à l'import) ; la pompe, qui
+// remonte vite puis se pose, une scie qui monte : l'Atelier n'a pas sa courbe.
 inline Lfo lfo(int forme, int vitesse) noexcept {
     Lfo l;
-    // Son triangle part d'en haut ; sa scie descend.
-    l.forme = forme == 2 ? 5 : std::clamp(forme, 0, 4);
+    // Son triangle part d'en haut ; sa scie descend, sa rampe monte.
+    l.forme = forme == 2 ? 5 : forme == 5 || forme == 7 ? 2 : forme == 6 ? 3 : std::clamp(forme, 0, 4);
     l.phase = forme == 0 ? 90 : 0;
     l.vitesse = std::max(0.05, 0.05 * std::pow(400.0, vitesse / 127.0) / HORLOGE);
     return l;

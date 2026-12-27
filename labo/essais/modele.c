@@ -31,7 +31,7 @@ static const char *texte(int id, int v)
 static void essai_table(void)
 {
     banc_titre("la table : chaque réglage a son nom, ses bornes, son départ, son aide");
-    VERIFIER(NB_PARAMS == 40 && R_REC_START == 40, "les 40 du synthé d'abord");
+    VERIFIER(NB_PARAMS == 68 && R_REC_START == NB_PARAMS, "les 68 du synthé d'abord");
     for (int id = 0; id < NB_REGLAGES; id++)
     {
         const reglage_t *r = &REGLAGES[id];
@@ -216,7 +216,7 @@ static void essai_son(void)
     son_texte_poids(son_poids(&s), poids);
     VERIFIER(!strcmp(poids, "1 309 K"), "en stéréo : « %s »", poids);
     son_texte_poids(POIDS_PATCH, poids);
-    VERIFIER(!strcmp(poids, "64"), "un patch : « %s »", poids);
+    VERIFIER(!strcmp(poids, "92"), "un patch : « %s »", poids);
     son_ecrire(&s, R_STACK_ON, 0);
     VERIFIER(son_forme(&s) == FORME_PATCH, "éteint : de nouveau un patch");
 }

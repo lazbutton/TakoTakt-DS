@@ -4,9 +4,10 @@
 // seul instrument), chaque piste a son patch : deux oscillateurs (scie, carré
 // à largeur variable, triangle, sinus, bruit) sans repliement (polyBLEP),
 // mélangés, synchronisés, en FM ou en anneau, un sous-oscillateur, bruit,
-// saturation, filtre d'état résonant (passe-bas, passe-bande, passe-haut),
-// deux enveloppes ADSR (celle du filtre peut aussi mener la hauteur ou
-// l'indice de FM), un LFO, glisse, jeu poly, mono ou legato, unisson de 1 à
+// saturation, lo-fi, filtre d'état résonant (passe-bas à 12 ou 24 dB, passe-bande,
+// passe-haut, coupe-bande), trois enveloppes (volume, filtre, et hauteur ou
+// indice de FM : attaque, tenue, déclin, maintien, relâche, et leur courbe), deux
+// LFO, libres ou calés au tempo, glisse, jeu poly, mono ou legato, unisson de 1 à
 // 4 voix par note, désaccordées et étalées en stéréo. Une piste peut jouer un
 // sample à la place de ses deux oscillateurs (sample.h). Puis un écho
 // ping-pong commun et une saturation douce en sortie. Tout est en virgule fixe : l'ARM9
@@ -33,11 +34,46 @@ enum
     // Plus : mode des oscillateurs, FM, enveloppe de modulation, sous-oscillateur,
     // unisson et son étalement, trémolo
     P_MODE, P_FM, P_ENV_MOD, P_SUB, P_UNISSON, P_ECART, P_STEREO, P_TREMOLO,
+    // Les suivants sont nés avec la version 10 des projets (patch_depuis_v9).
+    // La troisième enveloppe, celle de la hauteur (ou de l'esclave en Sync, de
+    // l'indice en FM), dont P_ENV_MOD dose l'effet : elle prenait celle du filtre
+    P_HA, P_HD, P_HS, P_HR,
+    // Les trois enveloppes : la tenue en haut, avant le déclin (0 : aucune), et la
+    // courbe (COURBE_DROITE : telle quelle ; plus haut : ronde ; plus bas : sèche)
+    P_FT, P_FC, P_AT, P_AC, P_HT, P_HC,
+    // La vélocité sur le filtre (P_VELOCITE n'agit plus que sur le volume), et sur
+    // l'effet de l'enveloppe de hauteur
+    P_VEL_FILTRE, P_VEL_HAUTEUR,
+    // Le LFO : calé au tempo (0 : libre, à P_LFO_VITESSE ; sinon LFO_TEMPOS), et son
+    // départ (0 : il tourne sans fin ; 1 : il repart à chaque note ; de 2 à 127 : il
+    // repart et entre en fondu)
+    P_LFO_TEMPO, P_LFO_DEPART,
+    // Le second LFO, le même
+    P_LFO2_FORME, P_LFO2_VITESSE, P_LFO2_TEMPO, P_LFO2_DEPART,
+    P_LFO2_HAUTEUR, P_LFO2_FILTRE, P_LFO2_VOLUME, P_LFO2_TIMBRE,
+    // Le sub (SUB_…), la saturation (SATUR_…), le bruit qui suit l'enveloppe du
+    // filtre, le lo-fi, le désaccord au hasard de chaque note, le départ des ondes
+    // (0 : libre ; 1 : ensemble)
+    P_SUB_SORTE, P_SATUR_SORTE, P_BRUIT_ENV, P_LOFI, P_DERIVE, P_PHASE,
     NB_PARAMS
 };
+// Ceux d'un patch d'avant la version 10 (un projet, un fichier .son).
+#define NB_PARAMS_V9 40
+#define COURBE_DROITE 64
 
 // Modes des oscillateurs (P_MODE)
 enum { MODE_MIX, MODE_SYNC, MODE_FM, MODE_ANNEAU, NB_MODES_OSC };
+
+// Ce que mène la quatrième case d'un LFO (P_LFO_LARGEUR, P_LFO2_TIMBRE), selon le
+// son : la largeur de ses carrés ; sans carré, l'indice en FM ; sinon le pano.
+enum { TIMBRE_LARGEUR, TIMBRE_FM, TIMBRE_PANO };
+enum { SUB_CARRE, SUB_SINUS, SUB_CARRE_2, SUB_SINUS_2, NB_SUBS };       // « _2 » : deux octaves dessous
+enum { SATUR_DOUCE, SATUR_DURE, SATUR_PLI, NB_SATURS };
+// Les temps d'un LFO calé (P_LFO_TEMPO, de 1 à NB_LFO_TEMPOS − 1) : de quatre
+// mesures à la triple croche. LFO_TEMPOS dit ses tours en LFO_CYCLE pas.
+#define NB_LFO_TEMPOS 14
+#define LFO_CYCLE 192
+extern const uint16_t LFO_TEMPOS[NB_LFO_TEMPOS];
 
 #define NB_GROUPES 5
 extern const char *const NOMS_GROUPES[NB_GROUPES];
@@ -70,6 +106,12 @@ int prereglage_nomme(const char *nom);
 
 // Les réglages « Plus » d'un patch d'avant (version 2 des projets, 32 réglages).
 void patch_completer(patch_t *p);
+// Un patch d'avant la version 10 (ses NB_PARAMS_V9 premiers réglages) : les autres
+// y prennent ce qui sonne comme avant, et la saturation et le bruit, dont la course
+// a changé, la valeur qui donne le même son.
+void patch_depuis_v9(patch_t *p);
+// Ce que mène la quatrième case de ses LFO (TIMBRE_…) ; « sample » : la piste en joue un.
+int patch_timbre(const patch_t *p, bool sample);
 
 void synthe_init(void);
 
@@ -250,6 +292,11 @@ void synthe_grain_tempo(int trames_par_pas);
 // du prochain bloc. Les divisions de G_TEMPO tombent dessus ; sans cet appel, elles
 // courent toutes seules, au tempo.
 void synthe_grain_pas(int rang, int trame);
+// Les LFO calés au tempo vont à celui de synthe_grain_tempo. Le pas « k » depuis le
+// départ de la lecture commence à cette trame du prochain bloc : ceux qui tournent
+// sans fin tombent dessus (un quart de tour ne dérive pas du kick) ; sans cet appel,
+// ils courent tout seuls.
+void synthe_lfo_pas(uint32_t k, int trame);
 // Ce que dure le son d'une piste à sa vitesse, pour G_SUIVRE : « trames » trames du
 // son qui sort pour « pas » doubles croches (sa boucle, d'après son tempo). 0 : on
 // ne sait pas, G_SUIVRE n'y fait rien.

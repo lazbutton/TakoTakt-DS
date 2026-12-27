@@ -81,7 +81,7 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Brume",
-      "empreinte": "22bb9db3a23efc30",
+      "empreinte": "f5b9d4b18fad5594",
       "mesures": {"attaque": 736, "duree": 1520, "brillance": 519, "largeur": 43.7, "intensite": -22.92, "crete": -7.7},
       "forme": [4, 7, 11, 15, 19, 23, 27, 29, 35, 41, 45, 50, 58, 64, 73, 80, 86, 92, 97, 100, 93, 71, 58, 47, 33, 22, 16, 12, 7, 5, 4, 3, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
     },
@@ -95,7 +95,7 @@
       "note": 60,
       "ds": "Brume",
       "pousse_de": "nappes/brume",
-      "empreinte": "5502c4fe086880b4",
+      "empreinte": "15fe83cbfc89e12c",
       "mesures": {"attaque": 752, "duree": 1720, "brillance": 572, "largeur": 55.7, "intensite": -23.35, "crete": -8.2},
       "forme": [3, 7, 11, 15, 19, 21, 26, 30, 34, 38, 44, 51, 52, 62, 69, 78, 87, 87, 95, 100, 90, 68, 55, 42, 27, 20, 15, 9, 5, 5, 5, 5, 3, 4, 4, 2, 2, 2, 2, 1, 2, 2, 1, 1]
     },
@@ -143,7 +143,7 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Chœur",
-      "empreinte": "f301f82f661411e6",
+      "empreinte": "d847b7a7975700e6",
       "mesures": {"attaque": 208, "duree": 1408, "brillance": 1427, "largeur": 24.9, "intensite": -23, "crete": -6.9},
       "forme": [15, 35, 54, 67, 75, 71, 67, 71, 93, 76, 65, 63, 63, 61, 100, 87, 67, 60, 60, 62, 72, 63, 30, 21, 13, 11, 8, 8, 3, 3, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -157,7 +157,7 @@
       "note": 60,
       "ds": "Chœur",
       "pousse_de": "nappes/choeur",
-      "empreinte": "372a25876f46def0",
+      "empreinte": "289061294c063db5",
       "mesures": {"attaque": 184, "duree": 1728, "brillance": 1454, "largeur": 41.5, "intensite": -22.7, "crete": -7.2},
       "forme": [18, 42, 60, 83, 91, 84, 83, 84, 95, 87, 83, 77, 81, 75, 100, 99, 79, 75, 82, 76, 77, 68, 34, 30, 22, 16, 13, 12, 9, 9, 7, 5, 4, 3, 4, 3, 2, 2, 2, 2, 1, 1, 1, 1]
     },
@@ -649,7 +649,7 @@
       "auteur": "TakoTakt DS",
       "note": 36,
       "ds": "Basse acide",
-      "empreinte": "e6db75073f417e02",
+      "empreinte": "22e1323c159d5613",
       "mesures": {"attaque": 0, "duree": 1008, "brillance": 117, "largeur": 0, "intensite": -23, "crete": -17.2},
       "forme": [97, 100, 94, 95, 97, 95, 94, 94, 97, 93, 94, 97, 95, 94, 94, 97, 93, 94, 97, 97, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -663,7 +663,7 @@
       "note": 36,
       "ds": "Basse acide",
       "pousse_de": "basses/basse_acide",
-      "empreinte": "39d788c67c3a2369",
+      "empreinte": "d63742b8595b833a",
       "mesures": {"attaque": 0, "duree": 1016, "brillance": 118, "largeur": 2.3, "intensite": -23.19, "crete": -17.2},
       "forme": [100, 100, 97, 97, 97, 96, 96, 96, 97, 95, 96, 97, 96, 96, 95, 97, 95, 96, 97, 97, 31, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -676,7 +676,7 @@
       "auteur": "TakoTakt DS",
       "note": 36,
       "ds": "Basse boom",
-      "empreinte": "f93ff4abe75320a5",
+      "empreinte": "499544e44f476400",
       "mesures": {"attaque": 0, "duree": 1008, "brillance": 151, "largeur": 0, "intensite": -23, "crete": -17.8},
       "forme": [100, 89, 78, 69, 59, 52, 45, 40, 34, 30, 26, 23, 20, 17, 15, 13, 11, 10, 9, 8, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -690,8 +690,8 @@
       "note": 36,
       "ds": "Basse boom",
       "pousse_de": "basses/basse_boom",
-      "empreinte": "f22fe0e846e7e068",
-      "mesures": {"attaque": 0, "duree": 1008, "brillance": 196, "largeur": 1.4, "intensite": -23.26, "crete": -16.4},
+      "empreinte": "003c62e2970075e8",
+      "mesures": {"attaque": 0, "duree": 1008, "brillance": 197, "largeur": 1.4, "intensite": -23.26, "crete": -16.4},
       "forme": [100, 84, 72, 64, 54, 48, 42, 37, 31, 28, 24, 21, 18, 16, 14, 12, 10, 9, 8, 7, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -703,9 +703,9 @@
       "auteur": "TakoTakt DS",
       "note": 36,
       "ds": "Basse FM",
-      "empreinte": "61711d0c288c5a8f",
-      "mesures": {"attaque": 0, "duree": 1016, "brillance": 369, "largeur": 0, "intensite": -23, "crete": -18.9},
-      "forme": [100, 89, 81, 79, 84, 87, 79, 79, 86, 85, 79, 79, 88, 79, 79, 88, 82, 78, 83, 88, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      "empreinte": "fd3372249da103fb",
+      "mesures": {"attaque": 0, "duree": 1016, "brillance": 368, "largeur": 0, "intensite": -23, "crete": -18.9},
+      "forme": [100, 89, 81, 78, 84, 87, 79, 78, 86, 85, 78, 79, 88, 78, 78, 88, 82, 78, 83, 88, 39, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "basses/basse_fm_pousse",
@@ -717,9 +717,9 @@
       "note": 36,
       "ds": "Basse FM",
       "pousse_de": "basses/basse_fm",
-      "empreinte": "860aba216a9a924c",
+      "empreinte": "3f75af0003ed89e9",
       "mesures": {"attaque": 0, "duree": 1016, "brillance": 432, "largeur": 4.1, "intensite": -23.27, "crete": -15.4},
-      "forme": [100, 85, 80, 75, 82, 84, 80, 82, 84, 83, 83, 83, 84, 82, 82, 84, 83, 82, 82, 84, 43, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      "forme": [100, 85, 80, 75, 82, 84, 79, 82, 84, 83, 83, 82, 84, 82, 82, 84, 83, 82, 82, 84, 43, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "basses/basse_ronde",
@@ -730,7 +730,7 @@
       "auteur": "TakoTakt DS",
       "note": 36,
       "ds": "Basse ronde",
-      "empreinte": "b8af1e46784b1043",
+      "empreinte": "20a7ab393bf282ea",
       "mesures": {"attaque": 0, "duree": 1008, "brillance": 92, "largeur": 0, "intensite": -23, "crete": -17.1},
       "forme": [100, 92, 83, 86, 86, 82, 78, 87, 84, 82, 83, 87, 83, 81, 84, 87, 81, 81, 86, 82, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -744,7 +744,7 @@
       "note": 36,
       "ds": "Basse ronde",
       "pousse_de": "basses/basse_ronde",
-      "empreinte": "626a9f6381a6ef38",
+      "empreinte": "ebc0dbdf725e4bd1",
       "mesures": {"attaque": 0, "duree": 1016, "brillance": 98, "largeur": 3.3, "intensite": -23.21, "crete": -12.5},
       "forme": [100, 93, 93, 85, 87, 93, 87, 86, 87, 90, 85, 86, 89, 89, 83, 88, 88, 81, 85, 89, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -757,7 +757,7 @@
       "auteur": "TakoTakt DS",
       "note": 36,
       "ds": "Basse sync",
-      "empreinte": "6552617df5ab47c2",
+      "empreinte": "545c70ecf1df95b8",
       "mesures": {"attaque": 0, "duree": 1016, "brillance": 130, "largeur": 0, "intensite": -23, "crete": -18.6},
       "forme": [100, 85, 86, 87, 86, 84, 87, 87, 84, 87, 87, 84, 84, 87, 86, 84, 85, 87, 86, 84, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -771,7 +771,7 @@
       "note": 36,
       "ds": "Basse sync",
       "pousse_de": "basses/basse_sync",
-      "empreinte": "96c84e3348f8b768",
+      "empreinte": "8d6bfc067272435b",
       "mesures": {"attaque": 8, "duree": 1016, "brillance": 139, "largeur": 0.5, "intensite": -23.12, "crete": -14.2},
       "forme": [92, 81, 79, 82, 89, 100, 94, 83, 100, 99, 92, 95, 100, 98, 85, 97, 100, 86, 88, 100, 21, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -847,7 +847,7 @@
       "auteur": "TakoTakt DS",
       "note": 36,
       "ds": "Contrebasse",
-      "empreinte": "c90012e64cbc54e0",
+      "empreinte": "5b9494a9da7adf63",
       "mesures": {"attaque": 0, "duree": 384, "brillance": 87, "largeur": 0, "intensite": -23, "crete": -12.7},
       "forme": [100, 59, 37, 27, 15, 10, 7, 4, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -861,7 +861,7 @@
       "note": 36,
       "ds": "Contrebasse",
       "pousse_de": "basses/contrebasse",
-      "empreinte": "ff10eb1838d99e74",
+      "empreinte": "9b7afecde233faad",
       "mesures": {"attaque": 0, "duree": 376, "brillance": 90, "largeur": 1.1, "intensite": -23.39, "crete": -12.2},
       "forme": [100, 58, 37, 26, 15, 10, 7, 4, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -1062,7 +1062,7 @@
       "auteur": "TakoTakt DS",
       "note": 36,
       "ds": "Reese",
-      "empreinte": "7428dedd429285f0",
+      "empreinte": "686521b3549b0aab",
       "mesures": {"attaque": 8, "duree": 1016, "brillance": 101, "largeur": 2.4, "intensite": -23, "crete": -16.6},
       "forme": [100, 95, 89, 91, 90, 91, 89, 83, 91, 91, 78, 80, 82, 77, 66, 68, 65, 61, 53, 48, 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -1076,7 +1076,7 @@
       "note": 36,
       "ds": "Reese",
       "pousse_de": "basses/reese",
-      "empreinte": "ccdd3951280aaae5",
+      "empreinte": "362ca1755681c934",
       "mesures": {"attaque": 8, "duree": 1016, "brillance": 108, "largeur": 2.6, "intensite": -23.29, "crete": -12.9},
       "forme": [100, 92, 88, 90, 80, 87, 87, 81, 88, 88, 75, 79, 80, 75, 64, 65, 62, 58, 50, 44, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -1113,7 +1113,7 @@
       "auteur": "TakoTakt DS",
       "note": 36,
       "ds": "Sub",
-      "empreinte": "7d11b072273066ce",
+      "empreinte": "345455467edd6d68",
       "mesures": {"attaque": 0, "duree": 1016, "brillance": 107, "largeur": 0, "intensite": -23, "crete": -21.2},
       "forme": [100, 93, 92, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -1154,8 +1154,8 @@
       "note": 36,
       "ds": "Sub",
       "pousse_de": "basses/sub",
-      "empreinte": "33137408e6d623c0",
-      "mesures": {"attaque": 0, "duree": 1016, "brillance": 125, "largeur": 0.9, "intensite": -23.03, "crete": -17},
+      "empreinte": "f5a18fb962538cc4",
+      "mesures": {"attaque": 0, "duree": 1016, "brillance": 124, "largeur": 0.9, "intensite": -23.03, "crete": -17},
       "forme": [100, 80, 77, 79, 81, 79, 79, 84, 83, 79, 80, 84, 79, 79, 84, 84, 79, 80, 84, 81, 41, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -1214,7 +1214,7 @@
       "auteur": "TakoTakt DS",
       "note": 36,
       "ds": "Wobble",
-      "empreinte": "2c6d2ea4186a13e5",
+      "empreinte": "8ae7f4a325a71ff1",
       "mesures": {"attaque": 0, "duree": 1016, "brillance": 125, "largeur": 0, "intensite": -23, "crete": -17.1},
       "forme": [75, 72, 94, 100, 78, 71, 73, 83, 91, 86, 71, 72, 97, 99, 80, 71, 72, 86, 89, 81, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -1228,7 +1228,7 @@
       "note": 36,
       "ds": "Wobble",
       "pousse_de": "basses/wobble",
-      "empreinte": "6616bb7a3a24992e",
+      "empreinte": "3456fd0de9b4cf70",
       "mesures": {"attaque": 0, "duree": 1016, "brillance": 139, "largeur": 0.5, "intensite": -23.26, "crete": -14.9},
       "forme": [71, 69, 85, 100, 72, 66, 67, 78, 86, 70, 67, 68, 95, 99, 71, 66, 66, 82, 88, 77, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -1292,7 +1292,7 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Clavinet",
-      "empreinte": "8d42554a0e9d219d",
+      "empreinte": "00e6520ea6553730",
       "mesures": {"attaque": 0, "duree": 1008, "brillance": 827, "largeur": 0, "intensite": -23, "crete": -12.2},
       "forme": [100, 75, 65, 61, 59, 59, 59, 59, 59, 59, 59, 58, 59, 58, 59, 58, 59, 58, 59, 59, 18, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -1306,7 +1306,7 @@
       "note": 60,
       "ds": "Clavinet",
       "pousse_de": "claviers/clavinet",
-      "empreinte": "4347ce338821c3ab",
+      "empreinte": "053ad44f8ede0adf",
       "mesures": {"attaque": 0, "duree": 1144, "brillance": 933, "largeur": 4.6, "intensite": -22.33, "crete": -11.8},
       "forme": [100, 76, 65, 64, 65, 65, 63, 61, 61, 60, 60, 60, 62, 63, 65, 64, 63, 62, 60, 60, 22, 5, 5, 3, 3, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -1568,8 +1568,8 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Piano élec.",
-      "empreinte": "5ccdc92a2ee3e574",
-      "mesures": {"attaque": 0, "duree": 952, "brillance": 584, "largeur": 0, "intensite": -23, "crete": -14.2},
+      "empreinte": "1225b471464779f5",
+      "mesures": {"attaque": 0, "duree": 952, "brillance": 585, "largeur": 0, "intensite": -23, "crete": -14.2},
       "forme": [100, 79, 75, 58, 41, 32, 30, 29, 27, 24, 18, 14, 10, 9, 9, 8, 7, 6, 4, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -1582,8 +1582,8 @@
       "note": 60,
       "ds": "Piano élec.",
       "pousse_de": "claviers/piano_elec",
-      "empreinte": "e75f916fc80bbc16",
-      "mesures": {"attaque": 0, "duree": 968, "brillance": 817, "largeur": 46.5, "intensite": -22.54, "crete": -13.2},
+      "empreinte": "f3d2a84d66fa6214",
+      "mesures": {"attaque": 0, "duree": 968, "brillance": 819, "largeur": 46.5, "intensite": -22.54, "crete": -13.2},
       "forme": [100, 84, 77, 57, 40, 33, 28, 28, 25, 23, 18, 13, 9, 8, 9, 9, 7, 6, 5, 4, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -1661,9 +1661,9 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Stab doux",
-      "empreinte": "a649b9946458cdcd",
+      "empreinte": "9e41a8c54034f3d3",
       "mesures": {"attaque": 32, "duree": 1056, "brillance": 745, "largeur": 0, "intensite": -23, "crete": -14.1},
-      "forme": [100, 100, 65, 65, 63, 63, 62, 62, 61, 61, 59, 59, 58, 56, 56, 55, 55, 54, 54, 53, 41, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      "forme": [100, 100, 65, 65, 64, 63, 62, 62, 61, 61, 59, 59, 58, 56, 56, 55, 55, 54, 54, 53, 41, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "claviers/stab_doux_pousse",
@@ -1675,8 +1675,8 @@
       "note": 60,
       "ds": "Stab doux",
       "pousse_de": "claviers/stab_doux",
-      "empreinte": "c5e39f6abb65a338",
-      "mesures": {"attaque": 40, "duree": 1160, "brillance": 767, "largeur": 6.3, "intensite": -22.87, "crete": -13.6},
+      "empreinte": "ef3b356394704038",
+      "mesures": {"attaque": 40, "duree": 1160, "brillance": 766, "largeur": 6.3, "intensite": -22.86, "crete": -13.6},
       "forme": [99, 100, 65, 66, 68, 68, 65, 64, 65, 65, 64, 63, 62, 61, 62, 60, 60, 61, 60, 62, 48, 5, 4, 4, 2, 2, 2, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -1688,8 +1688,8 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Stab large",
-      "empreinte": "01e7217018e28072",
-      "mesures": {"attaque": 32, "duree": 1064, "brillance": 862, "largeur": 48.4, "intensite": -23, "crete": -14.1},
+      "empreinte": "a9d77ce57f3b79ed",
+      "mesures": {"attaque": 32, "duree": 1064, "brillance": 861, "largeur": 48.4, "intensite": -23, "crete": -14.2},
       "forme": [100, 100, 65, 64, 63, 63, 64, 63, 63, 63, 63, 63, 64, 63, 63, 63, 63, 64, 64, 64, 53, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -1702,8 +1702,8 @@
       "note": 60,
       "ds": "Stab large",
       "pousse_de": "claviers/stab_large",
-      "empreinte": "778f394865888357",
-      "mesures": {"attaque": 32, "duree": 1184, "brillance": 915, "largeur": 54.6, "intensite": -22.83, "crete": -13.2},
+      "empreinte": "b7f452e5a00bf5e9",
+      "mesures": {"attaque": 32, "duree": 1184, "brillance": 915, "largeur": 54.6, "intensite": -22.84, "crete": -13.3},
       "forme": [100, 100, 62, 70, 71, 71, 68, 63, 66, 67, 68, 68, 65, 66, 69, 67, 67, 67, 63, 62, 53, 7, 6, 4, 3, 3, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -1715,7 +1715,7 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Stab quinte",
-      "empreinte": "508d614dff104de8",
+      "empreinte": "4b30d77e0c6201a3",
       "mesures": {"attaque": 0, "duree": 112, "brillance": 485, "largeur": 30.9, "intensite": -23, "crete": -7},
       "forme": [100, 20, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -1729,8 +1729,8 @@
       "note": 60,
       "ds": "Stab quinte",
       "pousse_de": "claviers/stab_quinte",
-      "empreinte": "9d0aad2d73c069b3",
-      "mesures": {"attaque": 0, "duree": 264, "brillance": 704, "largeur": 47, "intensite": -22.91, "crete": -6.4},
+      "empreinte": "74043b4f888b7f45",
+      "mesures": {"attaque": 0, "duree": 264, "brillance": 702, "largeur": 46.9, "intensite": -22.97, "crete": -6.4},
       "forme": [100, 23, 9, 6, 5, 3, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -1808,7 +1808,7 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Accordéon",
-      "empreinte": "9f5b28fad96c6c8a",
+      "empreinte": "cf0eb6fb4b28da92",
       "mesures": {"attaque": 24, "duree": 1016, "brillance": 767, "largeur": 7.4, "intensite": -23, "crete": -14.9},
       "forme": [82, 99, 99, 85, 59, 66, 87, 100, 98, 77, 52, 76, 94, 98, 92, 73, 55, 79, 98, 100, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -1822,9 +1822,9 @@
       "note": 60,
       "ds": "Accordéon",
       "pousse_de": "solos/accordeon",
-      "empreinte": "0ad5267591ba5369",
+      "empreinte": "4f42d657b30a4873",
       "mesures": {"attaque": 24, "duree": 1720, "brillance": 829, "largeur": 11.4, "intensite": -23.09, "crete": -14.2},
-      "forme": [86, 100, 100, 86, 61, 71, 88, 97, 95, 78, 56, 80, 89, 89, 84, 73, 57, 82, 96, 97, 49, 8, 7, 6, 8, 11, 12, 11, 3, 3, 2, 2, 3, 4, 4, 3, 1, 1, 1, 1, 1, 1, 1, 0]
+      "forme": [86, 100, 100, 86, 61, 71, 88, 97, 95, 77, 56, 80, 89, 89, 84, 73, 57, 82, 96, 97, 49, 8, 7, 6, 8, 11, 12, 11, 3, 3, 2, 2, 3, 4, 4, 3, 1, 1, 1, 1, 1, 1, 1, 0]
     },
     {
       "id": "solos/arcade",
@@ -1871,8 +1871,8 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Clarinette",
-      "empreinte": "9dff9f31ac85f8b9",
-      "mesures": {"attaque": 24, "duree": 1032, "brillance": 557, "largeur": 0, "intensite": -23, "crete": -22},
+      "empreinte": "463b40c8d611cd0c",
+      "mesures": {"attaque": 24, "duree": 1032, "brillance": 558, "largeur": 0, "intensite": -23, "crete": -21.9},
       "forme": [100, 97, 94, 94, 94, 94, 94, 93, 94, 94, 94, 93, 94, 94, 94, 94, 94, 94, 94, 94, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -1885,8 +1885,8 @@
       "note": 60,
       "ds": "Clarinette",
       "pousse_de": "solos/clarinette",
-      "empreinte": "53638ab37e4ced0e",
-      "mesures": {"attaque": 24, "duree": 1680, "brillance": 908, "largeur": 7, "intensite": -22.86, "crete": -17.5},
+      "empreinte": "f6d42b587ba65965",
+      "mesures": {"attaque": 24, "duree": 1680, "brillance": 909, "largeur": 7, "intensite": -22.86, "crete": -17.5},
       "forme": [100, 97, 92, 92, 94, 93, 91, 94, 97, 97, 97, 97, 97, 99, 99, 97, 96, 98, 98, 98, 69, 10, 12, 11, 10, 12, 12, 11, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 0]
     },
     {
@@ -1910,9 +1910,9 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Cuivres",
-      "empreinte": "86a51ca7d46310f1",
+      "empreinte": "c56bcc1dc689d627",
       "mesures": {"attaque": 16, "duree": 1072, "brillance": 597, "largeur": 0, "intensite": -23, "crete": -14.5},
-      "forme": [100, 88, 81, 77, 72, 70, 68, 67, 67, 65, 65, 66, 66, 68, 70, 72, 74, 77, 80, 84, 71, 9, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      "forme": [100, 88, 81, 77, 72, 70, 68, 67, 67, 65, 65, 65, 66, 68, 70, 72, 74, 77, 80, 84, 71, 9, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "solos/cuivres_pousse",
@@ -1924,9 +1924,9 @@
       "note": 60,
       "ds": "Cuivres",
       "pousse_de": "solos/cuivres",
-      "empreinte": "73eef661d62da1ad",
+      "empreinte": "b59cc82a64bf9d16",
       "mesures": {"attaque": 16, "duree": 1408, "brillance": 650, "largeur": 12.4, "intensite": -22.58, "crete": -13.7},
-      "forme": [100, 91, 79, 75, 73, 70, 69, 70, 70, 68, 67, 66, 62, 62, 66, 71, 73, 76, 80, 86, 74, 13, 9, 8, 8, 9, 9, 9, 3, 2, 2, 2, 2, 2, 3, 2, 1, 1, 1, 1, 1, 1, 1, 0]
+      "forme": [100, 91, 79, 75, 73, 70, 69, 70, 70, 68, 67, 65, 62, 62, 66, 71, 73, 76, 80, 86, 74, 13, 9, 8, 8, 9, 9, 9, 3, 2, 2, 2, 2, 2, 3, 2, 1, 1, 1, 1, 1, 1, 1, 0]
     },
     {
       "id": "solos/flute",
@@ -1937,8 +1937,8 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Flûte",
-      "empreinte": "d235521c4529f76b",
-      "mesures": {"attaque": 24, "duree": 1040, "brillance": 843, "largeur": 0, "intensite": -23, "crete": -13.9},
+      "empreinte": "fa5c7bd50a98f458",
+      "mesures": {"attaque": 24, "duree": 1040, "brillance": 844, "largeur": 0, "intensite": -23, "crete": -13.9},
       "forme": [100, 99, 91, 90, 92, 90, 92, 91, 90, 90, 93, 91, 90, 90, 90, 91, 93, 89, 91, 89, 64, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -1951,8 +1951,8 @@
       "note": 60,
       "ds": "Flûte",
       "pousse_de": "solos/flute",
-      "empreinte": "50601288e0912918",
-      "mesures": {"attaque": 24, "duree": 1440, "brillance": 1241, "largeur": 6.3, "intensite": -22.95, "crete": -12.8},
+      "empreinte": "98d31aab143d2007",
+      "mesures": {"attaque": 24, "duree": 1440, "brillance": 1243, "largeur": 6.3, "intensite": -22.95, "crete": -12.8},
       "forme": [100, 97, 93, 92, 94, 90, 94, 95, 92, 91, 92, 96, 92, 94, 92, 89, 99, 93, 93, 92, 63, 12, 10, 10, 10, 11, 11, 11, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 0]
     },
     {
@@ -1999,9 +1999,9 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Lead carré",
-      "empreinte": "d19e81891de339db",
+      "empreinte": "5a1df2680a3d1057",
       "mesures": {"attaque": 0, "duree": 1024, "brillance": 907, "largeur": 0, "intensite": -23, "crete": -22.1},
-      "forme": [100, 95, 95, 95, 95, 95, 94, 94, 94, 94, 94, 94, 92, 84, 79, 92, 95, 95, 95, 95, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      "forme": [100, 95, 95, 95, 96, 96, 94, 94, 94, 94, 94, 94, 92, 83, 79, 92, 95, 96, 95, 95, 62, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "solos/lead_carre_pousse",
@@ -2012,9 +2012,9 @@
       "note": 60,
       "ds": "Lead carré",
       "pousse_de": "solos/lead_carre",
-      "empreinte": "c0fa9b13a1aaa121",
-      "mesures": {"attaque": 0, "duree": 1728, "brillance": 1043, "largeur": 3.5, "intensite": -22.84, "crete": -19.6},
-      "forme": [100, 93, 95, 95, 96, 95, 95, 98, 98, 97, 95, 95, 88, 80, 84, 92, 94, 95, 96, 98, 64, 11, 11, 11, 11, 12, 12, 11, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 0]
+      "empreinte": "ba2ebb5bb2be4be8",
+      "mesures": {"attaque": 0, "duree": 1728, "brillance": 1043, "largeur": 3.5, "intensite": -22.83, "crete": -19.6},
+      "forme": [100, 93, 95, 95, 96, 95, 95, 98, 98, 97, 95, 95, 88, 80, 84, 92, 94, 95, 96, 98, 65, 11, 11, 11, 11, 12, 12, 11, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 1, 0]
     },
     {
       "id": "solos/lead_chant",
@@ -2024,7 +2024,7 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Lead chant",
-      "empreinte": "905bd4fb33f8408f",
+      "empreinte": "c9497e468c612f96",
       "mesures": {"attaque": 0, "duree": 1136, "brillance": 1244, "largeur": 0, "intensite": -23, "crete": -19.8},
       "forme": [100, 91, 85, 83, 82, 81, 81, 81, 81, 81, 81, 81, 81, 82, 82, 83, 85, 88, 91, 91, 79, 24, 7, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -2038,7 +2038,7 @@
       "note": 60,
       "ds": "Lead chant",
       "pousse_de": "solos/lead_chant",
-      "empreinte": "b2b11316d13bb82c",
+      "empreinte": "bda61efcf88248eb",
       "mesures": {"attaque": 8, "duree": 1424, "brillance": 1355, "largeur": 32.9, "intensite": -22.77, "crete": -16.1},
       "forme": [100, 93, 85, 84, 83, 80, 84, 82, 79, 83, 83, 80, 79, 80, 81, 83, 84, 87, 93, 93, 85, 32, 14, 10, 8, 8, 9, 9, 5, 3, 3, 2, 2, 3, 3, 2, 1, 1, 1, 1, 1, 1, 1, 0]
     },
@@ -2125,7 +2125,7 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Orgue",
-      "empreinte": "a4ef181a8924f31f",
+      "empreinte": "75782827fedb89a5",
       "mesures": {"attaque": 0, "duree": 1016, "brillance": 586, "largeur": 0, "intensite": -23, "crete": -16.7},
       "forme": [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -2139,7 +2139,7 @@
       "note": 60,
       "ds": "Orgue",
       "pousse_de": "solos/orgue",
-      "empreinte": "c5fcfff1d73cd52e",
+      "empreinte": "40aee408639b136a",
       "mesures": {"attaque": 0, "duree": 1752, "brillance": 1160, "largeur": 4.3, "intensite": -22.82, "crete": -13.3},
       "forme": [94, 95, 93, 91, 91, 93, 93, 99, 100, 97, 96, 97, 99, 99, 100, 99, 96, 96, 98, 99, 48, 10, 12, 11, 12, 12, 12, 12, 4, 4, 4, 4, 3, 4, 4, 4, 1, 1, 1, 1, 1, 1, 1, 0]
     },
@@ -2289,8 +2289,8 @@
       "auteur": "TakoTakt DS",
       "note": 72,
       "ds": "Violon",
-      "empreinte": "5378d1d4d633b5b5",
-      "mesures": {"attaque": 64, "duree": 1112, "brillance": 2006, "largeur": 0, "intensite": -23, "crete": -17.4},
+      "empreinte": "5186def5042cad23",
+      "mesures": {"attaque": 64, "duree": 1112, "brillance": 2007, "largeur": 0, "intensite": -23, "crete": -17.4},
       "forme": [60, 100, 96, 84, 80, 71, 65, 62, 57, 54, 53, 53, 54, 57, 61, 67, 71, 79, 84, 89, 81, 20, 5, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -2303,11 +2303,11 @@
       "note": 72,
       "ds": "Violon",
       "pousse_de": "solos/violon",
-      "empreinte": "8ba5857af913ff46",
+      "empreinte": "9788fe89358d7b57",
       "mesures": {
         "attaque": 64,
         "duree": 1752,
-        "brillance": 2251,
+        "brillance": 2252,
         "largeur": 19.4,
         "intensite": -22.86,
         "crete": -15.3
@@ -2323,9 +2323,9 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Voix",
-      "empreinte": "74e4a1275c5c25da",
-      "mesures": {"attaque": 72, "duree": 1064, "brillance": 1758, "largeur": 0, "intensite": -23, "crete": -12.7},
-      "forme": [51, 91, 95, 99, 100, 94, 98, 98, 100, 96, 98, 98, 94, 98, 96, 99, 96, 97, 96, 96, 75, 7, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      "empreinte": "83f468f0ca843afe",
+      "mesures": {"attaque": 72, "duree": 1064, "brillance": 1760, "largeur": 0, "intensite": -23, "crete": -12.7},
+      "forme": [51, 91, 95, 99, 100, 94, 98, 98, 100, 96, 98, 98, 94, 98, 97, 99, 96, 97, 96, 96, 75, 7, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
       "id": "solos/voix_pousse",
@@ -2337,11 +2337,11 @@
       "note": 60,
       "ds": "Voix",
       "pousse_de": "solos/voix",
-      "empreinte": "b39baf6905364483",
+      "empreinte": "dacc718fc510cd04",
       "mesures": {
         "attaque": 80,
         "duree": 1752,
-        "brillance": 1772,
+        "brillance": 1774,
         "largeur": 19.8,
         "intensite": -23.03,
         "crete": -11.5
@@ -2687,8 +2687,8 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Caisse",
-      "empreinte": "2936fb09092ca245",
-      "mesures": {"attaque": 0, "duree": 48, "brillance": 3209, "largeur": 0, "intensite": -23, "crete": -6.4},
+      "empreinte": "4849440c6c643da9",
+      "mesures": {"attaque": 0, "duree": 48, "brillance": 3202, "largeur": 0, "intensite": -23, "crete": -6.4},
       "forme": [100, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -2701,8 +2701,8 @@
       "note": 60,
       "ds": "Caisse",
       "pousse_de": "percussions/caisse",
-      "empreinte": "0a5f9d6f0aafbcbd",
-      "mesures": {"attaque": 0, "duree": 56, "brillance": 2097, "largeur": 29.6, "intensite": -23.31, "crete": -5.2},
+      "empreinte": "ddc37aeffb8039e9",
+      "mesures": {"attaque": 0, "duree": 56, "brillance": 2091, "largeur": 29.6, "intensite": -23.31, "crete": -5.2},
       "forme": [100, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -2807,7 +2807,7 @@
       "auteur": "TakoTakt DS",
       "note": 60,
       "ds": "Conga",
-      "empreinte": "19199803e5e035b5",
+      "empreinte": "5e4cca2c94141277",
       "mesures": {"attaque": 0, "duree": 80, "brillance": 348, "largeur": 0, "intensite": -23, "crete": -7},
       "forme": [100, 12, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -2821,7 +2821,7 @@
       "note": 60,
       "ds": "Conga",
       "pousse_de": "percussions/conga",
-      "empreinte": "0d6db9574b5f8214",
+      "empreinte": "c8ead8ea4ec3df04",
       "mesures": {"attaque": 0, "duree": 80, "brillance": 465, "largeur": 4.8, "intensite": -22.7, "crete": -6.2},
       "forme": [100, 13, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
@@ -2858,8 +2858,8 @@
       "auteur": "TakoTakt DS",
       "note": 36,
       "ds": "Kick",
-      "empreinte": "7d44b71554030815",
-      "mesures": {"attaque": 0, "duree": 96, "brillance": 171, "largeur": 0, "intensite": -23, "crete": -10.2},
+      "empreinte": "99586e9a1dcc4206",
+      "mesures": {"attaque": 0, "duree": 96, "brillance": 172, "largeur": 0, "intensite": -23, "crete": -10.1},
       "forme": [100, 18, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -2872,8 +2872,8 @@
       "note": 36,
       "ds": "Kick",
       "pousse_de": "percussions/kick",
-      "empreinte": "3d8bdbbc5d2cb96b",
-      "mesures": {"attaque": 0, "duree": 96, "brillance": 332, "largeur": 8.4, "intensite": -23.26, "crete": -7.6},
+      "empreinte": "0b0b407e26987d68",
+      "mesures": {"attaque": 0, "duree": 96, "brillance": 333, "largeur": 8.4, "intensite": -23.26, "crete": -7.6},
       "forme": [100, 14, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -2972,8 +2972,8 @@
       "auteur": "TakoTakt DS",
       "note": 48,
       "ds": "Tom",
-      "empreinte": "c1b1de431a03ac49",
-      "mesures": {"attaque": 0, "duree": 152, "brillance": 1100, "largeur": 0, "intensite": -23, "crete": -11.7},
+      "empreinte": "c1ee682bd99c37e4",
+      "mesures": {"attaque": 0, "duree": 152, "brillance": 1108, "largeur": 0, "intensite": -23, "crete": -11.7},
       "forme": [100, 33, 10, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
@@ -2986,8 +2986,8 @@
       "note": 48,
       "ds": "Tom",
       "pousse_de": "percussions/tom",
-      "empreinte": "1437bb2f1422374c",
-      "mesures": {"attaque": 0, "duree": 152, "brillance": 766, "largeur": 16.8, "intensite": -23.18, "crete": -9.3},
+      "empreinte": "6d49210d0a85b6c3",
+      "mesures": {"attaque": 0, "duree": 152, "brillance": 771, "largeur": 16.8, "intensite": -23.18, "crete": -9.3},
       "forme": [100, 36, 11, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     },
     {
