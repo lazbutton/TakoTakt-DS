@@ -1,7 +1,7 @@
 // TakoTakt Atelier : la sortie Core Audio. Branchée directement sur la carte (AudioDevice, sans
 // AudioUnit) : le son part à sa fréquence, sans conversion par macOS.
 //
-// Aucun essai ne l'ouvre. Ce qu'elle calcule dans le fil du son est à part (remplir_tampons, et la
+// Aucun essai ne l'ouvre. Ce qu'elle calcule dans le fil du son est à part (tampons.h, et la
 // classe Rappel), et s'essaie avec des tampons fabriqués.
 #pragma once
 
@@ -10,17 +10,9 @@
 #include <CoreAudio/CoreAudio.h>
 
 #include "materiel/sortie.h"
+#include "materiel/tampons.h"
 
 namespace atelier::materiel {
-
-// Les deux canaux où va le stéréo, comptés à partir de 1 dans tous les tampons d'une carte mis bout à
-// bout. Une carte à un seul canal : les deux sont le même, qui reçoit la moyenne des côtés.
-struct Canaux {
-    std::uint32_t gauche = 1, droite = 2;
-};
-
-// Le fil du son : tous les tampons à zéro, puis le stéréo dans ses deux canaux.
-void remplir_tampons(AudioBufferList* tampons, Canaux canaux, Rappel& rappel) noexcept [[clang::nonblocking]];
 
 class SortieCoreAudio : public Sortie {
 public:

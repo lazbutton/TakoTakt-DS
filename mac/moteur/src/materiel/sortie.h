@@ -1,5 +1,5 @@
-// TakoTakt Atelier : une sortie son, vue du moteur. Deux existent : la carte (sortie_coreaudio) et
-// une sortie muette qui avance à la même heure sans rien ouvrir (sortie_muette, --sans-son).
+// TakoTakt Atelier : une sortie son, vue du moteur. Trois existent : la carte d'un Mac (sortie_coreaudio), celle d'un iPhone
+// (sortie_ios), et une sortie muette qui avance à la même heure sans rien ouvrir (sortie_muette, --sans-son).
 #pragma once
 
 #include <cstdint>
@@ -56,6 +56,11 @@ public:
     };
     // Ce qui a changé depuis la dernière fois.
     virtual Change changement() = 0;
+
+    // Le système l'a coupée (un appel, Siri) : elle est ouverte, mais rien ne l'appelle, et le morceau attend où il en est.
+    // Elle reprend seule quand il la rend ; reprendre() la redemande, parce que quelqu'un veut jouer.
+    virtual bool suspendue() const { return false; }
+    virtual void reprendre() {}
 };
 
 // La fréquence à prendre parmi celles qu'une carte propose (des plages : bas, haut) : celle qu'on
@@ -67,7 +72,7 @@ double frequence_retenue(double voulue, const std::vector<Plage>& plages);
 // Les fréquences usuelles que couvrent ces plages.
 std::vector<double> frequences_usuelles(const std::vector<Plage>& plages);
 
-// La carte du Mac, ou la sortie muette (--sans-son : tous les essais).
+// La carte de l'appareil, ou la sortie muette (--sans-son : tous les essais).
 std::unique_ptr<Sortie> creer_sortie(bool avec_son);
 
 }  // namespace atelier::materiel

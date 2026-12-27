@@ -115,6 +115,8 @@ list(REMOVE_ITEM SOURCES ${EMBARQUE})
 if(IOS)
     # Là, il n'y a que lui, et Core Audio n'y a pas de cartes (AudioHardware).
     list(FILTER SOURCES EXCLUDE REGEX "${PAS_EMBARQUE}|/src/materiel/sortie_coreaudio")
+else()
+    list(FILTER SOURCES EXCLUDE REGEX "/src/materiel/sortie_ios")
 endif()
 # Une bibliothèque d'objets, pas une archive : un module du son s'inscrit par une variable de son
 # fichier (noyau/modules.h), et l'éditeur de liens jetterait d'une archive un fichier que rien n'appelle.
@@ -158,6 +160,12 @@ if(IOS)
     add_executable(embarque-lien essais/embarque/lien.c)
     set_target_properties(embarque-lien PROPERTIES MACOSX_BUNDLE FALSE LINKER_LANGUAGE CXX)
     target_link_libraries(embarque-lien PRIVATE atelier-embarque)
+    # Le moteur dans un vrai iOS, sans app : à lancer dans le simulateur (essais/embarque/LISEZMOI.md).
+    add_executable(embarque-temoin essais/embarque/temoin.mm ${GEN}/protocole_gen.cpp ${GEN}/registre_gen.cpp)
+    set_source_files_properties(essais/embarque/temoin.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+    set_target_properties(embarque-temoin PROPERTIES MACOSX_BUNDLE FALSE)
+    target_include_directories(embarque-temoin PRIVATE ${GEN})
+    target_link_libraries(embarque-temoin PRIVATE atelier-embarque)
     return()
 endif()
 
@@ -227,7 +235,7 @@ plugin_d_essai(plugin-refuse casses Refuse ESSAI_REFUSE)
 plugin_d_essai(plugin-muet muet Muet ESSAI_MUET)
 
 file(GLOB_RECURSE ESSAIS CONFIGURE_DEPENDS essais/*.cpp essais/*.mm)
-list(FILTER ESSAIS EXCLUDE REGEX "/essais/plugins/vst3/")
+list(FILTER ESSAIS EXCLUDE REGEX "/essais/(plugins/vst3/|embarque/temoin)")
 file(GLOB_RECURSE ESSAIS_COCOA CONFIGURE_DEPENDS essais/*.mm)
 set_source_files_properties(${ESSAIS_COCOA} PROPERTIES COMPILE_OPTIONS -fobjc-arc)
 add_executable(atelier-essais ${ESSAIS} ${GEN}/vecteurs_gen.cpp)

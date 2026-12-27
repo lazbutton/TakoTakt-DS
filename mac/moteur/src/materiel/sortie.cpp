@@ -9,6 +9,8 @@
 #include "materiel/sortie_muette.h"
 #if TARGET_OS_OSX
 #include "materiel/sortie_coreaudio.h"
+#else
+#include "materiel/sortie_ios.h"
 #endif
 
 namespace atelier::materiel {
@@ -34,7 +36,7 @@ std::unique_ptr<Sortie> creer_sortie(bool avec_son) {
 #if TARGET_OS_OSX
     if (avec_son) return std::make_unique<SortieCoreAudio>();
 #else
-    (void)avec_son;         // un iPhone, en attendant la sienne (S401)
+    if (avec_son) return std::make_unique<SortieIos>();
 #endif
     return std::make_unique<SortieMuette>();
 }

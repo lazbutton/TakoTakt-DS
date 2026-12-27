@@ -54,6 +54,7 @@ struct OptionsMoteur {
     // Avec le calcul de l'export, plus fin et trop lent pour jouer ; un essai compare alors ce qu'on entend au fichier, octet
     // pour octet.
     bool comme_l_export = false;
+    bool a_zero = false;            // la carte s'ouvre, et rien ne s'entend (materiel/rappel.h)
     bool plugins = true;            // non : là où il n'y en a pas (embarque/), rien ne se cherche ni ne se garde
 };
 

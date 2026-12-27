@@ -136,6 +136,7 @@ Moteur::Moteur(Serveur& serveur, const OptionsMoteur& options, std::unique_ptr<m
     atelier_.mener(&conducteur_);
     fil_.charger_menee(ds::ConsoleDS::projet_neuf(), {}, rang_);
     fil_.rappel().apport(&passage_);
+    fil_.rappel().a_zero(options.a_zero);
     serveur_.surveiller_aussi(claviers_.reveil(), [this] { claviers_.vider(); });     // la ronde fait le reste
     // La boucle de Cocoa, seulement tant qu'une fenêtre de plugin la demande ; et de quoi nous servir quand il la retient.
     serveur_.attente = [](std::span<pollfd> f, int delai) {
@@ -562,6 +563,7 @@ bool Moteur::sonner() {
         return false;
     }
     derniere_vie_ = std::chrono::steady_clock::now();
+    if (est_ouverte_ && sortie_->suspendue()) sortie_->reprendre();
     return est_ouverte_ || ouvrir(choix_);
 }
 
@@ -878,6 +880,8 @@ int Moteur::ronde_du_son() {
         case materiel::Sortie::Change::rien: break;
     }
     if (!est_ouverte_) return -1;
+    // Un appel dure plus longtemps que le repos : ce qui jouait doit être là au retour.
+    if (sortie_->suspendue()) derniere_vie_ = maintenant;
     if (maintenant - envoi_ >= CADENCE) dire(fil_.entendus(ouverte_.retard), maintenant);
     if (maintenant - derniere_vie_ > REPOS) {
         fermer();

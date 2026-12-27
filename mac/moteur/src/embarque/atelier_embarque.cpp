@@ -108,6 +108,7 @@ void atelier_moteur::tourner() {
         lien::Serveur serveur(prise, VERSION_MOTEUR);
         lien::OptionsMoteur o;
         o.avec_son = avec_son;
+        o.a_zero = (options.drapeaux & ATELIER_A_ZERO) != 0;
         o.plugins = false;
         lien::Moteur moteur(serveur, o, materiel::creer_sortie(avec_son), materiel::creer_midi(avec_son), std::make_unique<embarque::ExportIci>());
         serveur.servir(
