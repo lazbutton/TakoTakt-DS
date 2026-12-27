@@ -1,6 +1,6 @@
 # TakoTakt Atelier : consignes pour les sessions Claude
 
-L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md` ; pour la nouvelle interface (S60 et après), `mac/PLAN-INTERFACE.md` ; pour la batterie (S300 et après), `mac/PLAN-BATTERIE.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
+L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md` ; pour la nouvelle interface (S60 et après), `mac/PLAN-INTERFACE.md` ; pour la batterie (S300 et après), `mac/PLAN-BATTERIE.md` ; pour l'iPhone et l'iPad (S400 et après), `mac/PLAN-IPHONE.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
 
 ## Ta fiche
 
@@ -131,6 +131,25 @@ Ta fiche est dans `mac/PLAN-BATTERIE.md` ; lis aussi ses « Noms convenus » et 
   - **Un pas de batterie à deux ou trois frappes** : la console menée les rend au bit près, avec les arrondis de la DS (`moteur/src/ds/LISEZMOI.md`). Un événement de plus dans ce cas porte `coup`, `coups`, `depuis_le_pas` et `depuis_l_impulsion` (`noyau/evenement.h`).
   - **La DS change de version** : `importer.cpp` écrit chaque champ de `projet_t` dans l'ordre du C (un essai le réclame), `sons_ceux_de_la_ds_suivent_l_import` réclame un son d'usine par préréglage neuf (`FICHES` de `fabriquer_sons.cpp`, puis `--sons mac/sons <noms>`), et la démo de `contrats/vecteurs/import/` se refait.
   - 281 sons d'usine, dont 65 de la DS et leurs 65 versions poussées ; 138 sons de fûts. Le registre compte 543 réglages, le protocole 84 messages.
+
+## L'Atelier sur iPhone (S400 et après)
+
+Ta fiche est dans `mac/PLAN-IPHONE.md` ; lis aussi ses « Noms convenus », « Les essais », « La machine » et « Tes décisions ». Tout ce qui est écrit ici vaut pour toi, « Au plus simple » compris (l'anglais à l'écran, un morceau d'avant qui ne change jamais), avec ceci en plus :
+
+- **Rien ne change sur le Mac.** L'app Mac s'ouvre, joue et rend les mêmes octets après ta fiche : `atelier-moteur --rendre` sur la démo et sur la démo poussée, avant et après, pour toute fiche qui touche au moteur. Une fiche qui empêche l'app Mac de s'ouvrir se corrige avant toute autre chose.
+- **Une seule couture** entre l'interface et la machine : `Pont` (`app/src/pont/api.ts`, `window.atelier`). Sur le Mac, Electron le fournit (`principal/`, `pont/`) ; ailleurs, `pont-coque/` le fournit dans la page, au-dessus de `Coque` (`pont-coque/coque.ts` : un tuyau d'octets, un dossier, le système, la vie de l'app). Rien d'Electron ni de Node dans `pont-coque/` ni dans `interface/etabli/`.
+- **Le moteur embarqué** est le même code que `atelier-moteur`, compilé en bibliothèque (`moteur/src/embarque/`, la cible `atelier-embarque`). Le cœur de la DS n'a qu'un état par programme (`moteur/src/ds/console.h`) : une seconde console arrête le programme, et sur un téléphone le programme est l'app.
+- **Tes fichiers** : ceux de ta fiche, et `mac/Makefile` pour la cible que ta fiche nomme (`moteur-ios`, `iphone`), ajoutée à la fin. Le périmètre d'« Ta fiche » tient : jamais `ios/`, `ipad/` ni `outils/` de la racine. `ios/` (l'app de la DS) et `mac/ipad/` (Aquarium) se lisent comme modèles, sans y toucher.
+- **Tes textes** vont dans `interface/textes/etabli-<fiche>.ts`, en anglais ; tes essais dans `essais/unitaires/etabli-<nom>.test.ts`, `pont-coque-<nom>.test.ts`, `oreille-<nom>.test.ts`, `essais/app/etabli-<nom>.test.ts`, et `moteur/essais/embarque/`.
+- **Les essais**, en plus de « La machine » : ceux de ta loi une fois ; pour le fil du son (S400, S401, S404), RealtimeSanitizer sur tes essais à toi, une fois ; pour un écran, les types une fois et un seul essai de l'app, court, à 390 × 844. Un essai d'avant que ta fiche casse ne se répare pas : son nom et la raison dans ton message de fin.
+- **Une compilation pour iOS** (la bibliothèque par CMake, l'app par `xcodebuild`) est lourde : par `takotakt-essais.verrou`, comme le moteur, `FILS=2`, jamais deux à la fois. Elle va dans `mac/build/`.
+- **Le simulateur d'iOS** : seulement si le « Fini quand » de ta fiche le nomme, puis le pilote à la fin de chaque vague. Il passe par `takotakt-app.verrou` (c'est une app : une à la fois sur la machine, les trois files `takotakt-atelier-N` ne valent pas pour lui). **Sans fenêtre** : `xcrun simctl boot`, jamais `open -a Simulator` ; la capture par `xcrun simctl io <appareil> screenshot`. **Sans un son** : le simulateur joue sur les haut-parleurs du Mac, donc le rappel calcule tout et un drapeau d'essai met la sortie à zéro au dernier moment. Un simulateur déjà démarré n'est pas à toi : n'y installe rien, ne l'éteins pas. Éteins celui que tu as démarré, par son identifiant (`xcrun simctl shutdown <identifiant>`), jamais `shutdown all` ni `erase`.
+- **Une IPA est un paquet** : aucune sans la demande de l'utilisateur, `--essai` compris. Ni signature, ni installation sur un appareil, ni release : c'est l'utilisateur qui lance depuis Xcode, avec son équipe. Aucune équipe, aucun profil, aucun identifiant d'appareil dans le dépôt.
+- **Une fiche ne dit jamais « ça sonne »** : elle dit ce qu'elle a mesuré, et ce que le simulateur ne dit pas (le son, le toucher, le vrai retard, le Bluetooth, la charge de la puce).
+- **Git, pour ce plan** : tant que le plan n'est pas dans `main`, ta branche part de celle du pilote, que ta consigne nomme, et c'est elle que tu fusionnes au début de chaque fiche. `main` ne se pousse pas à chaque fusion : chaque poussée de `main` republie l'app iPhone et la version 3DS de la DS.
+- **Tu enchaînes les fiches de ta file** sans attendre qu'on te le dise (« Les files ») : pousse, préviens le pilote, passe à la suivante. Une pièce qui manque se remplace par un bouchon de trois lignes, ôté quand elle arrive.
+- Le pilote de ce plan tient `mac/PLAN-IPHONE.md` : tu ne le modifies pas.
+- **La machine, relevée le 27 décembre 2026** : Xcode 27.3 et ses SDK d'iOS 27.3 (appareil et simulateur) ; un seul système de simulateur, iOS 26.5, donc rien ne s'essaie ici sur iOS 17 ; CMake 4.5.1, qui configure le moteur pour iOS tel quel (`-DCMAKE_SYSTEM_NAME=iOS`, `-DCMAKE_OSX_SYSROOT=iphoneos` ou `iphonesimulator`) ; le clang de LLVM 22 pour RealtimeSanitizer, sur le Mac seulement (il n'a pas la bibliothèque du simulateur).
 
 ## Git
 
