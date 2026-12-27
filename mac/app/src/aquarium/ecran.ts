@@ -2,17 +2,16 @@
 // touche, une vue, une annonce, le carton d'une scène. Dessous, à moitié taille, la pieuvre qui tient les pistes, et la roue
 // des scènes. Deux fois plus larges que hauts, ils remplissent à eux trois un écran de quatre sur trois.
 //
-// Rien ici n'est dessiné pour l'iPad : le trait, la pieuvre et les passages d'un dessin à l'autre sont les leurs.
+// Rien ici n'est dessiné pour l'iPad : le trait et la pieuvre sont les leurs. Un dessin prend la place d'un autre d'un coup, sans
+// les passages de la mini-fenêtre : l'utilisateur les a fait retirer (27 décembre 2026).
 //
 // L'Atelier parle soixante fois par seconde, mais le Wi-Fi hésite : une image n'attend jamais une nouvelle. Chacune porte
 // l'heure du Mac ; entre deux, le morceau avance ici tout seul, au tempo.
 import { dessiner, type Sujet } from '../interface/pupitre/dessin';
-import { PIEUVRE } from '../interface/pupitre/ecrans/pages.js';
-import { DUREE } from '../interface/pupitre/ecrans/passages.js';
 import { ECRANS } from '../interface/pupitre/ecrans/tous.js';
 import { avancer, jouerALaMain, lire } from '../interface/pupitre/lecture';
 import type { Nouvelle, Reponse } from './nouvelle';
-import { ToileLumiere, type Page, type Photo } from './toile-lumiere';
+import { ToileLumiere } from './toile-lumiere';
 
 /** La dalle d'un dessin. */
 const LARGE = 128;
@@ -42,86 +41,36 @@ const sansMac = (n: number): Sujet => ({
 /** Un dessin, le coin de sa case et sa largeur. */
 type Place = readonly [s: Sujet, x: number, y: number, large: number];
 
-/** Un dessin à sa place. Quand un autre vient, la pieuvre passe de l'un à l'autre, comme dans la mini-fenêtre. */
+/** Un dessin à sa place, et où il en est. */
 class Case {
-  private vu: Sujet | null = null;
+  private cle: string | null = null;
   private t = 0;
   private vie = 0;
-  private passage: { ecran: string; debut: number } | null = null;
-  private large = 0;
-  private passages = Math.floor(Math.random() * PIEUVRE.passages.length);
-  private avant: Photo | null = null;
 
   constructor(
     private readonly toile: ToileLumiere,
     private readonly refuser: (ecran: string, raison: string) => void,
   ) {}
 
-  /** Ce qui vient n'aura rien à remplacer. */
-  oublier(): void {
-    this.vu = this.passage = null;
-  }
-  /** Avant l'image : ce qui passe, où il en est, et la photo de ce qui s'en va. « depuis » : ce qui s'est passé, en secondes,
-   * depuis que le Mac a dit cela. */
-  preparer(s: Sujet, large: number, n: number, dt: number, depuis: number): void {
-    const { toile: T, vu } = this;
-    this.large = large;
+  /** « depuis » : ce qui s'est passé, en secondes, depuis que le Mac a dit cela. */
+  montrer([s, x, y, large]: Place, dt: number, depuis: number): void {
     const cible = s.t + depuis * s.v;
-    if (vu?.cle === s.cle) {
+    if (this.cle === s.cle) {
       const ici = this.t + dt * s.v;
       this.t = Math.abs(cible - ici) > 0.2 ? cible : ici + (cible - ici) * 0.15;
     } else {
-      if (vu !== null) {
-        const l = PIEUVRE.passages;
-        this.passage = { ecran: l[this.passages++ % l.length] ?? '', debut: n };
-        this.avant = T.photographier(this.avant, large, large / 2, () => this.poser(vu, 0, 0, large));
-      }
+      this.cle = s.cle;
       this.vie = 0;
       this.t = cible;
     }
-    this.vu = s;
     this.vie = borne(this.vie + (s.calme === true ? dt : -4 * dt));
-    if (this.passage !== null && n - this.passage.debut >= DUREE) this.passage = null;
+    this.poser(s, x, y, large);
   }
-  /** L'image elle-même. */
-  montrer(x: number, y: number, n: number): void {
-    const { vu: s, large, passage } = this;
-    if (s === null) return;
-    if (passage === null || !this.melanger(passage.ecran, (n - passage.debut) / DUREE, s, x, y, n))
-      this.poser(s, x, y, large);
-  }
-  /** Un passage pour rien, que personne ne verra : la première fois, la carte graphique prépare ses programmes et sa mémoire, et
-   * cela se verrait. Faux : ce n'est pas le moment. */
-  repeter(ecran: string, k: number, n: number): boolean {
-    const { toile: T, vu: s, large } = this;
-    if (s === null || this.passage !== null) return false;
-    this.avant ??= T.photographier(null, large, large / 2, () => this.poser(s, 0, 0, large));
-    T.commencer();
-    this.melanger(ecran, k, s, 0, 0, n);
-    T.montrer();
-    return true;
-  }
-  private melanger(ecran: string, k: number, s: Sujet, x: number, y: number, n: number): boolean {
-    const { toile: T, large, avant } = this;
-    const melange = ECRANS[ecran];
-    if (melange === undefined || avant === null) return false;
-    const z = large / LARGE;
-    T.effacer();
-    T.placer(x, y, z, [x, y, x + large, y + large / 2]);
-    // Celui qui vient se trace à l'écran, en direct : le geste le découvre.
-    const apres: Page = { tracer: (dx, dy) => this.poser(s, x, y, large, dx * z, dy * z) };
-    const etat = { v: [0, 0, 0, 0], actif: -1, avant, apres, k: Math.min(k, 0.999) };
-    melange.dessiner(T, { ...melange.FICHE.repos, ...etat }, n);
-    T.finir();
-    return true;
-  }
-
-  /** Décalé de (dx, dy), en points de l'écran, il reste dans sa case. */
-  private poser(s: Sujet, x: number, y: number, large: number, dx = 0, dy = 0): void {
+  private poser(s: Sujet, x: number, y: number, large: number): void {
     const { toile: T } = this;
     const k = (ECRANS[s.ecran]?.FICHE.molettes.length ?? 0) === 0 ? 1 : MARGE;
     T.effacer();
-    T.placer(x + dx + (large * (1 - k)) / 2, y + dy + (large * (1 - k)) / 4, (large * k) / LARGE, [
+    T.placer(x + (large * (1 - k)) / 2, y + (large * (1 - k)) / 4, (large * k) / LARGE, [
       x,
       y,
       x + large,
@@ -150,8 +99,6 @@ export class Ecran {
   private ecarts: number[] = [];
   private decalage = 0;
   private pas = 0;
-  /** Les passages à répéter avant qu'ils servent, chacun à deux moments : un par image, les premières. */
-  private readonly repetitions = [0.3, 0.7].flatMap((k) => PIEUVRE.passages.map((ecran) => ({ ecran, k })));
 
   constructor(canvas: HTMLCanvasElement) {
     this.toile = new ToileLumiere(canvas);
@@ -161,8 +108,6 @@ export class Ecran {
   /** Une nouvelle de l'Atelier ; « ms » : l'heure d'ici, celle que donne performance.now(). */
   recevoir(x: Nouvelle, ms: number): void {
     const n = ms / 1000;
-    // Elle se réveille sur un écran noir.
-    if (this.nouvelle === null) this.cases[0]?.oublier();
     // Un autre Mac, ou le même reparti de zéro : sa montre n'est plus la même.
     if (this.nouvelle === null || Math.abs(n - x.h - this.decalage) > 5) this.ecarts = [];
     this.ecarts.push(n - x.h);
@@ -175,7 +120,6 @@ export class Ecran {
   }
   /** L'Atelier est parti. */
   perdre(): void {
-    if (this.nouvelle !== null) this.cases[0]?.oublier();
     this.nouvelle = null;
   }
   /** On a touché l'écran. */
@@ -200,7 +144,7 @@ export class Ecran {
     if (x === null) {
       const large = Math.floor(Math.min(l, h * 2) / 4) * 4;
       const [gauche, haut] = [Math.round((l - large) / 2), Math.round((h - large / 2) / 2)];
-      return this.peindre([[sansMac(n), gauche, haut, large]], n, dt, 0);
+      return this.peindre([[sansMac(n), gauche, haut, large]], dt, 0);
     }
     // Depuis que le Mac a dit cela, à sa montre.
     const depuis = Math.max(n - this.decalage - x.h, 0);
@@ -216,21 +160,14 @@ export class Ecran {
     const places: Place[] = [[x.sujet, gauche, haut, large]];
     if (!this.seul)
       x.cotes.slice(0, 2).forEach((s, i) => places.push([s, gauche + (i * large) / 2, haut + dessous, large / 2]));
-    this.peindre(places, n, dt, depuis);
+    this.peindre(places, dt, depuis);
   }
-  /** S'il faut une photo, elle d'abord ; puis l'écran, d'un trait. */
-  private peindre(places: readonly Place[], n: number, dt: number, depuis: number): void {
-    const { toile: T, cases } = this;
-    const bonnes = places.map(([s]) => !this.refuses.has(s.ecran));
-    places.forEach(([s, , , large], i) => {
-      if (bonnes[i] === true) cases[i]?.preparer(s, large, n, dt, depuis);
-    });
-    const { repetitions: r } = this;
-    const suivante = r[r.length - 1];
-    if (suivante !== undefined && cases[0]?.repeter(suivante.ecran, suivante.k, n) === true) r.pop();
+  /** L'écran, d'un trait. */
+  private peindre(places: readonly Place[], dt: number, depuis: number): void {
+    const { toile: T } = this;
     T.commencer();
-    places.forEach(([, x, y], i) => {
-      if (bonnes[i] === true) cases[i]?.montrer(x, y, n);
+    places.forEach((place, i) => {
+      if (!this.refuses.has(place[0].ecran)) this.cases[i]?.montrer(place, dt, depuis);
     });
     T.montrer();
   }

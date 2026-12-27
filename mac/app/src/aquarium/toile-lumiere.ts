@@ -11,8 +11,9 @@
 // trait d'avant un cache a un rang plus petit que lui : il ne se voit pas là où il passe dessous.
 //
 // Rien ne se peint à côté pendant une image : la puce de cet iPad peint l'écran d'un trait, et la faire aller et venir entre deux
-// toiles, ou lui envoyer une image en route, la fait attendre d'avoir tout fini. D'un dessin à l'autre, seul celui qui s'en va
-// est une photo, prise une fois ; celui qui vient se trace à sa place, caché là où le geste n'est pas encore passé.
+// toiles, ou lui envoyer une image en route, la fait attendre d'avoir tout fini. Dans un passage d'un dessin à l'autre, seul
+// celui qui s'en va est donc une photo, prise une fois ; celui qui vient se trace à sa place, caché là où le geste n'est pas
+// encore passé. L'écran de l'iPad ne montre plus de passage (ecran.ts) ; la toile, elle, les sait tous, comme l'autre.
 //
 // « placer » dit où va la dalle de 128 × 64 d'un dessin, en points de l'écran, et à quelle taille.
 import { Fine, lumiere, type Trait } from '../interface/pupitre/ecrans/toile-hd.js';
