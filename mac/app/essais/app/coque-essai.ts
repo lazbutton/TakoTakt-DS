@@ -23,6 +23,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
   closeSync,
+  existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -181,6 +182,8 @@ class Debogueur {
       for (const a of this.attendues.values()) a.non(new Error('le navigateur a fini'));
       this.attendues.clear();
     });
+    // Le navigateur tué, ce qu'on lui écrivait encore n'a plus où aller : ce n'est pas une erreur de l'essai.
+    navigateur.stdio[3]?.on('error', () => undefined);
   }
 
   suivre(suite: (methode: string, parametres: Record<string, unknown>) => void): void {
@@ -256,6 +259,12 @@ export async function toutFermerLesCoques(): Promise<void> {
  * l'essai, unique.
  */
 export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Promise<CoqueDEssai> {
+  for (const [quoi, chemin] of [
+    ['la page d’une coque (npm run construire)', PAGE],
+    ['le moteur (make -C mac moteur)', MOTEUR],
+  ] as const) {
+    if (!existsSync(chemin)) throw new Error(`il manque ${quoi} : ${chemin}`);
+  }
   const dossier = join(BUILD, 'essais-app', `coque-${nom}-${process.pid}`);
   rmSync(dossier, { recursive: true, force: true });
   const fichiers = join(dossier, 'documents');
@@ -581,9 +590,10 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
       (fermee ??= (async () => {
         const moteur = lance?.processus.pid;
         const pid = navigateur.pid;
+        // Le moteur d'abord : tant qu'il parle, la coque écrit à la page.
+        await arreterLeMoteur();
         navigateur.kill('SIGKILL');
         await finDuNavigateur;
-        await arreterLeMoteur();
         closeSync(versJournal);
         if (moteur !== undefined && !(await attendreLaFin(moteur))) throw new Error('le moteur reste');
         if (pid !== undefined && vivant(pid)) throw new Error('le navigateur reste');
