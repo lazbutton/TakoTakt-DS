@@ -1128,6 +1128,12 @@ static void ensemble_tache(void)
     }
 }
 
+#ifdef LABO
+// Le Lab n'a pas de Wi-Fi : il n'envoie rien à l'Atelier, et ses essais n'ont pas vers_atelier.c.
+void atelier_arreter(void) { }
+void atelier_tache(void) { }
+#endif
+
 // Vide la file MIDI comme le ferait le réseau, en suivant les notes tenues.
 void reseau_tache(void)
 {

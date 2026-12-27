@@ -11,3 +11,8 @@
   --medium: #52ced6;
   --aigu: #a5ebef;
 }
+/* Un code QR se lit noir sur blanc, quoi qu'il y ait autour (feuilles/reglages/Ipad.svelte). */
+:root {
+  --qr-papier: #fff;
+  --qr-encre: #000;
+}

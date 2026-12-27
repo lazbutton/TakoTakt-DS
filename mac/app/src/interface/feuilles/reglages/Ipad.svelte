@@ -35,8 +35,8 @@
 {#if allume && code !== null}
   <section class="venir">
     <svg viewBox="-3 -3 {code.length + 6} {code.length + 6}" role="img" aria-label={T.code(T.adresse(adresse))}>
-      <rect x="-3" y="-3" width={code.length + 6} height={code.length + 6} rx="2" fill="#fff" />
-      <path d={traceDuQr(code)} fill="#000" shape-rendering="crispEdges" />
+      <rect x="-3" y="-3" width={code.length + 6} height={code.length + 6} rx="2" fill="var(--qr-papier)" />
+      <path d={traceDuQr(code)} fill="var(--qr-encre)" shape-rendering="crispEdges" />
     </svg>
     <div>
       <Cap>{T.brancher}</Cap>
