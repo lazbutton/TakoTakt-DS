@@ -1,5 +1,7 @@
 # Plan : de rien à TakoTakt Atelier
 
+> **Depuis le 27 décembre 2026, l'Atelier vit dans `main`, le tronc.** Là où ce plan et les autres disent « la branche `atelier` », lire `main` : une session en part, et le pilote y fusionne. Pousser `main` appelle la publication de l'app iPhone et de la version 3DS : seulement sur un mot de l'utilisateur.
+
 Chaque fiche ci-dessous est une session Claude Code. Elle part de la branche `atelier` dans son propre worktree, travaille sur sa branche, committe et la pousse. Le pilote (la session qui lance les autres) vérifie son travail, le fusionne dans `atelier`, pousse, puis lance ce qui en dépend. `main` ne bouge pas : c'est toi qui y fusionnes `atelier`, quand tu veux. Ce qui est fait passe dans `mac/PLAN-FAIT.md`.
 
 Les technos et leurs raisons : `mac/TECHNOS.md`. Les maquettes : la toile « TakoTakt Atelier — maquettes de la version Mac » (`outils/maquettes_mac.py`). Les règles que suit toute session : `mac/CLAUDE.md`.
@@ -162,10 +164,10 @@ Les sessions mesurent, elles n'entendent pas. `make -C mac ecoute` écrit tout d
 | Le nom définitif | La première sortie | S43 est partie avec « TakoTakt Atelier », identifiant `com.takotakt.atelier`, écrits à un seul endroit du paquet : en changer est un geste, puis refaire le DMG |
 | L'icône de l'app | Fait, le 26 décembre 2026 | Une pieuvre d'un seul trait, blanc sur noir : l'onde d'un coup de kick. L'utilisateur l'a choisie, à la place du T en pads ; elle est aussi dans la barre de l'app et ses réglages (`composants/Logo.svelte`). Ses trois dessins sont dans `mac/app/ressources/icone/` ; `npm run icone` refait `icone.icns`, et la nouvelle icône ne se voit qu'une fois le paquet refait |
 | Deux outils du paquet sous des licences hors de la règle | Avant S45 | `argparse` (Python-2.0) et `truncate-utf8-bytes` (WTFPL), que demande electron-builder : permissives, jamais embarquées. Tolérées et notées dans `mac/TIERS.md`. Une règle sans exception demanderait un autre outil pour faire le paquet |
-| Fusionner `atelier` dans `main` | Quand tu veux | Ce push vers `main` appellera tes publications iPhone et 3DS |
+| Fusionner `atelier` dans `main` | Fait, le 27 décembre 2026 | Avec l'iPad mini 1, iCloud et le passage d'un jeu à l'autre ; les publications iPhone et 3DS ont suivi |
 | Signer et notariser | La première sortie | Signature « ad hoc » |
 | Une retouche des maquettes | À tout moment | Elle se reporte par une fiche de plus |
-| La correction de l'égrenage de la DS dans `main` | Quand tu veux | Elle est dans `atelier` (`61a9ee5`) : `main` l'aura à la fusion, ou avant par un `cherry-pick` de ce seul commit |
+| La correction de l'égrenage de la DS dans `main` | Fait, le 27 décembre 2026 | Venue avec la fusion (`61a9ee5`) |
 | Le LFO stéréo (`lfo.stereo`) | Quand tu veux | Sans effet aujourd'hui : une source de modulation ne porte qu'une valeur, la même des deux côtés. Sa cellule est grisée et dit pourquoi (S29). Le faire demande un second bus et une fiche de plus ; sinon il est marqué « retiré », et la maquette perd une cellule |
 | Le swing des notes égrenées | Quand tu veux | Sous certains swings, dont celui de la démo (51 %), les notes égrenées d'un pas impair partent trop tard après la première (2,88 impulsions au lieu de 2), sur la DS comme dans l'Atelier. Gardé tel quel des deux côtés : le corriger change un peu le jeu des projets existants |
 | Capturer un accord joué à la main (S40) | Avant S40 | Un pas ne porte qu'une note : la capture garde la plus haute. En garder plusieurs demande un autre format de pas, donc une fiche de plus |

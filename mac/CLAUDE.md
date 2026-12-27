@@ -136,7 +136,7 @@ Ta fiche est dans `mac/PLAN-BATTERIE.md` ; lis aussi ses « Noms convenus » et 
 
 L'utilisateur a demandé, le 22 décembre 2026, que les sessions du plan committent et poussent.
 
-- Ta branche seulement. Committe, puis pousse-la. Jamais `main`, jamais `atelier` (le pilote fusionne), jamais de `--force`.
+- Ta branche seulement, partie de `main`, le tronc (l'ancienne branche `atelier` y est fusionnée depuis le 27 décembre 2026 : rien n'y va plus). Committe, puis pousse-la. Jamais `main` (le pilote fusionne), jamais de `--force`.
 - Jamais de publication : pas de release, pas de `outils/publier_*.sh`, pas de signature ni de notarisation.
 - Messages en français, qui disent pourquoi. L'adresse est celle du dépôt (`user.email`, l'anonyme de GitHub) : n'y touche pas. Le dépôt est public : aucun secret, aucun chemin de la machine, aucun gros fichier.
 
@@ -156,7 +156,7 @@ L'utilisateur n'est pas devant l'écran, et d'autres sessions tournent en même 
 - **Silence** : aucun essai ne joue de son, n'ouvre de fenêtre visible, ni ne demande le micro. Rendu hors ligne, fenêtre cachée, pas de vrai port MIDI.
 - Rien d'installé hors de ton worktree : pas de `brew install`, pas de `npm -g`. `npm ci` dans `mac/app/` est permis. S'il te manque un outil, dis-le et arrête-toi.
 - Rien d'écrit hors de ton worktree et de son `build/`, sauf la prise du moteur (un dossier unique dans le dossier temporaire, retiré à l'arrêt) et les caches de npm et d'Electron. Des noms uniques pour les prises et les fichiers temporaires.
-- Ne mesure pas le temps à l'horloge dans un essai : la machine est chargée. Compte le temps de calcul, ou des échantillons. La CI de GitHub refait `make -C mac essais` à chaque push d'`atelier`, en quatre travaux de front (`.github/workflows/atelier.yml` : ce qui s'ajoute à `essais-moteur` ou à `essais-app` de `mac/Makefile` s'ajoute aussi à leurs parts, juste en dessous), sur une machine virtuelle sans carte graphique : un essai qui compte sur la cadence de l'écran y échoue.
+- Ne mesure pas le temps à l'horloge dans un essai : la machine est chargée. Compte le temps de calcul, ou des échantillons. La CI de GitHub refait `make -C mac essais` à chaque push de `main` qui touche à `mac/`, à `source/` ou à `essais/`, en quatre travaux de front (`.github/workflows/atelier.yml` : ce qui s'ajoute à `essais-moteur` ou à `essais-app` de `mac/Makefile` s'ajoute aussi à leurs parts, juste en dessous), sur une machine virtuelle sans carte graphique : un essai qui compte sur la cadence de l'écran y échoue.
 - **Plusieurs sessions compilent en même temps** sur une machine de 16 Go : `FILS=2` à tes `make -C mac …`. Un essai qui échoue une fois sur une machine chargée : relance-le seul avant de conclure, et dis-le ; ne l'affaiblis pas.
 - **N'arrête que les processus que tu as lancés, par leur numéro.** Jamais `pkill`, `killall` ni rien qui vise `atelier-moteur` ou Electron par leur nom : les autres sessions ont les leurs, et l'utilisateur essaie peut-être l'app au même moment.
 

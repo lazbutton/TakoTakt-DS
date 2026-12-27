@@ -17,7 +17,7 @@
 - **Sequencer**: 4 tracks (Chords, Bass, Arpeggio, Melody) that follow the progression, plus a drum track. Each track has 1 to 64 steps, shown in pages of 16; a new page starts as a copy of the pattern. Each step has velocity, length and probability. A drum step can hit one, two or three times, evenly spread over the step (two hits make 32nd notes, for rolls). Swing goes from 50 to 75 %.
 - **Two modes, Compo and Live**, swapped with the R trigger. Compo is for writing the song. Live plays it as a set of up to 8 scenes (what plays, a cycle length in bars). Each scene loops until *Next*, and the next one starts on the downbeat of a bar, after 4 bars, or at the end of the cycle. Live also has pads to mute or solo tracks and drums, gestures to hold (break, snare roll, delay throw, an XY filter; on iPhone, a grain cloud under the finger, freeze and stutter), a mixer, and a dashboard on the top screen.
 - **MIDI**: one channel per track to the Mac, internal or external clock. Messages are timestamped to the sample frame and sent 62 ms early, so Wi-Fi hiccups don't reach the Mac.
-- **To the Mac**: *Réglages › Projet › Mac* sends the current project and its samples over Wi-Fi to TakoTakt Atelier, the Mac app (`atelier` branch), which opens it.
+- **To the Mac**: *Réglages › Projet › Mac* sends the current project and its samples over Wi-Fi to TakoTakt Atelier, the Mac app (`mac/`), which opens it.
 - **Ensemble**: several DSes play together, either over the DS's local wireless (no router) or through a Wi-Fi router, which also lets an emulator on a phone follow a real DS. One DS leads with its tempo, start/stop and chord progression, and up to 15 others follow it to the sample frame. Each DS keeps its own steps and sounds, and can play its own set in Live. The leader can also send its whole project to the followers, who open it, save it to their card or ignore it. Through a router, a DS (typically an emulator on a phone) can instead be a **mirror**: it replays everything the leader plays, at the same time, and shows the leader's screens.
 - **Interface**: the top screen is a display (piano roll, chord strip, voices, levels; in Live, the set dashboard) and the bottom screen a control panel. In Compo, touch targets are at least 24 × 22 pixels, sub-pages included (Wi-Fi networks, the on-screen keyboard), and each page shows one settings panel at a time. Four accent colours to choose from.
 - **Projects**: up to 500 named projects on the flashcart's SD card, each in a file named after it in snake_case (`mon_morceau.sds`). Older file versions still load.
@@ -183,7 +183,7 @@ Use the same SD card (or synced folder) as TakoTakt DS: sounds go in `takotakt/s
 `ios/TakoTaktDS.xcodeproj` builds an iPhone app (iOS 17+) that runs the DS code itself rather than emulating a DS: `source/coeur/` plus `ui.c`, `dessin.c`, `images.c` and `stockage.c`, with a new hardware layer (`plateforme.h`) in `ios/TakoTaktDS/`. The sound is computed exactly as on the DS, but the iPhone's audio output pulls the frames at the rate it plays them, so nothing drifts and nothing is dropped. (An emulator like Delta paces the DS at 60 frames per second instead of 59.83 while playing its audio at 32,768 Hz. Its buffer grows, then gets flushed: about ¼ s of music lost every two minutes, according to Delta's source.)
 
 1. Open `ios/TakoTaktDS.xcodeproj` in Xcode.
-2. In the TakoTaktDS target, *Signing & Capabilities*: pick your team (a free Apple ID works). Change the bundle identifier if `com.takotakt.ds` is taken.
+2. In the TakoTaktDS target, *Signing & Capabilities*: pick your team; Xcode then creates the profile that grants iCloud. With a free Apple ID, or any team other than the one that owns `com.takotakt.ds`, change the bundle identifier and remove the iCloud capability on that page: the app works the same, minus its copy in iCloud Drive.
 3. Select your iPhone and press Run. The first time, the iPhone asks to enable Developer Mode and to trust the developer.
 
 With a free Apple ID the app has to be reinstalled every 7 days; with a paid developer account it runs for a year.
@@ -194,7 +194,9 @@ Once installed from the Mac, the app updates itself from GitHub, with no cable. 
 EQUIPE=XXXXXXXXXX outils/publier_iphone.sh
 ```
 
-The version is HEAD's commit count, so it grows with `main`. The script builds a Release, packs it as an IPA next to an iOS install manifest, and publishes both in the `iphone-N` release of the repository named by `TakoDepot` in `ios/Info.plist`. `--essai` prepares everything in `build/publier/` without publishing. The repository is public, so anyone can download the IPA (but not install it) and read the team name and device identifiers from its embedded profile.
+The version is HEAD's commit count, so it grows with `main`. The script builds a Release, packs it as an IPA next to an iOS install manifest, and publishes both in the `iphone-N` release of the repository named by `TakoDepot` in `ios/Info.plist`. `--essai` prepares everything in `build/publier/` without publishing. The repository is public, so anyone can download the IPA (but not install it) and read the team name and device identifiers from its embedded profile. The app carries iCloud entitlements, so signing needs a development profile for `com.takotakt.ds` that grants them and lists the iPhone; without it, signing fails ("doesn't include the iCloud capability"). Xcode creates that profile when you pick the team, and so does `xcodebuild` with `-allowProvisioningUpdates`.
+
+The app's folder (projects, settings, sounds, renders) is copied to iCloud Drive when it changes, and a fresh install brings the most recent copy back before the games start. The rules are the iPad mini's (see **iCloud** below). Not yet checked on a real iPhone.
 
 The app does not show the DS pixels scaled up: it redraws both screens at the iPhone's resolution. The UI code (`ui.c`) is unchanged. `liste.c` stands in for `dessin.c` (and contains it): it keeps what the UI asks the drawing layer for (rectangles, rounded rectangles, lines, icons, text, in DS pixels), zone by zone as the UI redraws, and publishes it every frame. `Ecran.swift` draws that list as vectors: Inter text, exact corners and strokes, edges on device pixels, and only where the list changed. What is lit glows (a gradient, and a halo blurred by Core Animation: steps, notes, indicators, the playhead, curves), surfaces catch light from above, dark rules are hairlines. The two screens take the full width, one above the other with no hinge.
 
@@ -393,16 +395,16 @@ ios/                  iPhone app, no emulator (prototype)
     *.swift           The shell: screens redrawn at the iPhone's resolution (Ecran.swift; Icones.swift is
                       generated), the two games side by side and the swipe between them (Console.swift),
                       buttons (Touches.swift), AVAudioEngine (Son.swift), the Lab's microphone (Micro.swift),
-                      files imported, shared or opened with the app, zips (Coque.swift), updates from
-                      GitHub (MiseAJour.swift)
+                      files imported, shared or opened with the app, zips, the iCloud Drive copy
+                      (Coque.swift), updates from GitHub (MiseAJour.swift)
   TakoTaktLab/        The Lab's library (the TakoTaktLab target: labo/source and the core built with LABO,
                       hidden symbols): console.c, son.c and liste.c of TakoTaktDS/ compiled for it
                       (console_lab.c, son_lab.c, liste_lab.c), micro.c (the iPhone microphone)
     AppIcon.icon      The app icon (Icon Composer document, generated by outils/icone.py)
 3ds/                  Native 3DS version (prototype): console.c (main loop), son.c (DSP audio, frame times),
                       agrandir.c (5/4 scaling), materiel.c (all the libctru calls); network from reseau_iphone.c
-mac/                  TakoTakt Atelier, the Mac app (being built on the `atelier` branch): TECHNOS.md (languages and
-                      tools, and why), PLAN.md (the build plan, one card per session), CLAUDE.md (rules for sessions)
+mac/                  TakoTakt Atelier, the Mac app: TECHNOS.md (languages and tools, and why), PLAN.md (the
+                      build plan, one card per session), CLAUDE.md (rules for sessions)
 box/                  Android app for an old phone used as the router (hotspot, stage screen, black box)
   src/…/              Box (home screen), Partage (hotspot), Sonde (search, TTL, mDNS), Pingueur (in-app
                       ICMP pings, keeps the iPhone awake), Appareils (devices), Vue (network and stage

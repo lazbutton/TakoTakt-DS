@@ -775,9 +775,11 @@ teintée ; Xcode (26 au moins) l'aplatit pour les iOS d'avant.
 **L'installer** (iOS 17 au moins, l'iPhone branché au Mac) :
 
 1. Ouvrir `ios/TakoTaktDS.xcodeproj` dans Xcode.
-2. Cible TakoTaktDS › Signing & Capabilities : choisir son équipe (un
-   identifiant Apple suffit). Si l'identifiant `com.takotakt.ds` est refusé,
-   en mettre un autre.
+2. Cible TakoTaktDS › Signing & Capabilities : choisir son équipe ; Xcode
+   fait alors chez Apple le profil qui accorde iCloud. Avec un identifiant
+   Apple gratuit, ou une autre équipe que celle de `com.takotakt.ds` : mettre
+   un autre identifiant et retirer iCloud de cette page. L'app marche pareil,
+   sans sa copie dans iCloud Drive.
 3. Choisir l'iPhone en haut de la fenêtre, puis Run (⌘R). La première fois,
    l'iPhone demande le mode développeur (Réglages › Confidentialité et
    sécurité › Mode développeur), puis de faire confiance au développeur
@@ -855,6 +857,12 @@ publier. Le dépôt est public : n'importe qui peut télécharger l'IPA, sans
 pouvoir l'installer, et lire dans son profil le nom de l'équipe et les
 identifiants de ses appareils.
 
+L'app porte les droits d'iCloud : il faut un profil de développement de
+`com.takotakt.ds` qui les accorde et qui contient l'iPhone. S'il manque, la
+signature échoue (« doesn't include the iCloud capability »). Xcode le fait
+chez Apple quand on y choisit l'équipe ; `xcodebuild` aussi, avec
+`-allowProvisioningUpdates`.
+
 **Jouer.** Sur l'écran du bas, le doigt est le stylet ; les touches de la DS
 sont dessinées dessous : L, R, SELECT, START, la croix, X Y A B. Plusieurs
 doigts à la fois : L tenu en touchant l'écran, A tenu avec la croix. Un appui
@@ -865,6 +873,12 @@ seul.
 `takotakt/projets/`, les mêmes fichiers `.sds` que sur la carte de la DS : ils
 passent de l'une à l'autre. Les sons du Lab vont dans `takotakt/sons/`,
 à côté.
+
+**iCloud.** Ce dossier se copie dans iCloud Drive quand il change (Fichiers ›
+iCloud Drive › TakoTakt DS, un dossier par installation), et une app neuve
+reprend le plus récent avant de démarrer : les règles sont celles de l'iPad
+mini, plus bas. Sans compte iCloud, ou si iCloud Drive est coupé pour l'app,
+rien ne se passe. Pas encore vu sur un vrai iPhone.
 
 **Le réseau.** Le Wi-Fi est celui de l'iPhone : « Connecté » dès qu'il a une
 adresse sur le réseau local, rien à choisir (Réglages › MIDI › Réseaux ne
@@ -3651,8 +3665,9 @@ ios/                   l'app de l'iPhone, sans émulateur (prototype)
                        (Console.swift), les touches (Touches.swift),
                        AVAudioEngine (Son.swift), le micro du Lab
                        (Micro.swift), les fichiers importés, partagés ou
-                       ouverts « avec » l'app, les zips (Coque.swift), la mise
-                       à jour depuis GitHub (MiseAJour.swift)
+                       ouverts « avec » l'app, les zips, la copie dans iCloud
+                       Drive (Coque.swift), la mise à jour depuis GitHub
+                       (MiseAJour.swift)
   TakoTaktLab/         la bibliothèque du Lab (la cible TakoTaktLab : labo/source,
                        le cœur compilé avec LABO, symboles cachés) : console.c,
                        son.c et liste.c de TakoTaktDS/ compilés pour lui
