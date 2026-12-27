@@ -6,13 +6,13 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 
 **La maquette fait foi** : l'artefact « TakoTakt DS · maquette », tes mots « Parfait » compris. 19 fiches en cinq vagues, trois livraisons installables. Rien n'est lancé.
 
-## Où on en est (27 décembre 2026, 23 h 58)
+## Où on en est (28 décembre 2026, 0 h 05)
 
 - **La vague 0 est lancée**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
 - **P00 est faite** : la maquette, ses images de référence et ce plan sont dans le dépôt.
 - **P01, le crayon, tourne** dans sa session. Elle est en Opus 5.6 et non en Fable : l'app ne l'a pas permis depuis cette session.
-- **P02 est dessinée, ton avis est attendu** : la nouvelle page Son et tout ce qui manquait (le clavier, les projets, les sons de la carte, le groupe, le miroir). 86 états, contre 53 : la maquette couvre toutes les pages du jeu.
-- **La page Son du jeu est en cours** dans une autre session (`ecstatic-yalow-28238b`). P03 l'attend.
+- **P02 est faite et acceptée** (« Oui, elles me vont », le 28 décembre à minuit) : la nouvelle page Son et tout ce qui manquait (le clavier, les projets, les sons de la carte, le groupe, le miroir). 86 états, contre 53 : la maquette couvre toutes les pages du jeu.
+- **La page Son du jeu est en cours** dans une autre session (`ecstatic-yalow-28238b`), rien de committé à minuit ; ses sous-pages sont encore celles de la maquette. P03 l'attend.
 
 ## La page Son en cours : comment elle entre
 
