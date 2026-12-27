@@ -6,9 +6,9 @@ Une app en Swift, iOS 17 au moins, sans aucune dépendance : une vue web plein �
 
 1. Dans un terminal, à la racine du dépôt : `make -C mac iphone` (le moteur pour iOS, la page, la démo : quelques minutes la première fois).
 2. Ouvrir `mac/iphone/Atelier.xcodeproj` ; dans « Signing & Capabilities » de la cible Atelier, choisir ton équipe (Xcode l'écrit dans le projet : ne pas committer cette ligne).
-3. Brancher l'iPhone, le choisir en haut de la fenêtre, puis ⌘R. La démo s'ouvre : tenir l'iPhone couché, et toucher ▶.
+3. Brancher l'iPhone, le choisir en haut de la fenêtre, puis ⌘R. La démo s'ouvre, à l'horizontal : l'app de l'iPhone ne se tient pas debout (l'iPad, si). Toucher ▶.
 
-La fenêtre est celle du Mac, faite pour 1440 points : debout elle tient en entier mais minuscule, et l'encoche en couvre un bout ; couché, ▶ se touche mieux, mais le panneau SOUND et les pistes sont hors de l'écran, sans défiler. L'établi (vague 1) la remplacera.
+La fenêtre est celle du Mac, faite pour 1440 points : à l'horizontal, ▶ se touche, mais le panneau SOUND et les pistes sont hors de l'écran, sans défiler. L'établi (vague 1) la remplacera.
 
 Xcode ne refait ni le moteur ni la page : après un changement dans `mac/moteur/` ou `mac/app/`, reprendre à 1.
 

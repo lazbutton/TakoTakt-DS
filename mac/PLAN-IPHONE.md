@@ -15,6 +15,8 @@ Chaque fiche est une session Claude Code, comme dans les plans d'avant : son wor
 
 « Combien de sessions ca te prendrait de faire une version iphone avec le moteur de l'atelier si possible. Je veux que ce soit cross platforms », puis, devant l'estimation (une trentaine de sessions), « Oui, écris-le » (le 27 décembre 2026). Tu n'as rien dit du détail : les choix de ce plan sont de moi, et « Tes décisions », à la fin, dit ce qui attend ton mot.
 
+**Le 28 décembre 2026**, à la session de la maquette : « L'app iphone se fera uniquement a l'horizontal », confirmé au pilote (« Oui, horizontal seul »). L'iPhone ne se tient donc qu'à l'horizontal, 844 × 390 ; l'iPad garde ses deux sens, tu n'en as rien dit. La maquette n'a pas encore cette mise en page : ses planches du téléphone arrivent, et les fiches qui disent où va chaque chose sur un téléphone (S410, S412, S432, S450) se relisent contre elles avant la vague 1.
+
 ## Où on en est (27 décembre 2026)
 
 - Fait : la maquette (muette, sur un faux morceau) et ce plan. **Rien n'est codé, rien n'est compilé pour un iPhone, rien n'y est mesuré.** Le plan part de `00a0a159`.
@@ -22,6 +24,14 @@ Chaque fiche est une session Claude Code, comme dans les plans d'avant : son wor
 - **Le 27 décembre 2026 vers minuit**, l'utilisateur : « Envoie le plan dans une snouvelle session et creer toutes les maquettes détaillées nessecaire pour que l'app soit reelement foncitonnelle, utilisable agreable et ludique ». Le plan a donc son pilote, à part, et la maquette se complète de son côté : toutes les pages, tous les parcours. **La vague 0 n'en dépend pas**, sauf S433, qui attend `theorie.js`. Les fiches des vagues 1 à 3 se relisent contre la maquette finie avant de partir : ce qu'elle ajoute (des pages, des parcours) s'y reporte.
 - Pas vérifié, et c'est ce que la vague 0 dit en premier : la charge du moteur sur un iPhone (S404), que deux moteurs tiennent dans un même programme (S400), le débit du tuyau entre la page et le moteur (S402).
 - **Relu contre le code par le pilote, le 27 décembre 2026**, avant tout lancement (les « Relevé du pilote » des fiches S400 à S404). La machine a ce qu'il faut : Xcode 27.3 et ses SDK d'iOS 27.3, CMake 4.5.1 (il configure le moteur pour iOS tel quel, appareil et simulateur), le clang de LLVM 22, un simulateur d'iPhone 14 Pro. Un seul système de simulateur, iOS 26.5 : **rien ne s'essaie ici sur iOS 17**. Vérifié à la syntaxe pour iOS, sur les fichiers qui incluent un en-tête d'Apple : seuls `materiel/sortie_coreaudio.cpp` et `materiel/sortie.cpp` (qui l'inclut) ne passent pas. Deux moteurs dans un programme : le moteur de l'Atelier le permet, **la console de la DS non** (`ds/console.cpp` arrête le programme à la seconde). Trois fiches nommaient mal un fichier (S400, S403, S404) : corrigé plus bas.
+- **La vague 0 est faite, le 28 décembre 2026** (S400 à S404, trois sessions, une nuit). Dans le simulateur (iPhone 14 Pro, iOS 26.5, sans fenêtre et sans un son), l'app s'ouvre sur la fenêtre d'aujourd'hui, charge la démo, la lit, et repart une fois quittée ; le banc y tourne et écrit son fichier. Sur le Mac, le moteur rend les mêmes octets qu'avant : le pilote l'a remesuré après la fusion, avec un moteur compilé avant la vague et un après (la démo par la console, la démo du côté Atelier, la démo poussée), et a repassé le parcours du simulateur, l'iPhone verrouillé à l'horizontal, à 0 échec. **Rien n'est mesuré ni entendu sur un iPhone** : c'est le banc, lu par toi, qui dit la suite (« À écouter, à faire à la main »). Ce que la vague a appris, et qui change la suite :
+  - **Deux moteurs** : un morceau sans piste du côté DS s'exporte pendant que l'autre joue ; pour un morceau repris de la DS, la musique s'arrête le temps de l'export.
+  - **iOS 17** : la page appelle `Element.checkVisibility()` (`interface/modes/clavier.ts`), né avec iOS 17.4. Viser 17.4, ou corriger cette ligne : « Tes décisions ». Rien ne s'essaie ici sous iOS 26.5.
+  - **La page ne se charge pas du disque** dans la vue web : elle est servie sous `atelier://app/`.
+  - **Le tuyau** : 142 à 150 Ko/s en télémétrie pleine (200 en base64), 80 à 113 paquets par seconde, sans retard qui grandit, mesuré sur le Mac dans Chromium. Sur un iPhone : pas mesuré.
+  - **À 4 au lieu de 8** : rien de perdu sur une FM aiguë (−138 dB sur C7), 17 dB sur une scie saturée à fond (−90 → −73 dB sur C6).
+  - **`pont-coque/fichiers.ts` existe déjà** (les derniers morceaux, rouvrir, enregistrer dans le dossier) : sans lui l'app ne s'ouvrait sur aucun morceau. S411 en part. `atelier_importer` est là pour elle aussi.
+  - **Une page qu'iOS arrête** derrière rouvre le dernier morceau, mais perd ce qui n'était pas enregistré : S411 enregistre en passant derrière.
 
 ## Ce qui reste, ce qui change, ce qui s'ajoute
 
@@ -50,7 +60,7 @@ Chaque vague laisse une app qui s'ouvre. **S'arrêter après la vague 0 répond 
 | **0 · Ça sonne** | S400 à S404, et S433 | Ton mot (S433 : la maquette dans le dépôt) | Un morceau de l'Atelier joue sur ton iPhone, dans la fenêtre d'aujourd'hui, trop grande ; on connaît la charge |
 | **1 · Le socle** | S410 à S413 | S402 (S411 : S403 aussi) | L'établi s'ouvre sur un vrai morceau : les pistes, les sections, un réglage qui tourne, les touches sous les doigts, le morceau qui s'enregistre |
 | **2 · Les sections** | S420 à S426, S430 à S432, S434, S440 à S442 | S410 | SOUND, COMPOSE, MIX, LIVE, SONG |
-| **3 · Dans la main** | S450 à S452 | La vague 2 | L'iPhone debout et couché, l'iPad, la vie d'une app |
+| **3 · Dans la main** | S450 à S452 | La vague 2 | L'iPhone, à l'horizontal seulement, l'iPad, la vie d'une app |
 | **La fin** | S460 | Tout | La passe, la mise à jour de l'app, l'installation sur ton mot |
 
 28 fiches. Une installation par Xcode est possible après chaque vague.
@@ -83,7 +93,7 @@ L'app laisse cinq sessions d'un pilote travailler à la fois. Les fiches vont do
 
 - **Une loi** (le moteur, le modèle, le pont) : ses essais à elle, une fois, avant de pousser. Pour le moteur, un de plus : sur le Mac, les mêmes octets qu'avant.
 - **Le fil du son** (S400, S401, S404) : RealtimeSanitizer sur ses essais à elle, une fois.
-- **Un écran** : les types une fois à la fin de la fiche (`npm run verifier`), et **un seul essai de l'app, court**, qui fait le geste principal devant le vrai moteur, à 390 × 844. Trois photos regardées : 390 × 844, 1180 × 820, 1440 × 900.
+- **Un écran** : les types une fois à la fin de la fiche (`npm run verifier`), et **un seul essai de l'app, court**, qui fait le geste principal devant le vrai moteur, à 844 × 390. Trois photos regardées : 844 × 390, 1180 × 820, 1440 × 900.
 - **Le simulateur d'iOS** : S401, S403 et S404 seulement, puis le pilote à la fin de chaque vague. Démarré sans fenêtre (`simctl`), la capture prise par `simctl io`. **Sans un son** : le rappel calcule tout, et un drapeau d'essai met la sortie à zéro au dernier moment. Une app à la fois sur la machine : il passe par le verrou des apps.
 - **Sur ton iPhone** : toi seul. Une fiche ne dit jamais « ça sonne » : elle dit ce qu'elle a mesuré, et ce que le simulateur ne dit pas.
 - **Un essai d'avant que ta fiche casse** ne se répare pas : son nom et la raison, dans ton message ; S460 les prend tous.
@@ -126,7 +136,7 @@ Sauf mention, un chemin part de `mac/app/src/`. S402 et S410 posent les premiers
 - **Les quatre écrans neufs** (S413) : `etabli/ecrans/` : `grille`, `boulier`, `arc`, `gue`. Des fonctions pures.
 - **La bande** (S412) : `etabli/bande/`, ce qu'on joue en bas.
 - **L'oreille** (S433) : `modele/oreille/`, du TypeScript pur. Ce qu'elle rend est une proposition : rien ne s'écrit tant qu'on ne l'a pas prise.
-- **Les tailles** des essais et des photos : `iphone` 390 × 844, `couche` 844 × 390, `ipad` 1180 × 820, `debout` 820 × 1180, `mac` 1440 × 900, `grand` 2560 × 1175.
+- **Les tailles** des essais et des photos : `iphone` 844 × 390 (il ne se tient qu'à l'horizontal : aucune taille debout pour lui), `ipad` 1180 × 820, `debout` 820 × 1180, `mac` 1440 × 900, `grand` 2560 × 1175.
 - **Les textes** : `interface/textes/etabli-<fiche>.ts`, en anglais, d'après le glossaire de `mac/PLAN-SIMPLE.md` ; ce sont les dessins qui les mettent en capitales.
 - **Les essais** : `mac/app/essais/unitaires/etabli-<nom>.test.ts`, `mac/app/essais/app/etabli-<nom>.test.ts` ; `ouvrirEtabli(nom, taille)` (`mac/app/essais/app/etabli.ts`), sur la coque d'essai de S402.
 - **Les codes des messages**, s'il en faut : cent fois le numéro de la fiche (S400 : 40000 à 40099).
@@ -178,13 +188,13 @@ Sauf mention, un chemin part de `mac/app/src/`. S402 et S410 posent les premiers
   - Sur le Mac, c'est le processus principal qui dit bonjour avec le secret, répond aux pings et tient `EtatMoteur` (`principal/moteur.ts`). Dans une coque, c'est `pont-coque` : le secret vient de la coque (vide sur l'iPhone, où S400 n'en demande pas ; celui du lanceur dans la coque d'essai).
   - `ds.importer`, `ds.apercu` et l'export lancent chacun un programme (`principal/ds.ts`, `principal/apercu.ts`, `lien/export.cpp`) : aucun ne passe tel quel dans une coque.
   - `construire.mjs` vise `chrome140` et la page se charge du disque (`loadFile`, `<script type="module">`). La sortie `coque/` vise le WebKit d'iOS. Tout ce qui passe par la coque d'essai tourne dans Chromium : ce que WebKit refuse ne se voit qu'au simulateur (S403).
-- Fichiers : `pont-coque/`, `mac/app/essais/unitaires/pont-coque-*.test.ts`, `mac/app/essais/app/coque-essai.ts`, `mac/app/essais/app/coque.test.ts`, `mac/app/outils/construire.mjs`.
+- Fichiers : `pont-coque/`, `mac/app/essais/unitaires/pont-coque-*.test.ts`, `mac/app/essais/app/coque-essai.ts`, `mac/app/essais/app/pont-coque.test.ts` (`coque.test.ts` existait déjà : la coque d'Electron, S02), `mac/app/outils/construire.mjs`.
 - Fini quand : la fenêtre d'aujourd'hui s'ouvre sur un morceau et le joue à travers `pont-coque` et la coque d'essai, sans une ligne d'Electron entre la page et le moteur ; une note touchée part sans attendre son lot ; le moteur arrêté puis relancé retrouve son projet, et l'interface le dit ; dix secondes de télémétrie pleine passent sans retard qui grandit, et le débit est écrit.
 
 ### S403 · La coque de l'iPhone : Opus 5.6, `high`, L
 - Après : S400 et S402 (S401 pour le son ; sans elle, la sortie muette). Commence par le projet Xcode et le côté Swift de `Coque`.
 - **`mac/iphone/`** : l'app. Une vue web plein écran sur la page embarquée (`mac/build/app/coque/`), le moteur lancé dans l'app (`atelier_lancer`, sur un `socketpair`), et `Coque` côté Swift : le tuyau (les octets par lots, en base64, par `WKScriptMessageHandlerWithReply` et `evaluateJavaScript` ; si le débit de S402 n'y tient pas, un `WKURLSchemeHandler`) ; le dossier de l'app (Documents, visible dans Fichiers) ; la vie de l'app.
-- Le projet lie la bibliothèque de S400 et embarque la page (les sons d'usine y sont déjà, Vite les y met : `mac/sons/` ne s'embarque pas à part). iPhone et iPad, toutes les orientations, l'icône de l'app Mac.
+- Le projet lie la bibliothèque de S400 et embarque la page (les sons d'usine y sont déjà, Vite les y met : `mac/sons/` ne s'embarque pas à part). L'iPhone à l'horizontal seulement, l'iPad dans ses deux sens, l'icône de l'app Mac.
 - **Relevé du pilote** (27 décembre 2026) : la page est faite de modules (`<script type="module">`) sous une CSP à `script-src 'self'` et `connect-src 'none'` : vérifie en premier qu'elle se charge dans la vue web depuis le disque, sinon sers-la par un `WKURLSchemeHandler` dès le départ, pas seulement pour le tuyau. La bibliothèque de S400 doit se lier sans perdre les modules du son qui s'inscrivent seuls (son `LISEZMOI.md` dit comment). Le simulateur de cette machine est sous iOS 26.5 : iOS 17 ne s'y essaie pas. `mac/ipad/ipad.sh` est le modèle de `--signer` et `--installer` ; il n'a pas de `--simulateur`. `com.takotakt.atelier` est déjà l'identifiant de l'app Mac (`app/package.json`).
 - **Aucune permission demandée** au premier lancement : ni réseau, ni micro, ni suivi.
 - `mac/iphone/iphone.sh` : `--simulateur` (compiler, installer, lancer, une capture), `--signer` et `--installer` sur l'appareil branché, comme `mac/ipad/ipad.sh`. `make -C mac iphone`.
@@ -220,7 +230,7 @@ Sauf mention, un chemin part de `mac/app/src/`. S402 et S410 posent les premiers
 - **L'entrée** : `etabli/page.html` et `etabli/entree.ts`, à côté de celle d'aujourd'hui (`interface/entree.ts`), qui ne change pas. Dans l'app Mac, View › Pocket layout ouvre l'établi dans la fenêtre (`principal/menus.gabarit.ts`) ; dans une coque, c'est la page.
 - **Les essais et la galerie** : `ouvrirEtabli(nom, taille)` ; `node outils/galerie.ts --etabli <nom>` ; les textes `etabli-*.ts` sous les règles de `grille-regles.test.ts`.
 - Fichiers : `interface/etabli/` (le socle), `interface/etat/etabli.svelte.ts`, `interface/textes/etabli.ts`, `principal/menus.gabarit.ts` (une ligne), `mac/app/essais/unitaires/etabli-socle.test.ts`, `mac/app/essais/app/etabli.ts`, `mac/app/essais/app/etabli-socle.test.ts`.
-- Fini quand : aux six tailles la page tient sans défiler, avec des sections d'essai puis sans elles ; choisir une piste puis tourner CUTOFF sur l'iris change le son du vrai moteur et s'annule d'un ⌘Z ; aucune cible sous 44 points au doigt ; les photos sont regardées contre les planches `etabli/…`.
+- Fini quand : aux cinq tailles la page tient sans défiler, avec des sections d'essai puis sans elles ; choisir une piste puis tourner CUTOFF sur l'iris change le son du vrai moteur et s'annule d'un ⌘Z ; aucune cible sous 44 points au doigt ; les photos sont regardées contre les planches `etabli/…`.
 
 ### S411 · Les morceaux dans une coque : Opus 5.6, `high`, L
 - Après : S402 et S403.
@@ -355,9 +365,9 @@ Chaque fiche pose une section ou une étape. Elle lit le vrai projet par `atelie
 
 ### S450 · L'iPhone : Sonnet 5.6, `high`, M
 - Après : la vague 2.
-- Un écran à la fois, qu'on feuillette par son nom (`FILTER 1 2 · BODY`). Les zones sûres (l'encoche, la barre du bas). Couché : l'écran à gauche, la bande à droite. Le clavier du téléphone, pour un nom seulement. Ni zoom, ni rebond de la page ; un glissé qui part du bord reste à l'app tant qu'il règle une molette.
-- Fichiers : `etabli/taille.ts`, `etabli/feuillets/`, `mac/iphone/` (les orientations, la vue), `mac/app/essais/app/etabli-iphone.test.ts`.
-- Fini quand : à 390 × 844 et à 844 × 390, chaque section tient sans défiler, chaque écran s'atteint en deux touchers au plus, aucune cible sous 44 points ; dans le simulateur, la page évite l'encoche. Pas vérifié sans l'iPhone : le pouce.
+- À l'horizontal seulement, d'après les planches du téléphone de la maquette. Un écran à la fois, qu'on feuillette par son nom (`FILTER 1 2 · BODY`). Les zones sûres (l'encoche, à gauche ou à droite selon le sens, la barre du bas). Le clavier du téléphone, pour un nom seulement. Ni zoom, ni rebond de la page ; un glissé qui part du bord reste à l'app tant qu'il règle une molette.
+- Fichiers : `etabli/taille.ts`, `etabli/feuillets/`, `mac/iphone/` (la vue), `mac/app/essais/app/etabli-iphone.test.ts`.
+- Fini quand : à 844 × 390, chaque section tient sans défiler, chaque écran s'atteint en deux touchers au plus, aucune cible sous 44 points ; dans le simulateur, la page évite l'encoche. Pas vérifié sans l'iPhone : le pouce.
 
 ### S451 · L'iPad et le grand écran : Sonnet 5.6, `high`, S
 - Après : la vague 2.
@@ -397,7 +407,7 @@ Pas dans ce plan. Chiffré pour que tu saches ce que coûte chaque porte, une fo
 
 Les sessions mesurent ; elles n'entendent pas, et n'ont pas ton iPhone.
 
-- **Après la vague 0** : lancer l'app depuis Xcode, avec ton équipe. Lire le banc : les trois morceaux, à 8 puis à 4. Écouter la démo au casque : est-ce le son de l'Atelier ? À 4, entends-tu ce qu'on perd ?
+- **Après la vague 0** : lancer l'app depuis Xcode, avec ton équipe. Lire le banc : les trois morceaux, à 8 puis à 4. Écouter la démo au casque : est-ce le son de l'Atelier ? À 4, entends-tu ce qu'on perd ? La marche à suivre, en trois étapes chacune : `mac/iphone/LISEZMOI.md` (« La lancer sur ton iPhone », « Le banc »). Le banc joue à voix haute sept minutes, l'app devant, le mode économie d'énergie éteint.
 - **Après la vague 1** : ouvrir un de tes morceaux du Mac. Jouer des doigts : le retard se sent-il, haut-parleur, casque à fil, casque Bluetooth ? Tourner un réglage en lecture.
 - **Après la vague 2** : faire un morceau en entier sur le téléphone, sans le Mac. Ce que tu cherches et ne trouves pas vaut plus que le reste.
 - **Après la vague 3** : une heure de jeu, l'écran qui s'éteint, un appel au milieu. Le morceau est-il toujours là ?
@@ -412,8 +422,8 @@ Ce que ce plan décide sans que tu l'aies tranché ; il part de la colonne de dr
 | La fenêtre du Mac | Elle reste. L'établi s'y ouvre par un menu, et sert aux essais. La remplacer : deux fiches de plus |
 | Les plugins | Absents sur l'iPhone. Le morceau les garde et les retrouve sur le Mac |
 | La puissance | 8 si ton iPhone tient un morceau plein sous 70 % du temps d'un bloc, sinon 4. C'est le banc de S404, lu par toi, qui tranche |
-| iOS | 17 au moins. Ton iPhone 14 Pro y est |
-| Le nom et l'identifiant | « Atelier », `com.takotakt.atelier` |
+| iOS | 17 au moins. Ton iPhone 14 Pro y est. La vague 0 a trouvé une ligne qui demande 17.4 (`checkVisibility`) : 17.4, ou la corriger |
+| Le nom et l'identifiant | « Atelier », `com.takotakt.atelier` : le même identifiant que l'app Mac. Il se change en une ligne (`mac/iphone/Reglages.xcconfig`) |
 | La pile d'une pierre, dans PARTS | Combien de pistes la scène fait jouer. Dans la maquette, c'était une énergie de 0 à 100 |
 | Ce que l'app propose | Les lois de la maquette, portées telles quelles. Du calcul : ni réseau, ni modèle de langage |
 | Le micro | Aucun : le moteur n'a pas d'entrée son. Un sample se charge depuis Fichiers |
@@ -430,7 +440,7 @@ Ce que ce plan décide sans que tu l'aies tranché ; il part de la colonne de dr
 
 Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lance la suite de `mac/PLAN-IPHONE.md` ». Il suit « Lancer la suite » de `mac/PLAN.md` (cinq sessions à la fois par pilote, huit sur la machine, tous plans confondus ; une session ne part que sur ton mot ou ton clic ; jamais `--force`), avec ceci en plus :
 
-- **Avant de lancer**, sur ton mot : committer ce plan ; ajouter le plan à `PROJETS.md`, et à `mac/CLAUDE.md` une section « L'Atelier sur iPhone (S400 et après) ». **Avant la vague 1** : poser la maquette finie dans le dépôt (`outils/maquettes_etabli/`, `mac/maquettes/etabli/`, ses planches aux six tailles), et relire les fiches des vagues 1 à 3 contre elle.
+- **Avant de lancer**, sur ton mot : committer ce plan ; ajouter le plan à `PROJETS.md`, et à `mac/CLAUDE.md` une section « L'Atelier sur iPhone (S400 et après) ». **Avant la vague 1** : poser la maquette finie dans le dépôt (`outils/maquettes_etabli/`, `mac/maquettes/etabli/`, ses planches aux cinq tailles), et relire les fiches des vagues 1 à 3 contre elle.
 - **Tant que le plan n'est pas dans `main`** (la première case, sur ton mot), les fiches partent de la branche du pilote, que leur consigne nomme, et c'est là que le pilote fusionne.
 - **`main` ne se pousse pas à chaque fusion** : chaque poussée de `main` republie l'app iPhone et la version 3DS de la DS. Le pilote fusionne dans `main` en local, pousse les branches des fiches, et te demande avant de pousser `main`, à la fin d'une vague.
 - **Une fiche qui empêche l'app Mac de s'ouvrir** se corrige avant toute autre chose.
@@ -439,7 +449,7 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-IPHONE.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », « Tes décisions », la maquette et ses planches, le `LISEZMOI.md` de ses dossiers), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
 - [ ] Le plan dans `main`
-- [ ] S400 · [ ] S401 · [ ] S402 · [ ] S403 · [ ] S404 · [ ] S433
+- [x] S400 · [x] S401 · [x] S402 · [x] S403 · [x] S404 · [ ] S433 (dans la branche du pilote, pas dans `main`)
 - [ ] Le banc lu sur l'iPhone
 - [ ] La maquette finie dans `main`, les fiches des vagues 1 à 3 relues contre elle
 - [ ] S410 · [ ] S411 · [ ] S412 · [ ] S413

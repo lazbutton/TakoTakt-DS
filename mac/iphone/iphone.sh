@@ -94,7 +94,7 @@ dans_le_simulateur() {
         grep -E '^(essai|page|coque) : ' "$dit" || true
         grep -q '^essai : fini, 0 échec' "$dit" || bilan=1
     done
-    echo "Captures : mac/build/iphone/simulateur-1.png (debout) et simulateur-2.png (couché)"
+    echo "Captures : mac/build/iphone/simulateur-1.png et simulateur-2.png (l'iPhone ne se tient qu'à l'horizontal)"
     [ $bilan = 0 ] || { echo "Le parcours a échoué." >&2; exit 1; }
 }
 

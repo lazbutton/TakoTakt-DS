@@ -15,6 +15,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-1264` |
 | **La box** | Un vieil Android : point d'accès, écran de scène, boîte noire | `box/` | à réinstaller : elle date du miroir 1 |
 | **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 27 décembre 2026 |
+| **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier` | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/moteur/src/embarque/` | la vague 0 du plan, dans le simulateur seulement ; pas dans `main` |
 | **Aquarium** | L'écran de l'Atelier sur un iPad mini 2 | `mac/ipad/`, `mac/app/src/aquarium/` | installée à la main, le 27 décembre 2026 |
 | **Le Pupitre** | Le contrôleur maison : boîtier, carte ESP32, 181 dessins | hors de git, sauf les dessins recopiés dans l'Atelier | rien de monté |
 | **Le site du Pupitre** | Le Pupitre virtuel et ses dessins | hors de git | en ligne |
@@ -60,7 +61,7 @@ Un port, un service ou un identifiant s'inscrit ici avant de servir.
 
 - **UDP** : 5004 et 5005 (MIDI réseau), 5008 (ensemble et miroir), 5009 (envoi à l'Atelier). **TCP** : 8420 à 8424 (la page de l'iPad).
 - **Bonjour** : `_takotakt._tcp`, **pris deux fois** : par l'Atelier (la page de l'iPad) et par la première app Mac (le lien avec son outil iPhone). Les deux protocoles n'ont rien en commun : ne pas allumer les deux à la fois tant que l'un n'a pas changé de nom.
-- **Apps** : `com.takotakt.ds` (l'iPhone et l'iPad mini 1), `com.takotakt.atelier`, `com.takotakt.aquarium`, `xyz.lazbutton.takotakt.box` ; la première app : `com.takotakt.studio`, `com.takotakt.outil`.
+- **Apps** : `com.takotakt.ds` (l'iPhone et l'iPad mini 1), `com.takotakt.atelier` (l'app Mac, et l'app de l'iPhone et de l'iPad du même nom), `com.takotakt.aquarium`, `xyz.lazbutton.takotakt.box` ; la première app : `com.takotakt.studio`, `com.takotakt.outil`.
 - **iCloud** : `iCloud.com.takotakt.ds`. **Fichiers** : `.sds`, `.son`, `.atelier` ; `.takotakt` est à la première app.
 
 ## Les ressources communes
@@ -91,7 +92,7 @@ Proposées le 27 décembre 2026 ; elles valent une fois acceptées.
 
 ## Où sont les plans
 
-Neuf plans, 235 fiches, 204 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
+Neuf plans, 235 fiches, 209 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
 
 | Plan | Fiches | Reste |
 |---|---|---|
@@ -100,7 +101,7 @@ Neuf plans, 235 fiches, 204 faites. Un plan fini reste l'histoire de ce qu'il a 
 | `mac/PLAN-COMPO.md` : la fenêtre à deux modes | S100 à S120 | rien |
 | `mac/PLAN-SIMPLE.md` : au plus simple, les VST3 | S200 à S230 | rien |
 | `mac/PLAN-BATTERIE.md` : la batterie repensée | S300 à S340 | rien |
-| `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | **tout** : 28 fiches, écrites le 27 décembre 2026, aucune lancée ; la vague 0 (S400 à S404) attend un mot |
+| `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | 23 fiches : la vague 0 (S400 à S404) est faite, le 28 décembre 2026, dans la branche du pilote ; la suite attend que le banc soit lu sur l'iPhone |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
 | `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | rien ; iCloud sur l'iPhone (E27) reste à voir sur le téléphone |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |

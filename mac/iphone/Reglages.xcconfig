@@ -10,7 +10,8 @@ INFOPLIST_KEY_CFBundleDisplayName = Atelier
 MARKETING_VERSION = 0.1
 CURRENT_PROJECT_VERSION = 1
 
-// iPhone et iPad, iOS 17 au moins.
+// iPhone et iPad, iOS 17 au moins. L'iPhone à l'horizontal seulement (décision du 28 décembre 2026), l'iPad dans ses deux sens :
+// les orientations sont dans le projet (INFOPLIST_KEY_UISupportedInterfaceOrientations_…).
 IPHONEOS_DEPLOYMENT_TARGET = 17.0
 TARGETED_DEVICE_FAMILY = 1,2
 
