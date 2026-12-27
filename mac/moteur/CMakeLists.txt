@@ -3,6 +3,8 @@
 #   atelier-moteur   le moteur : il attend l'app sur sa prise
 #   atelier-apercu   les deux écrans de la DS pour un projet, en PNG (src/outils/apercu.c)
 #   atelier-essais   ses essais, sans dépendance (essais/essai.h)
+#   atelier-embarque le même moteur en bibliothèque, pour l'app d'un téléphone (src/embarque/LISEZMOI.md) ; pour iOS
+#                    (-DCMAKE_SYSTEM_NAME=iOS, « make -C mac moteur-ios »), elle seule se compile
 #
 # Les sources se trouvent seules : un fichier ajouté sous src/ ou essais/ se compile sans toucher à
 # ce fichier. -DATELIER_SANITAIRE=adresse compile avec AddressSanitizer et UBSan ; =temps-reel avec
@@ -87,7 +89,9 @@ add_library(coeur-ds STATIC ${SOURCES_COEUR})
 set_target_properties(coeur-ds PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
 target_compile_definitions(coeur-ds PUBLIC NB_VOIX_MAX=32 SAMPLES)
 target_include_directories(coeur-ds SYSTEM INTERFACE ${DS_COEUR})
-target_compile_options(coeur-ds PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
+# -fno-common : une variable du cœur est à qui le contient. Sans cela, le moteur embarqué partagerait en silence les siennes
+# avec un autre cœur du même programme (atelier-embarque, plus bas).
+target_compile_options(coeur-ds PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations -fno-common)
 target_link_libraries(coeur-ds PRIVATE atelier-sanitaire)
 
 # Les interfaces VST3 (tiers/vst3/), telles que Steinberg les donne : leurs en-têtes et deux fichiers, sans nos avertissements.
@@ -102,11 +106,60 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*.cpp src/*.mm)
 file(GLOB_RECURSE COCOA CONFIGURE_DEPENDS src/*.mm)
 set_source_files_properties(${COCOA} PROPERTIES COMPILE_OPTIONS -fobjc-arc)
 list(REMOVE_ITEM SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/principal.cpp)
+# Le moteur embarqué (S400) : tout le moteur, moins ce qu'une app de téléphone n'a pas ou ne fait pas (les plugins, un autre
+# programme à lancer, les commandes et les outils de la sonothèque), plus src/embarque/.
+set(PAS_EMBARQUE "/src/(plugins/|lien/export\\.cpp|materiel/midi_essai\\.cpp|outils/(commandes|fabriquer_sons|futs|huit|intensites|mesurer_son|midi|sons)\\.cpp)")
+set(EMBARQUE ${SOURCES})
+list(FILTER EMBARQUE INCLUDE REGEX "/src/embarque/")
+list(REMOVE_ITEM SOURCES ${EMBARQUE})
+if(IOS)
+    # Là, il n'y a que lui, et Core Audio n'y a pas de cartes (AudioHardware).
+    list(FILTER SOURCES EXCLUDE REGEX "${PAS_EMBARQUE}|/src/materiel/sortie_coreaudio")
+endif()
 # Une bibliothèque d'objets, pas une archive : un module du son s'inscrit par une variable de son
 # fichier (noyau/modules.h), et l'éditeur de liens jetterait d'une archive un fichier que rien n'appelle.
 add_library(atelier OBJECT ${SOURCES} ${GEN}/registre_gen.cpp ${GEN}/protocole_gen.cpp)
 target_include_directories(atelier PUBLIC src ${GEN})
-target_link_libraries(atelier PUBLIC atelier-options coeur-ds vst3 "-framework CoreAudio" "-framework CoreFoundation" "-framework Accelerate" "-framework CoreMIDI" "-framework AppKit")
+if(IOS)
+    set(SYSTEME "-framework AudioToolbox" "-framework AVFAudio" "-framework CoreFoundation" "-framework Foundation" "-framework Accelerate" "-framework CoreMIDI")
+    target_link_libraries(atelier PUBLIC atelier-options coeur-ds)
+else()
+    set(SYSTEME "-framework CoreAudio" "-framework CoreFoundation" "-framework Accelerate" "-framework CoreMIDI")
+    target_link_libraries(atelier PUBLIC atelier-options coeur-ds vst3 ${SYSTEME} "-framework AppKit")
+endif()
+
+# La bibliothèque : un seul objet, d'où rien ne dépasse que « atelier_… » (atelier_embarque.h). Ainsi l'éditeur de liens de
+# l'app la prend toute ou pas du tout, et ne peut pas y jeter un module du son qui s'inscrit seul ; et elle peut vivre à côté
+# d'un autre moteur, ou d'un autre cœur de la DS, sans que leurs noms se confondent (atelier-essais le fait).
+add_library(atelier-embarque-objets OBJECT ${EMBARQUE})
+target_include_directories(atelier-embarque-objets PRIVATE src ${GEN})
+target_link_libraries(atelier-embarque-objets PRIVATE atelier-options)
+target_compile_definitions(atelier-embarque-objets PRIVATE $<TARGET_PROPERTY:coeur-ds,INTERFACE_COMPILE_DEFINITIONS>)
+target_include_directories(atelier-embarque-objets SYSTEM PRIVATE ${DS_COEUR})
+add_dependencies(atelier-embarque-objets atelier)
+set(UN_SEUL ${CMAKE_CURRENT_BINARY_DIR}/atelier-embarque.o)
+add_custom_command(
+    OUTPUT ${UN_SEUL}
+    COMMAND ld -r -S -arch arm64 -exported_symbol _atelier_* -o ${UN_SEUL}
+            "$<FILTER:$<TARGET_OBJECTS:atelier>,EXCLUDE,${PAS_EMBARQUE}>" $<TARGET_OBJECTS:atelier-embarque-objets> $<TARGET_OBJECTS:coeur-ds>
+    # Un nom de plus serait un nom de trop : l'éditeur de liens de l'app le confondrait en silence avec un autre.
+    COMMAND sh -c "! nm -gU $1 | grep -v ' _atelier_'" verifier ${UN_SEUL}
+    DEPENDS atelier atelier-embarque-objets coeur-ds $<TARGET_OBJECTS:atelier> $<TARGET_OBJECTS:atelier-embarque-objets> $<TARGET_OBJECTS:coeur-ds>
+    COMMAND_EXPAND_LISTS VERBATIM
+    COMMENT "Le moteur embarqué, en un seul objet")
+set_source_files_properties(${UN_SEUL} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
+add_library(atelier-embarque STATIC ${UN_SEUL})
+set_target_properties(atelier-embarque PROPERTIES LINKER_LANGUAGE CXX)
+target_link_libraries(atelier-embarque INTERFACE ${SYSTEME})
+target_include_directories(atelier-embarque INTERFACE src/embarque)
+
+if(IOS)
+    # De quoi prouver qu'elle se lie, comme une app la lierait : du C, et les bibliothèques du système.
+    add_executable(embarque-lien essais/embarque/lien.c)
+    set_target_properties(embarque-lien PROPERTIES MACOSX_BUNDLE FALSE LINKER_LANGUAGE CXX)
+    target_link_libraries(embarque-lien PRIVATE atelier-embarque)
+    return()
+endif()
 
 add_executable(atelier-moteur src/principal.cpp)
 target_link_libraries(atelier-moteur PRIVATE atelier)
@@ -182,7 +235,7 @@ target_include_directories(atelier-essais PRIVATE essais)
 target_compile_definitions(atelier-essais PRIVATE
     ATELIER_DS_COEUR="${DS_COEUR}" ATELIER_VECTEURS="${CONTRATS}/vecteurs"
     ATELIER_FUZZ_TROUVES="${CMAKE_CURRENT_SOURCE_DIR}/essais/fuzz/trouves")
-target_link_libraries(atelier-essais PRIVATE atelier)
+target_link_libraries(atelier-essais PRIVATE atelier atelier-embarque)
 add_dependencies(atelier-essais atelier-moteur coeur-temoin atelier-apercu ${PLUGINS_D_ESSAI})
 
 # Le fuzz (S44) : -DATELIER_FUZZ=ON, avec le clang de LLVM pour le C et le C++ (celui d'Apple n'a pas libFuzzer). Rien de

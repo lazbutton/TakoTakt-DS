@@ -48,6 +48,15 @@
 
 namespace atelier::lien {
 
+// Comment il se lance. Ces valeurs sont celles du programme du Mac.
+struct OptionsMoteur {
+    bool avec_son = true;           // la carte et les ports MIDI ; sinon (--sans-son), une sortie muette qui avance à la même heure
+    // Avec le calcul de l'export, plus fin et trop lent pour jouer ; un essai compare alors ce qu'on entend au fichier, octet
+    // pour octet.
+    bool comme_l_export = false;
+    bool plugins = true;            // non : là où il n'y en a pas (embarque/), rien ne se cherche ni ne se garde
+};
+
 class Moteur {
 public:
     // « avec_son » : la carte du Mac ; sinon (--sans-son), une sortie muette qui avance à la même heure.
@@ -55,10 +64,13 @@ public:
     // Avec cette sortie-là : un essai fait tourner le fil du son lui-même, bloc par bloc.
     Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie)
         : Moteur(serveur, avec_son, std::move(sortie), materiel::creer_midi(avec_son)) {}
-    // Et ces ports MIDI-là. « comme_l_export » : avec le calcul de l'export, plus fin et trop lent pour jouer ; un essai
-    // compare alors ce qu'on entend au fichier, octet pour octet.
+    // Et ces ports MIDI-là.
     Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi,
-           bool comme_l_export = false);
+           bool comme_l_export = false)
+        : Moteur(serveur, OptionsMoteur{avec_son, comme_l_export}, std::move(sortie), std::move(midi), std::make_unique<ExportAPart>()) {}
+    // Et cette façon d'exporter.
+    Moteur(Serveur& serveur, const OptionsMoteur& options, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi,
+           std::unique_ptr<Export> exporte);
     ~Moteur();
     Moteur(const Moteur&) = delete;
     Moteur& operator=(const Moteur&) = delete;
@@ -81,6 +93,13 @@ public:
     const sequence::Place& place() const { return place_; }
     void entendre_la_place();
     void fermer();
+
+    // La veille d'une app de téléphone : la sortie se ferme, plus aucun fil ne tourne, et rien ne la rouvre. Ce qui jouait
+    // reprend au réveil, là où il en était. Les messages se font toujours : une lecture demandée attend le réveil.
+    void veiller(bool dort);
+    bool dort() const { return dort_; }
+    // La sortie ouverte ; nulle : fermée.
+    const materiel::Ouverte* ouverte() const { return est_ouverte_ ? &ouverte_ : nullptr; }
 
 private:
     using Heure = std::chrono::steady_clock::time_point;
@@ -140,6 +159,12 @@ private:
     void noter_les_places();
     void lancer_export(const msg::Exporter& e, bool deroule);
     void suivre_export();
+    void abandonner_export(const std::string& pourquoi);
+    // L'export d'un morceau qui a une piste du côté de la DS, dans ce programme : la musique s'arrête, il prend la console, et
+    // la rend. Entre-temps rien ne se joue.
+    bool veut_la_console();
+    void preter_la_console(Demande& d);
+    void reprendre_la_console();
     // Ce que le moteur Atelier répond à un ordre : rien, « ignore » ou « erreur ».
     void suite(Atelier::Suite s, std::uint8_t quoi, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id);
     void jouer(std::uint8_t tranche, Sorte sorte, std::uint8_t note, std::uint16_t rang, double valeur);
@@ -169,6 +194,8 @@ private:
 
     Serveur& serveur_;
     bool avec_son_;
+    bool dort_ = false, au_reveil_ = false;     // en veille ; et la sortie se rouvrira au réveil
+    bool pretee_ = false;                       // la console est à l'export
     ds::FilConsole fil_;
     sequence::Conducteur conducteur_;
     Atelier atelier_;
@@ -245,7 +272,7 @@ private:
     Heure envoi_{}, charge_{}, derniere_vie_{};
 
     std::optional<Chantier> chantier_;
-    Export export_;
+    std::unique_ptr<Export> export_;
     batterie::Ondes ondes_;                 // l'onde d'un fût, calculée dans un fil à elle
 
     plugins::Lieux lieux_;

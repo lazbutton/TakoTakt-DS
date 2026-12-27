@@ -173,6 +173,8 @@ public:
     // La carte a changé de fréquence : tout est préparé à nouveau, les réglages restent. À appeler quand
     // le fil du son ne tourne pas ; ce qui sonnait se tait.
     void frequence(double f);
+    // Ce qui sonnait se tait, les réglages restent. De même : le fil du son ne tourne pas.
+    void vider();
     // Le fil du son ne tourne pas : ce qui attendait qu'il le lise se fait ici, dans le fil des ordres.
     // Sans cela, la file se remplirait tant que la carte est fermée.
     void a_l_arret();

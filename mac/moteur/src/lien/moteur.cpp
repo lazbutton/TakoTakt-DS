@@ -35,6 +35,8 @@ constexpr milliseconds CADENCE(33);         // ce qu'on voit : trente fois par s
 constexpr milliseconds CADENCE_CHARGE(500);
 // Rien ne sonne depuis ce temps : la carte se ferme (ouverte, elle empêcherait le Mac de dormir).
 constexpr std::chrono::seconds REPOS(60);
+// Rien n'a sonné depuis ce temps : la veille n'interrompt rien. (Une ronde toutes les 33 ms, bien plus sur une machine chargée.)
+constexpr std::chrono::seconds VIENT_DE_SONNER(1);
 constexpr float SILENCE_DB = -200;
 constexpr double LARGEUR_S = 0.3;           // ce sur quoi se juge la largeur de ce qui sort
 
@@ -119,16 +121,17 @@ bool silencieux(const ds::Mesures& m) {
 // sur un cœur économe, deux à trois fois plus lent, et le fil du son l'attendrait (noyau/LISEZMOI.md, « Les fils »).
 constexpr int FILS_DE_PISTE = 4;
 
-Moteur::Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi,
-               bool comme_l_export)
+Moteur::Moteur(Serveur& serveur, const OptionsMoteur& options, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi,
+               std::unique_ptr<Export> exporte)
     : serveur_(serveur),
-      avec_son_(avec_son),
-      atelier_(OptionsAtelier{48000, FILS_DE_PISTE, 1, true, comme_l_export, true}),
+      avec_son_(options.avec_son),
+      atelier_(OptionsAtelier{48000, FILS_DE_PISTE, 1, true, options.comme_l_export, true}),
       passage_(atelier_, fil_, conducteur_.direct()),
       claviers_(std::move(midi), conducteur_.direct()),
       sortie_(std::move(sortie)),
-      lieux_(plugins::lieux(avec_son)) {
-    plugins::dire_a_l_export(lieux_);
+      export_(std::move(exporte)),
+      lieux_(options.plugins ? plugins::lieux(options.avec_son) : plugins::Lieux{}) {
+    if (options.plugins) plugins::dire_a_l_export(lieux_);
     // Un moteur neuf : le projet par défaut, vide, que mène déjà le séquenceur Atelier.
     atelier_.mener(&conducteur_);
     fil_.charger_menee(ds::ConsoleDS::projet_neuf(), {}, rang_);
@@ -167,9 +170,15 @@ Moteur::~Moteur() {
     serveur_.surveiller_aussi(-1, {});
     serveur_.reveiller_pour(-1);
     fermer();
+    // Avant le fil de la console, qui attend peut-être qu'on la lui rende.
+    export_->abandonner();
+    if (pretee_) fil_.reprendre();
 }
 
 void Moteur::recu(const msg::Message& m, std::uint16_t code) {
+    // Un autre morceau s'ouvre, et il lui faut la console : l'export qui la tient s'arrête là.
+    if (pretee_ && (std::holds_alternative<msg::ProjetDebut>(m) || std::holds_alternative<msg::DsProjet>(m)))
+        abandonner_export("The export stopped: another song was opened");
     // Ce qui change le projet se garde tel quel : l'export le redira. (Un .sds, plus bas, s'il est lisible.)
     if (!std::holds_alternative<msg::DsProjet>(m)) (chantier_ ? chantier_->dit : dit_).noter(m);
     if (const auto* r = std::get_if<msg::Reglage>(&m)) {
@@ -215,7 +224,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* t = std::get_if<msg::Transport>(&m)) {
         const bool lecture = t->lecture != 0;
         const int mesure = t->mesure;
-        if (lecture && !sonner()) return;
+        if (dort_) au_reveil_ = lecture;
+        else if (lecture && !sonner()) return;
         if (atelier_mene_) au_sequenceur(lecture ? sequence::Commande::Quoi::lire : sequence::Commande::Quoi::arreter, mesure);
         else {
             if (lecture) atelier_.recommencer_les_mesures();
@@ -227,7 +237,10 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* de = std::get_if<msg::LireDeroule>(&m)) {
         // Pendant l'écoute d'un .sds, c'est la console qui mène : elle n'a pas de déroulé.
         if (!atelier_mene_) serveur_.envoyer(msg::Ignore{1, 0, 0, code});
-        else if (sonner()) conducteur_.envoyer({.quoi = sequence::Commande::Quoi::lire_deroule, .pas = de->mesure, .rang = de->scene});
+        else if (dort_ || sonner()) {
+            au_reveil_ = dort_;
+            conducteur_.envoyer({.quoi = sequence::Commande::Quoi::lire_deroule, .pas = de->mesure, .rang = de->scene});
+        }
     } else if (const auto* sd = std::get_if<msg::SceneDeplacer>(&m)) {
         if (chantier_) {
             if (chantier_->morceau->deplacer_scene(sd->de, sd->vers)) regler(reg::tranche::morceau, {{0, reg::id::morceau_nb_scenes, static_cast<double>(sd->nombre)}});
@@ -290,7 +303,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         const materiel::Choix avant = choix_;
         const bool sonnait = est_ouverte_;
         choix_ = {o->id, std::isfinite(o->frequence) ? std::max(o->frequence, 0.0) : 0, o->bloc};
-        if (!ouvrir(choix_)) {
+        // En veille, ou la console prêtée : c'est à la prochaine ouverture qu'elle se prendra.
+        if (!dort_ && !pretee_ && !ouvrir(choix_)) {
             choix_ = avant;
             if (sonnait) ouvrir(choix_);
         }
@@ -542,6 +556,11 @@ void Moteur::finir_projet() {
 }
 
 bool Moteur::sonner() {
+    if (dort_) return false;
+    if (pretee_) {
+        serveur_.envoyer(msg::Erreur{msg::erreur::sortie, "Nothing can play while this song is being exported"});
+        return false;
+    }
     derniere_vie_ = std::chrono::steady_clock::now();
     return est_ouverte_ || ouvrir(choix_);
 }
@@ -593,8 +612,22 @@ void Moteur::fermer() {
     est_ouverte_ = false;
 }
 
+void Moteur::veiller(bool dort) {
+    if (dort == dort_) return;
+    dort_ = dort;
+    if (dort) {
+        // Quelque chose s'entendait à la dernière ronde, ou vient d'être demandé.
+        au_reveil_ = est_ouverte_ && std::chrono::steady_clock::now() - derniere_vie_ < VIENT_DE_SONNER;
+        fermer();
+        claviers_.carte(false);
+    } else if (std::exchange(au_reveil_, false)) {
+        sonner();
+    }
+}
+
 // Où l'on en est, tout de suite, même sans sortie ouverte.
 void Moteur::dire_place() {
+    if (pretee_ && !atelier_mene_) return;      // la console n'est pas là pour le dire, et elle n'a pas bougé
     if (atelier_mene_) {
         // La carte fermée, tout est fait, et rien d'autre ne le dirait.
         std::uint32_t jouent = 0;
@@ -1129,6 +1162,10 @@ void Moteur::dire_sondes(std::uint64_t entendue, const Releve& r) {
 
 // « deroule » : le morceau entier, scène après scène ; sinon la boucle, tant de mesures.
 void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
+    if (pretee_) {          // sans attendre que la console revienne pour le dire
+        serveur_.envoyer(msg::ExportFini{0, e.chemin, "un export est déjà en cours"});
+        return;
+    }
     Demande d;
     d.vers = e.chemin;
     d.pistes = e.quoi == 1;
@@ -1146,22 +1183,58 @@ void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
     if (atelier_mene_) plugins_.ajouter_a(projet);
     if (e.quoi > 1 || e.format > 2) pourquoi = "une sorte d'export inconnue";
     else if (d.frequence < outils::FREQUENCE_EXPORT_MIN || d.frequence > outils::FREQUENCE_EXPORT_MAX) pourquoi = "fréquence hors de 44 100 à 96 000 Hz";
-    else if (export_.lancer(std::move(projet), d, pourquoi)) {
-        serveur_.surveiller(export_.fd(), [this] { suivre_export(); });
-        return;
+    else {
+        if (export_->ici() && !export_->en_cours() && veut_la_console()) preter_la_console(d);
+        if (export_->lancer(std::move(projet), d, pourquoi)) {
+            serveur_.surveiller(export_->fd(), [this] { suivre_export(); });
+            return;
+        }
+        reprendre_la_console();
     }
     serveur_.envoyer(msg::ExportFini{0, e.chemin, pourquoi});
 }
 
+bool Moteur::veut_la_console() {
+    if (!atelier_mene_) return true;
+    for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++)
+        if (atelier_.cote_ds(t)) return true;
+    return false;
+}
+
+void Moteur::preter_la_console(Demande& d) {
+    if (atelier_mene_) au_sequenceur(sequence::Commande::Quoi::arreter);
+    else fil_.faire([](ds::ConsoleDS& c) { c.arreter(); });
+    fermer();
+    claviers_.carte(false);
+    // Ce qui sonnait encore ne reviendra pas sous la première note d'après.
+    atelier_.vider();
+    dire_place();
+    d.console = &fil_.preter();
+    pretee_ = true;
+}
+
+void Moteur::reprendre_la_console() {
+    if (std::exchange(pretee_, false)) fil_.reprendre();
+}
+
+void Moteur::abandonner_export(const std::string& pourquoi) {
+    if (!export_->en_cours()) return;
+    export_->abandonner();
+    serveur_.surveiller(-1, {});
+    reprendre_la_console();
+    serveur_.envoyer(msg::ExportFini{0, export_->vers(), pourquoi});
+}
+
 void Moteur::suivre_export() {
-    Export::Etat etat = export_.lire();
+    Export::Etat etat = export_->lire();
     if (!etat.fini) {
         serveur_.envoyer_si_libre(msg::ExportAvance{static_cast<float>(etat.part)});
         return;
     }
     serveur_.surveiller(-1, {});
+    reprendre_la_console();
     if (etat.bon) serveur_.envoyer(msg::ExportAvance{1});
-    serveur_.envoyer(msg::ExportFini{static_cast<std::uint8_t>(etat.bon ? 1 : 0), export_.vers(), etat.texte});
+    serveur_.envoyer(msg::ExportFini{static_cast<std::uint8_t>(etat.bon ? 1 : 0), export_->vers(), etat.texte});
 }
 
 }  // namespace atelier::lien

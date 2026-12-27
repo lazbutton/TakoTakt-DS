@@ -104,6 +104,20 @@ bool FilConsole::charger(std::vector<std::uint8_t> sds, SonsDuLab sons, bool men
     });
 }
 
+ConsoleDS& FilConsole::preter() {
+    rendue_ = {};
+    auto prise = std::make_shared<std::promise<void>>();
+    std::future<void> la = prise->get_future();
+    faire([prise, rendue = rendue_.get_future().share()](ConsoleDS& c) {
+        const auto avant = c.mettre_de_cote();
+        prise->set_value();
+        rendue.wait();
+        c.reprendre(*avant);
+    });
+    la.wait();
+    return console_;
+}
+
 // Le son en cours descend à zéro : la console va changer sous lui.
 void FilConsole::eteindre() {
     pente_ = 1 / (FONDU_S * reech_->frequence());

@@ -77,6 +77,13 @@ public:
     // Le même, joué par le séquenceur Atelier : elle ne prend que les événements de ce rang de projet.
     bool charger_menee(std::vector<std::uint8_t> sds, SonsDuLab sons, std::uint32_t projet) { return charger(std::move(sds), std::move(sons), true, projet); }
 
+    // Prête la console à un autre fil, le temps d'un export du même programme (embarque/export_ici.h) : elle n'a qu'un état, et
+    // une seconde l'arrêterait. La sortie est fermée ; ce que jouait la console est mis de côté. Tout ordre donné entre-temps
+    // se fait au retour : « demander » attendrait donc jusque-là.
+    ConsoleDS& preter();
+    // Elle est revenue, comme elle était, à l'arrêt. À appeler avant de défaire le fil.
+    void reprendre() { rendue_.set_value(); }
+
     // Le nombre de projets chargés. Un instantané d'un rang plus petit est encore du projet d'avant.
     std::uint32_t projets() const { return projets_.load(std::memory_order_acquire); }
 
@@ -141,6 +148,7 @@ private:
     std::mutex verrou_;
     std::condition_variable reveil_;
     std::deque<std::function<void(ConsoleDS&)>> ordres_;
+    std::promise<void> rendue_;
     bool fini_ = false;
     std::thread fil_;
 };

@@ -4,6 +4,9 @@
 // Une seule app à la fois, celle qui a lancé ce moteur. Il s'arrête quand son entrée standard se ferme :
 // c'est l'app qui la tient ouverte, et le système la ferme si l'app plante.
 //
+// Dans l'app d'un téléphone (embarque/), la prise est un bout d'une paire que l'app lui donne, déjà ouverte : ni chemin, ni
+// secret, ni entrée standard, et il s'arrête quand elle se ferme.
+//
 // Il n'attend jamais l'app : ce qu'elle ne lit pas assez vite reste dans une file, et ce qui n'a de
 // sens que tout de suite (la position, les niveaux) se jette plutôt que de s'y ajouter.
 #pragma once
@@ -32,6 +35,9 @@ public:
     using Recu = std::function<void(const msg::Message& m, std::uint16_t code, Serveur& serveur)>;
 
     Serveur(std::string chemin, std::string secret, std::string version);
+    // Sur cette prise déjà ouverte, un bout d'une paire (socketpair), qui est désormais à lui. Personne d'autre que l'app n'y
+    // parle : son bonjour n'a pas à dire de secret. Elle se ferme, ou dit une chose illisible : servir() finit.
+    Serveur(int prise, std::string version);
     ~Serveur();
     Serveur(const Serveur&) = delete;
     Serveur& operator=(const Serveur&) = delete;
@@ -90,6 +96,7 @@ private:
     using Heure = std::chrono::steady_clock::time_point;
     void servir_les_prises(std::span<const pollfd> f);
     void accepter();
+    void prendre(int prise);
     void lire();
     void traiter(const std::vector<std::uint8_t>& corps);
     void faire(const msg::Message& m, std::uint16_t code);
@@ -104,6 +111,7 @@ private:
     Ronde ronde_;
     int ecoute_ = -1;
     int app_ = -1;
+    bool donnee_ = false;       // la prise nous a été donnée : il n'en viendra pas d'autre
     bool liee_ = false;         // la prise est à nous : à retirer en partant
     bool saluee_ = false;       // l'app a dit bonjour avec le bon secret
     std::size_t avant_bonjour_ = 0;     // les octets reçus de qui ne l'a pas encore dit

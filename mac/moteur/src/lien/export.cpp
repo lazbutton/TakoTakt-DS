@@ -37,14 +37,9 @@ void fermer(int& fd) {
 
 }  // namespace
 
-bool Export::lancer(std::vector<std::uint8_t> projet, const Demande& d, std::string& pourquoi) {
-    if (en_cours()) {
-        pourquoi = "un export est déjà en cours";
-        return false;
-    }
-    // Un chemin relatif le serait au dossier du moteur, que l'app ne connaît pas.
-    if (d.vers.empty() || d.vers[0] != '/') {
-        pourquoi = "le chemin de l'export doit être entier";
+bool ExportAPart::lancer(std::vector<std::uint8_t> projet, const Demande& d, std::string& pourquoi) {
+    if (const std::string non = refus(d); !non.empty()) {
+        pourquoi = non;
         return false;
     }
     int entree[2] = {-1, -1}, sortie[2] = {-1, -1};
@@ -105,7 +100,7 @@ bool Export::lancer(std::vector<std::uint8_t> projet, const Demande& d, std::str
     return true;
 }
 
-Export::Etat Export::lire() {
+Export::Etat ExportAPart::lire() {
     char t[4096];
     ssize_t n = 0;
     while ((n = read(dit_, t, sizeof t)) > 0 || (n < 0 && errno == EINTR))
@@ -139,7 +134,7 @@ Export::Etat Export::lire() {
     return etat;
 }
 
-void Export::abandonner() {
+void ExportAPart::arreter() {
     if (pid_ > 0) {
         // SIGTERM : il s'arrête en effaçant ce qu'il avait entamé.
         kill(pid_, SIGTERM);

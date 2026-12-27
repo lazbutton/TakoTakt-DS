@@ -22,6 +22,8 @@
 #   make -C mac maquettes-compo   refait celles de Compo, repensé (mac/maquettes/compo/)
 #   make -C mac midi      l'outil des appareils MIDI, à lancer à la main, les appareils branchés :
 #                          les ports ; QUOI="ecouter 60" : ce qui arrive ; QUOI="allumer apc" : ses pads
+#   make -C mac moteur-ios le moteur en bibliothèque pour l'app iPhone (moteur/src/embarque/LISEZMOI.md) : l'appareil et le
+#                          simulateur, dans build/moteur-ios/
 #   make -C mac propre     efface build/ et le code fabriqué
 #
 # Aucun essai ne joue de son ni n'ouvre de fenêtre visible. Le clang de LLVM, s'il est là
@@ -185,3 +187,16 @@ midi: moteur
 
 propre:
 	rm -rf $(BUILD) moteur/gen app/src/gen
+
+# Le moteur en bibliothèque (S400), pour l'iPhone et l'iPad, puis pour leur simulateur : build/moteur-ios/<iphoneos ou
+# iphonesimulator>/libatelier-embarque.a. SORTES=iphonesimulator : l'un des deux seulement. Elle ne se lie que si rien n'y
+# manque (embarque-lien), et rien n'y vient d'AppKit ni ne lance de programme.
+SORTES ?= iphoneos iphonesimulator
+.PHONY: moteur-ios
+moteur-ios: $(addprefix moteur-ios-,$(SORTES))
+
+moteur-ios-%: contrats
+	@mkdir -p $(BUILD)/moteur-ios
+	$(call compiler,moteur-ios/$*,-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$* -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0)
+	@if nm -u $(BUILD)/moteur-ios/$*/libatelier-embarque.a | grep -E "posix_spawn|_NS(App|Window|View|Screen|Event|Menu)"; then \
+		echo "moteur-ios/$* : ce qui est au-dessus n'est pas pour un téléphone"; exit 1; fi
