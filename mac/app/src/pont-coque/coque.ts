@@ -41,7 +41,8 @@ export interface Tuyau {
    *   - « secret » : ce que le bonjour doit porter. Vide quand le moteur vit dans l'app (rien d'autre ne peut tenir
    *     l'autre bout) ; celui que le lanceur a écrit au moteur quand c'est un programme (la coque d'essai).
    *   - Échec : la coque n'a pas pu le lancer. pont-coque dit alors le moteur « absent », jusqu'à « relancer ».
-   * pont-coque n'en demande jamais deux à la fois.
+   * pont-coque attend la réponse avant d'en redemander un. Si elle tarde plus de quinze secondes, il la tient pour
+   * perdue et redemande : les réponses se rendent dans l'ordre des demandes, et seule la dernière compte.
    */
   ouvrir(): Promise<{ ok: true; secret: string } | { ok: false; detail: string }>;
   /**
