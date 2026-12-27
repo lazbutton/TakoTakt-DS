@@ -1,3 +1,10 @@
 maquette/images/
 maquette/banc-trait/source/donnees.h
 essais/captures/
+essais/trait
+essais/comparer
+essais/*.dSYM/
+banc/build/
+banc/*.nds
+banc/*.elf
+banc/*.map

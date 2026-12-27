@@ -1,0 +1,18 @@
+# Les essais de la nouvelle interface
+
+`make -C pieuvre/essais` : 0 échec. Sur le Mac, sans la DS, quelques secondes.
+
+- `trait` : le crayon. Les planches de la maquette redessinées en C, l'iris dans neuf états, un écran du bas entier, la réduction des textes, puis des gestes au hasard (rien ne sort de la découpe, tout ce qui change est envoyé). `./trait 40000 7` : plus de tours, une autre graine.
+- `references.mjs` : la maquette dessine elle-même les planches de `reference/`. Une planche ajoutée a son double en C dans l'essai.
+- `comparer.c` : la comparaison, pour toutes les fiches. `conforme(…)` dans un essai ; ou l'outil seul : `./comparer rom.png maquette.png planche.png [x y l h]`.
+- `captures/` : pour chaque comparaison, la maquette, la ROM, et leur différence, trois fois agrandies. En gris, ce qui est pareil ; en rouge, ce qui manque ; en vert, ce qui est en trop.
+
+## Les seuils
+
+Un pixel a 32 clartés. Deux chiffres, et les deux doivent passer.
+
+**Les faux : 0,5 % des pixels allumés au plus.** Un pixel est faux quand sa clarté s'écarte de plus de 6 de tout ce que l'autre image montre à cet endroit et juste autour. Un trait oublié, en trop, d'un autre gris ou d'une autre teinte se voit ici, même minuscule : un seul grain mal placé dans l'iris donnait 0,26 %. Un trait décalé d'un pixel, non : c'est l'autre chiffre, et l'œil. Un dessin bien porté en a zéro ; le demi pour cent couvre un bout de tiret et les pointes des lettres.
+
+**L'écart moyen : 2 clartés pour l'interface, 4,5 pour un dessin.** L'interface tombe au même endroit que dans la maquette : elle est à 0,5. Dans un dessin, un point fait 1,94 pixel ; la maquette pose ses lettres entre deux pixels, la ROM au pixel le plus proche, donc jusqu'à un demi-pixel à côté. Une planche de lettres seules donne 3,95 ; côte à côte, à la vraie taille, on ne voit pas laquelle est laquelle, et les lettres de la ROM sont toutes également nettes. Les traits, eux, restent à 1 : un dessin au-dessus de 3 qui a peu de lettres est mal placé.
+
+**Les chiffres ne remplacent pas l'œil** : ouvrir la planche. Un pixel manquait au coin d'un cadre, tous les seuils passaient.
