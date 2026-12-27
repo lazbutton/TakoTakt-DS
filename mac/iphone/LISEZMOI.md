@@ -8,7 +8,7 @@ Une app en Swift, iOS 17 au moins, sans aucune dépendance : une vue web plein �
 2. Ouvrir `mac/iphone/Atelier.xcodeproj` ; dans « Signing & Capabilities » de la cible Atelier, choisir ton équipe (Xcode l'écrit dans le projet : ne pas committer cette ligne).
 3. Brancher l'iPhone, le choisir en haut de la fenêtre, puis ⌘R. La démo s'ouvre : tenir l'iPhone couché, et toucher ▶.
 
-La fenêtre est celle du Mac, faite pour 1440 points : debout elle est minuscule, et l'encoche en couvre un bout. L'établi (vague 1) la remplacera.
+La fenêtre est celle du Mac, faite pour 1440 points : debout elle tient en entier mais minuscule, et l'encoche en couvre un bout ; couché, ▶ se touche mieux, mais le panneau SOUND et les pistes sont hors de l'écran, sans défiler. L'établi (vague 1) la remplacera.
 
 Xcode ne refait ni le moteur ni la page : après un changement dans `mac/moteur/` ou `mac/app/`, reprendre à 1.
 

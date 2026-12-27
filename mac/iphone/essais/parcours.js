@@ -56,7 +56,7 @@ async function avancer(secondes) {
   if (!(crete > -60)) throw new Error(`rien ne sonne : crête ${crete}`);
   dire(
     `la position avance : ${n(pas)} pas pour ${n(s)} s de musique (${n(attendus)} attendus), ` +
-      `${recus.messages - deja.messages} messages en ${recus.lots - deja.lots} lots, crête ${n(crete)} dB, ${apres.decrochages} décrochages`,
+      `${recus.messages - deja.messages} messages en ${recus.lots - deja.lots} lots, crête ${n(crete)} dB, sortie à ${apres.frequence} Hz par ${apres.bloc}, ${apres.decrochages} décrochages`,
   );
 }
 
@@ -65,7 +65,8 @@ await quand('la lecture part', () => position?.lecture === 1);
 await avancer(page === 1 ? 5 : 2);
 if (page === 2) return;
 
-dire(`la page : ${innerWidth} × ${innerHeight}, ${screen.orientation?.type ?? ''}`);
+const { scrollWidth, scrollHeight } = document.scrollingElement;
+dire(`la page : ${innerWidth} × ${innerHeight}, ${scrollWidth} × ${scrollHeight} de contenu, ${screen.orientation?.type ?? ''}`);
 if (tour === 2 && innerWidth < innerHeight) throw new Error('pas couchée');
 dire('capture ?');
 await attendre(3000);
