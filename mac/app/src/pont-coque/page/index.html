@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- La page d'une coque : la même que celle du Mac (interface/index.html), et sa même politique. Rien ne vient
+         d'ailleurs que de l'app, la page ne joint personne (le pont d'une coque ne passe ni par fetch ni par une
+         prise : coque.ts, « Le fil »), et aucun texte ne devient du HTML. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src-elem 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; require-trusted-types-for 'script'; trusted-types svelte-trusted-html"
+    />
+    <!-- Tant que la page est la fenêtre d'aujourd'hui, faite pour 1440 points : un téléphone la montre entière, en
+         petit. L'établi (S410) prendra la largeur de l'appareil. -->
+    <meta name="viewport" content="width=1440, viewport-fit=cover" />
+    <title>Atelier</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./entree.ts"></script>
+  </body>
+</html>
