@@ -23,6 +23,7 @@
 #include "../source/coeur/batterie.h"
 #include "../source/coeur/sequenceur.h"
 #include "../source/coeur/synthe.h"
+#include "../source/ds/autre_jeu.h"
 #include "../source/ds/dessin.h"
 #include "../source/ds/plateforme.h"
 #include "../source/ds/rendu_projet.h"
@@ -2422,6 +2423,104 @@ static void essai_processeur(void)
     VERIFIER(C.sortie_jack == CASQUE_STEREO, "le casque ne revient pas en stéréo : %d", C.sortie_jack);
 }
 
+// Le Lab, sur la DS : une autre ROM, que lance le bas de Réglages › Écran.
+static void essai_autre_jeu(void)
+{
+    titre("Réglages › Écran : passer à TakoTakt Lab, sur la DS seulement");
+    demarrer();
+    faux_autre_jeu(false, true, AUTRE_PRET);
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_ECRAN);
+    attendre(2);
+    verifier_ecrans();
+    VERIFIER(!present(W_BOUTON, B_AUTRE_JEU), "un bouton vers le Lab là où il n'y a pas d'autre ROM");
+    faux_autre_jeu(true, true, AUTRE_PRET);
+    attendre(2);
+    verifier_ecrans();
+    VERIFIER(present(W_BOUTON, B_AUTRE_JEU), "pas de bouton vers le Lab sur la DS");
+    cibles_compo("Réglages, Écran, sur la DS");
+
+    // Un projet retouché, pas enregistré : il part tel quel, l'écran l'a dit avant.
+    const int departs = faux_autre_jeu_departs();
+    P.tempo = 151;
+    toucher(W_BOUTON, B_AUTRE_JEU);
+    VERIFIER(strstr(ui_essai_message(), "s'ouvre") && faux_autre_jeu_departs() == departs, "touché : « %s », %d départs",
+             ui_essai_message(), faux_autre_jeu_departs() - departs);
+    verifier_ecrans();
+    capture("reglages-vers-le-lab");
+    // Le temps qu'on parte, rien ne se touche.
+    touche(KEY_START);
+    VERIFIER(!seq_joue(), "START pendant qu'on part : la lecture");
+    attendre(12);
+    VERIFIER(faux_autre_jeu_departs() == departs + 1, "%d départs", faux_autre_jeu_departs() - departs);
+    projet_t au_retour;
+    VERIFIER(faux_reprise() && faux_reprise()->tempo == 151 && stockage_reprise(&au_retour) && au_retour.tempo == 151
+             && !stockage_reprise(&au_retour), "le projet du retour");
+    verifier_ecrans();
+
+    // En lecture, il demande ; puis tout se tait, le Mac ne garde aucune note.
+    toucher(W_ONGLET, PAGE_PAS);
+    touche(KEY_START);
+    attendre(30);
+    VERIFIER(seq_joue(), "pas en lecture");
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_BOUTON, B_AUTRE_JEU);
+    VERIFIER(seq_joue() && strstr(ui_essai_message(), "Appuie encore"), "en lecture : « %s »", ui_essai_message());
+    toucher(W_BOUTON, B_AUTRE_JEU);
+    VERIFIER(!seq_joue(), "la lecture continue");
+    attendre(12);
+    VERIFIER(faux_autre_jeu_departs() == departs + 2 && faux_notes_midi_tenues() == 0, "%d départs, %d notes tenues",
+             faux_autre_jeu_departs() - departs, faux_notes_midi_tenues());
+    stockage_reprise(&au_retour);
+
+    // Pendant un envoi à l'Atelier, de même : il demande, puis l'envoi s'arrête.
+    C.wifi = 2;
+    strcpy(C.ssid, "Studio-DS");
+    faux_atelier(FAUX_ATELIER_ABSENT);
+    toucher(W_SECTION, SECTION_PROJET);
+    toucher(W_BOUTON, B_AU_MAC);
+    attendre(3);
+    VERIFIER(atelier_occupe(), "pas d'envoi : %d", atelier_etat(NULL));
+    toucher(W_SECTION, SECTION_ECRAN);
+    toucher(W_BOUTON, B_AUTRE_JEU);
+    VERIFIER(atelier_occupe() && strstr(ui_essai_message(), "L'envoi au Mac"), "pendant un envoi : « %s »", ui_essai_message());
+    verifier_ecrans();
+    toucher(W_BOUTON, B_AUTRE_JEU);
+    VERIFIER(!atelier_occupe(), "l'envoi continue");
+    attendre(12);
+    VERIFIER(faux_autre_jeu_departs() == departs + 3, "après un envoi : %d départs", faux_autre_jeu_departs() - departs);
+    stockage_reprise(&au_retour);
+
+    // Ce qui empêche de partir se dit, et rien n'est quitté.
+    static const struct
+    {
+        bool carte, la;
+        int lu;
+        const char *dit;
+    } REFUS[] = {
+        { false, true, AUTRE_PRET, "Pas de carte" },
+        { true, false, AUTRE_PRET, "n'est pas sur la carte" },
+        { true, true, AUTRE_ILLISIBLE, "ne se lit pas" },
+        { true, true, AUTRE_MEMOIRE, "Pas assez de mémoire" },
+    };
+    for (unsigned i = 0; i < sizeof(REFUS) / sizeof(REFUS[0]); i++)
+    {
+        faux_carte(REFUS[i].carte);
+        faux_autre_jeu(true, REFUS[i].la, REFUS[i].lu);
+        toucher(W_BOUTON, B_AUTRE_JEU);
+        attendre(12);
+        verifier_ecrans();
+        VERIFIER(strstr(ui_essai_message(), REFUS[i].dit) && faux_autre_jeu_departs() == departs + 3 && !faux_reprise(),
+                 "« %s » au lieu de « %s »", ui_essai_message(), REFUS[i].dit);
+        // La console répond encore.
+        touche(KEY_START);
+        VERIFIER(seq_joue(), "plus de lecture après « %s »", REFUS[i].dit);
+        touche(KEY_START);
+    }
+    faux_carte(true);
+    faux_autre_jeu(true, true, AUTRE_PRET);
+}
+
 // Le nombre de recherches et d'installations demandées depuis « c0 », « i0 ».
 static bool demandes(int c0, int i0, int c, int i)
 {
@@ -3817,6 +3916,7 @@ int main(int argc, char **argv)
     essai_couleurs();
     essai_processeur();
     essai_mise_a_jour();
+    essai_autre_jeu();
     essai_live();
     essai_grain();
     essai_nuage();

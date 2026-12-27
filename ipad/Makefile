@@ -30,9 +30,11 @@ SORTIE := $(RACINE)/build/ipad
 
 # TakoTakt DS : tout le cœur (un fichier posé dans source/coeur/ y entre tout
 # seul), l'interface et la carte de la DS, la console de l'app iPhone
-# (console.c, son.c, reseau_iphone.c, maj.c, coque.c, jeux.c), le dessin de la
+# (console.c, son.c, reseau_iphone.c, maj.c, coque.c, jeux.c), l'envoi à
+# l'Atelier (vers_atelier.c), l'autre ROM (autre_jeu.c : faux ici), le dessin de la
 # DS (dans dessin_ipad.c), la coque de l'iPad.
 SRC_DS := $(wildcard $(COEUR)/*.c) $(DS)/ui.c $(DS)/samples.c $(DS)/rendu_projet.c $(DS)/images.c $(DS)/stockage.c \
+          $(DS)/vers_atelier.c $(DS)/autre_jeu.c \
           $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(IOS)/jeux.c \
           $(wildcard source/*.c) $(wildcard source/*.m)
 # TakoTakt Lab, comme sa bibliothèque dans l'app iPhone : son code (un fichier
@@ -41,7 +43,7 @@ SRC_DS := $(wildcard $(COEUR)/*.c) $(DS)/ui.c $(DS)/samples.c $(DS)/rendu_projet
 # et le dessin de la DS au lieu de la liste de dessin (lab/dessin_lab.c).
 SRC_LAB := $(wildcard $(LAB)/modele/*.c) $(wildcard $(LAB)/moteur/*.c) $(wildcard $(LAB)/ui/*.c) \
            $(wildcard $(LAB)/ui/pages/*.c) $(wildcard $(LAB)/ui/vues/*.c) $(wildcard $(COEUR)/*.c) $(DS)/images.c \
-           $(IOS_LAB)/console_lab.c $(IOS_LAB)/son_lab.c $(IOS_LAB)/micro.c $(IOS_LAB)/coque_lab.c \
+           $(DS)/autre_jeu.c $(IOS_LAB)/console_lab.c $(IOS_LAB)/son_lab.c $(IOS_LAB)/micro.c $(IOS_LAB)/coque_lab.c \
            source/lab/dessin_lab.c
 
 CADRES := UIKit Foundation CoreFoundation CoreGraphics QuartzCore AudioToolbox AVFoundation

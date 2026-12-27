@@ -9,12 +9,21 @@
 // avant chaque zone redessinée le son est rempli (dessin_pause), au plus
 // toutes les 2 ms. Voir labo/LISEZMOI.md, « Le dessin et le son ».
 
+#include <stdio.h>
+#ifdef ESSAI_SAUTS
+#include <stdlib.h>
+#endif
+
 #include <nds.h>
 
 #include "ds/carte.h"
 #include "ds/dessin.h"
 #include "ds/deroule.h"
 #include "ds/plateforme.h"
+#ifdef ESSAI_SAUTS
+#include "modele/prise_cuite.h"
+#include "modele/type.h"
+#endif
 #include "modele/son.h"
 #include "moteur/moteur.h"
 #include "ui/pages.h"
@@ -62,6 +71,55 @@ static void son_si_besoin(void)
     }
 }
 
+// De retour de TakoTakt DS (ui/tako.c) : le son qu'on avait ouvert.
+static void revenir(void)
+{
+    static son_t s;
+    char quoi[NOM_MAX + 8];
+    if (!carte_reprise(&s))
+        return;
+    snprintf(quoi, sizeof(quoi), "%s loaded", s.nom);
+    son_charger(&s, quoi);
+}
+
+#ifdef ESSAI_SAUTS
+// make SAUTS=1 : passer à TakoTakt DS tout seul, une seconde après le démarrage,
+// comme la case de la carte du son (outils/sauts.sh compte les allers et retours).
+// Au premier passage, avec le son le plus lourd qui soit : des prises de quatre
+// secondes tant qu'il en tient, enregistré ; il doit se rouvrir à chaque retour.
+static void sauter(void)
+{
+    static int images;
+    if (++images != 60)
+        return;
+    consoleDebugInit(DebugDevice_NOCASH);
+    if (son()->source != SOURCE_PRISE)
+    {
+        static prise_t p;
+        const uint32_t nb = 4 * prise_freq();
+        int16_t *pcm = malloc(nb * sizeof(int16_t));
+        for (uint32_t i = 0; pcm && i < nb; i++)
+            pcm[i] = (int16_t)((i * 440 * 4 & 0xFFFF) - 32768) / 2;
+        prise_traiter(&p, pcm, nb, DEPART_TENU);
+        son_t s;
+        son_init(&s);
+        char fichier[FICHIER_MAX];
+        bool la = prise_garder(&p, &s);
+        son_charger(&s, "Take 1 kept");
+        while (la && prises_ajouter(&p) == PRISE_AJOUTEE)
+            ;
+        free(pcm);
+        son_regler(R_TYPE, TYPE_KIT);
+        son_nommer("Lourd");
+        la = la && carte_enregistrer(son(), fichier);
+        son_marquer(false);
+        fprintf(stderr, "  un son lourd %s\n", la ? "enregistre" : "PAS enregistre");
+    }
+    fprintf(stderr, "TakoTakt Lab : son %s, %d prises\n", son()->nom, prises_nb(son()));
+    tako_demander();
+}
+#endif
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -74,6 +132,7 @@ int main(int argc, char **argv)
     labo_init();
     carte_init();
     son_demarrer();
+    revenir();
     ui_init();
     audio_init();
 
@@ -115,6 +174,9 @@ int main(int argc, char **argv)
             PART(numero & 1 ? PART_HAUT : PART_BAS);
             charge_ajouter(CHARGE_ECRAN, horloge_tops() - t0 - (audio_tops_son() - s0));
             son_remplir(main);
+#ifdef ESSAI_SAUTS
+            sauter();
+#endif
         }
     }
 }

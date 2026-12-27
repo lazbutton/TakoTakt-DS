@@ -1105,6 +1105,63 @@ bool carte_charger(const char *fichier, son_t *s)
     return ok;
 }
 
+// La reprise : une lettre (C : un fichier de la carte ; U : un son d'usine), puis
+// le nom de l'un ou de l'autre.
+#define REPRISE_MAX (1 + (FICHIER_MAX > NOM_MAX ? FICHIER_MAX : NOM_MAX))
+
+static void chemin_reprise(char ch[CHEMIN_MAX])
+{
+    snprintf(ch, CHEMIN_MAX, "%s/reprise.lab", dossier);
+}
+
+// Le son d'usine de ce nom, −1 : aucun (prereglage_nomme rend alors le premier).
+static int usine_nommee(const char *nom)
+{
+    int n = prereglage_nomme(nom);
+    return strcmp(PREREGLAGES[n].nom, nom) ? -1 : n;
+}
+
+void carte_reprise_garder(const char *nom)
+{
+    char ch[CHEMIN_MAX], fichier[FICHIER_MAX], ligne[REPRISE_MAX + 1];
+    if (!prete)
+        return;
+    chemin_reprise(ch);
+    remove(ch);
+    if (carte_cible(nom, fichier))
+        snprintf(ligne, sizeof(ligne), "C%s", fichier);
+    else if (usine_nommee(nom) >= 0)
+        snprintf(ligne, sizeof(ligne), "U%s", nom);
+    else
+        return;
+    creer_dossiers();
+    FILE *f = fopen(ch, "wb");
+    if (!f)
+        return;
+    bool ok = fwrite(ligne, 1, strlen(ligne), f) == strlen(ligne);
+    if (fclose(f) != 0 || !ok)
+        remove(ch);
+}
+
+bool carte_reprise(son_t *s)
+{
+    char ch[CHEMIN_MAX], ligne[REPRISE_MAX + 1];
+    if (!prete)
+        return false;
+    chemin_reprise(ch);
+    FILE *f = fopen(ch, "rb");
+    if (!f)
+        return false;
+    size_t n = fread(ligne, 1, sizeof(ligne) - 1, f);
+    fclose(f);
+    remove(ch);
+    ligne[n] = 0;
+    int usine = ligne[0] == 'U' ? usine_nommee(ligne + 1) : -1;
+    if (usine >= 0)
+        son_usine(s, usine);
+    return usine >= 0 || (ligne[0] == 'C' && projet_fichier_valide(ligne + 1) && carte_charger(ligne + 1, s));
+}
+
 bool carte_supprimer(const char *fichier)
 {
     char ch[CHEMIN_MAX];

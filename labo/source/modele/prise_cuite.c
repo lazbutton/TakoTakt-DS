@@ -336,6 +336,21 @@ void prise_posee(uint32_t nb)
     nb_prises = gardee_nb ? 1 : 0;
 }
 
+void prises_rendre(void)
+{
+    vider_autres();
+    if (neuve != gardee)
+        rendre(neuve);
+    neuve = gardee_ds;                      // la prise gardée revient dans le tampon fixe, vide
+    poser_neuve(0);
+    nb_prises = 0;
+    sans_sample();
+    rendre(jouee);
+    jouee = jouee_ds;
+    jouee_place = 2 * GARDEE_MAX;
+    vider_jetes();
+}
+
 uint32_t prise_trames_ici(uint32_t trames, uint32_t frequence)
 {
     if (frequence == prise_freq())

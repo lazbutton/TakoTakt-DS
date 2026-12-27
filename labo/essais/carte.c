@@ -1289,6 +1289,46 @@ static void mesurer_nappe(void)
         }
 }
 
+// Le son à rouvrir au retour de TakoTakt DS (ui/tako.c), noté une fois.
+static void essai_reprise(void)
+{
+    banc_titre("la reprise : le son rouvert au retour de TakoTakt DS");
+    faux_carte(true);
+    faux_carte_vider();
+    banc_demarrer();
+    son_t s;
+    VERIFIER(carte_init() && !carte_reprise(&s), "une reprise sur une carte neuve");
+    // Un son de la carte : son fichier, tel qu'il y est.
+    char f[FICHIER_MAX];
+    charger_usine("Pad octave");
+    retoucher(40);
+    son_nommer("Aurora");
+    VERIFIER(carte_enregistrer(son(), f), "Aurora ne s'enregistre pas");
+    son_regler(P_COUPURE, 90);      // retouché depuis, laissé tomber
+    carte_reprise_garder("Aurora");
+    VERIFIER(carte_reprise(&s) && !strcmp(s.nom, "Aurora") && son_lire(&s, P_COUPURE) == 40, "Aurora : %s, coupure %d",
+             s.nom, son_lire(&s, P_COUPURE));
+    VERIFIER(!carte_reprise(&s), "rouvert deux fois");
+    // Un son d'usine.
+    carte_reprise_garder("Pad octave");
+    VERIFIER(carte_reprise(&s) && !strcmp(s.nom, "Pad octave"), "un son d'usine : %s", s.nom);
+    // Ni l'un ni l'autre : rien, et rien de ce qui était noté avant.
+    carte_reprise_garder("Aurora");
+    carte_reprise_garder("Nulle part");
+    VERIFIER(!carte_reprise(&s), "un son qui n'est nulle part : %s", s.nom);
+    // Le fichier s'en va entre-temps ; un chemin n'est pas un nom.
+    carte_reprise_garder("Aurora");
+    VERIFIER(carte_supprimer(f) && !carte_reprise(&s), "un fichier parti se rouvre");
+    FILE *r = fopen(FAUX_CARTE_RACINE "/takotakt/reprise.lab", "wb");
+    VERIFIER(r && fputs("C../sons/aurora", r) >= 0 && fclose(r) == 0 && !carte_reprise(&s), "un chemin passe");
+    faux_carte(false);
+    carte_init();
+    carte_reprise_garder("Pad octave");
+    VERIFIER(!carte_reprise(&s), "sans carte");
+    faux_carte(true);
+    carte_init();
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && !strcmp(argv[1], "nappe"))
@@ -1313,6 +1353,7 @@ int main(int argc, char **argv)
     essai_table();
     essai_nappe();
     essai_bande();
+    essai_reprise();
     faux_carte_vider();
     return banc_bilan("carte");
 }

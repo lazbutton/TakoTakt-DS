@@ -891,6 +891,12 @@ void ui_tache(void)
 {
     scanKeys();
     uint32_t appuyees = keysDown(), rep = keysDownRepeat(), tenues = keysHeld(), lachees = keysUp();
+    if (tako_tache())
+    {
+        U.pose = U.a_tenu = false;
+        haut_tache();
+        return;
+    }
     // Le son a changé de source (une prise gardée, un son chargé) : la page
     // qui n'est plus dans le rail laisse sa place à celle de son rang.
     const page_t *p = page();

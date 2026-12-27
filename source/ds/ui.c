@@ -40,6 +40,7 @@
 #include "../coeur/batterie.h"
 #include "../coeur/sequenceur.h"
 #include "../coeur/synthe.h"
+#include "autre_jeu.h"
 #include "dessin.h"
 #include "samples.h"
 #include "ui.h"
@@ -186,6 +187,7 @@ static struct
     int accent_miroir;          // le miroir : la couleur du chef (−1 : la sienne)
 
     uint32_t sans_sample;       // les pistes dont le sample vient d'être refusé, pas encore dit (bits)
+    int depart_images;          // vers le Lab : les images à attendre encore (0 : on ne part pas)
 } U;
 
 static int cle(int genre, int id)
@@ -3849,6 +3851,20 @@ static void ligne_app(const maj_t *m)
              occupe ? STYLE_DISCRET : (m->etat == MAJ_NOUVELLE ? STYLE_PLEIN : STYLE_NORMAL), &POLICE_PETITE, 4);
 }
 
+// Sur la DS, le bas de la page est à l'autre jeu : le Lab est une ROM à part,
+// que celle-ci lance (autre_jeu.h).
+static void ligne_lab(void)
+{
+    if (zone(cle(W_DECOR, 74), 3))
+    {
+        sous(0, 133, 172, 28);
+        tx(6, 145, &POLICE_CAPITALE, C_LEGENDE, "TAKOTAKT LAB");
+        tx(6, 157, &POLICE_PETITE, C_SECOND, "L'éditeur de sons");
+        d_clip_tout();
+    }
+    bouton_p(B_AUTRE_JEU, 172, 136, 80, 24, -1, "Ouvrir", U.depart_images ? STYLE_ALLUME : STYLE_NORMAL, &POLICE_PETITE, 4);
+}
+
 static void reglages_ecran(void)
 {
     entete(73, 4, 35, 248, "COULEUR D'ACCENT", NULL, 0);
@@ -3858,6 +3874,8 @@ static void reglages_ecran(void)
     maj_lire(&m);
     if (m.etat != MAJ_ABSENTE)
         ligne_app(&m);
+    else if (autre_jeu_ici())
+        ligne_lab();
     else if (zone(cle(W_DECOR, 74), 1))
     {
         sous(0, 133, LARGEUR, 28);
@@ -7550,6 +7568,60 @@ static bool enregistrer(const char *actuel)
     return true;
 }
 
+// Passer à TakoTakt Lab. D'abord tout se tait et l'écran le dit ; la carte se
+// lit quelques images plus tard, le message devant les yeux et les fins de notes
+// parties au Mac.
+#define DEPART_IMAGES 8
+static char chemin_lab[AUTRE_CHEMIN];
+
+void ui_autre_jeu(void)
+{
+    if (!autre_jeu_ici() || est_miroir() || U.depart_images)
+        return;
+    if (!stockage_pret())
+    {
+        message(MSG_ALERTE, "Pas de carte : pas de Lab");
+        return;
+    }
+    if (!autre_jeu_trouver(ROM_LAB, chemin_lab))
+    {
+        message(MSG_ALERTE, ROM_LAB " n'est pas sur la carte");
+        return;
+    }
+    seq_lacher_directes();
+    U.note_y = -1;
+    if (seq_joue())
+        seq_arret();
+    if (atelier_occupe())
+        atelier_arreter();      // ses sons ouverts se ferment, et l'Atelier l'apprend, le temps qu'on parte
+    message(MSG_ATTENTE, "TakoTakt Lab s'ouvre…");
+    U.depart_images = DEPART_IMAGES;
+}
+
+// La ROM du Lab d'abord, en entier : tant qu'elle n'est pas en mémoire, rien
+// n'est quitté. Puis le projet tel qu'il est, pour le retour, et le réseau.
+static void partir_au_lab(void)
+{
+    samples_oublier();      // sa place ; ui_tache les relit si on reste
+    int lu = autre_jeu_charger(chemin_lab);
+    if (lu != AUTRE_PRET)
+    {
+        message(MSG_ALERTE, lu == AUTRE_MEMOIRE ? "Pas assez de mémoire pour le Lab" : ROM_LAB " ne se lit pas");
+        return;
+    }
+    ensemble_quitter();
+    reseau_fermer_session();        // le BY part pendant que la carte s'écrit
+    if (!stockage_reprise_garder(P))
+    {
+        autre_jeu_oublier();
+        message(MSG_ALERTE, "Échec de l'écriture");
+        return;
+    }
+    sauver_config();
+    reseau_couper();
+    autre_jeu_partir();
+}
+
 // L'envoi d'un projet : un projet reçu d'un chef (ou illisible) ; chez le
 // chef, son envoi fini.
 static void messages_envoi(void)
@@ -7931,6 +8003,14 @@ static void appuyer(int id)
                 maj_chercher();
             break;
         }
+        case B_AUTRE_JEU:
+            if ((seq_joue() || ensemble_etat() != ENS_E_AUCUN || atelier_occupe())
+                && !confirmer(B_AUTRE_JEU, ensemble_etat() != ENS_E_AUCUN ? "Tu quitteras l'ensemble. Appuie encore"
+                                           : atelier_occupe() ? "L'envoi au Mac s'arrêtera. Appuie encore"
+                                                              : "La lecture s'arrêtera. Appuie encore"))
+                break;
+            ui_autre_jeu();
+            break;
         case B_QUITTER:
             if (ensemble_etat() == ENS_E_CHEF && ens_nb_membres(ensemble()) > 0
                 && !confirmer(B_QUITTER, "Les membres perdront le chef. Appuie encore"))
@@ -9130,6 +9210,15 @@ void ui_tache(void)
     U.l_tenu = (tenu & KEY_L) != 0;
     messages_envoi();
     messages_atelier();
+    // On part au Lab : plus rien ne se touche.
+    if (U.depart_images)
+    {
+        U.touche = -1;
+        U.a_tenu = false;
+        if (--U.depart_images == 0)
+            partir_au_lab();
+        return;
+    }
 
     if (seq_role() == ENS_MEMBRE)
         U.accord = borner(U.accord, 0, P->nb_accords - 1);

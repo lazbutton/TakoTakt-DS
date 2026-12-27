@@ -24,6 +24,8 @@ BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 # mesure d'avant.
 # make RADIO=1 : la ROM d'essai takotakt-radio.nds, où la veille du Wi-Fi
 # éteint aussi la radio (voir reseau.c). Son propre dossier build/.
+# make SAUTS=1 : takotakt-sauts.nds, la ROM d'essai qui passe au Lab toute
+# seule, et le Lab de même (make -C labo SAUTS=1) : outils/sauts.sh.
 ifeq ($(BANC),1)
 NAME		:= takotakt-banc
 GAME_TITLE	:= TakoTakt banc
@@ -39,6 +41,11 @@ NAME		:= takotakt-radio
 GAME_TITLE	:= TakoTakt radio
 GAME_SUBTITLE	:= Essai : radio eteinte en veille
 DEFINES		:= -DRADIO_ETEINTE
+else ifeq ($(SAUTS),1)
+NAME		:= takotakt-sauts
+GAME_TITLE	:= TakoTakt sauts
+GAME_SUBTITLE	:= Essai : aller et retour au Lab
+DEFINES		:= -DESSAI_SAUTS
 else
 NAME		:= takotakt
 GAME_TITLE	:= TakoTakt

@@ -103,6 +103,12 @@ bool carte_trop_longue(void);
 bool carte_supprimer(const char *fichier);
 // Faux : un autre son porte déjà ce nom, ou la carte.
 bool carte_renommer(const char *fichier, const char *nom, char nouveau[FICHIER_MAX]);
+// Le son à rouvrir au retour de TakoTakt DS (ui/tako.c), noté dans
+// takotakt/reprise.lab : celui de la carte qui a ce nom, ou le son d'usine ; aucun
+// des deux : rien n'est noté. Relu une fois, au démarrage du Lab, puis ôté ; faux,
+// et « s » n'a pas changé : rien à rouvrir.
+void carte_reprise_garder(const char *nom);
+bool carte_reprise(son_t *s);
 // Les projets de TakoTakt DS : la liste, puis un projet relu (projet_relire)
 // sans rien y écrire.
 int carte_projets(fiche_projet_lab_t *liste, int max);

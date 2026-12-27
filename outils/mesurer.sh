@@ -56,6 +56,7 @@ if pid == 0:
     os.environ['HOME'] = os.environ['CFFIXED_USER_HOME'] = maison
     os.execv(MELONDS, ['melonDS', rom])
 fin, reste, lancee, fini = time.time() + duree, b'', False, False
+voulus, sauts = int(os.environ.get('SAUTS', 0)), 0       # outils/sauts.sh : les démarrages à compter
 while not fini and time.time() < fin:
     if not select.select([journal], [], [], 0.5)[0]:
         continue
@@ -73,6 +74,8 @@ while not fini and time.time() < fin:
         if lancee and l and not l.startswith(BAVARDAGE + ('Game is',)):
             print(l, flush=True)
         fini |= l.startswith('Fini')
+        sauts += l.startswith(('TakoTakt DS :', 'TakoTakt Lab :'))
+        fini |= 0 < voulus <= sauts
 os.kill(pid, signal.SIGKILL)
 os.waitpid(pid, 0)
 if not fini:

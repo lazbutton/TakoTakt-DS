@@ -301,6 +301,11 @@ static void lire_plan(void)
             if (*c >= 'A' && *c <= 'Z')
                 *c = (char)(*c + 'a' - 'A');
     copier(L.unite, sizeof(L.unite), lieu_nom(p->lieu));
+    if (plan_autre(p))
+    {
+        strcpy(L.valeur, "TakoTakt");
+        strcpy(L.unite, "DS");
+    }
     if (p != page())
     {
         for (int k = 0; k < 3; k++)

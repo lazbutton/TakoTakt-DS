@@ -1,6 +1,7 @@
 // TakoTakt DS : projets et réglages sur la carte.
 //
 // takotakt/reglages.bin        les réglages de la machine
+// takotakt/reprise.sds         le projet en cours, le temps de passer par le Lab (autre_jeu.h)
 // takotakt/projets/demo.sds    un projet par fichier, nommé d'après lui
 // takotakt/sons/aurora.son     les sons faits dans TakoTakt Lab (lus ; rangés : renommés,
 //                              dupliqués, supprimés, marqués d'un favori ou d'une étiquette)
@@ -285,12 +286,9 @@ bool stockage_enregistrer(const char *actuel, const projet_t *p, char fichier[FI
     return true;
 }
 
-bool stockage_charger(const char *fichier, projet_t *p)
+static bool relire_projet(const char *nom, projet_t *p)
 {
-    if (!pret || !projet_fichier_valide(fichier))
-        return false;
-    char nom[CHEMIN_MAX];
-    FILE *f = chemin(nom, sizeof(nom), fichier) ? fopen(nom, "rb") : NULL;
+    FILE *f = fopen(nom, "rb");
     if (!f)
         return false;
     static uint8_t octets[sizeof(projet_t)];
@@ -301,6 +299,35 @@ bool stockage_charger(const char *fichier, projet_t *p)
         return false;
     *p = lu_p;
     return true;
+}
+
+bool stockage_charger(const char *fichier, projet_t *p)
+{
+    char nom[CHEMIN_MAX];
+    return pret && projet_fichier_valide(fichier) && chemin(nom, sizeof(nom), fichier) && relire_projet(nom, p);
+}
+
+static void chemin_reprise(char nom[CHEMIN_MAX])
+{
+    snprintf(nom, CHEMIN_MAX, "%s/reprise.sds", dossier);
+}
+
+bool stockage_reprise_garder(const projet_t *p)
+{
+    char nom[CHEMIN_MAX];
+    chemin_reprise(nom);
+    return ecrire(nom, p, sizeof(*p));
+}
+
+bool stockage_reprise(projet_t *p)
+{
+    if (!pret)
+        return false;
+    char nom[CHEMIN_MAX];
+    chemin_reprise(nom);
+    bool la = relire_projet(nom, p);
+    remove(nom);        // une fois : au démarrage suivant, le projet de la carte
+    return la;
 }
 
 bool stockage_existe(const char *fichier)

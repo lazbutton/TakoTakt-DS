@@ -584,6 +584,15 @@ et le ferme. Les chiffres sont en temps de la DS : la vitesse du Mac n'y
 change rien. La démo est moyennée sur vingt secondes, et dit aussi la mémoire
 qui reste.
 
+Et une épreuve : les deux ROM qui se lancent l'une l'autre toutes seules (« Passer
+d'un jeu à l'autre »), huit démarrages d'affilée. Chacune dit ce qu'elle a
+retrouvé : le tempo de TakoTakt DS doit monter d'un à chaque retour, le Lab garder
+son kit de six prises.
+
+```bash
+outils/sauts.sh
+```
+
 ### Deux pièges de BlocksDS sur macOS
 
 - Le `make` de macOS (3.81) compile les fichiers `.arm.c` en Thumb au lieu
@@ -604,6 +613,42 @@ L'ancienne `synthe-ds.nds` peut être effacée de la carte. Au premier
 lancement, le dossier `synthe-ds/` de la carte devient `takotakt/` : les projets
 et les réglages suivent. Les projets numérotés (`0001.sds`) prennent alors le
 nom de leur projet (`mon_morceau.sds`), et le projet en cours le reste.
+
+Mettre aussi le Lab de la même version à côté (« Mettre le Lab sur la R4 ») :
+les deux se lancent l'un l'autre.
+
+### Passer d'un jeu à l'autre
+
+Sur la DS, TakoTakt DS et TakoTakt Lab sont deux ROM. On passe de l'une à l'autre
+sans revenir au menu de la carte :
+
+- **de TakoTakt DS au Lab** : Réglages › Écran, en bas, « TakoTakt Lab », *Ouvrir*.
+  En lecture, dans un ensemble ou pendant un envoi à l'Atelier, il demande
+  d'appuyer encore : la musique et l'envoi s'arrêtent, l'ensemble et la session
+  du Mac se quittent ;
+- **du Lab à TakoTakt DS** : SELECT (la carte du son), puis *TAKOTAKT DS*, en haut à
+  droite (à la croix : ↑ jusqu'en haut, A). Un son qui a des changements se
+  demande d'abord, comme partout dans le Lab (*SAVE FIRST*, *DROP*, B : rester).
+
+Au retour, TakoTakt DS retrouve **son projet tel qu'on l'a laissé, enregistré ou
+non** (gardé dans `takotakt/reprise.sds`, une fois ; il faut encore l'enregistrer
+pour le garder), sur sa première page ; le Lab rouvre le son de la carte, ou le son
+d'usine, qu'on y avait (`takotakt/reprise.lab`). Un son fait dans le Lab est tout de
+suite dans la famille *Carte*. La DS éteinte entre les deux, c'est pareil : la
+reprise attend le prochain lancement de ce jeu.
+
+Les deux ROM gardent leur nom, `takotakt.nds` et `takotakt-lab.nds`, dans le même
+dossier, à la racine de la carte ou dans un dossier de la racine (`Games/`). Une
+ROM absente ou abîmée se dit, et rien n'est quitté. Une version d'avant celle-ci
+s'ouvre, mais ne sait pas revenir. Sur l'iPhone, on glisse l'écran du haut (voir
+« Deux jeux ») ; la 3DS n'a pas le Lab.
+
+Comment (`source/ds/autre_jeu.c`) : la ROM qui tourne lit l'autre en entier en
+mémoire, lui donne le pilote de la carte (DLDI) que le menu lui avait donné, garde
+de quoi revenir, fait redémarrer l'ARM7 et lui cède la console, comme si on l'avait
+lancée du menu. Il lui faut 0,8 Mo : TakoTakt DS rend ses samples, le Lab son rendu,
+puis ses prises si elles prennent trop de place (elles sont sur la carte, ou
+laissées tomber). `outils/sauts.sh` l'essaie dans melonDS (« Compiler et essayer »).
 
 ### Publier les deux ROM
 
@@ -1164,7 +1209,8 @@ en gris : ce qui est choisi ou allumé est blanc.
   de nouveau : CLOUD, ce qu'on peut rendre d'une prise.
 
 SELECT ouvre **la carte du son** : chaque page a sa case, à un toucher, celles
-des onglets à plusieurs pages comprises. B ramène à la page d'où l'on vient, et de
+des onglets à plusieurs pages comprises ; sur la DS, *TAKOTAKT DS* y passe à l'autre
+jeu (« Passer d'un jeu à l'autre »). B ramène à la page d'où l'on vient, et de
 nouveau B à celle qu'on a quittée.
 
 #### Les types de sampling
@@ -1304,7 +1350,7 @@ Les gestes de TakoTakt DS : la croix choisit, A tenu règle, Y fait entendre.
 | X tenu | Le son de départ, tel qu'il a été chargé |
 | Y tenu | Un accord d'essai, où qu'on soit |
 | L, R | L'onglet d'avant, d'après ; de SYNTH à PUSH, dans l'ordre de la chaîne |
-| SELECT | La carte du son : toutes les pages, lieu par lieu. On touche une case, ou la croix puis A ; SELECT, L et R y sautent d'un lieu à l'autre |
+| SELECT | La carte du son : toutes les pages, lieu par lieu. On touche une case, ou la croix puis A ; SELECT, L et R y sautent d'un lieu à l'autre. En haut à droite, *TAKOTAKT DS* : passer à l'autre jeu |
 | START | Lancer, arrêter la phrase |
 
 ### Mettre le Lab sur la R4
@@ -1896,7 +1942,8 @@ le violet et le cyan de TakoTakt, sauf celle qui prendrait la teinte de
 l'accent : en lilas, la Mélodie passe en rose ; en menthe, l'Arpège passe en
 lilas et la Mélodie en rose. Le choix redessine les deux écrans et se garde
 sur la carte (`reglages.bin`), pour tous les projets ; des réglages d'avant
-démarrent en rose. Toutes les teintes sont sur la grille 15 bits de la DS :
+démarrent en rose. Sous les cartes, sur la DS, *Ouvrir* passe à TakoTakt Lab
+(« Passer d'un jeu à l'autre »). Toutes les teintes sont sur la grille 15 bits de la DS :
 des fonds « encre » (des gris à peine bleutés), ni dégradé ni transparence.
 
 **La charge du processeur** est mesurée à l'horloge du bus (33,5 MHz), par
@@ -3191,6 +3238,17 @@ Le clic, que l'autre logiciel lit :
   son et son retard, estimé à 10 ms, le toucher, la charge, le Wi-Fi, le menu
   HOME, le capot fermé) ; une vraie session avec le Mac, une vraie DS ; si la
   box reconnaît une 3DS.
+- **Passer d'un jeu à l'autre sur la DS** (26 décembre) : dans melonDS
+  (`outils/sauts.sh`), les deux ROM se lancent l'une l'autre, jusqu'à douze
+  démarrages d'affilée ; TakoTakt DS part son Wi-Fi connecté et se reconnecte au
+  retour, son tempo retouché sans l'enregistrer est là à chaque fois ; le Lab part
+  avec un kit de six prises (le plus lourd qu'il tienne), le lâche faute de place et
+  le rouvre au retour. L'autre ROM s'y lit en 0,2 s, sur une carte imitée. Sur le
+  Mac, les essais d'interface des deux jeux (le bouton, la case, la question, chaque
+  refus) et ceux de la carte (la recherche, l'en-tête, les reprises) passent. **Pas
+  vérifié** : tout sur la console. Le pilote DLDI d'une vraie R4, recopié d'une ROM à
+  l'autre, est ce qui a le plus de chances de surprendre ; et le temps de lecture de
+  sa carte.
 - **Les deux jeux de l'app de l'iPhone** (TakoTakt DS et TakoTakt Lab, 25
   décembre) : dans le simulateur (iPhone 17), l'app se construit avec ses
   deux cibles, on glisse l'écran du haut de TakoTakt DS au Lab et retour, le
@@ -3546,6 +3604,8 @@ source/ds/             la DS
                        fichiers de la carte, à qui écrire
   horloge_audio.c      horloge (TIMER1 et TIMER2), flux audio maxmod
   horloge_calcul.h     l'heure longue tirée des deux timers (essayée sur le Mac)
+  autre_jeu.c          passer à l'autre ROM (TakoTakt Lab, ou TakoTakt DS) : la
+                       trouver sur la carte, la lire, lui laisser la console
   stockage.c           projets (un fichier nommé d'après chacun), sons du Lab
                        (listés, lus) et réglages sur la carte
   samples.c            les samples du projet : lus sur la carte, gardés en
@@ -3646,6 +3706,7 @@ outils/box.sh          fabrique l'appli de la box (--installer : sur le téléph
                        --jams : les jams sur le Mac ; --chef : un chef d'essai)
 outils/mesurer.sh      le banc, la charge de la démo et celle du Lab, lus au journal de
                        melonDS
+outils/sauts.sh        les deux ROM de la DS se lancent l'une l'autre dans melonDS
 outils/trois_ds.sh     compile la version 3DS, dans l'image Docker de devkitPro
 outils/ipad.sh         l'app de l'iPad mini : la signer (--signer), l'installer
                        sur l'iPad branché (--installer), lire son journal

@@ -143,6 +143,7 @@ enum
     B_SONS,         // Son : le nom du son, qui ouvre et ferme la vue des sons
     B_AU_MAC,       // Réglages › Projet : l'envoyer à TakoTakt Atelier ; pendant l'envoi : l'arrêter
     B_AU_MAC_ARRETER,
+    B_AUTRE_JEU,    // Réglages › Écran, sur la DS : passer à TakoTakt Lab (autre_jeu.h)
     B_FIN,
     // Les boutons des lots, une plage chacun (lot_du_bouton de ui.c). Le
     // clavier ouvert pour l'un d'eux (ouvrir_clavier) revient à son fragment.

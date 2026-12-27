@@ -106,6 +106,7 @@ They must all end with **`0 échecs`** (0 failures). For a longer random run, pa
 | `make MESURE=2` | `takotakt-mesure2.nds` | Same with the demo as-is |
 | `make MESURE=3` | `takotakt-mesure3.nds` | The demo as-is with the sound off, as when a mirror plays it (*Son ici* off) |
 | `make MESURE=5` | `takotakt-mesure5.nds` | Sends the card's current project to TakoTakt Atelier over melonDS's Wi-Fi (run it with `node mac/app/outils/recevoir.ts <card folder>`) |
+| `make SAUTS=1` | `takotakt-sauts.nds` | Test ROM that opens the Lab by itself; `outils/sauts.sh` runs it back and forth with the Lab's in melonDS |
 | `make RADIO=1` | `takotakt-radio.nds` | Experimental: Wi-Fi sleep also turns the radio off |
 | `make COMPDB=1` | `compile_commands.json` | For clangd and other editor tooling |
 | `make clean` | | Removes `build/` and the ROM |
@@ -125,6 +126,12 @@ On macOS, use `cp -X` and `dot_clean` so that no `._` files end up on the card (
 ```bash
 cp -X takotakt.nds "/Volumes/NO NAME/Games/" && dot_clean -m "/Volumes/NO NAME" && diskutil eject "/Volumes/NO NAME"
 ```
+
+### Switch between the two ROMs
+
+TakoTakt DS and [TakoTakt Lab](#takotakt-lab-the-sound-editor) open each other, with no trip back to the flashcart menu. From TakoTakt DS: *Réglages › Écran*, **Ouvrir** at the bottom. From the Lab: SELECT, then **TAKOTAKT DS** at the top right. TakoTakt DS comes back with its project as you left it, saved or not (kept once in `takotakt/reprise.sds`); the Lab asks before dropping unsaved changes, then reopens on the same sound.
+
+Keep both files under their own names (`takotakt.nds`, `takotakt-lab.nds`), side by side, at the root of the card or in one of its top-level folders. `source/ds/autre_jeu.c` does what a flashcart menu does: it reads the other ROM into memory, hands it the card's DLDI driver, restarts the ARM7 through libnds and jumps. Tested in melonDS only, not on a console yet.
 
 ### Controls
 
@@ -152,7 +159,7 @@ A second ROM (`labo/`) for making sounds, saved to the card for TakoTakt DS. Its
 - **SOUND**: start from a factory sound, a saved one, a track of a TakoTakt DS project, a random roll, a take from the microphone (up to 8 s at 16 kHz on the DS, 60 s at 32 kHz on iPhone; trimmed and brought to full level), or a WAV file from `takotakt/import/`. Saved sounds can be starred, tagged, sorted and searched. *History* goes back to any past gesture.
 - **SYNTH**: the 40 settings of the TakoTakt DS synth. A sound shaped here is saved as a **patch**, which TakoTakt DS plays and edits live.
 - **Sampling types**: you say what you are about to record, and the microphone, the take's page, what START plays and what TakoTakt DS receives all follow. *Note*: one held note across the keyboard, its pitch and loop proposed. *Kit*: one hit per key from C1, each with its own tuning, level and choke group, a 16-step beat and velocity pads. *Loop*: recorded to a click, cut into slices that follow the tempo (or stretched, on iPhone, or sped up like tape), with its own order, jumps and stutter. *Wave*: 16 to 128 cycles cut from the take, played as an oscillator that is in tune on every key and that the envelope or the LFO can scan. *Pluck*: the take strikes (or keeps rubbing) a string tuned by the keys. *Tape*: the take as a tape, with its speed, spin-up, wow and age, dragged and flicked under the stylus. *Talk*: a few words, one syllable per note at the same speed on every key, the voice flattened to one pitch. *Cloud*: a cloud of grains whose place and grain size follow the stylus. *Pad*: part of the take stretched into a seamless 2, 4 or 8 s loop. The Lab listens to the take and suggests another type if it hears one; you can switch at any time without losing anything. The DS computes no grains: it plays a *Talk* as one flat note and a *Cloud* made on iPhone as a pad rendered into the file, and making a *Pad* takes an iPhone (playing one does not).
-- **The sound map**: SELECT shows every page at once, one tap away; B goes back to where you came from.
+- **The sound map**: SELECT shows every page at once, one tap away (and, on the DS, the way back to TakoTakt DS); B goes back to where you came from.
 - **The sampler pages**, behind the type's tab: slice a take at its hits (one key per slice), keep up to 16 takes in one sound (sorted by pitch, or as a kit). On iPhone only: pinch to zoom, play the take as a cloud of grains, stretch it, shift its pitch, fit it to a tempo, clean it. *Cloud*, in EXPORT, renders the grains as a plain sample the DS can play, and also makes pads, extreme stretches, wavetables and tuned voices out of a take.
 - **PUSH**: six modules only the Lab computes: *Stack* (up to 7 voices a note), *Motion*, *Chorus*, *Space* (reverb), *Tone*, and *Grain* (iPhone only; the DS plays the sound dry). Turn one on and the sound is rendered as a multi-zone, looped **sample** instead.
 - **PLAY** and **EXPORT**: phrases or a touch keyboard while you edit; then render, compare the sample with the live sound, name it and save it. The file keeps its recipe, so the Lab can open it again.
@@ -351,6 +358,7 @@ source/
     reseau.c          Wi-Fi, UDP sockets, Wi-Fi sleep, the ensemble (local wireless, or UDP 5008)
     vers_atelier.c    Sending to TakoTakt Atelier (UDP 5009): Wi-Fi, files on the card, who to write to
     horloge_audio.c   Clock (TIMER1 + TIMER2), maxmod stream, CPU load
+    autre_jeu.c       Opens the other ROM (the Lab, or TakoTakt DS): finds it on the card, loads it, hands over the console
     stockage.c        Projects (one file each, named after it), Lab sounds (listed and read) and settings on the SD card
     samples.c         The project's samples: read from the card, kept in memory, handed to the synth
     banc.c            Engine bench (make BANC=1)

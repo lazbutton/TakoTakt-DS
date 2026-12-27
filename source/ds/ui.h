@@ -15,5 +15,7 @@ void ui_message(const char *format, ...) __attribute__((format(printf, 1, 2)));
 // Lab, qui y enregistre ses sons) : les sons de la carte se relisent, et les
 // samples du projet, dont le fichier a pu être refait sous le même nom.
 void ui_carte_changee(void);
+// Passer à TakoTakt Lab (le bouton de Réglages › Écran, sur la DS).
+void ui_autre_jeu(void);
 
 #endif

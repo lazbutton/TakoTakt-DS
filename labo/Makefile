@@ -5,6 +5,7 @@
 #   make -C labo CHARGE=1           takotakt-lab-charge.nds : un déroulé d'une minute et demie (chaque module, chaque
 #                                   page), la charge du processeur écrite en bas de l'écran du haut
 #   make -C labo CHARGE=2           takotakt-lab-charge2.nds : les pages d'une prise et les cuissons seulement (CHARGE=3 : les types qui jouent et les cuissons)
+#   make -C labo SAUTS=1            takotakt-lab-sauts.nds : passe à TakoTakt DS toute seule (outils/sauts.sh)
 #   outils/mesurer.sh labo/takotakt-lab-charge.nds      ses chiffres, lus dans un melonDS à part
 #   make -C labo/essais             les essais sur le Mac, sans la DS
 #   make -C labo clean
@@ -12,7 +13,8 @@
 # Ce qu'elle compile : tout labo/source/ (un fichier ajouté sous ce dossier est
 # pris tel quel, sans rien changer ici), le cœur de TakoTakt DS tel quel
 # (../source/coeur, avec -DLABO -DSAMPLES -DNB_VOIX_MAX=32), et de ../source/ds
-# le dessin et les images (dessin.c, images.c). Pas de Wi-Fi.
+# le dessin, les images et le passage à l'autre ROM (dessin.c, images.c,
+# autre_jeu.c). Pas de Wi-Fi.
 #
 # Ne pas mettre de commentaire « # » au bout des lignes de réglage : make
 # garderait les espaces dans la valeur.
@@ -25,6 +27,10 @@ ifneq ($(filter 1 2 3,$(CHARGE)),)
 NAME		:= takotakt-lab-charge$(filter 2 3,$(CHARGE))
 GAME_SUBTITLE	:= CPU load
 DEFINES		:= -DLABO_CHARGE=$(CHARGE)
+else ifeq ($(SAUTS),1)
+NAME		:= takotakt-lab-sauts
+GAME_SUBTITLE	:= Test: back and forth
+DEFINES		:= -DESSAI_SAUTS
 else
 NAME		:= takotakt-lab
 GAME_SUBTITLE	:= Sound editor
@@ -39,7 +45,7 @@ GAME_ICON	:= icon.gif
 DEFINES		+= -DLABO -DSAMPLES -DNB_VOIX_MAX=32
 
 SOURCEDIRS	:= source ../source/coeur
-SOURCES_C	:= ../source/ds/dessin.c ../source/ds/images.c
+SOURCES_C	:= ../source/ds/dessin.c ../source/ds/images.c ../source/ds/autre_jeu.c
 # "labo.h", "modele/son.h", "moteur/moteur.h", "ui/kit.h", "ds/carte.h" ; puis
 # de TakoTakt DS "coeur/synthe.h", "ds/dessin.h" (et les noms nus du cœur).
 INCLUDEDIRS	:= source ../source ../source/coeur
