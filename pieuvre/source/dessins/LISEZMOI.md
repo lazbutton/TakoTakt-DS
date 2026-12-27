@@ -49,6 +49,34 @@ Les macros prennent une constante à virgule (`PT(2.5)`) ou un entier, variable 
 | `String(v)`, `+12` | `nombre(t, v, false)`, `nombre(t, v, true)` |
 | `hasard(a, b)` | le même nombre, de 0 à 65535, mais il coûte dix sinus |
 
+`bezier(…, 0)` prend elle-même juste assez de points (`BEZIER_POINTS + 1` au plus) : c'est ce qu'il faut presque toujours.
+
+## La pieuvre (`poulpe.h`)
+
+La tête, les bras, les yeux, ses poses : portés une fois pour toutes. Un champ laissé à zéro prend la valeur que la maquette lui donne d'office.
+
+| En JavaScript | En C |
+|---|---|
+| `{ x, y, r, rot, ex, ey }` | `poulpe_t C = { .x = PT(64), .y = PT(47), .r = PT(9), .rot = TOUR(0.02) }` ; `ex`, `ey` en `PART` |
+| `souple(P, n)`, `onde(P, n)` | `souple(vers, P, nb)`, `onde(vers, P, nb)` : elles choisissent `n` ; `COURBE_POINTS` par morceau au plus |
+| `place(C, u, v)` | la même, `u` et `v` en `PT` |
+| `tete(C)` | `tete(P, &C)`, `TETE_POINTS` au plus ; `T.cacher(tete(C))` : `cacher(V, P, tete(P, &C))` |
+| `corps(C, g, d)` | `corps(P, &C, g, ng, d, nd)` |
+| `bras(C, c, { sol, main, coude, hanche, pied })` | `bras(P, &C, c, &(cote_t){ .sol = …, .main = &m, … })`, `BRAS_POINTS` au plus |
+| `regard(T, C, 'clos', { du, dv, n })` | `regard(V, &C, CLOS, du, dv, gris)` ; `ecart` est dans `poulpe_t` ; `'vide'` : `VIDE` |
+| `yeux(T, C, { og, od, du, dv, l, n })` | `yeux(V, &C, og, od, du, dv, PT(l), gris)` ; `l` vaut 2 quand le JavaScript n'en dit rien |
+| `pieuvre(T, C, { g, d, sol, humeur, … })` | `pieuvre(V, &C, &g, &d, &(pose_t){ .humeur = RIRE })` ; `sol` va dans chaque côté |
+| `nageuse(T, C, { elan, phase, long })` | `nageuse(V, &C, &(nage_t){ PART(elan), TOUR(phase), PT(long) })` ; `elan` n'a pas de valeur d'office (0,5 en JavaScript) |
+| `huitBras(C, mains)` | `huit_bras(P, &C, i, main, 0)`, un bras à la fois |
+| `mini(T, x, y, { pose, r, du, dv })` | `mini_pieuvre(V, x, y, &(mini_t){ .pose = GUETTE, .r = PT(3.6), .du = PT(0.35) })` (`mini` est le plus petit de deux nombres) |
+| … `n` | `.pale = GRIS(15) - n` |
+| … `c: -1`, `cache: false` | `.gauche = true`, `.transparente = true` |
+| … `temps: pas(t) / 4` | `.temps = (int)(M->position * 32)` : un angle, `TOUR(temps / 2)` |
+
+Pas porté : `adoucir` et `joindre` (ici, `corps` ramène un bras à côté du cou et le crayon arrondit ; à l'œil, pareil). Seuls l'accueil et le nœud de la charge s'en servent encore sans passer par une cuisson. S'il le leur faut, une version en C est dans l'historique : `git show 34eefd5a:pieuvre/source/dessins/poulpe.c`.
+
+Ce qu'elle coûte : la petite, 1,2 ms (0,6 quand elle guette) ; debout, 1,8 ms (r = 4), 2,8 (r = 11), 3,8 (r = 20) ; sa tête seule, 0,4 à 0,9 ; la nageuse, 1,8.
+
 ## La marche à suivre
 
 1. **Lire le JavaScript et ses usages dans `pages.js`.** Ne porter que ce que le jeu montre : l'iris a perdu son nom, son cartouche et sa cachette, que la page Son ne lui demande jamais. Le dire en tête du fichier.
@@ -70,24 +98,3 @@ conforme("iris-repos", &ecran_image[HAUT][0][0], ACCENT_ROSE, "reference/iris-re
 ```
 
 Ce que disent les chiffres, et quoi regarder : `essais/LISEZMOI.md`.
-
-## La pieuvre (`poulpe.h`)
-
-Elle est portée une seule fois, dans `poulpe.c` : un dessin ne la redessine jamais. Seule sa version en trait fin existe (`T.hd`) ; dans le JavaScript, sauter ce qui est sous `T.hd ? … : …` du côté des points.
-
-| En JavaScript | En C |
-|---|---|
-| `{ x, y, r }`, avec `rot`, `ex`, `ey` | `poulpe_t C = poulpe(x, y, r);` puis `C.rot = TOUR(0.02);` |
-| `tete(C)`, `place(C, u, v)` | `poulpe_tete(P, &C)`, `poulpe_place(&C, u, v)` |
-| `corps(C, g, d)`, `joindre(…, { k, fort })` | `poulpe_corps(P, &C, g, ng, d, nd)`, `poulpe_joindre(…, k, fort)` |
-| `bras(C, 1, { sol, main, coude })` | `bras_t B = bras_vers(sol, main, coude); poulpe_bras(P, &C, 1, &B)` ; sans `main`, `bras_au_sol(sol)` ; sans rien, `bras_pose(&C)` |
-| `regard(T, C, 'rire', { du, dv })` | `poulpe_regard(V, &C, RIRE, du, dv)` |
-| `yeux(T, C, { og, od, … })` | `poulpe_yeux(V, &C, true, false, …)` |
-| `pieuvre(…)`, `nageuse(…)`, `huitBras(…)` | `poulpe_debout`, `poulpe_nageuse`, `poulpe_huit_bras` |
-| `mini(T, x, y, { pose: 'pend', r: 3.4 })` | `mini_t M = mini_pose(PEND); M.r = PT(3.4); poulpe_mini(V, x, y, &M)` |
-| `temps: pas(t) / 4` | `M.temps = position / 4` |
-| `souple(P)`, `onde(P)`, `adoucir(P, 0.7)` | les mêmes, qui écrivent dans un tableau |
-
-Une différence avec le JavaScript : lui adoucit le trait d'un bout à l'autre, le C seulement autour du cou, le seul endroit anguleux. Les bras qu'on lui donne doivent donc déjà être des courbes : `souple` ou `onde`, pas trois points à angle vif. Une ligne anguleuse passe par `adoucir`.
-
-Deux dessins prennent des morceaux du sien (`pieuvre-chut`, `pieuvre-enregistre` écrivent leurs propres bras) : ce qui leur est propre reste dans leur fichier.

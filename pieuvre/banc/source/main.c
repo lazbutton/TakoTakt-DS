@@ -1,17 +1,11 @@
 // Le banc du crayon : il écrit ses chiffres au journal de melonDS (outils/mesurer.sh). Rien ne joue : ce sont les coûts seuls.
-#include <nds.h>
-#include <stdio.h>
 #include <string.h>
+#include "banc.h"
 #include "../../source/dessins/dessins.h"
-#include "../../source/dessins/poulpe.h"
 #include "../../source/trait/ecrans.h"
 #include "../../source/trait/tables.h"
 #include "../../essais/ecran_type.h"
 #include "donnees.h"
-
-static void debut(void) { cpuStartTiming(0); }
-static unsigned us(int fois) { return (unsigned)(timerTicks2usec(cpuEndTiming()) / (unsigned)fois); }
-#define TOURS 10
 
 // Une page du banc d'avant : ses traits, en 1/16 de pixel, avec leur clarté.
 static void page(const vue_t *V, const int16_t *d)
@@ -24,6 +18,8 @@ int main(void)
 {
     consoleDebugInit(DebugDevice_NOCASH); ecrans_init(); for (int i = 0; i < 30; i++) swiWaitForVBlank();
     vue_t H = vue_interface(HAUT), B = vue_interface(BAS), D = vue_dessin(HAUT, 4, 18); musique_t M = { 0 };
+
+    banc_poulpe();
 
     // l'iris qui vit : une mesure, dix images par seconde, la coupure qui tourne, une note toutes les trois doubles croches
     unsigned somme = 0, pire = 0, lent = 0; enum { IMAGES = 20 };
@@ -59,13 +55,6 @@ int main(void)
     static pt_t A[ARC_POINTS]; debut(); for (int i = 0; i < 100; i++) arc(A, PT(64), PT(25), PT(25), PT(25), 0, TOUR(1), 0); fprintf(stderr, "un cercle de 25 points, calcule : %u us\n", us(100));
     debut(); for (int i = 0; i < 100; i++) rond(&D, PT(64), PT(25), PT(25), BLANC); fprintf(stderr, "le meme, calcule et trace : %u us\n", us(100));
     debut(); for (int i = 0; i < 100; i++) cacher(&D, A, arc(A, PT(64), PT(32), PT(25), PT(25), 0, TOUR(1), 0)); fprintf(stderr, "le meme, cache : %u us\n", us(100));
-
-    // la pieuvre : cachée dans un dessin, puis debout, au logo
-    { mini_t m = mini_pose(DEBOUT); debut(); for (int i = 0; i < TOURS; i++) poulpe_mini(&D, PT(40), PT(40), &m); unsigned debout = us(TOURS); m.pose = PEND; debut(); for (int i = 0; i < TOURS; i++) poulpe_mini(&D, PT(40), PT(4), &m); unsigned pend = us(TOURS);
-      m.pose = GUETTE; debut(); for (int i = 0; i < TOURS; i++) poulpe_mini(&D, PT(80), PT(40), &m); fprintf(stderr, "la pieuvre minuscule : debout %u us, pendue %u us, qui guette %u us\n", debout, pend, us(TOURS));
-      poulpe_t C = poulpe(PT(64), PT(34), PT(11)); bras_t g = bras_pose(&C), d = bras_vers(g.sol, pt(PT(90), PT(20)), PT(5)); debut(); for (int i = 0; i < TOURS; i++) poulpe_debout(&D, &C, &g, &d, OUVERTS, 0, 0, BLANC, true); unsigned grande = us(TOURS);
-      static pt_t P[CORPS_POINTS], G[BRAS_POINTS], E2[BRAS_POINTS]; debut(); for (int i = 0; i < TOURS; i++) { int a = poulpe_bras(G, &C, -1, &g), b = poulpe_bras(E2, &C, 1, &d); poulpe_corps(P, &C, G, a, E2, b); } unsigned calcul = us(TOURS);
-      debut(); for (int i = 0; i < TOURS; i++) poulpe_nageuse(&D, &C, 128, i * 4000, PT(26), OUVERTS, 0, 0, BLANC, true); fprintf(stderr, "la pieuvre du logo : debout %u us, dont %u de calcul ; elle nage %u us\n", grande, calcul, us(TOURS)); }
 
     // le trait lui-même
     debut(); for (int i = 0; i < 100; i++) ligne(&B, PX(4), PX(10), PX(204), PX(10), BLANC); unsigned plat = us(100); debut(); for (int i = 0; i < 100; i++) ligne(&B, PX(10), PX(4), PX(10), PX(154), BLANC); unsigned debout = us(100);

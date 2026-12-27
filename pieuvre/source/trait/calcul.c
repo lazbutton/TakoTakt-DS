@@ -50,6 +50,11 @@ int arc(pt_t *P, int cx, int cy, int rx, int ry, int de, int a, int rot)
 
 int bezier(pt_t *P, pt_t a, pt_t b, pt_t c, pt_t d, int n)
 {
+    if (n <= 0)
+    {   // juste assez : l'écart d'une corde à la courbe tient à ses deux coudes, et l'on en veut moins d'un huitième de pixel
+        int u = maxi(absolu(a.x - 2 * b.x + c.x), absolu(b.x - 2 * c.x + d.x)), v = maxi(absolu(a.y - 2 * b.y + c.y), absolu(b.y - 2 * c.y + d.y));
+        n = borne(((int)racine((uint32_t)(maxi(u, v) + mini(u, v) / 2) * 48) >> 4) + 1, 1, BEZIER_POINTS);
+    }
     for (int i = 0; i <= n; i++)
     {
         int t = (i << 12) / n, u = 4096 - t, uu = (u * u) >> 12, tt = (t * t) >> 12;

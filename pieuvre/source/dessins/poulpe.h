@@ -1,71 +1,92 @@
-// La pieuvre : un seul trait, du bout d'un bras au bout de l'autre, et deux yeux. Tous les dessins la prennent ici, pour qu'elle soit
-// partout la même. D'après `maquette/dessins/poulpe.js`, dans sa version en trait fin (`T.hd`), la seule que montre la DS.
+// LA PIEUVRE, la même dans tous les dessins (`maquette/dessins/poulpe.js`) : un seul trait, du bout d'un bras au bout de l'autre, et
+// deux yeux carrés. Ses mesures sont celles du logo, où sa tête a un rayon de 11 ; `r` la grandit ou la rapetisse.
 //
-// Les places et les longueurs sont en PT, les angles en TOUR, les parts en PART, les gris en GRIS (calcul.h).
+// Les unités de calcul.h partout : places, rayons, `du`, `dv` en PT ; angles en TOUR ; parts en PART ; gris en GRIS.
+// Un champ laissé à zéro prend la valeur que la maquette lui donne d'office ; elle est écrite à côté.
+//   poulpe_t C = { .x = PT(64), .y = PT(47), .r = PT(9) };                    // debout, son cou en (64, 47)
+//   pieuvre(V, &C, &(cote_t){ .sol = PT(61) }, &(cote_t){ .sol = PT(61), .main = &main }, &(pose_t){ .humeur = CLIN });
+//   mini_pieuvre(V, x, y, &(mini_t){ .pose = ASSISE, .du = PT(0.4) });        // la petite, celle qui se cache
 #ifndef POULPE_H
 #define POULPE_H
 #include "../trait/trait.h"
 
-// Où elle est : (x, y), le cou ; `r`, le rayon de sa tête (11 points sur le logo, de 1 à 60) ; `rot`, elle se penche ; `ex`, `ey`, elle
-// s'aplatit ou s'étire.
-typedef struct { int x, y, r, rot, ex, ey; } poulpe_t;
-static inline poulpe_t poulpe(int x, int y, int r) { return (poulpe_t){ x, y, r, 0, 256, 256 }; }
-
-// Son humeur ne se lit que dans ses yeux. DE_DOS : on ne les voit pas.
-typedef enum { OUVERTS, CLOS, RIRE, EFFORT, ETOURDI, SURPRIS, MEFIANT, AMOUR, CLIN, LUNETTES, DE_DOS } humeur_t;
-
-// --- Des lignes souples (elles rendent combien de points ; `n` par morceau, 8 d'ordinaire) --------------------------------------------
-#define LIGNE_POINTS(nb, n) (((nb) - 1) * (n) + 1)
-int souple(pt_t *R, const pt_t *P, int nb, int n);              // une courbe qui passe par des points
-int onde(pt_t *R, const pt_t *P, int nb, int n);                // l'onde du logo : couchée à chaque sommet, elle part droit du premier
-int adoucir(pt_t *R, const pt_t *P, int nb, int fort);          // arrondir les angles d'une ligne, sur `fort` ; ADOUCI_POINTS au plus
-#define ADOUCI_POINTS 256
-
-// --- Son corps ----------------------------------------------------------------------------------------------------------------------
-pt_t poulpe_place(const poulpe_t *C, int u, int v);             // un point de sa tête : u de côté, v au-dessus du cou, à la taille du logo
-#define TETE_POINTS 121
-int poulpe_tete(pt_t *R, const poulpe_t *C);                    // la tête, d'un côté du cou à l'autre
-// Le trait entier. `g` et `d`, ses bras de gauche et de droite, partent du cou, qui se fond en eux ; `ng`, `nd` : BRAS_POINTS au plus.
-#define BRAS_POINTS 64
-#define CORPS_POINTS (TETE_POINTS + 2 * BRAS_POINTS + 2 * 13)
-int poulpe_corps(pt_t *R, const poulpe_t *C, const pt_t *g, int ng, const pt_t *d, int nd);
-// Le même quand le cou se fond autrement que d'après sa taille : `k`, sur combien (256 : la taille du logo) ; `fort`, ce qui reste au loin.
-int poulpe_joindre(pt_t *R, const poulpe_t *C, const pt_t *g, int ng, const pt_t *d, int nd, int k, int fort);
-
-// Un côté tout fait : une jambe jusqu'à `sol`, la hanche, puis le bras. Il retombe en vague, ou va chercher `main` (`vers`) ; `coude` :
-// de combien il se plie, vers le bas (négatif : vers le haut).
-typedef struct { int sol, coude, hanche, pied; pt_t main; bool vers; } bras_t;
-bras_t bras_pose(const poulpe_t *C);                            // il retombe, 16 points sous le cou (à la taille du logo)
-bras_t bras_au_sol(int sol);
-bras_t bras_vers(int sol, pt_t main, int coude);
-int poulpe_bras(pt_t *R, const poulpe_t *C, int cote, const bras_t *B);     // cote : -1 à gauche, 1 à droite ; BRAS_POINTS au plus
-
-// --- Ses yeux -----------------------------------------------------------------------------------------------------------------------
-#define ECART_YEUX PT(4.5)                                           // du milieu de la tête à chaque œil
-void poulpe_regard(const vue_t *V, const poulpe_t *C, humeur_t h, int du, int dv);     // du, dv : où elle regarde
-void poulpe_regard_ecart(const vue_t *V, const poulpe_t *C, humeur_t h, int du, int dv, int gris, int ecart);
-void poulpe_yeux(const vue_t *V, const poulpe_t *C, bool gauche, bool droit, int du, int dv, int cote, int gris, int ecart);   // ouverts ou clos, chacun ; `cote` : PT(2) d'ordinaire
-
-// --- Elle, toute faite ----------------------------------------------------------------------------------------------------------------
-// Debout. `cache` : elle passe devant ce qui est dessiné.
-void poulpe_debout(const vue_t *V, const poulpe_t *C, const bras_t *g, const bras_t *d, humeur_t h, int du, int dv, int gris, bool cache);
-// Elle nage, vole ou flotte : quatre bras qui traînent. `elan` : 256 bras ouverts, 0 bras joints ; `phase` : l'ondulation, en tours.
-void poulpe_nageuse(const vue_t *V, const poulpe_t *C, int elan, int phase, int longueur, humeur_t h, int du, int dv, int gris, bool cache);
-// Ses huit bras, de gauche à droite, chacun jusqu'à sa main : R[i] prend 25 points. À celui qui appelle de les tracer, chacun à son gris.
-void poulpe_huit_bras(pt_t R[8][25], const poulpe_t *C, const pt_t mains[8], int coude);
-
-// Minuscule, pour se cacher dans un dessin ; (x, y) : ses pieds. PEND : accrochée par un bras à (x, y) ; GUETTE : sa tête seule, qui
-// dépasse de la ligne y ; MONTE : elle grimpe, collée à un trait vertical ; ASSISE : au bord de quelque chose, jambes pendantes.
-typedef enum { DEBOUT, MARCHE, SAUTE, ASSISE, DORT, PEND, GUETTE, MONTE } pose_t;
+// Elle : (x, y), son cou.
 typedef struct
 {
-    pose_t pose; humeur_t humeur;
-    int r, c;                   // le rayon de sa tête (PT(3.6)) ; le côté où elle s'accroche, 1 ou -1
-    int du, dv;                 // où elle regarde, de PT(-1) à PT(1)
-    int gris, temps, rot;       // `temps` : son moment, en 1/256 de temps du morceau (PAS(p) / 4)
-    bool cache;                 // elle passe devant ce qui est dessiné (oui, sauf si on le lui ôte)
+    int x, y;
+    int r;                      // le rayon de sa tête ; 0 : PT(11)
+    int rot;                    // elle se penche
+    int ex, ey;                 // étirée en large, en haut ; 0 : PART(1)
+    int ecart;                  // du milieu à chaque œil, à la taille du logo ; 0 : PT(4.5)
+} poulpe_t;
+
+// Ses yeux. VIDE : on la voit de dos.
+enum { OUVERTS, CLOS, RIRE, EFFORT, ETOURDI, SURPRIS, MEFIANT, AMOUR, CLIN, LUNETTES, VIDE };
+
+// --- Des lignes : elles écrivent leurs points dans P et rendent combien --------------------------------------------------------------
+#define TETE_POINTS 97          // une tête, jamais plus
+#define COURBE_POINTS BEZIER_POINTS     // un morceau de courbe entre deux points donnés, jamais plus
+
+int souple(pt_t *P, const pt_t *A, int n);                      // une courbe qui passe par les n points de A
+int onde(pt_t *P, const pt_t *A, int n);                        // l'onde du logo : couchée à chacun de ses sommets
+pt_t place(const poulpe_t *C, int u, int v);                    // un point d'elle : `u` de côté, `v` au-dessus du cou, à la taille du logo
+int tete(pt_t *P, const poulpe_t *C);                           // d'un côté du cou à l'autre
+// Un bras, la tête, un bras : `g` et `d` partent du cou. P tient ng + TETE_POINTS + nd points.
+int corps(pt_t *P, const poulpe_t *C, const pt_t *g, int ng, const pt_t *d, int nd);
+
+// --- Ses yeux ------------------------------------------------------------------------------------------------------------------------
+void regard(const vue_t *V, const poulpe_t *C, int humeur, int du, int dv, int gris);      // à sa taille ; (du, dv) : où elle regarde
+void yeux(const vue_t *V, const poulpe_t *C, bool gauche, bool droit, int du, int dv, int l, int gris);    // ouverts ou clos, de côté `l`
+
+// --- Des poses toutes faites ---------------------------------------------------------------------------------------------------------
+// Un côté : une jambe jusqu'à `sol`, la hanche, puis le bras. Avec `main`, il va la chercher ; sinon il retombe en vague.
+typedef struct
+{
+    int sol;                    // 0 : seize points sous le cou (à la taille du logo)
+    const pt_t *main;
+    int coude;                  // de combien il se plie, vers le bas (négatif : vers le haut) ; 0 : PT(5)
+    int hanche;                 // sous le cou, à la taille du logo ; 0 : PT(5)
+    int pied;                   // le pied, de combien à droite
+} cote_t;
+#define BRAS_POINTS (6 * COURBE_POINTS + 1)
+int bras(pt_t *P, const poulpe_t *C, int c, const cote_t *K);   // c : -1 à gauche, 1 à droite
+
+typedef struct
+{
+    int humeur, du, dv;
+    int pale;                   // ce qui lui manque pour être blanche : GRIS(15) moins son gris
+    bool cache;                 // elle passe devant ce qui est dessiné
+} pose_t;
+void pieuvre(const vue_t *V, const poulpe_t *C, const cote_t *g, const cote_t *d, const pose_t *Q);      // debout
+
+// Elle nage, vole ou flotte : quatre bras qui traînent derrière elle. `rot` la tourne (TOUR(0.25) : la tête vers la droite).
+typedef struct
+{
+    int elan;                   // PART(1) : les bras ouverts ; 0 : joints
+    int phase;                  // l'ondulation, un angle
+    int longs;                  // la longueur des bras ; 0 : PT(26)
+    pose_t pose;
+} nage_t;
+void nageuse(const vue_t *V, const poulpe_t *C, const nage_t *N);
+
+// Un de ses huit bras (i : 0 à 7, de gauche à droite), jusqu'à sa main ; à tracer soi-même, chacun à son gris.
+#define HUIT_POINTS (3 * COURBE_POINTS + 1)
+int huit_bras(pt_t *P, const poulpe_t *C, int i, pt_t main, int coude);        // coude ; 0 : PT(7)
+
+// Minuscule, pour se cacher dans un écran : douze points de haut environ. (x, y) : ses pieds.
+//   DEBOUT, MARCHE, SAUTE ; ASSISE : les jambes pendantes, au bord de quelque chose ; DORT ; PEND : accrochée par un bras à (x, y) ;
+//   GUETTE : sa tête seule, qui dépasse de la ligne y ; MONTE : elle grimpe, collée à un trait debout.
+enum { DEBOUT, MARCHE, SAUTE, ASSISE, DORT, PEND, GUETTE, MONTE };
+typedef struct
+{
+    int pose;
+    int r;                      // 0 : PT(3.6)
+    int temps;                  // où elle en est de son geste, un angle : `temps: q` de la maquette est TOUR(q / 2), `pas(t) / 4` est position × 32
+    int du, dv;                 // où elle regarde, dans les mêmes nombres que la maquette (PT(0.4))
+    int rot, humeur, pale;
+    bool gauche;                // PEND, MONTE : de l'autre côté de son trait (`c: -1`)
+    bool transparente;          // elle ne cache pas ce qui est derrière (`cache: false`)
 } mini_t;
-static inline mini_t mini_pose(pose_t p) { return (mini_t){ .pose = p, .r = PT(3.6), .c = 1, .gris = GRIS(15), .cache = true }; }
-poulpe_t poulpe_mini(const vue_t *V, int x, int y, const mini_t *M);        // rend où elle est, pour lui ajouter quelque chose
+poulpe_t mini_pieuvre(const vue_t *V, int x, int y, const mini_t *M);          // rend où est sa tête
 
 #endif

@@ -7,7 +7,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../source/dessins/dessins.h"
-#include "../source/dessins/poulpe.h"
 #include "../source/trait/couleurs.h"
 #include "comparer.h"
 #include "ecran_type.h"
@@ -153,64 +152,6 @@ static void les_iris(void)
     verifier(ecran_sale[HAUT] == 0x3fffc && !ecran_sale[BAS], "l'iris salit les bandes du dessin, et elles seules");
 }
 
-// --- La pieuvre ---------------------------------------------------------------------------------------------------------------
-static const humeur_t HUMEURS[11] = { OUVERTS, CLOS, RIRE, EFFORT, ETOURDI, SURPRIS, MEFIANT, AMOUR, CLIN, LUNETTES, DE_DOS };
-static void poulpe_lignes(void)
-{
-    static pt_t P[CORPS_POINTS], H[8][25]; effacer(); vue_t V = vue_dessin(HAUT, 4, 2);
-    static const struct { int r; double rot; } T[5] = { { 2, 0 }, { 3, 0.1 }, { 5, -0.08 }, { 8, 0.04 }, { 11, 0 } };
-    for (int i = 0, x = 0; i < 5; x += 2 * T[i++].r + 4)
-    {
-        poulpe_t C = poulpe(PT(x + T[i].r + 2), PT(32), PT(T[i].r)); C.rot = (int)lround(T[i].rot * 65536); C.ex = (int)lround(256 * (1 + T[i].rot)); C.ey = (int)lround(256 * (1 - T[i].rot));
-        trait(&V, P, poulpe_tete(P, &C), GRIS(15)); poulpe_regard(&V, &C, OUVERTS, 0, 0); pt_t q = poulpe_place(&C, 0, PT(20)); grain(&V, q.x, q.y, GRIS(9));
-    }
-    #define L(...) (const pt_t[]){ __VA_ARGS__ }
-    #define A(x, y) { PT(x), PT(y) }
-    trait(&V, P, souple(P, L(A(80, 4), A(90, 20), A(104, 2), A(120, 16), A(110, 30)), 5, 8), GRIS(15)); trait(&V, P, onde(P, L(A(80, 40), A(88, 58), A(100, 42), A(112, 60), A(124, 40)), 5, 8), GRIS(15));
-    trait(&V, P, adoucir(P, L(A(2, 60), A(12, 44), A(24, 60), A(36, 44), A(60, 58)), 5, PT(1.5)), GRIS(15)); trait(&V, P, adoucir(P, L(A(2, 50), A(12, 38), A(24, 50)), 3, PT(0.7)), GRIS(7));
-    V = vue_dessin(HAUT, 4, 128); poulpe_t C = poulpe(PT(30), PT(27), PT(8)), D = poulpe(PT(90), PT(28), PT(11));
-    poulpe_huit_bras(H, &C, L(A(2, 4), A(6, 12), A(4, 22), A(12, 30), A(48, 30), A(56, 22), A(54, 12), A(58, 4)), PT(7)); for (int i = 0; i < 8; i++) trait(&V, H[i], 25, GRIS(15 - i));
-    trait(&V, P, poulpe_tete(P, &C), GRIS(15)); poulpe_yeux(&V, &D, true, false, PT(1), PT(-1), PT(3), GRIS(12), PT(5)); trait(&V, P, poulpe_tete(P, &D), GRIS(12));
-    planche("poulpe-lignes", MOYEN_INTERFACE);
-}
-static void poulpe_les_corps(void)
-{
-    effacer(); vue_t V = vue_dessin(HAUT, 4, 2); poulpe_t C = poulpe(PT(22), PT(34), PT(11)); bras_t g = bras_pose(&C), d = g; poulpe_debout(&V, &C, &g, &d, OUVERTS, 0, 0, GRIS(15), false);
-    C = poulpe(PT(64), PT(34), PT(11)); C.rot = TOUR(0.02); g = bras_vers(bras_pose(&C).sol, pt(PT(44), PT(20)), PT(5)); d = bras_vers(PT(52), pt(PT(90), PT(50)), PT(8)); poulpe_debout(&V, &C, &g, &d, RIRE, 0, 0, GRIS(15), false);
-    C = poulpe(PT(108), PT(34), PT(8)); C.ex = PART(1.1); g = bras_pose(&C); g.pied = PT(2); g.hanche = PT(3); d = bras_vers(bras_pose(&C).sol, pt(PT(124), PT(12)), PT(-4)); poulpe_debout(&V, &C, &g, &d, CLIN, PT(1.5), PT(1), GRIS(9), false);
-    V = vue_dessin(HAUT, 4, 128); ligne(&V, 0, PT(12), PT(127), PT(12), GRIS(7)); C = poulpe(PT(20), PT(18), PT(7)); poulpe_nageuse(&V, &C, PART(0.8), TOUR(0.2), PT(24), OUVERTS, 0, 0, GRIS(15), true);
-    C = poulpe(PT(60), PT(16), PT(5)); C.rot = TOUR(0.22); poulpe_nageuse(&V, &C, 0, TOUR(0.6), PT(26), EFFORT, 0, 0, GRIS(15), false);
-    C = poulpe(PT(104), PT(20), PT(9)); g = d = bras_au_sol(PT(29)); poulpe_debout(&V, &C, &g, &d, SURPRIS, 0, 0, GRIS(15), true);
-    planche("poulpe-corps", MOYEN_INTERFACE);
-}
-static void poulpe_humeurs(void)
-{
-    static pt_t P[TETE_POINTS]; effacer(); vue_t V = vue_dessin(HAUT, 4, 2), W = vue_dessin(HAUT, 4, 128);
-    for (int i = 0; i < 11; i++)
-    {
-        poulpe_t C = poulpe(PT(10 + (i % 6) * 21), PT(26 + i / 6 * 32), PT(9)); C.rot = (i % 3) * TOUR(0.02); trait(&V, P, poulpe_tete(P, &C), GRIS(7)); poulpe_regard(&V, &C, HUMEURS[i], PT(0.5), PT(-0.5));
-        C = poulpe(PT(6 + i * 11), PT(14), PT(4.5)); trait(&W, P, poulpe_tete(P, &C), GRIS(11)); poulpe_regard(&W, &C, HUMEURS[i], 0, 0); C = poulpe(PT(6 + i * 11), PT(28), PT(2.5)); poulpe_regard_ecart(&W, &C, HUMEURS[i], 0, 0, GRIS(9), ECART_YEUX);
-    }
-    planche("poulpe-humeurs", MOYEN_INTERFACE);
-}
-static void poulpe_minis(void)
-{
-    static const int RAYONS[7] = { PT(1.2), PT(1.8), PT(2.4), PT(2.9), PT(3.2), PT(3.4), PT(3.8) }; effacer(); vue_t V = vue_dessin(HAUT, 4, 2);
-    ligne(&V, 0, PT(20), PT(127), PT(20), GRIS(5)); ligne(&V, 0, PT(50), PT(127), PT(50), GRIS(5));
-    for (int i = 0; i < 8; i++)
-    {
-        mini_t M = mini_pose((pose_t)i); int y = i == PEND ? 4 : 20; poulpe_mini(&V, PT(8 + i * 16), PT(y), &M);
-        M.temps = 128; M.c = -1; M.r = PT(4.2); M.du = PT(0.4); M.dv = PT(-0.3); M.humeur = i & 1 ? CLOS : OUVERTS; M.cache = i != GUETTE; poulpe_mini(&V, PT(8 + i * 16), PT(y + 30), &M);
-    }
-    V = vue_dessin(HAUT, 4, 128);
-    for (int i = 0; i < 7; i++)
-    {
-        mini_t M = mini_pose(i & 1 ? MARCHE : DEBOUT); M.r = RAYONS[i]; M.rot = i * TOUR(0.01); M.temps = i * 95; poulpe_mini(&V, PT(6 + i * 11), PT(14), &M);
-        M = mini_pose(i & 1 ? DORT : ASSISE); M.r = RAYONS[i]; M.temps = i * 179; M.gris = GRIS(9); poulpe_mini(&V, PT(6 + i * 11), PT(29), &M);
-    }
-    planche("poulpe-minis", MOYEN_INTERFACE);
-}
-
 // --- Les calculs, contre la virgule flottante du Mac -----------------------------------------------------------------------------
 static void calculs(void)
 {
@@ -294,39 +235,12 @@ static void hasards(int tours)
     verifier(!dehors, "au hasard : rien ne sort de la découpe"); verifier(!oublies, "au hasard : tout ce qui change est dit sale"); verifier(!teintes, "au hasard : le plus clair l'emporte, de la teinte du crayon");
 }
 
-// La pieuvre au hasard : toutes les tailles, toutes les poses, à moitié sortie de l'écran ; rien ne déborde, le trait n'a pas de trou.
-static void pieuvres(int tours)
-{
-    static pt_t P[CORPS_POINTS], G[BRAS_POINTS], D[BRAS_POINTS]; int trous = 0; effacer();
-    for (int i = 0; i < tours; i++)
-    {
-        vue_t V = vue_dessin(HAUT, 4, 18); poulpe_t C = poulpe(au(-40, 170) * 64, au(-40, 110) * 64, au(0, 3) ? au(64, 900) : au(64, 3840)); C.rot = au(-65536, 65536); C.ex = au(150, 350); C.ey = au(150, 350);
-        bras_t g = au(0, 1) ? bras_pose(&C) : bras_vers(C.y + au(-20, 40) * 64, pt(au(-60, 190) * 64, au(-60, 120) * 64), au(-12, 12) * 64), d = au(0, 1) ? bras_pose(&C) : bras_vers(C.y + au(-20, 40) * 64, pt(au(-60, 190) * 64, au(-60, 120) * 64), au(-12, 12) * 64);
-        const int ng = poulpe_bras(G, &C, -1, &g), nd = poulpe_bras(D, &C, 1, &d), n = poulpe_corps(P, &C, G, ng, D, nd); int loin = 0;
-        for (int k = 1; k < n; k++) loin = maxi(loin, longueur(P[k].x - P[k - 1].x, P[k].y - P[k - 1].y));
-        // d'un point au suivant, jamais plus que le plus long morceau de ses bras ou un douzième de sa tête, à la part près
-        int l = 0; for (int k = 1; k < ng; k++) l = maxi(l, longueur(G[k].x - G[k - 1].x, G[k].y - G[k - 1].y)); for (int k = 1; k < nd; k++) l = maxi(l, longueur(D[k].x - D[k - 1].x, D[k].y - D[k - 1].y));
-        if (n > CORPS_POINTS || loin > 2 * l + C.r + PT(2)) trous++;
-        humeur_t h = HUMEURS[au(0, 10)];
-        switch (au(0, 3))
-        {
-            case 0: poulpe_debout(&V, &C, &g, &d, h, au(-300, 300), au(-300, 300), au(0, 240), au(0, 1)); break;
-            case 1: poulpe_nageuse(&V, &C, au(0, 256), au(-99999, 99999), au(0, 60) * 64, h, au(-300, 300), au(-300, 300), au(0, 240), au(0, 1)); break;
-            case 2: { pt_t m[8]; static pt_t H[8][25]; for (int k = 0; k < 8; k++) m[k] = pt(au(-60, 190) * 64, au(-60, 120) * 64); poulpe_huit_bras(H, &C, m, au(-12, 12) * 64); trait(&V, H[i & 7], 25, 200); break; }
-            default: { mini_t N = mini_pose((pose_t)au(0, 7)); N.humeur = h; N.r = au(38, 400); N.c = au(0, 1) ? 1 : -1; N.temps = au(0, 1 << 20); N.rot = au(-9000, 9000); N.du = au(-64, 64); N.dv = au(-64, 64); N.gris = au(0, 240); N.cache = au(0, 1); poulpe_mini(&V, C.x, C.y, &N); }
-        }
-        const int nb = au(0, 40); pt_t Q[40]; static pt_t R[ADOUCI_POINTS]; for (int k = 0; k < nb; k++) Q[k] = pt(au(-60, 190) * 64, au(-60, 120) * 64); if (adoucir(R, Q, nb, au(0, 600)) > ADOUCI_POINTS) trous++;
-    }
-    bool sorti = false; for (int j = 0; j < ECRAN_H; j++) for (int i = 0; i < ECRAN_L; i++) if ((j < 18 || j >= 142 || i < 4 || i >= 252) && ecran_image[HAUT][j][i]) sorti = true;
-    verifier(!trous, "la pieuvre au hasard : son trait n'a pas de trou"); verifier(!sorti, "la pieuvre au hasard : elle reste dans sa vue");
-}
-
 int main(int n, char **v)
 {
     if (n > 2) GRAINE = (uint32_t)atoi(v[2]);
-    calculs(); couleurs(); textes(); lettres_interface(); lettres_dessin(); lettres_tracees(); traits_eventail(); traits_courbes(); traits_interface(); cadres(); deux_fois(); les_iris(); poulpe_lignes(); poulpe_les_corps(); poulpe_humeurs(); poulpe_minis();
+    calculs(); couleurs(); textes(); lettres_interface(); lettres_dessin(); lettres_tracees(); traits_eventail(); traits_courbes(); traits_interface(); cadres(); deux_fois(); les_iris();
     effacer(); ecran_type_bas(); juger("son-filtre-bas", BAS, "../maquette/reference/son-filtre-bas.png", 0, 0, 256, 192, MOYEN_INTERFACE);
     static uint8_t G[2][ECRAN_H][ECRAN_L]; memcpy(G, ecran_image, sizeof G); for (int i = 0; i < 8; i++) ecran_type_case(i); verifier(pareil(&G[0][0][0]), "une case redessinée seule redonne l'écran");
-    hasards(n > 1 ? atoi(v[1]) : 6000); pieuvres(n > 1 ? atoi(v[1]) / 3 : 2000);
+    hasards(n > 1 ? atoi(v[1]) : 6000);
     printf("%d contrôles, %d échecs\n", controles, echecs); return echecs ? 1 : 0;
 }
