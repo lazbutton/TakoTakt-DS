@@ -73,7 +73,7 @@ La tête, les bras, les yeux, ses poses : portés une fois pour toutes. Un champ
 | … `c: -1`, `cache: false` | `.gauche = true`, `.transparente = true` |
 | … `temps: pas(t) / 4` | `.temps = (int)(M->position * 32)` : un angle, `TOUR(temps / 2)` |
 
-Pas porté : `adoucir` et `joindre` (ici, `corps` ramène un bras à côté du cou et le crayon arrondit ; à l'œil, pareil). Seuls l'accueil et le nœud de la charge s'en servent encore sans passer par une cuisson.
+Pas porté : `adoucir` et `joindre` (ici, `corps` ramène un bras à côté du cou et le crayon arrondit ; à l'œil, pareil). Seuls l'accueil et le nœud de la charge s'en servent encore sans passer par une cuisson. S'il le leur faut, une version en C est dans l'historique : `git show 34eefd5a:pieuvre/source/dessins/poulpe.c`.
 
 Ce qu'elle coûte : la petite, 1,2 ms (0,6 quand elle guette) ; debout, 1,8 ms (r = 4), 2,8 (r = 11), 3,8 (r = 20) ; sa tête seule, 0,4 à 0,9 ; la nageuse, 1,8.
 
