@@ -2339,7 +2339,8 @@ def carte_son(source, jeu, ici, croix, retour=None, allumes=(), absents=()):
         de = x + 6.2 * len(nom) + 6
         return t(x, y, 'c', SECOND, nom) + hl(de, y + 3, fin - de)
 
-    s = t(8, 8, 'c', BLANC, 'MAP') + td(248, 8, 'c', SECOND, 'B CLOSES') + hl(0, 22, L)
+    # La DS : TAKOTAKT DS (l'autre ROM) en haut à droite. L'iPhone n'a que « B CLOSES », à cette place.
+    s = t(8, 8, 'c', BLANC, 'MAP') + t(38, 8, 'c', SECOND, 'B CLOSES') + tc(164, 8, 84, 'c', TEXTE, 'TAKOTAKT DS') + hl(0, 22, L)
     s += lieu('SOUND', 27) + rangee('SOUND', 36, ['LIBRARY', 'CARD', 'HISTORY', 'NEW', 'IMPORT'])
     s += lieu('SYNTH', 62) + rangee('SOURCE', 71, source) + rangee('SYNTH', 93, ['MIX', 'FILTER', 'ENV', 'LFO', 'AMP'])
     s += lieu('PUSH', 119) + rangee('PUSH', 128, PUSH + ['GRAIN'])

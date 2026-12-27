@@ -41,6 +41,12 @@ uint32_t faux_notes_envoyees(void);
 // son état (MAJ_… de plateforme.h), et ce que l'interface a demandé.
 void faux_maj(int etat, uint32_t version, uint32_t nouvelle);
 void faux_maj_demandes(int *chercher, int *installer);
+// L'autre jeu (autre_jeu.h) : cette machine sait-elle y passer (une DS, au départ ;
+// pas l'iPhone), sa ROM est-elle sur la carte, et ce que donne sa lecture
+// (AUTRE_…). Combien de fois on est parti ; le projet gardé pour le retour (NULL : aucun).
+void faux_autre_jeu(bool ici, bool sur_la_carte, int lu);
+int faux_autre_jeu_departs(void);
+const projet_t *faux_reprise(void);
 
 // PNG (essais/png.c) : une image 16 bits de la DS, agrandie « echelle » fois.
 void png_ecrire(const char *chemin, const uint16_t *haut, const uint16_t *bas, int echelle);

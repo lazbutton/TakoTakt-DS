@@ -7,8 +7,8 @@
 
 #ifdef MESURE
 #include <malloc.h>
-#include <stdio.h>
 #endif
+#include <stdio.h>
 #include <string.h>
 
 #include <nds.h>
@@ -107,6 +107,31 @@ static void mesurer(void)
 }
 #endif
 
+#ifdef ESSAI_SAUTS
+// make SAUTS=1 : passer au Lab tout seul, comme le bouton de Réglages › Écran, dès
+// que le Wi-Fi est connecté (celui de melonDS ; dix secondes au plus) : la radio en
+// marche est ce que l'ARM7 a de plus à laisser. outils/sauts.sh compte les allers et
+// retours.
+static void sauter(void)
+{
+    static int images;
+    if (++images == 1)
+    {
+        config.wifi = 2;
+        strcpy(config.ssid, "melonAP");
+        config.automatique = config.wifi_fixe = 1;
+    }
+    if (images < 60 || images > 600 || (images < 600 && reseau_etat() != WIFI_CONNECTE))
+        return;
+    images = 601;
+    consoleDebugInit(DebugDevice_NOCASH);
+    fprintf(stderr, "TakoTakt DS : projet %s, tempo %u, Wi-Fi : %s\n", projet.nom, (unsigned)projet.tempo,
+            reseau_texte());
+    projet.tempo++;       // retouché, pas enregistré : à retrouver au retour
+    ui_autre_jeu();
+}
+#endif
+
 int main(int argc, char **argv)
 {
     (void)argc;
@@ -124,6 +149,8 @@ int main(int argc, char **argv)
         config_lire(&config);
         if (config.fichier[0] && !stockage_charger(config.fichier, &projet))
             config.fichier[0] = 0;  // effacé, ou illisible : on repart de la démo
+        // De retour du Lab : le projet comme on l'a laissé, enregistré ou non.
+        stockage_reprise(&projet);
     }
     synthe_casque((casque_t)config.sortie_jack);
 #ifdef MESURE
@@ -189,6 +216,9 @@ int main(int argc, char **argv)
             audio_tache();
 #ifdef MESURE
             mesurer();
+#endif
+#ifdef ESSAI_SAUTS
+            sauter();
 #endif
         }
     }

@@ -10,9 +10,16 @@
 
 #include "banc.h"
 #include "coeur/synthe.h"
+#include "ds/autre_jeu.h"
+#include "ds/carte.h"
+#include "faux_carte.h"
+#include "faux_ds.h"
 #include "faux_pince.h"
 #include "modele/historique.h"
 #include "modele/phrase.h"
+#include "modele/prise_cuite.h"
+#include "modele/type.h"
+#include "prise_essai.h"
 
 #define BLANC_ (K_BLANC | 0x8000)
 #define MARQUE_ (K_MARQUE | 0x8000)
@@ -92,6 +99,17 @@ static void preparer(bool prise)
     banc_demarrer();
     if (prise)
         banc_prise(210);
+}
+
+// La case de l'autre ROM : celle qui n'est à aucune page.
+#define AUTRE_ID (PLAN_CASE + 6 * 12)
+#define B_FEUILLE_NON 0xF00             // pages.c
+
+static void charger_net(void)
+{
+    son_t s;
+    son_usine(&s, 0);
+    son_charger(&s, "essai");
 }
 
 // ---------------------------------------------------------------------------
@@ -181,7 +199,8 @@ static void essai_contenu(void)
                              k_largeur(F_CAP, page_mot(p)), l, x);
             }
         }
-        VERIFIER(la == kit_nb_cibles(), "%d pages, %d cibles", la, kit_nb_cibles());
+        // (Et TAKOTAKT DS, qui n'en est pas une.)
+        VERIFIER(la + 1 == kit_nb_cibles(), "%d pages, %d cibles", la, kit_nb_cibles());
         static const char *const TOUR[] = { "synth_rec_grain", "synth_rec_outils", "synth_rec_tranches", "synth_rec_prises",
                                              "sound_import", "export_grain" };
         for (int k = prise ? 0 : 4; k < 6; k++)
@@ -232,7 +251,9 @@ static void essai_croix(void)
     memset(vues, 0, sizeof(vues));
     for (int k = 0; k < 6; k++)
         banc_touche(KEY_UP);
-    VERIFIER(plan_case()->lieu == LIEU_SOUND, "le haut : SOUND");
+    VERIFIER(plan_autre(plan_case()), "le haut : TAKOTAKT DS");
+    banc_touche(KEY_DOWN);
+    VERIFIER(plan_case()->lieu == LIEU_SOUND, "puis SOUND");
     for (int ligne = 0; ligne < 5; ligne++)
     {
         const page_t *premiere = plan_case();
@@ -505,9 +526,9 @@ static void essai_phrases(void)
                     banc_ouvrir(p->nom);
                 banc_touche(KEY_SELECT);
                 // Du haut, chaque ligne en rond puis celle d'en dessous.
-                for (int k = 0; k < 5 && fois != 1; k++)
+                for (int k = 0; k < 6 && fois != 1; k++)
                     banc_touche(KEY_UP);
-                for (int k = 0; k < 60 && (plan_case() != p || (fois == 2 && !plan_bouge())); k++)
+                for (int k = 0; k < 72 && (plan_case() != p || (fois == 2 && !plan_bouge())); k++)
                     banc_touche(k % 12 == 11 ? KEY_DOWN : KEY_RIGHT);
                 VERIFIER(plan_case() == p, "%s : la croix n'y arrive pas", p->nom);
                 int nom = MARGE + k_largeur(F_GRANDE, ui_essai_lecture(1)) + 4, bout = nom + k_largeur(F_TITRE, ui_essai_lecture(2));
@@ -520,8 +541,131 @@ static void essai_phrases(void)
     }
 }
 
+// La case TAKOTAKT DS : l'autre ROM, sur la DS (ui/tako.c).
+static void essai_takotakt(void)
+{
+    banc_titre("TAKOTAKT DS : passer à l'autre jeu");
+    faux_carte(true);
+    faux_autre_jeu(false, true, AUTRE_PRET);
+    preparer(false);
+    banc_ouvrir("sound_library");
+    banc_touche(KEY_SELECT);
+    VERIFIER(!banc_presente(CIBLE_ONGLET, AUTRE_ID), "une case sur l'iPhone");
+    banc_touche(KEY_UP);
+    VERIFIER(vise("sound_library"), "↑ de la première ligne : %s", plan_case()->nom);
+    banc_touche(KEY_B);
+
+    // À la croix : ↑ de SOUND, en haut à droite ; ce que dit l'écran du haut.
+    faux_autre_jeu(true, true, AUTRE_PRET);
+    const int departs = faux_autre_jeu_departs();
+    banc_touche(KEY_SELECT);
+    VERIFIER(banc_presente(CIBLE_ONGLET, AUTRE_ID), "pas de case sur la DS");
+    banc_touche(KEY_UP);
+    VERIFIER(plan_autre(plan_case()) && lit(1, "TakoTakt") && lit(2, "DS"), "↑ : %s, %s %s", plan_case()->nom,
+             ui_essai_lecture(1), ui_essai_lecture(2));
+    // Ses trois lignes tiennent à côté de son nom.
+    for (int k = 3; k <= 5; k++)
+        VERIFIER(MARGE + LARGE - k_largeur(F_PETITE, ui_essai_lecture(k)) >= MARGE + k_largeur(F_GRANDE, "TakoTakt") + 4 + k_largeur(F_TITRE, "DS") + 4,
+                 "« %s » passe sous son nom", ui_essai_lecture(k));
+    banc_capture("Map-TakoTakt");
+    banc_touche(KEY_DOWN);
+    VERIFIER(plan_case()->lieu == LIEU_SOUND, "↓ : %s", plan_case()->nom);
+    banc_touche(KEY_UP);
+    banc_touche(KEY_SELECT);
+    VERIFIER(!plan_autre(plan_case()), "SELECT saute à un lieu");
+    // SELECT, L et R ne passent jamais par elle.
+    for (int k = 0; k < 12; k++)
+    {
+        banc_touche(k < 6 ? KEY_R : KEY_L);
+        VERIFIER(!plan_autre(plan_case()), "L et R mènent à TAKOTAKT DS");
+    }
+    while (!plan_autre(plan_case()) && banc_images() < 100000)
+        banc_touche(KEY_UP);
+
+    // Rien à perdre : on part, le bandeau l'a dit, et la phrase s'est tue.
+    phrase_lancer();
+    banc_touche(KEY_A);
+    VERIFIER(!plan_ouvert() && !feuille_ouverte() && !phrase_joue() && lit(7, "Back here: Réglages › Écran"), "A : « %s »",
+             ui_essai_lecture(7));
+    banc_touche(KEY_START);
+    VERIFIER(!phrase_joue(), "START pendant qu'on part");
+    banc_attendre(12);
+    son_t s;
+    VERIFIER(faux_autre_jeu_departs() == departs + 1 && carte_reprise(&s) && !strcmp(s.nom, son()->nom), "%d départs, %s",
+             faux_autre_jeu_departs() - departs, son()->nom);
+
+    // Des changements : la question d'abord. B reste, DROP part.
+    son_regler(P_COUPURE, 33);
+    for (int k = 0; k < 2; k++)
+    {
+        int x, y;
+        banc_touche(KEY_SELECT);
+        VERIFIER(kit_centre(CIBLE_ONGLET, AUTRE_ID, &x, &y), "pas de case");
+        banc_stylet(x, y);
+        VERIFIER(feuille_ouverte() && faux_autre_jeu_departs() == departs + 1, "au stylet : pas de question");
+        if (k)
+            banc_toucher(CIBLE_BOUTON, B_FEUILLE_NON);
+        else
+            banc_touche(KEY_B);
+        banc_attendre(12);
+        VERIFIER(faux_autre_jeu_departs() == departs + 1 + k && son_valeur(P_COUPURE) == 33, "%s : %d départs",
+                 k ? "DROP" : "B", faux_autre_jeu_departs() - departs);
+    }
+
+    // Ce qui empêche de partir : une feuille le dit, le son n'a pas bougé.
+    charger_net();
+    static const struct { bool la; int lu; } REFUS[] = { { false, AUTRE_PRET }, { true, AUTRE_ILLISIBLE }, { true, AUTRE_MEMOIRE } };
+    for (int k = 0; k < 4; k++)
+    {
+        faux_carte(k < 3);
+        carte_init();
+        if (k < 3)
+            faux_autre_jeu(true, REFUS[k].la, REFUS[k].lu);
+        tako_demander();
+        banc_attendre(12);
+        VERIFIER(feuille_ouverte() && lit(7, "") && faux_autre_jeu_departs() == departs + 2, "refus %d : rien ne le dit", k);
+        if (k == 0)
+            banc_capture("TakoTakt-Not-There");
+        banc_touche(KEY_B);
+        VERIFIER(!feuille_ouverte(), "refus %d : B", k);
+    }
+    // Un son de trois prises, enregistré : lâché pour faire de la place, il revient de la carte.
+    faux_carte(true);
+    carte_init();
+    faux_autre_jeu(true, true, AUTRE_MEMOIRE);
+    essai_garder(essai_prendre(FAUX_VOIX, DEPART_TENU));
+    const bool trois = prises_ajouter(essai_prendre(FAUX_COUPS, DEPART_TENU)) == PRISE_AJOUTEE
+                       && prises_ajouter(essai_prendre(FAUX_VOIX, DEPART_TENU)) == PRISE_AJOUTEE;
+    char f[FICHIER_MAX];
+    son_regler(R_TYPE, TYPE_KIT);
+    son_nommer("Heavy");
+    VERIFIER(trois && carte_enregistrer(son(), f), "un son de trois prises");
+    son_marquer(false);
+    const uint32_t version = prise_version();
+    tako_demander();
+    banc_attendre(12);
+    VERIFIER(feuille_ouverte() && prise_version() != version && !strcmp(son()->nom, "Heavy") && prises_nb(son()) == 3 && !son_modifie(),
+             "revenu : %s, %d prises", son()->nom, prises_nb(son()));
+    banc_touche(KEY_B);
+
+    // TRY AGAIN, la ROM copiée : on part.
+    faux_carte(true);
+    carte_init();
+    faux_autre_jeu(true, false, AUTRE_PRET);
+    tako_demander();
+    faux_autre_jeu(true, true, AUTRE_PRET);
+    banc_touche(KEY_A);
+    banc_attendre(12);
+    VERIFIER(faux_autre_jeu_departs() == departs + 3, "TRY AGAIN : %d départs", faux_autre_jeu_departs() - departs);
+    carte_reprise(&s);
+    // La fausse carte est un dossier que tous les programmes d'essai se partagent : Heavy,
+    // laissé là, changerait ce que rencontrent les gestes au hasard d'interface.
+    faux_carte_vider();
+}
+
 int main(void)
 {
+    essai_takotakt();
     essai_planches();
     essai_contenu();
     essai_croix();

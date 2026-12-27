@@ -132,6 +132,12 @@ bool stockage_enregistrer(const char *actuel, const projet_t *p, char fichier[FI
 bool stockage_charger(const char *fichier, projet_t *p);
 bool stockage_existe(const char *fichier);
 bool stockage_supprimer(const char *fichier);
+// La reprise : le projet tel qu'il est, enregistré ou non, pour le retrouver en
+// revenant de l'autre jeu (autre_jeu.h). Hors de la liste des projets
+// (takotakt/reprise.sds) ; relue une fois au démarrage, puis ôtée. Le fichier du
+// projet en cours, lui, est dans les réglages (config_t.fichier).
+bool stockage_reprise_garder(const projet_t *p);
+bool stockage_reprise(projet_t *p);     // faux, et « p » n'a pas changé : aucune, ou illisible
 
 // Les sons de TakoTakt Lab : takotakt/sons/<fichier>.son (coeur/fichier_son.h).
 // Un son ouvert se lit par fson_ouvrir(&l, stockage_son_lire, &s, s.octets),

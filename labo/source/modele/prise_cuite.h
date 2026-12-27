@@ -76,6 +76,9 @@ void prise_garder_entiere(son_t *s);
 // trame. Ailleurs, elle reste jusqu'à prise_posee.
 int16_t *prise_neuve(uint32_t nb);
 void prise_posee(uint32_t nb);
+// Plus aucune prise, et toute leur mémoire rendue : on quitte le Lab pour l'autre ROM
+// (ui/tako.c), et elle ne tenait pas à côté. Le son en cours n'en joue déjà plus.
+void prises_rendre(void);
 // Les échantillons gardés, à retoucher sur place (puis prise_posee, la même
 // longueur) ; sur la DS, GARDEE_MAX trames.
 int16_t *prise_place(void);

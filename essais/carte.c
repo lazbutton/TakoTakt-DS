@@ -16,6 +16,7 @@
 
 #include <fat.h>
 
+#include "../source/ds/autre_jeu.h"
 #include "../source/ds/plateforme.h"
 
 static int echecs, essais;
@@ -597,12 +598,123 @@ static void essai_reprise(void)
     VERIFIER(!strcmp(t, "mon_morceau.sds") && !present(RACINE "/synthe-ds"), "sur la carte : %s", t);
 }
 
+// Le projet gardé en passant par le Lab (autre_jeu.h) : une fois, hors de la liste.
+static void essai_retour_du_lab(void)
+{
+    titre("passer par le Lab : le projet tel qu'il était, une fois");
+    carte_vide();
+    VERIFIER(stockage_init(), "pas de carte");
+    projet_t p, lu;
+    projet_defaut(&p);
+    VERIFIER(!stockage_reprise(&lu), "une reprise sur une carte neuve");
+    p.tempo = 151;
+    VERIFIER(stockage_reprise_garder(&p), "pas gardé");
+    fiche_projet_t liste[4];
+    VERIFIER(stockage_lister(liste, 4) == 0, "la reprise est dans la liste des projets");
+    VERIFIER(stockage_reprise(&lu) && lu.tempo == 151 && !strcmp(lu.nom, p.nom), "relu : tempo %d", lu.tempo);
+    lu.tempo = 99;
+    VERIFIER(!stockage_reprise(&lu) && lu.tempo == 99, "relu deux fois");
+    // Abîmée : le projet de la carte, et elle s'en va.
+    FILE *f = fopen(RACINE "/takotakt/reprise.sds", "wb");
+    VERIFIER(f && fwrite("rien", 1, 4, f) == 4 && fclose(f) == 0, "pas écrite");
+    VERIFIER(!stockage_reprise(&lu) && lu.tempo == 99, "une reprise abîmée se relit");
+    struct stat st;
+    VERIFIER(stat(RACINE "/takotakt/reprise.sds", &st) != 0, "la reprise abîmée reste");
+}
+
+static void poser(const char *chemin)
+{
+    FILE *f = fopen(chemin, "wb");
+    VERIFIER(f && fclose(f) == 0, "%s ne s'écrit pas", chemin);
+}
+
+// Où est l'autre ROM, et ce que dit son en-tête.
+static void essai_autre_rom(void)
+{
+    titre("l'autre ROM : la trouver sur la carte");
+    carte_vide();
+    char ch[AUTRE_CHEMIN];
+    VERIFIER(!autre_jeu_ici(), "le Mac saurait changer de ROM");
+    VERIFIER(!autre_jeu_trouver(ROM_LAB, ch), "trouvée sur une carte vide : %s", ch);
+    mkdir(RACINE "/Films", 0777);
+    mkdir(RACINE "/Games", 0777);
+    mkdir(RACINE "/.Trashes", 0777);
+    mkdir(RACINE "/Films/" ROM_LAB, 0777);          // un dossier de ce nom n'en est pas une
+    poser(RACINE "/.Trashes/" ROM_LAB);
+    poser(RACINE "/Games/" ROM_TAKOTAKT);
+    VERIFIER(!autre_jeu_trouver(ROM_LAB, ch), "trouvée où elle n'est pas : %s", ch);
+    poser(RACINE "/Games/" ROM_LAB);
+    VERIFIER(autre_jeu_trouver(ROM_LAB, ch) && !strcmp(ch, RACINE "/Games/" ROM_LAB), "dans un dossier : %s", ch);
+    poser(RACINE "/" ROM_LAB);
+    VERIFIER(autre_jeu_trouver(ROM_LAB, ch) && !strcmp(ch, RACINE "/" ROM_LAB), "à la racine d'abord : %s", ch);
+
+    titre("l'autre ROM : son en-tête");
+    // Celui de takotakt-lab.nds, aux valeurs de ndstool ; « regler » change un mot
+    // et refait la somme.
+    uint8_t e[ROM_ENTETE] = { 0 };
+    rom_programme_t a, b;
+    static const uint32_t MOTS[8] = { 0x4000, 0x02000800, 0x02000000, 0xACC8C, 0xB0E00, 0x02380000, 0x02380000, 0x90D4 };
+    const uint32_t taille = 0xB0E00 + 0x90D4;
+    struct { int mot; uint32_t v, taille; bool bonne; } CAS[] = {
+        { 0, MOTS[0], taille, true },
+        { 0, MOTS[0], taille - 1, false },          // coupée
+        { 0, MOTS[0], 100, false },
+        { 0, 0x100, taille, false },                // le programme dans l'en-tête
+        { 1, 0x01FFFFFC, taille, false },           // il commence avant lui
+        { 2, 0x02000002, taille, false },
+        { 2, 0x02380000, taille, false },           // l'ARM9 à la place de l'ARM7
+        { 3, 0, taille, false },
+        { 3, 0xFFFFFFF0, taille, false },
+        { 3, 0x380004, 0x800000, false },           // l'ARM9 déborde sur l'ARM7
+        { 6, 0x037F8000, taille, false },           // un ARM7 qui ne se pose pas en mémoire principale
+        { 7, 0x60004, 0x800000, false },            // l'ARM7 déborde sur les sauts
+    };
+    for (unsigned i = 0; i < sizeof(CAS) / sizeof(CAS[0]); i++)
+    {
+        for (int m = 0; m < 8; m++)
+        {
+            uint32_t v = m == CAS[i].mot ? CAS[i].v : MOTS[m];
+            memcpy(e + 0x20 + 4 * m, &v, 4);
+        }
+        uint32_t c = 0xFFFF;
+        for (int k = 0; k < 0x15E; k++)
+            for (int bit = 0; bit < 8; bit++)
+            {
+                uint32_t x = (c ^ (uint32_t)(e[k] >> bit)) & 1;
+                c = x ? c >> 1 ^ 0xA001 : c >> 1;
+            }
+        e[0x15E] = (uint8_t)c;
+        e[0x15F] = (uint8_t)(c >> 8);
+        VERIFIER(autre_jeu_entete(e, CAS[i].taille, &a, &b) == CAS[i].bonne, "le cas %u", i);
+        if (!i)
+            VERIFIER(a.place == 0x4000 && a.entree == 0x02000800 && b.vers == 0x02380000 && b.octets == 0x90D4, "mal lu");
+    }
+    memcpy(e + 0x20, MOTS, sizeof(MOTS));
+    e[0x15E] ^= 1;
+    VERIFIER(!autre_jeu_entete(e, taille, &a, &b), "une somme fausse passe");
+
+    // Les vraies ROM, si elles sont compilées.
+    static const char *const ROMS[] = { "../" ROM_TAKOTAKT, "../labo/" ROM_LAB };
+    for (int i = 0; i < 2; i++)
+    {
+        FILE *f = fopen(ROMS[i], "rb");
+        if (!f)
+            continue;
+        size_t n = fread(e, 1, sizeof(e), f);
+        fseek(f, 0, SEEK_END);
+        VERIFIER(n == sizeof(e) && autre_jeu_entete(e, (uint32_t)ftell(f), &a, &b), "%s ne se lancerait pas", ROMS[i]);
+        fclose(f);
+    }
+}
+
 int main(void)
 {
     essai_nommes();
     essai_sons();
     essai_ranger();
     essai_reprise();
+    essai_retour_du_lab();
+    essai_autre_rom();
     vider(RACINE);
     rmdir(RACINE);
     printf("%d essais, %d échecs\n", essais, echecs);

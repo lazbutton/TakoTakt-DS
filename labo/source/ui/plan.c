@@ -8,6 +8,7 @@
 //   SYNTH            la source (le premier onglet et son tour), puis la chaîne
 //   PUSH             les six modules, un point au-dessus de ceux qui sont allumés
 //   PLAY | EXPORT    côte à côte
+//   TAKOTAKT DS      en haut à droite, sur la DS : l'autre ROM (tako.c), pas une page
 //
 // Rien n'est écrit ici d'une page : les rangées se lisent dans la table du socle
 // (pages_onglet), une page qui s'inscrit y entre seule. Soulignée en blanc, la page
@@ -22,9 +23,10 @@
 
 #include "ui/pages.h"
 
-// Six rangées : SYNTH en a deux, PLAY et EXPORT se partagent la dernière ligne.
-enum { RANGEE_SOUND, RANGEE_SOURCE, RANGEE_CHAINE, RANGEE_PUSH, RANGEE_PLAY, RANGEE_EXPORT, NB_RANGEES };
-#define NB_LIGNES 5                     // des rangées de haut en bas, pour ↑ et ↓
+// Six rangées : SYNTH en a deux, PLAY et EXPORT se partagent la dernière ligne. Une
+// septième, dans le titre, n'a que TAKOTAKT DS (vide là où il n'y a pas d'autre ROM).
+enum { RANGEE_SOUND, RANGEE_SOURCE, RANGEE_CHAINE, RANGEE_PUSH, RANGEE_PLAY, RANGEE_EXPORT, RANGEE_AUTRE, NB_RANGEES };
+#define NB_LIGNES 6                     // des rangées de haut en bas, pour ↑ et ↓
 #define RANGEE_MAX 12
 #define CASE_HAUT 22
 #define CASE_LARGE 48                   // cinq cases par ligne
@@ -52,9 +54,16 @@ static const struct
     int16_t y;                          // le haut de ses cases
 } RANGEES[NB_RANGEES] =
 {
-    { LIEU_SOUND, 0, 36 }, { LIEU_SYNTH, 1, 71 }, { LIEU_SYNTH, 2, 93 },
-    { LIEU_PUSH, 3, 128 }, { LIEU_PLAY, 4, 163 }, { LIEU_EXPORT, 4, 163 },
+    { LIEU_SOUND, 1, 36 }, { LIEU_SYNTH, 2, 71 }, { LIEU_SYNTH, 3, 93 },
+    { LIEU_PUSH, 4, 128 }, { LIEU_PLAY, 5, 163 }, { LIEU_EXPORT, 5, 163 }, { LIEU_EXPORT, 0, 0 },
 };
+
+static const page_t AUTRE_JEU =
+{
+    .nom = "takotakt_ds", .lieu = LIEU_EXPORT, .rang = RANG_AUCUN, .rail = "TAKOTAKT DS", .module = MODULE_AUCUN,
+    .quoi = { "The sequencer.", "The Lab reopens", "on this sound." },
+};
+#define AUTRE_LARGE 84
 
 static struct
 {
@@ -123,7 +132,11 @@ static void ajouter(rangee_t *r, int lieu, int de, int a)
 
 static void ranger(void)
 {
-    for (int i = 0; i < NB_RANGEES; i++)
+    R[RANGEE_AUTRE].n = tako_ici();
+    R[RANGEE_AUTRE].x = R[RANGEE_AUTRE].c[0].x = MARGE + LARGE - AUTRE_LARGE;
+    R[RANGEE_AUTRE].l = R[RANGEE_AUTRE].c[0].l = AUTRE_LARGE;
+    R[RANGEE_AUTRE].c[0].p = &AUTRE_JEU;
+    for (int i = 0; i < RANGEE_AUTRE; i++)
     {
         R[i].n = 0;
         ajouter(&R[i], RANGEES[i].lieu, i == RANGEE_CHAINE ? 1 : 0, i == RANGEE_SOURCE ? 1 : RAIL_MAX);
@@ -179,7 +192,7 @@ static const page_t *case_de(const page_t *p, int lieu)
     const page_t *tour[TOUR_MAX];
     if (p && pages_onglet(p->lieu, p->rang, tour) > 0 && trouver(tour[0], &i, &k))
         return tour[0];
-    for (i = 0; i < NB_RANGEES; i++)
+    for (i = 0; i < RANGEE_AUTRE; i++)
         if (RANGEES[i].lieu == lieu && R[i].n)
             return R[i].c[0].p;
     return NULL;
@@ -222,7 +235,15 @@ void plan_fermer(void)
 static void aller_a(const page_t *p)
 {
     plan_fermer();                      // même la page où l'on est : la carte se referme
-    page_ouvrir(p->nom);
+    if (plan_autre(p))
+        tako_demander();
+    else
+        page_ouvrir(p->nom);
+}
+
+bool plan_autre(const page_t *p)
+{
+    return p == &AUTRE_JEU;
 }
 
 int plan_essai_id(const page_t *p)
@@ -390,11 +411,15 @@ static void dessiner_lieu(int lieu, int y, int x, int fin)
 void plan_dessiner(void)
 {
     ranger();
-    if (k_zone(CLE(Z_TITRE), 1))
+    const bool autre = R[RANGEE_AUTRE].n;
+    if (k_zone(CLE(Z_TITRE), 1u + autre))
     {
-        k_effacer(0, 0, LARGEUR, RAIL_H);
-        k_texte(MARGE, 8, F_CAP, K_BLANC, "MAP");
-        k_texte_droite(MARGE + LARGE, 8, F_CAP, K_SECOND, "B CLOSES");
+        k_effacer(0, 0, autre ? R[RANGEE_AUTRE].x : LARGEUR, RAIL_H);
+        int l = k_texte(MARGE, 8, F_CAP, K_BLANC, "MAP");
+        if (autre)
+            k_texte(MARGE + l + 8, 8, F_CAP, K_SECOND, "B CLOSES");
+        else
+            k_texte_droite(MARGE + LARGE, 8, F_CAP, K_SECOND, "B CLOSES");
         k_filet(0, RAIL_H, LARGEUR);
     }
     dessiner_lieu(LIEU_SOUND, 27, MARGE, MARGE + LARGE);
@@ -407,5 +432,6 @@ void plan_dessiner(void)
     if (p && !p->rail && p->rang >= 0)
         ici = case_de(p, p->lieu);
     for (int i = 0; i < NB_RANGEES; i++)
-        dessiner_rangee(i, ici, retour);
+        if (i != RANGEE_AUTRE || autre)
+            dessiner_rangee(i, ici, retour);
 }

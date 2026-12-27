@@ -174,6 +174,12 @@ bool plan_bouge(void);                          // la croix a bougé depuis l'ou
 void plan_touches(uint32_t appuyees, uint32_t rep);
 void plan_toucher(int id);                      // le stylet sur une de ses cases
 void plan_dessiner(void);                       // tout l'écran du bas
+bool plan_autre(const page_t *p);               // la case TAKOTAKT DS : elle n'ouvre pas de page (tako.c)
+
+// Passer à TakoTakt DS (tako.c) : la DS seulement, où c'est une autre ROM.
+bool tako_ici(void);
+void tako_demander(void);                       // la question d'abord, s'il y a des changements à perdre
+bool tako_tache(void);                          // à chaque image ; vrai : on part, plus rien ne se touche
 
 // Une feuille : une question avant un geste qui ne se défait pas, une phrase,
 // deux boutons. Elle prend la place de la page jusqu'à la réponse (au stylet ;

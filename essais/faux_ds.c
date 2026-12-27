@@ -14,6 +14,7 @@
 
 #include "../source/coeur/ensemble.h"
 #include "../source/coeur/sequenceur.h"
+#include "../source/ds/autre_jeu.h"
 #include "../source/ds/plateforme.h"
 #include "faux_ds.h"
 
@@ -1099,4 +1100,78 @@ void maj_installer(void)
     maj_installations++;
     if (maj_faux.etat == MAJ_NOUVELLE)
         maj_faux.etat = MAJ_INSTALLATION;
+}
+
+// L'autre jeu : une DS sait y passer, l'iPhone non (interface_32, liste_32). Partir se
+// compte, et on en revient : l'essai regarde ce qui a été gardé.
+#if defined(LABO) || !MACHINE_FORTE
+static bool autre_ici = true;
+#else
+static bool autre_ici = false;
+#endif
+static bool autre_la = true, autre_lue;
+static int autre_lu = AUTRE_PRET, autre_departs;
+static projet_t reprise;
+static bool reprise_la;
+
+void faux_autre_jeu(bool ici, bool sur_la_carte, int lu)
+{
+    autre_ici = ici;
+    autre_la = sur_la_carte;
+    autre_lu = lu;
+}
+
+int faux_autre_jeu_departs(void)
+{
+    return autre_departs;
+}
+
+const projet_t *faux_reprise(void)
+{
+    return reprise_la ? &reprise : NULL;
+}
+
+bool stockage_reprise_garder(const projet_t *p)
+{
+    if (!carte_presente)
+        return false;
+    reprise = *p;
+    reprise_la = true;
+    return true;
+}
+
+bool stockage_reprise(projet_t *p)
+{
+    bool la = carte_presente && reprise_la && projet_relire(&reprise, sizeof(reprise), p);
+    reprise_la = false;
+    return la;
+}
+
+bool autre_jeu_ici(void)
+{
+    return autre_ici;
+}
+
+bool autre_jeu_trouver(const char *rom, char chemin[AUTRE_CHEMIN])
+{
+    snprintf(chemin, AUTRE_CHEMIN, "fat:/Games/%s", rom);
+    return carte_presente && autre_la;
+}
+
+int autre_jeu_charger(const char *chemin)
+{
+    (void)chemin;
+    autre_lue = autre_lu == AUTRE_PRET;
+    return autre_lu;
+}
+
+void autre_jeu_oublier(void)
+{
+    autre_lue = false;
+}
+
+void autre_jeu_partir(void)
+{
+    autre_departs += autre_lue;
+    autre_lue = false;
 }
