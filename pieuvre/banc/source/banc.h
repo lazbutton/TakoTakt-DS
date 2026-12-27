@@ -7,4 +7,5 @@ static inline void debut(void) { cpuStartTiming(0); }
 static inline unsigned us(int fois) { return (unsigned)(timerTicks2usec(cpuEndTiming()) / (unsigned)fois); }
 #define TOURS 10
 void banc_poulpe(void);
+void banc_moments(void);
 #endif

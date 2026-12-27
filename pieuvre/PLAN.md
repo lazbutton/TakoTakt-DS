@@ -12,7 +12,7 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 - **La vague 1 est autorisée** (« Oui, enchaîne », le 28 décembre) : chaque fiche part dès que ce qu'elle attend est prêt, et tout s'arrête à la livraison 1. La page Son se fusionne dans `main`, en local, dès qu'elle est finie (« Fusionne la page Son dans main dès qu'elle est finie »). Pousser reste à toi.
 - **P00 est faite** : la maquette, ses images de référence et ce plan sont dans le dépôt.
 - **P01, le crayon, est faite** et fusionnée dans `pieuvre` : l'écran du bas type sort au pixel près, l'iris sans pixel faux, les temps sont meilleurs que ceux de l'essai (tableau plus bas). Elle a tourné en Opus 5.6 et non en Fable : l'app ne l'a pas permis depuis cette session.
-- **P04, les moments cuits, est lancée** ; elle porte aussi la pieuvre elle-même (`poulpe.c`), dont presque tous les dessins se servent.
+- **P04, les moments cuits, est faite**, sur sa branche : la pieuvre elle-même (`poulpe.c`), dont presque tous les dessins se servent, puis les vingt et un moments, 69 Ko en tout, 5,8 ms au pire (tableau plus bas). Deux ne sont pas cuits : la bouteille et le yo-yo dépendent d'une valeur.
 - **P02 est faite et acceptée** (« Oui, elles me vont », le 28 décembre à minuit) : la nouvelle page Son et tout ce qui manquait (le clavier, les projets, les sons de la carte, le groupe, le miroir). 86 états, contre 53 : la maquette couvre toutes les pages du jeu.
 - **La page Son du jeu est en cours** dans une autre session (`ecstatic-yalow-28238b`), rien de committé à minuit ; ses sous-pages sont encore celles de la maquette. P03 l'attend.
 
@@ -60,6 +60,32 @@ Mesuré dans melonDS. « L'essai » : la petite ROM du 27 décembre (`maquette/b
 | Trois grands chiffres tracés (le tempo) | | 1,9 ms |
 | Envoyer un écran, à un octet par pixel | 1,7 ms | 1,4 ms ; un dessin, 0,9 ; une rangée de cases, 0,3 |
 | Un sinus en virgule flottante / dans une table | 25 µs / 1,4 µs | / 0,9 µs |
+
+**Les moments cuits** (P04, le 28 décembre, dans melonDS ; les mots et la place vidée compris, un nom long) : 60,6 Ko de films pour les dix-neuf cuits, 8 Ko de code (de quoi rejouer, la bouteille, le yo-yo), sur les 120 permis ; la pieuvre, 7,9 Ko de code. Une image par pas : neuf par seconde à 140.
+
+| Moment | Images | Taille | En moyenne, ms | Au pire, ms |
+|---|---|---|---|---|
+| `annonce-coffre` (SAVED) | 12 | 2,7 Ko | 3,8 | 4,6 |
+| `annonce-carillon` (la tonalité) | 17 | 3,6 Ko | 5,4 | 5,7 |
+| `annonce-balai` (CLEAR) | 14 | 4,9 Ko | 4,9 | 5,3 |
+| `annonce-etire` (DOUBLE) | 16 | 1,7 Ko | 3,6 | 3,8 |
+| `annonce-copie` (COPY) | 12 | 3,6 Ko | 5,1 | 5,3 |
+| `annonce-oups` (OOPS) | 12 | 1,3 Ko | 3,8 | 4,0 |
+| `annonce-oeuf` (NEW SONG) | 12 | 2,2 Ko | 3,6 | 4,9 |
+| `annonce-casque` (LISTEN) | 17 | 4,4 Ko | 5,0 | 5,1 |
+| `annonce-loupe` (MISSING) | 33 | 2,1 Ko | 4,4 | 5,0 |
+| `pieuvre-enregistre` (REC) | 16 | 6,5 Ko | 5,3 | 5,5 |
+| `pieuvre-attend` (LOADING) | 8 | 2,4 Ko | 4,1 | 4,1 |
+| `pieuvre-chut` (MUTE) | 10 | 2,0 Ko | 3,7 | 5,5 |
+| `pieuvre-tape` (TAP) | 8 | 1,0 Ko | 4,6 | 4,8 |
+| `bocal` (KEPT) | 8 | 1,6 Ko | 3,0 | 3,0 |
+| `carton-intro` | 16 | 3,5 Ko | 2,6 | 3,3 |
+| `carton-verse` | 16 | 3,6 Ko | 3,2 | 4,4 |
+| `carton-break` | 16 | 6,8 Ko | 3,9 | 5,3 |
+| `carton-drop` | 16 | 5,9 Ko | 5,1 | 5,7 |
+| `carton-outro` | 16 | 1,0 Ko | 2,9 | 3,0 |
+| `bouteille` (EXPORT, porté en C) | — | 2,7 Ko | 4,8 | 5,8 |
+| `yoyo` (UNDO, REDO, porté en C) | — | 0,9 Ko | 3,2 | 3,3 |
 
 - **La mémoire rapide du code**, essayée (`make -C pieuvre/banc RAPIDE=1`), pas prise : 3,3 Ko sur les 4,1 qui restent feraient gagner 8 % sur un dessin, 11 % sur un écran du bas, 19 % sur les lettres. Si P31 en cherche : les lettres seules (`poser_lettre`, 0,8 Ko) devraient suffire pour leurs 19 %, à vérifier.
 - **La place** : les deux écrans, 96 Ko au lieu de 192. Les lettres, 36 Ko pour huit tailles (la police et les icônes d'aujourd'hui : 50). Le code du crayon et ses tables, 25 Ko ; sa mémoire de travail, 12 Ko. L'iris : 1,7 Ko de code, 0,8 de mémoire.
@@ -166,7 +192,7 @@ Celles de `CLAUDE.md` valent partout (le verrou en deux files, deux fils, une fi
 - Compile le reste de `source/` en place : le son, la carte, le Wi-Fi, les samples, le passage au Lab.
 - Fini quand : la ROM démarre dans melonDS, ouvre un projet, joue, et passe au Lab et en revient.
 
-**P04 · Les moments cuits** — `pieuvre/source/dessins/poulpe.c`, `pieuvre/outils/cuire.mjs`, `pieuvre/source/moments.c`
+**P04 · Les moments cuits** — `pieuvre/source/dessins/poulpe.c`, `pieuvre/outils/cuire.mjs`, `pieuvre/source/moments/`
 - D'abord la pieuvre (`poulpe.js` : la tête, les bras, les yeux), en C et une seule fois : P05 et les fiches d'après s'en servent. Committée à part.
 - Les vingt et un dessins qui passent une seconde ou deux ne dépendent presque que du temps : l'outil en cuit les images en traits, la ROM les rejoue et écrit le nom par-dessus.
 - MUTE, CLEAR, COPY, DOUBLE, REC, NEW SONG, KEPT, UNDO, TAP, SAVED, LOADING, EXPORT, OOPS, la tonalité, le casque, la charge, et les cinq cartons de scène.

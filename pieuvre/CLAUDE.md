@@ -10,6 +10,7 @@ Une ROM à part, comme `labo/` : l'interface de la maquette sur le code de TakoT
 - **Sur la DS** : pas de virgule flottante dans un dessin, pas de lettre tracée quand elle peut être une image, un dessin animé à dix images par seconde au plus et 6 ms chacune, jamais plus de 10 ms sans `dessin_pause`. Les mesures et leur raison : `PLAN.md`, « Ce que la DS peut encaisser » ; le banc : `make -C pieuvre/banc`, puis `outils/mesurer.sh pieuvre/banc/banc-crayon.nds` sous le verrou des apps.
 - **Le crayon** : `source/trait/` (`trait.h`, `lettres.h`, `calcul.h`, `ecrans.h`, chacun son mode d'emploi en tête). Porter un dessin : `source/dessins/LISEZMOI.md`, le modèle est `iris.c`. `tables.c` et `lettres_images.c` sont fabriqués (`node outils/tables.mjs`, `node outils/lettres.mjs`) : ne pas les modifier à la main.
 - **La pieuvre** : `source/dessins/poulpe.h`, la seule façon de la dessiner (tête, bras, yeux, poses, la petite qui se cache).
+- **Les moments** (MUTE, CLEAR, SAVED… et les cartons de scène) : `source/moments/moments.h`, le mode d'emploi en tête. `films.c` est cuit d'après la maquette : `node outils/cuire.mjs` les recuit tous, dit leur taille, et explique en tête comment en ajouter un.
 - **Les essais** : `make -C pieuvre/essais`, 0 échec ; comparer un écran à la maquette, et ce que disent les seuils : `essais/LISEZMOI.md`. Regarder la planche, toujours.
 - **Un dessin montre ce qui joue vraiment** : `musique.js` est le morceau de démonstration de la maquette, pas une source.
 

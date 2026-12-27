@@ -4,7 +4,8 @@
 
 - `trait` : le crayon. Les planches de la maquette redessinées en C, l'iris dans neuf états, un écran du bas entier, la réduction des textes, puis des gestes au hasard (rien ne sort de la découpe, tout ce qui change est envoyé). `./trait 40000 7` : plus de tours, une autre graine.
 - `poulpe` : la pieuvre, ses humeurs, ses poses, la petite ; puis des poses au hasard. `./poulpe 200000 5` : plus de tours, une autre graine.
-- `references.mjs`, `references-poulpe.mjs` : la maquette dessine elle-même les planches de `reference/`. Une planche ajoutée a son double en C dans l'essai. Une fiche qui a ses dessins écrit son `references-….mjs` (`planche.mjs` a tout ce qu'il faut) et son essai (`essai.h`).
+- `moments` : chaque moment au début, au milieu, à la fin et dans l'état de `maquette/reference/`, puis n'importe quel temps et n'importe quels mots. `films_repos.c` (fabriqué par `outils/cuire.mjs`) : l'image de repos de chacun, pour l'essai seul.
+- `references.mjs`, `references-poulpe.mjs`, `references-moments.mjs` : la maquette dessine elle-même les planches de `reference/`. Une planche ajoutée a son double en C dans l'essai. Une fiche qui a ses dessins écrit son `references-….mjs` (`planche.mjs` a tout ce qu'il faut) et son essai (`essai.h`).
 - `comparer.c` : la comparaison, pour toutes les fiches. `conforme(…)` dans un essai ; ou l'outil seul : `./comparer rom.png maquette.png planche.png [x y l h]`.
 - `captures/` : pour chaque comparaison, la maquette, la ROM, et leur différence, trois fois agrandies. En gris, ce qui est pareil ; en rouge, ce qui manque ; en vert, ce qui est en trop.
 

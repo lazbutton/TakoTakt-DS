@@ -110,7 +110,7 @@ CRAYON_RAPIDE SEULE static void tache(const plume_t *S, int x, int y, encre_t E,
     {
         unsigned dd = (unsigned)(u * u + v * v); if (dd >= loin) continue;
         if (plafond == 256 && E.r <= R_MAX) { poser(rangee + i, case_rond(E, (int)(dd >> 3), S->teinte)); continue; }
-        poser(rangee + i, octet(E.clair, mini(E.r - (dd < 1024 ? T_RACINE[dd >> 2] * 2 : (int)racine(dd << 8)), plafond), S->teinte));
+        poser(rangee + i, octet(E.clair, mini(E.r - (dd < 1024 ? T_RACINE[dd >> 2] * 2 : dd < 16384 ? T_RACINE[dd >> 6] * 8 : (int)racine(dd << 8)), plafond), S->teinte));
     }
 }
 
