@@ -1,16 +1,11 @@
 // Le banc du crayon : il écrit ses chiffres au journal de melonDS (outils/mesurer.sh). Rien ne joue : ce sont les coûts seuls.
-#include <nds.h>
-#include <stdio.h>
 #include <string.h>
+#include "banc.h"
 #include "../../source/dessins/dessins.h"
 #include "../../source/trait/ecrans.h"
 #include "../../source/trait/tables.h"
 #include "../../essais/ecran_type.h"
 #include "donnees.h"
-
-static void debut(void) { cpuStartTiming(0); }
-static unsigned us(int fois) { return (unsigned)(timerTicks2usec(cpuEndTiming()) / (unsigned)fois); }
-#define TOURS 10
 
 // Une page du banc d'avant : ses traits, en 1/16 de pixel, avec leur clarté.
 static void page(const vue_t *V, const int16_t *d)
@@ -23,6 +18,8 @@ int main(void)
 {
     consoleDebugInit(DebugDevice_NOCASH); ecrans_init(); for (int i = 0; i < 30; i++) swiWaitForVBlank();
     vue_t H = vue_interface(HAUT), B = vue_interface(BAS), D = vue_dessin(HAUT, 4, 18); musique_t M = { 0 };
+
+    banc_poulpe();
 
     // l'iris qui vit : une mesure, dix images par seconde, la coupure qui tourne, une note toutes les trois doubles croches
     unsigned somme = 0, pire = 0, lent = 0; enum { IMAGES = 20 };

@@ -2,23 +2,11 @@
 // lettres, de traits, et l'iris dans plusieurs états. Ce que chacune contient est redit en C dans trait.c : les deux vont ensemble.
 //   node references.mjs             les refait dans reference/
 //   node references.mjs --verifier  échoue si l'une n'est plus celle de la maquette
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
-import { imageDe } from '../maquette/png.mjs';
-import { Ecran } from '../maquette/ecran.js';
+import { fini, planche, poser } from './planche.mjs';
 import * as O from '../maquette/outils.js';
 import { arc, bezier } from '../maquette/dessins/toile.js';
 import { fin, petit, petitADroite, finAuCentre, auPlusGrand, bref } from '../maquette/dessins/lettres.js';
 import { NOTES, secondes } from '../maquette/dessins/musique.js';
-
-const ICI = new URL('.', import.meta.url).pathname, R = `${ICI}reference/`, verifier = process.argv.includes('--verifier'); mkdirSync(R, { recursive: true });
-let change = 0, nb = 0;
-function planche(nom, f) {
-  const E = new Ecran(); f(E); const t = `${R}.essai.png`; imageDe(E).ecrire(t); const neuf = readFileSync(t); unlinkSync(t); nb++;
-  if (existsSync(`${R}${nom}.png`) && readFileSync(`${R}${nom}.png`).equals(neuf)) return;
-  change++; console.log(verifier ? 'PAS à jour' : 'écrite', nom); if (!verifier) writeFileSync(`${R}${nom}.png`, neuf);
-}
-const Z = O.Z_DESSIN, vue = (E, x, y, z = Z) => E.vue(z, x, y, [x, y, x + 128 * z, y + 64 * z]);
-const poser = (E, x, y, f, z) => { const T = vue(E, x, y, z); f(T); T.finir(); };
 
 // --- Les lettres ---------------------------------------------------------------------------------------------------------
 const TOUTES = ['ABCDEFGHIJKLM', 'NOPQRSTUVWXYZ', '0123456789+-.,:', "/%#&?!'()><×·∞"];
@@ -72,4 +60,4 @@ const I = await O.charger('iris', 'dessins-ds'); void I; NOTES[''] = NOTES.BASS;
 const IRIS = { 'repos': [[58, 35, 60, 25], -1, 99], 'ouvert': [[100, 100, 100, 100], -1, 99], 'ferme': [[0, 0, 0, 0], -1, 99], 'resonance': [[82, 78, 20, 0], 1, 99], 'mordant': [[40, 10, 90, 5], 2, 99], 'bruit': [[70, 0, 35, 88], 3, 99], 'note': [[58, 35, 60, 25], 0, 8.5], 'note-tardive': [[30, 60, 0, 40], -1, 13.2] };
 for (const [nom, [v, actif, p]] of Object.entries(IRIS)) planche(`iris-${nom}`, (E) => { if (p === 99) { const g = NOTES['']; NOTES[''] = []; O.dessin(E, 'iris', 4, 18, { v, actif, nom: '', piste: '', t: 0 }, { dossier: 'dessins-ds' }); NOTES[''] = g; } else O.dessin(E, 'iris', 4, 18, { v, actif, nom: '', piste: '', t: secondes(p) }, { dossier: 'dessins-ds' }); });
 
-console.log(`${nb} planches, ${change} ${verifier ? 'à refaire' : 'écrites'}`); process.exit(verifier && change ? 1 : 0);
+fini();

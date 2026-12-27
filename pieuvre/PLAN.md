@@ -54,6 +54,7 @@ Mesuré dans melonDS. « L'essai » : la petite ROM du 27 décembre (`maquette/b
 | L'iris qui vit, tous ses réglages qui tournent | | 6,1 ms en moyenne, 7,1 au pire |
 | L'iris au plus chargé (les quatre valeurs à 100) | | 8,4 ms |
 | **Un écran du bas entier (Son, Filtre), ses lettres comprises** | 20,4 ms | **8,2 ms** |
+| La pieuvre cachée (`mini_pieuvre`) ; debout, r = 11 ; la nageuse | | 1,2 ms (0,6 quand elle guette) ; 2,8 ; 1,8 |
 | Une case de réglage redessinée, son cadre compris | | 1,1 ms |
 | Cent lettres en images | 3,0 ms | 2,4 ms (libellés), 2,8 (noms), 4,6 (valeurs) |
 | Trois grands chiffres tracés (le tempo) | | 1,9 ms |

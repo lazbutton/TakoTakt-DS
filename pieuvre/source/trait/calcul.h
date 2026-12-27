@@ -45,6 +45,7 @@ pt_t sur(int cx, int cy, int r, int angle);
 // pas de facettes sur l'écran du haut (moins d'un dixième de pixel).
 #define ARC_POINTS 100                       // jamais plus, quel que soit l'arc (deux tours et 64 points de rayon)
 int arc(pt_t *P, int cx, int cy, int rx, int ry, int de, int a, int rot);
-int bezier(pt_t *P, pt_t a, pt_t b, pt_t c, pt_t d, int n);    // n + 1 points
+#define BEZIER_POINTS 16
+int bezier(pt_t *P, pt_t a, pt_t b, pt_t c, pt_t d, int n);    // n + 1 points ; n = 0 : juste assez, BEZIER_POINTS + 1 au plus
 
 #endif

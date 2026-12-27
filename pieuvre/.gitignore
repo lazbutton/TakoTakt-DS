@@ -2,6 +2,7 @@ maquette/images/
 maquette/banc-trait/source/donnees.h
 essais/captures/
 essais/trait
+essais/poulpe
 essais/comparer
 essais/*.dSYM/
 banc/build/
