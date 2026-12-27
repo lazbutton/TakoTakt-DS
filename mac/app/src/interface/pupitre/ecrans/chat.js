@@ -45,30 +45,54 @@ export function pointe(x, y, P) { // un triangle
 
 /** Une ligne brisée qu'on assouplit en rognant ses angles ; elle garde ses deux bouts. Pour la haute définition. */
 export function fluide(P, fois = 4) { for (let k = 0; k < fois; k++) { const R = [P[0]]; for (let i = 0; i + 1 < P.length; i++) { const a = P[i], b = P[i + 1], q = (u) => a.map((v, j) => mel(v, b[j], u)); if (i) R.push(q(0.25)); if (i + 2 < P.length) R.push(q(0.75)); } R.push(P[P.length - 1]); P = R; } return P; }
-/** Une distance qu'on lit ligne par ligne : loin du bord, on ne la recalcule pas, elle ne peut changer plus vite qu'on avance. */
-export const vite = (f, pas) => { let X = 0, Y = NaN, D = 0; return (x, y) => { if (y === Y && x > X) { const q = Math.abs(D) - (x - X); if (q > pas * 2.2) return D > 0 ? q : -q; } D = f(x, y); X = x; Y = y; return D; }; };
+/** Une distance qu'on lit ligne par ligne : loin du bord, on ne la recalcule pas, elle ne peut changer plus vite qu'on avance. On part de ce qu'on savait à gauche, ou juste au-dessus. */
+export const vite = (f, pas) => {
+  let X = 0, Y = NaN, D = 0, i = 0; const H = [];
+  return (x, y) => {
+    if (y === Y) i++; else i = 0; const haut = H[i] ?? 0, a = y === Y ? Math.abs(D) - (x - X) : 0, b = Math.abs(haut) - pas, q = Math.max(a, b);
+    if (q > pas * 2.2) { Y = y; if (b >= a) { D = haut > 0 ? q : -q; X = x; } return (H[i] = (b >= a ? haut : D) > 0 ? q : -q); }
+    D = f(x, y); X = x; Y = y; return (H[i] = D);
+  };
+};
 /** Suivre un bord et le lisser : la grille où on le cherche n'y laisse plus de facettes. `flou` : sur combien de points d'écran. */
 export function bordLisse(T, f, n, zone, flou = 1.2, pas = 0.7) {
   const B = []; T.contour.call({ cacher() {}, trait: (P) => B.push(P) }, vite(f, pas), n, zone, pas);
   for (const P of B) {
     // des points à distance égale, puis chacun prend la moyenne de ses voisins
-    let l = 0; const S = P.map((p, i) => (l += i ? Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0)), N = Math.max(8, Math.round(l / 0.6)), R = []; if (l < 3) continue;
+    let l = 0; const S = P.map((p, i) => (l += i ? Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) : 0)), N = Math.max(8, Math.round(l / 0.6)), R = [], Q = []; if (l < 3) continue;
     for (let i = 0, k = 1; i < N; i++) { const q = (i / N) * l; while (k < P.length - 1 && S[k] < q) k++; const u = (q - S[k - 1]) / (S[k] - S[k - 1] || 1); R.push([mel(P[k - 1][0], P[k][0], u), mel(P[k - 1][1], P[k][1], u)]); }
-    const m = Math.ceil(flou / 0.6) * 2, W = Array.from({ length: m + 1 }, (_, i) => Math.exp(-(((i * 0.6) / flou) ** 2))), somme = W[0] + 2 * W.slice(1).reduce((a, b) => a + b, 0), Q = R.map((_, i) => [0, 1].map((j) => W.reduce((a, w, d) => a + w * (d ? R[(i + d) % N][j] + R[(i - d + d * N) % N][j] : R[i][j]), 0) / somme)); Q.push(Q[0]);
+    const m = Math.ceil(flou / 0.6) * 2, W = Array.from({ length: m + 1 }, (_, i) => Math.exp(-(((i * 0.6) / flou) ** 2))), somme = W[0] + 2 * W.slice(1).reduce((a, b) => a + b, 0);
+    for (let i = 0; i < N; i++) { let x = W[0] * R[i][0], y = W[0] * R[i][1]; for (let d = 1; d <= m; d++) { const p = R[(i + d) % N], q = R[(i - d + d * N) % N]; x += W[d] * (p[0] + q[0]); y += W[d] * (p[1] + q[1]); } Q.push([x / somme, y / somme]); } Q.push(Q[0]);
     T.cacher(Q); T.trait(Q, n);
   }
 }
 export const chaine = (x, y, O) => { let d = 1e9; for (let i = 1; i < O.length; i++) d = Math.min(d, os(x, y, O[i - 1], O[i])); return d; };
+/** La distance à une chaîne d'os, à lire des milliers de fois : ses nombres à plat, et le rond qui l'entoure. Plus loin que `limite`, elle ne compte pas : on n'en dit pas plus. */
+function membre(O) {
+  const N = O.length - 1, F = new Float64Array(7 * N); let cx = 0, cy = 0, R = 0; for (const [x, y] of O) { cx += x / (N + 1); cy += y / (N + 1); } for (const [x, y, r] of O) R = Math.max(R, Math.hypot(x - cx, y - cy) + r);
+  for (let i = 0; i < N; i++) { const [ax, ay, ar] = O[i], [bx, by, br] = O[i + 1], dx = bx - ax, dy = by - ay; F.set([ax, ay, ar, dx, dy, br - ar, dx * dx + dy * dy || 1], 7 * i); }
+  return (x, y, limite = 1e9) => {
+    const X = x - cx, Y = y - cy, loin = Math.sqrt(X * X + Y * Y) - R; if (loin >= limite) return loin; let d = 1e9;
+    for (let i = 0; i < F.length; i += 7) { const u = x - F[i], v = y - F[i + 1], dx = F[i + 3], dy = F[i + 4]; let k = (u * dx + v * dy) / F[i + 6]; k = k > 1 ? 1 : k > 0 ? k : 0; const p = u - dx * k, q = v - dy * k, e = Math.sqrt(p * p + q * q) - (F[i + 2] + F[i + 5] * k); if (e < d) d = e; }
+    return d;
+  };
+}
+
+/** La part d'une zone où se trouvent ces os, à `large` près, sur la même grille : ailleurs, il n'y a rien à suivre. */
+function serrer([x0, y0, x1, y1], os, large, pas = 0.7) {
+  let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y, r] of os) { a = Math.min(a, x - r); b = Math.min(b, y - r); c = Math.max(c, x + r); d = Math.max(d, y + r); }
+  const pose = (v, o, f) => o + f((v - o) / pas) * pas; return [Math.max(x0, pose(a - large, x0, Math.floor)), Math.max(y0, pose(b - large, y0, Math.floor)), Math.min(x1, pose(c + large, x0, Math.ceil)), Math.min(y1, pose(d + large, y0, Math.ceil))];
+}
 
 /** Le chat en haute définition : le même squelette, une échine courbe, les oreilles et la joue tracées à part. */
 function chatFin(T, X, Y, P, { H, D, E, C, N, O, loin, pres, queue, tour, n }) {
-  const zone = [X - 14, Y - 40, X + 52, Y + 1.5], sol = (f) => (x, y) => -souder(-f(x, y), Y - y, 1.4), suivre = (f, g) => bordLisse(T, sol(f), g, zone);
+  const zone = [X - 14, Y - 40, X + 52, Y + 1.5], sol = (f) => (x, y) => -souder(-f(x, y), Y - y, 1.4), suivre = (f, g, l) => bordLisse(T, sol(f), g, serrer(zone, l, 4));
   const echine = Array.from({ length: 11 }, (_, i) => { const u = i / 10; return [0, 1, 2].map((j) => H[j] * (1 - u) * (1 - 2 * u) + D[j] * 4 * u * (1 - u) + E[j] * u * (2 * u - 1)); });
-  const L = loin.map((q) => fluide(q, 2)), A = pres.map((q) => fluide(q, 2)), cou = [[E[0] + 1, E[1] - 1, 4.6], [C[0] - 1, C[1] + 1, 4.4]];
-  const tete = (x, y) => souder(os(x, y, C, C), os(x, y, N, N), 4), tronc = (x, y) => souder(souder(souder(chaine(x, y, echine), chaine(x, y, A[0]), 4), chaine(x, y, A[1]), 4), os(x, y, ...cou), 7);
-  if (P.colle < 0.9) for (const q of L) suivre((x, y) => chaine(x, y, q), n * 0.45 * borne((1 - P.colle) * 1.4));
+  const L = loin.map((q) => fluide(q, 2)), A = pres.map((q) => fluide(q, 2)), [patteA, patteB] = A.map(membre), dos = membre(echine), cou = membre([[E[0] + 1, E[1] - 1, 4.6], [C[0] - 1, C[1] + 1, 4.4]]);
+  const tete = (x, y) => souder(os(x, y, C, C), os(x, y, N, N), 4), tronc = (x, y) => { let d = dos(x, y); d = souder(d, patteA(x, y, d + 4), 4); d = souder(d, patteB(x, y, d + 4), 4); return souder(d, cou(x, y, d + 7), 7); };
+  if (P.colle < 0.9) for (const q of L) { const patte = membre(q); suivre((x, y) => patte(x, y), n * 0.45 * borne((1 - P.colle) * 1.4), q); }
   if (P.colle < 0.5) T.trait(queue, n, { e: 1.2 });
-  const tout = (x, y) => souder(tronc(x, y), tete(x, y), 3), bute = P.colle > 0.2 ? tete : tout; suivre(tout, n);
+  const tout = (x, y) => souder(tronc(x, y), tete(x, y), 3), bute = P.colle > 0.2 ? tete : tout; suivre(tout, n, [...echine, ...A[0], ...A[1], C, N]);
   // la joue, là où la tête passe devant le corps
   if (P.colle > 0.2) { let R = []; for (let i = 0; i <= 90; i++) { const a = (i / 90) * TOUR, c = Math.sin(a), s = Math.cos(a); let q = 4; for (let k = 0; k < 9; k++) q -= tete(C[0] + c * q, C[1] + s * q); const p = [C[0] + c * q, C[1] + s * q]; if (i < 90 && tronc(...p) < -0.3 && p[1] < Y - 0.4) R.push(p); else { if (R.length > 2) T.trait(R, (u) => n * borne(P.colle * 1.3) * borne((1 - u) * 5)); R = []; } } }
   for (const [a, b, c] of O) { // une oreille : deux bords un peu bombés, de la tête jusqu'à la pointe

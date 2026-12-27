@@ -51,8 +51,9 @@ export class Fine {
   contour(d, n, [x0, y0, x1, y1] = [0, 0, L - 1, H - 1], pas = 0.5) {
     const nx = Math.ceil((x1 - x0) / pas) + 1, ny = Math.ceil((y1 - y0) / pas) + 1, D = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) D[j * nx + i] = d(x0 + i * pas, y0 + j * pas);
     // les bords, case par case, puis mis bout à bout
-    const S = new Map(), cle = (x, y) => `${Math.round(x * 512)},${Math.round(y * 512)}`, bord = (i, j, u, v) => { const a = D[j * nx + i], b = D[v * nx + u], k = a / (a - b); return [x0 + (i + (u - i) * k) * pas, y0 + (j + (v - j) * k) * pas]; }, lier = (a, b) => { const c = cle(...a); if (!S.has(c)) S.set(c, []); S.get(c).push([a, b]); };
+    const S = new Map(), cle = (x, y) => Math.round(x * 512) * 1048576 + Math.round(y * 512), bord = (i, j, u, v) => { const a = D[j * nx + i], b = D[v * nx + u], k = a / (a - b); return [x0 + (i + (u - i) * k) * pas, y0 + (j + (v - j) * k) * pas]; }, lier = (a, b) => { const c = cle(...a); if (!S.has(c)) S.set(c, []); S.get(c).push([a, b]); };
     for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
+      const o = j * nx + i, dans = D[o] < 0; if (dans === D[o + 1] < 0 && dans === D[o + nx] < 0 && dans === D[o + nx + 1] < 0) continue; // presque toutes : aucun bord n'y passe
       const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], dedans = c.map(([u, v]) => D[v * nx + u] < 0), m = dedans.reduce((q, x, k) => q | (x << k), 0); if (!m || m === 15) continue;
       const B = [0, 1, 2, 3].map((k) => (dedans[k] !== dedans[(k + 1) % 4] ? bord(...c[k], ...c[(k + 1) % 4]) : null)), e = [0, 1, 2, 3].filter((k) => B[k]); for (let q = 0; q < e.length; q += 2) { const a = e[q], b = e[q + 1], entre = dedans[(a + 1) % 4]; lier(...(entre ? [B[a], B[b]] : [B[b], B[a]])); }
     }

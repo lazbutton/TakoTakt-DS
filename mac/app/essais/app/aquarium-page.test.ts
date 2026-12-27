@@ -1,16 +1,17 @@
 // La page de l'iPad, dans un navigateur caché. Ses dessins sont ceux de la mini-fenêtre, au même trait : chacun se compare
-// sur les deux toiles. Puis la page elle-même, celle qui sort pour iOS 12 : elle vit, et ne se plaint de rien.
+// sur les deux toiles, celle de l'iPad réécrite pour iOS 12 comme la page (outils/ios12.mjs), l'autre comme dans l'app. Puis
+// la page elle-même : elle vit, et ne se plaint de rien.
 import { execFile } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import electron from 'electron';
-import { build } from 'vite';
+import { build, type Plugin } from 'vite';
 import { expect, it } from 'vitest';
 
 import type { Comparaison } from './aquarium/comparer';
-import { aquarium, lecture } from '../../outils/aquarium.mjs';
+import { aquarium, lecture, pourIOS12 } from '../../outils/aquarium.mjs';
 
 const ICI = join(import.meta.dirname, 'aquarium');
 const DOSSIER = mkdtempSync(join(tmpdir(), 'aquarium-'));
@@ -26,23 +27,29 @@ const ouvrir = <T>(page: string, attente = 'window.bilan'): Promise<{ bilan: T; 
     });
   });
 
-it('dessine comme la mini-fenêtre, dessin par dessin', async () => {
+/** Un programme de l'essai, en un morceau. */
+async function fabriquer(fichier: string, nom: string, plugins: Plugin[]): Promise<string> {
   const sorties = await build({
     root: ICI,
     configFile: false,
     logLevel: 'warn',
-    plugins: [lecture],
+    plugins,
     build: {
       write: false,
       target: 'chrome140',
-      lib: { entry: join(ICI, 'comparer.ts'), formats: ['iife'], name: 'Comparer', fileName: 'comparer' },
+      lib: { entry: join(ICI, fichier), formats: ['iife'], name: nom, fileName: nom },
     },
   });
   const [premiere] = [sorties].flat();
   if (premiere === undefined || !('output' in premiere)) throw new Error('vite');
+  return `<script>${premiere.output[0].code.replaceAll('</script', '<\\/script')}</script>`;
+}
+
+it('dessine comme la mini-fenêtre, dessin par dessin', async () => {
   const page = join(DOSSIER, 'comparer.html');
-  const programme = premiere.output[0].code.replaceAll('</script', '<\\/script');
-  writeFileSync(page, `<!doctype html><meta charset="utf-8"><script>${programme}</script>`);
+  const mini = await fabriquer('mini.ts', 'Mini', [lecture]);
+  const ipad = await fabriquer('comparer.ts', 'Comparer', [lecture, pourIOS12]);
+  writeFileSync(page, `<!doctype html><meta charset="utf-8">${mini}${ipad}`);
   const { bilan, reproches } = await ouvrir<Comparaison[]>(page);
   expect(reproches).toEqual([]);
   expect(bilan.length).toBeGreaterThan(350);

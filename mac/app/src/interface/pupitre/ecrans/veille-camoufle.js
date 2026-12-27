@@ -24,7 +24,7 @@ export function dessiner(T, { place: pl = 0 }, t) {
   const p = ((pas(t) % B) + B) % B, q = p > 212 ? p - B : p, dx = Math.round(pl * 8), b = [1, 2, 3, 4].map((k) => cle(p, BOSSE.map((e) => [e[0], e[k]])));
   const vu = LA.map((e) => cle(e.x === 32 ? q : p, e.corps));
   // les rayures : son corps les gonfle, comme une loupe ; quand on la voit, elles passent derrière elle
-  const hx = b[0] + dx, plein = (x, y) => LA.reduce((m, e, i) => { if (!vu[i] || e.r > 20) return m; const c = place({ ...e, x: e.x + dx, rot: e.envers ? 0.5 : 0 }, 0, 16), n = Math.abs(x - e.x - dx) < 3.6 && (e.envers ? y < 20 : y > 40); return Math.hypot(x - c[0], y - c[1]) < 11.5 || n ? Math.max(m, vu[i]) : m; }, 0);
+  const hx = b[0] + dx, tetes = LA.map((e) => place({ ...e, x: e.x + dx, rot: e.envers ? 0.5 : 0 }, 0, 16)), plein = (x, y) => LA.reduce((m, e, i) => { if (!vu[i] || e.r > 20) return m; const c = tetes[i], n = Math.abs(x - e.x - dx) < 3.6 && (e.envers ? y < 20 : y > 40); return Math.hypot(x - c[0], y - c[1]) < 11.5 || n ? Math.max(m, vu[i]) : m; }, 0);
   for (let y0 = 2 + ((pl * 3) | 0); y0 < 64; y0 += 7) {
     const L = []; for (let x = 0; x <= 128; x += 2) { const u = (x - hx) / b[2], w = (y0 - b[1]) / b[2], d = Math.hypot(u, w), k = d < 1.5 ? b[3] * 0.62 * (0.5 + 0.5 * Math.cos((d / 1.5) * Math.PI)) : 0; L.push([x, y0 + (y0 - b[1]) * k]); }
     T.trait(L, (_, x, y) => 3.2 * (1 - plein(x, y)));

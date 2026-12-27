@@ -16,14 +16,27 @@ grille.fine = false;
 
 /** Un arc d'ellipse ; les angles en tours, 0 en haut, dans le sens de la montre ; `rot` : l'ellipse tournée. */
 export function arc(cx, cy, rx, ry = rx, de = 0, a = 1, rot = 0) {
-  const n = Math.max(6, Math.ceil(Math.abs(a - de) * TOUR * Math.max(rx, ry) * 1.5)), c = Math.cos(rot * TOUR), s = Math.sin(rot * TOUR);
-  return Array.from({ length: n + 1 }, (_, i) => { const t = mel(de, a, i / n) * TOUR, u = Math.sin(t) * rx, v = -Math.cos(t) * ry; return [cx + u * c - v * s, cy + u * s + v * c]; });
+  const n = Math.max(6, Math.ceil(Math.abs(a - de) * TOUR * Math.max(rx, ry) * 1.5)), c = Math.cos(rot * TOUR), s = Math.sin(rot * TOUR), P = []; if (Number.isNaN(n)) return P;
+  // d'un point au suivant, le même petit angle : on tourne, sans refaire un sinus à chaque point
+  const pas = ((a - de) / n) * TOUR, cp = Math.cos(pas), sp = Math.sin(pas); let x = Math.sin(de * TOUR), y = Math.cos(de * TOUR);
+  for (let i = 0; i <= n; i++) { const u = x * rx, v = -y * ry, z = x * cp + y * sp; P.push([cx + u * c - v * s, cy + u * s + v * c]); y = y * cp - x * sp; x = z; }
+  return P;
 }
 /** Le point d'un cercle, à l'angle `t` (en tours, 0 en haut). */
 export const sur = (cx, cy, r, t) => [cx + Math.sin(t * TOUR) * r, cy - Math.cos(t * TOUR) * r];
+/** Ce que pèse chacun des quatre points d'une courbe de Bézier, à chacune de ses `n + 1` places : toujours pareil, on le garde. */
+const POIDS = new Map();
+export function poids(n) {
+  let W = POIDS.get(n); if (W) return W; const N = Math.max(0, Math.floor(n + 1)) || 0; W = new Float64Array(4 * N);
+  for (let i = 0; i < N; i++) { const t = i / n, u = 1 - t; W[4 * i] = u * u * u; W[4 * i + 1] = 3 * u * u * t; W[4 * i + 2] = 3 * u * t * t; W[4 * i + 3] = t * t * t; }
+  if (POIDS.size < 400) POIDS.set(n, W); return W;
+}
 /** Une courbe de Bézier. */
-export function bezier(a, b, c, d, n = 24) {
-  return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * b[k] + 3 * u * t * t * c[k] + t * t * t * d[k]); });
+export function bezier(a, b, c, d, n = 24) { return courber([], a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1], n, 0); }
+/** La même, à la suite de `R` ; `de` : 1 pour sauter son premier point, quand il y est déjà. */
+export function courber(R, ax, ay, bx, by, cx, cy, dx, dy, n, de = 1) {
+  const W = poids(n); for (let i = 4 * de; i < W.length; i += 4) { const p = W[i], q = W[i + 1], r = W[i + 2], s = W[i + 3]; R.push([p * ax + q * bx + r * cx + s * dx, p * ay + q * by + r * cy + s * dy]); }
+  return R;
 }
 /** Un rectangle, ses coins arrondis à `r`. */
 export function cadre(x, y, l, h, r = 0) {

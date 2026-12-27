@@ -9,8 +9,9 @@ export class Fine {
   sansTexte: boolean;
   /** Ce qui s'est écrit depuis le début de l'image. */
   readonly textes: readonly { readonly s: string | number }[];
-  /** De combien les traits s'épaississent. */
+  /** De combien les traits s'épaississent, et ce que vaut leur lumière : 1, tout entière. */
   protected gras: number;
+  protected k: number;
   effacer(): this;
   /** À la fin de chaque image. */
   finir(): this;

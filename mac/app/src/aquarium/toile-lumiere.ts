@@ -6,24 +6,34 @@
 // ligne. Deux traits qui se croisent gardent le plus clair des deux (MAX, « lighten » sur l'autre toile) : ni nœud ni
 // raccord ne se voit. essais/app/aquarium-page.test.ts compare les deux toiles, dessin par dessin.
 //
+// Les dessins cachent sans cesse ce qui est derrière (« cacher »), et s'arrêter à chaque fois coûterait plus que tracer. Une
+// image part donc d'un coup, à sa fin : les caches d'abord, chacun à son rang dans la profondeur, puis tous les traits. Un
+// trait d'avant un cache a un rang plus petit que lui : il ne se voit pas là où il passe dessous.
+//
 // « placer » dit où va la dalle de 128 × 64 d'un dessin, en points de l'écran, et à quelle taille.
 import { Fine, lumiere, type Trait } from '../interface/pupitre/ecrans/toile-hd.js';
 
 type Zone = readonly [x0: number, y0: number, x1: number, y1: number];
+type Gris = NonNullable<Parameters<Fine['trait']>[1]>;
+type Options = NonNullable<Parameters<Fine['trait']>[2]>;
 const LARGE = 128;
 const HAUT = 64;
 
-/** Une capsule : ses deux bouts, son rayon, sa lumière, et ce qu'elle est. 0 : un trait ; moins : un anneau, et la moitié de
- * son trait ; un et plus : un pavé, et ses coins. */
-const PAR_CAPSULE = 7;
-const CAPSULES = 4096;
+/** Une capsule : ses deux bouts, son rayon, sa lumière, ce qu'elle est (0 : un trait ; moins : un anneau, et la moitié de son
+ * trait ; un et plus : un pavé, et ses coins), et son rang : combien de caches avant elle. */
+const PAR_CAPSULE = 8;
+const CAPSULES = 16384;
+/** Un sommet d'un cache : sa place et son rang. */
+const PAR_SOMMET = 3;
+/** Combien de caches avant de remettre la profondeur à zéro. */
+const RANGS = 2048;
 /** Un cercle plus petit que cela, en points de l'écran, est un seul anneau ; un plus grand coûterait plus que ses traits. */
 const ANNEAU = 90;
 
 const SOMMETS = `
 attribute vec2 coin;
 attribute vec4 bouts;
-attribute vec3 trait;
+attribute vec4 trait;
 uniform vec2 taille;
 varying highp vec2 vP;
 varying highp vec3 vTrait;
@@ -36,9 +46,9 @@ void main() {
   float x = mix(-R, l + R, coin.x), y = R * coin.y;
   vP = vec2(x, y);
   vLong = l;
-  vTrait = trait;
+  vTrait = trait.xyz;
   vec2 p = bouts.xy + u * x + vec2(-u.y, u.x) * y;
-  gl_Position = vec4(p.x / taille.x * 2.0 - 1.0, 1.0 - p.y / taille.y * 2.0, 0.0, 1.0);
+  gl_Position = vec4(p.x / taille.x * 2.0 - 1.0, 1.0 - p.y / taille.y * 2.0, 1.0 - (trait.w + 0.5) / ${RANGS / 2}.0, 1.0);
 }`;
 const POINTS = `
 precision highp float;
@@ -59,9 +69,11 @@ void main() {
   gl_FragColor = vec4(vec3(0.975, 0.985, 1.0) * vTrait.y * clamp(0.5 - d, 0.0, 1.0), 1.0);
 }`;
 const SOMMETS_PLATS = `
-attribute vec2 place;
+attribute vec3 place;
 uniform vec2 taille;
-void main() { gl_Position = vec4(place.x / taille.x * 2.0 - 1.0, 1.0 - place.y / taille.y * 2.0, 0.0, 1.0); }`;
+void main() {
+  gl_Position = vec4(place.x / taille.x * 2.0 - 1.0, 1.0 - place.y / taille.y * 2.0, 1.0 - place.z / ${RANGS / 2}.0, 1.0);
+}`;
 const POINTS_PLATS = `
 precision mediump float;
 uniform vec4 couleur;
@@ -118,6 +130,15 @@ export class ToileLumiere extends Fine {
     Record<'traits' | 'plats' | 'images' | 'couleur' | 'force', WebGLUniformLocation | null>
   >;
   private n = 0;
+  /** Les caches qui attendent : leurs sommets, puis de chacun son premier sommet, combien il en a, et s'il est en étoile
+   * autour de son milieu (alors un éventail le remplit) ou d'une forme quelconque (le pochoir). */
+  private sommets = new Float32Array(3 * 2048);
+  private nSommets = 0;
+  private readonly caches: number[] = [];
+  private rang = 0;
+  /** Les plages : ce qui attend, fenêtre par fenêtre. De chacune, sa première capsule, son premier cache, et sa fenêtre. */
+  private readonly plages: number[] = [];
+  private readonly fenetres: (Zone | null)[] = [];
   private x = 0;
   private y = 0;
   private z = 1;
@@ -126,14 +147,22 @@ export class ToileLumiere extends Fine {
   /** Ce qu'on peint : l'écran, ou une photo. */
   private l = 1;
   private h = 1;
-  /** Un chemin lissé, en points de l'écran : x, y, x, y… */
-  private chemin = new Float32Array(4096);
-  private long = 0;
-  private masque = new Float32Array(1024);
+  /** La ligne qu'on suit, en points de la dalle : x, y, x, y… et combien il y en a. */
+  private ligne = new Float64Array(4096);
+  private nLigne = 0;
+  /** Les points d'une ligne dont le gris change, pendant qu'on la suit par morceaux. */
+  private nuances = new Float64Array(1024);
+  /** Où en est la plume, en points de l'écran ; la lumière et le rayon de son trait ; ses tirets, et où elle en est d'eux. */
+  private px = 0;
+  private py = 0;
+  private rayon = 1;
+  private lueur = 1;
+  private tirets: readonly number[] | null = null;
+  private fait = 0;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     super();
-    const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: true });
+    const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: true, stencil: true });
     if (gl === null) throw new Error('WebGL');
     const instances = gl.getExtension('ANGLE_instanced_arrays');
     if (instances === null) throw new Error('ANGLE_instanced_arrays');
@@ -225,7 +254,10 @@ export class ToileLumiere extends Fine {
     this.coupe = this.dedans = null;
     gl.disable(gl.SCISSOR_TEST);
     gl.viewport(0, 0, this.l, this.h);
-    if (neuve) gl.clear(gl.COLOR_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+    gl.depthMask(true);
+    gl.clear(neuve ? gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT : gl.DEPTH_BUFFER_BIT);
+    this.rang = 0;
+    this.plage();
     for (const quoi of ['traits', 'plats', 'images'] as const) {
       gl.useProgram(this[quoi]);
       gl.uniform2f(this.u[quoi], this.l, this.h);
@@ -239,22 +271,36 @@ export class ToileLumiere extends Fine {
     if ((this.gl as WebGLRenderingContext | undefined) !== undefined) this._fenetre(null);
   }
   protected override _fenetre(r: Zone | null): void {
-    const { gl, coupe: c, x, y, z } = this;
+    const { coupe: c, x, y, z } = this;
     let d = c;
     if (r !== null) {
       const f: Zone = [x + r[0] * z, y + r[1] * z, x + r[2] * z, y + r[3] * z];
       d = c === null ? f : [Math.max(f[0], c[0]), Math.max(f[1], c[1]), Math.min(f[2], c[2]), Math.min(f[3], c[3])];
     }
     const { dedans: a } = this;
-    if (a === d || (a !== null && d !== null && a.every((v, i) => v === d[i]))) return;
-    this.pousser();
+    if (a === d || (a !== null && d !== null && a[0] === d[0] && a[1] === d[1] && a[2] === d[2] && a[3] === d[3]))
+      return;
     this.dedans = d;
-    if (d === null) gl.disable(gl.SCISSOR_TEST);
+    this.plage();
+  }
+  /** Ce qui vient va dans la fenêtre du moment. */
+  private plage(): void {
+    const { plages: p, fenetres: f } = this;
+    const i = p.length - 2;
+    // La précédente n'a rien reçu : celle-ci prend sa place.
+    if (i >= 0 && p[i] === this.n && p[i + 1] === this.caches.length) f[f.length - 1] = this.dedans;
     else {
-      gl.enable(gl.SCISSOR_TEST);
-      const [g, h] = [Math.round(d[0]), Math.round(d[1])];
-      gl.scissor(g, this.h - Math.round(d[3]), Math.max(0, Math.round(d[2]) - g), Math.max(0, Math.round(d[3]) - h));
+      p.push(this.n, this.caches.length);
+      f.push(this.dedans);
     }
+  }
+  private ouvrir(d: Zone | null): void {
+    const { gl } = this;
+    if (d === null) return gl.disable(gl.SCISSOR_TEST);
+    gl.enable(gl.SCISSOR_TEST);
+    const g = Math.round(d[0]);
+    const h = Math.round(d[1]);
+    gl.scissor(g, this.h - Math.round(d[3]), Math.max(0, Math.round(d[2]) - g), Math.max(0, Math.round(d[3]) - h));
   }
   /** Une capsule, en points de l'écran. */
   private capsule(ax: number, ay: number, bx: number, by: number, r: number, lum: number, sorte = 0): void {
@@ -269,84 +315,212 @@ export class ToileLumiere extends Fine {
     // Plus fin qu'un point de l'écran, un trait ne maigrit plus : il pâlit.
     t[i++] = Math.max(r, 0.5);
     t[i++] = r < 0.5 ? lum * r * 2 : lum;
-    t[i] = sorte;
+    t[i++] = sorte;
+    t[i] = this.rang;
   }
   /** Un petit cercle est un seul anneau, et un vrai rond. */
-  override rond(...[x, y, r, gris = 15, o = {}]: Parameters<Fine['rond']>): this {
+  override rond(x: number, y: number, r: number, gris: Gris = 15, o: Options = {}): this {
     if (typeof gris === 'function' || (o.tirets ?? null) !== null || r * this.z > ANNEAU)
       return super.rond(x, y, r, gris, o);
     this._vider();
-    const v = gris * (o.a ?? 1);
+    const v = gris * (o.a ?? 1) * this.k;
     if (!(v > 0.5) || !(r > 0) || !Number.isFinite(x + y)) return this;
     const [X, Y] = [this.x + (x + 0.5) * this.z, this.y + (y + 0.5) * this.z];
     this.capsule(X, Y, X, Y, r * this.z, lumiere(v), -Math.max((this.epaisseur(v, o.e) * this.z) / 2, 0.5));
     return this;
   }
-  private poser(x: number, y: number): void {
-    if (this.long + 2 > this.chemin.length) {
-      const plus = new Float32Array(this.chemin.length * 2);
-      plus.set(this.chemin);
-      this.chemin = plus;
+  /** Un point de plus à la ligne, là où les dessins le placent : le milieu du point (0, 0) de la dalle est en (½, ½). */
+  private ajouter(x: number, y: number): void {
+    const i = 2 * this.nLigne++;
+    if (i + 2 > this.ligne.length) {
+      const plus = new Float64Array(this.ligne.length * 2);
+      plus.set(this.ligne);
+      this.ligne = plus;
     }
-    this.chemin[this.long++] = this.x + x * this.z;
-    this.chemin[this.long++] = this.y + y * this.z;
+    this.ligne[i] = x;
+    this.ligne[i + 1] = y;
   }
-  /** Une suite de points en courbe : on garde les vrais angles, on arrondit le reste (comme ToileCanvas). */
-  private lisser(P: Trait): void {
-    this.long = 0;
-    const N = P.length - 1;
-    const p = (i: number): readonly [number, number] => P[i] ?? [0, 0];
-    let [px, py] = p(0);
-    this.poser(px, py);
-    for (let i = 1; i < N; i++) {
-      const [a, b] = p(i - 1);
-      const [x, y] = p(i);
-      const [u, v] = p(i + 1);
-      const d1 = Math.hypot(x - a, y - b);
-      const d2 = Math.hypot(u - x, v - y);
-      const cos = d1 > 0 && d2 > 0 ? ((x - a) * (u - x) + (y - b) * (v - y)) / (d1 * d2) : 1;
-      if (cos > 0.72 && d1 < 9 && d2 < 9) {
-        const [mx, my] = [(x + u) / 2, (y + v) / 2];
-        const m = Math.min(Math.ceil(Math.sqrt((Math.hypot(px - 2 * x + mx, py - 2 * y + my) * this.z) / 0.8)), 10);
-        for (let j = 1; j < m; j++) {
-          const k = j / m;
-          const q = 1 - k;
-          this.poser(q * q * px + 2 * q * k * x + k * k * mx, q * q * py + 2 * q * k * y + k * k * my);
-        }
-        this.poser(mx, my);
-        [px, py] = [mx, my];
-      } else {
-        this.poser(x, y);
-        [px, py] = [x, y];
-      }
+  /** Le même trait que « Fine », sans un tableau de plus par point : c'est ici que passe presque tout ce qu'ils dessinent. */
+  override trait(pts: Trait, gris: Gris = 15, o: Options = {}): this {
+    this._vider();
+    if (typeof gris === 'function') return this.nuancer(pts, gris, o);
+    const v = gris * (o.a ?? 1) * this.k;
+    if (!(v > 0.5)) return this;
+    this.nLigne = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i] as readonly [number, number];
+      const x = p[0];
+      const y = p[1];
+      if (Number.isFinite(x + y)) this.ajouter(x + 0.5, y + 0.5);
     }
-    if (N > 0) this.poser(...p(N));
+    if (this.nLigne > 0) this.suivre(v, this.epaisseur(v, o.e), o.tirets ?? null);
+    return this;
+  }
+  /** Un gris qui change le long du trait : des morceaux courts, réunis tant qu'ils se ressemblent (comme « Fine »). */
+  private nuancer(pts: Trait, gris: Exclude<Gris, number>, { e = 1, a = 1, tirets = null }: Options): this {
+    this.nLigne = 0;
+    let long = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i] as readonly [number, number];
+      if (!Number.isFinite(p[0] + p[1])) continue;
+      this.ajouter(p[0] + 0.5, p[1] + 0.5);
+      const { ligne: l, nLigne: n } = this;
+      if (n > 1) long += distance(l[2 * n - 4] ?? 0, l[2 * n - 3] ?? 0, l[2 * n - 2] ?? 0, l[2 * n - 1] ?? 0);
+    }
+    const n = this.nLigne;
+    if (n === 0) return this;
+    // La ligne reçoit maintenant chaque morceau : ses points d'origine se lisent à part.
+    if (this.nuances.length < 2 * n) this.nuances = new Float64Array(4 * n);
+    const { nuances: P, k: tout } = this;
+    P.set(this.ligne.subarray(0, 2 * n));
+    let ax = P[0] as number;
+    let ay = P[1] as number;
+    if (n === 1) {
+      const v = gris(0, ax - 0.5, ay - 0.5) * a * tout;
+      if (v > 0.5) this.suivre(v, this.epaisseur(v, e), null);
+      return this;
+    }
+    const pas = tirets === null ? 0.9 : 0.25;
+    const [plein = 1, vide = 1, depart = 0] = tirets ?? [];
+    const tour = plein + vide;
+    let niveau = -1;
+    let s = 0;
+    this.nLigne = 0;
+    for (let i = 2; i < 2 * n; i += 2) {
+      const bx = P[i] as number;
+      const by = P[i + 1] as number;
+      const d = distance(ax, ay, bx, by);
+      const m = Math.max(1, Math.ceil(d / pas));
+      for (let j = 0; j < m; j++) {
+        const u = (j + 0.5) / m;
+        const z = s + u * d;
+        let v = gris(long > 0 ? z / long : 0, ax + (bx - ax) * u - 0.5, ay + (by - ay) * u - 0.5) * a * tout;
+        if (tirets !== null && (((z - depart) % tour) + tour) % tour > plein) v = 0;
+        const r = Number.isFinite(v) ? Math.round(v * 2) / 2 : 0;
+        if (r !== niveau || this.nLigne === 0) {
+          if (this.nLigne > 0 && niveau > 0.5) this.suivre(niveau, this.epaisseur(niveau, e), null);
+          niveau = r;
+          this.nLigne = 0;
+          this.ajouter(ax + ((bx - ax) * j) / m, ay + ((by - ay) * j) / m);
+        }
+        this.ajouter(ax + ((bx - ax) * (j + 1)) / m, ay + ((by - ay) * (j + 1)) / m);
+      }
+      s += d;
+      ax = bx;
+      ay = by;
+    }
+    if (niveau > 0.5) this.suivre(niveau, this.epaisseur(niveau, e), null);
+    return this;
   }
   protected override _ligne(P: Trait, gris: number, w: number, tirets: readonly number[] | null): void {
-    const lum = lumiere(gris);
-    const r = (w * this.z) / 2;
-    this.lisser(P);
-    const c = this.chemin;
-    const at = (i: number): number => c[i] ?? 0;
-    if (this.long === 2) return this.capsule(at(0), at(1), at(0), at(1), r, lum);
-    const [plein = 1, vide = 1, depart = 0] = tirets ?? [];
-    const tour = (plein + vide) * this.z;
-    let s = -depart * this.z;
-    for (let i = 2; i < this.long; i += 2) {
-      const [ax, ay, bx, by] = [at(i - 2), at(i - 1), at(i), at(i + 1)];
-      const d = Math.hypot(bx - ax, by - ay);
-      if (d < 0.05) continue;
-      if (tirets === null) this.capsule(ax, ay, bx, by, r, lum);
-      else
-        for (let k = Math.floor(s / tour); k * tour < s + d; k++) {
-          const de = Math.max(k * tour - s, 0) / d;
-          const a = Math.min(k * tour + plein * this.z - s, d) / d;
-          // Un tiret est coupé net : un pavé, sans coins ronds.
-          const [x, y] = [bx - ax, by - ay];
-          if (a > de) this.capsule(ax + x * de, ay + y * de, ax + x * a, ay + y * a, r, lum, 1);
-        }
-      s += d;
+    this.nLigne = 0;
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i] as readonly [number, number];
+      this.ajouter(p[0], p[1]);
     }
+    this.suivre(gris, w, tirets);
+  }
+  /** Suivre la ligne en courbe : on garde les vrais angles, on arrondit le reste (comme ToileCanvas). */
+  private suivre(gris: number, w: number, tirets: readonly number[] | null): void {
+    const { ligne: l, nLigne: n, x: X, y: Y, z } = this;
+    const lum = lumiere(gris);
+    const r = (w * z) / 2;
+    // Plus fin qu'un point de l'écran, un trait ne maigrit plus : il pâlit.
+    this.rayon = r < 0.5 ? 0.5 : r;
+    this.lueur = r < 0.5 ? lum * r * 2 : lum;
+    if (this.lueur < 0.012) return;
+    this.tirets = tirets;
+    this.fait = -(tirets?.[2] ?? 0) * z;
+    let a = l[0] as number;
+    let b = l[1] as number;
+    this.px = X + a * z;
+    this.py = Y + b * z;
+    if (n === 1) {
+      this.boucher(this.px, this.py, this.px, this.py, 0);
+      return;
+    }
+    let x = l[2] as number;
+    let y = l[3] as number;
+    let ex = x - a;
+    let ey = y - b;
+    let d1 = Math.sqrt(ex * ex + ey * ey);
+    for (let i = 4; i < 2 * n; i += 2) {
+      const u = l[i] as number;
+      const v = l[i + 1] as number;
+      const fx = u - x;
+      const fy = v - y;
+      const d2 = Math.sqrt(fx * fx + fy * fy);
+      if (d1 < 9 && d2 < 9 && (d1 === 0 || d2 === 0 || ex * fx + ey * fy > 0.72 * d1 * d2)) {
+        const mx = (x + u) / 2;
+        const my = (y + v) / 2;
+        const hx = a - 2 * x + mx;
+        const hy = b - 2 * y + my;
+        // Assez de morceaux pour qu'aucun ne s'écarte de la courbe : presque toujours un seul.
+        const c = Math.sqrt(hx * hx + hy * hy) * z;
+        if (c > 0.8) {
+          const m = Math.min(Math.ceil(Math.sqrt(c / 0.8)), 10);
+          for (let j = 1; j < m; j++) {
+            const k = j / m;
+            const q = 1 - k;
+            this.aller(
+              X + (q * q * a + 2 * q * k * x + k * k * mx) * z,
+              Y + (q * q * b + 2 * q * k * y + k * k * my) * z,
+            );
+          }
+        }
+        this.aller(X + mx * z, Y + my * z);
+        a = mx;
+        b = my;
+      } else {
+        this.aller(X + x * z, Y + y * z);
+        a = x;
+        b = y;
+      }
+      x = u;
+      y = v;
+      ex = fx;
+      ey = fy;
+      d1 = d2;
+    }
+    this.aller(X + x * z, Y + y * z);
+  }
+  /** La plume va là, en points de l'écran. */
+  private aller(bx: number, by: number): void {
+    const { px: ax, py: ay, tirets } = this;
+    this.px = bx;
+    this.py = by;
+    const x = bx - ax;
+    const y = by - ay;
+    const d = Math.sqrt(x * x + y * y);
+    if (d < 0.05) return;
+    if (tirets === null) {
+      this.boucher(ax, ay, bx, by, 0);
+      return;
+    }
+    const [plein = 1, vide = 1] = tirets;
+    const tour = (plein + vide) * this.z;
+    const s = this.fait;
+    for (let k = Math.floor(s / tour); k * tour < s + d; k++) {
+      const de = Math.max(k * tour - s, 0) / d;
+      const a = Math.min(k * tour + plein * this.z - s, d) / d;
+      // Un tiret est coupé net : un pavé, sans coins ronds.
+      if (a > de) this.boucher(ax + x * de, ay + y * de, ax + x * a, ay + y * a, 1);
+    }
+    this.fait = s + d;
+  }
+  /** Un bout du trait qu'on suit. */
+  private boucher(ax: number, ay: number, bx: number, by: number, sorte: number): void {
+    if (this.n === CAPSULES) this.pousser();
+    const { t } = this;
+    const i = this.n++ * PAR_CAPSULE;
+    t[i] = ax;
+    t[i + 1] = ay;
+    t[i + 2] = bx;
+    t[i + 3] = by;
+    t[i + 4] = this.rayon;
+    t[i + 5] = this.lueur;
+    t[i + 6] = sorte;
+    t[i + 7] = this.rang;
   }
   protected override _grain(x: number, y: number, r: number, gris: number): void {
     const [X, Y] = [this.x + x * this.z, this.y + y * this.z];
@@ -358,44 +532,112 @@ export class ToileLumiere extends Fine {
     const coins = Math.min(r, l / 2, h / 2) * z;
     this.capsule(this.x + x * z, Y, this.x + (x + l) * z, Y, (h * z) / 2, lumiere(gris), 1 + coins);
   }
-  /** Du noir dans un contour quelconque : le pochoir retient ce qui est dedans, un rectangle l'efface. */
-  protected override _cache(P: Trait): void {
-    this.pousser();
-    this.decouper(P);
-    const { gl } = this;
-    gl.colorMask(true, true, true, true);
-    gl.stencilFunc(gl.NOTEQUAL, 0, 1);
-    gl.stencilOp(gl.KEEP, gl.KEEP, gl.ZERO);
-    gl.drawArrays(gl.TRIANGLE_STRIP, P.length, 4);
-    gl.disable(gl.STENCIL_TEST);
+  /** Du noir dans un contour quelconque, sur tout ce qui est déjà là. */
+  override cacher(pts: Trait): this {
+    this._vider();
+    this.nLigne = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i] as readonly [number, number];
+      const x = p[0];
+      const y = p[1];
+      if (Number.isFinite(x + y)) this.ajouter(x + 0.5, y + 0.5);
+    }
+    if (this.nLigne > 2) this.masquer();
+    return this;
   }
-  /** Met au pochoir l'intérieur d'un contour ; le rectangle qui l'entoure le suit, prêt à être peint. */
-  private decouper(P: Trait): void {
-    const { gl } = this;
-    if (this.masque.length < 2 * P.length + 8) this.masque = new Float32Array(2 * P.length + 512);
-    const f = this.masque;
-    let [x0, y0, x1, y1, i] = [Infinity, Infinity, -Infinity, -Infinity, 0];
-    for (const [a, b] of P) {
-      const [x, y] = [this.x + a * this.z, this.y + b * this.z];
-      f[i++] = x;
-      f[i++] = y;
+  protected override _cache(P: Trait): void {
+    this.nLigne = 0;
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i] as readonly [number, number];
+      this.ajouter(p[0], p[1]);
+    }
+    this.masquer();
+  }
+  /** Le contour qu'on vient de lire devient un cache, au rang suivant. */
+  private masquer(): void {
+    const { ligne: l, nLigne: n, x: X, y: Y, z } = this;
+    if (this.rang + 2 >= RANGS) {
+      this.pousser();
+      this.gl.depthMask(true);
+      this.gl.disable(this.gl.SCISSOR_TEST);
+      this.gl.clear(this.gl.DEPTH_BUFFER_BIT);
+      this.rang = 0;
+    }
+    const rang = ++this.rang;
+    let cx = 0;
+    let cy = 0;
+    for (let i = 0; i < 2 * n; i += 2) {
+      cx += l[i] as number;
+      cy += l[i + 1] as number;
+    }
+    cx /= n;
+    cy /= n;
+    // Vu de son milieu, son contour tourne toujours dans le même sens, et fait un seul tour : un éventail le remplit.
+    let sens = 0;
+    let passages = 0;
+    let etoile = true;
+    let ax = (l[2 * n - 2] as number) - cx;
+    let ay = (l[2 * n - 1] as number) - cy;
+    for (let i = 0; i < 2 * n; i += 2) {
+      const bx = (l[i] as number) - cx;
+      const by = (l[i + 1] as number) - cy;
+      const c = ax * by - ay * bx;
+      if (c > 1e-9 || c < -1e-9) {
+        const q = c > 0 ? 1 : -1;
+        if (sens === 0) sens = q;
+        else if (sens !== q) etoile = false;
+      }
+      if (ay < 0 !== by < 0) passages++;
+      ax = bx;
+      ay = by;
+    }
+    if (passages !== 2) etoile = false;
+    const combien = etoile ? n + 2 : n + 4;
+    const premier = this.nSommets;
+    if (PAR_SOMMET * (premier + combien) > this.sommets.length) {
+      const plus = new Float32Array(2 * PAR_SOMMET * (premier + combien));
+      plus.set(this.sommets);
+      this.sommets = plus;
+    }
+    this.nSommets += combien;
+    this.caches.push(premier, combien, etoile ? 1 : 0);
+    if (etoile) {
+      this.sommet(premier, X + cx * z, Y + cy * z, rang);
+      for (let i = 0; i < n; i++)
+        this.sommet(premier + 1 + i, X + (l[2 * i] as number) * z, Y + (l[2 * i + 1] as number) * z, rang);
+      this.sommet(premier + 1 + n, X + (l[0] as number) * z, Y + (l[1] as number) * z, rang);
+      return;
+    }
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const x = X + (l[2 * i] as number) * z;
+      const y = Y + (l[2 * i + 1] as number) * z;
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
       if (y < y0) y0 = y;
       if (y > y1) y1 = y;
+      this.sommet(premier + i, x, y, rang);
     }
-    for (const v of [x0 - 1, y0 - 1, x1 + 1, y0 - 1, x0 - 1, y1 + 1, x1 + 1, y1 + 1]) f[i++] = v;
-    this.plat(f.subarray(0, i), 1);
-    gl.enable(gl.STENCIL_TEST);
-    gl.colorMask(false, false, false, false);
-    gl.stencilFunc(gl.ALWAYS, 0, 1);
-    gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
-    gl.drawArrays(gl.TRIANGLE_FAN, 0, P.length);
+    // Le rectangle qui l'entoure, à la suite.
+    this.sommet(premier + n, x0 - 1, y0 - 1, rang);
+    this.sommet(premier + n + 1, x1 + 1, y0 - 1, rang);
+    this.sommet(premier + n + 2, x0 - 1, y1 + 1, rang);
+    this.sommet(premier + n + 3, x1 + 1, y1 + 1, rang);
+  }
+  private sommet(i: number, x: number, y: number, rang: number): void {
+    const { sommets: s } = this;
+    s[3 * i] = x;
+    s[3 * i + 1] = y;
+    s[3 * i + 2] = rang;
   }
   protected override _voile(k: number): void {
     this.pousser();
     const { gl, l, h } = this;
-    this.plat(new Float32Array([0, 0, l, 0, 0, h, l, h]), Math.min(Math.max(1 - k, 0), 1));
+    this.ouvrir(this.dedans);
+    this.plat(new Float32Array([0, 0, 0, l, 0, 0, 0, h, 0, l, h, 0]), Math.min(Math.max(1 - k, 0), 1));
     this.melanger(gl.FUNC_ADD, gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.disable(gl.BLEND);
@@ -427,7 +669,14 @@ export class ToileLumiere extends Fine {
     const { gl } = this;
     this._vider();
     this.pousser();
-    this.decouper(F.map(([x, y]) => [x + 0.5, y + 0.5] as const));
+    this.ouvrir(this.dedans);
+    const f = F.flatMap(([x, y]) => [this.x + (x + 0.5) * this.z, this.y + (y + 0.5) * this.z, 0]);
+    this.plat(new Float32Array(f), 1);
+    gl.enable(gl.STENCIL_TEST);
+    gl.colorMask(false, false, false, false);
+    gl.stencilFunc(gl.ALWAYS, 0, 1);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
+    gl.drawArrays(gl.TRIANGLE_FAN, 0, F.length);
     gl.colorMask(true, true, true, true);
     gl.stencilFunc(gl.NOTEQUAL, 0, 1);
     gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
@@ -447,6 +696,7 @@ export class ToileLumiere extends Fine {
   private appliquer(photo: Photo, force: number, coins: readonly (readonly number[])[]): void {
     this._vider();
     this.pousser();
+    this.ouvrir(this.dedans);
     const { gl } = this;
     gl.useProgram(this.images);
     gl.uniform1f(this.u.force, force);
@@ -489,31 +739,83 @@ export class ToileLumiere extends Fine {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.places);
     gl.bufferData(gl.ARRAY_BUFFER, f, gl.STREAM_DRAW);
     this.attributs(1);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.vertexAttribPointer(0, PAR_SOMMET, gl.FLOAT, false, 0, 0);
   }
+  /** Tout ce qui attend, à l'écran : les caches, puis les traits. */
   private pousser(): void {
-    const { gl, instances: q, n } = this;
-    if (n === 0) return;
-    this.n = 0;
+    const { gl, plages: p, fenetres: f, caches, n } = this;
+    if (n === 0 && caches.length === 0) return;
+    p.push(n, caches.length);
+    gl.enable(gl.DEPTH_TEST);
+    if (caches.length > 0) this.poserLesCaches();
+    if (n > 0) this.poserLesTraits();
+    gl.disable(gl.DEPTH_TEST);
     this.capsules += n;
+    this.n = this.nSommets = caches.length = p.length = f.length = 0;
+    this.plage();
+  }
+  /** Du noir, et le rang de chacun : là où deux se recouvrent, celui du dernier. */
+  private poserLesCaches(): void {
+    const { gl, plages: p, fenetres: f, caches } = this;
+    this.plat(this.sommets.subarray(0, PAR_SOMMET * this.nSommets), 1);
+    gl.depthMask(true);
+    gl.depthFunc(gl.ALWAYS);
+    for (let k = 0; k < f.length; k++) {
+      const [de, a] = [p[2 * k + 1] ?? 0, p[2 * k + 3] ?? 0];
+      if (de === a) continue;
+      this.ouvrir(f[k] ?? null);
+      for (let i = de; i < a; i += 3) {
+        const premier = caches[i] ?? 0;
+        const combien = caches[i + 1] ?? 0;
+        if (caches[i + 2] === 1) {
+          gl.drawArrays(gl.TRIANGLE_FAN, premier, combien);
+          continue;
+        }
+        // Une forme quelconque : le pochoir retient ce qui est dedans, et le rectangle qui l'entoure s'y peint.
+        gl.enable(gl.STENCIL_TEST);
+        gl.colorMask(false, false, false, false);
+        gl.depthMask(false);
+        gl.stencilFunc(gl.ALWAYS, 0, 1);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.INVERT);
+        gl.drawArrays(gl.TRIANGLE_FAN, premier, combien - 4);
+        gl.colorMask(true, true, true, true);
+        gl.depthMask(true);
+        gl.stencilFunc(gl.NOTEQUAL, 0, 1);
+        gl.stencilOp(gl.KEEP, gl.KEEP, gl.ZERO);
+        gl.drawArrays(gl.TRIANGLE_STRIP, premier + combien - 4, 4);
+        gl.disable(gl.STENCIL_TEST);
+      }
+    }
+  }
+  private poserLesTraits(): void {
+    const { gl, instances: q, plages: p, fenetres: f } = this;
     gl.useProgram(this.traits);
     this.attributs(3);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.coins);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.tampon);
     // Un tampon neuf à chaque fois : la carte graphique lit peut-être encore l'autre.
-    gl.bufferData(gl.ARRAY_BUFFER, this.t.subarray(0, n * PAR_CAPSULE), gl.STREAM_DRAW);
-    const pas = PAR_CAPSULE * 4;
-    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, pas, 0);
-    gl.vertexAttribPointer(2, 3, gl.FLOAT, false, pas, 16);
+    gl.bufferData(gl.ARRAY_BUFFER, this.t.subarray(0, this.n * PAR_CAPSULE), gl.STREAM_DRAW);
     q.vertexAttribDivisorANGLE(1, 1);
     q.vertexAttribDivisorANGLE(2, 1);
+    gl.depthMask(false);
+    gl.depthFunc(gl.LEQUAL);
     this.melanger(this.max, gl.ONE, gl.ONE);
-    q.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP, 0, 4, n);
+    const pas = PAR_CAPSULE * 4;
+    for (let k = 0; k < f.length; k++) {
+      const [de, a] = [p[2 * k] ?? 0, p[2 * k + 2] ?? 0];
+      if (de === a) continue;
+      this.ouvrir(f[k] ?? null);
+      gl.vertexAttribPointer(1, 4, gl.FLOAT, false, pas, de * pas);
+      gl.vertexAttribPointer(2, 4, gl.FLOAT, false, pas, de * pas + 16);
+      q.drawArraysInstancedANGLE(gl.TRIANGLE_STRIP, 0, 4, a - de);
+    }
     gl.disable(gl.BLEND);
   }
 }
 
+const distance = (ax: number, ay: number, bx: number, by: number): number =>
+  Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
 function tamponDe(gl: WebGLRenderingContext): WebGLBuffer {
   const b = gl.createBuffer() as WebGLBuffer | null;
   if (b === null) throw new Error('WebGL : tampon');

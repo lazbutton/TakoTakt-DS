@@ -1,21 +1,21 @@
 // LA PIEUVRE : un seul trait, du bout d'un bras au bout de l'autre, et deux yeux carrés. Jamais de bouche : elle dit tout
 // avec ses yeux, ses bras et sa façon de se pencher. Tous ses écrans la prennent ici, pour qu'elle soit partout la même.
 // Ses mesures sont celles du logo, où sa tête a un rayon de 11 ; `r` la grandit ou la rapetisse, de 3 (minuscule) à 60.
-import { arc, bezier, borne, grille, lisse, mel } from './toile.js';
+import { arc, bezier, borne, courber, grille, H, L, lisse, mel, poids } from './toile.js';
 
 /** Une courbe souple qui passe par des points. */
 export function souple(P, n = 8) {
   const R = [P[0]];
   for (let i = 0; i + 1 < P.length; i++) {
     const a = P[i], b = P[i + 1], p = P[i - 1] ?? a, q = P[i + 2] ?? b;
-    R.push(...bezier(a, [a[0] + (b[0] - p[0]) / 6, a[1] + (b[1] - p[1]) / 6], [b[0] - (q[0] - a[0]) / 6, b[1] - (q[1] - a[1]) / 6], b, n).slice(1));
+    courber(R, a[0], a[1], a[0] + (b[0] - p[0]) / 6, a[1] + (b[1] - p[1]) / 6, b[0] - (q[0] - a[0]) / 6, b[1] - (q[1] - a[1]) / 6, b[0], b[1], n);
   }
   return R;
 }
 /** L'onde du logo : elle passe par ses sommets, couchée à chacun ; elle part droit du premier point. */
 export function onde(P, n = 8) {
   const R = [P[0]];
-  for (let i = 0; i + 1 < P.length; i++) { const [a, b] = P[i], [c, d] = P[i + 1], w = (c - a) * 0.6; R.push(...bezier([a, b], i ? [a + w, b] : [a, mel(b, d, 0.6)], [c - w, d], [c, d], n).slice(1)); }
+  for (let i = 0; i + 1 < P.length; i++) { const a = P[i][0], b = P[i][1], c = P[i + 1][0], d = P[i + 1][1], w = (c - a) * 0.6; courber(R, a, b, i ? a + w : a, i ? b : mel(b, d, 0.6), c - w, d, c, d, n); }
   return R;
 }
 /** Un point de la tête : `u` de côté, `v` au-dessus du cou, à la taille du logo ; (x, y) : le cou ; `rot` : elle se penche, en tours. */
@@ -23,32 +23,62 @@ export function place({ x, y, r = 11, rot = 0, ex = 1, ey = 1 }, u, v) {
   const k = r / 11, U = u * k * ex, V = -v * k * ey, c = Math.cos(rot * 2 * Math.PI), s = Math.sin(rot * 2 * Math.PI);
   return [x + U * c - V * s, y + U * s + V * c];
 }
-/** La tête, d'un côté du cou à l'autre. */
-export function tete(C, n = 12) {
-  const q = 11 * 0.5523, P = [...bezier([-3, 0], [-3, 4.5], [-11, 8], [-11, 16], n), ...bezier([-11, 16], [-11, 16 + q], [-q, 27], [0, 27], n)];
-  return [...P, ...P.slice(0, -1).reverse().map(([u, v]) => [-u, v])].map(([u, v]) => place(C, u, v));
+/** La tête, d'un côté du cou à l'autre. Son contour ne change pas : on ne le cherche qu'une fois, puis on le met à sa place. */
+const TETES = new Map();
+function contourDeTete(n) {
+  let P = TETES.get(n); if (P) return P; const q = 11 * 0.5523; P = [...bezier([-3, 0], [-3, 4.5], [-11, 8], [-11, 16], n), ...bezier([-11, 16], [-11, 16 + q], [-q, 27], [0, 27], n)]; P = [...P, ...P.slice(0, -1).reverse().map(([u, v]) => [-u, v])];
+  TETES.set(n, P); return P;
 }
+export function tete({ x, y, r = 11, rot = 0, ex = 1, ey = 1 }, n = 12) {
+  const P = contourDeTete(n), R = [], k = r / 11, c = Math.cos(rot * 2 * Math.PI), s = Math.sin(rot * 2 * Math.PI);
+  for (let i = 0; i < P.length; i++) { const p = P[i], U = p[0] * k * ex, V = -p[1] * k * ey; R.push([x + U * c - V * s, y + U * s + V * c]); }
+  return R;
+}
+/** Un bout de ligne loin hors de la dalle, tout entier du même côté : personne n'y verrait une cassure, on n'y adoucit rien. */
+const LOIN = 40;
+const dehors = (ax, ay, bx, by) => (ax < -LOIN && bx < -LOIN) || (ax > L + LOIN && bx > L + LOIN) || (ay < -LOIN && by < -LOIN) || (ay > H + LOIN && by > H + LOIN);
+/** Une cloche, exp(−z² / 2), rangée par z² : `adoucir` la lit des milliers de fois par image. */
+const CLOCHE = Float64Array.from({ length: 514 }, (_, i) => Math.exp(-i / 160));
+/** De quoi travailler sans rien demander à la mémoire : les points (x, y), et ce qu'on en sait. */
+let place0 = 0, AX, AY, VX, VY, VL, QX, QY, QS;
+const agrandir = (n) => { if (n <= place0) return; place0 = 2 * n; const plus = (T) => { const N = new Float64Array(place0); if (T) N.set(T); return N; }; [AX, AY, VX, VY, VL, QX, QY, QS] = [AX, AY, VX, VY, VL, QX, QY, QS].map(plus); };
 /** En haute définition : une ligne sans facettes ni cassures. On la redécoupe serré en suivant ses courbes, puis on adoucit ;
  *  `fort(s, long)` : de combien, en points, à la distance `s` de son début (un nombre : partout pareil). Ses deux bouts ne bougent pas. */
 export function adoucir(P, fort = 0.45, pas = 0.45) {
-  P = P.filter(([x, y], i) => !i || Math.hypot(x - P[i - 1][0], y - P[i - 1][1]) > 1e-3); const N = P.length; if (N < 3) return P;
-  const V = P.slice(1).map(([x, y], i) => { const dx = x - P[i][0], dy = y - P[i][1], l = Math.hypot(dx, dy); return [dx / l, dy / l, l]; }), Q = [P[0]];
+  // sans les points posés l'un sur l'autre
+  let N = 0; agrandir(P.length);
+  for (let i = 0; i < P.length; i++) { const x = P[i][0], y = P[i][1]; if (i) { const u = x - P[i - 1][0], v = y - P[i - 1][1]; if (!(Math.sqrt(u * u + v * v) > 1e-3)) continue; } AX[N] = x; AY[N++] = y; }
+  if (N < 3) return Array.from({ length: N }, (_, i) => [AX[i], AY[i]]);
+  for (let i = 0; i + 1 < N; i++) { const x = AX[i + 1] - AX[i], y = AY[i + 1] - AY[i], l = Math.sqrt(x * x + y * y); VX[i] = x / l; VY[i] = y / l; VL[i] = l; }
   // la direction à chaque point : entre ses deux voisines, sauf à un vrai angle, qu'on garde
-  const sens = (i, cote) => { const a = V[i - 1], b = V[i]; if (!a || !b || a[0] * b[0] + a[1] * b[1] < 0.6) return V[cote]; const x = a[0] / a[2] + b[0] / b[2], y = a[1] / a[2] + b[1] / b[2], l = Math.hypot(x, y); return [x / l, y / l]; };
-  for (let i = 0; i + 1 < N; i++) { const [a, b, l] = [P[i], P[i + 1], V[i][2]], u = sens(i, i), v = sens(i + 1, i), m = Math.ceil(l / pas); if (m < 2) Q.push(b); else Q.push(...bezier(a, [a[0] + (u[0] * l) / 3, a[1] + (u[1] * l) / 3], [b[0] - (v[0] * l) / 3, b[1] - (v[1] * l) / 3], b, m).slice(1)); }
-  const S = [0]; for (let i = 1; i < Q.length; i++) S.push(S[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1])); const long = S.at(-1);
-  return Q.map((q, i) => {
-    const e = Math.min(typeof fort === 'function' ? fort(S[i], long) : fort, Math.min(S[i], long - S[i]) / 2.5); if (e < 0.05) return q; let x = 0, y = 0, w = 0;
-    for (const d of [-1, 1]) for (let j = d < 0 ? i : i + 1; j >= 0 && j < Q.length; j += d) { const z = (S[j] - S[i]) / e; if (Math.abs(z) > 2.5) break; const g = Math.exp(-z * z / 2) * ((S[Math.min(Q.length - 1, j + 1)] - S[Math.max(0, j - 1)]) / 2); x += Q[j][0] * g; y += Q[j][1] * g; w += g; }
-    return [x / w, y / w];
-  });
+  let M = 1, ux = VX[0], uy = VY[0], nx = ux, ny = uy; QX[0] = AX[0]; QY[0] = AY[0];
+  for (let i = 0; i + 1 < N; i++) {
+    const l = VL[i], ax = AX[i], ay = AY[i], bx = AX[i + 1], by = AY[i + 1]; let vx = VX[i], vy = VY[i]; nx = VX[i + 1]; ny = VY[i + 1];
+    if (i + 2 < N && !(vx * nx + vy * ny < 0.6)) { const x = vx / l + nx / VL[i + 1], y = vy / l + ny / VL[i + 1], q = Math.sqrt(x * x + y * y); vx = nx = x / q; vy = ny = y / q; }
+    const m = dehors(ax, ay, bx, by) ? 1 : Math.ceil(l / pas); agrandir(M + Math.max(m, 1) + 1);
+    if (m < 2 || Number.isNaN(m)) { QX[M] = bx; QY[M++] = by; }
+    else { const W = poids(m), cx = ax + (ux * l) / 3, cy = ay + (uy * l) / 3, dx = bx - (vx * l) / 3, dy = by - (vy * l) / 3; for (let j = 4; j < W.length; j += 4) { const p = W[j], q = W[j + 1], r = W[j + 2], s = W[j + 3]; QX[M] = p * ax + q * cx + r * dx + s * bx; QY[M++] = p * ay + q * cy + r * dy + s * by; } }
+    ux = nx; uy = ny;
+  }
+  QS[0] = 0; for (let i = 1; i < M; i++) { const u = QX[i] - QX[i - 1], v = QY[i] - QY[i - 1]; QS[i] = QS[i - 1] + Math.sqrt(u * u + v * v); }
+  const long = QS[M - 1], varie = typeof fort === 'function', R = [];
+  for (let i = 0; i < M; i++) {
+    const X = QX[i], Y = QY[i]; if (dehors(X, Y, X, Y)) { R.push([X, Y]); continue; }
+    const s = QS[i], e = Math.min(varie ? fort(s, long) : fort, Math.min(s, long - s) / 2.5); if (e < 0.05) { R.push([X, Y]); continue; }
+    // chacun compte selon sa distance (la cloche) et la longueur qu'il tient ; au-delà de 2,5 fois `e`, plus rien
+    let x = 0, y = 0, w = 0; const f = 80 / (e * e), loin = 2.5 * e + 1e-9;
+    for (let j = i; j >= 0; j--) { const d = s - QS[j]; if (d > loin) break; const z = d * d * f, q = z | 0, c = CLOCHE[q], g = ((c + (CLOCHE[q + 1] - c) * (z - q)) * (QS[j + 1 < M ? j + 1 : j] - QS[j ? j - 1 : 0])) / 2; x += QX[j] * g; y += QY[j] * g; w += g; }
+    for (let j = i + 1; j < M; j++) { const d = QS[j] - s; if (d > loin) break; const z = d * d * f, q = z | 0, c = CLOCHE[q], g = ((c + (CLOCHE[q + 1] - c) * (z - q)) * (QS[j + 1 < M ? j + 1 : j] - QS[j - 1])) / 2; x += QX[j] * g; y += QY[j] * g; w += g; }
+    R.push([x / w, y / w]);
+  }
+  return R;
 }
 /** Un bras, une tête, un bras, mis bout à bout : `g` et `d` partent du cou. En haute définition, le cou se fond dans les bras. */
 export function joindre(g, t, d, { k = 1, fort = 0.45 } = {}) {
   if (!grille.fine) return [...[...g].reverse(), ...t, ...d];
   // un bras qui part un peu à côté du cou y est ramené, de moins en moins loin de lui
-  const mener = (B, [x, y]) => { if (!B.length) return B; const u = x - B[0][0], v = y - B[0][1]; let s = 0; return B.map(([a, b], i) => { s += i ? Math.hypot(a - B[i - 1][0], b - B[i - 1][1]) : 0; const q = 1 - lisse(s / (7 * k)); return [a + u * q, b + v * q]; }); };
-  const G = mener(g, t[0]), D = mener(d, t.at(-1)), l = (A) => A.reduce((s, [x, y], i) => s + (i ? Math.hypot(x - A[i - 1][0], y - A[i - 1][1]) : 0), 0), a = l(G), b = l(D);
+  const mener = (B, p) => { if (!B.length) return B; const R = [], u = p[0] - B[0][0], v = p[1] - B[0][1]; let s = 0; for (let i = 0; i < B.length; i++) { const x = B[i][0], y = B[i][1]; if (i) { const e = x - B[i - 1][0], f = y - B[i - 1][1]; s += Math.sqrt(e * e + f * f); } const q = 1 - lisse(s / (7 * k)); R.push([x + u * q, y + v * q]); } return R; };
+  const l = (A) => { let s = 0; for (let i = 1; i < A.length; i++) { const e = A[i][0] - A[i - 1][0], f = A[i][1] - A[i - 1][1]; s += Math.sqrt(e * e + f * f); } return s; }, G = mener(g, t[0]), D = mener(d, t[t.length - 1]), a = l(G), b = l(D);
   return adoucir([...G.reverse(), ...t, ...D], (s, L) => k * mel(1.5, fort, lisse(Math.min(a ? Math.abs(s - a) : 99, b ? Math.abs(L - s - b) : 99) / (4.5 * k))));
 }
 /** Le trait entier : `g` et `d`, les bras de gauche et de droite, partent du cou. */

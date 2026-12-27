@@ -1,10 +1,12 @@
-// Chaque dessin du Pupitre sur deux toiles : celle de la mini-fenêtre, et celle de l'iPad. Au repos, une molette tournée,
-// sa pieuvre sortie. Puis les passages de l'un à l'autre, sur celle de l'iPad. Chargée par principal.mjs, fenêtre cachée.
+// Chaque dessin du Pupitre sur deux toiles : celle de la mini-fenêtre (mini.ts, un programme à part), et celle de l'iPad. Au
+// repos, une molette tournée, sa pieuvre sortie. Puis les passages de l'un à l'autre, sur celle de l'iPad. Chargée par
+// principal.mjs, fenêtre cachée.
 import { ToileLumiere, type Photo } from '../../../src/aquarium/toile-lumiere';
 import { dessiner, seCache, type Sujet } from '../../../src/interface/pupitre/dessin';
 import { PIEUVRE } from '../../../src/interface/pupitre/ecrans/pages.js';
-import { ToileCanvas } from '../../../src/interface/pupitre/ecrans/toile-hd.js';
 import { ECRANS, type Etat } from '../../../src/interface/pupitre/ecrans/tous.js';
+
+declare const Mini: typeof import('./mini');
 
 export interface Comparaison {
   readonly nom: string;
@@ -17,8 +19,8 @@ export interface Comparaison {
 
 const [L, H, P] = [1024, 512, 4];
 const [canvasA, canvasB] = [document.createElement('canvas'), document.createElement('canvas')];
-const [A, B] = [new ToileCanvas(canvasA), new ToileLumiere(canvasB)];
-A.tailler(L);
+const B = new ToileLumiere(canvasB);
+const surA = Mini.mini(canvasA, L);
 B.tailler(L, H);
 const releve = Object.assign(document.createElement('canvas'), { width: L, height: H });
 const pinceau = releve.getContext('2d', { willReadFrequently: true });
@@ -52,9 +54,7 @@ function comparer(nom: string, quoi: string): Comparaison {
   const s: Sujet = { cle: nom, ecran: nom, nature: 'vue', t, v: 0, tranche: -1, etat };
   const vie = quoi === 'cachette' ? 1 : 0;
   try {
-    A.effacer();
-    dessiner(A, s, vie);
-    A.finir();
+    surA(s, vie);
     const a = paves(canvasA);
     surB(() => dessiner(B, s, vie));
     const b = paves(canvasB);

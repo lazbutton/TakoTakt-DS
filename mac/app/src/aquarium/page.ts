@@ -17,9 +17,11 @@ window.addEventListener('error', (e) => noter(`erreur : ${e.message} (${e.lineno
 
 /** Les finesses de l'image, en points de l'écran par point de la page : la plus fine qui tient la cadence. */
 const FINESSES = [2, 1.6, 1.3, 1] as const;
-/** On juge la cadence sur ce temps, en millisecondes ; au-dessous de tant d'images par seconde, on descend d'une finesse. */
+/** On juge la cadence sur ce temps, en millisecondes ; au-dessous de tant d'images par seconde, on descend d'une finesse. Mais
+ * seulement si le calcul, lui, tient dans l'image : une image moins fine soulage la carte graphique, pas le processeur. */
 const JUGER = 2500;
 const CADENCE = 48;
+const CALCUL = 13;
 
 const canvas = document.querySelector('canvas');
 if (canvas === null) throw new Error('canvas');
@@ -102,7 +104,7 @@ const battre = (ms: number): void => {
   const mesure = `${cadence.toFixed(0)} i/s · ${(travail / images).toFixed(1)} ms · ${ecran.toile.capsules} · ${canvas.width}×${canvas.height}`;
   if (releve !== null) releve.textContent = mesure;
   noter(mesure);
-  if (cadence < CADENCE && finesse < FINESSES.length - 1) {
+  if (cadence < CADENCE && travail / images < CALCUL && finesse < FINESSES.length - 1) {
     finesse++;
     tailler();
   }
