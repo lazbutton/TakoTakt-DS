@@ -1,0 +1,3920 @@
+{
+ "quoi": "Les planches de l’établi (outils/maquettes_etabli/) : le morceau qu’elles montrent, les six tailles, et pour chacune ce qu’elle montre, l’état qui la pose, ses mesures et la place de chaque écran. Tout est en points depuis le coin de la fenêtre : [x, y, largeur, hauteur]. Une image a `finesse` pixels par point. Une hauteur de note est un numéro MIDI ; un pas, une double croche comptée de 0 ; une force va de 0 à 1.",
+ "tailles": {
+  "mac": {
+   "largeur": 1440,
+   "hauteur": 900,
+   "finesse": 1,
+   "doigt": false
+  },
+  "iphone": {
+   "largeur": 844,
+   "hauteur": 390,
+   "finesse": 2,
+   "doigt": true,
+   "a_venir": "L’iPhone, à l’horizontal, n’a pas encore sa mise en page : deux rangs d’écrans n’y tiennent pas, la page défile."
+  },
+  "ipad": {
+   "largeur": 1180,
+   "hauteur": 820,
+   "finesse": 1,
+   "doigt": true
+  },
+  "debout": {
+   "largeur": 820,
+   "hauteur": 1180,
+   "finesse": 1,
+   "doigt": true
+  },
+  "grand": {
+   "largeur": 2560,
+   "hauteur": 1175,
+   "finesse": 1,
+   "doigt": false
+  }
+ },
+ "morceau": {
+  "nom": "OCTOPUS",
+  "tempo": 140,
+  "ton": 6,
+  "accords": [
+   0,
+   1,
+   2,
+   5
+  ],
+  "voix": 0,
+  "ici": 3,
+  "vague": [
+   13,
+   1,
+   110,
+   1
+  ],
+  "pistes": [
+   {
+    "nom": "CHORDS",
+    "titre": "AMBRE",
+    "son": "Stab doux",
+    "volume": -5,
+    "n": 16,
+    "notes": [
+     {
+      "p": 0,
+      "d": 6,
+      "l": 6,
+      "f": 0.9
+     },
+     {
+      "p": 6,
+      "d": 6,
+      "l": 4,
+      "f": 0.7
+     },
+     {
+      "p": 10,
+      "d": 4,
+      "l": 6,
+      "f": 0.8
+     }
+    ],
+    "effets": [
+     {
+      "nom": "cathedrale",
+      "v": [
+       2,
+       70,
+       2.4,
+       40
+      ]
+     },
+     {
+      "nom": "poissons",
+      "v": [
+       1,
+       0.6,
+       50,
+       40
+      ]
+     }
+    ]
+   },
+   {
+    "nom": "BASS",
+    "titre": "ACID",
+    "son": "Basse acide",
+    "volume": -5,
+    "n": 16,
+    "notes": [
+     {
+      "p": 0,
+      "d": -14,
+      "l": 2,
+      "f": 1
+     },
+     {
+      "p": 3,
+      "d": -14,
+      "l": 1,
+      "f": 0.6
+     },
+     {
+      "p": 4,
+      "d": -7,
+      "l": 1,
+      "f": 0.75
+     },
+     {
+      "p": 6,
+      "d": -12,
+      "l": 2,
+      "f": 0.8
+     },
+     {
+      "p": 8,
+      "d": -14,
+      "l": 2,
+      "f": 1
+     },
+     {
+      "p": 11,
+      "d": -10,
+      "l": 1,
+      "f": 0.7
+     },
+     {
+      "p": 12,
+      "d": -7,
+      "l": 1,
+      "f": 0.8
+     },
+     {
+      "p": 14,
+      "d": -15,
+      "l": 2,
+      "f": 0.9
+     }
+    ],
+    "effets": [
+     {
+      "nom": "herisson",
+      "v": [
+       1,
+       14,
+       10,
+       45
+      ]
+     },
+     {
+      "nom": "cafe",
+      "v": [
+       1,
+       2400,
+       30,
+       20
+      ]
+     }
+    ]
+   },
+   {
+    "nom": "ARP",
+    "titre": "GOMME",
+    "son": "Pluck",
+    "volume": -5,
+    "n": 16,
+    "notes": [
+     {
+      "p": 0,
+      "d": 0,
+      "l": 1.5,
+      "f": 0.9
+     },
+     {
+      "p": 2,
+      "d": 2,
+      "l": 1.5,
+      "f": 0.6
+     },
+     {
+      "p": 4,
+      "d": 4,
+      "l": 1.5,
+      "f": 0.9
+     },
+     {
+      "p": 6,
+      "d": 7,
+      "l": 1.5,
+      "f": 0.6
+     },
+     {
+      "p": 8,
+      "d": 4,
+      "l": 1.5,
+      "f": 0.9
+     },
+     {
+      "p": 10,
+      "d": 2,
+      "l": 1.5,
+      "f": 0.6
+     },
+     {
+      "p": 12,
+      "d": 0,
+      "l": 1.5,
+      "f": 0.9
+     },
+     {
+      "p": 14,
+      "d": 4,
+      "l": 1.5,
+      "f": 0.6
+     }
+    ],
+    "effets": [
+     {
+      "nom": "ricochets",
+      "v": [
+       321,
+       46,
+       12,
+       45
+      ]
+     },
+     {
+      "nom": "cathedrale",
+      "v": [
+       2,
+       60,
+       1.8,
+       25
+      ]
+     }
+    ]
+   },
+   {
+    "nom": "MELODY",
+    "titre": "SIFFLEUR",
+    "son": "Flûte",
+    "volume": -6,
+    "n": 16,
+    "notes": [
+     {
+      "p": 0,
+      "d": 2,
+      "l": 3,
+      "f": 0.9
+     },
+     {
+      "p": 3,
+      "d": 4,
+      "l": 1,
+      "f": 0.7
+     },
+     {
+      "p": 4,
+      "d": 6,
+      "l": 3,
+      "f": 0.85
+     },
+     {
+      "p": 7,
+      "d": 7,
+      "l": 2,
+      "f": 0.95
+     },
+     {
+      "p": 9,
+      "d": 6,
+      "l": 2,
+      "f": 0.8
+     },
+     {
+      "p": 11,
+      "d": 4,
+      "l": 1,
+      "f": 0.7
+     }
+    ],
+    "effets": [
+     {
+      "nom": "ricochets",
+      "v": [
+       321,
+       42,
+       0,
+       40
+      ]
+     },
+     {
+      "nom": "cathedrale",
+      "v": [
+       4,
+       80,
+       3,
+       35
+      ]
+     }
+    ]
+   },
+   {
+    "nom": "DRUMS",
+    "titre": "TEK",
+    "kit": true,
+    "volume": 0,
+    "n": 16,
+    "coups": [
+     "9...9...9...9...",
+     "....9.......9...",
+     "..7...7...7...7.",
+     "..........7.....",
+     "............8...",
+     "..............67",
+     "...6..5....6....",
+     "5...5...5...5..."
+    ],
+    "effets": [
+     {
+      "nom": "ampoule",
+      "v": [
+       1,
+       6,
+       10,
+       40
+      ]
+     },
+     {
+      "nom": "cathedrale",
+      "v": [
+       0,
+       30,
+       0.4,
+       12
+      ]
+     }
+    ]
+   }
+  ],
+  "parties": [
+   {
+    "nom": "INTRO",
+    "mesures": 8,
+    "energie": 25
+   },
+   {
+    "nom": "VERSE",
+    "mesures": 16,
+    "energie": 45
+   },
+   {
+    "nom": "BUILD",
+    "mesures": 8,
+    "energie": 70
+   },
+   {
+    "nom": "DROP",
+    "mesures": 16,
+    "energie": 100
+   }
+  ],
+  "coupees": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "seule": -1
+ },
+ "sons": [
+  {
+   "nom": "CHORDS",
+   "titre": "AMBRE",
+   "son": "Stab doux",
+   "kit": false,
+   "niveau_db": -5,
+   "pano": 0
+  },
+  {
+   "nom": "BASS",
+   "titre": "ACID",
+   "son": "Basse acide",
+   "kit": false,
+   "niveau_db": -4,
+   "pano": 0
+  },
+  {
+   "nom": "ARP",
+   "titre": "GOMME",
+   "son": "Pluck",
+   "kit": false,
+   "niveau_db": -9,
+   "pano": -30
+  },
+  {
+   "nom": "MELODY",
+   "titre": "SIFFLEUR",
+   "son": "Flûte",
+   "kit": false,
+   "niveau_db": -6,
+   "pano": 25
+  },
+  {
+   "nom": "DRUMS",
+   "titre": "TEK",
+   "kit": true,
+   "niveau_db": 0,
+   "pano": 0
+  }
+ ],
+ "planches": [
+  {
+   "nom": "Song",
+   "taille": "mac",
+   "montre": "SONG : les morceaux (NEW, EXPORT), le temps (TAP, CLICK), le nom, et l’horloge ou l’écran",
+   "etat": "voirPage('SONG')",
+   "section": "SONG",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 18,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     750,
+     1192,
+     130
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "disques",
+     "place": [
+      224,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "metronome",
+     "place": [
+      832,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "plume",
+     "place": [
+      224,
+      440,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "coucou",
+     "place": [
+      832,
+      440,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "SongIpad",
+   "taille": "ipad",
+   "montre": "SONG : les morceaux (NEW, EXPORT), le temps (TAP, CLICK), le nom, et l’horloge ou l’écran",
+   "etat": "voirPage('SONG')",
+   "section": "SONG",
+   "feuille": null,
+   "mesures": {
+    "ecran": 460,
+    "largeur": 940,
+    "ecart": 20,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     740,
+     64
+    ],
+    "transport": [
+     940,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     734
+    ],
+    "lieu": [
+     200,
+     64,
+     980,
+     756
+    ],
+    "onglets": null,
+    "bande": [
+     220,
+     646,
+     940,
+     154
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "disques",
+     "place": [
+      220,
+      98,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "metronome",
+     "place": [
+      700,
+      98,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "plume",
+     "place": [
+      220,
+      388,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "coucou",
+     "place": [
+      700,
+      388,
+      460,
+      230
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "SongDebout",
+   "taille": "debout",
+   "montre": "SONG : les morceaux (NEW, EXPORT), le temps (TAP, CLICK), le nom, et l’horloge ou l’écran",
+   "etat": "voirPage('SONG')",
+   "section": "SONG",
+   "feuille": null,
+   "mesures": {
+    "ecran": 406,
+    "largeur": 406,
+    "ecart": 16,
+    "entre": 14,
+    "legende": 32,
+    "colonnes": 1,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     158,
+     64
+    ],
+    "sections": [
+     158,
+     0,
+     460,
+     64
+    ],
+    "transport": [
+     618,
+     0,
+     202,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     158,
+     1094
+    ],
+    "lieu": [
+     158,
+     64,
+     662,
+     1116
+    ],
+    "onglets": null,
+    "bande": [
+     286,
+     1069,
+     406,
+     84
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "disques",
+     "place": [
+      286,
+      105,
+      406,
+      203
+     ]
+    },
+    {
+     "ecran": "metronome",
+     "place": [
+      286,
+      354,
+      406,
+      203
+     ]
+    },
+    {
+     "ecran": "plume",
+     "place": [
+      286,
+      603,
+      406,
+      203
+     ]
+    },
+    {
+     "ecran": "coucou",
+     "place": [
+      286,
+      852,
+      406,
+      203
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "SongGrand",
+   "taille": "grand",
+   "montre": "SONG : les morceaux (NEW, EXPORT), le temps (TAP, CLICK), le nom, et l’horloge ou l’écran",
+   "etat": "voirPage('SONG')",
+   "section": "SONG",
+   "feuille": null,
+   "mesures": {
+    "ecran": 823,
+    "largeur": 1686,
+    "ecart": 40,
+    "entre": 24,
+    "legende": 44,
+    "colonnes": 2,
+    "etagere": 410
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     273,
+     87
+    ],
+    "sections": [
+     273,
+     0,
+     2032,
+     87
+    ],
+    "transport": [
+     2305,
+     0,
+     255,
+     87
+    ],
+    "pistes": [
+     0,
+     89,
+     273,
+     1066
+    ],
+    "lieu": [
+     273,
+     87,
+     2287,
+     1088
+    ],
+    "onglets": null,
+    "bande": [
+     340,
+     1049,
+     1686,
+     106
+    ],
+    "etagere": [
+     2066,
+     89,
+     428,
+     1066
+    ]
+   },
+   "ecrans": [
+    {
+     "ecran": "disques",
+     "place": [
+      340,
+      134,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "metronome",
+     "place": [
+      1203,
+      134,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "plume",
+     "place": [
+      340,
+      613,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "coucou",
+     "place": [
+      1203,
+      613,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "joue",
+     "place": [
+      2066,
+      133,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    },
+    {
+     "ecran": "air",
+     "place": [
+      2066,
+      542,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    },
+    {
+     "ecran": "chant",
+     "place": [
+      2066,
+      950,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "Compose",
+   "taille": "mac",
+   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur un téléphone, la feuille NOTES",
+   "etat": "voirPage('COMPOSE')",
+   "section": "COMPOSE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 18,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     750,
+     1192,
+     130
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "chant",
+     "place": [
+      224,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "accord",
+     "place": [
+      832,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "air",
+     "place": [
+      224,
+      440,
+      1032,
+      292
+     ]
+    },
+    {
+     "ecran": "annonce-chapeau",
+     "place": [
+      1280,
+      440,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "annonce-des",
+     "place": [
+      1280,
+      515,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "annonce-etire",
+     "place": [
+      1280,
+      589,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "yoyo",
+     "place": [
+      1280,
+      664,
+      136,
+      68
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "ComposeIpad",
+   "taille": "ipad",
+   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur un téléphone, la feuille NOTES",
+   "etat": "voirPage('COMPOSE')",
+   "section": "COMPOSE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 460,
+    "largeur": 940,
+    "ecart": 20,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     740,
+     64
+    ],
+    "transport": [
+     940,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     734
+    ],
+    "lieu": [
+     200,
+     64,
+     980,
+     756
+    ],
+    "onglets": null,
+    "bande": [
+     220,
+     646,
+     940,
+     154
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "chant",
+     "place": [
+      220,
+      98,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "accord",
+     "place": [
+      700,
+      98,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "air",
+     "place": [
+      220,
+      388,
+      814,
+      230
+     ]
+    },
+    {
+     "ecran": "annonce-chapeau",
+     "place": [
+      1051,
+      388,
+      106,
+      53
+     ]
+    },
+    {
+     "ecran": "annonce-des",
+     "place": [
+      1051,
+      447,
+      106,
+      53
+     ]
+    },
+    {
+     "ecran": "annonce-etire",
+     "place": [
+      1051,
+      506,
+      106,
+      53
+     ]
+    },
+    {
+     "ecran": "yoyo",
+     "place": [
+      1051,
+      565,
+      106,
+      53
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "ComposeDebout",
+   "taille": "debout",
+   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur un téléphone, la feuille NOTES",
+   "etat": "voirPage('COMPOSE')",
+   "section": "COMPOSE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 383,
+    "largeur": 383,
+    "ecart": 16,
+    "entre": 14,
+    "legende": 32,
+    "colonnes": 1,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     158,
+     64
+    ],
+    "sections": [
+     158,
+     0,
+     460,
+     64
+    ],
+    "transport": [
+     618,
+     0,
+     202,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     158,
+     1094
+    ],
+    "lieu": [
+     158,
+     64,
+     662,
+     1116
+    ],
+    "onglets": null,
+    "bande": [
+     298,
+     1069,
+     383,
+     84
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "chant",
+     "place": [
+      298,
+      105,
+      383,
+      192
+     ]
+    },
+    {
+     "ecran": "accord",
+     "place": [
+      298,
+      343,
+      383,
+      192
+     ]
+    },
+    {
+     "ecran": "air",
+     "place": [
+      298,
+      580,
+      383,
+      237
+     ]
+    },
+    {
+     "ecran": "annonce-chapeau",
+     "place": [
+      298,
+      863,
+      184,
+      92
+     ]
+    },
+    {
+     "ecran": "annonce-des",
+     "place": [
+      497,
+      863,
+      184,
+      92
+     ]
+    },
+    {
+     "ecran": "annonce-etire",
+     "place": [
+      298,
+      963,
+      184,
+      92
+     ]
+    },
+    {
+     "ecran": "yoyo",
+     "place": [
+      497,
+      963,
+      184,
+      92
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "ComposeGrand",
+   "taille": "grand",
+   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur un téléphone, la feuille NOTES",
+   "etat": "voirPage('COMPOSE')",
+   "section": "COMPOSE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 823,
+    "largeur": 1686,
+    "ecart": 40,
+    "entre": 24,
+    "legende": 44,
+    "colonnes": 2,
+    "etagere": 410
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     273,
+     87
+    ],
+    "sections": [
+     273,
+     0,
+     2032,
+     87
+    ],
+    "transport": [
+     2305,
+     0,
+     255,
+     87
+    ],
+    "pistes": [
+     0,
+     89,
+     273,
+     1066
+    ],
+    "lieu": [
+     273,
+     87,
+     2287,
+     1088
+    ],
+    "onglets": null,
+    "bande": [
+     349,
+     1049,
+     1686,
+     106
+    ],
+    "etagere": [
+     2075,
+     89,
+     410,
+     1066
+    ]
+   },
+   "ecrans": [
+    {
+     "ecran": "chant",
+     "place": [
+      349,
+      134,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "accord",
+     "place": [
+      1212,
+      134,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "air",
+     "place": [
+      349,
+      613,
+      1450,
+      412
+     ]
+    },
+    {
+     "ecran": "annonce-chapeau",
+     "place": [
+      1839,
+      613,
+      196,
+      98
+     ]
+    },
+    {
+     "ecran": "annonce-des",
+     "place": [
+      1839,
+      718,
+      196,
+      98
+     ]
+    },
+    {
+     "ecran": "annonce-etire",
+     "place": [
+      1839,
+      822,
+      196,
+      98
+     ]
+    },
+    {
+     "ecran": "yoyo",
+     "place": [
+      1839,
+      927,
+      196,
+      98
+     ]
+    },
+    {
+     "ecran": "joue",
+     "place": [
+      2075,
+      133,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    },
+    {
+     "ecran": "bougies",
+     "place": [
+      2075,
+      542,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    },
+    {
+     "ecran": "metronome",
+     "place": [
+      2075,
+      950,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "Sound",
+   "taille": "mac",
+   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans",
+   "etat": "voirPage('SOUND', 'tone')",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": [
+     224,
+     138,
+     1192,
+     127
+    ],
+    "bande": [
+     224,
+     645,
+     1192,
+     235
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "iris",
+     "place": [
+      224,
+      325,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "diapason",
+     "place": [
+      832,
+      325,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "SoundIpad",
+   "taille": "ipad",
+   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans",
+   "etat": "voirPage('SOUND', 'tone')",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 460,
+    "largeur": 940,
+    "ecart": 20,
+    "entre": 32,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     740,
+     64
+    ],
+    "transport": [
+     940,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     734
+    ],
+    "lieu": [
+     200,
+     64,
+     980,
+     756
+    ],
+    "onglets": [
+     220,
+     155,
+     940,
+     99
+    ],
+    "bande": [
+     220,
+     580,
+     940,
+     207
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "iris",
+     "place": [
+      220,
+      318,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "diapason",
+     "place": [
+      700,
+      318,
+      460,
+      230
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "SoundDebout",
+   "taille": "debout",
+   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans",
+   "etat": "voirPage('SOUND', 'tone')",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 589,
+    "largeur": 589,
+    "ecart": 16,
+    "entre": 24,
+    "legende": 32,
+    "colonnes": 1,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     158,
+     64
+    ],
+    "sections": [
+     158,
+     0,
+     460,
+     64
+    ],
+    "transport": [
+     618,
+     0,
+     202,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     158,
+     1094
+    ],
+    "lieu": [
+     158,
+     64,
+     662,
+     1116
+    ],
+    "onglets": [
+     195,
+     134,
+     589,
+     137
+    ],
+    "bande": [
+     195,
+     996,
+     589,
+     164
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "iris",
+     "place": [
+      195,
+      327,
+      589,
+      295
+     ]
+    },
+    {
+     "ecran": "diapason",
+     "place": [
+      195,
+      678,
+      589,
+      295
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "SoundGrand",
+   "taille": "grand",
+   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans",
+   "etat": "voirPage('SOUND', 'tone')",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 858,
+    "largeur": 1756,
+    "ecart": 40,
+    "entre": 34,
+    "legende": 44,
+    "colonnes": 2,
+    "etagere": 410
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     273,
+     87
+    ],
+    "sections": [
+     273,
+     0,
+     2032,
+     87
+    ],
+    "transport": [
+     2305,
+     0,
+     255,
+     87
+    ],
+    "pistes": [
+     0,
+     89,
+     273,
+     1066
+    ],
+    "lieu": [
+     273,
+     87,
+     2287,
+     1088
+    ],
+    "onglets": [
+     305,
+     184,
+     1756,
+     191
+    ],
+    "bande": [
+     305,
+     916,
+     1756,
+     239
+    ],
+    "etagere": [
+     2101,
+     89,
+     428,
+     1066
+    ]
+   },
+   "ecrans": [
+    {
+     "ecran": "iris",
+     "place": [
+      305,
+      453,
+      858,
+      429
+     ]
+    },
+    {
+     "ecran": "diapason",
+     "place": [
+      1203,
+      453,
+      858,
+      429
+     ]
+    },
+    {
+     "ecran": "joue",
+     "place": [
+      2101,
+      133,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    },
+    {
+     "ecran": "air",
+     "place": [
+      2101,
+      542,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    },
+    {
+     "ecran": "chant",
+     "place": [
+      2101,
+      950,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "Mix",
+   "taille": "mac",
+   "montre": "MIX : les pistes, l’espace, toutes les pistes, et le général ou un retour",
+   "etat": "voirPage('MIX')",
+   "section": "MIX",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 18,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     750,
+     1192,
+     130
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "bougies",
+     "place": [
+      224,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "phare",
+     "place": [
+      832,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "bras-mixage",
+     "place": [
+      224,
+      440,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "plafond",
+     "place": [
+      832,
+      440,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "MixIpad",
+   "taille": "ipad",
+   "montre": "MIX : les pistes, l’espace, toutes les pistes, et le général ou un retour",
+   "etat": "voirPage('MIX')",
+   "section": "MIX",
+   "feuille": null,
+   "mesures": {
+    "ecran": 460,
+    "largeur": 940,
+    "ecart": 20,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     740,
+     64
+    ],
+    "transport": [
+     940,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     734
+    ],
+    "lieu": [
+     200,
+     64,
+     980,
+     756
+    ],
+    "onglets": null,
+    "bande": [
+     220,
+     646,
+     940,
+     154
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "bougies",
+     "place": [
+      220,
+      98,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "phare",
+     "place": [
+      700,
+      98,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "bras-mixage",
+     "place": [
+      220,
+      388,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "plafond",
+     "place": [
+      700,
+      388,
+      460,
+      230
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "MixDebout",
+   "taille": "debout",
+   "montre": "MIX : les pistes, l’espace, toutes les pistes, et le général ou un retour",
+   "etat": "voirPage('MIX')",
+   "section": "MIX",
+   "feuille": null,
+   "mesures": {
+    "ecran": 406,
+    "largeur": 406,
+    "ecart": 16,
+    "entre": 14,
+    "legende": 32,
+    "colonnes": 1,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     158,
+     64
+    ],
+    "sections": [
+     158,
+     0,
+     460,
+     64
+    ],
+    "transport": [
+     618,
+     0,
+     202,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     158,
+     1094
+    ],
+    "lieu": [
+     158,
+     64,
+     662,
+     1116
+    ],
+    "onglets": null,
+    "bande": [
+     286,
+     1069,
+     406,
+     84
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "bougies",
+     "place": [
+      286,
+      105,
+      406,
+      203
+     ]
+    },
+    {
+     "ecran": "phare",
+     "place": [
+      286,
+      354,
+      406,
+      203
+     ]
+    },
+    {
+     "ecran": "bras-mixage",
+     "place": [
+      286,
+      603,
+      406,
+      203
+     ]
+    },
+    {
+     "ecran": "plafond",
+     "place": [
+      286,
+      852,
+      406,
+      203
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "MixGrand",
+   "taille": "grand",
+   "montre": "MIX : les pistes, l’espace, toutes les pistes, et le général ou un retour",
+   "etat": "voirPage('MIX')",
+   "section": "MIX",
+   "feuille": null,
+   "mesures": {
+    "ecran": 823,
+    "largeur": 1686,
+    "ecart": 40,
+    "entre": 24,
+    "legende": 44,
+    "colonnes": 2,
+    "etagere": 410
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     273,
+     87
+    ],
+    "sections": [
+     273,
+     0,
+     2032,
+     87
+    ],
+    "transport": [
+     2305,
+     0,
+     255,
+     87
+    ],
+    "pistes": [
+     0,
+     89,
+     273,
+     1066
+    ],
+    "lieu": [
+     273,
+     87,
+     2287,
+     1088
+    ],
+    "onglets": null,
+    "bande": [
+     340,
+     1049,
+     1686,
+     106
+    ],
+    "etagere": [
+     2066,
+     89,
+     428,
+     1066
+    ]
+   },
+   "ecrans": [
+    {
+     "ecran": "bougies",
+     "place": [
+      340,
+      134,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "phare",
+     "place": [
+      1203,
+      134,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "bras-mixage",
+     "place": [
+      340,
+      613,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "plafond",
+     "place": [
+      1203,
+      613,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "joue",
+     "place": [
+      2066,
+      133,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    },
+    {
+     "ecran": "air",
+     "place": [
+      2066,
+      542,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    },
+    {
+     "ecran": "chant",
+     "place": [
+      2066,
+      950,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "Live",
+   "taille": "mac",
+   "montre": "LIVE : les effets, les scènes, ce qu’on tient, la vue ; les huit scènes dans la bande",
+   "etat": "voirPage('LIVE')",
+   "section": "LIVE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 18,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     750,
+     1192,
+     130
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "mobile",
+     "place": [
+      224,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "roue",
+     "place": [
+      832,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "ruban",
+     "place": [
+      224,
+      440,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "vue",
+     "place": [
+      832,
+      440,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "LiveIpad",
+   "taille": "ipad",
+   "montre": "LIVE : les effets, les scènes, ce qu’on tient, la vue ; les huit scènes dans la bande",
+   "etat": "voirPage('LIVE')",
+   "section": "LIVE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 460,
+    "largeur": 940,
+    "ecart": 20,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     740,
+     64
+    ],
+    "transport": [
+     940,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     734
+    ],
+    "lieu": [
+     200,
+     64,
+     980,
+     756
+    ],
+    "onglets": null,
+    "bande": [
+     220,
+     646,
+     940,
+     154
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "mobile",
+     "place": [
+      220,
+      98,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "roue",
+     "place": [
+      700,
+      98,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "ruban",
+     "place": [
+      220,
+      388,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "vue",
+     "place": [
+      700,
+      388,
+      460,
+      230
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "LiveDebout",
+   "taille": "debout",
+   "montre": "LIVE : les effets, les scènes, ce qu’on tient, la vue ; les huit scènes dans la bande",
+   "etat": "voirPage('LIVE')",
+   "section": "LIVE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 406,
+    "largeur": 406,
+    "ecart": 16,
+    "entre": 14,
+    "legende": 32,
+    "colonnes": 1,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     158,
+     64
+    ],
+    "sections": [
+     158,
+     0,
+     460,
+     64
+    ],
+    "transport": [
+     618,
+     0,
+     202,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     158,
+     1094
+    ],
+    "lieu": [
+     158,
+     64,
+     662,
+     1116
+    ],
+    "onglets": null,
+    "bande": [
+     286,
+     1069,
+     406,
+     84
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "mobile",
+     "place": [
+      286,
+      105,
+      406,
+      203
+     ]
+    },
+    {
+     "ecran": "roue",
+     "place": [
+      286,
+      354,
+      406,
+      203
+     ]
+    },
+    {
+     "ecran": "ruban",
+     "place": [
+      286,
+      603,
+      406,
+      203
+     ]
+    },
+    {
+     "ecran": "vue",
+     "place": [
+      286,
+      852,
+      406,
+      203
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "LiveGrand",
+   "taille": "grand",
+   "montre": "LIVE : les effets, les scènes, ce qu’on tient, la vue ; les huit scènes dans la bande",
+   "etat": "voirPage('LIVE')",
+   "section": "LIVE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 823,
+    "largeur": 1686,
+    "ecart": 40,
+    "entre": 24,
+    "legende": 44,
+    "colonnes": 2,
+    "etagere": 410
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     273,
+     87
+    ],
+    "sections": [
+     273,
+     0,
+     2032,
+     87
+    ],
+    "transport": [
+     2305,
+     0,
+     255,
+     87
+    ],
+    "pistes": [
+     0,
+     89,
+     273,
+     1066
+    ],
+    "lieu": [
+     273,
+     87,
+     2287,
+     1088
+    ],
+    "onglets": null,
+    "bande": [
+     340,
+     1049,
+     1686,
+     106
+    ],
+    "etagere": [
+     2066,
+     89,
+     428,
+     1066
+    ]
+   },
+   "ecrans": [
+    {
+     "ecran": "mobile",
+     "place": [
+      340,
+      134,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "roue",
+     "place": [
+      1203,
+      134,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "ruban",
+     "place": [
+      340,
+      613,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "vue",
+     "place": [
+      1203,
+      613,
+      823,
+      412
+     ]
+    },
+    {
+     "ecran": "carton",
+     "place": [
+      2066,
+      133,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    },
+    {
+     "ecran": "air",
+     "place": [
+      2066,
+      542,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    },
+    {
+     "ecran": "chant",
+     "place": [
+      2066,
+      950,
+      410,
+      205
+     ],
+     "sur_l_etagere": true
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "SoundPick",
+   "taille": "mac",
+   "montre": "SOUND, à l’étape PICK : les familles, le ciel des sons, elle à l’instrument",
+   "etat": "voirPage('SOUND', 'pick')",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": [
+     224,
+     138,
+     1192,
+     127
+    ],
+    "bande": [
+     224,
+     645,
+     1192,
+     235
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "ciel",
+     "place": [
+      224,
+      325,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "joue",
+     "place": [
+      832,
+      325,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "SoundPickIpad",
+   "taille": "ipad",
+   "montre": "SOUND, à l’étape PICK : les familles, le ciel des sons, elle à l’instrument",
+   "etat": "voirPage('SOUND', 'pick')",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 460,
+    "largeur": 940,
+    "ecart": 20,
+    "entre": 32,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     740,
+     64
+    ],
+    "transport": [
+     940,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     734
+    ],
+    "lieu": [
+     200,
+     64,
+     980,
+     756
+    ],
+    "onglets": [
+     220,
+     155,
+     940,
+     99
+    ],
+    "bande": [
+     220,
+     580,
+     940,
+     207
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "ciel",
+     "place": [
+      220,
+      318,
+      460,
+      230
+     ]
+    },
+    {
+     "ecran": "joue",
+     "place": [
+      700,
+      318,
+      460,
+      230
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "SoundNames",
+   "taille": "mac",
+   "montre": "PICK, ALL NAMES : tous les sons de la famille, par leur nom",
+   "etat": "voirPage('SOUND', 'pick'); ouvrir('sons')",
+   "section": "SOUND",
+   "feuille": "sons",
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": [
+     224,
+     138,
+     1192,
+     127
+    ],
+    "bande": [
+     224,
+     645,
+     1192,
+     235
+    ],
+    "etagere": null
+   },
+   "ecrans": [],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "SoundEffects",
+   "taille": "mac",
+   "montre": "SOUND, à l’étape EFFECTS : la guirlande des places, et l’effet de la place choisie",
+   "etat": "voirPage('SOUND', 'effects')",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": [
+     224,
+     138,
+     1192,
+     127
+    ],
+    "bande": [
+     224,
+     645,
+     1192,
+     235
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "lampions",
+     "place": [
+      224,
+      325,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "effet",
+     "place": [
+      832,
+      325,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "Kit",
+   "taille": "mac",
+   "montre": "SOUND sur la batterie : KIT, HIT, SAMPLE, FEEL, EFFECTS ; les fûts dans la bande",
+   "etat": "voirPage('SOUND', 'pick', 4)",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": [
+     224,
+     138,
+     1192,
+     127
+    ],
+    "bande": [
+     224,
+     645,
+     1192,
+     235
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "verres",
+     "place": [
+      224,
+      325,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "joue",
+     "place": [
+      832,
+      325,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "KitHit",
+   "taille": "mac",
+   "montre": "La batterie, à l’étape HIT : la frappe du fût choisi, et sa queue",
+   "etat": "voirPage('SOUND', 'hit', 4)",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": [
+     224,
+     138,
+     1192,
+     127
+    ],
+    "bande": [
+     224,
+     645,
+     1192,
+     235
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "goutte",
+     "place": [
+      224,
+      325,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "ronds",
+     "place": [
+      832,
+      325,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "KitSample",
+   "taille": "mac",
+   "montre": "La batterie, à l’étape SAMPLE : LOAD A SAMPLE à la place du micro, et les ciseaux",
+   "etat": "voirPage('SOUND', 'sample', 4)",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": [
+     224,
+     138,
+     1192,
+     127
+    ],
+    "bande": [
+     224,
+     645,
+     1192,
+     235
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "ciseaux",
+     "place": [
+      224,
+      325,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "charge",
+     "place": [
+      832,
+      325,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "ComposeNote",
+   "taille": "mac",
+   "montre": "Une note tenue : elle s’épaissit dans la grille, et THIS NOTE vient à la place des accords",
+   "etat": "voirPage('COMPOSE'); choisirNote(Mo.M.pistes[Mo.M.voix].notes[0])",
+   "section": "COMPOSE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 18,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     750,
+     1192,
+     130
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "chant",
+     "place": [
+      224,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "air",
+     "place": [
+      224,
+      440,
+      1032,
+      292
+     ]
+    },
+    {
+     "ecran": "annonce-chapeau",
+     "place": [
+      1280,
+      440,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "annonce-des",
+     "place": [
+      1280,
+      515,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "annonce-etire",
+     "place": [
+      1280,
+      589,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "yoyo",
+     "place": [
+      1280,
+      664,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "nid",
+     "place": [
+      832,
+      98,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "ComposePattern",
+   "taille": "mac",
+   "montre": "COMPOSE sur la batterie : PATTERN, une ligne par fût",
+   "etat": "voirPage('COMPOSE', undefined, 4)",
+   "section": "COMPOSE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 18,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     750,
+     1192,
+     130
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "chant",
+     "place": [
+      224,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "accord",
+     "place": [
+      832,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "air",
+     "place": [
+      224,
+      440,
+      1032,
+      292
+     ]
+    },
+    {
+     "ecran": "annonce-chapeau",
+     "place": [
+      1280,
+      440,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "annonce-des",
+     "place": [
+      1280,
+      515,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "annonce-etire",
+     "place": [
+      1280,
+      589,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "yoyo",
+     "place": [
+      1280,
+      664,
+      136,
+      68
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "ComposeIdea",
+   "taille": "mac",
+   "montre": "Ce que l’app propose : des notes en pointillé dans la grille, KEEP et BACK",
+   "etat": "Math.random = () => 0.42; voirPage('COMPOSE', undefined, 3)",
+   "puis": "un toucher sur annonce-chapeau",
+   "section": "COMPOSE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 18,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     750,
+     1192,
+     130
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "chant",
+     "place": [
+      224,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "accord",
+     "place": [
+      832,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "air",
+     "place": [
+      224,
+      440,
+      1032,
+      292
+     ]
+    },
+    {
+     "ecran": "annonce-chapeau",
+     "place": [
+      1280,
+      440,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "annonce-des",
+     "place": [
+      1280,
+      515,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "annonce-etire",
+     "place": [
+      1280,
+      589,
+      136,
+      68
+     ]
+    },
+    {
+     "ecran": "yoyo",
+     "place": [
+      1280,
+      664,
+      136,
+      68
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "SongNew",
+   "taille": "mac",
+   "montre": "NEW : les cinq départs d’un morceau",
+   "etat": "voirPage('SONG'); ouvrir('departs')",
+   "section": "SONG",
+   "feuille": "departs",
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 18,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     579,
+     1192,
+     130
+    ],
+    "etagere": null
+   },
+   "ecrans": [],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "LiveTracks",
+   "taille": "mac",
+   "montre": "LIVE, les écrans qui partagent une place : TRACKS, FILL, HOLD 2",
+   "etat": "Object.assign(U.volet, { LIVE0: 1, LIVE1: 1, LIVE2: 1 }); voirPage('LIVE')",
+   "section": "LIVE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 18,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     750,
+     1192,
+     130
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "bras-pistes",
+     "place": [
+      224,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "bras-relance",
+     "place": [
+      832,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "ruban2",
+     "place": [
+      224,
+      440,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "vue",
+     "place": [
+      832,
+      440,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "Tracks",
+   "taille": "mac",
+   "montre": "Le « + » : huit instruments à prendre, DUPLICATE et REMOVE pour la piste choisie",
+   "etat": "voirPage('COMPOSE'); ouvrir('pistes')",
+   "section": "COMPOSE",
+   "feuille": "pistes",
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 18,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     579,
+     1192,
+     130
+    ],
+    "etagere": null
+   },
+   "ecrans": [],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "Eight",
+   "taille": "mac",
+   "montre": "Huit pistes : la colonne (deux rangs sur un téléphone), et MIX sur TRACKS 5-8",
+   "etat": "ajouterPiste(5); ajouterPiste(6); ajouterPiste(7); U.moment = null; U.quel.bougies = 1; voirPage('MIX', undefined, 0)",
+   "section": "MIX",
+   "feuille": null,
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 18,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     750,
+     1192,
+     130
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "bougies",
+     "place": [
+      224,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "phare",
+     "place": [
+      832,
+      98,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "bras-mixage",
+     "place": [
+      224,
+      440,
+      584,
+      292
+     ]
+    },
+    {
+     "ecran": "plafond",
+     "place": [
+      832,
+      440,
+      584,
+      292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "Plan",
+   "taille": "mac",
+   "montre": "Le nom du morceau ouvre le plan : toutes les pages, chacune avec son écran en petit",
+   "etat": "ouvrir('carte')",
+   "section": "SOUND",
+   "feuille": "carte",
+   "mesures": {
+    "ecran": 584,
+    "largeur": 1192,
+    "ecart": 24,
+    "entre": 28,
+    "legende": 32,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     200,
+     64
+    ],
+    "sections": [
+     200,
+     0,
+     1000,
+     64
+    ],
+    "transport": [
+     1200,
+     0,
+     240,
+     64
+    ],
+    "pistes": [
+     0,
+     66,
+     200,
+     814
+    ],
+    "lieu": [
+     200,
+     64,
+     1240,
+     836
+    ],
+    "onglets": null,
+    "bande": [
+     224,
+     625,
+     1192,
+     235
+    ],
+    "etagere": null
+   },
+   "ecrans": [],
+   "defile": 0,
+   "deborde": 0
+  }
+ ]
+}

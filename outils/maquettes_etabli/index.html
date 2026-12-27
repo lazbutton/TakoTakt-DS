@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TakoTakt Atelier</title>
+<meta name="claude:search" content="A clickable, silent mock-up of a music studio app. Everything is a small screen with a thin white line drawing, all on one black ground with no borders: tracks on the left, one tab per stage of the sound on top (pick, source, tone, shape, motion, effects), two large screens to adjust, a keyboard below. Sections for song, compose, sound, mix and live. Fits phone, tablet and desktop.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<button id="titre" type="button" aria-label="Every page"><canvas></canvas></button>
+<nav id="sections" role="tablist" aria-label="Sections"></nav>
+<div id="transport"><button id="defaire" type="button" aria-label="Undo"><canvas></canvas></button><button id="retablir" type="button" aria-label="Redo"><canvas></canvas></button><button id="lecture" type="button" aria-label="Play"><canvas></canvas></button><span id="tempo"><canvas></canvas></span></div>
+<nav id="pistes" role="tablist" aria-label="Tracks" aria-orientation="vertical"></nav>
+<main id="lieu"></main>
+<script type="module" src="page.js"></script>
+</body>
+</html>
