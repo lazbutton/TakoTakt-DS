@@ -2,7 +2,7 @@
 
 `make -C pieuvre/essais` : 0 échec. Sur le Mac, sans la DS, quelques secondes.
 
-- `trait` : le crayon. Les planches de la maquette redessinées en C, l'iris dans neuf états, un écran du bas entier, la réduction des textes, puis des gestes au hasard (rien ne sort de la découpe, tout ce qui change est envoyé). `./trait 40000 7` : plus de tours, une autre graine.
+- `trait` : le crayon. Les planches de la maquette redessinées en C, l'iris dans neuf états, la pieuvre (sa tête, ses bras, ses humeurs, ses poses), un écran du bas entier, la réduction des textes, puis des gestes et des pieuvres au hasard (rien ne sort de la découpe, tout ce qui change est envoyé). `./trait 40000 7` : plus de tours, une autre graine.
 - `references.mjs` : la maquette dessine elle-même les planches de `reference/`. Une planche ajoutée a son double en C dans l'essai.
 - `comparer.c` : la comparaison, pour toutes les fiches. `conforme(…)` dans un essai ; ou l'outil seul : `./comparer rom.png maquette.png planche.png [x y l h]`.
 - `captures/` : pour chaque comparaison, la maquette, la ROM, et leur différence, trois fois agrandies. En gris, ce qui est pareil ; en rouge, ce qui manque ; en vert, ce qui est en trop.

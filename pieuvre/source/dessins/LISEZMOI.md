@@ -71,6 +71,23 @@ conforme("iris-repos", &ecran_image[HAUT][0][0], ACCENT_ROSE, "reference/iris-re
 
 Ce que disent les chiffres, et quoi regarder : `essais/LISEZMOI.md`.
 
-## Ce qui manque encore
+## La pieuvre (`poulpe.h`)
 
-`poulpe.js` (la tête, les bras, les yeux de la pieuvre) n'est pas porté : l'iris ne s'en sert pas. Les cachettes et presque tous les moments en ont besoin ; à faire une seule fois, dans `poulpe.c`, avant les dessins qui l'appellent.
+Elle est portée une seule fois, dans `poulpe.c` : un dessin ne la redessine jamais. Seule sa version en trait fin existe (`T.hd`) ; dans le JavaScript, sauter ce qui est sous `T.hd ? … : …` du côté des points.
+
+| En JavaScript | En C |
+|---|---|
+| `{ x, y, r }`, avec `rot`, `ex`, `ey` | `poulpe_t C = poulpe(x, y, r);` puis `C.rot = TOUR(0.02);` |
+| `tete(C)`, `place(C, u, v)` | `poulpe_tete(P, &C)`, `poulpe_place(&C, u, v)` |
+| `corps(C, g, d)`, `joindre(…, { k, fort })` | `poulpe_corps(P, &C, g, ng, d, nd)`, `poulpe_joindre(…, k, fort)` |
+| `bras(C, 1, { sol, main, coude })` | `bras_t B = bras_vers(sol, main, coude); poulpe_bras(P, &C, 1, &B)` ; sans `main`, `bras_au_sol(sol)` ; sans rien, `bras_pose(&C)` |
+| `regard(T, C, 'rire', { du, dv })` | `poulpe_regard(V, &C, RIRE, du, dv)` |
+| `yeux(T, C, { og, od, … })` | `poulpe_yeux(V, &C, true, false, …)` |
+| `pieuvre(…)`, `nageuse(…)`, `huitBras(…)` | `poulpe_debout`, `poulpe_nageuse`, `poulpe_huit_bras` |
+| `mini(T, x, y, { pose: 'pend', r: 3.4 })` | `mini_t M = mini_pose(PEND); M.r = PT(3.4); poulpe_mini(V, x, y, &M)` |
+| `temps: pas(t) / 4` | `M.temps = position / 4` |
+| `souple(P)`, `onde(P)`, `adoucir(P, 0.7)` | les mêmes, qui écrivent dans un tableau |
+
+Une différence avec le JavaScript : lui adoucit le trait d'un bout à l'autre, le C seulement autour du cou, le seul endroit anguleux. Les bras qu'on lui donne doivent donc déjà être des courbes : `souple` ou `onde`, pas trois points à angle vif. Une ligne anguleuse passe par `adoucir`.
+
+Deux dessins prennent des morceaux du sien (`pieuvre-chut`, `pieuvre-enregistre` écrivent leurs propres bras) : ce qui leur est propre reste dans leur fichier.
