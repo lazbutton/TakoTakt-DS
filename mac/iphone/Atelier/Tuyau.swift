@@ -1,38 +1,38 @@
-// Le tuyau : les octets entre la page et le moteur, par une prise déjà ouverte (un bout d'un socketpair).
+// Le tuyau : les octets entre la page et le moteur, par une prise déjà ouverte (un bout d'un socketpair). Ce qu'il promet
+// est écrit dans app/src/pont-coque/coque.ts (« Tuyau », « Le fil »).
 //
-// Du moteur vers la page : un fil lit la prise. Un lot part dès qu'il y a de quoi, s'il n'y en a pas déjà un en route ;
-// sinon les octets attendent et partent ensemble au retour du précédent. Une nouvelle seule n'attend donc rien, et une
-// page lente reçoit de gros lots plutôt qu'une file sans fin. Quand trop d'octets attendent (une page suspendue, l'app
-// derrière), le fil cesse de lire : c'est le moteur qui jette alors sa position et ses niveaux (lien/serveur).
+// Du moteur vers la page : un fil lit tout ce qui est lisible, le donne d'un coup, et ne relit rien avant que la page ne
+// l'ait pris. Une nouvelle seule part donc aussitôt, et le retard ne grandit pas : quand la page tarde (ou dort, l'app
+// derrière), la prise se remplit, et c'est le moteur qui jette sa position et ses niveaux (lien/serveur).
 //
-// De la page vers le moteur : une file, dans l'ordre, sans lot ni attente.
+// De la page vers le moteur : une file, dans l'ordre, sans que le fil principal attende.
 
 import Foundation
 
 final class Tuyau {
-    /// Au-delà, on ne lit plus la prise tant que la page n'a pas pris ce qui attend.
-    private static let attenteMax = 4 << 20
-    /// Un lot ne dépasse pas cette taille : la page garde la main entre deux.
-    private static let lotMax = 512 << 10
+    /// Un paquet ne dépasse pas cette taille.
+    private static let paquetMax = 256 << 10
+    /// Ce que la prise retient sans qu'on la lise : de quoi tenir une rafale, pas assez pour vieillir.
+    private static let retenue: Int32 = 64 << 10
 
-    /// Donne un lot à la page ; elle appelle « pris » une fois qu'elle l'a. Toujours sur le fil principal.
+    /// Donne un paquet à la page (en base64) ; « pris » : elle a rendu la main. Toujours sur le fil principal.
     typealias Livrer = (_ base64: String, _ pris: @escaping () -> Void) -> Void
 
     private let prise: Int32
     private let livrer: Livrer
-    private let ferme: () -> Void
+    private let ferme: (_ detail: String) -> Void
     private let ecriture = DispatchQueue(label: "atelier.tuyau.ecriture", qos: .userInteractive)
-
-    // Sous « etat » : ce que se partagent le fil qui lit et le fil principal.
-    private let etat = NSCondition()
-    private var attente = Data()
-    private var enRoute = false
-    private var fini = false
     /// La prise est fermée : son numéro peut déjà servir à un autre fichier. Sur la file d'écriture seulement.
     private var fermee = false
 
-    /// Prend la prise à son compte et la ferme à la fin. « ferme » : l'autre bout est parti (jamais après finir()).
-    init(prise: Int32, livrer: @escaping Livrer, ferme: @escaping () -> Void) {
+    // Sous « etat » : ce que se partagent le fil qui lit et le fil principal.
+    private let etat = NSCondition()
+    private var enVol = false
+    private var fini = false
+
+    /// Prend la prise à son compte et la ferme à la fin. « ferme » : l'autre bout est parti ; une fois, après ses derniers
+    /// octets, et jamais après finir().
+    init(prise: Int32, livrer: @escaping Livrer, ferme: @escaping (_ detail: String) -> Void) {
         self.prise = prise
         self.livrer = livrer
         self.ferme = ferme
@@ -45,9 +45,22 @@ final class Tuyau {
         fil.start()
     }
 
-    func ecrire(_ octets: Data) {
+    /// Une paire de prises, un bout pour chacun ; nil : le système n'en donne plus (errno dit pourquoi).
+    static func paire() -> (tuyau: Int32, moteur: Int32)? {
+        var bouts: [Int32] = [-1, -1]
+        guard socketpair(AF_UNIX, SOCK_STREAM, 0, &bouts) == 0 else { return nil }
+        for bout in bouts {
+            var taille = retenue
+            setsockopt(bout, SOL_SOCKET, SO_SNDBUF, &taille, socklen_t(MemoryLayout<Int32>.size))
+            setsockopt(bout, SOL_SOCKET, SO_RCVBUF, &taille, socklen_t(MemoryLayout<Int32>.size))
+        }
+        return (bouts[0], bouts[1])
+    }
+
+    /// Des octets en base64, tels que la page les donne.
+    func ecrire(_ base64: String) {
         ecriture.async { [self] in
-            if fermee { return }
+            guard !fermee, let octets = Data(base64Encoded: base64) else { return }
             octets.withUnsafeBytes { p in
                 var fait = 0
                 while fait < p.count {
@@ -62,63 +75,59 @@ final class Tuyau {
         }
     }
 
-    /// Raccroche. Plus rien n'arrive à la page ensuite.
+    /// Raccroche, une fois parti ce qui était écrit. Du fil principal ; plus rien n'arrive à la page ensuite.
     func finir() {
         etat.lock()
         fini = true
-        attente = Data()
         etat.broadcast()
         etat.unlock()
-        // Réveille le fil qui lit et une écriture en cours ; le premier ferme la prise.
-        shutdown(prise, SHUT_RDWR)
+        // Réveille le fil qui lit, qui ferme la prise. (Une écriture retenue par un moteur muet finit quand on l'arrête.)
+        ecriture.async { [self] in
+            if !fermee { shutdown(prise, SHUT_RDWR) }
+        }
     }
 
     private func lire() {
-        let taille = 64 << 10
-        let tampon = UnsafeMutableRawPointer.allocate(byteCount: taille, alignment: 16)
+        let tampon = UnsafeMutableRawPointer.allocate(byteCount: Self.paquetMax, alignment: 16)
         defer { tampon.deallocate() }
         while true {
-            etat.lock()
-            while attente.count > Self.attenteMax && !fini { etat.wait() }
-            let stop = fini
-            etat.unlock()
-            if stop { break }
-            let n = read(prise, tampon, taille)
+            var n = recv(prise, tampon, Self.paquetMax, 0)
             if n < 0 && errno == EINTR { continue }
             if n <= 0 { break }
-            etat.lock()
-            if !fini { attente.append(tampon.assumingMemoryBound(to: UInt8.self), count: n) }
-            etat.unlock()
-            partir()
+            // Le reste de ce qui est là, sans attendre.
+            while n < Self.paquetMax {
+                let suite = recv(prise, tampon + n, Self.paquetMax - n, MSG_DONTWAIT)
+                if suite <= 0 { break }
+                n += suite
+            }
+            donner(Data(bytes: tampon, count: n).base64EncodedString())
         }
-        etat.lock()
-        let voulu = fini
-        etat.unlock()
         // Une écriture peut être en cours : la prise se ferme après elle.
         ecriture.async { [self] in
             fermee = true
             close(prise)
         }
-        if !voulu { DispatchQueue.main.async(execute: ferme) }
-    }
-
-    /// Fait partir ce qui attend, s'il n'y a pas déjà un lot en route.
-    private func partir() {
-        etat.lock()
-        guard !enRoute, !fini, !attente.isEmpty else { return etat.unlock() }
-        enRoute = true
-        let lot = Data(attente.prefix(Self.lotMax))
-        attente = Data(attente.dropFirst(lot.count))
-        etat.signal()
-        etat.unlock()
-        let texte = lot.base64EncodedString()
         DispatchQueue.main.async { [self] in
-            livrer(texte) { [self] in
-                etat.lock()
-                enRoute = false
-                etat.unlock()
-                partir()
-            }
+            if !estFini { ferme("the engine closed its socket") }
         }
     }
+
+    /// Donne un paquet, et attend que la page l'ait pris, ou qu'on raccroche.
+    private func donner(_ texte: String) {
+        etat.withLock { enVol = true }
+        DispatchQueue.main.async { [self] in
+            if estFini { return }
+            livrer(texte) { [self] in
+                etat.withLock {
+                    enVol = false
+                    etat.signal()
+                }
+            }
+        }
+        etat.withLock {
+            while enVol && !fini { etat.wait() }
+        }
+    }
+
+    private var estFini: Bool { etat.withLock { fini } }
 }

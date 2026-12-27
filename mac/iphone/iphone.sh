@@ -1,0 +1,141 @@
+#!/bin/sh
+# L'Atelier sur l'iPhone et l'iPad : préparer, essayer dans le simulateur, signer, installer.
+#
+#   mac/iphone/iphone.sh --preparer      le moteur pour iOS, la page et la démo (mac/build/) : à faire avant d'ouvrir Xcode
+#   mac/iphone/iphone.sh --compiler      la même chose, puis l'app pour un iPhone, sans la signer (make -C mac iphone)
+#   mac/iphone/iphone.sh --essais        les essais du tuyau et du dossier, sur le Mac
+#   mac/iphone/iphone.sh --simulateur    l'app dans un simulateur sans fenêtre et sans un son : elle ouvre la démo, la joue,
+#                                        se ferme, repart ; ce qu'elle dit, et deux captures dans mac/build/iphone/
+#   EQUIPE=<équipe Apple> mac/iphone/iphone.sh --signer      l'app signée pour l'iPhone de l'équipe
+#   mac/iphone/iphone.sh --installer     la met sur l'iPhone branché (APPAREIL=<son identifiant> s'il y en a plusieurs)
+#
+# SIMULATEUR : le nom de l'appareil simulé (« iPhone 14 Pro »). FILS : les compilations à la fois (2). VITE=1 : --simulateur
+# ne refait ni le moteur ni la page. Ce qui compile et ce qui ouvre un simulateur attend son tour (les verrous de la machine).
+set -e
+cd "$(dirname "$0")"
+
+FILS=${FILS:-2}
+SIMULATEUR=${SIMULATEUR:-iPhone 14 Pro}
+IDENTIFIANT=$(sed -n 's/^PRODUCT_BUNDLE_IDENTIFIER *= *//p' Reglages.xcconfig)
+sortie=../build/iphone
+mkdir -p "$sortie"
+
+un_a_la_fois() {
+    verrou=$1
+    shift
+    lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-$verrou.verrou" "$@"
+}
+
+preparer() {
+    un_a_la_fois essais make -C .. moteur-ios FILS="$FILS"
+    make -C .. app
+    node demo.mjs "$sortie/Demo.atelier"
+}
+
+# xcodebuild se tait, sauf s'il échoue ou s'il avertit d'un de nos fichiers.
+construire() {
+    journal=$sortie/xcodebuild.log
+    if ! un_a_la_fois essais xcodebuild -project Atelier.xcodeproj -scheme Atelier -derivedDataPath "$sortie/xcode" \
+        -jobs "$FILS" "$@" build > "$journal" 2>&1; then
+        grep -E 'error:|Undefined symbols|ld: ' -A4 "$journal" | head -60 >&2
+        echo "La compilation a échoué : mac/build/iphone/xcodebuild.log" >&2
+        exit 1
+    fi
+    if grep -E '/mac/iphone/.*warning:' "$journal" >&2; then
+        echo "La compilation avertit." >&2
+        exit 1
+    fi
+}
+
+dans_le_simulateur() {
+    app=$sortie/xcode/Build/Products/Debug-iphonesimulator/Atelier.app
+    ligne=$(xcrun simctl list devices available | grep -F "    $SIMULATEUR (" | head -1)
+    id=$(echo "$ligne" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+    [ -n "$id" ] || { echo "Pas de simulateur « $SIMULATEUR » : xcrun simctl list devices available" >&2; exit 1; }
+    case "$ligne" in
+    *Booted*) echo "« $SIMULATEUR » est déjà démarré : il sert à quelqu'un d'autre. En choisir un : SIMULATEUR=…" >&2; exit 1 ;;
+    esac
+    trap 'xcrun simctl shutdown "$id"' EXIT
+    trap 'exit 1' INT TERM
+    xcrun simctl boot "$id"
+    xcrun simctl bootstatus "$id" > /dev/null
+    xcrun simctl uninstall "$id" "$IDENTIFIANT"
+    xcrun simctl install "$id" "$app"
+    bilan=0
+    for tour in 1 2; do
+        dit=$sortie/simulateur-$tour.txt
+        # L'app joue le parcours, dit ce qu'elle voit, puis reste ouverte le temps de la capture.
+        SIMCTL_CHILD_ATELIER_ESSAI=$(cat "essais/parcours-$tour.js") \
+            xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" > "$dit" 2>&1 &
+        lance=$!
+        n=0
+        while ! grep -q '^essai : fini' "$dit" && [ $n -lt 90 ] && kill -0 "$lance" 2> /dev/null; do
+            sleep 1
+            n=$((n + 1))
+        done
+        xcrun simctl io "$id" screenshot "$sortie/simulateur-$tour.png" > /dev/null 2>&1
+        xcrun simctl terminate "$id" "$IDENTIFIANT" || true
+        wait "$lance" || true
+        echo "Lancement $tour :"
+        grep -E '^(essai|page|coque) : ' "$dit" || true
+        grep -q '^essai : fini, 0 échec' "$dit" || bilan=1
+    done
+    echo "Captures : mac/build/iphone/simulateur-1.png et simulateur-2.png"
+    [ $bilan = 0 ] || { echo "Le parcours a échoué." >&2; exit 1; }
+}
+
+case "$1" in
+--preparer)
+    preparer
+    ;;
+--compiler)
+    preparer
+    construire -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
+    echo "mac/build/iphone/xcode/Build/Products/Release-iphoneos/Atelier.app (pas signée)"
+    ;;
+--essais)
+    swiftc -parse-as-library -warnings-as-errors -o "$sortie/essais" essais/essais.swift Atelier/Tuyau.swift Atelier/Dossier.swift
+    exec "$sortie/essais"
+    ;;
+--simulateur)
+    [ -n "$VITE" ] || preparer
+    construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+    un_a_la_fois app ./iphone.sh --dans-le-simulateur
+    ;;
+--dans-le-simulateur)
+    dans_le_simulateur
+    ;;
+--signer)
+    [ -n "$EQUIPE" ] || { echo "Donner l'équipe Apple qui signe : EQUIPE=XXXXXXXXXX $0 --signer" >&2; exit 1; }
+    preparer
+    # Xcode demande à Apple le profil qui manque (l'identifiant de l'app, l'iPhone) : au nom de cette équipe.
+    construire -configuration Release -destination 'generic/platform=iOS' -allowProvisioningUpdates DEVELOPMENT_TEAM="$EQUIPE"
+    rm -rf "$sortie/signee"
+    mkdir -p "$sortie/signee"
+    cp -R "$sortie/xcode/Build/Products/Release-iphoneos/Atelier.app" "$sortie/signee/"
+    codesign --verify --deep --strict "$sortie/signee/Atelier.app"
+    echo "Signée : mac/build/iphone/signee/Atelier.app. L'installer, iPhone branché et déverrouillé : $0 --installer"
+    ;;
+--installer)
+    [ -d "$sortie/signee/Atelier.app" ] || { echo "Pas d'app signée : EQUIPE=XXXXXXXXXX $0 --signer d'abord." >&2; exit 1; }
+    if [ -z "$APPAREIL" ]; then
+        xcrun devicectl list devices --json-output "$sortie/appareils.json" > /dev/null
+        APPAREIL=$(python3 - "$sortie/appareils.json" << 'FIN'
+import json, sys
+for a in json.load(open(sys.argv[1]))['result']['devices']:
+    lien, sorte = a.get('connectionProperties', {}), a.get('hardwareProperties', {})
+    if sorte.get('platform') == 'iOS' and lien.get('transportType') == 'wired':
+        print(a['identifier'])
+        break
+FIN
+        )
+        rm -f "$sortie/appareils.json"
+        [ -n "$APPAREIL" ] || { echo "Aucun iPhone branché, déverrouillé et en mode développeur : xcrun devicectl list devices" >&2; exit 1; }
+    fi
+    exec xcrun devicectl device install app --device "$APPAREIL" "$sortie/signee/Atelier.app"
+    ;;
+*)
+    echo "Usage : $0 --preparer | --compiler | --essais | --simulateur | --signer | --installer" >&2
+    exit 1
+    ;;
+esac

@@ -4,11 +4,11 @@
 // en bibliothèque, dans le même programme. La page ne connaît de l'iPhone que « Coque » (app/src/pont-coque/coque.ts) :
 //
 //   Page.swift      la vue web, et ce qui lui sert ses fichiers
-//   Coque.swift     ce que la page demande : le tuyau, le dossier, le système ; et ce qu'on lui dit : la vie de l'app
-//   coque.js        l'autre moitié, dans la page : window.coque
+//   Coque.swift     ce que la page demande, et ce qu'on lui dit
 //   Moteur.swift    le moteur, lancé sur un bout d'un socketpair
 //   Tuyau.swift     l'autre bout : les octets, par lots
 //   Dossier.swift   le dossier de l'app, que montre Fichiers
+//   Essai.swift     dans le simulateur seulement : un parcours dicté par iphone.sh
 
 import SwiftUI
 

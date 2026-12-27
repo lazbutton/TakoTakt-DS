@@ -23,6 +23,9 @@ final class Page: NSObject, WKNavigationDelegate {
     override init() {
         let reglages = WKWebViewConfiguration()
         reglages.setURLSchemeHandler(Fichiers(), forURLScheme: "atelier")
+        #if targetEnvironment(simulator)
+        Essai.ecouter(reglages.userContentController)
+        #endif
         vue = WKWebView(frame: .zero, configuration: reglages)
         coque = Coque(vue: vue)
         super.init()

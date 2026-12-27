@@ -23,12 +23,6 @@ func attendre(_ fini: () -> Bool) -> Bool {
     return true
 }
 
-func paire() -> (Int32, Int32) {
-    var p: [Int32] = [0, 0]
-    precondition(socketpair(AF_UNIX, SOCK_STREAM, 0, &p) == 0)
-    return (p[0], p[1])
-}
-
 /// Écrit tout, d'un autre fil ; rend un compteur de ce qui est passé.
 final class Verseur: @unchecked Sendable {
     private let verrou = NSLock()
@@ -56,65 +50,70 @@ func octets(_ n: Int) -> Data {
 }
 
 func essai_tout_arrive_dans_l_ordre() {
-    let (a, b) = paire()
-    var recu = Data(), lots = 0
+    let (a, b) = Tuyau.paire()!
+    var recu = Data(), paquets = 0, pire = 0
     let tuyau = Tuyau(prise: a, livrer: { texte, pris in
-        recu.append(Data(base64Encoded: texte)!)
-        lots += 1
-        // La page tarde : ce qui arrive entre-temps attend, et part en un lot.
+        let octets = Data(base64Encoded: texte)!
+        recu.append(octets)
+        pire = max(pire, octets.count)
+        paquets += 1
+        // La page tarde : ce qui arrive entre-temps attend, et part en un paquet.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.002, execute: pris)
-    }, ferme: { verifier(false, "l'autre bout n'est pas parti") })
+    }, ferme: { _ in verifier(false, "l'autre bout n'est pas parti") })
     let tout = octets(3_000_000)
     let v = Verseur()
     v.verser(tout, dans: b)
     verifier(attendre { recu.count >= tout.count }, "trois méga-octets arrivent")
     verifier(recu == tout, "les octets sont les mêmes, dans l'ordre")
-    verifier(lots < 732, "une page lente reçoit moins de lots que d'écritures (\(lots))")
+    verifier(paquets < 732, "une page lente reçoit moins de paquets que d'écritures (\(paquets))")
+    verifier(pire <= 256 << 10, "jamais plus de 256 Ko par paquet (\(pire))")
     tuyau.finir()
     close(b)
 }
 
-func essai_un_seul_lot_en_route() {
-    let (a, b) = paire()
-    var enRoute = 0, pire = 0
+func essai_un_seul_paquet_en_vol() {
+    let (a, b) = Tuyau.paire()!
+    var enVol = 0, pire = 0
     var reprendre: (() -> Void)?
     var recu = 0
     let tuyau = Tuyau(prise: a, livrer: { texte, pris in
-        enRoute += 1
-        pire = max(pire, enRoute)
+        enVol += 1
+        pire = max(pire, enVol)
         recu += Data(base64Encoded: texte)!.count
-        reprendre = { enRoute -= 1; pris() }
-    }, ferme: {})
+        reprendre = { enVol -= 1; pris() }
+    }, ferme: { _ in })
     _ = "un".withCString { write(b, $0, 2) }
     verifier(attendre { recu == 2 }, "deux octets partent sans attendre un lot")
     _ = "deux".withCString { write(b, $0, 4) }
+    _ = "trois".withCString { write(b, $0, 5) }
     RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
     verifier(recu == 2, "tant que la page n'a pas pris le premier, rien ne part")
     reprendre?()
-    verifier(attendre { recu == 6 }, "la suite part au retour du premier")
-    verifier(pire == 1, "jamais deux lots à la fois")
+    verifier(attendre { recu == 11 }, "la suite part d'un coup au retour du premier")
+    verifier(pire == 1, "jamais deux paquets à la fois")
     tuyau.finir()
     close(b)
 }
 
-func essai_une_page_suspendue_ne_remplit_pas_la_memoire() {
-    let (a, b) = paire()
+func essai_une_page_qui_tarde_n_est_pas_lue_d_avance() {
+    let (a, b) = Tuyau.paire()!
     var recu = Data()
     var reprendre: (() -> Void)?
     let tuyau = Tuyau(prise: a, livrer: { texte, pris in
         recu.append(Data(base64Encoded: texte)!)
         if reprendre == nil { reprendre = pris } else { pris() }
-    }, ferme: {})
-    let tout = octets(12_000_000)
+    }, ferme: { _ in })
+    let tout = octets(2_000_000)
     let v = Verseur()
     v.verser(tout, dans: b)
-    // Il s'arrête quand ce qui attend déborde : on attend qu'il n'avance plus.
+    verifier(attendre { reprendre != nil }, "le premier paquet arrive")
+    // La page garde la main : on attend que le moteur n'écrive plus.
     var avant = -1
-    while v.fait != avant || avant == 0 {
+    while v.fait != avant {
         avant = v.fait
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
     }
-    verifier(v.fait < 6_000_000, "l'écriture du moteur s'arrête (\(v.fait) octets)")
+    verifier(v.fait - recu.count <= 200_000, "le moteur ne peut plus écrire : \(v.fait - recu.count) octets retenus")
     reprendre?()
     verifier(attendre { recu.count >= tout.count }, "tout arrive quand la page revient")
     verifier(recu == tout, "et dans l'ordre")
@@ -123,65 +122,124 @@ func essai_une_page_suspendue_ne_remplit_pas_la_memoire() {
 }
 
 func essai_la_page_ecrit() {
-    let (a, b) = paire()
-    let tuyau = Tuyau(prise: a, livrer: { _, pris in pris() }, ferme: {})
+    let (a, b) = Tuyau.paire()!
+    let tuyau = Tuyau(prise: a, livrer: { _, pris in pris() }, ferme: { _ in })
     let tout = octets(1_000_000)
-    for i in stride(from: 0, to: tout.count, by: 7_001) { tuyau.ecrire(tout.subdata(in: i..<min(i + 7_001, tout.count))) }
+    for i in stride(from: 0, to: tout.count, by: 7_001) {
+        tuyau.ecrire(tout.subdata(in: i..<min(i + 7_001, tout.count)).base64EncodedString())
+    }
+    tuyau.ecrire("pas du base64 !")
+    // Ce qui est écrit arrive, même si l'on raccroche aussitôt.
+    tuyau.finir()
     var lu = Data()
     var tampon = [UInt8](repeating: 0, count: 65_536)
-    while lu.count < tout.count {
+    while true {
         let n = read(b, &tampon, tampon.count)
         if n <= 0 { break }
         lu.append(contentsOf: tampon[0..<n])
     }
-    verifier(lu == tout, "ce que la page écrit arrive entier, dans l'ordre")
-    tuyau.finir()
+    verifier(lu == tout, "ce que la page écrit arrive entier, dans l'ordre (\(lu.count))")
     close(b)
 }
 
 func essai_le_moteur_part() {
-    let (a, b) = paire()
+    let (a, b) = Tuyau.paire()!
     var ferme = 0, recu = Data()
-    let tuyau = Tuyau(prise: a, livrer: { texte, pris in recu.append(Data(base64Encoded: texte)!); pris() }, ferme: { ferme += 1 })
+    let tuyau = Tuyau(prise: a, livrer: { texte, pris in recu.append(Data(base64Encoded: texte)!); pris() }, ferme: { _ in
+        verifier(recu == Data("adieu".utf8), "la fin se dit après les derniers octets")
+        ferme += 1
+    })
     _ = "adieu".withCString { write(b, $0, 5) }
     close(b)
     verifier(attendre { ferme == 1 }, "la fin se dit")
-    verifier(recu == Data("adieu".utf8), "après les derniers octets")
-    tuyau.ecrire(Data([1, 2, 3]))      // ni signal, ni plantage
+    tuyau.ecrire(Data([1, 2, 3]).base64EncodedString())      // ni signal, ni plantage
     tuyau.finir()
     RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
     verifier(ferme == 1, "une seule fois")
-
-    let (c, d) = paire()
-    var dit = false
-    let autre = Tuyau(prise: c, livrer: { _, pris in pris() }, ferme: { dit = true })
-    autre.finir()
-    var o: UInt8 = 0
-    verifier(read(d, &o, 1) == 0, "raccrocher ferme la prise du moteur")
-    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
-    verifier(!dit, "et ne se dit pas")
-    close(d)
 }
 
-func essai_le_dossier_ne_se_quitte_pas() {
-    for mauvais in ["", "/etc/passwd", "../a", "a/../b", "a//b", ".cache", "a/.b", "a/", "a\0b", String(repeating: "é", count: 500)] {
-        verifier((try? Dossier.fichier(mauvais)) == nil, "« \(mauvais.prefix(20)) » est refusé")
+func essai_raccrocher() {
+    let (a, b) = Tuyau.paire()!
+    var recu = 0, dit = false
+    let tuyau = Tuyau(prise: a, livrer: { _, _ in recu += 1 }, ferme: { _ in dit = true })
+    _ = "un".withCString { write(b, $0, 2) }
+    verifier(attendre { recu == 1 }, "un paquet part, et la page ne le rend jamais")
+    _ = "deux".withCString { write(b, $0, 4) }
+    tuyau.finir()
+    // La prise du moteur se ferme, bien que la page n'ait pas rendu la main.
+    var o: UInt8 = 0
+    verifier(read(b, &o, 1) == 0, "raccrocher ferme la prise du moteur")
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+    verifier(recu == 1 && !dit, "plus un octet ne vient ensuite, et rien ne se dit")
+    close(b)
+}
+
+func raison(_ faire: () throws -> Void) -> String {
+    do {
+        try faire()
+        return "fait"
+    } catch {
+        return (error as? Dossier.Refus)?.raison ?? "\(error)"
     }
-    for bon in ["Démo.atelier", "Sons/Caisse 2.wav", "a..b"] {
-        verifier((try? Dossier.fichier(bon))?.path.hasSuffix("/" + bon) == true, "« \(bon) » est permis")
+}
+
+/// Dans un dossier temporaire à lui.
+func essai_le_dossier(_ racine: URL) throws {
+    for mauvais in ["", "/etc/passwd", "../a", "a/../b", "a//b", "a/", "./a", "a\0b", "a\nb"] {
+        verifier(raison { _ = try Dossier.lire(mauvais) } == "refuse", "lire « \(mauvais) » est refusé")
+        verifier(raison { try Dossier.ecrire(mauvais, Data([1])) } == "refuse", "écrire « \(mauvais) » est refusé")
+        verifier(raison { try Dossier.retirer(mauvais) } == "refuse", "retirer « \(mauvais) » est refusé")
     }
+    verifier(raison { _ = try Dossier.lister("../..") } == "refuse", "lister au-dessus est refusé")
+    verifier(try Dossier.lister("rien").isEmpty, "un dossier qui n'existe pas : une liste vide")
+    verifier(raison { _ = try Dossier.lire("rien.atelier") } == "absent", "un fichier qui n'existe pas : absent")
+    verifier(raison { try Dossier.retirer("rien.atelier") } == "fait", "le retirer : c'est fait")
+
+    try Dossier.ecrire("Démo été.atelier", Data("un".utf8))
+    try Dossier.ecrire("Démo été.atelier", Data("deux".utf8))
+    try Dossier.ecrire("exports/pistes/1.wav", Data(count: 300))
+    try Dossier.ecrire(".cache", Data([1]))
+    verifier(try Dossier.lire("Démo été.atelier") == Data("deux".utf8), "le second remplace le premier")
+    let liste = try Dossier.lister("").sorted { $0["nom"] as! String > $1["nom"] as! String }
+    verifier(liste.map { $0["nom"] as! String } == ["exports", "Démo été.atelier"], "la liste, sans ce qui est caché : \(liste)")
+    verifier(liste[0]["dossier"] as! Bool && !(liste[1]["dossier"] as! Bool), "un dossier se reconnaît")
+    verifier(liste[1]["taille"] as! Int == 4 && (liste[1]["modifie"] as! Double) > 1.7e12, "sa taille, sa date en millisecondes")
+    verifier(try Dossier.lister("exports/pistes")[0]["nom"] as! String == "1.wav", "lister plus bas")
+
+    verifier(raison { _ = try Dossier.lire("exports") } == "refuse", "un dossier ne se lit pas")
+    verifier(raison { try Dossier.retirer("exports") } == "ecriture", "un dossier plein ne se retire pas")
+    verifier(try Dossier.lire("exports/pistes/1.wav").count == 300, "et garde ce qu'il contient")
+    verifier(raison { try Dossier.retirer("exports/pistes/1.wav"); try Dossier.retirer("exports/pistes") } == "fait", "vide, il se retire")
+
+    try FileManager.default.createSymbolicLink(at: racine.appendingPathComponent("lien"), withDestinationURL: URL(fileURLWithPath: "/etc"))
+    verifier(raison { _ = try Dossier.lire("lien/hosts") } == "refuse", "un lien ne se suit pas")
+    verifier(raison { _ = try Dossier.lister("lien") } == "refuse", "ni pour lister")
+
+    let gros = racine.appendingPathComponent("gros")
+    FileManager.default.createFile(atPath: gros.path, contents: nil)
+    let f = try FileHandle(forWritingTo: gros)
+    try f.truncate(atOffset: UInt64(Dossier.octetsMax + 1))
+    try f.close()
+    verifier(raison { _ = try Dossier.lire("gros") } == "trop_grand", "au-delà de 64 Mo : trop grand")
 }
 
 @main
 enum Essais {
-    static func main() {
+    static func main() throws {
         essai_tout_arrive_dans_l_ordre()
-        essai_un_seul_lot_en_route()
-        essai_une_page_suspendue_ne_remplit_pas_la_memoire()
+        essai_un_seul_paquet_en_vol()
+        essai_une_page_qui_tarde_n_est_pas_lue_d_avance()
         essai_la_page_ecrit()
         essai_le_moteur_part()
-        essai_le_dossier_ne_se_quitte_pas()
+        essai_raccrocher()
+
+        let racine = FileManager.default.temporaryDirectory.appendingPathComponent("atelier-iphone-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: racine, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: racine) }
+        Dossier.racine = racine.resolvingSymlinksInPath()
+        try essai_le_dossier(Dossier.racine)
+
         print("\(verifies) vérifications, \(echecs) échecs")
-        exit(echecs == 0 ? 0 : 1)
+        if echecs > 0 { throw CocoaError(.featureUnsupported) }
     }
 }
