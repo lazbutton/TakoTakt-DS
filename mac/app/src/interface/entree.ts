@@ -6,6 +6,7 @@ import './base.css';
 import { mount } from 'svelte';
 
 import App from './App.svelte';
+import { aquarium } from './etat/aquarium.svelte';
 import { atelier } from './etat/atelier.svelte';
 import { imports } from './etat/import.svelte';
 import { noterOuLOnEst } from './etat/laisse.svelte';
@@ -32,6 +33,8 @@ await auLancement(
 );
 noterOuLOnEst();
 magasin.brancher(window.atelier);
+// L'iPad qui regardait, s'il était allumé.
+aquarium.brancher(window.atelier);
 mount(App, { target: cible });
 // La fenêtre posée : le fichier qui a lancé l'app s'ouvre à la place de ce qu'elle montre.
 new Reception(atelier, imports, lieux).brancher(window.atelier);

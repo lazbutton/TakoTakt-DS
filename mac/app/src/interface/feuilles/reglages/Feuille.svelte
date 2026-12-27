@@ -17,8 +17,10 @@
   import { COMMANDES, type CommandeMenu } from '../../textes/menus';
   import { REGLAGES as T } from '../../textes/reglages';
   import { REGLAGES_GRILLE } from '../../textes/reglages-grille';
+  import { AQUARIUM } from '../../textes/aquarium';
   import { SIMPLE_PLUGINS } from '../../textes/simple-plugins';
   import Claviers from './Claviers.svelte';
+  import Ipad from './Ipad.svelte';
   import Plugins from './Plugins.svelte';
   import Son from './Son.svelte';
 
@@ -29,8 +31,8 @@
       ? ONGLETS.findIndex((o) => o === pour['page'])
       : -1;
   });
-  /** Dans l'ordre d'ONGLETS ; « Plugins » (S223) a son nom à lui. */
-  const NOMS = [...T.onglets.slice(0, 2), SIMPLE_PLUGINS.page.onglet, ...T.onglets.slice(2)];
+  /** Dans l'ordre d'ONGLETS ; « Plugins » (S223) et « iPad » ont leurs noms à eux. */
+  const NOMS = [...T.onglets.slice(0, 2), SIMPLE_PLUGINS.page.onglet, AQUARIUM.onglet, ...T.onglets.slice(2)];
   let choisie = $derived(demandee >= 0 ? demandee : derniere);
   const page = $derived(ONGLETS[choisie] ?? 'son');
   $effect(() => void (derniere = choisie));
@@ -70,6 +72,8 @@
       <Claviers />
     {:else if page === 'plugins'}
       <Plugins />
+    {:else if page === 'ipad'}
+      <Ipad />
     {:else if page === 'raccourcis'}
       <div class="colonnes">
         <section>

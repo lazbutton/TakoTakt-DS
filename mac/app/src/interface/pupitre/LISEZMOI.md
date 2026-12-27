@@ -11,14 +11,19 @@ On l'ouvre par la pieuvre en haut à gauche, le menu View › Mini screen, ou �
 | `regie.svelte.ts` | ce qui passe, et quand : une page touchée, une annonce, un carton de scène, une vue, la pieuvre au repos ; et comment on enchaîne |
 | `pages.ts`        | quel dessin montre quel réglage de l'app, avec ses vraies valeurs                                                                 |
 | `effets.ts`       | la même chose pour les effets : un dessin chacun, et le réglage de ses quatre molettes                                            |
-| `morceau.ts`      | ce que les dessins lisent du morceau : les notes, les coups, les niveaux, les scènes                                              |
+| `morceau.ts`      | tire du projet ce que les dessins lisent : les notes, les coups, les scènes, en nombres et en mots                                |
+| `lecture.ts`      | ce qu'ils lisent, sous les noms de la démonstration, et où en est la lecture ; ne connaît rien de l'app : l'iPad s'en sert aussi  |
+| `dessin.ts`       | poser un dessin sur une toile, quelle qu'elle soit                                                                                |
+| `projecteur.ts`   | sur celle de la mini-fenêtre : le dessin qui passe, le passage d'un à l'autre                                                     |
 | `ecrans/`         | les dessins, apportés tels quels : **ne rien y changer à la main**                                                                |
+
+L'iPad (`../../aquarium/`) montre la même chose, en plus grand : la régie, la lecture et les dessins sont les mêmes.
 
 ## Les dessins
 
 Ils naissent à part, avec leurs outils (le rendu en points de la dalle, les contrôles, les planches). `node outils/pupitre.mjs <leur dossier>` les recopie ici et refait `ecrans/tous.js` ; seuls les `.d.ts` sont écrits à la main. Chacun est une fonction pure, `dessiner(toile, état, t)`, et une fiche : son titre, ses quatre molettes et leurs bornes, de quoi le dessiner sans rien savoir (`repos`). Ils pèsent un demi-méga : ils ne se chargent qu'à la première ouverture.
 
-Le morceau de démonstration sur lequel ils ont été dessinés est `ecrans/musique.js`. `morceau.ts` porte les mêmes noms, mais dit le vrai : c'est lui qu'ils importent.
+Le morceau de démonstration sur lequel ils ont été dessinés est `ecrans/musique.js`. `lecture.ts` porte les mêmes noms, mais dit le vrai ; ils l'importent par `morceau.ts`.
 
 - **Le temps** : un dessin reçoit « t » en secondes à 140 et en tire son pas. On lui donne le pas du morceau remis en ces secondes-là (`secondes`), quel que soit le tempo.
 - **Les rangs** : les pistes par rôle (accords, basse, arpège, mélodie, batterie), puis les autres. Un rôle sans piste prend un instrument qui reste.

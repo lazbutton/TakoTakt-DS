@@ -31,6 +31,7 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
     trait,
     entree('controleurs'),
     entree('mini'),
+    entree('ipad'),
     trait,
     // Ce que « au plus simple » sort de l'écran y revient (S200).
     entree('expert'),

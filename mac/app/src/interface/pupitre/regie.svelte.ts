@@ -8,7 +8,8 @@
 //   rien, et rien ne joue     la pieuvre vit sa vie
 //
 // Il ne demande rien à personne : il regarde ce que l'atelier, le live et le magasin savent déjà. Personne ne l'appelle,
-// et il ne change rien au morceau.
+// et il ne change rien au morceau. Il ne dessine pas non plus : la mini-fenêtre (projecteur.ts) et l'iPad
+// (../etat/aquarium.svelte.ts) ont chacun le leur, et lui demandent à chaque image ce qui passe.
 import { untrack } from 'svelte';
 
 import { MODULES, reglage } from '../../gen/registre';
@@ -31,19 +32,17 @@ import { SILENCE } from '../etat/niveaux.svelte';
 import { nomDuSon } from '../etat/vues';
 import { court } from './ecrans/lettres.js';
 import { CARTONS, PIEUVRE, VUES } from './ecrans/pages.js';
-import { DUREE } from './ecrans/passages.js';
-import type { ToileCanvas } from './ecrans/toile-hd.js';
-import { ECRANS, type Etat, type Molette } from './ecrans/tous.js';
+import type { Nature, Sujet } from './dessin';
+import { ECRANS } from './ecrans/tous.js';
 import {
-  dessinerA,
   jouerALaMain,
   mesureDe,
   nombreDePistes,
   nomsDesScenes,
   quiJouent,
-  ranger,
   secondes,
   suivre,
+  TEMPO,
   type Instant,
 } from './morceau';
 import {
@@ -54,6 +53,7 @@ import {
   pageDeLOrdre,
   pageDesFuts,
   pageDesPistes,
+  pageDesScenes,
   pageDuCode,
   pageDuJeu,
   pageDuLive,
@@ -85,24 +85,11 @@ const REPIT = 30;
 /** La position arrive par à-coups : on la rejoint doucement, ou d'un saut quand elle est ailleurs. */
 const SAUT = 0.75;
 
-/** Ceux qui veulent les pistes à leurs places, et non par rôle. */
-const AUX_PLACES = new Set(['bougies', 'bras-mixage', 'bras-pistes']);
-
-/** Ce qui passe en ce moment. Deux fois la même clé : rien ne change à l'écran, que ce qui bouge. */
-interface Sujet {
-  readonly cle: string;
-  readonly ecran: string;
-  readonly t: number;
-  readonly tranche: number;
-  readonly etat: Etat;
-  readonly noms?: readonly string[];
-  /** La pieuvre cachée peut sortir. */
-  readonly calme?: boolean;
-}
 interface Annonce {
   readonly cle: string;
   readonly ecran: string;
   readonly etat: Readonly<Record<string, unknown>>;
+  readonly nature: Nature;
   readonly debut: number;
   readonly duree: number;
   /** Elle suit les temps du morceau, depuis ce pas. */
@@ -240,14 +227,10 @@ export class Regie {
   private annonce: Annonce | null = null;
   private touche: { page: Page; vu: number } | null = null;
   private veille: { ecran: string; debut: number; place: number } | null = null;
-  private passage: { ecran: string; avant: HTMLCanvasElement; debut: number } | null = null;
-  private cle = '';
-  private vie = 0;
   /** Les vues, la pieuvre une fois sur deux, dans un ordre qui change à chaque ouverture. */
   private readonly vues: readonly string[];
   private vue = 0;
   private vueDepuis = 0;
-  private passages = hasard(PIEUVRE.passages.length);
   private cartons = hasard(2);
   /** Où l'on en est, et la dernière position dite. */
   private pas = 0;
@@ -262,10 +245,9 @@ export class Regie {
   private envois: Extract<MessageDeLInterface, { type: 'reglage' }>[] = [];
   private vu: { p: Projet; o: Operation | null; r: Operation | null } | null = null;
 
-  constructor(
-    private readonly principale: ToileCanvas,
-    private readonly autre: ToileCanvas,
-  ) {
+  private tempo = TEMPO;
+
+  constructor() {
     const [siennes, autres] = [melanger(PIEUVRE.vues), melanger(VUES)];
     this.vues = siennes.flatMap((v, i) => [v, ...(autres[i] === undefined ? [] : [autres[i]])]);
   }
@@ -280,6 +262,7 @@ export class Regie {
       cle: 'bonjour',
       ecran: bonjours[hasard(bonjours.length)] ?? 'pieuvre',
       etat: {},
+      nature: 'annonce',
       debut: this.n,
       duree: ALLUMAGE,
     };
@@ -354,13 +337,20 @@ export class Regie {
     }
   };
 
-  private annoncer(ecran: string, etat: Annonce['etat'], duree: number, enMesure = false): void {
+  private annoncer(
+    ecran: string,
+    etat: Annonce['etat'],
+    duree: number,
+    enMesure = false,
+    nature: Nature = 'annonce',
+  ): void {
     this.touche = this.allumage = null;
     this.bougeA = this.n;
     this.annonce = {
       cle: `${ecran} ${this.n}`,
       ecran,
       etat,
+      nature,
       debut: this.n,
       duree,
       // Au temps près : elle commence sur celui qui joue.
@@ -504,7 +494,8 @@ export class Regie {
     const p = atelier.entendu;
     const l = CARTONS_DU_GENRE.get(genreDe(p, scene)) ?? [];
     const ecran = l[this.cartons++ % Math.max(l.length, 1)];
-    if (ecran !== undefined) this.annoncer(ecran, { nom: court(nomsDesScenes(p)[scene] ?? '', 9) }, CARTON, true);
+    if (ecran !== undefined)
+      this.annoncer(ecran, { nom: court(nomsDesScenes(p)[scene] ?? '', 9) }, CARTON, true, 'scene');
   }
 
   // --- Les vues -----------------------------------------------------------------------------------
@@ -527,14 +518,8 @@ export class Regie {
 
   // --- À chaque image -----------------------------------------------------------------------------
 
-  /** La largeur de l'image, en points de l'écran. */
-  tailler(largeur: number): void {
-    this.principale.tailler(largeur);
-    this.autre.tailler(largeur);
-  }
-
-  /** Une image de plus ; « ms » : l'instant que donne la boucle. */
-  image(ms: number): void {
+  /** Une image de plus ; « ms » : l'instant que donne la boucle. Rend ce qui passe. */
+  voir(ms: number): Sujet {
     const n = ms / 1000;
     const dt = Math.min(Math.max(n - this.n, 0), 0.1);
     this.n = n;
@@ -542,25 +527,30 @@ export class Regie {
     this.avancer(dt);
     const s = this.sujet();
     this.ecran = s.ecran;
-    if (s.cle !== this.cle) {
-      if (this.cle !== '') {
-        const l = PIEUVRE.passages;
-        this.passage = { ecran: l[this.passages++ % l.length] ?? '', avant: this.principale.photo(), debut: n };
-      }
-      this.cle = s.cle;
-      this.vie = 0;
-    }
-    this.vie = borne(this.vie + (s.calme === true ? dt : -4 * dt));
-    if (this.passage !== null && n - this.passage.debut >= DUREE) this.passage = null;
-    const { passage } = this;
-    const melange = passage === null ? undefined : ECRANS[passage.ecran];
-    if (passage === null || melange === undefined) return this.dessiner(this.principale, s);
-    this.dessiner(this.autre, s);
-    this.principale.effacer();
-    const k = Math.min((n - passage.debut) / DUREE, 0.999);
-    const etat = { v: [0, 0, 0, 0], actif: -1, avant: passage.avant, apres: this.autre.canvas, k };
-    melange.dessiner(this.principale, { ...melange.FICHE.repos, ...etat }, n);
-    this.principale.finir();
+    return s;
+  }
+  /** À côté de ce qui passe, sur l'iPad : la pieuvre qui tient les pistes, et la roue des scènes. Celui qui passe déjà en
+   * grand laisse sa place à la vue du moment. */
+  aCote(s: Sujet): Sujet[] {
+    const { direct: d } = this;
+    const p = atelier.entendu;
+    if (d === null) return [];
+    return [pageDesPistes(atelier.piste, -1), pageDesScenes(d.scene, -1)].map((page) =>
+      page.ecran === s.ecran
+        ? this.sujetDeLaVue(p)
+        : { ...this.sujetDuGeste({ page, vu: this.n }, p, d), calme: false },
+    );
+  }
+  /** Ce dessin a échoué : il ne passe plus ; le morceau, lui, continue. */
+  refuser(ecran: string, raison: string): void {
+    this.erreurs[ecran] = raison;
+    console.error(`pupitre, ${ecran} :`, raison);
+    this.touche = this.annonce = this.allumage = this.veille = null;
+  }
+  /** Où en est le morceau, pour qui dessine ailleurs. */
+  get ici(): { readonly instant: Instant; readonly direct: Direct; readonly tempo: number } | null {
+    const { instant, direct, tempo } = this;
+    return instant === null || direct === null ? null : { instant, direct, tempo };
   }
 
   private avancer(dt: number): void {
@@ -568,6 +558,7 @@ export class Regie {
     const { position } = magasin;
     const tempo = position?.tempo ?? valeurDe(p, auMorceau('morceau.tempo'));
     const joue = position?.lecture === 1;
+    this.tempo = tempo;
     if (position !== this.position) {
       this.position = position;
       this.dite = position === null ? null : { pas: position.pas_morceau, recue: this.n, joue };
@@ -633,6 +624,11 @@ export class Regie {
     );
   }
 
+  /** De combien avance, en une seconde, un dessin qui suit le morceau. */
+  private get allure(): number {
+    return this.instant?.joue === true ? this.tempo / TEMPO : 0;
+  }
+
   private sujet(): Sujet {
     const { n, direct: d } = this;
     const p = atelier.entendu;
@@ -642,35 +638,22 @@ export class Regie {
     const a = this.allumage ?? this.annonce;
     if (a !== null) return this.sujetDeLAnnonce(a);
     if (d === null) return this.sujetDeLaVue(p);
-    if (this.touche !== null) {
-      const { page, vu } = this.touche;
-      const { v, ...reste } = page.etat(p, d);
-      const noms = page.noms?.(p);
-      return {
-        cle: page.cle,
-        ecran: page.ecran,
-        t: secondes(page.pas?.(p, d) ?? d.pas),
-        tranche: page.tranche,
-        etat: { ...reste, v, actif: n < vu + MAIN ? page.molette : -1 },
-        calme: n > vu + SORTIE,
-        ...(noms === undefined ? {} : { noms }),
-      };
-    }
-    if (p.places.length === 0) return this.simple('cactus', n % 60, {});
+    if (this.touche !== null) return this.sujetDuGeste(this.touche, p, d);
+    if (p.places.length === 0) return this.simple('annonce', 'cactus', n % 60, 1, {});
     if (magasin.exportAvance !== null) {
       const fait = Math.round(magasin.exportAvance * 100);
-      return this.simple('bouteille', n % 60, { fait, nom: court(atelier.titre), film: 0 });
+      return this.simple('annonce', 'bouteille', n % 60, 1, { fait, nom: court(atelier.titre), film: 0 });
     }
     if (atelier.essai !== null) {
       const t = atelier.piste;
       const etat = { nom: court(nomDuSon(atelier.essai, t)), piste: court(nomDeLaPiste(p, t)) };
-      return this.simple('annonce-casque', secondes(d.pas), etat, t);
+      return this.simple('annonce', 'annonce-casque', secondes(d.pas), this.allure, etat, t);
     }
     if (this.instant?.joue === true) {
       this.veille = null;
       const compte = COMPTES[d.scene % COMPTES.length] ?? 'carton-compte';
       if (atelier.joueLeMorceau && d.reste <= 4 && d.suivante !== null && monte(p, d.scene, d.suivante))
-        return this.simple(compte, secondes(d.pas % 16), { reste: d.reste });
+        return this.simple('compte', compte, secondes(d.pas % 16), this.allure, { reste: d.reste });
       return this.sujetDeLaVue(p);
     }
     if (n < this.bougeA + ARRET) return this.sujetDeLaVue(p);
@@ -681,22 +664,46 @@ export class Regie {
         place: Math.random() * 2 - 1,
       };
     const { ecran, debut, place } = this.veille;
-    return { ...this.simple(ecran, n - debut, { place }), cle: `${ecran} ${debut}` };
+    return { ...this.simple('veille', ecran, n - debut, 1, { place }), cle: `${ecran} ${debut}` };
   }
   /** Un de la liste, qui n'est ni celui-là, ni l'un de ceux qui ont échoué. */
   private parmi(l: readonly string[], sauf?: string): string {
     const bons = l.filter((e) => e !== sauf && !(e in this.erreurs));
     return bons[hasard(bons.length)] ?? 'veille';
   }
-  private simple(ecran: string, t: number, etat: Readonly<Record<string, unknown>>, tranche = -1): Sujet {
-    return { cle: ecran, ecran, t, tranche, etat: { v: [0, 0, 0, 0], ...etat, actif: -1 } };
+  private simple(
+    nature: Nature,
+    ecran: string,
+    t: number,
+    v: number,
+    etat: Readonly<Record<string, unknown>>,
+    tranche = -1,
+  ): Sujet {
+    return { cle: ecran, ecran, nature, t, v, tranche, etat: { v: [0, 0, 0, 0], ...etat, actif: -1 } };
+  }
+  private sujetDuGeste({ page, vu }: { page: Page; vu: number }, p: Projet, d: Direct): Sujet {
+    const { n } = this;
+    const { v, ...reste } = page.etat(p, d);
+    const noms = page.noms?.(p);
+    const tA = (pas: number): number => secondes(page.pas?.(p, { ...d, pas }) ?? pas);
+    return {
+      cle: page.cle,
+      ecran: page.ecran,
+      nature: 'geste',
+      t: tA(d.pas),
+      // Un dessin peut compter autrement que le morceau : on regarde de combien il avance avec lui.
+      v: ((tA(d.pas + 0.1) - tA(d.pas)) / secondes(0.1)) * this.allure,
+      tranche: page.tranche,
+      etat: { ...reste, v, actif: n < vu + MAIN ? page.molette : -1 },
+      calme: n > vu + SORTIE,
+      ...(noms === undefined ? {} : { noms }),
+    };
   }
   private sujetDeLAnnonce(a: Annonce): Sujet {
-    const t = a.auPas === undefined ? this.n - a.debut : secondes(Math.max(this.pas - a.auPas, 0));
     // Une annonce au temps du morceau s'arrête avec lui : à l'arrêt, elle va à la montre.
-    const joue = this.instant?.joue === true;
-    const s = this.simple(a.ecran, joue || a.auPas === undefined ? t : this.n - a.debut, a.etat, atelier.piste);
-    return { ...s, cle: a.cle };
+    const auTemps = a.auPas !== undefined && this.instant?.joue === true;
+    const t = auTemps ? secondes(Math.max(this.pas - (a.auPas ?? 0), 0)) : this.n - a.debut;
+    return { ...this.simple(a.nature, a.ecran, t, auTemps ? this.allure : 1, a.etat, atelier.piste), cle: a.cle };
   }
   private sujetDeLaVue(p: Projet): Sujet {
     let ecran = this.vues[this.vue] ?? 'vue-danse';
@@ -718,7 +725,7 @@ export class Regie {
       scenes: [nomsDesScenes(p)[scene] ?? ''],
       ...(bandes === null ? {} : { bandes }),
     };
-    return this.simple(ecran, secondes(this.pas), etat);
+    return this.simple('vue', ecran, secondes(this.pas), this.allure, etat);
   }
   private regard: (() => void) | null = null;
   private regarderLeSpectre(oui: boolean): void {
@@ -738,41 +745,5 @@ export class Regie {
       const [a, b] = [l[Math.floor(x)] ?? -90, l[Math.min(Math.ceil(x), l.length - 1)] ?? -90];
       return borne((a + (b - a) * (x % 1) + 66) / 54);
     });
-  }
-
-  private dessiner(toile: ToileCanvas, s: Sujet): void {
-    const e = ECRANS[s.ecran];
-    toile.effacer();
-    if (e === undefined || s.ecran in this.erreurs) {
-      toile.finir();
-      return;
-    }
-    const molettes = e.FICHE.molettes as (Molette & { nom?: string })[];
-    const siens = molettes.map((m) => m.nom);
-    s.noms?.forEach((nom, i) => {
-      const m = molettes[i];
-      if (m !== undefined && nom !== '') m.nom = nom;
-    });
-    ranger(AUX_PLACES.has(s.ecran));
-    dessinerA(s.t, s.tranche);
-    try {
-      // Ce qu'il lui manque, sa fiche le dit : mais jamais un chiffre de démonstration à la place d'un vrai.
-      const etat = { ...e.FICHE.repos, ...s.etat };
-      e.dessiner(toile, etat, s.t);
-      if (e.cachette !== undefined && this.vie > 0) {
-        const nul = e.FICHE.calme !== undefined && s.etat.v.every((x) => x === 0);
-        e.cachette(toile, nul ? { ...etat, ...e.FICHE.calme } : etat, s.t, this.vie);
-      }
-    } catch (x) {
-      // Un dessin qui échoue ne passe plus ; le morceau, lui, continue.
-      this.erreurs[s.ecran] = String(x);
-      console.error(`pupitre, ${s.ecran} :`, x);
-      this.touche = this.annonce = this.allumage = this.veille = null;
-    }
-    molettes.forEach((m, i) => {
-      const nom = siens[i];
-      if (nom !== undefined) m.nom = nom;
-    });
-    toile.finir();
   }
 }

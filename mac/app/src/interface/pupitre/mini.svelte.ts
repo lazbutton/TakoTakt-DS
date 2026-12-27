@@ -45,12 +45,18 @@ export class Mini {
     f.addEventListener('pagehide', () => {
       if (this.fenetre === f) this.refermee();
     });
-    const [{ Regie }, { ToileCanvas }] = await Promise.all([import('./regie.svelte'), import('./ecrans/toile-hd.js')]);
+    const [{ Regie }, { Projecteur }, { ToileCanvas }] = await Promise.all([
+      import('./regie.svelte'),
+      import('./projecteur'),
+      import('./ecrans/toile-hd.js'),
+    ]);
     // Refermée entre-temps.
     if (this.fenetre !== f) return;
     const d = f.document;
     const { dalle, lueur } = poser(d);
-    const regie = new Regie(new ToileCanvas(dalle), new ToileCanvas(document.createElement('canvas')));
+    const regie = new Regie();
+    const autre = new ToileCanvas(document.createElement('canvas'));
+    const projecteur = new Projecteur(regie, new ToileCanvas(dalle), autre);
     const debrancher = regie.brancher();
     this.regie = regie;
     const pinceau = lueur.getContext('2d');
@@ -64,8 +70,8 @@ export class Mini {
       derniere = n;
       // Elle change d'écran comme elle change de taille.
       const l = Math.min(Math.round(f.innerWidth * f.devicePixelRatio), LARGE);
-      if (l !== largeur && l > 0) regie.tailler((largeur = l));
-      regie.image(n);
+      if (l !== largeur && l > 0) projecteur.tailler((largeur = l));
+      projecteur.image(n);
       if (d.body.dataset['ecran'] !== regie.ecran) d.body.dataset['ecran'] = regie.ecran;
       pinceau?.drawImage(dalle, 0, 0, lueur.width, lueur.height);
     };

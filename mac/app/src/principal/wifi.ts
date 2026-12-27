@@ -1,6 +1,6 @@
-// TakoTakt Atelier : les morceaux qu'une DS envoie par le Wi-Fi (Réglages › Projet › Mac, sur la DS). C'est la seule chose
-// de l'app qui touche au réseau : elle n'écoute que si l'utilisateur l'a demandé, sur un seul port, et ne répond qu'à qui lui
-// écrit d'un réseau privé.
+// TakoTakt Atelier : les morceaux qu'une DS envoie par le Wi-Fi (Réglages › Projet › Mac, sur la DS). Avec
+// l'écran de l'iPad (aquarium.ts), c'est tout ce qui touche au réseau dans l'app : elle n'écoute que si l'utilisateur l'a
+// demandé, sur un seul port, et ne répond qu'à qui lui écrit d'un réseau privé.
 //
 // Un envoi à la fois : une autre DS offre encore, elle aura son tour. Ce qui arrive se range comme sur une carte, un dossier
 // par morceau (<morceau>/projets/, <morceau>/sons/), et l'import le relit comme un autre (ds.ts).

@@ -168,6 +168,20 @@ export interface EtatWifi {
   } | null;
 }
 
+/** L'écran de l'iPad (src/aquarium/) : l'app le sert-elle, à quelles adresses, et combien la regardent. */
+export interface EtatAquarium {
+  /** « pris » : tous ses ports le sont ; « refuse » : macOS ne laisse pas l'app écouter. */
+  readonly ecoute: 'non' | 'oui' | 'pris' | 'refuse';
+  /** Le nom du Mac d'abord, puis ses adresses, chacun avec son port. */
+  readonly adresses: readonly string[];
+  readonly ecrans: number;
+  /** Change quand un écran arrive, ou a manqué quelque chose : il faut tout redire. */
+  readonly neuf: number;
+}
+/** Ce que dit l'iPad : on l'a touché, ou ce dessin a échoué chez lui. */
+export type ReponseDeLIPad =
+  { readonly quoi: 'suivante' } | { readonly quoi: 'refus'; readonly ecran: string; readonly raison: string };
+
 /** Ce que l'extension d'un fichier donné par macOS dit de lui. */
 export type SorteRecue = 'atelier' | 'sds' | 'autre';
 /** Un fichier donné par macOS : un projet, lu ; un `.sds`, seul dans sa liste, que importer() sait lire. */
@@ -284,6 +298,15 @@ export interface Pont {
     /** Les morceaux arrivés par le Wi-Fi, comme ceux d'une carte. */
     recus(): Promise<DossierSds>;
   };
+  /** L'écran de l'iPad. */
+  aquarium: {
+    /** Le sert sur le Wi-Fi, ou cesse. La première fois, macOS demande si l'app peut recevoir des connexions. */
+    ecouter(oui: boolean): Promise<EtatAquarium>;
+    /** Une nouvelle, déjà écrite ; « tout » : le morceau y est. */
+    dire(nouvelle: string, tout: boolean): void;
+    suivre(suite: (etat: EtatAquarium) => void): () => void;
+    entendre(suite: (r: ReponseDeLIPad) => void): () => void;
+  };
   /** Le projet ouvert, pour ce que macOS en montre et pour ne pas le perdre en fermant. */
   document: {
     /** Où il en est, à chaque changement. */
@@ -333,6 +356,10 @@ export const CANAUX = {
   dsEcouterLeWifi: 'ds:ecouter-le-wifi',
   dsWifiChange: 'ds:wifi-change',
   dsRecus: 'ds:recus',
+  aquariumEcouter: 'aquarium:ecouter',
+  aquariumDire: 'aquarium:dire',
+  aquariumChange: 'aquarium:change',
+  aquariumRepond: 'aquarium:repond',
   documentDire: 'document:dire',
   documentQuoiFaire: 'document:quoi-faire',
   documentEnregistrer: 'document:enregistrer',

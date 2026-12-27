@@ -108,6 +108,12 @@ export class FauxPont implements Pont {
     suivreLeWifi: () => () => undefined,
     recus: () => Promise.resolve({ nom: '', chemin: '', fichiers: [] }),
   };
+  aquarium: Pont['aquarium'] = {
+    ecouter: () => Promise.resolve({ ecoute: 'non', adresses: [], ecrans: 0, neuf: 0 }),
+    dire: () => undefined,
+    suivre: () => () => undefined,
+    entendre: () => () => undefined,
+  };
   /** Ce que l'interface a dit du projet ouvert, et ce que répondra l'utilisateur. */
   readonly documents: EtatDocument[] = [];
   reponse: Reponse = 'annuler';

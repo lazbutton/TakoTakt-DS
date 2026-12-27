@@ -1,6 +1,6 @@
 # reglages : les réglages de l'app, dans la nouvelle fenêtre (S82)
 
-Cinq pages : Son, Claviers, Plugins, Raccourcis, À propos. Ouverte par le menu de macOS (« Réglages… » ⌘, « À propos ») et par Contrôleurs › Réglages › « Un autre appareil MIDI » ; `lieux.ouvrirPardessus('reglages', { page: 'claviers' })`. La fermer rend la feuille qui était dessous (le départ, les contrôleurs). Aucune planche ne la montre : elle suit `grille/Exporter` et `grille/Manettes`.
+Six pages : Son, Claviers, Plugins, iPad, Raccourcis, À propos. Ouverte par le menu de macOS (« Réglages… » ⌘, « À propos ») et par Contrôleurs › Réglages › « Un autre appareil MIDI » ; `lieux.ouvrirPardessus('reglages', { page: 'claviers' })`. La fermer rend la feuille qui était dessous (le départ, les contrôleurs). Aucune planche ne la montre : elle suit `grille/Exporter` et `grille/Manettes`.
 
 | Fichier           | Quoi                                                                                                     |
 | ----------------- | -------------------------------------------------------------------------------------------------------- |
@@ -8,6 +8,7 @@ Cinq pages : Son, Claviers, Plugins, Raccourcis, À propos. Ouverte par le menu 
 | `Son.svelte`      | la sortie, la fréquence, le bloc ; « En ce moment » : la carte, le calcul, les voix, les décrochages     |
 | `Claviers.svelte` | l'horloge (INT ou EXT, l'envoyer, vers où), ce que joue chaque clavier, les boutons des macros           |
 | `Plugins.svelte`  | les plugins d'effet du Mac (S223), par éditeur, les dossiers lus, ceux qui ont refusé, « Scan again »    |
+| `Ipad.svelte`     | l'écran de l'iPad : l'allumer, son code QR, ses adresses, combien le regardent (View › iPad screen…, ⌘7) |
 | `Liste.svelte`    | un choix parmi des noms qu'on ne connaît pas d'avance (une carte, un port), aux flèches comme `Segments` |
 
 - **Ce qui se décide sans écran** : `sortie.svelte.ts` (la sortie choisie, gardée dans `localStorage`, clé `atelier.sortie`, et redite au moteur), `ecriture.ts` (relire le choix, écrire les nombres, lire `mac/TIERS.md`), `claviers.ts` (la page Claviers), `ouvert.svelte.ts` (la page montrée). Le menu arrive par `../../modes/commandes.ts`.

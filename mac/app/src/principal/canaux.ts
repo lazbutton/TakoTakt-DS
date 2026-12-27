@@ -50,12 +50,15 @@ import { enEssai } from './mode';
 import type { Moteur } from './moteur';
 import type { Recus } from './recus';
 import { vientDeLaPage } from './securite';
+import type { Aquarium } from './aquarium';
 import type { Wifi } from './wifi';
 
 /** Un lot de l'interface part soixante fois par seconde ; un projet entier tient largement dedans. */
 const LOT_MAX = 200_000;
 /** Une carte porte quelques dizaines de projets. */
 const PROJETS_A_LA_FOIS = 1000;
+/** Le morceau entier, en JSON, en prend quelques dizaines de milliers. */
+const NOUVELLE_MAX = 2_000_000;
 
 export interface OptionsCanaux {
   fenetre: () => BrowserWindow | null;
@@ -70,6 +73,8 @@ export interface OptionsCanaux {
   recus: Recus;
   /** Les morceaux qu'une DS envoie. */
   wifi: Wifi;
+  /** L'écran de l'iPad. */
+  aquarium: Aquarium;
   /** Le dossier des volumes de macOS (dans les essais, un faux). */
   volumes: string;
   /** Un dossier pour les copies que le moteur relit. */
@@ -400,6 +405,13 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   repondre(CANAUX.dsCartes, async () => (await listerCartes(o.volumes)).map(donner));
   repondre(CANAUX.dsEcouterLeWifi, (oui) => o.wifi.ecouter(oui === true));
   repondre(CANAUX.dsRecus, async () => donner(await o.wifi.lister()));
+
+  // L'écran de l'iPad : ce que la page écrit lui est transmis tel quel, sans être lu.
+  repondre(CANAUX.aquariumEcouter, (oui) => o.aquarium.ecouter(oui === true));
+  ipcMain.on(CANAUX.aquariumDire, (e, nouvelle: unknown, tout: unknown) => {
+    if (deNotrePage(e) && typeof nouvelle === 'string' && nouvelle.length < NOUVELLE_MAX)
+      o.aquarium.dire(nouvelle, tout === true);
+  });
   repondre(CANAUX.dsChoisirDossier, () =>
     parBoite(async (f): Promise<Resultat<{ dossier: DossierSds }>> => {
       const chemin = await demanderDossierSds(f);

@@ -28,6 +28,7 @@ import { toutRendre } from './rechargement';
 import { Recus } from './recus';
 import { couperLeReseau, fermerLaPage, fermerLaSession } from './securite';
 import { cleDeTelemetrie, presse } from './telemetrie';
+import { Aquarium } from './aquarium';
 import { Wifi } from './wifi';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -177,6 +178,14 @@ const wifi = new Wifi({
   essai: enEssai() ? Number(env('ATELIER_WIFI') ?? 0) : undefined,
 });
 
+const aquarium = new Aquarium({
+  page: join(ICI, '..', 'aquarium', 'aquarium.html'),
+  icone: join(ICI, '..', 'aquarium', 'icone.png'),
+  change: (etat) => dire(CANAUX.aquariumChange, etat),
+  repondre: (r) => dire(CANAUX.aquariumRepond, r),
+  essai: enEssai() ? Number(env('ATELIER_AQUARIUM') ?? 0) : undefined,
+});
+
 void app.whenReady().then(() => {
   fermerLaSession(session.defaultSession, INTERFACE);
   poserMenus((commande) => {
@@ -193,6 +202,7 @@ void app.whenReady().then(() => {
     document: documentOuvert,
     recus,
     wifi,
+    aquarium,
     volumes,
     travail,
     arret: arret.signal,
@@ -220,6 +230,7 @@ app.on('before-quit', (e) => {
     if (!oui) return;
     nePlusSuivreLesVolumes();
     wifi.fermer();
+    aquarium.fermer();
     arret.abort();
     return moteur.arreter().finally(() => {
       arrete = true;

@@ -61,18 +61,18 @@ class Temoin extends Fine {
   pt(x: number, y: number, n = 15): void {
     this.voir('pt', [x, y, n]);
   }
-  trait(pts: readonly (readonly number[])[]): this {
+  override trait(pts: readonly (readonly number[])[]): this {
     this.voir(
       'trait',
       pts.flatMap((p) => [p[0], p[1]]),
     );
     return this;
   }
-  rond(x: number, y: number, r: number): this {
+  override rond(x: number, y: number, r: number): this {
     this.voir('rond', [x, y, r]);
     return this;
   }
-  cacher(pts: readonly (readonly number[])[]): this {
+  override cacher(pts: readonly (readonly number[])[]): this {
     this.voir(
       'cacher',
       pts.flatMap((p) => [p[0], p[1]]),
@@ -82,7 +82,7 @@ class Temoin extends Fine {
   carre(x: number, y: number, l: number): void {
     this.voir('carre', [x, y, l]);
   }
-  fenetre(): this {
+  override fenetre(): this {
     return this;
   }
   voile(k: number): this {

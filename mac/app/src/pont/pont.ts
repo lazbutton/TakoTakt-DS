@@ -51,6 +51,12 @@ const pont: Pont = {
     suivreLeWifi: (suite) => suivre(CANAUX.dsWifiChange, suite),
     recus: () => demander(CANAUX.dsRecus),
   },
+  aquarium: {
+    ecouter: (oui) => demander(CANAUX.aquariumEcouter, oui),
+    dire: (nouvelle, tout) => ipcRenderer.send(CANAUX.aquariumDire, nouvelle, tout),
+    suivre: (suite) => suivre(CANAUX.aquariumChange, suite),
+    entendre: (suite) => suivre(CANAUX.aquariumRepond, suite),
+  },
   document: {
     dire: (etat) => ipcRenderer.send(CANAUX.documentDire, etat),
     quoiFaire: () => demander(CANAUX.documentQuoiFaire),

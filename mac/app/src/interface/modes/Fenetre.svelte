@@ -79,6 +79,9 @@
         case 'reglages':
           lieux.ouvrirPardessus('reglages', { page: 'son' });
           return true;
+        case 'ipad':
+          lieux.ouvrirPardessus('reglages', { page: 'ipad' });
+          return true;
         case 'apropos':
           lieux.ouvrirPardessus('reglages', { page: 'apropos' });
           return true;

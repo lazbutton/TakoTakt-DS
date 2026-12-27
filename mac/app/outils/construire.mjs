@@ -3,13 +3,16 @@
 //   principal/principal.js   le processus principal d'Electron
 //   pont/pont.cjs            le pont, chargé dans la fenêtre en bac à sable (CommonJS, un seul fichier)
 //   interface/               la fenêtre : Svelte, ses feuilles de style, sa police
+//   aquarium/                la page de l'iPad, que l'app sert sur le Wi-Fi (outils/aquarium.mjs)
 //   package.json             ce qu'Electron lit pour se lancer
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { build } from 'vite';
+
+import { aquarium } from './aquarium.mjs';
 
 const APP = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SORTIE = join(APP, '..', 'build', 'app');
@@ -57,6 +60,11 @@ await build({
     rollupOptions: { external: ['electron'] },
   },
 });
+
+// La page que l'app sert à l'iPad (principal/aquarium.ts).
+await mkdir(join(SORTIE, 'aquarium'), { recursive: true });
+await writeFile(join(SORTIE, 'aquarium', 'aquarium.html'), await aquarium());
+await copyFile(join(APP, 'ressources', 'aquarium', 'icone.png'), join(SORTIE, 'aquarium', 'icone.png'));
 
 const paquet = JSON.parse(await readFile(join(APP, 'package.json'), 'utf8'));
 await mkdir(SORTIE, { recursive: true });
