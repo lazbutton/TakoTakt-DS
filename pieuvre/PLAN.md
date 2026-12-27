@@ -1,0 +1,225 @@
+# Plan : TakoTakt avec la pieuvre, sur la DS
+
+Une nouvelle ROM : TakoTakt DS tel qu'il est, avec l'interface de la maquette. Elle prend le nom `takotakt.nds` sur ta carte ; celle d'aujourd'hui reste à côté, sous un autre nom.
+
+Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes les sessions pour créer une copie de l'app existante et appliquer les maquettes et mettre cette nouvelle app au nom de takotakt sur ma ds, attention il y a des modifications de la page son en cours il faudra que tu les intègres ».
+
+**La maquette fait foi** : l'artefact « TakoTakt DS · maquette », tes mots « Parfait » compris. 19 fiches en cinq vagues, trois livraisons installables. Rien n'est lancé.
+
+## Où on en est (27 décembre 2026, 23 h 47)
+
+- **La vague 0 est lancée**, sur ton « Oui, lance-la ». P00 est faite : la maquette, ses images de référence et ce plan sont sur la branche `pieuvre`, partie de `main` (`00a0a159`). Rien n'est poussé.
+- **Le trait fin est mesuré** (plus bas). Il tient, à deux conditions que le plan impose. Mesuré dans melonDS, pas sur ta DS.
+- **La page Son est en cours** dans une autre session (`ecstatic-yalow-28238b`), rien de committé encore. P03 l'attend.
+
+## La page Son en cours : comment elle entre
+
+Relevé dans son code à 23 h 42. Elle bouge encore : la fiche P03 relit tout au moment de partir.
+
+- **Le moteur** : un son passe de 40 réglages à plus de soixante (troisième enveloppe, tenue et courbe, second LFO, LFO au tempo, lo-fi, sortes de sub et de saturation…). Le projet passe en **version 10**, les anciens sons gardent leur son.
+- **L'écran** : cinq onglets comme avant, mais trois ont des **sous-pages**, en colonne à gauche des huit cases :
+
+| Onglet | Sous-pages | À l'écran du haut |
+|---|---|---|
+| OSC | une seule ; la sixième case change avec le son (WIDTH, FM ou SUB) | la balance |
+| FILTER | une seule ; deux types de plus (24 dB, coupe-bande) | l'iris |
+| ENV | AMP, FILTER, PITCH (ou SYNC, ou FM) | les montagnes, les deux autres enveloppes en pointillé |
+| LFO | LFO 1, LFO 2 | le bateau, l'autre onde en pointillé |
+| MORE | TONE, VOICE | le spirographe |
+
+- Une case que le son n'entend pas est **grise** ; un point sous une sous-page dit que le son s'en sert.
+
+**Ce que le plan en fait :**
+
+1. Le moteur n'est pas recopié : la nouvelle ROM compile le même. Il arrive donc tout seul.
+2. **La copie de l'interface (P03) part après elle**, une fois son travail fini et dans `main` : la nouvelle page Son est alors dans la copie dès le départ, rien n'est à reporter à la main.
+3. Tout ce qui n'en dépend pas (P00, P01, P02) part sans l'attendre.
+4. La maquette montre l'ancienne page Son : P02 dessine la nouvelle, et tu la valides avant qu'elle soit codée.
+
+Si cette session traîne plus d'une journée, la copie part de `main` tel quel et P20 reprend la page Son d'après la différence de `ui.c`.
+
+## Ce que la DS peut encaisser
+
+Mesuré le 27 décembre dans melonDS par une petite ROM d'essai (`build/ds-pieuvre/banc-trait/`) qui trace six pages de la maquette en C. Le résultat à l'œil est celui de la maquette.
+
+| Quoi | Temps |
+|---|---|
+| Un dessin de l'écran du haut, sans ses lettres | 2 à 15 ms |
+| L'écran du bas, sans ses lettres | 4 à 7 ms |
+| Les lettres d'un écran, tracées | 6 à 22 ms |
+| Cent lettres en images toutes faites | 3 ms |
+| Envoyer un écran, à un octet par pixel | 1,7 ms |
+| Un sinus en virgule flottante / dans une table | 25 µs / 1,4 µs |
+
+Ce que ça impose à toutes les fiches :
+
+- **Les lettres sont des images**, fabriquées par un outil d'après celles des dessins. Seuls les très grands nombres se tracent.
+- **Pas de virgule flottante dans un dessin** : des entiers et une table de sinus.
+- **Un dessin s'anime à dix images par seconde au plus, pour 6 ms chacune au plus** : environ 6 % du processeur. La lecture prend déjà jusqu'à 76 % avec la démo, et la visée reste moins de 80 % en tout.
+- **Jamais plus de 10 ms sans rendre la main au son** (`dessin_pause`) : au-delà de 39 ms, il décroche.
+- **Un octet par pixel** au lieu de deux : 5 bits de clarté, 3 de teinte. Cela rend 96 Ko, l'envoi est deux fois plus court, et changer d'accent ne redessine rien.
+- **Pas un octet de plus que la ROM d'aujourd'hui**, tout compris : tes samples et le passage au Lab comptent sur cette place. Les dessins cuits ont 120 Ko.
+
+## Ce que ce plan tranche
+
+À corriger si l'un te gêne :
+
+- **On ne copie que l'interface**, dans `pieuvre/`. Le son, les projets, le Wi-Fi, l'ensemble et la carte restent un seul code, compilé par les deux ROM. Tes projets s'ouvrent donc dans l'une comme dans l'autre.
+- **Sur ta carte** : la nouvelle est `takotakt.nds`, celle d'aujourd'hui devient `takotakt-avant.nds`. Le Lab ouvre la nouvelle. Pendant les travaux elle s'appelle `takotakt-pieuvre.nds` : rien de ce que tu utilises ne bouge avant la fin.
+- **L'écran est en anglais**, comme la maquette. Les noms des sons d'usine sont traduits à l'affichage seulement ; tes noms à toi ne changent pas, sans leurs accents.
+- **Rien ne change dans les gestes** : mêmes pages, mêmes places, mêmes touches.
+- **L'iPhone, la 3DS et l'iPad gardent l'interface d'aujourd'hui.** Conséquence à connaître : il y a deux interfaces à tenir. Une fois la nouvelle en place, ce qui se demande « pour la DS » va dans `pieuvre/`, et n'arrive pas tout seul sur l'iPhone.
+- **Ce qui n'existe pas sur la DS n'est pas copié** : la mise à jour de l'app, les rendus en WAV.
+
+## Les livraisons
+
+| Livraison | Ce que tu installes | Après |
+|---|---|---|
+| **1 · La preuve** | `takotakt-pieuvre.nds` : la page Pas des cinq pistes, la ligne d'état, les onglets. Les autres pages ont encore leur ancien dessin. **C'est toi qui juges sur la vraie DS** : lisible, les traits éteints se voient, les teintes, le son ne décroche pas. | vague 1 |
+| **2 · Compo et Live** | Tout, sauf la page Son. | vague 2 |
+| **3 · takotakt** | Tout, la nouvelle page Son comprise, au nom de `takotakt.nds`. | vague 4 |
+
+**Rien de la vague 2 ne part avant ton avis sur la livraison 1.** Si le trait ne va pas sur ton écran, c'est là que ça se corrige, dans un seul fichier.
+
+## Les vagues
+
+| Vague | Fiche | Modèle | Effort | Taille | Après |
+|---|---|---|---|---|---|
+| **0** | P00 · La maquette entre dans le dépôt | cette session | | S | ton départ |
+| | P01 · Le crayon | Fable 5.2 | `high` | L | P00 |
+| | P02 · Les maquettes qui manquent | cette session | | L | P00 ; **ton avis** |
+| **1** | P03 · La copie | Fable 5.2 | `high` | L | P01, **la page Son dans `main`** |
+| | P04 · Les moments cuits | Opus 5.6 | `high` | M | P01 |
+| | P05 · Pas | Opus 5.6 | `high` | L | P03 |
+| **2** | P10 · Accords | Sonnet 5.6 | `high` | M | **livraison 1 acceptée** |
+| | P11 · Réglages : Lecture, Pistes | Sonnet 5.6 | `high` | M | idem |
+| | P12 · Réglages : MIDI, Réseaux, Groupe | Opus 5.6 | `high` | L | idem, P02 |
+| | P13 · Réglages : Projet, Écran ; le clavier | Sonnet 5.6 | `high` | L | idem, P02 |
+| | P14 · Live : Jouer, Scènes | Opus 5.6 | `high` | M | idem, P04 |
+| | P15 · Live : Tenir, Mixage | Sonnet 5.6 | `high` | M | idem |
+| **3** | P20 · Son : la page, OSC, FILTER, MORE | Opus 5.6 | `high` | L | P02 validée, vague 2 |
+| | P21 · Son : ENV, LFO | Opus 5.6 | `high` | M | P20 posée |
+| | P22 · Son : la vue des sons, le piano | Sonnet 5.6 | `high` | L | P20 posée |
+| | P23 · Son : la batterie, les samples, le grain | Opus 5.6 | `high` | L | P20 posée |
+| **4** | P30 · Le miroir et le groupe | Opus 5.6 | `xhigh` | M | vague 3 |
+| | P31 · La charge et la mémoire | Opus 5.6 | `xhigh` | M | vague 3 |
+| | P32 · La passe, et ta carte | Opus 5.6 | `high` | L | P30, P31 ; **ta carte branchée** |
+
+19 fiches : deux faites ici, deux en Fable, dix en Opus dont deux `xhigh`, cinq en Sonnet. Jamais `max` ; une fiche qui échoue repart un cran au-dessus. Cette session pilote : elle vérifie, fusionne, compile et te montre.
+
+**Le temps** : pas de mesure pour ce plan-ci. Pour comparer, les neuf types du Lab (24 fiches) ont pris cinq heures un quart, la machine presque à eux. Ici, trois moments t'attendent : l'avis sur les maquettes, la preuve sur ta DS, la carte à la fin.
+
+## Les règles
+
+Celles de `CLAUDE.md` valent partout (le verrou en deux files, deux fils, une fiche n'essaie que ce qu'elle touche, la suite entière une fois par le pilote). De plus :
+
+- **La branche `pieuvre`** part de `main`. Une session committe sur sa branche et ne pousse pas ; le pilote fusionne dans `pieuvre`, en local. Pousser, publier, fusionner dans `main` : sur ton mot. Le dépôt est public.
+- **`source/`, `labo/`, `ios/`, `3ds/`, `ipad/` ne bougent pas.** Si une fiche a besoin d'un changement hors de `pieuvre/`, elle s'arrête et le dit. `takotakt.nds` d'aujourd'hui doit sortir identique au bit près, avant et après.
+- **La maquette se compare toute seule.** P00 garde l'image de chaque état, aux vrais pixels. L'essai rend le même état avec le code de la DS et compte les pixels qui s'écartent : la fiche fixe son seuil avec P01, et regarde les deux images côte à côte.
+- **Les règles du dessin** (dans le `LISEZMOI.md` de la maquette) : un cadre dit « la croix est ici », un seul par écran ; un trait dessous dit choisi ou allumé ; ambre en tirets, ça attend ; la couleur dit la piste ; les marges des deux écrans sont les mêmes. L'essai compte les cadres et les pixels dans la marge.
+- **Un dessin montre ce qui joue vraiment.** Dans la maquette, plusieurs bougent sur un morceau de démonstration (`musique.js`) : en C, ils prennent les notes, les niveaux et la position du séquenceur.
+- **La vue du miroir ne change pas** (`VUE_…`, les champs, les boutons) : l'iPhone doit pouvoir suivre une DS qui a la nouvelle interface, et l'inverse.
+- **Une fiche ne touche que ses fichiers.** P03 pose vide celui de chaque page et de chaque dessin ; une fiche remplit les siens.
+
+## Les fiches
+
+### Vague 0 : le crayon et les images
+
+**P00 · La maquette entre dans le dépôt** — cette session
+- `build/` est hors de git : un ménage l'emporterait. La maquette, ses dessins, ses outils et le banc du trait vont dans `pieuvre/maquette/`, une image de référence par état dans `pieuvre/maquette/reference/`.
+- Ouvre la branche `pieuvre`, y met ce plan et `pieuvre/CLAUDE.md` (les règles d'ici).
+- Fini quand : les essais de la maquette passent depuis leur nouvelle place.
+
+**P01 · Le crayon** — `pieuvre/source/trait/`, `pieuvre/outils/lettres.mjs`, `pieuvre/essais/trait.c`
+- Le trait lissé en entiers, parti du banc : tirets, points, ronds, cadres, ce qui cache ce qui est derrière, la découpe. Ses jointures propres.
+- Les lettres en images, à toutes les tailles de la maquette ; les écrans à un octet par pixel ; les teintes, dont celles des quatre accents.
+- La table de sinus, les arcs et les courbes en entiers, et un premier dessin complet en C, l'iris, qui sert de modèle aux autres fiches.
+- Fini quand : l'iris et les lettres sont ceux de la maquette, et `make BANC=1` redonne les temps du tableau ou mieux.
+
+**P02 · Les maquettes qui manquent** — cette session, **ton avis avant de coder**
+- **La nouvelle page Son** : les sept sous-pages, les cases grises, la sixième case d'OSC, les trois enveloppes, les deux LFO.
+- La vue des sons quand on range (favoris, étiquettes, tri, recherche, renommer, supprimer, carte absente, vide ou pleine) ; un son du Lab et son onde ; les fûts en samples ; le grain ; la place d'un pas.
+- Le clavier, pour nommer et pour la clé d'un réseau ; la liste des projets ; l'envoi au Mac ; tous les états du groupe ; l'écran d'un miroir ; le nuage dans Live.
+- Les dessins sont les tiens quand ils existent ; un neuf seulement s'il en manque un, et je te le dis.
+
+### Vague 1 : la preuve
+
+**P03 · La copie** — `pieuvre/Makefile`, `pieuvre/source/ui/`, `pieuvre/essais/`
+- Attend que la page Son soit finie et dans `main`.
+- Copie `ui.c` et ses six fragments, et les découpe : un fichier par page, pour que les fiches d'après travaillent ensemble sans se gêner. D'abord sans rien changer : la copie découpée passe l'essai d'interface d'aujourd'hui.
+- Puis branche le crayon, et refait ce qui est sur toutes les pages : la ligne d'état, la bande, le pied, le rail, les onglets, une case de réglage, l'accueil.
+- En attendant leur fiche, les autres pages gardent leur ancien dessin, ramené aux nouvelles teintes : la ROM marche en entier à chaque étape.
+- Compile le reste de `source/` en place : le son, la carte, le Wi-Fi, les samples, le passage au Lab.
+- Fini quand : la ROM démarre dans melonDS, ouvre un projet, joue, et passe au Lab et en revient.
+
+**P04 · Les moments cuits** — `pieuvre/outils/cuire.mjs`, `pieuvre/source/moments.c`
+- Les vingt dessins qui passent une seconde ou deux ne dépendent presque que du temps : l'outil en cuit les images en traits, la ROM les rejoue et écrit le nom par-dessus.
+- MUTE, CLEAR, COPY, DOUBLE, REC, KEPT, UNDO, TAP, SAVED, LOADING, EXPORT, OOPS, la tonalité, le casque, la charge, et les cinq cartons de scène.
+- Fini quand : les vingt tiennent dans 120 Ko et chaque image coûte moins de 6 ms.
+
+**P05 · Pas** — les tulipes, les oiseaux, la grenouille, la vague, l'escargot
+- Les cinq pistes, le pas et la piste, les pages, la lecture.
+- **Livraison 1** : `takotakt-pieuvre.nds`, sa charge mesurée avec la démo, prête pour ta carte.
+
+### Vague 2 : Compo et Live
+
+**P10 · Accords** — la flûte, le poteau. La grille, les degrés, la tonalité, apprendre les accords, ajouter et retirer.
+
+**P11 · Réglages : Lecture, Pistes** — le métronome, le coucou, le galet, la pieuvre qui dirige. Le casque séparé, les voix, le processeur.
+
+**P12 · Réglages : MIDI, Réseaux, Groupe** — la ficelle, les coquillages, les canetons. Les vrais états du Wi-Fi, de la session du Mac, de la veille et du groupe : la maquette les joue, ici ils viennent du réseau.
+
+**P13 · Réglages : Projet, Écran ; le clavier** — les disques, les crayons, la plume. Ouvrir, copier, renommer, supprimer, envoyer au Mac, passer au Lab.
+
+**P14 · Live : Jouer, Scènes** — la grande roue. Les coupures qui attendent, la scène qui part et son carton, revenir, garder, le cycle, le tempo.
+
+**P15 · Live : Tenir, Mixage** — le ruban. Le filtre au stylet, la coupure, le roulement, l'écho, le nuage ; les niveaux et les envois.
+
+**Livraison 2** : le pilote fusionne, passe tous les essais une fois, mesure.
+
+### Vague 3 : la page Son
+
+**P20 · Son : la page, OSC, FILTER, MORE** — la balance, l'iris, le spirographe
+- Pose d'abord la page (les onglets, les sous-pages, les cases et leurs gris) : les trois autres fiches s'y accrochent.
+- Reprend les règles de la session de la page Son telles qu'elles sont dans son code : ce qui est gris, ce que la sixième case devient, les noms qui changent avec le son.
+
+**P21 · Son : ENV, LFO** — les montagnes, le bateau, le phare, la marionnette. Les trois enveloppes avec leur tenue et leur courbe, les deux LFO, libres ou au tempo.
+
+**P22 · Son : la vue des sons, le piano** — le ciel, la pieuvre au clavier. Les familles, la carte, écouter puis prendre, ranger.
+
+**P23 · Son : la batterie, les samples, le grain** — la goutte. Les modèles de fûts, leurs samples, l'onde et la boucle d'un son du Lab, le nuage, la place d'un pas.
+
+### Vague 4 : `takotakt`
+
+**P30 · Le miroir et le groupe** — une DS nouvelle et un iPhone d'aujourd'hui, dans les deux sens, par les essais à plusieurs consoles. Les pages d'un miroir, dont les touches ne font rien.
+
+**P31 · La charge et la mémoire** — la démo et le plus lourd de tes morceaux, page par page : moins de 80 %, aucun décrochage. Le nouveau moteur du son compte aussi. La place des samples, le passage au Lab et retour. Ce qui dépasse se corrige ici.
+
+**P32 · La passe, et ta carte**
+- Chaque état contre sa maquette, chaque geste d'aujourd'hui essayé dans la nouvelle.
+- Le mode d'emploi, `CLAUDE.md`, `PROJETS.md`.
+- La ROM prend son nom. Essai sur une **copie** de ta carte, puis, carte branchée : l'ancienne renommée `takotakt-avant.nds`, la nouvelle copiée, les sommes relues après remontage, tout le reste vérifié identique.
+- **Livraison 3.**
+
+## Quelle page est dans quelle fiche
+
+| Page d'aujourd'hui | Fiche |
+|---|---|
+| Accueil, ligne d'état, rail, onglets | P03 |
+| Pas (cinq pistes, batterie) | P05 |
+| Accords, tonalité, degrés | P10 |
+| Son : les cinq onglets | P20, P21 |
+| Son : la vue des sons, le piano, la carte | P22 |
+| Son : fûts, samples, grain ; la place d'un pas | P23 |
+| Réglages : Lecture, Pistes | P11 |
+| Réglages : MIDI, Wi-Fi, Ensemble | P12 |
+| Réglages : Projet, Écran ; le clavier | P13 |
+| Live : Jouer, Scènes | P14 |
+| Live : Gestes, Mixage, le nuage | P15 |
+| Le miroir | P30 |
+
+## Ce que toi seul peux vérifier
+
+- La lisibilité et les teintes sur l'écran de ta DS (livraison 1).
+- Le toucher, et si les dessins qui bougent aident ou gênent quand tu joues.
+- Le son de la nouvelle page Son : c'est à régler avec la session qui la fait.

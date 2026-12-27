@@ -1,0 +1,13 @@
+# pieuvre/ : la nouvelle interface de TakoTakt DS
+
+Une ROM à part, comme `labo/` : l'interface de la maquette sur le code de TakoTakt DS. Le plan, ses règles et où il en est : `PLAN.md`, à lire d'abord. `../CLAUDE.md` vaut ici aussi.
+
+- **On ne change rien hors de `pieuvre/`.** Le cœur, la carte, le Wi-Fi, le son, l'ensemble se compilent en place, depuis `../source/`. Un besoin ailleurs se dit, il ne se fait pas.
+- **La maquette fait foi** : `maquette/reference/<état>-haut.png` et `-bas.png`, aux vrais pixels de la DS. `maquette/LISEZMOI.md` : les règles du dessin et quel dessin pour quelle situation. `maquette/planche.mjs` (`PAGES`) dit comment on arrive à chaque état. La changer : seulement avec l'accord de l'utilisateur, puis `node reference.mjs`.
+- **Les dessins** (`maquette/dessins/`, `dessins-ds/`, `dessins-neufs/`) suivent `maquette/dessins/REGLES.md`. `dessins/` : copies des siens, jamais retouchées. `dessins-ds/` : fabriqués par `adapter.mjs`.
+- **L'écran est en anglais**, en capitales, sans accent ; le reste (commentaires, commits, documents) en français.
+- **Un cadre dit « la croix est ici »** : un seul par écran, aucun en haut. Un trait dessous : choisi ou allumé. Ambre en tirets : ça attend la mesure. Barré : coupé. La couleur dit la piste. Marges : 4 pixels pour les traits, 6 pour les mots, sur les deux écrans.
+- **Sur la DS** : pas de virgule flottante dans un dessin, pas de lettre tracée quand elle peut être une image, un dessin animé à dix images par seconde au plus et 6 ms chacune, jamais plus de 10 ms sans `dessin_pause`. Les mesures et leur raison : `PLAN.md`, « Ce que la DS peut encaisser » ; le banc : `maquette/banc-trait/` (`node exporter.mjs`, `make`, puis `outils/mesurer.sh` sous le verrou des apps).
+- **Un dessin montre ce qui joue vraiment** : `musique.js` est le morceau de démonstration de la maquette, pas une source.
+
+Essais de la maquette : `cd maquette && node essai.mjs 6000 1` et `node reference.mjs --verifier`, 0 échec.

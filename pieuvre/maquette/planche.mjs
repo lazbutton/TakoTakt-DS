@@ -1,0 +1,97 @@
+// Les images à montrer : chaque page du jeu d'aujourd'hui (une capture de l'essai d'interface) à côté de la même page
+// au trait des dessins, aux vrais pixels de la DS, agrandis deux fois sans lissage.
+//   node planche.mjs [page…]      → images/<page>.png
+//   node planche.mjs --toutes     → en plus, images/_toutes.png : toutes les pages de la maquette sur une planche
+import { existsSync, mkdirSync } from 'node:fs';
+import { Ecran } from './ecran.js';
+import { Image, imageDe, lirePNG } from './png.mjs';
+import { mot } from './outils.js';
+import { neuf } from './morceau.js';
+import { accueil, preparer, rendre } from './pages.js';
+
+const ICI = new URL('.', import.meta.url).pathname, CAPTURES = `${ICI}../../essais/captures/`;
+const compo = (page, f = () => {}) => (S) => { S.page.compo = page; f(S); };
+const live = (page, f = () => {}) => (S) => { S.mode = 'live'; S.page.live = page; S.scene = 2; f(S); };
+const joue = (S, t, debut = 64) => { S.joue = true; S.t = t; S.debut = debut; };
+/** Un dessin qui passe, arrêté à son image de repos. */
+const passe = (S, nom, etat) => { S.moment = { nom, etat, de: 0, dure: 8, fige: true }; };
+/** Chaque page : la capture du jeu qui lui correspond, et l'état de la maquette qui la refait. */
+export const PAGES = {
+  accueil: { capture: 'accueil', titre: 'START', accueil: true, etat: () => {} },
+  'pas-accords': { capture: 'pas', titre: 'COMPO · STEPS · CHORDS', etat: compo(0) },
+  'pas-basse': { titre: 'COMPO · STEPS · BASS', etat: compo(0, (S) => { S.piste = 1; S.pas = 2; }) },
+  'pas-arpege': { capture: 'pas-piste', titre: 'COMPO · STEPS · ARP · TRACK', etat: compo(0, (S) => { S.piste = 2; S.pas = 4; S.segment = 1; S.croix = 'piste'; }) },
+  'pas-melodie': { capture: 'pas-melodie', titre: 'COMPO · STEPS · MELODY', etat: compo(0, (S) => { S.piste = 3; S.pas = 3; S.croix = 'pas.note'; joue(S, 19, 0); }) },
+  'pas-batterie': { capture: 'batterie-pas', titre: 'COMPO · STEPS · DRUMS', etat: compo(0, (S) => { S.piste = 4; S.pas = 4; S.fut = 1; }) },
+  accords: { capture: 'accords', titre: 'COMPO · CHORDS', etat: compo(1) },
+  'son-osc': { capture: 'son', titre: 'COMPO · SOUND · OSC', etat: compo(2, (S) => { S.groupe = 0; S.croix = 'son.0.0'; }) },
+  'son-filtre': { capture: 'avant/captures/son-filtre', titre: 'COMPO · SOUND · FILTER', etat: compo(2, (S) => { S.groupe = 1; S.croix = 'son.1.1'; }) },
+  'son-env': { capture: 'avant/captures/son-env', titre: 'COMPO · SOUND · ENV', etat: compo(2, (S) => { S.groupe = 2; }) },
+  'son-lfo': { capture: 'avant/captures/son-lfo', titre: 'COMPO · SOUND · LFO', etat: compo(2, (S) => { S.groupe = 3; }) },
+  'son-plus': { titre: 'COMPO · SOUND · MORE', etat: compo(2, (S) => { S.groupe = 4; }) },
+  'son-piano': { capture: 'son-piano', titre: 'COMPO · SOUND · KEYS', etat: compo(2, (S) => { S.groupe = 5; S.touche = 50; }) },
+  'son-liste': { capture: 'son-vue-sons-tenu', titre: 'COMPO · SOUND · THE SOUND LIST', etat: compo(2, (S) => { S.liste = true; S.tenu = 5; }) },
+  'son-batterie': { capture: 'batterie-son', titre: 'COMPO · SOUND · DRUMS', etat: compo(2, (S) => { S.piste = 4; S.fut = 2; S.croix = 'fut.5'; }) },
+  'reglages-lecture': { capture: 'reglages', titre: 'COMPO · SETUP · PLAY', etat: compo(3, (S) => { S.croix = 'lecture.0'; }) },
+  'reglages-pistes': { capture: 'reglages-pistes', titre: 'COMPO · SETUP · TRACKS', etat: compo(3, (S) => { S.section = 1; }) },
+  'reglages-midi': { capture: 'reglages-midi', titre: 'COMPO · SETUP · MIDI', etat: compo(3, (S) => { S.section = 2; }) },
+  'reglages-projet': { capture: 'reglages-projet', titre: 'COMPO · SETUP · SONG', etat: compo(3, (S) => { S.section = 3; }) },
+  'reglages-ecran': { capture: 'reglages-ecran', titre: 'COMPO · SETUP · SCREEN', etat: compo(3, (S) => { S.section = 4; }) },
+  'reglages-ensemble': { capture: 'reglages-ensemble', titre: 'COMPO · SETUP · GROUP', etat: compo(3, (S) => { S.section = 5; }) },
+  'live-jouer': { capture: 'live-4-varier', titre: 'LIVE · PLAY', etat: live(0, (S) => { joue(S, 65); S.M.pistes[1].coupe = true; S.attentes[7] = 1; S.ecarts = 1; }) },
+  'live-scenes': { capture: 'live-1-preparer', titre: 'LIVE · SCENES', etat: live(1, (S) => { S.scene = 0; }) },
+  'live-gestes': { capture: 'live-5-lacher', titre: 'LIVE · HOLD', etat: live(2, (S) => { joue(S, 87); S.xy = [0.66, 0.62]; S.tenus = { BREAK: true, ROLL: true }; }) },
+  'live-mixage': { capture: 'live-mixage', titre: 'LIVE · MIX', etat: live(3, (S) => { joue(S, 100); S.attentes[0] = 1; }) },
+  // --- les situations qui ont maintenant leur dessin -------------------------------------------------------------------
+  'pas-longueur': { titre: 'COMPO · STEPS · BASS · TRACK', etat: compo(0, (S) => { S.piste = 1; S.segment = 1; S.croix = 'piste.longueur'; }) },
+  'accords-ton': { titre: 'COMPO · CHORDS · KEY', etat: compo(1, (S) => { S.tonalite = true; }) },
+  'accords-ensuite': { titre: 'COMPO · CHORDS · WHAT COMES NEXT', etat: compo(1, (S) => { S.croix = 'degre.0'; }) },
+  'son-osc-2': { titre: 'COMPO · SOUND · OSC · ROW 2', etat: compo(2, (S) => { S.groupe = 0; S.croix = 'son.0.4'; }) },
+  'son-env-filtre': { titre: 'COMPO · SOUND · ENV · FILTER', etat: compo(2, (S) => { S.groupe = 2; S.croix = 'son.2.1'; }) },
+  'son-lfo-2': { titre: 'COMPO · SOUND · LFO · ROW 2', etat: compo(2, (S) => { S.groupe = 3; S.croix = 'son.3.6'; }) },
+  'son-plus-mod': { titre: 'COMPO · SOUND · MORE · ENV MOD', etat: compo(2, (S) => { S.groupe = 4; S.croix = 'son.4.2'; S.M.pistes[0].son.groupes[4][2].v = 12; }) },
+  'reglages-horloge': { titre: 'COMPO · SETUP · PLAY · CLOCK', etat: compo(3, (S) => { S.croix = 'lecture.2'; }) },
+  'reglages-echo': { titre: 'COMPO · SETUP · PLAY · ECHO', etat: compo(3, (S) => { S.croix = 'lecture.4'; }) },
+  'reglages-casque': { titre: 'COMPO · SETUP · PLAY · PHONES', etat: compo(3, (S) => { S.croix = 'lecture.8'; }) },
+  'reglages-cpu': { titre: 'COMPO · SETUP · PLAY · CPU', etat: compo(3, (S) => { S.croix = 'lecture.10'; }) },
+  'reglages-reseaux': { titre: 'COMPO · SETUP · MIDI · NETWORKS', etat: compo(3, (S) => { S.section = 2; S.reseaux = true; S.wifi = { allume: true, cherche: 0, choisi: 0, rejoint: 0 }; S.croix = 'reseau.0'; }) },
+  'reglages-session': { titre: 'COMPO · SETUP · MIDI · SESSION OPEN', etat: compo(3, (S) => { S.section = 2; S.wifi = { allume: true, cherche: 0, choisi: 0, rejoint: 0 }; S.session = true; }) },
+  'reglages-ensemble-chef': { titre: 'COMPO · SETUP · GROUP · LEADING', etat: compo(3, (S) => { S.section = 5; S.ensemble = { role: 'LEAD', nb: 2, cherche: 0 }; }) },
+  'moment-efface': { titre: 'A MOMENT · ERASE', etat: compo(0, (S) => { S.piste = 1; S.segment = 1; S.M.pistes[1].pas = {}; passe(S, 'annonce-balai', { quoi: 'BASS' }); }) },
+  'moment-page': { titre: 'A MOMENT · A PAGE MORE', etat: compo(0, (S) => { S.piste = 1; passe(S, 'annonce-etire', { mesures: 2, piste: 'BASS' }); }) },
+  'moment-coupe': { titre: 'A MOMENT · MUTE', etat: compo(0, (S) => { S.piste = 1; S.M.pistes[1].coupe = true; passe(S, 'pieuvre-chut', { piste: 'BASS' }); }) },
+  'moment-apprend': { titre: 'A MOMENT · LEARN THE CHORDS', etat: compo(1, (S) => { passe(S, 'pieuvre-enregistre', { mesures: 4, piste: 0 }); }) },
+  'moment-copie': { titre: 'A MOMENT · A CHORD MORE', etat: compo(1, (S) => { passe(S, 'annonce-copie', { quoi: 'BMAJ7' }); }) },
+  'moment-ouvre': { titre: 'A MOMENT · OPEN A SONG', etat: compo(3, (S) => { S.section = 3; passe(S, 'pieuvre-attend', { morceau: 'DEMO' }); }) },
+  'moment-mac': { titre: 'A MOMENT · SEND TO THE MAC', etat: compo(3, (S) => { S.section = 3; passe(S, 'bouteille', { film: 0, fait: 62, nom: 'DEMO' }); }) },
+  'moment-oups': { titre: 'A MOMENT · NO WI-FI', etat: compo(3, (S) => { S.section = 2; passe(S, 'annonce-oups', { quoi: 'NO WI-FI' }); }) },
+  'moment-garde': { titre: 'A MOMENT · KEEP IN SCENE', etat: live(0, (S) => { passe(S, 'bocal', { quoi: 'KEPT', nom: 'CHORUS' }); }) },
+  'moment-revient': { titre: 'A MOMENT · REVERT SCENE', etat: live(0, (S) => { passe(S, 'yoyo', { sens: -1, quoi: 'SCENE' }); }) },
+  'moment-tap': { titre: 'A MOMENT · TAP', etat: live(1, (S) => { passe(S, 'pieuvre-tape', { bpm: 124 }); }) },
+  'moment-renomme': { titre: 'A MOMENT · RENAME', etat: live(1, (S) => { passe(S, 'plume', { nom: 'CHORUS', v: [6, 19, 0, 1] }); }) },
+  'moment-scene': { titre: 'LIVE · A SCENE STARTS', etat: live(0, (S) => { joue(S, 66); S.moment = { nom: 'carton-drop', etat: { nom: 'CHORUS' }, de: 0, dure: 16, fige: true }; }) },
+  'moment-enregistre': { titre: 'COMPO · SETUP · SONG · SAVED', etat: compo(3, (S) => { S.section = 3; S.M.enregistre = true; S.moment = { nom: 'annonce-coffre', etat: { nom: 'DEMO' }, de: 0, dure: 12, fige: true }; }) },
+};
+const K = 2, M = 24, ENTRE = 32, TETE = 44, FENTE = 12, L = 256 * K, H = 192 * K, FOND = [27, 27, 29];
+
+function etiquette(I, x, y, s, n = 7) { const E = new Ecran(Math.ceil(s.length * 10 + 8), 10); mot(E, 0, 0, s, { n }); const img = imageDe(E); for (let j = 0; j < img.h; j++) for (let i = 0; i < img.l; i++) { const c = img.lire(i, j); if (c[0] > 8) I.point(x + i, y + j, c.map((v, q) => Math.max(v, FOND[q]))); } }
+export function ecransDe(nom) { const P = PAGES[nom], S = neuf(); P.etat(S); return P.accueil ? accueil(S) : rendre(S); }
+function feuille(nom) {
+  const { capture, titre } = PAGES[nom], { haut, bas } = ecransDe(nom), f = capture && (capture.includes('/') ? `${ICI}${capture}.png` : `${CAPTURES}${capture}.png`), avant = f && existsSync(f) ? lirePNG(f) : null;   // les captures du jeu : « make -C essais interface » les écrit
+  const I = new Image(avant ? M + L + ENTRE + L + M : M + L + M, TETE + H + FENTE + H + M, FOND), x = avant ? M + L + ENTRE : M;
+  if (avant) { etiquette(I, M, 12, `AUJOURD'HUI`, 7); etiquette(I, M + 130, 12, titre, 5); I.poser(avant.morceau(0, 0, 512, 384).reduite(2), M, TETE, K); I.poser(avant.morceau(0, 396, 512, 384).reduite(2), M, TETE + H + FENTE, K); }
+  etiquette(I, x, 12, 'AVEC TES DESSINS', 15); etiquette(I, x + 180, 12, titre, 5);
+  I.poser(imageDe(haut), x, TETE, K); I.poser(imageDe(bas), x, TETE + H + FENTE, K);
+  return I;
+}
+if (process.argv[1] === new URL(import.meta.url).pathname) {
+  await preparer(); mkdirSync(`${ICI}images`, { recursive: true });
+  const args = process.argv.slice(2), toutes = args.includes('--toutes'), voulues = args.filter((a) => !a.startsWith('--')), noms = voulues.length ? voulues : Object.keys(PAGES);
+  for (const nom of noms) { const t0 = performance.now(); feuille(nom).ecrire(`${ICI}images/${nom}.png`); console.log(nom.padEnd(20), `${Math.round(performance.now() - t0)} ms`); }
+  if (toutes) {
+    // toutes les pages de la maquette, aux vrais pixels : six par rangée
+    const N = Object.keys(PAGES), col = 6, m = 16, lh = 192 * 2 + 6 + 22, I = new Image(m + col * (256 + m), m + Math.ceil(N.length / col) * (lh + m), FOND);
+    N.forEach((nom, i) => { const { haut, bas } = ecransDe(nom), x = m + (i % col) * (256 + m), y = m + Math.floor(i / col) * (lh + m); etiquette(I, x, y, PAGES[nom].titre, 7); I.poser(imageDe(haut), x, y + 16); I.poser(imageDe(bas), x, y + 16 + 192 + 6); });
+    I.ecrire(`${ICI}images/_toutes.png`); console.log('_toutes.png', I.l, '×', I.h);
+  }
+}
