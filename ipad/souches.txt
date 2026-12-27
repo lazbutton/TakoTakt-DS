@@ -16,7 +16,7 @@
     _calloc _free _malloc _qsort _getenv _arc4random
     _realloc _usleep
     _memcmp _memcpy _memmove _memset _memset_pattern16
-    _strcasecmp _strcat _strchr _strcmp _strcpy _strlen _strncmp _strncpy _strstr
+    _strcasecmp _strcat _strchr _strcmp _strcpy _strlen _strncmp _strncpy _strnlen _strstr
     _memchr _strcspn _strrchr ___strlcpy_chk ___tolower
     _snprintf _sprintf _vsnprintf
     _fclose _fopen _fread _fwrite _remove _rename
@@ -26,9 +26,9 @@
     _mach_absolute_time _mach_timebase_info _mach_wait_until
     _pthread_attr_destroy _pthread_attr_init _pthread_attr_set_qos_class_np _pthread_create
     _pthread_cond_broadcast _pthread_cond_wait _pthread_mutex_lock _pthread_mutex_unlock
-    ___exp10 ___sincos_stret _exp _exp2 _exp2f _lround _pow _sin _sinf _tan _tanh
-    ___sincosf_stret _acos _atan _atan2 _ceil _cos _expf _floor _fmaxf _fminf _fmod _hypot _ldexp _llround
-    _log _log10 _log10f _log2 _log2f _logf _lrintf _lroundf _powf _rint _round _roundf _tanhf
+    ___exp10 ___exp10f ___sincos_stret _exp _exp2 _exp2f _lround _pow _sin _sinf _tan _tanh
+    ___sincosf_stret _acos _atan _atan2 _ceil _cos _expf _floor _fmax _fmaxf _fmin _fminf _fmod _hypot _ldexp _llround
+    _log _log10 _log10f _log2 _log2f _logf _lrint _lrintf _lroundf _powf _rint _round _roundf _tanhf
     # Ce que le compilateur appelle de lui-même : l'A5 n'a pas de division, ni de calcul sur 64 bits
     # (libcompiler_rt, que libSystem redonne ; la bibliothèque du compilateur n'a que le reste).
     ___divsi3 ___modsi3 ___udivsi3 ___umodsi3 ___divdi3 ___udivdi3 ___fixdfdi ___floatdidf
