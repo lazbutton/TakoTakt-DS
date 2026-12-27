@@ -6,22 +6,22 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 
 ## Les projets
 
-| Projet | Ce que c'est | Où | Branche qui fait foi | Dernière version |
-|---|---|---|---|---|
-| **TakoTakt DS** | La ROM : synthé, accords, séquenceur, Live | `source/` | `atelier` (l'envoi par le Wi-Fi n'est que là) | `roms-364` |
-| **TakoTakt Lab** | La ROM qui fabrique les sons : synthé, prises, neuf types de sampling | `labo/` | `main` (une correction de plus qu'`atelier`) | `roms-364` |
-| **App iPhone** | Les deux jeux, natifs | `ios/` | `main` | `iphone-376` |
-| **App iPad mini 1** | Les deux jeux, en pixels, pour iOS 9 | `ipad/` | `claude/hopeful-leavitt-e467cf` | installée à la main |
-| **Version 3DS** | TakoTakt DS, natif | `3ds/` | `main` | `3ds-376` |
-| **La box** | Un vieil Android : point d'accès, écran de scène, boîte noire | `box/` | `main` | à réinstaller : elle date du miroir 1 |
-| **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | `atelier` | installée à la main |
-| **Aquarium** | L'écran de l'Atelier sur un iPad mini 2 | `mac/ipad/`, `mac/app/src/aquarium/` | `atelier` | installée à la main |
-| **Le Pupitre** | Le contrôleur maison : boîtier, carte ESP32, 181 dessins | hors de git | aucune | rien de monté |
-| **Le site du Pupitre** | Le Pupitre virtuel et ses dessins | hors de git | aucune | en ligne |
-| **Le Pupitre autonome** | Le même, avec un Raspberry Pi 5 : le moteur de l'Atelier sans ordinateur | hors de git | aucune | des plans |
-| **TakoTakt**, la première app Mac | Studio sur le moteur SuperSonic | `../TakoTakt`, un autre dépôt | son `main` | à l'arrêt depuis le 16 décembre 2026 |
+| Projet | Ce que c'est | Où | Dernière version |
+|---|---|---|---|
+| **TakoTakt DS** | La ROM : synthé, accords, séquenceur, Live | `source/` | `roms-364` |
+| **TakoTakt Lab** | La ROM qui fabrique les sons : synthé, prises, neuf types de sampling | `labo/` | `roms-364` |
+| **App iPhone** | Les deux jeux, natifs | `ios/` | `iphone-376` |
+| **App iPad mini 1** | Les deux jeux, en pixels, pour iOS 9 | `ipad/` | installée à la main, le 25 décembre 2026 |
+| **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-376` |
+| **La box** | Un vieil Android : point d'accès, écran de scène, boîte noire | `box/` | à réinstaller : elle date du miroir 1 |
+| **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 27 décembre 2026 |
+| **Aquarium** | L'écran de l'Atelier sur un iPad mini 2 | `mac/ipad/`, `mac/app/src/aquarium/` | installée à la main, le 27 décembre 2026 |
+| **Le Pupitre** | Le contrôleur maison : boîtier, carte ESP32, 181 dessins | hors de git, sauf les dessins recopiés dans l'Atelier | rien de monté |
+| **Le site du Pupitre** | Le Pupitre virtuel et ses dessins | hors de git | en ligne |
+| **Le Pupitre autonome** | Le même, avec un Raspberry Pi 5 : le moteur de l'Atelier sans ordinateur | hors de git | des plans |
+| **TakoTakt**, la première app Mac | Studio sur le moteur SuperSonic | `../TakoTakt`, un autre dépôt | à l'arrêt depuis le 16 décembre 2026 |
 
-`atelier` contient tout `main`, moins un commit (`b6ed4688`) ; `main` n'a rien de `mac/`. Une ROM de TakoTakt DS compilée depuis `main` perd l'envoi à l'Atelier et la correction de l'égrenage (`61a9ee5a` ; `5b5b6539`, sur une autre branche, corrige la même chose : ne pas la fusionner).
+Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. Rien de publié n'en vient encore : l'iPhone, la 3DS et les ROM d'aujourd'hui sont d'avant.
 
 ## Qui parle à qui
 
@@ -30,12 +30,13 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | DS, iPhone, iPad mini 1, 3DS | entre eux | l'ensemble et le miroir : sans-fil local entre DS, ou UDP 5008 par la box | la DS a mené l'iPhone le 21 décembre ; pas réessayé depuis le miroir 3. Tous à la même version. Entre deux DS : jamais essayé |
 | DS, iPhone | la box | le même miroir, sourd | a marché le 21 décembre ; coupé depuis : la box est restée au miroir 1 |
 | Lab | TakoTakt DS | le `.son`, sur la carte ou dans l'app | marche dans les essais ; pas écouté |
+| TakoTakt DS | Lab, et retour | sur la DS, une ROM lance l'autre (`source/ds/autre_jeu.c`) | essayé dans melonDS ; pas sur une R4 |
 | Carte de la DS, ou un dossier | Atelier | le `.sds` et ses `.son` | marche |
-| DS | Atelier | `colis` : UDP 5009 | écrit, essayé dans melonDS ; dans `atelier` seulement, donc pas dans l'app iPhone ni la 3DS publiées |
+| DS, iPhone, iPad mini 1, 3DS | Atelier | `colis` : UDP 5009 | essayé dans melonDS, pas avec une vraie DS ; pas encore dans l'app iPhone ni la 3DS publiées |
 | DS, iPhone | n'importe quelle app du Mac | MIDI réseau : UDP 5004 et 5005 | la session tombait au bout d'une minute ; corrigé, pas réessayé sur la console |
 | APC mini mk2, MiniLab 3 | Atelier | MIDI, `mac/contrats/MANETTES.md` | écrit, jamais branché |
 | Atelier | iPad mini 2 | une page servie en HTTP, 8420 à 8424 | marche dans un essai, sur le vrai iPad ; pas encore depuis l'app installée |
-| iPhone, iPad mini 1 | iCloud Drive | une copie du dossier de l'app | iPad : marche ; iPhone : écrit, pas fusionné (`1b958a28`) |
+| iPhone, iPad mini 1 | iCloud Drive | une copie du dossier de l'app | iPad : marche ; iPhone : écrit, ses profils de signature sont à refaire |
 | **Atelier** | **la DS** | rien | manque : un morceau ou un son ne revient pas |
 | **Un son du Lab, seul** | **Atelier** | rien | manque : il n'entre qu'avec un morceau qui le nomme |
 | **Pupitre** | **Atelier** | rien | manque : le programme de la carte, et son profil dans l'app |
@@ -49,7 +50,7 @@ Un format qui change monte de version, relit les anciennes, et suit **dans la m�
 | Projet de la DS, `.sds` | 9 | `source/coeur/projet.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, `box/`, l'Atelier (`mac/contrats/IMPORT.md`), `morceaux/sds.py` |
 | Son du Lab, `.son` | 2 | `source/coeur/fichier_son.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, l'Atelier (`mac/app/src/modele/sonLab.ts`) |
 | Miroir | 3 | `source/coeur/ensemble.h` | la DS, `ios/`, `ipad/`, `3ds/`, `box/jni/spectateur.c` |
-| Envoi à l'Atelier, `colis` | 1 | `source/coeur/colis.c` | la DS, `ios/`, `3ds/`, `mac/app/src/principal/colis.ts` |
+| Envoi à l'Atelier, `colis` | 1 | `source/coeur/colis.c` | la DS, `ios/`, `ipad/`, `3ds/`, `mac/app/src/principal/colis.ts` |
 | Morceau de l'Atelier, `.atelier` | 6 | `mac/app/src/modele/lire.ts` | l'Atelier |
 | Réglages et messages du moteur | figés | `mac/contrats/` | le moteur et l'app, fabriqués par `generer.py` |
 
@@ -76,7 +77,7 @@ Chacune a **une source** ; ailleurs, ce sont des copies faites par un outil, jam
 | Les sons | 65 préréglages (`synthe.c`), 265 sons (`mac/sons/`), 44 sons techno CC0 (`../TakoTakt/sons/`) | chacun chez soi ; l'import traduit ceux de la DS | l'ordre des `P_…` ne change jamais |
 | Police, icônes, palettes | `outils/polices/`, `outils/images.swift`, `source/ds/dessin.h` | la DS, le Lab, l'iPhone, la 3DS, la box | `swift outils/images.swift` refait les deux sorties |
 | Le logo | la pieuvre : `mac/app/ressources/icone/` | l'Atelier, le Pupitre | l'iPhone, la DS et la 3DS portent encore le T |
-| Publier, installer | `outils/publier_*.sh`, `outils/box.sh`, `mac/app/outils/paquet.mjs`, `mac/ipad/ipad.sh` et `outils/ipad.sh` (sur la branche de l'iPad mini 1) | tous | public : sur le mot de l'utilisateur |
+| Publier, installer | `outils/publier_*.sh`, `outils/box.sh`, `mac/app/outils/paquet.mjs`, `mac/ipad/ipad.sh` et `outils/ipad.sh` (un seul installeur : `outils/ipad_installer.c`) | tous | public : sur le mot de l'utilisateur |
 
 ## Les règles
 
@@ -100,7 +101,7 @@ Huit plans, 207 fiches, 204 faites. Un plan fini reste l'histoire de ce qu'il a 
 | `mac/PLAN-SIMPLE.md` : au plus simple, les VST3 | S200 à S230 | rien |
 | `mac/PLAN-BATTERIE.md` : la batterie repensée | S300 à S340 | rien |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
-| `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | la moitié iCloud d'E27, écrite, pas fusionnée |
+| `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | iCloud sur l'iPhone (E27) : écrit, à signer |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |
 
-Les cinq premiers sont dans `atelier`. La première app Mac a le sien, `docs/PLAN.md` dans son dépôt : seize fiches y attendent, à l'arrêt.
+La première app Mac a le sien, `docs/PLAN.md` dans son dépôt : seize fiches y attendent, à l'arrêt.

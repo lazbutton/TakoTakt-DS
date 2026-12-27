@@ -17,7 +17,7 @@ app=$sortie/signee/Aquarium.app
 
 installeur() {
     mkdir -p "$sortie"
-    cc -O1 -Wall -o "$sortie/installer" installer.c -framework CoreFoundation
+    cc -O1 -Wall -o "$sortie/installer" ../../outils/ipad_installer.c -framework CoreFoundation
 }
 case "$1" in
 --installer)

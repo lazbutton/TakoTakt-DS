@@ -1,4 +1,4 @@
-# TakoTakt Atelier (mac/) : tous ses essais à chaque push de la branche atelier.
+# TakoTakt Atelier (mac/) : tous ses essais à chaque push du tronc qui la touche.
 #
 # « make -C mac essais », réparti en quatre travaux de front, parce qu'il ne tient plus dans la limite d'un seul (le
 # 24 décembre 2026 : 66 minutes pour le moteur, puis l'app coupée à 15 fichiers sur 55, quand il lui restait trois
@@ -18,11 +18,16 @@
 # Les durées dites ici ont été mesurées sur ces machines le 24 décembre 2026.
 name: Atelier
 
+# « main » est le tronc depuis le 27 décembre 2026 ; « atelier » reste écoutée tant qu'une session y pousse. Un push qui
+# ne touche rien de ce que l'Atelier compile (la DS sans son cœur ni son interface, le Lab, l'iPhone, un plan) ne prend
+# pas une heure de machines : l'Atelier compile source/ (la console, l'aperçu) et essais/ (la fausse DS).
 on:
   push:
-    branches: [atelier]
+    branches: [main, atelier]
+    paths: ['mac/**', '!mac/PLAN*.md', 'source/**', 'essais/**', '.github/workflows/atelier.yml']
   pull_request:
-    branches: [atelier]
+    branches: [main, atelier]
+    paths: ['mac/**', '!mac/PLAN*.md', 'source/**', 'essais/**', '.github/workflows/atelier.yml']
 
 permissions:
   contents: read

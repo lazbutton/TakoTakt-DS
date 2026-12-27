@@ -2267,7 +2267,7 @@ synthé, lui, calcule toujours comme à 32 768 Hz : ses notes sortent
 
 ## Envoyer son morceau à TakoTakt Atelier
 
-TakoTakt Atelier, l'app Mac (branche `atelier`), reprend un morceau de la DS et
+TakoTakt Atelier, l'app Mac (`mac/`), reprend un morceau de la DS et
 pousse ses sons plus loin. Il lui arrive par le Wi-Fi, ses samples avec lui,
 sans sortir la carte :
 
@@ -3516,7 +3516,7 @@ moteur du même genre. Ce qu'elle ajoute est neutre à l'import : un projet y
 arrive avec le son de la DS, et la pastille DS | ATELIER compare les deux. Les
 technos choisies, pourquoi, et ce qui a été mesuré : `mac/TECHNOS.md` (un moteur
 en C++ sur Core Audio, une interface en TypeScript dans Electron). Le plan pour
-la construire, session par session, sur la branche `atelier` : `mac/PLAN.md` ;
+la construire, session par session : `mac/PLAN.md` ;
 ce qui est fait : `mac/PLAN-FAIT.md`. Elle se compile déjà : `make -C mac`, puis
 `make -C mac lancer` (elle importe un projet de la DS, les sons du Lab qu'il
 nomme compris, et le joue avec son son exact ; ses écrans Son, Modulation,

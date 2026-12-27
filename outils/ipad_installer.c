@@ -1,17 +1,18 @@
-// TakoTakt DS : installer l'app sur l'iPad branché (iOS 9), sans Xcode.
+// TakoTakt : installer une app sur l'iPad branché (iOS 9, iOS 12), sans Xcode.
 //
 //   cc -o build/ipad/installer outils/ipad_installer.c -framework CoreFoundation
-//   build/ipad/installer <TakoTaktDS.app signée> [identifiant de l'iPad]
+//   build/ipad/installer <l'app signée> [identifiant de l'iPad]
 //   build/ipad/installer --journal <secondes> [identifiant de l'iPad]
 //
-// Xcode ne parle plus à un iPad sous iOS 9, mais macOS si : le Finder le
+// Xcode ne parle plus à un vieil iPad, mais macOS si : le Finder le
 // synchronise encore, par sa bibliothèque MobileDevice. Elle n'a ni en-tête
 // ni souche dans le SDK : on la charge à l'exécution et on y prend ce que
 // font les outils d'installation depuis toujours (copier l'app sur
 // l'appareil, puis demander à iOS de l'installer). L'iPad doit se fier à ce
 // Mac (la question lui est posée au branchement). --journal montre ce
 // qu'iOS écrit pendant ce temps : la raison d'une app qui ne s'ouvre pas.
-// outils/ipad.sh --installer et --journal compilent et lancent ce programme.
+// outils/ipad.sh (TakoTakt DS et le Lab, l'iPad mini 1) et mac/ipad/ipad.sh
+// (Aquarium, l'iPad mini 2) le compilent et le lancent : --installer, --journal.
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <dlfcn.h>
