@@ -237,14 +237,14 @@ void atelier_banc::publier() {
     if (!lignes.empty()) {
         t += ecrire("\nThree songs, %.0f s each\n", secondes);
         t += TETE;
-        for (const Ligne& l : lignes) t += ecrire("%-7s%dx ", l.morceau, l.facteur) + nombres(l.m) + "  " + mot_de(l.m.chaleur) + "\n";
+        for (const Ligne& l : lignes) t += ecrire("%-7s%dx ", l.morceau, l.facteur) + nombres(l.m) + " " + mot_de(l.m.chaleur) + "\n";
         t += "\nDemo: five tracks. Pushed: five tracks,\neight effects each. Full: eight tracks,\neight effects each. 8x, 4x: how finely\nthe voices are computed.\n";
     }
     if (une != nullptr) {
         t += "\nFull song, 8x: how many helper threads\n";
         t += TETE;
         for (std::size_t k = 0; k < fils_essayes.size(); k++)
-            if (const Mesure& m = fils_essayes[k]; m.faite) t += ecrire("%d threads ", FILS_ESSAYES[k]) + nombres(m) + (fils == FILS_ESSAYES[k] ? "  kept" : "") + "\n";
+            if (const Mesure& m = fils_essayes[k]; m.faite) t += ecrire("%d threads ", FILS_ESSAYES[k]) + nombres(m) + (fils == FILS_ESSAYES[k] ? " kept" : "") + "\n";
         if (une->fils_hors_du_groupe > 0) t += ecrire("%d threads outside the audio workgroup\n", une->fils_hors_du_groupe);
         t += ecrire("\nOutput: %.0f Hz, %u frames (%.1f ms)\n", une->sortie.frequence, une->sortie.bloc, 1000 * une->sortie.bloc / une->sortie.frequence);
     }
