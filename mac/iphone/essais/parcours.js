@@ -4,8 +4,11 @@
 //   premier lancement   la démo que l'app a posée dans son dossier s'ouvre, se lit, et la position avance ; un morceau
 //                       posé dans le dossier s'ouvre par « Ouvrir avec » ; un export y arrive, et la feuille de partage
 //                       s'ouvre (S411)
-//   second lancement    le morceau revient ; une note s'y pose ; l'app passe derrière, et le morceau s'enregistre tout
-//                       seul ; elle revient ; la page tombe, se relève seule, et la note y est (S411)
+//   second lancement    le morceau revient ; son tempo change ; l'app passe derrière, et le morceau s'enregistre tout
+//                       seul ; elle revient ; la page tombe, se relève seule, et le moteur joue au tempo changé (S411)
+//
+// La page est l'établi (app/src/interface/etabli/) : ce qu'elle sait se lit dans window.etabliOuvert. Il n'a pas encore de
+// quoi écrire une note (la grille est à S432) : ce qui change le morceau ici est un réglage, écrit comme le fait une molette.
 //
 // « … ? » demande quelque chose à iphone.sh. Rien ne se compte à l'horloge : la machine est partagée, et chargée. La
 // position se compare aux trames que le moteur a calculées.
@@ -20,6 +23,9 @@ const quand = async (quoi, fait) => {
 };
 const n = (x) => x.toFixed(1).replace('.', ',');
 const pont = window.atelier;
+const { atelier } = window.etabliOuvert;
+/** Le nom du morceau ouvert, en lettres composées : iOS rend volontiers « é » en deux caractères. */
+const titre = () => atelier.titre.normalize('NFC');
 
 const etat = await quand('le moteur répond', async () => {
   const e = await pont.moteur.etat();
@@ -27,20 +33,8 @@ const etat = await quand('le moteur répond', async () => {
 });
 const [recent] = await pont.fichiers.recents();
 if (recent === undefined) throw new Error('aucun morceau dans le dossier');
-await quand(`« ${recent.nom} » à l'écran`, () => document.body.innerText.includes(recent.nom));
+await quand(`« ${recent.nom} » ouvert`, () => titre() === recent.nom && atelier.places.length > 0);
 dire(`${page === 1 ? 'ouverte' : 'relevée'} : ${recent.chemin}, moteur ${etat.version}, ${etat.reglages} réglages, ${(await moteur()).modules} modules`);
-const allumes = () => document.querySelectorAll('.pads .pad.allume').length;
-// La page d'avant est tombée après avoir enregistré en passant derrière : ce qu'elle avait écrit est là (S411).
-const attendu = localStorage.getItem('essai.attendu');
-if (page === 2 && attendu !== null) {
-  localStorage.removeItem('essai.attendu');
-  const { texte, notes } = JSON.parse(attendu);
-  const lu = await pont.fichiers.regarder(recent.chemin);
-  if (!lu.ok || lu.texte !== texte) throw new Error('le morceau relevé n’est pas celui qui s’était enregistré');
-  await quand('la note posée avant la chute', () => allumes() === notes);
-  dire(`retrouvé après la chute : ${notes} notes à l'écran, celle posée avant de passer derrière y est`);
-}
-
 const recus = { lots: 0, messages: 0 };
 let position = null;
 let crete = -Infinity;
@@ -54,6 +48,22 @@ pont.moteur.recevoir((lot) => {
     if (m.type === 'niveaux') crete = Math.max(crete, m.vraie_crete);
   }
 });
+
+// La page d'avant est tombée après avoir enregistré en passant derrière : ce qu'elle avait écrit est là (S411).
+const attendu = localStorage.getItem('essai.attendu');
+if (page === 2 && attendu !== null) {
+  localStorage.removeItem('essai.attendu');
+  const { texte, tempo } = JSON.parse(attendu);
+  const lu = await pont.fichiers.regarder(recent.chemin);
+  if (!lu.ok || lu.texte !== texte) throw new Error('le morceau relevé n’est pas celui qui s’était enregistré');
+  // Le moteur neuf le dit lui-même : c'est ce morceau-là qu'on lui a redonné. (À l'arrêt il ne redit pas sa position :
+  // on lit la dernière que la page a reçue.)
+  const dit = () => window.etabliOuvert.magasin.position?.tempo;
+  await quand('le tempo retrouvé', () => dit() === tempo).catch((e) => {
+    throw new Error(`${e.message} : le moteur joue à ${dit()}, le morceau enregistré disait ${tempo}`);
+  });
+  dire(`retrouvé après la chute : le moteur joue à ${n(tempo)}, le tempo changé avant de passer derrière`);
+}
 
 /** La position avance avec les trames du moteur, « secondes » de musique durant. */
 async function avancer(secondes) {
@@ -101,7 +111,7 @@ if (tour === 1) {
     };
   }
   await ouvrirAvec('Posé.atelier');
-  await quand('« Posé » à l’écran', () => document.body.innerText.normalize('NFC').includes('Posé')).catch((e) => {
+  await quand('« Posé » ouvert', () => titre() === 'Posé').catch((e) => {
     throw new Error(`${e.message} (${suivi.join(' ; ') || 'la page n’a rien pris'})`);
   });
   const morceaux = (await pont.fichiers.recents()).map((r) => r.chemin);
@@ -121,7 +131,7 @@ if (tour === 1) {
   return;
 }
 
-// Une note de plus : le morceau a changé, et n'est pas encore écrit.
+// Le tempo, sept battements plus haut : le morceau a changé, et n'est pas encore écrit.
 const ecrits = [];
 const { enregistrer } = pont.fichiers;
 pont.fichiers.enregistrer = async (chemin, texte) => {
@@ -129,10 +139,9 @@ pont.fichiers.enregistrer = async (chemin, texte) => {
   ecrits.push({ quand: Date.now(), texte });
   return r;
 };
-const avant = allumes();
-document.querySelector('.pads .pad:not(.allume)').click();
-// Dans une piste d'accords, tout l'accord s'allume.
-const notes = await quand('une note de plus', () => allumes() > avant && allumes());
+const tempo = position.tempo + 7;
+atelier.regler({ tranche: 255, rang: 0, id: 'morceau.tempo' }, tempo);
+await quand('le tempo changé', () => position.tempo === tempo && atelier.modifie);
 
 // Derrière, puis devant.
 const moments = [];
@@ -150,7 +159,7 @@ await quand("l'app revient devant", () => moments.includes('devant'));
 if (moments.join() !== 'derriere,devant') throw new Error(`la vie de l'app : ${moments.join()}`);
 if ((await pont.moteur.etat()).etat !== 'pret') throw new Error('le moteur ne répond plus au retour');
 dire(`la vie de l'app : ${moments.join(', ')}`);
-// Derrière, le morceau s'est enregistré tout seul : ce qui est dans le dossier porte la note.
+// Derrière, le morceau s'est enregistré tout seul : ce qui est dans le dossier porte le tempo changé.
 const [ecrit] = await quand('le morceau enregistré en passant derrière', () => ecrits.length > 0 && ecrits);
 const garde = await pont.fichiers.regarder(recent.chemin);
 if (!garde.ok || garde.texte !== ecrit.texte) throw new Error('le dossier ne porte pas le morceau enregistré');
@@ -158,7 +167,7 @@ dire(
   `enregistré tout seul ${ecrit.quand - heures.derriere} ms après « derrière », ` +
     `${ecrit.quand <= heures.devant ? 'avant' : 'APRÈS'} le retour devant (${heures.devant - heures.derriere} ms derrière)`,
 );
-localStorage.setItem('essai.attendu', JSON.stringify({ texte: ecrit.texte, notes }));
+localStorage.setItem('essai.attendu', JSON.stringify({ texte: ecrit.texte, tempo }));
 await avancer(2);
 
 // iOS reprend la page : la suivante recommence ce parcours, et le finit.

@@ -12,9 +12,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { coder, decoder, Decoupeur } from '../../src/gen/protocole';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COQUE } from '../../src/interface/textes/coque';
-import { ecrireProjet, lireProjet, type Operation, type Projet } from '../../src/modele';
+import { RECUS } from '../../src/interface/textes/recus';
+import { auMorceau, ecrireProjet, lireProjet, type Operation, type Projet } from '../../src/modele';
 import type { EtatMoteur, MessageDuMoteur } from '../../src/pont/api';
 import { ouvrirCoque, toutFermerLesCoques, type CoqueDEssai } from './coque-essai';
+import { ouvrirEtabli } from './etabli';
 import { ACCORDS, BASSE, BATTERIE, laDemoReprise, OUTILS, partir, projetFait, s, SONNE, toutFermer } from './parcours';
 import { attendreLaFin, vivant } from './processus';
 
@@ -477,6 +479,33 @@ describe('les morceaux dans une coque (S411)', () => {
     expect(existsSync(join(c.fichiers, 'Demo', '2 Bass.wav'))).toBe(true);
     expect(readdirSync(join(c.fichiers, 'Demo'), { withFileTypes: true }).filter((e) => e.isDirectory())).toEqual([]);
     expect(c.systeme.partages()).toEqual(['Demo.wav', 'Demo']);
+  });
+
+  it('l’établi prend le fichier que le système lui donne : un morceau s’ouvre, un projet de la DS s’importe', async () => {
+    // La page de l'iPhone, pas la fenêtre du Mac : c'est elle qui doit suivre « Ouvrir avec ».
+    const e = await ouvrirEtabli('etabli-recus');
+    const titre = `window.etabliOuvert.atelier.titre`;
+    expect(await e.page(titre)).toBe('Demo');
+    const recu = ecrireProjet(
+      projetFait(laDemoReprise(), [{ op: 'regler', adresse: auMorceau('morceau.tempo'), valeur: 97 }]),
+    );
+    await e.systeme.donner('Reçu.atelier', recu);
+    await e.attendre('« Reçu » ouvert', `${titre} === 'Reçu'`);
+    expect(readFileSync(join(e.fichiers, 'Reçu.atelier'), 'utf8')).toBe(recu);
+    // Le moteur a reçu ce morceau-là.
+    await e.attendre('le tempo du morceau reçu', `window.ici?.tempo === 97`);
+    // Un projet de la DS : relu par le moteur, ouvert comme un morceau neuf, sans feuille d'import.
+    const sds = readFileSync(join(import.meta.dirname, '../../../contrats/vecteurs/import/demo.sds'));
+    await e.systeme.donner('demo.sds', sds);
+    await e.attendre(
+      'le projet de la DS ouvert',
+      `window.etabliOuvert.atelier.fichier === null && ${titre} !== 'Reçu'`,
+    );
+    expect(await e.page<number>(`window.etabliOuvert.atelier.places.length`)).toBe(5);
+    // Autre chose n'ouvre rien, et la page le dit.
+    await e.systeme.donner('photo.png', 'x');
+    await e.attendre('le refus annoncé', `window.etabliOuvert.atelier.annonce?.texte === ${s(RECUS.autre)}`);
+    expect(e.journal()).not.toMatch(/Uncaught|TypeError|ReferenceError|Refused to/);
   });
 
   it('un morceau de plusieurs méga-octets passe le fil : mesuré', async () => {
