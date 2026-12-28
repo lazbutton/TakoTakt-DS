@@ -33,6 +33,7 @@ import {
   type Projet,
   type Reglages,
   type TeinteDePiste,
+  VARIATION_DE_LA_SCENE,
 } from '../../modele';
 import type {
   DemandeDestination,
@@ -449,6 +450,14 @@ export class Atelier {
   lancerScene(scene: number): void {
     if (this.joue && this.ecoute === null) this.magasin.envoyer({ type: 'scene', scene });
     else this.lireLeMorceau(scene);
+  }
+
+  /** Lance une variation de cette piste (S510), de 0 à 3 : à la mesure que dit « morceau.depart », tout de suite à
+   * l'arrêt ; redemandée pendant qu'elle attend, elle s'annule. null : la piste revient à ce que dit sa scène. Rien ne
+   * s'en écrit au morceau : ce qu'elle joue d'elle-même est « motif.depart ». */
+  lancerVariation(tranche: number, variation: number | null): void {
+    if (this.ecoute !== null) return;
+    this.magasin.envoyer({ type: 'piste_variation', tranche, variation: variation ?? VARIATION_DE_LA_SCENE });
   }
 
   /** À l'arrêt, le morceau repartira du début de cette scène (« reprise ») : comme s'il s'y était arrêté. */
