@@ -195,18 +195,18 @@ Le second kit ajoute 6 points sans effet, 10 avec ses huit effets : autant que l
 
 ## Sur un iPhone (S404, le banc de l'app)
 
-**À remplir par l'utilisateur : rien n'est mesuré sur un iPhone.** Le banc est dans l'app (`mac/iphone/LISEZMOI.md`, « Le banc ») ; son texte donne ces nombres tels quels. Dans un simulateur, ce sont ceux du Mac.
+**Mesuré par l'utilisateur le 28 décembre 2026, à 1 h 18** (le fichier que le banc écrit, tel quel). Le banc est dans l'app (`mac/iphone/LISEZMOI.md`, « Le banc ») ; son texte donne ces nombres tels quels. Dans un simulateur, ce sont ceux du Mac.
 
-Appareil, iOS : … ; la sortie : … Hz, … trames ; les fils gardés : … (à deux : … %, à trois : … %, à quatre : … %, 99 blocs sur 100 du morceau plein à 8).
+iPhone 14 Pro (iPhone15,2), iOS 27.4 ; la sortie : 48 000 Hz, 256 trames (5,3 ms) ; les fils gardés : deux (à deux : 61 %, à trois : 61 %, à quatre : 61 %, 99 blocs sur 100 du morceau plein à 8 ; les trois lignes sont identiques au point près, 52, 61 et 63 %, ce qui reste à comprendre). Le verdict du banc : « 8x FITS ». Le téléphone : « cool » pour la démo et la démo poussée, « warm » pour le morceau plein.
 
 | | Voix | En moyenne | 99 blocs sur 100 sous | Le pire | Trous en une minute |
 |---|---|---|---|---|---|
-| La démo, cinq pistes | 8 fois | | | | |
-| | 4 fois | | | | |
-| La démo poussée, huit effets par piste | 8 fois | | | | |
-| | 4 fois | | | | |
-| Huit pistes pleines | 8 fois | | | | |
-| | 4 fois | | | | |
+| La démo, cinq pistes | 8 fois | 23 % | 33 % | 42 % | 0 |
+| | 4 fois | 20 % | 32 % | 34 % | 0 |
+| La démo poussée, huit effets par piste | 8 fois | 44 % | 53 % | 54 % | 0 |
+| | 4 fois | 43 % | 50 % | 54 % | 0 |
+| Huit pistes pleines | 8 fois | 51 % | 61 % | 63 % | 0 |
+| | 4 fois | 45 % | 51 % | 53 % | 0 |
 
 ## La puissance (S404, `atelier-essais --banc embarque_la_puissance`)
 

@@ -4,7 +4,7 @@ L'Atelier ne vit que sur un Mac. Son moteur est un programme à part, branché s
 
 - **le moteur de l'Atelier, tel quel** : les mêmes sons, le même calcul, dans l'app ;
 - **un morceau `.atelier` s'ouvre partout** : commencé sur le Mac, repris sur l'iPhone, et retour ;
-- **une seule interface**, celle de la maquette « TakoTakt Atelier » : tout en noir, sans bord, tes dessins pour régler, la pieuvre aux pistes ; un écran à la fois sur l'iPhone, deux sur l'iPad, l'étagère sur un grand moniteur ;
+- **une seule interface**, celle de la maquette « TakoTakt Atelier » : tout en noir, sans bord, tes dessins pour régler, la pieuvre aux pistes ; deux écrans à la fois sur l'iPhone, tenu à l'horizontal, les quatre de la section sur l'iPad, l'étagère sur un grand moniteur ;
 - **une seule couture entre l'interface et la machine** : `window.atelier`, celle qui existe déjà. Une plateforme de plus n'a qu'à la fournir.
 
 Chaque fiche est une session Claude Code, comme dans les plans d'avant : son worktree part de `main` (le seul tronc depuis le 27 décembre 2026), elle committe et pousse sa branche, le pilote vérifie, fusionne et lance la suite. Les règles sont celles de `mac/CLAUDE.md`. Les fiches **S400 à S499** sont à ce plan.
@@ -33,7 +33,8 @@ Chaque fiche est une session Claude Code, comme dans les plans d'avant : son wor
   - **`pont-coque/fichiers.ts` existe déjà** (les derniers morceaux, rouvrir, enregistrer dans le dossier) : sans lui l'app ne s'ouvrait sur aucun morceau. S411 en part. `atelier_importer` est là pour elle aussi.
   - **Une page qu'iOS arrête** derrière rouvre le dernier morceau, mais perd ce qui n'était pas enregistré : S411 enregistre en passant derrière.
 - **Sur ton iPhone 14 Pro, le 28 décembre 2026 vers 1 h** : l'app installée par `iphone.sh --signer` puis `--installer` (essayés pour la première fois, sur ton « Installe sur mon iphone »), lancée par toi : « Ça marche, la démo joue ». C'est le premier son du moteur de l'Atelier sur un téléphone. Pas encore dit : s'il craque, ce qu'il donne au casque, et le verdict du banc.
-- **Le banc, une première fois** (28 décembre 2026, iPhone 14 Pro, iOS 27.4) : il s'est arrêté après sa première mesure, « the sound output did not open ». Cette mesure : le morceau plein à 8, deux fils, 52 % d'habitude, 62 % pour 99 blocs sur 100, 64 % au pire, aucun trou, à 48 kHz par blocs de 256. La cause, lue dans le code : une sortie fermée rendait la session audio sous la sortie suivante (`materiel/session.h` le corrige, `178f36b4`). Réinstallée ; le banc est à relancer, et lui seul dira si la correction suffit.
+- **Le banc, une première fois** (28 décembre 2026, iPhone 14 Pro, iOS 27.4) : il s'est arrêté après sa première mesure, « the sound output did not open ». Cette mesure : le morceau plein à 8, deux fils, 52 % d'habitude, 62 % pour 99 blocs sur 100, 64 % au pire, aucun trou, à 48 kHz par blocs de 256. La cause, lue dans le code : une sortie fermée rendait la session audio sous la sortie suivante (`materiel/session.h` le corrige, `178f36b4`). Réinstallée, la correction suffit : le banc suivant est allé au bout.
+- **Le banc, en entier** (28 décembre 2026, 1 h 18, iPhone 14 Pro, iOS 27.4, 48 kHz par blocs de 256, une minute par morceau) : « 8x FITS ». Le morceau plein (huit pistes, huit effets chacune) à 8 : 51 % d'habitude, 61 % pour 99 blocs sur 100, 63 % au pire, aucun trou ; à 4 : 45, 51, 53. La démo poussée à 8 : 44, 53, 54. La démo à 8 : 23, 33, 42. Aucun trou nulle part. Deux fils d'aide gardés ; à trois et à quatre, les mêmes nombres au point près, ce qui reste à comprendre (un iPhone n'a que deux cœurs rapides, mais des nombres identiques trois fois peuvent aussi dire que le réglage n'a pas pris). Le téléphone était « warm » à la fin des deux mesures du morceau plein : ce que fait une heure de jeu reste à voir. **La puissance reste donc à 8, le son du Mac** (« Tes décisions »), et la vague 1 peut partir. Tous les nombres : `mac/moteur/essais/mesures/LISEZMOI.md`, « Sur un iPhone ».
 - **S433 est faite** (28 décembre 2026) : `modele/oreille/`. Les lois rendent ce que rend la maquette, avec trois écarts : les durées s'arrondissent au pas ; les pistes d'accords et d'arpège n'ont pas de hauteur à elles, l'oreille n'en porte que le rythme ; la maquette monte la septième de la mélodie sous la dominante, le moteur non, et « l'accord qui irait mieux » change sur environ 5 % des progressions. Hors du mineur, la tension des accords est une généralisation sans témoin. À savoir pour la vague 2 : l'énergie d'une partie est la part des pistes que la scène fait jouer ; `former`, `etirer`, `peupler` et `aerer` sont portées, mais la page de la maquette ne les appelle pas, et leurs mots, sauf les quatre formes, ne sont pas de toi ; `ONE BAR` non plus. Rien n'a été écouté.
 
 ## Ce qui reste, ce qui change, ce qui s'ajoute
@@ -61,12 +62,12 @@ Chaque vague laisse une app qui s'ouvre. **S'arrêter après la vague 0 répond 
 | Vague | Fiches | Part quand | Ce que tu y gagnes |
 |---|---|---|---|
 | **0 · Ça sonne** | S400 à S404, et S433 | Ton mot (S433 : la maquette dans le dépôt) | Un morceau de l'Atelier joue sur ton iPhone, dans la fenêtre d'aujourd'hui, trop grande ; on connaît la charge |
-| **1 · Le socle** | S410 à S413 | S402 (S411 : S403 aussi) | L'établi s'ouvre sur un vrai morceau : les pistes, les sections, un réglage qui tourne, les touches sous les doigts, le morceau qui s'enregistre |
+| **1 · Le socle** | S410 à S414 | S402 (S411 : S403 aussi) | L'établi s'ouvre sur un vrai morceau : les pistes, les sections, un réglage qui tourne, les touches sous les doigts, le morceau qui s'enregistre |
 | **2 · Les sections** | S420 à S426, S430 à S432, S434, S440 à S442 | S410 | SOUND, COMPOSE, MIX, LIVE, SONG |
 | **3 · Dans la main** | S450 à S452 | La vague 2 | L'iPhone, à l'horizontal seulement, l'iPad, la vie d'une app |
 | **La fin** | S460 | Tout | La passe, la mise à jour de l'app, l'installation sur ton mot |
 
-28 fiches. Une installation par Xcode est possible après chaque vague.
+29 fiches (S414 s'est ajoutée le 28 décembre 2026, à la relecture contre la maquette). Une installation par Xcode est possible après chaque vague.
 
 ## Les files
 
@@ -77,7 +78,7 @@ L'app laisse cinq sessions d'un pilote travailler à la fois. Les fiches vont do
 | 0 et 1 | **Le moteur** | S400, S401, S404 |
 | 0 et 1 | **Le pont** | S402, S411 |
 | 0 et 1 | **La coque** | S403, S412 |
-| 0 et 1 | **L'écran** | S410, S413 |
+| 0 et 1 | **L'écran** | S410, S413, S414 |
 | 0 et 1 | **L'oreille** | S433 |
 | 2 | **Le son** | S420, S421, S422 |
 | 2 | **Le mouvement** | S423, S424 |
@@ -120,9 +121,9 @@ Le barème de `mac/PLAN.md`, tel quel :
 | Ce dont toutes les autres dépendent | Fable 5.2 | `high` | S402, S410 |
 | Le moteur et le son, là où un cas oublié s'entend ou perd un morceau | Opus 5.6 | `xhigh` | S400, S401 |
 | Ce qu'il faut inventer : des gestes neufs, des lois neuves, un système qu'on ne connaît pas | Opus 5.6 | `high` | S403, S404, S411, S412, S420, S423, S424, S425, S430, S432, S433, S441, S452 |
-| Suivre ce plan avec une logique qui existe déjà | Sonnet 5.6 | `high` | S413, S421, S422, S426, S431, S434, S440, S442, S450, S451, S460 |
+| Suivre ce plan avec une logique qui existe déjà | Sonnet 5.6 | `high` | S413, S414, S421, S422, S426, S431, S434, S440, S442, S450, S451, S460 |
 
-28 fiches : deux en Fable, quinze en Opus, onze en Sonnet. Jamais `max` ; une fiche qui échoue repart un cran au-dessus.
+29 fiches : deux en Fable, quinze en Opus, douze en Sonnet. Jamais `max` ; une fiche qui échoue repart un cran au-dessus.
 
 ## Les noms convenus
 
@@ -227,12 +228,13 @@ Sauf mention, un chemin part de `mac/app/src/`. S402 et S410 posent les premiers
 
 ### S410 · Le socle de l'établi : Fable 5.2, `high`, L
 - Après : S402 (la coque d'essai). **Pousse d'abord l'état et `Brique`**, avant tes essais : toutes les fiches de la vague 2 les attendent.
-- **`interface/etabli/`** : la page de la maquette, sur le vrai morceau. Les pistes à gauche (en haut sur un téléphone), elle à l'instrument de chacune ; SONG, COMPOSE, SOUND, MIX, LIVE en haut (en bas sur un téléphone) ; les écrans au milieu ; la bande en bas. Les règles de l'écran : « Les noms convenus ».
+- **`interface/etabli/`** : la page de la maquette, sur le vrai morceau. Une ligne en haut (le nom du morceau, SONG, COMPOSE, SOUND, MIX, LIVE, défaire et refaire, la lecture, le tempo) ; les pistes à gauche, elle à l'instrument de chacune ; les écrans au milieu, leurs noms au-dessus ; la bande en bas. Partout pareil, l'iPhone compris. Les règles de l'écran : « Les noms convenus ».
 - **`Brique.svelte`** : un dessin du Pupitre sur une toile de deux sur un (`interface/pupitre/dessin.ts`, la toile fine de `interface/pupitre/ecrans/toile-hd.js`), nourri par `interface/pupitre/pages.ts`. Une molette se règle en glissant sa valeur, ou à la roulette ; elle écrit par `atelier.regler` (`interface/etat/atelier.svelte.ts`), le même numéro de geste pour tout un glissé : une seule annulation ; une molette à choix avance d'un choix par toucher. Une brique ne se redessine que si son état change ou si la lecture tourne.
-- **L'état `etabli`**, gardé avec le projet par `Garde` (`interface/etat/garder.ts`), et **la mise en page** : `mesurer()` de la maquette, recopiée dans `etabli/taille.ts`, un seul calcul pour toutes les sections : un écran à la fois sous 700 points de large, deux côte à côte au-delà, l'étagère à 2100.
+- **L'état `etabli`**, gardé avec le projet par `Garde` (`interface/etat/garder.ts`), et **la mise en page** : `mesurer()` de la maquette, recopiée dans `etabli/taille.ts`, un seul calcul pour toutes les sections, avec ses trois façons de tenir : l'iPhone à l'horizontal (`court()` : une seule ligne de noms, deux écrans côte à côte, la bande), l'iPad et le Mac (les écrans de la section, deux par rangée ; debout, l'un sous l'autre), l'étagère à 2100. La mise en page d'un téléphone tenu debout (`etroit()`) ne se porte pas.
 - **Une section se pose seule** ; tant qu'elle manque, sa place dit son nom et rien d'autre : `main` s'ouvre après chaque fusion. Le mode d'emploi, dans `etabli/LISEZMOI.md` : poser une section, une étape, une brique, un essai.
 - **L'entrée** : `etabli/page.html` et `etabli/entree.ts`, à côté de celle d'aujourd'hui (`interface/entree.ts`), qui ne change pas. Dans l'app Mac, View › Pocket layout ouvre l'établi dans la fenêtre (`principal/menus.gabarit.ts`) ; dans une coque, c'est la page.
 - **Les essais et la galerie** : `ouvrirEtabli(nom, taille)` ; `node outils/galerie.ts --etabli <nom>` ; les textes `etabli-*.ts` sous les règles de `grille-regles.test.ts`.
+- **Relu contre la maquette** (28 décembre 2026) : les planches `Sound`, `SoundIphone`, `SoundIpad`, `SoundDebout`, `SoundGrand` jugent le socle ; `donnees.json` dit la place de chaque écran. Ce qui est au socle et que cette fiche ne nommait pas : **les écrans qui se partagent une place** (`volets` : leurs noms au-dessus, celui qu'on voit en blanc, on en touche un autre pour l'amener) ; **les mots d'action** à droite d'un nom (un mot dans un cadre) ; sur l'iPhone, **la ligne des noms** (`feuillets()`, `visibles()`, `deux()` : tous les écrans de la section, les deux qu'on voit allumés, un autre vient avec son voisin de rangée) ; **défaire et refaire**, deux flèches à côté de la lecture, sur l'historique de l'app (un seul fil : le morceau et les sons). L'état `etabli` garde aussi le volet de chaque place. Le plan des pages, le « + » des pistes et les annonces sont à S414 : laisse-leur leur place.
 - Fichiers : `interface/etabli/` (le socle), `interface/etat/etabli.svelte.ts`, `interface/textes/etabli.ts`, `principal/menus.gabarit.ts` (une ligne), `mac/app/essais/unitaires/etabli-socle.test.ts`, `mac/app/essais/app/etabli.ts`, `mac/app/essais/app/etabli-socle.test.ts`.
 - Fini quand : aux cinq tailles la page tient sans défiler, avec des sections d'essai puis sans elles ; choisir une piste puis tourner CUTOFF sur l'iris change le son du vrai moteur et s'annule d'un ⌘Z ; aucune cible sous 44 points au doigt ; les photos sont regardées contre les planches `etabli/…`.
 
@@ -247,9 +249,9 @@ Sauf mention, un chemin part de `mac/app/src/`. S402 et S410 posent les premiers
 
 ### S412 · La bande : jouer avec les doigts : Opus 5.6, `high`, M
 - Après : S410.
-- **`etabli/bande/`** : les touches (une octave et demie sur un téléphone, davantage ailleurs), les huit fûts d'un kit, les scènes en LIVE et en SONG, les pistes qu'on coupe en MIX. Plusieurs doigts à la fois ; glisser d'une touche à l'autre joue la suivante ; la hauteur du doigt sur la touche donne la force.
+- **`etabli/bande/`** : les touches (autant qu'il en tient à 44 points au moins : la maquette en met deux octaves et demie sur l'iPhone), les huit fûts d'un kit, les scènes en LIVE et en SONG, les pistes qu'on coupe en MIX. Plusieurs doigts à la fois ; glisser d'une touche à l'autre joue la suivante ; la hauteur du doigt sur la touche donne la force.
 - **Une note part sans attendre son lot** (le message pressé), par `interface/etat/jeu.svelte.ts` ; jouer un fût le choisit, comme une touche du Mac (`futs.toucher`, `interface/etat/futs.svelte.ts`).
-- Sur un téléphone, la bande prend la hauteur qui reste sous l'écran, et ne le pousse jamais hors de la page.
+- Sur l'iPhone, à l'horizontal, la bande prend la hauteur qui reste sous les deux écrans, et ne les pousse jamais hors de la page.
 - **Sous le doigt** : une vibration courte par touche (`coque.systeme.vibrer`), que « Tes décisions » peut couper.
 - Fichiers : `etabli/bande/`, `interface/textes/etabli-bande.ts`, `mac/app/essais/app/etabli-bande.test.ts`.
 - Fini quand : trois doigts tiennent un accord et le moteur compte trois notes ; un doigt qui glisse ne laisse aucune note tenue ; du toucher au message parti, le temps mesuré dans la page reste sous 4 ms sur le Mac. Pas vérifié sans l'iPhone : le retard qu'on sent.
@@ -262,6 +264,14 @@ Sauf mention, un chemin part de `mac/app/src/`. S402 et S410 posent les premiers
 - Fichiers : `etabli/ecrans/`, `etabli/BriqueLibre.svelte`, `mac/app/essais/unitaires/etabli-ecrans.test.ts`.
 - Fini quand : chaque écran, donné l'état de la maquette, rend la même image qu'elle, à l'épaisseur d'un trait près ; ses zones tombent où la maquette les met.
 
+### S414 · Les pistes, le plan, les annonces : Sonnet 5.6, `high`, M
+- Après : S410. Ajoutée le 28 décembre 2026 : la maquette finie montre trois choses que le plan n'avait pas.
+- **Le « + » après les pistes** ouvre la feuille des pistes : huit instruments à prendre, et pour la piste choisie DUPLICATE et REMOVE (planches `Tracks`, `Eight`, `TracksIphone`, `EightIphone`). Ce sont les opérations du modèle (`ajouter_piste`, `dupliquer_piste`, `retirer_piste`), huit pistes au plus ; au-delà de cinq, l'iPhone les range sur deux colonnes. Dans la maquette, BACK rend une piste retirée tant que la feuille est ouverte : ici, c'est l'annulation de l'app, qui le fait toujours.
+- **Le nom du morceau ouvre le plan** : toutes les pages, section par section, chacune avec son écran en petit, tel qu'il est ; on en touche une, on y est (planches `Plan`, `PlanIphone`). Les vignettes prennent la plus grande taille qui tient sans défiler ; sur l'iPhone, le plan prend la place de la bande.
+- **Elle annonce ce qu'on vient de faire** : un de ses quinze dessins (`ANNONCES` de `page.js`) passe une seconde ou deux sur le premier grand écran de la page, sur l'étagère s'il y en a une, puis l'écran revient. Jamais un texte d'aide, jamais par-dessus l'écran qu'on est en train de régler. Une pièce que les sections appellent (`annoncer(dessin, état)`), pas une liste de cas dans le socle.
+- Fichiers : `etabli/pistes/`, `etabli/plan/`, `etabli/annonces/`, `interface/textes/etabli-pistes.ts`, `mac/app/essais/app/etabli-pistes.test.ts`.
+- Fini quand : ajouter, dupliquer, retirer une piste, puis ⌘Z trois fois, rendent le morceau d'avant, entendu au moteur ; à huit pistes, rien ne défile à 844 × 390 ; le plan mène à chaque page en un toucher et montre ses vraies valeurs ; une annonce passe sur un écran qu'on ne règle pas, jamais sur celui qu'on règle.
+
 ### Vague 2 · Les sections
 
 Chaque fiche pose une section ou une étape. Elle lit le vrai projet par `atelier`, écrit par `atelier.regler` et `atelier.faire`, jamais par `magasin.envoyer`, et ne redessine aucun dessin. Ce que montre une brique vient de `interface/pupitre/pages.ts` et `effets.ts` : s'il y manque une page, on l'y ajoute, **sans rien changer à ce que la mini-fenêtre du Mac montre aujourd'hui**. Les gestes qui existent dans la fenêtre du Mac se reprennent, sans leur écran.
@@ -271,6 +281,7 @@ Chaque fiche pose une section ou une étape. Elle lit le vrai projet par `atelie
 - **Le fil des étapes** (`etabli/sections/sound/`) : un onglet par étape, dans l'ordre où le son les traverse : PICK, SOURCE, TONE, SHAPE, MOTION, EFFECTS ; pour un kit, KIT, HIT, SAMPLE, FEEL, EFFECTS. L'image d'un onglet est son écran en petit, avec ses vraies valeurs ; un point dit qu'on y a touché. Une étape se pose seule.
 - **PICK** : la carte du ciel sur la sonothèque (`modele/sons.ts`, et les gestes d'`interface/ecrans/sonotheque/` : `voisin(sens)`, `varier()`), elle qui joue ce qu'on touche. Glisser d'une étoile à l'autre fait entendre sans charger (`atelier.essayer`) ; ← et → prennent le son d'avant, d'après.
 - **VARY, COMPARE, KEEP** : `modele/varier.ts` propose une autre version du son ; tant qu'on tient COMPARE on entend celui d'avant ; KEEP le garde. Un seul pas d'annulation.
+- **Relu contre la maquette** (28 décembre 2026) : planches `SoundPick`, `SoundPickIphone`, `SoundPickIpad`, `SoundNames` (la liste des sons, par leur nom). Sur l'iPhone, le nom du son, ses onglets (44 points de haut) et VARY, COMPARE, KEEP tiennent sur une seule ligne ; les deux flèches du nom s'en vont si un onglet passait sous 44 points de large (`largeurDOnglet()`). À PICK, la ligne des noms porte les familles.
 - Fichiers : `etabli/sections/sound/` (le fil, `etapes/pick/`), `interface/textes/etabli-sound.ts`, `mac/app/essais/app/etabli-pick.test.ts`.
 - Fini quand : passer d'une étoile à une autre change le son du moteur sans un clic ; VARY, COMPARE tenu puis lâché, KEEP, ⌘Z rendent chacun le son attendu, mesuré à la sortie ; les six onglets montrent leurs vraies valeurs.
 
@@ -300,6 +311,7 @@ Chaque fiche pose une section ou une étape. Elle lit le vrai projet par `atelie
 - **La chaîne** : la guirlande de lampions (`pageDeLaChaine`), une place par effet. **L'effet de la place choisie** : son écran à lui (`interface/pupitre/effets.ts` : un dessin et quatre molettes par effet). ADD AN EFFECT sur une place vide, CHANGE et REMOVE sur une place prise : la liste des effets, chacun par son dessin en petit.
 - **Une place qui porte un plugin** (un morceau venu du Mac) : son nom, éteint, et ON MAC ONLY. On ne peut ni le régler ni l'ôter par mégarde. À l'écran on écrit « plugin », jamais « VST ».
 - Les retours et le général ont leur chaîne aussi : par MIX (S440), avec la même pièce.
+- **Relu contre la maquette** (28 décembre 2026) : planche `SoundEffects`. Deux écrans : CHAIN (les lampions) et EFFECT (celui de la place choisie, CHANGE à droite de son nom) ; la liste des effets est une feuille, qui tient sans défiler sur l'iPhone.
 - Fichiers : `etabli/sections/sound/etapes/effects/`, `etabli/pieces/chaine/`, `mac/app/essais/app/etabli-effects.test.ts`.
 - Fini quand : poser, changer, régler, déplacer et ôter un effet, chaque geste entendu à la sortie et annulé d'un ⌘Z ; un morceau à plugins s'ouvre, s'enregistre, et retrouve ses plugins sur le Mac.
 
@@ -307,6 +319,7 @@ Chaque fiche pose une section ou une étape. Elle lit le vrai projet par `atelie
 - Après : S420.
 - **KIT** : les huit verres, un par fût ; toucher un verre choisit et fait entendre le fût (`pageDesFuts`). **HIT** : la goutte et les ronds dans l'eau pour la frappe et sa queue (`pageDUnFut`, les huit molettes d'un fût). **FEEL** : le parapluie pour tout le kit (Energy, Fill, et ce que le plan de la batterie a posé).
 - Tout ce que ce plan dit d'un kit vaut pour toute piste qui en est un (`aUnKit`), comme dans le plan de la batterie.
+- **Relu contre la maquette** (28 décembre 2026) : planches `Kit`, `KitHit`, `KitIphone`. Chaque étape a deux écrans : KIT, les verres et celle qui joue ; HIT et TAIL, la goutte et les ronds ; FEEL, le parapluie (ALL DRUMS) et, à côté, PATTERN, la grille du kit (celle de S432). THIS NOTE ne vaut pas pour une frappe dans la maquette : tenir un coup ne choisit rien.
 - Fichiers : `etabli/sections/sound/etapes/kit/`, `etapes/hit/`, `etapes/feel/`, `mac/app/essais/app/etabli-kit.test.ts`.
 - Fini quand : choisir un fût à l'écran, sur la bande et par une note le montre partout ; ses huit molettes changent son onde (`ondes.de`) ; Energy change ce qu'on entend, jamais ce qui est écrit.
 
@@ -314,6 +327,7 @@ Chaque fiche pose une section ou une étape. Elle lit le vrai projet par `atelie
 - Après : S425, S411.
 - Les ciseaux dans le ruban pour couper un sample ; le charger par `fichiers.ouvrirSons`. Quatre secondes au plus, comme sur le Mac.
 - **Pas de micro** : l'écran RECORD de la maquette ne se fait pas. À sa place, LOAD A SAMPLE.
+- **Relu contre la maquette** (28 décembre 2026) : planche `KitSample`. Deux écrans : CUT (les ciseaux) et LOAD (celle qui charge).
 - Fichiers : `etabli/sections/sound/etapes/sample/`, `mac/app/essais/app/etabli-sample.test.ts`.
 - Fini quand : un WAV choisi se pose sur le fût, se coupe, s'entend, et revient avec le morceau.
 
@@ -322,12 +336,14 @@ Chaque fiche pose une section ou une étape. Elle lit le vrai projet par `atelie
 - **Le gué de la maquette sur les huit scènes du morceau** (`pageDeLOrdre`, `pageDesScenes`, les gestes de `interface/modes/zones/scenes/gestes.ts`) : une pierre par scène qui fait jouer quelque chose, plus large si son cycle est long (`scene.cycle`), sa pile d'autant plus haute qu'elle fait jouer de pistes.
 - **Elle traverse avec la lecture** : un rebond par temps, un bond vers la scène d'après à la fin du cycle. Toucher une pierre lance la scène à sa mesure ; toucher la sienne lit ou arrête ; le nombre règle le cycle ; tirer la pile ajoute ou retire une piste, dans l'ordre que dit l'oreille.
 - **La pierre en pointillé** : la première scène vide, avec ce que l'oreille y mettrait. La toucher la pose.
+- **Relu contre la maquette** (28 décembre 2026) : planches `Compose`, `ComposePartsIphone`. À droite du nom, LOOP boucle la partie, COPY la recopie juste après et elle y saute, REMOVE la retire ; huit parties au plus, comme les scènes du moteur. Sur l'iPhone, PARTS et CHORDS forment une rangée, la grille l'autre. L'oreille dit la partie d'après (`oreille`, S433) : l'énergie d'une pierre est la part des pistes que la scène fait jouer.
 - Fichiers : `etabli/sections/compose/parts/`, `mac/app/essais/app/etabli-parts.test.ts`.
 - Fini quand : la pierre où elle est suit la scène que joue le moteur, à la mesure près ; chaque geste change la scène attendue et s'annule ; huit scènes tiennent, la vue la suit.
 
-### S431 · COMPOSE › CHORDS : l'arc : Sonnet 5.6, `high`, M
+### S431 · COMPOSE › CHORDS, CHORD, LENGTH, ARP : Sonnet 5.6, `high`, M
 - Après : S413, S433.
 - L'arc sur les accords du morceau (`interface/etat/accords.ts`, la palette de `interface/modes/tiroirs/accords/palette/`) : plus l'accord est loin de la tonique, plus la corde est tirée. Tirer la corde change l'accord ; en pointillé, celui que l'oreille essaierait à cette place.
+- **Relu contre la maquette** (28 décembre 2026) : la place de l'arc se partage : CHORDS (l'arc), CHORD (la flûte de Pan : l'accord exact), LENGTH (l'escargot : longueur, vitesse, swing et octave du motif), ARP (la grenouille), et THIS NOTE, qui est à S432. Les quatre premiers sont à toi : trois dessins du Pupitre de plus, par `pages.ts`. Dans la maquette, l'arc et CHORD ne se parlent pas ; ici ils règlent le même accord du morceau, et l'un suit l'autre.
 - Fichiers : `etabli/sections/compose/chords/`, `mac/app/essais/app/etabli-chords.test.ts`.
 - Fini quand : l'accord choisi est celui que jouent les pistes qui suivent les accords ; l'accord proposé se prend et s'annule.
 
@@ -337,18 +353,21 @@ Chaque fiche pose une section ou une étape. Elle lit le vrai projet par `atelie
 - **Les lignes ne bougent pas sous le doigt** : la grille s'agrandit quand une note touche son bord. Sur un téléphone, seize pas par page ; la page suit la lecture (`interface/ecrans/morceau/lecture.svelte.ts`).
 - **En pointillé**, ce que l'oreille propose (S433 ; sans elle, rien), puis KEEP et BACK.
 - Ce que la grille du Mac sait et que celle-ci ne montre pas (les verrous, la chance, l'avance d'une frappe) reste écrit et joué : rien ne se perd à l'ouvrir ici.
+- **Relu contre la maquette** (28 décembre 2026) : planches `ComposeIphone`, `ComposeNote`, `ComposeIdea`, `ComposePattern`, `ComposePatternIphone`. **Tenir une note** (0,4 s) la choisit sans l'ôter : elle s'épaissit, et THIS NOTE (le nid : chance, répétition, avance, glissé) vient à la place de CHORDS ; toucher sans tenir l'ôte. **Jouer sur les touches** : une seconde après la dernière note (il en faut deux), la grille propose ce qu'on vient de jouer, en pointillé, puis KEEP. CLEAR vide le motif, à droite du nom. Sur l'iPhone, la grille prend la largeur des deux écrans, ASK TAKO en colonne à sa droite, et ses lignes n'ont que 17 à 19 points de haut : c'est sous les 44 points des règles de l'écran, la maquette le sait, et c'est au doigt que cela se jugera. Dis ce que tu mesures (la part des touchers qui tombent sur la ligne voisine, au doigt simulé), et ne change pas la mise en page pour autant.
 - Fichiers : `etabli/sections/compose/notes/`, `mac/app/essais/app/etabli-notes.test.ts`.
 - Fini quand : poser, allonger, déplacer, ôter une note, puis ⌘Z quatre fois, rendent le motif d'avant ; pareil pour un kit ; une note posée s'entend au tour suivant ; un motif de 64 pas se feuillette ; un morceau du Mac plein de verrous s'ouvre, se touche et s'enregistre sans en perdre un.
 
 ### S434 · COMPOSE › ASK TAKO : Sonnet 5.6, `high`, S
 - Après : S432, S433.
 - Quatre petits écrans, ses annonces telles quelles : IDEAS (le chapeau), VARY (les dés), DOUBLE (elle étire le motif), UNDO (le yo-yo). Chacun demande à l'oreille, pour la piste choisie ; ce qui vient reste en pointillé dans la grille jusqu'à KEEP.
+- **Relu contre la maquette** (28 décembre 2026) : les quatre demandes passent par `oreille` (S433) : `atelier.essayer(x.operation)` pour entendre, `atelier.faire` pour KEEP, `finirEssai` pour BACK. DOUBLE ne fait rien sur un kit, et revient à une mesure quand 64 pas ne suffisent plus. Sur l'iPhone, elles sont en colonne à droite de la grille, et viennent avec NOTES.
 - Fichiers : `etabli/sections/compose/tako/`, `mac/app/essais/app/etabli-tako.test.ts`.
 - Fini quand : chacun des quatre fait son geste, joué une fois ; BACK rend le motif d'avant ; UNDO annule le dernier geste, quel qu'il soit.
 
 ### S440 · MIX : Sonnet 5.6, `high`, M
 - Après : S410.
 - Les bougies pour les volumes, quatre pistes par page (`pageDuVolume`) ; le phare pour l'espace d'une piste (PAN, WIDTH, ECHO, REVERB) ; elle en chandelier pour toutes les pistes ; le ballon sous le plafond pour le général. Sur la bande : couper, et écouter seule en tenant (`interface/modes/zones/pistes/gestes.ts`).
+- **Relu contre la maquette** (28 décembre 2026) : planches `Mix`, `MixIphone`, `MixIpad`. Quatre places : TRACKS 1-4 et 5-8 (les bougies), SPACE (le phare), ALL TRACKS (elle au mixage), et MASTER, qui partage la sienne avec les deux retours, ECHO et REVERB.
 - Fichiers : `etabli/sections/mix/`, `mac/app/essais/app/etabli-mix.test.ts`.
 - Fini quand : une bougie soufflée coupe la piste, mesuré à la sortie ; huit pistes tiennent sur deux pages ; le niveau d'une piste qui joue se lit sur sa flamme.
 
@@ -356,12 +375,14 @@ Chaque fiche pose une section ou une étape. Elle lit le vrai projet par `atelie
 - Après : S410, S412.
 - Le mobile pour les effets du live (les douze gestes, par `live.doser`, `live.tenir`, `live.lacher` d'`interface/etat/live.svelte.ts`) ; la grande roue pour les scènes ; les deux rubans pour ce qu'on tient. Le carton d'une scène quand elle part (`interface/pupitre/regie.svelte.ts`). Sur la bande : les huit scènes.
 - **Tenir** est un geste de doigt : il tient tant que le doigt reste, et lâche même si le doigt sort de l'écran ou si l'app passe derrière (`Tenue`, `interface/modes/zones/futs/tenue.svelte.ts`).
+- **Relu contre la maquette** (28 décembre 2026) : planches `Live`, `LiveTracks`, `LiveIphone`. Quatre places, dont trois se partagent : EFFECTS (le mobile) et TRACKS (un bras par piste : couper, et SOLO, qui la laisse seule dans un rond de lumière) ; SCENES (la roue) et FILL ; HOLD et HOLD 2 (les rubans) ; VIEW, qu'un toucher fait passer à la suivante (huit dans la maquette, les vingt-quatre de l'app ici, par `interface/pupitre/`).
 - Fichiers : `etabli/sections/live/`, `mac/app/essais/app/etabli-live.test.ts`.
 - Fini quand : une scène touchée part à sa mesure ; un effet tenu s'entend et se relâche à zéro, toujours ; rien du live ne s'écrit dans le morceau.
 
 ### S442 · SONG : Sonnet 5.6, `high`, M
 - Après : S410, S411.
 - L'étagère de disques pour les morceaux du dossier (ouvrir, nouveau depuis un départ de `modele/departs.ts`, dupliquer, retirer après une question) ; le métronome pour TEMPO, SWING, KEY, SCALE ; la plume pour le nom ; le coucou pour l'horloge.
+- **Relu contre la maquette** (28 décembre 2026) : planches `Song`, `SongNew`, `SongIphone`. SONGS : NEW ouvre les cinq départs (TEKNO, TECHNO, HOUSE, AMBIENT, EMPTY), OPEN passe par le sélecteur (S411), EXPORT rend le morceau puis propose de le partager (S411 ; la bouteille : elle attend, c'est fait). TIME : TAP, le tempo tapé, et CLICK, le clic (s'il n'y en a pas dans le moteur, dis-le au lieu d'en inventer un). NAME, la plume. CLOCK partage sa place avec SCREEN (le réverbère). Ce que la maquette n'a pas : retirer ou recopier un morceau entier, que cette fiche garde.
 - Fichiers : `etabli/sections/song/`, `mac/app/essais/app/etabli-song.test.ts`.
 - Fini quand : un morceau neuf joue dès qu'on l'ouvre ; le tempo changé s'entend et se lit en haut de la page ; renommer un morceau renomme son fichier.
 
@@ -370,12 +391,14 @@ Chaque fiche pose une section ou une étape. Elle lit le vrai projet par `atelie
 ### S450 · L'iPhone : Sonnet 5.6, `high`, M
 - Après : la vague 2.
 - À l'horizontal seulement, d'après les planches du téléphone de la maquette. Un écran à la fois, qu'on feuillette par son nom (`FILTER 1 2 · BODY`). Les zones sûres (l'encoche, à gauche ou à droite selon le sens, la barre du bas). Le clavier du téléphone, pour un nom seulement. Ni zoom, ni rebond de la page ; un glissé qui part du bord reste à l'app tant qu'il règle une molette.
-- Fichiers : `etabli/taille.ts`, `etabli/feuillets/`, `mac/iphone/` (la vue), `mac/app/essais/app/etabli-iphone.test.ts`.
-- Fini quand : à 844 × 390, chaque section tient sans défiler, chaque écran s'atteint en deux touchers au plus, aucune cible sous 44 points ; dans le simulateur, la page évite l'encoche. Pas vérifié sans l'iPhone : le pouce.
+- **Relu contre la maquette** (28 décembre 2026) : la mise en page de l'iPhone est au socle depuis S410 (`court()`, la ligne des noms). Il reste ici ce qui ne se voit que sur l'appareil : les marges sûres (`env(safe-area-inset-*)`, `viewport-fit=cover`), et les quatre autres téléphones de la maquette : 734 × 372 (un 14 Pro dans ses marges), 712 × 354 (un mini), 667 × 375 (un SE), 932 × 430 (un Pro Max).
+- Fichiers : `etabli/taille.ts`, `mac/iphone/` (la vue), `mac/app/essais/app/etabli-iphone.test.ts`.
+- Fini quand : à 844 × 390 et aux quatre autres tailles de téléphone, chaque section tient sans défiler, chaque écran s'atteint en deux touchers au plus, aucune cible sous 44 points ; dans le simulateur, la page évite l'encoche. Pas vérifié sans l'iPhone : le pouce.
 
 ### S451 · L'iPad et le grand écran : Sonnet 5.6, `high`, S
 - Après : la vague 2.
 - Deux écrans côte à côte, les touches dessous ; debout, empilés. En fenêtre réduite (Split View), la page repasse aux feuillets. Un clavier branché : ⌘Z, espace, 1 à 5, les flèches. Une souris ou un trackpad : la roulette règle. Sur un grand moniteur du Mac, l'étagère.
+- **Relu contre la maquette** (28 décembre 2026) : planches `…Ipad`, `…Debout`, `…Grand`. Couché, l'iPad est comme le Mac ; debout, les quatre écrans l'un sous l'autre, à la largeur qui les fait tenir avec la bande.
 - Fichiers : `etabli/taille.ts`, `etabli/etagere/`, `etabli/raccourcis.ts`, `mac/app/essais/app/etabli-ipad.test.ts`.
 - Fini quand : aux tailles `ipad`, `debout`, `mac` et `grand`, rien ne défile ni ne se chevauche ; chaque raccourci fait son geste.
 
@@ -425,7 +448,7 @@ Ce que ce plan décide sans que tu l'aies tranché ; il part de la colonne de dr
 | L'interface de l'iPhone | La maquette « TakoTakt Atelier », telle que tu l'as vue le 27 décembre 2026 : noire, sans bord, le gué pour PARTS, la grille pour les notes |
 | La fenêtre du Mac | Elle reste. L'établi s'y ouvre par un menu, et sert aux essais. La remplacer : deux fiches de plus |
 | Les plugins | Absents sur l'iPhone. Le morceau les garde et les retrouve sur le Mac |
-| La puissance | 8 si ton iPhone tient un morceau plein sous 70 % du temps d'un bloc, sinon 4. C'est le banc de S404, lu par toi, qui tranche |
+| La puissance | **8, tranché par ton banc du 28 décembre 2026** : le morceau plein tient à 61 % pour 99 blocs sur 100, sans un trou. La règle était : 8 sous 70 %, sinon 4 |
 | iOS | 17 au moins. Ton iPhone 14 Pro y est. La vague 0 a trouvé une ligne qui demande 17.4 (`checkVisibility`) : 17.4, ou la corriger |
 | Le nom et l'identifiant | « Atelier », `com.takotakt.atelier` : le même identifiant que l'app Mac. Il se change en une ligne (`mac/iphone/Reglages.xcconfig`) |
 | La pile d'une pierre, dans PARTS | Combien de pistes la scène fait jouer. Dans la maquette, c'était une énergie de 0 à 100 |
@@ -454,9 +477,9 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 
 - [ ] Le plan dans `main`
 - [x] S400 · [x] S401 · [x] S402 · [x] S403 · [x] S404 · [x] S433 (dans la branche du pilote, pas dans `main`)
-- [ ] Le banc lu sur l'iPhone
-- [ ] La maquette finie dans `main`, les fiches des vagues 1 à 3 relues contre elle (elle est dans la branche du pilote depuis le 28 décembre 2026, sans ses planches du téléphone à l'horizontal ; rien n'est relu)
-- [ ] S410 · [ ] S411 · [ ] S412 · [ ] S413
+- [x] Le banc lu sur l'iPhone (28 décembre 2026 : 8 tient)
+- [x] La maquette finie, avec ses planches du téléphone à l'horizontal, dans la branche du pilote (pas dans `main`) ; les fiches des vagues 1 à 3 relues contre elle le 28 décembre 2026
+- [ ] S410 · [ ] S411 · [ ] S412 · [ ] S413 · [ ] S414
 - [ ] S420 · [ ] S421 · [ ] S422 · [ ] S423 · [ ] S424 · [ ] S425 · [ ] S426
 - [ ] S430 · [ ] S431 · [ ] S432 · [ ] S434
 - [ ] S440 · [ ] S441 · [ ] S442
