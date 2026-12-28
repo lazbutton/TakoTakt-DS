@@ -24,6 +24,8 @@ namespace module = reg::code_module;
 constexpr double DOSE_S = 0.030;            // une dose arrive à 99 % en ce temps, sans angle
 constexpr double INAUDIBLE = 1e-7;          // −140 dB
 constexpr double SILENCE_S = 2.5;           // plus long que tout ce qui sépare deux répétitions, à 40 BPM
+constexpr double FORT_ECHO = 1.4;           // il n'entre que d'un côté, en mono
+constexpr double FORT_REVERBE = 1.5;
 constexpr double RATTRAPE_GRAINS_S = 0.8;   // ce que l'écart des Grains va chercher au plus loin
 
 // Le rang d'un réglage dans son module.
@@ -46,7 +48,7 @@ Valeurs valeurs_de(std::uint8_t sorte, std::initializer_list<std::pair<std::uint
 
 }  // namespace
 
-Live::Insere::Insere(std::uint8_t geste_, std::uint8_t sorte_) : geste(geste_), sorte(sorte_), effet(fabrique::effet(sorte_)), valeurs(sorte_) {
+Live::Insere::Insere(std::uint8_t geste_, std::uint8_t sorte_, int cote_) : geste(geste_), sorte(sorte_), cote(cote_), effet(fabrique::effet(sorte_)), valeurs(sorte_) {
     // Ces deux-là ont besoin de ce qui vient de passer. Pendant qu'ils le rattrapent, le Gel écoute, et les Grains n'en
     // font naître qu'un, au début : le suivant tombe alors sur la première trame du geste.
     if (sorte == module::gel) effet = std::make_unique<Souvenir>(std::move(effet), valeurs_de(sorte));
@@ -57,11 +59,11 @@ Live::Insere::Insere(std::uint8_t geste_, std::uint8_t sorte_) : geste(geste_), 
 
 Live::Envoi::Envoi(std::uint8_t sorte) : effet(fabrique::effet(sorte)), valeurs(sorte) {}
 
-Live::Live()
+Live::Live(bool pistes)
     : inseres_{Insere{geste::gel, module::gel},         Insere{geste::grains, module::grains},   Insere{geste::bits, module::bits},
-               Insere{geste::distorsion, module::distorsion}, Insere{geste::flanger, module::flanger}, Insere{geste::filtre, module::fx_filtre},
-               Insere{geste::hachoir, module::hachoir}},
-      echo_(module::echo), reverbe_(module::reverbe), infini_(module::echo) {
+               Insere{geste::distorsion, module::distorsion}, Insere{geste::flanger, module::flanger}, Insere{geste::filtre, module::fx_filtre, -1},
+               Insere{geste::filtre, module::fx_filtre, 1}, Insere{geste::hachoir, module::hachoir}},
+      echo_(module::echo), reverbe_(module::reverbe), infini_(module::echo), pistes_(pistes) {
     // Ce qu'aucune dose ne change.
     for (Insere& x : inseres_) {
         auto fixer = [&x](std::uint16_t code, double v) { x.valeurs.fixer(rang(code), v); };
@@ -79,7 +81,7 @@ Live::Live()
                 fixer(id::flanger_retard, 0.2);
                 fixer(id::flanger_stereo, 30);
                 break;
-            case geste::filtre: fixer(id::fx_filtre_type, 1); break;            // un passe-bas de 24 dB par octave
+            case geste::filtre: fixer(id::fx_filtre_type, x.cote > 0 ? 2 : 1); break;       // un passe-haut ; un passe-bas de 24 dB par octave
             case geste::hachoir:
                 fixer(id::hachoir_synchro, 1);
                 fixer(id::hachoir_motif, 1);
@@ -114,6 +116,10 @@ void Live::preparer(const Contexte& ctx) {
         e->dort = true;
         e->calme = 0;
     }
+    for (auto& etage : entrees_)
+        for (double& e : etage) e = 0;
+    std::fill(std::begin(en_route_), std::end(en_route_), false);
+    prises_ = 0;
     graves_.preparer(frequence_, effets::couleur::Coupe::Sens::bas, 20);
     graves_.vider();
     ouverte_ = reste_ = 0;
@@ -140,9 +146,11 @@ void Live::tour(int retard) noexcept [[clang::nonblocking]] {
     bool eveille = !echo_.dort || !reverbe_.dort || !infini_.dort;
     for (std::size_t g = 0; g < GESTES; g++) {
         vises_[g] = voulues_[g].load(std::memory_order_relaxed);
+        for (std::size_t a = 0; a < AXES; a++) axes_[g][a] = inclines_[g][a].load(std::memory_order_relaxed);
         eveille = eveille || (vises_[g] > 0 && g != geste::break_ && g != geste::roulement);
     }
     for (const Insere& x : inseres_) eveille = eveille || !x.place->vide();
+    if (pistes_) eveille = situer_les_pistes() || eveille;
     if (eveille && !eveille_) calme_ = 0;
     eveille_ = eveille;
 }
@@ -166,18 +174,166 @@ void Live::traiter(const Lot& lot, double* gauche, double* droite) noexcept [[cl
         inserer(x, le, gauche, droite);
         c.noires -= x.place->retard() * par_trame;      // le suivant l'entend d'autant plus tard
     }
-    envoyer(echo_, vises_[geste::echo], 1.4, le, gauche, droite);      // il n'entre que d'un côté, en mono
+    envoyer(echo_, geste::echo, FORT_ECHO, le, gauche, droite);
     boucler(vises_[geste::infini], le, gauche, droite);
-    envoyer(reverbe_, vises_[geste::reverbe], 1.5, le, gauche, droite);
+    envoyer(reverbe_, geste::reverbe, FORT_REVERBE, le, gauche, droite);
 
     double crete = 0;
     for (int i = 0; i < n; i++) crete = std::max(crete, std::max(std::fabs(gauche[i]), std::fabs(droite[i])));
+    juger_du_calme(crete, n);
+}
+
+void Live::juger_du_calme(double crete, int n) noexcept [[clang::nonblocking]] {
     calme_ = crete > INAUDIBLE ? 0 : std::min(calme_ + n, calme_au_plus_ + 1);
+}
+
+// ---- Les pistes visées (S513).
+//
+// Chaque étage du geste prend ses pistes et les rend mêlées : ce qu'il en a fait est un seul son, que l'étage suivant prend
+// tout entier s'il vise l'une d'elles. Une piste entre dans un étage, et en sort, en 5 ms : ce qui n'y est pas encore passe à
+// côté, et la somme des deux est la piste. Un étage qui s'endort rend d'abord ses pistes, de la même façon. Deux gestes qui
+// n'en visent pas les mêmes se prennent et se rendent donc sans claquer.
+//
+// Le retard d'un effet (2,4 ms au plus pour un) ne s'attend pas : les pistes visées le prennent seules, le temps du geste ;
+// les faire attendre aux autres les ferait bouger, elles qu'on n'a pas touchées.
+
+bool Live::vit(int etage) const noexcept [[clang::nonblocking]] {
+    if (etage < INSERES) {
+        const Insere& x = inseres_[static_cast<std::size_t>(etage)];
+        return visee(x) > 0 || !x.place->vide();
+    }
+    const Envoi& e = etage == INSERES ? echo_ : (etage == INSERES + 1 ? infini_ : reverbe_);
+    return vises_[geste_de(etage)] > 0 || !e.dort;
+}
+
+// Vrai : une piste au moins passe par ici, ou y est encore.
+bool Live::situer_les_pistes() noexcept [[clang::nonblocking]] {
+    for (std::size_t g = 0; g < GESTES; g++) {
+        const std::uint8_t neuves = voulus_[g].load(std::memory_order_relaxed);
+        if (neuves == pris_[g]) continue;
+        pris_[g] = neuves;
+        for (Insere& x : inseres_)
+            if (x.geste == g && x.souvenir != nullptr) x.souvenir->oublier();
+    }
+    prises_ = 0;
+    bool une = false;
+    for (int s = 0; s < ETAGES; s++) {
+        cibles_[s] = vit(s) ? pris_[geste_de(s)] : 0;
+        std::uint8_t la = cibles_[s];
+        for (int p = 0; p < PISTES; p++)
+            if (entrees_[s][p] > 0) la = static_cast<std::uint8_t>(la | 1u << p);
+        en_route_[s] = la != 0 || vit(s);
+        prises_ = static_cast<std::uint8_t>(prises_ | la);
+        une = une || en_route_[s];
+    }
+    return une;
+}
+
+// Le Gel et les Grains de ces pistes : ce qui vient de passer, tel quel.
+void Live::ecouter_les_pistes(const Cotes* pistes, int n) noexcept [[clang::nonblocking]] {
+    for (Insere& x : inseres_) {
+        if (x.souvenir == nullptr || pris_[x.geste] == 0) continue;
+        double g[LOT_MAX] = {}, d[LOT_MAX] = {};
+        for (int p = 0; p < PISTES; p++) {
+            if ((pris_[x.geste] >> p & 1) == 0) continue;
+            for (int i = 0; i < n; i++) {
+                g[i] += pistes[p].gauche[i];
+                d[i] += pistes[p].droite[i];
+            }
+        }
+        x.souvenir->entendre(g, d, n);
+    }
+}
+
+void Live::traiter_les_pistes(const Lot& lot, const Cotes* pistes, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
+    const int n = lot.n;
+    ecouter_les_pistes(pistes, n);
+    if (!eveille_) return;
+    // Un son qui passe d'étage en étage : une piste, ou ce qu'un étage a fait de plusieurs ; la part de chacune, au début et
+    // à la fin de ce lot ; et le retard qu'il a pris.
+    struct Son {
+        double g[LOT_MAX] = {}, d[LOT_MAX] = {};
+        double avant[PISTES] = {}, apres[PISTES] = {};
+        int retard = 0;
+        bool la = true;
+    };
+    Son sons[PISTES + ETAGES];
+    int nb = 0;
+    for (int p = 0; p < PISTES; p++) {
+        if ((prises_ >> p & 1) == 0) continue;
+        Son& s = sons[nb++];
+        std::copy_n(pistes[p].gauche, n, s.g);
+        std::copy_n(pistes[p].droite, n, s.d);
+        s.avant[p] = s.apres[p] = 1;
+    }
+    Contexte c = *lot.ctx;
+    const double par_trame = c.tempo / (60 * c.frequence), ici = c.noires - retard_ * par_trame;
+    Lot le = lot;
+    le.ctx = &c;
+    le.hauteur = nullptr;
+    const double pas = n * pas_ouverte_;
+    for (int e = 0; e < ETAGES; e++) {
+        if (!en_route_[e]) continue;
+        double de[PISTES], a[PISTES];
+        for (int p = 0; p < PISTES; p++) {
+            de[p] = mixage::doux(entrees_[e][p]);
+            entrees_[e][p] = effets::couleur::glisser(entrees_[e][p], (cibles_[e] >> p & 1) != 0 ? 1 : 0, pas);
+            a[p] = mixage::doux(entrees_[e][p]);
+        }
+        Son bus;
+        for (int k = 0; k < nb; k++) {
+            Son& s = sons[k];
+            if (!s.la) continue;
+            double w0 = 0, w1 = 0;
+            for (int p = 0; p < PISTES; p++) {
+                w0 = std::max(w0, std::min(s.avant[p], de[p]));
+                w1 = std::max(w1, std::min(s.apres[p], a[p]));
+            }
+            if (w0 <= 0 && w1 <= 0) continue;
+            for (int p = 0; p < PISTES; p++) {
+                bus.avant[p] = std::max(bus.avant[p], std::min(s.avant[p], de[p]));
+                bus.apres[p] = std::max(bus.apres[p], std::min(s.apres[p], a[p]));
+            }
+            bus.retard = std::max(bus.retard, s.retard);
+            const bool entier = w0 >= 1 && w1 >= 1;
+            for (int i = 0; i < n; i++) {
+                const double w = entier ? 1 : w0 + (w1 - w0) * (i + 1) / n, g = w * s.g[i], d = w * s.d[i];
+                bus.g[i] += g;
+                bus.d[i] += d;
+                s.g[i] -= g;
+                s.d[i] -= d;
+            }
+            s.la = !entier;
+        }
+        c.noires = ici - bus.retard * par_trame;
+        if (e < INSERES) {
+            Insere& x = inseres_[static_cast<std::size_t>(e)];
+            inserer(x, le, bus.g, bus.d);
+            bus.retard += x.place->retard();
+        } else if (e == INSERES) {
+            envoyer(echo_, geste::echo, FORT_ECHO, le, bus.g, bus.d);
+        } else if (e == INSERES + 1) {
+            boucler(vises_[geste::infini], le, bus.g, bus.d);
+        } else {
+            envoyer(reverbe_, geste::reverbe, FORT_REVERBE, le, bus.g, bus.d);
+        }
+        sons[nb++] = bus;
+    }
+    double crete = 0;
+    for (int k = 0; k < nb; k++) {
+        if (!sons[k].la) continue;
+        for (int i = 0; i < n; i++) {
+            gauche[i] += sons[k].g[i];
+            droite[i] += sons[k].d[i];
+            crete = std::max(crete, std::max(std::fabs(sons[k].g[i]), std::fabs(sons[k].d[i])));
+        }
+    }
+    juger_du_calme(crete, n);
 }
 
 // Un effet qui prend la place du son. L'emplacement le pose et le retire, en S, au retard près (S46).
 void Live::inserer(Insere& x, const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
-    const double vise = vises_[x.geste];
+    const double vise = visee(x);
     const bool pris = vise > 0 && !x.tenu;
     if ((vise > 0) != x.tenu) {
         x.tenu = vise > 0;
@@ -189,10 +345,17 @@ void Live::inserer(Insere& x, const Lot& lot, double* gauche, double* droite) no
     if (x.place->vide()) return;
     if (x.tenu) {
         // Repris, il arrive de lui-même en fondu : ses réglages sont tout de suite ceux de la dose.
-        if (pris) x.dose.poser(vise);
+        if (pris) {
+            x.dose.poser(vise);
+            x.doigt.poser(axes_[x.geste]);
+        }
         double dose = vise;
-        for (int i = 0; i < lot.n; i++) dose = x.dose.passer(vise, part_);
-        if (pris || dose != x.vue || lot.ctx->tempo != x.tempo_vu) x.a_plat = 2;
+        bool bouge = false;
+        for (int i = 0; i < lot.n; i++) {
+            dose = x.dose.passer(vise, part_);
+            bouge = x.doigt.suivre(axes_[x.geste], part_) || bouge;
+        }
+        if (pris || bouge || dose != x.vue || lot.ctx->tempo != x.tempo_vu) x.a_plat = 2;
         x.vue = dose;
         x.tempo_vu = lot.ctx->tempo;
         if (x.a_plat > 0) {
@@ -209,11 +372,13 @@ void Live::inserer(Insere& x, const Lot& lot, double* gauche, double* droite) no
 // Ce que fait chaque dose. Un pad tenu sans qu'on appuie vaut 0,5 : l'effet y est entier, la pression va plus loin.
 void Live::regler(Insere& x, double dose, double tempo, int n, bool saut) noexcept [[clang::nonblocking]] {
     auto mener = [&x, n, saut](std::uint16_t code, double v) noexcept [[clang::nonblocking]] { x.valeurs.mener(rang(code), v, n, saut); };
+    const double y = x.doigt.v[1];
     switch (x.geste) {
         case geste::filtre:
-            // De tout ouvert à 110 Hz, par octaves égales ; une résonance qui se pose dès le premier quart.
-            mener(id::fx_filtre_coupure, entre(18000, 110, dose));
-            mener(id::fx_filtre_reso, 30 * debut(dose, 0.25));
+            // De tout ouvert à 110 Hz, par octaves égales ; de l'autre côté, jusqu'à 4,8 kHz. Une résonance qui se pose dès le
+            // premier quart ; en hauteur, de rien à 80 %.
+            mener(id::fx_filtre_coupure, x.cote > 0 ? entre(20, 4800, dose) : entre(18000, 110, dose));
+            mener(id::fx_filtre_reso, (30 + (y > 0 ? 50 : 30) * y) * debut(dose, 0.25));
             break;
         case geste::distorsion:
             // Ce qu'elle gagne en force se rend à la sortie : un morceau à −14 dB en ressort de 2 à 3 dB plus fort, pas de 10.
@@ -237,8 +402,9 @@ void Live::regler(Insere& x, double dose, double tempo, int n, bool saut) noexce
             mener(id::hachoir_profondeur, 100 * debut(dose, 0.5));
             break;
         case geste::bits:
-            mener(id::bits_bits, 12 - 8 * dose);
-            mener(id::bits_frequence, entre(24000, 2400, dose));
+            // En travers, deux octaves de plus ou de moins ; en hauteur, quatre bits de moins ou de plus.
+            mener(id::bits_bits, std::clamp(12 - 8 * dose - 4 * y, 2.0, 16.0));
+            mener(id::bits_frequence, std::clamp(entre(24000, 2400, dose) * std::exp2(-2 * x.doigt.v[0]), 600.0, 48000.0));
             mener(id::bits_melange, 100 * debut(dose, 0.3));
             break;
         case geste::flanger:
@@ -265,16 +431,45 @@ void Live::compter_le_calme(Envoi& e, bool nourri, const double* g, const double
     e.dort = e.calme > calme_au_plus_;
 }
 
+// Ce que le doigt change à un écho, à une réverbe.
+void Live::regler(Envoi& e, std::uint8_t g, int n) noexcept [[clang::nonblocking]] {
+    const double x = e.doigt.v[0], y = e.doigt.v[1];
+    if (g == geste::echo) {
+        // Le temps, par crans : de une à huit doubles croches, trois au milieu. Il y glisse, comme une bande. Puis les
+        // répétitions : d'une seule qui s'entende à presque toutes.
+        constexpr double PLUS_LONG[] = {3, 4, 6, 8};
+        const double en_travers = axes_[g][0];
+        e.valeurs.fixer(rang(id::echo_temps_pas), en_travers <= 0 ? std::round(3 + 2 * en_travers) : PLUS_LONG[static_cast<int>(std::lround(3 * en_travers))]);
+        e.valeurs.mener(rang(id::echo_retour), 55 + (y > 0 ? 41 : 45) * y, n, false);
+    } else {
+        // La durée : d'une pièce à presque sans fin.
+        e.valeurs.mener(rang(id::reverbe_duree), x > 0 ? entre(3200, 14000, x) : entre(3200, 400, -x), n, false);
+    }
+}
+
 // Un écho, une réverbe : la dose est ce qui y part. Le fader redescendu, la queue finit.
-void Live::envoyer(Envoi& e, double vise, double fort, const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
+void Live::envoyer(Envoi& e, std::uint8_t geste, double fort, const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
+    const double vise = vises_[geste];
     if (e.dort && vise <= 0) return;
     const int n = lot.n;
-    if (e.dort) e.calme = 0;
+    if (e.dort) {
+        e.calme = 0;
+        e.doigt.poser(axes_[geste]);
+        e.a_plat = 2;
+    }
     double g[LOT_MAX], d[LOT_MAX];
+    bool bouge = false;
     for (int i = 0; i < n; i++) {
-        const double part = fort * depart(e.dose.passer(vise, part_));
+        bouge = e.doigt.suivre(axes_[geste], part_) || bouge;
+        // La quantité est la hauteur de la Réverbe : de rien au double de ce que dit la dose.
+        const double part = fort * (geste == reg::geste::reverbe ? 1 + e.doigt.v[1] : 1) * depart(e.dose.passer(vise, part_));
         g[i] = part * gauche[i];
         d[i] = part * droite[i];
+    }
+    if (bouge) e.a_plat = 2;
+    if (e.a_plat > 0) {
+        e.a_plat--;
+        regler(e, geste, n);
     }
     Lot le = lot;
     le.r = e.valeurs.vue();

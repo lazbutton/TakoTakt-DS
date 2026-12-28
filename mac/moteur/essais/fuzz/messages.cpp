@@ -101,7 +101,13 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     if (quoi < 230) return msg::Reglage{piste_de(l), 0, reg::id::piste_sorte, static_cast<double>(l.u8() % 2)};
     if (quoi < 234) return msg::Molette{piste_de(l), l.rang8(4), static_cast<float>(l.valeur(-1, 1))};
     // Un geste du live, parfois inconnu, à une dose parfois folle.
-    if (quoi < 236) return msg::LiveDose{l.rang8(static_cast<int>(reg::geste::NOMBRE)), l.u8() % 3 == 0 ? 0.0f : static_cast<float>(l.valeur(-1, 1))};
+    if (quoi < 235) return msg::LiveDose{l.rang8(static_cast<int>(reg::geste::NOMBRE)), l.u8() % 3 == 0 ? 0.0f : static_cast<float>(l.valeur(-1, 1))};
+    // Les pistes qu'il prend, ce que fait son doigt (S513).
+    if (quoi < 236) {
+        const std::uint8_t g = l.rang8(static_cast<int>(reg::geste::NOMBRE));
+        if (l.u8() % 2 == 0) return msg::LiveViser{g, l.u8()};
+        return msg::LiveAxe{g, l.rang8(2), static_cast<float>(l.valeur(-1, 1))};
+    }
     switch (quoi) {
         case 236: return msg::ToutRelacher{};
         case 237:

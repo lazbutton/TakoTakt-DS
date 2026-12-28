@@ -99,6 +99,9 @@
     {"nom": "attraper les deux dernières mesures", "message": {"type": "attraper", "jeton": 7, "mesures": 2}, "hexa": "070000009cc70700000002"},
     {"nom": "une boucle attrapée", "message": {"type": "attrapee", "jeton": 7, "suite": 0, "manque": 0, "mesures": 2, "tempo": 120, "frequence": 48000, "canaux": 2, "gain": 3.5, "trames": [24048, 24048, 24048, 24048, 24048, 24048, 24048, 24048]}, "hexa": "3f000000a6c7070000000000000000020000000000005e4080bb000002000060400800f05d0000f05d0000f05d0000f05d0000f05d0000f05d0000f05d0000f05d0000"},
     {"nom": "trop tôt pour l’attraper", "message": {"type": "attrapee", "jeton": 8, "suite": 2, "manque": 3.25, "mesures": 2, "tempo": 124, "frequence": 0, "canaux": 0, "gain": 0, "trames": []}, "hexa": "1f000000a6c7080000000200005040020000000000005f400000000000000000000000"},
-    {"nom": "un morceau de sa troisième tranche", "message": {"type": "attrapee_son", "jeton": 7, "tranche": 2, "octets": "0100ff7f0080feff"}, "hexa": "13000000a7c70700000002080000000100ff7f0080feff"}
+    {"nom": "un morceau de sa troisième tranche", "message": {"type": "attrapee_son", "jeton": 7, "tranche": 2, "octets": "0100ff7f0080feff"}, "hexa": "13000000a7c70700000002080000000100ff7f0080feff"},
+    {"nom": "le filtre ne prend que la basse et la batterie", "message": {"type": "live_viser", "geste": 0, "pistes": 18}, "hexa": "0400000064c80012"},
+    {"nom": "un geste reprend tout", "message": {"type": "live_viser", "geste": 6, "pistes": 255}, "hexa": "0400000064c806ff"},
+    {"nom": "les répétitions de l’écho", "message": {"type": "live_axe", "geste": 1, "axe": 1, "valeur": 0.75}, "hexa": "0800000065c801010000403f"}
   ]
 }

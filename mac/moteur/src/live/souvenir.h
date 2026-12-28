@@ -33,7 +33,10 @@ public:
     void entendre(const double* gauche, const double* droite, int n) noexcept [[clang::nonblocking]] {
         for (int i = 0; i < n; i++) ligne_[(ecrit_ + static_cast<std::size_t>(i)) & masque_] = effets::couleur::paire(gauche[i], droite[i]);
         ecrit_ += static_cast<std::size_t>(n);
+        sues_ = std::min(sues_ + static_cast<std::size_t>(n), masque_ + 1);
     }
+    // Ce qui venait d'ailleurs ne compte plus : d'autres pistes visées, un temps où personne n'écoutait (S513).
+    void oublier() noexcept [[clang::nonblocking]] { sues_ = 0; }
     // Ce qui n'est pas du son (noyau/garde.h) s'en va ; le reste sert encore.
     void assainir() noexcept [[clang::nonblocking]] {
         for (effets::couleur::Paire& x : ligne_)
@@ -46,7 +49,7 @@ public:
         while (static_cast<double>(taille) < DUREE_S * ctx.frequence + 2 * LOT_MAX) taille *= 2;
         ligne_.assign(taille, effets::couleur::Paire{});
         masque_ = taille - 1;
-        ecrit_ = 0;
+        ecrit_ = sues_ = 0;
         neuf_ = true;
         effet_->preparer(ctx);
     }
@@ -80,7 +83,9 @@ private:
     void lire(int age, int n, double* gauche, double* droite) const noexcept [[clang::nonblocking]] {
         const std::size_t debut = ecrit_ - static_cast<std::size_t>(age);
         for (int i = 0; i < n; i++) {
-            const effets::couleur::Paire x = ligne_[(debut + static_cast<std::size_t>(i)) & masque_];
+            // Plus vieux que ce qu'on sait : du silence.
+            const bool su = static_cast<std::size_t>(age - i) <= sues_;
+            const effets::couleur::Paire x = su ? ligne_[(debut + static_cast<std::size_t>(i)) & masque_] : effets::couleur::Paire{};
             gauche[i] = x[0];
             droite[i] = x[1];
         }
@@ -89,7 +94,7 @@ private:
     std::unique_ptr<Effet> effet_;
     Valeurs avant_;
     std::vector<effets::couleur::Paire> ligne_;
-    std::size_t masque_ = 0, ecrit_ = 0;
+    std::size_t masque_ = 0, ecrit_ = 0, sues_ = 0;
     double frequence_ = 48000, remonte_s_ = DUREE_S;
     bool neuf_ = true;
 };

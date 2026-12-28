@@ -172,6 +172,8 @@ private:
     void dire_sondes(std::uint64_t entendue, const Releve& dernier);
     void ecouter(const msg::Ecoute& e);
     void doser(const msg::LiveDose& l, std::uint16_t code);
+    void viser(const msg::LiveViser& v, std::uint16_t code);
+    void incliner(const msg::LiveAxe& a, std::uint16_t code);
     void attraper(const msg::Attraper& a);
     int donner_la_boucle(int delai);
     void dire_la_largeur(const mixage::Niveaux& general, double commun);

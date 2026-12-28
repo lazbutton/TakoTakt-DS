@@ -333,6 +333,10 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         serveur_.reveiller_pour(ondes_.reveil());
     } else if (const auto* li = std::get_if<msg::LiveDose>(&m)) {
         doser(*li, code);
+    } else if (const auto* vi = std::get_if<msg::LiveViser>(&m)) {
+        viser(*vi, code);
+    } else if (const auto* ax = std::get_if<msg::LiveAxe>(&m)) {
+        incliner(*ax, code);
     } else if (const auto* at = std::get_if<msg::Attraper>(&m)) {
         attraper(*at);
     } else if (const auto* fr = std::get_if<msg::FutRouler>(&m)) {
@@ -464,6 +468,25 @@ void Moteur::doser(const msg::LiveDose& l, std::uint16_t code) {
     if (energie || l.geste == reg::geste::break_ || l.geste == reg::geste::roulement || l.geste == reg::geste::relance)
         conducteur_.envoyer({.quoi = sequence::Commande::Quoi::doser, .rang = l.geste, .valeur = dose});
     else atelier_.doser(l.geste, dose);
+}
+
+// Les pistes d'un geste, et ce que fait son doigt (S513) : comme sa dose, à qui le fait.
+void Moteur::viser(const msg::LiveViser& v, std::uint16_t code) {
+    if (v.geste >= reg::geste::NOMBRE || v.geste == reg::geste::relance || v.geste == reg::geste::energie) {
+        serveur_.envoyer(msg::Ignore{1, 0, v.geste, code});
+        return;
+    }
+    if (v.geste == reg::geste::break_ || v.geste == reg::geste::roulement)
+        conducteur_.envoyer({.quoi = sequence::Commande::Quoi::viser, .pas = v.pistes, .rang = v.geste});
+    else atelier_.viser(v.geste, v.pistes);
+}
+
+void Moteur::incliner(const msg::LiveAxe& a, std::uint16_t code) {
+    if (!live::Live::a_des_axes(a.geste) || a.axe > 1) {
+        serveur_.envoyer(msg::Ignore{1, a.axe, a.geste, code});
+        return;
+    }
+    atelier_.incliner(a.geste, a.axe, static_cast<double>(a.valeur));
 }
 
 // Ce qui vient de passer (S511). La réponse part tout de suite, et le son après elle, un morceau à chaque ronde.

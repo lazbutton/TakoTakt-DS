@@ -500,6 +500,15 @@
       {"nom": "jeton", "type": "u32"},
       {"nom": "tranche", "type": "u8", "quoi": "Le sample, de 0 à 7."},
       {"nom": "octets", "type": "octets", "quoi": "Des entiers de 16 bits, petit-boutistes, les canaux entrelacés : ceux que veut fut_echantillon."}
+    ]},
+    {"code": 51300, "nom": "live_viser", "vers": "moteur", "quoi": "Les pistes que prend un geste du live : les autres ne bougent pas. Un geste tenu passe des unes aux autres sans claquer. Comme sa dose, hors du projet, de l'annulation et de l'export ; il reste jusqu'à ce qu'on le redise, d'un morceau à l'autre.", "champs": [
+      {"nom": "geste", "type": "u8", "quoi": "Le numéro d'un geste (gestes d'adresses.json). Fill et Energy sont à la batterie : ils ne se visent pas (ignore)."},
+      {"nom": "pistes", "type": "u8", "quoi": "Un bit par piste, les tranches 0 à 4 puis 8 à 10. 255 : tout ce qui sort, la console DS comprise, comme au départ. 0 : rien. Une piste du côté DS ne se vise pas."}
+    ]},
+    {"code": 51301, "nom": "live_axe", "vers": "moteur", "quoi": "Ce que fait le doigt d'un geste, en plus de sa dose. Hors du projet, de même.", "champs": [
+      {"nom": "geste", "type": "u8", "quoi": "Filtre, Écho, Bits ou Réverbe ; un autre n'en a pas (ignore)."},
+      {"nom": "axe", "type": "u8", "quoi": "0, en travers : le côté du Filtre (au-dessus de 0, il se ferme par le bas), le temps de l'Écho, la fréquence des Bits, la durée de la Réverbe. 1, en hauteur : la résonance, les répétitions, la finesse (au-dessus de 0, moins de bits), la quantité."},
+      {"nom": "valeur", "type": "f32", "quoi": "De −1 à 1 ; 0, au repos : le geste est celui que sa dose seule dit."}
     ]}
   ],
   "erreurs": [

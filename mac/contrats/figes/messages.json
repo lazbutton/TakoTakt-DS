@@ -89,6 +89,8 @@
     "51010": "variations(u8[],u8[],u16[])",
     "51100": "attraper(u32,u8)",
     "51110": "attrapee(u32,u8,f32,u8,f64,u32,u8,f32,u32[])",
-    "51111": "attrapee_son(u32,u8,octets)"
+    "51111": "attrapee_son(u32,u8,octets)",
+    "51300": "live_viser(u8,u8)",
+    "51301": "live_axe(u8,u8,f32)"
   }
 }

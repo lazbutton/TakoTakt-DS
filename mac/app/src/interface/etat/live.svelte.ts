@@ -8,6 +8,8 @@
 //   live.energie = 0.5             la main sur l'énergie de la batterie : de −1 à 1, 0 au repos ; elle reste où on la laisse
 //   live.relancer(true)            « Fill » tenu : à chaque prise, le fill suivant des quatre ; relancer(false) : lâché
 //   live.rouler(4, 1, 3)           la caisse de la batterie roule à 1/32 (1 : 1/16, 2 : 1/24, 3 : 1/32, 4 : 1/64) ; 0 : lâchée
+//   live.viser('filtre', [1, 4])   ce geste ne prend que ces pistes (leurs tranches) ; null : tout, comme au départ
+//   live.incliner('echo', 'y', 0.5)    ce que fait le doigt, en travers (x) ou en hauteur (y), de −1 à 1 ; 0 : au repos
 //   live.banque                    ce que règlent les huit faders de Jouer : 'volumes', 'panos', 'echo'…
 //   live.moment                    où en est ce qui joue : la scène, sa mesure, celle qui suit, ce qui reste
 //   live.commun                    la largeur de ce qui sort : ce que ses deux voies ont de commun, de −1 à 1
@@ -24,6 +26,7 @@ import {
   BATTERIE,
   ENERGIE_MAX,
   NB_FILLS,
+  TRANCHES_DE_PISTE,
   valeurDe,
   type Json,
   type Projet,
@@ -61,6 +64,18 @@ export function numeroDe(effet: Geste): number {
   if (n === undefined) throw new Error(`le geste « ${effet} » n'est pas au contrat`);
   return n;
 }
+/** Les gestes qui suivent un doigt en plus de leur dose (S513, moteur/src/live/LISEZMOI.md) : en travers, le côté du
+ * filtre, le temps de l'écho, la fréquence, la durée ; en hauteur, la résonance, les répétitions, la finesse, la quantité. */
+export const EFFETS_INCLINES = ['filtre', 'echo', 'bits', 'reverbe'] as const satisfies readonly Effet[];
+export type EffetIncline = (typeof EFFETS_INCLINES)[number];
+export type Axe = 'x' | 'y';
+export type Doigt = Readonly<Record<Axe, number>>;
+const DOIGT_AU_REPOS: Doigt = { x: 0, y: 0 };
+/** Tout ce qui sort, la console de la DS comprise. */
+const TOUT = 255;
+/** Le masque du protocole : un bit par piste, dans l'ordre des tranches. Les huit nommées une à une font tout. */
+const masqueDe = (tranches: readonly number[] | null): number =>
+  tranches === null ? TOUT : TRANCHES_DE_PISTE.reduce((m, t, i) => (tranches.includes(t) ? m | (1 << i) : m), 0);
 const estTenu = (e: Effet): e is EffetTenu => EFFETS_TENUS.some((t) => t === e);
 
 /** La fin du morceau, ou aucune scène : le rang que dit alors le moteur. */
@@ -159,6 +174,9 @@ export class Live {
   rouleaux = $state.raw<readonly Rouleau[]>([]);
   /** Appelé à chaque dose qui change, avec la nouvelle. */
   auMoteur: ((geste: Geste, dose: number) => void) | null = null;
+  /** Appelé quand un geste vise d'autres pistes (un bit par piste, 255 : tout), ou que son doigt bouge (axe : 0, 1). */
+  auVise: ((effet: Effet, pistes: number) => void) | null = null;
+  auDoigt: ((effet: Effet, axe: number, valeur: number) => void) | null = null;
   /** Appelé à chaque fût qui se met à rouler, change de pas ou se lâche (pas : 0). */
   auFut: ((r: Rouleau, velocite: number) => void) | null = null;
 
@@ -194,6 +212,12 @@ export class Live {
     this.auMoteur = (effet, dose) => {
       magasin.envoyer({ type: 'live_dose', geste: numeroDe(effet), dose });
     };
+    this.auVise = (effet, pistes) => {
+      magasin.envoyer({ type: 'live_viser', geste: numeroDe(effet), pistes });
+    };
+    this.auDoigt = (effet, axe, valeur) => {
+      magasin.envoyer({ type: 'live_axe', geste: numeroDe(effet), axe, valeur });
+    };
     this.auFut = (r, velocite) => {
       magasin.envoyer({ type: 'fut_rouler', ...r, velocite });
     };
@@ -208,6 +232,8 @@ export class Live {
       finChangement();
       finEcoute();
       this.auMoteur = null;
+      this.auVise = null;
+      this.auDoigt = null;
       this.auFut = null;
     };
   }
@@ -238,6 +264,37 @@ export class Live {
       this.fill = null;
     }
     this.auMoteur?.('relance', this.fill === null ? 0 : (this.fill + 1) / NB_FILLS);
+  }
+
+  /** Les pistes que prend chaque geste, un bit chacune ; un geste qui n'y est pas prend tout. */
+  private vises = $state.raw<Readonly<Partial<Record<Effet, number>>>>({});
+  /** Ce que fait le doigt de chaque geste ; un geste qui n'y est pas : au repos. */
+  private doigts = $state.raw<Readonly<Partial<Record<Effet, Doigt>>>>({});
+
+  /** Ce geste ne prend plus que ces pistes (leurs tranches) : les autres ne bougent pas. null : tout ce qui sort. Tenu, il
+   * passe des unes aux autres sans claquer. Rendu ou non, il garde ce qu'on lui a dit, jusqu'à remettre(). */
+  viser(effet: Effet, tranches: readonly number[] | null): void {
+    const pistes = masqueDe(tranches);
+    if (pistes === (this.vises[effet] ?? TOUT)) return;
+    this.vises = { ...this.vises, [effet]: pistes };
+    this.auVise?.(effet, pistes);
+  }
+  /** Les tranches que prend ce geste ; null : tout ce qui sort. */
+  vise(effet: Effet): readonly number[] | null {
+    const pistes = this.vises[effet] ?? TOUT;
+    return pistes === TOUT ? null : TRANCHES_DE_PISTE.filter((_, i) => ((pistes >> i) & 1) === 1);
+  }
+
+  /** Le doigt d'un geste, de −1 à 1 ; 0 : au repos. Seuls Filtre, Écho, Bits et Réverbe en font quelque chose. */
+  incliner(effet: EffetIncline, axe: Axe, valeur: number): void {
+    const v = Number.isFinite(valeur) ? borner(valeur, -1, 1) : 0;
+    const avant = this.doigts[effet] ?? DOIGT_AU_REPOS;
+    if (avant[axe] === v) return;
+    this.doigts = { ...this.doigts, [effet]: { ...avant, [axe]: v } };
+    this.auDoigt?.(effet, axe === 'x' ? 0 : 1, v);
+  }
+  doigt(effet: EffetIncline): Doigt {
+    return this.doigts[effet] ?? DOIGT_AU_REPOS;
   }
 
   /** Un fût d'un kit roule à ce pas (1 à 4), ou se lâche (0). Redit, il change de pas sans repartir. */
@@ -299,6 +356,8 @@ export class Live {
   remettre(): void {
     this.toutLacher();
     for (const e of EFFETS_DOSES) this.doser(e, 0);
+    for (const e of [...EFFETS_DOSES, ...EFFETS_TENUS]) this.viser(e, null);
+    for (const e of EFFETS_INCLINES) for (const axe of ['x', 'y'] as const) this.incliner(e, axe, 0);
     this.energie = 0;
     this.fillSuivant = 0;
   }
