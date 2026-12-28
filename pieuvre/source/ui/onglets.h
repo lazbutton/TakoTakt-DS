@@ -142,12 +142,14 @@ static bool batterie_sonne(void)
 }
 
 // Les rails : en haut de l'écran du bas, les pistes (batterie comprise) ou les sections des Réglages. Une case se touche de 0 à 25.
+#define RAIL_BAS 25             // la première rangée de la page, dessous
 static const uint8_t LARG5[NB_PISTES + 1] = { 50, 49, 50, 49, 50 };
 
 // Les pistes (en-tête des pages Pas et Son) : la choisie soulignée de sa teinte, les autres un point, plus gros quand elle sonne.
 static void pastilles(void)
 {
     int x = 4;
+    etage(0, 0, RAIL_BAS);
     for (int t = 0; t <= NB_PISTES; t++)
     {
         bool sonne = t == PISTE_BATTERIE && batterie_sonne();
@@ -158,6 +160,7 @@ static void pastilles(void)
                               .teinte = TEINTES_PISTES[t], .point = sonne ? PART(1.5) : PART(0.8) });
         x += LARG5[t];
     }
+    etage(1, RAIL_BAS, BARRE_Y);
 }
 
 // Les six sections des Réglages ; une septième, Rendus, quand son fragment la donne (pas sur la DS) : elles se serrent.
@@ -167,6 +170,7 @@ static const uint8_t LARG7[NB_SECTIONS + 1] = { 32, 44, 28, 34, 42, 36, 32 };
 static void sections(void)
 {
     const int nb = NB_SECTIONS + rendus_section();
+    etage(0, 0, RAIL_BAS);
     for (int s = 0, x = 4; s < nb; s++)
     {
         const int l = nb > NB_SECTIONS ? LARG7[s] : LARG6[s];
@@ -174,4 +178,5 @@ static void sections(void)
                 &(segment_t){ .choisi = U.section == s && U.page == PAGE_REGLAGES });
         x += l;
     }
+    etage(1, RAIL_BAS, BARRE_Y);
 }

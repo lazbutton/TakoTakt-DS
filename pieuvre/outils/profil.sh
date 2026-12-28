@@ -24,6 +24,8 @@ debuts = [p for p, _ in places]
 n, tout = collections.Counter(), 0
 for l in open(nom + '.txt'):
     m = l.split()
+    if l.startswith('Envoye'):
+        print(l.rstrip())
     if l.startswith('Profil'):
         tout = int(m[2])
     elif l.startswith('P ') and len(m) == 3:

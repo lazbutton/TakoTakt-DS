@@ -38,6 +38,14 @@ static void profil_image(bool vu)       // à chaque image ; `vu` : ce qui suit 
     profil_vu = false;
     timerStop(3);
     fprintf(stderr, "Profil : %u\n", (unsigned)profil_tout);
+    extern uint16_t ecrans_bandes[2][24];
+    for (int e = 0; e < 2; e++)
+    {
+        fprintf(stderr, "Envoye, %s :", e == HAUT ? "haut" : "bas");
+        for (int b = 0; b < 24; b++)
+            fprintf(stderr, " %u", (unsigned)ecrans_bandes[e][b]);
+        fprintf(stderr, "\n");
+    }
     for (int i = 0; i < PROFIL_CASES; i++)
         if (PROFIL_N[i])
             fprintf(stderr, "P %x %u\n", (unsigned)(0x02000000u + ((unsigned)i << PROFIL_GRAIN)), PROFIL_N[i]);

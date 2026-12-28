@@ -16,11 +16,17 @@ void ecrans_init(void)
     ecrans_accent(ACCENT_ROSE); memset(ecran_image, 0, sizeof ecran_image); ecran_sale[HAUT] = ecran_sale[BAS] = 0xffffff; ecrans_envoyer();
 }
 
+#ifdef MESURE_PROFIL
+uint16_t ecrans_bandes[2][24];           // (outils/profil.sh : combien de fois chaque bande est partie)
+#endif
 void ecrans_envoyer(void)
 {
     for (int e = 0; e < 2; e++)
     {
         uint32_t s = ecran_sale[e]; ecran_sale[e] = 0;
+#ifdef MESURE_PROFIL
+        for (int b = 0; b < 24; b++) ecrans_bandes[e][b] += s >> b & 1;
+#endif
         for (int b = 0; s; b++, s >>= 1)
         {   // chaque suite de bandes changées, d'un seul envoi
             if (!(s & 1)) continue;

@@ -176,8 +176,10 @@ static void dessiner_haut(void)
         haut_accueil();
         return;
     }
+    etage(0, 0, 17);
     barre_etat();
     entre_deux();
+    etage(1, 17, PIED_Y - 1);
     // Le dessin de la page et sa bande ; ou le moment qui passe, et la bande.
     if (haut_moment())
         bande();
@@ -192,6 +194,7 @@ static void dessiner_haut(void)
             default: haut_reglages(); break;
         }
     entre_deux();
+    etage(2, PIED_Y - 1, HAUTEUR);
     pied();
 }
 
@@ -521,7 +524,7 @@ static void dessiner(int ecran)
         const int haut = quel_haut();
         if (haut != U.page_haut)
         {
-            zones_oublier(HAUT);
+            zones_oublier_milieu(HAUT);
             cadence_oublier();
             U.page_haut = haut;
         }
@@ -529,7 +532,6 @@ static void dessiner(int ecran)
         dessiner_haut();
         if (zones_changees())
         {
-            zones_oublier(HAUT);
             zones_debut();
             dessiner_haut();
             zones_changees();
@@ -538,10 +540,11 @@ static void dessiner(int ecran)
     }
 
     dessin_ecran(BAS);
-    // Une autre page, ou le message qui apparaît ou s'en va : tout redessiner.
+    // Une autre page : le premier passage ne dessine rien, il dit seulement ce qu'elle contient ; on y choisit où va la croix, puis tout
+    // se dessine une fois.
     if (U.page != U.page_dessinee)
     {
-        zones_oublier(BAS);
+        zones_perdre(BAS);
         U.page_dessinee = U.page;
     }
 
@@ -549,6 +552,7 @@ static void dessiner(int ecran)
     {
         zones_debut();
         nbW = 0;
+        etage(1, 0, BARRE_Y);           // (un rail en prend le haut : pastilles, sections)
         switch (U.page)
         {
             case PAGE_PAS: page_pas(); break;
@@ -563,23 +567,19 @@ static void dessiner(int ecran)
             default: page_wifi(); break;
         }
         entre_deux();
+        etage(2, BARRE_Y, HAUTEUR);
         barre_onglets();
 
-        // D'autres éléments qu'au passage d'avant (groupe Osc/Filtre/Env/LFO,
-        // piste, section) : tout redessiner.
-        if (zones_changees())
-        {
-            zones_oublier(BAS);
-            continue;
-        }
+        // D'autres éléments qu'au passage d'avant (groupe Osc/Filtre/Env/LFO, piste, section) : l'étage est vide, on repasse.
+        const bool change = zones_changees();
         // Aucun élément choisi (page changée) : le premier utile, et on
         // redessine pour le montrer tout de suite. (En Live, rien : on y
         // touche, la croix y lance les scènes.)
+        bool trouve = false;
         if (index_de(U.focus) < 0 && !page_live(U.page))
         {
             // De préférence le pas ou l'accord déjà choisi : changer de page ne
             // fait pas perdre la sélection.
-            bool trouve = false;
             int prefere = U.page == PAGE_PAS ? index_de(cle(W_PAS, id_du_pas()))
                           : (U.page == PAGE_ACCORDS ? index_de(cle(W_ACCORD, U.accord)) : -1);
             if (prefere >= 0)
@@ -597,10 +597,9 @@ static void dessiner(int ecran)
                     trouve = true;
                 }
             }
-            if (trouve)
-                continue;
         }
-        break;
+        if (!change && !trouve)
+            break;
     }
 }
 
