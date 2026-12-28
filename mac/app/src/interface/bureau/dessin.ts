@@ -1,0 +1,83 @@
+// Un dessin du Pupitre posé quelque part : tel quel, à la taille qu'on veut. Il bouge avec la lecture : sa zone se refait à
+// chaque image tant qu'elle tourne. C'est le dessin du haut de l'iPhone (../bras/ecran.svelte.ts), n'importe où.
+import type { DessinDuHaut } from '../bras/page';
+import { atelier } from '../etat/atelier.svelte';
+import { battement } from '../etabli/battement.svelte';
+import { briques } from '../etabli/briques.svelte';
+import { dessiner, type Sujet } from '../pupitre/dessin';
+import { secondes } from '../pupitre/morceau';
+import type { Contexte } from './page';
+
+export type { DessinDuHaut } from '../bras/page';
+
+/** Le nom de l'écran où passe ce qui s'annonce (../etabli/briques.svelte.ts) : la pieuvre de la colonne. */
+export const ICI = 'bureau';
+
+export interface OptionsDeDessin {
+  /** Un dessin dépasse un peu de sa dalle : le nom d'un bras du bout, quand elle en tient sept ou huit. En unités. */
+  readonly bord?: number;
+  /** Sans aucun de ses mots. */
+  readonly muet?: boolean;
+  /** Ce qui s'annonce passe devant lui. */
+  readonly annonces?: boolean;
+}
+
+/** Son coin en (x, y), « z » unités par point de dalle : il en fait 128 × 64. */
+export function poserUnDessin(
+  X: Contexte,
+  page: DessinDuHaut | null,
+  x: number,
+  y: number,
+  z: number,
+  { bord = 4, muet = false, annonces = false }: OptionsDeDessin = {},
+): void {
+  // Lu avant tout le reste : ce qui commence à passer salit la zone, et tout ce qui est ici suit l'image.
+  if (annonces) void briques.passage;
+  void X.pas;
+  const s = (annonces ? lAnnonce() : null) ?? (page === null ? null : leSujet(page));
+  if (s === null) return;
+  const T = X.E.vueDeDessin({ z, x, y, coupe: [x - bord, y, 128 * z + 2 * bord, 64 * z] });
+  T.sansTexte = muet;
+  try {
+    if (s.sien === undefined) dessiner(T, s, 0);
+    else s.sien.dessiner(T, s.etat, s.t);
+  } finally {
+    T.sansTexte = false;
+    T.finir();
+  }
+}
+
+/** Ce qui passe en ce moment sur la pieuvre ; null : rien. */
+function lAnnonce(): (Sujet & Pick<DessinDuHaut, 'sien'>) | null {
+  const passe = briques.sur(ICI);
+  if (passe === null) return null;
+  return {
+    cle: passe.ecran,
+    ecran: passe.ecran,
+    nature: 'annonce',
+    t: battement.n - passe.debut,
+    v: 1,
+    tranche: atelier.piste,
+    etat: { v: [0, 0, 0, 0], ...passe.etat, actif: -1 },
+  };
+}
+function leSujet(page: DessinDuHaut): (Sujet & Pick<DessinDuHaut, 'sien'>) | null {
+  const d = battement.direct;
+  if (d === null) return null;
+  const p = atelier.essai ?? atelier.projet;
+  const { v, ...reste } = page.etat(p, d);
+  const noms = page.noms?.(p);
+  const dits = page.dits?.(p);
+  return {
+    cle: page.cle,
+    ecran: page.ecran,
+    nature: 'geste',
+    t: secondes(page.pas?.(p, d) ?? d.pas),
+    v: battement.allure,
+    tranche: page.tranche,
+    etat: { ...reste, v, actif: page.molette },
+    ...(page.sien === undefined ? {} : { sien: page.sien }),
+    ...(noms === undefined ? {} : { noms }),
+    ...(dits === undefined ? {} : { dits }),
+  };
+}

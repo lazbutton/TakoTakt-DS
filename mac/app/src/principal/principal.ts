@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, session } from 'electron';
 
 import { PLUS_PETITE } from '../interface/modes/taille';
-import { estUnGrossissement } from '../interface/textes/menus';
+import { estUnGrossissement, type CommandeMenu } from '../interface/textes/menus';
 import { CANAUX, type MessageDuMoteur } from '../pont/api';
 import { HORLOGE, Regroupeur } from '../pont/regroupeur';
 import { ouvrirCanaux } from './canaux';
@@ -188,11 +188,12 @@ const aquarium = new Aquarium({
 
 void app.whenReady().then(() => {
   fermerLaSession(session.defaultSession, INTERFACE);
-  poserMenus((commande) => {
+  const faire = (commande: CommandeMenu): void => {
     // Le grossissement se fait ici : la page ne le reçoit que refusé, pour le dire.
     if (estUnGrossissement(commande) && suivie?.faire(commande) === true) return;
     dire(CANAUX.menuCommande, commande);
-  });
+  };
+  poserMenus(faire);
   ouvrirCanaux({
     fenetre: () => fenetre,
     page: PAGE,
@@ -201,6 +202,7 @@ void app.whenReady().then(() => {
     recents: new Recents(join(app.getPath('userData'), 'recents.json')),
     document: documentOuvert,
     recus,
+    montrer: (montree) => poserMenus(faire, montree),
     wifi,
     aquarium,
     volumes,

@@ -29,6 +29,9 @@ export const COMMANDES = {
   ipad: { nom: 'iPad screen…', raccourci: 'CmdOrCtrl+7' },
   // L'établi, la page de l'iPhone et de l'iPad, par-dessus la fenêtre (interface/etabli/, S410).
   etabli: { nom: 'Pocket layout', raccourci: null },
+  // Les deux fenêtres (S601) : la nouvelle (interface/bureau/) et celle d'avant (interface/modes/).
+  'fenetre-neuve': { nom: 'New window', raccourci: null },
+  'fenetre-classique': { nom: 'Classic window', raccourci: null },
   // Toute l'interface, cran par cran (principal/fenetre.ts) : la page n'en reçoit que ce que la fenêtre refuse.
   grossir: { nom: 'Zoom in', raccourci: 'CmdOrCtrl+Plus' },
   reduire: { nom: 'Zoom out', raccourci: 'CmdOrCtrl+-' },
@@ -38,6 +41,19 @@ export const COMMANDES = {
 } as const satisfies Record<string, { nom: string; raccourci: string | null }>;
 
 export type CommandeMenu = keyof typeof COMMANDES;
+
+/** Les quatre lieux de la nouvelle fenêtre, dans l'ordre de sa barre : les mêmes commandes, sous leurs noms. */
+export const LIEUX_DU_MENU = {
+  composer: { lieu: 'compo', nom: 'Compo', raccourci: 'CmdOrCtrl+1' },
+  sculpter: { lieu: 'sound', nom: 'Sound', raccourci: 'CmdOrCtrl+2' },
+  mixer: { lieu: 'mix', nom: 'Mix', raccourci: 'CmdOrCtrl+3' },
+  jouer: { lieu: 'live', nom: 'Live', raccourci: 'CmdOrCtrl+4' },
+} as const satisfies Partial<Record<CommandeMenu, { lieu: string; nom: string; raccourci: string }>>;
+/** Ce que la page dit d'elle au menu : laquelle des deux fenêtres elle montre, et les lieux qu'elle sait ouvrir. */
+export interface FenetreMontree {
+  readonly neuve: boolean;
+  readonly lieux: readonly string[];
+}
 
 export const estUnGrossissement = (c: CommandeMenu): boolean =>
   c === 'grossir' || c === 'reduire' || c === 'taille-normale';

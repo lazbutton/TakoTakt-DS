@@ -2,13 +2,15 @@
 // appellent chaque « click »). L'identifiant d'une entrée qui parle à la fenêtre est sa commande.
 import type { MenuItemConstructorOptions } from 'electron';
 
-import { COMMANDES, MENUS, type CommandeMenu } from '../interface/textes/menus';
+import { COMMANDES, LIEUX_DU_MENU, MENUS, type CommandeMenu, type FenetreMontree } from '../interface/textes/menus';
 
 export interface OptionsMenus {
   nom: string;
   /** Hors de l'app empaquetée : les outils de développement. */
   developpement: boolean;
   faire: (commande: CommandeMenu) => void;
+  /** La fenêtre que montre la page (S601) ; sans rien : celle d'avant. */
+  montree?: FenetreMontree;
 }
 
 export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
@@ -22,12 +24,17 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
     };
   };
   const trait: MenuItemConstructorOptions = { type: 'separator' };
+  const { neuve, lieux } = o.montree ?? { neuve: false, lieux: [] };
+  /** La nouvelle fenêtre : ses quatre lieux, dans l'ordre de sa barre ; éteint, il n'est pas encore fait. */
+  const quatre = (Object.keys(LIEUX_DU_MENU) as (keyof typeof LIEUX_DU_MENU)[]).map((c): MenuItemConstructorOptions => {
+    const { lieu, nom, raccourci } = LIEUX_DU_MENU[c];
+    return { ...entree(c), label: nom, accelerator: raccourci, enabled: lieux.includes(lieu) };
+  });
   const presentation: MenuItemConstructorOptions[] = [
-    entree('composer'),
-    entree('jouer'),
-    entree('sculpter'),
-    entree('mixer'),
-    entree('accords'),
+    ...(neuve ? quatre : [entree('composer'), entree('jouer'), entree('sculpter'), entree('mixer'), entree('accords')]),
+    trait,
+    { ...entree('fenetre-neuve'), type: 'radio', checked: neuve },
+    { ...entree('fenetre-classique'), type: 'radio', checked: !neuve },
     trait,
     entree('controleurs'),
     entree('mini'),
@@ -35,8 +42,7 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
     entree('etabli'),
     trait,
     // Ce que « au plus simple » sort de l'écran y revient (S200).
-    entree('expert'),
-    trait,
+    ...(neuve ? [] : [entree('expert'), trait]),
     entree('grossir'),
     // Le « + » d'un clavier français ou américain est la majuscule de « = » : ⌘ = grossit aussi, sans se montrer.
     {
@@ -92,7 +98,7 @@ export function gabaritDesMenus(o: OptionsMenus): MenuItemConstructorOptions[] {
         { role: 'cut', label: MENUS.couper },
         { role: 'copy', label: MENUS.copier },
         { role: 'paste', label: MENUS.coller },
-        entree('dupliquer'),
+        ...(neuve ? [] : [entree('dupliquer')]),
         { role: 'selectAll', label: MENUS.toutSelectionner },
       ],
     },

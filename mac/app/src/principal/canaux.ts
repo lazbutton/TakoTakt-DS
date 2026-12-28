@@ -11,6 +11,7 @@ import { app, ipcMain, type BrowserWindow, type IpcMainEvent, type IpcMainInvoke
 
 import { NOMBRES } from '../gen/registre';
 import { EXPORTER } from '../interface/textes/exporter';
+import type { FenetreMontree } from '../interface/textes/menus';
 
 import {
   CANAUX,
@@ -71,6 +72,8 @@ export interface OptionsCanaux {
   document: DocumentOuvert;
   /** Le fichier que macOS a donné. */
   recus: Recus;
+  /** Laquelle des deux fenêtres la page montre : le menu la suit. */
+  montrer: (fenetre: FenetreMontree) => void;
   /** Les morceaux qu'une DS envoie. */
   wifi: Wifi;
   /** L'écran de l'iPad. */
@@ -376,6 +379,14 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
       if (await surUneCarte(chemin, o.volumes)) return echec('carte_ds', chemin);
       return partir(chemin);
     });
+  });
+
+  // Le menu suit la fenêtre que montre la page
+  ipcMain.on(CANAUX.menuMontrer, (e, fenetre: unknown) => {
+    if (!deNotrePage(e) || typeof fenetre !== 'object' || fenetre === null) return;
+    const { neuve, lieux } = fenetre as { neuve?: unknown; lieux?: unknown };
+    if (typeof neuve !== 'boolean' || !Array.isArray(lieux)) return;
+    o.montrer({ neuve, lieux: lieux.filter((l) => typeof l === 'string') });
   });
 
   // Le projet ouvert

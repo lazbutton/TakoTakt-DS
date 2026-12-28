@@ -1,6 +1,7 @@
 // Ce que le menu de macOS demande à la fenêtre. Les raccourcis tapés dans la page sont pris par elle
 // (preventDefault, Fenetre.svelte), ce qui empêche alors le menu de les refaire.
 import type { Pont } from '../../pont/api';
+import { quelle } from '../bureau/quelle.svelte';
 import { atelier } from '../etat/atelier.svelte';
 import { lieux } from '../etat/lieux.svelte';
 import { modes } from '../etat/modes.svelte';
@@ -44,6 +45,10 @@ export function executer(commande: CommandeMenu): void {
       return mini.basculer();
     case 'etabli':
       return void import('../etabli/poser').then((m) => m.basculerLEtabli());
+    case 'fenetre-neuve':
+      return quelle.montrer('neuve');
+    case 'fenetre-classique':
+      return quelle.montrer('classique');
     // Fait par l'app (principal/fenetre.ts) : ils n'arrivent ici que refusés.
     case 'grossir':
       return atelier.annoncer(GROSSISSEMENT.auPlus);

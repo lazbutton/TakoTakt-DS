@@ -1,0 +1,15 @@
+// La nouvelle fenêtre du Mac (S601) : les mots du socle, tels qu'ils se dessinent, en capitales. Ce qui est un bras, ce
+// qu'il joue et ses actes sont ceux de l'iPhone (bras-socle.ts) : le même mot partout pour la même chose.
+export const BUREAU = {
+  /** Ce qu'en dit un lecteur d'écran. */
+  dit: 'TakoTakt',
+  nom: 'Name',
+  lieux: { compo: 'COMPO', sound: 'SOUND', mix: 'MIX', live: 'LIVE' },
+  rec: 'REC',
+  bpm: (tempo: string): string => `${tempo} BPM`,
+  ajouter: 'ADD A TRACK',
+  actes: { type: 'TYPE', nommer: 'NAME', seule: 'SOLO', copier: 'COPY', oter: 'REMOVE' },
+  annuler: 'CANCEL',
+  fini: 'DONE',
+  lettres: ['A', 'B', 'C', 'D'],
+} as const;

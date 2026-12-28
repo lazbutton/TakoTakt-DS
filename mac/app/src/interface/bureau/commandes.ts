@@ -1,0 +1,54 @@
+// Ce que le menu de macOS demande à cette fenêtre. Rend faux : à l'app de le faire (../modes/commandes.ts).
+//
+// Ce que la nouvelle fenêtre n'a pas encore s'ouvre tel quel, dans sa feuille d'avant (Feuilles.svelte) : un morceau neuf,
+// l'import de la DS, l'export, les réglages. Les contrôleurs, eux, ne se montrent pas ici : leur entrée du menu est à la
+// fenêtre d'avant.
+import { annulation } from '../etabli/defaire';
+import { lieux } from '../etat/lieux.svelte';
+import { exporter, importer } from '../modes/actions';
+import { bureau, type NomDeLieu } from './etat.svelte';
+import { quelle } from './quelle.svelte';
+
+const LIEU: Readonly<Record<string, NomDeLieu>> = { composer: 'compo', sculpter: 'sound', mixer: 'mix', jouer: 'live' };
+/** Celles de la fenêtre d'avant, qui n'ont rien à faire ici. */
+const AILLEURS = new Set(['accords', 'dupliquer', 'expert']);
+
+export function commander(commande: string): boolean {
+  const lieu = Object.hasOwn(LIEU, commande) ? LIEU[commande] : undefined;
+  if (lieu !== undefined) {
+    lieux.fermer();
+    bureau.aller(lieu);
+    return true;
+  }
+  // Dans un champ, ⌘Z défait la frappe : l'app le sait.
+  const dansUnChamp = document.activeElement?.matches('input, textarea') ?? false;
+  switch (commande) {
+    case 'annuler':
+    case 'refaire':
+      if (dansUnChamp) return false;
+      if (commande === 'annuler') annulation.defaire();
+      else annulation.refaire();
+      return true;
+    case 'importer':
+      importer();
+      return true;
+    case 'exporter':
+      exporter();
+      return true;
+    case 'reglages':
+      lieux.ouvrirPardessus('reglages', { page: 'son' });
+      return true;
+    case 'ipad':
+      lieux.ouvrirPardessus('reglages', { page: 'ipad' });
+      return true;
+    case 'apropos':
+      lieux.ouvrirPardessus('reglages', { page: 'apropos' });
+      return true;
+    case 'controleurs':
+      quelle.montrer('classique');
+      lieux.ouvrir('manettes');
+      return true;
+    default:
+      return AILLEURS.has(commande);
+  }
+}
