@@ -42,3 +42,6 @@ all: sans_virgule
 sans_virgule: $(ROM)
 	@if $(PREFIX)nm $$(find $(BUILDDIR)/.. -name '*.o' | grep -v '/main.c.o') | grep -E ' U __aeabi_([fd]|i2[fd]|ui2[fd]|u?l2[fd])'; then echo "De la virgule flottante reste dans le crayon ou dans un dessin."; exit 1; fi
 .PHONY: sans_virgule
+ifeq ($(PROFIL),1)
+build/$(NAME)/%.o: CFLAGS += -g
+endif
