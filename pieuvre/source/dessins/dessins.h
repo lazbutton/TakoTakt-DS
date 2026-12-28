@@ -82,9 +82,9 @@ dessin_t dessin_montagnes;      // Son : ENV. v : ATTACK, DECAY, SUSTAIN, RELEAS
 dessin_t dessin_bateau;         // Son : LFO. v : SHAPE, RATE (en notes), la dose, -
 dessin_t dessin_phare;          // Son : STEREO, VOLUME, PAN, ECHO. v : PAN, STEREO, ECHO, VOLUME
 // P22
-dessin_t dessin_ciel;           // Son : la vue des sons. v : la famille, le son, -, -
-dessin_t dessin_cactus;         // Son : la carte vide, ou absente. Tout est dans `plus`
-dessin_t dessin_piano;          // Son : le piano. Tout est dans `plus`
+dessin_t dessin_ciel;           // Son : la vue des sons. v : la figure, le rang, combien ; dits[0] : son nom écrit ; nom : le son
+dessin_t dessin_cactus;         // Son : la carte vide, ou absente. v[0] : ça joue ; nom : les grands mots ; dits[0] : les petits
+dessin_t dessin_piano;          // Son : le piano. dits[0] : la piste ; nom : le son ; plus : un piano_t (piano.h)
 // P23
 dessin_t dessin_goutte;         // Son : un fût. v : TUNE, TONE, DECAY, LEVEL
 dessin_t dessin_ciseaux;        // Son : un sample, un fût en sample. v : le début de la boucle, sa fin, -, -
