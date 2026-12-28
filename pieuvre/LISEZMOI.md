@@ -91,4 +91,6 @@ Elle sauve encore, puis met `takotakt.nds` et `takotakt-lab.nds` à la place de 
 
 **Un accroc qui reste** : ouvrir, pendant que ça joue, un morceau qui charge un gros sample coupe le son un instant. (Ouvrir la liste des morceaux et enregistrer le faisaient aussi, dans l'ancienne ROM comme dans la première posée ; corrigé le 28 décembre 2026.)
 
-**Pas vérifié** : une vraie DS. Donc la lisibilité du trait, le toucher, la charge réelle (melonDS ne compte pas les ratés du cache), le Wi-Fi quand il transporte quelque chose, deux vraies consoles, un sample qui joue pendant qu'on mesure.
+**Vérifié sur la vraie DS** (28 décembre 2026) : elle démarre, joue, enregistre, et tout s'y lit.
+
+**Pas vérifié** : la charge réelle sur la console (melonDS ne compte pas les ratés du cache), l'écoute, le Wi-Fi quand il transporte quelque chose, deux vraies consoles, un sample qui joue pendant qu'on mesure.
