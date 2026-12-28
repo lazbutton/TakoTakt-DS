@@ -6,10 +6,11 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 
 **La maquette fait foi** : l'artefact « TakoTakt DS · maquette », tes mots « Parfait » compris. 19 fiches en cinq vagues, trois livraisons installables.
 
-## Où on en est (28 décembre 2026, 14 h)
+## Où on en est (28 décembre 2026, 16 h)
 
 - **Les vagues 2 et 3 sont faites, vérifiées et fusionnées** (« continue les fiches », le 28 décembre, avant l'essai de la livraison 1 sur ta DS) : toutes les pages du jeu sont au trait, l'ancien dessin ne sert plus à aucune. 0 échec partout, onze graines de gestes au hasard comprises.
-- **La vague 4 suit sans attendre** : « Enchaîne P30 et P31 dès que tout est fusionné ». Tout s'arrête avant ta carte (P32). Les sessions s'archivent à mesure (« Archive les autres fiches dès qu'elles sont fusionnées ») ; celles de P05 et de P12 après.
+- **P30, le miroir et le groupe, est faite et fusionnée.** L'interface d'aujourd'hui et la nouvelle se suivent dans les deux sens (DS et iPhone), par un essai qui fait tourner les deux programmes l'un contre l'autre (`essais/duel`, dix secondes) ; un chef et un membre jouent ensemble, par la box et sans box, un projet envoyé et ouvert. Il n'y a plus rien de l'ancien dessin dans la ROM : 11,7 Ko rendus. **Pas vérifié : deux vraies consoles, un vrai iPhone.**
+- **P31, la charge et la mémoire, est en cours** (« Enchaîne P30 et P31 dès que tout est fusionné »). Tout s'arrête avant ta carte (P32). Les sessions des fiches sont toutes archivées.
 - **Un choix de P21, à voir** : les enveloppes et les LFO dessinent la vraie forme du son (une montée droite, une chute en courbe, la vraie vitesse), pas les pentes en S de la maquette. Les écrans du haut d'ENV, de LFO et du phare s'écartent donc un peu de leurs planches ; tout le reste y est.
 - **Ton avis sur la vraie DS** reste le bienvenu à tout moment : si le trait ne va pas, il se corrige dans un seul endroit, `source/trait/`, sans refaire les pages.
 - **Acceptés** (« Les quatre choix me vont », le 28 décembre à 12 h 28) : la flûte écrit l'octave d'un accord quand ce n'est pas la 3 (OCT 4) ; ce qui attend dans Live est en ambre en haut aussi, avec un compte à rebours ; sur Réseaux, CONSOLE SETTINGS et OFF sont en bas (en haut dans le jeu d'aujourd'hui) ; sur Groupe, MIRROR est toujours là (le jeu ne le montre que par la box).
@@ -133,6 +134,7 @@ Sans les tampons (`trait/tampon.h`), les mêmes : 4,4 à 11,7 ms à l'ordinaire,
 - **Un dessin qui vit prend 5 % au plus** (P05) : au-dessus de 5 ms, il fait moins de dix images par seconde (les oiseaux, sept). La charge fait des pointes de cinq ou six centièmes que sa moyenne ne dit pas.
 - **Un dessin qui vit prend 5,5 %** (l'iris, dix images par seconde) : il tient dans ce que coûtait l'ancien écran du haut. Un seul instrument à quatorze voix, l'iris ouvert (`MESURE=1 PAGE=2`) : 73 % en tout, 74 au pire.
 - **Sa cadence suit la charge** (`ui/cadence.h`) : dix images par seconde au plus ; dès que le reste dépasse la visée moins ce qu'il coûte, il en fait moins, jusqu'à une par seconde, et une seule aussi pendant les trois secondes qui suivent un décrochage. Son horloge ne passe pas 150 à la noire. La démo ne l'a jamais fait ralentir ; le calcul est essayé sur le Mac, pas encore vu à l'œuvre dans une ROM surchargée.
+- **Après P30** : 2 855 088 octets libres, 55 Ko au-dessus de la limite ; le fichier, 771 Ko. La charge ne bouge pas.
 - **Après la vague 3** : 2 842 320 octets libres, 42 Ko au-dessus de la limite ; le fichier, 784 Ko. Page par page, au pire : OSC 72, FILTER 77, ENV 77, LFO 77, MORE 76, la batterie 77, la vue des sons et le piano 79, Tenir 73 (82, tout tenu), Mixage 76. **Le tour de toutes les pages : 84**, sans décrochage : c'est à P31.
 - **La mémoire, après P10 à P14** : 2 862 752 octets libres, 27 Ko de moins qu'aujourd'hui, 62 Ko au-dessus de la limite. L'ancien écran de connexion en a rendu 5. Le fichier : 763 Ko.
 - **La mémoire, après P05** : 2 889 512 octets libres contre 2 887 784, soit 1,7 Ko de plus qu'aujourd'hui. Les cinq dessins et les tampons ont pris 24 Ko ; les dessins et les moments compilés au plus court, une feuille de brouillon commune et deux des anciennes polices (la grasse, celle des titres) en ont rendu 14. Mémoire rapide du code : inchangée. Le fichier : 737 Ko.

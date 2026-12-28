@@ -48,6 +48,7 @@ Un seul programme en plusieurs fichiers : `ui.c` les inclut tous, tout y est `st
 | P21 (faite) | `page_son_env.h` |
 | P22 (faite) | `page_sons.h`, `lot_sons.h` |
 | P23 (faite) | `page_futs.h`, `page_sample.h`, `lot_futs.h`, `lot_grain.h`, `lot_sequence.h` |
+| P30 (faite) | `miroir.h`, `lot_rendus.h` (l'écran des rendus d'un iPhone chef : la logique de `source/ds/ui_rendus.h`, un changement de l'un se reporte dans l'autre) ; `essais/duel*` |
 
 Chacune a aussi ses dessins, posés vides dans `source/dessins/` (`dessins.h` dit lesquels).
 
@@ -69,13 +70,15 @@ Chacune a sa branche ; le pilote les fusionne l'une après l'autre. Pour que cel
 3. **L'écran du bas** : `ajouter`, une signature en nombres, `zone`, `place_neuve`, puis les outils. Rien de `dessin.h` (`d_…`, `tx…`, `C_…`, `POLICE_…`), ni `sous`, ni `support_…` : ce sont ceux d'avant. Les places et les cibles sont celles de la maquette, à deux pixels près celles du jeu.
 4. **Les textes** par la table. Un dessin qui lit un âge à l'arrêt se fige sur une vieille image si rien ne le redemande : le figer (`roue_t.arret`) ou le tenir pour vivant (`haut_du` le fait tant qu'une note de sa piste a moins de seize pas). L'essai d'interface finit par la liste de ce qu'on a demandé et qui n'y est pas.
 5. **Vérifier** : `./commun` (ses états contre `maquette/reference/`, dans `commun_<page>.h`), `./interface` et `./interface_32` (0 échec, les gestes au hasard compris), les planches regardées ; `MESURE=2 PAGE=…` avant et après ; la ligne « Memoire ».
-6. **Ôter ce qui ne sert plus** : l'ancien dessin de la page. Dans `haut.h` et `elements.h`, ce que plus personne n'appelle (le compilateur le dit) : au pilote. Les anciennes polices qui restent (la petite, celle du texte, les capitales : 12 Ko) s'en vont avec leur dernier usage.
+6. **Ôter ce qui ne sert plus** : l'ancien dessin de la page. Dans `haut.h` et `elements.h`, ce que plus personne n'appelle (le compilateur le dit) : au pilote.
 
 À savoir :
 - `make` (3.81) compare les dates à la seconde : un fichier remis en état dans la seconde n'est pas recompilé. `touch`, puis recommencer.
 - Un cadre dépasse d'un pixel au-dessus d'une case (`y - 1`) : rien d'autre ne se dessine sur cette rangée.
 - Une zone ne se demande qu'une fois par passage : deux fois, et tout l'écran se refait sans fin (25 % du processeur, sans rien à voir).
 - Les petites capitales n'ont pas de « m » : un accord mineur s'écrit en lettres fines (`FIN_9`, `FIN_18`), sinon Cm devient CM.
+- `interface_32` compare avec des écrans de miroir que `interface` écrit : les passer dans cet ordre, sinon il échoue sur de vieilles images.
+- `./duel` : l'interface d'aujourd'hui contre la nouvelle, dans les deux sens. Tout changement de la vue du miroir, d'un geste ou d'une page passe par lui.
 - L'essai compare chaque image à un écran redessiné d'un coup : un dessin y suit l'état sans attendre (`cadence_libre`). Un dessin qui se souviendrait de quelque chose s'y verrait.
 - Sur la carte, le Lab ouvre `takotakt.nds` au retour : tant que cette ROM s'appelle `takotakt-pieuvre.nds`, on revient dans celle d'aujourd'hui, avec le projet qu'on avait. Posée sous le nom `takotakt.nds`, l'aller et le retour marchent (huit démarrages dans melonDS).
 
