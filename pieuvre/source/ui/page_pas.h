@@ -18,22 +18,6 @@ static bool fut_coupe(int f)
     return (P->batterie.muets >> f) & 1;
 }
 
-// « Caisse Claire » : le fût et son son.
-static void nom_son_fut(int f, char *b, int n)
-{
-    // (son sample, s'il en joue un : lot_futs.h)
-    const char *sample = futs_nom_sample(f);
-    snprintf(b, (size_t)n, "%s %s", NOMS_FUTS[f],
-             sample ? sample : NOMS_MODELES[f][borner(P->batterie.modele[f], 0, nb_modeles_fut(f) - 1)]);
-}
-
-// Ce nom dans une signature (le modèle y est déjà : le sample en plus).
-static uint32_t sig_son_fut(uint32_t s, int f)
-{
-    const char *sample = futs_nom_sample(f);
-    return sig_texte(s, sample ? sample : "");
-}
-
 // Les fûts en segments (W_FUT), sous les pas : une pastille qui s'allume
 // quand il sonne, le nom barré de rouge quand il est coupé, un cadre de la
 // couleur d'attente quand une coupure attend la mesure suivante. Le toucher
@@ -44,7 +28,7 @@ static void segments_futs(int x, int y, int l)
 {
     for (int f = 0; f < NB_FUTS; f++)
     {
-        const int xa = x + f * l / NB_FUTS, sl = x + (f + 1) * l / NB_FUTS - xa;
+        const int xa = x + f * ((l + 1) / NB_FUTS), sl = l / NB_FUTS;
         const bool coupe = fut_coupe(f), sonne = !coupe && synthe_frappe_en_cours(f);
         segment(W_FUT, f, xa, y, sl, 22, dire(NOMS_FUTS[f]),
                 &(segment_t){ .choisi = U.fut == f, .coupe = coupe, .attend = seq_coupures_en_attente() >> (COUPURE_FUT + f) & 1,
@@ -202,11 +186,24 @@ static void segments_sons(int x, int y, int l)
     const int f = U.fut, modeles = nb_modeles_fut(f), nb = modeles + futs_segment();
     const bool au_sample = futs_au_sample(f);
     const int m = borner(P->batterie.modele[f], 0, modeles - 1);
+    // Chacun a la place de son mot, le même blanc entre deux ; le premier et le dernier vont jusqu'aux bords.
+    const char *noms[NB_MODELES_FUT + 1];
+    int w[NB_MODELES_FUT + 1], reste = PX(l - 8);
     for (int k = 0; k < nb; k++)
     {
-        const int xa = x + k * l / nb, sl = x + (k + 1) * l / nb - xa;
-        segment(W_BOUTON, k < modeles ? B_SON_FUT + k : B_FUT_SAMPLE, xa, y, sl, 22, dire(k < modeles ? NOMS_MODELES[f][k] : "Smpl"),
-                &(segment_t){ .choisi = k < modeles ? k == m && !au_sample : au_sample, .teinte = TEINTES_PISTES[PISTE_BATTERIE] });
+        noms[k] = dire(k < modeles ? NOMS_MODELES[f][k] : "Smpl");
+        w[k] = largeur_mot(MOT_7, noms[k]);
+        reste -= w[k];
+    }
+    const int blanc = reste / (nb - 1);
+    for (int k = 0, mx = PX(x + 4), xa = x; k < nb; k++)
+    {
+        const int fin = k == nb - 1 ? x + l : (mx + w[k] + blanc / 2 + PX(0.5)) / PX(1);
+        segment(W_BOUTON, k < modeles ? B_SON_FUT + k : B_FUT_SAMPLE, xa, y, fin - xa, 22, noms[k],
+                &(segment_t){ .choisi = k < modeles ? k == m && !au_sample : au_sample, .teinte = TEINTES_PISTES[PISTE_BATTERIE],
+                              .dx = mx + w[k] / 2 - (PX(xa) + PX(fin - xa) / 2) });
+        mx += w[k] + blanc;
+        xa = fin;
     }
 }
 
@@ -312,7 +309,9 @@ static void page_pas(void)
         // de la séquence la donne (la place du pas : lot_sequence.h)
         bande_pages(LIGNE_Y);
         int pas[5] = { F_PAS_VAL, F_PAS_VEL, F_PAS_DUREE, F_PAS_PROB };
-        panneau_reglages(4, PANNEAU_Y, 248, PANNEAU_H, pas, 4 + sequence_champs(pas + 4), 0, NULL);
+        static const uint8_t CINQ[5] = { 49, 50, 50, 49, 50 };      // (la place d'un pas : les cases de la maquette, au pixel)
+        const int n = 4 + sequence_champs(pas + 4);
+        panneau_reglages(4, PANNEAU_Y, 248, PANNEAU_H, pas, n, 0, n > 4 ? CINQ : NULL);
         return;
     }
     // La piste, et la corbeille (elle efface les pas de la piste, toutes pages)

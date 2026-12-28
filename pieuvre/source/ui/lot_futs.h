@@ -43,8 +43,8 @@
 //                          chef. Les touches d'un miroir ne font rien : rien d'autre ne t'y appelle que la
 //                          tâche (TACHE_DEBUT), la vue et tes dessins.
 //
-// Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { sous(x, y, l, h); … d_clip_tout(); }), sa
-// signature faite de nombres ; un décor : DECOR_LOT(LOT_FUTS, n). Les teintes viennent de la palette (C_…, COUL).
+// Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { place_neuve(…); … }), sa signature faite de
+// nombres ; un décor : DECOR_LOT(LOT_FUTS, n) ; les outils : outils.h, elements.h.
 // En Compo, aucune cible sous 24 × 22 (cibles_futs de ton essai le vérifie). Un texte de l'écran : court, en français.
 // Ton essai : essais/interface_futs.h.
 //
@@ -68,9 +68,8 @@
 //   futs_nom_sample(fut)   le nom du sample que joue ce fût, NULL s'il joue un modèle : l'écran du haut et Live
 //                          disent alors « Kick <ce nom> » (il entre dans leurs signatures). Un miroir n'a pas la
 //                          carte du chef : ce nom passe par ta zone de la vue.
-//   futs_haut(c)           l'écran du haut de la page Son de la batterie, sous son titre (à partir de y = 37 ;
-//                          c : la couleur de la batterie) : vrai si tu l'as dessiné (le fût choisi joue son
-//                          sample : son onde, son poids), faux pour laisser la forme et les sons du modèle.
+//   futs_haut(c)           l'écran du haut de la page Son de la batterie : vrai si tu l'as dessiné (le fût choisi joue son
+//                          sample : son onde, ses réglages), faux pour laisser la goutte du modèle (page_futs.h).
 
 // Mes champs : l'étouffement, et trois cases éteintes, qui prennent la place
 // d'Accord, Déclin et Timbre quand le fût joue son sample : ils ne règlent que
@@ -253,7 +252,7 @@ static void futs_ecrire(int id, int v)
 static const char *futs_nom(int id)
 {
     if (id >= F_FUT_ETEINT && id < F_FUT_ETEINT + 3)
-        return champ_nom(F_SON + id - F_FUT_ETEINT);
+        return (const char *const[3]){ "Accord|fût", "Déclin", "Timbre" }[id - F_FUT_ETEINT];      // (« Accord » du fût, pas du morceau)
     return "Étouffe";
 }
 
@@ -488,73 +487,63 @@ static const char *futs_nom_sample(int fut)
     return nom;
 }
 
-// L'écran du haut : l'onde du sample et sa durée, son poids ; s'il manque,
-// pourquoi. Puis ce qui le règle : son volume, son écho, son étouffement.
+// Où en est le sample de ce fût (SAMPLE_…) ; chez un miroir, chez son chef.
+static int futs_etat(int fut)
+{
+    return futs_vu()->etat[fut];
+}
+
+// Ce que règle cette case n'a rien à quoi s'appliquer : le timbre d'un modèle quand le fût joue son sample ; ce qu'est un sample
+// qui ne joue pas. Elle est en gris.
+static bool sans_son(int id)
+{
+    return (id >= F_FUT_ETEINT && id < F_FUT_ETEINT + 3)
+           || ((id == F_SAMPLE || id == F_ZONES || id == F_DEPART || id == F_BOUCLE) && sample_vu()->etat != SAMPLE_PRET);
+}
+
+// L'écran du haut d'un fût qui joue son sample : les ciseaux, son onde lue à chaque coup ; dessous, son volume, son écho, son
+// étouffement, son nom. S'il manque : la loupe ; mais la goutte dès que la croix est sur le timbre du modèle, qui joue à sa place.
 static bool futs_haut(couleur_t c)
 {
+    (void)c;
     const int f = U.fut;
     if (!futs_au_sample(f))
         return false;
     const futs_vu_t *v = futs_vu();
-    const int etat = v->etat[f];
-    uint32_t sg = sig(sig(sig(sig(sig(f, etat), v->ko), v->ms), P->batterie.muet), c);
-    for (int i = 0; i < ONDE_FUT; i++)
-        sg = sig(sg, v->onde[i]);
-    if (zone(DECOR_LOT(LOT_FUTS, 0), sg))
+    const int16_t CHAMPS[4] = { (int16_t)(F_F_VOLUME + f), (int16_t)(F_F_ECHO + f), F_ETOUFFE, -1 };
+    const int8_t croix = croix_du_fut(CHAMPS);
+    if (v->etat[f] != SAMPLE_PRET)
     {
-        const int x = 4, y = 37, x0 = x + 6, L = 236, ym = y + 51;
-        char t[16];
-        const bool pret = etat == SAMPLE_PRET;
-        panneau_haut(x, y, 248, 106, "SAMPLE", pret ? texte_ko(v->ko, t) : "", false, c);
-        if (!pret)
-        {
-            tx_c(x, y + 52, 248, &POLICE_TEXTE, C_ALERTE, etat == SAMPLE_LOURD ? "Trop lourd"
-                                                          : etat == SAMPLE_ILLISIBLE ? "Illisible" : "Absent de la carte");
-            tx_c(x, y + 66, 248, &POLICE_PETITE, C_LEGENDE, "Le modèle joue");
-        }
-        else
-        {
-            d_rect(x0, ym, L, 1, C_CASE);
-            for (int i = 0; i < ONDE_FUT; i++)
-            {
-                int h = v->onde[i] * 5 / 2;
-                d_rect(x0 + 5 + i * 6, ym - h, 4, 2 * h + 1, c);
-            }
-            for (int k = 0; k < 3; k++)
-                d_rect(x0 + k * 118, y + 93, 1, 3, C_CREUX);
-            tx(x0, y + 102, &POLICE_PETITE, C_LEGENDE, "0");
-            txf(x0 + 118, y + 102, &POLICE_PETITE, C_LEGENDE, "%d ms", v->ms / 2);
-            snprintf(t, sizeof(t), "%d ms", v->ms);
-            tx_d(x + 242, y + 102, &POLICE_PETITE, C_LEGENDE, t);
-        }
-        d_clip_tout();
+        for (int k = 0; k < NB_SONS_FUT; k++)
+            if (U.focus_haut == cle(W_CHAMP, F_SON + k))
+                return false;
+        haut_loupe(v->etat[f], futs_nom_sample(f));
+        return true;
     }
-    const batterie_t *b = &P->batterie;
-    const int ids[3] = { F_F_VOLUME + f, F_F_ECHO + f, F_ETOUFFE };
-    const int valeurs[3] = { b->son[f][SON_VOLUME], b->echo[f], P->etouffe[f] };
-    int eclaire = -1;
+    const bool vit = fut_vit(f);
+    const int32_t age = MUSIQUE.coup[f].age;
+    ruban_t R = { .onde = v->onde, .nb = ONDE_FUT, .haut = ONDE_MAX, .lecture = (int16_t)lecture_au_repos(0, LU), .noms = { champ_dit(CHAMPS[0]), champ_dit(CHAMPS[1]), champ_dit(CHAMPS[2]), dire("Sample") } };
+    if (vit)
+    {   // depuis son dernier coup ; fini, ou coupé par un fût de son groupe : il se tait
+        const int64_t lu = age >= JAMAIS ? LU : (int64_t)age_ms(age) * LU / maxi(v->ms, 1);
+        R.lecture = (int16_t)(lu < LU && fut_etouffe(f) >= JAMAIS ? lu : -1);
+    }
+    etat_t E = { .v = { 0, 100 }, .actif = croix, .piste = PISTE_BATTERIE, .plus = &R };
+    uint32_t s = sig(sig(sig(sig(f, v->ko), v->ms), v->grandes[f]), 9);
     for (int k = 0; k < 3; k++)
-        if (U.focus_haut == cle(W_CHAMP, ids[k]))
-            eclaire = k;
-    if (zone(DECOR_LOT(LOT_FUTS, 1), sig(sig(sig(sig(sig(f, eclaire), valeurs[0]), valeurs[1]), valeurs[2]), c)))
+        s = sig(s, (uint32_t)champ_lire(CHAMPS[k]));
+    if (haut_du(dessin_ciseaux, &E, s, vit))
     {
-        static const char *const NOMS[3] = { "VOLUME", "ÉCHO", "ÉTOUFFE" };
-        sous(0, 146, LARGEUR, 30);
+        char dits[3][NOM_MAX + 8];
         for (int k = 0; k < 3; k++)
         {
-            const int x = 4 + k * 83, l = 82;
-            char t[24];
-            if (k < 2)
-                sprintf(t, "%d", valeurs[k]);
-            else
-                futs_texte(F_ETOUFFE, valeurs[k], t);
-            d_panneau(x, 147, l, 27, 4, C_FACADE, C_CASE);
-            if (k == eclaire)
-                d_cadre(x, 147, l, 27, 4, melange(C_FACADE, c, 7));
-            tx(x + 5, 157, &POLICE_CAPITALE, k == eclaire ? c : C_LEGENDE, NOMS[k]);
-            valeur_unite(x + 5, 169, t, "");
+            champ_valeur(CHAMPS[k], champ_lire(CHAMPS[k]), dits[k], sizeof(dits[k]));
+            E.dits[k] = dits[k];
         }
-        d_clip_tout();
+        char nom[NOM_MAX + 8];
+        bref(nom, sizeof(nom), futs_nom_sample(f), 30);
+        E.dits[3] = nom;
+        haut_dessin(dessin_ciseaux, &E);
     }
     return true;
 }

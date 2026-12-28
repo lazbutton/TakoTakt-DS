@@ -45,8 +45,8 @@
 //                          chef. Les touches d'un miroir ne font rien : rien d'autre ne t'y appelle que la
 //                          tâche (TACHE_DEBUT), la vue et tes dessins.
 //
-// Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { sous(x, y, l, h); … d_clip_tout(); }), sa
-// signature faite de nombres ; un décor : DECOR_LOT(LOT_GRAIN, n). Les teintes viennent de la palette (C_…, COUL).
+// Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { place_neuve(…); … }), sa signature faite de
+// nombres ; un décor : DECOR_LOT(LOT_GRAIN, n) ; les outils : outils.h, elements.h.
 // En Compo, aucune cible sous 24 × 22 (cibles_grain de ton essai le vérifie). Un texte de l'écran : court, en français.
 // Ton essai : essais/interface_grain.h.
 //
@@ -60,11 +60,8 @@
 //   grain_dessiner()       l'onglet choisi : tout ce qui est sous les onglets, de y = 80 à 158, x de 4 à 252.
 //                          Comme les autres groupes : panneau_reglages(4, 80, 248, 38, ids, 4, 0, NULL) et
 //                          panneau_reglages(4, 120, 248, 38, ids + 4, 4, 0, NULL).
-//   grain_haut(p, c, eclaire)   l'écran du haut, à la place du panneau SAMPLE (haut_son_sample : x 4, y 37,
-//                          122 × 68, par panneau_haut) : l'onde (sample_vu()->onde), la fenêtre, la tête de
-//                          lecture. p : le patch ; c : la couleur de la piste ; eclaire : l'onglet Grain est
-//                          choisi. Rend faux pour laisser le panneau SAMPLE. (Chaque image de l'écran du haut
-//                          est comparée à un dessin complet : la tête de lecture entre dans la signature.)
+//   haut_grain(), bande_grain()   l'écran du haut de l'onglet : l'onde (sample_vu()->onde) dans les ciseaux, la fenêtre
+//                          entre leurs deux coupes, la tête de lecture ; dessous, la rangée de réglages où est la croix.
 //   grain_donne(piste)     la piste vient de recevoir un son (donner_son, jamais chez un miroir) : un sample de
 //                          la carte (a_sample(piste) ; samples_grain(piste) rend alors le nuage de son fichier,
 //                          son morceau « GRAI », ou NULL), ou un préréglage (son sample est parti). À toi de
@@ -95,11 +92,7 @@
 // Le second sample se choisit dans sa case, en glissant (ou A tenu + la croix) :
 // son nom défile, et la carte n'est lue qu'une fois lâchée. Un autre écran peut
 // le donner par grain_donner_second.
-// (Le moteur a sa propre grain_lire, que l'interface n'appelle pas ; celle d'ici
-// tient son nom d'ui.c.)
-#define grain_lire grain_lire_du_moteur
-#include "../../../source/coeur/grain.h"
-#undef grain_lire
+// (grain.h est déjà là : page_sample.h, inclus avant.)
 
 enum { PAGE_G_LECTURE, PAGE_G_JEU, PAGE_G_MATIERE, PAGE_G_TEMPS, NB_PAGES_G };
 enum { F_G_SENS = F_GRAIN_PLUS, F_G_SECOND };
@@ -292,7 +285,7 @@ static const char *grain_nom(int id)
         [G_LECTURE] = "Lecture", [G_TAILLE] = "Taille", [G_DENSITE] = "Densité", [G_PLACE] = "Place",
         [G_VITESSE] = "Vitesse", [G_GEL] = "Gel", [G_D_PLACE] = "Dispersion", [G_D_HAUTEUR] = "Désaccord",
         [G_D_PAN] = "Largeur", [G_D_NIVEAU] = "Nuances", [G_FORME] = "Forme", [G_FENETRE_DE] = "Début",
-        [G_FENETRE_A] = "Fin", [G_INTERVALLE] = "Intervalle", [G_INT_PART] = "Sa part", [G_ENVERS] = "À rebours",
+        [G_FENETRE_A] = "Fin|départ", [G_INTERVALLE] = "Intervalle", [G_INT_PART] = "Sa part", [G_ENVERS] = "À rebours",
         [G_TEMPO] = "Tempo", [G_LFO_PLACE] = "LFO place", [G_LFO_TAILLE] = "LFO taille", [G_ENV_PLACE] = "Env. place",
         [G_VEL_PLACE] = "Vél. place", [G_NUAGE] = "Nuage", [G_EPAIS] = "Épaisseur", [G_MELANGE] = "Sa part",
         [G_SUIVRE] = "Boucle",
@@ -653,142 +646,64 @@ static void grain_ouvrir(bool deja)
         GN.page = (GN.page + 1) % NB_PAGES_G;
 }
 
-static void grain_dessiner(void)
+// Les cases de la page de l'onglet, en une ou deux rangées de `par` ; rend combien.
+static int grain_cases(int ids[8], int *par)
 {
 #define O(octet) (F_GRAIN + (octet))
-    static const int JEU[8] = { O(G_TAILLE), O(G_DENSITE), O(G_PLACE), O(G_VITESSE),
-                                O(G_GEL), O(G_D_PLACE), O(G_D_HAUTEUR), O(G_D_PAN) };
-    static const int MATIERE[8] = { O(G_D_NIVEAU), O(G_FORME), O(G_FENETRE_DE), O(G_FENETRE_A),
-                                    O(G_INTERVALLE), O(G_INT_PART), O(G_ENVERS), O(G_EPAIS) };
-    static const int TEMPS[6] = { O(G_TEMPO), O(G_SUIVRE), O(G_VEL_PLACE),
-                                  O(G_LFO_PLACE), O(G_LFO_TAILLE), O(G_ENV_PLACE) };
-    static const int TRAIT[2] = { O(G_LECTURE), F_G_SENS };
-    static const int NUAGE[4] = { O(G_LECTURE), O(G_NUAGE), F_G_SECOND, O(G_MELANGE) };
-    static const int TABLE[4] = { O(G_LECTURE), O(G_PLACE), O(G_LFO_PLACE), O(G_ENV_PLACE) };
+    static const int16_t JEU[8] = { O(G_TAILLE), O(G_DENSITE), O(G_PLACE), O(G_VITESSE),
+                                    O(G_GEL), O(G_D_PLACE), O(G_D_HAUTEUR), O(G_D_PAN) };
+    static const int16_t MATIERE[8] = { O(G_D_NIVEAU), O(G_FORME), O(G_FENETRE_DE), O(G_FENETRE_A),
+                                        O(G_INTERVALLE), O(G_INT_PART), O(G_ENVERS), O(G_EPAIS) };
+    static const int16_t TEMPS[6] = { O(G_TEMPO), O(G_SUIVRE), O(G_VEL_PLACE),
+                                      O(G_LFO_PLACE), O(G_LFO_TAILLE), O(G_ENV_PLACE) };
+    static const int16_t TRAIT[2] = { O(G_LECTURE), F_G_SENS };
+    static const int16_t NUAGE[4] = { O(G_LECTURE), O(G_NUAGE), F_G_SECOND, O(G_MELANGE) };
+    static const int16_t TABLE[4] = { O(G_LECTURE), O(G_PLACE), O(G_LFO_PLACE), O(G_ENV_PLACE) };
 #undef O
     const int page = page_grain(), lecture = bloc_grain()[G_LECTURE];
+    const int16_t *q = page == PAGE_G_JEU ? JEU : page == PAGE_G_MATIERE ? MATIERE : page == PAGE_G_TEMPS ? TEMPS
+                       : lecture == LECTURE_GRAINS ? NUAGE : lecture == LECTURE_TABLE ? TABLE : TRAIT;
+    const int n = page == PAGE_G_TEMPS ? 6 : page != PAGE_G_LECTURE ? 8 : lecture == LECTURE_TRAIT ? 2 : 4;
+    *par = page == PAGE_G_TEMPS ? 3 : mini(n, 4);
+    for (int i = 0; i < n; i++)
+        ids[i] = q[i];
+    return n;
+}
+
+static void grain_dessiner(void)
+{
+    int ids[8], par;
+    const int page = page_grain(), n = grain_cases(ids, &par);
     // Quatre traits sous l'onglet : la page
-    if (zone(DECOR_LOT(LOT_GRAIN, 0), sig(sig(par_grains() ? page + 1 : 0, couleur_piste()), 1)))
+    if (zone(DECOR_LOT(LOT_GRAIN, 0), sig(sig(par_grains() ? page + 1 : 0, U.piste), 1)))
     {
-        sous(39, 77, 36, 3);
+        const vue_t V = place_neuve(BAS, 39, 77, 36, 2), T = vue_teinte(&V, TEINTES_PISTES[U.piste]);
         for (int i = 0; i < NB_PAGES_G && par_grains(); i++)
-            d_rect(41 + i * 8, 77, 7, 2, i == page ? couleur_piste() : C_RELEVE);
-        d_clip_tout();
-    }
-    if (page != PAGE_G_LECTURE)
-    {
-        const int *ids = page == PAGE_G_JEU ? JEU : page == PAGE_G_MATIERE ? MATIERE : TEMPS;
-        const int n = page == PAGE_G_TEMPS ? 3 : 4;
-        panneau_reglages(4, 80, 248, 38, ids, n, 0, NULL);
-        panneau_reglages(4, 120, 248, 38, ids + n, n, 0, NULL);
-        return;
+            ligne(i == page ? &T : &V, PX(42 + i * 8), PX(78), PX(47 + i * 8), PX(78), i == page ? BLANC : ETEINT);
     }
     // (Le second sample prend la place de son nom.)
     static const uint8_t LARGEURS[4] = { 56, 56, 88, 48 };
-    if (lecture == LECTURE_GRAINS)
-        panneau_reglages(4, 80, 248, 38, NUAGE, 4, 0, LARGEURS);
-    else if (lecture == LECTURE_TABLE)
-        panneau_reglages(4, 80, 248, 38, TABLE, 4, 0, NULL);
-    else
-        panneau_reglages(4, 80, 248, 38, TRAIT, 2, 0, NULL);
-    // Les nuages tout faits ; celui de la piste allumé
-    static const uint8_t XN[NB_NUAGES + 1] = { 4, 46, 92, 143, 192, 254 };
+    const bool seconds = page == PAGE_G_LECTURE && bloc_grain()[G_LECTURE] == LECTURE_GRAINS;
+    panneau_reglages(4, 80, 248, 39, ids, par, 0, seconds ? LARGEURS : NULL);
+    if (page != PAGE_G_LECTURE)
+    {
+        panneau_reglages(4, 120, 248, 39, ids + par, n - par, 0, NULL);
+        return;
+    }
+    // Les nuages tout faits ; celui de la piste souligné
+    static const uint8_t XN[NB_NUAGES + 1] = { 4, 52, 92, 143, 192, 254 };
     if (zone(DECOR_LOT(LOT_GRAIN, 1), 1))
     {
-        sous(4, 120, 248, 12);
-        tx(6, 130, &POLICE_PETITE, C_LEGENDE, "Nuages tout faits");
-        d_clip_tout();
+        const vue_t V = place_neuve(BAS, 4, 120, 248, 12);
+        lib(&V, PX(6), PX(122), dire("Nuages tout faits"), FAIBLE, GAUCHE);
     }
     const int fait = nuage_tout_fait(bloc_grain());
     for (int i = 0; i < NB_NUAGES; i++)
-        bouton_p(B_GRAIN + i, XN[i], 134, XN[i + 1] - XN[i] - 2, 24, -1, NOMS_NUAGES[i],
-                 i == fait ? STYLE_ALLUME : STYLE_NORMAL, &POLICE_PETITE, 4);
+        bouton(B_GRAIN + i, XN[i], 134, XN[i + 1] - XN[i] - 2, 24, -1, NOMS_NUAGES[i], i == fait ? STYLE_ALLUME : STYLE_NORMAL);
 }
 
-// L'écran du haut : l'onde, et ce qu'en lit la piste. Par grains : la fenêtre
-// (le reste en sombre), la place d'où partent les grains (dessous), la tête de
-// lecture (en blanc). En table : le cycle.
-static bool grain_haut(const uint8_t *p, couleur_t c, bool eclaire)
-{
-    const sample_vu_t *v = sample_vu();
-    const uint8_t *b = bloc_grain();
-    const int lecture = b[G_LECTURE];
-    if (!grain_onglet() || v->etat != SAMPLE_PRET || (lecture == LECTURE_TRAIT && !eclaire))
-        return false;
-    const int n = cycles_grain(), sens = P->envers[piste_son()];
-    uint32_t sg = sig(sig(sig(sig(sig(c, eclaire), 7), GN.tete), n), sens);
-    for (int i = 0; i < NB_G; i++)
-        sg = sig(sg, b[i]);
-    for (int i = 0; i < ONDE_L; i++)
-        sg = sig(sg, v->onde[i]);
-    if (!zone(DECOR_LOT(LOT_GRAIN, 10), sg))
-        return true;
-    const int x = 4, y = 37, ym = y + 32, x0 = x + 6;
-    char t[24] = "";
-    const int fait = nuage_tout_fait(b);
-    if (lecture == LECTURE_GRAINS)
-        snprintf(t, sizeof(t), "%s", fait >= 0 ? NOMS_NUAGES[fait] : "");
-    else if (lecture == LECTURE_TABLE)
-        snprintf(t, sizeof(t), n > 1 ? "%d cycles" : "%d cycle", n);
-    else
-        grain_texte(F_G_SENS, sens, t);
-    static const char *const LEGENDES[NB_LECTURES] = { "D'UN TRAIT", "GRAIN", "TABLE" };
-    panneau_haut(x, y, 122, 68, LEGENDES[borner(lecture, 0, NB_LECTURES - 1)], t, eclaire, c);
-    int de = 0, a = TETE_L;             // la fenêtre, en pixels
-    if (lecture == LECTURE_GRAINS)
-    {
-        de = b[G_FENETRE_DE] * TETE_L / 127;
-        a = b[G_FENETRE_A] * TETE_L / 127;
-        if (de > a)
-        {
-            int k = de;
-            de = a;
-            a = k;
-        }
-    }
-    for (int i = 0; i < ONDE_L; i++)
-        d_rect(x0 + i * 2, ym - v->onde[i], 1, 2 * v->onde[i] + 1,
-               i * 2 + 1 < de || i * 2 >= a ? melange(C_FACADE, c, 4) : c);
-    if (lecture != LECTURE_TRAIT)
-    {
-        for (int yy = y + 17; yy < y + 48; yy += 4)
-        {
-            if (de > 0)
-                d_rect(x0 + de - 1, yy, 1, 2, C_SECOND);
-            if (a < TETE_L)
-                d_rect(x0 + a, yy, 1, 2, C_SECOND);
-        }
-        const int place = x0 + de + b[G_PLACE] * (a > de ? a - de - 1 : 0) / 127;
-        d_rect(place, y + 48, 1, 1, C_TEXTE);
-        d_rect(place - 1, y + 49, 3, 2, C_TEXTE);
-        if (GN.tete)
-            d_rect(x0 + GN.tete - 1, y + 16, 1, 32, C_BLANC);
-    }
-    if (lecture == LECTURE_GRAINS)
-    {
-        grain_texte_taille(b[G_TAILLE], t);
-        const char *u = separer_unite(t);
-        valeur_unite(x + 6, y + 63, t, u);
-        if (b[G_TEMPO])
-            strcpy(t, DIVISIONS_G[b[G_TEMPO] % NB_TEMPOS]);
-        else
-            grain_texte_densite(b, t);
-        tx_d(x + 116, y + 63, &POLICE_PETITE, C_SECOND, t);
-        if (b[G_GEL])
-            tx_c(x, y + 63, 122, &POLICE_PETITE, c, "Gel");
-    }
-    else if (lecture == LECTURE_TABLE)
-    {
-        char sur[16];
-        snprintf(t, sizeof(t), "%d", grain_cycle_de(b[G_PLACE], n));
-        snprintf(sur, sizeof(sur), "sur %d", n);
-        valeur_unite(x + 6, y + 63, t, sur);
-    }
-    else
-        tx_d(x + 116, y + 63, &POLICE_PETITE, C_LEGENDE, texte_ko(v->ko, t));
-    d_clip_tout();
-    return true;
-}
+// (l'ancien écran, haut_son_avant de page_son.h, l'appelle encore pour les onglets d'avant leur fiche)
+POUR_LES_FICHES static bool grain_haut(const uint8_t *p, couleur_t c, bool eclaire) { (void)p; (void)c; (void)eclaire; return true; }
 
 // Départ d'un son du Lab qu'on donne à une piste. Un nuage fait sur l'iPhone porte, derrière
 // sa prise, une nappe qui tourne, pour qui ne calcule pas les grains (labo/source/modele/
@@ -823,13 +738,63 @@ static void grain_donne(int piste)
         GN.page = PAGE_G_LECTURE;
 }
 
-// L'onglet Grain (l'aiguillage : HAUTS_SON, page_son.h) : l'ancien écran du haut, en attendant.
-static void bande_grain(void)
-{
-    bande_resume();
-}
-
+// L'écran du haut (l'aiguillage : HAUTS_SON, page_son.h). Par grains : les ciseaux gardent la fenêtre, la lecture est la tête du
+// nuage ; tant qu'il se tait, la place d'où partent les grains. En table : un cycle. D'un trait : comme l'onglet Smpl.
 static void haut_grain(void)
 {
-    haut_son_avant();
+    const sample_vu_t *v = sample_vu();
+    if (!haut_attend())
+    {
+        int ids[8], par, croix = -1;
+        const int n = grain_cases(ids, &par), lecture = bloc_grain()[G_LECTURE];
+        for (int i = 0; i < n; i++)
+            if (U.focus_haut == cle(W_CHAMP, ids[i]))
+                croix = i;
+        if (v->etat != SAMPLE_PRET)
+            haut_loupe(v->etat, nom_son_ecran(piste_son()));
+        else if (lecture != LECTURE_GRAINS)
+            haut_ruban(ids, n, croix);
+        else
+        {
+            const uint8_t *b = bloc_grain();
+            const int de = mini(b[G_FENETRE_DE], b[G_FENETRE_A]), a = maxi(b[G_FENETRE_DE], b[G_FENETRE_A]), rangee = croix >= par ? par : 0;
+            ruban_t R = { .onde = v->onde, .nb = ONDE_L, .haut = ONDE_MAX };
+            R.lecture = (int16_t)(GN.tete ? (GN.tete - 1) * LU / (TETE_L - 1) : (de * 127 + (a - de) * b[G_PLACE]) * LU / (127 * 127));
+            etat_t E = { .v = { (int16_t)((de * 100 + 63) / 127), (int16_t)((a * 100 + 63) / 127), b[G_VITESSE] < 100 }, .actif = (int8_t)(croix < 0 ? -1 : croix - rangee), .piste = -1, .plus = &R };
+            uint32_t s = sig(sig(sig(GN.tete, page_grain()), rangee), v->ko);
+            for (int i = 0; i < GRAIN_OCTETS; i++)
+                s = sig(s, b[i]);
+            for (int i = 0; i < ONDE_L; i++)
+                s = sig(s, v->onde[i]);
+            for (int i = 0; i < n; i++)
+                s = sig(sig(s, (uint32_t)champ_lire(ids[i])), lot_sig(ids[i]));
+            if (haut_du(dessin_ciseaux, &E, s, seq_joue()))
+            {
+                char dits[4][NOM_MAX + 8];
+                for (int i = 0; i < par && i + rangee < n; i++)
+                {
+                    R.noms[i] = champ_dit(ids[i + rangee]);
+                    valeur_du_ruban(ids[i + rangee], dits[i], sizeof(dits[i]));
+                    E.dits[i] = dits[i];
+                }
+                haut_dessin(dessin_ciseaux, &E);
+            }
+        }
+    }
+    bande_grain();
+}
+
+// Le nuage tout fait dont il a les réglages, et le second sample qui s'y mêle ; en table ou d'un trait, ce qu'est le sample.
+static void bande_grain(void)
+{
+    if (bloc_grain()[G_LECTURE] != LECTURE_GRAINS || sample_vu()->etat != SAMPLE_PRET)
+    {
+        bande_sample();
+        return;
+    }
+    const int fait = nuage_tout_fait(bloc_grain());
+    const char *second = grain_nom_second();
+    char t[64];
+    snprintf(t, sizeof(t), "%s%s%s", dire(fait >= 0 ? NOMS_NUAGES[fait] : "Nuage"), second[0] ? " + " : "", second);
+    bande_avec(t);
 }

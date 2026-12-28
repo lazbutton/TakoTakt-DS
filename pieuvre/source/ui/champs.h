@@ -560,6 +560,10 @@ static void champ_valeur(int id, int v, char *t, int taille)
         snprintf(t, (size_t)taille, "%s", b);        // le nom d'un fichier : à lui
     else if (id == F_ETENDUE)
         snprintf(t, (size_t)taille, "%d", v);        // « 2 oct. » : son nom le dit déjà
+    else if (id == F_BOUCLE && !v)
+        snprintf(t, (size_t)taille, "-");             // sans boucle
+    else if (id == F_BOUCLE && v >= 1000)
+        snprintf(t, (size_t)taille, "%d.%d", v / 1000, v / 100 % 10);    // « 4,0 s » : en dessous d'une seconde, des millisecondes
     else if (id == F_PARAM + P_UNISSON)
         snprintf(t, (size_t)taille, "%d", v + 1);    // « Non », « 2 voix » : combien de voix, une comprise
     else if (id == F_QUALITE && b[0] == 'm' && strncmp(b, "maj", 3))

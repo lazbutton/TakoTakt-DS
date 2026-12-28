@@ -15,8 +15,6 @@
 //   cadre(E, …)                                                rien à faire : l'élément où est la croix a le sien
 //
 // Les textes sont ceux du code, en français ; ils passent par la table (textes.h) au moment d'être écrits.
-//
-// En fin de fichier, « Pour les pages d'avant leur fiche » : l'ancien dessin (dessin.h). Une page refaite n'en appelle rien.
 
 // Éléments
 
@@ -234,7 +232,7 @@ static void case_reglage(int id, int x, int y, int l, int h, int options, couleu
         s = sig_texte(s, lui ? lui : "");
     }
     // Un réglage que ce son n'entend pas (l'indice de FM hors de la FM…) : il se règle, mais en gris.
-    const bool vain = id >= F_PARAM && id < F_PARAM + NB_PARAMS && sans_effet(id - F_PARAM);
+    const bool vain = (id >= F_PARAM && id < F_PARAM + NB_PARAMS && sans_effet(id - F_PARAM)) || sans_son(id);
     s = sig(s, vain);
     if (lot_du_champ(id) >= 0)
         s = sig(s, lot_sig(id));
@@ -417,6 +415,7 @@ typedef struct
     bool choisi, coupe, attend;
     int teinte;
     int dy;                     // le mot, de combien plus bas
+    int dx;                     // et de combien à droite du milieu, en PX
     int point;                  // 0 : rien ; sinon la grosseur du point sous lui, de sa teinte (256 : un grain)
 } segment_t;
 
@@ -430,7 +429,7 @@ static void segment(int genre, int id, int x, int y, int l, int h, const char *n
     // (Un rail se touche jusqu'à 25, mais laisse cette rangée au cadre de la case du dessous.)
     const int hd = y ? h : h - 1;
     const vue_t V = place_neuve(BAS, x, y, l, hd);
-    const int cx = PX(x) + PX(l) / 2, yt = y + h / 2 - 6 + q->dy;
+    const int cx = PX(x) + PX(l) / 2 + q->dx, yt = y + h / 2 - 6 + q->dy;
     if (f)
         croix_cadre(&V, x, y, l, hd);
     const int w = choix(&V, MOT_7, cx, PX(yt), nom, q->choisi && !q->attend, q->coupe, q->teinte);
@@ -441,18 +440,4 @@ static void segment(int genre, int id, int x, int y, int l, int h, const char *n
         const vue_t T = vue_teinte(&V, q->coupe ? ENCRE : q->teinte);
         point_gris(&T, cx, PX(yt + 11.5), q->coupe ? FAIBLE : CLAIR, q->point);
     }
-}
-
-// --- Pour les pages d'avant leur fiche ----------------------------------------------------------------------------------------------
-
-// « 3 pas » : la valeur « 3 », et rend l'unité « pas ». Seulement pour un
-// texte qui commence par un nombre (« Par piste » reste entier).
-static const char *separer_unite(char *t)
-{
-    bool nombre = (t[0] >= '0' && t[0] <= '9') || ((t[0] == '+' || t[0] == '-') && t[1] >= '0' && t[1] <= '9');
-    char *e = nombre ? strchr(t, ' ') : NULL;
-    if (!e)
-        return "";
-    *e = 0;
-    return e + 1;
 }

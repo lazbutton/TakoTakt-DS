@@ -24,7 +24,7 @@ enum
     OUPS,                       // OOPS. mot : ce qui a manqué (« NO WI-FI »)
     OEUF,                       // NEW SONG. mot : son nom
     CASQUE,                     // LISTEN : le casque séparé, un son qu'on écoute. mot : son nom
-    LOUPE,                      // MISSING : un sample introuvable. mot : son nom
+    LOUPE,                      // MISSING : un sample introuvable. mot : son nom ; quoi : autre chose à dire que MISSING (soixante points)
     ENREGISTRE,                 // REC : apprendre les accords. valeur : les mesures prises
     ATTEND,                     // LOADING. mot : ce qui se charge
     CHUT,                       // MUTE. mot : ce qu'on vient de couper
