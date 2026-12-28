@@ -69,6 +69,8 @@ function lesSeize(X: Contexte, y: number, hp: number): void {
   const part = new Partition(p.morceau, piste, tranche);
   const lu = X.joue ? tete(tranche, X.pasEntier) : null;
   const passe = lu === null ? -1 : Math.floor(lu);
+  /** Jusqu'où tient la dernière note de la rangée : son trait passe là, pas celui d'un pas vide. */
+  let tenu = -1;
   for (let j = 0; j < PAS_PAR_VARIATION; j++) {
     const k = pasEcrit(variation, j);
     const q = piste.pas[k] ?? PAS_VIDE;
@@ -86,12 +88,13 @@ function lesSeize(X: Contexte, y: number, hp: number): void {
     else lib(E, x + 6, m - 10, String(j + 1), { n: la || j === passe ? BLANC : j % 4 === 0 ? MOT : FAIBLE });
     if (la) {
       const l = Math.min(v(q, 'pas.duree'), PAR_RANGEE - (j % PAR_RANGEE));
+      tenu = j + l - 1;
       const propose = ecrits !== undefined && ecrits[k] !== q;
       const tirets = propose || v(q, 'pas.chance') < 100 ? [2.4, 2.4] : null;
       trait(E, [[x + 6, bas], [x + 25 + (l - 1) * COLONNE, bas]], 6 + (9 * v(q, 'pas.velocite')) / 127, { gras: 1.5, teinte, tirets }); // prettier-ignore
       const fois = v(q, 'pas.roulement');
       if (fois > 1) for (let z = 0; z < fois; z++) grain(E, x + 8 + z * 4, bas + 4, CLAIR, 0.8, teinte);
-    } else sous(E, x + 7, x + 24, bas);
+    } else if (j > tenu) sous(E, x + 7, x + 24, bas);
     if (Object.keys(q.verrous).length > 0) rond(E, x + 25, m - 7.5, 1.8, BLANC);
     if (j === passe) grain(E, x + 15.5, m - 12.5, BLANC, 1.3);
 
