@@ -29,5 +29,6 @@ export const INSTRUMENTS = {
 export const PLAN = {
   titre: 'EVERY PAGE',
   dit: 'Every page',
+  section: (section: string): string => section,
   page: (section: string, nom: string): string => `${section}, ${nom}`,
 } as const;

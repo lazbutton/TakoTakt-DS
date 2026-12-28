@@ -5,7 +5,7 @@ Quand on vient de faire quelque chose, un de ses quinze dessins (`dessins.ts`) p
 ```ts
 import { annoncer } from '../annonces/annoncer';
 
-annoncer('annonce-pousse', { rang: 6 }); // l'état que le dessin lit
+void annoncer('annonce-pousse', { rang: 6 }); // l'état que le dessin lit ; attend que la page soit reposée
 annoncer('pieuvre-tape', { bpm: 124 }, 1.2, 'metronome'); // durée en secondes ; l'écran qu'on préfère
 ```
 

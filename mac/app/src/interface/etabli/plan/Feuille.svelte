@@ -11,8 +11,9 @@
 
 <script lang="ts">
   import { atelier } from '../../etat/atelier.svelte';
-  import { etabli } from '../../etat/etabli.svelte';
+  import { etabli, type Section } from '../../etat/etabli.svelte';
   import Brique from '../Brique.svelte';
+  import { mesure } from '../mesure.svelte';
   import { mot } from '../toile';
   import { lePlan, type ModuleDeSection, type PageDuPlan } from './pages';
   import { vignettes } from './taille';
@@ -29,35 +30,68 @@
     { eager: true },
   );
 
-  let fenetreL = $state(window.innerWidth);
-  let fenetreH = $state(window.innerHeight);
-  const bas = $derived(fenetreH < 520 && fenetreL > fenetreH);
-  const z = $derived(Math.min(1.4, Math.max(1, Math.min(fenetreL / 1440, fenetreH / 860))));
+  const t = $derived(mesure.pour());
+  const court = $derived(t.facon === 'court');
+
+  // Le plan prend tout ce qu'il y a jusqu'à la bande (sur un téléphone, jusqu'en bas) ; le socle ne donne à une feuille
+  // qu'une rangée d'écrans (« hauteur ») : il mesure donc sa place lui-même.
+  let plan = $state<HTMLElement>();
+  let libre = $state(0);
+  $effect(() => {
+    const lieu = plan?.closest<HTMLElement>('.lieu');
+    if (lieu === null || lieu === undefined) return;
+    const lire = (): void => {
+      const c = getComputedStyle(lieu);
+      const bande = lieu.querySelector<HTMLElement>('.bande')?.offsetHeight ?? 0;
+      const marges = (parseFloat(c.paddingTop) || 0) + (parseFloat(c.paddingBottom) || 0);
+      libre = lieu.clientHeight - marges - t.legende - t.entre - (bande > 0 ? bande + t.entre : 0);
+    };
+    lire();
+    const yeux = new ResizeObserver(lire);
+    yeux.observe(lieu);
+    return () => yeux.disconnect();
+  });
+  const place = $derived(Math.max(libre, hauteur));
 
   const projet = $derived(atelier.essai ?? atelier.projet);
-  const sections = $derived(lePlan(fichiers, etabli.sorte, (s) => etabli.aller(s)));
+  const sections = $derived(lePlan(fichiers, etabli.sorte));
   const v = $derived(
     vignettes(
-      sections.map((s) => s.pages.length),
-      { W: largeur - 8, H: hauteur - 14, bas, z },
+      sections.map((s) => Math.max(s.pages.length, 1)),
+      { W: largeur - 8, H: place - 4, bas: court, z: t.z },
     ),
   );
 
-  function ouvrir(p: PageDuPlan): void {
+  function aLaSection(s: Section): void {
     etabli.fermer();
-    etabli.aller(p.section);
+    etabli.aller(s);
+  }
+  function ouvrir(p: PageDuPlan): void {
+    aLaSection(p.section);
     p.aller();
   }
 </script>
 
-<svelte:window bind:innerWidth={fenetreL} bind:innerHeight={fenetreH} />
-
-<nav class="plan" aria-label={PLAN.dit} data-feuille="plan" style:gap="{v.gs}px" style:height="{hauteur}px">
+<nav
+  bind:this={plan}
+  class="plan"
+  aria-label={PLAN.dit}
+  data-feuille="plan"
+  style:gap="{v.gs}px"
+  style:height="{place}px"
+>
   {#each sections as s (s.section)}
     <div class="ligne">
-      <span style:width="{v.col}px">
-        <canvas aria-hidden="true" {@attach (c) => mot(c, s.section, { r: 2, k: 1.9 * z })}></canvas>
-      </span>
+      <button
+        type="button"
+        class="section"
+        aria-label={PLAN.section(s.section.toUpperCase())}
+        data-page={s.section}
+        style:width="{v.col}px"
+        onclick={() => aLaSection(s.section)}
+      >
+        <canvas aria-hidden="true" {@attach (c) => mot(c, s.section, { r: 2, k: 1.9 * t.z })}></canvas>
+      </button>
       <div class="pages" style:gap="{v.gy}px {v.gx}px">
         {#each s.pages as p (p.nom)}
           <button
@@ -95,10 +129,6 @@
     display: flex;
     align-items: flex-start;
   }
-  .ligne > span {
-    flex: none;
-    padding-top: 4px;
-  }
   .pages {
     display: flex;
     flex: 1;
@@ -115,7 +145,16 @@
     background: none;
     cursor: pointer;
   }
+  .section {
+    flex: none;
+    min-height: 44px;
+    padding-top: 4px;
+  }
   button:hover {
     filter: brightness(1.8);
+  }
+  /* Les petits écrans ne se règlent pas ici : on touche la page. */
+  .pages :global(canvas) {
+    pointer-events: none;
   }
 </style>

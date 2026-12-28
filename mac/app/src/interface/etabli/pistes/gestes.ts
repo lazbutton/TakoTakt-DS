@@ -10,14 +10,14 @@ import { apresRetrait, laNouvelle, operationDAjout, peutAjouter, seDuplique, seR
 /** Elle n'en tient pas plus : la feuille se referme, et elle le dit. */
 function complet(): void {
   etabli.fermer();
-  annoncer('annonce-plateau', { quoi: 'TRACKS' });
+  void annoncer('annonce-plateau', { quoi: 'TRACKS' });
 }
 
 /** La piste qu'on vient de faire : on la choisit, la feuille se referme, et elle la pousse à sa place. */
 function venue(tranche: number): void {
   atelier.choisirPiste(tranche);
   etabli.fermer();
-  annoncer('annonce-pousse', { rang: placeDeLaTranche(atelier.projet, tranche) });
+  void annoncer('annonce-pousse', { rang: placeDeLaTranche(atelier.projet, tranche) });
 }
 
 /** Une piste attend son son : la suivante attend son tour. */

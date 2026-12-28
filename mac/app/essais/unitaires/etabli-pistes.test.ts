@@ -136,20 +136,15 @@ describe('les pages du plan', () => {
     de('../sections/live/Section.svelte'),
   ]);
   const noms = (sorte: 'inst' | 'kit'): string[] =>
-    lePlan(FICHIERS, sorte, () => {}).flatMap((s) => s.pages.map((p) => `${s.section} ${p.nom}`));
+    lePlan(FICHIERS, sorte).flatMap((s) => s.pages.map((p) => `${s.section} ${p.nom}`));
 
   it('suivent la ligne du haut et leur rang, et ne montrent que celles de la piste', () => {
-    expect(noms('inst')).toEqual(['sound PICK', 'sound TONE', 'mix SPACE', 'mix TRACKS 1-4', 'live LIVE']);
-    expect(noms('kit')).toEqual(['sound PICK', 'sound HIT', 'mix SPACE', 'mix TRACKS 1-4', 'live LIVE']);
+    expect(noms('inst')).toEqual(['sound PICK', 'sound TONE', 'mix SPACE', 'mix TRACKS 1-4']);
+    expect(noms('kit')).toEqual(['sound PICK', 'sound HIT', 'mix SPACE', 'mix TRACKS 1-4']);
   });
 
-  it('mènent à une section qui ne dit rien', () => {
-    const allees: string[] = [];
-    lePlan(FICHIERS, 'inst', (s) => allees.push(s))
-      .flatMap((s) => s.pages)
-      .at(-1)
-      ?.aller();
-    expect(allees).toEqual(['live']);
+  it('les cinq sections y sont, même celles qui ne disent rien', () => {
+    expect(lePlan(FICHIERS, 'inst').map((s) => s.section)).toEqual(['song', 'compose', 'sound', 'mix', 'live']);
   });
 });
 

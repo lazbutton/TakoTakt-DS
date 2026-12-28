@@ -1,6 +1,6 @@
 // Les pages du plan : une section (ou une étape de SOUND) dit les siennes par `export const auPlan` dans le
 // `<script module>` de son fichier. Le plan les trouve seul et grandit quand une section arrive ; une section qui n'en
-// dit rien y est quand même, sous son nom (etabli/plan/LISEZMOI.md). Ici, les lois sans écran.
+// dit rien y est quand même, par son nom (etabli/plan/LISEZMOI.md). Ici, les lois sans écran.
 import type { Projet } from '../../../modele';
 import type { Page } from '../../pupitre/pages';
 import { SECTIONS, type Section } from '../../etat/etabli.svelte';
@@ -39,24 +39,21 @@ const nomDeSection = (chemin: string): Section | null => {
 };
 
 /**
- * Le plan, d'après les fichiers trouvés (chemin → module) : les sections dans l'ordre de la ligne du haut, les pages de
- * ce qu'est la piste choisie, dans l'ordre de leur rang. « aller » : ce qui amène à une section qui ne dit rien.
+ * Le plan, d'après les fichiers trouvés (chemin → module) : les cinq sections dans l'ordre de la ligne du haut (leur nom
+ * y mène, qu'elles aient dit des pages ou non), et sous chacune les pages de ce qu'est la piste choisie, par leur rang.
  */
 export function lePlan(
   fichiers: Readonly<Record<string, ModuleDeSection>>,
   sorte: 'inst' | 'kit',
-  aller: (section: Section) => void,
 ): readonly SectionDuPlan[] {
-  return SECTIONS.flatMap((section) => {
-    const siens = Object.entries(fichiers)
+  return SECTIONS.map((section) => ({
+    section,
+    pages: Object.entries(fichiers)
       .filter(([chemin]) => nomDeSection(chemin) === section)
-      .sort(([a], [b]) => a.localeCompare(b));
-    if (siens.length === 0) return [];
-    const dites = siens
+      .sort(([a], [b]) => a.localeCompare(b))
       .flatMap(([, m]) => m.auPlan ?? [])
       .filter((p) => p.pour === undefined || p.pour === sorte)
-      .sort((a, b) => (a.rang ?? 0) - (b.rang ?? 0));
-    const pages = dites.length > 0 ? dites : [{ nom: section.toUpperCase(), aller: () => aller(section) }];
-    return [{ section, pages: pages.map((p) => ({ ...p, section })) }];
-  });
+      .sort((a, b) => (a.rang ?? 0) - (b.rang ?? 0))
+      .map((p) => ({ ...p, section })),
+  }));
 }
