@@ -9,7 +9,8 @@
 //   suivre    il est suivi dès la pose, point par point : une surface, un curseur, une grille qu'on peint
 //   tenir     il joue : la note part à la pose et s'arrête au lever. En glissant, il prend la cible suivante AVANT de
 //             lâcher la sienne, comme sur un clavier (la règle d'etabli/bande/doigts.ts)
-//   lacher    appelé quand il s'en va, quoi qu'il ait fait
+//   lacher    appelé quand il s'en va, quoi qu'il ait fait ; « annule » : on le lui a pris (un appel, une notification),
+//             ce qui n'était qu'essayé se rend au lieu de se prendre
 //
 // Un même geste porte un même numéro du début à la fin : le donner à atelier.regler ou à atelier.faire, et tout le geste
 // ne fait qu'un « défaire ».
@@ -38,7 +39,7 @@ export interface Actes {
   readonly suivre?: (x: number, y: number, debut: boolean, numero: number) => void;
   /** « force » : de 1 à 127, plus bas sur la cible, plus fort. Rend de quoi la lâcher. */
   readonly tenir?: (force: number) => () => void;
-  readonly lacher?: () => void;
+  readonly lacher?: (annule: boolean) => void;
 }
 export interface Cible extends Actes {
   readonly x: number;
@@ -172,7 +173,7 @@ export class Doigts {
       d.rendre?.();
       if (!annule && !d.glisse && !d.long) this.faire(() => d.q.faire?.());
     } finally {
-      this.faire(() => d.q.lacher?.());
+      this.faire(() => d.q.lacher?.(annule));
       this.autour.bouge?.();
     }
   }

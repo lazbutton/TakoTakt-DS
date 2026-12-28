@@ -22,6 +22,7 @@
 // qu'elle dessine la fait redessiner quand cela change ; X.pasEntier, à chaque pas de la lecture ; X.pas et X.niveau,
 // à chaque image. Lire le moins possible, et X.pasEntier plutôt que X.pas : le reste de l'écran ne bouge pas.
 // « dessiner » n'écrit aucun $state. Le dessin du haut, lui, se refait à chaque image tant que la lecture tourne.
+import type { Ecran } from '../pupitre/ecrans/tous.js';
 import type { Page as PageDuPupitre } from '../pupitre/pages';
 import type { Actes } from './doigts';
 import type { Besoins } from './place';
@@ -44,12 +45,17 @@ export interface Contexte {
   /** Le niveau d'une tranche, de 0 à 1 : redessine à chaque image. */
   niveau(tranche: number): number;
 }
+/** Le dessin du haut : une page du Pupitre (../pupitre/pages.ts). « sien » : l'écran qui la dessine, s'il n'est pas au
+ * Pupitre (le boulier, d'etabli/ecrans/), comme la propriété « dessin » d'etabli/Brique.svelte ; il reçoit l'état tel
+ * que le rend la page, sans rien de sa fiche. */
+export type DessinDuHaut = PageDuPupitre & { readonly sien?: Ecran };
+
 export interface Page {
   besoins(): Besoins;
   /** Dessine de y à y + h (en unités, l'écran en fait 256 de large), et y pose ses cibles. */
   dessiner(X: Contexte, y: number, h: number): void;
-  /** Le dessin du haut, une page du Pupitre (../pupitre/pages.ts) ; null : rien. */
-  dessin(): PageDuPupitre | null;
+  /** Le dessin du haut ; null : rien. */
+  dessin(): DessinDuHaut | null;
   /** Ce que fait un doigt sur ce dessin ; sans rien : rien. Un glissé compte en unités ; « suivre » reçoit le point de la
    * dalle, de 0 à 128 sur 0 à 64. */
   surLeDessin?(): Actes | null;

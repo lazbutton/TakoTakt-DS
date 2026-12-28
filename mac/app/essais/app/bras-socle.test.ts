@@ -202,6 +202,30 @@ describe('ce qu’on joue', () => {
   });
 });
 
+describe('le dessin du haut', () => {
+  it('un écran qui n’est pas au Pupitre se dessine avec son état ; une annonce passe devant', async () => {
+    const b = await ouvrirLesBras('bras-sien');
+    await b.page(`(() => { window.vus = []; ${ETAT}.poserUnePage('sound', {
+      besoins: () => ({ page: 150, bande: 0, rail: true }), dessiner() {},
+      dessin: () => ({ ecran: 'pas au Pupitre', molette: 2, tranche: 0, cle: 'x', etat: () => ({ v: [1, 2, 3, 4] }),
+        sien: { FICHE: { molettes: [], repos: { v: [] } }, dessiner: (T, e) => { window.vus.push([...e.v, e.actif]); T.trait([[0, 32], [127, 32]], 15); } } }) }); })()`);
+    await b.toucher('onglet sound');
+    const vus = await b.page<number[][]>('window.vus');
+    expect(vus.at(-1)).toEqual([1, 2, 3, 4, 2]);
+    // Son trait est bien sur la toile, au milieu de la dalle.
+    const d = await b.ou('bras 1').then(() =>
+      b.page<number>(`(() => { const e = ${ETAT}.ecran, p = e.place, k = devicePixelRatio;
+      e.image(); const c = document.querySelector('.bras canvas').getContext('2d');
+      return c.getImageData(innerWidth / 2 * k, (p.y0 + p.dessin.y + 32.5 * p.dessin.z) * p.s * k, 1, 1).data[0]; })()`),
+    );
+    expect(d).toBeGreaterThan(200);
+    await b.page(`void (${ETAT}.briques.passer('annonce-oups', { quoi: 'X' }, 1), window.vus = [])`);
+    await b.image();
+    expect(await b.page('window.vus')).toEqual([]);
+    expect(plaintes(b)).toEqual([]);
+  });
+});
+
 describe('le téléphone qu’on tourne', () => {
   it('couché, l’établi ; debout, les bras ; et la lecture ne s’arrête pas', async () => {
     const b = await ouvrirLesBras('bras-tourner');

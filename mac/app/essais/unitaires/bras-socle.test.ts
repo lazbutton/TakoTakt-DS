@@ -101,7 +101,7 @@ function clavier() {
       l: 100,
       h: 50,
       suivre: (x, y, debut, n) => dit.push(`${debut ? 'pose' : 'suit'} ${x} ${y} n${n}`),
-      lacher: () => dit.push('surface lâchée'),
+      lacher: (annule) => dit.push(annule ? 'surface reprise' : 'surface lâchée'),
     },
   ];
   let geste = 0;
@@ -195,7 +195,7 @@ describe('les doigts', () => {
     doigts.toutLever();
     tenirAssez();
     doigts.lever(2);
-    expect(dit).toEqual(['+a', 'pose 10 50 n1', '-a', 'lâché', 'surface lâchée']);
+    expect(dit).toEqual(['+a', 'pose 10 50 n1', '-a', 'lâché', 'surface reprise']);
     // Un numéro qui se repose sans s'être levé ne laisse pas la première note tenue.
     dit.length = 0;
     doigts.poser(1, 5, 150);
