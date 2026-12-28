@@ -10,3 +10,5 @@ banc/build/
 banc/*.nds
 banc/*.elf
 banc/*.map
+essais/interface
+essais/interface_32

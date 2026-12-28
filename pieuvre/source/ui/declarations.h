@@ -1,0 +1,56 @@
+// TakoTakt avec la pieuvre : ce qu'un fichier de l'interface demande à un autre qui vient après lui (l'ordre est
+// celui de ui.c). Une fonction qu'on se met à appeler de plus haut s'y ajoute, sous le nom de son fichier.
+
+// sons.h
+static const char *nom_son_de(int t);
+static const sample_vu_t *sample_vu(void);
+
+// live.h
+static void geste(int g, bool tenu);
+
+// page_son.h
+static bool sans_effet(int id);
+static const char *nom_reglage(int id);
+
+// page_son_env.h
+static void haut_son_env(const uint8_t *p, couleur_t c, bool eclaire);
+static void haut_son_lfo(const uint8_t *p, couleur_t c, bool eclaire);
+
+// page_sons.h
+static int base_clavier(void);
+static int note_piano(int px, int py);
+static void piano(void);
+static void vue_sons(int p, couleur_t c);
+
+// page_futs.h
+static void page_son_batterie(void);
+static void haut_son_batterie(void);
+
+// page_sample.h
+static void haut_son_sample(const uint8_t *p, couleur_t c, bool eclaire);
+
+// page_midi.h
+static couleur_t couleur_session(const rtp_t *r);
+static couleur_t couleur_wifi(int e);
+static void texte_ip(uint32_t ip, char *b, int n);
+
+// page_groupe.h
+static void texte_ms(uint32_t us, char *b, int n);
+static couleur_t couleur_ensemble(int e);
+
+// page_jouer.h
+static void pad(int k);
+
+// gestes.h
+static void changer_page(int page);
+static void sauver_config(void);
+static void lecture(void);
+static void appuyer(int id);
+static void apprendre(void);
+
+// miroir.h
+static void texte_recu(char *d, const uint8_t *s, int n);
+
+// ui.c
+static void entre_deux(void);
+static void son_ailleurs(void);

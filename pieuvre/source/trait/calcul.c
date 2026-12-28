@@ -6,7 +6,7 @@ int sinus(int angle)
 {
     unsigned t = (unsigned)angle & 0xffff, q = t & 0x3fff;
     if (t & 0x4000) q = 0x4000 - q;
-    int i = (int)(q >> 6), a = T_SINUS[i], v = a + (((T_SINUS[i + 1] - a) * (int)(q & 63) + 32) >> 6);
+    int i = (int)(q >> 6), a = TABLE_SINUS[i], v = a + (((TABLE_SINUS[i + 1] - a) * (int)(q & 63) + 32) >> 6);
     return t & 0x8000 ? -v : v;
 }
 
