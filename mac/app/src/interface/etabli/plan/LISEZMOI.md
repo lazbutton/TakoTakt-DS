@@ -19,6 +19,7 @@ Une section (ou une étape de SOUND) les dit dans son `<script module>` ; le pla
 
 - **`aller`** : ce qui amène l'écran à l'affiche (le volet, la rangée, l'étape). La section vient d'être ouverte.
 - **`brique`** : la page que lit sa `Brique`. Sans rien, la vignette est noire.
+- **`libre`** : pour un écran qui n'est pas au Pupitre (la grille, le gué, l'arc), de quoi le peindre sur une toile de deux sur un ; `unites` : sa largeur en unités, 172 sans rien, 128 pour une dalle.
 - **`pour`** : `'inst'` ou `'kit'`, pour une page qui n'est que pour l'un. **`rang`** : sa place parmi les pages de sa section (les étapes de SOUND sont un fichier chacune).
 - Une section qui ne dit rien est au plan par son nom seul. **Chaque fiche d'une section doit dire ses pages**, sinon le plan ne les montre pas.
 

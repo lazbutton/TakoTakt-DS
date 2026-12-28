@@ -415,6 +415,16 @@ export class Atelier {
     else this.lireLeMorceau(scene);
   }
 
+  /** À l'arrêt, le morceau repartira du début de cette scène (« reprise ») : comme s'il s'y était arrêté. */
+  partirDe(scene: number): void {
+    const n = this.valeur(auMorceau('morceau.nb_scenes'));
+    if (this.joue || !Number.isInteger(scene) || scene < 0 || scene >= n) return;
+    const mesures = this.valeur(auMorceau('scene.cycle', scene));
+    const suivante = scene + 1 < n ? scene + 1 : AUCUNE;
+    const arret = { lecture: 0, fini: 0, demandee: 0, mesure: 0, pas_scene: 0 } as const;
+    this.deroule = { type: 'deroule', ...arret, scene, mesures, suivante, reste: mesures };
+  }
+
   /** Fait entendre un projet de la DS tel que la DS le joue, à la place du projet ouvert. */
   ecouter(e: Ecoute): void {
     this.finirEssai();

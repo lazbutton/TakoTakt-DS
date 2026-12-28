@@ -6,6 +6,7 @@ COMPOSE de l'établi (S430 à S432, `mac/PLAN-IPHONE.md`) ; planches `Compose…
 | ------------------- | --------------------------------------------------------------------------------------------------------- |
 | `Section.svelte`    | les places, les volets, ce que COMPOSE dit au plan ; CLEAR                                                |
 | `attente.svelte.ts` | `enAttente` : ce que l'app propose pour la piste, qu'on entend sans qu'il soit écrit                      |
+| `parts/`            | PARTS, le gué (S430)                                                                                      |
 | `notes/`            | la grille (NOTES, PATTERN) et THIS NOTE                                                                   |
 | `tako/Tako.svelte`  | ASK TAKO (S434) : se pose seul, dans la colonne à droite de la grille ; tant qu'il manque, elle est noire |
 
@@ -52,6 +53,17 @@ Elle dessine par `etabli/ecrans/grille.ts` et écrit par les lois de la grille d
 - **Les pages** : seize pas (douze en triolets), trente-deux dès 700 points de large. En lecture, la page suit ; celle qu'on demande reste jusqu'à ce que la lecture y passe.
 - **Les cibles** : une ligne fait 17,8 points sur l'iPhone à huit lignes (15,8 à neuf), sous les 44 de la règle ; le mot d'une suggestion en a 22 de haut, BACK, KEEP et le numéro de la page 42. La part des touchers à côté, au doigt simulé : `mac/build/etabli-notes-touchers.txt`, refaite par l'essai.
 
+## Les parties (PARTS)
+
+`parts/gestes.ts` : ce qu'on fait des scènes, sans écran, par les gestes du Mac (`modes/zones/scenes/gestes.ts`) et l'oreille. `parts/Parts.svelte` : le gué, le doigt. `parts/vignette.ts` : au plan.
+
+- **Une pierre est une scène**, celles du morceau (`morceau.nb_scenes`, huit au plus) ; sa pile, la part des pistes qu'elle fait jouer ; son nombre, `scene.cycle`.
+- **Elle est sur la scène qu'on entend** (`live.moment`) ; à l'arrêt, sur celle d'où le morceau repartira (`atelier.partirDe(scene)`, `atelier.reprise`). Toucher une pierre y va : tout de suite à l'arrêt, sinon à ce que dit `morceau.depart` ; la pierre qui attend s'allume. Toucher la sienne lit ou arrête.
+- **Lire, quand on voit PARTS, lit le morceau** (`atelier.menerLeMorceau`), partie après partie. Sur un téléphone, devant la grille, lire lit la boucle, comme Compo sur le Mac : ce qu'on écrit s'entend, même si la partie en cours fait taire la piste. LOOP est alors allumé.
+- **LOOP** (`etabli/boucle.svelte.ts`) relance la scène à sa dernière mesure : le moteur n'a rien de plus à savoir. Il tient dans toutes les sections. À COMPOSE, la dernière partie tourne d'elle-même. C'est la page qui relance : une page suspendue derrière une autre app laisse le morceau continuer.
+- **Tirer une pile** compte depuis le morceau d'avant le geste : redescendre rend les pistes qu'on avait. Il en reste toujours une.
+- **Le nombre** se touche sur toute la hauteur sous l'eau (38 points sur l'iPhone).
+
 ## Essayer
 
-`npx vitest run essais/unitaires/etabli-notes.test.ts` (les gestes et leurs annulations, les verrous, les pages, les propositions, les touchers) ; `essais/app/etabli-notes.test.ts` devant le vrai moteur (la file de l'app), photos dans `mac/build/etabli-photos/compose-…`. Une case se trouve par `data-grille`, `data-lignes`, `data-pas` et `mesures()`.
+`npx vitest run essais/unitaires/etabli-notes.test.ts` (les gestes et leurs annulations, les verrous, les pages, les propositions, les touchers) ; `essais/app/etabli-notes.test.ts` devant le vrai moteur (la file de l'app), photos dans `mac/build/etabli-photos/compose-…`. Une case se trouve par `data-grille`, `data-lignes`, `data-pas` et `mesures()`. PARTS : `essais/unitaires/etabli-parts.test.ts`, `essais/app/etabli-parts.test.ts` (photos `parts-…`).

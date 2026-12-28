@@ -11,6 +11,7 @@
   import { magasin } from '../etat/magasin.svelte';
   import { ETABLI } from '../textes/etabli';
   import { battement } from './battement.svelte';
+  import { partieQuiTourne } from './boucle.svelte';
   import Haut from './Haut.svelte';
   import Lieu from './Lieu.svelte';
   import { mesure } from './mesure.svelte';
@@ -39,6 +40,9 @@
   $effect(() => {
     document.documentElement.dataset['moteur'] = magasin.moteur.etat;
   });
+
+  // La partie qu'on fait tourner (LOOP, à COMPOSE) tourne dans toutes les sections, tant que l'établi est ouvert.
+  $effect(() => partieQuiTourne.tenir());
 
   const t = $derived(mesure.pour());
   const Section = $derived(sectionDe(etabli.section, essai));

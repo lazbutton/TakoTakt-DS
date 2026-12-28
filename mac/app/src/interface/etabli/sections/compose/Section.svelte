@@ -10,10 +10,12 @@
   import { etabli } from '../../../etat/etabli.svelte';
   import { pageDUnPas } from '../../../pupitre/pages';
   import { ETABLI_NOTES as N } from '../../../textes/etabli-notes';
+  import { ETABLI_PARTS as P } from '../../../textes/etabli-parts';
   import { cleDeLaPlace } from '../../places';
   import type { PageDeSection } from '../../plan/pages';
   import { laGrille } from './notes/gestes.svelte';
   import { vignette } from './notes/vignette';
+  import { vignetteDuGue } from './parts/vignette';
 
   /** La clé de la page, ses places, et les écrans de celle qu'on partage. */
   const PAGE = 'compose';
@@ -31,6 +33,7 @@
   const versLaGrille = (): void => etabli.amener(PAGE, RANGEES.grille);
 
   export const auPlan: readonly PageDeSection[] = [
+    { nom: P.nom, aller: () => etabli.amener(PAGE, RANGEES.morceau), libre: vignetteDuGue, unites: 128 },
     {
       nom: N.cetteNote,
       pour: 'inst',
@@ -48,13 +51,18 @@
 <script lang="ts">
   import { onDestroy, type Component } from 'svelte';
 
+  import { auMorceau } from '../../../../modele';
   import { nomDuSon } from '../../../etat/vues';
+  import { live } from '../../../etat/live.svelte';
   import { annoncer } from '../../annonces/annoncer';
+  import { partieQuiTourne } from '../../boucle.svelte';
   import Lieu from '../../Lieu.svelte';
-  import type { Place, Pose } from '../../places';
+  import type { Acte, Place, Pose } from '../../places';
   import { enAttente } from './attente.svelte';
   import Grille from './notes/Grille.svelte';
   import Note from './notes/Note.svelte';
+  import { copier, plein, retirer } from './parts/gestes';
+  import Parts from './parts/Parts.svelte';
 
   const Tako = Object.values(
     import.meta.glob<{ default: Component<{ pose: Pose }> }>('./tako/Tako.svelte', { eager: true }),
@@ -64,8 +72,23 @@
     if (laGrille.vider()) void annoncer('annonce-balai', { quoi: nomDuSon(atelier.projet, atelier.piste) });
   }
 
+  function boucler(): void {
+    partieQuiTourne.basculer();
+    if (partieQuiTourne.oui) void annoncer('annonce-cerceau', { mesures: live.moment.mesures }, 1.4);
+  }
+  function copierLaPartie(): void {
+    if (plein()) void annoncer('annonce-plateau', { quoi: P.parties }, 1.6);
+    else copier();
+  }
+  const seule = $derived(atelier.valeur(auMorceau('morceau.nb_scenes')) < 2);
+  const desParties = $derived<readonly Acte[]>([
+    { mot: P.boucler, dire: P.boucleDit, faire: boucler, allume: partieQuiTourne.tourne },
+    { mot: P.copier, dire: P.copierDit, faire: copierLaPartie },
+    ...(seule ? [] : [{ mot: P.retirer, dire: P.retirerDit, faire: retirer }]),
+  ]);
+
   const places = $derived<readonly Place[]>([
-    { ecrans: [{ id: 'gue', noms: ['Parts'] }] },
+    { ecrans: [{ id: 'gue', noms: [P.nom], actes: desParties }] },
     { ecrans: [{ id: 'nid', noms: [N.cetteNote] }] },
     {
       large: true,
@@ -92,6 +115,8 @@
         choisir={() => etabli.amenerLeVolet(CLE, VOLETS.indexOf('nid'))}
         montrer={regle ? laGrille.reglee : null}
       />
+    {:else if e.id === 'gue'}
+      <Parts {pose} />
     {:else if e.id === 'nid'}
       <Note {pose} />
     {:else if e.id === 'tako' && Tako !== undefined}
