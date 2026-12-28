@@ -7,7 +7,8 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 - **La vague 0 est lancée** le 28 décembre au soir, sur ton « Oui, lance la vague 0 ». D'abord S600, S601 et S640 ; puis S602, dès que la toile de S601 est là ; puis S610.
 - **La branche du plan** réunit `main` et celle de l'iPhone. Elle reste sur ce Mac : aucune session ne pousse.
 - La maquette est faite, jouable, avec le son. Ton dernier avis : « Complete la et fais bien en sorte que tout soit comprehensible et fluide a utiliser », puis « Oui, écris le plan ».
-- Ce dont il dépend, sur la branche de l'iPhone : les variations, le changement de type, la boucle attrapée et les gestes qui visent des pistes sont dans le moteur (S510 à S513). Sa vague 0 est réunie, et c'est d'elle que partent les premières fiches. Sa vague 1 finit ; S610, la grille, l'attend.
+- Ce dont il dépend, sur la branche de l'iPhone : les variations, le changement de type, la boucle attrapée et les gestes qui visent des pistes sont dans le moteur (S510 à S513). Ses vagues 0 et 1 sont dans la branche du plan depuis le 28 décembre à 23 h 30 (553 réglages, 92 messages) : plus rien ne retient S610, la grille.
+- **Faits** : la toile, la souris et le contrat d'un lieu (S601, commit 29b8d790) ; ses essais et ses mesures suivent.
 
 ## Ce que tu as demandé
 
