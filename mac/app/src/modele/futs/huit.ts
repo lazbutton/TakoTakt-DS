@@ -106,7 +106,7 @@ function energie(v: Reglages, durees: Reglages): number {
   let crete = 0;
   if (joueUnSample(v)) {
     // On ne sait rien d'un sample : un son de trois dixièmes de seconde, au milieu du spectre.
-    const f = gainDe(lire(v, 'fut_echantillon.niveau')) ** 2;
+    const f = gainDe(lire(v, 'fut_echantillon.niveau')) ** 2 * 10 ** (lire(v, 'fut_echantillon.gain') / 10);
     crete += f;
     e += 0.5 * f * 300 * oreille(1000) * egaliseur(1000, gg, ga);
   } else if (allume(v, 'fut_corps.actif')) {

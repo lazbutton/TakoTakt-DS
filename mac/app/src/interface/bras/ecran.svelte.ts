@@ -162,6 +162,10 @@ export class Ecran {
   get cibles(): readonly Cible[] {
     return this.bandes.flatMap((b) => b.cibles);
   }
+  /** Combien de cadres la dernière image a tracés : un au plus, sur un écran refait en entier. */
+  get cadres(): number {
+    return this.toile?.cadres ?? 0;
+  }
   /** Combien de fois chaque bande s'est dessinée. */
   get fois(): Readonly<Record<string, number>> {
     return Object.fromEntries(this.bandes.map((b) => [b.nom, b.fois]));

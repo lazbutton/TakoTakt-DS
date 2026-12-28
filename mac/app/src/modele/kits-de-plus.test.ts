@@ -183,6 +183,8 @@ describe('la copie de la batterie', () => {
       if (!o.op.endsWith('_piste')) p = faire(p, o);
     }
     p = faire(p, regler(a(BATTERIE, 0, 'suiveur.source'), 5));
+    // Le hasard n'en laisse pas toujours un : un réglage de plus au registre change son tirage.
+    p = faire(p, { op: 'verrouiller', tranche: BATTERIE, pas: 200, cible: 'fut_corps.accord@3', valeur: 80 });
     const { projet, messages } = compilerOperation(p, { op: 'dupliquer_piste', tranche: BATTERIE });
     const t = projet.places.at(-1) ?? -1;
     const dite = (tranche: number): unknown =>

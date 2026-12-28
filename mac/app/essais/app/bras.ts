@@ -52,7 +52,8 @@ export interface BrasOuverts extends CoqueDEssai {
   toucher(nom: string): Promise<void>;
   tenir(nom: string, ms?: number): Promise<void>;
   glisser(nom: string, dx: number, dy?: number): Promise<void>;
-  /** Pose, déplace, lève tous les doigts d'un coup : ceux qu'on ne nomme plus se lèvent. */
+  /** Pose ou déplace ces doigts, tous nommés à chaque fois ; « touchEnd » lève ceux qu'il nomme, tous s'il n'en nomme
+   * aucun. */
   doigts(type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', points: readonly Doigt[]): Promise<void>;
   valeur(adresse: Adresse): Promise<number>;
   /** Attend deux images : ce qu'on vient de faire se voit. */
@@ -158,4 +159,76 @@ export async function ouvrirLesBras(
       await image();
     },
   };
+}
+
+// --- Des gestes au hasard --------------------------------------------------------------------------------------
+
+/** Des gestes au hasard, dans la page, sur le vrai pont : un, deux ou trois doigts, touchés, tenus, glissés, levés ou
+ * repris. Après chacun, l'écran se refait, et tout ce qui se touche doit y être. « onglet » : la page qu'on essaie ;
+ * « enRec » : en lecture et REC allumé, le plus souvent. */
+export const hasard = (
+  graine: number,
+  combien: number,
+  h: number,
+  onglet = '',
+  enRec = false,
+): string => `(async () => {
+  const { ecran, atelier, bras, magasin, rec } = ${ETAT};
+  let g = ${graine} * 7919 + 13;
+  const al = () => (g = (g * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const dehors = new Set(), vues = new Set(), erreurs = [];
+  const dire = console.error;
+  console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 400)); };
+  addEventListener('error', (e) => erreurs.push(String(e.message)));
+  addEventListener('unhandledrejection', (e) => erreurs.push(String(e.reason?.stack ?? e.reason).slice(0, 400)));
+  const attentes = [];
+  Object.assign(ecran.doigts.autour, { attendre: (f) => attentes.push(f) - 1, renoncer: (i) => { attentes[i] = null; } });
+  let n = 0;
+  for (; n < ${combien} && erreurs.length === 0; n++) {
+    // Une page qu'on essaie : on y revient d'une fois sur l'autre.
+    if (${JSON.stringify(onglet)} !== '' && bras.onglet !== ${JSON.stringify(onglet)} && al() < 0.4) bras.aller(${JSON.stringify(onglet)});
+    if (${enRec} && al() < 0.2) {
+      if (!atelier.joue) atelier.lire();
+      if (!rec.allume) rec.basculer();
+    }
+    ecran.image();
+    const p = ecran.place, C = ecran.cibles;
+    if (C.length === 0) erreurs.push('aucune cible');
+    vues.add(bras.onglet + ' ' + (bras.feuille ?? '') + ' ' + atelier.places.length);
+    for (const q of C) {
+      const [x, y] = [(q.x + p.x0) * p.s, (q.y + p.y0) * p.s];
+      if (!(x >= -0.5 && y >= 0 && x + q.l * p.s <= innerWidth + 0.5 && y + q.h * p.s <= ${h} + 0.5)) dehors.add(q.nom);
+    }
+    const doigts = 1 + Math.floor(al() * al() * 3);
+    for (let i = 0; i < doigts; i++) {
+      let q = C[Math.floor(al() * C.length)];
+      // Sans cela, il ne resterait bientôt qu'un bras.
+      if (q.nom === 'REMOVE' && al() < 0.7) q = C[0];
+      ecran.doigts.poser(i, q.x + al() * q.l, q.y + al() * q.h);
+    }
+    // Tenir, sans attendre l'heure : quatre mille fois un tiers de seconde feraient plus d'une minute.
+    if (al() < 0.05) for (const f of attentes.splice(0)) f?.();
+    if (al() < 0.6) for (let k = 0; k < 4; k++)
+      for (let i = 0; i < doigts; i++) ecran.doigts.bouger(i, al() * 256, al() * (${h} / p.s));
+    if (al() < 0.1) ecran.doigts.toutLever();
+    else for (let i = 0; i < doigts; i++) ecran.doigts.lever(i, al() < 0.1);
+    if (ecran.doigts.nombre !== 0) erreurs.push('un doigt est resté');
+    // Un pas qu'on pose, un son qu'on parcourt s'entendent un moment après le geste : on attend qu'ils finissent.
+    if (n % 1000 === 999) {
+      for (let k = 0; k < 40 && atelier.jeu.notes.length > 0; k++) await new Promise((ok) => setTimeout(ok, 100));
+      if (atelier.jeu.notes.length !== 0) erreurs.push('une note est restée');
+    }
+    attentes.length = 0;
+    if (n % 20 === 0) await new Promise((ok) => setTimeout(ok, 0));
+  }
+  console.error = dire;
+  return { n, vues: [...vues].length, dehors: [...dehors], erreurs, moteur: magasin.moteur.etat, bras: atelier.places.length };
+})()`;
+export interface Bilan {
+  n: number;
+  vues: number;
+  dehors: string[];
+  erreurs: string[];
+  moteur: string;
+  bras: number;
 }

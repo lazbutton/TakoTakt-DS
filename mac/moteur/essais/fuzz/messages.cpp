@@ -89,7 +89,9 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         return m;
     }
     if (quoi < 202) return msg::Transport{static_cast<std::uint8_t>(l.u8() % 4 != 0), l.rang16(64)};
-    if (quoi < 205) return msg::Scene{l.rang8(8)};
+    // Une scène, ou la variation d'une seule piste (S510), parfois rendue à sa scène.
+    if (quoi < 204) return msg::Scene{l.rang8(8)};
+    if (quoi < 205) return msg::PisteVariation{piste_de(l), l.u8() % 4 == 0 ? std::uint8_t{255} : l.rang8(5)};
     if (quoi < 207) return msg::SceneDeplacer{l.rang8(8), l.rang8(8), l.rang8(9)};
     if (quoi < 222) return msg::Note{piste_de(l), l.rang8(128), l.rang8(128)};
     if (quoi < 226) return msg::Frappe{l.rang8(8), l.rang8(128)};
@@ -99,7 +101,13 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     if (quoi < 230) return msg::Reglage{piste_de(l), 0, reg::id::piste_sorte, static_cast<double>(l.u8() % 2)};
     if (quoi < 234) return msg::Molette{piste_de(l), l.rang8(4), static_cast<float>(l.valeur(-1, 1))};
     // Un geste du live, parfois inconnu, à une dose parfois folle.
-    if (quoi < 236) return msg::LiveDose{l.rang8(static_cast<int>(reg::geste::NOMBRE)), l.u8() % 3 == 0 ? 0.0f : static_cast<float>(l.valeur(-1, 1))};
+    if (quoi < 235) return msg::LiveDose{l.rang8(static_cast<int>(reg::geste::NOMBRE)), l.u8() % 3 == 0 ? 0.0f : static_cast<float>(l.valeur(-1, 1))};
+    // Les pistes qu'il prend, ce que fait son doigt (S513).
+    if (quoi < 236) {
+        const std::uint8_t g = l.rang8(static_cast<int>(reg::geste::NOMBRE));
+        if (l.u8() % 2 == 0) return msg::LiveViser{g, l.u8()};
+        return msg::LiveAxe{g, l.rang8(2), static_cast<float>(l.valeur(-1, 1))};
+    }
     switch (quoi) {
         case 236: return msg::ToutRelacher{};
         case 237:
@@ -118,7 +126,10 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
             return m;
         }
         case 243: return msg::Ecoute{l.rang8(NB_TRANCHES), l.u8()};
-        case 244: return msg::SortiesLire{};
+        // Ce qui vient de passer (S511), même quand rien n'a joué ; une demande sur deux, pendant qu'une autre part encore.
+        case 244:
+            if (l.u8() % 4 != 0) return msg::Attraper{l.u8(), l.rang8(3)};
+            return msg::SortiesLire{};
         case 245: return msg::MidiLire{};
         case 246: return msg::MidiEntree{l.u8() % 2 != 0 ? "clavier" : "ds", static_cast<std::uint8_t>(l.u8() % 2), l.u8(), static_cast<std::uint8_t>(l.u8() % 2)};
         case 247: return msg::MidiSortie{l.u8() % 2 != 0 ? "sortie" : ""};

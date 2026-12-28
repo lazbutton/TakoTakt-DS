@@ -22,6 +22,8 @@ export const COULEURS: readonly Teinte[] = [
 ];
 /** La seule chaude, à part : ce qui attend la mesure, toujours en tirets. */
 export const AMBRE = t5(30, 23, 12);
+/** Celle de REC, et de lui seul. */
+export const ROUGE = t5(31, 12, 14);
 export const couleurDuBras = (place: number): Teinte => COULEURS[(place - 1) % COULEURS.length] ?? [1, 1, 1];
 
 const GRAS = 2.24;

@@ -1,0 +1,259 @@
+// STEPS de l'iPhone debout devant le vrai moteur (S520), sous de vrais doigts : poser et ôter un pas, tenir un pas d'un
+// doigt et tourner le dessin de l'autre, le verrou qui s'entend à son pas et là seulement, une lettre qui part à la
+// mesure annoncée, la longueur, vider ; quatre mille gestes au hasard ; les photos des quatre planches.
+// Les photos : mac/build/bras-photos/steps-…
+import { copyFileSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import type { Projet } from '../../src/modele';
+import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
+import { laDemoReprise, projetFait, projetNu, regle } from './parcours';
+
+afterEach(toutFermerLesCoques);
+
+const PHOTOS = join(import.meta.dirname, '..', '..', '..', 'build', 'bras-photos');
+mkdirSync(PHOTOS, { recursive: true });
+const photo = async (b: BrasOuverts, nom: string): Promise<void> =>
+  copyFileSync(await b.photo(nom), join(PHOTOS, `steps-${nom}.png`));
+
+const A = `${ETAT}.atelier`;
+const BASSE = 1;
+const COUPURE = 'filtre1.coupure';
+/** Le projet entier, ses clés rangées : une annulation les rend dans un autre ordre. */
+const projet = (b: BrasOuverts): Promise<string> =>
+  b.page(`JSON.stringify(${A}.projet, (_, v) => v && typeof v === 'object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)`);
+interface PasLu {
+  reglages: Record<string, number>;
+  verrous: Record<string, number>;
+}
+const lePas = (b: BrasOuverts, k: number, tranche = BASSE): Promise<PasLu> =>
+  b.page(`${A}.projet.pistes[${tranche}].pas[${k}]`);
+const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
+
+/** Une basse d'un seul son, une scie sous un filtre presque fermé : quatre notes par mesure. */
+function basseSourde(): Projet {
+  const notes = [0, 4, 8, 12].flatMap((k) => [
+    regle(BASSE, 'pas.actif', 1, k),
+    regle(BASSE, 'pas.duree', 2, k),
+    // Une octave plus haut dans la mesure B : elle ne joue pas les mêmes pas.
+    regle(BASSE, 'pas.actif', 1, 16 + k + 2),
+  ]);
+  return projetNu(regle(BASSE, 'osc1.onde', 0), regle(BASSE, COUPURE, 25), ...notes);
+}
+async function ouvrirLaBasse(nom: string): Promise<BrasOuverts> {
+  const b = await ouvrirLesBras(nom, IPHONES.pro, { projet: basseSourde() });
+  await b.page(`${ETAT}.bras.choisir(${BASSE})`);
+  await b.toucher('onglet steps');
+  return b;
+}
+
+describe('les seize pas', () => {
+  it('poser, choisir, ôter : un geste, un « défaire »', async () => {
+    const b = await ouvrirLaBasse('steps-poser');
+    const neuf = await projet(b);
+    await b.toucher('pas 3');
+    expect((await lePas(b, 2)).reglages['pas.actif']).toBe(1);
+    await b.toucher('réglage pas.roulement');
+    await b.toucher('réglage pas.roulement');
+    expect((await lePas(b, 2)).reglages['pas.roulement']).toBe(2);
+    // Un pas écrit se choisit ; choisi, il s'ôte, avec tout ce qu'il portait.
+    await b.toucher('pas 5');
+    expect((await lePas(b, 4)).reglages['pas.actif']).toBe(1);
+    await b.glisser('réglage pas.velocite', -30);
+    expect((await lePas(b, 4)).reglages['pas.velocite']).toBeLessThan(100);
+    await b.toucher('pas 5');
+    expect(await lePas(b, 4)).toEqual({ reglages: {}, verrous: {} });
+    // Poser, rouler, glisser, ôter : quatre gestes, quatre « défaire ».
+    for (let i = 0; i < 4; i++) await b.toucher('défaire');
+    expect(await projet(b)).toBe(neuf);
+    expect((await b.cibles()).some((q) => q.nom === 'défaire')).toBe(false);
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('un pas tenu, le dessin tourné : le réglage n’est qu’à lui, et il s’entend là seulement', async () => {
+    const b = await ouvrirLaBasse('steps-verrou');
+    const neuf = await projet(b);
+    const p9 = await b.ou('pas 9');
+    await b.doigts('touchStart', [[p9.mx, p9.my, 1]]);
+    await new Promise((ok) => setTimeout(ok, 450));
+    await b.image();
+    const d = await b.ou('dessin');
+    // Deux glissés de l'autre doigt, le premier toujours posé.
+    for (let g = 0; g < 2; g++) {
+      const [x, y] = [d.x + 40, d.y + d.h - 20];
+      await b.doigts('touchStart', [[p9.mx, p9.my, 1], [x, y, 2]]); // prettier-ignore
+      for (let i = 1; i <= 8; i++) await b.doigts('touchMove', [[p9.mx, p9.my, 1], [x + 35 * i, y - 15 * i, 2]]); // prettier-ignore
+      await b.image();
+      if (g === 1) await photo(b, 'verrou-vrai');
+      // Le second doigt se lève, le premier reste.
+      await b.doigts('touchEnd', [[x + 280, y - 120, 2]]);
+    }
+    await b.doigts('touchEnd', []);
+    await b.image();
+    const verrou = (await lePas(b, 8)).verrous[COUPURE] ?? 0;
+    // Deux glissés, presque toute la course : de 25 Hz à plus de 5 kHz.
+    expect(verrou).toBeGreaterThan(5000);
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: COUPURE })).toBe(25);
+    expect((await b.cibles()).filter((q) => q.nom === 'pas 9')).toHaveLength(1);
+
+    // Le niveau de la piste, relevé à chaque image pendant deux tours, rangé par temps.
+    await b.toucher('lecture');
+    const crete = await b.page<number[]>(`(async () => {
+      const b = ${ETAT}.battement, crete = [-120, -120, -120, -120];
+      while (b.direct.pas < 48) {
+        await new Promise((ok) => requestAnimationFrame(ok));
+        const { pas } = b.direct;
+        const db = Math.max(...(${A}.niveaux.tranches[${BASSE}] ?? [-120]));
+        if (pas % 4 > 0.7 && pas % 4 < 2) crete[Math.floor(pas / 4) % 4] = Math.max(crete[Math.floor(pas / 4) % 4], db);
+      }
+      return crete;
+    })()`);
+    await b.toucher('lecture');
+    // En décibels : le pas verrouillé s'ouvre, les trois autres restent sourds.
+    const autres = Math.max(crete[0] ?? 0, crete[1] ?? 0, crete[3] ?? 0);
+    expect(crete[2]).toBeGreaterThan(autres + 6);
+
+    // Chaque glissé fut un « défaire ».
+    await b.toucher('défaire');
+    const moins = (await lePas(b, 8)).verrous[COUPURE] ?? 0;
+    expect(moins).toBeGreaterThan(25);
+    expect(moins).toBeLessThan(verrou);
+    await b.toucher('refaire');
+    // L'ôter : tenir le pas, toucher le dessin sur la molette qu'il porte.
+    await b.doigts('touchStart', [[p9.mx, p9.my, 1]]);
+    await new Promise((ok) => setTimeout(ok, 450));
+    await b.image();
+    await b.doigts('touchStart', [[p9.mx, p9.my, 1], [d.x + 30, d.my, 2]]); // prettier-ignore
+    await b.doigts('touchEnd', [[d.x + 30, d.my, 2]]);
+    await b.doigts('touchEnd', []);
+    await b.image();
+    expect((await lePas(b, 8)).verrous).toEqual({});
+    for (let i = 0; i < 3; i++) await b.toucher('défaire');
+    expect(await projet(b)).toBe(neuf);
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('un pas vide qu’on tient et qu’on règle se pose du même geste', async () => {
+    const b = await ouvrirLaBasse('steps-vide');
+    const neuf = await projet(b);
+    const [q, d] = [await b.ou('pas 2'), await b.ou('dessin')];
+    await b.doigts('touchStart', [[q.mx, q.my, 1]]);
+    await new Promise((ok) => setTimeout(ok, 450));
+    await b.image();
+    expect(await projet(b)).toBe(neuf);
+    await b.doigts('touchStart', [[q.mx, q.my, 1], [d.mx, d.my, 2]]); // prettier-ignore
+    for (let i = 1; i <= 5; i++) await b.doigts('touchMove', [[q.mx, q.my, 1], [d.mx + 20 * i, d.my, 2]]); // prettier-ignore
+    await b.doigts('touchEnd', []);
+    await b.image();
+    const pose = await lePas(b, 1);
+    expect([pose.reglages['pas.actif'], Object.keys(pose.verrous)]).toEqual([1, [COUPURE]]);
+    await b.toucher('défaire');
+    expect(await projet(b)).toBe(neuf);
+  });
+});
+
+describe('les variations', () => {
+  it('en jouant, une lettre part à la mesure annoncée ; à l’arrêt, la piste part d’elle', async () => {
+    const b = await ouvrirLaBasse('steps-lettres');
+    // À l'arrêt.
+    await b.toucher('variation B');
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'motif.depart' })).toBe(1);
+    await b.attendre('elle en part', `${ETAT}.magasin.variations?.jouent[${BASSE}] === 1`);
+    await b.toucher('défaire');
+    await b.attendre('défait', `${ETAT}.magasin.variations?.jouent[${BASSE}] === 0`);
+    await b.page(`${ETAT}.ici.montrer(0)`);
+
+    await b.toucher('lecture');
+    await b.attendre('elle joue', `${ETAT}.battement.direct.pas > 2`);
+    await b.toucher('variation B');
+    const attend = await b.attendre<number>('elle attend', `${ETAT}.magasin.variations?.attendent[${BASSE}] === 1 && ${ETAT}.magasin.variations.mesures[${BASSE}]`); // prettier-ignore
+    await photo(b, 'lettre-attend');
+    const pas = await b.page<number>(`(async () => {
+      while (${ETAT}.magasin.variations.jouent[${BASSE}] !== 1) await new Promise((ok) => requestAnimationFrame(ok));
+      return ${ETAT}.magasin.position.pas_morceau;
+    })()`);
+    // La télémétrie suit la musique d'une image ou deux.
+    expect(pas).toBeGreaterThanOrEqual(attend * 16 - 0.5);
+    expect(pas).toBeLessThan(attend * 16 + 2);
+    // Rien ne s'en est écrit.
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'motif.depart' })).toBe(0);
+    await b.toucher('onglet tracks');
+    await photo(b, 'lettres-des-lignes');
+    await b.toucher('lecture');
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('la longueur : une mesure vide redit la phrase, une mesure écrite se joue telle quelle ; vider n’ôte que la sienne', async () => {
+    const b = await ouvrirLaBasse('steps-longueur');
+    const neuf = await projet(b);
+    const actifs = (): Promise<number[]> =>
+      b.page(`${A}.projet.pistes[${BASSE}].pas.flatMap((p, i) => (p.reglages['pas.actif'] ? [i] : []))`);
+    await b.toucher('longueur');
+    // B était écrite : elle reste. C et D, vides, redisent A et B.
+    expect(await actifs()).toEqual([0, 4, 8, 12, 18, 22, 26, 30]);
+    await b.toucher('longueur');
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'motif.longueur' })).toBe(64);
+    expect(await actifs()).toEqual([0, 4, 8, 12, 18, 22, 26, 30, 32, 36, 40, 44, 50, 54, 58, 62]);
+    // Dans la phrase, une lettre se montre sans rien lancer.
+    await b.toucher('variation C');
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'motif.depart' })).toBe(0);
+    await b.toucher('vider');
+    expect(await actifs()).toEqual([0, 4, 8, 12, 18, 22, 26, 30, 50, 54, 58, 62]);
+    await b.glisser('longueur', -60);
+    expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'motif.longueur' })).toBeLessThan(64);
+    for (let i = 0; i < 4; i++) await b.toucher('défaire');
+    expect(await projet(b)).toBe(neuf);
+  });
+});
+
+describe('des gestes au hasard', () => {
+  for (const [i, nom] of (['pro', 'petit'] as const).entries())
+    it(`4 000 sur STEPS, à ${IPHONES[nom].l} × ${IPHONES[nom].h}`, async () => {
+      const { h, bas } = IPHONES[nom];
+      const b = await ouvrirLesBras(`steps-hasard-${nom}`, IPHONES[nom], { finesse: 1 });
+      const r = await b.page<Bilan>(hasard(Number(process.env['BRAS_GRAINE'] ?? 5) + i, 4000, h - bas, 'steps'));
+      expect(r.erreurs).toEqual([]);
+      expect(r.dehors).toEqual([]);
+      expect([r.n, r.moteur]).toEqual([4000, 'pret']);
+    });
+});
+
+describe('à l’œil', () => {
+  for (const nom of ['pro', 'petit'] as const)
+    it(`les planches, à ${IPHONES[nom].l} × ${IPHONES[nom].h}`, async () => {
+      // La démo, avec de quoi voir une chance, un roulement, une durée, un degré, un réglage à soi.
+      const projetDesPhotos = projetFait(laDemoReprise(), [
+        regle(0, 'pas.chance', 60, 5),
+        regle(0, 'pas.duree', 3, 8),
+        regle(BASSE, 'pas.roulement', 3, 6),
+        regle(BASSE, 'pas.degre', 2, 12),
+        { op: 'verrouiller', tranche: BASSE, pas: 3, cible: COUPURE, valeur: 900 },
+      ]);
+      const b = await ouvrirLesBras(`steps-photos-${nom}`, IPHONES[nom], { projet: projetDesPhotos, finesse: 3 });
+      await b.toucher('onglet steps');
+      await b.toucher('lecture');
+      await b.attendre('la première mesure', `${ETAT}.battement.direct.pas > 6`);
+      for (const [bras, vue] of [
+        [1, 'accords'],
+        [2, 'basse'],
+        [3, 'arpege'],
+      ] as const) {
+        // prettier-ignore
+        // Toucher le bras déjà choisi ouvrirait ses types.
+        if (bras !== 1) await b.toucher(`bras ${bras}`);
+        // Et toucher le pas déjà choisi l'ôterait.
+        if (bras === 1) await b.toucher('pas 7');
+        await photo(b, `${vue}-${nom}`);
+        expect(await b.hors()).toEqual([]);
+        expect(await b.petites(/^touche .*#/)).toEqual([]);
+        // Un seul cadre par écran : celui du pas, ou celui d'une case.
+        await b.toucher('réglage pas.velocite');
+        await b.page(`(() => { ${ETAT}.ecran.posee = ''; ${ETAT}.ecran.image(); })()`);
+        expect(await b.page(`${ETAT}.ecran.cadres`)).toBe(1);
+      }
+      expect(plaintes(b)).toEqual([]);
+    });
+});
