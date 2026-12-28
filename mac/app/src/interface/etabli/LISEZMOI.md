@@ -23,6 +23,7 @@ Rien d'Electron ni de Node ici : la page ne connaît que `window.atelier` (`pont
 | `essai/`                                        | une section d'essai (`mix`), qui part quand la vraie arrive                                                                                                                |
 | `page.html`, `entree.ts`, `poser.ts`            | l'entrée de la page ; la poser par-dessus la fenêtre du Mac                                                                                                                |
 | `recus.ts`                                      | le fichier que le système donne à l'app (« Ouvrir avec », S411) : un `.atelier` s'ouvre, un `.sds` s'importe ; branché par `entree.ts`                                     |
+| `lumiere.svelte.ts`                             | la lumière de la page, réglée à SONG › SCREEN (S442)                                                                                                                       |
 
 ## L'état : `etabli`
 

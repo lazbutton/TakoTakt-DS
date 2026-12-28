@@ -13,6 +13,7 @@
   import { battement } from './battement.svelte';
   import Haut from './Haut.svelte';
   import Lieu from './Lieu.svelte';
+  import { lumiere } from './lumiere.svelte';
   import { mesure } from './mesure.svelte';
   import Pistes from './Pistes.svelte';
   import { feuilleDe, sectionDe } from './trouver';
@@ -30,6 +31,7 @@
     const fins = [
       mesure.suivre(racine),
       battement.brancher(),
+      lumiere.suivre(),
       () => window.removeEventListener('keydown', touche, true),
     ];
     return () => fins.forEach((f) => f());
@@ -78,6 +80,7 @@
   data-choix={etabli.choix ?? ''}
   style:--haut="{t.haut}px"
   style:--colonne="{t.pistes.colonne}px"
+  style:filter={lumiere.filtre}
 >
   {#if mesure.largeur > 0}
     <Haut {t} />
