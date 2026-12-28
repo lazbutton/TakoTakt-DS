@@ -58,7 +58,7 @@ enum Essai {
         const tomber = () => { webkit.messageHandlers.essai.postMessage({ tomber: true }); return new Promise(() => {}); };
         const appel = (commence) => webkit.messageHandlers.essai.postMessage({ appel: commence });
         const verrouiller = () => webkit.messageHandlers.essai.postMessage({ verrouiller: true });
-        const tomberDerriere = () => { webkit.messageHandlers.essai.postMessage({ tomberDerriere: true }); return new Promise(() => {}); };
+        const tomberDerriere = () => { webkit.messageHandlers.essai.postMessage({ tomberDerriere: true }); return new Promise((ok) => (window.jamais = ok)); };
         const derriere = async () => (await moteur()).derriere;
         const ouvrirAvec = (nom) => webkit.messageHandlers.essai.postMessage({ ouvrirAvec: nom });
         \(script)
