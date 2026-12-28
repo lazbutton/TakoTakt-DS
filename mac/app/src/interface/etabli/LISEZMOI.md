@@ -20,7 +20,7 @@ Rien d'Electron ni de Node ici : la page ne connaît que `window.atelier` (`pont
 | `toile.ts`, `lettres.ts`, `Mot.svelte`          | dessiner au trait des écrans : une toile libre, un mot, un dessin réduit à son objet                                                                                       |
 | `Etabli.svelte`, `Haut.svelte`, `Pistes.svelte` | la page, sa ligne du haut, ses pistes                                                                                                                                      |
 | `trouver.ts`                                    | ce qui se pose seul : les sections, les feuilles, la bande, l'étagère                                                                                                      |
-| `essai/`                                        | deux sections d'essai, qui partent quand les vraies arrivent                                                                                                               |
+| `essai/`                                        | une section d'essai (`mix`), qui part quand la vraie arrive                                                                                                                |
 | `page.html`, `entree.ts`, `poser.ts`            | l'entrée de la page ; la poser par-dessus la fenêtre du Mac                                                                                                                |
 | `recus.ts`                                      | le fichier que le système donne à l'app (« Ouvrir avec », S411) : un `.atelier` s'ouvre, un `.sds` s'importe ; branché par `entree.ts`                                     |
 
@@ -48,7 +48,7 @@ La piste choisie reste `atelier.piste` ; lire et changer le morceau : `../etat/L
 
 ## Poser une section
 
-Un dossier, un fichier : `sections/<nom>/Section.svelte`, où le nom est `song`, `compose`, `sound`, `mix` ou `live`. Rien à inscrire : la page la trouve. Tant qu'elle manque, sa place dit son nom ; pour `sound` et `mix`, une section d'essai du socle tient la place en attendant (`essai/<nom>/`) : **la fiche qui pose la vraie supprime ce dossier**.
+Un dossier, un fichier : `sections/<nom>/Section.svelte`, où le nom est `song`, `compose`, `sound`, `mix` ou `live`. Rien à inscrire : la page la trouve. Tant qu'elle manque, sa place dit son nom ; pour `mix`, une section d'essai du socle tient la place en attendant (`essai/mix/`) : **la fiche qui pose la vraie supprime ce dossier**.
 
 Une section donne ses **places** et dessine ses **écrans** ; le socle fait le reste (les noms, les rangées, le téléphone, la bande) :
 
@@ -102,18 +102,12 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 
 ## Poser une étape de SOUND
 
-`sections/sound/etapes/<nom>/Etape.svelte`. C'est la section SOUND (S420) qui les trouve et pose le fil des étapes ; une étape est une page comme une autre : elle rend `<Lieu page="inst:<nom>" …>`. Ce que le socle sait du fil : `Lieu` prend trois morceaux de plus, que la section lui passe, et les range selon la taille (sur un téléphone, les trois sur une seule ligne de 44 points ; ailleurs le nom et les mots sur une ligne, les onglets dessous) :
+`sections/sound/etapes/<nom>/Etape.svelte` : la section les trouve seule et leur donne le fil des étapes, qu'elles passent tel quel à leur lieu (`<Lieu page="inst:tone" {places} {...fil}>`). Le mode d'emploi : `sections/sound/LISEZMOI.md`. Ce que le socle sait du fil : `Lieu` range ses trois morceaux selon la taille (sur un téléphone, les trois sur une seule ligne de 44 points ; ailleurs le nom et les mots sur une ligne, les onglets dessous) :
 
-```svelte
-<Lieu page="inst:tone" {places} {gauche} {onglets} {droite} etapes={6}>
-```
-
-- `gauche` : le nom du son et ses deux flèches ; `droite` : COMPARE, KEEP, VARY.
+- `gauche` : le nom du son et ses deux flèches (`serre` : la place manque, elles s'en vont ; `pleine` : ce que `gauche` prendrait avec elles) ; `droite` : COMPARE, KEEP, VARY.
 - `onglets` : reçoit `{ largeur, hauteur }` d'un onglet ; `etapes` : combien il y en a (6 pour un instrument, 5 pour un kit).
-- `rangee` : une ligne à la place des noms des écrans (les familles, à PICK).
-- `feuille` : `{ titre, contenu }`, ce qui s'ouvre à la place des écrans sans quitter l'étape (la liste des sons, celle des effets) ; le socle écrit le titre et CLOSE.
-
-`essai/sound/Section.svelte` en est un exemple entier, à remplacer : un fil réduit à ses noms.
+- `rangee` : une ligne à la place des noms des écrans (les familles, à PICK). Elle reste quand une feuille s'ouvre, et la ferme elle-même.
+- `feuille` : `{ titre, contenu }`, ce qui s'ouvre à la place des écrans sans quitter l'étape (la liste des sons, celle des effets) ; sans `rangee`, le socle écrit le titre et CLOSE.
 
 ## Poser une brique
 

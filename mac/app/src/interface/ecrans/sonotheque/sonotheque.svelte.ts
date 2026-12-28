@@ -394,8 +394,9 @@ export class Sonotheque {
    * « Vary », sur place : pose une autre version du son de la piste, qu'on entend dans la boucle ; une annulation par
    * appui. Chaque appui part du son d'origine, à « Écart » de lui, avec une graine de plus : jamais deux fois la même,
    * même après une annulation. Une variation retouchée devient un son d'origine à son tour (variations.ts).
+   * « geste » : plusieurs appuis d'un même geste (une molette qu'on tourne) s'annulent d'un coup.
    */
-  varier(): void {
+  varier(geste?: number): void {
     this.rendre();
     const tranche = atelier.piste;
     if (atelier.projet.pistes[tranche] === undefined) return;
@@ -415,7 +416,7 @@ export class Sonotheque {
     }
     const nommee = { ...son, nom: T.varier.variationDe(nomSansVariation(depart.son.nom), n) };
     this.variationsChargees.push(nommee);
-    this.poser(depart.id, nommee, depart.garderLeFader);
+    this.poser(depart.id, nommee, depart.garderLeFader, geste);
     this.souches.noter(traceDe(atelier.projet, tranche), souche);
   }
 
@@ -551,12 +552,12 @@ export class Sonotheque {
 
   // --- Charger, garder ----------------------------------------------------------------------------
 
-  /** Charge ce son de la liste sur la piste. */
-  async charger(e: Entree): Promise<void> {
+  /** Charge ce son de la liste sur la piste. « geste » : ceux d'un même geste s'annulent d'un coup. */
+  async charger(e: Entree, geste?: number): Promise<void> {
     const tour = ++this.tour;
     const sorte = this.sorteChoisie(e);
     const son = await this.fichier(sorte.id);
-    if (son !== null && tour === this.tour) this.poser(sorte.id, son, false);
+    if (son !== null && tour === this.tour) this.poser(sorte.id, son, false, geste);
   }
   /** Charge ce qu'on écoute : un son, une variation (la piste en prend le nom), un croisement. */
   chargerEcoute(): void {
@@ -567,7 +568,7 @@ export class Sonotheque {
     if (variation) this.variationsChargees.push(son);
     this.poser(e.id, son, e.garderLeFader);
   }
-  private poser(id: string, son: FichierSon, garderLeFader: boolean): void {
+  private poser(id: string, son: FichierSon, garderLeFader: boolean, geste?: number): void {
     ++this.tour;
     const tranche = atelier.piste;
     let a;
@@ -579,7 +580,7 @@ export class Sonotheque {
       return;
     }
     this.lacher();
-    atelier.faire(a.operation);
+    atelier.faire(a.operation, geste);
     this.dernier = null;
     if (a.faderRemis) atelier.annoncer(T.annonces.fader(atelier.nomDe(tranche)));
   }
