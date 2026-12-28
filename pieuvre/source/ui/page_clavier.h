@@ -141,7 +141,7 @@ static void page_clavier(void)
         d_panneau(4, NOM_Y, 248, 24, 4, C_PANNEAU, C_RELEVE);
         d_cadre(4, NOM_Y, 248, 24, 4, melange(C_PANNEAU, C_ACCENT, 8));
         // Un nom trop long pour le titre s'écrit en fort : à côté, ce qui reste.
-        const police_t *pn = d_largeur(&POLICE_TITRE, U.nom_edite) <= 180 ? &POLICE_TITRE : &POLICE_FORTE;
+        const police_t *pn = &POLICE_FORTE;
         int w = tx_l(12, NOM_Y + 18, 180, pn, C_TEXTE, U.nom_edite);
         d_rect(13 + w, NOM_Y + 3, 2, 16, C_ACCENT);
         char reste[16];

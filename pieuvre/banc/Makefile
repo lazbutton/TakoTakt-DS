@@ -25,6 +25,8 @@ $(shell [ -f $(DONNEES) ] || { mkdir -p build/donnees && node ../maquette/banc-t
 # Les sources sont dans un autre dossier : un cran de plus, pour que les objets des deux ROM ne se mêlent pas.
 override BUILDDIR := build/$(NAME)/objets
 include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
+# (comme dans la ROM : ../Makefile)
+build/$(NAME)/source/dessins/%.c.o build/$(NAME)/source/moments/%.c.o: CFLAGS += -Os
 $(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls -O2
 
 # Aucune virgule flottante dans le crayon ni dans les dessins : ni float ni double, à l'exécution.

@@ -66,6 +66,7 @@ void vider_vue(const vue_t *V);                                 // vider toute l
 
 // --- Les images -------------------------------------------------------------------------------------------------------------
 
+extern void (*dessin_pause)(void);                              // le son : à appeler entre deux traits, jamais au milieu (0 : personne)
 extern uint8_t ecran_image[2][ECRAN_H][ECRAN_L];
 extern uint32_t ecran_sale[2];                                  // une bande de huit rangées par bit : ce qui a changé
 static inline void ecran_salir(int e, int y0, int y1)           // les rangées y0 à y1 comprises

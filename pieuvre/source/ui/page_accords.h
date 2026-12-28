@@ -228,7 +228,7 @@ static void haut_accords(void)
         degre_de(a, deg);
         int w = tx_grand(6, 48, 160, ca, nom, GAUCHE);
         if (deg[0])
-            tx(12 + w, 48, &POLICE_TITRE, C_LEGENDE, deg);
+            tx_grand(17 + w, 48, 60, C_LEGENDE, deg, GAUCHE);
         char t[40];
         snprintf(t, sizeof(t), "ACCORD %d / %d", ia + 1, P->nb_accords);
         tx_d(251, 31, &POLICE_CAPITALE, C_LEGENDE, t);

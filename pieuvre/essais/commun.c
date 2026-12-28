@@ -104,6 +104,67 @@ static void filtre(void)
     verifier(marge(HAUT, 0, 191), "filtre : la marge");
 }
 
+// La page Pas, ses sept états (planche.mjs), en haut et en bas. À côté : la case NOTE des accords (un seul choix, pas de jauge : la règle
+// écrite) et celle d'un pas vide (la maquette n'y a pas de note, le jeu la garde) ; où est la croix, quand un geste l'y a menée ; la
+// cinquième case de `pas-place`, à P23 ; la jauge de RANGE (trois octaves au plus dans le jeu, quatre dans la maquette). Les pas, les pages et le panneau, une place à la fois : on lit laquelle s'écarte.
+#define GRILLE 0, 26, 256, 62
+#define PANNEAU_SANS_NOTE 66, 114, 190, 44
+static void haut_pas(const char *etat) { char t[64]; snprintf(t, sizeof t, "%s-haut", etat); compare(t, etat, HAUT, 0, 17, 256, 158, MOYEN_DESSIN); verifier(marge(HAUT, 0, 191), t); }
+static void piste_pas(int piste, int pas)
+{   // la piste, puis le pas, touché deux fois (éteint, rallumé) ; le temps que ce qu'il fait entendre s'éteigne
+    if (piste) toucher(W_PISTE, piste);
+    toucher(W_PAS, pas); toucher(W_PAS, pas); attendre(200);
+}
+static void pas(void)
+{
+    demarrer(); attendre(92); haut_pas("pas-accords"); compare("pas-accords-grille", "pas-accords", BAS, GRILLE, MOYEN_INTERFACE); compare("pas-accords-ligne", "pas-accords", BAS, 0, 88, 256, 25, MOYEN_INTERFACE); compare("pas-accords-panneau", "pas-accords", BAS, PANNEAU_SANS_NOTE, MOYEN_INTERFACE);
+    P.pistes[0].pas[4].on = 1; piste_pas(0, 4); haut_pas("pas-place"); compare("pas-place-grille", "pas-place", BAS, 0, 26, 129, 62, MOYEN_INTERFACE); compare("pas-place-grille-2", "pas-place", BAS, 160, 26, 96, 62, MOYEN_INTERFACE); P.pistes[0].pas[4].on = 0;
+    piste_pas(1, 2); compare("pas-basse-bande", "pas-basse", HAUT, 0, 145, 256, 30, MOYEN_INTERFACE);
+    // (la maquette range la gamme à partir de sa tonique et compte mal ses degrés d'une octave à l'autre : la tierce y sort des fils. La même
+    // planche, la gamme dans l'ordre : references-pas.mjs)
+    controles++; if (!conforme("pas-basse-haut", &ecran_image[HAUT][0][0], accent_hote, "reference/oiseaux-demo-basse.png", 0, 17, 256, 127, MOYEN_DESSIN)) echecs++;
+    compare("pas-basse", "pas-basse", BAS, 0, 26, 256, 132, MOYEN_INTERFACE); cadres("pas, basse");
+    toucher(W_PAS, 0); toucher(W_PAS, 0); toucher(W_BOUTON, B_ONGLET_PISTE); toucher(W_CHAMP, F_LONGUEUR); attendre(200); haut_pas("pas-longueur"); compare("pas-longueur", "pas-longueur", BAS, 0, 26, 256, 132, MOYEN_INTERFACE); cadres("pas, longueur");
+    piste_pas(2, 4); toucher(W_BOUTON, B_ONGLET_PISTE); attendre(4); haut_pas("pas-arpege"); compare("pas-arpege-grille", "pas-arpege", BAS, GRILLE, MOYEN_INTERFACE); compare("pas-arpege-ligne", "pas-arpege", BAS, 110, 88, 146, 25, MOYEN_INTERFACE); compare("pas-arpege-panneau", "pas-arpege", BAS, 0, 114, 190, 44, MOYEN_INTERFACE); compare("pas-arpege-etendue", "pas-arpege", BAS, 190, 114, 66, 37, MOYEN_INTERFACE); cadres("pas, arpège");
+    piste_pas(4, 4); toucher(W_FUT, 1); toucher(W_PAS, 4); toucher(W_PAS, 4); attendre(60); haut_pas("pas-batterie"); compare("pas-batterie", "pas-batterie", BAS, 0, 26, 256, 132, MOYEN_INTERFACE); cadres("pas, batterie");
+    // en lecture, au quatrième pas de la deuxième page
+    demarrer(); attendre(92); P.pistes[3].pas[3].val = 94; piste_pas(3, 3); P.pistes[3].pas[3].on = 0; toucher(W_BOUTON, B_ONGLET_PAS); toucher(W_CHAMP, F_PAS_VAL); touche(KEY_START);
+    for (int i = 0; i < 600 && seq_impulsion() < 19 * TICKS_PAS + 2; i++) image(0, false, 0, 0);
+    toucher(W_PAGE, 0); toucher(W_CHAMP, F_PAS_VAL);
+    compare("pas-melodie-haut", "pas-melodie", HAUT, 0, 17, 256, 127, MOYEN_DESSIN); compare("pas-melodie-grille", "pas-melodie", BAS, GRILLE, MOYEN_INTERFACE); compare("pas-melodie-ligne", "pas-melodie", BAS, 0, 88, 256, 25, MOYEN_INTERFACE); compare("pas-melodie-panneau", "pas-melodie", BAS, PANNEAU_SANS_NOTE, MOYEN_INTERFACE); cadres("pas, mélodie en lecture");
+    // les moments : le bas de la page est celui de la piste
+    demarrer(); attendre(92); piste_pas(1, 0); touche(KEY_X); attendre(4); compare("moment-coupe-bas", "moment-coupe", BAS, 0, 0, 256, 158, MOYEN_INTERFACE); attendre(200); touche(KEY_X); attendre(4);
+    toucher(W_BOUTON, B_ONGLET_PISTE); toucher(W_BOUTON, B_EFFACER); toucher(W_BOUTON, B_EFFACER); attendre(4); verifier(ui_essai_moment() == BALAI, "effacer la piste : CLEAR"); compare("moment-efface-panneau", "moment-efface", BAS, 0, 114, 256, 44, MOYEN_INTERFACE); compare("moment-efface-grille", "moment-efface", BAS, 34, 26, 222, 62, MOYEN_INTERFACE); cadres("pas, vide"); attendre(200);
+    { image_t I = image_ecran(&ecran_image[HAUT][0][0], accent_hote); image_ecrire(&I, "captures/pas-vide-haut.png"); free(I.o); }
+}
+
+// Un vrai morceau, sur les cinq pistes : à l'arrêt, puis en lecture à la cadence de la DS. Rien dans la marge, un cadre, dix images par
+// seconde au plus. Ses écrans : captures/<nom>-….png.
+static void ecrans(const char *nom, const char *quoi)
+{
+    char f[96]; image_t H = image_ecran(&ecran_image[HAUT][0][0], accent_hote), B = image_ecran(&ecran_image[BAS][0][0], accent_hote), D = image_neuve(256, 384);
+    memcpy(D.o, H.o, 256 * 192 * 3); memcpy(D.o + 256 * 192 * 3, B.o, 256 * 192 * 3); snprintf(f, sizeof f, "captures/%s-%s.png", nom, quoi); image_ecrire(&D, f); free(H.o); free(B.o); free(D.o);
+}
+static void morceau(const char *fichier, const char *nom)
+{
+    static uint8_t octets[sizeof(projet_t) + 64], avant[128][256]; char t[96]; FILE *F = fopen(fichier, "rb"); const size_t n = F ? fread(octets, 1, sizeof octets, F) : 0; if (F) fclose(F);
+    demarrer(); snprintf(t, sizeof t, "%s ne se lit pas", fichier); if (!n || !projet_relire(octets, n, &P)) { verifier(false, t); return; }
+    seq_init(&P); attendre(92);
+    for (int piste = 0; piste < 5; piste++)
+    {
+        if (piste) toucher(W_PISTE, piste);
+        attendre(4); snprintf(t, sizeof t, "arret-%d", piste); ecrans(nom, t); snprintf(t, sizeof t, "%s, piste %d", nom, piste); cadres(t);
+    }
+    cadence_libre = false; touche(KEY_START); int pire = 0;
+    for (int piste = 0; piste < 5; piste++)
+    {
+        toucher(W_PISTE, piste); int vus = 0; attendre(45 + 7 * piste);
+        for (int i = 0; i < 240; i++) { memcpy(avant, ecran_image[HAUT][17], sizeof avant); image(0, false, 0, 0); vus += memcmp(avant, ecran_image[HAUT][17], sizeof avant) != 0; if (i == 100) { snprintf(t, sizeof t, "joue-%d", piste); ecrans(nom, t); } verifier(marge(HAUT, 0, 191), "la marge, en lecture"); }
+        pire = maxi(pire, vus);
+    }
+    touche(KEY_START); cadence_libre = true; printf("  ok   %s : %d images en quatre secondes, au plus (tempo %d)\n", nom, pire, P.tempo); verifier(pire <= 41, "plus de dix images par seconde");
+}
+
 static void textes(void)
 {
     const char *fr, *en, *avant = ""; char t[64]; int mots = 0, messages = 0;
@@ -126,7 +187,7 @@ static void textes(void)
 
 static void cadence(void)
 {
-    verifier(cadence_ecart(50, 0, 5000, false) == 100, "de la place : dix par seconde"); verifier(cadence_ecart(76, 6, 6000, false) == 100, "la démo : il tient dans sa part");
+    verifier(cadence_ecart(50, 0, 5000, false) == 100, "de la place : dix par seconde"); verifier(cadence_ecart(76, 6, 6000, false) == 120, "la démo : cinq pour cent, pas plus");
     verifier(cadence_ecart(76, 0, 6000, false) == 300, "la démo sans lui à 76 : deux centièmes, trois par seconde"); verifier(cadence_ecart(84, 4, 5000, false) == ECART_MAX, "plus de place : une par seconde");
     verifier(cadence_ecart(20, 5, 5000, true) == ECART_MAX, "un décrochage : une par seconde");
     for (int c = 0; c <= 100; c += 7) for (int p = 0; p <= c; p += 5) for (int u = 0; u < 20000; u += 1500)
@@ -137,6 +198,14 @@ static void cadence(void)
     cadence_libre = false; demarrer(); attendre(92); toucher(W_ONGLET, 2); toucher(W_GROUPE, GROUPE_FILTRE); touche(KEY_START); attendre(30);
     static uint8_t avant[128][256]; int n = 0;
     for (int i = 0; i < 300; i++) { memcpy(avant, ecran_image[HAUT][17], sizeof avant); image(0, false, 0, 0); n += memcmp(avant, ecran_image[HAUT][17], sizeof avant) != 0; }
+    // l'écran oublié entre deux images : le dessin revient tout de suite, et une fois seulement (sur la page Pas, qui rend la main d'abord)
+    toucher(W_ONGLET, 0); attendre(40); int noirs = 0, encore = 0;
+    for (int i = 0; i < 60; i++)
+    {
+        zones_oublier(HAUT); image(0, false, 0, 0); int allumes = 0; for (int y = 18; y < 142; y++) for (int x = 0; x < 256; x++) allumes += ecran_image[HAUT][y][x] >> 3 > 1; noirs += allumes < 500;
+        for (int k = 0; k < 5; k++) { extern int dessins_faits; const int avant_ = dessins_faits; image(0, false, 0, 0); encore += dessins_faits - avant_; }
+    }
+    verifier(!noirs, "l'écran oublié : le dessin ne revient pas"); verifier(encore <= 60, "l'écran oublié : le dessin se refait sans arrêt");
     printf("  ok   l'iris vit : %d images en cinq secondes\n", n); verifier(n >= 20 && n <= 51, "l'iris : entre quatre et dix images par seconde");
     cadence_libre = true;
 }
@@ -175,9 +244,11 @@ static void passages(void)
     toucher(W_BOUTON, B_GARDER); verifier(ui_essai_moment() == BOCAL, "garder : KEPT");
 }
 
-int main(void)
-{
+int main(int argc, char **argv)
+{   // ./commun un.sds autre.sds : ces morceaux seulement
     cadence_libre = true;
-    pages(); filtre(); textes(); cadence(); musique(); passages();
+    if (argc > 1) { for (int i = 1; i < argc; i++) { char nom[16]; snprintf(nom, sizeof nom, "morceau%d", i); morceau(argv[i], nom); } return echecs ? 1 : 0; }
+    morceau("../../morceaux/moon_and_it_went_like.sds", "moon"); morceau("../../morceaux/red_blue.sds", "red_blue");
+    pages(); pas(); filtre(); textes(); cadence(); musique(); passages();
     printf("%d contrôles, %d échecs\n", controles, echecs); return echecs ? 1 : 0;
 }

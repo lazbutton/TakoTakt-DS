@@ -140,6 +140,18 @@ static void relever_musique(void)
     M->niveau[NB_PISTES] = (uint8_t)borner(haut * b->volume / 127, 0, 255);
 }
 
+// Où en est une piste dans son motif (4 : la batterie), en 1/256 de pas ; -1 à l'arrêt. Le swing retarde les pas impairs : jusqu'à ce
+// qu'on l'entende, la lecture attend au bout du pas d'avant.
+static int32_t place_de(int cible)
+{
+    const int i = seq_pas(cible), l = borner(cible == PISTE_BATTERIE ? P->batterie.longueur : P->pistes[cible].longueur, 1, PAS_MAX);
+    if (i < 0)
+        return -1;
+    const uint32_t t = seq_impulsion() ? seq_impulsion() - 1 : 0;       // la dernière impulsion passée
+    const bool attend = l > 1 && (t / TICKS_PAS) % (uint32_t)l == (uint32_t)((i + 1) % l);
+    return PAS(i) + (attend ? 255 : (int32_t)(t % TICKS_PAS * 256 / TICKS_PAS));
+}
+
 static void oublier_musique(void)
 {
     memset(&MUSIQUE, 0, sizeof(MUSIQUE));

@@ -8,6 +8,7 @@
 //   … { nom: '' }                                              l'option R_SANS_NOM de rack_x
 //   … { vain }                                                 tout seul : sans_effet() (page_son.h)
 //   un mot, une icône qu'on touche (X.cible)                   bouton(id, x, y, l, h, icone, "Effacer", STYLE_NORMAL)
+//   aDroite(E, …) et sa cible                                  bouton_droite(id, x, y, l, h, 248, ICONE_CORBEILLE, "Effacer")
 //   interrupteur(X, x, y, …) et son mot                        bascule(id, x, y, l, h, "Wi-Fi fixe", allume)
 //   choix(E, …) et sa cible                                    segment(genre, id, x, y, l, h, nom, &(segment_t){ .choisi = …, .teinte = … })
 //   lib(E, 6, y, 'CLOCK', { n: FAIBLE })                       entete(n, x, y + 8, l, "HORLOGE", NULL, 0)
@@ -48,12 +49,6 @@ static couleur_t couleur_champs(void)
     if (U.page == PAGE_ACCORDS)
         return COUL[PISTE_ACCORDS];
     return U.page == PAGE_REGLAGES ? C_ACCENT : couleur_piste();
-}
-
-// Plus clair quand plus fort : une note, un pas allumé (13 à partir de 100).
-static int teinte_velocite(int vel)
-{
-    return 7 + (vel > 100 ? 100 : vel) * 6 / 100;
 }
 
 // Texte placé par sa ligne de base yb, comme dans les maquettes ; rend la
@@ -336,6 +331,20 @@ static void icone_trait(const vue_t *V, int icone, int cx, int cy, int gris)
                 d_icone(cx - ICONES[icone].l / 2, cy - ICONES[icone].h / 2, icone, OCTET(gris >> 3, V->teinte));
             break;
     }
+}
+
+// Un bouton calé à droite : son mot finit en xd, son icône juste avant (aDroite, maquette/pages.js).
+static void bouton_droite(int id, int x, int y, int l, int h, int xd, int icone, const char *texte)
+{
+    ajouter(W_BOUTON, id, x, y, l, h);
+    const bool f = focus(W_BOUTON, id);
+    if (!zone(cle(W_BOUTON, id), sig_texte(sig(sig(sig(sig(sig(sig(id, f), icone), x), y), l), h), texte)))
+        return;
+    const vue_t V = place_neuve(BAS, x, y, l, h);
+    if (f)
+        croix_cadre(&V, x, y, l, h);
+    const int w = lib(&V, PX(xd), PX(y + h / 2 - 6), dire(texte), CLAIR, DROITE);
+    icone_trait(&V, icone, xd - w / PX(1) - 12, y + h / 2 - 2, CLAIR);
 }
 
 // Un bouton est son mot ou son icône, rien autour. STYLE_PLEIN : ce qu'on vient faire ici, en grand ; STYLE_ALLUME : un trait dessous ;

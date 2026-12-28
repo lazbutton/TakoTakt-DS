@@ -10,6 +10,8 @@ int cadence_ecart(int charge, int part, uint32_t cout_us, bool decroche)
     if (place <= 0)
         return ECART_MAX;
     int ms = (int)(cout_us / 10 / (uint32_t)place);
+    const int part_max = (int)(cout_us / (10 * PART_MAX));
+    ms = ms < part_max ? part_max : ms;
     return ms < ECART_MIN ? ECART_MIN : ms > ECART_MAX ? ECART_MAX : ms;
 }
 
@@ -22,6 +24,7 @@ static uint32_t t0, son0;
 
 #ifdef ESSAI_HOTE
 bool cadence_libre;
+int dessins_faits;                      // l'essai les compte
 #endif
 
 bool cadence_prete(void)
@@ -42,6 +45,9 @@ bool cadence_prete(void)
 
 void cadence_debut(void)
 {
+#ifdef ESSAI_HOTE
+    dessins_faits++;
+#endif
     rien = false;
     derniere = horloge_ms();
     t0 = horloge_tops();

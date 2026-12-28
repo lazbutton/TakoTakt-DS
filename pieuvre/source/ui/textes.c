@@ -9,7 +9,7 @@
 static const struct { const char *fr, *en; } MOTS[] =
 {
     { "+1 oct.", "+1 OCT" }, { "+Basse", "+BASS" }, { "-1 oct.", "-1 OCT" }, { "1 mes.", "1 BAR" }, { "2 mes.", "2 BARS" },
-    { "2 oct.", "2 OCT" }, { "2e sample", "SAMPLE 2" }, { "4 mes.", "4 BARS" }, { "5te bas", "LOW 5" }, { "7e", "7TH" },
+    { "2 oct.", "2 OCT" }, { "2e sample", "SAMPLE 2" }, { "4 mes.", "4 BARS" }, { "5te bas", "LOW 5" }, { "5te bas|pas", "LO5" }, { "7e", "7TH" },
     { "8 bits", "8 BIT" }, { "808", "808" }, { "ADRESSE DU CHEF", "LEADER" }, { "Accord", "CHORD" }, { "Accords", "CHORDS" },
     { "Accords|onglet", "CHORD" }, { "Accord|fût", "TUNE" }, { "Accordéon", "ACCORDION" }, { "Adresse", "IP" },
     { "Anneau", "RING" }, { "Annuler", "CANCEL" }, { "Arpège", "ARP" }, { "Arrêt", "STOP" }, { "Arrêter", "STOP" },

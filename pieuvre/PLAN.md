@@ -6,7 +6,7 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 
 **La maquette fait foi** : l'artefact « TakoTakt DS · maquette », tes mots « Parfait » compris. 19 fiches en cinq vagues, trois livraisons installables.
 
-## Où on en est (28 décembre 2026, 2 h)
+## Où on en est (28 décembre 2026, 2 h 30)
 
 - **La vague 0 est lancée**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
 - **La vague 1 est autorisée** (« Oui, enchaîne », le 28 décembre) : chaque fiche part dès que ce qu'elle attend est prêt, et tout s'arrête à la livraison 1. La page Son se fusionne dans `main`, en local, dès qu'elle est finie (« Fusionne la page Son dans main dès qu'elle est finie »). Pousser reste à toi.
@@ -17,7 +17,8 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 - **P02 est faite et acceptée** (« Oui, elles me vont », le 28 décembre à minuit) : la nouvelle page Son et tout ce qui manquait (le clavier, les projets, les sons de la carte, le groupe, le miroir). 86 états, contre 53 : la maquette couvre toutes les pages du jeu.
 - **La page Son du jeu est finie et dans `main`** (`32fdde1c`, en local), la suite entière de la DS et du Lab repassée : 0 échec. Ses sous-pages, ses cases grises et ses noms sont ceux de la maquette. `main` est repris dans `pieuvre`.
 - **P03, la copie, est faite** : `takotakt-pieuvre.nds` (`make -C pieuvre`). L'interface est découpée, une page par fichier ; ce qui est sur toutes les pages est au trait et comparé à la maquette (la ligne d'état, la bande, le pied, le rail, les onglets, les cases, les boutons, l'accueil), les moments passent après les gestes, l'écran est en anglais. Les pages elles-mêmes ont encore leur ancien dessin, aux nouvelles teintes, sauf l'onglet FILTER, où l'iris vit déjà : le modèle des fiches d'après. Dans melonDS, elle fait le tour de toutes les pages en jouant, ouvre un projet, passe au Lab et en revient : aucun décrochage. Elle coûte moins que celle d'aujourd'hui sur toutes les pages mesurées (tableau plus bas).
-- **P05, la page Pas, est lancée** (« Lance P05 dès que P03 est fusionnée »). Elle finit la livraison 1 : ensuite, tout s'arrête pour ton avis sur ta DS.
+- **P05, la page Pas, est faite** : les cinq pistes, en haut et en bas, comparées à la maquette ; les cinq dessins montrent ce qui joue. **La livraison 1 est prête** : `make -C pieuvre` donne `takotakt-pieuvre.nds` ; quoi regarder, et ce qu'il faut savoir de tes morceaux, est dans `ESSAYER.md`. Rien n'est vu sur une vraie DS : **tout s'arrête là, en attendant ton avis**.
+- **À surveiller : la mémoire.** Il ne reste que 1,7 Ko au-dessus de la ROM d'aujourd'hui. Un dessin porté prend 1,5 à 4 Ko, et il en reste une vingtaine : les anciennes polices et l'ancien dessin des pages, rendus au fil des fiches, ne suffiront peut-être pas. À recompter à chaque fiche ; P31 devra trouver le reste.
 
 ## La page Son en cours : comment elle entre
 
@@ -90,21 +91,38 @@ Mesuré dans melonDS. « L'essai » : la petite ROM du 27 décembre (`maquette/b
 | `bouteille` (EXPORT, porté en C) | — | 2,7 Ko | 4,8 | 5,8 |
 | `yoyo` (UNDO, REDO, porté en C) | — | 0,9 Ko | 3,2 | 3,3 |
 
+**Les cinq dessins de la page Pas** (P05, le 28 décembre, dans melonDS, leurs lettres comprises) : à l'ordinaire (la démo), et la page pleine (seize pas allumés, sur les trois fûts pour la vague ; soixante-quatre pour l'escargot). Au-delà de 6 ms, ils rendent la main au son au milieu.
+
+| Dessin | La démo | Plein | La première image | Code |
+|---|---|---|---|---|
+| `tulipes` | 4,0 ms | 5,8 | 7,5 à 11,1 | 2,4 Ko |
+| `oiseaux` | 6,1 | 7,9 | 10,3 à 13,5 | 3,7 Ko |
+| `grenouille` | 5,3 | 5,4 | 7,6 à 8,4 | 3,5 Ko |
+| `vague` | 4,2 | 7,2 | 6,1 à 10,5 | 1,5 Ko |
+| `escargot` | 4,2 | 10,4 | 4,4 à 10,5 | 2,2 Ko |
+
+Sans les tampons (`trait/tampon.h`), les mêmes : 4,4 à 11,7 ms à l'ordinaire, 33 pour une vague pleine. Un petit rond coûte 470 µs au crayon : c'est le prix des coins. Sa table et ses images prennent 5,8 Ko.
+
 **La ROM entière** (P03, le 28 décembre, `MESURE=2` : la démo, douze voix, dans melonDS ; le son prend 57 % des deux côtés) :
 
 | Page ouverte | Aujourd'hui : l'écran, en tout, au pire | La nouvelle | Ce qui y reste de l'ancien dessin |
 |---|---|---|---|
 | Réglages › Lecture | 13,7 %, 76, 78 | **7,2 %, 70, 72** | l'écran du haut |
 | Compo › Pas | 20,7 %, 82, 85 | **10,6 %, 73, 75** | les deux écrans |
+| … une fois refaite (P05) : Accords ; Basse | | **11,6 %, 73, 76 ; 12,4 %, 74, 78** | rien |
+| … Arpège ; Mélodie ; Batterie ; la piste entière | | 12,2 ; 12,8 ; 12,8 ; 12,0 : **74 à 75, 78 au pire** | rien |
 | Compo › Accords | 13,7 %, 75, 79 | **6,2 %, 69, 72** | les deux écrans |
 | Son › FILTER | 12,0 %, 74, 77 | **12,1 %, 74, 77** | presque rien : l'iris vit |
 | … la même, sans que rien ne vive en haut | | **6,6 %, 69, 72** | |
 | Live › Jouer | 22,8 %, 84, 87 | **14,7 %, 76, 79** | les deux écrans |
 | Toutes, l'une après l'autre (`PAGE=9`) | | **11,6 %, 71, 80** | |
 
+- **Dix minutes de promenade** (`pieuvre/outils/promenade.sh`, P05) : toutes les pages, en jouant, quatre morceaux ouverts et enregistrés tour à tour : 79 % au pire. Trois décrochages, chacun à la première écriture d'un morceau pendant qu'il joue ; la ROM d'aujourd'hui, au même scénario, fait les trois mêmes (c'est la carte, un code commun).
+- **Un dessin qui vit prend 5 % au plus** (P05) : au-dessus de 5 ms, il fait moins de dix images par seconde (les oiseaux, sept). La charge fait des pointes de cinq ou six centièmes que sa moyenne ne dit pas.
 - **Un dessin qui vit prend 5,5 %** (l'iris, dix images par seconde) : il tient dans ce que coûtait l'ancien écran du haut. Un seul instrument à quatorze voix, l'iris ouvert (`MESURE=1 PAGE=2`) : 73 % en tout, 74 au pire.
 - **Sa cadence suit la charge** (`ui/cadence.h`) : dix images par seconde au plus ; dès que le reste dépasse la visée moins ce qu'il coûte, il en fait moins, jusqu'à une par seconde, et une seule aussi pendant les trois secondes qui suivent un décrochage. Son horloge ne passe pas 150 à la noire. La démo ne l'a jamais fait ralentir ; le calcul est essayé sur le Mac, pas encore vu à l'œuvre dans une ROM surchargée.
-- **La mémoire** : 2 900 312 octets libres contre 2 887 784, soit 12 Ko de plus qu'aujourd'hui, tous les moments et toutes les lettres compris. L'interface est compilée au plus court (63 Ko de moins). Il reste une trentaine de Ko d'anciennes polices, et l'ancien dessin des pages, à rendre à mesure qu'elles se refont. Mémoire rapide du code : 31 392 octets, inchangée. Le fichier : 736 Ko contre 665 (la place des écrans n'y est pas).
+- **La mémoire, après P05** : 2 889 512 octets libres contre 2 887 784, soit 1,7 Ko de plus qu'aujourd'hui. Les cinq dessins et les tampons ont pris 24 Ko ; les dessins et les moments compilés au plus court, une feuille de brouillon commune et deux des anciennes polices (la grasse, celle des titres) en ont rendu 14. Mémoire rapide du code : inchangée. Le fichier : 739 Ko.
+- **La mémoire, après P03** : 2 900 312 octets libres contre 2 887 784, soit 12 Ko de plus qu'aujourd'hui, tous les moments et toutes les lettres compris. L'interface est compilée au plus court (63 Ko de moins). Il reste une trentaine de Ko d'anciennes polices, et l'ancien dessin des pages, à rendre à mesure qu'elles se refont. Mémoire rapide du code : 31 392 octets, inchangée. Le fichier : 736 Ko contre 665 (la place des écrans n'y est pas).
 
 - **La mémoire rapide du code**, essayée (`make -C pieuvre/banc RAPIDE=1`), pas prise : 3,3 Ko sur les 4,1 qui restent feraient gagner 8 % sur un dessin, 11 % sur un écran du bas, 19 % sur les lettres. Si P31 en cherche : les lettres seules (`poser_lettre`, 0,8 Ko) devraient suffire pour leurs 19 %, à vérifier.
 - **La place** : les deux écrans, 96 Ko au lieu de 192. Les lettres, 36 Ko pour huit tailles (la police et les icônes d'aujourd'hui : 50). Le code du crayon et ses tables, 25 Ko ; sa mémoire de travail, 12 Ko. L'iris : 1,7 Ko de code, 0,8 de mémoire.

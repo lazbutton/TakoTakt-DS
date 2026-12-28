@@ -2,6 +2,7 @@
 #
 #   trait      le crayon : les planches de la maquette (reference/), l'iris, un écran entier, les textes, des gestes au hasard
 #   poulpe     la pieuvre : ses humeurs, ses poses, la petite
+#   pas        les cinq dessins de la page Pas
 #   moments    les moments cuits, la bouteille, le yo-yo
 #   commun     ce qui est sur toutes les pages, contre la maquette ; les textes, la cadence, la musique relevée, les moments
 #   interface  l'interface entière sur une fausse DS : l'essai d'aujourd'hui (../../essais/interface.c), compilé en place avec la
@@ -16,10 +17,11 @@ TRAIT := $(wildcard ../source/trait/*.c)
 DESSINS := $(wildcard ../source/dessins/*.c)
 ENTETES := $(wildcard ../source/trait/*.h ../source/dessins/*.h *.h)
 
-tout: fabrique trait poulpe moments comparer commun interface interface_32
+tout: fabrique trait poulpe pas moments comparer commun interface interface_32
 	mkdir -p captures/interface
 	./trait
 	./poulpe
+	./pas
 	./moments
 	./commun
 	cd captures/interface && ../../interface && ../../interface_32
@@ -30,6 +32,7 @@ fabrique:
 	node ../outils/lettres.mjs --verifier
 	node references.mjs --verifier
 	node references-poulpe.mjs --verifier
+	node references-pas.mjs --verifier
 	node ../outils/cuire.mjs --verifier
 	node references-moments.mjs --verifier
 
@@ -38,6 +41,8 @@ trait: trait.c ecran_type.c $(COMMUN)
 	$(CC) $(CFLAGS) -o $@ $(filter %.c,$^) -lz -lm
 poulpe: poulpe.c $(COMMUN)
 	$(CC) $(CFLAGS) -o $@ $(filter %.c,$^) -lz -lm
+pas: pas.c $(COMMUN)
+	$(CC) $(CFLAGS) -o $@ $(filter %.c,$^) -lz -lm
 moments: moments.c films_repos.c $(wildcard ../source/moments/*.[ch]) $(COMMUN)
 	$(CC) $(CFLAGS) -o $@ $(filter %.c,$^) -lz -lm
 
@@ -45,7 +50,7 @@ comparer: comparer.c ../source/trait/couleurs.c $(ENTETES)
 	$(CC) $(CFLAGS) -DCOMPARER_SEUL -o $@ $(filter %.c,$^) -lz
 
 clean:
-	rm -rf trait poulpe moments comparer commun interface interface_32 captures build *.dSYM
+	rm -rf trait poulpe pas moments comparer commun interface interface_32 captures build *.dSYM
 
 .PHONY: tout fabrique clean
 

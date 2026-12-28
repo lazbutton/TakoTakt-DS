@@ -40,6 +40,7 @@
 #include "../../../source/ds/ui.h"
 #include "../../../source/ds/ui_ids.h"      // les champs, les boutons, la vue du miroir : ceux de l'autre interface
 #include "../dessins/dessins.h"
+#include "../dessins/pas.h"
 #include "../moments/moments.h"
 #include "../outils/outils.h"
 #include "cadence.h"
@@ -234,15 +235,20 @@ static void accorder_samples(void)
 }
 
 #if defined(MESURE_PAGE) && MESURE_PAGE == 9
-// make MESURE=2 PAGE=9 : la ROM se promène seule sur toutes les pages, pendant que la démo joue, puis ouvre le premier projet de la
-// carte (CARTE=<dossier> outils/mesurer.sh …). Chaque étape s'écrit au journal de l'émulateur.
+// make MESURE=2 PAGE=9 : la ROM se promène seule sur toutes les pages, pendant que la démo joue, puis ouvre un projet de la carte
+// (CARTE=<dossier> outils/mesurer.sh …), l'enregistre, et recommence avec lui ; au tour d'après, le projet suivant. Chaque étape s'écrit au
+// journal de l'émulateur, et chaque minute de la DS : ce que la charge a fait de pire, et les décrochages (outils/promenade.sh).
 static void promener(void)
 {
-    static int images, etape;
+    static int images, etape, pire;
     const int par = 25;                 // images par étape
+    pire = maxi(pire, images > 600 ? charge_totale() : 0);
+    if (images && images % 3600 == 0)
+        fprintf(stderr, "Minute %d : au pire %d, %u decrochages\n", images / 3600, pire, (unsigned)audio_decrochages());
     if (++images % par)
         return;
-    const int e = etape++;
+    const int e = etape % 40, tour = etape / 40;
+    etape++;
     char quoi[40] = "";
     if (e < 10)
     {
@@ -303,7 +309,7 @@ static void promener(void)
         fprintf(stderr, "Promenade : %d projets sur la carte\n", U.nb_liste);
         if (U.nb_liste)
         {
-            strcpy(U.choix, liste_projets[0].fichier);
+            strcpy(U.choix, liste_projets[tour % U.nb_liste].fichier);
             appuyer(B_CHARGER);
             appuyer(B_CHARGER);
             seq_lecture();
@@ -311,7 +317,12 @@ static void promener(void)
         snprintf(quoi, sizeof(quoi), "ouvert : %s", P->nom);
     }
     else
-        return;
+    {
+        const uint32_t t = horloge_ms();
+        if (P->nom[0] && tour < U.nb_liste)
+            appuyer(B_ENREGISTRER);
+        snprintf(quoi, sizeof(quoi), "enregistre, %u ms", (unsigned)(horloge_ms() - t));
+    }
     // (Sans « % » : melonDS y chercherait une variable.)
     fprintf(stderr, "Promenade : %s ; charge %d, %u decrochages\n", quoi, charge_totale(), (unsigned)audio_decrochages());
 }
@@ -684,6 +695,11 @@ void ui_init(projet_t *projet, config_t *config)
 #ifdef MESURE_PAGE              // make MESURE=2 PAGE=… : une autre page
     static const uint8_t PAGES[6] = { PAGE_REGLAGES, PAGE_PAS, PAGE_SON, PAGE_SON, PAGE_ACCORDS, PAGE_JOUER };
     U.page = PAGES[MESURE_PAGE % 6];
+#if MESURE_PAGE >= 10                   // 10 à 14 : la page Pas de chaque piste ; 15 à 19 : la piste entière
+    U.page = PAGE_PAS;
+    U.piste = MESURE_PAGE % 5;
+    U.onglet_pas = MESURE_PAGE >= 15;
+#endif
     U.mode = page_live(U.page) ? MODE_LIVE : MODE_COMPO;
     U.groupe = GROUPE_FILTRE;
 #endif

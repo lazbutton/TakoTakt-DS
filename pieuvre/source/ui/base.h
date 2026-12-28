@@ -46,6 +46,7 @@ static const uint8_t TEINTES_PISTES[NB_PISTES + 1] = { ROSE, BLEU, MENTHE, LILAS
 #define BARRE_Y   162
 #define RAIL_H    22        // le rail : 2 à 24
 #define GRILLE_Y  28        // les pas : 28 à 55 et 57 à 84
+#define PAS_L     29
 #define PAS_H     27
 #define LIGNE_Y   89        // segments et pages : 89 à 111
 #define PANNEAU_Y 115       // le panneau de réglages : 115 à 157

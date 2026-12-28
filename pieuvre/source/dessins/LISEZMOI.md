@@ -14,6 +14,8 @@ void dessin_iris(const vue_t *V, const etat_t *E, const musique_t *M);
 
 Même état, même musique : même image. Un dessin ne se souvient de rien, sauf de ce qui ne change jamais.
 
+Ce qui ne tient pas dans `v` (un motif, un réseau) va dans `plus`, une structure de son `.h` (`pas.h`, l'exemple), et dans la signature que la page donne à `haut_du`.
+
 Il se déclare d'une ligne dans `dessins.h` : `dessin_t dessin_iris;` Ceux des fiches à venir y sont déjà, leur fichier posé vide. La page l'appelle par `haut_du` et `haut_dessin` (`ui/haut.h`, mode d'emploi en tête ; l'exemple : `haut_filtre` de `ui/page_son.h`), jamais directement : ils vident la place, choisissent l'instant, tiennent la cadence.
 
 ## Les unités (`trait/calcul.h`)
@@ -90,8 +92,9 @@ Ce qui passe une seconde ou deux ne se porte pas : l'outil le cuit (`outils/cuir
    - *Une fois par image* : ce qui est commun à plusieurs traits. Les sept lames de l'iris ont le même profil : il est calculé une fois, puis tourné sept fois.
    - *À chaque trait* : le reste, avec le moins de points possible.
 3. **Peu de points.** En JavaScript une courbe a un point tous les demi-points ; il en faut un tous les deux ou trois. `arc` choisit seul. Une droite : deux points. Le crayon réunit ce qui est aligné, mais chaque point calculé se paie.
-4. **Les tableaux** : `static`, ou petits (64 points au plus) sur la pile, qui est courte. Un dessin n'en appelle jamais un autre au milieu d'un trait.
-5. **Comparer** (plus bas), puis **mesurer** (`banc/`) : 6 ms par image pour un dessin animé, dix images par seconde. Une ligne coûte 1,2 µs par pixel de long ; un vrai angle, une vingtaine de µs de plus ; un grain, 11 µs ; un long trait en tirets, penché ou courbe, six fois plus qu'un plein ; `cacher` un rectangle, six fois plus que `vider`. Au-delà de 6 ms, appeler `dessin_pause` entre deux traits : le crayon ne garde rien en cours d'un appel à l'autre.
+4. **Une petite forme se tamponne** (`trait/tampon.h`) : le crayon paie chaque coin, un rond de six pixels coûte 470 µs, un oiseau 900. Un tampon la trace une fois et repose son image, au pixel, en 20 à 60 µs. Les cinq dessins de la page Pas ont passé de 7 à 12 ms à 4 à 6,5 rien qu'avec lui. À faire dès qu'une petite forme revient (un grain non : 10 µs). Une grande forme seule (la grenouille) : non, elle prendrait la place des autres.
+5. **Les tableaux** : `brouillon` (`dessins.h`), la feuille commune, le temps d'un trait. Un `static` à soi prend sa place pour toujours, et il en reste peu ; la pile est courte (64 points au plus).
+6. **Comparer** (plus bas), puis **mesurer** (`banc/`) : 6 ms par image pour un dessin animé, dix images par seconde. Une ligne coûte 1,2 µs par pixel de long ; un vrai angle, une vingtaine de µs de plus ; un grain, 11 µs ; un long trait en tirets, penché ou courbe, six fois plus qu'un plein ; `cacher` un rectangle, six fois plus que `vider`. Dix lettres, 0,3 ms ; vider la place du dessin, 0,4. Au-delà de 6 ms dans le pire cas, appeler `souffler()` entre deux traits : le son reprend la main (rien de ce qu'on trace n'est gardé d'un appel à l'autre).
 
 ## Vérifier
 

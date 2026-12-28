@@ -4,7 +4,8 @@
 #   make -C pieuvre MESURE=2    takotakt-pieuvre-mesure2.nds : la démo lancée au démarrage, pour lire la charge et la mémoire
 #                               (outils/mesurer.sh). 1, 3, 4, 5, SAUTS=1 : comme dans le Makefile de la racine, qui les explique.
 #   … MESURE=2 PAGE=2           la même, une autre page ouverte : 1 Pas, 2 Son › FILTER (l'iris vit), 3 la même sans que rien ne
-#                               vive en haut, 4 Accords, 5 Live › Jouer, 9 elle se promène seule sur toutes. Sans PAGE : Réglages › Lecture.
+#                               vive en haut, 4 Accords, 5 Live › Jouer, 9 elle se promène seule sur toutes ;
+#                               10 à 14 Pas, piste par piste, 15 à 19 leur piste entière. Sans PAGE : Réglages › Lecture.
 #   make -C pieuvre/essais      les essais, sur le Mac
 #   make -C pieuvre clean
 #
@@ -49,9 +50,9 @@ include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
 $(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls
 $(ROM): $(GAME_ICON)
 
-# L'interface au plus court (-Os) : 63 Ko de moins sur ui.c, et rien de ce qui coûte n'y est. Le crayon et les dessins, eux, restent
-# au plus vite ; ce qu'un trait coûte est dans trait.arm.c.
-$(BUILDDIR)/source/ui/%.c.o $(BUILDDIR)/source/outils/%.c.o: CFLAGS += -Os
+# L'interface au plus court (-Os) : 63 Ko de moins sur ui.c, et rien de ce qui coûte n'y est. Les dessins et les moments
+# aussi : ce qu'un trait coûte est dans trait.arm.c, qui reste au plus vite.
+$(BUILDDIR)/source/ui/%.c.o $(BUILDDIR)/source/outils/%.c.o $(BUILDDIR)/source/dessins/%.c.o $(BUILDDIR)/source/moments/%.c.o: CFLAGS += -Os
 $(BUILDDIR)/source/ui/dessin.c.o: CFLAGS += -O2
 
 # La mémoire rapide des données : la même que celle de la racine, qui dit pourquoi.
