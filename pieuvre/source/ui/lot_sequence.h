@@ -43,8 +43,8 @@
 //                          chef. Les touches d'un miroir ne font rien : rien d'autre ne t'y appelle que la
 //                          tâche (TACHE_DEBUT), la vue et tes dessins.
 //
-// Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { sous(x, y, l, h); … d_clip_tout(); }), sa
-// signature faite de nombres ; un décor : DECOR_LOT(LOT_SEQUENCE, n). Les teintes viennent de la palette (C_…, COUL).
+// Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { place_neuve(…); … }), sa signature faite de
+// nombres ; un décor : DECOR_LOT(LOT_SEQUENCE, n) ; les outils : outils.h, elements.h.
 // En Compo, aucune cible sous 24 × 22 (cibles_sequence de ton essai le vérifie). Un texte de l'écran : court, en français.
 // Ton essai : essais/interface_sequence.h.
 //
@@ -63,7 +63,7 @@
 // qu'elle prend dans une table d'ondes (« Cycle ») ; tout en bas, « Piste » : celle que
 // règle l'onglet Grain. Elle va dans projet_t.places ; le séquenceur la donne avec la
 // note (sequenceur.c). Le pas d'une piste, le son de la première sous un seul instrument.
-// Dans la grille, un point au bas d'un pas allumé qui a la sienne, là où elle est.
+// Dans la grille, un curseur sur le trait d'un pas allumé qui a la sienne, là où elle est.
 //
 // La case n'est là que si la place s'entend ici : une piste par grains sur une machine
 // forte, une table d'ondes partout. La DS garde donc les places d'un nuage sans les
@@ -242,9 +242,15 @@ static uint32_t sequence_sig_pas(int i)
     return (uint32_t)sequence_marque(i);
 }
 
+// Le trait du pas en est la jauge : le même petit curseur que celui de la case, à sa place, du début du trait à son bout.
 static void sequence_pas(int i, int x, int y, int l, int h)
 {
+    (void)l;
+    (void)h;
     const int v = sequence_marque(i);
-    if (v)
-        d_rect(x + 3 + (v - 1) * (l - 9) / 127, y + h - 4, 3, 3, C_FACADE);
+    if (!v)
+        return;
+    const vue_t V = vue_interface(BAS);
+    const int cx = PX(x + 6) + PX(17) * (v - 1) / 127;
+    ligne(&V, cx, PX(y + 19), cx, PX(y + 25), BLANC);
 }

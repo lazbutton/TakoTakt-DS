@@ -312,7 +312,9 @@ static void page_pas(void)
         // de la séquence la donne (la place du pas : lot_sequence.h)
         bande_pages(LIGNE_Y);
         int pas[5] = { F_PAS_VAL, F_PAS_VEL, F_PAS_DUREE, F_PAS_PROB };
-        panneau_reglages(4, PANNEAU_Y, 248, PANNEAU_H, pas, 4 + sequence_champs(pas + 4), 0, NULL);
+        static const uint8_t CINQ[5] = { 49, 50, 50, 49, 50 };      // (la place d'un pas : les cases de la maquette, au pixel)
+        const int n = 4 + sequence_champs(pas + 4);
+        panneau_reglages(4, PANNEAU_Y, 248, PANNEAU_H, pas, n, 0, n > 4 ? CINQ : NULL);
         return;
     }
     // La piste, et la corbeille (elle efface les pas de la piste, toutes pages)
