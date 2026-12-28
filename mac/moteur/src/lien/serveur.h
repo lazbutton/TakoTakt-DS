@@ -81,6 +81,8 @@ public:
         msg::coder(m, attente_);
         ecrire();
     }
+    // L'app a lu tout ce qu'on lui a dit.
+    bool libre() const { return attente_.empty(); }
     // Le même, jeté si l'app n'a pas encore lu ce qui précède. Rend vrai s'il est parti.
     template <typename M>
     bool envoyer_si_libre(const M& m) {

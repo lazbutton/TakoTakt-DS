@@ -333,6 +333,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         serveur_.reveiller_pour(ondes_.reveil());
     } else if (const auto* li = std::get_if<msg::LiveDose>(&m)) {
         doser(*li, code);
+    } else if (const auto* at = std::get_if<msg::Attraper>(&m)) {
+        attraper(*at);
     } else if (const auto* fr = std::get_if<msg::FutRouler>(&m)) {
         // Le lâcher passe toujours ; le prendre ouvre la carte, comme une frappe.
         if (!est_piste(fr->tranche) || fr->fut >= FUTS) return;
@@ -462,6 +464,27 @@ void Moteur::doser(const msg::LiveDose& l, std::uint16_t code) {
     if (energie || l.geste == reg::geste::break_ || l.geste == reg::geste::roulement || l.geste == reg::geste::relance)
         conducteur_.envoyer({.quoi = sequence::Commande::Quoi::doser, .rang = l.geste, .valeur = dose});
     else atelier_.doser(l.geste, dose);
+}
+
+// Ce qui vient de passer (S511). La réponse part tout de suite, et le son après elle, un morceau à chaque ronde.
+void Moteur::attraper(const msg::Attraper& a) {
+    const live::Filet* filet = atelier_.filet();
+    boucle_.emplace(filet != nullptr ? filet->attraper(a.mesures) : live::Attrapee{}, a.jeton);
+    serveur_.envoyer(boucle_->annonce());
+}
+
+// Seulement quand l'app a lu ce qui précède, et assez tôt pour qu'elle l'ait lu avant la télémétrie qui vient : celle-ci ne
+// l'attend jamais. (Sans app, un essai l'écoute.)
+int Moteur::donner_la_boucle(int delai) {
+    if (!boucle_) return delai;
+    constexpr int PRESSE = 8;           // en millisecondes : une boucle passe en deux dixièmes de seconde
+    constexpr milliseconds LE_LIRE(12);
+    const bool a_temps = !est_ouverte_ || std::chrono::steady_clock::now() - envoi_ < CADENCE - LE_LIRE;
+    if (!serveur_.app_la() || (serveur_.libre() && a_temps)) {
+        if (msg::AttrapeeSon m; boucle_->suivant(m)) serveur_.envoyer(m);
+        else boucle_.reset();
+    }
+    return !boucle_ ? delai : (delai < 0 ? PRESSE : std::min(delai, PRESSE));
 }
 
 // Un pas verrouille un réglage de sa piste. Celui-ci peut viser un effet qui n'est pas là : il attend. De même un pas de
@@ -793,7 +816,7 @@ void Moteur::dire_sorties() {
 
 int Moteur::ronde() {
     dire_les_ondes();
-    return suivre_les_plugins(ronde_du_son());
+    return donner_la_boucle(suivre_les_plugins(ronde_du_son()));
 }
 
 // Les ondes des fûts qui sont prêtes. Rien n'en presse : leur fil réveille la prise.

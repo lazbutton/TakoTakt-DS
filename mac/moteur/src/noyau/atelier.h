@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <memory>
 
+#include "live/filet.h"
 #include "live/live.h"
 #include "mixage/fondu.h"
 #include "noyau/equipe.h"
@@ -100,7 +101,9 @@ struct OptionsAtelier {
     // l'export l'ont ; l'établi des essais non, pour mesurer un module sans rien derrière lui.
     bool maitre = false;
     bool hors_ligne = false;        // l'export : le calcul le plus fin (Contexte::hors_ligne)
-    bool live = false;              // les effets du live, devant ce bout (live/live.h). Le vrai moteur seul : ils ne s'exportent pas
+    // Les effets du live, devant ce bout (live/live.h), et le filet qui garde ce qui vient de passer (live/filet.h). Le vrai
+    // moteur seul : ils ne s'exportent pas.
+    bool live = false;
     int facteur = 0;                // la puissance : les voix à 8, 4 ou 2 fois la fréquence de la carte ; 0 : ce qu'elle demande (noyau/bloc.h)
 };
 
@@ -210,6 +213,8 @@ public:
     void doser(std::uint8_t geste, double dose) noexcept {
         if (live_) live_->doser(geste, dose);
     }
+    // Ce qui vient de passer, qu'on peut attraper ; nul : ce moteur n'en garde rien.
+    const live::Filet* filet() const noexcept { return filet_.get(); }
 
     // ---- Le fil du son.
     // Rend n trames, de −1 à 1.
@@ -346,6 +351,7 @@ private:
     int mesures_dans_ = -1;
     bool avec_maitre_ = false, repos_ = true;
     std::unique_ptr<live::Live> live_;
+    std::unique_ptr<live::Filet> filet_;
 
     // Pour l'écran.
     std::atomic<int> sondes_voulues_{-1};

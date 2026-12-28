@@ -12,6 +12,7 @@ Deux gestes de plus sont au séquenceur (S301), et ne sont pas des effets : `rel
 | `live.*` | l'étage du général : les dix autres. **Ce que fait chaque dose est dans `regler()`** |
 | `valeurs.h` | les réglages d'un effet du live, menés par sa seule dose |
 | `souvenir.h` | la dernière seconde du son, pour les deux effets qui en ont besoin |
+| `filet.*` | les trois dernières mesures de ce qui joue, à attraper (« Attraper ») |
 
 ## Ce que fait chaque geste
 
@@ -67,6 +68,34 @@ Après le fader du général (et ses effets), devant le coupe-continu et le limi
 | L'Infini tenu une minute | sans fin | le même niveau, au centième de dB |
 
 Éveillés, en part d'un cœur : Réverbe 1,1 %, Gel 0,9, Distorsion 0,8, Bits 0,7, Flanger 0,5, Filtre 0,4, Grains 0,2, Infini et Écho 0,1, Hachoir 0,06 ; les dix à fond, 6,8 %. Le tour où se prend le Gel ou les Grains prend 0,4 ms de plus (4 Mo à vider, le Souvenir à relire), pour 1,33 ms de son.
+
+## Attraper (`filet.*`, S511)
+
+Le message `attraper` rend les une ou deux dernières mesures entières de ce que joue le morceau, coupées en huit samples qu'un kit rejoue. Demandé en pleine mesure : celles d'avant. À l'arrêt : les dernières qu'il a jouées, aussi longtemps qu'on veut (une seconde après l'arrêt, plus rien ne s'écrit). La suite, hors du fil du son : `../lien/boucle.*` ; dans l'app, `modele/boucle.ts`.
+
+- **Où il écoute.** La boucle repassera par le général : attrapée à la sortie, elle en prendrait deux fois les effets et l'intensité. Attrapée à l'entrée, elle perdrait les gestes, qui sont après. Le filet a donc deux oreilles : **l'entrée du général tant qu'aucun geste ne sonne ; la sortie des gestes, le volume du général défait, dès qu'il y en a un**, avec un fondu de 5 ms. Un général sans effet, celui d'un morceau neuf : les deux disent le même son.
+- **Où il coupe.** Il note la trame où tombe chaque croche, retards compris, comme le séquenceur compte les siennes (la première trame qui n'est pas avant). Un effet posé en jouant décale le morceau de quelques millisecondes : ce n'est pas un saut, jusqu'à 20 ms.
+- **Ce qu'il refuse.** Un départ, un saut, un autre tempo commencent une autre série, et une boucle est d'une seule : `trop_tot`, avec les noires qui manquent, comptées depuis la première barre de mesure de la série. Rien n'a joué, ou pas assez avant l'arrêt : `a_l_arret`. Un tempo reçu sous 40 : `trop_lent`.
+- **La couture.** Une tranche déborde d'une milliseconde sur la suivante ; elles s'y croisent, et leur somme est l'original. Les huit fûts s'arrêtent l'un l'autre (`fut.groupe`), pour qu'un tempo plus rapide coupe les tranches au lieu de les empiler ; plus lent, il laisse un silence entre elles.
+- **Le niveau.** Un mélange dépasse souvent la pleine échelle devant le limiteur (13 dB au-dessus, pour le morceau des maquettes aux sons par défaut). Les seize bits sont pleins, et `fut_echantillon.gain` rend le niveau ; le fader de la piste reste à 0.
+- **La mémoire** est prise au lancement, pour trois mesures à 40 à la noire (18,5 s) : 7,1 Mo à 48 kHz, 14,2 à 96, sur le Mac comme sur l'iPhone. Le fil du son n'y fait que des écritures.
+- **Le poids dans le morceau** : la stéréo toujours (un seul canal quand les deux côtés sont pareils, au bit près), à la fréquence de la carte, 48 kHz au plus ; à 32 kHz quand elle pèserait plus de 1,5 Mo (sous 82 à la noire, deux mesures). Le morceau en porte six à 124, quatre au moins dès 55.
+
+| Mesuré (`atelier-essais attraper`, `--banc attraper`) | |
+|---|---|
+| Rejouée au même tempo (120, 124 et 173,4), sous l'original : loin des coutures | −66 dB (une mesure à 173,4 : −59) |
+| Sur les coutures, deux millisecondes autour de chacune | −55 dB au pire |
+| Où elle se referme : elle y croise ce qui a vraiment suivi avec son début | −11 à −21 dB, une milliseconde ; pas un claquement, l'original n'a pas cet endroit |
+| La coupe, contre l'attaque d'un coup sur chaque noire (97,3, 120 et 124) | à une trame |
+| Un geste tenu (le Filtre), rejoué sans lui | −86 dB de l'original |
+| Un compresseur au général (4:1) : le filet ; et si l'on prenait la sortie | −37 dB, le même niveau ; −7 dB, 4,7 dB trop bas |
+| Le même, et un geste tenu : le filet prend alors la sortie | −12 dB, 2,3 dB trop bas : le seul cas où il en coûte |
+| Le limiteur seul, deux fois sur la boucle seule | rien : son niveau est déjà sous le plafond |
+| À 60, 82, 124, 180 à la noire, deux mesures | 1,37 Mo (32 kHz), 1,50, 0,99, 0,68 Mo |
+| Ce qu'on perdrait en mono ; à 32 kHz | le côté, à −13 dB du milieu ; ce qui est au-dessus de 14,7 kHz, à −22 dB du tout |
+| Par la vraie prise | un quart de mégaoctet en 1 ms ; entre deux « niveaux », 34 ms, avec comme sans |
+
+**Pas vérifié : l'écoute**, et le même chemin sur un iPhone.
 
 ## Changer un geste
 

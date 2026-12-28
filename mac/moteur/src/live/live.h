@@ -48,6 +48,8 @@ public:
     void traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]];
     // Rien n'y sonne ni n'y sonnera de soi-même : un geste tenu sur du silence n'empêche pas la carte de se fermer.
     bool au_repos() const noexcept [[clang::nonblocking]] { return !eveille_ || calme_ > calme_au_plus_; }
+    // Depuis ce tour, un geste y change quelque chose, ou finit de sonner.
+    bool sonne() const noexcept [[clang::nonblocking]] { return eveille_; }
     // Un échantillon qui n'est pas du son (noyau/garde.h) y est né : tout se vide, et chaque geste tenu reprend. (Un autre
     // projet, lui, n'y change rien : ce qui tourne ou dure passe de l'un à l'autre.)
     void assainir() noexcept [[clang::nonblocking]];

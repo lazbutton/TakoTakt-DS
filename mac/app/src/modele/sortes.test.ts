@@ -188,6 +188,12 @@ function sansVerrousMuets(p: Projet, tranche: number): Projet {
   return { ...p, pistes: avecPiste(p.pistes, tranche, { ...piste, pas: piste.pas.map(net), futs }) };
 }
 
+/** Les verrous de ces pas qui ne sont plus dans ceux-là : [pas, cible]. */
+const verrousPerdus = (de: readonly Pas[], dans: readonly Pas[]): (readonly [number, string])[] =>
+  de.flatMap((x, k) =>
+    Object.entries(x.verrous).flatMap(([c, v]) => (dans[k]?.verrous[c] === v ? [] : [[k, c] as const])),
+  );
+
 describe('sur une piste qui a déjà changé de type', () => {
   it('aller et retour rendent ce qu’on entendait, et chaque type qu’elle connaissait l’attend toujours', () => {
     let connus = 0;
@@ -202,7 +208,12 @@ describe('sur une piste qui a déjà changé de type', () => {
           const q = faire(p, devenir(tranche, vers));
           expect(lireProjet(ecrireProjet(q))).toEqual(q);
           const retour = faire(q, devenir(ira(p, tranche, vers), de));
-          expect(sansCeQuiReste(retour), ou).toEqual(sansCeQuiReste(p));
+          // Ce qu'on entendait, et pas un verrou de moins. Un de plus peut revenir avec le type d'avant : il vise un
+          // emplacement vide ici et là-bas, et suit ses pas.
+          const [ceQuiEtait, ceQuiRevient] = [p, retour].map((x) => sansCeQuiReste(x));
+          if (ceQuiEtait === undefined || ceQuiRevient === undefined) throw new Error('deux projets');
+          expect(sansVerrousMuets(ceQuiRevient, tranche), ou).toEqual(sansVerrousMuets(ceQuiEtait, tranche));
+          expect(verrousPerdus(ceQuiEtait.pistes[tranche]?.pas ?? [], ceQuiRevient.pistes[tranche]?.pas ?? []), ou).toEqual([]); // prettier-ignore
           for (const connu of laisses) {
             const la = ira(p, tranche, connu);
             const [avant, apres] = [p, retour].map((x) => sansVerrousMuets(sansCeQuiReste(faire(x, devenir(tranche, connu))), la)); // prettier-ignore

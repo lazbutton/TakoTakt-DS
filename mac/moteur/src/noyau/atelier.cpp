@@ -34,6 +34,8 @@ Atelier::Atelier(const OptionsAtelier& options)
     if (options.live) {
         live_ = std::make_unique<live::Live>();
         live_->preparer(ctx_);
+        filet_ = std::make_unique<live::Filet>();
+        filet_->preparer(ctx_.frequence);
     }
     pas_fondu_ = 1.0 / (FONDU_PROJET_S * ctx_.frequence);
     equipe_ = std::make_unique<Equipe>(options.fils);
@@ -76,6 +78,7 @@ Atelier::Montage* Atelier::monter() {
         maitre->preparer(ctx_);
         m->tranches[GENERAL]->finir_par(std::move(maitre));
         m->tranches[GENERAL]->tenir_le_live(live_.get());
+        m->tranches[GENERAL]->tenir_le_filet(filet_.get());
     }
     return m;
 }
@@ -94,6 +97,7 @@ void Atelier::vider() {
         if (m != nullptr)
             for (auto& t : m->tranches) t->preparer(ctx_);
     if (live_) live_->preparer(ctx_);
+    if (filet_) filet_->preparer(f);
     ecoutes_ = Ecoutes();
     nb_entree_ = nb_sortie_ = 0;
     decale_ = false;
@@ -678,9 +682,12 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
         for (const int t : {RETOUR_ECHO, RETOUR_REVERBE}) ajouter_celle_de(t);
     }
     // Ce qui arrive ici a été décidé il y a tout ce temps, moins les tours que le morceau a déjà attendus.
-    if (live_) live_->tour(alignement_.avant_general() - alignement_.tours * TOUR + m.tranches[GENERAL]->chaine().retard());
+    const int effets = general.chaine().retard(), apres = alignement_.avant_general() - alignement_.tours * TOUR + effets;
+    if (live_) live_->tour(apres);
+    if (filet_) filet_->a_l_entree(vers_general[0], vers_general[1], effets);
     // Coupé, il coupe tout. L'écouter seul ne voudrait rien dire : tout y passe déjà.
     general.rendre(ctx_, &ecoutes_, true, !coche(GENERAL, p_muet_));
+    if (filet_) filet_->ecrire(ctx_.lecture, ctx_.noires - apres * ctx_.tempo / (60 * ctx_.frequence), ctx_.tempo, general.fader().gain(), live_->sonne());
 
     // Un autre projet attend : celui-ci s'éteint, puis lui laisse la place.
     const double* g = general.sortie(0);
