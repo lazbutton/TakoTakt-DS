@@ -1,0 +1,65 @@
+// Ce que peut être un bras : six types, en deux colonnes. La même feuille change celui qu'on a choisi (« type ») et en
+// ajoute un (« neuf »).
+import type { Sorte } from '../../../../modele';
+import { BRAS } from '../../../textes/bras-socle';
+import type { Contexte } from '../../page';
+import { signe } from '../../signes';
+import type { Teinte } from '../../toile';
+import { BLANC, choix, CLAIR, ETEINT, FAIBLE, largeurMot, lib, MOT, mot, sous } from '../../traits';
+
+const TYPES = ['accords', 'basse', 'arpege', 'melodie', 'batterie', 'boucle'] as const;
+/** Une rangée des types, et le bas de la feuille. */
+const [RANGEE, BAS] = [62, 34];
+
+export interface Acte {
+  readonly mot: string;
+  readonly faire: (() => void) | null;
+  /** Il est en marche. */
+  readonly la?: boolean;
+}
+/** « la » : ce que le bras est déjà ; « prendre » : null, ce type ne se prend pas. */
+export function dessinerLesTypes(
+  X: Contexte,
+  y: number,
+  h: number,
+  teinte: Teinte,
+  la: Sorte | null,
+  prendre: (sorte: Sorte) => (() => void) | null,
+  actes: readonly Acte[],
+): void {
+  const { E } = X;
+  const r = Math.min(RANGEE, (h - BAS) / 3);
+  for (const [k, t] of TYPES.entries()) {
+    const [x, yy] = [4 + (k % 2) * 124, y + Math.floor(k / 2) * r];
+    const m = yy + r / 2;
+    const sien = t === la;
+    // LOOP attend S511.
+    const faire = t === 'boucle' ? null : prendre(t);
+    const eteint = faire === null && !sien;
+    const [nom, quoi] = BRAS.types[t];
+    signe(E, t, x + 16, m, sien ? BLANC : eteint ? ETEINT : MOT, sien ? teinte : null);
+    mot(E, x + 32, m - 13, nom, { n: sien ? BLANC : eteint ? ETEINT : CLAIR, z: 2.4 });
+    lib(E, x + 32, m + 5, quoi, { n: sien ? CLAIR : eteint ? ETEINT : FAIBLE, z: 1.25 });
+    if (sien) sous(E, x + 32, x + 32 + largeurMot(nom, 2.4), m + 18, { n: BLANC, teinte });
+    if (faire !== null) X.cible(x, yy, 124, r, { nom: `type ${t}`, faire });
+  }
+  rangeeDActes(X, y + 3 * r, h - 3 * r, actes, teinte);
+}
+
+/** Une rangée de mots qui agissent ; le premier est blanc quand « premier » le dit. */
+export function rangeeDActes(
+  X: Contexte,
+  y: number,
+  h: number,
+  actes: readonly Acte[],
+  teinte: Teinte | null,
+  premier = true,
+): void {
+  const l = 248 / actes.length;
+  for (const [k, a] of actes.entries()) {
+    const x = 4 + k * l;
+    const n = a.faire === null ? ETEINT : premier && k === 0 ? BLANC : CLAIR;
+    choix(X.E, x + l / 2, y + h / 2 - 5, a.mot, a.la === true, { n, teinte });
+    if (a.faire !== null) X.cible(x, y, l, h, { nom: a.mot, faire: a.faire });
+  }
+}
