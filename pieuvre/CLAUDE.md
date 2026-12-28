@@ -43,11 +43,11 @@ Un seul programme en plusieurs fichiers : `ui.c` les inclut tous, tout y est `st
 | P12 (faite) | `page_midi.h` : `haut_midi`, `haut_wifi`, `haut_cle` (le clavier qui écrit la clé d'un réseau) ; `page_groupe.h` : `haut_groupe` |
 | P13 (faite) | `page_projet.h` : `haut_projet`, `haut_ecran` ; `page_clavier.h` : `haut_clavier` |
 | P14 (faite) | `page_jouer.h` : `haut_live` (Jouer, Scènes et Mixage) |
-| P15 | `page_tenir.h` : `haut_gestes` ; l'écran du bas de Mixage ; `lot_nuage.h` |
-| P20 | `page_son.h` (`haut_filtre` est déjà refait : le modèle) |
-| P21 | `page_son_env.h` |
-| P22 | `page_sons.h`, `lot_sons.h` |
-| P23 | `page_futs.h`, `page_sample.h`, `lot_futs.h`, `lot_grain.h`, `lot_sequence.h` |
+| P15 (faite) | `page_tenir.h` : `haut_gestes` ; l'écran du bas de Mixage ; `lot_nuage.h` |
+| P20 (faite) | `page_son.h` : la page, OSC, FILTER, MORE, l'aiguillage de son écran du haut (`HAUTS_SON`) |
+| P21 (faite) | `page_son_env.h` |
+| P22 (faite) | `page_sons.h`, `lot_sons.h` |
+| P23 (faite) | `page_futs.h`, `page_sample.h`, `lot_futs.h`, `lot_grain.h`, `lot_sequence.h` |
 
 Chacune a aussi ses dessins, posés vides dans `source/dessins/` (`dessins.h` dit lesquels).
 
