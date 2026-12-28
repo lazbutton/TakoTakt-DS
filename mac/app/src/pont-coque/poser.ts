@@ -121,6 +121,7 @@ export function poser(coque: Coque, options: OptionsDePose = {}): Pont {
       suivreFermeture: () => () => undefined,
     },
     // Pas de « menu » : le menu de macOS n'existe pas ici. Les raccourcis du clavier restent à la page.
+    vibrer: () => coque.systeme.vibrer(),
     prete: () => coque.vie.prete(),
   };
 

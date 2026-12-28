@@ -39,7 +39,7 @@ Mode économie d'énergie éteint, sinon les nombres ne valent rien : le banc le
 ## À savoir
 
 - **La page ne se charge pas du disque.** Elle est faite de modules, et WebKit refuse un module de `file:`. `Page.swift` la sert sous `atelier://app/`, depuis le paquet de l'app. Cette origine tient d'un lancement à l'autre, donc `localStorage` aussi : la changer perdrait ce que la page y garde.
-- **Le contrat est `app/src/pont-coque/coque.ts`** ; ce dossier-ci n'en est que l'autre bout. Les feuilles du système et la vibration répondent « refuse » : S411 et S412 les branchent dans `Coque.swift`.
+- **Le contrat est `app/src/pont-coque/coque.ts`** ; ce dossier-ci n'en est que l'autre bout. Les feuilles du système répondent « refuse » : S411 les branche dans `Coque.swift`. La vibration (`Vibration.swift`) est courte, une par touche ; c'est la page qui sait si on l'a coupée.
 - **Un seul paquet en vol.** Tant que la page n'a pas pris le précédent, la prise n'est pas lue ; elle ne retient que 64 Ko. Le retard ne grandit donc pas, et une app passée derrière ne remplit pas la mémoire : c'est le moteur qui jette sa position et ses niveaux.
 - **La page tombe, le moteur aussi** : iOS reprend volontiers le programme d'une page quand l'app est derrière. Elle se charge à neuf, demande un moteur neuf et rouvre le dernier morceau ; ce qui n'était pas enregistré est perdu, tant que S411 n'enregistre pas en passant derrière. Retombée dans les trente secondes, elle s'ouvre sans morceau : c'est peut-être lui.
 - **Une seule fenêtre**, sur l'iPad aussi : un programme ne porte qu'un moteur.

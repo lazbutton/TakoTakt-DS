@@ -3,6 +3,12 @@
 // valeur compte. Une note, un effet posé, un pas verrouillé ne se perdent jamais (pont/regroupeur.ts).
 import type { MessageDeLInterface } from '../../pont/api';
 
+/** Ce qu'on joue à la main n'attend pas son soixantième de seconde (S412) : le lot part à la fin de la tâche en cours,
+ * avec ce qui attendait devant lui. Un accord joué d'un geste reste donc ensemble, et l'ordre est gardé. */
+export function presseDEnvoi(m: MessageDeLInterface): boolean {
+  return m.type === 'note' || m.type === 'frappe' || m.type === 'frappe_piste';
+}
+
 export function cleDEnvoi(m: MessageDeLInterface): string | null {
   switch (m.type) {
     case 'reglage':
