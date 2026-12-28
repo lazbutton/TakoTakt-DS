@@ -70,6 +70,8 @@ export interface Page {
   readonly pas?: (p: Projet, d: Direct) => number;
   /** Les noms de ses molettes, quand le son a les siens. */
   readonly noms?: (p: Projet) => readonly string[];
+  /** Par molette, le mot d'un choix que le dessin n'a pas (Sujet.dits, dessin.ts). */
+  readonly dits?: (p: Projet) => readonly (string | undefined)[];
 }
 
 const PAS = 16;
