@@ -28,6 +28,14 @@
   touch-action: none;
   overscroll-behavior: none;
 }
+/* Une fenêtre réduite de moins de 640 points : la ligne du haut se met sur deux, les sections sous le nom. */
+.etabli-page[data-etroit='deux'] {
+  grid-template:
+    'titre titre transport' calc(var(--haut) / 2)
+    'sections sections sections' calc(var(--haut) / 2)
+    'pistes lieu lieu' minmax(0, 1fr)
+    / var(--colonne) minmax(0, 1fr) auto;
+}
 .etabli-page button {
   border: 0;
   padding: 0;

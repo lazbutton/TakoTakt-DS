@@ -3,7 +3,6 @@
   plume, et, à la même place, l'horloge et la lumière. Pas de CLICK : le moteur n'a pas de clic.
 -->
 <script lang="ts" module>
-  import type { IdReglage } from '../../../../gen/registre';
   import { auMorceau, type Adresse, type Projet } from '../../../../modele';
   import { atelier } from '../../../etat/atelier.svelte';
   import { etabli } from '../../../etat/etabli.svelte';
@@ -50,6 +49,7 @@
   import type { Acte, Place } from '../../places';
   import Departs from './Departs.svelte';
   import { disqueSous, placeSous, taper } from './lois';
+  import { TEMPS } from './temps';
   import { LUMIERE_D_ORIGINE, type QuelleLumiere } from '../../lumiere.svelte';
 
   /** Le nom de la feuille de NEW dans l'état (etabli.choix). */
@@ -115,19 +115,6 @@
     },
     null,
     null,
-  ];
-  /** Le tempo et le swing tournent d'une unité par cran : ce que l'écran écrit. */
-  const parUn = (id: IdReglage, defaut: number): MoletteLibre => ({
-    tourner: (n, g) => atelier.regler(auMorceau(id), Math.round(atelier.valeur(auMorceau(id))) + n, g),
-    toucher: (deux, g) => {
-      if (deux) atelier.regler(auMorceau(id), defaut, g);
-    },
-  });
-  const TEMPS: readonly Molette[] = [
-    parUn('morceau.tempo', 120),
-    parUn('morceau.swing', 50),
-    auMorceau('morceau.tonique'),
-    auMorceau('morceau.mode'),
   ];
   /** OFFSET n'a pas de réglage dans l'app, et OUT est la même chose que SEND. */
   const envoi: Adresse = auMorceau('morceau.envoi_horloge');

@@ -76,19 +76,16 @@
 <script lang="ts">
   import { onDestroy, type Component } from 'svelte';
 
-  import { auMorceau } from '../../../../modele';
   import { nomDuSon } from '../../../etat/vues';
-  import { live } from '../../../etat/live.svelte';
   import { annoncer } from '../../annonces/annoncer';
-  import { partieQuiTourne } from '../../boucle.svelte';
   import Lieu from '../../Lieu.svelte';
-  import type { Acte, Place, Pose } from '../../places';
+  import type { Place, Pose } from '../../places';
   import { enAttente } from './attente.svelte';
   import Arc from './chords/Arc.svelte';
   import Reglages from './chords/Reglages.svelte';
   import Grille from './notes/Grille.svelte';
   import Note from './notes/Note.svelte';
-  import { copier, plein, retirer } from './parts/gestes';
+  import { actesDesParties } from './parts/actes';
   import Parts from './parts/Parts.svelte';
 
   const Tako = Object.values(
@@ -99,20 +96,7 @@
     if (laGrille.vider()) void annoncer('annonce-balai', { quoi: nomDuSon(atelier.projet, atelier.piste) });
   }
 
-  function boucler(): void {
-    partieQuiTourne.basculer();
-    if (partieQuiTourne.oui) void annoncer('annonce-cerceau', { mesures: live.moment.mesures }, 1.4);
-  }
-  function copierLaPartie(): void {
-    if (plein()) void annoncer('annonce-plateau', { quoi: P.parties }, 1.6);
-    else copier();
-  }
-  const seule = $derived(atelier.valeur(auMorceau('morceau.nb_scenes')) < 2);
-  const desParties = $derived<readonly Acte[]>([
-    { mot: P.boucler, dire: P.boucleDit, faire: boucler, allume: partieQuiTourne.tourne },
-    { mot: P.copier, dire: P.copierDit, faire: copierLaPartie },
-    ...(seule ? [] : [{ mot: P.retirer, dire: P.retirerDit, faire: retirer }]),
-  ]);
+  const desParties = $derived(actesDesParties());
 
   const places = $derived<readonly Place[]>([
     { ecrans: [{ id: 'gue', noms: [P.nom], actes: desParties }] },

@@ -46,11 +46,14 @@
 
   const kits = $derived(lesKits());
   const ici = $derived(kitDeLaPiste());
-  const t = $derived(mesure.pour({ etapes: 5 }));
-  /** Les huit noms tiennent sur la ligne, à la taille des noms d'écrans si elle suffit. */
+  // « familles » : debout et à l'étroit, la rangée des kits peut prendre deux lignes, comme celle des familles de PICK.
+  const t = $derived(mesure.pour({ etapes: 5, familles: true }));
+  /** Les huit noms tiennent sur la ligne, ou sur les deux, à la taille des noms d'écrans si elle suffit. */
   const k = $derived.by(() => {
     const points = kits.reduce((a, l) => a + largeurPetit(court(l.nom)) + 2, 0);
-    return Math.min(2.4 * t.z, Math.max(1.35, (t.largeur - 24 - 22 * (kits.length - 1)) / Math.max(points, 1)));
+    const lignes = t.deuxLignes ? 2 : 1;
+    const place = lignes * (t.largeur - 24) - 22 * (kits.length - lignes);
+    return Math.min(2.4 * t.z, Math.max(1.35, place / Math.max(points, 1)));
   });
 
   function verre(x: number, y: number): boolean {
@@ -61,7 +64,7 @@
   }
 </script>
 
-<Lieu page="kit:kit" places={PLACES} {...fil}>
+<Lieu page="kit:kit" places={PLACES} familles {...fil}>
   {#snippet rangee()}
     {#each kits as l (l.entree.son.id)}
       {const la = $derived(l.entree.son.id === ici)}

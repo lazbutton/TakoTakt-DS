@@ -41,7 +41,7 @@
   const page = $derived(pageDuCiel(tranche, (p) => auCiel(p, tranche)));
   const volume = $derived<Adresse>({ tranche, rang: 0, id: 'tranche.volume' });
 
-  const t = $derived(mesure.pour({ etapes: fil.etapes }));
+  const t = $derived(mesure.pour({ etapes: fil.etapes, familles: true }));
   const court = $derived(t.facon === 'court');
   const ici = $derived(auCiel(atelier.essai ?? atelier.projet, tranche).famille);
   const noms = $derived(etabli.choix === 'sons');
@@ -57,7 +57,7 @@
 </script>
 
 {#snippet rangee()}
-  <div class={['familles', { court }]} style:column-gap="{ecart}px">
+  <div class={['familles', { court, deux: t.deuxLignes, etroit: t.etroit }]} style:column-gap="{ecart}px">
     <div class="neuf" role="tablist" aria-label={T.dire.familles} style:column-gap="{ecart}px">
       {#each T.familles as nom, f (nom)}
         <button type="button" role="tab" aria-selected={f === ici} aria-label={nom} onclick={() => prendreLaFamille(f)}>
@@ -79,6 +79,7 @@
   page="inst:pick"
   places={PLACES}
   {rangee}
+  familles
   feuille={noms ? { titre: T.tous, contenu: lesNoms, sansBande: true } : null}
   {...fil}
 >
@@ -110,6 +111,17 @@
   .neuf {
     display: flex;
     align-items: center;
+  }
+  /* Debout ou à l'étroit, la ligne peut en prendre deux : ALL NAMES passe dessous ; en fenêtre réduite, les familles
+     aussi se replient. */
+  .deux,
+  .etroit {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .etroit .neuf {
+    flex-wrap: wrap;
+    justify-content: center;
   }
   button {
     flex: none;

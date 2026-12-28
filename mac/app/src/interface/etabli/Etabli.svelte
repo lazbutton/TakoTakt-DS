@@ -18,6 +18,7 @@
   import { lumiere } from './lumiere.svelte';
   import { mesure } from './mesure.svelte';
   import Pistes from './Pistes.svelte';
+  import { raccourci } from './raccourcis';
   import { feuilleDe, sectionDe } from './trouver';
 
   interface Props {
@@ -56,9 +57,9 @@
   const titreDuChoix = $derived(etabli.choix === null ? null : (ETABLI.feuilles[etabli.choix] ?? null));
 
   /**
-   * Le peu de clavier du socle : ⌘Z défait, ⇧⌘Z refait, espace lit et arrête, Échap referme ce qui est ouvert à la
-   * place des écrans. Les autres raccourcis d'un clavier branché sont à S451 (raccourcis.ts). Écouté avant tout le
-   * monde, et gardé pour soi : par-dessus la fenêtre du Mac, la même touche ne fait pas deux fois son geste.
+   * Le clavier : ⌘Z défait, ⇧⌘Z refait, espace lit et arrête, Échap referme ce qui est ouvert à la place des écrans ; le
+   * reste d'un clavier branché est dans raccourcis.ts. Écouté avant tout le monde, et gardé pour soi : par-dessus la
+   * fenêtre du Mac, la même touche ne fait pas deux fois son geste.
    */
   function touche(e: KeyboardEvent): void {
     const dansUnChamp = e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]') !== null;
@@ -72,7 +73,7 @@
       // lit et arrête toujours, comme dans la maquette (Entrée reste le toucher d'un bouton qu'on tient au clavier).
       atelier.basculerLecture();
     } else if (e.key === 'Escape' && etabli.choix !== null) etabli.fermer();
-    else faite = false;
+    else faite = !dansUnChamp && raccourci(e);
     if (!faite) return;
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -84,6 +85,7 @@
   class="etabli-page"
   data-etabli={etabli.section}
   data-facon={t.facon}
+  data-etroit={t.etroit ? (t.haut > 64 ? 'deux' : 'une') : undefined}
   data-choix={etabli.choix ?? ''}
   style:--haut="{t.haut}px"
   style:--colonne="{t.pistes.colonne}px"
