@@ -8,7 +8,7 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 
 ## Où on en est (28 décembre 2026, midi)
 
-- **La vague 2 est lancée** : « continue les fiches » (le 28 décembre à 11 h 40), avant l'essai de la livraison 1 sur ta DS. Les six fiches partent ensemble ; la vague 3 suit dès qu'elles sont fusionnées, et tout s'arrête avant ta carte (P32). Ton avis sur la vraie DS reste le bienvenu à tout moment : si le trait ne va pas, il se corrige dans un seul endroit, `source/trait/`, sans refaire les pages.
+- **La vague 2 est lancée** : « continue les fiches » (le 28 décembre à 11 h 40), avant l'essai de la livraison 1 sur ta DS. P10 à P14 travaillent ensemble (l'app n'en laisse partir que cinq à la fois) ; P15 suit, d'un clic sur sa carte ou dès que les cinq ont fini. La vague 3 suit dès qu'elles sont fusionnées, et tout s'arrête avant ta carte (P32). Ton avis sur la vraie DS reste le bienvenu à tout moment : si le trait ne va pas, il se corrige dans un seul endroit, `source/trait/`, sans refaire les pages.
 - **La vague 0 est faite**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
 - **La vague 1 est autorisée** (« Oui, enchaîne », le 28 décembre) : chaque fiche part dès que ce qu'elle attend est prêt, et tout s'arrête à la livraison 1. La page Son se fusionne dans `main`, en local, dès qu'elle est finie (« Fusionne la page Son dans main dès qu'elle est finie »). Pousser reste à toi.
 - **P00 est faite** : la maquette, ses images de référence et ce plan sont dans le dépôt.
