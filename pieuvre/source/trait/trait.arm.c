@@ -151,11 +151,11 @@ FONDUE void colonnes(uint8_t *rangee, int Y, int portee, int pente, int c, int n
     } while (--n > 0);
     #undef PIXEL
 }
-CRAYON_RAPIDE SEULE static void couche_3(uint8_t *p, int Y, int po, int pe, int c, int n, const uint8_t *t) { colonnes(p, Y, po, pe, c, n, t, 3, ECRAN_L, 1); }
-CRAYON_RAPIDE SEULE static void couche_4(uint8_t *p, int Y, int po, int pe, int c, int n, const uint8_t *t) { colonnes(p, Y, po, pe, c, n, t, 4, ECRAN_L, 1); }
+EN_MEMOIRE_RAPIDE SEULE static void couche_3(uint8_t *p, int Y, int po, int pe, int c, int n, const uint8_t *t) { colonnes(p, Y, po, pe, c, n, t, 3, ECRAN_L, 1); }
+EN_MEMOIRE_RAPIDE SEULE static void couche_4(uint8_t *p, int Y, int po, int pe, int c, int n, const uint8_t *t) { colonnes(p, Y, po, pe, c, n, t, 4, ECRAN_L, 1); }
 CRAYON_RAPIDE SEULE static void couche_5(uint8_t *p, int Y, int po, int pe, int c, int n, const uint8_t *t) { colonnes(p, Y, po, pe, c, n, t, 5, ECRAN_L, 1); }
-CRAYON_RAPIDE SEULE static void debout_3(uint8_t *p, int Y, int po, int pe, int c, int n, const uint8_t *t) { colonnes(p, Y, po, pe, c, n, t, 3, 1, ECRAN_L); }
-CRAYON_RAPIDE SEULE static void debout_4(uint8_t *p, int Y, int po, int pe, int c, int n, const uint8_t *t) { colonnes(p, Y, po, pe, c, n, t, 4, 1, ECRAN_L); }
+EN_MEMOIRE_RAPIDE SEULE static void debout_3(uint8_t *p, int Y, int po, int pe, int c, int n, const uint8_t *t) { colonnes(p, Y, po, pe, c, n, t, 3, 1, ECRAN_L); }
+EN_MEMOIRE_RAPIDE SEULE static void debout_4(uint8_t *p, int Y, int po, int pe, int c, int n, const uint8_t *t) { colonnes(p, Y, po, pe, c, n, t, 4, 1, ECRAN_L); }
 CRAYON_RAPIDE SEULE static void debout_5(uint8_t *p, int Y, int po, int pe, int c, int n, const uint8_t *t) { colonnes(p, Y, po, pe, c, n, t, 5, 1, ECRAN_L); }
 
 // Le même au bord de la découpe, ou plus large.
@@ -168,25 +168,40 @@ static SEULE void corps_coupe(const seg_t *G, int Y, int portee, int k, int n, c
         for (uint8_t *p = rangee + j * G->pas; j <= f; j++, e += G->c << 8, p += G->pas) poser(p, t[e >> 11]);
     }
 }
+typedef void colonnes_t(uint8_t *, int, int, int, int, int, const uint8_t *);
+static colonnes_t *const SORTES[2][3] = { { debout_3, debout_4, debout_5 }, { couche_3, couche_4, couche_5 } };
 static void corps(const seg_t *G, int a, int n, const nuance_t *N)
 {
-    typedef void colonnes_t(uint8_t *, int, int, int, int, int, const uint8_t *);
-    static colonnes_t *const SORTES[2][3] = { { debout_3, debout_4, debout_5 }, { couche_3, couche_4, couche_5 } };
     const int Y = milieu(G, a), portee = N->r * G->sec, large = maxi((portee >> 15) + 1, 3), fin = Y + G->pente * (n - 1); const uint8_t *t = N->t + T_DEMI;
     if (large > 5 || ((mini(Y, fin) - portee) >> 16) < G->j0 || ((maxi(Y, fin) - portee) >> 16) + 1 + large > G->j1) corps_coupe(G, Y, portee, a, n, t);
     else SORTES[G->avance == 1][large - 3](G->image + a * G->avance, Y, portee, G->pente, G->c, n, t);
 }
 
-// Une ligne droite, à plat ou debout : ses rangées valent chacune la même chose d'un bout à l'autre.
-CRAYON_RAPIDE SEULE static void corps_droit(const seg_t *G, int a, int n, encre_t E, int teinte)
+// Une ligne droite, à plat ou debout : ses rangées valent chacune la même chose d'un bout à l'autre. À plat, quatre pixels à la fois tant que
+// rien n'est dessous ; debout, rangée après rangée (colonne après colonne, chaque pixel relirait sa ligne de cache).
+EN_MEMOIRE_RAPIDE SEULE static void a_plat(uint8_t *p, int n, int v)
 {
-    int Y = G->y0 * 4096 - 0x8000, portee = E.r << 8, f = mini((Y + portee) >> 16, G->j1);
-    for (int j = maxi((Y - portee + 0xffff) >> 16, G->j0); j <= f; j++)
-    {
-        const int e = (j * 65536 - Y) >> 8, v = octet(E.clair, mini(E.r - absolu(e), 256), teinte);
-        uint8_t *p = G->image + j * G->pas + a * G->avance;
-        if (G->avance == 1) for (int i = n; i > 0; i--, p++) poser(p, v); else for (int i = n; i > 0; i--, p += ECRAN_L) poser(p, v);
+    typedef uint32_t __attribute__((may_alias)) quatre_t;
+    for (; n > 0 && ((uintptr_t)p & 3); n--, p++) poser(p, v);
+    const uint32_t vvvv = (uint32_t)v * 0x01010101u;
+    for (; n >= 4; n -= 4, p += 4) { if (!*(quatre_t *)p) *(quatre_t *)p = vvvv; else { poser(p, v); poser(p + 1, v); poser(p + 2, v); poser(p + 3, v); } }
+    for (; n > 0; n--, p++) poser(p, v);
+}
+SEULE static void corps_droit(const seg_t *G, int a, int n, encre_t E, int teinte)
+{
+    const int Y = G->y0 * 4096 - 0x8000, portee = E.r << 8; int j = maxi((Y - portee + 0xffff) >> 16, G->j0), f = mini((Y + portee) >> 16, G->j1);
+    if (j > f || n <= 0) return;
+    uint8_t *p = G->image + j * G->pas + a * G->avance; int e = (j * 65536 - Y) >> 8;
+    #define VAUT(e) octet(E.clair, mini(E.r - absolu(e), 256), teinte)
+    if (G->avance == 1) { for (; j <= f; j++, e += 256, p += ECRAN_L) a_plat(p, n, VAUT(e)); return; }
+    for (; f - j >= 3; j += 3, e += 768, p += 3)
+    {   // (plus de cinq colonnes : un trait épais)
+        const int v = VAUT(e), w = VAUT(e + 256), x = VAUT(e + 512); uint8_t *q = p; for (int i = n; i > 0; i--, q += ECRAN_L) { poser(q, v); poser(q + 1, w); poser(q + 2, x); }
     }
+    if (f - j == 2) { const int v = VAUT(e), w = VAUT(e + 256), x = VAUT(e + 512); for (int i = n; i > 0; i--, p += ECRAN_L) { poser(p, v); poser(p + 1, w); poser(p + 2, x); } }
+    else if (f - j == 1) { const int v = VAUT(e), w = VAUT(e + 256); for (int i = n; i > 0; i--, p += ECRAN_L) { poser(p, v); poser(p + 1, w); } }
+    else { const int v = VAUT(e); for (int i = n; i > 0; i--, p += ECRAN_L) poser(p, v); }
+    #undef VAUT
 }
 
 // Les colonnes d'un bout franc : chaque pixel doit être après le départ (net0), et avant l'arrivée (net1).
@@ -280,6 +295,46 @@ static void bande(const outil_t *O, const seg_t *G, int a, int b, int g, int h, 
     if (b > h) { int e = maxi(h + 1, a); corps_bout(G, e, b - e + 1, O->N, net0, net1); }
 }
 
+// 65536 × dy / dx, |dy| <= dx : ce que donne la division, sans elle tant que le segment fait moins de trente-deux pixels. L'inverse est arrondi
+// au-dessus : le quotient tombe juste, ou un de trop, que le reste dénonce.
+FONDUE int pente_de(int dy, int dx)
+{
+    if ((unsigned)(dx - 2) >= T_INVERSES - 2) return (dy * 65536) / dx;
+    const uint32_t n = (uint32_t)absolu(dy) << 16; uint32_t q = (uint32_t)(((uint64_t)n * T_INVERSE[dx]) >> 32); if (q * (uint32_t)dx > n) q--;
+    return dy < 0 ? -(int)q : (int)q;
+}
+
+// Le cas de presque tous les traits, à part pour ce qu'il coûte : un seul gris, sans tirets, sa table prête, et un segment penché. Même calcul que
+// `segment`, `bande` et `corps`, d'une seule traite.
+static SEULE bool segment_uni(const plume_t *S, pt_t A, pt_t B, const nuance_t *N, int bouts)
+{
+    int x0 = A.x, y0 = A.y, dx = B.x - x0, dy = B.y - y0, j0 = S->y0, j1 = S->y1 - 1, lim0 = S->x0, lim1 = S->x1 - 1, sorte = 1;
+    if (!dx || !dy) return false;
+    if (absolu(dx) < absolu(dy)) { int t = x0; x0 = y0; y0 = t; t = dx; dx = dy; dy = t; t = j0; j0 = lim0; lim0 = t; t = j1; j1 = lim1; lim1 = t; sorte = 0; }
+    if (dx < 0) { x0 += dx; y0 += dy; dx = -dx; dy = -dy; bouts = bouts >> 2 | (bouts & 3) << 2; }
+    const int pente = pente_de(dy, dx), i = (absolu(pente) + 512) >> 10, c = T_COSINUS[i], sec = T_SECANTE[i], r = N->r;
+    int a = (x0 + 7) >> 4, b = ((x0 + dx + 7) >> 4) - 1, g = a, h = b;
+    if (bouts)
+    {
+        const int m = (int)(((unsigned)r * (unsigned)(((absolu(pente) >> 8) * c) >> 8) + 0xffff) >> 16);
+        if (bouts & NET) { g = a + m; a -= m; } else if (bouts & LOIN) g = a -= m;
+        if (bouts & NET << 2) { h = b - m; b += m; } else if (bouts & LOIN << 2) h = b += m;
+    }
+    a = maxi(a, lim0); b = mini(b, lim1); if (a > b) return true;
+    const int de = maxi(g, a), au = mini(h, b), portee = r * sec, avance = sorte ? 1 : ECRAN_L; const bool bout0 = g > h || a < g, bout1 = g <= h && b > h;
+    seg_t G; if (bout0 || bout1 || de <= au) { G.x0 = x0; G.y0 = y0; G.dx = dx; G.dy = dy; G.pente = pente; G.c = c; G.sec = sec; G.j0 = j0; G.j1 = j1; G.image = S->image; G.avance = avance; G.pas = sorte ? ECRAN_L : 1; }
+    if (g > h) { corps_bout(&G, a, b - a + 1, N, bouts & NET, bouts & NET << 2); return true; }
+    if (bout0) corps_bout(&G, a, mini(g - 1, b) - a + 1, N, bouts & NET, bouts & NET << 2);
+    if (de <= au)
+    {
+        const int Y = milieu(&G, de), n = au - de + 1, large = maxi((portee >> 15) + 1, 3), fin = Y + pente * (n - 1); const uint8_t *t = N->t + T_DEMI;
+        if (large > 5 || ((mini(Y, fin) - portee) >> 16) < j0 || ((maxi(Y, fin) - portee) >> 16) + 1 + large > j1) corps_coupe(&G, Y, portee, de, n, t);
+        else SORTES[sorte][large - 3](S->image + de * avance, Y, portee, pente, c, n, t);
+    }
+    if (bout1) { const int e = maxi(h + 1, a); corps_bout(&G, e, b - e + 1, N, bouts & NET, bouts & NET << 2); }
+    return true;
+}
+
 // D'un gris (1/16) à un autre. `q` : où l'on en est des tirets.
 static SEULE void segment(const plume_t *S, pt_t A, pt_t B, int ga, int gb, const outil_t *uni, int bouts, int q)
 {
@@ -293,7 +348,7 @@ static SEULE void segment(const plume_t *S, pt_t A, pt_t B, int ga, int gb, cons
         int t = ga; ga = gb; gb = t;
     }
     G.image = S->image; G.pente = 0; G.c = G.sec = 256;
-    if (G.dy) { G.pente = (G.dy * 65536) / G.dx; int i = (absolu(G.pente) + 512) >> 10; G.c = T_COSINUS[i]; G.sec = T_SECANTE[i]; }
+    if (G.dy) { G.pente = pente_de(G.dy, G.dx); int i = (absolu(G.pente) + 512) >> 10; G.c = T_COSINUS[i]; G.sec = T_SECANTE[i]; }
     if (sens < 0 && S->periode) q += (G.dx * G.sec) >> 4;
 
     int a = (G.x0 + 7) >> 4, b = ((G.x0 + G.dx + 7) >> 4) - 1; const int a0 = a, n = b - a + 1, r = uni ? uni->E.r : encre(S, maxi(ga, gb)).r;
@@ -350,13 +405,13 @@ static void suivre(const vue_t *V, const pt_t *P, int n, const gris_t *N, const 
         q = S.periode ? -((T->depart * V->z) >> 2) % S.periode : 0;
         if (q < 0) q += S.periode;
     }
-    pt_t A = place(V, P[0]), B = A; outil_t O, *U = 0;
+    pt_t A = place(V, P[0]), B = A; outil_t O = { 0 }, *U = 0;
     if (uni)
     {   // un petit trait tout seul prend la table si elle est là, et s'en passe sinon
         pt_t F = place(V, P[n - 1]); bool petit = n == 1 || (n == 2 && absolu(F.x - A.x) + absolu(F.y - A.y) < 160);
         O = (outil_t){ &S, encre(&S, ga), 0 }; O.N = T ? 0 : nuancier(O.E, S.teinte, !petit); U = &O;
     }
-    int haut = A.y, bas = A.y, s = 0, fx = 0, fy = 0, lf = 0, depart = NET;
+    const bool vite = uni && O.N; int haut = A.y, bas = A.y, s = 0, fx = 0, fy = 0, lf = 0, depart = NET;
     if (ga > 8) coin(&S, A, U, ga, q);
     // de A à B : le morceau qu'on allonge tant que la ligne reste droite (à un vingtième de pixel près)
     for (int i = 1; i <= n; i++)
@@ -377,13 +432,21 @@ static void suivre(const vue_t *V, const pt_t *P, int n, const gris_t *N, const 
         {
             const int dx = B.x - A.x, dy = B.y - A.y, ld = a_peu_pres(dx, dy), gb = uni ? ga : N->gris ? N->gris[i - 1] : mel(N->de, N->a, N->long_ ? (s * 256) / N->long_ : 256);
             int arrivee = NET;
-            if (!dernier && (int64_t)dx * gx + (int64_t)dy * gy > 0)
+            if (!dernier && ld < 8192 && lg < 8192)
+            {   // (sur l'écran, tout tient dans un mot)
+                if (dx * gx + dy * gy > 0)
+                {
+                    const int c = absolu(dx * gy - dy * gx), k = ld * lg;
+                    if (plutot_couche(dx, dy) == plutot_couche(gx, gy)) { if (2 * c <= k) arrivee = 0; } else if (5 * c <= 2 * k) arrivee = LOIN;
+                }
+            }
+            else if (!dernier && (int64_t)dx * gx + (int64_t)dy * gy > 0)
             {   // de combien la ligne tourne ici : moins d'un douzième de tour, elle passe sans s'arrêter ; un quinzième, au changement d'axe
                 int64_t c = (int64_t)dx * gy - (int64_t)dy * gx, k = (int64_t)ld * lg; if (c < 0) c = -c;
                 if (plutot_couche(dx, dy) == plutot_couche(gx, gy)) { if (2 * c <= k) arrivee = 0; } else if (5 * c <= 2 * k) arrivee = LOIN;
             }
             if (T && arrivee == LOIN) arrivee = NET;
-            if (ga > 8 || gb > 8) segment(&S, A, B, ga, gb, U, depart | arrivee << 2, q);
+            if (ga > 8 || gb > 8) { if (!vite || !segment_uni(&S, A, B, O.N, depart | arrivee << 2)) segment(&S, A, B, ga, gb, U, depart | arrivee << 2, q); }
             if (S.periode) { int u = absolu(dx), v = absolu(dy); if (u < v) { int w = u; u = v; v = w; } q = (q + ((u * T_SECANTE[((v << 6) + (u >> 1)) / u]) >> 4)) % S.periode; }
             if (arrivee == NET && gb > 8) coin(&S, B, U, gb, q);
             A = B; ga = gb; depart = arrivee; fx = gx; fy = gy; lf = lg;
