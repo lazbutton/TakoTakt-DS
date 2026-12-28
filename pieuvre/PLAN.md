@@ -8,7 +8,10 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 
 ## Où on en est (28 décembre 2026, midi)
 
-- **La vague 2 est lancée** : « continue les fiches » (le 28 décembre à 11 h 40), avant l'essai de la livraison 1 sur ta DS. P10 à P14 travaillent ensemble (l'app n'en laisse partir que cinq à la fois) ; P15 suit, d'un clic sur sa carte ou dès que les cinq ont fini. La vague 3 suit dès qu'elles sont fusionnées, et tout s'arrête avant ta carte (P32). Ton avis sur la vraie DS reste le bienvenu à tout moment : si le trait ne va pas, il se corrige dans un seul endroit, `source/trait/`, sans refaire les pages.
+- **La vague 2 est presque finie** : « continue les fiches » (le 28 décembre à 11 h 40), avant l'essai de la livraison 1 sur ta DS. **P10 à P14 sont faites, vérifiées et fusionnées** (12 h 20) : Accords, toutes les pages de Réglages, le clavier, Live › Jouer et Scènes. Il reste **P15** (Live : Tenir, Mixage), en route.
+- **La vague 3 commence** : P20 (la page Son, OSC, FILTER, MORE) est en route en même temps que P15, elles n'ont aucun fichier en commun ; P21, P22 et P23 partent dès que sa première étape est là. Tout s'arrête avant ta carte (P32). Ton avis sur la vraie DS reste le bienvenu à tout moment : si le trait ne va pas, il se corrige dans un seul endroit, `source/trait/`, sans refaire les pages.
+- **À te faire valider, en passant** : la flûte écrit l'octave d'un accord quand ce n'est pas la 3 (OCT 4) ; ce qui attend dans Live est en ambre en haut aussi, avec un compte à rebours ; sur Réseaux, CONSOLE SETTINGS et OFF sont en bas (en haut dans le jeu d'aujourd'hui) ; sur Groupe, MIRROR est toujours là (le jeu ne le montre que par la box).
+- **À reprendre par P31** : la cheffe d'orchestre (8,9 ms) et la pieuvre en nœud (6,2 à 8,9) dépassent 6 ms ; elles font donc moins d'images par seconde. La charge avec le Wi-Fi allumé n'est pas mesurée.
 - **La vague 0 est faite**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
 - **La vague 1 est autorisée** (« Oui, enchaîne », le 28 décembre) : chaque fiche part dès que ce qu'elle attend est prêt, et tout s'arrête à la livraison 1. La page Son se fusionne dans `main`, en local, dès qu'elle est finie (« Fusionne la page Son dans main dès qu'elle est finie »). Pousser reste à toi.
 - **P00 est faite** : la maquette, ses images de référence et ce plan sont dans le dépôt.
@@ -105,6 +108,8 @@ Mesuré dans melonDS. « L'essai » : la petite ROM du 27 décembre (`maquette/b
 
 Sans les tampons (`trait/tampon.h`), les mêmes : 4,4 à 11,7 ms à l'ordinaire, 33 pour une vague pleine. Un petit rond coûte 470 µs au crayon : c'est le prix des coins. Sa table et ses images prennent 5,8 Ko.
 
+**Les dessins de la vague 2** (le 28 décembre, au banc dans melonDS, lettres comprises, en ms : à l'ordinaire ; au plus chargé) : flûte 5,3 ; 6,4. Poteau 4,1 ; 4,2. Métronome 4,2 ; 4,5. Coucou 4,9 ; 5,2. Galet 5,0 ; 6,4. Nœud 6,2 ; 8,9. Cheffe 8,9 ; 8,9. Ficelle 3,8 ; 3,9. Coquillages 5,6 ; 6,7. Canetons 3,0 ; 4,2. Disques 5,2 ; 6,6. Crayons 4,0 à 5,2. Plume 5,7 ; 7,4. Grande roue 4,9 ; 7,4. Au-delà de 6, ils rendent la main au son en route.
+
 **La ROM entière** (P03, le 28 décembre, `MESURE=2` : la démo, douze voix, dans melonDS ; le son prend 57 % des deux côtés) :
 
 | Page ouverte | Aujourd'hui : l'écran, en tout, au pire | La nouvelle | Ce qui y reste de l'ancien dessin |
@@ -113,16 +118,18 @@ Sans les tampons (`trait/tampon.h`), les mêmes : 4,4 à 11,7 ms à l'ordinaire,
 | Compo › Pas | 20,7 %, 82, 85 | **10,6 %, 73, 75** | les deux écrans |
 | … une fois refaite (P05) : Accords ; Basse | | **11,6 %, 73, 76 ; 12,4 %, 74, 78** | rien |
 | … Arpège ; Mélodie ; Batterie ; la piste entière | | 12,2 ; 12,8 ; 12,8 ; 12,0 : **74 à 75, 78 au pire** | rien |
-| Compo › Accords | 13,7 %, 75, 79 | **6,2 %, 69, 72** | les deux écrans |
+| Compo › Accords | 13,7 %, 75, 79 | **10,7 %, 76 au pire** ; la tonalité, 75 | rien (P10) |
+| Réglages : Lecture, Pistes ; MIDI ; Projet ; Écran ; Groupe ; Réseaux | 13,7 % pour Lecture, 78 au pire | au pire **75, 75 ; 70 ; 75 ; 74 ; 72 ; 71** | rien (P11, P12, P13) |
 | Son › FILTER | 12,0 %, 74, 77 | **12,1 %, 74, 77** | presque rien : l'iris vit |
 | … la même, sans que rien ne vive en haut | | **6,6 %, 69, 72** | |
-| Live › Jouer | 22,8 %, 84, 87 | **14,7 %, 76, 79** | les deux écrans |
+| Live › Jouer | 22,8 %, 84, 87 | **11,0 %, 76 au pire** ; Scènes, 74 | rien (P14) |
 | Toutes, l'une après l'autre (`PAGE=9`) | | **11,6 %, 71, 80** | |
 
 - **Dix minutes de promenade** (`pieuvre/outils/promenade.sh`, P05) : toutes les pages, en jouant, quatre morceaux ouverts et enregistrés tour à tour : 79 % au pire. Trois décrochages, chacun à la première écriture d'un morceau pendant qu'il joue ; la ROM d'aujourd'hui, au même scénario, fait les trois mêmes (c'est la carte, un code commun).
 - **Un dessin qui vit prend 5 % au plus** (P05) : au-dessus de 5 ms, il fait moins de dix images par seconde (les oiseaux, sept). La charge fait des pointes de cinq ou six centièmes que sa moyenne ne dit pas.
 - **Un dessin qui vit prend 5,5 %** (l'iris, dix images par seconde) : il tient dans ce que coûtait l'ancien écran du haut. Un seul instrument à quatorze voix, l'iris ouvert (`MESURE=1 PAGE=2`) : 73 % en tout, 74 au pire.
 - **Sa cadence suit la charge** (`ui/cadence.h`) : dix images par seconde au plus ; dès que le reste dépasse la visée moins ce qu'il coûte, il en fait moins, jusqu'à une par seconde, et une seule aussi pendant les trois secondes qui suivent un décrochage. Son horloge ne passe pas 150 à la noire. La démo ne l'a jamais fait ralentir ; le calcul est essayé sur le Mac, pas encore vu à l'œuvre dans une ROM surchargée.
+- **La mémoire, après P10 à P14** : 2 862 752 octets libres, 27 Ko de moins qu'aujourd'hui, 62 Ko au-dessus de la limite. L'ancien écran de connexion en a rendu 5. Le fichier : 763 Ko.
 - **La mémoire, après P05** : 2 889 512 octets libres contre 2 887 784, soit 1,7 Ko de plus qu'aujourd'hui. Les cinq dessins et les tampons ont pris 24 Ko ; les dessins et les moments compilés au plus court, une feuille de brouillon commune et deux des anciennes polices (la grasse, celle des titres) en ont rendu 14. Mémoire rapide du code : inchangée. Le fichier : 739 Ko.
 - **La mémoire, après P03** : 2 900 312 octets libres contre 2 887 784, soit 12 Ko de plus qu'aujourd'hui, tous les moments et toutes les lettres compris. L'interface est compilée au plus court (63 Ko de moins). Il reste une trentaine de Ko d'anciennes polices, et l'ancien dessin des pages, à rendre à mesure qu'elles se refont. Mémoire rapide du code : 31 392 octets, inchangée. Le fichier : 736 Ko contre 665 (la place des écrans n'y est pas).
 
