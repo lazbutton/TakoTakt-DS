@@ -61,7 +61,7 @@ static void barre_etat(void)
         lib(&V, PX(G_HAUT + 5) + l, PX(7), "BPM", FAIBLE, GAUCHE);
     }
     const uint32_t mesure = t / (PPQN * 4) + 1, temps = (t / PPQN) % 4 + 1, pas = (t / TICKS_PAS) % 4 + 1;
-    if (zone(cle(W_DECOR, 98), sig(sig(sig_texte(joue ? mesure << 8 | temps << 4 | pas : 0, attente ? attente : ""), x2), a_droite)))
+    if (zone(cle(W_DECOR, 98), sig(sig(sig(sig_texte(joue ? mesure << 8 | temps << 4 | pas : 0, attente ? attente : ""), seq_horloge_recue()), x2), a_droite)))
     {
         const vue_t V = place_neuve(HAUT, x2, 0, a_droite - x2, 17);
         if (joue)
@@ -143,6 +143,8 @@ static bool haut_attend(void)
 
 static bool haut_du(dessin_t *dessin, const etat_t *E, uint32_t s, bool vit)
 {
+    // Une note qu'on écoute à l'arrêt le fait vivre aussi, le temps qu'elle s'éteigne (l'iris en respire pendant seize pas)
+    vit |= E->piste >= 0 && E->piste < NB_PISTES && MUSIQUE.note[E->piste].age < PAS(16);
     // (`vit` en est : quand la lecture s'arrête, le dessin prend son image de repos, même si rien d'autre n'a changé)
     return image_due(sig(sig(sig(sig_etat(E), s), (uint32_t)(uintptr_t)dessin), vit), vit);
 }
