@@ -19,6 +19,8 @@ export interface Sujet {
   readonly etat: Etat;
   /** Les noms de ses molettes, quand le son a les siens. */
   readonly noms?: readonly string[];
+  /** Par molette, le mot d'un choix que le dessin n'a pas : il s'écrit à la place de celui que désigne sa valeur. */
+  readonly dits?: readonly (string | undefined)[];
   /** La pieuvre cachée peut sortir. */
   readonly calme?: boolean;
 }
@@ -39,6 +41,15 @@ export function dessiner(toile: Fine, s: Sujet, vie: number): void {
     const m = molettes[i];
     if (m !== undefined && nom !== '') m.nom = nom;
   });
+  // Le temps d'un dessin, son choix s'appelle autrement : ses listes sont rendues telles quelles.
+  const rendre = (s.dits ?? []).map((dit, i) => {
+    const choix = molettes[i]?.choix as string[] | undefined;
+    const rang = s.etat.v[i] ?? -1;
+    const sien = choix?.[rang];
+    if (dit === undefined || choix === undefined || sien === undefined) return null;
+    choix[rang] = dit;
+    return () => void (choix[rang] = sien);
+  });
   ranger(AUX_PLACES.has(s.ecran));
   dessinerA(s.t, s.tranche);
   try {
@@ -50,6 +61,7 @@ export function dessiner(toile: Fine, s: Sujet, vie: number): void {
       e.cachette(toile, nul ? { ...etat, ...e.FICHE.calme } : etat, s.t, vie);
     }
   } finally {
+    rendre.forEach((f) => f?.());
     molettes.forEach((m, i) => {
       const nom = siens[i];
       if (nom !== undefined) m.nom = nom;

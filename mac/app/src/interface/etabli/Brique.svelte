@@ -11,7 +11,7 @@
   lecture tourne, ou si quelque chose passe dessus (briques.svelte.ts). Le mode d'emploi : LISEZMOI.md.
 -->
 <script lang="ts" module>
-  export type { Molette, MoletteLibre } from './brique';
+  export type { Molette, MoletteLibre, Suite } from './brique';
 </script>
 
 <script lang="ts">
@@ -21,7 +21,7 @@
   import { nouveauGeste } from '../composants/gestes';
   import { atelier } from '../etat/atelier.svelte';
   import { dessiner as poserLeDessin, type Sujet } from '../pupitre/dessin';
-  import { ECRANS } from '../pupitre/ecrans/tous.js';
+  import { ECRANS, type Ecran } from '../pupitre/ecrans/tous.js';
   import { secondes } from '../pupitre/morceau';
   import type { Page } from '../pupitre/pages';
   import { battement, type Dessinable } from './battement.svelte';
@@ -37,6 +37,7 @@
     surLaDalle,
     tourner,
     type Molette,
+    type Suite,
   } from './brique';
   import { briques } from './briques.svelte';
   import { eclairer, finesse, motsDe, ToileEcran, type MotEcrit } from './toile';
@@ -54,15 +55,28 @@
     ou?: 'etabli' | 'etagere' | 'petite';
     /** Ce que le dessin lit par-dessus ce que dit sa page : un nom à la place d'un autre, un cartouche laissé vide. */
     plus?: Readonly<Record<string, unknown>>;
+    /** Le dessin, s'il n'est pas au Pupitre (un de ./ecrans/ qui a sa FICHE : le boulier) ; sans rien : celui de sa page. */
+    dessin?: Ecran;
     /** Sa lumière, de 0 à 1 : un écran qu'on ne règle pas en ce moment est plus sombre. */
     lueur?: number;
     /** Ce qu'en dit un lecteur d'écran ; sans rien : son nom. */
     dire?: string;
     /** Un toucher qui n'est pas pour une molette : le point sur la dalle (128 × 64), le mot touché s'il y en a un.
-     * Vrai : c'est pris, la molette de la colonne ne bouge pas. */
-    toucher?: (x: number, y: number, mot: string | null) => boolean;
+     * Vrai : c'est pris, la molette de la colonne ne bouge pas. Une suite : le doigt est à lui jusqu'à ce qu'il se lève. */
+    toucher?: (x: number, y: number, mot: string | null) => boolean | Suite;
   }
-  const { id, page, molettes = [], largeur, ou = 'etabli', plus, lueur = 1, dire, toucher }: Props = $props();
+  const {
+    id,
+    page,
+    molettes = [],
+    largeur,
+    ou = 'etabli',
+    plus,
+    dessin: sien,
+    lueur = 1,
+    dire,
+    toucher,
+  }: Props = $props();
 
   /** Avant, un appui n'est pas encore un glissé ; en points de la page. */
   const LOIN = 5;
@@ -79,7 +93,7 @@
   let dit = false;
 
   const marge = $derived(margeDe(largeur));
-  const fiche = $derived(page === null ? undefined : ECRANS[page.ecran]?.FICHE);
+  const fiche = $derived(page === null ? undefined : (sien ?? ECRANS[page.ecran])?.FICHE);
   const projet = $derived(atelier.essai ?? atelier.projet);
 
   function sujet(): Sujet | null {
@@ -99,6 +113,7 @@
     if (page === null) return null;
     const { v, ...reste } = page.etat(projet, d);
     const noms = page.noms?.(projet);
+    const dits = page.dits?.(projet);
     return {
       cle: page.cle,
       ecran: page.ecran,
@@ -108,6 +123,7 @@
       tranche: page.tranche,
       etat: { ...reste, ...plus, v, actif },
       ...(noms === undefined ? {} : { noms }),
+      ...(dits === undefined ? {} : { dits }),
     };
   }
 
@@ -120,7 +136,8 @@
       eclairer(toile, lueur);
       try {
         const s = sujet();
-        if (s !== null) poserLeDessin(toile, s, 0);
+        if (s !== null && s.ecran === page?.ecran && sien !== undefined) sien.dessiner(toile, s.etat, s.t);
+        else if (s !== null) poserLeDessin(toile, s, 0);
       } catch (x) {
         // Un dessin qui échoue laisse son écran noir, et le dit une fois : le morceau, lui, continue.
         if (!dit) console.error(`établi, ${id} :`, x);
@@ -136,7 +153,7 @@
     toile = new ToileEcran(canvas);
     const fins = [
       battement.inscrire(dessin),
-      briques.poser({ id, ou, tenue: () => prise !== null }),
+      briques.poser({ id, ou, tenue: () => prise !== null || suivi !== null }),
       // La roulette règle sans faire défiler : il faut pouvoir la retenir.
       (() => {
         const c = canvas;
@@ -206,6 +223,8 @@
     reste: number;
   }
   let prise: Prise | null = null;
+  /** Le doigt que l'écran a gardé pour lui. */
+  let suivi: { readonly doigt: number; readonly suite: Suite } | null = null;
   let dernier = { quand: -Infinity, i: -1, geste: 0 };
   let extinction: ReturnType<typeof setTimeout> | undefined;
   let roulee = { quand: -Infinity, i: -1, geste: 0, reste: 0 };
@@ -215,9 +234,15 @@
     return surLaDalle(e.clientX - r.left, e.clientY - r.top, r.width, r.height, marge);
   }
   function appui(e: PointerEvent): void {
-    if (e.button !== 0 || prise !== null || page === null) return;
+    if (e.button !== 0 || prise !== null || suivi !== null || page === null) return;
     const [x, y] = place(e);
-    if (toucher?.(x, y, motSous(mots, x, y, 3)?.s ?? null) === true) return;
+    const pris = toucher?.(x, y, motSous(mots, x, y, 3)?.s ?? null) ?? false;
+    if (pris === true) return;
+    if (pris !== false) {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      suivi = { doigt: e.pointerId, suite: pris };
+      return;
+    }
     const i = moletteEn(x, y, true);
     if (i < 0) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -237,6 +262,10 @@
     actif = i;
   }
   function bouge(e: PointerEvent): void {
+    if (suivi !== null) {
+      if (e.pointerId === suivi.doigt) suivi.suite.bouge?.(...place(e));
+      return;
+    }
     const p = prise;
     if (p === null) {
       // Sous la souris, la molette qu'on réglerait s'allume.
@@ -255,7 +284,13 @@
     p.reste -= crans;
     tournerDe(m, crans, p.geste);
   }
-  function leve(annule: boolean): void {
+  function leve(e: PointerEvent, annule: boolean): void {
+    if (suivi?.doigt === e.pointerId) {
+      const { suite } = suivi;
+      suivi = null;
+      suite.fin?.(annule);
+      return;
+    }
     const p = prise;
     if (p === null) return;
     prise = null;
@@ -302,8 +337,8 @@
   style:border-width="{marge / 2}px {marge}px"
   onpointerdown={appui}
   onpointermove={bouge}
-  onpointerup={() => leve(false)}
-  onpointercancel={() => leve(true)}
+  onpointerup={(e) => leve(e, false)}
+  onpointercancel={(e) => leve(e, true)}
   onpointerleave={sortie}
 ></canvas>
 

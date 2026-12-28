@@ -20,7 +20,7 @@ Rien d'Electron ni de Node ici : la page ne connaît que `window.atelier` (`pont
 | `toile.ts`, `lettres.ts`, `Mot.svelte`          | dessiner au trait des écrans : une toile libre, un mot, un dessin réduit à son objet                                                                                       |
 | `Etabli.svelte`, `Haut.svelte`, `Pistes.svelte` | la page, sa ligne du haut, ses pistes                                                                                                                                      |
 | `trouver.ts`                                    | ce qui se pose seul : les sections, les feuilles, la bande, l'étagère                                                                                                      |
-| `essai/`                                        | deux sections d'essai, qui partent quand les vraies arrivent                                                                                                               |
+| `essai/`                                        | une section d'essai (`mix`), qui part quand la vraie arrive                                                                                                                |
 | `page.html`, `entree.ts`, `poser.ts`            | l'entrée de la page ; la poser par-dessus la fenêtre du Mac                                                                                                                |
 | `recus.ts`                                      | le fichier que le système donne à l'app (« Ouvrir avec », S411) : un `.atelier` s'ouvre, un `.sds` s'importe ; branché par `entree.ts`                                     |
 
@@ -48,7 +48,7 @@ La piste choisie reste `atelier.piste` ; lire et changer le morceau : `../etat/L
 
 ## Poser une section
 
-Un dossier, un fichier : `sections/<nom>/Section.svelte`, où le nom est `song`, `compose`, `sound`, `mix` ou `live`. Rien à inscrire : la page la trouve. Tant qu'elle manque, sa place dit son nom ; pour `sound` et `mix`, une section d'essai du socle tient la place en attendant (`essai/<nom>/`) : **la fiche qui pose la vraie supprime ce dossier**.
+Un dossier, un fichier : `sections/<nom>/Section.svelte`, où le nom est `song`, `compose`, `sound`, `mix` ou `live`. Rien à inscrire : la page la trouve. Tant qu'elle manque, sa place dit son nom ; pour `mix`, une section d'essai du socle tient la place en attendant (`essai/mix/`) : **la fiche qui pose la vraie supprime ce dossier**.
 
 Une section donne ses **places** et dessine ses **écrans** ; le socle fait le reste (les noms, les rangées, le téléphone, la bande) :
 
@@ -102,18 +102,12 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 
 ## Poser une étape de SOUND
 
-`sections/sound/etapes/<nom>/Etape.svelte`. C'est la section SOUND (S420) qui les trouve et pose le fil des étapes ; une étape est une page comme une autre : elle rend `<Lieu page="inst:<nom>" …>`. Ce que le socle sait du fil : `Lieu` prend trois morceaux de plus, que la section lui passe, et les range selon la taille (sur un téléphone, les trois sur une seule ligne de 44 points ; ailleurs le nom et les mots sur une ligne, les onglets dessous) :
+`sections/sound/etapes/<nom>/Etape.svelte` : la section les trouve seule et leur donne le fil des étapes, qu'elles passent tel quel à leur lieu (`<Lieu page="inst:tone" {places} {...fil}>`). Le mode d'emploi : `sections/sound/LISEZMOI.md`. Ce que le socle sait du fil : `Lieu` range ses trois morceaux selon la taille (sur un téléphone, les trois sur une seule ligne de 44 points ; ailleurs le nom et les mots sur une ligne, les onglets dessous) :
 
-```svelte
-<Lieu page="inst:tone" {places} {gauche} {onglets} {droite} etapes={6}>
-```
-
-- `gauche` : le nom du son et ses deux flèches ; `droite` : COMPARE, KEEP, VARY.
+- `gauche` : le nom du son et ses deux flèches (`serre` : la place manque, elles s'en vont ; `pleine` : ce que `gauche` prendrait avec elles) ; `droite` : COMPARE, KEEP, VARY.
 - `onglets` : reçoit `{ largeur, hauteur }` d'un onglet ; `etapes` : combien il y en a (6 pour un instrument, 5 pour un kit).
-- `rangee` : une ligne à la place des noms des écrans (les familles, à PICK).
-- `feuille` : `{ titre, contenu }`, ce qui s'ouvre à la place des écrans sans quitter l'étape (la liste des sons, celle des effets) ; le socle écrit le titre et CLOSE.
-
-`essai/sound/Section.svelte` en est un exemple entier, à remplacer : un fil réduit à ses noms.
+- `rangee` : une ligne à la place des noms des écrans (les familles, à PICK). Elle reste quand une feuille s'ouvre, et la ferme elle-même.
+- `feuille` : `{ titre, contenu }`, ce qui s'ouvre à la place des écrans sans quitter l'étape (la liste des sons, celle des effets) ; sans `rangee`, le socle écrit le titre et CLOSE.
 
 ## Poser une brique
 
@@ -128,15 +122,21 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 ```
 
 - **`page`** : ce qu'elle montre, une page de `../pupitre/pages.ts` (`pageDe(projet, adresse)`, `pageDUnFil`, `pageDeLaChaine`, `pageDesFuts`…) : le dessin, et ses valeurs lues dans le vrai morceau. S'il y manque une page, on l'y ajoute **à la fin**, sans rien changer à ce que la mini-fenêtre du Mac montre. Rien dans `../pupitre/ecrans/` ne se change à la main.
+- **Un mot que le dessin n'a pas** (« LFO 3 », « 5.2 HZ », le nom d'un effet) : `dits` d'une page, par molette ; il s'écrit à la place du choix que désigne la valeur, le temps d'une image. La mini-fenêtre du Mac n'en remplit aucun.
 - **`molettes`** : ce qu'écrit chacune des quatre. Une adresse du projet (`{ tranche, rang, id }`) : la brique tourne le réglage dans sa course (un centième par cran, le long de sa courbe ; un choix, un par cran) et l'écrit par `atelier.regler`, le même geste tout le long d'un glissé : **une seule annulation**. Une molette à soi : `{ tourner(crans, geste), toucher?(deux, geste), choix? }`, pour ce qui n'est pas un réglage (choisir la place d'un effet, la lettre d'un nom). `null` : elle ne se tourne pas.
 - **Les gestes** : glisser de bas en haut ou de gauche à droite ; la roulette ; un toucher avance un choix d'un ; deux touchers sur un nombre le rendent à sa valeur d'origine. On touche le nom ou la valeur d'une molette, sinon sa colonne (un quart de l'écran).
 - **`plus`** : ce que le dessin lit par-dessus ce que dit sa page (`{ piste: '' }` laisse un cartouche vide ; `{ nom: 'LP 24' }`).
-- **`toucher(x, y, mot)`** : un toucher qui n'est pas pour une molette (un verre, une étoile, un mot du dessin) ; le point est en points de la dalle (128 × 64). Rendre vrai : c'est pris.
+- **`toucher(x, y, mot)`** : un toucher qui n'est pas pour une molette (un verre, une étoile, un mot du dessin) ; le point est en points de la dalle (128 × 64). Rendre vrai : c'est pris. Rendre une suite, `{ bouge(x, y), fin(annule) }` : le doigt est à l'écran jusqu'à ce qu'il se lève (glisser d'une étoile à l'autre, PICK).
+- **`dessin`** : le dessin, s'il n'est pas au Pupitre mais a sa `FICHE` et ses quatre molettes (le boulier de `ecrans/`) ; sa page donne alors son état seul.
 - **`lueur`** : sa lumière, de 0 à 1.
 - Elle ne se redessine que si son état change, si la lecture tourne, ou si quelque chose passe dessus. Ce qui doit la faire bouger sans changer son état : `battement.tenir(secondes)`. À l'arrêt, plus une image ne se dessine : l'essai du socle le compte (`battement.images`).
 - Ce qu'elle montre est le morceau, ou ce qu'on essaie (`atelier.essai`) : glisser d'une étoile à l'autre fait donc bouger les dessins sans rien écrire.
 - **Un dessin qui échoue** laisse son écran noir et le dit une fois au journal ; le morceau continue.
 - **Un écran qui n'est pas un dessin du Pupitre** (la grille, le boulier, l'arc, le gué : S413) : `BriqueLibre.svelte`, sur une `ToileLibre` de `toile.ts`.
+
+## Poser une chaîne d'effets
+
+`pieces/chaine/` (S424, son `LISEZMOI.md`) : la guirlande, l'effet de la place choisie et la feuille des effets, pour une piste, un retour ou le général.
 
 ## Dessiner hors des écrans
 
@@ -192,5 +192,5 @@ Un téléphone tenu debout n'a pas de mise en page : l'app ne se tient qu'à l'h
 
 - Le moteur qui tombe ou qui se tait n'est dit nulle part à l'écran (la fenêtre du Mac le dit dans sa barre) : à S452, ou à qui posera l'annonce.
 - Un morceau sans piste montre des places vides et le « + » ; un morceau qui ne s'ouvre pas n'est annoncé que par `atelier.annonce`, que rien ne montre ici.
-- La ligne des noms d'un téléphone ne garde pas les numéros d'un écran quand on regarde son voisin de place (dans la maquette, OSC 1 2 3 restent allumés devant TABLE et TUNE) : à S421, qui en a besoin.
+- La ligne des noms d'un téléphone ne garde pas les numéros d'une série qu'on a quittée pour un autre écran de la même place. OSC 1 2 3 n'en ont pas besoin (S421) : TABLE et TUNE sont à la place d'à côté, les deux se voient ensemble.
 - Une place partagée n'a qu'un nom par écran : une série dans un volet ne montre que son premier nom sur l'iPad et le Mac.

@@ -21,6 +21,14 @@ export interface MoletteLibre {
 export type Molette = Adresse | MoletteLibre | null;
 export const estLibre = (m: Molette): m is MoletteLibre => m !== null && 'tourner' in m;
 
+/** Un doigt qu'un écran garde pour lui après l'avoir pris (Brique, « toucher ») : il glisse d'une étoile à l'autre. Les
+ * points sont ceux de la dalle, et peuvent en sortir. */
+export interface Suite {
+  readonly bouge?: (x: number, y: number) => void;
+  /** Il se lève ; « annule » : le système l'a repris. */
+  readonly fin?: (annule: boolean) => void;
+}
+
 /** Les points de la dalle d'un dessin, et ses quatre colonnes. */
 export const DALLE = { l: 128, h: 64, colonne: 32 } as const;
 /** Ce qu'il faut glisser pour un cran, en points de la page : un choix se tourne lentement, un nombre vite. */
