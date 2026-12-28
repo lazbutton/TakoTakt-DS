@@ -216,6 +216,7 @@ Sauf mention, un chemin part de `mac/app/src/`. S402 et S410 posent les premiers
 - **`modele/oreille/`** : les lois de la maquette (`outils/maquettes_etabli/theorie.js`), en TypeScript pur, sur le vrai projet : la tension d'un accord dans la tonalité ; l'accord qui irait mieux sous ce que joue la mélodie ; finir une phrase sur la tonique ; lui répondre ; laisser la place au kick sous la basse ; la partie qui vient après celles qu'on a ; une idée et une variation d'un motif, semées.
 - **Une proposition, jamais un fait** : chaque loi rend ce qu'elle poserait (des notes, un accord, une scène) et le mot qui la nomme à l'écran (`ENDS HOME`, `ANSWER`, `CLEARS KICK`). Rien ne s'écrit avant qu'on la prenne, et la prendre est une opération du modèle, qui s'annule.
 - Ni réseau ni modèle de langage : du calcul, le même à chaque fois pour la même graine.
+- **Relevé du pilote** (28 décembre 2026, contre la maquette, entrée dans la branche du pilote) : `theorie.js` exporte plus que cette fiche ne nomme (la forme d'une ligne, l'étirer, la peupler, l'aérer, ce qui sert aux accords) : tout ce que la page appelle se porte. La maquette ne connaît qu'une gamme mineure, des degrés, une liste fixe d'accords et des parties nommées avec une énergie ; le projet a des notes MIDI, sa tonalité et sa gamme, ses accords, huit scènes : le passage entre les deux est le cœur de la fiche. La gamme de l'app est du côté de l'interface (`interface/ecrans/morceau/gamme.ts`), et `modele/` n'importe rien d'elle.
 - Fichiers : `modele/oreille/`, `modele/index.ts` (les exports), `mac/app/essais/unitaires/oreille-*.test.ts`.
 - Fini quand : sur le morceau des planches, chaque loi rend ce que rend la maquette ; mille tirages semés ne posent jamais une note hors de la gamme ni hors du motif ; ce qu'on prend puis qu'on annule rend le projet d'avant, aux mêmes octets.
 
@@ -451,7 +452,7 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [ ] Le plan dans `main`
 - [x] S400 · [x] S401 · [x] S402 · [x] S403 · [x] S404 · [ ] S433 (dans la branche du pilote, pas dans `main`)
 - [ ] Le banc lu sur l'iPhone
-- [ ] La maquette finie dans `main`, les fiches des vagues 1 à 3 relues contre elle
+- [ ] La maquette finie dans `main`, les fiches des vagues 1 à 3 relues contre elle (elle est dans la branche du pilote depuis le 28 décembre 2026, sans ses planches du téléphone à l'horizontal ; rien n'est relu)
 - [ ] S410 · [ ] S411 · [ ] S412 · [ ] S413
 - [ ] S420 · [ ] S421 · [ ] S422 · [ ] S423 · [ ] S424 · [ ] S425 · [ ] S426
 - [ ] S430 · [ ] S431 · [ ] S432 · [ ] S434
