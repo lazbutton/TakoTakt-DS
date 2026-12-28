@@ -254,6 +254,23 @@ ESSAI(embarque_derriere_il_joue_puis_s_endort) {
     VERIFIER(e.etat().dort == 1);
 }
 
+ESSAI(embarque_derriere_n_attend_pas_la_fin_de_la_reverbe) {
+    // Un morceau plein d'effets, arrêté derrière : le moteur s'endort quand on n'entend plus rien, pas quand ses échos arrivent
+    // enfin à zéro. Compté sur le son, jamais à l'horloge.
+    Embarque e;
+    VERIFIER(e.saluer());
+    e.ouvrir(banc::la_demo_poussee());
+    e.lire();
+    VERIFIER(e.arrive_au_pas(16));
+    atelier_veille(e.moteur, ATELIER_DERRIERE);
+    atelier_lecture(e.moteur, 0);
+    VERIFIER(devient(e, [](const atelier_etat& x) { return x.lecture == 0; }));
+    const atelier_etat arrete = e.etat();
+    VERIFIER(devient(e, [](const atelier_etat& x) { return x.dort == 1; }));
+    const double reste = static_cast<double>(e.etat().appels - arrete.appels) * arrete.bloc / arrete.frequence;
+    if (reste > 12) echec(__FILE__, __LINE__, "endormi " + std::to_string(reste) + " s après l'arrêt");
+}
+
 ESSAI(embarque_l_ecran_verrouille_reprend_le_morceau_ou_il_etait) {
     // Le déroulé, arrêté dans sa deuxième scène, repart de la mesure où il s'est arrêté ; la boucle, de son début.
     Embarque e;

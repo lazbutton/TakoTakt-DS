@@ -37,6 +37,7 @@ constexpr milliseconds CADENCE_CHARGE(500);
 constexpr std::chrono::seconds REPOS(60);
 // Rien n'a sonné depuis ce temps : la veille n'interrompt rien. (Une ronde toutes les 33 ms, bien plus sur une machine chargée.)
 constexpr std::chrono::seconds VIENT_DE_SONNER(1);
+constexpr double INAUDIBLE = 1e-4;          // −80 dB sous la pleine échelle
 constexpr float SILENCE_DB = -200;
 constexpr double LARGEUR_S = 0.3;           // ce sur quoi se juge la largeur de ce qui sort
 
@@ -1013,7 +1014,11 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
     const ds::Instantane& der = entendus.back();
     entendre_la_place();
     const bool lecture = atelier_mene_ ? place_.lecture || (!a_entendre_.empty() && a_entendre_.back().place.lecture) : der.place.lecture;
-    const bool vie = lecture || !der.repos || !atelier_au_repos_;
+    // Derrière, c'est l'oreille qui juge : la queue d'une réverbe met une demi-minute à rejoindre le zéro, et personne ne
+    // l'entend plus.
+    const auto& sort = cumul[GENERAL].crete;
+    const bool sonne = derriere_ ? std::max(sort[0], sort[1]) > INAUDIBLE : !der.repos || !atelier_au_repos_;
+    const bool vie = lecture || sonne;
     lit_ = lecture;
     if (vie) derniere_vie_ = maintenant;
 

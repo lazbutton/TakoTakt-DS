@@ -5,8 +5,8 @@
 //   xcrun simctl spawn <identifiant> <chemin entier de embarque-temoin> <chemin entier de demo.trames> [secondes]
 //
 // La vraie sortie d'iOS s'ouvre et le moteur calcule tout, mais rien ne s'entend (ATELIER_A_ZERO). Le morceau joue tant de
-// secondes ; aux deux tiers, un faux appel coupe le son, comme l'annoncerait iOS, puis le rend. Finit à 0 si le son n'a manqué
-// à aucun moment, si l'appel a coupé et rendu, et si la veille s'est tue.
+// secondes ; aux deux tiers, un faux appel, comme l'annoncerait iOS : la lecture s'arrête, sa fin ne la rend pas, un geste la
+// relance (S452). Finit à 0 si c'est bien le cas, si le son n'a manqué à aucun moment, et si la veille s'est tue.
 #include <algorithm>
 #include <chrono>
 #include <csignal>

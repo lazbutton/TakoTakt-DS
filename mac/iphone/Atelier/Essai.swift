@@ -95,7 +95,7 @@ enum Essai {
         let main = UIApplication.shared.beginBackgroundTask()
         ecran.toucher(false)
         // Le son finit de s'éteindre, puis une seconde de silence.
-        for _ in 0..<40 {
+        for _ in 0..<60 {
             if await etat()?.dort == 1 { break }
             try? await Task.sleep(nanoseconds: 250_000_000)
         }
