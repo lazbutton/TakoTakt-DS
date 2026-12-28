@@ -1,10 +1,12 @@
 # Les essais de la nouvelle interface
 
-`make -C pieuvre/essais` : 0 échec. Sur le Mac, sans la DS, quelques secondes.
+`make -C pieuvre/essais` : 0 échec. Sur le Mac, sans la DS, une minute et demie.
 
 - `trait` : le crayon. Les planches de la maquette redessinées en C, l'iris dans neuf états, un écran du bas entier, la réduction des textes, puis des gestes au hasard (rien ne sort de la découpe, tout ce qui change est envoyé). `./trait 40000 7` : plus de tours, une autre graine.
 - `poulpe` : la pieuvre, ses humeurs, ses poses, la petite ; puis des poses au hasard. `./poulpe 200000 5` : plus de tours, une autre graine.
 - `moments` : chaque moment au début, au milieu, à la fin et dans l'état de `maquette/reference/`, puis n'importe quel temps et n'importe quels mots. `films_repos.c` (fabriqué par `outils/cuire.mjs`) : l'image de repos de chacun, pour l'essai seul.
+- `commun` : l'interface entière sur la fausse DS, amenée dans l'état d'une planche de `maquette/reference/` ; ce qui est sur toutes les pages y est comparé à la même place. Puis les textes (la table triée, les messages traduits), la cadence, la musique relevée (chaque note du synthé, à l'image près), les moments après les gestes. Une page refaite y ajoute ses états : `toucher` et `touche` y mènent l'interface, puis `compare`.
+- `interface`, `interface_32` : l'essai d'interface d'aujourd'hui (`../../essais/interface.c`), compilé en place avec la nouvelle interface : tous les gestes, le miroir, la carte, 2 500 gestes au hasard, chaque image contre un dessin complet. `pont.c` lui traduit les écrans, et compte en plus les cadres et les pixels dans la marge à chaque écran complet. Il lit les messages en français : le code les garde ainsi, l'écran seul est en anglais. Ses écrans : `captures/interface/captures/`.
 - `references.mjs`, `references-poulpe.mjs`, `references-moments.mjs` : la maquette dessine elle-même les planches de `reference/`. Une planche ajoutée a son double en C dans l'essai. Une fiche qui a ses dessins écrit son `references-….mjs` (`planche.mjs` a tout ce qu'il faut) et son essai (`essai.h`).
 - `comparer.c` : la comparaison, pour toutes les fiches. `conforme(…)` dans un essai ; ou l'outil seul : `./comparer rom.png maquette.png planche.png [x y l h]`.
 - `captures/` : pour chaque comparaison, la maquette, la ROM, et leur différence, trois fois agrandies. En gris, ce qui est pareil ; en rouge, ce qui manque ; en vert, ce qui est en trop.

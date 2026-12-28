@@ -164,9 +164,9 @@ static void calculs(void)
 
 static void couleurs(void)
 {   // le blanc est à peine bleuté, le noir est noir de toutes les teintes, l'accent prend les quatre teintes des Réglages
-    bool noir = true, accent = true; static const uint8_t A[NB_ACCENTS] = { ROSE, LILAS, MENTHE, AMBRE };
+    bool noir = true, accent = true; static const uint8_t A[ACCENT_NB] = { ROSE, LILAS, MENTHE, AMBRE };
     for (int t = 0; t < 8; t++) noir &= !couleur(t, 0);
-    for (int a = 0; a < NB_ACCENTS; a++) for (int c = 0; c < 32; c++) accent &= couleur(c << 3 | ACCENT, a) == couleur(c << 3 | A[a], 0);
+    for (int a = 0; a < ACCENT_NB; a++) for (int c = 0; c < 32; c++) accent &= couleur(c << 3 | ACCENT, a) == couleur(c << 3 | A[a], 0);
     verifier(noir, "le noir"); verifier(accent, "les quatre accents"); verifier(couleur(31 << 3, 0) == (30 | 31 << 5 | 31 << 10) , "le blanc");
 }
 

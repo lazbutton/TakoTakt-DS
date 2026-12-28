@@ -14,7 +14,7 @@ void dessin_iris(const vue_t *V, const etat_t *E, const musique_t *M);
 
 Même état, même musique : même image. Un dessin ne se souvient de rien, sauf de ce qui ne change jamais.
 
-Il se déclare d'une ligne dans `dessins.h` : `dessin_t dessin_iris;`
+Il se déclare d'une ligne dans `dessins.h` : `dessin_t dessin_iris;` Ceux des fiches à venir y sont déjà, leur fichier posé vide. La page l'appelle par `haut_du` et `haut_dessin` (`ui/haut.h`, mode d'emploi en tête ; l'exemple : `haut_filtre` de `ui/page_son.h`), jamais directement : ils vident la place, choisissent l'instant, tiennent la cadence.
 
 ## Les unités (`trait/calcul.h`)
 

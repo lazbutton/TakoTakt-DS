@@ -8,7 +8,7 @@ static const uint8_t TEINTES[7][3] = {
 };
 uint16_t couleur(int octet, int accent)
 {
-    static const uint8_t ACCENTS[NB_ACCENTS] = { ROSE, LILAS, MENTHE, AMBRE };
+    static const uint8_t ACCENTS[ACCENT_NB] = { ROSE, LILAS, MENTHE, AMBRE };
     static const uint16_t BLEUTE[3] = { 975, 985, 1000 };
     const uint8_t *t = TEINTES[(octet & 7) == ACCENT ? ACCENTS[accent & 3] : octet & 7]; unsigned c = 0;
     for (int i = 0; i < 3; i++) c |= (((unsigned)(octet >> 3) * t[i] * BLEUTE[i] * 2 + 31000) / 62000) << (5 * i);

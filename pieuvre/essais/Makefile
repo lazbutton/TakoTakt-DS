@@ -3,6 +3,9 @@
 #   trait      le crayon : les planches de la maquette (reference/), l'iris, un écran entier, les textes, des gestes au hasard
 #   poulpe     la pieuvre : ses humeurs, ses poses, la petite
 #   moments    les moments cuits, la bouteille, le yo-yo
+#   commun     ce qui est sur toutes les pages, contre la maquette ; les textes, la cadence, la musique relevée, les moments
+#   interface  l'interface entière sur une fausse DS : l'essai d'aujourd'hui (../../essais/interface.c), compilé en place avec la
+#              nouvelle ; interface_32 : le même, comme une machine forte. Leurs écrans : captures/interface/captures/
 #   comparer   l'outil : ./comparer <rom.png> <maquette.png> <planche.png> [x y l h]
 #
 # Les planches côte à côte (maquette | ROM | différence) sont dans captures/. Ce que veulent dire les chiffres : LISEZMOI.md.
@@ -13,11 +16,13 @@ TRAIT := $(wildcard ../source/trait/*.c)
 DESSINS := $(wildcard ../source/dessins/*.c)
 ENTETES := $(wildcard ../source/trait/*.h ../source/dessins/*.h *.h)
 
-tout: fabrique trait poulpe moments comparer
-	mkdir -p captures
+tout: fabrique trait poulpe moments comparer commun interface interface_32
+	mkdir -p captures/interface
 	./trait
 	./poulpe
 	./moments
+	./commun
+	cd captures/interface && ../../interface && ../../interface_32
 
 # Ce que les outils fabriquent est bien ce qui est dans le dépôt
 fabrique:
@@ -40,6 +45,35 @@ comparer: comparer.c ../source/trait/couleurs.c $(ENTETES)
 	$(CC) $(CFLAGS) -DCOMPARER_SEUL -o $@ $(filter %.c,$^) -lz
 
 clean:
-	rm -rf trait poulpe moments comparer captures *.dSYM
+	rm -rf trait poulpe moments comparer commun interface interface_32 captures build *.dSYM
 
 .PHONY: tout fabrique clean
+
+# L'interface entière. Tout se compile en place, sauf l'interface (../source/ui) : le cœur, les samples, l'essai, la fausse DS.
+JEU := ../../source
+ESSAIS := ../../essais
+COEUR := $(wildcard $(JEU)/coeur/*.c)
+AUTOUR := $(JEU)/ds/samples.c $(JEU)/ds/rendu_projet.c $(JEU)/ds/vers_atelier.c $(JEU)/ds/images.c
+UI := $(wildcard ../source/ui/*.c ../source/outils/*.c ../source/moments/*.c) $(filter-out ../source/trait/ecrans.c,$(TRAIT)) $(DESSINS) ecran_hote.c
+OPTIONS_JEU := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations -Wno-misleading-indentation \
+	-Wno-missing-field-initializers -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE -DSAMPLES -I$(ESSAIS)/hote
+
+# Un objet par fichier : seul ce qui a changé se recompile. build/16 : la DS ; build/32 : une machine forte. L'essai d'aujourd'hui
+# (interface.c) prend pont.h d'office.
+COPIE := $(COEUR) $(AUTOUR) $(UI) $(ESSAIS)/faux_ds.c
+AVEC := $(ESSAIS)/interface.c $(ESSAIS)/png.c pont.c
+COMMUN_AVEC := commun.c comparer.c
+objet = build/$(1)/$(subst /,_,$(subst ../,,$(2:.c=.o)))
+define REGLE
+$(call objet,$(1),$(2)): $(2)
+	@mkdir -p build/$(1)
+	@$(CC) $(OPTIONS_JEU) $(if $(filter 32,$(1)),-DNB_VOIX_MAX=32) $(if $(filter %/interface.c,$(2)),-include pont.h) $(if $(filter pont.c,$(2)),-O2 -fno-sanitize=all) -MMD -MP -c -o $$@ $$<
+endef
+$(foreach v,16 32,$(foreach f,$(COPIE) $(AVEC) $(COMMUN_AVEC),$(eval $(call REGLE,$(v),$(f)))))
+-include $(wildcard build/*/*.d)
+interface: $(foreach f,$(COPIE) $(AVEC),$(call objet,16,$(f)))
+	@$(CC) $(OPTIONS_JEU) -o $@ $^ -lm
+interface_32: $(foreach f,$(COPIE) $(AVEC),$(call objet,32,$(f)))
+	@$(CC) $(OPTIONS_JEU) -o $@ $^ -lm
+commun: $(foreach f,$(COPIE) $(COMMUN_AVEC),$(call objet,16,$(f)))
+	@$(CC) $(OPTIONS_JEU) -o $@ $^ -lm -lz
