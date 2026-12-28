@@ -24,15 +24,6 @@ static int32_t note_lachee(int t)
     return L.lachee;
 }
 
-// La case où est la croix, parmi les huit d'une sous-page ; -1 : ailleurs.
-static int case_choisie(const uint8_t *cases)
-{
-    for (int i = 0; i < 8; i++)
-        if (U.focus_haut == cle(W_CHAMP, F_PARAM + cases[i]))
-            return i;
-    return -1;
-}
-
 static uint32_t sig_sous_pages(int groupe)
 {
     const uint8_t *p = patch_son()->p;
@@ -52,28 +43,28 @@ static enveloppe_t enveloppe_du_son(int e)
 }
 
 // L'onglet ENV : les montagnes. Celle de la sous-page choisie ; derrière, en pointillé, les autres que le son entend.
-static void haut_env(void)
+static void dessin_env(void)
 {
     const int t = piste_son(), choisie = sous_page_de(GROUPE_ENV);
     const int32_t lachee = note_lachee(t);
     if (haut_attend())
         return;
-    const uint8_t *cases = SOUS_PAGES[GROUPE_ENV][choisie].p;
-    const int i = case_choisie(cases), rangee = i >= 4 ? 4 : 0;
-    montagnes_t Q = { .ici = enveloppe_du_son(choisie), .tout = rangee, .arret = son_au_repos(t), .tempo = (uint16_t)seq_tempo_x10(), .lachee = lachee };
+    int ids[8];
+    cases_du_son(ids);
+    const int i = croix_du_son(ids);
+    montagnes_t Q = { .ici = enveloppe_du_son(choisie), .tout = i >= 4, .arret = son_au_repos(t), .tempo = (uint16_t)seq_tempo_x10(), .lachee = lachee };
     etat_t E = { .actif = (int8_t)(i < 0 ? -1 : i & 3), .piste = (int8_t)t, .plus = &Q };
-    if (!haut_du(dessin_montagnes, &E, sig(sig(sig_sous_pages(GROUPE_ENV), rangee), Q.arret), seq_joue()))
+    if (!haut_du(dessin_montagnes, &E, sig(sig(sig_sous_pages(GROUPE_ENV), Q.tout), Q.arret), seq_joue()))
         return;
     for (int e = 0; e < 3; e++)
         if (e != choisie && sous_page_sert(GROUPE_ENV, e))
             Q.autres[Q.nb++] = enveloppe_du_son(e);
-    char dits[4][16];
+    rangee_t R;
+    rangee_du_son(&R, ids, i);
     for (int k = 0; k < 4; k++)
     {
-        const int id = cases[rangee + k];
-        champ_valeur(F_PARAM + id, patch_son()->p[id], dits[k], sizeof(dits[k]));
-        E.dits[k] = dits[k];
-        Q.noms[k] = champ_dit(F_PARAM + id);
+        E.dits[k] = R.dits[k];
+        Q.noms[k] = R.noms[k];
     }
     haut_dessin(dessin_montagnes, &E);
 }
@@ -111,14 +102,16 @@ static onde_lfo_t onde_du_son(int t, int n, bool repos)
 }
 
 // L'onglet LFO : le bateau. Un LFO mène plusieurs choses ; on dit celle où est la croix, sinon la plus forte.
-static void haut_lfo(void)
+static void dessin_lfo(void)
 {
     if (haut_attend())
         return;
     const int t = piste_son(), choisi = sous_page_de(GROUPE_LFO);
     const uint8_t *p = patch_son()->p, *cases = SOUS_PAGES[GROUPE_LFO][choisi].p;
     static const int8_t ACTIF[8] = { 0, 1, 1, -1, 2, 2, 2, 2 };
-    const int i = case_choisie(cases), vise = i >= 4 ? i : plus_forte(cases);
+    int ids[8];
+    cases_du_son(ids);
+    const int i = croix_du_son(ids), vise = i >= 4 ? i : plus_forte(cases);
     bateau_t Q = { .deux = sous_page_sert(GROUPE_LFO, !choisi), .arret = son_au_repos(t), .numero = (uint8_t)(choisi + 1) };
     etat_t E = { .actif = i < 0 ? -1 : ACTIF[i], .piste = (int8_t)t, .plus = &Q };
     if (!haut_du(dessin_bateau, &E, sig(sig(sig(sig_sous_pages(GROUPE_LFO), vise), Q.arret), seq_tempo_x10()), seq_joue()))
@@ -185,8 +178,20 @@ static void bande_env(void)
     bande_derriere(GROUPE_ENV, dire_pour(nom_sous_page(GROUPE_ENV, sous_page_de(GROUPE_ENV)), "sous-page"));
 }
 
+static void haut_env(void)
+{
+    dessin_env();
+    bande_env();
+}
+
 static void bande_lfo(void)
 {
     const int depart = patch_son()->p[SOUS_PAGES[GROUPE_LFO][sous_page_de(GROUPE_LFO)].p[3]];
     bande_derriere(GROUPE_LFO, dire(!depart ? "Part libre" : depart == 1 ? "Part à la note" : "Part en fondu"));
+}
+
+static void haut_lfo(void)
+{
+    dessin_lfo();
+    bande_lfo();
 }

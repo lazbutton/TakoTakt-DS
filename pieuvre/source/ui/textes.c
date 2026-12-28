@@ -19,7 +19,7 @@ static const struct { const char *fr, *en; } MOTS[] =
 #ifndef ARM9
     { "Aucune version publiée", "NOTHING PUBLISHED" },
 #endif
-    { "Bande|filtre", "BP" }, { "Bas", "DOWN" }, { "Bas 24", "LP 24" }, { "Basse", "BASS" }, { "Basse FM", "FM BASS" }, { "Basse acide", "ACID" },
+    { "Bande", "TAPE" }, { "Bande|filtre", "BP" }, { "Bas", "DOWN" }, { "Bas 24", "LP 24" }, { "Basse", "BASS" }, { "Basse FM", "FM BASS" }, { "Basse acide", "ACID" },
     { "Basse boom", "BOOM BASS" }, { "Basse ronde", "ROUND BASS" }, { "Basse sync", "SYNC BASS" }, { "Basse tenue", "LONG BASS" },
     { "Bas|filtre", "LP" }, { "Batterie", "DRUMS" }, { "Bol", "BOWL" }, { "Boucle", "LOOP" }, { "Break", "BREAK" }, { "Bruit", "NOISE" },
     { "Bruitage", "FX" }, { "Brume", "MIST" }, { "Bégaie", "STUTTER" }, { "Bégaiement", "STUTTER" }, { "CASQUE, SONS ET PROCESSEUR", "MACHINE" },
@@ -31,7 +31,7 @@ static const struct { const char *fr, *en; } MOTS[] =
     { "Clave", "CLAVE" }, { "Clavecin", "HARPSICHORD" }, { "Clavier", "KEYS" }, { "Clavinet", "CLAV" }, { "Cloche", "BELL" },
     { "Cloche FM", "FM BELL" }, { "Cloche vache", "COWBELL" }, { "Clé", "KEY" }, { "Clé connue", "KEY KNOWN" }, { "Complet", "FULL" },
     { "Conga", "CONGA" }, { "Connecter au Mac", "CONNECT" }, { "Connecté", "JOINED" }, { "Connexion…", "JOINING" }, { "Contrebasse", "DOUBLE BASS" },
-    { "Copie…", "COPY" }, { "Cordes", "STRINGS" }, { "Couper", "MUTE" }, { "Couplet", "VERSE" }, { "Coupure", "CUTOFF" }, { "Coupé", "MUTED" },
+    { "Copie…", "COPY" }, { "Corde", "PLUCK" }, { "Cordes", "STRINGS" }, { "Couper", "MUTE" }, { "Couplet", "VERSE" }, { "Coupure", "CUTOFF" }, { "Coupé", "MUTED" },
     { "Coupée", "MUTED" }, { "Courbe", "CURVE" }, { "Creux", "NOTCH" }, { "Cuivres", "BRASS" }, { "Cycle", "CYCLE" }, { "D'un trait", "STRAIGHT" },
     { "Date", "DATE" }, { "Demi-t.", "SEMI" }, { "Densité", "DENSITY" }, { "Derrière", "BEHIND" }, { "Dispersion", "SCATTER" }, { "Dorien", "DORIAN" },
     { "Dorien|court", "DOR" }, { "Douce", "SOFT" }, { "Drop 2", "DROP 2" }, { "Dupliquer", "DUPLICATE" }, { "Dur", "HARD" }, { "Dure", "HARD" },
@@ -58,7 +58,7 @@ static const struct { const char *fr, *en; } MOTS[] =
     { "Installer", "INSTALL" },
 #endif
     { "Instrument", "INSTRUMENT" }, { "Interne", "INT" }, { "Intervalle", "INTERVAL" }, { "Intro", "INTRO" }, { "Inversée", "INVERTED" },
-    { "Jeu", "MODE" }, { "Jouer", "PLAY" }, { "Kalimba", "KALIMBA" }, { "Kick", "KICK" }, { "LFO", "LFO" }, { "LFO 1", "LFO 1" },
+    { "Jeu", "MODE" }, { "Jouer", "PLAY" }, { "Kalimba", "KALIMBA" }, { "Kick", "KICK" }, { "Kit", "KIT" }, { "LFO", "LFO" }, { "LFO 1", "LFO 1" },
     { "LFO 2", "LFO 2" }, { "LFO cycle", "LFO CYCLE" }, { "LFO place", "LFO PLACE" }, { "LFO taille", "LFO SIZE" }, { "Largeur", "WIDTH" },
     { "Laser", "LASER" }, { "Lead FM", "FM LEAD" }, { "Lead carré", "SQUARE LEAD" }, { "Lead chant", "VOCAL LEAD" }, { "Lecture", "PLAY" },
     { "Legato", "LEGATO" }, { "Les 2", "BOTH" }, { "Les réseaux ouverts, ou réglés dans la console", "OPEN ONES · OR SET IN THE CONSOLE" },
@@ -80,7 +80,7 @@ static const struct { const char *fr, *en; } MOTS[] =
     { "PAS", "STEP" }, { "PISTE", "TRACK" }, { "Pad FM", "FM PAD" }, { "Pad PWM", "PWM PAD" }, { "Pad chaud", "WARM PAD" },
     { "Pad large", "WIDE PAD" }, { "Pad octave", "OCTAVE PAD" }, { "Pad pulsé", "PULSE PAD" }, { "Pano", "PAN" }, { "Par la box", "VIA THE BOX" },
     { "Par note", "PER NOTE" }, { "Par piste", "TRACK" }, { "Part en fondu", "STARTS WITH A FADE" }, { "Part libre", "STARTS FREE" },
-    { "Part à la note", "STARTS ON NOTE" }, { "Pas", "STEPS" }, { "Pas d'horloge", "NO CLOCK" }, { "Pas de Mac", "NO MAC" },
+    { "Part à la note", "STARTS ON NOTE" }, { "Parole", "TALK" }, { "Pas", "STEPS" }, { "Pas d'horloge", "NO CLOCK" }, { "Pas de Mac", "NO MAC" },
     { "Pas de Wi-Fi", "NO WI-FI" }, { "Pas de carte", "NO CARD" }, { "Pas de session", "NO SESSION" }, { "Pas en mode DSi", "NOT IN DSI MODE" },
     { "Pas reçu", "NOT RECEIVED" }, { "Percu.", "PERC" }, { "Percus.", "PERC" }, { "Perdu", "LOST" }, { "Personne encore", "NOBODY YET" },
     { "Phrygien", "PHRYGIAN" }, { "Phrygien|court", "PHR" }, { "Piano FM", "FM PIANO" }, { "Piano élec.", "E. PIANO" }, { "Piste", "TRACK" },

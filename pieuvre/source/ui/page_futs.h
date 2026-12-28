@@ -162,3 +162,16 @@ static void haut_son_batterie(void)
         d_clip_tout();
     }
 }
+
+// La batterie (l'aiguillage : HAUTS_SON, page_son.h) : l'ancien écran du haut, en attendant ; un fût en sample compris (futs_haut).
+static void bande_fut(void)
+{
+    char t[96] = "";
+    nom_son_fut(U.fut, t, sizeof(t));
+    bande_son(U.piste, NULL, t);
+}
+
+static void haut_fut(void)
+{
+    haut_son_batterie();
+}

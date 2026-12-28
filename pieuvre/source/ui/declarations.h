@@ -11,15 +11,17 @@ static void geste(int g, bool tenu);
 // page_son.h
 static bool sans_effet(int id);
 static const char *nom_reglage(int id);
+static void haut_son_avant(void);
+static void bande_resume(void);
 
 // page_son_env.h
-static void haut_son_env(const uint8_t *p, couleur_t c, bool eclaire);
-static void haut_son_lfo(const uint8_t *p, couleur_t c, bool eclaire);
+static bool haut_phare(void);
 
 // page_sons.h
 static int base_clavier(void);
 static int note_piano(int px, int py);
-static void piano(void);
+static void page_piano(void);
+static void ligne_des_sons(void);
 static void vue_sons(int p, couleur_t c);
 
 // page_futs.h
@@ -39,6 +41,13 @@ static couleur_t couleur_ensemble(int e);
 
 // L'écran du haut de chaque page (ui.c les appelle)
 static void haut_live(void);
+
+// Et ceux de la page Son, onglet par onglet, vue par vue (HAUTS_SON, page_son.h) : l'écran, puis sa bande seule
+static void haut_env(void), bande_env(void), haut_lfo(void), bande_lfo(void);           // page_son_env.h
+static void haut_sons(void), bande_sons(void), haut_piano(void), bande_piano(void);     // page_sons.h
+static void haut_fut(void), bande_fut(void);                                            // page_futs.h
+static void haut_sample(void), bande_sample(void);                                      // page_sample.h
+static void haut_grain(void), bande_grain(void);                                        // lot_grain.h
 
 // page_jouer.h
 static void pad(int k);

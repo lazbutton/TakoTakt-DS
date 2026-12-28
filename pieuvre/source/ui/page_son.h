@@ -18,64 +18,43 @@ static bool onglet_grain(void)
     return !batterie_choisie() && a_sample(piste_son()) && grain_onglet();
 }
 
-// La ligne du son : ‹, son nom et sa famille, › (p : sa place, −1 retouché ;
-// sample : il vient d'un fichier de la carte, son type à côté de lui). Le toucher ouvre la vue des
-// sons : la ligne dit alors sa page (ou la recherche), que ‹ › tournent, et
-// laisse la place du tri et de la loupe (lot_sons.h).
-static void ligne_du_son(int p, bool sample, const char *nom)
+// La ligne du son : ‹, son nom (et le type d'un sample du Lab), › ; le chevron dit qu'elle s'ouvre. Le toucher ouvre la vue des sons, dont la ligne est à elle
+// (ligne_des_sons, page_sons.h) : mêmes boutons, mêmes places.
+#define LIGNE_SON_Y 28
+static void fleche_du_son(int id, int x, int cx, int sens)
 {
-    const bool vue = vue_ouverte();
-    const int ls = vue ? 122 : 182, type = biblio_type_piste();
-    bouton(vue ? biblio_fleche(B_PRE_PREC) : B_PRE_PREC, 4, 28, 30, 22, ICONE_GAUCHE, NULL, STYLE_NORMAL);
-    ajouter(W_BOUTON, B_SONS, 37, 28, ls, 22);
-    bool fs = focus(W_BOUTON, B_SONS);
-    if (zone(cle(W_BOUTON, B_SONS), sig_texte(sig(sig(sig(sig(sig(p, U.piste), fs), vue ? biblio_sig_titre() : 0),
-                                                       nb_pages_sons()), sig(sample, type)), nom)))
+    ajouter(W_BOUTON, id, x, LIGNE_SON_Y, 30, 22);
+    const bool f = focus(W_BOUTON, id);
+    if (!zone(cle(W_BOUTON, id), sig(f, x)))
+        return;
+    const vue_t V = place_neuve(BAS, x, LIGNE_SON_Y, 30, 22);
+    if (f)
+        croix_cadre(&V, x, LIGNE_SON_Y, 30, 22);
+    chevron(&V, PX(cx), PX(39), sens, CLAIR);
+}
+
+static void ligne_du_son(const char *nom)
+{
+    fleche_du_son(B_PRE_PREC, 4, 12, -1);
+    ajouter(W_BOUTON, B_SONS, 37, LIGNE_SON_Y, 182, 22);
+    const bool f = focus(W_BOUTON, B_SONS);
+    const int type = biblio_type_piste();
+    if (zone(cle(W_BOUTON, B_SONS), sig_texte(sig(sig(f, 1), type), nom)))
     {
-        sous(37, 28, ls, 22);
-        d_arrondi(37, 28, ls, 22, 4, vue ? melange(C_CASE, C_ACCENT, 5) : C_PANNEAU);
-        if (fs)
-            d_cadre(37, 28, ls, 22, 4, C_BLANC);
-        int ic = vue ? ICONE_HAUT_10 : ICONE_BAS_10;
-        d_icone(37 + ls - 8 - ICONES[ic].l, 28 + (22 - ICONES[ic].h) / 2, ic, vue ? C_ACCENT : C_LEGENDE);
-        if (vue)
-        {
-            char t[64];
-            biblio_titre(t);
-            const int libre = ls - 16 - ICONES[ic].l, lt = d_largeur(&POLICE_TEXTE, t);
-            tx_l(37 + 5 + (lt < libre ? (libre - lt) / 2 : 0), 43, libre, &POLICE_TEXTE, C_ACCENT, t);
-        }
-        else
-        {
-            const char *fa = p >= 0 ? famille(p) : sample ? "Carte" : "";
-            char deux[32];
-            if (type)
-            {
-                snprintf(deux, sizeof(deux), "%s · %s", fa, biblio_nom_type(type));
-                fa = deux;
-            }
-            int ln = d_largeur(&POLICE_TEXTE, nom), lf = fa[0] ? 5 + d_largeur(&POLICE_PETITE, fa) : 0;
-            const int large = type ? 142 : 158;     // le type s'arrête avant le chevron
-            if (type && ln + lf > large)
-            {
-                fa = biblio_nom_type(type);     // le type seul, et le nom se coupe avant lui
-                lf = 5 + d_largeur(&POLICE_PETITE, fa);
-            }
-            else if (ln + lf > large)
-                lf = 0;
-            const int lm = type ? large - lf : 146;
-            if (ln > lm)
-                ln = lm;        // un nom de la carte peut être plus long que la place : avant le chevron
-            int x = 37 + (182 - ln - lf) / 2;
-            x += tx_l(x, 43, lm, &POLICE_TEXTE, p >= 0 || sample ? C_TEXTE : C_SECOND, nom);
-            if (lf)
-                tx(x + 5, 43, &POLICE_PETITE, C_LEGENDE, fa);
-        }
-        d_clip_tout();
+        const vue_t V = place_neuve(BAS, 37, LIGNE_SON_Y, 182, 22);
+        if (f)
+            croix_cadre(&V, 37, LIGNE_SON_Y, 182, 22);
+        // Un sample du Lab dit son type (NOTE, LOOP…), en petit après son nom.
+        const char *dit = type ? dire(biblio_nom_type(type)) : "";
+        const int lt = dit[0] ? largeur_mot(MOT_7, dit) + PX(7) : 0;
+        char t[NOM_MAX + 8];
+        snprintf(t, sizeof(t), "%s", nom);
+        const int taille = tenir(t, sizeof(t), 150 - lt / PX(1)), w = largeur_mot(taille, t), x = PX(128) - (w + lt) / 2;
+        mot(&V, taille, x, PX(34), t, BLANC, GAUCHE);
+        lib(&V, x + w + PX(7), PX(36), dit, FAIBLE, GAUCHE);
+        chevron_debout(&V, x + w + lt + PX(11), PX(39), 1, CLAIR);
     }
-    if (vue)
-        biblio_ligne();
-    bouton(vue ? biblio_fleche(B_PRE_SUIV) : B_PRE_SUIV, 222, 28, 30, 22, ICONE_DROITE, NULL, STYLE_NORMAL);
+    fleche_du_son(B_PRE_SUIV, 222, 244, 1);
 }
 
 // Les réglages de la page Son, huit par page. Ceux qui font un son sont devant (Osc,
@@ -243,6 +222,25 @@ static void choix_sous_pages(int groupe, int n, couleur_t c)
     }
 }
 
+// Les huit cases de l'onglet choisi, telles que ce son les montre. Rend faux là où il n'y en a pas (le piano, le nuage).
+static bool cases_du_son(int ids[8])
+{
+    if (U.groupe >= NB_GROUPES)
+        return false;
+    const uint8_t *cases = SOUS_PAGES[U.groupe][nb_sous_pages(U.groupe) > 1 ? U.sous[U.groupe] : 0].p;
+    for (int i = 0; i < 8; i++)
+        ids[i] = F_PARAM + (U.groupe == GROUPE_OSC && cases[i] == P_LARGEUR ? case_du_timbre(patch_son()->p) : cases[i]);
+    if (U.groupe == GROUPE_OSC && a_sample(piste_son()))
+    {
+        // Les demi-tons, le désaccord, la glisse et le jeu gardent leur place.
+        ids[0] = F_SAMPLE;
+        ids[1] = F_ZONES;
+        ids[4] = F_DEPART;
+        ids[5] = F_BOUCLE;
+    }
+    return true;
+}
+
 // Le préréglage (‹ ›), puis les groupes de réglages et le piano (♪) en
 // onglets : deux panneaux de quatre réglages, précédés des sous-pages du groupe
 // s'il en a, ou le piano en grand et son octave.
@@ -257,10 +255,9 @@ static void page_son(void)
         // page (lot_futs.h) : les pages de la carte seulement.
         if (vue_ouverte())
         {
-            int p = futs_place();
             U.page_sons = borner(U.page_sons, premiere_page_sons(), nb_pages_sons() - 1);
-            ligne_du_son(p, true, "");
-            vue_sons(p, couleur_piste());
+            ligne_des_sons();
+            vue_sons(futs_place(), couleur_piste());
             return;
         }
         page_son_batterie();
@@ -270,17 +267,16 @@ static void page_son(void)
     if (U.groupe == GROUPE_GRAIN && !onglet_grain())
         U.groupe = 0;           // une piste sans nuage
 
-    // Le préréglage, et sa famille.
-    int p = son_courant();
+    const int p = son_courant();
     const bool sample = a_sample(piste_son());
-    const char *nom = p >= 0 || sample ? nom_son_de(piste_son()) : "Modifié";
     U.page_sons = borner(U.page_sons, 0, nb_pages_sons() - 1);      // la liste du chef s'en va avec lui
-    ligne_du_son(p, sample, nom);
     if (U.sons_ouverts)
     {
+        ligne_des_sons();
         vue_sons(p, c);
         return;
     }
+    ligne_du_son(nom_son_ecran(piste_son()));
 
     // Les groupes, puis le piano (♪) ; le choisi souligné de la couleur de la
     // piste. Le premier d'une piste à sample : Sample, à la place d'Osc ; et
@@ -314,28 +310,7 @@ static void page_son(void)
 
     if (U.groupe == GROUPE_PIANO)
     {
-        // L'octave du piano (son C le plus grave), puis le piano
-        if (zone(cle(W_DECOR, 32), 1))
-        {
-            sous(0, 81, 46, 22);
-            tx(6, 93, &POLICE_CAPITALE, C_LEGENDE, "OCTAVE");
-            d_clip_tout();
-        }
-        support_debut(48, 81, 96, 22, 4, C_PANNEAU, C_RELEVE);
-        bouton(B_OCT_MOINS, 48, 81, 30, 22, ICONE_MOINS, NULL, STYLE_DISCRET);
-        char oct[8];
-        texte_note(base_clavier(), oct);
-        if (zone(cle(W_DECOR, 31), sig_texte(0, oct)))
-        {
-            sous(78, 81, 36, 22);
-            d_rect(78, 86, 1, 12, C_RELEVE);
-            d_rect(113, 86, 1, 12, C_RELEVE);
-            tx_c(78, 96, 36, &POLICE_FORTE, C_TEXTE, oct);
-            d_clip_tout();
-        }
-        bouton(B_OCT_PLUS, 114, 81, 30, 22, ICONE_PLUS, NULL, STYLE_DISCRET);
-        support_fin();
-        piano();
+        page_piano();
         return;
     }
     if (U.groupe == GROUPE_GRAIN)
@@ -344,19 +319,8 @@ static void page_son(void)
         return;
     }
     int ids[8];
-    const int n = nb_sous_pages(U.groupe);
-    const uint8_t *cases = SOUS_PAGES[U.groupe][n > 1 ? U.sous[U.groupe] : 0].p;
-    for (int i = 0; i < 8; i++)
-        ids[i] = F_PARAM + (U.groupe == GROUPE_OSC && cases[i] == P_LARGEUR ? case_du_timbre(patch_son()->p) : cases[i]);
-    if (!U.groupe && sample)
-    {
-        // Les demi-tons, le désaccord, la glisse et le jeu gardent leur place.
-        ids[0] = F_SAMPLE;
-        ids[1] = F_ZONES;
-        ids[4] = F_DEPART;
-        ids[5] = F_BOUCLE;
-    }
-    const int x = n > 1 ? 6 + SOUS_L : 4;
+    cases_du_son(ids);
+    const int n = nb_sous_pages(U.groupe), x = n > 1 ? 6 + SOUS_L : 4;
     if (n > 1)
         choix_sous_pages(U.groupe, n, c);
     panneau_reglages(x, 80, 252 - x, 39, ids, 4, 0, NULL);
@@ -550,14 +514,55 @@ static void resume_du_son(char *t, int n)
     }
 }
 
-static void bande_du_son(void)
+// La bande d'un onglet : la piste, le nom du son, et une ligne à lui.
+static void bande_avec(const char *resume)
 {
-    char t[96] = "";
-    if (batterie_choisie())
-        nom_son_fut(U.fut, t, sizeof(t));
-    else
-        resume_du_son(t, sizeof(t));
-    bande_son(U.piste, batterie_choisie() ? NULL : nom_son_ecran(piste_son()), t);
+    bande_son(U.piste, nom_son_ecran(piste_son()), resume);
+}
+
+// Celle qui sert partout où l'onglet n'a rien de mieux à dire : ce qu'est le son.
+static void bande_resume(void)
+{
+    char t[96];
+    resume_du_son(t, sizeof(t));
+    bande_avec(t);
+}
+
+static void bande_filtre(void)
+{
+    static const uint8_t R[3] = { P_FILTRE, P_ENV_FILTRE, P_SUIVI };
+    char v[3][16], t[64];
+    for (int i = 0; i < 3; i++)
+        champ_valeur(F_PARAM + R[i], patch_son()->p[R[i]], v[i], sizeof(v[i]));
+    snprintf(t, sizeof(t), "%s · %s %s · %s %s", v[0], dire("Env"), v[1], dire("Suivi"), v[2]);
+    bande_avec(t);
+}
+
+// Où est la croix parmi les huit cases de l'onglet (0 à 7), −1 ailleurs ; `ids` : ces cases (cases_du_son).
+POUR_LES_FICHES static int croix_du_son(const int ids[8])
+{
+    for (int i = 0; i < 8; i++)
+        if (U.focus_haut == cle(W_CHAMP, ids[i]))
+            return i;
+    return -1;
+}
+
+// La rangée du panneau où est la croix (celle du haut si elle n'y est pas) : ses quatre noms et ce qu'ils valent, comme en bas. À
+// n'écrire que pour redessiner, après haut_du.
+typedef struct
+{
+    const char *noms[4];
+    char dits[4][16];
+} rangee_t;
+
+POUR_LES_FICHES static void rangee_du_son(rangee_t *R, const int ids[8], int croix)
+{
+    for (int i = 0; i < 4; i++)
+    {
+        const int id = ids[i + (croix >= 4 ? 4 : 0)];
+        R->noms[i] = champ_dit(id);
+        champ_valeur(id, champ_lire(id), R->dits[i], sizeof(R->dits[i]));
+    }
 }
 
 // L'onglet FILTER : l'iris. La première page refaite, le modèle des autres (haut.h).
@@ -582,21 +587,12 @@ static void haut_filtre(void)
         }
         haut_dessin(dessin_iris, &E);
     }
+    bande_filtre();
 }
 
-static void haut_son(void)
+// L'ancien écran du haut, les quatre panneaux : ce que montrent encore les onglets d'avant leur fiche.
+static void haut_son_avant(void)
 {
-    if (batterie_choisie())
-    {
-        haut_son_batterie();
-        return;
-    }
-    if (U.groupe == GROUPE_FILTRE && !vue_ouverte())
-    {
-        haut_filtre();
-        bande_du_son();
-        return;
-    }
     const uint8_t *p = patch_son()->p;
     couleur_t c = COUL[U.piste];
     int pr = son_courant();
@@ -632,7 +628,67 @@ static void haut_son(void)
         haut_son_sample(p, c, U.groupe == GROUPE_OSC || U.groupe == GROUPE_PLUS);
     entre_deux();
     haut_son_filtre(p, c, U.groupe == GROUPE_FILTRE);
-    entre_deux();
-    haut_son_env(p, c, U.groupe == GROUPE_ENV);
-    haut_son_lfo(p, c, U.groupe == GROUPE_LFO);
+}
+
+static void haut_osc(void)
+{
+    haut_son_avant();
+}
+
+static void haut_plus(void)
+{
+    if (haut_phare())           // STEREO, VOLUME, PAN, ECHO (page_son_env.h)
+    {
+        bande_resume();
+        return;
+    }
+    haut_son_avant();
+}
+
+// L'AIGUILLAGE DE L'ÉCRAN DU HAUT. Chaque onglet, chaque vue a deux fonctions dans le fichier de sa fiche : `haut_…` dessine tout ce qui
+// est entre la ligne d'état et le pied (son dessin, puis sa bande) ; `bande_…` est la bande seule, celle qui reste pendant un moment
+// (passages.h). Refaire le sien : remplacer le corps des deux, sans toucher à ce fichier ni à ui.c. Un onglet neuf et un onglet
+// d'avant peuvent se suivre : l'écran repart vide de l'un à l'autre (quel_haut, ui.c).
+//
+// Pour le dessin : `croix_du_son` dit sur quelle case est la croix, `rangee_du_son` les noms et les valeurs de sa rangée.
+enum { SON_OSC, SON_FILTRE, SON_ENV, SON_LFO, SON_PLUS, SON_PIANO, SON_GRAIN, SON_SAMPLE, SON_VUE, SON_FUT, NB_HAUTS_SON };
+
+static const struct
+{
+    void (*haut)(void), (*bande)(void);
+} HAUTS_SON[NB_HAUTS_SON] = {
+    [SON_OSC] = { haut_osc, bande_resume },
+    [SON_FILTRE] = { haut_filtre, bande_filtre },
+    [SON_ENV] = { haut_env, bande_env },            // page_son_env.h
+    [SON_LFO] = { haut_lfo, bande_lfo },
+    [SON_PLUS] = { haut_plus, bande_resume },
+    [SON_PIANO] = { haut_piano, bande_piano },      // page_sons.h
+    [SON_VUE] = { haut_sons, bande_sons },          // (la vue des sons d'un fût aussi)
+    [SON_SAMPLE] = { haut_sample, bande_sample },   // page_sample.h : l'onglet Smpl, un nuage de la DS compris
+    [SON_GRAIN] = { haut_grain, bande_grain },      // lot_grain.h : l'onglet Grain, sur une machine forte
+    [SON_FUT] = { haut_fut, bande_fut },            // page_futs.h : la batterie, un fût en sample compris
+};
+
+static int quel_son(void)
+{
+    if (vue_ouverte())
+        return SON_VUE;
+    if (batterie_choisie())
+        return SON_FUT;
+    // Le jeu et la glisse d'un sample sont ceux de tous les sons.
+    if (U.groupe == GROUPE_OSC && a_sample(piste_son()))
+        return U.focus_haut == cle(W_CHAMP, F_PARAM + P_JEU) || U.focus_haut == cle(W_CHAMP, F_PARAM + P_GLISSE) ? SON_OSC : SON_SAMPLE;
+    if (U.groupe == GROUPE_GRAIN)
+        return onglet_grain() ? SON_GRAIN : SON_OSC;
+    return U.groupe == GROUPE_PIANO ? SON_PIANO : SON_OSC + U.groupe;
+}
+
+static void haut_son(void)
+{
+    HAUTS_SON[quel_son()].haut();
+}
+
+static void bande_du_son(void)
+{
+    HAUTS_SON[quel_son()].bande();
 }
