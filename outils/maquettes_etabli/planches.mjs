@@ -16,10 +16,10 @@ const DOSSIER = vers ? resolve(vers) : join(RACINE, 'mac', 'maquettes', 'etabli'
 
 /** Les tailles, en points ; `finesse` : pixels par point de l'image ; `doigt` : un écran qu'on touche. L'iPhone se tient à l'horizontal, et
  *  seulement ainsi (décision du 28 décembre 2026) : il n'y a pas de planche d'un téléphone debout.
- *  `a_venir` : la taille n'a pas encore sa mise en page, donc pas de planche (la page y défile : elle tromperait qui la suivrait). */
+ *  `a_venir` : une taille qui n'aurait pas encore sa mise en page n'a pas de planche (une page qui défile tromperait qui la suivrait). */
 const TAILLES = {
   mac: { l: 1440, h: 900, finesse: 1, doigt: false, suffixe: '' },
-  iphone: { l: 844, h: 390, finesse: 2, doigt: true, suffixe: 'Iphone', a_venir: 'L’iPhone, à l’horizontal, n’a pas encore sa mise en page : deux rangs d’écrans n’y tiennent pas, la page défile.' },
+  iphone: { l: 844, h: 390, finesse: 2, doigt: true, suffixe: 'Iphone' },
   ipad: { l: 1180, h: 820, finesse: 1, doigt: true, suffixe: 'Ipad' },
   debout: { l: 820, h: 1180, finesse: 1, doigt: true, suffixe: 'Debout' },
   grand: { l: 2560, h: 1175, finesse: 1, doigt: false, suffixe: 'Grand' },
@@ -30,8 +30,9 @@ const TOUTES = Object.keys(TAILLES), prete = (t) => !TAILLES[t].a_venir;
  *  `clic` : un écran à toucher en son milieu, après l'état. La page ouvre sur la piste CHORDS, à l'arrêt. */
 const PLANCHES = [
   { nom: 'Song', tailles: TOUTES, montre: 'SONG : les morceaux (NEW, EXPORT), le temps (TAP, CLICK), le nom, et l’horloge ou l’écran', etat: "voirPage('SONG')" },
-  { nom: 'Compose', tailles: TOUTES, montre: 'COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur un téléphone, la feuille NOTES', etat: "voirPage('COMPOSE')" },
-  { nom: 'Sound', tailles: TOUTES, montre: 'SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans', etat: "voirPage('SOUND', 'tone')" },
+  { nom: 'Compose', tailles: TOUTES, montre: 'COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur l’iPhone, la rangée des notes : la grille, les quatre demandes à sa droite', etat: "voirPage('COMPOSE')" },
+  { nom: 'ComposeParts', tailles: ['iphone'], montre: 'COMPOSE sur l’iPhone, l’autre rangée : le gué et l’arc ; LOOP, COPY, REMOVE au bout de la ligne des noms', etat: "U.feuille.COMPOSE = 0; voirPage('COMPOSE')" },
+  { nom: 'Sound', tailles: TOUTES, montre: 'SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans ; sur l’iPhone, le nom du son, ses onglets et VARY sur une seule ligne', etat: "voirPage('SOUND', 'tone')" },
   { nom: 'Mix', tailles: TOUTES, montre: 'MIX : les pistes, l’espace, toutes les pistes, et le général ou un retour', etat: "voirPage('MIX')" },
   { nom: 'Live', tailles: TOUTES, montre: 'LIVE : les effets, les scènes, ce qu’on tient, la vue ; les huit scènes dans la bande', etat: "voirPage('LIVE')" },
   { nom: 'SoundPick', tailles: ['mac', 'iphone', 'ipad'], montre: 'SOUND, à l’étape PICK : les familles, le ciel des sons, elle à l’instrument', etat: "voirPage('SOUND', 'pick')" },
@@ -46,7 +47,7 @@ const PLANCHES = [
   { nom: 'SongNew', tailles: ['mac'], montre: 'NEW : les cinq départs d’un morceau', etat: "voirPage('SONG'); ouvrir('departs')" },
   { nom: 'LiveTracks', tailles: ['mac'], montre: 'LIVE, les écrans qui partagent une place : TRACKS, FILL, HOLD 2', etat: "Object.assign(U.volet, { LIVE0: 1, LIVE1: 1, LIVE2: 1 }); voirPage('LIVE')" },
   { nom: 'Tracks', tailles: ['mac', 'iphone'], montre: 'Le « + » : huit instruments à prendre, DUPLICATE et REMOVE pour la piste choisie', etat: "voirPage('COMPOSE'); ouvrir('pistes')" },
-  { nom: 'Eight', tailles: ['mac', 'iphone'], montre: 'Huit pistes : la colonne (deux rangs sur un téléphone), et MIX sur TRACKS 5-8', etat: "ajouterPiste(5); ajouterPiste(6); ajouterPiste(7); U.moment = null; U.quel.bougies = 1; voirPage('MIX', undefined, 0)" },
+  { nom: 'Eight', tailles: ['mac', 'iphone'], montre: 'Huit pistes : la colonne (deux colonnes sur l’iPhone), et MIX sur TRACKS 5-8', etat: "ajouterPiste(5); ajouterPiste(6); ajouterPiste(7); U.moment = null; U.quel.bougies = 1; voirPage('MIX', undefined, 0)" },
   { nom: 'Plan', tailles: ['mac', 'iphone'], montre: 'Le nom du morceau ouvre le plan : toutes les pages, chacune avec son écran en petit', etat: "ouvrir('carte')" },
 ];
 

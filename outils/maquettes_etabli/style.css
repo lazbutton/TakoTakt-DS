@@ -83,9 +83,9 @@ canvas { display: block; }
 /* sous un doigt : des cibles de 44 points, sans rien déplacer */
 @media (pointer: coarse) and (min-width: 700px) { .legende button { min-height: 44px; min-width: 44px; margin: -7px -6px; padding: 0 6px; } .legende { gap: 28px; padding-inline: 10px 8px; } .tete button { min-width: 44px; } }
 .mince { padding: 5px 0; }
-@media (max-height: 519px) { #pistes { gap: 7px; margin-bottom: 8px; } .tete button { height: 34px; } }
 @media (max-width: 1099px) { body { grid-template-columns: 158px minmax(0, 1fr) auto; } #titre { padding-left: 17px; } #transport { padding-right: 18px; gap: 6px; } #sections { gap: clamp(6px, 1.6vw, 30px); } }
-@media (max-width: 699px) {
+/* un téléphone tenu debout : pour ouvrir la maquette dans un navigateur ; l'app, elle, se tient à l'horizontal */
+@media (max-width: 699px) and (min-height: 520px), (max-width: 699px) and (orientation: portrait) {
   body { grid-template-columns: none; grid-template: "titre transport" 48px "pistes pistes" auto "lieu lieu" minmax(0, 1fr) "sections sections" calc(52px + env(safe-area-inset-bottom)) / 1fr auto; padding-top: env(safe-area-inset-top); }
   .ecran { border-radius: 7px; }
   #titre { padding-left: 14px; } #transport { padding-right: 10px; gap: 8px; }
@@ -98,7 +98,24 @@ canvas { display: block; }
   .etabli { min-height: 0; }
   .choix { height: auto; gap: 8px 0; } .sons { grid-template-columns: repeat(2, 1fr); } .sons button { height: 42px; } .effets { grid-template-columns: repeat(4, 1fr); gap: 14px 0; padding: 14px 4px; } .pistes { grid-template-columns: repeat(4, 1fr); gap: 14px 0; padding: 14px 4px; } .departs { grid-template-columns: repeat(2, 1fr); } .departs button { height: 64px; } .actes { flex-wrap: wrap; gap: 10px 14px; }
 }
-/* un téléphone couché : les mots d'un écran se serrent, pour tenir au-dessus de lui */
-@media (max-height: 519px) and (min-width: 700px) { .legende { gap: 10px; } }
+/* l'iPhone, à l'horizontal (le seul sens de l'app) : la hauteur est comptée. Une ligne en haut ; les pistes en colonne ; deux écrans à la fois,
+   qu'on choisit par leur nom, sur une seule ligne ; la bande. En SOUND, le nom du son, ses onglets et VARY se partagent la ligne du dessus. */
+@media (max-height: 519px) and (orientation: landscape) {
+  body { grid-template: "titre sections transport" 44px "pistes lieu lieu" minmax(0, 1fr) / var(--wp, 98px) minmax(0, 1fr) auto; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .ecran { border-radius: 7px; }
+  #titre { padding-left: 12px; min-width: 0; z-index: 1; } #transport { padding-right: 8px; gap: 2px; } #sections { gap: clamp(0px, 1.4vw, 22px); } #sections [aria-selected=true]::after { bottom: 4px; }
+  #pistes { gap: 6px; margin: 0 0 6px; padding: 0 2px 0 10px; justify-content: flex-start; align-items: flex-start; } #pistes.double { display: grid; grid-template-columns: repeat(2, auto); align-content: start; justify-content: start; }
+  .vignette { padding: 5px 0; } .vignette[aria-selected=true] { box-shadow: 0 0 0 1.5px var(--vif); } .change::after { top: 5px; right: 5px; width: 5px; height: 5px; }
+  #lieu { padding: 0 var(--g) 6px; } .etabli { align-content: start; min-height: 0; }
+  .legende { gap: 10px; }
+  .feuillets, .rangee { grid-column: 1 / -1; height: 40px; flex-wrap: nowrap; gap: 0 14px; padding: 0 6px; margin-bottom: calc(-1 * var(--gv) + 2px); }
+  .feuillets button, .rangee button { flex: none; height: 44px; min-height: 44px; min-width: 0; margin: -2px -6px; padding: 0 6px; } .feuillets .chiffre { min-width: 34px; } .feuillets .place { margin-left: 0; }
+  .haut-son { display: flex; align-items: center; gap: 6px; width: var(--w); height: 44px; }
+  .haut-son .tete { display: contents; } .haut-son .tete .vide { display: none; } .haut-son .tete .vide ~ * { order: 2; } .haut-son .tete button { height: 44px; min-width: 30px; }
+  .haut-son .onglets { order: 1; flex: 1; width: auto; min-width: 0; } .haut-son.serre [aria-label="Previous sound"], .haut-son.serre [aria-label="Next sound"] { display: none; }
+  .onglets button + button::before { width: 4px; right: calc(100% + 1px); }
+  .nu { display: grid; }
+  .choix { padding: 4px 8px; } .sons button { height: 40px; } .departs button { height: 72px; } .effets button { gap: 3px; }
+}
 @media (prefers-reduced-motion: reduce) { body, .choix button { transition: none; } }
 
