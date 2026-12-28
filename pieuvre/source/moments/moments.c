@@ -119,7 +119,7 @@ static void mots(const vue_t *V, int quel, int temps, const int16_t *plus, const
         case OUPS: texte_au_centre(V, 3, PT(64), PT(1), "OOPS", GRIS(15)); nom(V, PT(64), PT(18), M->mot, 120, MILIEU, SOUS); break;
         case OEUF: texte(V, 4, PT(68), PT(8), "NEW", GRIS(15)); texte(V, 4, PT(68), PT(30), "SONG", GRIS(15)); nom(V, PT(69), PT(53), M->mot, 57, GAUCHE, SOUS); break;
         case CASQUE: texte_a_droite(V, 3, PT(126), PT(19), "LISTEN", GRIS(15)); nom(V, PT(125), PT(38), M->mot, 46, DROITE, SOUS); break;
-        case LOUPE: texte(V, 3, PT(3), PT(14), "MISSING", GRIS(15)); nom(V, PT(4), PT(33), M->mot, 66, GAUCHE, SOUS); break;
+        case LOUPE: texte(V, 3, PT(3), PT(14), M->quoi ? M->quoi : "MISSING", GRIS(15)); nom(V, PT(4), PT(33), M->mot, 66, GAUCHE, SOUS); break;
         case ENREGISTRE: texte(V, 4, PT(60), PT(9), "REC", GRIS(15)); texte_a_droite(V, 4, PT(125), PT(9), nombre(t, M->valeur, false), GRIS(15)); texte_a_droite(V, 0, PT(125), PT(29), M->valeur > 1 ? "BARS" : "BAR", GRIS(7)); break;
         case ATTEND: texte(V, 3, PT(3), PT(26), "LOADING", GRIS(15)); nom(V, PT(3), PT(45), M->mot, 62, GAUCHE, SOUS); break;
         case CHUT: texte(V, 5, PT(4), PT(8), "MUTE", GRIS(15)); nom(V, PT(4), PT(36), M->mot, 68, GAUCHE, SOUS); break;

@@ -236,9 +236,13 @@ static void bande_son(int piste, const char *nom, const char *resume)
         return;
     const vue_t V = place_neuve(HAUT, 0, 145, LARGEUR, 30), T = vue_teinte(&V, TEINTES_PISTES[piste]);
     lib(&T, PX(G_HAUT), PX(nom ? BANDE_Y + 2 : BANDE_Y + 9), dire(NOMS_PISTES[piste]), BLANC, GAUCHE);
-    if (nom)
-        mot(&V, MOT_10, PX(G_HAUT), PX(BANDE_Y + 14), nom, BLANC, GAUCHE);
-    lib(&V, PX(D_HAUT), PX(nom ? BANDE_Y + 16 : BANDE_Y + 9), resume, FAIBLE, DROITE);
+    const int droite = lib(&V, PX(D_HAUT), PX(nom ? BANDE_Y + 16 : BANDE_Y + 9), resume, FAIBLE, DROITE);
+    if (!nom)
+        return;
+    char b[NOM_MAX + 8];
+    snprintf(b, sizeof(b), "%s", nom);
+    const int taille = tenir(b, sizeof(b), D_HAUT - G_HAUT - droite / PX(1) - 6);         // un nom long ne passe pas sur ce qui suit
+    mot(&V, taille, PX(G_HAUT), PX(BANDE_Y + (taille == MOT_10 ? 14 : 16)), b, BLANC, GAUCHE);
 }
 
 // Le morceau : son nom ; sa tonalité et ses voix.

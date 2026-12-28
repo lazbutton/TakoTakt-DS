@@ -502,7 +502,7 @@ static void resume_du_son(char *t, int n)
     const int R[4] = { P_FORME1, P_FORME2, P_DEMITONS, P_JEU };
     for (int i = 0; i < 4; i++)
         champ_valeur(F_PARAM + R[i], p[R[i]], v[i], sizeof(v[i]));
-    if (a_sample(piste_son()))
+    if (a_sample(piste_son()) && sample_vu()->etat == SAMPLE_PRET)      // (absent, ce sont les oscillateurs qui jouent)
         snprintf(t, (size_t)n, "%s · %s", dire("Sample"), v[3]);
     else
         snprintf(t, (size_t)n, "%s %s %s%s%s · %s", v[0], dire(LIENS[p[P_MODE] % NB_MODES_OSC]), v[1], p[P_DEMITONS] == 24 ? "" : " ",
