@@ -20,5 +20,6 @@ Les touches d'un instrument, les huit fûts d'un kit, les scènes (LIVE et SONG)
 - **Le premier do** est celui de la maquette (deux octaves plus bas pour une basse), ou celui qui montre le motif de la piste s'il est écrit ailleurs. Il se choisit en arrivant sur la piste et ne bouge plus pendant qu'on joue.
 - **Une scène, une piste** se jouent en les touchant, jamais en glissant dessus. À l'arrêt, toucher une scène lance le morceau à partir d'elle (`atelier.lancerScene`), comme sur le Mac.
 - Les cibles sont aussi des boutons (VoiceOver, Entrée sur un rond) ; ils ne prennent pas les doigts, la bande les suit elle-même d'une touche à l'autre.
+- **Sous 44 points** : les touches noires seules, 32 × 41 sur l'iPhone ; des blanches de 44 n'en laissent pas plus. Ce ne sont pas des `button`, donc `cibles()` d'`essais/app/etabli.ts` ne les voit pas : l'essai de la bande les mesure à part.
 
 Ses essais : `essais/unitaires/etabli-bande.test.ts` ; `essais/app/etabli-bande.test.ts`, devant le vrai moteur, avec de vrais doigts.

@@ -207,7 +207,7 @@
 
 <div
   bind:this={lieu}
-  class="bande"
+  class="jeu"
   role="group"
   aria-label={ETABLI_BANDE.noms[quoi]}
   data-quoi={quoi}
@@ -221,31 +221,43 @@
 >
   <canvas bind:this={canvas} aria-hidden="true"></canvas>
   {#each cibles as c (c.cible)}
-    <button
-      type="button"
-      aria-label={c.nom}
-      aria-pressed={c.marche}
-      data-cible={c.cible}
-      tabindex={quoi === 'touches' ? -1 : 0}
-      style:left="{c.x}px"
-      style:width="{c.l}px"
-      style:height="{c.h}px"
-      onkeydown={(e) => {
-        if (!deTenue(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (!e.repeat) doigts.poser(doigtDuClavier(c.cible), { cible: c.cible, force: FORCE });
-      }}
-      onkeyup={(e) => {
-        if (deTenue(e)) doigts.lever(doigtDuClavier(c.cible));
-      }}
-      onblur={() => doigts.lever(doigtDuClavier(c.cible))}
-    ></button>
+    {#if quoi === 'touches'}
+      <span
+        role="button"
+        tabindex="-1"
+        aria-label={c.nom}
+        aria-pressed={c.marche}
+        data-cible={c.cible}
+        style:left="{c.x}px"
+        style:width="{c.l}px"
+        style:height="{c.h}px"
+      ></span>
+    {:else}
+      <button
+        type="button"
+        aria-label={c.nom}
+        aria-pressed={c.marche}
+        data-cible={c.cible}
+        style:left="{c.x}px"
+        style:width="{c.l}px"
+        style:height="{c.h}px"
+        onkeydown={(e) => {
+          if (!deTenue(e) || e.metaKey || e.ctrlKey || e.altKey) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (!e.repeat) doigts.poser(doigtDuClavier(c.cible), { cible: c.cible, force: FORCE });
+        }}
+        onkeyup={(e) => {
+          if (deTenue(e)) doigts.lever(doigtDuClavier(c.cible));
+        }}
+        onblur={() => doigts.lever(doigtDuClavier(c.cible))}
+      ></button>
+    {/if}
   {/each}
 </div>
 
 <style>
-  .bande {
+  .jeu {
     position: relative;
     flex: none;
     cursor: pointer;
@@ -261,6 +273,7 @@
     height: 100%;
   }
   /* Ils ne prennent pas les doigts : c'est la bande qui les suit, d'une touche à l'autre. */
+  span,
   button {
     position: absolute;
     top: 0;
