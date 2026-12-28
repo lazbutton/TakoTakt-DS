@@ -66,14 +66,14 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
       }
     }
     if (ecran.souris.tient !== null) erreurs.push('elle tient encore');
-    // Ce qu'on fait entendre à l'arrêt dure 260 ms ; passé cela, plus rien ne sonne.
-    if (n % 500 === 499) { await new Promise((ok) => setTimeout(ok, 400)); if (atelier.jeu.notes.length + atelier.jeu.futs.length !== 0) erreurs.push('une note est restée'); }
+    // Ce qu'on fait entendre à l'arrêt dure 260 ms, l'aperçu d'un son qu'on change 700 ; passé cela, plus rien ne sonne.
+    if (n % 500 === 499) { await new Promise((ok) => setTimeout(ok, 1000)); if (atelier.jeu.notes.length + atelier.jeu.futs.length !== 0) erreurs.push('une note est restée'); }
     if (bureau.saisie !== null && al() < 0.6) { bureau.ecrire('N ' + n, 1, 2); ecran.image(); if (al() < 0.5) bureau.poserLaSaisie(); else bureau.saisie = null; }
     if (al() < 0.02) atelier.annuler();
     if (al() < 0.004) { ecran.mesure = al() < 0.5 ? { l: 1180 + al() * 1400, h: 760 + al() * 700 } : { l, h }; }
     if (n % 20 === 0) await new Promise((ok) => setTimeout(ok, 0));
   }
-  await new Promise((ok) => setTimeout(ok, 400));
+  await new Promise((ok) => setTimeout(ok, 1000));
   if (atelier.jeu.notes.length + atelier.jeu.futs.length !== 0) erreurs.push('une note est restée');
   ecran.mesure = { l, h };
   console.error = dire;
