@@ -73,6 +73,8 @@ final class Vie {
         moteur.veiller(.reveil)
         if let relever = auRetour {
             auRetour = nil
+            // La page neuve en demandera un neuf : celui-ci ne doit rien dire à une page qui se charge.
+            moteur.arreter()
             relever()
         } else {
             direALaPage("devant")

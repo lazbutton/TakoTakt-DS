@@ -106,7 +106,7 @@ if (tour === 3 && page === 2) {
     /^la page attend le retour$/,
   ];
   if (vu.length !== attendus.length || !attendus.every((a, i) => a.test(vu[i]))) throw new Error('la page tombée derrière, autre chose que prévu');
-  await quand('un moteur neuf, arrêté', () => position?.lecture === 0);
+  await quand('un moteur neuf, arrêté', async () => (await moteur()).lecture === 0);
   dire(`relevée au retour, sur « ${titre()} », le moteur neuf arrêté`);
   return;
 }

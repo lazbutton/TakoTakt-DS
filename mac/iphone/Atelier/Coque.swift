@@ -107,11 +107,13 @@ final class Coque: NSObject, WKScriptMessageHandler {
     private func ouvrir(_ n: Int?) {
         let ici = page
         moteur.lancer(livrer: { [weak self] base64, pris in
-            guard let self else { return pris() }
+            // La page est partie, et le moteur joue encore derrière : ce qu'il dit n'est plus à personne.
+            guard let self, page == ici else { return pris() }
             // Du base64 ne porte rien à échapper.
             executer("coque.dire({quoi:'tuyau.recu',octets:'\(base64)'})", pris)
         }, ferme: { [weak self] detail in
-            self?.dire(["quoi": "tuyau.ferme", "detail": detail])
+            guard let self, page == ici else { return }
+            dire(["quoi": "tuyau.ferme", "detail": detail])
         }, suite: { [weak self] resultat in
             guard let self, page == ici else { return }
             switch resultat {
