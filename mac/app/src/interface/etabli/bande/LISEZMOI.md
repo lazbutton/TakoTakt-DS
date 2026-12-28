@@ -1,17 +1,12 @@
 # bande : ce qu'on joue en bas de l'établi (S412)
 
-Les touches d'un instrument, les huit fûts d'un kit, les scènes (LIVE et SONG), les pistes qu'on coupe (MIX). Elle remplit la place qu'on lui donne : c'est l'établi qui la mesure.
-
-```svelte
-<Bande quoi={quoiEnBas(etabli.section, atelier.kit)} largeur={l} hauteur={h} />
-```
+Les touches d'un instrument, les huit fûts d'un kit, les scènes (LIVE et SONG), les pistes qu'on coupe (MIX). Le socle la pose, la mesure et lui dit ce qu'elle porte (`largeur`, `hauteur`, `touches`, `quoi` : `../LISEZMOI.md`, « Poser une feuille, la bande, l'étagère »).
 
 | Fichier               | Quoi                                                                                                         |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `Bande.svelte`        | la pièce : les doigts, ce que chaque cible fait, le dessin à l'image suivante, ce qui lâche tout             |
-| `quoi.ts`             | ce qu'elle porte, d'après la section et la piste choisie                                                     |
 | `doigts.ts`           | quel doigt tient quoi ; en glissant, la suivante est prise avant que la sienne se lâche                      |
-| `clavier.ts`          | les touches : combien, où, laquelle est sous le doigt, sa force, par quel do elles commencent                |
+| `clavier.ts`          | les touches : où, laquelle est sous le doigt, sa force, par quel do elles commencent                         |
 | `dessin.ts`           | les touches et les ronds, au trait de la maquette                                                            |
 | `prise.svelte.ts`     | la phrase qu'on vient de jouer, à l'arrêt comme en lecture, gardée pour la grille (S432)                     |
 | `vibration.svelte.ts` | une vibration courte par touche ; `vibration.oui = false` la coupe, l'app s'en souvient (`etabli.vibration`) |

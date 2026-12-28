@@ -4,23 +4,13 @@ import { sorteDe, type Projet } from '../../../modele';
 import { touchesDe, type Touche } from '../../modes/tiroirs/son/sculpter/clavier';
 import type { Sous } from './doigts';
 
-/** Aucune cible plus étroite sous un doigt (mac/PLAN-IPHONE.md, « Les règles de l'écran »). */
-export const CIBLE = 44;
-
-/** Combien de touches blanches : autant qu'il en tient à 44 points ; sur un écran large, comme la maquette. */
-export function nombreDeBlanches(largeur: number): number {
-  const tiennent = Math.max(Math.floor(largeur / CIBLE), 1);
-  return Math.min(tiennent, largeur > 1500 ? 29 : 22);
-}
-
 /** Une touche noire se dessine sur 0,58 blanche ; elle se touche sur 0,72 : au doigt, c'est elle qu'on manque. */
 export const NOIRE = { dessin: 0.58, doigt: 0.72, haut: 0.6 } as const;
 /** Pour quitter une touche, le doigt en sort d'autant de points : un doigt posé sur le bord ne tremble pas entre deux. */
 export const LISIERE = 4;
 
-/** Les touches depuis ce do : les blanches, puis les noires, qui passent devant. */
-export function touches(premiere: number, largeur: number, hauteur: number): readonly Touche[] {
-  const n = nombreDeBlanches(largeur);
+/** « n » blanches depuis ce do, puis leurs noires, qui passent devant. */
+export function touchesDeLaBande(premiere: number, n: number, largeur: number, hauteur: number): readonly Touche[] {
   const unite = largeur / n;
   return touchesDe(premiere, largeur, hauteur, n).map((t) => {
     if (!t.noire) return t;

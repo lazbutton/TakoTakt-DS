@@ -3,7 +3,7 @@
   // pistes qu'on coupe. Autant de doigts qu'on veut ; glisser d'une touche à l'autre joue la suivante ; plus bas sur la
   // touche, plus fort. Elle remplit la place qu'on lui donne et n'en demande pas : c'est l'établi qui la mesure.
   //
-  //   <Bande quoi={quoiEnBas(etabli.section, atelier.kit)} largeur={l} hauteur={h} />
+  // Le socle la pose et dit ce qu'elle porte (enBas() de ../places.ts).
   import { onDestroy, untrack } from 'svelte';
 
   import { estUnKit, lesPistes, nomDeLaPiste, sorteDe } from '../../../modele';
@@ -18,40 +18,41 @@
   import { FUTS } from '../../pupitre/lecture';
   import { nomsDesScenes } from '../../pupitre/morceau';
   import { ETABLI_BANDE } from '../../textes/etabli-bande';
-  import { ToileLibre } from '../ecrans/toile-libre';
-  import { forceDe, nombreDeBlanches, premiereTouche, sousLeDoigt, touches } from './clavier';
+  import type { EnBas } from '../places';
+  import { ToileLibre } from '../toile';
+  import { forceDe, premiereTouche, sousLeDoigt, touchesDeLaBande } from './clavier';
   import { dessinerRonds, dessinerTouches, echelleDesRonds, type Rond } from './dessin';
   import { Doigts, type Sous } from './doigts';
   import { prise } from './prise.svelte';
-  import type { QuoiEnBas } from './quoi';
   import { vibration } from './vibration.svelte';
 
   interface Props {
-    quoi: QuoiEnBas;
+    quoi: EnBas;
     /** La place qu'on lui donne, en points. */
     largeur: number;
     hauteur: number;
-    /** Un grand moniteur agrandit les traits et les noms, un peu (Z() de la maquette) : 1 partout ailleurs. */
-    grossi?: number;
+    /** Combien de touches blanches y tiennent à 44 points. */
+    touches: number;
   }
-  let { quoi, largeur, hauteur, grossi = 1 }: Props = $props();
+  let { quoi, largeur, hauteur, touches }: Props = $props();
 
   /** La force d'un rond pris au clavier. */
   const FORCE = 100;
-  /** De combien le jeu dessine : un point de dessin en vaut autant à l'écran. */
-  const k = $derived(2.5 * grossi);
+  let [fenetreL, fenetreH] = $state([globalThis.innerWidth, globalThis.innerHeight]);
+  /** Un point de dessin en vaut autant à l'écran ; un grand moniteur agrandit un peu les traits et les noms (Z() de la
+   * maquette). */
+  const k = $derived(2.5 * Math.min(Math.max(Math.min(fenetreL / 1440, fenetreH / 860), 1), 1.4));
 
   // --- Les touches ---------------------------------------------------------------------------------------------
-  const blanches = $derived(nombreDeBlanches(largeur));
   const chemin = $derived(atelier.fichier?.chemin);
   const sorte = $derived(sorteDe(atelier.projet, atelier.piste));
   /** Choisi en arrivant sur la piste : écrire une note ne déplace pas les touches sous les doigts. */
   const premiere = $derived.by(() => {
     void [chemin, sorte];
-    const [tranche, n] = [atelier.piste, blanches];
+    const [tranche, n] = [atelier.piste, touches];
     return untrack(() => premiereTouche(atelier.projet, tranche, notesDuMotif(tranche), n));
   });
-  const clavier = $derived(touches(premiere, largeur, hauteur));
+  const clavier = $derived(touchesDeLaBande(premiere, touches, largeur, hauteur));
   const gamme = $derived(gammeDe(atelier.projet));
   const dansLaGamme = $derived(new Set(gamme.demiTons.map((d) => (gamme.tonique + d) % 12)));
 
@@ -201,6 +202,8 @@
   });
   onDestroy(() => cancelAnimationFrame(demande));
 </script>
+
+<svelte:window bind:innerWidth={fenetreL} bind:innerHeight={fenetreH} />
 
 <div
   bind:this={lieu}

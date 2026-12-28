@@ -1,9 +1,8 @@
 // Ce que montre la bande : un clavier, ou jusqu'à huit ronds (dessinerBande() de la maquette, au même trait). Des
 // fonctions pures ; « k » : combien de points de l'écran fait un point de dessin.
-import { bref } from '../../pupitre/ecrans/lettres.js';
 import type { Touche } from '../../modes/tiroirs/son/sculpter/clavier';
-import { largeurPetit, petitAuCentre } from '../ecrans/outils.js';
-import type { ToileLibre } from '../ecrans/toile-libre';
+import { bref, largeurPetit, petitAuCentre } from '../lettres';
+import type { ToileLibre } from '../toile';
 import { NOIRE } from './clavier';
 
 /** Un carré plein aux coins adoucis ; (x, y), son milieu. `Fine` sait le faire, ses types ne le disent pas. */

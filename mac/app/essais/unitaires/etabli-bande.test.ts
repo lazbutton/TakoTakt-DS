@@ -2,16 +2,9 @@
 // commencent les touches ; la note qui part sans attendre son lot ; la vibration ; la phrase gardée pour la grille.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  forceDe,
-  nombreDeBlanches,
-  premiereTouche,
-  sousLeDoigt,
-  touches,
-} from '../../src/interface/etabli/bande/clavier';
+import { forceDe, premiereTouche, sousLeDoigt, touchesDeLaBande } from '../../src/interface/etabli/bande/clavier';
 import { Doigts } from '../../src/interface/etabli/bande/doigts';
 import { PriseDeLaBande, SILENCE } from '../../src/interface/etabli/bande/prise.svelte';
-import { quoiEnBas } from '../../src/interface/etabli/bande/quoi';
 import { Vibration } from '../../src/interface/etabli/bande/vibration.svelte';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Jeu } from '../../src/interface/etat/jeu.svelte';
@@ -23,8 +16,9 @@ import { FausseHorloge } from './horloge';
 
 /** La bande d'un iPhone à l'horizontal (844 × 390), d'après la planche SoundIphone. */
 const [L, H] = [710, 68];
-const l = touches(48, L, H);
-const blanche = L / nombreDeBlanches(L);
+const BLANCHES = 16;
+const l = touchesDeLaBande(48, BLANCHES, L, H);
+const blanche = L / BLANCHES;
 
 /** Des doigts sur un vrai Jeu : ce qui part au moteur, et ce qui sonne. */
 function surLeJeu(): { d: Doigts; jeu: Jeu; partis: MessageDeLInterface[]; sonnent: () => number[] } {
@@ -129,10 +123,7 @@ describe('les doigts', () => {
 
 describe('les touches', () => {
   it('à 844 points, deux octaves et deux touches, aucune blanche sous 44 points', () => {
-    expect(nombreDeBlanches(L)).toBe(16);
     expect(blanche).toBeGreaterThanOrEqual(44);
-    expect(nombreDeBlanches(1100)).toBe(22);
-    expect(nombreDeBlanches(1900)).toBe(29);
     const notes = l.map((t) => t.note).sort((a, b) => a - b);
     expect(notes).toEqual(Array.from({ length: 27 }, (_, i) => 48 + i));
   });
@@ -188,18 +179,6 @@ describe('les touches', () => {
     // Un motif plus large que les touches : c'est son grave qu'on montre.
     expect(premiereTouche(p, autre, [30, 90], 16)).toBe(24);
   });
-});
-
-it('la bande suit la section, et la piste choisie', () => {
-  expect(['song', 'compose', 'sound', 'mix', 'live'].map((s) => quoiEnBas(s, false))).toEqual([
-    'scenes',
-    'touches',
-    'touches',
-    'pistes',
-    'scenes',
-  ]);
-  expect(quoiEnBas('compose', true)).toBe('futs');
-  expect(quoiEnBas('sound', true)).toBe('futs');
 });
 
 describe('une note jouée à la main', () => {
