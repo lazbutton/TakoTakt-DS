@@ -281,14 +281,16 @@ static void page_son(void)
     // Les groupes, puis le piano (♪) ; le choisi souligné de la couleur de la
     // piste. Le premier d'une piste à sample : Sample, à la place d'Osc ; et
     // après lui, quand elle l'a (onglet_grain), l'onglet Grain : sept
-    // onglets, de 35 de large.
+    // onglets, chacun à la largeur de son mot.
     static const uint8_t XG[NB_GROUPES + 2] = { 4, 45, 86, 128, 169, 210, 252 };
+    static const uint8_t XG_GRAIN[NB_GROUPES + 3] = { 4, 39, 79, 123, 155, 184, 221, 252 };
     const bool grain = onglet_grain();
     const int nb = NB_GROUPES + 1 + grain;
     for (int i = 0; i < nb; i++)
     {
         const int g = !grain || i == 0 ? i : (i == 1 ? GROUPE_GRAIN : i - 1);
-        const int x = grain ? 4 + i * 248 / nb : XG[i], l = (grain ? 4 + (i + 1) * 248 / nb : XG[i + 1]) - x;
+        const uint8_t *place = grain ? XG_GRAIN : XG;
+        const int x = place[i], l = place[i + 1] - x;
         if (g != GROUPE_PIANO)
         {
             segment(W_GROUPE, g, x, 54, l, 22, dire(g == GROUPE_GRAIN ? "Grain" : !g && sample ? "Smpl" : NOMS_GROUPES[g]),
