@@ -176,5 +176,10 @@ static void essai_sons(void)
     toucher(W_PREREGLAGE, 0); attendre(200); sons_regard("carte-ecoute");
     toucher(W_BOUTON, SB_PLUS(0)); attendre(4); sons_regard("carte-panneau-long");
     toucher(W_BOUTON, SB(SB_RETOUR)); toucher(W_PREREGLAGE, 0); toucher(W_PREREGLAGE, 0); attendre(4); sons_regard("carte-illisible");   // donné : refusé
+    // La vue des sons d'un fût : le ciel aussi (la maquette ne la dessine pas)
+    demarrer(); attendre(92); carte_maquette(); toucher(W_ONGLET, 2); toucher(W_PISTE, 4); toucher(W_BOUTON, B_FUT_SAMPLE); attendre(4);
+    verifier(ui_essai_sons() >= 0, "le fût en sample ouvre sa vue des sons"); sons_regard("fut-vue");
+    toucher(W_PREREGLAGE, 1); attendre(100); sons_regard("fut-ecoute");
+    toucher(W_PREREGLAGE, 1); attendre(100); sons_regard("fut-donne");
     stockage_vivant = false;
 }

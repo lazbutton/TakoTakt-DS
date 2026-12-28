@@ -265,7 +265,7 @@ static int son_montre(bool *ecoute)
     *ecoute = k >= 0 && (biblio_panneau_ouvert() || case_de_place(k) >= 0);
     if (*ecoute)
         return k;
-    k = son_courant();
+    k = batterie_choisie() ? futs_place() : son_courant();
     return case_de_place(k) >= 0 ? k : biblio_place(U.page_sons, 0);
 }
 
@@ -320,14 +320,18 @@ static bool haut_doux(dessin_t *dessin, const etat_t *E, uint32_t s, uint32_t vu
     return image_due(sig(sig(sig(sig_etat(E), s), (uint32_t)(uintptr_t)dessin), MUSIQUE.position / PAS(2)), false);
 }
 
-// La carte du ciel ; la carte vide ou absente, le cactus.
+// Ce que joue ce qui est choisi : le son de la piste ; pour un fût, son sample, sinon son modèle.
+static const char *nom_du_choisi(void)
+{
+    if (!batterie_choisie())
+        return nom_son_ecran(piste_son());
+    const char *sample = futs_nom_sample(U.fut);
+    return sample ? sample : dire(NOMS_MODELES[U.fut][borner(P->batterie.modele[U.fut], 0, nb_modeles_fut(U.fut) - 1)]);
+}
+
+// La carte du ciel, celle d'un fût aussi ; la carte vide ou absente, le cactus.
 static void haut_sons(void)
 {
-    if (batterie_choisie())
-    {
-        haut_fut();
-        return;
-    }
     bool ecoute;
     const int k = son_montre(&ecoute);
     if (k < 0)
@@ -343,10 +347,10 @@ static void haut_sons(void)
     {
         static char nom[NOM_MAX + 8];
         // L'étoile choisie bat à chaque note : en jouant, ou tant qu'on écoute le son (un miroir n'a pas la note écoutée ici).
-        const bool bat = seq_joue() || biblio_montre() >= 0;
+        const bool bat = !batterie_choisie() && (seq_joue() || biblio_montre() >= 0);
         etat_t E = { .actif = -1, .piste = (int8_t)(bat ? piste_son() : -1), .cachette = (uint8_t)elle(), .nom = nom };
         // Le nom : celui qu'on écoute, sinon le son de la piste ; la constellation, celle de la page.
-        snprintf(nom, sizeof(nom), "%s", ecoute ? nom_de_place(k) : nom_son_ecran(piste_son()));
+        snprintf(nom, sizeof(nom), "%s", ecoute ? nom_de_place(k) : nom_du_choisi());
         if (k >= NB_PREREGLAGES)
         {
             E.v[0] = 3;             // la carte : le cerf-volant des solos
