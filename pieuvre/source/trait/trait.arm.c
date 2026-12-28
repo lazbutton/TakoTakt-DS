@@ -66,16 +66,19 @@ FONDUE int case_rond(encre_t E, int i, int teinte)
     const int d = E.r - T_RACINE[mini(i * 2 + 1, 255)] * 2, v = d > 0 ? octet(E.clair, mini(d, 256), teinte) : 0; return v < 8 ? 0 : v;
 }
 
-// La table d'une encre ; `faire` : la calculer si elle n'y est pas (un petit trait n'en vaut pas la peine). 0 : il n'y en a pas.
-static nuance_t *nuancier(encre_t E, int teinte, bool faire)
+// La table d'une encre. Elle coûte autant que cinq grains calculés un à un. Si elle n'y est pas : FAIRE la calcule, SANS s'en passe (un petit
+// trait tout seul), SI_ENCORE ne la calcule qu'à la deuxième demande. 0 : il n'y en a pas.
+enum { SANS, FAIRE, SI_ENCORE };
+static nuance_t *nuancier(encre_t E, int teinte, int faire)
 {
-    static nuance_t G[24]; static uint8_t vieille[12];          // deux par deux : la moins récente des deux laisse sa place
+    static nuance_t G[24]; static uint8_t vieille[12]; static uint32_t demandee[12];      // deux par deux : la moins récente des deux laisse sa place
     if (E.r > R_MAX) return 0;
     const uint32_t cle = (uint32_t)E.r << 12 | (uint32_t)E.clair << 3 | (uint32_t)teinte;
     const unsigned k = (unsigned)(E.clair / 8 + teinte * 5 + E.r / 16) % 12; nuance_t *N = &G[2 * k];
     if (N[0].cle == cle) { vieille[k] = 1; return N; }
     if (N[1].cle == cle) { vieille[k] = 0; return N + 1; }
-    if (!faire) return 0;
+    if (faire == SANS) return 0;
+    if (faire == SI_ENCORE && demandee[k] != cle) { demandee[k] = cle; return 0; }
     N += vieille[k]; vieille[k] ^= 1;
     N->cle = cle; N->r = (int16_t)E.r; N->clair = (uint8_t)E.clair; N->ronde = false;
     memset(N->t, 0, sizeof N->t); uint8_t *t = N->t + T_DEMI;
@@ -84,8 +87,8 @@ static nuance_t *nuancier(encre_t E, int teinte, bool faire)
 }
 static void arrondir(nuance_t *N)
 {
-    N->ronde = true; const encre_t E = { N->r, N->clair };
-    for (int i = 0; i < ROND_MAX; i++) N->rond[i] = (uint8_t)case_rond(E, i, N->cle & 7);
+    N->ronde = true; const encre_t E = { N->r, N->clair }; const int n = (N->r * N->r >> 11) + 1;      // (au-delà, on n'y lit pas)
+    for (int i = 0; i < n; i++) N->rond[i] = (uint8_t)case_rond(E, i, N->cle & 7);
 }
 
 // --- Les boucles --------------------------------------------------------------------------------------------------------------
@@ -377,7 +380,7 @@ static SEULE void segment(const plume_t *S, pt_t A, pt_t B, int ga, int gb, cons
     {
         int gris = (ga + ((gb - ga) * (2 * i + 1)) / (2 * marches) + 8) & ~15, de = i ? a0 + n * i / marches : a, au = i + 1 < marches ? a0 + n * (i + 1) / marches - 1 : b;
         if (gris <= 8) continue;
-        outil_t O = { S, encre(S, gris), 0 }; O.N = nuancier(O.E, S->teinte, true);
+        outil_t O = { S, encre(S, gris), 0 }; O.N = nuancier(O.E, S->teinte, FAIRE);
         bande(&O, &G, maxi(de, a), mini(au, b), g, h, net0, net1, q, sens);
     }
 }
@@ -402,7 +405,7 @@ typedef struct { const uint8_t *gris; int de, a, long_, e; } gris_t;
 static void coin(const plume_t *S, pt_t P, const outil_t *uni, int gris, int q)
 {
     int k = S->periode ? mini(mini(q, S->plein - q) + 128, 256) : 256; if (k <= 0) return;
-    encre_t E = uni ? uni->E : encre(S, gris); tache(S, P.x, P.y, E, uni ? (nuance_t *)uni->N : nuancier(E, S->teinte, false), k);
+    encre_t E = uni ? uni->E : encre(S, gris); tache(S, P.x, P.y, E, uni ? (nuance_t *)uni->N : nuancier(E, S->teinte, SANS), k);
 }
 
 static void suivre(const vue_t *V, const pt_t *P, int n, const gris_t *N, const tirets_t *T)
@@ -421,7 +424,7 @@ static void suivre(const vue_t *V, const pt_t *P, int n, const gris_t *N, const 
     if (uni)
     {   // un petit trait tout seul prend la table si elle est là, et s'en passe sinon
         pt_t F = place(V, P[n - 1]); bool petit = n == 1 || (n == 2 && absolu(F.x - A.x) + absolu(F.y - A.y) < 160);
-        O = (outil_t){ &S, encre(&S, ga), 0 }; O.N = T ? 0 : nuancier(O.E, S.teinte, !petit); U = &O;
+        O = (outil_t){ &S, encre(&S, ga), 0 }; O.N = T ? 0 : nuancier(O.E, S.teinte, petit ? SANS : FAIRE); U = &O;
     }
     const bool vite = uni && O.N; int haut = A.y, bas = A.y, s = 0, fx = 0, fy = 0, lf = 0, depart = NET;
     if (ga > 8) coin(&S, A, U, ga, q);
@@ -464,7 +467,7 @@ static void suivre(const vue_t *V, const pt_t *P, int n, const gris_t *N, const 
                 if (vite) fait = segment_uni(&S, A, B, O.N, bouts, O.N->r);
                 else if (!uni && !T && absolu(gb - ga) < 24)
                 {   // deux gris voisins : une seule marche (le gris du milieu s'arrondit vers celui du début, à gauche ou en haut : comme `segment`)
-                    const bool envers = plutot_couche(dx, dy) ? dx < 0 : dy < 0; const int gris = ((envers ? gb + (ga - gb) / 2 : ga + (gb - ga) / 2) + 8) & ~15; const nuance_t *N1 = gris <= 8 ? 0 : nuancier(encre(&S, gris), S.teinte, true);
+                    const bool envers = plutot_couche(dx, dy) ? dx < 0 : dy < 0; const int gris = ((envers ? gb + (ga - gb) / 2 : ga + (gb - ga) / 2) + 8) & ~15; const nuance_t *N1 = gris <= 8 ? 0 : nuancier(encre(&S, gris), S.teinte, FAIRE);
                     fait = gris <= 8 || (N1 && segment_uni(&S, A, B, N1, bouts, encre(&S, maxi(ga, gb)).r));
                 }
                 if (!fait) segment(&S, A, B, ga, gb, U, bouts, q);
@@ -499,9 +502,7 @@ void grain_gros(const vue_t *V, int x, int y, int gris, int r)
     const pt_t A = place(V, pt(x, y)); const int k = ((V->gras * 133 >> 8) * r) >> 8;      // 0,52 point
     const int h = maxi((A.y - (k >> 4) - 8) >> 4, V->y0), b = mini((A.y + (k >> 4) + 8) >> 4, V->y1 - 1); if (h > b) return;
     const encre_t E = { k + 128, T_CLARTE[mini((gris + 8) & ~15, 240)] };                   // au gris entier : une table sert à tous
-    // Une table coûte autant que cinq grains calculés un à un : elle ne se fait qu'au deuxième de suite qui la demande.
-    static nuance_t *N; static encre_t avant; static int teinte; const uint32_t cle = (uint32_t)E.r << 12 | (uint32_t)E.clair << 3 | V->teinte;
-    if (!N || N->cle != cle) { N = nuancier(E, V->teinte, avant.r == E.r && avant.clair == E.clair && teinte == V->teinte); avant = E; teinte = V->teinte; }
+    nuance_t *N = nuancier(E, V->teinte, SI_ENCORE);
     if (N)
     {   // le cas de presque tous, sans passer par `tache`
         if (!N->ronde) arrondir(N);
