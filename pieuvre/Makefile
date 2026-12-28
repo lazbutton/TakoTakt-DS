@@ -30,7 +30,7 @@ GAME_TITLE	:= TakoTakt
 GAME_SUBTITLE	:= Synth, chords, sequencer
 endif
 GAME_AUTHOR	:= BlocksDS
-GAME_ICON	:= ../icon.gif
+GAME_ICON	:= icon.gif
 
 # Les sons de TakoTakt Lab : le lecteur de sample et le fichier .son.
 DEFINES		+= -DSAMPLES

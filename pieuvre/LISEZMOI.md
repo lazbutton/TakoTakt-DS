@@ -2,6 +2,8 @@
 
 Le même jeu, dessiné au trait fin, avec la pieuvre. Les pages, les places, les gestes et les touches sont ceux de TakoTakt DS : le [`LISEZMOI.md`](../LISEZMOI.md) de la racine reste le mode d'emploi, « Jouer » compris. Ici : ce qui se lit autrement, les mots (l'écran est en anglais), et comment la mettre sur la carte.
 
+Dans le menu de la DS, son icône est la pieuvre ; l'ancienne garde le T en pads.
+
 Elle ne concerne que la DS : l'iPhone, l'iPad et la 3DS gardent leur interface.
 
 ## Lire l'écran
