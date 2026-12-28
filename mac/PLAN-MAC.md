@@ -8,7 +8,8 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 - **La branche du plan** réunit `main` et celle de l'iPhone. Elle reste sur ce Mac : aucune session ne pousse.
 - La maquette est faite, jouable, avec le son. Ton dernier avis : « Complete la et fais bien en sorte que tout soit comprehensible et fluide a utiliser », puis « Oui, écris le plan ».
 - Ce dont il dépend, sur la branche de l'iPhone : les variations, le changement de type, la boucle attrapée et les gestes qui visent des pistes sont dans le moteur (S510 à S513). Ses vagues 0 et 1 sont dans la branche du plan depuis le 28 décembre à 23 h 30 (553 réglages, 92 messages) : plus rien ne retient S610, la grille.
-- **Faits** : la toile, la souris et le contrat d'un lieu (S601, commit 29b8d790) ; ses essais et ses mesures suivent.
+- **S601 est faite** et réunie : la barre, la colonne des bras, la souris, le passage d'une fenêtre à l'autre sans arrêter le son. 30 morceaux de la DS ouverts et lus, 20 000 gestes au hasard sans erreur, 1,4 ms pour tout redessiner à 2560 × 1440. S610, la grille, a commencé dans la même session.
+- **Dans un essai**, les erreurs de la page ne vont pas au journal de l'app : `ouvrirLeBureau` les relève (`b.plaintes()`).
 
 ## Ce que tu as demandé
 
