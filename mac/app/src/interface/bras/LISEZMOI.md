@@ -19,6 +19,8 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | `ecran.svelte.ts`               | ce qui se redessine, quand, et ce qui se touche                                                                                       |
 | `cadre.ts`                      | la ligne du haut, la charnière, les bras, les onglets et la lecture                                                                   |
 | `bande.svelte.ts`, `accords.ts` | ce qu'on joue en bas : les sept accords de la gamme, le piano, les pads                                                               |
+| `pas/`, `grille/`               | STEPS : les seize pas, la grille, et ce qu'ils partagent (`pas/LISEZMOI.md`)                                                          |
+| `rec/`                          | REC (`rec/LISEZMOI.md`)                                                                                                               |
 | `gestes.ts`                     | ce qu'on fait d'un bras : couper, écouter seul, son volume, ajouter, copier, ôter, changer de type                                    |
 | `Toile.svelte`, `poser.ts`      | le seul composant ; quelle interface la page montre                                                                                   |
 
@@ -62,7 +64,9 @@ export const page: Page = {
 - **Sous plusieurs doigts**, ce qu'une cible règle peut s'en aller (un bras ôté pendant qu'on tire son volume) : l'opération refusée par le modèle (`ErreurOperation`) se perd sans rien dire, tout autre défaut se voit.
 - **Sous 44 points** : les touches noires seules (35 × 56).
 - **Changer de type** : `changerDeType(tranche, sorte)` et `peutChanger` de `gestes.ts`, au-dessus de l'opération `changer_sorte` du modèle (S512). La piste prend le premier son de son nouveau type et garde ses pas ; revenir à l'ancien type les rend tels quels. Elle peut changer de tranche en route : relire `atelier.piste` après.
-- **Pas encore là** : LOOP (S511) ; REC (S523) ; la lettre de la variation sur une ligne de TRACKS (S510) ; la feuille du morceau, `feuilles/song/feuille.ts`, dont la présence suffit à ouvrir le nom en haut (S540). Un onglet, un mode, un type qui manquent sont éteints et ne se touchent pas.
+- **Pas encore là** : LOOP (S511) ; LIVE (S530 et après) ; la feuille du morceau, `feuilles/song/feuille.ts`, dont la présence suffit à ouvrir le nom en haut (S540). Un onglet, un mode, un type qui manquent sont éteints et ne se touchent pas.
+- **Un doigt tient, l'autre règle** : une page change ce que fait le dessin du haut d'après son propre état (`ici.tenu`, `pas/`), le geste garde ce qu'il a saisi à la pose.
+- **REC** voit passer tout réglage qu'un doigt glisse, d'où qu'il vienne (`rec/LISEZMOI.md`) : une page n'a rien à faire pour lui, sinon donner à `atelier.regler` ou `atelier.faire` le numéro de son geste.
 - **Couché**, c'est l'établi, posé et ôté par `poser.ts` ; S533 y mettra le spectacle.
 
 ## Ses essais

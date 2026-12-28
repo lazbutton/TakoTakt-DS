@@ -38,6 +38,8 @@ export class Bras {
   };
   private ouverte = $state<string | null>(null);
   private choisi = $state<string | null>(null);
+  /** Le dernier réglage choisi dans SOUND : c'est lui que tourne le dessin quand on tient un pas (STEPS). */
+  duSon = $state<string | null>(null);
 
   /** Ce mode a-t-il au moins une page ? */
   aDesPages(m: Mode): boolean {
@@ -85,6 +87,7 @@ export class Bras {
   }
   set croix(nom: string | null) {
     this.choisi = nom;
+    if (nom !== null && this.onglet === 'sound') this.duSon = nom;
   }
 
   /** Le bras choisi : sa place, de 1 à 8 ; 0 : il n'y en a aucun. */

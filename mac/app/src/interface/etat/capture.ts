@@ -25,7 +25,7 @@ const TRIOLET = 2;
 const DOUBLE_CROCHE = NOIRE / 4;
 
 /** Où tomberait cet instant (en impulsions) sans le swing : l'inverse de Sequenceur::swinguer du moteur. */
-function sansSwing(p: Projet, tranche: number, t: number, d: number): number {
+export function sansSwing(p: Projet, tranche: number, t: number, d: number): number {
   const motif = p.pistes[tranche]?.motif ?? {};
   const propre = valeurParmi(motif, reglage('motif.swing'));
   const swing = propre > 50 ? propre : valeurParmi(p.morceau.reglages, reglage('morceau.swing'));
