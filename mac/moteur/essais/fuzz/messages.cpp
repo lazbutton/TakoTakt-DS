@@ -104,8 +104,9 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         case 236: return msg::ToutRelacher{};
         case 237:
         case 238: return msg::ProjetDebut{};
-        case 239:
-        case 240: return msg::ProjetFin{};
+        case 239: return msg::ProjetFin{};
+        // La partie qui tourne (S452) : celle qu'un téléphone confie au moteur en passant derrière, ou aucune, ou une sorte qui n'existe pas.
+        case 240: return msg::PartieTenue{l.rang8(3)};
         case 241:
         case 242: {
             msg::DsProjet m;

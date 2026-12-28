@@ -248,6 +248,10 @@ struct Inscription {
     Inscription(int rang, FaitInstrument f);
 };
 
+// Combien se sont inscrits. L'éditeur de liens jette d'une archive un fichier que rien n'appelle : le moteur serait muet, sans
+// rien dire (embarque/LISEZMOI.md).
+int inscrits();
+
 std::unique_ptr<Oscillateur> oscillateur();
 std::unique_ptr<Filtre> filtre();
 // Nul : personne ne fait cette source (elle vaut alors zéro).

@@ -1,0 +1,313 @@
+// SOUND de l'iPhone debout, sans écran (S502) : ce que fait un doigt d'un réglage ; que chaque case montrée existe au
+// moteur, a son dessin, et se relit comme on l'a écrite ; la chaîne d'effets ; les pages de sons.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { adresseValide, REGLAGES, reglage } from '../../src/gen/registre';
+import {
+  casesDeLEffet,
+  dessinDeLaPlace,
+  EFFETS,
+  eteindre,
+  libreDe,
+  PLACES,
+  placesDe,
+  prendre,
+} from '../../src/interface/bras/sound/chaine';
+import { CHOIX_PAR_TRAVERSEE, glisser, placeDe, saisir, suivante } from '../../src/interface/bras/sound/course';
+import {
+  casesDe,
+  dessinDuHaut,
+  groupesDe,
+  LAISSES,
+  mene,
+  sousLeDessin,
+  type Lieu,
+} from '../../src/interface/bras/sound/groupes';
+import type { Montre } from '../../src/interface/bras/sound/montre';
+import { laPage, nomSous, pagesDe, placeDuNom } from '../../src/interface/bras/sound/sons';
+import { operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
+import { poser } from '../../src/interface/etabli/pieces/chaine/loi';
+import { ECRANS } from '../../src/interface/pupitre/ecrans/tous.js';
+import type { Direct } from '../../src/interface/pupitre/pages';
+import {
+  appliquer,
+  aUnKit,
+  avecLesMacros,
+  ecrireProjet,
+  importerProjet,
+  lireFichierSon,
+  lireIndex,
+  valeurDe,
+  type Operation,
+  type Projet,
+} from '../../src/modele';
+import { DEMO, DEMO_SDS } from './demo';
+
+const SONS = join(import.meta.dirname, '..', '..', '..', 'sons');
+const lireSon = (chemin: string): string => readFileSync(join(SONS, chemin), 'utf8');
+const DEPART = importerProjet(DEMO, DEMO_SDS);
+const [BASSE, KIT] = [1, 4];
+const D: Direct = {
+  montre: 0,
+  pas: 0,
+  niveaux: [],
+  baisses: [],
+  entendues: [],
+  scene: 0,
+  suivante: null,
+  faites: 0,
+  reste: 0,
+  doses: {} as Direct['doses'],
+  energie: 0,
+};
+const la = <X>(x: X | null | undefined): X => {
+  if (x === null || x === undefined) throw new Error('il manque');
+  return x;
+};
+/** Ce que fait atelier.faire, sans le moteur. */
+const faire = (p: Projet, o: Operation | null): Projet => (o === null ? p : appliquer(p, avecLesMacros(p, o)).projet);
+const lieu = (x: Partial<Lieu> = {}): Lieu => ({ tranche: BASSE, groupe: 'main', page: 0, fut: 0, place: 0, ...x });
+const trouver = (p: Projet, l: Lieu, id: string): Montre => la(casesDe(p, l).find((c) => c?.id.startsWith(id)));
+const mot = (s: string): string => s.toUpperCase();
+
+/** Tous les endroits de SOUND pour cette piste. */
+function lieuxDe(p: Projet, tranche: number): readonly Lieu[] {
+  return groupesDe(aUnKit(p, tranche)).flatMap((g) => {
+    const combien = g.id === 'fut' ? 8 : g.id === 'fx' ? PLACES : g.pages;
+    return Array.from({ length: combien }, (_, i) =>
+      lieu({ tranche, groupe: g.id, ...(g.id === 'fut' ? { fut: i } : g.id === 'fx' ? { place: i } : { page: i }) }),
+    );
+  });
+}
+
+describe('le doigt', () => {
+  it('fait une demi-course d’un bord à l’autre, et avance par rapports sur ce qui va loin', () => {
+    const c = { choix: null };
+    expect(placeDe(c, glisser(c, saisir(0.25), 1))).toBe(0.75);
+    const m = trouver(DEPART, lieu({ groupe: 'filtre' }), 'filtre1.coupure');
+    const a = (place: number): number =>
+      valeurDe(faire(DEPART, m.ecrire(place)), { tranche: BASSE, rang: 0, id: 'filtre1.coupure' });
+    // Le même chemin du doigt multiplie par le même nombre, en bas comme en haut.
+    expect(a(0.3) / a(0.1)).toBeCloseTo(a(0.9) / a(0.7), 6);
+  });
+  it('attend au bout, et rend la place exacte quand il revient', () => {
+    const c = { choix: null };
+    const loin = glisser(c, saisir(0.9), 3);
+    expect(loin.ici).toBe(1);
+    expect(glisser(c, loin, -0.2).ici).toBeCloseTo(0.9, 12);
+    expect(glisser(c, glisser(c, saisir(1 / 3), 0.123), -0.123).ici).toBe(1 / 3);
+  });
+  it('vise un choix : huit par traversée, un toucher passe au suivant et fait le tour', () => {
+    const c = { choix: 5 };
+    expect(placeDe(c, glisser(c, saisir(1), 0.4 / CHOIX_PAR_TRAVERSEE))).toBe(1);
+    expect(placeDe(c, glisser(c, saisir(1), 1 / CHOIX_PAR_TRAVERSEE))).toBe(2);
+    expect([suivante(c, 3), suivante(c, 4)]).toEqual([4, 0]);
+  });
+});
+
+/** Une case tient ses promesses : son adresse, son dessin, ce qu'elle écrit, et le retour au départ. */
+function eprouver(p: Projet, l: Lieu, m: Montre): void {
+  const ici = `${l.groupe} ${l.page} ${m.id}`;
+  expect(adresseValide(reglage(m.adresse.id), m.adresse.tranche, m.adresse.rang), ici).toBe(true);
+  expect(m.nom, ici).not.toBe('');
+  expect(m.dit, ici).not.toBe('');
+  const { page, dessin, ecrits } = m.dessin;
+  const ecran = la(dessin ?? ECRANS[page.ecran]);
+  const { v } = page.etat(p, D);
+  expect(v.every(Number.isFinite), ici).toBe(true);
+  if (page.molette >= 0) {
+    // Le dessin nomme et écrit la même chose que la case.
+    const molette = la(ecran.FICHE.molettes[page.molette]);
+    const nom = page.noms?.(p)[page.molette] || molette.nom;
+    if (page.ecran !== 'bougies') expect(nom, ici).toBeTruthy();
+    const x = v[page.molette] ?? NaN;
+    const dit = ecrits?.(p)[page.molette] ?? page.dits?.(p)[page.molette] ?? molette.choix?.[x];
+    // SYNC allume RATE, qu'il change ; FILL, éteint, est un trait sur le parapluie.
+    if (/synchro/.test(m.id) || (dit === '-' && m.dit === 'Off'))
+      expect(page.molette).toBe(m.id.startsWith('lfo') ? 1 : page.molette);
+    else if (dit !== undefined)
+      expect(mot(dit), ici).toMatch(new RegExp(`^${mot(m.dit).slice(0, 3).replace(/[.+*]/g, '\\$&')}`));
+    else if (/[KS]$/.test(m.dit)) expect(Math.abs(parseFloat(m.dit) * 1000 - x) / x, ici).toBeLessThan(0.051);
+    // À l'unité près : le boulier arrondit une moitié vers le haut, le registre l'éloigne de zéro.
+    // Calé, un effet compte en divisions sur sa case ; son dessin en dit la durée ou la vitesse.
+    else if (/\d/.test(m.dit) && !/temps_pas|division/.test(m.id))
+      expect(Math.abs(parseFloat(m.dit.replace(/^L/, '-').replace('R', '')) - x), `${ici} ${m.dit} ${x}`).toBeLessThan(
+        0.51,
+      );
+  }
+  if (m.vain) return;
+  const places =
+    m.choix === null ? [0, 0.137, 0.5, 0.84, 1] : Array.from({ length: Math.min(m.choix, 16) }, (_, i) => i);
+  let q = p;
+  for (const place of places) {
+    // Un même geste, de place en place, puis ce que la case relit.
+    const fraiche = trouver(q, l, m.id);
+    q = faire(q, fraiche.ecrire(place, m));
+    const relue = trouver(q, l, m.id);
+    if (m.choix === null) expect(Math.abs(relue.place - place), `${ici} à ${place}`).toBeLessThan(0.034);
+    else expect(relue.dit !== '' && (relue.choix !== m.choix || relue.place === place), `${ici} à ${place}`).toBe(true);
+  }
+  // Revenu d'où il était parti, le doigt n'a rien changé.
+  q = faire(q, trouver(q, l, m.id).ecrire(m.place, m));
+  expect(ecrireProjet(q), `${ici} revenu`).toEqual(ecrireProjet(p));
+}
+
+describe('chaque réglage que SOUND montre', () => {
+  const index = lireIndex(lireSon('index.json'));
+  const familles = [...new Set(index.map((s) => s.famille))];
+  it.each(familles)('existe au moteur, a son dessin et se relit : %s', (famille) => {
+    const fiche = la(index.find((s) => s.famille === famille));
+    const tranche = famille === 'kits' ? KIT : BASSE;
+    const son = lireFichierSon(lireSon(`${fiche.id}.json`));
+    const p = faire(DEPART, operationCharger(DEPART, tranche, fiche.id, son).operation);
+    let combien = 0;
+    for (const l of lieuxDe(p, tranche))
+      for (const m of casesDe(p, l))
+        if (m !== null) {
+          eprouver(p, l, m);
+          combien++;
+        }
+    expect(combien).toBeGreaterThan(famille === 'kits' ? 70 : 80);
+  });
+  it('un kit repris de la DS aussi, joué tel quel', () => {
+    for (const l of lieuxDe(DEPART, KIT)) for (const m of casesDe(DEPART, l)) if (m !== null) eprouver(DEPART, l, m);
+  });
+  it('les vingt-cinq effets aussi, calés sur le morceau ou non', () => {
+    for (const sorte of EFFETS)
+      for (const cale of [0, 1]) {
+        let p = faire(DEPART, prendre(DEPART, BASSE, 7, sorte));
+        const synchro = REGLAGES.find((r) => r.id === `${sorte}.synchro`);
+        if (synchro !== undefined)
+          p = faire(p, { op: 'regler', adresse: { tranche: BASSE, rang: 7, id: synchro.id }, valeur: cale });
+        const l = lieu({ groupe: 'fx', place: 7 });
+        const cases = casesDe(p, l);
+        expect(cases.length, sorte).toBe(4);
+        for (const m of cases) eprouver(p, l, la(m));
+      }
+  });
+});
+
+describe('ce que SOUND montre', () => {
+  it('tient sur huit cases, et ne redit jamais un nom dans un groupe', () => {
+    for (const tranche of [BASSE, KIT])
+      for (const l of lieuxDe(DEPART, tranche)) {
+        const cases = casesDe(DEPART, l);
+        expect(cases.length).toBeLessThanOrEqual(8);
+        const noms = cases.flatMap((c) => (c === null ? [] : [c.nom]));
+        expect(new Set(noms).size, l.groupe).toBe(noms.length);
+        const ids = cases.flatMap((c) => (c === null ? [] : [c.id]));
+        expect(new Set(ids).size, l.groupe).toBe(ids.length);
+      }
+  });
+  it('montre chaque réglage d’un son, ou dit pourquoi il le laisse', () => {
+    const tables = faire(DEPART, {
+      op: 'ensemble',
+      nom: 'essai',
+      operations: ([1, 2, 3] as const).map((n) => ({
+        op: 'regler',
+        adresse: { tranche: BASSE, rang: 0, id: `osc${n}.onde` },
+        valeur: 5,
+      })),
+    });
+    const cale = faire(DEPART, {
+      op: 'ensemble',
+      nom: 'essai',
+      operations: ([1, 2, 3, 4] as const).map((n) => ({
+        op: 'regler',
+        adresse: { tranche: BASSE, rang: 0, id: `lfo${n}.synchro` },
+        valeur: DEPART.pistes[BASSE]?.son.reglages[`lfo${n}.synchro`] === 1 ? 0 : 1,
+      })),
+    });
+    const montres = new Set(
+      [DEPART, tables, cale].flatMap((p) =>
+        lieuxDe(p, BASSE).flatMap((l) => casesDe(p, l).map((c) => c?.adresse.id ?? '')),
+      ),
+    );
+    // Ce qu'un autre réglage allume du même geste.
+    const ALLUMES = /^(osc|filtre)\d\.actif$/;
+    for (const r of REGLAGES.filter((x) => x.portee === 'son' && !x.retire)) {
+      const laisse = LAISSES.some(([motif]) => motif.test(r.id));
+      expect(montres.has(r.id) || ALLUMES.test(r.id) || laisse, r.id).toBe(true);
+      expect(montres.has(r.id) && laisse, r.id).toBe(false);
+    }
+  });
+  it('mène CUTOFF tant qu’on n’a rien choisi, et allume la molette choisie', () => {
+    const l = lieu({ groupe: 'filtre' });
+    expect(mene(DEPART, l, null)?.adresse.id).toBe('filtre1.coupure');
+    expect(dessinDuHaut(DEPART, l, null).page).toMatchObject({ ecran: 'iris', molette: -1 });
+    const reso = trouver(DEPART, l, 'filtre1.reso');
+    const d = dessinDuHaut(DEPART, l, reso.id);
+    expect(d.page.molette).toBe(1);
+    // Toucher DRIVE sur l'iris choisit sa case ; la marionnette n'a pas d'autre case qu'elle-même.
+    expect(sousLeDessin(casesDe(DEPART, l), d, 2)?.adresse.id).toBe('filtre1.saturation');
+    const env = trouver(DEPART, l, 'filtre1.env');
+    expect(env.dessin.page.ecran).toBe('marionnette');
+    expect(sousLeDessin(casesDe(DEPART, l), env.dessin, 1)).toBeNull();
+  });
+  it('écrit la coupure en hertz sur l’iris, comme sur sa case', () => {
+    const adresse = { tranche: BASSE, rang: 0, id: 'filtre1.coupure' } as const;
+    for (const [hz, dit] of [
+      [134, '134'],
+      [1340, '1.3K'],
+      [12_600, '13K'],
+    ] as const) {
+      const p = faire(DEPART, { op: 'regler', adresse, valeur: hz });
+      const m = trouver(p, lieu({ groupe: 'filtre' }), 'filtre1.coupure');
+      expect([m.dit, m.dessin.ecrits?.(p)[0]]).toEqual([dit, dit]);
+    }
+  });
+  it('allume le filtre éteint qu’on règle, et l’oscillateur qu’on monte', () => {
+    const eteint = faire(DEPART, {
+      op: 'ensemble',
+      nom: 'essai',
+      operations: (['filtre2.actif', 'osc3.actif'] as const).map((id) => ({
+        op: 'regler',
+        adresse: { tranche: BASSE, rang: 0, id },
+        valeur: 0,
+      })),
+    });
+    const f = lieu({ groupe: 'filtre', page: 1 });
+    expect(trouver(eteint, f, 'filtre2.type').dit).toBe('Off');
+    const p = faire(eteint, trouver(eteint, f, 'filtre2.coupure').ecrire(0.5));
+    expect(valeurDe(p, { tranche: BASSE, rang: 0, id: 'filtre2.actif' })).toBe(1);
+    const o = lieu({ groupe: 'osc', page: 2 });
+    expect(trouver(eteint, o, 'melange.osc3')).toMatchObject({ place: 0, dit: '0' });
+    const q = faire(eteint, trouver(eteint, o, 'melange.osc3').ecrire(0.4));
+    expect(trouver(q, o, 'melange.osc3').dit).toBe('40');
+  });
+});
+
+describe('la chaîne', () => {
+  it('a huit places, montre la première libre, et chaque effet en quatre lettres au plus, tous différents', () => {
+    let p = DEPART;
+    for (let i = 0; i < PLACES; i++) p = faire(p, poser(BASSE, i, null));
+    expect(libreDe(placesDe(p, BASSE))).toBe(0);
+    expect(dessinDeLaPlace(p, BASSE, 0).page.ecran).toBe('lampions');
+    expect(casesDeLEffet(p, BASSE, 0)).toEqual([]);
+    p = faire(p, prendre(p, BASSE, 0, 'echo'));
+    expect(prendre(p, BASSE, 0, 'echo')).toBeNull();
+    p = faire(p, eteindre(p, BASSE, 0));
+    expect(placesDe(p, BASSE)[0]).toMatchObject({ nom: 'Echo', bref: 'Echo', allume: false });
+    expect(libreDe(placesDe(p, BASSE))).toBe(1);
+    const brefs = EFFETS.map((s) => la(placesDe(faire(p, prendre(p, BASSE, 1, s)), BASSE)[1]).bref);
+    expect(EFFETS.length).toBe(25);
+    expect(new Set(brefs).size).toBe(25);
+    expect(Math.max(...brefs.map((b) => b.length))).toBe(4);
+  });
+});
+
+describe('les pages de sons', () => {
+  it('en montre douze, et le doigt trouve le nom écrit là', () => {
+    const l = Array.from({ length: 37 }, (_, i) => i);
+    expect(pagesDe(37)).toBe(4);
+    expect(l.flatMap((_, i) => (i < 4 ? laPage(l, i).map((x) => x.rang) : []))).toEqual(l);
+    for (const { rang } of laPage(l, 1)) {
+      const [c, r] = placeDuNom(rang);
+      expect(nomSous(37, 1, (c + 0.5) / 3, (r + 0.5) / 4)).toBe(rang);
+    }
+    expect(nomSous(37, 3, 0.5, 0.5)).toBeNull();
+  });
+});

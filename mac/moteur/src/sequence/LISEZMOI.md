@@ -51,6 +51,19 @@ Quatre choses de plus, neutres par défaut : un morceau qui ne s'en sert pas ne 
 
 La loi d'Energy et de Fill est écrite deux fois, ici et dans l'app (`app/src/modele/futs/jeu.ts`) : `essais/sequence/futs.cpp` et `essais/unitaires/futs-jeu.test.ts` la jugent sur `contrats/vecteurs/futs/jeu.json`, à chaque énergie. Une heure d'une boucle de 12 pas contre 64 : un échantillon d'écart au pire.
 
+## Les variations (S510)
+
+Les soixante-quatre pas d'une piste, ou de chaque fût d'un kit, font quatre variations de seize pas, A à D. **Rien ne les sépare** : la variation qui joue dit seulement où la boucle commence à lire (`pas_ecrit`). La longueur reste celle du motif, et celle de chaque fût la sienne ; passé le dernier pas, la lecture reprend au premier (trente-deux pas depuis D : D, puis A).
+
+- **Laquelle joue**, du plus fort au plus faible : celle qu'une main a lancée (`lancer_variation`, le message `piste_variation`) ; ce que dit la scène (`scene.variation_*`) ; ce que dit la piste (`motif.depart`). Les deux derniers se lisent à mesure : changés en jouant, ils valent pour les pas pas encore décidés.
+- **Une variation lancée part comme une scène** : au premier temps d'une mesure, selon `morceau.depart` ; dans le déroulé, au plus tard à la fin de la scène qui joue. Redemandée, elle s'annule. `DE_LA_SCENE` rend la piste à sa scène.
+- **Une scène qui part les remplace toutes**, comme elle remplace les coupures dans la boucle. Demandée après une variation, elle l'annule ; une variation demandée après une scène part avec elle et l'emporte. Le déroulé part sans aucune, et la boucle retrouve les siennes à l'arrêt.
+- **La boucle ne repart pas** : elle continue où elle en est, dans d'autres pas. Partir d'ailleurs ne change donc rien, ni au hasard d'un pas.
+- **Un pas est de la mesure où il est écrit** (`variation_a`) : avancé, il lit déjà la variation qui part ; retenu après le premier temps, encore celle d'avant (`avant_`).
+- **Energy** compte les frappes que lit la variation : le rang de chacune se recompte quand elle change, et celui de la mesure à venir est prêt avant elle, dans tout kit. Une frappe se repère par sa place dans la boucle.
+
+`essais/sequence/variations.cpp` : quarante morceaux au hasard, 544 changements par la piste, une scène, une main ou les deux, contre le même morceau où l'on a recopié les variations l'une derrière l'autre à la main : 62 251 événements, les mêmes, à l'échantillon (hasard, swing, décalages, glissés, égrenage, verrous et longueurs de fûts compris).
+
 ## Le déroulé
 
 `lire` joue la boucle : une scène tourne sur son cycle jusqu'à ce qu'on en lance une autre. `lire_deroule(scene, mesure)` joue le morceau (S62) : les scènes dans l'ordre, chacune le temps de `scene.cycle`, puis il s'arrête. Rien de ce qui suit n'arrive sans lui.

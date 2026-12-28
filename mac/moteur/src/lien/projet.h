@@ -41,7 +41,9 @@ public:
     void noter(const msg::Message& m);
     // Tout le projet, de projet_debut à projet_fin. « jouent » : ce que laissent jouer les coupures et la scène
     // (Sequenceur::jouent) ; les coupures du projet deviennent celles-là.
-    std::vector<std::uint8_t> en_trames(std::optional<std::uint32_t> jouent = {}) const;
+    // « variations » : de même, celle que joue chaque piste, dans l'ordre de LES_PISTES ; aucune scène n'en dit plus d'autre.
+    using Variations = std::array<std::uint8_t, PISTES>;
+    std::vector<std::uint8_t> en_trames(std::optional<std::uint32_t> jouent = {}, const std::optional<Variations>& variations = {}) const;
     const SonsDits& sons() const { return sons_; }
 
 private:

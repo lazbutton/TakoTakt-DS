@@ -6,7 +6,7 @@
 //
 // Tout ce qui est ici tourne dans le fil du son, appelé par lui seul, entre deux blocs : ni
 // allocation, ni verrou, ni appel système. Un autre fil lui parle par Commandes (commandes.h). Il
-// porte ses tables avec lui (~150 Ko) : pas sur la pile du fil du son.
+// porte ses tables avec lui (~170 Ko) : pas sur la pile du fil du son.
 //
 // Il ne parcourt que les voies qui vivent (Morceau::vit) : quinze sans kit de plus, comme avant S116.
 //
@@ -42,6 +42,14 @@ struct Deroule {
     bool operator==(const Deroule&) const = default;
 };
 
+// La variation que joue une piste, et celle qui l'attend (le message « variations »).
+struct VariationDite {
+    std::int8_t joue = 0;       // de 0 à 3
+    std::int8_t attend = -1;    // −1 : aucune
+    std::int64_t mesure = 0;    // la mesure du morceau où elle partira
+    bool operator==(const VariationDite&) const = default;
+};
+
 // Où en est la lecture, à la fin du dernier bloc (le message « position »).
 struct Place {
     bool lecture = false;
@@ -52,6 +60,7 @@ struct Place {
     int mesure_scene = 0;       // la mesure dans le cycle de la scène
     double tempo = 0;
     Deroule deroule;
+    std::array<VariationDite, PISTES> variations{};     // dans l'ordre de LES_PISTES
 };
 
 class Sequenceur {
@@ -105,6 +114,19 @@ public:
     // alors les coupures. Celle qui attend, redemandée, s'annule ; une autre la remplace. À l'arrêt :
     // tout de suite.
     void lancer_scene(int scene) noexcept [[clang::nonblocking]];
+
+    // La variation d'une seule piste, lancée à la main (S510) : de 0 à 3, ou DE_LA_SCENE pour la rendre à ce que dit sa
+    // scène. Elle part comme une scène, selon morceau.depart, au premier temps d'une mesure ; dans le déroulé, au plus tard
+    // à la fin de la scène qui joue. Celle qui attend, redemandée, s'annule ; une autre la remplace. Elle vaut jusqu'à la
+    // prochaine scène qui part ; une scène demandée après elle l'annule, une variation demandée après une scène part avec
+    // elle et l'emporte. La boucle ne repart pas de son début : elle continue où elle en est, dans d'autres pas. À
+    // l'arrêt : tout de suite.
+    static constexpr int DE_LA_SCENE = -1;
+    void lancer_variation(int tranche, int variation) noexcept [[clang::nonblocking]];
+
+    // Dans le déroulé, une scène qui finit repart de son début (partie_tenue, S452) : 1, quelle qu'elle soit ; 2, la dernière
+    // seulement ; 0, aucune. Une scène lancée à la main part quand même. Comme les doses du live, vaut jusqu'à ce qu'on la rende.
+    void tenir(int laquelle) noexcept [[clang::nonblocking]];
 
     // Coupe ou rétablit une cible au premier temps de la mesure suivante (à l'arrêt : tout de suite) ;
     // redemandé, s'annule. Tout de suite : le réglage tranche.muet ou fut_jeu.muet.
@@ -175,6 +197,7 @@ private:
         std::int64_t pas = 0;           // le pas, compté depuis le début du morceau
         std::uint32_t ordre = 0;
         std::uint8_t voie = 0, note = 0;
+        std::uint8_t ecrit = 0;         // le pas écrit que lit ce pas-là, de 0 à 63
         bool verrous = false;           // l'application des verrous du pas
         bool rend = false;              // ou seulement la fin de ceux d'avant : la scène fait taire ce pas
         std::uint16_t fill = AUCUN_VERROU;      // celui d'un fill (futs::du_fill), à la place de ceux du pas
@@ -213,12 +236,19 @@ private:
     std::uint16_t jouent_de(int scene) const noexcept [[clang::nonblocking]];
     std::int64_t fin_de_la_scene() const noexcept [[clang::nonblocking]];
     int ce_qui_commence() const noexcept [[clang::nonblocking]];
+    int apres_la_scene() const noexcept [[clang::nonblocking]];
     bool apres_la_fin(double place_) const noexcept [[clang::nonblocking]];
     Deroule ou_en_est_le_deroule(double place_) const noexcept [[clang::nonblocking]];
     void cesser(bool fini) noexcept [[clang::nonblocking]];
     std::uint16_t jouent_a(double place_) const noexcept [[clang::nonblocking]];
     bool voie_joue(int voie, double place_) const noexcept [[clang::nonblocking]];
+    // Le pas k d'une voie : sa place dans sa boucle, puis le pas écrit qui s'y lit, selon la variation qu'elle joue là.
     int rang_du_pas(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] { return static_cast<int>(k % m_->longueur_de(voie)); }
+    int pas_lu(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
+    int variation_qui_joue(int tranche) const noexcept [[clang::nonblocking]];
+    int variation_a(int tranche, double place_) const noexcept [[clang::nonblocking]];
+    bool variation_part(int tranche) const noexcept [[clang::nonblocking]];
+    std::int64_t prochain_depart() const noexcept [[clang::nonblocking]];
     // Le pas tel qu'on l'entendra : écrit, ou ce qu'en font l'énergie et le fill de son kit.
     Pas pas_de(int voie, std::int64_t k) const noexcept [[clang::nonblocking]];
     void voir_les_kits() noexcept [[clang::nonblocking]];
@@ -289,7 +319,20 @@ private:
     int scene_ = 0;
     std::int64_t scene_debut_ = 0;      // en mesures
     int scene_attend_ = -1;
+    int tenue_ = 0;                     // 1 : celle qui joue repart quand elle finit ; 2 : la dernière seulement
     std::int64_t scene_mesure_ = 0;     // la mesure où elle partira
+    // Les variations lancées à la main, par tranche ; celles qui attendent, et la mesure où elles partiront. Celles qui
+    // jouaient avant la mesure « avant_mesure_ » : un pas qu'un décalage fait tomber après elle est encore à elles.
+    static constexpr std::int8_t AUCUNE = -2;
+    using Variations = std::array<std::int8_t, TRANCHES>;
+    static constexpr Variations toutes(int v) noexcept {
+        Variations r{};
+        for (std::int8_t& x : r) x = static_cast<std::int8_t>(v);
+        return r;
+    }
+    Variations lancees_ = toutes(DE_LA_SCENE), demandees_ = toutes(AUCUNE), avant_{}, boucle_lancees_ = toutes(DE_LA_SCENE);
+    std::array<std::int64_t, TRANCHES> demandees_mesure_{};
+    std::int64_t avant_mesure_ = -1;
     // Le déroulé joue ; la scène et les coupures de la boucle, qu'elle retrouvera ; où il s'est arrêté.
     bool deroule_ = false;
     int boucle_scene_ = 0;
@@ -332,9 +375,8 @@ private:
     // Les kits (un bit par tranche) dont l'énergie ou un fill peut changer ce qui est écrit ; aucun : rien d'ici ne se lit.
     std::uint16_t changes_ = 0;
     std::uint16_t a_compter_ = TOUTES;          // ceux dont le motif a changé depuis que leurs rangs sont comptés
-    // Pour la batterie, ceux de la mesure en cours, et de celle qui vient quand une autre scène y joue d'autres fûts.
-    std::array<futs::Rangs, TRANCHES> rangs_{};
-    futs::Rangs rangs_apres_;
+    // Ceux de la mesure en cours, et de celle qui vient quand on y joue d'autres fûts (la batterie) ou une autre variation.
+    std::array<futs::Rangs, TRANCHES> rangs_{}, rangs_apres_{};
     std::uint32_t retenus_ = 0, oublies_ = 0;
 };
 

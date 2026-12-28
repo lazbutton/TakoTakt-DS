@@ -15,6 +15,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-1264` |
 | **La box** | Un vieil Android : point d'accès, écran de scène, boîte noire | `box/` | à réinstaller : elle date du miroir 1 |
 | **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 27 décembre 2026 |
+| **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier`. L'établi, et sur l'iPhone debout huit bras à la pieuvre | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/app/src/interface/etabli/`, `mac/app/src/interface/bras/`, `mac/moteur/src/embarque/` | le premier plan fini le 28 décembre 2026, la vague 0 du second aussi, dans la branche du pilote, pas dans `main` ; installée à la main sur l'iPhone 14 Pro de l'utilisateur ; aucune version publiée |
 | **Aquarium** | L'écran de l'Atelier sur un iPad mini 2 | `mac/ipad/`, `mac/app/src/aquarium/` | installée à la main, le 27 décembre 2026 |
 | **Le Pupitre** | Le contrôleur maison : une console, une carte ESP32, 187 dessins | hors de git, sauf les dessins recopiés dans l'Atelier | rien de monté |
 | **Le site du Pupitre** | Le Pupitre virtuel et ses dessins | hors de git | en ligne |
@@ -72,8 +73,9 @@ Un port, un service ou un identifiant s'inscrit ici avant de servir.
 
 - **UDP** : 5004 et 5005 (MIDI réseau), 5008 (ensemble et miroir), 5009 (envoi à l'Atelier). **TCP** : 8420 à 8424 (la page de l'iPad).
 - **Bonjour** : `_takotakt._tcp`, **pris deux fois** : par l'Atelier (la page de l'iPad) et par la première app Mac (le lien avec son outil iPhone). Les deux protocoles n'ont rien en commun : ne pas allumer les deux à la fois tant que l'un n'a pas changé de nom.
-- **Apps** : `com.takotakt.ds` (l'iPhone et l'iPad mini 1), `com.takotakt.atelier` (l'app Mac ; `mac/PLAN-IPHONE.md` le reprend pour l'iPhone), `com.takotakt.aquarium`, `xyz.lazbutton.takotakt.box` ; la première app : `com.takotakt.studio`, `com.takotakt.outil`.
+- **Apps** : `com.takotakt.ds` (l'iPhone et l'iPad mini 1), `com.takotakt.atelier` (l'app Mac, et l'app de l'iPhone et de l'iPad du même nom), `com.takotakt.aquarium`, `xyz.lazbutton.takotakt.box` ; la première app : `com.takotakt.studio`, `com.takotakt.outil`.
 - **iCloud** : `iCloud.com.takotakt.ds`. **Fichiers** : `.sds`, `.son`, `.atelier` ; `.takotakt` est à la première app.
+- **Releases du dépôt** : `iphone-N`, `3ds-N`, `roms-N` (la DS), `atelier-iphone-N` (l'Atelier sur iPhone et iPad ; aucune encore).
 
 ## Les ressources communes
 
@@ -83,14 +85,14 @@ Chacune a **une source** ; ailleurs, ce sont des copies faites par un outil, jam
 |---|---|---|---|
 | Le cœur de la DS | `source/coeur/` | les deux ROM, `ios/`, `ipad/`, `3ds/`, `box/`, le moteur de l'Atelier (la console), le synthé du site | `make`, `make -C labo`, les essais de ce qui est touché, l'import de l'Atelier |
 | L'interface de la DS | `source/ds/ui.c` ; pour la DS seule, `pieuvre/source/` | la ROM d'avant, `ios/`, `ipad/`, `3ds/` ; la nouvelle ROM | deux interfaces, une seule vue du miroir (`ui_ids.h`) : `pieuvre/essais/duel` les fait jouer l'une contre l'autre |
-| Le moteur de l'Atelier | `mac/moteur/` | l'Atelier ; bientôt l'iPhone, plus tard le Pi et le plugin | onze fichiers sur 270 l'attachent à macOS, plugins à part : ne pas en ajouter |
+| Le moteur de l'Atelier | `mac/moteur/` | l'Atelier, et l'app de l'iPhone et de l'iPad (`mac/iphone/`) ; plus tard le Pi et le plugin | onze fichiers sur 270 l'attachent à macOS, plugins à part : ne pas en ajouter |
 | Les contrats | `mac/contrats/` | le moteur, l'app, les contrôleurs | on ajoute, on ne renomme ni ne retire |
 | Les 187 dessins | hors de git (`ecrans-trait/`) | la mini-fenêtre, Aquarium, le site (qui en a encore 181), les maquettes de l'Atelier, de la DS et de la groovebox | les recopier par `mac/app/outils/pupitre.mjs`, puis `pousser.sh` du site |
 | Les rôles des contrôleurs | `mac/app/src/modele/manettes/` | l'Atelier, la maquette de la groovebox, plus tard le Pi | `mac/contrats/MANETTES.md` |
 | Les sons | 65 préréglages (`synthe.c`), 265 sons (`mac/sons/`), 44 sons techno CC0 (`../TakoTakt/sons/`) | chacun chez soi ; l'import traduit ceux de la DS | l'ordre des `P_…` ne change jamais |
 | Police, icônes, palettes | `outils/polices/`, `outils/images.swift`, `source/ds/dessin.h` | la DS, le Lab, l'iPhone, la 3DS, la box | `swift outils/images.swift` refait les deux sorties |
 | Le logo | la pieuvre : `mac/app/ressources/icone/` | l'Atelier, le Pupitre | l'iPhone, la DS et la 3DS portent encore le T |
-| Publier, installer | `outils/publier_*.sh`, `outils/box.sh`, `mac/app/outils/paquet.mjs`, `mac/ipad/ipad.sh` et `outils/ipad.sh` (un seul installeur : `outils/ipad_installer.c`) | tous | public : sur le mot de l'utilisateur |
+| Publier, installer | `outils/publier_*.sh`, `outils/box.sh`, `mac/app/outils/paquet.mjs`, `mac/iphone/publier.sh` et `mac/iphone/iphone.sh`, `mac/ipad/ipad.sh` et `outils/ipad.sh` (un seul installeur : `outils/ipad_installer.c`) | tous | public : sur le mot de l'utilisateur |
 
 ## Les règles
 
@@ -104,7 +106,7 @@ Proposées le 27 décembre 2026 ; elles valent une fois acceptées.
 
 ## Où sont les plans
 
-Huit plans, 207 fiches, 204 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
+Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
 
 | Plan | Fiches | Reste |
 |---|---|---|
@@ -113,6 +115,9 @@ Huit plans, 207 fiches, 204 faites. Un plan fini reste l'histoire de ce qu'il a 
 | `mac/PLAN-COMPO.md` : la fenêtre à deux modes | S100 à S120 | rien |
 | `mac/PLAN-SIMPLE.md` : au plus simple, les VST3 | S200 à S230 | rien |
 | `mac/PLAN-BATTERIE.md` : la batterie repensée | S300 à S340 | rien |
+| `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | rien ; pas encore dans `main` |
+| `mac/PLAN-IPHONE-DEBOUT.md` : l'iPhone debout, huit pistes, à la pieuvre | S500 à S550 | les vagues 1 à 3 (quatorze fiches), après l'avis de l'utilisateur sur la vague 0 |
+| `mac/PLAN-MAC.md` : la nouvelle fenêtre du Mac, à la pieuvre | S600 à S661 | vingt-cinq fiches ; la vague 0 lancée le 28 décembre 2026 |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
 | `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | rien ; iCloud sur l'iPhone (E27) reste à voir sur le téléphone |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |

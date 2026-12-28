@@ -6,6 +6,7 @@
 #include <type_traits>
 #include <variant>
 
+#include "ds/relire.h"
 #include "registre_gen.h"
 #include "sequence/depuis_ds.h"
 
@@ -53,7 +54,7 @@ const reg::Reglage* qualite_de(std::uint8_t sorte) {
 std::vector<std::string> sons_nommes(std::span<const std::uint8_t> sds) {
     std::vector<std::string> noms;
     projet_t p;
-    if (projet_relire(sds.data(), sds.size(), &p) == 0) return noms;
+    if (!ds::relire_projet(sds, p)) return noms;
     auto prendre = [&noms](const char* nom) {
         if (nom[0] != 0 && std::find(noms.begin(), noms.end(), nom) == noms.end()) noms.emplace_back(nom);
     };
@@ -74,7 +75,7 @@ ProjetDit ProjetDit::depuis_ds(std::span<const std::uint8_t> sds, const SonsDits
     for (const std::string& nom : sons_nommes(sds))
         if (const auto s = sons.find(ds::SonsDuLab::cle(nom)); s != sons.end()) d.sons_.insert(*s);
     projet_t p;
-    if (projet_relire(sds.data(), sds.size(), &p) == 0) return d;
+    if (!ds::relire_projet(sds, p)) return d;
     for (std::uint8_t t = 0; t < PISTES_DE_LA_DS; t++) d.regler(t, 0, reg::id::piste_cote, 0);
     sequence::dire_projet_ds(p, [&d](std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double v) { d.regler(tranche, rang, id, v); });
     return d;
@@ -158,7 +159,7 @@ void ProjetDit::noter(const msg::Message& m) {
     }
 }
 
-std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> jouent) const {
+std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> jouent, const std::optional<Variations>& variations) const {
     std::vector<std::uint8_t> o;
     msg::coder(msg::ProjetDebut{}, o);
     for (const auto& [nom, octets] : sons_) msg::coder(msg::SonLab{nom, {octets}}, o);
@@ -174,6 +175,14 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
     if (jouent) {
         for (const std::uint8_t t : LES_PISTES) reglages[{t, 0, reg::id::tranche_muet}] = (*jouent >> cible_de_piste(t) & 1) != 0 ? 0 : 1;
         for (std::uint16_t f = 0; f < FUTS; f++) reglages[{reg::tranche::batterie, f, reg::id::fut_jeu_muet}] = (*jouent >> (CIBLE_FUT + f) & 1) != 0 ? 0 : 1;
+    }
+    if (variations) {
+        std::erase_if(reglages, [](const auto& r) {
+            const std::uint16_t id = std::get<2>(r.first);
+            return id == reg::id::motif_depart || (id >= reg::id::scene_variation_accords && id <= reg::id::scene_variation_piste8);
+        });
+        for (std::size_t i = 0; i < LES_PISTES.size(); i++)
+            if ((*variations)[i] != 0) reglages[{LES_PISTES[i], 0, reg::id::motif_depart}] = (*variations)[i];
     }
     msg::Reglages lot;
     auto vider = [&] {

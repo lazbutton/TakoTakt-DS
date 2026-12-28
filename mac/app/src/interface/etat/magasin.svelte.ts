@@ -20,12 +20,13 @@ import type {
   MsgSorties,
   MsgSpectres,
   MsgSpectresSuite,
+  MsgVariations,
   MsgVoix,
   MsgVoixSuite,
 } from '../../gen/protocole';
 import type { EtatMoteur, MessageDeLInterface, MessageDuMoteur, Pont } from '../../pont/api';
 import { HORLOGE, Regroupeur, type Horloge } from '../../pont/regroupeur';
-import { cleDEnvoi } from './envois';
+import { cleDEnvoi, presseDEnvoi } from './envois';
 import { FilsDuSon, type Rangement } from './fils';
 
 export class Magasin {
@@ -42,6 +43,9 @@ export class Magasin {
   spectres = $state.raw<MsgSpectres | null>(null);
   /** Ce que les coupures et la scène laissent jouer, quand on l'entend. */
   jouent = $state.raw<MsgJouent | null>(null);
+  /** La variation que joue chaque piste et celle qui l'attend (S510), les tranches 0 à 4 puis 8 à 10. null : rien n'en a
+   * été dit, donc chacune joue la première et rien n'attend. */
+  variations = $state.raw<MsgVariations | null>(null);
   // Ce que « niveaux », « voix », « jouent » et « spectres » ne disent pas : les pistes d'après le général (tranches 8 à
   // 10), à partir de « premiere ».
   niveauxSuite = $state.raw<MsgNiveauxSuite | null>(null);
@@ -82,7 +86,7 @@ export class Magasin {
 
   /** « rangement » : ce qui survit au rechargement de la page (fils.ts) ; null : rien. */
   constructor(horloge: Horloge = HORLOGE, rangement: Rangement | null = null) {
-    this.envois = new Regroupeur(cleDEnvoi, (lot) => this.partir(lot), horloge);
+    this.envois = new Regroupeur(cleDEnvoi, (lot) => this.partir(lot), horloge, presseDEnvoi);
     this.filsDuSon = new FilsDuSon((fils) => (this.fils = fils), horloge, rangement);
   }
 
@@ -110,7 +114,7 @@ export class Magasin {
 
   /**
    * Envoie des messages au moteur, regroupés : soixante lots par seconde au plus, la dernière valeur
-   * d'un réglage remplaçant les précédentes. Rend faux si le moteur n'est pas là : ils sont alors
+   * d'un réglage remplaçant les précédentes ; une note jouée à la main part, elle, tout de suite (envois.ts). Rend faux si le moteur n'est pas là : ils sont alors
    * perdus, et c'est sans suite pour le projet, qui repartira en entier vers le prochain moteur.
    */
   envoyer(...messages: MessageDeLInterface[]): boolean {
@@ -126,6 +130,11 @@ export class Magasin {
   /** Fait partir ce qui attend son lot : avant une demande qui passe par un autre canal et en dépend (l'export). */
   presser(): void {
     this.envois.presser();
+  }
+
+  /** Une vibration courte sous le doigt, là où l'appareil en fait. */
+  vibrer(): void {
+    this.pont?.vibrer?.();
   }
 
   /** Le moteur est là, et répond. */
@@ -186,6 +195,7 @@ export class Magasin {
     this.sondes = null;
     this.spectres = null;
     this.jouent = null;
+    this.variations = null;
     this.niveauxSuite = null;
     this.voixSuite = null;
     this.jouentSuite = null;
@@ -230,6 +240,9 @@ export class Magasin {
         break;
       case 'jouent':
         this.jouent = m;
+        break;
+      case 'variations':
+        this.variations = m;
         break;
       case 'niveaux_suite':
         this.niveauxSuite = m;

@@ -42,6 +42,8 @@ export function executer(commande: CommandeMenu): void {
       return modes.basculerExpert();
     case 'mini':
       return mini.basculer();
+    case 'etabli':
+      return void import('../etabli/poser').then((m) => m.basculerLEtabli());
     // Fait par l'app (principal/fenetre.ts) : ils n'arrivent ici que refusés.
     case 'grossir':
       return atelier.annoncer(GROSSISSEMENT.auPlus);

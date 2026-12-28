@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "ds/relire.h"
 #include "outils/importer_son.h"
 
 extern "C" {
@@ -157,7 +158,7 @@ const char* prereglage_de(const patch_t& p) {
 
 std::string importer_json(std::span<const std::uint8_t> sds, const std::string& fichier) {
     projet_t p;
-    if (projet_relire(sds.data(), sds.size(), &p) == 0) return {};
+    if (!ds::relire_projet(sds, p)) return {};
     Json j;
     j.ouvrir('{');
     j.a_la_ligne();

@@ -12,6 +12,8 @@ Electron, TypeScript strict, Svelte 5, Vite. Elle lit la carte de la DS, importe
 
 `src/gen/` est fabriqué depuis `mac/contrats/` (`npm run contrats`), non suivi par git.
 
+Hors du Mac (l'iPhone, l'iPad), l'interface n'a pas Electron autour d'elle : `src/pont-coque/` lui fournit le même `window.atelier` dans la page, au-dessus d'une coque. `node outils/construire.mjs` écrit aussi ce qu'une coque embarque, `mac/build/app/coque/`. Son mode d'emploi : `src/pont-coque/LISEZMOI.md`.
+
 ## Le mode d'essai
 
 `ATELIER_ESSAI=1` : fenêtre cachée, moteur lancé avec `--sans-son`, pas d'icône dans le Dock. `ATELIER_DONNEES` (les données de l'app), `ATELIER_CAPTURE` (un PNG de la fenêtre par `capturePage`), `ATELIER_RESULTAT` (ce que l'essai a vu, en JSON), `ATELIER_VOLUMES` (le faux `/Volumes`), `ATELIER_RESTE=1` (reste ouverte et obéit aux ordres de l'essai), `ATELIER_MOTEUR` (un autre `atelier-moteur`). `essais/app/lancer.ts` fait tout cela, et lance Electron avec `--force-device-scale-factor=1` : une capture fait 1440 × 900 quel que soit l'écran.

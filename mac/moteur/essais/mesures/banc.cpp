@@ -383,7 +383,12 @@ void Etabli::neuf() {
     // Les exemples se choisissent à la fabrication : celle des voix, avec le moteur, puis celle des tranches (la
     // batterie, les sources d'une piste), avec le projet.
     fabrique::exemples_seulement(options_.exemples);
-    moteur_ = std::make_unique<Atelier>(OptionsAtelier{options_.frequence, options_.fils, options_.graine});
+    OptionsAtelier o;
+    o.frequence = options_.frequence;
+    o.fils = options_.fils;
+    o.graine = options_.graine;
+    o.facteur = options_.facteur;
+    moteur_ = std::make_unique<Atelier>(o);
     moteur_->projet_debut();
     fabrique::exemples_seulement(false);
     projet_ouvert_ = true;

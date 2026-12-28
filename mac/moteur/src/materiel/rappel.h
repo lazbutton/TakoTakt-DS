@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "materiel/anneau.h"
+#include "materiel/chrono.h"
 
 namespace atelier::materiel {
 
@@ -53,6 +54,11 @@ public:
     void compter_decrochage() noexcept { decrochages_.fetch_add(1, std::memory_order_relaxed); }
     // Les appels du fil du son : il tourne, tant qu'ils montent.
     std::uint64_t appels() const noexcept { return appels_.load(std::memory_order_relaxed); }
+    // Tout se calcule, et rien ne s'entend : ce qui part à la carte est mis à zéro au dernier moment. Pour les essais dans le
+    // simulateur d'un iPhone, qui joue sur les haut-parleurs du Mac (embarque/atelier_embarque.h).
+    void a_zero(bool oui) noexcept { a_zero_.store(oui, std::memory_order_relaxed); }
+    // Chronomètre chaque appel (nul : aucun), pour le banc d'un téléphone.
+    void chronometrer(Chrono* c) noexcept { chrono_.store(c, std::memory_order_release); }
     // Une nouvelle sortie s'ouvre : l'anneau s'y remplit avant qu'un manque compte.
     void repartir() noexcept;
 
@@ -60,7 +66,7 @@ public:
 
 private:
     Anneau& anneau_;
-    std::atomic<bool> coupe_{false}, eteint_{false};
+    std::atomic<bool> coupe_{false}, eteint_{false}, a_zero_{false};
     std::atomic<std::uint32_t> decrochages_{0};
     std::atomic<std::uint64_t> appels_{0};
     // Au fil du son seul (à repartir() quand il ne tourne pas).
@@ -69,6 +75,7 @@ private:
     double gain_ = 1;           // celui de l'anneau : il descend quand l'anneau manque
     double gain_sortie_ = 1;    // celui de tout : il descend quand on coupe
     Apport* apport_ = nullptr;
+    std::atomic<Chrono*> chrono_{nullptr};
     double derniere_[2] = {0, 0};
 };
 

@@ -38,6 +38,16 @@ export type MessageDeLInterface = Exclude<
   { type: 'bonjour' } | { type: 'au_revoir' } | { type: 'ping' } | { type: 'exporter' } | { type: 'exporter_deroule' }
 >;
 
+/**
+ * Ce qui arrive à l'app d'un téléphone (S452) ; une app de bureau n'a rien de tel.
+ *   « derriere » : elle n'est plus à l'écran, et le système peut la fermer sans prévenir : ce qui est tenu se lâche, ce
+ *                  qui doit rester s'écrit.
+ *   « devant »   : elle y revient.
+ *   « memoire »  : le système manque de mémoire : lâcher ce qui se refait.
+ *   « casque »   : le son sort par un casque ou une enceinte sans fil, donc en retard sur le doigt.
+ */
+export type MomentDeVie = 'devant' | 'derriere' | 'memoire' | 'casque';
+
 /** Ce que l'interface reçoit du moteur. */
 export type MessageDuMoteur = Exclude<MessageVersApp, { type: 'bonjour_retour' } | { type: 'pong' }> | MsgInconnu;
 
@@ -319,9 +329,33 @@ export interface Pont {
      */
     suivreFermeture(enregistrer: () => Promise<boolean>): () => void;
   };
+  /**
+   * Les morceaux du dossier de l'app, là où l'app a le sien (une coque : l'iPhone, l'iPad). Sur le Mac, c'est le Finder
+   * qui renomme, recopie et jette : le pont d'Electron n'en a pas. « chemin » : celui d'un morceau des récents.
+   */
+  morceaux?: {
+    /** Tous ceux du dossier, le dernier ouvert ou écrit d'abord, puis du plus récent au plus ancien. */
+    lister(): Promise<Recent[]>;
+    /** Lui donne ce nom (sans extension), s'il est libre ; sinon le nom libre d'après (« Song 2 »). Rend où il est. */
+    renommer(chemin: string, nom: string): Promise<Resultat<FichierEcrit>>;
+    /** En fait une copie, sous le nom libre d'après le sien. */
+    dupliquer(chemin: string): Promise<Resultat<FichierEcrit>>;
+    /** Le retire pour de bon : à ne faire qu'après l'avoir demandé. */
+    retirer(chemin: string): Promise<Resultat<object>>;
+    /** La feuille de partage du système, pour ce morceau. */
+    partager(chemin: string): Promise<Resultat<object>>;
+  };
   /** Ce que le menu de macOS demande à la fenêtre. Un faux pont (FauxPont) n'en a pas. */
   menu?: {
     suivre(suite: (commande: CommandeMenu) => void): () => void;
+  };
+  /** Une vibration courte sous le doigt. Le Mac n'en a pas : absent, rien ne se passe. */
+  vibrer?(): void;
+  /** Ce qui arrive à l'app (S452) : absent sur le Mac. Un appel, l'écran verrouillé n'y sont pas : le moteur et la coque
+   * s'en occupent sans la page, qui voit la lecture s'arrêter ou repartir comme d'habitude (« position »). */
+  vie?: {
+    /** Appelle « suite » à chaque moment ; rend de quoi ne plus suivre. Un casque sans fil déjà là se dit aussitôt. */
+    suivre(suite: (moment: MomentDeVie) => void): () => void;
   };
   /** L'interface est dessinée (les polices sont là). */
   prete(): void;

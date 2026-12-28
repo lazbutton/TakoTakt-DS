@@ -16,6 +16,7 @@ extern "C" {
 #include "synthe.h"
 }
 
+#include "ds/relire.h"
 #include "ds/sons_coeur.h"
 
 namespace atelier::ds {
@@ -49,6 +50,7 @@ struct ConsoleDS::Etat {
     std::array<bool, PISTES_DS> atelier{};
     std::array<bool, PISTES_DS> otees{};
     bool menee = false;
+    double juste = 0;               // le tempo demandé, avec ses décimales (0 : celui du projet)
     SonsDuLab sons;                 // ceux que lit le synthé : ils vivent autant que lui sur ce projet
     // Où l'on est entre deux impulsions du séquenceur : la dernière vue, et les trames rendues depuis.
     std::uint32_t impulsion = 0;
@@ -63,6 +65,8 @@ ConsoleDS::ConsoleDS() : e_(std::make_unique<Etat>()) {
     projet_vide(&e_->p);
     remettre_a_neuf();
 }
+
+bool ConsoleDS::une_la() { return une_console.load(); }
 
 ConsoleDS::~ConsoleDS() {
     synthe_init();                  // le cœur reste, ses samples s'en vont avec elle
@@ -82,6 +86,7 @@ void ConsoleDS::remettre_a_neuf(SonsDuLab sons) {
     e_->atelier = {};
     e_->otees = {};
     e_->menee = false;
+    e_->juste = 0;
     e_->impulsion = 0;
     e_->depuis = 0;
     synthe_init();                  // il ne lit plus aucun sample : ceux d'avant peuvent partir
@@ -106,15 +111,31 @@ void ConsoleDS::remettre_a_neuf(SonsDuLab sons) {
 
 bool ConsoleDS::lisible(std::span<const std::uint8_t> sds) {
     projet_t lu;
-    return projet_relire(sds.data(), sds.size(), &lu) != 0;
+    return relire_projet(sds, lu);
 }
 
 bool ConsoleDS::charger(std::span<const std::uint8_t> sds, SonsDuLab sons) {
     projet_t lu;
-    if (projet_relire(sds.data(), sds.size(), &lu) == 0) return false;
+    if (!relire_projet(sds, lu)) return false;
     e_->p = lu;
     remettre_a_neuf(std::move(sons));
     return true;
+}
+
+std::shared_ptr<const ConsoleDS::Etat> ConsoleDS::mettre_de_cote() const { return std::make_shared<const Etat>(*e_); }
+
+void ConsoleDS::reprendre(const Etat& avant) {
+    e_->p = avant.p;
+    // Le synthé que l'écoute seule ou l'Atelier avaient ôté à une piste : remettre_a_neuf prend ces sorties pour celles du projet.
+    for (int t = 0; t < NB_PISTES; t++) e_->p.pistes[t].sortie = avant.sorties[static_cast<std::size_t>(t)];
+    e_->p.batterie.sortie = avant.sorties[BATTERIE_DS];
+    remettre_a_neuf(avant.sons);
+    e_->seules = avant.seules;
+    e_->levees = avant.levees;
+    e_->atelier = avant.atelier;
+    menee(avant.menee);
+    if (avant.juste != 0) tempo(avant.juste);
+    appliquer_ecoutes();
 }
 
 void ConsoleDS::charger_demo() {
@@ -314,6 +335,7 @@ void ConsoleDS::cote_atelier(int piste, bool atelier) {
 
 void ConsoleDS::tempo(double bpm) {
     projet_t& p = e_->p;
+    e_->juste = bpm;
     p.tempo = static_cast<std::uint16_t>(arrondi(bpm, 40, 240));
     if (!e_->menee) {
         seq_appliquer();

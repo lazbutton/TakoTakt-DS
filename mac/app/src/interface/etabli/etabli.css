@@ -1,0 +1,87 @@
+/* L'établi : tout est noir, du même noir que les écrans, et rien n'a de bord. Ce qui tient l'ensemble : la place laissée
+   entre les écrans, leur nom au-dessus, la lumière (ce qu'on n'a pas choisi est plus sombre) et un seul cadre, blanc,
+   autour de ce qu'on a choisi. Les teintes de l'établi sont ici, et nulle part ailleurs : celles de la maquette
+   (outils/maquettes_etabli/style.css). */
+.etabli-page {
+  --etabli-fond: #000;
+  --etabli-fil: #3f4046;
+  --etabli-vif: #f2f3f5;
+  --etabli-coin: 10px;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  box-sizing: border-box;
+  display: grid;
+  grid-template:
+    'titre sections transport' var(--haut)
+    'pistes lieu lieu' minmax(0, 1fr)
+    / var(--colonne) minmax(0, 1fr) auto;
+  background: var(--etabli-fond);
+  color: var(--etabli-vif);
+  color-scheme: dark;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  /* Ni zoom ni rebond : un doigt qui glisse règle, il ne déplace pas la page. */
+  touch-action: none;
+  overscroll-behavior: none;
+}
+/* Une fenêtre réduite de moins de 640 points : la ligne du haut se met sur deux, les sections sous le nom. */
+.etabli-page[data-etroit='deux'] {
+  grid-template:
+    'titre titre transport' calc(var(--haut) / 2)
+    'sections sections sections' calc(var(--haut) / 2)
+    'pistes lieu lieu' minmax(0, 1fr)
+    / var(--colonne) minmax(0, 1fr) auto;
+}
+
+/* La fenêtre du Mac peint son fond dans la page ; sous l'établi il serait gris, et se verrait dès que la vue web
+   remonte d'un cran (le clavier du téléphone). */
+html:has(.etabli-page),
+html:has(.etabli-page) body {
+  background: #000;
+}
+.etabli-page button {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.etabli-page button:disabled {
+  cursor: default;
+}
+.etabli-page button:focus-visible,
+.etabli-page canvas:focus-visible {
+  outline: 2px solid var(--etabli-vif);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.etabli-page canvas {
+  display: block;
+}
+/* Ce qui se lit sans se voir : le nom du morceau, pour un lecteur d'écran (les mots de la page sont des dessins). */
+.etabli-page .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.etabli-page > main {
+  grid-area: lieu;
+  min-width: 0;
+  min-height: 0;
+}
+/* L'iPhone, à l'horizontal (le seul sens de l'app) : la page se tient dans les marges sûres de l'appareil. */
+@media (max-height: 519px) and (orientation: landscape) {
+  .etabli-page {
+    --etabli-coin: 7px;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+}

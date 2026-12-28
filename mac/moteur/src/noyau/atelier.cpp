@@ -26,6 +26,7 @@ bool est_note(Sorte s) noexcept { return s == Sorte::NoteJouee || s == Sorte::No
 Atelier::Atelier(const OptionsAtelier& options)
     : p_muet_(ports::piste(reg::id::tranche_muet)), p_solo_(ports::piste(reg::id::tranche_solo)), p_cote_(ports::piste(reg::id::piste_cote)) {
     ctx_.hors_ligne = options.hors_ligne;
+    ctx_.puissance = options.facteur;
     ctx_.regler(options.frequence);
     ctx_.graine = options.graine;
     ctx_.tempo = reg::trouver(reg::id::morceau_tempo)->defaut;
@@ -82,6 +83,11 @@ Atelier::Montage* Atelier::monter() {
 void Atelier::frequence(double f) {
     if (f == ctx_.frequence) return;
     ctx_.regler(f);
+    vider();
+}
+
+void Atelier::vider() {
+    const double f = ctx_.frequence;
     pas_fondu_ = 1.0 / (FONDU_PROJET_S * f);
     reserve_.preparer(ctx_);
     for (Montage* m : {montage_, montage_suivant_, chantier_})

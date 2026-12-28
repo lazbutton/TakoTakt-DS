@@ -1,5 +1,5 @@
 {
-  "fiche": "S04, S07",
+  "fiche": "S04, S07, S510",
   "quoi": "Le morceau : tempo, tonalité, progression d’accords, scènes.",
   "modules": [
     {
@@ -57,7 +57,15 @@
         {"n": 14, "id": "piste6", "nom": "Track 6", "genre": "bascule", "defaut": 1},
         {"n": 15, "id": "piste7", "nom": "Track 7", "genre": "bascule", "defaut": 1},
         {"n": 16, "id": "piste8", "nom": "Track 8", "genre": "bascule", "defaut": 1},
-        {"n": 17, "id": "energie", "nom": "Energy", "genre": "continu", "min": -50, "max": 50, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_lisse": false, "note": "What this scene adds to the energy of Drums (slot 4). 0: as written."}
+        {"n": 17, "id": "energie", "nom": "Energy", "genre": "continu", "min": -50, "max": 50, "defaut": 0, "decimales": 0, "signe": true, "centre": 0, "se_lisse": false, "note": "What this scene adds to the energy of Drums (slot 4). 0: as written."},
+        {"n": 18, "id": "variation_accords", "nom": "Chords", "genre": "choix", "choix": ["Track", "A", "B", "C", "D"], "defaut": 0, "nom_long": "Chords variation", "note": "The variation this track plays in this scene. Track: its own (motif.depart)."},
+        {"n": 19, "id": "variation_basse", "nom": "Bass", "genre": "choix", "choix": ["Track", "A", "B", "C", "D"], "defaut": 0, "nom_long": "Bass variation"},
+        {"n": 20, "id": "variation_arpege", "nom": "Arp", "genre": "choix", "choix": ["Track", "A", "B", "C", "D"], "defaut": 0, "nom_long": "Arp variation"},
+        {"n": 21, "id": "variation_melodie", "nom": "Melody", "genre": "choix", "choix": ["Track", "A", "B", "C", "D"], "defaut": 0, "nom_long": "Melody variation"},
+        {"n": 22, "id": "variation_batterie", "nom": "Drums", "genre": "choix", "choix": ["Track", "A", "B", "C", "D"], "defaut": 0, "nom_long": "Drums variation"},
+        {"n": 23, "id": "variation_piste6", "nom": "Track 6", "genre": "choix", "choix": ["Track", "A", "B", "C", "D"], "defaut": 0, "nom_long": "Track 6 variation"},
+        {"n": 24, "id": "variation_piste7", "nom": "Track 7", "genre": "choix", "choix": ["Track", "A", "B", "C", "D"], "defaut": 0, "nom_long": "Track 7 variation"},
+        {"n": 25, "id": "variation_piste8", "nom": "Track 8", "genre": "choix", "choix": ["Track", "A", "B", "C", "D"], "defaut": 0, "nom_long": "Track 8 variation"}
       ]
     }
   ]

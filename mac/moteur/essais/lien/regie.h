@@ -34,6 +34,8 @@ public:
     }
     bool ouvrir(const materiel::Choix& c, materiel::Ouverte& o, std::string&) override {
         o = ouverte = prevue(c);
+        prise = false;
+        ouvertures++;
         return true;
     }
     bool demarrer(materiel::Rappel& r, std::string&) override {
@@ -42,7 +44,10 @@ public:
     }
     void fermer() override { rappel = nullptr; }
     Change changement() override { return Change::rien; }
+    bool suspendue() const override { return prise; }
 
+    bool prise = false;                         // le système la prend (un appel, sur un téléphone)
+    int ouvertures = 0;
     materiel::Ouverte ouverte;
     materiel::Rappel* rappel = nullptr;
 };

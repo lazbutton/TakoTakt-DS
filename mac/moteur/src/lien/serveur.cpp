@@ -83,6 +83,8 @@ void installer_signaux() {
 Serveur::Serveur(std::string chemin, std::string secret, std::string version)
     : chemin_(std::move(chemin)), secret_(std::move(secret)), version_(std::move(version)) {}
 
+Serveur::Serveur(int prise, std::string version) : version_(std::move(version)), donnee_(true) { prendre(prise); }
+
 Serveur::~Serveur() {
     lacher();
     if (ecoute_ >= 0) close(ecoute_);
@@ -229,6 +231,10 @@ void Serveur::accepter() {
         close(c);
         return;
     }
+    prendre(c);
+}
+
+void Serveur::prendre(int c) {
     int un = 1;
     setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &un, sizeof un);
     fcntl(c, F_SETFL, O_NONBLOCK);
@@ -248,7 +254,8 @@ void Serveur::lire() {
         lacher();
         return;
     }
-    if (!saluee_ && (avant_bonjour_ += static_cast<std::size_t>(n)) > AVANT_BONJOUR_MAX) {
+    // (Un bout qu'on nous a donné : l'app peut y écrire son morceau dans la foulée de son bonjour.)
+    if (!saluee_ && !donnee_ && (avant_bonjour_ += static_cast<std::size_t>(n)) > AVANT_BONJOUR_MAX) {
         lacher();
         return;
     }
@@ -273,7 +280,7 @@ void Serveur::traiter(const std::vector<std::uint8_t>& corps) {
     if (!saluee_) {
         // Avant le bonjour, rien d'autre n'est écouté, et un secret faux n'a droit à aucune réponse.
         const auto* b = std::get_if<msg::Bonjour>(&m);
-        if (lu != msg::Lu::ok || b == nullptr || !memes(b->secret, secret_)) {
+        if (lu != msg::Lu::ok || b == nullptr || !(donnee_ || memes(b->secret, secret_))) {
             lacher();
             return;
         }
@@ -326,6 +333,7 @@ void Serveur::lacher() {
     app_ = -1;
     saluee_ = false;
     attente_.clear();
+    if (donnee_) finie_ = true;
 }
 
 }  // namespace atelier::lien

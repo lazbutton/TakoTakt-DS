@@ -1,0 +1,236 @@
+// SOUND de l'iPhone debout, devant le vrai moteur (S502) : le doigt sur l'iris règle CUTOFF et un seul « défaire » le rend ;
+// la chaîne, les listes, un kit ; quatre mille gestes au hasard sans une erreur ; les photos des six planches.
+// Les photos : mac/build/bras-photos/sound-…
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { ouvrirLesBras, ETAT, IPHONES, toutFermerLesCoques, type BrasOuverts, type IPhone } from './bras';
+
+afterEach(toutFermerLesCoques);
+
+const PHOTOS = join(import.meta.dirname, '..', '..', '..', 'build', 'bras-photos');
+mkdirSync(PHOTOS, { recursive: true });
+const photographier = async (b: BrasOuverts, nom: string): Promise<void> => {
+  await b.image();
+  copyFileSync(await b.photo(nom), join(PHOTOS, `sound-${nom}.png`));
+};
+const [BASSE, KIT] = [1, 4];
+const cutoff = { tranche: BASSE, rang: 0, id: 'filtre1.coupure' } as const;
+
+async function ouvrir(nom: string, iphone: IPhone = IPHONES.pro): Promise<BrasOuverts> {
+  const b = await ouvrirLesBras(nom, iphone);
+  await b.page(`${ETAT}.bras.choisir(${BASSE})`);
+  await b.toucher('onglet sound');
+  return b;
+}
+/** Les pistes, pour dire si elles ont changé. Leurs clés rangées : une annulation les rend dans un autre ordre. */
+const PISTES = `JSON.stringify(${ETAT}.atelier.projet.pistes, (_, v) =>
+  v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)`;
+const projet = (b: BrasOuverts): Promise<string> => b.page(PISTES);
+const croix = (b: BrasOuverts): Promise<string | null> => b.page(`${ETAT}.bras.croix`);
+
+describe('SOUND, debout', () => {
+  it('le doigt sur l’iris règle CUTOFF ; un seul « défaire » le rend', async () => {
+    const b = await ouvrir('sound-iris');
+    await b.toucher('groupe filtre');
+    const [avant, tout] = [await b.valeur(cutoff), await projet(b)];
+    await b.glisser('dessin', -100);
+    const apres = await b.valeur(cutoff);
+    expect(apres).toBeLessThan(avant);
+    expect(await croix(b)).toBe('filtre1.coupure@0');
+    // Une demi-course par traversée : cent points, moins les cinq du seuil, sur la largeur du dessin.
+    const { l } = await b.ou('dessin');
+    expect(Math.log(avant / apres) / Math.log(20_000 / 20)).toBeCloseTo((0.5 * 95) / l, 1);
+    await b.toucher('défaire');
+    expect(await projet(b)).toBe(tout);
+    // Un toucher sur la droite du dessin choisit NOISE ; la case RESO se règle seule.
+    const d = await b.ou('dessin');
+    await b.doigts('touchStart', [[d.x + d.l * 0.9, d.my]]);
+    await b.doigts('touchEnd', []);
+    await b.image();
+    expect(await croix(b)).toBe('melange.bruit@0');
+    await b.glisser('réglage filtre1.reso@0', 40);
+    expect(await croix(b)).toBe('filtre1.reso@0');
+    await b.toucher('défaire');
+    expect(await projet(b)).toBe(tout);
+    expect(await b.hors()).toEqual([]);
+    expect(await b.petites(/^touche/)).toEqual([]);
+  });
+
+  it('la chaîne : poser, éteindre, emmener, régler, ôter', async () => {
+    const b = await ouvrir('sound-chaine');
+    await b.toucher('groupe fx');
+    const sortes = (): Promise<(string | null)[]> =>
+      b.page(`${ETAT}.atelier.projet.pistes[${BASSE}].effets.map((e) => e?.sorte ?? null)`);
+    const avant = await sortes();
+    const libre = avant.indexOf(null);
+    await b.toucher(`effet ${libre + 1}`);
+    await b.toucher('prendre reverbe');
+    expect((await sortes())[libre]).toBe('reverbe');
+    expect(await b.petites()).toEqual([]);
+    await b.toucher('fini');
+    await b.tenir(`effet ${libre + 1}`);
+    expect(await b.valeur({ tranche: BASSE, rang: libre, id: 'emplacement.actif' })).toBe(0);
+    const la = await b.ou(`effet ${libre + 1}`);
+    await b.glisser(`effet ${libre + 1}`, la.l * 2 + 5);
+    expect((await sortes())[libre + 2]).toBe('reverbe');
+    await b.toucher('défaire');
+    expect((await sortes())[libre]).toBe('reverbe');
+    await b.toucher(`effet ${libre + 1}`);
+    await b.toucher(`réglage reverbe.taille@${libre}`);
+    await b.glisser('dessin', 0, -40);
+    await b.toucher('défaire');
+    await b.toucher('défaire');
+    await b.toucher('défaire');
+    expect(await sortes()).toEqual(avant);
+  });
+
+  it('la liste des sons : parcourir n’écrit rien, un toucher prend, un seul « défaire »', async () => {
+    const b = await ouvrir('sound-liste');
+    const tout = await projet(b);
+    await b.toucher('la liste des sons');
+    await b.toucher('famille 1');
+    await b.toucher('page 2');
+    expect(await projet(b)).toBe(tout);
+    await b.toucher('les noms');
+    await b.attendre('un autre son', `${ETAT}.atelier.projet.pistes[${BASSE}].son.origine !== ''`);
+    expect(await b.page(`${ETAT}.atelier.projet.pistes[${BASSE}].son.origine`)).toMatch(/^nappes\//);
+    // Un doigt repris par le système rend le son d'avant.
+    const ici = await projet(b);
+    const q = await b.ou('les noms');
+    await b.doigts('touchStart', [[q.x + 20, q.y + 20]]);
+    for (let i = 1; i <= 4; i++) await b.doigts('touchMove', [[q.x + 20, q.y + 20 + i * 40]]);
+    await new Promise((ok) => setTimeout(ok, 300));
+    await b.doigts('touchCancel', []);
+    await b.attendre('rien d’essayé', `${ETAT}.atelier.essai === null`);
+    expect(await projet(b)).toBe(ici);
+    await b.toucher('fini');
+    await b.toucher('défaire');
+    expect(await projet(b)).toBe(tout);
+  });
+
+  it('un kit : en prendre un autre, régler son fût, un « défaire » chacun ; le ciel se touche', async () => {
+    const b = await ouvrir('sound-kit');
+    await b.page(`${ETAT}.bras.choisir(${KIT})`);
+    const origine = (t: number): Promise<string> => b.page(`${ETAT}.atelier.projet.pistes[${t}].son.origine`);
+    await b.toucher('groupe kit');
+    const tout = await projet(b);
+    const kit = (await b.cibles()).find((q) => q.nom.startsWith('kit '));
+    await b.toucher(kit?.nom ?? '');
+    await b.attendre('le kit', `${ETAT}.atelier.projet.pistes[${KIT}].son.origine !== ''`);
+    expect(await origine(KIT)).toMatch(/^kits\//);
+    const pris = await projet(b);
+    await b.toucher('groupe fut');
+    const huit = { tranche: KIT, rang: 0, id: 'fut_huit.declin' } as const;
+    await b.toucher('réglage fut_huit.declin@0');
+    await b.glisser('dessin', 90);
+    expect(await b.valeur(huit)).toBeGreaterThan(1);
+    await b.toucher('défaire');
+    expect(await projet(b)).toBe(pris);
+    await b.toucher('défaire');
+    expect(await projet(b)).toBe(tout);
+    // Un autre bras touché pendant que le son arrive : le son va au bras où était le doigt.
+    await b.toucher('groupe kit');
+    await b.page(`(async () => { const e = ${ETAT}.ecran, q = (n) => e.cibles.find((c) => c.nom.startsWith(n));
+      for (const n of ['kit ', 'bras 1']) { const c = q(n); e.doigts.poser(7, c.x + 5, c.y + 5); e.doigts.lever(7); } })()`);
+    await b.attendre('le kit, sur son bras', `${ETAT}.atelier.projet.pistes[${KIT}].son.origine !== ''`);
+    expect(await origine(0)).toBe('');
+    // Une étoile se prend comme un nom.
+    await b.page(`${ETAT}.bras.choisir(${BASSE})`);
+    await b.toucher('la liste des sons');
+    await b.toucher('famille 1');
+    const d = await b.ou('dessin');
+    await b.doigts('touchStart', [[d.x + (d.l * 26) / 128, d.y + (d.h * 21) / 64]]);
+    await b.doigts('touchEnd', []);
+    await b.attendre('l’étoile', `${ETAT}.atelier.projet.pistes[${BASSE}].son.origine.startsWith('nappes/')`);
+  });
+
+  it('quatre mille gestes au hasard, sans une erreur', { timeout: 240_000 }, async () => {
+    const b = await ouvrir('sound-hasard');
+    const bilan = await b.page<{ gestes: number; erreurs: string[]; bandes: number; ms: number }>(`(async () => {
+      const B = ${ETAT}, e = B.ecran, erreurs = [];
+      const dire = console.error; console.error = (...x) => { erreurs.push(x.map(String).join(' ')); };
+      let g = 5020; const h = () => ((g = (g * 1103515245 + 12345) % 2147483648) / 2147483648);
+      const image = () => new Promise((ok) => requestAnimationFrame(ok));
+      const LOIN = /^onglet|^LIVE|^lecture/;
+      let gestes = 0;
+      while (gestes < 4000) {
+        for (let k = 0; k < 8; k++, gestes++) {
+          try {
+            const la = e.cibles.filter((q) => !LOIN.test(q.nom)); const q = la[Math.floor(h() * la.length)];
+            if (!q) { B.bras.aller('sound'); break; }
+            const id = 1 + Math.floor(h() * 3); let [x, y] = [q.x + h() * q.l, q.y + h() * q.h];
+            e.doigts.poser(id, x, y);
+            for (let i = Math.floor(h() * 5); i > 0; i--) { x += (h() - 0.5) * 90; y += (h() - 0.5) * 60; e.doigts.bouger(id, x, y); }
+            if (h() < 0.9) e.doigts.lever(id, h() < 0.1);
+          } catch (x) { erreurs.push(String(x?.stack ?? x)); }
+        }
+        await image();
+        if (B.bras.onglet !== 'sound') B.bras.aller('sound');
+        if (gestes % 400 === 0) B.atelier.basculerLecture();
+      }
+      e.doigts.toutLever(); await image(); console.error = dire;
+      return { gestes, erreurs: [...new Set(erreurs)].slice(0, 10), bandes: e.cibles.length, ms: e.cout / e.images };
+    })()`);
+    expect(bilan.erreurs).toEqual([]);
+    expect(b.journal()).not.toMatch(/Erreur/);
+    expect(bilan.gestes).toBeGreaterThanOrEqual(4000);
+    expect(bilan.bandes).toBeGreaterThan(10);
+    // Une image de cet écran, calcul seul : pour le dire, pas pour en juger.
+    writeFileSync(join(PHOTOS, 'sound-cout.txt'), `${bilan.ms.toFixed(2)} ms\n${b.journal()}`);
+  });
+
+  it('les photos, à côté des planches', async () => {
+    const b = await ouvrir('sound-photos');
+    await photographier(b, 'main');
+    await b.toucher('groupe filtre');
+    await b.toucher('réglage filtre1.coupure@0');
+    await photographier(b, 'filtre');
+    await b.toucher('réglage filtre1.env@0');
+    await photographier(b, 'filtre-env');
+    await b.toucher('groupe osc');
+    await b.toucher('réglage osc1.demi_tons@0');
+    await photographier(b, 'osc');
+    await b.toucher('groupe env');
+    await b.toucher('réglage env_ampli.attaque@0');
+    await photographier(b, 'env');
+    await b.toucher('groupe lfo');
+    await photographier(b, 'lfo');
+    await b.toucher('groupe fx');
+    await photographier(b, 'fx-vide');
+    await b.page(
+      `${ETAT}.atelier.faire({ op: 'poser_effet', tranche: ${BASSE}, emplacement: 0, effet: { sorte: 'echo', reglages: {} } })`,
+    );
+    await b.toucher('effet 1');
+    if ((await b.page(`${ETAT}.bras.feuille`)) !== null) await b.toucher('fini');
+    await b.toucher('réglage echo.retour@0');
+    await photographier(b, 'fx');
+    await b.toucher('effet 1');
+    await photographier(b, 'effets');
+    await b.toucher('fini');
+    await b.toucher('la liste des sons');
+    await photographier(b, 'sons');
+    await b.toucher('fini');
+    await b.page(`${ETAT}.bras.choisir(${KIT})`);
+    await b.toucher('groupe kit');
+    await photographier(b, 'son-kit');
+    await b.toucher('groupe fut');
+    await photographier(b, 'fut');
+    await b.toucher('la liste des sons');
+    await photographier(b, 'sons-kit');
+  });
+  it('sur le plus petit iPhone', async () => {
+    const b = await ouvrir('sound-petit', IPHONES.petit);
+    await b.toucher('groupe filtre');
+    await b.toucher('réglage filtre1.coupure@0');
+    await photographier(b, 'petit');
+    expect(await b.hors()).toEqual([]);
+    expect(await b.petites(/^touche/)).toEqual([]);
+    await b.toucher('la liste des sons');
+    await photographier(b, 'petit-sons');
+    expect(await b.hors()).toEqual([]);
+    expect(await b.petites()).toEqual([]);
+  });
+});

@@ -101,6 +101,7 @@ struct OptionsAtelier {
     bool maitre = false;
     bool hors_ligne = false;        // l'export : le calcul le plus fin (Contexte::hors_ligne)
     bool live = false;              // les effets du live, devant ce bout (live/live.h). Le vrai moteur seul : ils ne s'exportent pas
+    int facteur = 0;                // la puissance : les voix à 8, 4 ou 2 fois la fréquence de la carte ; 0 : ce qu'elle demande (noyau/bloc.h)
 };
 
 // Comment tout tombe ensemble, en trames (Atelier::aligner).
@@ -173,6 +174,8 @@ public:
     // La carte a changé de fréquence : tout est préparé à nouveau, les réglages restent. À appeler quand
     // le fil du son ne tourne pas ; ce qui sonnait se tait.
     void frequence(double f);
+    // Ce qui sonnait se tait, les réglages restent. De même : le fil du son ne tourne pas.
+    void vider();
     // Le fil du son ne tourne pas : ce qui attendait qu'il le lise se fait ici, dans le fil des ordres.
     // Sans cela, la file se remplirait tant que la carte est fermée.
     void a_l_arret();

@@ -154,7 +154,38 @@ export interface Piste extends Bus {
   /** Le son de la DS tel quel (projet importé) : « patch » et ses 68 valeurs (40 avant la version 10 de la DS) ; pour la batterie, « son », « modele »,
    * « echo », « volume », « envoi ». Et ce qui n'a pas de réglage ici : « canal », « sortie ». */
   readonly ds: Reglages;
+  /** Ce qu'elle a laissé dans les types où elle n'est plus (changer_sorte) ; absent : elle n'en a pas changé. */
+  readonly gardes?: Gardes;
 }
+
+/** Ce qu'une piste a laissé dans un type, et retrouve en y revenant (S512, sortes.ts). Le moteur n'en reçoit rien. */
+export interface GardeDeSorte {
+  /** La tranche où elle était. */
+  readonly adresse: number;
+  /** Son côté, DS ou Atelier. */
+  readonly reglages: Reglages;
+  /** Ce qui, dans son motif, faisait ce type : son sens, et s'il suivait les accords. */
+  readonly motif: Reglages;
+  readonly son: Son;
+  readonly effets: readonly (Effet | null)[];
+  /** Ses envois. */
+  readonly tranche: Reglages;
+  readonly ds: Reglages;
+  /** D'un kit : ses huit fûts et leurs frappes. */
+  readonly futs: readonly Fut[];
+  /** D'un instrument devenu un kit : ses pas. Vide si la piste les a encore, ou si le kit les referait. */
+  readonly pas: readonly Pas[];
+  /** Les variations (0 à 3) où elle ne jouait rien, quand l'autre type y jouait : elles restent vides à son retour. */
+  readonly vides: readonly number[];
+  /** Ce que ses pas ont perdu en changeant de type : les verrous d'un effet qui n'y est plus. « pas.actif » dit s'ils
+   * jouaient. Vide : rien. */
+  readonly verrous: readonly Pas[];
+  /** D'une mélodie : les pas qui jouaient C3, que rien n'écrit. Les autres pas sans note n'en avaient pas encore. */
+  readonly c3: readonly number[];
+  readonly autres?: Reglages;
+}
+/** Par type ; « autres » : ceux qu'une version plus neuve connaît. */
+export type Gardes = { readonly [S in Sorte]?: GardeDeSorte } & { readonly autres?: Reglages };
 
 /** D'où vient un projet importé de la DS. */
 export interface Origine {
@@ -463,8 +494,14 @@ export const lesPlugins = (p: Projet): readonly PluginDuProjet[] =>
 export const pluginDe = (p: Projet, tranche: number, rang: number): PluginPose | undefined =>
   busDe(p, tranche)?.effets[rang]?.plugin;
 
+/** Ce que les pistes ont laissé dans d'autres types : rien n'en joue, mais le fichier le porte. */
+const lesGardes = (p: Projet): readonly GardeDeSorte[] =>
+  p.pistes.flatMap(({ gardes }) => SORTES.flatMap((s) => gardes?.[s] ?? []));
+
 /** Ce que pèsent les états du projet dans son fichier. */
-export const poidsDesEtats = (p: Projet): number => lesPlugins(p).reduce((n, x) => n + x.plugin.etat.length, 0);
+export const poidsDesEtats = (p: Projet): number =>
+  lesPlugins(p).reduce((n, x) => n + x.plugin.etat.length, 0) +
+  lesGardes(p).reduce((n, g) => n + g.effets.reduce((m, e) => m + (e?.plugin?.etat.length ?? 0), 0), 0);
 
 /** Un sample du projet, et où il est. */
 export interface SampleDuProjet {
@@ -490,7 +527,11 @@ export const aDesSonsDuLab = (p: Projet): boolean =>
 export const poidsDesSamples = (p: Projet): number =>
   lesSamples(p).reduce((n, x) => n + x.echantillon.octets.length, 0) +
   Object.values(p.origine?.sons ?? {}).reduce((n, x) => n + x.length, 0) +
-  p.pistes.reduce((n, { son: { sample: s } }) => n + (s && !estDeLOrigine(p.origine, s) ? s.octets.length : 0), 0);
+  [...p.pistes.flatMap((x) => [x]), ...lesGardes(p)].reduce(
+    (n, { son: { sample: s } }) => n + (s && !estDeLOrigine(p.origine, s) ? s.octets.length : 0),
+    0,
+  ) +
+  lesGardes(p).reduce((n, g) => n + g.futs.reduce((m, f) => m + (f.echantillon?.octets.length ?? 0), 0), 0);
 
 // --- Les cibles ---------------------------------------------------------------------------------
 
@@ -533,6 +574,15 @@ export function reglageVise(
   const r = reglageNomme(c.id);
   if (r === undefined || r.retire || !(par === 'fil' ? r.seModule : r.seVerrouille)) return null;
   return aSaPlace(r, tranche, c.rang, kit) ? { ...c, r } : null;
+}
+
+/** L'emplacement que vise cette cible, si c'est un effet. Un effet inconnu se reconnaît au nom de sa sorte. */
+export function emplacementVise(cible: string, effets: readonly (Effet | null)[]): number | null {
+  const { id, rang } = lireCible(cible);
+  const r = reglageNomme(id);
+  if (rang >= NOMBRES.emplacements) return null;
+  if (r !== undefined) return r.portee === 'effet' ? rang : null;
+  return effets[rang]?.sorte === id.slice(0, id.indexOf('.')) ? rang : null;
 }
 
 /** Le dessin d'un LFO ; vide s'il n'en a pas. */

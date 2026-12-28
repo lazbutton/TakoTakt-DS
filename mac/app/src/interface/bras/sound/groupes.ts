@@ -1,0 +1,113 @@
+// Ce que montre SOUND, sans écran : d'une piste vers ses groupes, d'un groupe vers ses cases. Un groupe tient sur huit
+// cases, deux rangées de quatre ; celui qui en a davantage a plusieurs pages (trois oscillateurs et la voix, deux filtres,
+// quatre LFO), et toucher son mot une seconde fois passe à la suivante.
+import { aUnKit, type Projet } from '../../../modele';
+import { casesDeLEffet, dessinDeLaPlace } from './chaine';
+import { casesDeLaVoix, casesDeLEnveloppe, casesDeLOsc, casesDuFiltre, lesHuitCases, type Case } from './instrument';
+import { casesDuFut, casesDuKit } from './kit';
+import type { Dessin, Montre } from './montre';
+import { casesDuLfo } from './mouvement';
+import { GROUPES_DU_SON } from '../../textes/bras-sound';
+
+export type IdGroupe = keyof typeof GROUPES_DU_SON;
+export interface Groupe {
+  readonly id: IdGroupe;
+  readonly nom: string;
+  /** Combien de pages. */
+  readonly pages: number;
+  /** La case que règle le dessin tant qu'on n'en a pas choisi. */
+  readonly phare: number;
+}
+const groupe = (id: IdGroupe, pages = 1, phare = 0): Groupe => ({ id, nom: GROUPES_DU_SON[id], pages, phare });
+
+const D_UN_INSTRUMENT: readonly Groupe[] = [
+  groupe('main'),
+  groupe('osc', 4),
+  // CUTOFF avant TYPE, RATE avant SHAPE : ce qu'un doigt cherche.
+  groupe('filtre', 2, 1),
+  groupe('env', 2),
+  groupe('lfo', 4, 1),
+  groupe('fx'),
+];
+const D_UN_KIT: readonly Groupe[] = [groupe('kit'), groupe('tout'), groupe('fut'), groupe('fx')];
+
+export const groupesDe = (kit: boolean): readonly Groupe[] => (kit ? D_UN_KIT : D_UN_INSTRUMENT);
+/** Le groupe de ce nom, ou le premier : une piste changée de type n'a plus les mêmes. */
+export const groupeDe = (kit: boolean, id: IdGroupe): Groupe => {
+  const l = groupesDe(kit);
+  return l.find((g) => g.id === id) ?? (l[0] as Groupe);
+};
+
+/** Où l'on est dans SOUND. */
+export interface Lieu {
+  readonly tranche: number;
+  readonly groupe: IdGroupe;
+  /** La page du groupe, de 0. */
+  readonly page: number;
+  /** Le fût choisi d'un kit, et la place choisie de la chaîne. */
+  readonly fut: number;
+  readonly place: number;
+}
+/** Les cases de ce lieu : huit, ou quatre sous les kits et sous la chaîne ; null : une case vide. */
+export function casesDe(p: Projet, l: Lieu): readonly Case[] {
+  const { tranche } = l;
+  const kit = aUnKit(p, tranche);
+  switch (groupeDe(kit, l.groupe).id) {
+    case 'main':
+    case 'tout':
+      return lesHuitCases(p, tranche, kit);
+    case 'osc':
+      return l.page >= 3 ? casesDeLaVoix(p, tranche) : casesDeLOsc(p, tranche, ([1, 2, 3] as const)[l.page] ?? 1);
+    case 'filtre':
+      return casesDuFiltre(p, tranche, l.page === 1 ? 2 : 1);
+    case 'env':
+      return casesDeLEnveloppe(p, tranche, l.page);
+    case 'lfo':
+      return casesDuLfo(p, tranche, l.page);
+    case 'fx':
+      return casesDeLEffet(p, tranche, l.place);
+    case 'kit':
+      return casesDuKit(p, tranche);
+    case 'fut':
+      return casesDuFut(p, tranche, l.fut);
+  }
+}
+
+/** Le réglage que mène un doigt sur le dessin : celui qu'on a choisi, sinon le premier du groupe ; null : aucun. */
+export function mene(p: Projet, l: Lieu, choisi: string | null): Montre | null {
+  const cases = casesDe(p, l);
+  const phare = groupeDe(aUnKit(p, l.tranche), l.groupe).phare;
+  return cases.find((c) => c?.id === choisi) ?? cases[phare] ?? cases.find((c) => c !== null) ?? null;
+}
+/** Le dessin du haut : celui du réglage choisi ; tant qu'on n'en a pas choisi, celui du groupe, sans rien d'allumé. */
+export function dessinDuHaut(p: Projet, l: Lieu, choisi: string | null): Dessin {
+  const m = mene(p, l, choisi);
+  if (m === null) return dessinDeLaPlace(p, l.tranche, l.place);
+  return m.id === choisi ? m.dessin : { ...m.dessin, page: { ...m.dessin.page, molette: -1 } };
+}
+/** La case qu'on touche sur le dessin, d'après la molette sous le doigt (de 0 à 3) ; null : il n'en porte pas. */
+export function sousLeDessin(cases: readonly Case[], dessin: Dessin, molette: number): Montre | null {
+  return cases.find((c) => c?.dessin.page.cle === dessin.page.cle && c.dessin.page.molette === molette) ?? null;
+}
+
+// --- Ce que SOUND laisse de côté -----------------------------------------------------------------------
+
+/** Les réglages d'un son que le téléphone debout ne montre pas, et pourquoi. Ils restent dans le son, intacts. Un essai
+ * refuse un réglage du registre qui ne serait ni montré, ni ici. */
+export const LAISSES: readonly (readonly [motif: RegExp, pourquoi: string])[] = [
+  [/^osc\d\.phase$/, 'le départ de l’onde : se règle à l’œil sur un grand écran'],
+  [/^osc\d\.stereo$/, 'WIDTH, dans MAIN, mène déjà la largeur du son'],
+  [
+    /^melange\.(bruit_sorte|bruit_frequence|sub_octave|sub_onde)$/,
+    'le grain du bruit et du sub : aucun dessin ne les montre',
+  ],
+  [/^melange\.(unisson|glisse_loi)$/, 'des lois de la console, posées à l’import d’un son de la DS'],
+  [/^ampli\.volume$/, 'le volume de la piste est dans TRACKS'],
+  [/^ampli\.pano$/, 'le pano de la piste est au mixage'],
+  [/^ampli\.longueur$/, 'c’est DECAY, dans MAIN'],
+  [/^filtre\d\.(voyelle|melange)$/, 'aucun dessin ne les montre ; un son d’usine les garde'],
+  [/^filtres\.routage$/, 'l’un après l’autre, ou de front : aucun dessin ne le montre'],
+  [/^env_\w+\.(delai|palier|boucle|courbe|courbe_attaque)$/, 'quatre temps par enveloppe, ceux des montagnes russes'],
+  [/^lfo\d\.phase$/, 'START dit déjà d’où il part'],
+  [/^lfo\d\.stereo$/, 'sans effet au moteur'],
+];

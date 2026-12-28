@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Elle joue encore derrière. Aucune autre capacité : ni micro, ni iCloud ; le réseau ne sert qu'à chercher une mise
+	     à jour, quand on le demande (Atelier/Maj), et iOS n'en demande pas la permission. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+	<!-- L'appui long sur l'icône : le banc (Atelier/Banc), la mise à jour (Atelier/Maj). -->
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>banc</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Bench</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Can this phone play a full song?</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>gauge.with.needle</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>maj</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Update</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Look for a newer version</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>arrow.down.circle</string>
+		</dict>
+	</array>
+	<!-- La mise à jour (Atelier/Maj) : le dépôt des releases, et la version de cette app (0 : pas publiée ; publier.sh y
+	     met le nombre de commits). -->
+	<key>AtelierDepot</key>
+	<string>lazbutton/TakoTakt-DS</string>
+	<key>AtelierVersion</key>
+	<string>$(ATELIER_VERSION)</string>
+	<!-- Une seule fenêtre, sur l'iPad aussi : il n'y a qu'un moteur. -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<!-- Les fichiers que l'app ouvre (S411) : ses morceaux, et les projets de la DS, qu'elle importe. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Atelier song</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.takotakt.atelier.morceau</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>TakoTakt DS song</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.takotakt.ds.projet</string>
+			</array>
+		</dict>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.takotakt.atelier.morceau</string>
+			<key>UTTypeDescription</key>
+			<string>Atelier song</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>atelier</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<!-- Ceux de la DS ne sont pas à cette app : elle dit seulement qu'elle les connaît. -->
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.takotakt.ds.projet</string>
+			<key>UTTypeDescription</key>
+			<string>TakoTakt DS song</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>sds</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.takotakt.ds.son</string>
+			<key>UTTypeDescription</key>
+			<string>TakoTakt Lab sound</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>son</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<!-- Le dossier de l'app se voit dans Fichiers, et ses morceaux s'y ouvrent sur place. -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

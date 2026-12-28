@@ -152,6 +152,20 @@ const CARTONS_DU_GENRE = new Map(
     [...PIEUVRE.cartons, ...CARTONS].filter((f) => ECRANS[f]?.FICHE.repos['nom'] === genre),
   ]),
 );
+/** Le carton d'une scène qui part : un de ceux qui vont à son genre, chacun son « tour » ; null : aucun ne lui va. */
+export function cartonDe(p: Projet, scene: number, tour: number): string | null {
+  const l = CARTONS_DU_GENRE.get(genreDe(p, scene)) ?? [];
+  return l[tour % Math.max(l.length, 1)] ?? null;
+}
+/** Un spectre en trente-deux bandes, de 0 à 1 ; null : le moteur n'en dit rien. */
+export function enBandes(l: readonly number[] | null): number[] | null {
+  if (l === null || l.length < 2) return null;
+  return Array.from({ length: 32 }, (_, i) => {
+    const x = (i / 31) * (l.length - 1);
+    const [a, b] = [l[Math.floor(x)] ?? -90, l[Math.min(Math.ceil(x), l.length - 1)] ?? -90];
+    return borne((a + (b - a) * (x % 1) + 66) / 54);
+  });
+}
 /** Ce qui compte les quatre dernières mesures. */
 const COMPTES = ['carton-compte', 'plongeoir'] as const;
 
@@ -198,6 +212,8 @@ export function motDe(o: Operation, p: Projet): string {
     case 'dupliquer_piste':
     case 'deplacer_piste':
       return 'TRACK';
+    case 'changer_sorte':
+      return 'TYPE';
     case 'ensemble':
       return court(o.nom) || (o.operations[0] === undefined ? 'CHANGE' : motDe(o.operations[0], p));
     case 'remettre':
@@ -466,6 +482,9 @@ export class Regie {
         return this.annoncer('annonce-copie', { quoi: court(nomDeLaPiste(p, o.tranche)) }, 1.8);
       case 'deplacer_piste':
         return this.toucher(pageDesPistes(o.tranche, 0));
+      case 'changer_sorte':
+        // Sa tranche a pu changer, pas sa place.
+        return this.toucher(pageDesPistes(p.places[avant.places.indexOf(o.tranche)] ?? o.tranche, 0));
       case 'ensemble': {
         const premiere = o.operations.find((x) => x.op !== 'teinter_piste');
         if (premiere !== undefined) this.voirLOperation(premiere, avant, p);
@@ -507,10 +526,8 @@ export class Regie {
     this.changerDeVue();
     if (this.touche !== null) return;
     const p = atelier.entendu;
-    const l = CARTONS_DU_GENRE.get(genreDe(p, scene)) ?? [];
-    const ecran = l[this.cartons++ % Math.max(l.length, 1)];
-    if (ecran !== undefined)
-      this.annoncer(ecran, { nom: court(nomsDesScenes(p)[scene] ?? '', 9) }, CARTON, true, 'scene');
+    const ecran = cartonDe(p, scene, this.cartons++);
+    if (ecran !== null) this.annoncer(ecran, { nom: court(nomsDesScenes(p)[scene] ?? '', 9) }, CARTON, true, 'scene');
   }
 
   // --- Les vues -----------------------------------------------------------------------------------
@@ -752,7 +769,7 @@ export class Regie {
     const combien = jouent.reduce((s, x) => s + x, 0) / Math.max(nombreDePistes(), 1);
     const scene = this.direct?.scene ?? 0;
     const energie = borne(0.1 + 0.65 * combien + energieDe(p, scene) / 100 + live.energie / 4);
-    const bandes = this.bandes();
+    const bandes = enBandes(atelier.regards.spectre(7));
     const etat = {
       nb: Math.max(nombreDePistes(), 1),
       jouent,
@@ -770,15 +787,5 @@ export class Regie {
       this.regard?.();
       this.regard = null;
     }
-  }
-  /** Le spectre de la sortie en trente-deux bandes, de 0 à 1 ; null : le moteur n'en dit rien. */
-  private bandes(): number[] | null {
-    const l = atelier.regards.spectre(7);
-    if (l === null || l.length < 2) return null;
-    return Array.from({ length: 32 }, (_, i) => {
-      const x = (i / 31) * (l.length - 1);
-      const [a, b] = [l[Math.floor(x)] ?? -90, l[Math.min(Math.ceil(x), l.length - 1)] ?? -90];
-      return borne((a + (b - a) * (x % 1) + 66) / 54);
-    });
   }
 }

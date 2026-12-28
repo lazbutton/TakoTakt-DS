@@ -1,6 +1,7 @@
 // TakoTakt Atelier : la fabrique des modules (voir modules.h).
 #include <array>
 #include <atomic>
+#include <cstddef>
 #include <vector>
 
 #include "noyau/modules.h"
@@ -61,6 +62,14 @@ Inscription::Inscription(int rang, std::uint8_t numero, Niveau niveau, FaitSourc
 }
 Inscription::Inscription(std::uint8_t sorte, FaitEffet f) { tout().effets[sorte] = f; }
 Inscription::Inscription(int rang, FaitInstrument f) { tout().batteries.ajouter(rang, f); }
+
+int inscrits() {
+    const Tout& t = tout();
+    std::size_t n = t.oscillateurs.tous.size() + t.filtres.tous.size() + t.batteries.tous.size();
+    for (const Source& s : t.sources) n += s.qui.tous.size();
+    for (const FaitEffet f : t.effets) n += f != nullptr ? 1 : 0;
+    return static_cast<int>(n);
+}
 
 std::unique_ptr<Oscillateur> oscillateur() {
     FaitOscillateur f = tout().oscillateurs.choisir(exemples.load());

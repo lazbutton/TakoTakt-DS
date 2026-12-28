@@ -48,6 +48,18 @@
 
 namespace atelier::lien {
 
+// Comment il se lance. Ces valeurs sont celles du programme du Mac.
+struct OptionsMoteur {
+    bool avec_son = true;           // la carte et les ports MIDI ; sinon (--sans-son), une sortie muette qui avance à la même heure
+    // Avec le calcul de l'export, plus fin et trop lent pour jouer ; un essai compare alors ce qu'on entend au fichier, octet
+    // pour octet.
+    bool comme_l_export = false;
+    int facteur = 0;                // la puissance (OptionsAtelier::facteur)
+    int fils = 0;                   // ceux qui aident le fil du son, huit au plus ; 0 : quatre, pour un Mac (FILS_DE_PISTE)
+    bool a_zero = false;            // la carte s'ouvre, et rien ne s'entend (materiel/rappel.h)
+    bool plugins = true;            // non : là où il n'y en a pas (embarque/), rien ne se cherche ni ne se garde
+};
+
 class Moteur {
 public:
     // « avec_son » : la carte du Mac ; sinon (--sans-son), une sortie muette qui avance à la même heure.
@@ -55,10 +67,13 @@ public:
     // Avec cette sortie-là : un essai fait tourner le fil du son lui-même, bloc par bloc.
     Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie)
         : Moteur(serveur, avec_son, std::move(sortie), materiel::creer_midi(avec_son)) {}
-    // Et ces ports MIDI-là. « comme_l_export » : avec le calcul de l'export, plus fin et trop lent pour jouer ; un essai
-    // compare alors ce qu'on entend au fichier, octet pour octet.
+    // Et ces ports MIDI-là.
     Moteur(Serveur& serveur, bool avec_son, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi,
-           bool comme_l_export = false);
+           bool comme_l_export = false)
+        : Moteur(serveur, OptionsMoteur{avec_son, comme_l_export}, std::move(sortie), std::move(midi), std::make_unique<ExportAPart>()) {}
+    // Et cette façon d'exporter.
+    Moteur(Serveur& serveur, const OptionsMoteur& options, std::unique_ptr<materiel::Sortie> sortie, std::unique_ptr<materiel::Midi> midi,
+           std::unique_ptr<Export> exporte);
     ~Moteur();
     Moteur(const Moteur&) = delete;
     Moteur& operator=(const Moteur&) = delete;
@@ -81,6 +96,21 @@ public:
     const sequence::Place& place() const { return place_; }
     void entendre_la_place();
     void fermer();
+
+    // La veille d'une app de téléphone : la sortie se ferme, plus aucun fil ne tourne, et rien ne la rouvre. Ce qui jouait
+    // reprend au réveil, là où il en était. Les messages se font toujours : une lecture demandée attend le réveil.
+    void veiller(bool dort);
+    bool dort() const { return dort_; }
+    // L'app est passée derrière (S452) : ce qui joue joue encore, et dès que plus rien ne s'entend depuis une seconde, la veille
+    // vient d'elle-même. Revenue devant, c'est à qui appelle de la réveiller (veiller).
+    void derriere(bool oui) { derriere_ = oui; }
+    // Lire ou arrêter sans l'app : l'écran verrouillé d'un téléphone, dont la page est figée. Lire refait ce que l'app a lu en
+    // dernier : la boucle, ou le morceau d'où il s'est arrêté. Réveille le moteur s'il le faut.
+    void transport(bool lire);
+    // La lecture tourne, ou va s'entendre ; même quand l'app ne lit plus sa prise.
+    bool lit() const { return lit_; }
+    // La sortie ouverte ; nulle : fermée.
+    const materiel::Ouverte* ouverte() const { return est_ouverte_ ? &ouverte_ : nullptr; }
 
 private:
     using Heure = std::chrono::steady_clock::time_point;
@@ -120,11 +150,18 @@ private:
     bool sonner();
     bool ouvrir(const materiel::Choix& choix);
     void dire_place();
+    // Le système a pris la sortie (un appel) : la lecture s'arrête où elle en est, la sortie se ferme, et seul un geste la rouvre.
+    void interrompre();
+    // La carte est fermée, et il n'y en aura pas d'autre pour l'instant : la lecture s'arrête, et l'app le sait.
+    void arreter_sans_carte();
     bool deroule_a_dire() const { return atelier_mene_ && place_.deroule != deroule_dit_; }
     void dire_sorties();
     void dire(const std::vector<ds::Instantane>& entendus, Heure maintenant);
     // Ce que l'écran a demandé par « ecoute », et ce que font le mixage et les scènes.
     void dire_ce_qui_joue(std::uint32_t jouent);
+    // La variation de chaque piste, et celle qui l'attend (S510).
+    void dire_les_variations(const sequence::Place& p);
+    static msg::Variations variations_de(const sequence::Place& p);
     void dire_mixage(const Releve& dernier);
     void dire_spectres(std::uint64_t entendue, bool console);
     // Les messages d'avant S102 ne portent que huit tranches : la suite (10200 à 10204), pour les pistes de plus.
@@ -140,6 +177,12 @@ private:
     void noter_les_places();
     void lancer_export(const msg::Exporter& e, bool deroule);
     void suivre_export();
+    void abandonner_export(const std::string& pourquoi);
+    // L'export d'un morceau qui a une piste du côté de la DS, dans ce programme : la musique s'arrête, il prend la console, et
+    // la rend. Entre-temps rien ne se joue.
+    bool veut_la_console();
+    void preter_la_console(Demande& d);
+    void reprendre_la_console();
     // Ce que le moteur Atelier répond à un ordre : rien, « ignore » ou « erreur ».
     void suite(Atelier::Suite s, std::uint8_t quoi, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id);
     void jouer(std::uint8_t tranche, Sorte sorte, std::uint8_t note, std::uint16_t rang, double valeur);
@@ -169,6 +212,10 @@ private:
 
     Serveur& serveur_;
     bool avec_son_;
+    bool dort_ = false, au_reveil_ = false;     // en veille ; et la sortie se rouvrira au réveil
+    bool derriere_ = false;                     // l'app est derrière : la veille vient au premier silence
+    bool lit_ = false, deroulait_ = false;      // la lecture tourne ; et ce que l'app a lu en dernier est le déroulé
+    bool pretee_ = false;                       // la console est à l'export
     ds::FilConsole fil_;
     sequence::Conducteur conducteur_;
     Atelier atelier_;
@@ -240,12 +287,14 @@ private:
     static constexpr std::size_t DE_PLUS = TRANCHES - PISTE_DE_PLUS;
     msg::VoixSuite voix_suite_{PISTE_DE_PLUS, std::vector<std::uint8_t>(DE_PLUS)};
     msg::JouentSuite jouent_suite_dit_;
+    // Telles que l'app les sait : tant que rien n'est dit, la première, et aucune n'attend.
+    msg::Variations variations_dites_ = variations_de({});
     msg::BaissesSuite baisses_suite_{PISTE_DE_PLUS, std::vector<msg::Courbe>(DE_PLUS, {std::vector<float>(EMPLACEMENTS)})};
     bool niveaux_suite_muets_ = true, spectres_suite_muets_ = true;
     Heure envoi_{}, charge_{}, derniere_vie_{};
 
     std::optional<Chantier> chantier_;
-    Export export_;
+    std::unique_ptr<Export> export_;
     batterie::Ondes ondes_;                 // l'onde d'un fût, calculée dans un fil à elle
 
     plugins::Lieux lieux_;

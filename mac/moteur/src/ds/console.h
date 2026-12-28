@@ -64,6 +64,13 @@ public:
     bool charger(std::span<const std::uint8_t> sds, SonsDuLab sons = {});
     static bool lisible(std::span<const std::uint8_t> sds);
     void charger_demo();
+    // Y a-t-il déjà une console dans ce programme ? En faire une seconde l'arrêterait.
+    static bool une_la();
+    // De quoi la prêter à un export du même programme : tout ce qu'elle joue et tout ce qu'on lui a demandé, mis de côté ;
+    // puis repris, à l'arrêt, après que l'autre en a fait ce qu'il voulait.
+    struct Etat;
+    std::shared_ptr<const Etat> mettre_de_cote() const;
+    void reprendre(const Etat& avant);
     static std::vector<std::uint8_t> projet_neuf();     // « Sans titre », aucun pas
     // Le projet tel qu'il joue (coupures, écoute seule et tempo compris), en .sds.
     std::vector<std::uint8_t> projet() const;
@@ -126,7 +133,6 @@ public:
     static constexpr int TOUR_MAX = 64;
 
 private:
-    struct Etat;
     void remettre_a_neuf(SonsDuLab sons = {});
     void appliquer_ecoutes();
     bool sonne(int piste) const;

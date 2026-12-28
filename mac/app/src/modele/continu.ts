@@ -14,12 +14,14 @@ export const aLAtelier = (p: Projet): boolean =>
     (_, tranche) => !peutEtreALaDs(p, tranche) || valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }) !== 0,
   );
 
-/** Une piste qui arrive est à l'Atelier ; une piste qui s'en va peut être la dernière à y être. */
+/** Une piste qui arrive est à l'Atelier ; une piste qui s'en va, ou qui revient au type que joue la DS, peut être la
+ * dernière à y être. */
 const peutChangerDeCote = (o: Operation): boolean =>
   o.op === 'remettre' ||
   o.op === 'ajouter_piste' ||
   o.op === 'dupliquer_piste' ||
   o.op === 'retirer_piste' ||
+  o.op === 'changer_sorte' ||
   (o.op === 'regler' && o.adresse.id === 'piste.cote') ||
   (o.op === 'ensemble' && o.operations.some(peutChangerDeCote));
 

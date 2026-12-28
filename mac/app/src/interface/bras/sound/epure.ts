@@ -1,0 +1,98 @@
+// Un dessin du Pupitre sans ses cartouches (le nom du son, celui de la piste : ils se lisent déjà sous lui), et qui écrit
+// parfois autre chose que son nombre : l'iris compte en centièmes, on y lit des hertz. Rien ne se change dans ecrans/ :
+// il se dessine sans ses mots, et ils se posent ensuite, à leur place et dans leur gris.
+import { fin, largeurFin, largeurPetit, petit } from '../../etabli/lettres';
+import { motsDe, type MotEcrit } from '../../etabli/toile';
+import type { Fine } from '../../pupitre/ecrans/toile-hd.js';
+import { ECRANS, type Ecran, type Etat } from '../../pupitre/ecrans/tous.js';
+
+/** Un cartouche : un cadre de huit points de haut, tracé d'un seul trait. L'écran n'a qu'un cadre, celui de ce qu'on a
+ * choisi : aucun dessin n'y apporte le sien. */
+const estUnCartouche = (P: Parameters<Fine['trait']>[0]): boolean => {
+  const [a, b, c, , e] = P;
+  return (
+    P.length === 5 && !!a && !!b && !!c && !!e && c[1] - b[1] === 8 && b[1] === a[1] && b[0] > a[0] && e[0] === a[0]
+  );
+};
+/** Dessine sans cartouche ; « mots » faux : sans rien écrire non plus, la toile retient ce qu'il aurait écrit. */
+function nu(e: Ecran, T: Fine, etat: Etat, t: number, mots: boolean): void {
+  const trait = T.trait.bind(T);
+  T.trait = (P, ...reste) => (estUnCartouche(P) ? T : trait(P, ...reste));
+  T.sansTexte = !mots;
+  try {
+    e.dessiner(T, { ...e.FICHE.repos, ...etat } as Etat, t);
+  } finally {
+    T.sansTexte = false;
+    // Le sien, posé par-dessus celui de sa classe.
+    delete (T as { trait?: Fine['trait'] }).trait;
+  }
+}
+const leDessin = (nom: string): Ecran => {
+  const e = ECRANS[nom];
+  if (e === undefined) throw new Error(`pas d'écran « ${nom} »`);
+  return e;
+};
+/** Le même dessin, sans ses cadres. */
+export function sansCadre(nom: string): Ecran {
+  const e = leDessin(nom);
+  return { FICHE: e.FICHE, dessiner: (T, etat, t) => nu(e, T, etat, t, true) };
+}
+/** Le ciel : ses étoiles, la famille et le nom ; ni variation ni volume, qui ne se règlent pas là. */
+export function cielEpure(): Ecran {
+  const e = leDessin('ciel');
+  return {
+    FICHE: e.FICHE,
+    dessiner(T, etat, t) {
+      nu(e, T, etat, t, false);
+      const famille = e.FICHE.molettes[0]?.choix?.[etat.v[0] ?? 0];
+      for (const m of [...motsDe(T)])
+        if (m.s !== '' && (m.s === famille || m.s === etat['nom'])) poser(T, m, m.s, m.s === famille ? 7 : 15);
+    },
+  };
+}
+const dansLeCartouche = (m: MotEcrit): boolean => m.h === 5 && m.y === 3 && m.x > 64;
+
+/** Les gris d'un mot et d'un nombre : au repos ; celui qu'on tourne ; les autres pendant ce temps (lettres.js). */
+const grisDe = (actif: number, i: number, nombre: boolean): number =>
+  actif < 0 ? (nombre ? 15 : 7) : actif === i ? 15 : nombre ? 6 : 3;
+
+/** « ecrits » : par molette, ce qui s'écrit à la place du nombre ; dans l'état, sous ce nom. */
+export function epure(nom: string): Ecran {
+  const e = leDessin(nom);
+  const noms = e.FICHE.molettes.map((m) => m.nom ?? '');
+  return {
+    FICHE: e.FICHE,
+    dessiner(T, etat, t) {
+      const siens = (etat['noms'] as readonly string[] | undefined) ?? [];
+      const ecrits = (etat['ecrits'] as readonly (string | undefined)[] | undefined) ?? [];
+      nu(e, T, etat, t, false);
+      // Un nombre suit toujours le nom de sa molette.
+      let ici = -1;
+      for (const m of [...motsDe(T)]) {
+        if (m.s === '' || dansLeCartouche(m)) continue;
+        const i = m.h === 5 ? noms.indexOf(m.s) : -1;
+        if (i >= 0) ici = i;
+        const s = i >= 0 ? siens[i] || m.s : ici >= 0 ? (ecrits[ici] ?? m.s) : m.s;
+        const gris = ici >= 0 ? grisDe(etat.actif, ici, i < 0) : etat.actif < 0 ? 15 : 8;
+        poser(T, m, s, gris);
+        if (i < 0) ici = -1;
+      }
+    },
+  };
+}
+/** L'écart entre deux grandes lettres d'un nom, et de quoi le dire : le type de « fin » ne le connaît pas. */
+const SERRE = 2;
+const enGrand = fin as (T: Fine, x: number, y: number, s: string, r: number, gris: number, ecart?: number) => void;
+/** Écrit ce mot au milieu de la place qu'avait l'autre. */
+function poser(T: Fine, m: MotEcrit, s: string, gris: number): void {
+  const milieu = m.x + (m.l - 1) / 2;
+  if (m.h === 5) {
+    petit(T, s === m.s ? m.x : Math.max(Math.round(milieu - (largeurPetit(s) - 1) / 2), 0), m.y, s, gris);
+    return;
+  }
+  const r = (m.h - 1) / 4;
+  // Un nom en haut d'un dessin serre ses lettres : le même écart qu'il avait.
+  const ecart = largeurFin(m.s, r) === m.l ? undefined : SERRE;
+  const x = s === m.s ? m.x : Math.max(Math.round(milieu - (largeurFin(s, r) - 1) / 2), 0);
+  enGrand(T, x, m.y, s, r, gris, ecart);
+}

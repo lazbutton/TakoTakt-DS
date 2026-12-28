@@ -27,6 +27,12 @@ Un cinquième plan repense la batterie, le 26 décembre 2026 : `PLAN-BATTERIE.md
 
 La grille de pads d'un kit a disparu, en Expert aussi. Un morceau d'avant s'ouvre et sonne comme avant. La passe de ce plan est courte, sur la demande de l'utilisateur : 2 069 essais sans fenêtre, 733 du moteur, les douze parcours de la batterie dans l'app et une vingtaine d'avant, à 0 échec. **Rien n'a été écouté, aucun contrôleur branché** : `PLAN-BATTERIE.md`, « Où on en est ».
 
+**Sur l'iPhone et l'iPad** (`PLAN-IPHONE.md`, fini le 28 décembre 2026) : le même moteur, compilé en bibliothèque, tourne dans une app (`iphone/`), et la page lui parle par `app/src/pont-coque/`, qui fournit `window.atelier` hors d'Electron. La page est l'**établi** : tout en noir, les pistes à gauche, les sections en haut (SONG, COMPOSE, SOUND et ses dix étapes, MIX, LIVE), deux écrans à régler, la bande à jouer en bas. « + » ajoute une piste parmi huit instruments, la double ou l'ôte ; le nom du morceau ouvre le plan des pages ; ce qu'on vient de faire s'annonce un instant par un dessin. Il se tient couché sur l'iPhone, la page dans ses marges sûres, et dans les deux sens sur l'iPad (debout, les quatre écrans l'un sous l'autre ; en fenêtre réduite, la ligne des noms du téléphone) ; à 2100 points de large, une étagère ; un clavier branché a 1 à 5 et les flèches. Derrière une autre app, elle joue encore si la lecture tourne, sinon le moteur s'endort ; un appel arrête la lecture. Une app installée à la main saura se mettre à jour depuis GitHub (appui long sur son icône, « Update ») ; aucune version n'est encore publiée. Sur le Mac, View › Pocket layout ouvre l'établi par-dessus la fenêtre. Tout passe dans le simulateur ; sur un iPhone 14 Pro, la démo a joué et le banc dit que la qualité du Mac tient ; le toucher et le casque ne sont pas jugés. Le détail : `iphone/LISEZMOI.md`.
+
+**L'iPhone debout** (`PLAN-IPHONE-DEBOUT.md`, sa vague 0 faite le 28 décembre 2026) : tenu debout, il s'ouvre sur huit bras, un par piste (`app/src/interface/bras/`) ; couché, sur l'établi. Tourner le téléphone n'arrête pas la musique. TRACKS règle, coupe, ajoute, copie et ôte les pistes ; SOUND règle un son par son dessin (on glisse le doigt dessus) ; en bas, le clavier, les accords ou les pads, à plusieurs doigts. STEPS, CHORDS, REC et LIVE n'y sont pas encore : éteints.
+
+**Quatre variations par piste** (28 décembre 2026) : les 64 pas d'une piste en font quatre, A à D ; une scène dit laquelle joue chaque piste, et on en lance une seule en jouant. **Une piste change de type** et garde ses pas ; le son qu'elle avait dans un type s'y retrouve. Les deux sont au moteur et au modèle. Changer de type se fait sur l'iPhone debout ; les variations n'ont pas encore d'écran, et la grille du Mac et de l'établi montre toujours les pas depuis A.
+
 **La mini-fenêtre** (26 décembre 2026) : la pieuvre en haut à gauche, View › Mini screen ou ⌘6 ouvrent une petite fenêtre toujours devant, où passent les 187 dessins du Pupitre en haute définition. On touche un réglage, son dessin paraît avec sa vraie valeur ; on ne touche à rien, une vue danse avec le morceau, et chaque scène a son carton. Un clic change de vue, deux la mettent en grand. Comment c'est fait : `app/src/interface/pupitre/LISEZMOI.md`.
 
 **L'écran de l'iPad** (27 décembre 2026) : les mêmes dessins, en grand et sans fil. View › iPad screen… ou ⌘7, puis « Turn on » : l'Atelier sert une page sur le Wi-Fi, qu'un iPad ouvre dans Safari (un code QR y mène) ou dans son app, qui trouve le Mac toute seule. En haut ce qui passe dans la mini-fenêtre ; dessous, la pieuvre qui tient les pistes et la grande roue des scènes. Fait pour un iPad mini 2, qui s'arrête à iOS 12.5.8. Comment c'est fait : `app/src/aquarium/LISEZMOI.md` ; l'app de l'iPad : `ipad/LISEZMOI.md`.
@@ -37,7 +43,7 @@ Pour l'essayer sans carte : `make -C mac lancer`, « Import from the DS », choi
 
 ## Il faut
 
-Un Mac à puce Apple, les outils de ligne de commande de Xcode (clang 17 ou plus), CMake 3.24 ou plus, Python 3.9 ou plus, Node 24 et npm. Le clang de LLVM (`brew install llvm`) ajoute les essais sous RealtimeSanitizer ; sans lui ils sont sautés, et dits sautés.
+Un Mac à puce Apple, les outils de ligne de commande de Xcode (clang 17 ou plus), CMake 3.24 ou plus, Python 3.9 ou plus, Node 24 et npm. Le clang de LLVM (`brew install llvm`) ajoute les essais sous RealtimeSanitizer ; sans lui ils sont sautés, et dits sautés. Pour l'app de l'iPhone : Xcode 26 ou plus, en entier.
 
 ## Compiler, lancer, essayer
 
@@ -60,6 +66,7 @@ make -C mac essais
 - `make -C mac paquet` : l'app et son DMG, dans `mac/build/paquet/publier/`. `make -C mac essais-paquet` : construit les trois formes du paquet (celle à publier ; la même avec un témoin dans son archive, qui permet le mode d'essai ; et une forme gardée, qui finit avant d'ouvrir sa fenêtre), puis les essaie : la première regardée sans la lancer, les deux autres lancées sans rien montrer. Hors de `essais` : le premier DMG fait télécharger un outil à electron-builder.
 - `make -C mac fuzz` : des fichiers et des messages hostiles, inventés dix minutes par cible, pour le moteur (il y faut le clang de LLVM) puis pour le modèle de l'app. Une heure et demie, hors de `essais`.
 - `make -C mac contrats`, `figer`, `moteur`, `app`, `ecoute`, `banc`, `maquettes`, `propre` : voir `Makefile`.
+- `make -C mac moteur-ios` : le moteur en bibliothèque pour l'iPhone et son simulateur (`mac/build/moteur-ios/`). `make -C mac iphone` : l'app de l'iPhone et de l'iPad, pas signée ; la lancer, la passer au simulateur ou au banc de la charge : `iphone/LISEZMOI.md`.
 
 ## Ce qu'il y a
 
@@ -68,6 +75,7 @@ mac/
   contrats/     le registre des réglages, le protocole, leurs vecteurs, le générateur (LISEZMOI.md)
   moteur/       le moteur sonore, C++20 (LISEZMOI.md)
   app/          l'app, Electron, TypeScript et Svelte (LISEZMOI.md)
+  iphone/       l'app de l'iPhone et de l'iPad : une vue web sur la même page, le même moteur dedans (LISEZMOI.md)
   maquettes/    les photos de référence des maquettes
   sons/         les sons d'usine, un JSON par son (LISEZMOI.md) ; les tables d'ondes, fabriquées par des formules (tables/)
   build/        ce que les compilations écrivent (non suivi par git)

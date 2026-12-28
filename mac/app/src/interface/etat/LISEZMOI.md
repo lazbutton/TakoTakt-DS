@@ -13,6 +13,7 @@
 
 - `magasin.svelte.ts` : `magasin`, que `entree.ts` branche sur `window.atelier`. Des `$state` à lire (`moteur`, `position`, `niveaux`, `voix`, `charge`, `sondes`, `spectres`, `jouent`, `baisses`, `modulations`, `sorties`, `exportAvance`, `exportFini`, `erreur`), `envoyer(...messages)`, `relancer()`.
 - Les pistes d'après le général (tranches 8 à 10) arrivent par des messages à part : `magasin.niveauxSuite`, `voixSuite`, `jouentSuite`, `spectresSuite`, chacun avec `premiere`, la tranche de son premier élément. Un écran n'a pas à les lire : `atelier.niveaux.tranches`, `atelier.entendues`, `parLaScene` et `atelier.regards.spectre` les ont déjà, rangés par tranche. `baisses_suite`, elle, est remise à sa place dans `magasin.baisses`.
+- `magasin.variations` (S510) : la variation que joue chaque piste et celle qui l'attend, les tranches 0 à 4 puis 8 à 10 ; `null` : chacune joue la première, rien n'attend.
 - `fils.ts` : `magasin.fils`, les fils de calcul restés hors du groupe de travail de la carte (voir plus bas).
 - `magasin.suivreEnvois(suite)` : chaque message qui part au moteur, pour qui doit savoir où il en est sans qu'il le dise (les plugins).
 - `envois.ts` : ce qui se remplace dans un envoi (`reglage`, `molette`, `ecoute`, `fut_onde_lire`).
@@ -139,6 +140,7 @@ atelier.plugins.muets(projet); // ceux qu'un export n'aura pas
 ## Le morceau et le live (S69)
 
 - **Lire le morceau** : `atelier.lireLeMorceau(scene?, mesure?)` (sans rien : d'où il s'est arrêté, `atelier.reprise`), `atelier.lancerScene(rang)` (elle attend sa mesure ; redemandée, elle s'annule ; à l'arrêt, le morceau part d'elle). `atelier.arreter()` arrête tout. `atelier.joueLeMorceau`, `atelier.demandee` (la scène lancée à la main, ou `null`), `atelier.deroule` (le message du moteur, tel quel).
+- **`partirDe(scene)`** : à l'arrêt, le morceau repartira du début de cette scène (`reprise`), comme s'il s'y était arrêté. L'établi s'en sert (PARTS).
 - **`basculerLecture()`** (la barre, la barre d'espace) lit la boucle, sauf tant qu'un lieu mène le morceau : `$effect(() => atelier.menerLeMorceau());` à sa création. Jouer le fait.
 - `live.svelte.ts` : `live`, les douze effets du live (`doses`, `doser`, `tenir`, `lacher`), la banque des faders (`live.banque`) et `live.moment` (la scène, sa mesure, celle qui suit, ce qui reste ; pour le morceau, la boucle et l'arrêt). Rien n'en va au projet. Chaque dose qui change part au moteur (`live_dose`, S63), sur le magasin que `live.brancher` relie ; quand le moteur tombe, tout revient au repos. `live.commun` : la largeur de ce qui sort, de −1 à 1 (le message `largeur`), `null` tant que le moteur n'en a rien dit (mono). Sur les fûts (S301) : `live.energie` (la main, de −1 à 1 ; elle reste où on la laisse), `live.relancer(oui)` (« Fill » tenu, le suivant des quatre à chaque prise ; `live.fill` dit lequel) et `live.rouler(tranche, fut, pas)` (de 1 à 4, 0 : lâché ; `live.rouleDe`). `toutLacher` rend les deux derniers, `remettre` les trois. Le mode d'emploi : `../modes/zones/scenes/matrice/LISEZMOI.md`.
 

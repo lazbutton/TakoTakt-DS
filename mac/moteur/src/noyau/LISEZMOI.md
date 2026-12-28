@@ -8,7 +8,7 @@ Ce que tous les modules du son suivent : le bloc de calcul, les réglages, les i
 - **Le tour** (`TOUR`, 64 trames) : le pas du moteur. Au début d'un tour, un seul fil lit les ordres, rend les voix éteintes et donne aux pistes leurs événements. Puis les huit pistes se calculent, réparties entre les fils. Puis le fil du son fait les deux retours, le général et le mélange. Le rendu ne dépend ni de la taille du bloc de la carte ni du nombre de fils.
 - **Le lot** (`Lot`, 1 à 16 trames) : ce qu'un module calcule d'un coup. Un lot ne contient aucun événement : une note, une frappe, un verrou tombent toujours à son début (`lot.debut`), à l'échantillon.
 
-Deux fréquences : celle de la carte (les réglages, les modulations, les effets : une valeur par trame), et la **fréquence haute** où se calculent les voix : huit fois à 44,1 et 48 kHz, quatre à 88,2 et 96, deux au-delà (`facteur_pour`). À l'export (`Contexte::hors_ligne`), le double : un module qui peut calculer plus fin quand rien ne presse le lit dans `preparer()`. `lot.n` trames, `lot.nh = lot.n × facteur` échantillons hauts.
+Deux fréquences : celle de la carte (les réglages, les modulations, les effets : une valeur par trame), et la **fréquence haute** où se calculent les voix : huit fois à 44,1 et 48 kHz, quatre à 88,2 et 96, deux au-delà (`facteur_pour`). À l'export (`Contexte::hors_ligne`), le double : un module qui peut calculer plus fin quand rien ne presse le lit dans `preparer()`. `lot.n` trames, `lot.nh = lot.n × facteur` échantillons hauts. Un téléphone peut choisir moins au lancement (`OptionsAtelier::facteur`, S404) : ce que le son y perd est dans `essais/mesures/LISEZMOI.md`, « La puissance ».
 
 ## Les huit pistes (S102)
 

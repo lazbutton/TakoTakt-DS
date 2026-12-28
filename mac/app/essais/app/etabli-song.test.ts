@@ -1,0 +1,169 @@
+// SONG sur l'établi (S442), devant le vrai moteur, à 844 × 390 : un morceau neuf joue dès qu'on l'ouvre ; le tempo changé
+// s'entend et se lit en haut ; renommer un morceau renomme son fichier ; un disque s'ouvre, se double, se retire après une
+// question ; l'export se partage. Les photos : mac/build/etabli-photos/, à côté des planches Song, SongNew et SongIphone.
+import { copyFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { afterEach, expect, it } from 'vitest';
+
+import { ETABLI } from '../../src/interface/textes/etabli';
+import { ETABLI_SONG as T } from '../../src/interface/textes/etabli-song';
+import { auMorceau, ecrireProjet } from '../../src/modele';
+import { morceauDesFuts } from '../unitaires/futs-morceau';
+import { ouvrirEtabli, TAILLES, toutFermerLesCoques, type EtabliOuvert } from './etabli';
+import { BATTERIE, laDemoReprise, s } from './parcours';
+
+afterEach(toutFermerLesCoques);
+
+const PHOTOS = join(import.meta.dirname, '..', '..', '..', 'build', 'etabli-photos');
+mkdirSync(PHOTOS, { recursive: true });
+const ETAT = 'window.etabliOuvert';
+const TEMPO = auMorceau('morceau.tempo');
+
+const ouvrir = async (nom: string, taille: readonly [number, number] = TAILLES.iphone): Promise<EtabliOuvert> => {
+  const e = await ouvrirEtabli(nom, taille, {
+    fichiers: {
+      'Night bus.atelier': ecrireProjet(morceauDesFuts()),
+      'Slow tide.atelier': ecrireProjet(laDemoReprise()),
+    },
+  });
+  await e.section('song');
+  return e;
+};
+const photographier = async (e: EtabliOuvert, nom: string): Promise<void> =>
+  copyFileSync(await e.photo(nom), join(PHOTOS, `${nom}.png`));
+const dossier = (e: EtabliOuvert): string[] =>
+  readdirSync(e.fichiers)
+    .filter((n) => !n.startsWith('.'))
+    .sort();
+const fichier = (e: EtabliOuvert): Promise<string | null> => e.page(`${ETAT}.atelier.fichier?.chemin ?? null`);
+const titre = (e: EtabliOuvert): Promise<string> => e.page(`${ETAT}.atelier.titre`);
+const enHaut = (e: EtabliOuvert): Promise<number> =>
+  e.page(`Number(document.querySelector('[data-tempo]').dataset.tempo)`);
+const annoncee = (e: EtabliOuvert, dessin: string): Promise<unknown> =>
+  e.attendre(`« ${dessin} »`, `${ETAT}.briques.passage?.ecran === ${s(dessin)}`, 15_000);
+
+it('un neuf joue, le tempo s’entend et se lit, le nom renomme le fichier', async () => {
+  const e = await ouvrir('song');
+  expect(await e.ecrans()).toEqual(['disques', 'metronome']);
+  await e.attendre('le dossier lu', `document.querySelectorAll('canvas[data-ecran=disques]').length === 1`);
+  await photographier(e, 'iphone-song');
+  expect(await e.debordements()).toEqual([]);
+  expect(await e.cibles()).toEqual([]);
+
+  // NEW › TEKNO : il joue aussitôt, à son tempo.
+  await e.nom(T.dire.neuf);
+  await photographier(e, 'iphone-song-new');
+  expect(await e.debordements()).toEqual([]);
+  expect(await e.cibles()).toEqual([]);
+  await e.nom(T.dire.depart('Tekno', 170));
+  await e.attendre('la lecture', 'window.ici?.lecture === 1');
+  await annoncee(e, 'annonce-oeuf');
+  await e.page('window.oublier()');
+  expect(
+    await e.attendre<number>('cinquante relevés', `window.releves.length >= 50 && window.haut(${BATTERIE}, 50)`),
+  ).toBeGreaterThan(-40);
+  expect(await enHaut(e)).toBe(170);
+  expect(await e.page(`${ETAT}.etabli.section`)).toBe('song');
+
+  // TEMPO, un par cran : le moteur bat au nouveau tempo, la ligne du haut l'écrit, une annulation le rend.
+  await e.glisser('metronome', 0, -40);
+  const tempo = await e.valeur(TEMPO);
+  expect(tempo).toBeLessThan(135);
+  expect(await enHaut(e)).toBe(tempo);
+  await e.attendre('le moteur au nouveau tempo', `Math.abs(window.ici.tempo - ${tempo}) < 0.01`);
+  await e.annuler();
+  expect(await e.valeur(TEMPO)).toBe(170);
+  // TAP : deux coups font un tempo, une seule annulation.
+  for (let i = 0; i < 3; i++) await e.nom(T.dire.taper);
+  expect(await e.valeur(TEMPO)).not.toBe(170);
+  await e.annuler();
+  expect(await e.valeur(TEMPO)).toBe(170);
+  await e.nom(ETABLI.dire.arreter);
+
+  // Enregistré, il a son fichier ; une lettre tournée le renomme.
+  await e.page(`${ETAT}.atelier.enregistrer()`);
+  expect(await fichier(e)).toBe('Untitled.atelier');
+  await e.nom(T.nom);
+  expect(await e.ecrans()).toEqual(['plume', 'coucou']);
+  // La première lettre du nom, sous le doigt : U, cinq crans en arrière, P.
+  const p = await e.brique('plume');
+  const [px, py] = [p.x + (p.l * 9) / 128, p.y + (p.h * 45) / 64];
+  await e.commande('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: px, y: py }] });
+  for (let i = 1; i <= 12; i++)
+    await e.commande('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: px, y: py + i * 10 }] });
+  await e.commande('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await e.attendre('le fichier renommé', `${ETAT}.atelier.fichier.chemin === 'Pntitled.atelier'`);
+  expect(await titre(e)).toBe('Pntitled');
+  expect(dossier(e)).toEqual(['Demo.atelier', 'Night bus.atelier', 'Pntitled.atelier', 'Slow tide.atelier']);
+  await photographier(e, 'iphone-song-name');
+  // SCENE : le nom de la scène, lui, est au morceau, et s'annule.
+  const enBas = (molette: number): Promise<void> => e.doigt(p.x + (p.l * (molette + 0.5)) / 4, p.y + (p.h * 61) / 64);
+  await enBas(3);
+  await enBas(2);
+  expect(await e.page(`${ETAT}.atelier.aAnnuler?.op`)).toBe('nommer');
+  await e.annuler();
+  // SCREEN, à la place de CLOCK.
+  await e.nom(T.ecran);
+  expect(await e.ecrans()).toEqual(['plume', 'reverbere']);
+  await e.glisser('reverbere', 0, -40);
+  expect(await e.page(`getComputedStyle(document.querySelector('.etabli-page')).filter`)).toMatch(/^brightness\(0\./);
+  await photographier(e, 'iphone-song-screen');
+  await e.toucher('reverbere', 0, 2);
+  expect(await e.page(`getComputedStyle(document.querySelector('.etabli-page')).filter`)).toBe('none');
+});
+
+it('un disque s’ouvre, se double, se retire après une question ; l’export se partage', async () => {
+  const e = await ouvrir('song-dossier');
+  // Le disque d'après, amené devant : OPEN paraît, et l'ouvre.
+  await e.glisser('disques', 0, 1, 22);
+  await e.nom(T.dire.ouvrir);
+  await e.attendre('un autre morceau', `${ETAT}.atelier.fichier.chemin !== 'Demo.atelier'`);
+  const ouvert = (await fichier(e)) ?? '';
+  expect(['Night bus.atelier', 'Slow tide.atelier']).toContain(ouvert);
+  const nom = ouvert.replace('.atelier', '');
+  await e.section('song');
+
+  await e.nom(T.dire.neuf);
+  await e.nom(T.dire.doubler(nom.toUpperCase()));
+  await e.attendre('la feuille refermée', `${ETAT}.etabli.choix === null`);
+  expect(dossier(e)).toContain(`${nom} 2.atelier`);
+  // La copie est devant ; REMOVE demande, KEEP la garde, puis oui.
+  await e.nom(T.dire.neuf);
+  await e.nom(T.dire.retirer(`${nom} 2`.toUpperCase()));
+  await photographier(e, 'iphone-song-remove');
+  await e.nom(T.dire.retirerNon);
+  expect(dossier(e)).toContain(`${nom} 2.atelier`);
+  await e.nom(T.dire.retirer(`${nom} 2`.toUpperCase()));
+  await e.nom(T.dire.retirerOui(`${nom} 2`.toUpperCase()));
+  await e.attendre('le disque parti', `window.bouton(${s(T.dire.retirer(nom.toUpperCase()))}) !== undefined`);
+  expect(dossier(e)).toEqual(['Demo.atelier', 'Night bus.atelier', 'Slow tide.atelier']);
+  expect(await fichier(e)).toBe(ouvert);
+  // Le morceau ouvert aussi : un autre s'ouvre à sa place, et rien ne le récrit.
+  await e.nom(T.dire.retirer(nom.toUpperCase()));
+  await e.nom(T.dire.retirerOui(nom.toUpperCase()));
+  await e.attendre('un autre ouvert', `${ETAT}.atelier.fichier?.chemin !== ${s(ouvert)}`);
+  await e.attendre('retiré', `window.atelier.morceaux.lister().then((l) => !l.some((r) => r.chemin === ${s(ouvert)}))`);
+  await e.vie('derriere');
+  expect(dossier(e)).not.toContain(ouvert);
+
+  // EXPORT : la bouteille, puis c'est fait, et la feuille de partage s'ouvre sur le WAV.
+  await e.nom(T.dire.exporter);
+  await annoncee(e, 'bouteille');
+  await annoncee(e, 'annonce-bravo');
+  expect(e.systeme.partages().at(-1)).toMatch(/\.wav$/);
+  expect(dossier(e).some((n) => n.endsWith('.wav'))).toBe(true);
+});
+
+it('SONG tient sur l’iPad et sur le Mac', async () => {
+  for (const nom of ['ipad', 'mac'] as const) {
+    const e = await ouvrir(`song-${nom}`, TAILLES[nom]);
+    expect(await e.ecrans()).toEqual(['disques', 'metronome', 'plume', 'coucou']);
+    expect(await e.debordements()).toEqual([]);
+    if (nom === 'ipad') expect(await e.cibles()).toEqual([]);
+    await photographier(e, `${nom}-song`);
+    await e.nom(T.dire.neuf);
+    expect(await e.debordements()).toEqual([]);
+    await photographier(e, `${nom}-song-new`);
+  }
+});
