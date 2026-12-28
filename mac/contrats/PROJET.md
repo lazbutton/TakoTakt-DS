@@ -97,13 +97,28 @@ Pourquoi un réglage : la portée d'un module dit où un réglage *peut* vivre, 
 | Le reste | ses effets, sa tranche, son nom, sa teinte, sa place : pareils | pareils |
 
 - **Une adresse ne dépend jamais de ce qu'est la piste.** `fut` et `frappe` sont ouvertes à toute tranche de piste, `son` et `pas` restent fermées à la batterie. Sur la tranche 8, `pas.actif` au rang 3 et `frappe.actif` au rang 3 sont deux choses, et `verrou` y parle d'un pas quand `verrou_frappe` y parle d'une frappe : l'ordre des messages ne compte donc pas.
-- **Changer de sorte.** Pour le moteur, l'instrument et le kit d'une piste sont deux rangées côte à côte : `piste.sorte` dit laquelle joue, l'autre se tait et garde tout, ses pas compris, tant que l'app ne l'a pas remis par défaut. En jouant, ce qui sonnait s'éteint sans claquer, aucune note ne reste tenue. Dans un projet, une piste ne porte qu'une des deux : elle ne change pas de sorte, on la retire et on en ajoute une autre (`regler` refuse `piste.sorte`), et l'annulation rend l'ancienne avec ses pas. Ce que l'app en dit au moteur vide alors l'une et remplit l'autre.
+- **Changer de sorte.** Pour le moteur, l'instrument et le kit d'une piste sont deux rangées côte à côte : `piste.sorte` dit laquelle joue, l'autre se tait et garde tout, ses pas compris, tant que l'app ne l'a pas remis par défaut. En jouant, ce qui sonnait s'éteint sans claquer, aucune note ne reste tenue. Dans un projet, une piste ne porte qu'une des deux : l'app la change de type d'un coup (`changer_sorte`, « Une piste qui change de type » ; `regler` refuse `piste.sorte`), et l'annulation rend l'ancienne avec ses pas. Ce que l'app en dit au moteur vide alors l'une et remplit l'autre.
 - **Un kit de plus est toujours à l'Atelier**, même aux tranches 0 à 3 : la console DS ne connaît que sa batterie. Son `piste.cote` ne fait rien.
 - **Ce qui nomme un fût sans dire sa piste parle de la batterie**, celle de la tranche 4 : le message `frappe` (d'un autre kit : `frappe_piste`), les choix Kick à Ride de `suiveur.source` et `pompe.source`, `scene.fut1` à `scene.fut8`, le canal 10 d'une session MIDI, le Roulement du live. Un kit de plus s'écoute en entier, par le choix de sa piste.
 - **Une scène** dit si un kit de plus joue, par le réglage de sa piste (`scene.accords`, `scene.piste6`…), et **rien de ses fûts** : `fut_jeu.muet` et `fut_jeu.solo` les tiennent seuls, d'une scène à l'autre. Il y faudrait cinquante-six réglages de plus par scène, pour un fût qu'on coupe d'un clic ; ils pourraient s'ajouter un jour, à la fin, à 1 par défaut.
 - **Écouter un fût seul** (`fut_jeu.solo`) vaut dans tout kit, comme dans la batterie : on n'entend que lui, avec les pistes et les fûts isolés comme lui.
 - **D'où vient le son d'un fût** (`son`, S304), à côté de ses `reglages` et de ses `frappes` : `{"nom": "Laser", "sorte": "kit", "de": "Néon", "x": 0.41, "y": 0.6}`. `sorte` vaut `kit`, `modele`, `mele` (un mélange de la carte, une variation) ou `mien` ; `x` et `y` : sa place sur la carte, de 0 à 1. Le moteur ne le reçoit pas. Il n'est écrit que pour un fût pris à part : sinon son nom se retrouve d'après ses réglages, et un fichier d'avant se réécrit au même octet. Ce qui ne s'y lit pas reste tel quel et ne nomme rien. La version ne change pas : une app d'avant le garde comme une clé qu'elle ne connaît pas.
 - **Un effet posé par une réglette du panneau d'un kit** porte `pose_par` : `ducks_bass` (une Pompe, sur la Basse) ou `glue` (un Compresseur, sur le kit). Sans cette clé, l'effet est à l'utilisateur, et ces réglettes n'y touchent pas.
+
+## Une piste qui change de type
+
+Une piste devient une basse, un arpège, un kit, et garde ses pas (S512, `app/src/modele/sortes.ts`). Ce qu'elle avait dans les types qu'elle a quittés reste avec elle, pour s'y retrouver :
+
+```
+{ "adresse": 8, "nom": "Drums", "motif": { "motif.sens": 5 }, "pas": [ … ], "son": { … },
+  "gardes": { "batterie": { "adresse": 4, "son": { … }, "effets": [ … ], "tranche": { "tranche.envoi_echo": 31 }, "futs": [ … ] },
+              "accords": { "adresse": 8, "motif": { "motif.sens": 4 }, "son": { … }, "verrous": [ {}, { "pas.actif": 1, "verrous": { … } } ] } } }
+```
+
+- **Une garde a la forme d'une piste**, réduite à ce qui est à ce type : `adresse` (la tranche où elle était), `reglages` (`piste.cote`), `motif` (`motif.sens`, `motif.suit`), `son`, `effets`, `tranche` (ses envois), `ds`, et `futs` pour un kit. Les clés sont `accords`, `basse`, `arpege`, `melodie`, `batterie` ; une autre se garde telle quelle.
+- **`pas`** : ceux de l'instrument, pendant que la piste est un kit. **`vides`** : ses variations (0 à 3) qui ne jouaient rien quand l'autre type y jouait. **`verrous`** : ceux que ses pas ont perdus avec un effet, à leur place, `pas.actif` disant s'ils jouaient. **`c3`** : les pas d'une mélodie qui jouaient C3, que rien d'autre n'écrit.
+- **Le moteur n'en reçoit rien**, et la version ne change pas : une piste qui n'a jamais changé de type, ou qui en est revenue sans rien y faire, s'écrit au même octet. Une app d'avant garde `gardes` comme une clé qu'elle ne connaît pas.
+- Ses samples et ses plugins comptent dans les 6 Mo du morceau (`ETATS_MAX`).
 
 ## Un plugin
 

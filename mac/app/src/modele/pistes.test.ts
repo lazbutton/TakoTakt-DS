@@ -79,8 +79,9 @@ function riche(): Projet {
   let p = faire(projetPlein(), { op: 'retirer_piste', tranche: 2 });
   for (let i = 0; i < 400; i++) {
     const o = operationAuHasard(h, p);
-    if (!o.op.endsWith('_piste') && !(o.op === 'nommer' && o.cible.quoi === 'piste') && !dUneAbsente(p, o))
-      p = faire(p, o);
+    const desPistes =
+      o.op.endsWith('_piste') || o.op === 'changer_sorte' || (o.op === 'nommer' && o.cible.quoi === 'piste');
+    if (!desPistes && !dUneAbsente(p, o)) p = faire(p, o);
   }
   return p;
 }

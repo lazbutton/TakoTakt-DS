@@ -1,13 +1,15 @@
 // Écrire un fichier .atelier. Le même projet donne toujours les mêmes octets : les clés du format dans leur ordre,
 // les réglages par ordre alphabétique (connus ou non : une version plus neuve écrit donc pareil), rien de ce qui
 // est vide ou à sa valeur par défaut.
-import { aDesSonsDuLab, BATTERIE, estDeLOrigine, lesPlugins, lesSamples } from './projet';
+import { aDesSonsDuLab, BATTERIE, estDeLOrigine, lesPlugins, lesSamples, SORTES } from './projet';
 import type {
   Bus,
   Echantillon,
   Effet,
   Fil,
   Fut,
+  GardeDeSorte,
+  Gardes,
   Json,
   Nomme,
   Origine,
@@ -167,6 +169,31 @@ const pairesBus = (b: Bus): Paires => [
 ];
 const bus = (b: Bus): Json => objet([['reglages', reglages(b.reglages)], ...pairesBus(b)], b.autres);
 
+/** Ce qu'une piste a laissé dans un type : la forme d'une piste, réduite à ce qui est à ce type. */
+const garde = (g: GardeDeSorte, origine: Origine | null): Json =>
+  objet(
+    [
+      ['adresse', g.adresse],
+      ['reglages', reglages(g.reglages)],
+      ['ds', g.ds],
+      ['son', ecrireSon(g.son, origine)],
+      ['motif', reglages(g.motif)],
+      ['pas', liste(g.pas, pas)],
+      ['futs', liste(g.futs, fut)],
+      ['effets', liste(g.effets, ecrireEffet)],
+      ['tranche', reglages(g.tranche)],
+      ['verrous', liste(g.verrous, pas)],
+      ['vides', g.vides],
+      ['c3', g.c3],
+    ],
+    g.autres,
+  );
+const lesGardes = (g: Gardes, origine: Origine | null): Json =>
+  objet(
+    SORTES.map((s) => [s, g[s] && garde(g[s], origine)] as const),
+    g.autres,
+  );
+
 function piste(p: Piste, adresse: number, origine: Origine | null): Json {
   return objet(
     [
@@ -180,6 +207,7 @@ function piste(p: Piste, adresse: number, origine: Origine | null): Json {
       ['pas', liste(p.pas, pas)],
       ['futs', liste(p.futs, fut)],
       ...pairesBus(p),
+      ['gardes', p.gardes && lesGardes(p.gardes, origine)],
     ],
     p.autres,
   );

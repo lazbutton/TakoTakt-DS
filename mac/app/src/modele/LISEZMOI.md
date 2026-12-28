@@ -7,6 +7,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `kit.ts`        | le kit d'un projet neuf, et ce que pose le choix d'un modèle sur un fût                                                 |
 | `projet.ts`     | les types, le projet nu, où se range chaque réglage, lire une valeur                                                    |
 | `pistes.ts`     | les pistes : leur place, leur sorte, leur nom, leur teinte, la prochaine tranche libre                                  |
+| `sortes.ts`     | changer une piste de type : où elle va, ce que deviennent ses pas, ce qu'elle laisse et retrouve                        |
 | `variations.ts` | les quatre variations d'une piste : laquelle joue, quel pas elle lit                                                    |
 | `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre)                              |
 | `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                                               |
@@ -104,6 +105,7 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 | `retirer_piste`                                       | sa tranche redevient nue ; les scènes, les suiveurs et les Pompes l'oublient                          |
 | `dupliquer_piste`                                     | tout ce qu'elle a, à une autre tranche ; un autre nom, une autre teinte ; à une `place`, ou à la fin  |
 | `deplacer_piste`, `teinter_piste`                     | sa `place` (de 1 à 8) ; sa `teinte`. Rien ne part au moteur                                           |
+| `changer_sorte`                                       | un autre type, avec les mêmes pas ; le son qu'elle y avait, ou `son` (« Changer de type »)            |
 | `vider_motif`                                         | plus un pas ni un verrou ; la longueur et le sens du motif restent                                    |
 | `ensemble`                                            | plusieurs opérations en une (un point qu'on tire sur deux réglages, Varier)                           |
 | `remettre`                                            | remet des nœuds tels qu'ils étaient : l'inverse des autres, sauf d'un effet déplacé, qui se redéplace |
@@ -111,10 +113,27 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 - **Les places se suivent** : pas de trou entre deux pistes. Demander une place libre, même la huitième, donne la première libre ; une piste retirée fait avancer les suivantes.
 - **Une piste de trop**, une place hors de 1 à 8, une teinte inconnue : une `ErreurOperation`. `tranchePour` et `lesPistes` disent d'avance ce qui ira.
 - **Une deuxième batterie** est un kit de plus, à la première tranche d'instrument libre (à la 4, si elle l'est) ; la dupliquer aussi. La copie joue dans les scènes où joue la batterie, mais ce qu'elles disent des fûts (`scene.fut1`…) reste à celle-ci. Ce qui écoutait la batterie entière dans la copie écoute la copie ; ce qui en écoutait un fût l'écoute encore : aucune source ne nomme les fûts d'un autre kit.
-- **La sorte d'une piste ne se règle pas** : `regler` refuse `piste.sorte`. On la retire, on en ajoute une autre. Si une seule opération fait les deux à la même tranche (un `ensemble`, une annulation), `compiler` dit la nouvelle sorte d'abord, seule : ce qui y sonnait finit alors sans claquer, avant que ses réglages ne changent.
+- **La sorte d'une piste ne se règle pas** : `regler` refuse `piste.sorte`. `changer_sorte` la change avec ses pas et son son. Si une seule opération fait les deux à la même tranche (un `ensemble`, une annulation), `compiler` dit la nouvelle sorte d'abord, seule : ce qui y sonnait finit alors sans claquer, avant que ses réglages ne changent.
 - **Une piste ajoutée ou dupliquée est à l'Atelier**, même dans un projet de la DS : la console ne joue que les pistes du `.sds`. `aUnSonDs` dit si le bouton DS / Atelier a un sens pour une piste.
 - **Un morceau repris arrive à l'Atelier** (S217) : `importerProjet` laisse `piste.cote` à sa valeur par défaut. Un morceau repris avant dit 0 dans son fichier, et y reste. `aLaConsole(p)` est le même morceau joué par la console (les côtés et le coupe-continu, rien d'autre) : d'un import, à l'octet près celui d'avant S217. L'app ne l'écrit jamais, elle ne le donne qu'au moteur (« DS original », `etat/original.svelte.ts`). Un essai qui veut la console part de là : `laDemo()` de `essais/app/parcours.ts` ; `laDemoReprise()` est la démo telle que l'app l'ouvre.
 - **Ce qui écoutait une piste retirée** (le `suiveur.source` d'une autre, la `pompe.source` d'une chaîne, retours et général compris) revient à sa source par défaut, le Kick : sinon il suivrait le silence, puis la piste qui prendra cette tranche. Une piste qui s'écoutait elle-même : sa copie s'écoute elle-même. `trancheEcoutee(source)` et `sourceDeLaPiste(tranche)` passent de l'un à l'autre : les choix de ces réglages ne sont pas des tranches.
+
+## Changer de type (`sortes.ts`)
+
+`{ op: 'changer_sorte', tranche, sorte, son? }` (S512) : la piste garde sa place à l'écran, son nom, sa teinte, son mixage, et le rythme de ses pas. Une seule annulation.
+
+```ts
+peutDevenir(p, t, 'basse'); // faux : c'est la batterie, et les huit pistes sont prises
+trancheEnSorte(p, t, 'basse'); // la tranche où elle sera ; null si elle ne peut pas
+atelier.faire({ op: 'changer_sorte', tranche: t, sorte: 'basse', son: { id, fichier } });
+```
+
+- **Sa tranche peut changer** : la batterie a la sienne (la 4), qui ne peut pas être un instrument. Un instrument qui devient un kit la prend si elle est libre, et reste chez lui sinon ; mais si les scènes disent encore quels fûts jouait la batterie qui l'a quittée, elle attend celle-ci. Qui tient une piste par sa tranche la demande avant, ou la retrouve par sa place. Les scènes et ce qui l'écoutait la suivent.
+- **D'un instrument à l'autre, les pas ne bougent pas** : le type est ce que dit le motif (`MOTIFS`), et chaque pas garde sa note et son degré, joués ou non. Un pas qui devient une mélodie sans avoir jamais dit sa note prend celle d'un contour, dans le ton du morceau ; il la rend en repartant, si on n'y a pas touché.
+- **Entre un instrument et un kit**, chaque variation qui ne joue rien à l'arrivée prend le rythme de l'autre. Vers un kit, un fût par pas : le kick à la blanche, la caisse à la noire d'après, le charley à la croche, la perc ailleurs. Vers un instrument, le rythme d'un seul fût : le premier qui joue, de perc, tom, caisse, kick, clap, ride, ouvert, charley.
+- **Ce qu'elle avait dans un type l'y attend** (`piste.gardes`) : son son, ses effets, ses envois, son sens, ses fûts ou ses pas, son côté DS. `son` ne sert donc qu'à un type où elle n'est jamais allée ; sans lui, un instrument garde le son d'avant, un kit prend celui du kit de départ.
+- **Aller et retour rendent le même morceau, octet pour octet**, si l'on n'a rien fait entre les deux : `gardes` ne porte ni un rythme qui se referait, ni un type où l'on n'a fait que passer. Il pèse dans les 6 Mo des samples et des plugins ; le moteur n'en reçoit rien, et une copie de la piste ne l'emporte pas.
+- **Un verrou, un fil, une macro qui ne vise plus rien** s'en va. Le verrou d'un effet que le nouveau son remplace revient avec l'ancien, sauf si son pas a été effacé.
 
 ## Les plugins (S223)
 

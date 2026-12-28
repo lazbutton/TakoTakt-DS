@@ -19,6 +19,7 @@ import {
   nomLibre,
   peutEtreALaDs,
   reglageDeScene,
+  sorteDe,
   sourceDeLaPiste,
   teinteDeLaPiste,
   teinteLibre,
@@ -35,6 +36,7 @@ import {
   cheminReglages,
   cheminTranche,
   ecrireCible,
+  emplacementVise,
   ETAT_MAX,
   ETATS_MAX,
   LFOS,
@@ -52,6 +54,7 @@ import {
   reglagesDUnKit,
   reglageVise,
   repeter,
+  SORTES,
   TRANCHES_DE_PISTE,
   valeurDe,
   VIDE,
@@ -74,6 +77,7 @@ import {
   type Sorte,
 } from './projet';
 import type { FichierSon } from './sons';
+import { DE_LA_CONSOLE, enSorte, ENVOIS, noterLesPerdus, sansCles, sansGardes, trancheEnSorte } from './sortes';
 import { variationDeScene } from './variations';
 
 /** Ce qui porte un nom. */
@@ -188,6 +192,11 @@ export type Operation =
    * moteur n'en sait rien. */
   | { readonly op: 'deplacer_piste'; readonly tranche: number; readonly place: number }
   | { readonly op: 'teinter_piste'; readonly tranche: number; readonly teinte: TeinteDePiste }
+  /** Elle change de type et garde ses pas : leur place, leur force, leur durée, leur chance. Sa place à l'écran, son nom,
+   * sa teinte et son mixage aussi. Le son qu'elle avait dans ce type l'y attend ; sinon elle prend « son », ou à défaut le
+   * sien (d'un instrument à l'autre) ou un son neuf. Sa tranche peut changer : trancheEnSorte la dit d'avance, et null
+   * qu'elle ne peut pas (sortes.ts). */
+  | { readonly op: 'changer_sorte'; readonly tranche: number; readonly sorte: Sorte; readonly son?: SonNomme }
   /** Plus aucun pas, ni aucun verrou. La longueur du motif, son sens et le reste de ses réglages restent. */
   | { readonly op: 'vider_motif'; readonly tranche: number }
   /** Plusieurs opérations qui n'en font qu'une, sous un nom (« varier », « coller »). */
@@ -324,15 +333,6 @@ function changerCibles(p: Projet, tranche: number, f: (cible: string) => string 
   return { ...p, pistes: avecPiste(p.pistes, tranche, apres) };
 }
 
-/** L'emplacement que vise cette cible, si c'est un effet. Un effet inconnu se reconnaît au nom de sa sorte. */
-function emplacementVise(cible: string, effets: readonly (Effet | null)[]): number | null {
-  const { id, rang } = lireCible(cible);
-  const r = reglageNomme(id);
-  if (rang >= NOMBRES.emplacements) return null;
-  if (r !== undefined) return r.portee === 'effet' ? rang : null;
-  return effets[rang]?.sorte === id.slice(0, id.indexOf('.')) ? rang : null;
-}
-
 /** Une liste dont l'élément « de » est passé en « vers ». */
 export function deplacer<T>(l: readonly T[], de: number, vers: number): readonly T[] {
   return l.toSpliced(de, 1).toSpliced(vers, 0, ...l.slice(de, de + 1));
@@ -397,8 +397,8 @@ function regler(p: Projet, a: Adresse, valeur: number | null): Projet {
       (a.tranche === TRANCHE_MORCEAU || busDe(p, a.tranche) !== undefined),
     `${a.id}: nothing on channel ${a.tranche}, slot ${a.rang}`,
   );
-  // Son son et ses pas n'iraient plus : on la retire, et on en ajoute une autre.
-  exiger(a.id !== 'piste.sorte', 'a track’s type is chosen when it is added');
+  // Son son et ses pas n'iraient plus : changer_sorte les change avec elle.
+  exiger(a.id !== 'piste.sorte', 'a track’s type is changed as a whole (changer_sorte)');
   if (r.portee === 'fil')
     exiger((p.pistes[a.tranche]?.son.fils[a.rang] ?? null) !== null, `no route in slot ${a.rang}`);
   if (r.portee === 'effet') {
@@ -548,7 +548,6 @@ function poserSon(p: Projet, o: Extract<Operation, { readonly op: 'poser_son' }>
   return { ...p, pistes: avecPiste(p.pistes, tranche, { ...piste, son: net, futs: nouveaux }) };
 }
 
-const ENVOIS: readonly IdReglage[] = ['tranche.envoi_echo', 'tranche.envoi_reverbe'];
 const NOTE_DU_FUT: IdReglage = 'fut.note';
 
 /**
@@ -686,21 +685,17 @@ function retirerPiste(p: Projet, tranche: number): Projet {
   return quiEcoutent(sans, tranche).reduce<Projet>((r, a) => regler(r, a, null), sans);
 }
 
-/** Du son de la DS, la copie ne garde que d'où il vient : la console ne joue que la piste du .sds, ou sa batterie. */
-const DE_LA_CONSOLE = ['patch', 'canal', 'sortie', 'son', 'modele', 'echo', 'volume', 'envoi'];
-
 function dupliquerPiste(p: Projet, de: number, place: number | undefined): Projet {
   const modele = pisteDe(p, de);
   const kit = aUnKit(p, de);
   const tranche = prendreTranche(p, kit ? 'batterie' : 'melodie');
-  const sans = (v: Reglages, cles: readonly string[]): Reglages =>
-    Object.fromEntries(Object.entries(v).filter(([c]) => !cles.includes(c)));
+  // Du son de la DS, la copie ne garde que d'où il vient. Et rien de ce que l'original a laissé dans d'autres types.
   const piste: Piste = {
-    ...modele,
+    ...sansGardes(modele),
     nom: nomPropre(nomLibre(p, nomDeLaPiste(p, de))),
     teinte: teinteLibre(p, teinteDeLaPiste(p, de) ?? 'rose'),
-    reglages: { ...sans(modele.reglages, ['piste.cote', 'piste.sorte']), ...(kit ? reglagesDUnKit(tranche) : {}) },
-    ds: sans(modele.ds, DE_LA_CONSOLE),
+    reglages: { ...sansCles(modele.reglages, ['piste.cote', 'piste.sorte']), ...(kit ? reglagesDUnKit(tranche) : {}) },
+    ds: sansCles(modele.ds, DE_LA_CONSOLE),
   };
   const q = dansLesScenes(installer(p, tranche, piste, place), tranche, de);
   // Celle qui s'écoutait elle-même : sa copie aussi, et non l'original. (Une copie de la batterie qui en écoutait un fût
@@ -708,6 +703,65 @@ function dupliquerPiste(p: Projet, de: number, place: number | undefined): Proje
   return quiEcoutent(q, de)
     .filter((a) => a.tranche === tranche && valeurDe(q, a) === sourceDeLaPiste(de))
     .reduce((r, a) => regler(r, a, sourceDeLaPiste(tranche)), q);
+}
+
+/** Cette piste passe d'une tranche à une autre, libre, sans changer de place : les scènes en disent ce qu'elles en
+ * disaient, et qui l'écoutait l'écoute encore. */
+function demenager(p: Projet, de: number, vers: number, piste: Piste): Projet {
+  const siens = [reglageDeScene, variationDeScene].map((f) => [f(de), f(vers)] as const);
+  // Une autre batterie que celle dont les scènes parlaient : ses fûts jouent tous. Celle qui revient retrouve les siens.
+  const neuve = vers === BATTERIE && p.pistes[de]?.gardes?.batterie?.adresse !== BATTERIE;
+  const futs = neuve ? reglagesDesScenes(BATTERIE).filter((id) => id.startsWith('scene.fut')) : [];
+  const oublies = [...siens.flat().filter((id) => id !== null), ...futs];
+  const scenes = p.morceau.scenes.map((s) => {
+    if (!oublies.some((id) => s.reglages[id] !== undefined)) return s;
+    const suivent = siens.flatMap(([a, b]) => {
+      const v = a === null ? undefined : s.reglages[a];
+      return b === null || v === undefined ? [] : [[b, v] as const];
+    });
+    return { ...s, reglages: { ...sansCles(s.reglages, oublies), ...Object.fromEntries(suivent) } };
+  });
+  const q: Projet = {
+    ...p,
+    morceau: { ...p.morceau, scenes },
+    pistes: avecPiste(avecPiste(p.pistes, de, null), vers, piste),
+    places: p.places.map((t) => (t === de ? vers : t)),
+  };
+  // Qui écoutait un de ses fûts l'écoute toujours : il n'entend plus rien, jusqu'à ce qu'une batterie revienne.
+  return quiEcoutent(q, de)
+    .filter((a) => valeurDe(q, a) === sourceDeLaPiste(de))
+    .reduce((r, a) => regler(r, a, sourceDeLaPiste(vers)), q);
+}
+
+/** La piste dans cet autre type ; null : elle ne peut pas le devenir. */
+function versLaSorte(p: Projet, tranche: number, sorte: Sorte, garder: boolean): Projet | null {
+  const vers = trancheEnSorte(p, tranche, sorte);
+  if (vers === null) return null;
+  const piste = enSorte(p, tranche, vers, sorte, garder);
+  return vers === tranche ? { ...p, pistes: avecPiste(p.pistes, tranche, piste) } : demenager(p, tranche, vers, piste);
+}
+
+function changerSorte(p: Projet, o: Extract<Operation, { op: 'changer_sorte' }>): Projet {
+  const { tranche, sorte, son } = o;
+  const piste = pisteDe(p, tranche);
+  exiger(SORTES.includes(sorte), `unknown track type: ${sorte}`);
+  const de = sorteDe(p, tranche);
+  if (de === null || de === sorte) return p;
+  const vers = trancheEnSorte(p, tranche, sorte);
+  const q = versLaSorte(p, tranche, sorte, true);
+  exiger(
+    vers !== null && q !== null,
+    'all eight tracks are in use: this one is the drum track, and can’t become an instrument until another is removed',
+  );
+  if (piste.gardes?.[sorte] !== undefined) {
+    // Elle y revient. Si repartir referait tout ce qu'elle quitte, elle n'a fait que passer : rien n'en reste.
+    const sansTrace = versLaSorte(p, tranche, sorte, false);
+    const refait = sansTrace && versLaSorte(sansTrace, vers, de, true);
+    return sansTrace !== null && refait !== null && differences(p, refait).length === 0 ? sansTrace : q;
+  }
+  if (son === undefined) return q;
+  const charge = transformer(q, chargerSon(q, vers, son.id, son.fichier));
+  return { ...charge, pistes: avecPiste(charge.pistes, vers, noterLesPerdus(piste, de, pisteDe(charge, vers))) };
 }
 
 function deplacerPiste(p: Projet, tranche: number, place: number): Projet {
@@ -791,6 +845,8 @@ function transformer(p: Projet, o: Operation): Projet {
       return deplacerPiste(p, o.tranche, o.place);
     case 'teinter_piste':
       return teinterPiste(p, o.tranche, o.teinte);
+    case 'changer_sorte':
+      return changerSorte(p, o);
     case 'vider_motif':
       return viderMotif(p, o.tranche);
     case 'ensemble':
