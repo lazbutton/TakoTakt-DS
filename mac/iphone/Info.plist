@@ -2,12 +2,13 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Elle joue encore derrière. Aucune autre capacité : ni réseau, ni micro, ni iCloud. -->
+	<!-- Elle joue encore derrière. Aucune autre capacité : ni micro, ni iCloud ; le réseau ne sert qu'à chercher une mise
+	     à jour, quand on le demande (Atelier/Maj), et iOS n'en demande pas la permission. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
 	</array>
-	<!-- L'appui long sur l'icône : le banc (Atelier/Banc). -->
+	<!-- L'appui long sur l'icône : le banc (Atelier/Banc), la mise à jour (Atelier/Maj). -->
 	<key>UIApplicationShortcutItems</key>
 	<array>
 		<dict>
@@ -20,7 +21,23 @@
 			<key>UIApplicationShortcutItemIconSymbolName</key>
 			<string>gauge.with.needle</string>
 		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>maj</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>Update</string>
+			<key>UIApplicationShortcutItemSubtitle</key>
+			<string>Look for a newer version</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key>
+			<string>arrow.down.circle</string>
+		</dict>
 	</array>
+	<!-- La mise à jour (Atelier/Maj) : le dépôt des releases, et la version de cette app (0 : pas publiée ; publier.sh y
+	     met le nombre de commits). -->
+	<key>AtelierDepot</key>
+	<string>lazbutton/TakoTakt-DS</string>
+	<key>AtelierVersion</key>
+	<string>$(ATELIER_VERSION)</string>
 	<!-- Une seule fenêtre, sur l'iPad aussi : il n'y a qu'un moteur. -->
 	<key>UIApplicationSceneManifest</key>
 	<dict>

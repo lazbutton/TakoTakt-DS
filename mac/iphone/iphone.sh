@@ -2,14 +2,17 @@
 # L'Atelier sur l'iPhone et l'iPad : préparer, essayer dans le simulateur, signer, installer.
 #
 #   mac/iphone/iphone.sh --preparer      le moteur pour iOS, la page et la démo (mac/build/) : à faire avant d'ouvrir Xcode
+#                                        (« --preparer iphoneos » : sans le moteur du simulateur)
 #   mac/iphone/iphone.sh --compiler      la même chose, puis l'app pour un iPhone, sans la signer (make -C mac iphone)
-#   mac/iphone/iphone.sh --essais        les essais du tuyau et du dossier, sur le Mac
+#   mac/iphone/iphone.sh --essais        les essais du tuyau, du dossier, de la vie de l'app et de la mise à jour, sur le Mac
 #   mac/iphone/iphone.sh --simulateur    l'app dans un simulateur sans fenêtre et sans un son : elle ouvre la démo, la joue,
 #                                        se ferme, repart, passe derrière, revient, est tuée là et repart ; ce qu'elle dit et
 #                                        ses captures dans mac/build/iphone/
 #   mac/iphone/iphone.sh --marges        l'app dans ce simulateur : les marges sûres, encoche d'un côté puis de l'autre, le
 #                                        clavier d'un nom (S450) ; captures dans mac/build/iphone/marges-*.png
 #   mac/iphone/iphone.sh --banc          le banc de la charge (S404) dans ce simulateur : il tourne et écrit son fichier
+#   mac/iphone/iphone.sh --maj           l'écran de mise à jour dans ce simulateur : il lit les releases publiques du dépôt
+#                                        (une connexion à api.github.com), dit ce qu'il trouve ; capture maj.png
 #   EQUIPE=<équipe Apple> mac/iphone/iphone.sh --signer      l'app signée pour l'iPhone de l'équipe
 #   mac/iphone/iphone.sh --installer     la met sur l'iPhone branché (APPAREIL=<son identifiant> s'il y en a plusieurs)
 #
@@ -209,9 +212,43 @@ banc_dans_le_simulateur() {
     grep -q '^banc : fini, écrit' "$dit" || { echo "Le banc a échoué : mac/build/iphone/banc.txt" >&2; exit 1; }
 }
 
+# La mise à jour (Atelier/Maj) : un lancement qui cherche, ce qu'il dit, une capture. Une vraie requête à GitHub, pour
+# les releases publiques du dépôt ; rien ne s'installe.
+maj_dans_le_simulateur() {
+    app=$sortie/xcode/Build/Products/Debug-iphonesimulator/Atelier.app
+    ligne=$(xcrun simctl list devices available | grep -F "    $SIMULATEUR (" | head -1)
+    id=$(echo "$ligne" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+    [ -n "$id" ] || { echo "Pas de simulateur « $SIMULATEUR » : xcrun simctl list devices available" >&2; exit 1; }
+    case "$ligne" in
+    *Booted*) echo "« $SIMULATEUR » est déjà démarré : il sert à quelqu'un d'autre. En choisir un : SIMULATEUR=…" >&2; exit 1 ;;
+    esac
+    trap 'xcrun simctl shutdown "$id"' EXIT
+    trap 'exit 1' INT TERM
+    xcrun simctl boot "$id"
+    xcrun simctl bootstatus "$id" > /dev/null
+    xcrun simctl uninstall "$id" "$IDENTIFIANT"
+    xcrun simctl install "$id" "$app"
+    dit=$sortie/maj.txt
+    : > "$dit"
+    xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" --maj --maj-chercher > "$dit" 2>&1 &
+    lance=$!
+    n=0
+    while ! grep -q '^maj : fini' "$dit" && [ $n -lt 120 ] && kill -0 "$lance" 2> /dev/null; do
+        sleep 0.5
+        n=$((n + 1))
+    done
+    sleep 2
+    xcrun simctl io "$id" screenshot "$sortie/maj.png" > /dev/null 2>&1
+    xcrun simctl terminate "$id" "$IDENTIFIANT" || true
+    wait "$lance" || true
+    grep -E '^maj : ' "$dit" || true
+    echo "La capture : mac/build/iphone/maj.png"
+    grep -q '^maj : fini' "$dit" || { echo "La recherche n'a rien dit : mac/build/iphone/maj.txt" >&2; exit 1; }
+}
+
 case "$1" in
 --preparer)
-    preparer
+    preparer "$2"
     ;;
 --compiler)
     preparer
@@ -220,8 +257,10 @@ case "$1" in
     ;;
 --essais)
     swiftc -parse-as-library -warnings-as-errors -o "$sortie/essais" essais/essais.swift Atelier/Tuyau.swift Atelier/Dossier.swift \
-        Atelier/Fichiers/DossierDePlus.swift Atelier/Vie/Loi.swift
-    exec "$sortie/essais"
+        Atelier/Fichiers/DossierDePlus.swift Atelier/Vie/Loi.swift Atelier/Maj/Versions.swift
+    # Le manifeste que publier.sh écrirait, pour que l'app le reconnaisse (essais.swift).
+    ./publier.sh --manifeste lazbutton/TakoTakt-DS atelier-iphone-7 "$IDENTIFIANT" 0.1 > "$sortie/manifeste-essai.plist"
+    exec "$sortie/essais" "$sortie/manifeste-essai.plist" "$IDENTIFIANT"
     ;;
 --simulateur)
     [ -n "$VITE" ] || preparer iphonesimulator
@@ -237,6 +276,11 @@ case "$1" in
     [ -n "$VITE" ] || preparer
     construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
     banc_dans_le_simulateur
+    ;;
+--maj)
+    [ -n "$VITE" ] || preparer iphonesimulator
+    construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+    maj_dans_le_simulateur
     ;;
 --signer)
     [ -n "$EQUIPE" ] || { echo "Donner l'équipe Apple qui signe : EQUIPE=XXXXXXXXXX $0 --signer" >&2; exit 1; }
@@ -270,7 +314,7 @@ FIN
     exec xcrun devicectl device install app --device "$APPAREIL" "$sortie/signee/Atelier.app"
     ;;
 *)
-    echo "Usage : $0 --preparer | --compiler | --essais | --simulateur | --marges | --banc | --signer | --installer" >&2
+    echo "Usage : $0 --preparer | --compiler | --essais | --simulateur | --marges | --banc | --maj | --signer | --installer" >&2
     exit 1
     ;;
 esac

@@ -1,5 +1,5 @@
 // Les essais du tuyau et du dossier, sur le Mac, sans app ni simulateur : iphone.sh --essais.
-// (Atelier/Tuyau.swift et Atelier/Dossier.swift compilés tels quels.) Doivent finir à 0 échec.
+// (Atelier/Tuyau.swift, Atelier/Dossier.swift, Atelier/Maj/Versions.swift… compilés tels quels.) Doivent finir à 0 échec.
 
 import Foundation
 
@@ -261,10 +261,43 @@ func essai_le_dossier(_ racine: URL) throws {
     verifier(raison { _ = try Dossier.lire("gros") } == "trop_grand", "au-delà de 64 Mo : trop grand")
 }
 
+/// La mise à jour (Atelier/Maj/Versions.swift) : la dernière release de l'Atelier, et le manifeste que publier.sh écrit.
+func essai_la_mise_a_jour(_ manifeste: Data, _ identifiant: String) {
+    func release(_ etiquette: String, _ fichiers: [String], brouillon: Bool = false, pre: Bool = false) -> String {
+        let f = fichiers.map { "{\"name\":\"\($0)\",\"browser_download_url\":\"https://example.org/\(etiquette)/\($0)\"}" }
+        return "{\"tag_name\":\"\(etiquette)\",\"draft\":\(brouillon),\"prerelease\":\(pre),\"assets\":[\(f.joined(separator: ","))]}"
+    }
+    let liste = [
+        release("iphone-900", ["manifest.plist"]), release("atelier-iphone-12", ["Atelier.ipa", "manifest.plist"]),
+        release("atelier-iphone-20", ["Atelier.ipa"]), release("atelier-iphone-30", ["manifest.plist"], brouillon: true),
+        release("atelier-iphone-40", ["manifest.plist"], pre: true), release("atelier-iphone-x", ["manifest.plist"]),
+        release("atelier-iphone-9", ["manifest.plist"]), release("3ds-1264", ["manifest.plist"]),
+    ]
+    let releases = Versions.lire(Data("[\(liste.joined(separator: ","))]".utf8))
+    let derniere = releases.flatMap(Versions.derniere)
+    verifier(derniere?.version == 12, "la plus haute des releases de l'Atelier qui ont un manifeste : \(String(describing: derniere))")
+    verifier(derniere?.manifeste.absoluteString == "https://example.org/atelier-iphone-12/manifest.plist", "et le sien")
+    verifier(Versions.derniere([]) == nil, "pas de release : rien")
+    verifier(Versions.lire(Data("{\"message\":\"Not Found\"}".utf8)) == nil, "une réponse qui n'est pas une liste : un échec")
+    verifier(Versions.apres(derniere: nil, installee: 5) == .aucune, "aucune publiée")
+    verifier(Versions.apres(derniere: 12, installee: 12) == .aJour && Versions.apres(derniere: 12, installee: 15) == .aJour, "à jour")
+    verifier(Versions.apres(derniere: 12, installee: 11) == .nouvelle(12), "une plus haute")
+    verifier(Versions.apres(derniere: 12, installee: 0) == .nouvelle(12), "une copie de travail prend la publiée")
+
+    verifier(Versions.estLeManifeste(manifeste, identifiant: identifiant), "le manifeste de publier.sh est reconnu")
+    verifier(!Versions.estLeManifeste(manifeste, identifiant: "com.autre.app"), "pas celui d'une autre app")
+    verifier(!Versions.estLeManifeste(Data("<html>".utf8), identifiant: identifiant), "ni une page")
+
+    let lien = Versions.lienInstallation(URL(string: "https://example.org/m.plist?a=1&b=2%3D")!)?.absoluteString
+    verifier(lien == "itms-services://?action=download-manifest&url=https%3A%2F%2Fexample.org%2Fm.plist%3Fa%3D1%26b%3D2%253D",
+             "l'adresse entière est la valeur : \(lien ?? "rien")")
+}
+
 @main
 enum Essais {
     static func main() throws {
         essai_la_vie_de_l_app()
+        essai_la_mise_a_jour(try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1])), CommandLine.arguments[2])
         essai_tout_arrive_dans_l_ordre()
         essai_un_seul_paquet_en_vol()
         essai_une_page_qui_tarde_n_est_pas_lue_d_avance()

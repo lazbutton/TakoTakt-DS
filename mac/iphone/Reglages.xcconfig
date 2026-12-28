@@ -9,6 +9,8 @@ INFOPLIST_KEY_CFBundleDisplayName = Atelier
 
 MARKETING_VERSION = 0.1
 CURRENT_PROJECT_VERSION = 1
+// La version qu'on lit à la mise à jour : 0 pour une copie de travail ; publier.sh y met le nombre de commits de HEAD.
+ATELIER_VERSION = 0
 
 // iPhone et iPad, iOS 17 au moins. L'iPhone à l'horizontal seulement (décision du 28 décembre 2026), l'iPad dans ses deux sens :
 // les orientations sont dans le projet (INFOPLIST_KEY_UISupportedInterfaceOrientations_…).
