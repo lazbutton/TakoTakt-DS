@@ -108,3 +108,10 @@ Pour l'iPhone et l'iPad, l'interface ne passe plus par Electron : son pont est d
 - `pont-coque.test.ts` : la fenêtre d'aujourd'hui ouverte sur la démo posée dans le dossier, et jouée ; le moteur tué, puis figé, remplacé avec son projet, et l'interface le dit ; dix secondes de télémétrie pleine sans retard qui grandit, leur débit écrit dans `mac/build/pont-coque-debit.txt` (`--reporter=default` pour le lire à l'écran). Son nom : `coque.test.ts` était pris, c'est la coque d'Electron (S02).
 - Les aides de `parcours.ts` qui ne parlent qu'à la page valent ici aussi : `OUTILS` (ce que dit le moteur, les crêtes rangées à leur place), `laDemoReprise()`.
 - Les essais de l'établi s'ouvriront par elle (`ouvrirEtabli`, S410). Le mode d'emploi du pont : `src/pont-coque/LISEZMOI.md`.
+- Depuis S410, la coque a deux pages : `index.html` est l'établi, celle que montre l'iPhone ; `fenetre.html`, la fenêtre du Mac, celle qu'ouvre `ouvrirCoque` sans option (`pont-coque.test.ts` s'y essaie toujours).
+
+## L'établi (S410, `mac/PLAN-IPHONE.md`)
+
+- `etabli.ts` : **`ouvrirEtabli(nom, taille, options)`** ouvre l'établi par la coque d'essai, devant le vrai moteur, sur la démo reprise de la DS, à l'une des cinq tailles (`TAILLES` : `iphone` 844 × 390, `ipad`, `debout`, `mac`, `grand`), sous un doigt quand la taille le veut (de vrais touchers, `pointer: coarse`). Elle rend la coque et de plus `section`, `piste`, `nom`, `ecrans`, `brique`, `glisser`, `toucher`, `valeur`, `annuler`, `refaire`, `debordements`, `cibles`. C'est l'aide de toutes les fiches de l'établi : `etabli-<nom>.test.ts`.
+- `etabli-socle.test.ts` : à 844 × 390, une piste choisie, CUTOFF tourné sur l'iris d'un doigt, le son du moteur qui change (la crête de l'Arpège), ⌘Z et les deux flèches, plus une image à l'arrêt ; la ligne des noms d'un téléphone ; les cinq tailles, avec les sections d'essai puis sans elles, contre la place que disent les planches `etabli/Sound…` ; View › Pocket layout dans l'app Mac. Ses photos : `mac/build/etabli-photos/`.
+- Le mode d'emploi : `src/interface/etabli/LISEZMOI.md`, « Essayer ».

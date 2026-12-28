@@ -5,7 +5,8 @@
 //   interface/               la fenêtre : Svelte, ses feuilles de style, sa police
 //   aquarium/                la page de l'iPad, que l'app sert sur le Wi-Fi (outils/aquarium.mjs)
 //   coque/                   ce qu'une coque embarque (l'iPhone, la coque d'essai) : la page, pont-coque et l'interface,
-//                            sans rien d'Electron ni de Node (src/pont-coque/)
+//                            sans rien d'Electron ni de Node (src/pont-coque/). index.html est l'établi
+//                            (src/interface/etabli/) ; fenetre.html, la fenêtre du Mac, pour les essais du pont
 //   package.json             ce qu'Electron lit pour se lancer
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -65,7 +66,8 @@ await build({
 
 // La page d'une coque : l'interface et son pont dans la même page (pont-coque/page/). Elle vise le WebKit d'iOS 17, pas
 // le Chromium d'Electron : la cible ne règle que la syntaxe (JavaScript et CSS), pas ce que le code appelle
-// (pont-coque/LISEZMOI.md, « WebKit »).
+// (pont-coque/LISEZMOI.md, « WebKit »). Deux pages : index.html, l'établi, que montre une coque ; fenetre.html, la
+// fenêtre du Mac, que seuls les essais du pont ouvrent. Ce qu'elles partagent n'est écrit qu'une fois.
 const paquet = JSON.parse(await readFile(join(APP, 'package.json'), 'utf8'));
 await build({
   ...commun,
@@ -80,6 +82,9 @@ await build({
     // Sans cartes des sources : la coque embarque ce dossier tel quel, et elles doubleraient son poids.
     sourcemap: false,
     chunkSizeWarningLimit: 1500,
+    rolldownOptions: {
+      input: ['index.html', 'fenetre.html'].map((page) => join(APP, 'src', 'pont-coque', 'page', page)),
+    },
   },
 });
 
