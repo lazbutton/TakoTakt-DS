@@ -26,6 +26,11 @@ Rien d'Electron ni de Node ici : la page ne connaît que `window.atelier` (`pont
 | `page.html`, `entree.ts`, `poser.ts`            | l'entrée de la page ; la poser par-dessus la fenêtre du Mac                                                                                                                |
 | `recus.ts`                                      | le fichier que le système donne à l'app (« Ouvrir avec », S411) : un `.atelier` s'ouvre, un `.sds` s'importe ; branché par `entree.ts`                                     |
 | `lumiere.svelte.ts`                             | la lumière de la page, réglée à SONG › SCREEN (S442)                                                                                                                       |
+| `mesure.svelte.ts`                              | la place de la page (`mesure.pour(…)` rend la taille de tout), et si on la tient sous un doigt                                                                             |
+| `defaire.ts`                                    | défaire et refaire sur l'établi (`annulation`) : pendant que l'app propose, défaire retire ce qui est proposé, et rien d'autre                                             |
+| `BriqueLibre.svelte`, `ecrans/`                 | un écran qui n'est pas un dessin du Pupitre (S413) : la grille, le boulier, l'arc, le gué ; leur `LISEZMOI.md`                                                             |
+| `bande/`, `pistes/`, `plan/`, `annonces/`       | la bande (S412) ; la feuille des pistes, le plan des pages, les annonces (S414) : chacun son `LISEZMOI.md`                                                                 |
+| `sections/`                                     | les cinq sections (la vague 2), chacune son `LISEZMOI.md` ; `sections/sound/etapes/`, les dix étapes du son                                                                |
 
 ## L'état : `etabli`
 
@@ -49,9 +54,12 @@ etabli.fermer();
 
 La piste choisie reste `atelier.piste` ; lire et changer le morceau : `../etat/LISEZMOI.md` (`atelier.regler`, `atelier.faire`, jamais `magasin.envoyer`). Tout, sauf `choix`, s'enregistre avec le morceau, ne s'annule pas, ne le dit pas modifié.
 
+- `etabli.rangeeDe(page, depart)` : `depart` est la rangée qu'on voit tant qu'on n'en a amené aucune (c'est `Lieu` qui le passe, d'après sa prop `depart`).
+- Deux choses que l'établi a fait ajouter à `atelier`, et que la fenêtre du Mac n'appelle pas (`../etat/LISEZMOI.md`) : `atelier.partirDe(scene)`, à l'arrêt le morceau repartira de cette scène (PARTS) ; `atelier.enSourdine(tranche, changer)`, changer tout un son sous une note tenue sans claquement (SOUND : le fader de la piste descend, le son change, il remonte ; rien ne s'en écrit).
+
 ## Poser une section
 
-Un dossier, un fichier : `sections/<nom>/Section.svelte`, où le nom est `song`, `compose`, `sound`, `mix` ou `live`. Rien à inscrire : la page la trouve. Tant qu'elle manque, sa place dit son nom.
+Un dossier, un fichier : `sections/<nom>/Section.svelte`, où le nom est `song`, `compose`, `sound`, `mix` ou `live`. Rien à inscrire : la page la trouve. Une section qui manquerait laisserait sa place dire son nom ; les cinq sont posées depuis la vague 2.
 
 Une section donne ses **places** et dessine ses **écrans** ; le socle fait le reste (les noms, les rangées, le téléphone, la bande) :
 
@@ -79,15 +87,8 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 <Lieu page="tone" {places}>
   {#snippet ecran(e, pose)}
     {#if e.id === 'iris'}
-      {@const f = pose.quel === 0 ? 'filtre1' : 'filtre2'}
-      {@const a = (nom: string) => ({ tranche: atelier.piste, rang: 0, id: `${f}.${nom}` }) as const}
-      <Brique
-        id="iris"
-        page={pageDe(atelier.projet, a('coupure'))}
-        molettes={[a('coupure'), a('reso'), a('saturation'), null]}
-        largeur={pose.largeur}
-        ou={pose.ou}
-      />
+      {const m = $derived(filtre(pose.quel))}
+      <Brique id="iris" page={pageDe(atelier.projet, m[0])} molettes={m} largeur={pose.largeur} ou={pose.ou} />
     {/if}
   {/snippet}
 </Lieu>
@@ -95,7 +96,7 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 
 - **Une place, un écran** : `{ ecrans: [{ id, noms: ['SPACE'] }] }`.
 - **Une série** (lequel on règle) : plusieurs `noms` pour un écran, `['OSC 1', 'OSC 2', 'OSC 3']`. Le socle écrit les noms, garde le choix (`etabli.quelDe(id)`) et le donne à l'écran (`pose.quel`).
-- **Un écran partagé** (des volets) : plusieurs écrans pour une place, `{ ecrans: [{ id: 'plafond', noms: ['MASTER'] }, { id: 'echo', noms: ['ECHO'] }] }`. Leurs noms sont au-dessus, celui qu'on voit en blanc ; en toucher un autre l'amène, et rien d'autre ne bouge. L'état : `etabli.voletDe(cleDeLaPlace(page, rang))`. Amener un volet sans qu'on le touche (THIS NOTE quand on tient une note) : `etabli.amenerLeVolet(…)`.
+- **Un écran partagé** (des volets) : plusieurs écrans pour une place, `{ ecrans: [{ id: 'plafond', noms: ['MASTER'] }, { id: 'echo', noms: ['ECHO'] }] }`. Leurs noms sont au-dessus, celui qu'on voit en blanc ; en toucher un autre l'amène, et rien d'autre ne bouge. Les noms se serrent d'eux-mêmes pour tenir au-dessus d'un seul écran (cinq à COMPOSE), sous un doigt compris, jusqu'à 1,2 pixel par point : au-delà de cinq ou six noms courts, la place manque. L'état : `etabli.voletDe(cleDeLaPlace(page, rang))`. Amener un volet sans qu'on le touche (THIS NOTE quand on tient une note) : `etabli.amenerLeVolet(…)`.
 - **Les mots d'action** : `actes: [{ mot: 'CLEAR', faire }]` sur un écran ; `allume` quand la chose est en marche, `propose` pour un cadre en pointillé.
 - **Une place large** : `large: true` (la grille de COMPOSE) ; la place d'après se met en colonne à sa droite.
 - **`page`** : la clé de la page, unique. C'est sous elle que l'état garde les volets et la rangée ; une étape de SOUND a la sienne (`inst:tone`, `kit:hit`).
@@ -110,7 +111,7 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 
 - `gauche` : le nom du son et ses deux flèches (`serre` : la place manque, elles s'en vont ; `pleine` : ce que `gauche` prendrait avec elles) ; `droite` : COMPARE, KEEP, VARY.
 - `onglets` : reçoit `{ largeur, hauteur }` d'un onglet ; `etapes` : combien il y en a (6 pour un instrument, 5 pour un kit).
-- `rangee` : une ligne à la place des noms des écrans (les familles, à PICK). Elle reste quand une feuille s'ouvre, et la ferme elle-même.
+- `rangee` : une ligne à la place des noms des écrans (les familles, à PICK). Elle reste quand une feuille s'ouvre, et la ferme elle-même. **Elle doit tenir dans la largeur de l'établi** (`t.largeur`) : le socle ne la mesure pas. Debout et à l'étroit (l'iPad debout), la maquette la met sur deux lignes : passer `familles` à `Lieu`, qui lui laisse alors la hauteur d'une légende de plus (`t.deuxLignes`, les écrans rétrécissent d'autant) et la laisse revenir à la ligne ; à l'étape de faire revenir ses mots (`flex-wrap`) et de demander la même taille (`mesure.pour({ etapes, familles: true })`). **Aucune étape ne le fait encore** : à 820 × 1180, PICK dépasse de 7 points et KIT de 34 (les deux défauts connus d'`etabli-socle.test.ts`).
 - `feuille` : `{ titre, contenu }`, ce qui s'ouvre à la place des écrans sans quitter l'étape (la liste des sons, celle des effets) ; sans `rangee`, le socle écrit le titre et CLOSE.
 
 ## Poser une brique
@@ -150,13 +151,21 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 - Les teintes sont dans `etabli.css` (`--etabli-fond`, `--etabli-vif`, `--etabli-fil`) : aucune couleur ailleurs. Aucun mot dans un `.svelte` non plus : `essais/unitaires/etabli-socle.test.ts` parcourt ce dossier, et refuse les deux.
 - Les lettres des dessins (`petit`, `fin`, leurs largeurs) s'importent de `lettres.ts` : le fichier de types de `../pupitre/ecrans/lettres.js` n'en nomme que deux, et rien ne se change là-bas.
 
+## Défaire et refaire
+
+Les deux flèches du haut, ⌘Z et ⇧⌘Z passent par `annulation` (`defaire.ts`), jamais par `atelier.annuler()` directement :
+
+- **Pendant que l'app propose quelque chose** (`atelier.essai` : une idée en pointillé, une variation, un son qu'on écoute), défaire **retire ce qui est proposé, et rien d'autre** ; le geste d'avant se défait au coup suivant. `atelier.annuler()`, lui, finit l'essai et défait d'un même coup : deux choses pour un geste, quand la proposition se voit à l'écran. La flèche qui défait est allumée dès qu'il y a une proposition ; celle qui refait ne paraît pas tant qu'elle est là, et ⇧⌘Z attend.
+- Une pièce qui tient une proposition n'a rien à faire : la sienne s'éteint quand `atelier.essai` redevient `null` (`sections/compose/attente.svelte.ts` le lit ainsi). Un bouton de plus qui défait (UNDO d'ASK TAKO a déjà la même règle) appelle `annulation.defaire()`.
+- La barre d'espace lit et arrête **toujours**, même si un bouton a gardé le focus du dernier toucher (Entrée reste le toucher d'un bouton qu'on tient au clavier).
+
 ## Faire passer une annonce
 
-`briques.passer(ecran, etat, duree, sur?)` fait passer un dessin du Pupitre sur une brique de la page, puis l'écran revient. Sans `sur` : l'étagère s'il y en a une, sinon le premier grand écran **qu'on ne règle pas**. Rend faux s'il n'y avait nulle part où passer. `briques.posees` dit celles de la page, dans l'ordre. C'est la place laissée à S414 (`annonces/`), qui décide quoi annoncer.
+`briques.passer(ecran, etat, duree, sur?)` fait passer un dessin du Pupitre sur une brique de la page, puis l'écran revient. Sans `sur` : l'étagère s'il y en a une, sinon le premier grand écran **qu'on ne règle pas**. Rend faux s'il n'y avait nulle part où passer. `briques.posees` dit celles de la page, dans l'ordre. `annonces/annoncer.ts` (S414) est ce qu'une section appelle : il décide où, et une annonce passe en pleine lumière même sur un écran qu'on tient sombre.
 
 ## Poser une feuille, la bande, l'étagère
 
-- **Une feuille** s'ouvre à la place des écrans, dans toute section : `<nom>/Feuille.svelte` dans ce dossier (`pistes/`, `plan/` : S414), ouverte par `etabli.ouvrir('<nom>')`. Son `<script module>` peut dire `export const titre = 'TRACKS'` (le socle l'écrit, avec CLOSE) et `export const sansBande = true` (sur un téléphone, elle prend aussi la place de la bande). Elle reçoit `{ largeur, hauteur }`. Le « + » des pistes ouvre `pistes`, le nom du morceau ouvre `plan` : tant qu'elles manquent, leur place dit leur nom.
+- **Une feuille** s'ouvre à la place des écrans, dans toute section : `<nom>/Feuille.svelte` dans ce dossier (`pistes/`, `plan/` : S414), ouverte par `etabli.ouvrir('<nom>')`. Son `<script module>` peut dire `export const titre = 'TRACKS'` (le socle l'écrit, avec CLOSE) et `export const sansBande = true` (sur un téléphone, elle prend aussi la place de la bande). Elle reçoit `{ largeur, hauteur }`. Le « + » des pistes ouvre `pistes`, le nom du morceau ouvre `plan` (S414). Une section dit ses pages au plan par `export const auPlan` dans son `<script module>` (`plan/pages.ts`, `plan/LISEZMOI.md`) : `brique` pour un dessin du Pupitre, `dessin` pour un des nôtres qui a sa fiche, `libre` et `unites` pour un écran peint à la main.
 - **La bande** (S412) : `bande/Bande.svelte`, qui reçoit `{ largeur, hauteur, touches, quoi }` : sa taille en points, combien de touches blanches y tiennent à 44 points, et ce qu'elle porte (`'touches'`, `'futs'`, `'scenes'`, `'pistes'` : `enBas()` de `places.ts`). Sa hauteur est ce qui reste sous les écrans ; elle ne les pousse jamais.
 - **L'étagère** (S451) : `etagere/Etagere.svelte`, sur un moniteur de 2100 points et plus ; elle reçoit `{ largeur, combien }`.
 
@@ -174,14 +183,17 @@ Un téléphone tenu debout n'a pas de mise en page : l'app ne se tient qu'à l'h
 - **Les marges sûres** de l'appareil (l'encoche, la barre du bas) sont ôtées de la place de la page avant tout calcul (`etabli.css`, `mesure.svelte.ts`).
 - **Un écart avec la maquette**, voulu : elle tenait un écran à 250 points au moins, et débordait de 5 points sur un iPhone SE (667 × 375) dès la sixième piste. Ici, sur un téléphone, un écran prend ce qu'il y a.
 - Les planches jugent : `essais/unitaires/etabli-socle.test.ts` compare `mesurer()` aux mesures des 47 planches, au point près.
+- **`familles`** (`Quoi.familles`, `Taille.deuxLignes`) : la part de `mesurer()` qui manquait au premier socle. À PICK, debout et sous 700 points, la ligne des familles prend deux lignes et les écrans une légende de moins. Aucune planche ne le montre (PICK n'en a pas debout) : c'est la formule de la maquette, recopiée.
 
 ## Essayer
 
 - Sans fenêtre : `npx vitest run essais/unitaires/etabli-socle.test.ts` (les tailles contre `mac/maquettes/etabli/donnees.json`, les lois d'une brique, l'état).
-- Devant le vrai moteur, sans Electron entre la page et lui : `ouvrirEtabli(nom, taille, options)` d'`essais/app/etabli.ts`, au-dessus de la coque d'essai (`essais/app/coque-essai.ts`), sur la démo telle que l'app la reprend de la DS (ou `options.projet`). Elle rend la coque (`page`, `attendre`, `photo`, `commande`…) et de plus : `section(nom)`, `piste(place)`, `nom(texte)` (ce qui porte cette étiquette, touché), `ecrans()` (ceux qu'on voit), `brique(id)` (sa place à l'écran, son dessin), `glisser(id, molette, crans)` et `toucher(id, molette, fois)` avec de vrais doigts (la souris sur un Mac), `valeur(adresse)`, `annuler()` et `refaire()` (⌘Z, ⇧⌘Z), `debordements()` (ce qui défile ou sort de la page) et `cibles()` (ce qui se touche sous 44 points). `{ nu: true }` : sans les sections d'essai. Dans la page, `window.etabliOuvert` donne `atelier`, `etabli`, `magasin`, `battement`, `briques`, et les outils des parcours y sont (`window.ici`, `window.haut(tranche, n)` : ce que le moteur dit, les crêtes). Par la file de l'app, un fichier à la fois ; `afterEach(toutFermerLesCoques)`. Une app pas reconstruite (`node outils/construire.mjs`) essaie la page d'avant.
-- **Le son du moteur a-t-il changé ?** Se mesure à la crête d'une piste pendant la lecture, sur plus de deux secondes, contre un écart franc (`etabli-socle.test.ts` : l'Arpège perd vingt-cinq décibels filtre fermé, l'essai en demande douze). Jamais à un décibel près : d'un tour du motif à l'autre, une crête bouge de deux ou trois.
+- Devant le vrai moteur, sans Electron entre la page et lui : `ouvrirEtabli(nom, taille, options)` d'`essais/app/etabli.ts`, au-dessus de la coque d'essai (`essais/app/coque-essai.ts`), sur la démo telle que l'app la reprend de la DS (ou `options.projet`). Elle rend la coque (`page`, `attendre`, `photo`, `commande`…) et de plus : `section(nom)`, `piste(place)`, `nom(texte)` (ce qui porte cette étiquette, touché), `ecrans()` (ceux qu'on voit), `brique(id)` (sa place à l'écran, son dessin), `glisser(id, molette, crans)` et `toucher(id, molette, fois)` avec de vrais doigts (la souris sur un Mac), `valeur(adresse)`, `annuler()` et `refaire()` (⌘Z, ⇧⌘Z), `debordements()` (ce qui défile ou sort de la page) et `cibles()` (ce qui se touche sous 44 points). `{ nu: true }` : sans aucune section, chaque place dit son nom (la page seule, pour juger le socle). Elle attend que la page se sache sous un doigt avant de rendre la main : le doigt est émulé après le chargement, et une mesure prise trop tôt voyait la page d'une souris (le « + » des pistes à 30 points au lieu de 44, par intermittence). Dans la page, `window.etabliOuvert` donne `atelier`, `etabli`, `magasin`, `battement`, `briques`, `mesure`, et les outils des parcours y sont (`window.ici`, `window.haut(tranche, n)` : ce que le moteur dit, les crêtes). Par la file de l'app, un fichier à la fois ; `afterEach(toutFermerLesCoques)`. Une app pas reconstruite (`node outils/construire.mjs`) essaie la page d'avant.
+- **Le son du moteur a-t-il changé ?** Se mesure à la crête d'une piste pendant la lecture, sur plus de deux secondes, contre un écart franc (`etabli-socle.test.ts` : l'Arpège perd vingt-cinq décibels filtre fermé, l'essai en demande douze). Jamais à un décibel près : d'un tour du motif à l'autre, une crête bouge de deux ou trois. **Et jamais tout de suite après le geste** : l'écho d'une piste répète encore le son d'avant pendant plus d'une seconde (mesuré : −19 dB au lieu de −40) ; l'essai laisse passer soixante relevés du moteur, deux secondes, avant de compter.
 - Un élément se trouve par sa constante de texte (`ETABLI.dire.lire`) ou par `data-…` (`data-section`, `data-piste`, `data-ecran`, `data-pose`, `data-place`, `data-feuille`, `data-bande`), jamais par un mot écrit en dur.
 - Les photos : `e.photo(nom)` ; l'essai du socle recopie les siennes dans `mac/build/etabli-photos/`, aux cinq tailles, à regarder à côté de `mac/maquettes/etabli/Sound….png`.
+- **SOUND s'ouvre sur PICK** : un essai qui veut l'iris va à TONE par son onglet (`await e.nom(ETAPES_DU_SON.tone)`), `'hit'` pour la goutte d'un kit.
+- **Un défaut connu a son essai**, écrit `it.fails` avec sa raison : il passe tant que le défaut est là et se plaint quand il est corrigé (`etabli-socle.test.ts` en a deux, à des étapes de SOUND).
 - Un essai d'écran : `essais/app/etabli-<nom>.test.ts`, un seul, court, à 844 × 390 (`TAILLES.iphone` d'`etabli.ts`), le geste principal devant le vrai moteur.
 - Tout tourne dans Chromium ; l'iPhone est WebKit : rien de plus récent qu'iOS 17.
 
@@ -189,8 +201,8 @@ Un téléphone tenu debout n'a pas de mise en page : l'app ne se tient qu'à l'h
 
 - `entree.ts` branche l'app (l'atelier, le dernier morceau, le magasin), pose l'établi, puis suit les fichiers que le système donne à l'app (`recus.ts` : sans écran à lui, il ouvre le morceau à la place de celui qui est là ; ce qui échoue passe par `atelier.annoncer`, que rien ne montre encore ici). `window.atelier` doit déjà y être. `page.html` est sa page quand rien n'est à poser avant elle (Electron) : aucune construction ne la prend aujourd'hui, elle attend le jour où l'établi remplace la fenêtre du Mac.
 - Dans une coque (`mac/build/app/coque/`), **`index.html` est l'établi** : c'est la page que l'app de l'iPhone demande (`atelier://app/index.html`). `pont-coque/page/entree.ts` pose le pont, puis charge `entree.ts` d'ici. À côté, **`fenetre.html`** est la fenêtre du Mac par le même pont : aucune coque ne la montre, les essais du pont s'ouvrent sur elle (`ouvrirCoque`, sans option).
-- `?nu` à la suite de l'adresse : sans les sections d'essai.
-- Dans l'app Mac : View › Pocket layout (`modes/commandes.ts`, `poser.ts`) pose l'établi par-dessus la fenêtre, sur le même morceau, et l'ôte ; la fenêtre reste dessous telle quelle. Sur le Mac, ⌘Z est au menu ; dans une coque, c'est `Etabli.svelte` qui l'entend, avec ⇧⌘Z, la barre d'espace (lire, arrêter) et Échap : il les écoute avant tout le monde et les garde, pour que la fenêtre du Mac, dessous, ne refasse pas le geste. Les autres raccourcis d'un clavier branché sont à S451 (`raccourcis.ts`), qui reprendra ceux-ci.
+- `?nu` à la suite de l'adresse : sans aucune section, chaque place dit son nom (les essais du socle).
+- Dans l'app Mac : View › Pocket layout (`modes/commandes.ts`, `poser.ts`) pose l'établi par-dessus la fenêtre, sur le même morceau, et l'ôte ; la fenêtre reste dessous telle quelle. Sur le Mac, ⌘Z et ⇧⌘Z sont au menu : tant que l'établi est posé, `poser.ts` les prend au passage (`lieux.commande`) pour leur donner la règle de l'établi, et rend la main en partant. Dans une coque, c'est `Etabli.svelte` qui les entend, avec la barre d'espace (lire, arrêter) et Échap : il les écoute avant tout le monde et les garde, pour que la fenêtre du Mac, dessous, ne refasse pas le geste. Les autres raccourcis d'un clavier branché sont à S451 (`raccourcis.ts`), qui reprendra ceux-ci.
 
 ## Ce que le socle ne fait pas
 

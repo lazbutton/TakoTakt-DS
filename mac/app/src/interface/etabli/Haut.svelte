@@ -5,6 +5,7 @@
   import { atelier } from '../etat/atelier.svelte';
   import { etabli, SECTIONS } from '../etat/etabli.svelte';
   import { ETABLI } from '../textes/etabli';
+  import { annulation } from './defaire';
   import { mesure } from './mesure.svelte';
   import Mot from './Mot.svelte';
   import type { Taille } from './taille';
@@ -74,7 +75,8 @@
   let defaire = $state<HTMLCanvasElement>();
   let refaire = $state<HTMLCanvasElement>();
   // Celle qui défait s'éteint quand il n'y a rien à défaire ; celle qui refait ne paraît que s'il y a à refaire.
-  $effect(() => fleche(defaire, 1, atelier.aAnnuler === null ? 4 : 12));
+  // Pendant que l'app propose quelque chose, défaire le retire : la flèche est allumée, l'autre ne paraît pas.
+  $effect(() => fleche(defaire, 1, annulation.aDefaire ? 12 : 4));
   $effect(() => fleche(refaire, -1, 12));
 </script>
 
@@ -107,17 +109,17 @@
   <button
     type="button"
     aria-label={ETABLI.dire.annuler}
-    disabled={atelier.aAnnuler === null}
-    onclick={() => atelier.annuler()}
+    disabled={!annulation.aDefaire}
+    onclick={() => annulation.defaire()}
   >
     <canvas bind:this={defaire} aria-hidden="true"></canvas>
   </button>
   <button
     type="button"
-    class={{ rien: atelier.aRefaire === null }}
+    class={{ rien: !annulation.aRefaire }}
     aria-label={ETABLI.dire.refaire}
-    disabled={atelier.aRefaire === null}
-    onclick={() => atelier.refaire()}
+    disabled={!annulation.aRefaire}
+    onclick={() => annulation.refaire()}
   >
     <canvas bind:this={refaire} aria-hidden="true"></canvas>
   </button>

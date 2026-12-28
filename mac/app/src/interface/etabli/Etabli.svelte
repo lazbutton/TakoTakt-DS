@@ -12,6 +12,7 @@
   import { ETABLI } from '../textes/etabli';
   import { battement } from './battement.svelte';
   import { partieQuiTourne } from './boucle.svelte';
+  import { annulation } from './defaire';
   import Haut from './Haut.svelte';
   import Lieu from './Lieu.svelte';
   import { lumiere } from './lumiere.svelte';
@@ -20,10 +21,11 @@
   import { feuilleDe, sectionDe } from './trouver';
 
   interface Props {
-    /** Les sections d'essai du socle tiennent la place de celles qui manquent (essai/). */
-    essai?: boolean;
+    /** Sans aucune section : chaque place dit son nom, comme celle d'une section qui manque. Pour les essais du socle,
+     * qui jugent la page sans rien dessus (« ?nu »). */
+    nue?: boolean;
   }
-  const { essai = true }: Props = $props();
+  const { nue = false }: Props = $props();
 
   let racine = $state<HTMLElement>();
   onMount(() => {
@@ -47,7 +49,7 @@
   $effect(() => partieQuiTourne.tenir());
 
   const t = $derived(mesure.pour());
-  const Section = $derived(sectionDe(etabli.section, essai));
+  const Section = $derived(nue ? null : sectionDe(etabli.section));
   /** Ce qui est ouvert à la place des écrans, dans toute section : une feuille du socle. Une section peut avoir les
    * siennes (la liste des sons) : elle les ouvre par le même « choix », et les donne elle-même à son lieu. */
   const feuille = $derived(etabli.choix === null ? null : feuilleDe(etabli.choix));
@@ -62,11 +64,12 @@
     const dansUnChamp = e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]') !== null;
     let faite = true;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !dansUnChamp) {
-      if (e.shiftKey) atelier.refaire();
-      else atelier.annuler();
+      // Pendant une proposition, ⌘Z la retire et ne défait rien d'autre (defaire.ts).
+      if (e.shiftKey) annulation.refaire();
+      else annulation.defaire();
     } else if (e.code === 'Space' && !e.repeat && !dansUnChamp && !(e.metaKey || e.ctrlKey || e.altKey)) {
-      // Sur un bouton qu'on tient au clavier, espace est son toucher : la lecture attend.
-      if (e.target instanceof Element && e.target.closest('button') !== null) return;
+      // Même quand un bouton a gardé le focus du dernier toucher : sur l'établi on touche, puis on joue du clavier. Espace
+      // lit et arrête toujours, comme dans la maquette (Entrée reste le toucher d'un bouton qu'on tient au clavier).
       atelier.basculerLecture();
     } else if (e.key === 'Escape' && etabli.choix !== null) etabli.fermer();
     else faite = false;
