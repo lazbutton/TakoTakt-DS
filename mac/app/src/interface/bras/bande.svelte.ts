@@ -1,5 +1,5 @@
-// Ce qu'on joue en bas : les accords de la gamme, un piano d'une octave et sa tonique, ou les huit pads d'un kit, selon
-// ce qu'est le bras choisi. Une page la demande par sa hauteur (besoins().bande) ; elle n'a rien d'autre à en savoir.
+// Ce qu'on joue en bas : les accords de la gamme (sauf sous CHORDS, qui les a déjà), un piano d'une octave et sa tonique,
+// ou les huit pads d'un kit, selon ce qu'est le bras choisi. Une page la demande par sa hauteur (besoins().bande) ; elle n'a rien d'autre à en savoir.
 //
 // Les notes passent par atelier.jeu, comme celles de l'établi : pressées, elles n'attendent pas leur lot ; chacune se
 // lâche sur la piste où elle a commencé. La phrase est notée dans « prise » (etabli/bande/prise.svelte.ts).
@@ -19,6 +19,7 @@ import { court } from '../pupitre/ecrans/lettres.js';
 import { FUTS as NOMS_DES_FUTS } from '../pupitre/lecture';
 import { BRAS } from '../textes/bras-socle';
 import { accordAu, aUneSeptieme, lesDegres } from './accords';
+import { bras } from './etat.svelte';
 import type { Contexte } from './page';
 import { rec } from './rec/rec.svelte';
 import {
@@ -64,7 +65,8 @@ export function dessinerLaBande(X: Contexte, y: number, h: number): void {
   if (sorte === null) return;
   const teinte = couleurDuBras(atelier.placeDe(tranche) ?? 1);
   if (atelier.estUnKit(tranche)) pads(X, y, h, tranche, teinte);
-  else if (sorte === 'accords') accords(X, y, h, tranche, teinte);
+  // La page CHORDS a déjà les sept degrés : dessous, le piano.
+  else if (sorte === 'accords' && bras.onglet !== 'chords') accords(X, y, h, tranche, teinte);
   else piano(X, y, h, tranche, teinte);
 }
 type Teinte = ReturnType<typeof couleurDuBras>;

@@ -189,6 +189,15 @@ describe('ce qu’on joue', () => {
     await b.page('void (window.joues = [])');
     expect((await b.cibles()).filter((q) => q.nom.startsWith('jouer le degré'))).toHaveLength(7);
     await photo(b, 'accords');
+    // Sous CHORDS, qui a déjà les degrés, c'est le piano ; et il joue sur le bras d'accords.
+    await b.toucher('onglet chords');
+    const sous = (await b.cibles()).filter((q) => /^(touche|jouer le degré) /.test(q.nom)).map((q) => q.nom);
+    expect([sous.length, sous.every((n) => n.startsWith('touche '))]).toEqual([13, true]);
+    await photo(b, 'chords-piano');
+    await b.toucher(sous[0] ?? '');
+    await b.attendre('la note, puis plus rien', `window.joues.some((x) => x[0] === 0 && x[2] === 0)`);
+    await b.toucher('onglet sound');
+    await b.page('void (window.joues = [])');
     await b.toucher('jouer le degré 4');
     await b.attendre('un accord entier, puis plus rien', `window.joues.filter((x) => x[2] === 0).length >= 3`);
     expect(await tenues(b)).toEqual([]);
