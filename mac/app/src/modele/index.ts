@@ -18,3 +18,5 @@ export * from './huit';
 export * from './departs';
 export * from './futs';
 export { intensitePrevue, monterDe } from './varier.niveau';
+// Sous son nom : « varier » et « lireLigne » y disent autre chose qu'ici.
+export * as oreille from './oreille';
