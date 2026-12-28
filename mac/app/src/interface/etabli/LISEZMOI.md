@@ -20,7 +20,7 @@ Rien d'Electron ni de Node ici : la page ne connaît que `window.atelier` (`pont
 | `toile.ts`, `lettres.ts`, `Mot.svelte`          | dessiner au trait des écrans : une toile libre, un mot, un dessin réduit à son objet                                                                                       |
 | `Etabli.svelte`, `Haut.svelte`, `Pistes.svelte` | la page, sa ligne du haut, ses pistes                                                                                                                                      |
 | `trouver.ts`                                    | ce qui se pose seul : les sections, les feuilles, la bande, l'étagère                                                                                                      |
-| `essai/`                                        | une section d'essai (`mix`), qui part quand la vraie arrive                                                                                                                |
+| `pieces/`                                       | ce que plusieurs sections prennent : couper, écouter seule, choisir la piste (`pistes.ts`) ; ce qu'on tient du doigt (`Tenu.svelte`) ; une chaîne d'effets (`chaine/`)     |
 | `page.html`, `entree.ts`, `poser.ts`            | l'entrée de la page ; la poser par-dessus la fenêtre du Mac                                                                                                                |
 | `recus.ts`                                      | le fichier que le système donne à l'app (« Ouvrir avec », S411) : un `.atelier` s'ouvre, un `.sds` s'importe ; branché par `entree.ts`                                     |
 
@@ -48,7 +48,7 @@ La piste choisie reste `atelier.piste` ; lire et changer le morceau : `../etat/L
 
 ## Poser une section
 
-Un dossier, un fichier : `sections/<nom>/Section.svelte`, où le nom est `song`, `compose`, `sound`, `mix` ou `live`. Rien à inscrire : la page la trouve. Tant qu'elle manque, sa place dit son nom ; pour `mix`, une section d'essai du socle tient la place en attendant (`essai/mix/`) : **la fiche qui pose la vraie supprime ce dossier**.
+Un dossier, un fichier : `sections/<nom>/Section.svelte`, où le nom est `song`, `compose`, `sound`, `mix` ou `live`. Rien à inscrire : la page la trouve. Tant qu'elle manque, sa place dit son nom.
 
 Une section donne ses **places** et dessine ses **écrans** ; le socle fait le reste (les noms, les rangées, le téléphone, la bande) :
 

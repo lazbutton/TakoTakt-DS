@@ -42,7 +42,7 @@ import { MESURE, Partition } from '../ecrans/pas/partition';
 import { bref, court } from './ecrans/lettres.js';
 import { ECRANS, type Molette } from './ecrans/tous.js';
 import { EFFETS_DESSINES, idDe, type Ou } from './effets';
-import { CHOISIE, FUTS, mesureDe, NOTES, note, nomsDesScenes, secondes } from './morceau';
+import { CHOISIE, FUTS, lireLe, mesureDe, NOTES, note, nomsDesScenes, secondes } from './morceau';
 import type { Derniere } from './lecture';
 
 /** Ce que le moteur dit en ce moment, et ce qu'on tient. */
@@ -534,7 +534,11 @@ export function pageDuVolume(p0: Projet, tranche: number): Page | null {
   const place = placeDeLaTranche(p0, tranche);
   if (place === null) return pageDuGeneral(tranche === GENERAL ? 0 : tranche === RETOUR_ECHO ? 2 : 3);
   const premiere = place > 4 ? 4 : 0;
-  return page('bougies', { tranche: premiere }, place - 1 - premiere, (p, d) => {
+  return pageDesBougies(premiere, place - 1 - premiere);
+}
+/** Quatre bougies, celles des places 1 à 4 ou 5 à 8 ; une place sans piste n'est qu'une ombre. */
+export function pageDesBougies(premiere: 0 | 4, molette: number): Page {
+  return page('bougies', { tranche: premiere }, molette, (p, d) => {
     const l = lesPistes(p);
     const quatre = [0, 1, 2, 3].map((i) => l[premiere + i]?.tranche);
     return {
@@ -727,11 +731,17 @@ const reglageDeMelange = (module: string): Reglage | null =>
 
 // --- Le morceau -----------------------------------------------------------------------------------
 
-export function pageDesScenes(rang: number, molette: number): Page {
+/** « visee » : la scène qu'on est en train de choisir ; sans rien, celle qui vient. */
+export function pageDesScenes(rang: number, molette: number, visee?: number): Page {
   return page('roue', { tranche: 0 }, molette, (p, d) => {
     const v = (id: 'scene.cycle' | 'scene.energie'): number => Math.round(valeurDe(p, auMorceau(id, rang)));
     return {
-      v: [d.suivante ?? d.scene, valeurDe(p, auMorceau('morceau.depart')), v('scene.cycle'), v('scene.energie')],
+      v: [
+        visee ?? d.suivante ?? d.scene,
+        valeurDe(p, auMorceau('morceau.depart')),
+        v('scene.cycle'),
+        v('scene.energie'),
+      ],
       noms: nomsDesScenes(p),
       joue: Math.min(d.scene, nomsDesScenes(p).length - 1),
       fait: d.faites,
@@ -919,6 +929,62 @@ export function pageDuCode(p: Projet, tranche: number, rangDuReglage: number, co
 }
 /** Le nom d'un fût, écrit court. */
 export const nomDuFut = (fut: number): string => FUTS[fut] ?? '';
+
+// --- Pour l'établi : ce que la mini-fenêtre du Mac ne montre pas ------------------------------------
+
+/** Toutes les pistes d'un coup, elle en chandelier (S440). « decalage » : de combien on vient de les bouger ensemble, en
+ * dB ; les volumes du projet l'ont déjà, le dessin l'écrit et le rajoute. */
+export function pageDuMixage(tranche: number, molette: number, decalage = 0): Page {
+  return page('bras-mixage', { tranche: -1 }, molette, (p, d) => {
+    const l = lesPistes(p).map((x) => x.tranche);
+    const lu = (t: number, id: 'tranche.volume' | 'tranche.pano'): number => valeurDe(p, { tranche: t, rang: 0, id });
+    const volume = (t: number): number => dansLaCourse(moletteDe('bras-mixage', 1), lu(t, 'tranche.volume')) - decalage;
+    return {
+      v: [Math.max(l.indexOf(tranche), 0), volume(tranche), Math.round(lu(tranche, 'tranche.pano')), decalage],
+      noms: l.map((t) => nomDe(p, t)),
+      volumes: l.map(volume),
+      panos: l.map((t) => lu(t, 'tranche.pano')),
+      coupees: l.map((t) => (d.entendues[t] === false ? 1 : 0)),
+    };
+  });
+}
+
+/** Un bras par piste, comme « pageDesPistes », et ce que valent vraiment SOLO et ARMS (S441) : un kit est seul aussi par
+ * un de ses fûts ; « bras » : jusqu'à quelle place les pistes jouent. */
+export function pageDesBras(tranche: number, molette: number, seule: boolean, bras: number): Page {
+  const pistes = pageDesPistes(tranche, molette);
+  return {
+    ...pistes,
+    etat: (p, d) => {
+      const e = pistes.etat(p, d);
+      return { ...e, v: [e.v[0] ?? 0, e.v[1] ?? 0, seule ? 1 : 0, bras] };
+    },
+  };
+}
+/** Un pas où elle a les bras posés : ce que montre la relance que personne ne tient. */
+const BRAS_POSES = 10.35;
+/** FILL : la relance qu'on tient, ou la prochaine ; « fill » : de 0 à 3. */
+export const pageDeLaRelance = (fill: number, tenue: boolean): Page =>
+  page('bras-relance', { tranche: BATTERIE }, 0, () => ({ v: [fill + 1, 0, 0, 0] }), {
+    pas: (_, d) => (tenue ? d.pas : BRAS_POSES),
+  });
+/** Une vue du morceau : qui joue, dans quelle scène, avec quelle énergie (celle de la régie). « aurore » veut aussi le
+ * spectre, que son écran lui donne. */
+export const pageDUneVue = (ecran: string): Page =>
+  page(ecran, { tranche: -1 }, -1, (p, d) => {
+    const lu = lireLe();
+    const jouent = lu?.scenes[d.scene]?.jouent ?? [];
+    const nb = Math.max(jouent.length, 1);
+    const combien = jouent.reduce((s, x) => s + x, 0) / nb;
+    const energie = 0.1 + 0.65 * combien + valeurDe(p, auMorceau('scene.energie', d.scene)) / 100 + d.energie / 4;
+    return {
+      v: [0, 0, 0, 0],
+      nb,
+      jouent,
+      energie: Math.min(Math.max(energie, 0), 1),
+      scenes: [nomsDesScenes(p)[d.scene] ?? ''],
+    };
+  });
 
 // --- L'établi : choisir un son, et celle qui le joue (S420) -------------------------------------------
 

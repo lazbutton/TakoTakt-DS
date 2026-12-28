@@ -2,7 +2,8 @@
 // croche. En hauteur, les notes de la gamme (ou les huit fûts), leur nom à gauche. Une note est une pastille posée sur sa
 // ligne, aussi longue qu'elle dure ; un coup est un rond, plus grand s'il est plus fort. En pointillé, ce que l'app
 // propose. La toile a la taille qu'on lui donne : la grille la remplit.
-// Portée de outils/maquettes_etabli/ecrans/grille.js, sans rien y changer.
+// Portée de outils/maquettes_etabli/ecrans/grille.js. En plus d'elle, et sans rien y changer quand on ne le demande pas
+// (S432) : un temps qui n'a pas quatre pas (« parTemps »), un coup que l'app propose (« neuf »).
 import type { Fine } from '../../pupitre/ecrans/toile-hd.js';
 import { arc, cadre, largeurPetit, mel, petit, petitADroite, point, type Point } from './outils.js';
 
@@ -73,6 +74,7 @@ export interface Coup {
   readonly p: number;
   readonly r: number;
   readonly v: number;
+  readonly neuf?: boolean;
 }
 /** Ce qu'on peut toucher, en haut à droite : son mot, son gris, en pointillé quand l'app le propose. */
 export interface Mot {
@@ -94,6 +96,8 @@ export interface Etat {
   readonly vif?: number;
   readonly pages?: number;
   readonly page?: number;
+  /** Combien de pas a un temps : quatre à la double croche. */
+  readonly parTemps?: number;
 }
 /** La place d'un mot qu'on touche, dans les points de la toile ; « PAGE » : le numéro de la page. */
 export interface Zone {
@@ -106,6 +110,7 @@ export interface Zone {
 
 export function dessiner(T: Fine, etat: Etat): Zone[] {
   const { g, lignes, premier = 0, notes = [], coups = [], ou = -1, mots = [], vif = -1, pages = 1, page = 0 } = etat;
+  const { parTemps = 4 } = etat;
   const { x0, x1, y0, y1, cw, rh, pas } = g;
   const zones: Zone[] = [];
   let droite = x1 + 0.5;
@@ -122,8 +127,8 @@ export function dessiner(T: Fine, etat: Etat): Zone[] {
   // au pied
   for (let p = 0; p <= pas; p++) {
     const x = g.x(p);
-    const temps = p % 4 === 0;
-    const mesure = (premier + p) % 16 === 0;
+    const temps = (premier + p) % parTemps === 0;
+    const mesure = (premier + p) % (4 * parTemps) === 0;
     if (temps)
       T.trait(
         [
@@ -134,7 +139,7 @@ export function dessiner(T: Fine, etat: Etat): Zone[] {
       );
     if (p < pas) point(T, Math.round(x + cw / 2), Math.round(y1 + 2), temps ? 9 : 4);
     if (temps && p < pas && x + 6 < droite)
-      petit(T, Math.round(x + 1.5), 5, String((((premier + p) / 4) % 4) + 1), mesure ? 9 : 5);
+      petit(T, Math.round(x + 1.5), 5, String((((premier + p) / parTemps) % 4) + 1), mesure ? 9 : 5);
   }
   if (pages > 1) {
     petit(T, 1, 3, `${page + 1}/${pages}`, 12);
@@ -162,14 +167,14 @@ export function dessiner(T: Fine, etat: Etat): Zone[] {
     T.cacher(P);
     T.trait(P, neuf ? 12 : la ? 15 : mel(10, 15, f), neuf ? { tirets: [1.4, 1.4] } : { e: la ? 2.2 : 1.2 });
   }
-  for (const { p, r, v } of coups) {
+  for (const { p, r, v, neuf } of coups) {
     const x = g.x(p + 0.5);
     const y = g.y(r);
     const R = mel(0.2, 0.42, v / 9) * Math.min(cw, rh);
     const C = arc(x, y, R);
     T.cacher(C);
-    T.trait(C, mel(9, 15, v / 9), { e: 1.2 });
-    if (v >= 8) T.trait(arc(x, y, R * 0.36), 15);
+    T.trait(C, neuf ? 12 : mel(9, 15, v / 9), neuf ? { tirets: [1.4, 1.4] } : { e: 1.2 });
+    if (v >= 8 && !neuf) T.trait(arc(x, y, R * 0.36), 15);
   }
   if (ou >= 0 && ou <= pas) {
     const x = g.x(ou);

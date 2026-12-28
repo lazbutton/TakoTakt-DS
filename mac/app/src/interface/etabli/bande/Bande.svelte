@@ -14,7 +14,7 @@
   import { futs } from '../../etat/futs.svelte';
   import { lieux } from '../../etat/lieux.svelte';
   import { live } from '../../etat/live.svelte';
-  import { couper, estCoupee } from '../../modes/zones/pistes/gestes';
+  import { estCoupee, estSeule } from '../../modes/zones/pistes/gestes';
   import { FUTS } from '../../pupitre/lecture';
   import { nomsDesScenes } from '../../pupitre/morceau';
   import { ETABLI_BANDE } from '../../textes/etabli-bande';
@@ -23,6 +23,7 @@
   import { forceDe, premiereTouche, sousLeDoigt, touchesDeLaBande } from './clavier';
   import { dessinerRonds, dessinerTouches, echelleDesRonds, type Rond } from './dessin';
   import { Doigts, type Sous } from './doigts';
+  import { PistesTenues } from './pistes';
   import { prise } from './prise.svelte';
   import { vibration } from './vibration.svelte';
 
@@ -77,11 +78,15 @@
         suite: i === suivante && i !== scene,
       }));
     }
-    if (quoi === 'pistes')
+    if (quoi === 'pistes') {
+      // L'écoute seule l'emporte sur le muet : tant qu'une piste est seule, les autres s'éteignent, sans être coupées.
+      const seules = places.some(estSeule);
       return places.map((t) => {
         const coupe = estCoupee(t);
-        return { nom: nomDeLaPiste(atelier.projet, t), la: !coupe, plein: !coupe, coupe };
+        const la = seules ? estSeule(t) : !coupe;
+        return { nom: nomDeLaPiste(atelier.projet, t), la, plein: la, coupe };
       });
+    }
     return [];
   });
 
@@ -128,13 +133,16 @@
         return null;
       case 'pistes': {
         const t = places[cible];
-        if (t !== undefined) couper(t);
-        return null;
+        return t === undefined ? null : pistes.prendre(t);
       }
     }
   }
   const doigts = new Doigts(jouer);
-  const toutLever = (): void => doigts.toutLever();
+  /** Tenir une piste l'écoute seule ; la toucher la coupe, ou la rend. */
+  const pistes = new PistesTenues(() => vibration.coup());
+  /** Un doigt que le système reprend, une page quittée : ce qui était tenu se lâche, et rien d'autre ne se fait. */
+  const abandonner = (faire: () => void) => (): void => pistes.abandonner(faire);
+  const toutLever = abandonner(() => doigts.toutLever());
 
   let lieu: HTMLElement;
   function sous(e: PointerEvent): Sous | null {
@@ -155,6 +163,7 @@
   }
   const glisser = (e: PointerEvent): void => doigts.glisser(e.pointerId, sous(e));
   const lever = (e: PointerEvent): void => doigts.lever(e.pointerId);
+  const perdre = (e: PointerEvent): void => abandonner(() => doigts.lever(e.pointerId))();
 
   /** Au clavier, un rond choisi se joue avec Entrée ou la barre d'espace : un doigt d'un autre numéro. */
   const doigtDuClavier = (cible: number): number => -1 - cible;
@@ -216,8 +225,8 @@
   onpointerdown={poser}
   onpointermove={glisser}
   onpointerup={lever}
-  onpointercancel={lever}
-  onlostpointercapture={lever}
+  onpointercancel={perdre}
+  onlostpointercapture={perdre}
 >
   <canvas bind:this={canvas} aria-hidden="true"></canvas>
   {#each cibles as c (c.cible)}
@@ -250,7 +259,7 @@
         onkeyup={(e) => {
           if (deTenue(e)) doigts.lever(doigtDuClavier(c.cible));
         }}
-        onblur={() => doigts.lever(doigtDuClavier(c.cible))}
+        onblur={abandonner(() => doigts.lever(doigtDuClavier(c.cible)))}
       ></button>
     {/if}
   {/each}
