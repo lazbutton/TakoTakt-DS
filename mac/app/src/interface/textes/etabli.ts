@@ -33,20 +33,3 @@ export const ETABLI = {
   /** La piste et son son, pour un lecteur d'écran. */
   piste: (nom: string, son: string): string => (son === '' ? nom : `${nom}, ${son}`),
 } as const;
-
-/** Les sections d'essai du socle (interface/etabli/essai/) : elles partent quand les vraies arrivent, et ceci avec. */
-export const ETABLI_ESSAI = {
-  instrument: ['Pick', 'Source', 'Tone', 'Shape', 'Motion', 'Effects'],
-  kit: ['Kit', 'Hit', 'Sample', 'Feel', 'Effects'],
-  ici: { instrument: 'Tone', kit: 'Hit' },
-  filtres: ['Filter 1', 'Filter 2'],
-  corps: 'Body',
-  frappe: 'Hit',
-  queue: 'Tail',
-  pistes: ['Tracks 1-4', 'Tracks 5-8'],
-  espace: 'Space',
-  toutes: 'All tracks',
-  general: 'Master',
-  echo: 'Echo',
-  reverbe: 'Reverb',
-} as const;

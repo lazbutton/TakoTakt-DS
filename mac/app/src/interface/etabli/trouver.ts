@@ -27,9 +27,6 @@ export interface TailleDeBande {
 const nomDuDossier = (chemin: string): string => chemin.split('/').at(-2) ?? '';
 
 const SECTIONS = import.meta.glob<Trouve>('./sections/*/Section.svelte', { eager: true });
-/** Les sections d'essai du socle : elles tiennent la place tant que les vraies manquent (essai/LISEZMOI n'existe pas :
- * le mode d'emploi est celui du dossier). */
-const D_ESSAI = import.meta.glob<Trouve>('./essai/*/Section.svelte', { eager: true });
 const FEUILLES = import.meta.glob<
   Trouve<{ largeur: number; hauteur: number }> & { titre?: string; sansBande?: boolean }
 >('./*/Feuille.svelte', { eager: true });
@@ -43,15 +40,10 @@ const ETAGERES = import.meta.glob<Trouve<{ largeur: number; combien: number }>>(
 const parNom = <T>(trouves: Record<string, T>): ReadonlyMap<string, T> =>
   new Map(Object.entries(trouves).map(([chemin, m]) => [nomDuDossier(chemin), m]));
 const sections = parNom(SECTIONS);
-const essais = parNom(D_ESSAI);
 const feuilles = parNom(FEUILLES);
 
-/** La section de ce nom ; « essai » : à défaut, la section d'essai du socle. null : elle manque. */
-export function sectionDe(nom: Section, essai: boolean): Component | null {
-  return sections.get(nom)?.default ?? (essai ? (essais.get(nom)?.default ?? null) : null);
-}
-/** La vraie est-elle posée ? */
-export const sectionPosee = (nom: Section): boolean => sections.has(nom);
+/** La section de ce nom ; null : elle manque, et sa place dit son nom. */
+export const sectionDe = (nom: Section): Component | null => sections.get(nom)?.default ?? null;
 export function feuilleDe(nom: string): Feuille | null {
   const m = feuilles.get(nom);
   return m === undefined ? null : { composant: m.default, titre: m.titre ?? nom, sansBande: m.sansBande === true };

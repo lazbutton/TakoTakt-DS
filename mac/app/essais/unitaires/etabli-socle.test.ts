@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import donnees from '../../../maquettes/etabli/donnees.json';
 import { deNorme, reglage, versNorme } from '../../src/gen/registre';
@@ -19,10 +19,14 @@ import {
 } from '../../src/interface/etabli/brique';
 import { cleDeLaPlace, ecranVu, enBas, serieDe, type Place } from '../../src/interface/etabli/places';
 import { CIBLE, COURT, estCourt, mesurer, ongletCourt, TAILLES, type Fenetre } from '../../src/interface/etabli/taille';
-import { atelier } from '../../src/interface/etat/atelier.svelte';
+import { Annulation } from '../../src/interface/etabli/defaire';
+import { Atelier, atelier } from '../../src/interface/etat/atelier.svelte';
 import { Etabli, etabli, SECTIONS } from '../../src/interface/etat/etabli.svelte';
 import { ETABLI } from '../../src/interface/textes/etabli';
-import { ecrireProjet, lireProjet } from '../../src/modele';
+import { FauxPont } from '../../src/interface/etat/faux';
+import { Magasin } from '../../src/interface/etat/magasin.svelte';
+import { auMorceau, ecrireProjet, lireProjet } from '../../src/modele';
+import { FausseHorloge } from './horloge';
 
 const APP = join(import.meta.dirname, '..', '..');
 const ICI = join(APP, 'src', 'interface', 'etabli');
@@ -165,6 +169,22 @@ describe('la mise en page : « mesurer() » de la maquette, recopiée', () => {
         }
       }
     }
+  });
+
+  it('à PICK, debout et à l’étroit, les familles prennent deux lignes : les écrans leur laissent une légende', () => {
+    const [sans, avec] = [false, true].map((familles) => mesurer(TAILLES.debout, { pistes: 5, etapes: 6, familles }));
+    if (sans === undefined || avec === undefined) throw new Error('deux tailles');
+    expect([sans.deuxLignes, avec.deuxLignes]).toEqual([false, true]);
+    // Deux écrans l'un sous l'autre, chacun deux fois moins haut que large : une légende de moins à se partager.
+    expect(sans.ecran - avec.ecran).toBe(sans.legende);
+    // La page tient toujours : le fil, la ligne double, deux écrans, la bande.
+    const haut = (m: typeof avec, lignes: number): number =>
+      m.tete + m.onglet.h + lignes * m.legende + 2 * (m.ecran / 2) + 4 * m.entre + m.bande.h;
+    expect(haut(avec, 2)).toBeLessThanOrEqual(Math.round(TAILLES.debout.hauteur - avec.haut) - 22 + 1);
+    // Ailleurs, une seule ligne : couché, sur un téléphone, ou hors du son.
+    for (const f of [TAILLES.ipad, TAILLES.mac, TAILLES.grand, TAILLES.iphone])
+      expect(mesurer(f, { pistes: 5, etapes: 6, familles: true }).deuxLignes).toBe(false);
+    expect(mesurer(TAILLES.debout, { pistes: 5, familles: true }).deuxLignes).toBe(false);
   });
 
   it('sur un téléphone, un onglet prend ce que le nom du son et ses mots laissent ; sous 44 points, il faut serrer', () => {
@@ -351,6 +371,58 @@ describe('l’état « etabli »', () => {
     etabli.amenerLeVolet('live.0', 1);
     etabli.regler('iris', 1);
     expect(etabli.choix).toBe('pistes');
+  });
+});
+
+describe('défaire et refaire, sur l’établi', () => {
+  const tempo = auMorceau('morceau.tempo');
+  /** Un atelier devant un moteur (faux) qui répond : sans lui, rien ne s'entendrait, et rien ne serait proposé. */
+  async function ouvert(): Promise<{ a: Atelier; fil: Annulation }> {
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    const m = new Magasin(new FausseHorloge());
+    const pont = new FauxPont();
+    const a = new Atelier(m);
+    a.brancher(pont);
+    m.brancher(pont);
+    await Promise.resolve();
+    pont.demarrer();
+    await a.nouveau();
+    return { a, fil: new Annulation(a) };
+  }
+  afterEach(() => void vi.unstubAllGlobals());
+
+  it('pendant que l’app propose quelque chose, défaire le retire et rien d’autre ; le geste d’avant attend le coup suivant', async () => {
+    const { a, fil } = await ouvert();
+    const depart = a.valeur(tempo);
+    expect([fil.aDefaire, fil.aRefaire]).toEqual([false, false]);
+    a.regler(tempo, 140);
+    expect([fil.aDefaire, fil.aRefaire]).toEqual([true, false]);
+    a.essayer({ op: 'regler', adresse: tempo, valeur: 90 });
+    expect(a.essai).not.toBeNull();
+    fil.defaire();
+    // Ce qui était proposé s'en va ; le tempo qu'on avait réglé reste, et se défait au coup d'après.
+    expect([a.essai, a.valeur(tempo), fil.aDefaire]).toEqual([null, 140, true]);
+    fil.defaire();
+    expect([a.valeur(tempo), fil.aDefaire, fil.aRefaire]).toEqual([depart, false, true]);
+    fil.refaire();
+    expect(a.valeur(tempo)).toBe(140);
+  });
+
+  it('une proposition seule allume la flèche qui défait ; celle qui refait ne paraît pas, et ⇧⌘Z attend', async () => {
+    const { a, fil } = await ouvert();
+    const depart = a.valeur(tempo);
+    a.regler(tempo, 140);
+    a.annuler();
+    expect([fil.aDefaire, fil.aRefaire]).toEqual([false, true]);
+    a.essayer({ op: 'regler', adresse: tempo, valeur: 90 });
+    expect([fil.aDefaire, fil.aRefaire]).toEqual([true, false]);
+    // Refaire ne fait rien tant qu'elle propose : la proposition reste, le geste défait aussi.
+    fil.refaire();
+    expect([a.essai !== null, a.valeur(tempo)]).toEqual([true, depart]);
+    fil.defaire();
+    expect([a.essai, fil.aDefaire, fil.aRefaire]).toEqual([null, false, true]);
+    fil.refaire();
+    expect(a.valeur(tempo)).toBe(140);
   });
 });
 
