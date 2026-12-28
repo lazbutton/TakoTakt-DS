@@ -7,7 +7,6 @@ export const ETABLI_KIT = {
   queue: 'Tail',
   tout: 'All drums',
   jeu: 'Feel',
-  motif: 'Pattern',
   /** La rangée des kits, et ce qu'en dit un lecteur d'écran. */
   kits: 'Kits',
   prendre: (nom: string): string => `Play the ${nom} kit`,

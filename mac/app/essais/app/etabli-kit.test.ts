@@ -141,7 +141,7 @@ it('un fût se choisit au verre, sur la bande et par une note ; ses huit molette
   }
 
   // FEEL : tout à gauche, il ne reste que les frappes lourdes ; pas une frappe du morceau n'a changé.
-  await etape(e, 'feel', ['parapluie', 'motif']);
+  await etape(e, 'feel', ['parapluie', 'grille']);
   const ecrit = (): Promise<string> =>
     e.page(`JSON.stringify(${ETAT}.atelier.projet.pistes[${BATTERIE}].futs.map((f) => f.frappes))`);
   const frappes = await ecrit();
@@ -166,6 +166,14 @@ it('un fût se choisit au verre, sur la bande et par une note ; ses huit molette
   await e.toucher('parapluie', 1);
   expect(await e.valeur(relance)).toBe(deux + 1);
   await e.nom(ETABLI.dire.arreter);
+  // PATTERN est la grille du kit : un toucher y écrit ou en ôte une frappe, et s'annule.
+  const g = await e.page<[number, number, number, number]>(
+    `((r) => [r.x, r.y, r.width, r.height])(document.querySelector('[data-pose=grille] canvas').getBoundingClientRect())`,
+  );
+  await e.doigt(g[0] + g[2] * 0.6, g[1] + g[3] * 0.5);
+  expect(await ecrit()).not.toBe(frappes);
+  await e.annuler();
+  expect(await ecrit()).toBe(frappes);
 });
 
 it('les trois étapes tiennent aux trois tailles, sous le doigt', async () => {
@@ -178,7 +186,7 @@ it('les trois étapes tiennent aux trois tailles, sous le doigt', async () => {
     for (const [quoi, ecrans] of [
       ['kit', ['verres', 'joue']],
       ['hit', ['goutte', 'ronds']],
-      ['feel', ['parapluie', 'motif']],
+      ['feel', ['parapluie', 'grille']],
     ] as const) {
       await etape(e, quoi, ecrans);
       copyFileSync(await e.photo(`${nom}-${quoi}`), join(PHOTOS, `${nom}-kit-${quoi}.png`));

@@ -2,6 +2,7 @@
 // `<script module>` de son fichier. Le plan les trouve seul et grandit quand une section arrive ; une section qui n'en
 // dit rien y est quand même, par son nom (etabli/plan/LISEZMOI.md). Ici, les lois sans écran.
 import type { Projet } from '../../../modele';
+import type { Fine } from '../../pupitre/ecrans/toile-hd.js';
 import type { Page } from '../../pupitre/pages';
 import { SECTIONS, type Section } from '../../etat/etabli.svelte';
 
@@ -13,6 +14,11 @@ export interface PageDeSection {
   readonly aller: () => void;
   /** Ce que montre son écran : la page que lit sa brique, avec ses vraies valeurs. Sans rien : la vignette est noire. */
   readonly brique?: (projet: Projet) => Page | null;
+  /** Pour un écran qui n'est pas au Pupitre (la grille, l'arc, le gué) : de quoi le peindre, avec ses vraies valeurs, sur
+   * une toile de `L` × `H` unités, de deux sur un. */
+  readonly libre?: (projet: Projet) => (toile: Fine, L: number, H: number) => void;
+  /** Sa largeur en unités : 128 comme une dalle, ou 172, celle de la grille (sans rien). */
+  readonly unites?: number;
   /** Elle n'est que pour un instrument, ou que pour un kit. */
   readonly pour?: 'inst' | 'kit';
   /** Sa place parmi les pages de sa section, quand plusieurs fichiers en disent (les étapes de SOUND). */

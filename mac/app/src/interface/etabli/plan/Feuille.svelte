@@ -13,6 +13,7 @@
   import { atelier } from '../../etat/atelier.svelte';
   import { etabli, type Section } from '../../etat/etabli.svelte';
   import Brique from '../Brique.svelte';
+  import BriqueLibre from '../BriqueLibre.svelte';
   import { mesure } from '../mesure.svelte';
   import { mot } from '../toile';
   import { lePlan, type ModuleDeSection, type PageDuPlan } from './pages';
@@ -102,13 +103,23 @@
             style:height="{v.hauteur}px"
             onclick={() => ouvrir(p)}
           >
-            <Brique
-              id="plan.{s.section}.{p.nom}"
-              page={p.brique?.(projet) ?? null}
-              largeur={v.w}
-              ou="petite"
-              dire={p.nom}
-            />
+            {#if p.libre !== undefined}
+              <BriqueLibre
+                largeur={v.w}
+                hauteur={v.w / 2}
+                echelle={v.w / (p.unites ?? 172)}
+                dessiner={p.libre(projet)}
+                etiquette={p.nom}
+              />
+            {:else}
+              <Brique
+                id="plan.{s.section}.{p.nom}"
+                page={p.brique?.(projet) ?? null}
+                largeur={v.w}
+                ou="petite"
+                dire={p.nom}
+              />
+            {/if}
             <canvas aria-hidden="true" {@attach (c) => mot(c, p.nom, { k: v.k, gris: 9 })}></canvas>
           </button>
         {/each}
