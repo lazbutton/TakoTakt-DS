@@ -130,17 +130,19 @@ void dessin_goutte(const vue_t *V, const etat_t *E, const musique_t *M)
     W.h = (mel(PT(8), PT(21), mordant) * mel(PART(0.75), 256, force) >> 8) * e >> 8;
     const int n = (GRIS(15) * PART_(1, 2) >> 8) * borne(e * 8 / 5, 0, 256) >> 8;
     // l'eau : le rond qui s'en va du coup, puis un autre
+    bool ronds = false;
     for (int k = 0; k < 2; k++)
     {
         const int32_t d = age - (k ? PAS(2.6) : PAS(0.4)); const int R = rb + PT(9) + (int)mini(d, PAS(9)) * 3 / 2; if (d <= 0 || R >= PT(38)) continue;
         const int u = (R - PT(18)) * 256 / PT(22), g = ((GRIS(9) * fort >> 8) * PART_(-2, -2) >> 8) * (256 - (u * u >> 8) * u / 256) >> 8;
-        rond_d_eau(V, R, 0, 24, g);
+        rond_d_eau(V, R, 0, 24, g); ronds = true;
     }
     if (W.h > PT(1.5))
     {
         static pt_t FOND_[BORD], FACE[BORD], FLANC[9]; const int nf = le_bord(&W, FOND_, -1), na = le_bord(&W, FACE, 1); const pt_t haut = bord(&W, 1024, 1);
         const int ns = bezier(FLANC, pt(CX + rb, Y), pt(CX + rb + PT(1), Y - W.h / 2), pt(CX + W.rr - PT(1), Y - W.h * 3 / 5), haut, 6);
-        cacher_entre(V, FOND_, FACE, nf); coupe(V, FOND_, nf, FLANC, ns, n * 27 / 64); perles(V, &W, -1, age, mordant, n); souffler();
+        if (ronds) cacher_entre(V, FOND_, FACE, nf);                                                         // derrière la couronne, il n'y a qu'eux
+        coupe(V, FOND_, nf, FLANC, ns, n * 27 / 64); perles(V, &W, -1, age, mordant, n); souffler();
         for (int i = 0; i < na; i++) { const int X = i * 2048 / (na - 1) - 1024; FOND_[i] = pt(CX + (X * rb >> 10), Y + (rb * (int)racine((uint32_t)(1048576 - X * X)) >> 12)); }
         cacher_entre(V, FACE, FOND_, na); rond_d_eau(V, rb, TOUR(0.25), 11, n / 2); coupe(V, FACE, na, FLANC, ns, n);
         trait(V, FLANC, ns, n); for (int i = 0; i < ns; i++) FLANC[i].x = (int16_t)(2 * CX - FLANC[i].x);
