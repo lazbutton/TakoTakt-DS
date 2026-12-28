@@ -65,6 +65,6 @@ phare('joue', [20, 40, 100, 80], -1, 'BASS', undefined, 18.9, 0.95); phare('etro
 
 // --- Les pages entières, écran du haut : l'état de planche.mjs, aux valeurs du jeu
 const page = (nom, etat, regler = () => {}) => planche(`env-page-${nom}`, (E) => { const S = neuf(); PAGES[etat].etat(S); regler(S.M.pistes[S.piste].son.p); copier(E, rendre(S).haut); });
-page('son-env', 'son-env'); page('son-env-tenue', 'son-env-tenue', (p) => { p.at.v = 138; }); page('son-env-filtre', 'son-env-filtre');
+page('son-env', 'son-env'); page('son-env-tenue', 'son-env-tenue', (p) => { p.at.v = 139; }); page('son-env-filtre', 'son-env-filtre');
 page('son-env-hauteur', 'son-env-hauteur'); page('son-lfo', 'son-lfo'); page('son-lfo-2', 'son-lfo-2'); page('son-plus-pan', 'son-plus-pan');
 fini();

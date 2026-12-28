@@ -40,7 +40,7 @@ static void env_vivant(const char *nom)
 static void env_lfo_vrai(void)
 {
     demarrer(); attendre(92); REGLE(1, P_LFO_TEMPO, 6); REGLE(1, P_LFO_HAUTEUR, 40); REGLE(1, P_LFO_FORME, ONDE_HASARD);
-    REGLE(1, P_LFO2_TEMPO, 6); REGLE(1, P_LFO2_FILTRE, 40); REGLE(1, P_LFO2_FORME, ONDE_DERIVE); seq_appliquer(); touche(KEY_START); attendre(60);
+    REGLE(1, P_LFO2_TEMPO, 6); REGLE(1, P_LFO2_FILTRE, 40); REGLE(1, P_LFO2_FORME, ONDE_DERIVE); synthe_patch(1, &P.pistes[1].patch); touche(KEY_START); attendre(60);
     int loin = 0, faux = 0, tours = 0; onde_lfo_t avant[2] = { 0 };
     for (int i = 0; i < 900; i++)
     {
@@ -63,11 +63,11 @@ static void essai_env(void)
     env_lfo_vrai();
     // (les états de commun_son.h, au son de la maquette : ici un son retouché s'appelle CUSTOM, là il garde son nom)
     for (int i = 0; i < (int)(sizeof SONS_BAS / sizeof SONS_BAS[0]); i++)
-        if (SONS_BAS[i].groupe == GROUPE_ENV || SONS_BAS[i].groupe == GROUPE_LFO || SONS_BAS[i].champ == P_PAN) { son_aller(&SONS_BAS[i]); env_etat(SONS_BAS[i].etat, 100); }
+        if (SONS_BAS[i].groupe == GROUPE_ENV || SONS_BAS[i].groupe == GROUPE_LFO || SONS_BAS[i].champ == P_PAN) { son_aller(&SONS_BAS[i]); if (SONS_BAS[i].sous == 2) { REGLE(3, P_AA, 51); REGLE(3, P_HD, 76); attendre(4); } env_etat(SONS_BAS[i].etat, 100); }
 
     // chaque forme de LFO, à sa vraie phase, l'autre derrière
-    demarrer(); attendre(92); REGLE(0, P_LFO2_FILTRE, 50); env_page(0, GROUPE_LFO, 0, P_LFO_HAUTEUR); REGLE(0, P_LFO_HAUTEUR, 90); seq_appliquer(); touche(KEY_START);
-    for (int f = 0; f < 8; f++) { char t[32]; REGLE(0, P_LFO_FORME, f); REGLE(0, P_LFO_TEMPO, 5 + f); seq_appliquer(); attendre(97); snprintf(t, sizeof t, "forme-%d", f); ecrans("env", t); cadres(t); verifier(marge(HAUT, 0, 191), t); }
+    demarrer(); attendre(92); REGLE(0, P_LFO2_FILTRE, 50); env_page(0, GROUPE_LFO, 0, P_LFO_HAUTEUR); REGLE(0, P_LFO_HAUTEUR, 90); synthe_patch(0, &P.pistes[0].patch); touche(KEY_START);
+    for (int f = 0; f < 8; f++) { char t[32]; REGLE(0, P_LFO_FORME, f); REGLE(0, P_LFO_TEMPO, 5 + f); synthe_patch(0, &P.pistes[0].patch); attendre(97); snprintf(t, sizeof t, "forme-%d", f); ecrans("env", t); cadres(t); verifier(marge(HAUT, 0, 191), t); }
     demarrer(); attendre(92); env_vivant("env-demo");
     static uint8_t octets[sizeof(projet_t) + 64];
     FILE *F = fopen("../../morceaux/red_blue.sds", "rb"); const size_t n = F ? fread(octets, 1, sizeof octets, F) : 0; if (F) fclose(F);
