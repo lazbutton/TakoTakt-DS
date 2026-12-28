@@ -14,6 +14,7 @@
   import type { PageDeSection } from '../../plan/pages';
   import { laGrille } from './notes/gestes.svelte';
   import { vignette } from './notes/vignette';
+  import { pageDesIdees } from './tako/pages';
 
   /** La clé de la page, ses places, et les écrans de celle qu'on partage. */
   const PAGE = 'compose';
@@ -42,6 +43,7 @@
     },
     { nom: N.notes, pour: 'inst', aller: versLaGrille, libre: (p) => vignette(p, atelier.piste) },
     { nom: N.rythme, pour: 'kit', aller: versLaGrille, libre: (p) => vignette(p, atelier.piste) },
+    { nom: N.tako, aller: versLaGrille, brique: (p) => pageDesIdees(p, atelier.piste) },
   ];
 </script>
 

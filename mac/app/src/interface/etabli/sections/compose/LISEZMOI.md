@@ -2,27 +2,30 @@
 
 COMPOSE de l'établi (S430 à S432, `mac/PLAN-IPHONE.md`) ; planches `Compose…` de `mac/maquettes/etabli/`. Quatre places, deux rangées sur un téléphone : PARTS et la place qu'on partage (CHORDS, CHORD, LENGTH, ARP, THIS NOTE), puis la grille et ASK TAKO en colonne à sa droite. Un téléphone s'ouvre sur la grille (`depart` de `Lieu`).
 
-| Fichier             | Quoi                                                                                                      |
-| ------------------- | --------------------------------------------------------------------------------------------------------- |
-| `Section.svelte`    | les places, les volets, ce que COMPOSE dit au plan ; CLEAR                                                |
-| `attente.svelte.ts` | `enAttente` : ce que l'app propose pour la piste, qu'on entend sans qu'il soit écrit                      |
-| `notes/`            | la grille (NOTES, PATTERN) et THIS NOTE                                                                   |
-| `tako/Tako.svelte`  | ASK TAKO (S434) : se pose seul, dans la colonne à droite de la grille ; tant qu'il manque, elle est noire |
+| Fichier             | Quoi                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `Section.svelte`    | les places, les volets, ce que COMPOSE dit au plan ; CLEAR                           |
+| `attente.svelte.ts` | `enAttente` : ce que l'app propose pour la piste, qu'on entend sans qu'il soit écrit |
+| `notes/`            | la grille (NOTES, PATTERN) et THIS NOTE                                              |
+| `tako/`             | ASK TAKO (S434), dans la colonne à droite de la grille                               |
 
-## Se poser à droite de la grille (S434)
+## ASK TAKO (S434)
 
-Un fichier, `tako/Tako.svelte`, qui reçoit `{ pose }` : `pose.largeur` est celle d'un petit écran de deux sur un, `pose.hauteur` celle de la grille ; quatre y tiennent (`ou="petite"` sur leurs `Brique`). Rien à inscrire. Ce qu'on demande passe par la grille, qui le montre en pointillé avec BACK et KEEP :
+Quatre petits écrans à droite de la grille, ses annonces telles quelles : IDEAS, VARY, DOUBLE, UNDO. On en touche un, son dessin se joue une fois.
 
-```ts
-import { enAttente } from '../attente.svelte';
-import { laGrille } from '../notes/gestes.svelte';
+| Fichier                   | Quoi                                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `tako/demandes.svelte.ts` | `Demandes` : ce que fait chacune, celles qui feraient quelque chose, les dés. Sans écran                 |
+| `tako/pages.ts`           | ce que montre chaque dessin, au repos et pendant qu'il se joue                                           |
+| `tako/Tako.svelte`        | la colonne (un carré, debout) ; chaque bouton prend toute sa part de la hauteur : 44 points sur l'iPhone |
 
-const x = oreille.idee(atelier.projet, atelier.piste, graine); // toujours sur atelier.projet, jamais sur l'essai
-if (x !== null) laGrille.proposer(x); // une autre demande prend la place de la précédente
-if (enAttente.la) laGrille.revenir(); // UNDO, quand quelque chose est proposé ; sinon atelier.annuler()
-```
+- **Rien ne s'écrit avant KEEP** : une demande passe par `laGrille.proposer(x)`, qui la montre en pointillé et la fait entendre. Elle part toujours d'`atelier.projet`, jamais de l'essai : une autre demande prend la place de la précédente.
+- **UNDO** rend ce qui est proposé (`laGrille.revenir()`), sinon défait le dernier geste, quel qu'il soit. `atelier.annuler()` (⌘Z, la flèche du haut), lui, finit l'essai **et** défait le dernier geste. Changer de piste, ou quitter COMPOSE, rend la proposition tout seul.
+- **Ce qui ne ferait rien est éteint** : VARY sans note, DOUBLE sur un kit, UNDO sans histoire.
+- **DOUBLE** dit la longueur qu'il donnerait ; à 64 pas, il revient à une mesure, et le dessin écrit alors « 1 BARS » : le mot est dans le dessin.
+- Rien ne lance la lecture : à l'arrêt, on voit la proposition, on ne l'entend qu'en jouant.
 
-`atelier.annuler()` (⌘Z, la flèche du haut) finit l'essai **et** défait le dernier geste : tant qu'une proposition est là, revenir se dit `laGrille.revenir()`. Changer de piste, ou quitter COMPOSE, la rend tout seul.
+Ses essais : `essais/unitaires/etabli-tako.test.ts`, `essais/app/etabli-tako.test.ts`.
 
 ## Poser la grille ailleurs (SOUND › FEEL, S425)
 
