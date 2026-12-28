@@ -467,7 +467,6 @@ void ui_dessiner(int ecran)
     }
 
     dessin_ecran(BAS);
-    dessin_bas_sombre(page_live(U.page));
     // Une autre page, ou le message qui apparaît ou s'en va : tout redessiner.
     if (U.page != U.page_dessinee)
     {

@@ -1,35 +1,31 @@
-// TakoTakt DS : dessin en couleurs 16 bits sur les deux écrans (256 × 192).
+// TakoTakt avec la pieuvre : l'ancien dessin (des rectangles, une police en images), sur les écrans du crayon.
 //
-// Chaque écran a une image en mémoire où l'on dessine ; seules les rangées
-// touchées sont copiées à l'écran pendant le retour vertical. Pour épargner
-// le processeur (le son en prend la moitié), un élément ne se redessine que
-// si sa « signature » a changé : zone(clé, signature).
-
-#ifndef DESSIN_H
-#define DESSIN_H
+// Les pages qui n'ont pas encore leur fiche se dessinent avec lui ; une page refaite n'a plus que le crayon (../trait/) et les
+// outils communs (outils.h). Il reste d'ici, quand tout sera refait : les zones, et l'envoi.
+//
+// Un pixel est un octet, comme pour le crayon : la clarté (0 à 31) dans les cinq bits du haut, la teinte dans les trois du bas.
+// Ici, une couleur EST un octet, et la dernière posée l'emporte (le crayon, lui, garde la plus claire).
+//
+// Pour épargner le processeur (le son en prend la moitié), un élément ne se redessine que si sa « signature » a changé :
+// zone(clé, signature).
+#ifndef UI_DESSIN_H
+#define UI_DESSIN_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "../../../source/ds/images.h"
+#include "../trait/ecrans.h"
+#include "../trait/trait.h"
 
-typedef uint16_t couleur_t;
+typedef uint8_t couleur_t;
+#define OCTET(clarte, teinte) ((couleur_t)((clarte) << 3 | (teinte)))
 
-#define RVB(r, g, b) ((couleur_t)(0x8000 | (((b) >> 3) << 10) | (((g) >> 3) << 5) | ((r) >> 3)))
-// Sur la grille de la DS : 5 bits par couleur (0 à 31).
-#define RVB5(r, g, b) ((couleur_t)(0x8000 | ((b) << 10) | ((g) << 5) | (r)))
+#define LARGEUR ECRAN_L
+#define HAUTEUR ECRAN_H
 
-enum { HAUT, BAS };
-
-#define LARGEUR 256
-#define HAUTEUR 192
-
-// Teintes : une palette en mémoire, au choix dans Réglages › Écran. Les fonds
-// sont une « encre » (des gris à peine bleutés) : l'écran du haut (un
-// afficheur) le plus noir, la façade du bas un cran au-dessus. L'accent
-// (rose, lilas, menthe ou citron) sert à l'interface et à la piste Accords ;
-// les autres pistes gardent les couleurs de TakoTakt ; ok, attente et alerte
-// disent un état (lecture, recherche, défaut).
+// Les couleurs des rôles : une teinte par piste, toujours la même ; l'ambre pour ce qui attend ou alerte ; le reste, des clartés
+// du blanc. L'accent est une teinte de la palette : en changer (palette_choisir) ne redessine rien.
 typedef struct
 {
     couleur_t ecran, facade, panneau, case_, releve, creux, eteint, discret;
@@ -38,16 +34,12 @@ typedef struct
     couleur_t piste[5];         // Accords, Basse, Arpège, Mélodie, Batterie
 } palette_t;
 
-enum { PALETTE_ROSE, PALETTE_LILAS, PALETTE_MENTHE, PALETTE_CITRON, NB_PALETTES };
+enum { PALETTE_ROSE, PALETTE_LILAS, PALETTE_MENTHE, PALETTE_AMBRE, NB_PALETTES };
 
-extern palette_t PAL;
-// Met une palette en place (0 : rose). Il faut ensuite tout redessiner
-// (zones_oublier des deux écrans).
+extern const palette_t PAL;
 void palette_choisir(int n);
 int palette_choisie(void);
-// Une palette sans la mettre en place : son accent et ses pistes.
-couleur_t palette_accent(int n);
-couleur_t palette_piste(int n, int piste);
+couleur_t palette_accent(int n);        // l'accent d'une palette, sans la mettre en place
 
 #define C_ECRAN       (PAL.ecran)
 #define C_FACADE      (PAL.facade)
@@ -70,20 +62,15 @@ couleur_t palette_piste(int n, int piste);
 #define C_BLEU        (PAL.bleu)
 #define C_LILAS       (PAL.lilas)
 #define C_ROUGE       (PAL.rouge)
-// Des gris neutres pour les reliefs (le filet clair en haut d'un bouton)
-#define C_GRIS6       RVB5(6, 6, 6)
-#define C_GRIS7       RVB5(7, 7, 7)
-#define C_GRIS8       RVB5(8, 8, 8)
+// Le filet clair en haut d'un bouton
+#define C_GRIS6       OCTET(6, ENCRE)
+#define C_GRIS7       OCTET(7, ENCRE)
+#define C_GRIS8       OCTET(8, ENCRE)
 
 void dessin_init(void);
 void dessin_envoyer(void);          // pendant le retour vertical
 void dessin_ecran(int e);           // l'écran où l'on dessine
-const uint16_t *dessin_image(int e);    // l'image en mémoire d'un écran
-couleur_t d_fond(void);             // le fond de l'écran où l'on dessine
-// Le fond de l'écran du bas : la façade, ou (Live) le noir de l'écran du
-// haut. Il faut ensuite le redessiner entier (zones_oublier).
-void dessin_bas_sombre(bool sombre);
-
+#define d_fond() C_ECRAN            // le fond des deux écrans : noir
 // Mélange de a vers b, t de 0 (a) à 15 (b).
 couleur_t melange(couleur_t a, couleur_t b, int t);
 

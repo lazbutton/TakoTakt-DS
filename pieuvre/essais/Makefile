@@ -43,7 +43,7 @@ comparer: comparer.c ../source/trait/couleurs.c $(ENTETES)
 	$(CC) $(CFLAGS) -DCOMPARER_SEUL -o $@ $(filter %.c,$^) -lz
 
 clean:
-	rm -rf trait poulpe moments comparer interface interface_32 captures *.dSYM
+	rm -rf trait poulpe moments comparer interface interface_32 captures build *.dSYM
 
 .PHONY: tout fabrique clean
 
@@ -52,12 +52,23 @@ JEU := ../../source
 ESSAIS := ../../essais
 COEUR := $(wildcard $(JEU)/coeur/*.c)
 AUTOUR := $(JEU)/ds/samples.c $(JEU)/ds/rendu_projet.c $(JEU)/ds/vers_atelier.c $(JEU)/ds/images.c
-UI := ../source/ui/ui.c ../source/ui/dessin.c
-OPTIONS_JEU := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations -fsanitize=address,undefined \
-	-fno-sanitize-recover=undefined -DESSAI_HOTE -DSAMPLES -I$(ESSAIS)/hote
-DE_L_ESSAI := $(ESSAIS)/interface.c $(ESSAIS)/faux_ds.c $(ESSAIS)/png.c
-DEPEND_JEU := $(COEUR) $(AUTOUR) $(UI) $(DE_L_ESSAI) $(wildcard $(ESSAIS)/interface_*.h $(JEU)/*/*.h ../source/ui/*.h $(ESSAIS)/hote/*.h)
-interface: $(DEPEND_JEU)
-	$(CC) $(OPTIONS_JEU) -o $@ $(DE_L_ESSAI) $(COEUR) $(AUTOUR) $(UI) -lm
-interface_32: $(DEPEND_JEU)
-	$(CC) $(OPTIONS_JEU) -DNB_VOIX_MAX=32 -o $@ $(DE_L_ESSAI) $(COEUR) $(AUTOUR) $(UI) -lm
+UI := ../source/ui/ui.c ../source/ui/dessin.c $(filter-out ../source/trait/ecrans.c,$(TRAIT)) $(DESSINS) $(wildcard ../source/moments/*.c) ecran_hote.c
+OPTIONS_JEU := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations -Wno-misleading-indentation \
+	-Wno-missing-field-initializers -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE -DSAMPLES -I$(ESSAIS)/hote
+
+# Un objet par fichier : seul ce qui a changé se recompile. build/16 : la DS ; build/32 : une machine forte. L'essai d'aujourd'hui
+# (interface.c) prend pont.h d'office.
+COPIE := $(COEUR) $(AUTOUR) $(UI) $(ESSAIS)/faux_ds.c
+AVEC := $(ESSAIS)/interface.c $(ESSAIS)/png.c pont.c
+objet = build/$(1)/$(subst /,_,$(subst ../,,$(2:.c=.o)))
+define REGLE
+$(call objet,$(1),$(2)): $(2)
+	@mkdir -p build/$(1)
+	@$(CC) $(OPTIONS_JEU) $(if $(filter 32,$(1)),-DNB_VOIX_MAX=32) $(if $(filter %/interface.c,$(2)),-include pont.h) $(if $(filter pont.c,$(2)),-O2 -fno-sanitize=all) -MMD -MP -c -o $$@ $$<
+endef
+$(foreach v,16 32,$(foreach f,$(COPIE) $(AVEC),$(eval $(call REGLE,$(v),$(f)))))
+-include $(wildcard build/*/*.d)
+interface: $(foreach f,$(COPIE) $(AVEC),$(call objet,16,$(f)))
+	@$(CC) $(OPTIONS_JEU) -o $@ $^ -lm
+interface_32: $(foreach f,$(COPIE) $(AVEC),$(call objet,32,$(f)))
+	@$(CC) $(OPTIONS_JEU) -o $@ $^ -lm

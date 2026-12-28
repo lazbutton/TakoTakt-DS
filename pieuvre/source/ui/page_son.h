@@ -380,7 +380,7 @@ static void page_son(void)
 }
 
 // Un trait d'un pixel et demi : le même, doublé à côté.
-static void trait(int x0, int y0, int x1, int y1, couleur_t c)
+static void tracer(int x0, int y0, int x1, int y1, couleur_t c)
 {
     d_ligne(x0, y0, x1, y1, c);
     if (abs(x1 - x0) >= abs(y1 - y0))
@@ -412,7 +412,7 @@ static void forme_osc(int x, int y, int forme, int cycles, int haut, couleur_t c
         }
         int nx = x + i, ny = y + h - v;
         if (i)
-            trait(px, py, nx, ny, c);
+            tracer(px, py, nx, ny, c);
         px = nx;
         py = ny;
     }
@@ -533,7 +533,7 @@ static void haut_son_filtre(const uint8_t *p, couleur_t c, bool eclaire)
         yy = borner(yy, gy, gy + H - 1);
         d_rect(gx + i, yy, 1, gy + H - yy, aire);
         if (py >= 0)
-            trait(gx + i - 1, py, gx + i, yy, c);
+            tracer(gx + i - 1, py, gx + i, yy, c);
         py = yy;
     }
     char fc_txt[12], nombre[12], unite[8], reso[16];

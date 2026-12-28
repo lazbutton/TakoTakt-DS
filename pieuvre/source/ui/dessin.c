@@ -1,4 +1,4 @@
-// TakoTakt DS : dessin en couleurs 16 bits.
+// TakoTakt avec la pieuvre : l'ancien dessin, sur les écrans du crayon (voir dessin.h).
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -9,11 +9,8 @@
 #include "../../../source/coeur/commun.h"
 #include "dessin.h"
 
-static uint16_t tampon[2][HAUTEUR * LARGEUR] __attribute__((aligned(32)));
-static uint16_t *vram[2];
-static int sale_min[2] = { 0, 0 }, sale_max[2] = { HAUTEUR - 1, HAUTEUR - 1 };
 static int ecran;
-static uint16_t *px;
+static uint8_t *px;
 static int cx0, cy0, cx1 = LARGEUR, cy1 = HAUTEUR;   // découpe [x0, x1[
 
 #define NB_ZONES 192
@@ -25,60 +22,22 @@ static int nb_zones[2];
 static uint32_t empreinte[2], empreinte_prec[2];   // les clés vues pendant un passage
 static bool frais[2];
 
-// Palettes : toutes sur la grille 15 bits (celles des maquettes).
-#define T_BLEU    RVB5(15, 20, 30)
-#define T_VERT    RVB5(9, 24, 17)
-#define T_VIOLET  RVB5(24, 18, 29)
-#define T_CYAN    RVB5(10, 25, 26)
-#define T_ROUGE   RVB5(30, 9, 8)
-#define T_ROSE    RVB5(30, 14, 21)
-#define T_LILAS   RVB5(21, 15, 31)
-#define T_CITRON  RVB5(29, 28, 11)
-#define T_MENTHE  RVB5(11, 28, 22)
-
-// L'accent (et la piste Accords), puis Basse, Arpège, Mélodie, Batterie.
-// La piste qui prendrait la teinte de l'accent en prend une autre.
-static const couleur_t PALETTES[NB_PALETTES][6] =
+#define GRIS5(n) OCTET(n, ENCRE)
+const palette_t PAL =
 {
-    [PALETTE_ROSE] = { T_ROSE, T_ROSE, T_BLEU, T_VERT, T_VIOLET, T_CYAN },
-    [PALETTE_LILAS] = { T_LILAS, T_LILAS, T_BLEU, T_VERT, T_ROSE, T_CYAN },
-    [PALETTE_MENTHE] = { T_MENTHE, T_MENTHE, T_BLEU, T_LILAS, T_ROSE, T_CYAN },
-    [PALETTE_CITRON] = { T_CITRON, T_CITRON, T_BLEU, T_VERT, T_VIOLET, T_CYAN },
+    .ecran = 0, .facade = 0, .panneau = GRIS5(3), .case_ = GRIS5(4), .releve = GRIS5(6), .creux = GRIS5(8), .eteint = GRIS5(10),
+    .discret = GRIS5(13), .legende = GRIS5(18), .second = GRIS5(23), .texte = GRIS5(30), .blanc = GRIS5(31),
+    .ivoire = GRIS5(28), .ivoire_ombre = GRIS5(23),
+    .accent = OCTET(31, ACCENT), .ok = GRIS5(31), .attente = OCTET(31, AMBRE), .alerte = OCTET(31, AMBRE), .bleu = OCTET(31, BLEU),
+    .lilas = OCTET(31, LILAS), .rouge = GRIS5(23),
+    .piste = { OCTET(31, ROSE), OCTET(31, BLEU), OCTET(31, MENTHE), OCTET(31, LILAS), OCTET(31, AQUA) },
 };
-
-palette_t PAL;
-static int palette_n = -1;
+static int palette_n;
 
 void palette_choisir(int n)
 {
-    if (n < 0 || n >= NB_PALETTES)
-        n = PALETTE_ROSE;
-    palette_n = n;
-    // Les fonds « encre »
-    PAL.ecran = RVB5(1, 1, 2);
-    PAL.facade = RVB5(2, 2, 3);
-    PAL.panneau = RVB5(3, 3, 4);
-    PAL.case_ = RVB5(4, 4, 5);
-    PAL.releve = RVB5(5, 5, 6);
-    PAL.creux = RVB5(7, 7, 8);
-    PAL.eteint = RVB5(9, 9, 11);
-    PAL.discret = RVB5(12, 12, 14);
-    PAL.legende = RVB5(18, 18, 20);
-    PAL.second = RVB5(22, 22, 24);
-    PAL.texte = RVB5(28, 28, 29);
-    PAL.blanc = RVB5(30, 30, 31);
-    PAL.ivoire = RVB5(28, 28, 29);
-    PAL.ivoire_ombre = RVB5(23, 23, 25);
-    // Les rôles
-    PAL.accent = PALETTES[n][0];
-    PAL.ok = T_VERT;
-    PAL.attente = T_CITRON;
-    PAL.alerte = T_ROUGE;
-    PAL.bleu = T_BLEU;
-    PAL.lilas = T_LILAS;
-    PAL.rouge = T_ROUGE;
-    for (int t = 0; t < 5; t++)
-        PAL.piste[t] = PALETTES[n][1 + t];
+    palette_n = n < 0 || n >= NB_PALETTES ? PALETTE_ROSE : n;
+    ecrans_accent(palette_n);
 }
 
 int palette_choisie(void)
@@ -88,89 +47,32 @@ int palette_choisie(void)
 
 couleur_t palette_accent(int n)
 {
-    return PALETTES[n < 0 || n >= NB_PALETTES ? 0 : n][0];
-}
-
-couleur_t palette_piste(int n, int piste)
-{
-    return PALETTES[n < 0 || n >= NB_PALETTES ? 0 : n][1 + (piste < 0 || piste > 4 ? 0 : piste)];
-}
-
-// L'écran du bas en Live est aussi noir que celui du haut.
-static bool bas_sombre;
-
-void dessin_bas_sombre(bool sombre)
-{
-    bas_sombre = sombre;
-}
-
-static couleur_t fond_de(int e)
-{
-    return e == HAUT || bas_sombre ? C_ECRAN : C_FACADE;
-}
-
-couleur_t d_fond(void)
-{
-    return fond_de(ecran);
+    static const uint8_t T[NB_PALETTES] = { ROSE, LILAS, MENTHE, AMBRE };
+    return OCTET(31, T[n < 0 || n >= NB_PALETTES ? 0 : n]);
 }
 
 void dessin_init(void)
 {
-    videoSetMode(MODE_5_2D);
-    videoSetModeSub(MODE_5_2D);
-    vramSetBankA(VRAM_A_MAIN_BG);
-    vramSetBankC(VRAM_C_SUB_BG);
+    ecrans_init();
     lcdMainOnTop();
-    int h = bgInit(3, BgType_Bmp16, BgSize_B16_256x256, 0, 0);
-    int b = bgInitSub(3, BgType_Bmp16, BgSize_B16_256x256, 0, 0);
-    vram[HAUT] = bgGetGfxPtr(h);
-    vram[BAS] = bgGetGfxPtr(b);
-    if (palette_n < 0)
-        palette_choisir(PALETTE_ROSE);
-    for (int e = 0; e < 2; e++)
-    {
-        for (int i = 0; i < HAUTEUR * LARGEUR; i++)
-            tampon[e][i] = fond_de(e);
-        sale_min[e] = 0;
-        sale_max[e] = HAUTEUR - 1;
-    }
     dessin_ecran(HAUT);
-    dessin_envoyer();
 }
 
 void dessin_envoyer(void)
 {
-    for (int e = 0; e < 2; e++)
-    {
-        if (sale_min[e] > sale_max[e])
-            continue;
-        uint16_t *src = &tampon[e][sale_min[e] * LARGEUR];
-        int n = (sale_max[e] - sale_min[e] + 1) * LARGEUR * 2;
-        DC_FlushRange(src, n);
-        dmaCopyWords(3, src, vram[e] + sale_min[e] * LARGEUR, n);
-        sale_min[e] = HAUTEUR;
-        sale_max[e] = -1;
-    }
-}
-
-const uint16_t *dessin_image(int e)
-{
-    return tampon[e];
+    ecrans_envoyer();
 }
 
 void dessin_ecran(int e)
 {
     ecran = e;
-    px = tampon[e];
+    px = &ecran_image[e][0][0];
     d_clip_tout();
 }
 
 static inline void salir(int y0, int y1)
 {
-    if (y0 < sale_min[ecran])
-        sale_min[ecran] = y0;
-    if (y1 > sale_max[ecran])
-        sale_max[ecran] = y1;
+    ecran_salir(ecran, y0, y1);
 }
 
 void d_clip(int x, int y, int l, int h)
@@ -214,25 +116,22 @@ void d_clip_remettre(decoupe_t d)
     cy1 = d.y1;
 }
 
+// La clarté va de l'une à l'autre ; la teinte est celle qui éclaire le plus.
 couleur_t melange(couleur_t a, couleur_t b, int t)
 {
     if (t <= 0)
         return a;
     if (t >= 15)
         return b;
-    int ar = a & 31, ag = (a >> 5) & 31, ab = (a >> 10) & 31;
-    int br = b & 31, bg = (b >> 5) & 31, bb = (b >> 10) & 31;
-    ar += ((br - ar) * t * 17 + 128) >> 8;
-    ag += ((bg - ag) * t * 17 + 128) >> 8;
-    ab += ((bb - ab) * t * 17 + 128) >> 8;
-    return (couleur_t)(0x8000 | (ab << 10) | (ag << 5) | ar);
+    int ka = (a >> 3) * (15 - t), kb = (b >> 3) * t;
+    return OCTET(((ka + kb) * 17 + 128) >> 8, (kb >= ka ? b : a) & 7);
 }
 
 static inline void point(int x, int y, couleur_t c, int a)
 {
     if (x < cx0 || x >= cx1 || y < cy0 || y >= cy1 || a <= 0)
         return;
-    uint16_t *p = &px[y * LARGEUR + x];
+    uint8_t *p = &px[y * LARGEUR + x];
     *p = a >= 15 ? c : melange(*p, c, a);
 }
 
@@ -243,22 +142,8 @@ void d_rect(int x, int y, int l, int h, couleur_t c)
     if (x0 >= x1 || y0 >= y1)
         return;
     salir(y0, y1 - 1);
-    uint32_t c2 = c | ((uint32_t)c << 16);
     for (int j = y0; j < y1; j++)
-    {
-        uint16_t *p = &px[j * LARGEUR + x0];
-        int n = x1 - x0;
-        if (((uintptr_t)p & 2) && n)
-        {
-            *p++ = c;
-            n--;
-        }
-        uint32_t *q = (uint32_t *)p;
-        for (; n >= 2; n -= 2)
-            *q++ = c2;
-        if (n)
-            *(uint16_t *)q = c;
-    }
+        memset(&px[j * LARGEUR + x0], c, (size_t)(x1 - x0));
 }
 
 void d_arrondi(int x, int y, int l, int h, int r, couleur_t c)
@@ -575,7 +460,7 @@ void zones_oublier(int e)
     nb_zones[e] = 0;
     int ancien = ecran;
     dessin_ecran(e);
-    d_rect(0, 0, LARGEUR, HAUTEUR, fond_de(e));
+    d_rect(0, 0, LARGEUR, HAUTEUR, d_fond());
     dessin_ecran(ancien);
 }
 

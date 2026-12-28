@@ -173,7 +173,7 @@ static void carte_couleur(int n, int x, int y)
             d_arrondi(x + 9 + c * 7, y + 9 + r * 7, 5, 5, 1, r == 0 || c == 1 || c == 2 ? acc : C_CASE);
     tx(x + 44, y + 17, &POLICE_FORTE, C_TEXTE, NOMS_ACCENTS[n]);
     for (int k = 0; k <= NB_PISTES; k++)
-        d_arrondi(x + 44 + k * 8, y + 22, 5, 5, 2, palette_piste(n, k));
+        d_arrondi(x + 44 + k * 8, y + 22, 5, 5, 2, COUL[k]);
     tx(x + 44, y + 38, &POLICE_PETITE, choisi ? C_SECOND : C_LEGENDE, NOTES_ACCENTS[n]);
     // Le bouton rond
     d_arrondi(x + 108, y + 7, 9, 9, 4, C_ECRAN);

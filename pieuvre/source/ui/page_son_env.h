@@ -65,7 +65,7 @@ static void haut_son_env(const uint8_t *p, couleur_t c, bool eclaire)
                 d_rect(x0 + i, bas - haut[i], 1, haut[i], melange(C_FACADE, c, 3));
         else
             for (int i = 1; i < L && haut[i] >= 0; i++)
-                trait(x0 + i - 1, bas - haut[i - 1], x0 + i, bas - haut[i], e == choisie ? c : melange(C_FACADE, c, 7));
+                tracer(x0 + i - 1, bas - haut[i - 1], x0 + i, bas - haut[i], e == choisie ? c : melange(C_FACADE, c, 7));
     }
     d_clip_tout();
 }
@@ -133,7 +133,7 @@ static void haut_son_lfo(const uint8_t *p, couleur_t c, bool eclaire)
                 v = v * i / L;
             const int yy = ym - v;
             if (i)
-                trait(x0 + i - 1, py, x0 + i, yy, passe ? c : melange(C_FACADE, c, 6));
+                tracer(x0 + i - 1, py, x0 + i, yy, passe ? c : melange(C_FACADE, c, 6));
             py = yy;
         }
     }
