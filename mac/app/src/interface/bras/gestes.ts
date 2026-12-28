@@ -2,7 +2,8 @@
 // qu'il est. Les opérations du modèle, par les gestes que l'établi a déjà (etabli/pieces/pistes.ts, etabli/pistes/) :
 // une annulation chacun, et la pieuvre l'annonce en haut de l'écran.
 import { deNorme, reglage, versNorme } from '../../gen/registre';
-import { sorteDe, tranchePour, type Adresse, type Sorte } from '../../modele';
+import { peutDevenir, sorteDe, trancheEnSorte, tranchePour, type Adresse, type Sorte } from '../../modele';
+import { sonotheque } from '../ecrans/sonotheque/sonotheque.svelte';
 import { atelier } from '../etat/atelier.svelte';
 import { couper as couperEtDire, isoler } from '../etabli/pieces/pistes';
 import { ajouter as ajouterUn, dupliquer, retirer } from '../etabli/pistes/gestes';
@@ -46,11 +47,25 @@ export function oter(tranche: number): void {
 
 /** Ce qu'est ce bras ; null : il n'y en a pas. */
 export const typeDe = (tranche: number): Sorte | null => sorteDe(atelier.projet, tranche);
+/** Peut-il devenir ceci ? Les huit prises, la seule batterie ne le peut pas : sa place au moteur n'est qu'à un kit. */
+export const peutChanger = (tranche: number, sorte: Sorte): boolean => peutDevenir(atelier.projet, tranche, sorte);
+let enRoute = false;
 /**
- * Change ce qu'est un bras, sans perdre ses pas. BOUCHON de S512 : l'opération du modèle n'est pas là, rien ne change.
- * Quand elle arrive, `peutChanger` dit vrai et `changerDeType` l'appelle ; la feuille n'a rien d'autre à savoir.
+ * Change ce qu'est un bras, sans perdre ses pas (changer_sorte). Il prend le son de ce type, le même qu'un bras neuf ; s'il
+ * l'a déjà été, le modèle lui rend celui qu'il y avait. Sa place à l'écran ne bouge pas, sa tranche peut : on la suit.
  */
-export const peutChanger = (): boolean => false;
-export function changerDeType(tranche: number, sorte: Sorte): void {
-  void [tranche, sorte];
+export async function changerDeType(tranche: number, sorte: Sorte): Promise<void> {
+  const i = INSTRUMENTS.find((x) => x.id === sorte);
+  if (enRoute || i === undefined || !peutChanger(tranche, sorte)) return;
+  enRoute = true;
+  try {
+    const fichier = await sonotheque.fichier(i.son);
+    // Le morceau a pu changer pendant la lecture du son.
+    const vers = trancheEnSorte(atelier.projet, tranche, sorte);
+    if (fichier === null || vers === null || typeDe(tranche) === null) return;
+    atelier.faire({ op: 'changer_sorte', tranche, sorte, son: { id: i.son, fichier } });
+    if (vers !== tranche) atelier.choisirPiste(vers);
+  } finally {
+    enRoute = false;
+  }
 }

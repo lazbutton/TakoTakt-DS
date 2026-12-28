@@ -19,7 +19,7 @@ export const feuille: Page = {
       h,
       couleurDuBras(bras.place),
       typeDe(t),
-      (sorte) => (peutChanger() ? () => changerDeType(t, sorte) : null),
+      (sorte) => (peutChanger(t, sorte) ? () => void changerDeType(t, sorte) : null),
       [
         { mot: BRAS.actes.fini, faire: () => bras.fermer() },
         { mot: BRAS.actes.seule, faire: () => isoler(t), la: estSeule(t) },

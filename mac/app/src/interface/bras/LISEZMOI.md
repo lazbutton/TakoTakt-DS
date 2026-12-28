@@ -61,7 +61,8 @@ export const page: Page = {
 - **Le dessin du haut** a droit à quatre unités de plus de chaque côté de sa dalle : à sept ou huit bras, le nom du premier dépasse.
 - **Sous plusieurs doigts**, ce qu'une cible règle peut s'en aller (un bras ôté pendant qu'on tire son volume) : l'opération refusée par le modèle (`ErreurOperation`) se perd sans rien dire, tout autre défaut se voit.
 - **Sous 44 points** : les touches noires seules (35 × 56).
-- **Pas encore là** : le changement de type (`changerDeType` et `peutChanger` de `gestes.ts`, un bouchon, S512) ; LOOP (S511) ; REC (S523) ; la lettre de la variation sur une ligne de TRACKS (S510) ; la feuille du morceau, `feuilles/song/feuille.ts`, dont la présence suffit à ouvrir le nom en haut (S540). Un onglet, un mode, un type qui manquent sont éteints et ne se touchent pas.
+- **Changer de type** : `changerDeType(tranche, sorte)` et `peutChanger` de `gestes.ts`, au-dessus de l'opération `changer_sorte` du modèle (S512). La piste prend le premier son de son nouveau type et garde ses pas ; revenir à l'ancien type les rend tels quels. Elle peut changer de tranche en route : relire `atelier.piste` après.
+- **Pas encore là** : LOOP (S511) ; REC (S523) ; la lettre de la variation sur une ligne de TRACKS (S510) ; la feuille du morceau, `feuilles/song/feuille.ts`, dont la présence suffit à ouvrir le nom en haut (S540). Un onglet, un mode, un type qui manquent sont éteints et ne se touchent pas.
 - **Couché**, c'est l'établi, posé et ôté par `poser.ts` ; S533 y mettra le spectacle.
 
 ## Ses essais

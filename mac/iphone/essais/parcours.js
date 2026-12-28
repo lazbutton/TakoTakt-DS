@@ -12,8 +12,9 @@
 //                       s'endort, l'écran verrouillé la relance ; si iOS reprend la page derrière, la musique continue,
 //                       et la page ne se relève qu'au retour (S452)
 //
-// La page est l'établi (app/src/interface/etabli/) : ce qu'elle sait se lit dans window.etabliOuvert. Il n'a pas encore de
-// quoi écrire une note (la grille est à S432) : ce qui change le morceau ici est un réglage, écrit comme le fait une molette.
+// Debout, la page est celle des bras (app/src/interface/bras/) ; couché, l'établi (interface/etabli/). Ce qu'elles savent se lit
+// dans window.brasOuverts et window.etabliOuvert : c'est le même atelier. Le premier lancement reste debout, le deuxième se couche
+// en route, le troisième se couche pour LOOP. Ce qui change le morceau ici est un réglage, écrit comme le fait une molette.
 //
 // « … ? » demande quelque chose à iphone.sh. Rien ne se compte à l'horloge : la machine est partagée, et chargée. La
 // position se compare aux trames que le moteur a calculées.
@@ -31,7 +32,7 @@ const quand = async (quoi, fait, tours = 400) => {
 };
 const n = (x) => x.toFixed(1).replace('.', ',');
 const pont = window.atelier;
-const { atelier, etabli } = window.etabliOuvert;
+const { atelier, etabli, magasin } = await quand('une interface', () => window.brasOuverts ?? window.etabliOuvert);
 /** Le nom du morceau ouvert, en lettres composées : iOS rend volontiers « é » en deux caractères. */
 const titre = () => atelier.titre.normalize('NFC');
 
@@ -39,6 +40,9 @@ const etat = await quand('le moteur répond', async () => {
   const e = await pont.moteur.etat();
   return e.etat === 'pret' && e;
 });
+// Le deuxième lancement se couche en route (Essai.swift) : l'établi prend la place des bras, et le geste d'après est pour lui.
+// Au retour de derrière, l'app se redresse : l'appareil simulé, lui, est resté debout.
+if (tour === 2 && page === 1) await quand('couchée, et l’établi', () => innerWidth > innerHeight && window.etabliOuvert !== undefined && window.brasOuverts === undefined);
 const [recent] = await pont.fichiers.recents();
 if (recent === undefined) throw new Error('aucun morceau dans le dossier');
 await quand(`« ${recent.nom} » ouvert`, () => titre() === recent.nom && atelier.places.length > 0);
@@ -66,7 +70,7 @@ if (page === 2 && attendu !== null) {
   if (!lu.ok || lu.texte !== texte) throw new Error('le morceau relevé n’est pas celui qui s’était enregistré');
   // Le moteur neuf le dit lui-même : c'est ce morceau-là qu'on lui a redonné. (À l'arrêt il ne redit pas sa position :
   // on lit la dernière que la page a reçue.)
-  const dit = () => window.etabliOuvert.magasin.position?.tempo;
+  const dit = () => magasin.position?.tempo;
   await quand('le tempo retrouvé', () => dit() === tempo).catch((e) => {
     throw new Error(`${e.message} : le moteur joue à ${dit()}, le morceau enregistré disait ${tempo}`);
   });
@@ -131,7 +135,9 @@ if (tour === 3) {
   if (apres.ouverte !== 0 || apres.lecture !== 0 || position.lecture !== 0) throw new Error(`l'appel fini, elle est repartie seule : ${JSON.stringify(apres)}`);
   dire('un appel : la lecture s’arrête, et sa fin ne la rend pas');
 
-  // LOOP, puis derrière : le moteur tient la partie, l'écran verrouillé l'arrête et la relance.
+  // LOOP, puis derrière : le moteur tient la partie, l'écran verrouillé l'arrête et la relance. LOOP est à l'établi : on se couche.
+  orienter('gauche');
+  await quand('couchée pour LOOP', () => window.etabliOuvert !== undefined && innerWidth > innerHeight);
   etabli.aller('compose');
   etabli.amener('compose', 0);
   atelier.regler({ tranche: 255, rang: 0, id: 'scene.cycle' }, 1);
@@ -186,7 +192,7 @@ if (page === 2) {
 
 const { scrollWidth, scrollHeight } = document.scrollingElement;
 dire(`la page : ${innerWidth} × ${innerHeight}, ${scrollWidth} × ${scrollHeight} de contenu, ${screen.orientation?.type ?? ''}`);
-if (tour === 2 && innerWidth < innerHeight) throw new Error('pas couchée');
+if (tour === 1 && (innerWidth > innerHeight || window.brasOuverts === undefined)) throw new Error('pas debout, ou pas les bras');
 dire('capture ?');
 await attendre(3000);
 if (tour === 1) {

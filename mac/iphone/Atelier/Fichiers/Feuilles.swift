@@ -1,6 +1,6 @@
 // Les feuilles du système : le sélecteur de Fichiers (iCloud Drive y est) pour prendre un fichier ou en poser une copie
 // ailleurs, et la feuille de partage. Une seule à la fois ; refermée sans rien choisir : « annule ». Elles s'ouvrent dans
-// le sens de l'app : à l'horizontal sur un iPhone.
+// le sens où se tient l'app : debout ou couchée.
 //
 // Pas vérifié sans l'iPhone : rien ne sait toucher ces feuilles dans un simulateur sans fenêtre.
 
