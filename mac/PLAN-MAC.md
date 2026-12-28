@@ -4,9 +4,10 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 
 ## Où on en est (28 décembre 2026)
 
-- **Rien n'est lancé.** Le plan attend ton mot.
+- **La vague 0 est lancée** le 28 décembre au soir, sur ton « Oui, lance la vague 0 ». D'abord S600, S601 et S640 ; puis S602, dès que la toile de S601 est là ; puis S610.
+- **La branche du plan** réunit `main` et celle de l'iPhone. Elle reste sur ce Mac : aucune session ne pousse.
 - La maquette est faite, jouable, avec le son. Ton dernier avis : « Complete la et fais bien en sorte que tout soit comprehensible et fluide a utiliser », puis « Oui, écris le plan ».
-- Ce dont il dépend, sur la branche de l'iPhone : les variations, le changement de type, la boucle attrapée et les gestes qui visent des pistes sont dans le moteur (S510 à S513). Sa vague 1 finit ; elle n'est pas encore réunie.
+- Ce dont il dépend, sur la branche de l'iPhone : les variations, le changement de type, la boucle attrapée et les gestes qui visent des pistes sont dans le moteur (S510 à S513). Sa vague 0 est réunie, et c'est d'elle que partent les premières fiches. Sa vague 1 finit ; S610, la grille, l'attend.
 
 ## Ce que tu as demandé
 
@@ -92,18 +93,17 @@ Trois sessions à la fois au plus, chacune ses fichiers :
 | **Régler** | S602 (après S601) | S612, puis S613 | S622, puis S623 | S632, puis S653 |
 | **Moteur et partage** | S640 | S641, puis S650, S651 | S642, puis S643 | S652 |
 
-La file du moteur ne dépend pas de l'écran : elle part dès S600 finie, sans attendre le socle. Dans la vague 2, S621 et S622 attendent ce que S640 et S641 ont posé avant.
+La file du moteur ne dépend pas de l'écran : elle part la première, sans attendre le socle. Dans la vague 2, S621 et S622 attendent ce que S640 et S641 ont posé avant.
 
 ## Les fiches
 
 ### S600 · La base : Sonnet 5.6, `high`, S
-- Après : la vague 1 de l'iPhone réunie par son pilote.
-- **La branche du plan** : `main` et la branche de l'iPhone, réunies. À blanc, un seul conflit : `PROJETS.md`. Elle reste sur ce Mac (voir « Ce que je te propose de trancher »).
+- Après : rien. La branche du plan est déjà réunie par le pilote (un seul conflit, `PROJETS.md`).
 - La maquette dans le dépôt : `outils/maquettes_bureau/`, ses planches dans `mac/maquettes/bureau/`. **Sans la liste des plugins de la machine** : des noms inventés à la place, le dépôt est public. `PROJETS.md` nomme ce plan.
 - Fini quand : les essais de la maquette passent depuis le dépôt, et les types de l'app après la réunion.
 
 ### S601 · Le socle : Opus 5.6, `high`, L
-- Après : S600. **Pousse d'abord la toile et la souris** : tout le reste les attend.
+- Après : rien ; la maquette se lit déjà. **Committe d'abord la toile et la souris** : tout le reste les attend.
 - `interface/bureau/` : la place de chaque chose, de 1180 × 760 à 2560 × 1440 ; la souris (cliquer, tirer, double-cliquer, bouton droit, molette, ⇧) ; le clavier ; le fondu entre deux pages.
 - La barre du haut : le nom du morceau, COMPO SOUND MIX LIVE, défaire, refaire, REC, le tempo, la position, la lecture. Un lieu qui n'est pas fait est éteint.
 - La colonne des bras : la pieuvre, une ligne par bras, ajouter, nommer, changer de type, copier, ôter, couper, seul.
@@ -117,7 +117,7 @@ La file du moteur ne dépend pas de l'écran : elle part dès S600 finie, sans a
 - Fini quand : chaque réglage montré est vrai dans le moteur (un essai les passe tous) ; un geste fait un seul « défaire ».
 
 ### S610 · La grille : Opus 5.6, `high`, L
-- Après : S601.
+- Après : S601, et la vague 1 de l'iPhone réunie par son pilote (ses lois de la grille).
 - **COMPO** pour une mélodie et une basse : cliquer pose, tirer allonge, recliquer ôte ; prendre plusieurs notes, les copier, les doubler, les pousser aux flèches. 1, 2 ou 4 mesures, A B C D, PASTE d'une lettre à l'autre.
 - La bande de pas des accords, de l'arpège et de la boucle. Les réglages du pas (VEL, LENGTH, CHANCE, ROLL, NUDGE…), pour toutes les notes choisies à la fois.
 - La grille montre **la variation qui joue** : la fenêtre d'aujourd'hui montre toujours A.
@@ -185,7 +185,7 @@ La file du moteur ne dépend pas de l'écran : elle part dès S600 finie, sans a
 - Fini quand : les parcours d'aujourd'hui passent avec deux faux appareils, et l'écran ne nomme aucune machine.
 
 ### S640 · Les boutons d'un plugin : Opus 5.6, `xhigh`, M
-- Après : S600.
+- Après : rien.
 - Huit réglages de plus au module `plugin`, et le morceau garde le bouton que chacun tient (une clé de plus : le format ne change pas de version). La liste des boutons d'un plugin, leur nom, leur valeur en clair, celui qu'on touche dans sa fenêtre.
 - De plus : le spectre d'un bras avant ses effets, pour S621.
 - Fini quand : un LFO, un pas et une molette mènent un bouton du plugin d'essai, sans marche audible ; sans plugin, les mêmes octets qu'avant ; tout passe par la barrière (`Plugin::franchir`).

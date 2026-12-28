@@ -1,6 +1,6 @@
 # TakoTakt Atelier : consignes pour les sessions Claude
 
-L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md` ; pour la nouvelle interface (S60 et après), `mac/PLAN-INTERFACE.md` ; pour la batterie (S300 et après), `mac/PLAN-BATTERIE.md` ; pour l'iPhone et l'iPad (S400 et après), `mac/PLAN-IPHONE.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
+L'app Mac de TakoTakt DS : elle ouvre les projets de la DS et pousse leurs sons plus loin. Un moteur en C++ sur Core Audio, une interface en TypeScript et Svelte dans Electron, deux processus. Le pourquoi : `mac/TECHNOS.md`. Le plan et la fiche de chaque session : `mac/PLAN.md` ; pour la nouvelle interface (S60 et après), `mac/PLAN-INTERFACE.md` ; pour la batterie (S300 et après), `mac/PLAN-BATTERIE.md` ; pour la nouvelle fenêtre du Mac (S600 et après), `mac/PLAN-MAC.md` ; pour l'iPhone et l'iPad (S400 et après), `mac/PLAN-IPHONE.md`. Ces règles s'ajoutent à celles du `CLAUDE.md` de la racine.
 
 ## Ta fiche
 
@@ -189,6 +189,20 @@ Ta fiche est dans `mac/PLAN-IPHONE-DEBOUT.md`. Tout ce qui est écrit dans « L'
 - **Changer une piste de type** (S512) : l'opération `changer_sorte` (`modele/sortes.ts`). `peutDevenir` dit si c'est possible, `trancheEnSorte` où elle ira : sa tranche peut changer, sa place jamais. Ce qu'elle avait dans un type l'attend dans `piste.gardes`, qui n'est jamais envoyé au moteur. À l'écran : `changerDeType` de `bras/gestes.ts`.
 - **Le simulateur** (`iphone.sh --simulateur`) commence debout, sur les bras, puis se couche pour les parcours de l'établi ; `--marges` se couche d'abord.
 - Le registre compte 552 réglages, le protocole 87 messages.
+
+## La nouvelle fenêtre du Mac (S600 et après)
+
+Ta fiche est dans `mac/PLAN-MAC.md` ; lis aussi « Ce qui s'écarte de la maquette », « Comment ça tient » et « Les règles de l'écran ». « L'iPhone debout » dit ce que tu empruntes : la toile, le son, les variations, le changement de type. Tout ce qui est écrit ici vaut pour toi, avec ceci en plus :
+
+- **Tu ne pousses pas.** Ta branche contient des commits de `main` que l'utilisateur n'a pas publiés, et le dépôt est public. Committe en local, et dis au pilote le commit : les worktrees partagent le dépôt, il le prend de là. Cela passe avant « Git », plus bas. Ni `git push`, ni `gh`.
+- **Ce dont tu dépends** se prend par `git merge <branche locale>`, au début de chaque fiche : la branche du pilote est `claude/vigilant-snyder-86df36`.
+- **La maquette** est `outils/maquettes_bureau/`, ses planches `mac/maquettes/bureau/` (S600). Une fiche la lit, aucune ne la modifie.
+- **`app/src/interface/bureau/` est au Mac, `app/src/interface/bras/` à l'iPhone.** Tu importes de `bras/`, tu n'y écris jamais : son plan continue en même temps. Un besoin là se dit au pilote. De même pour `interface/etabli/` et `mac/iphone/`, sauf S651.
+- **L'ancienne fenêtre (`interface/modes/`) reste et marche** jusqu'à la fin du plan. Elle ne se modifie que pour poser le passage de l'une à l'autre (S601).
+- **Aucun contrôleur à l'écran**, ni dessiné ni nommé. « Plug-in », jamais « VST ».
+- **Tes textes** vont dans `textes/bureau-<fiche>.ts`, en anglais ; tes essais dans `essais/unitaires/bureau-<nom>.test.ts` et `essais/app/bureau-<nom>.test.ts`.
+- **Les plugins de la machine** ne se chargent dans aucun essai, et leurs noms n'entrent ni dans le dépôt ni dans un message.
+- Le pilote de ce plan tient `mac/PLAN-MAC.md` : tu ne le modifies pas.
 
 ## Git
 
