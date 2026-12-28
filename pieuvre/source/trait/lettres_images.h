@@ -4,7 +4,7 @@
 #include <stdint.h>
 typedef struct
 {
-    const uint8_t *images;
+    const uint16_t *images;
     const uint16_t *ou;         // où commence l'image de chaque signe (68 par phase) ; 0xffff : pas d'image
     const uint8_t *large;       // sa largeur, en points
     int32_t perd;               // ce qu'un trait perd d'épaisseur par 1/16 de gris en dessous de 15 : en 1/65536 de niveau

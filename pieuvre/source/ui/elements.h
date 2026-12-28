@@ -286,21 +286,25 @@ static void segment(int genre, int id, int x, int y, int l, int h, const char *n
 {
     ajouter(genre, id, x, y, l, h);
     const bool f = focus(genre, id);
-    uint32_t s = sig(sig(sig(sig(sig(sig(id, f), q->choisi), q->coupe), q->attend), q->teinte), q->point);
-    if (!zone(cle(genre, id), sig_texte(sig(sig(sig(sig(s, x), y), l), h), nom)))
-        return;
+    uint32_t s = sig(sig(sig(sig(sig(id, f), q->choisi), q->coupe), q->attend), q->teinte);
+    s = sig_texte(sig(sig(sig(sig(s, x), y), l), h), nom);
     // (Un rail se touche jusqu'à 25, mais laisse cette rangée au cadre de la case du dessous.)
-    const int hd = y ? h : h - 1;
-    const vue_t V = place_neuve(BAS, x, y, l, hd);
-    const int cx = PX(x) + PX(l) / 2 + q->dx, yt = y + h / 2 - 6 + q->dy;
-    if (f)
-        croix_cadre(&V, x, y, l, hd);
-    const int w = choix(&V, MOT_7, cx, PX(yt), nom, q->choisi && !q->attend, q->coupe, q->teinte);
-    if (q->attend)
-        dessous_attend(&V, cx - w / 2, cx + w / 2, PX(yt + 11.5));
-    else if (!q->choisi && q->point)
+    const int hd = y ? h : h - 1, cx = PX(x) + PX(l) / 2 + q->dx, yt = y + h / 2 - 6 + q->dy;
+    if (zone(cle(genre, id), s))
     {
-        const vue_t T = vue_teinte(&V, q->coupe ? ENCRE : q->teinte);
-        point_gris(&T, cx, PX(yt + 11.5), q->coupe ? FAIBLE : CLAIR, q->point);
+        const vue_t V = place_neuve(BAS, x, y, l, hd);
+        if (f)
+            croix_cadre(&V, x, y, l, hd);
+        const int w = choix(&V, MOT_7, cx, PX(yt), nom, q->choisi && !q->attend, q->coupe, q->teinte);
+        if (q->attend)
+            dessous_attend(&V, cx - w / 2, cx + w / 2, PX(yt + 11.5));
+    }
+    // Le point a sa zone à lui : il bat avec les notes, trente fois par seconde peut-être, et le mot n'a pas à se refaire.
+    const int point = !q->attend && !q->choisi ? q->point : 0;
+    if (zone(cle(genre, id) + 100000, sig(s, point)) && !q->attend && !q->choisi)
+    {
+        const vue_t V = place_neuve(BAS, cx / PX(1) - 3, yt + 10, 7, 4), T = vue_teinte(&V, q->coupe ? ENCRE : q->teinte);
+        if (point)
+            point_gris(&T, cx, PX(yt + 11.5), q->coupe ? FAIBLE : CLAIR, point);
     }
 }

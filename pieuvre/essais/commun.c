@@ -206,8 +206,21 @@ static void cadence(void)
         for (int k = 0; k < 5; k++) { extern int dessins_faits; const int avant_ = dessins_faits; image(0, false, 0, 0); encore += dessins_faits - avant_; }
     }
     verifier(!noirs, "l'écran oublié : le dessin ne revient pas"); verifier(encore <= 60, "l'écran oublié : le dessin se refait sans arrêt");
+    // une page qui a coûté vingt millisecondes : la suivante attend quatre dixièmes de seconde ; ce qu'on touche, non
+    cadence_oublier(); verifier(cadence_prete() && cadence_reposee(), "une page neuve se dessine tout de suite"); cadence_debut(); cadence_fin(); cadence_payer(20000);
+    faux_temps(150000); verifier(cadence_prete() && !cadence_reposee(), "à moitié amortie : ce qu'on touche répond, le reste attend"); faux_temps(260000); verifier(cadence_reposee(), "amortie : le dessin reprend");
+    cadence_payer(9000000); faux_temps(410000); verifier(cadence_reposee(), "jamais plus de quatre dixièmes");
     printf("  ok   l'iris vit : %d images en cinq secondes\n", n); verifier(n >= 20 && n <= 51, "l'iris : entre quatre et dix images par seconde");
     cadence_libre = true;
+}
+
+// Les étages d'un écran : une page qui change ne redessine ni le rail, ni la barre, ni la ligne d'état, ni le pied. Un pixel posé là y reste.
+static void etages(void)
+{
+    demarrer(); attendre(100); toucher(W_ONGLET, 0); attendre(4); uint8_t *const P_[4] = { &ecran_image[BAS][1][255], &ecran_image[BAS][191][255], &ecran_image[HAUT][1][120], &ecran_image[HAUT][191][255] };
+    for (int i = 0; i < 4; i++) *P_[i] = 0xf8;
+    toucher(W_ONGLET, 2); attendre(4); verifier(*P_[1] && *P_[2] && *P_[3], "une autre page : la barre, l'état et le pied n'ont pas à se refaire"); toucher(W_GROUPE, GROUPE_FILTRE); attendre(4); verifier(*P_[0] && *P_[1], "un autre onglet : le rail non plus");
+    touche(KEY_R); attendre(4); verifier(!*P_[0] && !*P_[1], "l'autre mode : tout le bas se refait"); demarrer(); attendre(2);
 }
 
 static int notes[NB_PISTES], coups[NB_FUTS];
@@ -266,6 +279,6 @@ int main(int argc, char **argv)
     if (argc > 1) { for (int i = 1; i < argc; i++) { char nom[16]; snprintf(nom, sizeof nom, "morceau%d", i); morceau(argv[i], nom); } return echecs ? 1 : 0; }
     morceau("../../morceaux/moon_and_it_went_like.sds", "moon"); morceau("../../morceaux/red_blue.sds", "red_blue");
     pages(); pas(); filtre(); for (int i = 0; i < NB_PAGES_ESSAI; i++) PAGES[i].essai();
-    textes(); cadence(); musique(); passages();
+    textes(); cadence(); etages(); musique(); passages();
     printf("%d contrôles, %d échecs\n", controles, echecs); return echecs ? 1 : 0;
 }

@@ -6,8 +6,9 @@
 // sombre est un trait plus mince : la DS n'a qu'à retirer la différence. Une seule image par lettre et par taille sert donc à tous les
 // gris, à toutes les teintes, exactement comme si on la traçait. Seize niveaux, de rien à UNITE.
 //
-// Une image : `gauche` et `haut` (octets signés : de combien elle déborde de sa case), le nombre de paquets, puis les paquets de
-// rangées pareilles : combien de fois, puis des morceaux [saut << 4 | longueur, les niveaux deux par octet], puis 0.
+// Une image, en mots de seize bits : `haut` << 8 | `gauche` (octets signés : de combien elle déborde de sa case), sa hauteur << 8 | sa largeur,
+// puis ses morceaux, jusqu'à un mot nul : trois pixels chacun. Bit 15 : c'est la rangée suivante ; bits 12 à 14 : les pixels à sauter ; puis
+// les trois niveaux, quatre bits chacun. Un tiers de moins à lire que des longueurs et des octets, et la DS n'y fait qu'un aller.
 import { fin, largeurFin, largeurPetit, petit } from '../maquette/dessins/lettres.js';
 import { ecrireOuVerifier } from './ecrire.mjs';
 
@@ -38,7 +39,7 @@ function traits(c, r) {
 const largeur = (c, r) => (r ? largeurFin(c, r) : largeurPetit(c));
 const distance = (x, y, [a, b], [c, d]) => { const u = c - a, v = d - b, l = u * u + v * v, t = l ? Math.min(1, Math.max(0, ((x - a) * u + (y - b) * v) / l)) : 0; return Math.hypot(x - a - t * u, y - b - t * v); };
 
-/** L'image d'un signe, en octets. */
+/** L'image d'un signe, en mots. */
 function image(c, { r, z, gras, d }, phase) {
   const Q = traits(c, r), G = -3, l = Math.ceil(largeur(c, r) * z) + 7, h = Math.ceil((r ? 4 * r + 1 : 5) * z) + 7, R = [];
   for (let y = 0; y < h; y++) {
@@ -52,10 +53,20 @@ function image(c, { r, z, gras, d }, phase) {
   while (R.length && !R[0].some(Boolean)) { R.shift(); R.haut = (R.haut ?? G) + 1; }
   while (R.length && !R.at(-1).some(Boolean)) R.pop();
   if (!R.length) return [];
-  let g = l; for (const L of R) g = Math.min(g, L.findIndex(Boolean) < 0 ? l : L.findIndex(Boolean));
-  const O = [], rangee = (L) => { const o = []; let x = 0; while (true) { let s = x; while (s < L.length && !L[s]) s++; if (s >= L.length) break; let f = s; while (f < L.length && L[f] && f - s < 15) f++; while (s - x > 15) { o.push(0xf0); x += 15; } o.push(((s - x) << 4) | (f - s)); for (let i = s; i < f; i += 2) o.push((L[i] << 4) | (i + 1 < f ? L[i + 1] : 0)); x = f; } o.push(0); return o; };
-  let nb = 0; for (let y = 0; y < R.length; nb++) { const o = rangee(R[y].slice(g)); let n = 1; while (y + n < R.length && R[y + n].every((v, i) => v === R[y][i])) n++; O.push(n, ...o); y += n; }
-  return [(g + G) & 255, (R.haut ?? G) & 255, nb, ...O];
+  let g = l, large = 0; for (const L of R) g = Math.min(g, L.findIndex(Boolean) < 0 ? l : L.findIndex(Boolean));
+  const O = [];
+  for (const [y, brute] of R.entries()) {
+    const L = brute.slice(g); let ici = 0, neuve = y > 0;
+    const morceau = (saut, a = 0, b = 0, c = 0) => { O.push((neuve ? 0x8000 : 0) | saut << 12 | a << 8 | b << 4 | c); neuve = false; ici += saut + 3; large = Math.max(large, ici); };
+    for (let x = 0; ; x = ici) {
+      while (x < L.length && !L[x]) x++;
+      if (x >= L.length) break;
+      while (x - ici > 7) morceau(Math.min(7, x - ici - 3));      // (un mot à vide en passe trois de plus)
+      morceau(x - ici, L[x], L[x + 1] ?? 0, L[x + 2] ?? 0);
+    }
+    if (neuve) morceau(0);                           // une rangée vide
+  }
+  return [((R.haut ?? G) & 255) << 8 | ((g + G) & 255), R.length << 8 | large, ...O, 0];
 }
 
 const D = [], blocs = []; let total = 0, bilan = '';
@@ -65,10 +76,10 @@ for (const T of TAILLES) {
   // l'épaisseur d'un trait perdue par 1/16 de gris, en 1/65536 de niveau
   const e = T.r ? 1 : 0.94, perd = Math.round(((EPAIS - 0.56) / 240) * e * (T.gras / 2) * T.z * (15 / UNITE) * 65536);
   blocs.push({ T, I, W: SIGNES.map((c) => (SANS.has(c) || (c === 'm' && !T.r) ? 0 : largeur(c, T.r))), perd });
-  const o = D.length - debut + I.length * 2 + SIGNES.length; total += o; bilan += `${T.nom} : ${D.length - debut} octets d'images, ${o} en tout\n`;
+  const o = (D.length - debut) * 2 + I.length * 2 + SIGNES.length; total += o; bilan += `${T.nom} : ${(D.length - debut) * 2} octets d'images, ${o} en tout\n`;
 }
 const lignes = (A, n) => { let s = ''; for (let i = 0; i < A.length; i += n) s += `    ${A.slice(i, i + n).join(',')},\n`; return s; };
-let c = `// Fabriqué par outils/lettres.mjs d'après maquette/dessins/lettres.js : ne pas modifier à la main.\n#include "lettres_images.h"\n\nstatic const uint8_t D[${D.length}] = {\n${lignes(D, 40)}};\n`;
+let c = `// Fabriqué par outils/lettres.mjs d'après maquette/dessins/lettres.js : ne pas modifier à la main.\n#include "lettres_images.h"\n\nstatic const uint16_t D[${D.length}] = {\n${lignes(D, 24)}};\n`;
 for (const { T, I, W } of blocs) c += `static const uint16_t I_${T.nom}[${I.length}] = {\n${lignes(I, 24)}};\nstatic const uint8_t W_${T.nom}[${W.length}] = {\n${lignes(W, 34)}};\n`;
 c += `const jeu_lettres_t LETTRES[${blocs.length}] = {\n${blocs.map(({ T, perd }) => `    { D, I_${T.nom}, W_${T.nom}, ${perd}, ${T.r}, ${T.z * 16}, ${T.phases} },`).join('\n')}\n};\n`;
 c += `// Le niveau 15 d'une image, en 1/4096 de trait plein par niveau\nconst uint16_t LETTRES_NIVEAU = ${Math.round((UNITE / 15) * 4096)};\n`;

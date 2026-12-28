@@ -13,6 +13,8 @@
 - `comparer.c` : la comparaison, pour toutes les fiches. `conforme(…)` dans un essai ; ou l'outil seul : `./comparer rom.png maquette.png planche.png [x y l h]`.
 - `captures/` : pour chaque comparaison, la maquette, la ROM, et leur différence, trois fois agrandies. En gris, ce qui est pareil ; en rouge, ce qui manque ; en vert, ce qui est en trop.
 
+- `EMPREINTES=<fichier> ./planche_… [tours] [graine]` : une empreinte par image dessinée. Pour une retouche du crayon qui ne doit rien changer à l'écran (aller plus vite), écrire ce fichier avant et après, `diff` : le même fichier, exactement les mêmes images ; `IMAGE=12` écrit la douzième, octet par octet. Tous les essais de dessins le font, sauf `trait`.
+
 ## Les seuils
 
 Un pixel a 32 clartés. Deux chiffres, et les deux doivent passer.

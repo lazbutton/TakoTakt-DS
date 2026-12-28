@@ -6,7 +6,7 @@
 #   … MESURE=2 PAGE=2           la même, une autre page ouverte : 1 Pas, 2 Son › FILTER (l'iris vit), 3 la même sans que rien ne
 #                               vive en haut, 4 Accords, 5 Live › Jouer, 9 elle se promène seule sur toutes ;
 #                               10 à 14 Pas, piste par piste, 15 à 19 leur piste entière ; 20 Accords, 21 la tonalité ; 30 à 35 les
-#                               sections de Réglages, 36 les réseaux ; 40 à 43 Live ; 50 à 55 Son, onglet par onglet, 60 à 65
+#                               sections de Réglages, 36 les réseaux ; 40 à 43 Live, 44 Tenir, tout tenu ; 50 à 55 Son, onglet par onglet, 60 à 65
 #                               leur deuxième sous-page, 72 ENV › PITCH, 58 la vue des sons, 59 la batterie. Sans PAGE : Réglages › Lecture.
 #   make -C pieuvre/essais      les essais, sur le Mac
 #   make -C pieuvre clean
@@ -15,10 +15,10 @@
 BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 
 ifneq ($(MESURE),)
-NAME		:= takotakt-pieuvre-mesure$(MESURE)$(addprefix -page,$(PAGE))
+NAME		:= takotakt-pieuvre-mesure$(MESURE)$(addprefix -page,$(PAGE))$(addprefix -profil,$(PROFIL))
 GAME_TITLE	:= Pieuvre mesure $(MESURE)
 GAME_SUBTITLE	:= Demo lancee au demarrage
-DEFINES		:= -DMESURE=$(MESURE) $(addprefix -DMESURE_PAGE=,$(PAGE))
+DEFINES		:= -DMESURE=$(MESURE) $(addprefix -DMESURE_PAGE=,$(PAGE)) $(addprefix -DMESURE_PROFIL=,$(PROFIL))
 else ifeq ($(SAUTS),1)
 NAME		:= takotakt-pieuvre-sauts
 GAME_TITLE	:= Pieuvre sauts
@@ -50,6 +50,8 @@ include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
 
 # Comme à la racine : le make de macOS prendrait la règle %.c pour les .arm.c, et les compilerait en Thumb.
 $(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls
+# (les sinus, les arcs, les racines : la moitié du temps en Thumb est dans leurs multiplications)
+$(BUILDDIR)/source/trait/calcul.c.o: CFLAGS += -marm
 $(ROM): $(GAME_ICON)
 
 # L'interface au plus court (-Os) : 63 Ko de moins sur ui.c, et rien de ce qui coûte n'y est. Les dessins et les moments

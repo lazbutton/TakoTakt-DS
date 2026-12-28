@@ -370,8 +370,8 @@ static void bande_avec(const char *resume)
     bande_son(U.piste, nom, t);
 }
 
-// La même, écrite une fois : elle ne dépend que du son choisi, et un sprintf par image se paie.
-static void bande_du_patch(void (*ecrire)(char *t, int n))
+// Une ligne qui ne dépend que du son choisi, écrite une fois : quatre sprintf par image se paient.
+static const char *resume_ecrit(void (*ecrire)(char *t, int n))
 {
     static struct
     {
@@ -379,14 +379,26 @@ static void bande_du_patch(void (*ecrire)(char *t, int n))
         char t[96];
     } LIGNE;
     uint32_t s = sig(sig((uint32_t)(uintptr_t)ecrire, U.piste), a_sample(piste_son()));
-    for (int i = 0; i < NB_PARAMS; i++)
-        s = sig(s, patch_son()->p[i]);
+    if (est_miroir())           // (il ne cherche pas ses sons : ceux du chef)
+        for (int i = 0; i < NB_PARAMS; i++)
+            s = sig(s, patch_son()->p[i]);
+    else
+    {
+        chercher_son(piste_son());
+        s = sig(sig(s, SU[piste_son()].change), piste_son());
+    }
+    s = sig(s, a_sample(piste_son()) ? sample_vu()->etat : 0);
     if (s != LIGNE.s)
     {
         LIGNE.s = s;
         ecrire(LIGNE.t, sizeof(LIGNE.t));
     }
-    bande_avec(LIGNE.t);
+    return LIGNE.t;
+}
+
+static void bande_du_patch(void (*ecrire)(char *t, int n))
+{
+    bande_avec(resume_ecrit(ecrire));
 }
 
 // Celle qui sert partout où l'onglet n'a rien de mieux à dire : ce qu'est le son.

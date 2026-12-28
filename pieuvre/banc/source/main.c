@@ -4,8 +4,10 @@
 #include "../../source/dessins/dessins.h"
 #include "../../source/trait/ecrans.h"
 #include "../../source/trait/tables.h"
+#include "../../source/trait/tampon.h"
 #include "../../essais/ecran_type.h"
 #include "donnees.h"
+#include "../../source/ui/profil.h"
 
 // Une page du banc d'avant : ses traits, en 1/16 de pixel, avec leur clarté.
 static void page(const vue_t *V, const int16_t *d)
@@ -14,13 +16,28 @@ static void page(const vue_t *V, const int16_t *d)
     for (int n; (n = *d++) != 0; ) { int g = gris[*d]; d += 2; for (int i = 0; i < n; i++, d += 2) P[i] = pt(d[0] * 4, d[1] * 4); trait(V, P, n, g); }
 }
 
+static void bulle(const vue_t *V, int x, int y, int gris, int quoi) { (void)quoi; rond(V, x, y, PT(1.55), gris); }
+
 int main(void)
 {
     consoleDebugInit(DebugDevice_NOCASH); ecrans_init(); for (int i = 0; i < 30; i++) swiWaitForVBlank();
     vue_t H = vue_interface(HAUT), B = vue_interface(BAS), D = vue_dessin(HAUT, 4, 18); musique_t M = { 0 };
 
+#ifdef MESURE_PROFIL
+    profil_debut(); profil_vu = true;
+#endif
+#if defined(SEUL)
+    SEUL();
+#elif !defined(CRAYON_SEUL)
     banc_accords(); banc_lecture(); banc_midi(); banc_projet(); banc_jouer(); banc_tenir(); banc_son(); banc_env(); banc_sons(); banc_futs();
-    banc_pas(); fprintf(stderr, "Fini.\n"); banc_poulpe(); banc_moments();
+    banc_pas();
+#endif
+#ifdef MESURE_PROFIL
+    profil_fin();
+#endif
+#ifndef CRAYON_SEUL
+    fprintf(stderr, "Fini.\n"); banc_poulpe(); banc_moments();
+#endif
 
     // l'iris qui vit : une mesure, dix images par seconde, la coupure qui tourne, une note toutes les trois doubles croches
     unsigned somme = 0, pire = 0, lent = 0; enum { IMAGES = 20 };
@@ -47,9 +64,11 @@ int main(void)
     debut(); for (int i = 0; i < TOURS * 10; i++) texte(&D, 0, 0, PT(i % 10 * 6), DIX, GRIS(7)); fprintf(stderr, "cent lettres de dessin, petites : %u us\n", us(TOURS));
     debut(); for (int i = 0; i < TOURS; i++) texte(&D, 8, 0, 0, "128", GRIS(15)); fprintf(stderr, "trois chiffres traces, r = 8 : %u us\n", us(TOURS));
 
-    debut(); for (int i = 0; i < TOURS; i++) { ecran_sale[BAS] = 0xffffff; ecrans_envoyer(); } fprintf(stderr, "envoyer un ecran : %u us\n", us(TOURS));
+    debut(); for (int i = 0; i < TOURS; i++) { ecran_salir(BAS, 0, 191); ecrans_envoyer(); } fprintf(stderr, "envoyer un ecran : %u us\n", us(TOURS));
     debut(); for (int i = 0; i < TOURS; i++) { ecran_salir(HAUT, 18, 141); ecrans_envoyer(); } fprintf(stderr, "envoyer un dessin : %u us\n", us(TOURS));
     debut(); for (int i = 0; i < TOURS; i++) { ecran_salir(BAS, 79, 119); ecrans_envoyer(); } fprintf(stderr, "envoyer une rangee de cases : %u us\n", us(TOURS));
+
+    debut(); for (int i = 0; i < TOURS; i++) { ecran_salir_de(HAUT, 179, 190, 90, 146); ecrans_envoyer(); } fprintf(stderr, "envoyer les niveaux du pied : %u us\n", us(TOURS));
 
     static volatile int s; debut(); for (int i = 0; i < 1000; i++) s = s + sinus(i * 67); fprintf(stderr, "mille sinus : %u us\n", us(1));
     debut(); for (int i = 0; i < 100; i++) s = s + hasard(i, 3); fprintf(stderr, "cent hasards : %u us\n", us(1));
@@ -62,6 +81,10 @@ int main(void)
     debut(); for (int i = 0; i < 100; i++) ligne(&B, PX(4), PX(10), PX(204), PX(90), BLANC); unsigned couche = us(100); debut(); for (int i = 0; i < 100; i++) ligne(&B, PX(10), PX(4), PX(70), PX(154), BLANC); unsigned raide = us(100);
     fprintf(stderr, "une droite : a plat, 200 pixels %u us ; debout, 150 pixels %u us ; penchee, 200 colonnes %u us ; raide, 150 rangees %u us\n", plat, debout, couche, raide);
     debut(); for (int i = 0; i < 1000; i++) ligne(&B, PX(4), PX(10), PX(9), PX(12), BLANC); fprintf(stderr, "un segment de 5 pixels et ses deux bouts : %u ns\n", us(1)); debut(); for (int i = 0; i < 1000; i++) grain(&B, PX(40), PX(10), BLANC); fprintf(stderr, "un grain : %u ns\n", us(1));
+
+    debut(); for (int i = 0; i < 100; i++) trait_tirets(&D, (pt_t[2]){ pt(PT(4), PT(10)), pt(PT(104), PT(50)) }, 2, BLANC, (tirets_t){ PT(1), PT(1), 0 }); fprintf(stderr, "une droite penchee en tirets, 194 colonnes : %u us\n", us(100));
+    debut(); for (int i = 0; i < 100; i++) rond(&D, PT(40), PT(20), PT(1.55), BLANC); fprintf(stderr, "un rond de six pixels : %u us\n", us(100));
+    debut(); for (int i = 0; i < 100; i++) tampon(&D, bulle, 0, PT(40), PT(20), i & 1 ? GRIS(15) : GRIS(9), (boite_t){ PT(-2.2), PT(-2.2), PT(2.2), PT(2.2) }); fprintf(stderr, "le meme en tampon : %u us\n", us(100));
 
     // les six pages du banc d'avant, les memes traits
     for (int i = 0; i < NB_LOTS; i++) { memset(ecran_image[HAUT], 0, sizeof ecran_image[HAUT]); debut(); for (int k = 0; k < 2; k++) page(&H, LOTS[i].d); unsigned u = us(2); fprintf(stderr, "avant : %s %s, %d segments : %u us\n", LOTS[i].page, LOTS[i].quoi, LOTS[i].seg, u); }

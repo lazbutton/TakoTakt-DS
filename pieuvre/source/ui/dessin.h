@@ -57,7 +57,15 @@ void zones_oublier(int e);          // tout l'écran à redessiner
 // groupe, une piste ou une section qui change), il faut tout redessiner :
 // un élément qui revient garderait sinon le dessin de celui qui l'a remplacé.
 void zones_debut(void);
-bool zones_changees(void);
+bool zones_changees(void);          // vrai : ce qui a changé de contenu vient d'être vidé, il faut repasser
+
+// Un écran a trois étages au plus, chacun sur toute sa largeur, qui changent de contenu l'un sans l'autre : en bas, le rail, la page, la
+// barre d'onglets ; en haut, la ligne d'état, le dessin et sa bande, le pied. `etage` : les zones qui suivent sont dans celui-ci, des
+// rangées y0 à y1 - 1 (sans lui, celui du milieu a tout l'écran).
+void etage(int k, int y0, int y1);
+void zones_perdre(int e);           // une autre page : l'étage du milieu sera vidé après le prochain passage, qui n'y dessine rien
+void zones_oublier_milieu(int e);   // l'étage du milieu à redessiner, tout de suite
+bool zones_neuves(void);            // un étage a été vidé depuis la dernière fois qu'on l'a demandé
 
 // Combine une valeur à une signature. (Un simple OU exclusif ne suffit pas :
 // sig(a, a) ne dépendrait plus de a.)

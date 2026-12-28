@@ -1,5 +1,5 @@
-// Les tampons : une petite forme qu'on trace souvent (un oiseau, un rond, une fleur) coûte cher au crayon, une vingtaine de µs par coin
-// (un rond de six pixels : 470 µs). On la trace une fois, on garde son image, on la repose : 20 à 60 µs.
+// Les tampons : une petite forme qu'on trace souvent (un oiseau, un rond, une fleur) coûte cher au crayon, une quinzaine de µs par coin
+// (un rond de six pixels : 290 µs). On la trace une fois, on garde son image, on la repose : 20 à 60 µs.
 //
 //   static void fleur(const vue_t *V, int x, int y, int gris, int quoi) { … cacher(V, …); trait(V, …, gris); }
 //   tampon(V, fleur, ouverture, x, y, GRIS(8), (boite_t){ PT(-5), PT(-6), PT(5), PT(4) });

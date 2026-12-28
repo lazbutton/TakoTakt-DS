@@ -20,6 +20,7 @@ static uint32_t cout;                   // ce que coûte une image, en µs, liss
 static uint32_t fenetre, passe;         // la part des dessins, sur la demi-seconde que compte aussi charge_totale()
 static int part;
 static bool rien;                       // aucune image depuis cadence_oublier()
+static uint32_t amorti;                 // l'heure où les écrans d'avant seront amortis, en ms
 static uint32_t t0, son0;
 
 #ifdef ESSAI_HOTE
@@ -41,6 +42,21 @@ bool cadence_prete(void)
         passe = 0;
     }
     return rien || ms - derniere >= (uint32_t)cadence_ecart(charge_totale(), part, cout, audio_decrochage_recent());
+}
+
+bool cadence_reposee(void)
+{
+#ifdef ESSAI_HOTE
+    if (cadence_libre)
+        return true;
+#endif
+    return cadence_prete() && (rien || (int32_t)(horloge_ms() - amorti) >= 0);
+}
+
+void cadence_payer(uint32_t us)
+{
+    const uint32_t ms = horloge_ms(), de = (int32_t)(amorti - ms) > 0 ? amorti : ms, a = de + us / (10 * PART_MAX);
+    amorti = a - ms > AMORTI_MAX ? ms + AMORTI_MAX : a;
 }
 
 void cadence_debut(void)

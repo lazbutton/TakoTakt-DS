@@ -177,8 +177,10 @@ static void dessiner_haut(void)
         haut_accueil();
         return;
     }
+    etage(0, 0, 17);
     barre_etat();
     entre_deux();
+    etage(1, 17, PIED_Y - 1);
     // Le dessin de la page et sa bande ; ou le moment qui passe, et la bande.
     if (haut_moment())
         bande();
@@ -193,6 +195,7 @@ static void dessiner_haut(void)
             default: haut_reglages(); break;
         }
     entre_deux();
+    etage(2, PIED_Y - 1, HAUTEUR);
     pied();
 }
 
@@ -280,104 +283,13 @@ static void accorder_samples(void)
     U.sans_sample = 0;
 }
 
-#if defined(MESURE_PAGE) && MESURE_PAGE == 9
-// make MESURE=2 PAGE=9 : la ROM se promène seule sur toutes les pages, pendant que la démo joue, puis ouvre un projet de la carte
-// (CARTE=<dossier> outils/mesurer.sh …), l'enregistre, et recommence avec lui ; au tour d'après, le projet suivant. Chaque étape s'écrit au
-// journal de l'émulateur, et chaque minute de la DS : ce que la charge a fait de pire, et les décrochages (outils/promenade.sh).
-static void promener(void)
-{
-    static int images, etape, pire;
-    const int par = 25;                 // images par étape
-    pire = maxi(pire, images > 600 ? charge_totale() : 0);
-    if (images && images % 3600 == 0)
-        fprintf(stderr, "Minute %d : au pire %d, %u decrochages\n", images / 3600, pire, (unsigned)audio_decrochages());
-    if (++images % par)
-        return;
-    const int e = etape % 40, tour = etape / 40;
-    etape++;
-    char quoi[40] = "";
-    if (e < 10)
-    {
-        U.mode = MODE_COMPO;
-        changer_page(PAGE_PAS);
-        U.piste = e / 2;
-        U.onglet_pas = e & 1;
-        snprintf(quoi, sizeof(quoi), "pas, piste %d, onglet %d", e / 2, e & 1);
-    }
-    else if (e < 12)
-    {
-        changer_page(PAGE_ACCORDS);
-        U.ton_ouvert = e & 1;
-        snprintf(quoi, sizeof(quoi), "accords %d", e & 1);
-    }
-    else if (e < 25)
-    {
-        static const uint8_t G[13][2] = { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 2, 1 }, { 2, 2 }, { 3, 0 }, { 3, 1 }, { 4, 0 }, { 4, 1 }, { 5, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } };
-        changer_page(PAGE_SON);
-        U.piste = e == 24 ? PISTE_BATTERIE : (e & 3);
-        U.groupe = G[e - 12][0];
-        if (U.groupe < NB_GROUPES)
-            U.sous[U.groupe] = G[e - 12][1];
-        U.sons_ouverts = e == 22 || e == 23;
-        U.page_sons = e == 23 ? nb_pages_sons() - 1 : 0;
-        snprintf(quoi, sizeof(quoi), "son, groupe %d.%d%s", G[e - 12][0], G[e - 12][1], U.sons_ouverts ? ", les sons" : "");
-    }
-    else if (e < 25 + NB_SECTIONS)
-    {
-        U.sons_ouverts = false;
-        changer_page(PAGE_REGLAGES);
-        U.section = e - 25;
-        snprintf(quoi, sizeof(quoi), "section %d", U.section);
-    }
-    else if (e == 31 || e == 32)
-    {
-        if (e == 31)
-            changer_page(PAGE_WIFI);
-        else
-            ouvrir_clavier(B_ENREG_SOUS);
-        snprintf(quoi, sizeof(quoi), e == 31 ? "reseaux" : "clavier");
-    }
-    else if (e < 37)
-    {
-        U.mode = MODE_LIVE;
-        changer_page(PAGE_JOUER + e - 33);
-        snprintf(quoi, sizeof(quoi), "live %d", e - 33);
-    }
-    else if (e == 37)
-    {
-        U.mode = MODE_COMPO;
-        U.section = SECTION_PROJET;
-        changer_page(PAGE_REGLAGES);
-        snprintf(quoi, sizeof(quoi), "les projets");
-    }
-    else if (e == 38)
-    {
-        fprintf(stderr, "Promenade : %d projets sur la carte\n", U.nb_liste);
-        if (U.nb_liste)
-        {
-            strcpy(U.choix, liste_projets[tour % U.nb_liste].fichier);
-            appuyer(B_CHARGER);
-            appuyer(B_CHARGER);
-            seq_lecture();
-        }
-        snprintf(quoi, sizeof(quoi), "ouvert : %s", P->nom);
-    }
-    else
-    {
-        const uint32_t t = horloge_ms();
-        if (P->nom[0] && tour < U.nb_liste)
-            appuyer(B_ENREGISTRER);
-        snprintf(quoi, sizeof(quoi), "enregistre, %u ms", (unsigned)(horloge_ms() - t));
-    }
-    // (Sans « % » : melonDS y chercherait une variable.)
-    fprintf(stderr, "Promenade : %s ; charge %d, %u decrochages\n", quoi, charge_totale(), (unsigned)audio_decrochages());
-}
-#endif
+#include "promenade.h"
+#include "profil.h"
 
 void ui_tache(void)
 {
     scanKeys();
-    uint32_t appuye = keysDown(), lache = keysUp(), tenu = keysHeld(), rep = keysDownRepeat();
+    uint32_t appuye = keysDown(), lache = keysUp(), tenu = keysHeld() | tenir_touches(), rep = keysDownRepeat();
 
     if (U.message_images > 0)
         U.message_images--;
@@ -528,6 +440,7 @@ void ui_tache(void)
     }
 
     tactile(appuye, tenu, lache);
+    tenir_stylet();
     seq_piste_clavier(U.page == PAGE_ACCORDS ? PISTE_ACCORDS : U.piste);
     apprendre();
 
@@ -602,7 +515,7 @@ void ui_tache(void)
     }
 }
 
-void ui_dessiner(int ecran)
+static void dessiner_ecran(int ecran)
 {
     synthe_notes(U.notes);
     if (ecran == HAUT)
@@ -613,7 +526,7 @@ void ui_dessiner(int ecran)
         const int haut = quel_haut();
         if (haut != U.page_haut)
         {
-            zones_oublier(HAUT);
+            zones_oublier_milieu(HAUT);
             cadence_oublier();
             U.page_haut = haut;
         }
@@ -621,7 +534,6 @@ void ui_dessiner(int ecran)
         dessiner_haut();
         if (zones_changees())
         {
-            zones_oublier(HAUT);
             zones_debut();
             dessiner_haut();
             zones_changees();
@@ -630,10 +542,11 @@ void ui_dessiner(int ecran)
     }
 
     dessin_ecran(BAS);
-    // Une autre page, ou le message qui apparaît ou s'en va : tout redessiner.
+    // Une autre page : le premier passage ne dessine rien, il dit seulement ce qu'elle contient ; on y choisit où va la croix, puis tout
+    // se dessine une fois.
     if (U.page != U.page_dessinee)
     {
-        zones_oublier(BAS);
+        zones_perdre(BAS);
         U.page_dessinee = U.page;
     }
 
@@ -641,6 +554,7 @@ void ui_dessiner(int ecran)
     {
         zones_debut();
         nbW = 0;
+        etage(1, 0, BARRE_Y);           // (un rail en prend le haut : pastilles, sections)
         switch (U.page)
         {
             case PAGE_PAS: page_pas(); break;
@@ -655,23 +569,19 @@ void ui_dessiner(int ecran)
             default: page_wifi(); break;
         }
         entre_deux();
+        etage(2, BARRE_Y, HAUTEUR);
         barre_onglets();
 
-        // D'autres éléments qu'au passage d'avant (groupe Osc/Filtre/Env/LFO,
-        // piste, section) : tout redessiner.
-        if (zones_changees())
-        {
-            zones_oublier(BAS);
-            continue;
-        }
+        // D'autres éléments qu'au passage d'avant (groupe Osc/Filtre/Env/LFO, piste, section) : l'étage est vide, on repasse.
+        const bool change = zones_changees();
         // Aucun élément choisi (page changée) : le premier utile, et on
         // redessine pour le montrer tout de suite. (En Live, rien : on y
         // touche, la croix y lance les scènes.)
+        bool trouve = false;
         if (index_de(U.focus) < 0 && !page_live(U.page))
         {
             // De préférence le pas ou l'accord déjà choisi : changer de page ne
             // fait pas perdre la sélection.
-            bool trouve = false;
             int prefere = U.page == PAGE_PAS ? index_de(cle(W_PAS, id_du_pas()))
                           : (U.page == PAGE_ACCORDS ? index_de(cle(W_ACCORD, U.accord)) : -1);
             if (prefere >= 0)
@@ -689,11 +599,36 @@ void ui_dessiner(int ecran)
                     trouve = true;
                 }
             }
-            if (trouve)
-                continue;
         }
-        break;
+        if (!change && !trouve)
+            break;
     }
+}
+
+static void dessiner(int ecran)
+{
+    static uint32_t n;
+    dessin_n = ++n;
+    const uint32_t t0 = horloge_tops() - audio_tops_son();
+    dessiner_ecran(ecran);
+    dessin_n = 0;
+    // Une page vient d'arriver : ce qu'elle a coûté, le dessin du haut l'attend avant de reprendre.
+    if (zones_neuves())
+        cadence_payer((uint32_t)((uint64_t)(horloge_tops() - audio_tops_son() - t0) * 1000000u / horloge_frequence()));
+}
+
+void ui_dessiner(int ecran)
+{
+#if defined(MESURE_PAGE) && MESURE_PAGE == 9
+    const uint32_t t0 = promener_avant();
+    dessiner(ecran);
+    promener_apres(ecran, t0);
+#else
+    dessiner(ecran);
+#endif
+#ifdef MESURE_PROFIL
+    profil_image(horloge_ms(), MESURE_PROFIL == 1 || (MESURE_PAGE == 9 && PR_NEUVE));
+#endif
 }
 
 void ui_carte_changee(void)
@@ -749,8 +684,8 @@ void ui_init(projet_t *projet, config_t *config)
         U.sous[groupe_mesure] = MESURE_PAGE / 10 - 5;
     U.sons_ouverts = MESURE_PAGE == 58;
     U.piste = MESURE_PAGE == 59 ? PISTE_BATTERIE : 0;
-#elif MESURE_PAGE >= 40                 // 40 Jouer, 41 Scènes, 42 Tenir, 43 Mixage
-    U.page = PAGE_JOUER + MESURE_PAGE % 10;
+#elif MESURE_PAGE >= 40                 // 40 Jouer, 41 Scènes, 42 Tenir, 43 Mixage, 44 Tenir, tout tenu
+    U.page = MESURE_PAGE == 44 ? PAGE_GESTES : PAGE_JOUER + MESURE_PAGE % 10;
 #elif MESURE_PAGE == 36                 // les réseaux
     U.page = PAGE_WIFI;
 #elif MESURE_PAGE >= 30                 // 30 à 35 : les sections de Réglages

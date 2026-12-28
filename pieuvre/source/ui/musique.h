@@ -59,7 +59,9 @@ static void relever_musique(void)
     uint8_t grave[NB_PISTES] = { 0 }, nb[NB_PISTES] = { 0 };
     for (int n = 0; n < 128; n++)
     {
-        const int p = U.notes[n] - 1;
+        while (!(n & 3) && n < 128 && !quatre_notes(n))     // (presque toutes se taisent : quatre par quatre)
+            n += 4;
+        const int p = n < 128 ? U.notes[n] - 1 : -1;
         if (p < 0 || p >= NB_PISTES)
             continue;
         if (!nb[p]++)

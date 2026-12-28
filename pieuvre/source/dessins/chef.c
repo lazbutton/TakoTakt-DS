@@ -76,7 +76,7 @@ static void etoile(const vue_t *V, int x, int y, int r, int gris)
         {   // entre deux pointes, une courbe qui rentre vers le cœur : les poids, sur 1024
             const int u = j * 128, v = 1024 - u, c = 92 * (2 * u * v >> 10) >> 10, pa = v * v >> 10, pb = u * u >> 10;
             const int X = (pa * sa + pb * sb + c * (sa + sb)) >> 10, Y = (pa * ca + pb * cb + c * (ca + cb)) >> 10;
-            P[n++] = pt(x + (int)((int64_t)r * X >> 14), y - (int)((int64_t)r * Y >> 14));
+            P[n++] = pt(x + (r * X >> 14), y - (r * Y >> 14));
         }
     }
     P[n++] = P[0];

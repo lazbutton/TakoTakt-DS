@@ -140,9 +140,20 @@ static struct
     int depart_images;          // vers le Lab : les images à attendre encore (0 : on ne part pas)
 } U;
 
+// L'écran qui se dessine, numéroté ; 0 : aucun, on est dans la tâche, tout peut encore changer.
+static uint32_t dessin_n;
+
 static int cle(int genre, int id)
 {
     return genre * 1000 + id;
+}
+
+// Les notes n à n + 3 du synthé, d'un coup : nul quand aucune ne sonne.
+static uint32_t quatre_notes(int n)
+{
+    uint32_t v;
+    memcpy(&v, U.notes + n, 4);
+    return v;
 }
 
 static bool batterie_choisie(void)

@@ -1,4 +1,5 @@
 // La table des textes : voir textes.h. Le français est celui du code, l'anglais celui de l'écran.
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -308,20 +309,45 @@ static const struct { const char *fr, *en; } MESSAGES[] =
 
 #define NB(t) ((int)(sizeof(t) / sizeof((t)[0])))
 
-static const char *chercher(const char *fr)
+static int chercher_rang(const char *fr)
 {
     int a = 0, b = NB(MOTS) - 1;
     while (a <= b)
     {
         int m = (a + b) / 2, d = strcmp(fr, MOTS[m].fr);
         if (!d)
-            return MOTS[m].en;
+            return m;
         if (d < 0)
             b = m - 1;
         else
             a = m + 1;
     }
-    return NULL;
+    return -1;
+}
+
+static const char *chercher(const char *fr)
+{
+    const int m = chercher_rang(fr);
+    return m < 0 ? NULL : MOTS[m].en;
+}
+
+// Une page redemande les mêmes mots trente fois par seconde : le rang de chacun se retient, d'après l'adresse du texte (et celle de ce pour
+// quoi on le demande). Le texte est relu : à la même adresse, il a pu changer.
+#define VUS 64
+static struct
+{
+    const char *fr, *pour;
+    int32_t rang;
+} DEJA[VUS];
+
+static bool dit_bien(const char *cle, const char *fr)
+{
+    while (*fr && *cle == *fr)
+    {
+        cle++;
+        fr++;
+    }
+    return !*fr && (!*cle || *cle == '|');
 }
 
 #ifdef ESSAI_HOTE
@@ -350,17 +376,25 @@ const char *dire_pour(const char *fr, const char *pour)
 {
     if (!fr)
         return "";
+    const unsigned k = ((unsigned)(uintptr_t)fr ^ (unsigned)(uintptr_t)fr >> 6 ^ (unsigned)(uintptr_t)pour) % VUS;
+    if (DEJA[k].fr == fr && DEJA[k].pour == pour && dit_bien(MOTS[DEJA[k].rang].fr, fr))
+        return MOTS[DEJA[k].rang].en;
     char cle[48];
-    const char *en = NULL;
+    int rang = -1;
     if (pour && snprintf(cle, sizeof(cle), "%s|%s", fr, pour) < (int)sizeof(cle))
-        en = chercher(cle);
-    if (!en)
-        en = chercher(fr);
+        rang = chercher_rang(cle);
+    if (rang < 0)
+        rang = chercher_rang(fr);
 #ifdef ESSAI_HOTE
-    if (!en)
+    if (rang < 0)
         manque(fr);
 #endif
-    return en ? en : fr;
+    if (rang < 0)
+        return fr;
+    DEJA[k].fr = fr;
+    DEJA[k].pour = pour;
+    DEJA[k].rang = rang;
+    return MOTS[rang].en;
 }
 
 const char *dire(const char *fr)

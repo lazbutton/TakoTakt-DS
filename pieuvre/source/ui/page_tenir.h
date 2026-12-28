@@ -46,6 +46,7 @@ static void peindre_xy(const char *valeur, bool tenu, int px, int py, int x, int
     const bool serre = nuage_la();
     const vue_t V = place_neuve(BAS, x, y, l, h), F = vue_gras(&V, PART(0.6));
     const int cx = c.x + c.l / 2, cy = c.y + c.h / 2, bas = serre ? 73 : 111, droite = c.x + c.l - 6;
+    const bool au_stylet = px > PX(x - 7) && px < PX(x + l + 7) && py > PX(y - 7) && py < PX(y + h + 7);      // (la bande de la valeur ne le touche pas toujours)
     if (y < 17 && x < cx)
         lib(&V, PX(8), PX(8), dire("Filtre"), tenu ? BLANC : CLAIR, GAUCHE);
     if (y < 17 && x + l > cx)
@@ -62,7 +63,10 @@ static void peindre_xy(const char *valeur, bool tenu, int px, int py, int x, int
             point_gris(&V, PX(cx), PX(cy), GRIS_MOT, 256);
     }
     if (tenu || serre)
-        stylet(&V, px, py, tenu);
+    {
+        if (au_stylet)
+            stylet(&V, px, py, tenu);
+    }
     else
         anneau(&V, PX(cx), PX(cy), PX(4), GRIS_MOT);
 }
