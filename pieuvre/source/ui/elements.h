@@ -93,7 +93,7 @@ static int tx_l(int x, int yb, int l, const police_t *p, couleur_t c, const char
 
 // La ligne de base d'un texte centré dans une boîte de hauteur h (comme une
 // ligne de hauteur 1 en CSS ; l'ascendante de ces polices est leur taille).
-static int base_centree(int y, int h, const police_t *p)
+POUR_LES_FICHES static int base_centree(int y, int h, const police_t *p)
 {
     int a = p->ascendante;
     return y + ((h - a) * 500 + a * 864 + 500) / 1000;
@@ -141,7 +141,7 @@ static void sous(int x, int y, int l, int h)
 
 // Une touche en relief : la face, et une ombre plus sombre sur les ho
 // pixels du bas (dans la découpe en cours).
-static void touche_relief(int x, int y, int l, int h, int r, couleur_t face, couleur_t ombre, int ho)
+POUR_LES_FICHES static void touche_relief(int x, int y, int l, int h, int r, couleur_t face, couleur_t ombre, int ho)
 {
     decoupe_t d = d_clip_lire();
     d_clip_et(x, y, l, h - ho);
