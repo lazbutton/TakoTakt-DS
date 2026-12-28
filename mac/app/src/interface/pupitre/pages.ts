@@ -908,3 +908,14 @@ export function pageDuCode(p: Projet, tranche: number, rangDuReglage: number, co
 }
 /** Le nom d'un fût, écrit court. */
 export const nomDuFut = (fut: number): string => FUTS[fut] ?? '';
+
+// --- L'établi (S425) --------------------------------------------------------------------------------
+
+/** Elle, à la batterie : huit bras, huit fûts, et le nom du kit sur la grosse caisse. Rien ne s'y règle. */
+export function pageDuBatteur(tranche: number): Page {
+  return page('joue-batterie', { tranche }, -1, (p) => ({
+    v: [0, 0, 0, 0],
+    piste: nomDe(p, tranche),
+    son: court(nomDuSon(p, tranche)),
+  }));
+}
