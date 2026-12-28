@@ -10,7 +10,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `page.ts`                       | **le contrat d'une page** et d'une feuille : à lire d'abord                                                                           |
 | `pages/<nom>/page.ts`           | une page, trouvée seule : `tracks`, `steps`, `sound`, `chords`, `scenes`, `touch`, `mix`, `view`                                      |
-| `feuilles/<nom>/feuille.ts`     | ce qui s'ouvre à la place d'une page (`bras.ouvrir(nom)`) : `type`, `neuf`, `panne`                                                   |
+| `feuilles/<nom>/feuille.ts`     | ce qui s'ouvre à la place d'une page (`bras.ouvrir(nom)`) : `type`, `neuf`, `panne`, `scene`                                          |
 | `etat.svelte.ts`                | `bras` : le mode, l'onglet, la feuille, la croix (LE cadre de l'écran)                                                                |
 | `traits.ts`, `signes.ts`        | dessiner l'interface : `trait`, `mot`, `lib`, `nombre`, `choix`, `sous`, `cadre`… sous les noms de la maquette ; les teintes des bras |
 | `doigts.ts`                     | ce que fait une cible (`Actes`) : toucher, tenir, glisser, être suivie, jouer                                                         |
@@ -20,6 +20,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | `cadre.ts`                      | la ligne du haut, la charnière, les bras, les onglets et la lecture                                                                   |
 | `bande.svelte.ts`, `accords.ts` | ce qu'on joue en bas : les sept accords de la gamme, le piano, les pads                                                               |
 | `pas/`, `grille/`               | STEPS : les seize pas, la grille, et ce qu'ils partagent (`pas/LISEZMOI.md`)                                                          |
+| `scenes/`                       | SCENES : ce qu'on lance, ce qu'on écrit (`scenes/LISEZMOI.md`)                                                                        |
 | `rec/`                          | REC (`rec/LISEZMOI.md`)                                                                                                               |
 | `gestes.ts`                     | ce qu'on fait d'un bras : couper, écouter seul, son volume, ajouter, copier, ôter, changer de type                                    |
 | `Toile.svelte`, `poser.ts`      | le seul composant ; quelle interface la page montre                                                                                   |
