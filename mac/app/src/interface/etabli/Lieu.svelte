@@ -41,7 +41,11 @@
     droite?: Snippet;
     /** Combien le fil a d'étapes : 6 pour un instrument, 5 pour un kit. */
     etapes?: number;
-    /** Une ligne à la place des noms des écrans (les familles, à PICK) : les écrans n'ont alors pas de nom. */
+    /** Ce que prendrait « gauche » avec ses deux flèches, en points de la page : sur un téléphone, c'est d'après elle
+     * qu'elles s'en vont. Sans rien : ce que « gauche » prend. */
+    pleine?: number;
+    /** Une ligne à la place des noms des écrans (les familles, à PICK) : les écrans n'ont alors pas de nom. Elle reste
+     * quand une feuille s'ouvre, à la place de son titre, et ferme la feuille elle-même. */
     rangee?: Snippet;
     /** Ce qui s'ouvre à la place des écrans ; le socle écrit son titre et CLOSE. */
     feuille?: {
@@ -63,6 +67,7 @@
     onglets,
     droite,
     etapes = 6,
+    pleine,
     rangee,
     feuille = null,
     depart = 0,
@@ -184,9 +189,9 @@
 
   let lGauche = $state(0);
   let lDroite = $state(0);
-  const onglet = $derived(
-    court ? ongletCourt(t.largeur, lGauche + lDroite + 12, etapes) : { l: t.onglet.l, serre: false },
-  );
+  /** Les flèches s'en vont d'après la place qu'elles prendraient, jamais d'après celle qu'elles viennent de laisser. */
+  const serre = $derived(court && ongletCourt(t.largeur, (pleine ?? lGauche) + lDroite + 12, etapes).serre);
+  const onglet = $derived(court ? ongletCourt(t.largeur, lGauche + lDroite + 12, etapes).l : t.onglet.l);
 
   // --- La bande, l'étagère ------------------------------------------------------------------------
 
@@ -296,8 +301,8 @@
     {#if onglets !== undefined}
       {#if court}
         <div class="haut-son">
-          <div class="bord" bind:clientWidth={lGauche}>{@render gauche?.({ serre: onglet.serre })}</div>
-          <div class="onglets" role="tablist">{@render onglets({ largeur: onglet.l, hauteur: COURT.haut })}</div>
+          <div class="bord" bind:clientWidth={lGauche}>{@render gauche?.({ serre })}</div>
+          <div class="onglets" role="tablist">{@render onglets({ largeur: onglet, hauteur: COURT.haut })}</div>
           <div class="bord" bind:clientWidth={lDroite}>{@render droite?.()}</div>
         </div>
       {:else}
@@ -312,11 +317,15 @@
 
     <div class="tuiles">
       {#if feuille !== null}
-        <div class="legende toute">
-          <span class="nom"><Mot texte={feuille.titre} k={kDesNoms} gris={8} /></span>
-          <span class="vide"></span>
-          {@render fermer()}
-        </div>
+        {#if rangee !== undefined}
+          <div class="legende toute rangee">{@render rangee()}</div>
+        {:else}
+          <div class="legende toute">
+            <span class="nom"><Mot texte={feuille.titre} k={kDesNoms} gris={8} /></span>
+            <span class="vide"></span>
+            {@render fermer()}
+          </div>
+        {/if}
         <div class="feuille" data-feuille={feuille.titre} style:min-height="{hFeuille}px">
           {@render feuille.contenu({ largeur: t.largeur, hauteur: hFeuille })}
         </div>
@@ -481,6 +490,10 @@
   .feuille {
     grid-column: 1 / -1;
     display: grid;
+  }
+  /* Sous son titre comme un écran sous son nom : sans l'intervalle, elle prend la place exacte des écrans. */
+  .lieu:not(.court) .legende + .feuille {
+    margin-top: calc(-1 * var(--gv));
   }
   .manque {
     grid-column: 1 / -1;

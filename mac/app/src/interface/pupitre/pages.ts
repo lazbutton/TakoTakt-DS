@@ -34,7 +34,8 @@ import { MESURE, Partition } from '../ecrans/pas/partition';
 import { bref, court } from './ecrans/lettres.js';
 import { ECRANS, type Molette } from './ecrans/tous.js';
 import { EFFETS_DESSINES, idDe, type Ou } from './effets';
-import { CHOISIE, FUTS, lireLe, NOTES, note, nomsDesScenes } from './morceau';
+import { CHOISIE, FUTS, lireLe, mesureDe, NOTES, note, nomsDesScenes, secondes } from './morceau';
+import type { Derniere } from './lecture';
 
 /** Ce que le moteur dit en ce moment, et ce qu'on tient. */
 export interface Direct {
@@ -70,6 +71,8 @@ export interface Page {
   readonly pas?: (p: Projet, d: Direct) => number;
   /** Les noms de ses molettes, quand le son a les siens. */
   readonly noms?: (p: Projet) => readonly string[];
+  /** Par molette, le mot d'un choix que le dessin n'a pas (Sujet.dits, dessin.ts). */
+  readonly dits?: (p: Projet) => readonly (string | undefined)[];
 }
 
 const PAS = 16;
@@ -673,7 +676,7 @@ function fraction(pas: number): string {
 }
 
 /** Le lampion de chaque sorte d'effet ; la famille de ceux qu'il ne nomme pas. */
-const LAMPIONS: Readonly<Record<string, number>> = {
+export const LAMPIONS: Readonly<Record<string, number>> = {
   echo: 1,
   grains: 2,
   gel: 2,
@@ -974,3 +977,68 @@ export const pageDUneVue = (ecran: string): Page =>
       scenes: [nomsDesScenes(p)[d.scene] ?? ''],
     };
   });
+
+// --- L'établi : choisir un son, et celle qui le joue (S420) -------------------------------------------
+
+/** Où est le son d'une piste dans la carte du ciel : ce qu'en dit la sonothèque, que rien ici ne connaît. */
+export interface AuCiel {
+  /** Le rang de sa famille, dans l'ordre de FAMILLES (modele/sons.ts), qui est celui du dessin. */
+  readonly famille: number;
+  /** Son rang dans sa famille. */
+  readonly rang: number;
+  /** Le numéro de sa variation ; 0 : l'original. */
+  readonly variation: number;
+  readonly nom: string;
+  /** Combien de sons a chaque famille. */
+  readonly sons: readonly number[];
+}
+export function pageDuCiel(tranche: number, ou: (p: Projet) => AuCiel): Page {
+  return page('ciel', { tranche }, undefined, (p) => {
+    const c = ou(p);
+    const volume = valeurDe(p, { tranche, rang: 0, id: 'tranche.volume' });
+    return {
+      v: [
+        c.famille,
+        c.rang,
+        dansLaCourse(moletteDe('ciel', 2), c.variation),
+        dansLaCourse(moletteDe('ciel', 3), volume),
+      ],
+      nom: court(c.nom),
+      piste: nomDe(p, tranche),
+      sons: c.sons,
+    };
+  });
+}
+
+/** Les bras posés : elle attend. */
+const MUETTES = [
+  { p: 0, n: 65, l: 0, f: 0 },
+  { p: 8, n: 86, l: 0, f: 0 },
+];
+/** Au bout de tant de pas, la note jouée à la main est retombée. */
+const RETOMBE = 7;
+/** Elle joue de cet instrument (« joue-piano »… : etabli/pistes/loi.ts dit lequel) : les notes de la lecture ; à l'arrêt,
+ * celle qu'on vient de jouer, puis elle attend. « joue » : la lecture tourne-t-elle ? */
+export function pageDeQuiJoue(tranche: number, ecran: string, joue: () => boolean): Page {
+  const derniere = (p: Projet, d: Direct): Derniere => note((placeDeLaTranche(p, tranche) ?? 1) - 1, secondes(d.pas));
+  const aLaMain = (p: Projet, d: Direct): Derniere | null => {
+    const n = derniere(p, d);
+    return n.age < RETOMBE ? n : null;
+  };
+  return page(
+    ecran,
+    { tranche },
+    undefined,
+    (p, d) => {
+      const n = aLaMain(p, d);
+      const une = n === null ? MUETTES : [0, 7].map((x) => ({ p: 0, n: n.n + x, l: 3, f: 0.95 }));
+      return {
+        v: [0, 0, 0, 0],
+        piste: nomDe(p, tranche),
+        son: court(nomDuSon(p, tranche)),
+        notes: joue() ? mesureDe(tranche) : une,
+      };
+    },
+    { pas: (p, d) => (joue() ? d.pas : (aLaMain(p, d)?.age ?? 0)) },
+  );
+}

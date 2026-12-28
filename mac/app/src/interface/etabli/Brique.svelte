@@ -99,6 +99,7 @@
     if (page === null) return null;
     const { v, ...reste } = page.etat(projet, d);
     const noms = page.noms?.(projet);
+    const dits = page.dits?.(projet);
     return {
       cle: page.cle,
       ecran: page.ecran,
@@ -108,6 +109,7 @@
       tranche: page.tranche,
       etat: { ...reste, ...plus, v, actif },
       ...(noms === undefined ? {} : { noms }),
+      ...(dits === undefined ? {} : { dits }),
     };
   }
 
