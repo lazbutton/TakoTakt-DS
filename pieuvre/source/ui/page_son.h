@@ -12,7 +12,7 @@ static void page_du_son(void)
 }
 
 // L'onglet Grain de la page Son est-il là : la piste choisie est du synthé,
-// elle nomme un sample, et le fragment du grain le donne (ui_grain.h).
+// elle nomme un sample, et le fragment du grain le donne (lot_grain.h).
 static bool onglet_grain(void)
 {
     return !batterie_choisie() && a_sample(piste_son()) && grain_onglet();
@@ -21,7 +21,7 @@ static bool onglet_grain(void)
 // La ligne du son : ‹, son nom et sa famille, › (p : sa place, −1 retouché ;
 // sample : il vient d'un fichier de la carte, son type à côté de lui). Le toucher ouvre la vue des
 // sons : la ligne dit alors sa page (ou la recherche), que ‹ › tournent, et
-// laisse la place du tri et de la loupe (ui_sons.h).
+// laisse la place du tri et de la loupe (lot_sons.h).
 static void ligne_du_son(int p, bool sample, const char *nom)
 {
     const bool vue = vue_ouverte();
@@ -254,7 +254,7 @@ static void page_son(void)
     if (batterie_choisie())
     {
         // Le fût choisit son sample dans la vue des sons, à la place de sa
-        // page (ui_futs.h) : les pages de la carte seulement.
+        // page (lot_futs.h) : les pages de la carte seulement.
         if (vue_ouverte())
         {
             int p = futs_place();
@@ -340,7 +340,7 @@ static void page_son(void)
     }
     if (U.groupe == GROUPE_GRAIN)
     {
-        grain_dessiner();       // le nuage de la piste, de 80 à 158 (ui_grain.h)
+        grain_dessiner();       // le nuage de la piste, de 80 à 158 (lot_grain.h)
         return;
     }
     int ids[8];
@@ -625,7 +625,7 @@ static void haut_son(void)
         titre_piste(nom, pr >= 0 || sample ? C_SECOND : C_LEGENDE, NULL, osc);
     }
 
-    // (le nuage à la place du sample, quand le fragment du grain le dessine : ui_grain.h)
+    // (le nuage à la place du sample, quand le fragment du grain le dessine : lot_grain.h)
     if (!sample)
         haut_son_osc(p, c, U.groupe == GROUPE_OSC || U.groupe == GROUPE_PLUS);
     else if (!grain_haut(p, c, U.groupe == GROUPE_GRAIN))

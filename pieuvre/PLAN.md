@@ -6,7 +6,7 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 
 **La maquette fait foi** : l'artefact « TakoTakt DS · maquette », tes mots « Parfait » compris. 19 fiches en cinq vagues, trois livraisons installables. Rien n'est lancé.
 
-## Où on en est (28 décembre 2026, 1 h 10)
+## Où on en est (28 décembre 2026, 2 h)
 
 - **La vague 0 est lancée**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
 - **La vague 1 est autorisée** (« Oui, enchaîne », le 28 décembre) : chaque fiche part dès que ce qu'elle attend est prêt, et tout s'arrête à la livraison 1. La page Son se fusionne dans `main`, en local, dès qu'elle est finie (« Fusionne la page Son dans main dès qu'elle est finie »). Pousser reste à toi.
@@ -16,7 +16,7 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 - **P04, les moments cuits, est faite** : les vingt et un, 69 Ko en tout, 5,8 ms au pire (tableau plus bas). Deux ne sont pas cuits : la bouteille et le yo-yo dépendent d'une valeur.
 - **P02 est faite et acceptée** (« Oui, elles me vont », le 28 décembre à minuit) : la nouvelle page Son et tout ce qui manquait (le clavier, les projets, les sons de la carte, le groupe, le miroir). 86 états, contre 53 : la maquette couvre toutes les pages du jeu.
 - **La page Son du jeu est finie et dans `main`** (`32fdde1c`, en local), la suite entière de la DS et du Lab repassée : 0 échec. Ses sous-pages, ses cases grises et ses noms sont ceux de la maquette. `main` est repris dans `pieuvre`.
-- **P03, la copie, est prête à partir**, sa fiche écrite ; l'app ne la laisse lancer que sur un mot de toi. À surveiller : avec ce nouveau son, la démo prend 76 % du processeur, 78 au pire, l'ancienne interface comprise. Les dessins qui bougent n'ont donc pas 6 % de plus : ils tiennent dans ce que coûtait l'ancien écran du haut, et leur cadence baisse quand le son a besoin de place.
+- **P03, la copie, est faite** : `takotakt-pieuvre.nds` (`make -C pieuvre`). L'interface est découpée, une page par fichier ; ce qui est sur toutes les pages est au trait et comparé à la maquette (la ligne d'état, la bande, le pied, le rail, les onglets, les cases, les boutons, l'accueil), les moments passent après les gestes, l'écran est en anglais. Les pages elles-mêmes ont encore leur ancien dessin, aux nouvelles teintes, sauf l'onglet FILTER, où l'iris vit déjà : le modèle des fiches d'après. Dans melonDS, elle fait le tour de toutes les pages en jouant, ouvre un projet, passe au Lab et en revient : aucun décrochage. Elle coûte moins que celle d'aujourd'hui sur toutes les pages mesurées (tableau plus bas).
 
 ## La page Son en cours : comment elle entre
 
@@ -88,6 +88,22 @@ Mesuré dans melonDS. « L'essai » : la petite ROM du 27 décembre (`maquette/b
 | `carton-outro` | 16 | 1,0 Ko | 2,9 | 3,0 |
 | `bouteille` (EXPORT, porté en C) | — | 2,7 Ko | 4,8 | 5,8 |
 | `yoyo` (UNDO, REDO, porté en C) | — | 0,9 Ko | 3,2 | 3,3 |
+
+**La ROM entière** (P03, le 28 décembre, `MESURE=2` : la démo, douze voix, dans melonDS ; le son prend 57 % des deux côtés) :
+
+| Page ouverte | Aujourd'hui : l'écran, en tout, au pire | La nouvelle | Ce qui y reste de l'ancien dessin |
+|---|---|---|---|
+| Réglages › Lecture | 13,7 %, 76, 78 | **7,2 %, 70, 72** | l'écran du haut |
+| Compo › Pas | 20,7 %, 82, 85 | **10,6 %, 73, 75** | les deux écrans |
+| Compo › Accords | 13,7 %, 75, 79 | **6,2 %, 69, 72** | les deux écrans |
+| Son › FILTER | 12,0 %, 74, 77 | **12,1 %, 74, 77** | presque rien : l'iris vit |
+| … la même, sans que rien ne vive en haut | | **6,6 %, 69, 72** | |
+| Live › Jouer | 22,8 %, 84, 87 | **14,7 %, 76, 79** | les deux écrans |
+| Toutes, l'une après l'autre (`PAGE=9`) | | **11,6 %, 71, 80** | |
+
+- **Un dessin qui vit prend 5,5 %** (l'iris, dix images par seconde) : il tient dans ce que coûtait l'ancien écran du haut. Un seul instrument à quatorze voix, l'iris ouvert (`MESURE=1 PAGE=2`) : 73 % en tout, 74 au pire.
+- **Sa cadence suit la charge** (`ui/cadence.h`) : dix images par seconde au plus ; dès que le reste dépasse la visée moins ce qu'il coûte, il en fait moins, jusqu'à une par seconde, et une seule aussi pendant les trois secondes qui suivent un décrochage. Son horloge ne passe pas 150 à la noire. La démo ne l'a jamais fait ralentir ; le calcul est essayé sur le Mac, pas encore vu à l'œuvre dans une ROM surchargée.
+- **La mémoire** : 2 900 312 octets libres contre 2 887 784, soit 12 Ko de plus qu'aujourd'hui, tous les moments et toutes les lettres compris. L'interface est compilée au plus court (63 Ko de moins). Il reste une trentaine de Ko d'anciennes polices, et l'ancien dessin des pages, à rendre à mesure qu'elles se refont. Mémoire rapide du code : 31 392 octets, inchangée. Le fichier : 736 Ko contre 665 (la place des écrans n'y est pas).
 
 - **La mémoire rapide du code**, essayée (`make -C pieuvre/banc RAPIDE=1`), pas prise : 3,3 Ko sur les 4,1 qui restent feraient gagner 8 % sur un dessin, 11 % sur un écran du bas, 19 % sur les lettres. Si P31 en cherche : les lettres seules (`poser_lettre`, 0,8 Ko) devraient suffire pour leurs 19 %, à vérifier.
 - **La place** : les deux écrans, 96 Ko au lieu de 192. Les lettres, 36 Ko pour huit tailles (la police et les icônes d'aujourd'hui : 50). Le code du crayon et ses tables, 25 Ko ; sa mémoire de travail, 12 Ko. L'iris : 1,7 Ko de code, 0,8 de mémoire.

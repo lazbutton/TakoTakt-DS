@@ -72,7 +72,7 @@ static void piano(void)
 // La vue des sons : huit par page, en deux colonnes de quatre ; celui de la
 // piste dans sa couleur, sa famille (pour la carte, son groupe : favoris,
 // étiquette) au premier de chacune et en haut de la page. Le toucher le fait
-// entendre, le second le donne (ui_sons.h). Ceux de la carte ont un point :
+// entendre, le second le donne (lot_sons.h). Ceux de la carte ont un point :
 // plein, un sample ; creux, des réglages ; et à côté du nom d'un sample, son
 // type, si le Lab l'a dit. Celui qu'on écoute (sinon celui de
 // la piste), s'il est de la carte, a son étoile et son ⋯.

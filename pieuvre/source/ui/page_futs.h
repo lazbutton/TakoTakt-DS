@@ -14,7 +14,7 @@ static void page_son_batterie(void)
 {
     segments_futs(4, FUTS_Y, 248);
     segments_sons(4, SONS_Y, 248);
-    // (une quatrième case quand le fragment des fûts la donne : l'étouffement, ui_futs.h)
+    // (une quatrième case quand le fragment des fûts la donne : l'étouffement, lot_futs.h)
     int timbre[4] = { F_SON + SON_ACCORD, F_SON + SON_DECLIN, F_SON + SON_TIMBRE };
     panneau_reglages(4, TIMBRE_Y, 248, 38, timbre, 3 + futs_champs(timbre), 0, NULL);
     // Le volume et l'écho (les jauges en gris quand il est coupé), Couper à côté
@@ -44,7 +44,7 @@ static void haut_son_batterie(void)
         titre_piste(NULL, 0, NULL, droite);
     }
     // Un fût qui joue son sample : le fragment des fûts peut dessiner le
-    // reste à la place de la forme et des sons du modèle (ui_futs.h).
+    // reste à la place de la forme et des sons du modèle (lot_futs.h).
     if (futs_haut(c))
         return;
     int n;

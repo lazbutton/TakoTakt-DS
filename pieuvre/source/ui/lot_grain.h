@@ -1,7 +1,7 @@
 // TakoTakt DS : l'onglet Grain de la page Son (fiche E10 de PLAN-SAMPLER.md).
 //
 // C'est un fragment de ui.c, qui l'inclut juste avant ui_tache : tout ce que
-// ui.c définit plus haut se voit d'ici (U, P, C, colonne par panneau_reglages,
+// ui.c définit plus haut se voit d'ici (U, P, C, case_reglage par panneau_reglages,
 // rack et rack_x, bouton, bouton_p, bascule, entete, zone, sous, tx…, message,
 // appuyer, changer_page, ouvrir_clavier, est_miroir, sample_vu, donner_son…).
 // ui.c n'appelle d'ici que les fonctions ci-dessous, déclarées dans son bloc

@@ -43,7 +43,7 @@ static bool fut_coupe(int f)
 // « Caisse Claire » : le fût et son son.
 static void nom_son_fut(int f, char *b, int n)
 {
-    // (son sample, s'il en joue un : ui_futs.h)
+    // (son sample, s'il en joue un : lot_futs.h)
     const char *sample = futs_nom_sample(f);
     snprintf(b, (size_t)n, "%s %s", NOMS_FUTS[f],
              sample ? sample : NOMS_MODELES[f][borner(P->batterie.modele[f], 0, nb_modeles_fut(f) - 1)]);
@@ -234,7 +234,7 @@ static void page_pas_batterie(void)
 
 // Page Son : les sons du fût choisi (six pour le kick, cinq pour les
 // autres), en segments sous les fûts. Un toucher en choisit un (recalculé,
-// puis entendu). Après eux, quand le fragment des fûts le donne (ui_futs.h) :
+// puis entendu). Après eux, quand le fragment des fûts le donne (lot_futs.h) :
 // « Sample », choisi quand le fût joue le sien.
 static void segments_sons(int x, int y, int l)
 {
@@ -253,7 +253,7 @@ static void segments_sons(int x, int y, int l)
 static void choisir_son(int m)
 {
     batterie_t *b = &P->batterie;
-    futs_modele(U.fut);         // son sample s'en va (ui_futs.h)
+    futs_modele(U.fut);         // son sample s'en va (lot_futs.h)
     if (b->modele[U.fut] != m)
     {
         b->modele[U.fut] = (uint8_t)m;
@@ -370,7 +370,7 @@ static void dessiner_pas(int j, int cv)
         else
             d_rect(debut, y + h - 7, fin - debut, 3, cq);
     }
-    sequence_pas(i, x, y, l, h);        // ce que le fragment de la séquence y ajoute (ui_sequence.h)
+    sequence_pas(i, x, y, l, h);        // ce que le fragment de la séquence y ajoute (lot_sequence.h)
     d_clip_tout();
 }
 
@@ -401,7 +401,7 @@ static void page_pas(void)
     if (U.onglet_pas == 0)
     {
         // Le pas choisi, et les pages ; une cinquième case quand le fragment
-        // de la séquence la donne (la place du pas : ui_sequence.h)
+        // de la séquence la donne (la place du pas : lot_sequence.h)
         bande_pages(LIGNE_Y);
         int pas[5] = { F_PAS_VAL, F_PAS_VEL, F_PAS_DUREE, F_PAS_PROB };
         panneau_reglages(4, PANNEAU_Y, 248, PANNEAU_H, pas, 4 + sequence_champs(pas + 4), R_TITRE, NULL);

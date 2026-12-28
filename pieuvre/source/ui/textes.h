@@ -26,6 +26,7 @@ void dire_message(char *vers, int taille, const char *fr, int coupe);      // `c
 void dire_tout(char *vers, int taille, const char *fr);             // un mot de la table, sinon un message (un bouton : « Revenir à la scène · 6 »)
 
 #ifdef ESSAI_HOTE
+extern char textes_manques[64][48];                                 // ce qu'on a demandé et qui n'y est pas
 int textes_essai(int i, const char **fr, const char **en);          // la ligne i : 1 un mot, 2 un message, 0 : il n'y en a plus
 #endif
 #endif

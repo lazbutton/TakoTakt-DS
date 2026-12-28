@@ -1,32 +1,27 @@
-// TakoTakt DS : l'interface.
+// TakoTakt avec la pieuvre : l'interface (les deux écrans, les touches, l'écran tactile).
 //
-// Deux modes, que la gâchette R échange : Compo, l'atelier (quatre pages :
-// Pas, Accords, Son, Réglages), et Live, la scène (Jouer, Scènes, Gestes,
-// Mixage). En Compo, l'écran du haut montre la piste, les accords ou le son
-// (le transport, la frise des accords, le grand nom de l'accord, un clavier
-// de cinq octaves) ; en Live, un tableau de bord : la scène, sa mesure, la
-// suivante et quand, l'accord, le set entier. En bas, la page et la barre
-// d'onglets ; le bas de Live est aussi noir que le haut.
+// Celle de TakoTakt DS (../../../source/ds/ui.c), copiée le 28 décembre 2026 et découpée, une page par fichier : mêmes pages, mêmes
+// places, mêmes gestes, mêmes touches ; le dessin seul change, page après page (PLAN.md). La carte de ce dossier et la marche à suivre
+// pour refaire une page : ../../CLAUDE.md.
 //
-// Chaque image refait la liste des éléments de la page (la croix, A et
-// l'écran tactile s'en servent) ; un élément ne se redessine que si ce qu'il
-// montre a changé.
+// Deux modes, que la gâchette R échange : Compo, l'atelier (Pas, Accords, Son, Réglages), et Live, la scène (Jouer, Scènes, Gestes,
+// Mixage). L'écran du haut : la ligne d'état, un dessin, une bande, le pied (haut.h). En bas, la page et la barre d'onglets.
 //
-//   Croix            aller d'un élément à l'autre (au bord d'une page de
-//                    pas : la page voisine)
+// Chaque image refait la liste des éléments de la page (la croix, A et l'écran tactile s'en servent) ; un élément ne se redessine
+// que si ce qu'il montre a changé.
+//
+//   Croix            aller d'un élément à l'autre (au bord d'une page de pas : la page voisine)
 //   A                activer (allumer un pas, choisir, appuyer)
 //   A tenu + croix   régler : ← → ±1, ↑ ↓ ±10 (sur un pas : la note)
 //   B                éteindre le pas ; retour
 //   X                couper la piste       Y   écouter
 //   R                Compo ⇄ Live ; tenu : l'autre mode, le temps de le tenir
 //   L                onglet suivant (au relâcher)      SELECT  piste suivante
-//   L tenu + toucher l'autre geste : une pastille ou un fût se coupe ou se
-//                    rétablit à la mesure suivante (Live : un pad, une
-//                    tranche, Revenir, tout de suite plutôt qu'à la mesure)
+//   L tenu + toucher l'autre geste : une piste ou un fût se coupe ou se rétablit à la mesure suivante (Live : un pad, une tranche,
+//                    Revenir, tout de suite plutôt qu'à la mesure)
 //   START            lecture / arrêt (Live : la scène choisie ; l'arrêt à la mesure)
 //
-// En Live, ← rejoue la scène et → passe à la suivante ; Y, X et B tenus font
-// Break, Roulement et Écho.
+// En Live, ← rejoue la scène et → passe à la suivante ; Y, X et B tenus font Break, Roulement et Écho.
 
 #include <math.h>
 #include <stdarg.h>
@@ -237,6 +232,90 @@ static void accorder_samples(void)
                 etat == SAMPLE_ABSENT ? "absent de la carte" : etat == SAMPLE_LOURD ? "trop lourd" : "illisible");
     U.sans_sample = 0;
 }
+
+#if defined(MESURE_PAGE) && MESURE_PAGE == 9
+// make MESURE=2 PAGE=9 : la ROM se promène seule sur toutes les pages, pendant que la démo joue, puis ouvre le premier projet de la
+// carte (CARTE=<dossier> outils/mesurer.sh …). Chaque étape s'écrit au journal de l'émulateur.
+static void promener(void)
+{
+    static int images, etape;
+    const int par = 25;                 // images par étape
+    if (++images % par)
+        return;
+    const int e = etape++;
+    char quoi[40] = "";
+    if (e < 10)
+    {
+        U.mode = MODE_COMPO;
+        changer_page(PAGE_PAS);
+        U.piste = e / 2;
+        U.onglet_pas = e & 1;
+        snprintf(quoi, sizeof(quoi), "pas, piste %d, onglet %d", e / 2, e & 1);
+    }
+    else if (e < 12)
+    {
+        changer_page(PAGE_ACCORDS);
+        U.ton_ouvert = e & 1;
+        snprintf(quoi, sizeof(quoi), "accords %d", e & 1);
+    }
+    else if (e < 25)
+    {
+        static const uint8_t G[13][2] = { { 0, 0 }, { 1, 0 }, { 2, 0 }, { 2, 1 }, { 2, 2 }, { 3, 0 }, { 3, 1 }, { 4, 0 }, { 4, 1 }, { 5, 0 }, { 0, 0 }, { 0, 0 }, { 0, 0 } };
+        changer_page(PAGE_SON);
+        U.piste = e == 24 ? PISTE_BATTERIE : (e & 3);
+        U.groupe = G[e - 12][0];
+        if (U.groupe < NB_GROUPES)
+            U.sous[U.groupe] = G[e - 12][1];
+        U.sons_ouverts = e == 22 || e == 23;
+        U.page_sons = e == 23 ? nb_pages_sons() - 1 : 0;
+        snprintf(quoi, sizeof(quoi), "son, groupe %d.%d%s", G[e - 12][0], G[e - 12][1], U.sons_ouverts ? ", les sons" : "");
+    }
+    else if (e < 25 + NB_SECTIONS)
+    {
+        U.sons_ouverts = false;
+        changer_page(PAGE_REGLAGES);
+        U.section = e - 25;
+        snprintf(quoi, sizeof(quoi), "section %d", U.section);
+    }
+    else if (e == 31 || e == 32)
+    {
+        if (e == 31)
+            changer_page(PAGE_WIFI);
+        else
+            ouvrir_clavier(B_ENREG_SOUS);
+        snprintf(quoi, sizeof(quoi), e == 31 ? "reseaux" : "clavier");
+    }
+    else if (e < 37)
+    {
+        U.mode = MODE_LIVE;
+        changer_page(PAGE_JOUER + e - 33);
+        snprintf(quoi, sizeof(quoi), "live %d", e - 33);
+    }
+    else if (e == 37)
+    {
+        U.mode = MODE_COMPO;
+        U.section = SECTION_PROJET;
+        changer_page(PAGE_REGLAGES);
+        snprintf(quoi, sizeof(quoi), "les projets");
+    }
+    else if (e == 38)
+    {
+        fprintf(stderr, "Promenade : %d projets sur la carte\n", U.nb_liste);
+        if (U.nb_liste)
+        {
+            strcpy(U.choix, liste_projets[0].fichier);
+            appuyer(B_CHARGER);
+            appuyer(B_CHARGER);
+            seq_lecture();
+        }
+        snprintf(quoi, sizeof(quoi), "ouvert : %s", P->nom);
+    }
+    else
+        return;
+    // (Sans « % » : melonDS y chercherait une variable.)
+    fprintf(stderr, "Promenade : %s ; charge %d, %u decrochages\n", quoi, charge_totale(), (unsigned)audio_decrochages());
+}
+#endif
 
 void ui_tache(void)
 {
@@ -454,6 +533,9 @@ void ui_tache(void)
     relever_musique();
     tache_passages();
     lots_tache(TACHE_FIN);
+#if defined(MESURE_PAGE) && MESURE_PAGE == 9
+    promener();
+#endif
     // Ses miroirs montrent ce que montre l'écran (l'état se compare alors) ;
     // écrite dès qu'elle mène par la box, un miroir qui arrive l'a juste.
     if (ensemble_etat() == ENS_E_CHEF && ensemble_par_box())
@@ -601,7 +683,7 @@ void ui_init(projet_t *projet, config_t *config)
     U.page = PAGE_REGLAGES;     // la mesure du processeur, en haut
 #ifdef MESURE_PAGE              // make MESURE=2 PAGE=… : une autre page
     static const uint8_t PAGES[6] = { PAGE_REGLAGES, PAGE_PAS, PAGE_SON, PAGE_SON, PAGE_ACCORDS, PAGE_JOUER };
-    U.page = PAGES[MESURE_PAGE];
+    U.page = PAGES[MESURE_PAGE % 6];
     U.mode = page_live(U.page) ? MODE_LIVE : MODE_COMPO;
     U.groupe = GROUPE_FILTRE;
 #endif

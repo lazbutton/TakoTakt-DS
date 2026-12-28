@@ -4,7 +4,7 @@
 #   make -C pieuvre MESURE=2    takotakt-pieuvre-mesure2.nds : la démo lancée au démarrage, pour lire la charge et la mémoire
 #                               (outils/mesurer.sh). 1, 3, 4, 5, SAUTS=1 : comme dans le Makefile de la racine, qui les explique.
 #   … MESURE=2 PAGE=2           la même, une autre page ouverte : 1 Pas, 2 Son › FILTER (l'iris vit), 3 la même sans que rien ne
-#                               vive en haut, 4 Accords, 5 Live › Jouer. Sans PAGE : Réglages › Lecture.
+#                               vive en haut, 4 Accords, 5 Live › Jouer, 9 elle se promène seule sur toutes. Sans PAGE : Réglages › Lecture.
 #   make -C pieuvre/essais      les essais, sur le Mac
 #   make -C pieuvre clean
 #

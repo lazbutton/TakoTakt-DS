@@ -2,7 +2,7 @@
 // l'amène dans l'état d'une planche de maquette/reference/, et la ligne d'état, le rail, les onglets, une case… sont comparés à la
 // même place. Puis les textes, la cadence, la musique relevée, les moments.   ./commun
 //
-// Une fiche qui refait une page ajoute ici, ou dans son propre essai, ses états : `amener`, puis `compare`.
+// Une fiche qui refait une page ajoute ici, ou dans son propre essai, ses états  : `toucher` et `touche` y mènent l'interface, puis `compare`.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

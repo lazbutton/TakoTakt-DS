@@ -80,7 +80,7 @@ static void barre_etat(void)
     {
         const vue_t V = place_neuve(HAUT, a_droite, 0, LARGEUR - a_droite, 17), A = vue_teinte(&V, AMBRE);
         int g;
-        snprintf(b, sizeof(b), "CPU %d", cpu);
+        snprintf(b, sizeof(b), "CPU %d", mini(cpu, 99));       // (à 100, il toucherait le rond du MIDI)
         lib(serre ? &A : &V, PX(D_HAUT), PX(7), b, serre ? BLANC : FAIBLE, DROITE);
         vue_t W = vue_teinte(&V, teinte_etat(cm, &g));
         anneau(&W, PX(202), PX(10.5), PX(3.5), g);

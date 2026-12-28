@@ -47,7 +47,7 @@ static int nb_pages_sons(void)
     return pages_usine() + (n ? n : 1);
 }
 
-// Elle s'ouvre pour une piste du synthé ou pour le fût choisi (ui_futs.h),
+// Elle s'ouvre pour une piste du synthé ou pour le fût choisi (lot_futs.h),
 // chacun la sienne : la batterie choisie garde sa page tant qu'on n'ouvre
 // pas celle du fût, et la vue d'une piste revient avec elle.
 static bool *vue_des_sons(void)
@@ -304,7 +304,7 @@ static const char *texte_ko(uint32_t ko, char b[16])
     return b;
 }
 
-static void biblio_retenir(void);       // l'ordre de la liste (ui_sons.h)
+static void biblio_retenir(void);       // l'ordre de la liste (lot_sons.h)
 static void biblio_ranger(void);
 
 static void lister_sons(void (*entre)(void))
@@ -511,8 +511,8 @@ static bool donner_son(int k)
 // Un son de la vue des sons touché (i : sa place dans la page ; au stylet, ou
 // par A). Rend vrai si la piste le joue désormais : une note le fait alors
 // entendre tant que le stylet le tient. La batterie choisie, c'est le fût qui
-// prend son sample (ui_futs.h) ; sinon le fragment de la vue des sons peut le
-// garder pour lui (la pré-écoute : ui_sons.h).
+// prend son sample (lot_futs.h) ; sinon le fragment de la vue des sons peut le
+// garder pour lui (la pré-écoute : lot_sons.h).
 static bool toucher_son(int i, bool stylet)
 {
     int k = biblio_place(U.page_sons, i);

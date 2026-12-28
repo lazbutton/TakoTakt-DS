@@ -38,58 +38,58 @@ static const struct { const char *fr, *en; } MOTS[] =
     { "Fermer la session", "CLOSE SESSION" }, { "Filtre", "FILTER" }, { "Filtre|type", "TYPE" }, { "Fin", "OUTRO" },
     { "Flûte", "FLUTE" }, { "Fond.", "ROOT" }, { "Fondam.", "ROOT" }, { "Forme", "SHAPE" }, { "Frappes", "ROLLS" },
     { "Gamme", "SCALE" }, { "Garder", "KEEP" }, { "Garder dans la scène", "KEEP" }, { "Garder ici", "KEEP" }, { "Gardé", "KEPT" },
-    { "Gel", "FREEZE" }, { "Gestes", "HOLD" }, { "Glisse", "GLIDE" }, { "Gong", "GONG" }, { "Grain", "CLOUD" },
-    { "Grains", "GRAINS" }, { "Grosse", "FAT" }, { "H-B", "BOTH" }, { "HORLOGE", "CLOCK" }, { "Harpe", "HARP" },
-    { "Hasard", "RANDOM" }, { "Haut", "UP" }, { "Hauteur", "PITCH" }, { "Haut|filtre", "HP" }, { "Horloge", "CLOCK" },
-    { "Horloge reçue", "CLOCK IN" }, { "INT", "INT" }, { "Ignorer", "IGNORE" }, { "Installer", "INSTALL" },
-    { "Instrument", "INSTRUMENT" }, { "Interne", "INT" }, { "Intervalle", "INTERVAL" }, { "Intro", "INTRO" },
-    { "Inversée", "INVERTED" }, { "Jeu", "MODE" }, { "Jouer", "PLAY" }, { "Kalimba", "KALIMBA" }, { "Kick", "KICK" },
-    { "LFO", "LFO" }, { "LFO 1", "LFO 1" }, { "LFO 2", "LFO 2" }, { "LFO cycle", "LFO CYCLE" }, { "LFO place", "LFO PLACE" },
-    { "LFO taille", "LFO SIZE" }, { "Largeur", "WIDTH" }, { "Laser", "LASER" }, { "Lead FM", "FM LEAD" },
-    { "Lead carré", "SQUARE LEAD" }, { "Lead chant", "VOCAL LEAD" }, { "Lecture", "PLAY" }, { "Legato", "LEGATO" },
-    { "Les 2", "BOTH" }, { "Libre", "FREE" }, { "Lo-fi", "LO-FI" }, { "Longueur", "LENGTH" }, { "Lydien", "LYDIAN" },
-    { "Léger", "LIGHT" }, { "MEMBRES", "PLAYERS" }, { "MIDI", "MIDI" }, { "MIROIR|état", "MIRROR" }, { "Mac", "MAC" },
-    { "Maintien", "SUSTAIN" }, { "Majeur", "MAJOR" }, { "Marimba", "MARIMBA" }, { "Max", "MAX" }, { "Mener", "LEAD" },
-    { "Min.harm.", "HARM MIN" }, { "Mineur", "MINOR" }, { "Miroir", "MIRROR" }, { "Mix", "MIX" }, { "Mix 1·2", "MIX" },
-    { "Mixage", "MIX" }, { "Mixolyd.", "MIXOLYD" }, { "Mode", "MODE" }, { "Modifié", "CUSTOM" }, { "Mono", "MONO" },
-    { "Muet", "MUTE" }, { "Mélodie", "MELODY" }, { "Métal", "METAL" }, { "Nappe", "PAD" }, { "Niveau", "LEVEL" }, { "Nom", "A-Z" },
-    { "Non", "OFF" }, { "Normal", "NORMAL" }, { "Note", "NOTE" }, { "Nouveau", "NEW" }, { "Nuage", "CLOUD" },
-    { "Nuages tout faits", "READY CLOUDS" }, { "Nuances", "TOUCH" }, { "Octave", "OCTAVE" }, { "Octave|basse", "OCT" },
-    { "Oiseau", "BIRD" }, { "Orgue", "ORGAN" }, { "Osc", "OSC" }, { "Osc 1", "OSC 1" }, { "Osc 2", "OSC 2" }, { "Oui", "ON" },
-    { "Ouvert", "OPEN" }, { "Ouvrir", "OPEN" }, { "PAS", "STEP" }, { "PISTE", "TRACK" }, { "Pad FM", "FM PAD" },
-    { "Pad PWM", "PWM PAD" }, { "Pad chaud", "WARM PAD" }, { "Pad large", "WIDE PAD" }, { "Pad octave", "OCTAVE PAD" },
-    { "Pad pulsé", "PULSE PAD" }, { "Pano", "PAN" }, { "Par la box", "VIA THE BOX" }, { "Par note", "PER NOTE" },
-    { "Par piste", "TRACK" }, { "Pas", "STEPS" }, { "Pas de Wi-Fi", "NO WI-FI" }, { "Pas de carte", "NO CARD" },
-    { "Percu.", "PERC" }, { "Percus.", "PERC" }, { "Phrygien", "PHRYGIAN" }, { "Piano FM", "FM PIANO" },
-    { "Piano élec.", "E. PIANO" }, { "Piste", "TRACK" }, { "Pistes", "TRACKS" }, { "Place", "PLACE" }, { "Pli", "FOLD" },
-    { "Pluck", "PLUCK" }, { "Pluie", "RAIN" }, { "Plus", "MORE" }, { "Poly", "POLY" }, { "Pompe", "PUMP" }, { "Pont", "BRIDGE" },
-    { "Port", "PORT" }, { "Processeur", "CPU" }, { "Projet", "SONG" }, { "Qualité", "TYPE" }, { "Quarte", "4TH" },
-    { "Quinte", "5TH" }, { "Quitter", "LEAVE" }, { "Quitter l'ensemble", "LEAVE" }, { "Rampe", "RAMP" }, { "Reese", "REESE" },
-    { "Refrain", "CHORUS" }, { "Rejoindre", "JOIN" }, { "Relâche", "RELEASE" }, { "Rendus", "RENDER" }, { "Renommer", "RENAME" },
-    { "Renvers.", "INVERT" }, { "Retour", "RETURN" }, { "Revenir à la scène", "REVERT" }, { "Ride", "RIDE" }, { "Rim", "RIM" },
-    { "Robot", "ROBOT" }, { "Rond", "ROUND" }, { "Réglages", "SETUP" }, { "Réseaux", "NETWORKS" }, { "Réso", "RESO" },
-    { "SESSION DU MAC", "MAC SESSION" }, { "SUIT|état", "FOLLOW" },
-    { "SYNTHÉ · ACCORDS · SÉQUENCEUR", "SYNTH · CHORDS · SEQUENCER" }, { "Sa part", "BLEND" }, { "Sample", "SAMPLE" },
-    { "Sans titre", "UNTITLED" }, { "Satur.", "DRIVE" }, { "Scie", "SAW" }, { "Scène", "SCENE" }, { "Scènes", "SCENES" },
-    { "Sec", "DRY" }, { "Sens", "ORDER" }, { "Serré", "CLOSE" }, { "Shaker", "SHAKER" }, { "Sinus", "SINE" },
-    { "Sinus 2", "SINE -2" }, { "Smpl", "SMPL" }, { "Solo", "LEAD" }, { "Son", "SOUND" }, { "Son + clic", "CLICK" },
-    { "Son ici", "SOUND HERE" }, { "Son perso", "CUSTOM" }, { "Sons", "SOUNDS" }, { "Sortie", "OUTPUT" }, { "Souffle", "WIND" },
-    { "Stab doux", "SOFT STAB" }, { "Stab large", "WIDE STAB" }, { "Stab quinte", "FIFTH STAB" }, { "Stéréo", "STEREO" },
-    { "Sub", "SUB" }, { "Sub glissé", "SLIDE SUB" }, { "Suivi", "KEY" }, { "Super scie", "SUPER SAW" }, { "Supprimer", "DELETE" },
-    { "Supprimer la scène", "DELETE SCENE" }, { "Swing", "SWING" }, { "Sync", "SYNC" }, { "Sync lead", "SYNC LEAD" },
-    { "Synthé", "SYNTH" }, { "Séparé", "SPLIT" }, { "Table", "TABLE" }, { "Taille", "SIZE" }, { "Taper", "TAP" }, { "Tek", "TEK" },
-    { "Tempo", "TEMPO" }, { "Tempo|LFO", "SYNC" }, { "Tenue", "HOLD" }, { "Thérémine", "THEREMIN" }, { "Tierce", "3RD" },
-    { "Timbre", "TONE" }, { "Timbre|fût", "TONE" }, { "Tom", "TOM" }, { "Tonalité", "KEY" }, { "Tri.", "TRI" },
-    { "Triangle", "TRI" }, { "Type sat.", "CLIP" }, { "Type sub", "SHAPE" }, { "Tête", "HEAD" }, { "Un seul", "ONE" },
-    { "Un sur deux", "EVERY OTHER" }, { "Unisson", "UNISON" }, { "Vagues", "WAVES" }, { "Valider", "DONE" }, { "Verre", "GLASS" },
-    { "Vibraphone", "VIBRAPHONE" }, { "Violon", "VIOLIN" }, { "Vitesse", "RATE" }, { "Voicing", "VOICING" }, { "Voix", "VOICE" },
-    { "Volume", "VOLUME" }, { "Volume|sous-page", "AMP" }, { "Vél. place", "VEL PLACE" }, { "Vélo.", "VEL" },
-    { "Vélocité", "VEL" }, { "Wi-Fi fixe", "FIXED" }, { "Wobble", "WOBBLE" }, { "Zap", "ZAP" }, { "Zones", "ZONES" },
-    { "aucun", "NONE" }, { "aucune", "NONE" }, { "dans", "IN" }, { "maj", "MAJ" }, { "temps", "BEATS" }, { "un temps", "BEAT" },
-    { "voix", "VOICES" }, { "À l'endroit", "FORWARD" }, { "À l'envers", "BACKWARD" }, { "À rebours", "REVERSE" },
-    { "ÉCHO ET SORTIE", "ECHO AND OUT" }, { "Écart", "SPREAD" }, { "Écho", "ECHO" }, { "Écran", "SCREEN" },
-    { "Égrenage", "STRUM" }, { "Épaisseur", "THICK" }, { "Éteindre", "OFF" }, { "Étendue", "RANGE" }, { "Étouffe", "CHOKE" },
-    { "Ôter des favoris", "NO FAVOURITE" },
+    { "Gel", "FREEZE" }, { "Gestes", "HOLD" }, { "Glisse", "GLIDE" }, { "Gong", "GONG" }, { "Gr. 1", "GROUP 1" },
+    { "Gr. 2", "GROUP 2" }, { "Gr. 3", "GROUP 3" }, { "Grain", "CLOUD" }, { "Grains", "GRAINS" }, { "Grosse", "FAT" },
+    { "H-B", "BOTH" }, { "HORLOGE", "CLOCK" }, { "Harpe", "HARP" }, { "Hasard", "RANDOM" }, { "Haut", "UP" },
+    { "Hauteur", "PITCH" }, { "Haut|filtre", "HP" }, { "Horloge", "CLOCK" }, { "Horloge reçue", "CLOCK IN" }, { "INT", "INT" },
+    { "Ignorer", "IGNORE" }, { "Installer", "INSTALL" }, { "Instrument", "INSTRUMENT" }, { "Interne", "INT" },
+    { "Intervalle", "INTERVAL" }, { "Intro", "INTRO" }, { "Inversée", "INVERTED" }, { "Jeu", "MODE" }, { "Jouer", "PLAY" },
+    { "Kalimba", "KALIMBA" }, { "Kick", "KICK" }, { "LFO", "LFO" }, { "LFO 1", "LFO 1" }, { "LFO 2", "LFO 2" },
+    { "LFO cycle", "LFO CYCLE" }, { "LFO place", "LFO PLACE" }, { "LFO taille", "LFO SIZE" }, { "Largeur", "WIDTH" },
+    { "Laser", "LASER" }, { "Lead FM", "FM LEAD" }, { "Lead carré", "SQUARE LEAD" }, { "Lead chant", "VOCAL LEAD" },
+    { "Lecture", "PLAY" }, { "Legato", "LEGATO" }, { "Les 2", "BOTH" }, { "Libre", "FREE" }, { "Lo-fi", "LO-FI" },
+    { "Longueur", "LENGTH" }, { "Lydien", "LYDIAN" }, { "Léger", "LIGHT" }, { "MEMBRES", "PLAYERS" }, { "MIDI", "MIDI" },
+    { "MIROIR|état", "MIRROR" }, { "Mac", "MAC" }, { "Maintien", "SUSTAIN" }, { "Majeur", "MAJOR" }, { "Marimba", "MARIMBA" },
+    { "Max", "MAX" }, { "Mener", "LEAD" }, { "Min.harm.", "HARM MIN" }, { "Mineur", "MINOR" }, { "Miroir", "MIRROR" },
+    { "Mix", "MIX" }, { "Mix 1·2", "MIX" }, { "Mixage", "MIX" }, { "Mixolyd.", "MIXOLYD" }, { "Mode", "MODE" },
+    { "Modifié", "CUSTOM" }, { "Mono", "MONO" }, { "Muet", "MUTE" }, { "Mélodie", "MELODY" }, { "Métal", "METAL" },
+    { "Nappe", "PAD" }, { "Niveau", "LEVEL" }, { "Nom", "A-Z" }, { "Non", "OFF" }, { "Normal", "NORMAL" }, { "Note", "NOTE" },
+    { "Nouveau", "NEW" }, { "Nuage", "CLOUD" }, { "Nuages tout faits", "READY CLOUDS" }, { "Nuances", "TOUCH" },
+    { "Octave", "OCTAVE" }, { "Octave|basse", "OCT" }, { "Oiseau", "BIRD" }, { "Orgue", "ORGAN" }, { "Osc", "OSC" },
+    { "Osc 1", "OSC 1" }, { "Osc 2", "OSC 2" }, { "Oui", "ON" }, { "Ouvert", "OPEN" }, { "Ouvrir", "OPEN" }, { "PAS", "STEP" },
+    { "PISTE", "TRACK" }, { "Pad FM", "FM PAD" }, { "Pad PWM", "PWM PAD" }, { "Pad chaud", "WARM PAD" },
+    { "Pad large", "WIDE PAD" }, { "Pad octave", "OCTAVE PAD" }, { "Pad pulsé", "PULSE PAD" }, { "Pano", "PAN" },
+    { "Par la box", "VIA THE BOX" }, { "Par note", "PER NOTE" }, { "Par piste", "TRACK" }, { "Pas", "STEPS" },
+    { "Pas de Wi-Fi", "NO WI-FI" }, { "Pas de carte", "NO CARD" }, { "Percu.", "PERC" }, { "Percus.", "PERC" },
+    { "Phrygien", "PHRYGIAN" }, { "Piano FM", "FM PIANO" }, { "Piano élec.", "E. PIANO" }, { "Piste", "TRACK" },
+    { "Pistes", "TRACKS" }, { "Place", "PLACE" }, { "Pli", "FOLD" }, { "Pluck", "PLUCK" }, { "Pluie", "RAIN" }, { "Plus", "MORE" },
+    { "Poly", "POLY" }, { "Pompe", "PUMP" }, { "Pont", "BRIDGE" }, { "Port", "PORT" }, { "Processeur", "CPU" },
+    { "Projet", "SONG" }, { "Qualité", "TYPE" }, { "Quarte", "4TH" }, { "Quinte", "5TH" }, { "Quitter", "LEAVE" },
+    { "Quitter l'ensemble", "LEAVE" }, { "Rampe", "RAMP" }, { "Reese", "REESE" }, { "Refrain", "CHORUS" }, { "Rejoindre", "JOIN" },
+    { "Relâche", "RELEASE" }, { "Rendus", "RENDER" }, { "Renommer", "RENAME" }, { "Renvers.", "INVERT" }, { "Retour", "RETURN" },
+    { "Revenir à la scène", "REVERT" }, { "Ride", "RIDE" }, { "Rim", "RIM" }, { "Robot", "ROBOT" }, { "Rond", "ROUND" },
+    { "Réglages", "SETUP" }, { "Réseaux", "NETWORKS" }, { "Réso", "RESO" }, { "SESSION DU MAC", "MAC SESSION" },
+    { "SUIT|état", "FOLLOW" }, { "SYNTHÉ · ACCORDS · SÉQUENCEUR", "SYNTH · CHORDS · SEQUENCER" }, { "Sa part", "BLEND" },
+    { "Sample", "SAMPLE" }, { "Sans titre", "UNTITLED" }, { "Satur.", "DRIVE" }, { "Scie", "SAW" }, { "Scène", "SCENE" },
+    { "Scènes", "SCENES" }, { "Sec", "DRY" }, { "Sens", "ORDER" }, { "Serré", "CLOSE" }, { "Shaker", "SHAKER" },
+    { "Sinus", "SINE" }, { "Sinus 2", "SINE -2" }, { "Smpl", "SMPL" }, { "Solo", "LEAD" }, { "Son", "SOUND" },
+    { "Son + clic", "CLICK" }, { "Son ici", "SOUND HERE" }, { "Son perso", "CUSTOM" }, { "Sons", "SOUNDS" },
+    { "Sortie", "OUTPUT" }, { "Souffle", "WIND" }, { "Stab doux", "SOFT STAB" }, { "Stab large", "WIDE STAB" },
+    { "Stab quinte", "FIFTH STAB" }, { "Stéréo", "STEREO" }, { "Sub", "SUB" }, { "Sub glissé", "SLIDE SUB" }, { "Suivi", "KEY" },
+    { "Super scie", "SUPER SAW" }, { "Supprimer", "DELETE" }, { "Supprimer la scène", "DELETE SCENE" }, { "Swing", "SWING" },
+    { "Sync", "SYNC" }, { "Sync lead", "SYNC LEAD" }, { "Synthé", "SYNTH" }, { "Séparé", "SPLIT" }, { "Table", "TABLE" },
+    { "Taille", "SIZE" }, { "Taper", "TAP" }, { "Tek", "TEK" }, { "Tempo", "TEMPO" }, { "Tempo|LFO", "SYNC" }, { "Tenue", "HOLD" },
+    { "Texture", "TEXTURE" }, { "Thérémine", "THEREMIN" }, { "Tierce", "3RD" }, { "Timbre", "TONE" }, { "Timbre|fût", "TONE" }, { "Tom", "TOM" },
+    { "Tonalité", "KEY" }, { "Tri.", "TRI" }, { "Triangle", "TRI" }, { "Type sat.", "CLIP" }, { "Type sub", "SHAPE" },
+    { "Tête", "HEAD" }, { "Un seul", "ONE" }, { "Un sur deux", "EVERY OTHER" }, { "Unisson", "UNISON" }, { "Vagues", "WAVES" },
+    { "Valider", "DONE" }, { "Verre", "GLASS" }, { "Vibraphone", "VIBRAPHONE" }, { "Violon", "VIOLIN" }, { "Vitesse", "RATE" },
+    { "Voicing", "VOICING" }, { "Voix", "VOICE" }, { "Volume", "VOLUME" }, { "Volume|sous-page", "AMP" },
+    { "Vél. place", "VEL PLACE" }, { "Vélo.", "VEL" }, { "Vélocité", "VEL" }, { "Wi-Fi fixe", "FIXED" }, { "Wobble", "WOBBLE" },
+    { "Zap", "ZAP" }, { "Zones", "ZONES" }, { "aucun", "NONE" }, { "aucune", "NONE" }, { "dans", "IN" }, { "maj", "MAJ" },
+    { "temps", "BEATS" }, { "un temps", "BEAT" }, { "voix", "VOICES" }, { "À l'endroit", "FORWARD" }, { "À l'envers", "BACKWARD" },
+    { "À rebours", "REVERSE" }, { "ÉCHO ET SORTIE", "ECHO AND OUT" }, { "Écart", "SPREAD" }, { "Écho", "ECHO" },
+    { "Écran", "SCREEN" }, { "Égrenage", "STRUM" }, { "Épaisseur", "THICK" }, { "Éteindre", "OFF" }, { "Étendue", "RANGE" },
+    { "Étouffe", "CHOKE" }, { "Ôter des favoris", "NO FAVOURITE" },
 };
 
 // Les messages, tels que le code les compose : %s et %d y prennent la place de ce qu'il y met. En anglais, %1 remet le premier tel
@@ -236,6 +236,8 @@ static const struct { const char *fr, *en; } MESSAGES[] =
     { "Wi-Fi rallumé : le projet se sert du MIDI", "WI-FI ON · THE SONG USES MIDI" },
     { "Wi-Fi en veille : rien n'est en MIDI", "WI-FI RESTS · NO MIDI IN USE" },
     { "Mac : %s", "MAC %1" },
+    { "%s majeur", "%1 MAJOR" }, { "%s mineur", "%1 MINOR" }, { "%s dorien", "%1 DORIAN" }, { "%s phrygien", "%1 PHRYGIAN" },
+    { "%s lydien", "%1 LYDIAN" }, { "%s mixolyd.", "%1 MIXOLYD" }, { "%s min.harm.", "%1 HARM MIN" },
     { "Revenir à la scène · %d", "REVERT · %1" },
     { "Étiquette : %s", "TAG · ~1" },
     { "Fin du set", "END OF THE SET" },
@@ -259,6 +261,28 @@ static const char *chercher(const char *fr)
     return NULL;
 }
 
+#ifdef ESSAI_HOTE
+// Les textes demandés qui ne sont pas dans la table, chacun une fois : l'essai les montre. (Un nom de scène à l'utilisateur y a sa place,
+// un mot de l'interface non.)
+char textes_manques[64][48];
+static void manque(const char *s)
+{
+    bool minuscules = false;
+    for (const char *p = s; *p && !strchr("0123456789+-", *s); p++)
+        minuscules |= *p >= 'a' && *p <= 'z';
+    for (int i = 0; minuscules && i < 64; i++)
+    {
+        if (!strncmp(textes_manques[i], s, 47))
+            return;
+        if (!textes_manques[i][0])
+        {
+            snprintf(textes_manques[i], 48, "%s", s);
+            return;
+        }
+    }
+}
+#endif
+
 const char *dire_pour(const char *fr, const char *pour)
 {
     if (!fr)
@@ -269,6 +293,10 @@ const char *dire_pour(const char *fr, const char *pour)
         en = chercher(cle);
     if (!en)
         en = chercher(fr);
+#ifdef ESSAI_HOTE
+    if (!en)
+        manque(fr);
+#endif
     return en ? en : fr;
 }
 
@@ -305,7 +333,7 @@ void dire_valeur(char *vers, int taille, const char *fr, const char *pour)
         vers[n++] = *p == ',' ? '.' : *p;
     while (*p == ' ')
         p++;
-    static const char *const UNITES[] = { "", "ms", "Hz", "c", "%", "pas", "BPM", "temps", "oct.", "voix", "dt", "grains", "cycle", "cycles" };
+    static const char *const UNITES[] = { "", "ms", "Hz", "c", "%", "pas", "BPM", "temps", "oct.", "voix", "dt", "grains", "cycle", "cycles", "/s" };
     for (int i = 0; i < NB(UNITES); i++)
         if (!strcmp(p, UNITES[i]))
         {
@@ -397,8 +425,8 @@ void dire_message(char *vers, int taille, const char *fr, int coupe)
 
 void dire_tout(char *vers, int taille, const char *fr)
 {
-    const char *en = dire(fr);
-    if (en == fr)
+    const char *en = chercher(fr);
+    if (!en)
         dire_message(vers, taille, fr, 1 << 20);
     else
         snprintf(vers, (size_t)taille, "%s", en);

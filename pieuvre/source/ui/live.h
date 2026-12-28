@@ -174,7 +174,7 @@ static void garder(int scene)
 {
     P->scenes[scene].jouent = jouent_apres();
     message(MSG_OK, "Gardé dans « %s »", P->scenes[scene].nom);
-    passer(BOCAL, dire(P->scenes[scene].nom), dire("Gardé"), 0);
+    passer(BOCAL, scene_dite(scene), dire("Gardé"), 0);
 }
 
 // Toucher une scène : la choisir (à l'arrêt, elle se met en place) ; la
@@ -331,7 +331,7 @@ static void geste(int g, bool tenu)
     else if (g == GESTE_ROULEMENT)
         seq_roulement(tenu);
     else if (g >= NB_GESTES)
-        nuage_geste(g, tenu);   // le gel, le bégaiement (ui_nuage_live.h)
+        nuage_geste(g, tenu);   // le gel, le bégaiement (lot_nuage.h)
     // L'écho : appliquer_gestes.
 }
 

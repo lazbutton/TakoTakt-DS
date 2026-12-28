@@ -13,5 +13,55 @@ Une ROM à part, comme `labo/` : l'interface de la maquette sur le code de TakoT
 - **Les moments** (MUTE, CLEAR, SAVED… et les cartons de scène) : `source/moments/moments.h`, le mode d'emploi en tête. `films.c` est cuit d'après la maquette : `node outils/cuire.mjs` les recuit tous, dit leur taille, et explique en tête comment en ajouter un.
 - **Les essais** : `make -C pieuvre/essais`, 0 échec ; comparer un écran à la maquette, et ce que disent les seuils : `essais/LISEZMOI.md`. Regarder la planche, toujours.
 - **Un dessin montre ce qui joue vraiment** : `musique.js` est le morceau de démonstration de la maquette, pas une source.
+- **La ROM** : `make -C pieuvre` (`takotakt-pieuvre.nds`) ; `MESURE=2`, `MESURE=2 PAGE=…` (sa charge, page par page ; `PAGE=9` : elle se promène seule sur toutes, puis ouvre un projet de la carte donnée), `SAUTS=1`. Elle compile `../source` en place, sauf `ui.c` et `dessin.c`. L'interface est en `-Os` : 63 Ko.
+
+## La carte du code (`source/ui/`)
+
+Un seul programme en plusieurs fichiers : `ui.c` les inclut tous, tout y est `static` et se voit de partout ; le compilateur dit ce qui ne sert plus. Ce qui est appelé plus haut que sa place se déclare dans `declarations.h`.
+
+| Commun (à ne toucher que pour un outil qui manque à tous) | |
+|---|---|
+| `base.h` | l'état (`U`), les éléments, ce qui est choisi, les messages, écouter, ce que fournissent les lots |
+| `champs.h` | les réglages : lire, écrire, bornes, nom, valeur ; `champ_dit`, `champ_valeur` : ce que l'écran en écrit |
+| `elements.h` | la case de réglage, le bouton, l'interrupteur, le segment, le titre ; l'équivalent JavaScript en tête |
+| `onglets.h` | les deux modes, la barre d'onglets, les coupures, le rail des pistes, les sections |
+| `haut.h` | l'écran du haut : ligne d'état, `haut_du` / `haut_dessin`, les bandes, le pied ; mode d'emploi en tête |
+| `passages.h` | les moments après un geste : `passer(BALAI, …)` |
+| `musique.h`, `cadence.h` | ce qui joue vraiment (`MUSIQUE`) ; combien d'images par seconde un dessin peut prendre |
+| `textes.h` | tous les textes de l'écran, français du code vers anglais ; mode d'emploi en tête |
+| `sons.h`, `live.h`, `connexion.h` | les sons d'une piste, le set de Live, le réseau : sans dessin |
+| `gestes.h`, `miroir.h`, `ui.c` | la croix, les touches, le stylet ; la vue du miroir ; la tâche. **Aucun geste ne change** |
+| `../outils/outils.h` | le trait de l'interface : mots, soulignés, signes, jauges, pictos ; l'équivalent JavaScript en tête |
+
+| Fiche | Ses fichiers |
+|---|---|
+| P05 | `page_pas.h` |
+| P10 | `page_accords.h` |
+| P11 | `page_lecture.h` |
+| P12 | `page_midi.h`, `page_groupe.h` |
+| P13 | `page_projet.h`, `page_clavier.h` |
+| P14 | `page_jouer.h` (l'écran du haut de Live compris) |
+| P15 | `page_tenir.h`, `lot_nuage.h` |
+| P20 | `page_son.h` (`haut_filtre` est déjà refait : le modèle) |
+| P21 | `page_son_env.h` |
+| P22 | `page_sons.h`, `lot_sons.h` |
+| P23 | `page_futs.h`, `page_sample.h`, `lot_futs.h`, `lot_grain.h`, `lot_sequence.h` |
+
+Chacune a aussi ses dessins, posés vides dans `source/dessins/` (`dessins.h` dit lesquels).
+
+## Refaire une page
+
+1. **Porter ses dessins** (`source/dessins/LISEZMOI.md`), avec leur essai à eux.
+2. **L'écran du haut** : remplacer le corps de `haut_…` par un `etat_t`, `haut_du`, `haut_dessin`, puis la bande. `haut_filtre` (page_son.h) est l'exemple entier. Dans `ui.c`, `bande()` dit la bande que garde la page pendant un moment.
+3. **L'écran du bas** : `ajouter`, une signature en nombres, `zone`, `place_neuve`, puis les outils. Rien de `dessin.h` (`d_…`, `tx…`, `C_…`, `POLICE_…`), ni `sous`, ni `support_…` : ce sont ceux d'avant. Les places et les cibles sont celles de la maquette, à deux pixels près celles du jeu.
+4. **Les textes** par la table. L'essai d'interface finit par la liste de ce qu'on a demandé et qui n'y est pas.
+5. **Vérifier** : `./commun` (y ajouter ses états contre `maquette/reference/`), `./interface` et `./interface_32` (0 échec, les gestes au hasard compris), les planches regardées ; `MESURE=2 PAGE=…` avant et après ; la ligne « Memoire ».
+6. **Ôter ce qui ne sert plus** : l'ancien dessin de la page, et dans `haut.h` et `elements.h` ce que plus personne n'appelle (le compilateur le dit). Les anciennes polices (une trentaine de Ko) s'en vont avec leur dernier usage.
+
+À savoir :
+- `make` (3.81) compare les dates à la seconde : un fichier remis en état dans la seconde n'est pas recompilé. `touch`, puis recommencer.
+- Un cadre dépasse d'un pixel au-dessus d'une case (`y - 1`) : rien d'autre ne se dessine sur cette rangée.
+- L'essai compare chaque image à un écran redessiné d'un coup : un dessin y suit l'état sans attendre (`cadence_libre`). Un dessin qui se souviendrait de quelque chose s'y verrait.
+- Sur la carte, le Lab ouvre `takotakt.nds` au retour : tant que cette ROM s'appelle `takotakt-pieuvre.nds`, on revient dans celle d'aujourd'hui, avec le projet qu'on avait. Posée sous le nom `takotakt.nds`, l'aller et le retour marchent (huit démarrages dans melonDS).
 
 Essais de la maquette : `cd maquette && node essai.mjs 6000 1` et `node reference.mjs --verifier`, 0 échec.

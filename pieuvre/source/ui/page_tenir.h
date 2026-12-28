@@ -5,7 +5,7 @@
 // Écho, à tenir au doigt ou par Y, X et B.
 
 // (Sa place et celle des gestes viennent du fragment du nuage, qui serre la
-// page quand son carré est là : ui_nuage_live.h.)
+// page quand son carré est là : lot_nuage.h.)
 static void pave_xy(void)
 {
     const place_t c = nuage_place_xy(0);
@@ -98,7 +98,7 @@ static void page_gestes(void)
         geste_pad(g);
     for (int t = 0; t < NB_PISTES; t++)
         cible_filtre(t);
-    nuage_dessiner();           // son carré et ses deux gestes, s'il est là (ui_nuage_live.h)
+    nuage_dessiner();           // son carré et ses deux gestes, s'il est là (lot_nuage.h)
 }
 
 // Live › Mixage : six tranches, les quatre pistes, toute la batterie et le

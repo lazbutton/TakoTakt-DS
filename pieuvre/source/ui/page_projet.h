@@ -146,10 +146,10 @@ static void reglages_projet(void)
 
 // Réglages › Écran : la couleur d'accent, en quatre cartes (le logo, les
 // pistes dans cette couleur).
-static const char *const NOMS_ACCENTS[NB_PALETTES] = { "Rose", "Lilas", "Menthe", "Citron" };
+static const char *const NOMS_ACCENTS[NB_PALETTES] = { "Rose", "Lilas", "Menthe", "Ambre" };
 static const char *const NOTES_ACCENTS[NB_PALETTES] =
 {
-    "par défaut", "Mélodie en rose", "Arpège en lilas", "le plus lumineux"
+    "par défaut", "Mélodie en rose", "Arpège en lilas", "le plus chaud"
 };
 
 static void carte_couleur(int n, int x, int y)

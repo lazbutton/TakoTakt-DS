@@ -20,7 +20,7 @@ static const char *nom_du_son(int c)
         return "3 fûts";
     if (c >= COUPURE_FUT)
     {
-        const char *sample = futs_nom_sample(c - COUPURE_FUT);     // (ui_futs.h)
+        const char *sample = futs_nom_sample(c - COUPURE_FUT);     // (lot_futs.h)
         return sample ? sample : NOMS_MODELES[c - COUPURE_FUT][P->batterie.modele[c - COUPURE_FUT]];
     }
     const char *nom = nom_son_de(c);
@@ -397,7 +397,7 @@ static void haut_live(void)
                 d_arrondi(x + 6, 24, w, 11, 3, melange(C_FACADE, C_ATTENTE, 3));
                 tx(x + 10, 32, &POLICE_CAPITALE, C_ATTENTE, "MODIFIÉE");
             }
-            tx_grand(10, 60, 170, C_TEXTE, dire(sc->nom), GAUCHE);
+            tx_grand(10, 60, 170, C_TEXTE, scene_dite(s), GAUCHE);
             char m[16];
             if (joue)
             {

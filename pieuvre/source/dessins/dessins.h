@@ -41,6 +41,54 @@ dessin_t dessin_iris;           // Son : Filtre. v : CUTOFF, RESO, DRIVE, NOISE,
 dessin_t dessin_bouteille;      // l'envoi au Mac. v[0] : ce qui est fait, de 0 à 100 ; nom : le morceau. Vit d'horloge
 dessin_t dessin_yoyo;           // UNDO, REDO, un moment. v[0] : -1 ou 1 ; nom : quoi. Vit d'horloge, depuis son début
 
+// Posés vides, chacun pour sa fiche ; `v` : ce que la page de la maquette lui donne (pages.js), à garder ou à préciser ici. Ce qui n'y
+// tient pas (un motif, des noms) va dans `plus`, une structure déclarée dans un .h à son nom.
+// P05
+dessin_t dessin_tulipes;        // Pas : Accords. v : le pas (1 à 16), VEL, LENGTH, CHANCE
+dessin_t dessin_oiseaux;        // Pas : Basse, Mélodie. v : le pas, la note (MIDI), LENGTH, VEL
+dessin_t dessin_grenouille;     // Pas : Arpège. v : ORDER (0 à 3), RANGE, -, -
+dessin_t dessin_vague;          // Pas : Batterie. v : le pas, le fût, VEL, ROLLS
+dessin_t dessin_escargot;       // Pas : la piste entière. v : LENGTH (1 à 64), -, SWING, OCTAVE
+// P10
+dessin_t dessin_flute;          // Accords : l'accord et la progression. v : son rang (1…), ROOT, TYPE, INVERT
+dessin_t dessin_poteau;         // Accords : ce qui vient souvent ensuite. Tout est dans `plus`
+// P11
+dessin_t dessin_metronome;      // Lecture : TEMPO, SWING. v : TEMPO, SWING, la tonique, le mode
+dessin_t dessin_coucou;         // Lecture : CLOCK, SEND. v : CLOCK (0, 1), SEND, -, -
+dessin_t dessin_ricochets;      // Lecture : l'écho. v : le temps (ms), RETURN, -, LEVEL
+dessin_t dessin_noeud;          // Lecture : la charge du processeur. v : la charge, de 0 à 100
+dessin_t dessin_chef;           // Pistes : qui joue. Tout est dans `plus`
+// P12
+dessin_t dessin_ficelle;        // MIDI : la session du Mac. v : 0 personne, 1 le Wi-Fi, 2 la session
+dessin_t dessin_coquillages;    // MIDI, Réseaux ; la clé d'un réseau. Tout est dans `plus`
+dessin_t dessin_canetons;       // Groupe. Tout est dans `plus`
+// P13
+dessin_t dessin_disques;        // Projet : ceux de la carte. v : le morceau choisi
+dessin_t dessin_crayons;        // Écran : l'accent. v : l'accent (0 à 3)
+dessin_t dessin_plume;          // le clavier. v : le nombre de signes, le dernier, minuscule, sa place
+// P14
+dessin_t dessin_roue;           // Live : Jouer, Scènes, Mixage. v : la suivante, quand elle part, ses mesures, -
+// P15
+dessin_t dessin_tenus;          // Live : Tenir. v : le filtre, BREAK, ROLL, ECHO, de 0 à 100
+dessin_t dessin_kaleidoscope;   // Live : Tenir, une table ou un nuage. v : -, la place (0 à 100), -, -
+// P20
+dessin_t dessin_balance;        // Son : OSC, et TONE. v : OSC 1, OSC 2, SEMI, DETUNE
+dessin_t dessin_patineur;       // Son : GLIDE et MODE. v : MODE, GLIDE, -, -
+dessin_t dessin_spirographe;    // Son : VOICE, SUB. v : OSC 1, UNISON, SPREAD, SUB
+dessin_t dessin_colline;        // Son : LO-FI. v : les bits, la fréquence, -, la dose
+dessin_t dessin_ampoule;        // Son : CLIP. v : la sorte, le gain, -, la dose
+// P21
+dessin_t dessin_montagnes;      // Son : ENV. v : ATTACK, DECAY, SUSTAIN, RELEASE
+dessin_t dessin_bateau;         // Son : LFO. v : SHAPE, RATE (en notes), la dose, -
+dessin_t dessin_phare;          // Son : STEREO, VOLUME, PAN, ECHO. v : PAN, STEREO, ECHO, VOLUME
+// P22
+dessin_t dessin_ciel;           // Son : la vue des sons. v : la famille, le son, -, -
+dessin_t dessin_cactus;         // Son : la carte vide, ou absente. Tout est dans `plus`
+dessin_t dessin_piano;          // Son : le piano. Tout est dans `plus`
+// P23
+dessin_t dessin_goutte;         // Son : un fût. v : TUNE, TONE, DECAY, LEVEL
+dessin_t dessin_ciseaux;        // Son : un sample, un fût en sample. v : le début de la boucle, sa fin, -, -
+
 // Une valeur telle qu'on la lit : ce que l'écran du bas en dit, sinon son nombre, écrit dans `t`
 static inline const char *dit(const etat_t *E, int i, char t[8]) { return E->dits[i] ? E->dits[i] : nombre(t, E->v[i], false); }
 

@@ -1,7 +1,7 @@
 // TakoTakt DS : Live › Gestes : le nuage au doigt, le gel, le bégaiement (fiche E12 de PLAN-SAMPLER.md).
 //
 // C'est un fragment de ui.c, qui l'inclut juste avant ui_tache : tout ce que
-// ui.c définit plus haut se voit d'ici (U, P, C, colonne par panneau_reglages,
+// ui.c définit plus haut se voit d'ici (U, P, C, case_reglage par panneau_reglages,
 // rack et rack_x, bouton, bouton_p, bascule, entete, zone, sous, tx…, message,
 // appuyer, changer_page, ouvrir_clavier, est_miroir, sample_vu, donner_son…).
 // ui.c n'appelle d'ici que les fonctions ci-dessous, déclarées dans son bloc
@@ -81,7 +81,7 @@
 // que le projet en a une ; Bégaiement n'y est pas, et les quatre gestes s'élargissent.
 // Un miroir montre la page de son chef, d'où que vienne le son.
 //
-// (grain.h est déjà là : ui_grain.h, inclus avant.)
+// (grain.h est déjà là : lot_grain.h, inclus avant.)
 
 static struct
 {

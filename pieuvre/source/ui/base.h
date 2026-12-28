@@ -69,7 +69,7 @@ static struct
     int accord_joue;            // l'accord qui jouait à la dernière image, −1 à l'arrêt
     uint32_t accord_vu;         // la signature de l'accord choisi à la dernière image
     bool sons_ouverts;          // Son : la vue des sons, au lieu des réglages
-    bool sons_fut;              // Son, la batterie : la même, ouverte pour le fût choisi (ui_futs.h)
+    bool sons_fut;              // Son, la batterie : la même, ouverte pour le fût choisi (lot_futs.h)
     int page_sons;              // sa page, de huit sons
     bool suite;                 // Réglages › Projet : ⋯, les autres actions
     int focus;                  // clé de l'élément choisi : genre × 1000 + id
@@ -394,12 +394,12 @@ static int note_decaler(int n, int k)
 // Les lots du sampler (PLAN-SAMPLER.md). Chacun écrit sa part de l'interface
 // dans un fragment, inclus plus bas (juste avant ui_tache : il voit tout ce
 // fichier), son mode d'emploi en tête :
-//   ui_grain.h        l'onglet Grain de la page Son (E10)
-//   ui_nuage_live.h   Live › Gestes : le nuage, le gel, le bégaiement (E12)
-//   ui_futs.h         la batterie : le sample d'un fût, l'étouffement (E13)
-//   ui_sequence.h     la page Pas : la place d'un pas (E20)
+//   lot_grain.h        l'onglet Grain de la page Son (E10)
+//   lot_nuage.h   Live › Gestes : le nuage, le gel, le bégaiement (E12)
+//   lot_futs.h         la batterie : le sample d'un fût, l'étouffement (E13)
+//   lot_sequence.h     la page Pas : la place d'un pas (E20)
 //   ui_rendus.h       Réglages › Rendus : rendre, reprendre, l'écho granulaire (E21)
-//   ui_sons.h         la vue des sons : pré-écoute, favoris, étiquettes, renommer (E22)
+//   lot_sons.h         la vue des sons : pré-écoute, favoris, étiquettes, renommer (E22)
 // Ses champs, ses boutons et sa zone de la vue du miroir lui sont réservés
 // dans ui_ids.h. Ce fichier-ci lui renvoie tout ce qui les touche (les six
 // fonctions des champs, appuyer, le clavier, la tâche, la vue), et l'appelle
@@ -623,7 +623,7 @@ static void lots_tache(int moment)
 
 static const int BLANCHES[7] = { 0, 2, 4, 5, 7, 9, 11 };
 
-// Ce que la vue demande à son fragment (ui_sons.h, E22).
+// Ce que la vue demande à son fragment (lot_sons.h, E22).
 static int biblio_place(int page, int i);
 static int biblio_case_outils(int page);
 static uint8_t biblio_marque(int k, int i);

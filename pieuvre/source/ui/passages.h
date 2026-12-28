@@ -45,6 +45,17 @@ static void passer_etire(int piste, int mesures)
     MO.M.nb = (uint8_t)n;
 }
 
+// Le nom d'une scène à l'écran : ceux d'usine en anglais, un autre (le sien) tel quel.
+static const char *scene_dite(int s)
+{
+    static const char *const USINE[] = { "Intro", "Couplet", "Refrain", "Pont", "Fin" };
+    const char *nom = P->scenes[borner(s, 0, NB_SCENES - 1)].nom;
+    for (int i = 0; i < 5; i++)
+        if (!strcmp(nom, USINE[i]))
+            return dire(nom);
+    return nom;
+}
+
 // Une scène part : son carton, une mesure. D'après son nom, celui d'usine ou le même en anglais ; un autre n'en a pas.
 static void passer_scene(int s)
 {
@@ -54,7 +65,7 @@ static void passer_scene(int s)
     };
     if (s < 0 || s >= P->nb_scenes)
         return;
-    const char *nom = dire(P->scenes[s].nom);
+    const char *nom = scene_dite(s);
     for (int i = 0; i < (int)(sizeof(CARTONS) / sizeof(CARTONS[0])); i++)
         if (!strcasecmp(nom, CARTONS[i].nom))
             passer(CARTONS[i].quel, nom, NULL, 0);
