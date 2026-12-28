@@ -318,8 +318,8 @@ FONDUE int pente_de(int dy, int dx)
 
 // Le cas de presque tous les traits, à part pour ce qu'il coûte : un seul gris, sans tirets, sa table prête, et un segment penché. Même calcul que
 // `segment`, `bande` et `corps`, d'une seule traite.
-static SEULE bool segment_uni(const plume_t *S, pt_t A, pt_t B, const nuance_t *N, int bouts)
-{
+static SEULE bool segment_uni(const plume_t *S, pt_t A, pt_t B, const nuance_t *N, int bouts, int large_)
+{   // large_ : la demi-épaisseur qui dit où s'arrêtent les bouts (la sienne ; dans un dégradé, celle du plus clair)
     int x0 = A.x, y0 = A.y, dx = B.x - x0, dy = B.y - y0, j0 = S->y0, j1 = S->y1 - 1, lim0 = S->x0, lim1 = S->x1 - 1, sorte = 1;
     if (!dx || !dy) return false;
     if (absolu(dx) < absolu(dy)) { int t = x0; x0 = y0; y0 = t; t = dx; dx = dy; dy = t; t = j0; j0 = lim0; lim0 = t; t = j1; j1 = lim1; lim1 = t; sorte = 0; }
@@ -328,7 +328,7 @@ static SEULE bool segment_uni(const plume_t *S, pt_t A, pt_t B, const nuance_t *
     int a = (x0 + 7) >> 4, b = ((x0 + dx + 7) >> 4) - 1, g = a, h = b;
     if (bouts)
     {
-        const int m = (int)(((unsigned)r * (unsigned)(((absolu(pente) >> 8) * c) >> 8) + 0xffff) >> 16);
+        const int m = (int)(((unsigned)large_ * (unsigned)(((absolu(pente) >> 8) * c) >> 8) + 0xffff) >> 16);
         if (bouts & NET) { g = a + m; a -= m; } else if (bouts & LOIN) g = a -= m;
         if (bouts & NET << 2) { h = b - m; b += m; } else if (bouts & LOIN << 2) h = b += m;
     }
@@ -458,7 +458,17 @@ static void suivre(const vue_t *V, const pt_t *P, int n, const gris_t *N, const 
                 if (plutot_couche(dx, dy) == plutot_couche(gx, gy)) { if (2 * c <= k) arrivee = 0; } else if (5 * c <= 2 * k) arrivee = LOIN;
             }
             if (T && arrivee == LOIN) arrivee = NET;
-            if (ga > 8 || gb > 8) { if (!vite || !segment_uni(&S, A, B, O.N, depart | arrivee << 2)) segment(&S, A, B, ga, gb, U, depart | arrivee << 2, q); }
+            if (ga > 8 || gb > 8)
+            {
+                bool fait = false; const int bouts = depart | arrivee << 2;
+                if (vite) fait = segment_uni(&S, A, B, O.N, bouts, O.N->r);
+                else if (!uni && !T && absolu(gb - ga) < 24)
+                {   // deux gris voisins : une seule marche (le gris du milieu s'arrondit vers celui du début, à gauche ou en haut : comme `segment`)
+                    const bool envers = plutot_couche(dx, dy) ? dx < 0 : dy < 0; const int gris = ((envers ? gb + (ga - gb) / 2 : ga + (gb - ga) / 2) + 8) & ~15; const nuance_t *N1 = gris <= 8 ? 0 : nuancier(encre(&S, gris), S.teinte, true);
+                    fait = gris <= 8 || (N1 && segment_uni(&S, A, B, N1, bouts, encre(&S, maxi(ga, gb)).r));
+                }
+                if (!fait) segment(&S, A, B, ga, gb, U, bouts, q);
+            }
             if (S.periode) { int u = absolu(dx), v = absolu(dy); if (u < v) { int w = u; u = v; v = w; } q = (q + ((u * T_SECANTE[((v << 6) + (u >> 1)) / u]) >> 4)) % S.periode; }
             if (arrivee == NET && gb > 8) coin(&S, B, U, gb, q);
             A = B; ga = gb; depart = arrivee; fx = gx; fy = gy; lf = lg;
