@@ -78,9 +78,9 @@ dessin_t dessin_spirographe;    // Son : VOICE, SUB. v : OSC 1, UNISON, SPREAD, 
 dessin_t dessin_colline;        // Son : LO-FI. v : les bits, la fréquence, -, la dose
 dessin_t dessin_ampoule;        // Son : CLIP. v : la sorte, le gain, -, la dose
 // P21
-dessin_t dessin_montagnes;      // Son : ENV. v : ATTACK, DECAY, SUSTAIN, RELEASE
-dessin_t dessin_bateau;         // Son : LFO. v : SHAPE, RATE (en notes), la dose, -
-dessin_t dessin_phare;          // Son : STEREO, VOLUME, PAN, ECHO. v : PAN, STEREO, ECHO, VOLUME
+dessin_t dessin_montagnes;      // Son : ENV. Tout est dans `plus` (env.h)
+dessin_t dessin_bateau;         // Son : LFO. Tout est dans `plus` (env.h)
+dessin_t dessin_phare;          // Son : STEREO, VOLUME, PAN, ECHO. v : PAN (-64 à 63), STEREO, ECHO, VOLUME (0 à 127)
 // P22
 dessin_t dessin_ciel;           // Son : la vue des sons. v : la famille, le son, -, -
 dessin_t dessin_cactus;         // Son : la carte vide, ou absente. Tout est dans `plus`
