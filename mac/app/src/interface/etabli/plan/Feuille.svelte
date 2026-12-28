@@ -108,6 +108,7 @@
               largeur={v.w}
               ou="petite"
               dire={p.nom}
+              {...p.dessin === undefined ? {} : { dessin: p.dessin }}
             />
             <canvas aria-hidden="true" {@attach (c) => mot(c, p.nom, { k: v.k, gris: 9 })}></canvas>
           </button>

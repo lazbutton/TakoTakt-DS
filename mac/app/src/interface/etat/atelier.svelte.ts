@@ -2,7 +2,7 @@
 // l'écran montre, et tout ce qu'on peut faire : lire, régler, annuler, ouvrir, enregistrer, importer,
 // exporter. Les écrans lisent ses $state et appellent ses fonctions ; rien d'autre ne touche au projet.
 import { ERREURS, type MsgDeroule } from '../../gen/protocole';
-import { TRANCHES, type IdReglage } from '../../gen/registre';
+import { reglage, TRANCHES, type IdReglage } from '../../gen/registre';
 import {
   allumerLeContinu,
   appliquer,
@@ -86,6 +86,10 @@ export interface Ecoute {
 const AUCUNE = 255;
 /** Une bonne nouvelle s'efface seule ; une mauvaise attend qu'on la ferme. */
 const DUREE_ANNONCE = 6000;
+
+/** Le temps que le fader descende avant de changer un son, et que les voix se posent après, en ms : dix et vingt
+ * suffisent au moteur, le reste est au lot des envois (17 ms). */
+const SOURDINE = { avant: 30, apres: 40 } as const;
 
 /** Ce que l'app tient avant qu'un morceau n'arrive : personne ne le voit (feuilles/depart/ouvrir.ts en ouvre un avant que
  * la fenêtre ne se montre). Un morceau neuf, lui, a ses sons et ses retours : nouveau(). */
@@ -187,6 +191,8 @@ export class Atelier {
   private meneurs = 0;
   /** Le projet qu'on a dit abandonner en laissant la place au départ : il ne se redemande pas. */
   private abandonne: Projet | null = null;
+  /** Par tranche, le dernier changement fait en sourdine ; rien : le fader est à sa place. */
+  private readonly sourdines: ({ readonly bas: Promise<void> } | undefined)[] = [];
   /** La lecture demandée à un moteur qui n'est pas encore là : le premier qui vient la commence. */
   private aLire = false;
   /** L'export en cours est celui des pistes. */
@@ -341,6 +347,36 @@ export class Atelier {
     if (essai === null) return;
     this.essai = null;
     this.magasin.envoyer(...pourLeMoteur(compilerEcart(essai, this.h.projet)));
+  }
+
+  /**
+   * Change le son d'une piste sans claquement. Sous une note tenue, d'autres oscillateurs, une autre forme d'onde ou
+   * d'autres effets lâchent une bouffée d'aigus (−40 à −55 dB, mesuré) : le fader de la piste descend, le son change,
+   * le fader revient. Rien ne s'en écrit dans le morceau. Pendant ce temps, un autre changement de la même piste
+   * la prolonge. Rendue : la piste s'entend de nouveau.
+   */
+  async enSourdine(tranche: number, changer: () => void | Promise<void>): Promise<void> {
+    const r = reglage('tranche.volume');
+    const fader = (valeur: number): boolean =>
+      this.magasin.envoyer({ type: 'reglage', tranche, rang: 0, id: r.code, valeur });
+    const attendre = (ms: number): Promise<void> => new Promise((suite) => setTimeout(suite, ms));
+    const deja = this.sourdines[tranche];
+    if (deja === undefined) fader(r.min);
+    const moi = { bas: deja?.bas ?? attendre(SOURDINE.avant) };
+    this.sourdines[tranche] = moi;
+    await moi.bas;
+    try {
+      await changer();
+    } finally {
+      // Ce qui vient de changer a pu ramener le fader dans le même lot : le bas a le dernier mot.
+      fader(r.min);
+      await attendre(SOURDINE.apres);
+      // Un autre changement est venu depuis : c'est lui qui le remontera.
+      if (this.sourdines[tranche] === moi) {
+        this.sourdines[tranche] = undefined;
+        fader(valeurDe(this.essaiTenu ?? this.h.projet, { tranche, rang: 0, id: r.id }));
+      }
+    }
   }
 
   /** Le tempo, au dixième : ce que montre la barre est ce qui joue, et ce qui s'enregistre. */

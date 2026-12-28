@@ -4,7 +4,15 @@
 // Un dessin a quatre molettes, dans les unités où il a été dessiné ; leurs bornes et leurs choix sont dans sa fiche
 // (ecrans/). Un réglage de l'app s'y range par son nom de choix, ou dans ses bornes. Celui qu'aucune des quatre ne porte
 // montre le dessin quand même, sans molette allumée.
-import { FUTS as LES_FUTS, NOMBRES, reglage, reglageDeCode, versNorme, type Reglage } from '../../gen/registre';
+import {
+  FUTS as LES_FUTS,
+  NOMBRES,
+  reglage,
+  reglageDeCode,
+  versNorme,
+  type IdReglage,
+  type Reglage,
+} from '../../gen/registre';
 import {
   auMorceau,
   BATTERIE,
@@ -975,4 +983,18 @@ export function pageDeQuiJoue(tranche: number, ecran: string, joue: () => boolea
     },
     { pas: (p, d) => (joue() ? d.pas : (aLaMain(p, d)?.age ?? 0)) },
   );
+}
+
+/** Le boulier de SOUND · TUNE (etabli/ecrans/boulier.ts, qui n'est pas au Pupitre) : l'accord et le niveau des trois
+ * oscillateurs, et comment ils se mêlent. « osc » : celui qu'on règle, de 0 à 2. */
+export function pageDuBoulier(tranche: number, osc: number): Page {
+  return page('boulier', { tranche, rang: osc }, undefined, (p) => {
+    const v = (id: IdReglage): number => Math.round(valeurDe(p, { tranche, rang: 0, id }));
+    const tous = ([1, 2, 3] as const).map((n) => [
+      v(`osc${n}.demi_tons`),
+      v(`osc${n}.fin`),
+      v(`osc${n}.actif`) === 0 ? 0 : v(`melange.osc${n}`),
+    ]);
+    return { v: [...(tous[osc] ?? [0, 0, 0]), v('melange.mode')], osc, tous };
+  });
 }

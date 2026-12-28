@@ -11,6 +11,7 @@
   import Lieu from '../../Lieu.svelte';
   import { mesure } from '../../mesure.svelte';
   import Mot from '../../Mot.svelte';
+  import { tailleDuMot } from '../../toile';
   import { nomCourt } from './ciel';
   import { ETAPES, etapeDe, imageDe, moduleDe, type Fil } from './etapes';
   import { avant } from './garde.svelte';
@@ -29,15 +30,27 @@
 
   // --- Le nom du son ----------------------------------------------------------------------------------
 
-  /** Sur un téléphone, ce que le nom prend au plus, en points du dessin : les onglets gardent leurs 44 points. */
-  const PLACE_DU_NOM = 84;
-  /** Une flèche : sa cible, l'écart d'après. */
+  /** Une flèche ou un mot : sa cible au moins ; et l'écart entre deux pièces de la ligne. */
   const FLECHE = 44;
   const ECART = 6;
+  /** Sur un téléphone, le nom ne prend jamais plus, en points du dessin ; et garde toujours de quoi se reconnaître. */
+  const PLACE_DU_NOM = 84;
+  const TROIS_LETTRES = 20;
   const k = $derived(court ? 1.6 : 2.3 * t.z);
+  /** Ce que laissent au nom, en points du dessin, les trois mots, qu'ils soient là ou non, et sur un téléphone les onglets
+   * à 44 points, ailleurs les deux flèches. */
+  const place = $derived.by(() => {
+    const kDesMots = court ? 1.6 : 2.6 * t.z;
+    const mots = [T.comparer, T.garder, T.varier].map((m) => tailleDuMot(m, { k: kDesMots, cadre: true })[0]);
+    const ecart = court ? ECART : 2 * ECART;
+    const pris = mots.reduce((l, m) => l + Math.max(FLECHE, m) + ecart, 0);
+    const autres = court ? etapes.length * (FLECHE + ECART) + 2 * ECART : 2 * (FLECHE + ecart) + 2 * ecart;
+    const libre = (t.largeur - pris - autres - 2 * ECART) / k - 2;
+    return Math.max(court ? Math.min(libre, PLACE_DU_NOM) : libre, TROIS_LETTRES);
+  });
   const nom = $derived.by(() => {
     let n = nomCourt(p, tranche);
-    while (court && n.length > 3 && largeurFin(n, 3) > PLACE_DU_NOM) n = n.slice(0, -1).trimEnd();
+    while (n.length > 3 && largeurFin(n, 3) > place) n = n.slice(0, -1).trimEnd();
     return n;
   });
   /** Ce que prend le nom avec ses deux flèches : le lieu en déduit s'il faut les ôter. */
@@ -115,7 +128,7 @@
         <Mot texte={T.garder} k={court ? 1.6 : 2.6 * t.z} cadre />
       </button>
     {/if}
-    <button type="button" aria-label={T.dire.varier} onclick={() => avant.varier()}>
+    <button type="button" aria-label={T.dire.varier} onclick={() => void avant.varier()}>
       <Mot texte={T.varier} k={court ? 1.6 : 2.6 * t.z} gris={12} cadre propose />
     </button>
   </div>

@@ -71,9 +71,9 @@ export const imageDe = (id: IdEtape, p: Projet, tranche: number): Page | null =>
 // --- Ce que porte une étape -----------------------------------------------------------------------------
 
 const parmi = (r: Reglages, garde: RegExp): Json =>
-  Object.entries(r)
-    .filter(([id]) => garde.test(id))
-    .sort(([x], [y]) => (x < y ? -1 : 1));
+  Object.fromEntries(Object.entries(r).filter(([id]) => garde.test(id)));
+const sauf = (r: Reglages, retire: RegExp): Json =>
+  Object.fromEntries(Object.entries(r).filter(([id]) => !retire.test(id)));
 const duSon =
   (garde: RegExp) =>
   (p: Piste): Json =>
@@ -94,16 +94,16 @@ const PORTE: Readonly<Record<IdEtape, (p: Piste) => Json>> = {
   motion: (p) => [parmi(p.son.reglages, /^lfo/), p.son.fils as unknown as Json, p.son.dessins],
   effects: (p) => p.effets as unknown as Json,
   kit: (p) => desFuts(p, (f) => [f.son?.nom ?? '', parmi(f.reglages, DE_LA_RANGEE)]),
-  hit: (p) =>
-    desFuts(p, (f) =>
-      Object.entries(f.reglages)
-        .filter(([id]) => !PAS_DE_LA_FRAPPE.test(id))
-        .sort(([x], [y]) => (x < y ? -1 : 1)),
-    ),
+  hit: (p) => desFuts(p, (f) => sauf(f.reglages, PAS_DE_LA_FRAPPE)),
   sample: (p) => desFuts(p, (f) => [f.echantillon?.nom ?? '', parmi(f.reglages, DU_SAMPLE)]),
   feel: (p) => [macros(p, 0, 8), parmi(p.motif, /^motif\.(energie|relance)$/)],
 };
-const memes = (x: Json, y: Json): boolean => JSON.stringify(x) === JSON.stringify(y);
+/** L'ordre des clés n'y compte pas : une annulation les rend dans un autre. */
+const range = (_: string, v: Json): Json =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => (x < y ? -1 : 1)))
+    : v;
+const memes = (x: Json, y: Json): boolean => JSON.stringify(x, range) === JSON.stringify(y, range);
 /** Ce que cette étape porte du son est-il le même des deux côtés ? */
 export const touchee = (id: IdEtape, avant: Piste, apres: Piste): boolean =>
   avant !== apres && !memes(PORTE[id](avant), PORTE[id](apres));
