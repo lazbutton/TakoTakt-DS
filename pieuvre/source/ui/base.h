@@ -35,9 +35,6 @@ static fiche_projet_t liste_projets[PROJETS_MAX];
 #define COUL (PAL.piste)
 static const uint8_t TEINTES_PISTES[NB_PISTES + 1] = { ROSE, BLEU, MENTHE, LILAS, AQUA };
 
-// Un outil commun dont aucune page ne se sert encore : une fiche l'attend, le compilateur n'a pas à le dire. Le mot s'enlève avec
-// son premier usage.
-#define POUR_LES_FICHES __attribute__((unused))
 
 // Géométrie de l'écran du bas : la barre d'onglets en dessous de BARRE_Y.
 // En Compo, des cibles d'au moins 24 × 22 pour le stylet : le rail des
@@ -443,7 +440,6 @@ POUR_LES_LOTS(X)
 static bool grain_onglet(void);
 static void grain_ouvrir(bool deja);
 static void grain_dessiner(void);
-static bool grain_haut(const uint8_t *p, couleur_t c, bool eclaire);
 static void grain_donne(int piste);     // donner_son : la piste vient de recevoir un son
 static int depart_du_sample(int type, const uint8_t *grain, const sample_t *s);     // et d'où partent ses notes
 // Live › Gestes (pave_xy, geste_pad, page_gestes, tactile, geste)

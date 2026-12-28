@@ -702,8 +702,6 @@ static void grain_dessiner(void)
         bouton(B_GRAIN + i, XN[i], 134, XN[i + 1] - XN[i] - 2, 24, -1, NOMS_NUAGES[i], i == fait ? STYLE_ALLUME : STYLE_NORMAL);
 }
 
-// (l'ancien écran, haut_son_avant de page_son.h, l'appelle encore pour les onglets d'avant leur fiche)
-POUR_LES_FICHES static bool grain_haut(const uint8_t *p, couleur_t c, bool eclaire) { (void)p; (void)c; (void)eclaire; return true; }
 
 // Départ d'un son du Lab qu'on donne à une piste. Un nuage fait sur l'iPhone porte, derrière
 // sa prise, une nappe qui tourne, pour qui ne calcule pas les grains (labo/source/modele/

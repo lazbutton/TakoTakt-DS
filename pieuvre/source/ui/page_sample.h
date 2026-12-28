@@ -170,5 +170,3 @@ static void haut_sample(void)
     bande_sample();
 }
 
-// (l'ancien écran, haut_son_avant de page_son.h, l'appelle encore pour les onglets d'avant leur fiche)
-POUR_LES_FICHES static void haut_son_sample(const uint8_t *p, couleur_t c, bool eclaire) { (void)p; (void)c; (void)eclaire; }

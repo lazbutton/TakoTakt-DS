@@ -313,7 +313,7 @@ static void suivre_le_doigt(uint32_t gestes, uint32_t place)
     cadence_oublier();
 }
 
-static void haut_ruban(void)
+static void haut_tenus(void)
 {
     const bool joue = seq_joue(), vise = U.cibles & 15;
     if (haut_attend())
@@ -346,6 +346,6 @@ static void haut_gestes(void)
         g |= (uint32_t)U.geste[k] << (k + 1);
     suivre_le_doigt(g, nuage_au_doigt(sig(U.xy_x, U.xy_y)));
     if (!nuage_haut())          // le stylet sur une table ou un nuage (lot_nuage.h)
-        haut_ruban();
+        haut_tenus();
     bande_live();
 }

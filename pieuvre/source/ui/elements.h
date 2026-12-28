@@ -49,6 +49,8 @@ static couleur_t couleur_champs(void)
     return U.page == PAGE_REGLAGES ? C_ACCENT : couleur_piste();
 }
 
+// L'ancien dessin (dessin.h) : il ne reste que pour l'écran des rendus (../../../source/ds/ui_rendus.h), que la DS ne montre que comme miroir
+// d'un iPhone qui l'a ouvert.
 // Texte placé par sa ligne de base yb, comme dans les maquettes ; rend la
 // largeur.
 static int tx(int x, int yb, const police_t *p, couleur_t c, const char *t)
@@ -56,29 +58,11 @@ static int tx(int x, int yb, const police_t *p, couleur_t c, const char *t)
     return d_texte(x, yb - p->ascendante, p, c, t);
 }
 
-static int txf(int x, int yb, const police_t *p, couleur_t c, const char *f, ...)
-    __attribute__((format(printf, 5, 6)));
-
-static int txf(int x, int yb, const police_t *p, couleur_t c, const char *f, ...)
-{
-    char b[80];
-    va_list va;
-    va_start(va, f);
-    vsnprintf(b, sizeof(b), f, va);
-    va_end(va);
-    return tx(x, yb, p, c, b);
-}
-
 static int tx_d(int xd, int yb, const police_t *p, couleur_t c, const char *t)
 {
     int w = d_largeur(p, t);
     tx(xd - w, yb, p, c, t);
     return w;
-}
-
-static void tx_c(int x, int yb, int l, const police_t *p, couleur_t c, const char *t)
-{
-    tx(x + (l - d_largeur(p, t)) / 2, yb, p, c, t);
 }
 
 // Au plus l pixels de large (coupé) ; rend la largeur dessinée.
@@ -89,65 +73,12 @@ static int tx_l(int x, int yb, int l, const police_t *p, couleur_t c, const char
     return w < l ? w : l;
 }
 
-// La ligne de base d'un texte centré dans une boîte de hauteur h (comme une
-// ligne de hauteur 1 en CSS ; l'ascendante de ces polices est leur taille).
-POUR_LES_FICHES static int base_centree(int y, int h, const police_t *p)
-{
-    int a = p->ascendante;
-    return y + ((h - a) * 500 + a * 864 + 500) / 1000;
-}
-
-// Le panneau sous les éléments qu'on dessine (actif faux : le fond de
-// l'écran). Un élément redessiné seul efface son rectangle, puis y remet la
-// part du panneau qui est dessous : dessiné par morceaux ou en entier,
-// l'écran est le même.
-static struct
-{
-    bool actif;
-    int16_t x, y, l, h;
-    uint8_t r;
-    couleur_t fond, relief;
-} support;
-
-static void support_debut(int x, int y, int l, int h, int r, couleur_t fond, couleur_t relief)
-{
-    support.actif = true;
-    support.x = (int16_t)x;
-    support.y = (int16_t)y;
-    support.l = (int16_t)l;
-    support.h = (int16_t)h;
-    support.r = (uint8_t)r;
-    support.fond = fond;
-    support.relief = relief;
-}
-
-static void support_fin(void)
-{
-    support.actif = false;
-}
-
-// Efface un rectangle (le fond, puis le panneau qui le porte) et y découpe
-// le dessin. d_clip_tout() après.
+// Efface un rectangle et y découpe le dessin. d_clip_tout() après.
 static void sous(int x, int y, int l, int h)
 {
     d_clip_tout();
     d_rect(x, y, l, h, d_fond());
     d_clip(x, y, l, h);
-    if (support.actif)
-        d_panneau(support.x, support.y, support.l, support.h, support.r, support.fond, support.relief);
-}
-
-// Une touche en relief : la face, et une ombre plus sombre sur les ho
-// pixels du bas (dans la découpe en cours).
-POUR_LES_FICHES static void touche_relief(int x, int y, int l, int h, int r, couleur_t face, couleur_t ombre, int ho)
-{
-    decoupe_t d = d_clip_lire();
-    d_clip_et(x, y, l, h - ho);
-    d_arrondi(x, y, l, h, r, face);
-    d_clip_remettre(d);
-    d_clip_et(x, y + h - ho, l, ho);
-    d_arrondi(x, y, l, h, r, ombre);
-    d_clip_remettre(d);
 }
 
 // Un titre de groupe (« PAS 1 sur Am »), suivi de morceaux plus clairs. yb : sa ligne de base.
@@ -299,7 +230,7 @@ static void panneau_reglages(int x, int y, int l, int h, const int *ids, int n, 
     rack_x(x, y, l, h, 0, options, couleur_champs(), ids, n, largeurs, x);
 }
 
-// Une icône d'images.h, au trait ; (cx, cy) : son milieu. Rend sa largeur. Celles qui n'ont pas encore leur trait gardent leur image.
+// Une icône d'images.h, au trait ; (cx, cy) : son milieu. Rend sa largeur. Les autres n'ont pas de trait : aucune page ne les demande.
 static int icone_large(int icone)
 {
     switch (icone)
@@ -308,7 +239,7 @@ static int icone_large(int icone)
         case ICONE_HAUT_10: case ICONE_BAS_10: case ICONE_HAUT: case ICONE_BAS: return 8;
         case ICONE_PLUS: case ICONE_MOINS: case ICONE_ROND: case ICONE_MIDI: return 10;
         case ICONE_CORBEILLE: case ICONE_CORBEILLE_12: case ICONE_SUITE: case ICONE_WIFI: return 12;
-        default: return icone >= 0 && icone < NB_ICONES ? ICONES[icone].l : 0;
+        default: return 0;
     }
 }
 
@@ -329,8 +260,6 @@ static void icone_trait(const vue_t *V, int icone, int cx, int cy, int gris)
         case ICONE_SUITE: points_suite(V, X, Y, gris); break;
         case ICONE_WIFI: ondes_petites(V, X, Y + PX(4), gris); break;
         default:
-            if (icone >= 0 && icone < NB_ICONES)
-                d_icone(cx - ICONES[icone].l / 2, cy - ICONES[icone].h / 2, icone, OCTET(gris >> 3, V->teinte));
             break;
     }
 }
@@ -351,10 +280,8 @@ static void bouton_droite(int id, int x, int y, int l, int h, int xd, int icone,
 
 // Un bouton est son mot ou son icône, rien autour. STYLE_PLEIN : ce qu'on vient faire ici, en grand ; STYLE_ALLUME : un trait dessous ;
 // STYLE_ATTENTE : ambre, en tirets.
-static void bouton_p(int id, int x, int y, int l, int h, int icone, const char *texte, int style, const police_t *pol, int r)
+static void bouton(int id, int x, int y, int l, int h, int icone, const char *texte, int style)
 {
-    (void)pol;
-    (void)r;
     ajouter(W_BOUTON, id, x, y, l, h);
     bool f = focus(W_BOUTON, id);
     uint32_t s = sig(sig(sig(id, f), style), icone);
@@ -387,11 +314,6 @@ static void bouton_p(int id, int x, int y, int l, int h, int icone, const char *
         else
             dessous(&V, x0, x0 + total, bas, BLANC);
     }
-}
-
-static void bouton(int id, int x, int y, int l, int h, int icone, const char *texte, int style)
-{
-    bouton_p(id, x, y, l, h, icone, texte, style, &POLICE_TEXTE, 4);
 }
 
 // Un réglage oui/non : son nom et un interrupteur.

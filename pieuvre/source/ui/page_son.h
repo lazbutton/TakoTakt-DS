@@ -327,25 +327,6 @@ static void page_son(void)
     panneau_reglages(x, 120, 252 - x, 39, ids + 4, 4, 0, NULL);
 }
 
-// Un trait d'un pixel et demi : le même, doublé à côté.
-static void tracer(int x0, int y0, int x1, int y1, couleur_t c)
-{
-    d_ligne(x0, y0, x1, y1, c);
-    if (abs(x1 - x0) >= abs(y1 - y0))
-        d_ligne(x0, y0 + 1, x1, y1 + 1, c);
-    else
-        d_ligne(x0 + 1, y0, x1 + 1, y1, c);
-}
-
-// Une valeur et son unité, sur une ligne de base.
-static int valeur_unite(int x, int yb, const char *v, const char *u)
-{
-    int w = tx(x, yb, &POLICE_FORTE, C_TEXTE, v);
-    if (u[0])
-        w += 2 + tx(x + w + 2, yb, &POLICE_PETITE, C_SECOND, u);
-    return w;
-}
-
 // « SINE + TRI +12 · POLY » : les oscillateurs en une ligne ; d'un sample, comment il se joue.
 static void resume_du_son(char *t, int n)
 {
@@ -636,51 +617,6 @@ static void haut_osc(void)
         default: vu_balance(ids, croix_du_son(ids)); break;
     }
     bande_resume();
-}
-
-// Pour les onglets d'avant leur fiche : l'ancien écran du haut, sans ses deux premiers panneaux (OSC et FILTER, refaits). La vue des sons et
-// le piano, en attendant les leurs, ont la balance.
-static void haut_son_avant(void)
-{
-    if (quel_son() == SON_VUE || quel_son() == SON_PIANO)
-    {
-        static const int IDS[8] = { F_PARAM + P_FORME1, F_PARAM + P_FORME2, F_PARAM + P_DEMITONS, F_PARAM + P_DESACCORD };
-        vu_balance(IDS, -1);
-        bande_resume();
-        return;
-    }
-    const uint8_t *p = patch_son()->p;
-    couleur_t c = COUL[U.piste];
-    int pr = son_courant();
-    const bool sample = a_sample(piste_son());
-    const char *nom = pr >= 0 || sample ? nom_son_de(piste_son()) : "Modifié";
-
-    uint32_t st = sig(sig(sig(sig(sig(sig(sig_texte(pr, nom), p[P_FORME1]), p[P_FORME2]), p[P_DEMITONS]), p[P_JEU]), p[P_UNISSON]),
-                      p[P_MODE]);
-    st = sig(st, sample);
-    if (titre_zone(cle(W_DECOR, 140), st))
-    {
-        // Les oscillateurs en une ligne : « Scie sync Carré +7 · Mono · 3 voix »,
-        // ou « Sample · Mono ».
-        static const char *const LIENS[NB_MODES_OSC] = { "+", "sync", "FM", "anneau" };
-        char osc[96], f1[12], f2[12], dt[12], uni[16] = "", jeu[12];
-        synthe_texte_valeur(P_FORME1, p[P_FORME1], f1);
-        synthe_texte_valeur(P_FORME2, p[P_FORME2], f2);
-        synthe_texte_valeur(P_DEMITONS, p[P_DEMITONS], dt);
-        synthe_texte_valeur(P_JEU, p[P_JEU], jeu);
-        if (p[P_UNISSON])
-            snprintf(uni, sizeof(uni), " · %d voix", p[P_UNISSON] + 1);
-        snprintf(osc, sizeof(osc), "%s %s %s%s%s · %s%s", f1, LIENS[p[P_MODE] % NB_MODES_OSC], f2,
-                 p[P_DEMITONS] == 24 ? "" : " ", p[P_DEMITONS] == 24 ? "" : dt, jeu, uni);
-        if (sample)
-            snprintf(osc, sizeof(osc), "Sample · %s%s", jeu, uni);
-        titre_piste(nom, pr >= 0 || sample ? C_SECOND : C_LEGENDE, NULL, osc);
-    }
-
-    // (le nuage à la place du sample, quand le fragment du grain le dessine : lot_grain.h)
-    if (sample && !grain_haut(p, c, U.groupe == GROUPE_GRAIN))
-        haut_son_sample(p, c, U.groupe == GROUPE_OSC || U.groupe == GROUPE_PLUS);
-    entre_deux();
 }
 
 // L'AIGUILLAGE DE L'ÉCRAN DU HAUT (quel_son). Chaque onglet, chaque vue a deux fonctions dans le fichier de sa fiche : `haut_…` dessine tout ce qui

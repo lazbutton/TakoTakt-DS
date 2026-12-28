@@ -94,7 +94,7 @@ static void barre_etat(void)
 // --- Le dessin --------------------------------------------------------------------------------------------------------------------
 
 // La pieuvre cachée : elle se montre à l'arrêt.
-POUR_LES_FICHES static int elle(void)
+static int elle(void)
 {
     return seq_joue() ? 0 : 255;
 }
@@ -375,51 +375,4 @@ static void pied(void)
 }
 
 // --- Pour les pages d'avant leur fiche ----------------------------------------------------------------------------------------------
-
-// Le titre : la pastille de la piste, son nom, puis ce qui suit (« sur »
-// l'accord en cours, le préréglage) ; à droite, un détail. La zone a une
-// signature en nombres (s) : les textes ne s'écrivent que pour redessiner.
-static bool titre_zone(uint32_t cle_zone, uint32_t s)
-{
-    return zone(cle_zone, sig(sig(sig(sig(s, U.piste), *muet_de(U.piste)), P->solo), U.page));
-}
-
-static void titre_piste(const char *apres, couleur_t c_apres, const char *puce, const char *droite)
-{
-    bool muet = *muet_de(U.piste);
-    const char *nom = U.page == PAGE_SON && P->solo && !batterie_choisie() ? "Instrument" : NOMS_PISTES[U.piste];
-    sous(0, 18, LARGEUR, 19);
-    int ld = droite ? d_largeur(&POLICE_PETITE, droite) : 0;
-    d_arrondi(6, 24, 6, 6, 3, muet ? C_ETEINT : COUL[U.piste]);
-    d_clip(0, 18, 245 - ld, 19);
-    int x = 16 + tx(16, 31, &POLICE_FORTE, C_TEXTE, nom);
-    if (muet)
-        x += 6 + tx(x + 6, 31, &POLICE_PETITE, C_ALERTE, "coupée");
-    else if (apres)
-        x += 6 + tx(x + 6, 31, &POLICE_PETITE, c_apres, apres);
-    if (puce && !muet)
-    {
-        couleur_t ca = COUL[PISTE_ACCORDS];
-        int w = d_largeur(&POLICE_PETITE, puce);
-        d_arrondi(x + 4, 22, w + 6, 11, 2, melange(C_ECRAN, ca, 3));
-        tx(x + 7, 31, &POLICE_PETITE, ca, puce);
-    }
-    d_clip(0, 18, LARGEUR, 19);
-    if (droite)
-        tx_d(251, 31, &POLICE_PETITE, C_SECOND, droite);
-    d_clip_tout();
-}
-
-// Un panneau de l'afficheur : sa légende en capitales, un détail à droite.
-static void panneau_haut(int x, int y, int l, int h, const char *legende, const char *droite, bool eclaire,
-                         couleur_t c)
-{
-    sous(x, y, l, h);
-    d_panneau(x, y, l, h, 4, C_FACADE, C_CASE);
-    if (eclaire)
-        d_cadre(x, y, l, h, 4, melange(C_FACADE, c, 7));
-    tx(x + 6, y + 11, &POLICE_CAPITALE, eclaire ? c : C_LEGENDE, legende);
-    if (droite && droite[0])
-        tx_d(x + l - 6, y + 11, &POLICE_PETITE, C_SECOND, droite);
-}
 

@@ -12,7 +12,6 @@ static void geste(int g, bool tenu);
 static bool sans_effet(int id);
 static const char *nom_reglage(int id);
 static bool sans_son(int id);                   // lot_futs.h : ce que règle cette case n'a rien à quoi s'appliquer
-static void haut_son_avant(void);
 static void bande_resume(void);
 
 // page_son_env.h
@@ -32,7 +31,6 @@ static void page_son_batterie(void);
 static int futs_etat(int fut);
 
 // page_sample.h
-static void haut_son_sample(const uint8_t *p, couleur_t c, bool eclaire);
 
 // page_midi.h
 static couleur_t couleur_session(const rtp_t *r);
