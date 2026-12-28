@@ -118,6 +118,12 @@ static projet_t projet_nomme(const char *nom)
     return p;
 }
 
+static int mains;            // combien de fois la carte a rendu la main au son
+static void rendre_la_main(void)
+{
+    mains++;
+}
+
 static void essai_nommes(void)
 {
     titre("une carte neuve");
@@ -125,7 +131,7 @@ static void essai_nommes(void)
     VERIFIER(stockage_init() && stockage_pret(), "la carte n'est pas prête");
     VERIFIER(present(RACINE "/takotakt/projets"), "pas de dossier des projets");
     fiche_projet_t liste[8];
-    VERIFIER(stockage_lister(liste, 8) == 0, "une carte neuve a des projets");
+    VERIFIER(stockage_lister(liste, 8, NULL) == 0, "une carte neuve a des projets");
 
     titre("le fichier porte le nom du projet");
     char f[FICHIER_MAX], t[512];
@@ -145,7 +151,7 @@ static void essai_nommes(void)
     VERIFIER(!strcmp(t, "demo_2.sds mon_morceau.sds"), "sur la carte : %s", t);
 
     titre("la liste, triée par nom, et ce qu'on y lit");
-    int n = stockage_lister(liste, 8);
+    int n = stockage_lister(liste, 8, NULL);
     VERIFIER(n == 2 && !strcmp(liste[0].nom, "Démo") && !strcmp(liste[0].fichier, "demo_2")
              && !strcmp(liste[1].nom, "Mon morceau") && !strcmp(liste[1].fichier, "mon_morceau"),
              "%d : %s (%s), %s (%s)", n, liste[0].nom, liste[0].fichier, liste[1].nom, liste[1].fichier);
@@ -159,9 +165,11 @@ static void essai_nommes(void)
     ecrire_fichier(RACINE "/takotakt/projets/Copie de Mac.sds", &p, sizeof(p));
     ecrire_fichier(RACINE "/takotakt/projets/._Copie de Mac.sds", "\0\0", 2);  // ce que le Mac laisse
     ecrire_fichier(RACINE "/takotakt/projets/notes.txt", "x", 1);
-    n = stockage_lister(liste, 8);
+    n = stockage_lister(liste, 8, NULL);
     VERIFIER(n == 3 && !strcmp(liste[2].fichier, "Copie de Mac"), "%d projets, le dernier « %s »", n,
              n == 3 ? liste[2].fichier : "");
+    mains = 0;
+    VERIFIER(stockage_lister(liste, 8, rendre_la_main) == 3 && mains == 3, "la main rendue %d fois au son pour 3 projets", mains);
     VERIFIER(stockage_charger("Copie de Mac", &lu) && !strcmp(lu.nom, "Venu du Mac"), "pas relu");
     strcpy(courant, "Copie de Mac");
     VERIFIER(stockage_enregistrer(courant, &lu, courant) && !strcmp(courant, "venu_du_mac"),
@@ -610,7 +618,7 @@ static void essai_retour_du_lab(void)
     p.tempo = 151;
     VERIFIER(stockage_reprise_garder(&p), "pas gardé");
     fiche_projet_t liste[4];
-    VERIFIER(stockage_lister(liste, 4) == 0, "la reprise est dans la liste des projets");
+    VERIFIER(stockage_lister(liste, 4, NULL) == 0, "la reprise est dans la liste des projets");
     VERIFIER(stockage_reprise(&lu) && lu.tempo == 151 && !strcmp(lu.nom, p.nom), "relu : tempo %d", lu.tempo);
     lu.tempo = 99;
     VERIFIER(!stockage_reprise(&lu) && lu.tempo == 99, "relu deux fois");

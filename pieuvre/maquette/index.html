@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TakoTakt DS · maquette</title>
+<meta name="claude:search" content="Une maquette cliquable de TakoTakt DS, un synthé et séquenceur pour Nintendo DS, redessiné au trait fin blanc sur noir avec une pieuvre. Deux écrans de 256 × 192 pixels : on touche celui du bas pour changer de page, de piste, de pas, de son ou de scène, et les touches de la console répondent au clavier. Sans le son. Aussi : prototype d’interface de groovebox, mock-up DS.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="console" aria-label="TakoTakt DS, maquette">
+  <section class="volet haut">
+    <canvas id="haut" width="256" height="192" aria-label="L'écran du haut"></canvas>
+  </section>
+  <section class="volet bas">
+    <div class="cote gauche">
+      <button class="gachette" data-touche="L" aria-label="L">L</button>
+      <div class="croix" role="group" aria-label="La croix">
+        <button data-touche="haut" aria-label="Haut"></button>
+        <button data-touche="gauche" aria-label="Gauche"></button>
+        <button data-touche="droite" aria-label="Droite"></button>
+        <button data-touche="bas" aria-label="Bas"></button>
+      </div>
+    </div>
+    <canvas id="bas" width="256" height="192" aria-label="L'écran du bas, tactile"></canvas>
+    <div class="cote droite">
+      <button class="gachette" data-touche="R" aria-label="R">R</button>
+      <div class="abxy" role="group" aria-label="A, B, X, Y">
+        <button data-touche="X" aria-label="X">X</button>
+        <button data-touche="Y" aria-label="Y">Y</button>
+        <button data-touche="A" aria-label="A">A</button>
+        <button data-touche="B" aria-label="B">B</button>
+      </div>
+      <div class="petites">
+        <button data-touche="START" aria-label="START">START</button>
+        <button data-touche="SELECT" aria-label="SELECT">SELECT</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="maquette.js"></script>
+</body>
+</html>

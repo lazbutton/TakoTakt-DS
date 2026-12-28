@@ -182,8 +182,13 @@ static int comparer(const void *a, const void *b)
     return c ? c : strcmp(x->fichier, y->fichier);
 }
 
-int stockage_lister(fiche_projet_t *liste, int max)
+int faux_listes;
+bool faux_liste_son;
+
+int stockage_lister(fiche_projet_t *liste, int max, void (*entre)(void))
 {
+    faux_listes++;
+    faux_liste_son = entre != NULL;
     if (!carte_presente)
         return 0;
     int n = 0;
@@ -193,6 +198,8 @@ int stockage_lister(fiche_projet_t *liste, int max)
             continue;
         strcpy(liste[n].fichier, carte[i].fichier);
         n++;
+        if (entre)
+            entre();
     }
     qsort(liste, (size_t)n, sizeof(liste[0]), comparer);
     return n;

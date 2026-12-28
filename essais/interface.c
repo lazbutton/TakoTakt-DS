@@ -2142,6 +2142,23 @@ static void essai_projets(void)
     toucher(W_BOUTON, B_ENREGISTRER);
     VERIFIER(!strcmp(C.fichier, "final_2") && faux_carte_nb() == 2, "réenregistrée dans « %s », %d projets",
              C.fichier, faux_carte_nb());
+    // La lire ouvre chaque fichier : sur la DS et la 3DS, où rien d'autre
+    // n'écrit sur la carte, une fois suffit, jusqu'à ce qu'elle change.
+    stockage_vivant = false;
+    int lues = faux_listes;
+    toucher(W_SECTION, SECTION_LECTURE);
+    toucher(W_SECTION, SECTION_PROJET);
+    toucher(W_ONGLET, PAGE_PAS);
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    VERIFIER(faux_listes == lues, "la liste relue %d fois sans que rien ne change", faux_listes - lues);
+    toucher(W_BOUTON, B_ENREGISTRER);
+    VERIFIER(faux_listes == lues + 1, "la liste relue %d fois après une écriture", faux_listes - lues);
+    VERIFIER(faux_liste_son, "la liste se lit sans rendre la main au son");
+    stockage_vivant = true;
+    lues = faux_listes;
+    toucher(W_SECTION, SECTION_LECTURE);
+    toucher(W_SECTION, SECTION_PROJET);
+    VERIFIER(faux_listes == lues + 1, "sur l'iPhone, la liste relue %d fois à la visite", faux_listes - lues);
     verifier_ecrans();
 
     titre("Projets : une longue liste qui défile");
@@ -3691,7 +3708,7 @@ static void ouvrir_projet(const char *nom)
     toucher(W_SECTION, SECTION_PROJET);
     int k = -1;
     static fiche_projet_t l[8];
-    int n = stockage_lister(l, 8);
+    int n = stockage_lister(l, 8, NULL);
     for (int i = 0; i < n; i++)
         if (!strcmp(l[i].nom, nom))
             k = i;

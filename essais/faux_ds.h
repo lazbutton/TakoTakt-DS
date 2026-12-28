@@ -13,6 +13,8 @@
 void faux_entrees(uint32_t touches, bool stylet, int x, int y);
 const uint16_t *faux_vram(int ecran);
 void faux_temps(uint32_t us);
+extern int faux_listes;         // combien de fois la liste des projets a été lue
+extern bool faux_liste_son;     // la dernière fois, le son pouvait reprendre la main entre deux fichiers
 void faux_carte(bool presente);
 int faux_carte_nb(void);
 // Un .son de plus sur la carte (faux_carte les ôte) ; sa date : l'ordre où il

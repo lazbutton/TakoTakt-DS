@@ -295,6 +295,15 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
 - **Sur la 3DS** (prototype) : la même app, native elle aussi (`3ds/`), pour
   toutes les 3DS et 2DS avec le Homebrew Launcher. Voir « Sur la 3DS ».
 
+## La nouvelle interface de la DS
+
+La ROM de la DS a une seconde interface : la même, page par page et geste par geste,
+dessinée au trait fin avec la pieuvre, et en anglais. Elle est dans `pieuvre/`
+(`make -C pieuvre` : `pieuvre/takotakt.nds`) et compile tout le reste d'ici. Son mode
+d'emploi, ses mots et comment la mettre sur la carte sans perdre l'ancienne :
+[`pieuvre/LISEZMOI.md`](pieuvre/LISEZMOI.md). L'iPhone, l'iPad et la 3DS gardent celle
+que décrit ce document.
+
 ## Compiler et essayer
 
 Il faut BlocksDS (par l'installateur Wonderful : `/opt/wonderful`, BlocksDS dans
@@ -627,6 +636,9 @@ L'ancienne `synthe-ds.nds` peut être effacée de la carte. Au premier
 lancement, le dossier `synthe-ds/` de la carte devient `takotakt/` : les projets
 et les réglages suivent. Les projets numérotés (`0001.sds`) prennent alors le
 nom de leur projet (`mon_morceau.sds`), et le projet en cours le reste.
+
+La ROM à la nouvelle interface se pose avec `pieuvre/outils/carte.sh`, qui sauve la
+carte d'abord et garde l'ancienne à côté (`pieuvre/LISEZMOI.md`, « Sur la carte »).
 
 Mettre aussi le Lab de la même version à côté (« Mettre le Lab sur la R4 ») :
 les deux se lancent l'un l'autre.

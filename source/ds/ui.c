@@ -3832,7 +3832,7 @@ static void reglages_midi(void)
 
 static void rafraichir_liste(void)
 {
-    U.nb_liste = stockage_lister(liste_projets, PROJETS_MAX);
+    U.nb_liste = stockage_lister(liste_projets, PROJETS_MAX, entre_deux);
     U.liste_valide = true;
     if (U.liste_haut > U.nb_liste - LIGNES_LISTE)
         U.liste_haut = U.nb_liste - LIGNES_LISTE;
@@ -7777,7 +7777,7 @@ static void changer_page(int page)
     U.suite = false;
     U.sons_ouverts = false;
     U.sons_fut = false;
-    if (page == PAGE_REGLAGES && U.section == SECTION_PROJET)
+    if (page == PAGE_REGLAGES && U.section == SECTION_PROJET && stockage_vivant)
         U.liste_valide = false;
     U.page = page;
     U.focus = -1;
@@ -8566,7 +8566,7 @@ static void activer(const widget_t *w)
             toucher_son(w->id, false);
             break;
         case W_SECTION:
-            if (w->id == SECTION_PROJET && U.section != SECTION_PROJET)
+            if (w->id == SECTION_PROJET && U.section != SECTION_PROJET && stockage_vivant)
                 U.liste_valide = false;
             if (w->id != U.section)
                 U.suite = false;

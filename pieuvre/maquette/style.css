@@ -1,0 +1,49 @@
+/* La console : deux écrans de 256 × 192, agrandis d'un facteur entier (--k), sans lissage. Les touches de la DS, rien d'autre. */
+:root { --k: 2; --trait: #3a3a40; --corps: #121214; --mot: #8a8a92; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: #1b1b1d; color: var(--mot); font: 11px/1 ui-rounded, system-ui, sans-serif; letter-spacing: 0.08em; -webkit-user-select: none; user-select: none; overflow: hidden; }
+body { display: grid; place-items: center; }
+#console { display: grid; gap: calc(3px * var(--k)); justify-items: center; }
+.volet { display: flex; align-items: center; gap: calc(7px * var(--k)); padding: calc(7px * var(--k)); background: var(--corps); border: 1px solid var(--trait); border-radius: calc(9px * var(--k)); }
+.volet.haut { padding-inline: calc(44px * var(--k)); }
+canvas { display: block; width: calc(256px * var(--k)); height: calc(192px * var(--k)); image-rendering: pixelated; background: #000; border-radius: 2px; outline: 1px solid #26262a; touch-action: none; }
+#bas { cursor: crosshair; }
+.cote { width: calc(30px * var(--k)); align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: calc(10px * var(--k)); }
+button { font: inherit; color: var(--mot); background: none; border: 1px solid var(--trait); padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:hover { border-color: #6c6c74; color: #c8c8d0; }
+button.tenue, button:active { border-color: #f4f6fa; color: #f4f6fa; }
+.gachette { width: 100%; height: calc(11px * var(--k)); border-radius: calc(4px * var(--k)); }
+.croix { position: relative; width: calc(30px * var(--k)); height: calc(30px * var(--k)); margin-top: calc(22px * var(--k)); }
+.croix button { position: absolute; width: calc(10px * var(--k)); height: calc(10px * var(--k)); border-radius: calc(2px * var(--k)); }
+.croix [data-touche="haut"] { left: calc(10px * var(--k)); top: 0; }
+.croix [data-touche="bas"] { left: calc(10px * var(--k)); bottom: 0; }
+.croix [data-touche="gauche"] { left: 0; top: calc(10px * var(--k)); }
+.croix [data-touche="droite"] { right: 0; top: calc(10px * var(--k)); }
+.abxy { position: relative; width: calc(30px * var(--k)); height: calc(30px * var(--k)); margin-top: calc(22px * var(--k)); }
+.abxy button { position: absolute; width: calc(11px * var(--k)); height: calc(11px * var(--k)); border-radius: 50%; font-size: calc(4.5px * var(--k)); }
+.abxy [data-touche="X"] { left: calc(9.5px * var(--k)); top: 0; }
+.abxy [data-touche="B"] { left: calc(9.5px * var(--k)); bottom: 0; }
+.abxy [data-touche="Y"] { left: 0; top: calc(9.5px * var(--k)); }
+.abxy [data-touche="A"] { right: 0; top: calc(9.5px * var(--k)); }
+.petites { margin-top: auto; display: grid; gap: calc(4px * var(--k)); width: 100%; }
+.petites button { height: calc(8px * var(--k)); border-radius: calc(4px * var(--k)); font-size: calc(3.4px * var(--k)); }
+.gachette { font-size: calc(4.5px * var(--k)); }
+/* Un écran étroit (un téléphone debout) : les touches passent sous l'écran du bas, la croix à gauche, A B X Y à droite. */
+@media (max-aspect-ratio: 3 / 4) {
+  .volet.haut { padding-inline: calc(7px * var(--k)); }
+  .volet.bas { display: grid; grid-template-columns: 1fr 1fr; row-gap: calc(8px * var(--k)); }
+  .volet.bas canvas { grid-column: 1 / -1; grid-row: 1; }
+  .cote { width: calc(46px * var(--k)); align-self: start; gap: calc(6px * var(--k)); }
+  .cote.gauche { justify-self: start; }
+  .cote.droite { justify-self: end; }
+  .croix, .abxy { margin-top: 0; width: calc(42px * var(--k)); height: calc(42px * var(--k)); }
+  .croix button { width: calc(14px * var(--k)); height: calc(14px * var(--k)); }
+  .croix [data-touche="haut"], .croix [data-touche="bas"] { left: calc(14px * var(--k)); }
+  .croix [data-touche="gauche"], .croix [data-touche="droite"] { top: calc(14px * var(--k)); }
+  .abxy button { width: calc(15px * var(--k)); height: calc(15px * var(--k)); font-size: calc(6px * var(--k)); }
+  .abxy [data-touche="X"], .abxy [data-touche="B"] { left: calc(13.5px * var(--k)); }
+  .abxy [data-touche="Y"], .abxy [data-touche="A"] { top: calc(13.5px * var(--k)); }
+  .gachette { height: calc(13px * var(--k)); font-size: calc(6px * var(--k)); }
+  .petites { margin-top: 0; grid-template-columns: 1fr 1fr; }
+  .petites button { height: calc(11px * var(--k)); font-size: calc(4px * var(--k)); }
+}

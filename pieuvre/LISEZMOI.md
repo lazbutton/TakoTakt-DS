@@ -1,0 +1,96 @@
+# TakoTakt DS, la nouvelle interface
+
+Le même jeu, dessiné au trait fin, avec la pieuvre. Les pages, les places, les gestes et les touches sont ceux de TakoTakt DS : le [`LISEZMOI.md`](../LISEZMOI.md) de la racine reste le mode d'emploi, « Jouer » compris. Ici : ce qui se lit autrement, les mots (l'écran est en anglais), et comment la mettre sur la carte.
+
+Elle ne concerne que la DS : l'iPhone, l'iPad et la 3DS gardent leur interface.
+
+## Lire l'écran
+
+| Ce qu'on voit | Ce que ça dit |
+|---|---|
+| Un cadre | la croix est ici. Un seul, toujours en bas |
+| Un trait dessous | choisi, ou allumé |
+| L'ambre, des tirets | ça attend la mesure, ou ça attend ta réponse |
+| Un mot barré | coupé |
+| Du gris | pas choisi, ou un réglage que ce son n'entend pas |
+| Une couleur | la piste : rose CHORDS, bleu BASS, menthe ARP, lilas MELODY, aqua DRUMS. L'accent choisi dans SETUP › SCREEN prend la place du rose |
+
+**En haut** : une ligne d'état (tempo, position, horloge, Wi-Fi, MIDI, processeur), un dessin, une bande (les accords, le son, le morceau), un pied (les voix, le niveau, le mode ; un message quand il y en a un). Le dessin suit la croix d'en bas et montre ce qui joue vraiment. Après un geste qui fait quelque chose (couper, effacer, enregistrer, ouvrir…), un autre passe une seconde ou deux.
+
+Un dessin bouge dix fois par seconde au plus, moins quand le processeur est chargé : le son passe avant. Celui d'une page qui arrive s'affiche tout de suite, puis attend un peu avant de bouger.
+
+## Les dessins
+
+| Page | En haut |
+|---|---|
+| **STEPS** | CHORDS : les tulipes, une par coup. BASS, MELODY : les oiseaux, à la hauteur des notes. ARP : la grenouille, sur les notes de l'accord. DRUMS : la vague, un fil par fût. TRACK, ou la longueur de la batterie : l'escargot, la piste entière |
+| **CHORD** | la flûte, ses tuyaux sont l'accord ; sur un degré, le poteau : ce qui vient souvent ensuite ; la tonalité ouverte, le carillon |
+| **SOUND** | OSC : la balance ; GLIDE et MODE, le patineur. FILTER : l'iris. ENV : les montagnes, à la vraie forme du son. LFO : le bateau. MORE : le spirographe (les voix), la colline (LO-FI), l'ampoule (CLIP), le phare (PAN, STEREO, ECHO, VOLUME). La liste des sons : le ciel, une constellation par famille. ♪ : la pieuvre au piano. Un fût : la goutte. Un sample : les ciseaux |
+| **SETUP** | PLAY : le métronome, le coucou (l'horloge), le galet (l'écho), le casque, le nœud (la charge du processeur). TRACKS : la cheffe d'orchestre. MIDI : la ficelle jusqu'au Mac ; les réseaux, les coquillages. SONG : les disques. SCREEN : les crayons. GROUP : les canetons. Le clavier : la plume |
+| **LIVE** | PLAY, SCENES, MIX : la grande roue, une cabine par scène. HOLD : le ruban ; un nuage au doigt, le kaléidoscope |
+
+## Les mots
+
+Les noms des sons d'usine sont traduits à l'écran seulement ; tes noms à toi restent, en capitales et sans accents. Les notes ne changent pas (C3 : le Do du milieu).
+
+| Avant | Ici | | Avant | Ici |
+|---|---|---|---|---|
+| Pas, Accords, Son, Réglages | STEPS, CHORD, SOUND, SETUP | | Coupure, Réso, Satur., Bruit | CUTOFF, RESO, DRIVE, NOISE |
+| Jouer, Scènes, Gestes, Mixage | PLAY, SCENES, HOLD, MIX | | Attaque, Déclin, Maintien, Relâche | ATTACK, DECAY, SUSTAIN, RELEASE |
+| Vélocité, Durée, Chance | VEL, LENGTH, CHANCE | | Tenue, Courbe, Effet | HOLD, CURVE, AMOUNT |
+| Frappes, Place | ROLLS, PLACE | | Forme, Vitesse, Tempo (LFO) | SHAPE, RATE, SYNC |
+| Fondam., Qualité, Renvers. | ROOT, TYPE, INVERT | | Glisse, Jeu | GLIDE, MODE |
+| Demi-t., Désacc. | SEMI, DETUNE | | Écart, Dérive, Pano | SPREAD, DRIFT, PAN |
+| Étouffe, Accord (d'un fût) | CHOKE, TUNE | | Grain, Nuage | CLOUD |
+| Projet, Enregistrer, Ouvrir | SONG, SAVE, OPEN | | Bégaiement, Gel | STUTTER, FREEZE |
+| Ensemble, Mener, Rejoindre, Miroir | GROUP, LEAD, JOIN, MIRROR | | Revenir à la scène, Garder | REVERT SCENE, KEEP |
+
+La table entière : `source/ui/textes.c`.
+
+## Ce qui a changé de place
+
+- Sur les réseaux, CONSOLE SETTINGS et OFF sont en bas.
+- Sur GROUP, MIRROR est toujours affiché.
+- La flûte écrit l'octave d'un accord quand ce n'est pas la 3 (OCT 4).
+- Dans LIVE, ce qui attend se lit aussi en haut, avec le compte à rebours.
+
+La liste des morceaux ne dit ni leur tempo ni leur ton, que la maquette montrait : le jeu ne les connaît qu'une fois le morceau ouvert.
+
+## Sur la carte
+
+Une fois, carte branchée au Mac :
+
+```bash
+pieuvre/outils/carte.sh sauver
+```
+
+Elle copie tes morceaux, tes réglages, tes sons et tes ROM dans un dossier daté de `TakoTakt-DS-archives/`, et relit la copie. Rien ne s'écrit sur la carte. Avec le dossier qu'elle donne, `carte.sh essayer <dossier>` ouvre, joue et enregistre chaque morceau sur une copie, dans l'émulateur.
+
+```bash
+pieuvre/outils/carte.sh poser
+```
+
+Elle sauve encore, puis met `takotakt.nds` et `takotakt-lab.nds` à la place de celles d'avant, qui restent à côté : `takotakt-avant.nds`, `takotakt-lab-avant.nds`. Elle remonte la carte, relit tout, vérifie que rien d'autre n'a bougé, et éjecte. `carte.sh revenir` remet celles d'avant.
+
+**Les deux ROM vont ensemble** : le Lab du même code écrit des sons que l'ancienne DS ne lit pas.
+
+**Un morceau enregistré ici ne s'ouvre plus dans l'ancienne** (projets en version 10). L'ouvrir et le jouer ne change rien au fichier. La sauvegarde a tes morceaux d'avant.
+
+**Le miroir et l'ensemble** demandent la même version partout. L'iPhone, la 3DS et la box à la version 1264 ne suivent pas cette ROM en miroir, et elle ne les suit pas ; un morceau envoyé d'ici ne s'ouvre pas chez eux. Cela se règle à la prochaine publication, qui les met tous à jour ensemble.
+
+## La compiler, l'essayer
+
+- `make -C pieuvre` : `pieuvre/takotakt.nds`. À la racine, `make` fait toujours celle d'avant, du même nom : regarder le dossier.
+- `make -C pieuvre/essais` : 0 échec, une minute et demie. Ce que fait chaque essai : [`essais/LISEZMOI.md`](essais/LISEZMOI.md).
+- `essais/passe.sh` : chaque planche de la maquette à côté de l'écran de la ROM, à regarder.
+- Le code, ses règles et ses pièges : [`CLAUDE.md`](CLAUDE.md). Le plan et ses mesures : [`PLAN.md`](PLAN.md).
+
+## Vérifié, et pas
+
+**Vérifié, sur le Mac et dans melonDS** : l'essai d'interface du jeu, tous ses gestes et des dizaines de milliers au hasard, chaque image contre un écran redessiné ; les 86 états de la maquette ; l'ancienne interface et la nouvelle en miroir l'une de l'autre, dans les deux sens ; toutes les pages en jouant, dix minutes, 78 % du processeur au pire (79 avec le Wi-Fi allumé), aucun décrochage avec la démo ; trente vrais morceaux, des versions 4 à 9, ouverts, joués, enregistrés (le plus chargé monte à 83 % en changeant de page sans arrêt) ; huit démarrages de suite entre elle et le Lab ; la ROM elle-même, ouverte et jouée à l'écran.
+
+**Un accroc qui reste** : ouvrir, pendant que ça joue, un morceau qui charge un gros sample coupe le son un instant. (Ouvrir la liste des morceaux et enregistrer le faisaient aussi, dans l'ancienne ROM comme dans la première posée ; corrigé le 28 décembre 2026.)
+
+**Vérifié sur la vraie DS** (28 décembre 2026) : elle démarre, joue, enregistre, et tout s'y lit.
+
+**Pas vérifié** : la charge réelle sur la console (melonDS ne compte pas les ratés du cache), l'écoute, le Wi-Fi quand il transporte quelque chose, deux vraies consoles, un sample qui joue pendant qu'on mesure.
