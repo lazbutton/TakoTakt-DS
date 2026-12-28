@@ -4,10 +4,13 @@ L'interface à la pieuvre, tenue d'une main, sur le moteur de l'Atelier. 19 fich
 
 ## Où on en est (28 décembre 2026)
 
-- **La vague 0 est lancée** (« Lance la vague 0 »). Elle s'arrête ensuite, pour que tu essaies sur ton iPhone.
-- **La moitié de S500 est faite** par le pilote : la maquette est dans `outils/maquettes_bras/` (un essai de gestes, un de son, des gestes au hasard, 0 échec), ses 28 planches dans `mac/maquettes/bras/`.
-- **L'autre moitié attend S460** : l'app qui se tient debout touche au projet Xcode, que S460 change encore.
-- **`main` n'est pas reprise.** Elle a 155 commits qui ne sont pas sur GitHub ; cette branche y est. Les mêler publierait ton `main` avant ton mot. Rien de la vague 0 n'en a besoin.
+- **La vague 0 est faite** (S500, S501, S502, S510, S512 ; trois sessions, une soirée), fusionnée dans la branche du pilote sur le « Oui, installe-la » de l'utilisateur. Tout s'arrête là : son avis au doigt d'abord, la vague 1 ensuite.
+- **Ce qui marche** : un vrai morceau s'ouvre debout, sur TRACKS ; une piste change de type en jouant et garde ses pas ; SOUND règle le son par son dessin ; la bande joue à plusieurs doigts. Couché, c'est l'établi. Les variations sont au moteur, sans bouton. STEPS, CHORDS, REC et LIVE sont éteints.
+- **Repassé par le pilote, tout réuni** : les types ; 693 essais sans fenêtre ; du moteur, ceux des variations, du séquenceur, des kits, des verrous, des scènes et du moteur embarqué ; devant le vrai moteur, le socle, SOUND, le changement de type et quatre voisins ; dans le simulateur, les trois lancements (rotation, appel, écran verrouillé, page tombée), les marges et la coque. À 0 échec. La démo rend les mêmes octets qu'avant. Pas repassées après la réunion : les suites entières (S460 les a passées avant).
+- **Une image** coûte environ 1 ms de calcul sur ce Mac, 0,3 ms en lecture. Sur l'iPhone : pas mesuré.
+- **Pas vérifié** : l'écoute, le toucher, la charge sur l'iPhone, iOS 17.
+- **À reprendre** : la grille du Mac et de l'établi montre toujours les pas depuis A, donc pas la variation qui joue (S520, et le Mac) ; DOUBLE et ANSWER écrivent la réponse dans la variation suivante (S522) ; la capture au clavier lit depuis le premier pas (S523) ; dans l'établi, un son pris juste avant de changer de piste (30 ms) peut tomber sur la mauvaise.
+- **`main` n'est pas reprise.** Elle a des commits qui ne sont pas sur GitHub ; cette branche y est. Les mêler publierait ton `main` avant ton mot. Rien de la vague 0 n'en a eu besoin.
 - **S501 est en Opus** : l'app ne laisse pas lancer plus fort que la session qui pilote.
 
 ## Ce que tu as demandé
@@ -211,7 +214,7 @@ Sans un mot de toi là-dessus, je pars avec ces trois choix.
 ## Ce qui peut coincer
 
 - **Ton adhésion Apple** finit le 31 décembre 2026, vu sur ton compte le 27. Sans elle, pas de nouvelle version à installer.
-- **S460 n'est pas finie** : elle passe la suite entière. S500 l'attend.
+- **S460 est finie** et fusionnée, avec la vague 0.
 - **Le retard du doigt.** Ton avis sur l'app d'aujourd'hui n'est jamais venu. La vague 0 s'arrête pour cela.
 - **Une toile entière à redessiner** : 1,5 à 5 ms par image sur ce Mac dans la maquette ; pas mesuré sur l'iPhone. S501 le mesure en premier.
 - **La maquette sonne avec le synthé de la DS.** L'app sonnera avec celui de l'Atelier : les noms des sons changeront, et leur couleur.
