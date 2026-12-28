@@ -3,7 +3,8 @@
 // Un pixel gardé : sa clarté dans les cinq bits du haut, et le bit 0 : il cache ce qui est derrière. Pour l'apprendre, la forme se trace
 // deux fois sur un coin de l'écran, remis comme il était : d'abord en noir sur du blanc (ce qu'elle cache), puis en gris sur du noir.
 // Une seule image pour tous les gris : tracée au gris MOYEN, elle prend celui qu'on veut quand on la pose (un trait clair y perd un
-// douzième de son épaisseur, un sombre en gagne autant).
+// douzième de son épaisseur, un sombre en gagne autant). Chaque rangée gardée commence sur un mot, et des zéros la finissent : elle se lit
+// quatre pixels à la fois.
 #include <string.h>
 #include "tables.h"
 #include "tampon.h"
@@ -14,6 +15,7 @@ static struct { forme_t *forme; int32_t quoi; uint16_t ou; uint8_t l, h, z; } TA
 static int nb, libre;
 static uint8_t IMAGES[TAMPONS_OCTETS + 4] __attribute__((aligned(4)));
 typedef uint32_t __attribute__((may_alias)) mot_t;
+#define LARGE(l) (((l) + 3) & ~3)
 #define COIN_X 96                               // au milieu de la place d'un dessin
 #define COIN_Y 56
 
@@ -24,9 +26,10 @@ static void apprendre(const vue_t *V, forme_t *forme, int quoi, int dx, int dy, 
     C.x0 = COIN_X; C.y0 = COIN_Y; C.x1 = (int16_t)(COIN_X + l); C.y1 = (int16_t)(COIN_Y + h); C.teinte = 0; C.x = (COIN_X - dx) * 1024; C.y = (COIN_Y - dy) * 1024;
     for (int j = 0; j < h; j++) { memcpy(dessous + j * l, E + j * ECRAN_L, (size_t)l); memset(E + j * ECRAN_L, 0xf8, (size_t)l); }
     forme(&C, 0, 0, 0, quoi);
-    for (int j = 0; j < h; j++) for (int i = 0; i < l; i++) { uint8_t *p = E + j * ECRAN_L + i; I[j * l + i] = *p < 0x80; *p = 0; }
+    const int L = LARGE(l); memset(I, 0, (size_t)(L * h));
+    for (int j = 0; j < h; j++) for (int i = 0; i < l; i++) { uint8_t *p = E + j * ECRAN_L + i; I[j * L + i] = *p < 0x80; *p = 0; }
     forme(&C, 0, 0, MOYEN, quoi);
-    for (int j = 0; j < h; j++) { for (int i = 0; i < l; i++) I[j * l + i] |= E[j * ECRAN_L + i] & 0xf8; memcpy(E + j * ECRAN_L, dessous + j * l, (size_t)l); }
+    for (int j = 0; j < h; j++) { for (int i = 0; i < l; i++) I[j * L + i] |= E[j * ECRAN_L + i] & 0xf8; memcpy(E + j * ECRAN_L, dessous + j * l, (size_t)l); }
 }
 
 void tampon(const vue_t *V, forme_t *forme, int quoi, int x, int y, int gris, boite_t B)
@@ -37,22 +40,27 @@ void tampon(const vue_t *V, forme_t *forme, int quoi, int x, int y, int gris, bo
     while (k < nb && (TAMPONS[k].forme != forme || TAMPONS[k].quoi != quoi || TAMPONS[k].z != V->z)) k++;
     if (k == nb)
     {
-        if (nb == NB || libre + l * h > TAMPONS_OCTETS) nb = libre = k = 0;
+        if (nb == NB || libre + LARGE(l) * h > TAMPONS_OCTETS) nb = libre = k = 0;
         apprendre(V, forme, quoi, dx, dy, l, h, IMAGES + libre);
-        TAMPONS[k].forme = forme; TAMPONS[k].quoi = quoi; TAMPONS[k].z = V->z; TAMPONS[k].ou = (uint16_t)libre; TAMPONS[k].l = (uint8_t)l; TAMPONS[k].h = (uint8_t)h; libre += l * h; nb = k + 1;
+        TAMPONS[k].forme = forme; TAMPONS[k].quoi = quoi; TAMPONS[k].z = V->z; TAMPONS[k].ou = (uint16_t)libre; TAMPONS[k].l = (uint8_t)l; TAMPONS[k].h = (uint8_t)h; libre += LARGE(l) * h; nb = k + 1;
     }
     const int X = ((V->x + x * V->z + 512) >> 10) + dx, Y = ((V->y + y * V->z + 512) >> 10) + dy, a = maxi(V->x0 - X, 0), b = mini(V->x1 - X, l), c = maxi(V->y0 - Y, 0), d = mini(V->y1 - Y, h), teinte = V->teinte;
     if (a >= b || c >= d) return;
     uint8_t teint[32]; const int part = T_CLARTE[gris] * 256 / T_CLARTE[MOYEN];
     for (int i = 0; i < 32; i++) { const int v = mini((i * part + 128) >> 8, 31); teint[i] = (uint8_t)(v ? v << 3 | teinte : 0); }
-    for (int j = c; j < d; j++)
+    const uint8_t *I = IMAGES + TAMPONS[k].ou + c * LARGE(l); uint8_t *p = &ecran_image[V->ecran][Y + c][0] + X;
+    #define PIXEL(p, v) do { const int w = teint[(v) >> 3 & 31]; if ((v) & 1 || *(p) < w) *(p) = (uint8_t)w; } while (0)
+    for (int j = c; j < d; j++, I += LARGE(l), p += ECRAN_L)
     {
-        const uint8_t *s = IMAGES + TAMPONS[k].ou + j * l + a, *const fin = s + b - a; uint8_t *p = &ecran_image[V->ecran][Y + j][X + a];
-        while (s < fin)
+        if (a || b < l) { for (int i = a; i < b; i++) if (I[i]) PIXEL(p + i, I[i]); continue; }
+        const mot_t *s = (const mot_t *)I; uint8_t *q = p;
+        for (int n = l; n > 0; n -= 4, q += 4)
         {
-            if (!((uintptr_t)s & 3) && !*(const mot_t *)s) { s += 4; p += 4; continue; }        // quatre pixels vides (l'image est suivie de trois octets nuls)
-            const int v = *s++; if (v) { const int w = teint[v >> 3]; if (v & 1 || *p < w) *p = (uint8_t)w; }
-            p++;
+            const uint32_t m = *s++; if (!m) continue;
+            if (m & 0xff) PIXEL(q, m);
+            if (m & 0xff00) PIXEL(q + 1, m >> 8);
+            if (m & 0xff0000) PIXEL(q + 2, m >> 16);
+            if (m >> 24) PIXEL(q + 3, m >> 24);
         }
     }
     ecran_salir_de(V->ecran, Y + c, Y + d - 1, V->x0, V->x1);
