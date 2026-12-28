@@ -4,7 +4,8 @@ L'interface à la pieuvre, tenue d'une main, sur le moteur de l'Atelier. 19 fich
 
 ## Où on en est (28 décembre 2026)
 
-- **La vague 0 est faite** (S500, S501, S502, S510, S512 ; trois sessions, une soirée), fusionnée dans la branche du pilote sur le « Oui, installe-la » de l'utilisateur. Tout s'arrête là : son avis au doigt d'abord, la vague 1 ensuite.
+- **La vague 0 est faite** (S500, S501, S502, S510, S512 ; trois sessions, une soirée), fusionnée dans la branche du pilote sur le « Oui, installe-la » de l'utilisateur, et installée sur son iPhone. Son avis au doigt : « Bien, continue ».
+- **La vague 1 est lancée** le même soir, par les trois mêmes sessions. STEPS est à deux files : celle des pas pose le tronc commun (la page, les lettres, le panneau du pas), celle de la grille s'y branche.
 - **Ce qui marche** : un vrai morceau s'ouvre debout, sur TRACKS ; une piste change de type en jouant et garde ses pas ; SOUND règle le son par son dessin ; la bande joue à plusieurs doigts. Couché, c'est l'établi. Les variations sont au moteur, sans bouton. STEPS, CHORDS, REC et LIVE sont éteints.
 - **Repassé par le pilote, tout réuni** : les types ; 693 essais sans fenêtre ; du moteur, ceux des variations, du séquenceur, des kits, des verrous, des scènes et du moteur embarqué ; devant le vrai moteur, le socle, SOUND, le changement de type et quatre voisins ; dans le simulateur, les trois lancements (rotation, appel, écran verrouillé, page tombée), les marges et la coque. À 0 échec. La démo rend les mêmes octets qu'avant. Pas repassées après la réunion : les suites entières (S460 les a passées avant).
 - **Une image** coûte environ 1 ms de calcul sur ce Mac, 0,3 ms en lecture. Sur l'iPhone : pas mesuré.

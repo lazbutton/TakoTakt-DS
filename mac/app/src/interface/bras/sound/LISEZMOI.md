@@ -18,6 +18,7 @@ L'iPhone debout règle un son par ses dessins : un doigt posé sur l'iris tourne
 
 ## À savoir
 
+- **Une case sert ailleurs** : `dessinerUneCase` prend en dernier les gestes de qui l'emprunte (CHORDS lui donne les siens).
 - **Une `Montre` est une photo** du projet : on la redemande à chaque image. Un geste garde celle du départ et la repasse à `ecrire(place, depart)` : revenir où l'on était rend la valeur exacte, le lien ou les couches d'alors compris. Le même numéro de geste tout du long : un seul « défaire ».
 - **Des hertz, des millisecondes** avancent par rapports sans que `course.ts` le sache : la place suit la courbe du registre.
 - **Quel dessin** : celui de `pageDe` (`pupitre/pages.ts`), sauf où il n'écrivait pas la valeur. L'enveloppe, le suivi et la force d'un filtre, la FM, ce que mène l'enveloppe MOD se voient sur la marionnette (« FILT ENV TO CUTOFF +36 ») ; l'accord et le niveau d'un oscillateur sur le boulier, qui n'est pas au Pupitre (`Dessin.dessin`). L'iris compte en centièmes : `Dessin.ecrits` donne ses hertz.
