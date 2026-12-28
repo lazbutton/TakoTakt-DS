@@ -28,12 +28,26 @@ namespace {
 constexpr double SANS_FIN_S = 3600;
 constexpr double SILENCE_S = 8;             // ce qu'un effet peut se taire avant de sonner encore (Effet::silence_s)
 constexpr std::chrono::milliseconds ECHO(500);      // ce qu'un plugin met au plus à dire d'un état donné qu'il l'a pris
+constexpr double RIEN = -1;                 // aucune valeur : elles vont de 0 à 1
+constexpr double PAREIL = 1e-6;             // un plugin garde souvent ses valeurs en simple précision
+constexpr int UN_POINT = 16;                // d'une valeur qui bouge, une toutes les seize trames
+// Une main n'en tourne pas davantage à la fois : au-delà, c'est un réglage tout fait que le plugin vient de prendre.
+constexpr std::size_t D_UNE_MAIN = 4;
+
+double au_cran(double v, std::uint32_t crans) noexcept [[clang::nonblocking]] { return crans == 0 ? v : std::round(v * crans) / crans; }
+
+std::function<void(Plugin&)>& le_suiveur() {
+    static std::function<void(Plugin&)> f;
+    return f;
+}
 
 }  // namespace
 
 using cocoa::laisser_faire;
 
-Plugin::Plugin(Trouve lequel) : lequel_(std::move(lequel)), poignee_(*this), le_son_(lequel_.id), les_ordres_(lequel_.id) {}
+Plugin::Plugin(Trouve lequel) : lequel_(std::move(lequel)), poignee_(*this), le_son_(lequel_.id), les_ordres_(lequel_.id) {
+    for (std::atomic<double>& v : portees_) v = RIEN;
+}
 
 std::unique_ptr<Plugin> Plugin::charger(const Trouve& lequel, double frequence, bool hors_ligne, std::string& pourquoi) {
     const temoin::Operation temoin(lequel.id);
@@ -43,6 +57,7 @@ std::unique_ptr<Plugin> Plugin::charger(const Trouve& lequel, double frequence, 
     p->preparer(frequence, hors_ligne);
     laisser_faire();
     // Ce qu'il a dit de lui en s'allumant n'est pas un geste de l'utilisateur.
+    p->touches();
     if (p->demande_a_repartir()) p->relancer();
     p->etat_donne_ = std::chrono::steady_clock::now();
     p->change_ = false;
@@ -98,6 +113,7 @@ bool Plugin::monter(std::string& pourquoi) {
 Plugin::~Plugin() {
     // Dans l'ordre inverse. Le témoin n'en sait rien : un plugin qui plante en partant ne reviendra pas pour autant.
     const cocoa::Pendant ici;
+    recoit_ = true;             // ce qu'il dirait encore de ses boutons n'est plus à personne
     fenetre_.reset();
     if (!composant_) return;
     eteindre();
@@ -206,7 +222,13 @@ void Plugin::prendre_les_gestes() {
     joue_ = true;
     Contexte rien;
     rien.regler(frequence_);
-    for (int i = 0; i < 16 && gestes_en_attente(); i++) passer(rien, 0);
+    Menes bases;
+    for (std::size_t k = 0; k < PLACES; k++) {
+        bases.boutons[k] = tenues_[k].bouton;
+        bases.valeurs[k][0] = tenues_[k].base;
+    }
+    passer(rien, 0, &bases);
+    for (int i = 0; i < 16 && gestes_en_attente(); i++) passer(rien, 0, &bases);
 }
 
 bool Plugin::lire(std::vector<std::uint8_t>& vers, std::string& pourquoi) {
@@ -226,7 +248,7 @@ bool Plugin::lire(std::vector<std::uint8_t>& vers, std::string& pourquoi) {
     return true;
 }
 
-bool Plugin::donner(std::span<const std::uint8_t> octets, std::string& pourquoi) {
+bool Plugin::donner(std::span<const std::uint8_t> octets, std::string& pourquoi, bool suivent) {
     EtatLu lu;
     if (octets.size() > ETAT_MAX || !lire_etat(octets, lu)) {
         pourquoi = "This state cannot be read";
@@ -239,19 +261,197 @@ bool Plugin::donner(std::span<const std::uint8_t> octets, std::string& pourquoi)
     const temoin::Operation temoin(lequel_.id);
     const temoin::Dedans ici(les_ordres_);
     Flux calcul(lu.calcul), fenetre(lu.fenetre);
-    if (composant_->setState(&calcul) != kResultOk) {
-        pourquoi = "It refused its state";
-        return false;
-    }
-    if (controle_) {
+    // L'état dit aussi ce que valent les boutons tenus. Tant qu'il entre, les places redisent les leurs à chaque bloc : aucun
+    // ne se calcule avec une autre valeur.
+    recoit_ = true;
+    insiste_ = !suivent;
+    const bool pris = composant_->setState(&calcul) == kResultOk;
+    if (pris && controle_) {
         calcul.au_debut();
         controle_->setComponentState(&calcul);
         if (!lu.fenetre.empty()) controle_->setState(&fenetre);
     }
-    laisser_faire();
+    if (pris) laisser_faire();
+    for (std::size_t k = 0; k < PLACES && pris; k++) {
+        Tenue& t = tenues_[k];
+        if (!t.bouton.tient) continue;
+        if (suivent) {
+            t.base = t.montree = std::clamp(lue(t.bouton.bouton), 0.0, 1.0);
+            const std::lock_guard seul(un_geste_a_la_fois_);
+            noter_la_touche(t.bouton.bouton, static_cast<int>(k), false);
+        }
+        t.a_montrer = !suivent;
+        portees_[k] = RIEN;
+    }
+    a_redire_ = true;
+    insiste_ = false;
+    recoit_ = false;
+    a_relire_ = false;
+    if (!pris) {
+        pourquoi = "It refused its state";
+        return false;
+    }
     etat_donne_ = std::chrono::steady_clock::now();
     change_ = false;
     return true;
+}
+
+// ---- Ses boutons.
+
+std::optional<Bouton> Plugin::bouton(int rang) const {
+    vst::ParameterInfo i{};
+    if (!controle_ || controle_->getParameterInfo(rang, i) != kResultOk) return {};
+    if ((i.flags & vst::ParameterInfo::kCanAutomate) == 0 || (i.flags & (vst::ParameterInfo::kIsReadOnly | vst::ParameterInfo::kIsHidden)) != 0) return {};
+    Bouton b;
+    b.numero = i.id;
+    b.nom = utf8_de(i.title, 128);
+    if (b.nom.empty()) b.nom = utf8_de(i.shortTitle, 128);
+    b.unite = utf8_de(i.units, 128);
+    b.defaut = std::isfinite(i.defaultNormalizedValue) ? std::clamp(i.defaultNormalizedValue, 0.0, 1.0) : 0;
+    b.crans = static_cast<std::uint32_t>(std::max<Steinberg::int32>(i.stepCount, 0));
+    return b;
+}
+
+std::optional<Bouton> Plugin::bouton_de(std::uint32_t numero) {
+    const temoin::Dedans ici(les_ordres_);
+    // VST3 ne les donne que par rang, et un plugin peut en avoir des milliers : on n'en fait le tour qu'une fois.
+    if (autre_liste_.exchange(false)) rangs_.clear();
+    if (rangs_.empty())
+        for (int r = 0; r < nb_boutons(); r++)
+            if (vst::ParameterInfo i{}; controle_->getParameterInfo(r, i) == kResultOk) rangs_.emplace(i.id, r);
+    const auto r = rangs_.find(numero);
+    return r != rangs_.end() ? bouton(r->second) : std::nullopt;
+}
+
+double Plugin::lue(std::uint32_t numero) const {
+    const double v = controle_ ? controle_->getParamNormalized(numero) : 0;
+    return std::isfinite(v) ? v : 0;
+}
+
+double Plugin::valeur(std::uint32_t numero) const {
+    const int k = place_de(numero);
+    return k >= 0 ? base(k) : lue(numero);
+}
+
+std::string Plugin::ecrit(std::uint32_t numero, double valeur) const {
+    vst::String128 texte{};
+    return controle_ && controle_->getParamStringByValue(numero, valeur, texte) == kResultOk ? utf8_de(texte, 128) : std::string();
+}
+
+// ---- Les places, au fil principal.
+
+void Plugin::quand_on_tourne(std::function<void(Plugin&)> f) { le_suiveur() = std::move(f); }
+
+int Plugin::place_de(std::uint32_t bouton) const {
+    for (std::size_t k = 0; k < PLACES; k++)
+        if (tenues_[k].bouton.tient && tenues_[k].bouton.bouton == bouton) return static_cast<int>(k);
+    return -1;
+}
+
+bool Plugin::tient() const {
+    return std::any_of(tenues_.begin(), tenues_.end(), [](const Tenue& t) { return t.bouton.tient; });
+}
+
+void Plugin::tenir(int place, const BoutonTenu& b, double base) {
+    const std::lock_guard seul(un_geste_a_la_fois_);
+    const auto k = static_cast<std::size_t>(place);
+    // Celui qu'elle lâche reste à sa base. (Quand il joue, le fil du son le lui dit aussi, dans l'ordre : Menes::laches.)
+    if (const Tenue& t = tenues_[k]; t.bouton.tient && (!b.tient || b.bouton != t.bouton.bouton)) gestes_.pousser({t.bouton.bouton, t.base});
+    tenues_[k] = {b, base, b.tient, RIEN};
+    portees_[k] = RIEN;
+    a_suivre_ = static_cast<std::uint8_t>(a_suivre_ & ~(1u << k));
+    // Pris pendant qu'on le tourne : l'app en était à une valeur d'avant.
+    if (b.tient && std::find(en_main_.begin(), en_main_.end(), b.bouton) != en_main_.end()) noter_la_touche(b.bouton, place, true);
+}
+
+bool Plugin::en_main(std::uint32_t bouton) {
+    const std::lock_guard seul(un_geste_a_la_fois_);
+    return std::find(en_main_.begin(), en_main_.end(), bouton) != en_main_.end();
+}
+
+void Plugin::baser(int place, double base) {
+    const std::lock_guard seul(un_geste_a_la_fois_);
+    Tenue& t = tenues_[static_cast<std::size_t>(place)];
+    if (!t.bouton.tient || t.base == base) return;
+    t.base = base;
+    t.a_montrer = true;
+}
+
+bool Plugin::bases_portees(std::uint8_t sauf) const {
+    for (std::size_t k = 0; k < PLACES; k++)
+        if (const Tenue& t = tenues_[k]; t.bouton.tient && (sauf >> k & 1) == 0 && portees_[k].load() != au_cran(t.base, t.bouton.crans)) return false;
+    return true;
+}
+
+void Plugin::montrer_les_bases(std::uint8_t menees) {
+    {
+        const std::lock_guard seul(un_geste_a_la_fois_);
+        menees_ = menees;
+    }
+    if (!controle_ || !tient()) return;
+    const temoin::Dedans ici(les_ordres_);
+    for (std::size_t k = 0; k < PLACES; k++) {
+        Tenue& t = tenues_[k];
+        const bool menee = (menees >> k & 1) != 0;
+        if (!t.bouton.tient || !t.a_montrer || (!menee && portees_[k].load() != au_cran(t.base, t.bouton.crans))) continue;
+        recoit_ = true;
+        controle_->setParamNormalized(t.bouton.bouton, t.base);
+        // Une place menée : chez certains, la base vient d'écraser ce que son fil y mettait.
+        if (menee) a_redire_ = true;
+        t.montree = menee ? t.base : lue(t.bouton.bouton);
+        t.a_montrer = false;
+        recoit_ = false;
+        etat_donne_ = std::chrono::steady_clock::now();
+    }
+    relire_les_valeurs(menees);
+}
+
+// Il a changé de lui-même : un réglage tout fait, choisi dans sa fenêtre. Ses places le suivent, sauf celles que mène un fil ou
+// un pas : ce que vaut leur bouton en ce moment n'est pas à lui, et le morceau garde leur base.
+void Plugin::relire_les_valeurs(std::uint8_t menees) {
+    if (!a_relire_) return;
+    for (std::size_t k = 0; k < PLACES; k++)
+        if (tenues_[k].bouton.tient && tenues_[k].a_montrer) return;       // la nôtre n'y est pas encore : plus tard
+    a_relire_ = false;
+    for (std::size_t k = 0; k < PLACES; k++) {
+        Tenue& t = tenues_[k];
+        if (!t.bouton.tient || (menees >> k & 1) != 0) continue;
+        const double v = std::clamp(lue(t.bouton.bouton), 0.0, 1.0);
+        if (std::fabs(v - t.montree) <= PAREIL) continue;
+        const std::lock_guard seul(un_geste_a_la_fois_);
+        t.base = t.montree = v;
+        a_suivre_ = static_cast<std::uint8_t>(a_suivre_ | 1u << k);
+        noter_la_touche(t.bouton.bouton, static_cast<int>(k), false);
+        change_ = true;
+    }
+}
+
+void Plugin::noter_la_touche(std::uint32_t bouton, int place, bool geste) {
+    const auto deja = std::find_if(touches_.begin(), touches_.end(), [bouton](const Touche& t) { return t.bouton == bouton; });
+    if (deja == touches_.end()) {
+        // Assez pour savoir que ce n'est pas une main ; ceux que tient une place se disent toujours.
+        if (place >= 0 || touches_.size() <= D_UNE_MAIN + PLACES) touches_.push_back({bouton, place, geste});
+    } else {
+        deja->place = place;
+        deja->geste = deja->geste || geste;
+    }
+}
+
+std::uint8_t Plugin::a_suivre() {
+    const std::lock_guard seul(un_geste_a_la_fois_);
+    return std::exchange(a_suivre_, std::uint8_t{0});
+}
+
+std::vector<Touche> Plugin::touches() {
+    std::vector<Touche> t;
+    {
+        const std::lock_guard seul(un_geste_a_la_fois_);
+        t.swap(touches_);
+    }
+    if (t.size() <= D_UNE_MAIN) return t;
+    std::erase_if(t, [](const Touche& x) { return x.place < 0; });
+    for (Touche& x : t) x.geste = false;
+    return t;
 }
 
 bool Plugin::ouvrir_fenetre(const Ouverture& o, std::string& pourquoi) {
@@ -268,6 +468,9 @@ bool Plugin::ouvrir_fenetre(const Ouverture& o, std::string& pourquoi) {
 void Plugin::fermer_fenetre() {
     const temoin::Dedans ici(les_ordres_);
     fenetre_.reset();
+    // Plus personne n'y tient rien, même s'il ne l'a pas dit.
+    const std::lock_guard seul(un_geste_a_la_fois_);
+    en_main_.clear();
 }
 
 void Plugin::il_dit_avoir_change() {
@@ -295,17 +498,44 @@ tresult PLUGIN_API Plugin::Poignee::queryInterface(const Steinberg::TUID iid, vo
     return Prete::queryInterface(iid, obj);
 }
 
+tresult PLUGIN_API Plugin::Poignee::beginEdit(vst::ParamID id) {
+    const std::lock_guard seul(p_.un_geste_a_la_fois_);
+    if (std::find(p_.en_main_.begin(), p_.en_main_.end(), id) == p_.en_main_.end()) p_.en_main_.push_back(id);
+    return kResultOk;
+}
+
 tresult PLUGIN_API Plugin::Poignee::performEdit(vst::ParamID id, vst::ParamValue valeur) {
     if (!std::isfinite(valeur)) return Steinberg::kInvalidArgument;
-    const std::lock_guard seul(p_.un_geste_a_la_fois_);
-    // Pleine : personne ne porte plus rien au plugin, et le geste d'après dira la valeur d'après.
-    const bool pris = p_.gestes_.pousser({id, std::clamp(valeur, 0.0, 1.0)});
-    // Après l'avoir donné : dit avant, l'app pourrait relire l'état sans lui, et ne plus jamais y revenir.
-    p_.change_ = true;
+    const double v = std::clamp(valeur, 0.0, 1.0);
+    int place = -1;
+    bool pris = true;
+    {
+        const std::lock_guard seul(p_.un_geste_a_la_fois_);
+        place = p_.place_de(id);
+        if (place >= 0) {
+            // Ce qu'il redit d'une valeur qu'on lui donne, ou de ce qu'un fil lui mène sans que personne tienne le bouton.
+            const bool la_main = std::find(p_.en_main_.begin(), p_.en_main_.end(), id) != p_.en_main_.end();
+            if (p_.recoit_ || ((p_.menees_ >> place & 1) != 0 && !la_main)) return kResultOk;
+            // Un bouton tenu passe par le réglage de sa place, et par lui seul : ce qui le mène tourne autour de sa nouvelle base.
+            Tenue& t = p_.tenues_[static_cast<std::size_t>(place)];
+            t.base = t.montree = v;
+            t.a_montrer = false;
+            p_.a_suivre_ = static_cast<std::uint8_t>(p_.a_suivre_ | 1u << place);
+        } else {
+            // Pleine : personne ne porte plus rien au plugin, et le geste d'après dira la valeur d'après.
+            pris = p_.gestes_.pousser({id, v});
+        }
+        if (!p_.recoit_) p_.noter_la_touche(id, place, true);
+        // Après l'avoir donné : dit avant, l'app pourrait relire l'état sans lui, et ne plus jamais y revenir.
+        p_.change_ = true;
+    }
+    if (place >= 0 && std::this_thread::get_id() == p_.fil_ && le_suiveur()) le_suiveur()(p_);
     return pris ? kResultOk : Steinberg::kResultFalse;
 }
 
-tresult PLUGIN_API Plugin::Poignee::endEdit(vst::ParamID) {
+tresult PLUGIN_API Plugin::Poignee::endEdit(vst::ParamID id) {
+    const std::lock_guard seul(p_.un_geste_a_la_fois_);
+    std::erase(p_.en_main_, id);
     p_.change_ = true;
     return kResultOk;
 }
@@ -313,12 +543,16 @@ tresult PLUGIN_API Plugin::Poignee::endEdit(vst::ParamID) {
 tresult PLUGIN_API Plugin::Poignee::restartComponent(Steinberg::int32 quoi) {
     constexpr Steinberg::int32 IL_FAUT_REPARTIR = vst::kReloadComponent | vst::kIoChanged | vst::kLatencyChanged;
     if ((quoi & IL_FAUT_REPARTIR) != 0) p_.a_relancer_ = true;
+    if ((quoi & (vst::kReloadComponent | vst::kParamTitlesChanged)) != 0) p_.autre_liste_ = true;
+    if ((quoi & (vst::kReloadComponent | vst::kParamValuesChanged)) != 0 && !p_.recoit_) p_.a_relire_ = true;
     if ((quoi & (IL_FAUT_REPARTIR | vst::kParamValuesChanged)) != 0) p_.il_dit_avoir_change();
     return kResultOk;
 }
 
 tresult PLUGIN_API Plugin::Poignee::setDirty(Steinberg::TBool sale) {
-    if (sale != 0) p_.il_dit_avoir_change();
+    if (sale == 0) return kResultOk;
+    if (!p_.recoit_) p_.a_relire_ = true;
+    p_.il_dit_avoir_change();
     return kResultOk;
 }
 
@@ -349,9 +583,53 @@ bool Plugin::franchir(const F& f) noexcept [[clang::nonblocking]] {
 #pragma clang diagnostic pop
 }
 
-void Plugin::passer(const Contexte& ctx, int trames) {
+// Ce que valent les boutons tenus pendant ce bloc. VST3 mène un réglage en ligne droite d'un point au suivant, à partir de sa
+// valeur d'avant : ce qui bouge se dit toutes les seize trames, ce qui a sauté en un point, à la fin du bloc. Un bouton à crans
+// change à sa trame, d'un coup. Ce qui n'a pas changé ne se redit pas.
+void Plugin::porter(Menes& menes, int trames) {
+    const int fin = std::max(trames - 1, 0);
+    for (Menes::Lache& l : menes.laches) {
+        if (l.la) vers_lui_.ajouter(l.bouton, fin, l.valeur);
+        l.la = false;
+    }
+    const bool insiste = a_redire_.exchange(false) || insiste_;
+    for (std::size_t k = 0; k < PLACES; k++) {
+        const BoutonTenu& b = menes.boutons[k];
+        Dit& dit = dits_[k];
+        if (!b.tient) {
+            dit = {};
+            continue;
+        }
+        if (dit.bouton != b.bouton) dit = {false, b.bouton, 0};
+        const double* v = menes.valeurs[k];
+        const auto a = [&](int i) { return std::isfinite(v[i]) ? au_cran(std::clamp(v[i], 0.0, 1.0), b.crans) : dit.valeur; };
+        const auto dire = [&](int trame, double valeur) {
+            vers_lui_.ajouter(b.bouton, trame, valeur);
+            dit = {true, b.bouton, valeur};
+        };
+        if (insiste) dire(0, a(0));
+        if (b.crans > 0) {
+            for (int i = 0; i <= fin; i++) {
+                const double ici = a(i);
+                if (dit.la && ici == dit.valeur) continue;
+                if (dit.la && i > 0) vers_lui_.ajouter(b.bouton, i - 1, dit.valeur);
+                dire(i, ici);
+            }
+        } else {
+            bool bouge = false;
+            for (int i = UN_POINT - 1; i <= fin; i += UN_POINT) bouge = bouge || v[i] != v[0];
+            for (int i = UN_POINT - 1; bouge && i <= fin; i += UN_POINT) dire(i, a(i));
+            if (!bouge && (!dit.la || a(fin) != dit.valeur)) dire(fin, a(fin));
+        }
+        portees_[k].store(dit.valeur, std::memory_order_relaxed);
+    }
+}
+
+void Plugin::passer(const Contexte& ctx, int trames, Menes* menes) {
     vers_lui_.vider();
-    for (Geste g; !vers_lui_.plein() && gestes_.tirer(g);) vers_lui_.poser(g.id, g.valeur);
+    if (menes != nullptr) porter(*menes, trames);
+    for (Geste g; !vers_lui_.plein() && gestes_.tirer(g);)
+        if (menes == nullptr || !menes->tenu(g.id)) vers_lui_.poser(g.id, g.valeur);
     de_lui_.vider();
 
     vst::ProcessContext& c = ou_en_est_;
@@ -381,10 +659,14 @@ void Plugin::passer(const Contexte& ctx, int trames) {
     d.processContext = &c;
     calcul_->process(d);
 
-    for (int i = 0; i < de_lui_.getParameterCount(); i++) aiguilles_.pousser({const_cast<Changements::Suite&>(de_lui_.suite(i)).getParameterId(), de_lui_.suite(i).derniere()});
+    // (Ce qu'il redit d'un bouton tenu ne va pas à l'autre moitié, qui n'en connaît que la base.)
+    for (int i = 0; i < de_lui_.getParameterCount(); i++) {
+        const vst::ParamID id = const_cast<Changements::Suite&>(de_lui_.suite(i)).getParameterId();
+        if (menes == nullptr || !menes->tenu(id)) aiguilles_.pousser({id, de_lui_.suite(i).derniere()});
+    }
 }
 
-bool Plugin::bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES]) noexcept [[clang::nonblocking]] {
+bool Plugin::bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes* menes) noexcept [[clang::nonblocking]] {
     const auto n = static_cast<std::size_t>(TRAMES);
     const bool mono = entrees_.bus.front().numChannels == 1;
     for (std::size_t i = 0; i < n; i++) {
@@ -403,10 +685,10 @@ bool Plugin::bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double
     for (auto& s : sortie_32_) s.fill(0);
     vst::AudioBusBuffers& rendu = sorties_.bus.front();
     rendu.silenceFlags = 0;
-    const bool bon = franchir([this, &ctx] {
+    const bool bon = franchir([this, &ctx, menes] {
         if (!joue_) calcul_->setProcessing(true);
         joue_ = true;
-        passer(ctx, TRAMES);
+        passer(ctx, TRAMES, menes);
     });
     for (std::size_t c = 0; c < 2; c++) {
         const std::size_t d_ou = rendu.numChannels == 1 ? 0 : c;

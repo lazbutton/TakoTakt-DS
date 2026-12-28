@@ -91,6 +91,16 @@
     "51110": "attrapee(u32,u8,f32,u8,f64,u32,u8,f32,u32[])",
     "51111": "attrapee_son(u32,u8,octets)",
     "51300": "live_viser(u8,u8)",
-    "51301": "live_axe(u8,u8,f32)"
+    "51301": "live_axe(u8,u8,f32)",
+    "64000": "plugin_tenir(u8,u8,PluginPlace[])",
+    "64001": "plugin_boutons_lire(u8,u8)",
+    "64002": "plugin_valeur_lire(u8,u8,u32,f64)",
+    "64003": "plugin_etat_charger(u8,u8,octets)",
+    "64004": "ecoute_effets(u8)",
+    "64010": "plugin_places(u8,u8,chaine,PluginPlaceDite[])",
+    "64011": "plugin_boutons(u8,u8,chaine,u8,u32,u32,PluginBouton[])",
+    "64012": "plugin_valeur(u8,u8,chaine,u32,f64,chaine)",
+    "64013": "plugin_tourne(u8,u8,chaine,u8,u8,u32,chaine,chaine,f64,u32,f64,chaine)",
+    "64014": "spectre_effets(u8,f32[],f32[])"
   }
 }

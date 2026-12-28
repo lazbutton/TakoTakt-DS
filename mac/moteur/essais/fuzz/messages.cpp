@@ -160,7 +160,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     // ce qu'il fait de ceux qui manquent, et d'un état qui n'en est pas un.
     const std::uint8_t tranche = l.rang8(NB_TRANCHES), emplacement = l.rang8(EMPLACEMENTS);
     // Leurs fenêtres (S222) non plus : sans plugin, la réponse est un refus, et Cocoa n'est jamais appelé.
-    switch (l.u8() % 13) {
+    switch (l.u8() % 18) {
         case 0:
         case 1: return msg::Effet{tranche, emplacement, reg::code_module::plugin};
         case 2:
@@ -207,6 +207,22 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
             return m;
         }
         case 12: return msg::PisteSon{l.u8() % 16 != 0 ? piste_de(l) : l.u8(), l.u8() % 4 == 0 ? "" : (l.u8() % 2 != 0 ? "x" : "y"), l.rang8(2), l.rang8(3)};
+        // Les boutons d'un plugin (S640) : des places qui n'existent pas, la même deux fois, une valeur qui n'en est pas une. Sans
+        // plugin, elles se gardent ; le réglage d'une place vide aussi.
+        case 13: {
+            msg::PluginTenir m{tranche, emplacement, {}};
+            for (int n = l.entre(0, 12); n > 0 && !l.fini(); n--) m.places.push_back({l.rang8(8), l.u8() % 4 != 0 ? l.u16() : 0xFFFFFFFFu, l.valeur(-1, 1)});
+            return m;
+        }
+        case 14: return msg::PluginBoutonsLire{tranche, emplacement};
+        case 15: return msg::PluginValeurLire{tranche, emplacement, l.u16(), l.valeur(-1, 1)};
+        case 16: {
+            msg::PluginEtatCharger m{tranche, emplacement, {}};
+            for (const char c : {'V', 'S', 'T', '3'}) m.etat.octets.push_back(static_cast<std::uint8_t>(c));
+            for (int n = l.entre(0, 90); n > 0 && !l.fini(); n--) m.etat.octets.push_back(l.u8());
+            return m;
+        }
+        case 17: return msg::EcouteEffets{l.rang8(NB_TRANCHES)};
         default: return msg::Note{piste_de(l), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
     }
 }

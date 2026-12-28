@@ -19,6 +19,10 @@ Onze tranches, dans l'ordre du contrat : cinq pistes (0 à 4 ; la batterie est l
 - **Elles sont toujours du côté Atelier.** Leur `piste.cote` ne fait rien. Écoutée seule, l'une d'elles fait taire la console, qui ne la connaît pas : c'est la porte de la console qui se ferme (`Atelier::tour`), sauf si une des cinq premières est écoutée seule aussi.
 - **Un projet de cinq pistes rend les mêmes octets qu'avant S102**, voix volées comprises. Pour le vérifier contre un moteur d'avant : « Comparer à un moteur d'avant », `essais/LISEZMOI.md`.
 
+## Les places d'un plugin (S640)
+
+`boutons.h` : les huit réglages `plugin.bouton1` à `plugin.bouton8`, qui tiennent des boutons d'un plugin. Pour la table, la grille et le séquenceur, ce sont des réglages d'effet comme les autres. Deux choses de plus : `Atelier::tenir` dit d'un seul ordre ce que tiennent les huit et ce que valent leurs réglages, et `Table::lisser` fait sauter, sans glisser, celui d'un bouton à crans. Tout le reste : `../plugins/LISEZMOI.md`, « Ses boutons ».
+
 ## Un instrument ou un kit (S116)
 
 Toute piste peut être un kit : la batterie (la 4) l'est toujours, une autre quand `piste.sorte` le dit. **« La tranche 4 » ne dit donc plus « un kit »** : `Tranche::est_un_kit()` dans le moteur, `Morceau::est_un_kit(t)` au séquenceur ; `est_instrument(t)` dit seulement qu'une piste peut être un instrument. Ce qu'un kit porte, et ce que nomme un fût sans dire sa piste : `contrats/PROJET.md`, « Un kit ».

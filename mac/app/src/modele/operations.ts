@@ -10,7 +10,7 @@ import {
   TRANCHES,
   type IdReglage,
 } from '../gen/registre';
-import { estUnIdDePlugin, fauteDuDessin, fauteDuSample } from './lire';
+import { boutonsPropres, estUnBouton, estUnIdDePlugin, fauteDuDessin, fauteDuSample } from './lire';
 import {
   aUnePiste,
   aUnKit,
@@ -39,6 +39,7 @@ import {
   emplacementVise,
   ETAT_MAX,
   ETATS_MAX,
+  idDeLaPlace,
   LFOS,
   lireCible,
   MODULES_DES_EFFETS,
@@ -46,6 +47,7 @@ import {
   NOMME_VIDE,
   PAS_VIDE,
   pisteNeuve,
+  PLACES_DE_PLUGIN,
   PLUGIN,
   pluginDe,
   octetsEnBase64,
@@ -59,6 +61,7 @@ import {
   valeurDe,
   VIDE,
   type Adresse,
+  type BoutonTenu,
   type Chemin,
   type Echantillon,
   type Effet,
@@ -129,6 +132,27 @@ export type Operation =
       readonly emplacement: number;
       readonly id: string;
       readonly etat: string;
+    }
+  /** Une place du plugin de cet emplacement tient ce bouton, à cette valeur de 0 à 1 (celle qu'il a) ; null : elle n'en tient
+   * plus. Ce qui menait la place menait celui d'avant : ses fils et ses verrous s'en vont avec lui, et son réglage revient. */
+  | {
+      readonly op: 'tenir_bouton';
+      readonly tranche: number;
+      readonly emplacement: number;
+      readonly place: number;
+      readonly bouton: BoutonTenu | null;
+      readonly valeur: number;
+    }
+  /** Ce que vaut un bouton tenu, qu'on vient de tourner chez le plugin. Le moteur n'en reçoit rien, sa place l'a déjà suivi ; la
+   * défaire le lui redit. « id », « bouton » : ceux dont on parle, l'emplacement a pu changer entre-temps. */
+  | {
+      readonly op: 'garder_bouton';
+      readonly tranche: number;
+      readonly emplacement: number;
+      readonly id: string;
+      readonly place: number;
+      readonly bouton: number;
+      readonly valeur: number;
     }
   /** Déplace un effet ; ceux d'entre les deux places glissent d'un cran, les fils et les verrous suivent. */
   | { readonly op: 'deplacer_effet'; readonly tranche: number; readonly de: number; readonly vers: number }
@@ -463,6 +487,39 @@ function garderEtat(p: Projet, o: Extract<Operation, { op: 'garder_etat' }>): Pr
   if (etat === '') return p;
   exiger(etat.length <= 4 * Math.ceil(ETAT_MAX / 3), 'this plugin state is too big');
   return changer(p, [...cheminTranche(tranche), 'effets', emplacement, 'plugin', 'etat'], etat);
+}
+
+function tenirBouton(p: Projet, o: Extract<Operation, { op: 'tenir_bouton' }>): Projet {
+  const { tranche, emplacement, place, bouton, valeur } = o;
+  const plugin = pluginDe(p, tranche, emplacement);
+  exiger(plugin !== undefined, `no plug-in in slot ${emplacement} on channel ${tranche}`);
+  exiger(entre(place, 0, PLACES_DE_PLUGIN - 1), `no control ${place}`);
+  const avant = plugin.boutons ?? [];
+  if ((avant[place] ?? null)?.bouton === bouton?.bouton) return p;
+  exiger(
+    bouton === null || (estUnBouton(bouton.bouton) && !avant.some((b) => b?.bouton === bouton.bouton)),
+    'this plug-in control is already held',
+  );
+  const apres = Array.from({ length: PLACES_DE_PLUGIN }, (_, k) => (k === place ? bouton : (avant[k] ?? null)));
+  const id = idDeLaPlace(place);
+  const tenu = changer(
+    p,
+    [...cheminTranche(tranche), 'effets', emplacement, 'plugin', 'boutons'],
+    boutonsPropres(apres).boutons,
+  );
+  const regle = regler(tenu, { tranche, rang: emplacement, id }, bouton === null ? null : valeur);
+  const cible = ecrireCible(id, emplacement);
+  return changerCibles(regle, tranche, (c) => (c === cible ? null : c));
+}
+
+function garderBouton(p: Projet, o: Extract<Operation, { op: 'garder_bouton' }>): Projet {
+  const { tranche, emplacement, place, valeur } = o;
+  const plugin = pluginDe(p, tranche, emplacement);
+  exiger(
+    plugin?.id === o.id && plugin.boutons?.[place]?.bouton === o.bouton,
+    `another control in place ${place} of slot ${emplacement} on channel ${tranche}`,
+  );
+  return regler(p, { tranche, rang: emplacement, id: idDeLaPlace(place) }, valeur);
 }
 
 function deplacerEffet(p: Projet, tranche: number, de: number, vers: number): Projet {
@@ -811,6 +868,10 @@ function transformer(p: Projet, o: Operation): Projet {
       return poserEffet(p, o.tranche, o.emplacement, o.effet);
     case 'garder_etat':
       return garderEtat(p, o);
+    case 'tenir_bouton':
+      return tenirBouton(p, o);
+    case 'garder_bouton':
+      return garderBouton(p, o);
     case 'deplacer_effet':
       return deplacerEffet(p, o.tranche, o.de, o.vers);
     case 'poser_fil':

@@ -20,10 +20,12 @@ import { SIMPLE_PLUGINS } from '../../src/interface/textes/simple-plugins';
 import {
   appliquer,
   ecrireProjet,
+  idDeLaPlace,
   lireProjet,
   pasDe,
   pluginDe,
   projetNeuf,
+  valeurDe,
   type Operation,
   type Projet,
 } from '../../src/modele';
@@ -370,6 +372,54 @@ describe('avec le vrai moteur et le plugin d’essai', () => {
     await c.cliquer(PASTILLE(0));
     await c.option(T.retirer);
     await c.attendre('elle est fermée', `window.recus.some((m) => m.type === 'plugin_fenetre' && m.etat === 0)`);
+    await c.sansReproche();
+  });
+
+  it('un bouton tenu : on le tourne dans sa fenêtre, sa place le suit ; un LFO qui le mène ne s’enregistre pas', async () => {
+    // Le même, dont la première place tient le gain, qu'un LFO mène autour de sa valeur.
+    const seule = preset(GAIN.id, new Uint8Array(new Float64Array([0.5, 0, 0.015]).buffer));
+    const cible = `${idDeLaPlace(0)}@0`;
+    const projet = [
+      {
+        op: 'tenir_bouton',
+        tranche: MELODIE,
+        emplacement: 0,
+        place: 0,
+        bouton: { bouton: 0, nom: 'Gain' },
+        valeur: 0.5,
+      } as const,
+      {
+        op: 'poser_fil',
+        tranche: MELODIE,
+        rang: 0,
+        fil: { source: 'lfo1', cible, reglages: { 'fil.quantite': 20, 'fil.sens': 1 } },
+      } as const,
+    ].reduce((p, o: Operation) => appliquer(p, o).projet, morceau({ ...GAIN, etat: seule }));
+    const c = await ouvrirCompo('simple-plugins-boutons', PORTABLE, {
+      projet,
+      env: chercherDans(join(PLUGINS, 'essai')),
+    });
+    const base = (p: Projet): number => valeurDe(p, { tranche: MELODIE, rang: 0, id: idDeLaPlace(0) });
+    await versLesEffets(c);
+    await c.attendre('le plugin est là', `${q(PASTILLE(0))}?.dataset.plugin === 'la'`);
+    expect((await c.recus('plugin_places')).at(-1)).toMatchObject({ places: [{ place: 0, la: 1, nom: 'Gain' }] });
+    await c.lire();
+    await c.releves(20);
+    await c.oublier();
+    await c.toucher(SIMPLE_PLUGINS.ouvrirLe(GAIN.nom));
+    await c.attendre('il a tourné', `window.recus.some((m) => m.type === 'plugin_tourne' && m.valeur === 0.25)`);
+    await c.attendre(
+      'son état est revenu',
+      `window.recus.some((m) => m.type === 'plugin_etat_dit' && m.etat.length > 0)`,
+    );
+    // Pendant que le LFO tourne : la place et l'état ont la même valeur, celle qu'on a tournée.
+    const tourne = await c.enregistrer('tourne');
+    expect([base(tourne.projet), gainDe(etatDans(tourne.projet))]).toEqual([0.25, 0.25]);
+    expect(tourne.texte).toContain('"boutons": [{"bouton": 0, "nom": "Gain"}]');
+    // Une seule annulation rend les deux ; le moteur la suit.
+    await c.annuler();
+    const defait = await c.enregistrer('defait');
+    expect([base(defait.projet), gainDe(etatDans(defait.projet))]).toEqual([0.5, 0.5]);
     await c.sansReproche();
   });
 

@@ -128,8 +128,9 @@ Un emplacement, sur toute tranche, peut porter un plugin d'effet VST3 du Mac (S2
 "effets": [ { "sorte": "plugin",
               "plugin": { "id": "565354…",              // PluginTrouve.id : 32 chiffres hexadécimaux, en majuscules
                           "nom": "Nom", "editeur": "Éditeur",   // tels qu'ils se présentaient en le posant
-                          "etat": "VlNUMwEAAAA…" },      // plugin_etat_dit.etat, en base 64 ; absent : tel qu'on l'a posé
-              "reglages": { "plugin.melange": 80 } }, null, … ]
+                          "etat": "VlNUMwEAAAA…",        // plugin_etat_dit.etat, en base 64 ; absent : tel qu'on l'a posé
+                          "boutons": [ { "bouton": 4026531839, "nom": "Cutoff" }, null, … ] },   // ce que tiennent ses huit places
+              "reglages": { "plugin.bouton1": 0.25, "plugin.melange": 80 } }, null, … ]
 ```
 
 - **Son identifiant** est celui de sa classe VST3, le même sur tous les Mac et d'une version à l'autre du plugin. C'est lui seul qui le désigne : ni son nom, ni le chemin de son paquet, qui changent (le chemin ne s'écrit d'ailleurs jamais : il dirait la machine).
@@ -137,7 +138,18 @@ Un emplacement, sur toute tranche, peut porter un plugin d'effet VST3 du Mac (S2
 - **Dire lequel est obligatoire** : `"sorte": "plugin"` sans un `id` valable, ou un état qui n'est pas en base 64, fait refuser le fichier, comme un `.sds` abîmé.
 - **Un son** (`SON.md`) en porte un de la même façon, dans ses `effets`.
 - **Un plugin qui manque** (un autre Mac, un plugin retiré) ne perd rien : l'identité et l'état restent au fichier, réécrits tels quels, et le son passe sans lui.
-- **Ses réglages à lui** sont dans son état, pas au registre : aucun fil, aucun verrou, aucune macro ne les vise. `plugin.melange` et `emplacement.actif`, qui sont à l'emplacement, se mènent et se verrouillent comme ceux des autres effets.
+- **Ses réglages à lui** sont dans son état, pas au registre, sauf les huit que tiennent ses places (ci-dessous). `plugin.melange` et `emplacement.actif`, qui sont à l'emplacement, se mènent et se verrouillent comme ceux des autres effets.
+
+### Ses boutons (S640)
+
+Un plugin présente des boutons, chacun un nombre de 0 à 1 : parfois des milliers. **Huit au plus sont tenus par les places de l'emplacement**, et se mènent alors comme tout réglage : `plugin.bouton1` à `plugin.bouton8`, au rang de l'emplacement. Un fil, un verrou, une macro, une molette n'en savent rien de particulier.
+
+- **`boutons`** dit lequel tient chaque place, dans l'ordre : `bouton`, le numéro que le plugin lui donne (le `ParamID` de VST3, 32 bits, le même d'un Mac à l'autre) ; `nom`, tel qu'il se présentait quand on l'a pris. La liste s'arrête à la dernière place occupée ; aucune : la clé n'y est pas, et le fichier est celui d'avant. **La version ne change pas** : une app d'avant garde la clé et les réglages sans les jouer.
+- **Ce que vaut un bouton tenu** est le réglage de sa place, dans `reglages`, absent s'il vaut 0. Il l'emporte sur l'`etat`, qui en a une copie parfois plus vieille. Une place libre dont le réglage n'est pas à 0 ne fait rien.
+- **L'`etat` n'en garde que la base**, ce que vaut le réglage seul : jamais où un LFO ou un pas l'avait mené.
+- **Un bouton que le plugin n'a plus** (une autre version) reste au fichier, avec sa valeur et ce qui le mène ; rien n'en joue, et l'app le dit.
+- Une place qui change de bouton, ou n'en tient plus, perd les fils et les verrous qui la visaient : ils menaient l'autre. Son réglage revient à 0.
+- Un numéro qui n'en est pas un, ou plus de huit places, fait refuser le fichier.
 
 ## Un sample
 
@@ -194,6 +206,7 @@ Le contrat en a huit (S102) : quatre instruments aux tranches 0 à 3, la batteri
 | un réglage | `reglage` (tranche, rang, code, valeur), ou `reglages` pour plusieurs |
 | l'effet d'un emplacement | `effet` (sorte : le code de son module), puis ses réglages au rang de l'emplacement |
 | le plugin d'un emplacement | `plugin` (son identifiant), puis `plugin_etat`, juste après son `effet` |
+| ce que tiennent ses places | `plugin_tenir`, toutes à la fois et avec leurs valeurs, juste après ; aucune : rien, sauf si l'une vient de lâcher le sien |
 | le sample d'un fût | `fut_echantillon`, avant les réglages qui l'allument ; sans octets, il n'en a plus |
 | un son du Lab de l'origine | `son_lab`, avant le `ds_projet` qui le nomme |
 | le son du Lab d'une piste | `piste_son` ; sans nom, son oscillateur revient. S'il n'est pas de l'origine, un `son_lab` d'abord, sous le nom « tranche/nom » |
@@ -216,7 +229,9 @@ Ce que l'app tient pour vrai du moteur, et que les messages supposent :
 - `piste_variation` change ce que joue une piste jusqu'à la prochaine scène qui part. Elle n'est pas au projet ; l'export de la boucle rend ce qu'on entend, celui du déroulé ce que disent les scènes.
 - `partie_tenue` fait repartir de son début la scène qui finit (celle qui joue, ou la dernière seulement), pendant que la page d'un téléphone est figée. Elle n'est pas au projet, et l'export n'en sait rien.
 - `effet_deplacer` déplace l'effet, ses réglages et ce qu'il fait sonner, mais ni les fils ni les verrous : l'app redit ensuite ceux qui le suivent.
-- `plugin` et `plugin_etat` ne remettent aucun réglage par défaut. Un `effet` sur le même emplacement oublie le plugin, et son état avec lui ; `effet_deplacer` les emmène.
+- `plugin` et `plugin_etat` ne remettent aucun réglage par défaut. Un `effet` sur le même emplacement oublie le plugin, son état et ce que tenaient ses places ; `effet_deplacer` les emmène.
+- `plugin_etat` ne change rien aux places : un bouton tenu garde la valeur de son réglage. `plugin_tenir` ne touche pas à une place qui tenait déjà ce bouton.
+- Ce qu'on tourne chez le plugin (`plugin_tourne`) y est déjà : l'app le range au morceau sans rien renvoyer.
 - `fil` sur une place prise la remplace. L'app redit alors tous les réglages du fil, si bien que le moteur peut les garder ou les remettre par défaut.
 - Un fil ou un verrou peut viser un réglage que rien ne porte (un emplacement vide) : il attend, sans erreur.
 

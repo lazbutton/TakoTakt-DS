@@ -172,6 +172,11 @@ vst::IParamValueQueue* PLUGIN_API Changements::addParameterData(const vst::Param
     return &s;
 }
 
+void Changements::ajouter(vst::ParamID id, int trame, double valeur) {
+    Steinberg::int32 rang = 0;
+    if (addParameterData(id, rang) != nullptr) suites_[static_cast<std::size_t>(rang)].addPoint(trame, valeur, rang);
+}
+
 void Changements::poser(vst::ParamID id, double valeur) {
     Steinberg::int32 rang = 0;
     if (addParameterData(id, rang) == nullptr) return;

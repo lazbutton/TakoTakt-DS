@@ -302,7 +302,11 @@ bool rendre_projet(std::span<const std::uint8_t> trames, const std::string& vers
     {
         plugins::Liste liste;
         liste.lire(plugins::lieux_dits().garde);
-        plugins.relire(trames, liste);
+        plugins::Rangement::Dire dire;
+        dire.tenir = [&atelier](std::uint8_t tranche, std::uint8_t emplacement, const BoutonsTenus& b) {
+            return atelier.tenir(tranche, emplacement, b) == Atelier::Suite::fait;
+        };
+        plugins.relire(trames, liste, dire);
         if (pourquoi = plugins.en_defaut(); !pourquoi.empty()) return false;
     }
     bool une_ds = false;

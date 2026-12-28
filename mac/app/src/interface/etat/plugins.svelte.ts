@@ -1,11 +1,36 @@
 // TakoTakt Atelier : les plugins d'effet du Mac (S223). Ce que le moteur en dit (lesquels sont là, lesquels manquent, leurs
 // fenêtres, la liste de ceux du Mac), et ce qu'on leur demande : en poser un, ouvrir sa fenêtre, garder son état au
 // morceau. Les écrans passent par atelier.plugins, jamais par les messages. Le mode d'emploi : LISEZMOI.md, « Les plugins ».
-import type { MsgPluginDit, MsgPlugins } from '../../gen/protocole';
-import { EtatsTropLourds, lesPlugins, PLUGIN, pluginDe, valeurDe, type Effet, type Projet } from '../../modele';
+import type { MsgPluginDit, MsgPluginPlaces, MsgPlugins, MsgPluginTourne, MsgPluginValeur } from '../../gen/protocole';
+import { REGLAGES } from '../../gen/registre';
+import {
+  busDe,
+  EtatsTropLourds,
+  idDeLaPlace,
+  lesPlugins,
+  placeDuReglage,
+  PLUGIN,
+  pluginDe,
+  valeurDe,
+  type Effet,
+  type Operation,
+  type Projet,
+} from '../../modele';
 import type { MessageDeLInterface, MessageDuMoteur } from '../../pont/api';
 import { nouveauGeste } from '../composants/gestes';
 import { SIMPLE_PLUGINS } from '../textes/simple-plugins';
+import {
+  Attentes,
+  AUCUNE_PLACE,
+  avecLeMorceau,
+  boutonTouche,
+  placeLibre,
+  placesMontrees,
+  type BoutonTouche,
+  type GarderBouton,
+  type ListeDeBoutons,
+  type PlaceMontree,
+} from './boutons';
 import { deplacees, FENETRE, Lectures, place, PRESENCE, type GarderEtat, type Trouve } from './plugins';
 
 /** Ce qu'il faut de l'app ouverte (atelier.svelte.ts). */
@@ -15,7 +40,9 @@ export interface Hote {
   /** Le moteur joue-t-il ce morceau ? (Et non une écoute, ou un son qu'on essaie.) */
   leNotre(): boolean;
   envoyer(m: MessageDeLInterface): boolean;
-  faire(o: GarderEtat, geste: number | null): void;
+  faire(o: GarderEtat | GarderBouton, geste: number | null): void;
+  /** Une opération que l'utilisateur demande : elle s'annule seule, et va au moteur. */
+  operer(o: Operation): void;
   poser(tranche: number, emplacement: number, effet: Effet): void;
   nomDe(tranche: number): string;
   annoncer(texte: string, erreur?: boolean): void;
@@ -39,10 +66,31 @@ const AVANT_D_ENREGISTRER_MS = 1500;
 /** Un morceau qui s'ouvre dit d'un coup tous ceux qui lui manquent. */
 const RASSEMBLER_MS = 400;
 
+/** Une valeur d'un bouton, écrite par le plugin. */
+export interface EnClair {
+  readonly valeur: number;
+  readonly texte: string;
+}
+
+type GarderTenu = Extract<Operation, { op: 'tenir_bouton' }>['bouton'];
+/** La place de chaque réglage plugin.bouton1 à plugin.bouton8, par le code qui voyage. */
+const PLACES_PAR_CODE = new Map<number, number>(
+  REGLAGES.flatMap((r) => {
+    const ou = placeDuReglage(r.id);
+    return ou === null ? [] : [[r.code, ou] as const];
+  }),
+);
+
 export class Plugins {
   /** Ce que le moteur a dit de chaque emplacement ; rien : il n'en a encore rien dit. */
   private dits = $state.raw<Readonly<Record<string, MsgPluginDit>>>({});
   private fenetres = $state.raw<Readonly<Record<string, true>>>({});
+  // Leurs boutons (S640), par emplacement.
+  private dites = $state.raw<Readonly<Record<string, MsgPluginPlaces>>>({});
+  private listes = $state.raw<Readonly<Record<string, ListeDeBoutons>>>({});
+  private touches = $state.raw<Readonly<Record<string, BoutonTouche>>>({});
+  private clairs = $state.raw<Readonly<Record<string, Readonly<Record<number, EnClair>>>>>({});
+  private readonly attentes = new Attentes();
   /** Ceux du Mac, tels que le moteur les a trouvés ; null : on ne les a pas demandés. */
   liste = $state.raw<MsgPlugins | null>(null);
   readonly cherche = $derived(this.liste?.cherche === 1);
@@ -97,6 +145,23 @@ export class Plugins {
     });
   }
 
+  /** Ce que tiennent les huit places de cet effet, dans leur ordre ; null : libre. Vide : ce n'est pas un plugin. */
+  places(tranche: number, rang: number, e: Effet | null | undefined): readonly (PlaceMontree | null)[] {
+    return e?.plugin === undefined ? [] : placesMontrees(e, this.dites[place(tranche, rang)]);
+  }
+  /** Ses boutons, tels qu'ils sont arrivés jusqu'ici (lireLesBoutons les demande) ; undefined : on ne les a pas demandés. */
+  boutons(tranche: number, rang: number): ListeDeBoutons | undefined {
+    return this.listes[place(tranche, rang)];
+  }
+  /** Le dernier qu'on a touché dans sa fenêtre ; undefined : aucun. */
+  touche(tranche: number, rang: number): BoutonTouche | undefined {
+    return this.touches[place(tranche, rang)];
+  }
+  /** La dernière valeur de ce bouton que le plugin a écrite (ecrire la demande) ; undefined : aucune. */
+  enClair(tranche: number, rang: number, bouton: number): EnClair | undefined {
+    return this.clairs[place(tranche, rang)]?.[bouton];
+  }
+
   // Faire
 
   /** Demande la liste ; « refaire » : tout regarder à nouveau, et rendre sa chance à ce qui avait été écarté. */
@@ -115,6 +180,59 @@ export class Plugins {
   /** Ouvre sa fenêtre, ou la remet devant. */
   ouvrir(tranche: number, emplacement: number): void {
     this.h.envoyer({ type: 'plugin_ouvrir', tranche, emplacement, piste: this.h.nomDe(tranche) });
+  }
+
+  /** Demande tous ses boutons, du début : ils arrivent par morceaux dans « boutons ». */
+  lireLesBoutons(tranche: number, emplacement: number): void {
+    this.h.envoyer({ type: 'plugin_boutons_lire', tranche, emplacement });
+  }
+  /** Demande comment il écrit cette valeur ; elle arrive dans « enClair ». Plusieurs à la suite : la dernière compte. */
+  ecrire(tranche: number, emplacement: number, bouton: number, valeur: number): void {
+    this.h.envoyer({
+      type: 'plugin_valeur_lire',
+      tranche,
+      emplacement,
+      bouton,
+      valeur: Math.min(1, Math.max(0, valeur)),
+    });
+  }
+  /**
+   * Cette place tient ce bouton, tel qu'il est réglé en ce moment ; sans place dite, la première libre. Faux : le plugin ne
+   * répond pas, ou n'a pas ce bouton, ou les huit sont prises, ou une autre place le tient déjà.
+   */
+  async tenir(tranche: number, rang: number, bouton: { bouton: number; nom: string }, ou?: number): Promise<boolean> {
+    const id = pluginDe(this.h.projet(), tranche, rang)?.id;
+    if (id === undefined || !this.h.leNotre()) return false;
+    const valeur = await this.valeurDuPlugin(tranche, rang, bouton.bouton);
+    // Entre-temps, un autre effet a pu venir là.
+    const e = busDe(this.h.projet(), tranche)?.effets[rang];
+    if (valeur === null || e?.plugin?.id !== id || !this.h.leNotre()) return false;
+    const libre = ou ?? placeLibre(e);
+    if (libre === null || e.plugin.boutons?.some((b) => b?.bouton === bouton.bouton)) return false;
+    this.placer(tranche, rang, libre, { bouton: bouton.bouton, nom: bouton.nom }, valeur);
+    return true;
+  }
+  /** Cette place ne tient plus rien. Son bouton reste où il est, dans l'état du plugin. */
+  lacher(tranche: number, rang: number, ou: number): void {
+    if (pluginDe(this.h.projet(), tranche, rang)?.boutons?.[ou]) this.placer(tranche, rang, ou, null, 0);
+  }
+  private placer(tranche: number, emplacement: number, ou: number, bouton: GarderTenu, valeur: number): void {
+    const avant = pluginDe(this.h.projet(), tranche, emplacement)?.boutons?.[ou] ?? null;
+    this.h.operer({ op: 'tenir_bouton', tranche, emplacement, place: ou, bouton, valeur });
+    // Ce que valait celui d'avant n'était qu'au réglage de sa place : l'état du morceau doit le reprendre.
+    if (avant !== null) this.lectures.lire(tranche, emplacement, 'garde');
+  }
+  /** Donne au plugin un état tout fait (un fichier .vstpreset) : ses places prennent les valeurs qu'il dit, et tout revient au
+   * morceau comme si on l'avait tourné. */
+  charger(tranche: number, emplacement: number, etat: Uint8Array): void {
+    this.h.envoyer({ type: 'plugin_etat_charger', tranche, emplacement, etat });
+  }
+
+  /** Ce que vaut ce bouton en ce moment, sans ce qui le mène ; null : il ne répond pas. */
+  private valeurDuPlugin(tranche: number, emplacement: number, bouton: number): Promise<number | null> {
+    return this.attentes.valeur(`${place(tranche, emplacement)} ${bouton}`, () =>
+      this.h.envoyer({ type: 'plugin_valeur_lire', tranche, emplacement, bouton, valeur: -1 }),
+    );
   }
 
   /** Relit les états avant d'écrire le morceau : tous les plugins ne disent pas qu'on les a tournés. null : rien à relire. */
@@ -157,10 +275,70 @@ export class Plugins {
       case 'plugin_fenetre':
         this.fenetre(m.tranche, m.emplacement, m.etat, m.pourquoi);
         break;
+      case 'plugin_places':
+        this.dites = { ...this.dites, [place(m.tranche, m.emplacement)]: m };
+        break;
+      case 'plugin_boutons': {
+        const cle = place(m.tranche, m.emplacement);
+        const liste = avecLeMorceau(this.listes[cle], m);
+        if (liste !== undefined) this.listes = { ...this.listes, [cle]: liste };
+        break;
+      }
+      case 'plugin_valeur':
+        this.valeurDite(m);
+        break;
+      case 'plugin_tourne':
+        this.tourne(m);
+        break;
       default:
         break;
     }
   };
+
+  private noterEnClair(cle: string, bouton: number, e: EnClair): void {
+    this.clairs = { ...this.clairs, [cle]: { ...this.clairs[cle], [bouton]: e } };
+  }
+
+  private valeurDite(m: MsgPluginValeur): void {
+    const cle = place(m.tranche, m.emplacement);
+    this.noterEnClair(cle, m.bouton, { valeur: m.valeur, texte: m.texte });
+    this.attentes.dite(`${cle} ${m.bouton}`, m.valeur);
+    // On vérifiait une place : ce qu'on vient d'en apprendre vaut si l'on n'y a pas retouché depuis.
+    const ou = pluginDe(this.h.projet(), m.tranche, m.emplacement)?.boutons?.findIndex((b) => b?.bouton === m.bouton);
+    if (ou !== undefined && ou >= 0 && this.attentes.verifiee(`${cle} ${ou}`))
+      this.garderBouton(m.tranche, m.emplacement, m.id, ou, m.bouton, m.valeur);
+  }
+
+  /** On tourne un bouton dans sa fenêtre, ou il en a changé de lui-même : la place qui le tient l'a déjà suivi dans le moteur. */
+  private tourne(m: MsgPluginTourne): void {
+    const cle = place(m.tranche, m.emplacement);
+    if (m.geste === 1) this.touches = { ...this.touches, [cle]: boutonTouche(m) };
+    this.noterEnClair(cle, m.bouton, { valeur: m.valeur, texte: m.texte });
+    if (m.place === AUCUNE_PLACE) return;
+    if (this.attentes.enRoute(`${cle} ${m.place}`)) {
+      const { tranche, emplacement, bouton } = m;
+      this.h.envoyer({ type: 'plugin_valeur_lire', tranche, emplacement, bouton, valeur: -1 });
+      return;
+    }
+    this.garderBouton(m.tranche, m.emplacement, m.id, m.place, m.bouton, m.valeur);
+  }
+
+  private garderBouton(
+    tranche: number,
+    emplacement: number,
+    id: string,
+    ou: number,
+    bouton: number,
+    valeur: number,
+  ): void {
+    if (!this.h.leNotre()) return;
+    const p = this.h.projet();
+    const plugin = pluginDe(p, tranche, emplacement);
+    if (plugin?.id !== id || plugin.boutons?.[ou]?.bouton !== bouton) return;
+    if (valeurDe(p, { tranche, rang: emplacement, id: idDeLaPlace(ou) }) === valeur) return;
+    const geste = this.lectures.geste(tranche, emplacement);
+    this.h.faire({ op: 'garder_bouton', tranche, emplacement, id, place: ou, bouton, valeur }, geste);
+  }
 
   private dit(m: MsgPluginDit): void {
     const cle = place(m.tranche, m.emplacement);
@@ -207,21 +385,52 @@ export class Plugins {
       const cle = place(m.tranche, m.emplacement);
       this.dits = sans(this.dits, cle);
       this.fenetres = sans(this.fenetres, cle);
+      this.dites = sans(this.dites, cle);
+      this.listes = sans(this.listes, cle);
+      this.touches = sans(this.touches, cle);
+      this.clairs = sans(this.clairs, cle);
     } else if (m.type === 'effet_deplacer') {
-      this.dits = deplacees(this.dits, m.tranche, m.de, m.vers);
-      this.fenetres = deplacees(this.fenetres, m.tranche, m.de, m.vers);
-    } else if (m.type === 'projet_debut') {
+      const suivre = <T>(par: Readonly<Record<string, T>>) => deplacees(par, m.tranche, m.de, m.vers);
+      this.dits = suivre(this.dits);
+      this.fenetres = suivre(this.fenetres);
+      this.dites = suivre(this.dites);
+      this.touches = suivre(this.touches);
+      this.clairs = suivre(this.clairs);
+      // Une liste encore en route arrivera sous son nouveau rang : elle se redemande.
+      this.listes = Object.fromEntries(Object.entries(suivre(this.listes)).filter(([, l]) => l.entiere));
+    } else if (m.type === 'plugin_etat' || m.type === 'plugin_tenir') {
+      for (let k = 0; k < 8; k++) this.noterReglee(m.tranche, m.emplacement, k);
+    } else if (m.type === 'reglage') this.reglageParti(m.tranche, m.rang, m.id);
+    else if (m.type === 'reglages') for (const v of m.valeurs) this.reglageParti(m.tranche, v.rang, v.id);
+    else if (m.type === 'projet_debut') {
       // Elles se ferment avec le morceau d'avant ; celles du nouveau n'existent pas encore.
       this.dits = {};
       this.fenetres = {};
+      this.oublierLesBoutons();
     }
   };
+
+  private noterReglee(tranche: number, rang: number, ou: number): void {
+    this.attentes.reglee(`${place(tranche, rang)} ${ou}`);
+  }
+  private reglageParti(tranche: number, rang: number, code: number): void {
+    const ou = PLACES_PAR_CODE.get(code);
+    if (ou !== undefined) this.noterReglee(tranche, rang, ou);
+  }
+  private oublierLesBoutons(): void {
+    this.dites = {};
+    this.listes = {};
+    this.touches = {};
+    this.clairs = {};
+    this.attentes.oublier();
+  }
 
   /** Un autre moteur prend la place : il redira tout. */
   moteurNeuf(): void {
     this.lectures.oublier();
     this.dits = {};
     this.fenetres = {};
+    this.oublierLesBoutons();
     this.liste = null;
     this.aOuvrir = null;
   }

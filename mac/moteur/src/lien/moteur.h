@@ -165,6 +165,7 @@ private:
     static msg::Variations variations_de(const sequence::Place& p);
     void dire_mixage(const Releve& dernier);
     void dire_spectres(std::uint64_t entendue, bool console);
+    void dire_le_spectre_des_effets(std::uint64_t entendue);
     // Les messages d'avant S102 ne portent que huit tranches : la suite (10200 à 10204), pour les pistes de plus.
     void dire_les_niveaux_de_la_suite(const std::array<mixage::Niveaux, TRANCHES>& cumul);
     // Les fûts d'un kit de plus (niveaux_futs, S116).
@@ -202,7 +203,8 @@ private:
     // de ceux du Mac. Une ronde : ce que la recherche a trouvé, ce que les plugins ont fait ; rend les millisecondes d'ici
     // la prochaine, s'il en faut une plus tôt que « delai ».
     void aux_plugins(const msg::Message& m);
-    plugins::Rangement::Dire vers_l_app();
+    // « au_chantier » : pour les plugins du projet qui se construit, et non pour ceux qu'on entend.
+    plugins::Rangement::Dire vers_l_app(bool au_chantier = false);
     void aux_fenetres(const msg::Message& m);
     void dire_un_plugin(const msg::PluginDit& d);
     void lire_un_etat(const msg::PluginEtatLire& l);
@@ -282,6 +284,8 @@ private:
     std::optional<Boucle> boucle_;              // attrapée, et qui part à l'app un morceau à la fois
     int sondes_ = -1;                           // la tranche que l'app regarde
     bool spectres_ = false, onde_dite_ = false;
+    int effets_ = -1;                           // celle dont elle veut le spectre avant ses effets
+    bool effets_muets_ = true;
     mixage::Spectre spectre_;
     msg::Jouent jouent_dit_;
     msg::Baisses baisses_;

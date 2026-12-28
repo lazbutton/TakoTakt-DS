@@ -91,6 +91,12 @@ void Emplacement::installer() noexcept [[clang::nonblocking]] {
     silence_vu_ = silence_s();
 }
 
+void Emplacement::tenir(const BoutonsTenus& p, const double (&avant)[PLACES]) noexcept [[clang::nonblocking]] {
+    // Celui d'avant s'éteint encore, avec les siennes : c'est au suivant qu'on parle.
+    EffetPlugin* qui = !attend_ ? plugin_ : (attente_ != nullptr && sorte_attente_ == reg::code_module::plugin ? static_cast<EffetPlugin*>(attente_) : nullptr);
+    if (qui != nullptr) qui->tenir(p, avant);
+}
+
 int Emplacement::retard_du_plugin() const noexcept [[clang::nonblocking]] { return std::clamp(plugin_->retard(), 0, RETARD_PLUGIN - LOT_MAX); }
 
 void Emplacement::rallonger(int retard) noexcept [[clang::nonblocking]] {

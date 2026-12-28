@@ -1,7 +1,15 @@
 // Ce qu'un pas peut verrouiller : les réglages du son, de la tranche, des macros et des effets posés de sa
 // piste, rangés par module, avec les noms que l'écran leur donne.
 import { MODULES, NOMBRES, REGLAGES, type Reglage } from '../../../gen/registre';
-import { ecrireCible, valeurDe, viseSurLaPiste, type Pas, type Projet } from '../../../modele';
+import {
+  ecrireCible,
+  placeDuReglage,
+  pluginDe,
+  valeurDe,
+  viseSurLaPiste,
+  type Pas,
+  type Projet,
+} from '../../../modele';
 import { CADRE } from '../../textes/cadre';
 
 export interface Cible {
@@ -31,6 +39,13 @@ export function cibleDe(p: Projet, tranche: number, texte: string): Cible | null
   if (r.portee === 'macro') {
     const nom = p.pistes[tranche]?.son.macros[rang]?.nom || CADRE.dock.macro(rang + 1);
     return { texte, r, rang, nom, long: nom };
+  }
+  // Une place d'un plugin (S640) : ce qu'elle tient, sous le nom du plugin ; rien, si elle est libre.
+  const place = placeDuReglage(r.id);
+  if (place !== null) {
+    const plugin = pluginDe(p, tranche, rang);
+    const tenu = plugin?.boutons?.[place];
+    return tenu ? { texte, r, rang, nom: tenu.nom || r.nom, long: `${plugin?.nom}, ${tenu.nom || r.nom}` } : null;
   }
   return { texte, r, rang, nom: r.nom, long: `${nomDuModule(r)}, ${r.nomLong}` };
 }

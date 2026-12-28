@@ -112,6 +112,8 @@ ecrireProjet(h.projet); // puis h.marquerEnregistre()
 | `poser_pas`                                           | remplace des pas (ou des frappes) qui se suivent                                                      |
 | `poser_effet`                                         | pose un effet, ou vide l'emplacement ; les fils et les verrous de l'ancien partent avec lui           |
 | `garder_etat`                                         | l'état que dit avoir le plugin d'un emplacement ; rien ne part au moteur                              |
+| `tenir_bouton`                                        | une place du plugin prend un bouton, à sa valeur, ou n'en tient plus ; ce qui la menait s'en va       |
+| `garder_bouton`                                       | la valeur d'un bouton tenu, tourné chez le plugin ; rien ne part au moteur                            |
 | `deplacer_effet`                                      | les effets entre les deux places glissent d'un cran ; fils et verrous suivent                         |
 | `poser_fil`                                           | pose ou retire un fil (`placeDeFil` donne une place libre)                                            |
 | `dessiner`                                            | le dessin d'un LFO                                                                                    |
@@ -160,6 +162,7 @@ L'effet dont la `sorte` est `PLUGIN` porte un `plugin` : son identité, son nom,
 - **`etat` vide** : posé, pas encore lu. Le poser sur un plugin qui en avait un le recharge à neuf (`seRepose`, `compiler.ts`) : le moteur ne sait pas rendre son état de départ à un plugin.
 - **`garder_etat`** range ce que le plugin dit avoir. Rien ne part au moteur, c'est lui qui le dit ; l'annuler lui rend l'ancien. `Historique.completer` fait la même chose sans annulation, quand personne n'y a touché.
 - **Le poids** : un état fait 3 Mo au plus (`ETAT_MAX`, la borne du moteur), et tous ceux d'un morceau 6 Mo en base 64 (`ETATS_MAX`), soit 4,5 Mo d'octets : le fichier reste sous les 8 Mo au-delà desquels il ne se rouvrirait pas. Une opération qui dépasse lève `EtatsTropLourds`, un état comme une piste dupliquée. Un fichier déjà trop lourd se lit et se change, tant qu'il ne grossit pas.
+- **Ses boutons** (S640) : `plugin.boutons` dit ce que tient chacune de ses huit places, jusqu'à la dernière occupée (absent : aucune) ; ce que vaut une place est son réglage, `idDeLaPlace(k)` (`plugin.bouton1` à `plugin.bouton8`), qu'on règle, mène et verrouille comme un autre. `placeDuReglage(id)` fait l'inverse. La règle entière : `contrats/PROJET.md`, « Ses boutons ».
 - **Un effet, pour ce dossier**, est un module de `MODULES_DES_EFFETS`, pas « un module qui a une famille » : celui des plugins n'en a pas.
 - `lesPlugins(p)`, `pluginDe(p, tranche, rang)`, `poidsDesEtats(p)`. « Vary » et « Cross » laissent un plugin tel quel ; aucune macro d'office ne le mène.
 

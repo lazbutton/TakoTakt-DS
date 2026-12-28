@@ -144,6 +144,9 @@ public:
     // Pose l'effet de cette sorte dans un emplacement, à ses valeurs par défaut (0 : le retire).
     Suite poser_effet(std::uint8_t tranche, std::uint8_t emplacement, std::uint8_t sorte);
     Suite deplacer_effet(std::uint8_t tranche, std::uint8_t de, std::uint8_t vers);
+    // Ce que tiennent les places de l'effet « plugin » de cet emplacement. « a_ce_qui_joue » : au projet qu'on entend, même
+    // pendant qu'un autre se construit (un bouton qu'on tourne dans une fenêtre).
+    Suite tenir(std::uint8_t tranche, std::uint8_t emplacement, const BoutonsTenus& b, bool a_ce_qui_joue = false);
     // Pose un fil à cette place de la table de la piste (source 255 : le retire).
     Suite poser_fil(std::uint8_t tranche, std::uint16_t place, std::uint8_t source, std::uint16_t cible_rang, std::uint16_t cible_id);
     Suite molette(std::uint8_t tranche, std::uint8_t quoi, double valeur);
@@ -202,6 +205,10 @@ public:
         sondes_voulues_.store(sondes, std::memory_order_relaxed);
         spectres_voulus_.store(spectres, std::memory_order_relaxed);
     }
+    // Et la tranche dont il veut le son avant et après ses effets (−1 : aucune) ; puis de combien ils le retardent.
+    void ecouter_les_effets(int tranche) noexcept { effets_voulus_.store(tranche, std::memory_order_relaxed); }
+    int retard_des_effets() const noexcept { return retard_effets_.load(std::memory_order_relaxed); }
+    const mixage::PriseEffets& prise_effets() const noexcept { return prise_effets_; }
     const mixage::PriseSondes& prise_sondes() const noexcept { return prise_sondes_; }
     const mixage::PriseSpectre& prise_spectre(int tranche) const noexcept { return prises_spectre_[static_cast<std::size_t>(tranche)]; }
     // Les dixièmes de seconde de ce qui sort, pour l'intensité, depuis la dernière fois.
@@ -257,7 +264,7 @@ private:
         bool kits[TRANCHES] = {};           // cette piste est un kit (la batterie n'y est pas : elle l'est toujours)
     };
     struct Commande {
-        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures, sorte, echantillon, son };
+        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures, sorte, echantillon, son, tenir };
         Quoi quoi = Quoi::reglage;
         std::uint8_t tranche = 0;
         std::uint8_t a = 0, b = 0;
@@ -267,7 +274,7 @@ private:
         Evenement evenement;
     };
     struct Dechet {
-        enum class Quoi : std::uint8_t { effet, plan, montage, dessin, kit, echantillon, son };
+        enum class Quoi : std::uint8_t { effet, plan, montage, dessin, kit, echantillon, son, tenir };
         Quoi quoi = Quoi::effet;
         void* objet = nullptr;
     };
@@ -373,7 +380,9 @@ private:
     // Pour l'écran.
     std::atomic<int> sondes_voulues_{-1};
     std::atomic<bool> spectres_voulus_{false};
+    std::atomic<int> effets_voulus_{-1}, retard_effets_{0};
     mixage::PriseSondes prise_sondes_;
+    mixage::PriseEffets prise_effets_;
     std::array<mixage::PriseSpectre, TRANCHES> prises_spectre_;
     File<mixage::DixiemeK> dixiemes_{64};
     Releve releve_;

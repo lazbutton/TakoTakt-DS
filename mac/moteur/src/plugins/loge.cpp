@@ -18,6 +18,8 @@ namespace {
 // Le fondu d'un emplacement fait 5 ms (effets/chaine.h), et le fil du son peut n'y venir qu'au bloc suivant de la carte. S'il
 // n'y vient plus (la carte est fermée, rien ne sonne sur cette tranche), on ne l'attend pas davantage.
 constexpr std::chrono::milliseconds SANS_NOUVELLES(100);
+// Un bloc prend une milliseconde, et une grande carte en demande quarante d'un coup : au-delà, plus rien ne passe ici.
+constexpr std::chrono::milliseconds SOMMEIL(50);
 // À la troisième faute, il ne revient plus.
 constexpr int FAUTES_MAX = 3;
 // Un bloc prend une milliseconde. Le Mac qui se réveille au milieu de l'un d'eux compte des heures, mais pas des rondes.
@@ -113,6 +115,30 @@ void Loge::porter_les_gestes() {
     plugin_->prendre_les_gestes();
 }
 
+bool Loge::dort() {
+    const auto ici = std::chrono::steady_clock::now();
+    if (const std::uint32_t blocs = blocs_.load(); blocs != blocs_comptes_) {
+        blocs_comptes_ = blocs;
+        dernier_bloc_ = ici;
+    }
+    return ici - dernier_bloc_ > SOMMEIL;
+}
+
+void Loge::porter_les_places(std::uint8_t menees) {
+    if (plugin_ == nullptr || plugin_->bases_portees(menees) || !dort()) return;
+    const Fermee f(*this);
+    plugin_->prendre_les_gestes();
+}
+
+void Loge::accorder(std::uint8_t menees) {
+    if (plugin_ == nullptr || !plugin_->tient()) return;
+    using std::chrono::steady_clock;
+    for (const auto depuis = steady_clock::now(); !plugin_->bases_portees(menees) && !dort() && steady_clock::now() - depuis < SANS_NOUVELLES;)
+        std::this_thread::sleep_for(std::chrono::microseconds(200));
+    porter_les_places(0);
+    plugin_->montrer_les_bases(menees);
+}
+
 void Loge::veiller(bool tourne) {
     if (tourne || porte_.load() != LE_SON) {
         rondes_figees_ = 0;
@@ -131,6 +157,7 @@ bool Loge::ronde() {
     const std::uint32_t blocs = blocs_.load();
     const bool tourne = blocs != blocs_vus_;
     veiller(tourne);
+    dort();                     // l'heure du dernier bloc se note ici, à chaque ronde
     plugin_->montrer();
     bool neuf = false;
     const bool malade = malade_ && !ecarte_;
@@ -151,11 +178,11 @@ bool Loge::ronde() {
     return neuf || retard() != avant;
 }
 
-void Loge::bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES]) noexcept [[clang::nonblocking]] {
+void Loge::bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes& menes) noexcept [[clang::nonblocking]] {
     bool bon = false;
     if (!malade_.load(std::memory_order_relaxed) && entrer()) {
         if (plugin_ != nullptr) {
-            bon = plugin_->bloc(ctx, entree, sortie);
+            bon = plugin_->bloc(ctx, entree, sortie, taites_.load(std::memory_order_acquire) ? nullptr : &menes);
             if (!bon) {
                 // Rien de lui ne sort, et le son d'entrée prend sa place dès la trame suivante.
                 malade_.store(true, std::memory_order_relaxed);

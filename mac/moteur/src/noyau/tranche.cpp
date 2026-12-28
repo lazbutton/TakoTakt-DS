@@ -277,6 +277,19 @@ bool Tranche::au_repos() const noexcept [[clang::nonblocking]] {
            calme_ > std::max({attente_.retard(), attente_envois_.retard(), futs}) + TOUR;
 }
 
+void Tranche::tenir(int emplacement, const BoutonsTenus& b) noexcept [[clang::nonblocking]] {
+    if (table_.sorte(emplacement) != reg::code_module::plugin) return;
+    const int premier = ports::effets(emplacement) + ports::effet(reg::id::plugin_bouton1);
+    double avant[PLACES];
+    for (int k = 0; k < PLACES; k++) {
+        const auto rang = static_cast<std::size_t>(k);
+        avant[k] = table_.projet(premier + k);
+        table_.lisser(premier + k, b.boutons[rang].crans == 0);
+        if ((b.poser >> k & 1) != 0) table_.poser(premier + k, std::clamp(b.valeurs[rang], 0.0, 1.0), true);
+    }
+    chaine_.emplacement(emplacement).tenir(b, avant);
+}
+
 void Tranche::reveiller() noexcept [[clang::nonblocking]] {
     queue_ = std::max(queue_, REVEIL);
     grille_neuve_ = true;
@@ -519,6 +532,10 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
         // La chaîne tourne tant que quelque chose y entre, puis tant que ses effets sonnent : elle ne s'arrête
         // qu'après un silence plus long que tous ceux qu'ils peuvent faire. (Le banc, qui cherche des nombres
         // dénormaux dans une queue qui s'éteint, la laisse tourner.)
+        if (prise_effets_ != nullptr) {
+            std::memcpy(avant_effets_[0] + a, g, static_cast<std::size_t>(n) * sizeof(double));
+            std::memcpy(avant_effets_[1] + a, d, static_cast<std::size_t>(n) * sizeof(double));
+        }
         if (son || queue_ > 0) {
             chaine_.traiter(lot, g, d);
             const bool sonne = son || c.denormaux_gardes || plus_fort_que(ETEINT, g, d, n);
@@ -576,6 +593,10 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
         const double* etages[mixage::NB_ETAGES];
         for (int e = 0; e < mixage::NB_ETAGES; e++) etages[e] = sondes_[e];
         prise_->ecrire(ctx.trame, etages, TOUR);
+    }
+    if (prise_effets_ != nullptr) {
+        const double* cotes[4] = {avant_effets_[0], avant_effets_[1], ecoute_[0], ecoute_[1]};
+        prise_effets_->ecrire(ctx.trame, cotes, TOUR);
     }
     // L'attente des tranches plus en retard.
     if (rang_ != GENERAL) {

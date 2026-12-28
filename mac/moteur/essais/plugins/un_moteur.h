@@ -25,7 +25,8 @@ inline constexpr std::uint8_t PLUGIN = reg::code_module::plugin;
 enum Presence : int { MANQUE, LA, REFUSE, ECARTE, ATTEND };
 
 struct UnMoteur : Regie {
-    explicit UnMoteur(bool comme_l_export = false) : Regie(48000, 512, true, comme_l_export) {
+    // « exemples » : les modules d'exemple de l'ossature, comme pour Regie ; les vrais ont des LFO qui tournent.
+    explicit UnMoteur(bool comme_l_export = false, bool exemples = true) : Regie(48000, 512, exemples, comme_l_export) {
         noter_les(dits);
         noter_les(etats);
         noter_les(erreurs);

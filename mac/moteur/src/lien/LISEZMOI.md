@@ -75,7 +75,7 @@ Une piste d'instrument à qui l'on dit `piste.sorte` 1 devient un kit et prend, 
 
 ## Les plugins (S203)
 
-Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se suivent pour un même emplacement : `effet` (la sorte `plugin`), `plugin` (lequel), `plugin_etat` ; puis les réglages, comme pour un autre effet. `Moteur::aux_plugins` les donne au rangement du projet qui joue, ou à celui du projet qui se construit.
+Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se suivent pour un même emplacement : `effet` (la sorte `plugin`), `plugin` (lequel), `plugin_etat`, `plugin_tenir` (ce que tiennent ses places) ; puis les réglages, comme pour un autre effet. `Moteur::aux_plugins` les donne au rangement du projet qui joue, ou à celui du projet qui se construit.
 
 | Message | Ce qu'il fait |
 |---|---|
@@ -87,6 +87,11 @@ Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se s
 | `plugin_fermer` (22201, S222) | La ferme |
 | `plugin_fenetre` (22210, S222), vers l'app | Elle s'ouvre ou se ferme, quelle qu'en soit la cause |
 | `plugin_change` (22211, S222), vers l'app | L'état d'un plugin a changé dans sa fenêtre : à relire par `plugin_etat_lire`. Quatre fois par seconde au plus, puis une dernière |
+| `plugin_tenir` (64000, S640) | Quels boutons tiennent les huit places, toutes à la fois. Répond `plugin_places` (64010) : leur nom, leur unité, leurs crans, et ceux que le plugin n'a plus |
+| `plugin_boutons_lire` (64001) | La liste de ses boutons, par morceaux : `plugin_boutons` (64011), un par ronde quand l'app a lu le précédent |
+| `plugin_valeur_lire` (64002) | Une valeur écrite par le plugin, ou celle qu'il a : `plugin_valeur` (64012) |
+| `plugin_etat_charger` (64003) | Lui donne cet état, et ses places le suivent : `plugin_tourne` pour chacune, puis `plugin_change` |
+| `plugin_tourne` (64013), vers l'app | Un bouton vient de bouger chez le plugin. Tenu, sa place l'a déjà suivi, et l'export aussi. Trente fois par seconde au plus |
 | `plugin_dit` (20310), vers l'app | Quand cela change : il arrive, il manque, il se refuse, il est écarté, son retard a changé |
 
 Tant qu'un plugin est là, une ronde a lieu dix fois par seconde au moins, même la carte fermée. Charger un plugin occupe le fil des ordres : la musique continue, les messages attendent.
@@ -123,6 +128,7 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `midi_surface`, `midi_gamme` | Ce qui, d'un appareil, va à l'app sans rien jouer ; si ses notes se ramènent dans la gamme. Même absent |
 | `midi_envoyer` | Des octets MIDI à un appareil, tout de suite |
 | `sorties_lire`, `sortie` | Répondent `sorties`. Une sortie qui ne s'ouvre pas : `erreur` 4, et celle d'avant reste |
+| `ecoute_effets` (64004, S640) | La tranche dont elle veut le spectre avant et après les effets : `spectre_effets` (64014). `../mixage/LISEZMOI.md` |
 | `ecoute` | Ce que l'app veut regarder : le fil d'une tranche (`sondes`, puis `modulations` si c'est une piste), les `spectres`. Rien ne se calcule sans elle |
 | `exporter` | Le projet tel qu'on l'entend (tout ce que l'app en a dit, les coupures de la scène, l'écoute seule). `mesures` 0 : un tour. `frequence` 0 : 48 000 ; de 44 100 à 96 000. `format` 0 : 24 bits, 1 : 32 flottants, 2 : 16 bits avec un tramage (S63). Un seul à la fois |
 | `exporter_deroule` (6201, S62) | Le morceau entier, de sa première scène à la fin de la dernière, avec ce qui s'éteint ; `quoi` 1 : ses pistes, une par fichier. Les coupures sont celles du projet, et rien de la scène qui joue à ce moment. Mêmes réponses qu'`exporter`, dont il partage la place : un seul des deux à la fois |

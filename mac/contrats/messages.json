@@ -50,6 +50,28 @@
     {"nom": "PluginRefuse", "quoi": "Un paquet .vst3 qui ne s'est pas présenté.", "champs": [
       {"nom": "chemin", "type": "chaine"},
       {"nom": "pourquoi", "type": "chaine"}
+    ]},
+    {"nom": "PluginPlace", "quoi": "Une des huit places d'un plugin, et le bouton qu'elle tient.", "champs": [
+      {"nom": "place", "type": "u8", "quoi": "0 à 7 : le réglage plugin.bouton1 à plugin.bouton8."},
+      {"nom": "bouton", "type": "u32", "quoi": "Le numéro que le plugin lui donne (ParamID de VST3), le même d'un Mac à l'autre. Ce n'est pas son rang dans la liste."},
+      {"nom": "valeur", "type": "f64", "quoi": "Ce que vaut le réglage de cette place, de 0 à 1 : le plugin y va dès qu'elle le tient."}
+    ]},
+    {"nom": "PluginBouton", "quoi": "Un bouton d'un plugin, tel qu'il le présente.", "champs": [
+      {"nom": "bouton", "type": "u32", "quoi": "Son numéro (PluginPlace.bouton)."},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "unite", "type": "chaine", "quoi": "Vide s'il n'en dit pas."},
+      {"nom": "defaut", "type": "f64", "quoi": "De 0 à 1, comme toutes ses valeurs."},
+      {"nom": "crans", "type": "u32", "quoi": "0 : il est continu ; sinon les pas entre le bas et le haut de sa course (1 : allumé ou éteint, 4 : cinq positions)."},
+      {"nom": "valeur", "type": "f64", "quoi": "Ce qu'il vaut quand le moteur le dit, sans ce qui le mène."}
+    ]},
+    {"nom": "PluginPlaceDite", "quoi": "Ce que tient une place, une fois cherché dans le plugin.", "champs": [
+      {"nom": "place", "type": "u8"},
+      {"nom": "la", "type": "u8", "quoi": "1 : le plugin a ce bouton ; 0 : il ne l'a plus, ou ne laisse plus rien le mener. La place le garde, et rien ne lui est envoyé."},
+      {"nom": "bouton", "type": "u32"},
+      {"nom": "nom", "type": "chaine", "quoi": "Vide s'il n'est pas là : le morceau garde le sien."},
+      {"nom": "unite", "type": "chaine"},
+      {"nom": "defaut", "type": "f64"},
+      {"nom": "crans", "type": "u32"}
     ]}
   ],
   "messages": [
@@ -509,6 +531,71 @@
       {"nom": "geste", "type": "u8", "quoi": "Filtre, Écho, Bits ou Réverbe ; un autre n'en a pas (ignore)."},
       {"nom": "axe", "type": "u8", "quoi": "0, en travers : le côté du Filtre (au-dessus de 0, il se ferme par le bas), le temps de l'Écho, la fréquence des Bits, la durée de la Réverbe. 1, en hauteur : la résonance, les répétitions, la finesse (au-dessus de 0, moins de bits), la quantité."},
       {"nom": "valeur", "type": "f32", "quoi": "De −1 à 1 ; 0, au repos : le geste est celui que sa dose seule dit."}
+    ]},
+    {"code": 64000, "nom": "plugin_tenir", "vers": "moteur", "quoi": "Quels boutons du plugin tiennent les huit places de cet emplacement (plugin.bouton1 à plugin.bouton8). Toutes à la fois : une place qui n'y est pas ne tient plus rien, et une place qui tenait déjà ce bouton ne change pas, valeur comprise. Après « plugin » et « plugin_etat », et avant de jouer ; ou plus tard. Un bouton tenu vaut le réglage de sa place : l'état donné par plugin_etat n'y change rien. Celui qu'une place lâche reste où ce réglage l'avait mis. Un bouton déjà tenu par une autre place ne l'est pas deux fois : la première l'emporte. Le moteur répond par plugin_places si le plugin est là, puis chaque fois qu'il arrive. Un autre plugin, un autre effet les oublie ; effet_deplacer les emmène.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "places", "type": "PluginPlace[]"}
+    ]},
+    {"code": 64001, "nom": "plugin_boutons_lire", "vers": "moteur", "quoi": "La liste des boutons du plugin de cet emplacement. Un plugin peut en avoir des milliers : elle arrive par morceaux (plugin_boutons), chacun quand l'app a lu le précédent. Une autre demande pour le même emplacement la reprend du début. Un emplacement sans plugin, ou dont le plugin n'est pas là, ne répond rien.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"}
+    ]},
+    {"code": 64002, "nom": "plugin_valeur_lire", "vers": "moteur", "quoi": "Une valeur d'un bouton, écrite en clair par le plugin : « 3.2 kHz ». Le moteur répond par plugin_valeur ; rien, si le plugin n'est pas là ou n'a pas ce bouton.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "bouton", "type": "u32"},
+      {"nom": "valeur", "type": "f64", "quoi": "De 0 à 1 ; négative : celle qu'il a en ce moment, sans ce qui le mène."}
+    ]},
+    {"code": 64003, "nom": "plugin_etat_charger", "vers": "moteur", "quoi": "Donne cet état au plugin, et cette fois les places le suivent : chacune prend la valeur qu'il donne à son bouton, et le moteur la dit par plugin_tourne, puis plugin_change. (plugin_etat, lui, remet un morceau comme il était : les réglages des places l'emportent.) Refusé comme plugin_etat.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "etat", "type": "octets"}
+    ]},
+    {"code": 64004, "nom": "ecoute_effets", "vers": "moteur", "quoi": "La tranche dont l'app veut le spectre avant et après ses effets (spectre_effets) ; 255 : aucune. Ne se calcule que tant qu'on le demande.", "champs": [
+      {"nom": "tranche", "type": "u8"}
+    ]},
+    {"code": 64010, "nom": "plugin_places", "vers": "app", "quoi": "Ce que tiennent les places d'un emplacement, celles qui tiennent quelque chose : la réponse à plugin_tenir, et chaque fois que le plugin arrive.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "id", "type": "chaine", "quoi": "Celui du plugin (PluginTrouve.id)."},
+      {"nom": "places", "type": "PluginPlaceDite[]"}
+    ]},
+    {"code": 64011, "nom": "plugin_boutons", "vers": "app", "quoi": "Un morceau de la liste des boutons d'un plugin, dans son ordre à lui (plugin_boutons_lire). Ceux qu'il montre sans laisser personne les mener (un vumètre) n'y sont pas. La liste est entière quand « faits » atteint « total ».", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "id", "type": "chaine"},
+      {"nom": "debut", "type": "u8", "quoi": "1 : le premier morceau, ce qu'on avait de cette liste ne vaut plus."},
+      {"nom": "faits", "type": "u32", "quoi": "Combien il en a regardé, sur « total »."},
+      {"nom": "total", "type": "u32"},
+      {"nom": "boutons", "type": "PluginBouton[]"}
+    ]},
+    {"code": 64012, "nom": "plugin_valeur", "vers": "app", "quoi": "La réponse à plugin_valeur_lire.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "id", "type": "chaine"},
+      {"nom": "bouton", "type": "u32"},
+      {"nom": "valeur", "type": "f64", "quoi": "Celle qu'on demandait, ou celle qu'il a."},
+      {"nom": "texte", "type": "chaine", "quoi": "Telle que le plugin l'écrit, le plus souvent sans son unité ; vide s'il ne sait pas."}
+    ]},
+    {"code": 64013, "nom": "plugin_tourne", "vers": "app", "quoi": "Un bouton vient de bouger du côté du plugin : on le tourne dans sa fenêtre, ou il a pris un autre réglage tout fait. Trente fois par seconde au plus pour un même bouton, et toujours sa dernière valeur. S'il est tenu, sa place l'a déjà suivi dans le moteur : l'app range la valeur au morceau, sans rien renvoyer. plugin_change dit, lui, quand relire l'état.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "emplacement", "type": "u8"},
+      {"nom": "id", "type": "chaine"},
+      {"nom": "place", "type": "u8", "quoi": "Celle qui le tient ; 255 : aucune."},
+      {"nom": "geste", "type": "u8", "quoi": "1 : on l'a touché dans sa fenêtre ; 0 : le plugin a changé de lui-même (un réglage tout fait, un état chargé), et ne sont alors dits que les boutons tenus."},
+      {"nom": "bouton", "type": "u32"},
+      {"nom": "nom", "type": "chaine"},
+      {"nom": "unite", "type": "chaine"},
+      {"nom": "defaut", "type": "f64"},
+      {"nom": "crans", "type": "u32"},
+      {"nom": "valeur", "type": "f64"},
+      {"nom": "texte", "type": "chaine", "quoi": "Sa valeur, écrite par le plugin."}
+    ]},
+    {"code": 64014, "nom": "spectre_effets", "vers": "app", "quoi": "Le spectre de la tranche que dit ecoute_effets, avant ses effets et après eux, en dB par bande comme « spectres ». Les deux avant le fader : sans aucun effet, ce sont les mêmes. Part à la cadence de « spectres » tant qu'elle sonne, puis une fois quand elle se tait. D'une piste du côté de la DS, rien : la console la joue sans les effets de l'Atelier.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "avant", "type": "f32[]"},
+      {"nom": "apres", "type": "f32[]"}
     ]}
   ],
   "erreurs": [

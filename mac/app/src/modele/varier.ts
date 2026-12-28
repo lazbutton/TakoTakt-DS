@@ -5,7 +5,16 @@
 // plus dans le registre ou dans le son ne change pas le tirage des autres, et une autre ampleur va plus loin dans la
 // même direction.
 import { reglage, REGLAGES, type Reglage } from '../gen/registre';
-import { valeurParmi, VIDE, type Effet, type Fil, type Nomme, type Reglages } from './projet';
+import {
+  idDeLaPlace,
+  PLACES_DE_PLUGIN,
+  valeurParmi,
+  VIDE,
+  type Effet,
+  type Fil,
+  type Nomme,
+  type Reglages,
+} from './projet';
 import type { FichierSon } from './sons';
 import {
   agit,
@@ -135,6 +144,8 @@ const SOUPCON: Readonly<Record<string, number>> = {
 const EFFET_COURANT: Regle = { ecart: 0.12 };
 const FIXE: Regle = {};
 export const BORNES_DES_EFFETS: Regles = {
+  // Ce que fait le bouton d'un plugin, rien ici ne le sait.
+  ...Object.fromEntries(Array.from({ length: PLACES_DE_PLUGIN }, (_, k) => [idDeLaPlace(k), FIXE])),
   // Sa part : elle ne disparaît pas (PLANCHER), et le son direct reste devant.
   '*.melange': { ecart: 0.25, haut: 60 },
   // Ce qui revient dans une boucle : au-delà, elle ne s'éteint plus.
