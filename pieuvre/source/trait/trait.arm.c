@@ -22,10 +22,26 @@
 #endif
 #define SEULE __attribute__((noinline))     // une boucle qui a tous les registres pour elle
 #define FONDUE static inline __attribute__((always_inline))
+#ifdef __clang__
+#define RARE
+#else
+#define RARE __attribute__((optimize("Os")))    // ce que peu de traits demandent : la place compte plus que le temps
+#endif
 
 uint8_t ecran_image[2][ECRAN_H][ECRAN_L] __attribute__((aligned(32)));
 uint32_t ecran_sale[2] = { 0xffffff, 0xffffff }, ecran_large[2] = { 0xffffff, 0xffffff };
 uint8_t ecran_de[2][ECRAN_H / 8], ecran_a[2][ECRAN_H / 8];
+
+void ecran_salir_de(int e, int y0, int y1, int x0, int x1)
+{
+    if (x1 - x0 > 160) { ecran_salir(e, y0, y1); return; }
+    for (x0 >>= 2, x1 = (x1 + 3) >> 2, y0 >>= 3, y1 >>= 3; y0 <= y1; y0++)
+    {
+        if (!(ecran_sale[e] >> y0 & 1)) { ecran_sale[e] |= 1u << y0; ecran_de[e][y0] = (uint8_t)x0; ecran_a[e][y0] = (uint8_t)x1; continue; }
+        if (ecran_de[e][y0] > x0) ecran_de[e][y0] = (uint8_t)x0;
+        if (ecran_a[e][y0] < x1) ecran_a[e][y0] = (uint8_t)x1;
+    }
+}
 
 // --- L'encre ------------------------------------------------------------------------------------------------------------------
 
@@ -160,7 +176,7 @@ EN_MEMOIRE_RAPIDE SEULE static void debout_4(uint8_t *p, int Y, int po, int pe, 
 CRAYON_RAPIDE SEULE static void debout_5(uint8_t *p, int Y, int po, int pe, int c, int n, const uint8_t *t) { colonnes(p, Y, po, pe, c, n, t, 5, 1, ECRAN_L); }
 
 // Le même au bord de la découpe, ou plus large.
-static SEULE void corps_coupe(const seg_t *G, int Y, int portee, int k, int n, const uint8_t *t)
+RARE static SEULE void corps_coupe(const seg_t *G, int Y, int portee, int k, int n, const uint8_t *t)
 {
     uint8_t *rangee = G->image + k * G->avance;
     for (; n > 0; n--, Y += G->pente, rangee += G->avance)
@@ -171,7 +187,7 @@ static SEULE void corps_coupe(const seg_t *G, int Y, int portee, int k, int n, c
 }
 typedef void colonnes_t(uint8_t *, int, int, int, int, int, const uint8_t *);
 static colonnes_t *const SORTES[2][3] = { { debout_3, debout_4, debout_5 }, { couche_3, couche_4, couche_5 } };
-static void corps(const seg_t *G, int a, int n, const nuance_t *N)
+RARE static void corps(const seg_t *G, int a, int n, const nuance_t *N)
 {
     const int Y = milieu(G, a), portee = N->r * G->sec, large = maxi((portee >> 15) + 1, 3), fin = Y + G->pente * (n - 1); const uint8_t *t = N->t + T_DEMI;
     if (large > 5 || ((mini(Y, fin) - portee) >> 16) < G->j0 || ((maxi(Y, fin) - portee) >> 16) + 1 + large > G->j1) corps_coupe(G, Y, portee, a, n, t);
@@ -195,13 +211,11 @@ SEULE static void corps_droit(const seg_t *G, int a, int n, encre_t E, int teint
     uint8_t *p = G->image + j * G->pas + a * G->avance; int e = (j * 65536 - Y) >> 8;
     #define VAUT(e) octet(E.clair, mini(E.r - absolu(e), 256), teinte)
     if (G->avance == 1) { for (; j <= f; j++, e += 256, p += ECRAN_L) a_plat(p, n, VAUT(e)); return; }
-    for (; f - j >= 3; j += 3, e += 768, p += 3)
-    {   // (plus de cinq colonnes : un trait épais)
-        const int v = VAUT(e), w = VAUT(e + 256), x = VAUT(e + 512); uint8_t *q = p; for (int i = n; i > 0; i--, q += ECRAN_L) { poser(q, v); poser(q + 1, w); poser(q + 2, x); }
+    for (; j <= f; j += 3, e += 768, p += 3)
+    {   // trois colonnes à la fois : presque tous les traits n'en ont pas plus (celle qui dépasse ne pose rien)
+        const int v = VAUT(e), w = j + 1 <= f ? VAUT(e + 256) : 0, x = j + 2 <= f ? VAUT(e + 512) : 0; uint8_t *q = p;
+        for (int i = n; i > 0; i--, q += ECRAN_L) { poser(q, v); if (w) poser(q + 1, w); if (x) poser(q + 2, x); }
     }
-    if (f - j == 2) { const int v = VAUT(e), w = VAUT(e + 256), x = VAUT(e + 512); for (int i = n; i > 0; i--, p += ECRAN_L) { poser(p, v); poser(p + 1, w); poser(p + 2, x); } }
-    else if (f - j == 1) { const int v = VAUT(e), w = VAUT(e + 256); for (int i = n; i > 0; i--, p += ECRAN_L) { poser(p, v); poser(p + 1, w); } }
-    else { const int v = VAUT(e); for (int i = n; i > 0; i--, p += ECRAN_L) poser(p, v); }
     #undef VAUT
 }
 
@@ -219,7 +233,7 @@ CRAYON_RAPIDE SEULE static void corps_bout(const seg_t *G, int a, int n, const n
 }
 
 // Un trait trop court pour une table ou trop épais, sans se presser.
-static SEULE void corps_soigne(const plume_t *S, const seg_t *G, int a, int b, encre_t E, bool net0, bool net1)
+RARE static SEULE void corps_soigne(const plume_t *S, const seg_t *G, int a, int b, encre_t E, bool net0, bool net1)
 {
     const int fin = G->dx * G->dx + G->dy * G->dy, portee = E.r * G->sec, teinte = S->teinte;
     for (int k = a; k <= b; k++)
@@ -265,7 +279,7 @@ static SEULE void corps_tirets(const plume_t *S, const seg_t *G, int a, int b, e
 }
 
 // Des tirets à plat ou debout : une colonne vaut la même chose sur toute sa hauteur, ou rien.
-static SEULE void corps_pointille(const plume_t *S, const seg_t *G, int a, int n, encre_t E, int q, int sens)
+RARE static SEULE void corps_pointille(const plume_t *S, const seg_t *G, int a, int n, encre_t E, int q, int sens)
 {
     const int Y = G->y0 * 4096 - 0x8000, portee = E.r << 8, j = maxi((Y - portee + 0xffff) >> 16, G->j0), f = mini((Y + portee) >> 16, G->j1), periode = S->periode;
     q = (q + sens * (a * 16 + 8 - G->x0) * 16) % periode; if (q < 0) q += periode;
@@ -290,7 +304,7 @@ enum { NET = 1, LOIN = 2 };
 typedef struct { const plume_t *S; encre_t E; const nuance_t *N; } outil_t;
 
 // Les colonnes a à b, d'une encre. g à h : celles qu'aucun bout franc ne touche.
-static void bande(const outil_t *O, const seg_t *G, int a, int b, int g, int h, bool net0, bool net1, int q, int sens)
+RARE static void bande(const outil_t *O, const seg_t *G, int a, int b, int g, int h, bool net0, bool net1, int q, int sens)
 {
     if (a > b) return;
     if (!G->dy)
@@ -351,7 +365,7 @@ static SEULE bool segment_uni(const plume_t *S, pt_t A, pt_t B, const nuance_t *
 }
 
 // D'un gris (1/16) à un autre. `q` : où l'on en est des tirets.
-static SEULE void segment(const plume_t *S, pt_t A, pt_t B, int ga, int gb, const outil_t *uni, int bouts, int q)
+RARE static SEULE void segment(const plume_t *S, pt_t A, pt_t B, int ga, int gb, const outil_t *uni, int bouts, int q)
 {
     seg_t G; int lim0, lim1, sens = 1; const bool couche = absolu(B.x - A.x) >= absolu(B.y - A.y);
     if (couche) { G.x0 = A.x; G.y0 = A.y; G.dx = B.x - A.x; G.dy = B.y - A.y; G.j0 = S->y0; G.j1 = S->y1 - 1; G.pas = ECRAN_L; G.avance = 1; lim0 = S->x0; lim1 = S->x1 - 1; }
@@ -489,7 +503,7 @@ void trait(const vue_t *V, const pt_t *P, int n, int gris) { suivre(V, P, n, &(g
 void trait_epais(const vue_t *V, const pt_t *P, int n, int gris, int e) { suivre(V, P, n, &(gris_t){ .de = gris, .a = gris, .e = e }, 0); }
 void trait_tirets(const vue_t *V, const pt_t *P, int n, int gris, tirets_t t) { suivre(V, P, n, &(gris_t){ .de = gris, .a = gris, .e = 256 }, &t); }
 void trait_gris(const vue_t *V, const pt_t *P, int n, const uint8_t *gris) { suivre(V, P, n, &(gris_t){ .gris = gris, .e = 256 }, 0); }
-void trait_degrade(const vue_t *V, const pt_t *P, int n, int de, int a)
+RARE void trait_degrade(const vue_t *V, const pt_t *P, int n, int de, int a)
 {
     int l = 0;
     for (int i = 1; i < n; i++) { pt_t p = place(V, P[i - 1]), q = place(V, P[i]); l += a_peu_pres(q.x - p.x, q.y - p.y); }
@@ -516,7 +530,7 @@ void grain_gros(const vue_t *V, int x, int y, int gris, int r)
 void grain(const vue_t *V, int x, int y, int gris) { grain_gros(V, x, y, gris, 256); }
 
 // Un carré plein aux coins adoucis (les yeux de la pieuvre) : r = 0,16 × son petit côté.
-void carre(const vue_t *V, int x, int y, int l, int h, int gris)
+RARE void carre(const vue_t *V, int x, int y, int l, int h, int gris)
 {
     if (rien(V)) return;
     plume_t S = plume(V, 256); pt_t A = place(V, pt(x, y)); int L2 = (l * V->z) >> 3, H2 = (h * V->z) >> 3, r = (mini(L2, H2) * 82) >> 8;    // demi-côtés en 1/256 de pixel

@@ -77,16 +77,7 @@ static inline void ecran_salir(int e, int y0, int y1)           // les rangées 
     if (y0 <= y1) { const uint32_t m = (2u << y1) - (1u << y0); ecran_sale[e] |= m; ecran_large[e] |= m; }
 }
 // … et de x0 à x1 - 1 seulement : l'envoi d'un petit élément (un point qui bat, un niveau) coûte quatre fois moins.
-static inline void ecran_salir_de(int e, int y0, int y1, int x0, int x1)
-{
-    if (x1 - x0 > 160) { ecran_salir(e, y0, y1); return; }
-    for (x0 >>= 2, x1 = (x1 + 3) >> 2, y0 >>= 3, y1 >>= 3; y0 <= y1; y0++)
-    {
-        if (!(ecran_sale[e] >> y0 & 1)) { ecran_sale[e] |= 1u << y0; ecran_de[e][y0] = (uint8_t)x0; ecran_a[e][y0] = (uint8_t)x1; continue; }
-        if (ecran_de[e][y0] > x0) ecran_de[e][y0] = (uint8_t)x0;
-        if (ecran_a[e][y0] < x1) ecran_a[e][y0] = (uint8_t)x1;
-    }
-}
+void ecran_salir_de(int e, int y0, int y1, int x0, int x1);
 
 // Pour lettres.c : une lettre toute faite. `T` : l'octet de chacun de ses seize niveaux (0 pour le premier).
 void poser_lettre(const vue_t *V, const uint16_t *image, int x, int y, const uint8_t *T);
