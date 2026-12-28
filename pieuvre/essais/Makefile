@@ -84,5 +84,9 @@ interface: $(foreach f,$(COPIE) $(AVEC),$(call objet,16,$(f)))
 	@$(CC) $(OPTIONS_JEU) -o $@ $^ -lm
 interface_32: $(foreach f,$(COPIE) $(AVEC),$(call objet,32,$(f)))
 	@$(CC) $(OPTIONS_JEU) -o $@ $^ -lm
-commun: $(foreach f,$(COPIE) $(COMMUN_AVEC),$(call objet,16,$(f)))
+# (commun : la fausse DS y passe par feints.h, pour les états du réseau qu'elle n'a pas)
+build/16/faux_ds_feints.o: $(ESSAIS)/faux_ds.c feints.h
+	@mkdir -p build/16
+	@$(CC) $(OPTIONS_JEU) -include feints.h -MMD -MP -c -o $@ $<
+commun: $(foreach f,$(filter-out %/faux_ds.c,$(COPIE)) $(COMMUN_AVEC),$(call objet,16,$(f))) build/16/faux_ds_feints.o
 	@$(CC) $(OPTIONS_JEU) -o $@ $^ -lm -lz
