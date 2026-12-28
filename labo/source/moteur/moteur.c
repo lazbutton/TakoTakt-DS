@@ -674,8 +674,8 @@ static void liberer(voix_t *v)
 {
     v->etat = VOIX_LIBRE;
     v->coupee = 0;
-    v->etape_a = v->etape_f = ETAPE_ARRET;
-    v->env_a = v->env_f = 0;
+    v->etape_a = v->etape_f = v->etape_h = ETAPE_ARRET;
+    v->env_a = v->env_f = v->env_h = 0;
     v->gain = 0;
 #if SAMPLES
     v->zone = v->stereo = v->raccord = 0;
@@ -697,8 +697,10 @@ static void reprendre_note(int note, const voix_t *temoin)
         v->hauteur = t.note == note ? t.hauteur : note << 8;
         v->env_a = t.env_a;
         v->env_f = t.env_f;
+        v->env_h = t.env_h;
         v->etape_a = t.etape_a;
         v->etape_f = t.etape_f;
+        v->etape_h = t.etape_h;
         v->gain = t.gain;
         v->indice = t.indice;
 #if SAMPLES
@@ -782,7 +784,12 @@ void labo_regler(const son_t *s, int id)
     if (en_rendu)
         return;
     if (id < NB_PARAMS)
+    {
         synthe_param(PISTE_LABO, id, s->patch.p[id]);
+        const int avec = son_compagnon(id);
+        if (avec >= 0)
+            synthe_param(PISTE_LABO, avec, s->patch.p[avec]);
+    }
     else if (id == R_PLAY_TEMPO)
         regler_echo(s);
     else
@@ -1000,10 +1007,13 @@ void labo_rendu_note(const son_t *s, int blocs, int note, int velocite)
     // Le hasard et le LFO repartent d'où ils partaient : un son se rend deux
     // fois pareil, à l'octet. Le LFO part de son milieu, en montant.
     piste_synthe_t *ps = &S.pistes[PISTE_LABO];
-    static const uint32_t MILIEU[] = { [LFO_TRIANGLE] = 0xC0000000u, [LFO_SCIE] = 0x80000000u, [LFO_SINUS] = 0 };
-    ps->lfo_phase = MILIEU[borner(s->patch.p[P_LFO_FORME], 0, LFO_SINUS)];
-    ps->lfo = ps->lfo_tenu = 0;
+    static const uint32_t MILIEU[NB_LFO_FORMES] = { [LFO_TRIANGLE] = 0xC0000000u, [LFO_SCIE] = 0x80000000u,
+                                                    [LFO_RAMPE] = 0x80000000u, [LFO_POMPE] = 0x80000000u };
+    ps->lfo_phase = MILIEU[borner(s->patch.p[P_LFO_FORME], 0, NB_LFO_FORMES - 1)];
+    ps->lfo2_phase = MILIEU[borner(s->patch.p[P_LFO2_FORME], 0, NB_LFO_FORMES - 1)];
+    ps->lfo = ps->lfo_tenu = ps->lfo_quitte = ps->lfo2 = ps->lfo2_tenu = ps->lfo2_quitte = 0;
     ps->lfo_hasard = 0xC0FFEEu;
+    ps->lfo2_hasard = 0xBADCAFEu;
     ps->derniere = -1;
     S.horloge = 0;
     for (int i = 0; i < VOIX_MAX; i++)

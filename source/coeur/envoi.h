@@ -34,7 +34,7 @@
 #include "projet.h"
 
 // Un paquet tient juste dans une trame de l'ensemble (ENS_TAILLE_CHEF) : le
-// projet de la version 9 (3 520 octets) passe ainsi dans les 16 morceaux
+// projet de la version 10 (3 632 octets) passe ainsi dans les 16 morceaux
 // qu'un accusé sait dire (ils étaient de 200 octets jusqu'à la version 8).
 #define ENVOI_MORCEAU 228       // octets de projet par paquet
 #define ENVOI_MORCEAUX_MAX 16   // un bit chacun dans un accusé

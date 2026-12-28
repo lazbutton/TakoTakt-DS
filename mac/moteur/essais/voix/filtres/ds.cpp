@@ -165,13 +165,18 @@ ESSAI(filtres_les_conversions_depuis_la_ds) {
         // L'amortissement, la poussée de la saturation : ceux de la console, exactement.
         const int k = 131072 - p * (131072 - 5243) / 127;
         VERIFIER_PROCHE(f::ds_amortissement(f::ds_vers_reso(p) / 100), k / 65536.0, 1e-12);
-        if (p > 0) VERIFIER_PROCHE(f::ds_pousse(f::ds_vers_saturation(p) / 100), (16 + p * 240 / 127) / 16.0, 1e-12);
+        // (Sous le premier cran de l'Atelier, la poussée se dit en fondu.)
+        const double pousse = f::ds_pousse_de(p);
+        if (pousse >= f::ds_pousse(f::DS_SATURE_PREMIER_CRAN)) VERIFIER_PROCHE(f::ds_pousse(f::ds_vers_saturation(p) / 100), pousse, 1e-12);
+        else if (p > 1) VERIFIER(f::ds_vers_saturation(p) > f::ds_vers_saturation(p - 1) && f::ds_vers_saturation(p) < 100 * f::DS_SATURE_PREMIER_CRAN);
         VERIFIER(f::ds_vers_reso(p) >= 0 && f::ds_vers_reso(p) <= 100);
         VERIFIER(f::ds_vers_saturation(p) >= 0 && f::ds_vers_saturation(p) <= 100);
         VERIFIER(std::fabs(f::ds_vers_env(p)) <= 72 && f::ds_vers_suivi(p) <= 100 && f::ds_vers_velocite(p) <= 100);
     }
     VERIFIER(f::ds_vers_saturation(0) == 0 && f::ds_vers_env(64) == 0 && f::ds_vers_suivi(127) == 100);
-    VERIFIER_PROCHE(f::ds_vers_saturation(1) / 100, f::DS_SATURE_PREMIER_CRAN, 1e-12);
+    VERIFIER_PROCHE(f::ds_pousse_de(127), 16, 1e-12);
+    VERIFIER(f::ds_vers_type(3) == 1 && f::ds_vers_type(4) == 4);
+    VERIFIER(f::ds_vers_bruit(0) == 0 && f::ds_vers_bruit(127) == 100);
     // L'enveloppe, le clavier et la vélocité déplacent la coupure comme sur la console (rendre_voix),
     // au 256e de demi-ton près : son calcul en entiers, refait ici.
     for (int env : {0, 40, 64, 100, 127})
@@ -194,7 +199,7 @@ ESSAI(filtres_la_saturation_de_la_ds) {
     const double f0 = hauteur_hz(sans.entree, f::DS_FREQUENCE_TABLE, 65.4);
     // La fondamentale d'une scie vaut 2 / π fois sa crête : ce que vaut la pleine échelle dans ce rendu.
     const double echelle_sans = std::pow(10.0, raie_db(sans.entree, f::DS_FREQUENCE_TABLE, f0) / 20) * std::numbers::pi / 2;
-    for (int saturation : {1, 20, 64, 127}) {
+    for (int saturation : {20, 40, 80, 127}) {
         const TroisSorties avec = trois(100, 40, saturation);
         const double echelle = echelle_sans * (avec.volume * avec.volume) / static_cast<double>(sans.volume * sans.volume);
         // Ce qu'on attend : une période de scie passée dans la courbe.
@@ -217,7 +222,7 @@ ESSAI(filtres_la_saturation_de_la_ds) {
     }
     // Et la même courbe dans le type DS de l'Atelier : un sinus grave, le filtre grand ouvert. Ses
     // harmoniques sont celles de la courbe appliquée au sinus.
-    for (int saturation : {1, 20, 64, 127}) {
+    for (int saturation : {20, 40, 80, 127}) {
         Paillasse p;
         p.regler("filtre1.type", f::DS_BAS);
         p.regler("filtre1.coupure", f::ds_vers_coupure(127));

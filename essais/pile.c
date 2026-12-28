@@ -184,6 +184,7 @@ static patch_t simple(int forme)
     p.p[P_FS] = p.p[P_AS] = 127;
     p.p[P_VOLUME] = 100;
     p.p[P_PAN] = 64;
+    patch_depuis_v9(&p);        // les réglages d'après les 40 premiers : neutres
     return p;
 }
 
@@ -629,7 +630,7 @@ static void essai_boucle(void)
     for (int i = 0; i < NB_PREREGLAGES; i++)
     {
         patch_t p = PREREGLAGES[i].patch;
-        p.p[P_AA] = p.p[P_FA] = p.p[P_FD] = p.p[P_AD] = 0;
+        p.p[P_AA] = p.p[P_FA] = p.p[P_FD] = p.p[P_AD] = p.p[P_HA] = p.p[P_HD] = 0;
         p.p[P_AS] = 110;
         for (int proc = PROC_NORMAL; proc <= PROC_MAX; proc++)
         {
@@ -676,8 +677,8 @@ static void essai_boucle(void)
     // Une enveloppe qui mène encore la hauteur : chaque boucle se ferme sur
     // elle-même, sans attendre qu'elle se pose.
     patch_t p = simple(FORME_SCIE);
-    p.p[P_FS] = 0;
-    p.p[P_FD] = 110;
+    p.p[P_HS] = 0;
+    p.p[P_HD] = 110;
     p.p[P_ENV_MOD] = 100;
     p.p[P_GLISSE] = 90;
     static const pile_t trois = { .voix = 3, .ecart = 20 };

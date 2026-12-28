@@ -131,12 +131,17 @@ static void couture(const sample_t *a, int zone)
             cassure = k > cassure ? k : cassure;
         }
         int ici = abs(X(0) - X(-1)), ici2 = abs(X(1) - 2 * X(0) + X(-1)), avant2 = abs(X(0) - 2 * X(-1) + X(-2));
-        VERIFIER(ici <= saut, "zone %d, voie %d : un saut de %d à la couture, %d au plus ailleurs", zone, c, ici, saut);
-        VERIFIER(ici2 <= cassure && avant2 <= cassure, "zone %d, voie %d : une cassure de %d et %d à la couture, %d ailleurs",
+        // Un front du son peut tomber là, plus haut que tous les autres (celui du sub et celui
+        // de son oscillateur, qui ne se retrouvent qu'au début du tour) : la boucle est juste
+        // si elle finit là d'où la tête y entre, au même saut.
+        const int ferme = abs(X(-1) - b[c - v]);
+        const bool front = ici > saut && ferme * 200 <= saut;
+        VERIFIER(ici <= saut || front, "zone %d, voie %d : un saut de %d à la couture, %d au plus ailleurs", zone, c, ici, saut);
+        VERIFIER(front || (ici2 <= cassure && avant2 <= cassure), "zone %d, voie %d : une cassure de %d et %d à la couture, %d ailleurs",
                  zone, c, avant2, ici2, cassure);
         // De la tête à la boucle : pareil.
         int joint = abs(b[c] - b[c - v]);
-        VERIFIER(joint <= saut, "zone %d, voie %d : un saut de %d de la tête à la boucle, %d ailleurs", zone, c, joint, saut);
+        VERIFIER(joint <= saut || front, "zone %d, voie %d : un saut de %d de la tête à la boucle, %d ailleurs", zone, c, joint, saut);
         #undef X
     }
 }

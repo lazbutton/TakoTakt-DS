@@ -72,6 +72,24 @@ essais: essais.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)
 carte: carte.c hote/fat.h hote/nds.h $(DS)/stockage.c $(DS)/autre_jeu.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
 	cc $(OPTIONS) -Ihote -o $@ carte.c $(DS)/stockage.c $(DS)/autre_jeu.c $(SRC_COEUR) -lm
 
+# Les réglages du son de la version 10 (enveloppes, LFO, filtres, timbre), mesurés sur
+# le son du synthé, aux voix de la DS puis à celles de l'iPhone.
+reglages: reglages.c $(SRC_SYNTHE) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -O2 -o $@ reglages.c $(SRC_SYNTHE) -lm
+	cc $(OPTIONS) -O2 -DNB_VOIX_MAX=32 -o reglages_32 reglages.c $(SRC_SYNTHE) -lm
+
+passe_reglages: reglages
+	./reglages
+	./reglages_32
+
+efface_reglages:
+	rm -f reglages reglages_32
+
+tout: passe_reglages
+court: passe_reglages
+clean: efface_reglages
+.PHONY: passe_reglages efface_reglages
+
 # Le fichier .son (source/coeur/fichier_son.c). « make -C essais » le passe
 # avec les autres.
 fichier_son: fichier_son.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)

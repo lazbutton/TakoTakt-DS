@@ -103,7 +103,7 @@ typedef struct
     uint8_t forme;                      // LFO_…
     uint32_t phase, pas;
     uint32_t hasard;
-    int32_t tenu;
+    int32_t tenu, quitte;
 } lfo_t;
 lfo_t mesure_lfo(void);                 // celui du bloc qui vient d'être calculé
 int32_t lfo_avancer(lfo_t *l);

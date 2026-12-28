@@ -956,6 +956,7 @@ static void spectre_sample(int proc, const sample_t *e, int note)
     p.p[P_FS] = p.p[P_AS] = 127;
     p.p[P_VOLUME] = 100;
     p.p[P_PAN] = 64;
+    patch_depuis_v9(&p);        // les réglages d'après les 40 premiers : neutres
     synthe_patch(0, &p);
     synthe_sample(0, e);
     synthe_note_on(0, note, 127);

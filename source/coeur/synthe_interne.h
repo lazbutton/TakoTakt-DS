@@ -63,12 +63,18 @@
 #define AVEC_ECHO_GRAIN 0
 #endif
 
-enum { ETAPE_ARRET, ETAPE_ATTAQUE, ETAPE_DECLIN, ETAPE_MAINTIEN, ETAPE_RELACHE };
+// En ETAPE_TENUE, le niveau va de UN_Q24 au double : il compte le temps, et s'entend
+// plein (env_lue).
+enum { ETAPE_ARRET, ETAPE_ATTAQUE, ETAPE_DECLIN, ETAPE_MAINTIEN, ETAPE_RELACHE, ETAPE_TENUE };
 enum { VOIX_LIBRE, VOIX_TENUE, VOIX_RELACHEE };
 enum { FORME_SCIE, FORME_CARRE, FORME_TRIANGLE, FORME_SINUS, FORME_BRUIT };
-enum { FILTRE_BAS, FILTRE_BANDE, FILTRE_HAUT };
+enum { FILTRE_BAS, FILTRE_BANDE, FILTRE_HAUT, FILTRE_BAS_24, FILTRE_CREUX };
 enum { JEU_POLY, JEU_MONO, JEU_LEGATO };
-enum { LFO_TRIANGLE, LFO_CARRE, LFO_SCIE, LFO_HASARD, LFO_SINUS };
+// LFO_RAMPE monte (LFO_SCIE descend) ; LFO_DERIVE va d'une valeur au hasard à la
+// suivante ; LFO_POMPE tombe d'un coup au plus bas et remonte vite, puis se pose (un
+// volume qui s'écarte devant le kick).
+enum { LFO_TRIANGLE, LFO_CARRE, LFO_SCIE, LFO_HASARD, LFO_SINUS, LFO_RAMPE, LFO_DERIVE, LFO_POMPE, NB_LFO_FORMES };
+enum { LFO_PREMIER = 1, LFO_SECOND = 2 };   // cuit_t.lfo_sert
 // Où va une voix : au centre, ou d'un côté (unisson étalé en stéréo).
 #if SAMPLES
 // Ou, pour une voix stéréo (un sample), sa gauche et sa droite, chacune dans
@@ -161,8 +167,8 @@ typedef struct
     int32_t ecart;          // désaccord de l'unisson, demi-tons × 256
     uint32_t ph1, ph2, ph3; // phases des oscillateurs et du sous-oscillateur
     int32_t ic1, ic2;       // états du filtre
-    int32_t env_a, env_f;   // niveaux des enveloppes, Q24
-    uint8_t etape_a, etape_f;
+    int32_t env_a, env_f, env_h;    // niveaux des enveloppes (volume, filtre, hauteur), Q24 : lus par env_lue
+    uint8_t etape_a, etape_f, etape_h;
 #if SAMPLES
     uint8_t sens;           // SENS_… (rangé ici, il ne prend rien à la mémoire rapide)
 #endif
@@ -214,7 +220,9 @@ typedef struct
 {
     uint8_t forme1, forme2, filtre, jeu, lfo_forme, mode, unisson;
     int32_t ecart2;         // écart de l'oscillateur 2, demi-tons × 256
-    int32_t m1, m2, bruit;  // mélange, sur 128
+    int32_t m1, m2;         // mélange, sur 128
+    int32_t bruit;          // son niveau, sur 32 768
+    int32_t bruit_env;      // la part de ce niveau qui suit l'enveloppe du filtre, sur 32 768
     int32_t largeur;        // rapport cyclique du carré, Q16
     int32_t coupure;        // demi-tons × 256
     int32_t k;              // amortissement du filtre (1/Q), Q16
@@ -224,18 +232,36 @@ typedef struct
     int32_t sub;            // niveau du sous-oscillateur, sur 128
     int32_t ecart_uni;      // désaccord le plus large de l'unisson, demi-tons × 256
     int32_t stereo;         // étalement de l'unisson, sur 128
-    int32_t tremolo;        // part du LFO sur le volume, Q15
     int32_t gain_uni;       // gain d'une voix de l'unisson, sur 128
     int32_t suivi;          // part du suivi de clavier, sur 128
-    int32_t vel;            // sensibilité à la vélocité, 0-127
-    int32_t sat;            // gain avant la saturation, ×16 (0 : aucune)
-    int32_t fa, fd, fr, fs; // enveloppe du filtre : pas, coefficients, maintien
-    int32_t aa, ad, ar, as; // enveloppe de l'ampli
+    int32_t vel, vel_f, vel_h;      // sensibilité à la vélocité du volume, du filtre, de la hauteur, 0-127
+    int32_t sat;            // gain avant la saturation, ×256 (0 : aucune)
+    uint8_t sat_sorte;      // SATUR_…
+    uint8_t sub_sorte;      // SUB_…
+    uint8_t phase;          // 1 : les ondes d'une note partent ensemble
+    uint8_t timbre;         // ce que mène la quatrième case des LFO : TIMBRE_…
+    int32_t lofi;           // la marche du lo-fi, sur 32 768 (0 : aucun)
+    int32_t lofi_inv;       // 2^16 / elle
+    int32_t lofi_tient;     // les trames que tient chaque valeur
+    int32_t derive;         // désaccord au hasard d'une note, au plus, demi-tons × 256
+    int32_t fa, fd, fr, fs, ft; // enveloppe du filtre : pas, coefficients, maintien, pas de la tenue (0 : aucune)
+    int32_t aa, ad, ar, as, at; // enveloppe de l'ampli
+    int32_t ha, hd, hr, hs, ht; // enveloppe de la hauteur
+    int32_t fc, ac, hc;     // leurs courbes, −64 à 63 (0 : aucune)
     int32_t glisse;         // coefficient Q24 (0 : aucune)
     uint32_t lfo_pas;       // avance de phase du LFO par bloc
     int32_t lfo_hauteur, lfo_filtre, lfo_largeur;
+    int32_t tremolo;        // part du LFO sur le volume, Q15
+    int32_t lfo_indice, lfo_pano;   // selon « timbre », à la place de la largeur
+    int32_t lfo_fondu;      // le pas de son fondu d'entrée, Q24 (0 : aucun, il ne repart pas des notes)
+    uint8_t lfo_sert;       // LFO_PREMIER, LFO_SECOND : ceux qui poussent quelque chose
+    // Le second
+    uint8_t lfo2_forme;
+    uint32_t lfo2_pas;
+    int32_t lfo2_hauteur, lfo2_filtre, lfo2_largeur, tremolo2, lfo2_indice, lfo2_pano, lfo2_fondu;
     int32_t volume;         // Q15
-    int32_t pan_g, pan_d;   // sur 128
+    int32_t pan;            // la place, −128 (à gauche) à 128
+    int32_t pan_g, pan_d;   // sur 128 (LFO compris)
     int32_t echo;           // envoi, sur 128
 #if LABO
     // La pile : ses voix (0 : aucune pile), l'écart de ses bords (demi-tons ×
@@ -251,8 +277,19 @@ typedef struct
     cuit_t c;
     uint32_t lfo_phase;
     int32_t lfo;            // valeur du LFO pour ce bloc, Q15
-    int32_t lfo_tenu;       // valeur tirée du LFO « hasard »
+    int32_t lfo_tenu;       // valeur tirée du LFO « hasard » ; de la « dérive », celle où il va
+    int32_t lfo_quitte;     // de la « dérive » : celle d'où il vient
     uint32_t lfo_hasard;
+    int32_t lfo_monte;      // son fondu d'entrée, de 0 à UN_Q24
+    // Le second LFO, le même
+    uint32_t lfo2_phase;
+    int32_t lfo2, lfo2_tenu, lfo2_quitte;
+    uint32_t lfo2_hasard;
+    int32_t lfo2_monte;
+    // Ce que les deux poussent dans ce bloc, pour toutes les voix de la piste : la
+    // hauteur et le filtre (demi-tons × 256), la largeur (Q16), l'indice de FM, et ce
+    // qu'il reste du volume (Q15)
+    int32_t m_hauteur, m_filtre, m_largeur, m_indice, m_volume;
     int32_t derniere;       // hauteur de la dernière note (glisse en poly)
     int32_t volume;         // le volume entendu, Q15 : glisse vers c.volume
 #if LABO
@@ -261,7 +298,8 @@ typedef struct
     // Entendus dans ce bloc (et la largeur, dans le précédent) : ils glissent
     // vers ceux de c.
     int32_t pile_largeur, pile_largeur_avant, pile_grave, pile_aigu;
-    uint32_t lfo_depart, lfo_hasard_depart;     // le LFO au début de la boucle fermée
+    uint32_t lfo_depart, lfo_hasard_depart;     // les LFO au début de la boucle fermée
+    uint32_t lfo2_depart, lfo2_hasard_depart;
 #endif
     int32_t mix[NB_COTES][3];   // gauche, droite, écho entendus, sur 16 384 : glissent vers mix_cible() << 7
     uint8_t pile[8];        // notes tenues, la dernière jouée à la fin (lue en mono et en legato)
@@ -295,6 +333,7 @@ typedef struct
     uint8_t proc;           // le processeur : PROC_LEGER, PROC_NORMAL ou PROC_MAX
     int32_t voix_limite;    // le garde-fou du processeur
     bool garde_fou_passe;   // il ne juge pas la demi-seconde en cours
+    int32_t lfo_trames;     // le tempo des LFO calés : les trames d'un pas
 #if LABO
     int32_t boucle;         // la boucle fermée, en blocs (0 : aucune)
     int32_t boucle_pos;     // le bloc de la boucle qui vient
@@ -443,6 +482,21 @@ static inline void mix_figer(piste_synthe_t *ps, int cote)
     mix_cible(&ps->c, cote, cible);
     for (int k = 0; k < 3; k++)
         ps->mix[cote][k] = cible[k] << 7;
+}
+
+// Le niveau qu'on entend d'une enveloppe : plein pendant sa tenue, puis sa courbe
+// (e + c × e × (1 − e) : ronde, elle garde du corps avant de tomber ; sèche, elle
+// tombe d'abord ; ses deux bouts ne bougent pas).
+static inline int32_t env_lue(int32_t n, int32_t courbe)
+{
+    if (n > UN_Q24)
+        n = UN_Q24;
+    if (courbe)
+    {
+        int32_t e = n >> 9;
+        n += ((e * (32768 - e)) >> 15) * courbe * 8;
+    }
+    return n;
 }
 
 // Les voix que permettent le processeur et le mode (un son par piste, ou

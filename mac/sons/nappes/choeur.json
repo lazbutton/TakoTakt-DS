@@ -11,7 +11,7 @@
   "son": {
     "reglages": {
       "ampli.velocite": 15.50293,
-      "ampli.volume": 17.882,
+      "ampli.volume": 17.883,
       "env_ampli.attaque": 230.5306,
       "env_ampli.courbe": -20,
       "env_ampli.declin": 821.0144,
@@ -32,7 +32,7 @@
       "lfo1.phase": 0.6136519,
       "lfo1.vitesse": 3.486789,
       "lfo2.vitesse": 5.5,
-      "melange.bruit": 4.6875,
+      "melange.bruit": 4.580688,
       "melange.bruit_sorte": 3,
       "melange.glisse_loi": 1,
       "melange.sub_onde": 1,
@@ -63,15 +63,15 @@
       {
         "source": "macro1",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 17.882, "fil.quantite": 29.601}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 17.883, "fil.quantite": 29.629}
       },
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.63}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.631}},
       {
         "source": "macro7",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 17.882, "fil.quantite": -5.235}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 17.883, "fil.quantite": -5.235}
       },
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.466}}
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.472}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},

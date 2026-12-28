@@ -23,14 +23,15 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 
 Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone, la version 3DS et les ROM publiées en viennent, du même commit (1264), et la R4 de l'utilisateur porte ces ROM.
 
+**`main` est en avance sur ce qui est publié** : depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) y monte le `.sds` en version 10, le `.son` en 3 et le miroir en 4. Rien n'en est publié ni installé. La prochaine publication est donc un ensemble (les ROM, l'iPhone, la 3DS, la box, l'Atelier) : une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
+
 ## En chantier
 
 Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une session qui commence un chantier de ce genre s'y inscrit ; elle retire sa ligne en fusionnant.
 
 | Chantier | Où | Ce qu'il change de commun | À savoir |
 |---|---|---|---|
-| **La page Son de la DS** | worktree `ecstatic-yalow-28238b` | un son passe de 40 à 68 réglages : `.sds` en version 10, miroir en 4, patch du `.son` plus long ; `source/coeur/`, `source/ds/ui.c`, l'import de l'Atelier | la prochaine publication est une publication d'ensemble. D'ici là, ne pas partir d'un autre `ui.c`, ne pas réinstaller la box |
-| **TakoTakt DS avec la pieuvre** | branche locale `pieuvre`, `pieuvre/PLAN.md` | une seconde interface pour la ROM de la DS, dans `pieuvre/` ; le reste de `source/` compilé en place | sa copie d'`ui.c` (P03) attend la page Son dans `main` |
+| **TakoTakt DS avec la pieuvre** | branche locale `pieuvre`, `pieuvre/PLAN.md` | une seconde interface pour la ROM de la DS, dans `pieuvre/` ; le reste de `source/` compilé en place | sa copie d'`ui.c` (P03) part de la nouvelle page Son. Une demande « pour la DS » qui touche `source/ds/ui.c` : prévenir son pilote |
 | **L'Atelier sur iPhone** | branche `claude/atelier-iphone-pilote-641ef2`, `mac/PLAN-IPHONE.md` | le moteur de l'Atelier aussi en bibliothèque (`mac/moteur/src/embarque/`), un pont sans Electron (`mac/app/src/pont-coque/`), `mac/iphone/` | le Raspberry Pi et le plugin pourront partir de cette bibliothèque |
 | **L'écran de l'iPad, rangé depuis l'Atelier** | worktree `laughing-lovelace-9bf7b1` | trois dessins de plus ; `mac/moteur/src/noyau/atelier.*` et `mac/app/essais/app/coque.test.ts`, que les fiches S402 et S404 touchent aussi | à fusionner avant elles ; répare les essais de la CI |
 | **Le visualiseur de la box** | branche locale `claude/sharp-pike-b7e575` (`dfad891e`, 21 décembre 2026) | `box/` | installé sur le téléphone, jamais fusionné : le reprendre avant d'installer la box, sinon il s'efface |
@@ -39,7 +40,7 @@ Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une sessi
 
 | De | Vers | Par quoi | État |
 |---|---|---|---|
-| DS, iPhone, iPad mini 1, 3DS | entre eux | l'ensemble et le miroir : sans-fil local entre DS, ou UDP 5008 par la box | la DS a mené l'iPhone le 21 décembre ; pas réessayé depuis le miroir 3. Tous à la même version. Entre deux DS : jamais essayé |
+| DS, iPhone, iPad mini 1, 3DS | entre eux | l'ensemble et le miroir : sans-fil local entre DS, ou UDP 5008 par la box | la DS a mené l'iPhone le 21 décembre ; pas réessayé depuis le miroir 3 (le 4 depuis la version 10 des projets). Tous à la même version. Entre deux DS : jamais essayé |
 | DS, iPhone | la box | le même miroir, sourd | a marché le 21 décembre ; coupé depuis : la box est restée au miroir 1 |
 | Lab | TakoTakt DS | le `.son`, sur la carte ou dans l'app | marche dans les essais ; pas écouté |
 | TakoTakt DS | Lab, et retour | sur la DS, une ROM lance l'autre (`source/ds/autre_jeu.c`) | essayé dans melonDS ; pas sur une R4 |
@@ -59,9 +60,9 @@ Un format qui change monte de version, relit les anciennes, et suit **dans la m�
 
 | Format | Version | Défini dans | Qui doit suivre |
 |---|---|---|---|
-| Projet de la DS, `.sds` | 9 ; 10 en chantier | `source/coeur/projet.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, `box/`, l'Atelier (`mac/contrats/IMPORT.md`), `morceaux/sds.py` |
-| Son du Lab, `.son` | 2 | `source/coeur/fichier_son.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, l'Atelier (`mac/app/src/modele/sonLab.ts`) |
-| Miroir | 3 ; 4 en chantier | `source/coeur/ensemble.h` | la DS, `ios/`, `ipad/`, `3ds/`, `box/jni/spectateur.c` |
+| Projet de la DS, `.sds` | 10 | `source/coeur/projet.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, `box/`, l'Atelier (`mac/contrats/IMPORT.md`), `morceaux/sds.py` |
+| Son du Lab, `.son` | 3 | `source/coeur/fichier_son.h` | les deux ROM, `ios/`, `ipad/`, `3ds/`, l'Atelier (`mac/app/src/modele/sonLab.ts`) |
+| Miroir | 4 | `source/coeur/ensemble.h` | la DS, `ios/`, `ipad/`, `3ds/`, `box/jni/spectateur.c` |
 | Envoi à l'Atelier, `colis` | 1 | `source/coeur/colis.c` | la DS, `ios/`, `ipad/`, `3ds/`, `mac/app/src/principal/colis.ts` |
 | Morceau de l'Atelier, `.atelier` | 6 | `mac/app/src/modele/lire.ts` | l'Atelier |
 | Réglages et messages du moteur | figés | `mac/contrats/` | le moteur et l'app, fabriqués par `generer.py` |

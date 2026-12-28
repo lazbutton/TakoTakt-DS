@@ -137,6 +137,10 @@ static void synthe_neuf(void)
         ps->lfo_phase = 0;
         ps->lfo = ps->lfo_tenu = 0;
         ps->lfo_hasard = 0xC0FFEEu + (uint32_t)p;
+        ps->lfo2_phase = 0;
+        ps->lfo2 = ps->lfo2_tenu = ps->lfo_quitte = ps->lfo2_quitte = 0;
+        ps->lfo2_hasard = 0xBADCAFEu + (uint32_t)p;
+        ps->lfo_monte = ps->lfo2_monte = UN_Q24;
         ps->derniere = -1;
         ps->nb_pile = 0;
 #if AVEC_GRAINS

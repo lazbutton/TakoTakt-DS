@@ -24,7 +24,7 @@ Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac
   "pistes": [                                             // dans l'ordre de leurs places ; aucune, ou jusqu'à huit
     { "adresse": 0, "nom": "Accords", "teinte": "rose",   // la tranche où elle vit, son nom, sa teinte
       "reglages": { "piste.cote": 0 },
-      "ds": { "patch": [ 40 valeurs ], "prereglage": "Flûte", "canal": 0, "sortie": 1 },   // le son de la DS, tel quel
+      "ds": { "patch": [ 68 valeurs ], "prereglage": "Flûte", "canal": 0, "sortie": 1 },   // le son de la DS, tel quel
       "son": { "nom": "Flûte", "origine": "",
                "reglages": { "filtre1.coupure": 3300, "osc1.onde": 3, "suiveur.source": 6 },
                "fils": [ { "source": "lfo2", "cible": "filtre1.coupure", "reglages": { "fil.quantite": 38 } }, null, … ],

@@ -33,7 +33,7 @@
       "lfo1.phase": 0.9835777,
       "lfo1.vitesse": 5.588719,
       "lfo2.vitesse": 5.5,
-      "melange.bruit": 6.25,
+      "melange.bruit": 6.289673,
       "melange.bruit_sorte": 3,
       "melange.glisse": 4.714151,
       "melange.glisse_loi": 1,
@@ -67,9 +67,9 @@
       {
         "source": "macro1",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 15.794, "fil.quantite": -17.312}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 15.794, "fil.quantite": -17.313}
       },
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.407}}
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.406}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},

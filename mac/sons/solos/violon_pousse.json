@@ -34,7 +34,7 @@
       "lfo1.phase": 0.9835777,
       "lfo1.vitesse": 5.588719,
       "lfo2.vitesse": 5.5,
-      "melange.bruit": 6.25,
+      "melange.bruit": 6.289673,
       "melange.bruit_sorte": 3,
       "melange.glisse": 4.714151,
       "melange.glisse_loi": 1,
@@ -65,11 +65,11 @@
       {
         "source": "macro1",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 15.794, "fil.quantite": -18.059}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 15.794, "fil.quantite": -18.06}
       },
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
       {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.418}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -7.417}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc2.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},

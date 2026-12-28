@@ -172,11 +172,11 @@ void projet_defaut(projet_t *p)
     s->p[P_JEU] = 1;
     s->p[P_COUPURE] = 26;
     s->p[P_RESO] = 94;
-    s->p[P_VELOCITE] = 77;
-    s->p[P_SATURATION] = 43;
-    s->p[P_FD] = 58;
-    s->p[P_FS] = 48;
-    s->p[P_FR] = 29;
+    s->p[P_VELOCITE] = s->p[P_VEL_FILTRE] = 77;
+    s->p[P_SATURATION] = 88;
+    s->p[P_FD] = s->p[P_HD] = 58;
+    s->p[P_FS] = s->p[P_HS] = 48;
+    s->p[P_FR] = s->p[P_HR] = 29;
     s->p[P_AD] = 53;
     s->p[P_AS] = 62;
     s->p[P_AR] = 33;
@@ -211,7 +211,7 @@ void projet_defaut(projet_t *p)
     pas(mel, 48, 90, 100, 1);
     s = son(mel, "Caisse");
     s->p[P_COUPURE] = 83;
-    s->p[P_FA] = 27;
+    s->p[P_FA] = s->p[P_HA] = 27;
     s->p[P_AA] = 42;
     s->p[P_VOLUME] = 90;
     s->p[P_ECHO] = 62;
@@ -662,12 +662,33 @@ _Static_assert(sizeof(projet_v5_t) == TAILLE_V5, "la version 5 d'un projet ne se
 _Static_assert(offsetof(projet_v5_t, batterie) + offsetof(batterie_v5_t, modele) == TAILLE_V4,
                "la version 4 d'un projet ne se relirait plus");
 _Static_assert(offsetof(projet_v5_t, batterie) == TAILLE_V3, "la version 3 d'un projet ne se relirait plus");
-_Static_assert(NB_PARAMS == PARAMS_V5, "un réglage ajouté : le compléter dans depuis_v5");
-_Static_assert(offsetof(projet_t, nb_scenes) == TAILLE_V6, "la version 6 d'un projet ne se relirait plus");
-_Static_assert(offsetof(projet_t, samples) == TAILLE_V7, "la version 7 d'un projet ne se relirait plus");
-_Static_assert(offsetof(projet_t, grains) == TAILLE_V8, "la version 8 d'un projet ne se relirait plus");
-// Un champ ajouté se reporte dans morceaux/sds.py, qui écrit la même image.
-_Static_assert(sizeof(projet_t) == 3520, "le projet a changé de taille : une version de plus, et morceaux/sds.py");
+
+// Les versions 6 à 9 : le projet d'aujourd'hui, à ses patchs près, qui avaient 40
+// réglages. La version 6 s'arrêtait au set, la 7 aux samples, la 8 au sampler.
+typedef struct
+{
+    uint8_t debut[offsetof(piste_t, patch)];
+    uint8_t patch[NB_PARAMS_V9];
+} piste_v9_t;
+
+#define SUITE_V9 offsetof(projet_t, batterie)       // d'ici à la fin, rien n'a changé que la place
+
+typedef struct
+{
+    uint8_t entete[offsetof(projet_t, pistes)];
+    piste_v9_t pistes[NB_PISTES];
+    uint8_t suite[sizeof(projet_t) - SUITE_V9];
+} projet_v9_t;
+
+#define PLACE_V9(champ) (offsetof(projet_v9_t, suite) + offsetof(projet_t, champ) - SUITE_V9)
+_Static_assert(PARAMS_V5 == NB_PARAMS_V9, "de la version 3 à la 9, un patch a 40 réglages");
+_Static_assert(PLACE_V9(nb_scenes) == TAILLE_V6, "la version 6 d'un projet ne se relirait plus");
+_Static_assert(PLACE_V9(samples) == TAILLE_V7, "la version 7 d'un projet ne se relirait plus");
+_Static_assert(PLACE_V9(grains) == TAILLE_V8, "la version 8 d'un projet ne se relirait plus");
+_Static_assert(sizeof(projet_v9_t) == TAILLE_V9, "la version 9 d'un projet ne se relirait plus");
+// Un champ ajouté se reporte dans morceaux/sds.py, qui écrit la version 9.
+_Static_assert(sizeof(projet_t) == TAILLE_V9 + NB_PISTES * (NB_PARAMS - NB_PARAMS_V9),
+               "le projet a changé de taille : une version de plus");
 
 static void depuis_v2(const projet_v2_t *a, projet_t *p)
 {
@@ -743,9 +764,38 @@ static void depuis_v5(const projet_v5_t *a, bool avec_batterie, projet_t *p)
     b->muets = y->muets;
 }
 
+// Les « taille » premiers octets d'un projet des versions 6 à 9 ; ce que la version
+// n'avait pas reste celui d'un projet vide.
+static void depuis_v9(const uint8_t *o, size_t taille, projet_t *p)
+{
+    projet_vide(p);
+    memcpy(p, o, offsetof(projet_t, pistes));
+    p->version = PROJET_VERSION;
+    p->taille = sizeof(projet_t);
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        const uint8_t *x = o + offsetof(projet_v9_t, pistes) + (size_t)t * sizeof(piste_v9_t);
+        memcpy(&p->pistes[t], x, sizeof(piste_v9_t));
+    }
+    memcpy((uint8_t *)p + SUITE_V9, o + offsetof(projet_v9_t, suite), taille - offsetof(projet_v9_t, suite));
+}
+
+// Les patchs d'un projet d'avant la version 10, une fois ses samples lus : sur une piste
+// qui en joue un, la quatrième case du LFO ne menait rien.
+static void patchs_depuis_v9(projet_t *p)
+{
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        patch_depuis_v9(&p->pistes[t].patch);
+        if (p->samples[t][0])
+            p->pistes[t].patch.p[P_LFO_LARGEUR] = 0;
+    }
+}
+
 // Un projet d'avant le set : une scène, ce qu'il jouait.
 static int sans_set(projet_t *p)
 {
+    patchs_depuis_v9(p);
     p->scenes[0].jouent = projet_jouent(p);
     return projet_valider(p);
 }
@@ -761,24 +811,20 @@ int projet_relire(const void *octets, size_t taille, projet_t *p)
         memcpy(p, o, sizeof(projet_t));
         return projet_valider(p);
     }
-    if ((version == 8 && taille >= TAILLE_V8) || (version == 7 && taille >= TAILLE_V7))
+    static const uint16_t TAILLES_V9[4] = { TAILLE_V6, TAILLE_V7, TAILLE_V8, TAILLE_V9 };
+    if (version >= 7 && version <= 9 && taille >= TAILLES_V9[version - 6])
     {
-        // Sans le sampler (des zéros : chaque sample d'un trait, les fûts à
-        // leurs modèles) ; la version 7, sans sample non plus.
-        projet_vide(p);
-        memcpy(p, o, version == 8 ? TAILLE_V8 : TAILLE_V7);
-        p->version = PROJET_VERSION;
-        p->taille = sizeof(projet_t);
+        // La version 8, sans le sampler (des zéros : chaque sample d'un trait, les
+        // fûts à leurs modèles) ; la version 7, sans sample non plus.
+        depuis_v9(o, TAILLES_V9[version - 6], p);
+        patchs_depuis_v9(p);
         return projet_valider(p);
     }
     if (version == 6 && taille >= TAILLE_V6)
     {
         // Sans le set : une scène, ce que jouait le projet ; la batterie à
         // son volume et son envoi tels quels.
-        projet_vide(p);
-        memcpy(p, o, TAILLE_V6);
-        p->version = PROJET_VERSION;
-        p->taille = sizeof(projet_t);
+        depuis_v9(o, TAILLE_V6, p);
         p->batterie.volume = 100;
         p->batterie.envoi = 100;
         return sans_set(p);

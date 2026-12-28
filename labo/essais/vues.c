@@ -808,9 +808,9 @@ static void essai_portrait(void)
     // Une page parle à sa place, tant qu'elle est là.
     page_ouvrir("sound_card");
     portrait_dire("PADS · CARD", (const char *const[3]){ "FORM", "FROM", NULL },
-                  (const char *const[3]){ "Patch, 40 settings", "Brume", "rien" });
+                  (const char *const[3]){ "Patch, 68 settings", "Brume", "rien" });
     images(3, NULL);
-    VERIFIER(!strcmp(portrait_texte(0), "PADS · CARD") && !strcmp(portrait_texte(1), "Patch, 40 settings")
+    VERIFIER(!strcmp(portrait_texte(0), "PADS · CARD") && !strcmp(portrait_texte(1), "Patch, 68 settings")
              && !*portrait_texte(3), "dit par la page : « %s »", portrait_texte(0));
     page_ouvrir("sound_new");
     images(3, NULL);
