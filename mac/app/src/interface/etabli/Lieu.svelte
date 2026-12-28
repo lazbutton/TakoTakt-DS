@@ -25,7 +25,7 @@
   import { mesure } from './mesure.svelte';
   import Mot from './Mot.svelte';
   import { cleDeLaPlace, ecranVu, enBas, serieDe, type Acte, type Ecran, type Place, type Pose } from './places';
-  import { COURT, ongletCourt } from './taille';
+  import { CIBLE, COURT, ongletCourt } from './taille';
   import { bande as bandeTrouvee, etagere as etagereTrouvee } from './trouver';
 
   interface Props {
@@ -47,6 +47,9 @@
     /** Une ligne à la place des noms des écrans (les familles, à PICK) : les écrans n'ont alors pas de nom. Elle reste
      * quand une feuille s'ouvre, à la place de son titre, et ferme la feuille elle-même. */
     rangee?: Snippet;
+    /** Cette ligne est celle des familles : debout et à l'étroit, elle peut prendre deux lignes (`flex-wrap` dans le
+     * morceau qu'on donne), et le socle lui en laisse la hauteur (taille.ts, « deuxLignes »). */
+    familles?: boolean;
     /** Ce qui s'ouvre à la place des écrans ; le socle écrit son titre et CLOSE. */
     feuille?: {
       readonly titre: string;
@@ -69,13 +72,16 @@
     etapes = 6,
     pleine,
     rangee,
+    familles = false,
     feuille = null,
     depart = 0,
     manque,
   }: Props = $props();
 
   const auSon = $derived(onglets !== undefined);
-  const t = $derived(mesure.pour({ etapes: auSon ? etapes : 0, compose: etabli.section === 'compose' }));
+  const t = $derived(
+    mesure.pour({ etapes: auSon ? etapes : 0, compose: etabli.section === 'compose', familles: familles && auSon }),
+  );
   const court = $derived(t.facon === 'court');
   const l = $derived(t.ecran);
 
@@ -113,16 +119,27 @@
   /** Les pixels par point des noms et des mots d'action. */
   const kDesNoms = $derived(2.4 * t.z);
   const kDesActes = $derived(court ? 1.6 : 2.1 * t.z);
-  /** Plusieurs écrans pour une place : leurs noms se serrent pour tenir au-dessus d'un seul. */
+  /**
+   * Plusieurs écrans pour une place : leurs noms se serrent pour tenir au-dessus d'un seul. On compte ce que la ligne
+   * prend vraiment : ses marges, les mots d'action à leur taille, et sous un doigt les 44 points de chaque bouton (dont
+   * 12 recouvrent ses voisins), qu'un nom court ne rend pas en rétrécissant. Cinq noms au-dessus d'un écran de 383
+   * points (COMPOSE, debout) dépassaient de 6 sans cela.
+   */
   function serrage(place: Place, actes: readonly Acte[]): { k: number; ecart: number } {
-    const points =
-      place.ecrans.reduce((a, e) => a + largeurPetit(e.noms[0] ?? '') + 2, 0) +
-      actes.reduce((a, x) => a + largeurPetit(x.mot) + 12, 0);
-    const n = place.ecrans.length + actes.length;
-    const dispo = l - 12;
-    const ecart = points * kDesNoms + 22 * (n - 1) > dispo ? 12 : 22;
-    return { k: borne((dispo - ecart * (n - 1)) / points, 1.35, kDesNoms), ecart };
+    const doigt = mesure.doigt;
+    const prend = (large: number): number => (doigt ? Math.max(large, CIBLE - 12) : large);
+    const noms = place.ecrans.map((e) => largeurPetit(e.noms[0] ?? '') + 2);
+    const mots = actes.reduce((a, x) => a + prend((largeurPetit(x.mot) + 8) * kDesActes), 0);
+    // Le vide qui pousse les mots d'action à droite compte pour un : il a ses deux écarts.
+    const n = noms.length + (actes.length > 0 ? actes.length + 1 : 0);
+    const total = (k: number, ecart: number): number =>
+      (doigt ? 18 : 8) + noms.reduce((a, points) => a + prend(points * k), 0) + mots + ecart * (n - 1);
+    for (const ecart of [22, 12, 8])
+      for (let k = kDesNoms; k >= K_MIN; k -= 0.05) if (total(k, ecart) <= l) return { k, ecart };
+    return { k: K_MIN, ecart: 8 };
   }
+  /** En dessous, un nom ne se lit plus. */
+  const K_MIN = 1.2;
 
   // --- Sur un téléphone : une seule ligne de noms -----------------------------------------------------
 
@@ -318,7 +335,7 @@
     <div class="tuiles">
       {#if feuille !== null}
         {#if rangee !== undefined}
-          <div class="legende toute rangee">{@render rangee()}</div>
+          <div class={['legende', 'toute', 'rangee', { deux: t.deuxLignes }]}>{@render rangee()}</div>
         {:else}
           <div class="legende toute">
             <span class="nom"><Mot texte={feuille.titre} k={kDesNoms} gris={8} /></span>
@@ -333,7 +350,7 @@
         <div class="manque" style:height="{l / 2}px"><Mot texte={manque ?? page} r={3} k={kDesNoms} gris={6} /></div>
       {:else if court}
         {#if rangee !== undefined}
-          <div class="legende toute rangee">{@render rangee()}</div>
+          <div class={['legende', 'toute', 'rangee', { deux: t.deuxLignes }]}>{@render rangee()}</div>
         {:else}
           <div
             class="legende toute feuillets"
@@ -364,7 +381,9 @@
           {#each vues as i (i)}{@render ecranDe(i)}{/each}
         {/if}
       {:else}
-        {#if rangee !== undefined}<div class="legende toute rangee">{@render rangee()}</div>{/if}
+        {#if rangee !== undefined}<div class={['legende', 'toute', 'rangee', { deux: t.deuxLignes }]}>
+            {@render rangee()}
+          </div>{/if}
         {#each places as place, i (i)}
           {#if place.large === true && t.facon === 'couche'}
             <section class="tuile large" data-place={cleDeLaPlace(page, i)}>
@@ -476,6 +495,13 @@
   }
   .rangee {
     margin-bottom: calc(-1 * var(--gv));
+  }
+  /* Les familles, debout et à l'étroit : deux lignes. */
+  .rangee.deux {
+    height: auto;
+    min-height: calc(2 * var(--hl));
+    flex-wrap: wrap;
+    padding-bottom: 8px;
   }
   .ecran {
     display: grid;

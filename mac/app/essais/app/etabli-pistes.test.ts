@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ETABLI } from '../../src/interface/textes/etabli';
+import { ETAPES_DU_SON } from '../../src/interface/textes/etabli-sound';
 import { ouvrirEtabli, TAILLES, toutFermerLesCoques, type EtabliOuvert } from './etabli';
 import { ARPEGE, BASSE, s } from './parcours';
 
@@ -122,6 +123,8 @@ describe('les pistes, le plan et les annonces', () => {
 
   it('une annonce ne couvre pas l’écran qu’on est en train de régler', async () => {
     const e = await ouvrirEtabli('pistes-annonce', TAILLES.iphone);
+    // SOUND s'ouvre sur PICK : l'iris est à TONE.
+    await e.nom(ETAPES_DU_SON.tone);
     const iris = await e.brique('iris');
     const ou = (): Promise<string | null> => e.page(`${ETAT}.briques.ouPasser('iris')`);
     expect(await ou()).toBe('iris');
