@@ -32,6 +32,7 @@ Chaque fiche est une session Claude Code, comme dans les plans d'avant : son wor
   - **À 4 au lieu de 8** : rien de perdu sur une FM aiguë (−138 dB sur C7), 17 dB sur une scie saturée à fond (−90 → −73 dB sur C6).
   - **`pont-coque/fichiers.ts` existe déjà** (les derniers morceaux, rouvrir, enregistrer dans le dossier) : sans lui l'app ne s'ouvrait sur aucun morceau. S411 en part. `atelier_importer` est là pour elle aussi.
   - **Une page qu'iOS arrête** derrière rouvre le dernier morceau, mais perd ce qui n'était pas enregistré : S411 enregistre en passant derrière.
+- **Sur ton iPhone 14 Pro, le 28 décembre 2026 vers 1 h** : l'app installée par `iphone.sh --signer` puis `--installer` (essayés pour la première fois, sur ton « Installe sur mon iphone »), lancée par toi : « Ça marche, la démo joue ». C'est le premier son du moteur de l'Atelier sur un téléphone. Pas encore dit : s'il craque, ce qu'il donne au casque, et le verdict du banc.
 
 ## Ce qui reste, ce qui change, ce qui s'ajoute
 
