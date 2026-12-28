@@ -43,3 +43,14 @@ static void haut_son_sample(const uint8_t *p, couleur_t c, bool eclaire)
     valeur_unite(x + 6, y + 63, t, v->zones > 1 ? "zones" : "zone");
     d_clip_tout();
 }
+
+// L'onglet Smpl (l'aiguillage : HAUTS_SON, page_son.h) : l'ancien écran du haut, en attendant ; un nuage compris (grain_haut).
+static void bande_sample(void)
+{
+    bande_resume();
+}
+
+static void haut_sample(void)
+{
+    haut_son_avant();
+}
