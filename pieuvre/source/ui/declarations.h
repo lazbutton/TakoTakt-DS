@@ -15,8 +15,7 @@ static void haut_son_avant(void);
 static void bande_resume(void);
 
 // page_son_env.h
-static void haut_son_env(const uint8_t *p, couleur_t c, bool eclaire);
-static void haut_son_lfo(const uint8_t *p, couleur_t c, bool eclaire);
+static bool haut_phare(void);
 
 // page_sons.h
 static int base_clavier(void);

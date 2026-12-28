@@ -613,24 +613,6 @@ static void vu_ampoule(void)
     }
 }
 
-// STEREO, VOLUME, PAN, ECHO : le phare (P21). v : PAN de −100 à 100, STEREO de 0 à 200, ECHO et VOLUME de 0 à 100.
-static void vu_phare(int id)
-{
-    static const uint8_t R[4] = { P_PAN, P_STEREO, P_ECHO, P_VOLUME };
-    const uint8_t *p = patch_son()->p;
-    etat_t E = { .v = { (int16_t)((p[P_PAN] - 64) * 100 / 64), (int16_t)(p[P_STEREO] * 200 / 127), (int16_t)(p[P_ECHO] * 100 / 127), (int16_t)(p[P_VOLUME] * 100 / 127) },
-                 .actif = -1, .piste = (int8_t)piste_son() };
-    for (int i = 0; i < 4; i++)
-        if (id == F_PARAM + R[i])
-            E.actif = (int8_t)i;
-    if (haut_du(dessin_phare, &E, 0, seq_joue()))
-    {
-        char t[4][16];
-        dits_du_son(&E, t, R);
-        haut_dessin(dessin_phare, &E);
-    }
-}
-
 static void haut_filtre(void)
 {
     int ids[8];
@@ -650,7 +632,7 @@ static void haut_osc(void)
         case VU_COLLINE: vu_colline(); break;
         case VU_AMPOULE: vu_ampoule(); break;
         case VU_IRIS: vu_iris(id); break;
-        case VU_PHARE: vu_phare(id); break;
+        case VU_PHARE: haut_phare(); break;     // page_son_env.h
         default: vu_balance(ids, croix_du_son(ids)); break;
     }
     bande_resume();
@@ -699,8 +681,6 @@ static void haut_son_avant(void)
     if (sample && !grain_haut(p, c, U.groupe == GROUPE_GRAIN))
         haut_son_sample(p, c, U.groupe == GROUPE_OSC || U.groupe == GROUPE_PLUS);
     entre_deux();
-    haut_son_env(p, c, U.groupe == GROUPE_ENV);
-    haut_son_lfo(p, c, U.groupe == GROUPE_LFO);
 }
 
 // L'AIGUILLAGE DE L'ÉCRAN DU HAUT (quel_son). Chaque onglet, chaque vue a deux fonctions dans le fichier de sa fiche : `haut_…` dessine tout ce qui

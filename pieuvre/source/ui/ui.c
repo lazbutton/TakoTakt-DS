@@ -49,6 +49,7 @@
 #include "../outils/outils.h"
 #include "cadence.h"
 #include "dessin.h"
+#include "lfo_vivant.h"
 #include "textes.h"
 
 // L'interface est UN programme en plusieurs fichiers : une fiche de PLAN.md, ses fichiers. Tout y est « static » (le

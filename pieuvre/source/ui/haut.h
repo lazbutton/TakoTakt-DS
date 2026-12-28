@@ -238,7 +238,9 @@ static void bande_son(int piste, const char *nom, const char *resume)
     lib(&T, PX(G_HAUT), PX(nom ? BANDE_Y + 2 : BANDE_Y + 9), dire(NOMS_PISTES[piste]), BLANC, GAUCHE);
     if (nom)
         mot(&V, MOT_10, PX(G_HAUT), PX(BANDE_Y + 14), nom, BLANC, GAUCHE);
-    lib(&V, PX(D_HAUT), PX(nom ? BANDE_Y + 16 : BANDE_Y + 9), resume, FAIBLE, DROITE);
+    // (un nom long : ce qu'il est monte d'une ligne, plutôt que de passer dessous)
+    const bool large = nom && largeur_mot(MOT_10, nom) + largeur_mot(MOT_7, resume) > PX(D_HAUT - G_HAUT - 6);
+    lib(&V, PX(D_HAUT), PX(!nom ? BANDE_Y + 9 : large ? BANDE_Y + 2 : BANDE_Y + 16), resume, FAIBLE, DROITE);
 }
 
 // Le morceau : son nom ; sa tonalité et ses voix.

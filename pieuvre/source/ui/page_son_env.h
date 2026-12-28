@@ -1,170 +1,197 @@
-// TakoTakt avec la pieuvre. Compo › Son : l'écran du haut des enveloppes et des LFO. Fiche P21.
+// TakoTakt avec la pieuvre. Compo › Son : l'écran du haut des enveloppes, des LFO, et de la place de la piste. Fiche P21.
+//
+// Les dessins montrent ce qu'on entend : leurs formes sont les lois du synthé (dessins/env.h), le LFO est à sa vraie phase
+// (lfo_vivant.h). À l'arrêt, l'instant de repos de la maquette.
 
-// Une enveloppe dans « l » colonnes de « hauteur » pixels : le haut de chacune, de 0 (en
-// bas) à « hauteur » ; −1 passé la fin du relâchement. Sa forme est celle qu'on entend :
-// l'attaque droite, la tenue, le déclin et le relâchement qui s'aplatissent, sa courbe
-// par-dessus. Les temps ne sont pas à l'échelle : chacun a sa largeur, de 4 à 24.
-static void tracer_enveloppe(const uint8_t *p, const uint8_t cases[8], int l, int hauteur, int8_t *haut)
+// Rien ne joue sur cette piste, et la dernière note qu'on a écoutée s'est éteinte.
+static bool son_au_repos(int t)
 {
-    // e^(−3 u), ramenée de 1 à 0, en seize pas
-    static const uint8_t CHUTE[17] = { 255, 206, 166, 132, 104, 81, 62, 47, 34, 25, 17, 11, 8, 5, 3, 1, 0 };
-    const int maintien = p[cases[2]] * 255 / 127, tenue = p[cases[4]], courbe = p[cases[5]] - 64;
-    const int fin[5] = { 4 + p[cases[0]] * 20 / 127, tenue ? 2 + tenue * 14 / 127 : 0, 4 + p[cases[1]] * 20 / 127, 16,
-                         4 + p[cases[3]] * 20 / 127 };
-    int x = 0;
-    for (int e = 0; e < 5; e++)
-        for (int i = 0; i < fin[e] && x < l; i++, x++)
-        {
-            const int u = i * 16 * 256 / fin[e], k = u >> 8;
-            const int chute = CHUTE[k] + (((CHUTE[k + 1] - CHUTE[k]) * (u & 255)) >> 8);
-            int v = 255;
-            if (e == 0)
-                v = i * 255 / fin[0];
-            else if (e == 2)
-                v = maintien + (255 - maintien) * chute / 255;
-            else if (e == 3)
-                v = maintien;
-            else if (e == 4)
-                v = maintien * chute / 255;
-            v += v * (255 - v) / 255 * courbe / 64;
-            haut[x] = (int8_t)((v * hauteur + 127) / 255);
-        }
-    if (x < l)
-        haut[x++] = 0;
-    for (; x < l; x++)
-        haut[x] = -1;
+    return !seq_joue() && MUSIQUE.note[t].age >= PAS(16);
 }
 
-// Les trois enveloppes : celle de la sous-page choisie pleine, dans la couleur de la
-// piste ; derrière, en sombre, les autres que le son entend.
-static void haut_son_env(const uint8_t *p, couleur_t c, bool eclaire)
+// Quand la note s'est-elle lâchée : MUSIQUE ne garde que son début. (Suivi tant que la page est ouverte ; -1 : pas vu.)
+static int32_t note_lachee(int t)
 {
-    const int choisie = sous_page_de(GROUPE_ENV);
-    uint32_t sg = sig(sig(sig(c, eclaire), 3), choisie);
+    static struct { int8_t piste; bool tenait; int32_t age, lachee; } L;
+    const note_jouee_t *N = &MUSIQUE.note[t];
+    if (t != L.piste || N->tenue || N->age < L.age)
+        L.lachee = -1;
+    else if (L.tenait)
+        L.lachee = N->age;
+    L.piste = (int8_t)t;
+    L.tenait = N->tenue;
+    L.age = N->age;
+    return L.lachee;
+}
+
+static uint32_t sig_sous_pages(int groupe)
+{
+    const uint8_t *p = patch_son()->p;
+    uint32_t s = sig(groupe, sous_page_de(groupe));
+    for (int e = 0; e < nb_sous_pages(groupe); e++)
+        s = sig(sig_texte(s, nom_sous_page(groupe, e)), sous_page_sert(groupe, e));
+    for (int e = 0; e < nb_sous_pages(groupe); e++)
+        for (int k = 0; k < 8; k++)
+            s = sig(s, p[SOUS_PAGES[groupe][e].p[k]]);
+    return s;
+}
+
+static enveloppe_t enveloppe_du_son(int e)
+{
+    const uint8_t *p = patch_son()->p, *c = SOUS_PAGES[GROUPE_ENV][e].p;
+    return (enveloppe_t){ p[c[0]], p[c[1]], p[c[2]], p[c[3]], p[c[4]], (int8_t)(p[c[5]] - COURBE_DROITE) };
+}
+
+// L'onglet ENV : les montagnes. Celle de la sous-page choisie ; derrière, en pointillé, les autres que le son entend.
+static void dessin_env(void)
+{
+    const int t = piste_son(), choisie = sous_page_de(GROUPE_ENV);
+    const int32_t lachee = note_lachee(t);
+    if (haut_attend())
+        return;
+    int ids[8];
+    cases_du_son(ids);
+    const int i = croix_du_son(ids);
+    montagnes_t Q = { .ici = enveloppe_du_son(choisie), .tout = i >= 4, .arret = son_au_repos(t), .tempo = (uint16_t)seq_tempo_x10(), .lachee = lachee };
+    etat_t E = { .actif = (int8_t)(i < 0 ? -1 : i & 3), .piste = (int8_t)t, .plus = &Q };
+    if (!haut_du(dessin_montagnes, &E, sig(sig(sig_sous_pages(GROUPE_ENV), Q.tout), Q.arret), seq_joue()))
+        return;
     for (int e = 0; e < 3; e++)
-        for (int k = 0; k < 8; k++)
-            sg = sig(sg, p[SOUS_PAGES[GROUPE_ENV][e].p[k]]);
-    sg = sig(sig(sg, sous_page_sert(GROUPE_ENV, 1)), sous_page_sert(GROUPE_ENV, 2));
-    const char *nom = nom_sous_page(GROUPE_ENV, choisie);
-    if (!zone(cle(W_DECOR, 144), sig_texte(sg, nom)))
-        return;
-    enum { L = 110, H = 40 };
-    const int x = 4, y = 108, x0 = x + 6, bas = y + 60;
-    panneau_haut(x, y, 122, 68, "ENVELOPPES", nom, eclaire, c);
-    d_rect(x0, bas, L, 1, C_CASE);
-    int8_t haut[L];
-    // L'aire de la choisie d'abord, puis les traits des autres, et le sien par-dessus.
-    for (int tour = 0; tour < 4; tour++)
-    {
-        const int e = tour == 0 || tour == 3 ? choisie : (tour - 1 >= choisie ? tour : tour - 1);
-        if (e != choisie && !sous_page_sert(GROUPE_ENV, e))
-            continue;
-        tracer_enveloppe(p, SOUS_PAGES[GROUPE_ENV][e].p, L, H, haut);
-        if (!tour)
-            for (int i = 0; i < L && haut[i] >= 0; i++)
-                d_rect(x0 + i, bas - haut[i], 1, haut[i], melange(C_FACADE, c, 3));
-        else
-            for (int i = 1; i < L && haut[i] >= 0; i++)
-                tracer(x0 + i - 1, bas - haut[i - 1], x0 + i, bas - haut[i], e == choisie ? c : melange(C_FACADE, c, 7));
-    }
-    d_clip_tout();
-}
-
-// Une forme de LFO à une place de son tour (0 à 255), de −a à a, comme au synthé
-// (lfo_suivant) ; « tour » : lequel, pour les deux formes au hasard.
-static int forme_lfo(int forme, int ph, int tour, int a)
-{
-    static const int8_t HASARD[4] = { -70, 95, 20, -110 };      // sur 127
-    switch (forme)
-    {
-        case 0: return ph < 128 ? a - ph * 2 * a / 128 : -a + (ph - 128) * 2 * a / 128;
-        case 1: return ph < 128 ? a : -a;
-        case 2: return a - ph * 2 * a / 256;
-        case 3: return HASARD[tour & 3] * a / 127;
-        case 5: return -a + ph * 2 * a / 256;
-        case 6:
-        {
-            const int de = HASARD[tour & 3], vers = HASARD[(tour + 1) & 3], d = ph * ph / 256 * (768 - 2 * ph) / 256;
-            return (de + (vers - de) * d / 256) * a / 127;
-        }
-        case 7:
-        {
-            const int r = 256 - ph;
-            return a - 2 * a * (r * r / 256 * r / 256) / 256;
-        }
-        default: return (int)(a * sinf(ph * 6.2831853f / 256.0f));
-    }
-}
-
-// Le LFO choisi : sa forme sur deux tours (quatre au hasard), qui s'ouvre s'il entre en
-// fondu, et ce qu'il mène ; derrière, en sombre, l'autre s'il mène quelque chose.
-static void haut_son_lfo(const uint8_t *p, couleur_t c, bool eclaire)
-{
-    const int choisi = sous_page_de(GROUPE_LFO);
-    const bool autre = sous_page_sert(GROUPE_LFO, !choisi);
-    uint32_t sg = sig(sig(sig(sig(c, eclaire), 4), choisi), autre);
-    for (int e = 0; e < 2; e++)
-        for (int k = 0; k < 8; k++)
-            sg = sig(sg, p[SOUS_PAGES[GROUPE_LFO][e].p[k]]);
-    const uint8_t *lui = SOUS_PAGES[GROUPE_LFO][choisi].p;
-    const char *timbre = nom_reglage(lui[7]);
-    if (!zone(cle(W_DECOR, 145), sig_texte(sg, timbre)))
-        return;
-    char forme[16], vit[16], droite[40];
-    synthe_texte_valeur(lui[0], p[lui[0]], forme);
-    const int allure = p[lui[2]] ? lui[2] : lui[1];     // calé au tempo, ou à sa vitesse
-    synthe_texte_valeur(allure, p[allure], vit);
-    snprintf(droite, sizeof(droite), "%s · %s", forme, vit);
-    const int x = 130, y = 108;
-    panneau_haut(x, y, 122, 68, nom_sous_page(GROUPE_LFO, choisi), droite, eclaire, c);
-    const int x0 = x + 6, L = 110, ym = y + 26, A = 9;
-    d_rect(x0, ym, L, 1, C_CASE);
-    for (int passe = autre ? 0 : 1; passe < 2; passe++)
-    {
-        const uint8_t *q = SOUS_PAGES[GROUPE_LFO][passe ? choisi : !choisi].p;
-        const int f = p[q[0]], tours = f == 3 || f == 6 ? 4 : 2;
-        const bool fondu = p[q[3]] > 1;
-        int py = 0;
-        for (int i = 0; i <= L; i++)
-        {
-            const int t = i * tours * 256 / L;
-            int v = forme_lfo(f, i == L ? 255 : t & 255, i == L ? tours - 1 : t >> 8, A);
-            if (fondu)
-                v = v * i / L;
-            const int yy = ym - v;
-            if (i)
-                tracer(x0 + i - 1, py, x0 + i, yy, passe ? c : melange(C_FACADE, c, 6));
-            py = yy;
-        }
-    }
-    // Ce qu'il mène, et de combien
-    static const char *const NOMS[4] = { "Haut.", "Filtre", "Vol.", NULL };
+        if (e != choisie && sous_page_sert(GROUPE_ENV, e))
+            Q.autres[Q.nb++] = enveloppe_du_son(e);
+    rangee_t R;
+    rangee_du_son(&R, ids, i);
     for (int k = 0; k < 4; k++)
     {
-        const int v = p[lui[4 + k]], xk = x + 6 + k * 28;
-        tx(xk, y + 50, &POLICE_PETITE, v ? C_SECOND : C_LEGENDE, NOMS[k] ? NOMS[k] : (!strcmp(timbre, "Largeur") ? "Larg." : timbre));
-        txf(xk, y + 63, &POLICE_FORTE, v ? C_TEXTE : C_LEGENDE, "%d", v);
+        E.dits[k] = R.dits[k];
+        Q.noms[k] = R.noms[k];
     }
-    d_clip_tout();
+    haut_dessin(dessin_montagnes, &E);
 }
 
-// L'écran du haut des deux onglets (l'aiguillage : HAUTS_SON, page_son.h) : l'ancien, en attendant.
+// Ce que pousse le plus un LFO : laquelle de ses quatre cases du bas.
+static int plus_forte(const uint8_t *cases)
+{
+    const uint8_t *p = patch_son()->p;
+    int m = 4;
+    for (int k = 5; k < 8; k++)
+        if (p[cases[k]] > p[cases[m]])
+            m = k;
+    return m;
+}
+
+static onde_lfo_t onde_du_son(int t, int n, bool repos)
+{
+    const uint8_t *p = patch_son()->p, *c = SOUS_PAGES[GROUPE_LFO][n].p;
+    onde_lfo_t O = { .forme = p[c[0]], .dose = p[c[plus_forte(c)]], .fondu = 256 };
+    // Sa vitesse, en rang : calée, ses tours en LFO_CYCLE pas ; libre, de 0,05 à 20 Hz, en 1/256 d'octave autour d'un tour par pas
+    if (p[c[2]])
+        O.rang = (int16_t)rang_lfo(LFO_TEMPOS[p[c[2]]] * 65536u / LFO_CYCLE);
+    else
+        O.rang = (int16_t)borner(rang_lfo((150u << 16) / (uint32_t)seq_tempo_x10()) + p[c[1]] * 2213 / 127 - 1106, 0, 2048);
+    if (!repos)
+    {
+        lfo_vivant(t, n, &O);
+        return O;
+    }
+    O.phase = (int32_t)(tours_lfo(O.rang) * PAS(1.1) / 256);
+    if (O.forme == ONDE_HASARD || O.forme == ONDE_DERIVE)
+        for (int k = 0; k < TIRAGES; k++)
+            O.tirages[k] = (int16_t)(hasard((O.phase >> 16) - 1 + k, 5) / 2 - 16384);
+    return O;
+}
+
+// L'onglet LFO : le bateau. Un LFO mène plusieurs choses ; on dit celle où est la croix, sinon la plus forte.
+static void dessin_lfo(void)
+{
+    if (haut_attend())
+        return;
+    const int t = piste_son(), choisi = sous_page_de(GROUPE_LFO);
+    const uint8_t *p = patch_son()->p, *cases = SOUS_PAGES[GROUPE_LFO][choisi].p;
+    static const int8_t ACTIF[8] = { 0, 1, 1, -1, 2, 2, 2, 2 };
+    int ids[8];
+    cases_du_son(ids);
+    const int i = croix_du_son(ids), vise = i >= 4 ? i : plus_forte(cases);
+    bateau_t Q = { .deux = sous_page_sert(GROUPE_LFO, !choisi), .arret = son_au_repos(t), .numero = (uint8_t)(choisi + 1) };
+    etat_t E = { .actif = i < 0 ? -1 : ACTIF[i], .piste = (int8_t)t, .plus = &Q };
+    if (!haut_du(dessin_bateau, &E, sig(sig(sig(sig_sous_pages(GROUPE_LFO), vise), Q.arret), seq_tempo_x10()), seq_joue()))
+        return;
+    Q.ici = onde_du_son(t, choisi, Q.arret);
+    Q.ici.dose = p[cases[vise]];
+    if (Q.deux)
+        Q.autre = onde_du_son(t, !choisi, Q.arret);
+    Q.vers = p[cases[vise]] || i >= 4 ? champ_dit(F_PARAM + cases[vise]) : dire_pour("Rien", "LFO");
+    char dits[3][16];
+    const int allure = p[cases[2]] ? cases[2] : cases[1];           // calé au tempo, ou à sa vitesse
+    champ_valeur(F_PARAM + cases[0], p[cases[0]], dits[0], sizeof(dits[0]));
+    champ_valeur(F_PARAM + allure, p[allure], dits[1], sizeof(dits[1]) - 3);
+    if (allure == cases[1])
+        strcat(dits[1], " HZ");
+    champ_valeur(F_PARAM + cases[vise], p[cases[vise]], dits[2], sizeof(dits[2]));
+    for (int k = 0; k < 3; k++)
+        E.dits[k] = dits[k];
+    haut_dessin(dessin_bateau, &E);
+}
+
+// La sous-page VOICE, la croix sur STEREO, VOLUME, PAN ou ECHO : le phare. Faux : elle est ailleurs, rien n'est dessiné.
+static bool haut_phare(void)
+{
+    static const uint8_t R[4] = { P_PAN, P_STEREO, P_ECHO, P_VOLUME };
+    const uint8_t *p = patch_son()->p;
+    const int t = piste_son();
+    phare_t Q = { .arret = son_au_repos(t) };
+    etat_t E = { .actif = -1, .piste = (int8_t)t, .nom = dire(NOMS_PISTES[U.piste]), .plus = &Q };
+    for (int i = 0; i < 4; i++)
+    {
+        E.v[i] = (int16_t)(p[R[i]] - (i ? 0 : 64));
+        if (U.focus_haut == cle(W_CHAMP, F_PARAM + R[i]))
+            E.actif = (int8_t)i;
+    }
+    if (E.actif < 0)
+        return false;
+    if (haut_du(dessin_phare, &E, sig(U.piste, Q.arret), seq_joue()))
+    {
+        char dit_[16];
+        champ_valeur(F_PARAM + R[E.actif], p[R[E.actif]], dit_, sizeof(dit_));
+        E.dits[E.actif] = dit_;
+        haut_dessin(dessin_phare, &E);
+    }
+    return true;
+}
+
+// La bande : « AMP · FILTER BEHIND » ; « STARTS FREE · LFO 1 BEHIND ». Ce qu'on règle, et ce que le dessin montre derrière.
+static void bande_derriere(int groupe, const char *devant)
+{
+    const int choisie = sous_page_de(groupe);
+    char t[64];
+    int l = snprintf(t, sizeof(t), "%s", devant), nb = 0;
+    for (int e = 0; e < nb_sous_pages(groupe); e++)
+        if (e != choisie && sous_page_sert(groupe, e))
+            l += snprintf(t + l, sizeof(t) - (size_t)l, nb++ ? " + %s" : " · %s", dire_pour(nom_sous_page(groupe, e), "sous-page"));
+    if (nb)
+        snprintf(t + l, sizeof(t) - (size_t)l, " %s", dire("Derrière"));
+    bande_avec(t);
+}
+
 static void bande_env(void)
 {
-    bande_resume();
+    bande_derriere(GROUPE_ENV, dire_pour(nom_sous_page(GROUPE_ENV, sous_page_de(GROUPE_ENV)), "sous-page"));
 }
 
 static void haut_env(void)
 {
-    haut_son_avant();
+    dessin_env();
+    bande_env();
 }
 
 static void bande_lfo(void)
 {
-    bande_resume();
+    const int depart = patch_son()->p[SOUS_PAGES[GROUPE_LFO][sous_page_de(GROUPE_LFO)].p[3]];
+    bande_derriere(GROUPE_LFO, dire(!depart ? "Part libre" : depart == 1 ? "Part à la note" : "Part en fondu"));
 }
 
 static void haut_lfo(void)
 {
-    haut_son_avant();
+    dessin_lfo();
+    bande_lfo();
 }
