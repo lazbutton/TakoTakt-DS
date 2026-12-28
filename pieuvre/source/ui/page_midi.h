@@ -175,7 +175,7 @@ static void reglages_midi(void)
     MOT_TOUCHE(B_WIFI, 176, 26, 76, 34, MOT_7, 250, 37, DROITE, "Réseaux", CLAIR, M_MENE);
 
     // L'adresse du Mac et son port ; un point entre deux nombres, dans les deux pixels qui séparent les cases
-    entete(61, 4, 73, 248, "SESSION DU MAC", NULL, 0);
+    titre_lecture(61, 6, 65, "SESSION DU MAC");
     if (zone(cle(W_DECOR, 63), 1))
     {
         const vue_t V = vue_interface(BAS);

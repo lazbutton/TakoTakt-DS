@@ -222,15 +222,15 @@ static void choix_sous_pages(int groupe, int n, couleur_t c)
     }
 }
 
-// Les huit cases de l'onglet choisi, telles que ce son les montre. Rend faux là où il n'y en a pas (le piano, le nuage).
+// Les huit cases de l'onglet choisi, telles que ce son les montre. Rend faux là où il n'y en a pas (le piano, le nuage) : ce sont alors
+// celles d'OSC. (Un miroir peut recevoir l'onglet Grain de son chef avant le nuage qui va avec : l'écran du haut les lit quand même.)
 static bool cases_du_son(int ids[8])
 {
-    if (U.groupe >= NB_GROUPES)
-        return false;
-    const uint8_t *cases = SOUS_PAGES[U.groupe][nb_sous_pages(U.groupe) > 1 ? U.sous[U.groupe] : 0].p;
+    const int groupe = U.groupe < NB_GROUPES ? U.groupe : GROUPE_OSC;
+    const uint8_t *cases = SOUS_PAGES[groupe][nb_sous_pages(groupe) > 1 ? U.sous[groupe] : 0].p;
     for (int i = 0; i < 8; i++)
-        ids[i] = F_PARAM + (U.groupe == GROUPE_OSC && cases[i] == P_LARGEUR ? case_du_timbre(patch_son()->p) : cases[i]);
-    if (U.groupe == GROUPE_OSC && a_sample(piste_son()))
+        ids[i] = F_PARAM + (groupe == GROUPE_OSC && cases[i] == P_LARGEUR ? case_du_timbre(patch_son()->p) : cases[i]);
+    if (groupe == GROUPE_OSC && a_sample(piste_son()))
     {
         // Les demi-tons, le désaccord, la glisse et le jeu gardent leur place.
         ids[0] = F_SAMPLE;
@@ -238,7 +238,7 @@ static bool cases_du_son(int ids[8])
         ids[4] = F_DEPART;
         ids[5] = F_BOUCLE;
     }
-    return true;
+    return U.groupe < NB_GROUPES;
 }
 
 // Le préréglage (‹ ›), puis les groupes de réglages et le piano (♪) en

@@ -168,7 +168,7 @@ static void pastilles(void)
 
 // Les six sections des Réglages ; une septième, Rendus, quand son fragment la donne (pas sur la DS) : elles se serrent.
 static const uint8_t LARG6[NB_SECTIONS] = { 34, 51, 30, 38, 50, 45 };
-static const uint8_t LARG7[NB_SECTIONS + 1] = { 32, 44, 28, 34, 42, 36, 32 };
+static const uint8_t LARG7[NB_SECTIONS + 1] = { 30, 47, 27, 33, 46, 41, 24 };
 
 static void sections(void)
 {
@@ -177,7 +177,7 @@ static void sections(void)
     for (int s = 0, x = 4; s < nb; s++)
     {
         const int l = nb > NB_SECTIONS ? LARG7[s] : LARG6[s];
-        segment(W_SECTION, s, x, 0, l, 26, dire(s < NB_SECTIONS ? NOMS_SECTIONS[s] : "Rendus"),
+        segment(W_SECTION, s, x, 0, l, 26, dire(s < NB_SECTIONS ? NOMS_SECTIONS[s] : "Rendus|section"),
                 &(segment_t){ .choisi = U.section == s && U.page == PAGE_REGLAGES });
         x += l;
     }

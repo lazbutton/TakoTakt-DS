@@ -55,7 +55,8 @@ static void ligne_membre(int rang, int aid)
     static const char *const ENVOIS[] = { [ENVOI_EN_COURS] = "Reçoit", [ENVOI_RECU] = "Reçu", [ENVOI_ILLISIBLE] = "Illisible", [ENVOI_PERDU] = "Pas reçu" };
     const int envoi = ensemble_envoi()->membres[aid].etat;
     relever_ms(rang, (uint32_t)abs(m->ecart_us), m->aller_retour);
-    const char *quoi = ENVOIS[envoi];
+    // (« reçu » le temps que le pied le dise aussi : après, c'est s'il est à l'heure qu'on veut savoir)
+    const char *quoi = envoi == ENVOI_RECU && U.message_images <= 0 ? NULL : ENVOIS[envoi];
     bool alerte = envoi == ENVOI_ILLISIBLE || envoi == ENVOI_PERDU;
     int n = -1;
     if (!quoi && !(m->etat & ENS_CALE))

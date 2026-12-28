@@ -7,6 +7,7 @@
 #   commun     ce qui est sur toutes les pages, contre la maquette ; les textes, la cadence, la musique relevée, les moments
 #   interface  l'interface entière sur une fausse DS : l'essai d'aujourd'hui (../../essais/interface.c), compilé en place avec la
 #              nouvelle ; interface_32 : le même, comme une machine forte. Leurs écrans : captures/interface/captures/
+#   duel       l'interface d'aujourd'hui et la nouvelle, l'une contre l'autre : chef et miroir dans les deux sens, le groupe (duel.c)
 #   comparer   l'outil : ./comparer <rom.png> <maquette.png> <planche.png> [x y l h]
 #
 # Les planches côte à côte (maquette | ROM | différence) sont dans captures/. Ce que veulent dire les chiffres : LISEZMOI.md.
@@ -21,7 +22,7 @@ ENTETES := $(wildcard ../source/trait/*.h ../source/dessins/*.h *.h)
 # Chaque fiche a les siens ; rien à ajouter ici.
 PLANCHES := $(patsubst %.c,%,$(wildcard planche_*.c))
 
-tout: fabrique trait poulpe pas moments $(PLANCHES) comparer commun interface interface_32
+tout: fabrique trait poulpe pas moments $(PLANCHES) comparer commun interface interface_32 duel
 	mkdir -p captures/interface
 	./trait
 	./poulpe
@@ -30,6 +31,7 @@ tout: fabrique trait poulpe pas moments $(PLANCHES) comparer commun interface in
 	@set -e; for p in $(PLANCHES); do echo ./$$p; ./$$p; done
 	./commun
 	cd captures/interface && ../../interface && ../../interface_32
+	./duel
 
 # Ce que les outils fabriquent est bien ce qui est dans le dépôt
 fabrique:
@@ -54,7 +56,7 @@ comparer: comparer.c ../source/trait/couleurs.c $(ENTETES)
 	$(CC) $(CFLAGS) -DCOMPARER_SEUL -o $@ $(filter %.c,$^) -lz
 
 clean:
-	rm -rf trait poulpe pas moments $(PLANCHES) comparer commun interface interface_32 captures build *.dSYM
+	rm -rf trait poulpe pas moments $(PLANCHES) comparer commun interface interface_32 duel duel_ancienne_* duel_nouvelle_* captures build *.dSYM
 
 .PHONY: tout fabrique clean
 
@@ -90,3 +92,27 @@ build/16/faux_ds_feints.o: $(ESSAIS)/faux_ds.c feints.h
 	@$(CC) $(OPTIONS_JEU) -include feints.h -MMD -MP -c -o $@ $<
 commun: $(foreach f,$(filter-out %/faux_ds.c,$(COPIE)) $(COMMUN_AVEC),$(call objet,16,$(f))) build/16/faux_ds_feints.o
 	@$(CC) $(OPTIONS_JEU) -o $@ $^ -lm -lz
+
+# Le duel : une console par interface et par sorte de machine, et son lanceur. L'interface d'aujourd'hui se compile en place, dans
+# duel_ancienne.c ; la nouvelle, dans duel_nouvelle.c. La fausse DS cède son ensemble à duel_radio.c (duel_feints.h).
+define REGLE_DUEL
+build/$(1)/duel.o: duel.c duel.h
+	@mkdir -p build/$(1)
+	@$(CC) $(OPTIONS_JEU) $(if $(filter 32,$(1)),-DNB_VOIX_MAX=32) -DCONSOLE -MMD -MP -c -o $$@ $$<
+build/$(1)/duel_faux_ds.o: $(ESSAIS)/faux_ds.c duel_feints.h
+	@mkdir -p build/$(1)
+	@$(CC) $(OPTIONS_JEU) $(if $(filter 32,$(1)),-DNB_VOIX_MAX=32) -include duel_feints.h -MMD -MP -c -o $$@ $$<
+build/$(1)/duel_%.o: duel_%.c
+	@mkdir -p build/$(1)
+	@$(CC) $(OPTIONS_JEU) $(if $(filter 32,$(1)),-DNB_VOIX_MAX=32) -MMD -MP -c -o $$@ $$<
+build/$(1)/ds_dessin.o: $(JEU)/ds/dessin.c
+	@mkdir -p build/$(1)
+	@$(CC) $(OPTIONS_JEU) $(if $(filter 32,$(1)),-DNB_VOIX_MAX=32) -MMD -MP -c -o $$@ $$<
+duel_ancienne_$(1): build/$(1)/duel.o build/$(1)/duel_radio.o build/$(1)/duel_faux_ds.o build/$(1)/duel_ancienne.o build/$(1)/ds_dessin.o $(foreach f,$(COEUR) $(AUTOUR) $(ESSAIS)/png.c,$(call objet,$(1),$(f)))
+	@$(CC) $(OPTIONS_JEU) -o $$@ $$^ -lm
+duel_nouvelle_$(1): build/$(1)/duel.o build/$(1)/duel_radio.o build/$(1)/duel_faux_ds.o build/$(1)/duel_nouvelle.o $(foreach f,$(COEUR) $(AUTOUR) $(filter-out ../source/ui/ui.c,$(UI)) $(ESSAIS)/png.c,$(call objet,$(1),$(f)))
+	@$(CC) $(OPTIONS_JEU) -o $$@ $$^ -lm
+endef
+$(foreach v,16 32,$(eval $(call REGLE_DUEL,$(v))))
+duel: duel.c duel_ancienne_16 duel_ancienne_32 duel_nouvelle_16
+	$(CC) -std=gnu11 -O1 -Wall -Wextra -o $@ duel.c

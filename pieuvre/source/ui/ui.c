@@ -85,7 +85,7 @@
 #include "lot_nuage.h"
 #include "lot_futs.h"
 #include "lot_sequence.h"
-#include "../../../source/ds/ui_rendus.h"      // pas sur la DS : l'autre interface en est seule maîtresse
+#include "lot_rendus.h"
 #include "lot_sons.h"
 #include "gestes.h"
 #include "miroir.h"
@@ -100,7 +100,7 @@ static void page_reglages(void)
         case SECTION_MIDI: reglages_midi(); break;
         case SECTION_ECRAN: reglages_ecran(); break;
         case SECTION_ENSEMBLE: reglages_ensemble(); break;
-        case SECTION_RENDUS: rendus_dessiner(); break;      // de 25 à 161 (ui_rendus.h)
+        case SECTION_RENDUS: rendus_dessiner(); break;      // de 25 à 161 (lot_rendus.h)
         default: reglages_projet(); break;
     }
 }
@@ -121,7 +121,8 @@ static void haut_reglages(void)
             case SECTION_PROJET: haut_projet(); break;
             case SECTION_ECRAN: haut_ecran(); break;
             case SECTION_ENSEMBLE: haut_groupe(); break;
-            default: haut_lecture(); break;     // (les rendus : pas sur la DS)
+            case SECTION_RENDUS: haut_rendus(); break;
+            default: haut_lecture(); break;
         }
 }
 

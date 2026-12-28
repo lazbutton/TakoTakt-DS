@@ -4,14 +4,14 @@
 //   En JavaScript (pages.js)                                   En C
 //   reglage(X, x, y, l, h, r, { teinte })                      panneau_reglages(x, y, l, h, ids, n, 0, NULL) : une rangée de cases,
 //                                                              d'après leurs champs (champs.h dit leur nom, leur valeur, leurs bornes)
-//   … { petit: true }                                          rack(x, y, l, ids, n), ou toute hauteur sous 36
+//   … { petit: true }                                          toute hauteur sous 36
 //   … { nom: '' }                                              l'option R_SANS_NOM de rack_x
 //   … { vain }                                                 tout seul : sans_effet() (page_son.h)
 //   un mot, une icône qu'on touche (X.cible)                   bouton(id, x, y, l, h, icone, "Effacer", STYLE_NORMAL)
 //   aDroite(E, …) et sa cible                                  bouton_droite(id, x, y, l, h, 248, ICONE_CORBEILLE, "Effacer")
 //   interrupteur(X, x, y, …) et son mot                        bascule(id, x, y, l, h, "Wi-Fi fixe", allume)
 //   choix(E, …) et sa cible                                    segment(genre, id, x, y, l, h, nom, &(segment_t){ .choisi = …, .teinte = … })
-//   lib(E, 6, y, 'CLOCK', { n: FAIBLE })                       entete(n, x, y + 8, l, "HORLOGE", NULL, 0)
+//   lib(E, 6, y, 'CLOCK', { n: FAIBLE })                       titre_lecture(décor, 6, y, "HORLOGE") (page_lecture.h)
 //   cadre(E, …)                                                rien à faire : l'élément où est la croix a le sien
 //
 // Les textes sont ceux du code, en français ; ils passent par la table (textes.h) au moment d'être écrits.
@@ -47,60 +47,6 @@ static couleur_t couleur_champs(void)
     if (U.page == PAGE_ACCORDS)
         return COUL[PISTE_ACCORDS];
     return U.page == PAGE_REGLAGES ? C_ACCENT : couleur_piste();
-}
-
-// L'ancien dessin (dessin.h) : il ne reste que pour l'écran des rendus (../../../source/ds/ui_rendus.h), que la DS ne montre que comme miroir
-// d'un iPhone qui l'a ouvert.
-// Texte placé par sa ligne de base yb, comme dans les maquettes ; rend la
-// largeur.
-static int tx(int x, int yb, const police_t *p, couleur_t c, const char *t)
-{
-    return d_texte(x, yb - p->ascendante, p, c, t);
-}
-
-static int tx_d(int xd, int yb, const police_t *p, couleur_t c, const char *t)
-{
-    int w = d_largeur(p, t);
-    tx(xd - w, yb, p, c, t);
-    return w;
-}
-
-// Au plus l pixels de large (coupé) ; rend la largeur dessinée.
-static int tx_l(int x, int yb, int l, const police_t *p, couleur_t c, const char *t)
-{
-    d_texte_l(x, yb - p->ascendante, l, p, c, t);
-    int w = d_largeur(p, t);
-    return w < l ? w : l;
-}
-
-// Efface un rectangle et y découpe le dessin. d_clip_tout() après.
-static void sous(int x, int y, int l, int h)
-{
-    d_clip_tout();
-    d_rect(x, y, l, h, d_fond());
-    d_clip(x, y, l, h);
-}
-
-// Un titre de groupe (« PAS 1 sur Am »), suivi de morceaux plus clairs. yb : sa ligne de base.
-typedef struct
-{
-    const char *t;
-    couleur_t c;
-    int8_t marge;
-} morceau_t;
-
-static void entete(int cle_decor, int x, int yb, int l, const char *caps, const morceau_t *m, int n)
-{
-    uint32_t s = sig(sig(sig(x, yb), l), n);
-    s = sig_texte(s, caps);
-    for (int i = 0; i < n; i++)
-        s = sig(sig_texte(s, m[i].t), m[i].marge);
-    if (!zone(cle(W_DECOR, cle_decor), s))
-        return;
-    const vue_t V = place_neuve(BAS, x, yb - 9, l, 12);
-    int xx = PX(x + 2) + lib(&V, PX(x + 2), PX(yb - 8), dire(caps), FAIBLE, GAUCHE);
-    for (int i = 0; i < n; i++)
-        xx += PX(m[i].marge + 2) + lib(&V, xx + PX(m[i].marge + 2), PX(yb - 8), dire(m[i].t), GRIS_MOT, GAUCHE);
 }
 
 // Les cases de réglage : un nom, une valeur, une jauge (en segments pour un choix court, depuis le centre pour un réglage bipolaire).
@@ -218,11 +164,6 @@ static void rack_x(int x, int y, int l, int h, couleur_t fond, int options, coul
         case_reglage(ids[i], cx, y, cw, h, options, c);
         cx += cw;
     }
-}
-
-static void rack(int x, int y, int l, const int *ids, int n)
-{
-    rack_x(x, y, l, 30, 0, 0, couleur_champs(), ids, n, NULL, x);
 }
 
 static void panneau_reglages(int x, int y, int l, int h, const int *ids, int n, int options, const uint8_t *largeurs)
