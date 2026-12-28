@@ -7,6 +7,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { CHAINE } from '../../src/interface/textes/etabli-effects';
 import { ETABLI } from '../../src/interface/textes/etabli';
 import { ETABLI_MIX as T } from '../../src/interface/textes/etabli-mix';
 import { huitPistes } from '../unitaires/compo-raccords-morceau';
@@ -125,6 +126,66 @@ describe('MIX, devant le vrai moteur', () => {
     expect(await e.ecrans()).toEqual(['bras-mixage', 'reverbe-retour']);
   }, 240_000);
 
+  it('CHAIN ouvre la chaîne du général et des retours : poser, régler, ôter s’entend à la sortie et s’annule', async () => {
+    const e = await ouvrirEtabli('mix-chaine', TAILLES.iphone);
+    await e.section('mix');
+    await e.nom(T.general);
+    await e.nom(ETABLI.dire.lire);
+    await e.attendre('la lecture', 'window.ici?.lecture === 1');
+    const effets = (): Promise<(string | null)[]> =>
+      e.page(`${ETAT}.atelier.projet.general.effets.map((x) => x?.sorte ?? null)`);
+    const avant = await effets();
+    expect(avant.every((x) => x === null)).toBe(true);
+    const nu = await crete(e, GENERAL);
+
+    await e.nom(T.chaineDit.general);
+    expect(await e.ecrans()).toEqual(['lampions.general', 'effet.sortie']);
+    expect(await e.debordements()).toEqual([]);
+    expect(await e.cibles()).toEqual([]);
+    await photographier(e, 'mix-iphone-chaine-vide');
+    // Un filtre, presque fermé d'AMOUNT : la sortie baisse. La feuille se referme sur la chaîne, pas sur MASTER.
+    await e.nom(CHAINE.ajouter);
+    expect(await e.debordements()).toEqual([]);
+    expect(await e.cibles()).toEqual([]);
+    const [x, y] = await e.attendre<[number, number]>(
+      'le filtre, dans la feuille',
+      `(() => { const r = document.querySelector('[data-pose-effet=fx_filtre]')?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`,
+    );
+    await e.doigt(x, y);
+    expect(await e.ecrans()).toEqual(['lampions.general', 'effet.sortie']);
+    expect((await effets())[0]).toBe('fx_filtre');
+    await e.glisser('lampions.general', 2, -50);
+    await e.glisser('lampions.general', 2, -50);
+    expect(await crete(e, GENERAL)).toBeLessThan(nu - 12);
+    await photographier(e, 'mix-iphone-chaine');
+    expect(await e.debordements()).toEqual([]);
+    expect(await e.cibles()).toEqual([]);
+    await e.nom(CHAINE.retirerDit('Filter'));
+    expect(await effets()).toEqual(avant);
+    expect(await crete(e, GENERAL)).toBeGreaterThan(nu - 6);
+    await e.annuler();
+    expect((await effets())[0]).toBe('fx_filtre');
+    for (let i = 0; i < 3; i++) await e.annuler();
+    expect(await effets()).toEqual(avant);
+
+    // BACK revient à MASTER ; ECHO a la sienne, où son écho est à la première place, et les deux se suivent.
+    await e.nom(T.retour);
+    expect(await e.ecrans()).toEqual(['bras-mixage', 'plafond']);
+    await e.nom(T.retours.echo);
+    if (await e.page(`window.bouton(${JSON.stringify(T.poserDit.echo)}) !== undefined`)) await e.nom(T.poserDit.echo);
+    await photographier(e, 'mix-iphone-echo');
+    await e.nom(T.chaineDit.echo);
+    expect(await e.page(`document.querySelector('[data-effet]').dataset.effet`)).toBe('echo');
+    await photographier(e, 'mix-iphone-chaine-echo');
+    // Les bougies ramènent leur rangée sans refermer la chaîne ; quitter MIX la referme.
+    await e.nom(T.espace);
+    expect(await e.ecrans()).toEqual(['bougies', 'phare']);
+    await e.section('live');
+    await e.section('mix');
+    await e.nom(T.toutes);
+    expect(await e.ecrans()).toEqual(['bras-mixage', 'echo-retour']);
+  }, 240_000);
+
   it('huit pistes tiennent sur deux pages', async () => {
     const e = await ouvrirEtabli('mix-huit', TAILLES.iphone, { projet: huitPistes() });
     await e.section('mix');
@@ -145,6 +206,10 @@ describe('MIX, devant le vrai moteur', () => {
       expect(await e.ecrans()).toEqual(['bougies', 'phare', 'bras-mixage', 'plafond']);
       expect(await e.debordements()).toEqual([]);
       await photographier(e, `mix-${taille}`);
+      await e.nom(T.chaineDit.general);
+      expect(await e.ecrans()).toEqual(['bougies', 'phare', 'lampions.general', 'effet.sortie']);
+      expect(await e.debordements()).toEqual([]);
+      await photographier(e, `mix-${taille}-chaine`);
     },
     120_000,
   );

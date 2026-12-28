@@ -1,7 +1,8 @@
 <!--
   MIX (S440), planches Mix, MixIphone, MixIpad. Quatre places : les bougies (un volume par piste, quatre par page ; on en
   touche une, elle est soufflée : la piste est coupée), le phare (l'espace de la piste choisie), elle en chandelier
-  (toutes les pistes), et le ballon sous le plafond, qui partage sa place avec les deux retours. Le mode d'emploi :
+  (toutes les pistes), et le ballon sous le plafond, qui partage sa place avec les deux retours. CHAIN ouvre la chaîne
+  d'effets de cette sortie à la place de la seconde rangée (pieces/chaine/) ; BACK en revient. Le mode d'emploi :
   LISEZMOI.md.
 -->
 <script lang="ts" module>
@@ -10,6 +11,7 @@
   import { atelier } from '../../../etat/atelier.svelte';
   import { etabli } from '../../../etat/etabli.svelte';
   import { pageDe, pageDesBougies, pageDuMixage, pageDuVolume, type Page } from '../../../pupitre/pages';
+  import { CHAINE } from '../../../textes/etabli-effects';
   import { ETABLI_MIX as T } from '../../../textes/etabli-mix';
   import { cleDeLaPlace } from '../../places';
   import type { PageDeSection } from '../../plan/pages';
@@ -54,6 +56,10 @@
 <script lang="ts">
   import Brique, { type Molette } from '../../Brique.svelte';
   import Lieu from '../../Lieu.svelte';
+  import EffetChoisi from '../../pieces/chaine/EffetChoisi.svelte';
+  import { actesDeLEffet, feuilleDe, type Chaine } from '../../pieces/chaine/gestes';
+  import Lampions from '../../pieces/chaine/Lampions.svelte';
+  import ListeDesEffets from '../../pieces/chaine/ListeDesEffets.svelte';
   import { choisirUnePiste, couper, reglerEtToucher } from '../../pieces/pistes';
   import type { Acte, Place } from '../../places';
   import { Ensemble } from './ensemble.svelte';
@@ -63,18 +69,54 @@
   const tranche = $derived(atelier.piste);
   const ensemble = new Ensemble();
 
+  /** Ce qui sort du mixage : le général et les deux retours. Chacun a sa chaîne d'effets, et sa place choisie. */
+  type Sortie = 'general' | Retour;
+  const CHAINES: Readonly<Record<Sortie, Chaine>> = {
+    general: { tranche: GENERAL, id: 'lampions.general' },
+    echo: { tranche: ECHO, id: 'lampions.echo' },
+    reverbe: { tranche: REVERBE, id: 'lampions.reverbe' },
+  };
+  const EFFET = 'effet.sortie';
+  /** Celle dont on règle la chaîne, à la place de la seconde rangée ; null : aucune. Quitter MIX la referme. */
+  let ouverte = $state<Sortie | null>(null);
+  const chaine = $derived(ouverte === null ? null : CHAINES[ouverte]);
+
+  const chainer = (s: Sortie): Acte => ({ mot: T.chaine, dire: T.chaineDit[s], faire: () => (ouverte = s) });
   const poser = (r: Retour): readonly Acte[] =>
     sePose(p, r) ? [{ mot: T.poser, dire: T.poserDit[r], faire: () => poserLeRetour(r), propose: true }] : [];
+  /** La seconde rangée : toutes les pistes et les sorties, ou la chaîne de l'une d'elles. */
+  const seconde = $derived<readonly Place[]>(
+    ouverte === null || chaine === null
+      ? [
+          { ecrans: [{ id: 'bras-mixage', noms: [T.toutes] }] },
+          {
+            ecrans: [
+              { id: 'plafond', noms: [T.general], actes: [chainer('general')] },
+              ...RETOURS.map((r) => ({
+                id: ECRAN_DU_RETOUR[r],
+                noms: [T.retours[r]],
+                actes: [...poser(r), chainer(r)],
+              })),
+            ],
+          },
+        ]
+      : [
+          {
+            ecrans: [
+              {
+                id: chaine.id,
+                noms: [T.chaineDit[ouverte]],
+                actes: [{ mot: T.retour, faire: () => (ouverte = null) }],
+              },
+            ],
+          },
+          { ecrans: [{ id: EFFET, noms: [CHAINE.effet], actes: actesDeLEffet(chaine) }] },
+        ],
+  );
   const places = $derived<readonly Place[]>([
     { ecrans: [{ id: 'bougies', noms: T.pistes }] },
     { ecrans: [{ id: 'phare', noms: [T.espace] }] },
-    { ecrans: [{ id: 'bras-mixage', noms: [T.toutes] }] },
-    {
-      ecrans: [
-        { id: 'plafond', noms: [T.general] },
-        ...RETOURS.map((r) => ({ id: ECRAN_DU_RETOUR[r], noms: [T.retours[r]], actes: poser(r) })),
-      ],
-    },
+    ...seconde,
   ]);
 
   /** Les volumes des quatre pistes d'une page ; touchée, une bougie est soufflée, ou rallumée. */
@@ -126,8 +168,24 @@
   }
 </script>
 
-<Lieu page={PAGE} {places}>
+{#snippet liste({ largeur, hauteur }: { largeur: number; hauteur: number })}
+  {#if chaine !== null}<ListeDesEffets {chaine} {largeur} {hauteur} />{/if}
+{/snippet}
+
+<Lieu
+  page={PAGE}
+  {places}
+  feuille={chaine !== null && etabli.choix === feuilleDe(chaine)
+    ? { titre: CHAINE.feuille, contenu: liste, sansBande: true }
+    : null}
+>
   {#snippet ecran(e, pose)}
-    <Brique id={e.id} {...contenu(e.id, pose.quel)} largeur={pose.largeur} ou={pose.ou} />
+    {#if chaine !== null && e.id === chaine.id}
+      <Lampions {chaine} {pose} />
+    {:else if chaine !== null && e.id === EFFET}
+      <EffetChoisi {chaine} {pose} id={EFFET} />
+    {:else}
+      <Brique id={e.id} {...contenu(e.id, pose.quel)} largeur={pose.largeur} ou={pose.ou} />
+    {/if}
   {/snippet}
 </Lieu>

@@ -102,7 +102,7 @@ describe('les retours et les bougies', () => {
       [0, 'echo.temps'],
     ] as const) {
       atelier.regler({ tranche: 5, rang: 0, id: 'echo.synchro' }, cale);
-      expect(molettesDuRetour(atelier.projet, 'echo')[0]?.id).toBe(id);
+      expect(molettesDuRetour(atelier.projet, 'echo')[0]).toEqual({ tranche: 5, rang: 0, id });
     }
   });
 
