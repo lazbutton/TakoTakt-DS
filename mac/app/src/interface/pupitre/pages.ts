@@ -1070,3 +1070,27 @@ export function pageDuBoulier(tranche: number, osc: number): Page {
 export const TYPES_DE_LA_FLUTE = 12;
 export const typeDeLaQualite = (qualite: number): number => QUALITES[qualite] ?? 0;
 export const qualiteDuType = (type: number): number => Math.max(QUALITES.indexOf(type), 0);
+
+// --- L'établi : SONG (S442) ----------------------------------------------------------------------------
+
+/** Les morceaux du dossier sur leur étagère. « v » : le rang du choisi dans la liste rangée, et l'ordre. */
+export function pageDesDisques(
+  rang: number,
+  tri: number,
+  morceaux: readonly Readonly<Record<'nom' | 'ton', string> & Record<'tempo' | 'minutes', number>>[],
+  ouvert: string,
+): Page {
+  return page('disques', { tranche: 0 }, -1, () => ({ v: [rang, tri, 0, 0], morceaux, ouvert }));
+}
+/** La plume à une place de ce nom. « quoi » : le morceau, la scène, la piste, le son. */
+export function pageDeLaPlume(nom: string, place: number, petites: boolean, quoi: number): Page {
+  const signes = moletteDe('plume', 1)?.choix ?? [];
+  const ici = ([...nom][place - 1] ?? ' ').toUpperCase();
+  return page('plume', { tranche: 0 }, -1, () => ({
+    v: [place, Math.max(signes.indexOf(ici), 0), petites ? 1 : 0, quoi],
+    nom,
+  }));
+}
+/** La lumière de la page : BRIGHT, DIM, SLEEP. */
+export const pageDeLaLumiere = (clair: number, repos: number, veille: number): Page =>
+  page('reverbere', { tranche: 0 }, -1, () => ({ v: [clair, repos, veille, 0] }));

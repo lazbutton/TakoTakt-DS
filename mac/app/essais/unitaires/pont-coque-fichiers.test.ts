@@ -79,6 +79,10 @@ describe('les morceaux dans le dossier d’une coque', () => {
     const tous = await f.recents();
     expect(tous).toHaveLength(12);
     expect(tous[0]?.nom).toBe('Song 19');
+    // L'étagère de SONG, elle, montre tout le dossier (S442).
+    const dossier = await monter(garde, coque).morceaux.lister();
+    expect(dossier).toHaveLength(23);
+    expect(dossier.slice(0, 12)).toEqual(tous);
   });
 
   it('rouvre et regarde un morceau du dossier, et seulement lui', async () => {

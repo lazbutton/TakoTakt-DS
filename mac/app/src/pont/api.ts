@@ -324,6 +324,8 @@ export interface Pont {
    * qui renomme, recopie et jette : le pont d'Electron n'en a pas. « chemin » : celui d'un morceau des récents.
    */
   morceaux?: {
+    /** Tous ceux du dossier, le dernier ouvert ou écrit d'abord, puis du plus récent au plus ancien. */
+    lister(): Promise<Recent[]>;
     /** Lui donne ce nom (sans extension), s'il est libre ; sinon le nom libre d'après (« Song 2 »). Rend où il est. */
     renommer(chemin: string, nom: string): Promise<Resultat<FichierEcrit>>;
     /** En fait une copie, sous le nom libre d'après le sien. */

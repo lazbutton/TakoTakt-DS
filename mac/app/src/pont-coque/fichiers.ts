@@ -315,6 +315,16 @@ export function fichiersDeCoque(o: OptionsDeFichiers): FichiersDeCoque {
 
   // ---- Le pont ----
 
+  async function tous(): Promise<Recent[]> {
+    const la = await dossier.lister('');
+    if (!la.ok) return [];
+    const dernier = leDernier();
+    return la.entrees
+      .filter((e) => !e.dossier && estUnMorceau(e.nom))
+      .sort((a, b) => Number(b.nom === dernier) - Number(a.nom === dernier) || b.modifie - a.modifie)
+      .map((e): Recent => ({ chemin: e.nom, nom: nomDe(e.nom), present: true, modifie: e.modifie }));
+  }
+
   const fichiers: Pont['fichiers'] = {
     ouvrir: async () => {
       const r = await systeme.demanderFichier({ extensions: ['atelier'], plusieurs: false });
@@ -360,16 +370,7 @@ export function fichiersDeCoque(o: OptionsDeFichiers): FichiersDeCoque {
       return { ok: true, dossier: 'Atelier', fichiers: ecrits };
     },
     // Les morceaux du dossier : le dernier ouvert ou écrit ici d'abord, puis du plus récemment modifié au plus ancien.
-    recents: async () => {
-      const la = await dossier.lister('');
-      if (!la.ok) return [];
-      const dernier = leDernier();
-      return la.entrees
-        .filter((e) => !e.dossier && estUnMorceau(e.nom))
-        .sort((a, b) => Number(b.nom === dernier) - Number(a.nom === dernier) || b.modifie - a.modifie)
-        .slice(0, RECENTS_MAX)
-        .map((e): Recent => ({ chemin: e.nom, nom: nomDe(e.nom), present: true, modifie: e.modifie }));
-    },
+    recents: async () => (await tous()).slice(0, RECENTS_MAX),
     // Les derniers morceaux sont les fichiers du dossier : il n'y a que l'ordre à oublier.
     oublierRecents: () => Promise.resolve(noterLeDernier(null)),
     exporter,
@@ -399,6 +400,7 @@ export function fichiersDeCoque(o: OptionsDeFichiers): FichiersDeCoque {
   };
 
   const morceaux: NonNullable<Pont['morceaux']> = {
+    lister: tous,
     renommer: async (chemin, nom) => {
       if (!estUnMorceau(chemin)) return refus('not a song of the app’s folder');
       const libre = await nomLibre(bonNom(nom), EXTENSION, chemin);
