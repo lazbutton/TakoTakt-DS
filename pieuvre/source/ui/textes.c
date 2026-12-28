@@ -52,7 +52,7 @@ static const struct { const char *fr, *en; } MOTS[] =
     { "Glisse", "GLIDE" }, { "Gong", "GONG" }, { "Gr. 1", "GROUP 1" }, { "Gr. 2", "GROUP 2" }, { "Gr. 3", "GROUP 3" }, { "Grain", "CLOUD" },
     { "Grains", "GRAINS" }, { "Grosse", "FAT" }, { "H-B", "BOTH" }, { "HORLOGE", "CLOCK" }, { "Harpe", "HARP" }, { "Hasard", "RANDOM" },
     { "Haut", "UP" }, { "Hauteur", "PITCH" }, { "Haut|filtre", "HP" }, { "Horloge", "CLOCK" }, { "Horloge reçue", "CLOCK IN" }, { "Hors", "OUT" },
-    { "INT", "INT" }, { "Ignorer", "IGNORE" }, { "Illisible", "CAN'T READ IT" },
+    { "INT", "INT" }, { "Ignorer", "IGNORE" }, { "Illisible", "CAN'T READ IT" }, { "Illisible|titre", "BAD FILE" },
 #ifndef ARM9
     { "Installation par iOS…", "IOS IS INSTALLING" },
     { "Installer", "INSTALL" },
@@ -111,7 +111,7 @@ static const struct { const char *fr, *en; } MOTS[] =
     { "Taille", "SIZE" }, { "Taper", "TAP" }, { "Tek", "TEK" }, { "Tempo", "TEMPO" }, { "Tempo|LFO", "SYNC" }, { "Tenue", "HOLD" },
     { "Tes pas et tes sons restent les tiens", "YOUR STEPS AND SOUNDS STAY YOURS" }, { "Texture", "TEXTURE" }, { "Thérémine", "THEREMIN" },
     { "Tierce", "3RD" }, { "Timbre", "TONE" }, { "Timbre|fût", "TONE" }, { "Tom", "TOM" }, { "Tonalité", "KEY" }, { "Trajet", "TRIP" },
-    { "Tri.", "TRI" }, { "Triangle", "TRI" }, { "Type sat.", "CLIP" }, { "Type sub", "SHAPE" }, { "Tête", "HEAD" }, { "Un projet de", "A SONG FROM" },
+    { "Tri.", "TRI" }, { "Triangle", "TRI" }, { "Trop lourd", "TOO BIG" }, { "Type sat.", "CLIP" }, { "Type sub", "SHAPE" }, { "Tête", "HEAD" }, { "Un projet de", "A SONG FROM" },
     { "Un seul", "ONE" }, { "Un sur deux", "EVERY OTHER" }, { "Unisson", "UNISON" }, { "Vagues", "WAVES" }, { "Valider", "DONE" },
     { "Verre", "GLASS" }, { "Vers l'Atelier", "TO THE MAC" },
 #ifndef ARM9
@@ -122,12 +122,12 @@ static const struct { const char *fr, *en; } MOTS[] =
     { "Vibraphone", "VIBRAPHONE" }, { "Violon", "VIOLIN" }, { "Vitesse", "RATE" }, { "Voicing", "VOICING" }, { "Voix", "VOICE" },
     { "Volume", "VOLUME" }, { "Volume|sous-page", "AMP" }, { "Vél. place", "VEL PLACE" }, { "Vélo.", "VEL" }, { "Vélocité", "VEL" },
     { "Wi-Fi fixe", "FIXED" }, { "Wobble", "WOBBLE" }, { "Zap", "ZAP" }, { "Zones", "ZONES" }, { "aucun", "NONE" }, { "aucune", "NONE" },
-    { "aux 4 mesures", "IN 4 BARS" }, { "chef", "LEADER" }, { "chefs", "LEADERS" }, { "dans", "IN" }, { "de", "FROM" }, { "enregistré", "SAVED" },
-    { "essai", "TRY" }, { "essai dans", "AGAIN IN" }, { "fin du cycle", "AT THE END" }, { "joueurs", "PLAYERS" }, { "kick et basse", "KICK + BASS" },
+    { "aux 4 mesures", "IN 4 BARS" }, { "chef", "LEADER" }, { "chefs", "LEADERS" }, { "coupe", "CUTS" }, { "cycle", "CYCLE" }, { "cycles", "CYCLES" }, { "dans", "IN" }, { "de", "FROM" }, { "enregistré", "SAVED" },
+    { "essai", "TRY" }, { "essai dans", "AGAIN IN" }, { "fin du cycle", "AT THE END" }, { "joue", "PLAYS" }, { "joueurs", "PLAYERS" }, { "kick et basse", "KICK + BASS" },
     { "maj", "MAJ" }, { "mesures", "BARS" }, { "ouvert ici", "OPEN NOW" }, { "pas de carte : rien ne s'enregistre", "NO CARD · NOTHING SAVES" },
     { "pas encore enregistré", "NOT SAVED" }, { "projet sur la carte", "SONG ON CARD" }, { "projets sur la carte", "SONGS ON CARD" },
     { "refusés", "REFUSED" }, { "restant", "LEFT" }, { "réseau", "NETWORK" }, { "réseaux", "NETWORKS" }, { "synchro…", "SYNC" }, { "temps", "BEATS" },
-    { "trouvés", "FOUND" }, { "un temps", "BEAT" }, { "une mesure", "BAR" }, { "voix", "VOICES" },
+    { "trouvés", "FOUND" }, { "un temps", "BEAT" }, { "une mesure", "BAR" }, { "voix", "VOICES" }, { "zone", "ZONE" }, { "zones", "ZONES" },
 #ifndef ARM9
     { "À jour", "UP TO DATE" },
 #endif
@@ -251,7 +251,7 @@ static const struct { const char *fr, *en; } MESSAGES[] =
     { "Pas assez de mémoire pour ce sample", "NOT ENOUGH MEMORY FOR IT" },
     { "Ce sample ne se lit pas", "THIS SAMPLE CAN'T BE READ" },
     { "%s Ko chargés, il en reste %s Ko", "%1 KB LOADED, %2 LEFT" },
-    { "Nuage : joué d'un trait sur cette console", "A CLOUD PLAYS STRAIGHT HERE" },
+    { "Nuage : joué d'un trait sur cette console", "CLOUD PLAYS STRAIGHT HERE" },
     { "Arrête la lecture pour l'écouter", "STOP TO HEAR IT" },
     { "Pas la place pour l'écouter : touche encore", "NO ROOM TO HEAR IT · TAP AGAIN" },
     { "Arrête la lecture d'abord", "STOP PLAYING FIRST" },

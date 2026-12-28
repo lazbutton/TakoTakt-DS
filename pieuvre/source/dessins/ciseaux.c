@@ -39,13 +39,14 @@ static void des_ciseaux(const vue_t *V, int x, int ouverts, int gris)
 }
 
 typedef struct { const ruban_t *R; int vus, lu; bool envers; } lit_t;        // vus : le gris de ce qui n'est pas lu ; lu : la place de la lecture, -1
-static int crete(const ruban_t *R, int i, int *x) { *x = X0 + (R->nb > 1 ? PT(110) * i / (R->nb - 1) : 0); return R->onde[i] * HAUTEUR_ / R->haut; }
+// Une crête tous les deux points, comme la maquette ; moins nombreuses, elles se partagent le ruban
+static int crete(const ruban_t *R, int i, int *x) { *x = X0 + (R->nb > 54 ? PT(2) * i : PT(110) * i / maxi(R->nb - 1, 1)); return R->onde[i] * HAUTEUR_ / R->haut; }
 // Un brin de l'onde, debout : ce que `ligne` tracerait, trois fois plus vite. Il y en a cinquante-cinq, tous debout : leurs colonnes ont la
 // même clarté de haut en bas (à demi couverte, à demi claire).
 static void brin(const vue_t *V, int x, int c, int h, int gris)
 {
     const int X = (V->x + x * V->z + 2) >> 2, w = V->gras * mel(PART(0.56), PART(0.84), gris * 256 / GRIS(15)) >> 9, clair = T_CLARTE[gris];                // en 1/256 de pixel
-    const int j0 = maxi((V->y + (c - h) * V->z - w * 2 + 512) >> 10, V->y0), j1 = mini((V->y + (c + h) * V->z + w * 2 + 512) >> 10, V->y1) - 1;
+    const int j0 = maxi((V->y + (c - h) * V->z - w * 2 + 512) >> 10, V->y0), j1 = mini(maxi((V->y + (c + h) * V->z + w * 2 + 512) >> 10, j0 + 1), V->y1) - 1;
     if (j1 < j0) return;
     for (int i = maxi((X - w - 128) >> 8, V->x0), fin = mini((X + w + 128) >> 8, V->x1 - 1); i <= fin; i++)
     {
@@ -94,6 +95,6 @@ void dessin_ciseaux(const vue_t *V, const etat_t *E, const musique_t *M)
         for (const char *c = t; *c; c++) lettres |= (*c >= 'A' && *c <= 'Z') || (*c >= 'a' && *c <= 'z') || *c & 128;
         texte_au_centre(V, 0, x, PT(59), R->noms[i] ? R->noms[i] : "", gris_mot(E->actif, i));
         if (!lettres) { texte_au_centre(V, 2, x, PT(47), t, gris_nombre(E->actif, i)); continue; }
-        bref(court_, sizeof court_, t, 30); texte_au_centre(V, 0, x, PT(51), court_, gris_nombre(E->actif, i));
+        bref(court_, sizeof court_, t, 32); texte_au_centre(V, 0, x, PT(51), court_, gris_nombre(E->actif, i));
     }
 }

@@ -27,14 +27,14 @@ static void futs_poser(const futs_son_t *s)
     }
     futs_n = 0; char t[64]; snprintf(t, sizeof t, "%s ne s'écrit pas", s->nom); verifier(fson_ecrire(&F, futs_ecrire, NULL) == FSON_OK, t); faux_son(s->fichier, futs_octets, futs_n); free(ech);
 }
-static double futs_aurora(double u) { const double i = u * 55; return fmin(1, 0.1 + i / 9) * (0.72 + 0.28 * sin(floor(i) * 1.7) * sin(floor(i) * 0.31)); }
+static double futs_aurora(double u) { const double i = floor(u * 55 + 0.001); return fmin(1, 0.1 + i / 9) * (0.72 + 0.28 * sin(i * 1.7) * sin(i * 0.31)); }        // une valeur par colonne, comme la maquette
 static double futs_kick(double u) { const double i = u * 55; return fmin(1, i / 9 + 0.35) * exp(-fmax(0, i - 9) / 11); }
 static double futs_plat(double u) { return 0.5 + 0.5 * u; }
 static void futs_carte(void)
 {
     static const fson_table_t TABLE = { .cycle = 256, .nb_cycles = 98 };
     faux_carte(true);
-    futs_poser(&(futs_son_t){ "Aurora", "aurora", futs_aurora, 98760, 65520, FSON_FREQ_BASSE, 4, 0, 0 });
+    futs_poser(&(futs_son_t){ "Aurora", "aurora", futs_aurora, 100260, 65520, FSON_FREQ_BASSE, 4, 0, 0 });
     futs_poser(&(futs_son_t){ "Kick 808 Laz", "kick_808_laz", futs_kick, 16364, 0, FSON_FREQ_HAUTE, 1, 0, 0 });
     futs_poser(&(futs_son_t){ "Tables", "tables", futs_plat, 98 * 256, 0, FSON_FREQ_HAUTE, 1, 0, &TABLE });
 }
@@ -53,7 +53,73 @@ static void futs_place_du_pas(void)
     for (int i = 0; i < 16; i++) P.places[0][i] = (uint8_t)(1 + i * 127 / 15); attendre(4); ecrans("futs", "places");
 }
 
+// La page Son, ses états (planche.mjs). Ce qui s'écarte, à côté de chacun.
+static void futs_etat_bas(const char *etat, const char *quoi, int x, int y, int l, int h) { char t[64]; snprintf(t, sizeof t, "%s-%s", etat, quoi); compare(t, etat, BAS, x, y, l, h, MOYEN_INTERFACE); }
+static void futs_batterie(void)
+{
+    // le charley de la démo, la croix sur ECHO. En haut, TUNE dit ce que dit l'écran du bas (7.0K, la maquette +15), DECAY et LEVEL aussi ;
+    // la note du fût est la sienne (F#1, la maquette E1)
+    const char *e = "son-batterie"; demarrer(); futs_carte(); attendre(92); toucher(W_PISTE, 4); toucher(W_ONGLET, 2); toucher(W_FUT, FUT_CHARLEY); toucher(W_CHAMP, F_F_ECHO + FUT_CHARLEY); P.batterie.echo[FUT_CHARLEY] = 10; attendre(200); ecrans("futs", e); const uint8_t accord = P.batterie.son[FUT_CHARLEY][SON_ACCORD];
+    futs_etat_bas(e, "bas", 0, 24, 256, 81); futs_etat_bas(e, "bas-2", 0, 119, 256, 39); futs_etat_bas(e, "bas-3", 124, 105, 64, 14); cadres(e);
+    // (la goutte de la maquette est celle d'un accord de +15)
+    P.batterie.son[FUT_CHARLEY][SON_ACCORD] = 104; attendre(4); compare("son-batterie-haut", e, HAUT, 0, 17, 256, 98, MOYEN_DESSIN); P.batterie.son[FUT_CHARLEY][SON_ACCORD] = accord; compare("son-batterie-haut-2", e, HAUT, 0, 145, 120, 30, MOYEN_INTERFACE);
+}
+static void futs_fut_sample(void)
+{
+    // (l'onde d'un fût a trente-huit colonnes dans la vue du miroir, la maquette cinquante-six ; ses modèles n'ont ni les mêmes noms ni le même ordre)
+    const char *e = "son-fut-sample"; demarrer(); futs_carte(); toucher(W_ONGLET, 3); toucher(W_ONGLET, 0); attendre(92); toucher(W_PISTE, 4); toucher(W_ONGLET, 2); snprintf(P.samples_futs[0], FICHIER_MAX, "kick_808_laz"); P.batterie.echo[0] = 10; attendre(2); toucher(W_CHAMP, F_F_VOLUME); P.batterie.son[0][SON_VOLUME] = 127; attendre(200); ecrans("futs", e);
+    compare("son-fut-sample-haut", e, HAUT, 0, 17, 256, 41, MOYEN_DESSIN); compare("son-fut-sample-haut-2", e, HAUT, 0, 98, 256, 46, MOYEN_DESSIN); compare("son-fut-sample-haut-3", e, HAUT, 0, 145, 256, 30, MOYEN_INTERFACE);
+    futs_etat_bas(e, "bas", 0, 24, 256, 28); futs_etat_bas(e, "bas-2", 212, 52, 44, 27); futs_etat_bas(e, "bas-3", 0, 79, 190, 79); futs_etat_bas(e, "bas-4", 190, 79, 66, 26); futs_etat_bas(e, "bas-5", 190, 119, 66, 39); cadres(e);
+}
+static void futs_sample(void)
+{
+    const char *e = "son-sample"; demarrer(); futs_carte(); toucher(W_ONGLET, 3); toucher(W_ONGLET, 2); attendre(92); futs_piste(0, "aurora"); P.pistes[0].patch.p[P_DEMITONS] = 24; P.pistes[0].patch.p[P_DESACCORD] = 50; P.pistes[0].patch.p[P_MIX] = DEPART_BOUCLE; P.pistes[0].patch.p[P_UNISSON] = 0; toucher(W_CHAMP, F_BOUCLE); attendre(4); touche(KEY_LEFT); attendre(200); ecrans("futs", e);
+    compare("son-sample-haut", e, HAUT, 0, 17, 256, 127, MOYEN_DESSIN); compare("son-sample-bande", e, HAUT, 0, 145, 256, 30, MOYEN_INTERFACE); futs_etat_bas(e, "bas", 0, 24, 256, 134); cadres(e);
+}
+static void futs_absent(void)
+{
+    const char *e = "son-sample-absent"; demarrer(); faux_carte(true); toucher(W_ONGLET, 3); toucher(W_ONGLET, 2); attendre(92); futs_piste(0, "Aurora"); P.pistes[0].patch.p[P_DEMITONS] = 24; P.pistes[0].patch.p[P_DESACCORD] = 50; P.pistes[0].patch.p[P_UNISSON] = 0; toucher(W_GROUPE, 0); attendre(300); ecrans("futs", e);
+    compare("son-sample-absent-haut", e, HAUT, 0, 17, 256, 127, MOYEN_DESSIN); compare("son-sample-absent-bande", e, HAUT, 0, 145, 256, 30, MOYEN_INTERFACE); futs_etat_bas(e, "bas", 0, 24, 256, 28); futs_etat_bas(e, "bas-2", 0, 79, 256, 79); cadres(e);
+}
+// Un nuage : une DS le joue d'un trait, et le dit au pied
+static void futs_nuage(void)
+{
+    const char *e = "son-nuage"; demarrer(); futs_carte(); futs_poser(&(futs_son_t){ "Drone", "drone", futs_aurora, 327280, 0, FSON_FREQ_BASSE, 1, 0, 0 }); toucher(W_ONGLET, 3); toucher(W_ONGLET, 2); attendre(92);
+    futs_piste(0, "drone"); P.grains[0][0] = 1; P.pistes[0].patch.p[P_DEMITONS] = 24; P.pistes[0].patch.p[P_DESACCORD] = 50; P.pistes[0].patch.p[P_UNISSON] = 0; toucher(W_GROUPE, 0); attendre(8); ecrans("futs", e);
+    compare("son-nuage-haut", e, HAUT, 0, 17, 256, 127, MOYEN_DESSIN); compare("son-nuage-bande", e, HAUT, 0, 145, 256, 47, MOYEN_INTERFACE); futs_etat_bas(e, "bas", 0, 79, 256, 79); cadres(e);        // (la croix du jeu est sur l'onglet)
+}
+// Ce que la maquette n'a pas, à regarder : chaque fût en lecture, un fût qui en coupe un autre, un sample trop lourd, un abîmé, une boucle
+// atteinte par la tête, une table, un nom trop long.
+static void futs_vu_a(const char *nom, const char *quoi) { char t[96]; ecrans(nom, quoi); snprintf(t, sizeof t, "%s, %s", nom, quoi); cadres(t); verifier(marge(HAUT, 0, 191), t); }
+static void futs_vivant(const char *nom)
+{
+    char t[64]; toucher(W_ONGLET, 2); toucher(W_PISTE, 4);
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        if (f) toucher(W_FUT, f);
+        attendre(200); snprintf(t, sizeof t, "fut-%d-arret", f); futs_vu_a(nom, t); touche(KEY_START);
+        for (int k = 0; k < 4; k++) { attendre(k ? 9 : 150); snprintf(t, sizeof t, "fut-%d-joue-%d", f, k); futs_vu_a(nom, t); }
+        touche(KEY_START);
+    }
+}
+static void futs_autres(void)
+{
+    demarrer(); futs_carte(); attendre(92); toucher(W_ONGLET, 2); toucher(W_PISTE, 4); P.etouffe[0] = P.etouffe[2] = 1; seq_appliquer(); toucher(W_FUT, 2); touche(KEY_START); attendre(150); futs_vu_a("futs", "etouffe");
+    image(KEY_L, false, 0, 0); { int x, y; ui_essai_centre(W_FUT, 2, &x, &y); image(KEY_L, true, x, y); image(KEY_L, false, 0, 0); } image(0, false, 0, 0); attendre(3); futs_vu_a("futs", "attend"); touche(KEY_START); toucher(W_FUT, 2);
+    toucher(W_FUT, 1); toucher(W_FUT, 1); attendre(200); futs_vu_a("futs", "coupe"); toucher(W_FUT, 1);
+    // trop lourd : à côté des 654 Ko d'Aurora, deux mégaoctets ; abîmé : un octet de l'onde
+    demarrer(); futs_carte(); futs_octets[futs_n - 200] ^= 4; faux_son("abime", futs_octets, futs_n); futs_poser(&(futs_son_t){ "Ma tres longue prise", "ma_tres_longue_prise", futs_plat, SAMPLES_OCTETS_MAX / 2 - 100000, 0, FSON_FREQ_BASSE, 1, 0, 0 });
+    toucher(W_ONGLET, 3); toucher(W_ONGLET, 2); attendre(92); futs_piste(0, "aurora"); futs_piste(1, "ma_tres_longue_prise"); futs_piste(2, "abime"); futs_piste(3, "tables"); P.grains[3][0] = 2;
+    attendre(400); futs_vu_a("futs", "tete"); touche(KEY_START); attendre(150); futs_vu_a("futs", "tete-joue"); touche(KEY_START); toucher(W_PISTE, 1); attendre(400); futs_vu_a("futs", "lourd"); toucher(W_PISTE, 2); attendre(200); futs_vu_a("futs", "abime"); toucher(W_PISTE, 3); attendre(200); futs_vu_a("futs", "table"); touche(KEY_START); attendre(200); futs_vu_a("futs", "table-joue"); touche(KEY_START);
+    snprintf(P.samples_futs[1], FICHIER_MAX, "ma_tres_longue_prise"); snprintf(P.samples_futs[2], FICHIER_MAX, "kick_808_laz"); attendre(2); toucher(W_PISTE, 4); toucher(W_FUT, 1); toucher(W_CHAMP, F_F_VOLUME + 1); attendre(400); futs_vu_a("futs", "fut-lourd"); toucher(W_CHAMP, F_SON); attendre(200); futs_vu_a("futs", "fut-lourd-timbre");
+    toucher(W_FUT, 2); attendre(200); touche(KEY_START); attendre(150); futs_vu_a("futs", "fut-sample-joue"); touche(KEY_START);
+    demarrer(); futs_carte(); futs_poser(&(futs_son_t){ "Ma tres longue prise", "ma_tres_longue_prise", futs_plat, 60000, 30000, FSON_FREQ_BASSE, 1, 0, 0 }); toucher(W_ONGLET, 3); toucher(W_ONGLET, 2); attendre(92); futs_piste(0, "ma_tres_longue_prise"); attendre(200); futs_vu_a("futs", "nom-long");
+}
 static void essai_futs(void)
 {
-    futs_place_du_pas();
+    futs_place_du_pas(); futs_batterie(); futs_fut_sample(); futs_sample(); futs_absent(); futs_nuage(); futs_autres();
+    demarrer(); attendre(92); futs_vivant("futs-demo");
+    static uint8_t octets[sizeof(projet_t) + 64]; FILE *F = fopen("../../morceaux/red_blue.sds", "rb"); const size_t n = F ? fread(octets, 1, sizeof octets, F) : 0; if (F) fclose(F);
+    demarrer(); if (!n || !projet_relire(octets, n, &P)) { verifier(false, "red_blue.sds ne se lit pas"); return; }
+    seq_init(&P); attendre(92); futs_vivant("futs-red-blue");
 }
