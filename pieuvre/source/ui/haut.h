@@ -248,8 +248,11 @@ static void bande_morceau(void)
     char b[48];
     snprintf(b, sizeof(b), "%s %s · %d %s", NOMS_NOTES[P->tonique % 12], dire(NOMS_MODES[borner(P->mode, 0, NB_MODES - 1)]), synthe_voix_du_mode(),
              dire("voix"));
-    mot(&V, MOT_10, PX(G_HAUT), PX(BANDE_Y + 8), P->nom, BLANC, GAUCHE);
-    lib(&V, PX(D_HAUT), PX(BANDE_Y + 9), b, FAIBLE, DROITE);
+    const int droite = lib(&V, PX(D_HAUT), PX(BANDE_Y + 9), b, FAIBLE, DROITE);
+    char nom[sizeof(P->nom)];
+    snprintf(nom, sizeof(nom), "%s", P->nom);
+    const int taille = tenir(nom, sizeof(nom), D_HAUT - G_HAUT - droite / PX(1) - 6);      // un nom long ne passe pas sur le ton
+    mot(&V, taille, PX(G_HAUT), PX(BANDE_Y + 8), nom, BLANC, GAUCHE);
 }
 
 // En Live : l'accord, le suivant, et dans combien de temps.
