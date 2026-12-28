@@ -1,6 +1,6 @@
 # TakoTakt avec la pieuvre : la ROM. L'interface est ici (source/), tout le reste se compile en place, depuis ../source.
 #
-#   make -C pieuvre             takotakt-pieuvre.nds
+#   make -C pieuvre             takotakt.nds, celle qui va sur la carte (celle d'aujourd'hui, à la racine, porte le même nom : make)
 #   make -C pieuvre MESURE=2    takotakt-pieuvre-mesure2.nds : la démo lancée au démarrage, pour lire la charge et la mémoire
 #                               (outils/mesurer.sh). 1, 3, 4, 5, SAUTS=1 : comme dans le Makefile de la racine, qui les explique.
 #   … MESURE=2 PAGE=2           la même, une autre page ouverte : 1 Pas, 2 Son › FILTER (l'iris vit), 3 la même sans que rien ne
@@ -25,9 +25,9 @@ GAME_TITLE	:= Pieuvre sauts
 GAME_SUBTITLE	:= Essai : aller et retour au Lab
 DEFINES		:= -DESSAI_SAUTS
 else
-NAME		:= takotakt-pieuvre
-GAME_TITLE	:= TakoTakt pieuvre
-GAME_SUBTITLE	:= Synthe, accords, sequenceur
+NAME		:= takotakt
+GAME_TITLE	:= TakoTakt
+GAME_SUBTITLE	:= Synth, chords, sequencer
 endif
 GAME_AUTHOR	:= BlocksDS
 GAME_ICON	:= ../icon.gif

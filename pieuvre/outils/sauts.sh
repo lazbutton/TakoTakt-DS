@@ -15,6 +15,7 @@ rm -rf build/sauts
 mkdir -p build/sauts/Games
 cp takotakt-pieuvre-sauts.nds build/sauts/Games/takotakt.nds
 cp ../labo/takotakt-lab-sauts.nds build/sauts/Games/takotakt-lab.nds
+[ -z "${CARTE_DE:-}" ] || cp -R "$CARTE_DE" build/sauts/takotakt       # (carte.sh essayer : les morceaux, les réglages et les sons d'une carte)
 set -o pipefail
 CARTE="$PWD/build/sauts" SAUTS=$voulu ../outils/mesurer.sh "$PWD/build/sauts/Games/takotakt.nds" "$((10 + voulu * 4))" |
     grep --line-buffered -E '^(TakoTakt|  (lue|un son))'

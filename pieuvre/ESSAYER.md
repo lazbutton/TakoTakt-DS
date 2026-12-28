@@ -1,6 +1,6 @@
 # Essayer la nouvelle interface sur ta DS
 
-`takotakt-pieuvre.nds` : TakoTakt avec tes dessins, sur toutes ses pages. Elle se pose sur la carte à côté de celle que tu utilises, sans la remplacer.
+`takotakt.nds`, la nouvelle : TakoTakt avec tes dessins, sur toutes ses pages. L'ancienne reste sur la carte, sous le nom `takotakt-avant.nds`. Ce que veut dire chaque signe, chaque mot anglais : `LISEZMOI.md`, à côté.
 
 **C'est un essai de lisibilité.** Je n'ai vu ces écrans que sur un Mac. Dis-moi si le trait se lit sur ta vraie DS : s'il ne va pas, il se corrige à un seul endroit pour toutes les pages.
 
@@ -8,9 +8,8 @@
 
 **Un morceau enregistré avec cette ROM ne s'ouvre plus dans l'ancienne.** Il passe au nouveau format (version 10, celui de la nouvelle page Son). L'ouvrir, le jouer, le modifier sans l'enregistrer ne change rien au fichier.
 
-- Garde une copie du dossier `takotakt/` de ta carte avant d'essayer.
+- `carte.sh` copie tes morceaux sur le Mac avant de toucher à la carte.
 - Ou enregistre sous un autre nom : SETUP, SONG, COPY.
-- **Enregistre avant de passer au Lab** : il te ramène dans `takotakt.nds`, l'ancienne, qui ne saura pas rouvrir ce que tu avais en cours.
 
 ## Ce qui est nouveau
 
@@ -41,9 +40,9 @@ La nouvelle page Son a changé le format du miroir. **Ton iPhone, ta 3DS et la b
 
 ## Bon à savoir
 
-- Le Lab ne connaît que `takotakt.nds` : il te rend l'ancienne interface tant que la nouvelle n'a pas pris ce nom.
+- Le Lab est mis à jour avec elle, et te ramène dans la nouvelle.
 - Enregistrer pendant que ça joue peut faire un petit accroc la première fois. L'ancienne fait pareil.
-- Rien n'est à défaire : pour revenir en arrière, relance `takotakt.nds`. Seuls les morceaux que tu as enregistrés ici lui échappent.
+- Rien n'est à défaire : pour revenir en arrière, lance `takotakt-avant.nds`. Seuls les morceaux que tu as enregistrés ici lui échappent.
 
 ## Ce qui m'aide le plus
 

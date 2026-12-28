@@ -3,6 +3,7 @@
 // même place. Puis les textes, la cadence, la musique relevée, les moments.   ./commun
 //
 // Une fiche qui refait une page met ses états dans son commun_….h : `toucher` et `touche` y mènent l'interface, puis `compare` (l'exemple : `pas`).
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -56,10 +57,25 @@ static void demarrer(void)
     ui_init(&P, &C); dessin_init(); zones_oublier(HAUT); zones_oublier(BAS); attendre(2);
 }
 
+// Ce qui a été comparé de chaque planche de la maquette, pixel par pixel : `couverture`, à la fin, dit ce qui ne l'a pas été.
+#define ETATS_MAX 256
+static struct { char nom[96]; uint8_t vu[192][256]; } VUS[ETATS_MAX]; static int nb_vus;
+static void noter(const char *f, int x, int y, int l, int h)
+{
+    int k = 0; while (k < nb_vus && strcmp(VUS[k].nom, f)) k++;
+    if (k == nb_vus && nb_vus < ETATS_MAX) snprintf(VUS[nb_vus++].nom, sizeof VUS[0].nom, "%s", f);
+    for (int j = y; k < nb_vus && j < y + h; j++) memset(&VUS[k].vu[j][x], 1, (size_t)l);
+}
+
 // La place (x, y, l, h) d'un écran contre la même planche de la maquette.
 static void compare(const char *nom, const char *etat, int e, int x, int y, int l, int h, double moyen)
 {
-    char f[128]; snprintf(f, sizeof f, "../maquette/reference/%s-%s.png", etat, e == HAUT ? "haut" : "bas"); controles++;
+    char f[128]; snprintf(f, sizeof f, "../maquette/reference/%s-%s.png", etat, e == HAUT ? "haut" : "bas"); controles++; noter(f, x, y, l, h);
+    if (getenv("PASSE"))
+    {   // l'écran entier dans cet état : à regarder à côté de sa planche (./passe.sh)
+        char p[160]; snprintf(p, sizeof p, "captures/passe/%s-%s.png", etat, e == HAUT ? "haut" : "bas"); FILE *deja = fopen(p, "rb");
+        if (deja) fclose(deja); else { image_t I = image_ecran(&ecran_image[e][0][0], accent_hote); image_ecrire(&I, p); free(I.o); }
+    }
     if (!conforme(nom, &ecran_image[e][0][0], accent_hote, f, x, y, l, h, moyen)) echecs++;
 }
 // Rien d'allumé à moins de quatre pixels d'un bord, de la rangée y0 à y1 comprises
@@ -299,6 +315,26 @@ static void passages(void)
 static const struct { const char *nom; void (*essai)(void); } PAGES[] = { { "accords", essai_accords }, { "lecture", essai_lecture }, { "midi", essai_midi }, { "projet", essai_projet }, { "jouer", essai_jouer }, { "tenir", essai_tenir }, { "son", essai_son }, { "env", essai_env }, { "sons", essai_sons }, { "futs", essai_futs }, { "miroir", essai_miroir } };
 #define NB_PAGES_ESSAI ((int)(sizeof PAGES / sizeof PAGES[0]))
 
+// Chaque planche de la maquette, et la part de ce qui y est allumé qu'un essai a comparée. COUVERTURE=1 : toutes, sinon celles sous la moitié.
+static int par_nom(const void *a, const void *b) { return strcmp(a, b); }
+static void couverture(void)
+{
+    static char noms[ETATS_MAX][64]; int nb = 0, maigres = 0; DIR *d = opendir("../maquette/reference"); struct dirent *q;
+    while (d && (q = readdir(d))) { size_t n = strlen(q->d_name); if (n > 4 && !strcmp(q->d_name + n - 4, ".png") && nb < ETATS_MAX) snprintf(noms[nb++], sizeof noms[0], "%s", q->d_name); }
+    if (d) closedir(d);
+    qsort(noms, (size_t)nb, sizeof noms[0], par_nom); long tout = 0, vus = 0;
+    for (int i = 0; i < nb; i++)
+    {
+        char f[128]; snprintf(f, sizeof f, "../maquette/reference/%s", noms[i]); image_t I; if (!image_lire(&I, f)) continue;
+        int k = 0, allumes = 0, la = 0; while (k < nb_vus && strcmp(VUS[k].nom, f)) k++;
+        for (int y = 0; y < 192; y++) for (int x = 0; x < 256; x++) { const uint8_t *o = I.o + (y * I.l + x) * 3; if (o[0] + o[1] + o[2] > 60) { allumes++; la += k < nb_vus && VUS[k].vu[y][x]; } }
+        free(I.o); tout += allumes; vus += la; const int part = allumes ? la * 100 / allumes : 100;
+        if (part < 50) maigres++;
+        if (part < 50 || getenv("COUVERTURE")) printf("  %3d %%  %s\n", part, noms[i]);
+    }
+    printf("  la maquette : %d planches, %ld %% de ce qui y est allumé est comparé, %d sous la moitié\n", nb, tout ? vus * 100 / tout : 0, maigres);
+}
+
 int main(int argc, char **argv)
 {   // ./commun un.sds autre.sds : ces morceaux seulement ; ./commun accords : cette page seulement
     cadence_libre = true;
@@ -307,6 +343,6 @@ int main(int argc, char **argv)
     if (argc > 1) { for (int i = 1; i < argc; i++) { char nom[16]; snprintf(nom, sizeof nom, "morceau%d", i); morceau(argv[i], nom); } return echecs ? 1 : 0; }
     morceau("../../morceaux/moon_and_it_went_like.sds", "moon"); morceau("../../morceaux/red_blue.sds", "red_blue");
     pages(); pas(); filtre(); for (int i = 0; i < NB_PAGES_ESSAI; i++) PAGES[i].essai();
-    textes(); cadence(); etages(); valeurs(); musique(); passages();
+    textes(); cadence(); etages(); valeurs(); musique(); passages(); couverture();
     printf("%d contrôles, %d échecs\n", controles, echecs); return echecs ? 1 : 0;
 }

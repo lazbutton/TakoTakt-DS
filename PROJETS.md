@@ -8,7 +8,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 
 | Projet | Ce que c'est | Où | Dernière version |
 |---|---|---|---|
-| **TakoTakt DS** | La ROM : synthé, accords, séquenceur, Live | `source/` | `roms-1264` |
+| **TakoTakt DS** | La ROM : synthé, accords, séquenceur, Live | `source/` ; sa nouvelle interface, `pieuvre/` | `roms-1264` |
 | **TakoTakt Lab** | La ROM qui fabrique les sons : synthé, prises, neuf types de sampling | `labo/` | `roms-1264` |
 | **App iPhone** | Les deux jeux, natifs | `ios/` | `iphone-1264` |
 | **App iPad mini 1** | Les deux jeux, en pixels, pour iOS 9 | `ipad/` | installée à la main, le 25 décembre 2026 |
@@ -31,7 +31,7 @@ Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une sessi
 
 | Chantier | Où | Ce qu'il change de commun | À savoir |
 |---|---|---|---|
-| **TakoTakt DS avec la pieuvre** | branche locale `pieuvre`, `pieuvre/PLAN.md` | une seconde interface pour la ROM de la DS, dans `pieuvre/` ; le reste de `source/` compilé en place | sa copie d'`ui.c` (P03) part de la nouvelle page Son. Une demande « pour la DS » qui touche `source/ds/ui.c` : prévenir son pilote |
+| **TakoTakt DS avec la pieuvre** | branche locale `pieuvre`, `pieuvre/PLAN.md` | une seconde interface pour la ROM de la DS, dans `pieuvre/` ; le reste de `source/` compilé en place | prête, le 28 décembre 2026 ; pas encore sur la carte ni dans `main`. Une demande « pour la DS » qui touche `source/ds/ui.c` ou `ui_ids.h` : la reporter dans `pieuvre/` |
 | **L'Atelier sur iPhone** | branche `claude/atelier-iphone-pilote-641ef2`, `mac/PLAN-IPHONE.md` | le moteur de l'Atelier aussi en bibliothèque (`mac/moteur/src/embarque/`), un pont sans Electron (`mac/app/src/pont-coque/`), `mac/iphone/` | le Raspberry Pi et le plugin pourront partir de cette bibliothèque |
 | **L'écran de l'iPad, rangé depuis l'Atelier** | worktree `laughing-lovelace-9bf7b1` | trois dessins de plus ; `mac/moteur/src/noyau/atelier.*` et `mac/app/essais/app/coque.test.ts`, que les fiches S402 et S404 touchent aussi | à fusionner avant elles ; répare les essais de la CI |
 | **Le visualiseur de la box** | branche locale `claude/sharp-pike-b7e575` (`dfad891e`, 21 décembre 2026) | `box/` | installé sur le téléphone, jamais fusionné : le reprendre avant d'installer la box, sinon il s'efface |
@@ -83,7 +83,7 @@ Chacune a **une source** ; ailleurs, ce sont des copies faites par un outil, jam
 | Ressource | Sa source | Qui s'en sert | Avant de la changer |
 |---|---|---|---|
 | Le cœur de la DS | `source/coeur/` | les deux ROM, `ios/`, `ipad/`, `3ds/`, `box/`, le moteur de l'Atelier (la console), le synthé du site | `make`, `make -C labo`, les essais de ce qui est touché, l'import de l'Atelier |
-| L'interface de la DS | `source/ds/ui.c` | la ROM, `ios/`, `ipad/`, `3ds/` | la ROM aura bientôt la sienne, dans `pieuvre/` : une demande « pour la DS » dira alors laquelle |
+| L'interface de la DS | `source/ds/ui.c` ; pour la DS seule, `pieuvre/source/` | la ROM d'avant, `ios/`, `ipad/`, `3ds/` ; la nouvelle ROM | deux interfaces, une seule vue du miroir (`ui_ids.h`) : `pieuvre/essais/duel` les fait jouer l'une contre l'autre |
 | Le moteur de l'Atelier | `mac/moteur/` | l'Atelier ; bientôt l'iPhone, plus tard le Pi et le plugin | onze fichiers sur 270 l'attachent à macOS, plugins à part : ne pas en ajouter |
 | Les contrats | `mac/contrats/` | le moteur, l'app, les contrôleurs | on ajoute, on ne renomme ni ne retire |
 | Les 187 dessins | hors de git (`ecrans-trait/`) | la mini-fenêtre, Aquarium, le site (qui en a encore 181), les maquettes de l'Atelier, de la DS et de la groovebox | les recopier par `mac/app/outils/pupitre.mjs`, puis `pousser.sh` du site |

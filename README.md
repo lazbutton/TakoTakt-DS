@@ -102,6 +102,7 @@ They must all end with **`0 échecs`** (0 failures). For a longer random run, pa
 | Command | Output | Purpose |
 |---|---|---|
 | `make` | `takotakt.nds` | The app |
+| `make -C pieuvre` | `pieuvre/takotakt.nds` | The app with its new interface: same pages and gestures, thin-line drawings, English text. Its tests: `make -C pieuvre/essais` |
 | `make BANC=1` | `takotakt-banc.nds` | Engine bench: CPU cost of each voice type and of the drums |
 | `make MESURE=1` | `takotakt-mesure1.nds` | Demo on a single instrument, started at boot, to read the CPU load |
 | `make MESURE=2` | `takotakt-mesure2.nds` | Same with the demo as-is |
@@ -428,6 +429,12 @@ outils/
   maquettes*.py       UI mockups, written to build/maquettes/ (build/maquettes-mac/ for the Mac version, being built in mac/)
   maquettes*.py       UI mockups, written to build/maquettes/ (maquettes_iphone.py: mockups of the iPhone
                       app, redrawn in vectors from the UI's own draw calls, written to build/maquettes-iphone/)
+pieuvre/              The DS ROM's new interface (thin-line drawings, English): replaces source/ds/ui.c, its fragments
+                      and dessin.c, builds the rest of source/ in place (writes pieuvre/takotakt.nds)
+  source/             trait/ (the line renderer), dessins/ (one drawing per file), moments/, ui/ (one file per page)
+  maquette/           The accepted mockup it is compared with, one reference image per state
+  essais/             Host tests: against the mockup, the app's own UI test, old and new interfaces mirroring each other
+  outils/carte.sh     Backs up a flashcart's SD card, tries the ROM on the copy, installs it, or goes back
 morceaux/             Songs transcribed into projects, to copy to takotakt/projets/ on the card
   sds.py              Writes a project file (.sds): the image of projet_t
   red_blue.py         "Rëd Blue" (MANARËM), transcribed from the recording: writes red_blue.sds
