@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { ANNONCES, ecranDeLAnnonce, type EcranDAnnonce } from '../../src/interface/etabli/annonces/loi';
+import { ANNONCES } from '../../src/interface/etabli/annonces/dessins';
 import { vignettes } from '../../src/interface/etabli/plan/taille';
 import {
   apresRetrait,
@@ -117,31 +117,9 @@ describe('le plan', () => {
 });
 
 describe('les annonces', () => {
-  const e = (id: string, o: Partial<EcranDAnnonce> = {}): EcranDAnnonce => ({
-    id,
-    etagere: false,
-    petit: false,
-    regle: false,
-    ...o,
-  });
-
   it('sont quinze, chacune un dessin qu’elle a', () => {
     expect(ANNONCES).toHaveLength(15);
     for (const n of ANNONCES)
       expect(readFileSync(new URL(`../../src/interface/pupitre/ecrans/${n}.js`, import.meta.url))).toBeDefined();
-  });
-
-  it('passent sur l’écran demandé, sinon l’étagère, sinon le premier grand', () => {
-    const ecrans = [e('a'), e('b'), e('rang', { petit: true }), e('c', { etagere: true })];
-    expect(ecranDeLAnnonce(ecrans, 'b')).toBe('b');
-    expect(ecranDeLAnnonce(ecrans)).toBe('c');
-    expect(ecranDeLAnnonce([e('p', { petit: true }), e('a'), e('b')])).toBe('a');
-    expect(ecranDeLAnnonce(ecrans, 'inconnu')).toBe('c');
-  });
-
-  it('jamais sur celui qu’on règle', () => {
-    expect(ecranDeLAnnonce([e('a', { regle: true }), e('b')])).toBe('b');
-    expect(ecranDeLAnnonce([e('a', { regle: true }), e('b')], 'a')).toBe('b');
-    expect(ecranDeLAnnonce([e('a', { regle: true }), e('c', { etagere: true, regle: true })])).toBeNull();
   });
 });
