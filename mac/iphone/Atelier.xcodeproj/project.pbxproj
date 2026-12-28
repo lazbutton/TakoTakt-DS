@@ -134,10 +134,12 @@
 			outputFileListPaths = (
 			);
 			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/page/index.html",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Demo.atelier",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "# La page, le moteur et la démo se fabriquent avant : ni CMake ni Node ne sont dans le PATH de Xcode.\nif [ ! -f \"$ATELIER_PAGE/index.html\" ] || [ ! -f \"$ATELIER_MOTEUR\" ] || [ ! -f \"$ATELIER_DEMO\" ]; then\n    echo \"error: La page, le moteur ou la démo manque. Dans un terminal, à la racine du dépôt : make -C mac iphone\"\n    exit 1\nfi\n# Les plans des sources (.map) ne servent qu'à la mise au point sur le Mac.\nrsync -a --delete --exclude '*.map' \"$ATELIER_PAGE/\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/page/\"\ncp \"$ATELIER_DEMO\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Demo.atelier\"\n";
+			shellScript = "# La page, le moteur et la démo se fabriquent avant : ni CMake ni Node ne sont dans le PATH de Xcode.\nif [ ! -f \"$ATELIER_PAGE/index.html\" ] || [ ! -f \"$ATELIER_MOTEUR\" ] || [ ! -f \"$ATELIER_DEMO\" ]; then\n    echo \"error: La page, le moteur ou la démo manque. Dans un terminal, à la racine du dépôt : make -C mac iphone\"\n    exit 1\nfi\n# Les plans des sources (.map) ne servent qu'à la mise au point sur le Mac.\nrsync -a --delete --exclude '*.map' \"$ATELIER_PAGE/\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/page/\"\ncp \"$ATELIER_DEMO\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Demo.atelier\"\n# Ce que cette étape rend est daté de maintenant : Xcode resigne alors l'app, même si seule la page a changé (sans cela,\n# « a sealed resource is missing or invalid » à l'installation).\ntouch \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/page/index.html\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

@@ -184,6 +184,8 @@ case "$1" in
 --signer)
     [ -n "$EQUIPE" ] || { echo "Donner l'équipe Apple qui signe : EQUIPE=XXXXXXXXXX $0 --signer" >&2; exit 1; }
     preparer
+    # L'app d'avant s'en va : si seule la page a changé depuis, Xcode pourrait garder sa signature, qui ne vaut plus.
+    rm -rf "$sortie/xcode/Build/Products/Release-iphoneos/Atelier.app"
     # Xcode demande à Apple le profil qui manque (l'identifiant de l'app, l'iPhone) : au nom de cette équipe.
     construire -configuration Release -destination 'generic/platform=iOS' -allowProvisioningUpdates DEVELOPMENT_TEAM="$EQUIPE"
     rm -rf "$sortie/signee"
