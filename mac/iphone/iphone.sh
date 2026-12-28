@@ -66,7 +66,7 @@ dans_le_simulateur() {
             xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" > "$dit" 2>&1 &
         lance=$!
         n=0
-        while ! grep -q '^essai : fini' "$dit" && [ $n -lt 180 ] && kill -0 "$lance" 2> /dev/null; do
+        while ! grep -q '^essai : fini' "$dit" && [ $n -lt 360 ] && kill -0 "$lance" 2> /dev/null; do
             # Ce que le parcours demande au-dehors : une capture, une autre app devant puis la nôtre.
             if grep -q '^essai : capture ?' "$dit" && [ ! -f "$sortie/simulateur-$tour.png.fait" ]; then
                 xcrun simctl io "$id" screenshot "$sortie/simulateur-$tour.png" > /dev/null 2>&1

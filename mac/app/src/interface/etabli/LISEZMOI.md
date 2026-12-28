@@ -25,6 +25,7 @@ Rien d'Electron ni de Node ici : la page ne connaît que `window.atelier` (`pont
 | `pieces/`                                       | ce que plusieurs sections prennent : couper, écouter seule, choisir la piste (`pistes.ts`) ; ce qu'on tient du doigt (`Tenu.svelte`) ; une chaîne d'effets (`chaine/`)     |
 | `page.html`, `entree.ts`, `poser.ts`            | l'entrée de la page ; la poser par-dessus la fenêtre du Mac                                                                                                                |
 | `recus.ts`                                      | le fichier que le système donne à l'app (« Ouvrir avec », S411) : un `.atelier` s'ouvre, un `.sds` s'importe ; branché par `entree.ts`                                     |
+| `vie.svelte.ts`, `panne/` | ce qui arrive à l'app, et ce qui ne va pas, dit d'un dessin (S452) |
 | `lumiere.svelte.ts`                             | la lumière de la page, réglée à SONG › SCREEN (S442)                                                                                                                       |
 
 ## L'état : `etabli`
@@ -160,6 +161,16 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 - **La bande** (S412) : `bande/Bande.svelte`, qui reçoit `{ largeur, hauteur, touches, quoi }` : sa taille en points, combien de touches blanches y tiennent à 44 points, et ce qu'elle porte (`'touches'`, `'futs'`, `'scenes'`, `'pistes'` : `enBas()` de `places.ts`). Sa hauteur est ce qui reste sous les écrans ; elle ne les pousse jamais.
 - **L'étagère** (S451) : `etagere/Etagere.svelte`, sur un moniteur de 2100 points et plus ; elle reçoit `{ largeur, combien }`.
 
+## Dire ce qui ne va pas, et la vie de l'app (S452)
+
+`vie.svelte.ts`, branché par `entree.ts` dans une coque seulement. Rien à appeler pour une section :
+
+- **Une erreur se dit en passant par `atelier.annoncer(texte, true)`**, comme partout dans l'app : la pieuvre hausse les épaules sur le premier écran libre, avec deux ou trois mots. Ces mots sont dans `textes/etabli-vie.ts` (`enCourt`) : une phrase d'erreur neuve s'y ajoute, sinon le dessin dit « That failed ». Une bonne nouvelle (`annoncer(texte)`) ne se montre pas. Une chose à la fois ; ce qui n'a pas d'écran où passer attend.
+- **Le moteur** : tombé ou muet, un dessin ; parti pour de bon, la feuille `panne/`, avec RESTART. ▶ y ramène.
+- **Au démarrage**, la pieuvre et son réveil. `?calme` à la suite de l'adresse l'ôte : `ouvrirEtabli` le met toujours, sauf `{ reveil: true }`.
+- **Ce qu'un doigt tient** se lâche au `blur` de la fenêtre : l'app passée derrière l'annonce. Une pièce qui tient quelque chose écoute `blur`.
+- **Ce qui sait refaire son image** (`Dessinable.lacher`) la lâche quand la mémoire manque et que l'app est derrière.
+
 ## Les tailles
 
 `taille.ts` est `mesurer()` de la maquette, sans la page : `mesurer(fenetre, quoi)` rend tout (la largeur d'un écran, les écarts, la hauteur de la bande, la colonne des pistes). Trois façons de tenir :
@@ -187,14 +198,13 @@ Un téléphone tenu debout n'a pas de mise en page : l'app ne se tient qu'à l'h
 
 ## L'entrée, et les deux pages d'une coque
 
-- `entree.ts` branche l'app (l'atelier, le dernier morceau, le magasin), pose l'établi, puis suit les fichiers que le système donne à l'app (`recus.ts` : sans écran à lui, il ouvre le morceau à la place de celui qui est là ; ce qui échoue passe par `atelier.annoncer`, que rien ne montre encore ici). `window.atelier` doit déjà y être. `page.html` est sa page quand rien n'est à poser avant elle (Electron) : aucune construction ne la prend aujourd'hui, elle attend le jour où l'établi remplace la fenêtre du Mac.
+- `entree.ts` branche l'app (l'atelier, le dernier morceau, le magasin), pose l'établi, puis suit les fichiers que le système donne à l'app (`recus.ts` : sans écran à lui, il ouvre le morceau à la place de celui qui est là ; ce qui échoue passe par `atelier.annoncer`, que `vie.svelte.ts` montre d'un dessin). `window.atelier` doit déjà y être. `page.html` est sa page quand rien n'est à poser avant elle (Electron) : aucune construction ne la prend aujourd'hui, elle attend le jour où l'établi remplace la fenêtre du Mac.
 - Dans une coque (`mac/build/app/coque/`), **`index.html` est l'établi** : c'est la page que l'app de l'iPhone demande (`atelier://app/index.html`). `pont-coque/page/entree.ts` pose le pont, puis charge `entree.ts` d'ici. À côté, **`fenetre.html`** est la fenêtre du Mac par le même pont : aucune coque ne la montre, les essais du pont s'ouvrent sur elle (`ouvrirCoque`, sans option).
 - `?nu` à la suite de l'adresse : sans les sections d'essai.
 - Dans l'app Mac : View › Pocket layout (`modes/commandes.ts`, `poser.ts`) pose l'établi par-dessus la fenêtre, sur le même morceau, et l'ôte ; la fenêtre reste dessous telle quelle. Sur le Mac, ⌘Z est au menu ; dans une coque, c'est `Etabli.svelte` qui l'entend, avec ⇧⌘Z, la barre d'espace (lire, arrêter) et Échap : il les écoute avant tout le monde et les garde, pour que la fenêtre du Mac, dessous, ne refasse pas le geste. Les autres raccourcis d'un clavier branché sont à S451 (`raccourcis.ts`), qui reprendra ceux-ci.
 
 ## Ce que le socle ne fait pas
 
-- Le moteur qui tombe ou qui se tait n'est dit nulle part à l'écran (la fenêtre du Mac le dit dans sa barre) : à S452, ou à qui posera l'annonce.
-- Un morceau sans piste montre des places vides et le « + » ; un morceau qui ne s'ouvre pas n'est annoncé que par `atelier.annonce`, que rien ne montre ici.
+- Un morceau sans piste montre des places vides et le « + ».
 - La ligne des noms d'un téléphone ne garde pas les numéros d'une série qu'on a quittée pour un autre écran de la même place. OSC 1 2 3 n'en ont pas besoin (S421) : TABLE et TUNE sont à la place d'à côté, les deux se voient ensemble.
 - Une place partagée n'a qu'un nom par écran : une série dans un volet ne montre que son premier nom sur l'iPad et le Mac.

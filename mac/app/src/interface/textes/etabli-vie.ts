@@ -20,8 +20,8 @@ const fichiers = {
 } satisfies Record<RaisonFichier, string>;
 
 export const ETABLI_VIE = {
-  /** Un casque sans fil : sous « LISTEN », ce que le doigt va sentir. */
-  casque: 'Bluetooth lags',
+  /** Un casque sans fil : sous « LISTEN », ce que le doigt va sentir. Le dessin n'a de place que pour 46 points. */
+  casque: 'Sound lags',
   moteur: {
     titre: 'Engine',
     relance: 'Engine restarted',

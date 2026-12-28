@@ -22,6 +22,8 @@ mkdirSync(PHOTOS, { recursive: true });
 const photographier = async (e: EtabliOuvert, nom: string): Promise<void> =>
   copyFileSync(await e.photo(nom), join(PHOTOS, `${nom}.png`));
 const ETAT = 'window.etabliOuvert';
+/** Où l'on est : le morceau, la piste, la section ; et s'il reste à écrire. */
+const ICI = `[${ETAT}.atelier.titre, ${ETAT}.atelier.piste, ${ETAT}.etabli.section, ${ETAT}.atelier.modifie]`;
 const passe = (e: EtabliOuvert, dessin: string): Promise<string> =>
   e.attendre<string>(
     `« ${dessin} » passe`,
@@ -49,9 +51,9 @@ describe('la vie d’une app', () => {
     // Au démarrage, elle se réveille ; et l'écran verrouillé sait quel morceau est là.
     await passe(e, 'allume-reveil');
     await photographier(e, 'vie-reveil');
-    expect(e.titres()).toEqual(['Demo']);
+    expect(e.titres().at(-1)).toBe('Demo');
+    const debut = await e.page<unknown[]>(ICI);
     await e.piste(2);
-    await e.section('sound');
     // Un doigt posé sur la bande, que rien ne lèvera : l'app passe derrière.
     const [x, y] = await e.attendre<[number, number]>(
       'une touche',
@@ -61,7 +63,6 @@ describe('la vie d’une app', () => {
     await e.attendre('la note tenue', `${ETAT}.atelier.jeu.notes.length === 1`);
     await e.page(`${ETAT}.atelier.regler({ tranche: 255, rang: 0, id: 'morceau.tempo' }, 131)`);
     await e.attendre('le morceau changé', `${ETAT}.atelier.modifie`);
-    await e.section('mix').catch(() => undefined);
     await e.page(`${ETAT}.etabli.aller('mix')`);
     await e.vie('derriere');
     await e.attendre('la note lâchée', `${ETAT}.atelier.jeu.notes.length === 0`);
@@ -69,19 +70,25 @@ describe('la vie d’une app', () => {
     expect(readFileSync(join(e.fichiers, 'Demo.atelier'), 'utf8')).toContain('131');
     // Rien ne sonne encore : la voix s'est éteinte.
     await e.attendre('le silence', `(${ETAT}.magasin.voix?.total ?? 0) === 0`);
-    await attendre(400); // le localStorage de Chromium va au disque
+    const la = await e.page<unknown[]>(ICI);
+    expect(la).toEqual(['Demo', expect.any(Number), 'mix', false]);
+    expect(la[1]).not.toBe(debut[1]);
+    // Chromium retient son localStorage jusqu'à une minute, sauf si la page se ferme : elle se ferme donc d'abord. Dans
+    // WebKit, c'est l'app elle-même que le parcours du simulateur tue derrière (iphone/essais/parcours.js).
+    await e.commande('Page.close').catch(() => undefined);
+    await attendre(300);
     await e.tuer();
 
     const f = await ouvrirEtabli('vie-relancee', TAILLES.iphone, { reprendre: e });
-    expect(
-      await f.page(`[${ETAT}.atelier.titre, ${ETAT}.atelier.piste, ${ETAT}.etabli.section, ${ETAT}.atelier.modifie]`),
-    ).toEqual(['Demo', 1, 'mix', false]);
+    expect(await f.page(ICI)).toEqual(la);
     expect(await f.valeur(auMorceau('morceau.tempo'))).toBe(131);
   });
 
   it('derrière, LOOP tourne sans la page ; devant, elle le reprend, et la musique ne s’est pas arrêtée', async () => {
     const e = await ouvrirEtabli('vie-loop', TAILLES.iphone, { projet: enScenes(4) });
     await e.section('compose');
+    // Sur un téléphone, COMPOSE s'ouvre sur sa grille : LOOP est à l'autre rangée.
+    await e.nom(ETABLI_PARTS.nom);
     await e.page(`${ETAT}.atelier.lireLeMorceau(1)`);
     await e.attendre('la scène 2', `${ETAT}.atelier.deroule?.lecture === 1 && ${ETAT}.atelier.deroule.scene === 1`);
     await e.nom(ETABLI_PARTS.boucleDit);

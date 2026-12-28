@@ -11,6 +11,7 @@ import { etabli } from '../../src/interface/etat/etabli.svelte';
 import { battement } from '../../src/interface/etabli/battement.svelte';
 import { partieQuiTourne } from '../../src/interface/etabli/boucle.svelte';
 import { briques } from '../../src/interface/etabli/briques.svelte';
+import { largeurPetit } from '../../src/interface/etabli/lettres';
 import { AnnoncesDeLApp, CLE_CASQUE, vivreAvecLApp } from '../../src/interface/etabli/vie.svelte';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COQUE } from '../../src/interface/textes/coque';
@@ -96,6 +97,8 @@ describe('les mots', () => {
       expect(enCourt(p).length, p).toBeLessThanOrEqual(20);
     }
     expect(enCourt('Something nobody wrote down')).toBe(ETABLI_VIE.autre);
+    // Le dessin du casque coupe un nom plus long (annonce-casque.js).
+    expect(largeurPetit(ETABLI_VIE.casque.toUpperCase())).toBeLessThanOrEqual(46);
   });
 });
 
@@ -218,13 +221,18 @@ describe('l’établi', () => {
     atelier.annoncer(COQUE.fichiers.trop_grand, true);
     relever();
     expect(briques.passage).toMatchObject({ ecran: 'annonce-oups', etat: { quoi: 'File too big' } });
-    expect(atelier.annonce).toBeNull();
+    // Dite une fois : elle reste à l'app, comme sur le Mac, et ne repasse pas.
+    expect(atelier.annonce?.erreur).toBe(true);
     atelier.annoncer(CADRE.projets.contenu, true);
     relever();
     expect(briques.passage).toMatchObject({ etat: { quoi: 'File too big' } });
     await passer(2300);
     relever();
     expect(briques.passage).toMatchObject({ etat: { quoi: 'Damaged song' } });
+    await passer(2300);
+    briques.passage = null;
+    relever();
+    expect(briques.passage).toBeNull();
   });
 
   it('le moteur tombé se dit ; parti pour de bon, une feuille l’ouvre, et se referme quand il revient', async () => {

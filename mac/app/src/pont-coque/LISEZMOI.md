@@ -9,6 +9,7 @@ Rien d'Electron ni de Node ici. Tout ce qu'une coque doit savoir est dans `coque
 | `coque.ts`                        | `Coque` : le tuyau, le dossier, le système, la vie de l'app, et ce que le moteur fait hors du tuyau, avec ce que chaque fonction promet ; et « Le fil », pour une coque écrite hors de la page |
 | `poser.ts`                        | `poser(coque)` : rend le `Pont` de `pont/api.ts`, le pose sous `window.atelier`, lance le moteur                                                                                               |
 | `moteur.ts`                       | le moteur vu de la page : le bonjour, les pings, `EtatMoteur`, les relances (c'est `principal/moteur.ts` sans Node)                                                                            |
+| `vie.ts` | ce qui arrive à l'app (devant, derrière, la mémoire basse, un casque sans fil) : à qui cela va, et dans quel ordre (S452) |
 | `fil.ts`, `base64.ts`             | `coqueParFil(poster)` : une `Coque` faite d'un fil de texte (des demandes numérotées en JSON, les octets en base64) ; `posteDeLaPage()` trouve comment poster                                  |
 | `fichiers.ts`                     | `Pont.fichiers` et `Pont.morceaux` sur le dossier de la coque (S411) : la bibliothèque, « Ouvrir avec », l'export, les samples                                                                 |
 | `ds.ts`                           | `Pont.ds` sans carte (S411) : un `.sds` arrive en fichier, le moteur le relit hors du tuyau                                                                                                    |
@@ -136,6 +137,19 @@ Les morceaux vivent dans le dossier de l'app, un `.atelier` chacun, à plat. Le 
 - **Les réglages de l'app et « Mes sons »** sont dans le `localStorage` de la page : ils durent ce que dure le stockage de la vue web (à vérifier par S403).
 - **Le clic droit, la molette, le survol** : la fenêtre d'aujourd'hui s'en sert (une dizaine d'endroits ont un menu au clic droit). Sous un doigt ils n'existent pas : c'est l'établi (S410) qui les remplace.
 
+### `vie` : ce qui arrive à l'app (S452)
+
+`Pont.vie` est facultatif : le pont d'Electron n'en a pas. `suivre(suite)` donne chaque moment (`MomentDeVie`) ; l'établi s'en sert dans `interface/etabli/vie.svelte.ts`.
+
+| Moment     | Ce que fait le pont, dans l'ordre                                                                                | Ce que fait l'établi                                                                                                                                     |
+| ---------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `derriere` | l'interface d'abord ; puis le moteur n'est plus surveillé ; puis le morceau s'enregistre s'il a changé            | lâche tout ce que tiennent les doigts (il annonce `blur` à la page : toute pièce qui tient l'écoute déjà), confie LOOP au moteur (`partie_tenue`)         |
+| `devant`   | le moteur est de nouveau surveillé, son silence repart de zéro ; puis l'interface                                | reprend LOOP, redessine tout                                                                                                                             |
+| `memoire`  | l'interface                                                                                                      | oublie les ondes que rien ne montre ; derrière, lâche aussi les images des écrans et des onglets                                                         |
+| `casque`   | l'interface ; dit avant qu'elle ne soit là, il l'attend                                                          | le dit d'un dessin, une seule fois pour cet appareil                                                                                                     |
+
+**La page est figée derrière.** Une coque doit compter qu'après quelques secondes plus rien n'y tourne, même quand l'app joue. Un appel, la veille, lire et arrêter depuis l'écran verrouillé ne passent donc pas par elle : ils sont au moteur (`moteur/src/embarque/LISEZMOI.md`) et à la coque ; la page les voit dans la position du moteur, au retour. `Vie.titre` donne à la coque le nom du morceau, pour l'écran verrouillé.
+
 ## Le débit, mesuré
 
 `essais/app/pont-coque.test.ts` joue la démo dix secondes en **télémétrie pleine** (l'onde à chaque étage du fil d'une piste, ses modulations, les spectres de toutes les tranches) et écrit `mac/build/pont-coque-debit.txt`. Sur le Mac, dans la coque d'essai (Chromium, le protocole de débogage à la place de la vue web), le 28 décembre 2026, sur quatre passages relevés, la machine partagée avec d'autres sessions :
@@ -208,4 +222,3 @@ Rien d'autre n'a été trouvé : ni `Object.groupBy`, ni `Promise.withResolvers`
 - **S410** (l'établi) : sa page remplace l'import de la dernière ligne de `page/entree.ts`, et le `viewport` de `page/index.html`.
 - **S442** (SONG) : « `morceaux` : ce que SONG appelle », plus haut. Un mot à l'écran pour l'export qui arrête la musique (un morceau qui a une piste du côté de la DS) reste à écrire : aujourd'hui c'est celui de la sortie son.
 - **S412** (les doigts) : `systeme.vibrer` est posé (la coque d'essai compte : `vibrations()`). Le lot du magasin : « Une note touchée ».
-- **S452** (la vie d'une app) : `vie.suivre` porte « devant », « derriere », « memoire » ; `poser` n'en fait qu'une chose, cesser de surveiller le moteur derrière.

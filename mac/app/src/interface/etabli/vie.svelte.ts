@@ -50,16 +50,16 @@ export class AnnoncesDeLApp {
   }
   // Les trois qui suivent se lisent chacun dans un effet.
 
-  /** Ce que l'app annonce d'erreur. */
+  private derniere: typeof atelier.annonce = null;
+  /** Ce que l'app annonce d'erreur : une fois, même si l'annonce reste. */
   releverLesErreurs(): void {
     const a = atelier.annonce;
-    if (a?.erreur !== true) return;
+    if (a?.erreur !== true || a === this.derniere) return;
+    this.derniere = a;
     untrack(() => {
       // Pendant l'export d'un morceau de la DS, rien ne joue : ce n'est pas la sortie qui manque.
       const export_ = atelier.exporte && a.texte === CADRE.annonces.sortie;
       this.oups(export_ ? T.exporte : enCourt(a.texte));
-      // Dite : elle ne revient pas à l'écran d'après.
-      atelier.annoncer('');
     });
   }
   private moteur = untrack(() => magasin.moteur.etat);

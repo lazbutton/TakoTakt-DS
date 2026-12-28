@@ -17,8 +17,11 @@
 // « … ? » demande quelque chose à iphone.sh. Rien ne se compte à l'horloge : la machine est partagée, et chargée. La
 // position se compare aux trames que le moteur a calculées.
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const quand = async (quoi, fait) => {
-  for (let i = 0; i < 400; i++) {
+/** « tours » : de cinquante millisecondes. Ce qu'on demande à iphone.sh passe par simctl, qui prend parfois vingt secondes sur
+ * une machine chargée : DEHORS. */
+const DEHORS = 1200;
+const quand = async (quoi, fait, tours = 400) => {
+  for (let i = 0; i < tours; i++) {
     const r = await fait();
     if (r) return r;
     await attendre(50);
@@ -115,6 +118,7 @@ if (tour === 3) {
 
   // LOOP, puis derrière : le moteur tient la partie, l'écran verrouillé l'arrête et la relance.
   etabli.aller('compose');
+  etabli.amener('compose', 0);
   atelier.regler({ tranche: 255, rang: 0, id: 'scene.cycle' }, 1);
   atelier.lireLeMorceau(0);
   await quand('le morceau lu', () => atelier.deroule?.lecture === 1);
@@ -128,9 +132,9 @@ if (tour === 3) {
   });
   await verrouiller();
   dire('verrouillé ?');
-  await quand("l'app derrière", () => document.visibilityState === 'hidden');
+  await quand("l'app derrière", () => document.visibilityState === 'hidden', DEHORS);
   const parti = entendus;
-  await quand("l'app revient devant", () => document.visibilityState === 'visible');
+  await quand("l'app revient devant", () => document.visibilityState === 'visible', DEHORS);
   const vu = await derriere();
   for (const l of vu) dire(`  ${l}`);
   const attendus = [
@@ -171,7 +175,7 @@ await attendre(3000);
 if (tour === 1) {
   // Un morceau posé dans le dossier de l'app, comme on le ferait dans Fichiers, puis touché : « Ouvrir avec ».
   dire('fichier ?');
-  await quand('le morceau posé dans le dossier', async () => (await pont.fichiers.recents()).some((r) => r.chemin === 'Posé.atelier'));
+  await quand('le morceau posé dans le dossier', async () => (await pont.fichiers.recents()).some((r) => r.chemin === 'Posé.atelier'), DEHORS);
   // Ce que la page fait du fichier donné : sa sorte, puis ce qu'elle en lit.
   const suivi = [];
   for (const quoi of ['prendreRecu', 'lireRecu']) {
@@ -227,7 +231,7 @@ window.coque.dire = (nouvelle) => {
   vraie(nouvelle);
 };
 dire('derrière ?');
-await quand("l'app revient devant", () => moments.includes('devant'));
+await quand("l'app revient devant", () => moments.includes('devant'), DEHORS);
 if (moments.join() !== 'derriere,devant') throw new Error(`la vie de l'app : ${moments.join()}`);
 if ((await pont.moteur.etat()).etat !== 'pret') throw new Error('le moteur ne répond plus au retour');
 dire(`la vie de l'app : ${moments.join(', ')}`);
