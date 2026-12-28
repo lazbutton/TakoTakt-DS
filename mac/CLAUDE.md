@@ -210,6 +210,12 @@ Ta fiche est dans `mac/PLAN-MAC.md` ; lis aussi « Ce qui s'écarte de la maquet
 - **Tes textes** vont dans `textes/bureau-<fiche>.ts`, en anglais ; tes essais dans `essais/unitaires/bureau-<nom>.test.ts` et `essais/app/bureau-<nom>.test.ts`.
 - **Les plugins de la machine** ne se chargent dans aucun essai, et leurs noms n'entrent ni dans le dépôt ni dans un message.
 - Le pilote de ce plan tient `mac/PLAN-MAC.md` : tu ne le modifies pas.
+- **Depuis la vague 0** (S600 à S602, S610, S640, le 28 décembre 2026) :
+  - **La fenêtre** : `app/src/interface/bureau/LISEZMOI.md` (poser un lieu, un panneau, une bande, une feuille) ; le contrat est en tête de `page.ts`. Dans un essai : `ouvrirLeBureau(nom, TAILLES.portable)` d'`essais/app/bureau.ts`. Les erreurs de la page ne vont pas au journal de l'app : `b.plaintes()` les rend.
+  - **La grille** (S610) est `bureau/compo/`, ses lois `loi.ts`. Une mesure vide venue de la DS garde une note au repos : `estEcrite` de l'iPhone la croit écrite, `loi.ts` non.
+  - **Un réglage, son dessin, sa ligne** (S602) : `bureau/panneaux/reglage/`, à reprendre tel quel pour SOUND et MIX.
+  - **Les boutons d'un plugin** (S640) : `plugin.bouton1` à `plugin.bouton8`, menés comme tout réglage ; le morceau garde lesquels (`contrats/PROJET.md`, « Un plugin »), l'app passe par `atelier.plugins`. REC n'écrit pas dans les pas ce qu'on tourne dans la fenêtre d'un plugin : à décider avec S622. `spectre_effets` : ce qui entre dans les effets d'un bras, sur demande.
+  - Le registre compte 561 réglages, le protocole 102 messages.
 
 ## Git
 

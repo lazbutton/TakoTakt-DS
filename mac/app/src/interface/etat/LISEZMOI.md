@@ -113,7 +113,7 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 
 ```ts
 atelier.plugins.etat(tranche, rang, id); // « la », « charge », « manque », « refuse », « ecarte »
-(atelier.plugins.nomDe(tranche, rang, effet), atelier.plugins.pourquoi(tranche, rang, id)); // « Missing: EchoBoy » ; ce que dit le moteur
+(atelier.plugins.nomDe(tranche, rang, effet), atelier.plugins.pourquoi(tranche, rang, id)); // « Missing: Rust Crab » ; ce que dit le moteur
 (atelier.plugins.poser(tranche, emplacement, trouve), atelier.plugins.ouvrir(tranche, emplacement)); // sa fenêtre s'ouvre d'elle-même une fois posé
 (atelier.plugins.chercher(), atelier.plugins.chercher(true), atelier.plugins.liste); // la liste du Mac ; true : « Scan again »
 atelier.plugins.muets(projet); // ceux qu'un export n'aura pas

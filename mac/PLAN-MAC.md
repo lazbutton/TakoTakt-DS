@@ -2,15 +2,18 @@
 
 L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, mélanger, jouer, et passer un morceau de la DS à l'iPhone et au Mac. 25 fiches (S600 à S661), quatre vagues et une fin, cinq versions à installer.
 
-## Où on en est (28 décembre 2026)
+## Où on en est (29 décembre 2026)
 
-- **La vague 0 est lancée** le 28 décembre au soir, sur ton « Oui, lance la vague 0 ». D'abord S600, S601 et S640 ; puis S602, dès que la toile de S601 est là ; puis S610.
-- **La branche du plan** réunit `main` et celle de l'iPhone. Elle reste sur ce Mac : aucune session ne pousse.
-- La maquette est faite, jouable, avec le son. Ton dernier avis : « Complete la et fais bien en sorte que tout soit comprehensible et fluide a utiliser », puis « Oui, écris le plan ».
-- Ce dont il dépend, sur la branche de l'iPhone : les variations, le changement de type, la boucle attrapée et les gestes qui visent des pistes sont dans le moteur (S510 à S513). Ses vagues 0 et 1 sont dans la branche du plan depuis le 28 décembre à 23 h 30 (553 réglages, 92 messages) : plus rien ne retient S610, la grille.
-- **S600 est faite** et réunie : la maquette dans `outils/maquettes_bureau/`, dix-neuf planches dans `mac/maquettes/bureau/`, des plugins inventés. L'import suit les projets de la DS en version 10. Un essai du son de la maquette échoue au hasard (« la table 5 ») ; l'app n'est pas en cause.
-- **S601 est faite** et réunie : la barre, la colonne des bras, la souris, le passage d'une fenêtre à l'autre sans arrêter le son. 30 morceaux de la DS ouverts et lus, 20 000 gestes au hasard sans erreur, 1,4 ms pour tout redessiner à 2560 × 1440. S610, la grille, a commencé dans la même session ; S602, le panneau de droite, et S640 tournent.
-- **Dans un essai**, les erreurs de la page ne vont pas au journal de l'app : `ouvrirLeBureau` les relève (`b.plaintes()`).
+- **La vague 0 est faite** (S600, S601, S602, S610, S640 ; quatre sessions, une heure et demie), réunie dans la branche du plan. Elle s'arrête là pour ton avis. Rien n'est installé : cela attend ton mot, la vague 1 aussi.
+- **Ce qui marche** : tes vrais morceaux dans la nouvelle fenêtre ; les bras à gauche, avec le type, le nom, le volume, couper, seul, copier, ôter ; la grille d'une mélodie et d'une basse, les pas des accords, de l'arpège et d'une boucle, à la souris ; les huit réglages du son, ou du fût choisi, à droite. Au moteur, sans écran : huit boutons par plugin, qu'un LFO, un pas ou une molette mènent.
+- **Ce qui n'y est pas encore** : la grille de la batterie, la suite d'accords, IDEA, la banque de sons, REC et la bande du bas (vague 1) ; SOUND, MIX et LIVE sont éteints.
+- **L'ancienne fenêtre s'ouvre toujours d'office.** La nouvelle : View › New window.
+- **Repassé par le pilote, tout réuni** : les types ; les essais du modèle (557) et ceux sans fenêtre du bureau, des plugins et de l'iPhone (183) ; devant le vrai moteur, cent essais : la nouvelle fenêtre, les plugins, l'ancienne fenêtre et l'écran de l'iPhone. À 0 échec. Par S640 : seize rendus identiques à l'octet près à ceux d'avant.
+- **Une image** coûte 1,4 ms de calcul à 2560 × 1440 ; une note posée se voit en 13 ms d'ordinaire, 19,7 au pire.
+- **Pas vérifié** : l'écoute, une vraie souris, un vrai plugin, l'app embarquée d'iOS, les suites entières (S661).
+- **Écarts décidés en route** : SPACE au lieu de REVERB (il mène parfois l'écho) ; CUTOFF et DECAY de 0 à 100 dans COMPO, comme sur l'iPhone ; six degrés à la basse, ceux du moteur ; GLIDE parmi les réglages du pas ; une rangée des huit fûts sous le panneau, que S611 gardera ou non.
+- **À reprendre** : REC n'écrit pas ce qu'on tourne dans la fenêtre d'un plugin (S622) ; ALL SETTINGS et les effets du bras, que la maquette montre dans COMPO, ne sont dans aucune fiche : à donner à S620 ; `bras-rec.test.ts` échoue par moments quand la machine est chargée, déjà avec le moteur d'avant.
+- **La branche du plan** réunit `main` et les vagues 0 et 1 de l'iPhone. Elle reste sur ce Mac : aucune session ne pousse.
 
 ## Ce que tu as demandé
 

@@ -106,7 +106,7 @@ Proposées le 27 décembre 2026 ; elles valent une fois acceptées.
 
 ## Où sont les plans
 
-Onze plans, 280 fiches, 244 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
+Onze plans, 280 fiches, 249 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
 
 | Plan | Fiches | Reste |
 |---|---|---|
@@ -117,7 +117,7 @@ Onze plans, 280 fiches, 244 faites. Un plan fini reste l'histoire de ce qu'il a 
 | `mac/PLAN-BATTERIE.md` : la batterie repensée | S300 à S340 | rien |
 | `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | rien ; pas encore dans `main` |
 | `mac/PLAN-IPHONE-DEBOUT.md` : l'iPhone debout, huit pistes, à la pieuvre | S500 à S550 | la vague 2 (« Jouer », cinq fiches), puis la fin (trois), sur le mot de l'utilisateur |
-| `mac/PLAN-MAC.md` : la nouvelle fenêtre du Mac, à la pieuvre | S600 à S661 | vingt-cinq fiches ; la vague 0 lancée le 28 décembre 2026 |
+| `mac/PLAN-MAC.md` : la nouvelle fenêtre du Mac, à la pieuvre | S600 à S661 | la vague 0 faite ; les vagues 1 à 3 et la fin (vingt fiches), sur le mot de l'utilisateur |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
 | `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | rien ; iCloud sur l'iPhone (E27) reste à voir sur le téléphone |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |
