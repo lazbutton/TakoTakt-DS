@@ -33,6 +33,8 @@ Chaque fiche est une session Claude Code, comme dans les plans d'avant : son wor
   - **`pont-coque/fichiers.ts` existe déjà** (les derniers morceaux, rouvrir, enregistrer dans le dossier) : sans lui l'app ne s'ouvrait sur aucun morceau. S411 en part. `atelier_importer` est là pour elle aussi.
   - **Une page qu'iOS arrête** derrière rouvre le dernier morceau, mais perd ce qui n'était pas enregistré : S411 enregistre en passant derrière.
 - **Sur ton iPhone 14 Pro, le 28 décembre 2026 vers 1 h** : l'app installée par `iphone.sh --signer` puis `--installer` (essayés pour la première fois, sur ton « Installe sur mon iphone »), lancée par toi : « Ça marche, la démo joue ». C'est le premier son du moteur de l'Atelier sur un téléphone. Pas encore dit : s'il craque, ce qu'il donne au casque, et le verdict du banc.
+- **Le banc, une première fois** (28 décembre 2026, iPhone 14 Pro, iOS 27.4) : il s'est arrêté après sa première mesure, « the sound output did not open ». Cette mesure : le morceau plein à 8, deux fils, 52 % d'habitude, 62 % pour 99 blocs sur 100, 64 % au pire, aucun trou, à 48 kHz par blocs de 256. La cause, lue dans le code : une sortie fermée rendait la session audio sous la sortie suivante (`materiel/session.h` le corrige, `178f36b4`). Réinstallée ; le banc est à relancer, et lui seul dira si la correction suffit.
+- **S433 est faite** (28 décembre 2026) : `modele/oreille/`. Les lois rendent ce que rend la maquette, avec trois écarts : les durées s'arrondissent au pas ; les pistes d'accords et d'arpège n'ont pas de hauteur à elles, l'oreille n'en porte que le rythme ; la maquette monte la septième de la mélodie sous la dominante, le moteur non, et « l'accord qui irait mieux » change sur environ 5 % des progressions. Hors du mineur, la tension des accords est une généralisation sans témoin. À savoir pour la vague 2 : l'énergie d'une partie est la part des pistes que la scène fait jouer ; `former`, `etirer`, `peupler` et `aerer` sont portées, mais la page de la maquette ne les appelle pas, et leurs mots, sauf les quatre formes, ne sont pas de toi ; `ONE BAR` non plus. Rien n'a été écouté.
 
 ## Ce qui reste, ce qui change, ce qui s'ajoute
 
@@ -451,7 +453,7 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - La consigne d'une session : « Fais la fiche Sxx de `mac/PLAN-IPHONE.md` », ce qu'il faut lire d'abord (`mac/CLAUDE.md`, sa fiche, « Les noms convenus », « Tes décisions », la maquette et ses planches, le `LISEZMOI.md` de ses dossiers), ses fichiers, son « Fini quand », la règle de git, ce que doit dire son message de fin.
 
 - [ ] Le plan dans `main`
-- [x] S400 · [x] S401 · [x] S402 · [x] S403 · [x] S404 · [ ] S433 (dans la branche du pilote, pas dans `main`)
+- [x] S400 · [x] S401 · [x] S402 · [x] S403 · [x] S404 · [x] S433 (dans la branche du pilote, pas dans `main`)
 - [ ] Le banc lu sur l'iPhone
 - [ ] La maquette finie dans `main`, les fiches des vagues 1 à 3 relues contre elle (elle est dans la branche du pilote depuis le 28 décembre 2026, sans ses planches du téléphone à l'horizontal ; rien n'est relu)
 - [ ] S410 · [ ] S411 · [ ] S412 · [ ] S413
