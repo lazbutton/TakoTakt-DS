@@ -1,7 +1,8 @@
 // La plume de SONG · NAME (S442) : une lettre tournée récrit le nom. Celui de la scène, de la piste et de son son s'écrivent
 // dans le morceau, et s'annulent. Celui du morceau est celui de son fichier : on tourne plusieurs lettres, et le fichier
 // ne change de nom qu'une fois la main posée ailleurs (POSE), ou l'écran quitté.
-import { nomDeLaPiste, type Nommable } from '../../../../modele';
+import { nomDeLaPiste, nomPropre, type Nommable } from '../../../../modele';
+import { nouveauGeste } from '../../../composants/gestes';
 import { atelier } from '../../../etat/atelier.svelte';
 import { live } from '../../../etat/live.svelte';
 import { nomDuSon } from '../../../etat/vues';
@@ -46,9 +47,10 @@ export class Plume {
   readonly montre = $derived.by((): string => enPlume(this.nom));
   readonly petites = $derived.by((): boolean => enPetit(this.nom, this.place));
   /** Sur le Mac, le nom d'un morceau enregistré est au Finder. */
-  readonly ecrit = $derived.by(
-    (): boolean => this.quoi !== 0 || atelier.fichier === null || window.atelier.morceaux !== undefined,
-  );
+  readonly ecrit = $derived.by((): boolean => this.quoi !== 0 || this.ecritLeMorceau);
+  private get ecritLeMorceau(): boolean {
+    return atelier.fichier === null || window.atelier.morceaux !== undefined;
+  }
 
   private get signe(): number {
     return Math.max(SIGNES.indexOf(([...this.montre][this.place - 1] ?? ' ').toUpperCase()), 0);
@@ -58,11 +60,23 @@ export class Plume {
     const signe = SIGNES[(rang + SIGNES.length) % SIGNES.length] ?? ' ';
     const nom = poserUnSigne(this.nom, this.place, petite ? signe.toLowerCase() : signe);
     if (this.quoi === 0) return this.ecrireLeMorceau(nom);
-    const cible: Nommable =
-      this.quoi === 1
-        ? { quoi: 'scene', rang: live.moment.scene }
-        : { quoi: this.quoi === 2 ? 'piste' : 'son', tranche: atelier.piste };
-    atelier.faire({ op: 'nommer', cible, nom }, geste);
+    atelier.faire({ op: 'nommer', cible: this.cible(), nom }, geste);
+  }
+  /** Ce que la plume nomme en ce moment : le morceau, la scène qui joue, la piste choisie, son son. */
+  cible(): Nommable {
+    if (this.quoi === 0) return { quoi: 'projet' };
+    return this.quoi === 1
+      ? { quoi: 'scene', rang: live.moment.scene }
+      : { quoi: this.quoi === 2 ? 'piste' : 'son', tranche: atelier.piste };
+  }
+  /** Un nom tapé d'un trait au clavier du téléphone (S450) : une seule annulation. Vide : rien ne change. La cible est
+   * celle d'avant la frappe : une scène qui passe pendant qu'on tape ne l'emporte pas. */
+  taper(cible: Nommable, tape: string): void {
+    const nom = nomPropre(tape);
+    if (nom === '' || (cible.quoi === 'projet' && !this.ecritLeMorceau)) return;
+    if (cible.quoi !== 'projet') return void atelier.faire({ op: 'nommer', cible, nom }, nouveauGeste());
+    this.ecrireLeMorceau(nom);
+    void this.garder();
   }
   aLaPlace(place: number): void {
     this.place = Math.min(Math.max(place, 1), PLACES);

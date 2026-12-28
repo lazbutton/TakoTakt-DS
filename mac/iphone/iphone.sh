@@ -7,6 +7,8 @@
 #   mac/iphone/iphone.sh --simulateur    l'app dans un simulateur sans fenêtre et sans un son : elle ouvre la démo, la joue,
 #                                        se ferme, repart, passe derrière, revient ; ce qu'elle dit et deux captures dans
 #                                        mac/build/iphone/
+#   mac/iphone/iphone.sh --marges        l'app dans ce simulateur : les marges sûres, encoche d'un côté puis de l'autre, le
+#                                        clavier d'un nom (S450) ; captures dans mac/build/iphone/marges-*.png
 #   mac/iphone/iphone.sh --banc          le banc de la charge (S404) dans ce simulateur : il tourne et écrit son fichier
 #   EQUIPE=<équipe Apple> mac/iphone/iphone.sh --signer      l'app signée pour l'iPhone de l'équipe
 #   mac/iphone/iphone.sh --installer     la met sur l'iPhone branché (APPAREIL=<son identifiant> s'il y en a plusieurs)
@@ -115,6 +117,46 @@ dans_le_simulateur() {
     [ $bilan = 0 ] || { echo "Le parcours a échoué." >&2; exit 1; }
 }
 
+# Les marges sûres et le clavier (S450) : un lancement, le parcours essais/marges.js, une capture à chaque demande.
+marges_dans_le_simulateur() {
+    app=$sortie/xcode/Build/Products/Debug-iphonesimulator/Atelier.app
+    ligne=$(xcrun simctl list devices available | grep -F "    $SIMULATEUR (" | head -1)
+    id=$(echo "$ligne" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+    [ -n "$id" ] || { echo "Pas de simulateur « $SIMULATEUR » : xcrun simctl list devices available" >&2; exit 1; }
+    case "$ligne" in
+    *Booted*) echo "« $SIMULATEUR » est déjà démarré : il sert à quelqu'un d'autre. En choisir un : SIMULATEUR=…" >&2; exit 1 ;;
+    esac
+    trap 'xcrun simctl shutdown "$id"' EXIT
+    trap 'exit 1' INT TERM
+    xcrun simctl boot "$id"
+    xcrun simctl bootstatus "$id" > /dev/null
+    xcrun simctl uninstall "$id" "$IDENTIFIANT"
+    xcrun simctl install "$id" "$app"
+    dit=$sortie/marges.txt
+    : > "$dit"
+    rm -f "$sortie"/marges-*.png
+    SIMCTL_CHILD_ATELIER_ESSAI=$(cat essais/marges.js) \
+        xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" > "$dit" 2>&1 &
+    lance=$!
+    data=$(xcrun simctl get_app_container "$id" "$IDENTIFIANT" data)
+    n=0
+    while ! grep -q '^essai : fini' "$dit" && [ $n -lt 900 ] && kill -0 "$lance" 2> /dev/null; do
+        # Le parcours attend sa capture : on la prend, puis on le lui dit.
+        nom=$(grep -oE '^essai : capture [a-z-]+ \?' "$dit" | tail -1 | sed 's/^essai : capture \(.*\) ?$/\1/')
+        if [ -n "$nom" ] && [ ! -f "$sortie/marges-$nom.png" ]; then
+            xcrun simctl io "$id" screenshot "$sortie/marges-$nom.png" > /dev/null 2>&1
+            touch "$data/tmp/capture-$nom"
+        fi
+        sleep 0.5
+        n=$((n + 1))
+    done
+    xcrun simctl terminate "$id" "$IDENTIFIANT" || true
+    wait "$lance" || true
+    grep -E '^(essai|page|coque) : ' "$dit" || true
+    ls "$sortie"/marges-*.png
+    grep -q '^essai : fini, 0 échec' "$dit" || { echo "Le parcours a échoué." >&2; exit 1; }
+}
+
 # Le banc de la charge (Atelier/Banc), sans un son. Ses nombres sont ceux du Mac : il prouve qu'il tourne et qu'il écrit son
 # fichier, rien d'autre. SECONDES : de chaque morceau (3).
 banc_dans_le_simulateur() {
@@ -173,6 +215,14 @@ case "$1" in
 --dans-le-simulateur)
     dans_le_simulateur
     ;;
+--marges)
+    [ -n "$VITE" ] || preparer iphonesimulator
+    construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+    un_a_la_fois app ./iphone.sh --marges-dans-le-simulateur
+    ;;
+--marges-dans-le-simulateur)
+    marges_dans_le_simulateur
+    ;;
 --banc)
     [ -n "$VITE" ] || preparer
     construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
@@ -213,7 +263,7 @@ FIN
     exec xcrun devicectl device install app --device "$APPAREIL" "$sortie/signee/Atelier.app"
     ;;
 *)
-    echo "Usage : $0 --preparer | --compiler | --essais | --simulateur | --banc | --signer | --installer" >&2
+    echo "Usage : $0 --preparer | --compiler | --essais | --simulateur | --marges | --banc | --signer | --installer" >&2
     exit 1
     ;;
 esac

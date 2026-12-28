@@ -8,7 +8,7 @@ Une app en Swift, iOS 17 au moins, sans aucune dépendance : une vue web plein �
 2. Ouvrir `mac/iphone/Atelier.xcodeproj` ; dans « Signing & Capabilities » de la cible Atelier, choisir ton équipe (Xcode l'écrit dans le projet : ne pas committer cette ligne).
 3. Brancher l'iPhone, le choisir en haut de la fenêtre, puis ⌘R. La démo s'ouvre, à l'horizontal : l'app de l'iPhone ne se tient pas debout (l'iPad, si). Toucher ▶.
 
-La fenêtre est celle du Mac, faite pour 1440 points : à l'horizontal, ▶ se touche, mais le panneau SOUND et les pistes sont hors de l'écran, sans défiler. L'établi (vague 1) la remplacera.
+La page est l'établi (`app/src/interface/etabli/`) : tout tient à l'écran, sans défiler.
 
 Xcode ne refait ni le moteur ni la page : après un changement dans `mac/moteur/` ou `mac/app/`, reprendre à 1.
 
@@ -24,6 +24,7 @@ Mode économie d'énergie éteint, sinon les nombres ne valent rien : le banc le
 
 - `make -C mac iphone` : tout, jusqu'à `mac/build/iphone/xcode/Build/Products/Release-iphoneos/Atelier.app`, pas signée.
 - `mac/iphone/iphone.sh --simulateur` : l'app dans un simulateur sans fenêtre et sans un son. Il démarre « iPhone 14 Pro » (`SIMULATEUR=` pour un autre), pose l'app à neuf, la lance deux fois et l'éteint. Le parcours est `essais/parcours.js` : au premier lancement, la démo s'ouvre, se lit, et la position avance avec les trames du moteur ; un morceau posé dans le dossier de l'app s'ouvre par « Ouvrir avec » ; un export y arrive, et la feuille de partage s'ouvre. Au second, couché, le morceau revient, son tempo change, l'app passe derrière (le morceau s'enregistre tout seul) puis devant, et la page tombe et se relève seule, sur le morceau au tempo changé. La page est l'établi : le parcours lit ce qu'elle sait dans `window.etabliOuvert`. Après chaque lancement, il liste le dossier de l'app. Ce qu'il dit : `mac/build/iphone/simulateur-1.txt` et `-2.txt` ; ce qu'on voit : les `.png` du même nom et `simulateur-export.png` (la feuille de partage), à regarder. `VITE=1` : sans refaire le moteur ni la page.
+- `mac/iphone/iphone.sh --marges` : ce qui ne se voit que dans la main (S450), dans le même simulateur, par `essais/marges.js` : encoche à gauche puis à droite, rien de ce qui se touche ou se dessine n'est hors des marges sûres ; TYPE ouvre le champ du nom, la page ne reste pas décalée une fois le clavier parti. Ce qu'il dit : `mac/build/iphone/marges.txt` ; les captures `marges-*.png`, à regarder. `VITE=1` : sans refaire le moteur ni la page.
 - `mac/iphone/iphone.sh --banc` : le banc dans le simulateur, trois secondes par morceau (`SECONDES=`), sans un son ; le texte et la capture dans `mac/build/iphone/banc.txt` et `banc.png`. Il prouve qu'il tourne et qu'il écrit son fichier : ses nombres sont ceux du Mac.
 - `mac/iphone/iphone.sh --essais` : le tuyau et le dossier, sur le Mac, sans app (`essais/essais.swift`).
 - `EQUIPE=<équipe Apple> mac/iphone/iphone.sh --signer`, puis `--installer`, l'iPhone branché. **Écrits, jamais lancés.** `--signer` laisse Xcode demander à Apple le profil qui manque, au nom de l'équipe.
@@ -47,6 +48,7 @@ Mode économie d'énergie éteint, sinon les nombres ne valent rien : le banc le
 - **La page tombe, le moteur aussi** : iOS reprend volontiers le programme d'une page quand l'app est derrière. Elle se charge à neuf, demande un moteur neuf et rouvre le dernier morceau, tel qu'il s'est enregistré en passant derrière (le parcours le vérifie). Retombée dans les trente secondes, elle s'ouvre sans morceau : c'est peut-être lui.
 - **Une seule fenêtre**, sur l'iPad aussi : un programme ne porte qu'un moteur.
 - **Le moteur se lie comme une archive ordinaire** (`moteur/src/embarque/LISEZMOI.md`) : elle ne contient qu'un objet, donc rien ne s'en perd. Le parcours affiche le nombre de ses modules.
+- **La page ne bouge pas sous le doigt** (S450) : ni rebond, ni défilement, ni zoom (`Page.swift`) ; le clavier parti, elle revient à sa place. Les gestes du système (les bords) demandent un second geste (`defersSystemGestures`) : un doigt qui joue près du bord ne quitte pas l'app du premier coup.
 - **Le simulateur se tait toujours** : le moteur y met sa sortie à zéro (`ATELIER_A_ZERO`). `--avec-son`, donné à l'app, le rend.
 - **Pas encore là** : la veille quand l'app passe derrière sans jouer, l'écran verrouillé, un appel (S452 ; `Moteur.veiller` est prêt).
 

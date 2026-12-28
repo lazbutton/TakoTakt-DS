@@ -41,13 +41,20 @@
 </script>
 
 <script lang="ts">
+  import { flushSync } from 'svelte';
+
+  import type { Nommable } from '../../../../modele';
   import { nouveauGeste } from '../../../composants/gestes';
+  import { ETABLI_IPHONE as I } from '../../../textes/etabli-iphone';
   import { annoncer } from '../../annonces/annoncer';
+  import { vibration } from '../../bande/vibration.svelte';
   import Brique from '../../Brique.svelte';
   import type { Molette, MoletteLibre } from '../../brique';
   import Lieu from '../../Lieu.svelte';
+  import { mesure } from '../../mesure.svelte';
   import type { Acte, Place } from '../../places';
   import Departs from './Departs.svelte';
+  import Saisie from './Saisie.svelte';
   import { disqueSous, placeSous, taper } from './lois';
   import { TEMPS } from './temps';
   import { LUMIERE_D_ORIGINE, type QuelleLumiere } from '../../lumiere.svelte';
@@ -76,6 +83,43 @@
     void annoncer('pieuvre-tape', { bpm: Math.round(atelier.valeur(auMorceau('morceau.tempo'))) }, 1.2, 'metronome');
   }
 
+  // --- Ce qui ne se voit que dans la main (S450) ------------------------------------------------------------------
+
+  /** Le nom qu'on tape : ce qu'on nomme et son nom d'avant ; null : pas de clavier. */
+  let saisie = $state.raw<{ titre: string; nom: string; cible: Nommable } | null>(null);
+  /** Ouvre le clavier du téléphone sur le nom que tient la plume. */
+  function auClavier(): void {
+    saisie = { titre: I.noms[plume.quoi] ?? '', nom: plume.nom, cible: plume.cible() };
+    // Monté d'un trait : le champ prend la main dans le toucher même, sinon iOS ne sort pas son clavier.
+    flushSync();
+  }
+  function ecrireLeNom(nom: string | null): void {
+    const s = saisie;
+    saisie = null;
+    if (s !== null && nom !== null) plume.taper(s.cible, nom);
+  }
+  /** Sous un doigt seulement : ailleurs, la plume suffit (et la planche reste celle de la maquette). */
+  const actesDuNom = $derived<readonly Acte[]>(
+    mesure.doigt && plume.ecrit ? [{ mot: I.taper, dire: I.dire.taper, faire: auClavier }] : [],
+  );
+  /** La vibration se coupe là où il y en a une : un téléphone (un iPad n'en fait pas). */
+  const actesDeLEcran = $derived.by((): readonly Acte[] => {
+    if (window.atelier.vibrer === undefined || mesure.pour().facon !== 'court') return [];
+    const oui = vibration.oui;
+    return [
+      {
+        mot: oui ? I.vibreOui : I.vibreNon,
+        dire: I.dire.vibrer,
+        allume: oui,
+        faire: () => {
+          vibration.oui = !oui;
+          // On la sent revenir.
+          vibration.coup();
+        },
+      },
+    ];
+  });
+
   // --- Les places -----------------------------------------------------------------------------------------------
 
   const desMorceaux = $derived.by((): readonly Acte[] => [
@@ -88,11 +132,11 @@
   const places = $derived.by((): readonly Place[] => [
     { ecrans: [{ id: 'disques', noms: [T.morceaux], actes: desMorceaux }] },
     { ecrans: [{ id: 'metronome', noms: [T.temps], actes: [{ mot: T.taper, dire: T.dire.taper, faire: battre }] }] },
-    { ecrans: [{ id: 'plume', noms: [T.nom] }] },
+    { ecrans: [{ id: 'plume', noms: [T.nom], actes: actesDuNom }] },
     {
       ecrans: [
         { id: 'coucou', noms: [T.horloge] },
-        { id: 'reverbere', noms: [T.ecran] },
+        { id: 'reverbere', noms: [T.ecran], actes: actesDeLEcran },
       ],
     },
   ]);
@@ -152,6 +196,10 @@
 {#snippet departs(taille: { largeur: number; hauteur: number })}
   <Departs largeur={taille.largeur} hauteur={taille.hauteur} />
 {/snippet}
+
+{#if saisie !== null}
+  <Saisie titre={saisie.titre} nom={saisie.nom} finir={ecrireLeNom} />
+{/if}
 
 <Lieu page="song" {places} feuille={etabli.choix === DEPARTS ? { titre: T.feuille, contenu: departs } : null}>
   {#snippet ecran(e, pose)}
