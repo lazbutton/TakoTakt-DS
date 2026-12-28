@@ -523,7 +523,11 @@ export function pageDuVolume(p0: Projet, tranche: number): Page | null {
   const place = placeDeLaTranche(p0, tranche);
   if (place === null) return pageDuGeneral(tranche === GENERAL ? 0 : tranche === RETOUR_ECHO ? 2 : 3);
   const premiere = place > 4 ? 4 : 0;
-  return page('bougies', { tranche: premiere }, place - 1 - premiere, (p, d) => {
+  return pageDesBougies(premiere, place - 1 - premiere);
+}
+/** Quatre bougies, celles des places 1 à 4 ou 5 à 8 ; une place sans piste n'est qu'une ombre. */
+export function pageDesBougies(premiere: 0 | 4, molette: number): Page {
+  return page('bougies', { tranche: premiere }, molette, (p, d) => {
     const l = lesPistes(p);
     const quatre = [0, 1, 2, 3].map((i) => l[premiere + i]?.tranche);
     return {
@@ -908,3 +912,22 @@ export function pageDuCode(p: Projet, tranche: number, rangDuReglage: number, co
 }
 /** Le nom d'un fût, écrit court. */
 export const nomDuFut = (fut: number): string => FUTS[fut] ?? '';
+
+// --- Pour l'établi : ce que la mini-fenêtre du Mac ne montre pas ------------------------------------
+
+/** Toutes les pistes d'un coup, elle en chandelier (S440). « decalage » : de combien on vient de les bouger ensemble, en
+ * dB ; les volumes du projet l'ont déjà, le dessin l'écrit et le rajoute. */
+export function pageDuMixage(tranche: number, molette: number, decalage = 0): Page {
+  return page('bras-mixage', { tranche: -1 }, molette, (p, d) => {
+    const l = lesPistes(p).map((x) => x.tranche);
+    const lu = (t: number, id: 'tranche.volume' | 'tranche.pano'): number => valeurDe(p, { tranche: t, rang: 0, id });
+    const volume = (t: number): number => dansLaCourse(moletteDe('bras-mixage', 1), lu(t, 'tranche.volume')) - decalage;
+    return {
+      v: [Math.max(l.indexOf(tranche), 0), volume(tranche), Math.round(lu(tranche, 'tranche.pano')), decalage],
+      noms: l.map((t) => nomDe(p, t)),
+      volumes: l.map(volume),
+      panos: l.map((t) => lu(t, 'tranche.pano')),
+      coupees: l.map((t) => (d.entendues[t] === false ? 1 : 0)),
+    };
+  });
+}
