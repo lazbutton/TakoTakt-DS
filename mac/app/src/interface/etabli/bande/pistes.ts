@@ -8,7 +8,7 @@ import type { Adresse } from '../../../modele';
 import { nouveauGeste } from '../../composants/gestes';
 import { atelier } from '../../etat/atelier.svelte';
 import { estSeule } from '../../modes/zones/pistes/gestes';
-import { annoncerLaPiste, couper, isoler } from '../pieces/pistes';
+import { annoncerLaPiste, couper, isoler, taire } from '../pieces/pistes';
 
 /** Un doigt qui reste ce temps-là tient, en millisecondes. */
 export const TENIR = 350;
@@ -41,7 +41,7 @@ export class PistesTenues {
         if (!this.abandon) couper(tranche);
         return;
       }
-      this.tenues--;
+      if (--this.tenues === 0) taire('pieuvre-seule');
       // Elle a pu changer entre-temps (une annulation, un contrôleur) : on ne la rallume pas.
       if (!estSeule(tranche)) return;
       if (deja) isoler(tranche);

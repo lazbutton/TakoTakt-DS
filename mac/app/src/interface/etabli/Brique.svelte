@@ -117,7 +117,8 @@
     dessiner() {
       if (toile === null) return;
       toile.effacer();
-      eclairer(toile, lueur);
+      // Une annonce passe en pleine lumière, même sur un écran qu'on tient sombre.
+      eclairer(toile, briques.sur(id) === null ? lueur : 1);
       try {
         const s = sujet();
         if (s !== null) poserLeDessin(toile, s, 0);

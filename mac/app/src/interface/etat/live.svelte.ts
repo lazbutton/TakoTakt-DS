@@ -224,6 +224,10 @@ export class Live {
     this.auMoteur?.('energie', d);
   }
 
+  /** Le fill qu'on tient, ou celui que prendra la prochaine prise ; de 0 à 3. */
+  get fillVenu(): number {
+    return this.fill ?? this.fillSuivant;
+  }
   /** « Fill », tenu ou lâché. Chaque prise joue le suivant des quatre fills ; la dose dit lequel. */
   relancer(oui: boolean): void {
     if (oui === (this.fill !== null) || (oui && !aUnePiste(atelier.entendu, BATTERIE))) return;

@@ -11,24 +11,32 @@ import type { Annonce } from '../annonces/dessins';
 import { tourner, type MoletteLibre } from '../brique';
 import { briques } from '../briques.svelte';
 
-/** Le dernier grand écran de la page : ce qu'on vient de toucher est d'ordinaire dans un autre. L'étagère passe avant. */
+/** Les écrans qui montrent ce que devient une piste qu'on coupe : une annonce ne passe pas dessus. */
+const MONTRENT = ['bougies', 'bras-mixage', 'bras-pistes'];
+/** Où passe ce qu'on annonce : à côté de ce qu'on vient de toucher. L'étagère, s'il y en a une, passe avant. */
 export function aCote(): string | undefined {
   if (briques.posees.some((b) => b.ou === 'etagere')) return undefined;
-  return briques.posees.findLast((b) => b.ou === 'etabli')?.id;
+  return briques.posees.findLast((b) => b.ou === 'etabli' && !MONTRENT.includes(b.id))?.id;
 }
 export function annoncerLaPiste(dessin: Annonce, tranche: number): void {
   void annoncer(dessin, { piste: court(nomDeLaPiste(atelier.projet, tranche)) }, undefined, aCote());
+}
+/** Ce qu'il annonçait n'est plus vrai : l'écran revient tout de suite. */
+export function taire(dessin: Annonce): void {
+  if (briques.passage?.ecran === dessin) briques.passage = null;
 }
 
 /** Coupe cette piste, ou la rend : une annulation. */
 export function couper(tranche: number): void {
   couperUne(tranche);
   if (estCoupee(tranche)) annoncerLaPiste('pieuvre-chut', tranche);
+  else taire('pieuvre-chut');
 }
 /** N'écoute qu'elle, ou y renonce. */
 export function isoler(tranche: number): void {
   isolerUne(tranche);
   if (estSeule(tranche)) annoncerLaPiste('pieuvre-seule', tranche);
+  else taire('pieuvre-seule');
 }
 
 /** Une molette qui règle cette adresse, et dont le toucher fait autre chose que la rendre à sa valeur d'origine. */
