@@ -32,6 +32,19 @@ static void apprendre(const vue_t *V, forme_t *forme, int quoi, int dx, int dy, 
     for (int j = 0; j < h; j++) { for (int i = 0; i < l; i++) I[j * L + i] |= E[j * ECRAN_L + i] & 0xf8; memcpy(E + j * ECRAN_L, dessous + j * l, (size_t)l); }
 }
 
+#define PIXEL(p, v) do { const int w = teint[(v) >> 3 & 31]; if ((v) & 1 || *(p) < w) *(p) = (uint8_t)w; } while (0)
+EN_MEMOIRE_RAPIDE __attribute__((noinline)) static void poser_rangee(const mot_t *s, uint8_t *q, int n, const uint8_t *teint)
+{
+    for (; n > 0; n -= 4, q += 4)
+    {
+        const uint32_t m = *s++; if (!m) continue;
+        if (m & 0xff) PIXEL(q, m);
+        if (m & 0xff00) PIXEL(q + 1, m >> 8);
+        if (m & 0xff0000) PIXEL(q + 2, m >> 16);
+        if (m >> 24) PIXEL(q + 3, m >> 24);
+    }
+}
+
 void tampon(const vue_t *V, forme_t *forme, int quoi, int x, int y, int gris, boite_t B)
 {
     gris = borne(gris, 0, 240); if (gris <= 8 || V->x0 >= V->x1 || V->y0 >= V->y1) return;
@@ -49,19 +62,10 @@ void tampon(const vue_t *V, forme_t *forme, int quoi, int x, int y, int gris, bo
     uint8_t teint[32]; const int part = T_CLARTE[gris] * 256 / T_CLARTE[MOYEN];
     for (int i = 0; i < 32; i++) { const int v = mini((i * part + 128) >> 8, 31); teint[i] = (uint8_t)(v ? v << 3 | teinte : 0); }
     const uint8_t *I = IMAGES + TAMPONS[k].ou + c * LARGE(l); uint8_t *p = &ecran_image[V->ecran][Y + c][0] + X;
-    #define PIXEL(p, v) do { const int w = teint[(v) >> 3 & 31]; if ((v) & 1 || *(p) < w) *(p) = (uint8_t)w; } while (0)
     for (int j = c; j < d; j++, I += LARGE(l), p += ECRAN_L)
     {
         if (a || b < l) { for (int i = a; i < b; i++) if (I[i]) PIXEL(p + i, I[i]); continue; }
-        const mot_t *s = (const mot_t *)I; uint8_t *q = p;
-        for (int n = l; n > 0; n -= 4, q += 4)
-        {
-            const uint32_t m = *s++; if (!m) continue;
-            if (m & 0xff) PIXEL(q, m);
-            if (m & 0xff00) PIXEL(q + 1, m >> 8);
-            if (m & 0xff0000) PIXEL(q + 2, m >> 16);
-            if (m >> 24) PIXEL(q + 3, m >> 24);
-        }
+        poser_rangee((const mot_t *)I, p, l, teint);
     }
     ecran_salir_de(V->ecran, Y + c, Y + d - 1, V->x0, V->x1);
 }

@@ -20,13 +20,6 @@
 #else
 #define CRAYON_RAPIDE
 #endif
-// Ce qui est dans la mémoire rapide du code, sur la DS : les petites boucles que tout écran traverse. Il y reste ce que le son n'y prend pas
-// (rendu.itcm.arm.c, 31 392 octets sur 32 768).
-#ifdef ARM9
-#define EN_MEMOIRE_RAPIDE __attribute__((section(".itcm.text")))
-#else
-#define EN_MEMOIRE_RAPIDE
-#endif
 #define SEULE __attribute__((noinline))     // une boucle qui a tous les registres pour elle
 #define FONDUE static inline __attribute__((always_inline))
 
@@ -95,6 +88,15 @@ static void arrondir(nuance_t *N)
 
 // --- Les boucles --------------------------------------------------------------------------------------------------------------
 
+// Les rangées d'un rond, d'après la table : n + 1 pixels chacune, jusqu'à `rangee`, qui montre le dernier.
+EN_MEMOIRE_RAPIDE SEULE static void rangees_du_rond(uint8_t *rangee, int n, int lignes, int u0, int v, unsigned loin, const uint8_t *rond)
+{
+    for (; lignes >= 0; lignes--, v += 16, rangee += ECRAN_L)
+    {
+        const unsigned vv = (unsigned)(v * v);
+        for (int i = n, u = u0 + 16 * n; i <= 0; i++, u += 16) { unsigned dd = (unsigned)(u * u) + vv; if (dd < loin) poser(rangee + i, rond[dd >> 3]); }
+    }
+}
 // Un rond plein. `plafond` : ce qu'il vaut au plus (un bout de tiret n'est qu'à demi allumé).
 CRAYON_RAPIDE SEULE static void tache(const plume_t *S, int x, int y, encre_t E, nuance_t *N, int plafond)
 {
@@ -106,13 +108,7 @@ CRAYON_RAPIDE SEULE static void tache(const plume_t *S, int x, int y, encre_t E,
     if (N && plafond == 256)
     {
         if (!N->ronde) arrondir(N);
-        const uint8_t *rond = N->rond;
-        for (int k = f - j; k >= 0; k--, v += 16, rangee += ECRAN_L)
-        {
-            const unsigned vv = (unsigned)(v * v);
-            for (int i = n, u = u0 + 16 * n; i <= 0; i++, u += 16) { unsigned dd = (unsigned)(u * u) + vv; if (dd < loin) poser(rangee + i, rond[dd >> 3]); }
-        }
-        return;
+        rangees_du_rond(rangee, n, f - j, u0, v, loin, N->rond); return;
     }
     for (; j <= f; j++, v += 16, rangee += ECRAN_L) for (int i = n, u = u0 + 16 * n; i <= 0; i++, u += 16)
     {
@@ -179,7 +175,7 @@ static void corps(const seg_t *G, int a, int n, const nuance_t *N)
 
 // Une ligne droite, à plat ou debout : ses rangées valent chacune la même chose d'un bout à l'autre. À plat, quatre pixels à la fois tant que
 // rien n'est dessous ; debout, rangée après rangée (colonne après colonne, chaque pixel relirait sa ligne de cache).
-EN_MEMOIRE_RAPIDE SEULE static void a_plat(uint8_t *p, int n, int v)
+SEULE static void a_plat(uint8_t *p, int n, int v)
 {
     typedef uint32_t __attribute__((may_alias)) quatre_t;
     for (; n > 0 && ((uintptr_t)p & 3); n--, p++) poser(p, v);
