@@ -560,6 +560,8 @@ static void champ_valeur(int id, int v, char *t, int taille)
         snprintf(t, (size_t)taille, "%s", b);        // le nom d'un fichier : à lui
     else if (id == F_ETENDUE)
         snprintf(t, (size_t)taille, "%d", v);        // « 2 oct. » : son nom le dit déjà
+    else if (id == F_PARAM + P_UNISSON)
+        snprintf(t, (size_t)taille, "%d", v + 1);    // « Non », « 2 voix » : combien de voix, une comprise
     else if (id == F_QUALITE && b[0] == 'm' && strncmp(b, "maj", 3))
         snprintf(t, (size_t)taille, "MIN%.12s", b + 1);
     else

@@ -136,7 +136,7 @@ static int quel_haut(void)
 {
     if (U.page == PAGE_CLAVIER || U.page == PAGE_GESTES)
         return U.page;
-    return live() ? PAGE_JOUER : U.page == PAGE_REGLAGES ? 32 + U.section : U.page;
+    return live() ? PAGE_JOUER : U.page == PAGE_REGLAGES ? 32 + U.section : U.page == PAGE_SON ? 64 + quel_son() : U.page;
 }
 
 // Appelé entre deux panneaux : le tampon du son est rempli même quand un

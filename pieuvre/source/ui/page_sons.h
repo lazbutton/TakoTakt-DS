@@ -66,6 +66,58 @@ static void piano(void)
     d_clip_tout();
 }
 
+// L'onglet ♪ : l'octave, puis le piano (de 78 à 158).
+static void page_piano(void)
+{
+    // L'octave du piano (son C le plus grave), puis le piano
+    if (zone(cle(W_DECOR, 32), 1))
+    {
+        sous(0, 81, 46, 22);
+        tx(6, 93, &POLICE_CAPITALE, C_LEGENDE, "OCTAVE");
+        d_clip_tout();
+    }
+    support_debut(48, 81, 96, 22, 4, C_PANNEAU, C_RELEVE);
+    bouton(B_OCT_MOINS, 48, 81, 30, 22, ICONE_MOINS, NULL, STYLE_DISCRET);
+    char oct[8];
+    texte_note(base_clavier(), oct);
+    if (zone(cle(W_DECOR, 31), sig_texte(0, oct)))
+    {
+        sous(78, 81, 36, 22);
+        d_rect(78, 86, 1, 12, C_RELEVE);
+        d_rect(113, 86, 1, 12, C_RELEVE);
+        tx_c(78, 96, 36, &POLICE_FORTE, C_TEXTE, oct);
+        d_clip_tout();
+    }
+    bouton(B_OCT_PLUS, 114, 81, 30, 22, ICONE_PLUS, NULL, STYLE_DISCRET);
+    support_fin();
+    piano();
+}
+
+// La ligne du son, la vue ouverte : sa page (ou la recherche), que ‹ › tournent, puis le tri et la loupe (lot_sons.h).
+static void ligne_des_sons(void)
+{
+    enum { L = 122 };
+    bouton(biblio_fleche(B_PRE_PREC), 4, 28, 30, 22, ICONE_GAUCHE, NULL, STYLE_NORMAL);
+    ajouter(W_BOUTON, B_SONS, 37, 28, L, 22);
+    const bool f = focus(W_BOUTON, B_SONS);
+    if (zone(cle(W_BOUTON, B_SONS), sig(sig(sig(f, 2), biblio_sig_titre()), nb_pages_sons())))
+    {
+        sous(37, 28, L, 22);
+        d_arrondi(37, 28, L, 22, 4, melange(C_CASE, C_ACCENT, 5));
+        if (f)
+            d_cadre(37, 28, L, 22, 4, C_BLANC);
+        const int ic = ICONE_HAUT_10;
+        d_icone(37 + L - 8 - ICONES[ic].l, 28 + (22 - ICONES[ic].h) / 2, ic, C_ACCENT);
+        char t[64];
+        biblio_titre(t);
+        const int libre = L - 16 - ICONES[ic].l, lt = d_largeur(&POLICE_TEXTE, t);
+        tx_l(37 + 5 + (lt < libre ? (libre - lt) / 2 : 0), 43, libre, &POLICE_TEXTE, C_ACCENT, t);
+        d_clip_tout();
+    }
+    biblio_ligne();
+    bouton(biblio_fleche(B_PRE_SUIV), 222, 28, 30, 22, ICONE_DROITE, NULL, STYLE_NORMAL);
+}
+
 // La vue des sons : quatre rangées de deux, de 54 à 156
 #define VUE_SONS_Y 54
 
@@ -172,4 +224,31 @@ static void vue_sons(int p, couleur_t c)
         tx(6, y + 13, &POLICE_PETITE, C_LEGENDE, nb ? "Un point plein : un sample. Un point creux : des réglages."
                                                    : "Ils se rangent dans takotakt/sons/.");
     d_clip_tout();
+}
+
+// L'écran du haut de la vue des sons (celle d'un fût aussi) et du piano (l'aiguillage : HAUTS_SON, page_son.h) : l'ancien, en attendant.
+static void bande_sons(void)
+{
+    if (batterie_choisie())
+        bande_fut();
+    else
+        bande_resume();
+}
+
+static void haut_sons(void)
+{
+    if (batterie_choisie())
+        haut_fut();
+    else
+        haut_son_avant();
+}
+
+static void bande_piano(void)
+{
+    bande_resume();
+}
+
+static void haut_piano(void)
+{
+    haut_son_avant();
 }
