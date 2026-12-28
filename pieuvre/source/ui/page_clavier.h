@@ -282,11 +282,11 @@ static void page_clavier(void)
 // --- L'écran du haut ---------------------------------------------------------------------------------------------------------------
 
 // La plume écrit ce qu'on tape. La clé d'un réseau a le sien (haut_cle, page_midi.h) et ne s'écrit pas en haut : le jeu n'a pas
-// encore de clavier pour elle, tout ce qui ouvre celui-ci aujourd'hui est nommé ici.
+// encore de clavier pour elle, `cle_de` ne la nomme jamais.
 static void haut_clavier(void)
 {
     const int lot = lot_du_bouton(U.clavier_but);
-    if (lot < 0 && U.clavier_but != B_ENREG_SOUS && U.clavier_but != B_RENOMMER && U.clavier_but != B_RENOMMER_SCENE)
+    if (cle_de >= 0)
     {
         haut_cle();
         return;

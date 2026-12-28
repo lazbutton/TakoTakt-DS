@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include "../../source/ds/ui_ids.h"
 #include "ecran_hote.h"
 #include "../source/outils/outils.h"
 #include "../source/ui/cadence.h"
@@ -33,7 +34,7 @@ static void relever_palette(void)
 const uint16_t *pont_image(int e) { refaire(e); relever_palette(); return image16[e]; }
 const uint16_t *pont_vram(int e) { traduire(vram16[e], (const uint8_t *)vram_hote[e]); return vram16[e]; }
 // Un écran redessiné d'un coup (l'essai le fait sans arrêt, après chaque geste, au hasard compris) : un cadre au plus en bas, aucun en
-// haut ; rien dans la marge de l'écran du haut là où il est au trait (la ligne d'état, le pied ; tout, pendant un moment).
+// haut ; rien dans la marge de l'écran du haut là où il est au trait (la ligne d'état, le pied ; tout, pendant un moment et sur les pages refaites : toutes sauf Son).
 int ui_essai_moment(void); int ui_essai_page(void);
 static bool oublie[2]; static int fautes;
 static void faute(const char *quoi, int combien) { if (fautes++ < 8) printf("  ÉCHEC pont.c : %s (%d), page %d\n", quoi, combien, ui_essai_page()); }
@@ -50,7 +51,7 @@ void pont_dessiner(int e)
     if (croix_cadres[e] > (e == BAS)) faute(e == BAS ? "des cadres en bas" : "un cadre en haut", croix_cadres[e]);
     if (e == HAUT)
     {
-        int n = 0; const bool tout = ui_essai_moment() >= 0;
+        int n = 0; const bool tout = ui_essai_moment() >= 0 || ui_essai_page() != PAGE_SON;
         for (int y = 0; y < ECRAN_H; y++) if (tout || y < 17 || y >= 178) for (int x = 0; x < ECRAN_L; x++) if (x < 4 || x >= 252 || y < 4 || y >= 188) n += ecran_image[HAUT][y][x] >> 3 > 1;
         if (n) faute("des pixels dans la marge", n);
     }

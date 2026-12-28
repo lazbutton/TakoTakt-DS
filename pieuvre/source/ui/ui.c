@@ -117,7 +117,7 @@ static void haut_reglages(void)
             case SECTION_PROJET: haut_projet(); break;
             case SECTION_ECRAN: haut_ecran(); break;
             case SECTION_ENSEMBLE: haut_groupe(); break;
-            default: haut_connexion(); break;
+            default: haut_lecture(); break;     // (les rendus : pas sur la DS)
         }
 }
 

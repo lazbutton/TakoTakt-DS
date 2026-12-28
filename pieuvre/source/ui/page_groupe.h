@@ -5,13 +5,6 @@
 // puis les boutons, puis les chefs trouvés, les membres du chef, ou le chef
 // d'un membre.
 
-// « 1,2 ms » d'une durée en µs.
-static void texte_ms(uint32_t us, char *b, int n)
-{
-    uint32_t d = (us + 50) / 100;
-    snprintf(b, (size_t)n, "%lu,%lu ms", (unsigned long)(d / 10), (unsigned long)(d % 10));
-}
-
 static couleur_t couleur_ensemble(int e)
 {
     switch (e)
@@ -117,7 +110,7 @@ static void boutons_recu(bool seule)
         },
     };
     for (int i = 0; i < 3; i++)
-        mot_touche(&B[seule][i], false);
+        mot_pose(&B[seule][i], false);
 }
 
 // Seule : mener, rejoindre, ou se faire le miroir d'une autre ; de DS à DS, ou par la box (le Wi-Fi), à l'adresse de celle qui mène.
@@ -233,9 +226,9 @@ static void reglages_ensemble(void)
         { B_QUITTER, 196, 28, 56, 32, MOT_7, 248, 45, DROITE, "Quitter", CLAIR, M_NU },
     };
     if (chef || e == ENS_E_RECHERCHE || (membre && recu))
-        mot_touche(&PARTIR[e == ENS_E_RECHERCHE], false);
+        mot_pose(&PARTIR[e == ENS_E_RECHERCHE], false);
     else
-        mot_touche(&PARTIR[2], false);
+        mot_pose(&PARTIR[2], false);
     if (e == ENS_E_RECHERCHE)
     {
         groupe_cherche();
@@ -244,7 +237,7 @@ static void reglages_ensemble(void)
     if (chef)
     {
         static const mot_touche_t ENVOYER = { B_ENVOYER, 24, 62, 96, 30, MOT_10, 32, 73, GAUCHE, "Envoyer le projet", BLANC, M_NU };
-        mot_touche(&ENVOYER, v->actif);
+        mot_pose(&ENVOYER, v->actif);
         if (box)
         {
             // Par la box, un miroir (un téléphone) peut jouer le son à sa place : éteint, cette DS se tait tant qu'un miroir la suit.

@@ -279,8 +279,10 @@ static void bande_live(void)
     const int x = PX(G_HAUT + 9) + mot(&V, FIN_18, PX(G_HAUT), PX(BANDE_Y + 1), a, BLANC, GAUCHE), y = PX(BANDE_Y + 10);
     ligne(&V, x, y, x + PX(10), y, GRIS_MOT);
     trait(&V, (pt_t[3]){ pt(x + PX(6), y - PX(4)), pt(x + PX(10), y), pt(x + PX(6), y + PX(4)) }, 3, GRIS_MOT);
-    mot(&V, FIN_18, x + PX(19), PX(BANDE_Y + 1), b, GRIS_MOT, GAUCHE);
+    // (deux noms longs : le second en petit, plutôt que sur ce qui le suit)
     snprintf(c, sizeof(c), "%s %d %s", dire("dans"), reste, dire(reste > 1 ? "temps" : "un temps"));
+    const bool large = x + PX(19) + largeur_mot(FIN_18, b) <= PX(D_HAUT - 8) - largeur_mot(MOT_7, c);
+    mot(&V, large ? FIN_18 : FIN_9, x + PX(19), PX(BANDE_Y + (large ? 1 : 6)), b, GRIS_MOT, GAUCHE);
     lib(&V, PX(D_HAUT), PX(BANDE_Y + 7), c, FAIBLE, DROITE);
 }
 
@@ -371,31 +373,6 @@ static void pied(void)
 }
 
 // --- Pour les pages d'avant leur fiche ----------------------------------------------------------------------------------------------
-
-static void degre_de(const accord_t *a, char *deg)
-{
-    deg[0] = 0;
-    bool sept = QUALITES[a->qualite].n > 3;
-    for (int d = 0; d < 7; d++)
-    {
-        accord_t x = *a;
-        accord_degre(P->tonique, P->mode, d, sept, &x);
-        if (x.fond == a->fond && x.qualite == a->qualite)
-        {
-            texte_degre(P->mode, d, sept, deg);
-            return;
-        }
-    }
-}
-
-// Un grand texte dans une ancienne page : les lettres fines du crayon (la grande police d'avant prenait 17 Ko). Rend sa largeur.
-static int tx_grand(int x, int yb, int l, couleur_t c, const char *t, int cote)
-{
-    const vue_t V = vue_interface(HAUT);
-    vue_t F = vue_coupe(&V, cote == DROITE ? x - l : x, yb - 19, l, 21);
-    F.teinte = c & 7;
-    return mot(&F, FIN_18, PX(x), PX(yb - 17), t, (c >> 3) * 8, cote) / PX(1);
-}
 
 // Le titre : la pastille de la piste, son nom, puis ce qui suit (« sur »
 // l'accord en cours, le préréglage) ; à droite, un détail. La zone a une

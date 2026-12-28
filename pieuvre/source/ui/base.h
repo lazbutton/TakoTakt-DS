@@ -328,14 +328,6 @@ static bool du_chef(const char *quoi)
     return true;
 }
 
-// « mineur », « dorien » : le nom du mode au milieu d'une phrase.
-static void mode_minuscule(char *b)
-{
-    strcpy(b, NOMS_MODES[borner(P->mode, 0, NB_MODES - 1)]);
-    if (b[0] >= 'A' && b[0] <= 'Z')
-        b[0] = (char)(b[0] - 'A' + 'a');
-}
-
 // Écouter
 
 static void ecouter_pas(void)

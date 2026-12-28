@@ -58,8 +58,8 @@ static const char *serrer(char *t, int taille, int l)
 // MOT_TOUCHE(id, x, y, l, h, taille, xt, yt, côté, texte, gris, signe).
 enum { M_NU, M_MENE, M_RETOUR };
 typedef struct { int16_t id; uint8_t x, y, l, h, taille, xt, yt, cote; const char *texte; uint8_t gris, signe; } mot_touche_t;
-#define MOT_TOUCHE(...) do { static const mot_touche_t M_ = { __VA_ARGS__ }; mot_touche(&M_, false); } while (0)
-static void mot_touche(const mot_touche_t *M, bool attend)
+#define MOT_TOUCHE(...) do { static const mot_touche_t M_ = { __VA_ARGS__ }; mot_pose(&M_, false); } while (0)
+static void mot_pose(const mot_touche_t *M, bool attend)
 {
     ajouter(W_BOUTON, M->id, M->x, M->y, M->l, M->h);
     const bool f = focus(W_BOUTON, M->id);
@@ -284,145 +284,6 @@ static void page_wifi(void)
     MOT_TOUCHE(B_COUPER, 196, 130, 56, 28, MOT_7, 224, 140, MILIEU, "Éteindre", GRIS_MOT, M_NU);
 }
 
-// Un nœud de la chaîne, ou une carte : sa légende, une pastille d'état, sa
-// valeur et un détail.
-static void carte_etat(int x, int y, int l, int h, const char *legende, couleur_t p, const char *valeur,
-                       couleur_t cv, const char *sous_, bool contour)
-{
-    d_panneau(x, y, l, h, 4, C_FACADE, C_CASE);
-    if (contour)
-        d_cadre(x, y, l, h, 4, melange(C_FACADE, p, 6));
-    tx(x + 6, y + 11, &POLICE_CAPITALE, C_LEGENDE, legende);
-    d_arrondi(x + l - 11, y + 6, 5, 5, 2, p);
-    decoupe_t dc = d_clip_lire();
-    d_clip_et(x, y, l - 2, h);
-    tx(x + 6, y + (h > 36 ? 23 : 22), &POLICE_TEXTE, cv, valeur);
-    if (sous_[0])
-        tx(x + 6, y + (h > 36 ? 33 : 32), &POLICE_PETITE, C_LEGENDE, sous_);
-    d_clip_remettre(dc);
-}
-
-static void haut_connexion(void)
-{
-    // La chaîne : Wi-Fi → Mac → session, chaque nœud sa zone (le trait vers
-    // le suivant avec lui).
-    const char **legendes = CX.leg;
-    const char *valeurs[3] = { CX.wifi, CX.mac, CX.session };
-    const char *sous_[3] = { CX.wifi_sous, CX.mac_sous, CX.session_sous };
-    couleur_t pastilles_[3] = { CX.p_wifi, CX.p_mac, CX.p_session };
-    bool liens[2] = { CX.lien_mac, CX.lien_session };
-    static const uint8_t L3[3] = { 74, 92, 68 };
-    int x = 4;
-    for (int i = 0; i < 3; i++)
-    {
-        int l = L3[i], lz = i < 2 ? l + 7 : l;
-        uint32_t s = sig_texte(sig_texte(sig(sig(i, pastilles_[i]), i < 2 ? liens[i] : 0), valeurs[i]), sous_[i]);
-        s = sig_texte(s, legendes[i]);
-        if (zone(cle(W_DECOR, 150 + i), s))
-        {
-            sous(x, 20, lz, 40);
-            bool eteint = pastilles_[i] == C_ETEINT;
-            carte_etat(x, 22, l, 37, legendes[i], pastilles_[i], valeurs[i], !eteint || i == 1 ? C_TEXTE : C_SECOND,
-                       sous_[i], !eteint);
-            if (i < 2)
-                d_rect(x + l, 40, 7, 1, liens[i] ? C_OK : C_CREUX);
-            d_clip_tout();
-        }
-        x += l + 7;
-    }
-
-    // L'horloge et le MIDI
-    const char **legendes2 = CX.leg2;
-    const char *valeurs2[2] = { CX.horloge, CX.midi };
-    const char *sous2[2] = { CX.horloge_sous, CX.midi_sous };
-    couleur_t p2[2] = { CX.p_horloge, CX.p_midi };
-    for (int i = 0; i < 2; i++)
-    {
-        if (!zone(cle(W_DECOR, 153 + i), sig_texte(sig_texte(sig_texte(sig(i, p2[i]), valeurs2[i]), sous2[i]), legendes2[i])))
-            continue;
-        int cx = 4 + i * 126;
-        sous(cx, 62, 122, 36);
-        carte_etat(cx, 62, 122, 36, legendes2[i], p2[i], valeurs2[i], C_TEXTE, sous2[i], false);
-        d_clip_tout();
-    }
-
-    // Le dernier message MIDI, reçu ou envoyé
-    uint32_t sj = sig(sig(CX.nj, CX.nj ? CX.j.envoye : 0), CX.vue_ensemble);
-    if (CX.nj)
-        sj = sig_texte(sj, CX.ligne);
-    if (zone(cle(W_DECOR, 156), sj))
-    {
-        sous(0, 99, LARGEUR, 15);
-        if (CX.nj)
-        {
-            bool env = CX.j.envoye;
-            couleur_t ce = env ? C_ACCENT : C_BLEU;
-            const char *etiquette = env ? "ENVOI" : "REÇU";
-            int le = d_largeur(&POLICE_CAPITALE, etiquette) + 6;
-            d_arrondi(6, 101, le, 11, 2, melange(C_CASE, ce, 5));
-            tx_c(6, 110, le, &POLICE_CAPITALE, ce, etiquette);
-            // « C3 · 100 · can 1 » : le premier mot en clair
-            char l1[40];
-            snprintf(l1, sizeof(l1), "%s", CX.ligne);
-            char *sep = strstr(l1, " · ");
-            const char *suite = "";
-            if (sep)
-            {
-                *sep = 0;
-                suite = sep + 1;
-            }
-            int w = tx(10 + le, 110, &POLICE_PETITE, C_TEXTE, l1);
-            if (suite[0])
-                tx(13 + le + w, 110, &POLICE_PETITE, C_LEGENDE, suite);
-        }
-        else
-        {
-            tx(6, 110, &POLICE_PETITE, C_ETEINT, CX.vue_ensemble ? "Pas de MIDI pendant l'ensemble" : "Aucun message MIDI");
-        }
-        d_clip_tout();
-    }
-
-    // Le processeur : une barre par poste, la part libre au bout
-    uint32_t sp = sig(sig(sig(CX.decrochages, CX.total), CX.permises), CX.du_mode);
-    for (int i = 0; i < NB_CHARGES; i++)
-        sp = sig(sp, (uint32_t)CX.parts[i]);
-    if (!zone(cle(W_DECOR, 155), sp))
-        return;
-    const int px = 4, py = 115;
-    sous(px, py, 248, 60);
-    d_panneau(px, py, 248, 60, 4, C_FACADE, C_CASE);
-    tx(px + 6, py + 11, &POLICE_CAPITALE, C_LEGENDE, "PROCESSEUR");
-    char tot[8];
-    snprintf(tot, sizeof(tot), "%d", CX.total);
-    int w = tx_d(px + 242, py + 12, &POLICE_PETITE, C_SECOND, "%");
-    tx_d(px + 240 - w, py + 12, &POLICE_FORTE, CX.total > 85 ? C_ALERTE : C_TEXTE, tot);
-    static const char *const NOMS[NB_CHARGES] = { "libre", "son", "écran", "réseau" };
-    const couleur_t couleurs[NB_CHARGES] = { C_CASE, C_OK, C_BLEU, C_LILAS };
-    int xb = px + 6;
-    for (int q = 1; q < NB_CHARGES; q++)      // son, écran, réseau
-    {
-        int l = CX.parts[q] * 236 / 100;
-        if (xb + l > px + 242)
-            l = px + 242 - xb;
-        if (l > 0)
-            d_rect(xb, py + 19, l, 6, couleurs[q]);
-        xb += l;
-    }
-    if (xb < px + 242)
-        d_rect(xb, py + 19, px + 242 - xb, 6, C_CASE);
-    for (int k = 0; k < NB_CHARGES; k++)
-    {
-        int q = (k + 1) % NB_CHARGES;       // son, écran, réseau, puis libre
-        int xx = px + 6 + k * 60;
-        d_arrondi(xx, py + 33, 5, 5, 1, couleurs[q]);
-        int wn = tx(xx + 8, py + 39, &POLICE_PETITE, C_SECOND, NOMS[q]);
-        txf(xx + 11 + wn, py + 39, &POLICE_PETITE, C_TEXTE, "%d", CX.parts[q]);
-    }
-    txf(px + 6, py + 53, &POLICE_PETITE, CX.decrochages ? C_ALERTE : C_LEGENDE,
-        "Décrochages %lu · %d voix permises sur %d", (unsigned long)CX.decrochages, CX.permises, CX.du_mode);
-    d_clip_tout();
-}
-
 // --- L'écran du haut --------------------------------------------------------------------------------------------------------------
 
 // L'instant d'un dessin : celui du morceau en lecture, l'horloge pendant qu'on attend, toujours le même au repos.
@@ -603,14 +464,9 @@ static void haut_wifi(void)
     bande_midi();
 }
 
-// Le clavier, quand il écrit la clé d'un réseau : son coquillage, fermé. Sinon, ce qu'il montrait avant sa fiche (P13).
+// Le clavier, quand il écrit la clé d'un réseau : son coquillage, fermé. (Aucun n'en écrit encore.)
 static void haut_cle(void)
 {
-    if (cle_de < 0)
-    {
-        if (live()) haut_live(); else haut_connexion();
-        return;
-    }
     dessin_reseaux(true);
     if (zone(cle(W_DECOR, 102), 1))
         place_neuve(HAUT, 0, 145, LARGEUR, 30);
