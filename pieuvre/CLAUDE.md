@@ -9,11 +9,13 @@ Une ROM à part, comme `labo/` : l'interface de la maquette sur le code de TakoT
 - **Un cadre dit « la croix est ici »** : un seul par écran, aucun en haut. Un trait dessous : choisi ou allumé. Ambre en tirets : ça attend la mesure. Barré : coupé. La couleur dit la piste. Marges : 4 pixels pour les traits, 6 pour les mots, sur les deux écrans.
 - **Sur la DS** : pas de virgule flottante dans un dessin, pas de lettre tracée quand elle peut être une image, un dessin animé à dix images par seconde au plus et 6 ms chacune, jamais plus de 10 ms sans `dessin_pause`. Les mesures et leur raison : `PLAN.md`, « Ce que la DS peut encaisser » ; le banc : `make -C pieuvre/banc`, puis `outils/mesurer.sh pieuvre/banc/banc-crayon.nds` quand la machine est calme.
 - **Le crayon** : `source/trait/` (`trait.h`, `lettres.h`, `calcul.h`, `ecrans.h`, chacun son mode d'emploi en tête). Porter un dessin : `source/dessins/LISEZMOI.md`, le modèle est `iris.c`. `tables.c` et `lettres_images.c` sont fabriqués (`node outils/tables.mjs`, `node outils/lettres.mjs`) : ne pas les modifier à la main.
+- **Les tampons** (`source/trait/tampon.h`) : une petite forme qui revient se trace une fois et se repose. Sans eux, un dessin plein de petits ronds coûte quatre fois trop.
 - **La pieuvre** : `source/dessins/poulpe.h`, la seule façon de la dessiner (tête, bras, yeux, poses, la petite qui se cache).
 - **Les moments** (MUTE, CLEAR, SAVED… et les cartons de scène) : `source/moments/moments.h`, le mode d'emploi en tête. `films.c` est cuit d'après la maquette : `node outils/cuire.mjs` les recuit tous, dit leur taille, et explique en tête comment en ajouter un.
 - **Les essais** : `make -C pieuvre/essais`, 0 échec ; comparer un écran à la maquette, et ce que disent les seuils : `essais/LISEZMOI.md`. Regarder la planche, toujours.
 - **Un dessin montre ce qui joue vraiment** : `musique.js` est le morceau de démonstration de la maquette, pas une source.
-- **La ROM** : `make -C pieuvre` (`takotakt-pieuvre.nds`) ; `MESURE=2`, `MESURE=2 PAGE=…` (sa charge, page par page ; `PAGE=9` : elle se promène seule sur toutes, puis ouvre un projet de la carte donnée), `SAUTS=1`. Elle compile `../source` en place, sauf `ui.c` et `dessin.c`. L'interface est en `-Os` : 63 Ko.
+- **La ROM** : `make -C pieuvre` (`takotakt-pieuvre.nds`) ; `MESURE=2`, `MESURE=2 PAGE=…` (sa charge, page par page ; `PAGE=9` : elle se promène seule sur toutes, puis ouvre un projet de la carte donnée ; `PAGE=10` à `19` : la page Pas, piste par piste), `SAUTS=1` ; `outils/promenade.sh 10 <carte>` : dix minutes de promenade, décrochages comptés. Elle compile `../source` en place, sauf `ui.c` et `dessin.c`. L'interface, les dessins et les moments sont en `-Os`. **La mémoire est presque pleine** (1,7 Ko au-dessus d'aujourd'hui après P05) : la ligne « Memoire » se lit à chaque fiche.
+- **La livraison 1** : `ESSAYER.md`, pour l'utilisateur.
 
 ## La carte du code (`source/ui/`)
 
@@ -27,7 +29,7 @@ Un seul programme en plusieurs fichiers : `ui.c` les inclut tous, tout y est `st
 | `onglets.h` | les deux modes, la barre d'onglets, les coupures, le rail des pistes, les sections |
 | `haut.h` | l'écran du haut : ligne d'état, `haut_du` / `haut_dessin`, les bandes, le pied ; mode d'emploi en tête |
 | `passages.h` | les moments après un geste : `passer(BALAI, …)` |
-| `musique.h`, `cadence.h` | ce qui joue vraiment (`MUSIQUE`) ; combien d'images par seconde un dessin peut prendre |
+| `musique.h`, `cadence.h` | ce qui joue vraiment (`MUSIQUE`), où en est une piste (`place_de`) ; combien d'images par seconde un dessin peut prendre |
 | `textes.h` | tous les textes de l'écran, français du code vers anglais ; mode d'emploi en tête |
 | `sons.h`, `live.h`, `connexion.h` | les sons d'une piste, le set de Live, le réseau : sans dessin |
 | `gestes.h`, `miroir.h`, `ui.c` | la croix, les touches, le stylet ; la vue du miroir ; la tâche. **Aucun geste ne change** |
@@ -35,7 +37,7 @@ Un seul programme en plusieurs fichiers : `ui.c` les inclut tous, tout y est `st
 
 | Fiche | Ses fichiers |
 |---|---|
-| P05 | `page_pas.h` |
+| P05 (faite) | `page_pas.h` ; ses dessins prennent leur motif par `dessins/pas.h` |
 | P10 | `page_accords.h` |
 | P11 | `page_lecture.h` |
 | P12 | `page_midi.h`, `page_groupe.h` |
@@ -52,15 +54,17 @@ Chacune a aussi ses dessins, posés vides dans `source/dessins/` (`dessins.h` di
 ## Refaire une page
 
 1. **Porter ses dessins** (`source/dessins/LISEZMOI.md`), avec leur essai à eux.
-2. **L'écran du haut** : remplacer le corps de `haut_…` par un `etat_t`, `haut_du`, `haut_dessin`, puis la bande. `haut_filtre` (page_son.h) est l'exemple entier. Dans `ui.c`, `bande()` dit la bande que garde la page pendant un moment.
+2. **L'écran du haut** : remplacer le corps de `haut_…` par un `etat_t`, `haut_du`, `haut_dessin`, puis la bande. `haut_filtre` (page_son.h) est l'exemple entier ; `haut_notes` (page_pas.h), celui d'un dessin qui a un motif (`plus`). Ce qui coûte à relever passe après `haut_attend`. Dans `ui.c`, `bande()` dit la bande que garde la page pendant un moment.
 3. **L'écran du bas** : `ajouter`, une signature en nombres, `zone`, `place_neuve`, puis les outils. Rien de `dessin.h` (`d_…`, `tx…`, `C_…`, `POLICE_…`), ni `sous`, ni `support_…` : ce sont ceux d'avant. Les places et les cibles sont celles de la maquette, à deux pixels près celles du jeu.
 4. **Les textes** par la table. L'essai d'interface finit par la liste de ce qu'on a demandé et qui n'y est pas.
 5. **Vérifier** : `./commun` (y ajouter ses états contre `maquette/reference/`), `./interface` et `./interface_32` (0 échec, les gestes au hasard compris), les planches regardées ; `MESURE=2 PAGE=…` avant et après ; la ligne « Memoire ».
-6. **Ôter ce qui ne sert plus** : l'ancien dessin de la page, et dans `haut.h` et `elements.h` ce que plus personne n'appelle (le compilateur le dit). Les anciennes polices (une trentaine de Ko) s'en vont avec leur dernier usage.
+6. **Ôter ce qui ne sert plus** : l'ancien dessin de la page, et dans `haut.h` et `elements.h` ce que plus personne n'appelle (le compilateur le dit). Les anciennes polices qui restent (la petite, celle du texte, les capitales : 12 Ko) s'en vont avec leur dernier usage.
 
 À savoir :
 - `make` (3.81) compare les dates à la seconde : un fichier remis en état dans la seconde n'est pas recompilé. `touch`, puis recommencer.
 - Un cadre dépasse d'un pixel au-dessus d'une case (`y - 1`) : rien d'autre ne se dessine sur cette rangée.
+- Une zone ne se demande qu'une fois par passage : deux fois, et tout l'écran se refait sans fin (25 % du processeur, sans rien à voir).
+- Les petites capitales n'ont pas de « m » : un accord mineur s'écrit en lettres fines (`FIN_9`, `FIN_18`), sinon Cm devient CM.
 - L'essai compare chaque image à un écran redessiné d'un coup : un dessin y suit l'état sans attendre (`cadence_libre`). Un dessin qui se souviendrait de quelque chose s'y verrait.
 - Sur la carte, le Lab ouvre `takotakt.nds` au retour : tant que cette ROM s'appelle `takotakt-pieuvre.nds`, on revient dans celle d'aujourd'hui, avec le projet qu'on avait. Posée sous le nom `takotakt.nds`, l'aller et le retour marchent (huit démarrages dans melonDS).
 
