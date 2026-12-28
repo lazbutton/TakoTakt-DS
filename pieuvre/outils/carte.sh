@@ -36,8 +36,8 @@ dossier_des_rom() {
 }
 
 # Tout ce que porte un dossier, sauf ce que le Mac y laisse : une somme par fichier.
-relever() { (cd "$1" && find . -type f ! -name '._*' ! -name .DS_Store ! -path './.Spotlight-V100/*' ! -path './.Trashes/*' ! -path './.fseventsd/*' -print0 |
-    sort -z | xargs -0 shasum -a 256); }
+relever() { (cd "$1" && find . \( -name .Spotlight-V100 -o -name .Trashes -o -name .fseventsd -o -name .TemporaryItems \) -prune -o \
+    -type f ! -name '._*' ! -name .DS_Store -print0 | sort -z | xargs -0 shasum -a 256); }       # (macOS interdit même de lire les premiers)
 
 sauver() {
     local roms; roms=$(dossier_des_rom)
