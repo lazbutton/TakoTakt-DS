@@ -14,7 +14,7 @@ Une ROM à part, comme `labo/` : l'interface de la maquette sur le code de TakoT
 - **Les moments** (MUTE, CLEAR, SAVED… et les cartons de scène) : `source/moments/moments.h`, le mode d'emploi en tête. `films.c` est cuit d'après la maquette : `node outils/cuire.mjs` les recuit tous, dit leur taille, et explique en tête comment en ajouter un.
 - **Les essais** : `make -C pieuvre/essais`, 0 échec ; comparer un écran à la maquette, et ce que disent les seuils : `essais/LISEZMOI.md`. Regarder la planche, toujours.
 - **Un dessin montre ce qui joue vraiment** : `musique.js` est le morceau de démonstration de la maquette, pas une source.
-- **La ROM** : `make -C pieuvre` (`takotakt-pieuvre.nds`) ; `MESURE=2`, `MESURE=2 PAGE=…` (sa charge, page par page ; `PAGE=9` : elle se promène seule sur toutes, puis ouvre un projet de la carte donnée ; `PAGE=10` à `19` : la page Pas, piste par piste ; `20` à `43` : les autres pages, en tête du `Makefile`), `SAUTS=1` ; `outils/promenade.sh 10 <carte>` : dix minutes de promenade, décrochages comptés. Elle compile `../source` en place, sauf `ui.c` et `dessin.c`. L'interface, les dessins et les moments sont en `-Os`. **La mémoire** : 2 800 000 octets libres au moins (`MESURE=2`, ligne « Memoire » ; 2 889 512 après P05) : elle se lit à chaque fiche.
+- **La ROM** : `make -C pieuvre` (`takotakt-pieuvre.nds`) ; `MESURE=2`, `MESURE=2 PAGE=…` (sa charge, page par page ; `PAGE=9` : elle se promène seule sur toutes, puis ouvre un projet de la carte donnée ; `PAGE=10` à `19` : la page Pas, piste par piste ; `20` à `72` : les autres pages, en tête du `Makefile`), `SAUTS=1` ; `outils/promenade.sh 10 <carte>` : dix minutes de promenade, décrochages comptés. Elle compile `../source` en place, sauf `ui.c` et `dessin.c`. L'interface, les dessins et les moments sont en `-Os`. **La mémoire** : 2 800 000 octets libres au moins (`MESURE=2`, ligne « Memoire » ; 2 889 512 après P05) : elle se lit à chaque fiche.
 - **La livraison 1** : `ESSAYER.md`, pour l'utilisateur.
 
 ## La carte du code (`source/ui/`)
@@ -31,18 +31,18 @@ Un seul programme en plusieurs fichiers : `ui.c` les inclut tous, tout y est `st
 | `passages.h` | les moments après un geste : `passer(BALAI, …)` |
 | `musique.h`, `cadence.h` | ce qui joue vraiment (`MUSIQUE`), où en est une piste (`place_de`) ; combien d'images par seconde un dessin peut prendre |
 | `textes.h` | tous les textes de l'écran, français du code vers anglais ; mode d'emploi en tête |
-| `sons.h`, `live.h`, `connexion.h` | les sons d'une piste, le set de Live, le réseau : sans dessin |
+| `sons.h`, `live.h`, `connexion.h` | les sons d'une piste, le set de Live, où en est le réseau : sans dessin |
 | `gestes.h`, `miroir.h`, `ui.c` | la croix, les touches, le stylet ; la vue du miroir ; la tâche. **Aucun geste ne change** |
 | `../outils/outils.h` | le trait de l'interface : mots, soulignés, signes, jauges, pictos ; l'équivalent JavaScript en tête |
 
 | Fiche | Ses fichiers |
 |---|---|
 | P05 (faite) | `page_pas.h` ; ses dessins prennent leur motif par `dessins/pas.h` |
-| P10 | `page_accords.h` : `haut_accords` |
-| P11 | `page_lecture.h` : `haut_lecture`, `haut_pistes` |
-| P12 | `page_midi.h` : `haut_midi`, `haut_wifi`, `haut_cle` (le clavier qui écrit la clé d'un réseau) ; `page_groupe.h` : `haut_groupe` |
-| P13 | `page_projet.h` : `haut_projet`, `haut_ecran` ; `page_clavier.h` : `haut_clavier` |
-| P14 | `page_jouer.h` : `haut_live` (Jouer, Scènes et Mixage) |
+| P10 (faite) | `page_accords.h` : `haut_accords` |
+| P11 (faite) | `page_lecture.h` : `haut_lecture`, `haut_pistes` |
+| P12 (faite) | `page_midi.h` : `haut_midi`, `haut_wifi`, `haut_cle` (le clavier qui écrit la clé d'un réseau) ; `page_groupe.h` : `haut_groupe` |
+| P13 (faite) | `page_projet.h` : `haut_projet`, `haut_ecran` ; `page_clavier.h` : `haut_clavier` |
+| P14 (faite) | `page_jouer.h` : `haut_live` (Jouer, Scènes et Mixage) |
 | P15 | `page_tenir.h` : `haut_gestes` ; l'écran du bas de Mixage ; `lot_nuage.h` |
 | P20 | `page_son.h` (`haut_filtre` est déjà refait : le modèle) |
 | P21 | `page_son_env.h` |
@@ -55,19 +55,19 @@ Chacune a aussi ses dessins, posés vides dans `source/dessins/` (`dessins.h` di
 
 Chacune a sa branche ; le pilote les fusionne l'une après l'autre. Pour que cela se passe sans dégâts :
 
-- **Une fiche a ses fichiers** : ses pages (le tableau ci-dessus), ses dessins, `essais/commun_<page>.h`, `essais/planche_<page>.c`, `essais/references-<page>.mjs`, `banc/source/<page>.c`. `<page>` : `accords` (P10), `lecture` (P11), `midi` (P12), `projet` (P13), `jouer` (P14), `tenir` (P15). Les `Makefile` les prennent tout seuls.
+- **Une fiche a ses fichiers** : ses pages (le tableau ci-dessus), ses dessins, `essais/commun_<page>.h`, `essais/planche_<page>.c`, `essais/references-<page>.mjs`, `banc/source/<page>.c`. `<page>` : `accords` (P10), `lecture` (P11), `midi` (P12), `projet` (P13), `jouer` (P14), `tenir` (P15), `son` (P20), `env` (P21), `sons` (P22), `futs` (P23). Les `Makefile` les prennent tout seuls.
 - **`ui.c`, `haut.h`, `elements.h`, `onglets.h`, `outils.c`, `base.h`, `gestes.h`, `source/trait/`** : partagés. Un manque ou une faute se corrige au plus court, dans un commit à part dont le message le dit ; jamais de rangement ni de reformatage. `textes.c` et `dessins.h` : ses lignes seulement, à leur place.
 - **Ne pas y ôter ce qui ne sert plus** (une ancienne police, un outil d'avant) : une autre fiche peut s'en servir encore. Le dire dans sa note ; le pilote l'ôte une fois tout fusionné.
 - **`PLAN.md` et ce fichier** : au pilote. Les chiffres, les pièges, les écarts vont dans la note de la fiche.
-- **Un essai à la fois, le sien** : `./commun <page>`, `./planche_<page>` pendant le travail ; `./commun`, `./interface` et `./interface_32` une fois, à la fin.
+- **Un essai à la fois, le sien** : `./commun <page>`, `./planche_<page>` pendant le travail ; `./commun`, `./interface` et `./interface_32` une fois, à la fin, puis `./interface_32 1500 <graine>` avec trois ou quatre graines (une seule ne trouve pas tout ; lire le code de sortie, pas seulement « 0 échecs »).
 - **La mémoire** : 8 Ko de plus au plus par fiche, l'ancien dessin de ses pages ôté.
 
 ## Refaire une page
 
 1. **Porter ses dessins** (`source/dessins/LISEZMOI.md`), avec leur essai à eux.
-2. **L'écran du haut** : remplacer le corps de `haut_…` (ceux des pages à refaire appellent encore l'ancien, `haut_connexion` ou `haut_live`) par un `etat_t`, `haut_du`, `haut_dessin`, puis la bande. `haut_filtre` (page_son.h) est l'exemple entier ; `haut_notes` (page_pas.h), celui d'un dessin qui a un motif (`plus`). Ce qui coûte à relever passe après `haut_attend`. Dans `ui.c`, `bande()` dit la bande que garde la page pendant un moment.
+2. **L'écran du haut** : remplacer le corps de `haut_…` par un `etat_t`, `haut_du`, `haut_dessin`, puis la bande. `haut_filtre` (page_son.h) est l'exemple entier ; `haut_notes` (page_pas.h), celui d'un dessin qui a un motif (`plus`). Ce qui coûte à relever passe après `haut_attend`. Dans `ui.c`, `bande()` dit la bande que garde la page pendant un moment.
 3. **L'écran du bas** : `ajouter`, une signature en nombres, `zone`, `place_neuve`, puis les outils. Rien de `dessin.h` (`d_…`, `tx…`, `C_…`, `POLICE_…`), ni `sous`, ni `support_…` : ce sont ceux d'avant. Les places et les cibles sont celles de la maquette, à deux pixels près celles du jeu.
-4. **Les textes** par la table. L'essai d'interface finit par la liste de ce qu'on a demandé et qui n'y est pas.
+4. **Les textes** par la table. Un dessin qui lit un âge à l'arrêt se fige sur une vieille image si rien ne le redemande : le figer (`roue_t.arret`) ou le tenir pour vivant (`haut_du` le fait tant qu'une note de sa piste a moins de seize pas). L'essai d'interface finit par la liste de ce qu'on a demandé et qui n'y est pas.
 5. **Vérifier** : `./commun` (ses états contre `maquette/reference/`, dans `commun_<page>.h`), `./interface` et `./interface_32` (0 échec, les gestes au hasard compris), les planches regardées ; `MESURE=2 PAGE=…` avant et après ; la ligne « Memoire ».
 6. **Ôter ce qui ne sert plus** : l'ancien dessin de la page. Dans `haut.h` et `elements.h`, ce que plus personne n'appelle (le compilateur le dit) : au pilote. Les anciennes polices qui restent (la petite, celle du texte, les capitales : 12 Ko) s'en vont avec leur dernier usage.
 

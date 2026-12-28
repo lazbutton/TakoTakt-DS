@@ -6,7 +6,8 @@
 #   … MESURE=2 PAGE=2           la même, une autre page ouverte : 1 Pas, 2 Son › FILTER (l'iris vit), 3 la même sans que rien ne
 #                               vive en haut, 4 Accords, 5 Live › Jouer, 9 elle se promène seule sur toutes ;
 #                               10 à 14 Pas, piste par piste, 15 à 19 leur piste entière ; 20 Accords, 21 la tonalité ; 30 à 35 les
-#                               sections de Réglages, 36 les réseaux ; 40 à 43 Live. Sans PAGE : Réglages › Lecture.
+#                               sections de Réglages, 36 les réseaux ; 40 à 43 Live ; 50 à 55 Son, onglet par onglet, 60 à 65
+#                               leur deuxième sous-page, 72 ENV › PITCH, 58 la vue des sons, 59 la batterie. Sans PAGE : Réglages › Lecture.
 #   make -C pieuvre/essais      les essais, sur le Mac
 #   make -C pieuvre clean
 #

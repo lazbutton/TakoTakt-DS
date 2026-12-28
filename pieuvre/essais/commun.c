@@ -251,7 +251,11 @@ static void passages(void)
 #include "commun_projet.h"
 #include "commun_jouer.h"
 #include "commun_tenir.h"
-static const struct { const char *nom; void (*essai)(void); } PAGES[] = { { "accords", essai_accords }, { "lecture", essai_lecture }, { "midi", essai_midi }, { "projet", essai_projet }, { "jouer", essai_jouer }, { "tenir", essai_tenir } };
+#include "commun_son.h"
+#include "commun_env.h"
+#include "commun_sons.h"
+#include "commun_futs.h"
+static const struct { const char *nom; void (*essai)(void); } PAGES[] = { { "accords", essai_accords }, { "lecture", essai_lecture }, { "midi", essai_midi }, { "projet", essai_projet }, { "jouer", essai_jouer }, { "tenir", essai_tenir }, { "son", essai_son }, { "env", essai_env }, { "sons", essai_sons }, { "futs", essai_futs } };
 #define NB_PAGES_ESSAI ((int)(sizeof PAGES / sizeof PAGES[0]))
 
 int main(int argc, char **argv)

@@ -736,7 +736,15 @@ void ui_init(projet_t *projet, config_t *config)
 #ifdef MESURE_PAGE              // make MESURE=2 PAGE=… : une autre page
     static const uint8_t PAGES[6] = { PAGE_REGLAGES, PAGE_PAS, PAGE_SON, PAGE_SON, PAGE_ACCORDS, PAGE_JOUER };
     U.page = PAGES[MESURE_PAGE % 6];
-#if MESURE_PAGE >= 40                   // 40 Jouer, 41 Scènes, 42 Tenir, 43 Mixage
+    int groupe_mesure = GROUPE_FILTRE;
+#if MESURE_PAGE >= 50                   // Son : 50 à 55 ses onglets, 60 à 65 leur deuxième sous-page, 72 PITCH ; 58 la vue des sons, 59 la batterie
+    U.page = PAGE_SON;
+    groupe_mesure = MESURE_PAGE % 10 <= GROUPE_PIANO ? MESURE_PAGE % 10 : 0;
+    if (groupe_mesure < NB_GROUPES)
+        U.sous[groupe_mesure] = MESURE_PAGE / 10 - 5;
+    U.sons_ouverts = MESURE_PAGE == 58;
+    U.piste = MESURE_PAGE == 59 ? PISTE_BATTERIE : 0;
+#elif MESURE_PAGE >= 40                 // 40 Jouer, 41 Scènes, 42 Tenir, 43 Mixage
     U.page = PAGE_JOUER + MESURE_PAGE % 10;
 #elif MESURE_PAGE == 36                 // les réseaux
     U.page = PAGE_WIFI;
@@ -752,7 +760,7 @@ void ui_init(projet_t *projet, config_t *config)
     U.onglet_pas = MESURE_PAGE >= 15;
 #endif
     U.mode = page_live(U.page) ? MODE_LIVE : MODE_COMPO;
-    U.groupe = GROUPE_FILTRE;
+    U.groupe = groupe_mesure;
 #endif
 #endif
     keysSetRepeat(20, 5);

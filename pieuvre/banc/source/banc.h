@@ -15,4 +15,8 @@ void banc_midi(void);
 void banc_projet(void);
 void banc_jouer(void);
 void banc_tenir(void);
+void banc_son(void);
+void banc_env(void);
+void banc_sons(void);
+void banc_futs(void);
 #endif
