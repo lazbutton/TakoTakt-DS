@@ -108,7 +108,21 @@ describe('SOUND › TONE et SHAPE', () => {
         `[...document.querySelectorAll('[data-mene^="sound."]')].map((b) => b.dataset.mene)`,
       );
       expect(pages).toEqual(
-        ['Pick', 'Source', 'Table', 'Tune', 'Tone', 'Body', 'Shape', 'Voice'].map((n) => `sound.${n}`),
+        // Toutes les étapes d'un instrument, celles de S423 et S424 comprises.
+        [
+          'Pick',
+          'Source',
+          'Table',
+          'Tune',
+          'Tone',
+          'Body',
+          'Shape',
+          'Voice',
+          'Motion',
+          'Link',
+          'Effects',
+          'Effect',
+        ].map((n) => `sound.${n}`),
       );
       await photographier(e, `plan-${taille}`);
     },

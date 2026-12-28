@@ -65,8 +65,8 @@ describe('le pont d’une coque', () => {
     }
     expect(typeof pont.prete).toBe('function');
     expect(pont.menu).toBeUndefined();
-    // Ce qu'une coque a de plus : son dossier est à l'app, elle y renomme et y jette elle-même.
-    expect(Object.keys(pont.morceaux ?? {}).sort()).toEqual(['dupliquer', 'partager', 'renommer', 'retirer']);
+    // Ce qu'une coque a de plus : son dossier est à l'app, elle y renomme et y jette elle-même, et en donne la liste (S442).
+    expect(Object.keys(pont.morceaux ?? {}).sort()).toEqual(['dupliquer', 'lister', 'partager', 'renommer', 'retirer']);
     expect((modele as Pont).morceaux).toBeUndefined();
   });
 

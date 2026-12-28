@@ -43,6 +43,11 @@ Chaque fiche est une session Claude Code, comme dans les plans d'avant : son wor
   - **Une note ou une frappe jouée à la main n'attend plus son lot**, sur le Mac non plus (`etat/envois.ts`).
   - **Deux sections d'essai** (`etabli/essai/sound`, `essai/mix`) font tourner un réglage en attendant : S420 et S440 les suppriment.
   - À reprendre par leur fiche : « écouter seule en tenant » (S440) ; un écran pour couper la vibration (S450) ; l'annonce du démarrage (S452) ; une annonce peut encore couvrir l'écran qu'on règle à la roulette ; après l'annulation d'un retrait de piste, le morceau a le même contenu mais ses clés dans un autre ordre.
+- **La vague 2 est faite, le 28 décembre 2026** (les quatorze fiches, cinq sessions), fusionnée dans la branche du pilote : l'établi a ses cinq sections, et SOUND ses dix étapes. Sept conflits à la fusion, tous de deux files qui ajoutaient au même endroit ; les deux côtés gardés. Repassé par le pilote, tout réuni : les types ; devant le vrai moteur, les parcours de la bande, des accords, des effets, du kit, du live, du mixage, du mouvement, des notes, des parties, de PICK, du sample, de SONG, de SOURCE, de TONE, du pont et de l'app Mac, à 0 échec ; **dans le simulateur, l'établi entier s'ouvre dans WebKit et le parcours finit à 0 échec** (capture regardée : PICK, sa carte du ciel, les onglets avec leurs écrans en petit). Ce qui reste rouge, et pourquoi :
+  - **L'essai du socle** (`etabli-socle`, 7 sur 8) et un cas d'`etabli-pistes` décrivaient les sections d'essai : la session de S410 les remet sur les vraies sections.
+  - **ASK TAKO, l'iPad debout** : la page dépasse de 6 points en largeur. À S451.
+  - Deux attentes d'essai dépassées par la réunion des files (les clés de `Pont.morceaux`, les pages de SOUND au plan), mises à jour par le pilote.
+  Ce que la vague laisse à juger au doigt, en plus des touches noires et des lignes de la grille : les étoiles voisines de PICK (5 à 10 points l'une de l'autre ; ALL NAMES donne les mêmes sons en grandes cibles), les lampions des effets (37 × 60), et dans COMPOSE le mot d'une suggestion (22 de haut), BACK et KEEP (42), le numéro de page (42), la longueur d'une partie (38). Pour la grille, à huit lignes, 7 à 36 % des touchers simulés tombent sur la ligne voisine selon la dispersion du doigt (des hypothèses, pas sa main). LOOP d'une partie est tenu par la page : derrière une autre app, le morceau continue sans boucler (S452). Rien n'a été écouté, ni touché sur un iPhone.
 
 ## Ce qui reste, ce qui change, ce qui s'ajoute
 
@@ -487,8 +492,8 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [x] Le banc lu sur l'iPhone (28 décembre 2026 : 8 tient)
 - [x] La maquette finie, avec ses planches du téléphone à l'horizontal, dans la branche du pilote (pas dans `main`) ; les fiches des vagues 1 à 3 relues contre elle le 28 décembre 2026
 - [x] S410 · [x] S411 · [x] S412 · [x] S413 · [x] S414 (dans la branche du pilote)
-- [ ] S420 · [ ] S421 · [ ] S422 · [ ] S423 · [ ] S424 · [ ] S425 · [ ] S426
-- [ ] S430 · [ ] S431 · [ ] S432 · [ ] S434
-- [ ] S440 · [ ] S441 · [ ] S442
+- [x] S420 · [x] S421 · [x] S422 · [x] S423 · [x] S424 · [x] S425 · [x] S426
+- [x] S430 · [x] S431 · [x] S432 · [x] S434
+- [x] S440 · [x] S441 · [x] S442 (la vague 2, dans la branche du pilote)
 - [ ] S450 · [ ] S451 · [ ] S452
 - [ ] S460
