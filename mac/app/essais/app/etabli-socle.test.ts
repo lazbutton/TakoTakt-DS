@@ -261,10 +261,9 @@ describe('le socle de l’établi, devant le vrai moteur', () => {
       const e = await ouvrirEtabli(`socle-${taille}`, TAILLES[taille]);
       const planche = donnees.planches.find((p) => p.nom === PLANCHE[taille]);
       if (planche === undefined) throw new Error(`pas de planche pour ${taille}`);
-      // SOUND s'ouvre sur PICK, le ciel et elle qui joue : la page tient déjà. (Debout, sa rangée des familles
-      // dépasse : c'est le défaut connu, plus bas.)
+      // SOUND s'ouvre sur PICK, le ciel et elle qui joue : la page tient déjà.
       expect(await e.ecrans()).toEqual(['ciel', 'joue']);
-      if (taille !== 'debout') expect(await e.debordements(), `${taille}, pick`).toEqual([]);
+      expect(await e.debordements(), `${taille}, pick`).toEqual([]);
       if (doigt) expect(await e.cibles(), `${taille}, pick`).toEqual([]);
       // TONE, l'étape des planches : les deux écrans et la bande, à deux points près.
       await e.nom(ETAPES_DU_SON.tone);
@@ -302,8 +301,7 @@ describe('le socle de l’établi, devant le vrai moteur', () => {
       // La batterie : cinq étapes au lieu de six, d'autres écrans. Elle s'ouvre sur KIT ; HIT a la goutte et les ronds.
       await e.piste(5);
       expect(await e.ecrans()).toEqual(['verres', 'joue']);
-      // (Debout, la rangée des kits dépasse : l'autre défaut connu, plus bas.)
-      if (taille !== 'debout') expect(await e.debordements(), `${taille}, un kit`).toEqual([]);
+      expect(await e.debordements(), `${taille}, un kit`).toEqual([]);
       if (doigt) expect(await e.cibles(), `${taille}, un kit`).toEqual([]);
       await e.nom(ETAPES_DU_SON.hit);
       expect(await e.ecrans()).toEqual(['goutte', 'ronds']);
@@ -352,20 +350,15 @@ describe('le socle de l’établi, devant le vrai moteur', () => {
     },
   );
 
-  // Un défaut connu, à l'étape PICK (sections/sound/etapes/pick/, S420) : à 820 × 1180, sa ligne des neuf familles et
-  // d'ALL NAMES dépasse de 7 points la largeur de l'établi (589). La maquette la met alors sur deux lignes (« deux »,
-  // dans rangee() et mesurer()) ; le socle lui en laisse la hauteur si l'étape le demande (Lieu, « familles »). Il passe
-  // tant que le défaut est là, et se plaint quand il est corrigé : en faire alors un « it », et ôter l'exception du
-  // tour des cinq tailles.
-  it.fails('debout, à PICK : la rangée des familles tient dans la largeur de l’établi', async () => {
+  // Debout (820 × 1180), la rangée des familles de PICK et celle des kits prennent deux lignes (S451) : elles
+  // dépassaient la largeur de l'établi.
+  it('debout, à PICK : la rangée des familles tient dans la largeur de l’établi', async () => {
     const e = await ouvrirEtabli('socle-debout-pick', TAILLES.debout);
     expect(await e.ecrans()).toEqual(['ciel', 'joue']);
     expect(await e.debordements()).toEqual([]);
   });
 
-  // Le même, à l'étape KIT (sections/sound/etapes/kit/, S425) : à 820 × 1180, la ligne des kits dépasse de 34 points
-  // (« Poussière », le dernier, sort de l'établi). La maquette n'avait que des noms courts.
-  it.fails('debout, à KIT : la rangée des kits tient dans la largeur de l’établi', async () => {
+  it('debout, à KIT : la rangée des kits tient dans la largeur de l’établi', async () => {
     const e = await ouvrirEtabli('socle-debout-kit', TAILLES.debout);
     await e.piste(5);
     expect(await e.ecrans()).toEqual(['verres', 'joue']);

@@ -45,7 +45,8 @@
     const ecart = court ? ECART : 2 * ECART;
     const pris = mots.reduce((l, m) => l + Math.max(FLECHE, m) + ecart, 0);
     const autres = court ? etapes.length * (FLECHE + ECART) + 2 * ECART : 2 * (FLECHE + ecart) + 2 * ecart;
-    const libre = (t.largeur - pris - autres - 2 * ECART) / k - 2;
+    // En fenêtre réduite, les mots passent sous le nom : toute la ligne est à lui.
+    const libre = (t.largeur - (t.etroit ? 2 * (FLECHE + ecart) : pris + autres) - 2 * ECART) / k - 2;
     return Math.max(court ? Math.min(libre, PLACE_DU_NOM) : libre, TROIS_LETTRES);
   });
   const nom = $derived.by(() => {

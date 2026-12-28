@@ -23,10 +23,11 @@
   import type { Pose } from '../../../places';
   import { allonger, empiler, ici, laProposee, lesParties, poser, toucher } from './gestes';
 
-  const { pose }: { pose: Pose } = $props();
+  /** « mene » : faux sur l'étagère d'un grand moniteur, qui les montre à côté d'autre chose. */
+  const { pose, mene = true }: { pose: Pose; mene?: boolean } = $props();
 
-  // Tant qu'on voit les parties, lire lit le morceau, partie après partie, et non la boucle.
-  $effect(() => atelier.menerLeMorceau());
+  // Tant qu'on est aux parties, lire lit le morceau, partie après partie, et non la boucle.
+  $effect(() => (mene ? atelier.menerLeMorceau() : undefined));
 
   /** Un bond d'une pierre à l'autre, en secondes ; puis l'eau se referme. */
   const BOND = 0.34;

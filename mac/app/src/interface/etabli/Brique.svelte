@@ -154,7 +154,11 @@
     toile = new ToileEcran(canvas);
     const fins = [
       battement.inscrire(dessin),
-      briques.poser({ id, ou, tenue: () => prise !== null || suivi !== null }),
+      briques.poser({
+        id,
+        ou,
+        tenue: () => prise !== null || suivi !== null || performance.now() / 1000 - roulee.quand < ROULEE_TENUE,
+      }),
       // La roulette règle sans faire défiler : il faut pouvoir la retenir.
       (() => {
         const c = canvas;
@@ -229,6 +233,8 @@
   let dernier = { quand: -Infinity, i: -1, geste: 0 };
   let extinction: ReturnType<typeof setTimeout> | undefined;
   let roulee = { quand: -Infinity, i: -1, geste: 0, reste: 0 };
+  /** Après la roulette, l'écran qu'on règle reste à soi ce temps, en secondes : une annonce n'y passe pas. */
+  const ROULEE_TENUE = 1;
 
   function place(e: MouseEvent): [number, number] {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -314,6 +320,8 @@
     // Une roulette qui s'arrête plus d'une demi-seconde commence un autre geste.
     if (roulee.i !== i || n - roulee.quand > 0.6) roulee = { quand: n, i, geste: nouveauGeste(), reste: 0 };
     roulee.quand = n;
+    // Ce qui passait sur cet écran s'en va : on règle, on doit voir.
+    if (briques.sur(id) !== null) briques.passage = null;
     // Celle qu'on roule s'allume, comme celle qu'on glisse.
     actif = i;
     clearTimeout(extinction);

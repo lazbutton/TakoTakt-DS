@@ -7,8 +7,10 @@
 //   court    l'iPhone à l'horizontal : moins de 520 points de haut. Une ligne de noms, deux écrans côte à côte, la bande.
 //   couche   l'iPad et le Mac : deux écrans par rangée.
 //   debout   l'iPad debout : l'un sous l'autre, à la largeur qui les fait tenir avec la bande.
-// Et, à 2100 points de large et plus, une étagère à droite. Un téléphone tenu debout n'a pas de mise en page à lui :
-// l'app ne se tient qu'à l'horizontal (décision du 28 décembre 2026) ; il prend celle de « debout ».
+// Et, à 2100 points de large et plus, une étagère à droite. La fenêtre réduite (le Split View de l'iPad) est « étroite »
+// (estEtroit) : la page y repasse à la ligne des noms du téléphone, les deux écrans d'une rangée l'un sous l'autre. Un
+// téléphone tenu debout n'a pas de mise en page à lui : l'app ne se tient qu'à l'horizontal (décision du 28 décembre
+// 2026) ; il prend celle d'une fenêtre étroite.
 
 export type Facon = 'court' | 'couche' | 'debout';
 
@@ -34,6 +36,9 @@ export interface Quoi {
 
 export interface Taille {
   readonly facon: Facon;
+  /** La fenêtre réduite : la ligne des noms du téléphone, une colonne, des pistes de téléphone. « facon » dit toujours
+   * comment on la tient. */
+  readonly etroit: boolean;
   /** De combien tout grossit sur un grand moniteur : de 1 à 1,4. */
   readonly z: number;
   /** La hauteur de la ligne du haut. */
@@ -86,28 +91,43 @@ const borne = (x: number, a: number, b: number): number => Math.min(b, Math.max(
 
 export const estCourt = (f: Fenetre): boolean => f.hauteur < 520 && f.largeur > f.hauteur;
 
+/**
+ * Une fenêtre réduite : moins de 700 points de large (la moitié ou le tiers d'un iPad en Split View), ou tenue debout
+ * et trop basse pour quatre écrans de 250 points l'un sous l'autre (les deux tiers d'un iPad couché, 771 × 820). Aucun
+ * iPad en plein écran n'y tombe : le plus petit fait 744 × 1089. Sous 640 points de large, la ligne du haut se met sur
+ * deux.
+ */
+export const ETROIT = { largeur: 700, hauteur: 900, unSeulHaut: 640, pistes: 64, onglets: 56 } as const;
+export const estEtroit = (f: Fenetre): boolean =>
+  !estCourt(f) && (f.largeur < ETROIT.largeur || (f.hauteur > f.largeur && f.hauteur < ETROIT.hauteur));
+
 /** Ce que la maquette appelle Z : un grand moniteur agrandit aussi les petits écrans et les mots, un peu. */
 export const grossiDe = (f: Fenetre): number => borne(Math.min(f.largeur / 1440, f.hauteur / 860), 1, 1.4);
 
 export function mesurer(f: Fenetre, quoi: Quoi): Taille {
   const { largeur: W, hauteur: Ht } = f;
   const c = estCourt(f);
-  const z = c ? 1 : grossiDe(f);
+  const e = estEtroit(f);
+  const z = c || e ? 1 : grossiDe(f);
   const n = Math.max(quoi.pistes, 0);
   const etapes = quoi.etapes ?? 0;
 
   // --- La ligne du haut, la colonne des pistes ---
-  const haut = c ? COURT.haut : 64 * z;
+  const haut = c ? COURT.haut : e && W < ETROIT.unSeulHaut ? 2 * COURT.haut : 64 * z;
   const double = c && n > 5;
-  const wp = c ? (double ? 58 : 84) : W < 1100 ? 124 : Math.round(156 * z);
-  const colonne = c ? (double ? 2 * wp + 6 : wp) + 14 : W < 1100 ? 158 : 200 * z;
-  const ecartDesPistes = c ? 6 : 14;
-  const plus = c ? 0 : Math.max(Math.round(30 * z), quoi.doigt === true ? CIBLE : 0);
+  const wp = c ? (double ? 58 : 84) : e ? ETROIT.pistes : W < 1100 ? 124 : Math.round(156 * z);
+  const colonne = c ? (double ? 2 * wp + 6 : wp) + 14 : e ? wp + 14 : W < 1100 ? 158 : 200 * z;
+  const ecartDesPistes = c || e ? 6 : 14;
+  const plus = c ? 0 : e ? CIBLE : Math.max(Math.round(30 * z), quoi.doigt === true ? CIBLE : 0);
   const rangs = double ? Math.ceil((n + 1) / 2) : n + 1;
   const hautDesPistes = Ht - haut - (c ? COURT.bas : 22);
   const hp = c
     ? Math.min(58, Math.floor((hautDesPistes - (rangs - 1) * ecartDesPistes) / rangs))
-    : borne(Math.floor((hautDesPistes - plus - n * ecartDesPistes) / Math.max(n, 1)), 40, Math.round(150 * z));
+    : borne(
+        Math.floor((hautDesPistes - plus - n * ecartDesPistes) / Math.max(n, 1)),
+        e ? CIBLE : 40,
+        e ? 72 : Math.round(150 * z),
+      );
   const pistes = {
     colonne,
     l: wp,
@@ -115,20 +135,20 @@ export function mesurer(f: Fenetre, quoi: Quoi): Taille {
     double,
     ecart: ecartDesPistes,
     plus: c ? hp : plus,
-    k: c || hp < 60 ? Math.min(1.5, (wp - 4) / 34) : 2.4 * z,
+    k: c || e || hp < 60 ? Math.min(1.5, (wp - 4) / 34) : 2.4 * z,
   };
 
   // --- Le lieu : les écrans, leurs noms, la bande ---
   // La page pose le lieu sur des points entiers.
   const lieuL = Math.round(W - colonne);
   const lieuH = Math.round(Ht - haut);
-  let gv = c ? 8 : borne(Math.round(Ht * 0.02), 12, 28);
-  const g = c ? 12 : borne(Math.round(W * 0.017), 16, 40);
+  let gv = c || e ? 8 : borne(Math.round(Ht * 0.02), 12, 28);
+  const g = c || e ? 12 : borne(Math.round(W * 0.017), 16, 40);
   const H = lieuH - (c ? 8 : 22);
   const s = W >= VASTE.largeur && Ht >= VASTE.hauteur ? Math.round(borne(W * 0.16, 380, 560)) : 0;
   const Wl = lieuL - 2 * g - (s ? s + g : 0);
   const hl = c ? 26 : Math.round(32 * z);
-  const col: 1 | 2 = Ht > W ? 1 : 2;
+  const col: 1 | 2 = e || Ht > W ? 1 : 2;
   const lw = (Wl - (col - 1) * g) / col;
   const surEtagere = s ? borne(Math.floor((H + gv) / (s / 2 + hl + gv)), 1, 4) : 0;
   const tete = c ? 34 : Math.round(44 * z);
@@ -137,7 +157,17 @@ export function mesurer(f: Fenetre, quoi: Quoi): Taille {
   let hc: number;
   let deuxLignes = false;
 
-  if (etapes > 0) {
+  // À l'étroit : les onglets du son sur deux rangées de trois.
+  const parRangee = e && etapes > 3 ? 3 : Math.max(etapes, 1);
+  if (e) {
+    // La ligne des noms (sur deux lignes au besoin), les deux écrans d'une rangée l'un sous l'autre (ensemble, aussi
+    // hauts que l'un est large), la bande. Au son : le nom et ses mots (sur deux lignes), les onglets en plus.
+    ho = etapes > 0 ? ETROIT.onglets : 0;
+    const dessus = etapes > 0 ? 2 * tete + (etapes > 3 ? 2 : 1) * ho + 3 * gv : 0;
+    const part = etapes === 0 && quoi.compose === true ? 1.12 : 1;
+    l = Math.min(lw, (H - dessus - 2 * COURT.noms - COURT.bandeMin - 3 * gv) / part);
+    hc = 84;
+  } else if (etapes > 0) {
     // Au son : le nom du son, ses onglets, les écrans de l'étape, la bande.
     ho = c ? COURT.haut : borne(Math.round(H * 0.125), 62, 150);
     hc = c ? 84 : borne(Math.round(H * 0.15), 70, 170);
@@ -177,7 +207,7 @@ export function mesurer(f: Fenetre, quoi: Quoi): Taille {
   }
   // Un écran ne passe pas sous 250 points, sauf sur un téléphone, où il prend ce qu'il y a : la maquette le tenait
   // à 250 partout, et débordait de 5 points sur un SE (667 × 375) dès la sixième piste.
-  l = Math.floor(c ? l : Math.max(l, 250));
+  l = Math.floor(c || e ? l : Math.max(l, 250));
   gv = Math.floor(gv);
   const large = col * l + (col - 1) * g;
   if (c) {
@@ -185,9 +215,9 @@ export function mesurer(f: Fenetre, quoi: Quoi): Taille {
     const dessus = (etapes > 0 ? COURT.haut + gv : 0) + (COURT.noms - gv + 2) + gv + l / 2 + gv;
     hc = Math.floor(borne(lieuH - COURT.bas - dessus - 2, COURT.bandeMin, COURT.bandeMax));
   }
-  const nOnglets = Math.max(etapes, 1);
   return {
-    facon: c ? 'court' : col === 1 ? 'debout' : 'couche',
+    facon: c ? 'court' : Ht > W ? 'debout' : 'couche',
+    etroit: e,
     z,
     haut,
     pistes,
@@ -201,10 +231,10 @@ export function mesurer(f: Fenetre, quoi: Quoi): Taille {
     surEtagere,
     tete,
     deuxLignes,
-    onglet: { l: Math.floor((large - (nOnglets - 1) * 14) / nOnglets), h: ho },
+    onglet: { l: Math.floor((large - (parRangee - 1) * 14) / parRangee), h: ho },
     bande: {
       h: hc,
-      touches: c ? Math.max(8, Math.floor(large / CIBLE)) : large > 1500 ? 29 : large > 900 ? 22 : 15,
+      touches: c || e ? Math.max(8, Math.floor(large / CIBLE)) : large > 1500 ? 29 : large > 900 ? 22 : 15,
     },
     petit: 2 * Math.floor((l / 2 - 18) / 4),
   };

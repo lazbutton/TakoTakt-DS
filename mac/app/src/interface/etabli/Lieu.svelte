@@ -83,6 +83,8 @@
     mesure.pour({ etapes: auSon ? etapes : 0, compose: etabli.section === 'compose', familles: familles && auSon }),
   );
   const court = $derived(t.facon === 'court');
+  /** Une ligne de noms et la rangée qu'on voit : le téléphone, et la fenêtre réduite d'un iPad. */
+  const feuillets = $derived(court || t.etroit);
   const l = $derived(t.ecran);
 
   // --- Ce qu'on voit ------------------------------------------------------------------------------
@@ -94,14 +96,14 @@
   const rangeeVue = $derived(borne(etabli.rangeeDe(page, depart), 0, Math.max(Math.ceil(places.length / 2) - 1, 0)));
   /** Les places qu'on voit : toutes, ou les deux de la rangée. */
   const vues = $derived(
-    court ? [2 * rangeeVue, 2 * rangeeVue + 1].filter((i) => i < places.length) : places.map((_, i) => i),
+    feuillets ? [2 * rangeeVue, 2 * rangeeVue + 1].filter((i) => i < places.length) : places.map((_, i) => i),
   );
   /** Une place large emmène celle d'après, en colonne à sa droite (debout : en carré, dessous). */
   const suitUneLarge = (i: number): boolean => i > 0 && places[i - 1]?.large === true;
 
   function poseDe(i: number): Pose {
     const quel = etabli.quelDe(ecranVu(places[i] ?? { ecrans: [] }, voletDe(i))?.id ?? '');
-    const debout = t.facon === 'debout';
+    const debout = t.facon === 'debout' || t.etroit;
     if (places[i]?.large === true) {
       // La colonne d'après : un petit écran de large, ou son nom s'il est plus long.
       const nom = places[i + 1]?.ecrans[0]?.noms[0] ?? '';
@@ -216,9 +218,9 @@
   const Etagere = etagereTrouvee();
   let hBande = $state(0);
   const quoi = $derived(enBas(etabli.section, atelier.kit));
-  const sansBande = $derived(court && feuille?.sansBande === true);
+  const sansBande = $derived(feuillets && feuille?.sansBande === true);
   /** La hauteur que prend une feuille : une rangée d'écrans ; debout, deux. */
-  const hFeuille = $derived(t.facon === 'debout' ? l + t.legende + t.entre : l / 2);
+  const hFeuille = $derived(t.facon === 'debout' || t.etroit ? l + t.legende + t.entre : l / 2);
 </script>
 
 {#snippet actesDe(actes: readonly Acte[])}
@@ -302,7 +304,7 @@
 {/snippet}
 
 <div
-  class={['lieu', t.facon, { vaste: t.etagere > 0 }]}
+  class={['lieu', t.facon, { etroit: t.etroit, vaste: t.etagere > 0 }]}
   data-page={page}
   style:--l="{l}px"
   style:--w="{t.largeur}px"
@@ -348,7 +350,7 @@
         </div>
       {:else if places.length === 0}
         <div class="manque" style:height="{l / 2}px"><Mot texte={manque ?? page} r={3} k={kDesNoms} gris={6} /></div>
-      {:else if court}
+      {:else if feuillets}
         {#if rangee !== undefined}
           <div class={['legende', 'toute', 'rangee', { deux: t.deuxLignes }]}>{@render rangee()}</div>
         {:else}
@@ -409,7 +411,7 @@
         aria-label={ETABLI.dire.bande}
         data-bande={quoi}
         bind:clientHeight={hBande}
-        style:height={court ? null : `${t.bande.h}px`}
+        style:height={feuillets ? null : `${t.bande.h}px`}
       >
         {#if Bande !== null}
           {#if hBande > 0}<Bande largeur={t.largeur} hauteur={hBande} touches={t.bande.touches} {quoi} />{/if}
@@ -598,6 +600,51 @@
     min-width: 0;
   }
   .court .bande {
+    flex: 1 1 auto;
+    min-height: 62px;
+    max-height: 130px;
+  }
+
+  /* La fenêtre réduite d'un iPad : les noms du téléphone, sur plusieurs lignes au besoin ; les deux écrans d'une rangée
+     l'un sous l'autre ; la bande prend ce qui reste. */
+  .etroit {
+    padding: 0 var(--g) 8px;
+  }
+  .etroit .etabli {
+    display: flex;
+    flex-direction: column;
+    align-content: normal;
+    min-height: 0;
+    height: 100%;
+  }
+  .etroit .tuiles {
+    flex: none;
+  }
+  .etroit .legende {
+    height: auto;
+    min-height: var(--hl);
+    flex-wrap: wrap;
+    row-gap: 0;
+    column-gap: 14px;
+    justify-content: center;
+    padding-bottom: 0;
+  }
+  .etroit .large {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+  .etroit .tete {
+    flex-wrap: wrap;
+    justify-content: center;
+    height: auto;
+    min-height: var(--ht);
+  }
+  .etroit .onglets {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--gv) 14px;
+  }
+  .etroit .bande {
     flex: 1 1 auto;
     min-height: 62px;
     max-height: 130px;

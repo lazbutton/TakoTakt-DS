@@ -15,8 +15,8 @@
 
   const court = $derived(t.facon === 'court');
   /** Les pixels par point des grandes lettres de la ligne. */
-  const k = $derived(court ? 1.8 : 2.2 * t.z);
-  const kDesSections = $derived(mesure.largeur < 1080 ? 1.8 : 2.2 * t.z);
+  const k = $derived(court || t.etroit ? 1.8 : 2.2 * t.z);
+  const kDesSections = $derived(t.etroit ? 1.5 : mesure.largeur < 1080 ? 1.8 : 2.2 * t.z);
   const tempo = $derived(Math.round(atelier.valeur(auMorceau('morceau.tempo')) * 10) / 10);
 
   type Trait = [number, number][];
@@ -201,6 +201,18 @@
       gap: clamp(6px, 1.6vw, 30px);
     }
   }
+  /* La fenêtre réduite de l'iPad : resserrée, comme sur un téléphone. */
+  :global([data-etroit]) .titre {
+    padding-left: 12px;
+  }
+  :global([data-etroit]) .transport {
+    padding-right: 8px;
+    gap: 2px;
+  }
+  :global([data-etroit]) .sections {
+    gap: clamp(0px, 1.4vw, 14px);
+  }
+
   /* L'iPhone, à l'horizontal. */
   @media (max-height: 519px) and (orientation: landscape) {
     .titre {
