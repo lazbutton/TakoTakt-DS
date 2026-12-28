@@ -20,6 +20,13 @@
 #else
 #define CRAYON_RAPIDE
 #endif
+// Ce qui est dans la mémoire rapide du code, sur la DS : les petites boucles que tout écran traverse. Il y reste ce que le son n'y prend pas
+// (rendu.itcm.arm.c, 31 392 octets sur 32 768).
+#ifdef ARM9
+#define EN_MEMOIRE_RAPIDE __attribute__((section(".itcm.text")))
+#else
+#define EN_MEMOIRE_RAPIDE
+#endif
 #define SEULE __attribute__((noinline))     // une boucle qui a tous les registres pour elle
 #define FONDUE static inline __attribute__((always_inline))
 
@@ -464,14 +471,15 @@ void vider_vue(const vue_t *V) { vider(V, V->x0, V->y0, V->x1 - V->x0, V->y1 - V
 
 // --- Une lettre toute faite (le format : outils/lettres.mjs) ------------------------------------------------------------------
 
-// Trois pixels par mot : le plus clair l'emporte, un niveau nul ne change rien. C'est ce que les écrans font le plus.
+// Trois pixels par mot : le plus clair l'emporte, un niveau nul ne change rien. C'est ce que les écrans font le plus. `fin` : la première
+// rangée dehors (les valeurs d'un dessin y touchent presque toutes, d'une rangée à peine grise).
 #define NIVEAU(i, n) do { const int v = T[(n) & 15]; if (p[i] < v) p[i] = (uint8_t)v; } while (0)
-CRAYON_RAPIDE SEULE static void lettre_entiere(uint8_t *rangee, const uint16_t *d, const uint8_t *T)
+EN_MEMOIRE_RAPIDE SEULE static void lettre_entiere(uint8_t *rangee, const uint16_t *d, const uint8_t *T, const uint8_t *fin)
 {
     uint8_t *p = rangee;
     for (unsigned w; (w = *d++) != 0; p += 3)
     {
-        if (w & 0x8000) p = rangee += ECRAN_L;
+        if (w & 0x8000) { p = rangee += ECRAN_L; if (p >= fin) return; }
         p += w >> 12 & 7;
         NIVEAU(0, w >> 8); NIVEAU(1, w >> 4); NIVEAU(2, w);
     }
@@ -492,7 +500,7 @@ void poser_lettre(const vue_t *V, const uint16_t *d, int x, int y, const uint8_t
     x += (int8_t)(d[0] & 255); y += (int8_t)(d[0] >> 8); const int l = d[1] & 255, h = d[1] >> 8;
     if (x >= V->x1 || x + l <= V->x0 || y >= V->y1 || y + h <= V->y0) return;
     uint8_t *rangee = &ecran_image[V->ecran][0][0] + y * ECRAN_L + x;
-    if (x >= V->x0 && x + l <= V->x1 && y >= V->y0 && y + h <= V->y1) lettre_entiere(rangee, d + 2, T);
+    if (x >= V->x0 && x + l <= V->x1 && y >= V->y0) lettre_entiere(rangee, d + 2, T, &ecran_image[V->ecran][0][0] + V->y1 * ECRAN_L);
     else lettre_coupee(V, rangee, x, y, d + 2, T);
     ecran_salir(V->ecran, maxi(y, V->y0), mini(y + h, V->y1) - 1);
 }

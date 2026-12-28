@@ -1,39 +1,41 @@
 // Où passe le temps : make MESURE=2 PAGE=… PROFIL=1, ou make -C banc PROFIL=1 ; puis outils/profil.sh, qui le fait. Un compteur de la DS
-// (TIMER3, libre : le Wi-Fi est éteint) relève trois mille fois par seconde l'adresse où en est le processeur ; à la fin, tout part au
-// journal de l'émulateur. PROFIL=2 : avec PAGE=9, seulement les images qui suivent un changement de page. Le son compte aussi.
+// (TIMER3, libre : le Wi-Fi est éteint) relève trois mille fois par seconde l'adresse où en est le processeur, et celle où il reviendra ; à la
+// fin, tout part au journal de l'émulateur. PROFIL=2 : avec PAGE=9, seulement les images qui suivent un changement de page. Le son compte aussi.
 #ifdef MESURE_PROFIL
 #include <nds.h>
 #include <stdio.h>
-#define PROFIL_GRAIN 4                  // seize octets de code par case
-#define PROFIL_CASES (640 * 1024 >> PROFIL_GRAIN)
+#include <stdlib.h>
+#define PROFIL_MAX 60000
 extern uint8_t __sp_irq[];              // le haut de la pile des interruptions : le BIOS y pose d'abord l'adresse de retour
 extern uint16_t ecrans_bandes[2][24];   // (ecrans.c) combien de fois chaque bande est partie
-static uint16_t PROFIL_N[PROFIL_CASES], PROFIL_R[32768 >> PROFIL_GRAIN];
+static uint32_t (*profil_releves)[2];
+static volatile uint32_t profil_n;
 static volatile bool profil_vu;         // ce qui suit compte
-static uint32_t profil_tout;
 
-static void profil_top(void)
+__attribute__((target("arm"), noinline)) static void profil_top(void)
 {
-    if (!profil_vu)
+    if (!profil_vu || profil_n >= PROFIL_MAX)
         return;
-    const uint32_t pc = *(const volatile uint32_t *)((uint32_t)__sp_irq - 4) - 4, a = pc - 0x02000000u;
-    profil_tout++;
-    if (a >> PROFIL_GRAIN < PROFIL_CASES)
-        PROFIL_N[a >> PROFIL_GRAIN]++;
-    else if (pc >= 0x01000000u && pc < 0x02000000u)
-        PROFIL_R[(pc & 0x7fff) >> PROFIL_GRAIN]++;
+    // le registre de retour du programme interrompu : celui du mode système
+    register uint32_t avant __asm__("r2"), retour __asm__("r3");
+    __asm__ volatile("mrs r2, cpsr\n msr cpsr_c, #0x9f\n mov r3, lr\n msr cpsr_c, r2" : "=r"(avant), "=r"(retour));
+    (void)avant;
+    profil_releves[profil_n][1] = retour;
+    profil_releves[profil_n][0] = *(const volatile uint32_t *)((uint32_t)__sp_irq - 4) - 4;
+    profil_n++;
 }
 
 static void profil_debut(void)
 {
-    timerStart(3, ClockDivider_64, TIMER_FREQ_64(3001), profil_top);
+    profil_releves = malloc(PROFIL_MAX * sizeof(*profil_releves));
+    if (profil_releves)
+        timerStart(3, ClockDivider_64, TIMER_FREQ_64(3001), profil_top);
 }
 
 static void profil_fin(void)
 {
     profil_vu = false;
     timerStop(3);
-    fprintf(stderr, "Profil : %u\n", (unsigned)profil_tout);
     for (int e = 0; e < 2; e++)
     {
         fprintf(stderr, "Envoye, %s :", e ? "bas" : "haut");
@@ -41,12 +43,8 @@ static void profil_fin(void)
             fprintf(stderr, " %u", (unsigned)ecrans_bandes[e][b]);
         fprintf(stderr, "\n");
     }
-    for (int i = 0; i < PROFIL_CASES; i++)
-        if (PROFIL_N[i])
-            fprintf(stderr, "P %x %u\n", (unsigned)(0x02000000u + ((unsigned)i << PROFIL_GRAIN)), PROFIL_N[i]);
-    for (int i = 0; i < (int)(sizeof(PROFIL_R) / 2); i++)
-        if (PROFIL_R[i])
-            fprintf(stderr, "P %x %u\n", (unsigned)(0x01ff0000u + ((unsigned)i << PROFIL_GRAIN)), PROFIL_R[i]);
+    for (uint32_t i = 0; i < profil_n; i++)
+        fprintf(stderr, "P %x %x\n", (unsigned)profil_releves[i][0], (unsigned)profil_releves[i][1]);
     fprintf(stderr, "Fini.\n");
 }
 

@@ -377,8 +377,15 @@ static void bande_du_patch(void (*ecrire)(char *t, int n))
         char t[96];
     } LIGNE;
     uint32_t s = sig(sig((uint32_t)(uintptr_t)ecrire, U.piste), a_sample(piste_son()));
-    for (int i = 0; i < NB_PARAMS; i++)
-        s = sig(s, patch_son()->p[i]);
+    if (est_miroir())           // (il ne cherche pas ses sons : ceux du chef)
+        for (int i = 0; i < NB_PARAMS; i++)
+            s = sig(s, patch_son()->p[i]);
+    else
+    {
+        chercher_son(piste_son());
+        s = sig(sig(s, SU[piste_son()].change), piste_son());
+    }
+    s = sig(s, a_sample(piste_son()) ? sample_vu()->etat : 0);
     if (s != LIGNE.s)
     {
         LIGNE.s = s;

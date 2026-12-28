@@ -132,6 +132,7 @@ static struct
     patch_t patch;
     char fichier[FICHIER_MAX];
     int donne;                  // la dernière place donnée à la piste, + 1
+    uint32_t ecran, change;     // l'écran où on l'a déjà cherché (dessin_n) ; combien de fois il a changé
     int exact, usine, lab;
 } SU[NB_PISTES];
 
@@ -145,10 +146,15 @@ static bool pareil_au_mixage_pres(const uint8_t *p, const uint8_t *q)
 
 static void chercher_son(int t)
 {
+    // (pendant qu'un écran se dessine, rien ne change plus : une fois suffit)
+    if (SU[t].su && dessin_n && SU[t].ecran == dessin_n)
+        return;
+    SU[t].ecran = dessin_n;
     const patch_t *p = &P->pistes[t].patch;
     if (SU[t].su && !memcmp(&SU[t].patch, p, sizeof(patch_t)) && !strcmp(SU[t].fichier, P->samples[t]))
         return;
     SU[t].su = true;
+    SU[t].change++;
     SU[t].patch = *p;
     memcpy(SU[t].fichier, P->samples[t], FICHIER_MAX);
     SU[t].exact = SU[t].usine = SU[t].lab = -1;

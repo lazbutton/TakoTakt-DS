@@ -513,7 +513,7 @@ void ui_tache(void)
     }
 }
 
-static void dessiner(int ecran)
+static void dessiner_ecran(int ecran)
 {
     synthe_notes(U.notes);
     if (ecran == HAUT)
@@ -601,6 +601,14 @@ static void dessiner(int ecran)
         if (!change && !trouve)
             break;
     }
+}
+
+static void dessiner(int ecran)
+{
+    static uint32_t n;
+    dessin_n = ++n;
+    dessiner_ecran(ecran);
+    dessin_n = 0;
 }
 
 void ui_dessiner(int ecran)

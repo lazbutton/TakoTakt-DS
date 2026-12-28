@@ -149,12 +149,15 @@ static const uint8_t LARG5[NB_PISTES + 1] = { 50, 49, 50, 49, 50 };
 static void pastilles(void)
 {
     int x = 4;
+    uint32_t sonnent = batterie_sonne() ? 1u << PISTE_BATTERIE : 0;
+    for (int n = 0; n < 128; n += 4)
+        if (quatre_notes(n))
+            for (int k = n; k < n + 4; k++)
+                sonnent |= U.notes[k] ? 1u << ((U.notes[k] - 1) & 31) : 0;
     etage(0, 0, RAIL_BAS);
     for (int t = 0; t <= NB_PISTES; t++)
     {
-        bool sonne = t == PISTE_BATTERIE && batterie_sonne();
-        for (int n = 0; n < 128 && !sonne; n++)
-            sonne = U.notes[n] == t + 1;
+        const bool sonne = sonnent >> t & 1;
         segment(W_PISTE, t, x, 0, LARG5[t], 26, dire(NOMS_PISTES[t]),
                 &(segment_t){ .choisi = U.piste == t, .coupe = *muet_de(t), .attend = seq_coupures_en_attente() >> t & 1,
                               .teinte = TEINTES_PISTES[t], .point = sonne ? PART(1.5) : PART(0.8) });

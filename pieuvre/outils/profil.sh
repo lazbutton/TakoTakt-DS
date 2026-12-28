@@ -6,6 +6,7 @@
 #   pieuvre/outils/profil.sh 9 2         la promenade, seulement les images qui suivent un changement de page (sans le 2 : toutes)
 #   pieuvre/outils/profil.sh banc        les dessins du banc, l'un après l'autre, sans rien d'autre
 #   LIGNES=80 …                          plus de lignes (quarante)
+#   QUI=memcmp,strcmp …                  qui appelle ces fonctions
 #
 # Les parts sont celles du processeur entier (l'attente comprise). Rien ne touche aux réglages de l'utilisateur (outils/mesurer.sh).
 set -e
@@ -21,25 +22,32 @@ else
     nom=takotakt-pieuvre-mesure2-page$page-profil$sorte
     ../outils/mesurer.sh "$PWD/$nom.nds" > "build/$nom.txt" || true
 fi
-exec python3 - "build/$nom" "${LIGNES:-40}" <<'P'
+exec python3 - "build/$nom" "${LIGNES:-40}" "${QUI:-}" <<'P'
 import bisect, collections, subprocess, sys
-nom, lignes = sys.argv[1], int(sys.argv[2])
+nom, lignes, qui = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 nm = subprocess.run(['/opt/wonderful/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-nm', '-n', nom + '.elf'], capture_output=True, text=True).stdout
 places = sorted((int(l.split()[0], 16), l.split()[2]) for l in nm.splitlines()
                 if len(l.split()) == 3 and l.split()[1] in 'tTwW' and not l.split()[2].startswith('$'))
 debuts = [p for p, _ in places]
-n, tout = collections.Counter(), 0
-for l in open(nom + '.txt'):
+def ou(a):
+    return places[bisect.bisect_right(debuts, a & ~1) - 1][1]
+R = []
+for l in open(nom + '.txt', errors='replace'):
     m = l.split()
     if l.startswith('Envoye'):
         print(l.rstrip())
-    if l.startswith('Profil'):
-        tout = int(m[2])
     elif l.startswith('P ') and len(m) == 3:
-        n[places[bisect.bisect_right(debuts, int(m[1], 16) + 15) - 1][1]] += int(m[2])
-if not tout:
+        R.append((int(m[1], 16), int(m[2], 16)))
+if not R:
     sys.exit('Rien au journal : ' + nom + '.txt')
-print(f'{tout} releves')
-for f, k in n.most_common(lignes):
-    print(f'{100 * k / tout:6.2f}  {f}')
+print(f'{len(R)} releves')
+if qui:         # juste pour une petite fonction qui n'en appelle pas d'autre ; puis les adresses qui reviennent le plus
+    for q in qui.split(','):
+        L = [(a, b) for a, b in R if ou(a) == q]
+        print(f'{q} : {100 * len(L) / len(R):.2f}')
+        print('  appelee par', ', '.join(f'{f} {100 * k / len(R):.2f}' for f, k in collections.Counter(ou(b) for _, b in L).most_common(14)))
+        print('  aux adresses', ', '.join(f'{a:x} {100 * k / len(R):.2f}' for a, k in collections.Counter(a & ~31 for a, _ in L).most_common(8)))
+    sys.exit()
+for f, k in collections.Counter(ou(a) for a, _ in R).most_common(lignes):
+    print(f'{100 * k / len(R):6.2f}  {f}')
 P
