@@ -1,7 +1,7 @@
 // TakoTakt Atelier : les textes de SOUND › MOTION (S423). En anglais ; ce sont les dessins qui les mettent en capitales.
 export const MOTION = {
-  /** Au plan : ses deux écrans. */
-  plan: { lfo: 'Motion', lien: 'Link' },
+  /** Au plan, la page de la marionnette ; celle du bateau a le nom de l'étape. */
+  plan: 'Link',
   lfos: ['LFO 1', 'LFO 2', 'LFO 3', 'LFO 4'],
   liens: ['Link 1', 'Link 2', 'Link 3', 'Link 4'],
   retirer: 'Remove',

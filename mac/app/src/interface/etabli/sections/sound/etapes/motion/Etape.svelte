@@ -7,22 +7,23 @@
   import { atelier } from '../../../../../etat/atelier.svelte';
   import { etabli } from '../../../../../etat/etabli.svelte';
   import { MOTION as T } from '../../../../../textes/etabli-motion';
+  import { ETAPES_DU_SON } from '../../../../../textes/etabli-sound';
   import type { PageDeSection } from '../../../../plan/pages';
   import { ECRAN_LFO, ECRAN_LIEN } from './gestes';
   import { pageDuLfo, pageDuLien } from './pages';
 
   export const auPlan: readonly PageDeSection[] = [
     {
-      nom: T.plan.lfo,
+      nom: ETAPES_DU_SON.motion,
       pour: 'inst',
-      rang: 50,
+      rang: 4,
       aller: () => etabli.passerA('motion'),
       brique: (p) => pageDuLfo(p, atelier.piste, etabli.quelDe(ECRAN_LFO)),
     },
     {
-      nom: T.plan.lien,
+      nom: T.plan,
       pour: 'inst',
-      rang: 51,
+      rang: 4.5,
       aller: () => etabli.passerA('motion'),
       brique: () => pageDuLien(atelier.piste, etabli.quelDe(ECRAN_LIEN)),
     },
@@ -35,10 +36,13 @@
   import Brique from '../../../../Brique.svelte';
   import Lieu from '../../../../Lieu.svelte';
   import type { Place } from '../../../../places';
+  import type { Fil } from '../../etapes';
   import { molettesDuLfo, molettesDuLien, retirerLeLien } from './gestes';
   import { LFOS, liensDe } from './liens';
   import { tempsDe } from './lfo';
   import { Mouvement } from './pages';
+
+  const fil: Fil = $props();
 
   /** Un LFO qui tourne sans que le morceau joue (une note qu'on tient) se redessine ce temps-là, en secondes. */
   const RESTE = 0.3;
@@ -72,7 +76,7 @@
   ]);
 </script>
 
-<Lieu page="inst:motion" {places}>
+<Lieu page="inst:motion" {places} {...fil}>
   {#snippet ecran(e, pose)}
     {#if e.id === ECRAN_LFO}
       {const calee = $derived(tempsDe(projet, tranche, LFOS[pose.quel] ?? 'lfo1').synchro)}
