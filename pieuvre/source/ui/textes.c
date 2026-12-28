@@ -30,7 +30,7 @@ static const struct { const char *fr, *en; } MOTS[] =
     { "Coupée", "MUTED" }, { "Courbe", "CURVE" }, { "Creux", "NOTCH" }, { "Cuivres", "BRASS" }, { "Cycle", "CYCLE" },
     { "D'un trait", "STRAIGHT" }, { "Date", "DATE" }, { "Demi-t.", "SEMI" }, { "Densité", "DENSITY" }, { "Dispersion", "SCATTER" },
     { "Dorien", "DORIAN" }, { "Douce", "SOFT" }, { "Drop 2", "DROP 2" }, { "Dupliquer", "DUPLICATE" }, { "Dur", "HARD" },
-    { "Dure", "HARD" }, { "Durée", "LENGTH" }, { "Début", "START" }, { "Déclin", "DECAY" }, { "Démo", "DEMO" },
+    { "Dure", "HARD" }, { "Durée", "LENGTH" }, { "Début", "START" }, { "Déclin", "DECAY" }, { "Décrochages", "DROPOUTS" }, { "Démo", "DEMO" },
     { "Départ", "START" }, { "Départ|voix", "PHASE" }, { "Dérive", "DRIFT" }, { "Désacc.", "DETUNE" }, { "Désaccord", "DETUNE" },
     { "EXT", "EXT" }, { "Effacer", "ERASE" }, { "Effet", "AMOUNT" }, { "Enregistrer", "SAVE" }, { "Ensemble", "GROUP" },
     { "Env", "ENV" }, { "Env. cycle", "ENV CYCLE" }, { "Env. place", "ENV PLACE" }, { "Envoi", "SEND" }, { "Envoyer", "SEND" },
