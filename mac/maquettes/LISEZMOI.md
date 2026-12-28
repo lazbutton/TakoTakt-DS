@@ -23,3 +23,11 @@ Elles sont photographiées par la fenêtre cachée d'Electron (`mac/app/outils/p
 `batterie/` : les 12 planches de `mac/PLAN-BATTERIE.md`, onze écrans de 1440 × 900 et un de 2560 × 1440 (`DrumsGrand`). Elles viennent d'`outils/maquettes_batterie/`, une maquette jouable faite des lois du moteur : `node outils/maquettes_batterie/construire.js` écrit la page à ouvrir (`build/maquettes-batterie/index.html`) ; `toile.js --photos` refait les photos, avec le Chrome du Mac ; `donnees.js` les recopie ici et refait `batterie/donnees.json` : le morceau qu'elles montrent, et leur mise en page à six tailles de fenêtre.
 
 `batterie/Drums.png` est l'écran d'un kit : ses huit lignes, le fût choisi en grand, son panneau.
+
+## etabli : l'établi, pour Mac, iPad et iPhone
+
+`etabli/` : les 35 planches de `mac/PLAN-IPHONE.md`, la nouvelle interface (une planche se nomme `etabli/Compose`). Les cinq sections (`Song`, `Compose`, `Sound`, `Mix`, `Live`) à quatre tailles : le Mac (1440 × 900, sans suffixe), `Ipad` (1180 × 820), `Debout` (820 × 1180) et `Grand` (2560 × 1175, avec son étagère) ; puis, à la taille du Mac, les états qui comptent : `SoundPick`, `SoundNames`, `SoundEffects`, `Kit`, `KitHit`, `KitSample`, `ComposeNote`, `ComposePattern`, `ComposeIdea`, `SongNew`, `LiveTracks`, `Tracks`, `Eight`, `Plan`. L'iPhone se tient à l'horizontal, et seulement ainsi : ses planches viendront avec sa mise en page.
+
+Elles viennent d'`outils/maquettes_etabli/`, une maquette qu'on touche, muette, faite des dessins de l'app : `node outils/maquettes_etabli/planches.mjs` les photographie avec le Chrome du Mac, à une image par point, et refait `etabli/donnees.json` : le morceau qu'elles montrent, et pour chacune ce qu'elle montre, l'état qui la pose, ses mesures et la place de chaque écran. Les règles de l'écran, les gestes et ce qui manque : `outils/maquettes_etabli/LISEZMOI.md`.
+
+`etabli/Compose.png` est COMPOSE sur la piste CHORDS : le gué, l'arc, la grille, ASK TAKO.

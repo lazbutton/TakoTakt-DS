@@ -1,0 +1,104 @@
+/* L'Atelier : tout est noir, du même noir que les écrans, et aucun n'a de bord. Ce qui les tient ensemble : la place qu'on
+   laisse entre eux, leur nom au-dessus, la lumière (ce qu'on n'a pas choisi est plus sombre), et un seul cadre, blanc, autour
+   de ce qu'on a choisi. Les petits se choisissent, les grands se règlent. */
+:root { color-scheme: dark; --fond: #000; --fil: #3f4046; --vif: #f2f3f5; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--fond); overflow: hidden; scrollbar-width: none; }
+::-webkit-scrollbar { display: none; }
+body { display: grid; grid-template: "titre sections transport" calc(64px * var(--z, 1)) "pistes lieu lieu" minmax(0, 1fr) / calc(200px * var(--z, 1)) minmax(0, 1fr) auto; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; opacity: 0; transition: opacity .25s; }
+body.pret { opacity: 1; }
+button { position: relative; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; display: grid; justify-items: center; align-content: center; }
+button:focus-visible, canvas:focus-visible { outline: 2px solid var(--vif); outline-offset: 3px; border-radius: 6px; }
+canvas { display: block; }
+.ecran { background: #000; border-radius: 10px; }
+.vide { flex: 1; }
+
+#titre { grid-area: titre; justify-items: start; padding-left: 22px; }
+#sections { grid-area: sections; display: flex; justify-content: center; gap: clamp(20px, 3.4vw, 60px); }
+#sections button { padding: 0 4px; min-width: 48px; }
+#sections [aria-selected=true]::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 11px; height: 2px; border-radius: 1px; background: var(--vif); }
+#transport { grid-area: transport; display: flex; align-items: center; gap: 16px; padding-right: 26px; }
+#lecture { width: 44px; height: 44px; }
+#defaire, #retablir { width: 40px; height: 44px; } #retablir.rien { visibility: hidden; }
+
+/* Un petit écran : son dessin, son nom. L'écran choisi est allumé, cerclé de blanc. */
+.vignette { justify-content: center; align-content: space-between; padding: 9px 0 8px; }
+.vignette:hover { filter: brightness(1.35); }
+.vignette[aria-selected=true] { box-shadow: 0 0 0 2px var(--vif); filter: none; }
+#pistes { grid-area: pistes; display: flex; flex-direction: column; gap: 14px; justify-content: space-between; align-items: center; margin: 2px 0 20px; min-height: 0; }
+
+#lieu { grid-area: lieu; overflow: hidden auto; display: flex; align-items: flex-start; justify-content: center; gap: var(--g, 20px); padding: 2px var(--g, 20px) 20px; }
+.etabli { display: grid; align-content: center; gap: var(--gv, 16px); min-height: 100%; }
+/* un grand moniteur : à portée de main, qui joue, ses notes, le morceau, l'espace */
+.etagere { display: grid; align-content: space-between; height: 100%; }
+.tete { display: flex; align-items: center; gap: 12px; width: var(--w); height: var(--ht, 44px); }
+.tete button { min-width: 34px; height: 44px; }
+.tete .nom { padding: 0 6px; }
+.onglets { display: flex; justify-content: space-between; width: var(--w); }
+/* le câble que suit le son, d'une étape à l'autre : un trait fin entre deux dessins */
+.onglets button + button::before { content: ''; position: absolute; right: calc(100% + 3px); top: 50%; width: 8px; height: 1px; background: var(--fil); }
+/* un point : on a touché à cette étape */
+.change::after { content: ''; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--vif); }
+.tuiles { display: grid; grid-template-columns: repeat(var(--col, 2), var(--l)); gap: var(--gv) var(--g); justify-content: center; }
+.tuile { display: grid; }
+.legende { display: flex; align-items: center; gap: 22px; height: var(--hl); padding: 0 4px 6px; }
+.legende button { height: 30px; }
+.rangee { grid-column: 1 / -1; gap: clamp(9px, 2vw, 34px); margin-bottom: calc(-1 * var(--gv)); }
+.deux { flex-wrap: wrap; height: auto; padding-bottom: 8px; }
+.brique { width: var(--l); height: calc(var(--l) / 2); touch-action: none; border: 0 solid #000; }
+.etagere .brique { width: var(--s); height: calc(var(--s) / 2); }
+.libre { cursor: pointer; }
+.quatre { display: grid; grid-template-columns: repeat(2, calc((var(--l) - var(--g)) / 2)); justify-content: space-between; align-content: space-between; width: var(--l); height: calc(var(--l) / 2); }
+.quatre .brique { width: 100%; height: calc((var(--l) - var(--g)) / 4); cursor: pointer; }
+/* COMPOSE : la grille des notes sur toute la largeur, les quatre demandes à Tako en colonne */
+.large { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--g); }
+.colonne { display: grid; align-content: space-between; height: calc(var(--l) / 2); }
+.colonne .brique { width: var(--q); height: calc(var(--q) / 2); cursor: pointer; }
+.grille { cursor: pointer; }
+.bande { cursor: pointer; touch-action: none; }
+
+.choix { grid-column: 1 / -1; height: calc(var(--l) / 2); display: grid; align-content: space-evenly; padding: 10px 12px; }
+.choix button { transition: filter .12s; }
+.choix button:hover { filter: brightness(1.8); }
+.sons { grid-template-columns: repeat(4, 1fr); }
+.sons button { height: 56px; }
+.effets { grid-template-columns: repeat(9, 1fr); }
+.effets button { gap: 7px; }
+/* la feuille des pistes : huit instruments à prendre, puis ce qu'on fait de la piste choisie */
+.pistes { grid-template-columns: repeat(8, 1fr); }
+.pistes button { gap: 7px; }
+.actes { grid-column: 1 / -1; display: flex; align-items: center; gap: clamp(14px, 2vw, 30px); padding: 4px 6px 0; }
+.departs { grid-template-columns: repeat(5, 1fr); }
+.departs button { gap: 10px; height: 96px; }
+/* le plan : une ligne par section, ses pages en petit ; les tailles et les écarts viennent de la page, qui les fait tenir */
+.carte { height: auto; align-content: start; padding: 2px 4px; }
+.ligne { display: flex; align-items: flex-start; }
+.ligne > div { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; }
+.ligne button { justify-items: start; align-content: start; padding: 0; }
+.ligne .ou { flex: none; padding-top: 4px; }
+.ligne > div > .ou { display: grid; align-content: center; padding: 0; }
+.plus { opacity: .9; }
+.plus:hover { filter: brightness(1.5); }
+
+/* sous un doigt : des cibles de 44 points, sans rien déplacer */
+@media (pointer: coarse) and (min-width: 700px) { .legende button { min-height: 44px; min-width: 44px; margin: -7px -6px; padding: 0 6px; } .legende { gap: 28px; padding-inline: 10px 8px; } .tete button { min-width: 44px; } }
+.mince { padding: 5px 0; }
+@media (max-height: 519px) { #pistes { gap: 7px; margin-bottom: 8px; } .tete button { height: 34px; } }
+@media (max-width: 1099px) { body { grid-template-columns: 158px minmax(0, 1fr) auto; } #titre { padding-left: 17px; } #transport { padding-right: 18px; gap: 6px; } #sections { gap: clamp(6px, 1.6vw, 30px); } }
+@media (max-width: 699px) {
+  body { grid-template-columns: none; grid-template: "titre transport" 48px "pistes pistes" auto "lieu lieu" minmax(0, 1fr) "sections sections" calc(52px + env(safe-area-inset-bottom)) / 1fr auto; padding-top: env(safe-area-inset-top); }
+  .ecran { border-radius: 7px; }
+  #titre { padding-left: 14px; } #transport { padding-right: 10px; gap: 8px; }
+  #pistes { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 7px; margin: 0; padding: 2px 14px 12px; } .vignette { padding: 5px 0; } .vignette[aria-selected=true] { box-shadow: 0 0 0 1.5px var(--vif); } .change::after { top: 5px; right: 5px; width: 5px; height: 5px; }
+  #sections { justify-content: space-between; gap: 0; padding: 0 14px env(safe-area-inset-bottom); } #sections button { height: 52px; } #sections [aria-selected=true]::after { bottom: auto; top: -1px; }
+  #lieu { padding-bottom: 14px; } .etabli { align-content: start; } .tete { height: 34px; gap: 6px; } .tete button { height: 34px; min-width: 28px; }
+  .onglets button + button::before { width: 6px; }
+  .legende { gap: 14px; } .rangee { flex-wrap: wrap; height: auto; gap: 4px 16px; padding-bottom: 8px; }
+  .feuillets { grid-column: 1 / -1; flex-wrap: wrap; height: auto; min-height: 36px; gap: 0 14px; padding: 0 2px; margin-bottom: calc(-1 * var(--gv) + 4px); } .feuillets button { height: 36px; } .feuillets .chiffre { min-width: 30px; }
+  .etabli { min-height: 0; }
+  .choix { height: auto; gap: 8px 0; } .sons { grid-template-columns: repeat(2, 1fr); } .sons button { height: 42px; } .effets { grid-template-columns: repeat(4, 1fr); gap: 14px 0; padding: 14px 4px; } .pistes { grid-template-columns: repeat(4, 1fr); gap: 14px 0; padding: 14px 4px; } .departs { grid-template-columns: repeat(2, 1fr); } .departs button { height: 64px; } .actes { flex-wrap: wrap; gap: 10px 14px; }
+}
+/* un téléphone couché : les mots d'un écran se serrent, pour tenir au-dessus de lui */
+@media (max-height: 519px) and (min-width: 700px) { .legende { gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { body, .choix button { transition: none; } }
+
