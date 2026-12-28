@@ -50,10 +50,24 @@
       /** Sur un téléphone, elle prend aussi la place de la bande. */
       readonly sansBande?: boolean;
     } | null;
+    /** Sur un téléphone, la rangée qu'on voit tant qu'on n'en a amené aucune : la première, sinon celle-ci. */
+    depart?: number;
     /** Il n'y a rien à montrer : ce que la place dit à la place. */
     manque?: string;
   }
-  const { page, places, ecran, gauche, onglets, droite, etapes = 6, rangee, feuille = null, manque }: Props = $props();
+  const {
+    page,
+    places,
+    ecran,
+    gauche,
+    onglets,
+    droite,
+    etapes = 6,
+    rangee,
+    feuille = null,
+    depart = 0,
+    manque,
+  }: Props = $props();
 
   const auSon = $derived(onglets !== undefined);
   const t = $derived(mesure.pour({ etapes: auSon ? etapes : 0, compose: etabli.section === 'compose' }));
@@ -66,7 +80,7 @@
   const voletDe = (i: number): number =>
     borne(etabli.voletDe(cleDeLaPlace(page, i)), 0, (places[i]?.ecrans.length ?? 1) - 1);
   /** Sur un téléphone : la rangée qu'on voit, deux places côte à côte. */
-  const rangeeVue = $derived(borne(etabli.rangeeDe(page), 0, Math.max(Math.ceil(places.length / 2) - 1, 0)));
+  const rangeeVue = $derived(borne(etabli.rangeeDe(page, depart), 0, Math.max(Math.ceil(places.length / 2) - 1, 0)));
   /** Les places qu'on voit : toutes, ou les deux de la rangée. */
   const vues = $derived(
     court ? [2 * rangeeVue, 2 * rangeeVue + 1].filter((i) => i < places.length) : places.map((_, i) => i),
