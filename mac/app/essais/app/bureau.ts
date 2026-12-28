@@ -28,6 +28,16 @@ export const TAILLES = {
 /** Ce que la page dit d'elle, tant que la nouvelle fenêtre est là (bureau/Fenetre.svelte). */
 export const ICI = 'window.bureauOuvert';
 
+/** Dans la page : tout ce qui échappe, et tout ce qu'elle écrit en erreur. */
+const TRAVERS = `(() => {
+  window.travers = [];
+  const dire = (x) => window.travers.push(String(x?.stack ?? x).slice(0, 400));
+  addEventListener('error', (e) => dire(e.error ?? e.message));
+  addEventListener('unhandledrejection', (e) => dire(e.reason));
+  const erreur = console.error;
+  console.error = (...x) => { dire(x.map((y) => y?.stack ?? String(y)).join(' ')); erreur(...x); };
+})()`;
+
 export interface CibleVue {
   readonly nom: string;
   /** En points de la page. */
@@ -57,8 +67,9 @@ export interface BureauOuvert extends Parcours {
   petites(sauf?: RegExp): Promise<string[]>;
   /** Donne cette taille à la fenêtre ; « finesse » : pixels par point. */
   aLaTaille(taille: readonly [number, number], finesse?: number): Promise<void>;
-  /** Ce que la nouvelle fenêtre a dit de travers : rien, si tout va bien. */
-  plaintes(): string[];
+  /** Ce que la page a dit de travers depuis qu'elle est ouverte : rien, si tout va bien. Relevé dans la page : le journal de
+   * l'app, lui, n'entend pas ses erreurs. */
+  plaintes(): Promise<string[]>;
 }
 
 export interface OptionsDuBureau extends Omit<Depart, 'projet'> {
@@ -75,6 +86,7 @@ export async function ouvrirLeBureau(
   const p = await partir(nom, { ...depart, projet });
   const commande = (quoi: string, parametres: object): Promise<unknown> =>
     p.app.demander({ faire: 'commande', nom: quoi, parametres });
+  await p.app.page(TRAVERS);
   await p.app.demander({ faire: 'menu', id: 'fenetre-neuve' });
   await p.attendre('la nouvelle fenêtre', `${ICI}?.ecran.images > 0`);
 
@@ -154,11 +166,7 @@ export async function ouvrirLeBureau(
       await p.attendre(`${l} × ${h}`, `${ICI}.ecran.mesure.l === ${l} && ${ICI}.ecran.mesure.h === ${h} && devicePixelRatio === ${d}`); // prettier-ignore
       await image();
     },
-    plaintes: () =>
-      p.app
-        .journal()
-        .split('\n')
-        .filter((x) => /bureau, |Uncaught|TypeError|ReferenceError|message refusé/i.test(x)),
+    plaintes: () => p.app.page('window.travers'),
   };
   await b.aLaTaille(taille);
   return b;

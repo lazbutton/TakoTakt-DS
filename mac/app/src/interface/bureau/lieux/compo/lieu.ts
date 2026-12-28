@@ -10,7 +10,7 @@ export const lieu: Lieu = {
   // Le panneau de droite, dès que S602 l'a posé.
   droite: () => 'son',
   zones(b) {
-    const z = Math.min(b.l / 128, b.h / 64);
+    const z = Math.min(b.l / 128, b.h / 64, 4);
     const [l, h] = [128 * z, 64 * z];
     return [
       {

@@ -25,7 +25,8 @@
   let racine: HTMLElement;
   let canvas: HTMLCanvasElement;
   let voile: HTMLCanvasElement;
-  let champ: HTMLInputElement | undefined = $state();
+  /** Svelte y remet null quand il s'en va. */
+  let champ: HTMLInputElement | null | undefined = $state();
   const annonces = new AnnoncesDeLApp();
 
   const touches = (e: MouseEvent): Touches => ({ maj: e.shiftKey, alt: e.altKey, cmd: e.metaKey });
@@ -83,7 +84,7 @@
     if (!ecrit(e) && clavier.enfoncer(e)) e.preventDefault();
   }
   function noter(): void {
-    if (champ === undefined || document.activeElement !== champ) return;
+    if (!champ || document.activeElement !== champ) return;
     bureau.ecrire(champ.value, champ.selectionStart ?? 0, champ.selectionEnd ?? 0);
   }
 
@@ -147,7 +148,7 @@
   $effect(() => annonces.passer());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.
   $effect(() => {
-    if (champ === undefined) return canvas.focus();
+    if (!champ) return canvas.focus();
     champ.focus();
     champ.select();
   });
