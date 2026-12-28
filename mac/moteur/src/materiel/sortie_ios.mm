@@ -16,6 +16,7 @@
 #include <AudioToolbox/AudioToolbox.h>
 #include <os/workgroup.h>
 
+#include "materiel/session.h"
 #include "materiel/tampons.h"
 
 namespace atelier::materiel {
@@ -30,6 +31,8 @@ constexpr std::uint32_t BLOC = 256;
 constexpr UInt32 BLOC_MAX = 4096;
 // Fermée depuis ce temps, elle rend le son aux autres apps. Pas tout de suite : elle se ferme aussi pour se rouvrir.
 constexpr std::int64_t RENDRE_NS = 500 * NSEC_PER_MSEC;
+// La session est au programme : une sortie ne la rend pas si une autre du même programme s'est ouverte entre-temps (session.h).
+SessionPartagee la_session;
 
 std::string texte(NSString* s) { return s != nil ? std::string(s.UTF8String) : std::string(); }
 
@@ -48,7 +51,6 @@ struct SortieIos::Dedans {
     os_workgroup_t groupe = nullptr;
     bool demarree = false;
     std::atomic<bool> suspendue{false}, a_regarder{false}, a_refaire{false}, liste{false};
-    std::uint64_t ouvertures = 0;
 
     // Au fil du son.
     std::atomic<Rappel*> rappel{nullptr};
@@ -117,7 +119,7 @@ bool SortieIos::ouvrir(const Choix& choix, Ouverte& ouverte, std::string& pourqu
     fermer();
     @autoreleasepool {
         const std::lock_guard l(d_->verrou);
-        d_->ouvertures++;
+        la_session.annoncer();
         AVAudioSession* s = AVAudioSession.sharedInstance;
         NSError* e = nil;
         // « Playback » : le son sort même quand le téléphone est sur silencieux, et l'app joue encore quand elle est derrière.
@@ -176,6 +178,7 @@ bool SortieIos::ouvrir(const Choix& choix, Ouverte& ouverte, std::string& pourqu
 
         ouverte_ = {texte(la_sortie().UID), f, bloc, bloc + trames(s.outputLatency, f)};
         d_->a_regarder = d_->a_refaire = d_->suspendue = false;
+        la_session.ouverte();
         ouverte = ouverte_;
         return true;
     }
@@ -209,13 +212,13 @@ void SortieIos::fermer() {
     d_->suspendue = false;
     d_->rappel = nullptr;
     d_->groupe = nullptr;
-    // La musique d'une autre app, qu'on avait fait taire, peut reprendre ; sauf si l'on se rouvre d'ici là.
-    const std::shared_ptr<Dedans> d = d_;
-    const std::uint64_t celle_la = d->ouvertures;
+    // La musique d'une autre app, qu'on avait fait taire, peut reprendre ; sauf si une sortie du programme, celle-ci ou une
+    // autre, s'ouvre d'ici là : lui rendre la session sous les pieds lui couperait le son.
+    const std::uint64_t celle_la = la_session.fermee();
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, RENDRE_NS), dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-      const std::lock_guard la(d->verrou);
-      if (d->unite == nullptr && d->ouvertures == celle_la)
+      la_session.rendre(celle_la, [] {
           [AVAudioSession.sharedInstance setActive:NO withOptions:AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];
+      });
     });
 }
 

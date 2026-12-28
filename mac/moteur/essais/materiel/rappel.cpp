@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "essai.h"
+#include "materiel/session.h"
 #include "materiel/sortie_muette.h"
 #include "materiel/tampons.h"
 
@@ -263,4 +264,42 @@ ESSAI(sortie_muette_tourne_et_s_arrete) {
     std::uint64_t n = r.appels();
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
     VERIFIER(r.appels() == n);
+}
+
+// La session audio d'un iPhone est au programme. Le banc fait une sortie neuve à chaque mesure : la première, fermée, rendait la
+// session une demi-seconde plus tard, sous la seconde, et lui coupait le son (28 décembre 2026, sur un iPhone 14 Pro).
+ESSAI(session_une_sortie_fermee_ne_rend_pas_celle_d_une_autre) {
+    SessionPartagee s;
+    int rendues = 0;
+    const auto rendre = [&](std::uint64_t tour) { return s.rendre(tour, [&] { rendues++; }); };
+    // Une sortie seule : fermée, elle rend la session.
+    s.annoncer();
+    s.ouverte();
+    const std::uint64_t a = s.fermee();
+    VERIFIER(rendre(a) && rendues == 1);
+    // Fermée puis une autre ouverte avant le délai : rien ne se rend, la seconde joue.
+    s.annoncer();
+    s.ouverte();
+    const std::uint64_t b = s.fermee();
+    s.annoncer();
+    s.ouverte();
+    VERIFIER(!rendre(b) && rendues == 1 && s.ouvertes() == 1);
+    // La seconde fermée à son tour : c'est elle qui rend, et l'ancien tour ne vaut plus.
+    const std::uint64_t c = s.fermee();
+    VERIFIER(!rendre(b) && rendues == 1);
+    VERIFIER(rendre(c) && rendues == 2);
+    // Deux ouvertes ensemble : la première fermée ne rend rien tant que l'autre joue.
+    s.annoncer();
+    s.ouverte();
+    s.annoncer();
+    s.ouverte();
+    const std::uint64_t d = s.fermee();
+    VERIFIER(!rendre(d) && rendues == 2 && s.ouvertes() == 1);
+    // Une sortie qui s'annonce et n'arrive pas à s'ouvrir a peut-être pris la session : ce qui attendait ne la rend plus.
+    const std::uint64_t e = s.fermee();
+    s.annoncer();
+    VERIFIER(!rendre(e) && rendues == 2 && s.ouvertes() == 0);
+    // Fermer sans avoir ouvert ne compte pas à l'envers.
+    s.fermee();
+    VERIFIER(s.ouvertes() == 0);
 }
