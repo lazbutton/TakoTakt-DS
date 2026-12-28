@@ -6,7 +6,7 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 
 **La maquette fait foi** : l'artefact « TakoTakt DS · maquette », tes mots « Parfait » compris. 19 fiches en cinq vagues, trois livraisons installables.
 
-## Où on en est (28 décembre 2026, 2 h 30)
+## Où on en est (28 décembre 2026, 2 h 45)
 
 - **La vague 0 est lancée**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
 - **La vague 1 est autorisée** (« Oui, enchaîne », le 28 décembre) : chaque fiche part dès que ce qu'elle attend est prêt, et tout s'arrête à la livraison 1. La page Son se fusionne dans `main`, en local, dès qu'elle est finie (« Fusionne la page Son dans main dès qu'elle est finie »). Pousser reste à toi.
@@ -18,7 +18,8 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 - **La page Son du jeu est finie et dans `main`** (`32fdde1c`, en local), la suite entière de la DS et du Lab repassée : 0 échec. Ses sous-pages, ses cases grises et ses noms sont ceux de la maquette. `main` est repris dans `pieuvre`.
 - **P03, la copie, est faite** : `takotakt-pieuvre.nds` (`make -C pieuvre`). L'interface est découpée, une page par fichier ; ce qui est sur toutes les pages est au trait et comparé à la maquette (la ligne d'état, la bande, le pied, le rail, les onglets, les cases, les boutons, l'accueil), les moments passent après les gestes, l'écran est en anglais. Les pages elles-mêmes ont encore leur ancien dessin, aux nouvelles teintes, sauf l'onglet FILTER, où l'iris vit déjà : le modèle des fiches d'après. Dans melonDS, elle fait le tour de toutes les pages en jouant, ouvre un projet, passe au Lab et en revient : aucun décrochage. Elle coûte moins que celle d'aujourd'hui sur toutes les pages mesurées (tableau plus bas).
 - **P05, la page Pas, est faite** : les cinq pistes, en haut et en bas, comparées à la maquette ; les cinq dessins montrent ce qui joue. **La livraison 1 est prête** : `make -C pieuvre` donne `takotakt-pieuvre.nds` ; quoi regarder, et ce qu'il faut savoir de tes morceaux, est dans `ESSAYER.md`. Rien n'est vu sur une vraie DS : **tout s'arrête là, en attendant ton avis**.
-- **À surveiller : la mémoire.** Il ne reste que 1,7 Ko au-dessus de la ROM d'aujourd'hui. Un dessin porté prend 1,5 à 4 Ko, et il en reste une vingtaine : les anciennes polices et l'ancien dessin des pages, rendus au fil des fiches, ne suffiront peut-être pas. À recompter à chaque fiche ; P31 devra trouver le reste.
+- **La mémoire a de la marge**, contrairement à ce que ce plan disait : les samples d'un projet ont 2 048 000 octets au plus, il en reste 840 000 au-delà pour le Wi-Fi et le reste, et le passage au Lab rend d'abord la place des samples. La limite devient : **2 800 000 octets libres au moins** (`MESURE=2`, ligne « Memoire » ; 2 889 512 après P05), soit 90 Ko pour la suite.
+- **La livraison 1 attend ton avis sur ta vraie DS** : `pieuvre/ESSAYER.md` dit quoi regarder. Rien de la vague 2 ne part avant. À corriger ensuite : le tour de toutes les pages monte à 81 % au pire (mesuré par le pilote ; 79 par la fiche), sur une page qui a encore son ancien dessin ; la page Pas, 76.
 
 ## La page Son en cours : comment elle entre
 
@@ -135,7 +136,7 @@ Ce que ça impose à toutes les fiches :
 - **Un dessin s'anime à dix images par seconde au plus, pour 6 ms chacune au plus** : environ 6 % du processeur. La lecture prend déjà jusqu'à 76 % avec la démo, et la visée reste moins de 80 % en tout.
 - **Jamais plus de 10 ms sans rendre la main au son** (`dessin_pause`) : au-delà de 39 ms, il décroche.
 - **Un octet par pixel** au lieu de deux : 5 bits de clarté, 3 de teinte. Cela rend 96 Ko, l'envoi est deux fois plus court, et changer d'accent ne redessine rien.
-- **Pas un octet de plus que la ROM d'aujourd'hui**, tout compris : tes samples et le passage au Lab comptent sur cette place. Les dessins cuits ont 120 Ko.
+- **2 800 000 octets libres au moins**, tout compris : tes samples en ont 2 048 000, le Wi-Fi et l'ensemble le reste. Les dessins cuits ont 120 Ko.
 
 ## Ce que ce plan tranche
 
