@@ -90,7 +90,7 @@ Les soixante-quatre pas d'une piste, ou de chaque fût d'un kit, font quatre var
 
 ## Le live
 
-`doser(geste, dose)` : Break et Roulement (S63), les deux gestes du live que joue le séquenceur. Break tait le kick de tous les kits, Roulement fait rouler la caisse de la batterie seule. Le mode d'emploi : `../live/LISEZMOI.md`. Ils ne sont pas au morceau : ni `charger`, ni `arreter`, ni une scène n'y touchent, et l'export n'en sait rien. Sans eux, rien de neuf ne se passe : l'égalité avec la DS est la même.
+`doser(geste, dose)` : Break et Roulement (S63), les deux gestes du live que joue le séquenceur. `viser(geste, pistes)` (S513) : les pistes qu'ils prennent, un bit chacune ; Break ne retient que celles-là, Roulement ne roule que si la batterie en est. Break tait le kick de tous les kits, Roulement fait rouler la caisse de la batterie seule. Le mode d'emploi : `../live/LISEZMOI.md`. Ils ne sont pas au morceau : ni `charger`, ni `arreter`, ni une scène n'y touchent, et l'export n'en sait rien. Sans eux, rien de neuf ne se passe : l'égalité avec la DS est la même.
 
 ## Ce qui arrive du dehors
 

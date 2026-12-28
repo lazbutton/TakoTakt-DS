@@ -27,10 +27,12 @@ import {
   type Lieu,
 } from '../../src/interface/bras/sound/groupes';
 import type { Montre } from '../../src/interface/bras/sound/montre';
+import { epure, sansCadre } from '../../src/interface/bras/sound/epure';
 import { laPage, nomSous, pagesDe, placeDuNom } from '../../src/interface/bras/sound/sons';
 import { operationCharger } from '../../src/interface/ecrans/sonotheque/charger';
 import { poser } from '../../src/interface/etabli/pieces/chaine/loi';
 import { ECRANS } from '../../src/interface/pupitre/ecrans/tous.js';
+import { Fine } from '../../src/interface/pupitre/ecrans/toile-hd.js';
 import type { Direct } from '../../src/interface/pupitre/pages';
 import {
   appliquer,
@@ -309,5 +311,39 @@ describe('les pages de sons', () => {
       expect(nomSous(37, 1, (c + 0.5) / 3, (r + 0.5) / 4)).toBe(rang);
     }
     expect(nomSous(37, 3, 0.5, 0.5)).toBeNull();
+  });
+});
+
+describe('un dessin épuré', () => {
+  it('garde le gris de chaque mot, écrit en entier ou en abrégé', () => {
+    /** Une toile qui retient ses traits, gris compris. */
+    class Retient extends Fine {
+      readonly traits: string[] = [];
+      protected override _ligne(...x: unknown[]): void {
+        this.traits.push(JSON.stringify(x));
+      }
+      protected override _grain(): void {}
+      protected override _pave(): void {}
+      protected override _cache(): void {}
+      protected override _voile(): void {}
+      protected override _fenetre(): void {}
+    }
+    // « VEL » aux oiseaux, « HUMAN » à la grenouille ; la vague écrit les siens en entier. Les oiseaux au repos seulement :
+    // leur grande note n'a pas de nom à côté d'elle, rien ne dit donc de quelle molette elle est quand on en tourne une.
+    for (const [nom, actifs] of [
+      ['oiseaux', [-1]],
+      ['grenouille', [-1, 0, 3]],
+      ['vague', [-1, 0, 3]],
+    ] as const)
+      for (const actif of actifs) {
+        const [tel, sien] = [sansCadre(nom), epure(nom)].map((e) => {
+          const T = new Retient();
+          const v = e.FICHE.repos.v;
+          e.dessiner(T, { v, actif } as Parameters<typeof e.dessiner>[1], 1);
+          return T.traits.sort();
+        });
+        expect(tel?.length, nom).toBeGreaterThan(20);
+        expect(sien, `${nom}, ${actif}`).toEqual(tel);
+      }
   });
 });

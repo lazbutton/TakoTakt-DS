@@ -17,6 +17,8 @@
   const pleine = $derived(feuille !== null && feuillePleine(feuille.nom));
   let voile: HTMLElement | undefined = $state();
 
+  // Celles qui se posent près d'un bouton lisent la taille de la fenêtre d'avant, qui n'est pas là pour la dire.
+  modes.mesurer(window.innerWidth, window.innerHeight);
   // Elle prend le focus : ses touches sont à elle.
   $effect(() => {
     if (feuille !== null) untrack(() => voile?.focus());

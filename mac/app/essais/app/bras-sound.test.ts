@@ -6,6 +6,8 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import type { Operation } from '../../src/modele';
+import { sonDUsine } from '../../src/modele/essais/sons';
 import { ouvrirLesBras, ETAT, IPHONES, toutFermerLesCoques, type BrasOuverts, type IPhone } from './bras';
 
 afterEach(toutFermerLesCoques);
@@ -109,6 +111,30 @@ describe('SOUND, debout', () => {
     await b.toucher('fini');
     await b.toucher('défaire');
     expect(await projet(b)).toBe(tout);
+  });
+
+  it('le bras devenu un kit pendant que le son arrive : le son ne s’essaie pas, et rien ne casse', async () => {
+    const b = await ouvrir('sound-type-change');
+    await b.toucher('la liste des sons');
+    await b.toucher('famille 1');
+    const kit = { id: 'kits/neon', fichier: sonDUsine('kits/neon') };
+    const o: Operation = { op: 'changer_sorte', tranche: BASSE, sorte: 'batterie', son: kit };
+    // Le doigt reste sur un nom ; le type change dans les trente millisecondes où la piste se tait.
+    const dit = await b.page<{ tue: boolean; essai: boolean; erreurs: string[] }>(`(async () => {
+      const { ecran: e, atelier: a } = ${ETAT}, erreurs = [], q = e.cibles.find((c) => c.nom === 'les noms');
+      addEventListener('unhandledrejection', (x) => erreurs.push(String(x.reason)));
+      e.doigts.poser(1, q.x + 10, q.y + 10);
+      let tue = false;
+      for (let i = 0; i < 400 && !tue; i++) { await new Promise((ok) => setTimeout(ok, 5)); tue = a.sourdines[${BASSE}] !== undefined; }
+      a.faire(${JSON.stringify(o)});
+      await new Promise((ok) => setTimeout(ok, 300));
+      const essai = a.essai !== null;
+      e.doigts.lever(1);
+      await new Promise((ok) => setTimeout(ok, 300));
+      return { tue, essai, erreurs };
+    })()`);
+    expect(dit).toEqual({ tue: true, essai: false, erreurs: [] });
+    expect(await b.page(`${ETAT}.atelier.projet.pistes[${BASSE}].son.origine`)).toBe(kit.id);
   });
 
   it('un kit : en prendre un autre, régler son fût, un « défaire » chacun ; le ciel se touche', async () => {

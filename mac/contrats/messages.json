@@ -480,6 +480,35 @@
       {"nom": "jouent", "type": "u8[]", "quoi": "0 à 3 : A à D."},
       {"nom": "attendent", "type": "u8[]", "quoi": "0 à 3 ; 255 : aucune n'attend."},
       {"nom": "mesures", "type": "u16[]", "quoi": "La mesure du morceau (celle que compte position.mesure) où partira celle qui attend ; 0 : aucune."}
+    ]},
+    {"code": 51100, "nom": "attraper", "vers": "moteur", "quoi": "Ce qui vient de passer : les dernières mesures entières de ce que joue le morceau, gestes du live compris. Demandé en pleine mesure, celles d'avant ; à l'arrêt, les dernières qu'il a jouées. La réponse est attrapee, puis, si elle est là, attrapee_son. Demandé de nouveau, ce qui partait encore s'arrête.", "champs": [
+      {"nom": "jeton", "type": "u32", "quoi": "Rendu tel quel dans les réponses."},
+      {"nom": "mesures", "type": "u8", "quoi": "1 ou 2."}
+    ]},
+    {"code": 51110, "nom": "attrapee", "vers": "app", "quoi": "La réponse à attraper : la boucle qui vient, coupée en huit samples qui se suivent, un par noire (deux mesures) ou par croche (une) ; ou pourquoi il n'y en a pas.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "suite", "type": "u8", "quoi": "0 : elle est là. 1 : rien ne joue, et ce qui a joué ne fait pas le compte. 2 : trop tôt, depuis le départ, un saut ou un changement de tempo (manque dit combien). 3 : le tempo est sous 40, le moteur ne garde pas si long."},
+      {"nom": "manque", "type": "f32", "quoi": "Les noires à jouer encore : trop tôt, celles qui manquent ; à l'arrêt, toutes. Sinon 0."},
+      {"nom": "mesures", "type": "u8"},
+      {"nom": "tempo", "type": "f64", "quoi": "Celui auquel elle a été jouée."},
+      {"nom": "frequence", "type": "u32", "quoi": "En Hz : celle de la carte, 48 000 au plus ; 32 000 quand elle est longue."},
+      {"nom": "canaux", "type": "u8", "quoi": "2 ; 1 si les deux côtés sont les mêmes."},
+      {"nom": "gain", "type": "f32", "quoi": "En dB, de 0 à 24 : celui du sample (fut_echantillon.gain) qui rend son niveau à la boucle, jouée par un kit à la vélocité 127, le fader de sa piste à 0."},
+      {"nom": "trames", "type": "u32[]", "quoi": "La longueur de chaque sample. Chacun déborde d'une milliseconde sur le suivant : ils s'y croisent."}
+    ]},
+    {"code": 51111, "nom": "attrapee_son", "vers": "app", "quoi": "Un morceau de la boucle, 64 Ko au plus, dans l'ordre : ceux du premier sample, puis ceux du deuxième. Il part quand l'app a lu ce qui précède.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "tranche", "type": "u8", "quoi": "Le sample, de 0 à 7."},
+      {"nom": "octets", "type": "octets", "quoi": "Des entiers de 16 bits, petit-boutistes, les canaux entrelacés : ceux que veut fut_echantillon."}
+    ]},
+    {"code": 51300, "nom": "live_viser", "vers": "moteur", "quoi": "Les pistes que prend un geste du live : les autres ne bougent pas. Un geste tenu passe des unes aux autres sans claquer. Comme sa dose, hors du projet, de l'annulation et de l'export ; il reste jusqu'à ce qu'on le redise, d'un morceau à l'autre.", "champs": [
+      {"nom": "geste", "type": "u8", "quoi": "Le numéro d'un geste (gestes d'adresses.json). Fill et Energy sont à la batterie : ils ne se visent pas (ignore)."},
+      {"nom": "pistes", "type": "u8", "quoi": "Un bit par piste, les tranches 0 à 4 puis 8 à 10. 255 : tout ce qui sort, la console DS comprise, comme au départ. 0 : rien. Une piste du côté DS ne se vise pas."}
+    ]},
+    {"code": 51301, "nom": "live_axe", "vers": "moteur", "quoi": "Ce que fait le doigt d'un geste, en plus de sa dose. Hors du projet, de même.", "champs": [
+      {"nom": "geste", "type": "u8", "quoi": "Filtre, Écho, Bits ou Réverbe ; un autre n'en a pas (ignore)."},
+      {"nom": "axe", "type": "u8", "quoi": "0, en travers : le côté du Filtre (au-dessus de 0, il se ferme par le bas), le temps de l'Écho, la fréquence des Bits, la durée de la Réverbe. 1, en hauteur : la résonance, les répétitions, la finesse (au-dessus de 0, moins de bits), la quantité."},
+      {"nom": "valeur", "type": "f32", "quoi": "De −1 à 1 ; 0, au repos : le geste est celui que sa dose seule dit."}
     ]}
   ],
   "erreurs": [

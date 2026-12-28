@@ -78,8 +78,10 @@ export const lieu: Lieu = {
 - **La barre** est centrée sur les trois feux de macOS, et le nom du morceau commence après eux. Ses vides déplacent la fenêtre (`ecran.prises`) : une cible de plus dans la zone « barre » s'en ôte d'elle-même.
 - **Le menu** suit la fenêtre que la page dit montrer (`menu.montrer` du pont) : ⌘1 à ⌘4 sont COMPO, SOUND, MIX, LIVE dans la nouvelle ; un lieu pas fait y est éteint.
 - **La taille de l'interface** (⌘+) grossit la page, comme dans l'autre fenêtre : `place.ts` n'en sait rien.
+- **Ce que coûte une image**, à deux pixels par point (calcul de la page, relevé dans `mac/build/bureau-image-*.txt`) : 0,9 ms en lecture et 1,4 ms pour tout redessiner à 2560 × 1440, à peu près autant aux trois autres tailles. Tout redessiner et attendre que les pixels soient peints : 11 à 13 ms à 2560 × 1440 ; cela n'arrive qu'en changeant de lieu ou de taille.
+- **Passer d'une fenêtre à l'autre** n'envoie aucun message au moteur (`mac/build/bureau-passage.txt`).
 - **Les contrôleurs** du menu s'ouvrent dans la fenêtre d'avant.
 
 ## Dans un essai
 
-`essais/unitaires/bureau-<nom>.test.ts` pour les lois ; `essais/app/bureau-<nom>.test.ts` devant le vrai moteur, après `node outils/construire.mjs` : `ouvrirLeBureau(nom, TAILLES.portable)` d'`essais/app/bureau.ts`, avec une vraie souris. Dans la page, `window.bureauOuvert` a tout (`atelier`, `bureau`, `ecran`, `poserUnLieu`…) ; `ecran.releve` dit combien de fois chaque zone s'est dessinée, et ce que cela a coûté.
+`essais/unitaires/bureau-<nom>.test.ts` pour les lois ; `essais/app/bureau-<nom>.test.ts` devant le vrai moteur, après `node outils/construire.mjs` : `ouvrirLeBureau(nom, TAILLES.portable)` d'`essais/app/bureau.ts`, avec une vraie souris. Dans la page, `window.bureauOuvert` a tout (`atelier`, `bureau`, `ecran`, `poserUnLieu`…) ; `ecran.releve` dit combien de fois chaque zone s'est dessinée, et ce que cela a coûté. `b.plaintes()` relève les erreurs dans la page même : le journal de l'app ne les entend pas. `BUREAU_GRAINE=<n>` change le hasard ; `morceauxDeLaDs` (`bureau-morceaux.ts`) donne trente morceaux de la DS.

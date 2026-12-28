@@ -120,7 +120,7 @@ La file du moteur ne dépend pas de l'écran : elle part la première, sans atte
 - Après : S601, et la vague 1 de l'iPhone réunie par son pilote (ses lois de la grille).
 - **COMPO** pour une mélodie et une basse : cliquer pose, tirer allonge, recliquer ôte ; prendre plusieurs notes, les copier, les doubler, les pousser aux flèches. 1, 2 ou 4 mesures, A B C D, PASTE d'une lettre à l'autre.
 - La bande de pas des accords, de l'arpège et de la boucle. Les réglages du pas (VEL, LENGTH, CHANCE, ROLL, NUDGE…), pour toutes les notes choisies à la fois.
-- La grille montre **la variation qui joue** : la fenêtre d'aujourd'hui montre toujours A.
+- La grille montre **la variation qui joue** : la fenêtre d'aujourd'hui montre toujours A. Par `enPhrase` et `enMesure` (`ecrans/pas/phrase.ts`), et les lois de `bras/grille/loi.ts`.
 - Fini quand : tout geste de la planche se fait à la souris seule et se défait en une fois ; une note posée se voit en moins de 20 ms.
 
 ### S611 · La batterie : Opus 5.6, `high`, M
@@ -141,7 +141,7 @@ La file du moteur ne dépend pas de l'écran : elle part la première, sans atte
 
 ### S614 · REC et LOOP : Opus 5.6, `high`, M
 - Après : S611, S612.
-- REC sur les lois de l'iPhone (`bras/rec/`) : les notes au pas le plus proche, les réglages pas après pas, une prise, un seul « défaire ». Jouer à la souris dans la bande du bas, ou au clavier MIDI.
+- REC sur les lois de l'iPhone (`bras/rec/lois.ts` et `atelier.ouvrirUnePrise` ; `rec.svelte.ts` tient aux doigts du téléphone, il ne se reprend pas) : les notes au pas le plus proche, les réglages pas après pas, une prise, un seul « défaire ». Jouer à la souris dans la bande du bas, ou au clavier MIDI.
 - LOOP : CATCH, les tranches, SHUFFLE.
 - Fini quand : une prise de quatre mesures se rejoue comme on l'a faite, au pas près.
 

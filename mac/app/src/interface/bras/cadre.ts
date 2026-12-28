@@ -10,6 +10,7 @@ import { BRAS } from '../textes/bras-socle';
 import { bras, MODES, ONGLETS } from './etat.svelte';
 import { couper, sEntend } from './gestes';
 import type { Contexte } from './page';
+import { rec } from './rec/rec.svelte';
 import { fleche, lecture, picto } from './signes';
 import {
   BLANC,
@@ -27,6 +28,7 @@ import {
   mot,
   plus,
   rond,
+  ROUGE,
   sous,
   trait,
 } from './traits';
@@ -69,9 +71,14 @@ export function charniere(X: Contexte, y: number, h: number): void {
     fleche(E, x, m, quel, peut ? CLAIR : ETEINT);
     if (peut) X.cible(x0, y, 31, h, { nom, faire });
   }
-  // REC attend S523 : éteint, et il ne se touche pas.
-  rond(E, 82, m, 5, ETEINT);
-  lib(E, 92, m - 4, BRAS.rec, { n: ETEINT });
+  if (bras.mode === 'compo') {
+    // Un rond plein : il écrit. Vide et rouge : il attend qu'on lise.
+    const n = rec.allume ? BLANC : MOT;
+    rond(E, 82, m, 5, n, { teinte: rec.allume ? ROUGE : null });
+    if (rec.ouverte) grain(E, 82, m, BLANC, 2.6, ROUGE);
+    lib(E, 92, m - 4, BRAS.rec, { n });
+    X.cible(66, y, 54, h, { nom: 'REC', faire: () => rec.basculer() });
+  }
   for (const [mode, x] of [
     [MODES[0], 176],
     [MODES[1], 230],

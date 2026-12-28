@@ -1,5 +1,5 @@
-// Ce qu'on joue en bas : les accords de la gamme, un piano d'une octave et sa tonique, ou les huit pads d'un kit, selon
-// ce qu'est le bras choisi. Une page la demande par sa hauteur (besoins().bande) ; elle n'a rien d'autre à en savoir.
+// Ce qu'on joue en bas : les accords de la gamme (sauf sous CHORDS, qui les a déjà), un piano d'une octave et sa tonique,
+// ou les huit pads d'un kit, selon ce qu'est le bras choisi. Une page la demande par sa hauteur (besoins().bande) ; elle n'a rien d'autre à en savoir.
 //
 // Les notes passent par atelier.jeu, comme celles de l'établi : pressées, elles n'attendent pas leur lot ; chacune se
 // lâche sur la piste où elle a commencé. La phrase est notée dans « prise » (etabli/bande/prise.svelte.ts).
@@ -19,7 +19,9 @@ import { court } from '../pupitre/ecrans/lettres.js';
 import { FUTS as NOMS_DES_FUTS } from '../pupitre/lecture';
 import { BRAS } from '../textes/bras-socle';
 import { accordAu, aUneSeptieme, lesDegres } from './accords';
+import { bras } from './etat.svelte';
 import type { Contexte } from './page';
+import { rec } from './rec/rec.svelte';
 import {
   BLANC,
   CLAIR,
@@ -46,6 +48,7 @@ const LARGE = 248;
 /** Joue ces notes ensemble sur cette piste ; rend de quoi les lâcher. */
 function jouer(tranche: number, notes: readonly number[], force: number): () => void {
   const fins = notes.map((n) => {
+    rec.partir(tranche, n);
     atelier.jeu.jouer(tranche, n, force);
     const finir = prise.noter(tranche, n, force);
     return () => {
@@ -62,7 +65,8 @@ export function dessinerLaBande(X: Contexte, y: number, h: number): void {
   if (sorte === null) return;
   const teinte = couleurDuBras(atelier.placeDe(tranche) ?? 1);
   if (atelier.estUnKit(tranche)) pads(X, y, h, tranche, teinte);
-  else if (sorte === 'accords') accords(X, y, h, tranche, teinte);
+  // La page CHORDS a déjà les sept degrés : dessous, le piano.
+  else if (sorte === 'accords' && bras.onglet !== 'chords') accords(X, y, h, tranche, teinte);
   else piano(X, y, h, tranche, teinte);
 }
 type Teinte = ReturnType<typeof couleurDuBras>;
@@ -87,6 +91,7 @@ function pads(X: Contexte, y: number, h: number, tranche: number, teinte: Teinte
     X.cible(x, yy, l, H, {
       nom: `jouer ${nom}`,
       tenir: (force) => {
+        rec.partir(tranche, f);
         atelier.jeu.frapper(tranche, f, force);
         return () => atelier.jeu.lever(f);
       },
@@ -183,7 +188,8 @@ function piano(X: Contexte, y: number, h: number, tranche: number, teinte: Teint
     if (i > 0) trait(E, [[x, PLEINES.includes(i) ? y + 2 : y + hn + 1], [x, y + H - 2]], FAIBLE, { gras: 0.7 }); // prettier-ignore
     if (notes.includes(n)) forme(E, x + 2, y + 2, l - 4, H - 4, BLANC, { r: 3, teinte });
     if (dans.includes(n % 12)) grain(E, x + l / 2, y + H - 9, BLANC, 1.5, teinte);
-    if (i === 0) lib(E, x + 9, y + H - 14, nomDeNote(n), { n: FAIBLE, a: 'c' });
+    // Son nom monte d'un cran quand un point de l'accord prend sa place.
+    if (i === 0) lib(E, x + 9, y + H - (dans.includes(n % 12) ? 25 : 14), nomDeNote(n), { n: FAIBLE, a: 'c' });
     touche(n, x, l, h);
   }
   // Une noire se touche un peu plus large qu'elle ne se dessine : au doigt, c'est elle qu'on manque.

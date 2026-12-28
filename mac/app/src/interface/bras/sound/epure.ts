@@ -56,6 +56,11 @@ const dansLeCartouche = (m: MotEcrit): boolean => m.h === 5 && m.y === 3 && m.x 
 const grisDe = (actif: number, i: number, nombre: boolean): number =>
   actif < 0 ? (nombre ? 15 : 7) : actif === i ? 15 : nombre ? 6 : 3;
 
+/** La molette que nomme ce mot, écrit en entier ou en abrégé (« VEL » pour VELOCITY) ; −1 : ce n'en est pas un nom. */
+function moletteDe(noms: readonly string[], mot: string): number {
+  const i = noms.indexOf(mot);
+  return i >= 0 || !/^[A-Z]{3,}$/.test(mot) ? i : noms.findIndex((nom) => nom.startsWith(mot));
+}
 /** « ecrits » : par molette, ce qui s'écrit à la place du nombre ; dans l'état, sous ce nom. */
 export function epure(nom: string): Ecran {
   const e = leDessin(nom);
@@ -70,7 +75,7 @@ export function epure(nom: string): Ecran {
       let ici = -1;
       for (const m of [...motsDe(T)]) {
         if (m.s === '' || dansLeCartouche(m)) continue;
-        const i = m.h === 5 ? noms.indexOf(m.s) : -1;
+        const i = m.h === 5 ? moletteDe(noms, m.s) : -1;
         if (i >= 0) ici = i;
         const s = i >= 0 ? siens[i] || m.s : ici >= 0 ? (ecrits[ici] ?? m.s) : m.s;
         const gris = ici >= 0 ? grisDe(etat.actif, ici, i < 0) : etat.actif < 0 ? 15 : 8;

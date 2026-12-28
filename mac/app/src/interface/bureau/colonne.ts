@@ -31,6 +31,7 @@ import {
   ETEINT,
   FAIBLE,
   grain,
+  largeurMot,
   lib,
   MOT,
   mot,
@@ -44,6 +45,8 @@ import {
 
 /** Dans une ligne : le nom et le volume, le premier pas, ce qui reste au bout pour la lettre et le rond. */
 const [NOM, PREMIER, BOUT] = [26, 96, 42];
+/** Ce qui se touche déborde un peu à gauche : le filet du survol ne passe pas sur le signe. */
+const BORD = 5;
 /** La place d'un nom avant les pas. */
 const LARGE = 62;
 
@@ -93,7 +96,7 @@ function lignes(X: Contexte, l: number, h: number): void {
   const la = bureau.feuille === 'neuf';
   plus(X.E, 9, m, la ? BLANC : CLAIR, 4.5);
   lib(X.E, NOM, m - 4, T.ajouter, { n: la ? BLANC : MOT });
-  X.cible(0, y, l, r, { nom: 'ajouter un bras', faire: () => bureau.ouvrir('neuf') });
+  X.cible(-BORD, y, l + BORD, r, { nom: 'ajouter un bras', faire: () => bureau.ouvrir('neuf') });
 }
 
 /** La lettre que joue ce bras, et celle qui attend la mesure. */
@@ -106,6 +109,13 @@ function variation(t: number): { readonly la: number; readonly attend: number | 
     la: dites?.jouent[i] ?? variationJouee(atelier.projet, t, null),
     attend: attend < T.lettres.length ? attend : null,
   };
+}
+
+/** Un nom coupé garde son numéro : « DRUMS » et « DRUMS 2 » restent deux bras. */
+function nomCoupe(nom: string): string {
+  const numero = / \d+$/.exec(nom)?.[0] ?? '';
+  if (numero === '' || largeurMot(nom) <= LARGE) return coupe(nom, LARGE, 2);
+  return coupe(nom.slice(0, -numero.length), LARGE - largeurMot(numero) - 2, 2) + numero;
 }
 
 function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: number): void {
@@ -125,7 +135,7 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
   const s = bureau.saisie;
   if (la && s?.quoi === 'bras') champ(E, NOM, m - 12, s);
   else {
-    (entend ? mot : barre)(E, NOM, m - 12, coupe(court(nom, 24), LARGE, 2), {
+    (entend ? mot : barre)(E, NOM, m - 12, nomCoupe(court(nom, 24)), {
       n: la ? BLANC : entend ? CLAIR : FAIBLE,
     });
     lib(E, NOM, m + 1.4, coupe(court(nomDuSon(p, t), 20), LARGE, 1.25), { n: la ? CLAIR : FAIBLE, z: 1.25 });
@@ -161,7 +171,7 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
   if (attend !== null) sous(E, l - 31, l - 23, m + 7, { attend: true });
   voyant(E, l - 8, m, entend, teinte);
 
-  X.cible(0, y, l - 20, r, {
+  X.cible(-BORD, y, l - 20 + BORD, r, {
     nom: `ligne ${place}`,
     faire: () => bureau.choisir(t),
     double: () => {

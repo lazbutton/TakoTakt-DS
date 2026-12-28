@@ -14,6 +14,7 @@
   import { lire } from './cadre';
   import { ecran } from './ecran.svelte';
   import { bras } from './etat.svelte';
+  import { rec } from './rec/rec.svelte';
 
   let racine: HTMLElement;
   let canvas: HTMLCanvasElement;
@@ -31,7 +32,12 @@
     if (e.button !== 0) return;
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
+    rec.toucher(e.timeStamp);
     ecran.doigts.poser(e.pointerId, ...point(e));
+  }
+  function bouger(e: PointerEvent): void {
+    rec.toucher(e.timeStamp);
+    ecran.doigts.bouger(e.pointerId, ...point(e));
   }
   function touche(e: KeyboardEvent): void {
     const commande = e.metaKey || e.ctrlKey;
@@ -48,7 +54,11 @@
     const yeux = new ResizeObserver(mesurer);
     yeux.observe(racine);
     // Quoi qu'il arrive, rien ne reste tenu : l'app passée derrière, un appel, la page quittée.
-    const toutLever = (): void => ecran.doigts.toutLever();
+    const toutLever = (): void => {
+      ecran.doigts.toutLever();
+      // Et la prise en cours se ferme, telle qu'elle est.
+      rec.fermer();
+    };
     const cachee = (): void => {
       if (document.visibilityState === 'hidden') toutLever();
     };
@@ -60,7 +70,7 @@
     window.addEventListener('keydown', touche);
     canvas.addEventListener('touchmove', retenir, { passive: false });
     canvas.addEventListener('gesturestart', retenir);
-    const fins = [ecran.brancher(canvas), lumiere.suivre()];
+    const fins = [ecran.brancher(canvas), rec.suivre(), lumiere.suivre()];
     return () => {
       toutLever();
       yeux.disconnect();
@@ -85,7 +95,7 @@
     aria-label="{BRAS.dit}, {atelier.titre}"
     style:filter={lumiere.filtre}
     onpointerdown={poser}
-    onpointermove={(e) => ecran.doigts.bouger(e.pointerId, ...point(e))}
+    onpointermove={bouger}
     onpointerup={(e) => ecran.doigts.lever(e.pointerId)}
     onpointercancel={(e) => ecran.doigts.lever(e.pointerId, true)}
     onlostpointercapture={(e) => ecran.doigts.lever(e.pointerId, true)}
