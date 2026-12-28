@@ -106,6 +106,7 @@ Deux côtés jouent : la console DS, et le moteur Atelier (`noyau/atelier.h`). `
 | `note`, `frappe` | Le clavier et les pads, au côté de leur piste (toute piste : 0 à 4, 8 à 10). La DS a trois fûts : les autres ne font rien de son côté |
 | `tout_relacher` | Des deux côtés |
 | `scene_deplacer` (8200, S82) | Déplace une scène parmi les huit places, d'un coup avec le nombre de scènes : insérer, c'est y amener la dernière place, retirer, l'y emmener. La lecture suit la scène qui joue, celle qui attend et celle où le morceau s'est arrêté (`sequence/LISEZMOI.md`, « Le déroulé ») |
+| `partie_tenue` (45200, S452) | Dans le déroulé, la scène qui finit repart de son début : celle qui joue (1), ou la dernière seulement (2) ; 0 la rend. Au séquenceur (`Sequenceur::tenir`), jamais au projet ni à l'export |
 | `effet`, `effet_deplacer` | Le moteur Atelier pose, retire (sorte 0), déplace un effet. Une sorte que personne ne fait encore : `ignore` (quoi 2, la tranche, l'emplacement, la sorte) |
 | `fil`, puis `fil.*` par `reglage` | La table des fils de modulation de la piste, dans le moteur Atelier |
 | `lfo_dessin` | Le dessin d'un LFO d'une piste, gardé par le moteur Atelier (`lot.dessins`) ; sans point : retiré |

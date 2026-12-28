@@ -29,7 +29,7 @@ const RAISONS: ReadonlySet<string> = new Set<RaisonFichier>([
   'illisible',
   'refuse',
 ]);
-const MOMENTS: ReadonlySet<string> = new Set<MomentDeVie>(['devant', 'derriere', 'memoire']);
+const MOMENTS: ReadonlySet<string> = new Set<MomentDeVie>(['devant', 'derriere', 'memoire', 'casque']);
 
 /** Une demande qui attend sa réponse, sans son numéro : le fil le pose. */
 type Attendue = Demande extends infer D ? (D extends { n: number } ? Omit<D, 'n'> : never) : never;
@@ -209,6 +209,7 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
           if (i >= 0) moments.splice(i, 1);
         };
       },
+      titre: (nom) => void dire({ quoi: 'vie.titre', nom }),
       prete: () => void dire({ quoi: 'vie.prete' }),
     },
     moteur: {

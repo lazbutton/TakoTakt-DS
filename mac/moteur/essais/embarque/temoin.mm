@@ -5,8 +5,8 @@
 //   xcrun simctl spawn <identifiant> <chemin entier de embarque-temoin> <chemin entier de demo.trames> [secondes]
 //
 // La vraie sortie d'iOS s'ouvre et le moteur calcule tout, mais rien ne s'entend (ATELIER_A_ZERO). Le morceau joue tant de
-// secondes ; aux deux tiers, un faux appel coupe le son, comme l'annoncerait iOS, puis le rend. Finit à 0 si le son n'a manqué
-// à aucun moment, si l'appel a coupé et rendu, et si la veille s'est tue.
+// secondes ; aux deux tiers, un faux appel, comme l'annoncerait iOS : la lecture s'arrête, sa fin ne la rend pas, un geste la
+// relance (S452). Finit à 0 si c'est bien le cas, si le son n'a manqué à aucun moment, et si la veille s'est tue.
 #include <algorithm>
 #include <chrono>
 #include <csignal>
@@ -148,16 +148,20 @@ int main(int argc, char** argv) {
     const auto debut = Horloge::now();
     const std::uint64_t appels_au_debut = e.appels;
     app.ecouter(std::max(secondes * 2 / 3 - 1, 0.5));
-    appel(true);
-    app.ecouter(0.2);
-    const atelier_etat coupee = etat_de(m);
-    const double pas = app.vu.pas;
-    app.ecouter(1);
-    verifier(etat_de(m).appels == coupee.appels && app.vu.pas == pas && coupee.ouverte == 1, "un appel coupe le son, et le morceau attend");
-    appel(false);
-    app.ecouter(std::max(secondes / 3 - 1.2, 0.5));
     e = etat_de(m);
-    verifier(e.appels > coupee.appels + 10 && app.vu.pas > pas, "l'appel fini, il reprend où il en était");
+    verifier(e.appels > appels_au_debut && e.lecture == 1, "il joue");
+    appel(true);
+    app.ecouter(0.4);
+    const atelier_etat coupee = etat_de(m);
+    app.ecouter(0.5);
+    verifier(coupee.ouverte == 0 && coupee.lecture == 0 && etat_de(m).appels == coupee.appels, "un appel arrête la lecture et ferme la sortie");
+    appel(false);
+    app.ecouter(0.7);
+    verifier(etat_de(m).ouverte == 0 && etat_de(m).appels == coupee.appels, "l'appel fini, rien ne repart sans un geste");
+    app.envoyer(atelier::msg::Transport{1, 0});
+    app.ecouter(std::max(secondes / 3 - 1.6, 0.5));
+    e = etat_de(m);
+    verifier(e.ouverte == 1 && e.lecture == 1 && e.appels != coupee.appels, "un geste le relance");
     const double ici = std::chrono::duration<double>(Horloge::now() - debut).count();
     std::printf("%.1f s à l'horloge, %llu appels, %.1f s de son ; %d positions, le pas %.1f ; crête du général %.1f dB ; charge %.1f %%, au pire %.1f %%\n", ici,
                 static_cast<unsigned long long>(e.appels), static_cast<double>(e.appels - appels_au_debut) * e.bloc / e.frequence, app.vu.positions, app.vu.pas,

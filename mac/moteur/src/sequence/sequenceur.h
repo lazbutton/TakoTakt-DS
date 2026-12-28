@@ -106,6 +106,10 @@ public:
     // tout de suite.
     void lancer_scene(int scene) noexcept [[clang::nonblocking]];
 
+    // Dans le déroulé, une scène qui finit repart de son début (partie_tenue, S452) : 1, quelle qu'elle soit ; 2, la dernière
+    // seulement ; 0, aucune. Une scène lancée à la main part quand même. Comme les doses du live, vaut jusqu'à ce qu'on la rende.
+    void tenir(int laquelle) noexcept [[clang::nonblocking]];
+
     // Coupe ou rétablit une cible au premier temps de la mesure suivante (à l'arrêt : tout de suite) ;
     // redemandé, s'annule. Tout de suite : le réglage tranche.muet ou fut_jeu.muet.
     void basculer_a_la_mesure(int cible) noexcept [[clang::nonblocking]];
@@ -213,6 +217,7 @@ private:
     std::uint16_t jouent_de(int scene) const noexcept [[clang::nonblocking]];
     std::int64_t fin_de_la_scene() const noexcept [[clang::nonblocking]];
     int ce_qui_commence() const noexcept [[clang::nonblocking]];
+    int apres_la_scene() const noexcept [[clang::nonblocking]];
     bool apres_la_fin(double place_) const noexcept [[clang::nonblocking]];
     Deroule ou_en_est_le_deroule(double place_) const noexcept [[clang::nonblocking]];
     void cesser(bool fini) noexcept [[clang::nonblocking]];
@@ -289,6 +294,7 @@ private:
     int scene_ = 0;
     std::int64_t scene_debut_ = 0;      // en mesures
     int scene_attend_ = -1;
+    int tenue_ = 0;                     // 1 : celle qui joue repart quand elle finit ; 2 : la dernière seulement
     std::int64_t scene_mesure_ = 0;     // la mesure où elle partira
     // Le déroulé joue ; la scène et les coupures de la boucle, qu'elle retrouvera ; où il s'est arrêté.
     bool deroule_ = false;

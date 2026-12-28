@@ -143,7 +143,7 @@ export class MoteurDeCoque {
 
   /** L'app passe derrière, ou revient. */
   vivre(moment: MomentDeVie): void {
-    if (moment === 'memoire') return;
+    if (moment !== 'devant' && moment !== 'derriere') return;
     this.derriere = moment === 'derriere';
     // Ce qu'il n'a pas dit pendant qu'on ne regardait pas ne l'accuse pas.
     if (!this.derriere && this.actuel !== null) this.actuel.silence = 0;

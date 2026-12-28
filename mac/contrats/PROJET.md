@@ -184,6 +184,7 @@ Ce que l'app tient pour vrai du moteur, et que les messages supposent :
 - `projet_debut` oublie aussi le `.sds` du projet d'avant, et les sons du Lab : un projet sans `ds_projet` n'en a pas.
 - `effet` remet l'emplacement à ses valeurs par défaut, mais ne touche ni aux fils ni aux verrous qui le visent : l'app les retire elle-même.
 - `scene_deplacer` déplace une scène, ses réglages et la lecture ; l'app redit ensuite ce que la place a de neuf (une scène insérée) ou perdu (une scène retirée). Ses réglages redits à un autre rang feraient changer la scène qu'on entend.
+- `partie_tenue` fait repartir de son début la scène qui finit (celle qui joue, ou la dernière seulement), pendant que la page d'un téléphone est figée. Elle n'est pas au projet, et l'export n'en sait rien.
 - `effet_deplacer` déplace l'effet, ses réglages et ce qu'il fait sonner, mais ni les fils ni les verrous : l'app redit ensuite ceux qui le suivent.
 - `plugin` et `plugin_etat` ne remettent aucun réglage par défaut. Un `effet` sur le même emplacement oublie le plugin, et son état avec lui ; `effet_deplacer` les emmène.
 - `fil` sur une place prise la remplace. L'app redit alors tous les réglages du fil, si bien que le moteur peut les garder ou les remettre par défaut.

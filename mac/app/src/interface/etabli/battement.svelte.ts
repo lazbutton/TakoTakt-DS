@@ -22,6 +22,8 @@ export interface Dessinable {
   /** Elle bouge d'elle-même en ce moment (une annonce passe) : elle se refait à chaque image. */
   vivante?(): boolean;
   dessiner(): void;
+  /** Lâche son image, qui se refera à la prochaine : la mémoire manque, et personne ne la regarde (S452). */
+  lacher?(): void;
 }
 
 /** Soixante images par seconde au plus, même sur un écran qui en fait cent vingt. */
@@ -72,6 +74,20 @@ export class Battement {
   tenir(secondes = SOUFFLE): void {
     this.eveil = Math.max(this.eveil, performance.now() / 1000 + secondes);
     this.reveiller();
+  }
+
+  /** Tout se refait à la prochaine image : on revient devant. */
+  refaire(): void {
+    for (const d of this.dessins) d.sale = true;
+    this.reveiller();
+  }
+  /** Lâche les images de tout ce qui sait les refaire. */
+  lacher(): void {
+    for (const d of this.dessins) {
+      if (d.lacher === undefined) continue;
+      d.lacher();
+      d.sale = true;
+    }
   }
 
   /** Se met à écouter l'app, tant qu'une page de l'établi est montrée ; rend de quoi arrêter. */

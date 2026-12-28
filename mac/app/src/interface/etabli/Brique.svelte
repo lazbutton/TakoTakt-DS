@@ -130,8 +130,13 @@
   const dessin: Dessinable = {
     sale: true,
     vivante: () => briques.sur(id) !== null,
+    lacher() {
+      if (canvas !== undefined) canvas.width = canvas.height = 0;
+    },
     dessiner() {
       if (toile === null) return;
+      // Son image lâchée (la mémoire manquait) : elle reprend sa taille.
+      if (canvas?.width === 0) toile.tailler((largeur - 2 * marge) * finesse());
       toile.effacer();
       // Une annonce passe en pleine lumière, même sur un écran qu'on tient sombre.
       eclairer(toile, briques.sur(id) === null ? lueur : 1);

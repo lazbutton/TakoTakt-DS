@@ -5,7 +5,7 @@
 //   tuyau    des octets vers le moteur, et ceux qu'il rend
 //   dossier  lire et écrire dans le dossier de l'app
 //   systeme  demander un fichier à l'utilisateur, lui en proposer un, partager, vibrer ; le fichier qu'une autre app donne
-//   vie      l'app devant, derrière, la mémoire basse
+//   vie      l'app devant, derrière, la mémoire basse, un casque sans fil ; le nom que montre l'écran verrouillé
 //   moteur   ce que le moteur sait faire hors du tuyau : relire un projet de la DS (S411)
 //
 // Ce fichier dit tout ce qu'une coque doit savoir : la première moitié pour qui l'écrit dans la page (TypeScript), la
@@ -17,7 +17,9 @@
 //     sans planter.
 //   - La page n'apprend jamais un chemin de la machine : un fichier est un nom dans le dossier de l'app, ou des octets.
 //   - La coque ne dit rien que la page n'ait demandé d'entendre (tuyau.ouvrir, vie.suivre, systeme.suivre).
-import type { Resultat } from '../pont/api';
+import type { MomentDeVie, Resultat } from '../pont/api';
+
+export type { MomentDeVie } from '../pont/api';
 
 /** Ce qu'une plateforme donne à la page. */
 export interface Coque {
@@ -184,20 +186,29 @@ export interface FichierDonne {
 // ---- La vie de l'app --------------------------------------------------------------------------------------------
 
 /**
- *   « derriere » : l'app n'est plus à l'écran. Le système peut la fermer sans prévenir : ce qui doit être gardé
- *                  s'écrit maintenant, et la coque en laisse le temps à la page (quelques secondes, le temps d'un
- *                  dossier.ecrire). pont-coque cesse de surveiller le moteur (la coque peut l'avoir mis en veille).
- *   « devant »   : elle y revient.
- *   « memoire »  : le système manque de mémoire ; lâcher ce qui se refait.
+ * Les moments sont dans pont/api.ts (MomentDeVie). Ce qu'une coque en doit à la page, et ce qu'elle fait sans elle :
+ *
+ *   « derriere »  la page a quelques secondes, le temps d'un dossier.ecrire : elle lâche ce qui est tenu et enregistre
+ *                 le morceau, et cesse de surveiller le moteur. Ensuite, compter qu'elle est FIGÉE : le système endort le
+ *                 programme d'une page qu'on ne voit pas, même quand l'app joue encore. Rien de ce qui doit marcher
+ *                 derrière ne passe donc par elle. La coque le dit au moteur (atelier_veille, ATELIER_DERRIERE) : ce qui
+ *                 joue joue encore, et il s'endort de lui-même quand plus rien ne s'entend.
+ *   « devant »    après avoir réveillé le moteur.
+ *   « memoire »   quand le système le dit.
+ *   « casque »    quand il se branche ; et dès que la page se met à suivre, s'il est déjà là.
+ *
+ * Ce qui n'est pas un moment, parce que la page n'y peut rien : un appel (le moteur arrête la lecture de lui-même, et rien
+ * ne la relance qu'un geste) ; lire et arrêter depuis l'écran verrouillé (atelier_lecture). La page l'apprend par la
+ * position du moteur, comme tout le reste.
  */
-export type MomentDeVie = 'devant' | 'derriere' | 'memoire';
-
 export interface Vie {
   /**
    * Appelle « suite » à chaque moment, à partir de maintenant ; rend de quoi ne plus suivre. La coque ne redit pas
-   * où elle en est : une page qui se charge est devant.
+   * où elle en est, le casque excepté : une page qui se charge est devant.
    */
   suivre(suite: (moment: MomentDeVie) => void): () => void;
+  /** Le nom du morceau ouvert, à chaque fois qu'il change : ce que montre l'écran verrouillé. */
+  titre(nom: string): void;
   /** L'interface est dessinée (ses polices sont là) : la coque peut ôter ce qui la cachait. Une fois par page. */
   prete(): void;
 }
@@ -269,6 +280,7 @@ export type Demande =
   | { n: number; quoi: 'moteur.importer'; octets: string; fichier: string }
   /** À partir de là, la coque dit chaque moment (la Nouvelle « vie »). Demandé une fois par page. */
   | { quoi: 'vie.suivre' }
+  | { quoi: 'vie.titre'; nom: string }
   | { quoi: 'vie.prete' };
 
 /** Ce qu'une coque native dit à la page, par window.coque.dire. */

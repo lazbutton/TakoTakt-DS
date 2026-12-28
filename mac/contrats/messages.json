@@ -468,6 +468,9 @@
       {"nom": "nom", "type": "chaine"},
       {"nom": "boucle", "type": "u8", "quoi": "1 : une note part au début de sa boucle, sans la tête."},
       {"nom": "envers", "type": "u8", "quoi": "0 : à l'endroit ; 1 : à l'envers ; 2 : un sens sur deux, d'une note à l'autre."}
+    ]},
+    {"code": 45200, "nom": "partie_tenue", "vers": "moteur", "quoi": "Dans le déroulé, une scène qui finit repart de son début, au lieu de passer à la suivante ou d'arrêter la lecture. Une scène lancée à la main part quand même, et c'est elle qui tourne ensuite. Rien au projet, rien à l'export ; vaut jusqu'à ce qu'on la rende. Pour une app passée derrière, dont la page ne peut plus relancer la scène elle-même.", "champs": [
+      {"nom": "laquelle", "type": "u8", "quoi": "0 : aucune, le morceau va son chemin ; 1 : celle qui joue, quelle qu'elle soit ; 2 : la dernière seulement."}
     ]}
   ],
   "erreurs": [

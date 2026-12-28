@@ -38,6 +38,16 @@ export type MessageDeLInterface = Exclude<
   { type: 'bonjour' } | { type: 'au_revoir' } | { type: 'ping' } | { type: 'exporter' } | { type: 'exporter_deroule' }
 >;
 
+/**
+ * Ce qui arrive à l'app d'un téléphone (S452) ; une app de bureau n'a rien de tel.
+ *   « derriere » : elle n'est plus à l'écran, et le système peut la fermer sans prévenir : ce qui est tenu se lâche, ce
+ *                  qui doit rester s'écrit.
+ *   « devant »   : elle y revient.
+ *   « memoire »  : le système manque de mémoire : lâcher ce qui se refait.
+ *   « casque »   : le son sort par un casque ou une enceinte sans fil, donc en retard sur le doigt.
+ */
+export type MomentDeVie = 'devant' | 'derriere' | 'memoire' | 'casque';
+
 /** Ce que l'interface reçoit du moteur. */
 export type MessageDuMoteur = Exclude<MessageVersApp, { type: 'bonjour_retour' } | { type: 'pong' }> | MsgInconnu;
 
@@ -341,6 +351,12 @@ export interface Pont {
   };
   /** Une vibration courte sous le doigt. Le Mac n'en a pas : absent, rien ne se passe. */
   vibrer?(): void;
+  /** Ce qui arrive à l'app (S452) : absent sur le Mac. Un appel, l'écran verrouillé n'y sont pas : le moteur et la coque
+   * s'en occupent sans la page, qui voit la lecture s'arrêter ou repartir comme d'habitude (« position »). */
+  vie?: {
+    /** Appelle « suite » à chaque moment ; rend de quoi ne plus suivre. Un casque sans fil déjà là se dit aussitôt. */
+    suivre(suite: (moment: MomentDeVie) => void): () => void;
+  };
   /** L'interface est dessinée (les polices sont là). */
   prete(): void;
 }

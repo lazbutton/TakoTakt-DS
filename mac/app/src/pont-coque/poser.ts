@@ -20,6 +20,7 @@ import type { Coque } from './coque';
 import { dsDeCoque } from './ds';
 import { fichiersDeCoque, type Rangement } from './fichiers';
 import { MoteurDeCoque, type Cadence } from './moteur';
+import { VieDeLApp } from './vie';
 
 /** Comme sur le Mac (principal/canaux.ts) : un projet entier tient largement dans un lot. */
 const LOT_MAX = 200_000;
@@ -113,10 +114,10 @@ export function poser(coque: Coque, options: OptionsDePose = {}): Pont {
     }
   }
   setInterval(() => void garder(), options.garde ?? GARDE);
-  coque.vie.suivre((moment) => {
-    moteur.vivre(moment);
-    // Derrière, le système peut fermer l'app sans prévenir : c'est maintenant ou jamais.
-    if (moment === 'derriere') void garder();
+  const vie = new VieDeLApp({
+    vie: coque.vie,
+    surveiller: (moment) => moteur.vivre(moment),
+    garder: () => void garder(),
   });
 
   const pont: Pont = {
@@ -158,6 +159,7 @@ export function poser(coque: Coque, options: OptionsDePose = {}): Pont {
       // Ni barre de titre ni point dans un bouton rouge : c'est l'enregistrement tout seul qui s'en sert.
       dire: (etat) => {
         ouvert = etat;
+        vie.titre(etat.nom);
       },
       // Pas de boîte de dialogue : un morceau modifié s'enregistre, on ne le demande pas et rien ne se perd.
       quoiFaire: () => Promise.resolve('enregistrer'),
@@ -172,6 +174,7 @@ export function poser(coque: Coque, options: OptionsDePose = {}): Pont {
     },
     // Pas de « menu » : le menu de macOS n'existe pas ici. Les raccourcis du clavier restent à la page.
     vibrer: () => coque.systeme.vibrer(),
+    vie: { suivre: (suite) => vie.suivre(suite) },
     prete: () => coque.vie.prete(),
   };
 

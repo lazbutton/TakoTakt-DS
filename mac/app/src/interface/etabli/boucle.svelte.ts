@@ -26,6 +26,12 @@ export class PartieQuiTourne {
   /** Fait-on tourner ce qui joue ? La boucle, lue ailleurs qu'à COMPOSE, reste sur sa scène elle aussi. */
   readonly tourne = $derived.by(() => this.oui || this.moment().quoi === 'boucle');
 
+  /** Ce que le moteur doit tenir à notre place quand la page est figée, l'app derrière (S452, « partie_tenue ») : 1, la
+   * partie qui joue ; 2, la dernière seulement ; 0, rien. */
+  get aTenir(): number {
+    return this.oui ? 1 : this.aCompose() ? 2 : 0;
+  }
+
   basculer(): void {
     const m = this.moment();
     if (m.quoi === 'boucle') {

@@ -12,8 +12,8 @@ final class Coque: NSObject, WKScriptMessageHandler {
     private let moteur = Moteur()
     private let vibration: Vibration
     private let dossier = DispatchQueue(label: "atelier.dossier", qos: .userInitiated)
-    /// La page a demandé d'entendre la vie de l'app.
-    private var suitLaVie = false
+    /// Devant, derrière, l'écran verrouillé, un casque (S452, Atelier/Vie/).
+    private var vie: Vie!
     /// Change quand la page se recharge : ce qu'on préparait pour celle d'avant ne lui est pas dit.
     private var page = 0
     /// Les fichiers et les feuilles du système (S411, Atelier/Fichiers/).
@@ -25,24 +25,27 @@ final class Coque: NSObject, WKScriptMessageHandler {
         vibration = Vibration(vue: vue)
         super.init()
         vue.configuration.userContentController.add(self, name: "coque")
-        let centre = NotificationCenter.default
-        for (nom, moment) in [
-            (UIApplication.willEnterForegroundNotification, "devant"),
-            (UIApplication.didEnterBackgroundNotification, "derriere"),
-            (UIApplication.didReceiveMemoryWarningNotification, "memoire"),
-        ] {
-            centre.addObserver(forName: nom, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.vivre(moment) }
-            }
-        }
+        vie = Vie(moteur: moteur) { [weak self] in self?.dire(["quoi": "vie", "moment": $0]) }
     }
 
-    /// Le programme de la page est tombé : son moteur n'a plus personne à qui parler.
-    func pageTombee() {
+    /// Le programme de la page est tombé. « relever » : la charge à neuf ; tout de suite, ou au retour si l'app est derrière. Son
+    /// moteur n'a plus personne à qui parler, mais s'il joue derrière, il continue (Vie/Loi.swift).
+    func pageTombee(_ relever: @escaping () -> Void) {
+        oublierLaPage()
+        vie.pageTombee(relever)
+    }
+
+    var derriere: Bool { vie.derriere }
+
+    /// La page s'en va pour de bon : le banc prend sa place.
+    func partir() {
+        oublierLaPage()
+        vie.partir()
+    }
+
+    private func oublierLaPage() {
         page += 1
-        suitLaVie = false
         fichiers.pageTombee()
-        moteur.arreter()
     }
 
     // ---- De la page vers nous ----
@@ -80,7 +83,9 @@ final class Coque: NSObject, WKScriptMessageHandler {
         case "systeme.vibrer":
             vibration.coup()
         case "vie.suivre":
-            suitLaVie = true
+            vie.suivre()
+        case "vie.titre":
+            vie.titre(mot("nom"))
         case "vie.prete":
             #if targetEnvironment(simulator)
             Essai.commencer(vue, moteur)
@@ -102,11 +107,13 @@ final class Coque: NSObject, WKScriptMessageHandler {
     private func ouvrir(_ n: Int?) {
         let ici = page
         moteur.lancer(livrer: { [weak self] base64, pris in
-            guard let self else { return pris() }
+            // La page est partie, et le moteur joue encore derrière : ce qu'il dit n'est plus à personne.
+            guard let self, page == ici else { return pris() }
             // Du base64 ne porte rien à échapper.
             executer("coque.dire({quoi:'tuyau.recu',octets:'\(base64)'})", pris)
         }, ferme: { [weak self] detail in
-            self?.dire(["quoi": "tuyau.ferme", "detail": detail])
+            guard let self, page == ici else { return }
+            dire(["quoi": "tuyau.ferme", "detail": detail])
         }, suite: { [weak self] resultat in
             guard let self, page == ici else { return }
             switch resultat {
@@ -138,11 +145,6 @@ final class Coque: NSObject, WKScriptMessageHandler {
     }
 
     // ---- De nous vers la page ----
-
-    private func vivre(_ moment: String) {
-        guard suitLaVie else { return }
-        dire(["quoi": "vie", "moment": moment])
-    }
 
     private func repondre(_ n: Int?, _ champs: [String: Any]) {
         guard let n else { return }

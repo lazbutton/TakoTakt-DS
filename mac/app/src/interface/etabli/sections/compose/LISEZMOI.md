@@ -64,7 +64,7 @@ Elle dessine par `etabli/ecrans/grille.ts` et écrit par les lois de la grille d
 - **Une pierre est une scène**, celles du morceau (`morceau.nb_scenes`, huit au plus) ; sa pile, la part des pistes qu'elle fait jouer ; son nombre, `scene.cycle`.
 - **Elle est sur la scène qu'on entend** (`live.moment`) ; à l'arrêt, sur celle d'où le morceau repartira (`atelier.partirDe(scene)`, `atelier.reprise`). Toucher une pierre y va : tout de suite à l'arrêt, sinon à ce que dit `morceau.depart` ; la pierre qui attend s'allume. Toucher la sienne lit ou arrête.
 - **Lire, quand on voit PARTS, lit le morceau** (`atelier.menerLeMorceau`), partie après partie. Sur un téléphone, devant la grille, lire lit la boucle, comme Compo sur le Mac : ce qu'on écrit s'entend, même si la partie en cours fait taire la piste. LOOP est alors allumé.
-- **LOOP** (`etabli/boucle.svelte.ts`) relance la scène à sa dernière mesure : le moteur n'a rien de plus à savoir. Il tient dans toutes les sections. À COMPOSE, la dernière partie tourne d'elle-même. C'est la page qui relance : une page suspendue derrière une autre app laisse le morceau continuer.
+- **LOOP** (`etabli/boucle.svelte.ts`) relance la scène à sa dernière mesure : Il tient dans toutes les sections. À COMPOSE, la dernière partie tourne d'elle-même. C'est la page qui relance ; quand l'app passe derrière, la page va être figée, et le moteur tient la partie à sa place (`partie_tenue`, `etabli/vie.svelte.ts`).
 - **Tirer une pile** compte depuis le morceau d'avant le geste : redescendre rend les pistes qu'on avait. Il en reste toujours une.
 - **Le nombre** se touche sur toute la hauteur sous l'eau (38 points sur l'iPhone).
 

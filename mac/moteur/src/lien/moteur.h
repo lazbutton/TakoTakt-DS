@@ -101,6 +101,14 @@ public:
     // reprend au réveil, là où il en était. Les messages se font toujours : une lecture demandée attend le réveil.
     void veiller(bool dort);
     bool dort() const { return dort_; }
+    // L'app est passée derrière (S452) : ce qui joue joue encore, et dès que plus rien ne s'entend depuis une seconde, la veille
+    // vient d'elle-même. Revenue devant, c'est à qui appelle de la réveiller (veiller).
+    void derriere(bool oui) { derriere_ = oui; }
+    // Lire ou arrêter sans l'app : l'écran verrouillé d'un téléphone, dont la page est figée. Lire refait ce que l'app a lu en
+    // dernier : la boucle, ou le morceau d'où il s'est arrêté. Réveille le moteur s'il le faut.
+    void transport(bool lire);
+    // La lecture tourne, ou va s'entendre ; même quand l'app ne lit plus sa prise.
+    bool lit() const { return lit_; }
     // La sortie ouverte ; nulle : fermée.
     const materiel::Ouverte* ouverte() const { return est_ouverte_ ? &ouverte_ : nullptr; }
 
@@ -142,6 +150,10 @@ private:
     bool sonner();
     bool ouvrir(const materiel::Choix& choix);
     void dire_place();
+    // Le système a pris la sortie (un appel) : la lecture s'arrête où elle en est, la sortie se ferme, et seul un geste la rouvre.
+    void interrompre();
+    // La carte est fermée, et il n'y en aura pas d'autre pour l'instant : la lecture s'arrête, et l'app le sait.
+    void arreter_sans_carte();
     bool deroule_a_dire() const { return atelier_mene_ && place_.deroule != deroule_dit_; }
     void dire_sorties();
     void dire(const std::vector<ds::Instantane>& entendus, Heure maintenant);
@@ -198,6 +210,8 @@ private:
     Serveur& serveur_;
     bool avec_son_;
     bool dort_ = false, au_reveil_ = false;     // en veille ; et la sortie se rouvrira au réveil
+    bool derriere_ = false;                     // l'app est derrière : la veille vient au premier silence
+    bool lit_ = false, deroulait_ = false;      // la lecture tourne ; et ce que l'app a lu en dernier est le déroulé
     bool pretee_ = false;                       // la console est à l'export
     ds::FilConsole fil_;
     sequence::Conducteur conducteur_;

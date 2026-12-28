@@ -71,6 +71,25 @@ func essai_tout_arrive_dans_l_ordre() {
     close(b)
 }
 
+func essai_la_vie_de_l_app() {
+    typealias Loi = LoiDeLaVie
+    // Devant : la page revient tout de suite, sur un moteur neuf. Derrière, elle attend ; et si l'on jouait, on joue encore.
+    for joue in [false, true] {
+        verifier(Loi.pageTombee(derriere: false, joue: joue) == Loi.Chute(garderLeMoteur: false, attendreLeRetour: false), "devant, joue \(joue)")
+        verifier(Loi.pageTombee(derriere: true, joue: joue) == Loi.Chute(garderLeMoteur: joue, attendreLeRetour: true), "derrière, joue \(joue)")
+    }
+    verifier(Loi.sansFil(["BluetoothA2DPOutput"]) && Loi.sansFil(["Speaker", "BluetoothLE"]), "un casque sans fil")
+    verifier(!Loi.sansFil(["Speaker"]) && !Loi.sansFil(["Headphones"]) && !Loi.sansFil([]), "ni le haut-parleur, ni un casque à fil")
+    // L'écran verrouillé ne montre rien tant qu'on n'a rien lu ; ensuite il garde le morceau, arrêté ou non.
+    var a = Loi.Affiche()
+    a.titre = "Demo"
+    a.lecture(false)
+    verifier(!a.visible, "rien de lu, rien d'affiché")
+    a.lecture(true)
+    a.lecture(false)
+    verifier(a.visible && !a.joue && a.titre == "Demo", "arrêté, il reste affiché")
+}
+
 func essai_un_seul_paquet_en_vol() {
     let (a, b) = Tuyau.paire()!
     var enVol = 0, pire = 0
@@ -245,6 +264,7 @@ func essai_le_dossier(_ racine: URL) throws {
 @main
 enum Essais {
     static func main() throws {
+        essai_la_vie_de_l_app()
         essai_tout_arrive_dans_l_ordre()
         essai_un_seul_paquet_en_vol()
         essai_une_page_qui_tarde_n_est_pas_lue_d_avance()

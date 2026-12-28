@@ -18,6 +18,8 @@ int main(void) {
         return 1;
     }
     atelier_veille(m, 1);
+    atelier_veille(m, ATELIER_DERRIERE);
+    atelier_lecture(m, 1);
     atelier_veille(m, 0);
     atelier_etat e;
     e.taille = sizeof e;

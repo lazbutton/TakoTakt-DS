@@ -91,6 +91,7 @@
     {"nom": "un fût qui n’a plus de sample", "message": {"type": "fut_echantillon", "tranche": 4, "fut": 6, "nom": "", "frequence": 48000, "canaux": 1, "octets": ""}, "hexa": "0f00000024770406000080bb00000100000000"},
     {"nom": "un son du Lab", "message": {"type": "son_lab", "nom": "ma_prise", "octets": "54534f4e"}, "hexa": "14000000b88808006d615f70726973650400000054534f4e"},
     {"nom": "une piste joue un son du Lab", "message": {"type": "piste_son", "tranche": 0, "nom": "ma_prise", "boucle": 1, "envers": 2}, "hexa": "0f000000b9880008006d615f70726973650102"},
-    {"nom": "une piste revient à ses oscillateurs", "message": {"type": "piste_son", "tranche": 8, "nom": "", "boucle": 0, "envers": 0}, "hexa": "07000000b9880800000000"}
+    {"nom": "une piste revient à ses oscillateurs", "message": {"type": "piste_son", "tranche": 8, "nom": "", "boucle": 0, "envers": 0}, "hexa": "07000000b9880800000000"},
+    {"nom": "la partie qui joue tourne", "message": {"type": "partie_tenue", "laquelle": 1}, "hexa": "0300000090b001"}
   ]
 }

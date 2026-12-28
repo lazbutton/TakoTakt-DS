@@ -404,6 +404,51 @@ ESSAI(deroule_une_scene_lancee_a_la_main) {
     VERIFIER_TEXTE(lancer(0, 0.5, {0}), "S0/0 S0/100 S1/400 S2/1000 S3/1200 ./1300");
 }
 
+ESSAI(deroule_une_partie_tenue_tourne) {
+    // Deux scènes de 2 et 3 mesures, puis une d'une. « ordres » : à cet instant (en mesures), ce qu'on tient, ou la scène lancée.
+    struct Ordre {
+        double quand;
+        int tenir, lancer = -1;
+    };
+    const auto jouer = [](const std::vector<Ordre>& ordres, double au_plus) {
+        Atelier a;
+        kick(*a.morceau);
+        scenes(*a.morceau, {{2, "b"}, {3, "b"}, {1, "b"}});
+        regler(*a.morceau, MORCEAU, 0, id::morceau_depart, 0);
+        a.charger();
+        a.s->lire_deroule(0, 0);
+        for (const Ordre& o : ordres) {
+            a.jusqua(static_cast<std::int64_t>(o.quand * MESURE), 512);
+            if (o.lancer >= 0) a.s->lancer_scene(o.lancer);
+            else a.s->tenir(o.tenir);
+        }
+        a.jusqua(static_cast<std::int64_t>(au_plus * MESURE) - 512, 512);
+        return dire(a.evts, "S.");
+    };
+    VERIFIER_TEXTE(jouer({}, 9), "S0/0 S1/200 S2/500 ./600");
+    // Celle qui joue, puis rendue : le morceau reprend son chemin à la fin de son cycle.
+    VERIFIER_TEXTE(jouer({{0.5, 1}}, 9), "S0/0 S0/200 S0/400 S0/600 S0/800");
+    VERIFIER_TEXTE(jouer({{0.5, 1}, {4.5, 0}}, 20), "S0/0 S0/200 S0/400 S1/600 S2/900 ./1000");
+    // La dernière seulement : le morceau y va, et ne finit pas.
+    VERIFIER_TEXTE(jouer({{0.5, 2}}, 9), "S0/0 S1/200 S2/500 S2/600 S2/700 S2/800");
+    VERIFIER_TEXTE(jouer({{5.5, 1}, {7.5, 0}}, 20), "S0/0 S1/200 S2/500 S2/600 S2/700 ./800");
+    // Une scène lancée à la main part quand même, et c'est elle qui tourne ensuite.
+    VERIFIER_TEXTE(jouer({{0.5, 1}, {2.5, 0, 1}}, 10), "S0/0 S0/200 S1/300 S1/600 S1/900");
+    // Ce qu'on en dit : elle se suit elle-même, sans avoir été demandée.
+    Atelier a;
+    kick(*a.morceau);
+    scenes(*a.morceau, {{2, "b"}, {3, "b"}});
+    a.charger();
+    a.s->lire_deroule(0, 0);
+    a.s->tenir(1);
+    a.jusqua(MESURE / 2, 512);
+    VERIFIER(a.s->place().deroule.suivante == 0 && !a.s->place().deroule.demandee && a.s->fin() > 1e9);
+    // La boucle, elle, n'a pas de fin à tenir.
+    a.s->lire(0);
+    a.jusqua(8 * MESURE, 512);
+    VERIFIER(a.s->place().lecture && a.s->place().scene == 0);
+}
+
 ESSAI(deroule_une_seule_scene_et_les_bords) {
     // Une seule scène : elle joue son cycle, puis s'arrête. Un départ ailleurs qu'au début ; plus loin que la scène ;
     // une scène qui n'existe pas.

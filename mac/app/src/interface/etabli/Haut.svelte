@@ -4,6 +4,7 @@
   import { auMorceau } from '../../modele';
   import { atelier } from '../etat/atelier.svelte';
   import { etabli, SECTIONS } from '../etat/etabli.svelte';
+  import { magasin } from '../etat/magasin.svelte';
   import { ETABLI } from '../textes/etabli';
   import { annulation } from './defaire';
   import { mesure } from './mesure.svelte';
@@ -18,6 +19,12 @@
   const k = $derived(court || t.etroit ? 1.8 : 2.2 * t.z);
   const kDesSections = $derived(t.etroit ? 1.5 : mesure.largeur < 1080 ? 1.8 : 2.2 * t.z);
   const tempo = $derived(Math.round(atelier.valeur(auMorceau('morceau.tempo')) * 10) / 10);
+
+  /** Sans moteur, ▶ ne peut rien : il mène à ce qui le relance. */
+  function lire(): void {
+    if (magasin.moteur.etat === 'absent') etabli.ouvrir('panne');
+    else atelier.basculerLecture();
+  }
 
   type Trait = [number, number][];
   /** Un demi-tour, de haut en bas par la droite. */
@@ -128,7 +135,7 @@
     aria-label={atelier.joue ? ETABLI.dire.arreter : ETABLI.dire.lire}
     aria-pressed={atelier.joue}
     data-lecture
-    onclick={() => atelier.basculerLecture()}
+    onclick={lire}
   >
     <canvas bind:this={lecture} aria-hidden="true"></canvas>
   </button>

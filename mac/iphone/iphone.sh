@@ -5,8 +5,8 @@
 #   mac/iphone/iphone.sh --compiler      la même chose, puis l'app pour un iPhone, sans la signer (make -C mac iphone)
 #   mac/iphone/iphone.sh --essais        les essais du tuyau et du dossier, sur le Mac
 #   mac/iphone/iphone.sh --simulateur    l'app dans un simulateur sans fenêtre et sans un son : elle ouvre la démo, la joue,
-#                                        se ferme, repart, passe derrière, revient ; ce qu'elle dit et deux captures dans
-#                                        mac/build/iphone/
+#                                        se ferme, repart, passe derrière, revient, est tuée là et repart ; ce qu'elle dit et
+#                                        ses captures dans mac/build/iphone/
 #   mac/iphone/iphone.sh --marges        l'app dans ce simulateur : les marges sûres, encoche d'un côté puis de l'autre, le
 #                                        clavier d'un nom (S450) ; captures dans mac/build/iphone/marges-*.png
 #   mac/iphone/iphone.sh --banc          le banc de la charge (S404) dans ce simulateur : il tourne et écrit son fichier
@@ -14,7 +14,7 @@
 #   mac/iphone/iphone.sh --installer     la met sur l'iPhone branché (APPAREIL=<son identifiant> s'il y en a plusieurs)
 #
 # SIMULATEUR : le nom de l'appareil simulé (« iPhone 14 Pro »). FILS : les compilations à la fois (2). VITE=1 : --simulateur
-# ne refait ni le moteur ni la page. Ce qui compile et ce qui ouvre un simulateur attend son tour (les verrous de la machine).
+# ne refait ni le moteur ni la page. Un seul simulateur à la fois sur la machine : s'il y en a un de démarré, attendre.
 set -e
 cd "$(dirname "$0")"
 
@@ -24,15 +24,9 @@ IDENTIFIANT=$(sed -n 's/^PRODUCT_BUNDLE_IDENTIFIER *= *//p' Reglages.xcconfig)
 sortie=../build/iphone
 mkdir -p "$sortie"
 
-un_a_la_fois() {
-    verrou=$1
-    shift
-    lockf -k -t 3600 "${TMPDIR:-/tmp}/takotakt-$verrou.verrou" "$@"
-}
-
 # Pour quelles machines le moteur se refait : les deux, sauf si l'on n'en nomme qu'une.
 preparer() {
-    un_a_la_fois essais make -C .. moteur-ios FILS="$FILS" ${1:+SORTES="$1"}
+    make -C .. moteur-ios FILS="$FILS" ${1:+SORTES="$1"}
     make -C .. app
     node demo.mjs "$sortie/Demo.atelier"
 }
@@ -40,7 +34,7 @@ preparer() {
 # xcodebuild se tait, sauf s'il échoue ou s'il avertit d'un de nos fichiers.
 construire() {
     journal=$sortie/xcodebuild.log
-    if ! un_a_la_fois essais xcodebuild -project Atelier.xcodeproj -scheme Atelier -derivedDataPath "$sortie/xcode" \
+    if ! xcodebuild -project Atelier.xcodeproj -scheme Atelier -derivedDataPath "$sortie/xcode" \
         -jobs "$FILS" "$@" build > "$journal" 2>&1; then
         grep -E 'error:|Undefined symbols|ld: ' -A4 "$journal" | head -60 >&2
         echo "La compilation a échoué : mac/build/iphone/xcodebuild.log" >&2
@@ -67,14 +61,14 @@ dans_le_simulateur() {
     xcrun simctl uninstall "$id" "$IDENTIFIANT"
     xcrun simctl install "$id" "$app"
     bilan=0
-    for tour in 1 2; do
+    for tour in 1 2 3; do
         dit=$sortie/simulateur-$tour.txt
         : > "$dit"
         SIMCTL_CHILD_ATELIER_ESSAI=$(cat essais/parcours.js) SIMCTL_CHILD_ATELIER_TOUR=$tour \
             xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" > "$dit" 2>&1 &
         lance=$!
         n=0
-        while ! grep -q '^essai : fini' "$dit" && [ $n -lt 180 ] && kill -0 "$lance" 2> /dev/null; do
+        while ! grep -q '^essai : fini' "$dit" && [ $n -lt 360 ] && kill -0 "$lance" 2> /dev/null; do
             # Ce que le parcours demande au-dehors : une capture, une autre app devant puis la nôtre.
             if grep -q '^essai : capture ?' "$dit" && [ ! -f "$sortie/simulateur-$tour.png.fait" ]; then
                 xcrun simctl io "$id" screenshot "$sortie/simulateur-$tour.png" > /dev/null 2>&1
@@ -95,12 +89,34 @@ dans_le_simulateur() {
                 sleep 3
                 xcrun simctl launch "$id" "$IDENTIFIANT" > /dev/null
             fi
+            # S452 : longtemps derrière, le temps que l'écran verrouillé arrête et relance ; puis devant.
+            if grep -q '^essai : verrouillé ?' "$dit" && [ ! -f "$sortie/verrouille.fait" ]; then
+                touch "$sortie/verrouille.fait"
+                xcrun simctl launch "$id" com.apple.Preferences > /dev/null
+            fi
+            if grep -q '^essai : tombée derrière ?' "$dit" && [ ! -f "$sortie/tombee.fait" ]; then
+                touch "$sortie/tombee.fait"
+                xcrun simctl launch "$id" com.apple.Preferences > /dev/null
+            fi
+            if grep -q '^essai : tombée derrière, vue' "$dit" && [ ! -f "$sortie/relever.fait" ]; then
+                touch "$sortie/relever.fait"
+                xcrun simctl launch "$id" "$IDENTIFIANT" > /dev/null
+            fi
+            if grep -q '^essai : verrouillé, vu' "$dit" && [ ! -f "$sortie/retour.fait" ]; then
+                touch "$sortie/retour.fait"
+                xcrun simctl launch "$id" "$IDENTIFIANT" > /dev/null
+            fi
             sleep 0.5
             n=$((n + 1))
         done
+        # S452 : le deuxième lancement finit derrière, où le système tue l'app ; le troisième doit repartir de là.
+        if [ "$tour" = 2 ]; then
+            xcrun simctl launch "$id" com.apple.Preferences > /dev/null
+            sleep 2
+        fi
         xcrun simctl terminate "$id" "$IDENTIFIANT" || true
         wait "$lance" || true
-        rm -f "$sortie/simulateur-$tour.png.fait" "$sortie/derriere.fait" "$sortie/fichier.fait" "$sortie/export.fait"
+        rm -f "$sortie"/*.fait
         echo "Lancement $tour :"
         grep -E '^(essai|page|coque) : ' "$dit" || true
         grep -q '^essai : fini, 0 échec' "$dit" || bilan=1
@@ -113,7 +129,7 @@ dans_le_simulateur() {
             bilan=1
         fi
     done
-    echo "Captures : mac/build/iphone/simulateur-1.png, simulateur-export.png (la feuille de partage) et simulateur-2.png"
+    echo "Captures : mac/build/iphone/simulateur-1.png, simulateur-export.png (la feuille de partage), -2.png et -3.png"
     [ $bilan = 0 ] || { echo "Le parcours a échoué." >&2; exit 1; }
 }
 
@@ -204,31 +220,22 @@ case "$1" in
     ;;
 --essais)
     swiftc -parse-as-library -warnings-as-errors -o "$sortie/essais" essais/essais.swift Atelier/Tuyau.swift Atelier/Dossier.swift \
-        Atelier/Fichiers/DossierDePlus.swift
+        Atelier/Fichiers/DossierDePlus.swift Atelier/Vie/Loi.swift
     exec "$sortie/essais"
     ;;
 --simulateur)
     [ -n "$VITE" ] || preparer iphonesimulator
     construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
-    un_a_la_fois app ./iphone.sh --dans-le-simulateur
-    ;;
---dans-le-simulateur)
     dans_le_simulateur
     ;;
 --marges)
     [ -n "$VITE" ] || preparer iphonesimulator
     construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
-    un_a_la_fois app ./iphone.sh --marges-dans-le-simulateur
-    ;;
---marges-dans-le-simulateur)
     marges_dans_le_simulateur
     ;;
 --banc)
     [ -n "$VITE" ] || preparer
     construire -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
-    un_a_la_fois app ./iphone.sh --banc-dans-le-simulateur
-    ;;
---banc-dans-le-simulateur)
     banc_dans_le_simulateur
     ;;
 --signer)
@@ -258,7 +265,7 @@ for a in json.load(open(sys.argv[1]))['result']['devices']:
 FIN
         )
         rm -f "$sortie/appareils.json"
-        [ -n "$APPAREIL" ] || { echo "Aucun iPhone branché, déverrouillé et en mode développeur : xcrun devicectl list devices" >&2; exit 1; }
+        [ -n "$APPAREIL" ] || { echo "Aucun iPhone branché par câble, déverrouillé et en mode développeur : xcrun devicectl list devices. Par le Wi-Fi : APPAREIL=<son identifiant> $0 --installer" >&2; exit 1; }
     fi
     exec xcrun devicectl device install app --device "$APPAREIL" "$sortie/signee/Atelier.app"
     ;;

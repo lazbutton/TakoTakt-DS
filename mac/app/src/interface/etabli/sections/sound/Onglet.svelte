@@ -39,6 +39,10 @@
   let aRefaire = true;
   const dessin: Dessinable = {
     sale: true,
+    lacher() {
+      if (canvas !== undefined) canvas.width = canvas.height = 0;
+      aRefaire = true;
+    },
     dessiner() {
       const d = battement.direct;
       if (!aRefaire || canvas === undefined || d === null) return;
