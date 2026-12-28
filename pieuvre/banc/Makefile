@@ -3,12 +3,20 @@
 #   make -C pieuvre/banc               banc-crayon.nds
 #   make -C pieuvre/banc RAPIDE=1      banc-crayon-rapide.nds : le cœur du trait dans la mémoire rapide du code (pour savoir ;
 #                                      le jeu ne la prend pas, elle est au son)
+#   make -C pieuvre/banc CRAYON=1      banc-crayon-seul.nds : sans les dessins des pages, ce que coûtent les traits et les lettres
+#   make -C pieuvre/banc PROFIL=1      banc-crayon-profil.nds : où passe le temps de tous les dessins (outils/profil.sh banc)
 #   outils/mesurer.sh pieuvre/banc/banc-crayon.nds      lire ses chiffres (sous le verrou des apps)
 BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 
 ifeq ($(RAPIDE),1)
 NAME		:= banc-crayon-rapide
 DEFINES		:= -DRAPIDE
+else ifeq ($(CRAYON),1)
+NAME		:= banc-crayon-seul
+DEFINES		:= -DCRAYON_SEUL
+else ifeq ($(PROFIL),1)
+NAME		:= banc-crayon-profil
+DEFINES		:= -DMESURE_PROFIL=1
 else
 NAME		:= banc-crayon
 endif

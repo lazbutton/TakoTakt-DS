@@ -613,7 +613,7 @@ void ui_dessiner(int ecran)
     dessiner(ecran);
 #endif
 #ifdef MESURE_PROFIL
-    profil_image(MESURE_PROFIL == 1 || (MESURE_PAGE == 9 && PR_NEUVE));
+    profil_image(horloge_ms(), MESURE_PROFIL == 1 || (MESURE_PAGE == 9 && PR_NEUVE));
 #endif
 }
 

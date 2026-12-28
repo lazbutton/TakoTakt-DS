@@ -6,6 +6,7 @@
 #include "../../source/trait/tables.h"
 #include "../../essais/ecran_type.h"
 #include "donnees.h"
+#include "../../source/ui/profil.h"
 
 // Une page du banc d'avant : ses traits, en 1/16 de pixel, avec leur clarté.
 static void page(const vue_t *V, const int16_t *d)
@@ -19,8 +20,17 @@ int main(void)
     consoleDebugInit(DebugDevice_NOCASH); ecrans_init(); for (int i = 0; i < 30; i++) swiWaitForVBlank();
     vue_t H = vue_interface(HAUT), B = vue_interface(BAS), D = vue_dessin(HAUT, 4, 18); musique_t M = { 0 };
 
+#ifdef MESURE_PROFIL
+    profil_debut(); profil_vu = true;
+#endif
+#ifndef CRAYON_SEUL
     banc_accords(); banc_lecture(); banc_midi(); banc_projet(); banc_jouer(); banc_tenir(); banc_son(); banc_env(); banc_sons(); banc_futs();
-    banc_pas(); fprintf(stderr, "Fini.\n"); banc_poulpe(); banc_moments();
+    banc_pas();
+#ifdef MESURE_PROFIL
+    profil_fin();
+#endif
+    fprintf(stderr, "Fini.\n"); banc_poulpe(); banc_moments();
+#endif
 
     // l'iris qui vit : une mesure, dix images par seconde, la coupure qui tourne, une note toutes les trois doubles croches
     unsigned somme = 0, pire = 0, lent = 0; enum { IMAGES = 20 };

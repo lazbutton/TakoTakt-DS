@@ -464,31 +464,35 @@ void vider_vue(const vue_t *V) { vider(V, V->x0, V->y0, V->x1 - V->x0, V->y1 - V
 
 // --- Une lettre toute faite (le format : outils/lettres.mjs) ------------------------------------------------------------------
 
-CRAYON_RAPIDE void poser_lettre(const vue_t *V, const uint8_t *d, int x, int y, const uint8_t *T)
+// Trois pixels par mot : le plus clair l'emporte, un niveau nul ne change rien. C'est ce que les écrans font le plus.
+#define NIVEAU(i, n) do { const int v = T[(n) & 15]; if (p[i] < v) p[i] = (uint8_t)v; } while (0)
+CRAYON_RAPIDE SEULE static void lettre_entiere(uint8_t *rangee, const uint16_t *d, const uint8_t *T)
 {
-    x += (int8_t)d[0]; y += (int8_t)d[1]; int paquets = d[2], y0 = y; d += 3;
-    const int cx0 = V->x0, cx1 = V->x1, cy0 = V->y0, cy1 = V->y1; uint8_t *base = &ecran_image[V->ecran][0][0];
-    const bool dedans = x >= cx0 && x + 32 <= cx1;           // une lettre ne fait jamais 32 pixels de large
-    while (paquets--)
+    uint8_t *p = rangee;
+    for (unsigned w; (w = *d++) != 0; p += 3)
     {
-        int fois = *d++; const uint8_t *debut = d;
-        for (; fois > 0; fois--, y++)
-        {
-            d = debut; int i = x; uint8_t *p = base + y * ECRAN_L + x; const bool voir = y >= cy0 && y < cy1;
-            for (unsigned m; (m = *d++) != 0;)
-            {
-                int saut = (int)(m >> 4), n = (int)(m & 15); i += saut; p += saut;
-                if (!voir) { d += (n + 1) >> 1; continue; }
-                if (dedans)
-                    for (; n > 0; n -= 2)
-                    {
-                        unsigned o = *d++; int v = T[o >> 4]; if (*p < v) *p = (uint8_t)v;
-                        if (n > 1) { v = T[o & 15]; if (p[1] < v) p[1] = (uint8_t)v; p += 2; i += 2; } else { p++; i++; }
-                    }
-                else
-                    for (int k = 0; k < n; k++, p++, i++) { unsigned o = k & 1 ? *d++ & 15u : *d >> 4; if (i >= cx0 && i < cx1) poser(p, T[o]); if (!(k & 1) && k == n - 1) d++; }
-            }
-        }
+        if (w & 0x8000) p = rangee += ECRAN_L;
+        p += w >> 12 & 7;
+        NIVEAU(0, w >> 8); NIVEAU(1, w >> 4); NIVEAU(2, w);
     }
-    y0 = maxi(y0, cy0); y = mini(y, cy1) - 1; if (y0 <= y) ecran_salir(V->ecran, y0, y);
+}
+// La même au bord de la découpe.
+static SEULE void lettre_coupee(const vue_t *V, uint8_t *rangee, int x, int y, const uint16_t *d, const uint8_t *T)
+{
+    int i = 0;
+    for (unsigned w; (w = *d++) != 0; i += 3)
+    {
+        if (w & 0x8000) { i = 0; y++; rangee += ECRAN_L; }
+        i += w >> 12 & 7; if (y < V->y0 || y >= V->y1) continue;
+        for (int k = 0; k < 3; k++) if (x + i + k >= V->x0 && x + i + k < V->x1) poser(rangee + i + k, T[w >> (8 - 4 * k) & 15]);
+    }
+}
+void poser_lettre(const vue_t *V, const uint16_t *d, int x, int y, const uint8_t *T)
+{
+    x += (int8_t)(d[0] & 255); y += (int8_t)(d[0] >> 8); const int l = d[1] & 255, h = d[1] >> 8;
+    if (x >= V->x1 || x + l <= V->x0 || y >= V->y1 || y + h <= V->y0) return;
+    uint8_t *rangee = &ecran_image[V->ecran][0][0] + y * ECRAN_L + x;
+    if (x >= V->x0 && x + l <= V->x1 && y >= V->y0 && y + h <= V->y1) lettre_entiere(rangee, d + 2, T);
+    else lettre_coupee(V, rangee, x, y, d + 2, T);
+    ecran_salir(V->ecran, maxi(y, V->y0), mini(y + h, V->y1) - 1);
 }

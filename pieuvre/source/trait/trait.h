@@ -75,7 +75,7 @@ static inline void ecran_salir(int e, int y0, int y1)           // les rangées 
     if (y0 <= y1) ecran_sale[e] |= (2u << y1) - (1u << y0);
 }
 
-// Pour lettres.c : une lettre toute faite. `T` : l'octet de chacun de ses seize niveaux.
-void poser_lettre(const vue_t *V, const uint8_t *image, int x, int y, const uint8_t *T);
+// Pour lettres.c : une lettre toute faite. `T` : l'octet de chacun de ses seize niveaux (0 pour le premier).
+void poser_lettre(const vue_t *V, const uint16_t *image, int x, int y, const uint8_t *T);
 
 #endif
