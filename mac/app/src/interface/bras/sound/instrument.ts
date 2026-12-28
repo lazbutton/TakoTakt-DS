@@ -1,0 +1,204 @@
+// Les cases d'un instrument, groupe par groupe : MAIN (ses huit molettes), OSC, FILTER, ENV. Les LFO sont dans
+// mouvement.ts, les effets dans chaine.ts. Chaque case dit son dessin ; huit cases, deux rangées de quatre.
+import { reglage, type IdReglage } from '../../../gen/registre';
+import { lesHuit, macroVide, valeurDe, type Adresse, type Projet } from '../../../modele';
+import { auMilieu, type RangDesHuit } from '../../../modele/futs/huit';
+import { dessiner as leBoulier, FICHE as BOULIER, type Etat as DuBoulier } from '../../etabli/ecrans/boulier';
+import type { Ecran } from '../../pupitre/ecrans/tous.js';
+import { pageDuBoulier } from '../../pupitre/pages';
+import { SOUND as T } from '../../textes/bras-sound';
+import {
+  avecEnPlus,
+  dessinDe,
+  dire,
+  ensemble,
+  marionnette,
+  montrer,
+  motDuChoix,
+  regler,
+  remettre,
+  type Dessin,
+  type Montre,
+} from './montre';
+import { casesDuMod } from './mouvement';
+
+export type Case = Montre | null;
+
+const lire = (p: Projet, tranche: number, id: IdReglage, rang = 0): number => valeurDe(p, { tranche, rang, id });
+/** Le nom du son et celui de la piste se lisent déjà sous le dessin : ses cartouches restent vides. */
+const SANS_CARTOUCHE = (): Readonly<Record<string, unknown>> => ({ nom: '', piste: '' });
+
+// --- MAIN ---------------------------------------------------------------------------------------------
+
+/** Les huit molettes de la piste, les mêmes que sur le Mac et sous les doigts d'un contrôleur. */
+export function lesHuitCases(p: Projet, tranche: number, kit: boolean): readonly Case[] {
+  const son = p.pistes[tranche]?.son;
+  return lesHuit(kit).map((nom, rang) => {
+    const adresse: Adresse = { tranche, rang, id: 'macro.valeur' };
+    const deuxCotes = kit && auMilieu(rang as RangDesHuit);
+    const m = montrer(p, adresse, {
+      // Un son d'avant, ou réassigné sur le Mac, a les siens.
+      nom: (son?.macros[rang]?.nom ?? '') || nom,
+      vain: son === undefined || macroVide(son, rang),
+      dessin: avecEnPlus(dessinDe(p, adresse), SANS_CARTOUCHE),
+    });
+    const v = lire(p, tranche, 'macro.valeur', rang);
+    const accord = Math.round(((v - 50) * 24) / 50);
+    return {
+      ...m,
+      centre: deuxCotes ? 0.5 : 0,
+      dit: kit && rang === 0 ? `${accord > 0 ? '+' : ''}${accord}` : String(Math.round(v)),
+    };
+  });
+}
+
+// --- OSC ----------------------------------------------------------------------------------------------
+
+/** L'onde « Table », la torsion éteinte, le mélange en FM : ce qui décide de ce qui s'entend. */
+const TABLE = reglage('osc1.onde').choix.indexOf('Table');
+const SANS_TORSION = 0;
+const FM = reglage('melange.mode').choix.indexOf('FM');
+
+const BOULIER_ECRAN: Ecran = {
+  FICHE: BOULIER,
+  dessiner: (toile, etat) => leBoulier(toile, etat as unknown as DuBoulier),
+};
+const leBoulierSur = (tranche: number, osc: number, molette: number): Dessin => ({
+  page: { ...pageDuBoulier(tranche, osc), molette },
+  dessin: BOULIER_ECRAN,
+});
+
+/** Un oscillateur, de 1 à 3 : son onde et sa hauteur ; son unisson, et sa table ou sa torsion selon l'onde. */
+export function casesDeLOsc(p: Projet, tranche: number, n: 1 | 2 | 3): readonly Case[] {
+  const a = (id: IdReglage): Adresse => ({ tranche, rang: 0, id });
+  const table = lire(p, tranche, `osc${n}.onde`) === TABLE;
+  return [
+    montrer(p, a(`osc${n}.onde`)),
+    montrer(p, a(`osc${n}.demi_tons`), { dessin: leBoulierSur(tranche, n - 1, 0) }),
+    montrer(p, a(`osc${n}.fin`), { dessin: leBoulierSur(tranche, n - 1, 1) }),
+    niveau(p, tranche, n),
+    montrer(p, a(`osc${n}.unisson`)),
+    montrer(p, a(`osc${n}.ecart`), { vain: lire(p, tranche, `osc${n}.unisson`) <= 1 }),
+    ...(table
+      ? [montrer(p, a(`osc${n}.table`)), montrer(p, a(`osc${n}.position`))]
+      : [
+          montrer(p, a(`osc${n}.torsion`)),
+          montrer(p, a(`osc${n}.quantite`), { vain: lire(p, tranche, `osc${n}.torsion`) === SANS_TORSION }),
+        ]),
+  ];
+}
+/** Son niveau : zéro s'il est éteint ; le monter l'allume, du même geste. */
+function niveau(p: Projet, tranche: number, n: 1 | 2 | 3): Montre {
+  const adresse: Adresse = { tranche, rang: 0, id: `melange.osc${n}` };
+  const actif: Adresse = { tranche, rang: 0, id: `osc${n}.actif` };
+  const allume = valeurDe(p, actif) === 1;
+  const m = montrer(p, adresse, {
+    dessin: leBoulierSur(tranche, n - 1, 2),
+    avec: { id: actif.id, vaut: 1, quand: (v) => v > 0 },
+  });
+  return {
+    ...m,
+    ...(allume ? {} : { place: 0, dit: dire(reglage(adresse.id), 0) }),
+    ecrire: (place, depart) =>
+      place === depart?.place ? remettre(p, depart.projet, [actif, adresse]) : m.ecrire(place),
+  };
+}
+/** Ce que les trois ont en commun, et la voix : le sub, comment ils se mêlent, le bruit ; le jeu, la glisse, la main. */
+export function casesDeLaVoix(p: Projet, tranche: number): readonly Case[] {
+  const a = (id: IdReglage): Adresse => ({ tranche, rang: 0, id });
+  const fm = marionnette(
+    tranche,
+    'fm',
+    2,
+    (q) => ({ source: 1, but: 1, quantite: Math.round(lire(q, tranche, 'melange.fm')) }),
+    () => [T.sources.fm, T.hauteur],
+  );
+  return [
+    montrer(p, a('melange.sub')),
+    montrer(p, a('melange.mode'), { dessin: leBoulierSur(tranche, 0, 3) }),
+    montrer(p, a('melange.fm'), { dessin: fm, vain: lire(p, tranche, 'melange.mode') !== FM }),
+    montrer(p, a('melange.bruit'), { dessin: lIris(p, tranche, 1, 3) }),
+    montrer(p, a('melange.jeu')),
+    montrer(p, a('melange.glisse')),
+    montrer(p, a('ampli.velocite')),
+    montrer(p, a('ampli.molette')),
+  ];
+}
+
+// --- FILTER -------------------------------------------------------------------------------------------
+
+const COUPURE = 0;
+const typeDe = (p: Projet, tranche: number, n: 1 | 2): string =>
+  lire(p, tranche, `filtre${n}.actif`) === 0
+    ? T.eteint
+    : motDuChoix(reglage(`filtre${n}.type`).choix[lire(p, tranche, `filtre${n}.type`)] ?? '');
+/** L'iris d'un filtre, son type à la place du nom du son, sa coupure en hertz. */
+function lIris(p: Projet, tranche: number, n: 1 | 2, molette: number): Dessin {
+  const d = avecEnPlus(dessinDe(p, { tranche, rang: 0, id: `filtre${n}.coupure` }), (q) => ({
+    nom: typeDe(q, tranche, n),
+    piste: '',
+  }));
+  return {
+    page: { ...d.page, molette, cle: `iris ${tranche} filtre${n}` },
+    ecrits: (q) => [dire(reglage(`filtre${n}.coupure`), lire(q, tranche, `filtre${n}.coupure`))],
+  };
+}
+
+/** Un filtre, 1 ou 2. Ce qui mène sa coupure (son enveloppe, la hauteur, la force) se voit sur la marionnette. */
+export function casesDuFiltre(p: Projet, tranche: number, n: 1 | 2): readonly Case[] {
+  const a = (nom: string): Adresse => ({ tranche, rang: 0, id: `filtre${n}.${nom}` as IdReglage });
+  // Régler un filtre éteint l'allume.
+  const avec = { id: `filtre${n}.actif`, vaut: 1 } as const;
+  const mene = (nom: 'env' | 'suivi' | 'velocite', source: number): Dessin =>
+    marionnette(
+      tranche,
+      `filtre${n} ${nom}`,
+      2,
+      (q) => ({ source, but: COUPURE, quantite: Math.round(lire(q, tranche, `filtre${n}.${nom}`)) }),
+      () => [T.sources[nom], T.coupure],
+    );
+  return [
+    type(p, tranche, n),
+    montrer(p, a('coupure'), { avec, dessin: lIris(p, tranche, n, 0) }),
+    montrer(p, a('reso'), { avec, dessin: lIris(p, tranche, n, 1) }),
+    montrer(p, a('env'), { avec, dessin: mene('env', 2) }),
+    montrer(p, a('suivi'), { avec, dessin: mene('suivi', 5) }),
+    montrer(p, a('velocite'), { avec, dessin: mene('velocite', 4) }),
+    montrer(p, a('saturation'), { avec, dessin: lIris(p, tranche, n, 2) }),
+    montrer(p, { tranche, rang: 0, id: 'melange.bruit' }, { dessin: lIris(p, tranche, n, 3) }),
+  ];
+}
+/** Éteint, puis ses types. */
+function type(p: Projet, tranche: number, n: 1 | 2): Montre {
+  const adresse: Adresse = { tranche, rang: 0, id: `filtre${n}.type` };
+  const actif: Adresse = { tranche, rang: 0, id: `filtre${n}.actif` };
+  const allume = valeurDe(p, actif) === 1;
+  const m = montrer(p, adresse, { dessin: lIris(p, tranche, n, -1) });
+  return {
+    ...m,
+    choix: (m.choix ?? 0) + 1,
+    place: allume ? m.place + 1 : 0,
+    dit: typeDe(p, tranche, n),
+    ecrire(place, depart) {
+      if (place === depart?.place) return remettre(p, depart.projet, [actif, adresse]);
+      const la = place > 0 ? 1 : 0;
+      return ensemble([
+        ...(valeurDe(p, actif) === la ? [] : [regler(actif, la)]),
+        ...(la === 0 || place - 1 === m.place ? [] : [regler(adresse, place - 1)]),
+      ]);
+    },
+  };
+}
+
+// --- ENV ----------------------------------------------------------------------------------------------
+
+const TEMPS = ['attaque', 'declin', 'maintien', 'relache'] as const;
+const enveloppe = (p: Projet, tranche: number, module: string, noms?: readonly string[]): readonly Case[] =>
+  TEMPS.map((nom, i) =>
+    montrer(p, { tranche, rang: 0, id: `${module}.${nom}` as IdReglage }, { ...(noms?.[i] ? { nom: noms[i] } : {}) }),
+  );
+/** Le volume et le filtre l'un sous l'autre ; puis MOD, et ce qu'elle mène. */
+export const casesDeLEnveloppe = (p: Projet, tranche: number, quel: number): readonly Case[] =>
+  quel === 0
+    ? [...enveloppe(p, tranche, 'env_ampli'), ...enveloppe(p, tranche, 'env_filtre', T.duFiltre)]
+    : [...enveloppe(p, tranche, 'env_mod'), ...casesDuMod(p, tranche), null, null];
