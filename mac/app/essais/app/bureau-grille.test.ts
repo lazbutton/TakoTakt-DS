@@ -1,0 +1,333 @@
+// COMPO dans la nouvelle fenêtre du Mac (S610), devant le vrai moteur et sous une vraie souris : écrire une mélodie, une
+// basse, des accords, une boucle ; prendre, copier, pousser ; les lettres et les mesures ; le temps qu'une note met à se
+// voir ; des gestes au hasard, qui se défont tous. Les photos aux quatre tailles : mac/build/bureau-photos/.
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { attraper, type Projet } from '../../src/modele';
+import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
+import { hasard, type Bilan } from './bureau-hasard';
+import { laDemoReprise, projetFait, regle, s } from './parcours';
+
+const BUILD = join(import.meta.dirname, '../../../build');
+const PHOTOS = join(BUILD, 'bureau-photos');
+mkdirSync(PHOTOS, { recursive: true });
+const photo = async (b: BureauOuvert, nom: string): Promise<void> =>
+  copyFileSync(await b.photo(nom), join(PHOTOS, `${nom}.png`));
+
+afterEach(toutFermer);
+
+const A = `${ICI}.atelier`;
+const E = `${ICI}.ecriture`;
+const [BASSE, MELODIE, BATTERIE] = [1, 3, 4] as const;
+/** La démo, sa mélodie vidée sur une mesure ; et sa batterie changée en boucle, si on veut. */
+function leMorceau(boucle = false): Projet {
+  const p = projetFait(laDemoReprise(), [
+    { op: 'vider_motif', tranche: MELODIE },
+    regle(MELODIE, 'motif.longueur', 16),
+  ]);
+  if (!boucle) return p;
+  const tranches = Array.from({ length: 8 }, () => Buffer.alloc(48_000).toString('base64'));
+  return projetFait(p, [attraper(p, { mesures: 2, tempo: 124, frequence: 48_000, canaux: 1, gain: 0, tranches }, { tranche: BATTERIE })]); // prettier-ignore
+}
+/** Les notes de la phrase : « pas:hauteur×durée ». */
+const notes = (b: BureauOuvert): Promise<string> =>
+  b.app.page(`${E}.notes.map((x) => x.k + ':' + x.hauteur + '×' + x.duree).join(' ')`);
+const pas = async (b: BureauOuvert): Promise<number[]> => (await notes(b)).split(' ').filter((x) => x !== '').map((x) => parseInt(x, 10)); // prettier-ignore
+const prises = (b: BureauOuvert): Promise<number[]> => b.app.page(`[...${E}.sel]`);
+/** Le milieu de cette case, de 0 à 1 dans la cible : le pas k sur n, la ligne l sur nb. */
+const dans = (k: number, l: number, n = 16, nb = 1): [number, number] => [(k + 0.5) / n, (l + 0.5) / nb];
+const lignes = async (b: BureauOuvert): Promise<number> => {
+  const h = (await b.ou('grille')).h / (await b.app.page<number>(`${ICI}.ecran.place.s`));
+  return Math.min(Math.max(Math.floor(h / 17), 9), 22);
+};
+/** Le morceau, clés rangées : un « défaire » les rend dans un autre ordre. */
+const morceau = (b: BureauOuvert): Promise<string> =>
+  b.app
+    .page(`(() => { const r = (x) => Array.isArray(x) ? x.map(r) : x !== null && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, r(x[k])])) : x;
+    const { ecran, ...p } = ${A}.projet; return JSON.stringify(r(p)); })()`);
+
+describe('une mélodie, à la souris seule', () => {
+  it('poser, allonger, pousser, ôter : chaque geste, un seul « défaire »', async () => {
+    const b = await ouvrirLeBureau('bureau-melodie', TAILLES.portable, { projet: leMorceau() });
+    await b.cliquer('ligne 4');
+    const nb = await lignes(b);
+    const { l, h } = await b.ou('grille');
+    const [w, r] = [l / 16, h / nb];
+    expect(await notes(b)).toBe('');
+    /** Fait ce geste, vérifie ce qu'il donne, le défait d'un coup, le refait. */
+    const geste = async (
+      faire: () => Promise<void>,
+      attendu: (avant: string, apres: string) => void,
+    ): Promise<void> => {
+      const avant = await notes(b);
+      await faire();
+      const apres = await notes(b);
+      attendu(avant, apres);
+      await b.cliquer('défaire');
+      expect(await notes(b)).toBe(avant);
+      await b.cliquer('refaire');
+      expect(await notes(b)).toBe(apres);
+    };
+    // Cliquer pose ; tirer du même geste allonge.
+    await geste(() => b.cliquer('grille', { ou: dans(2, 5, 16, nb) }), (_, x) => expect(x).toMatch(/^2:\d+×1$/)); // prettier-ignore
+    await geste(() => b.tirer('grille', 2.1 * w, 0, { ou: dans(6, 3, 16, nb) }), (_, x) => expect(x).toMatch(/ 6:\d+×3$/)); // prettier-ignore
+    // Par son milieu, elle se pousse : deux pas, une ligne plus haut. Le premier clic l'a déjà choisie, tirer ne l'ôte pas.
+    await geste(() => b.tirer('grille', 2 * w, -r, { ou: dans(6, 3, 16, nb) }), (_, x) => expect(x).toMatch(/ 8:\d+×3$/)); // prettier-ignore
+    // Par son bout droit, elle s'allonge.
+    await geste(() => b.tirer('grille', 2 * w, 0, { ou: [(11 - 0.1) / 16, 2.5 / nb] }), (_, x) => expect(x).toMatch(/ 8:\d+×5$/)); // prettier-ignore
+    // Recliquer l'ôte ; le bouton droit aussi.
+    await b.cliquer('grille', { ou: dans(2, 5, 16, nb) });
+    await geste(() => b.cliquer('grille', { ou: dans(2, 5, 16, nb) }), (_, x) => expect(x).toMatch(/^8:\d+×5$/)); // prettier-ignore
+    await geste(() => b.cliquer('grille', { ou: dans(8, 2, 16, nb), droit: true }), (_, x) => expect(x).toBe('')); // prettier-ignore
+    expect(await b.plaintes()).toEqual([]);
+    await b.sansReproche();
+  });
+
+  it('SELECT prend plusieurs notes ; COPY, DOUBLE, une autre lettre, PASTE, vider ; et le clavier fait pareil', async () => {
+    const b = await ouvrirLeBureau('bureau-prendre', TAILLES.portable, { projet: leMorceau() });
+    await b.cliquer('ligne 4');
+    const nb = await lignes(b);
+    const { l, h } = await b.ou('grille');
+    for (const [k, i] of [[0, 4], [1, 3], [2, 5]] as const) await b.cliquer('grille', { ou: dans(k, i, 16, nb) }); // prettier-ignore
+    const trois = await notes(b);
+    await b.cliquer('SELECT');
+    await b.tirer('grille', l * 0.2, h * 0.9, { ou: [0.002, 0.02] });
+    expect(await prises(b)).toEqual([0, 1, 2]);
+    expect(await notes(b)).toBe(trois);
+    await photo(b, 'grille-prises');
+    // Doublées au temps suivant, et prises à leur tour.
+    await b.cliquer('DOUBLE');
+    expect(await pas(b)).toEqual([0, 1, 2, 4, 5, 6]);
+    expect(await prises(b)).toEqual([4, 5, 6]);
+    // Tirer l'une les pousse toutes ; un seul « défaire ».
+    await b.tirer('grille', (4 * l) / 16, 0, { ou: dans(5, 3, 16, nb) });
+    expect(await pas(b)).toEqual([0, 1, 2, 8, 9, 10]);
+    await b.cliquer('COPY');
+    await b.cliquer('DONE');
+    // Dans une autre lettre, à la même place.
+    await b.cliquer('variation C');
+    await b.attendre('la piste est en C', `${E}.vue.depart === 2`);
+    expect(await notes(b)).toBe('');
+    await b.cliquer('PASTE');
+    expect(await pas(b)).toEqual([8, 9, 10]);
+    expect(await b.app.page(`${A}.valeur({ tranche: 3, rang: 0, id: 'motif.depart' })`)).toBe(2);
+    // Les réglages valent pour toutes, écarts gardés.
+    await b.tirer('réglage pas.velocite', -30, 0);
+    const forces = await b.app.page<number[]>(`${E}.notes.map((x) => x.velocite)`);
+    expect(new Set(forces).size).toBe(1);
+    expect(forces[0]).toBeLessThan(100);
+    await b.frapper('z', { cmd: true });
+    expect(await b.app.page(`${E}.notes.every((x) => x.velocite === 100)`)).toBe(true);
+
+    // Au clavier : pousser, d'une octave avec ⇧, copier, coller, doubler, ôter, tout prendre, lâcher.
+    const avant = await notes(b);
+    await b.frapper('ArrowRight');
+    expect(await pas(b)).toEqual([9, 10, 11]);
+    await b.frapper('ArrowUp', { maj: true });
+    const hautes = await b.app.page<number[]>(`${E}.notes.map((x) => x.hauteur)`);
+    expect(hautes.map((n, i) => n - Number(avant.split(' ')[i]?.split(/[:×]/)[1]))).toEqual([12, 12, 12]);
+    await b.frapper('ArrowLeft', { maj: true });
+    expect(await pas(b)).toEqual([5, 6, 7]);
+    await b.frapper('d', { cmd: true });
+    expect(await pas(b)).toEqual([5, 6, 7, 9, 10, 11]);
+    await b.frapper('x', { cmd: true });
+    expect(await pas(b)).toEqual([5, 6, 7]);
+    await b.frapper('v', { cmd: true });
+    expect(await pas(b)).toEqual([5, 6, 7, 9, 10, 11]);
+    await b.frapper('a', { cmd: true });
+    expect(await prises(b)).toHaveLength(6);
+    await b.frapper('Escape');
+    expect(await prises(b)).toEqual([]);
+    await b.frapper('a', { cmd: true });
+    await b.frapper('Backspace');
+    expect(await notes(b)).toBe('');
+    for (let i = 0; i < 7; i++) await b.frapper('z', { cmd: true });
+    expect(await notes(b)).toBe(avant);
+
+    // La phrase s'allonge et redit ce qu'elle a ; vider n'ôte que ce qu'on voit.
+    await b.cliquer('variation A');
+    await b.attendre('la piste est en A', `${E}.vue.depart === 0`);
+    await b.cliquer('2 mesures');
+    expect(await pas(b)).toEqual([0, 1, 2, 8, 9, 10, 16, 17, 18, 24, 25, 26]);
+    await b.cliquer('vider');
+    expect(await notes(b)).toBe('');
+    await b.cliquer('1 mesures');
+    await b.cliquer('variation C');
+    await b.attendre('la piste est en C', `${E}.vue.depart === 2`);
+    expect(await notes(b)).toBe(avant);
+    expect(await b.plaintes()).toEqual([]);
+    await b.sansReproche();
+  });
+});
+
+describe('les autres bras', () => {
+  it('une basse par degrés, des accords, un arpège, une boucle', async () => {
+    const b = await ouvrirLeBureau('bureau-bandes', TAILLES.portable, { projet: leMorceau(true) });
+    // La basse : ses degrés, l'octave en haut.
+    await b.cliquer('ligne 2');
+    await b.cliquer('vider');
+    await b.cliquer('grille', { ou: dans(3, 0, 16, 6) });
+    await b.cliquer('grille', { ou: dans(5, 5, 16, 6) });
+    expect(await notes(b)).toBe('3:4×1 5:5×1');
+    // NOTE, au panneau : un choix de plus.
+    await b.cliquer('réglage pas.degre');
+    await b.cliquer('réglage pas.degre');
+    expect(await b.app.page(`${A}.valeur({ tranche: ${BASSE}, rang: 5, id: 'pas.degre' })`)).toBe(0);
+    // Les accords et l'arpège : la hauteur est la force, tirer la règle.
+    for (const place of [1, 3]) {
+      await b.cliquer(`ligne ${place}`);
+      await b.cliquer('vider');
+      const { l, h } = await b.ou('grille');
+      await b.tirer('grille', (2 * l) / 16, 0, { ou: dans(4, 0.1) });
+      expect(await notes(b)).toBe('4:0×3');
+      const v0 = await b.app.page<number>(`${E}.notes[0].velocite`);
+      await b.tirer('grille', 0, -h * 0.2, { ou: dans(4, 0.2) });
+      expect(await b.app.page<number>(`${E}.notes[0].velocite`)).toBeGreaterThan(v0);
+      await b.tirer('grille', (3 * l) / 16, 0, { ou: dans(5, 0.2) });
+      expect(await notes(b)).toBe('7:0×3');
+    }
+    // La boucle : huit tranches ; en pousser une prend la place d'une autre, SLICE la change.
+    await b.cliquer('ligne 5');
+    expect(await notes(b)).toBe('0:0×4 4:1×4 8:2×4 12:3×4 16:4×4 20:5×4 24:6×4 28:7×4');
+    const { l } = await b.ou('grille');
+    await b.tirer('grille', (4 * l) / 32, 0, { ou: dans(0, 0.2, 32) });
+    expect(await notes(b)).toBe('4:0×4 8:2×4 12:3×4 16:4×4 20:5×4 24:6×4 28:7×4');
+    await b.cliquer('défaire');
+    expect(await pas(b)).toHaveLength(8);
+    await b.cliquer('grille', { ou: dans(28, 0.4, 32) });
+    await b.tirer('réglage tranche', -60, 0);
+    expect((await notes(b)).endsWith('28:4×4')).toBe(true);
+    await photo(b, 'grille-boucle');
+    expect(await b.hors()).toEqual([]);
+    expect(await b.petites()).toEqual([]);
+    expect(await b.plaintes()).toEqual([]);
+    await b.sansReproche();
+  });
+
+  it('la grille montre la variation qui joue ; une lettre attend la mesure, puis part', async () => {
+    const b = await ouvrirLeBureau('bureau-lettres', TAILLES.portable, { projet: leMorceau() });
+    await b.cliquer('ligne 4');
+    const nb = await lignes(b);
+    await b.cliquer('variation B');
+    await b.attendre('B', `${E}.vue.depart === 1`);
+    await b.cliquer('grille', { ou: dans(7, 4, 16, nb) });
+    await b.cliquer('variation A');
+    await b.attendre('A', `${E}.vue.depart === 0`);
+    expect(await notes(b)).toBe('');
+    await b.cliquer('lecture');
+    await b.attendre('la lecture avance', `window.ici?.pas_morceau > 1`);
+    await b.cliquer('variation B');
+    // On voit déjà B, qui attend ; ce qui joue est encore A.
+    await b.attendre('B attend', `${ICI}.magasin.variations?.attendent[3] === 1`);
+    expect(await pas(b)).toEqual([7]);
+    await photo(b, 'grille-attend');
+    await b.attendre('B joue', `${ICI}.magasin.variations?.jouent[3] === 1 && ${ICI}.magasin.variations.attendent[3] === 255`); // prettier-ignore
+    expect(await pas(b)).toEqual([7]);
+    // Et c'est bien cette note-là que joue le moteur : la mélodie sonne dans son pas, pas avant.
+    await b.oublier();
+    await b.attendre('un tour', `window.releves.filter((r) => r.pas !== null).length > 60`);
+    expect(await b.crete(MELODIE, 7, 9)).toBeGreaterThan(-60);
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
+describe('vite', () => {
+  it('une note posée se voit en moins de 20 ms, à 2560 × 1440 sur quatre mesures', async () => {
+    const b = await ouvrirLeBureau('bureau-vite-grille', TAILLES.grande, { projet: leMorceau(), finesse: 2 });
+    await b.cliquer('ligne 4');
+    await b.cliquer('4 mesures');
+    await b.cliquer('lecture');
+    await b.attendre('la lecture avance', `${ICI}.battement.direct.pas > 2`);
+    // De l'événement de la souris, daté par le système, à la première image qui porte la note, peinte.
+    const l = await b.app.page<{ note: number[]; image: number; tout: number }>(`(async () => {
+      const e = ${ICI}.ecran, c = document.querySelector('.bureau canvas'), q = () => e.cibles.find((x) => x.nom === 'grille');
+      const { s } = e.place, note = [];
+      for (let i = 0; i < 40; i++) {
+        const g = q(), x = (g.x + ((i * 7) % 64 + 0.5) * g.l / 64) * s, y = (g.y + g.h * (0.2 + 0.015 * i)) * s;
+        const ev = (t) => new PointerEvent(t, { clientX: x, clientY: y, button: 0, pointerId: 1, bubbles: true, cancelable: true });
+        const n = ${E}.notes.length, de = performance.now();
+        c.setPointerCapture = () => {};
+        c.dispatchEvent(ev('pointerdown'));
+        const fait = performance.now();
+        const peinte = await new Promise((ok) => requestAnimationFrame(() => ok(performance.now())));
+        c.dispatchEvent(ev('pointerup'));
+        if (${E}.notes.length > n) note.push([fait - de, peinte - de]);
+        await new Promise((ok) => setTimeout(ok, 30));
+      }
+      const mesurer = (avant, fois = 100) => { let t = 0; for (let i = 0; i < fois; i++) { avant(); const de = performance.now(); e.image(); t += performance.now() - de; } return t / fois; };
+      const [n, k] = [e.images, e.cout];
+      await new Promise((ok) => setTimeout(ok, 1500));
+      const image = (e.cout - k) / (e.images - n);
+      const tout = mesurer(() => { e.rangees = ''; });
+      return { note, image, tout };
+    })()`);
+    const [calcul, peinte] = [0, 1].map((i) => (l.note as unknown as number[][]).map((x) => x[i] ?? 0).toSorted((x, y) => x - y)); // prettier-ignore
+    if (calcul === undefined || peinte === undefined) throw new Error('rien de mesuré');
+    const milieu = (x: number[]): number => Number((x[Math.floor(x.length / 2)] ?? 0).toFixed(1));
+    const dit = { posees: calcul.length, 'dessinée, ms (milieu, pire)': [milieu(calcul), Number((calcul.at(-1) ?? 0).toFixed(1))], 'à l’image suivante, ms': [milieu(peinte), Number((peinte.at(-1) ?? 0).toFixed(1))], 'une image en lecture, ms': Number(l.image.toFixed(2)), 'tout redessiner, ms': Number(l.tout.toFixed(2)) }; // prettier-ignore
+    writeFileSync(join(BUILD, 'bureau-grille-vitesse.txt'), `${s(dit)}\n2560 × 1440, deux pixels par point, quatre mesures, en lecture\n`); // prettier-ignore
+    expect(calcul.length).toBeGreaterThan(20);
+    expect(milieu(peinte)).toBeLessThan(20);
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
+describe('des gestes au hasard', () => {
+  it('huit mille sur la grille, sans erreur', async () => {
+    const b = await ouvrirLeBureau('bureau-hasard-grille', TAILLES.portable, { projet: leMorceau(true) });
+    const graine = Number(process.env['BUREAU_GRAINE'] ?? 11);
+    for (let i = 0; i < 4; i++) {
+      const r = await b.app.page<Bilan>(hasard(graine + i, 2000, 'grille'));
+      expect(r.erreurs).toEqual([]);
+      expect(r.dehors).toEqual([]);
+      expect([r.n, r.moteur]).toEqual([2000, 'pret']);
+    }
+    expect(await b.plaintes()).toEqual([]);
+  });
+  it('tout défaire rend le morceau d’où l’on est parti, chaque fois', async () => {
+    const b = await ouvrirLeBureau('bureau-defaire', TAILLES.portable, { projet: leMorceau(true) });
+    const de = await morceau(b);
+    for (let i = 0; i < 12; i++) {
+      const r = await b.app.page<Bilan>(hasard(100 + i, 60, 'grille'));
+      expect(r.erreurs).toEqual([]);
+      await b.app.page(`(() => { for (let n = 0; n < 2000 && ${A}.aAnnuler !== null; n++) ${A}.annuler(); })()`);
+      expect((await morceau(b)) === de, `tirage ${i}`).toBe(true);
+    }
+  });
+});
+
+describe('à l’œil', () => {
+  for (const [nom, taille] of Object.entries(TAILLES))
+    it(`les photos à ${taille.join(' × ')}`, async () => {
+      const b = await ouvrirLeBureau(`bureau-grille-${nom}`, taille, { projet: leMorceau(), finesse: 2 });
+      await b.cliquer('lecture');
+      await b.attendre('la lecture avance', `${ICI}.battement.direct.pas > 5`);
+      await photo(b, `grille-accords-${nom}`);
+      for (const place of [2, 4]) {
+        await b.cliquer(`ligne ${place}`);
+        if (place === 4) {
+          const nb = await lignes(b);
+          await b.cliquer('2 mesures');
+          for (const [k, i, d] of [
+            [0, 5, 3],
+            [4, 3, 1],
+            [8, 2, 6],
+            [16, 4, 2],
+            [22, 6, 1],
+            [26, 1, 4],
+          ] as const) {
+            // prettier-ignore
+            const { l } = await b.ou('grille');
+            await b.tirer('grille', ((d - 1) * l) / 32, 0, { ou: dans(k, i, 32, nb) });
+          }
+        }
+        await photo(b, `grille-${place === 2 ? 'basse' : 'melodie'}-${nom}`);
+        expect(await b.hors()).toEqual([]);
+        expect(await b.petites()).toEqual([]);
+      }
+      expect(await b.plaintes()).toEqual([]);
+    });
+});

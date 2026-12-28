@@ -1,0 +1,157 @@
+// Les réglages du pas, sous la grille : VEL, LENGTH, CHANCE, ROLL, NUDGE, et ce que son bras a en plus. Ils valent pour
+// toutes les notes prises à la fois : un nombre avance chez chacune depuis sa valeur à elle, un choix devient le même
+// partout. Les cases sont celles de l'iPhone (../../bras/sound/case.ts).
+import { NOMBRES, reglage, versNorme, deNorme, type IdReglage } from '../../../gen/registre';
+import { sorteDe } from '../../../modele';
+import { dessinerUneCase, LARGEUR } from '../../bras/sound/case';
+import { sound } from '../../bras/sound/etat.svelte';
+import { montrer, type Montre } from '../../bras/sound/montre';
+import { atelier } from '../../etat/atelier.svelte';
+import { pageDUnPas } from '../../pupitre/pages';
+import { PAS } from '../../textes/bras-pas';
+import { GRILLE as T } from '../../textes/bureau-grille';
+import { bureau } from '../etat.svelte';
+import type { Actes, Contexte } from '../page';
+import { couleurDuBras } from '../traits';
+import { ecriture } from './etat.svelte';
+import {
+  allonger,
+  changerDeTranche,
+  auPas,
+  idsDe,
+  joue,
+  lire,
+  mettre,
+  rangDe,
+  regler,
+  type Motif,
+  type Vue,
+} from './loi';
+
+/** Une case de l'iPhone pose les gestes qu'on lui donne tels quels : ceux de la souris passent. */
+type ActesDUneCase = NonNullable<Parameters<typeof dessinerUneCase>[7]>;
+
+export const REGLAGES = 44;
+/** Le chemin de la souris pour toute la course d'un nombre, et pour un choix de plus, en unités : ceux de l'iPhone. */
+const [COURSE, CRAN] = [90, 14] as const;
+
+/** Un réglage du pas : où il se lit, ce qu'il écrit. « id » : le nom qu'il garde d'un pas à l'autre. */
+interface Case {
+  readonly id: string;
+  readonly nom: string;
+  readonly reglage: IdReglage;
+  /** Un choix : combien il en a, lequel c'est, comment il se lit. */
+  readonly choix?: {
+    readonly n: number;
+    readonly de: (v: Vue, k: number) => number;
+    readonly dit: (i: number) => string;
+  };
+  /** Mène les notes prises de « d » (un nombre) ou à « d » (un choix). */
+  readonly mener: (v: Vue, ks: readonly number[], d: number) => Motif;
+}
+
+function casesDe(v: Vue): readonly Case[] {
+  const ids = idsDe(v.sorte);
+  const c = PAS.cases;
+  const nombre = (id: IdReglage, nom: string): Case => ({
+    id,
+    nom,
+    reglage: id,
+    mener: (x, ks, d) => regler(x, ks, id, d),
+  });
+  const choix = (id: IdReglage, nom: string, min: number, n: number, dit: (i: number) => string): Case => ({
+    id,
+    nom,
+    reglage: id,
+    choix: { n, de: (x, k) => lire(auPas(x, k).p, id) - min, dit },
+    mener: (x, ks, i) => mettre(x, ks, id, i + min),
+  });
+  const duree: Case = { ...nombre('pas.duree', c.duree), mener: (x, ks, d) => allonger(x, ks, d) };
+  const tranche: Case = {
+    id: 'tranche',
+    nom: T.tranche,
+    reglage: ids.actif,
+    choix: { n: NOMBRES.futs, de: (x, k) => auPas(x, k).fut, dit: (i) => String(i + 1) },
+    mener: (x, ks, i) => changerDeTranche(x, ks, i),
+  };
+  return [
+    nombre(ids.velocite, c.velocite),
+    ...(v.sorte === 'tranche' ? [tranche] : [duree]),
+    nombre(ids.chance, c.chance),
+    choix(ids.roulement, c.roulement, 1, 4, (i) => PAS.fois(i + 1)),
+    nombre(ids.decalage, c.decalage),
+    ...(v.sorte === 'degre' ? [choix('pas.degre', c.note, 0, 6, (i) => PAS.degres[i] ?? '')] : []),
+    ...(sorteDe(atelier.projet, v.tranche) === 'basse' || v.sorte === 'note'
+      ? [choix('pas.glisse', c.glisse, 0, 2, (i) => (i === 0 ? 'OFF' : 'ON'))]
+      : []),
+  ];
+}
+/** Les pas qu'on règle : ceux qu'on a pris, sinon le dernier touché s'il joue. */
+function vises(v: Vue): readonly number[] {
+  if (ecriture.sel.length > 0) return ecriture.sel;
+  const { pas } = ecriture;
+  return joue(v, auPas(v, pas)) ? [pas] : [];
+}
+
+/** Le geste en cours : le motif d'où il est parti, et la place du réglage alors. */
+let mene: { readonly numero: number; readonly v: Vue; readonly ks: readonly number[]; readonly de: number } | null =
+  null;
+
+export function reglages(X: Contexte, l: number, h: number): void {
+  const v = ecriture.vue;
+  if (v === null) return;
+  const ks = vises(v);
+  const k = ks[0] ?? ecriture.pas;
+  const cases = casesDe(v);
+  const w = Math.min(LARGEUR, l / cases.length);
+  for (const [i, c] of cases.entries()) dessinerUneCase(X, i * w - 4, 0, h, laMontre(v, k, c, ks.length === 0), sound.lieu, couleurDuBras(bureau.place), gestes(v, k, c) as ActesDUneCase); // prettier-ignore
+}
+
+function laMontre(v: Vue, k: number, c: Case, vain: boolean): Montre {
+  const m = montrer(atelier.essai ?? atelier.projet, { tranche: v.tranche, rang: rangDe(v, k), id: c.reglage }, {
+    nom: c.nom,
+    vain,
+    dessin: { page: pageDUnPas(v.tranche, 0, -1) },
+  }); // prettier-ignore
+  if (c.choix === undefined) return { ...m, id: c.id };
+  const place = c.choix.de(v, k);
+  return { ...m, id: c.id, choix: c.choix.n, place, centre: 0, dit: c.choix.dit(place) };
+}
+
+function gestes(v: Vue, k: number, c: Case): Actes {
+  const r = reglage(c.reglage);
+  const place = c.choix?.de(v, k) ?? versNorme(r, lire(auPas(v, k).p, c.reglage));
+  const aller = (u: Vue, ks: readonly number[], numero: number, vers: number, de: number): void => {
+    // Un nombre avance d'autant chez chacune ; un choix devient le même partout.
+    const d = c.choix === undefined ? Math.round(deNorme(r, vers)) - Math.round(deNorme(r, de)) : vers;
+    ecriture.ecrire(u, c.mener(u, ks, d), numero);
+  };
+  return {
+    nom: `réglage ${c.id}`,
+    curseur: 'ns-resize',
+    valeur: () => place,
+    faire(g) {
+      if (bureau.croix !== c.id) bureau.croix = c.id;
+      // Un choix déjà pris : le suivant.
+      else if (c.choix !== undefined) aller(v, vises(v), g.numero, (place + 1) % c.choix.n, place);
+    },
+    glisser(d, de, g) {
+      if (bureau.croix !== c.id) bureau.croix = c.id;
+      if (mene?.numero !== g.numero) {
+        const ici = ecriture.vue ?? v;
+        mene = { numero: g.numero, v: ici, ks: vises(ici), de };
+      }
+      const vers =
+        c.choix === undefined
+          ? Math.min(Math.max(mene.de + d / COURSE, 0), 1)
+          : Math.min(Math.max(Math.round(mene.de + d / CRAN), 0), c.choix.n - 1);
+      aller(mene.v, mene.ks, g.numero, vers, mene.de);
+    },
+    // Remettre : la valeur du registre chez toutes, le « défaire » ordinaire la rend.
+    double: (g) => {
+      const ici = ecriture.vue ?? v;
+      if (c.id !== 'tranche') ecriture.ecrire(ici, mettre(ici, vises(ici), c.reglage, r.defaut), g.numero);
+    },
+    molette: true,
+  };
+}

@@ -1,0 +1,109 @@
+// La ligne entre le dessin et la grille : A B C D, combien de mesures, SELECT, PASTE, vider ; et quand on a pris des notes,
+// ce qu'on peut en faire. `ligneMotif` de la maquette ; IDEA et PATTERN y viendront avec S612.
+//
+// Une lettre est l'endroit d'où part la phrase. Sous elle, un trait : celle qu'on montre ; en ambre et en tirets, elle attend
+// la mesure ; un trait fin d'un bord à l'autre de chacune : la phrase en prend plusieurs. Un point : celle qu'on entend.
+import { attendue, luA } from '../../bras/pas/jouee';
+import { envoyer, laPhrase } from '../../bras/pas/ligne';
+import { atelier } from '../../etat/atelier.svelte';
+import { PAS } from '../../textes/bras-pas';
+import { GRILLE as T } from '../../textes/bureau-grille';
+import { bureau } from '../etat.svelte';
+import type { Contexte } from '../page';
+import {
+  BLANC,
+  choix,
+  CLAIR,
+  corbeille,
+  couleurDuBras,
+  ETEINT,
+  FAIBLE,
+  grain,
+  largeurMot,
+  lib,
+  MOT,
+  mot,
+  mots,
+  sous,
+  trait,
+} from '../traits';
+import { coller, copier, couper, doubler, effacer, mesures, seColle, vider } from './actes';
+import { ecriture } from './etat.svelte';
+import { estEcrite, MESURES } from './loi';
+
+export const LIGNE = 30;
+const [LETTRE, CHIFFRE] = [26, 21] as const;
+
+export function ligne(X: Contexte, l: number, h: number): void {
+  if (ecriture.actions) return desNotes(X, h);
+  const { E } = X;
+  const m = h / 2 - 5;
+  const tranche = atelier.piste;
+  const piste = (atelier.essai ?? atelier.projet).pistes[tranche];
+  if (piste === undefined) return;
+  const teinte = couleurDuBras(bureau.place);
+  const depart = ecriture.depart();
+  const phrase = laPhrase(piste, depart);
+  const attend = attendue(tranche);
+  const lue = X.joue ? Math.floor(luA(atelier.projet, tranche, piste, X.pasEntier) / 16) : -1;
+  for (const [i, lettre] of PAS.lettres.entries()) {
+    const x = 8 + i * LETTRE;
+    const w = largeurMot(lettre);
+    mot(E, x, m, lettre, { a: 'c', n: i === depart ? BLANC : estEcrite(piste, i) ? CLAIR : FAIBLE });
+    if (i === depart) sous(E, x - w / 2, x + w / 2, m + 15.5, { n: BLANC, teinte, attend: attend === i });
+    if (phrase.length > 1 && phrase.includes(i))
+      trait(E, [[x - LETTRE / 2 + 2, m + 18.5], [x + LETTRE / 2 - 2, m + 18.5]], MOT, { gras: 0.6, teinte }); // prettier-ignore
+    if (lue === i) grain(E, x + 9, m + 1, BLANC, 1, teinte);
+    X.cible(x - LETTRE / 2, 0, LETTRE, h, { nom: `variation ${lettre}`, faire: () => envoyer(tranche, i) });
+  }
+  const v = ecriture.vue;
+  // Un kit attend sa grille (S611).
+  if (v === null) return;
+  let u = 124;
+  for (const n of MESURES) {
+    choix(E, u + CHIFFRE / 2, m, String(n), v.lus === n * 16, { z: 2, teinte });
+    X.cible(u, 0, CHIFFRE, h, { nom: `${n} mesures`, faire: () => mesures(n) });
+    u += CHIFFRE;
+  }
+  const fin = u + 4 + lib(E, u + 4, m + 1.5, T.mesures, { n: FAIBLE });
+  mots(
+    X,
+    fin + 22,
+    0,
+    h,
+    [
+      [T.choisir, () => (ecriture.choisit = !ecriture.choisit), { la: ecriture.choisit }],
+      ...(seColle() ? ([[T.coller, coller]] as const) : []),
+    ],
+    { ecart: 20, teinte },
+  );
+  const plein = ecriture.notes.length > 0;
+  corbeille(E, l - 9, m + 4, plein ? CLAIR : ETEINT);
+  if (plein)
+    X.cible(l - 20, 0, 22, h, {
+      nom: 'vider',
+      faire: () => vider(PAS.mesure(phrase.map((i) => PAS.lettres[i] ?? '').join(''))),
+    });
+}
+
+/** Combien on en a pris, et ce qu'on peut en faire. */
+function desNotes(X: Contexte, h: number): void {
+  const n = ecriture.sel.length;
+  const dit = ecriture.sorte === 'note' || ecriture.sorte === 'degre' ? T.notes(n) : T.pas(n);
+  const w = lib(X.E, 2, h / 2 - 3.5, dit, { n: BLANC });
+  mots(
+    X,
+    w + 26,
+    0,
+    h,
+    [
+      [T.copier, copier],
+      [T.couper, couper],
+      [T.doubler, doubler],
+      ...(seColle() ? ([[T.coller, coller]] as const) : []),
+      [T.effacer, effacer],
+      [T.fini, () => void ecriture.lacher(), { n: BLANC }],
+    ],
+    { ecart: 20 },
+  );
+}

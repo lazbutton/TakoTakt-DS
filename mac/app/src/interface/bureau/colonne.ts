@@ -4,12 +4,12 @@
 // Sur une ligne : cliquer choisit, double-cliquer nomme, tirer de côté règle le volume (le trait dessous), tirer vers le
 // haut ou le bas la range ; le rond coupe, le bouton droit sur lui écoute seul. La pieuvre joue ce qu'ils jouent, et la
 // tirer de gauche à droite en choisit un. Ce que l'app annonce passe sur elle.
-import { nomDeLaPiste, variationJouee } from '../../modele';
-import { brasSous } from '../bras/pages/tracks/page';
+import { estUneBoucle, nomDeLaPiste } from '../../modele';
 import { PAS, pasGardes } from '../bras/pages/tracks/pas';
+import { attendue, jouee } from '../bras/pas/jouee';
 import { couper, isoler, leVolume, reglerLeVolume, sEntend, typeDe } from '../bras/gestes';
+import { enPhrase } from '../ecrans/pas/phrase';
 import { atelier } from '../etat/atelier.svelte';
-import { magasin } from '../etat/magasin.svelte';
 import { nomDuSon } from '../etat/vues';
 import { deplacer, nommer } from '../modes/zones/pistes/gestes';
 import { quiJoue } from '../pupitre/pages';
@@ -18,7 +18,7 @@ import { poserUnDessin } from './dessin';
 import { bureau } from './etat.svelte';
 import { copierLeBras, estSeule, oterLeBras, seCopie, sOte } from './gestes';
 import type { Contexte, Zone } from './page';
-import { BRAS_MAX, ligneDuBras, PIEUVRE, rangeeDesMots, type Boite } from './place';
+import { BRAS_MAX, brasSous, ligneDuBras, PIEUVRE, rangeeDesMots, type Boite } from './place';
 import {
   AMBRE,
   barre,
@@ -99,18 +99,6 @@ function lignes(X: Contexte, l: number, h: number): void {
   X.cible(-BORD, y, l + BORD, r, { nom: 'ajouter un bras', faire: () => bureau.ouvrir('neuf') });
 }
 
-/** La lettre que joue ce bras, et celle qui attend la mesure. */
-function variation(t: number): { readonly la: number; readonly attend: number | null } {
-  const dites = magasin.variations;
-  // Une piste par élément : les tranches 0 à 4, puis 8 à 10.
-  const i = t < 5 ? t : t - 3;
-  const attend = dites?.attendent[i] ?? 255;
-  return {
-    la: dites?.jouent[i] ?? variationJouee(atelier.projet, t, null),
-    attend: attend < T.lettres.length ? attend : null,
-  };
-}
-
 /** Un nom coupé garde son numéro : « DRUMS » et « DRUMS 2 » restent deux bras. */
 function nomCoupe(nom: string): string {
   const numero = / \d+$/.exec(nom)?.[0] ?? '';
@@ -131,7 +119,7 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
   const sienne = entend ? teinte : null;
   const nom = nomDeLaPiste(p, t);
 
-  signe(E, sorte, 9, m - 1, entend ? BLANC : FAIBLE, sienne);
+  signe(E, estUneBoucle(p, t) ? 'boucle' : sorte, 9, m - 1, entend ? BLANC : FAIBLE, sienne);
   const s = bureau.saisie;
   if (la && s?.quoi === 'bras') champ(E, NOM, m - 12, s);
   else {
@@ -149,9 +137,11 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
   if (v > 0)
     trait(E, [[NOM, bas], [NOM + course * v, bas]], la ? BLANC : entend ? MOT : ETEINT, { gras: la ? 1.1 : 0.8, teinte: sienne }); // prettier-ignore
 
-  // La mesure où l'on est, ou la première à l'arrêt.
+  // La mesure où l'on est, ou la première à l'arrêt, dans la variation qui joue.
+  const lettre = jouee(t);
+  const attend = attendue(t);
   const pas = X.joue ? X.pasEntier : -1;
-  const forces = pasGardes(p.morceau, piste, t, Math.floor(Math.max(pas, 0) / PAS));
+  const forces = pasGardes(p.morceau, enPhrase(piste, lettre), t, Math.floor(Math.max(pas, 0) / PAS));
   const ecart = (l - PREMIER - BOUT) / PAS;
   if (s?.quoi !== 'bras' || !la)
     for (const [j, f] of forces.entries()) {
@@ -162,7 +152,6 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
         trait(E, [[x, m + 5], [x, m + 2 - 9 * f]], ici ? BLANC : entend ? CLAIR : FAIBLE, { teinte: ici ? null : sienne }); // prettier-ignore
     }
 
-  const { la: lettre, attend } = variation(t);
   lib(E, l - 27, m - 4, T.lettres[attend ?? lettre] ?? '', {
     n: attend === null ? MOT : BLANC,
     a: 'c',

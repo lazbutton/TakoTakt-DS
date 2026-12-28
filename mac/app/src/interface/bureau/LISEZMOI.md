@@ -9,7 +9,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | Fichier                               | Quoi                                                                                                                                                             |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `page.ts`                             | **le contrat** d'un lieu, d'une feuille, d'un panneau, d'une bande, d'une zone : à lire d'abord                                                                  |
-| `lieux/<nom>/lieu.ts`                 | un lieu, trouvé seul : `compo`, `sound`, `mix`, `live` ; sans fichier, il est éteint. Celui de COMPO attend la grille (S610)                                     |
+| `lieux/<nom>/lieu.ts`                 | un lieu, trouvé seul : `compo`, `sound`, `mix`, `live` ; sans fichier, il est éteint                                                                             |
 | `feuilles/<nom>/feuille.ts`           | ce qui s'ouvre à la place d'un lieu (`bureau.ouvrir(nom)`) : `type`, `neuf`, `panne`                                                                             |
 | `panneaux/<nom>/panneau.ts`           | le réglage, à droite : un lieu le nomme (`droite: () => 'son'`) ; COMPO nomme déjà `son` (S602)                                                                  |
 | `bandes/<nom>/bande.ts`               | ce qu'on joue, en bas : un lieu la nomme (`bas: () => 'clavier'`)                                                                                                |
@@ -82,6 +82,30 @@ export const lieu: Lieu = {
 - **Passer d'une fenêtre à l'autre** n'envoie aucun message au moteur (`mac/build/bureau-passage.txt`).
 - **Les contrôleurs** du menu s'ouvrent dans la fenêtre d'avant.
 
+- **Un clic se voit tout de suite** : la fenêtre se redessine dans l'événement même (`ecran.montrer`), sans attendre l'image d'après.
+- **La variation qui joue** se lit par `jouee`, `attendue` (`../bras/pas/jouee.ts`) et `enPhrase` (`../ecrans/pas/phrase.ts`), jamais depuis le premier pas.
+- **Une case de réglage** de l'iPhone, `dessinerUneCase` (`../bras/sound/case.ts`), prend en dernier nos gestes : le double clic et la molette y passent (`compo/reglages.ts`).
+
+## COMPO (S610)
+
+`lieux/compo/lieu.ts` range les zones ; tout le reste est dans `compo/` :
+
+| Fichier                                | Quoi                                                                                                                                                              |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `loi.ts`                               | sans écran : la phrase (`voir`, `notes`), et ce que devient le motif (`poser`, `allonger`, `pousser`, `coller`, `faireMesures`…) ; `versCela` en fait l'opération |
+| `etat.svelte.ts`                       | `ecriture` : ce qu'on montre, les notes prises, la copie, les lignes qu'on voit ; `ecriture.ecrire(v, motif, numero)`                                             |
+| `souris.ts`, `touches.ts`, `actes.ts`  | la souris, le clavier, ce qu'on fait des notes prises et de la phrase                                                                                             |
+| `grille.ts`, `bande.ts`                | une mélodie et une basse, ligne par ligne ; les accords, l'arpège et une boucle, dont la hauteur est la force                                                     |
+| `ligne.ts`, `reglages.ts`, `dessin.ts` | A B C D et les mesures ; les réglages du pas ; le grand dessin                                                                                                    |
+
+- **On écrit dans ce qu'on entend** : la phrase part de la variation qui joue, ou de celle qui attend la mesure. Il n'y a pas de lettre « regardée » à part.
+- **Quatre sortes** (`Sorte`) : `note`, `degre`, `accord`, `tranche` (une boucle : un kit dont chaque pas joue une seule de ses huit tranches). Un kit n'a pas encore sa grille (S611) : `voir` rend null.
+- **Un geste repart du motif où il a commencé**, jamais de ce qu'il vient d'écrire : une note poussée par-dessus une autre la rend intacte si l'on revient.
+- **Une mesure vide qu'on gagne redit la phrase** ; une mesure écrite se joue telle quelle ; raccourcir n'efface rien.
+- **« Écrit »** veut dire qu'un pas joue ou porte un verrou (`estEcrite`) : un pas vide venu de la DS garde une note au repos, qui ne compte pas.
+- **Où l'on colle** : au pas touché depuis la copie, sinon à la même place, dans cette lettre ou une autre. ⇧ clic dans le vide choisit un pas sans rien poser.
+- **La vitesse** (`mac/build/bureau-grille-vitesse.txt`), à 2560 × 1440 sur quatre mesures en lecture : une note posée est dessinée en 3 ms, et à l'écran à l'image d'après.
+
 ## Dans un essai
 
-`essais/unitaires/bureau-<nom>.test.ts` pour les lois ; `essais/app/bureau-<nom>.test.ts` devant le vrai moteur, après `node outils/construire.mjs` : `ouvrirLeBureau(nom, TAILLES.portable)` d'`essais/app/bureau.ts`, avec une vraie souris. Dans la page, `window.bureauOuvert` a tout (`atelier`, `bureau`, `ecran`, `poserUnLieu`…) ; `ecran.releve` dit combien de fois chaque zone s'est dessinée, et ce que cela a coûté. `b.plaintes()` relève les erreurs dans la page même : le journal de l'app ne les entend pas. `BUREAU_GRAINE=<n>` change le hasard ; `morceauxDeLaDs` (`bureau-morceaux.ts`) donne trente morceaux de la DS.
+`essais/unitaires/bureau-<nom>.test.ts` pour les lois ; `essais/app/bureau-<nom>.test.ts` devant le vrai moteur, après `node outils/construire.mjs` : `ouvrirLeBureau(nom, TAILLES.portable)` d'`essais/app/bureau.ts`, avec une vraie souris. Dans la page, `window.bureauOuvert` a tout (`atelier`, `bureau`, `ecran`, `poserUnLieu`…) ; `ecran.releve` dit combien de fois chaque zone s'est dessinée, et ce que cela a coûté. `b.plaintes()` relève les erreurs dans la page même : le journal de l'app ne les entend pas. `BUREAU_GRAINE=<n>` change le hasard ; `hasard(graine, combien, 'grille')` (`bureau-hasard.ts`) tire des gestes, un sur deux dans la zone qu'on nomme ; `morceauxDeLaDs` (`bureau-morceaux.ts`) donne trente morceaux de la DS.
