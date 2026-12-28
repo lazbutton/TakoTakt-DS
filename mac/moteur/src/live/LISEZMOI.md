@@ -122,6 +122,7 @@ Le message `attraper` rend les une ou deux dernières mesures entières de ce qu
 | Sur les coutures, deux millisecondes autour de chacune | −55 dB au pire |
 | Où elle se referme : elle y croise ce qui a vraiment suivi avec son début | −11 à −21 dB, une milliseconde ; pas un claquement, l'original n'a pas cet endroit |
 | La coupe, contre l'attaque d'un coup sur chaque noire (97,3, 120 et 124) | à une trame |
+| Une carte à 44,1, 48 ou 96 kHz, une boucle rendue à la sienne, à 48 ou à 32 kHz, contre deux sinus | −93 dB ; 19 kHz, que 32 kHz ne porte pas, s'en va sans se replier |
 | Un geste tenu (le Filtre), rejoué sans lui | −86 dB de l'original |
 | Un compresseur au général (4:1) : le filet ; et si l'on prenait la sortie | −37 dB, le même niveau ; −7 dB, 4,7 dB trop bas |
 | Le même, et un geste tenu : le filet prend alors la sortie | −12 dB, 2,3 dB trop bas : le seul cas où il en coûte |
