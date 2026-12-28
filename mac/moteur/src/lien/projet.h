@@ -45,6 +45,8 @@ public:
     using Variations = std::array<std::uint8_t, PISTES>;
     std::vector<std::uint8_t> en_trames(std::optional<std::uint32_t> jouent = {}, const std::optional<Variations>& variations = {}) const;
     const SonsDits& sons() const { return sons_; }
+    // Les places de cet emplacement (plugin.bouton1 à plugin.bouton8) que mène un fil, ou que verrouille un pas : un bit chacune.
+    std::uint8_t places_menees(std::uint8_t tranche, std::uint8_t emplacement) const;
 
 private:
     void regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur);

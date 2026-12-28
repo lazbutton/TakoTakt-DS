@@ -4,6 +4,10 @@
 // fil du son lui passe des blocs. Ce qui ne doit pas se croiser (l'éteindre pendant un bloc), c'est la loge qui le garde
 // (loge.h). Donner ou prendre un état pendant qu'il joue est permis : le plugin s'en arrange, tous les hôtes le font.
 //
+// Ses boutons (S640) : tout ce qu'il laisse mener du dehors, chacun un nombre de 0 à 1. Huit au plus sont tenus par les places de
+// son emplacement (noyau/boutons.h) : le réglage de la place dit alors ce qu'ils valent, et ce qui en est mené (un LFO, un pas) ne va
+// qu'à sa moitié qui calcule. L'autre, celle qui montre et qui se garde, ne voit que la base : ce que vaut le réglage seul.
+//
 // Sa fenêtre (fenetre.h) est à lui : elle se ferme avant qu'il parte, quelle que soit la raison de son départ.
 #pragma once
 
@@ -12,14 +16,19 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <string>
+#include <thread>
+#include <unordered_map>
 #include <vector>
 
 #include "noyau/bloc.h"
 #include "noyau/outils.h"
+#include "noyau/boutons.h"
 #include "plugins/hote.h"
 #include "plugins/liste.h"
 #include "plugins/loge.h"
@@ -31,6 +40,21 @@ namespace atelier::plugins {
 class Fenetre;
 class Module;
 struct Ouverture;
+
+// Un bouton d'un plugin, tel qu'il le présente. Ses valeurs vont de 0 à 1.
+struct Bouton {
+    std::uint32_t numero = 0;
+    std::string nom, unite;
+    double defaut = 0;
+    std::uint32_t crans = 0;        // 0 : continu ; sinon les pas entre le bas et le haut
+};
+
+// Un bouton qui a bougé du côté du plugin.
+struct Touche {
+    std::uint32_t bouton = 0;
+    int place = -1;                 // celle qui le tient
+    bool geste = false;             // on l'a tourné ; sinon il a changé de lui-même
+};
 
 class Plugin {
 public:
@@ -56,7 +80,8 @@ public:
     double queue_s() const { return queue_s_; }
     // Son état, dans un .vstpreset (etat.h).
     bool lire(std::vector<std::uint8_t>& vers, std::string& pourquoi);
-    bool donner(std::span<const std::uint8_t> octets, std::string& pourquoi);
+    // « suivent » : les places prendront ce qu'il dit de leurs boutons ; sinon elles l'emportent sur lui.
+    bool donner(std::span<const std::uint8_t> octets, std::string& pourquoi, bool suivent = false);
     // Un geste sur un de ses réglages (de 0 à 1), comme le fait sa fenêtre. Il le prend au bloc suivant.
     void regler(vst::ParamID id, double valeur);
     bool gestes_en_attente() const { return gestes_.attente() > 0; }
@@ -65,6 +90,37 @@ public:
     bool a_change() { return change_.exchange(false); }
     // Ce qu'il a dit en jouant (ses aiguilles) va à sa moitié qui montre.
     void montrer();
+
+    // Ses boutons. Combien il en présente, et celui de ce rang : rien si personne ne peut le mener (un vumètre).
+    int nb_boutons() const { return controle_ ? controle_->getParameterCount() : 0; }
+    std::optional<Bouton> bouton(int rang) const;
+    // Celui de ce numéro ; rien : il ne l'a pas, ou plus.
+    std::optional<Bouton> bouton_de(std::uint32_t numero);
+    // Ce qu'il vaut ; tenu, sa base.
+    double valeur(std::uint32_t numero) const;
+    // Cette valeur, écrite par lui.
+    std::string ecrit(std::uint32_t numero, double valeur) const;
+
+    // Les places. Celle-ci tient ce bouton (ou plus rien), dont la base est là ; puis sa base change.
+    void tenir(int place, const BoutonTenu& b, double base);
+    void baser(int place, double base);
+    bool tient() const;
+    // L'utilisateur le tourne en ce moment, dans sa fenêtre : c'est souvent là qu'une place le prend.
+    bool en_main(std::uint32_t bouton);
+    const BoutonTenu& tenu(int place) const { return tenues_[static_cast<std::size_t>(place)].bouton; }
+    double base(int place) const { return tenues_[static_cast<std::size_t>(place)].base; }
+    // Sa moitié qui calcule a reçu la base de chacune, sauf celles-ci (un bit par place).
+    bool bases_portees(std::uint8_t sauf) const;
+    // Sa moitié qui montre les prend aussi, une fois l'autre arrivée : chez beaucoup de plugins c'est la même valeur, et la lui
+    // dire plus tôt ferait sauter celle qui glisse. « menees » : les places que mène un fil ou un pas.
+    void montrer_les_bases(std::uint8_t menees);
+    // Les places dont le bouton a changé chez lui depuis la dernière fois (un bit chacune) : base() est la nouvelle. Et tout ce
+    // qui a bougé, à dire à l'app.
+    std::uint8_t a_suivre();
+    std::vector<Touche> touches();
+    // Ce qu'on tourne dans une fenêtre et que tient une place : dit tout de suite, dans le fil principal, à qui mène le son.
+    static void quand_on_tourne(std::function<void(Plugin&)> f);
+
     // Sa moitié qui montre ; nulle s'il n'en a pas.
     vst::IEditController* controle() const { return controle_; }
     // Ouvre sa fenêtre ; faux, et pourquoi (en anglais, pour l'écran). Le fil du son ne l'attend pas : la loge reste ouverte.
@@ -75,7 +131,8 @@ public:
 
     // ---- Le fil du son.
     // Un bloc, de « entree » à « sortie ». Faux : ce qu'il a rendu n'est pas du son, ou il a levé une exception.
-    bool bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES]) noexcept [[clang::nonblocking]];
+    // « menes » : ce que mènent les places ; nul : elles se taisent.
+    bool bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes* menes) noexcept [[clang::nonblocking]];
     // Oublie son passé : ses lignes à retard, ses filtres.
     void vider() noexcept [[clang::nonblocking]];
 
@@ -88,9 +145,9 @@ private:
         tresult PLUGIN_API queryInterface(const Steinberg::TUID iid, void** obj) override;
         Steinberg::uint32 PLUGIN_API addRef() override { return 1; }
         Steinberg::uint32 PLUGIN_API release() override { return 1; }
-        tresult PLUGIN_API beginEdit(vst::ParamID) override { return Steinberg::kResultOk; }
+        tresult PLUGIN_API beginEdit(vst::ParamID id) override;
         tresult PLUGIN_API performEdit(vst::ParamID id, vst::ParamValue valeur) override;
-        tresult PLUGIN_API endEdit(vst::ParamID) override;
+        tresult PLUGIN_API endEdit(vst::ParamID id) override;
         tresult PLUGIN_API restartComponent(Steinberg::int32 quoi) override;
         tresult PLUGIN_API setDirty(Steinberg::TBool sale) override;
         tresult PLUGIN_API requestOpenEditor(Steinberg::FIDString) override { return Steinberg::kNotImplemented; }
@@ -102,6 +159,19 @@ private:
     };
     struct Geste {
         vst::ParamID id = 0;
+        double valeur = 0;
+    };
+    // Une place, vue du fil principal.
+    struct Tenue {
+        BoutonTenu bouton;
+        double base = 0;
+        bool a_montrer = false;         // sa moitié qui montre ne l'a pas encore
+        double montree = -1;            // ce qu'elle en a fait : elle arrondit parfois
+    };
+    // Ce que le plugin a reçu en dernier d'une place.
+    struct Dit {
+        bool la = false;
+        std::uint32_t bouton = 0;
         double valeur = 0;
     };
     // Ses entrées ou ses sorties : la première est la nôtre, les autres (une entrée de côté) sont muettes.
@@ -122,7 +192,12 @@ private:
     void allumer();
     template <typename F>
     bool franchir(const F& f) noexcept [[clang::nonblocking]];
-    void passer(const Contexte& ctx, int trames);
+    void passer(const Contexte& ctx, int trames, Menes* menes);
+    void porter(Menes& menes, int trames);
+    int place_de(std::uint32_t bouton) const;
+    void noter_la_touche(std::uint32_t bouton, int place, bool geste);
+    void relire_les_valeurs(std::uint8_t menees);
+    double lue(std::uint32_t numero) const;     // chez sa moitié qui montre
 
     Trouve lequel_;
     Module* module_ = nullptr;
@@ -148,7 +223,22 @@ private:
     AucunEvenement notes_, notes_rendues_;
     vst::ProcessContext ou_en_est_{};
 
+    // À qui tient la porte de la loge : ce qu'il a reçu de chaque place.
+    std::array<Dit, PLACES> dits_{};
+
+    // Au fil principal ; un plugin peut dire ses gestes d'un autre, d'où le verrou.
+    std::array<Tenue, PLACES> tenues_{};
+    std::uint8_t menees_ = 0, a_suivre_ = 0;
+    std::vector<std::uint32_t> en_main_;        // ceux que l'utilisateur tient dans sa fenêtre
+    std::vector<Touche> touches_;
+    bool recoit_ = false;                       // on lui donne un état, ou une base : ce qu'il en dit n'est que l'écho
+    std::unordered_map<std::uint32_t, int> rangs_;      // de ses boutons, par numéro ; vide : à refaire
+    const std::thread::id fil_ = std::this_thread::get_id();
+
     // Entre les fils.
+    std::array<std::atomic<double>, PLACES> portees_;   // la dernière valeur que chaque place lui a portée
+    std::atomic<bool> insiste_{false}, a_redire_{false};        // les places se redisent, changées ou non
+    std::atomic<bool> a_relire_{false}, autre_liste_{false};    // ses valeurs, ses boutons ont changé de son fait
     File<Geste> gestes_{1024}, aiguilles_{1024};
     std::mutex un_geste_a_la_fois_;             // entre ceux qui en font ; le fil du son ne le prend jamais
     std::atomic<bool> a_relancer_{false}, change_{false};

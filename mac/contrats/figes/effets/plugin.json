@@ -1,5 +1,13 @@
 {
   "reglages": {
-    "plugin.melange": {"code": 22784, "genre": "continu", "unite": "%", "choix": 0}
+    "plugin.melange": {"code": 22784, "genre": "continu", "unite": "%", "choix": 0},
+    "plugin.bouton1": {"code": 22785, "genre": "continu", "unite": "", "choix": 0},
+    "plugin.bouton2": {"code": 22786, "genre": "continu", "unite": "", "choix": 0},
+    "plugin.bouton3": {"code": 22787, "genre": "continu", "unite": "", "choix": 0},
+    "plugin.bouton4": {"code": 22788, "genre": "continu", "unite": "", "choix": 0},
+    "plugin.bouton5": {"code": 22789, "genre": "continu", "unite": "", "choix": 0},
+    "plugin.bouton6": {"code": 22790, "genre": "continu", "unite": "", "choix": 0},
+    "plugin.bouton7": {"code": 22791, "genre": "continu", "unite": "", "choix": 0},
+    "plugin.bouton8": {"code": 22792, "genre": "continu", "unite": "", "choix": 0}
   }
 }

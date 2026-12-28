@@ -1,6 +1,6 @@
 # plugins : les plugins d'effet VST3 du Mac
 
-Écrit par S203 ; leur fenêtre par S222. Un plugin se pose dans un emplacement d'effet comme les autres : l'effet « plugin » (`effets/plugin.*`, la sorte 89), et ici ce qui le fait tourner. Les interfaces VST3 de Steinberg sont dans `tiers/vst3/` (sa licence et sa version y sont dites) ; tout le reste est écrit ici.
+Écrit par S203 ; leur fenêtre par S222 ; leurs boutons par S640. Un plugin se pose dans un emplacement d'effet comme les autres : l'effet « plugin » (`effets/plugin.*`, la sorte 89), et ici ce qui le fait tourner. Les interfaces VST3 de Steinberg sont dans `tiers/vst3/` (sa licence et sa version y sont dites) ; tout le reste est écrit ici.
 
 | Fichier | Quoi |
 |---|---|
@@ -20,7 +20,8 @@
 1. `effet` pose l'effet « plugin » : sa loge est vide, le son passe au bit près, sans une trame de retard.
 2. `plugin` dit lequel, par sa classe. Le rangement le cherche dans la liste, le charge **dans le fil principal** (VST3 l'exige), et le met dans la loge. Rien n'est reposé : le mélange, l'allumé, les fils et les verrous de l'emplacement restent.
 3. `plugin_etat` lui donne son état. Sa loge est relancée aussitôt si son retard en change.
-4. `plugin_dit` dit à l'app ce qu'il en est, à chaque fois que cela change.
+4. `plugin_tenir` dit quels boutons tiennent ses places (« Ses boutons »).
+5. `plugin_dit` dit à l'app ce qu'il en est, à chaque fois que cela change.
 
 **Un bloc** (`TRAMES`, 64) : l'effet amasse les lots d'un tour et appelle le plugin une fois par tour, toujours avec la même taille. Cela coûte 64 trames de retard, que les autres pistes attendent comme le reste. Le plugin calcule en 64 bits s'il le sait, sinon en 32. Mono seulement : la moyenne des deux côtés y entre, ce qui en sort va aux deux. Ses autres entrées (un « side-chain ») restent muettes. Il reçoit le tempo, la mesure et la place du morceau qu'on entend.
 
@@ -52,6 +53,31 @@ Il est dans le même processus : s'il plante, le moteur tombe, et le son s'arrê
 - **Un plugin qui se fige en jouant** (une boucle sans fin) tiendrait le fil du son pour toujours, sans que rien ne tombe : au bout de quatre secondes, la loge le désigne et fait tomber le moteur exprès (`Loge::veiller`). La suite est la même.
 - **Un plugin qui se fige** en se chargeant : l'app tue un moteur muet dix secondes. Le témoin dit seulement qu'il se chargeait, et ce n'est peut-être pas sa faute (une licence qui se demande, l'utilisateur qui quitte l'app à ce moment-là) : il a une seconde chance, et n'est écarté qu'à la suivante. L'app reçoit `plugin_dit` présence 4 juste avant chaque chargement, pour en tenir compte.
 - **À l'export**, l'autre processus tombe seul : l'export échoue, la musique continue.
+
+## Ses boutons (S640)
+
+Les huit places d'un emplacement (`plugin.bouton1` à `plugin.bouton8`, `noyau/boutons.h`) tiennent chacune un bouton du plugin. Un bouton tenu **est** alors un réglage de la table : les fils, les verrous, les macros, les molettes le mènent sans rien savoir de lui.
+
+**Du réglage au plugin**, au fil du son :
+
+1. `plugin_tenir` devient un seul ordre (`Atelier::tenir`), fait au début d'un tour : les réglages prennent la valeur des boutons, d'un coup, et l'effet apprend ce que tient chaque place. Séparés, le plugin entendrait une autre valeur le temps d'un bloc.
+2. L'effet (`effets/plugin.*`) note, trame par trame, ce que vaut chaque place qui tient quelque chose, à côté du son qui y entre (`Menes`).
+3. `Plugin::porter` en fait des `IParameterChanges` : un point toutes les seize trames quand cela bouge, un seul à la fin du bloc après un saut, rien quand rien n'a changé. Une place libre n'envoie rien. **Un bouton à crans** saute de l'un à l'autre à la trame juste, sans passer par ceux d'entre eux (`Table::lisser`).
+
+**Du plugin au réglage**, au fil principal : ce qu'on tourne dans sa fenêtre ne va pas au plugin par `gestes_`, comme un bouton que personne ne tient, mais au réglage de sa place, tout de suite (`Rangement::quand_on_tourne`), et par lui seul : un LFO tourne alors autour de la nouvelle base. L'app l'apprend par `plugin_tourne`. Un réglage tout fait choisi chez lui (`restartComponent`, sans un geste) se relit à la ronde suivante ; au-delà de quatre boutons à la fois, ce n'est plus une main, et seuls les boutons tenus se disent.
+
+**La base et ce qui la mène** ne se mélangent jamais :
+
+- `IEditController`, la moitié qui montre, n'apprend que la base, et seulement une fois que l'autre y est : chez beaucoup de plugins (JUCE) c'est la même mémoire, et la lui dire plus tôt ferait sauter ce qui glisse.
+- **L'état gardé n'a que la base.** Quand un fil ou un pas mène un bouton, son calcul est quelque part sur le chemin d'un LFO, et l'y arrêter le temps de lire s'entendrait. Un second exemplaire, muet, prend alors l'état du moment, puis les bases, et c'est le sien qu'on garde (`Rangement::lire_au_double`). Un par plugin, chargé la première fois, gardé tant qu'une place tient quelque chose. **Il coûte sa mémoire et son chargement.** Un plugin qui n'en veut pas deux donne son état tel quel : rien ne s'y perd, les places l'emportent en rouvrant.
+- `plugin_etat` (une annulation, un morceau qui s'ouvre) : les places l'emportent, et se redisent à chaque bloc tant qu'il entre. `plugin_etat_charger` (un réglage tout fait) : elles se taisent, puis prennent les valeurs qu'il donne.
+- Un plugin bavard, qui redit comme un geste ce qu'on lui mène, ne déplace pas la base : une place menée ne suit qu'un bouton qu'on tient (`beginEdit`). Sans fil ni verrou, elle suit tout.
+
+**Ce que cela ne règle pas** : un réglage tout fait choisi chez le plugin pendant qu'un LFO mène un de ses boutons ne change pas la base de celui-là ; un plugin qui ne lisse rien et ne regarde que la dernière valeur d'un bloc change par marches de 1,3 ms, dans cet hôte comme dans les autres.
+
+**S'il plante** pendant qu'on mène un bouton, rien de plus ne se perd : le morceau a l'état, les places et leurs valeurs, et le moteur suivant s'ouvre sans lui.
+
+La liste de ses boutons (`plugin_boutons_lire`) part par morceaux de 256 rangs, un par ronde, quand l'app a lu le précédent. Ceux qu'il cache, ou que personne ne peut mener, n'y sont pas.
 
 ## Chercher
 
@@ -100,4 +126,4 @@ L'app qui part pendant ce temps : le moteur finit dès que la main revient. Si l
 
 ## Essayer
 
-`essais/plugins/` (son `LISEZMOI.md`). Le plugin d'essai se compile avec le moteur, dans `build/moteur/plugins/`.
+`essais/plugins/` (son `LISEZMOI.md`). Les plugins d'essai se compilent avec le moteur, dans `build/moteur/plugins/`.

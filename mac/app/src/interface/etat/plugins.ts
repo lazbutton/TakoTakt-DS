@@ -102,14 +102,24 @@ export class Lectures {
 
   /** Le moteur dit que cet état a changé. */
   aChange(tranche: number, rang: number): void {
+    if (this.p.maintenant() - (this.donnes.get(place(tranche, rang)) ?? -Infinity) < ECHO_MS) return;
+    this.geste(tranche, rang);
+    this.lire(tranche, rang, 'tourne');
+  }
+
+  /** Le numéro du geste en cours chez ce plugin, ou d'un nouveau : ce qu'on y tourne s'annule d'un coup, un bouton tenu et l'état
+   * qui le suit ensemble. */
+  geste(tranche: number, rang: number): number {
     const la = place(tranche, rang);
     const ici = this.p.maintenant();
-    if (ici - (this.donnes.get(la) ?? -Infinity) < ECHO_MS) return;
     const g = this.gestes.get(la);
-    if (g === undefined || ici - g.dernier > MEME_GESTE_MS)
-      this.gestes.set(la, { numero: this.p.geste(), dernier: ici });
-    else g.dernier = ici;
-    this.lire(tranche, rang, 'tourne');
+    if (g !== undefined && ici - g.dernier <= MEME_GESTE_MS) {
+      g.dernier = ici;
+      return g.numero;
+    }
+    const neuf = { numero: this.p.geste(), dernier: ici };
+    this.gestes.set(la, neuf);
+    return neuf.numero;
   }
 
   /** La réponse du moteur. */

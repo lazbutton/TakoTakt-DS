@@ -149,6 +149,8 @@ public:
     bool plein() const { return nombre_ >= REGLAGES; }
     // Une valeur pour tout le bloc : la dernière dite l'emporte.
     void poser(vst::ParamID id, double valeur);
+    // Une valeur à cette trame, après celles déjà dites de ce réglage. Un plugin qui suit VST3 y va en ligne droite.
+    void ajouter(vst::ParamID id, int trame, double valeur);
     const Suite& suite(int rang) const { return suites_[static_cast<std::size_t>(rang)]; }
 
 private:

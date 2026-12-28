@@ -13,6 +13,7 @@ import {
   peutDevenir,
   peutEtreALaDs,
   placeDeFil,
+  placeDuReglage,
   PLUGIN,
   SORTES,
   TEINTES_DE_PISTE,
@@ -50,6 +51,9 @@ export class Hasard {
   }
 }
 
+/** Ceux qu'on tire. Les huit places d'un plugin ont leur propre hasard (boutons.test.ts) : ce qu'on y règle n'a de sens que si
+ * elles tiennent quelque chose. */
+const AU_HASARD = REGLAGES.filter((r) => placeDuReglage(r.id) === null);
 const EFFETS = MODULES_DES_EFFETS.map((m) => m.module);
 /** Deux plugins, et trois états : assez pour qu'un même plugin revienne avec un autre, ou sans. */
 const IDS = ['54414B4F455353414947414E00000001', '00112233445566778899AABBCCDDEEFF'];
@@ -75,7 +79,7 @@ function cible(
   kit: boolean,
 ): { cible: string; r: Reglage } {
   for (;;) {
-    const r = h.un(REGLAGES);
+    const r = h.un(AU_HASARD);
     const a = adresse(h, r);
     if (r[par] && aSaPlace(r, tranche, a.rang, kit)) return { cible: ecrireCible(r.id, a.rang), r };
   }
@@ -83,7 +87,7 @@ function cible(
 
 export function effetAuHasard(h: Hasard): Effet {
   const sorte = h.un(EFFETS);
-  const siens = REGLAGES.filter((r) => r.module === sorte || r.module === 'emplacement');
+  const siens = AU_HASARD.filter((r) => r.module === sorte || r.module === 'emplacement');
   const reglages: Record<string, Json> = {};
   for (let i = h.entier(4); i > 0; i--) {
     const r = h.un(siens);
@@ -249,7 +253,7 @@ export function operationAuHasard(h: Hasard, p: Projet): Operation {
 /** Un réglage quelconque, à une adresse où il existe dans ce projet. */
 export function reglerAuHasard(h: Hasard, p: Projet): Operation {
   for (;;) {
-    const r = h.un(REGLAGES);
+    const r = h.un(AU_HASARD);
     const a = adresse(h, r);
     if (a.tranche !== TRANCHE_MORCEAU && busDe(p, a.tranche) === undefined) continue;
     if (r.id === 'piste.cote' && !peutEtreALaDs(p, a.tranche)) continue;

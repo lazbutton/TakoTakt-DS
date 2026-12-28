@@ -1,14 +1,23 @@
 {
   "fiche": "S203",
-  "quoi": "L’effet Plugin : un plugin d’effet VST3 du Mac, dans un emplacement comme un autre. Lequel, et dans quel état : les messages plugin et plugin_etat. Il n’a pas de famille : il ne se pose pas depuis la liste des effets, mais en choisissant un plugin.",
+  "quoi": "L’effet Plugin : un plugin d’effet VST3 du Mac, dans un emplacement comme un autre. Lequel, et dans quel état : les messages plugin et plugin_etat. Il n’a pas de famille : il ne se pose pas depuis la liste des effets, mais en choisissant un plugin. Les huit « bouton » (S640) sont huit places : chacune peut tenir un bouton du plugin (le message plugin_tenir dit lequel) et vaut alors sa valeur, de 0 à 1 comme VST3 les compte. Une place qui ne tient rien n’envoie rien au plugin.",
   "modules": [
     {
       "module": "plugin",
       "nom": "Plugin",
       "portee": "effet",
       "code": 89,
+      "facade": ["melange"],
       "reglages": [
-        {"n": 0, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+        {"n": 0, "id": "melange", "nom": "Mix", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 1, "id": "bouton1", "nom": "Control 1", "genre": "continu", "min": 0, "max": 1, "defaut": 0, "decimales": 2, "se_module": true, "se_verrouille": true, "note": "The plug-in control held in place 1; nothing when the place is empty."},
+        {"n": 2, "id": "bouton2", "nom": "Control 2", "genre": "continu", "min": 0, "max": 1, "defaut": 0, "decimales": 2, "se_module": true, "se_verrouille": true, "note": "The plug-in control held in place 2; nothing when the place is empty."},
+        {"n": 3, "id": "bouton3", "nom": "Control 3", "genre": "continu", "min": 0, "max": 1, "defaut": 0, "decimales": 2, "se_module": true, "se_verrouille": true, "note": "The plug-in control held in place 3; nothing when the place is empty."},
+        {"n": 4, "id": "bouton4", "nom": "Control 4", "genre": "continu", "min": 0, "max": 1, "defaut": 0, "decimales": 2, "se_module": true, "se_verrouille": true, "note": "The plug-in control held in place 4; nothing when the place is empty."},
+        {"n": 5, "id": "bouton5", "nom": "Control 5", "genre": "continu", "min": 0, "max": 1, "defaut": 0, "decimales": 2, "se_module": true, "se_verrouille": true, "note": "The plug-in control held in place 5; nothing when the place is empty."},
+        {"n": 6, "id": "bouton6", "nom": "Control 6", "genre": "continu", "min": 0, "max": 1, "defaut": 0, "decimales": 2, "se_module": true, "se_verrouille": true, "note": "The plug-in control held in place 6; nothing when the place is empty."},
+        {"n": 7, "id": "bouton7", "nom": "Control 7", "genre": "continu", "min": 0, "max": 1, "defaut": 0, "decimales": 2, "se_module": true, "se_verrouille": true, "note": "The plug-in control held in place 7; nothing when the place is empty."},
+        {"n": 8, "id": "bouton8", "nom": "Control 8", "genre": "continu", "min": 0, "max": 1, "defaut": 0, "decimales": 2, "se_module": true, "se_verrouille": true, "note": "The plug-in control held in place 8; nothing when the place is empty."}
       ]
     }
   ]

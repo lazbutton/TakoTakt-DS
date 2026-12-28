@@ -257,7 +257,7 @@ ESSAI(plugins_un_etat_du_moment_part_a_l_export) {
     msg::coder(msg::ProjetDebut{}, trames);
     msg::coder(msg::Effet{0, 2, PLUGIN}, trames);
     msg::coder(msg::ProjetFin{}, trames);
-    m.moteur->plugins().ajouter_a(trames);
+    m.moteur->plugins().ajouter_a(trames, {});
     msg::Decoupeur decoupeur;
     decoupeur.ajouter(trames);
     std::vector<std::uint8_t> corps;

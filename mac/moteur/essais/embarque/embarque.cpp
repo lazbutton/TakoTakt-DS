@@ -453,8 +453,8 @@ ESSAI(embarque_la_console_pretee_revient_comme_elle_etait) {
 }
 
 ESSAI(embarque_les_plugins_gardent_leur_place) {
-    // Un morceau du Mac qui porte un plugin : il s'ouvre et joue, l'app apprend qu'il manque, et son état revient tel quel, où
-    // qu'on déplace l'effet.
+    // Un morceau du Mac qui porte un plugin, dont une place tient un bouton : il s'ouvre et joue, l'app apprend qu'il manque, et
+    // son état revient tel quel, où qu'on déplace l'effet.
     const Dossier d;
     const std::string QUI(32, 'A');
     const std::vector<std::uint8_t> etat{'V', 'S', 'T', '3', 1, 2, 3, 0, 255};
@@ -466,11 +466,18 @@ ESSAI(embarque_les_plugins_gardent_leur_place) {
     msg::coder(msg::Effet{1, 2, reg::code_module::plugin}, trames);
     msg::coder(msg::Plugin{1, 2, QUI}, trames);
     msg::coder(msg::PluginEtat{1, 2, {etat}}, trames);
+    msg::coder(msg::PluginTenir{1, 2, {{0, 12, 0.5}}}, trames);
+    msg::coder(msg::Reglage{1, 2, reg::id::plugin_bouton1, 0.5}, trames);
+    msg::coder(msg::Fil{1, 0, reg::source::lfo1, 2, reg::id::plugin_bouton1}, trames);
     msg::coder(msg::ProjetFin{}, trames);
     e.app.brut(trames);
     msg::PluginDit dit;
     VERIFIER(e.app.guetter(dit) && dit.id == QUI && dit.presence == 0 && dit.tranche == 1 && dit.emplacement == 2);
     e.app.envoyer(msg::EffetDeplacer{1, 2, 0});
+    // Rien à en dire, et rien ne tombe.
+    e.app.envoyer(msg::PluginBoutonsLire{1, 0});
+    e.app.envoyer(msg::PluginValeurLire{1, 0, 12, 0.5});
+    e.app.envoyer(msg::PluginEtatCharger{1, 0, {etat}});
     e.app.envoyer(msg::PluginEtatLire{1, 0});
     msg::PluginEtatDit rendu;
     VERIFIER(e.app.guetter(rendu) && rendu.id == QUI && rendu.etat.octets == etat && rendu.emplacement == 0);

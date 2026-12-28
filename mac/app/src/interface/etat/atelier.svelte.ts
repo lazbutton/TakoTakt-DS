@@ -211,10 +211,11 @@ export class Atelier {
       leNotre: () => this.ecoute === null && this.essaiTenu === null,
       envoyer: (x) => magasin.envoyer(x),
       faire: (o, geste) => {
-        if (geste === null) this.h.completer(o);
-        else this.h.faire(o, `geste ${geste}`);
+        if (geste !== null) this.h.faire(o, `geste ${geste}`);
+        else if (o.op === 'garder_etat') this.h.completer(o);
         this.suivre();
       },
+      operer: (o) => this.faire(o),
       poser: (tranche, emplacement, effet) => this.faire({ op: 'poser_effet', tranche, emplacement, effet }),
       nomDe: (tranche) => this.nomDe(tranche),
       annoncer: (texte, erreur) => this.annoncer(texte, erreur),

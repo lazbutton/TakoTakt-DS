@@ -1,7 +1,7 @@
 // Pour les essais : l'état qu'un moteur tire des messages, d'après messages.json, sans rien savoir du projet.
 import { reglage, SOURCE_AUCUNE, reglageDeCode } from '../../gen/registre';
 import { coder, decoder, type MessageVersMoteur } from '../../gen/protocole';
-import { BATTERIE, versBase64 } from '../projet';
+import { BATTERIE, idDeLaPlace, versBase64 } from '../projet';
 
 /** Ce que le protocole ne dit pas du message fil : garde-t-il les réglages de la place, ou les remet-il par défaut ?
  * Les messages doivent mener au même état dans les deux cas. */
@@ -11,6 +11,8 @@ export class FauxMoteur {
   private valeurs = new Map<string, number>();
   private effets = new Map<string, number>();
   private plugins = new Map<string, string>();
+  /** Le bouton que tient chaque place d'un plugin : « tranche/emplacement/place ». */
+  private tenus = new Map<string, number>();
   private fils = new Map<string, string>();
   private dessins = new Map<string, string>();
   private verrous = new Map<string, number>();
@@ -57,6 +59,7 @@ export class FauxMoteur {
       case 'projet_debut':
         this.ds = '';
         for (const t of [this.valeurs, this.effets, this.plugins, this.fils, this.dessins, this.verrous]) t.clear();
+        this.tenus.clear();
         for (const t of [this.sons, this.lus]) t.clear();
         break;
       case 'projet_fin':
@@ -86,6 +89,7 @@ export class FauxMoteur {
       case 'effet':
         this.oublier(`${m.tranche}/${m.emplacement}/effet/`);
         this.plugins.delete(`${m.tranche}/${m.emplacement}`);
+        this.lacher(m.tranche, m.emplacement);
         if (m.sorte === 0) this.effets.delete(`${m.tranche}/${m.emplacement}`);
         else this.effets.set(`${m.tranche}/${m.emplacement}`, m.sorte);
         break;
@@ -95,9 +99,24 @@ export class FauxMoteur {
         const id = this.plugins.get(place)?.slice(0, 32);
         if (this.effets.get(place) !== reglage('plugin.melange').codeModule)
           throw new Error(`${place} : pas un plugin`);
-        if (m.type === 'plugin') this.plugins.set(place, `${m.id} `);
-        else if (id === undefined) throw new Error(`${place} : un état avant son plugin`);
+        if (m.type === 'plugin') {
+          if (id !== m.id) this.lacher(m.tranche, m.emplacement);
+          this.plugins.set(place, `${m.id} `);
+        } else if (id === undefined) throw new Error(`${place} : un état avant son plugin`);
         else this.plugins.set(place, `${id} ${versBase64(m.etat)}`);
+        break;
+      }
+      case 'plugin_tenir': {
+        if (!this.plugins.has(`${m.tranche}/${m.emplacement}`)) throw new Error('des boutons tenus sans plugin');
+        const avant = new Map(this.tenus);
+        this.lacher(m.tranche, m.emplacement);
+        for (const p of m.places) {
+          const place = `${m.tranche}/${m.emplacement}/${p.place}`;
+          this.tenus.set(place, p.bouton);
+          // Une place qui prend un bouton prend sa valeur ; une autre garde la sienne.
+          if (avant.get(place) !== p.bouton)
+            this.regler(m.tranche, m.emplacement, reglage(idDeLaPlace(p.place)).code, p.valeur);
+        }
         break;
       }
       case 'effet_deplacer':
@@ -153,6 +172,7 @@ export class FauxMoteur {
     const places = Array.from({ length: 8 }, (_, i) => ({
       sorte: this.effets.get(`${tranche}/${i}`),
       plugin: this.plugins.get(`${tranche}/${i}`),
+      tenus: Array.from({ length: 8 }, (_, k) => this.tenus.get(`${tranche}/${i}/${k}`)),
       valeurs: [...this.valeurs].filter(([cle]) => cle.startsWith(`${tranche}/${i}/effet/`)),
     }));
     const [pris] = places.splice(de, 1);
@@ -163,8 +183,14 @@ export class FauxMoteur {
       else this.effets.set(`${tranche}/${i}`, p.sorte);
       if (p.plugin === undefined) this.plugins.delete(`${tranche}/${i}`);
       else this.plugins.set(`${tranche}/${i}`, p.plugin);
+      this.lacher(tranche, i);
+      p.tenus.forEach((b, k) => b !== undefined && this.tenus.set(`${tranche}/${i}/${k}`, b));
       for (const [cle, v] of p.valeurs) this.valeurs.set(cle.replace(/^\d+\/\d+/, `${tranche}/${i}`), v);
     });
+  }
+
+  private lacher(tranche: number, emplacement: number): void {
+    for (let k = 0; k < 8; k++) this.tenus.delete(`${tranche}/${emplacement}/${k}`);
   }
 
   /** Tout ce qui s'entend, dans un ordre fixe. Les réglages d'une place sans fil ne comptent pas. */
@@ -179,6 +205,7 @@ export class FauxMoteur {
       valeurs: vivants,
       effets: trie(this.effets),
       plugins: trie(this.plugins),
+      tenus: trie(this.tenus),
       fils: trie(this.fils),
       dessins: trie(this.dessins),
       verrous: trie(this.verrous),

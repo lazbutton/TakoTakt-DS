@@ -55,6 +55,7 @@ Atelier::~Atelier() {
         else if (c.quoi == Commande::Quoi::sorte) delete static_cast<Kit*>(c.objet);
         else if (c.quoi == Commande::Quoi::echantillon) delete static_cast<batterie::EchantillonTenu*>(c.objet);
         else if (c.quoi == Commande::Quoi::son) delete static_cast<voix::osc::SonDePisteTenu*>(c.objet);
+        else if (c.quoi == Commande::Quoi::tenir) delete static_cast<BoutonsTenus*>(c.objet);
     }
     ramasser();
     delete montage_;
@@ -215,6 +216,19 @@ Atelier::Suite Atelier::deplacer_effet(std::uint8_t tranche, std::uint8_t de, st
     return Suite::fait;
 }
 
+Atelier::Suite Atelier::tenir(std::uint8_t tranche, std::uint8_t emplacement, const BoutonsTenus& b, bool a_ce_qui_joue) {
+    if (tranche >= TRANCHES || emplacement >= EMPLACEMENTS) return Suite::hors_portee;
+    auto* tenus = new BoutonsTenus(b);
+    Commande c;
+    c.quoi = Commande::Quoi::tenir;
+    c.tranche = tranche;
+    c.a = emplacement;
+    c.objet = tenus;
+    const Suite s = !a_ce_qui_joue ? ordonner(c) : (commandes_.pousser(c) ? Suite::fait : Suite::plein);
+    if (s != Suite::fait) delete tenus;
+    return s;
+}
+
 Atelier::Suite Atelier::poser_fil(std::uint8_t tranche, std::uint16_t place, std::uint8_t source, std::uint16_t cible_rang, std::uint16_t cible_id) {
     if (!est_piste(tranche) || place >= FILS) return Suite::hors_portee;
     Miroir& miroir = chantier_ != nullptr ? miroir_chantier_ : miroir_;
@@ -332,6 +346,7 @@ void Atelier::liberer(const Dechet& d) {
         case Dechet::Quoi::kit: delete static_cast<Kit*>(d.objet); break;
         case Dechet::Quoi::echantillon: delete static_cast<batterie::EchantillonTenu*>(d.objet); break;
         case Dechet::Quoi::son: delete static_cast<voix::osc::SonDePisteTenu*>(d.objet); break;
+        case Dechet::Quoi::tenir: delete static_cast<BoutonsTenus*>(d.objet); break;
     }
 }
 
@@ -410,6 +425,10 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
                 t.chaine().deplacer(c.a, c.b);
                 t.reveiller();
             }
+            break;
+        case Commande::Quoi::tenir:
+            t.tenir(c.a, *static_cast<const BoutonsTenus*>(c.objet));
+            rendre(Dechet::Quoi::tenir, c.objet);
             break;
         case Commande::Quoi::plan: rendre(Dechet::Quoi::plan, const_cast<PlanGrille*>(t.brancher(static_cast<const PlanGrille*>(c.objet)))); break;
         case Commande::Quoi::molette: t.molette(c.a, c.valeur); break;
@@ -634,7 +653,12 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
 
     // Ce que l'écran regarde.
     const int sondes = sondes_voulues_.load(std::memory_order_relaxed);
-    for (int t = 0; t < TRANCHES; t++) m.tranches[t]->regarder(t == sondes ? &prise_sondes_ : nullptr);
+    const int effets = effets_voulus_.load(std::memory_order_relaxed);
+    for (int t = 0; t < TRANCHES; t++) {
+        m.tranches[t]->regarder(t == sondes ? &prise_sondes_ : nullptr);
+        m.tranches[t]->regarder_les_effets(t == effets ? &prise_effets_ : nullptr);
+        if (t == effets) retard_effets_.store(m.tranches[t]->chaine().retard(), std::memory_order_relaxed);
+    }
 
     // Les huit pistes, réparties entre les fils s'il y a une équipe. Aucune ne lit ce qu'une autre calcule. Une piste
     // au repos ne coûte presque rien : on ne réveille un fil que pour celles qui ont du travail, la première

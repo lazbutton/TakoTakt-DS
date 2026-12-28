@@ -18,6 +18,7 @@
 #include "mixage/ligne_retard.h"
 #include "mixage/maitre.h"
 #include "mixage/prises.h"
+#include "noyau/boutons.h"
 #include "noyau/garde.h"
 #include "noyau/grille.h"
 #include "noyau/modules.h"
@@ -115,6 +116,10 @@ public:
     void tenir_le_live(live::Live* live) noexcept { live_ = live; }
     // L'écran regarde cette tranche : sa prise (nulle : plus personne).
     void regarder(mixage::PriseSondes* prise) noexcept [[clang::nonblocking]] { prise_ = prise; }
+    // Et ce qui entre dans ses effets, à côté de ce qui en sort (nulle : plus personne).
+    void regarder_les_effets(mixage::PriseEffets* prise) noexcept [[clang::nonblocking]] { prise_effets_ = prise; }
+    // Ce que tiennent les places d'un emplacement qui porte un plugin (noyau/boutons.h), et les réglages qui en changent.
+    void tenir(int emplacement, const BoutonsTenus& b) noexcept [[clang::nonblocking]];
     // Ce qu'en montre l'écran Modulation, à la fin du dernier tour : chaque LFO (sa phase, de 0 à 1, négative
     // s'il ne tourne pas ; sa valeur, de −1 à 1), le suiveur, la note de la dernière voix (0 : aucune).
     struct Modulations {
@@ -237,6 +242,8 @@ private:
     mixage::PriseSondes* prise_ = nullptr;
     EtagesVoix etages_;
     double sondes_[mixage::NB_ETAGES][TOUR] = {};
+    mixage::PriseEffets* prise_effets_ = nullptr;
+    double avant_effets_[2][TOUR] = {};
 
     double sortie_[2][TOUR] = {};
     double echo_[2][TOUR] = {};

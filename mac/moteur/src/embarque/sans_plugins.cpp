@@ -5,7 +5,9 @@
 // comme sur un Mac qui ne l'a pas, et l'état que le morceau lui gardait se rend tel qu'il est venu.
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -39,7 +41,7 @@ void Loge::preparer(const Contexte& ctx) {
     frequence_ = ctx.frequence;
     hors_ligne_ = ctx.hors_ligne;
 }
-void Loge::bloc(const Contexte&, const double (&)[2][TRAMES], double (&sortie)[2][TRAMES]) noexcept [[clang::nonblocking]] {
+void Loge::bloc(const Contexte&, const double (&)[2][TRAMES], double (&sortie)[2][TRAMES], Menes&) noexcept [[clang::nonblocking]] {
     for (auto& cote : sortie)
         for (double& v : cote) v = 0;
 }
@@ -93,7 +95,7 @@ std::string Rangement::noter(const msg::Message& m, const Liste&, bool, const Di
     return {};
 }
 
-bool Rangement::lire(std::uint8_t tranche, std::uint8_t emplacement, msg::PluginEtatDit& etat, std::string&) const {
+bool Rangement::lire(std::uint8_t tranche, std::uint8_t emplacement, msg::PluginEtatDit& etat, std::string&, const Dire&) {
     if (tranche >= TRANCHES || emplacement >= EMPLACEMENTS) return false;
     const Case& c = cases_[tranche][emplacement];
     if (c.loge == nullptr || c.id.empty()) return false;
@@ -105,13 +107,21 @@ void Rangement::ouvrir_fenetre(const msg::PluginOuvrir& o, bool, const Dire& dir
     if (dire.fenetre) dire.fenetre({o.tranche, o.emplacement, 0, "There is no plugin here to show"});
 }
 // L'export est ce qu'on entend : sans eux, et sans s'en plaindre.
-void Rangement::relire(std::span<const std::uint8_t>, const Liste&) { Loge::prendre_les_neuves(); }
-void Rangement::ajouter_a(std::vector<std::uint8_t>&) const {}
+void Rangement::relire(std::span<const std::uint8_t>, const Liste&, const Dire&) { Loge::prendre_les_neuves(); }
+void Rangement::ajouter_a(std::vector<std::uint8_t>&, const Dire&) {}
 std::string Rangement::en_defaut() const { return {}; }
 void Rangement::revoir(const Liste&, bool, bool, const Dire&) {}
 bool Rangement::ronde(const Dire&) { return false; }
 void Rangement::fermer_fenetre(std::uint8_t, std::uint8_t, const Dire&) {}
 void Rangement::fermer_les_fenetres(const Dire&) {}
+
+// Leurs boutons : ce que tiennent les places reste au morceau, et l'app sait par plugin_dit que rien n'en joue ici.
+void Rangement::regler(std::uint8_t, std::uint8_t, int, double) {}
+void Rangement::suivre(Plugin&, const Dire&) {}
+void Rangement::quand_on_tourne(std::function<void(Plugin&)>) {}
+void Rangement::lire_les_boutons(std::uint8_t, std::uint8_t) {}
+bool Rangement::a_des_boutons_a_dire() const { return false; }
+std::optional<msg::PluginValeur> Rangement::valeur(std::uint8_t, std::uint8_t, std::uint32_t, double) { return {}; }
 
 // ---- Les chercher : aucun, nulle part.
 Lieux lieux(bool) { return {}; }

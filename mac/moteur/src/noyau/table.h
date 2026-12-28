@@ -36,6 +36,9 @@ public:
     // Un pas verrouille le réglage, puis le rend.
     void verrouiller(int port, double valeur) noexcept [[clang::nonblocking]];
     void rendre(int port) noexcept [[clang::nonblocking]];
+    // Ce réglage glisse vers sa valeur, ou y saute : une place de plugin (noyau/boutons.h) qui tient un bouton à crans ne passe
+    // pas par ceux d'entre les deux. Vaut jusqu'à ce qu'un autre effet soit posé là.
+    void lisser(int port, bool oui) noexcept [[clang::nonblocking]];
     // Un effet de cette sorte (0 : aucun) est posé dans l'emplacement : ses réglages reviennent à
     // leurs valeurs par défaut, emplacement.actif compris.
     void sorte(int emplacement, std::uint8_t sorte) noexcept [[clang::nonblocking]];
@@ -50,6 +53,8 @@ public:
     // La valeur d'un port à la fin du dernier lot, et celle où il va.
     double valeur(int port) const noexcept [[clang::nonblocking]] { return etat_[port].courant; }
     double cible(int port) const noexcept [[clang::nonblocking]] { return etat_[port].cible; }
+    // Celle du projet, qu'un pas la verrouille ou non.
+    double projet(int port) const noexcept [[clang::nonblocking]] { return etat_[port].projet; }
 
     // La grille mène ce port : la vue montre « ailleurs » (n valeurs par lot) au lieu de la table.
     void detourner(int port, const double* ailleurs) noexcept [[clang::nonblocking]] { vue_[port] = ailleurs; }

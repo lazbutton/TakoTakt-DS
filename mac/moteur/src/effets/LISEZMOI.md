@@ -20,6 +20,8 @@ Chaque tranche (les huit pistes, les deux retours, le général) a huit emplacem
 - **il peut n'être pas là** (`passe()`) : comme un effet coupé, le son d'entrée passe ; quand il arrive, il arrive comme un effet neuf ;
 - **son retard change** : relu à chaque lot, le son d'entrée y va en 5 ms, en S. Jusqu'à 16 368 trames : la ligne de l'emplacement s'allonge alors, une fois.
 
+Ses huit `plugin.bouton1` à `plugin.bouton8` (S640) sont les places où il tient des boutons du plugin (`noyau/boutons.h`) : il les lit à chaque trame, comme tout effet ses réglages, et les passe à la loge avec le son. Une place libre ne lui coûte qu'un test.
+
 Il n'est d'aucune famille (`reg::EFFETS` ne l'a pas) : les vérifications qui passent tous les effets en revue ne le voient pas, `essais/plugins/` fait les siennes.
 
 ## Écrire un effet

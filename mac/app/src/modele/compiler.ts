@@ -25,6 +25,8 @@ import {
   dessinDe,
   ETAT_MAX,
   estDeLOrigine,
+  idDeLaPlace,
+  PLACES_DE_PLUGIN,
   estUnKit,
   LFOS,
   lieuDe,
@@ -139,11 +141,21 @@ function seRepose(avant: Effet | null, effet: Effet | null): boolean {
  * peut porter) reste au projet. */
 function direLePlugin(m: Messages, tranche: number, emplacement: number, neuf: boolean, avant: Effet | null, e: Effet) {
   if (e.plugin === undefined) return;
-  const { id, etat } = e.plugin;
+  const { id, etat, boutons = [] } = e.plugin;
   if (neuf) m.push({ type: 'plugin', tranche, emplacement, id });
-  if (etat === '' || (!neuf && etat === avant?.plugin?.etat)) return;
-  const octets = deBase64(etat);
-  if (octets.length <= ETAT_MAX) m.push({ type: 'plugin_etat', tranche, emplacement, etat: octets });
+  if (etat !== '' && (neuf || etat !== avant?.plugin?.etat)) {
+    const octets = deBase64(etat);
+    if (octets.length <= ETAT_MAX) m.push({ type: 'plugin_etat', tranche, emplacement, etat: octets });
+  }
+  // Ce que tiennent ses places, avec ce que valent leurs réglages : le bouton ne passe pas par une autre valeur.
+  const tenus = neuf ? [] : (avant?.plugin?.boutons ?? []);
+  if (Array.from({ length: PLACES_DE_PLUGIN }, (_, k) => tenus[k]?.bouton === boutons[k]?.bouton).every(Boolean))
+    return;
+  const places = boutons.flatMap((b, place) => {
+    const r = reglageNomme(idDeLaPlace(place));
+    return b === null || r === undefined ? [] : [{ place, bouton: b.bouton, valeur: valeurParmi(e.reglages, r) }];
+  });
+  m.push({ type: 'plugin_tenir', tranche, emplacement, places });
 }
 
 function ecartEffets(m: Messages, v: Valeur[], a: Bus, b: Bus, tranche: number, entier: boolean): void {
@@ -357,9 +369,9 @@ export function compilerOperation(
 ): { readonly projet: Projet; readonly inverse: Operation; readonly messages: Messages } {
   const { projet, inverse } = appliquer(p, o);
   if (projet === p) return { projet, inverse, messages: [] };
-  // L'état vient du plugin lui-même : le lui redire le lui ferait reprendre pendant qu'on le tourne. L'annulation, elle, le
-  // lui rend (« remettre »).
-  if (o.op === 'garder_etat') return { projet, inverse, messages: [] };
+  // L'état, la valeur d'un bouton viennent du plugin lui-même : les lui redire les lui ferait reprendre pendant qu'on le
+  // tourne. L'annulation, elle, les lui rend (« remettre »).
+  if (o.op === 'garder_etat' || o.op === 'garder_bouton') return { projet, inverse, messages: [] };
   if (o.op === 'ensemble' && deplace(o)) {
     const messages: Messages = [];
     let q = p;

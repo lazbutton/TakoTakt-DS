@@ -108,7 +108,7 @@ Le moteur joue les notes d'un clavier sans passer par ici. L'app choisit, montre
 
 ## Les plugins (S223)
 
-`atelier.plugins` (`plugins.svelte.ts`) : les plugins d'effet du Mac. Un écran ne parle jamais au moteur par les messages 20300 et 22200 : il passe par lui. Ce qui se décide sans Svelte (lire les états, ranger la liste) est dans `plugins.ts`.
+`atelier.plugins` (`plugins.svelte.ts`) : les plugins d'effet du Mac. Un écran ne parle jamais au moteur par les messages 20300, 22200 et 64000 : il passe par lui. Ce qui se décide sans Svelte (lire les états, ranger la liste) est dans `plugins.ts`.
 
 ```ts
 atelier.plugins.etat(tranche, rang, id); // « la », « charge », « manque », « refuse », « ecarte »
@@ -116,6 +116,16 @@ atelier.plugins.etat(tranche, rang, id); // « la », « charge », « manque »
 (atelier.plugins.poser(tranche, emplacement, trouve), atelier.plugins.ouvrir(tranche, emplacement)); // sa fenêtre s'ouvre d'elle-même une fois posé
 (atelier.plugins.chercher(), atelier.plugins.chercher(true), atelier.plugins.liste); // la liste du Mac ; true : « Scan again »
 atelier.plugins.muets(projet); // ceux qu'un export n'aura pas
+
+// Ses boutons (S640)
+atelier.plugins.places(tranche, rang, effet); // les huit : { place, bouton, nom, valeur, la, unite, defaut, crans }, ou null
+await atelier.plugins.tenir(tranche, rang, { bouton, nom }, place); // à la valeur qu'il a ; sans place : la première libre
+atelier.plugins.lacher(tranche, rang, place);
+atelier.regler({ tranche, rang, id: idDeLaPlace(place) }, 0.5, geste); // le tourner : un réglage comme un autre
+atelier.plugins.touche(tranche, rang); // le dernier qu'on a touché dans sa fenêtre, tenu ou non
+(atelier.plugins.lireLesBoutons(tranche, rang), atelier.plugins.boutons(tranche, rang)); // { boutons, entiere }
+(atelier.plugins.ecrire(tranche, rang, bouton, valeur), atelier.plugins.enClair(tranche, rang, bouton)); // { valeur, texte }
+atelier.plugins.charger(tranche, rang, octets); // un .vstpreset : ses places le suivent, et tout revient au morceau
 ```
 
 - **L'état d'un plugin est chez le moteur, le morceau en garde une copie.** Elle se relit : quand il vient d'être posé, quand le moteur dit `plugin_change`, quand sa fenêtre s'ouvre et se ferme, et avant d'enregistrer (une seconde et demie au plus), parce que tous les plugins ne disent pas qu'on les a tournés.
@@ -123,6 +133,10 @@ atelier.plugins.muets(projet); // ceux qu'un export n'aura pas
 - **Une annulation l'emporte** sur ce qu'on était en train de lire, et sur ce que le plugin en dit dans la demi-seconde.
 - **Un effet déplacé emmène son plugin et sa fenêtre sans que le moteur le redise** : `Magasin.suivreEnvois` laisse voir ce qui part, et les places suivent. Une lecture en route se redemande à la nouvelle place : un état ne se range jamais chez un autre.
 - **Un morceau trop lourd** (`EtatsTropLourds`) : le dernier état qui tenait reste, et l'app le dit, une fois.
+- **Un bouton tenu qu'on tourne chez le plugin** va au morceau par `garder_bouton`, sans repartir au moteur, dans le même geste que l'état qui le suit : une annulation. Réglé ici à l'instant, ce que le moteur en disait était peut-être déjà en route : l'app le lui redemande au lieu de le croire.
+- **`la`** vaut `undefined` tant que le moteur n'en a rien dit, `false` si le plugin n'a plus ce bouton : à dire, pas à effacer.
+- **Lâcher un bouton** relit l'état du plugin : ce qu'il valait n'était qu'au réglage de sa place.
+- Ce que dit le moteur des boutons (leur nom, leur unité, leur liste, leurs textes) n'est qu'ici, et se redemande ; la logique sans Svelte est dans `boutons.ts`.
 - **Un plugin qui se dit changé sans arrêt**, avec un état chaque fois différent, remplit l'annulation. Aucun n'a été vu.
 
 ## Les règles

@@ -20,6 +20,7 @@
 #include <mach/mach_time.h>
 #include <poll.h>
 
+#include "noyau/boutons.h"
 #include "outils/rendre.h"
 #include "plugins/cocoa.h"
 #include "plugins/temoin.h"
@@ -146,6 +147,7 @@ Moteur::Moteur(Serveur& serveur, const OptionsMoteur& options, std::unique_ptr<m
     };
     serveur_.attendra = &Moteur::touche_aux_plugins;
     plugins::cocoa::servir({[this](bool occupe) { return serveur_.a_surveiller(occupe); }, [this](bool occupe) { return serveur_.entretemps(occupe); }});
+    plugins::Rangement::quand_on_tourne([this](plugins::Plugin& p) { plugins_.suivre(p, vers_l_app()); });
 }
 
 void Moteur::suite(Atelier::Suite s, std::uint8_t quoi, std::uint8_t tranche, std::uint16_t rang, std::uint16_t id) {
@@ -165,6 +167,7 @@ void Moteur::jouer(std::uint8_t tranche, Sorte sorte, std::uint8_t note, std::ui
 }
 
 Moteur::~Moteur() {
+    plugins::Rangement::quand_on_tourne({});
     plugins::cocoa::servir({});
     serveur_.attente = nullptr;
     plugins::Rangement::Dire sans_le_dire;
@@ -289,8 +292,17 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* ed = std::get_if<msg::EffetDeplacer>(&m)) {
         suite(atelier_.deplacer_effet(ed->tranche, ed->de, ed->vers), 2, ed->tranche, ed->de, 0);
         aux_plugins(m);
-    } else if (std::holds_alternative<msg::Plugin>(m) || std::holds_alternative<msg::PluginEtat>(m)) {
+    } else if (std::holds_alternative<msg::Plugin>(m) || std::holds_alternative<msg::PluginEtat>(m) || std::holds_alternative<msg::PluginTenir>(m) ||
+               std::holds_alternative<msg::PluginEtatCharger>(m)) {
         aux_plugins(m);
+    } else if (const auto* bl = std::get_if<msg::PluginBoutonsLire>(&m)) {
+        plugins_.lire_les_boutons(bl->tranche, bl->emplacement);
+    } else if (const auto* vl = std::get_if<msg::PluginValeurLire>(&m)) {
+        const plugins::cocoa::Pendant ici;
+        if (const auto v = plugins_.valeur(vl->tranche, vl->emplacement, vl->bouton, vl->valeur)) serveur_.envoyer(*v);
+    } else if (const auto* ee = std::get_if<msg::EcouteEffets>(&m)) {
+        effets_ = ee->tranche < TRANCHES ? ee->tranche : -1;
+        atelier_.ecouter_les_effets(effets_);
     } else if (std::holds_alternative<msg::PluginOuvrir>(m) || std::holds_alternative<msg::PluginFermer>(m)) {
         aux_fenetres(m);
     } else if (const auto* pe = std::get_if<msg::PluginEtatLire>(&m)) {
@@ -442,6 +454,7 @@ void Moteur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, 
     const EcouteDesFuts::Prises prises = (chantier_ ? chantier_->futs : futs_).pour_les_pistes(tranche, rang, id, v);
     for (const msg::Valeur& p : prises) atelier_.regler(tranche, p.rang, p.id, p.valeur);
     if (id == reg::id::piste_sorte && !chantier_) claviers_.kits(futs_.kits());
+    if (const int place = place_du_reglage(id); place >= 0) (chantier_ ? chantier_->plugins : plugins_).regler(tranche, static_cast<std::uint8_t>(rang), place, v);
     if (chantier_) chantier_->morceau->regler(tranche, rang, id, v);
     else if (id == reg::id::morceau_horloge) claviers_.suivre(v != 0);
     accorder_la_gamme(id, v);
@@ -805,15 +818,34 @@ void Moteur::dire_les_ondes() {
 bool Moteur::touche_aux_plugins(const msg::Message& m) {
     return std::visit([]<typename M>(const M&) {
         return std::is_same_v<M, msg::ProjetDebut> || std::is_same_v<M, msg::ProjetFin> || std::is_same_v<M, msg::Effet> || std::is_same_v<M, msg::EffetDeplacer> ||
-               std::is_same_v<M, msg::Plugin> || std::is_same_v<M, msg::PluginEtat> || std::is_same_v<M, msg::PluginsLire> || std::is_same_v<M, msg::PluginOuvrir> ||
+               std::is_same_v<M, msg::Plugin> || std::is_same_v<M, msg::PluginEtat> || std::is_same_v<M, msg::PluginEtatCharger> || std::is_same_v<M, msg::PluginsLire> || std::is_same_v<M, msg::PluginOuvrir> ||
                std::is_same_v<M, msg::PluginFermer> || std::is_same_v<M, msg::Sortie>;
     }, m);
 }
 
-plugins::Rangement::Dire Moteur::vers_l_app() {
-    return {[this](const msg::PluginDit& d) { dire_un_plugin(d); },
-            [this](const msg::PluginFenetre& f) { serveur_.envoyer(f); },
-            [this](const msg::PluginChange& c) { serveur_.envoyer(c); }, &places_};
+plugins::Rangement::Dire Moteur::vers_l_app(bool au_chantier) {
+    plugins::Rangement::Dire d;
+    d.plugin = [this](const msg::PluginDit& m) { dire_un_plugin(m); };
+    d.fenetre = [this](const msg::PluginFenetre& m) { serveur_.envoyer(m); };
+    d.change = [this](const msg::PluginChange& m) { serveur_.envoyer(m); };
+    d.places = &places_;
+    d.tenues = [this](const msg::PluginPlaces& m) { serveur_.envoyer(m); };
+    d.tourne = [this](const msg::PluginTourne& m) { serveur_.envoyer(m); };
+    // Des milliers de boutons : le morceau suivant attend que l'app ait lu celui-ci. (Sans app, un essai l'écoute.)
+    d.boutons = [this](const msg::PluginBoutons& m) {
+        if (serveur_.app_la()) return serveur_.envoyer_si_libre(m);
+        serveur_.envoyer(m);
+        return true;
+    };
+    d.tenir = [this, au_chantier](std::uint8_t tranche, std::uint8_t emplacement, const BoutonsTenus& b) {
+        // Un réglage de plus au projet, comme si l'app l'avait dit : l'export le redira.
+        ProjetDit& dit = au_chantier ? chantier_->dit : dit_;
+        for (int k = 0; k < PLACES; k++)
+            if ((b.poser >> k & 1) != 0) dit.noter(msg::Reglage{tranche, emplacement, reglage_de_la_place(k), b.valeurs[static_cast<std::size_t>(k)]});
+        return atelier_.tenir(tranche, emplacement, b, !au_chantier) == Atelier::Suite::fait;
+    };
+    d.menees = [this, au_chantier](std::uint8_t tranche, std::uint8_t emplacement) { return (au_chantier ? chantier_->dit : dit_).places_menees(tranche, emplacement); };
+    return d;
 }
 
 // Une fenêtre s'ouvre ou se ferme : au projet qui joue, le seul qu'on voie.
@@ -831,7 +863,7 @@ void Moteur::aux_plugins(const msg::Message& m) {
         // Il est peut-être arrivé depuis la dernière recherche.
         if (!liste_a_jour_ && liste_.trouver(p->id) == nullptr && liste_.ecarte(p->id).empty()) chercher_les_plugins(false);
     }
-    const std::string rate = (chantier_ ? chantier_->plugins : plugins_).noter(m, liste_, recherche_.en_cours(), vers_l_app());
+    const std::string rate = (chantier_ ? chantier_->plugins : plugins_).noter(m, liste_, recherche_.en_cours(), vers_l_app(chantier_.has_value()));
     if (!rate.empty()) serveur_.envoyer(msg::Erreur{msg::erreur::plugin, rate});
 }
 
@@ -844,7 +876,7 @@ void Moteur::lire_un_etat(const msg::PluginEtatLire& l) {
     const plugins::cocoa::Pendant ici;
     msg::PluginEtatDit etat;
     std::string pourquoi;
-    if (!plugins_.lire(l.tranche, l.emplacement, etat, pourquoi)) return;
+    if (!plugins_.lire(l.tranche, l.emplacement, etat, pourquoi, vers_l_app())) return;
     if (!pourquoi.empty()) serveur_.envoyer(msg::Erreur{msg::erreur::plugin, pourquoi});
     etats_a_dire_.push_back(std::move(etat));
 }
@@ -881,9 +913,8 @@ void Moteur::chercher_les_plugins(bool tout) {
 
 void Moteur::revoir_les_plugins(bool tous) {
     const plugins::cocoa::Pendant ici;
-    const plugins::Rangement::Dire dire = vers_l_app();
-    plugins_.revoir(liste_, recherche_.en_cours(), tous, dire);
-    if (chantier_) chantier_->plugins.revoir(liste_, recherche_.en_cours(), tous, dire);
+    plugins_.revoir(liste_, recherche_.en_cours(), tous, vers_l_app());
+    if (chantier_) chantier_->plugins.revoir(liste_, recherche_.en_cours(), tous, vers_l_app(true));
 }
 
 void Moteur::dire_les_plugins() {
@@ -921,7 +952,7 @@ int Moteur::suivre_les_plugins(int delai) {
     }
     const bool la = plugins_.ronde(vers_l_app());
     // Rien ne réveille le moteur quand un plugin a fait quelque chose : on y retourne voir.
-    const int presse = recherche_.en_cours() || !etats_a_dire_.empty() ? 30 : (la ? 100 : -1);
+    const int presse = plugins_.a_des_boutons_a_dire() ? 5 : (recherche_.en_cours() || !etats_a_dire_.empty() ? 30 : (la ? 100 : -1));
     return presse < 0 ? delai : (delai < 0 ? presse : std::min(delai, presse));
 }
 
@@ -1107,6 +1138,7 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
         dire_mixage(dernier);
         dire_la_largeur(cumul[GENERAL], dernier.commun);
         if (spectres_ && (!silence || !niveaux_suite_muets_)) dire_spectres(entendue, dernier.console);
+        if (effets_ >= 0 && (!silence || !niveaux_suite_muets_ || !effets_muets_)) dire_le_spectre_des_effets(entendue);
         if (sondes_ >= 0 && dernier.regardee == sondes_) dire_sondes(entendue, dernier);
     }
 
@@ -1212,6 +1244,29 @@ void Moteur::dire_spectres(std::uint64_t entendue, bool console) {
     if ((!muets || !spectres_suite_muets_) && serveur_.envoyer_si_libre(suite)) spectres_suite_muets_ = muets;
 }
 
+// De chaque côté des effets de la tranche que l'app regarde. Ce qui en sort y est entré plus tôt, de tout leur retard : c'est
+// le même son qu'on compare, tant que la prise le garde encore.
+void Moteur::dire_le_spectre_des_effets(std::uint64_t entendue) {
+    const std::size_t n = mixage::Spectre::trames(ouverte_.frequence);
+    std::vector<float> quatre(4 * n), deux(2 * n);
+    msg::SpectreEffets m{static_cast<std::uint8_t>(effets_), {}, {}};
+    const std::uint64_t retard = std::min(entendue, static_cast<std::uint64_t>(atelier_.retard_des_effets()));
+    const auto bandes = [&](std::uint64_t fin, std::size_t cote) {
+        if (!atelier_.prise_effets().lire(fin, quatre.data(), n)) return std::vector<float>{};
+        for (std::size_t i = 0; i < n; i++)
+            for (std::size_t c = 0; c < 2; c++) deux[2 * i + c] = quatre[4 * i + cote + c];
+        return spectre_.bandes(deux.data(), ouverte_.frequence);
+    };
+    m.avant = bandes(entendue - retard, 0);
+    if (m.avant.empty()) m.avant = bandes(entendue, 0);
+    m.apres = bandes(entendue, 2);
+    // Demandé à l'instant : elle n'a pas encore de quoi.
+    if (m.avant.empty() || m.apres.empty()) return;
+    const auto muet = [](const std::vector<float>& v) { return std::all_of(v.begin(), v.end(), [](float x) { return x <= mixage::Spectre::SILENCE; }); };
+    const bool silence = muet(m.avant) && muet(m.apres);
+    if ((!silence || !effets_muets_) && serveur_.envoyer_si_libre(m)) effets_muets_ = silence;
+}
+
 // L'onde à chaque étage du fil. Les étages de la voix sont au même instant ; les effets et la sortie, plus tard :
 // on les montre au même endroit de l'onde.
 void Moteur::dire_sondes(std::uint64_t entendue, const Releve& r) {
@@ -1276,7 +1331,7 @@ void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
         for (std::size_t i = 0; i < variations.size(); i++) variations[i] = octet(p.variations[i].joue);
         projet = dit_.en_trames(jouent, variations);
     }
-    if (atelier_mene_) plugins_.ajouter_a(projet);
+    if (atelier_mene_) plugins_.ajouter_a(projet, vers_l_app());
     if (e.quoi > 1 || e.format > 2) pourquoi = "une sorte d'export inconnue";
     else if (d.frequence < outils::FREQUENCE_EXPORT_MIN || d.frequence > outils::FREQUENCE_EXPORT_MAX) pourquoi = "fréquence hors de 44 100 à 96 000 Hz";
     else {

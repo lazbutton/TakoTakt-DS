@@ -7,6 +7,7 @@
 #include <variant>
 
 #include "ds/relire.h"
+#include "noyau/boutons.h"
 #include "registre_gen.h"
 #include "sequence/depuis_ds.h"
 
@@ -157,6 +158,16 @@ void ProjetDit::noter(const msg::Message& m) {
         if (ps->nom.empty()) sons_des_pistes_.erase(ps->tranche);
         else sons_des_pistes_[ps->tranche] = *ps;
     }
+}
+
+std::uint8_t ProjetDit::places_menees(std::uint8_t tranche, std::uint8_t emplacement) const {
+    std::uint8_t menees = 0;
+    const auto noter = [&menees, emplacement](std::uint16_t rang, std::uint16_t id) {
+        if (const int k = place_du_reglage(id); k >= 0 && rang == emplacement) menees = static_cast<std::uint8_t>(menees | 1u << k);
+    };
+    for (auto f = fils_.lower_bound({tranche, 0}); f != fils_.end() && f->first.first == tranche; ++f) noter(f->second.cible_rang, f->second.cible_id);
+    for (auto v = verrous_.lower_bound({tranche, 0, 0, 0}); v != verrous_.end() && std::get<0>(v->first) == tranche; ++v) noter(std::get<2>(v->first), std::get<3>(v->first));
+    return menees;
 }
 
 std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> jouent, const std::optional<Variations>& variations) const {

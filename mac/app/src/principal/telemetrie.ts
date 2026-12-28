@@ -22,7 +22,11 @@ export function cleDeTelemetrie(m: MessageDuMoteur): string | null {
     case 'baisses_suite':
     case 'export_avance':
     case 'plugins':
+    case 'spectre_effets':
       return m.type;
+    case 'plugin_valeur':
+    case 'plugin_tourne':
+      return `${m.type} ${m.tranche} ${m.emplacement} ${m.bouton}`;
     case 'controle_midi':
       return `bouton ${m.entree} ${m.canal} ${m.numero}`;
     case 'sondes':

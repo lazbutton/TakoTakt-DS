@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "noyau/modules.h"
+#include "noyau/boutons.h"
 #include "noyau/ports.h"
 #include "noyau/table.h"
 
@@ -49,6 +50,8 @@ public:
         plugin_ = nullptr;
         return e;
     }
+    // Ce que tiennent les places de l'effet « plugin » posé en dernier ici (effets/plugin.h) ; un autre effet n'en a pas.
+    void tenir(const BoutonsTenus& p, const double (&avant)[PLACES]) noexcept [[clang::nonblocking]];
     // Le rang, dans la table, du premier réglage de cet emplacement : « r » est la vue de la table.
     void traiter(const Lot& lot, int premier_port, double* gauche, double* droite) noexcept [[clang::nonblocking]];
     // Vide, il laisse passer un lot sans le garder : sa ligne ne dit plus ce qui vient de passer.

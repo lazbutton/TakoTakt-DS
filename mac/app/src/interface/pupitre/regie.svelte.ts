@@ -187,6 +187,8 @@ export function motDe(o: Operation, p: Projet): string {
     case 'poser_effet':
     case 'deplacer_effet':
     case 'garder_etat':
+    case 'tenir_bouton':
+    case 'garder_bouton':
       return 'EFFECT';
     case 'poser_fil':
     case 'dessiner':
@@ -491,6 +493,8 @@ export class Regie {
         return;
       }
       case 'garder_etat':
+      case 'tenir_bouton':
+      case 'garder_bouton':
       case 'teinter_piste':
       case 'remettre':
         return;

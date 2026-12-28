@@ -75,6 +75,10 @@ void Table::rendre(int port) noexcept [[clang::nonblocking]] {
     viser(port, e.projet, !d_effet(port), duree_verrou_);
 }
 
+void Table::lisser(int port, bool oui) noexcept [[clang::nonblocking]] {
+    if (port >= 0 && port < total_) etat_[static_cast<std::size_t>(port)].lisse = oui;
+}
+
 void Table::sorte(int emplacement, std::uint8_t sorte) noexcept [[clang::nonblocking]] {
     if (emplacement < 0 || emplacement >= EMPLACEMENTS) return;
     sortes_[emplacement] = sorte;

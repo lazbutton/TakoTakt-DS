@@ -223,8 +223,9 @@ target_link_options(atelier-fausse-ds PRIVATE -Wl,-S)
 # Le plugin d'essai (S203), seul plugin que chargent les essais : de vrais paquets .vst3, sous build/. Un même fichier, une
 # façon de se tenir par paquet. Sans les vérificateurs : le code d'un plugin n'est jamais le nôtre.
 # Le premier a une vue (S222), en Objective-C++ ; les autres ne vont jamais jusque-là.
+set(PLUGIN_D_ESSAI essai)
 function(plugin_d_essai cible dossier nom)
-    add_library(${cible} MODULE essais/plugins/vst3/essai.cpp ${TIERS_VST3}/pluginterfaces/base/funknown.cpp
+    add_library(${cible} MODULE essais/plugins/vst3/${PLUGIN_D_ESSAI}.cpp ${TIERS_VST3}/pluginterfaces/base/funknown.cpp
                                 ${TIERS_VST3}/pluginterfaces/base/coreiids.cpp)
     target_include_directories(${cible} SYSTEM PRIVATE ${TIERS_VST3})
     target_compile_definitions(${cible} PRIVATE ${ARGN})
@@ -243,6 +244,9 @@ target_link_libraries(plugin-essai PRIVATE "-framework AppKit")
 plugin_d_essai(plugin-plante casses Plante ESSAI_PLANTE)
 plugin_d_essai(plugin-refuse casses Refuse ESSAI_REFUSE)
 plugin_d_essai(plugin-muet muet Muet ESSAI_MUET)
+# Celui qui a trois mille boutons (S640).
+set(PLUGIN_D_ESSAI boutons)
+plugin_d_essai(plugin-boutons boutons Boutons ESSAI_BOUTONS)
 
 file(GLOB_RECURSE ESSAIS CONFIGURE_DEPENDS essais/*.cpp essais/*.mm)
 list(FILTER ESSAIS EXCLUDE REGEX "/essais/(plugins/vst3/|embarque/temoin)")

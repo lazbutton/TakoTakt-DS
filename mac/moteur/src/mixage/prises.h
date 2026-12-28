@@ -56,5 +56,7 @@ enum Etage : int { ETAGE_MELANGE, ETAGE_FILTRES, ETAGE_AMPLI, ETAGE_EFFETS, ETAG
 
 using PriseSpectre = Prise<2>;
 using PriseSondes = Prise<NB_ETAGES>;
+// Une tranche de chaque côté de ses effets, avant son fader : gauche et droite en y entrant, puis en en sortant (S640).
+using PriseEffets = Prise<4>;
 
 }  // namespace atelier::mixage

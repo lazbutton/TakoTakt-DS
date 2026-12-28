@@ -97,6 +97,7 @@ Ce qui reste est la grille de la DS : une frappe y tombe sur une de ses trames (
 - **Le spectre** : 64 bandes de 20 Hz à 20 kHz, en dB par bande ; un sinus à pleine échelle fait 0 dB. Une piste du côté DS a le sien : la console la recalcule seule (`ds/niveaux.*`).
 - **La largeur** de ce qui sort (S63) : la somme de gauche × droite et les deux énergies, sur 0,3 s. 1 : les deux voies sont les mêmes ; 0 : rien de commun ; en dessous, elles s'effacent en mono.
 - **Les sondes** : deux périodes de la note, 128 points, prises au même endroit de l'onde à chaque image, tous les étages au même instant. **L'étage « Oscillateurs » reste vide** : les oscillateurs s'ajoutent directement à leur mélange, leur son d'avant n'existe nulle part.
+- **Avant et après les effets** (`ecoute_effets`, S640) : une tranche à la fois, prise en entrant dans sa chaîne et en en sortant, les deux avant le fader. Sans effet les deux courbes sont donc les mêmes ; « avant » est lu plus tôt, de tout le retard de la chaîne, tant que la prise le garde encore (0,17 s à 48 kHz). Une piste du côté DS n'en a pas : la console la joue sans ces effets.
 - Rien ne se calcule tant que l'app ne le demande pas (`ecoute`), et regarder ne change pas le son, au bit près.
 
 | Promesse | Visée | Mesure |

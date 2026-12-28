@@ -6,6 +6,7 @@
 // Une porte les départage : le fil du son essaie, et si l'autre est dedans il passe son tour sans attendre.
 #pragma once
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -13,6 +14,7 @@
 #include <vector>
 
 #include "noyau/bloc.h"
+#include "noyau/boutons.h"
 
 namespace atelier::plugins {
 
@@ -21,6 +23,24 @@ class Plugin;
 // Un tour à la fois, toujours entier : un lot (de 1 à 16 trames) ferait quatre appels au moins au lieu d'un, et des plugins
 // supportent mal des blocs qui changent de taille. C'est la plus petite taille qu'ils reçoivent dans les autres hôtes.
 inline constexpr int TRAMES = TOUR;
+
+// Ce que mènent les huit places pendant un bloc : quel bouton tient chacune, et ce qu'il vaut à chaque trame.
+struct Menes {
+    std::array<BoutonTenu, PLACES> boutons{};
+    // Celui qu'une place vient de lâcher : ce qu'il vaut désormais, dit au plugin une fois.
+    struct Lache {
+        bool la = false;
+        std::uint32_t bouton = 0;
+        double valeur = 0;
+    };
+    std::array<Lache, PLACES> laches{};
+    double valeurs[PLACES][TRAMES] = {};
+    bool tenu(std::uint32_t bouton) const noexcept [[clang::nonblocking]] {
+        for (const BoutonTenu& b : boutons)
+            if (b.tient && b.bouton == bouton) return true;
+        return false;
+    }
+};
 
 class Loge {
 public:
@@ -43,6 +63,18 @@ public:
     // Avant de lui donner un état : ce qu'on a tourné jusque-là passe d'abord. Un geste encore en attente se ferait sinon après,
     // et déferait l'annulation que l'app vient de demander.
     void porter_les_gestes();
+    // Les places (noyau/boutons.h). Avant de lire son état : ce que valent leurs réglages est arrivé au plugin, sans ce qui les
+    // mène. Quand il joue, le fil du son le lui porte ; sinon, c'est fait ici. « menees » : celles que mène un fil ou un pas,
+    // un bit chacune ; celles-là n'y arrivent que s'il ne joue pas.
+    void accorder(std::uint8_t menees);
+    // Rien n'y passe depuis un moment : le plugin ne reçoit plus rien du fil du son. Et combien de blocs y sont passés.
+    bool dort();
+    std::uint32_t blocs() const { return blocs_.load(); }
+    // De temps en temps, comme la ronde : les places qu'on a réglées pendant que rien ne joue.
+    void porter_les_places(std::uint8_t menees);
+    // Les places se taisent, le temps qu'un état leur donne leur valeur ; elles reprennent avec la prochaine (reparler).
+    void taire_les_places() { taites_ = true; }
+    void reparler() noexcept [[clang::nonblocking]] { taites_.store(false, std::memory_order_release); }
     // Il a recommencé trop souvent : le son passe sans lui, jusqu'à ce qu'on le repose.
     bool ecarte() const { return ecarte_; }
     // Le retard de l'emplacement : un bloc, et celui du plugin. Vide : aucun.
@@ -55,7 +87,7 @@ public:
     std::uint32_t vague() const noexcept [[clang::nonblocking]] { return vague_.load(std::memory_order_acquire); }
     double silence_s() const noexcept [[clang::nonblocking]] { return silence_s_.load(std::memory_order_relaxed); }
     // Un bloc. Sans plugin, ou s'il n'est pas là : du silence, que l'emplacement remplace par le son d'entrée.
-    void bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES]) noexcept [[clang::nonblocking]];
+    void bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes& menes) noexcept [[clang::nonblocking]];
     void vider() noexcept [[clang::nonblocking]];
     // L'emplacement a fini son fondu : il ne demandera plus rien avant que la loge ne rouvre.
     void s_endormir() noexcept [[clang::nonblocking]] { endormie_.store(true, std::memory_order_release); }
@@ -99,11 +131,14 @@ private:
     std::uint32_t blocs_vus_ = 0;
     int rondes_figees_ = 0;
     std::chrono::steady_clock::time_point fige_depuis_;
+    std::uint32_t blocs_comptes_ = 0;
+    std::chrono::steady_clock::time_point dernier_bloc_;
 
     std::atomic<int> porte_{PERSONNE};
     std::atomic<bool> ouverte_{false};          // il y a un plugin, et il va bien
     std::atomic<bool> endormie_{true};
     std::atomic<bool> malade_{false};           // il a rendu autre chose que du son : le fil des ordres le relancera
+    std::atomic<bool> taites_{false};           // rien des places ne va au plugin
     std::atomic<int> retard_{0};
     std::atomic<std::uint32_t> vague_{0}, blocs_{0};
     std::atomic<double> silence_s_{0};

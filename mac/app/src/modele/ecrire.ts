@@ -3,6 +3,7 @@
 // est vide ou à sa valeur par défaut.
 import { aDesSonsDuLab, BATTERIE, estDeLOrigine, lesPlugins, lesSamples, SORTES } from './projet';
 import type {
+  BoutonTenu,
   Bus,
   Echantillon,
   Effet,
@@ -68,6 +69,13 @@ const nomme = (n: Nomme): Json =>
     n.autres,
   );
 
+const boutonTenu = (b: BoutonTenu | null): Json =>
+  b && {
+    bouton: b.bouton,
+    ...(b.nom === '' ? {} : { nom: b.nom }),
+    ...Object.fromEntries(triees(b.autres)),
+  };
+
 const plugin = (p: PluginPose): Json =>
   objet(
     [
@@ -75,6 +83,7 @@ const plugin = (p: PluginPose): Json =>
       ['nom', p.nom],
       ['editeur', p.editeur],
       ['etat', p.etat],
+      ['boutons', p.boutons && liste(p.boutons, boutonTenu)],
     ],
     p.autres,
   );

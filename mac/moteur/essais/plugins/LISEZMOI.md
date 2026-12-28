@@ -8,6 +8,7 @@
 | `casses/Plante.vst3` | plante en se chargeant |
 | `casses/Refuse.vst3` | se charge et ne donne rien |
 | `muet/Muet.vst3` | ne répond jamais |
+| `boutons/Boutons.vst3` | « Essai Buttons » (`vst3/boutons.cpp`, S640) : trois mille boutons, dont un volume qui suit VST3 en ligne droite d'un point au suivant, un choix à cinq positions, un qui plante, un qui fait rendre au plugin la valeur qu'il a reçue au lieu du son. Il se tient de travers quand l'essai le lui dit : ses deux moitiés dans une même mémoire, comme JUCE ; bavard ; un bouton disparu |
 
 **Sa vue** (`vst3/vue.mm`, S222) : une case, « Half », qui met le gain à ×0,5 et demande une fenêtre plus haute. `vst3/vue.h` dit comment lui faire tenir sa fenêtre de travers : lente, refusée, une question posée, un plantage.
 
@@ -16,6 +17,7 @@ En jouant, « Éssai Gain » alloue, prend un verrou et dérègle le processeur,
 - `son.cpp` : dans l'établi. Le gain au bit près, les retards rattrapés, les gestes qui ne claquent pas, les fautes, l'état.
 - `chercher.cpp` : la recherche, la liste gardée, les `moduleinfo.json`.
 - `fenetre.mm` : la fenêtre (`atelier-essais plugins_fenetre`). Dans l'essai, où l'on clique la case ; puis dans le vrai moteur lancé, dont la boucle tourne. **Aucune ne se voit**, et chaque essai le vérifie.
+- `boutons.cpp` : ce que tiennent les places (`atelier-essais plugins_boutons`). Ce qui les mène, ce qu'on tourne chez le plugin, l'état qu'on garde, l'export, un plantage, le spectre avant les effets.
 - `un_moteur.h` : le moteur entier avec ce qu'il dit des plugins, et un petit morceau qui en porte un.
 - `moteur.cpp` : par les messages. Ceux qui manquent, l'export dans l'autre processus, le moteur qui tombe et se relève.
 
@@ -33,6 +35,20 @@ En jouant, « Éssai Gain » alloue, prend un verrou et dérègle le processeur,
 | L'export, contre le même morceau sans lui | ×0,5 | sous −120 dB |
 | L'état, aller et retour | | à l'octet près |
 | Ce que coûte un emplacement, plugin d'essai compris (`--banc plugins_ce_que_coute_la_loge`) | | 0,12 % d'un cœur |
+
+**Les boutons, mesurés** (S640 ; `atelier-essais plugins_boutons`, un sinus de 208 Hz tenu) :
+
+| Promesse | Visée | Mesure |
+|---|---|---|
+| Un LFO, un LFO à 20 Hz, un pas, une macro, la molette, l'app mènent le volume du plugin | le son sans lui, fois la valeur de la place, trame par trame | −319 dB d'écart au pire |
+| Aucune marche dans ce que reçoit le plugin | rien qui saute d'une trame à l'autre | 0,0021 de sa course au plus : un pas, 0,4 en 4 ms ; 0,0010 pour le LFO à 20 Hz |
+| Ce qui en paraît au-dessus de 3,5 kHz | sous −85 dB | −91 dB (un pas), −101 (l'app, une macro), −109 et −148 (les LFO) |
+| Un bouton à cinq positions, de la première à la dernière | aucune de celles d'entre les deux | aucune, par l'app comme par un pas |
+| L'état lu vingt-quatre fois sous un LFO et un pas | la base, toujours les mêmes octets | à l'octet près ; le son, au bit près celui d'un moteur à qui l'on ne demande rien |
+| L'export, contre la lecture (une enveloppe, un pas, une base tournée chez le plugin) | sous −90 dB | au bit près, et deux exports pareils |
+| Ce que coûte une place menée (`--banc plugins_boutons`) | | 0,011 % d'un cœur |
+
+Un LFO libre n'en est pas au même point d'une lecture à l'autre, avec ou sans plugin : c'est pourquoi l'export se compare avec une enveloppe.
 
 **La fenêtre, mesurée** (S222) :
 

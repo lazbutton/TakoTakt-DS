@@ -10,6 +10,7 @@ import {
   MODULES,
   NOMBRES,
   reglage,
+  REGLAGES,
   reglageNomme,
   TRANCHE_MORCEAU,
   TRANCHES,
@@ -47,6 +48,16 @@ export interface Nomme {
   readonly autres?: Reglages;
 }
 
+/** Le bouton d'un plugin que tient une des huit places de son emplacement (S640). Ce qu'il vaut est un réglage comme un autre :
+ * celui de sa place (idDeLaPlace), de 0 à 1, que les fils, les verrous et les macros savent mener. */
+export interface BoutonTenu {
+  /** Le numéro que le plugin lui donne : le même d'un Mac à l'autre, et d'une version à la suivante. */
+  readonly bouton: number;
+  /** Tel qu'il se nommait quand on l'a pris : de quoi le dire si le plugin manque, ou ne l'a plus. */
+  readonly nom: string;
+  readonly autres?: Reglages;
+}
+
 /** Le plugin d'effet du Mac que porte un emplacement (contrats/PROJET.md, « Un plugin »). */
 export interface PluginPose {
   /** Celui de sa classe : 32 chiffres hexadécimaux, en majuscules. Lui seul le désigne. */
@@ -56,6 +67,8 @@ export interface PluginPose {
   readonly editeur: string;
   /** Son état, en base 64, tel que le moteur l'a rendu ; vide : tel qu'on l'a posé, on ne l'a pas encore lu. */
   readonly etat: string;
+  /** Les boutons que tiennent ses places, dans leur ordre, jusqu'à la dernière occupée ; absent : aucune ne tient rien. */
+  readonly boutons?: readonly (BoutonTenu | null)[];
   readonly autres?: Reglages;
 }
 
@@ -497,6 +510,22 @@ export const pluginDe = (p: Projet, tranche: number, rang: number): PluginPose |
 /** Ce que les pistes ont laissé dans d'autres types : rien n'en joue, mais le fichier le porte. */
 const lesGardes = (p: Projet): readonly GardeDeSorte[] =>
   p.pistes.flatMap(({ gardes }) => SORTES.flatMap((s) => gardes?.[s] ?? []));
+
+/** Les places d'un plugin, et le réglage de chacune (de 0 à 7). */
+export const PLACES_DE_PLUGIN = 8;
+const IDS_DES_PLACES = REGLAGES.filter((r) => r.module === PLUGIN && r.court.startsWith('bouton')).map(
+  (r) => r.id as IdReglage,
+);
+export function idDeLaPlace(place: number): IdReglage {
+  const id = IDS_DES_PLACES[place];
+  if (id === undefined) throw new RangeError(`no control ${place}`);
+  return id;
+}
+/** La place dont c'est le réglage ; null : ce n'en est pas un. */
+export function placeDuReglage(id: string): number | null {
+  const k = IDS_DES_PLACES.findIndex((x) => x === id);
+  return k < 0 ? null : k;
+}
 
 /** Ce que pèsent les états du projet dans son fichier. */
 export const poidsDesEtats = (p: Projet): number =>

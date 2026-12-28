@@ -12,6 +12,7 @@ import {
   parTranche,
   PAS_VIDE,
   pisteVide,
+  PLACES_DE_PLUGIN,
   PLUGIN,
   POINTS_MAX,
   SAMPLE_FREQUENCES,
@@ -20,6 +21,7 @@ import {
   SORTES_DE_SON_DE_FUT,
   TRANCHES_DE_PISTE,
   VIDE,
+  type BoutonTenu,
   type Bus,
   type Echantillon,
   type Effet,
@@ -178,7 +180,31 @@ function lirePlugin(v: Json | undefined, ou: string): PluginPose {
   if (!estBase64(etat)) return refuser(`${ou}.etat`, 'the plugin settings kept here are damaged');
   const nom = texte(o.nom, `${ou}.nom`);
   const editeur = texte(o.editeur, `${ou}.editeur`);
-  return { id, nom, editeur, etat, ...autres(o, ['id', 'nom', 'editeur', 'etat']) };
+  const boutons = liste<BoutonTenu | null>(o.boutons, `${ou}.boutons`, PLACES_DE_PLUGIN, null, lireBoutonTenu);
+  return {
+    id,
+    nom,
+    editeur,
+    etat,
+    ...boutonsPropres(boutons),
+    ...autres(o, ['id', 'nom', 'editeur', 'etat', 'boutons']),
+  };
+}
+
+/** Un numéro de bouton, tel que VST3 les compte : 32 bits. */
+export const estUnBouton = (n: unknown): n is number =>
+  typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
+
+function lireBoutonTenu(v: Json, ou: string): BoutonTenu {
+  const o = objet(v, ou);
+  if (!estUnBouton(o.bouton)) return refuser(`${ou}.bouton`, 'the plug-in control has no valid number');
+  return { bouton: o.bouton, nom: texte(o.nom, `${ou}.nom`), ...autres(o, ['bouton', 'nom']) };
+}
+
+/** Les boutons tenus, jusqu'à la dernière place occupée ; la clé n'est pas là quand il n'y en a aucun. */
+export function boutonsPropres(boutons: readonly (BoutonTenu | null)[]): Pick<PluginPose, 'boutons'> {
+  const n = boutons.findLastIndex((b) => b !== null) + 1;
+  return n === 0 ? {} : { boutons: boutons.slice(0, n) };
 }
 
 export function lireEffet(v: Json, ou: string): Effet {
