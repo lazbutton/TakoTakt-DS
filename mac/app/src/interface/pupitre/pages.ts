@@ -672,7 +672,7 @@ function fraction(pas: number): string {
 }
 
 /** Le lampion de chaque sorte d'effet ; la famille de ceux qu'il ne nomme pas. */
-const LAMPIONS: Readonly<Record<string, number>> = {
+export const LAMPIONS: Readonly<Record<string, number>> = {
   echo: 1,
   grains: 2,
   gel: 2,

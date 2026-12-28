@@ -122,6 +122,7 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 ```
 
 - **`page`** : ce qu'elle montre, une page de `../pupitre/pages.ts` (`pageDe(projet, adresse)`, `pageDUnFil`, `pageDeLaChaine`, `pageDesFuts`…) : le dessin, et ses valeurs lues dans le vrai morceau. S'il y manque une page, on l'y ajoute **à la fin**, sans rien changer à ce que la mini-fenêtre du Mac montre. Rien dans `../pupitre/ecrans/` ne se change à la main.
+- **Un mot que le dessin n'a pas** (« LFO 3 », « 5.2 HZ », le nom d'un effet) : `dits` d'une page, par molette ; il s'écrit à la place du choix que désigne la valeur, le temps d'une image. La mini-fenêtre du Mac n'en remplit aucun.
 - **`molettes`** : ce qu'écrit chacune des quatre. Une adresse du projet (`{ tranche, rang, id }`) : la brique tourne le réglage dans sa course (un centième par cran, le long de sa courbe ; un choix, un par cran) et l'écrit par `atelier.regler`, le même geste tout le long d'un glissé : **une seule annulation**. Une molette à soi : `{ tourner(crans, geste), toucher?(deux, geste), choix? }`, pour ce qui n'est pas un réglage (choisir la place d'un effet, la lettre d'un nom). `null` : elle ne se tourne pas.
 - **Les gestes** : glisser de bas en haut ou de gauche à droite ; la roulette ; un toucher avance un choix d'un ; deux touchers sur un nombre le rendent à sa valeur d'origine. On touche le nom ou la valeur d'une molette, sinon sa colonne (un quart de l'écran).
 - **`plus`** : ce que le dessin lit par-dessus ce que dit sa page (`{ piste: '' }` laisse un cartouche vide ; `{ nom: 'LP 24' }`).
@@ -131,6 +132,10 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 - Ce qu'elle montre est le morceau, ou ce qu'on essaie (`atelier.essai`) : glisser d'une étoile à l'autre fait donc bouger les dessins sans rien écrire.
 - **Un dessin qui échoue** laisse son écran noir et le dit une fois au journal ; le morceau continue.
 - **Un écran qui n'est pas un dessin du Pupitre** (la grille, le boulier, l'arc, le gué : S413) : `BriqueLibre.svelte`, sur une `ToileLibre` de `toile.ts`.
+
+## Poser une chaîne d'effets
+
+`pieces/chaine/` (S424, son `LISEZMOI.md`) : la guirlande, l'effet de la place choisie et la feuille des effets, pour une piste, un retour ou le général.
 
 ## Dessiner hors des écrans
 

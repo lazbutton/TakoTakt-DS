@@ -488,6 +488,10 @@
     grid-column: 1 / -1;
     display: grid;
   }
+  /* Sous son titre comme un écran sous son nom : sans l'intervalle, elle prend la place exacte des écrans. */
+  .lieu:not(.court) .legende + .feuille {
+    margin-top: calc(-1 * var(--gv));
+  }
   .manque {
     grid-column: 1 / -1;
     display: grid;
