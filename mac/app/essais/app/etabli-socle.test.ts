@@ -130,6 +130,12 @@ describe('le socle de l’établi, devant le vrai moteur', () => {
     await e.nom(T.toutes);
     expect(await e.ecrans()).toEqual(['bras-pistes', 'plafond']);
     expect(await allumes(e)).toEqual([T.toutes, T.general]);
+    // Une molette à choix avance d'un choix par toucher : SOLO s'allume, puis s'éteint, et chaque toucher s'annule.
+    const seule = { tranche: 0, rang: 0, id: 'tranche.solo' } as const;
+    await e.toucher('bras-pistes', 2);
+    expect(await e.valeur(seule)).toBe(1);
+    await e.annuler();
+    expect(await e.valeur(seule)).toBe(0);
     // ECHO prend la place de MASTER : ALL TRACKS ne bouge pas.
     const avant = await e.brique('bras-pistes');
     await e.nom(T.echo);
@@ -215,6 +221,20 @@ describe('le socle de l’établi, devant le vrai moteur', () => {
       expect(await e.debordements(), `${taille}, sound`).toEqual([]);
       if (doigt) expect(await e.cibles(), `${taille}, sound`).toEqual([]);
       await photographier(e, `${taille}-sound`);
+
+      if (!doigt) {
+        // À la souris, la roulette règle la molette qu'on survole, sans faire défiler ; un tour de roulette, une annulation.
+        const coupure = { tranche: 0, rang: 0, id: 'filtre1.coupure' } as const;
+        const [avant, b] = [await e.valeur(coupure), await e.brique('iris')];
+        const ou = { x: b.x + b.l / 8, y: b.y + b.h * 0.8 };
+        await e.commande('Input.dispatchMouseEvent', { type: 'mouseMoved', ...ou });
+        for (let i = 0; i < 3; i++)
+          await e.commande('Input.dispatchMouseEvent', { type: 'mouseWheel', ...ou, deltaX: 0, deltaY: 40 });
+        await e.attendre('la coupure roulée', `${ETAT}.atelier.valeur(${JSON.stringify(coupure)}) > ${avant}`);
+        await e.annuler();
+        expect(await e.valeur(coupure)).toBe(avant);
+        expect(await e.page(`${ETAT}.atelier.aAnnuler?.op ?? null`)).toBeNull();
+      }
 
       // La batterie : cinq étapes, deux autres écrans.
       await e.piste(5);

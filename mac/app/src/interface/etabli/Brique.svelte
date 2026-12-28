@@ -278,6 +278,10 @@
     // Une roulette qui s'arrête plus d'une demi-seconde commence un autre geste.
     if (roulee.i !== i || n - roulee.quand > 0.6) roulee = { quand: n, i, geste: nouveauGeste(), reste: 0 };
     roulee.quand = n;
+    // Celle qu'on roule s'allume, comme celle qu'on glisse.
+    actif = i;
+    clearTimeout(extinction);
+    extinction = setTimeout(() => (actif = -1), RESTE);
     roulee.reste += (e.deltaY - e.deltaX) / (seChoisit(m) ? PAS_DE_LA_ROULETTE.choix : PAS_DE_LA_ROULETTE.nombre);
     const crans = Math.trunc(roulee.reste);
     if (crans === 0) return;
