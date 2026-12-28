@@ -69,8 +69,8 @@ dessin_t dessin_plume;          // le clavier. v : le nombre de signes, le derni
 // P14
 dessin_t dessin_roue;           // Live : Jouer, Scènes, Mixage. Tout est dans `plus` (roue.h)
 // P15
-dessin_t dessin_tenus;          // Live : Tenir. v : le filtre, BREAK, ROLL, ECHO, de 0 à 100
-dessin_t dessin_kaleidoscope;   // Live : Tenir, une table ou un nuage. v : -, la place (0 à 100), -, -
+dessin_t dessin_tenus;          // Live : Tenir. Tout est dans `plus` (tenus.h)
+dessin_t dessin_kaleidoscope;   // Live : Tenir, une table ou un nuage. v : 1 pour un nuage, la place (0 à 100) ; nom : la piste ; plus : kaleidoscope.h
 // P20
 dessin_t dessin_balance;        // Son : OSC, et TONE. v : OSC 1, OSC 2, SEMI, DETUNE
 dessin_t dessin_patineur;       // Son : GLIDE et MODE. v : MODE, GLIDE, -, -
