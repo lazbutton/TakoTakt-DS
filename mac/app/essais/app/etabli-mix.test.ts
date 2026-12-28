@@ -12,7 +12,21 @@ import { ETABLI } from '../../src/interface/textes/etabli';
 import { ETABLI_MIX as T } from '../../src/interface/textes/etabli-mix';
 import { huitPistes } from '../unitaires/compo-raccords-morceau';
 import { ouvrirEtabli, TAILLES, toutFermerLesCoques, type EtabliOuvert } from './etabli';
-import { ACCORDS, BASSE, GENERAL, MUETTE, SONNE } from './parcours';
+import {
+  ACCORDS,
+  ARPEGE,
+  BASSE,
+  BATTERIE,
+  ECHO,
+  GENERAL,
+  laDemoReprise,
+  MELODIE,
+  MUETTE,
+  projetFait,
+  regle,
+  REVERBE,
+  SONNE,
+} from './parcours';
 
 afterEach(toutFermerLesCoques);
 
@@ -24,11 +38,11 @@ const photographier = async (e: EtabliOuvert, nom: string): Promise<void> =>
 const ETAT = 'window.etabliOuvert';
 /** Plus d'un tour du motif. */
 const RELEVES = 60;
-async function crete(e: EtabliOuvert, tranche: number): Promise<number> {
+async function crete(e: EtabliOuvert, tranche: number, combien = RELEVES): Promise<number> {
   await e.page('window.oublier()');
   return e.attendre<number>(
-    `${RELEVES} relevés du moteur`,
-    `window.releves.length >= ${RELEVES} && window.haut(${tranche}, ${RELEVES})`,
+    `${combien} relevés du moteur`,
+    `window.releves.length >= ${combien} && window.haut(${tranche}, ${combien})`,
   );
 }
 const seTait = (e: EtabliOuvert, tranche: number): Promise<unknown> =>
@@ -185,6 +199,64 @@ describe('MIX, devant le vrai moteur', () => {
     await e.nom(T.toutes);
     expect(await e.ecrans()).toEqual(['bras-mixage', 'echo-retour']);
   }, 240_000);
+
+  // Le retour écouté seul tait le son direct : ce qui sort du général n'est plus que lui, sa chaîne comprise.
+  it.each([
+    ['echo', ECHO, 'tranche.envoi_echo'],
+    ['reverbe', REVERBE, 'tranche.envoi_reverbe'],
+  ] as const)(
+    'la chaîne du retour « %s » s’entend à la sortie, et s’annule',
+    async (retour, tranche, envoi) => {
+      const e = await ouvrirEtabli(`mix-chaine-${retour}`, TAILLES.iphone, {
+        projet: projetFait(laDemoReprise(), [
+          // Les accords seuls : un filtre fermé laisse passer le fond d'une basse ou d'un kick, pas eux.
+          ...[ACCORDS, BASSE, ARPEGE, MELODIE, BATTERIE].map((t) => regle(t, envoi, t === ACCORDS ? 100 : 0)),
+          regle(tranche, 'tranche.solo', 1),
+        ]),
+      });
+      await e.section('mix');
+      await e.nom(T.retours[retour]);
+      // La démo reprise de la DS a son écho, pas de réverbe : l'app propose de la poser.
+      if (await e.page(`window.bouton(${JSON.stringify(T.poserDit[retour])}) !== undefined`))
+        await e.nom(T.poserDit[retour]);
+      await e.nom(ETABLI.dire.lire);
+      await e.attendre('la lecture', 'window.ici?.lecture === 1');
+      await sonne(e, GENERAL);
+      /** La sortie une fois le geste passé : les vingt premiers relevés portent encore ce qui le précède, et sa queue. */
+      const etablie = async (): Promise<number> => {
+        await e.page('window.oublier()');
+        await e.attendre('le geste passé', 'window.releves.length >= 20');
+        return crete(e, GENERAL, 100);
+      };
+      const nu = await etablie();
+      // Un filtre à la deuxième place, après l'écho ou la réverbe, puis presque fermé.
+      await e.nom(T.chaineDit[retour]);
+      const guirlande = `lampions.${retour}`;
+      await e.toucher(guirlande, 0);
+      await e.nom(CHAINE.ajouter);
+      await e.doigt(
+        ...(await e.attendre<[number, number]>(
+          'le filtre, dans la feuille',
+          `(() => { const r = document.querySelector('[data-pose-effet=fx_filtre]')?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; })()`,
+        )),
+      );
+      const effets = (): Promise<(string | null)[]> =>
+        e.page(`${ETAT}.atelier.projet.retours[${tranche - ECHO}].effets.map((x) => x?.sorte ?? null).slice(0, 2)`);
+      expect(await effets()).toEqual([retour, 'fx_filtre']);
+      await e.glisser(guirlande, 2, -50);
+      await e.glisser(guirlande, 2, -50);
+      const filtre = await etablie();
+      await e.nom(CHAINE.retirerDit('Filter'));
+      const ote = await etablie();
+      await e.annuler();
+      expect(await effets()).toEqual([retour, 'fx_filtre']);
+      const rendu = await etablie();
+      expect(filtre).toBeLessThan(nu - 30);
+      expect(Math.abs(ote - nu)).toBeLessThan(2);
+      expect(rendu).toBeLessThan(nu - 30);
+    },
+    120_000,
+  );
 
   it('huit pistes tiennent sur deux pages', async () => {
     const e = await ouvrirEtabli('mix-huit', TAILLES.iphone, { projet: huitPistes() });
