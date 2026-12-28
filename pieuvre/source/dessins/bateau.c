@@ -18,6 +18,12 @@ int rang_lfo(uint32_t tours)
     return borne((7 - 16 + n) * 256 + m + ((89 * m * (256 - m)) >> 16), 0, 8 * 256);       // 7 + log2 des tours par pas
 }
 
+uint32_t tours_lfo(int rang)
+{
+    const int f = rang & 255, m = 256 + f - ((88 * f * (256 - f)) >> 16);
+    return (uint32_t)m << (rang >> 8) << 1;                                               // au rang 7, un tour par pas
+}
+
 static int longueur_onde(int rang)
 {
     static const uint8_t LONG[10] = { 120, 106, 94, 82, 70, 58, 48, 40, 34, 34 };

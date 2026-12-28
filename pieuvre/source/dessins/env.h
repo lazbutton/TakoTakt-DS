@@ -46,6 +46,7 @@ typedef struct
 } bateau_t;
 
 int rang_lfo(uint32_t tours);           // de tours par pas, en 1/65536, au rang
+uint32_t tours_lfo(int rang);           // et l'inverse
 
 // --- Le phare ---------------------------------------------------------------------------------------------------------------------
 typedef struct { bool arret; } phare_t;
