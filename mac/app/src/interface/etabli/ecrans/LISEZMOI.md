@@ -4,12 +4,12 @@ La grille (NOTES, PATTERN), le boulier (SOUND · TUNE), l'arc (CHORDS) et le gu�
 
 Chacun est une fonction pure `dessiner(toile, état)` sur une toile du Pupitre (`Fine`, `interface/pupitre/ecrans/toile-hd.js`). Elle ne sait rien de l'app et rend de quoi savoir ce qu'on touche.
 
-| Fichier | L'état | Ce qu'elle rend | À côté |
-|---|---|---|---|
-| `grille.ts` | `g` (`mesures`), les lignes, les notes, les coups, les mots | les mots d'en haut à droite (`KEEP`, `ANSWER`…) et `PAGE` | `caseEn(g, x, y)` : la case d'un point |
-| `boulier.ts` | les quatre molettes, `actif`, `osc`, les trois oscillateurs | rien : sa `FICHE` en fait un dessin comme ceux du Pupitre, ses molettes sont les quatre colonnes | |
-| `arc.ts` | quatre accords et leur tension, le choisi, ce que l'app propose | la place de la proposition, ou `null` | `main(q)`, `tensionA(x)` : tirer la corde |
-| `gue.ts` | les parties, où elle est, la lecture, la pierre proposée | les pierres (`i`, `x`, `r`, `neuf`) | `EAU`, `ECART` : ce qu'on touche sous une pierre |
+| Fichier      | L'état                                                          | Ce qu'elle rend                                                                                  | À côté                                           |
+| ------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `grille.ts`  | `g` (`mesures`), les lignes, les notes, les coups, les mots     | les mots d'en haut à droite (`KEEP`, `ANSWER`…) et `PAGE`                                        | `caseEn(g, x, y)` : la case d'un point           |
+| `boulier.ts` | les quatre molettes, `actif`, `osc`, les trois oscillateurs     | rien : sa `FICHE` en fait un dessin comme ceux du Pupitre, ses molettes sont les quatre colonnes |                                                  |
+| `arc.ts`     | quatre accords et leur tension, le choisi, ce que l'app propose | la place de la proposition, ou `null`                                                            | `main(q)`, `tensionA(x)` : tirer la corde        |
+| `gue.ts`     | les parties, où elle est, la lecture, la pierre proposée        | les pierres (`i`, `x`, `r`, `neuf`)                                                              | `EAU`, `ECART` : ce qu'on touche sous une pierre |
 
 ## La toile libre
 
