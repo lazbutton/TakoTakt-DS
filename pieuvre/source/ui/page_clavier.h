@@ -1,4 +1,8 @@
 // TakoTakt avec la pieuvre. Le clavier : nommer un projet, une scène, un son ; une clé. Fiche P13.
+//
+// En haut, la plume ; en bas, le nom et les touches AZERTY, à leur place d'aujourd'hui.
+
+#include "../dessins/plume.h"
 
 // Page Clavier : nommer un projet
 
@@ -28,12 +32,9 @@ static const touche_t TOUCHES[2][4][10] =
     },
 };
 
-// Quatre rangées de touches de 24 × 24 (une touche tous les 25 pixels : 1
-// entre deux), sous le nom.
-#define NOM_Y     28        // le nom : 28 à 52
+// Quatre rangées de touches, sous le nom.
 #define CLAVIER_Y 56        // les touches : 56 à 158
-#define TOUCHE_L  25
-#define TOUCHE_H  24
+#define TOUCHE_H  25
 
 // La majuscule d'un caractère du clavier (UTF-8), s'il en a une.
 static void majuscule(const char *c, char *d)
@@ -113,91 +114,190 @@ static void ouvrir_clavier(int but)
     changer_page(PAGE_CLAVIER);
 }
 
-// Annuler et Valider sur la ligne du rail (pour une scène, « Supprimer la
-// scène » entre les deux), le nom, puis les touches.
+// --- Le dessin, au trait de la maquette (`basClavier`, maquette/pages.js) ----------------------------------------------------------
+
+// Une vue sur un élément, à l'échelle z (en seizièmes de pixel par point), son point (0, 0) au pixel y et à x en 1/1024 de pixel
+static vue_t vue_lettre(const vue_t *V, int x, int y, int z)
+{
+    vue_t R = *V;
+    R.x = x + z * 32;
+    R.y = y * 1024 + z * 32;
+    R.z = (uint8_t)z;
+    R.gras = 486;           // 1,9 pixel de crayon, quelle que soit l'échelle
+    return R;
+}
+
+// Le caractère UTF-8 qui commence en *p, qui avance au suivant
+static uint32_t lire_signe(const char **p)
+{
+    const uint8_t *s = (const uint8_t *)*p;
+    uint32_t c = *s++;
+    int n = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
+    if (n)
+        c &= 0x3Fu >> n;
+    while (n-- && (*s & 0xC0) == 0x80)
+        c = c << 6 | (*s++ & 0x3F);
+    *p = (const char *)s;
+    return c;
+}
+
+// Ce qu'un signe prend du nom qu'on tape, en pixels
+static int avance(uint32_t c) { return c == ' ' || c == 'i' || c == 'l' ? 7 : 12; }
+
+// Un nom plus long que la ligne montre sa fin, là où l'on écrit
+static void nom_tape(void)
+{
+    const vue_t V = place_neuve(BAS, 4, 28, 248, 27);
+    const int reste = nom_max() - 1 - (int)strlen(U.nom_edite);
+    char t[16];
+    snprintf(t, sizeof(t), "%d %s", reste, dire("restant"));
+    lib(&V, PX(250), PX(36), t, FAIBLE, DROITE);
+
+    int large = 0;
+    for (const char *p = U.nom_edite; *p;)
+        large += avance(lire_signe(&p));
+    const char *p = U.nom_edite;
+    while (large > 190)
+        large -= avance(lire_signe(&p));
+    int x = 9;
+    while (*p)
+    {
+        const uint32_t c = lire_signe(&p);
+        const vue_t L = vue_lettre(&V, (x + avance(c) / 2) * 1024, 30, 24);
+        signe_clavier(&L, 0, 0, c, BLANC);
+        x += avance(c);
+    }
+    if (reste > 0)
+    {
+        const vue_t A = vue_teinte(&V, ACCENT);
+        ligne(&A, PX(x + 3), PX(30), PX(x + 3), PX(49), BLANC);
+    }
+    dessous(&V, PX(6), PX(250), PX(53), FOND);
+}
+
+// Une touche : sa lettre, ou ce qu'elle fait
+// `milieu` : celui de la touche dans la maquette, où les dix colonnes font 24,8 pixels (en 1/1024)
+static void touche_au_trait(const vue_t *V, const char *t, const char *ecrit, int milieu, int y, bool ici)
+{
+    const int cx = (milieu + 512) >> 10, encre = ici ? BLANC : CLAIR;
+    #define P2(a, b) pt(PX(a), PX(b))
+    if (!strcmp(t, T_MAJ))
+    {
+        const int g = U.maj ? BLANC : GRIS_MOT;
+        const pt_t P[] = { P2(cx - 5, y + 13), P2(cx, y + 7), P2(cx + 5, y + 13) };
+        trait(V, P, 3, g);
+        ligne(V, PX(cx), PX(y + 8), PX(cx), PX(y + 18), g);
+        if (U.maj)
+        {
+            const vue_t A = vue_teinte(V, ACCENT);
+            dessous(&A, PX(cx - 6), PX(cx + 6), PX(y + 21), BLANC);
+        }
+    }
+    else if (!strcmp(t, T_EFF))
+    {
+        const pt_t P[] = { P2(cx - 8, y + 12), P2(cx - 3, y + 7), P2(cx + 7, y + 7), P2(cx + 7, y + 18), P2(cx - 3, y + 18), P2(cx - 8, y + 12) };
+        trait(V, P, 6, GRIS_MOT);
+        ligne(V, PX(cx - 1), PX(y + 10), PX(cx + 4), PX(y + 15), GRIS_MOT);
+        ligne(V, PX(cx + 4), PX(y + 10), PX(cx - 1), PX(y + 15), GRIS_MOT);
+    }
+    else if (!strcmp(t, T_COUCHE))
+        lib(V, PX(cx), PX(y + 9), dire(U.chiffres ? "ABC" : "123"), encre, MILIEU);
+    else if (!strcmp(t, " "))
+    {
+        const pt_t P[] = { P2(cx - 30, y + 11), P2(cx - 30, y + 16), P2(cx + 30, y + 16), P2(cx + 30, y + 11) };
+        trait(V, P, 4, encre);
+    }
+    else
+    {
+        const char *p = ecrit;
+        const vue_t L = vue_lettre(V, milieu, y + 6, 16);
+        signe_clavier(&L, 0, 0, lire_signe(&p), encre);
+    }
+    #undef P2
+}
+
+// Annuler et Valider sur la ligne du rail (pour une scène, « Supprimer la scène » entre les deux), le nom, puis les touches.
 static void page_clavier(void)
 {
-    bouton(B_CLAVIER_ANNULER, 4, 2, 64, RAIL_H, -1, "Annuler", STYLE_DISCRET);
+    mot_touche(B_CLAVIER_ANNULER, 4, 0, 62, 26, 8, 9, MOT_7, GAUCHE, GRIS_MOT, "Annuler");
     if (U.clavier_but == B_RENOMMER_SCENE)
     {
         // Une scène : la supprimer (appuyer deux fois), au lieu du titre
-        bouton_p(B_SUPPR_SCENE, 72, 2, 112, RAIL_H, ICONE_CORBEILLE_12, "Supprimer la scène", STYLE_DANGER,
-                 &POLICE_PETITE, 4);
+        ajouter(W_BOUTON, B_SUPPR_SCENE, 76, 0, 100, 26);
+        const bool f = focus(W_BOUTON, B_SUPPR_SCENE);
+        if (zone(cle(W_BOUTON, B_SUPPR_SCENE), sig(f, 1)))
+        {
+            const vue_t V = place_neuve(BAS, 76, 0, 100, 26);
+            if (f)
+                croix_cadre(&V, 76, 0, 100, 26);
+            corbeille(&V, PX(88), PX(13), CLAIR);
+            lib(&V, PX(100), PX(9), dire("Supprimer la scène"), CLAIR, GAUCHE);
+        }
     }
     else if (zone(cle(W_DECOR, 90), sig(U.clavier_but, 0)))
     {
-        sous(70, 0, 116, 26);
-        tx_c(70, 17, 116, &POLICE_FORTE, C_TEXTE,
-             lot_du_bouton(U.clavier_but) >= 0 ? lot_clavier(U.clavier_but, CLAVIER_TITRE)
-             : (U.clavier_but == B_RENOMMER ? "Renommer" : "Nouvelle copie"));
-        d_clip_tout();
+        const vue_t V = place_neuve(BAS, 70, 0, 116, 26);
+        const char *titre = lot_du_bouton(U.clavier_but) >= 0 ? lot_clavier(U.clavier_but, CLAVIER_TITRE)
+                          : U.clavier_but == B_RENOMMER ? "Renommer" : "Nouvelle copie";
+        mot(&V, MOT_10, PX(128), PX(7), dire(titre), BLANC, MILIEU);
     }
-    bouton(B_CLAVIER_OK, 188, 2, 64, RAIL_H, -1, "Valider", STYLE_PLEIN);
+    // (« OK » : la table dit « Valider » DONE, plus long que la maquette)
+    mot_touche(B_CLAVIER_OK, 190, 0, 62, 26, 248, 7, MOT_10, DROITE, BLANC, "OK");
 
     // Le nom, avec son curseur
-    if (zone(cle(W_DECOR, 91), sig_texte(0, U.nom_edite)))
-    {
-        sous(0, NOM_Y - 2, LARGEUR, 28);
-        d_panneau(4, NOM_Y, 248, 24, 4, C_PANNEAU, C_RELEVE);
-        d_cadre(4, NOM_Y, 248, 24, 4, melange(C_PANNEAU, C_ACCENT, 8));
-        // Un nom trop long pour le titre s'écrit en fort : à côté, ce qui reste.
-        const police_t *pn = &POLICE_FORTE;
-        int w = tx_l(12, NOM_Y + 18, 180, pn, C_TEXTE, U.nom_edite);
-        d_rect(13 + w, NOM_Y + 3, 2, 16, C_ACCENT);
-        char reste[16];
-        int n = (int)(nom_max() - 1 - (int)strlen(U.nom_edite));
-        snprintf(reste, sizeof(reste), "%d restant%s", n, n > 1 ? "s" : "");
-        tx_d(246, NOM_Y + 17, &POLICE_PETITE, C_LEGENDE, reste);
-        d_clip_tout();
-    }
+    if (zone(cle(W_DECOR, 91), sig(sig_texte(0, U.nom_edite), nom_max())))
+        nom_tape();
 
-    int couche = U.chiffres ? 1 : 0;
+    // Quatre rangées de touches ; la dernière a ses largeurs
+    static const uint8_t BAS_L[6] = { 54, 24, 24, 92, 26, 28 };
+    const int couche = U.chiffres ? 1 : 0;
     for (int r = 0; r < 4; r++)
     {
-        int col = 0;
+        int x = 4;
         for (int k = 0; k < 10 && TOUCHES[couche][r][k].t; k++)
         {
-            const touche_t *t = &TOUCHES[couche][r][k];
-            int x = 3 + col * TOUCHE_L, y = CLAVIER_Y + r * (TOUCHE_H + 2), l = t->u * TOUCHE_L - 1;
-            int id = r * 10 + k;
-            col += t->u;
+            const char *t = TOUCHES[couche][r][k].t;
+            const int l = r == 3 ? BAS_L[k] : 4 + ((k + 1) * 248 + 5) / 10 - x, y = CLAVIER_Y + r * 26, id = r * 10 + k;
+            const int milieu = r == 3 ? x * 1024 + l * 512 : 4 * 1024 + (2 * k + 1) * 12698;
             ajouter(W_TOUCHE, id, x, y, l, TOUCHE_H);
-            bool f = focus(W_TOUCHE, id);
-            bool speciale = t->t[0] > 0 && t->t[0] < 4;
-            bool allumee = (!strcmp(t->t, T_MAJ) && U.maj) || (!strcmp(t->t, T_COUCHE) && U.chiffres);
+            const bool f = focus(W_TOUCHE, id), speciale = t[0] > 0 && t[0] < 4;
+            const bool allumee = (!strcmp(t, T_MAJ) && U.maj) || (!strcmp(t, T_COUCHE) && U.chiffres);
             char aff[8];
             if (!speciale && (U.maj || !U.nom_edite[0]))
-                majuscule(t->t, aff);
+                majuscule(t, aff);
             else
-                strcpy(aff, t->t);
-            if (!zone(cle(W_TOUCHE, id), sig_texte(sig(sig(sig(id, f), allumee), couche), aff)))
-                continue;
-            // Une touche en relief : un filet clair en haut, plus sombre en bas.
-            sous(x, y, l, TOUCHE_H);
-            couleur_t fond = allumee ? melange(C_CASE, C_ACCENT, 5) : (speciale ? C_CASE : C_RELEVE);
-            if (f)
-                fond = C_GRIS7;
-            touche_relief(x, y, l, TOUCHE_H, 3, fond, C_PANNEAU, 2);
-            d_rect(x + 3, y, l - 6, 1, speciale ? C_GRIS6 : C_GRIS8);
-            if (f)
-                d_cadre(x, y, l, TOUCHE_H, 3, C_BLANC);
-            couleur_t encre = allumee ? C_ACCENT : (speciale ? C_SECOND : C_TEXTE);
-            int yi = y + (TOUCHE_H - 2 - 14) / 2;
-            if (!strcmp(t->t, T_EFF))
-                d_icone(x + (l - 14) / 2, yi, ICONE_EFFACER, encre);
-            else if (!strcmp(t->t, T_MAJ))
-                d_icone(x + (l - 14) / 2, yi, ICONE_HAUT, encre);
-            else if (!strcmp(t->t, T_COUCHE))
-                tx_c(x, base_centree(y, TOUCHE_H - 2, &POLICE_PETITE), l, &POLICE_PETITE, encre,
-                     U.chiffres ? "abc" : "123 éô");
-            else if (!strcmp(t->t, " "))
-                tx_c(x, base_centree(y, TOUCHE_H - 2, &POLICE_PETITE), l, &POLICE_PETITE, C_LEGENDE, "espace");
-            else
-                tx_c(x, base_centree(y, TOUCHE_H - 2, &POLICE_TEXTE), l, &POLICE_TEXTE, encre, aff);
-            d_clip_tout();
+                strcpy(aff, t);
+            if (zone(cle(W_TOUCHE, id), sig_texte(sig(sig(sig(id, f), allumee), couche), aff)))
+            {
+                const vue_t V = place_neuve(BAS, x, y, l, TOUCHE_H);
+                if (f)
+                    croix_cadre(&V, x, y, l, TOUCHE_H);
+                touche_au_trait(&V, t, aff, milieu, y, f);
+            }
+            x += l;
         }
     }
 }
 
-// L'écran du haut : à refaire (P13). La clé d'un réseau a le sien (haut_cle, page_midi.h) ; chercher un son, le ciel (P22).
-static void haut_clavier(void) { haut_cle(); }
+// --- L'écran du haut ---------------------------------------------------------------------------------------------------------------
+
+// La plume écrit ce qu'on tape. La clé d'un réseau a le sien (haut_cle, page_midi.h) et ne s'écrit pas en haut : le jeu n'a pas
+// encore de clavier pour elle, tout ce qui ouvre celui-ci aujourd'hui est nommé ici.
+static void haut_clavier(void)
+{
+    const int lot = lot_du_bouton(U.clavier_but);
+    if (lot < 0 && U.clavier_but != B_ENREG_SOUS && U.clavier_but != B_RENOMMER && U.clavier_but != B_RENOMMER_SCENE)
+    {
+        haut_cle();
+        return;
+    }
+    // le morceau, la scène, ou un son
+    const int quoi = lot >= 0 ? 3 : U.clavier_but == B_RENOMMER_SCENE ? 1 : 0;
+    const etat_t E = { .v = { 0, 0, 0, (int16_t)quoi }, .actif = -1, .piste = -1, .nom = U.nom_edite, .cachette = (uint8_t)elle() };
+    if (haut_du(dessin_plume, &E, sig_texte(0, U.nom_edite), seq_joue()))
+        haut_dessin(dessin_plume, &E);
+    if (live())
+        bande_live();
+    else
+        bande_morceau();
+}

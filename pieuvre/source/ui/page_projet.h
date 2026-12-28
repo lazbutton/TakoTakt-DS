@@ -1,4 +1,9 @@
 // TakoTakt avec la pieuvre. Réglages › Projet, Écran. Fiche P13.
+//
+// En haut : les disques de la carte (la bouteille pendant que le morceau part au Mac) ; les quatre crayons de l'accent. En bas, au
+// trait de la maquette (`basReglages`, maquette/pages.js).
+
+#include "../dessins/disques.h"
 
 #define LIGNES_LISTE 3
 
@@ -20,241 +25,315 @@ static const fiche_projet_t *fiche_choisie(void)
     return NULL;
 }
 
-// Le projet en cours, la liste de la carte (des rangées de 22, triées par
-// nom), puis cinq boutons : Enregistrer, Ouvrir, Copie…, Mac (l'envoyer à
-// TakoTakt Atelier par le Wi-Fi) et ⋯, qui montre à leur place les autres
-// actions (Nouveau, Démo, Renommer, Supprimer).
+// Un mot qu'on touche, écrit à la place de la maquette (xm, ym : son point d'ancrage) dans sa cible.
+static void mot_touche(int id, int x, int y, int l, int h, int xm, int ym, int taille, int cote, int gris, const char *fr)
+{
+    ajouter(W_BOUTON, id, x, y, l, h);
+    const bool f = focus(W_BOUTON, id);
+    if (!zone(cle(W_BOUTON, id), sig_texte(sig(sig(sig(sig(id, f), gris), x), y), fr)))
+        return;
+    const vue_t V = place_neuve(BAS, x, y, l, h);
+    if (f)
+        croix_cadre(&V, x, y, l, h);
+    mot(&V, taille, PX(xm), PX(ym), dire(fr), gris, cote);
+}
+
+// Une des deux flèches de la liste ; grise quand il n'y a rien plus loin.
+static void fleche_liste(int id, int y, int sens, bool va)
+{
+    ajouter(W_BOUTON, id, 224, y, 28, 34);
+    const bool f = focus(W_BOUTON, id);
+    if (!zone(cle(W_BOUTON, id), sig(sig(sig(id, f), va), y)))
+        return;
+    const vue_t V = place_neuve(BAS, 224, y, 28, 34);
+    if (f)
+        croix_cadre(&V, 224, y, 28, 34);
+    trait(&V, (pt_t[3]){ pt(PX(232), PX(y + 16 - sens * 3)), pt(PX(238), PX(y + 16 + sens * 3)), pt(PX(244), PX(y + 16 - sens * 3)) }, 3,
+          va ? CLAIR : GRIS(3));
+}
+
+// Le nom du projet en cours, en grand s'il tient ; plus long, plus petit puis coupé. Suivi de ce qu'il en est sur la carte.
+static void nom_en_cours(const vue_t *V, bool enregistre)
+{
+    const char *etat = dire(enregistre ? "enregistré" : "pas encore enregistré");
+    const int place = 243 - 6 - largeur_mot(MOT_7, etat) / PX(1);
+    char t[NOM_MAX + 8];
+    snprintf(t, sizeof(t), "%s", P->nom);
+    int taille = FIN_18;
+    if (largeur_mot(FIN_18, t) > PX(place))
+        taille = tenir(t, sizeof(t), place);
+    const int w = mot(V, taille, PX(6), PX(taille == FIN_18 ? 38 : 45), t, BLANC, GAUCHE);
+    lib(V, PX(12) + w, PX(49), etat, GRIS_MOT, GAUCHE);
+}
+
+// L'envoi à l'Atelier : où il en est, à la place des actions ; il s'arrête d'un toucher.
+static void envoi_atelier(void)
+{
+    int pour_cent;
+    const int e = atelier_etat(&pour_cent);
+    const bool part = e == ATELIER_ENVOIE;
+    if (zone(cle(W_DECOR, 72), sig(sig(e, pour_cent), 1)))
+    {
+        const vue_t V = place_neuve(BAS, 4, 132, 192, 28), A = vue_teinte(&V, AMBRE);
+        char ou[48];
+        if (part)
+            snprintf(ou, sizeof(ou), "%s · %d", dire("Vers l'Atelier"), pour_cent);
+        else
+            snprintf(ou, sizeof(ou), "%s", dire(e == ATELIER_WIFI ? "Se connecte au Wi-Fi…" : "Cherche l'Atelier…"));
+        ondes_petites(part ? &V : &A, PX(14), PX(151), BLANC);
+        lib(part ? &V : &A, PX(28), PX(139), ou, BLANC, GAUCHE);
+        if (!part)
+            dessous_attend(&V, PX(28), PX(180), PX(152));
+        else
+        {
+            const vue_t F = vue_gras(&V, PART(0.6)), G = vue_gras(&V, PART(0.9));
+            ligne(&F, PX(28), PX(152), PX(180), PX(152), GRIS(3));
+            if (pour_cent)
+                ligne(&G, PX(28), PX(152), PX(28) + PX(152) * pour_cent / 100, PX(152), BLANC);
+        }
+    }
+    mot_touche(B_AU_MAC_ARRETER, 196, 132, 56, 28, 248, 142, MOT_7, DROITE, CLAIR, "Arrêter");
+}
+
+// Le projet en cours, la liste de la carte (trois à la fois, triés par nom), puis les actions : Enregistrer, Ouvrir, Copie…, Mac
+// (l'envoyer à TakoTakt Atelier par le Wi-Fi) et •••, qui montre à leur place les autres (Nouveau, Démo, Renommer, Supprimer).
 static void reglages_projet(void)
 {
     if (!U.liste_valide)
         rafraichir_liste();
 
-    // Le projet en cours
-    bool enregistre = C->fichier[0] != 0;
-    char entete_[48];
-    if (!stockage_pret())
-        strcpy(entete_, "· pas de carte : rien ne s'enregistre");
-    else
-        snprintf(entete_, sizeof(entete_), "· %d projet%s sur la carte", U.nb_liste, U.nb_liste > 1 ? "s" : "");
-    if (zone(cle(W_DECOR, 70), sig_texte(sig_texte(sig(enregistre, stockage_pret()), P->nom), entete_)))
+    // Le projet en cours, et combien il y en a sur la carte
+    const bool enregistre = C->fichier[0] != 0, carte = stockage_pret();
+    if (zone(cle(W_DECOR, 70), sig(sig_texte(sig(sig(enregistre, carte), U.nb_liste), P->nom), 2)))
     {
-        sous(0, 25, LARGEUR, 34);
-        int w = tx(6, 37, &POLICE_CAPITALE, C_LEGENDE, "EN COURS");
-        tx_l(10 + w, 37, 240 - w, &POLICE_PETITE, C_LEGENDE, entete_);
-        w = tx_l(6, 54, 244, &POLICE_FORTE, C_TEXTE, P->nom);
-        if (!enregistre && w < 140)
-            tx(12 + w, 54, &POLICE_PETITE, C_LEGENDE, "pas encore enregistré");
-        d_clip_tout();
-    }
-
-    // La liste, et où l'on en est
-    uint32_t sg = sig(sig_texte(sig_texte(sig(U.nb_liste, U.liste_haut), U.choix), C->fichier), stockage_pret());
-    for (int r = 0; r < LIGNES_LISTE; r++)
-    {
-        int i = U.liste_haut + r;
-        if (i < U.nb_liste)
-        {
-            ajouter(W_PROJET, r, 4, 62 + r * 22, 210, 22);
-            sg = sig(sig_texte(sig_texte(sg, liste_projets[i].fichier), liste_projets[i].nom), focus(W_PROJET, r));
-        }
-    }
-    if (zone(cle(W_DECOR, 71), sg))
-    {
-        sous(4, 60, 218, 70);
-        d_panneau(4, 60, 218, 70, 4, C_PANNEAU, C_RELEVE);
-        if (U.nb_liste == 0)
-            tx(14, 76, &POLICE_PETITE, C_LEGENDE, stockage_pret() ? "Aucun projet enregistré" : "Pas de carte");
-        for (int r = 0; r < LIGNES_LISTE && U.liste_haut + r < U.nb_liste; r++)
-        {
-            const fiche_projet_t *f = &liste_projets[U.liste_haut + r];
-            int y = 62 + r * 22;
-            if (!strcmp(f->fichier, U.choix))
-                d_arrondi(6, y, 206, 21, 4, melange(C_CASE, C_ACCENT, 4));
-            else if (r)
-                d_rect(12, y - 1, 194, 1, C_CASE);
-            if (focus(W_PROJET, r))
-                d_cadre(6, y, 206, 21, 4, C_BLANC);
-            tx_l(14, y + 14, 134, &POLICE_TEXTE, C_TEXTE, f->nom);
-            if (!strcmp(f->fichier, C->fichier))
-            {
-                d_arrondi(152, y + 8, 5, 5, 2, C_ACCENT);
-                tx(160, y + 14, &POLICE_CAPITALE, C_ACCENT, "EN COURS");
-            }
-        }
-        // L'ascenseur
-        d_arrondi(216, 64, 2, 62, 1, C_CASE);
-        if (U.nb_liste > LIGNES_LISTE)
-        {
-            int lg = 62 * LIGNES_LISTE / U.nb_liste, y = 64 + 62 * U.liste_haut / U.nb_liste;
-            if (lg < 4)
-                lg = 4;
-            if (y + lg > 126)
-                y = 126 - lg;
-            d_arrondi(216, y, 2, lg, 1, C_SECOND);
-        }
+        const vue_t V = place_neuve(BAS, 4, 27, 248, 32);
+        lib(&V, PX(6), PX(28), dire("EN COURS"), FAIBLE, GAUCHE);
+        char t[48];
+        if (!carte)
+            snprintf(t, sizeof(t), "%s", dire("pas de carte : rien ne s'enregistre"));
         else
-        {
-            d_arrondi(216, 64, 2, 62, 1, C_SECOND);
-        }
-        d_clip_tout();
+            snprintf(t, sizeof(t), "%d %s", U.nb_liste, dire(U.nb_liste == 1 ? "projet sur la carte" : "projets sur la carte"));
+        lib(&V, PX(249), PX(28), t, FAIBLE, DROITE);
+        nom_en_cours(&V, enregistre);
     }
-    bouton(B_LISTE_HAUT, 226, 60, 26, 34, ICONE_HAUT, NULL, STYLE_NORMAL);
-    bouton(B_LISTE_BAS, 226, 96, 26, 34, ICONE_BAS, NULL, STYLE_NORMAL);
 
-    // Les actions : les quatre principales, ou celles de ⋯ ; pendant un envoi à
-    // l'Atelier, où il en est.
-    const int y = 134, h = 24;
+    // Ceux de la carte : un trait sous celui qu'on a choisi ; la croix a son cadre
+    if (U.nb_liste == 0 && zone(cle(W_DECOR, 71), sig(carte, 3)))
+    {
+        const vue_t V = place_neuve(BAS, 4, 61, 216, 69);
+        lib(&V, PX(6), PX(74), dire(carte ? "Aucun projet enregistré" : "Pas de carte"), FAIBLE, GAUCHE);
+    }
+    for (int r = 0; r < LIGNES_LISTE && U.liste_haut + r < U.nb_liste; r++)
+    {
+        const fiche_projet_t *p = &liste_projets[U.liste_haut + r];
+        const int y = 61 + r * 23;
+        const bool f = focus(W_PROJET, r), choisi = !strcmp(p->fichier, U.choix), ouvert = !strcmp(p->fichier, C->fichier);
+        ajouter(W_PROJET, r, 4, y, 216, 23);
+        if (!zone(cle(W_PROJET, r), sig_texte(sig_texte(sig(sig(sig(r, f), choisi), ouvert), p->fichier), p->nom)))
+            continue;
+        const vue_t V = place_neuve(BAS, 4, y, 216, 23);
+        if (f)
+            croix_cadre(&V, 4, y, 216, 23);
+        const char *ici = ouvert ? dire("ouvert ici") : "";
+        char t[NOM_MAX + 8];
+        snprintf(t, sizeof(t), "%s", p->nom);
+        const int taille = tenir(t, sizeof(t), 204 - (ouvert ? largeur_mot(MOT_7, ici) / PX(1) + 8 : 0));
+        const int w = mot(&V, taille, PX(10), PX(y + 5 + (taille == MOT_7)), t, f ? BLANC : CLAIR, GAUCHE);
+        if (choisi && !f)
+            dessous(&V, PX(10), PX(10) + w, PX(y + 18), BLANC);
+        if (ouvert)
+            lib(&V, PX(214), PX(y + 7), ici, BLANC, DROITE);
+    }
+    fleche_liste(B_LISTE_HAUT, 60, -1, U.liste_haut > 0);
+    fleche_liste(B_LISTE_BAS, 96, 1, U.liste_haut + LIGNES_LISTE < U.nb_liste);
+
+    // Les actions ; pendant un envoi à l'Atelier, où il en est
     if (atelier_occupe())
     {
-        int pour_cent;
-        const int e = atelier_etat(&pour_cent);
-        char ou[40];
-        if (e == ATELIER_ENVOIE)
-            snprintf(ou, sizeof(ou), "Vers l'Atelier · %d %%", pour_cent);
-        else
-            strcpy(ou, e == ATELIER_WIFI ? "Se connecte au Wi-Fi…" : "Cherche l'Atelier…");
-        if (zone(cle(W_DECOR, 72), sig_texte(sig(e, pour_cent), ou)))
-        {
-            sous(4, y, 184, h);
-            d_panneau(4, y, 184, h, 4, C_PANNEAU, C_RELEVE);
-            d_icone(11, y + 5, ICONE_WIFI, e == ATELIER_ENVOIE ? C_ACCENT : C_ATTENTE);
-            tx(31, y + 11, &POLICE_PETITE, C_TEXTE, ou);
-            d_arrondi(31, y + 16, 150, 3, 1, C_CASE);
-            if (pour_cent)
-                d_arrondi(31, y + 16, 150 * pour_cent / 100 < 3 ? 3 : 150 * pour_cent / 100, 3, 1, C_ACCENT);
-            d_clip_tout();
-        }
-        bouton_p(B_AU_MAC_ARRETER, 192, y, 60, h, -1, "Arrêter", STYLE_DANGER, &POLICE_PETITE, 4);
+        envoi_atelier();
         return;
     }
     if (U.suite)
     {
-        bouton_p(B_NOUVEAU, 4, y, 50, h, -1, "Nouveau", STYLE_NORMAL, &POLICE_PETITE, 4);
-        bouton_p(B_DEMO, 57, y, 44, h, -1, "Démo", STYLE_NORMAL, &POLICE_PETITE, 4);
-        bouton_p(B_RENOMMER, 104, y, 52, h, -1, "Renommer", STYLE_NORMAL, &POLICE_PETITE, 4);
-        bouton_p(B_SUPPR_PROJET, 159, y, 55, h, -1, "Supprimer", STYLE_DANGER, &POLICE_PETITE, 4);
+        mot_touche(B_NOUVEAU, 4, 132, 46, 28, 6, 142, MOT_7, GAUCHE, CLAIR, "Nouveau");
+        mot_touche(B_DEMO, 54, 132, 46, 28, 77, 142, MOT_7, MILIEU, CLAIR, "Démo");
+        mot_touche(B_RENOMMER, 104, 132, 56, 28, 132, 142, MOT_7, MILIEU, CLAIR, "Renommer");
+        mot_touche(B_SUPPR_PROJET, 162, 132, 54, 28, 189, 142, MOT_7, MILIEU, CLAIR, "Supprimer");
     }
     else
     {
-        bouton_p(B_ENREGISTRER, 4, y, 68, h, -1, "Enregistrer", STYLE_PLEIN, &POLICE_PETITE, 4);
-        bouton_p(B_CHARGER, 75, y, 44, h, -1, "Ouvrir", STYLE_NORMAL, &POLICE_PETITE, 4);
-        bouton_p(B_ENREG_SOUS, 122, y, 42, h, -1, "Copie…", STYLE_NORMAL, &POLICE_PETITE, 4);
-        bouton_p(B_AU_MAC, 167, y, 48, h, ICONE_WIFI, "Mac", STYLE_NORMAL, &POLICE_PETITE, 4);
+        mot_touche(B_ENREGISTRER, 4, 132, 66, 28, 6, 141, MOT_10, GAUCHE, BLANC, "Enregistrer");
+        mot_touche(B_CHARGER, 73, 132, 44, 28, 95, 142, MOT_7, MILIEU, CLAIR, "Ouvrir");
+        mot_touche(B_ENREG_SOUS, 120, 132, 44, 28, 142, 142, MOT_7, MILIEU, CLAIR, "Copie…");
+        mot_touche(B_AU_MAC, 167, 132, 48, 28, 191, 142, MOT_7, MILIEU, CLAIR, "Mac");
     }
-    bouton_p(B_SUITE, 218, y, 34, h, ICONE_SUITE, NULL, U.suite ? STYLE_ALLUME : STYLE_NORMAL, &POLICE_TEXTE, 4);
+    ajouter(W_BOUTON, B_SUITE, 220, 132, 32, 28);
+    const bool f = focus(W_BOUTON, B_SUITE);
+    if (zone(cle(W_BOUTON, B_SUITE), sig(sig(f, U.suite), 4)))
+    {
+        const vue_t V = place_neuve(BAS, 220, 132, 32, 28);
+        if (f)
+            croix_cadre(&V, 220, 132, 32, 28);
+        points_suite(&V, PX(235), PX(146), U.suite ? BLANC : CLAIR);
+        if (U.suite)
+            dessous(&V, PX(226), PX(244), PX(152), BLANC);
+    }
 }
 
-// Réglages › Écran : la couleur d'accent, en quatre cartes (le logo, les
-// pistes dans cette couleur).
+// Réglages › Écran : la couleur d'accent, en quatre cartes : son nom, et ses couleurs en cinq points.
 static const char *const NOMS_ACCENTS[NB_PALETTES] = { "Rose", "Lilas", "Menthe", "Ambre" };
-static const char *const NOTES_ACCENTS[NB_PALETTES] =
-{
-    "par défaut", "Mélodie en rose", "Arpège en lilas", "le plus chaud"
-};
 
-static void carte_couleur(int n, int x, int y)
+static void carte_couleur(int n)
 {
-    const int l = 123, h = 44;
-    ajouter(W_COULEUR, n, x, y, l, h);
-    bool choisi = palette_choisie() == n, f = focus(W_COULEUR, n);
+    static const uint8_t SES[NB_PALETTES][5] =
+    {
+        { ROSE, BLEU, MENTHE, LILAS, AQUA }, { LILAS, BLEU, MENTHE, ROSE, AQUA },
+        { MENTHE, BLEU, LILAS, ROSE, AQUA }, { AMBRE, BLEU, MENTHE, LILAS, AQUA },
+    };
+    const int x = 4 + (n % 2) * 126, y = 38 + (n / 2) * 46;
+    ajouter(W_COULEUR, n, x, y, 122, 42);
+    const bool choisi = palette_choisie() == n, f = focus(W_COULEUR, n);
     if (!zone(cle(W_COULEUR, n), sig(sig(n, choisi), f)))
         return;
-    couleur_t acc = palette_accent(n);
-    sous(x, y, l, h);
-    d_panneau(x, y, l, h, 4, choisi ? melange(C_PANNEAU, acc, 3) : C_PANNEAU, C_RELEVE);
+    const vue_t V = place_neuve(BAS, x, y, 122, 42);
     if (f)
-        d_cadre(x, y, l, h, 4, C_BLANC);
-    else if (choisi)
-        d_cadre(x, y, l, h, 4, melange(C_PANNEAU, acc, 8));
-    // Le logo de TakoTakt dans cette couleur
-    d_arrondi(x + 7, y + 7, 30, 30, 4, C_ECRAN);
-    for (int r = 0; r < 4; r++)
-        for (int c = 0; c < 4; c++)
-            d_arrondi(x + 9 + c * 7, y + 9 + r * 7, 5, 5, 1, r == 0 || c == 1 || c == 2 ? acc : C_CASE);
-    tx(x + 44, y + 17, &POLICE_FORTE, C_TEXTE, NOMS_ACCENTS[n]);
-    for (int k = 0; k <= NB_PISTES; k++)
-        d_arrondi(x + 44 + k * 8, y + 22, 5, 5, 2, COUL[k]);
-    tx(x + 44, y + 38, &POLICE_PETITE, choisi ? C_SECOND : C_LEGENDE, NOTES_ACCENTS[n]);
-    // Le bouton rond
-    d_arrondi(x + 108, y + 7, 9, 9, 4, C_ECRAN);
-    d_cadre(x + 108, y + 7, 9, 9, 4, choisi ? acc : C_CREUX);
+        croix_cadre(&V, x, y, 122, 42);
+    const int w = mot(&V, MOT_10, PX(x + 2), PX(y + 6), dire(NOMS_ACCENTS[n]), choisi ? BLANC : GRIS_MOT, GAUCHE);
     if (choisi)
-        d_arrondi(x + 110, y + 9, 5, 5, 2, acc);
-    d_clip_tout();
+    {
+        const vue_t T = vue_teinte(&V, SES[n][0]);
+        dessous(&T, PX(x + 2), PX(x + 2) + w, PX(y + 20), BLANC);
+    }
+    for (int k = 0; k < 5; k++)
+    {
+        const vue_t T = vue_teinte(&V, SES[n][k]);
+        point_gris(&T, PX(x + 5 + k * 11), PX(y + 31), choisi ? BLANC : GRIS_MOT, PART(1.5));
+    }
 }
 
-// Sur l'iPhone, le bas de la page est à l'app (maj_… de plateforme.h) : sa
-// version, ce que GitHub en a, et le bouton qui cherche la dernière ou
-// l'installe.
+// Sur l'iPhone, le bas de la page est à l'app (maj_… de plateforme.h) : sa version, ce que GitHub en a, et le bouton qui cherche la
+// dernière ou l'installe. La DS n'a pas de mise à jour (MAJ_ABSENTE) : la ROM n'en porte rien, ni le dessin ni les textes ;
+// les essais sur le Mac, où B_MAJ se touche (essais/interface.c), le gardent.
+#ifndef ARM9
 static void ligne_app(const maj_t *m)
 {
     if (zone(cle(W_DECOR, 74), sig(sig(sig(m->etat, m->version), m->nouvelle), 2)))
     {
-        sous(0, 133, 172, 28);
-        char v[24], e[32];
+        const vue_t V = place_neuve(BAS, 4, 133, 164, 28);
+        char v[32], e[48];
         if (m->version)
-            snprintf(v, sizeof(v), "Version %lu", (unsigned long)m->version);
+            snprintf(v, sizeof(v), "%s %lu", dire("Version"), (unsigned long)m->version);
         else
-            strcpy(v, "Version de travail");
-        int w = tx(6, 145, &POLICE_CAPITALE, C_LEGENDE, "APP");
-        tx(10 + w, 145, &POLICE_PETITE, C_TEXTE, v);
-        couleur_t c = C_LEGENDE;
-        switch (m->etat)
+            snprintf(v, sizeof(v), "%s", dire("Version de travail"));
+        if (m->etat == MAJ_NOUVELLE)
+            snprintf(e, sizeof(e), "%s %lu", dire("Version publiée"), (unsigned long)m->nouvelle);
+        else
         {
-            case MAJ_RECHERCHE: strcpy(e, "Recherche sur GitHub…"); c = C_SECOND; break;
-            case MAJ_A_JOUR: strcpy(e, "À jour"); c = C_SECOND; break;
-            case MAJ_AUCUNE: strcpy(e, "Aucune version publiée"); break;
-            case MAJ_NOUVELLE:
-                snprintf(e, sizeof(e), "Version %lu publiée", (unsigned long)m->nouvelle);
-                c = C_ACCENT;
-                break;
-            case MAJ_INSTALLATION: strcpy(e, "Installation par iOS…"); c = C_ATTENTE; break;
-            case MAJ_ECHEC: strcpy(e, "GitHub ne répond pas"); c = C_ALERTE; break;
-            default: strcpy(e, "Mises à jour sur GitHub"); break;
+            const char *s = "Mises à jour sur GitHub";
+            switch (m->etat)
+            {
+                case MAJ_RECHERCHE: s = "Recherche sur GitHub…"; break;
+                case MAJ_A_JOUR: s = "À jour"; break;
+                case MAJ_AUCUNE: s = "Aucune version publiée"; break;
+                case MAJ_INSTALLATION: s = "Installation par iOS…"; break;
+                case MAJ_ECHEC: s = "GitHub ne répond pas"; break;
+                default: break;
+            }
+            snprintf(e, sizeof(e), "%s", dire(s));
         }
-        tx(6, 157, &POLICE_PETITE, c, e);
-        d_clip_tout();
+        lib(&V, PX(6), PX(139), v, BLANC, GAUCHE);
+        lib(&V, PX(6), PX(151), e, GRIS_MOT, GAUCHE);
     }
-    bool occupe = m->etat == MAJ_RECHERCHE || m->etat == MAJ_INSTALLATION;
-    bool installer = m->etat == MAJ_NOUVELLE || m->etat == MAJ_INSTALLATION;
-    bouton_p(B_MAJ, 172, 136, 80, 24, -1, installer ? "Installer" : "Chercher",
-             occupe ? STYLE_DISCRET : (m->etat == MAJ_NOUVELLE ? STYLE_PLEIN : STYLE_NORMAL), &POLICE_PETITE, 4);
+    const bool occupe = m->etat == MAJ_RECHERCHE || m->etat == MAJ_INSTALLATION;
+    mot_touche(B_MAJ, 172, 132, 80, 28, 248, 142, MOT_7, DROITE, occupe ? FAIBLE : m->etat == MAJ_NOUVELLE ? BLANC : CLAIR,
+               m->etat == MAJ_NOUVELLE || m->etat == MAJ_INSTALLATION ? "Installer" : "Chercher");
 }
+#endif
 
-// Sur la DS, le bas de la page est à l'autre jeu : le Lab est une ROM à part,
-// que celle-ci lance (autre_jeu.h).
+// Sur la DS, le bas de la page est à l'autre jeu : le Lab est une ROM à part, que celle-ci lance (autre_jeu.h).
 static void ligne_lab(void)
 {
+    ajouter(W_BOUTON, B_AUTRE_JEU, 172, 132, 80, 28);
+    const bool f = focus(W_BOUTON, B_AUTRE_JEU), part = U.depart_images != 0;
     if (zone(cle(W_DECOR, 74), 3))
     {
-        sous(0, 133, 172, 28);
-        tx(6, 145, &POLICE_CAPITALE, C_LEGENDE, "TAKOTAKT LAB");
-        tx(6, 157, &POLICE_PETITE, C_SECOND, "L'éditeur de sons");
-        d_clip_tout();
+        const vue_t V = place_neuve(BAS, 4, 134, 164, 24);
+        lib(&V, PX(6), PX(142), dire("TAKOTAKT LAB"), GRIS_MOT, GAUCHE);
     }
-    bouton_p(B_AUTRE_JEU, 172, 136, 80, 24, -1, "Ouvrir", U.depart_images ? STYLE_ALLUME : STYLE_NORMAL, &POLICE_PETITE, 4);
+    if (!zone(cle(W_BOUTON, B_AUTRE_JEU), sig(f, part)))
+        return;
+    const vue_t V = place_neuve(BAS, 172, 132, 80, 28);
+    if (f)
+        croix_cadre(&V, 172, 132, 80, 28);
+    const int w = mene(&V, PX(250), PX(142), dire("Ouvrir"), part ? BLANC : CLAIR);
+    if (part)
+        dessous(&V, PX(241) - w, PX(250), PX(154), BLANC);
 }
 
 static void reglages_ecran(void)
 {
-    entete(73, 4, 35, 248, "COULEUR D'ACCENT", NULL, 0);
+    if (zone(cle(W_DECOR, 73), 4))
+    {
+        const vue_t V = place_neuve(BAS, 4, 27, 120, 10);
+        lib(&V, PX(6), PX(28), dire("COULEUR D'ACCENT"), FAIBLE, GAUCHE);
+    }
     for (int n = 0; n < NB_PALETTES; n++)
-        carte_couleur(n, 4 + (n % 2) * 125, 39 + (n / 2) * 48);
+        carte_couleur(n);
+#ifndef ARM9
     maj_t m;
     maj_lire(&m);
     if (m.etat != MAJ_ABSENTE)
-        ligne_app(&m);
-    else if (autre_jeu_ici())
-        ligne_lab();
-    else if (zone(cle(W_DECOR, 74), 1))
     {
-        sous(0, 133, LARGEUR, 28);
-        tx(6, 145, &POLICE_PETITE, C_SECOND, "Pour l'interface et la piste Accords.");
-        tx(6, 157, &POLICE_PETITE, C_LEGENDE, "Gardée sur la carte, pour tous les projets.");
-        d_clip_tout();
+        ligne_app(&m);
+        return;
     }
+#endif
+    if (autre_jeu_ici())
+        ligne_lab();
 }
 
-// L'écran du haut : à refaire (P13)
-static void haut_projet(void) { haut_connexion(); }
-static void haut_ecran(void) { haut_connexion(); }
+// L'écran du haut de Projet : les disques de la carte, celui qu'on a choisi (à défaut le projet ouvert) sorti de sa pochette ; la
+// bouteille pendant que le morceau part au Mac. La liste du jeu ne sait d'un projet que son fichier et son nom : le tempo, la
+// tonalité et le tour du disque ne sont donnés qu'au projet ouvert.
+static void haut_projet(void)
+{
+    int pour_cent;
+    if (atelier_occupe() && atelier_etat(&pour_cent) == ATELIER_ENVOIE)
+    {
+        const etat_t E = { .v = { (int16_t)pour_cent }, .actif = -1, .piste = -1, .nom = P->nom };
+        if (haut_du(dessin_bouteille, &E, sig_texte(0, P->nom), true))
+            haut_dessin(dessin_bouteille, &E);
+        bande_morceau();
+        return;
+    }
+    int ouvert = -1, choisi = -1;
+    for (int i = 0; i < U.nb_liste; i++)
+    {
+        if (C->fichier[0] && !strcmp(liste_projets[i].fichier, C->fichier))
+            ouvert = i;
+        if (U.choix[0] && !strcmp(liste_projets[i].fichier, U.choix))
+            choisi = i;
+    }
+    // Une carte vide : le projet en cours, seul sur l'étagère
+    disques_t D = { .nb = U.nb_liste ? U.nb_liste : 1, .ouvert = U.nb_liste ? ouvert : 0, .tempo = (seq_tempo_x10() + 5) / 10 };
+    const int i = !U.nb_liste ? 0 : choisi >= 0 ? choisi : maxi(ouvert, 0);
+    const etat_t E = { .v = { (int16_t)i }, .actif = -1, .piste = -1, .nom = U.nb_liste ? liste_projets[i].nom : P->nom, .plus = &D };
+    const uint32_t s = sig_texte(sig(sig(sig(sig(sig(D.nb, D.ouvert), D.tempo), P->tonique), P->mode), 5), E.nom);
+    if (haut_du(dessin_disques, &E, s, seq_joue()))
+    {
+        char ton[16];
+        snprintf(ton, sizeof(ton), "%s %s", NOMS_NOTES[P->tonique % 12], dire_pour(NOMS_MODES[borner(P->mode, 0, NB_MODES - 1)], "court"));
+        D.ton = ton;
+        haut_dessin(dessin_disques, &E);
+    }
+    bande_morceau();
+}
+
+// L'écran du haut d'Écran : quatre crayons, celui de l'accent qui trace.
+static void haut_ecran(void)
+{
+    const etat_t E = { .v = { (int16_t)palette_choisie() }, .actif = -1, .piste = -1, .cachette = (uint8_t)elle() };
+    if (haut_du(dessin_crayons, &E, 0, seq_joue()))
+        haut_dessin(dessin_crayons, &E);
+    bande_morceau();
+}
