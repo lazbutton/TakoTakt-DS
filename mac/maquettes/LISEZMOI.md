@@ -31,3 +31,7 @@ Elles sont photographiées par la fenêtre cachée d'Electron (`mac/app/outils/p
 Elles viennent d'`outils/maquettes_etabli/`, une maquette qu'on touche, muette, faite des dessins de l'app : `node outils/maquettes_etabli/planches.mjs` les photographie avec le Chrome du Mac, à une image par point (deux pour l'iPhone), et refait `etabli/donnees.json` : le morceau qu'elles montrent, et pour chacune ce qu'elle montre, l'état qui la pose, ses mesures et la place de chaque écran. Les règles de l'écran, les gestes et ce qui manque : `outils/maquettes_etabli/LISEZMOI.md`.
 
 `etabli/Compose.png` est COMPOSE sur la piste CHORDS : le gué, l'arc, la grille, ASK TAKO.
+
+## bureau : la nouvelle fenêtre du Mac
+
+`bureau/` : les planches de `mac/PLAN-MAC.md`, à 1440 × 900 (une planche se nomme `bureau/compo`). Les quatre lieux (`compo`, `sound`, `mix`, `live`), leurs tiroirs et leurs états (`kit`, `accords`, `motif`, `type`, `banque`, `kits`, `vst`, `effets`, `synthes`) et les feuilles (`chansons`, `neuf`, `export`, `reglages`, `horloge`, `greffons`). `node outils/maquettes_bureau/photos.mjs` les refait, avec le Chrome du Mac ; la maquette, ses règles et son mode d'emploi : `outils/maquettes_bureau/LISEZMOI.md`. Les plugins qu'elles montrent sont inventés.
