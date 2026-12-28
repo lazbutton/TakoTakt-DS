@@ -48,6 +48,10 @@ Chaque fiche est une session Claude Code, comme dans les plans d'avant : son wor
   - **ASK TAKO, l'iPad debout** : la page dépasse de 6 points en largeur. À S451.
   - Deux attentes d'essai dépassées par la réunion des files (les clés de `Pont.morceaux`, les pages de SOUND au plan), mises à jour par le pilote.
   Ce que la vague laisse à juger au doigt, en plus des touches noires et des lignes de la grille : les étoiles voisines de PICK (5 à 10 points l'une de l'autre ; ALL NAMES donne les mêmes sons en grandes cibles), les lampions des effets (37 × 60), et dans COMPOSE le mot d'une suggestion (22 de haut), BACK et KEEP (42), le numéro de page (42), la longueur d'une partie (38). Pour la grille, à huit lignes, 7 à 36 % des touchers simulés tombent sur la ligne voisine selon la dispersion du doigt (des hypothèses, pas sa main). LOOP d'une partie est tenu par la page : derrière une autre app, le morceau continue sans boucler (S452). Rien n'a été écouté, ni touché sur un iPhone.
+- **L'établi à cinq sections est sur ton iPhone** depuis le 28 décembre 2026 à 15 h 15 (l'état de la vague 2, sur ton « installe »), par le Wi-Fi. La signature avait d'abord échoué : Xcode gardait l'ancienne quand seule la page avait changé (corrigé, `202780d4`). Ton avis n'est pas encore donné.
+- **La vague 3 est faite, le 28 décembre 2026** (S450, S451, S452, trois sessions), fusionnée dans la branche du pilote avec la réparation de l'essai du socle. Repassé par le pilote, tout réuni, **à 0 échec partout** : le moteur du Mac rend les mêmes octets qu'avant la vague 0 (la console, la démo, la démo poussée), ses essais `embarque` passent ; les types ; 301 essais sans fenêtre ; devant le vrai moteur, les vingt parcours de l'établi, le pont et l'app Mac ; dans le simulateur, le parcours à trois lancements (la démo, un fichier posé, l'export, derrière et devant, la page qui tombe, l'app tuée derrière qui repart où elle était, un appel qui arrête la lecture, l'écran verrouillé qui l'arrête et la relance) et les marges (la page tient entre 59 points de chaque côté et 20 en bas, l'encoche à gauche puis à droite). Ce que le simulateur ne dit pas, et qui reste à voir sur l'iPhone : un vrai appel et Siri, une heure d'écran éteint en jouant, ▶ depuis l'écran verrouillé une minute après l'arrêt, un vrai casque Bluetooth, le clavier du téléphone (jamais apparu dans le simulateur sans fenêtre), le pouce. Le simulateur ne fige pas la page derrière, un iPhone si.
+  - **Les cibles sous 44 points à 844 × 390**, mesurées par S450, pas corrigées : les touches noires (32 × 67, et 33 × 41 dans SOUND) ; les lignes de la grille (18 de haut à huit lignes, des pas de 37 de large) ; les étoiles de PICK (12 à 28 l'une de l'autre) ; les lampions (35 de large) ; les verres du kit (37) ; les lettres de NAME (26) ; les disques de SONGS (8 à 19) ; quelques mots de COMPOSE (26 à 40 de haut).
+  - Les noms des scènes de la démo sont en français (INTRO, COUPLET, REFRAIN, PONT, FIN) sur un écran en anglais : ils viennent du morceau.
 
 ## Ce qui reste, ce qui change, ce qui s'ajoute
 
@@ -495,5 +499,5 @@ Le pilote de ce plan : la session qui l'a écrit, ou celle à qui tu dis « Lanc
 - [x] S420 · [x] S421 · [x] S422 · [x] S423 · [x] S424 · [x] S425 · [x] S426
 - [x] S430 · [x] S431 · [x] S432 · [x] S434
 - [x] S440 · [x] S441 · [x] S442 (la vague 2, dans la branche du pilote)
-- [ ] S450 · [ ] S451 · [ ] S452
+- [x] S450 · [x] S451 · [x] S452 (la vague 3, dans la branche du pilote)
 - [ ] S460

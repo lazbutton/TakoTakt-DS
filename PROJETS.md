@@ -92,7 +92,7 @@ Proposées le 27 décembre 2026 ; elles valent une fois acceptées.
 
 ## Où sont les plans
 
-Neuf plans, 236 fiches, 229 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
+Neuf plans, 236 fiches, 232 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
 
 | Plan | Fiches | Reste |
 |---|---|---|
@@ -101,7 +101,7 @@ Neuf plans, 236 fiches, 229 faites. Un plan fini reste l'histoire de ce qu'il a 
 | `mac/PLAN-COMPO.md` : la fenêtre à deux modes | S100 à S120 | rien |
 | `mac/PLAN-SIMPLE.md` : au plus simple, les VST3 | S200 à S230 | rien |
 | `mac/PLAN-BATTERIE.md` : la batterie repensée | S300 à S340 | rien |
-| `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | 4 fiches (S450, S451, S452, S460) : les vagues 0, 1 et 2 sont faites, le 28 décembre 2026, dans la branche du pilote (S414 s'est ajoutée en route) ; le banc de l'iPhone dit que 8 tient |
+| `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | **S460**, la passe de fin et les modes d'emploi : les vagues 0 à 3 sont faites, le 28 décembre 2026, dans la branche du pilote (S414 s'est ajoutée en route) ; le banc de l'iPhone dit que 8 tient ; l'établi est installé à la main sur l'iPhone de l'utilisateur |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
 | `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | rien ; iCloud sur l'iPhone (E27) reste à voir sur le téléphone |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |
