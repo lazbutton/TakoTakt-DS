@@ -1,0 +1,107 @@
+// La barre du haut : le nom du morceau ; COMPO, SOUND, MIX, LIVE ; défaire, refaire, REC, le tempo, où l'on en est, la
+// lecture. Aux places de la maquette (barreDuHaut de source/bureau.js), sauf deux : tout y est centré sur les trois feux de
+// macOS, et le nom commence après eux. Ce qui est vide entre deux cibles déplace la fenêtre (ecran.svelte.ts).
+import { reglage } from '../../gen/registre';
+import { auMorceau } from '../../modele';
+import { atelier } from '../etat/atelier.svelte';
+import { magasin } from '../etat/magasin.svelte';
+import { annulation } from '../etabli/defaire';
+import { BUREAU as T } from '../textes/bureau-socle';
+import { bureau, LIEUX } from './etat.svelte';
+import type { Contexte } from './page';
+import { BARRE } from './place';
+import {
+  BLANC,
+  chevronBas,
+  CLAIR,
+  coupe,
+  court,
+  ETEINT,
+  FAIBLE,
+  fleche,
+  grain,
+  largeurMot,
+  lecture,
+  lib,
+  MOT,
+  mot,
+  rondDeRec,
+} from './traits';
+import { feuilleNommee, leRec } from './trouver.svelte';
+
+/** Le nom du morceau ouvre sa feuille (S650) dès qu'elle est posée. */
+const MORCEAUX = 'songs';
+const TEMPO = reglage('morceau.tempo');
+/** Une unité tirée, en BPM. */
+const PAR_UNITE = 0.25;
+
+export function lire(): void {
+  if (magasin.moteur.etat !== 'absent') atelier.basculerLecture();
+}
+
+export function barre(X: Contexte, L: number): void {
+  const { E } = X;
+  const { ligne: m, debut } = X.place;
+  const [y, h] = [2, Math.min(2 * m - 4, BARRE - 4)];
+
+  // Les quatre lieux, au milieu.
+  const larges = LIEUX.map((l) => largeurMot(T.lieux[l]) + 28);
+  let x = L / 2 - larges.reduce((a, b) => a + b, 0) / 2;
+  const place = x - debut - 30;
+  for (const [i, lieu] of LIEUX.entries()) {
+    const l = larges[i] ?? 0;
+    const fait = bureau.estFait(lieu);
+    const la = lieu === bureau.lieu && bureau.feuille !== MORCEAUX;
+    mot(E, x + l / 2, m - 5, T.lieux[lieu], { n: la ? BLANC : fait ? MOT : ETEINT, a: 'c' });
+    if (la) grain(E, x + l / 2, m + 11, BLANC, 1.4);
+    if (fait) X.cible(x, y, l, h, { nom: T.lieux[lieu], faire: () => void bureau.aller(lieu) });
+    x += l;
+  }
+
+  // Le morceau. Un point après son nom : il a changé depuis qu'il est enregistré.
+  const w = mot(E, debut, m - 5, coupe(court(atelier.titre, 32), place - 20, 2), { n: BLANC });
+  if (feuilleNommee(MORCEAUX) !== null) {
+    chevronBas(E, debut + w + 8, m);
+    X.cible(debut - 8, y, w + 32, h, { nom: 'le morceau', faire: () => bureau.ouvrir(MORCEAUX) });
+  } else if (atelier.modifie) grain(E, debut + w + 9, m, MOT, 1.2);
+
+  // De droite à gauche : la lecture, où l'on en est, le tempo.
+  const xl = L - 26;
+  lecture(E, xl, m, X.joue);
+  X.cible(xl - 16, y, 32, h, { nom: 'lecture', faire: lire });
+  const p = X.joue ? X.pasEntier : 0;
+  lib(E, xl - 26, m - 3.5, `${Math.floor(p / 16) + 1}.${(Math.floor(p / 4) % 4) + 1}`, {
+    n: X.joue ? CLAIR : FAIBLE,
+    a: 'd',
+  });
+  const xt = xl - 60;
+  const tempo = atelier.valeur(auMorceau('morceau.tempo'));
+  lib(E, xt, m - 3.5, T.bpm(String(Math.round(tempo * 10) / 10)), { n: CLAIR, a: 'd' });
+  X.cible(xt - 54, y, 58, h, {
+    nom: 'tempo',
+    curseur: 'ns-resize',
+    valeur: () => tempo,
+    glisser: (d, v0, g) => {
+      const v = Math.min(Math.max(v0 + d * PAR_UNITE, TEMPO.min), TEMPO.max);
+      atelier.reglerTempo(g.maj ? v : Math.round(v), g.numero);
+    },
+    molette: true,
+    double: (g) => atelier.reglerTempo(TEMPO.defaut, g.numero),
+  });
+
+  // REC attend S614 : sans lui, éteint.
+  const xr = xt - 100;
+  const rec = leRec();
+  const tourne = rec?.enMarche === true;
+  rondDeRec(E, xr, m, tourne, rec === null ? ETEINT : MOT);
+  lib(E, xr + 9, m - 3.5, T.rec, { n: tourne ? BLANC : rec === null ? ETEINT : MOT });
+  if (rec !== null) X.cible(xr - 10, y, 44, h, { nom: T.rec, faire: () => rec.basculer() });
+
+  for (const [xx, sens, peut, nom, faire] of [
+    [xr - 62, -1, annulation.aDefaire, 'défaire', () => annulation.defaire()],
+    [xr - 34, 1, annulation.aRefaire, 'refaire', () => annulation.refaire()],
+  ] as const) {
+    fleche(E, xx, m, sens, peut ? CLAIR : ETEINT);
+    if (peut) X.cible(xx - 13, y, 27, h, { nom, faire });
+  }
+}

@@ -28,6 +28,7 @@
 namespace atelier {
 
 namespace live {
+class Filet;
 class Live;
 }
 namespace batterie {
@@ -114,6 +115,8 @@ public:
     mixage::Maitre* maitre() noexcept [[clang::nonblocking]] { return maitre_.get(); }
     // Les effets du live (live/live.h), entre son fader et ce bout. Ils ne sont pas à elle : un autre projet les garde.
     void tenir_le_live(live::Live* live) noexcept { live_ = live; }
+    // Le filet (live/filet.h), qui écoute juste après eux ; pas à elle non plus.
+    void tenir_le_filet(live::Filet* filet) noexcept { filet_ = filet; }
     // L'écran regarde cette tranche : sa prise (nulle : plus personne).
     void regarder(mixage::PriseSondes* prise) noexcept [[clang::nonblocking]] { prise_ = prise; }
     // Et ce qui entre dans ses effets, à côté de ce qui en sort (nulle : plus personne).
@@ -236,6 +239,7 @@ private:
     mixage::Porte bout_;
     std::unique_ptr<mixage::Maitre> maitre_;
     live::Live* live_ = nullptr;
+    live::Filet* filet_ = nullptr;
     std::uint8_t pannes_ = 0;
     std::uint32_t ecartes_ = 0;
     int repits_[3] = {};                    // par étage, les trames avant qu'il puisse repartir encore

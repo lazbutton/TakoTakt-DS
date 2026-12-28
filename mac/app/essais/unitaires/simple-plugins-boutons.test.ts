@@ -158,6 +158,23 @@ describe('ce qu’on tourne dans sa fenêtre', () => {
     expect(partis().map((x) => x.type)).toEqual(['plugin_etat', 'reglage']);
   });
 
+  it('pendant une prise (REC), il en est, comme tout le reste : une seule annulation', async () => {
+    const { a, partis, prendre, tourne, place } = await monter();
+    await prendre(CUTOFF, 'Cutoff', 0.25);
+    vi.advanceTimersByTime(1000);
+    partis();
+    const melange = { tranche: 0, rang: 0, id: 'plugin.melange' } as const;
+    const avant = a.projet;
+    const fermer = a.ouvrirUnePrise({ avantDeFaire: () => undefined, defaite: () => undefined });
+    a.regler(melange, 60);
+    tourne(CUTOFF, 0.75, 0, 1);
+    a.regler(melange, 40);
+    fermer();
+    expect([place(0), valeurDe(a.projet, melange)]).toEqual([0.75, 40]);
+    a.annuler();
+    expect(a.projet).toEqual(avant);
+  });
+
   it('pas tenu, il ne change rien au morceau, mais se montre ; ce que le plugin change seul n’est pas un geste', async () => {
     const { a, prendre, tourne, place } = await monter();
     await prendre(CUTOFF, 'Cutoff', 0.25);

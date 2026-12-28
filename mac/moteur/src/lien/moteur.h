@@ -27,6 +27,7 @@
 
 #include "batterie/ondes.h"
 #include "ds/fil_console.h"
+#include "lien/boucle.h"
 #include "lien/claviers.h"
 #include "lien/export.h"
 #include "lien/gamme.h"
@@ -172,6 +173,10 @@ private:
     void dire_sondes(std::uint64_t entendue, const Releve& dernier);
     void ecouter(const msg::Ecoute& e);
     void doser(const msg::LiveDose& l, std::uint16_t code);
+    void viser(const msg::LiveViser& v, std::uint16_t code);
+    void incliner(const msg::LiveAxe& a, std::uint16_t code);
+    void attraper(const msg::Attraper& a);
+    int donner_la_boucle(int delai);
     void dire_la_largeur(const mixage::Niveaux& general, double commun);
     // Ce que les coupures et la scène laissent jouer, tout ordre envoyé compris.
     std::uint32_t jouent_maintenant();
@@ -276,6 +281,7 @@ private:
     // Ce que les deux voies ont de commun, sur un tiers de seconde : leurs énergies, leur produit.
     double commun_ = 0, energies_[2] = {0, 0};
     msg::Largeur largeur_{1};
+    std::optional<Boucle> boucle_;              // attrapée, et qui part à l'app un morceau à la fois
     int sondes_ = -1;                           // la tranche que l'app regarde
     bool spectres_ = false, onde_dite_ = false;
     int effets_ = -1;                           // celle dont elle veut le spectre avant ses effets

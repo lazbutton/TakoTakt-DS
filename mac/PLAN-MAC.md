@@ -7,7 +7,10 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 - **La vague 0 est lancée** le 28 décembre au soir, sur ton « Oui, lance la vague 0 ». D'abord S600, S601 et S640 ; puis S602, dès que la toile de S601 est là ; puis S610.
 - **La branche du plan** réunit `main` et celle de l'iPhone. Elle reste sur ce Mac : aucune session ne pousse.
 - La maquette est faite, jouable, avec le son. Ton dernier avis : « Complete la et fais bien en sorte que tout soit comprehensible et fluide a utiliser », puis « Oui, écris le plan ».
-- Ce dont il dépend, sur la branche de l'iPhone : les variations, le changement de type, la boucle attrapée et les gestes qui visent des pistes sont dans le moteur (S510 à S513). Sa vague 0 est réunie, et c'est d'elle que partent les premières fiches. Sa vague 1 finit ; S610, la grille, l'attend.
+- Ce dont il dépend, sur la branche de l'iPhone : les variations, le changement de type, la boucle attrapée et les gestes qui visent des pistes sont dans le moteur (S510 à S513). Ses vagues 0 et 1 sont dans la branche du plan depuis le 28 décembre à 23 h 30 (553 réglages, 92 messages) : plus rien ne retient S610, la grille.
+- **S600 est faite** et réunie : la maquette dans `outils/maquettes_bureau/`, dix-neuf planches dans `mac/maquettes/bureau/`, des plugins inventés. L'import suit les projets de la DS en version 10. Un essai du son de la maquette échoue au hasard (« la table 5 ») ; l'app n'est pas en cause.
+- **S601 est faite** et réunie : la barre, la colonne des bras, la souris, le passage d'une fenêtre à l'autre sans arrêter le son. 30 morceaux de la DS ouverts et lus, 20 000 gestes au hasard sans erreur, 1,4 ms pour tout redessiner à 2560 × 1440. S610, la grille, a commencé dans la même session ; S602, le panneau de droite, et S640 tournent.
+- **Dans un essai**, les erreurs de la page ne vont pas au journal de l'app : `ouvrirLeBureau` les relève (`b.plaintes()`).
 
 ## Ce que tu as demandé
 
@@ -120,7 +123,7 @@ La file du moteur ne dépend pas de l'écran : elle part la première, sans atte
 - Après : S601, et la vague 1 de l'iPhone réunie par son pilote (ses lois de la grille).
 - **COMPO** pour une mélodie et une basse : cliquer pose, tirer allonge, recliquer ôte ; prendre plusieurs notes, les copier, les doubler, les pousser aux flèches. 1, 2 ou 4 mesures, A B C D, PASTE d'une lettre à l'autre.
 - La bande de pas des accords, de l'arpège et de la boucle. Les réglages du pas (VEL, LENGTH, CHANCE, ROLL, NUDGE…), pour toutes les notes choisies à la fois.
-- La grille montre **la variation qui joue** : la fenêtre d'aujourd'hui montre toujours A.
+- La grille montre **la variation qui joue** : la fenêtre d'aujourd'hui montre toujours A. Par `enPhrase` et `enMesure` (`ecrans/pas/phrase.ts`), et les lois de `bras/grille/loi.ts`.
 - Fini quand : tout geste de la planche se fait à la souris seule et se défait en une fois ; une note posée se voit en moins de 20 ms.
 
 ### S611 · La batterie : Opus 5.6, `high`, M
@@ -141,7 +144,7 @@ La file du moteur ne dépend pas de l'écran : elle part la première, sans atte
 
 ### S614 · REC et LOOP : Opus 5.6, `high`, M
 - Après : S611, S612.
-- REC sur les lois de l'iPhone (`bras/rec/`) : les notes au pas le plus proche, les réglages pas après pas, une prise, un seul « défaire ». Jouer à la souris dans la bande du bas, ou au clavier MIDI.
+- REC sur les lois de l'iPhone (`bras/rec/lois.ts` et `atelier.ouvrirUnePrise` ; `rec.svelte.ts` tient aux doigts du téléphone, il ne se reprend pas) : les notes au pas le plus proche, les réglages pas après pas, une prise, un seul « défaire ». Jouer à la souris dans la bande du bas, ou au clavier MIDI.
 - LOOP : CATCH, les tranches, SHUFFLE.
 - Fini quand : une prise de quatre mesures se rejoue comme on l'a faite, au pas près.
 

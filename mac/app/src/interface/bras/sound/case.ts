@@ -1,5 +1,6 @@
 // Une case : le mot d'un réglage, sa valeur en grand, sa jauge à la teinte du bras. On la touche pour la choisir (le cadre),
 // on glisse pour la régler ; un choix déjà pris passe au suivant.
+import type { Actes } from '../doigts';
 import { bras } from '../etat.svelte';
 import type { Contexte } from '../page';
 import type { Teinte } from '../toile';
@@ -33,6 +34,7 @@ const SEGMENTS = 8;
 const ligne = (X: Contexte, a: number, b: number, y: number, n: number, gras: number, teinte: Teinte | null): void =>
   trait(X.E, [[a, y], [b, y]], n, { gras, teinte }); // prettier-ignore
 
+/** « siens » : ce qu'y fait un doigt, quand le réglage n'est pas d'un groupe de SOUND (« lieu » ne sert alors à rien). */
 export function dessinerUneCase(
   X: Contexte,
   x: number,
@@ -41,6 +43,7 @@ export function dessinerUneCase(
   m: Montre,
   lieu: Lieu,
   bras_: Teinte,
+  siens?: Actes,
 ): void {
   const { E } = X;
   const cx = x + LARGEUR / 2;
@@ -72,6 +75,10 @@ export function dessinerUneCase(
     trait(E, [[v, yj - 2], [v, yj + 1]], encre, { gras: 0.9 }); // prettier-ignore
   }
   if (m.vain) return;
+  if (siens !== undefined) {
+    X.cible(x, y, LARGEUR, h, siens);
+    return;
+  }
   // Une case se règle plus vite que le dessin : sur elle, on vise ; sur lui, on cherche.
   const parUnite = m.choix === null ? 1 / COURSE / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE;
   X.cible(x, y, LARGEUR, h, {

@@ -1,0 +1,239 @@
+<!--
+  La nouvelle fenêtre du Mac : une toile, d'un bord à l'autre (S601). Ce fichier ne fait que la poser, la mesurer, et lui
+  donner la souris et le clavier ; ce qu'elle montre est dans ecran.svelte.ts, un lieu dans lieux/<nom>/lieu.ts. Le mode
+  d'emploi : LISEZMOI.md.
+-->
+<script lang="ts">
+  import { onMount } from 'svelte';
+
+  import { atelier } from '../etat/atelier.svelte';
+  import { lieux } from '../etat/lieux.svelte';
+  import { magasin } from '../etat/magasin.svelte';
+  import { battement } from '../etabli/battement.svelte';
+  import { briques } from '../etabli/briques.svelte';
+  import { annulation } from '../etabli/defaire';
+  import { AnnoncesDeLApp } from '../etabli/vie.svelte';
+  import { BUREAU } from '../textes/bureau-socle';
+  import { clavier } from './clavier';
+  import { commander } from './commandes';
+  import { ecran } from './ecran.svelte';
+  import { bureau, LIEUX } from './etat.svelte';
+  import Feuilles from './Feuilles.svelte';
+  import type { Touches } from './souris';
+  import { poserUneBande, poserUneFeuille, poserUnLieu, poserUnPanneau } from './trouver.svelte';
+
+  let racine: HTMLElement;
+  let canvas: HTMLCanvasElement;
+  let voile: HTMLCanvasElement;
+  /** Svelte y remet null quand il s'en va. */
+  let champ: HTMLInputElement | null | undefined = $state();
+  const annonces = new AnnoncesDeLApp();
+
+  const touches = (e: MouseEvent): Touches => ({ maj: e.shiftKey, alt: e.altKey, cmd: e.metaKey });
+  const point = (e: MouseEvent): [number, number] => {
+    const r = canvas.getBoundingClientRect();
+    return ecran.enUnites(e.clientX - r.left, e.clientY - r.top);
+  };
+  const former = (): void => {
+    canvas.style.cursor = ecran.curseur;
+  };
+  function survoler(e: PointerEvent): void {
+    const [x, y] = point(e);
+    ecran.survoler({ x, y });
+    if (ecran.souris.tient === null) former();
+  }
+  function appuyer(e: PointerEvent): void {
+    if (e.button !== 0 && e.button !== 2) return;
+    e.preventDefault();
+    // Un clic ailleurs pose le nom qu'on écrivait.
+    bureau.poserLaSaisie();
+    canvas.focus();
+    survoler(e);
+    // ⌃ clic est le bouton droit du Mac.
+    const droit = e.button === 2 || e.ctrlKey;
+    if (!droit) canvas.setPointerCapture(e.pointerId);
+    ecran.souris.appuyer(...point(e), e.timeStamp, touches(e), droit);
+  }
+  function lever(e: PointerEvent, annule = false): void {
+    ecran.souris.lacher(annule);
+    survoler(e);
+  }
+  function rouler(e: WheelEvent): void {
+    e.preventDefault();
+    // Deux doigts qui s'écartent arrivent ici avec ⌃ : ce n'est pas la molette.
+    if (!e.ctrlKey) ecran.souris.rouler(...point(e), e.deltaX, e.deltaY, e.timeStamp, touches(e));
+  }
+
+  const ecrit = (e: Event): boolean => e.target instanceof HTMLElement && e.target.matches('input, textarea');
+  function enfoncer(e: KeyboardEvent): void {
+    if (e.defaultPrevented) return;
+    if (lieux.feuille !== null) {
+      // Ses touches sont à la feuille d'avant ; Échap la ferme.
+      if (e.key !== 'Escape' || ecrit(e)) return;
+      lieux.fermer();
+      e.preventDefault();
+      return;
+    }
+    if (e.target === champ) {
+      if (e.key === 'Enter') bureau.poserLaSaisie();
+      else if (e.key === 'Escape') bureau.saisie = null;
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (!ecrit(e) && clavier.enfoncer(e)) e.preventDefault();
+  }
+  function noter(): void {
+    if (!champ || document.activeElement !== champ) return;
+    bureau.ecrire(champ.value, champ.selectionStart ?? 0, champ.selectionEnd ?? 0);
+  }
+
+  onMount(() => {
+    const mesurer = (): void => {
+      ecran.mesure = { l: racine.clientWidth, h: racine.clientHeight };
+    };
+    mesurer();
+    const yeux = new ResizeObserver(mesurer);
+    yeux.observe(racine);
+    // Quoi qu'il arrive, rien ne reste tenu : l'app passée derrière, la fenêtre cachée.
+    const toutLacher = (): void => {
+      ecran.souris.toutLacher();
+      clavier.toutLacher();
+    };
+    const cachee = (): void => {
+      if (document.visibilityState === 'hidden') toutLacher();
+    };
+    window.addEventListener('blur', toutLacher);
+    document.addEventListener('visibilitychange', cachee);
+    document.addEventListener('selectionchange', noter);
+    lieux.commande = commander;
+    const debrancher = ecran.brancher(canvas, voile);
+    canvas.focus();
+    // Le menu montre laquelle est là, et ce qu'elle sait ouvrir.
+    window.atelier.menu?.montrer?.({ neuve: true, lieux: LIEUX.filter((l) => bureau.estFait(l)) });
+    // Pour les essais, et pour qui regarde la page de près.
+    Object.assign(window, {
+      bureauOuvert: {
+        atelier,
+        bureau,
+        ecran,
+        clavier,
+        magasin,
+        lieux,
+        battement,
+        briques,
+        annulation,
+        poserUnLieu,
+        poserUneFeuille,
+        poserUnPanneau,
+        poserUneBande,
+      },
+    });
+    return () => {
+      toutLacher();
+      yeux.disconnect();
+      window.removeEventListener('blur', toutLacher);
+      document.removeEventListener('visibilitychange', cachee);
+      document.removeEventListener('selectionchange', noter);
+      if (lieux.commande === commander) lieux.commande = null;
+      debrancher();
+      bureau.fermer();
+      Object.assign(window, { bureauOuvert: undefined });
+    };
+  });
+
+  // Ce que l'app annonce passe sur la pieuvre, d'un dessin, comme sur l'iPhone.
+  $effect(() => annonces.releverLesErreurs());
+  $effect(() => annonces.releverLeMoteur());
+  $effect(() => annonces.passer());
+  // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.
+  $effect(() => {
+    if (!champ) return canvas.focus();
+    champ.focus();
+    champ.select();
+  });
+</script>
+
+<svelte:window onkeydown={enfoncer} onkeyup={(e) => clavier.lever(e)} />
+
+<div
+  bind:this={racine}
+  class="bureau"
+  data-fenetre="bureau"
+  data-lieu={bureau.lieu}
+  data-feuille={bureau.feuille ?? ''}
+>
+  <canvas
+    bind:this={canvas}
+    tabindex="-1"
+    aria-label="{BUREAU.dit}, {atelier.titre}"
+    onpointerdown={appuyer}
+    onpointermove={(e) => {
+      ecran.souris.bouger(...point(e), touches(e));
+      survoler(e);
+    }}
+    onpointerup={(e) => {
+      if (e.button === 0) lever(e);
+    }}
+    onpointercancel={(e) => lever(e, true)}
+    onlostpointercapture={() => ecran.souris.lacher(true)}
+    onpointerleave={() => ecran.survoler(null)}
+    onwheel={rouler}
+    oncontextmenu={(e) => e.preventDefault()}
+  ></canvas>
+  <canvas bind:this={voile} class="voile"></canvas>
+  <!-- Les vides de la barre déplacent la fenêtre : macOS les prend, la page ne les voit pas. -->
+  {#each ecran.prises as p, i (i)}
+    <div class="prise" style:left="{p.x}px" style:top="{p.y}px" style:width="{p.l}px" style:height="{p.h}px"></div>
+  {/each}
+  {#if bureau.saisie !== null}
+    <input
+      bind:this={champ}
+      type="text"
+      aria-label={BUREAU.nom}
+      value={bureau.saisie.avant}
+      maxlength={bureau.saisie.max}
+      spellcheck="false"
+      autocomplete="off"
+      oninput={noter}
+    />
+  {/if}
+  <Feuilles />
+</div>
+
+<style>
+  .bureau {
+    position: relative;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    outline: none;
+    touch-action: none;
+  }
+  .voile {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .prise {
+    position: absolute;
+    -webkit-app-region: drag;
+  }
+  input {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>

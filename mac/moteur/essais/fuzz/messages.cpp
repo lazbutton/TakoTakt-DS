@@ -89,7 +89,9 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         return m;
     }
     if (quoi < 202) return msg::Transport{static_cast<std::uint8_t>(l.u8() % 4 != 0), l.rang16(64)};
-    if (quoi < 205) return msg::Scene{l.rang8(8)};
+    // Une scène, ou la variation d'une seule piste (S510), parfois rendue à sa scène.
+    if (quoi < 204) return msg::Scene{l.rang8(8)};
+    if (quoi < 205) return msg::PisteVariation{piste_de(l), l.u8() % 4 == 0 ? std::uint8_t{255} : l.rang8(5)};
     if (quoi < 207) return msg::SceneDeplacer{l.rang8(8), l.rang8(8), l.rang8(9)};
     if (quoi < 222) return msg::Note{piste_de(l), l.rang8(128), l.rang8(128)};
     if (quoi < 226) return msg::Frappe{l.rang8(8), l.rang8(128)};
@@ -99,7 +101,13 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     if (quoi < 230) return msg::Reglage{piste_de(l), 0, reg::id::piste_sorte, static_cast<double>(l.u8() % 2)};
     if (quoi < 234) return msg::Molette{piste_de(l), l.rang8(4), static_cast<float>(l.valeur(-1, 1))};
     // Un geste du live, parfois inconnu, à une dose parfois folle.
-    if (quoi < 236) return msg::LiveDose{l.rang8(static_cast<int>(reg::geste::NOMBRE)), l.u8() % 3 == 0 ? 0.0f : static_cast<float>(l.valeur(-1, 1))};
+    if (quoi < 235) return msg::LiveDose{l.rang8(static_cast<int>(reg::geste::NOMBRE)), l.u8() % 3 == 0 ? 0.0f : static_cast<float>(l.valeur(-1, 1))};
+    // Les pistes qu'il prend, ce que fait son doigt (S513).
+    if (quoi < 236) {
+        const std::uint8_t g = l.rang8(static_cast<int>(reg::geste::NOMBRE));
+        if (l.u8() % 2 == 0) return msg::LiveViser{g, l.u8()};
+        return msg::LiveAxe{g, l.rang8(2), static_cast<float>(l.valeur(-1, 1))};
+    }
     switch (quoi) {
         case 236: return msg::ToutRelacher{};
         case 237:
@@ -118,7 +126,10 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
             return m;
         }
         case 243: return msg::Ecoute{l.rang8(NB_TRANCHES), l.u8()};
-        case 244: return msg::SortiesLire{};
+        // Ce qui vient de passer (S511), même quand rien n'a joué ; une demande sur deux, pendant qu'une autre part encore.
+        case 244:
+            if (l.u8() % 4 != 0) return msg::Attraper{l.u8(), l.rang8(3)};
+            return msg::SortiesLire{};
         case 245: return msg::MidiLire{};
         case 246: return msg::MidiEntree{l.u8() % 2 != 0 ? "clavier" : "ds", static_cast<std::uint8_t>(l.u8() % 2), l.u8(), static_cast<std::uint8_t>(l.u8() % 2)};
         case 247: return msg::MidiSortie{l.u8() % 2 != 0 ? "sortie" : ""};
@@ -149,7 +160,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     // ce qu'il fait de ceux qui manquent, et d'un état qui n'en est pas un.
     const std::uint8_t tranche = l.rang8(NB_TRANCHES), emplacement = l.rang8(EMPLACEMENTS);
     // Leurs fenêtres (S222) non plus : sans plugin, la réponse est un refus, et Cocoa n'est jamais appelé.
-    switch (l.u8() % 13) {
+    switch (l.u8() % 18) {
         case 0:
         case 1: return msg::Effet{tranche, emplacement, reg::code_module::plugin};
         case 2:
@@ -196,6 +207,22 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
             return m;
         }
         case 12: return msg::PisteSon{l.u8() % 16 != 0 ? piste_de(l) : l.u8(), l.u8() % 4 == 0 ? "" : (l.u8() % 2 != 0 ? "x" : "y"), l.rang8(2), l.rang8(3)};
+        // Les boutons d'un plugin (S640) : des places qui n'existent pas, la même deux fois, une valeur qui n'en est pas une. Sans
+        // plugin, elles se gardent ; le réglage d'une place vide aussi.
+        case 13: {
+            msg::PluginTenir m{tranche, emplacement, {}};
+            for (int n = l.entre(0, 12); n > 0 && !l.fini(); n--) m.places.push_back({l.rang8(8), l.u8() % 4 != 0 ? l.u16() : 0xFFFFFFFFu, l.valeur(-1, 1)});
+            return m;
+        }
+        case 14: return msg::PluginBoutonsLire{tranche, emplacement};
+        case 15: return msg::PluginValeurLire{tranche, emplacement, l.u16(), l.valeur(-1, 1)};
+        case 16: {
+            msg::PluginEtatCharger m{tranche, emplacement, {}};
+            for (const char c : {'V', 'S', 'T', '3'}) m.etat.octets.push_back(static_cast<std::uint8_t>(c));
+            for (int n = l.entre(0, 90); n > 0 && !l.fini(); n--) m.etat.octets.push_back(l.u8());
+            return m;
+        }
+        case 17: return msg::EcouteEffets{l.rang8(NB_TRANCHES)};
         default: return msg::Note{piste_de(l), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
     }
 }

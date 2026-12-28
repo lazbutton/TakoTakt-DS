@@ -9,6 +9,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `pistes.ts`     | les pistes : leur place, leur sorte, leur nom, leur teinte, la prochaine tranche libre                                  |
 | `sortes.ts`     | changer une piste de type : où elle va, ce que deviennent ses pas, ce qu'elle laisse et retrouve                        |
 | `variations.ts` | les quatre variations d'une piste : laquelle joue, quel pas elle lit                                                    |
+| `boucle.ts`     | une boucle attrapée : ce qu'en dit le moteur, la piste qu'on en fait, si elle tient                                     |
 | `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre)                              |
 | `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                                               |
 | `operations.ts` | tout ce qui change un projet, et son inverse                                                                            |
@@ -64,6 +65,23 @@ enTour(pas, variation); // une rangée, dans l'ordre où la boucle la lit
 - **Ce qui dessine ou écrit un motif lit la variation qui joue** : `jeuDuKit` et `ecrireLEnergie` prennent `variation` (par défaut, celle de la piste) ; `oreille` écrit dans celle de la piste, et rend des pas écrits.
 - **Une piste dupliquée** joue dans chaque scène la variation de l'original ; retirée, les scènes oublient la sienne.
 - **Lancer une variation en jouant** n'est pas une opération : le message `piste_variation` (`VARIATION_DE_LA_SCENE` pour la rendre à sa scène), et `magasin.variations` pour savoir laquelle s'entend et laquelle attend. Elle l'emporte sur `motif.depart` jusqu'à la prochaine scène : une page qui change celle de la piste pendant qu'une main en tient une autre ne s'entendrait pas.
+
+## Une boucle attrapée (`boucle.ts`)
+
+Ce qui vient de passer devient une piste (S511) : un kit de huit tranches, un pas par tranche, sur les variations A et B (deux mesures) ou A seule (une).
+
+```ts
+const b = await attraperCeQuiVientDePasser(2); // etat/attraper.ts ; { pourquoi, manque } : pas de boucle ; null : pas de moteur
+pourquoiPasDeBoucle(p, poidsDUneBoucle(tempo), { tranche }); // 'pistes', 'poids', ou null : on peut. À demander avant
+atelier.faire(attraper(atelier.projet, b, { tranche })); // sans « tranche » : une piste neuve, à la dernière place
+trancheDeLaBoucle(p, { tranche }); // où elle sera ; estUneBoucle(p, t), mesuresDeLaBoucle(p, t)
+```
+
+- **Une seule opération**, un `ensemble` nommé « attraper » : un seul « défaire ».
+- **À la place d'une piste**, elle joue nue : ni ses effets, ni ses envois, ni son pano, ni la variation que disaient les scènes. La piste garde sa place, son nom, sa teinte, et ce qu'elle était l'attend dans son type (`changer_sorte`). Une variation lancée à la main, elle, tient encore : `piste_variation` à 255 la rend.
+- **Rien d'autre ne se tait** : ce que la boucle porte joue encore à côté d'elle. À l'écran de le couper.
+- **Son poids** se prévoit (`poidsDUneBoucle`), à la règle du moteur ; trop lourde, `appliquer` lève `SamplesTropLourds`. Ce qu'elle remplace ne compte plus, ce qu'une garde retient compte.
+- **Une autre boucle au même endroit** remplace les huit samples et les frappes.
 
 **Un fichier vient de n'importe où** : ce qu'il nomme (une sorte d'effet, une source, une famille) ne s'emploie comme clé d'un objet qu'après `Object.hasOwn`, sinon « constructor » y trouve toujours quelque chose. `essais/unitaires/fuzz.test.ts` abîme de vrais fichiers et le vérifie. Un fichier de plus de 8 Mo n'est pas lu.
 

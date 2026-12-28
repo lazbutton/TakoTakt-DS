@@ -832,7 +832,15 @@ bool Sequenceur::dire_la_scene(FileEvenements& f) noexcept [[clang::nonblocking]
 
 void Sequenceur::doser(std::uint8_t geste, double dose) noexcept [[clang::nonblocking]] {
     const bool roulait = live_.roule();
-    if (!live_.doser(geste, dose)) return;
+    if (live_.doser(geste, dose)) suivre_le_geste(roulait);
+}
+
+void Sequenceur::viser(std::uint8_t geste, std::uint8_t pistes) noexcept [[clang::nonblocking]] {
+    const bool roulait = live_.roule();
+    if (live_.viser(geste, pistes)) suivre_le_geste(roulait);
+}
+
+void Sequenceur::suivre_le_geste(bool roulait) noexcept [[clang::nonblocking]] {
     a_prevoir_ = true;
     if (!lit_) return;
     // Ce qu'une voie prise par un geste avait encore à jouer ne part plus, et la basse tenue finit ici.

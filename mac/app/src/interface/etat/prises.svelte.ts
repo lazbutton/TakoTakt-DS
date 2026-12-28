@@ -15,6 +15,8 @@ export class Prises {
   /** Combien de notes attendent, par tranche ; undefined, au-delà de la dernière où l'on a joué : aucune. */
   nombres = $state.raw<readonly number[]>(repeter(BATTERIE + 1, 0));
   private toutes: NotePrise[] = [];
+  /** Reçoit chaque note jouée pour de bon pendant la lecture, son début et sa fin (vélocité 0), à mesure : REC. */
+  auJouer: ((m: MsgNoteJouee) => void) | null = null;
   /** La lecture où elles ont été jouées est finie. */
   private finie = false;
   /** Les notes de l'app à ne pas garder : combien de fois chacune est partie sans être revenue du moteur. */
@@ -28,6 +30,7 @@ export class Prises {
       return;
     }
     if (m.type !== 'note_jouee' || this.ecarte(m)) return;
+    if (m.velocite === 0 || m.lecture !== 0) this.auJouer?.(m);
     if (m.velocite === 0) {
       const n = this.toutes.findLast((x) => x.fin === null && x.tranche === m.tranche && x.note === m.note);
       if (n !== undefined) n.fin = Math.max(m.pas_morceau, n.debut);

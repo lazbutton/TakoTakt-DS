@@ -7,6 +7,7 @@
 
 #include "batterie/echantillon.h"
 #include "voix/oscillateurs/sample.h"
+#include "live/filet.h"
 #include "live/live.h"
 #include "noyau/outils.h"
 
@@ -573,6 +574,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
         if (prise_ != nullptr)
             for (int i = 0; i < n; i++) sondes_[mixage::ETAGE_SORTIE][a + i] = 0.5 * (g[i] + d[i]);
         if (live_ != nullptr) live_->traiter(lot, g, d);
+        if (filet_ != nullptr) filet_->apres_les_gestes(a, g, d, n);
         if (rang_ == GENERAL) bout_.passer(g, d, n);
         if (maitre_) {
             maitre_->traiter(lot, g, d);
