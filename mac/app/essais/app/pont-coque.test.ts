@@ -4,7 +4,7 @@
 // retard qui grandit, et leur débit s'écrit dans mac/build/pont-coque-debit.txt.
 //
 // (coque.test.ts, à côté, est d'avant : c'est la coque d'Electron, S02.)
-import { writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
@@ -12,13 +12,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { coder, decoder, Decoupeur } from '../../src/gen/protocole';
 import { CADRE } from '../../src/interface/textes/cadre';
 import { COQUE } from '../../src/interface/textes/coque';
-import { ecrireProjet } from '../../src/modele';
+import { ecrireProjet, lireProjet, type Operation, type Projet } from '../../src/modele';
 import type { EtatMoteur, MessageDuMoteur } from '../../src/pont/api';
 import { ouvrirCoque, toutFermerLesCoques, type CoqueDEssai } from './coque-essai';
-import { ACCORDS, BASSE, BATTERIE, laDemoReprise, OUTILS, s, SONNE } from './parcours';
+import { ACCORDS, BASSE, BATTERIE, laDemoReprise, OUTILS, partir, projetFait, s, SONNE, toutFermer } from './parcours';
 import { attendreLaFin, vivant } from './processus';
 
-afterEach(toutFermerLesCoques);
+afterEach(async () => {
+  await toutFermerLesCoques();
+  await toutFermer();
+});
 
 const BUILD = join(import.meta.dirname, '..', '..', '..', 'build');
 /** Où s'écrit le débit mesuré. */
@@ -290,6 +293,234 @@ describe('la page d’une coque, devant le vrai moteur', () => {
       '',
     ];
     writeFileSync(DEBIT, lignes.join('\n'));
+    console.log(lignes.join('\n'));
+  });
+});
+
+// ---- S411 : les morceaux dans une coque ----
+
+const ALLUMES = `document.querySelectorAll('.pads .pad.allume').length`;
+/** Pose une note de plus dans la grille (dans une piste d'accords, tout l'accord s'allume) ; rend combien de pads le sont. */
+async function poserUneNote(c: CoqueDEssai): Promise<number> {
+  const avant = await c.page<number>(ALLUMES);
+  // Un clic sans place, celui d'un lecteur d'écran : la grille le prend sans passer par le pointeur.
+  await c.page(`document.querySelector('.pads .pad:not(.allume)').click()`);
+  return c.attendre<number>('une note de plus', `${ALLUMES} > ${avant} && ${ALLUMES}`);
+}
+const enregistrer = (c: CoqueDEssai): Promise<unknown> => c.page(`window.touche(window, 's', { metaKey: true })`);
+const morceaux = (c: CoqueDEssai): string[] => readdirSync(c.fichiers).filter((f) => f.endsWith('.atelier'));
+const texteDe = (c: CoqueDEssai, fichier: string): string => readFileSync(join(c.fichiers, fichier), 'utf8');
+/** La coque ouverte sur le dernier morceau de son dossier, la page outillée. */
+async function ouverte(c: CoqueDEssai, nom: string): Promise<void> {
+  await c.page(OUTILS);
+  await c.attendre('le moteur prêt', `${RACINE} === 'pret'`);
+  await c.attendre(`« ${nom} » ouvert`, `window.bouton(${s(CADRE.barre.projet(nom))}) !== undefined`);
+}
+
+describe('les morceaux dans une coque (S411)', () => {
+  it('créer, enregistrer, fermer, rouvrir et renommer un morceau', async () => {
+    // Un dossier vide : l'app s'ouvre sur le départ.
+    const c = await ouvrirCoque('creer');
+    await c.page(OUTILS);
+    await c.attendre('le départ', `document.querySelector('[data-depart="tekno"]') !== null`);
+    expect(morceaux(c)).toEqual([]);
+    // Créer : un style, qui joue aussitôt.
+    await c.page(`document.querySelector('[data-depart="tekno"]').click()`);
+    await c.attendre('le morceau qui joue', 'window.ici?.lecture === 1');
+    // Enregistrer : dans le dossier de l'app, sous son nom, sans feuille du système.
+    await enregistrer(c);
+    const [fichier] = await (async () => {
+      for (let i = 0; i < 400 && morceaux(c).length === 0; i++) await new Promise((ok) => setTimeout(ok, 25));
+      return morceaux(c);
+    })();
+    if (fichier === undefined) throw new Error('rien ne s’est écrit dans le dossier');
+    const nom = fichier.slice(0, -'.atelier'.length);
+    await c.attendre('l’annonce', `document.body.innerText.includes(${s(CADRE.annonces.enregistre(nom))})`);
+    const ecrit = texteDe(c, fichier);
+    expect(lireProjet(ecrit).places.length).toBeGreaterThan(0);
+    await c.photo('enregistre');
+    // Fermer, rouvrir : l'app relancée s'ouvre sur lui.
+    await c.fermer();
+    const c2 = await ouvrirCoque('rouvrir', { reprendre: c });
+    await ouverte(c2, nom);
+    expect(await c2.page(`window.atelier.fichiers.recents()`)).toMatchObject([{ chemin: fichier, nom, present: true }]);
+    // Rouvert et enregistré sans y toucher : les mêmes octets.
+    await enregistrer(c2);
+    await c2.attendre('l’annonce', `document.body.innerText.includes(${s(CADRE.annonces.enregistre(nom))})`);
+    expect(texteDe(c2, fichier)).toBe(ecrit);
+    // Renommer : le fichier change de nom dans le dossier, et c'est sous ce nom que l'app le rouvre.
+    expect(await c2.page(`window.atelier.morceaux.renommer(${s(fichier)}, 'First take')`)).toEqual({
+      ok: true,
+      chemin: 'First take.atelier',
+      nom: 'First take',
+    });
+    expect(morceaux(c2)).toEqual(['First take.atelier']);
+    expect(texteDe(c2, 'First take.atelier')).toBe(ecrit);
+    // Une copie, puis on la jette.
+    expect(await c2.page(`window.atelier.morceaux.dupliquer('First take.atelier')`)).toMatchObject({
+      chemin: 'First take 2.atelier',
+    });
+    expect(morceaux(c2).sort()).toEqual(['First take 2.atelier', 'First take.atelier']);
+    expect(await c2.page(`window.atelier.morceaux.retirer('First take 2.atelier')`)).toEqual({ ok: true });
+    await c2.fermer();
+    const c3 = await ouvrirCoque('renomme', { reprendre: c2 });
+    await ouverte(c3, 'First take');
+    expect(morceaux(c3)).toEqual(['First take.atelier']);
+    expect(c3.journal()).not.toMatch(/message refusé|Uncaught|TypeError|ReferenceError|Refused to/);
+  });
+
+  it('un morceau fait par l’app Mac s’ouvre et se réécrit aux mêmes octets', async () => {
+    // Écrit par l'app du Mac elle-même, par sa boîte d'enregistrement.
+    const mac = await partir('pont-coque-mac', { projet: laDemoReprise() });
+    const duMac = await mac.enregistrer('Du Mac');
+    await mac.fermer();
+    const octets = readFileSync(duMac.chemin);
+
+    const c = await ouvrirCoque('du-mac', { fichiers: { 'Du Mac.atelier': octets } });
+    await ouverte(c, 'Du Mac');
+    const avant = statSync(join(c.fichiers, 'Du Mac.atelier')).mtimeMs;
+    await enregistrer(c);
+    await c.attendre('l’annonce', `document.body.innerText.includes(${s(CADRE.annonces.enregistre('Du Mac'))})`);
+    expect(statSync(join(c.fichiers, 'Du Mac.atelier')).mtimeMs).toBeGreaterThan(avant);
+    expect(readFileSync(join(c.fichiers, 'Du Mac.atelier')).equals(octets)).toBe(true);
+    // Choisi dans le sélecteur du système : c'est celui du dossier qui s'ouvre, sans copie.
+    c.systeme.choisir({ nom: 'Du Mac.atelier', contenu: octets });
+    expect(await c.page(`window.atelier.fichiers.ouvrir()`)).toMatchObject({ ok: true, chemin: 'Du Mac.atelier' });
+    expect(morceaux(c)).toEqual(['Du Mac.atelier']);
+    // Donné par une autre app, sous un autre nom : il entre dans le dossier et s'ouvre à la place du premier.
+    await c.systeme.donner('Reçu.atelier', octets);
+    await c.attendre('« Reçu » ouvert', `window.bouton(${s(CADRE.barre.projet('Reçu'))}) !== undefined`);
+    expect(readFileSync(join(c.fichiers, 'Reçu.atelier')).equals(octets)).toBe(true);
+  });
+
+  it('une app tuée en plein geste retrouve son morceau à trente secondes près', async () => {
+    const c = await surLaDemo('tuee');
+    const depart = texteDe(c, 'Demo.atelier');
+    // Derrière : ce qui a changé s'écrit aussitôt, sans attendre l'heure.
+    const une = await poserUneNote(c);
+    await c.vie('derriere');
+    await c.attendre('rien', 'true');
+    for (let i = 0; i < 200 && texteDe(c, 'Demo.atelier') === depart; i++)
+      await new Promise((ok) => setTimeout(ok, 25));
+    const derriere = texteDe(c, 'Demo.atelier');
+    expect(derriere).not.toBe(depart);
+    await c.vie('devant');
+
+    // Devant : au plus tard trente secondes après le geste.
+    const deux = await poserUneNote(c);
+    const geste = Date.now();
+    for (let i = 0; i < 1400 && texteDe(c, 'Demo.atelier') === derriere; i++)
+      await new Promise((ok) => setTimeout(ok, 25));
+    const attendu = Date.now() - geste;
+    expect(texteDe(c, 'Demo.atelier')).not.toBe(derriere);
+    expect(attendu).toBeLessThan(31_000);
+    console.log(`enregistré tout seul ${(attendu / 1000).toFixed(1)} s après le geste`);
+
+    // Un geste de plus, et l'app est tuée : la page et le moteur, d'un coup.
+    await poserUneNote(c);
+    await c.tuer();
+    const c2 = await ouvrirCoque('retrouvee', { reprendre: c });
+    await ouverte(c2, 'Demo');
+    // Le morceau est là, avec ce qui avait trente secondes ; seul le dernier geste manque.
+    expect(deux).toBeGreaterThan(une);
+    await c2.attendre('la grille', `${ALLUMES} > 0`);
+    expect(await c2.page<number>(ALLUMES)).toBe(deux);
+    // Il joue : le moteur neuf a reçu le morceau retrouvé.
+    await lire(c2);
+    await ilJoue(c2);
+  });
+
+  it('un projet de la DS s’importe sans carte ; un export arrive dans le dossier, et se partage', async () => {
+    const c = await surLaDemo('import-export');
+    // Le moteur relit le .sds hors du tuyau (ici le programme du Mac, dans une app atelier_importer).
+    const sds = readFileSync(join(import.meta.dirname, '../../../contrats/vecteurs/import/demo.sds'));
+    c.systeme.choisir({ nom: 'demo.sds', contenu: sds });
+    const importe = await c.page<{ ok: boolean; nom: string; pistes: number; octets: number }>(`(async () => {
+      const d = await window.atelier.ds.choisirDossier();
+      if (!d.ok) return d;
+      const r = await window.atelier.ds.importer(d.dossier.fichiers[0].chemin);
+      return r.ok ? { ok: true, nom: d.dossier.fichiers[0].nom, pistes: r.projet.pistes?.length ?? -1, octets: r.sds.length } : r;
+    })()`);
+    expect(importe).toMatchObject({ ok: true, nom: 'demo', octets: sds.length });
+
+    // L'export : le moteur écrit dans le dossier de l'app, sous un nom que la page lui donne sans connaître de chemin.
+    await c.page(
+      `window.exports = []; window.atelier.moteur.recevoir((lot) => window.exports.push(...lot.filter((m) => m.type === 'export_fini')))`,
+    );
+    expect(
+      await c.page(
+        `window.atelier.fichiers.exporter({ nom: 'Demo', quoi: 0, format: 0, frequence: 48000, mesures: 1 })`,
+      ),
+    ).toEqual({ ok: true, chemin: 'Demo.wav' });
+    const [fini] = await c.attendre<{ ok: number; chemin: string; texte: string }[]>(
+      'la fin de l’export',
+      'window.exports.length > 0 && window.exports',
+    );
+    expect(fini, fini?.texte).toMatchObject({ ok: 1, chemin: 'Demo.wav' });
+    const wav = readFileSync(join(c.fichiers, 'Demo.wav'));
+    expect(wav.subarray(0, 4).toString('latin1')).toBe('RIFF');
+    expect(wav.length).toBeGreaterThan(100_000);
+    expect(c.systeme.partages()).toEqual(['Demo.wav']);
+    // Les pistes, chacune sous le nom que l'app lui donne.
+    const noms = [
+      { tranche: ACCORDS, nom: '1 Chords' },
+      { tranche: BASSE, nom: '2 Bass' },
+    ];
+    await c.page('window.exports.length = 0');
+    expect(
+      await c.page(
+        `window.atelier.fichiers.exporter({ nom: 'Demo', quoi: 1, format: 2, frequence: 44100, mesures: 1, noms: ${s(noms)} })`,
+      ),
+    ).toEqual({ ok: true, chemin: 'Demo' });
+    await c.attendre('la fin des pistes', 'window.exports.length > 0');
+    expect(existsSync(join(c.fichiers, 'Demo', '1 Chords.wav'))).toBe(true);
+    expect(existsSync(join(c.fichiers, 'Demo', '2 Bass.wav'))).toBe(true);
+    expect(readdirSync(join(c.fichiers, 'Demo'), { withFileTypes: true }).filter((e) => e.isDirectory())).toEqual([]);
+    expect(c.systeme.partages()).toEqual(['Demo.wav', 'Demo']);
+  });
+
+  it('un morceau de plusieurs méga-octets passe le fil : mesuré', async () => {
+    // Cinq fûts qui portent chacun quatre secondes de sample en stéréo : ce que pèse un morceau plein de samples.
+    let graine = 12345;
+    const bruit = Buffer.alloc(4 * 48_000 * 2 * 2);
+    for (let i = 0; i < bruit.length; i++) bruit[i] = (graine = (graine * 1103515245 + 12345) >>> 0) >>> 24;
+    const demo: Projet = laDemoReprise();
+    const operations: Operation[] = (demo.pistes[BATTERIE]?.futs ?? []).slice(0, 5).map((f, i) => ({
+      op: 'poser_fut',
+      tranche: BATTERIE,
+      fut: i,
+      reglages: { ...f.reglages, 'fut_echantillon.actif': 1 },
+      son: null,
+      echantillon: { nom: `noise ${i}`, frequence: 48_000, canaux: 2, octets: bruit.toString('base64') },
+    }));
+    const texte = ecrireProjet(projetFait(demo, operations));
+    const c = await ouvrirCoque('lourd', { fichiers: { 'Lourd.atelier': texte } });
+    await ouverte(c, 'Lourd');
+    await c.attendre('sa place au début', `window.recus.some((m) => m.type === 'position')`);
+    // Le projet entier est parti au moteur en un lot, une écriture.
+    const lot = Math.max(...c.debit().arrivees.map((a) => a.octets));
+    // Lu, puis écrit : le temps que prend le dossier, fil compris, vu de la page.
+    const mesure = await c.page<{ lire: number; ecrire: number; octets: number }>(`(async () => {
+      let t = performance.now();
+      const lu = await window.atelier.fichiers.regarder('Lourd.atelier');
+      const lire = performance.now() - t;
+      t = performance.now();
+      const ecrit = await window.atelier.fichiers.enregistrer('Lourd.atelier', lu.texte);
+      return { lire, ecrire: performance.now() - t, octets: ecrit.ok ? lu.texte.length : -1 };
+    })()`);
+    expect(mesure.octets).toBe(texte.length);
+    expect(texteDe(c, 'Lourd.atelier')).toBe(texte);
+    expect(lot).toBeGreaterThan(3_000_000);
+    await lire(c);
+    await c.attendre('la lecture qui avance', 'window.ici.pas_morceau > 4');
+    const lignes = [
+      '',
+      `Un morceau de ${(texte.length / 1e6).toFixed(1)} Mo (cinq samples de quatre secondes), sur le Mac, coque d'essai :`,
+      `  redonné au moteur en un lot de ${(lot / 1e6).toFixed(1)} Mo, soit ${((lot * 4) / 3 / 1e6).toFixed(1)} Mo de texte en un message`,
+      `  lu du dossier en ${mesure.lire.toFixed(0)} ms, récrit en ${mesure.ecrire.toFixed(0)} ms (le fil et le base64 compris)`,
+      '',
+    ];
+    writeFileSync(join(BUILD, 'pont-coque-lourd.txt'), lignes.join('\n'));
     console.log(lignes.join('\n'));
   });
 });

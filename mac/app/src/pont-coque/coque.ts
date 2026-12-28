@@ -4,8 +4,9 @@
 //
 //   tuyau    des octets vers le moteur, et ceux qu'il rend
 //   dossier  lire et écrire dans le dossier de l'app
-//   systeme  demander un fichier à l'utilisateur, lui en proposer un, partager, vibrer
+//   systeme  demander un fichier à l'utilisateur, lui en proposer un, partager, vibrer ; le fichier qu'une autre app donne
 //   vie      l'app devant, derrière, la mémoire basse
+//   moteur   ce que le moteur sait faire hors du tuyau : relire un projet de la DS (S411)
 //
 // Ce fichier dit tout ce qu'une coque doit savoir : la première moitié pour qui l'écrit dans la page (TypeScript), la
 // seconde, « Le fil », pour qui l'écrit dans le système (Swift, Kotlin…) et ne voit passer que du texte.
@@ -15,7 +16,7 @@
 //     journal, jamais à l'écran. Une demande qu'une coque ne sait pas encore servir répond « refuse » : la page le lit
 //     sans planter.
 //   - La page n'apprend jamais un chemin de la machine : un fichier est un nom dans le dossier de l'app, ou des octets.
-//   - La coque ne dit rien que la page n'ait demandé d'entendre (tuyau.ouvrir, vie.suivre).
+//   - La coque ne dit rien que la page n'ait demandé d'entendre (tuyau.ouvrir, vie.suivre, systeme.suivre).
 import type { Resultat } from '../pont/api';
 
 /** Ce qu'une plateforme donne à la page. */
@@ -24,6 +25,7 @@ export interface Coque {
   readonly dossier: Dossier;
   readonly systeme: Systeme;
   readonly vie: Vie;
+  readonly moteur: OutilsDuMoteur;
 }
 
 // ---- Le tuyau ---------------------------------------------------------------------------------------------------
@@ -97,6 +99,20 @@ export interface Dossier {
   ecrire(nom: string, octets: Uint8Array): Promise<Resultat<object>>;
   /** Retire un fichier, ou un dossier vide. Ce qui n'y était pas : c'est fait aussi. */
   retirer(nom: string): Promise<Resultat<object>>;
+  /**
+   * Donne un autre nom à un fichier ou à un dossier, d'un coup (S411). Les dossiers du nouveau nom sont faits s'ils
+   * manquent. « absent » : il n'y est pas ; « refuse » : le nouveau nom est déjà pris, et rien n'est remplacé.
+   */
+  deplacer(de: string, vers: string): Promise<Resultat<object>>;
+  /** Fait ce dossier, et ceux de son chemin (S411). Déjà là : c'est fait aussi. */
+  faire(nom: string): Promise<Resultat<object>>;
+  /**
+   * Le chemin entier de ce nom sur la machine, qu'il y ait là un fichier ou non (S411). Pour le moteur seulement, qui
+   * écrit lui-même le WAV d'un export et refuse un chemin relatif : pont-coque le lui donne et ne le garde pas, et
+   * l'interface ne le voit jamais (la fin de l'export lui revient sous son nom du dossier). C'est la seule entorse à
+   * « la page n'apprend aucun chemin ».
+   */
+  chemin(nom: string): Promise<Resultat<{ chemin: string }>>;
 }
 
 export interface Entree {
@@ -118,7 +134,7 @@ export const DOSSIER_OCTETS_MAX = 64 * 1024 * 1024;
  * Ce qui passe par une feuille du système. Une seule à la fois : une demande faite pendant qu'une feuille est ouverte
  * répond « refuse ». Refermée sans rien choisir : « annule ».
  *
- * La vague 0 ne s'en sert pas (S411 et S412 les branchent) : une coque peut répondre « refuse » en attendant.
+ * Une coque qui n'a pas une feuille répond « refuse » : la page le dit, et rien ne plante.
  */
 export interface Systeme {
   /**
@@ -133,8 +149,23 @@ export interface Systeme {
    * Le fichier du dossier reste.
    */
   proposerFichier(nom: string): Promise<Resultat<object>>;
-  /** La feuille de partage du système, pour ce fichier du dossier. Rend quand elle se referme. */
+  /**
+   * La feuille de partage du système, pour ce fichier du dossier ; pour un dossier, les fichiers qu'il contient. Rend
+   * quand elle se referme : réussi, qu'on ait partagé ou non.
+   */
   partager(nom: string): Promise<Resultat<object>>;
+  /**
+   * « Ouvrir avec » (S411) : un fichier qu'une autre app donne à celle-ci (Fichiers, AirDrop, un message), ou qu'on
+   * touche dans son dossier. La coque le garde, un seul à la fois (le dernier venu), et appelle « suite » : au moment
+   * où l'on se met à suivre s'il attendait déjà (celui qui a lancé l'app), puis à chaque fichier. Rend de quoi ne
+   * plus suivre.
+   */
+  suivreRecus(suite: () => void): () => void;
+  /**
+   * Le fichier qui attend : son nom et ses octets, une copie. Une fois : pris, la coque l'oublie (et retire la copie
+   * que le système avait posée pour elle). « absent » : aucun n'attend ; « trop_grand » : plus de DOSSIER_OCTETS_MAX.
+   */
+  prendreRecu(): Promise<Resultat<{ fichier: FichierDonne }>>;
   /** Une vibration courte sous le doigt. Rien si l'appareil n'en fait pas ; jamais un son. */
   vibrer(): void;
 }
@@ -154,7 +185,8 @@ export interface FichierDonne {
 
 /**
  *   « derriere » : l'app n'est plus à l'écran. Le système peut la fermer sans prévenir : ce qui doit être gardé
- *                  s'écrit maintenant. pont-coque cesse de surveiller le moteur (la coque peut l'avoir mis en veille).
+ *                  s'écrit maintenant, et la coque en laisse le temps à la page (quelques secondes, le temps d'un
+ *                  dossier.ecrire). pont-coque cesse de surveiller le moteur (la coque peut l'avoir mis en veille).
  *   « devant »   : elle y revient.
  *   « memoire »  : le système manque de mémoire ; lâcher ce qui se refait.
  */
@@ -168,6 +200,18 @@ export interface Vie {
   suivre(suite: (moment: MomentDeVie) => void): () => void;
   /** L'interface est dessinée (ses polices sont là) : la coque peut ôter ce qui la cachait. Une fois par page. */
   prete(): void;
+}
+
+// ---- Le moteur, hors du tuyau -------------------------------------------------------------------------------------
+
+/** Ce que le moteur sait faire sans qu'on lui parle par le tuyau : rien n'y change ce qui joue. */
+export interface OutilsDuMoteur {
+  /**
+   * Relit un projet de la DS (les octets d'un `.sds`) : rend le JSON de mac/contrats/IMPORT.md, tel quel, comme
+   * « atelier-moteur --importer » sur le Mac (atelier_importer dans une app). « fichier » : son nom, sans dossier.
+   * « illisible » : ce n'est pas un projet de la DS que ce moteur sait lire.
+   */
+  importer(sds: Uint8Array, fichier: string): Promise<Resultat<{ json: string }>>;
 }
 
 // ---- Le fil : une coque écrite hors de la page -------------------------------------------------------------------
@@ -207,11 +251,22 @@ export type Demande =
   | { n: number; quoi: 'dossier.lire'; nom: string }
   | { n: number; quoi: 'dossier.ecrire'; nom: string; octets: string }
   | { n: number; quoi: 'dossier.retirer'; nom: string }
+  | { n: number; quoi: 'dossier.deplacer'; de: string; vers: string }
+  | { n: number; quoi: 'dossier.faire'; nom: string }
+  /** Réponse : { chemin: string }. */
+  | { n: number; quoi: 'dossier.chemin'; nom: string }
   /** Réponse : { fichiers: { nom: string; octets: string }[] }. */
   | { n: number; quoi: 'systeme.demander'; extensions: string[]; plusieurs: boolean }
   | { n: number; quoi: 'systeme.proposer'; nom: string }
   | { n: number; quoi: 'systeme.partager'; nom: string }
   | { quoi: 'systeme.vibrer' }
+  /** À partir de là, la coque dit chaque fichier qui attend (la Nouvelle « systeme.recu »), et tout de suite s'il y en
+   * a déjà un. Demandé une fois par page. */
+  | { quoi: 'systeme.suivre' }
+  /** Réponse : { fichier: { nom: string; octets: string } }. */
+  | { n: number; quoi: 'systeme.prendre' }
+  /** Réponse : { json: string }. */
+  | { n: number; quoi: 'moteur.importer'; octets: string; fichier: string }
   /** À partir de là, la coque dit chaque moment (la Nouvelle « vie »). Demandé une fois par page. */
   | { quoi: 'vie.suivre' }
   | { quoi: 'vie.prete' };
@@ -224,6 +279,8 @@ export type Nouvelle =
   | { n: number; ok: false; raison: string; detail: string }
   | { quoi: 'tuyau.recu'; octets: string }
   | { quoi: 'tuyau.ferme'; detail: string }
+  /** Un fichier attend : systeme.prendre le donne. */
+  | { quoi: 'systeme.recu' }
   | { quoi: 'vie'; moment: MomentDeVie };
 
 /** Ce qu'une coque native trouve dans la page, et ce que la page y cherche. */

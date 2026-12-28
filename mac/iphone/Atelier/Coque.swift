@@ -16,6 +16,8 @@ final class Coque: NSObject, WKScriptMessageHandler {
     private var suitLaVie = false
     /// Change quand la page se recharge : ce qu'on préparait pour celle d'avant ne lui est pas dit.
     private var page = 0
+    /// Les fichiers et les feuilles du système (S411, Atelier/Fichiers/).
+    private lazy var fichiers = Aiguillage(vue: vue, file: dossier) { [weak self] in self?.dire($0) }
 
     /// « vue » : pas encore chargée. Elle garde la coque (userContentController), qui ne la garde pas.
     init(vue: WKWebView) {
@@ -39,6 +41,7 @@ final class Coque: NSObject, WKScriptMessageHandler {
     func pageTombee() {
         page += 1
         suitLaVie = false
+        fichiers.pageTombee()
         moteur.arreter()
     }
 
@@ -83,8 +86,16 @@ final class Coque: NSObject, WKScriptMessageHandler {
             Essai.commencer(vue, moteur)
             #endif
         default:
-            // Les feuilles du système (S411) viennent ensuite.
-            refuser(n, "refuse", "pas encore servi : \(quoi)")
+            // Les fichiers et les feuilles du système : Atelier/Fichiers/ (S411).
+            let ici = page
+            let servi = fichiers.servir(quoi, demande) { [weak self] reponse in
+                guard let self, page == ici else { return }
+                switch reponse {
+                case .success(let champs): repondre(n, champs)
+                case .failure(let refus): refuser(n, refus.raison, refus.detail)
+                }
+            }
+            if !servi { refuser(n, "refuse", "pas encore servi : \(quoi)") }
         }
     }
 

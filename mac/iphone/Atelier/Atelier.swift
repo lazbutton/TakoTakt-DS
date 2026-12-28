@@ -9,6 +9,7 @@
 //   Tuyau.swift     l'autre bout : les octets, par lots
 //   Dossier.swift   le dossier de l'app, que montre Fichiers
 //   Vibration.swift une vibration courte par touche
+//   Fichiers/       ce qui passe par le système (S411) : le sélecteur, le partage, « Ouvrir avec », l'import d'un .sds
 //   Banc/           le banc (S404) : ce téléphone tient-il un morceau ? À la place de la page, moteur arrêté
 //   Essai.swift     dans le simulateur seulement : un parcours dicté par iphone.sh
 
@@ -31,6 +32,8 @@ struct Atelier: App {
                     .background(.black)
                     .statusBarHidden()
                     .persistentSystemOverlays(.hidden)
+                    // « Ouvrir avec » : un morceau ou un projet de la DS donné par une autre app (Fichiers/Recus.swift).
+                    .onOpenURL { Recus.partage.recevoir($0) }
             }
         }
     }

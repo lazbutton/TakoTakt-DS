@@ -80,19 +80,74 @@ describe('le fil', () => {
         { nom: 'pistes', dossier: true, taille: 0, modifie: 0 },
       ],
     });
+    // Un Mac et un iPhone écrivent « é » en deux caractères : ici, les noms sont en lettres composées.
+    const decompose = f.coque.dossier.lister('');
+    f.dire({ n: 2, ok: true, entrees: [{ nom: 'De\u0301mo.atelier', taille: 1, modifie: 2 }] });
+    expect(await decompose).toMatchObject({ entrees: [{ nom: 'D\u00e9mo.atelier' }] });
     // Une entrée qui porterait un chemin : toute la liste est refusée.
     const piege = f.coque.dossier.lister('');
-    f.dire({ n: 2, ok: true, entrees: [{ nom: '../ailleurs' }] });
+    f.dire({ n: 3, ok: true, entrees: [{ nom: '../ailleurs' }] });
     expect(await piege).toMatchObject({ ok: false, raison: 'refuse' });
 
     const ecrit = f.coque.dossier.ecrire('Song.atelier', Uint8Array.of(123, 125));
-    expect(f.derniere()).toEqual({ n: 3, quoi: 'dossier.ecrire', nom: 'Song.atelier', octets: 'e30=' });
-    f.dire({ n: 3, ok: true });
+    expect(f.derniere()).toEqual({ n: 4, quoi: 'dossier.ecrire', nom: 'Song.atelier', octets: 'e30=' });
+    f.dire({ n: 4, ok: true });
     expect(await ecrit).toEqual({ ok: true });
     const retire = f.coque.dossier.retirer('Song.atelier');
-    expect(f.derniere()).toEqual({ n: 4, quoi: 'dossier.retirer', nom: 'Song.atelier' });
-    f.dire({ n: 4, ok: true });
+    expect(f.derniere()).toEqual({ n: 5, quoi: 'dossier.retirer', nom: 'Song.atelier' });
+    f.dire({ n: 5, ok: true });
     expect(await retire).toEqual({ ok: true });
+    const deplace = f.coque.dossier.deplacer('Song.atelier', 'Tune.atelier');
+    expect(f.derniere()).toEqual({ n: 6, quoi: 'dossier.deplacer', de: 'Song.atelier', vers: 'Tune.atelier' });
+    f.dire({ n: 6, ok: false, raison: 'refuse', detail: 'taken' });
+    expect(await deplace).toEqual({ ok: false, raison: 'refuse', detail: 'taken' });
+    const fait = f.coque.dossier.faire('Song stems');
+    expect(f.derniere()).toEqual({ n: 7, quoi: 'dossier.faire', nom: 'Song stems' });
+    f.dire({ n: 7, ok: true });
+    expect(await fait).toEqual({ ok: true });
+    const entier = f.coque.dossier.chemin('Song.wav');
+    expect(f.derniere()).toEqual({ n: 8, quoi: 'dossier.chemin', nom: 'Song.wav' });
+    f.dire({ n: 8, ok: true, chemin: '/ailleurs/Documents/Song.wav' });
+    expect(await entier).toEqual({ ok: true, chemin: '/ailleurs/Documents/Song.wav' });
+  });
+
+  it('« Ouvrir avec » : suivi une fois, puis chaque fichier qui attend ; le prendre en donne le nom et les octets', async () => {
+    const f = monter();
+    let prevenus = 0;
+    // Avant qu'on ne suive, ce que la coque dirait n'est pas entendu.
+    f.dire({ quoi: 'systeme.recu' });
+    const fin = f.coque.systeme.suivreRecus(() => void prevenus++);
+    f.coque.systeme.suivreRecus(() => void prevenus++);
+    expect(f.postes).toEqual([{ quoi: 'systeme.suivre' }]);
+    f.dire({ quoi: 'systeme.recu' });
+    expect(prevenus).toBe(2);
+    fin();
+    f.dire({ quoi: 'systeme.recu' });
+    expect(prevenus).toBe(3);
+    const pris = f.coque.systeme.prendreRecu();
+    expect(f.derniere()).toEqual({ n: 1, quoi: 'systeme.prendre' });
+    f.dire({ n: 1, ok: true, fichier: { nom: 'Inbox/Song.atelier', octets: 'e30=' } });
+    expect(await pris).toEqual({ ok: true, fichier: { nom: 'Song.atelier', octets: Uint8Array.of(123, 125) } });
+    const rien = f.coque.systeme.prendreRecu();
+    f.dire({ n: 2, ok: false, raison: 'absent', detail: '' });
+    expect(await rien).toEqual({ ok: false, raison: 'absent', detail: '' });
+    const travers = f.coque.systeme.prendreRecu();
+    f.dire({ n: 3, ok: true, fichier: { nom: '' } });
+    expect(await travers).toMatchObject({ ok: false, raison: 'refuse' });
+  });
+
+  it('le moteur, hors du tuyau : relire un projet de la DS', async () => {
+    const f = monter();
+    const relu = f.coque.moteur.importer(Uint8Array.of(1, 2, 3), 'demo.sds');
+    expect(f.derniere()).toEqual({ n: 1, quoi: 'moteur.importer', octets: 'AQID', fichier: 'demo.sds' });
+    f.dire({ n: 1, ok: true, json: '{"nom":"demo"}' });
+    expect(await relu).toEqual({ ok: true, json: '{"nom":"demo"}' });
+    const refuse = f.coque.moteur.importer(Uint8Array.of(1), 'x.sds');
+    f.dire({ n: 2, ok: false, raison: 'illisible', detail: 'not a DS song' });
+    expect(await refuse).toEqual({ ok: false, raison: 'illisible', detail: 'not a DS song' });
+    const vide = f.coque.moteur.importer(Uint8Array.of(1), 'x.sds');
+    f.dire({ n: 3, ok: true });
+    expect(await vide).toMatchObject({ ok: false, raison: 'refuse' });
   });
 
   it('le tuyau : un moteur neuf et son secret, les octets dans les deux sens, la fermeture', async () => {
