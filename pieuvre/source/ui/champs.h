@@ -540,3 +540,31 @@ static int champ_origine(int id, int mn)
         return 0;
     return mn;
 }
+
+// Ce que l'écran en écrit : le nom et la valeur, par la table des textes (textes.h), qui dit autrement un même mot d'un réglage à
+// l'autre.
+static const char *champ_dit(int id)
+{
+    const char *pour = NULL;
+    if (id == F_PARAM + P_FILTRE)
+        pour = "type";
+    else if (id == F_PARAM + P_LFO_TEMPO || id == F_PARAM + P_LFO2_TEMPO)
+        pour = "LFO";
+    else if (id == F_PARAM + P_PHASE)
+        pour = "voix";
+    else if (champ_genre(id) == F_SON)
+        pour = "fût";
+    return dire_pour(champ_nom(id), pour);
+}
+
+static void champ_valeur(int id, int v, char *t, int taille)
+{
+    char b[NOM_MAX + 8];
+    champ_texte(id, v, b);
+    if (id == F_SAMPLE)
+        snprintf(t, (size_t)taille, "%s", b);        // le nom d'un fichier : à lui
+    else if (id == F_QUALITE && b[0] == 'm' && strncmp(b, "maj", 3))
+        snprintf(t, (size_t)taille, "MIN%.12s", b + 1);
+    else
+        dire_valeur(t, taille, b, id == F_PARAM + P_FILTRE ? "filtre" : id == F_PAS_VAL ? "basse" : NULL);
+}

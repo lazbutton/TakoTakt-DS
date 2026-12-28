@@ -224,9 +224,9 @@ static void haut_accords(void)
     {
         sous(0, 18, LARGEUR, 127);
         char nom[24], deg[12];
-        accord_nom(a, nom);
+        nom_accord(a, nom);
         degre_de(a, deg);
-        int w = tx(6, 48, &POLICE_GRANDE, ca, nom);
+        int w = tx_grand(6, 48, 160, ca, nom, GAUCHE);
         if (deg[0])
             tx(12 + w, 48, &POLICE_TITRE, C_LEGENDE, deg);
         char t[40];
@@ -327,5 +327,4 @@ static void haut_accords(void)
         }
         d_clip_tout();
     }
-    bande_accords(cle(W_DECOR, 131), 147);
 }

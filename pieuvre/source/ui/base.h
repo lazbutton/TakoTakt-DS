@@ -7,11 +7,6 @@ static const char *const NOMS_ONGLETS[2][NB_PAGES] =
     { "Pas", "Accords", "Son", "Réglages" },
     { "Jouer", "Scènes", "Gestes", "Mixage" },
 };
-static const int ICONES_ONGLETS[2][NB_PAGES] =
-{
-    { ICONE_PAS, ICONE_ACCORDS, ICONE_SON, ICONE_REGLAGES },
-    { ICONE_JOUER, ICONE_SCENES, ICONE_GESTES, ICONE_MIXAGE },
-};
 static const char *const NOMS_SECTIONS[NB_SECTIONS] = { "Lecture", "Pistes", "MIDI", "Projet", "Écran", "Ensemble" };
 
 // Boutons : second (relevé), primaire (l'accent), allumé, fantôme, danger,
@@ -36,8 +31,13 @@ static projet_t *P;
 static config_t *C;
 static fiche_projet_t liste_projets[PROJETS_MAX];
 
-// Les couleurs des pistes, batterie comprise : celles de la palette.
+// Les couleurs des pistes, batterie comprise, et leurs teintes pour le crayon.
 #define COUL (PAL.piste)
+static const uint8_t TEINTES_PISTES[NB_PISTES + 1] = { ROSE, BLEU, MENTHE, LILAS, AQUA };
+
+// Un outil commun dont aucune page ne se sert encore : une fiche l'attend, le compilateur n'a pas à le dire. Le mot s'enlève avec
+// son premier usage.
+#define POUR_LES_FICHES __attribute__((unused))
 
 // Géométrie de l'écran du bas : la barre d'onglets en dessous de BARRE_Y.
 // En Compo, des cibles d'au moins 24 × 22 pour le stylet : le rail des

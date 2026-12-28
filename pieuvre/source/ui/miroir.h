@@ -303,4 +303,6 @@ static void tache_miroir(uint32_t appuye, uint32_t tenu)
     U.ng = cg > U.ng ? cg : U.ng * 7 / 8;
     U.nd = cd > U.nd ? cd : U.nd * 7 / 8;
     U.focus_haut = U.focus;
+    relever_musique();
+    tache_passages();
 }

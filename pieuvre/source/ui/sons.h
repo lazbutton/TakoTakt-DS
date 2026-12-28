@@ -207,6 +207,16 @@ static const char *nom_son_de(int t)
     return k < NB_PREREGLAGES ? PREREGLAGES[k].nom : sons_carte[k - NB_PREREGLAGES].entete.nom;
 }
 
+// Ce nom tel que l'écran l'écrit : ceux d'usine en anglais, ceux de la carte tels quels.
+static const char *nom_son_ecran(int t)
+{
+    const int k = son_de(t);
+    const char *nom = nom_son_de(t);
+    if (!nom)
+        return dire("Modifié");
+    return a_sample(t) || k >= NB_PREREGLAGES || (est_miroir() && nom == DU_CHEF.piste[t]) ? nom : dire(nom);
+}
+
 // Le sample de la piste choisie, relevé quand il change : son onde se lit dans
 // ses échantillons, 64 par colonne (3 520 en tout, moins d'une milliseconde).
 static struct

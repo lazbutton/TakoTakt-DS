@@ -12,3 +12,4 @@ banc/*.elf
 banc/*.map
 essais/interface
 essais/interface_32
+essais/commun

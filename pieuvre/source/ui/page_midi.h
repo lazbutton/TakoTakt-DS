@@ -150,7 +150,7 @@ static void page_wifi(void)
         tx_l(44 + w, 17, 94 - w, &POLICE_PETITE, c == C_ETEINT ? C_LEGENDE : c, reseau_texte());
         d_clip_tout();
     }
-    bouton(B_COUPER, 140, 2, 48, RAIL_H, -1, "Couper", STYLE_DISCRET);
+    bouton(B_COUPER, 140, 2, 48, RAIL_H, -1, "Éteindre", STYLE_DISCRET);
     bouton(B_CHERCHER, 192, 2, 60, RAIL_H, -1, "Chercher", STYLE_NORMAL);
 
     // Les réglages Wi-Fi de la console (WFC) : une ligne qui y mène

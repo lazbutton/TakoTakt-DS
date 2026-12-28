@@ -376,7 +376,7 @@ static void haut_live(void)
             d_panneau(4, 21, 248, 54, 6, melange(C_FACADE, C_BLANC, 1), C_CASE);
             d_cadre(4, 21, 248, 54, 6, C_BLANC);
             tx(10, 32, &POLICE_CAPITALE, C_BLANC, "BREAK · KICK ET BASSE COUPÉS");
-            tx(10, 59, &POLICE_GRANDE, C_TEXTE, U.geste[GESTE_BREAK] ? "Lâche sur le 1" : "Retour sur le 1");
+            tx_grand(10, 59, 180, C_TEXTE, U.geste[GESTE_BREAK] ? "Lâche sur le 1" : "Retour sur le 1", GAUCHE);
             if (joue)
             {
                 tx_d(246, 32, &POLICE_CAPITALE, C_LEGENDE, "LA MESURE");
@@ -397,7 +397,7 @@ static void haut_live(void)
                 d_arrondi(x + 6, 24, w, 11, 3, melange(C_FACADE, C_ATTENTE, 3));
                 tx(x + 10, 32, &POLICE_CAPITALE, C_ATTENTE, "MODIFIÉE");
             }
-            tx_l(10, 60, 170, &POLICE_GRANDE, C_TEXTE, sc->nom);
+            tx_grand(10, 60, 170, C_TEXTE, dire(sc->nom), GAUCHE);
             char m[16];
             if (joue)
             {
@@ -405,7 +405,7 @@ static void haut_live(void)
                 snprintf(m, sizeof(m), "/ %d", sc->cycle);
                 int w = tx_d(246, 60, &POLICE_TEXTE, C_LEGENDE, m);
                 snprintf(m, sizeof(m), "%d", mesure);
-                tx_d(246 - w - 3, 60, &POLICE_GRANDE, C_TEXTE, m);
+                tx_grand(246 - w - 3, 60, 60, C_TEXTE, m, DROITE);
             }
             else
             {

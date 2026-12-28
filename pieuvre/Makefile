@@ -3,6 +3,8 @@
 #   make -C pieuvre             takotakt-pieuvre.nds
 #   make -C pieuvre MESURE=2    takotakt-pieuvre-mesure2.nds : la démo lancée au démarrage, pour lire la charge et la mémoire
 #                               (outils/mesurer.sh). 1, 3, 4, 5, SAUTS=1 : comme dans le Makefile de la racine, qui les explique.
+#   … MESURE=2 PAGE=2           la même, une autre page ouverte : 1 Pas, 2 Son › FILTER (l'iris vit), 3 la même sans que rien ne
+#                               vive en haut, 4 Accords, 5 Live › Jouer. Sans PAGE : Réglages › Lecture.
 #   make -C pieuvre/essais      les essais, sur le Mac
 #   make -C pieuvre clean
 #
@@ -10,10 +12,10 @@
 BLOCKSDS	?= /opt/wonderful/thirdparty/blocksds/core
 
 ifneq ($(MESURE),)
-NAME		:= takotakt-pieuvre-mesure$(MESURE)
+NAME		:= takotakt-pieuvre-mesure$(MESURE)$(addprefix -page,$(PAGE))
 GAME_TITLE	:= Pieuvre mesure $(MESURE)
 GAME_SUBTITLE	:= Demo lancee au demarrage
-DEFINES		:= -DMESURE=$(MESURE)
+DEFINES		:= -DMESURE=$(MESURE) $(addprefix -DMESURE_PAGE=,$(PAGE))
 else ifeq ($(SAUTS),1)
 NAME		:= takotakt-pieuvre-sauts
 GAME_TITLE	:= Pieuvre sauts
@@ -46,6 +48,11 @@ include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
 # Comme à la racine : le make de macOS prendrait la règle %.c pour les .arm.c, et les compilerait en Thumb.
 $(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls
 $(ROM): $(GAME_ICON)
+
+# L'interface au plus court (-Os) : 63 Ko de moins sur ui.c, et rien de ce qui coûte n'y est. Le crayon et les dessins, eux, restent
+# au plus vite ; ce qu'un trait coûte est dans trait.arm.c.
+$(BUILDDIR)/source/ui/%.c.o $(BUILDDIR)/source/outils/%.c.o: CFLAGS += -Os
+$(BUILDDIR)/source/ui/dessin.c.o: CFLAGS += -O2
 
 # La mémoire rapide des données : la même que celle de la racine, qui dit pourquoi.
 LDFLAGS += -Wl,--defsym=__dtcm_data_size=6144

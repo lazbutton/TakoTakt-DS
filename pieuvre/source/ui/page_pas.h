@@ -64,29 +64,14 @@ static uint32_t sig_son_fut(uint32_t s, int f)
 // ou le rétablit ; L tenu + toucher : à la mesure suivante.
 static void segments_futs(int x, int y, int l)
 {
-    const int h = 22;
-    couleur_t c = COUL[PISTE_BATTERIE];
-    support_debut(x, y, l, h, 5, C_PANNEAU, 0);
     for (int f = 0; f < NB_FUTS; f++)
     {
-        int xa = x + f * l / NB_FUTS, sl = x + (f + 1) * l / NB_FUTS - xa;
-        ajouter(W_FUT, f, xa, y, sl, h);
-        bool choisi = U.fut == f, foc = focus(W_FUT, f), coupe = fut_coupe(f);
-        bool sonne = !coupe && synthe_frappe_en_cours(f), attente = seq_coupures_en_attente() >> (COUPURE_FUT + f) & 1;
-        if (!zone(cle(W_FUT, f), sig(sig(sig(sig(sig(sig(sig(f, choisi), foc), coupe), sonne), attente), xa), sl)))
-            continue;
-        sous(xa, y, sl, h);
-        fond_segment(xa, y, sl, h, choisi, attente ? C_ATTENTE : (foc ? C_BLANC : 0));
-        // La pastille et le nom, centrés ensemble
-        int ln = d_largeur(&POLICE_PETITE, NOMS_FUTS[f]), gx = xa + (sl - 9 - ln) / 2;
-        d_arrondi(gx, y + 9, 5, 5, 2, coupe ? C_CREUX : (sonne ? C_BLANC : (choisi ? c : melange(C_PANNEAU, c, 8))));
-        int w = tx(gx + 9, base_centree(y, h, &POLICE_PETITE), &POLICE_PETITE, choisi && !coupe ? C_TEXTE : C_LEGENDE,
-                   NOMS_FUTS[f]);
-        if (coupe)
-            d_rect(gx + 9, y + 11, w, 1, C_ROUGE);      // barré
-        d_clip_tout();
+        const int xa = x + f * l / NB_FUTS, sl = x + (f + 1) * l / NB_FUTS - xa;
+        const bool coupe = fut_coupe(f), sonne = !coupe && synthe_frappe_en_cours(f);
+        segment(W_FUT, f, xa, y, sl, 22, dire(NOMS_FUTS[f]),
+                &(segment_t){ .choisi = U.fut == f, .coupe = coupe, .attend = seq_coupures_en_attente() >> (COUPURE_FUT + f) & 1,
+                              .teinte = TEINTES_PISTES[PISTE_BATTERIE], .point = sonne ? PART(1.5) : 0 });
     }
-    support_fin();
 }
 
 // Le pas de la place j de la page vue, pour le fût choisi : la hauteur de
@@ -198,6 +183,8 @@ static void allonger(int p)
     int l0 = longueur_choisie(), l1 = (p + 1) * NB_PAS;
     if (l1 <= l0 || l1 > PAS_MAX)
         return;
+    if (p == 1)
+        passer_etire(U.piste, 2);
     int rangees = batterie_choisie() ? NB_FUTS : 1;
     bool vides = true;
     for (int f = 0; f < rangees; f++)
@@ -251,24 +238,15 @@ static void page_pas_batterie(void)
 // « Sample », choisi quand le fût joue le sien.
 static void segments_sons(int x, int y, int l)
 {
-    const int h = 22, f = U.fut, modeles = nb_modeles_fut(f), nb = modeles + futs_segment();
+    const int f = U.fut, modeles = nb_modeles_fut(f), nb = modeles + futs_segment();
     const bool au_sample = futs_au_sample(f);
-    int m = borner(P->batterie.modele[f], 0, modeles - 1);
-    support_debut(x, y, l, h, 5, C_PANNEAU, 0);
+    const int m = borner(P->batterie.modele[f], 0, modeles - 1);
     for (int k = 0; k < nb; k++)
     {
-        int xa = x + k * l / nb, sl = x + (k + 1) * l / nb - xa, id = k < modeles ? B_SON_FUT + k : B_FUT_SAMPLE;
-        ajouter(W_BOUTON, id, xa, y, sl, h);
-        bool choisi = k < modeles ? k == m && !au_sample : au_sample, foc = focus(W_BOUTON, id);
-        if (!zone(cle(W_BOUTON, id), sig(sig(sig(sig(sig(f, k), choisi), foc), xa), sl)))
-            continue;
-        sous(xa, y, sl, h);
-        fond_segment(xa, y, sl, h, choisi, foc ? C_BLANC : 0);
-        tx_c(xa, base_centree(y, h, &POLICE_PETITE), sl, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE,
-             k < modeles ? NOMS_MODELES[f][k] : "Sample");
-        d_clip_tout();
+        const int xa = x + k * l / nb, sl = x + (k + 1) * l / nb - xa;
+        segment(W_BOUTON, k < modeles ? B_SON_FUT + k : B_FUT_SAMPLE, xa, y, sl, 22, dire(k < modeles ? NOMS_MODELES[f][k] : "Smpl"),
+                &(segment_t){ .choisi = k < modeles ? k == m && !au_sample : au_sample, .teinte = TEINTES_PISTES[PISTE_BATTERIE] });
     }
-    support_fin();
 }
 
 // Un son du fût choisi : recalculé s'il change (quelques ms), puis entendu.
@@ -400,24 +378,11 @@ static void dessiner_pas(int j, int cv)
 // numéro dans le segment), ou celui de la piste.
 static void segments_pas(void)
 {
-    const int x = 4, y = LIGNE_Y, l = 52, h = 22;
-    support_debut(x, y, 2 * l, h, 5, C_PANNEAU, 0);
+    char t[16];
+    snprintf(t, sizeof(t), "%s %d", dire("PAS"), U.pas + 1);
     for (int k = 0; k < 2; k++)
-    {
-        int sx = x + k * l, id = B_ONGLET_PAS + k;
-        ajouter(W_BOUTON, id, sx, y, l, h);
-        bool choisi = U.onglet_pas == k, f = focus(W_BOUTON, id);
-        if (!zone(cle(W_BOUTON, id), sig(sig(sig(id, choisi), f), k ? 0 : U.pas)))
-            continue;
-        sous(sx, y, l, h);
-        fond_segment(sx, y, l, h, choisi, f ? C_BLANC : 0);
-        char t[16] = "PISTE";
-        if (!k)
-            snprintf(t, sizeof(t), "PAS %d", U.pas + 1);
-        tx_c(sx, y + 15, l, &POLICE_CAPITALE, choisi ? C_TEXTE : C_LEGENDE, t);
-        d_clip_tout();
-    }
-    support_fin();
+        segment(W_BOUTON, B_ONGLET_PAS + k, 4 + k * 52, LIGNE_Y, 52, 22, k ? dire("PISTE") : t,
+                &(segment_t){ .choisi = U.onglet_pas == k, .teinte = TEINTES_PISTES[U.piste] });
 }
 
 static void page_pas(void)
@@ -544,7 +509,6 @@ static void haut_batterie(void)
         d_clip_tout();
     }
     support_fin();
-    bande_accords(cle(W_DECOR, 121), 145);
 }
 
 // Page Pas : ce que la piste joue vraiment sur l'accord en cours, en
@@ -680,5 +644,4 @@ static void haut_piste(void)
         d_clip_tout();
         #undef RANG_Y
     }
-    bande_accords(cle(W_DECOR, 121), 141);
 }

@@ -1,75 +1,342 @@
-// TakoTakt avec la pieuvre. Ce qui est sur tous les écrans du haut : la ligne d'état, la bande des accords, les titres, le pied.
+// TakoTakt avec la pieuvre. CE QUI EST SUR TOUS LES ÉCRANS DU HAUT : la ligne d'état, le dessin, la bande, le pied et ses messages.
+//
+// Une page dit seulement quel dessin elle montre et sa bande (`dessiner_haut`, ui.c, l'appelle entre la ligne d'état et le pied) :
+//
+//   etat_t E = { .v = { … }, .actif = -1, .piste = U.piste, .cachette = elle() };
+//   if (haut_du(dessin_iris, &E, 0, seq_joue()))
+//   {
+//       … E.dits[i], E.nom, E.plus : ce qui coûte à écrire (sprintf), seulement quand on redessine
+//       haut_dessin(dessin_iris, &E);
+//   }
+//
+// Le modèle, en vrai : `haut_filtre` de page_son.h.
+//
+// - `haut_du` dit s'il faut redessiner : l'état a changé (`v`, `actif`, `piste`, `cachette`), ou le dessin vit (le dernier argument)
+//   et la cadence le permet (cadence.h). Son troisième argument : une signature de tout ce qu'il montre d'autre (un nom, `plus`), 0
+//   s'il n'y a rien. `haut_dessin` vide la place (248 × 124 pixels) et lui donne la musique (MUSIQUE).
+// - `elle()` : la pieuvre se montre à l'arrêt, jamais plus d'une fois par écran.
+// - Un moment (passages.h) prend la place du dessin une seconde ou deux ; la bande reste.
+// - Marges : 4 pixels pour les traits, 6 pour les mots. Le dessin ne sort pas de sa place ; l'essai compte les pixels dans la marge.
 
-// Écran du haut : un afficheur. Une barre d'état d'une ligne, ce que montre
-// la page du bas, et un pied (les voix, les niveaux ; les messages y passent).
+#define G_HAUT 6                // les mots : de 6 à 250
+#define D_HAUT 250
+#define DESSIN_X 4              // le dessin : 248 × 124
+#define DESSIN_Y 18
+#define BANDE_Y 147             // la bande : 145 à 174
+#define PIED_Y 180
 
-// La barre d'état : lecture, tempo, position ; à droite l'horloge, le Wi-Fi,
-// le MIDI et le processeur (en rouge s'il manque de marge ou que le son a
-// décroché depuis peu).
+// La ligne d'état, en trois zones : la lecture n'en redessine que la position. À gauche, le tempo, et en lecture la position ; à
+// droite l'horloge, le Wi-Fi, le MIDI et le processeur (en ambre s'il manque de marge ou que le son a décroché depuis peu).
+static int teinte_etat(couleur_t c, int *gris)
+{   // ce que disent les couleurs de page_midi.h : éteint, en cours, ouvert, en défaut
+    *gris = c == C_ETEINT ? FAIBLE : BLANC;
+    return c == C_ATTENTE || c == C_ALERTE ? AMBRE : ENCRE;
+}
+
 static void barre_etat(void)
 {
-    bool joue = seq_joue();
-    int tempo = seq_tempo_x10();
-    uint32_t t = seq_impulsion();
+    const bool joue = seq_joue();
+    const int tempo = seq_tempo_x10(), role = seq_role(), cpu = charge_totale();
+    const uint32_t t = seq_impulsion();
     const rtp_t *r = reseau_rtp();
-    int cpu = charge_totale();
-    uint32_t mesure = t / (PPQN * 4) + 1, temps = (t / PPQN) % 4 + 1, pas = (t / TICKS_PAS) % 4 + 1;
-    couleur_t cw = couleur_wifi(reseau_etat()), cm = r->etat == RTP_ARRET ? C_ETEINT : couleur_session(r);
-    int role = seq_role();
-    bool muet_vu = role == ENS_MIROIR
-                   && (ensemble_etat() == ENS_E_PERDU || ens_chef_muet(ensemble(), horloge_tops64()));
-    uint32_t sg = sig(sig(sig(sig(sig(sig(sig(joue, tempo), P->horloge), cw), cm), cpu),
-                          joue ? (mesure << 8 | temps << 4 | pas) : 0), role << 1 | muet_vu);
-    sg = sig(sig(sg, seq_horloge_recue()), audio_decrochage_recent());
-    if (!zone(cle(W_DECOR, 100), sg))
-        return;
-    sous(0, 0, LARGEUR, 18);
-    d_rect(0, 17, LARGEUR, 1, C_CASE);
-    d_icone(3, 2, joue ? ICONE_LECTURE : ICONE_ARRET, joue ? C_OK : C_LEGENDE);
-    int x = 19;
-    x += txf(x, 14, &POLICE_TITRE, C_TEXTE, "%d,%d", tempo / 10, tempo % 10);
-    x += 3 + tx(x + 3, 14, &POLICE_PETITE, C_LEGENDE, "BPM");
-    if (joue)
+    const bool serre = cpu > 85 || audio_decrochage_recent();
+    const couleur_t cw = couleur_wifi(reseau_etat()), cm = r->etat == RTP_ARRET ? C_ETEINT : couleur_session(r);
+    const bool muet_vu = role == ENS_MIROIR
+                         && (ensemble_etat() == ENS_E_PERDU || ens_chef_muet(ensemble(), horloge_tops64()));
+    // L'horloge suivie : la sienne, celle du Mac ; dans un ensemble, celle qu'elle donne ou celle qu'elle suit
+    const bool ext = P->horloge && role == ENS_SEUL;
+    const char *horloge = dire_pour(role == ENS_CHEF ? "CHEF" : role == ENS_MEMBRE ? "SUIT" : role == ENS_MIROIR ? "MIROIR" : ext ? "EXT" : "INT", "état");
+    const int a_droite = 171 - largeur_mot(MOT_7, horloge) / PX(1) - 1;
+
+    // Le tempo ; à côté, à l'arrêt, ce qu'on attend
+    char b[24];
+    snprintf(b, sizeof(b), "%d.%d", tempo / 10, tempo % 10);
+    const char *attente = joue ? NULL : role == ENS_MEMBRE ? dire("Attend") : ext ? dire(seq_horloge_recue() ? "Horloge reçue" : "Attend") : NULL;
+    const int x1 = 11 + largeur_mot(MOT_10, "888.8") / PX(1), x2 = x1 + largeur_mot(MOT_7, "BPM") / PX(1) + 5;
+    if (zone(cle(W_DECOR, 100), sig(tempo, 1)))
     {
-        x += 10 + txf(x + 10, 14, &POLICE_FORTE, C_TEXTE, "%lu", (unsigned long)mesure);
-        txf(x, 14, &POLICE_FORTE, C_LEGENDE, ".%lu.%lu", (unsigned long)temps, (unsigned long)pas);
+        const vue_t V = place_neuve(HAUT, 0, 0, x2, 17);
+        const int l = mot(&V, MOT_10, PX(G_HAUT), PX(5), b, BLANC, GAUCHE);
+        lib(&V, PX(G_HAUT + 5) + l, PX(7), "BPM", FAIBLE, GAUCHE);
     }
-    // À l'arrêt, ce qu'on attend : écrit après la droite, dans la place qui reste.
-    const char *attente = NULL;
-    couleur_t ca = C_LEGENDE;
-    if (!joue && role == ENS_MEMBRE)
+    const uint32_t mesure = t / (PPQN * 4) + 1, temps = (t / PPQN) % 4 + 1, pas = (t / TICKS_PAS) % 4 + 1;
+    if (zone(cle(W_DECOR, 98), sig(sig(sig_texte(joue ? mesure << 8 | temps << 4 | pas : 0, attente ? attente : ""), x2), a_droite)))
     {
-        attente = "Attend";      // la case SUIT dit qui
+        const vue_t V = place_neuve(HAUT, x2, 0, a_droite - x2, 17);
+        if (joue)
+        {
+            const vue_t F = vue_gras(&V, PART(0.8));
+            trait(&F, (pt_t[4]){ pt(PX(x2 + 5), PX(7)), pt(PX(x2 + 10), PX(10.5)), pt(PX(x2 + 5), PX(14)), pt(PX(x2 + 5), PX(7)) }, 4, BLANC);
+            snprintf(b, sizeof(b), "%lu.%lu.%lu", (unsigned long)mesure, (unsigned long)temps, (unsigned long)pas);
+            lib(&V, PX(x2 + 15), PX(7), b, CLAIR, GAUCHE);
+        }
+        else if (attente)
+        {
+            const vue_t A = vue_teinte(&V, seq_horloge_recue() ? ENCRE : AMBRE);
+            lib(&A, PX(x2 + 5), PX(7), attente, CLAIR, GAUCHE);
+        }
     }
-    else if (!joue && P->horloge && role == ENS_SEUL)
+    if (zone(cle(W_DECOR, 99), sig(sig(sig(sig(sig(sig(sig(cpu, serre), cw), cm), role), ext), muet_vu), a_droite)))
     {
-        attente = seq_horloge_recue() ? "Horloge reçue" : "Attend le Mac";
-        ca = seq_horloge_recue() ? C_BLEU : C_LEGENDE;
+        const vue_t V = place_neuve(HAUT, a_droite, 0, LARGEUR - a_droite, 17), A = vue_teinte(&V, AMBRE);
+        int g;
+        snprintf(b, sizeof(b), "CPU %d", cpu);
+        lib(serre ? &A : &V, PX(D_HAUT), PX(7), b, serre ? BLANC : FAIBLE, DROITE);
+        vue_t W = vue_teinte(&V, teinte_etat(cm, &g));
+        anneau(&W, PX(202), PX(10.5), PX(3.5), g);
+        W = vue_teinte(&V, teinte_etat(cw, &g));
+        ondes_petites(&W, PX(186), PX(15), g);
+        lib(muet_vu ? &A : &V, PX(171), PX(7), horloge, role == ENS_SEUL && !ext ? GRIS_MOT : BLANC, DROITE);
     }
-    // À droite, de droite à gauche
-    char c[12];
-    snprintf(c, sizeof(c), "%d %%", cpu);
-    int xd = 251 - tx_d(251, 13, &POLICE_PETITE, cpu > 85 || audio_decrochage_recent() ? C_ALERTE : C_SECOND, c);
-    xd -= 3 + tx_d(xd - 3, 13, &POLICE_CAPITALE, C_LEGENDE, "CPU");
-    xd -= 6 + 12;
-    d_icone(xd, 4, ICONE_MIDI_12, cm);
-    xd -= 3 + 12;
-    d_icone(xd, 4, ICONE_WIFI_12, cw);
-    // L'horloge suivie : la sienne, celle du Mac ; dans un ensemble, celle
-    // que la DS donne (chef) ou celle qu'elle suit (membre).
-    bool ext = P->horloge && role == ENS_SEUL;
-    // Le miroir : sa case passe à l'alerte quand le chef se tait.
-    const char *ie = role == ENS_CHEF ? "CHEF"
-                     : (role == ENS_MEMBRE ? "SUIT" : (role == ENS_MIROIR ? "MIROIR" : (ext ? "EXT" : "INT")));
-    couleur_t cb = muet_vu ? C_ALERTE : (role != ENS_SEUL ? C_OK : (ext ? C_BLEU : C_SECOND));
-    int lb = d_largeur(&POLICE_CAPITALE, ie) + 6;
-    xd -= 6 + lb;
-    d_cadre(xd, 4, lb, 11, 2, cb != C_SECOND ? melange(C_CASE, cb, 6) : C_CREUX);
-    tx(xd + 3, 13, &POLICE_CAPITALE, cb, ie);
-    if (attente && xd - 6 > x + 10)
-        tx_l(x + 10, 14, xd - 6 - (x + 10), &POLICE_PETITE, ca, attente);
-    d_clip_tout();
 }
+
+// --- Le dessin --------------------------------------------------------------------------------------------------------------------
+
+// La pieuvre cachée : elle se montre à l'arrêt.
+POUR_LES_FICHES static int elle(void)
+{
+    return seq_joue() ? 0 : 255;
+}
+
+static uint32_t sig_etat(const etat_t *E)
+{
+    uint32_t s = sig(sig(sig((uint32_t)E->actif, (uint32_t)E->piste), E->cachette), 7);
+    for (int i = 0; i < 4; i++)
+        s = sig(s, (uint32_t)E->v[i]);
+    return s;
+}
+
+// L'image montrée : elle change quand l'état a changé ou que le dessin vit, et que la cadence le permet.
+static struct
+{
+    uint32_t etat, image;
+} HD;
+
+static bool image_due(uint32_t s, bool vit)
+{
+#if defined(MESURE_PAGE) && MESURE_PAGE == 3
+    vit = false;            // ce que coûte la page sans que rien ne vive en haut
+#endif
+    if ((s != HD.etat || vit) && cadence_prete())
+    {
+        HD.etat = s;
+        HD.image++;
+    }
+    return zone(cle(W_DECOR, 101), sig(HD.image, 1));
+}
+
+static bool haut_du(dessin_t *dessin, const etat_t *E, uint32_t s, bool vit)
+{
+    return image_due(sig(sig(sig_etat(E), s), (uint32_t)(uintptr_t)dessin), vit);
+}
+
+static void haut_dessin(dessin_t *dessin, const etat_t *E)
+{
+    cadence_debut();
+    vider(&(vue_t){ .x1 = LARGEUR, .y1 = HAUTEUR, .ecran = HAUT }, 0, 17, LARGEUR, 128);
+    const vue_t V = vue_dessin(HAUT, DESSIN_X, DESSIN_Y);
+    dessin(&V, E, &MUSIQUE);
+    cadence_fin();
+}
+
+// --- La bande, sous le dessin -----------------------------------------------------------------------------------------------------
+
+// « Bmaj7 » : BMAJ7 ; « Bm7 » : Bm7. Un « m » de mineur reste petit (les lettres fines ont le leur), le reste est en capitales.
+static const char *nom_accord(const accord_t *a, char b[24])
+{
+    accord_nom(a, b);
+    char *p = b + 1 + (b[1] == '#');
+    if (*p == 'm' && strncmp(p, "maj", 3))
+        p++;
+    for (; *p; p++)
+        if (*p >= 'a' && *p <= 'z')
+            *p = (char)(*p - 32);
+    return b;
+}
+
+// La progression : l'accord qui joue (à l'arrêt, celui qu'on a choisi) en blanc sur un trait rose, la boucle entière, et où on en est.
+static void bande_progression(void)
+{
+    const bool joue = seq_joue();
+    const int ici = !joue && U.page == PAGE_ACCORDS ? U.accord : seq_accord(), l = D_HAUT - G_HAUT + 4;
+    int total = 0;
+    uint32_t sg = sig(sig(ici, P->nb_accords), 3);
+    for (int i = 0; i < P->nb_accords; i++)
+    {
+        const accord_t *a = &P->accords[i];
+        total += a->duree;
+        sg = sig(sig(sig(sig(sig(sg, a->fond), a->qualite), a->duree), a->renv), a->voicing);
+    }
+    if (total <= 0)
+        return;
+    const bool noms = zone(cle(W_DECOR, 102), sg);
+    const int tete = joue ? (int)(seq_impulsion() % (uint32_t)(total * PPQN)) / TICKS_PAS : -1;
+    const bool traits = zone(cle(W_DECOR, 103), sig(sg, tete));
+    if (noms)
+        place_neuve(HAUT, 0, 145, LARGEUR, 21);
+    vue_t V = vue_interface(HAUT);
+    const vue_t R = vue_teinte(&V, ROSE), F = vue_gras(&V, PART(0.7));
+    if (traits)
+        place_neuve(HAUT, 0, 166, LARGEUR, 9);
+    for (int i = 0, x = PX(G_HAUT); i < P->nb_accords; i++)
+    {
+        const int w = PX(l) * P->accords[i].duree / total, y = PX(BANDE_Y + 24), gris = i == ici ? BLANC : FAIBLE;
+        char b[24];
+        if (noms)
+        {
+            nom_accord(&P->accords[i], b);
+            if (largeur_mot(FIN_18, b) <= w - PX(8))
+                mot(&V, FIN_18, x + PX(5), PX(BANDE_Y + 1), b, gris, GAUCHE);
+            else if (largeur_mot(MOT_10, b) <= w - PX(6))
+                mot(&V, MOT_10, x + PX(5), PX(BANDE_Y + 8), b, gris, GAUCHE);
+        }
+        if (traits)
+            trait(i == ici ? &R : &F, (pt_t[3]){ pt(x, y - PX(4)), pt(x, y), pt(maxi(x, x + w - PX(4)), y) }, 3, i == ici ? BLANC : FOND);
+        x += w;
+    }
+    if (traits && tete >= 0)
+        point_gris(&V, PX(G_HAUT) + PX(l - 4) * tete / (total * 4), PX(BANDE_Y + 24), BLANC, PART(1.1));
+}
+
+// Une piste (de sa teinte), le nom du son, et ce qu'il est en une ligne ; sans nom, tout sur la même ligne.
+static void bande_son(int piste, const char *nom, const char *resume)
+{
+    if (!zone(cle(W_DECOR, 102), sig_texte(sig(sig_texte(sig(piste, 5), nom ? nom : ""), nom != NULL), resume)))
+        return;
+    const vue_t V = place_neuve(HAUT, 0, 145, LARGEUR, 30), T = vue_teinte(&V, TEINTES_PISTES[piste]);
+    lib(&T, PX(G_HAUT), PX(nom ? BANDE_Y + 2 : BANDE_Y + 9), dire(NOMS_PISTES[piste]), BLANC, GAUCHE);
+    if (nom)
+        mot(&V, MOT_10, PX(G_HAUT), PX(BANDE_Y + 14), nom, BLANC, GAUCHE);
+    lib(&V, PX(D_HAUT), PX(nom ? BANDE_Y + 16 : BANDE_Y + 9), resume, FAIBLE, DROITE);
+}
+
+// Le morceau : son nom ; sa tonalité et ses voix.
+static void bande_morceau(void)
+{
+    if (!zone(cle(W_DECOR, 102), sig_texte(sig(sig(sig(P->tonique, P->mode), synthe_voix_du_mode()), 6), P->nom)))
+        return;
+    const vue_t V = place_neuve(HAUT, 0, 145, LARGEUR, 30);
+    char b[48];
+    snprintf(b, sizeof(b), "%s %s · %d %s", NOMS_NOTES[P->tonique % 12], dire(NOMS_MODES[borner(P->mode, 0, NB_MODES - 1)]), synthe_voix_du_mode(),
+             dire("voix"));
+    mot(&V, MOT_10, PX(G_HAUT), PX(BANDE_Y + 8), P->nom, BLANC, GAUCHE);
+    lib(&V, PX(D_HAUT), PX(BANDE_Y + 9), b, FAIBLE, DROITE);
+}
+
+// En Live : l'accord, le suivant, et dans combien de temps.
+static void bande_live(void)
+{
+    const bool joue = seq_joue();
+    const int i = seq_accord() % P->nb_accords;
+    int reste = P->accords[i].duree, total = 0, avant = 0;
+    for (int k = 0; k < P->nb_accords; k++)
+    {
+        avant += k < i ? P->accords[k].duree : 0;
+        total += P->accords[k].duree;
+    }
+    if (joue && total)
+        reste = borner(reste + avant - (int)(seq_impulsion() / PPQN % (uint32_t)total), 1, reste);
+    char a[24], b[24], c[24];
+    nom_accord(&P->accords[i], a);
+    nom_accord(&P->accords[(i + 1) % P->nb_accords], b);
+    if (!zone(cle(W_DECOR, 102), sig(sig(sig_texte(sig_texte(8, a), b), reste), joue)))
+        return;
+    const vue_t V = place_neuve(HAUT, 0, 145, LARGEUR, 30);
+    const int x = PX(G_HAUT + 9) + mot(&V, FIN_18, PX(G_HAUT), PX(BANDE_Y + 1), a, BLANC, GAUCHE), y = PX(BANDE_Y + 10);
+    ligne(&V, x, y, x + PX(10), y, GRIS_MOT);
+    trait(&V, (pt_t[3]){ pt(x + PX(6), y - PX(4)), pt(x + PX(10), y), pt(x + PX(6), y + PX(4)) }, 3, GRIS_MOT);
+    mot(&V, FIN_18, x + PX(19), PX(BANDE_Y + 1), b, GRIS_MOT, GAUCHE);
+    snprintf(c, sizeof(c), "%s %d %s", dire("dans"), reste, dire(reste > 1 ? "temps" : "un temps"));
+    lib(&V, PX(D_HAUT), PX(BANDE_Y + 7), c, FAIBLE, DROITE);
+}
+
+// --- Le pied ----------------------------------------------------------------------------------------------------------------------
+
+static int seuils[33];
+
+static int hauteur_niveau(int crete)
+{
+    if (!seuils[0])
+    {
+        for (int i = 0; i < 33; i++)
+            seuils[i] = (int)(32767.0 * pow(10.0, (((i + 1) * 48.0 / 33.0) - 48.0) / 20.0));
+    }
+    int h = 0;
+    while (h < 33 && crete >= seuils[h])
+        h++;
+    return h;
+}
+
+// Les voix (chacune de la teinte de la piste qui la tient), les niveaux gauche et droit, le mode. Ce qu'on a à dire (U.message)
+// prend la place du reste, en ambre s'il attend quelque chose.
+static void pied(void)
+{
+    const int y = PIED_Y, haut_ = 12;
+    if (U.message_images > 0)
+    {
+        if (!zone(cle(W_DECOR, 160), sig_texte(sig(1, U.message_sorte), U.message)))
+            return;
+        char t[64];
+        dire_message(t, sizeof(t), U.message, sizeof(U.message));
+        const vue_t V = place_neuve(HAUT, 0, y - 1, LARGEUR, haut_), T = vue_teinte(&V, U.message_sorte == MSG_ATTENTE ? AMBRE : ENCRE);
+        // Une alerte : un rond ouvert, au lieu du point
+        if (U.message_sorte == MSG_ALERTE)
+            anneau(&T, PX(G_HAUT + 2), PX(y + 4), PX(2.5), BLANC);
+        else
+            point_gris(&T, PX(G_HAUT + 2), PX(y + 4), BLANC, PART(1.1));
+        lib(&T, PX(G_HAUT + 9), PX(y), t, BLANC, GAUCHE);
+        return;
+    }
+    int par_piste[NB_PISTES];
+    const int voix = synthe_voix_par_piste(par_piste), permises = synthe_voix_permises(), du_mode = synthe_voix_du_mode();
+    uint32_t sg = sig(sig(sig(voix, permises), du_mode), 2);
+    for (int t = 0; t < NB_PISTES; t++)
+        sg = sig(sg, par_piste[t]);
+    if (zone(cle(W_DECOR, 161), sg))
+    {
+        const vue_t V = place_neuve(HAUT, 0, y - 1, 90, haut_);
+        // Au-delà de douze voix (un seul instrument), elles se serrent ; au-delà de celles de la DS, une sur deux
+        const int pas = du_mode > NB_VOIX_SOLO ? PX(1.5) : du_mode > 12 ? PX(3.4) : PX(4);
+        int k = 0;
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            const vue_t T = vue_teinte(&V, TEINTES_PISTES[t]);
+            for (int j = 0; j < par_piste[t] && k < permises; j++, k++)
+                ligne(&T, PX(G_HAUT + 1) + pas * k, PX(y + 0.5), PX(G_HAUT + 1) + pas * k, PX(y + 6.5), BLANC);
+        }
+        for (; k < permises; k++)
+            point_gris(&V, PX(G_HAUT + 1) + pas * k, PX(y + 4), FAIBLE, PART(0.8));
+        char n[12];
+        snprintf(n, sizeof(n), "%d/%d", voix, permises);
+        // Moins que le mode n'en permet : le garde-fou du processeur en a retiré
+        const vue_t T = vue_teinte(&V, permises < du_mode ? AMBRE : ENCRE);
+        lib(&T, PX(59), PX(y), n, voix || permises < du_mode ? CLAIR : GRIS_MOT, GAUCHE);
+    }
+    const int h[2] = { hauteur_niveau(U.ng) * 46 / 33, hauteur_niveau(U.nd) * 46 / 33 };
+    if (zone(cle(W_DECOR, 162), sig(sig(h[0], h[1]), 3)))
+    {
+        const vue_t V = place_neuve(HAUT, 90, y - 1, 56, haut_), F = vue_gras(&V, PART(0.6)), T = vue_gras(&V, PART(0.8));
+        for (int c = 0; c < 2; c++)
+        {
+            const int yy = PX(y + 2 + c * 4), x = PX(92 + h[c]);
+            // l'échelle, en points (le tiret coûterait six fois plus), là où le niveau ne passe pas
+            for (int i = 0; i < 16; i++)
+                if (i * 3 > h[c])
+                    point_gris(&F, PX(92.5 + 0) + PX(i * 3), yy, ETEINT, PART(0.8));
+            if (h[c])
+                ligne(&T, PX(92), yy, x, yy, BLANC);
+        }
+    }
+    if (zone(cle(W_DECOR, 163), sig(live(), 4)))
+    {
+        const vue_t V = place_neuve(HAUT, 146, y - 1, LARGEUR - 146, haut_);
+        lib(&V, PX(160), PX(y), "R", FAIBLE, GAUCHE);
+        lib(&V, PX(171), PX(y), "COMPO", live() ? GRIS_MOT : BLANC, GAUCHE);
+        lib(&V, PX(D_HAUT), PX(y), "LIVE", live() ? BLANC : GRIS_MOT, DROITE);
+    }
+}
+
+// --- Pour les pages d'avant leur fiche ----------------------------------------------------------------------------------------------
 
 static void degre_de(const accord_t *a, char *deg)
 {
@@ -87,127 +354,13 @@ static void degre_de(const accord_t *a, char *deg)
     }
 }
 
-// La bande des accords : quatre mesures (16 temps) autour de la tête de
-// lecture, aux noms entiers, et dessous la boucle entière en miniature, ce
-// que montre la bande marqué d'un crochet.
-static void bande_accords(uint32_t cle_zone, int y)
+// Un grand texte dans une ancienne page : les lettres fines du crayon (la grande police d'avant prenait 17 Ko). Rend sa largeur.
+static int tx_grand(int x, int yb, int l, couleur_t c, const char *t, int cote)
 {
-    const int h = 16, x0 = 4, L = 248;
-    int total = 0;
-    for (int i = 0; i < P->nb_accords; i++)
-        total += P->accords[i].duree;
-    if (total <= 0)
-        return;
-    bool joue = seq_joue();
-    int courant = joue ? seq_accord() : -1;
-    int choisi = U.page == PAGE_ACCORDS ? U.accord : -1;
-    int fenetre = total < 16 ? total : 16;
-    uint32_t tick = seq_impulsion() % (uint32_t)(total * PPQN);
-    tick -= tick % TICKS_PAS;
-    int debut;
-    if (joue)
-    {
-        debut = (int)(tick / PPQN) / 16 * 16;
-    }
-    else
-    {
-        // À l'arrêt : les mesures de l'accord choisi (ou en cours)
-        int k = choisi >= 0 ? choisi : seq_accord(), a0 = 0;
-        for (int i = 0; i < k && i < P->nb_accords; i++)
-            a0 += P->accords[i].duree;
-        debut = a0 / 16 * 16;
-    }
-    if (fenetre < 16)
-        debut = 0;
-    int tete = joue ? x0 + (int)((tick - (uint32_t)debut * PPQN) * L / (uint32_t)(fenetre * PPQN)) : -1;
-    uint32_t sg = sig(sig(sig(sig(sig(sig(total, courant), choisi), tete), debut), fenetre), y);
-    for (int i = 0; i < P->nb_accords; i++)
-    {
-        const accord_t *a = &P->accords[i];
-        sg = sig(sig(sig(sig(sig(sg, a->fond), a->qualite), a->duree), a->renv), a->voicing);
-    }
-    sg = sig(sig(sg, P->tonique), P->mode);
-    if (!zone(cle_zone, sg))
-        return;
-    sous(0, y - 2, LARGEUR, h + 14);
-    couleur_t ca = COUL[PISTE_ACCORDS];
-    int acc = 0;
-    for (int i = 0; i < P->nb_accords; i++)
-    {
-        const accord_t *a = &P->accords[i];
-        int da = acc, fa = acc + a->duree;
-        acc = fa;
-        if (fa <= debut || da >= debut + fenetre)
-            continue;
-        int xa = x0 + ((da > debut ? da : debut) - debut) * L / fenetre;
-        int xb = x0 + ((fa < debut + fenetre ? fa : debut + fenetre) - debut) * L / fenetre;
-        int bl = xb - xa - 2;
-        couleur_t fond, enc, enc2;
-        if (i == courant)
-        {
-            fond = ca;
-            enc = C_FACADE;
-            enc2 = melange(ca, C_FACADE, 9);
-        }
-        else if (i == choisi)
-        {
-            fond = melange(C_CASE, ca, 5);
-            enc = ca;
-            enc2 = C_SECOND;
-        }
-        else
-        {
-            fond = melange(C_PANNEAU, ca, 3);
-            enc = ca;
-            enc2 = C_SECOND;
-        }
-        d_arrondi(xa, y, bl, h, 3, fond);
-        if (i == choisi && i != courant)
-            d_cadre(xa, y, bl, h, 3, ca);
-        // Le nom entier s'il tient, son degré aussi s'il reste de la place ;
-        // sinon en petit, puis la fondamentale seule : jamais un nom coupé.
-        char nom[24], deg[12];
-        accord_nom(a, nom);
-        degre_de(a, deg);
-        int place = bl - 7, x = xa + 6;
-        const police_t *pol = &POLICE_FORTE;
-        if (d_largeur(pol, nom) > place)
-            pol = &POLICE_PETITE;
-        if (d_largeur(pol, nom) > place)
-        {
-            snprintf(nom, sizeof(nom), "%s", NOMS_NOTES[a->fond % 12]);
-            deg[0] = 0;
-            pol = &POLICE_FORTE;
-            if (d_largeur(pol, nom) > bl - 2)
-                pol = &POLICE_PETITE;
-            if (d_largeur(pol, nom) > bl - 2)
-                nom[0] = 0;
-            x = xa + (bl - d_largeur(pol, nom)) / 2;
-        }
-        decoupe_t dc = d_clip_lire();
-        d_clip_et(xa, y, bl, h);
-        int w = tx(x, y + 12, pol, enc, nom);
-        if (deg[0] && w + 4 + d_largeur(&POLICE_PETITE, deg) <= place)
-            tx(x + w + 4, y + 12, &POLICE_PETITE, enc2, deg);
-        d_clip_remettre(dc);
-    }
-    if (tete >= 0)
-        d_rect(tete, y - 2, 1, h + 4, C_BLANC);
-    // La boucle en miniature
-    int ym = y + h + 5;
-    acc = 0;
-    for (int i = 0; i < P->nb_accords; i++)
-    {
-        int xa = x0 + acc * L / total;
-        acc += P->accords[i].duree;
-        int xb = x0 + acc * L / total;
-        d_rect(xa, ym, xb - xa - 1, 3, i == courant || i == choisi ? ca : melange(C_ECRAN, ca, 5));
-    }
-    int xa = x0 + debut * L / total, xb = x0 + (debut + fenetre) * L / total - 1;
-    d_rect(xa, ym + 5, xb - xa, 1, C_SECOND);
-    d_rect(xa, ym + 4, 1, 2, C_SECOND);
-    d_rect(xb - 1, ym + 4, 1, 2, C_SECOND);
-    d_clip_tout();
+    const vue_t V = vue_interface(HAUT);
+    vue_t F = vue_coupe(&V, cote == DROITE ? x - l : x, yb - 19, l, 21);
+    F.teinte = c & 7;
+    return mot(&F, FIN_18, PX(x), PX(yb - 17), t, (c >> 3) * 8, cote) / PX(1);
 }
 
 // Le titre : la pastille de la piste, son nom, puis ce qui suit (« sur »
@@ -244,9 +397,6 @@ static void titre_piste(const char *apres, couleur_t c_apres, const char *puce, 
     d_clip_tout();
 }
 
-// Page Son : quatre panneaux (oscillateurs, filtre, enveloppes, LFO) ;
-// celui du groupe choisi en bas est éclairé de la couleur de la piste.
-
 // Un panneau de l'afficheur : sa légende en capitales, un détail à droite.
 static void panneau_haut(int x, int y, int l, int h, const char *legende, const char *droite, bool eclaire,
                          couleur_t c)
@@ -260,111 +410,3 @@ static void panneau_haut(int x, int y, int l, int h, const char *legende, const 
         tx_d(x + l - 6, y + 11, &POLICE_PETITE, C_SECOND, droite);
 }
 
-// Le pied : les voix (une case par voix permise, de la couleur de la piste
-// qui la tient), les niveaux gauche et droite ; un message le prend, de la
-// couleur de son sens.
-static int seuils[33];
-
-static int hauteur_niveau(int crete)
-{
-    if (!seuils[0])
-    {
-        for (int i = 0; i < 33; i++)
-            seuils[i] = (int)(32767.0 * pow(10.0, (((i + 1) * 48.0 / 33.0) - 48.0) / 20.0));
-    }
-    int h = 0;
-    while (h < 33 && crete >= seuils[h])
-        h++;
-    return h;
-}
-
-// Le mode, au pied de l'écran du haut, à droite, juste au-dessus de la
-// gâchette R : R, puis COMPO | LIVE, la moitié du mode allumée (l'accent en
-// Compo, le blanc en Live).
-static void pastille_mode(int y)
-{
-    d_cadre(166, y + 2, 10, 11, 2, C_CREUX);
-    tx_c(166, y + 10, 10, &POLICE_CAPITALE, C_LEGENDE, "R");
-    d_cadre(180, y + 2, 72, 11, 5, C_CREUX);
-    if (live())
-        d_arrondi(222, y + 2, 30, 11, 5, C_BLANC);
-    else
-        d_arrondi(180, y + 2, 42, 11, 5, C_ACCENT);
-    tx_c(180, y + 10, 42, &POLICE_CAPITALE, live() ? C_LEGENDE : C_FACADE, "COMPO");
-    tx_c(222, y + 10, 30, &POLICE_CAPITALE, live() ? C_FACADE : C_LEGENDE, "LIVE");
-}
-
-// Le pied de l'écran du haut : les voix et les niveaux de sortie, puis le
-// mode ; un message prend toute la largeur le temps qu'il dure.
-static void pied(void)
-{
-    const int y = HAUTEUR - 14;
-    bool message = U.message_images > 0;
-    int hg = hauteur_niveau(U.ng) * 16 / 33, hd = hauteur_niveau(U.nd) * 16 / 33;
-    int par_piste[NB_PISTES];
-    int voix = synthe_voix_par_piste(par_piste);
-    int permises = synthe_voix_permises(), du_mode = synthe_voix_du_mode();
-    uint32_t sg;
-    if (message)
-    {
-        sg = sig_texte(sig(1, U.message_sorte), U.message);
-    }
-    else
-    {
-        sg = sig(sig(sig(sig(sig(sig(2, hg), hd), voix), permises), du_mode), U.mode);
-        for (int t = 0; t < NB_PISTES; t++)
-            sg = sig(sg, par_piste[t]);
-    }
-    if (!zone(cle(W_DECOR, 160), sg))
-        return;
-    sous(0, y, LARGEUR, 14);
-    d_rect(0, y, LARGEUR, 1, C_CASE);
-    if (message)
-    {
-        couleur_t c = U.message_sorte == MSG_ALERTE ? C_ALERTE : (U.message_sorte == MSG_ATTENTE ? C_ATTENTE : C_OK);
-        d_rect(0, y + 1, LARGEUR, 13, melange(C_ECRAN, c, 3));
-        d_arrondi(6, y + 5, 5, 5, 2, c);
-        tx_l(16, y + 11, 236, &POLICE_TEXTE, C_TEXTE, U.message);
-        d_clip_tout();
-        return;
-    }
-    // Au-delà de 12 voix (un seul instrument), des cases plus serrées ; au-delà
-    // de celles de la DS (l'iPhone au maximum), un trait par voix : le nombre
-    // tient encore avant les niveaux (x = 98), sans « /32 » au-delà de neuf
-    // voix. Selon le mode, pas selon le garde-fou : le pied ne bouge pas quand
-    // il retire une voix.
-    const int pas = du_mode > NB_VOIX_SOLO ? 2 : du_mode > 12 ? 4 : 5;
-    const int large = du_mode > NB_VOIX_SOLO ? 1 : du_mode > 12 ? 3 : 4;
-    int k = 0;
-    for (int t = 0; t < NB_PISTES; t++)
-        for (int j = 0; j < par_piste[t] && k < permises; j++)
-            d_arrondi(6 + pas * k++, y + 4, large, 6, 1, COUL[t]);
-    for (; k < permises; k++)
-        d_arrondi(6 + pas * k, y + 4, large, 6, 1, C_CASE);
-    int x = 6 + permises * pas + 3;
-    char n[8], v[16];
-    snprintf(n, sizeof(n), "%d", voix);
-    int apres = x + d_largeur(&POLICE_PETITE, n) + 1;
-    // Moins que le mode n'en permet : le garde-fou du processeur en a retiré.
-    snprintf(v, sizeof(v), "/%d voix", permises);
-    if (apres + d_largeur(&POLICE_PETITE, v) > 94)
-        snprintf(v, sizeof(v), "/%d", permises);
-    // Même court, il toucherait les niveaux (deux chiffres sur 32 voix) : le
-    // nombre seul, qui prend alors la couleur du garde-fou.
-    bool seul = apres + d_largeur(&POLICE_PETITE, v) > 96;
-    couleur_t retire = permises < du_mode ? C_ATTENTE : C_LEGENDE;
-    tx(x, y + 10, &POLICE_PETITE, seul && permises < du_mode ? C_ATTENTE : C_TEXTE, n);
-    if (!seul)
-        tx(apres, y + 10, &POLICE_PETITE, retire, v);
-    for (int c = 0; c < 2; c++)
-    {
-        int n = c ? hd : hg;
-        for (int i = 0; i < 16; i++)
-        {
-            couleur_t col = i >= 15 ? C_ALERTE : (i >= 12 ? C_ATTENTE : C_OK);
-            d_rect(98 + i * 4, y + 4 + c * 4, 3, 2, i < n ? col : C_CASE);
-        }
-    }
-    pastille_mode(y);
-    d_clip_tout();
-}

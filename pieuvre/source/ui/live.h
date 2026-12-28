@@ -160,10 +160,13 @@ static void revenir(void)
     }
     bool a_la_mesure = !U.l_tenu && seq_joue();
     aller_vers(sc->jouent, a_la_mesure);
+    passer(YOYO, dire("Scène"), NULL, -1);
     if (a_la_mesure)
         message(MSG_ATTENTE, "Retour à « %s » à la mesure", sc->nom);
     else
+    {
         message(MSG_OK, "Retour à « %s »", sc->nom);
+    }
 }
 
 // Garder dans une scène ce qui jouera à la mesure suivante.
@@ -171,6 +174,7 @@ static void garder(int scene)
 {
     P->scenes[scene].jouent = jouent_apres();
     message(MSG_OK, "Gardé dans « %s »", P->scenes[scene].nom);
+    passer(BOCAL, dire(P->scenes[scene].nom), dire("Gardé"), 0);
 }
 
 // Toucher une scène : la choisir (à l'arrêt, elle se met en place) ; la
@@ -279,6 +283,7 @@ static void taper_tempo(void)
     int bpm = (int)(((uint64_t)HORLOGE_BUS * 60 * 2 * (uint64_t)(U.nb_tapes - 1) / d + 1) / 2);
     champ_ecrire(F_TEMPO, bpm);
     message(MSG_OK, "Tempo : %d BPM", P->tempo);
+    passer(TAPE, NULL, NULL, P->tempo);
 }
 
 // Les gestes

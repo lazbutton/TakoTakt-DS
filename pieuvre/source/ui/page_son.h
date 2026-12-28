@@ -235,27 +235,12 @@ static bool sous_page_sert(int groupe, int k)
 #define SOUS_L 46
 static void choix_sous_pages(int groupe, int n, couleur_t c)
 {
-    support_debut(4, 80, SOUS_L, 78, 4, C_PANNEAU, C_RELEVE);
     for (int k = 0; k < n; k++)
     {
         const int y = 80 + k * 78 / n, h = 80 + (k + 1) * 78 / n - y;
-        ajouter(W_BOUTON, B_SOUS_PAGE + k, 4, y, SOUS_L, h);
-        const bool choisi = U.sous[groupe] == k, f = focus(W_BOUTON, B_SOUS_PAGE + k), sert = sous_page_sert(groupe, k);
-        const char *nom = nom_sous_page(groupe, k);
-        if (!zone(cle(W_BOUTON, B_SOUS_PAGE + k),
-                  sig_texte(sig(sig(sig(sig(sig(sig(groupe, choisi), f), sert), y), h), c), nom)))
-            continue;
-        sous(4, y, SOUS_L, h);
-        fond_segment(4, y, SOUS_L, h, choisi, f ? C_BLANC : 0);
-        const int yb = base_centree(y, h, &POLICE_PETITE);
-        tx_c(4, yb, SOUS_L, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, nom);
-        if (choisi)
-            d_arrondi(4 + SOUS_L / 2 - 8, yb + 4, 16, 2, 1, c);
-        else if (sert)
-            d_arrondi(4 + SOUS_L / 2 - 1, yb + 4, 3, 2, 1, melange(C_PANNEAU, c, 10));
-        d_clip_tout();
+        segment(W_BOUTON, B_SOUS_PAGE + k, 4, y, SOUS_L, h, dire_pour(nom_sous_page(groupe, k), "sous-page"),
+                &(segment_t){ .choisi = U.sous[groupe] == k, .teinte = c & 7, .dy = h > 30 ? 2 : 1, .point = sous_page_sert(groupe, k) ? PART(0.8) : 0 });
     }
-    support_fin();
 }
 
 // Le préréglage (‹ ›), puis les groupes de réglages et le piano (♪) en
@@ -308,25 +293,24 @@ static void page_son(void)
     {
         const int g = !grain || i == 0 ? i : (i == 1 ? GROUPE_GRAIN : i - 1);
         const int x = grain ? 4 + i * 248 / nb : XG[i], l = (grain ? 4 + (i + 1) * 248 / nb : XG[i + 1]) - x;
-        const int y = 54, h = 22;
-        ajouter(W_GROUPE, g, x, y, l, h);
-        bool choisi = U.groupe == g, f = focus(W_GROUPE, g);
-        if (!zone(cle(W_GROUPE, g), sig(sig(sig(sig(sig(choisi, f), U.piste), g), !g && sample), x)))
+        if (g != GROUPE_PIANO)
+        {
+            segment(W_GROUPE, g, x, 54, l, 22, dire(g == GROUPE_GRAIN ? "Grain" : !g && sample ? "Smpl" : NOMS_GROUPES[g]),
+                    &(segment_t){ .choisi = U.groupe == g, .teinte = c & 7 });
             continue;
-        sous(x, y, l, h);
-        couleur_t ct = choisi ? C_TEXTE : C_LEGENDE;
-        if (g == GROUPE_PIANO)
-            d_icone(x + (l - 14) / 2, y + 3, ICONE_CLAVIER, ct);
-        else
-            tx_c(x, y + 13, l, &POLICE_PETITE, ct, g == GROUPE_GRAIN ? "Grain" : (!g && sample ? "Sample" : NOMS_GROUPES[g]));
-        if (choisi)
-            d_arrondi(x + l / 2 - 10, y + 19, 20, 2, 1, c);
+        }
+        ajouter(W_GROUPE, g, x, 54, l, 22);
+        const bool choisi = U.groupe == g, f = focus(W_GROUPE, g);
+        if (!zone(cle(W_GROUPE, g), sig(sig(sig(choisi, f), U.piste), x)))
+            continue;
+        vue_t V = place_neuve(BAS, x, 54, l, 22);
         if (f)
-            d_cadre(x, y, l, h, 4, C_BLANC);
-        d_clip_tout();
+            croix_cadre(&V, x, 54, l, 22);
+        note_de_musique(&V, PX(x + l / 2), PX(61), choisi ? BLANC : GRIS_MOT);
+        V.teinte = c & 7;
+        if (choisi)
+            ligne(&V, PX(x + l / 2 - 7), PX(70.5), PX(x + l / 2 + 8), PX(70.5), BLANC);
     }
-    if (zone(cle(W_DECOR, 33), 1))
-        d_rect(4, 76, 248, 1, C_RELEVE);
 
     if (U.groupe == GROUPE_PIANO)
     {
@@ -375,8 +359,8 @@ static void page_son(void)
     const int x = n > 1 ? 6 + SOUS_L : 4;
     if (n > 1)
         choix_sous_pages(U.groupe, n, c);
-    panneau_reglages(x, 80, 252 - x, 38, ids, 4, 0, NULL);
-    panneau_reglages(x, 120, 252 - x, 38, ids + 4, 4, 0, NULL);
+    panneau_reglages(x, 80, 252 - x, 39, ids, 4, 0, NULL);
+    panneau_reglages(x, 120, 252 - x, 39, ids + 4, 4, 0, NULL);
 }
 
 // Un trait d'un pixel et demi : le même, doublé à côté.
@@ -545,11 +529,72 @@ static void haut_son_filtre(const uint8_t *p, couleur_t c, bool eclaire)
     d_clip_tout();
 }
 
+// « SINE + TRI +12 · POLY » : les oscillateurs en une ligne ; d'un sample, comment il se joue.
+static void resume_du_son(char *t, int n)
+{
+    const uint8_t *p = patch_son()->p;
+    static const char *const LIENS[NB_MODES_OSC] = { "+", "Sync", "FM", "Anneau" };
+    char v[4][12] = { "", "", "", "" };
+    const int R[4] = { P_FORME1, P_FORME2, P_DEMITONS, P_JEU };
+    for (int i = 0; i < 4; i++)
+        champ_valeur(F_PARAM + R[i], p[R[i]], v[i], sizeof(v[i]));
+    if (a_sample(piste_son()))
+        snprintf(t, (size_t)n, "%s · %s", dire("Sample"), v[3]);
+    else
+        snprintf(t, (size_t)n, "%s %s %s%s%s · %s", v[0], dire(LIENS[p[P_MODE] % NB_MODES_OSC]), v[1], p[P_DEMITONS] == 24 ? "" : " ",
+                 p[P_DEMITONS] == 24 ? "" : v[2], v[3]);
+    if (p[P_UNISSON])
+    {
+        const size_t l = strlen(t);
+        snprintf(t + l, (size_t)n - l, " · %d %s", p[P_UNISSON] + 1, dire("voix"));
+    }
+}
+
+static void bande_du_son(void)
+{
+    char t[96] = "";
+    if (batterie_choisie())
+        nom_son_fut(U.fut, t, sizeof(t));
+    else
+        resume_du_son(t, sizeof(t));
+    bande_son(U.piste, batterie_choisie() ? NULL : nom_son_ecran(piste_son()), t);
+}
+
+// L'onglet FILTER : l'iris. La première page refaite, le modèle des autres (haut.h).
+static void haut_filtre(void)
+{
+    static const uint8_t R[4] = { P_COUPURE, P_RESO, P_SATURATION, P_BRUIT };
+    const uint8_t *p = patch_son()->p;
+    etat_t E = { .actif = -1, .piste = (int8_t)piste_son() };
+    for (int i = 0; i < 4; i++)
+    {
+        E.v[i] = (int16_t)((p[R[i]] * 200 + 127) / 254);
+        if (U.focus_haut == cle(W_CHAMP, F_PARAM + R[i]))
+            E.actif = (int8_t)i;
+    }
+    if (haut_du(dessin_iris, &E, 0, seq_joue()))
+    {
+        char dits[4][16];
+        for (int i = 0; i < 4; i++)
+        {
+            champ_valeur(F_PARAM + R[i], p[R[i]], dits[i], sizeof(dits[i]));
+            E.dits[i] = dits[i];
+        }
+        haut_dessin(dessin_iris, &E);
+    }
+}
+
 static void haut_son(void)
 {
     if (batterie_choisie())
     {
         haut_son_batterie();
+        return;
+    }
+    if (U.groupe == GROUPE_FILTRE && !vue_ouverte())
+    {
+        haut_filtre();
+        bande_du_son();
         return;
     }
     const uint8_t *p = patch_son()->p;

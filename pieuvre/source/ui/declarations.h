@@ -54,3 +54,7 @@ static void texte_recu(char *d, const uint8_t *s, int n);
 // ui.c
 static void entre_deux(void);
 static void son_ailleurs(void);
+
+// passages.h
+static void passer(int quel, const char *mot, const char *quoi, int valeur);
+static void passer_etire(int piste, int mesures);

@@ -7,6 +7,7 @@
 #include <nds.h>
 
 #include "../../../source/coeur/commun.h"
+#include "../outils/outils.h"
 #include "dessin.h"
 
 static int ecran;
@@ -458,6 +459,7 @@ bool zone(uint32_t cle, uint32_t signature)
 void zones_oublier(int e)
 {
     nb_zones[e] = 0;
+    croix_cadres[e] = 0;
     int ancien = ecran;
     dessin_ecran(e);
     d_rect(0, 0, LARGEUR, HAUTEUR, d_fond());

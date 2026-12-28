@@ -44,7 +44,12 @@
 #include "../../../source/ds/samples.h"
 #include "../../../source/ds/ui.h"
 #include "../../../source/ds/ui_ids.h"      // les champs, les boutons, la vue du miroir : ceux de l'autre interface
+#include "../dessins/dessins.h"
+#include "../moments/moments.h"
+#include "../outils/outils.h"
+#include "cadence.h"
 #include "dessin.h"
+#include "textes.h"
 
 // L'interface est UN programme en plusieurs fichiers : une fiche de PLAN.md, ses fichiers. Tout y est « static » (le
 // compilateur dit ce qui ne sert plus) et se voit de partout ; ce qui est appelé plus haut que sa place est déclaré dans
@@ -55,7 +60,9 @@
 #include "elements.h"
 #include "onglets.h"
 #include "sons.h"
+#include "musique.h"
 #include "haut.h"
+#include "passages.h"
 #include "live.h"
 #include "connexion.h"
 #include "accueil.h"
@@ -107,6 +114,19 @@ static void entre_deux(void)
         ui_entre_deux();
 }
 
+// La bande de la page. (Son, Réglages et Live d'avant leur fiche n'en ont pas : leur ancien dessin prend sa place.)
+static void bande(void)
+{
+    if (live())
+        bande_live();
+    else if (U.page == PAGE_PAS || U.page == PAGE_ACCORDS)
+        bande_progression();
+    else if (U.page == PAGE_SON)
+        bande_du_son();
+    else
+        bande_morceau();
+}
+
 static void dessiner_haut(void)
 {
     dessin_ecran(HAUT);
@@ -117,20 +137,19 @@ static void dessiner_haut(void)
     }
     barre_etat();
     entre_deux();
-    if (live())
-    {
+    // Le dessin de la page et sa bande ; ou le moment qui passe, et la bande.
+    if (haut_moment())
+        bande();
+    else if (live())
         haut_live();
-    }
     else
-    {
         switch (U.page)
         {
-            case PAGE_PAS: haut_piste(); break;
-            case PAGE_ACCORDS: haut_accords(); break;
+            case PAGE_PAS: haut_piste(); bande(); break;
+            case PAGE_ACCORDS: haut_accords(); bande(); break;
             case PAGE_SON: haut_son(); break;
             default: haut_connexion(); break;
         }
-    }
     entre_deux();
     pied();
 }
@@ -316,7 +335,9 @@ void ui_tache(void)
     {
         uint8_t *muet = muet_de(U.piste);
         *muet = !*muet;
-        message(*muet ? MSG_ATTENTE : MSG_OK, "%s %s", NOMS_PISTES[U.piste], *muet ? "coupée" : "rétablie");
+        message(MSG_OK, "%s %s", NOMS_PISTES[U.piste], *muet ? "coupée" : "rétablie");
+        if (*muet && !seq_joue())
+            passer(CHUT, dire(NOMS_PISTES[U.piste]), NULL, 0);
     }
     if ((appuye & KEY_Y) && !en_live)
         touche_y(true);
@@ -430,6 +451,8 @@ void ui_tache(void)
     U.ng = cg > U.ng ? cg : U.ng * 7 / 8;
     U.nd = cd > U.nd ? cd : U.nd * 7 / 8;
     U.focus_haut = U.focus;
+    relever_musique();
+    tache_passages();
     lots_tache(TACHE_FIN);
     // Ses miroirs montrent ce que montre l'écran (l'état se compare alors) ;
     // écrite dès qu'elle mène par la box, un miroir qui arrive l'a juste.
@@ -452,6 +475,7 @@ void ui_dessiner(int ecran)
         if (haut != U.page_haut)
         {
             zones_oublier(HAUT);
+            cadence_oublier();
             U.page_haut = haut;
         }
         zones_debut();
@@ -569,10 +593,18 @@ void ui_init(projet_t *projet, config_t *config)
     memset(&DU_CHEF, 0, sizeof(DU_CHEF));
     memset(SU, 0, sizeof(SU));
     SV.su = false;
+    oublier_musique();
+    passage_fini();
     lister_sons(NULL);
     lots_tache(TACHE_INIT);
 #ifdef MESURE
     U.page = PAGE_REGLAGES;     // la mesure du processeur, en haut
+#ifdef MESURE_PAGE              // make MESURE=2 PAGE=… : une autre page
+    static const uint8_t PAGES[6] = { PAGE_REGLAGES, PAGE_PAS, PAGE_SON, PAGE_SON, PAGE_ACCORDS, PAGE_JOUER };
+    U.page = PAGES[MESURE_PAGE];
+    U.mode = page_live(U.page) ? MODE_LIVE : MODE_COMPO;
+    U.groupe = GROUPE_FILTRE;
+#endif
 #endif
     keysSetRepeat(20, 5);
 }
@@ -580,6 +612,8 @@ void ui_init(projet_t *projet, config_t *config)
 #ifdef ESSAI_HOTE
 // Pour le banc d'essai (essais/interface.c)
 int ui_essai_page(void) { return U.page; }
+const musique_t *ui_essai_musique(void) { return &MUSIQUE; }
+int ui_essai_moment(void) { return MO.quel; }
 int ui_essai_mode(void) { return U.mode; }
 int ui_essai_scene(void) { return U.scene; }
 int ui_essai_section(void) { return U.section; }

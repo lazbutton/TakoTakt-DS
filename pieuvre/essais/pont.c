@@ -1,5 +1,6 @@
 // Voir pont.h. Un écran de seize bits est refait dès que l'interface a dessiné : l'essai garde ses adresses d'un geste à l'autre.
 #include "ecran_hote.h"
+#include "../source/ui/cadence.h"
 #include "../source/ui/dessin.h"
 
 void ui_dessiner(int ecran);
@@ -23,6 +24,6 @@ static void relever_palette(void)
 }
 const uint16_t *pont_image(int e) { refaire(e); relever_palette(); return image16[e]; }
 const uint16_t *pont_vram(int e) { traduire(vram16[e], (const uint8_t *)vram_hote[e]); return vram16[e]; }
-void pont_dessiner(int e) { ui_dessiner(e); refaire(e); relever_palette(); }
+void pont_dessiner(int e) { cadence_libre = true; ui_dessiner(e); refaire(e); relever_palette(); }
 void pont_oublier(int e) { zones_oublier(e); }
 void pont_choisir(int n) { palette_choisir(n); relever_palette(); }

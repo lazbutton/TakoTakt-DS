@@ -147,12 +147,16 @@ static void inserer_accord(void)
     P->nb_accords++;
     U.accord++;
     U.focus = cle(W_ACCORD, U.accord);
+    char nom[24];
+    passer(COPIE, nom_accord(accord_choisi(), nom), NULL, 0);
 }
 
 static void supprimer_accord(void)
 {
     if (P->nb_accords <= 1)
         return;
+    char nom[24];
+    passer(BALAI, nom_accord(accord_choisi(), nom), NULL, 0);
     for (int i = U.accord; i < P->nb_accords - 1; i++)
         P->accords[i] = P->accords[i + 1];
     P->nb_accords--;
@@ -228,6 +232,7 @@ static void partir_au_lab(void)
     {
         autre_jeu_oublier();
         message(MSG_ALERTE, "Échec de l'écriture");
+        passer(OUPS, dire("Carte"), NULL, 0);
         return;
     }
     sauver_config();
@@ -283,6 +288,7 @@ static void messages_atelier(void)
         case ATELIER_REFUSE: message(MSG_ALERTE, "L'Atelier ne sait pas le lire : mets-le à jour"); break;
         case ATELIER_SANS_WIFI:
             message(MSG_ALERTE, C->wifi ? "Pas de Wi-Fi : Réglages › MIDI" : "Choisis un réseau : Réglages › MIDI");
+            passer(OUPS, dire(C->wifi ? "Pas de Wi-Fi" : "Aucun réseau"), NULL, 0);
             break;
         case ATELIER_ABSENT: message(MSG_ALERTE, "Aucun Atelier : ouvre son onglet Wi-Fi"); break;
         default: message(MSG_ALERTE, "L'Atelier ne répond plus"); break;
@@ -422,11 +428,15 @@ static void appuyer(int id)
                 for (int i = 0; i < PAS_MAX; i++)
                     pas_de(i)->on = 0;
                 if (batterie_choisie())
+                {
                     ui_message("%s effacé", NOMS_FUTS[U.fut]);
+                    passer(BALAI, dire(NOMS_FUTS[U.fut]), NULL, 0);
+                }
                 else
                 {
                     sequence_effacer();
                     ui_message("Piste effacée");
+                    passer(BALAI, dire(NOMS_PISTES[U.piste]), NULL, 0);
                 }
             }
             break;
@@ -445,6 +455,8 @@ static void appuyer(int id)
                 break;
             U.apprendre = !U.apprendre;
             message(U.apprendre ? MSG_ATTENTE : MSG_OK, U.apprendre ? "Joue un accord au clavier MIDI" : "Apprentissage fini");
+            if (U.apprendre)
+                passer(ENREGISTRE, NULL, NULL, duree_du_morceau() / 4);
             break;
         case B_INSERER:
             if (!du_chef("Accords"))
@@ -497,7 +509,10 @@ static void appuyer(int id)
             // Par la box, le Wi-Fi doit être connecté (Réglages › MIDI).
             bool box = C->ens_box && ensemble_etat() != ENS_E_RECHERCHE;
             if (box && reseau_etat() != WIFI_CONNECTE)
+            {
                 message(MSG_ATTENTE, "Connecte d'abord le Wi-Fi (MIDI)");
+                passer(OUPS, dire("Pas de Wi-Fi"), NULL, 0);
+            }
             else if (ensemble_mener(box))
                 ui_message("Tu mènes l'ensemble");
             else
@@ -514,6 +529,7 @@ static void appuyer(int id)
             else if (reseau_etat() != WIFI_CONNECTE)
             {
                 message(MSG_ATTENTE, "Connecte d'abord le Wi-Fi (MIDI)");
+                passer(OUPS, dire("Pas de Wi-Fi"), NULL, 0);
             }
             else if (!C->chef_ip[0])
             {
@@ -556,6 +572,7 @@ static void appuyer(int id)
             C->fichier[0] = 0;
             sauver_config();
             ui_message("« %s » ouvert", P->nom);
+            passer(ATTEND, P->nom, NULL, 0);
             break;
         }
         case B_RECU_GARDER:
@@ -578,6 +595,7 @@ static void appuyer(int id)
             else
             {
                 message(MSG_ALERTE, "Échec de l'écriture");
+                passer(OUPS, dire("Carte"), NULL, 0);
             }
             break;
         }
@@ -668,6 +686,7 @@ static void appuyer(int id)
             else if (reseau_etat() != WIFI_CONNECTE)
             {
                 message(MSG_ATTENTE, "Connecte d'abord le Wi-Fi");
+                passer(OUPS, dire("Pas de Wi-Fi"), NULL, 0);
             }
             else
             {
@@ -687,6 +706,7 @@ static void appuyer(int id)
             if (!stockage_pret())
             {
                 message(MSG_ALERTE, "Pas de carte : rien d'enregistré");
+                passer(OUPS, dire("Pas de carte"), NULL, 0);
                 break;
             }
             if (!C->fichier[0])
@@ -695,13 +715,22 @@ static void appuyer(int id)
                 break;
             }
             if (enregistrer(C->fichier))
+            {
                 ui_message("« %s » enregistré", P->nom);
+                passer(COFFRE, P->nom, NULL, 0);
+            }
             else
+            {
                 message(MSG_ALERTE, "Échec de l'écriture");
+                passer(OUPS, dire("Carte"), NULL, 0);
+            }
             break;
         case B_ENREG_SOUS:
             if (!stockage_pret())
+            {
                 message(MSG_ALERTE, "Pas de carte : rien d'enregistré");
+                passer(OUPS, dire("Pas de carte"), NULL, 0);
+            }
             else
                 ouvrir_clavier(B_ENREG_SOUS);
             break;
@@ -751,9 +780,15 @@ static void appuyer(int id)
             if (U.clavier_but == B_ENREG_SOUS || C->fichier[0])
             {
                 if (enregistrer(U.clavier_but == B_ENREG_SOUS ? "" : C->fichier))
+                {
                     ui_message("« %s » enregistré", P->nom);
+                    passer(COFFRE, P->nom, NULL, 0);
+                }
                 else
+                {
                     message(MSG_ALERTE, "Échec de l'écriture");
+                    passer(OUPS, dire("Carte"), NULL, 0);
+                }
             }
             U.liste_valide = false;
             changer_page(PAGE_REGLAGES);
@@ -776,6 +811,7 @@ static void appuyer(int id)
                 strcpy(C->fichier, f->fichier);
                 sauver_config();
                 ui_message("« %s » ouvert", P->nom);
+                passer(ATTEND, P->nom, NULL, 0);
             }
             else
             {
@@ -803,10 +839,12 @@ static void appuyer(int id)
                 U.choix[0] = 0;
                 U.liste_valide = false;
                 ui_message("Projet supprimé");
+                passer(BALAI, dire("Projet"), NULL, 0);
             }
             else
             {
                 message(MSG_ALERTE, "Échec de la suppression");
+                passer(OUPS, dire("Carte"), NULL, 0);
             }
             break;
         }
@@ -825,6 +863,7 @@ static void appuyer(int id)
                 C->fichier[0] = 0;
                 sauver_config();
                 ui_message("Nouveau projet");
+                passer(OEUF, dire(P->nom), NULL, 0);
             }
             break;
         case B_DEMO:
@@ -835,6 +874,7 @@ static void appuyer(int id)
                 C->fichier[0] = 0;
                 sauver_config();
                 ui_message("Démo ouverte");
+                passer(ATTEND, dire(P->nom), NULL, 0);
             }
             break;
         case B_RETOUR:

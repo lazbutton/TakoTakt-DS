@@ -1,5 +1,21 @@
-// TakoTakt avec la pieuvre. Les éléments communs à toutes les pages : le texte, le panneau, la case de réglage et sa jauge, le bouton,
-// le segment.
+// TakoTakt avec la pieuvre. LES ÉLÉMENTS COMMUNS À TOUTES LES PAGES : ce qui se touche, et sait si la croix est dessus. Chacun
+// s'ajoute à la page (`ajouter`), se redessine seul quand sa signature change (`zone`), et s'écrit avec les outils (outils.h).
+//
+//   En JavaScript (pages.js)                                   En C
+//   reglage(X, x, y, l, h, r, { teinte })                      panneau_reglages(x, y, l, h, ids, n, 0, NULL) : une rangée de cases,
+//                                                              d'après leurs champs (champs.h dit leur nom, leur valeur, leurs bornes)
+//   … { petit: true }                                          rack(x, y, l, ids, n), ou toute hauteur sous 36
+//   … { nom: '' }                                              l'option R_SANS_NOM de rack_x
+//   … { vain }                                                 tout seul : sans_effet() (page_son.h)
+//   un mot, une icône qu'on touche (X.cible)                   bouton(id, x, y, l, h, icone, "Effacer", STYLE_NORMAL)
+//   interrupteur(X, x, y, …) et son mot                        bascule(id, x, y, l, h, "Wi-Fi fixe", allume)
+//   choix(E, …) et sa cible                                    segment(genre, id, x, y, l, h, nom, &(segment_t){ .choisi = …, .teinte = … })
+//   lib(E, 6, y, 'CLOCK', { n: FAIBLE })                       entete(n, x, y + 8, l, "HORLOGE", NULL, 0)
+//   cadre(E, …)                                                rien à faire : l'élément où est la croix a le sien
+//
+// Les textes sont ceux du code, en français ; ils passent par la table (textes.h) au moment d'être écrits.
+//
+// En fin de fichier, « Pour les pages d'avant leur fiche » : l'ancien dessin (dessin.h). Une page refaite n'en appelle rien.
 
 // Éléments
 
@@ -141,15 +157,7 @@ static void touche_relief(int x, int y, int l, int h, int r, couleur_t face, cou
     d_clip_remettre(d);
 }
 
-// Un interrupteur de 18 × 10.
-static void interrupteur(int x, int y, bool allume, couleur_t c)
-{
-    d_arrondi(x, y, 18, 10, 5, allume ? c : C_CREUX);
-    d_arrondi(x + (allume ? 9 : 1), y + 1, 8, 8, 4, allume ? C_TEXTE : C_SECOND);
-}
-
-// Un titre de groupe en capitales (« PAS 1 sur Am »), suivi de morceaux en
-// petit, et prolongé d'un filet jusqu'au bout de sa largeur.
+// Un titre de groupe (« PAS 1 sur Am »), suivi de morceaux plus clairs. yb : sa ligne de base.
 typedef struct
 {
     const char *t;
@@ -162,31 +170,267 @@ static void entete(int cle_decor, int x, int yb, int l, const char *caps, const 
     uint32_t s = sig(sig(sig(x, yb), l), n);
     s = sig_texte(s, caps);
     for (int i = 0; i < n; i++)
-        s = sig(sig(sig_texte(s, m[i].t), m[i].c), m[i].marge);
+        s = sig(sig_texte(s, m[i].t), m[i].marge);
     if (!zone(cle(W_DECOR, cle_decor), s))
         return;
-    sous(x, yb - 9, l, 12);
-    int xx = x + tx(x, yb, &POLICE_CAPITALE, C_TEXTE, caps);
+    const vue_t V = place_neuve(BAS, x, yb - 9, l, 12);
+    int xx = PX(x + 2) + lib(&V, PX(x + 2), PX(yb - 8), dire(caps), FAIBLE, GAUCHE);
     for (int i = 0; i < n; i++)
-        xx += m[i].marge + tx(xx + m[i].marge, yb, &POLICE_PETITE, m[i].c, m[i].t);
-    if (x + l - 4 > xx + 5)
-        d_rect(xx + 5, yb - 6, x + l - 4 - xx - 5, 1, C_RELEVE);
-    d_clip_tout();
+        xx += PX(m[i].marge + 2) + lib(&V, xx + PX(m[i].marge + 2), PX(yb - 8), dire(m[i].t), GRIS_MOT, GAUCHE);
 }
 
-// Panneaux de réglages : des colonnes, chacune un champ (une case qui se
-// dessine seule) avec son nom, sa valeur forte et son unité, une jauge fine
-// (en segments pour un choix court, depuis le centre pour un réglage
-// bipolaire). Au curseur : un contour blanc.
+// Les cases de réglage : un nom, une valeur, une jauge (en segments pour un choix court, depuis le centre pour un réglage bipolaire).
 enum
 {
-    R_CENTRE = 1,       // nom et valeur centrés
-    R_SANS_FILET = 2,   // pas de filet entre les colonnes
-    R_SANS_NOM = 4,     // la valeur seule, plus haut (Réglages › Pistes)
-    R_ADRESSE = 8,      // l'adresse du Mac : des points entre les colonnes
-    R_HAUT = 16,        // un panneau haut (Compo, 38 ou 42) : le nom en haut, la valeur et la jauge en bas
-    R_TITRE = 32,       // (avec R_HAUT) la valeur en titre (16) plutôt qu'en fort (12)
+    R_CENTRE = 1, R_SANS_FILET = 2,     // sans objet au trait : tout est centré, rien n'a de filet
+    R_SANS_NOM = 4,     // la valeur seule (Réglages › Pistes)
+    R_ADRESSE = 8,      // une adresse : des points entre les cases
+    R_HAUT = 16, R_TITRE = 32,          // la hauteur le dit
 };
+
+// Un choix parmi des noms (une case par choix sous la valeur), pas un nombre.
+static bool est_un_choix(int id)
+{
+    if (id >= F_PARAM && id < F_PARAM + NB_PARAMS)
+        return PARAMS[id - F_PARAM].max <= 5 && id - F_PARAM != P_UNISSON;
+    switch (champ_genre(id))
+    {
+        case F_PAS_DUREE: return batterie_choisie();
+        case F_MODE: return U.piste == PISTE_ARPEGE;
+        case F_PAS_VAL: return U.piste == PISTE_BASSE;
+        case F_SORTIE: case F_MUET: case F_HORLOGE: case F_ENVOI: case F_JACK: case F_SOLO: case F_PROC: case F_VOICING: case F_DEPART: return true;
+        default: return lot_du_champ(id) >= 0;
+    }
+}
+
+// Un texte au plus grand qui tienne dans l pixels : les noms, les libellés, puis coupé. Rend la taille prise.
+static int tenir(char *t, int taille, int l)
+{
+    if (largeur_mot(MOT_10, t) <= PX(l))
+        return MOT_10;
+    for (int n = NOM_MAX; n > 1 && largeur_mot(MOT_7, t) > PX(l); n--)
+        court(t, taille, t, n);
+    return MOT_7;
+}
+
+static bool sans_effet(int id);
+
+static void case_reglage(int id, int x, int y, int l, int h, int options, couleur_t c)
+{
+    ajouter(W_CHAMP, id, x, y, l, h);
+    const bool f = focus(W_CHAMP, id), petit = h < 36;
+    int mn, mx, g;
+    bornes(id, &mn, &mx, &g);
+    bool actif = mx > mn;
+    const int v = champ_lire(id), o = champ_origine(id, mn);
+    const char *nom = (options & R_SANS_NOM) ? "" : champ_dit(id);
+    // Ce qui se lit sans se régler, ou n'a qu'un choix : le sample et ce qu'il est
+    const bool lu = id == F_SAMPLE || ((id == F_ZONES || id == F_BOUCLE) && sample_vu()->etat == SAMPLE_PRET);
+    actif |= lu;
+    // Le texte d'une valeur ne dépend que d'elle, de la piste et du fût (et de son son) : il n'est écrit (sprintf, flottants) que
+    // pour redessiner.
+    uint32_t s = sig(sig(sig(sig(sig(sig(id, v), f), actif), c), mn), mx);
+    s = sig(sig(sig(sig(sig(sig(s, o), x), l), y), h), options);
+    s = sig(sig(sig(s, U.piste), U.fut), P->batterie.modele[U.fut]);
+    s = sig_texte(s, nom);
+    if (id == F_SAMPLE)
+    {
+        const char *lui = nom_son_de(piste_son());
+        s = sig_texte(s, lui ? lui : "");
+    }
+    // Un réglage que ce son n'entend pas (l'indice de FM hors de la FM…) : il se règle, mais en gris.
+    const bool vain = id >= F_PARAM && id < F_PARAM + NB_PARAMS && sans_effet(id - F_PARAM);
+    s = sig(s, vain);
+    if (lot_du_champ(id) >= 0)
+        s = sig(s, lot_sig(id));
+    if (!zone(cle(W_CHAMP, id), s))
+        return;
+
+    // (Le cadre monte d'un pixel au-dessus de la case.)
+    const vue_t V = place_neuve(BAS, x, y - 1, l, h + 1);
+    if (f)
+        croix_cadre(&V, x + 1, y - 1, l - 2, petit ? h : h + 1);
+    const int cx = PX(x) + PX(l) / 2, encre = vain ? FAIBLE : BLANC;
+    if (nom[0])
+        lib(&V, cx, PX(y + 3), nom, f ? BLANC : GRIS_MOT, MILIEU);
+    char t[NOM_MAX + 8] = "-";
+    if (actif)
+        champ_valeur(id, v, t, sizeof(t));
+    if (!petit && largeur_mot(FIN_18, t) <= PX(l - 10))
+        mot(&V, FIN_18, cx, PX(y + h - 27), t, encre, MILIEU);
+    else
+    {
+        const int taille = tenir(t, sizeof(t), l - 10);
+        mot(&V, taille, cx, PX(y + (petit ? (nom[0] ? 13 : 5) : h - 22) + (taille == MOT_7)), t, encre, MILIEU);
+    }
+    if (options & R_ADRESSE)
+    {   // l'adresse du Mac, ou celle du chef : un point entre deux nombres
+        if ((id >= F_IP0 && id < F_IP3) || (id >= F_CHEF0 && id < F_CHEF3))
+            point_gris(&V, PX(x + l - 1), PX(y + h - 10), GRIS_MOT, PART(0.8));
+    }
+    if (!actif || (lu && id != F_SAMPLE))
+        return;                 // rien à choisir : pas de jauge
+    const int d = l < 56 ? 6 : 9, a = PX(x + d), b = PX(x + l - d), yj = PX(y + h - 3), teinte = vain ? ENCRE : c & 7;
+    if (mx - mn < 6 && est_un_choix(id))
+        jauge_choix(&V, a, b, yj, mx - mn + 1, v - mn, encre, teinte);
+    else if (mx > mn)
+        jauge_fine(&V, a, b, yj, borne((v - mn) * 256 / (mx - mn), 0, 256), (o - mn) * 256 / (mx - mn), encre, teinte);
+}
+
+// Une rangée de n cases (largeurs données, ou égales, le reste aux dernières) ; elles commencent en x0 (x, sauf une étiquette avant).
+// `c` : la couleur des jauges.
+static void rack_x(int x, int y, int l, int h, couleur_t fond, int options, couleur_t c, const int *ids, int n,
+                   const uint8_t *largeurs, int x0)
+{
+    (void)fond;
+    int place = x + l - x0, base = place / n, plus = place - base * n, cx = x0;
+    for (int i = 0; i < n; i++)
+    {
+        int cw = largeurs ? largeurs[i] : base + (i >= n - plus ? 1 : 0);
+        case_reglage(ids[i], cx, y, cw, h, options, c);
+        cx += cw;
+    }
+}
+
+static void rack(int x, int y, int l, const int *ids, int n)
+{
+    rack_x(x, y, l, 30, 0, 0, couleur_champs(), ids, n, NULL, x);
+}
+
+static void panneau_reglages(int x, int y, int l, int h, const int *ids, int n, int options, const uint8_t *largeurs)
+{
+    rack_x(x, y, l, h, 0, options, couleur_champs(), ids, n, largeurs, x);
+}
+
+// Une icône d'images.h, au trait ; (cx, cy) : son milieu. Rend sa largeur. Celles qui n'ont pas encore leur trait gardent leur image.
+static int icone_large(int icone)
+{
+    switch (icone)
+    {
+        case ICONE_GAUCHE: case ICONE_DROITE: return 6;
+        case ICONE_HAUT_10: case ICONE_BAS_10: case ICONE_HAUT: case ICONE_BAS: return 8;
+        case ICONE_PLUS: case ICONE_MOINS: case ICONE_ROND: case ICONE_MIDI: return 10;
+        case ICONE_CORBEILLE: case ICONE_CORBEILLE_12: case ICONE_SUITE: case ICONE_WIFI: return 12;
+        default: return icone >= 0 && icone < NB_ICONES ? ICONES[icone].l : 0;
+    }
+}
+
+static void icone_trait(const vue_t *V, int icone, int cx, int cy, int gris)
+{
+    const int X = PX(cx), Y = PX(cy);
+    switch (icone)
+    {
+        case ICONE_GAUCHE: chevron(V, X, Y, -1, gris); break;
+        case ICONE_DROITE: chevron(V, X, Y, 1, gris); break;
+        case ICONE_HAUT_10: case ICONE_HAUT: chevron_debout(V, X, Y, -1, gris); break;
+        case ICONE_BAS_10: case ICONE_BAS: chevron_debout(V, X, Y, 1, gris); break;
+        case ICONE_PLUS: signe_plus(V, X, Y, gris); break;
+        case ICONE_MOINS: signe_moins(V, X, Y, gris); break;
+        case ICONE_ROND: anneau(V, X, Y, PX(4.5), gris); point_gris(V, X, Y, gris, 256); break;
+        case ICONE_MIDI: anneau(V, X, Y, PX(5), gris); break;
+        case ICONE_CORBEILLE: case ICONE_CORBEILLE_12: corbeille(V, X, Y, gris); break;
+        case ICONE_SUITE: points_suite(V, X, Y, gris); break;
+        case ICONE_WIFI: ondes_petites(V, X, Y + PX(4), gris); break;
+        default:
+            if (icone >= 0 && icone < NB_ICONES)
+                d_icone(cx - ICONES[icone].l / 2, cy - ICONES[icone].h / 2, icone, OCTET(gris >> 3, V->teinte));
+            break;
+    }
+}
+
+// Un bouton est son mot ou son icône, rien autour. STYLE_PLEIN : ce qu'on vient faire ici, en grand ; STYLE_ALLUME : un trait dessous ;
+// STYLE_ATTENTE : ambre, en tirets.
+static void bouton_p(int id, int x, int y, int l, int h, int icone, const char *texte, int style, const police_t *pol, int r)
+{
+    (void)pol;
+    (void)r;
+    ajouter(W_BOUTON, id, x, y, l, h);
+    bool f = focus(W_BOUTON, id);
+    uint32_t s = sig(sig(sig(id, f), style), icone);
+    s = sig(sig(sig(sig(s, x), y), l), h);
+    if (!zone(cle(W_BOUTON, id), sig_texte(s, texte ? texte : "")))
+        return;
+    vue_t V = place_neuve(BAS, x, y, l, h);
+    if (f)
+        croix_cadre(&V, x, y, l, h);
+    if (style == STYLE_ATTENTE)
+        V.teinte = AMBRE;
+    const int gris = style == STYLE_PLEIN || style == STYLE_ALLUME || style == STYLE_ATTENTE ? BLANC : CLAIR;
+    const int li = icone >= 0 ? icone_large(icone) : 0, reste = l - 6 - (li ? li + 5 : 0);
+    char t[40];
+    dire_tout(t, sizeof(t), texte ? texte : "");
+    int taille = tenir(t, sizeof(t), reste);
+    if (style != STYLE_PLEIN)
+        taille = MOT_7;
+    const int lt = t[0] ? largeur_mot(taille, t) : 0, total = lt + PX(li + (li && lt ? 5 : 0)), x0 = PX(x) + (PX(l) - total) / 2;
+    if (icone >= 0)
+        icone_trait(&V, icone, (x0 + PX(li) / 2) / PX(1), y + h / 2, gris);
+    const int haut = taille == MOT_7 ? 8 : 10, yt = y + (h - haut) / 2, xt = x0 + PX(li && lt ? li + 5 : 0);
+    if (t[0])
+        mot(&V, taille, xt, PX(yt), t, gris, GAUCHE);
+    if (style == STYLE_ALLUME || style == STYLE_ATTENTE)
+    {
+        const int bas = PX(mini(yt + haut + 3, y + h - 2));
+        if (style == STYLE_ATTENTE)
+            dessous_attend(&V, x0, x0 + total, bas);
+        else
+            dessous(&V, x0, x0 + total, bas, BLANC);
+    }
+}
+
+static void bouton(int id, int x, int y, int l, int h, int icone, const char *texte, int style)
+{
+    bouton_p(id, x, y, l, h, icone, texte, style, &POLICE_TEXTE, 4);
+}
+
+// Un réglage oui/non : son nom et un interrupteur.
+static void bascule(int id, int x, int y, int l, int h, const char *texte, bool allume)
+{
+    ajouter(W_BOUTON, id, x, y, l, h);
+    bool f = focus(W_BOUTON, id);
+    if (!zone(cle(W_BOUTON, id), sig_texte(sig(sig(sig(sig(id, f), allume), x), l), texte)))
+        return;
+    const vue_t V = place_neuve(BAS, x, y, l, h);
+    if (f)
+        croix_cadre(&V, x, y, l, h);
+    lib(&V, PX(x + 6), PX(y + (h - 8) / 2), dire(texte), allume ? BLANC : GRIS_MOT, GAUCHE);
+    curseur(&V, x + l - 30, y + (h - 12) / 2, allume);
+}
+
+// Un choix parmi des voisins : une piste, une section, un fût, un onglet de la page Son. Le choisi est blanc et souligné de sa teinte ;
+// coupé, il est barré ; ce qui attend la mesure a un tiret d'ambre dessous. `point` : celui d'un voisin qui a quelque chose à dire.
+typedef struct
+{
+    bool choisi, coupe, attend;
+    int teinte;
+    int dy;                     // le mot, de combien plus bas
+    int point;                  // 0 : rien ; sinon la grosseur du point sous lui, de sa teinte (256 : un grain)
+} segment_t;
+
+static void segment(int genre, int id, int x, int y, int l, int h, const char *nom, const segment_t *q)
+{
+    ajouter(genre, id, x, y, l, h);
+    const bool f = focus(genre, id);
+    uint32_t s = sig(sig(sig(sig(sig(sig(id, f), q->choisi), q->coupe), q->attend), q->teinte), q->point);
+    if (!zone(cle(genre, id), sig_texte(sig(sig(sig(sig(s, x), y), l), h), nom)))
+        return;
+    // (Un rail se touche jusqu'à 25, mais laisse cette rangée au cadre de la case du dessous.)
+    const int hd = y ? h : h - 1;
+    const vue_t V = place_neuve(BAS, x, y, l, hd);
+    const int cx = PX(x) + PX(l) / 2, yt = y + h / 2 - 6 + q->dy;
+    if (f)
+        croix_cadre(&V, x, y, l, hd);
+    const int w = choix(&V, MOT_7, cx, PX(yt), nom, q->choisi && !q->attend, q->coupe, q->teinte);
+    if (q->attend)
+        dessous_attend(&V, cx - w / 2, cx + w / 2, PX(yt + 11.5));
+    else if (!q->choisi && q->point)
+    {
+        const vue_t T = vue_teinte(&V, q->coupe ? ENCRE : q->teinte);
+        point_gris(&T, cx, PX(yt + 11.5), q->coupe ? FAIBLE : CLAIR, q->point);
+    }
+}
+
+// --- Pour les pages d'avant leur fiche ----------------------------------------------------------------------------------------------
 
 // « 3 pas » : la valeur « 3 », et rend l'unité « pas ». Seulement pour un
 // texte qui commence par un nombre (« Par piste » reste entier).
@@ -198,244 +442,4 @@ static const char *separer_unite(char *t)
         return "";
     *e = 0;
     return e + 1;
-}
-
-static void jauge(int x, int y, int l, int v, int mn, int mx, int o, couleur_t c)
-{
-    int n = mx - mn + 1;
-    if (n <= 8)
-    {
-        for (int i = 0; i < n; i++)
-        {
-            int xa = x + i * (l + 2) / n, xb = x + (i + 1) * (l + 2) / n - 2;
-            d_arrondi(xa, y, xb - xa, 2, 1, mn + i == v ? c : C_CREUX);
-        }
-        return;
-    }
-    d_arrondi(x, y, l, 2, 1, C_CREUX);
-    int pv = (v - mn) * l / (mx - mn), po = (o - mn) * l / (mx - mn);
-    if (pv != po)
-        d_rect(x + (pv < po ? pv : po), y, abs(pv - po), 2, c);
-    if (o != mn)
-        d_rect(x + (o - mn) * (l - 1) / (mx - mn), y - 1, 1, 4, C_SECOND);
-    d_rect(x + (v - mn) * (l - 1) / (mx - mn), y - 1, 1, 4, C_BLANC);
-}
-
-static void colonne(int id, int cx, int y, int cw, int h, int options, bool filet, couleur_t c)
-{
-    ajouter(W_CHAMP, id, cx, y, cw, h);
-    bool f = focus(W_CHAMP, id);
-    int mn, mx, g;
-    bornes(id, &mn, &mx, &g);
-    bool actif = mx > mn;
-    int v = champ_lire(id);
-    int o = champ_origine(id, mn);
-    const char *nom = (options & R_SANS_NOM) ? "" : champ_nom(id);
-    // Ce qui se lit sans se régler, ou n'a qu'un choix : le sample et ce qu'il est
-    if (id == F_SAMPLE || ((id == F_ZONES || id == F_BOUCLE) && sample_vu()->etat == SAMPLE_PRET))
-        actif = true;
-    // Le texte d'une valeur ne dépend que d'elle, de la piste et du fût (et
-    // de son son) : il n'est écrit (sprintf, flottants) que pour redessiner.
-    uint32_t s = sig(sig(sig(sig(sig(sig(sig(id, v), f), actif), c), filet), mn), mx);
-    s = sig(sig(sig(sig(sig(sig(sig(s, o), cx), cw), y), h), options), support.actif ? support.fond : 0);
-    s = sig(sig(sig(s, U.piste), U.fut), P->batterie.modele[U.fut]);
-    s = sig_texte(s, nom);
-    if (id == F_SAMPLE)
-    {
-        const char *lui = nom_son_de(piste_son());
-        s = sig_texte(s, lui ? lui : "");
-    }
-    // Un réglage que ce son n'entend pas (l'indice de FM hors de la FM…) : il se
-    // règle, mais en gris.
-    const bool vain = id >= F_PARAM && id < F_PARAM + NB_PARAMS && sans_effet(id - F_PARAM);
-    s = sig(s, vain);
-    if (lot_du_champ(id) >= 0)
-        s = sig(s, lot_sig(id));
-    if (!zone(cle(W_CHAMP, id), s))
-        return;
-    char t[24];
-    if (actif)
-        champ_texte(id, v, t);
-    else
-        strcpy(t, "—");
-
-    sous(cx, y, cw, h);
-    if (f)
-    {
-        d_arrondi(cx + 1, y + 1, cw - 2, h - 2, 3, C_RELEVE);
-        d_cadre(cx + 1, y + 1, cw - 2, h - 2, 3, C_BLANC);
-    }
-    else if (filet)
-    {
-        if (options & R_HAUT)
-            d_rect(cx, y + 8, 1, h - 16, C_RELEVE);
-        else if (h < 26)
-            d_rect(cx, y + 5, 1, 13, C_RELEVE);
-        else
-            d_rect(cx, y + 7, 1, h - 14, C_RELEVE);
-    }
-    bool centre = options & R_CENTRE, haut = options & R_HAUT;
-    int lt = cw - 12, yn = haut ? y + 13 : y + 10, yv = haut ? y + h - 11 : y + 22, yj = haut ? y + h - 7 : y + 25;
-    const police_t *pv = (options & R_TITRE) ? &POLICE_TITRE : &POLICE_FORTE;
-    if (nom[0])
-    {
-        couleur_t cn = f ? C_TEXTE : C_LEGENDE;
-        if (centre)
-            tx_c(cx, yn, cw, &POLICE_PETITE, cn, nom);
-        else
-            tx_l(cx + 6, yn, haut ? cw - 8 : lt, &POLICE_PETITE, cn, nom);
-    }
-    else if (options & R_SANS_NOM)
-    {
-        yv = y + (h * 3 + 2) / 5;       // 17 sur 29 pixels, 14 sur 23
-        yj = yv + (h < 26 ? 4 : 5);
-    }
-    if (options & R_ADRESSE)
-    {
-        // Les points de l'adresse et les deux-points du port tombent sur le
-        // bord de deux colonnes : chacune en dessine sa part.
-        // L'adresse du chef (Réglages › Ensemble) : des points, sans port.
-        bool ip = (id > F_IP0 && id <= F_IP3) || (id > F_CHEF0 && id <= F_CHEF3);
-        const char *gauche = id == F_PORT ? ":" : (ip ? "." : NULL);
-        const char *droite = id == F_IP3 ? ":" : ((id >= F_IP0 && id < F_IP3) || (id >= F_CHEF0 && id < F_CHEF3) ? "." : NULL);
-        if (gauche)
-            tx_c(cx - 3, y + 24, 6, &POLICE_FORTE, C_LEGENDE, gauche);
-        if (droite)
-            tx_c(cx + cw - 3, y + 24, 6, &POLICE_FORTE, C_LEGENDE, droite);
-    }
-    if (!actif)
-    {
-        tx(cx + 6, yv, pv, C_ETEINT, t);
-        d_clip_tout();
-        return;
-    }
-    const char *u = separer_unite(t);
-    int lu = u[0] ? 2 + d_largeur(&POLICE_PETITE, u) : 0;
-    const police_t *p = pv;
-    if (d_largeur(p, t) + lu > lt)
-        p = &POLICE_FORTE;
-    if (d_largeur(p, t) + lu > lt)
-        p = &POLICE_TEXTE;
-    if (d_largeur(p, t) + lu > lt)
-        p = &POLICE_PETITE;
-    int xv = centre ? cx + (cw - d_largeur(p, t) - lu) / 2 : cx + 6;
-    int w = tx_l(xv, yv, lt, p, vain ? C_LEGENDE : C_TEXTE, t);
-    if (u[0])
-        tx(xv + w + 2, yv, &POLICE_PETITE, vain ? C_LEGENDE : C_SECOND, u);
-    if (vain)
-        c = C_LEGENDE;
-    if (id == F_ZONES)
-        jauge(cx + 6, yj, lt, v, 1, v, 1, c);
-    else if (id == F_BOUCLE)
-        jauge(cx + 6, yj, lt, v ? 127 : 0, 0, 127, 0, c);
-    else if (id == F_SAMPLE && v < 0 && mx > 7)
-        d_arrondi(cx + 6, yj, lt, 2, 1, C_CREUX);       // il n'est pas dans la liste
-    else
-        jauge(cx + 6, yj, lt, v, mn, mx, o, c);
-    d_clip_tout();
-}
-
-// Un panneau de n colonnes (largeurs données, ou égales, le reste aux
-// dernières) ; elles commencent en x0 (x, sauf une étiquette avant).
-static void rack_x(int x, int y, int l, int h, couleur_t fond, int options, couleur_t c, const int *ids, int n,
-                   const uint8_t *largeurs, int x0)
-{
-    support_debut(x, y, l, h, 4, fond ? fond : C_PANNEAU, C_RELEVE);
-    int foc = -1;
-    for (int i = 0; i < n; i++)
-        if (focus(W_CHAMP, ids[i]))
-            foc = i;
-    int place = x + l - x0, base = place / n, plus = place - base * n, cx = x0;
-    for (int i = 0; i < n; i++)
-    {
-        int cw = largeurs ? largeurs[i] : base + (i >= n - plus ? 1 : 0);
-        bool filet = i > 0 && i != foc && i - 1 != foc && !(options & R_SANS_FILET);
-        colonne(ids[i], cx, y, cw, h, options, filet, c);
-        cx += cw;
-    }
-    support_fin();
-}
-
-static void rack(int x, int y, int l, const int *ids, int n)
-{
-    rack_x(x, y, l, 30, 0, 0, couleur_champs(), ids, n, NULL, x);
-}
-
-// Un panneau de réglages de Compo, plus haut (38 ou 42) : le nom en haut,
-// la valeur plus bas, en titre (R_TITRE) ou en fort, la jauge dessous.
-static void panneau_reglages(int x, int y, int l, int h, const int *ids, int n, int options, const uint8_t *largeurs)
-{
-    rack_x(x, y, l, h, 0, R_HAUT | options, couleur_champs(), ids, n, largeurs, x);
-}
-
-// Boutons : primaire (l'accent), second (relevé), fantôme, danger, allumé.
-static void bouton_p(int id, int x, int y, int l, int h, int icone, const char *texte, int style,
-                     const police_t *pol, int r)
-{
-    ajouter(W_BOUTON, id, x, y, l, h);
-    bool f = focus(W_BOUTON, id);
-    uint32_t s = sig(sig(sig(sig(sig(id, f), style), icone), r), pol->ascendante);
-    s = sig(sig(sig(sig(s, x), y), l), h);
-    s = sig(s, support.actif ? support.fond : 0);
-    s = sig_texte(s, texte ? texte : "");
-    if (!zone(cle(W_BOUTON, id), s))
-        return;
-    couleur_t fond = 0, encre = C_TEXTE, haut = 0;
-    switch (style)
-    {
-        case STYLE_PLEIN: fond = C_ACCENT; encre = C_FACADE; break;
-        case STYLE_ALLUME: fond = melange(C_CASE, C_ACCENT, 5); encre = C_ACCENT; break;
-        case STYLE_DISCRET: encre = C_SECOND; break;
-        case STYLE_DANGER: fond = C_CASE; encre = C_ALERTE; haut = C_GRIS6; break;
-        case STYLE_ATTENTE: fond = melange(C_CASE, C_ATTENTE, 2); encre = C_ATTENTE; haut = C_GRIS7; break;
-        default: fond = C_RELEVE; haut = C_GRIS7; break;
-    }
-    sous(x, y, l, h);
-    if (fond)
-        d_panneau(x, y, l, h, r, fond, haut);
-    if (f)
-        d_cadre(x, y, l, h, r, C_BLANC);
-    int li = icone >= 0 ? ICONES[icone].l : 0;
-    int lt = texte ? d_largeur(pol, texte) : 0;
-    int total = lt + li + (lt && li ? 5 : 0);
-    int x0 = x + (l - total) / 2;
-    if (icone >= 0)
-        d_icone(x0, y + (h - ICONES[icone].h) / 2, icone, encre);
-    if (texte)
-        tx(x0 + li + (li ? 5 : 0), base_centree(y, h, pol), pol, encre, texte);
-    d_clip_tout();
-}
-
-static void bouton(int id, int x, int y, int l, int h, int icone, const char *texte, int style)
-{
-    bouton_p(id, x, y, l, h, icone, texte, style, &POLICE_TEXTE, 4);
-}
-
-// Un réglage oui/non en panneau : son nom et un interrupteur.
-static void bascule(int id, int x, int y, int l, int h, const char *texte, bool allume)
-{
-    ajouter(W_BOUTON, id, x, y, l, h);
-    bool f = focus(W_BOUTON, id);
-    if (!zone(cle(W_BOUTON, id), sig_texte(sig(sig(id, f), allume), texte)))
-        return;
-    sous(x, y, l, h);
-    d_panneau(x, y, l, h, 4, C_PANNEAU, C_RELEVE);
-    if (f)
-        d_cadre(x, y, l, h, 4, C_BLANC);
-    tx(x + 6, base_centree(y, h, &POLICE_PETITE), &POLICE_PETITE, C_TEXTE, texte);
-    interrupteur(x + l - 24, y + (h - 10) / 2, allume, C_ACCENT);
-    d_clip_tout();
-}
-
-// Un choix en segments (Pas | Piste, les fûts) : le segment choisi en relief,
-// un contour blanc au curseur (ou de la couleur d'attente).
-static void fond_segment(int x, int y, int l, int h, bool choisi, couleur_t cadre)
-{
-    if (choisi)
-    {
-        d_arrondi(x + 1, y + 1, l - 2, h - 2, 4, C_RELEVE);
-        d_rect(x + 5, y + 1, l - 10, 1, C_CREUX);
-    }
-    if (cadre)
-        d_cadre(x + 1, y + 1, l - 2, h - 2, 4, cadre);
 }

@@ -752,6 +752,7 @@ static void biblio_marquer(const char *fichier, uint8_t favori, const char *etiq
     if (r < 0 || !stockage_son_marquer(f, favori, texte))
     {
         message(MSG_ALERTE, "Échec de l'écriture");
+        passer(OUPS, dire("Carte"), NULL, 0);
         return;
     }
     biblio_retenir();
@@ -826,6 +827,7 @@ static void biblio_renommer(const char *fichier, const char *nom)
     if (!stockage_son_renommer(ancien, nom, nouveau))
     {
         message(MSG_ALERTE, "Échec de l'écriture");
+        passer(OUPS, dire("Carte"), NULL, 0);
         return;
     }
     biblio_retenir();
@@ -867,6 +869,7 @@ static void biblio_dupliquer(const char *fichier)
     if (!stockage_son_dupliquer(sons_carte[r].fichier, copie))
     {
         message(MSG_ALERTE, "Échec de l'écriture");
+        passer(OUPS, dire("Carte"), NULL, 0);
         return;
     }
     biblio_retenir();
@@ -880,6 +883,7 @@ static void biblio_dupliquer(const char *fichier)
     biblio_ranger();
     biblio_voir(copie);
     message(MSG_OK, "Copié");
+    passer(COPIE, dire("Son"), NULL, 0);
 }
 
 static void biblio_supprimer(const char *fichier)
@@ -895,6 +899,7 @@ static void biblio_supprimer(const char *fichier)
     if (!stockage_son_supprimer(parti))
     {
         message(MSG_ALERTE, "Échec de la suppression");
+        passer(OUPS, dire("Carte"), NULL, 0);
         return;
     }
     biblio_retenir();
@@ -904,6 +909,7 @@ static void biblio_supprimer(const char *fichier)
     biblio_reporter(parti, "");
     biblio_ranger();
     message(MSG_OK, "Son supprimé");
+    passer(BALAI, dire("Son"), NULL, 0);
 }
 
 // Mes champs : aucun.

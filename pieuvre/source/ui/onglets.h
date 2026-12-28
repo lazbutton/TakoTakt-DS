@@ -42,76 +42,61 @@ static void onglet_suivant(void)
     changer_page(page_de_l_onglet((onglet_de(U.page) + 1) % NB_PAGES));
 }
 
-// Barre d'onglets : les quatre pages du mode (un voyant sur la page choisie :
-// l'accent en Compo, le blanc en Live), R ⇅ pour changer de mode, et la
-// lecture (verte en lecture ; en Live, de la couleur d'attente quand l'arrêt
-// attend la mesure).
-
+// La barre d'onglets : les quatre pages du mode (celle où l'on est : en blanc, c'est tout), R et ses deux flèches pour changer de
+// mode, et la lecture (en ambre quand l'arrêt attend la mesure ; EXT quand l'horloge vient du Mac).
 static void barre_onglets(void)
 {
-    int choisi_i = onglet_de(U.page), m = U.mode;
-    const int y = BARRE_Y, h = HAUTEUR - BARRE_Y;
-    support_debut(0, y, LARGEUR, h, 0, C_PANNEAU, C_RELEVE);
-    if (zone(cle(W_DECOR, 1), 1))
-    {
-        sous(0, y, LARGEUR, h);
-        d_clip_tout();
-    }
+    const int ici = onglet_de(U.page), y = BARRE_Y, h = HAUTEUR - BARRE_Y;
     for (int i = 0; i < NB_PAGES; i++)
     {
-        int x = 2 + i * 44, l = 44;
+        const int x = 2 + i * 44, l = 44;
         ajouter(W_ONGLET, i, x, y, l, h);
-        bool choisi = choisi_i == i;
-        bool f = focus(W_ONGLET, i);
-        if (!zone(cle(W_ONGLET, i), sig(sig(choisi, f), m)))
+        const bool f = focus(W_ONGLET, i);
+        if (!zone(cle(W_ONGLET, i), sig(sig(ici == i, f), U.mode)))
             continue;
-        sous(x, y, l, h);
-        couleur_t c = choisi ? C_TEXTE : C_LEGENDE;
+        const vue_t V = place_neuve(BAS, x, y, l, h);
+        const int gris = ici == i ? BLANC : GRIS_MOT;
         if (f)
-            d_cadre(x + 1, y + 3, l - 2, h - 4, 5, C_BLANC);
-        d_icone(x + 15, y + 3, ICONES_ONGLETS[m][i], c);
-        tx_c(x, y + 26, l, &POLICE_PETITE, c, NOMS_ONGLETS[m][i]);
-        if (choisi)
-            d_arrondi(x + 14, y, 16, 2, 1, m == MODE_LIVE ? C_BLANC : C_ACCENT);
-        d_clip_tout();
+            croix_cadre(&V, x, y, l, 27);
+        picto(&V, (live() ? PICTO_JOUER : PICTO_PAS) + i, x + 14, y + 2, gris);
+        lib(&V, PX(x + 22), PX(y + 18), dire_pour(NOMS_ONGLETS[U.mode][i], "onglet"), gris, MILIEU);
     }
 
-    // R ⇅ : changer de mode au stylet
+    // R : changer de mode au stylet
     ajouter(W_BOUTON, B_MODE, 180, y, 36, h);
-    bool fm = focus(W_BOUTON, B_MODE);
+    const bool fm = focus(W_BOUTON, B_MODE);
     if (zone(cle(W_BOUTON, B_MODE), sig(fm, 1)))
     {
-        sous(180, y, 36, h);
-        const int bx = 182, by = y + 3, bl = 32, bh = 24;
-        d_panneau(bx, by, bl, bh, 6, C_RELEVE, C_GRIS7);
+        const vue_t V = place_neuve(BAS, 180, y, 36, h);
         if (fm)
-            d_cadre(bx, by, bl, bh, 6, C_BLANC);
-        tx(bx + 6, by + 16, &POLICE_CAPITALE, C_SECOND, "R");
-        d_icone(bx + 15, by + 6, ICONE_ECHANGER_12, C_TEXTE);
-        d_clip_tout();
+            croix_cadre(&V, 180, y, 36, 27);
+        lib(&V, PX(188), PX(y + 9), "R", GRIS_MOT, GAUCHE);
+        for (int s = -1; s <= 1; s += 2)
+        {
+            const int x = PX(203 + 3 * s), b = PX(y + (s < 0 ? 6 : 18));
+            ligne(&V, x, PX(y + 6), x, PX(y + 18), CLAIR);
+            trait(&V, (pt_t[3]){ pt(x - PX(3), b - s * PX(3)), pt(x, b), pt(x + PX(3), b - s * PX(3)) }, 3, CLAIR);
+        }
     }
 
-    // Lecture
-    bool joue = seq_joue();
-    bool arret_attend = joue && live() && seq_scene_en_attente() == SCENE_FIN;
+    // La lecture
+    const bool joue = seq_joue(), attend = joue && live() && seq_scene_en_attente() == SCENE_FIN;
     ajouter(W_BOUTON, B_LECTURE, 216, y, LARGEUR - 216, h);
-    bool f = focus(W_BOUTON, B_LECTURE);
-    if (zone(cle(W_BOUTON, B_LECTURE), sig(sig(sig(joue, f), P->horloge), arret_attend)))
+    const bool f = focus(W_BOUTON, B_LECTURE);
+    if (zone(cle(W_BOUTON, B_LECTURE), sig(sig(sig(joue, f), P->horloge), attend)))
     {
-        sous(216, y, LARGEUR - 216, h);
-        const int bx = 218, by = y + 3, bl = 34, bh = 24;
-        bool vert = joue && !P->horloge;
-        d_panneau(bx, by, bl, bh, 6, arret_attend ? C_ATTENTE : (vert ? C_OK : C_RELEVE), C_GRIS7);
+        const vue_t V = place_neuve(BAS, 216, y, LARGEUR - 216, h), A = vue_teinte(&V, attend ? AMBRE : ENCRE);
         if (f)
-            d_cadre(bx, by, bl, bh, 6, C_BLANC);
+            croix_cadre(&V, 216, y, 37, 27);
         if (P->horloge)
-            tx_c(bx, base_centree(by, bh, &POLICE_CAPITALE), bl, &POLICE_CAPITALE, C_BLEU, "EXT");
+            lib(&V, PX(236), PX(y + 9), "EXT", joue ? BLANC : CLAIR, MILIEU);
+        else if (joue)
+            carre_arret(&A, PX(235.5), PX(y + 12.5), BLANC);
         else
-            d_icone(bx + (bl - 14) / 2, by + (bh - 14) / 2, joue ? ICONE_ARRET : ICONE_LECTURE,
-                    joue ? C_FACADE : C_TEXTE);
-        d_clip_tout();
+            triangle(&V, PX(231), PX(y + 12), CLAIR);
+        if (attend)
+            dessous_attend(&V, PX(226), PX(245), PX(y + 23));
     }
-    support_fin();
 }
 
 // Coupures : une piste (0 à 3), la batterie, ou un fût (COUPURE_FUT + fût)
@@ -143,7 +128,9 @@ static void couper(int cible, bool a_la_mesure)
             message(MSG_ATTENTE, "%s : %s", nom, c ? "retour annulé" : "coupure annulée");
         return;
     }
-    message(c ? MSG_ATTENTE : MSG_OK, "%s %s", nom, c ? (m ? "coupé" : "coupée") : (m ? "rétabli" : "rétablie"));
+    if (c && !seq_joue())
+        passer(CHUT, dire(nom), NULL, 0);
+    message(MSG_OK, "%s %s", nom, c ? (m ? "coupé" : "coupée") : (m ? "rétabli" : "rétablie"));
 }
 
 static bool batterie_sonne(void)
@@ -154,79 +141,37 @@ static bool batterie_sonne(void)
     return false;
 }
 
-// Les rails : un panneau de 22 en haut de l'écran du bas, cinq cases (les
-// pistes, batterie comprise, ou les sections des Réglages). Une case se
-// touche de 0 à 25 (le haut de l'écran compris).
-static const uint8_t LARG5[5] = { 50, 49, 50, 49, 50 };
+// Les rails : en haut de l'écran du bas, les pistes (batterie comprise) ou les sections des Réglages. Une case se touche de 0 à 25.
+static const uint8_t LARG5[NB_PISTES + 1] = { 50, 49, 50, 49, 50 };
 
-// Les pistes (en-tête des pages Pas et Son) : une pastille qui s'allume
-// quand la piste sonne, le nom barré de rouge quand elle est coupée, un
-// cadre de la couleur d'attente quand une coupure attend la mesure suivante.
+// Les pistes (en-tête des pages Pas et Son) : la choisie soulignée de sa teinte, les autres un point, plus gros quand elle sonne.
 static void pastilles(void)
 {
-    support_debut(4, 2, 248, RAIL_H, 5, C_PANNEAU, 0);
     int x = 4;
     for (int t = 0; t <= NB_PISTES; t++)
     {
-        int l = LARG5[t];
-        ajouter(W_PISTE, t, x, 0, l, 26);
-        bool muet = *muet_de(t);
-        bool choisi = U.piste == t, f = focus(W_PISTE, t);
         bool sonne = t == PISTE_BATTERIE && batterie_sonne();
-        bool attente = seq_coupures_en_attente() >> t & 1;
-        for (int n = 0; n < 128; n++)
-            sonne |= U.notes[n] == t + 1;
-        if (zone(cle(W_PISTE, t), sig(sig(sig(sig(choisi, f), muet), sonne), attente)))
-        {
-            sous(x, 0, l, 25);
-            if (choisi)
-                d_arrondi(x + 1, 3, l - 2, RAIL_H - 2, 4, melange(C_CASE, COUL[t], 4));
-            if (attente)
-                d_cadre(x + 1, 3, l - 2, RAIL_H - 2, 4, C_ATTENTE);
-            else if (f)
-                d_cadre(x + 1, 3, l - 2, RAIL_H - 2, 4, C_BLANC);
-            d_arrondi(x + 5, 10, 5, 5, 2, muet ? C_ETEINT : (sonne ? C_BLANC : COUL[t]));
-            int w = tx_l(x + 12, 17, l - 13, &POLICE_PETITE,
-                         choisi ? C_TEXTE : (muet ? C_LEGENDE : C_SECOND), NOMS_PISTES[t]);
-            if (muet)
-                d_rect(x + 12, 13, w, 1, C_ROUGE);      // barré
-
-            d_clip_tout();
-        }
-        x += l;
+        for (int n = 0; n < 128 && !sonne; n++)
+            sonne = U.notes[n] == t + 1;
+        segment(W_PISTE, t, x, 0, LARG5[t], 26, dire(NOMS_PISTES[t]),
+                &(segment_t){ .choisi = U.piste == t, .coupe = *muet_de(t), .attend = seq_coupures_en_attente() >> t & 1,
+                              .teinte = TEINTES_PISTES[t], .point = sonne ? PART(1.5) : PART(0.8) });
+        x += LARG5[t];
     }
-    support_fin();
 }
 
-// Les six sections des Réglages ; une septième, Rendus, quand le fragment
-// des rendus la donne (ui_rendus.h) : elles se serrent.
-static const uint8_t LARG6[NB_SECTIONS] = { 40, 37, 33, 38, 36, 64 };
-static const uint8_t LARG7[NB_SECTIONS + 1] = { 38, 34, 30, 35, 33, 44, 34 };
+// Les six sections des Réglages ; une septième, Rendus, quand son fragment la donne (pas sur la DS) : elles se serrent.
+static const uint8_t LARG6[NB_SECTIONS] = { 34, 51, 30, 38, 50, 45 };
+static const uint8_t LARG7[NB_SECTIONS + 1] = { 32, 44, 28, 34, 42, 36, 32 };
 
 static void sections(void)
 {
-    support_debut(4, 2, 248, RAIL_H, 5, C_PANNEAU, 0);
-    int x = 4;
     const int nb = NB_SECTIONS + rendus_section();
-    for (int s = 0; s < nb; s++)
+    for (int s = 0, x = 4; s < nb; s++)
     {
-        int l = nb > NB_SECTIONS ? LARG7[s] : LARG6[s];
-        ajouter(W_SECTION, s, x, 0, l, 26);
-        bool choisi = U.section == s && U.page == PAGE_REGLAGES, f = focus(W_SECTION, s);
-        if (zone(cle(W_SECTION, s), sig(sig(choisi, f), x)))
-        {
-            sous(x, 0, l, 25);
-            if (choisi)
-            {
-                d_arrondi(x + 1, 3, l - 2, RAIL_H - 2, 4, C_RELEVE);
-                d_rect(x + 5, 3, l - 10, 1, C_CREUX);
-            }
-            if (f)
-                d_cadre(x + 1, 3, l - 2, RAIL_H - 2, 4, C_BLANC);
-            tx_c(x, 17, l, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, s < NB_SECTIONS ? NOMS_SECTIONS[s] : "Rendus");
-            d_clip_tout();
-        }
+        const int l = nb > NB_SECTIONS ? LARG7[s] : LARG6[s];
+        segment(W_SECTION, s, x, 0, l, 26, dire(s < NB_SECTIONS ? NOMS_SECTIONS[s] : "Rendus"),
+                &(segment_t){ .choisi = U.section == s && U.page == PAGE_REGLAGES });
         x += l;
     }
-    support_fin();
 }
