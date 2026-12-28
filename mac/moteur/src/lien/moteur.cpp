@@ -635,11 +635,6 @@ void Moteur::veiller(bool dort) {
     }
 }
 
-void Moteur::derriere(bool oui) {
-    derriere_ = oui;
-    if (!oui) veiller(false);
-}
-
 void Moteur::transport(bool lire) {
     if (!lire) return recu(msg::Transport{0, 0}, 0);
     if (lit_) return;

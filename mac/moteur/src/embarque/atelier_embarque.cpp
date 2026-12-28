@@ -195,7 +195,7 @@ void atelier_lecture(atelier_moteur* m, int lire) {
     const std::lock_guard l(m->verrou);
     m->a_lire = lire != 0;
     const char c = 1;
-    // La prise pleine d'octets le réveille déjà ; partie, il n'y a plus personne.
+    // Un tuyau plein le réveille déjà ; fermé, il n'y a plus personne.
     if (write(m->vie[1], &c, 1) != 1) return;
 }
 

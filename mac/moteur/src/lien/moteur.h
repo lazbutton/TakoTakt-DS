@@ -102,8 +102,8 @@ public:
     void veiller(bool dort);
     bool dort() const { return dort_; }
     // L'app est passée derrière (S452) : ce qui joue joue encore, et dès que plus rien ne s'entend depuis une seconde, la veille
-    // vient d'elle-même. Revenue devant, elle se réveille.
-    void derriere(bool oui);
+    // vient d'elle-même. Revenue devant, c'est à qui appelle de la réveiller (veiller).
+    void derriere(bool oui) { derriere_ = oui; }
     // Lire ou arrêter sans l'app : l'écran verrouillé d'un téléphone, dont la page est figée. Lire refait ce que l'app a lu en
     // dernier : la boucle, ou le morceau d'où il s'est arrêté. Réveille le moteur s'il le faut.
     void transport(bool lire);
