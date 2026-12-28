@@ -1,6 +1,6 @@
 // Ce que le piano de la page Son montre (piano.c) : les notes à la main de la pieuvre.
-#ifndef PIANO_H
-#define PIANO_H
+#ifndef DESSIN_PIANO_H
+#define DESSIN_PIANO_H
 #include <stdint.h>
 
 #define PIANO_NOTES 8
