@@ -18,6 +18,13 @@ constexpr int cible_de_scene(std::uint16_t i) noexcept [[clang::nonblocking]] {
     return i >= id::scene_accords && i <= id::scene_piste8 ? i - id::scene_accords : -1;
 }
 
+// La piste dont un réglage scene.variation_* dit la variation ; −1 : ce n'en est pas un. Ils se suivent dans l'ordre des
+// pistes.
+constexpr int piste_de_variation(std::uint16_t i) noexcept [[clang::nonblocking]] {
+    static_assert(id::scene_variation_piste8 - id::scene_variation_accords == PISTES - 1 && id::scene_variation_piste6 - id::scene_variation_accords == PISTES_DE_LA_DS);
+    return i >= id::scene_variation_accords && i <= id::scene_variation_piste8 ? LES_PISTES[static_cast<std::size_t>(i - id::scene_variation_accords)] : -1;
+}
+
 constexpr void poser_bit(std::uint16_t& masque, int bit, bool oui) noexcept [[clang::nonblocking]] {
     const auto b = static_cast<std::uint16_t>(1u << bit);
     masque = static_cast<std::uint16_t>(oui ? masque | b : masque & ~b);
@@ -95,6 +102,10 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
         poser_bit(scenes[rang].jouent, cible, v != 0);
         return true;
     }
+    if (const int piste = piste_de_variation(i); piste >= 0) {
+        scenes[rang].variations[static_cast<std::size_t>(piste)] = octet(v);
+        return true;
+    }
     switch (i) {
         case id::morceau_tempo: tempo = v; return true;
         case id::morceau_swing: swing = v; return true;
@@ -152,6 +163,7 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
             case id::motif_octave: m.octave = static_cast<std::int8_t>(v); return true;
             case id::motif_energie: m.energie = v; return true;
             case id::motif_relance: m.relance = octet(v); return true;
+            case id::motif_depart: m.depart = octet(v); return true;
             default: return false;
         }
     }

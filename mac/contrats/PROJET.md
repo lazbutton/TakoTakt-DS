@@ -71,6 +71,15 @@ Une piste est un **instrument** ou un **kit** (« Un kit », ci-dessous) : la ba
 
 `motif.swing` à 50 % (sa valeur par défaut) veut dire : comme le morceau (`morceau.swing`). L'import n'écrit que celui du morceau. `fut_jeu.muet` coupe un fût, `fut_jeu.solo` l'écoute seul (il l'emporte sur les coupures et sur la scène, comme `tranche.solo` pour une piste) ; ils appartiennent au morceau, un changement de kit n'y touche pas.
 
+## Les variations
+
+Les soixante-quatre pas d'une piste en font quatre, A à D, de seize pas chacune : une mesure à la double croche (S510). Le fichier n'en dit rien : ce sont les `pas` d'un seul motif, ou les `frappes` de chaque fût.
+
+- **`motif.depart`** (0 à 3) : celle d'où part la boucle. `motif.longueur` reste ce qu'elle joue : 16 pas depuis C jouent C, 32 jouent C et D. **Passé le soixante-quatrième pas, elle reprend au premier** : 32 pas depuis D jouent D et A. La longueur d'une boucle ne dépend donc jamais de la variation.
+- **`scene.variation_accords`** à **`scene.variation_piste8`** : celle que joue chaque piste dans cette scène ; 0, par défaut, celle de la piste, puis 1 à 4 pour A à D. Pour un kit, c'est celle de ses huit fûts.
+- Ce qu'une main lance pendant qu'on joue (`piste_variation`) n'est pas au projet.
+- La version du fichier n'a pas changé, et un morceau qui ne s'en sert pas s'écrit au même octet. Une app d'avant garde ces réglages sans les jouer : elle lit la première variation.
+
 ## Un kit
 
 Huit fûts, chacun avec son son et ses frappes, au lieu d'un instrument et de ses pas. La batterie, à la tranche 4, en est un, toujours. **Toute autre piste** (les tranches 0 à 3, 8, 9 et 10) en est un si `piste.sorte` vaut « Kit » (S116) : autant de kits que de pistes, la batterie comprise.
@@ -184,6 +193,7 @@ Ce que l'app tient pour vrai du moteur, et que les messages supposent :
 - `projet_debut` oublie aussi le `.sds` du projet d'avant, et les sons du Lab : un projet sans `ds_projet` n'en a pas.
 - `effet` remet l'emplacement à ses valeurs par défaut, mais ne touche ni aux fils ni aux verrous qui le visent : l'app les retire elle-même.
 - `scene_deplacer` déplace une scène, ses réglages et la lecture ; l'app redit ensuite ce que la place a de neuf (une scène insérée) ou perdu (une scène retirée). Ses réglages redits à un autre rang feraient changer la scène qu'on entend.
+- `piste_variation` change ce que joue une piste jusqu'à la prochaine scène qui part. Elle n'est pas au projet ; l'export de la boucle rend ce qu'on entend, celui du déroulé ce que disent les scènes.
 - `partie_tenue` fait repartir de son début la scène qui finit (celle qui joue, ou la dernière seulement), pendant que la page d'un téléphone est figée. Elle n'est pas au projet, et l'export n'en sait rien.
 - `effet_deplacer` déplace l'effet, ses réglages et ce qu'il fait sonner, mais ni les fils ni les verrous : l'app redit ensuite ceux qui le suivent.
 - `plugin` et `plugin_etat` ne remettent aucun réglage par défaut. Un `effet` sur le même emplacement oublie le plugin, et son état avec lui ; `effet_deplacer` les emmène.

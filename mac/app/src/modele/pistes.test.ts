@@ -38,6 +38,7 @@ import {
   tranchePour,
   TRANCHES_DE_PISTE,
   valeurDe,
+  variationDeScene,
   type Adresse,
   type Operation,
   type Projet,
@@ -66,7 +67,10 @@ function rempli(p: Projet): Projet {
 }
 /** Une scène ne dit rien d'une piste qui n'est pas là : l'app ne l'écrit jamais, et retirer la piste l'effacerait. */
 const dUneAbsente = (p: Projet, o: Operation): boolean =>
-  o.op === 'regler' && TRANCHES_DE_PISTE.some((t) => !p.places.includes(t) && reglageDeScene(t) === o.adresse.id);
+  o.op === 'regler' &&
+  TRANCHES_DE_PISTE.some(
+    (t) => !p.places.includes(t) && [reglageDeScene(t), variationDeScene(t)].includes(o.adresse.id),
+  );
 
 /** Un projet où il reste une place, et dont chaque piste a de tout : des sons, des effets, des fils, des pas. Leurs noms
  * et leurs teintes diffèrent encore. */

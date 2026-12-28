@@ -471,6 +471,15 @@
     ]},
     {"code": 45200, "nom": "partie_tenue", "vers": "moteur", "quoi": "Dans le déroulé, une scène qui finit repart de son début, au lieu de passer à la suivante ou d'arrêter la lecture. Une scène lancée à la main part quand même, et c'est elle qui tourne ensuite. Rien au projet, rien à l'export ; vaut jusqu'à ce qu'on la rende. Pour une app passée derrière, dont la page ne peut plus relancer la scène elle-même.", "champs": [
       {"nom": "laquelle", "type": "u8", "quoi": "0 : aucune, le morceau va son chemin ; 1 : celle qui joue, quelle qu'elle soit ; 2 : la dernière seulement."}
+    ]},
+    {"code": 51000, "nom": "piste_variation", "vers": "moteur", "quoi": "Lance la variation d'une seule piste, au moment que dit morceau.depart, comme une scène ; dans le déroulé, au plus tard à la fin de la scène qui joue. Celle qui attend, redemandée, s'annule ; une autre la remplace. À l'arrêt : tout de suite. Elle l'emporte sur ce que disent la scène et la piste, jusqu'à la prochaine scène qui part. Rien au projet.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "variation", "type": "u8", "quoi": "0 à 3 : A à D ; 255 : la piste revient à ce que dit sa scène."}
+    ]},
+    {"code": 51010, "nom": "variations", "vers": "app", "quoi": "La variation que joue chaque piste, et celle qui l'attend, au moment où on l'entend. Dit quand cela change ; tant que rien n'est dit, chacune joue la première et rien n'attend. Une piste par élément : les tranches 0 à 4, puis 8 à 10. Ce qu'apportera une scène qui attend n'y est pas : position.scene_suivante la nomme.", "champs": [
+      {"nom": "jouent", "type": "u8[]", "quoi": "0 à 3 : A à D."},
+      {"nom": "attendent", "type": "u8[]", "quoi": "0 à 3 ; 255 : aucune n'attend."},
+      {"nom": "mesures", "type": "u16[]", "quoi": "La mesure du morceau (celle que compte position.mesure) où partira celle qui attend ; 0 : aucune."}
     ]}
   ],
   "erreurs": [

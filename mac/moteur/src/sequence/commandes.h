@@ -34,6 +34,7 @@ struct Commande {
         doser,          // rang : le geste du live (reg::geste::…) ; valeur : sa dose
         rouler,         // tranche ; rang : le fût ; pas : 1 à 4, 0 : lâché ; valeur : la vélocité
         tenir,          // rang : 0, 1 ou 2 (Sequenceur::tenir)
+        variation,      // tranche ; rang : 0 à 3, au-delà : ce que dit sa scène
     };
     Quoi quoi = Quoi::arreter;
     std::uint8_t tranche = 0;

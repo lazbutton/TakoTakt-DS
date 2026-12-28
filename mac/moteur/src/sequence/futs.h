@@ -67,10 +67,12 @@ inline constexpr int TOUS_LES_FUTS = (1 << FUTS) - 1;
 // Le rang de chaque frappe d'un kit parmi celles des fûts qui comptent, de la moins lourde à la plus lourde.
 class Rangs {
 public:
-    // Au fil du son, quand le motif ou les fûts qui comptent (« comptent », un bit par fût) ont changé : cinq cent douze
-    // frappes au plus, triées sur place. Une frappe d'un fût qui ne compte pas a son rang parmi les autres.
-    void compter(const Morceau& m, int tranche, int comptent) noexcept [[clang::nonblocking]] {
+    // Au fil du son, quand le motif, les fûts qui comptent (« comptent », un bit par fût) ou la variation qu'il joue ont
+    // changé : cinq cent douze frappes au plus, triées sur place. Une frappe d'un fût qui ne compte pas a son rang parmi les
+    // autres. Une frappe se repère par sa place dans la boucle, d'où qu'elle parte dans le motif.
+    void compter(const Morceau& m, int tranche, int comptent, int variation) noexcept [[clang::nonblocking]] {
         comptent_ = comptent;
+        variation_ = variation;
         nombre_ = 0;
         const int d = DIVISIONS[m.motifs[z(tranche)].division];
         const auto poids = [&](int f, int k, const Pas& p) noexcept [[clang::nonblocking]] {
@@ -81,7 +83,7 @@ public:
             for (int f = 0; f < FUTS; f++) {
                 const int voie = voie_du_fut(tranche, f), n = m.longueur_de(voie);
                 for (int k = 0; k < n; k++)
-                    if (const Pas& p = m.pas[z(voie)][z(k)]; p.actif) faire(f, k, static_cast<std::uint16_t>(poids(f, k, p)));
+                    if (const Pas& p = m.pas[z(voie)][z(pas_ecrit(variation, k))]; p.actif) faire(f, k, static_cast<std::uint16_t>(poids(f, k, p)));
             }
         };
         joue_ = {};
@@ -109,6 +111,7 @@ public:
     }
     // Ceux pour qui il est compté ; −1 : il ne l'est pas, ou plus.
     int comptent() const noexcept [[clang::nonblocking]] { return comptent_; }
+    bool vaut(int comptent, int variation) const noexcept [[clang::nonblocking]] { return comptent_ == comptent && variation_ == variation; }
     void oublier() noexcept [[clang::nonblocking]] { comptent_ = -1; }
     // Cette frappe se tait à cette énergie, sous 0.
     bool se_tait(int f, int k, int energie) const noexcept [[clang::nonblocking]] {
@@ -121,7 +124,7 @@ private:
     static constexpr std::size_t z(int i) noexcept [[clang::nonblocking]] { return static_cast<std::size_t>(i); }
     std::array<std::uint16_t, FUTS * PAS> dessous_{}, tri_{};      // combien ne pèsent pas plus qu'elle, elle comprise
     std::array<bool, FUTS> joue_{};
-    int nombre_ = 0, comptent_ = -1;
+    int nombre_ = 0, comptent_ = -1, variation_ = 0;
 };
 
 // Le pas k de la boucle du fût f, à cette énergie. Une frappe qui se tait est un pas vide : ses verrous non plus ne valent

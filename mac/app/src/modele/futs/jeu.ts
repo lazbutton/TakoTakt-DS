@@ -16,6 +16,9 @@
 //
 // Fill. La seconde moitié d'une mesure, réécrite. Un fût qu'il nomme joue ce qu'il dit, et rien d'autre ; le premier
 // fait taire tous les autres, les trois suivants les laissent jouer.
+//
+// Les places se comptent dans la boucle, d'où qu'elle parte dans le motif : la variation que joue le kit (variations.ts)
+// dit seulement quel pas écrit y tombe.
 import { FUTS, NOMBRES, reglage } from '../../gen/registre';
 import type { Operation } from '../operations';
 import { aUnKit } from '../pistes';
@@ -30,6 +33,7 @@ import {
   type Projet,
   type Reglages,
 } from '../projet';
+import { enTour, pasEcrit, variationDeLaPiste } from '../variations';
 import { longueurDuFut } from './longueur';
 
 /** Ce que dure un pas de chaque motif.division, en impulsions (24 par noire). */
@@ -151,7 +155,7 @@ export type Genre = 'ecrit' | 'ajoute' | 'retire' | 'fill';
 
 export interface FrappeJouee {
   readonly genre: Genre;
-  /** Le pas du fût qu'il lit, de 0 à 63 : au-delà de sa boucle, elle redit les premiers. */
+  /** Le pas écrit qu'il lit, de 0 à 63 : au-delà de sa boucle, elle redit les premiers. */
   readonly pas: number;
   /** Il redit un pas d'avant. */
   readonly redit: boolean;
@@ -179,7 +183,8 @@ export interface JeuDuKit {
   /** La boucle du kit, et celle de chaque fût, en pas. */
   readonly longueur: number;
   readonly longueurs: readonly number[];
-  /** Huit fûts, soixante-quatre pas chacun ; null : rien n'y est écrit, rien n'y joue. */
+  /** Huit fûts, soixante-quatre pas chacun, comptés depuis le début de la boucle ; null : rien n'y est écrit, rien n'y
+   * joue. */
   readonly futs: readonly (readonly (FrappeJouee | null)[])[];
 }
 
@@ -191,6 +196,8 @@ export interface Contexte {
   readonly comptent?: readonly boolean[] | undefined;
   /** Ce qu'ajoute la main, de −1 à 1 (live.energie). */
   readonly main?: number;
+  /** La variation que joue le kit, de 0 à 3 ; absente : la sienne (motif.depart). */
+  readonly variation?: number;
   readonly fill?: Fill | null;
 }
 
@@ -275,7 +282,8 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
   const pas = divisionDe(motif);
   const energie = energieDuKit(p, tranche, contexte);
   const longueurs = FUTS.map((_, f) => (piste === undefined ? NOMBRES.pas : longueurDuFut(piste, f)));
-  const frappes = FUTS.map((_, f) => piste?.futs[f]?.frappes ?? []);
+  const variation = contexte.variation ?? (piste === undefined ? 0 : variationDeLaPiste(piste));
+  const frappes = FUTS.map((_, f) => enTour(piste?.futs[f]?.frappes ?? [], variation));
   const compte = (f: number): boolean => contexte.comptent?.[f] ?? true;
   const { nb, dessous } = energie < 0 ? rangs(frappes, longueurs, pas, compte) : { nb: 0, dessous: () => 0 };
   const seuil = Math.min(Math.floor((-energie * nb) / ENERGIE_MAX), nb - 1);
@@ -285,7 +293,7 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
     const joue = siennes.some((x) => valeurParmi(x.reglages, actif) === 1);
     return siennes.map((x, k) => {
       const place = ((k * pas) % MESURE) / DOUBLE_CROCHE;
-      const base = { pas: k, redit: false, roule: false, tune: 0 };
+      const base = { pas: pasEcrit(variation, k), redit: false, roule: false, tune: 0 };
       if (valeurParmi(x.reglages, actif) === 1) {
         const coups = valeurParmi(x.reglages, roulement);
         const force = valeurParmi(x.reglages, velocite);
@@ -309,7 +317,15 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
     const place = (((k - fill.debut) * pas) / DOUBLE_CROCHE) % MOITIE;
     const c = siens?.find(([ou]) => ou === place);
     if (c !== undefined)
-      return { genre: 'fill', pas: tour, redit, force: c[1], coups: c[2] ?? 1, roule: false, tune: c[3] ?? 0 };
+      return {
+        genre: 'fill',
+        pas: pasEcrit(variation, tour),
+        redit,
+        force: c[1],
+        coups: c[2] ?? 1,
+        roule: false,
+        tune: c[3] ?? 0,
+      };
     return x === null || x.genre === 'ajoute' ? null : { ...x, genre: 'retire' };
   };
 
@@ -331,7 +347,7 @@ export function jeuDuKit(p: Projet, tranche: number, contexte: Contexte = {}): J
 export function ecrireLEnergie(
   p: Projet,
   tranche: number,
-  { scene = null, main = 0, comptent }: Contexte = {},
+  { scene = null, main = 0, comptent, variation }: Contexte = {},
 ): Operation | null {
   const piste = p.pistes[tranche];
   if (piste === undefined || !aUnKit(p, tranche)) return null;
@@ -340,14 +356,21 @@ export function ecrireLEnergie(
     ...(tranche === BATTERIE && scene !== null ? [auMorceau('scene.energie', scene)] : []),
   ].filter((a) => valeurDe(p, a) !== 0);
   if (rendues.length === 0 && energieDuKit(p, tranche, { scene, main }) === 0) return null;
-  const { futs, longueurs } = jeuDuKit(p, tranche, { scene, main, comptent });
+  const { futs, longueurs } = jeuDuKit(p, tranche, {
+    scene,
+    main,
+    comptent,
+    ...(variation === undefined ? {} : { variation }),
+  });
   const operations = futs.flatMap((l, f): Operation[] => {
     if (comptent?.[f] === false) return [];
     const avant = piste.futs[f]?.frappes ?? [];
+    // Ce qu'on entend, au pas écrit où il se lit.
+    const lus = new Map(l.slice(0, longueurs[f]).flatMap((j) => (j === null ? [] : [[j.pas, j] as const])));
     let change = false;
     const apres = avant.map((x, k): Pas => {
-      const j = k < (longueurs[f] ?? 0) ? l[k] : null;
-      if (j === null || j === undefined || (j.genre === 'ecrit' && !j.roule)) return x;
+      const j = lus.get(k);
+      if (j === undefined || (j.genre === 'ecrit' && !j.roule)) return x;
       change = true;
       if (j.genre === 'retire') return PAS_VIDE;
       if (j.genre === 'ecrit') return { ...x, reglages: { ...x.reglages, 'frappe.roulement': j.coups } };

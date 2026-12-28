@@ -159,7 +159,7 @@ void ProjetDit::noter(const msg::Message& m) {
     }
 }
 
-std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> jouent) const {
+std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> jouent, const std::optional<Variations>& variations) const {
     std::vector<std::uint8_t> o;
     msg::coder(msg::ProjetDebut{}, o);
     for (const auto& [nom, octets] : sons_) msg::coder(msg::SonLab{nom, {octets}}, o);
@@ -175,6 +175,14 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
     if (jouent) {
         for (const std::uint8_t t : LES_PISTES) reglages[{t, 0, reg::id::tranche_muet}] = (*jouent >> cible_de_piste(t) & 1) != 0 ? 0 : 1;
         for (std::uint16_t f = 0; f < FUTS; f++) reglages[{reg::tranche::batterie, f, reg::id::fut_jeu_muet}] = (*jouent >> (CIBLE_FUT + f) & 1) != 0 ? 0 : 1;
+    }
+    if (variations) {
+        std::erase_if(reglages, [](const auto& r) {
+            const std::uint16_t id = std::get<2>(r.first);
+            return id == reg::id::motif_depart || (id >= reg::id::scene_variation_accords && id <= reg::id::scene_variation_piste8);
+        });
+        for (std::size_t i = 0; i < LES_PISTES.size(); i++)
+            if ((*variations)[i] != 0) reglages[{LES_PISTES[i], 0, reg::id::motif_depart}] = (*variations)[i];
     }
     msg::Reglages lot;
     auto vider = [&] {

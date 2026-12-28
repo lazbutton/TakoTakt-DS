@@ -56,6 +56,12 @@ constexpr std::uint16_t numero_de_la_frappe(int tranche, int rang) noexcept [[cl
     return static_cast<std::uint16_t>(tranche == BATTERIE ? rang : PAS + rang);
 }
 
+// Les soixante-quatre pas d'une piste font quatre variations de seize, A à D (S510). Celle que joue sa boucle est l'endroit
+// où elle commence à lire ; passé le dernier pas, elle reprend au premier.
+inline constexpr int PAS_PAR_VARIATION = 16;
+inline constexpr int VARIATIONS = PAS / PAS_PAR_VARIATION;
+constexpr int pas_ecrit(int variation, int k) noexcept [[clang::nonblocking]] { return (variation * PAS_PAR_VARIATION + k) % PAS; }
+
 // Une cible se coupe ou s'écoute seule. Un ensemble de cibles est un masque, un bit par cible.
 inline constexpr std::uint16_t TOUTES = 0xFFFF;
 static_assert(TOUTES == (1u << CIBLES) - 1);
@@ -96,6 +102,7 @@ struct Motif {
     bool suit = false;
     double energie = 0;             // d'un kit : de −50 à 50 (futs.h)
     std::uint8_t relance = 0;       // d'un kit : un fill tous les 0, 4, 8 ou 16 mesures, le rang du choix
+    std::uint8_t depart = 0;        // la variation qu'elle joue, de 0 à 3
 };
 
 struct Accord {
@@ -107,6 +114,7 @@ struct Scene {
     std::uint8_t cycle = 0;         // en mesures
     std::uint16_t jouent = 0;       // les cibles qu'elle fait jouer
     double energie = 0;             // ce qu'elle ajoute à celle de la batterie
+    std::array<std::uint8_t, TRANCHES> variations{};    // par tranche : 0, celle de la piste ; 1 à 4, A à D
 };
 
 class Morceau {
@@ -136,6 +144,13 @@ public:
         const auto t = static_cast<std::size_t>(piste_de(voie));
         const int sienne = est_un_fut(voie) ? boucles[t][static_cast<std::size_t>(fut_de(voie))] : 0;
         return sienne > 0 ? sienne : motifs[t].longueur;
+    }
+
+    // La variation que joue cette piste dans cette scène, de 0 à 3, tant qu'aucune n'est lancée à la main.
+    int variation_de(int tranche, int scene) const noexcept [[clang::nonblocking]] {
+        const auto t = static_cast<std::size_t>(tranche);
+        const int dite = scenes[static_cast<std::size_t>(scene)].variations[t];
+        return dite > 0 ? dite - 1 : motifs[t].depart;
     }
 
     bool est_un_kit(int tranche) const noexcept [[clang::nonblocking]] { return (kits >> tranche & 1) != 0; }

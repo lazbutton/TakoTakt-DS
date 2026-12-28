@@ -7,6 +7,7 @@ Du TypeScript pur : ni écran, ni Electron, ni horloge. Tout s'importe de `model
 | `kit.ts`        | le kit d'un projet neuf, et ce que pose le choix d'un modèle sur un fût                                                 |
 | `projet.ts`     | les types, le projet nu, où se range chaque réglage, lire une valeur                                                    |
 | `pistes.ts`     | les pistes : leur place, leur sorte, leur nom, leur teinte, la prochaine tranche libre                                  |
+| `variations.ts` | les quatre variations d'une piste : laquelle joue, quel pas elle lit                                                    |
 | `lire.ts`       | un fichier vers un projet : version, migrations, validation (`ErreurProjet`, rien d'autre)                              |
 | `ecrire.ts`     | un projet vers un fichier : toujours les mêmes octets pour le même projet                                               |
 | `operations.ts` | tout ce qui change un projet, et son inverse                                                                            |
@@ -48,6 +49,20 @@ aUnKit(p, t); // la batterie, ou un kit de plus ; estUnKit(t, piste) sans le pro
 
 - **Un kit de plus** (S116 ; `contrats/PROJET.md`, « Un kit ») : une piste d'instrument dont `piste.sorte` vaut 1. Elle a huit `futs` et aucun `pas`, comme la batterie, et sa sorte est « batterie ». **`t === BATTERIE` ne dit donc plus « un kit »** : `aUnKit`. Un réglage a sa place sur l'un ou sur l'autre, pas sur les deux (`aSaPlace` ; `adresseValide` répond oui des deux côtés, l'adresse ne dépendant pas de la sorte) ; `reglageVise` et `cheminPas` prennent donc ce qu'est la piste. Autant de kits que de pistes : il n'y a pas d'autre borne.
 - **Ce que vise un fil ou un verrou** dépend de ce qu'est la piste : `viseSurLaPiste(p, tranche, cible, 'fil')` le lit dans le projet. `reglageVise`, sans qu'on lui dise « kit », prend la batterie pour le seul.
+
+## Les variations (`variations.ts`)
+
+Les soixante-quatre pas d'une piste en font quatre, A à D, de seize pas (S510 ; `contrats/PROJET.md`, « Les variations »). Deux réglages comme les autres : `motif.depart` pour la piste, `variationDeScene(tranche)` (`scene.variation_basse`…) pour une scène, où 0 veut dire « celle de la piste ».
+
+```ts
+variationJouee(p, t, scene); // 0 à 3 ; scene null : celle de la piste
+pasEcrit(variation, k); // le pas écrit (0 à 63) que lit la boucle à son pas k
+enTour(pas, variation); // une rangée, dans l'ordre où la boucle la lit
+```
+
+- **Ce qui dessine ou écrit un motif lit la variation qui joue** : `jeuDuKit` et `ecrireLEnergie` prennent `variation` (par défaut, celle de la piste) ; `oreille` écrit dans celle de la piste, et rend des pas écrits.
+- **Une piste dupliquée** joue dans chaque scène la variation de l'original ; retirée, les scènes oublient la sienne.
+- **Lancer une variation en jouant** n'est pas une opération : le message `piste_variation` (`VARIATION_DE_LA_SCENE` pour la rendre à sa scène), et `magasin.variations` pour savoir laquelle s'entend et laquelle attend. Elle l'emporte sur `motif.depart` jusqu'à la prochaine scène : une page qui change celle de la piste pendant qu'une main en tient une autre ne s'entendrait pas.
 
 **Un fichier vient de n'importe où** : ce qu'il nomme (une sorte d'effet, une source, une famille) ne s'emploie comme clé d'un objet qu'après `Object.hasOwn`, sinon « constructor » y trouve toujours quelque chose. `essais/unitaires/fuzz.test.ts` abîme de vrais fichiers et le vérifie. Un fichier de plus de 8 Mo n'est pas lu.
 
@@ -268,7 +283,7 @@ La forme : `contrats/PROJET.md`, « Un son du Lab ». `importerProjet(vidage, sd
 
 ## Ce que joue un kit (`futs/jeu.ts`, S301)
 
-`jeuDuKit(p, tranche, { scene, main, fill })` rend huit fûts de soixante-quatre pas : ce qu'on entend, et d'où ça vient (`genre` : `ecrit`, `ajoute`, `retire`, `fill`). Un dessin des pas d'un kit passe par lui, jamais par les seuls réglages : l'énergie et un fill changent ce qui joue sans rien écrire. `comptent` : les fûts que la scène fait jouer (`futsDeLaScene`), à qui l'énergie compare une frappe ; ce que montre l'écran vient tout fait de `jeuMontre` (`modes/zones/futs/jeu.svelte.ts`). `fill` : `fillTenu(live.fill)`, ou `fillDeLaMesure(p, tranche, mesure, depuis)` pour celui qui vient seul. `ecrireLEnergie` : l'opération de « Write it ». `longueurDuFut` : la seule façon de lire la boucle d'un fût. La même loi est dans le moteur (`moteur/src/sequence/futs.h`), jugée sur les mêmes vecteurs.
+`jeuDuKit(p, tranche, { scene, main, fill, variation })` rend huit fûts de soixante-quatre pas : ce qu'on entend, et d'où ça vient (`genre` : `ecrit`, `ajoute`, `retire`, `fill`). Un dessin des pas d'un kit passe par lui, jamais par les seuls réglages : l'énergie et un fill changent ce qui joue sans rien écrire. `comptent` : les fûts que la scène fait jouer (`futsDeLaScene`), à qui l'énergie compare une frappe ; ce que montre l'écran vient tout fait de `jeuMontre` (`modes/zones/futs/jeu.svelte.ts`). `fill` : `fillTenu(live.fill)`, ou `fillDeLaMesure(p, tranche, mesure, depuis)` pour celui qui vient seul. `ecrireLEnergie` : l'opération de « Write it ». `longueurDuFut` : la seule façon de lire la boucle d'un fût. La même loi est dans le moteur (`moteur/src/sequence/futs.h`), jugée sur les mêmes vecteurs.
 
 ## Ajouter
 

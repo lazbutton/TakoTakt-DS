@@ -33,6 +33,14 @@
     "scene.piste6": {"code": 782, "genre": "bascule", "unite": "", "choix": 0},
     "scene.piste7": {"code": 783, "genre": "bascule", "unite": "", "choix": 0},
     "scene.piste8": {"code": 784, "genre": "bascule", "unite": "", "choix": 0},
-    "scene.energie": {"code": 785, "genre": "continu", "unite": "", "choix": 0}
+    "scene.energie": {"code": 785, "genre": "continu", "unite": "", "choix": 0},
+    "scene.variation_accords": {"code": 786, "genre": "choix", "unite": "", "choix": 5},
+    "scene.variation_basse": {"code": 787, "genre": "choix", "unite": "", "choix": 5},
+    "scene.variation_arpege": {"code": 788, "genre": "choix", "unite": "", "choix": 5},
+    "scene.variation_melodie": {"code": 789, "genre": "choix", "unite": "", "choix": 5},
+    "scene.variation_batterie": {"code": 790, "genre": "choix", "unite": "", "choix": 5},
+    "scene.variation_piste6": {"code": 791, "genre": "choix", "unite": "", "choix": 5},
+    "scene.variation_piste7": {"code": 792, "genre": "choix", "unite": "", "choix": 5},
+    "scene.variation_piste8": {"code": 793, "genre": "choix", "unite": "", "choix": 5}
   }
 }

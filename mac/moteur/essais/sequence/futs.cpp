@@ -137,6 +137,7 @@ ESSAI(futs_les_vecteurs_d_energy_et_de_fill) {
         k.a.s->lancer_scene(0);
         regler(k.a, BATTERIE_, 0, id::motif_longueur, c["longueur"].n);
         regler(k.a, BATTERIE_, 0, id::motif_division, c["division"].n);
+        if (c["variation"].genre == Json::nombre) regler(k.a, BATTERIE_, 0, id::motif_depart, c["variation"].n);
         const double pas = k.a.s->par_impulsion() * seq::DIVISIONS[static_cast<std::size_t>(c["division"].n)];
         const auto jouer = [&] {
             k.lire();

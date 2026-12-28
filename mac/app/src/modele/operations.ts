@@ -74,6 +74,7 @@ import {
   type Sorte,
 } from './projet';
 import type { FichierSon } from './sons';
+import { variationDeScene } from './variations';
 
 /** Ce qui porte un nom. */
 export type Nommable =
@@ -601,18 +602,19 @@ export function chargerSon(
 
 // --- Les pistes elles-mêmes -----------------------------------------------------------------------
 
-/** Ce que disent les scènes d'une piste ; pour la batterie, de ses fûts aussi. (D'un autre kit, elles disent s'il joue :
- * ses fûts ne suivent que fut_jeu, contrats/PROJET.md.) */
+/** Ce que disent les scènes d'une piste : si elle joue, et quelle variation ; pour la batterie, de ses fûts aussi. (D'un
+ * autre kit, rien de ses fûts : ils ne suivent que fut_jeu, contrats/PROJET.md.) */
 function reglagesDesScenes(tranche: number): readonly IdReglage[] {
   const sien = reglageDeScene(tranche);
   const futs =
     tranche === BATTERIE
       ? Array.from({ length: NOMBRES.futs }, (_, f) => reglageNomme(`scene.fut${f + 1}`)?.id ?? null)
       : [];
-  return [sien, ...futs].filter((id) => id !== null);
+  return [sien, variationDeScene(tranche), ...futs].filter((id) => id !== null);
 }
 
-/** Les scènes disent de cette tranche ce qu'elles disent de l'autre ; null : elles l'oublient, et elle y joue. */
+/** Les scènes disent de cette tranche ce qu'elles disent de l'autre ; null : elles l'oublient, et elle y joue sa
+ * variation à elle. */
 function dansLesScenes(p: Projet, tranche: number, comme: number | null): Projet {
   const sources = comme === null ? [] : reglagesDesScenes(comme);
   return reglagesDesScenes(tranche).reduce(
