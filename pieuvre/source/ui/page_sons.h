@@ -58,33 +58,60 @@ static int note_piano(int px, int py)
     return base + 12 * (k / 7) + BLANCHES[k % 7];
 }
 
-// Le piano au trait ; les touches qui sonnent en blanc de la teinte de la piste.
-static void piano(void)
+// Le piano au trait, des colonnes xa à xb - 1 ; les touches qui sonnent (`on`, un bit par note depuis la plus grave) en blanc de la teinte de
+// la piste.
+static void peindre_piano(int xa, int xb, uint32_t on)
 {
-    ajouter(W_PIANO, 0, PIANO_X, PIANO_Y, PIANO_BLANCHES * PIANO_TOUCHE, PIANO_H);
-    const int base = base_clavier();
-    uint32_t s = sig(base, U.piste);
-    for (int n = base; n <= base + 24; n++)
-        s = sig(s, U.notes[n] == U.piste + 1);
-    if (!zone(cle(W_PIANO, 0), s))
-        return;
-    const vue_t V = place_neuve(BAS, PIANO_X - 2, PIANO_Y - 2, PIANO_BLANCHES * PIANO_TOUCHE + 4, PIANO_H + 4);
+    const vue_t V = place_neuve(BAS, xa, PIANO_Y - 2, xb - xa, PIANO_H + 4);
     const vue_t F = vue_gras(&V, PART(0.7)), T = vue_teinte(&V, TEINTES_PISTES[U.piste]);
-    cadre(&V, PX(PIANO_X - 1), PX(PIANO_Y - 1), PX(PIANO_BLANCHES * PIANO_TOUCHE + 2), PX(PIANO_H + 2), PX(3), GRIS_MOT);
+    const int droite = PIANO_X + PIANO_BLANCHES * PIANO_TOUCHE;
+    if (xa > PIANO_X + 4 && xb < droite - 4)
+        for (int k = 0; k < 2; k++)             // du cadre, on ne voit ici que ses deux longs côtés
+            ligne(&V, PX(xa - 4), k ? PX(PIANO_Y + PIANO_H) : PX(PIANO_Y), PX(xb + 4), k ? PX(PIANO_Y + PIANO_H) : PX(PIANO_Y), GRIS_MOT);
+    else
+        cadre(&V, PX(PIANO_X - 1), PX(PIANO_Y - 1), PX(PIANO_BLANCHES * PIANO_TOUCHE + 2), PX(PIANO_H + 2), PX(3), GRIS_MOT);
+    #define DEDANS(x, l) ((x) < xb + 2 && (x) + (l) > xa - 2)
     for (int i = 1; i < PIANO_BLANCHES; i++)
-        ligne(&F, PX(PIANO_X + i * PIANO_TOUCHE), PX(PIANO_Y + 1), PX(PIANO_X + i * PIANO_TOUCHE), PX(PIANO_Y + PIANO_H - 1), FAIBLE);
+        if (DEDANS(PIANO_X + i * PIANO_TOUCHE, 1))
+            ligne(&F, PX(PIANO_X + i * PIANO_TOUCHE), PX(PIANO_Y + 1), PX(PIANO_X + i * PIANO_TOUCHE), PX(PIANO_Y + PIANO_H - 1), FAIBLE);
     for (int i = 0; i < PIANO_BLANCHES; i++)
-        if (U.notes[base + 12 * (i / 7) + BLANCHES[i % 7]] == U.piste + 1)
+        if (on >> (12 * (i / 7) + BLANCHES[i % 7]) & 1 && DEDANS(PIANO_X + i * PIANO_TOUCHE, PIANO_TOUCHE))
             cadre(&T, PX(PIANO_X + i * PIANO_TOUCHE), PX(PIANO_Y), PX(PIANO_TOUCHE), PX(PIANO_H), PX(2), BLANC);
     for (int i = 0; i < PIANO_BLANCHES - 1; i++)
     {
-        if (i % 7 == 2 || i % 7 == 6)
-            continue;
         const int x = PIANO_X + (i + 1) * PIANO_TOUCHE - 5;
-        const bool on = U.notes[base + 12 * (i / 7) + BLANCHES[i % 7] + 1] == U.piste + 1;
+        if (i % 7 == 2 || i % 7 == 6 || !DEDANS(x, 10))
+            continue;
+        const bool elle_sonne = on >> (12 * (i / 7) + BLANCHES[i % 7] + 1) & 1;
         vider(&V, x, PIANO_Y, 10, PIANO_NOIRE_H);
-        cadre(on ? &T : &V, PX(x), PX(PIANO_Y - 1), PX(10), PX(PIANO_NOIRE_H + 1), PX(2), on ? BLANC : GRIS_MOT);
+        cadre(elle_sonne ? &T : &V, PX(x), PX(PIANO_Y - 1), PX(10), PX(PIANO_NOIRE_H + 1), PX(2), elle_sonne ? BLANC : GRIS_MOT);
     }
+    #undef DEDANS
+}
+
+// Une note qui commence ou finit ne fait refaire que ses touches : le piano entier coûte cinq millisecondes.
+static void piano(void)
+{
+    static uint32_t vues;               // les notes que montre l'écran
+    ajouter(W_PIANO, 0, PIANO_X, PIANO_Y, PIANO_BLANCHES * PIANO_TOUCHE, PIANO_H);
+    const int base = base_clavier();
+    uint32_t on = 0;
+    for (int n = 0; n <= 24; n++)
+        on |= (uint32_t)(U.notes[base + n] == U.piste + 1) << n;
+    const bool tout = zone(cle(W_DECOR, 33), sig(base, U.piste)), bouge = zone(cle(W_PIANO, 0), sig(on, 1));
+    if (tout)
+        peindre_piano(PIANO_X - 2, PIANO_X + PIANO_BLANCHES * PIANO_TOUCHE + 2, on);
+    else if (bouge)
+        for (int i = 0; i < PIANO_BLANCHES; i++)
+        {
+            const uint32_t change = on ^ vues;
+            const int note = 12 * (i / 7) + BLANCHES[i % 7], x = PIANO_X + i * PIANO_TOUCHE;
+            if (change >> note & 1)
+                peindre_piano(x - 2, x + PIANO_TOUCHE + 2, on);
+            if (i < PIANO_BLANCHES - 1 && i % 7 != 2 && i % 7 != 6 && change >> (note + 1) & 1)
+                peindre_piano(x + PIANO_TOUCHE - 7, x + PIANO_TOUCHE + 7, on);
+        }
+    vues = on;
 }
 
 // − ou + de l'octave du piano.
@@ -279,6 +306,12 @@ static const char *nom_de_place(int k)
     return i < 0 ? "" : DU_CHEF.page[i];
 }
 
+// Ce qu'est le son de la piste, sur la ligne de son nom.
+static void bande_piano(void)
+{
+    bande_son(U.piste, NULL, resume_ecrit(resume_du_son));
+}
+
 static void bande_sons(void)
 {
     if (batterie_choisie())
@@ -302,7 +335,10 @@ static void bande_sons(void)
             snprintf(t, sizeof(t), "%s", dire("Sample"));
     }
     else
-        resume_du_son(t, sizeof(t));
+    {
+        bande_piano();
+        return;
+    }
     bande_son(U.piste, NULL, t);
 }
 
@@ -376,13 +412,6 @@ static void haut_sons(void)
             haut_dessin(dessin_ciel, &E);
     }
     bande_sons();
-}
-
-static void bande_piano(void)
-{
-    char t[96];
-    resume_du_son(t, sizeof(t));
-    bande_son(U.piste, NULL, t);
 }
 
 // La pieuvre au clavier : ses mains sur les notes qui sonnent ; à défaut, sur la dernière jouée.

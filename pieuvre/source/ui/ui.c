@@ -288,7 +288,7 @@ static void accorder_samples(void)
 void ui_tache(void)
 {
     scanKeys();
-    uint32_t appuye = keysDown(), lache = keysUp(), tenu = keysHeld(), rep = keysDownRepeat();
+    uint32_t appuye = keysDown(), lache = keysUp(), tenu = keysHeld() | tenir_touches(), rep = keysDownRepeat();
 
     if (U.message_images > 0)
         U.message_images--;
@@ -439,6 +439,7 @@ void ui_tache(void)
     }
 
     tactile(appuye, tenu, lache);
+    tenir_stylet();
     seq_piste_clavier(U.page == PAGE_ACCORDS ? PISTE_ACCORDS : U.piste);
     apprendre();
 
@@ -682,8 +683,8 @@ void ui_init(projet_t *projet, config_t *config)
         U.sous[groupe_mesure] = MESURE_PAGE / 10 - 5;
     U.sons_ouverts = MESURE_PAGE == 58;
     U.piste = MESURE_PAGE == 59 ? PISTE_BATTERIE : 0;
-#elif MESURE_PAGE >= 40                 // 40 Jouer, 41 Scènes, 42 Tenir, 43 Mixage
-    U.page = PAGE_JOUER + MESURE_PAGE % 10;
+#elif MESURE_PAGE >= 40                 // 40 Jouer, 41 Scènes, 42 Tenir, 43 Mixage, 44 Tenir, tout tenu
+    U.page = MESURE_PAGE == 44 ? PAGE_GESTES : PAGE_JOUER + MESURE_PAGE % 10;
 #elif MESURE_PAGE == 36                 // les réseaux
     U.page = PAGE_WIFI;
 #elif MESURE_PAGE >= 30                 // 30 à 35 : les sections de Réglages

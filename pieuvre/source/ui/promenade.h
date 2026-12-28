@@ -2,10 +2,33 @@
 // vingt-cinq images : les cinq pistes, les accords, tous les onglets et sous-pages de Son, Réglages, Live ; puis chaque case dont la croix
 // change le dessin du haut. S'il y a des projets sur la carte, elle commence chaque tour par en ouvrir un, le suivant, et l'enregistre.
 //
+// PAGE=44, et la page « LIVE tenir, tout » du tour : les quatre gestes de Tenir tenus à la fois, le stylet qui tourne sans s'arrêter.
+//
 // Au journal de l'émulateur, une fois par minute : « Etape », ce que chaque page a coûté au pire (la première image du haut, celle du bas, puis
 // la plus longue d'après, en µs, le son ôté) ; « Pointe », chaque passage d'une page à l'autre qui a fait une demi-seconde à 78 pour cent ou
 // plus ; « Minute », ce que la charge a fait de pire. Écrire coûte : rien n'est relevé dans la seconde qui suit, et rien ne s'écrit entre-temps.
 // promenade.sh en fait le tableau. (Sans « % » : melonDS y chercherait une variable.)
+#if defined(MESURE_PAGE) && (MESURE_PAGE == 9 || MESURE_PAGE == 44)
+static bool tout_tenir = MESURE_PAGE == 44;
+static uint32_t tenir_touches(void)
+{
+    return tout_tenir ? KEY_Y | KEY_X | KEY_B : 0;
+}
+static void tenir_stylet(void)
+{
+    static uint32_t n;
+    if (!tout_tenir)
+        return;
+    n += 700;
+    U.xy_tenu = true;
+    U.xy_x = 60 * sinus((int)n) / 16384;
+    U.xy_y = 44 * sinus((int)(n * 3 / 2)) / 16384;
+}
+#else
+#define tenir_touches() 0u
+#define tenir_stylet() (void)0
+#endif
+
 #if defined(MESURE_PAGE) && MESURE_PAGE == 9
 #define PROMENADE_PAR 25                // images par page
 
@@ -38,6 +61,7 @@ static const etape_t ETAPES[] =
     { "RESEAUX", MODE_COMPO, PAGE_WIFI, 0, 0, 0, -1 }, { "CLAVIER", MODE_COMPO, PAGE_CLAVIER, 0, 0, 0, -1 },
     { "LIVE jouer", MODE_LIVE, PAGE_JOUER, 0, 0, 0, -1 }, { "LIVE scenes", MODE_LIVE, PAGE_SCENES, 0, 0, 0, -1 },
     { "LIVE tenir", MODE_LIVE, PAGE_GESTES, 0, 0, 0, -1 }, { "LIVE mixage", MODE_LIVE, PAGE_MIXAGE, 0, 0, 0, -1 },
+    { "LIVE tenir, tout", MODE_LIVE, PAGE_GESTES, 0, 1, 0, -1 },
     // Les cases dont la croix change le dessin
     { "REGLAGES horloge", MODE_COMPO, PAGE_REGLAGES, 0, SECTION_LECTURE, 0, F_HORLOGE }, { "REGLAGES echo", MODE_COMPO, PAGE_REGLAGES, 0, SECTION_LECTURE, 0, F_ECHO_R },
     { "REGLAGES casque", MODE_COMPO, PAGE_REGLAGES, 0, SECTION_LECTURE, 0, F_JACK }, { "REGLAGES processeur", MODE_COMPO, PAGE_REGLAGES, 0, SECTION_LECTURE, 0, F_PROC },
@@ -117,6 +141,7 @@ static void promener_montrer(const etape_t *E)
     else
         changer_page(E->page);
     U.piste = E->piste;
+    tout_tenir = E->page == PAGE_GESTES && E->a;
     if (E->page == PAGE_PAS)
         U.onglet_pas = E->a;
     else if (E->page == PAGE_ACCORDS)

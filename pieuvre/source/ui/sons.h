@@ -344,8 +344,14 @@ static int debut_famille(int f)
                 return k;
         return -1;
     }
-    int k = prereglage_nomme(FAMILLES[f][0]);
-    return strcmp(PREREGLAGES[k].nom, FAMILLES[f][0]) ? -1 : k;
+    // (les préréglages ne bougent pas : cherchés une fois, à la première demande ; 0 : pas encore, 1 : absent)
+    static int16_t DEBUTS[FAMILLE_CARTE];
+    if (!DEBUTS[f])
+    {
+        const int k = prereglage_nomme(FAMILLES[f][0]);
+        DEBUTS[f] = (int16_t)(strcmp(PREREGLAGES[k].nom, FAMILLES[f][0]) ? 1 : k + 2);
+    }
+    return DEBUTS[f] - 2;
 }
 
 // La famille du son à la place p : la dernière qui commence avant lui (−1 : aucune).
