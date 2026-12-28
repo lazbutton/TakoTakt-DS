@@ -119,7 +119,7 @@ static bool image_due(uint32_t s, bool vit)
 #if defined(MESURE_PAGE) && MESURE_PAGE == 3
     vit = false;            // ce que coûte la page sans que rien ne vive en haut
 #endif
-    if ((s != HD.etat || vit) && cadence_prete())
+    if ((s != HD.etat && cadence_prete()) || (vit && cadence_reposee()))
     {
         HD.etat = s;
         HD.image++;
@@ -133,7 +133,8 @@ static bool image_due(uint32_t s, bool vit)
 // notes, soixante fois par seconde, coûteraient un centième du processeur). À appeler d'abord ; vrai : la page rend la main.
 static bool haut_attend(void)
 {
-    if (!seq_joue() || cadence_prete())
+    // (sous le doigt ou sous A, l'état a pu changer : on n'attend que la cadence)
+    if (!seq_joue() || (U.touche >= 0 || U.a_tenu ? cadence_prete() : cadence_reposee()))
         return false;
     // (l'écran vient d'être oublié : la même image, tout de suite. Une zone ne se demande qu'une fois par passage : deux, et tout l'écran se
     // referait sans fin)

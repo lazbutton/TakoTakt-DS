@@ -1,7 +1,6 @@
 // make MESURE=2 PAGE=9 : la ROM se promène seule sur toutes les pages, pendant que la démo joue (outils/promenade.sh). Une page toutes les
 // vingt-cinq images : les cinq pistes, les accords, tous les onglets et sous-pages de Son, Réglages, Live ; puis chaque case dont la croix
-// change le dessin du haut. À la fin d'un tour, elle ouvre un projet de la carte, l'enregistre, et recommence avec lui ; au tour d'après, le
-// projet suivant.
+// change le dessin du haut. S'il y a des projets sur la carte, elle commence chaque tour par en ouvrir un, le suivant, et l'enregistre.
 //
 // Au journal de l'émulateur, une fois par minute : « Etape », ce que chaque page a coûté au pire (la première image du haut, celle du bas, puis
 // la plus longue d'après, en µs, le son ôté) ; « Pointe », chaque passage d'une page à l'autre qui a fait une demi-seconde à 78 pour cent ou
@@ -69,7 +68,8 @@ static struct
     } pointes[NB_ETAPES + 3];           // par page qu'on vient d'ouvrir (celle d'avant est toujours la même)
     int son, ecran, libre;              // la dernière demi-seconde vue
     char ouvert[48];
-} PR = { .vue = -1 };
+    uint32_t fenetres, sommes[3];       // les demi-secondes relevées ; le son, l'écran et le total, additionnés
+} PR = { .vue = -1, .etape = NB_ETAPES };
 
 static const char *promener_nom(int e)
 {
@@ -102,7 +102,9 @@ static void promener_dire(void)
                     promener_nom((e + NB_ETAPES + 2) % (NB_ETAPES + 3)), promener_nom(e));
         entre_deux();
     }
-    fprintf(stderr, "Minute %d : au pire %d, %u decrochages\n", PR.images / 3600, PR.pire, (unsigned)audio_decrochages());
+    const uint32_t n = PR.fenetres + !PR.fenetres;
+    fprintf(stderr, "Minute %d : au pire %d, en moyenne %u (son %u, ecran %u), %u decrochages\n", PR.images / 3600, PR.pire, (unsigned)(PR.sommes[2] / n),
+            (unsigned)(PR.sommes[0] / n), (unsigned)(PR.sommes[1] / n), (unsigned)audio_decrochages());
     PR.sourd = 60;
 }
 
@@ -142,6 +144,10 @@ static void promener(void)
     if (PR.images > 600 && !PR.sourd && PR.vue >= 0 && (son != PR.son || ecran != PR.ecran || libre != PR.libre))
     {
         const int total = 100 - libre;
+        PR.fenetres++;
+        PR.sommes[0] += (uint32_t)son;
+        PR.sommes[1] += (uint32_t)ecran;
+        PR.sommes[2] += (uint32_t)total;
         PR.pire = maxi(PR.pire, total);
         if (total >= 78)
         {

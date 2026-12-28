@@ -416,7 +416,7 @@ static struct
     bool frais, perdu;
 } etages[2][3];
 static int etage_ici;
-static bool a_perdre[2];
+static bool a_perdre[2], neuf;
 
 void zones_debut(void)
 {
@@ -449,6 +449,7 @@ static void etage_oublier(int k)
 {
     const int y0 = etages[ecran][k].y0, y1 = etages[ecran][k].y1;
     etages[ecran][k].nb = 0;
+    neuf = true;
     if (y1 <= y0)
         return;
     if (k == 1)
@@ -529,10 +530,18 @@ bool zone(uint32_t cle, uint32_t signature)
     return true;
 }
 
+bool zones_neuves(void)
+{
+    const bool oui = neuf;
+    neuf = false;
+    return oui;
+}
+
 void zones_oublier(int e)
 {
     for (int k = 0; k < 3; k++)
         etages[e][k].nb = 0;
+    neuf = true;
     croix_cadres[e] = 0;
     int ancien = ecran;
     dessin_ecran(e);

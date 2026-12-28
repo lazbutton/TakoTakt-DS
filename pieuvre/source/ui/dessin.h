@@ -130,6 +130,7 @@ bool zones_changees(void);          // vrai : ce qui a changé de contenu vient 
 void etage(int k, int y0, int y1);
 void zones_perdre(int e);           // une autre page : l'étage du milieu sera vidé après le prochain passage, qui n'y dessine rien
 void zones_oublier_milieu(int e);   // l'étage du milieu à redessiner, tout de suite
+bool zones_neuves(void);            // un étage a été vidé depuis la dernière fois qu'on l'a demandé
 
 // Combine une valeur à une signature. (Un simple OU exclusif ne suffit pas :
 // sig(a, a) ne dépendrait plus de a.)

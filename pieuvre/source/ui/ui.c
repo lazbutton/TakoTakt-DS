@@ -607,8 +607,12 @@ static void dessiner(int ecran)
 {
     static uint32_t n;
     dessin_n = ++n;
+    const uint32_t t0 = horloge_tops() - audio_tops_son();
     dessiner_ecran(ecran);
     dessin_n = 0;
+    // Une page vient d'arriver : ce qu'elle a coûté, le dessin du haut l'attend avant de reprendre.
+    if (zones_neuves())
+        cadence_payer((uint32_t)((uint64_t)(horloge_tops() - audio_tops_son() - t0) * 1000000u / horloge_frequence()));
 }
 
 void ui_dessiner(int ecran)
