@@ -41,7 +41,9 @@
 #include "../../../source/ds/ui_ids.h"      // les champs, les boutons, la vue du miroir : ceux de l'autre interface
 #include "../dessins/dessins.h"
 #include "../dessins/pas.h"
+#include "../dessins/kaleidoscope.h"
 #include "../dessins/roue.h"
+#include "../dessins/tenus.h"
 #include "../moments/moments.h"
 #include "../outils/outils.h"
 #include "cadence.h"
