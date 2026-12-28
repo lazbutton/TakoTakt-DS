@@ -25,7 +25,7 @@ import type {
 } from '../../gen/protocole';
 import type { EtatMoteur, MessageDeLInterface, MessageDuMoteur, Pont } from '../../pont/api';
 import { HORLOGE, Regroupeur, type Horloge } from '../../pont/regroupeur';
-import { cleDEnvoi } from './envois';
+import { cleDEnvoi, presseDEnvoi } from './envois';
 import { FilsDuSon, type Rangement } from './fils';
 
 export class Magasin {
@@ -82,7 +82,7 @@ export class Magasin {
 
   /** « rangement » : ce qui survit au rechargement de la page (fils.ts) ; null : rien. */
   constructor(horloge: Horloge = HORLOGE, rangement: Rangement | null = null) {
-    this.envois = new Regroupeur(cleDEnvoi, (lot) => this.partir(lot), horloge);
+    this.envois = new Regroupeur(cleDEnvoi, (lot) => this.partir(lot), horloge, presseDEnvoi);
     this.filsDuSon = new FilsDuSon((fils) => (this.fils = fils), horloge, rangement);
   }
 
@@ -110,7 +110,7 @@ export class Magasin {
 
   /**
    * Envoie des messages au moteur, regroupés : soixante lots par seconde au plus, la dernière valeur
-   * d'un réglage remplaçant les précédentes. Rend faux si le moteur n'est pas là : ils sont alors
+   * d'un réglage remplaçant les précédentes ; une note jouée à la main part, elle, tout de suite (envois.ts). Rend faux si le moteur n'est pas là : ils sont alors
    * perdus, et c'est sans suite pour le projet, qui repartira en entier vers le prochain moteur.
    */
   envoyer(...messages: MessageDeLInterface[]): boolean {
@@ -126,6 +126,11 @@ export class Magasin {
   /** Fait partir ce qui attend son lot : avant une demande qui passe par un autre canal et en dépend (l'export). */
   presser(): void {
     this.envois.presser();
+  }
+
+  /** Une vibration courte sous le doigt, là où l'appareil en fait. */
+  vibrer(): void {
+    this.pont?.vibrer?.();
   }
 
   /** Le moteur est là, et répond. */

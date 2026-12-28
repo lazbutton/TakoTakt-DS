@@ -10,6 +10,7 @@ import WebKit
 final class Coque: NSObject, WKScriptMessageHandler {
     private unowned let vue: WKWebView
     private let moteur = Moteur()
+    private let vibration: Vibration
     private let dossier = DispatchQueue(label: "atelier.dossier", qos: .userInitiated)
     /// La page a demandé d'entendre la vie de l'app.
     private var suitLaVie = false
@@ -19,6 +20,7 @@ final class Coque: NSObject, WKScriptMessageHandler {
     /// « vue » : pas encore chargée. Elle garde la coque (userContentController), qui ne la garde pas.
     init(vue: WKWebView) {
         self.vue = vue
+        vibration = Vibration(vue: vue)
         super.init()
         vue.configuration.userContentController.add(self, name: "coque")
         let centre = NotificationCenter.default
@@ -72,6 +74,8 @@ final class Coque: NSObject, WKScriptMessageHandler {
                 try Dossier.retirer(mot("nom"))
                 return [:]
             }
+        case "systeme.vibrer":
+            vibration.coup()
         case "vie.suivre":
             suitLaVie = true
         case "vie.prete":
@@ -79,7 +83,7 @@ final class Coque: NSObject, WKScriptMessageHandler {
             Essai.commencer(vue, moteur)
             #endif
         default:
-            // Les feuilles du système (S411) et la vibration (S412) viennent ensuite.
+            // Les feuilles du système (S411) viennent ensuite.
             refuser(n, "refuse", "pas encore servi : \(quoi)")
         }
     }

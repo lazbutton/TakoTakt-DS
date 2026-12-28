@@ -8,6 +8,7 @@
 //   Moteur.swift    le moteur, lancé sur un bout d'un socketpair
 //   Tuyau.swift     l'autre bout : les octets, par lots
 //   Dossier.swift   le dossier de l'app, que montre Fichiers
+//   Vibration.swift une vibration courte par touche
 //   Banc/           le banc (S404) : ce téléphone tient-il un morceau ? À la place de la page, moteur arrêté
 //   Essai.swift     dans le simulateur seulement : un parcours dicté par iphone.sh
 

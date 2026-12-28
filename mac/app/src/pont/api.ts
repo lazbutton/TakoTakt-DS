@@ -323,6 +323,8 @@ export interface Pont {
   menu?: {
     suivre(suite: (commande: CommandeMenu) => void): () => void;
   };
+  /** Une vibration courte sous le doigt. Le Mac n'en a pas : absent, rien ne se passe. */
+  vibrer?(): void;
   /** L'interface est dessinée (les polices sont là). */
   prete(): void;
 }
