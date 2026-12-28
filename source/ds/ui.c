@@ -107,6 +107,7 @@ static const uint8_t X8[8] = { 4, 35, 66, 97, 130, 161, 192, 223 };
 static struct
 {
     int page, piste, pas, accord, groupe, octave_clavier, section;
+    uint8_t sous[NB_GROUPES];   // Son : la sous-page de chaque groupe (Env, LFO, Plus)
     int fut;                    // le fût choisi de la batterie
     bool suivre;                // la page des pas suit la lecture
     int onglet_pas;             // Pas : le panneau du pas (0) ou celui de la piste (1)
@@ -795,7 +796,7 @@ static void bornes(int id, int *mn, int *mx, int *grand)
             if (id >= F_PARAM)
             {
                 *mx = PARAMS[id - F_PARAM].max;
-                *grand = *mx > 10 ? 10 : 1;
+                *grand = *mx > 20 ? 10 : (*mx > 10 ? 3 : 1);
             }
             else
             {
@@ -1036,6 +1037,8 @@ static void champ_ecrire(int id, int v)
     }
 }
 
+static const char *nom_reglage(int id);
+
 static const char *champ_nom(int id)
 {
     if (lot_du_champ(id) >= 0)
@@ -1092,7 +1095,7 @@ static const char *champ_nom(int id)
         case F_DEPART: return "Départ";
         case F_BOUCLE: return "Boucle";
         default:
-            return id >= F_PARAM ? PARAMS[id - F_PARAM].nom : "";
+            return id >= F_PARAM ? nom_reglage(id - F_PARAM) : "";
     }
 }
 
@@ -1435,6 +1438,8 @@ static void jauge(int x, int y, int l, int v, int mn, int mx, int o, couleur_t c
     d_rect(x + (v - mn) * (l - 1) / (mx - mn), y - 1, 1, 4, C_BLANC);
 }
 
+static bool sans_effet(int id);
+
 static void colonne(int id, int cx, int y, int cw, int h, int options, bool filet, couleur_t c)
 {
     ajouter(W_CHAMP, id, cx, y, cw, h);
@@ -1459,6 +1464,10 @@ static void colonne(int id, int cx, int y, int cw, int h, int options, bool file
         const char *lui = nom_son_de(piste_son());
         s = sig_texte(s, lui ? lui : "");
     }
+    // Un réglage que ce son n'entend pas (l'indice de FM hors de la FM…) : il se
+    // règle, mais en gris.
+    const bool vain = id >= F_PARAM && id < F_PARAM + NB_PARAMS && sans_effet(id - F_PARAM);
+    s = sig(s, vain);
     if (lot_du_champ(id) >= 0)
         s = sig(s, lot_sig(id));
     if (!zone(cle(W_CHAMP, id), s))
@@ -1529,9 +1538,11 @@ static void colonne(int id, int cx, int y, int cw, int h, int options, bool file
     if (d_largeur(p, t) + lu > lt)
         p = &POLICE_PETITE;
     int xv = centre ? cx + (cw - d_largeur(p, t) - lu) / 2 : cx + 6;
-    int w = tx_l(xv, yv, lt, p, C_TEXTE, t);
+    int w = tx_l(xv, yv, lt, p, vain ? C_LEGENDE : C_TEXTE, t);
     if (u[0])
-        tx(xv + w + 2, yv, &POLICE_PETITE, C_SECOND, u);
+        tx(xv + w + 2, yv, &POLICE_PETITE, vain ? C_LEGENDE : C_SECOND, u);
+    if (vain)
+        c = C_LEGENDE;
     if (id == F_ZONES)
         jauge(cx + 6, yj, lt, v, 1, v, 1, c);
     else if (id == F_BOUCLE)
@@ -3324,9 +3335,191 @@ static void ligne_du_son(int p, bool sample, const char *nom)
     bouton(vue ? biblio_fleche(B_PRE_SUIV) : B_PRE_SUIV, 222, 28, 30, 22, ICONE_DROITE, NULL, STYLE_NORMAL);
 }
 
+// Les réglages de la page Son, huit par page. Ceux qui font un son sont devant (Osc,
+// Filtre) ; Env, LFO et Plus ont des sous-pages, toutes faites pareil : d'une enveloppe
+// à l'autre, d'un LFO à l'autre, une case garde sa place.
+typedef struct
+{
+    const char *nom;
+    uint8_t p[8];
+} sous_page_t;
+
+static const sous_page_t SOUS_PAGES[NB_GROUPES][SOUS_PAGES_MAX] =
+{
+    // (P_LARGEUR : la place de ce qui sert à ce son, case_du_timbre)
+    [GROUPE_OSC] = { { "", { P_FORME1, P_FORME2, P_DEMITONS, P_DESACCORD, P_MIX, P_LARGEUR, P_GLISSE, P_JEU } } },
+    [GROUPE_FILTRE] = { { "", { P_FILTRE, P_COUPURE, P_RESO, P_ENV_FILTRE, P_SUIVI, P_VEL_FILTRE, P_SATURATION, P_BRUIT } } },
+    [GROUPE_ENV] =
+    {
+        { "Volume", { P_AA, P_AD, P_AS, P_AR, P_AT, P_AC, P_VELOCITE, P_VOLUME } },
+        { "Filtre", { P_FA, P_FD, P_FS, P_FR, P_FT, P_FC, P_VEL_FILTRE, P_ENV_FILTRE } },
+        { "Hauteur", { P_HA, P_HD, P_HS, P_HR, P_HT, P_HC, P_VEL_HAUTEUR, P_ENV_MOD } },
+    },
+    [GROUPE_LFO] =
+    {
+        { "LFO 1", { P_LFO_FORME, P_LFO_VITESSE, P_LFO_TEMPO, P_LFO_DEPART,
+                     P_LFO_HAUTEUR, P_LFO_FILTRE, P_TREMOLO, P_LFO_LARGEUR } },
+        { "LFO 2", { P_LFO2_FORME, P_LFO2_VITESSE, P_LFO2_TEMPO, P_LFO2_DEPART,
+                     P_LFO2_HAUTEUR, P_LFO2_FILTRE, P_LFO2_VOLUME, P_LFO2_TIMBRE } },
+    },
+    [GROUPE_PLUS] =
+    {
+        { "Timbre", { P_MODE, P_FM, P_LARGEUR, P_LOFI, P_SUB, P_SUB_SORTE, P_SATUR_SORTE, P_BRUIT_ENV } },
+        { "Voix", { P_UNISSON, P_ECART, P_STEREO, P_DERIVE, P_PHASE, P_VOLUME, P_PAN, P_ECHO } },
+    },
+};
+
+static int nb_sous_pages(int groupe)
+{
+    int n = 0;
+    while (groupe < NB_GROUPES && n < SOUS_PAGES_MAX && SOUS_PAGES[groupe][n].nom)
+        n++;
+    return n > 1 ? n : 1;
+}
+
+// La sous-page que montre l'écran d'un groupe : la sienne s'il est choisi, sinon la première.
+static int sous_page_de(int groupe)
+{
+    return U.groupe == groupe && groupe < NB_GROUPES ? U.sous[groupe] : 0;
+}
+
+// Le son a-t-il un carré qui s'entend, ou qui module ?
+static bool a_un_carre(const uint8_t *p)
+{
+    return p[P_FORME2] == 1 || (p[P_FORME1] == 1 && p[P_MODE] != MODE_FM);
+}
+
+// Osc, la sixième case : ce qui sert à ce son. L'indice en FM, la largeur d'un carré,
+// sinon le sub (tous trois sont aussi à leur place dans Plus).
+static int case_du_timbre(const uint8_t *p)
+{
+    return p[P_MODE] == MODE_FM ? P_FM : (a_un_carre(p) ? P_LARGEUR : P_SUB);
+}
+
+// Le son ne l'entend pas, tel qu'il est réglé : la case est grise.
+static bool sans_effet(int id)
+{
+    const uint8_t *p = patch_son()->p;
+    const bool sample = a_sample(piste_son()), fm = p[P_MODE] == MODE_FM;
+    switch (id)
+    {
+        case P_FORME1:
+            return fm || (p[P_MODE] == MODE_MIX && p[P_MIX] == 127);
+        case P_FORME2:
+            return !fm && !p[P_MIX];
+        case P_DEMITONS:
+        case P_DESACCORD:
+            return !sample && !fm && !p[P_MIX];
+        case P_LARGEUR:
+            return sample || !a_un_carre(p);
+        case P_MODE:
+            return sample;
+        case P_FM:
+            return sample || !fm;
+        case P_ECART:
+        case P_STEREO:
+            return !p[P_UNISSON];
+        case P_SUB_SORTE:
+            return !p[P_SUB];
+        case P_SATUR_SORTE:
+            return !p[P_SATURATION];
+        case P_BRUIT_ENV:
+            return !p[P_BRUIT];
+        case P_FA:
+        case P_FD:
+        case P_FS:
+        case P_FR:
+        case P_FT:
+        case P_FC:
+            return p[P_ENV_FILTRE] == 64 && !(p[P_BRUIT] && p[P_BRUIT_ENV]) && !onglet_grain();
+        case P_HA:
+        case P_HD:
+        case P_HS:
+        case P_HR:
+        case P_HT:
+        case P_HC:
+        case P_VEL_HAUTEUR:
+            return p[P_ENV_MOD] == 64;
+        case P_LFO_VITESSE:
+            return p[P_LFO_TEMPO];
+        case P_LFO2_VITESSE:
+            return p[P_LFO2_TEMPO];
+        default:
+            return false;
+    }
+}
+
+// Le nom d'une case de la page Son : celui du réglage, ou ce qu'il mène dans ce son.
+static const char *nom_reglage(int id)
+{
+    static const char *const TIMBRES[3] = { "Largeur", "FM", "Pano" };
+    switch (id)
+    {
+        case P_LFO_LARGEUR:
+        case P_LFO2_TIMBRE:
+            return TIMBRES[patch_timbre(patch_son(), a_sample(piste_son()))];
+        case P_ENV_FILTRE:
+            return U.groupe == GROUPE_ENV ? "Effet" : "Env";
+        default:
+            return PARAMS[id].nom;
+    }
+}
+
+// Le nom d'une sous-page (la troisième enveloppe : ce qu'elle mène), et si le son s'en sert.
+static const char *nom_sous_page(int groupe, int k)
+{
+    if (groupe == GROUPE_ENV && k == 2)
+    {
+        static const char *const MODES[NB_MODES_OSC] = { "Hauteur", "Sync", "FM", "Hauteur" };
+        return a_sample(piste_son()) ? "Hauteur" : MODES[patch_son()->p[P_MODE] % NB_MODES_OSC];
+    }
+    return SOUS_PAGES[groupe][k].nom;
+}
+
+static bool sous_page_sert(int groupe, int k)
+{
+    const uint8_t *p = patch_son()->p;
+    if (groupe == GROUPE_ENV)
+        return k == 0 || (k == 1 ? !sans_effet(P_FA) : !sans_effet(P_HA));
+    if (groupe != GROUPE_LFO)
+        return false;
+    return k ? p[P_LFO2_HAUTEUR] | p[P_LFO2_FILTRE] | p[P_LFO2_VOLUME] | p[P_LFO2_TIMBRE]
+             : p[P_LFO_HAUTEUR] | p[P_LFO_FILTRE] | p[P_TREMOLO] | p[P_LFO_LARGEUR];
+}
+
+// Les sous-pages d'un groupe, l'une sous l'autre à gauche des cases ; un point : le son
+// s'en sert.
+#define SOUS_L 46
+static void choix_sous_pages(int groupe, int n, couleur_t c)
+{
+    support_debut(4, 80, SOUS_L, 78, 4, C_PANNEAU, C_RELEVE);
+    for (int k = 0; k < n; k++)
+    {
+        const int y = 80 + k * 78 / n, h = 80 + (k + 1) * 78 / n - y;
+        ajouter(W_BOUTON, B_SOUS_PAGE + k, 4, y, SOUS_L, h);
+        const bool choisi = U.sous[groupe] == k, f = focus(W_BOUTON, B_SOUS_PAGE + k), sert = sous_page_sert(groupe, k);
+        const char *nom = nom_sous_page(groupe, k);
+        if (!zone(cle(W_BOUTON, B_SOUS_PAGE + k),
+                  sig_texte(sig(sig(sig(sig(sig(sig(groupe, choisi), f), sert), y), h), c), nom)))
+            continue;
+        sous(4, y, SOUS_L, h);
+        fond_segment(4, y, SOUS_L, h, choisi, f ? C_BLANC : 0);
+        const int yb = base_centree(y, h, &POLICE_PETITE);
+        tx_c(4, yb, SOUS_L, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, nom);
+        if (choisi)
+            d_arrondi(4 + SOUS_L / 2 - 8, yb + 4, 16, 2, 1, c);
+        else if (sert)
+            d_arrondi(4 + SOUS_L / 2 - 1, yb + 4, 3, 2, 1, melange(C_PANNEAU, c, 10));
+        d_clip_tout();
+    }
+    support_fin();
+}
+
 // Le préréglage (‹ ›), puis les groupes de réglages et le piano (♪) en
-// onglets : deux panneaux de quatre réglages, ou le piano en grand et son
-// octave.
+// onglets : deux panneaux de quatre réglages, précédés des sous-pages du groupe
+// s'il en a, ou le piano en grand et son octave.
+static bool onglet_grain(void);
+
 static void page_son(void)
 {
     pastilles();
@@ -3424,8 +3617,10 @@ static void page_son(void)
         return;
     }
     int ids[8];
+    const int n = nb_sous_pages(U.groupe);
+    const uint8_t *cases = SOUS_PAGES[U.groupe][n > 1 ? U.sous[U.groupe] : 0].p;
     for (int i = 0; i < 8; i++)
-        ids[i] = F_PARAM + U.groupe * 8 + i;
+        ids[i] = F_PARAM + (U.groupe == GROUPE_OSC && cases[i] == P_LARGEUR ? case_du_timbre(patch_son()->p) : cases[i]);
     if (!U.groupe && sample)
     {
         // Les demi-tons, le désaccord, la glisse et le jeu gardent leur place.
@@ -3434,8 +3629,11 @@ static void page_son(void)
         ids[4] = F_DEPART;
         ids[5] = F_BOUCLE;
     }
-    panneau_reglages(4, 80, 248, 38, ids, 4, 0, NULL);
-    panneau_reglages(4, 120, 248, 38, ids + 4, 4, 0, NULL);
+    const int x = n > 1 ? 6 + SOUS_L : 4;
+    if (n > 1)
+        choix_sous_pages(U.groupe, n, c);
+    panneau_reglages(x, 80, 252 - x, 38, ids, 4, 0, NULL);
+    panneau_reglages(x, 120, 252 - x, 38, ids + 4, 4, 0, NULL);
 }
 
 // Page Réglages
@@ -5220,8 +5418,9 @@ static void trait(int x0, int y0, int x1, int y1, couleur_t c)
 }
 
 // La forme d'un oscillateur, sur « cycles » périodes, dans 45 × 19 : un
-// bord vertical (scie, carré) est le trait d'un pixel à l'autre.
-static void forme_osc(int x, int y, int forme, int cycles, couleur_t c)
+// bord vertical (scie, carré) est le trait d'un pixel à l'autre. « haut » : la part
+// haute d'un carré, sur 256.
+static void forme_osc(int x, int y, int forme, int cycles, int haut, couleur_t c)
 {
     const int l = 45, h = 19;
     int px = 0, py = 0;
@@ -5234,7 +5433,7 @@ static void forme_osc(int x, int y, int forme, int cycles, couleur_t c)
         switch (forme)
         {
             case 0: v = ph * h / 255; break;                                        // scie
-            case 1: v = ph < 128 ? h : 0; break;                                    // carré
+            case 1: v = ph < haut ? h : 0; break;                                   // carré
             case 2: v = ph < 128 ? ph * h / 127 : (255 - ph) * h / 128; break;      // triangle
             case 3: v = (int)(h / 2.0f + h / 2.0f * sinf(ph * 6.2831853f / 256.0f) + 0.5f); break;
             default: v = (int)(hasard_suivant(&hasard) % (uint32_t)(h + 1)); break;
@@ -5247,16 +5446,39 @@ static void forme_osc(int x, int y, int forme, int cycles, couleur_t c)
     }
 }
 
-// L'enveloppe ADSR : ses cinq points, du départ à la fin du relâchement.
-static void points_enveloppe(int x, int bas, int hauteur, int a, int d, int s, int r, int pts[5][2])
+// Une enveloppe dans « l » colonnes de « hauteur » pixels : le haut de chacune, de 0 (en
+// bas) à « hauteur » ; −1 passé la fin du relâchement. Sa forme est celle qu'on entend :
+// l'attaque droite, la tenue, le déclin et le relâchement qui s'aplatissent, sa courbe
+// par-dessus. Les temps ne sont pas à l'échelle : chacun a sa largeur, de 4 à 24.
+static void tracer_enveloppe(const uint8_t *p, const uint8_t cases[8], int l, int hauteur, int8_t *haut)
 {
-    // Comme avant (en 102 pixels), à l'échelle de 108.
-    int wa = (4 + a * 24 / 127) * 108 / 102, wd = (4 + d * 24 / 127) * 108 / 102, ws = 18 * 108 / 102;
-    int wr = (4 + r * 24 / 127) * 108 / 102;
-    int ys = bas - s * hauteur / 127;
-    int p[5][2] = { { x, bas }, { x + wa, bas - hauteur }, { x + wa + wd, ys }, { x + wa + wd + ws, ys },
-                    { x + wa + wd + ws + wr, bas } };
-    memcpy(pts, p, sizeof(p));
+    // e^(−3 u), ramenée de 1 à 0, en seize pas
+    static const uint8_t CHUTE[17] = { 255, 206, 166, 132, 104, 81, 62, 47, 34, 25, 17, 11, 8, 5, 3, 1, 0 };
+    const int maintien = p[cases[2]] * 255 / 127, tenue = p[cases[4]], courbe = p[cases[5]] - 64;
+    const int fin[5] = { 4 + p[cases[0]] * 20 / 127, tenue ? 2 + tenue * 14 / 127 : 0, 4 + p[cases[1]] * 20 / 127, 16,
+                         4 + p[cases[3]] * 20 / 127 };
+    int x = 0;
+    for (int e = 0; e < 5; e++)
+        for (int i = 0; i < fin[e] && x < l; i++, x++)
+        {
+            const int u = i * 16 * 256 / fin[e], k = u >> 8;
+            const int chute = CHUTE[k] + (((CHUTE[k + 1] - CHUTE[k]) * (u & 255)) >> 8);
+            int v = 255;
+            if (e == 0)
+                v = i * 255 / fin[0];
+            else if (e == 2)
+                v = maintien + (255 - maintien) * chute / 255;
+            else if (e == 3)
+                v = maintien;
+            else if (e == 4)
+                v = maintien * chute / 255;
+            v += v * (255 - v) / 255 * courbe / 64;
+            haut[x] = (int8_t)((v * hauteur + 127) / 255);
+        }
+    if (x < l)
+        haut[x++] = 0;
+    for (; x < l; x++)
+        haut[x] = -1;
 }
 
 // log2 à un centième près, d'après les bits du flottant.
@@ -5318,7 +5540,9 @@ static void haut_son_osc(const uint8_t *p, couleur_t c, bool eclaire)
         d_arrondi(bx, y + 17, 53, 31, 3, C_ECRAN);
         decoupe_t dc = d_clip_lire();
         d_clip_et(bx, y + 17, 53, 31);
-        forme_osc(bx + 4, y + 23, p[k ? P_FORME2 : P_FORME1], k ? cycles2 : 2, k ? melange(C_FACADE, c, 9) : c);
+        // (En FM, le premier est toujours un sinus : la porteuse.)
+        forme_osc(bx + 4, y + 23, k ? p[P_FORME2] : (p[P_MODE] == MODE_FM ? 3 : p[P_FORME1]), k ? cycles2 : 2,
+                  128 - p[P_LARGEUR] * 115 / 127, k ? melange(C_FACADE, c, 9) : c);
         d_clip_remettre(dc);
         char nom[12], detail[12] = "";
         synthe_texte_valeur(k ? P_FORME2 : P_FORME1, p[k ? P_FORME2 : P_FORME1], nom);
@@ -5382,9 +5606,10 @@ static void haut_son_filtre(const uint8_t *p, couleur_t c, bool eclaire)
     uint32_t sg = sig(sig(sig(sig(sig(c, eclaire), p[P_FILTRE]), p[P_COUPURE]), p[P_RESO]), 2);
     if (!zone(cle(W_DECOR, 143), sg))
         return;
-    static const char *const TYPES[3] = { "Passe-bas", "Passe-bande", "Passe-haut" };
+    static const char *const TYPES[5] = { "Passe-bas", "Passe-bande", "Passe-haut", "Passe-bas 24", "Coupe-bande" };
+    const int type = borner(p[P_FILTRE], 0, 4);
     const int x = 130, y = 37;
-    panneau_haut(x, y, 122, 68, "FILTRE", TYPES[p[P_FILTRE] % 3], eclaire, c);
+    panneau_haut(x, y, 122, 68, "FILTRE", TYPES[type], eclaire, c);
     // La réponse en fréquence, de 20 Hz à 16 kHz, de +18 à −30 dB. En
     // flottants simples, sans pow ni log par point (la DS les émule) : les
     // fréquences se suivent d'un même rapport, et le log est approché.
@@ -5394,6 +5619,8 @@ static void haut_son_filtre(const uint8_t *p, couleur_t c, bool eclaire)
     if (fc > 0.45f * FREQ_ECH)
         fc = 0.45f * FREQ_ECH;
     float k = 2.0f - p[P_RESO] * 1.92f / 127.0f;
+    if (type == 3)
+        k = sqrtf(k);       // deux de suite (cuire, synthe.c)
     d_rect(gx, gy + 18 * H / 47, L, 1, C_CASE);
     int xc = gx + (int)(log2_approche(fc / 20.0f) / 9.643856f * (L - 1));   // log2(800)
     d_rect(xc, gy, 1, H, C_CREUX);
@@ -5405,7 +5632,9 @@ static void haut_son_filtre(const uint8_t *p, couleur_t c, bool eclaire)
     {
         float w2 = wv * wv, re = 1.0f - w2, im = k * wv;
         float den = re * re + im * im;
-        float m2 = p[P_FILTRE] == 0 ? 1.0f / den : (p[P_FILTRE] == 1 ? w2 / den : w2 * w2 / den);
+        float m2 = type == 1 ? w2 / den : (type == 2 ? w2 * w2 / den : (type == 4 ? re * re / den : 1.0f / den));
+        if (type == 3)
+            m2 *= m2;
         float db = 3.0103f * log2_approche(m2 + 1e-12f);
         int yy = gy + (int)((18.0f - db) * H / 47.0f);
         yy = borner(yy, gy, gy + H - 1);
@@ -5423,84 +5652,115 @@ static void haut_son_filtre(const uint8_t *p, couleur_t c, bool eclaire)
     d_clip_tout();
 }
 
+// Les trois enveloppes : celle de la sous-page choisie pleine, dans la couleur de la
+// piste ; derrière, en sombre, les autres que le son entend.
 static void haut_son_env(const uint8_t *p, couleur_t c, bool eclaire)
 {
-    uint32_t sg = sig(sig(c, eclaire), 3);
-    for (int i = P_FA; i <= P_AR; i++)
-        sg = sig(sg, p[i]);
-    if (!zone(cle(W_DECOR, 144), sg))
+    const int choisie = sous_page_de(GROUPE_ENV);
+    uint32_t sg = sig(sig(sig(c, eclaire), 3), choisie);
+    for (int e = 0; e < 3; e++)
+        for (int k = 0; k < 8; k++)
+            sg = sig(sg, p[SOUS_PAGES[GROUPE_ENV][e].p[k]]);
+    sg = sig(sig(sg, sous_page_sert(GROUPE_ENV, 1)), sous_page_sert(GROUPE_ENV, 2));
+    const char *nom = nom_sous_page(GROUPE_ENV, choisie);
+    if (!zone(cle(W_DECOR, 144), sig_texte(sg, nom)))
         return;
-    const int x = 4, y = 108, bas = y + 60;
-    panneau_haut(x, y, 122, 68, "ENVELOPPES", NULL, eclaire, c);
-    d_rect(x + 6, bas, 110, 1, C_CASE);
-    int fa[5][2], am[5][2];
-    points_enveloppe(x + 6, bas, 40, p[P_FA], p[P_FD], p[P_FS], p[P_FR], fa);
-    points_enveloppe(x + 6, bas, 40, p[P_AA], p[P_AD], p[P_AS], p[P_AR], am);
-    // L'aire sous l'ampli, colonne par colonne
-    couleur_t aire = melange(C_FACADE, c, 3);
-    for (int s = 0; s < 4; s++)
+    enum { L = 110, H = 40 };
+    const int x = 4, y = 108, x0 = x + 6, bas = y + 60;
+    panneau_haut(x, y, 122, 68, "ENVELOPPES", nom, eclaire, c);
+    d_rect(x0, bas, L, 1, C_CASE);
+    int8_t haut[L];
+    // L'aire de la choisie d'abord, puis les traits des autres, et le sien par-dessus.
+    for (int tour = 0; tour < 4; tour++)
     {
-        int xa = am[s][0], xb = am[s + 1][0];
-        for (int xx = xa; xx < xb; xx++)
-        {
-            int yy = am[s][1] + (am[s + 1][1] - am[s][1]) * (xx - xa) / (xb - xa);
-            d_rect(xx, yy, 1, bas - yy, aire);
-        }
+        const int e = tour == 0 || tour == 3 ? choisie : (tour - 1 >= choisie ? tour : tour - 1);
+        if (e != choisie && !sous_page_sert(GROUPE_ENV, e))
+            continue;
+        tracer_enveloppe(p, SOUS_PAGES[GROUPE_ENV][e].p, L, H, haut);
+        if (!tour)
+            for (int i = 0; i < L && haut[i] >= 0; i++)
+                d_rect(x0 + i, bas - haut[i], 1, haut[i], melange(C_FACADE, c, 3));
+        else
+            for (int i = 1; i < L && haut[i] >= 0; i++)
+                trait(x0 + i - 1, bas - haut[i - 1], x0 + i, bas - haut[i], e == choisie ? c : melange(C_FACADE, c, 7));
     }
-    for (int s = 0; s < 4; s++)
-        trait(fa[s][0], fa[s][1], fa[s + 1][0], fa[s + 1][1], melange(C_FACADE, c, 7));
-    for (int s = 0; s < 4; s++)
-        trait(am[s][0], am[s][1], am[s + 1][0], am[s + 1][1], c);
-    int w = tx_d(x + 116, y + 25, &POLICE_PETITE, melange(C_FACADE, c, 8), "filtre");
-    tx_d(x + 112 - w, y + 25, &POLICE_PETITE, c, "ampli");
     d_clip_tout();
 }
 
+// Une forme de LFO à une place de son tour (0 à 255), de −a à a, comme au synthé
+// (lfo_suivant) ; « tour » : lequel, pour les deux formes au hasard.
+static int forme_lfo(int forme, int ph, int tour, int a)
+{
+    static const int8_t HASARD[4] = { -70, 95, 20, -110 };      // sur 127
+    switch (forme)
+    {
+        case 0: return ph < 128 ? a - ph * 2 * a / 128 : -a + (ph - 128) * 2 * a / 128;
+        case 1: return ph < 128 ? a : -a;
+        case 2: return a - ph * 2 * a / 256;
+        case 3: return HASARD[tour & 3] * a / 127;
+        case 5: return -a + ph * 2 * a / 256;
+        case 6:
+        {
+            const int de = HASARD[tour & 3], vers = HASARD[(tour + 1) & 3], d = ph * ph / 256 * (768 - 2 * ph) / 256;
+            return (de + (vers - de) * d / 256) * a / 127;
+        }
+        case 7:
+        {
+            const int r = 256 - ph;
+            return a - 2 * a * (r * r / 256 * r / 256) / 256;
+        }
+        default: return (int)(a * sinf(ph * 6.2831853f / 256.0f));
+    }
+}
+
+// Le LFO choisi : sa forme sur deux tours (quatre au hasard), qui s'ouvre s'il entre en
+// fondu, et ce qu'il mène ; derrière, en sombre, l'autre s'il mène quelque chose.
 static void haut_son_lfo(const uint8_t *p, couleur_t c, bool eclaire)
 {
-    uint32_t sg = sig(sig(c, eclaire), 4);
-    for (int i = P_LFO_FORME; i <= P_LFO_LARGEUR; i++)
-        sg = sig(sg, p[i]);
-    if (!zone(cle(W_DECOR, 145), sg))
+    const int choisi = sous_page_de(GROUPE_LFO);
+    const bool autre = sous_page_sert(GROUPE_LFO, !choisi);
+    uint32_t sg = sig(sig(sig(sig(c, eclaire), 4), choisi), autre);
+    for (int e = 0; e < 2; e++)
+        for (int k = 0; k < 8; k++)
+            sg = sig(sg, p[SOUS_PAGES[GROUPE_LFO][e].p[k]]);
+    const uint8_t *lui = SOUS_PAGES[GROUPE_LFO][choisi].p;
+    const char *timbre = nom_reglage(lui[7]);
+    if (!zone(cle(W_DECOR, 145), sig_texte(sg, timbre)))
         return;
-    char forme[12], vit[16], droite[32];
-    synthe_texte_valeur(P_LFO_FORME, p[P_LFO_FORME], forme);
-    synthe_texte_valeur(P_LFO_VITESSE, p[P_LFO_VITESSE], vit);
+    char forme[16], vit[16], droite[40];
+    synthe_texte_valeur(lui[0], p[lui[0]], forme);
+    const int allure = p[lui[2]] ? lui[2] : lui[1];     // calé au tempo, ou à sa vitesse
+    synthe_texte_valeur(allure, p[allure], vit);
     snprintf(droite, sizeof(droite), "%s · %s", forme, vit);
     const int x = 130, y = 108;
-    panneau_haut(x, y, 122, 68, "LFO", droite, eclaire, c);
-    // Sa forme sur deux cycles
-    const int x0 = x + 6, L = 110, ym = y + 25, A = 7;
+    panneau_haut(x, y, 122, 68, nom_sous_page(GROUPE_LFO, choisi), droite, eclaire, c);
+    const int x0 = x + 6, L = 110, ym = y + 26, A = 9;
     d_rect(x0, ym, L, 1, C_CASE);
-    int py = 0;
-    uint32_t hasard = 12345;
-    int tenu = 0;
-    for (int i = 0; i <= L; i++)
+    for (int passe = autre ? 0 : 1; passe < 2; passe++)
     {
-        int ph = (i * 512 / L) & 255;       // deux cycles
-        int v;
-        switch (p[P_LFO_FORME])
+        const uint8_t *q = SOUS_PAGES[GROUPE_LFO][passe ? choisi : !choisi].p;
+        const int f = p[q[0]], tours = f == 3 || f == 6 ? 4 : 2;
+        const bool fondu = p[q[3]] > 1;
+        int py = 0;
+        for (int i = 0; i <= L; i++)
         {
-            case 0: v = ph < 128 ? -A + ph * 2 * A / 128 : A - (ph - 128) * 2 * A / 128; break;
-            case 1: v = ph < 128 ? A : -A; break;
-            case 2: v = A - ph * 2 * A / 256; break;
-            case 3:
-                if (i % 14 == 0)
-                    tenu = (int)(hasard_suivant(&hasard) % (2 * A + 1)) - A;
-                v = tenu;
-                break;
-            default: v = (int)(A * sinf(ph * 6.2831853f / 256.0f)); break;
+            const int t = i * tours * 256 / L;
+            int v = forme_lfo(f, i == L ? 255 : t & 255, i == L ? tours - 1 : t >> 8, A);
+            if (fondu)
+                v = v * i / L;
+            const int yy = ym - v;
+            if (i)
+                trait(x0 + i - 1, py, x0 + i, yy, passe ? c : melange(C_FACADE, c, 6));
+            py = yy;
         }
-        int yy = ym - v;
-        if (i)
-            trait(x0 + i - 1, py, x0 + i, yy, c);
-        py = yy;
     }
-    static const char *const NOMS[3] = { "Vibrato", "Filtre", "Largeur" };
-    for (int k = 0; k < 3; k++)
+    // Ce qu'il mène, et de combien
+    static const char *const NOMS[4] = { "Haut.", "Filtre", "Vol.", NULL };
+    for (int k = 0; k < 4; k++)
     {
-        tx(x + 6 + k * 38, y + 50, &POLICE_PETITE, C_LEGENDE, NOMS[k]);
-        txf(x + 6 + k * 38, y + 63, &POLICE_FORTE, C_TEXTE, "%d", p[P_LFO_HAUTEUR + k]);
+        const int v = p[lui[4 + k]], xk = x + 6 + k * 28;
+        tx(xk, y + 50, &POLICE_PETITE, v ? C_SECOND : C_LEGENDE, NOMS[k] ? NOMS[k] : (!strcmp(timbre, "Largeur") ? "Larg." : timbre));
+        txf(xk, y + 63, &POLICE_FORTE, v ? C_TEXTE : C_LEGENDE, "%d", v);
     }
     d_clip_tout();
 }
@@ -5678,14 +5938,14 @@ static void haut_son(void)
 
     // (le nuage à la place du sample, quand le fragment du grain le dessine : ui_grain.h)
     if (!sample)
-        haut_son_osc(p, c, U.groupe == 0 || U.groupe == 4);
+        haut_son_osc(p, c, U.groupe == GROUPE_OSC || U.groupe == GROUPE_PLUS);
     else if (!grain_haut(p, c, U.groupe == GROUPE_GRAIN))
-        haut_son_sample(p, c, U.groupe == 0 || U.groupe == 4);
+        haut_son_sample(p, c, U.groupe == GROUPE_OSC || U.groupe == GROUPE_PLUS);
     entre_deux();
-    haut_son_filtre(p, c, U.groupe == 1);
+    haut_son_filtre(p, c, U.groupe == GROUPE_FILTRE);
     entre_deux();
-    haut_son_env(p, c, U.groupe == 2);
-    haut_son_lfo(p, c, U.groupe == 3);
+    haut_son_env(p, c, U.groupe == GROUPE_ENV);
+    haut_son_lfo(p, c, U.groupe == GROUPE_LFO);
 }
 
 // Page Réglages : la chaîne Wi-Fi → Mac → session, l'horloge, le MIDI, le
@@ -8011,6 +8271,12 @@ static void appuyer(int id)
                 break;
             ui_autre_jeu();
             break;
+        case B_SOUS_PAGE:
+        case B_SOUS_PAGE + 1:
+        case B_SOUS_PAGE + 2:
+            if (U.groupe < NB_GROUPES)
+                U.sous[U.groupe] = (uint8_t)borner(id - B_SOUS_PAGE, 0, nb_sous_pages(U.groupe) - 1);
+            break;
         case B_QUITTER:
             if (ensemble_etat() == ENS_E_CHEF && ens_nb_membres(ensemble()) > 0
                 && !confirmer(B_QUITTER, "Les membres perdront le chef. Appuie encore"))
@@ -8291,6 +8557,9 @@ static void activer(const widget_t *w)
             // (L'onglet Grain : son fragment sait s'il était déjà choisi.)
             if (w->id == GROUPE_GRAIN)
                 grain_ouvrir(U.groupe == GROUPE_GRAIN);
+            // L'onglet choisi, touché de nouveau : sa sous-page suivante.
+            else if (U.groupe == w->id && nb_sous_pages(w->id) > 1)
+                U.sous[w->id] = (uint8_t)((U.sous[w->id] + 1) % nb_sous_pages(w->id));
             U.groupe = w->id;
             break;
         case W_PREREGLAGE:
@@ -8336,7 +8605,8 @@ static void activer(const widget_t *w)
             }
             int mn, mx, g;
             bornes(w->id, &mn, &mx, &g);
-            if (mx > mn && mx - mn <= 3)
+            // (Une forme, un filtre… de la page Son : jusqu'à huit choix.)
+            if (mx > mn && mx - mn <= (w->id >= F_PARAM && w->id < F_PARAM + NB_PARAMS ? 7 : 3))
             {
                 int v = champ_lire(w->id) + 1;
                 champ_ecrire(w->id, v > mx ? mn : v);
@@ -8890,7 +9160,7 @@ static void vue_ecrire(uint8_t *v)
     v[V_PISTE] = (uint8_t)U.piste;
     v[V_PAS] = (uint8_t)U.pas;
     v[V_ACCORD] = (uint8_t)U.accord;
-    v[V_GROUPE] = (uint8_t)U.groupe;
+    v[V_GROUPE] = (uint8_t)(U.groupe | (U.groupe < NB_GROUPES ? U.sous[U.groupe] : 0) << 4);
     v[V_SECTION] = (uint8_t)U.section;
     v[V_FUT] = (uint8_t)U.fut;
     v[V_ONGLET_PAS] = (uint8_t)U.onglet_pas;
@@ -8995,7 +9265,9 @@ static void vue_lire(const uint8_t *v)
     U.piste = borner(v[V_PISTE], 0, PISTE_BATTERIE);
     U.pas = borner(v[V_PAS], 0, PAS_MAX - 1);
     U.accord = borner(v[V_ACCORD], 0, P->nb_accords - 1);
-    U.groupe = borner(v[V_GROUPE], 0, GROUPE_GRAIN);
+    U.groupe = borner(v[V_GROUPE] & 15, 0, GROUPE_GRAIN);
+    if (U.groupe < NB_GROUPES)
+        U.sous[U.groupe] = (uint8_t)borner(v[V_GROUPE] >> 4, 0, nb_sous_pages(U.groupe) - 1);
     U.section = borner(v[V_SECTION], 0, NB_SECTIONS - 1 + rendus_section());
     U.fut = borner(v[V_FUT], 0, NB_FUTS - 1);
     U.onglet_pas = v[V_ONGLET_PAS] ? 1 : 0;
@@ -9530,6 +9802,7 @@ int ui_essai_mode(void) { return U.mode; }
 int ui_essai_scene(void) { return U.scene; }
 int ui_essai_section(void) { return U.section; }
 int ui_essai_groupe(void) { return U.groupe; }
+int ui_essai_sous_page(void) { return U.groupe < NB_GROUPES ? U.sous[U.groupe] : 0; }
 int ui_essai_sons(void) { return U.sons_ouverts || U.sons_fut ? U.page_sons : -1; }
 const char *ui_essai_nom_son(int piste)
 {

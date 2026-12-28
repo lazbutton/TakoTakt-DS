@@ -20,9 +20,10 @@ namespace {
 // Le patch qu'écrit le Lab avec un son : rien que le sample, tout ouvert.
 patch_t neutre() {
     patch_t p{};
-    constexpr std::uint8_t LAB[NB_PARAMS] = {0, 0, 24, 50, 0, 0, 0, 0, 0, 127, 0, 64, 0, 0, 0, 0, 0, 0, 127, 0,
+    constexpr std::uint8_t LAB[40] = {0, 0, 24, 50, 0, 0, 0, 0, 0, 127, 0, 64, 0, 0, 0, 0, 0, 0, 127, 0,
                                              0, 0, 127, 20, 0, 40, 0, 0, 0, 100, 64, 0, 0, 0, 64, 0, 0, 40, 90, 0};
     std::memcpy(p.p, LAB, sizeof LAB);
+    patch_depuis_v9(&p);        // les autres, neutres
     return p;
 }
 patch_t avec(patch_t p, std::initializer_list<std::pair<int, int>> plus) {
@@ -56,7 +57,7 @@ ESSAI(tels_quels_un_sample_sonne_comme_sur_la_console) {
     juger("à 32 kHz", neutre(), {.sample = lire({.racines = {48, 72}, .frequence = FSON_FREQ_HAUTE})}, {48, 60, 76});
     juger("transposé, désaccordé", avec(neutre(), {{P_DEMITONS, 14}, {P_DESACCORD, 61}}), {.sample = quatre}, {60, 72});
     juger("depuis la boucle, en « FM »", avec(neutre(), {{P_MIX, 127}, {P_MODE, 2}, {P_FM, 93}, {P_ENV_MOD, 90}}), {.sample = quatre}, {55, 67});
-    juger("filtre, enveloppes, vélocité", avec(neutre(), {{P_COUPURE, 80}, {P_RESO, 40}, {P_ENV_FILTRE, 90}, {P_FD, 70}, {P_FS, 40}, {P_VELOCITE, 80}, {P_AA, 40}, {P_AR, 60}}),
+    juger("filtre, enveloppes, vélocité", avec(neutre(), {{P_COUPURE, 80}, {P_RESO, 40}, {P_ENV_FILTRE, 90}, {P_FD, 70}, {P_FS, 40}, {P_VELOCITE, 80}, {P_VEL_FILTRE, 80}, {P_AA, 40}, {P_AR, 60}}),
           {.sample = quatre}, {50, 60, 72});
     juger("unisson", avec(neutre(), {{P_UNISSON, 1}, {P_ECART, 30}, {P_STEREO, 127}}), {.sample = quatre}, {55, 64});
     juger("en stéréo", neutre(), {.sample = lire({.racines = {48, 60, 72}, .canaux = 2})}, {48, 60, 70});

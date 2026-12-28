@@ -58,13 +58,16 @@ static uint64_t k_carre(int reso)
 }
 
 // La courbe, colonne par colonne : r = tan(π f / Fe) / tan(π fc / Fe), et
-// bas 1 / D, bande r² / D, haut r⁴ / D, avec D = (1 − r²)² + k² r².
+// bas 1 / D, bande r² / D, haut r⁴ / D, avec D = (1 − r²)² + k² r² ; le bas à 24 dB,
+// 1 / D² avec un k plus grand (cuire, synthe.c) ; le creux, (1 − r²)² / D.
 static void courbe(uint8_t y[GRAPHE_L + 1])
 {
     int fc = coupure_de(son_valeur(P_COUPURE)), n = fc >> 8, f = fc & 255;
     int coupure = log2_q8((uint64_t)(T_G[n] + (((T_G[n + 1] - T_G[n]) * f) >> 8))) - 16 * 256;
     int type = son_valeur(P_FILTRE);
     uint64_t k2 = k_carre(son_valeur(P_RESO));
+    if (type == FILTRE_BAS_24)      // k = √k : son carré est k
+        k2 = (uint64_t)(131072 - son_valeur(P_RESO) * (131072 - 5243) / 127);
     for (int x = 0; x <= GRAPHE_L; x++)
     {
         int d = borner(2 * (SPECTRE_TAN[x] - coupure), -20 * 256, 18 * 256);
@@ -72,7 +75,11 @@ static void courbe(uint8_t y[GRAPHE_L + 1])
         if (d >= 12 * 256)
             r2 = (uint64_t)exp2_q16(d - 12 * 256) << 8;
         int64_t un = 4096 - (int64_t)r2;
-        int l = d * type - (log2_q8((uint64_t)(un * un) + ((k2 * r2) >> 4)) - 24 * 256);
+        int l = d * (type <= FILTRE_HAUT ? type : 0) - (log2_q8((uint64_t)(un * un) + ((k2 * r2) >> 4)) - 24 * 256);
+        if (type == FILTRE_BAS_24)
+            l *= 2;
+        else if (type == FILTRE_CREUX)
+            l += log2_q8((uint64_t)(un * un) + 1) - 24 * 256;
         y[x] = (uint8_t)ligne_de(l);
         if (x % 48 == 47)
             k_souffler();

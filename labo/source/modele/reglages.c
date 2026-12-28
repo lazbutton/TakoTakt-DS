@@ -1,6 +1,6 @@
 // TakoTakt Lab : la table de tous les réglages.
 //
-// Les 40 du synthé gardent leur P_… et leurs bornes (PARAMS du cœur) ; leurs
+// Ceux du synthé gardent leur P_… et leurs bornes (PARAMS du cœur) ; leurs
 // textes reprennent les lois de synthe_texte_valeur, écrites à l'anglaise.
 // Ceux du Lab suivent, dans l'ordre de la planche « Où va quoi ». Les textes de
 // l'écran sont en anglais, tels que les planches les écrivent.
@@ -21,10 +21,15 @@
 #include "moteur/moteur.h"
 
 static const char *const FORMES[] = { "Saw", "Square", "Tri", "Sine", "Noise" };
-static const char *const FILTRES[] = { "Low", "Band", "High" };
+static const char *const FILTRES[] = { "Low", "Band", "High", "Low 24", "Notch" };
 static const char *const JEUX[] = { "Poly", "Mono", "Legato" };
-static const char *const LFOS[] = { "Tri", "Square", "Saw", "Random", "Sine" };
+static const char *const LFOS[] = { "Tri", "Square", "Saw", "Random", "Sine", "Ramp", "Drift", "Pump" };
 static const char *const MODES[] = { "Mix", "Sync", "FM", "Ring" };
+// Ceux que TakoTakt DS règle sur sa page Son, et que le Lab garde et joue sans page
+static const char *const TEMPOS[] = { "Free", "4 bars", "2 bars", "1 bar", "1/2", "1/4.", "1/4", "1/8.", "1/4 T", "1/8",
+                                      "1/8 T", "1/16", "1/16 T", "1/32" };
+static const char *const SUBS[] = { "Square", "Sine", "Square 2", "Sine 2" };
+static const char *const GRAINS_SAT[] = { "Soft", "Hard", "Fold" };
 static const char *const OFF_ON[] = { "Off", "On" };
 static const char *const BOUCLES[] = { "Off", "On", "Ping" };
 static const char *const PHASES[] = { "Free", "Locked" };
@@ -95,6 +100,8 @@ static const char *const DECOMPTES[] = { "Off", "1 bar", "2 bars" };
 #define LOI(nom, titre, min, max, depart, loi, ...) \
     { nom, titre, min, max, depart, 0, PLEINE, loi, "", NULL, { __VA_ARGS__ } }
 #define ENVELOPPE "1 ms to 10 s", "Squares: attack, decay", "and sustain, release."
+#define TENUE "Off, then longer.", "How long it stays up", "before the decay."
+#define COURBE "–64: drops at once.", "0: as it is.", "+63: keeps its body."
 #define SAUTS "Some grains jump: an", "octave, a fifth or", "a fourth."
 #define TAILLE "5 to 500 ms", "How long each grain", "lasts."
 #define DENSITE "1 to 100 a second", "How many grains start.", ""
@@ -126,15 +133,15 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     [P_ECART] = LOI("SPREAD", NULL, 0, 127, 40, TX_SYNTHE, "0 to 50 cents", "How far apart the", "unison voices are."),
     [P_STEREO] = NOMBRE("STEREO", NULL, 0, 127, 90, "", "0 to 127", "How wide the unison", "voices sit."),
     // SYNTH · FILTER
-    [P_FILTRE] = CHOIX("TYPE", "FILTER TYPE", FILTRES, 0, "Low: cuts the highs.", "Band: keeps a band.",
-                       "High: cuts the lows."),
+    [P_FILTRE] = CHOIX("TYPE", "FILTER TYPE", FILTRES, 0, "Low (24: steeper), High,", "Band, or Notch: all but",
+                       "a band."),
     [P_COUPURE] = LOI("CUTOFF", NULL, 0, 127, 127, TX_SYNTHE, "26 Hz to 16.7 kHz", "Square: across, cutoff;",
                       "up, resonance."),
     [P_RESO] = NOMBRE("RESO", "RESONANCE", 0, 127, 0, "", "0 to 127", "A peak at the cutoff.", "High: it whistles."),
     [P_ENV_FILTRE] = SIGNE("ENV", "FILTER ENVELOPE", 0, 127, 64, 64, "", "–64 to +63", "How far the envelope",
                            "moves the cutoff."),
     [P_SUIVI] = NOMBRE("KEY", "KEY FOLLOW", 0, 127, 64, "", "0 to 127", "High notes open the", "filter more."),
-    [P_VELOCITE] = NOMBRE("VELO", "VELOCITY", 0, 127, 0, "", "0 to 127", "Hard notes open the", "filter more."),
+    [P_VELOCITE] = NOMBRE("VELO", "VELOCITY", 0, 127, 0, "", "0 to 127", "Hard notes are louder,", "and open the filter."),
     [P_SATURATION] = NOMBRE("DRIVE", NULL, 0, 127, 0, "", "0 to 127", "Grit before the filter.", ""),
     // SYNTH · ENV
     [P_AA] = LOI("AMP A", "AMP ATTACK", 0, 127, 0, TX_SYNTHE, ENVELOPPE),
@@ -146,13 +153,44 @@ const reglage_t REGLAGES[NB_REGLAGES] =
     [P_FS] = NOMBRE("FLT S", "FILTER SUSTAIN", 0, 127, 127, "", "0 to 127", "Where the cutoff rests", "while you hold."),
     [P_FR] = LOI("FLT R", "FILTER RELEASE", 0, 127, 0, TX_SYNTHE, ENVELOPPE),
     // SYNTH · LFO
-    [P_LFO_FORME] = CHOIX("SHAPE", "LFO SHAPE", LFOS, 0, "Tri, Square, Saw,", "Random or Sine.", ""),
+    [P_LFO_FORME] = CHOIX("SHAPE", "LFO SHAPE", LFOS, 0, "Tri, Square, Saw, Ramp,", "Random, Drift, Sine", "or Pump."),
     [P_LFO_VITESSE] = LOI("RATE", NULL, 0, 127, 40, TX_SYNTHE, "0.05 to 20 Hz", "How fast the LFO turns.", ""),
     [P_LFO_HAUTEUR] = NOMBRE("PITCH", "LFO TO PITCH", 0, 127, 0, "", "0 to 127", "Vibrato.", ""),
     [P_LFO_FILTRE] = NOMBRE("FILTER", "LFO TO FILTER", 0, 127, 0, "", "0 to 127", "The LFO moves the", "cutoff."),
-    [P_LFO_LARGEUR] = NOMBRE("WIDTH", "LFO TO WIDTH", 0, 127, 0, "", "0 to 127", "The LFO moves the",
-                             "width of the squares."),
+    [P_LFO_LARGEUR] = NOMBRE("WIDTH", "LFO TO WIDTH", 0, 127, 0, "", "Moves the squares'",
+                             "width; in FM, the index;", "else, the pan."),
     [P_TREMOLO] = NOMBRE("TREMOLO", "LFO TO LEVEL", 0, 127, 0, "", "0 to 127", "The LFO moves the", "volume."),
+    // Ceux de la version 10 (synthe.h), qu'aucune page du Lab ne montre : un son venu d'un
+    // projet les garde et les joue. (L'enveloppe de la hauteur et la vélocité du filtre
+    // suivent FLT et VELO : son_compagnon.)
+    [P_HA] = LOI("PIT A", "PITCH ATTACK", 0, 127, 0, TX_SYNTHE, ENVELOPPE),
+    [P_HD] = LOI("PIT D", "PITCH DECAY", 0, 127, 0, TX_SYNTHE, ENVELOPPE),
+    [P_HS] = NOMBRE("PIT S", "PITCH SUSTAIN", 0, 127, 127, "", "0 to 127", "Where the pitch rests", "while you hold."),
+    [P_HR] = LOI("PIT R", "PITCH RELEASE", 0, 127, 0, TX_SYNTHE, ENVELOPPE),
+    [P_FT] = LOI("FLT H", "FILTER HOLD", 0, 127, 0, TX_SYNTHE, TENUE),
+    [P_FC] = SIGNE("FLT C", "FILTER CURVE", 0, 127, 64, 64, "", COURBE),
+    [P_AT] = LOI("AMP H", "AMP HOLD", 0, 127, 0, TX_SYNTHE, TENUE),
+    [P_AC] = SIGNE("AMP C", "AMP CURVE", 0, 127, 64, 64, "", COURBE),
+    [P_HT] = LOI("PIT H", "PITCH HOLD", 0, 127, 0, TX_SYNTHE, TENUE),
+    [P_HC] = SIGNE("PIT C", "PITCH CURVE", 0, 127, 64, 64, "", COURBE),
+    [P_VEL_FILTRE] = NOMBRE("VELO F", "VELOCITY TO FILTER", 0, 127, 0, "", "0 to 127", "Hard notes open the", "filter more."),
+    [P_VEL_HAUTEUR] = NOMBRE("VELO P", "VELOCITY TO PITCH", 0, 127, 0, "", "0 to 127", "Soft notes: less pitch", "envelope."),
+    [P_LFO_TEMPO] = CHOIX("SYNC", "LFO SYNC", TEMPOS, 0, "Free, or 4 bars to 1/32.", "The LFO keeps time.", ""),
+    [P_LFO_DEPART] = NOMBRE("START", "LFO START", 0, 127, 0, "", "0: free. 1: each note", "restarts it. More: it", "fades in."),
+    [P_LFO2_FORME] = CHOIX("SHAPE 2", "LFO 2 SHAPE", LFOS, 4, "The second LFO.", "", ""),
+    [P_LFO2_VITESSE] = LOI("RATE 2", "LFO 2 RATE", 0, 127, 64, TX_SYNTHE, "0.05 to 20 Hz", "The second LFO.", ""),
+    [P_LFO2_TEMPO] = CHOIX("SYNC 2", "LFO 2 SYNC", TEMPOS, 0, "Free, or 4 bars to 1/32.", "The second LFO.", ""),
+    [P_LFO2_DEPART] = NOMBRE("START 2", "LFO 2 START", 0, 127, 0, "", "0: free. 1: each note", "restarts it. More: it", "fades in."),
+    [P_LFO2_HAUTEUR] = NOMBRE("PITCH 2", "LFO 2 TO PITCH", 0, 127, 0, "", "0 to 127", "The second LFO.", ""),
+    [P_LFO2_FILTRE] = NOMBRE("FILTER 2", "LFO 2 TO FILTER", 0, 127, 0, "", "0 to 127", "The second LFO.", ""),
+    [P_LFO2_VOLUME] = NOMBRE("LEVEL 2", "LFO 2 TO LEVEL", 0, 127, 0, "", "0 to 127", "The second LFO.", ""),
+    [P_LFO2_TIMBRE] = NOMBRE("WIDTH 2", "LFO 2 TO WIDTH", 0, 127, 0, "", "0 to 127", "The second LFO.", ""),
+    [P_SUB_SORTE] = CHOIX("SUB TYPE", NULL, SUBS, 0, "Square or Sine, one", "octave below, or two.", ""),
+    [P_SATUR_SORTE] = CHOIX("DRIVE T", "DRIVE TYPE", GRAINS_SAT, 0, "Soft, Hard or Fold.", "", ""),
+    [P_BRUIT_ENV] = NOMBRE("SNAP", "NOISE SNAP", 0, 127, 0, "", "0 to 127", "The noise follows the", "filter envelope."),
+    [P_LOFI] = NOMBRE("LO-FI", NULL, 0, 127, 0, "", "0 to 127", "Fewer bits, fewer", "samples."),
+    [P_DERIVE] = NOMBRE("DRIFT", "NOTE DRIFT", 0, 127, 0, "", "0 to 30 cents", "Each note a little off.", ""),
+    [P_PHASE] = CHOIX("PHASE", "OSC PHASE", PHASES, 0, "Locked: every note has", "the same attack.", ""),
     // SYNTH · AMP
     [P_VOLUME] = NOMBRE("VOLUME", NULL, 0, 127, 100, "", "0 to 127", "TakoTakt DS keeps", "this volume."),
     [P_PAN] = { "PAN", NULL, 0, 127, 64, 64, MILIEU, TX_PAN, "", NULL, { "Left to right.", "", "" } },
@@ -577,6 +615,16 @@ int reglage_module(int id)
         [P_LFO_FILTRE] = MODULE_LFO, [P_LFO_LARGEUR] = MODULE_LFO, [P_TREMOLO] = MODULE_LFO,
         [P_VOLUME] = MODULE_AMP, [P_PAN] = MODULE_AMP, [P_ECHO] = MODULE_AMP, [P_GLISSE] = MODULE_AMP,
         [P_JEU] = MODULE_AMP,
+        [P_HA] = MODULE_ENV, [P_HD] = MODULE_ENV, [P_HS] = MODULE_ENV, [P_HR] = MODULE_ENV,
+        [P_FT] = MODULE_ENV, [P_FC] = MODULE_ENV, [P_AT] = MODULE_ENV, [P_AC] = MODULE_ENV,
+        [P_HT] = MODULE_ENV, [P_HC] = MODULE_ENV,
+        [P_VEL_FILTRE] = MODULE_FILTER, [P_VEL_HAUTEUR] = MODULE_ENV, [P_SATUR_SORTE] = MODULE_FILTER,
+        [P_LFO_TEMPO] = MODULE_LFO, [P_LFO_DEPART] = MODULE_LFO, [P_LFO2_FORME] = MODULE_LFO,
+        [P_LFO2_VITESSE] = MODULE_LFO, [P_LFO2_TEMPO] = MODULE_LFO, [P_LFO2_DEPART] = MODULE_LFO,
+        [P_LFO2_HAUTEUR] = MODULE_LFO, [P_LFO2_FILTRE] = MODULE_LFO, [P_LFO2_VOLUME] = MODULE_LFO,
+        [P_LFO2_TIMBRE] = MODULE_LFO,
+        [P_SUB_SORTE] = MODULE_MIX, [P_BRUIT_ENV] = MODULE_MIX, [P_LOFI] = MODULE_MIX, [P_DERIVE] = MODULE_MIX,
+        [P_PHASE] = MODULE_OSC,
     };
     if (id < 0 || id >= NB_REGLAGES)
         return MODULE_AUCUN;

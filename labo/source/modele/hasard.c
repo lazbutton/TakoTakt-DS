@@ -178,6 +178,10 @@ static void tirer(patch_t *p, int famille, uint32_t *g)
         int min = bruit ? OUVERT_BRUIT : famille == FAMILLE_BASSE ? OUVERT_BASSE : OUVERT_MIN;
         q[P_COUPURE] = (uint8_t)au_plus(au_moins(q[P_COUPURE], min + ferme), 127);
     }
+    // Ce que le Lab ne montre pas suit ce qu'il montre (son_compagnon).
+    static const uint8_t MENES[] = { P_FA, P_FD, P_FS, P_FR, P_VELOCITE };
+    for (unsigned k = 0; k < sizeof(MENES); k++)
+        p->p[son_compagnon(MENES[k])] = p->p[MENES[k]];
 }
 
 bool hasard_tirer(son_t *s, uint32_t *graine)

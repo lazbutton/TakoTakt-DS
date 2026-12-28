@@ -11,7 +11,7 @@
   "son": {
     "reglages": {
       "ampli.velocite": 68.21289,
-      "ampli.volume": 12.426,
+      "ampli.volume": 12.384,
       "env_ampli.attaque": 58.11703,
       "env_ampli.courbe": -20,
       "env_ampli.declin": 29.21002,
@@ -27,7 +27,7 @@
       "filtre1.coupure": 2073.731,
       "filtre1.env": 32.625,
       "filtre1.reso": 2.361936,
-      "filtre1.saturation": 2.916667,
+      "filtre1.saturation": 2.994792,
       "filtre1.suivi": 68.75,
       "filtre1.type": 7,
       "filtre1.velocite": 69.29134,
@@ -63,9 +63,9 @@
       {
         "source": "macro1",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 12.426, "fil.quantite": -7.919}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 12.384, "fil.quantite": -7.874}
       },
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -0.812}}
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -0.77}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},

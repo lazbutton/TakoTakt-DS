@@ -132,7 +132,7 @@ lfo_t mesure_lfo(void)
 {
     const piste_synthe_t *ps = &S.pistes[PISTE_LABO];
     return (lfo_t){ .forme = ps->c.lfo_forme, .phase = ps->lfo_phase, .pas = ps->c.lfo_pas, .hasard = ps->lfo_hasard,
-                    .tenu = ps->lfo_tenu };
+                    .tenu = ps->lfo_tenu, .quitte = ps->lfo_quitte };
 }
 
 int32_t lfo_avancer(lfo_t *l)
@@ -146,9 +146,24 @@ int32_t lfo_avancer(lfo_t *l)
         case LFO_CARRE: return p < 0x80000000u ? 32767 : -32767;
         case LFO_SCIE: return -s;
         case LFO_HASARD:
+        case LFO_DERIVE:
+        {
             if (p < avant)
+            {
+                l->quitte = l->tenu;
                 l->tenu = (int32_t)(hasard_suivant(&l->hasard) >> 16) - 32768;
-            return l->tenu;
+            }
+            if (l->forme == LFO_HASARD)
+                return l->tenu;
+            const int32_t q = (int32_t)(p >> 17), d = (((q * q) >> 15) * (98304 - 2 * q)) >> 15;
+            return l->quitte + (((l->tenu - l->quitte) >> 1) * d >> 14);
+        }
+        case LFO_RAMPE: return s;
+        case LFO_POMPE:
+        {
+            const int32_t r = 32767 - (int32_t)(p >> 17);
+            return 32767 - ((((r * r) >> 15) * r) >> 14);
+        }
         default: return T_SINUS[p >> 22];
     }
 }
@@ -249,13 +264,13 @@ int onde_au_repos(int16_t w[ONDE_POINTS + 1], int note)
     const cuit_t *c = &S.pistes[PISTE_LABO].c;
     // Les oscillateurs. L'enveloppe de modulation, à son maintien, mène la
     // hauteur (Mix, Anneau), l'esclave (Synchro) ou l'indice (FM).
-    int32_t env = (int32_t)(((int64_t)c->env_mod * c->fs) >> 24);
+    int32_t env = (int32_t)(((int64_t)c->env_mod * env_lue(c->hs, c->hc)) >> 24);
     uint32_t inc1 = 0xFFFFFFFFu / TOUR + 1;
     int32_t ecart = c->ecart2 + (c->mode == MODE_SYNC ? env : 0);
     uint32_t inc2 = (uint32_t)borner((int)(((uint64_t)inc1 * exp2_q16(ecart / 12)) >> 24), 0, 0x7FFFFF) << 8;
     uint32_t indice = (uint32_t)borner(c->fm + env, 0, 1 << 18), largeur = (uint32_t)c->largeur << 16;
     // Le filtre : tan(π f / 120 fondamentales), jusqu'à 45 fondamentales.
-    int32_t coupure = c->coupure + (int32_t)(((int64_t)c->env_filtre * c->fs) >> 24) + (((note - 60) * 256 * c->suivi) >> 7);
+    int32_t coupure = c->coupure + (int32_t)(((int64_t)c->env_filtre * env_lue(c->fs, c->fc)) >> 24) + (((note - 60) * 256 * c->suivi) >> 7);
     uint32_t rapport = exp2_q16(borner((coupure - note * 256) / 12, -8 * 256, 1406));
     int32_t a = (int32_t)(((uint64_t)rapport * 205887u / TOUR) >> 16);          // π en Q16
     int32_t a2q = mulq16(a, a);
@@ -280,19 +295,20 @@ int onde_au_repos(int16_t w[ONDE_POINTS + 1], int note)
             v = (o1 * c->m1 + o2 * c->m2) >> 7;
         }
         v += ((p3 < 0x80000000u ? 32767 : -32768) * c->sub) >> 7;
-        v += (((int32_t)(hasard_suivant(&b1) >> 16) - 32768) * c->bruit) >> 7;
+        v += (((int32_t)(hasard_suivant(&b1) >> 16) - 32768) * c->bruit) >> 15;
         p1 += inc1;
         p2 = c->mode == MODE_SYNC && p1 < inc1 ? 0 : p2 + inc2;
         p3 += inc1 / 2;
         if (c->sat)
         {
-            int32_t y = borner((v * (c->sat >> 1)) >> 3, -32768, 32768), y2 = (y * y) >> 15;
+            int32_t y = borner((v * (c->sat >> 1)) >> 7, -32768, 32768), y2 = (y * y) >> 15;
             v = (y * (49152 - (y2 >> 1))) >> 15;
         }
         int32_t v3 = v - ic2, v1 = mulq16(ic1, a1) + mulq16(v3, a2), v2 = ic2 + mulq16(ic1, a2) + mulq16(v3, a3);
         ic1 = 2 * v1 - ic1;
         ic2 = 2 * v2 - ic2;
-        v = c->filtre == FILTRE_BAS ? v2 : (c->filtre == FILTRE_BANDE ? v1 : v - mulq16(v1, k) - v2);
+        v = c->filtre == FILTRE_BAS || c->filtre == FILTRE_BAS_24 ? v2
+            : (c->filtre == FILTRE_BANDE ? v1 : v - mulq16(v1, k) - (c->filtre == FILTRE_HAUT ? v2 : 0));
         if (i >= 0)
             x[i] = (int16_t)borner(v / 4, -32768, 32767);
     }
@@ -427,7 +443,7 @@ void onde_tache(int milieu, int demi)
 void enveloppe_au_repos(uint8_t *niv, int n, uint32_t pas, int tenue)
 {
     const cuit_t *c = &S.pistes[PISTE_LABO].c;
-    int32_t e = 0;
+    int32_t e = 0, tient = 0;
     int etape = ETAPE_ATTAQUE;
     uint32_t suivant = 0;
     for (int i = 0, bloc = 0; i < n; i++, suivant += pas)
@@ -446,15 +462,22 @@ void enveloppe_au_repos(uint8_t *niv, int n, uint32_t pas, int tenue)
                 if (e >= UN_Q24)
                 {
                     e = UN_Q24;
-                    etape = ETAPE_DECLIN;
+                    etape = c->at ? ETAPE_TENUE : ETAPE_DECLIN;
+                    tient = 0;
                 }
+            }
+            else if (etape == ETAPE_TENUE)
+            {
+                tient += c->at;
+                if (tient >= UN_Q24)
+                    etape = ETAPE_DECLIN;
             }
             else
             {
                 e = c->as + (int32_t)(((int64_t)(e - c->as) * c->ad) >> 24);
             }
         }
-        niv[i] = (uint8_t)borner((e + 32768) >> 16, 0, 255);
+        niv[i] = (uint8_t)borner((env_lue(e, c->ac) + 32768) >> 16, 0, 255);
     }
 }
 

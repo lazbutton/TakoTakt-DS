@@ -76,8 +76,9 @@ enum
 _Static_assert(M_DONNEES == MIR_ENTETE, "l'en-tête du miroir");
 // 2 : le projet a ses samples (version 8), les morceaux d'après lui ont changé
 // de numéro. 3 : le projet a son sampler (version 9), de même. Un miroir et
-// un chef de versions différentes ne se lisent pas.
-#define VERSION_MIR 3
+// un chef de versions différentes ne se lisent pas. 4 : le projet et les sons ont
+// 68 réglages par piste (version 10).
+#define VERSION_MIR 4
 #define MIR_SAUT 1
 
 // Les enregistrements du flot : un morceau de l'état (son numéro, ses

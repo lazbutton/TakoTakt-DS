@@ -13,10 +13,12 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
 - **Synthé** : 12 voix partagées par 4 pistes, chacune avec son son, ou un
   seul instrument pour les 4 pistes et 14 voix. 2 oscillateurs sans
   repliement (scie, carré à largeur variable, triangle, sinus, bruit),
-  mélangés, synchronisés, en FM ou en anneau ; sous-oscillateur, saturation,
-  filtre résonant passe-bas / passe-bande / passe-haut, 2 enveloppes (celle du
-  filtre mène aussi la hauteur ou l'indice de FM : percussions, balayages de
-  synchro, cloches), LFO (hauteur, filtre, largeur, volume), glisse, jeu poly /
+  mélangés, synchronisés, en FM ou en anneau ; sous-oscillateur, saturation
+  (douce, dure ou en pli), lo-fi, filtre résonant passe-bas (12 ou 24 dB) /
+  passe-bande / passe-haut / coupe-bande, 3 enveloppes (volume, filtre, et
+  hauteur ou indice de FM : percussions, balayages de synchro, cloches),
+  chacune avec sa tenue et sa courbe, 2 LFO libres ou calés au tempo (hauteur,
+  filtre, volume, et largeur, FM ou pano selon le son), glisse, jeu poly /
   mono / legato, unisson de 1 à 4 voix par note, désaccordées et étalées en
   stéréo, écho ping-pong. Réglés en jouant, ils ne craquent pas : le volume,
   le pano, l'étalement et l'envoi d'écho d'un son, le volume général, le
@@ -216,12 +218,15 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   le nuage de chaque piste, la place de chaque pas, le second sample, le sens
   de lecture, les samples et les groupes d'étouffement de la batterie, l'écho
   en grains ; un projet d'avant se rouvre avec tout cela éteint, et sonne
-  pareil. Une ROM d'avant ne l'ouvre pas. Les frappes d'un pas de batterie et les deux nouveaux sons
+  pareil. La version 10 passe de 40 à 68 réglages par son (la troisième
+  enveloppe, les tenues et les courbes, le tempo du LFO, le second LFO…) : un
+  projet d'avant se rouvre avec le même son, sa saturation et son bruit
+  convertis à leur nouvelle course. Une ROM d'avant ne l'ouvre pas. Les frappes d'un pas de batterie et les deux nouveaux sons
   du kick (Tek, Zap) n'ont pas demandé de nouvelle version : les frappes se gardent là où
   un pas de batterie gardait une durée, qui valait toujours 1 ; une ROM
   d'avant ouvre un tel projet avec une frappe par pas et le kick Dur.
 - **Les samples** : un son fait dans TakoTakt Lab (`labo/`) et trop poussé
-  pour les 40 réglages du synthé s'enregistre en sample, dans
+  pour les réglages du synthé s'enregistre en sample, dans
   `takotakt/sons/` sur la carte (`aurora.son`). Une piste le joue à la place
   de ses deux oscillateurs ; son filtre, ses enveloppes, son LFO, son écho
   agissent dessus comme avant. Par grains, à l'envers, à la batterie : voir
@@ -255,8 +260,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
     zones et la durée de sa boucle, qui se lisent sans se régler ; les
     demi-tons et le désaccord, qui le transposent en entier (la zone jouée et
     le sub avec) ; le départ, de sa tête ou droit dans la boucle ; la glisse et
-    le jeu. Les autres onglets comme avant ; FM (Plus) et la largeur du LFO
-    n'ont pas d'effet sur lui. En haut, son onde (la zone du C3), un trait
+    le jeu. Les autres onglets comme avant ; le mode, FM et la largeur (Plus)
+    n'ont pas d'effet sur lui, et sont en gris ; la quatrième case d'un LFO y
+    mène le pano. En haut, son onde (la zone du C3), un trait
     pointillé où commence la boucle, ses zones et leurs notes, son poids. Un
     sample garde son nom quand on change ses réglages : le retoucher dans la
     vue des sons lui rend ceux de son fichier.
@@ -416,6 +422,14 @@ make -C essais
   envoi arrêté, un refus ; 200 000 paquets au hasard. `./colis ds <port>
   <x.sds> <dossier des sons> [pertes]` est une fausse DS, en vrai UDP, pour les
   essais de l'app Mac.
+- `essais/reglages` et `essais/reglages_32` : les réglages du son de la version 10,
+  mesurés sur le son du synthé (aux voix de la DS, puis à celles de l'iPhone) :
+  aucun cran de la saturation ni du bruit ne saute ; un son d'avant garde sa
+  saturation à 0,16 dB près et son bruit à 0,7 ; la tenue, à 4 ms, et la courbe de chaque
+  enveloppe ; chaque forme de LFO, les treize divisions du tempo qui ne dérivent pas
+  de plus de 3 millièmes de tour, le départ à la note, le fondu ; 24 dB par
+  octave, la même pointe de résonance, le creux ; les subs, les saturations, le
+  lo-fi, la claque, la dérive, le départ calé ; chaque texte dans sa case ;
 - `essais/fichier_son`, `essais/sample`, `essais/sample_32` et `essais/pile` :
   le fichier `.son`, le lecteur de sample du synthé (aux voix de la DS, puis à
   32) et l'unisson étendu de TakoTakt Lab. `essais/sample` lit aussi à
@@ -1752,8 +1766,9 @@ du bas :
   tonalité. En lecture, c'est l'accord qui joue ; un accord touché ou réglé
   s'y montre à sa place jusqu'au changement d'accord suivant ;
 - **Son** : quatre panneaux, oscillateurs (leurs formes), filtre (sa
-  réponse, la coupure), enveloppes (filtre et ampli), LFO (sa forme, ses
-  trois destinations) ; celui du groupe choisi en bas est éclairé de la
+  réponse, la coupure), enveloppes (celle qu'on règle, pleine ; les autres que
+  le son entend, derrière), LFO (la forme de celui qu'on règle, ses quatre
+  destinations ; l'autre derrière) ; celui du groupe choisi en bas est éclairé de la
   couleur de la piste. Pour la batterie, la forme du son calculé du fût
   choisi sur toute sa durée, ses sons, et ses cinq valeurs (celle
   que règle le curseur en bas éclairée) ;
@@ -1761,6 +1776,59 @@ du bas :
   état ; l'horloge et le MIDI (compteurs) en cartes, le dernier message MIDI
   reçu ou envoyé, et la charge par poste (son, écran, réseau, libre) avec
   les décrochages et les voix permises.
+
+### Les réglages d'un son
+
+Huit cases par page. Une case **en gris** est un réglage que ce son n'entend
+pas, tel qu'il est (l'indice de FM hors de la FM, l'écart d'un unisson éteint, une
+enveloppe sans effet) : elle se règle quand même. Un toucher passe au choix
+suivant d'une forme, d'un filtre, d'un mode ; glisser règle.
+
+- **Osc** : les deux oscillateurs, l'écart du second (demi-tons, désaccord), leur
+  mélange, la glisse, le jeu. La sixième case est **ce qui sert à ce son** : le
+  sub ; la largeur, si un oscillateur est un carré ; l'indice, en FM.
+- **Filtre** : sa forme (Bas, Bande, Haut, **Bas 24**, deux fois plus raide,
+  **Creux**, qui n'ôte que la coupure), la coupure, la résonance, ce qu'y font
+  l'enveloppe, le clavier (Suivi) et la vélocité, la saturation et le bruit. La
+  saturation et le bruit **montent doucement** : aucun cran ne saute (la
+  saturation part d'un son presque intact ; le bruit est à −55 dB à 10, −15 dB à
+  64). Jusqu'à la version 9 des projets, ils montaient tout droit, et leur
+  premier cran s'entendait d'un coup ; un son d'avant y est converti, et sonne
+  pareil.
+- **Env** : trois enveloppes, à gauche **Volume**, **Filtre**, **Hauteur**, et les
+  mêmes huit cases pour chacune : Attaque, Déclin, Maintien, Relâche ; **Tenue**
+  (le temps qu'elle reste en haut avant le déclin), **Courbe** (vers le haut,
+  ronde : elle garde du corps avant de tomber ; vers le bas, sèche : elle tombe
+  d'abord), Vélo. et ce qu'elle fait : le volume du son, l'effet sur le filtre,
+  l'effet sur la hauteur (±48 demi-tons ; en Sync, celle de l'osc 2 seul, et
+  l'onglet s'appelle Sync ; en FM, l'indice, et il s'appelle FM). Un point sous
+  un nom : le son s'en sert.
+- **LFO** : deux, **LFO 1** et **LFO 2**, pareils. En haut, comment il tourne : sa
+  forme (triangle, carré, scie, hasard, sinus, **Rampe**, qui monte, **Dérive**, un
+  hasard lissé, **Pompe**, qui tombe d'un coup et remonte), sa vitesse, ou
+  son **Tempo** (de 4 mesures à 1/32, pointées et triolets compris ; en lecture, il
+  tombe sur les pas), et son **Départ** : libre, à chaque note, ou en fondu d'entrée (de 20 ms à
+  10 s, un vibrato qui vient). En bas, ce qu'il mène : la hauteur, le filtre, le
+  volume, et selon le son la largeur, l'indice de FM ou le pano. Pompe, à 1/4,
+  sur le volume : le son s'écarte à chaque temps, comme sous un kick.
+- **Plus** : **Timbre** (le mode : Mix, Sync : l'osc 2 repart à chaque cycle de
+  l'osc 1 ; FM : l'osc 2 module la phase d'une sinusoïde ; Anneau : leur produit,
+  que dose Mix 1·2 ; l'indice de FM ; la largeur des carrés ; **Lo-fi**, moins de
+  bits et moins de trames ; le sub et son type, carré ou sinus, une octave ou deux
+  sous l'osc 1 ; le type de la saturation, **Douce**, **Dure** ou **Pli**, qui
+  replie l'onde ; **Claque**, la part du bruit qui suit l'enveloppe du filtre) et
+  **Voix** (l'unisson, de 1 à 4 voix par note, leur écart jusqu'à 50 centièmes,
+  leur étalement ; **Dérive**, chaque note un peu à côté, 30 centièmes au plus ;
+  Départ calé, toutes les notes la même attaque ; le volume, le pano, l'écho).
+
+Ce qu'ils coûtent (banc dans melonDS, le 28 décembre 2026) : une voix prend 2,9 à 4,8 %
+du processeur, comme avant ; Bas 24 en ajoute 1,3, la saturation (Douce ou Pli) et Lo-fi 0,8 chacun, l'enveloppe
+de la hauteur 0,1 à 0,2 ; les deux LFO, 0,5 en tout, quel que soit le nombre de voix. La démo
+telle quelle : 76 % en tout, 78 au pire, 12 voix, aucun décrochage.
+
+L'onglet choisi, touché de nouveau, passe à sa page suivante ; chacun retient la
+sienne. TakoTakt Lab joue tous ces réglages et garde ceux d'un son qu'il ouvre ; il
+n'a pas de page pour ceux de la version 10, sauf les formes de LFO et de filtre.
 
 Les notes s'écrivent en lettres (MIDI 60 = C3 ; accords « Am7 », « Fmaj7 »).
 Un nom de note ne s'affiche que là où il sert : la case Note d'un pas, la
@@ -1816,9 +1884,9 @@ celles de Live, plus bas.
 - **Son** : le préréglage (‹ ›, sa famille : nappe, basse, clavier, solo,
   cloche, percu., bruitage ; L tenu + ‹ › : le premier son de la famille
   suivante, ou de celle d'avant ; après les bruitages, la carte : les
-  réglages faits dans TakoTakt Lab), puis six onglets : les 40 réglages du synthé de
-  la piste en 5 groupes (Osc, Filtre, Env, LFO, Plus), en deux panneaux de
-  quatre, et ♪, un piano de deux octaves en grand, aux touches en relief,
+  réglages faits dans TakoTakt Lab), puis six onglets : les 68 réglages du synthé de
+  la piste en 5 groupes (Osc, Filtre, Env, LFO, Plus : « Les réglages d'un
+  son », plus bas), en deux panneaux de quatre, et ♪, un piano de deux octaves en grand, aux touches en relief,
   pour essayer le son, avec son octave (− et +) ; l'onglet choisi souligné
   de la couleur de la piste. Toucher le nom du son (▾) ouvre la vue des
   sons à la place des onglets : huit sons par page, en deux colonnes, celui
@@ -1828,15 +1896,7 @@ celles de Live, plus bas.
   tient (le C le plus grave du piano) ; touché de nouveau, il devient celui de
   la piste ; une
   autre piste montre la page de son son. Le nom (▴), B ou un autre onglet
-  la referment. Dans
-  Plus : le mode des oscillateurs (Mix, Sync : l'osc 2 repart à chaque cycle
-  de l'osc 1 ; FM : l'osc 2 module la phase d'une sinusoïde ; Anneau : leur
-  produit, « Mix 1-2 » dosant le produit), FM (l'indice), Env mod
-  (l'enveloppe du filtre vers la hauteur des deux oscillateurs en Mix et
-  Anneau, de l'osc 2 en Sync, vers l'indice en FM ; ±48 demi-tons), Sub (un
-  carré une octave sous l'osc 1), Unisson (1 à 4 voix par note), Écart (leur
-  désaccord, jusqu'à 50 centièmes), Stéréo (leur étalement), Trémolo (le LFO
-  sur le volume). Les voix d'un unisson se prennent dans les 12 (ou 14) : en
+  la referment. Les voix d'un unisson se prennent dans les 12 (ou 14) : en
   unisson de 3, quatre notes à la fois au plus. La batterie : un fût à la
   fois, comme sa page Pas ; l'afficheur montre le fût choisi (la forme de son
   son, ses sons, ses cinq valeurs). Les fûts en segments (Kick |

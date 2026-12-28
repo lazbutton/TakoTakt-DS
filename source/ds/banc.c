@@ -38,6 +38,9 @@ static const sample_t *source;      // la piste le joue à la place de ses oscil
 // Une seconde de son avec « n » notes du préréglage « pre » (modifié par
 // « id = val » si id >= 0, joué en poly) ; rend la part du processeur en
 // dixièmes de %.
+// (« en_plus » : d'autres réglages, des paires id, valeur, finies par −1.)
+static const int8_t *en_plus;
+
 static int mesurer(const char *pre, int id, int val, int n)
 {
     synthe_init();
@@ -46,6 +49,8 @@ static int mesurer(const char *pre, int id, int val, int n)
     p.p[P_JEU] = 0;
     if (id >= 0)
         p.p[id] = (uint8_t)val;
+    for (const int8_t *q = en_plus; q && *q >= 0; q += 2)
+        p.p[q[0]] = (uint8_t)q[1];
     synthe_patch(0, &p);
 #if SAMPLES
     synthe_sample(0, source);
@@ -181,6 +186,17 @@ int main(void)
     ligne("Sync", "Sync lead", -1, 0);
     ligne("FM", "Piano FM", -1, 0);
     ligne("Anneau", "Métal", -1, 0);
+    // Les réglages de la version 10, sur les deux scies.
+    static const int8_t PLI[] = { P_SATURATION, 80, -1 }, DEUX_LFO[] = { P_LFO_FILTRE, 40, P_LFO2_VOLUME, 60, -1 };
+    ligne("Bas 24", "Pad chaud", P_FILTRE, 3);
+    ligne("Creux", "Pad chaud", P_FILTRE, 4);
+    en_plus = PLI;
+    ligne("Pli", "Pad chaud", P_SATUR_SORTE, 2);
+    en_plus = DEUX_LFO;
+    ligne("2 LFO", "Pad chaud", P_LFO_HAUTEUR, 10);
+    en_plus = NULL;
+    ligne("Lo-fi", "Pad chaud", P_LOFI, 60);
+    ligne("Env haut.", "Pad chaud", P_ENV_MOD, 80);
 #if SAMPLES
     ligne_sample("Sample", 1);
     ligne_sample("Samp. st.", 2);

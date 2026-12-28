@@ -92,6 +92,9 @@ static void essai_pages(void)
         // cases de REC et de PLAY.
         else if (reglage_de_type(id) || (id >= R_JEU && id < R_MICRO_LENGTH) || id >= R_MICRO_TYPE)
             VERIFIER(n <= NB_TYPES, "%s est dans %d cases", REGLAGES[id].nom, n);
+        // Ceux de la version 10 des projets : TakoTakt DS les règle, le Lab les garde.
+        else if (id >= NB_PARAMS_V9 && id < NB_PARAMS)
+            VERIFIER(n == 0, "%s est dans %d cases", REGLAGES[id].nom, n);
         else if (reglage_de_rec(id) || reglage_de_play(id))
             VERIFIER(n >= 1, "%s n'a pas de case", REGLAGES[id].nom);
         else
@@ -302,8 +305,8 @@ static void essai_cases(void)
     page_focus_poser(0);
     banc_touche(KEY_A);
     VERIFIER(son_valeur(P_FILTRE) == 1, "A seul sur TYPE : %d", son_valeur(P_FILTRE));
-    banc_touche(KEY_A);
-    banc_touche(KEY_A);
+    for (int k = 0; k < REGLAGES[P_FILTRE].max; k++)
+        banc_touche(KEY_A);
     VERIFIER(son_valeur(P_FILTRE) == 0, "et en rond : %d", son_valeur(P_FILTRE));
     // A tenu + croix sur une case à choix : un cran, pas deux (ce n'est pas A seul).
     banc_tenir(KEY_A, 1);
@@ -346,7 +349,7 @@ static void essai_cases(void)
     banc_stylet(x, y);
     VERIFIER(son_valeur(P_FILTRE) == 1 && page_focus() == 0, "un toucher sur TYPE : %d", son_valeur(P_FILTRE));
     banc_glisser(x, y, x + 30, y);
-    VERIFIER(son_valeur(P_FILTRE) == 2, "glissé de 30 : deux crans plus loin (%d)", son_valeur(P_FILTRE));
+    VERIFIER(son_valeur(P_FILTRE) == 3, "glissé de 30 : deux crans plus loin (%d)", son_valeur(P_FILTRE));
 
     banc_titre("une case sans objet : un tiret, rien ne la règle");
     banc_demarrer();

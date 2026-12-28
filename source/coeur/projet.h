@@ -9,7 +9,7 @@
 #include "accords.h"
 #include "synthe.h"
 
-#define PROJET_VERSION 9
+#define PROJET_VERSION 10
 #define NOM_MAX 24          // octets du nom (UTF-8), zéro final compris
 #define FICHIER_MAX 32      // octets du nom d'un fichier, sans « .sds » (ni « .son »), zéro final compris
 
@@ -166,12 +166,14 @@ typedef struct
     uint8_t reserve9[37];
 } projet_t;
 
-// Les octets d'un projet de la version 8, sans le sampler ; de la version 7,
+// Les octets d'un projet de la version 9, dont les patchs avaient 40 réglages ;
+// de la version 8, sans le sampler ; de la version 7,
 // sans les samples ; de la version 6,
 // sans le set (le volume et l'envoi de la batterie y étaient nuls) ; ceux des
 // versions 3 à 5, qui avaient 16 pas par piste :
 // la version 5 ; la 4, sans le son choisi ni les fûts coupés de la
 // batterie ; la 3, sans la batterie.
+#define TAILLE_V9 3520
 #define TAILLE_V8 2864
 #define TAILLE_V7 2736
 #define TAILLE_V6 2604
@@ -192,7 +194,8 @@ int projet_valider(projet_t *p);
 // Relit un projet enregistré (version 1, sans nom ; 2, avec 32 réglages par
 // patch et le swing en impulsions ; 3, sans batterie ; 4, sans le son choisi
 // des fûts ; 5, avec 16 pas ; 6, sans le set ; 7, sans les samples ; 8, sans le
-// sampler ; ou 9).
+// sampler ; 9, avec 40 réglages par patch ; ou 10). Un patch d'avant la version 10
+// sonne comme avant (patch_depuis_v9).
 // Les pas qu'une version d'avant n'avait pas sont éteints, et la longueur
 // reste la sienne ; un projet d'avant le set en a une scène, ce qu'il jouait.
 // Rend 0 s'il est illisible ; sinon le projet est validé.

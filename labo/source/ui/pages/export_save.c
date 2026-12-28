@@ -74,7 +74,7 @@ static void dire_fait(const sample_t *smp, uint32_t poids)
 {
     if (!smp)
     {
-        haut_dire("ON THE CARD", "Patch", "", "40 settings. In a", "TakoTakt DS project", "it is copied in.", -1);
+        haut_dire("ON THE CARD", "Patch", "", "68 settings. In a", "TakoTakt DS project", "it is copied in.", -1);
         return;
     }
     char valeur[12], note1[32], note2[32], reste[12], a[8], b[8];

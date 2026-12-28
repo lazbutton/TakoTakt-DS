@@ -11,7 +11,7 @@
   "son": {
     "reglages": {
       "ampli.velocite": 0,
-      "ampli.volume": 10.588,
+      "ampli.volume": 10.657,
       "env_ampli.attaque": 89.80071,
       "env_ampli.courbe": -20,
       "env_ampli.declin": 4.38031,
@@ -29,14 +29,14 @@
       "env_mod.relache": 22.21871,
       "filtre1.coupure": 1970.636,
       "filtre1.reso": 82.67649,
-      "filtre1.saturation": 7.5,
+      "filtre1.saturation": 7.395833,
       "filtre1.suivi": 23.4375,
       "filtre1.type": 8,
       "lfo1.forme": 0,
       "lfo1.phase": 90.0088,
       "lfo1.vitesse": 0.05,
       "lfo2.vitesse": 5.5,
-      "melange.bruit": 6.25,
+      "melange.bruit": 6.289673,
       "melange.bruit_sorte": 3,
       "melange.glisse": 22.36296,
       "melange.glisse_loi": 1,
@@ -71,15 +71,15 @@
       {
         "source": "macro1",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.maximum": 10.588, "fil.quantite": 10.193}
+        "reglages": {"fil.decalage": -50, "fil.maximum": 10.657, "fil.quantite": 10.316}
       },
       {
         "source": "macro1",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 10.588, "fil.quantite": 56.608}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 10.657, "fil.quantite": 56.349}
       },
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -9.492}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.81}}
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.decalage": -100, "fil.quantite": -9.494}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.863}}
     ],
     "macros": [
       {"nom": "Cutoff", "reglages": {"macro.valeur": 50}},

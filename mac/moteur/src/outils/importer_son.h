@@ -1,6 +1,6 @@
 // TakoTakt Atelier : d'un son de la DS à ses réglages de l'Atelier, pour qu'il reste le même (S14).
 //
-//   importer_son(patch, volume)        les 40 réglages d'un son (P_…) : l'instrument, ses fils, sa tranche
+//   importer_son(patch, volume)        les 68 réglages d'un son (P_…) : l'instrument, ses fils, sa tranche
 //   importer_son(…, Source::sample)    les mêmes, quand la piste joue un son du Lab à la place de ses oscillateurs
 //   importer_echo(temps, retour, …)    l'écho de la DS, sur le retour Écho
 //   importer_kit(batterie, volume)     le kit : le volume de sa tranche, l'envoi de chaque fût vers l'écho
@@ -83,7 +83,7 @@ struct KitAtelier {
 };
 KitAtelier importer_kit(const batterie_t& kit, int volume_general = 100);
 
-// Le son d'usine le plus proche d'un son. L'écart : la moyenne, sur les 40 réglages, de ce qui les sépare
+// Le son d'usine le plus proche d'un son. L'écart : la moyenne, sur les 68 réglages, de ce qui les sépare
 // en part de leur course (un choix différent compte pour toute la course), en % ; 0 : le même.
 struct Proche {
     int rang = 0;

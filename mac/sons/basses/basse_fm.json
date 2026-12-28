@@ -11,7 +11,7 @@
   "son": {
     "reglages": {
       "ampli.velocite": 38.75732,
-      "ampli.volume": 10.918,
+      "ampli.volume": 10.932,
       "env_ampli.attaque": 1.001207,
       "env_ampli.courbe": -20,
       "env_ampli.declin": 192.4995,
@@ -31,7 +31,7 @@
       "env_mod.palier": 0.9542754,
       "env_mod.relache": 45.13446,
       "filtre1.coupure": 16744.04,
-      "filtre1.saturation": 7.5,
+      "filtre1.saturation": 7.395833,
       "filtre1.type": 7,
       "filtre1.velocite": 39.37008,
       "lfo1.forme": 0,
