@@ -17,6 +17,7 @@ import { atelier } from '../../etat/atelier.svelte';
 import { DOSE_TENUE, live } from '../../etat/live.svelte';
 import { magasin } from '../../etat/magasin.svelte';
 import { bras } from '../etat.svelte';
+import { volumes } from './volumes.svelte';
 import { demander, EFFET, type GesteDuDoigt, type Place } from './loi';
 
 // --- Les quatre du bas -----------------------------------------------------------------------------------------
@@ -148,6 +149,7 @@ export function toutRendre(): void {
     combien[q] = 0;
   }
   surface.lacher();
+  volumes.finir();
 }
 
 /** Suit l'écran tant que les bras sont là (poser.ts) ; rend de quoi arrêter, tout rendu. */

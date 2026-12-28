@@ -17,3 +17,5 @@ export const LIVE = {
   /** Le temps de l'écho, d'après ce qu'il compte de doubles croches. */
   temps: { 1: '1/16', 2: '1/8', 3: '3/16', 4: '1/4', 6: '3/8', 8: '1/2' },
 } as const;
+/** MIX (S532). */
+export const MIX = { couper: 'M', seule: 'S', rien: 'OFF' } as const;
