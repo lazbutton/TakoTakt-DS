@@ -12,6 +12,7 @@ import { annulation } from '../etabli/defaire';
 import { oterLEtabli, poserLEtabli } from '../etabli/poser';
 import { ecran } from './ecran.svelte';
 import { bras } from './etat.svelte';
+import { ici } from './pas/ici.svelte';
 import Toile from './Toile.svelte';
 import { poserUneFeuille, poserUnePage } from './trouver.svelte';
 
@@ -29,6 +30,7 @@ export function poserLesBras(): void {
       atelier,
       bras,
       ecran,
+      ici,
       etabli,
       magasin,
       battement,

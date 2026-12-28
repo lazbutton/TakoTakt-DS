@@ -17,3 +17,22 @@ STEPS montre une mesure du bras choisi. `../pages/steps/page.ts` choisit : une m
 | `../../ecrans/pas/phrase.ts` | `enPhrase`, `enMesure` : une piste lue depuis une variation                                                                                                                                                 |
 
 Les mots : `textes/bras-pas.ts`.
+
+## Les seize pas
+
+- **Toucher** un pas vide le pose et le choisit (à l'arrêt, il s'entend) ; un pas écrit se choisit ; le pas choisi s'ôte, avec tout ce qu'il portait.
+- **Tenir un pas et tourner le dessin** (`verrous.ts`) : le réglage n'est qu'à lui. Celui qu'on tourne est le dernier choisi dans SOUND (`bras.duSon`), la coupure du filtre sinon, ou s'il ne se verrouille pas. Le dessin est celui de SOUND, sur un morceau où le son de la piste porte déjà les verrous de ce pas (`entendu`). Un pas vide se pose du même geste. Le geste reste à son pas même si l'autre doigt le lâche.
+- **L'ôter** : tenir le pas et toucher le dessin, sur la molette allumée. Toucher une autre molette la choisit.
+- **Le trait** : la lumière dit la force, la longueur la durée (coupée au bout de la rangée) ; en tirets, une chance sous 100 ou un pas seulement proposé ; des points, il roule ; un rond, il a un réglage à lui.
+- **Un seul cadre blanc** : celui du pas s'éteint à moitié dès qu'on choisit une case du panneau.
+- **Le dessin du haut**, quand rien n'est choisi : les tulipes d'un accord (`tulipes.ts`, qui n'est pas au Pupitre), les oiseaux d'une basse, la grenouille d'un arpège. Un doigt sur les deux premiers suit les pas.
+- **Le panneau** : STRUM est `motif.egrenage`, RANGE `motif.octaves`, RATE `motif.division`, NUDGE `pas.decalage`. GLIDE (`pas.glisse`) n'est pas à la maquette ; NOTE dit le degré d'une basse qui suit l'accord, sa note si elle joue les siennes, et devient ORDER si elle arpège.
+
+## Les lettres
+
+- **Toucher une lettre de la phrase qui joue la montre, sans rien lancer** : c'est ainsi qu'on écrit la seconde mesure d'une phrase. Une autre lettre y envoie la piste ; tenir une lettre l'y envoie toujours.
+- **À l'arrêt**, cela s'écrit (`motif.depart`, un « défaire »). **En jouant**, cela se lance (`atelier.lancerVariation`), part à la mesure et ne s'écrit pas : à l'arrêt la piste reste sur ce qu'on a lancé, mais le fichier n'en garde rien. Si une scène dit une variation, l'arrêt lance la lettre touchée par-dessus elle : la scène l'emporterait sinon sur `motif.depart`.
+- **La longueur** : un toucher double (16, 32, 64, puis 16), glisser règle pas à pas. Une mesure vide qu'on gagne redit la phrase ; une mesure écrite se joue telle quelle. Raccourcir n'efface rien.
+- **Les dessins du Pupitre** lisent la variation qui joue (`Instant.variations`, `pupitre/morceau.ts`) : la pieuvre de TRACKS joue les vraies notes.
+
+Essais : `essais/unitaires/bras-pas.test.ts`, `essais/app/bras-pas.test.ts` (photos `steps-…`). `hasard(graine, combien, h, 'steps')` d'`essais/app/bras.ts` : des gestes au hasard qui reviennent à cette page.
