@@ -17,6 +17,8 @@ Rien d'Electron ni de Node ici : la page ne connaît que `window.atelier` (`pont
 | `taille.ts`                                     | la mise en page, `mesurer()` de la maquette, en une fonction pure                                                                                                          |
 | `battement.svelte.ts`                           | la seule boucle d'image, et ce que le moteur dit en ce moment (`battement.direct`)                                                                                         |
 | `briques.svelte.ts`                             | les briques de la page, et ce qui passe un instant sur l'une d'elles (`briques.passer`)                                                                                    |
+| `images.svelte.ts`                              | un écran hors du Pupitre (`BriqueLibre`) qui bouge avec le morceau : `images.n`, à lire dans son dessin                                                                    |
+| `boucle.svelte.ts`                              | la partie qui tourne (S430) : LOOP, dans toutes les sections ; à COMPOSE, la dernière partie                                                                               |
 | `toile.ts`, `lettres.ts`, `Mot.svelte`          | dessiner au trait des écrans : une toile libre, un mot, un dessin réduit à son objet                                                                                       |
 | `Etabli.svelte`, `Haut.svelte`, `Pistes.svelte` | la page, sa ligne du haut, ses pistes                                                                                                                                      |
 | `trouver.ts`                                    | ce qui se pose seul : les sections, les feuilles, la bande, l'étagère                                                                                                      |
@@ -97,6 +99,7 @@ Une section donne ses **places** et dessine ses **écrans** ; le socle fait le r
 - **Une place large** : `large: true` (la grille de COMPOSE) ; la place d'après se met en colonne à sa droite.
 - **`page`** : la clé de la page, unique. C'est sous elle que l'état garde les volets et la rangée ; une étape de SOUND a la sienne (`inst:tone`, `kit:hit`).
 - **Sur un téléphone** (844 × 390, à l'horizontal) : une seule ligne de noms, deux écrans côte à côte. Les rangées sont celles de l'iPad : les places 0 et 1, puis 2 et 3. Toucher un nom amène son écran avec son voisin de rangée. Une section n'a rien à faire pour cela.
+- **`depart`** : la rangée qu'un téléphone montre tant qu'on n'en a amené aucune (COMPOSE s'ouvre sur sa grille, la seconde).
 - **Les tailles** : le socle donne à chaque écran sa largeur (`pose.largeur`) ; il est deux fois moins haut. Ne rien mesurer soi-même.
 - **Les textes** : `interface/textes/etabli-<fiche>.ts`, en anglais. Les dessins écrivent en capitales : on écrit comme on veut.
 

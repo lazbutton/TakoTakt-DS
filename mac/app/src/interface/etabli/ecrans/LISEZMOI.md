@@ -2,6 +2,8 @@
 
 La grille (NOTES, PATTERN), le boulier (SOUND · TUNE), l'arc (CHORDS) et le gué (PARTS), portés de `outils/maquettes_etabli/ecrans/`, tels quels : ce sont eux qui font foi, et `essais/unitaires/etabli-ecrans.test.ts` les lit et compare traits, mots, gris et zones. Une retouche de la maquette se reporte ici, l'essai la montre.
 
+Trois en demandent un peu plus que la maquette, par des champs facultatifs qui, absents, laissent son dessin tel quel : la grille (`parTemps`, un coup `neuf`), le gué (`suite`, la pierre qui attend), l'arc (`page`, et un nom trop long s'écrit plus petit).
+
 Chacun est une fonction pure `dessiner(toile, état)` sur une toile du Pupitre (`Fine`, `interface/pupitre/ecrans/toile-hd.js`). Elle ne sait rien de l'app et rend de quoi savoir ce qu'on touche.
 
 | Fichier      | L'état                                                          | Ce qu'elle rend                                                                                  | À côté                                           |

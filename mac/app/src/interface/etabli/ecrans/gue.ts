@@ -4,7 +4,8 @@
 // saute sur la pierre d'après quand la partie finit, et l'eau fait un rond quand elle retombe. À l'arrêt, elle attend
 // debout sur sa pierre et nous regarde. Au bout, en pointillé, la pierre que l'app propose de poser. En haut, le nom de la
 // partie où elle est ; sous sa pierre, pendant la lecture, la mesure où on en est.
-// Porté de outils/maquettes_etabli/ecrans/gue.js, sans rien y changer. Celui du Pupitre reste le sien.
+// Porté de outils/maquettes_etabli/ecrans/gue.js. En plus d'elle, et sans rien y changer quand on ne le demande pas
+// (S430) : la pierre qu'on vient de lancer, et qui attend sa mesure (« suite »). Celui du Pupitre reste le sien.
 import type { Fine } from '../../pupitre/ecrans/toile-hd.js';
 import {
   arc,
@@ -78,6 +79,8 @@ export interface Etat {
   /** La pierre qu'on tire. */
   readonly vif?: number | null;
   readonly boucle?: boolean;
+  /** La pierre où elle ira à la mesure : on l'a touchée, elle s'allume. */
+  readonly suite?: number | null;
 }
 /** Où est une pierre, pour savoir ce qu'on touche ; `neuf` : celle que l'app propose. */
 export interface Pierre {
@@ -88,7 +91,7 @@ export interface Pierre {
 }
 
 export function dessiner(T: Fine, etat: Etat): Pierre[] {
-  const { ton, parties, ici, propose, joue, pas, bond, vif = null, boucle = false } = etat;
+  const { ton, parties, ici, propose, joue, pas, bond, vif = null, boucle = false, suite = null } = etat;
   const toutes = [
     ...parties.map((q, i) => ({ ...q, i, neuf: false })),
     ...(propose ? [{ ...propose, i: parties.length, neuf: true }] : []),
@@ -112,7 +115,7 @@ export function dessiner(T: Fine, etat: Etat): Pierre[] {
     const x = X(i);
     if (x < -12 || x > 140) continue;
     const la = i === ici;
-    const vive = la || neuf || i === vif;
+    const vive = la || neuf || i === vif || i === suite;
     const r = demi(mesures);
     const bord = borne(Math.min(x + 4, 131 - x) / 8);
     const g = (vive ? 15 : GRIS) * bord;
