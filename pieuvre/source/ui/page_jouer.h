@@ -1,556 +1,431 @@
 // TakoTakt avec la pieuvre. Live › Jouer, Scènes ; l'écran du haut de Live. Fiche P14.
 
-// Live › Jouer : rejouer la scène, la suivante en grand, huit pads (les
-// pistes, la batterie, ses trois fûts), revenir à la scène et y garder ce
-// qui joue.
+// Ce qui attend la mesure se lit de loin : il est en ambre, un tiret dessous. Dans la dernière mesure, ce tiret brûle comme une mèche : il lui
+// en reste un quart par temps, et la chose se fait quand il s'éteint. Le mot de la maquette (NEXT BAR, IN 2 BEATS) est à côté.
+//
+// En haut, la grande roue (dessins/roue.h) : une cabine par scène, le cycle de celle qu'on entend en traits sur la jante ; le nombre est la
+// mesure où l'on est, ou, en ambre, ce qui reste avant le départ de la scène demandée. Un break prend sa place : jusqu'au 1.
+
+// Un tiret d'ambre de x0 à x1, avec ce qu'il lui reste à `temps` temps du départ.
+static void meche(const vue_t *V, int x0, int x1, int y, int temps)
+{
+    const int x = x0 + (x1 - x0) * borner(temps, 1, 4) / 4;
+    if (x < x1)
+        dessous(V, PX(x), PX(x1), PX(y), ETEINT);
+    dessous_attend(V, PX(x0), PX(x), PX(y));
+}
+
+// Les temps qui restent à la mesure en cours, ou avant la scène qui attend ; quatre au plus.
+static int temps_mesure(void)
+{
+    return mini(temps_avant(MESURE_I - seq_impulsion() % MESURE_I), 4);
+}
+
+static int temps_scene(void)
+{
+    return mini(temps_avant(seq_scene_reste()), 4);
+}
+
+// Un bouton de ces deux pages : sa cible, sa croix ; vrai s'il est à redessiner, dans V.
+static bool bouton_neuf(int id, int x, int y, int l, int h, uint32_t s, vue_t *V)
+{
+    ajouter(W_BOUTON, id, x, y, l, h);
+    const bool f = focus(W_BOUTON, id);
+    if (!zone(cle(W_BOUTON, id), sig(s, f)))
+        return false;
+    *V = place_neuve(BAS, x, y, l, h);
+    if (f)
+        croix_cadre(V, x, y, l, h);
+    return true;
+}
+
+// Revenir (une flèche qui tourne), garder (une flèche dans un bac) ; (cx, cy) : leur milieu, en PX.
+static void signe_revenir(const vue_t *V, int cx, int cy, int gris)
+{
+    const vue_t F = vue_gras(V, PART(0.8));
+    pt_t A[24];
+    trait(&F, A, arc(A, cx, cy, PX(4), PX(4), TOUR(0.2), TOUR(1), 0), gris);
+    trait(&F, (pt_t[3]){ pt(cx - PX(4), cy - PX(6)), pt(cx - PX(1), cy - PX(4)), pt(cx - PX(3), cy - PX(1)) }, 3, gris);
+}
+
+static void signe_garder(const vue_t *V, int cx, int cy, int gris)
+{
+    const vue_t F = vue_gras(V, PART(0.8));
+    ligne(&F, cx, cy - PX(5), cx, cy + PX(2), gris);
+    trait(&F, (pt_t[3]){ pt(cx - PX(3), cy - PX(1)), pt(cx, cy + PX(2)), pt(cx + PX(3), cy - PX(1)) }, 3, gris);
+    trait(&F, (pt_t[4]){ pt(cx - PX(5), cy + PX(2)), pt(cx - PX(5), cy + PX(5)), pt(cx + PX(5), cy + PX(5)), pt(cx + PX(5), cy + PX(2)) }, 4, gris);
+}
+
+// La suivante telle que l'écran la nomme : une scène, ou la fin du set.
+static const char *suite_dite(int s)
+{
+    return s == SCENE_FIN ? dire_pour("Fin", "départ") : scene_dite(s);
+}
+
+// --- Live › Jouer -----------------------------------------------------------------------------------------------------------------
+// Rejouer la scène, la suivante en grand, huit pads (les pistes, la batterie, ses trois fûts), revenir à la scène et y garder ce qui joue.
 
 enum { PAD_JOUE, PAD_HORS, PAD_COUPE, PAD_SOLO, PAD_SOURDINE };
-enum { BADGE_AUCUN, BADGE_DANS, BADGE_ENTRE, BADGE_SORT };
 
 static const char *nom_cible(int c)
 {
     return c < COUPURE_FUT ? NOMS_PISTES[c] : NOMS_FUTS[c - COUPURE_FUT];
 }
 
-// Le son d'une cible : celui de la piste, préréglage ou de la carte, s'il l'est
-// tel quel (son volume, son pano et son écho à part : ils se règlent au mixage).
-static const char *nom_du_son(int c)
-{
-    if (c == PISTE_BATTERIE)
-        return "3 fûts";
-    if (c >= COUPURE_FUT)
-    {
-        const char *sample = futs_nom_sample(c - COUPURE_FUT);     // (lot_futs.h)
-        return sample ? sample : NOMS_MODELES[c - COUPURE_FUT][P->batterie.modele[c - COUPURE_FUT]];
-    }
-    const char *nom = nom_son_de(c);
-    return nom ? nom : "Son perso";
-}
-
 static bool cible_sonne(int c)
 {
     if (c == PISTE_BATTERIE)
         return batterie_sonne();
-    if (c >= COUPURE_FUT)
-        return synthe_frappe_en_cours(c - COUPURE_FUT);
-    for (int n = 0; n < 128; n++)
-        if (U.notes[n] == c + 1)
-            return true;
-    return false;
+    return c >= COUPURE_FUT ? synthe_frappe_en_cours(c - COUPURE_FUT) : MUSIQUE.note[c].tenue;
+}
+
+// Le nom de son son dans la signature, puis tel que l'écran l'écrit.
+static uint32_t sig_son(uint32_t s, int c)
+{
+    if (c == PISTE_BATTERIE)
+        return s;
+    const char *nom = c < NB_PISTES ? nom_son_de(c) : futs_nom_sample(c - COUPURE_FUT);
+    return sig(sig_texte(s, nom ? nom : ""), c < NB_PISTES ? 0 : P->batterie.modele[c - COUPURE_FUT]);
+}
+
+static const char *son_dit(int c)
+{
+    if (c < NB_PISTES)
+        return nom_son_ecran(c);
+    if (c == PISTE_BATTERIE)
+        return dire("3 fûts");
+    const int f = c - COUPURE_FUT;
+    const char *sample = futs_nom_sample(f);     // (lot_futs.h)
+    return sample ? sample : dire(NOMS_MODELES[f][borner(P->batterie.modele[f], 0, nb_modeles_fut(f) - 1)]);
 }
 
 // Les pas allumés d'une cible dans la page qui joue (en bits), et celui qui
 // joue (−1 à l'arrêt).
 static uint16_t pas_de_cible(int c, int *tete)
 {
-    int t = c < NB_PISTES ? c : PISTE_BATTERIE;
-    int l = t < NB_PISTES ? P->pistes[t].longueur : P->batterie.longueur;
-    int joue = seq_pas(t);
-    int base = joue >= 0 ? joue / NB_PAS * NB_PAS : 0;
+    const batterie_t *b = &P->batterie;
+    const int t = c < NB_PISTES ? c : PISTE_BATTERIE, joue = seq_pas(t), base = joue >= 0 ? joue / NB_PAS * NB_PAS : 0;
+    const int n = mini(NB_PAS, (t < NB_PISTES ? P->pistes[t].longueur : b->longueur) - base);
     *tete = joue >= 0 ? joue % NB_PAS : -1;
     uint16_t m = 0;
-    for (int i = 0; i < NB_PAS && base + i < l; i++)
+    for (int i = 0; i < n; i++)
     {
-        const batterie_t *b = &P->batterie;
-        int k = base + i;
-        bool on = c < NB_PISTES ? P->pistes[c].pas[k].on
-                  : (c == PISTE_BATTERIE ? (b->pas[0][k].on || b->pas[1][k].on || b->pas[2][k].on)
-                                         : b->pas[c - COUPURE_FUT][k].on);
-        if (on)
-            m |= (uint16_t)(1u << i);
+        const int k = base + i;
+        const bool on = c < NB_PISTES ? P->pistes[c].pas[k].on
+                        : c == PISTE_BATTERIE ? b->pas[0][k].on || b->pas[1][k].on || b->pas[2][k].on : b->pas[c - COUPURE_FUT][k].on;
+        m |= (uint16_t)(on << i);
     }
     return m;
 }
 
-static uint32_t sig_patch(uint32_t h, const patch_t *p)
+// Un des seize pas d'un pad, dans sa colonne : il s'efface et se retrace sans toucher à ses voisins (ils sont à trois pixels et quart).
+static void pas_du_pad(int x, int y, int i, bool on, bool tete, int gris, int teinte)
 {
-    for (int i = 0; i < NB_PARAMS; i++)
-        h = sig(h, p->p[i]);
-    return h;
+    const int c = PX(x + 5) + PX(3.25) * i, a = (c - PX(1.2)) / PX(1), b = (c + PX(1.2)) / PX(1);
+    const vue_t V = place_neuve(BAS, a, y + 28, b + 1 - a, 10), F = vue_gras(&V, PART(0.6)), T = vue_teinte(&F, teinte);
+    if (tete)
+        ligne(&F, c, PX(y + 29), c, PX(y + 36), BLANC);
+    else if (on)
+        ligne(&T, c, PX(y + 31), c, PX(y + 36), gris);
 }
 
-// Un contour de deux pixels.
-static void cadre2(int x, int y, int l, int h, int r, couleur_t c)
-{
-    d_cadre(x, y, l, h, r, c);
-    d_cadre(x + 1, y + 1, l - 2, h - 2, r > 1 ? r - 1 : 1, c);
-}
+// Un pad : toucher, couper ou rétablir à la mesure (L tenu : tout de suite) ; tenir, le solo. Son nom, blanc quand il joue, éteint hors de la
+// scène, barré quand on l'a coupé ; dessous, son son, ou ce qui lui arrive. Le trait du bas est allumé de sa teinte tant qu'il joue, et
+// s'épaissit à chaque note ; il est en ambre quand quelque chose l'attend : une coupure, ou la scène demandée, qui le fera entrer ou sortir.
+//
+// La lecture ne redessine que deux de ses pas et ce trait : le reste est une zone à part. PADS : ce qui est tracé.
+static struct { int8_t tete; uint8_t bas; } PADS[NB_COUPURES];
 
-// Un pad : toucher, couper ou rétablir à la mesure (L tenu : tout de suite) ;
-// tenir, le solo. Il s'éclaire tant que sa cible sonne ; hors de la scène,
-// il est sombre ; coupé alors que la scène le joue, barré de rouge. Un badge
-// dit ce qui attend : une coupure (dans n temps), ou ce que fera la scène
-// qui attend (entre, sort).
 static void pad(int k)
 {
-    const int x = 4 + (k % 4) * 63, y = 44 + (k / 4) * 47;
+    const int x = 4 + (k % 4) * 63, y = 44 + (k / 4) * 47, solo = seq_solo_cible(), w = seq_scene_en_attente();
     ajouter(W_PAD, k, x, y, PAD_L, PAD_H);
-    int solo = seq_solo_cible();
-    bool joue = !est_coupe(k);
-    bool dans_scene = P->scenes[scene_courante()].jouent >> k & 1;
-    int etat = solo >= 0 ? (solo == k ? PAD_SOLO : PAD_SOURDINE)
-                         : (joue ? PAD_JOUE : (dans_scene ? PAD_COUPE : PAD_HORS));
-    bool eteint = etat == PAD_COUPE || etat == PAD_SOURDINE || etat == PAD_HORS;
-    bool sonne = !eteint && cible_sonne(k);
-    int badge = BADGE_AUCUN, dans = 0, w = seq_scene_en_attente();
+    const bool fut = k >= COUPURE_FUT, dans_scene = P->scenes[scene_courante()].jouent >> k & 1;
+    const int etat = solo >= 0 ? (solo == k ? PAD_SOLO : fut && solo == PISTE_BATTERIE && !est_coupe(k) ? PAD_JOUE : PAD_SOURDINE)
+                               : !est_coupe(k) ? PAD_JOUE : dans_scene ? PAD_COUPE : PAD_HORS;
+    const bool eteint = etat == PAD_COUPE || etat == PAD_SOURDINE || etat == PAD_HORS;
+    const char *arrive = NULL;                  // ce qui l'attend, puis ce qui lui arrive
+    int temps = 0;
     if (seq_coupures_en_attente() >> k & 1)
     {
-        badge = BADGE_DANS;
-        dans = temps_avant(MESURE_I - seq_impulsion() % MESURE_I);
+        arrive = "Mesure suivante";
+        temps = temps_mesure();
     }
     else if (w >= 0 && w < P->nb_scenes)
     {
-        bool apres = P->scenes[w].jouent >> k & 1, maintenant = jouent_apres() >> k & 1;
-        badge = apres && !maintenant ? BADGE_ENTRE : (!apres && maintenant ? BADGE_SORT : BADGE_AUCUN);
+        const bool apres = P->scenes[w].jouent >> k & 1, maintenant = jouent_apres() >> k & 1;
+        if (apres != maintenant)
+        {
+            arrive = apres ? "Entre" : "Sort";
+            temps = temps_scene();
+        }
     }
+    if (etat == PAD_SOLO)
+        arrive = "SOLO";
+    else if (!temps && k == COUPURE_FUT + FUT_CAISSE && U.geste[GESTE_ROULEMENT])
+        arrive = "Roulement";
+    else if (!temps && etat == PAD_COUPE)
+        arrive = U.geste[GESTE_BREAK] && U.break_coupes >> k & 1 ? "Break" : "Coupé";
+    else if (!temps && etat == PAD_HORS)
+        arrive = "Hors";
+    if (etat == PAD_SOLO)
+        temps = 0;
     int tete;
-    uint16_t pas = pas_de_cible(k, &tete);
-    uint32_t sg = sig(sig(sig(sig(sig(sig(k, etat), sonne), badge), dans), pas), (uint32_t)tete);
-    if (k < NB_PISTES)
-        sg = sig_texte(sig_patch(sg, &P->pistes[k].patch), nom_du_son(k));
-    else if (k >= COUPURE_FUT)
-        sg = sig(sg, P->batterie.modele[k - COUPURE_FUT]);
-    if (!zone(cle(W_PAD, k), sg))
-        return;
-    sous(x, y, PAD_L, PAD_H);
-    couleur_t c = COUL[k < NB_PISTES ? k : PISTE_BATTERIE];
-    couleur_t fond = eteint ? C_PANNEAU : melange(C_PANNEAU, c, sonne ? 7 : 3);
-    d_arrondi(x, y, PAD_L, PAD_H, 6, fond);
-    d_rect(x + 4, y, PAD_L - 8, 1, melange(fond, C_BLANC, 3));
-    int lt = tx_l(x + 6, y + 14, PAD_L - 12, &POLICE_TEXTE, eteint ? C_LEGENDE : C_TEXTE, nom_cible(k));
-    if (etat == PAD_COUPE)
-        d_rect(x + 6, y + 9, lt, 1, C_ROUGE);      // barré
-    const char *b = NULL;
-    char t[12];
-    couleur_t cb = C_ATTENTE;
-    if (etat == PAD_SOLO)
+    const uint16_t pas = pas_de_cible(k, &tete);
+    if (etat == PAD_HORS)
+        tete = -1;                              // il ne joue pas : ses pas se cachent
+    const int teinte = eteint ? ENCRE : TEINTES_PISTES[k < NB_PISTES ? k : PISTE_BATTERIE], gris = eteint ? FAIBLE : CLAIR;
+
+    // Le nom, son état, ses pas
+    const bool tout = zone(cle(W_PAD, k), sig_son(sig(sig_texte(sig(sig(k, etat), temps > 0), arrive ? arrive : ""), pas), k));
+    if (tout)
     {
-        b = "SOLO";
-        cb = C_BLANC;
-    }
-    else if (badge == BADGE_DANS)
-    {
-        snprintf(t, sizeof(t), "DANS %d", dans);
-        b = t;
-    }
-    else if (badge != BADGE_AUCUN)
-    {
-        b = badge == BADGE_ENTRE ? "ENTRE" : "SORT";
-    }
-    else if (etat == PAD_COUPE)
-    {
-        // Le kick et le charley au masculin
-        b = k == COUPURE_FUT + FUT_KICK || k == COUPURE_FUT + FUT_CHARLEY ? "COUPÉ" : "COUPÉE";
-        cb = C_ALERTE;
-    }
-    if (b)
-        tx(x + 6, y + 26, &POLICE_CAPITALE, cb, b);
-    else
-        tx_l(x + 6, y + 26, PAD_L - 10, &POLICE_PETITE, eteint ? C_ETEINT : (sonne ? C_TEXTE : C_SECOND),
-             nom_du_son(k));
-    for (int i = 0; i < NB_PAS; i++)
-    {
-        couleur_t col;
-        if (i == tete && !eteint)
-            col = C_BLANC;
-        else if (pas >> i & 1)
-            col = eteint ? C_ETEINT : (sonne ? c : melange(fond, c, 10));
+        const vue_t V = place_neuve(BAS, x, y, PAD_L, 28), A = vue_teinte(&V, AMBRE);
+        const char *nom = dire(nom_cible(k));
+        if (etat == PAD_COUPE)
+            mot_barre(&V, MOT_7, PX(x + 4), PX(y + 6), nom, GRIS_MOT, GAUCHE);
         else
-            col = eteint ? C_RELEVE : C_CASE;
-        d_rect(x + 6 + i * 3, y + PAD_H - 9, 2, 4, col);
+            lib(&V, PX(x + 4), PX(y + 6), nom, eteint ? FAIBLE : BLANC, GAUCHE);
+        char t[NOM_MAX + 8];
+        bref(t, sizeof(t), son_dit(k), 34);
+        lib(temps ? &A : &V, PX(x + 4), PX(y + 17), arrive ? dire(arrive) : t, temps || (arrive && !eteint) ? BLANC : eteint ? FAIBLE : GRIS_MOT, GAUCHE);
+        for (int i = 0; i < NB_PAS; i++)
+            pas_du_pad(x, y, i, pas >> i & 1 && etat != PAD_HORS, i == tete, gris, teinte);
     }
-    if (etat == PAD_SOLO)
-        cadre2(x, y, PAD_L, PAD_H, 6, C_BLANC);
-    else if (badge != BADGE_AUCUN)
-        cadre2(x, y, PAD_L, PAD_H, 6, C_ATTENTE);
-    d_clip_tout();
+
+    // Où en est la lecture, et le trait du bas
+    const bool joue = seq_joue() && !eteint && !(fut && solo < 0 && P->batterie.muet);
+    const int bas = temps ? temps : joue ? (cible_sonne(k) ? 6 : 5) : 0;
+    const bool bouge = zone(cle(W_DECOR, 240 + k), sig(sig(tete, bas), k));
+    if (bouge && !tout && tete != PADS[k].tete)
+    {
+        const int avant = PADS[k].tete;
+        if (avant >= 0)
+            pas_du_pad(x, y, avant, pas >> avant & 1, false, gris, teinte);
+        if (tete >= 0)
+            pas_du_pad(x, y, tete, pas >> tete & 1, true, gris, teinte);
+    }
+    if (tout || (bouge && bas != PADS[k].bas))
+    {
+        const vue_t V = place_neuve(BAS, x, y + 38, PAD_L, 5), T = vue_teinte(&V, TEINTES_PISTES[k < NB_PISTES ? k : PISTE_BATTERIE]), G = vue_gras(&T, PART(1.5));
+        if (temps)
+            meche(&V, x + 4, x + 55, y + 40, temps);
+        else if (bas == 6)
+            ligne(&G, PX(x + 4), PX(y + 40), PX(x + 55), PX(y + 40), BLANC);
+        else
+            dessous(joue ? &T : &V, PX(x + 4), PX(x + 55), PX(y + 40), joue ? BLANC : ETEINT);
+    }
+    PADS[k].tete = (int8_t)tete;
+    PADS[k].bas = (uint8_t)bas;
 }
 
-// Suivante, en grand : la scène d'après et quand elle partirait ; touchée,
-// elle attend son départ (de la couleur d'attente ; toucher encore :
-// annuler) ; sur la dernière scène, la fin du set.
+// Suivante, en grand : la scène d'après et quand elle partirait ; touchée, elle attend son départ (en ambre ; toucher encore : annuler) ; sur la
+// dernière scène, la fin du set.
 static void bouton_suivante(void)
 {
-    const int x = 44, y = 4, l = 208, h = 36;
-    ajouter(W_BOUTON, B_SUIVANTE, x, y, l, h);
-    bool joue = seq_joue(), f = focus(W_BOUTON, B_SUIVANTE);
-    int a = joue ? seq_scene_en_attente() : SCENE_AUCUNE;
-    bool attente = a != SCENE_AUCUNE && a != scene_courante();
-    int s = attente ? a : scene_suivante();
-    char quand[24];
+    const int x = 44, y = 2, l = 208, h = 40, a = seq_joue() ? seq_scene_en_attente() : SCENE_AUCUNE;
+    const bool attente = a != SCENE_AUCUNE && a != scene_courante();
+    const int s = attente ? a : scene_suivante(), temps = attente ? temps_scene() : 0;
     static const char *const DEPARTS[NB_DEPARTS] = { "à la mesure", "aux 4 mesures", "fin du cycle" };
+    char quand[24];
     if (attente)
         texte_dans(quand, sizeof(quand), seq_scene_reste());
     else
-        snprintf(quand, sizeof(quand), "%s", joue ? DEPARTS[P->depart] : "tout de suite");
-    const char *cap = attente ? "EN ATTENTE" : (s == SCENE_FIN ? "FIN DU SET" : "SUIVANTE");
-    uint32_t sg = sig_texte(sig_texte(sig(sig(sig(s, attente), f), joue), quand), nom_scene(s));
-    if (!zone(cle(W_BOUTON, B_SUIVANTE), sg))
+        snprintf(quand, sizeof(quand), "%s", dire(DEPARTS[borner(P->depart, 0, NB_DEPARTS - 1)]));
+    vue_t V;
+    if (!bouton_neuf(B_SUIVANTE, x, y, l, h, sig_texte(sig_texte(sig(sig(s, attente), temps), quand), suite_dite(s)), &V))
         return;
-    sous(x, y, l, h);
+    const vue_t A = vue_teinte(&V, attente ? AMBRE : ENCRE);
+    const int gris = attente ? BLANC : GRIS_MOT;
+    lib(&A, PX(54), PX(6), dire(attente ? "Attend" : "Suivante"), gris, GAUCHE);
+    lib(&A, PX(224), PX(6), quand, gris, DROITE);
+    mot(&V, FIN_18, PX(54), PX(16), suite_dite(s), BLANC, GAUCHE);
+    trait(&V, (pt_t[4]){ pt(PX(232), PX(15)), pt(PX(242), PX(22)), pt(PX(232), PX(29)), pt(PX(232), PX(15)) }, 4, CLAIR);
+    ligne(&V, PX(245), PX(15), PX(245), PX(29), CLAIR);
     if (attente)
-    {
-        d_arrondi(x, y, l, h, 6, melange(C_CASE, C_ATTENTE, 2));
-        cadre2(x, y, l, h, 6, C_ATTENTE);
-    }
+        meche(&V, 54, 246, 39, temps);
     else
-    {
-        d_panneau(x, y, l, h, 6, C_RELEVE, C_GRIS7);
-    }
-    if (f)
-        d_cadre(x, y, l, h, 6, C_BLANC);
-    tx(x + 10, y + 13, &POLICE_CAPITALE, attente ? C_ATTENTE : C_LEGENDE, cap);
-    tx_l(x + 10, y + 29, 160, &POLICE_FORTE, C_TEXTE, nom_scene(s));
-    tx_d(x + 180, y + 13, &POLICE_PETITE, attente ? C_ATTENTE : C_SECOND, quand);
-    d_icone(x + 186, y + 11, s == SCENE_FIN ? ICONE_ARRET : ICONE_SUIVANTE, attente ? C_ATTENTE : C_TEXTE);
-    d_clip_tout();
+        dessous(&V, PX(54), PX(246), PX(39), ETEINT);
 }
 
 static void page_jouer(void)
 {
-    bool rejoue = seq_joue() && seq_scene_en_attente() == scene_courante();
-    bouton_p(B_REJOUER, 4, 4, 36, 36, ICONE_PRECEDENTE, NULL, rejoue ? STYLE_ATTENTE : STYLE_NORMAL, &POLICE_TEXTE,
-             6);
+    // Rejouer : la scène repart au début de son cycle
+    vue_t V;
+    const bool rejoue = seq_joue() && seq_scene_en_attente() == scene_courante();
+    if (bouton_neuf(B_REJOUER, 4, 2, 36, 40, rejoue ? temps_scene() : 0, &V))
+    {
+        ligne(&V, PX(15), PX(15), PX(15), PX(29), CLAIR);
+        trait(&V, (pt_t[4]){ pt(PX(29), PX(15)), pt(PX(19), PX(22)), pt(PX(29), PX(29)), pt(PX(29), PX(15)) }, 4, CLAIR);
+        if (rejoue)
+            meche(&V, 12, 32, 38, temps_scene());
+    }
     bouton_suivante();
     for (int k = 0; k < NB_COUPURES; k++)
         pad(k);
-    int n = ecarts();
-    char t[32];
-    if (n)
-        snprintf(t, sizeof(t), "Revenir à la scène · %d", n);
-    else
-        snprintf(t, sizeof(t), "Revenir à la scène");
-    bouton_p(B_REVENIR, 4, 138, 122, 22, ICONE_REVENIR_12, t, n ? STYLE_ATTENTE : STYLE_NORMAL, &POLICE_PETITE, 4);
-    bouton_p(B_GARDER, 130, 138, 122, 22, ICONE_GARDER_12, "Garder dans la scène", STYLE_NORMAL, &POLICE_PETITE,
-             4);
+    const int n = ecarts();
+    if (bouton_neuf(B_REVENIR, 4, 137, 122, 24, (uint32_t)n, &V))
+    {
+        const vue_t A = vue_teinte(&V, n ? AMBRE : ENCRE);
+        signe_revenir(&A, PX(13), PX(149), n ? BLANC : GRIS_MOT);
+        char t[32];
+        snprintf(t, sizeof(t), n ? "%s · %d" : "%s", dire("Revenir à la scène"), n);
+        lib(&A, PX(25), PX(145), t, n ? BLANC : GRIS_MOT, GAUCHE);
+    }
+    if (bouton_neuf(B_GARDER, 130, 137, 122, 24, 0, &V))
+    {
+        const int w = lib(&V, PX(248), PX(145), dire("Garder dans la scène"), CLAIR, DROITE);
+        signe_garder(&V, PX(248 - 12) - w, PX(149), CLAIR);
+    }
 }
 
-// Live › Scènes : préparer le set. Le tempo (− et +, glisser, taper) et
-// quand une scène part ; les huit scènes ; la scène choisie : son cycle,
-// Garder ici, Renommer.
+// --- Live › Scènes ----------------------------------------------------------------------------------------------------------------
+// Préparer le set. Le tempo (− et +, glisser, taper) et quand une scène part ; les huit scènes ; la choisie : son cycle, garder ici, renommer.
 
+// Une scène : son rang, qui y joue, son nom, son cycle. Blanche et soulignée, on l'a choisie ; un triangle, elle joue ; pâle, elle est passée ;
+// en ambre, elle attend. La première place libre a un plus ; les autres se touchent aussi.
 static void carte_scene(int k)
 {
-    const int x = 4 + (k % 4) * 63, y = 30 + (k / 4) * 48, l = PAD_L, h = 44;
-    ajouter(W_SCENE, k, x, y, l, h);
-    bool existe = k < P->nb_scenes, lecture = seq_joue();
-    bool joue = existe && lecture && k == scene_jouee();
-    bool jouee = existe && lecture && k < scene_jouee();
-    bool attente = existe && lecture && seq_scene_en_attente() == k;
-    bool choisie = existe && k == U.scene;
+    const int x = 4 + (k % 4) * 63, y = 30 + (k / 4) * 48;
+    ajouter(W_SCENE, k, x, y, PAD_L, PAD_H);
+    const bool existe = k < P->nb_scenes, lecture = existe && seq_joue(), joue = lecture && k == scene_jouee(), jouee = lecture && k < scene_jouee();
+    const bool choisie = existe && k == U.scene;
+    const int temps = lecture && seq_scene_en_attente() == k ? temps_scene() : 0;
     const scene_t *sc = &P->scenes[k];
-    uint32_t sg = sig(sig(sig(sig(sig(k, existe), joue), jouee), attente), choisie);
+    uint32_t s = sig(sig(sig(sig(sig(sig(k, existe), joue), jouee), choisie), temps), k == P->nb_scenes);
     if (existe)
-        sg = sig(sig(sig_texte(sg, sc->nom), sc->cycle), sc->jouent);
-    if (!zone(cle(W_SCENE, k), sg))
+        s = sig(sig(sig_texte(s, sc->nom), sc->cycle), sc->jouent);
+    if (!zone(cle(W_SCENE, k), s))
         return;
-    sous(x, y, l, h);
+    const vue_t V = place_neuve(BAS, x, y, PAD_L, PAD_H), F = vue_gras(&V, PART(0.8));
     if (!existe)
     {
-        d_pointilles(x, y, l, h, C_CREUX);
-        d_icone(x + (l - 14) / 2, y + 15, ICONE_PLUS, C_LEGENDE);
-        d_clip_tout();
+        if (k == P->nb_scenes)
+            signe_plus(&V, PX(x + 29.5), PX(y + 21.5), GRIS_MOT);
         return;
     }
-    couleur_t fond = joue ? C_TEXTE : (jouee ? melange(C_PANNEAU, C_BLANC, 1) : C_PANNEAU);
-    couleur_t encre = joue ? C_FACADE : C_TEXTE;
-    d_arrondi(x, y, l, h, 6, fond);
-    txf(x + 6, y + 11, &POLICE_CAPITALE, joue ? C_FACADE : C_LEGENDE, "%d", k + 1);
+    char t[NOM_SCENE + 12];
+    const int l = lib(&V, PX(x + 4), PX(y + 5), nombre(t, k + 1, false), joue ? BLANC : GRIS_MOT, GAUCHE), xj = PX(x + 8) + l;
     if (joue)
-        d_icone(x + 13, y + 3, ICONE_LECTURE_10, C_FACADE);
-    for (int t = 0; t <= NB_PISTES; t++)
-        d_rect(x + 33 + t * 4, y + 6, 3, 3,
-               sc->jouent >> t & 1 ? COUL[t] : (joue ? melange(C_TEXTE, C_FACADE, 10) : C_CREUX));
-    tx_l(x + 6, y + 25, l - 9, &POLICE_TEXTE, encre, sc->nom);
-    txf(x + 6, y + 37, &POLICE_PETITE, joue ? melange(C_TEXTE, C_FACADE, 8) : C_SECOND, "%d mes.", sc->cycle);
-    if (attente)
-        cadre2(x, y, l, h, 6, C_ATTENTE);
-    else if (choisie)
-        d_cadre(x, y, l, h, 6, C_BLANC);
-    d_clip_tout();
+        trait(&F, (pt_t[4]){ pt(xj, PX(y + 5)), pt(xj + PX(5), PX(y + 8.5)), pt(xj, PX(y + 12)), pt(xj, PX(y + 5)) }, 4, BLANC);
+    for (int p = 0; p <= NB_PISTES; p++)
+    {
+        const bool dedans = sc->jouent >> p & 1;
+        const vue_t T = vue_teinte(&V, dedans ? TEINTES_PISTES[p] : ENCRE);
+        point_gris(&T, PX(x + 30 + p * 6), PX(y + 8.5), dedans ? CLAIR : ETEINT, dedans ? PART(0.9) : PART(0.6));
+    }
+    // (coupé à la lettre : « Sans basse » et « Sans kick » ne seraient que SANS)
+    snprintf(t, sizeof(t), "%s", scene_dite(k));
+    for (int n = NOM_SCENE; n > 1 && largeur_mot(MOT_7, t) > PX(52); n--)
+    {
+        size_t m = strlen(t);
+        do
+            m--;
+        while (m && (t[m] & 0xC0) == 0x80);
+        t[m] = 0;
+    }
+    lib(&V, PX(x + 4), PX(y + 16), t, choisie || joue ? BLANC : jouee ? GRIS_MOT : CLAIR, GAUCHE);
+    snprintf(t, sizeof(t), "%d %s", sc->cycle, dire(sc->cycle > 1 ? "mesures" : "une mesure"));
+    lib(&V, PX(x + 4), PX(y + 28), t, FAIBLE, GAUCHE);
+    if (temps)
+        meche(&V, x + 4, x + 55, y + 40, temps);
+    else
+        dessous(&V, PX(x + 4), PX(x + 55), PX(y + 40), choisie ? BLANC : ETEINT);
 }
 
 static void page_scenes(void)
 {
-    // Le tempo : − et +, la valeur (glisser, ou A et la croix), taper.
-    support_debut(4, 4, 92, 22, 4, C_PANNEAU, 0);
-    if (zone(cle(W_DECOR, 200), 1))
-    {
-        for (int k = 0; k < 2; k++)
-        {
-            sous(k ? 73 : 26, 4, 1, 22);
-            d_rect(k ? 73 : 26, 9, 1, 12, C_RELEVE);
-            d_clip_tout();
-        }
-    }
-    bouton_p(B_TEMPO_MOINS, 4, 4, 22, 22, ICONE_MOINS, NULL, STYLE_DISCRET, &POLICE_TEXTE, 4);
-    bouton_p(B_TEMPO_PLUS, 74, 4, 22, 22, ICONE_PLUS, NULL, STYLE_DISCRET, &POLICE_TEXTE, 4);
-    ajouter(W_CHAMP, F_TEMPO, 27, 4, 46, 22);
-    bool ft = focus(W_CHAMP, F_TEMPO);
+    vue_t V;
+    char t[8];
+    if (bouton_neuf(B_TEMPO_MOINS, 4, 2, 24, 26, 0, &V))
+        signe_moins(&V, PX(16), PX(13), CLAIR);
+    ajouter(W_CHAMP, F_TEMPO, 28, 2, 44, 26);
+    const bool ft = focus(W_CHAMP, F_TEMPO);
     if (zone(cle(W_CHAMP, F_TEMPO), sig(sig(P->tempo, ft), P->horloge)))
     {
-        sous(27, 4, 46, 22);
+        V = place_neuve(BAS, 28, 2, 44, 26);
         if (ft)
-            d_cadre(27, 5, 46, 20, 3, C_BLANC);
-        char t[8];
-        snprintf(t, sizeof(t), "%d", P->tempo);
-        int w = d_largeur(&POLICE_FORTE, t) + 3 + d_largeur(&POLICE_CAPITALE, "BPM");
-        int x0 = 27 + (46 - w) / 2;
-        x0 += tx(x0, 19, &POLICE_FORTE, P->horloge ? C_LEGENDE : C_TEXTE, t) + 3;
-        tx(x0, 19, &POLICE_CAPITALE, C_LEGENDE, "BPM");
-        d_clip_tout();
+            croix_cadre(&V, 28, 2, 44, 26);
+        mot(&V, MOT_10, PX(50), PX(8), nombre(t, P->tempo, false), P->horloge ? GRIS_MOT : BLANC, MILIEU);
     }
-    support_fin();
-    bouton_p(B_TAPER, 100, 4, 40, 22, -1, "Taper", STYLE_NORMAL, &POLICE_PETITE, 4);
+    if (bouton_neuf(B_TEMPO_PLUS, 72, 2, 24, 26, 0, &V))
+        signe_plus(&V, PX(84), PX(13), CLAIR);
+    if (bouton_neuf(B_TAPER, 100, 2, 40, 26, 0, &V))
+        lib(&V, PX(120), PX(9), dire("Taper"), CLAIR, MILIEU);
 
     // Quand une scène part
     static const char *const DEPARTS[NB_DEPARTS] = { "1 mes.", "4 mes.", "Fin" };
-    support_debut(144, 4, 108, 22, 4, C_PANNEAU, 0);
+    static const uint8_t X_DEPART[NB_DEPARTS + 1] = { 144, 176, 222, 252 }, C_DEPART[NB_DEPARTS] = { 160, 198, 238 };
     for (int k = 0; k < NB_DEPARTS; k++)
-    {
-        int x = 144 + k * 36;
-        ajouter(W_BOUTON, B_DEPART + k, x, 4, 36, 22);
-        bool choisi = P->depart == k, f = focus(W_BOUTON, B_DEPART + k);
-        if (!zone(cle(W_BOUTON, B_DEPART + k), sig(sig(k, choisi), f)))
-            continue;
-        sous(x, 4, 36, 22);
-        if (choisi)
-            d_panneau(x + 2, 6, 32, 18, 3, C_RELEVE, C_GRIS7);
-        if (f)
-            d_cadre(x + 2, 6, 32, 18, 3, C_BLANC);
-        tx_c(x, base_centree(4, 22, &POLICE_PETITE), 36, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, DEPARTS[k]);
-        d_clip_tout();
-    }
-    support_fin();
+        if (bouton_neuf(B_DEPART + k, X_DEPART[k], 2, X_DEPART[k + 1] - X_DEPART[k], 26, sig(P->depart == k, 1), &V))
+            choix(&V, MOT_7, PX(C_DEPART[k]), PX(9), dire_pour(DEPARTS[k], "départ"), P->depart == k, false, ENCRE);
 
     for (int k = 0; k < NB_SCENES; k++)
         carte_scene(k);
 
-    // La scène choisie : son cycle, Garder ici, Renommer
+    // La scène choisie : son cycle (à gauche moins, à droite plus), garder ici, renommer
     const scene_t *sc = &P->scenes[borner(U.scene, 0, P->nb_scenes - 1)];
-    support_debut(4, 128, 110, 26, 4, C_PANNEAU, 0);
-    if (zone(cle(W_DECOR, 202), sc->cycle))
+    if (bouton_neuf(B_CYCLE_MOINS, 4, 126, 55, 28, 0, &V))
     {
-        sous(26, 128, 66, 26);
-        char n[8];
-        snprintf(n, sizeof(n), "%d", sc->cycle);
-        int w = d_largeur(&POLICE_CAPITALE, "CYCLE") + 4 + d_largeur(&POLICE_FORTE, n) + 2
-                + d_largeur(&POLICE_PETITE, "mes.");
-        int x0 = 26 + (66 - w) / 2;
-        x0 += tx(x0, 145, &POLICE_CAPITALE, C_LEGENDE, "CYCLE") + 4;
-        x0 += tx(x0, 145, &POLICE_FORTE, C_TEXTE, n) + 2;
-        tx(x0, 145, &POLICE_PETITE, C_SECOND, "mes.");
-        d_clip_tout();
+        chevron(&V, PX(12), PX(140), -1, CLAIR);
+        lib(&V, PX(26), PX(136), dire("mesures"), GRIS_MOT, GAUCHE);
     }
-    bouton_p(B_CYCLE_MOINS, 4, 128, 22, 26, ICONE_GAUCHE, NULL, STYLE_DISCRET, &POLICE_TEXTE, 4);
-    bouton_p(B_CYCLE_PLUS, 92, 128, 22, 26, ICONE_DROITE, NULL, STYLE_DISCRET, &POLICE_TEXTE, 4);
-    support_fin();
-    bouton_p(B_GARDER_ICI, 118, 128, 70, 26, ICONE_GARDER_12, "Garder ici", STYLE_NORMAL, &POLICE_PETITE, 4);
-    bouton_p(B_RENOMMER_SCENE, 192, 128, 60, 26, -1, "Renommer", STYLE_NORMAL, &POLICE_PETITE, 4);
+    if (bouton_neuf(B_CYCLE_PLUS, 59, 126, 55, 28, sc->cycle, &V))
+    {
+        mot(&V, MOT_10, PX(78), PX(135), nombre(t, sc->cycle, false), BLANC, MILIEU);
+        chevron(&V, PX(104), PX(140), 1, CLAIR);
+    }
+    if (bouton_neuf(B_GARDER_ICI, 118, 126, 70, 28, 0, &V))
+    {
+        signe_garder(&V, PX(130), PX(140), CLAIR);
+        lib(&V, PX(141), PX(136), dire("Garder ici"), CLAIR, GAUCHE);
+    }
+    if (bouton_neuf(B_RENOMMER_SCENE, 192, 126, 60, 28, 0, &V))
+        lib(&V, PX(248), PX(136), dire("Renommer"), CLAIR, DROITE);
 }
 
-// L'écran du haut en Live : un tableau de bord. La scène, sa mesure et son
-// cycle en segments (pendant Break : ce qui est coupé et quand ça revient) ;
-// ce qui vient ensuite et quand ; l'accord, le suivant et quand ; le set.
+// --- L'écran du haut : Jouer, Scènes, Mixage --------------------------------------------------------------------------------------
+
+static void haut_roue(void)
+{
+    if (haut_attend())
+        return;
+    const bool joue = seq_joue();
+    const int s = scene_courante(), cycle = borner(P->scenes[s].cycle, 1, CYCLE_MAX), a = joue ? seq_scene_en_attente() : SCENE_AUCUNE;
+    const uint32_t fait = seq_scene_impulsions() % (uint32_t)(cycle * MESURE_I), reste = seq_scene_reste();
+    const bool attend = a != SCENE_AUCUNE, tenu = U.geste[GESTE_BREAK], casse = tenu || (U.break_coupes & seq_coupures_en_attente() & JOUENT_TOUT);
+    const int e = attend ? a : scene_suivante();
+    roue_t Q = { .nb = P->nb_scenes, .joue = (uint8_t)s, .suit = (int8_t)(e == SCENE_FIN ? -1 : e), .mesures = (uint8_t)cycle, .attend = attend,
+                 .fait = (int32_t)(fait * 256 / MESURE_I), .reste = (int32_t)(reste * 256 / MESURE_I), .titre = scene_dite(s), .suite = suite_dite(e), .arret = !joue };
+    if (casse)
+    {   // le kick et la basse sont coupés : ils reviennent au premier temps après qu'on a lâché
+        const int temps = temps_mesure();
+        Q.titre = dire("Break");
+        Q.compte = (int16_t)temps;
+        Q.unite = dire(temps > 1 ? "temps" : "un temps");
+        Q.ambre = !tenu;
+        Q.suite = dire(tenu ? "Lâche sur le 1" : "Retour sur le 1");
+        Q.sous = dire("kick et basse");
+    }
+    else
+    {
+        // Une scène part à son heure ; l'arrêt demandé par START, toujours à la mesure
+        static const char *const DEPARTS[NB_DEPARTS] = { "1 mes.", "4 mes.", "Fin" };
+        Q.quand = dire_pour(DEPARTS[a == SCENE_FIN && !U.fin_du_set ? DEPART_MESURE : borner(P->depart, 0, NB_DEPARTS - 1)], "départ");
+        const int temps = temps_avant(reste);
+        Q.ambre = attend;
+        Q.compte = (int16_t)(!attend ? (int)(fait / MESURE_I) + 1 : temps > 4 ? (temps + 3) / 4 : temps);
+        Q.unite = !attend ? NULL : dire(temps > 4 ? "mesures" : temps > 1 ? "temps" : "un temps");
+    }
+    const etat_t E = { .v = { (int16_t)e, P->depart, (int16_t)cycle, Q.compte }, .actif = -1, .piste = -1, .cachette = (uint8_t)elle(), .plus = &Q };
+    uint32_t h = sig(sig(sig(sig(Q.nb, s), attend), Q.ambre), casse);
+    h = sig_texte(sig_texte(sig_texte(sig_texte(h, Q.titre), Q.suite), Q.unite ? Q.unite : ""), Q.quand ? Q.quand : "");
+    if (haut_du(dessin_roue, &E, h, joue))
+        haut_dessin(dessin_roue, &E);
+}
 
 static void haut_live(void)
 {
-    bool joue = seq_joue();
-    int s = scene_courante();
-    const scene_t *sc = &P->scenes[s];
-    uint32_t t = seq_impulsion();
-    int mesure = joue ? (int)(seq_scene_impulsions() / MESURE_I % sc->cycle) + 1 : 0;
-    int temps = joue ? (int)(t / PPQN % 4) + 1 : 1;
-    uint32_t reste_mesure = MESURE_I - t % MESURE_I;
-    bool brk = U.geste[GESTE_BREAK] || (U.break_coupes & seq_coupures_en_attente() & JOUENT_TOUT);
-    int n = ecarts();
-
-    // La scène, ou la bannière de Break
-    uint32_t sg = brk ? sig(sig(sig(1, U.geste[GESTE_BREAK]), joue ? temps : 0), joue ? temps_avant(reste_mesure) : 0)
-                      : sig(sig(sig(sig(sig(sig(2, s), joue), mesure), sc->cycle), n > 0), P->nb_scenes);
-    if (zone(cle(W_DECOR, 220), sig_texte(sg, sc->nom)))
-    {
-        sous(4, 21, 248, 54);
-        if (brk)
-        {
-            d_panneau(4, 21, 248, 54, 6, melange(C_FACADE, C_BLANC, 1), C_CASE);
-            d_cadre(4, 21, 248, 54, 6, C_BLANC);
-            tx(10, 32, &POLICE_CAPITALE, C_BLANC, "BREAK · KICK ET BASSE COUPÉS");
-            tx_grand(10, 59, 180, C_TEXTE, U.geste[GESTE_BREAK] ? "Lâche sur le 1" : "Retour sur le 1", GAUCHE);
-            if (joue)
-            {
-                tx_d(246, 32, &POLICE_CAPITALE, C_LEGENDE, "LA MESURE");
-                for (int b = 0; b < 4; b++)
-                    d_arrondi(194 + b * 14, 49, 10, 10, 5, b < temps ? C_BLANC : C_CREUX);
-                char d[24];
-                texte_dans(d, sizeof(d), reste_mesure);
-                tx_d(246, 71, &POLICE_PETITE, C_ATTENTE, d);
-            }
-        }
-        else
-        {
-            d_panneau(4, 21, 248, 54, 6, C_FACADE, C_CASE);
-            int x = 10 + txf(10, 32, &POLICE_CAPITALE, C_LEGENDE, "SCÈNE %d / %d", s + 1, P->nb_scenes);
-            if (n)
-            {
-                int w = d_largeur(&POLICE_CAPITALE, "MODIFIÉE") + 8;
-                d_arrondi(x + 6, 24, w, 11, 3, melange(C_FACADE, C_ATTENTE, 3));
-                tx(x + 10, 32, &POLICE_CAPITALE, C_ATTENTE, "MODIFIÉE");
-            }
-            tx_grand(10, 60, 170, C_TEXTE, scene_dite(s), GAUCHE);
-            char m[16];
-            if (joue)
-            {
-                tx_d(246, 32, &POLICE_CAPITALE, C_LEGENDE, "MESURE");
-                snprintf(m, sizeof(m), "/ %d", sc->cycle);
-                int w = tx_d(246, 60, &POLICE_TEXTE, C_LEGENDE, m);
-                snprintf(m, sizeof(m), "%d", mesure);
-                tx_grand(246 - w - 3, 60, 60, C_TEXTE, m, DROITE);
-            }
-            else
-            {
-                tx_d(246, 32, &POLICE_CAPITALE, C_ATTENTE, "PRÊTE");
-                snprintf(m, sizeof(m), "%d mesure%s", sc->cycle, sc->cycle > 1 ? "s" : "");
-                tx_d(246, 60, &POLICE_TEXTE, C_LEGENDE, m);
-            }
-            for (int b = 0; b < sc->cycle; b++)
-            {
-                int xa = 10 + b * 236 / sc->cycle, xb = 10 + (b + 1) * 236 / sc->cycle;
-                couleur_t col = b < mesure - 1 ? C_SECOND : (b == mesure - 1 && joue ? C_BLANC : C_CREUX);
-                d_rect(xa, 66, xb - xa - 2 > 1 ? xb - xa - 2 : 1, 4, col);
-            }
-        }
-        d_clip_tout();
-    }
-
-    // Ensuite : ce qui attend et quand, ou ce que lancerait Suivante
-    int a = joue ? seq_scene_en_attente() : SCENE_AUCUNE;
-    bool attente = a != SCENE_AUCUNE;
-    int e = attente ? a : scene_suivante();
-    char quand[24];
-    if (attente)
-        texte_dans(quand, sizeof(quand), seq_scene_reste());
-    else
-        snprintf(quand, sizeof(quand), "sur Suivante");
-    if (zone(cle(W_DECOR, 221), sig_texte(sig_texte(sig(sig(sig(3, e), attente), a == s), quand), nom_scene(e))))
-    {
-        sous(4, 79, 122, 34);
-        d_panneau(4, 79, 122, 34, 6, C_FACADE, C_CASE);
-        if (attente)
-            d_cadre(4, 79, 122, 34, 6, melange(C_FACADE, C_ATTENTE, 9));
-        tx(10, 90, &POLICE_CAPITALE, attente ? C_ATTENTE : C_LEGENDE, a == s ? "ENCORE" : "ENSUITE");
-        tx_d(120, 90, &POLICE_PETITE, attente ? C_ATTENTE : C_SECOND, quand);
-        tx_l(10, 106, 110, &POLICE_FORTE, C_TEXTE, nom_scene(e));
-        d_clip_tout();
-    }
-
-    // L'accord, le suivant, et dans combien de temps (à l'arrêt : ceux du
-    // départ)
-    int ia = joue ? borner(seq_accord(), 0, P->nb_accords - 1) : 0, total = 0, fin = 0;
-    for (int i = 0; i < P->nb_accords; i++)
-    {
-        total += P->accords[i].duree;
-        if (i <= ia)
-            fin = total;
-    }
-    int pos = joue && total ? (int)(t / PPQN % (uint32_t)total) : 0;
-    int dans_t = fin - pos > 0 ? fin - pos : P->accords[ia].duree;
-    int is = (ia + 1) % P->nb_accords;
-    const accord_t *ac = &P->accords[ia], *as = &P->accords[is];
-    uint32_t sa = sig(sig(sig(sig(4, ia), is), dans_t), (uint32_t)(ac->fond | ac->qualite << 4 | as->fond << 12
-                                                                   | as->qualite << 16));
-    sa = sig(sig(sig(sa, ac->renv | ac->voicing << 4), as->renv | as->voicing << 4), P->tonique << 4 | P->mode);
-    if (zone(cle(W_DECOR, 222), sa))
-    {
-        sous(130, 79, 122, 34);
-        d_panneau(130, 79, 122, 34, 6, C_FACADE, C_CASE);
-        tx(136, 90, &POLICE_CAPITALE, C_LEGENDE, "ACCORD");
-        char d[24];
-        snprintf(d, sizeof(d), "dans %d t.", dans_t);
-        tx_d(246, 90, &POLICE_PETITE, C_SECOND, d);
-        char nom[24], deg[8];
-        accord_nom(ac, nom);
-        degre_de(ac, deg);
-        int x = 136 + tx(136, 106, &POLICE_FORTE, COUL[PISTE_ACCORDS], nom);
-        if (deg[0])
-            x += 3 + tx(x + 3, 106, &POLICE_PETITE, C_LEGENDE, deg);
-        d_icone(x + 4, 97, ICONE_DROITE_10, C_SECOND);     // la police n'a pas de flèche
-        x += 14;
-        accord_nom(as, nom);
-        tx_l(x + 3, 106, 246 - x - 3, &POLICE_FORTE, C_TEXTE, nom);
-        d_clip_tout();
-    }
-
-    // Le set : ses scènes dans l'ordre, toutes de la même largeur ; celle
-    // qui joue en clair, celle qui attend encadrée, la tête à sa place dans
-    // le cycle.
-    const int x0 = 4, ys = 125, hs = 20, ls = 248, nb = P->nb_scenes;
-    int tete = -1;
-    if (joue)
-    {
-        uint32_t cycle = (uint32_t)sc->cycle * MESURE_I;
-        tete = x0 + (int)(((uint32_t)s * cycle + seq_scene_impulsions() % cycle) * (uint32_t)ls / ((uint32_t)nb * cycle));
-    }
-    uint32_t sb = sig(sig(sig(sig(5, joue ? s : -1), a), tete), nb);
-    for (int i = 0; i < nb; i++)
-        sb = sig_texte(sb, P->scenes[i].nom);
-    if (zone(cle(W_DECOR, 223), sb))
-    {
-        sous(0, 113, LARGEUR, 36);
-        int x = x0 + 2 + tx(x0 + 2, 121, &POLICE_CAPITALE, C_LEGENDE, "LE SET");
-        txf(x + 4, 121, &POLICE_PETITE, C_LEGENDE, "· %d scène%s, chacune en boucle jusqu’à Suivante", nb,
-            nb > 1 ? "s" : "");
-        for (int i = 0; i < nb; i++)
-        {
-            int xa = x0 + i * ls / nb, xb = x0 + (i + 1) * ls / nb;
-            couleur_t fond = C_PANNEAU, encre = C_SECOND;
-            if (joue && i == s)
-            {
-                fond = C_TEXTE;
-                encre = C_FACADE;
-            }
-            else if (joue && i < s)
-            {
-                fond = melange(C_PANNEAU, C_BLANC, 1);
-                encre = C_LEGENDE;
-            }
-            d_arrondi(xa, ys, xb - xa - 2, hs, 3, fond);
-            if (joue && i == a)
-                cadre2(xa, ys, xb - xa - 2, hs, 3, C_ATTENTE);
-            const char *nm = P->scenes[i].nom;
-            int lw = d_largeur(&POLICE_PETITE, nm), lc = xb - xa - 6;
-            tx_l(xa + 2 + (lw < lc ? (lc - lw) / 2 : 0), ys + 14, lc, &POLICE_PETITE, encre, nm);
-        }
-        if (tete >= 0)
-            d_rect(tete, ys - 2, 1, hs + 4, C_BLANC);
-        d_clip_tout();
-    }
-
-    // Ce qui joue (un solo : lui seul)
-    uint8_t j = projet_jouent(P);
-    int solo = seq_solo_cible();
-    if (zone(cle(W_DECOR, 224), sig(sig(6, j), solo)))
-    {
-        sous(0, 156, LARGEUR, 20);
-        int x = 6 + tx(6, 168, &POLICE_CAPITALE, C_LEGENDE, solo >= 0 ? "SOLO" : "JOUENT");
-        char liste[64] = "";
-        if (solo >= 0)
-        {
-            snprintf(liste, sizeof(liste), "%s", nom_cible(solo));
-        }
-        else
-        {
-            for (int c = 0; c <= NB_PISTES; c++)
-                if (j >> c & 1)
-                {
-                    if (liste[0])
-                        strcat(liste, " · ");
-                    strcat(liste, NOMS_PISTES[c]);
-                }
-            if (!liste[0])
-                snprintf(liste, sizeof(liste), "rien");
-        }
-        tx_l(x + 6, 168, 244 - x, &POLICE_PETITE, C_TEXTE, liste);
-        d_clip_tout();
-    }
+    haut_roue();
+    bande_live();
 }

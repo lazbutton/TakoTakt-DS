@@ -66,13 +66,8 @@ static int scene_suivante(void)
     return seq_joue() ? SCENE_FIN : 0;
 }
 
-static const char *nom_scene(int s)
-{
-    return s == SCENE_FIN ? "Arrêt" : P->scenes[borner(s, 0, NB_SCENES - 1)].nom;
-}
-
-// Les temps entendus avant tant d'impulsions (au moins un), et leur texte :
-// « dans 2 temps », « dans 3 mes. ».
+// Les temps entendus avant tant d'impulsions (au moins un), et leur texte à
+// l'écran : « IN 2 BEATS », « IN 3 BARS ».
 static int temps_avant(uint32_t impulsions)
 {
     int t = (int)((impulsions + PPQN - 1) / PPQN);
@@ -81,11 +76,8 @@ static int temps_avant(uint32_t impulsions)
 
 static void texte_dans(char *b, int n, uint32_t impulsions)
 {
-    int t = temps_avant(impulsions);
-    if (t > 4)
-        snprintf(b, (size_t)n, "dans %d mes.", (t + 3) / 4);
-    else
-        snprintf(b, (size_t)n, "dans %d temps", t);
+    const int t = temps_avant(impulsions), m = t > 4 ? (t + 3) / 4 : t;
+    snprintf(b, (size_t)n, "%s %d %s", dire("dans"), m, dire(t > 4 ? "mesures" : t > 1 ? "temps" : "un temps"));
 }
 
 // Lancer une scène (ou la fin du set) : à l'arrêt, tout de suite ; en
