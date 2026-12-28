@@ -27,344 +27,314 @@ static couleur_t couleur_ensemble(int e)
     }
 }
 
-// Une ligne de la liste : une pastille, un nom, un détail ; à droite, une
-// valeur. Dessinée sur 21 de haut ; touchable, sa cible en prend 22.
-static void ligne_ensemble(int cle_z, int y, couleur_t p, const char *nom, const char *detail, const char *droite,
-                           bool touchable, bool f)
+// En bas : l'état du groupe, ce qu'on peut faire, puis qui en est. Un écart ou un trajet ne se relèvent que cinq fois par seconde.
+#define GROUPE_LIGNES 3
+static struct { int16_t ecart, trajet; } MS[GROUPE_LIGNES];      // ceux de chaque ligne, en dixièmes de ms
+#define TRAJET_LONG 200         // au-delà de vingt ms, la radio va mal : il se dit
+
+static void relever_ms(int rang, uint32_t ecart_us, uint32_t aller_retour)
 {
-    const int h = 21;
-    uint32_t sg = sig_texte(sig_texte(sig_texte(sig(sig(sig(p, touchable), f), y), nom), detail), droite);
-    if (!zone(cle_z, sg))
+    if (!releve_frais())
         return;
-    sous(4, y, 248, h);
-    d_panneau(4, y, 248, h, 4, f ? C_RELEVE : C_PANNEAU, f ? C_GRIS7 : C_RELEVE);
-    if (f)
-        d_cadre(4, y, 248, h, 4, C_BLANC);
-    d_arrondi(11, y + 8, 5, 5, 2, p);
-    int w = tx_l(21, y + 14, 110, &POLICE_TEXTE, C_TEXTE, nom);
-    tx_l(27 + w, y + 14, 150 - w, &POLICE_PETITE, C_LEGENDE, detail);
-    tx_d(246, y + 14, &POLICE_PETITE, touchable ? C_TEXTE : C_SECOND, droite);
-    d_clip_tout();
+    MS[rang].ecart = (int16_t)mini((int)((ecart_us + 50) / 100), 9999);
+    MS[rang].trajet = (int16_t)mini((int)((ens_us(aller_retour) + 50) / 100), 9999);
 }
 
-// Le projet reçu d'un chef, sur les deux dernières lignes (de 118 à
-// BARRE_Y) : son nom et d'où il vient, puis Ouvrir, Garder (sur la carte),
-// Ignorer. Pendant qu'il arrive (un membre), la dernière : où il en est.
-// Rend les lignes prises.
-static int bloc_recu(void)
+// Une ligne de la liste : un nom, et ce qu'il en est, à droite ; `n` dixièmes de ms après lui (-1 : rien).
+static void ligne_groupe(int rang, const char *nom, const char *droite, int n, bool alerte)
 {
-    const envoi_t *v = ensemble_envoi();
-    char a[16], b[40];
-    if (ens_est_miroir(ensemble()))
-        return 0;       // un miroir montre l'écran du chef, ses touches ne font rien
-    if (v->pret)
+    const int y = 98 + rang * 20;
+    if (!zone(cle(W_DECOR, 202 + rang), sig_texte(sig_texte(sig(sig(n, alerte), rang), nom), droite)))
+        return;
+    const vue_t V = place_neuve(BAS, 24, y - 1, 228, 19), A = vue_teinte(&V, alerte ? AMBRE : ENCRE);
+    char t[48];
+    snprintf(t, sizeof(t), "%s", nom);
+    const int taille = tenir(t, sizeof(t), 110);
+    mot(&V, taille, PX(32), PX(y + (taille == MOT_7)), t, CLAIR, GAUCHE);
+    snprintf(t, sizeof(t), n < 0 ? "%s" : "%s · %d.%d MS", dire(droite), n / 10, n % 10);
+    lib(&A, PX(248), PX(y + 2), t, alerte ? BLANC : GRIS_MOT, DROITE);
+}
+
+// Un membre, vu par celui qui mène : le projet qu'on lui envoie, où il en est ; sinon s'il est à l'heure, et de combien.
+static void ligne_membre(int rang, int aid)
+{
+    const ens_membre_t *m = &ensemble()->membres[aid];
+    static const char *const ENVOIS[] = { [ENVOI_EN_COURS] = "Reçoit", [ENVOI_RECU] = "Reçu", [ENVOI_ILLISIBLE] = "Illisible", [ENVOI_PERDU] = "Pas reçu" };
+    const int envoi = ensemble_envoi()->membres[aid].etat;
+    relever_ms(rang, (uint32_t)abs(m->ecart_us), m->aller_retour);
+    const char *quoi = ENVOIS[envoi];
+    bool alerte = envoi == ENVOI_ILLISIBLE || envoi == ENVOI_PERDU;
+    int n = -1;
+    if (!quoi && !(m->etat & ENS_CALE))
     {
-        snprintf(b, sizeof(b), "de %s", v->de);
-        ligne_ensemble(cle(W_DECOR, 230), 118, C_OK, v->recu.nom, b, "reçu", false, false);
-        bouton(B_RECU_OUVRIR, 4, 140, 80, 22, -1, "Ouvrir", STYLE_PLEIN);
-        bouton(B_RECU_GARDER, 88, 140, 80, 22, -1, "Garder", STYLE_NORMAL);
-        bouton(B_RECU_IGNORER, 172, 140, 80, 22, -1, "Ignorer", STYLE_DISCRET);
-        return 2;
+        quoi = m->repond ? "Se cale" : "Connexion…";
+        alerte = true;
     }
-    int recus, nb;
-    if (seq_role() == ENS_MEMBRE && envoi_arrive(v, horloge_tops64(), &recus, &nb))
+    else if (!quoi)
     {
-        snprintf(a, sizeof(a), "%d/%d", recus, nb);
-        snprintf(b, sizeof(b), "de %s", v->r_de);
-        ligne_ensemble(cle(W_DECOR, 230), 140, C_ATTENTE, "Un projet", b, a, false, false);
-        return 1;
+        alerte = MS[rang].trajet >= TRAJET_LONG;
+        quoi = alerte ? "Trajet" : m->miroir ? "Miroir" : "À l'heure";
+        n = alerte || m->miroir ? MS[rang].trajet : MS[rang].ecart;
     }
-    return 0;
+    ligne_groupe(rang, m->nom, quoi, n, alerte);
+}
+
+// Chez un membre, sous le chef : comment on le suit, et le trajet d'un message, l'aller et le retour.
+static void ligne_suit(int rang, bool miroir)
+{
+    const ens_t *en = ensemble();
+    const int32_t ec = seq_ecart_chef();
+    relever_ms(rang, (uint32_t)(((int64_t)abs(ec) * 1000000 * TOPS_PAR_TRAME) / ((int64_t)HORLOGE_BUS * 65536)), en->aller_retour);
+    const int cas = !en->cale ? 0 : miroir && !en->mir.pret ? 1 : miroir && en->mir.tard ? 2 : 3, trajet = MS[rang].trajet, n = cas == 3 && !miroir && seq_joue() ? MS[rang].ecart : -1;
+    if (!zone(cle(W_DECOR, 202 + rang), sig(sig(sig(cas, n), rang), trajet)))
+        return;
+    static const char *const DIT[4] = { "Se cale", "Reçoit le morceau", "En retard", "À l'heure" };
+    const int y = 98 + rang * 20;
+    const vue_t V = place_neuve(BAS, 24, y - 1, 228, 19), A = vue_teinte(&V, AMBRE);
+    char t[32];
+    snprintf(t, sizeof(t), n < 0 ? "%s" : "%s · %d.%d MS", dire(DIT[cas]), n / 10, n % 10);
+    lib(cas < 3 ? &A : &V, PX(32), PX(y + 2), t, cas < 3 ? BLANC : GRIS_MOT, GAUCHE);
+    if (trajet)
+    {
+        snprintf(t, sizeof(t), "%s · %d.%d MS", dire("Trajet"), trajet / 10, trajet % 10);
+        lib(trajet >= TRAJET_LONG ? &A : &V, PX(248), PX(y + 2), t, trajet >= TRAJET_LONG ? BLANC : GRIS_MOT, DROITE);
+    }
+}
+
+// Un projet reçu : l'ouvrir, le garder sur la carte, l'ignorer ; `seule` : sous son nom, tout en bas.
+static void boutons_recu(bool seule)
+{
+    static const mot_touche_t B[2][3] =
+    {
+        {
+            { B_RECU_OUVRIR, 24, 62, 66, 30, MOT_10, 32, 73, GAUCHE, "Ouvrir", BLANC, M_NU }, { B_RECU_GARDER, 92, 62, 46, 30, MOT_7, 104, 75, GAUCHE, "Garder", CLAIR, M_NU },
+            { B_RECU_IGNORER, 140, 62, 56, 30, MOT_7, 150, 75, GAUCHE, "Ignorer", CLAIR, M_NU },
+        },
+        {
+            // (Garder sous l'interrupteur de la box : c'est par lui que la croix y monte)
+            { B_RECU_OUVRIR, 24, 136, 54, 24, MOT_10, 32, 143, GAUCHE, "Ouvrir", BLANC, M_NU }, { B_RECU_GARDER, 80, 136, 48, 24, MOT_7, 104, 145, MILIEU, "Garder", CLAIR, M_NU },
+            { B_RECU_IGNORER, 140, 136, 56, 24, MOT_7, 150, 145, GAUCHE, "Ignorer", CLAIR, M_NU },
+        },
+    };
+    for (int i = 0; i < 3; i++)
+        mot_touche(&B[seule][i], false);
+}
+
+// Seule : mener, rejoindre, ou se faire le miroir d'une autre ; de DS à DS, ou par la box (le Wi-Fi), à l'adresse de celle qui mène.
+static void groupe_seul(bool recu)
+{
+    MOT_TOUCHE(B_MENER, 24, 62, 60, 30, MOT_10, 32, 73, GAUCHE, "Mener", CLAIR, M_NU);
+    MOT_TOUCHE(B_REJOINDRE, 88, 62, 80, 30, MOT_10, 128, 73, MILIEU, "Rejoindre", CLAIR, M_NU);
+    MOT_TOUCHE(B_MIROIR, 172, 62, 80, 30, MOT_10, 212, 73, MILIEU, "Miroir", CLAIR, M_NU);
+    bascule(B_PAR_BOX, 26, 96, 124, 24, "Par la box", C->ens_box);
+    // Par la box, l'adresse de cette DS : celle que les autres ont à donner
+    if (zone(cle(W_DECOR, 206), sig(C->ens_box, reseau_ip())) && C->ens_box)
+    {
+        const vue_t V = place_neuve(BAS, 152, 96, 100, 24), A = vue_teinte(&V, AMBRE);
+        char t[20];
+        texte_ip(reseau_ip(), t, sizeof(t));
+        lib(&V, PX(248), PX(98), dire("CETTE DS"), FAIBLE, DROITE);
+        lib(reseau_ip() ? &V : &A, PX(248), PX(110), reseau_ip() ? t : dire("Pas de Wi-Fi"), CLAIR, DROITE);
+    }
+    if (recu)
+    {
+        const envoi_t *v = ensemble_envoi();
+        if (zone(cle(W_DECOR, 208), sig_texte(sig_texte(1, v->recu.nom), v->de)))
+        {
+            const vue_t V = place_neuve(BAS, 24, 121, 228, 14);
+            char t[NOM_MAX + 16];
+            snprintf(t, sizeof(t), "%s", v->recu.nom);
+            const int taille = tenir(t, sizeof(t), 120);
+            mot(&V, taille, PX(32), PX(123), t, CLAIR, GAUCHE);
+            snprintf(t, sizeof(t), "%s %s", dire("de"), v->de);
+            lib(&V, PX(248), PX(125), t, GRIS_MOT, DROITE);
+        }
+        boutons_recu(true);
+    }
+    else if (C->ens_box)
+    {
+        if (zone(cle(W_DECOR, 207), 1))
+        {
+            const vue_t V = place_neuve(BAS, 4, 126, 56, 32), P_ = vue_interface(BAS);
+            lib(&V, PX(12), PX(134), dire("ADRESSE DU CHEF"), FAIBLE, GAUCHE);
+            for (int i = 0; i < 3; i++)
+                point_gris(&P_, PX(107 + i * 48), PX(144), GRIS_MOT, PART(0.8));
+        }
+        for (int i = 0; i < 4; i++)
+            case_reglage(F_CHEF0 + i, 60 + i * 48, 126, 46, 30, R_SANS_NOM, C_ACCENT);
+    }
+}
+
+// On cherche qui mène : ceux qu'on entend, à toucher ; on peut aussi mener soi-même, ou chercher de nouveau.
+static void groupe_cherche(void)
+{
+    if (zone(cle(W_DECOR, 201), U.nb_chefs))
+    {
+        const vue_t V = place_neuve(BAS, 24, 62, 87, 29);
+        char t[24];
+        snprintf(t, sizeof(t), "%d %s", U.nb_chefs, dire(U.nb_chefs > 1 ? "chefs" : "chef"));
+        lib(&V, PX(32), PX(73), U.nb_chefs ? t : dire("Aucun chef"), GRIS_MOT, GAUCHE);
+        dessous_attend(&V, PX(32), PX(110), PX(86));
+    }
+    MOT_TOUCHE(B_REJOINDRE, 112, 62, 48, 29, MOT_7, 136, 73, MILIEU, "Chercher", CLAIR, M_NU);
+    MOT_TOUCHE(B_MENER, 166, 62, 38, 29, MOT_7, 185, 73, MILIEU, "Mener", CLAIR, M_NU);
+    for (int i = 0; i < U.nb_chefs && i < GROUPE_LIGNES; i++)
+    {
+        const chef_trouve_t *c = &U.chefs[i];
+        const int y = 92 + i * 24, h = i < 2 ? 24 : 22;      // la troisième s'arrête aux onglets
+        ajouter(W_CHEF, i, 24, y, 228, h);
+        const bool f = focus(W_CHEF, i), faible = c->ouvert && c->force <= 20;
+        if (!zone(cle(W_CHEF, i), sig_texte(sig(sig(sig(i, f), c->ouvert), faible), c->nom)))
+            continue;
+        const vue_t V = place_neuve(BAS, 24, y, 228, h), A = vue_teinte(&V, faible ? AMBRE : ENCRE);
+        if (f)
+            croix_cadre(&V, 24, y, 228, h);
+        mot(&V, MOT_10, PX(32), PX(y + 6), c->nom, c->ouvert ? BLANC : GRIS_MOT, GAUCHE);
+        lib(&A, PX(242), PX(y + 8), dire(!c->ouvert ? "Complet" : faible ? "Loin" : "Rejoindre"), c->ouvert ? GRIS_MOT : FAIBLE, DROITE);
+    }
 }
 
 static void reglages_ensemble(void)
 {
-    int e = ensemble_etat();
+    const int e = ensemble_etat();
     const ens_t *en = ensemble();
-    bool box = ensemble_par_box();
-    char ligne[64], a[24], b[16], ipt[20];
-    couleur_t ce = couleur_ensemble(e);
+    const envoi_t *v = ensemble_envoi();
+    const bool box = ensemble_par_box(), miroir = ens_est_miroir(en), chef = e == ENS_E_CHEF, seule = e == ENS_E_AUCUN || e == ENS_E_IMPOSSIBLE, membre = e == ENS_E_MEMBRE || e == ENS_E_PERDU || e == ENS_E_CONNEXION;
+    const bool muet = e == ENS_E_PERDU || (e == ENS_E_MEMBRE && ens_chef_muet(en, horloge_tops64())), alerte = muet || e == ENS_E_IMPOSSIBLE;
+    const bool attend = e == ENS_E_PREPARATION || e == ENS_E_RECHERCHE || e == ENS_E_CONNEXION, recu = !miroir && v->pret;
+    const int nb = chef ? ens_nb_membres(en) : 0;
     if (e == ENS_E_RECHERCHE)
         U.nb_chefs = ensemble_liste(U.chefs, 4);
-    texte_ip(reseau_ip(), ipt, sizeof(ipt));
-    switch (e)
+
+    // L'état
+    if (zone(cle(W_DECOR, 200), sig_texte(sig_texte(sig(sig(sig(e, nb), miroir), muet), membre ? en->chef : ""), ensemble_texte())))
     {
-        case ENS_E_IMPOSSIBLE:
-            strcpy(ligne, "Le sans-fil local ne répond pas ici");
-            break;
-        case ENS_E_PREPARATION:
-            strcpy(ligne, "La radio change de mode…");
-            break;
-        case ENS_E_RECHERCHE:
-            strcpy(ligne, U.nb_chefs ? "Touche le chef à rejoindre" : "Aucun chef : une DS doit mener");
-            break;
-        case ENS_E_CONNEXION:
-            snprintf(ligne, sizeof(ligne), box ? "Écrit à %s…" : "Rejoint %s…", en->chef[0] ? en->chef : "le chef");
-            break;
-        case ENS_E_CHEF:
-            // Par la box, les membres ont besoin de son adresse.
-            if (box)
-                snprintf(ligne, sizeof(ligne), "Par la box · ton adresse %s", ipt);
-            else
-                strcpy(ligne, "Ton tempo et tes accords, pour tous");
-            break;
-        case ENS_E_MEMBRE:
-            if (ens_est_miroir(en))
-                snprintf(ligne, sizeof(ligne), "Miroir de %s : son jeu, son écran", en->chef);
-            else
-                snprintf(ligne, sizeof(ligne), "Tempo et accords de %s", en->chef);
-            break;
-        case ENS_E_PERDU:
-            snprintf(ligne, sizeof(ligne), "Cherche %s ; la lecture continue", en->chef);
-            break;
-        default:
-            strcpy(ligne, "Une DS mène, les autres la suivent");
-            break;
-    }
-    if (zone(cle(W_DECOR, 200), sig_texte(sig_texte(sig(e, ce), ensemble_texte()), ligne)))
-    {
-        sous(4, 27, 248, 28);
-        d_panneau(4, 27, 248, 28, 4, C_PANNEAU, C_RELEVE);
-        d_icone(11, 34, ICONE_WIFI, ce == C_ETEINT ? C_LEGENDE : ce);
-        int w = tx(31, 39, &POLICE_TEXTE, C_TEXTE, "Ensemble");
-        tx(36 + w, 39, &POLICE_PETITE, ce == C_ETEINT ? C_LEGENDE : ce, ensemble_texte());
-        tx_l(31, 51, 218, &POLICE_PETITE, C_LEGENDE, ligne);
-        d_clip_tout();
+        const vue_t V = place_neuve(BAS, 4, 27, 190, 33);
+        char t[64];
+        if (chef)
+            snprintf(t, sizeof(t), nb ? "%s · %d %s" : "%s", dire("Mène"), nb + 1, dire("joueurs"));
+        else if (membre)
+            snprintf(t, sizeof(t), "%s %s", dire(e == ENS_E_PERDU ? "Cherche" : e == ENS_E_CONNEXION ? "Connexion…" : miroir ? "Miroir de" : "Suit"), en->chef);
+        else
+            snprintf(t, sizeof(t), "%s", dire(ensemble_texte()));
+        entete_reseau(&V, e == ENS_E_AUCUN ? GRIS_MOT : BLANC, dire("Ensemble"), serrer(t, sizeof(t), 158), e == ENS_E_AUCUN ? FAIBLE : CLAIR, attend || alerte ? AMBRE : ENCRE);
     }
 
-    // Les boutons
-    if (e == ENS_E_AUCUN || e == ENS_E_IMPOSSIBLE)
+    if (seule)
     {
-        // Par la box, une troisième façon : le miroir (un téléphone qui
-        // double la DS).
-        if (C->ens_box)
-        {
-            bouton(B_MENER, 4, 58, 80, 24, -1, "Mener", STYLE_PLEIN);
-            bouton(B_REJOINDRE, 88, 58, 80, 24, -1, "Rejoindre", STYLE_NORMAL);
-            bouton(B_MIROIR, 172, 58, 80, 24, -1, "Miroir", STYLE_NORMAL);
-        }
-        else
-        {
-            bouton(B_MENER, 4, 58, 122, 24, -1, "Mener", STYLE_PLEIN);
-            bouton(B_REJOINDRE, 130, 58, 122, 24, -1, "Rejoindre", STYLE_NORMAL);
-        }
-        // Sans box (DS à DS) ou par la box (le Wi-Fi, un émulateur aussi) ;
-        // par la box, l'adresse de cette DS et celle du chef à rejoindre.
-        bascule(B_PAR_BOX, 4, 86, 122, 22, "Par la box", C->ens_box);
-        const char *wifi = reseau_etat() == WIFI_CONNECTE ? ipt : "Wi-Fi à connecter (MIDI)";
-        if (zone(cle(W_DECOR, 206), sig_texte(sig(C->ens_box, reseau_etat() == WIFI_CONNECTE), wifi)))
-        {
-            sous(130, 86, 122, 22);
-            if (C->ens_box)
-            {
-                tx(134, 95, &POLICE_CAPITALE, C_LEGENDE, "CETTE DS");
-                tx_l(134, 105, 118, &POLICE_PETITE, reseau_etat() == WIFI_CONNECTE ? C_TEXTE : C_ATTENTE, wifi);
-            }
-            d_clip_tout();
-        }
-        // Un projet reçu qui attend (l'ensemble quitté) : à la place de
-        // l'adresse du chef ou de l'aide.
-        if (bloc_recu())
-            return;
-        if (C->ens_box)
-        {
-            entete(207, 4, 121, 248, "ADRESSE DU CHEF", NULL, 0);
-            static const int CHEF[4] = { F_CHEF0, F_CHEF1, F_CHEF2, F_CHEF3 };
-            static const uint8_t LARGEURS[4] = { 62, 62, 62, 62 };
-            rack_x(4, 125, 248, 30, 0, R_CENTRE | R_SANS_FILET | R_ADRESSE, C_ACCENT, CHEF, 4, LARGEURS, 4);
-            return;
-        }
-        static const char *const AIDE[2] = {
-            "Sans box : DS à DS, pas de MIDI vers le Mac.",
-            "Par la box : sur le Wi-Fi, un émulateur aussi.",
-        };
-        for (int i = 0; i < 2; i++)
-        {
-            int y = 113 + i * 21;
-            if (zone(cle(W_DECOR, 208 + i), sig_texte(i, AIDE[i])))
-            {
-                sous(4, y, 248, 20);
-                tx(10, y + 14, &POLICE_PETITE, i == 0 ? C_SECOND : C_LEGENDE, AIDE[i]);
-                d_clip_tout();
-            }
-        }
+        groupe_seul(recu);
         return;
     }
-    else if (e == ENS_E_RECHERCHE)
+    // Partir : sur la ligne de ce qu'on peut faire, ou à droite de l'état
+    static const mot_touche_t PARTIR[3] =
     {
-        bouton(B_MENER, 4, 58, 80, 24, -1, "Mener", STYLE_NORMAL);
-        bouton(B_REJOINDRE, 88, 58, 80, 24, -1, "Chercher", STYLE_NORMAL);
-        bouton(B_QUITTER, 172, 58, 80, 24, -1, "Quitter", STYLE_DANGER);
-    }
-    else if (e == ENS_E_CHEF && box)
-    {
-        // Par la box, un miroir (un téléphone) peut jouer le son à sa place :
-        // Son ici éteint, cette DS se tait tant qu'un miroir la suit.
-        bouton(B_ENVOYER, 4, 58, 80, 24, -1, "Envoyer", STYLE_PLEIN);
-        bascule(B_SON_ICI, 88, 58, 80, 24, "Son ici", !C->muet_miroir);
-        bouton(B_QUITTER, 172, 58, 80, 24, -1, "Quitter", STYLE_DANGER);
-    }
-    else if (e == ENS_E_CHEF)
-    {
-        bouton(B_ENVOYER, 4, 58, 122, 24, -1, "Envoyer le projet", STYLE_PLEIN);
-        bouton(B_QUITTER, 130, 58, 122, 24, -1, "Quitter", STYLE_DANGER);
-    }
+        { B_QUITTER, 204, 62, 48, 30, MOT_7, 248, 75, DROITE, "Quitter", CLAIR, M_NU },
+        { B_QUITTER, 204, 62, 48, 29, MOT_7, 248, 73, DROITE, "Quitter", CLAIR, M_NU },
+        { B_QUITTER, 196, 28, 56, 32, MOT_7, 248, 45, DROITE, "Quitter", CLAIR, M_NU },
+    };
+    if (chef || e == ENS_E_RECHERCHE || (membre && recu))
+        mot_touche(&PARTIR[e == ENS_E_RECHERCHE], false);
     else
-    {
-        bouton(B_QUITTER, 4, 58, 248, 24, -1, "Quitter l'ensemble", STYLE_DANGER);
-    }
-
-    // La liste
-    char nb[12];
-    morceau_t m[1] = { { nb, C_LEGENDE, 5 } };
-    nb[0] = 0;
-    const char *titre = "COMMENT";
+        mot_touche(&PARTIR[2], false);
     if (e == ENS_E_RECHERCHE)
     {
-        titre = "CHEFS TROUVÉS";
-        snprintf(nb, sizeof(nb), "%d", U.nb_chefs);
+        groupe_cherche();
+        return;
     }
-    else if (e == ENS_E_CHEF)
+    if (chef)
     {
-        titre = "MEMBRES";
-        snprintf(nb, sizeof(nb), "%d", ens_nb_membres(en));
+        static const mot_touche_t ENVOYER = { B_ENVOYER, 24, 62, 96, 30, MOT_10, 32, 73, GAUCHE, "Envoyer le projet", BLANC, M_NU };
+        mot_touche(&ENVOYER, v->actif);
+        if (box)
+        {
+            // Par la box, un miroir (un téléphone) peut jouer le son à sa place : éteint, cette DS se tait tant qu'un miroir la suit.
+            bascule(B_SON_ICI, 122, 63, 80, 28, "Son ici|court", !C->muet_miroir);
+            // Son adresse : les membres en ont besoin.
+            if (zone(cle(W_DECOR, 206), reseau_ip()))
+            {
+                const vue_t V = place_neuve(BAS, 176, 43, 76, 12), A = vue_teinte(&V, AMBRE);
+                char t[20];
+                texte_ip(reseau_ip(), t, sizeof(t));
+                lib(reseau_ip() ? &V : &A, PX(248), PX(45), reseau_ip() ? t : dire("Pas de Wi-Fi"), CLAIR, DROITE);
+            }
+        }
+        if (!nb && zone(cle(W_DECOR, 205), 1))
+        {
+            const vue_t V = place_neuve(BAS, 24, 100, 228, 16);
+            lib(&V, PX(32), PX(104), dire("Personne encore"), FAIBLE, GAUCHE);
+        }
+        for (int aid = 1, i = 0; aid <= ENS_MEMBRES_MAX && i < GROUPE_LIGNES; aid++)
+            if (en->membres[aid].present)
+                ligne_membre(i++, aid);
+        return;
     }
-    else if (e == ENS_E_MEMBRE || e == ENS_E_PERDU || e == ENS_E_CONNEXION)
+    if (!membre)
+        return;                 // la radio change de mode
+    if (recu)
+        boutons_recu(false);
+    else if (e != ENS_E_CONNEXION && zone(cle(W_DECOR, 205), miroir))
     {
-        titre = "CHEF";
+        const vue_t V = place_neuve(BAS, 24, 70, 228, 16);
+        lib(&V, PX(32), PX(75), dire(miroir ? "SELECT tenu : quitter" : "Tes pas et tes sons restent les tiens"), FAIBLE, GAUCHE);
     }
-    entete(201, 4, 92, 248, titre, m, nb[0] ? 1 : 0);
+    if (e == ENS_E_CONNEXION)
+        return;
+    int rang = 0, recus, morceaux;
+    ligne_groupe(rang++, en->chef, e == ENS_E_PERDU ? "Perdu" : muet ? "Muet|réseau" : "Mène|chef", -1, muet);
+    if (recu)
+        ligne_groupe(rang++, v->recu.nom, "Reçu", -1, false);
+    if (!recu && !miroir && envoi_arrive(v, horloge_tops64(), &recus, &morceaux))
+    {   // il arrive : combien de morceaux, sur combien
+        if (zone(cle(W_DECOR, 230), sig(sig(recus, morceaux), 1)))
+        {
+            const vue_t V = place_neuve(BAS, 4, 143, 248, 16), A = vue_teinte(&V, AMBRE);
+            char t[NOM_MAX + 24];
+            point_gris(&A, PX(13.5), PX(150.5), BLANC, PART(1.6));
+            snprintf(t, sizeof(t), "%s %s", dire("Un projet de"), v->r_de);
+            lib(&A, PX(32), PX(147), t, BLANC, GAUCHE);
+            snprintf(t, sizeof(t), "%d/%d", recus, morceaux);
+            lib(&V, PX(248), PX(147), t, GRIS_MOT, DROITE);
+        }
+    }
+    else if (!muet)
+        ligne_suit(rang, miroir);
+}
 
-    // Trois lignes, de 96 à BARRE_Y ; chez un membre, le projet reçu prend
-    // les dernières.
-    int pris = e == ENS_E_MEMBRE || e == ENS_E_PERDU || e == ENS_E_CONNEXION ? bloc_recu() : 0;
-    for (int i = 0; i < 3 - pris; i++)
+// --- L'écran du haut --------------------------------------------------------------------------------------------------------------
+
+// La cane et ses canetons : qui mène, qui suit, qui l'on cherche encore.
+static void dessin_groupe(void)
+{
+    if (haut_attend())
+        return;
+    const int e = ensemble_etat();
+    const ens_t *en = ensemble();
+    const bool chef = e == ENS_E_CHEF, muet = e == ENS_E_MEMBRE && ens_chef_muet(en, horloge_tops64()), cherche = e == ENS_E_PREPARATION || e == ENS_E_RECHERCHE || e == ENS_E_CONNEXION || e == ENS_E_PERDU || muet;
+    const bool entendu = e == ENS_E_MEMBRE || e == ENS_E_PERDU;
+    file_t Q = { .temps = temps_reseau(cherche), .cherche = cherche, .autres = (uint8_t)(chef ? ens_nb_membres(en) : entendu ? maxi(en->nb_chef - 1, 1) : 0) };
+    Q.role = chef ? MENE : e == ENS_E_AUCUN || e == ENS_E_IMPOSSIBLE || e == ENS_E_PREPARATION ? SEUL : ens_est_miroir(en) ? REFLET : SUIT;
+    static const char *const ROLES[4] = { "Seule", "CHEF|état", "SUIT|état", "MIROIR|état" };
+    const bool box = ensemble_par_box();
+    const etat_t E = { .actif = -1, .piste = -1, .cachette = cherche && e != ENS_E_RECHERCHE ? 0 : (uint8_t)elle(), .plus = &Q };
+    if (haut_du(dessin_canetons, &E, sig(sig(sig(sig(sig(e, muet), Q.role), Q.autres), box), ensemble_texte()[0]), cherche || seq_joue()))
     {
-        int y = 96 + i * 22;
-        int cz = cle(W_DECOR, 202 + i);
-        if (e == ENS_E_RECHERCHE && i < U.nb_chefs)
+        char t[40];
+        const char *dit_ = e == ENS_E_AUCUN ? NULL : muet ? "Muet|réseau" : e != ENS_E_CHEF && e != ENS_E_MEMBRE ? ensemble_texte() : chef && !Q.autres ? "Attend" : "";
+        if (dit_)
         {
-            const chef_trouve_t *c = &U.chefs[i];
-            ajouter(W_CHEF, i, 4, y, 248, 22);
-            snprintf(ligne, sizeof(ligne), "%d/%d DS", c->membres, c->max);
-            snprintf(a, sizeof(a), "%s", c->ouvert ? "Rejoindre" : "Complet");
-            ligne_ensemble(cle(W_CHEF, i), y, c->force > 50 ? C_OK : (c->force > 20 ? C_ATTENTE : C_ALERTE), c->nom,
-                           ligne, a, c->ouvert, focus(W_CHEF, i));
-            continue;
-        }
-        if (e == ENS_E_CHEF)
-        {
-            // Le i-ième membre présent
-            int k = 0, aid = 1;
-            for (; aid <= ENS_MEMBRES_MAX; aid++)
-                if (en->membres[aid].present && k++ == i)
-                    break;
-            if (aid <= ENS_MEMBRES_MAX)
-            {
-                const ens_membre_t *mb = &en->membres[aid];
-                const envoi_t *v = ensemble_envoi();
-                ligne[0] = 0;
-                a[0] = 0;
-                // Le projet envoyé, où il en est ; sinon l'aller-retour (un
-                // miroir ne reçoit pas le projet).
-                switch (v->membres[aid].etat)
-                {
-                    case ENVOI_EN_COURS:
-                        snprintf(ligne, sizeof(ligne), "projet %d/%d", envoi_morceaux(v, aid), v->nb);
-                        break;
-                    case ENVOI_RECU: strcpy(ligne, "projet reçu"); break;
-                    case ENVOI_ILLISIBLE: strcpy(ligne, "projet illisible"); break;
-                    case ENVOI_PERDU: strcpy(ligne, "projet pas reçu"); break;
-                    default:
-                        if (mb->aller_retour)
-                        {
-                            texte_ms(ens_us(mb->aller_retour), b, sizeof(b));
-                            snprintf(ligne, sizeof(ligne), mb->miroir ? "miroir · %s" : "aller-retour %s", b);
-                        }
-                        else if (mb->miroir)
-                        {
-                            strcpy(ligne, "miroir");
-                        }
-                        break;
-                }
-                if (mb->etat & ENS_CALE)
-                {
-                    texte_ms((uint32_t)abs(mb->ecart_us), b, sizeof(b));
-                    snprintf(a, sizeof(a), "écart %s", b);
-                }
-                else
-                    strcpy(a, mb->repond ? "pas calé" : "arrive…");
-                ligne_ensemble(cz, y, mb->etat & ENS_CALE ? C_OK : C_ATTENTE, mb->nom, ligne, a, false, false);
-                continue;
-            }
-        }
-        if ((e == ENS_E_MEMBRE || e == ENS_E_PERDU) && i == 0)
-        {
-            bool muet = e == ENS_E_PERDU || ens_chef_muet(en, horloge_tops64());
-            snprintf(ligne, sizeof(ligne), ens_est_miroir(en) ? "miroir" : "%d DS en tout", en->nb_chef);
-            if (en->aller_retour)
-            {
-                texte_ms(ens_us(en->aller_retour), b, sizeof(b));
-                snprintf(ligne + strlen(ligne), sizeof(ligne) - strlen(ligne), " · aller-retour %s", b);
-            }
-            int32_t ec = seq_ecart_chef();
-            uint32_t us = (uint32_t)(((int64_t)(ec < 0 ? -ec : ec) * 1000000 * TOPS_PAR_TRAME) / ((int64_t)HORLOGE_BUS * 65536));
-            bool miroir = ens_est_miroir(en);
-            if (muet)
-                strcpy(a, "muet");
-            else if (!en->cale)
-                strcpy(a, "se cale…");
-            else if (miroir && !en->mir.pret)
-                strcpy(a, "reçoit l'état…");
-            else if (miroir)
-                strcpy(a, en->mir.tard ? "en retard" : "à l'heure");
+            if (dit_[0])
+                snprintf(t, sizeof(t), "%s%s", dire(dit_), box ? dire(" · par la box") : "");
             else
-            {
-                texte_ms(us, b, sizeof(b));
-                snprintf(a, sizeof(a), "écart %s", b);
-            }
-            bool bon = en->cale && (!miroir || en->mir.pret);
-            ligne_ensemble(cz, y, muet ? C_ALERTE : (bon ? C_OK : C_ATTENTE), en->chef, ligne, a, false, false);
-            continue;
+                snprintf(t, sizeof(t), "%d %s%s", Q.autres + 1, dire("joueurs"), box ? dire(" · par la box") : "");
+            Q.dit = t;
         }
-        // Une ligne d'aide, ou rien.
-        static const char *const AIDE_SEULE[3] = {
-            "Mener : ton tempo, tes départs, tes accords.",
-            "Rejoindre : jouer sur ceux d'une DS qui mène.",
-            "Pendant l'ensemble, pas de MIDI vers le Mac.",
-        };
-        static const char *const AIDE_MEMBRE[3] = {
-            "",
-            "START demande au chef de lancer ou d'arrêter.",
-            "Tes pas et tes sons restent les tiens.",
-        };
-        static const char *const AIDE_MIROIR[3] = {
-            "",
-            "L'écran suit celui du chef, ses sons aussi.",
-            "SELECT tenu : quitter le miroir.",
-        };
-        static const char *const AIDE_CHEF[3] = {
-            "Les autres DS : Réglages › Ensemble › Rejoindre.",
-            "START lance et arrête pour tous.",
-            "Envoyer : ton projet, à chaque membre.",
-        };
-        const char *t = "";
-        if (e == ENS_E_AUCUN || e == ENS_E_IMPOSSIBLE)
-            t = AIDE_SEULE[i];
-        else if (e == ENS_E_MEMBRE || e == ENS_E_PERDU)
-            t = ens_est_miroir(en) ? AIDE_MIROIR[i] : AIDE_MEMBRE[i];
-        else if (e == ENS_E_CHEF && ens_nb_membres(en) == 0)
-            t = AIDE_CHEF[i];
-        else if (e == ENS_E_RECHERCHE && i == 0)
-            t = "Recherche…";
-        if (zone(cz, sig_texte(sig(e, i), t)))
-        {
-            sous(4, y, 248, 21);
-            tx(10, y + 14, &POLICE_PETITE, i == 0 ? C_SECOND : C_LEGENDE, t);
-            d_clip_tout();
-        }
+        Q.titre = dire(ROLES[Q.role]);
+        haut_dessin(dessin_canetons, &E);
     }
 }
 
-// L'écran du haut : à refaire (P12)
-static void haut_groupe(void) { haut_connexion(); }
+static void haut_groupe(void)
+{
+    dessin_groupe();
+    bande_morceau();
+}
