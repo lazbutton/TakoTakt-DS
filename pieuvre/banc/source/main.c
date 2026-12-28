@@ -23,12 +23,16 @@ int main(void)
 #ifdef MESURE_PROFIL
     profil_debut(); profil_vu = true;
 #endif
-#ifndef CRAYON_SEUL
+#if defined(SEUL)
+    SEUL();
+#elif !defined(CRAYON_SEUL)
     banc_accords(); banc_lecture(); banc_midi(); banc_projet(); banc_jouer(); banc_tenir(); banc_son(); banc_env(); banc_sons(); banc_futs();
     banc_pas();
+#endif
 #ifdef MESURE_PROFIL
     profil_fin();
 #endif
+#ifndef CRAYON_SEUL
     fprintf(stderr, "Fini.\n"); banc_poulpe(); banc_moments();
 #endif
 

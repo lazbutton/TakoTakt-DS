@@ -4,7 +4,7 @@
 #
 #   pieuvre/outils/profil.sh 2           make MESURE=2 PAGE=2 : treize secondes de cette page
 #   pieuvre/outils/profil.sh 9 2         la promenade, seulement les images qui suivent un changement de page (sans le 2 : toutes)
-#   pieuvre/outils/profil.sh banc        les dessins du banc, l'un après l'autre, sans rien d'autre
+#   pieuvre/outils/profil.sh banc        les dessins du banc, l'un après l'autre, sans rien d'autre ; banc env : ceux de banc/source/env.c
 #   LIGNES=80 …                          plus de lignes (quarante)
 #   QUI=memcmp,strcmp …                  qui appelle ces fonctions
 #
@@ -13,7 +13,8 @@ set -e
 cd "$(dirname "$0")/.."
 page=${1:-2} sorte=${2:-1}
 if [ "$page" = banc ]; then
-    make -C banc -j2 PROFIL=1 > /dev/null
+    touch banc/source/main.c
+    make -C banc -j2 PROFIL=1 ${2:+SEUL=$2} > /dev/null
     nom=banc-crayon-profil
     cd banc
     ../../outils/mesurer.sh "$PWD/$nom.nds" > "build/$nom.txt" || true

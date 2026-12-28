@@ -215,35 +215,48 @@ CRAYON_RAPIDE SEULE static void corps_bout(const seg_t *G, int a, int n, const n
     }
 }
 
-// Tout le reste, sans se presser : les tirets, un trait trop court pour une table ou trop épais. `q0`, `sens` : la place dans les tirets.
-static SEULE void corps_soigne(const plume_t *S, const seg_t *G, int a, int b, encre_t E, bool net0, bool net1, int q0, int sens)
+// Un trait trop court pour une table ou trop épais, sans se presser.
+static SEULE void corps_soigne(const plume_t *S, const seg_t *G, int a, int b, encre_t E, bool net0, bool net1)
 {
-    const int fin = G->dx * G->dx + G->dy * G->dy, sin = (G->pente * G->c) >> 16, portee = E.r * G->sec, teinte = S->teinte, periode = S->periode;
+    const int fin = G->dx * G->dx + G->dy * G->dy, portee = E.r * G->sec, teinte = S->teinte;
     for (int k = a; k <= b; k++)
     {
         int Y = milieu(G, k), j = maxi((Y - portee + 0xffff) >> 16, G->j0), f = mini((Y + portee) >> 16, G->j1);
-        int u = k * 16 + 8 - G->x0, ici = u * G->dx + (j * 16 + 8 - G->y0) * G->dy;
-        int e = (((j * 65536 - Y) >> 8) * G->c) >> 8, q = 0, dq = 0;
-        if (periode)
-        {
-            q = (q0 + sens * (((u * G->sec) >> 4) + ((((j * 65536 - Y) >> 8) * sin) >> 8))) % periode;
-            if (q < 0) q += periode;
-            dq = sens * sin;
-        }
+        int ici = (k * 16 + 8 - G->x0) * G->dx + (j * 16 + 8 - G->y0) * G->dy, e = (((j * 65536 - Y) >> 8) * G->c) >> 8;
         uint8_t *p = G->image + k * G->avance + j * G->pas;
         for (; j <= f; j++, e += G->c, p += G->pas, ici += 16 * G->dy)
         {
-            int d = E.r - absolu(e);
-            if (periode)
-            {
-                if (q >= periode) q -= periode; else if (q < 0) q += periode;
-                d = mini(d, mini(q, S->plein - q) + 128);
-                q += dq;
-            }
             if ((net0 && ici < 0) || (net1 && ici > fin)) continue;
-            if (!periode && E.r <= R_MAX) { poser(p, case_t(E, e >> 3, teinte)); continue; }
-            if (d <= 0) continue;
+            if (E.r <= R_MAX) { poser(p, case_t(E, e >> 3, teinte)); continue; }
+            const int d = E.r - absolu(e); if (d <= 0) continue;
             poser(p, octet(E.clair, mini(d, 256), teinte));
+        }
+    }
+}
+
+// Des tirets penchés. `q0`, `sens` : la place dans les tirets. Une colonne entière dans le vide ne se regarde pas.
+static SEULE void corps_tirets(const plume_t *S, const seg_t *G, int a, int b, encre_t E, bool net0, bool net1, int q0, int sens)
+{
+    const int fin = G->dx * G->dx + G->dy * G->dy, sin = (G->pente * G->c) >> 16, portee = E.r * G->sec, periode = S->periode, plein = S->plein, dq = sens * sin, c = G->c, dy = 16 * G->dy;
+    int tours = 0, Y = milieu(G, a); bool premiere = true;
+    for (int k = a, u = a * 16 + 8 - G->x0; k <= b; k++, u += 16, Y = milieu(G, k))
+    {
+        const int j = maxi((Y - portee + 0xffff) >> 16, G->j0), n = mini((Y + portee) >> 16, G->j1) - j; if (n < 0) continue;
+        const int hors = (j * 65536 - Y) >> 8; int q = q0 + sens * (((u * G->sec) >> 4) + ((hors * sin) >> 8));
+        // le reste d'une division, sans elle : d'une colonne à la suivante, on change au plus d'un tour ou deux
+        if (premiere) { tours = q / periode * periode; premiere = false; }
+        while (q - tours >= periode) tours += periode;
+        while (q < tours) tours -= periode;
+        q -= tours;
+        const int bout = q + dq * n; if (q > plein + 128 && q < periode && bout > plein + 128 && bout < periode) continue;
+        int e = (hors * c) >> 8, ici = u * G->dx + (j * 16 + 8 - G->y0) * G->dy;
+        uint8_t *p = G->image + k * G->avance + j * G->pas;
+        for (int i = n; i >= 0; i--, e += c, p += G->pas, ici += dy)
+        {
+            if (q >= periode) q -= periode; else if (q < 0) q += periode;
+            const int d = mini(E.r - absolu(e), mini(q, plein - q) + 128); q += dq;
+            if (d <= 0 || (net0 && ici < 0) || (net1 && ici > fin)) continue;
+            poser(p, octet(E.clair, mini(d, 256), S->teinte));
         }
     }
 }
@@ -284,7 +297,8 @@ static void bande(const outil_t *O, const seg_t *G, int a, int b, int g, int h, 
     }
     if (O->S->periode || !O->N)
     {
-        corps_soigne(O->S, G, a, b, O->E, net0, net1, q, sens); return;
+        if (O->S->periode) corps_tirets(O->S, G, a, b, O->E, net0, net1, q, sens); else corps_soigne(O->S, G, a, b, O->E, net0, net1);
+        return;
     }
     if (g > h) { corps_bout(G, a, b - a + 1, O->N, net0, net1); return; }
     int c = maxi(g, a), d = mini(h, b);
