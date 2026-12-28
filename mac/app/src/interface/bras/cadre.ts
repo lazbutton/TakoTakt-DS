@@ -1,0 +1,145 @@
+// Ce qui entoure toute page : la ligne du haut (le morceau, le tempo, où l'on en est), la charnière sous le dessin
+// (défaire, refaire, REC, COMPO, LIVE), les huit bras, les onglets et la lecture. Aux places de la maquette.
+import { auMorceau, nomDeLaPiste } from '../../modele';
+import { atelier } from '../etat/atelier.svelte';
+import { etabli } from '../etat/etabli.svelte';
+import { magasin } from '../etat/magasin.svelte';
+import { annulation } from '../etabli/defaire';
+import { court } from '../pupitre/ecrans/lettres.js';
+import { BRAS } from '../textes/bras-socle';
+import { bras, MODES, ONGLETS } from './etat.svelte';
+import { couper, sEntend } from './gestes';
+import type { Contexte } from './page';
+import { fleche, lecture, picto } from './signes';
+import {
+  BLANC,
+  barre,
+  CLAIR,
+  coupe,
+  couleurDuBras,
+  deroule,
+  ETEINT,
+  FAIBLE,
+  grain,
+  largeurMot,
+  lib,
+  MOT,
+  mot,
+  plus,
+  rond,
+  sous,
+  trait,
+} from './traits';
+import { feuilleDe, pageDeLOnglet } from './trouver.svelte';
+
+/** Combien un écran a de bras. */
+export const BRAS_MAX = 8;
+/** Une colonne du rail, et où il commence. */
+const [COLONNE, MARGE] = [31, 4];
+
+/** Le nom du morceau ouvre sa feuille (S540) dès qu'elle est posée. */
+const MORCEAU = 'song';
+
+export function haut(X: Contexte): void {
+  const { E } = X;
+  const s_ouvre = feuilleDe(MORCEAU) !== null;
+  const w = mot(E, 6, 4, coupe(court(atelier.titre, 24), 112, 2), { n: BLANC });
+  if (s_ouvre) {
+    deroule(E, w + 13, 7);
+    X.cible(0, -4, Math.max(70, w + 28), 29, { nom: 'le morceau', faire: () => bras.ouvrir(MORCEAU) });
+  }
+  const tempo = BRAS.bpm(String(atelier.valeur(auMorceau('morceau.tempo'))));
+  if (X.joue) {
+    const p = X.pasEntier;
+    lib(E, 250, 6, `${Math.floor(p / 16) + 1}.${(Math.floor(p / 4) % 4) + 1}`, { n: CLAIR, a: 'd' });
+  }
+  lib(E, X.joue ? 214 : 250, 6, tempo, { a: 'd' });
+}
+
+export function charniere(X: Contexte, y: number, h: number): void {
+  const { E } = X;
+  const m = y + h / 2;
+  const sens = [
+    [18, 2, -1, annulation.aDefaire, 'défaire', () => annulation.defaire()],
+    [48, 33, 1, annulation.aRefaire, 'refaire', () => annulation.refaire()],
+  ] as const;
+  for (const [x, x0, quel, peut, nom, faire] of sens) {
+    fleche(E, x, m, quel, peut ? CLAIR : ETEINT);
+    if (peut) X.cible(x0, y, 31, h, { nom, faire });
+  }
+  // REC attend S523 : éteint, et il ne se touche pas.
+  rond(E, 82, m, 5, ETEINT);
+  lib(E, 92, m - 4, BRAS.rec, { n: ETEINT });
+  for (const [mode, x] of [
+    [MODES[0], 176],
+    [MODES[1], 230],
+  ] as const) {
+    // prettier-ignore
+    const la = bras.mode === mode;
+    const a = bras.aDesPages(mode);
+    mot(E, x, m - 5, BRAS.modes[mode], { n: la ? BLANC : a ? FAIBLE : ETEINT, a: 'c' });
+    if (a) X.cible(x - 27, y, 53, h, { nom: BRAS.modes[mode], faire: () => bras.passerEn(mode) });
+  }
+}
+
+/** Les huit bras, d'un bord à l'autre. Un toucher choisit ; sur celui qu'on a choisi, il dit ce qu'il est ; tenir coupe. */
+export function rail(X: Contexte, y: number, h: number): void {
+  const { E } = X;
+  const m = y + h / 2 - 5;
+  const { places } = atelier;
+  for (let i = 0; i < BRAS_MAX; i++) {
+    const x = MARGE + i * COLONNE;
+    const cx = x + COLONNE / 2;
+    const t = places[i];
+    if (t === undefined) {
+      if (i > places.length) {
+        grain(E, cx, m + 4, ETEINT);
+        continue;
+      }
+      plus(E, cx, m + 4, MOT, 4);
+      X.cible(x, y, COLONNE, h, { nom: 'un bras de plus', faire: () => bras.ouvrir('neuf') });
+      continue;
+    }
+    const la = t === atelier.piste && bras.feuille !== 'neuf';
+    const entend = sEntend(t);
+    const teinte = couleurDuBras(i + 1);
+    // Six lettres tiennent dans sa colonne, un peu plus petites ; au-delà, le nom se coupe.
+    const entier = court(nomDeLaPiste(atelier.projet, t));
+    const z = Math.min(1.32, Math.max(1.08, 29 / largeurMot(entier, 1)));
+    const nom = coupe(entier, 29, z);
+    const n = la ? BLANC : entend ? MOT : FAIBLE;
+    (entend ? mot : barre)(E, cx, m + 0.6, nom, { z, a: 'c', n });
+    const bas = y + h - 5;
+    if (la) sous(E, cx - 11, cx + 11, bas, { n: BLANC, teinte });
+    else {
+      // Son niveau, sous son nom.
+      const l = 10 * Math.max(0.12, X.joue ? X.niveau(t) : 0);
+      trait(E, [[cx - l, bas], [cx + l, bas]], entend ? 9 : ETEINT, { teinte: entend ? teinte : null, gras: 0.9 }); // prettier-ignore
+    }
+    X.cible(x, y, COLONNE, h, {
+      nom: `bras ${i + 1}`,
+      faire: () => (la && bras.feuille === null ? bras.ouvrir('type') : bras.choisir(t)),
+      long: () => couper(t),
+    });
+  }
+}
+
+export function onglets(X: Contexte, y: number, h: number): void {
+  const { E } = X;
+  for (const [i, onglet] of ONGLETS[bras.mode].entries()) {
+    const x = MARGE + i * 49;
+    const a = pageDeLOnglet(onglet) !== null;
+    const n = onglet === bras.onglet && bras.feuille !== MORCEAU ? BLANC : a ? MOT : ETEINT;
+    picto(E, onglet, x + 16.5, y + h / 2 - 13, n);
+    lib(E, x + 24.5, y + h / 2 + 4, BRAS.onglets[onglet], { n, a: 'c' });
+    if (a) X.cible(x, y, 49, h, { nom: `onglet ${onglet}`, faire: () => bras.aller(onglet) });
+  }
+  lecture(E, 226, y + h / 2, X.joue);
+  X.cible(200, y, 52, h, { nom: 'lecture', faire: lire });
+}
+
+/** Lire, arrêter ; le moteur parti, ce que dit la panne. */
+export function lire(): void {
+  if (magasin.moteur.etat === 'absent') etabli.ouvrir('panne');
+  else atelier.basculerLecture();
+}

@@ -1,0 +1,54 @@
+# bras : TakoTakt sur iPhone, tenu debout (S501 et après, `mac/PLAN-IPHONE-DEBOUT.md`)
+
+L'écran de la maquette `outils/maquettes_bras/` (elle fait foi, avec ses planches `mac/maquettes/bras/`), sur le vrai morceau et le vrai moteur. Une seule toile, d'un bord à l'autre, en vecteurs ; huit bras, un par piste. L'établi (`../etabli/`) reste celui de l'iPad, du Mac, et de l'iPhone couché : `poser.ts` choisit, d'après l'appareil et le sens où on le tient. Tourner le téléphone n'arrête pas le son.
+
+Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `atelier.regler` et `atelier.faire`, jamais par `magasin.envoyer`.
+
+## Les fichiers
+
+| Fichier                         | Quoi                                                                                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `page.ts`                       | **le contrat d'une page** et d'une feuille : à lire d'abord                                                                           |
+| `pages/<nom>/page.ts`           | une page, trouvée seule : `tracks`, `steps`, `sound`, `chords`, `scenes`, `touch`, `mix`, `view`                                      |
+| `feuilles/<nom>/feuille.ts`     | ce qui s'ouvre à la place d'une page (`bras.ouvrir(nom)`) : `type`, `neuf`, `panne`                                                   |
+| `etat.svelte.ts`                | `bras` : le mode, l'onglet, la feuille, la croix (LE cadre de l'écran)                                                                |
+| `traits.ts`, `signes.ts`        | dessiner l'interface : `trait`, `mot`, `lib`, `nombre`, `choix`, `sous`, `cadre`… sous les noms de la maquette ; les teintes des bras |
+| `doigts.ts`                     | ce que fait une cible (`Actes`) : toucher, tenir, glisser, être suivie, jouer                                                         |
+| `place.ts`                      | où va chaque chose, en une fonction pure                                                                                              |
+| `toile.ts`                      | la toile : l'écran en unités, les vues, les bandes                                                                                    |
+| `ecran.svelte.ts`               | ce qui se redessine, quand, et ce qui se touche                                                                                       |
+| `cadre.ts`                      | la ligne du haut, la charnière, les bras, les onglets et la lecture                                                                   |
+| `bande.svelte.ts`, `accords.ts` | ce qu'on joue en bas : les sept accords de la gamme, le piano, les pads                                                               |
+| `gestes.ts`                     | ce qu'on fait d'un bras : couper, écouter seul, son volume, ajouter, copier, ôter, changer de type                                    |
+| `Toile.svelte`, `poser.ts`      | le seul composant ; quelle interface la page montre                                                                                   |
+
+## Poser une page
+
+```ts
+// pages/sound/page.ts : l'onglet SOUND s'allume, rien d'autre à inscrire
+export const page: Page = {
+  besoins: () => ({ page: 150, bande: 58, rail: true }), // en unités ; bande : le piano, les accords ou les pads
+  dessiner(X, y, h) {
+    const a = { tranche: atelier.piste, rang: 0, id: 'filtre1.coupure' } as const;
+    mot(X.E, 35, y + 4, 'CUTOFF', { a: 'c' });
+    X.cible(4, y, 62, 40, {
+      nom: 'réglage filtre1.coupure',
+      faire: () => (bras.croix = a.id),
+      valeur: () => versNorme(R, atelier.valeur(a)),
+      glisser: (d, v0, g) => atelier.regler(a, deNorme(R, v0 + d / 90), g.numero),
+    });
+  },
+  dessin: () => pageDe(atelier.projet, a), // le dessin du haut : une page du Pupitre (../pupitre/pages.ts)
+  surLeDessin: () => ({ nom: 'dessin', valeur, glisser }), // le doigt sur ce dessin
+};
+```
+
+- **Les unités.** L'écran fait 256 de large ; une unité vaut 1,535 point sur 393. 44 points font 28,7 unités sur un Pro, 30 sur un SE : une colonne de 31 et une rangée de 30 passent partout.
+- **La hauteur.** `h` est ce qu'elle a, au moins ce qu'elle a demandé, sauf sur le plus petit iPhone : se ranger d'après `h`. Trop demander rétrécit le dessin du haut (jusqu'à 62 %).
+- **Se redessiner.** Rien à demander : ce qu'on lit de Svelte en dessinant redessine la page quand cela change, une fois par image au plus. `X.pasEntier` : à chaque pas de la lecture. `X.pas`, `X.niveau(tranche)` : à chaque image. Sous `if (X.joue)`, une page à l'arrêt ne coûte rien. `dessiner`, `dessin` et `besoins` n'écrivent aucun `$state`.
+- **Une cible** a un nom unique à l'écran. Celle qu'on règle par `glisser` reçoit `g.numero`, le même tout le long du geste : un seul « défaire ». `suivre` va du début à la fin sous un même numéro aussi. `tenir` rend de quoi lâcher.
+- **Un geste interrompu** (un appel, la page qui passe derrière) : ce qui jouait se tait, un réglage reste où il est, `faire` n'a pas lieu, `lacher` est appelé. Ce qu'une page tient d'elle-même se lâche dans `lacher`.
+- **Un seul cadre** à l'écran (`cadre`) : ce que dit `bras.croix`. Elle se vide en changeant de bras, d'onglet ou de feuille.
+- **L'ambre** (`AMBRE`, `attend`) est à ce qui attend la mesure, et à rien d'autre.
+- **Une annonce** passe sur le dessin du haut : `annoncer(…)` de l'établi, tel quel. Un toucher l'ôte.
+- **Les textes** : `../textes/bras-<fiche>.ts`, en anglais, en capitales.
