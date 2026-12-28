@@ -1,9 +1,13 @@
 // Ce que montre la bande : un clavier, ou jusqu'à huit ronds (dessinerBande() de la maquette, au même trait). Des
 // fonctions pures ; « k » : combien de points de l'écran fait un point de dessin.
-import { bref, largeurPetit, petitAuCentre } from '../../pupitre/ecrans/lettres.js';
+import { bref } from '../../pupitre/ecrans/lettres.js';
 import type { Touche } from '../../modes/tiroirs/son/sculpter/clavier';
-import type { ToileLibre } from './toile';
+import { largeurPetit, petitAuCentre } from '../ecrans/outils.js';
+import type { ToileLibre } from '../ecrans/toile-libre';
 import { NOIRE } from './clavier';
+
+/** Un carré plein aux coins adoucis ; (x, y), son milieu. `Fine` sait le faire, ses types ne le disent pas. */
+type AvecCarre = ToileLibre & { carre(x: number, y: number, cote: number, gris: number): void };
 
 export interface EtatDesTouches {
   readonly touches: readonly Touche[];
@@ -18,7 +22,7 @@ export function dessinerTouches(T: ToileLibre, e: EtatDesTouches, hauteur: numbe
   const H = hauteur / k;
   const point = (x: number, y: number, note: number): void => {
     const demi = note % 12;
-    if (e.gamme.has(demi)) T.carre(x - 0.5, y, 1.7, demi === e.tonique ? 15 : 7);
+    if (e.gamme.has(demi)) (T as AvecCarre).carre(x - 0.5, y, 1.7, demi === e.tonique ? 15 : 7);
   };
   const blanches = e.touches.filter((t) => !t.noire);
   const l = (blanches[0]?.l ?? 0) / k;

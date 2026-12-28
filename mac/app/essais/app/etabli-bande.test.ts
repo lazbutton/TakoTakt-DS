@@ -1,6 +1,10 @@
 // La bande de l'établi (S412) devant le vrai moteur, avec de vrais doigts (Input.dispatchTouchEvent), à la taille de
 // l'iPhone : un accord de trois doigts, un doigt qui glisse, ce qui les lâche quoi qu'il arrive, un fût, une scène, une
-// piste coupée, et le temps du toucher au message parti. Les photos sont dans mac/build/essais-app/.
+// piste coupée, et le temps du toucher au message parti. Les photos sont dans
+// mac/build/essais-app/, les temps dans mac/build/etabli-bande-temps.txt.
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ecrireProjet } from '../../src/modele';
@@ -239,9 +243,10 @@ describe('la bande, sous de vrais doigts', () => {
       const trier = (l: number[]): number[] => l.sort((a, b) => a - b);
       return { doigt: trier(t.map((x) => x.doigt)), page: trier(t.map((x) => x.page)) };
     };
+    const mesures: string[] = [];
     const dire = (nom: string, l: readonly number[]): void => {
       const a = (p: number): string => (l[Math.min(Math.floor(p * l.length), l.length - 1)] ?? NaN).toFixed(2);
-      console.log(`${nom} : médiane ${a(0.5)} ms, 90 % sous ${a(0.9)}, pire ${a(1)}`);
+      mesures.push(`${nom} : médiane ${a(0.5)} ms, 90 % sous ${a(0.9)}, pire ${a(1)}`);
     };
     const calme = await mesurer(60);
     // En lecture, un réglage tiré à chaque image : les lots partent sans cesse.
@@ -257,7 +262,9 @@ describe('la bande, sous de vrais doigts', () => {
       dire(`${nom}, du doigt`, x.doigt);
       dire(`${nom}, de la page`, x.page);
     }
-    // La médiane : la machine est partagée, et sa charge ne dit rien de la bande.
-    for (const x of [calme, charge]) expect(x.doigt[30]).toBeLessThan(4);
+    writeFileSync(join(import.meta.dirname, '../../../build/etabli-bande-temps.txt'), mesures.join('\n') + '\n');
+    // De la page : du moment où elle reçoit le toucher à celui où la note est écrite au tuyau. Du doigt, s'y ajoute ce que
+    // Chromium met à livrer un toucher simulé : 8 à 16 ms sur une page vide aussi, 0 pour un clic. Il se dit, sans plus.
+    for (const x of [calme, charge]) expect(x.page[Math.floor(0.9 * x.page.length)]).toBeLessThan(4);
   }, 240_000);
 });

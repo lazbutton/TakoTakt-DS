@@ -18,12 +18,12 @@
   import { FUTS } from '../../pupitre/lecture';
   import { nomsDesScenes } from '../../pupitre/morceau';
   import { ETABLI_BANDE } from '../../textes/etabli-bande';
+  import { ToileLibre } from '../ecrans/toile-libre';
   import { forceDe, nombreDeBlanches, premiereTouche, sousLeDoigt, touches } from './clavier';
   import { dessinerRonds, dessinerTouches, echelleDesRonds, type Rond } from './dessin';
   import { Doigts, type Sous } from './doigts';
   import { prise } from './prise.svelte';
   import type { QuoiEnBas } from './quoi';
-  import { ToileLibre } from './toile';
   import { vibration } from './vibration.svelte';
 
   interface Props {
@@ -192,11 +192,10 @@
     cancelAnimationFrame(demande);
     demande = requestAnimationFrame(() => {
       toile ??= new ToileLibre(canvas);
-      const finesse = Math.min(3, window.devicePixelRatio || 1);
-      if (q === 'touches') dessinerTouches(toile.regler(l, h, e, finesse), etat, h, e);
+      if (q === 'touches') dessinerTouches(toile.regler(l, h, e), etat, h, e);
       else {
         const x = echelleDesRonds(r, l, e);
-        dessinerRonds(toile.regler(l, h, x, finesse), r, l, h, x);
+        dessinerRonds(toile.regler(l, h, x), r, l, h, x);
       }
     });
   });
