@@ -6,7 +6,7 @@
 import { untrack } from 'svelte';
 
 import { FUTS } from '../../gen/registre';
-import { estUnKit, sorteDe, valeurParmi } from '../../modele';
+import { estUnKit, estUneBoucle, sorteDe, valeurParmi } from '../../modele';
 import { reglage } from '../../gen/registre';
 import { nomDeNote } from '../composants/touches';
 import { NOIRE as TEMPS, Partition } from '../ecrans/pas/partition';
@@ -19,6 +19,7 @@ import { court } from '../pupitre/ecrans/lettres.js';
 import { FUTS as NOMS_DES_FUTS } from '../pupitre/lecture';
 import { BRAS } from '../textes/bras-socle';
 import { accordAu, aUneSeptieme, lesDegres } from './accords';
+import { lesTranches } from './boucle/tranches';
 import { bras } from './etat.svelte';
 import type { Contexte } from './page';
 import { rec } from './rec/rec.svelte';
@@ -64,7 +65,8 @@ export function dessinerLaBande(X: Contexte, y: number, h: number): void {
   const sorte = sorteDe(atelier.projet, tranche);
   if (sorte === null) return;
   const teinte = couleurDuBras(atelier.placeDe(tranche) ?? 1);
-  if (atelier.estUnKit(tranche)) pads(X, y, h, tranche, teinte);
+  if (estUneBoucle(atelier.projet, tranche)) lesTranches(X, y, h, tranche, teinte);
+  else if (atelier.estUnKit(tranche)) pads(X, y, h, tranche, teinte);
   // La page CHORDS a déjà les sept degrés : dessous, le piano.
   else if (sorte === 'accords' && bras.onglet !== 'chords') accords(X, y, h, tranche, teinte);
   else piano(X, y, h, tranche, teinte);

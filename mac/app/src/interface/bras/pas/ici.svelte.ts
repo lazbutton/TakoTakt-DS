@@ -6,11 +6,13 @@
 //   ici.pas               le pas choisi dans cette mesure, de 0 à 15
 //   ici.ecrit             le même parmi les 64 de la piste : ce que prend une opération (pas.rang)
 //   ici.rang              son rang pour une adresse : pour un kit, celui de la frappe du fût choisi (futs.choisi)
+//   ici.fut               le fût de cette frappe : futs.choisi ; d'une boucle, la tranche que joue la case choisie
 //   ici.tenu              le pas écrit qu'on tient du doigt ; null : aucun
 import { NOMBRES } from '../../../gen/registre';
-import { PAS_PAR_VARIATION, pasEcrit } from '../../../modele';
+import { estUneBoucle, PAS_PAR_VARIATION, pasEcrit } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
+import { lesCases, ouEst } from '../boucle/loi';
 import { jouee } from './jouee';
 
 class Ici {
@@ -52,7 +54,14 @@ class Ici {
   /** Le rang, pour une adresse, du pas j de la mesure qu'on montre. */
   rangDe(j: number): number {
     const k = pasEcrit(this.variation, j);
-    return atelier.kit ? futs.choisi * NOMBRES.pas + k : k;
+    return atelier.kit ? this.fut * NOMBRES.pas + k : k;
+  }
+  get fut(): number {
+    const { projet, piste } = atelier;
+    if (!estUneBoucle(projet, piste)) return futs.choisi;
+    const ou = ouEst(projet, piste, this.variation);
+    const j = Math.floor((this.ecrit - ou.debut) / ou.ecart);
+    return lesCases(projet, piste, ou)[j]?.[0]?.fut ?? j;
   }
 }
 export const ici = new Ici();

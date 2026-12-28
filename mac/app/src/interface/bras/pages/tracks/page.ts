@@ -8,6 +8,7 @@ import { atelier } from '../../../etat/atelier.svelte';
 import { nomDuSon } from '../../../etat/vues';
 import { court } from '../../../pupitre/ecrans/lettres.js';
 import { quiJoue } from '../../../pupitre/pages';
+import { BOUCLE as LOOP } from '../../../textes/bras-boucle';
 import { PAS as MOTS } from '../../../textes/bras-pas';
 import { BRAS } from '../../../textes/bras-socle';
 import { BRAS_MAX } from '../../cadre';
@@ -134,7 +135,10 @@ function ligne(X: Contexte, y: number, r: number, place: number, t: number, lett
   (entend ? mot : barre)(E, NOM, m - 12, coupe(court(nomDeLaPiste(p, t)), 72, 2), {
     n: la ? BLANC : entend ? CLAIR : FAIBLE,
   });
-  lib(E, NOM, m + 1.4, coupe(court(nomDuSon(p, t), 20), 70, 1.25), { n: la ? CLAIR : FAIBLE, z: 1.25 });
+  lib(E, NOM, m + 1.4, coupe(sorte === 'boucle' ? LOOP.mesures : court(nomDuSon(p, t), 20), 70, 1.25), {
+    n: la ? CLAIR : FAIBLE,
+    z: 1.25,
+  });
 
   const bas = y + r - 2.5;
   const v = leVolume(t);

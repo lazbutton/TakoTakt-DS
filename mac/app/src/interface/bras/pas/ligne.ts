@@ -8,6 +8,7 @@
 // lettre y envoie la piste même si elle est déjà dans la phrase.
 import { NOMBRES, reglage } from '../../../gen/registre';
 import {
+  estUneBoucle,
   PAS_PAR_VARIATION,
   PAS_VIDE,
   pasEcrit,
@@ -21,7 +22,9 @@ import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
 import { annoncer } from '../../etabli/annonces/annoncer';
 import { enAttente } from '../../etabli/sections/compose/attente.svelte';
+import { BOUCLE as LOOP } from '../../textes/bras-boucle';
 import { PAS as T } from '../../textes/bras-pas';
+import { melangerLesTranches } from '../boucle/gestes';
 import { bras } from '../etat.svelte';
 import { idee } from '../idee';
 import type { Contexte } from '../page';
@@ -159,9 +162,15 @@ export function ligne(X: Contexte, y: number, h: number): void {
     });
   }
 
-  const peut = idee.possible(tranche);
+  // Une boucle ne se propose pas : ses tranches se mélangent.
+  const boucle = estUneBoucle(atelier.projet, tranche);
+  const peut = !boucle && idee.possible(tranche);
   const [xi, li] = [IDEE + 22, largeurMot(T.idee, 1.5)];
-  lib(E, xi, m + 1, T.idee, { n: peut ? CLAIR : ETEINT, a: 'c' });
+  if (boucle) {
+    const z = Math.min(1.5, (LONGUEUR - IDEE - 3) / largeurMot(LOOP.melanger, 1));
+    lib(E, xi, m + 1, LOOP.melanger, { n: CLAIR, a: 'c', z });
+    X.cible(IDEE, y, LONGUEUR - IDEE, h, { nom: LOOP.melanger, faire: () => melangerLesTranches(tranche) });
+  } else lib(E, xi, m + 1, T.idee, { n: peut ? CLAIR : ETEINT, a: 'c' });
   if (peut) {
     trait(E, [[xi - li / 2, m + 13], [xi + li / 2, m + 13]], CLAIR, { tirets: [2, 2.4], gras: 0.8 }); // prettier-ignore
     X.cible(IDEE, y, LONGUEUR - IDEE, h, { nom: T.idee, faire: () => idee.demander(tranche) });

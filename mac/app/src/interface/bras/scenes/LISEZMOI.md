@@ -19,6 +19,6 @@ La page est `../pages/scenes/page.ts` ; la feuille d'une scène, `../feuilles/sc
 - **Une scène qui part remplace les lettres lancées** ; une lettre lancée après une scène qui attend part avec elle et l'emporte. C'est la loi du moteur (`moteur/src/sequence/LISEZMOI.md`), l'écran n'en rajoute aucune.
 - **Ce qu'une case ne peut pas encore faire seule** : taire un bras, ou faire entrer un bras que la scène tait. Le moteur ne lance à la mesure que des lettres. Ces cases-là sont éteintes pendant la lecture (`partSeule`) et partent avec leur ligne.
 - **En LIVE, lire lit le morceau**, scène après scène (`atelier.menerLeMorceau`, dans `Toile.svelte`). Une boucle qui jouait déjà en venant de COMPO continue : une scène lancée y part aussi, et y reste.
-- Une ligne fait 44 points de haut jusqu'à huit scènes sur un Pro ; sur un SE, le dessin rétrécit d'abord, puis les lignes (36 points à huit scènes). Une case fait 24,5 unités de large (38 points sur un Pro, 36 sur un SE), comme sur la maquette : les 58 premières sont aux noms. La feuille d'une scène a toutes ses cibles à 44 points.
+- Une ligne fait 44 points de haut jusqu'à huit scènes sur un Pro ; sur un SE, le dessin rétrécit d'abord, puis les lignes (34 points à huit scènes). Une case fait 24,5 unités de large (38 points sur un Pro, 36 sur un SE), comme sur la maquette : les 58 premières sont aux noms. La feuille d'une scène a toutes ses cibles à 44 points.
 
 Essai : `essais/app/bras-scenes.test.ts`, devant le vrai moteur ; ses photos vont dans `mac/build/bras-photos/scenes-…`.
