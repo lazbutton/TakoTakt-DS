@@ -1,94 +1,165 @@
-// TakoTakt avec la pieuvre. Live › Gestes, Mixage. Fiche P15 (avec lot_nuage.h).
+// TakoTakt avec la pieuvre. Live › Tenir (dans le code : Gestes), Mixage. Fiche P15 (avec lot_nuage.h).
 
-// Live › Gestes : le filtre en XY (le centre, c'est le son tel qu'il est ;
-// il y revient au relâcher), sur les pistes choisies ; Break, Roulement et
-// Écho, à tenir au doigt ou par Y, X et B.
+// Tenir : le filtre au stylet (le centre, c'est le son tel qu'il est ; il y revient au relâcher), sur les pistes choisies ; Break, Roulement et
+// Écho, à tenir au doigt ou par Y, X et B. En haut, le ruban (dessins/tenus.h) montre ce qu'on tient. Ce qui attend la mesure se consume comme
+// sur Jouer (`meche`, page_jouer.h).
+//
+// (La place du filtre et celle des gestes viennent du fragment du nuage, qui serre la page quand son carré est là : lot_nuage.h.)
 
-// (Sa place et celle des gestes viennent du fragment du nuage, qui serre la
-// page quand son carré est là : lot_nuage.h.)
-static void pave_xy(void)
+// Deux axes, d'un bout à l'autre de la course, un petit trait à chaque bout ; b à 0 : un seul, couché.
+static void axes(const vue_t *V, int cx, int cy, int a, int b)
+{
+    const vue_t F = vue_gras(V, PART(0.6));
+    if (b)
+    {
+        ligne(&F, PX(cx), PX(cy - b), PX(cx), PX(cy + b), FOND);
+        for (int s = -1; s <= 1; s += 2)
+            ligne(&F, PX(cx - 3), PX(cy + s * b), PX(cx + 3), PX(cy + s * b), GRIS_MOT);
+    }
+    ligne(&F, PX(cx - a), PX(cy), PX(cx + a), PX(cy), FOND);
+    for (int s = -1; s <= 1; s += 2)
+        ligne(&F, PX(cx + s * a), PX(cy - 3), PX(cx + s * a), PX(cy + 3), GRIS_MOT);
+}
+
+// Le rond du stylet, en PX ; il vide ce qui est sous lui.
+static void stylet(const vue_t *V, int x, int y, bool tenu)
+{
+    vider(V, (x + 32) / PX(1) - 5, (y + 32) / PX(1) - 5, 10, 10);
+    anneau(V, x, y, tenu ? PX(5) : PX(4), tenu ? BLANC : GRIS_MOT);
+}
+
+// Le stylet qui glisse se redessine à chaque image ; quand le processeur manque de place, une sur deux (envoyer l'écran coûte autant que le
+// tracer). Vrai : c'est l'heure. `ms` : quand on l'a fait.
+static bool doigt_du(uint32_t *ms)
+{
+    const uint32_t ici = horloge_ms();
+    if (charge_totale() > 72 && ici - *ms < 30)
+        return false;
+    *ms = ici;
+    return true;
+}
+
+// Le pavé du filtre, dans le rectangle (x, y, l, h) seulement : le stylet qui glisse ne fait refaire que là où il était et là où il est.
+static void peindre_xy(const char *valeur, bool tenu, int px, int py, int x, int y, int l, int h)
 {
     const place_t c = nuage_place_xy(0);
-    const int x0 = c.x, y0 = c.y, l = c.l, h = c.h;
-    ajouter(W_XY, 0, x0, y0, l, h);
-    int px = U.xy_x * (l / 2 - 7) / 69, py = U.xy_y * (h / 2 - 7) / 51;
-    if (!zone(cle(W_XY, 0), sig(sig(sig(sig(sig(U.xy_x, U.xy_y), U.cibles), 1), x0), l)))
-        return;
-    sous(x0, y0, l, h);
-    d_arrondi(x0, y0, l, h, 6, C_PANNEAU);
-    couleur_t grille = melange(C_PANNEAU, C_CASE, 8);
-    for (int k = 1; k <= 3; k += 2)
+    const bool serre = nuage_la();
+    const vue_t V = place_neuve(BAS, x, y, l, h), F = vue_gras(&V, PART(0.6));
+    const int cx = c.x + c.l / 2, cy = c.y + c.h / 2, bas = serre ? 73 : 111, droite = c.x + c.l - 6;
+    if (y < 17 && x < cx)
+        lib(&V, PX(8), PX(8), dire("Filtre"), tenu ? BLANC : CLAIR, GAUCHE);
+    if (y < 17 && x + l > cx)
+        lib(&V, PX(droite), PX(8), valeur, U.cibles & 15 ? BLANC : GRIS_MOT, DROITE);
+    axes(&V, cx, cy, serre ? 54 : 70, serre ? 24 : 46);
+    if (y + h > bas && x < cx)
+        lib(&V, PX(8), PX(bas), dire("sombre"), FAIBLE, GAUCHE);
+    if (y + h > bas && x + l > cx)
+        lib(&V, PX(droite), PX(bas), dire("clair"), FAIBLE, DROITE);
+    if (tenu)
     {
-        d_rect(x0 + l * k / 4, y0 + 6, 1, h - 12, grille);
-        d_rect(x0 + 6, y0 + h * k / 4, l - 12, 1, grille);
+        ligne(&F, PX(cx), PX(cy), px, py, CLAIR);
+        if (!serre)
+            point_gris(&V, PX(cx), PX(cy), GRIS_MOT, 256);
     }
-    d_rect(x0 + l / 2, y0 + 6, 1, h - 12, C_CASE);
-    d_rect(x0 + 6, y0 + h / 2, l - 12, 1, C_CASE);
-    tx(x0 + 6, y0 + 13, &POLICE_CAPITALE, C_LEGENDE, "FILTRE");
-    char t[32];
-    snprintf(t, sizeof(t), "%+d · %+d", U.xy_x * 2 / 3, -U.xy_y * 4 / 3);
-    tx_d(x0 + l - 6, y0 + 13, &POLICE_PETITE, U.cibles ? C_TEXTE : C_LEGENDE, U.cibles ? t : "aucune piste");
-    tx(x0 + 6, y0 + h - 6, &POLICE_PETITE, C_LEGENDE, "– sombre");
-    tx_d(x0 + l - 6, y0 + h - 6, &POLICE_PETITE, C_LEGENDE, "clair +");
-    int cx = x0 + l / 2, cy = y0 + h / 2;
-    d_ligne(cx, cy, cx + px, cy + py, C_SECOND);
-    d_arrondi(cx - 2, cy - 2, 5, 5, 2, C_SECOND);
-    d_arrondi(cx + px - 8, cy + py - 8, 16, 16, 8, C_PANNEAU);
-    d_arrondi(cx + px - 6, cy + py - 6, 12, 12, 6, C_BLANC);
-    d_clip_tout();
+    if (tenu || serre)
+        stylet(&V, px, py, tenu);
+    else
+        anneau(&V, PX(cx), PX(cy), PX(4), GRIS_MOT);
+}
+
+static void pave_xy(void)
+{
+    static int vx, vy;                                          // où le pavé le montre
+    static uint32_t ms;
+    static struct { int16_t px, py; char valeur[32]; } XY;      // ce qui est tracé
+    const place_t c = nuage_place_xy(0);
+    const bool tenu = U.xy_tenu || U.xy_x || U.xy_y;
+    if (!tenu || doigt_du(&ms))
+    {
+        vx = U.xy_x;
+        vy = U.xy_y;
+    }
+    ajouter(W_XY, 0, c.x, c.y, c.l, c.h);
+    const bool tout = zone(cle(W_XY, 0), sig(sig(U.cibles, tenu), c.l)), bouge = zone(cle(W_DECOR, 218), sig(vx, vy));
+    if (!tout && !bouge)
+        return;
+    const int cx = c.x + c.l / 2, cy = c.y + c.h / 2, px = PX(cx) + PX(c.l / 2 - 7) * vx / 69, py = PX(cy) + PX(c.h / 2 - 7) * vy / 51;
+    char t[32] = "";
+    if (tenu && (U.cibles & 15))
+        snprintf(t, sizeof(t), "%+d · %+d", vx * 2 / 3, -vy * 4 / 3);
+    else if (tenu)
+        snprintf(t, sizeof(t), "%s", dire("aucune piste"));
+    if (tout)
+        peindre_xy(t, tenu, px, py, c.x, c.y, c.l, c.h);
+    else
+    {
+        // Du centre au stylet, avant et après ; et la valeur, en haut à droite
+        const int x0 = maxi(mini(cx, mini(px, XY.px) / PX(1)) - 8, c.x), x1 = mini(maxi(cx, maxi(px, XY.px) / PX(1)) + 8, c.x + c.l);
+        const int y0 = maxi(mini(cy, mini(py, XY.py) / PX(1)) - 8, c.y), y1 = mini(maxi(cy, maxi(py, XY.py) / PX(1)) + 8, c.y + c.h);
+        peindre_xy(t, tenu, px, py, x0, y0, x1 - x0, y1 - y0);
+        if (strcmp(t, XY.valeur))
+            peindre_xy(t, tenu, px, py, cx - 8, c.y, c.x + c.l - cx + 8, 13);
+    }
+    XY.px = (int16_t)px;
+    XY.py = (int16_t)py;
+    memcpy(XY.valeur, t, sizeof(t));
+}
+
+// Un geste dans une petite case : son nom, puis sa touche ou ce qu'il fait. `temps` : il est lâché, et ne se défait qu'à la mesure.
+static void geste_serre(place_t c, const char *nom, const char *quoi, bool tenu, bool sert, int temps)
+{
+    const vue_t V = place_neuve(BAS, c.x, c.y, c.l, c.h), A = vue_teinte(&V, temps ? AMBRE : ENCRE);
+    const int cx = PX(c.x) + PX(c.l) / 2, demi = c.l < 58 ? 21 : 24, taille = c.l >= 58 && largeur_mot(MOT_10, nom) < PX(2 * demi) ? MOT_10 : MOT_7;
+    mot(&A, taille, cx, PX(c.y + 5), nom, tenu || temps ? BLANC : sert ? CLAIR : FAIBLE, MILIEU);
+    lib(&V, cx, PX(c.y + 19), quoi, FAIBLE, MILIEU);
+    if (temps)
+        meche(&V, c.x + c.l / 2 - demi, c.x + c.l / 2 + demi, c.y + 30, temps);
+    else
+        dessous(&V, cx - PX(demi), cx + PX(demi), PX(c.y + 30), tenu ? BLANC : ETEINT);
+}
+
+// La coupure lâchée : le kick et la basse reviennent au premier temps de la mesure suivante.
+static bool break_attend(void)
+{
+    return !U.geste[GESTE_BREAK] && (U.break_coupes & seq_coupures_en_attente() & JOUENT_TOUT);
 }
 
 static void geste_pad(int g)
 {
-    static const char *const NOMS[NB_GESTES] = { "Break", "Roulement", "Écho" };
-    static const char *const QUOI[NB_GESTES] = { "kick et basse", "caisse · 1/16", "lancer" };
+    static const char *const NOMS[NB_GESTES] = { "Break", "Roulement", "Écho" }, *const QUOI[NB_GESTES] = { "kick et basse", "caisse 1/16", "Envoi" };
     static const char *const TOUCHES_G[NB_GESTES] = { "Y", "X", "B" };
-    static const char *const COURTS[NB_GESTES] = { "Break", "Roul.", "Écho" };
     const place_t c = nuage_place_geste(g);
-    const int x = c.x, y = c.y, l = c.l, h = c.h;
-    ajouter(W_GESTE, g, x, y, l, h);
-    bool tenu = U.geste[g];
-    if (!zone(cle(W_GESTE, g), sig(sig(sig(g, tenu), x), l)))
+    const bool tenu = U.geste[g];
+    const int temps = g == GESTE_BREAK && break_attend() ? temps_mesure() : 0;
+    ajouter(W_GESTE, g, c.x, c.y, c.l, c.h);
+    if (!zone(cle(W_GESTE, g), sig(sig(sig(sig(g, tenu), c.x), c.l), temps)))
         return;
-    sous(x, y, l, h);
-    d_arrondi(x, y, l, h, 6, tenu ? C_TEXTE : melange(C_CASE, C_BLANC, 1));
-    if (!tenu)
-        d_cadre(x, y, l, h, 6, C_RELEVE);
-    if (l < 80)
-    {
-        // Serré (le carré du nuage est là) : son nom court, sa touche dessous.
-        const int xt = x + (l - 16) / 2;
-        tx_c(x, y + 14, l, &POLICE_PETITE, tenu ? C_FACADE : C_TEXTE, COURTS[g]);
-        d_arrondi(xt, y + 18, 16, 14, 3, tenu ? melange(C_TEXTE, C_FACADE, 4) : C_CASE);
-        if (!tenu)
-            d_rect(xt + 2, y + 31, 12, 1, C_CREUX);
-        tx_c(xt, y + 28, 16, &POLICE_CAPITALE, tenu ? C_FACADE : C_TEXTE, TOUCHES_G[g]);
-        d_clip_tout();
+    if (c.l < 80)
+    {   // serré (le carré du nuage est là)
+        geste_serre(c, dire(NOMS[g]), TOUCHES_G[g], tenu, true, temps);
         return;
     }
-    tx(x + 8, y + 16, &POLICE_TEXTE, tenu ? C_FACADE : C_TEXTE, NOMS[g]);
-    tx(x + 8, y + 28, &POLICE_PETITE, tenu ? melange(C_TEXTE, C_FACADE, 8) : C_LEGENDE,
-       tenu && g == GESTE_BREAK ? "lâcher : le 1" : QUOI[g]);
-    d_arrondi(x + l - 22, y + 4, 16, 14, 3, tenu ? melange(C_TEXTE, C_FACADE, 4) : C_CASE);
-    if (!tenu)
-        d_rect(x + l - 20, y + 17, 12, 1, C_CREUX);
-    tx_c(x + l - 22, y + 14, 16, &POLICE_CAPITALE, tenu ? C_FACADE : C_TEXTE, TOUCHES_G[g]);
-    d_clip_tout();
+    const vue_t V = place_neuve(BAS, c.x, c.y, c.l, c.h), A = vue_teinte(&V, temps ? AMBRE : ENCRE);
+    mot(&A, MOT_10, PX(172), PX(c.y + 4), dire(NOMS[g]), tenu || temps ? BLANC : CLAIR, GAUCHE);
+    lib(&A, PX(172), PX(c.y + 18), dire(temps ? "Mesure suivante" : QUOI[g]), temps ? BLANC : FAIBLE, GAUCHE);
+    lib(&V, PX(248), PX(c.y + 6), TOUCHES_G[g], GRIS_MOT, DROITE);
+    if (temps)
+        meche(&V, 172, 248, c.y + 31, temps);
+    else
+        dessous(&V, PX(172), PX(248), PX(c.y + 31), tenu ? BLANC : ETEINT);
 }
 
+// Une piste que visent le filtre et l'écho.
 static void cible_filtre(int t)
 {
-    const int x = 4 + t * 62, y = 126, l = 58, h = 24;
+    const int x = 4 + t * 62, y = 124, l = 58, h = 28;
     ajouter(W_CIBLE, t, x, y, l, h);
-    bool choisi = U.cibles >> t & 1;
+    const bool choisi = U.cibles >> t & 1;
     if (!zone(cle(W_CIBLE, t), sig(t, choisi)))
         return;
-    sous(x, y, l, h);
-    couleur_t c = COUL[t];
-    d_arrondi(x, y, l, h, 4, choisi ? melange(C_CASE, c, 4) : C_PANNEAU);
-    d_arrondi(x + 7, y + 9, 5, 5, 2, choisi ? c : melange(C_PANNEAU, c, 6));
-    tx_l(x + 17, y + 16, l - 19, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE, NOMS_PISTES[t]);
-    d_clip_tout();
+    const vue_t V = place_neuve(BAS, x, y, l, h), T = vue_teinte(&V, choisi ? TEINTES_PISTES[t] : ENCRE);
+    lib(&V, PX(x + 29), PX(135), dire(NOMS_PISTES[t]), choisi ? BLANC : GRIS_MOT, MILIEU);
+    dessous(&T, PX(x + 5), PX(x + 53), PX(147), choisi ? BLANC : ETEINT);
 }
 
 static void page_gestes(void)
@@ -101,14 +172,11 @@ static void page_gestes(void)
     nuage_dessiner();           // son carré et ses deux gestes, s'il est là (lot_nuage.h)
 }
 
-// Live › Mixage : six tranches, les quatre pistes, toute la batterie et le
-// général. Chacune : l'écho (le niveau de l'écho pour le général) à
-// glisser, le volume (un curseur qui suit le doigt), couper ; une piste hors
-// de la scène est sombre, sans rouge.
+// --- Live › Mixage : six tranches, les quatre pistes, toute la batterie et le général -----------------------------------------------------------
+// Chacune : l'écho (le niveau de l'écho pour le général) à glisser, le volume (un curseur qui suit le stylet), couper.
 
-#define MIX_Y 4
-#define MIX_HAUT (MIX_Y + 64)   // la course du curseur
-#define MIX_BAS (MIX_Y + 122)
+#define MIX_HAUT 64             // la course du curseur
+#define MIX_BAS 124
 
 static int champ_echo_de(int i)
 {
@@ -122,89 +190,87 @@ static int champ_volume_de(int i)
 
 static void tranche_mix(int i)
 {
-    const int x = 3 + i * 42, y = MIX_Y, l = 40, h = 154;
-    bool general = i == 5;
-    couleur_t c = general ? C_TEXTE : COUL[i];
-    int ide = champ_echo_de(i), idv = champ_volume_de(i);
-    ajouter(W_CHAMP, ide, x, y + 22, l, 24);
-    ajouter(W_CHAMP, idv, x, y + 58, l, 70);
-    support_debut(x, y, l, h, 5, C_PANNEAU, 0);
-    if (zone(cle(W_DECOR, 210 + i), 1))
+    const int x = 4 + i * 42, l = 40, cx = x + 20, ide = champ_echo_de(i), idv = champ_volume_de(i);
+    const bool general = i == 5, coupe = !general && est_coupe(i), hors = coupe && !(P->scenes[scene_courante()].jouent >> i & 1);
+    const int teinte = general || coupe ? ENCRE : TEINTES_PISTES[i];
+    char t[12];
+
+    // Le nom, de la teinte de la piste ; barré quand on l'a coupée, éteint hors de la scène (comme les pads)
+    if (zone(cle(W_DECOR, 210 + i), sig(sig(coupe, hors), 1)))
     {
-        sous(x, y, l, h);
-        d_arrondi(x + 6, y + 3, l - 12, 2, 1, c);
-        tx_c(x, y + 16, l, &POLICE_PETITE, C_TEXTE, general ? "Général" : NOMS_PISTES[i]);
-        tx_c(x, y + 28, l, &POLICE_CAPITALE, C_LEGENDE, general ? "NIVEAU" : "ÉCHO");
-        if (general)
-            tx_c(x, y + 143, l, &POLICE_CAPITALE, C_LEGENDE, "SORTIE");
-        d_clip_tout();
+        const vue_t V = place_neuve(BAS, x, 0, l, 20), T = vue_teinte(&V, teinte);
+        const char *nom = general ? dire("Général") : dire_pour(NOMS_PISTES[i], "mixage");
+        if (coupe && !hors)
+            mot_barre(&V, MOT_7, PX(cx), PX(6), nom, FAIBLE, MILIEU);
+        else
+            lib(&V, PX(cx), PX(6), nom, hors ? FAIBLE : BLANC, MILIEU);
+        dessous(&T, PX(x + 8), PX(x + 32), PX(17.5), coupe ? ETEINT : BLANC);
     }
 
-    // L'écho : une pilule, à glisser
-    int e = champ_lire(ide);
-    bool fe = focus(W_CHAMP, ide);
+    // L'écho : un nombre, à glisser
+    const int e = champ_lire(ide);
+    const bool fe = focus(W_CHAMP, ide);
+    ajouter(W_CHAMP, ide, x, 20, l, 26);
     if (zone(cle(W_CHAMP, ide), sig(sig(e, fe), i)))
     {
-        sous(x + 3, y + 30, l - 6, 14);
-        d_arrondi(x + 5, y + 31, 30, 12, 3, C_CREUX);
-        int plein = 30 * e / 127;
-        if (plein > 1)
-            d_arrondi(x + 5, y + 31, plein, 12, 3, melange(C_CREUX, c, 6));
-        char t[12];
-        snprintf(t, sizeof(t), "%d", e);
-        tx_c(x + 5, y + 40, 30, &POLICE_PETITE, C_TEXTE, t);
+        const vue_t V = place_neuve(BAS, x, 20, l, 26);
         if (fe)
-            d_cadre(x + 4, y + 30, 32, 14, 3, C_BLANC);
-        d_clip_tout();
+            croix_cadre(&V, x, 20, l, 26);
+        lib(&V, PX(cx), PX(23), dire(general ? "Niveau" : "Écho"), FAIBLE, MILIEU);
+        lib(&V, PX(cx), PX(34), nombre(t, e, false), CLAIR, MILIEU);
     }
 
-    // Le volume : sa valeur, la course, le curseur ; le général montre les
-    // niveaux de sortie à côté.
-    bool coupe = !general && est_coupe(i);
-    int v = champ_lire(idv);
-    bool fv = focus(W_CHAMP, idv);
-    int hg = general ? hauteur_niveau(U.ng) : 0, hd = general ? hauteur_niveau(U.nd) : 0;
-    if (zone(cle(W_CHAMP, idv), sig(sig(sig(sig(sig(v, fv), coupe), hg), hd), i)))
+    // Le volume : sa valeur, la course, le curseur
+    const int v = champ_lire(idv);
+    const bool fv = focus(W_CHAMP, idv);
+    ajouter(W_CHAMP, idv, x, 46, l, 82);
+    if (zone(cle(W_CHAMP, idv), sig(sig(sig(v, fv), coupe), i)))
     {
-        sous(x, y + 46, l, 82);
-        char t[8];
-        snprintf(t, sizeof(t), "%d", v);
-        tx_c(x, y + 58, l, &POLICE_FORTE, coupe ? C_LEGENDE : C_TEXTE, t);
-        int cap = MIX_BAS - (MIX_BAS - MIX_HAUT) * v / 127;
-        d_arrondi(x + 18, MIX_HAUT, 4, MIX_BAS - MIX_HAUT, 2, C_CREUX);
-        if (MIX_BAS > cap)
-            d_arrondi(x + 18, cap, 4, MIX_BAS - cap, 2, coupe ? C_ETEINT : c);
-        if (general)
-        {
-            for (int k = 0; k < 2; k++)
-            {
-                int n = k ? hd : hg, hh = (MIX_BAS - MIX_HAUT) * n / 33;
-                d_rect(x + 27 + k * 4, MIX_HAUT, 2, MIX_BAS - MIX_HAUT, C_CASE);
-                if (hh)
-                {
-                    d_rect(x + 27 + k * 4, MIX_BAS - hh, 2, hh, C_OK);
-                    d_rect(x + 27 + k * 4, MIX_BAS - hh, 2, hh < 4 ? hh : 4, n >= 30 ? C_ALERTE : C_ATTENTE);
-                }
-            }
-        }
-        d_arrondi(x + 5, cap - 5, 30, 10, 3, C_IVOIRE);
-        d_rect(x + 9, cap, 22, 1, C_IVOIRE_OMBRE);
+        const vue_t V = place_neuve(BAS, x, 46, l, 82), F = vue_gras(&V, PART(0.6)), G = vue_gras(&V, PART(1.4));
+        vue_t T = vue_gras(&V, PART(0.8));
+        T.teinte = (uint8_t)teinte;
         if (fv)
-            d_cadre(x + 4, cap - 6, 32, 12, 3, C_BLANC);
-        d_clip_tout();
+            croix_cadre(&V, x, 46, l, 82);
+        mot(&V, MOT_10, PX(cx), PX(49), nombre(t, v, false), coupe ? FAIBLE : BLANC, MILIEU);
+        const int y = PX(MIX_BAS) - PX(MIX_BAS - MIX_HAUT) * v / 127;
+        ligne(&F, PX(cx), PX(MIX_HAUT), PX(cx), PX(MIX_BAS), ETEINT);
+        ligne(&T, PX(cx), y, PX(cx), PX(MIX_BAS), coupe ? FAIBLE : BLANC);
+        vider(&V, cx - 10, (y + 32) / PX(1) - 3, 20, 6);
+        ligne(&G, PX(cx - 9), y, PX(cx + 9), y, coupe ? GRIS_MOT : BLANC);
     }
 
-    // Couper (à la mesure ; L tenu : tout de suite), ou hors de la scène
+    // Couper (à la mesure ; L tenu : tout de suite). Une piste hors de la scène : OUT
     if (!general)
     {
-        bool dans = P->scenes[scene_courante()].jouent >> i & 1;
-        bool attend = seq_coupures_en_attente() >> i & 1;
-        bool hors = coupe && !dans;
-        const char *t = hors ? "Hors" : (coupe ? "Coupée" : "Couper");
-        int style = attend ? STYLE_ATTENTE : (hors ? STYLE_DISCRET : (coupe ? STYLE_DANGER : STYLE_NORMAL));
-        bouton_p(B_MIX_COUPER + i, x + 3, y + 128, 34, 22, -1, t, style, &POLICE_PETITE, 4);
+        const int temps = seq_coupures_en_attente() >> i & 1 ? temps_mesure() : 0;
+        vue_t V;
+        if (!bouton_neuf(B_MIX_COUPER + i, x, 130, l, 26, sig(sig(coupe, hors), temps), &V))
+            return;
+        const vue_t A = vue_teinte(&V, temps ? AMBRE : ENCRE);
+        lib(&A, PX(cx), PX(138), dire(hors ? "Hors" : "Couper"), temps || (coupe && !hors) ? BLANC : hors ? FAIBLE : GRIS_MOT, MILIEU);
+        if (temps)
+            meche(&V, cx - 14, cx + 14, 150, temps);
+        else if (coupe && !hors)
+            dessous(&V, PX(cx - 14), PX(cx + 14), PX(150), BLANC);
+        return;
     }
-    support_fin();
+    if (zone(cle(W_DECOR, 216), 1))
+    {
+        const vue_t V = place_neuve(BAS, x, 130, l, 26);
+        lib(&V, PX(cx), PX(138), dire_pour("Sortie", "mixage"), FAIBLE, MILIEU);
+    }
+    // Ce qui sort, à gauche et à droite, contre le curseur du général (redessiné après lui) ; blanc près du maximum
+    const int hg = hauteur_niveau(U.ng), hd = hauteur_niveau(U.nd);
+    if (zone(cle(W_DECOR, 217), sig(sig(sig(sig(hg, hd), v), fv), coupe)))
+    {
+        const vue_t V = place_neuve(BAS, cx + 10, MIX_HAUT - 2, 6, MIX_BAS - MIX_HAUT + 4), F = vue_gras(&V, PART(0.6));
+        for (int k = 0; k < 2; k++)
+        {
+            const int n = k ? hd : hg;
+            if (n)
+                ligne(&F, PX(cx + 11 + 3 * k), PX(MIX_BAS), PX(cx + 11 + 3 * k), PX(MIX_BAS) - PX(MIX_BAS - MIX_HAUT) * n / 33, n >= 30 ? BLANC : CLAIR);
+        }
+    }
 }
 
 static void page_mixage(void)
@@ -214,7 +280,7 @@ static void page_mixage(void)
 }
 
 // La valeur d'un champ de la table de mixage touché en (px, py) : l'écho
-// suit la pilule, le volume la course du curseur.
+// suit le stylet d'un bord à l'autre, le volume la course du curseur.
 static bool champ_mix(int id)
 {
     return (id >= F_MIX_VOLUME && id < F_MIX_ECHO + NB_PISTES + 1)
@@ -224,11 +290,62 @@ static bool champ_mix(int id)
 static void toucher_mix(const widget_t *w, int px, int py)
 {
     bool echo = w->id == F_ECHO_N || (w->id >= F_MIX_ECHO && w->id < F_MIX_ECHO + NB_PISTES + 1);
-    int v = echo ? (px - (w->x + 5)) * 127 / 30 : (MIX_BAS - py) * 127 / (MIX_BAS - MIX_HAUT);
+    // (le curseur se tient deux pixels au-dessus de la pointe : on le voit)
+    int v = echo ? (px - (w->x + 5)) * 127 / 30 : (MIX_BAS + 2 - py) * 127 / (MIX_BAS - MIX_HAUT);
     v = borner(v, 0, 127);
     if (v != champ_lire(w->id))
         champ_ecrire(w->id, v);
 }
 
-// L'écran du haut de Tenir : à refaire (P15)
-static void haut_gestes(void) { haut_live(); }
+// --- L'écran du haut de Tenir -----------------------------------------------------------------------------------------------------------------
+
+// Un geste se voit tout de suite : pris ou lâché, l'image suivante le montre ; le stylet qui glisse, vingt par seconde tant que le processeur a
+// de la place (dix sinon : la cadence).
+static void suivre_le_doigt(uint32_t gestes, uint32_t place)
+{
+    static uint32_t gestes_vus, place_vue, ms;
+    const uint32_t ici = horloge_ms();
+    if (gestes == gestes_vus && (place == place_vue || ici - ms < 50 || charge_totale() > 64))
+        return;
+    gestes_vus = gestes;
+    place_vue = place;
+    ms = ici;
+    cadence_oublier();
+}
+
+static void haut_ruban(void)
+{
+    const bool joue = seq_joue(), vise = U.cibles & 15;
+    if (haut_attend())
+        return;
+    const int a = joue ? seq_scene_en_attente() : SCENE_AUCUNE;
+    // Ce que reçoit le synthé (appliquer_gestes) : sans piste visée, ni filtre ni écho
+    tenus_t Q = { .tenu = { vise && (U.xy_tenu || U.xy_x || U.xy_y), U.geste[GESTE_BREAK], U.geste[GESTE_ROULEMENT], vise && U.geste[GESTE_ECHO] },
+                  .x = (int16_t)(U.xy_x * 256 / 69), .y = (int16_t)(-U.xy_y * 256 / 51), .retour = break_attend(), .arret = !joue };
+    if (joue && (Q.tenu[1] || Q.retour))
+        Q.temps = (uint8_t)temps_mesure();
+    char quand[24], attend[48] = "";
+    if (a != SCENE_AUCUNE)
+    {
+        texte_dans(quand, sizeof(quand), seq_scene_reste());
+        snprintf(attend, sizeof(attend), "%s %s", suite_dite(a), quand);
+        Q.attend = attend;
+    }
+    uint32_t s = sig_texte(sig(sig(sig(sig(Q.x, Q.y), Q.retour), Q.temps), joue), attend);
+    for (int i = 0; i < 4; i++)
+        s = sig(s, Q.tenu[i]);
+    const etat_t E = { .actif = -1, .piste = -1, .cachette = (uint8_t)elle(), .plus = &Q };
+    if (haut_du(dessin_tenus, &E, s, joue))
+        haut_dessin(dessin_tenus, &E);
+}
+
+static void haut_gestes(void)
+{
+    uint32_t g = U.xy_tenu;
+    for (int k = 0; k < NB_GESTES_TOUS; k++)
+        g |= (uint32_t)U.geste[k] << (k + 1);
+    suivre_le_doigt(g, nuage_au_doigt(sig(U.xy_x, U.xy_y)));
+    if (!nuage_haut())          // le stylet sur une table ou un nuage (lot_nuage.h)
+        haut_ruban();
+    bande_live();
+}
