@@ -226,6 +226,7 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* t = std::get_if<msg::Transport>(&m)) {
         const bool lecture = t->lecture != 0;
         const int mesure = t->mesure;
+        if (lecture) deroulait_ = false;
         if (dort_) au_reveil_ = lecture;
         else if (lecture && !sonner()) return;
         if (atelier_mene_) au_sequenceur(lecture ? sequence::Commande::Quoi::lire : sequence::Commande::Quoi::arreter, mesure);
@@ -241,8 +242,12 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         if (!atelier_mene_) serveur_.envoyer(msg::Ignore{1, 0, 0, code});
         else if (dort_ || sonner()) {
             au_reveil_ = dort_;
+            deroulait_ = true;
             conducteur_.envoyer({.quoi = sequence::Commande::Quoi::lire_deroule, .pas = de->mesure, .rang = de->scene});
         }
+    } else if (const auto* tenue = std::get_if<msg::PartieTenue>(&m)) {
+        if (tenue->laquelle <= 2) au_sequenceur(sequence::Commande::Quoi::tenir, tenue->laquelle);
+        else serveur_.envoyer(msg::Ignore{1, 0, 0, code});
     } else if (const auto* sd = std::get_if<msg::SceneDeplacer>(&m)) {
         if (chantier_) {
             if (chantier_->morceau->deplacer_scene(sd->de, sd->vers)) regler(reg::tranche::morceau, {{0, reg::id::morceau_nb_scenes, static_cast<double>(sd->nombre)}});
@@ -564,7 +569,8 @@ bool Moteur::sonner() {
         return false;
     }
     derniere_vie_ = std::chrono::steady_clock::now();
-    if (est_ouverte_ && sortie_->suspendue()) sortie_->reprendre();
+    // Prise par le système depuis la dernière ronde : ce qui jouait s'arrête, avant ce qu'on demande.
+    if (est_ouverte_ && sortie_->suspendue()) interrompre();
     return est_ouverte_ || ouvrir(choix_);
 }
 
@@ -628,6 +634,35 @@ void Moteur::veiller(bool dort) {
     }
 }
 
+void Moteur::derriere(bool oui) {
+    derriere_ = oui;
+    if (!oui) veiller(false);
+}
+
+void Moteur::transport(bool lire) {
+    if (!lire) return recu(msg::Transport{0, 0}, 0);
+    if (lit_) return;
+    veiller(false);
+    if (!deroulait_ || !atelier_mene_) return recu(msg::Transport{1, 0}, 0);
+    // D'où il s'est arrêté ; du début, s'il était allé au bout.
+    const sequence::Deroule& d = place_.deroule;
+    msg::LireDeroule de{0, 0};
+    if (!d.fini && d.mesures > 0) de = {static_cast<std::uint8_t>(d.scene), static_cast<std::uint16_t>(d.pas / 16)};
+    recu(de, 0);
+}
+
+void Moteur::interrompre() {
+    fermer();
+    claviers_.carte(false);
+    arreter_sans_carte();
+}
+
+void Moteur::arreter_sans_carte() {
+    if (atelier_mene_) au_sequenceur(sequence::Commande::Quoi::arreter);
+    else fil_.faire([](ds::ConsoleDS& c) { c.arreter(); });
+    dire_place();
+}
+
 // Où l'on en est, tout de suite, même sans sortie ouverte.
 void Moteur::dire_place() {
     if (pretee_ && !atelier_mene_) return;      // la console n'est pas là pour le dire, et elle n'a pas bougé
@@ -639,12 +674,14 @@ void Moteur::dire_place() {
             place_ = conducteur_.place();
         }
         position_ = position_de(place_);
+        lit_ = place_.lecture;
         serveur_.envoyer(position_);
         if (deroule_a_dire()) serveur_.envoyer(deroule_de(deroule_dit_ = place_.deroule));
         if (!est_ouverte_) dire_ce_qui_joue(jouent);
         return;
     } else {
         position_ = position_de(fil_.demander([](ds::ConsoleDS& c) { return c.place(); }));
+        lit_ = position_.lecture != 0;
     }
     serveur_.envoyer(position_);
 }
@@ -861,7 +898,12 @@ int Moteur::ronde_du_son() {
     }
     atelier_.ramasser();
     conducteur_.ramasser();
-    if (!est_ouverte_) return -1;
+    // Un appel, Siri : le morceau s'arrête là, et le système garde le son.
+    if (est_ouverte_ && sortie_->suspendue()) interrompre();
+    if (!est_ouverte_) {
+        if (derriere_) veiller(true);
+        return -1;
+    }
     const Heure maintenant = std::chrono::steady_clock::now();
     switch (sortie_->changement()) {
         case materiel::Sortie::Change::a_rouvrir: {
@@ -869,11 +911,7 @@ int Moteur::ronde_du_son() {
             // fréquence : on suit la carte.
             choix_.frequence = 0;
             if (!choix_.id.empty() && sortie_->prevue(choix_).id.empty()) choix_.id.clear();
-            if (!ouvrir(choix_)) {
-                if (atelier_mene_) au_sequenceur(sequence::Commande::Quoi::arreter);
-                else fil_.faire([](ds::ConsoleDS& c) { c.arreter(); });
-                dire_place();
-            }
+            if (!ouvrir(choix_)) arreter_sans_carte();
             dire_sorties();
             break;
         }
@@ -881,15 +919,15 @@ int Moteur::ronde_du_son() {
         case materiel::Sortie::Change::rien: break;
     }
     if (!est_ouverte_) return -1;
-    // Un appel dure plus longtemps que le repos : ce qui jouait doit être là au retour.
-    if (sortie_->suspendue()) derniere_vie_ = maintenant;
     if (maintenant - envoi_ >= CADENCE) dire(fil_.entendus(ouverte_.retard), maintenant);
-    if (maintenant - derniere_vie_ > REPOS) {
+    // Derrière, on n'attend pas une minute : le téléphone n'a plus rien à dépenser pour nous.
+    if (maintenant - derniere_vie_ > (derriere_ ? VIENT_DE_SONNER : REPOS)) {
         fermer();
         // Tout de suite, pas à la prochaine ronde : d'ici là, une touche se croirait entendue et ne la rouvrirait pas.
         claviers_.carte(false);
         // Une coupure du dernier instant n'a pas eu le temps de s'entendre.
         if (atelier_mene_) dire_ce_qui_joue(jouent_maintenant());
+        if (derriere_) veiller(true);
         return -1;
     }
     auto reste = std::chrono::duration_cast<milliseconds>(envoi_ + CADENCE - std::chrono::steady_clock::now());
@@ -976,6 +1014,7 @@ void Moteur::dire(const std::vector<ds::Instantane>& entendus, Heure maintenant)
     entendre_la_place();
     const bool lecture = atelier_mene_ ? place_.lecture || (!a_entendre_.empty() && a_entendre_.back().place.lecture) : der.place.lecture;
     const bool vie = lecture || !der.repos || !atelier_au_repos_;
+    lit_ = lecture;
     if (vie) derniere_vie_ = maintenant;
 
     // Au repos, rien ne part : chaque message n'est envoyé que s'il dit du neuf. Une app qui n'a pas

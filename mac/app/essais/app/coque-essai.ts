@@ -155,6 +155,8 @@ export interface CoqueDEssai {
   moteur(): { pid: number | null; lances: number };
   /** Ce que le système ferait à l'app : la passer derrière, la ramener, lui dire que la mémoire manque. */
   vie(moment: MomentDeVie): Promise<void>;
+  /** Les noms que la page a donnés à l'écran verrouillé, dans l'ordre. */
+  titres(): string[];
   /** Combien de fois la page a demandé une vibration. */
   vibrations(): number;
   debit(): Debit;
@@ -330,6 +332,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
   let espion: ((octets: Uint8Array) => void) | null = null;
   let vieSuivie = false;
   let vibrations = 0;
+  const titres: string[] = [];
   // Les feuilles du système : ce que l'essai a dit de répondre, et ce que la page a demandé.
   const choix: { nom: string; contenu: Uint8Array | string }[][] = [];
   const partages: string[] = [];
@@ -562,6 +565,9 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
       case 'vie.suivre':
         vieSuivie = true;
         return;
+      case 'vie.titre':
+        titres.push(String(d['nom']));
+        return;
       case 'vie.prete':
         prete();
         return;
@@ -712,6 +718,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
     vie: async (moment) => {
       if (vieSuivie) await dire({ quoi: 'vie', moment });
     },
+    titres: () => [...titres],
     vibrations: () => vibrations,
     debit: () => ({ ...debit, vols: [...debit.vols], arrivees: [...debit.arrivees] }),
     oublierLeDebit: () => {

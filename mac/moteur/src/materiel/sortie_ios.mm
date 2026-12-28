@@ -80,16 +80,6 @@ struct SortieIos::Dedans {
         AudioOutputUnitStop(unite);
         suspendue = true;
     }
-    void reprendre() {
-        const std::lock_guard l(verrou);
-        if (!demarree || !suspendue) return;
-        if (![AVAudioSession.sharedInstance setActive:YES error:nil]) return;       // pas encore à nous : on redemandera
-        suite.repartir();
-        rappel.load()->couper(false);
-        if (AudioOutputUnitStart(unite) != noErr) return;
-        suspendue = false;
-        a_regarder = true;          // le casque a pu changer entre-temps
-    }
 };
 
 SortieIos::SortieIos() : d_(std::make_shared<Dedans>()) {}
@@ -226,8 +216,6 @@ void* SortieIos::groupe() { return (__bridge void*)d_->groupe; }
 
 bool SortieIos::suspendue() const { return d_->suspendue; }
 
-void SortieIos::reprendre() { d_->reprendre(); }
-
 Sortie::Change SortieIos::changement() {
     @autoreleasepool {
         if (d_->a_refaire.exchange(false)) return Change::a_rouvrir;
@@ -254,11 +242,10 @@ void SortieIos::guetter() {
     auto quand = [&](NSNotificationName quoi, void (^faire)(NSNotification*)) {
         d_->guets.push_back([centre addObserverForName:quoi object:nil queue:nil usingBlock:faire]);
     };
+    // Elle commence : on se tait. Elle finit : rien, même si le système conseille de reprendre ; la musique ne repart que sur un
+    // geste, et le moteur a déjà fermé la sortie.
     quand(AVAudioSessionInterruptionNotification, ^(NSNotification* n) {
-      const NSUInteger sorte = [n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue];
-      const NSUInteger conseil = [n.userInfo[AVAudioSessionInterruptionOptionKey] unsignedIntegerValue];
-      if (sorte == AVAudioSessionInterruptionTypeBegan) d->suspendre();
-      else if ((conseil & AVAudioSessionInterruptionOptionShouldResume) != 0) d->reprendre();
+      if ([n.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue] == AVAudioSessionInterruptionTypeBegan) d->suspendre();
     });
     quand(AVAudioSessionRouteChangeNotification, ^(NSNotification*) {
       d->plus_grand = 0;
@@ -266,8 +253,6 @@ void SortieIos::guetter() {
       d->liste = true;
     });
     quand(AVAudioSessionMediaServicesWereResetNotification, ^(NSNotification*) { d->a_refaire = true; });
-    // L'app revient devant : ce que le système n'a pas dit de reprendre est redemandé. Par son nom, sans se lier à UIKit.
-    quand(@"UIApplicationDidBecomeActiveNotification", ^(NSNotification*) { d->reprendre(); });
 }
 
 }  // namespace atelier::materiel

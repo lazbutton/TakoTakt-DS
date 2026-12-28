@@ -55,17 +55,19 @@ final class Page: NSObject, WKNavigationDelegate {
     func partir() {
         vue.stopLoading()
         vue.configuration.userContentController.removeAllScriptMessageHandlers()
-        coque.pageTombee()
+        coque.partir()
     }
 
     /// iOS a repris le programme de la page : courant quand l'app est derrière et que la mémoire manque. La page revient
     /// comme à l'ouverture, sur le dernier morceau, avec un moteur neuf. Mais si elle retombe aussitôt, c'est peut-être ce
     /// morceau : « reload » dit à l'interface de ne pas le rouvrir (feuilles/depart/ouvrir.ts).
     func webViewWebContentProcessDidTerminate(_ vue: WKWebView) {
-        coque.pageTombee()
-        let encore = Date().timeIntervalSince(chute) < 30
-        chute = Date()
-        if encore { vue.reload() } else { vue.load(URLRequest(url: Self.accueil)) }
+        // Derrière, ce n'est pas elle qui tombe : c'est iOS qui prend. Elle revient avec l'app.
+        let encore = !coque.derriere && Date().timeIntervalSince(chute) < 30
+        if !coque.derriere { chute = Date() }
+        coque.pageTombee {
+            if encore { vue.reload() } else { vue.load(URLRequest(url: Self.accueil)) }
+        }
     }
 }
 

@@ -33,6 +33,7 @@ struct Commande {
         deplacer_scene, // rang : la scène ; pas : sa place ; id : combien le morceau en a après
         doser,          // rang : le geste du live (reg::geste::…) ; valeur : sa dose
         rouler,         // tranche ; rang : le fût ; pas : 1 à 4, 0 : lâché ; valeur : la vélocité
+        tenir,          // rang : 0, 1 ou 2 (Sequenceur::tenir)
     };
     Quoi quoi = Quoi::arreter;
     std::uint8_t tranche = 0;

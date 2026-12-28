@@ -256,6 +256,16 @@ export class Ondes {
     e.drapeau.n++;
   }
 
+  /** Oublie celles que rien ne montre : la mémoire manque (S452). Relues, elles se redemandent. */
+  oublier(): void {
+    for (const [cle, e] of this.entrees) {
+      const vue = [...e.places].some((p) => p.voulue === e);
+      if (vue || (e.partie && e.onde === null)) continue;
+      this.entrees.delete(cle);
+      this.parJeton.delete(e.message.jeton);
+    }
+  }
+
   /** Celles qu'on lui avait demandées ne viendront plus : ce qui les lit encore les redemandera. */
   private moteurNeuf(): void {
     this.parJeton.clear();

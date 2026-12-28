@@ -15,11 +15,20 @@ final class Moteur {
     private let file = DispatchQueue(label: "atelier.moteur", qos: .userInitiated)
     // Sur la file seulement.
     private var courant: OpaquePointer?
-    private var dort = false
+    private var veille = Veille.reveil
     // Sur le fil principal seulement.
     private var tuyau: Tuyau?
     /// Change à chaque lancer et à chaque arrêt : ce qu'un moteur d'avant dit encore ne compte plus.
     private var tour = 0
+    /// La lecture tourne : c'est le moteur qui le dit, page figée ou non.
+    private(set) var joue = false
+    /// Appelé à chaque fois qu'elle part ou s'arrête.
+    var lecture: ((_ joue: Bool) -> Void)?
+
+    /// atelier_veille (atelier_embarque.h).
+    enum Veille: Int32 {
+        case reveil = 0, dort = 1, derriere = 2
+    }
 
     /// Arrête celui qui tourne et en lance un neuf. « ferme » : il est parti de lui-même. Tout se dit sur le fil principal.
     func lancer(livrer: @escaping Tuyau.Livrer, ferme: @escaping (_ detail: String) -> Void,
@@ -34,6 +43,12 @@ final class Moteur {
             var options = atelier_options_neuves()
             options.drapeaux = Self.drapeaux
             options.fils = UInt32(clamping: UserDefaults.standard.integer(forKey: Banc.fils))
+            // Le moteur vit moins longtemps que nous : la file le tient jusqu'à ce qu'il soit arrêté.
+            options.pour = Unmanaged.passUnretained(self).toOpaque()
+            options.lecture = { pour, joue in
+                let moi = Unmanaged<Moteur>.fromOpaque(pour!).takeUnretainedValue()
+                DispatchQueue.main.async { moi.dire(joue != 0) }
+            }
             var pourquoi = [CChar](repeating: 0, count: 256)
             guard let moteur = atelier_lancer(bouts.moteur, &options, &pourquoi, pourquoi.count) else {
                 close(bouts.tuyau)
@@ -42,7 +57,7 @@ final class Moteur {
                 return DispatchQueue.main.async { suite(.failure(Refus(detail: detail))) }
             }
             courant = moteur
-            if dort { atelier_veille(moteur, 1) }
+            if veille != .reveil { atelier_veille(moteur, veille.rawValue) }
             DispatchQueue.main.async { [self] in
                 // Remplacé avant d'avoir servi : la file l'a déjà arrêté, ou va le faire.
                 guard tour == ici else {
@@ -70,12 +85,25 @@ final class Moteur {
         }
     }
 
-    /// La veille : la sortie fermée, plus un fil qui tourne. Un moteur lancé pendant la veille y entre aussi.
-    func veiller(_ oui: Bool) {
+    /// Un moteur lancé plus tard y entre aussi.
+    func veiller(_ comment: Veille) {
         file.async { [self] in
-            dort = oui
-            if let moteur = courant { atelier_veille(moteur, oui ? 1 : 0) }
+            veille = comment
+            if let moteur = courant { atelier_veille(moteur, comment.rawValue) }
         }
+    }
+
+    /// Lire ou arrêter sans la page (l'écran verrouillé).
+    func lire(_ oui: Bool) {
+        file.async { [self] in
+            if let moteur = courant { atelier_lecture(moteur, oui ? 1 : 0) }
+        }
+    }
+
+    private func dire(_ joue: Bool) {
+        guard joue != self.joue else { return }
+        self.joue = joue
+        lecture?(joue)
     }
 
     /// Ce que dit le moteur de lui-même, pour les essais et le banc.

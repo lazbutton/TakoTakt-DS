@@ -57,10 +57,9 @@ public:
     // Ce qui a changé depuis la dernière fois.
     virtual Change changement() = 0;
 
-    // Le système l'a coupée (un appel, Siri) : elle est ouverte, mais rien ne l'appelle, et le morceau attend où il en est.
-    // Elle reprend seule quand il la rend ; reprendre() la redemande, parce que quelqu'un veut jouer.
+    // Le système l'a prise (un appel, Siri) : elle est ouverte, mais rien ne l'appelle plus. Elle ne reprend jamais d'elle-même,
+    // même quand il la rend : c'est au moteur de la fermer, et à un geste de la rouvrir (Moteur::interrompre).
     virtual bool suspendue() const { return false; }
-    virtual void reprendre() {}
 };
 
 // La fréquence à prendre parmi celles qu'une carte propose (des plages : bas, haut) : celle qu'on

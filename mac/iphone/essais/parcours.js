@@ -5,7 +5,11 @@
 //                       posé dans le dossier s'ouvre par « Ouvrir avec » ; un export y arrive, et la feuille de partage
 //                       s'ouvre (S411)
 //   second lancement    le morceau revient ; son tempo change ; l'app passe derrière, et le morceau s'enregistre tout
-//                       seul ; elle revient ; la page tombe, se relève seule, et le moteur joue au tempo changé (S411)
+//                       seul ; elle revient ; la page tombe, se relève seule, et le moteur joue au tempo changé (S411) ;
+//                       puis on change de piste et de section, et l'app est tuée derrière
+//   troisième lancement elle repart sur ce morceau, cette piste, cette section ; un appel arrête la lecture, et sa fin ne la
+//                       rend pas ; derrière, la partie qu'on tient tourne encore ; l'écran verrouillé l'arrête, le moteur
+//                       s'endort, l'écran verrouillé la relance (S452)
 //
 // La page est l'établi (app/src/interface/etabli/) : ce qu'elle sait se lit dans window.etabliOuvert. Il n'a pas encore de
 // quoi écrire une note (la grille est à S432) : ce qui change le morceau ici est un réglage, écrit comme le fait une molette.
@@ -23,7 +27,7 @@ const quand = async (quoi, fait) => {
 };
 const n = (x) => x.toFixed(1).replace('.', ',');
 const pont = window.atelier;
-const { atelier } = window.etabliOuvert;
+const { atelier, etabli } = window.etabliOuvert;
 /** Le nom du morceau ouvert, en lettres composées : iOS rend volontiers « é » en deux caractères. */
 const titre = () => atelier.titre.normalize('NFC');
 
@@ -86,10 +90,78 @@ async function avancer(secondes) {
   );
 }
 
-window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }));
+const espace = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }));
+
+if (tour === 3) {
+  // Tuée derrière, elle repart où elle était (S452).
+  const laisse = JSON.parse(localStorage.getItem('essai.laisse'));
+  const ici = { chemin: recent.chemin, piste: atelier.piste, section: etabli.section, tempo: atelier.valeur({ tranche: 255, rang: 0, id: 'morceau.tempo' }) };
+  if (JSON.stringify(ici) !== JSON.stringify(laisse)) throw new Error(`repartie ailleurs : ${JSON.stringify(ici)}, laissée à ${JSON.stringify(laisse)}`);
+  dire(`tuée derrière, elle repart où elle était : ${ici.chemin}, la piste ${ici.piste + 1}, ${ici.section}, tempo ${n(ici.tempo)}`);
+  dire('capture ?');
+  await attendre(1500);
+
+  // Un appel : la lecture s'arrête, et ne repart que sur un geste.
+  espace();
+  await quand('la lecture part', () => position?.lecture === 1);
+  await appel(true);
+  await quand('l’appel arrête la lecture', () => position?.lecture === 0);
+  await quand('la sortie fermée', async () => (await moteur()).ouverte === 0);
+  await appel(false);
+  await attendre(1500);
+  const apres = await moteur();
+  if (apres.ouverte !== 0 || apres.lecture !== 0 || position.lecture !== 0) throw new Error(`l'appel fini, elle est repartie seule : ${JSON.stringify(apres)}`);
+  dire('un appel : la lecture s’arrête, et sa fin ne la rend pas');
+
+  // LOOP, puis derrière : le moteur tient la partie, l'écran verrouillé l'arrête et la relance.
+  etabli.aller('compose');
+  atelier.regler({ tranche: 255, rang: 0, id: 'scene.cycle' }, 1);
+  atelier.lireLeMorceau(0);
+  await quand('le morceau lu', () => atelier.deroule?.lecture === 1);
+  (await quand('LOOP', () => [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Loop this part'))).click();
+  await attendre(300);
+  const scenes = new Set();
+  let entendus = 0;
+  pont.moteur.recevoir((lot) => {
+    entendus++;
+    for (const m of lot) if (m.type === 'deroule') scenes.add(m.scene);
+  });
+  await verrouiller();
+  dire('verrouillé ?');
+  await quand("l'app derrière", () => document.visibilityState === 'hidden');
+  const parti = entendus;
+  await quand("l'app revient devant", () => document.visibilityState === 'visible');
+  const vu = await derriere();
+  for (const l of vu) dire(`  ${l}`);
+  const attendus = [
+    /^derrière : lecture 1, dort 0, ouverte 1, avance, affiche 1$/,
+    /^une seconde après : lecture 1, dort 0, ouverte 1, avance, affiche 1$/,
+    /^arrêté de l'écran verrouillé : lecture 0, dort 1, ouverte 0, (avance|arrêté), affiche 0$/,
+    /^une demi-seconde après : lecture 0, dort 1, ouverte 0, arrêté, affiche 0$/,
+    /^relancé de l'écran verrouillé : lecture 1, dort 0, ouverte 1, avance, affiche 1$/,
+  ];
+  if (vu.length !== attendus.length || !attendus.every((a, i) => a.test(vu[i]))) throw new Error('derrière, autre chose que prévu');
+  await quand('la position revient', () => position?.lecture === 1);
+  await avancer(2);
+  if (scenes.size !== 1 || !scenes.has(0)) throw new Error(`LOOP a lâché sa partie : ${[...scenes].join()}`);
+  dire(`revenue devant, elle joue encore, sur la même partie ; la page a entendu ${entendus - parti} lots depuis`);
+  return;
+}
+
+espace();
 await quand('la lecture part', () => position?.lecture === 1);
 await avancer(page === 1 ? 5 : 2);
-if (page === 2) return;
+if (page === 2) {
+  // La suite est au troisième lancement : on laisse l'app ailleurs qu'à l'ouverture, et iphone.sh la tue derrière (S452).
+  espace();
+  await quand('la lecture s’arrête', () => position?.lecture === 0);
+  atelier.choisirPiste(atelier.places[2]);
+  etabli.aller('mix');
+  await attendre(300);
+  const la = { chemin: recent.chemin, piste: atelier.piste, section: etabli.section, tempo: atelier.valeur({ tranche: 255, rang: 0, id: 'morceau.tempo' }) };
+  localStorage.setItem('essai.laisse', JSON.stringify(la));
+  return;
+}
 
 const { scrollWidth, scrollHeight } = document.scrollingElement;
 dire(`la page : ${innerWidth} × ${innerHeight}, ${scrollWidth} × ${scrollHeight} de contenu, ${screen.orientation?.type ?? ''}`);

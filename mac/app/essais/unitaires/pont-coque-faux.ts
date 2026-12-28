@@ -48,6 +48,8 @@ export class FausseCoque implements Coque {
   readonly ecritures: Uint8Array[] = [];
   pretes = 0;
   vibrations = 0;
+  /** Les noms donnés à l'écran verrouillé, dans l'ordre. */
+  readonly titres: string[] = [];
   /** Le dossier de l'app : un nom, son contenu, sa date. */
   readonly fichiers = new Map<string, { octets: Uint8Array; modifie: number }>();
   /** L'heure du dossier ; chaque écriture la fait avancer. */
@@ -240,6 +242,7 @@ export class FausseCoque implements Coque {
       this.moments.push(suite);
       return () => void this.moments.splice(this.moments.indexOf(suite), 1);
     },
+    titre: (nom) => void this.titres.push(nom),
     prete: () => void this.pretes++,
   };
 }

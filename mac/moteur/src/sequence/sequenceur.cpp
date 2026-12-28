@@ -212,7 +212,22 @@ int Sequenceur::ce_qui_commence() const noexcept [[clang::nonblocking]] {
     const bool finit = deroule_ && mesure_ >= fin_de_la_scene();
     if (scene_attend_ >= 0 && (finit || scene_mesure_ <= mesure_)) return scene_attend_;
     if (!finit) return RIEN_NE_COMMENCE;
-    return scene_ + 1 < m_->nb_scenes ? scene_ + 1 : FIN_DU_MORCEAU;
+    const int suite = apres_la_scene();
+    return suite >= 0 ? suite : FIN_DU_MORCEAU;
+}
+
+// Celle qui suit d'elle-même celle qui joue, dans le déroulé : la suivante, ou elle encore si on la tient ; −1 : la fin.
+int Sequenceur::apres_la_scene() const noexcept [[clang::nonblocking]] {
+    const bool derniere = scene_ + 1 >= m_->nb_scenes;
+    if (tenue_ == 1 || (tenue_ == 2 && derniere)) return scene_;
+    return derniere ? -1 : scene_ + 1;
+}
+
+void Sequenceur::tenir(int laquelle) noexcept [[clang::nonblocking]] {
+    if (laquelle == tenue_) return;
+    tenue_ = laquelle;
+    // Ce qui vient après la scène a changé : son énergie, et les pas déjà prévus de sa première mesure.
+    a_prevoir_ = a_prevoir_ || changes_ != 0;
 }
 
 // Un pas de la mesure d'après la fin, tiré en arrière, tomberait avant elle : il n'est pas du morceau.
@@ -221,7 +236,7 @@ bool Sequenceur::apres_la_fin(double place_) const noexcept [[clang::nonblocking
 }
 
 double Sequenceur::fin() const noexcept [[clang::nonblocking]] {
-    if (!deroule_ || scene_attend_ >= 0 || scene_ + 1 < m_->nb_scenes) return std::numeric_limits<double>::infinity();
+    if (!deroule_ || scene_attend_ >= 0 || apres_la_scene() >= 0) return std::numeric_limits<double>::infinity();
     return static_cast<double>(std::max(fin_de_la_scene(), mesure_) * IMPULSIONS_MESURE);
 }
 
@@ -1228,7 +1243,7 @@ Deroule Sequenceur::ou_en_est_le_deroule(double place_) const noexcept [[clang::
     d.mesures = static_cast<int>(fin - scene_debut_);
     d.pas = std::max(place_ - static_cast<double>(scene_debut_ * IMPULSIONS_MESURE), 0.0) / (IMPULSIONS_NOIRE / 4);
     d.demandee = scene_attend_ >= 0;
-    d.suivante = d.demandee ? scene_attend_ : (scene_ + 1 < m_->nb_scenes ? scene_ + 1 : -1);
+    d.suivante = d.demandee ? scene_attend_ : apres_la_scene();
     d.reste = static_cast<int>(std::max(d.demandee ? std::min(scene_mesure_, fin) : fin, mesure_) - mesure);
     return d;
 }

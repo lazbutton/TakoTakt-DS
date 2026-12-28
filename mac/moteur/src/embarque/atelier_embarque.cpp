@@ -42,7 +42,8 @@ struct atelier_moteur {
 
     mutable std::mutex verrou;
     std::condition_variable fait;
-    bool veille = false;                            // ce qu'on lui demande
+    int veille = ATELIER_REVEIL;                    // ce qu'on lui demande
+    std::optional<bool> a_lire;                     // et de lire ou d'arrêter, tant que ce n'est pas fait
     std::uint32_t demandes = 0, faites = 0;         // et combien de fois, faites ou non
     atelier_etat etat{};
 
@@ -53,6 +54,9 @@ struct atelier_moteur {
     void tourner();
     int une_ronde(lien::Moteur& moteur);
     void noter(lien::Moteur& moteur);
+    void dire_la_lecture(bool joue) const {
+        if (options.lecture != nullptr) options.lecture(options.pour, joue ? 1 : 0);
+    }
 };
 
 namespace {
@@ -75,14 +79,23 @@ S pris(const S* de) {
 int atelier_moteur::une_ronde(lien::Moteur& moteur) {
     std::unique_lock l(verrou);
     const std::uint32_t celle_la = demandes;
-    const bool dort = veille;
+    const int dort = veille;
+    const std::optional<bool> lire = std::exchange(a_lire, std::nullopt);
     l.unlock();
-    if (celle_la != faites) moteur.veiller(dort);
+    if (celle_la != faites) {
+        moteur.derriere(dort == ATELIER_DERRIERE);
+        if (dort != ATELIER_DERRIERE) moteur.veiller(dort != ATELIER_REVEIL);
+    }
+    if (lire) moteur.transport(*lire);
     const int delai = moteur.ronde();
     l.lock();
+    const std::uint32_t avant = etat.lecture;
     noter(moteur);
+    const std::uint32_t apres = etat.lecture;
     faites = celle_la;
     fait.notify_all();
+    l.unlock();
+    if (apres != avant) dire_la_lecture(apres != 0);
     return delai;
 }
 
@@ -97,6 +110,7 @@ void atelier_moteur::noter(lien::Moteur& moteur) {
     etat.retard = o != nullptr ? o->retard + static_cast<std::uint32_t>(moteur.atelier().retard()) : 0;
     etat.facteur = static_cast<std::uint32_t>(moteur.atelier().contexte().facteur);
     etat.fils = static_cast<std::uint32_t>(moteur.atelier().equipe().fils());
+    etat.lecture = moteur.lit() ? 1 : 0;
     etat.appels = r.appels();
     etat.decrochages = r.decrochages();
 }
@@ -119,10 +133,14 @@ void atelier_moteur::tourner() {
     } catch (const std::exception& e) {
         std::fprintf(stderr, "atelier : %s\n", e.what());
     }
-    const std::lock_guard l(verrou);
+    std::unique_lock l(verrou);
     tourne = false;
     etat.ouverte = 0;
+    const bool jouait = std::exchange(etat.lecture, 0) != 0;
     fait.notify_all();
+    l.unlock();
+    // Parti en jouant : plus rien ne se lit.
+    if (jouait) dire_la_lecture(false);
 }
 
 extern "C" {
@@ -165,11 +183,20 @@ int atelier_tourne(const atelier_moteur* m) { return m != nullptr && m->tourne ?
 void atelier_veille(atelier_moteur* m, int dort) {
     if (m == nullptr) return;
     std::unique_lock l(m->verrou);
-    m->veille = dort != 0;
+    m->veille = dort;
     const std::uint32_t celle_la = ++m->demandes;
     const char c = 1;
     if (write(m->vie[1], &c, 1) != 1) return;
     m->fait.wait(l, [&] { return !m->tourne || static_cast<std::int32_t>(m->faites - celle_la) >= 0; });
+}
+
+void atelier_lecture(atelier_moteur* m, int lire) {
+    if (m == nullptr) return;
+    const std::lock_guard l(m->verrou);
+    m->a_lire = lire != 0;
+    const char c = 1;
+    // La prise pleine d'octets le réveille déjà ; partie, il n'y a plus personne.
+    if (write(m->vie[1], &c, 1) != 1) return;
 }
 
 void atelier_regarder(const atelier_moteur* m, atelier_etat* etat) {

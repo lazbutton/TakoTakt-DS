@@ -52,6 +52,8 @@ struct Embarque {
     App app;
     std::string pourquoi;
 
+    std::atomic<int> departs{0}, arrets{0};         // ce que dit atelier_options.lecture
+
     Embarque() {
         int bouts[2] = {-1, -1};
         if (socketpair(AF_UNIX, SOCK_STREAM, 0, bouts) != 0) return;
@@ -60,6 +62,8 @@ struct Embarque {
         setsockopt(app.fd, SOL_SOCKET, SO_NOSIGPIPE, &un, sizeof un);
         atelier_options o = atelier_options_neuves();
         o.drapeaux = ATELIER_SANS_CARTE;
+        o.lecture = [](void* pour, int joue) { (joue != 0 ? static_cast<Embarque*>(pour)->departs : static_cast<Embarque*>(pour)->arrets)++; };
+        o.pour = this;
         char texte[256] = "";
         moteur = atelier_lancer(bouts[1], &o, texte, sizeof texte);
         pourquoi = texte;
@@ -202,6 +206,78 @@ ESSAI(embarque_en_veille_rien_ne_tourne) {
     VERIFIER(e.app.guetter(p) && p.jeton == 8);
     atelier_veille(e.moteur, 0);
     VERIFIER(e.etat().ouverte == 1 && e.arrive_au_pas(1));
+}
+
+// Attend que ce soit vrai de son état.
+template <typename F>
+bool devient(const Embarque& e, F&& vrai) {
+    for (int ms = 0; ms < PATIENCE_MS; ms += 5) {
+        if (vrai(e.etat())) return true;
+        usleep(5000);
+    }
+    return false;
+}
+
+ESSAI(embarque_derriere_il_joue_puis_s_endort) {
+    Embarque e;
+    VERIFIER(e.saluer());
+    e.ouvrir(la_demo(1));
+    e.lire();
+    VERIFIER(e.arrive_au_pas(2));
+    VERIFIER(e.etat().lecture == 1 && e.departs == 1 && e.arrets == 0);
+    // Derrière, il joue encore, bien plus longtemps que le silence qui l'endort.
+    atelier_veille(e.moteur, ATELIER_DERRIERE);
+    VERIFIER(e.arrive_au_pas(20) && e.etat().dort == 0 && e.etat().ouverte == 1);
+    // Personne ne lit plus sa prise (la page est figée) : l'écran verrouillé l'arrête, il s'éteint et s'endort seul.
+    atelier_lecture(e.moteur, 0);
+    VERIFIER(devient(e, [](const atelier_etat& x) { return x.lecture == 0; }));
+    VERIFIER(devient(e, [](const atelier_etat& x) { return x.dort == 1 && x.ouverte == 0; }));
+    VERIFIER(e.arrets == 1);
+    const std::uint64_t appels = e.etat().appels;
+    usleep(100000);
+    VERIFIER(e.etat().appels == appels);
+    // Et le relance, endormi ; il joue, et se rendort de même.
+    atelier_lecture(e.moteur, 1);
+    VERIFIER(devient(e, [&](const atelier_etat& x) { return x.lecture == 1 && x.dort == 0 && x.ouverte == 1 && x.appels > appels; }));
+    VERIFIER(e.departs == 2);
+    atelier_lecture(e.moteur, 1);       // déjà : rien
+    atelier_lecture(e.moteur, 0);
+    VERIFIER(devient(e, [](const atelier_etat& x) { return x.dort == 1; }));
+    // Devant : réveillé, arrêté, et il répond.
+    atelier_veille(e.moteur, ATELIER_REVEIL);
+    VERIFIER(e.etat().dort == 0 && e.etat().lecture == 0 && e.departs == 2 && e.arrets == 2);
+    e.app.envoyer(msg::Ping{9});
+    msg::Pong p;
+    VERIFIER(e.app.guetter(p) && p.jeton == 9);
+    // Derrière sans jouer : il dort aussitôt.
+    atelier_veille(e.moteur, ATELIER_DERRIERE);
+    VERIFIER(e.etat().dort == 1);
+}
+
+ESSAI(embarque_l_ecran_verrouille_reprend_le_morceau_ou_il_etait) {
+    // Le déroulé, arrêté dans sa deuxième scène, repart de la mesure où il s'est arrêté ; la boucle, de son début.
+    Embarque e;
+    VERIFIER(e.saluer());
+    ProjetDit p = la_demo(1);
+    p.noter(msg::Reglage{reg::tranche::morceau, 0, id::morceau_nb_scenes, 3});
+    for (std::uint16_t s = 0; s < 3; s++) p.noter(msg::Reglage{reg::tranche::morceau, s, id::scene_cycle, 2});
+    e.ouvrir(p);
+    e.app.envoyer(msg::LireDeroule{1, 1});
+    msg::Deroule d;
+    VERIFIER(e.app.guetter(d, [](const msg::Deroule& x) { return x.lecture == 1 && x.pas_scene > 18; }));
+    atelier_lecture(e.moteur, 0);
+    VERIFIER(e.app.guetter(d, [](const msg::Deroule& x) { return x.lecture == 0; }));
+    VERIFIER(d.scene == 1 && d.mesure == 1);
+    atelier_lecture(e.moteur, 1);
+    VERIFIER(e.app.guetter(d, [](const msg::Deroule& x) { return x.lecture == 1; }));
+    VERIFIER(d.scene == 1 && d.mesure == 1);
+    e.lire();
+    VERIFIER(e.arrive_au_pas(3));
+    atelier_lecture(e.moteur, 0);
+    msg::Position q;
+    VERIFIER(e.app.guetter(q, [](const msg::Position& x) { return x.lecture == 0; }));
+    atelier_lecture(e.moteur, 1);
+    VERIFIER(e.app.guetter(q, [](const msg::Position& x) { return x.lecture == 1; }) && q.pas_morceau < 3);
 }
 
 ESSAI(embarque_la_veille_rend_le_meme_son) {

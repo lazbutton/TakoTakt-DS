@@ -42,11 +42,16 @@ typedef struct atelier_options {
     uint32_t facteur;           /* la puissance : combien de fois la fréquence de la carte calculent les voix, 8, 4 ou 2.
                                  * 0 : celle du Mac (8 à 48 kHz). L'export prend toujours le plus fin. */
     uint32_t fils;              /* les fils qui aident celui du son, de 1 à 8. 0 : ceux du Mac (4). */
+    /* Appelée à chaque fois que la lecture part (joue : 1) ou s'arrête (0), d'où que ça vienne : l'app, un appel, la fin du
+     * morceau, l'écran verrouillé. D'un fil du moteur : elle note et rend la main, sans rien demander au moteur. Peut être
+     * nulle. « pour » lui revient tel quel. */
+    void (*lecture)(void *pour, int joue);
+    void *pour;
 } atelier_options;
 
 /* Tout au choix du moteur. */
 static inline atelier_options atelier_options_neuves(void) {
-    atelier_options o = {(uint32_t)sizeof(atelier_options), 0, 0, 0};
+    atelier_options o = {(uint32_t)sizeof(atelier_options), 0, 0, 0, 0, 0};
     return o;
 }
 
@@ -65,12 +70,26 @@ void atelier_arreter(atelier_moteur *moteur);
  * messages. L'app le voit aussi à sa prise, qui se ferme. */
 int atelier_tourne(const atelier_moteur *moteur);
 
+/* atelier_veille */
+enum {
+    ATELIER_REVEIL = 0,
+    ATELIER_DORT = 1,
+    ATELIER_DERRIERE = 2
+};
+
 /* La veille (dort : 1) : la sortie se ferme, en deux millisecondes de fondu, et plus aucun fil ne tourne. Le morceau, la
  * place de la lecture et les réglages restent. Les messages se lisent toujours, mais aucun ne rouvre la sortie : une note ne
  * s'entend pas, une lecture demandée attend le réveil.
+ * Derrière (dort : 2), pour une app qui n'est plus à l'écran : ce qui joue joue encore, et le moteur s'endort de lui-même dès
+ * que plus rien ne s'entend depuis une seconde. Endormi, atelier_lecture le réveille encore.
  * Le réveil (dort : 0) : ce qui jouait reprend où il en était.
  * Revient quand c'est fait. Un export en cours continue. */
 void atelier_veille(atelier_moteur *moteur, int dort);
+
+/* Lit (lire : 1) ou arrête, sans passer par la prise : l'écran verrouillé, les boutons d'un casque, quand la page de l'app est
+ * figée. Lire refait ce que l'app a lu en dernier (la boucle, ou le morceau d'où il s'est arrêté), et réveille un moteur
+ * endormi. Déjà ainsi : rien. Revient aussitôt ; la dernière demande compte. */
+void atelier_lecture(atelier_moteur *moteur, int lire);
 
 /* Où il en est. */
 typedef struct atelier_etat {
@@ -85,6 +104,7 @@ typedef struct atelier_etat {
     uint32_t decrochages;       /* et ceux où le son a manqué */
     uint32_t facteur;           /* la puissance : les voix à tant de fois la fréquence de la carte */
     uint32_t fils;              /* les fils qui aident celui du son */
+    uint32_t lecture;           /* la lecture tourne */
 } atelier_etat;
 void atelier_regarder(const atelier_moteur *moteur, atelier_etat *etat);
 

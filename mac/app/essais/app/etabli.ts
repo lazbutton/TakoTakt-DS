@@ -42,6 +42,10 @@ export interface OptionsDEtabli {
   fichiers?: Readonly<Record<string, Uint8Array | string>>;
   /** Sans les sections d'essai du socle : une section qui manque dit son nom. */
   nu?: boolean;
+  /** L'annonce du démarrage passe (S452) ; sans rien, non : elle couvrirait deux secondes l'écran qu'on essaie. */
+  reveil?: boolean;
+  /** L'app relancée, sur le dossier et le localStorage de cette coque, fermée : « projet » ne sert plus. */
+  reprendre?: CoqueDEssai;
   /** Sous un doigt (des cibles de 44 points, de vrais touchers) ; sans rien : selon la taille. */
   doigt?: boolean;
 }
@@ -93,10 +97,14 @@ export async function ouvrirEtabli(
 ): Promise<EtabliOuvert> {
   const tactile = options.doigt ?? auDoigt(taille);
   const c = await ouvrirCoque(nom, {
-    fichiers: { 'Demo.atelier': ecrireProjet(options.projet ?? laDemoReprise()), ...options.fichiers },
+    fichiers: {
+      ...(options.reprendre === undefined && { 'Demo.atelier': ecrireProjet(options.projet ?? laDemoReprise()) }),
+      ...options.fichiers,
+    },
+    ...(options.reprendre !== undefined && { reprendre: options.reprendre }),
     taille,
     page: PAGE_DE_L_ETABLI,
-    suite: options.nu === true ? '?nu' : '',
+    suite: `?${[...(options.nu === true ? ['nu'] : []), ...(options.reveil === true ? [] : ['calme'])].join('&')}`,
   });
   // Un doigt : la page le sait (pointer: coarse), et les touchers sont de vrais touchers.
   await c.commande('Emulation.setTouchEmulationEnabled', { enabled: tactile, maxTouchPoints: 5 });
