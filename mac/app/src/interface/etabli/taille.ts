@@ -23,6 +23,9 @@ export interface Quoi {
   readonly pistes: number;
   /** Le fil du son est là : combien il a d'étapes (6 pour un instrument, 5 pour un kit) ; 0 : on n'est pas au son. */
   readonly etapes?: number;
+  /** À PICK, une ligne de familles tient lieu de noms : debout et à l'étroit, elle se met sur deux lignes, et les
+   * écrans lui laissent la hauteur d'une légende de plus. */
+  readonly familles?: boolean;
   /** COMPOSE : debout, la grille prend un peu plus que sa part. */
   readonly compose?: boolean;
   /** Sous un doigt : le « + » des pistes prend ses 44 points, les pistes un peu moins. */
@@ -64,6 +67,8 @@ export interface Taille {
   /** Le fil du son : la ligne du nom, un onglet. Sur un téléphone, les deux partagent une ligne de 44. */
   readonly tete: number;
   readonly onglet: { readonly l: number; readonly h: number };
+  /** Les familles de PICK tiennent sur deux lignes (« Quoi.familles », debout et à l'étroit). */
+  readonly deuxLignes: boolean;
   /** La bande : sa hauteur (sur un téléphone, ce qui reste sous les écrans : de 62 à 130), ses touches blanches. */
   readonly bande: { readonly h: number; readonly touches: number };
   /** Un petit écran d'une colonne (les quatre demandes d'ASK TAKO). */
@@ -130,13 +135,15 @@ export function mesurer(f: Fenetre, quoi: Quoi): Taille {
   let l: number;
   let ho = 0;
   let hc: number;
+  let deuxLignes = false;
 
   if (etapes > 0) {
     // Au son : le nom du son, ses onglets, les écrans de l'étape, la bande.
     ho = c ? COURT.haut : borne(Math.round(H * 0.125), 62, 150);
     hc = c ? 84 : borne(Math.round(H * 0.15), 70, 170);
     const rangees = col === 1 ? 2 : 1;
-    const reste = (): number => H - tete - ho - hc - (2 + rangees) * gv - rangees * hl;
+    deuxLignes = !c && quoi.familles === true && col === 1 && Math.min(lw * col, H) < 700;
+    const reste = (): number => H - tete - ho - hc - (2 + rangees) * gv - (rangees + (deuxLignes ? 1 : 0)) * hl;
     // À l'horizontal : une ligne pour le nom du son et ses onglets, une pour les noms, deux écrans, la bande.
     l = c
       ? Math.min(lw, 2 * (H - COURT.haut - COURT.noms - COURT.bandeMin - 3 * gv))
@@ -193,6 +200,7 @@ export function mesurer(f: Fenetre, quoi: Quoi): Taille {
     etagere: s,
     surEtagere,
     tete,
+    deuxLignes,
     onglet: { l: Math.floor((large - (nOnglets - 1) * 14) / nOnglets), h: ho },
     bande: {
       h: hc,
