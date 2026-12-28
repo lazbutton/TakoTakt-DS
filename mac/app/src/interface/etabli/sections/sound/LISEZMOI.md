@@ -42,3 +42,16 @@ Le nom, les onglets et les mots se partagent 640 points à 844 × 390. Un onglet
 - **Le ciel** (`ciel.ts`, `etapes/pick/choisir.ts`) : une famille est une constellation, un son une étoile, dans l'ordre du nom, douze par page ; les flèches et la molette SOUND passent d'une page à l'autre. Un toucher prend l'étoile ; on glisse de l'une à l'autre et chacune s'entend sans rien écrire ; la dernière est prise quand le doigt se lève, sauf hors du ciel, où le son d'avant revient. Les places des étoiles sont recopiées du dessin, l'essai les compare.
 - **ALL NAMES** (`etapes/pick/Noms.svelte`) : la famille en toutes lettres, par pages si elle ne tient pas. Sur un téléphone, elle prend la place de la bande.
 - **Elle** (`Joue.svelte`) : l'instrument de la piste, qu'on touche pour l'entendre ; pour un kit aussi.
+
+## SOURCE
+
+- Lequel des trois oscillateurs on règle est `etabli.quelDe('spirographe')`, pour les trois écrans : le spirographe (WAVE, UNISON, DETUNE, et le SUB, commun aux trois), TABLE (le kaléidoscope), TUNE (le boulier : SEMI, FINE, LEVEL, et BLEND, commun aux trois).
+- **Toucher à la table la choisit** : TABLE et POSITION prennent l'onde « Table », d'un même geste (`moletteAvec` de `molettes.ts`). WARP et AMOUNT valent pour toute onde et n'y touchent pas. LEVEL monté rallume un oscillateur éteint.
+- Un oscillateur qu'on n'entend pas (éteint, ou à zéro) est plus sombre.
+- Le boulier n'est pas au Pupitre : `Brique` le prend par `dessin`, sa page est `pageDuBoulier`.
+
+## TONE et SHAPE
+
+- **TONE** : l'iris écrit le type du filtre là où la mini-fenêtre du Mac écrit le nom du son ; le toucher passe au suivant (les dix, ceux de la DS compris). Un filtre éteint est plus sombre ; en régler un, ou toucher son type, l'allume. NOISE est le bruit du son, commun aux deux filtres. BODY : les quatre dernières des huit molettes du son, sous les noms qu'il leur donne.
+- **SHAPE** : les montagnes russes pour AMP, FILTER et MOD (attaque, déclin, maintien, relâche), le patineur pour VOICE (jeu, glisse, vélocité, molette de hauteur).
+- Ce que ces écrans ne règlent pas (le délai, le palier et les courbes d'une enveloppe, le suivi et l'enveloppe d'un filtre, le routage) reste dans le son, intact : cela se règle sur le Mac, en Expert.

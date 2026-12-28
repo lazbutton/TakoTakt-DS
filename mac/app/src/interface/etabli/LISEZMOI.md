@@ -187,5 +187,5 @@ Un téléphone tenu debout n'a pas de mise en page : l'app ne se tient qu'à l'h
 
 - Le moteur qui tombe ou qui se tait n'est dit nulle part à l'écran (la fenêtre du Mac le dit dans sa barre) : à S452, ou à qui posera l'annonce.
 - Un morceau sans piste montre des places vides et le « + » ; un morceau qui ne s'ouvre pas n'est annoncé que par `atelier.annonce`, que rien ne montre ici.
-- La ligne des noms d'un téléphone ne garde pas les numéros d'un écran quand on regarde son voisin de place (dans la maquette, OSC 1 2 3 restent allumés devant TABLE et TUNE) : à S421, qui en a besoin.
+- La ligne des noms d'un téléphone ne garde pas les numéros d'une série qu'on a quittée pour un autre écran de la même place. OSC 1 2 3 n'en ont pas besoin (S421) : TABLE et TUNE sont à la place d'à côté, les deux se voient ensemble.
 - Une place partagée n'a qu'un nom par écran : une série dans un volet ne montre que son premier nom sur l'iPad et le Mac.
