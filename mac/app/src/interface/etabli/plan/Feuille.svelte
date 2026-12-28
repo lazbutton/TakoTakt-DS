@@ -86,7 +86,7 @@
         type="button"
         class="section"
         aria-label={PLAN.section(s.section.toUpperCase())}
-        data-page={s.section}
+        data-mene={s.section}
         style:width="{v.col}px"
         onclick={() => aLaSection(s.section)}
       >
@@ -97,7 +97,7 @@
           <button
             type="button"
             aria-label={PLAN.page(s.section.toUpperCase(), p.nom)}
-            data-page="{s.section}.{p.nom}"
+            data-mene="{s.section}.{p.nom}"
             style:width="{v.w}px"
             style:height="{v.hauteur}px"
             onclick={() => ouvrir(p)}

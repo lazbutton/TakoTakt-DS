@@ -91,7 +91,7 @@ describe('les pistes, le plan et les annonces', () => {
     await e.annuler();
     await e.annuler();
     await e.annuler();
-    expect(await morceau(e)).toBe(avant);
+    expect(JSON.parse(await morceau(e))).toEqual(JSON.parse(avant));
     expect(await niveau(e, BASSE)).toBeGreaterThan(SILENCE);
     expect(await niveau(e, double)).toBeLessThan(SILENCE);
   });
@@ -135,8 +135,8 @@ describe('les pistes, le plan et les annonces', () => {
   it('le plan mène à chacune de ses pages en un toucher', async () => {
     const e = await ouvrirEtabli('pistes-plan', TAILLES.iphone);
     await e.nom(ETABLI.dire.plan);
-    await e.attendre('le plan', `document.querySelector('[data-feuille="plan"] [data-page]') !== null`);
-    const pages = await e.page<string[]>(`[...document.querySelectorAll('[data-page]')].map((b) => b.dataset.page)`);
+    await e.attendre('le plan', `document.querySelector('[data-feuille="plan"] [data-mene]') !== null`);
+    const pages = await e.page<string[]>(`[...document.querySelectorAll('[data-mene]')].map((b) => b.dataset.mene)`);
     expect(pages).toEqual(expect.arrayContaining(['song', 'compose', 'sound', 'mix', 'live']));
     expect(await e.debordements()).toEqual([]);
     expect(await e.cibles()).toEqual([]);
@@ -156,7 +156,7 @@ describe('les pistes, le plan et les annonces', () => {
     expect(await e.debordements()).toEqual([]);
     await photographier(e, 'mac-pistes');
     await e.nom(ETABLI.dire.plan);
-    await e.attendre('le plan', `document.querySelector('[data-page]') !== null`);
+    await e.attendre('le plan', `document.querySelector('[data-mene]') !== null`);
     expect(await e.debordements()).toEqual([]);
     await photographier(e, 'mac-plan');
   });
@@ -165,7 +165,7 @@ describe('les pistes, le plan et les annonces', () => {
 async function dansLePlan(e: EtabliOuvert, page: string): Promise<void> {
   const [x, y] = await e.attendre<[number, number]>(
     `la page « ${page} » du plan`,
-    `(() => { const b = document.querySelector('[data-page=${s(page)}]'); if (!b) return null;
+    `(() => { const b = document.querySelector('[data-mene=${s(page)}]'); if (!b) return null;
       const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`,
   );
   await e.doigt(x, y);
