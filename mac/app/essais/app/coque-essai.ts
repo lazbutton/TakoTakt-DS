@@ -54,8 +54,10 @@ import {
 import { attendreLaFin, vivant } from './processus.ts';
 
 const BUILD = join(import.meta.dirname, '..', '..', '..', 'build');
-/** Ce qu'une coque embarque, compilé par « npm run construire ». */
-export const PAGE = join(BUILD, 'app', 'coque', 'index.html');
+/** Ce qu'une coque embarque, compilé par « npm run construire » : la fenêtre du Mac, sur laquelle s'essaie le pont. */
+export const PAGE = join(BUILD, 'app', 'coque', 'fenetre.html');
+/** L'établi, la page que montre une coque (S410) : c'est par « ouvrirEtabli » d'etabli.ts qu'on l'ouvre. */
+export const PAGE_DE_L_ETABLI = join(BUILD, 'app', 'coque', 'index.html');
 /** Le moteur compilé par « make -C mac moteur », ou celui que dit ATELIER_AUTRE_MOTEUR. */
 export const MOTEUR = process.env['ATELIER_AUTRE_MOTEUR'] ?? join(BUILD, 'moteur', 'atelier-moteur');
 /** Ce qu'on attend au plus d'un fait : assez pour une machine très chargée. */
@@ -113,6 +115,9 @@ export interface OptionsDeCoque {
   fichiers?: Readonly<Record<string, Uint8Array | string>>;
   /** La taille de ce que montre la fenêtre ; sans rien : celle du Mac, 1440 × 900. */
   taille?: readonly [number, number];
+  /** La page à ouvrir, et ce qui suit son adresse (« ?nu ») ; sans rien : la fenêtre du Mac (PAGE). */
+  page?: string;
+  suite?: string;
 }
 
 export interface CoqueDEssai {
@@ -260,7 +265,7 @@ export async function toutFermerLesCoques(): Promise<void> {
  */
 export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Promise<CoqueDEssai> {
   for (const [quoi, chemin] of [
-    ['la page d’une coque (npm run construire)', PAGE],
+    ['la page d’une coque (npm run construire)', options.page ?? PAGE],
     ['le moteur (make -C mac moteur)', MOTEUR],
   ] as const) {
     if (!existsSync(chemin)) throw new Error(`il manque ${quoi} : ${chemin}`);
@@ -629,7 +634,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
     deviceScaleFactor: 1,
     mobile: false,
   });
-  await cdp.commander('Page.navigate', { url: pathToFileURL(PAGE).href });
+  await cdp.commander('Page.navigate', { url: pathToFileURL(options.page ?? PAGE).href + (options.suite ?? '') });
   let patience: NodeJS.Timeout | undefined;
   await Promise.race([
     dessinee,
