@@ -37,14 +37,23 @@ final class Page: NSObject, WKNavigationDelegate {
         vue.isOpaque = false
         vue.backgroundColor = .black
         vue.scrollView.backgroundColor = .black
+        // Ni zoom ni rebond : la page ne défile jamais, et un doigt qui glisse règle (le reste est dans sa feuille de
+        // style et son « viewport »).
         vue.scrollView.bounces = false
+        vue.scrollView.isScrollEnabled = false
+        vue.scrollView.pinchGestureRecognizer?.isEnabled = false
         vue.scrollView.contentInsetAdjustmentBehavior = .never
+        // Le clavier d'un nom peut laisser la page remontée : elle redescend quand il s'en va.
+        NotificationCenter.default.addObserver(self, selector: #selector(clavierParti),
+                                               name: UIResponder.keyboardDidHideNotification, object: nil)
         vue.allowsLinkPreview = false
         #if DEBUG
         vue.isInspectable = true
         #endif
         vue.load(URLRequest(url: Self.accueil))
     }
+
+    @objc private func clavierParti() { vue.scrollView.contentOffset = .zero }
 
     /// La page ne va nulle part ailleurs.
     func webView(_ vue: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {

@@ -28,6 +28,12 @@
   touch-action: none;
   overscroll-behavior: none;
 }
+/* La fenêtre du Mac peint son fond dans la page ; sous l'établi il serait gris, et se verrait dès que la vue web
+   remonte d'un cran (le clavier du téléphone). */
+html:has(.etabli-page),
+html:has(.etabli-page) body {
+  background: #000;
+}
 .etabli-page button {
   border: 0;
   padding: 0;

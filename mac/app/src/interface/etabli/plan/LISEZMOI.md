@@ -1,6 +1,6 @@
 # plan : le nom du morceau
 
-`Feuille.svelte` est la feuille `plan` du socle (`etabli.ouvrir('plan')`) : les cinq sections, et sous chacune ses pages avec leur écran en petit, les mêmes briques que la page, avec les vraies valeurs. Le nom d'une section y mène ; une page aussi, en un toucher. Les vignettes prennent la plus grande taille qui tient sans défiler (`taille.ts`).
+`Feuille.svelte` est la feuille `plan` du socle (`etabli.ouvrir('plan')`) : les cinq sections, et sous chacune ses pages avec leur écran en petit, les mêmes briques que la page, avec les vraies valeurs. Le nom d'une section y mène ; une page aussi, en un toucher. Les vignettes prennent la plus grande taille qui tient sans défiler (`taille.ts`) ; le nom d'une section compte pour 44 points de haut, sa hauteur sous un doigt. Sur un iPhone SE à huit pistes, même les plus petites ne tenaient pas : elles se serrent alors davantage (`SERRE`, `MINI_BAS`, S450).
 
 ## Dire ses pages
 

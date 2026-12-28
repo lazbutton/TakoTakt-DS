@@ -32,6 +32,9 @@ struct Atelier: App {
                     .background(.black)
                     .statusBarHidden()
                     .persistentSystemOverlays(.hidden)
+                    // Un glissé parti d'un bord règle d'abord une molette ou joue une note : le système attend un second
+                    // glissé pour ouvrir son centre de notifications ou rentrer à l'accueil.
+                    .defersSystemGestures(on: .all)
                     // « Ouvrir avec » : un morceau ou un projet de la DS donné par une autre app (Fichiers/Recus.swift).
                     .onOpenURL { Recus.partage.recevoir($0) }
             }

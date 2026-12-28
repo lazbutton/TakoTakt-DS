@@ -3,7 +3,7 @@
 // fois que l'interface est dessinée. Il reçoit « tour » (le lancement, ATELIER_TOUR) et « page » (1, puis 2 si la page est
 // tombée), et trois fonctions : dire(texte), sur la sortie de l'app ; moteur(), où en est le moteur (atelier_regarder) ;
 // tomber(), qui arrête le programme de la page comme iOS le ferait ; ouvrirAvec(nom), qui donne à l'app un fichier de son
-// dossier comme le ferait Fichiers (S411). Rien de ceci n'entre dans l'app d'un iPhone.
+// dossier comme le ferait Fichiers (S411) ; orienter(cote), qui couche l'appareil, l'encoche de ce côté (S450). Rien de ceci n'entre dans l'app d'un iPhone.
 
 #if targetEnvironment(simulator)
 import WebKit
@@ -49,6 +49,7 @@ enum Essai {
         const moteur = () => webkit.messageHandlers.essaiMoteur.postMessage('');
         const tomber = () => { webkit.messageHandlers.essai.postMessage({ tomber: true }); return new Promise(() => {}); };
         const ouvrirAvec = (nom) => webkit.messageHandlers.essai.postMessage({ ouvrirAvec: nom });
+        const orienter = (cote) => webkit.messageHandlers.essai.postMessage({ orienter: cote });
         \(script)
         """
         vue.callAsyncJavaScript(corps, arguments: ["tour": tour, "page": page], in: nil, in: .page) { resultat in
@@ -77,6 +78,13 @@ enum Essai {
             if let texte = mots["dire"] as? String { dire("essai", texte) }
             // Ce que fait iOS quand on touche un fichier dans Fichiers : la même porte que « onOpenURL ».
             if let nom = mots["ouvrirAvec"] as? String { Recus.partage.recevoir(Dossier.racine.appendingPathComponent(nom)) }
+            // L'encoche à gauche : l'iPhone tourné vers la gauche, que UIKit nomme « landscapeRight » ; et l'inverse.
+            if let cote = mots["orienter"] as? String {
+                let sens: UIInterfaceOrientationMask = cote == "gauche" ? .landscapeRight : .landscapeLeft
+                message.webView?.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: sens)) {
+                    dire("essai", "orientation refusée : \($0)")
+                }
+            }
             if mots["tomber"] != nil {
                 tombe = true
                 message.webView?.perform(NSSelectorFromString("_killWebContentProcess"))
