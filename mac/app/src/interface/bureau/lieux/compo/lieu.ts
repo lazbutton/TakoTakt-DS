@@ -1,30 +1,68 @@
-// COMPO, en attendant la grille (S610, qui réécrit ce fichier) : le bras choisi, en grand, qui joue ce qu'il joue.
-import { instrumentDe } from '../../../etabli/pistes/loi';
-import { atelier } from '../../../etat/atelier.svelte';
-import { pageDeQuiJoue } from '../../../pupitre/pages';
+// COMPO : ce que joue le bras choisi, et de quoi l'écrire. En haut le dessin de la mesure ; dessous la ligne A B C D ; la
+// grille d'une mélodie et d'une basse, ou la bande de pas des accords, de l'arpège et d'une boucle ; les réglages du pas.
+// `compo` de la maquette (outils/maquettes_bureau/source/compo.js). Tout ce qui fait quelque chose est dans ../../compo/.
+//
+// À venir : la grille d'un kit (S611), la suite d'accords au-dessus du dessin et ce qui se règle du motif (S612), ce qu'on
+// joue en bas (S614).
+import { bande } from '../../compo/bande';
+import { leDessin, pasDuDessin } from '../../compo/dessin';
+import { ecriture } from '../../compo/etat.svelte';
+import { grille, hauteurs, NOMS } from '../../compo/grille';
+import { ligne, LIGNE } from '../../compo/ligne';
+import { reglages, REGLAGES } from '../../compo/reglages';
+import { touche } from '../../compo/touches';
 import { poserUnDessin } from '../../dessin';
-import type { Lieu } from '../../page';
+import type { Lieu, Zone } from '../../page';
+
+/** Le dessin, en unités par point de dalle : sa part de la hauteur, entre deux bornes. */
+const [PART, PETIT, GRAND] = [0.42, 1.7, 3.1] as const;
+/** L'air sous le dessin, sous la ligne, sur les réglages. */
+const [SOUS_LUI, SOUS_LA_LIGNE, SUR_LES_REGLAGES] = [6, 4, 10] as const;
 
 export const lieu: Lieu = {
   besoins: () => ({ bras: true, droite: true, bas: 0 }),
-  // Le panneau de droite, dès que S602 l'a posé.
   droite: () => 'son',
   zones(b) {
-    const z = Math.min(b.l / 128, b.h / 64, 4);
-    const [l, h] = [128 * z, 64 * z];
-    return [
-      {
-        nom: 'le bras qui joue',
-        x: b.x + (b.l - l) / 2,
-        y: b.y + (b.h - h) / 2,
-        l,
-        h,
-        dessiner(X) {
-          const t = atelier.piste;
-          const i = instrumentDe(atelier.projet, t);
-          poserUnDessin(X, i === null ? null : pageDeQuiJoue(t, i.dessin, () => atelier.joue), 0, 0, z, { bord: 0 });
-        },
+    const { sorte } = ecriture;
+    const z = Math.min(b.l / 128, Math.max(PETIT, (b.h * PART) / 64), GRAND);
+    const dessin: Zone = {
+      nom: 'le dessin des pas',
+      x: b.x + (b.l - 128 * z) / 2,
+      y: b.y + 4,
+      l: 128 * z,
+      h: 64 * z,
+      dessiner(X, l, h) {
+        poserUnDessin(X, leDessin(), 0, 0, z, { bord: 0 });
+        X.cible(0, 0, l, h, {
+          nom: 'dessin des pas',
+          nue: true,
+          faire(g) {
+            const k = pasDuDessin(g.x / z);
+            if (k === null) return;
+            ecriture.toucher(k);
+            ecriture.prendre(ecriture.notes.some((x) => x.k === k) ? [k] : []);
+          },
+        });
       },
+    };
+    const yl = dessin.y + dessin.h + SOUS_LUI;
+    const laLigne: Zone = { nom: 'la ligne', x: b.x, y: yl, l: b.l, h: LIGNE, air: [6, 0, 4, 0], dessiner: ligne };
+    if (sorte === null) return [dessin, laLigne];
+    const yg = yl + LIGNE + SOUS_LA_LIGNE;
+    const yr = b.y + b.h - REGLAGES;
+    const h = yr - SUR_LES_REGLAGES - yg;
+    const enLignes = sorte === 'note' || sorte === 'degre';
+    return [
+      dessin,
+      laLigne,
+      ...(enLignes
+        ? [
+            { nom: 'les hauteurs', x: b.x, y: yg, l: NOMS, h, air: [4, 0, 0, 0], dessiner: hauteurs } as const,
+            { nom: 'la grille', x: b.x + NOMS, y: yg, l: b.l - NOMS, h, air: [0, 1, 2, 1], dessiner: grille } as const,
+          ]
+        : [{ nom: 'la bande', x: b.x, y: yg, l: b.l, h, air: [1, 1, 2, 1], dessiner: bande } as const]),
+      { nom: 'le pas', x: b.x, y: yr, l: b.l, h: REGLAGES, air: [6, 2, 4, 2], dessiner: reglages },
     ];
   },
+  touche,
 };

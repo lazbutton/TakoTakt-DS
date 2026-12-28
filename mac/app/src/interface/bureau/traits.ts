@@ -3,7 +3,8 @@
 import type { Contexte } from './page';
 import type { Actes } from './souris';
 import type { Teinte, Toile } from '../bras/toile';
-import { BLANC, choix, CLAIR, forme, grain, largeurMot, mot, MOT, rond, trait, type Cote } from '../bras/traits';
+import { lumiere } from '../pupitre/ecrans/toile-hd.js';
+import { arc, BLANC, choix, CLAIR, forme, grain, largeurMot, mot, MOT, rond, trait, type Cote } from '../bras/traits';
 
 export * from '../bras/traits';
 export { fleche, lecture, signe } from '../bras/signes';
@@ -17,6 +18,31 @@ const ROUGE: Teinte = [1, 12 / 31, 14 / 31];
 export const chevronBas = (E: Toile, x: number, y: number, n: number = CLAIR): void =>
   trait(E, [[x, y - 2], [x + 4, y + 2.5], [x + 8, y - 2]], n); // prettier-ignore
 
+/** Une poussière de petits points du même gris : le fond d'une grille. D'un seul coup de pinceau, parce qu'elle en a mille. */
+export function semis(E: Toile, points: Iterable<readonly [number, number]>, n: number, r = 0.7): void {
+  const c = E.prendre(E.vue({ z: 1 }));
+  const l = lumiere(n) * 255;
+  c.fillStyle = `rgb(${Math.round(l * 0.975)},${Math.round(l * 0.985)},${Math.round(l)})`;
+  c.beginPath();
+  for (const [x, y] of points) {
+    c.moveTo(x + r, y);
+    c.arc(x, y, r, 0, 2 * Math.PI);
+  }
+  c.fill();
+}
+/** Un pavé aux coins ronds : une note, une case. */
+export const pave = (x: number, y: number, l: number, h: number, r: number): [number, number][] => [
+  ...arc(x + l - r, y + r, r, r, 0, 0.25),
+  ...arc(x + l - r, y + h - r, r, r, 0.25, 0.5),
+  ...arc(x + r, y + h - r, r, r, 0.5, 0.75),
+  ...arc(x + r, y + r, r, r, 0.75, 1),
+  [x + l - r, y],
+];
+export function corbeille(E: Toile, x: number, y: number, n: number): void {
+  trait(E, [[x - 5, y - 4], [x + 5, y - 4]], n); // prettier-ignore
+  trait(E, [[x - 2, y - 4], [x - 2, y - 6], [x + 2, y - 6], [x + 2, y - 4]], n); // prettier-ignore
+  trait(E, [[x - 4, y - 3], [x - 3.2, y + 6], [x + 3.2, y + 6], [x + 4, y - 3]], n); // prettier-ignore
+}
 /** Le rond d'un bras : plein, on l'entend ; vide, il est coupé. */
 export function voyant(E: Toile, x: number, y: number, plein: boolean, teinte: Teinte | null): void {
   rond(E, x, y, 4.6, plein ? BLANC : MOT);

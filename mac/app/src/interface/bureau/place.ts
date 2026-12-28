@@ -99,6 +99,12 @@ export function ligneDuBras(bras: Boite, i: number): Boite {
   const h = Math.min(LIGNE, (bras.h - y0 - MOTS) / BRAS_MAX);
   return { x: bras.x, y: bras.y + y0 + i * h, l: bras.l, h };
 }
+/** Celui que touche ce point de la pieuvre (en points de sa dalle), de 0 à n − 1 : l'écart de leurs touches est celui du
+ * dessin « tablette-joue ». */
+export function brasSous(x: number, n: number): number {
+  const ecart = n > 4 ? (n > 6 ? 102 : 98) / (n - 1) : 31;
+  return Math.min(Math.max(Math.round((x - 64) / ecart + (n - 1) / 2), 0), Math.max(n - 1, 0));
+}
 /** La rangée des mots, sous les huit lignes. */
 export function rangeeDesMots(bras: Boite): Boite {
   const r = ligneDuBras(bras, BRAS_MAX);

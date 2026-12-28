@@ -244,6 +244,15 @@ export class Ecran {
     dessiner: () => this.image(),
   };
 
+  /** Ce qu'un clic vient de changer se dessine tout de suite, sans attendre la prochaine image. */
+  montrer(): void {
+    if (battement.direct === null) return;
+    flushSync();
+    if (!this.dessinable.sale) return;
+    this.dessinable.sale = false;
+    this.image();
+  }
+
   private image(): void {
     const T = this.toile;
     const { l, h } = untrack(() => this.mesure);

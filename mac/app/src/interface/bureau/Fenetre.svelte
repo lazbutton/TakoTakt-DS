@@ -16,6 +16,7 @@
   import { BUREAU } from '../textes/bureau-socle';
   import { clavier } from './clavier';
   import { commander } from './commandes';
+  import { ecriture } from './compo/etat.svelte';
   import { ecran } from './ecran.svelte';
   import { bureau, LIEUX } from './etat.svelte';
   import Feuilles from './Feuilles.svelte';
@@ -53,6 +54,7 @@
     const droit = e.button === 2 || e.ctrlKey;
     if (!droit) canvas.setPointerCapture(e.pointerId);
     ecran.souris.appuyer(...point(e), e.timeStamp, touches(e), droit);
+    ecran.montrer();
   }
   function lever(e: PointerEvent, annule = false): void {
     ecran.souris.lacher(annule);
@@ -118,6 +120,7 @@
         bureau,
         ecran,
         clavier,
+        ecriture,
         magasin,
         lieux,
         battement,
