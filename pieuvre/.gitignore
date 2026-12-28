@@ -14,5 +14,8 @@ banc/*.map
 essais/interface
 essais/interface_32
 essais/commun
+essais/duel
+essais/duel_ancienne_*
+essais/duel_nouvelle_*
 essais/planche_*
 !essais/planche_*.c

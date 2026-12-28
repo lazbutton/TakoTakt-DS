@@ -297,7 +297,7 @@ static const struct { const char *fr, *en; } MESSAGES[] =
     { "Un rendu est déjà en cours", "ALREADY RENDERING" },
     { "La carte refuse le fichier", "CAN'T WRITE ON THE CARD" },
     { "Pas de partage ici", "NO SHARING HERE" },
-    { "%s.wav est rendu", "%1.wav IS READY" },
+    { "%s.wav est rendu", "%1.WAV IS READY" },
     { "Glisse vers le Lab : %s", "SWIPE TO THE LAB · %1" },
     { "Rendu annulé", "RENDER CANCELLED" },
     { "Un sample a changé : à refaire", "A SAMPLE CHANGED · START AGAIN" },
