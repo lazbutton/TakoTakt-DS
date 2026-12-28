@@ -5,7 +5,8 @@
 #                               (outils/mesurer.sh). 1, 3, 4, 5, SAUTS=1 : comme dans le Makefile de la racine, qui les explique.
 #   … MESURE=2 PAGE=2           la même, une autre page ouverte : 1 Pas, 2 Son › FILTER (l'iris vit), 3 la même sans que rien ne
 #                               vive en haut, 4 Accords, 5 Live › Jouer, 9 elle se promène seule sur toutes ;
-#                               10 à 14 Pas, piste par piste, 15 à 19 leur piste entière. Sans PAGE : Réglages › Lecture.
+#                               10 à 14 Pas, piste par piste, 15 à 19 leur piste entière ; 20 Accords, 21 la tonalité ; 30 à 35 les
+#                               sections de Réglages, 36 les réseaux ; 40 à 43 Live. Sans PAGE : Réglages › Lecture.
 #   make -C pieuvre/essais      les essais, sur le Mac
 #   make -C pieuvre clean
 #

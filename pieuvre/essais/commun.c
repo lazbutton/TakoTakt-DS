@@ -2,7 +2,7 @@
 // l'amène dans l'état d'une planche de maquette/reference/, et la ligne d'état, le rail, les onglets, une case… sont comparés à la
 // même place. Puis les textes, la cadence, la musique relevée, les moments.   ./commun
 //
-// Une fiche qui refait une page ajoute ici, ou dans son propre essai, ses états  : `toucher` et `touche` y mènent l'interface, puis `compare`.
+// Une fiche qui refait une page met ses états dans son commun_….h : `toucher` et `touche` y mènent l'interface, puis `compare` (l'exemple : `pas`).
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -244,11 +244,23 @@ static void passages(void)
     toucher(W_BOUTON, B_GARDER); verifier(ui_essai_moment() == BOCAL, "garder : KEPT");
 }
 
+// Une page, un fichier : chaque fiche a le sien.
+#include "commun_accords.h"
+#include "commun_lecture.h"
+#include "commun_midi.h"
+#include "commun_projet.h"
+#include "commun_jouer.h"
+#include "commun_tenir.h"
+static const struct { const char *nom; void (*essai)(void); } PAGES[] = { { "accords", essai_accords }, { "lecture", essai_lecture }, { "midi", essai_midi }, { "projet", essai_projet }, { "jouer", essai_jouer }, { "tenir", essai_tenir } };
+#define NB_PAGES_ESSAI ((int)(sizeof PAGES / sizeof PAGES[0]))
+
 int main(int argc, char **argv)
-{   // ./commun un.sds autre.sds : ces morceaux seulement
+{   // ./commun un.sds autre.sds : ces morceaux seulement ; ./commun accords : cette page seulement
     cadence_libre = true;
+    for (int i = 0; argc == 2 && i < NB_PAGES_ESSAI; i++) if (!strcmp(argv[1], PAGES[i].nom)) { PAGES[i].essai(); printf("%d contrôles, %d échecs\n", controles, echecs); return echecs ? 1 : 0; }
     if (argc > 1) { for (int i = 1; i < argc; i++) { char nom[16]; snprintf(nom, sizeof nom, "morceau%d", i); morceau(argv[i], nom); } return echecs ? 1 : 0; }
     morceau("../../morceaux/moon_and_it_went_like.sds", "moon"); morceau("../../morceaux/red_blue.sds", "red_blue");
-    pages(); pas(); filtre(); textes(); cadence(); musique(); passages();
+    pages(); pas(); filtre(); for (int i = 0; i < NB_PAGES_ESSAI; i++) PAGES[i].essai();
+    textes(); cadence(); musique(); passages();
     printf("%d contrôles, %d échecs\n", controles, echecs); return echecs ? 1 : 0;
 }

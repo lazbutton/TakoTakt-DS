@@ -17,12 +17,17 @@ TRAIT := $(wildcard ../source/trait/*.c)
 DESSINS := $(wildcard ../source/dessins/*.c)
 ENTETES := $(wildcard ../source/trait/*.h ../source/dessins/*.h *.h)
 
-tout: fabrique trait poulpe pas moments comparer commun interface interface_32
+# Les dessins d'une page : planche_<page>.c, et references-<page>.mjs, qui en fait dessiner les planches par la maquette (l'exemple : pas.c).
+# Chaque fiche a les siens ; rien à ajouter ici.
+PLANCHES := $(patsubst %.c,%,$(wildcard planche_*.c))
+
+tout: fabrique trait poulpe pas moments $(PLANCHES) comparer commun interface interface_32
 	mkdir -p captures/interface
 	./trait
 	./poulpe
 	./pas
 	./moments
+	@set -e; for p in $(PLANCHES); do echo ./$$p; ./$$p; done
 	./commun
 	cd captures/interface && ../../interface && ../../interface_32
 
@@ -30,11 +35,8 @@ tout: fabrique trait poulpe pas moments comparer commun interface interface_32
 fabrique:
 	node ../outils/tables.mjs --verifier
 	node ../outils/lettres.mjs --verifier
-	node references.mjs --verifier
-	node references-poulpe.mjs --verifier
-	node references-pas.mjs --verifier
 	node ../outils/cuire.mjs --verifier
-	node references-moments.mjs --verifier
+	@set -e; for r in references*.mjs; do echo $$r; node $$r --verifier; done
 
 COMMUN := comparer.c $(filter-out ../source/trait/ecrans.c,$(TRAIT)) $(DESSINS) $(ENTETES)
 trait: trait.c ecran_type.c $(COMMUN)
@@ -43,6 +45,8 @@ poulpe: poulpe.c $(COMMUN)
 	$(CC) $(CFLAGS) -o $@ $(filter %.c,$^) -lz -lm
 pas: pas.c $(COMMUN)
 	$(CC) $(CFLAGS) -o $@ $(filter %.c,$^) -lz -lm
+planche_%: planche_%.c $(COMMUN)
+	$(CC) $(CFLAGS) -o $@ $(filter %.c,$^) -lz -lm
 moments: moments.c films_repos.c $(wildcard ../source/moments/*.[ch]) $(COMMUN)
 	$(CC) $(CFLAGS) -o $@ $(filter %.c,$^) -lz -lm
 
@@ -50,7 +54,7 @@ comparer: comparer.c ../source/trait/couleurs.c $(ENTETES)
 	$(CC) $(CFLAGS) -DCOMPARER_SEUL -o $@ $(filter %.c,$^) -lz
 
 clean:
-	rm -rf trait poulpe pas moments comparer commun interface interface_32 captures build *.dSYM
+	rm -rf trait poulpe pas moments $(PLANCHES) comparer commun interface interface_32 captures build *.dSYM
 
 .PHONY: tout fabrique clean
 

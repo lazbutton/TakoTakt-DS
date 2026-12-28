@@ -60,3 +60,7 @@ static void reglages_pistes(void)
         rack_x(4, y, 248, h, 0, R_SANS_NOM, C_ACCENT, ids, 3, LARGEURS, 70);
     }
 }
+
+// L'écran du haut : à refaire (P11)
+static void haut_lecture(void) { haut_connexion(); }
+static void haut_pistes(void) { haut_connexion(); }

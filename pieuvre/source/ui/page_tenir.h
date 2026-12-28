@@ -229,3 +229,6 @@ static void toucher_mix(const widget_t *w, int px, int py)
     if (v != champ_lire(w->id))
         champ_ecrire(w->id, v);
 }
+
+// L'écran du haut de Tenir : à refaire (P15)
+static void haut_gestes(void) { haut_live(); }

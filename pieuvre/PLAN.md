@@ -6,9 +6,10 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 
 **La maquette fait foi** : l'artefact « TakoTakt DS · maquette », tes mots « Parfait » compris. 19 fiches en cinq vagues, trois livraisons installables.
 
-## Où on en est (28 décembre 2026, 2 h 45)
+## Où on en est (28 décembre 2026, midi)
 
-- **La vague 0 est lancée**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
+- **La vague 2 est lancée** : « continue les fiches » (le 28 décembre à 11 h 40), avant l'essai de la livraison 1 sur ta DS. Les six fiches partent ensemble ; la vague 3 suit dès qu'elles sont fusionnées, et tout s'arrête avant ta carte (P32). Ton avis sur la vraie DS reste le bienvenu à tout moment : si le trait ne va pas, il se corrige dans un seul endroit, `source/trait/`, sans refaire les pages.
+- **La vague 0 est faite**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
 - **La vague 1 est autorisée** (« Oui, enchaîne », le 28 décembre) : chaque fiche part dès que ce qu'elle attend est prêt, et tout s'arrête à la livraison 1. La page Son se fusionne dans `main`, en local, dès qu'elle est finie (« Fusionne la page Son dans main dès qu'elle est finie »). Pousser reste à toi.
 - **P00 est faite** : la maquette, ses images de référence et ce plan sont dans le dépôt.
 - **P01, le crayon, est faite** et fusionnée dans `pieuvre` : l'écran du bas type sort au pixel près, l'iris sans pixel faux, les temps sont meilleurs que ceux de l'essai (tableau plus bas). Elle a tourné en Opus 5.6 et non en Fable : l'app ne l'a pas permis depuis cette session.
@@ -17,9 +18,9 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 - **P02 est faite et acceptée** (« Oui, elles me vont », le 28 décembre à minuit) : la nouvelle page Son et tout ce qui manquait (le clavier, les projets, les sons de la carte, le groupe, le miroir). 86 états, contre 53 : la maquette couvre toutes les pages du jeu.
 - **La page Son du jeu est finie et dans `main`** (`32fdde1c`, en local), la suite entière de la DS et du Lab repassée : 0 échec. Ses sous-pages, ses cases grises et ses noms sont ceux de la maquette. `main` est repris dans `pieuvre`.
 - **P03, la copie, est faite** : `takotakt-pieuvre.nds` (`make -C pieuvre`). L'interface est découpée, une page par fichier ; ce qui est sur toutes les pages est au trait et comparé à la maquette (la ligne d'état, la bande, le pied, le rail, les onglets, les cases, les boutons, l'accueil), les moments passent après les gestes, l'écran est en anglais. Les pages elles-mêmes ont encore leur ancien dessin, aux nouvelles teintes, sauf l'onglet FILTER, où l'iris vit déjà : le modèle des fiches d'après. Dans melonDS, elle fait le tour de toutes les pages en jouant, ouvre un projet, passe au Lab et en revient : aucun décrochage. Elle coûte moins que celle d'aujourd'hui sur toutes les pages mesurées (tableau plus bas).
-- **P05, la page Pas, est faite** : les cinq pistes, en haut et en bas, comparées à la maquette ; les cinq dessins montrent ce qui joue. **La livraison 1 est prête** : `make -C pieuvre` donne `takotakt-pieuvre.nds` ; quoi regarder, et ce qu'il faut savoir de tes morceaux, est dans `ESSAYER.md`. Rien n'est vu sur une vraie DS : **tout s'arrête là, en attendant ton avis**.
+- **P05, la page Pas, est faite** : les cinq pistes, en haut et en bas, comparées à la maquette ; les cinq dessins montrent ce qui joue. **La livraison 1 est prête** : `make -C pieuvre` donne `takotakt-pieuvre.nds` ; quoi regarder, et ce qu'il faut savoir de tes morceaux, est dans `ESSAYER.md`. Rien n'est vu sur une vraie DS.
 - **La mémoire a de la marge**, contrairement à ce que ce plan disait : les samples d'un projet ont 2 048 000 octets au plus, il en reste 840 000 au-delà pour le Wi-Fi et le reste, et le passage au Lab rend d'abord la place des samples. La limite devient : **2 800 000 octets libres au moins** (`MESURE=2`, ligne « Memoire » ; 2 889 512 après P05), soit 90 Ko pour la suite.
-- **La livraison 1 attend ton avis sur ta vraie DS** : `pieuvre/ESSAYER.md` dit quoi regarder. Rien de la vague 2 ne part avant. À corriger ensuite : le tour de toutes les pages monte à 81 % au pire (mesuré par le pilote ; 79 par la fiche), sur une page qui a encore son ancien dessin ; la page Pas, 76.
+- **La livraison 1 attend toujours ton avis sur ta vraie DS** : `pieuvre/ESSAYER.md` dit quoi regarder. À corriger ensuite : le tour de toutes les pages monte à 81 % au pire (mesuré par le pilote ; 79 par la fiche), sur une page qui a encore son ancien dessin ; la page Pas, 76.
 
 ## La page Son en cours : comment elle entre
 
@@ -157,7 +158,7 @@ Ce que ça impose à toutes les fiches :
 | **2 · Compo et Live** | Tout, sauf la page Son. | vague 2 |
 | **3 · takotakt** | Tout, la nouvelle page Son comprise, au nom de `takotakt.nds`. | vague 4 |
 
-**Rien de la vague 2 ne part avant ton avis sur la livraison 1.** Si le trait ne va pas sur ton écran, c'est là que ça se corrige, dans un seul fichier.
+La vague 2 devait attendre ton avis sur la livraison 1 ; tu l'as lancée avant (« continue les fiches », le 28 décembre). Si le trait ne va pas sur ton écran, cela se corrige toujours au même endroit, le crayon.
 
 ## Les vagues
 
@@ -169,7 +170,7 @@ Ce que ça impose à toutes les fiches :
 | **1** | P03 · La copie | Fable 5.2 | `high` | L | P01, **la page Son dans `main`** |
 | | P04 · Les moments cuits | Opus 5.6 | `high` | M | P01 |
 | | P05 · Pas | Opus 5.6 | `high` | L | P03 |
-| **2** | P10 · Accords | Sonnet 5.6 | `high` | M | **livraison 1 acceptée** |
+| **2** | P10 · Accords | Sonnet 5.6 | `high` | M | P05 (ton « continue les fiches ») |
 | | P11 · Réglages : Lecture, Pistes | Sonnet 5.6 | `high` | M | idem |
 | | P12 · Réglages : MIDI, Réseaux, Groupe | Opus 5.6 | `high` | L | idem, P02 |
 | | P13 · Réglages : Projet, Écran ; le clavier | Sonnet 5.6 | `high` | L | idem, P02 |

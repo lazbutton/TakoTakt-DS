@@ -369,3 +369,8 @@ static void haut_connexion(void)
         "Décrochages %lu · %d voix permises sur %d", (unsigned long)CX.decrochages, CX.permises, CX.du_mode);
     d_clip_tout();
 }
+
+// L'écran du haut : à refaire (P12)
+static void haut_midi(void) { haut_connexion(); }
+static void haut_wifi(void) { haut_connexion(); }
+static void haut_cle(void) { if (live()) haut_live(); else haut_connexion(); }      // le clavier, quand il écrit la clé d'un réseau

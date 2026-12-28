@@ -254,3 +254,7 @@ static void reglages_ecran(void)
         d_clip_tout();
     }
 }
+
+// L'écran du haut : à refaire (P13)
+static void haut_projet(void) { haut_connexion(); }
+static void haut_ecran(void) { haut_connexion(); }

@@ -9,4 +9,10 @@ static inline unsigned us(int fois) { return (unsigned)(timerTicks2usec(cpuEndTi
 void banc_poulpe(void);
 void banc_moments(void);
 void banc_pas(void);
+void banc_accords(void);
+void banc_lecture(void);
+void banc_midi(void);
+void banc_projet(void);
+void banc_jouer(void);
+void banc_tenir(void);
 #endif

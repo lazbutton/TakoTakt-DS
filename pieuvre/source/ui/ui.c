@@ -100,6 +100,44 @@ static void page_reglages(void)
     }
 }
 
+// En haut, chaque page de Réglages et chaque onglet de Live a la sienne, dans son fichier : le dessin et sa bande.
+static void haut_reglages(void)
+{
+    if (U.page == PAGE_CLAVIER)
+        haut_clavier();
+    else if (U.page == PAGE_WIFI)
+        haut_wifi();
+    else
+        switch (U.section)
+        {
+            case SECTION_LECTURE: haut_lecture(); break;
+            case SECTION_PISTES: haut_pistes(); break;
+            case SECTION_MIDI: haut_midi(); break;
+            case SECTION_PROJET: haut_projet(); break;
+            case SECTION_ECRAN: haut_ecran(); break;
+            case SECTION_ENSEMBLE: haut_groupe(); break;
+            default: haut_connexion(); break;
+        }
+}
+
+static void haut_du_live(void)
+{
+    if (U.page == PAGE_CLAVIER)
+        haut_clavier();
+    else if (U.page == PAGE_GESTES)
+        haut_gestes();
+    else
+        haut_live();
+}
+
+// Quel écran du haut on montre : un autre, et il repart d'un écran vide.
+static int quel_haut(void)
+{
+    if (U.page == PAGE_CLAVIER || U.page == PAGE_GESTES)
+        return U.page;
+    return live() ? PAGE_JOUER : U.page == PAGE_REGLAGES ? 32 + U.section : U.page;
+}
+
 // Appelé entre deux panneaux : le tampon du son est rempli même quand un
 // écran entier est à redessiner.
 void (*ui_entre_deux)(void);
@@ -137,14 +175,14 @@ static void dessiner_haut(void)
     if (haut_moment())
         bande();
     else if (live())
-        haut_live();
+        haut_du_live();
     else
         switch (U.page)
         {
             case PAGE_PAS: haut_piste(); bande(); break;
             case PAGE_ACCORDS: haut_accords(); bande(); break;
             case PAGE_SON: haut_son(); break;
-            default: haut_connexion(); break;
+            default: haut_reglages(); break;
         }
     entre_deux();
     pied();
@@ -563,8 +601,8 @@ void ui_dessiner(int ecran)
     {
         dessin_ecran(HAUT);
         // Une autre page : repartir d'un écran vide plutôt que dessiner deux
-        // fois (en Live, le tableau de bord est le même pour chaque onglet).
-        int haut = live() ? PAGE_JOUER : U.page;
+        // fois (Jouer, Scènes et Mixage ont le même en haut).
+        const int haut = quel_haut();
         if (haut != U.page_haut)
         {
             zones_oublier(HAUT);
@@ -695,7 +733,17 @@ void ui_init(projet_t *projet, config_t *config)
 #ifdef MESURE_PAGE              // make MESURE=2 PAGE=… : une autre page
     static const uint8_t PAGES[6] = { PAGE_REGLAGES, PAGE_PAS, PAGE_SON, PAGE_SON, PAGE_ACCORDS, PAGE_JOUER };
     U.page = PAGES[MESURE_PAGE % 6];
-#if MESURE_PAGE >= 10                   // 10 à 14 : la page Pas de chaque piste ; 15 à 19 : la piste entière
+#if MESURE_PAGE >= 40                   // 40 Jouer, 41 Scènes, 42 Tenir, 43 Mixage
+    U.page = PAGE_JOUER + MESURE_PAGE % 10;
+#elif MESURE_PAGE == 36                 // les réseaux
+    U.page = PAGE_WIFI;
+#elif MESURE_PAGE >= 30                 // 30 à 35 : les sections de Réglages
+    U.page = PAGE_REGLAGES;
+    U.section = MESURE_PAGE % 10;
+#elif MESURE_PAGE >= 20                 // 20 Accords, 21 la tonalité
+    U.page = PAGE_ACCORDS;
+    U.ton_ouvert = MESURE_PAGE % 10;
+#elif MESURE_PAGE >= 10                 // 10 à 14 : la page Pas de chaque piste ; 15 à 19 : la piste entière
     U.page = PAGE_PAS;
     U.piste = MESURE_PAGE % 5;
     U.onglet_pas = MESURE_PAGE >= 15;

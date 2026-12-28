@@ -38,6 +38,10 @@ static void texte_ip(uint32_t ip, char *b, int n);
 static void texte_ms(uint32_t us, char *b, int n);
 static couleur_t couleur_ensemble(int e);
 
+// L'écran du haut de chaque page (ui.c les appelle)
+static void haut_connexion(void);       // l'ancien, pour les pages qui n'ont pas encore le leur
+static void haut_live(void);
+
 // page_jouer.h
 static void pad(int k);
 

@@ -198,3 +198,6 @@ static void page_clavier(void)
         }
     }
 }
+
+// L'écran du haut : à refaire (P13). La clé d'un réseau a le sien (haut_cle, page_midi.h) ; chercher un son, le ciel (P22).
+static void haut_clavier(void) { haut_cle(); }

@@ -365,3 +365,6 @@ static void reglages_ensemble(void)
         }
     }
 }
+
+// L'écran du haut : à refaire (P12)
+static void haut_groupe(void) { haut_connexion(); }
