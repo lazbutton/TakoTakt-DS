@@ -342,20 +342,6 @@ static void bande_sons(void)
     bande_son(U.piste, NULL, t);
 }
 
-// La carte du ciel et la pieuvre au clavier ne bougent que doucement : en lecture, une image tous les deux pas suffit (quatre par seconde).
-// À la cadence ordinaire, elles prenaient leurs cinq centièmes du processeur, et la page passait 80 au pire.
-// `s` : ce qui la redemande sans attendre ; `vu` : ce qu'elle montre et qui ne presse pas en lecture (les notes du piano).
-static bool haut_doux(dessin_t *dessin, const etat_t *E, uint32_t s, uint32_t vu)
-{
-    bool calme = !seq_joue();
-#ifdef ESSAI_HOTE
-    calme |= cadence_libre;     // l'essai compare chaque image à un écran redessiné d'un coup : là, rien n'attend
-#endif
-    if (calme)
-        return haut_du(dessin, E, sig(s, vu), seq_joue());
-    return image_due(sig(sig(sig(sig_etat(E), s), (uint32_t)(uintptr_t)dessin), MUSIQUE.position / PAS(2)), false);
-}
-
 // Ce que joue ce qui est choisi : le son de la piste ; pour un fût, son sample, sinon son modèle.
 static const char *nom_du_choisi(void)
 {
@@ -408,7 +394,7 @@ static void haut_sons(void)
             E.v[1] = (int16_t)(k - de);
             E.v[2] = (int16_t)(a - de);
         }
-        if (haut_doux(dessin_ciel, &E, sig_texte(sig(k >= NB_PREREGLAGES, E.v[2]), nom), 0))
+        if (haut_du(dessin_ciel, &E, sig_texte(sig(k >= NB_PREREGLAGES, E.v[2]), nom), seq_joue()))
             haut_dessin(dessin_ciel, &E);
     }
     bande_sons();
@@ -434,7 +420,7 @@ static void haut_piano(void)
     etat_t E = { .actif = -1, .piste = (int8_t)piste_son(), .plus = &K };
     E.dits[0] = dire(NOMS_PISTES[U.piste]);
     E.nom = nom_son_ecran(piste_son());
-    if (haut_doux(dessin_piano, &E, sig_texte(U.piste, E.nom), s))
+    if (haut_du(dessin_piano, &E, sig_texte(s, E.nom), seq_joue()))
         haut_dessin(dessin_piano, &E);
     bande_piano();
 }
