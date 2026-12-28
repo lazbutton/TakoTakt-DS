@@ -16,18 +16,16 @@ import { nomsDesScenes } from '../../../pupitre/morceau';
 import { pageDesScenes } from '../../../pupitre/pages';
 import { PAS } from '../../../textes/bras-pas';
 import { SCENES as T } from '../../../textes/bras-scenes';
-import { couper, sEntend } from '../../gestes';
+import { couper, estSeule, sEntend } from '../../gestes';
 import type { Contexte, Page } from '../../page';
 import { ajouter, aRetenir, garder, mesures, ouvrir, plein } from '../../scenes/ecrire.svelte';
-import { allumee, lancer, lancerUn, laScene, lettreDe, partSeule, quiAttend } from '../../scenes/jeu.svelte';
-import { attendue } from '../../pas/jouee';
+import { allumee, ditDe, enAttente, lancer, lancerUn, laScene, quiAttend } from '../../scenes/jeu.svelte';
 import {
   barre,
   BLANC,
   CLAIR,
   coupe,
   couleurDuBras,
-  ETEINT,
   FAIBLE,
   grain,
   largeurMot,
@@ -76,18 +74,19 @@ function tete(X: Contexte, y: number): void {
     mot(E, 6, y + 8, T.garder, { n: BLANC, z: 1.7 });
     X.cible(0, y, CASES, TETE, { nom: T.garder, faire: () => garder(laScene()) });
   }
+  const unSeul = atelier.places.some(estSeule);
   for (const [i, t] of atelier.places.entries()) {
     const cx = CASES + (i + 0.5) * L;
-    // Barré : coupé, ou tu par un autre écouté seul. Un bras que la scène tait s'éteint seulement : sa case le dit.
+    // Barré : coupé, ou tu par un autre écouté seul. Celui que tait une case, ou la scène, s'éteint seulement : on la voit.
     const entend = sEntend(t);
     const nom = coupe(court(nomDeLaPiste(atelier.projet, t)), L - 3, 1.05);
-    (entend || (!estCoupee(t) && lettreDe(laScene(), t) === null) ? mot : barre)(E, cx, y + 9, nom, {
+    (!entend && (estCoupee(t) || unSeul) ? barre : mot)(E, cx, y + 9, nom, {
       z: 1.05,
       a: 'c',
       n: entend ? MOT : FAIBLE,
     });
-    // Une lettre lancée d'ailleurs (STEPS) attend elle aussi : aucune case ne le dit, son nom le dit.
-    if (attendue(t) !== null && quiAttend(t) === null) sous(E, cx - 7, cx + 7, y + 19, { attend: true });
+    // Ce qui vient d'ailleurs (STEPS) attend elle aussi : aucune case ne le dit, son nom le dit.
+    if (enAttente(t) !== null && quiAttend(t) === null) sous(E, cx - 7, cx + 7, y + 19, { attend: true });
     X.cible(CASES + i * L, y, L, TETE, { nom: `couper ${i + 1}`, faire: () => couper(t) });
   }
 }
@@ -107,23 +106,22 @@ function ligne(X: Contexte, y: number, r: number, k: number, nom: string): void 
 
   for (const [i, t] of atelier.places.entries()) {
     const cx = CASES + (i + 0.5) * L;
-    const l = lettreDe(k, t);
-    const ici = allumee(t) === k;
+    const l = ditDe(k, t);
+    // Se taire ne se souligne que si une main l'a voulu : dans la scène qu'on entend, un point suffit.
+    const ici = allumee(t) === k && (l !== 'rien' || !la);
     const vient = quiAttend(t) === k;
-    // Éteinte : celle-ci ne part qu'avec sa ligne.
-    const lancable = !atelier.joue || partSeule(k, t);
-    if (l === null) grain(E, cx, m, la ? MOT : FAIBLE, 0.9);
+    if (l === 'rien') grain(E, cx, m, ici || vient ? BLANC : la ? MOT : FAIBLE, ici || vient ? 1.3 : 0.9);
     else
       mot(E, cx, m - 6, PAS.lettres[l] ?? '', {
         a: 'c',
-        n: ici || vient ? BLANC : la ? MOT : lancable ? FAIBLE : ETEINT,
+        n: ici || vient ? BLANC : la ? MOT : FAIBLE,
       });
     if (ici || vient) sous(E, cx - 7, cx + 7, m + 9, { n: BLANC, teinte: couleurDuBras(i + 1), attend: vient });
     X.cible(CASES + i * L, y, L, r, {
       nom: `case ${k + 1}.${i + 1}`,
       faire: () => {
         if (!atelier.joue) ouvrir(k, t);
-        else if (partSeule(k, t)) lancerUn(k, t);
+        else lancerUn(k, t);
       },
       long: () => ouvrir(k, t),
     });

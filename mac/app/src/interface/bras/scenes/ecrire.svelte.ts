@@ -12,12 +12,13 @@ import {
 } from '../../../modele';
 import { atelier } from '../../etat/atelier.svelte';
 import { annoncer } from '../../etabli/annonces/annoncer';
+import { estCoupee } from '../../modes/zones/pistes/gestes';
 import { aGarder, caseDeScene, joueDans, peutGarder } from '../../modes/zones/scenes/gestes';
 import { nombreDeScenes } from '../../modes/zones/scenes/matrice/gestes';
 import { SCENES as T } from '../../textes/bras-scenes';
 import { bras } from '../etat.svelte';
 import { jouee } from '../pas/jouee';
-import { laScene, lettreDe } from './jeu.svelte';
+import { ditDe, enCours, laScene, type Dit } from './jeu.svelte';
 
 /** Le nombre de mesures qu'un toucher donne, après chacun de ceux-ci ; après un autre : huit. */
 const CYCLES: Readonly<Record<number, number>> = { 4: 8, 8: 16, 16: 32, 32: 4 };
@@ -44,20 +45,20 @@ const ensemble = (nom: string, operations: readonly Operation[]): void => {
   if (operations.length > 0) atelier.faire({ op: 'ensemble', nom, operations: [...operations] });
 };
 
-/** Écrit ce que dit cette case : une lettre, de 0 à 3 ; null : ce bras n'y joue pas. */
-export function ecrireLaCase(scene: number, tranche: number, lettre: number | null): void {
+/** Écrit ce que dit cette case : une lettre, de 0 à 3, ou que ce bras s'y tait. */
+export function ecrireLaCase(scene: number, tranche: number, quoi: Dit): void {
   const [joue, variation] = [caseDeScene(scene, tranche), variationDeScene(tranche)];
-  if (joue === null || variation === null || lettreDe(scene, tranche) === lettre) return;
-  // Une lettre lancée à la main l'emporterait sur ce qu'on écrit dans la scène qu'on entend.
+  if (joue === null || variation === null || ditDe(scene, tranche) === quoi) return;
+  // Une case lancée à la main l'emporterait sur ce qu'on écrit dans la scène qu'on entend.
   const tenue =
-    atelier.joue && scene === laScene() && jouee(tranche) !== variationJouee(atelier.projet, tranche, scene);
+    atelier.joue && scene === laScene() && !estCoupee(tranche) && enCours(tranche) !== ditDe(scene, tranche);
   ensemble('case', [
-    { op: 'regler', adresse: joue, valeur: lettre === null ? 0 : 1 },
-    ...(lettre === null
+    { op: 'regler', adresse: joue, valeur: quoi === 'rien' ? 0 : 1 },
+    ...(quoi === 'rien'
       ? []
-      : [{ op: 'regler', adresse: auMorceau(variation, scene), valeur: lettre + 1 } satisfies Operation]),
+      : [{ op: 'regler', adresse: auMorceau(variation, scene), valeur: quoi + 1 } satisfies Operation]),
   ]);
-  if (tenue) atelier.lancerVariation(tranche, null);
+  if (tenue) atelier.lancerLaCase(tranche, null);
 }
 
 /** Les lettres que joue chaque bras, quand la scène en dit une autre. */

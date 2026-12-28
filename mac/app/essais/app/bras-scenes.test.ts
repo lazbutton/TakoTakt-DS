@@ -72,8 +72,8 @@ async function ouvrir(nom: string, projet: Projet, iphone: IPhone = IPHONES.pro,
 
 /** Note tout ce que le moteur dit de la lecture : il est seul à savoir quand une chose est partie. */
 const noter = (b: BrasOuverts): Promise<unknown> =>
-  b.page(`(() => { window.dits = []; const { magasin } = ${ETAT}; magasin.entendre((m) => {
-    if (m.type === 'position') window.dits.push({ pas: m.pas_morceau, scene: m.scene, v: magasin.variations?.jouent.slice() ?? [] });
+  b.page(`(() => { window.dits = []; const { magasin, atelier } = ${ETAT}; magasin.entendre((m) => {
+    if (m.type === 'position') window.dits.push({ pas: m.pas_morceau, scene: m.scene, v: magasin.variations?.jouent.slice() ?? [], jouent: [...atelier.quiJouent] });
   }); return true; })()`);
 /** Le premier pas du morceau où ceci est vrai d'une position « d ». */
 const premier = (b: BrasOuverts, quoi: string): Promise<number> =>
@@ -164,6 +164,70 @@ describe('jouer', () => {
     await b.toucher('défaire');
     expect(await morceau(b)).toBe(neuf);
     await b.toucher('lecture');
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('un bras seul se tait, un bras que la scène tait entre : à la mesure, et on l’entend', async () => {
+    const b = await ouvrir('scenes-seul', planche());
+    const neuf = await morceau(b);
+    const LEAD = 8;
+    /** Ce que le moteur dit en sortir, le plus fort depuis qu'on le demande, pendant une mesure. */
+    const niveau = (t: number): Promise<number> =>
+      b.page(`(async () => { const { magasin } = ${ETAT}; let fort = -200, fin = false;
+        const de = magasin.position.pas_morceau;
+        const ouir = magasin.entendre((m) => {
+          const n = m.type === 'niveaux' ? m.tranches[${t}] : m.type === 'niveaux_suite' ? m.tranches[${t} - 8] : undefined;
+          if (n !== undefined) fort = Math.max(fort, n.crete_g, n.crete_d);
+          if (m.type === 'position' && m.pas_morceau > de + 16) fin = true; });
+        while (!fin) await new Promise((ok) => setTimeout(ok, 20));
+        ouir(); return fort; })()`);
+    await b.toucher('scène 2');
+    await b.toucher('lecture');
+    await noter(b);
+    // VERSE tait le chant ; PEAK lui donne B. Il entre seul.
+    let barre = await laBarre(b);
+    await b.toucher('case 5.6');
+    const attend = await b.attendre<{ quoi: number; mesure: number }>('il attend', `${ETAT}.atelier.caseEnAttente(${LEAD})`); // prettier-ignore
+    expect(attend).toEqual({ quoi: 1, mesure: barre / 16 });
+    ALaBarre(await premier(b, `d.jouent[${LEAD}] && d.v[5] === 1`), barre);
+    // BREAK tait la batterie. Elle sort seule, et VERSE continue.
+    barre = await laBarre(b);
+    await b.toucher('case 3.1');
+    expect(await b.attendre('elle attend', `${ETAT}.atelier.caseEnAttente(${BATTERIE})`)).toEqual({ quoi: 'rien', mesure: barre / 16 }); // prettier-ignore
+    await b.image();
+    await photo(b, 'se-tait');
+    ALaBarre(await premier(b, `d.pas > ${barre - 1} && !d.jouent[${BATTERIE}]`), barre);
+    expect(await b.page(`${ETAT}.atelier.quiJouent.filter(Boolean).length`)).toBe(5);
+    await b.image();
+    await photo(b, 'seul');
+    // La mesure qui vient, pour que la queue de la batterie soit finie.
+    await laBarre(b);
+    const [chant, batterie] = [await niveau(LEAD), await niveau(BATTERIE)];
+    expect(chant, `chant ${chant}, batterie ${batterie}`).toBeGreaterThan(-50);
+    expect(batterie, `chant ${chant}, batterie ${batterie}`).toBeLessThan(-80);
+    // Sa case dans la scène qu'on entend la rend.
+    barre = await laBarre(b);
+    await b.toucher('case 2.1');
+    ALaBarre(await premier(b, `d.pas > ${barre - 1} && d.jouent[${BATTERIE}]`), barre);
+    // Redemandée, elle s'annule.
+    await laBarre(b);
+    await b.toucher('case 3.1');
+    await b.attendre('elle attend', `${ETAT}.atelier.caseEnAttente(${BATTERIE})?.quoi === 'rien'`);
+    await b.toucher('case 3.1');
+    await b.attendre('elle n’attend plus', `${ETAT}.atelier.caseEnAttente(${BATTERIE}) === null`);
+    // Une scène attend ; la case de celle qu'on entend y garde ce bras : DROP tait le Pad, il reste.
+    await b.page('window.dits.length = 0');
+    barre = await laBarre(b);
+    await b.toucher('scène 4');
+    await b.toucher('case 2.4');
+    ALaBarre(await premier(b, 'd.scene === 3'), barre);
+    await b.attendre('le Pad reste', `${ETAT}.atelier.quiJouent[3] === true && ${ETAT}.magasin.variations.jouent[3] === 0`); // prettier-ignore
+    expect(await morceau(b)).toBe(neuf);
+    // KEEP l'écrit dans DROP.
+    await b.toucher('KEEP');
+    expect(await b.valeur({ tranche: 255, rang: 3, id: 'scene.melodie' })).toBe(1);
+    await b.toucher('défaire');
+    expect(await morceau(b)).toBe(neuf);
     expect(plaintes(b)).toEqual([]);
   });
 

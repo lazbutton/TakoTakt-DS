@@ -40,6 +40,7 @@ import { joueDans } from '../../modes/zones/scenes/gestes';
 import { BOUCLE as T } from '../../textes/bras-boucle';
 import { ICI } from '../ecran.svelte';
 import { bras } from '../etat.svelte';
+import { volumes } from '../live/volumes.svelte';
 import { gardeEnKit } from './loi';
 
 type Mot = keyof typeof T.mots;
@@ -145,17 +146,16 @@ class Capture {
     const droite = mesure % 2 === 0 ? b : { ...b, tranches: [...b.tranches.slice(4), ...b.tranches.slice(0, 4)] };
     const prise = attraper(p, droite, ou);
     try {
-      atelier.faire({
-        ...prise,
-        operations: [...prise.operations, ...taire(p, tranche), ...laFaireJouer(vers, tranche)],
-      });
+      const operations = [...prise.operations, ...taire(p, tranche), ...laFaireJouer(vers, tranche)];
+      // Elle a pu se faire attendre : on tient peut-être un volume, dans MIX.
+      volumes.pendant(() => atelier.faire({ ...prise, operations }));
     } catch (x) {
       // Le poids se juge au vrai sample : la prévision était un peu juste.
       if (x instanceof ErreurOperation) return this.dire('poids');
       throw x;
     }
-    // Une lettre lancée à la main lirait ailleurs que là où elle est écrite.
-    atelier.lancerVariation(vers, null);
+    // Une case lancée à la main la ferait lire ailleurs que là où elle est écrite, ou taire.
+    atelier.lancerLaCase(vers, null);
     atelier.choisirPiste(vers);
     bras.fermer();
     await tick();

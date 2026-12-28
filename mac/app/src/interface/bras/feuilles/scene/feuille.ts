@@ -24,7 +24,7 @@ import {
   reglerLesMesures,
   sOte,
 } from '../../scenes/ecrire.svelte';
-import { lettreDe } from '../../scenes/jeu.svelte';
+import { ditDe, type Dit } from '../../scenes/jeu.svelte';
 import { BLANC, chevron, CLAIR, coupe, couleurDuBras, ETEINT, FAIBLE, largeurMot, lib, mot, sous } from '../../traits';
 import { rangeeDActes } from '../type/types';
 
@@ -98,17 +98,17 @@ function colonne(X: Contexte, y: number, r: number, k: number, i: number, t: num
   const cx = MARGE + (i + 0.5) * L;
   const piste = atelier.projet.pistes[t];
   if (piste === undefined) return;
-  const dite = lettreDe(k, t);
+  const dite = ditDe(k, t);
   for (let v = 0; v < RANGS; v++) {
-    const lettre = v < VARIATIONS_PAR_PISTE ? v : null;
+    const lettre: Dit = v < VARIATIONS_PAR_PISTE ? (v as Dit) : 'rien';
     const m = y + (v + 0.5) * r;
     const la = lettre === dite;
-    const n = la ? BLANC : lettre !== null && estEcrite(piste, lettre) ? CLAIR : FAIBLE;
-    if (lettre === null) lib(E, cx, m - 4, T.rien, { a: 'c', n, z: 1.3 });
+    const n = la ? BLANC : lettre !== 'rien' && estEcrite(piste, lettre) ? CLAIR : FAIBLE;
+    if (lettre === 'rien') lib(E, cx, m - 4, T.rien, { a: 'c', n, z: 1.3 });
     else mot(E, cx, m - 6, PAS.lettres[lettre] ?? '', { a: 'c', n });
     if (la) sous(E, cx - 8, cx + 8, m + 9, { n: BLANC, teinte: couleurDuBras(i + 1) });
     X.cible(MARGE + i * L, y + v * r, L, r, {
-      nom: `dit ${i + 1}.${lettre === null ? T.rien : (PAS.lettres[lettre] ?? '')}`,
+      nom: `dit ${i + 1}.${lettre === 'rien' ? T.rien : (PAS.lettres[lettre] ?? '')}`,
       faire: () => ecrireLaCase(k, t, lettre),
     });
   }
