@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { ANNONCES } from '../../src/interface/etabli/annonces/dessins';
+import { lePlan, type ModuleDeSection, type PageDeSection } from '../../src/interface/etabli/plan/pages';
 import { vignettes } from '../../src/interface/etabli/plan/taille';
 import {
   apresRetrait,
@@ -118,6 +119,37 @@ describe('le plan', () => {
   it('ne descend pas sous la plus petite vignette lisible', () => {
     expect(vignettes(PAGES, { W: 500, H: 100, bas: true, z: 1 }).w).toBeLessThanOrEqual(46);
     expect(vignettes(PAGES, { W: 500, H: 100, bas: false, z: 1 }).w).toBeLessThanOrEqual(58);
+  });
+});
+
+describe('les pages du plan', () => {
+  const page = (nom: string, o: Partial<PageDeSection> = {}): PageDeSection => ({ nom, aller: () => {}, ...o });
+  const de = (chemin: string, ...pages: PageDeSection[]): [string, ModuleDeSection] => [
+    chemin,
+    pages.length > 0 ? { auPlan: pages } : {},
+  ];
+  const FICHIERS = Object.fromEntries([
+    de('../sections/mix/Section.svelte', page('SPACE'), page('TRACKS 1-4')),
+    de('../sections/sound/Section.svelte', page('PICK', { rang: 0 })),
+    de('../sections/sound/etapes/tone/Etape.svelte', page('TONE', { rang: 2, pour: 'inst' })),
+    de('../sections/sound/etapes/hit/Etape.svelte', page('HIT', { rang: 1, pour: 'kit' })),
+    de('../sections/live/Section.svelte'),
+  ]);
+  const noms = (sorte: 'inst' | 'kit'): string[] =>
+    lePlan(FICHIERS, sorte, () => {}).flatMap((s) => s.pages.map((p) => `${s.section} ${p.nom}`));
+
+  it('suivent la ligne du haut et leur rang, et ne montrent que celles de la piste', () => {
+    expect(noms('inst')).toEqual(['sound PICK', 'sound TONE', 'mix SPACE', 'mix TRACKS 1-4', 'live LIVE']);
+    expect(noms('kit')).toEqual(['sound PICK', 'sound HIT', 'mix SPACE', 'mix TRACKS 1-4', 'live LIVE']);
+  });
+
+  it('mènent à une section qui ne dit rien', () => {
+    const allees: string[] = [];
+    lePlan(FICHIERS, 'inst', (s) => allees.push(s))
+      .flatMap((s) => s.pages)
+      .at(-1)
+      ?.aller();
+    expect(allees).toEqual(['live']);
   });
 });
 
