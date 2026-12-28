@@ -8,7 +8,6 @@
 
 static int ecran;
 
-
 const palette_t PAL =
 {
     .eteint = OCTET(10, ENCRE), .accent = OCTET(31, ACCENT), .ok = OCTET(31, ENCRE), .attente = OCTET(31, AMBRE), .alerte = OCTET(31, AMBRE),
@@ -106,8 +105,8 @@ static void etage_oublier(int k)
         return;
     if (k == 1)
         croix_cadres[ecran] = 0;
-    memset(&ecran_image[ecran][y0][0], d_fond(), (size_t)(y1 - y0) * LARGEUR);
-    salir(y0, y1 - 1);
+    const vue_t V = vue_interface(ecran);
+    vider(&V, 0, y0, LARGEUR, y1 - y0);
 }
 
 void zones_oublier_milieu(int e)
