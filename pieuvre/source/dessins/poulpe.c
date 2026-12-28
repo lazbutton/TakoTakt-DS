@@ -47,7 +47,7 @@ static repere_t repere(const poulpe_t *C)
 }
 static inline pt_t la(const repere_t *R, int u, int v)                                         // u, v : en 1/256 de point
 {
-    const int64_t U = (u * R->kx) >> 12, W = -((v * R->ky) >> 12);                             // en 1/256 aussi
+    const int U = (u * R->kx) >> 12, W = -((v * R->ky) >> 12);          // en 1/256 aussi ; tout tient en 32 bits jusqu'à cinq cents points du cou
     return pt(R->x + (int)((U * R->c - W * R->s + 32768) >> 16), R->y + (int)((U * R->s + W * R->c + 32768) >> 16));
 }
 pt_t place(const poulpe_t *C, int u, int v) { repere_t R = repere(C); return la(&R, u * 4, v * 4); }
