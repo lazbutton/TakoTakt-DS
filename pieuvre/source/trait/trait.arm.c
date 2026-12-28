@@ -496,13 +496,21 @@ void trait_degrade(const vue_t *V, const pt_t *P, int n, int de, int a)
 void grain_gros(const vue_t *V, int x, int y, int gris, int r)
 {
     if (gris <= 9 || rien(V)) return;
-    plume_t S = plume(V, 256); pt_t A = place(V, pt(x, y)); int k = ((V->gras * 133 >> 8) * r) >> 8;     // 0,52 point
-    encre_t E = { k + 128, T_CLARTE[mini((gris + 8) & ~15, 240)] };     // au gris entier : une table sert à tous
+    const pt_t A = place(V, pt(x, y)); const int k = ((V->gras * 133 >> 8) * r) >> 8;      // 0,52 point
+    const int h = maxi((A.y - (k >> 4) - 8) >> 4, V->y0), b = mini((A.y + (k >> 4) + 8) >> 4, V->y1 - 1); if (h > b) return;
+    const encre_t E = { k + 128, T_CLARTE[mini((gris + 8) & ~15, 240)] };                   // au gris entier : une table sert à tous
     // Une table coûte autant que cinq grains calculés un à un : elle ne se fait qu'au deuxième de suite qui la demande.
-    static encre_t avant; static int teinte_avant; const bool encore = avant.r == E.r && avant.clair == E.clair && teinte_avant == S.teinte; avant = E; teinte_avant = S.teinte;
-    tache(&S, A.x, A.y, E, nuancier(E, S.teinte, encore), 256);
-    int h = maxi((A.y - (k >> 4) - 8) >> 4, V->y0), b = mini((A.y + (k >> 4) + 8) >> 4, V->y1 - 1);
-    if (h <= b) ecran_salir_de(V->ecran, h, b, V->x0, V->x1);
+    static nuance_t *N; static encre_t avant; static int teinte; const uint32_t cle = (uint32_t)E.r << 12 | (uint32_t)E.clair << 3 | V->teinte;
+    if (!N || N->cle != cle) { N = nuancier(E, V->teinte, avant.r == E.r && avant.clair == E.clair && teinte == V->teinte); avant = E; teinte = V->teinte; }
+    if (N)
+    {   // le cas de presque tous, sans passer par `tache`
+        if (!N->ronde) arrondir(N);
+        const int l = (E.r + 15) >> 4, g = maxi((A.x - l + 7) >> 4, V->x0), d = mini((A.x + l - 8) >> 4, V->x1 - 1), j = maxi((A.y - l + 7) >> 4, V->y0), f = mini((A.y + l - 8) >> 4, V->y1 - 1);
+        if (g > d || j > f) return;
+        rangees_du_rond(&ecran_image[V->ecran][j][d], g - d, f - j, d * 16 + 8 - A.x, j * 16 + 8 - A.y, (unsigned)(E.r * E.r) >> 8, N->rond);
+    }
+    else { const plume_t S = plume(V, 256); tache(&S, A.x, A.y, E, 0, 256); }
+    ecran_salir_de(V->ecran, h, b, V->x0, V->x1);
 }
 void grain(const vue_t *V, int x, int y, int gris) { grain_gros(V, x, y, gris, 256); }
 
