@@ -87,6 +87,12 @@ static void tache_passages(void)
         passage_fini();
     if (s >= 0 && s != scene)
         passer_scene(s);
+    // Un carton ne cache pas ce qui se joue : une scène demandée (son compte à rebours), un geste qu'on tient
+    bool dessus = joue && seq_scene_en_attente() != SCENE_AUCUNE;
+    for (int k = 0; k < NB_GESTES_TOUS && U.page == PAGE_GESTES; k++)
+        dessus |= U.geste[k] || U.xy_tenu;
+    if (MO.quel >= INTRO && MO.quel <= OUTRO && dessus)
+        passage_fini();
     scene = s;
     jouait = joue;
     if (MO.quel >= 0 && (int32_t)(MUSIQUE.horloge - MO.debut) >= moment_dure(MO.quel))
