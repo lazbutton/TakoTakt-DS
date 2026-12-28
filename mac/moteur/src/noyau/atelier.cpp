@@ -9,6 +9,7 @@
 #include "batterie/echantillon.h"
 #include "voix/oscillateurs/sample.h"
 #include "mixage/fin.h"
+#include "noyau/garde.h"
 
 namespace atelier {
 
@@ -34,6 +35,8 @@ Atelier::Atelier(const OptionsAtelier& options)
     if (options.live) {
         live_ = std::make_unique<live::Live>();
         live_->preparer(ctx_);
+        filet_ = std::make_unique<live::Filet>();
+        filet_->preparer(ctx_.frequence);
     }
     pas_fondu_ = 1.0 / (FONDU_PROJET_S * ctx_.frequence);
     equipe_ = std::make_unique<Equipe>(options.fils);
@@ -76,6 +79,7 @@ Atelier::Montage* Atelier::monter() {
         maitre->preparer(ctx_);
         m->tranches[GENERAL]->finir_par(std::move(maitre));
         m->tranches[GENERAL]->tenir_le_live(live_.get());
+        m->tranches[GENERAL]->tenir_le_filet(filet_.get());
     }
     return m;
 }
@@ -94,6 +98,8 @@ void Atelier::vider() {
         if (m != nullptr)
             for (auto& t : m->tranches) t->preparer(ctx_);
     if (live_) live_->preparer(ctx_);
+    if (vises_) vises_->preparer(ctx_);
+    if (filet_) filet_->preparer(f);
     ecoutes_ = Ecoutes();
     nb_entree_ = nb_sortie_ = 0;
     decale_ = false;
@@ -299,6 +305,36 @@ Atelier::Suite Atelier::jouer(const Evenement& e) {
     c.evenement = e;
     c.evenement.quand = 0;
     return commandes_.pousser(c) ? Suite::fait : Suite::plein;
+}
+
+void Atelier::incliner(std::uint8_t geste, std::uint8_t axe, double valeur) {
+    if (!live_ || geste >= reg::geste::NOMBRE || axe >= 2) return;
+    axes_[geste][axe] = valeur;
+    live_->incliner(geste, axe, valeur);
+    if (vises_) vises_->incliner(geste, axe, valeur);
+}
+
+void Atelier::viser(std::uint8_t geste, std::uint8_t pistes) {
+    if (!live_ || geste >= reg::geste::NOMBRE) return;
+    if (!vises_ && pistes != TOUT && pistes != 0) {
+        // Une seconde réverbe, un second écho… : quelques mégaoctets, qu'on ne prend qu'à qui s'en sert.
+        vises_ = std::make_unique<live::Live>(true);
+        vises_->preparer(ctx_);
+        for (std::uint8_t g = 0; g < reg::geste::NOMBRE; g++)
+            for (std::uint8_t a = 0; a < 2; a++) vises_->incliner(g, a, axes_[g][a]);
+        vises_la_.store(vises_.get(), std::memory_order_release);
+    }
+    epargnees_[geste] = static_cast<std::uint8_t>(~pistes);
+    // Tout, ou rien : il ne vise plus personne, et finit sur celles qu'il avait.
+    if (vises_ && pistes != TOUT && pistes != 0) vises_->viser(geste, pistes);
+    donner_le_geste(geste);
+}
+
+// Sa dose, à celui des deux étages qui le fait ; l'autre la rend. À rien : aux deux.
+void Atelier::donner_le_geste(std::uint8_t geste) noexcept {
+    const auto pistes = static_cast<std::uint8_t>(~epargnees_[geste]);
+    if (live_) live_->doser(geste, pistes == TOUT ? doses_[geste] : 0);
+    if (vises_) vises_->doser(geste, pistes != TOUT && pistes != 0 ? doses_[geste] : 0);
 }
 
 Atelier::Suite Atelier::recommencer_les_mesures() {
@@ -667,20 +703,35 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     attente_console_.passer(vers_general, TOUR);
     porte_console_.passer(vers_general[0], vers_general[1], TOUR);
     if (mesures_dans_ >= 0 && (mesures_dans_ -= TOUR) < 0 && general.maitre() != nullptr) general.maitre()->recommencer();
-    // Les pistes, puis les retours : une piste de plus sonne au bit près comme l'une des quatre premières.
+    // Ce qui arrive ici a été décidé il y a tout ce temps, moins les tours que le morceau a déjà attendus.
+    const int avant = alignement_.avant_general() - alignement_.tours * TOUR;
+    live::Live* vises = vises_la_.load(std::memory_order_acquire);
+    if (vises != nullptr) vises->tour(avant);
+    // Les pistes, puis les retours : une piste de plus sonne au bit près comme l'une des quatre premières. Entre les deux, ce
+    // que des gestes font de celles qu'ils visent, qui n'y vont plus droit.
+    const std::uint8_t visees = vises != nullptr ? vises->prises() : 0;
     for (int cote = 0; cote < 2; cote++) {
         double* s = vers_general[cote];
-        const auto ajouter_celle_de = [&](int t) noexcept [[clang::nonblocking]] {
+        for (const int t : LES_PISTES) {
+            if ((visees >> rang_de_piste(t) & 1) != 0) continue;
             const double* e = m.tranches[t]->sortie(cote);
             for (int i = 0; i < TOUR; i++) s[i] += e[i];
-        };
-        for (const int t : LES_PISTES) ajouter_celle_de(t);
-        for (const int t : {RETOUR_ECHO, RETOUR_REVERBE}) ajouter_celle_de(t);
+        }
     }
-    // Ce qui arrive ici a été décidé il y a tout ce temps, moins les tours que le morceau a déjà attendus.
-    if (live_) live_->tour(alignement_.avant_general() - alignement_.tours * TOUR + m.tranches[GENERAL]->chaine().retard());
+    if (vises != nullptr) passer_par_les_gestes(*vises, vers_general);
+    for (int cote = 0; cote < 2; cote++) {
+        double* s = vers_general[cote];
+        for (const int t : {RETOUR_ECHO, RETOUR_REVERBE}) {
+            const double* e = m.tranches[t]->sortie(cote);
+            for (int i = 0; i < TOUR; i++) s[i] += e[i];
+        }
+    }
+    const int effets = general.chaine().retard(), apres = avant + effets;
+    if (live_) live_->tour(apres);
+    if (filet_) filet_->a_l_entree(vers_general[0], vers_general[1], effets);
     // Coupé, il coupe tout. L'écouter seul ne voudrait rien dire : tout y passe déjà.
     general.rendre(ctx_, &ecoutes_, true, !coche(GENERAL, p_muet_));
+    if (filet_) filet_->ecrire(ctx_.lecture, ctx_.noires - apres * ctx_.tempo / (60 * ctx_.frequence), ctx_.tempo, general.fader().gain(), live_->sonne());
 
     // Un autre projet attend : celui-ci s'éteint, puis lui laisse la place.
     const double* g = general.sortie(0);
@@ -707,6 +758,34 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     trame_publiee_.store(ctx_.trame, std::memory_order_relaxed);
 
     if (montage_suivant_ != nullptr && fondu_ <= 0) changer_de_projet();
+}
+
+// Les pistes visées, un tour : ce que les gestes en font s'ajoute à ce qui va au général.
+void Atelier::passer_par_les_gestes(live::Live& vises, double* const* vers) noexcept [[clang::nonblocking]] {
+    double fait[2][TOUR] = {};
+    Contexte c = ctx_;
+    for (int a = 0; a < TOUR; a += LOT_MAX) {
+        live::Live::Cotes pistes[PISTES];
+        for (const int t : LES_PISTES) pistes[rang_de_piste(t)] = {montage_->tranches[t]->sortie(0) + a, montage_->tranches[t]->sortie(1) + a};
+        Lot lot;
+        c.trame = ctx_.trame + static_cast<std::uint64_t>(a);
+        c.noires = ctx_.noires + (ctx_.lecture ? a * ctx_.tempo / (60 * ctx_.frequence) : 0);
+        lot.ctx = &c;
+        lot.debut = a;
+        lot.n = LOT_MAX;
+        lot.tranche = GENERAL;
+        vises.traiter_les_pistes(lot, pistes, fait[0] + a, fait[1] + a);
+    }
+    if (!vises.sonne()) return;         // il n'a fait qu'écouter
+    // Le garde-fou (noyau/garde.h) : ce qui n'est pas du son n'entre pas dans le général.
+    if (!garde::est_du_son(fait[0], TOUR) || !garde::est_du_son(fait[1], TOUR)) {
+        vises.assainir();
+        pannes_[GENERAL].fetch_or(garde::BOUT, std::memory_order_relaxed);
+        ecartes_.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    for (int cote = 0; cote < 2; cote++)
+        for (int i = 0; i < TOUR; i++) vers[cote][i] += fait[cote][i];
 }
 
 void Atelier::noter() noexcept [[clang::nonblocking]] {
@@ -753,7 +832,8 @@ void Atelier::noter() noexcept [[clang::nonblocking]] {
         }
     }
     releve_.console = porte_console_.ouverte();
-    repos_ = repos && premier_differe_ == nb_differes_;
+    const live::Live* vises = vises_la_.load(std::memory_order_acquire);
+    repos_ = repos && premier_differe_ == nb_differes_ && (vises == nullptr || vises->au_repos());
     releve_.repos = releve_.repos && repos_;
     if (maitre != nullptr) {
         releve_.baisse_limiteur = std::max(releve_.baisse_limiteur, maitre->reduction_db());

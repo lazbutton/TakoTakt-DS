@@ -65,6 +65,7 @@ inline double primitive(int genre, double x) noexcept {
 
 }  // namespace
 
+double gain_du_sample(double niveau, double db) noexcept [[clang::nonblocking]] { return db > 0 ? gain_de(niveau) * std::pow(10.0, db / 20) : gain_de(niveau); }
 double niveau_de(double gain) { return 100 * std::sqrt(std::max(gain, 0.0)); }
 double q_de(double reso) noexcept [[clang::nonblocking]] { return 0.25 * std::exp2(reso / 12.5); }
 double reso_de(double q) { return 12.5 * std::log2(q / 0.25); }
@@ -181,7 +182,7 @@ void Coup::frapper(const Frappe& f, const double* const* v) noexcept [[clang::no
         double accord[LOT_MAX], declin[LOT_MAX], cote[LOT_MAX];
         std::fill_n(accord, LOT_MAX, v[K_fut_huit_accord][0]);
         std::fill_n(declin, LOT_MAX, v[K_fut_huit_declin][0]);
-        const double niveau = gain_de(v[K_fut_echantillon_niveau][0]);
+        const double niveau = gain_du_sample(v[K_fut_echantillon_niveau][0], v[K_fut_echantillon_gain][0]);
         for (int reste = retard_; reste > 0; reste -= LOT_MAX) {
             const int n = std::min(reste, LOT_MAX);
             echantillon_.lire(accord, declin, tampon, cote, n);
@@ -339,7 +340,7 @@ void Coup::sample(const Lot& lot, const double* const* v, double* g, double* d) 
     else {
         echantillon_.lire(v[K_fut_huit_accord], v[K_fut_huit_declin], cotes[0], cotes[1], lot.n);
         for (int c = 0; c < e_cotes_; c++)
-            for (int i = 0; i < lot.n; i++) cotes[c][i] *= gain_de(v[K_fut_echantillon_niveau][i]);
+            for (int i = 0; i < lot.n; i++) cotes[c][i] *= gain_du_sample(v[K_fut_echantillon_niveau][i], v[K_fut_echantillon_gain][i]);
     }
     for (int c = 0; c < e_cotes_; c++) {
         e_montee_[c].passer(cotes[c], lot.n, haut);

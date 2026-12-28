@@ -51,6 +51,8 @@ public:
         niveaux_ = {};
         neuf_ = true;
     }
+    // Son volume, en gain, à la dernière trame traitée.
+    double gain() const noexcept [[clang::nonblocking]] { return gain_.v; }
     bool muette() const noexcept [[clang::nonblocking]] { return ouverte_ <= 0; }
 
 private:

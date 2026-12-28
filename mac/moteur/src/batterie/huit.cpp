@@ -58,7 +58,7 @@ double energie(const double* const* v, const double* const* durees, int i) noexc
     double e = 0, crete = 0;
     if (allume(v[K_fut_echantillon_actif])) {
         // On ne sait rien d'un sample : un son de trois dixièmes de seconde, au milieu du spectre.
-        const double f = carre_de(gain_de(r(K_fut_echantillon_niveau)));
+        const double f = carre_de(gain_du_sample(r(K_fut_echantillon_niveau), r(K_fut_echantillon_gain)));
         crete += f;
         e += 0.5 * f * 300 * oreille(1000) * egaliseur(1000, gg, ga);
     } else if (allume(v[K_fut_corps_actif])) {

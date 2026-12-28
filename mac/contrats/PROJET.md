@@ -151,9 +151,14 @@ Un fût, dans tout kit, peut porter un sample (S305), à côté de ses `reglages
 ```
 
 - **Ses octets voyagent avec le morceau**, jamais un chemin. Quatre secondes au plus, un ou deux canaux, de 8 à 192 kHz : ce qui n'y est pas fait refuser le fichier, avec l'endroit et la raison.
+- **`fut_echantillon.gain`** (S511), de 0 à 24 dB, par-dessus son niveau : ce qu'il faut à une boucle attrapée pour retrouver le sien. Un morceau qui n'en dit rien sonne comme avant.
 - **C'est `fut_echantillon.actif` qui le fait jouer** ; sans lui, il reste au morceau et se tait. L'app l'ôte quand le fût prend un autre son.
 - **Son poids** : les samples et les états des plugins d'un morceau partagent 6 Mo en base 64 (`ETATS_MAX`) : au-delà de 8 Mo, un fichier ne se rouvre pas. Quatre secondes en stéréo à 48 kHz en font un. Ce qui dépasserait est refusé avant d'entrer (`SamplesTropLourds`) ; ce qui allège passe toujours.
 - **Un kit gardé** (`SON.md`) en porte de la même façon, dans ses `futs`.
+
+### Une boucle attrapée
+
+Rien de neuf dans le fichier (S511) : un kit dont les huit fûts portent chacun un sample, d'une noire (deux mesures) ou d'une croche (une), et une frappe à sa place, à la vélocité 127. Ses fûts sont du même `fut.groupe` : chacun arrête celui d'avant. `son.de` vaut « Loop » : c'est à cela que l'app la reconnaît (`estUneBoucle`).
 
 ## Un son du Lab
 

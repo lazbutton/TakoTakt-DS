@@ -12,7 +12,8 @@
         {"n": 1, "id": "debut", "nom": "Start", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 0, "se_module": true, "se_verrouille": true},
         {"n": 2, "id": "fin", "nom": "End", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
         {"n": 3, "id": "sens", "nom": "Direction", "genre": "choix", "choix": ["Forward", "Reverse"], "defaut": 0},
-        {"n": 4, "id": "niveau", "nom": "Level", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true}
+        {"n": 4, "id": "niveau", "nom": "Level", "genre": "continu", "unite": "%", "min": 0, "max": 100, "defaut": 100, "se_module": true, "se_verrouille": true},
+        {"n": 5, "id": "gain", "nom": "Gain", "genre": "continu", "unite": "dB", "min": 0, "max": 24, "defaut": 0, "note": "On top of Level: gives a caught loop back its level, when the mix it comes from was louder than a sample can be."}
       ]
     }
   ]
