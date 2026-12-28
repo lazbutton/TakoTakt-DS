@@ -1,6 +1,6 @@
-// L'iPhone debout ou couché : quelle interface montre la page d'une coque. Debout, sur un iPhone, celle-ci ; couché,
-// l'établi (jusqu'à S533, qui y mettra le spectacle) ; ailleurs, l'établi, dans tous les sens. Tourner le téléphone
-// change l'une pour l'autre, et rien d'autre : c'est le même atelier, le même morceau, le même moteur, qui joue toujours.
+// L'iPhone debout ou couché : quelle interface montre la page d'une coque. Debout, sur un iPhone, celle-ci ; couché, le
+// spectacle, ou l'établi si VIEW l'a choisi (spectacle/couche.svelte.ts) ; ailleurs, l'établi, dans tous les sens. Tourner
+// le téléphone change l'une pour l'autre, et rien d'autre : c'est le même atelier, le même morceau, le même moteur, qui joue toujours.
 import { mount, unmount } from 'svelte';
 
 import { atelier } from '../etat/atelier.svelte';
@@ -16,6 +16,10 @@ import { bras } from './etat.svelte';
 import { suivreLeLive, surface } from './live/tenus.svelte';
 import { ici } from './pas/ici.svelte';
 import { rec } from './rec/rec.svelte';
+import { couche } from './spectacle/couche.svelte';
+import { spectacle } from './spectacle/vue.svelte';
+import Spectacle from './spectacle/Spectacle.svelte';
+import { suivreLeTelephone } from './spectacle/telephone.svelte';
 import Toile from './Toile.svelte';
 import { poserUneFeuille, poserUnePage } from './trouver.svelte';
 
@@ -60,20 +64,37 @@ export function oterLesBras(): void {
 /** Un iPhone, pas un iPad : son Split View est étroit et haut lui aussi, et l'établi y a sa mise en page. */
 export const estUnIPhone = (agent: string): boolean => /\b(?:iPhone|iPod)\b/.test(agent);
 
+let couchee: { composant: ReturnType<typeof mount>; cible: HTMLElement } | null = null;
+export function poserLeSpectacle(): void {
+  if (couchee !== null) return;
+  const cible = document.createElement('div');
+  cible.id = 'spectacle';
+  document.body.append(cible);
+  couchee = { composant: mount(Spectacle, { target: cible }), cible };
+  Object.assign(window, { spectacleOuvert: { atelier, couche, spectacle, etabli, magasin, battement, briques, live } });
+}
+export function oterLeSpectacle(): void {
+  if (couchee === null) return;
+  const { composant, cible } = couchee;
+  couchee = null;
+  Object.assign(window, { spectacleOuvert: undefined });
+  void unmount(composant);
+  cible.remove();
+}
+
 /** Pose l'interface qu'il faut, et suit le téléphone qu'on tourne. « iPhone » : la page est celle d'un iPhone. */
 export function choisirLInterface({ iPhone, nue }: { iPhone: boolean; nue: boolean }): void {
   if (!iPhone) return poserLEtabli({ nue });
-  const debout = matchMedia('(orientation: portrait)');
-  const poser = (): void => {
+  // Pour les parcours de la coque (mac/iphone/essais/) : window.brasCouche.montrer('etabli').
+  Object.assign(window, { brasCouche: couche });
+  const poser = (quoi: 'bras' | 'spectacle' | 'etabli'): void => {
     // Ce qu'on tenait se lâche avec l'interface qui s'en va ; le morceau, lui, continue.
-    if (debout.matches) {
-      oterLEtabli();
-      poserLesBras();
-    } else {
-      oterLesBras();
-      poserLEtabli({ nue });
-    }
+    if (quoi !== 'bras') oterLesBras();
+    if (quoi !== 'spectacle') oterLeSpectacle();
+    if (quoi !== 'etabli') oterLEtabli();
+    if (quoi === 'bras') poserLesBras();
+    else if (quoi === 'spectacle') poserLeSpectacle();
+    else poserLEtabli({ nue });
   };
-  debout.addEventListener('change', poser);
-  poser();
+  suivreLeTelephone(poser);
 }

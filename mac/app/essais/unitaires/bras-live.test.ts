@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { demander, DOIGTS, laReverbe, leFiltre, lEcho, lesBits } from '../../src/interface/bras/live/loi';
 import { estTenu, prendre, surface, TENUS, toutRendre } from '../../src/interface/bras/live/tenus.svelte';
+import { Couche, VUES } from '../../src/interface/bras/spectacle/couche.svelte';
+import { placer } from '../../src/interface/bras/spectacle/vue.svelte';
 import { atelier } from '../../src/interface/etat/atelier.svelte';
 import { live } from '../../src/interface/etat/live.svelte';
 
@@ -76,5 +78,28 @@ describe('ce qu’on tient', () => {
     expect(surface.vises).toEqual([t]);
     surface.viser(t);
     expect(surface.vises).toEqual([]);
+  });
+});
+
+describe('le téléphone couché', () => {
+  it('la vue tient au milieu de ce que laisse l’encoche, d’un côté ou de l’autre', () => {
+    const p = placer({ l: 852, h: 393, gauche: 59, droite: 59 });
+    expect(p.z).toBeCloseTo(734 / 128, 5);
+    expect([p.x, Math.round(p.y * 10) / 10]).toEqual([59, 13]);
+    expect(placer({ l: 852, h: 393, gauche: 59, droite: 0 }).x).toBeGreaterThanOrEqual(59);
+    // Un petit iPhone, sans encoche : c'est la hauteur ou la largeur qui borne, jamais un débord.
+    const q = placer({ l: 667, h: 375, gauche: 0, droite: 0 });
+    expect([q.x >= 0, q.y >= 0, q.x + 128 * q.z <= 667.01, q.y + 64 * q.z <= 375]).toEqual([true, true, true, true]);
+  });
+  it('au départ le spectacle ; les douze vues se suivent, et en choisir une y ramène', () => {
+    const c = new Couche();
+    expect(c.montre).toBe('spectacle');
+    c.montrer('etabli');
+    const vues = VUES.map(() => {
+      c.suivante();
+      return c.vue;
+    });
+    expect(new Set(vues).size).toBe(12);
+    expect(c.montre).toBe('spectacle');
   });
 });
