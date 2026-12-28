@@ -4,14 +4,12 @@
 import type { Operation } from '../../modele';
 import { atelier } from '../etat/atelier.svelte';
 import { enAttente } from '../etabli/sections/compose/attente.svelte';
-import { uneIdee } from './idee-loi';
+import { uneAutreIdee } from './idee-loi';
 import { ici } from './pas/ici.svelte';
 import { veille } from './veille.svelte';
 
 /** Une graine à chaque demande : AGAIN en prend une autre. */
 let graine = Date.now() % 100_000;
-/** Une graine peut ne rien changer : on en essaie quelques-unes. */
-const ESSAIS = 12;
 
 export const idee = {
   /** A-t-elle quelque chose à proposer pour cette piste ? */
@@ -19,12 +17,10 @@ export const idee = {
   /** Le fait entendre, ou une autre idée à la place de la précédente : toujours tirée de ce qui est écrit. */
   demander(tranche: number): void {
     const variation = ici.variationDe(tranche);
-    for (let i = 0; i < ESSAIS; i++) {
-      const x = uneIdee(atelier.projet, tranche, variation, ++graine);
-      if (x === null) continue;
-      poser(tranche, x.operation, variation);
-      return;
-    }
+    const la = enAttente.ici;
+    const deja = la?.tranche === tranche ? la.operation : null;
+    const x = uneAutreIdee(atelier.projet, tranche, variation, deja, () => ++graine);
+    if (x !== null) poser(tranche, x.operation, variation);
   },
   /** On retouche ce qu'elle propose : c'est toujours sa proposition, et rien n'est écrit. */
   retoucher: (tranche: number, operation: Operation): void => poser(tranche, operation, ici.variationDe(tranche)),

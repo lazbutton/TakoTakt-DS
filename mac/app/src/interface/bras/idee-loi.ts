@@ -70,3 +70,34 @@ export function uneIdee(p: Projet, tranche: number, variation: number, graine: n
   const operations = garder(x.operation, variation);
   return operations.length === 0 ? null : { tranche, variation, operation: { op: 'ensemble', nom: 'pas', operations } };
 }
+
+/** Ce que joue cette piste, clés rangées : deux idées écrites autrement peuvent dire la même chose. */
+function ceQuElleJoue(p: Projet, tranche: number): string {
+  const piste = p.pistes[tranche];
+  const rangees = piste === undefined ? [] : [piste.pas, ...piste.futs.map((f) => f.frappes)];
+  return JSON.stringify(rangees, (_, v: unknown) =>
+    v !== null && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : v,
+  );
+}
+/** Bien des graines se redisent : on en essaie autant avant de renoncer. */
+const ESSAIS = 40;
+/**
+ * Une autre idée que celle qu'on entend (« deja », null : aucune), et que ce qui est écrit. « graine » en donne une neuve à
+ * chaque appel. null : tout ce qu'on a essayé redisait l'une ou l'autre.
+ */
+export function uneAutreIdee(
+  p: Projet,
+  tranche: number,
+  variation: number,
+  deja: Operation | null,
+  graine: () => number,
+): Idee | null {
+  const connues = [p, ...(deja === null ? [] : [appliquer(p, deja).projet])].map((q) => ceQuElleJoue(q, tranche));
+  for (let i = 0; i < ESSAIS; i++) {
+    const x = uneIdee(p, tranche, variation, graine());
+    if (x !== null && !connues.includes(ceQuElleJoue(appliquer(p, x.operation).projet, tranche))) return x;
+  }
+  return null;
+}
