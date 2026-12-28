@@ -90,11 +90,11 @@ void dessin_ciseaux(const vue_t *V, const etat_t *E, const musique_t *M)
     if (!seule || E->actif == 1) des_ciseaux(V, b, E->actif == 1 ? 1 + E->v[1] % 2 : 0, libre || E->actif == 1 ? GRIS(15) : GRIS(5));
 
     for (int i = 0; i < 4; i++)
-    {   // une valeur en chiffres est en grand ; un mot, en petites capitales, ce qui en tient
-        const char *t = E->dits[i] ? E->dits[i] : ""; const int x = PT(16) + i * PT(32); char court_[24]; bool lettres = false;
+    {   // une valeur en chiffres est en grand ; un mot, en petites capitales, ce qui en tient ; il déborde sur une place vide
+        const char *t = E->dits[i] ? E->dits[i] : ""; const int x = PT(16) + i * PT(32), large = (i && R->noms[i - 1]) || (i < 3 && R->noms[i + 1]) ? 32 : 60; char mot_[24]; bool lettres = false;
         for (const char *c = t; *c; c++) lettres |= (*c >= 'A' && *c <= 'Z') || (*c >= 'a' && *c <= 'z') || *c & 128;
-        texte_au_centre(V, 0, x, PT(59), R->noms[i] ? R->noms[i] : "", gris_mot(E->actif, i));
+        bref(mot_, sizeof mot_, R->noms[i] ? R->noms[i] : "", mini(large + 1, 60)); texte_au_centre(V, 0, x, PT(59), mot_, gris_mot(E->actif, i));
         if (!lettres) { texte_au_centre(V, 2, x, PT(47), t, gris_nombre(E->actif, i)); continue; }
-        bref(court_, sizeof court_, t, 32); texte_au_centre(V, 0, x, PT(51), court_, gris_nombre(E->actif, i));
+        bref(mot_, sizeof mot_, t, large); texte_au_centre(V, 0, borne(x, PT(largeur_texte(0, mot_)) / 2, PT(127) - PT(largeur_texte(0, mot_)) / 2), PT(51), mot_, gris_nombre(E->actif, i));
     }
 }

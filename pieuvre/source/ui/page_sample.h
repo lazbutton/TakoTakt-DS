@@ -1,14 +1,15 @@
 // TakoTakt avec la pieuvre. Compo › Son : l'écran du haut d'une piste qui joue un sample. Fiche P23 (avec lot_grain.h).
 
 // Les ciseaux : l'onde de sa zone du milieu, sa boucle entre les deux paires. Une note qui part de la boucle laisse tomber la tête ; une
-// note qui commence par elle garde tout le ruban. La lecture avance vraiment à la vitesse de la note. Une table d'ondes : les ciseaux n'en
-// gardent qu'un cycle. Sous l'onde, la rangée de réglages où est la croix. S'il manque : la loupe, et ce qui joue à sa place.
+// note qui commence par elle garde tout le ruban. En lecture, le trait avance à la vitesse de la dernière note ; à l'arrêt il ne bouge
+// pas, même quand on l'écoute (un miroir, qui n'entend pas toujours cette note, montre l'écran de son chef). Une table d'ondes : les
+// ciseaux n'en gardent qu'un cycle. Dessous, la rangée de réglages où est la croix. S'il manque : la loupe, et ce qui joue à sa place.
 
 // (Le moteur a sa propre grain_lire, que l'interface n'appelle pas ; celle de lot_grain.h tient son nom de l'autre interface.)
 #define grain_lire grain_lire_du_moteur
 #include "../../../source/coeur/grain.h"
 #undef grain_lire
-static int sequence_cycles(void);                       // lot_sequence.h : les cycles d'une table d'ondes, 0 sinon
+static int sequence_cycles(void), sequence_lecture(void);        // lot_sequence.h
 static int grain_cycle_de(int place, int n);            // lot_grain.h
 
 // Un sample qui ne joue pas : MISSING et son nom ; trop lourd, ou abîmé, c'est écrit à la place. Un moment qui ne finit pas (moments.h).
@@ -73,6 +74,12 @@ static int lecture_du_sample(const sample_vu_t *v, int de, bool sans_tete)
     return v->boucle && de < LU ? de + (int)((lu - de) % (LU - de)) : -1;
 }
 
+// Les cycles, quand la piste lit son sample en table d'ondes ; 0 sinon.
+static int cycles_lus(void)
+{
+    return sequence_lecture() == LECTURE_TABLE ? sequence_cycles() : 0;
+}
+
 // La place d'un cycle que joue la table de la piste : celle du pas qui passe, sinon celle de la piste.
 static int cycle_joue(int nb)
 {
@@ -80,14 +87,27 @@ static int cycle_joue(int nb)
     return grain_cycle_de(place, nb) - 1;
 }
 
+// Ce que la case en dit : « - » quand il n'y a rien à y choisir ; d'un nom, ce qu'elle en garde.
+static void valeur_du_ruban(int id, char *t, int taille)
+{
+    int mn, mx, g;
+    bornes(id, &mn, &mx, &g);
+    if (mx <= mn && id != F_SAMPLE && id != F_ZONES && id != F_BOUCLE)
+        snprintf(t, (size_t)taille, "-");
+    else
+        champ_valeur(id, champ_lire(id), t, taille);
+    if (id == F_SAMPLE)
+        tenir(t, taille, 56);
+}
+
 static void haut_ruban(const int *ids, int n, int croix)
 {
     const sample_vu_t *v = sample_vu();
-    const int t = piste_son(), cycles = sequence_cycles();
-    const bool vit = seq_joue() || MUSIQUE.note[U.piste].age < PAS(16), boucle = v->boucle && v->debut < ONDE_L, sans_tete = boucle && patch_son()->p[P_MIX] == DEPART_BOUCLE;
+    const int t = piste_son(), cycles = cycles_lus();
+    const bool vit = seq_joue(), boucle = v->boucle && v->debut < ONDE_L, sans_tete = boucle && patch_son()->p[P_MIX] == DEPART_BOUCLE;
     const int de = boucle ? v->debut * LU / ONDE_L : LU;
     ruban_t R = { .onde = v->onde, .nb = ONDE_L, .haut = ONDE_MAX, .entier = boucle && !sans_tete };
-    etat_t E = { .v = { (int16_t)(boucle ? v->debut * 100 / ONDE_L : 0), 100, P->envers[t] == ENVERS_OUI }, .actif = (int8_t)(croix < 0 ? -1 : croix % 4), .piste = (int8_t)U.piste, .plus = &R };
+    etat_t E = { .v = { (int16_t)(boucle ? v->debut * 100 / ONDE_L : 0), 100, P->envers[t] == ENVERS_OUI }, .actif = (int8_t)(croix < 0 ? -1 : n == 2 ? 2 * croix : croix % 4), .piste = -1, .plus = &R };
     if (cycles)
     {   // un cycle de la table, entre deux coupes ; tant qu'elle sonne, il est lu en entier
         const int c = cycle_joue(cycles);
@@ -105,7 +125,7 @@ static void haut_ruban(const int *ids, int n, int croix)
     for (int i = 0; !vit && i < ONDE_L; i++)
         s = sig(s, v->onde[i]);
     for (int i = 0; i < n; i++)
-        s = sig(s, (uint32_t)champ_lire(ids[i]));
+        s = sig(sig(s, (uint32_t)champ_lire(ids[i])), lot_du_champ(ids[i]) >= 0 ? lot_sig(ids[i]) : 0);
     if (haut_du(dessin_ciseaux, &E, sig(sig(s, v->ko), croix >= 4), vit))
     {
         char dits[4][NOM_MAX + 8];
@@ -114,10 +134,10 @@ static void haut_ruban(const int *ids, int n, int croix)
             const int k = i + (croix >= 4 ? 4 : 0);
             if (k >= n)
                 continue;
-            R.noms[i] = champ_dit(ids[k]);
-            champ_valeur(ids[k], champ_lire(ids[k]), dits[i], sizeof(dits[i]));
-            tenir(dits[i], sizeof(dits[i]), 56);        // un nom : ce qu'en garde sa case
-            E.dits[i] = dits[i];
+            const int ou = n == 2 ? 2 * i : i;          // deux cases : elles se partagent la ligne
+            R.noms[ou] = champ_dit(ids[k]);
+            valeur_du_ruban(ids[k], dits[ou], sizeof(dits[ou]));
+            E.dits[ou] = dits[ou];
         }
         haut_dessin(dessin_ciseaux, &E);
     }
@@ -132,7 +152,7 @@ static void bande_sample(void)
         bande_resume();
         return;
     }
-    const int cycles = sequence_cycles(), n = cycles ? cycles : v->zones;
+    const int cycles = cycles_lus(), n = cycles ? cycles : v->zones;
     char t[64];
     snprintf(t, sizeof(t), "%d %s · %d KB", n, dire(cycles ? (n > 1 ? "cycles" : "cycle") : n > 1 ? "zones" : "zone"), v->ko);
     bande_avec(t);

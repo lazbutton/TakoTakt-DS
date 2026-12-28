@@ -285,7 +285,7 @@ static const char *grain_nom(int id)
         [G_LECTURE] = "Lecture", [G_TAILLE] = "Taille", [G_DENSITE] = "Densité", [G_PLACE] = "Place",
         [G_VITESSE] = "Vitesse", [G_GEL] = "Gel", [G_D_PLACE] = "Dispersion", [G_D_HAUTEUR] = "Désaccord",
         [G_D_PAN] = "Largeur", [G_D_NIVEAU] = "Nuances", [G_FORME] = "Forme", [G_FENETRE_DE] = "Début",
-        [G_FENETRE_A] = "Fin", [G_INTERVALLE] = "Intervalle", [G_INT_PART] = "Sa part", [G_ENVERS] = "À rebours",
+        [G_FENETRE_A] = "Fin|départ", [G_INTERVALLE] = "Intervalle", [G_INT_PART] = "Sa part", [G_ENVERS] = "À rebours",
         [G_TEMPO] = "Tempo", [G_LFO_PLACE] = "LFO place", [G_LFO_TAILLE] = "LFO taille", [G_ENV_PLACE] = "Env. place",
         [G_VEL_PLACE] = "Vél. place", [G_NUAGE] = "Nuage", [G_EPAIS] = "Épaisseur", [G_MELANGE] = "Sa part",
         [G_SUIVRE] = "Boucle",
@@ -691,7 +691,7 @@ static void grain_dessiner(void)
         return;
     }
     // Les nuages tout faits ; celui de la piste souligné
-    static const uint8_t XN[NB_NUAGES + 1] = { 4, 46, 92, 143, 192, 254 };
+    static const uint8_t XN[NB_NUAGES + 1] = { 4, 52, 92, 143, 192, 254 };
     if (zone(DECOR_LOT(LOT_GRAIN, 1), 1))
     {
         const vue_t V = place_neuve(BAS, 4, 120, 248, 12);
@@ -760,21 +760,21 @@ static void haut_grain(void)
             const int de = mini(b[G_FENETRE_DE], b[G_FENETRE_A]), a = maxi(b[G_FENETRE_DE], b[G_FENETRE_A]), rangee = croix >= par ? par : 0;
             ruban_t R = { .onde = v->onde, .nb = ONDE_L, .haut = ONDE_MAX };
             R.lecture = (int16_t)(GN.tete ? (GN.tete - 1) * LU / (TETE_L - 1) : (de * 127 + (a - de) * b[G_PLACE]) * LU / (127 * 127));
-            etat_t E = { .v = { (int16_t)((de * 100 + 63) / 127), (int16_t)((a * 100 + 63) / 127), b[G_VITESSE] < 100 }, .actif = (int8_t)(croix < 0 ? -1 : croix - rangee), .piste = (int8_t)U.piste, .plus = &R };
+            etat_t E = { .v = { (int16_t)((de * 100 + 63) / 127), (int16_t)((a * 100 + 63) / 127), b[G_VITESSE] < 100 }, .actif = (int8_t)(croix < 0 ? -1 : croix - rangee), .piste = -1, .plus = &R };
             uint32_t s = sig(sig(sig(GN.tete, page_grain()), rangee), v->ko);
             for (int i = 0; i < GRAIN_OCTETS; i++)
                 s = sig(s, b[i]);
             for (int i = 0; i < ONDE_L; i++)
                 s = sig(s, v->onde[i]);
-            s = sig_texte(s, grain_nom_second());
+            for (int i = 0; i < n; i++)
+                s = sig(sig(s, (uint32_t)champ_lire(ids[i])), lot_sig(ids[i]));
             if (haut_du(dessin_ciseaux, &E, s, seq_joue()))
             {
                 char dits[4][NOM_MAX + 8];
                 for (int i = 0; i < par && i + rangee < n; i++)
                 {
                     R.noms[i] = champ_dit(ids[i + rangee]);
-                    champ_valeur(ids[i + rangee], champ_lire(ids[i + rangee]), dits[i], sizeof(dits[i]));
-                    tenir(dits[i], sizeof(dits[i]), 56);
+                    valeur_du_ruban(ids[i + rangee], dits[i], sizeof(dits[i]));
                     E.dits[i] = dits[i];
                 }
                 haut_dessin(dessin_ciseaux, &E);
