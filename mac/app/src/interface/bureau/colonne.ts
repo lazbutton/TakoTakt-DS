@@ -1,0 +1,207 @@
+// La colonne des bras : la pieuvre qui les tient tous, une ligne par bras, et ce qu'on fait de celui qu'on a choisi. Aux
+// places de la maquette (`colonne` de source/compo.js).
+//
+// Sur une ligne : cliquer choisit, double-cliquer nomme, tirer de côté règle le volume (le trait dessous), tirer vers le
+// haut ou le bas la range ; le rond coupe, le bouton droit sur lui écoute seul. La pieuvre joue ce qu'ils jouent, et la
+// tirer de gauche à droite en choisit un. Ce que l'app annonce passe sur elle.
+import { nomDeLaPiste, variationJouee } from '../../modele';
+import { brasSous } from '../bras/pages/tracks/page';
+import { PAS, pasGardes } from '../bras/pages/tracks/pas';
+import { couper, isoler, leVolume, reglerLeVolume, sEntend, typeDe } from '../bras/gestes';
+import { atelier } from '../etat/atelier.svelte';
+import { magasin } from '../etat/magasin.svelte';
+import { nomDuSon } from '../etat/vues';
+import { deplacer, nommer } from '../modes/zones/pistes/gestes';
+import { quiJoue } from '../pupitre/pages';
+import { BUREAU as T } from '../textes/bureau-socle';
+import { poserUnDessin } from './dessin';
+import { bureau } from './etat.svelte';
+import { copierLeBras, estSeule, oterLeBras, seCopie, sOte } from './gestes';
+import type { Contexte, Zone } from './page';
+import { BRAS_MAX, ligneDuBras, PIEUVRE, rangeeDesMots, type Boite } from './place';
+import {
+  AMBRE,
+  barre,
+  BLANC,
+  champ,
+  CLAIR,
+  coupe,
+  couleurDuBras,
+  court,
+  ETEINT,
+  FAIBLE,
+  grain,
+  lib,
+  MOT,
+  mot,
+  mots,
+  plus,
+  signe,
+  sous,
+  trait,
+  voyant,
+} from './traits';
+
+/** Dans une ligne : le nom et le volume, le premier pas, ce qui reste au bout pour la lettre et le rond. */
+const [NOM, PREMIER, BOUT] = [26, 96, 42];
+/** La place d'un nom avant les pas. */
+const LARGE = 62;
+
+export function colonne(b: Boite): readonly Zone[] {
+  const premiere = ligneDuBras(b, 0);
+  const mots = rangeeDesMots(b);
+  return [
+    { nom: 'elle', ...b, h: 64 * PIEUVRE, air: [6, 4, 6, 4], dessiner: elle },
+    { nom: 'bras', ...premiere, h: premiere.h * BRAS_MAX, air: [6, 0, 6, 0], dessiner: lignes },
+    { nom: 'actes', ...mots, air: [6, 0, 6, 0], dessiner: actes },
+  ];
+}
+
+function elle(X: Contexte, l: number, h: number): void {
+  poserUnDessin(
+    X,
+    {
+      ecran: 'tablette-joue',
+      molette: -1,
+      tranche: atelier.piste,
+      cle: 'qui joue',
+      etat: (p, d) => ({ v: [0, 0, 0, 0], ...quiJoue(p, d, atelier.piste, atelier.joue) }),
+    },
+    0,
+    0,
+    PIEUVRE,
+    { annonces: true },
+  );
+  X.cible(0, 0, l, h, {
+    nom: 'elle',
+    nue: true,
+    suivre: (x) => {
+      const { places } = atelier;
+      const t = places[brasSous(x / PIEUVRE, places.length)];
+      if (t !== undefined && t !== atelier.piste) bureau.choisir(t);
+    },
+  });
+}
+
+function lignes(X: Contexte, l: number, h: number): void {
+  const r = h / BRAS_MAX;
+  const { places } = atelier;
+  for (const [i, t] of places.entries()) ligne(X, i * r, l, r, i + 1, t);
+  if (places.length >= BRAS_MAX) return;
+  const y = places.length * r;
+  const m = y + r / 2 - 1;
+  const la = bureau.feuille === 'neuf';
+  plus(X.E, 9, m, la ? BLANC : CLAIR, 4.5);
+  lib(X.E, NOM, m - 4, T.ajouter, { n: la ? BLANC : MOT });
+  X.cible(0, y, l, r, { nom: 'ajouter un bras', faire: () => bureau.ouvrir('neuf') });
+}
+
+/** La lettre que joue ce bras, et celle qui attend la mesure. */
+function variation(t: number): { readonly la: number; readonly attend: number | null } {
+  const dites = magasin.variations;
+  // Une piste par élément : les tranches 0 à 4, puis 8 à 10.
+  const i = t < 5 ? t : t - 3;
+  const attend = dites?.attendent[i] ?? 255;
+  return {
+    la: dites?.jouent[i] ?? variationJouee(atelier.projet, t, null),
+    attend: attend < T.lettres.length ? attend : null,
+  };
+}
+
+function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: number): void {
+  const { E } = X;
+  const p = atelier.projet;
+  const piste = p.pistes[t];
+  const sorte = typeDe(t);
+  if (piste === undefined || sorte === null) return;
+  const m = y + r / 2 - 1;
+  const la = t === atelier.piste && bureau.feuille !== 'neuf';
+  const entend = sEntend(t);
+  const teinte = couleurDuBras(place);
+  const sienne = entend ? teinte : null;
+  const nom = nomDeLaPiste(p, t);
+
+  signe(E, sorte, 9, m - 1, entend ? BLANC : FAIBLE, sienne);
+  const s = bureau.saisie;
+  if (la && s?.quoi === 'bras') champ(E, NOM, m - 12, s);
+  else {
+    (entend ? mot : barre)(E, NOM, m - 12, coupe(court(nom, 24), LARGE, 2), {
+      n: la ? BLANC : entend ? CLAIR : FAIBLE,
+    });
+    lib(E, NOM, m + 1.4, coupe(court(nomDuSon(p, t), 20), LARGE, 1.25), { n: la ? CLAIR : FAIBLE, z: 1.25 });
+  }
+
+  // Son volume, sous sa ligne.
+  const bas = y + r - 4;
+  const course = l - NOM;
+  const v = leVolume(t);
+  trait(E, [[NOM, bas], [l, bas]], 2, { gras: 0.6 }); // prettier-ignore
+  if (v > 0)
+    trait(E, [[NOM, bas], [NOM + course * v, bas]], la ? BLANC : entend ? MOT : ETEINT, { gras: la ? 1.1 : 0.8, teinte: sienne }); // prettier-ignore
+
+  // La mesure où l'on est, ou la première à l'arrêt.
+  const pas = X.joue ? X.pasEntier : -1;
+  const forces = pasGardes(p.morceau, piste, t, Math.floor(Math.max(pas, 0) / PAS));
+  const ecart = (l - PREMIER - BOUT) / PAS;
+  if (s?.quoi !== 'bras' || !la)
+    for (const [j, f] of forces.entries()) {
+      const x = PREMIER + j * ecart;
+      const ici = pas >= 0 && j === pas % PAS;
+      if (f === 0) grain(E, x, m + 5, ici ? BLANC : ETEINT, 0.7);
+      else
+        trait(E, [[x, m + 5], [x, m + 2 - 9 * f]], ici ? BLANC : entend ? CLAIR : FAIBLE, { teinte: ici ? null : sienne }); // prettier-ignore
+    }
+
+  const { la: lettre, attend } = variation(t);
+  lib(E, l - 27, m - 4, T.lettres[attend ?? lettre] ?? '', {
+    n: attend === null ? MOT : BLANC,
+    a: 'c',
+    teinte: attend === null ? null : AMBRE,
+  });
+  if (attend !== null) sous(E, l - 31, l - 23, m + 7, { attend: true });
+  voyant(E, l - 8, m, entend, teinte);
+
+  X.cible(0, y, l - 20, r, {
+    nom: `ligne ${place}`,
+    faire: () => bureau.choisir(t),
+    double: () => {
+      bureau.choisir(t);
+      nommerLeBras();
+    },
+    valeur: () => leVolume(t),
+    glisser: (_, v0, g) => {
+      if (atelier.piste !== t) bureau.choisir(t);
+      if (g.sens === 'x') return reglerLeVolume(t, v0 + g.dx / course, g.numero);
+      // Vers le haut ou le bas : elle prend la place qu'elle survole, et les autres se poussent.
+      const vers = Math.min(Math.max(Math.floor(g.y / r) + 1, 1), atelier.places.length);
+      deplacer(t, vers, g.numero);
+    },
+  });
+  X.cible(l - 20, y, 22, r, { nom: `couper ${place}`, faire: () => couper(t), droit: () => isoler(t) });
+}
+
+/** Le nom du bras choisi, sur sa ligne. */
+export function nommerLeBras(): void {
+  const t = atelier.piste;
+  bureau.nommer('bras', nomDeLaPiste(atelier.projet, t), (nom) => nommer(t, nom));
+}
+
+function actes(X: Contexte, _l: number, h: number): void {
+  const t = atelier.piste;
+  if (bureau.place === 0) return;
+  const A = T.actes;
+  mots(
+    X,
+    0,
+    0,
+    h,
+    [
+      [A.type, () => bureau.ouvrir('type'), { la: bureau.feuille === 'type' }],
+      [A.nommer, nommerLeBras, { la: bureau.saisie?.quoi === 'bras' }],
+      [A.seule, () => isoler(t), { la: estSeule(t) }],
+      [A.copier, seCopie(t) ? () => copierLeBras(t) : null],
+      [A.oter, sOte(t) ? () => oterLeBras(t) : null],
+    ],
+    { z: 1.25, ecart: 14, teinte: couleurDuBras(bureau.place) },
+  );
+}

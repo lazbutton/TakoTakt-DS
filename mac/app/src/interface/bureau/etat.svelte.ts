@@ -1,0 +1,136 @@
+// Où l'on est dans la fenêtre du Mac. Rien du morceau : il se lit dans « atelier » et s'écrit par lui. Le bras choisi est
+// atelier.piste ; sa place, de 1 à 8, dit sa couleur.
+//
+//   bureau.lieu        'compo' | 'sound' | 'mix' | 'live'      bureau.aller('sound')
+//   bureau.feuille     ce qui est ouvert à la place du lieu ; null : rien
+//                      bureau.ouvrir('type')                   bureau.fermer()
+//   bureau.croix       ce qu'on a choisi, LE cadre de l'écran (le nom d'un réglage) ; null : rien
+//   bureau.saisie      un nom qu'on écrit                      bureau.nommer('bras', 'Bass', (nom) => …)
+//
+// Le lieu se garde avec le morceau (etat/garder.ts) ; le reste, non.
+import { bras } from '../bras/etat.svelte';
+import { atelier } from '../etat/atelier.svelte';
+import { Garde } from '../etat/garder';
+import { magasin } from '../etat/magasin.svelte';
+import type { Json } from '../../modele';
+import { feuilleNommee, lieuNomme } from './trouver.svelte';
+
+export const LIEUX = ['compo', 'sound', 'mix', 'live'] as const;
+export type NomDeLieu = (typeof LIEUX)[number];
+const estUnLieu = (v: Json): v is NomDeLieu => (LIEUX as readonly Json[]).includes(v);
+
+/** Un nom qu'on écrit. Le clavier va dans un vrai champ, caché (Fenetre.svelte) : la toile ne fait que le montrer. */
+export interface Saisie {
+  /** Ce qu'on nomme : qui dessine le champ se reconnaît. */
+  readonly quoi: string;
+  readonly avant: string;
+  readonly texte: string;
+  /** Ce qui y est pris, de « de » à « a » ; les deux pareils : où l'on écrit. */
+  readonly de: number;
+  readonly a: number;
+  readonly max: number;
+  readonly poser: (texte: string) => void;
+}
+
+export class Bureau {
+  private readonly garde = new Garde<NomDeLieu>('bureau.lieu', 'compo', estUnLieu);
+  private ouverte = $state<string | null>(null);
+  saisie = $state.raw<Saisie | null>(null);
+
+  // --- Où l'on est ------------------------------------------------------------------------------------------
+
+  /** Ce lieu est-il fait ? Sinon il est éteint. */
+  estFait(lieu: NomDeLieu): boolean {
+    return lieuNomme(lieu) !== null;
+  }
+  get lieu(): NomDeLieu {
+    const l = this.garde.v;
+    return this.estFait(l) ? l : (LIEUX.find((x) => this.estFait(x)) ?? 'compo');
+  }
+  /** Va à ce lieu ; ce qui était ouvert se referme. Rend faux s'il n'est pas fait. */
+  aller(lieu: NomDeLieu): boolean {
+    if (!this.estFait(lieu)) return false;
+    this.fermer();
+    this.garde.v = lieu;
+    return true;
+  }
+  /** Le lieu d'après, ou d'avant (−1), parmi ceux qui sont faits. */
+  voisin(sens: 1 | -1): void {
+    const faits = LIEUX.filter((l) => this.estFait(l));
+    const l = faits[(faits.indexOf(this.lieu) + sens + faits.length) % faits.length];
+    if (l !== undefined) this.aller(l);
+  }
+
+  // --- Ce qui s'ouvre à sa place ------------------------------------------------------------------------------
+
+  get feuille(): string | null {
+    // Le moteur parti pour de bon se dit par-dessus tout. Sans aucun bras, il n'y a qu'une chose à faire : en demander un.
+    if (magasin.moteur.etat === 'absent') return 'panne';
+    if (this.ouverte === null && atelier.places.length === 0) return 'neuf';
+    return this.ouverte;
+  }
+  /** Ouvre cette feuille ; redemandée, elle se referme. */
+  ouvrir(nom: string): void {
+    this.oublier();
+    this.ouverte = this.ouverte === nom || feuilleNommee(nom) === null ? null : nom;
+  }
+  fermer(): void {
+    this.oublier();
+    this.ouverte = null;
+  }
+  /** Échap : le plus proche se referme. Rend faux s'il n'y avait rien. */
+  echapper(): boolean {
+    if (this.saisie !== null) this.saisie = null;
+    else if (this.ouverte !== null) this.fermer();
+    else if (this.croix !== null) this.croix = null;
+    else return false;
+    return true;
+  }
+
+  // --- Ce qu'on a choisi ----------------------------------------------------------------------------------------
+
+  /** La même que sur l'iPhone : une pièce qu'on lui emprunte et une des nôtres ne font jamais deux cadres. */
+  get croix(): string | null {
+    return bras.croix;
+  }
+  set croix(nom: string | null) {
+    bras.croix = nom;
+  }
+  /** Le bras choisi : sa place, de 1 à 8 ; 0 : il n'y en a aucun. */
+  get place(): number {
+    return atelier.placeDe(atelier.piste) ?? 0;
+  }
+  /** Choisit ce bras. La feuille d'un bras de plus se referme ; celle du type reste, et montre le sien. */
+  choisir(tranche: number): void {
+    if (tranche !== atelier.piste) {
+      this.oublier();
+      atelier.choisirPiste(tranche);
+    }
+    if (this.ouverte === 'neuf') this.ouverte = null;
+  }
+
+  // --- Un nom qu'on écrit ---------------------------------------------------------------------------------------
+
+  /** Entrée le pose, Échap le laisse, un clic ailleurs le pose. Vide, ou le même : rien ne change. */
+  nommer(quoi: string, avant: string, poser: (texte: string) => void, max = 24): void {
+    this.poserLaSaisie();
+    this.saisie = { quoi, avant, texte: avant, de: 0, a: avant.length, max, poser };
+  }
+  ecrire(texte: string, de: number, a: number): void {
+    if (this.saisie !== null) this.saisie = { ...this.saisie, texte, de, a };
+  }
+  poserLaSaisie(): void {
+    const s = this.saisie;
+    if (s === null) return;
+    this.saisie = null;
+    const nom = s.texte.trim();
+    if (nom !== '' && nom !== s.avant) s.poser(nom);
+  }
+
+  private oublier(): void {
+    this.poserLaSaisie();
+    this.croix = null;
+  }
+}
+
+export const bureau = new Bureau();
