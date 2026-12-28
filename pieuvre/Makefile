@@ -50,6 +50,8 @@ include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
 
 # Comme à la racine : le make de macOS prendrait la règle %.c pour les .arm.c, et les compilerait en Thumb.
 $(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls
+# (les sinus, les arcs, les racines : la moitié du temps en Thumb est dans leurs multiplications)
+$(BUILDDIR)/source/trait/calcul.c.o: CFLAGS += -marm
 $(ROM): $(GAME_ICON)
 
 # L'interface au plus court (-Os) : 63 Ko de moins sur ui.c, et rien de ce qui coûte n'y est. Les dessins et les moments

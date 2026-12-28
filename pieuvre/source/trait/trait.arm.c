@@ -69,12 +69,14 @@ FONDUE int case_rond(encre_t E, int i, int teinte)
 // La table d'une encre ; `faire` : la calculer si elle n'y est pas (un petit trait n'en vaut pas la peine). 0 : il n'y en a pas.
 static nuance_t *nuancier(encre_t E, int teinte, bool faire)
 {
-    static nuance_t G[24];
+    static nuance_t G[24]; static uint8_t vieille[12];          // deux par deux : la moins récente des deux laisse sa place
     if (E.r > R_MAX) return 0;
     const uint32_t cle = (uint32_t)E.r << 12 | (uint32_t)E.clair << 3 | (uint32_t)teinte;
-    nuance_t *N = &G[(unsigned)(E.clair / 11 + teinte * 5 + E.r / 16) % 24];
-    if (N->cle == cle) return N;
+    const unsigned k = (unsigned)(E.clair / 8 + teinte * 5 + E.r / 16) % 12; nuance_t *N = &G[2 * k];
+    if (N[0].cle == cle) { vieille[k] = 1; return N; }
+    if (N[1].cle == cle) { vieille[k] = 0; return N + 1; }
     if (!faire) return 0;
+    N += vieille[k]; vieille[k] ^= 1;
     N->cle = cle; N->r = (int16_t)E.r; N->clair = (uint8_t)E.clair; N->ronde = false;
     memset(N->t, 0, sizeof N->t); uint8_t *t = N->t + T_DEMI;
     for (int i = 0, v; (v = case_t(E, i, teinte)) != 0; i++) t[i] = t[-1 - i] = (uint8_t)v;
@@ -471,7 +473,10 @@ void grain_gros(const vue_t *V, int x, int y, int gris, int r)
 {
     if (gris <= 9 || rien(V)) return;
     plume_t S = plume(V, 256); pt_t A = place(V, pt(x, y)); int k = ((V->gras * 133 >> 8) * r) >> 8;     // 0,52 point
-    encre_t E = { k + 128, T_CLARTE[mini((gris + 8) & ~15, 240)] }; tache(&S, A.x, A.y, E, nuancier(E, S.teinte, true), 256);      // au gris entier : une table sert à tous
+    encre_t E = { k + 128, T_CLARTE[mini((gris + 8) & ~15, 240)] };     // au gris entier : une table sert à tous
+    // Une table coûte autant que cinq grains calculés un à un : elle ne se fait qu'au deuxième de suite qui la demande.
+    static encre_t avant; static int teinte_avant; const bool encore = avant.r == E.r && avant.clair == E.clair && teinte_avant == S.teinte; avant = E; teinte_avant = S.teinte;
+    tache(&S, A.x, A.y, E, nuancier(E, S.teinte, encore), 256);
     int h = maxi((A.y - (k >> 4) - 8) >> 4, V->y0), b = mini((A.y + (k >> 4) + 8) >> 4, V->y1 - 1);
     if (h <= b) ecran_salir_de(V->ecran, h, b, V->x0, V->x1);
 }

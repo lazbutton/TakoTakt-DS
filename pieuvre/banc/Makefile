@@ -34,8 +34,9 @@ $(shell [ -f $(DONNEES) ] || { mkdir -p build/donnees && node ../maquette/banc-t
 override BUILDDIR := build/$(NAME)/objets
 include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
 # (comme dans la ROM : ../Makefile)
-build/$(NAME)/source/dessins/%.c.o build/$(NAME)/source/moments/%.c.o: CFLAGS += -Os
+$(BUILDDIR)/../source/dessins/%.c.o $(BUILDDIR)/../source/moments/%.c.o: CFLAGS += -Os
 $(BUILDDIR)/%.arm.c.o: CFLAGS += -marm -mlong-calls -O2
+$(BUILDDIR)/../source/trait/calcul.c.o: CFLAGS += -marm
 
 # Aucune virgule flottante dans le crayon ni dans les dessins : ni float ni double, à l'exécution.
 all: sans_virgule
@@ -43,5 +44,5 @@ sans_virgule: $(ROM)
 	@if $(PREFIX)nm $$(find $(BUILDDIR)/.. -name '*.o' | grep -v '/main.c.o') | grep -E ' U __aeabi_([fd]|i2[fd]|ui2[fd]|u?l2[fd])'; then echo "De la virgule flottante reste dans le crayon ou dans un dessin."; exit 1; fi
 .PHONY: sans_virgule
 ifeq ($(PROFIL),1)
-build/$(NAME)/%.o: CFLAGS += -g
+$(BUILDDIR)/%.o: CFLAGS += -g
 endif

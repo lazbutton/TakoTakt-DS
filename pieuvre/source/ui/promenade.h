@@ -103,7 +103,7 @@ static const char *promener_nom(int e)
 
 static void promener_retenir(void)
 {
-    if (PR.vue >= 0)
+    if (PR.vue >= 0 && PR.images > 600)       // (dix secondes pour se poser : l’accueil, la première image de tout)
         for (int i = 0; i < 5; i++)
         {
             uint32_t *m = (uint32_t *)&PR.au_pire[PR.vue] + i;
