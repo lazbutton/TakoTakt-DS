@@ -17,4 +17,4 @@ La grille est plus large que deux sur un : `../BriqueLibre.svelte` prend `largeu
 
 `dessiner` ne doit écrire aucun `$state` qu'il lit : les zones gardées pour le doigt vont dans une variable ordinaire.
 
-`outils.js` et `outils.d.ts` : les outils de dessin du Pupitre et leurs types (rien n'y est recopié) ; `toile-libre.ts` : la toile transparente de la taille qu'on veut ; `doigt.ts` : le point touché, le tapé, le deux-fois, le glissé.
+La toile transparente de la taille qu'on veut est `ToileLibre` de `../toile.ts`. `outils.js` et `outils.d.ts` : les outils de dessin du Pupitre et leurs types (rien n'y est recopié) ; `doigt.ts` : le point touché, le tapé, le deux-fois, le glissé.

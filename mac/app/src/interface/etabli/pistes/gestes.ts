@@ -5,15 +5,7 @@ import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { etabli } from '../../etat/etabli.svelte';
 import { annoncer } from '../annonces/annoncer';
-import {
-  apresRetrait,
-  laNouvelle,
-  operationDAjout,
-  peutAjouter,
-  seDuplique,
-  seRetire,
-  type Instrument,
-} from './loi';
+import { apresRetrait, laNouvelle, operationDAjout, peutAjouter, seDuplique, seRetire, type Instrument } from './loi';
 
 /** Elle n'en tient pas plus : la feuille se referme, et elle le dit. */
 function complet(): void {

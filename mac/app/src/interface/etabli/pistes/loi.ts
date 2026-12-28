@@ -50,7 +50,7 @@ export const INSTRUMENTS: readonly Instrument[] = [
   de('samples', 'melodie', 'joue-platine', 'bruitages/robot_pousse'),
 ];
 
-const parId = (id: IdInstrument): Instrument => INSTRUMENTS.find((i) => i.id === id)!;
+const parId = (id: IdInstrument): Instrument | null => INSTRUMENTS.find((i) => i.id === id) ?? null;
 
 /** L'instrument que montre une piste : un kit est à la batterie ; sinon la famille de son son, sinon sa sorte. */
 export function instrumentDe(p: Projet, tranche: number): Instrument | null {

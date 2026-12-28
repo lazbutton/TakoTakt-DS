@@ -8,7 +8,7 @@
 <script lang="ts">
   import type { Fine } from '../pupitre/ecrans/toile-hd.js';
   import { pointDe, Suivi, type Geste } from './ecrans/doigt';
-  import { ToileLibre } from './ecrans/toile-libre';
+  import { ToileLibre } from './toile';
 
   interface Props {
     /** Sa place à l'écran, en points. */

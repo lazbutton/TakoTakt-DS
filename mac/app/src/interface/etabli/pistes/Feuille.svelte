@@ -42,7 +42,7 @@
 <div class="feuille" data-feuille="pistes" style:height="{hauteur}px">
   <div class="instruments" role="listbox" aria-label={PISTES.choisir}>
     {#each INSTRUMENTS as i (i.id)}
-      {@const plein = !peutAjouter(projet, i)}
+      {const plein = $derived(!peutAjouter(projet, i))}
       <button
         type="button"
         role="option"
@@ -54,14 +54,13 @@
       >
         <canvas
           aria-hidden="true"
-          {@attach (c) =>
-            icone(c, ECRANS[i.dessin]!, { piste: NOMS[i.id], son: '', notes: MUETTES }, w, h, {
-              epais: 1.4,
-              lueur: plein ? 0.4 : 0.9,
-            })}
+          {@attach (c) => {
+            const dessin = ECRANS[i.dessin];
+            const etat = { piste: NOMS[i.id], son: '', notes: MUETTES };
+            if (dessin) icone(c, dessin, etat, w, h, { epais: 1.4, lueur: plein ? 0.4 : 0.9 });
+          }}
         ></canvas>
-        <canvas aria-hidden="true" {@attach (c) => mot(c, NOMS[i.id], { k, gris: plein ? 6 : 11 })}
-        ></canvas>
+        <canvas aria-hidden="true" {@attach (c) => mot(c, NOMS[i.id], { k, gris: plein ? 6 : 11 })}></canvas>
       </button>
     {/each}
   </div>
@@ -74,9 +73,7 @@
       aria-label={PISTES.dupliquerDit(choisie)}
       onclick={() => dupliquer(atelier.piste)}
     >
-      <canvas
-        aria-hidden="true"
-        {@attach (c) => mot(c, PISTES.dupliquer, { k: 2.4 * z, gris: 12, cadre: true })}
+      <canvas aria-hidden="true" {@attach (c) => mot(c, PISTES.dupliquer, { k: 2.4 * z, gris: 12, cadre: true })}
       ></canvas>
     </button>
     {#if seRetire(projet, atelier.piste)}
@@ -86,9 +83,7 @@
         aria-label={PISTES.retirerDit(choisie)}
         onclick={() => retirer(atelier.piste)}
       >
-        <canvas
-          aria-hidden="true"
-          {@attach (c) => mot(c, PISTES.retirer, { k: 2.4 * z, gris: 12, cadre: true })}
+        <canvas aria-hidden="true" {@attach (c) => mot(c, PISTES.retirer, { k: 2.4 * z, gris: 12, cadre: true })}
         ></canvas>
       </button>
     {/if}

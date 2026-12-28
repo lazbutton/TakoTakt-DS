@@ -33,7 +33,12 @@ import {
 const SONS = join(import.meta.dirname, '..', '..', '..', 'sons');
 const son = (id: string): FichierSon => lireFichierSon(readFileSync(join(SONS, `${id}.json`)));
 const DEPART = projetDuDepart(EMPTY, new Map(INSTRUMENTS.map((i) => [i.son, son(i.son)])));
-const instrument = (id: string): Instrument => INSTRUMENTS.find((i) => i.id === id)!;
+/** Ce qu'on attend d'être là. */
+const la = <T>(x: T | null | undefined): T => {
+  if (x === null || x === undefined) throw new Error('il manque');
+  return x;
+};
+const instrument = (id: string): Instrument => la(INSTRUMENTS.find((i) => i.id === id));
 const ajouter = (p: Projet, id: string): Projet =>
   appliquer(p, operationDAjout(p, instrument(id), son(instrument(id).son))).projet;
 const noms = (p: Projet): string[] => lesPistes(p).map((x) => nomDeLaPiste(p, x.tranche));
@@ -45,8 +50,8 @@ describe('les huit instruments', () => {
     for (const i of INSTRUMENTS) {
       expect(readFileSync(new URL(`../../src/interface/pupitre/ecrans/${i.dessin}.js`, import.meta.url))).toBeDefined();
       const p = ajouter(DEPART, i.id);
-      const t = laNouvelle(DEPART, p)!;
-      expect(p.pistes[t]!.son.origine).toBe(i.son);
+      const t = la(laNouvelle(DEPART, p));
+      expect(la(p.pistes[t]).son.origine).toBe(i.son);
       expect(instrumentDe(p, t)?.id).toBe(i.id);
     }
   });
@@ -83,7 +88,7 @@ describe('retirer et doubler', () => {
   it('une copie prend sa tranche', () => {
     const p = appliquer(DEPART, { op: 'dupliquer_piste', tranche: 4 }).projet;
     expect(seDuplique(DEPART, 4)).toBe(true);
-    expect(instrumentDe(p, laNouvelle(DEPART, p)!)?.id).toBe('batterie');
+    expect(instrumentDe(p, la(laNouvelle(DEPART, p)))?.id).toBe('batterie');
   });
 });
 
