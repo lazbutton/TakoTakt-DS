@@ -7,6 +7,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { REGLAGES } from '../../src/gen/registre';
 import type { Projet } from '../../src/modele';
 import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
 import { projetNu, regle, s } from './parcours';
@@ -18,7 +19,7 @@ mkdirSync(join(BUILD, 'bras-photos'), { recursive: true });
 const photo = async (b: BrasOuverts, nom: string): Promise<void> =>
   copyFileSync(await b.photo(nom), join(BUILD, 'bras-photos', `rec-${nom}.png`));
 const A = `${ETAT}.atelier`;
-const [BASSE, MELODIE] = [1, 3];
+const [BASSE, MELODIE, KIT] = [1, 3, 4];
 const milieu = (l: readonly number[]): number => [...l].sort((x, y) => x - y)[l.length >> 1] ?? Infinity;
 const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 const projet = (b: BrasOuverts): Promise<string> =>
@@ -237,6 +238,33 @@ describe('une prise', () => {
     expect(await b.page(`${A}.projet.pistes[${MELODIE}].pas.flatMap((x, i) => (x.reglages['pas.actif'] ? [i] : []))`)).toEqual([4, 32, 37]); // prettier-ignore
   });
 
+  it('un kit : deux pads ensemble, chacun à sa frappe ; la grille les montre', async () => {
+    const b = await ouvrir('rec-kit', projetNu(regle(KIT, 'frappe.actif', 1, 0)), KIT);
+    const neuf = await projet(b);
+    await b.toucher('REC');
+    await b.toucher('lecture');
+    await b.page(`(async () => {
+      for (const [pas, ...pads] of [[20.2, 'KICK', 'HAT'], [24, 'SNARE'], [27.8, 'HAT'], [34.9, 'CLAP']]) {
+        await window.jusqua(pas);
+        const doigts = pads.map((p) => window.poser('jouer ' + p));
+        await window.jusqua(pas + 0.4);
+        doigts.forEach((d) => d.lever());
+      }
+      await window.jusqua(37);
+    })()`);
+    await photo(b, 'kit');
+    await b.toucher('REC');
+    await b.toucher('lecture');
+    const frappes = `${A}.projet.pistes[${KIT}].futs.map((f) => f.frappes.flatMap((x, i) => (x.reglages['frappe.actif'] ? [i] : [])))`;
+    const noms = await b.page<string[]>(`${ETAT}.ecran.cibles.filter((q) => /^jouer /.test(q.nom)).map((q) => q.nom.slice(6))`); // prettier-ignore
+    const lues = await b.page<number[][]>(frappes);
+    const de = (nom: string): number[] | undefined => lues[noms.indexOf(nom)];
+    expect([de('KICK'), de('SNARE'), de('HAT'), de('CLAP')]).toEqual([[0, 4], [8], [4, 12], [3]]);
+    await b.toucher('défaire');
+    expect(await projet(b)).toBe(neuf);
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('arrêter, passer derrière : la prise se ferme et reste', async () => {
     const b = await ouvrir('rec-ferme', projetNu(regle(MELODIE, 'motif.suit', 0), regle(MELODIE, 'motif.sens', 5)), MELODIE, 'sound'); // prettier-ignore
     const neuf = await projet(b);
@@ -256,6 +284,29 @@ describe('une prise', () => {
       expect(await projet(b)).toBe(neuf);
     }
     expect(plaintes(b)).toEqual([]);
+  });
+});
+
+describe('au plus de verrous', () => {
+  it('sept bras, soixante-quatre pas, seize verrous chacun : le moteur les prend tous, et joue', async () => {
+    const cibles = REGLAGES.filter((r) => r.seVerrouille && !r.retire && r.portee === 'son' && r.module !== 'ampli').slice(0, 16); // prettier-ignore
+    const pas = Array.from({ length: 64 }, () => ({
+      reglages: { 'pas.actif': 1 },
+      verrous: Object.fromEntries(cibles.map((r) => [r.id, r.defaut])),
+    }));
+    const p = projetNu(
+      ...[0, 1, 2].map(() => ({ op: 'ajouter_piste', sorte: 'melodie' }) as const),
+      ...[0, 1, 2, 3, 8, 9, 10].map((tranche) => ({ op: 'poser_pas', tranche, rang: 0, pas }) as const),
+    );
+    const b = await ouvrirLesBras('rec-verrous', IPHONES.pro, { projet: p, finesse: 1 });
+    await b.page(`void (window.refus = [], ${ETAT}.magasin.entendre((m) => { if (['erreur', 'ignore', 'son_ecarte'].includes(m.type)) window.refus.push(m); }))`); // prettier-ignore
+    // Le moteur relancé reçoit tout le morceau, devant nous.
+    await b.page(`${ETAT}.magasin.relancer()`);
+    await b.attendre('le moteur neuf', `document.documentElement.dataset.moteur === 'pret' && ${ETAT}.magasin.position !== null`); // prettier-ignore
+    await b.toucher('lecture');
+    await b.attendre('il joue', `${ETAT}.battement.direct.pas > 18`);
+    expect(await b.page('window.refus')).toEqual([]);
+    expect(await b.page(`${ETAT}.battement.direct.niveaux.filter((x) => x > 0.05).length`)).toBeGreaterThanOrEqual(7);
   });
 });
 
