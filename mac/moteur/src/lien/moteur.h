@@ -163,6 +163,8 @@ private:
     // La variation de chaque piste, et celle qui l'attend (S510).
     void dire_les_variations(const sequence::Place& p);
     static msg::Variations variations_de(const sequence::Place& p);
+    // La case qui attend chacune.
+    static msg::Cases cases_de(const sequence::Place& p);
     void dire_mixage(const Releve& dernier);
     void dire_spectres(std::uint64_t entendue, bool console);
     // Les messages d'avant S102 ne portent que huit tranches : la suite (10200 à 10204), pour les pistes de plus.
@@ -295,6 +297,7 @@ private:
     msg::JouentSuite jouent_suite_dit_;
     // Telles que l'app les sait : tant que rien n'est dit, la première, et aucune n'attend.
     msg::Variations variations_dites_ = variations_de({});
+    msg::Cases cases_dites_ = cases_de({});
     msg::BaissesSuite baisses_suite_{PISTE_DE_PLUS, std::vector<msg::Courbe>(DE_PLUS, {std::vector<float>(EMPLACEMENTS)})};
     bool niveaux_suite_muets_ = true, spectres_suite_muets_ = true;
     Heure envoi_{}, charge_{}, derniere_vie_{};

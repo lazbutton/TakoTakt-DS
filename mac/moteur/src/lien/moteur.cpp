@@ -270,6 +270,17 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         }
         conducteur_.envoyer({.quoi = sequence::Commande::Quoi::variation, .tranche = va->tranche, .rang = va->variation});
         if (!est_ouverte_) dire_place();
+    } else if (const auto* ca = std::get_if<msg::PisteCase>(&m)) {
+        if (!atelier_mene_ || !est_piste(ca->tranche) || (ca->quoi > sequence::Sequenceur::SILENCE && ca->quoi != 255)) {
+            serveur_.envoyer(msg::Ignore{1, ca->tranche, ca->quoi, code});
+            return;
+        }
+        conducteur_.envoyer({.quoi = sequence::Commande::Quoi::une_case, .tranche = ca->tranche, .rang = ca->quoi});
+        if (!est_ouverte_) {
+            // Partie tout de suite. La console note ce qui se coupe, comme pour une scène : l'export le suit.
+            dire_place();
+            fil_.faire([jouent = conducteur_.jouent()](ds::ConsoleDS& c) { c.coupures(jouent); });
+        }
     } else if (const auto* n = std::get_if<msg::Note>(&m)) {
         if (n->velocite > 0 && !sonner()) return;
         if (!est_piste(n->tranche) || n->note > 127) return;
@@ -798,11 +809,26 @@ msg::Variations Moteur::variations_de(const sequence::Place& p) {
     return m;
 }
 
+msg::Cases Moteur::cases_de(const sequence::Place& p) {
+    msg::Cases m;
+    for (const sequence::CaseDite& c : p.cases) {
+        const bool une = c.attend != sequence::CaseDite::AUCUNE;
+        m.attendent.push_back(!une ? 255 : (c.attend == sequence::Sequenceur::DE_LA_SCENE ? sequence::Sequenceur::SILENCE + 1 : octet(c.attend)));
+        m.mesures.push_back(static_cast<std::uint16_t>(std::clamp<std::int64_t>(c.mesure, 0, 65535)));
+    }
+    return m;
+}
+
+// Et la case qui attend chacune : ce qu'une variation ne sait pas dire, que la piste se taira.
 void Moteur::dire_les_variations(const sequence::Place& p) {
-    msg::Variations m = variations_de(p);
-    if (m == variations_dites_) return;
-    serveur_.envoyer(m);
-    variations_dites_ = std::move(m);
+    if (msg::Variations m = variations_de(p); m != variations_dites_) {
+        serveur_.envoyer(m);
+        variations_dites_ = std::move(m);
+    }
+    if (msg::Cases m = cases_de(p); m != cases_dites_) {
+        serveur_.envoyer(m);
+        cases_dites_ = std::move(m);
+    }
 }
 
 void Moteur::dire_ce_qui_joue(std::uint32_t jouent) {

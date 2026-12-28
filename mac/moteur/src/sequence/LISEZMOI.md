@@ -64,6 +64,20 @@ Les soixante-quatre pas d'une piste, ou de chaque fût d'un kit, font quatre var
 
 `essais/sequence/variations.cpp` : quarante morceaux au hasard, 544 changements par la piste, une scène, une main ou les deux, contre le même morceau où l'on a recopié les variations l'une derrière l'autre à la main : 62 251 événements, les mêmes, à l'échantillon (hasard, swing, décalages, glissés, égrenage, verrous et longueurs de fûts compris).
 
+### Une case de scène, pour une seule piste
+
+`lancer_case` (le message `piste_case`) : une piste joue une lettre, même si sa scène la tait ; `SILENCE`, elle se tait ; `DE_LA_SCENE`, elle revient à ce que dit sa scène, sa lettre et si elle joue. Aucune scène ne part, et rien n'en va au projet.
+
+- **Une demande par piste**, variation ou case : la dernière. La même, redite, s'annule ; une variation et une case de la même lettre ne sont pas la même. Le moment est celui d'une variation : `morceau.depart`, au plus tard la fin de la scène dans le déroulé, tout de suite à l'arrêt.
+- **Partie, elle prend la place de ce que dit la scène**, pour cette piste, jusqu'à la prochaine scène qui part. Dans la boucle, elle s'écrit dans ce qui joue (`jouent_`), comme une scène. Le déroulé, lui, relit sa scène à chaque réglage : ce que des cases y ont changé est gardé à part (`cases_`).
+- **Du plus fort au plus faible** : Break et Roulement ; l'écoute seule ; la case ; la scène.
+- **Une piste coupée à la main** : comme avec une scène qui part. Dans la boucle, une lettre la rétablit, et la couper de nouveau la coupe. Dans le déroulé, elle reste coupée ; rétablie pendant que la case tient, elle joue la lettre.
+- **La batterie** entre avec les fûts que dit sa scène : ce que la main avait coupé y revient dans la boucle, pas dans le déroulé. Si la scène n'en fait jouer aucun, les huit entrent : sinon elle entrerait sans un son. Elle sort sans que ses fûts changent. Energy compte les mêmes.
+- **La console DS** coupe d'après les scènes : une case qui change ce qui joue lui est dite par le même événement (`Sorte::Scene`, avec la scène qui joue déjà).
+- **Ce qui sonne finit** comme à un changement de scène : la note va au bout de sa durée, plus aucune ne part.
+
+Dans le même fichier : quarante morceaux au hasard, dans la boucle et dans le déroulé, avec des scènes qui partent ou non, 473 cases (132 font entrer une piste, 104 la font taire), contre les mêmes morceaux où des scènes écrites à la main disent la même chose : 41 440 événements, les mêmes, notes tenues, énergie, coupures et demandes remplacées comprises.
+
 ## Le déroulé
 
 `lire` joue la boucle : une scène tourne sur son cycle jusqu'à ce qu'on en lance une autre. `lire_deroule(scene, mesure)` joue le morceau (S62) : les scènes dans l'ordre, chacune le temps de `scene.cycle`, puis il s'arrête. Rien de ce qui suit n'arrive sans lui.

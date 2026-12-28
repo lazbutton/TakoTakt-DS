@@ -102,6 +102,9 @@
     {"nom": "un morceau de sa troisième tranche", "message": {"type": "attrapee_son", "jeton": 7, "tranche": 2, "octets": "0100ff7f0080feff"}, "hexa": "13000000a7c70700000002080000000100ff7f0080feff"},
     {"nom": "le filtre ne prend que la basse et la batterie", "message": {"type": "live_viser", "geste": 0, "pistes": 18}, "hexa": "0400000064c80012"},
     {"nom": "un geste reprend tout", "message": {"type": "live_viser", "geste": 6, "pistes": 255}, "hexa": "0400000064c806ff"},
-    {"nom": "les répétitions de l’écho", "message": {"type": "live_axe", "geste": 1, "axe": 1, "valeur": 0.75}, "hexa": "0800000065c801010000403f"}
+    {"nom": "les répétitions de l’écho", "message": {"type": "live_axe", "geste": 1, "axe": 1, "valeur": 0.75}, "hexa": "0800000065c801010000403f"},
+    {"nom": "la basse se taira", "message": {"type": "piste_case", "tranche": 1, "quoi": 4}, "hexa": "0400000039c70104"},
+    {"nom": "la mélodie entre sur sa lettre C", "message": {"type": "piste_case", "tranche": 3, "quoi": 2}, "hexa": "0400000039c70302"},
+    {"nom": "les cases qui attendent", "message": {"type": "cases", "attendent": [255, 4, 255, 2, 255, 5, 255, 255], "mesures": [0, 12, 0, 12, 0, 16, 0, 0]}, "hexa": "1e00000043c70800ff04ff02ff05ffff080000000c0000000c000000100000000000"}
   ]
 }
