@@ -9,6 +9,9 @@
 #include "../source/ui/dessin.h"
 
 void ui_dessiner(int ecran);
+// La flûte de la page Accords souffle pendant un accord ; l'essai du jeu lit le haut de l'écran comme un clavier, immobile.
+extern bool essai_sans_souffle;
+__attribute__((constructor)) static void sans_souffle(void) { essai_sans_souffle = true; }
 static uint16_t image16[2][ECRAN_H * ECRAN_L], vram16[2][ECRAN_H * ECRAN_L];
 static uint16_t seize(int octet) { return (uint16_t)(0x8000 | couleur(octet, accent_hote)); }
 static void traduire(uint16_t *vers, const uint8_t *de)
