@@ -9,7 +9,7 @@ Demandée le 27 décembre 2026 : « je veux quand même avoir des onglets pour n
 Aucun paquet : Node 22 au moins, et le Chrome du Mac pour les essais et les planches.
 
 - `node outils/maquettes_etabli/construire.mjs` écrit la page dans `build/maquettes-etabli/` (à servir par un serveur de fichiers, puis à ouvrir).
-- `node outils/maquettes_etabli/essai.mjs gestes` (puis `futs`, `sections`, `parcours`, `doigt`, `tailles`, `tailles2`) : les gestes simulés dans un Chrome sans fenêtre, 161 essais, 0 échec attendu ; deux séries à la fois au plus. `essai.mjs photos <dossier> <largeur> <hauteur> <finesse> "<nom>=<expression>"…` : des images à la taille qu'on veut.
+- `node outils/maquettes_etabli/essai.mjs gestes` (puis `futs`, `sections`, `parcours`, `horizontal`, `doigt`, `tailles`, `tailles2`) : les gestes simulés dans un Chrome sans fenêtre, 212 essais, 0 échec attendu ; deux séries à la fois au plus. `horizontal` est l'iPhone de l'app. `essai.mjs photos <dossier> <largeur> <hauteur> <finesse> "<nom>=<expression>"…` : des images à la taille qu'on veut.
 - `node outils/maquettes_etabli/planches.mjs` refait `mac/maquettes/etabli/` ; avec un dossier, il y écrit sans toucher au dépôt ; avec un début de nom, seulement ces planches.
 
 **Les dessins ne sont pas recopiés ici.** La page prend ceux de l'app (`mac/app/src/interface/pupitre/ecrans/`), tels quels : `construire.mjs` y remet seulement le morceau de la maquette à la place du vrai (`'../morceau'` redevient `'./musique.js'`, l'inverse de `mac/app/outils/pupitre.mjs`) et ouvre deux noms du ciel de PICK. Un dessin retouché dans l'app l'est donc ici à la construction suivante.
@@ -58,7 +58,13 @@ Chaque écran correspond à de vrais réglages de l'Atelier : la table est dans 
 
 - **Mac** : deux grands écrans côte à côte, les touches dessous ; en COMPOSE, la grille prend toute la largeur. Sur un grand moniteur (2100 points de large et plus), une étagère à droite.
 - **iPad** : couché, comme le Mac. Debout, les quatre écrans l'un sous l'autre, à la largeur qui les fait tenir avec la bande.
-- **iPhone** : **à l'horizontal, et seulement ainsi** (décision du 28 décembre 2026). Sa mise en page n'est pas encore dessinée : à 844 × 390 la page défile, et il n'y a pas de planche. La page garde une mise en page pour un téléphone tenu debout (un écran à la fois, qu'on feuillette par son nom ; `etroit()` dans `page.js`) : elle sert à ouvrir la maquette dans un navigateur, ce n'est pas l'app.
+- **iPhone** : **à l'horizontal, et seulement ainsi** (décision du 28 décembre 2026). La hauteur y est comptée, et rien ne défile :
+  - une ligne en haut (le nom du morceau, les sections, défaire et refaire, la lecture, le tempo) ; les pistes en colonne à gauche, deux colonnes au-delà de cinq pistes ;
+  - puis **une seule ligne de noms, deux écrans côte à côte, la bande**. La ligne nomme tous les écrans de la section ; ceux qu'on voit sont allumés. On en touche un autre : il vient avec son voisin de rangée (les rangées sont celles de l'iPad : SONGS et TIME, puis NAME et CLOCK…). Un écran qui partage sa place avec d'autres (CHORDS, CHORD, LENGTH, ARP, THIS NOTE) ne change que cette place. Les mots d'action des deux écrans sont au bout de la ligne ;
+  - en COMPOSE, la grille prend la largeur des deux écrans, les quatre demandes d'ASK TAKO en colonne à sa droite : elles viennent avec NOTES, sans nom sur la ligne ;
+  - en SOUND, le nom du son, ses onglets et VARY se partagent la ligne du dessus (les deux flèches du nom s'en vont si la place manque) ; la ligne des noms est celle de l'étape, ou les familles à PICK.
+
+  Dans `page.js` : `court()`, `visibles()`, `deux()`, et la ligne des noms, `feuillets()`. Essayée à 844 × 390, dans les marges d'un 14 Pro (734 × 372) et d'un mini (712 × 354), sur un SE (667 × 375) et un Pro Max (932 × 430). Un téléphone tenu debout garde une mise en page à lui (un écran à la fois ; `etroit()`) : elle sert à ouvrir la maquette dans un navigateur, ce n'est pas l'app, et aucune fiche ne la porte.
 
 ## Les fichiers
 
@@ -68,12 +74,11 @@ Chaque écran correspond à de vrais réglages de l'Atelier : la table est dans 
 
 ## Les planches
 
-`mac/maquettes/etabli/` : une image par état, nommée d'après lui, suivie de sa taille (rien pour le Mac, 1440 × 900 ; `Ipad`, 1180 × 820 ; `Debout`, 820 × 1180 ; `Grand`, 2560 × 1175). Les cinq sections à ces quatre tailles ; au Mac, les états qui comptent (PICK, la liste des sons, EFFECTS, la batterie, une note tenue, une proposition, NEW, les pistes, huit pistes, le plan). `donnees.json` : le morceau qu'elles montrent, et pour chacune ce qu'elle montre, l'état qui la pose, ses mesures et la place de chaque écran. Rien n'y joue : la même page redonne la même image.
+`mac/maquettes/etabli/` : une image par état, nommée d'après lui, suivie de sa taille (rien pour le Mac, 1440 × 900 ; `Iphone`, 844 × 390, à deux pixels par point ; `Ipad`, 1180 × 820 ; `Debout`, 820 × 1180 ; `Grand`, 2560 × 1175). Les cinq sections à ces cinq tailles ; au Mac, les états qui comptent (PICK, la liste des sons, EFFECTS, la batterie, une note tenue, une proposition, NEW, les pistes, huit pistes, le plan) ; à l'iPhone, PICK, la batterie, les deux rangées de COMPOSE, PATTERN, les pistes, huit pistes, le plan. `donnees.json` : le morceau qu'elles montrent, et pour chacune ce qu'elle montre, l'état qui la pose, ses mesures et la place de chaque écran. Rien n'y joue : la même page redonne la même image.
 
 ## Ce qui n'y est pas
 
 - Le son.
-- **La mise en page de l'iPhone à l'horizontal.**
 - Les seize autres vues du Live, les écrans de veille, les passages d'une page à l'autre, les jalons (une heure, minuit, mille mesures) : leurs dessins sont dans l'app, pas branchés ici.
 - Le décompte avant de partir, PANIC, « plus de place », un morceau sans piste ; retirer ou recopier un morceau entier.
 - Défaire rend les notes, les coups, les accords, les parties et les sons ; pas encore une piste retirée (BACK, tant que la feuille est ouverte, le fait) ni les réglages du morceau (tempo, tonalité, nom).
@@ -81,4 +86,5 @@ Chaque écran correspond à de vrais réglages de l'Atelier : la table est dans 
 - THIS NOTE pour une frappe de batterie : tenir ne choisit que les notes d'un instrument.
 - CHORD (la flûte de Pan) et l'arc ne se parlent pas encore : chacun règle de son côté.
 - Sur le plus petit écran (320 × 568, hors des tailles du plan), PICK dépasse de 22 points.
+- Sur l'iPhone, la grille des notes n'a que 17 à 19 points par ligne : à juger au doigt.
 - Pas essayée au doigt sur un vrai iPad ni un vrai iPhone.

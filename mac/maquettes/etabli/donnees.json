@@ -11,8 +11,7 @@
    "largeur": 844,
    "hauteur": 390,
    "finesse": 2,
-   "doigt": true,
-   "a_venir": "L’iPhone, à l’horizontal, n’a pas encore sa mise en page : deux rangs d’écrans n’y tiennent pas, la page défile."
+   "doigt": true
   },
   "ipad": {
    "largeur": 1180,
@@ -527,6 +526,85 @@
    "deborde": 0
   },
   {
+   "nom": "SongIphone",
+   "taille": "iphone",
+   "montre": "SONG : les morceaux (NEW, EXPORT), le temps (TAP, CLICK), le nom, et l’horloge ou l’écran",
+   "etat": "voirPage('SONG')",
+   "section": "SONG",
+   "feuille": null,
+   "mesures": {
+    "ecran": 355,
+    "largeur": 722,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     98,
+     44
+    ],
+    "sections": [
+     98,
+     0,
+     566,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     98,
+     340
+    ],
+    "lieu": [
+     98,
+     44,
+     746,
+     346
+    ],
+    "onglets": null,
+    "bande": [
+     110,
+     272,
+     722,
+     110
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "disques",
+     "place": [
+      110,
+      86,
+      355,
+      178
+     ]
+    },
+    {
+     "ecran": "metronome",
+     "place": [
+      477,
+      86,
+      355,
+      178
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
    "nom": "SongIpad",
    "taille": "ipad",
    "montre": "SONG : les morceaux (NEW, EXPORT), le temps (TAP, CLICK), le nom, et l’horloge ou l’écran",
@@ -855,7 +933,7 @@
   {
    "nom": "Compose",
    "taille": "mac",
-   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur un téléphone, la feuille NOTES",
+   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur l’iPhone, la rangée des notes : la grille, les quatre demandes à sa droite",
    "etat": "voirPage('COMPOSE')",
    "section": "COMPOSE",
    "feuille": null,
@@ -977,9 +1055,115 @@
    "deborde": 0
   },
   {
+   "nom": "ComposeIphone",
+   "taille": "iphone",
+   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur l’iPhone, la rangée des notes : la grille, les quatre demandes à sa droite",
+   "etat": "voirPage('COMPOSE')",
+   "section": "COMPOSE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 355,
+    "largeur": 722,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     98,
+     44
+    ],
+    "sections": [
+     98,
+     0,
+     566,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     98,
+     340
+    ],
+    "lieu": [
+     98,
+     44,
+     746,
+     346
+    ],
+    "onglets": null,
+    "bande": [
+     110,
+     272,
+     722,
+     110
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "air",
+     "place": [
+      110,
+      86,
+      632,
+      178
+     ]
+    },
+    {
+     "ecran": "annonce-chapeau",
+     "place": [
+      754,
+      86,
+      78,
+      39
+     ]
+    },
+    {
+     "ecran": "annonce-des",
+     "place": [
+      754,
+      132,
+      78,
+      39
+     ]
+    },
+    {
+     "ecran": "annonce-etire",
+     "place": [
+      754,
+      178,
+      78,
+      39
+     ]
+    },
+    {
+     "ecran": "yoyo",
+     "place": [
+      754,
+      224,
+      78,
+      39
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
    "nom": "ComposeIpad",
    "taille": "ipad",
-   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur un téléphone, la feuille NOTES",
+   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur l’iPhone, la rangée des notes : la grille, les quatre demandes à sa droite",
    "etat": "voirPage('COMPOSE')",
    "section": "COMPOSE",
    "feuille": null,
@@ -1103,7 +1287,7 @@
   {
    "nom": "ComposeDebout",
    "taille": "debout",
-   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur un téléphone, la feuille NOTES",
+   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur l’iPhone, la rangée des notes : la grille, les quatre demandes à sa droite",
    "etat": "voirPage('COMPOSE')",
    "section": "COMPOSE",
    "feuille": null,
@@ -1227,7 +1411,7 @@
   {
    "nom": "ComposeGrand",
    "taille": "grand",
-   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur un téléphone, la feuille NOTES",
+   "montre": "COMPOSE : les parties (le gué), les accords et leurs voisins (l’arc), les notes (la grille), ASK TAKO ; sur l’iPhone, la rangée des notes : la grille, les quatre demandes à sa droite",
    "etat": "voirPage('COMPOSE')",
    "section": "COMPOSE",
    "feuille": null,
@@ -1384,9 +1568,88 @@
    "deborde": 0
   },
   {
+   "nom": "ComposePartsIphone",
+   "taille": "iphone",
+   "montre": "COMPOSE sur l’iPhone, l’autre rangée : le gué et l’arc ; LOOP, COPY, REMOVE au bout de la ligne des noms",
+   "etat": "U.feuille.COMPOSE = 0; voirPage('COMPOSE')",
+   "section": "COMPOSE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 355,
+    "largeur": 722,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     98,
+     44
+    ],
+    "sections": [
+     98,
+     0,
+     566,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     98,
+     340
+    ],
+    "lieu": [
+     98,
+     44,
+     746,
+     346
+    ],
+    "onglets": null,
+    "bande": [
+     110,
+     272,
+     722,
+     110
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "chant",
+     "place": [
+      110,
+      86,
+      355,
+      178
+     ]
+    },
+    {
+     "ecran": "accord",
+     "place": [
+      477,
+      86,
+      355,
+      178
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
    "nom": "Sound",
    "taille": "mac",
-   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans",
+   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans ; sur l’iPhone, le nom du son, ses onglets et VARY sur une seule ligne",
    "etat": "voirPage('SOUND', 'tone')",
    "section": "SOUND",
    "feuille": null,
@@ -1468,9 +1731,93 @@
    "deborde": 0
   },
   {
+   "nom": "SoundIphone",
+   "taille": "iphone",
+   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans ; sur l’iPhone, le nom du son, ses onglets et VARY sur une seule ligne",
+   "etat": "voirPage('SOUND', 'tone')",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 336,
+    "largeur": 684,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     98,
+     44
+    ],
+    "sections": [
+     98,
+     0,
+     566,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     98,
+     340
+    ],
+    "lieu": [
+     98,
+     44,
+     746,
+     346
+    ],
+    "onglets": [
+     299,
+     44,
+     468,
+     44
+    ],
+    "bande": [
+     129,
+     314,
+     684,
+     68
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "iris",
+     "place": [
+      129,
+      138,
+      336,
+      168
+     ]
+    },
+    {
+     "ecran": "diapason",
+     "place": [
+      477,
+      138,
+      336,
+      168
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
    "nom": "SoundIpad",
    "taille": "ipad",
-   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans",
+   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans ; sur l’iPhone, le nom du son, ses onglets et VARY sur une seule ligne",
    "etat": "voirPage('SOUND', 'tone')",
    "section": "SOUND",
    "feuille": null,
@@ -1554,7 +1901,7 @@
   {
    "nom": "SoundDebout",
    "taille": "debout",
-   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans",
+   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans ; sur l’iPhone, le nom du son, ses onglets et VARY sur une seule ligne",
    "etat": "voirPage('SOUND', 'tone')",
    "section": "SOUND",
    "feuille": null,
@@ -1638,7 +1985,7 @@
   {
    "nom": "SoundGrand",
    "taille": "grand",
-   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans",
+   "montre": "SOUND, à l’étape TONE : les six onglets dans l’ordre où le son les traverse, deux écrans ; sur l’iPhone, le nom du son, ses onglets et VARY sur une seule ligne",
    "etat": "voirPage('SOUND', 'tone')",
    "section": "SOUND",
    "feuille": null,
@@ -1845,6 +2192,85 @@
       440,
       584,
       292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "MixIphone",
+   "taille": "iphone",
+   "montre": "MIX : les pistes, l’espace, toutes les pistes, et le général ou un retour",
+   "etat": "voirPage('MIX')",
+   "section": "MIX",
+   "feuille": null,
+   "mesures": {
+    "ecran": 355,
+    "largeur": 722,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     98,
+     44
+    ],
+    "sections": [
+     98,
+     0,
+     566,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     98,
+     340
+    ],
+    "lieu": [
+     98,
+     44,
+     746,
+     346
+    ],
+    "onglets": null,
+    "bande": [
+     110,
+     272,
+     722,
+     110
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "bougies",
+     "place": [
+      110,
+      86,
+      355,
+      178
+     ]
+    },
+    {
+     "ecran": "phare",
+     "place": [
+      477,
+      86,
+      355,
+      178
      ]
     }
    ],
@@ -2275,6 +2701,85 @@
    "deborde": 0
   },
   {
+   "nom": "LiveIphone",
+   "taille": "iphone",
+   "montre": "LIVE : les effets, les scènes, ce qu’on tient, la vue ; les huit scènes dans la bande",
+   "etat": "voirPage('LIVE')",
+   "section": "LIVE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 355,
+    "largeur": 722,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     98,
+     44
+    ],
+    "sections": [
+     98,
+     0,
+     566,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     98,
+     340
+    ],
+    "lieu": [
+     98,
+     44,
+     746,
+     346
+    ],
+    "onglets": null,
+    "bande": [
+     110,
+     272,
+     722,
+     110
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "mobile",
+     "place": [
+      110,
+      86,
+      355,
+      178
+     ]
+    },
+    {
+     "ecran": "roue",
+     "place": [
+      477,
+      86,
+      355,
+      178
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
    "nom": "LiveIpad",
    "taille": "ipad",
    "montre": "LIVE : les effets, les scènes, ce qu’on tient, la vue ; les huit scènes dans la bande",
@@ -2685,6 +3190,90 @@
    "deborde": 0
   },
   {
+   "nom": "SoundPickIphone",
+   "taille": "iphone",
+   "montre": "SOUND, à l’étape PICK : les familles, le ciel des sons, elle à l’instrument",
+   "etat": "voirPage('SOUND', 'pick')",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 336,
+    "largeur": 684,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     98,
+     44
+    ],
+    "sections": [
+     98,
+     0,
+     566,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     98,
+     340
+    ],
+    "lieu": [
+     98,
+     44,
+     746,
+     346
+    ],
+    "onglets": [
+     299,
+     44,
+     468,
+     44
+    ],
+    "bande": [
+     129,
+     314,
+     684,
+     68
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "ciel",
+     "place": [
+      129,
+      138,
+      336,
+      168
+     ]
+    },
+    {
+     "ecran": "joue",
+     "place": [
+      477,
+      138,
+      336,
+      168
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
    "nom": "SoundPickIpad",
    "taille": "ipad",
    "montre": "SOUND, à l’étape PICK : les familles, le ciel des sons, elle à l’instrument",
@@ -2995,6 +3584,90 @@
       325,
       584,
       292
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "KitIphone",
+   "taille": "iphone",
+   "montre": "SOUND sur la batterie : KIT, HIT, SAMPLE, FEEL, EFFECTS ; les fûts dans la bande",
+   "etat": "voirPage('SOUND', 'pick', 4)",
+   "section": "SOUND",
+   "feuille": null,
+   "mesures": {
+    "ecran": 336,
+    "largeur": 684,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     98,
+     44
+    ],
+    "sections": [
+     98,
+     0,
+     566,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     98,
+     340
+    ],
+    "lieu": [
+     98,
+     44,
+     746,
+     346
+    ],
+    "onglets": [
+     264,
+     44,
+     503,
+     44
+    ],
+    "bande": [
+     129,
+     314,
+     684,
+     68
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "verres",
+     "place": [
+      129,
+      138,
+      336,
+      168
+     ]
+    },
+    {
+     "ecran": "joue",
+     "place": [
+      477,
+      138,
+      336,
+      168
      ]
     }
    ],
@@ -3418,6 +4091,112 @@
    "deborde": 0
   },
   {
+   "nom": "ComposePatternIphone",
+   "taille": "iphone",
+   "montre": "COMPOSE sur la batterie : PATTERN, une ligne par fût",
+   "etat": "voirPage('COMPOSE', undefined, 4)",
+   "section": "COMPOSE",
+   "feuille": null,
+   "mesures": {
+    "ecran": 355,
+    "largeur": 722,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     98,
+     44
+    ],
+    "sections": [
+     98,
+     0,
+     566,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     98,
+     340
+    ],
+    "lieu": [
+     98,
+     44,
+     746,
+     346
+    ],
+    "onglets": null,
+    "bande": [
+     110,
+     272,
+     722,
+     110
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "air",
+     "place": [
+      110,
+      86,
+      632,
+      178
+     ]
+    },
+    {
+     "ecran": "annonce-chapeau",
+     "place": [
+      754,
+      86,
+      78,
+      39
+     ]
+    },
+    {
+     "ecran": "annonce-des",
+     "place": [
+      754,
+      132,
+      78,
+      39
+     ]
+    },
+    {
+     "ecran": "annonce-etire",
+     "place": [
+      754,
+      178,
+      78,
+      39
+     ]
+    },
+    {
+     "ecran": "yoyo",
+     "place": [
+      754,
+      224,
+      78,
+      39
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
    "nom": "ComposeIdea",
    "taille": "mac",
    "montre": "Ce que l’app propose : des notes en pointillé dans la grille, KEEP et BACK",
@@ -3760,9 +4539,69 @@
    "deborde": 0
   },
   {
+   "nom": "TracksIphone",
+   "taille": "iphone",
+   "montre": "Le « + » : huit instruments à prendre, DUPLICATE et REMOVE pour la piste choisie",
+   "etat": "voirPage('COMPOSE'); ouvrir('pistes')",
+   "section": "COMPOSE",
+   "feuille": "pistes",
+   "mesures": {
+    "ecran": 355,
+    "largeur": 722,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     98,
+     44
+    ],
+    "sections": [
+     98,
+     0,
+     566,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     98,
+     340
+    ],
+    "lieu": [
+     98,
+     44,
+     746,
+     346
+    ],
+    "onglets": null,
+    "bande": [
+     110,
+     272,
+     722,
+     110
+    ],
+    "etagere": null
+   },
+   "ecrans": [],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
    "nom": "Eight",
    "taille": "mac",
-   "montre": "Huit pistes : la colonne (deux rangs sur un téléphone), et MIX sur TRACKS 5-8",
+   "montre": "Huit pistes : la colonne (deux colonnes sur l’iPhone), et MIX sur TRACKS 5-8",
    "etat": "ajouterPiste(5); ajouterPiste(6); ajouterPiste(7); U.moment = null; U.quel.bougies = 1; voirPage('MIX', undefined, 0)",
    "section": "MIX",
    "feuille": null,
@@ -3857,6 +4696,85 @@
    "deborde": 0
   },
   {
+   "nom": "EightIphone",
+   "taille": "iphone",
+   "montre": "Huit pistes : la colonne (deux colonnes sur l’iPhone), et MIX sur TRACKS 5-8",
+   "etat": "ajouterPiste(5); ajouterPiste(6); ajouterPiste(7); U.moment = null; U.quel.bougies = 1; voirPage('MIX', undefined, 0)",
+   "section": "MIX",
+   "feuille": null,
+   "mesures": {
+    "ecran": 336,
+    "largeur": 684,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     136,
+     44
+    ],
+    "sections": [
+     136,
+     0,
+     528,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     136,
+     340
+    ],
+    "lieu": [
+     136,
+     44,
+     708,
+     346
+    ],
+    "onglets": null,
+    "bande": [
+     148,
+     262,
+     684,
+     120
+    ],
+    "etagere": null
+   },
+   "ecrans": [
+    {
+     "ecran": "bougies",
+     "place": [
+      148,
+      86,
+      336,
+      168
+     ]
+    },
+    {
+     "ecran": "phare",
+     "place": [
+      496,
+      86,
+      336,
+      168
+     ]
+    }
+   ],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
    "nom": "Plan",
    "taille": "mac",
    "montre": "Le nom du morceau ouvre le plan : toutes les pages, chacune avec son écran en petit",
@@ -3910,6 +4828,61 @@
      1192,
      235
     ],
+    "etagere": null
+   },
+   "ecrans": [],
+   "defile": 0,
+   "deborde": 0
+  },
+  {
+   "nom": "PlanIphone",
+   "taille": "iphone",
+   "montre": "Le nom du morceau ouvre le plan : toutes les pages, chacune avec son écran en petit",
+   "etat": "ouvrir('carte')",
+   "section": "SOUND",
+   "feuille": "carte",
+   "mesures": {
+    "ecran": 336,
+    "largeur": 684,
+    "ecart": 12,
+    "entre": 8,
+    "legende": 26,
+    "colonnes": 2,
+    "etagere": 0
+   },
+   "zones": {
+    "titre": [
+     0,
+     0,
+     98,
+     44
+    ],
+    "sections": [
+     98,
+     0,
+     566,
+     44
+    ],
+    "transport": [
+     664,
+     0,
+     180,
+     44
+    ],
+    "pistes": [
+     0,
+     44,
+     98,
+     340
+    ],
+    "lieu": [
+     98,
+     44,
+     746,
+     346
+    ],
+    "onglets": null,
+    "bande": null,
     "etagere": null
    },
    "ecrans": [],
