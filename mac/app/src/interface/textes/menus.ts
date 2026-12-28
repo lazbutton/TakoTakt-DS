@@ -27,6 +27,8 @@ export const COMMANDES = {
   mini: { nom: 'Mini screen', raccourci: 'CmdOrCtrl+6' },
   // Les mêmes, en grand, sur un iPad (src/aquarium/) : Réglages › iPad.
   ipad: { nom: 'iPad screen…', raccourci: 'CmdOrCtrl+7' },
+  // L'établi, la page de l'iPhone et de l'iPad, par-dessus la fenêtre (interface/etabli/, S410).
+  etabli: { nom: 'Pocket layout', raccourci: null },
   // Toute l'interface, cran par cran (principal/fenetre.ts) : la page n'en reçoit que ce que la fenêtre refuse.
   grossir: { nom: 'Zoom in', raccourci: 'CmdOrCtrl+Plus' },
   reduire: { nom: 'Zoom out', raccourci: 'CmdOrCtrl+-' },

@@ -4,14 +4,15 @@ Sur le Mac, l'interface parle au reste par `window.atelier`, que pose Electron (
 
 Rien d'Electron ni de Node ici. Tout ce qu'une coque doit savoir est dans `coque.ts`.
 
-| Fichier                        | Quoi                                                                                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `coque.ts`                     | `Coque` : le tuyau, le dossier, le système, la vie de l'app, avec ce que chaque fonction promet ; et « Le fil », pour une coque écrite hors de la page        |
-| `poser.ts`                     | `poser(coque)` : rend le `Pont` de `pont/api.ts`, le pose sous `window.atelier`, lance le moteur                                                              |
-| `moteur.ts`                    | le moteur vu de la page : le bonjour, les pings, `EtatMoteur`, les relances (c'est `principal/moteur.ts` sans Node)                                           |
-| `fil.ts`, `base64.ts`          | `coqueParFil(poster)` : une `Coque` faite d'un fil de texte (des demandes numérotées en JSON, les octets en base64) ; `posteDeLaPage()` trouve comment poster |
-| `fichiers.ts`                  | `Pont.fichiers` sur le dossier de la coque : ce que la vague 0 en fait ; S411 le reprend                                                                      |
-| `page/index.html`, `entree.ts` | la page d'une coque : elle trouve sa coque, pose le pont, puis charge l'interface                                                                             |
+| Fichier                           | Quoi                                                                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coque.ts`                        | `Coque` : le tuyau, le dossier, le système, la vie de l'app, avec ce que chaque fonction promet ; et « Le fil », pour une coque écrite hors de la page        |
+| `poser.ts`                        | `poser(coque)` : rend le `Pont` de `pont/api.ts`, le pose sous `window.atelier`, lance le moteur                                                              |
+| `moteur.ts`                       | le moteur vu de la page : le bonjour, les pings, `EtatMoteur`, les relances (c'est `principal/moteur.ts` sans Node)                                           |
+| `fil.ts`, `base64.ts`             | `coqueParFil(poster)` : une `Coque` faite d'un fil de texte (des demandes numérotées en JSON, les octets en base64) ; `posteDeLaPage()` trouve comment poster |
+| `fichiers.ts`                     | `Pont.fichiers` sur le dossier de la coque : ce que la vague 0 en fait ; S411 le reprend                                                                      |
+| `page/index.html`, `entree.ts`    | la page d'une coque : elle trouve sa coque, pose le pont (`demarrer.ts`), puis charge l'établi (`interface/etabli/`, S410)                                    |
+| `page/fenetre.html`, `fenetre.ts` | la fenêtre du Mac par le même pont : aucune coque ne la montre, les essais du pont s'ouvrent sur elle                                                         |
 
 Ce qui est repris tel quel du Mac, parce que c'est du TypeScript pur : le codec fabriqué (`gen/protocole`), la validation de ce qui part (`pont/valider.ts`), les lots (`pont/regroupeur.ts`), ce qui se remplace dans la télémétrie et le message pressé (`principal/telemetrie.ts`). Les délais de la surveillance (`CADENCE`) sont recopiés de `principal/moteur.ts`, qui ne se charge pas dans une page : un essai tient les deux ensemble.
 
@@ -161,12 +162,12 @@ Rien d'autre n'a été trouvé : ni `Object.groupBy`, ni `Promise.withResolvers`
 
 - La page est faite de modules (`<script type="module" crossorigin>`, 295 fichiers chargés à la demande) sous `script-src 'self'`. Qu'une vue web les charge d'un `file://` n'est pas acquis : sinon, la servir par un schéma à soi (`WKURLSchemeHandler`), où `'self'` vaut ce schéma.
 - `evaluateJavaScript` n'est pas tenu par la CSP de la page ; `Runtime.evaluate` ne l'est pas non plus ici, mais ce n'est pas le même code.
-- `<meta name="viewport" content="width=1440">` : la fenêtre d'aujourd'hui, faite pour 1440 points, se montre entière et en petit. C'est provisoire : l'établi (S410) prendra `width=device-width`.
+- Depuis S410, `index.html` est l'établi, à la largeur de l'appareil (`width=device-width`, `viewport-fit=cover`) ; la fenêtre du Mac, faite pour 1440 points, est dans `fenetre.html` (`width=1440`), pour les essais.
 
 ## Essayer
 
 - Sans fenêtre : `npx vitest run essais/unitaires/pont-coque-*.test.ts`. `pont-coque-faux.ts` : une coque en mémoire, un faux moteur au bout de son tuyau (`FausseCoque` : `dire`, `tomber`, `fige`, `refuse`, `vivre`, `ecrireUnFichier`).
-- Devant le vrai moteur : `essais/app/pont-coque.test.ts`, par la file de l'app. **`ouvrirCoque(nom, { fichiers, taille })`** d'`essais/app/coque-essai.ts` ouvre `mac/build/app/coque/` dans une fenêtre cachée et rend `page`, `attendre`, `photo`, `taille`, `commande` (de vrais doigts : `Input.dispatchTouchEvent`), `moteur`, `vie`, `debit`, `fermer` ; `TAILLES` donne les six tailles convenues. `afterEach(toutFermerLesCoques)` : ni fenêtre ni moteur ne restent. C'est sur elle que s'essaie l'établi (`ouvrirEtabli`, S410).
+- Devant le vrai moteur : `essais/app/pont-coque.test.ts`, par la file de l'app. **`ouvrirCoque(nom, { fichiers, taille })`** d'`essais/app/coque-essai.ts` ouvre `mac/build/app/coque/fenetre.html` (la fenêtre du Mac ; `{ page: PAGE_DE_L_ETABLI }` : l'établi) dans une fenêtre cachée et rend `page`, `attendre`, `photo`, `taille`, `commande` (de vrais doigts : `Input.dispatchTouchEvent`), `moteur`, `vie`, `debit`, `fermer` ; `TAILLES` donne les six tailles convenues. `afterEach(toutFermerLesCoques)` : ni fenêtre ni moteur ne restent. C'est sur elle que s'essaie l'établi (`ouvrirEtabli`, S410).
 - Une app pas reconstruite (`node outils/construire.mjs`) essaie la page d'avant.
 
 ## Pour les fiches d'après

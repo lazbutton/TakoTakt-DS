@@ -307,9 +307,9 @@
   .brique {
     display: block;
     box-sizing: border-box;
-    background: var(--etabli-fond, #000);
-    border: 0 solid var(--etabli-fond, #000);
-    border-radius: var(--etabli-coin, 10px);
+    background: var(--etabli-fond);
+    border: 0 solid var(--etabli-fond);
+    border-radius: var(--etabli-coin);
     /* Un doigt qui règle ne fait ni défiler ni zoomer la page. */
     touch-action: none;
     -webkit-user-select: none;
