@@ -3,17 +3,14 @@
 import type { Actes } from '../doigts';
 import { ecran } from '../ecran.svelte';
 import { bras } from '../etat.svelte';
+import type { DessinDuHaut } from '../page';
 import { atelier } from '../../etat/atelier.svelte';
 import { lampionPres } from '../../etabli/pieces/chaine/loi';
-import type { Ecran } from '../../pupitre/ecrans/tous.js';
-import type { Page } from '../../pupitre/pages';
 import { montre, sound } from './etat.svelte';
 import { casesDe, dessinDuHaut, mene, sousLeDessin } from './groupes';
 import { mener } from './mener';
 import type { Dessin } from './montre';
 
-/** Une page du Pupitre, et qui la dessine quand ce n'est pas lui : l'écran (../ecran.svelte.ts) le regarde. */
-export type DessinDuHaut = Page & { readonly sien?: Ecran };
 export const enHaut = (d: Dessin): DessinDuHaut => ({
   ...d.page,
   ...(d.dessin === undefined ? {} : { sien: d.dessin }),
@@ -49,10 +46,10 @@ export const doigtSurLeDessin = (): Actes => ({
     }
     mener(numero, lieu, m.id, (x - doigt.x - (y - doigt.y)) / DALLE);
   },
-  lacher(annule?: boolean) {
+  lacher(annule) {
     const d = doigt;
     doigt = null;
-    if (d === null || d.glisse || annule === true) return;
+    if (d === null || d.glisse || annule) return;
     const p = atelier.projet;
     const { lieu } = sound;
     const la = dessinDuHaut(p, lieu, bras.croix);

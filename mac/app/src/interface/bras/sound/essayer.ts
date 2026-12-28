@@ -43,7 +43,7 @@ function entendre(e: Entree): void {
   void avant.essayer(e);
 }
 /** « annule » : le système a repris le doigt. */
-export function lacher(annule = false): void {
+export function lacher(annule: boolean): void {
   if (!tenu) return;
   clearTimeout(attente);
   const e = vise;
