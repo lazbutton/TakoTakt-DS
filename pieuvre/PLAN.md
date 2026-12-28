@@ -6,7 +6,7 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 
 **La maquette fait foi** : l'artefact « TakoTakt DS · maquette », tes mots « Parfait » compris. 19 fiches en cinq vagues, trois livraisons installables. Rien n'est lancé.
 
-## Où on en est (28 décembre 2026, 1 h)
+## Où on en est (28 décembre 2026, 1 h 10)
 
 - **La vague 0 est lancée**, sur ton « Oui, lance-la ». Tout est sur la branche locale `pieuvre`, partie de `main` (`00a0a159`) ; rien n'est poussé.
 - **La vague 1 est autorisée** (« Oui, enchaîne », le 28 décembre) : chaque fiche part dès que ce qu'elle attend est prêt, et tout s'arrête à la livraison 1. La page Son se fusionne dans `main`, en local, dès qu'elle est finie (« Fusionne la page Son dans main dès qu'elle est finie »). Pousser reste à toi.
@@ -15,11 +15,12 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 - **La pieuvre elle-même** (`poulpe.c`), dont presque tous les dessins se servent, est faite et fusionnée. Deux sessions l'ont écrite en même temps (P01, à ta demande, et P04) ; même image, celle de P04 est un tiers plus rapide : c'est elle qui est gardée (« Oui, garde-la »).
 - **P04, les moments cuits, est faite** : les vingt et un, 69 Ko en tout, 5,8 ms au pire (tableau plus bas). Deux ne sont pas cuits : la bouteille et le yo-yo dépendent d'une valeur.
 - **P02 est faite et acceptée** (« Oui, elles me vont », le 28 décembre à minuit) : la nouvelle page Son et tout ce qui manquait (le clavier, les projets, les sons de la carte, le groupe, le miroir). 86 états, contre 53 : la maquette couvre toutes les pages du jeu.
-- **La page Son du jeu est en cours** dans une autre session (`ecstatic-yalow-28238b`), rien de committé à minuit ; ses sous-pages sont encore celles de la maquette. P03 l'attend.
+- **La page Son du jeu est finie et dans `main`** (`32fdde1c`, en local), la suite entière de la DS et du Lab repassée : 0 échec. Ses sous-pages, ses cases grises et ses noms sont ceux de la maquette. `main` est repris dans `pieuvre`.
+- **P03, la copie, est lancée.** À surveiller : avec ce nouveau son, la démo prend 76 % du processeur, 78 au pire, l'ancienne interface comprise. Les dessins qui bougent n'ont donc pas 6 % de plus : ils tiennent dans ce que coûtait l'ancien écran du haut, et leur cadence baisse quand le son a besoin de place.
 
 ## La page Son en cours : comment elle entre
 
-Relevé dans son code à 23 h 42. Elle bouge encore : la fiche P03 relit tout au moment de partir.
+Relevé dans son code le 27 décembre au soir ; finie et dans `main` depuis le 28 à 1 h.
 
 - **Le moteur** : un son passe de 40 réglages à plus de soixante (troisième enveloppe, tenue et courbe, second LFO, LFO au tempo, lo-fi, sortes de sub et de saturation…). Le projet passe en **version 10**, les anciens sons gardent leur son.
 - **L'écran** : cinq onglets comme avant, mais trois ont des **sous-pages**, en colonne à gauche des huit cases :
@@ -152,7 +153,7 @@ Ce que ça impose à toutes les fiches :
 
 ## Les règles
 
-Celles de `CLAUDE.md` valent partout (le verrou en deux files, deux fils, une fiche n'essaie que ce qu'elle touche, la suite entière une fois par le pilote). De plus :
+Celles de `CLAUDE.md` valent partout (deux fils, plus de verrou commun, une fiche n'essaie que ce qu'elle touche, la suite entière une fois par le pilote). De plus :
 
 - **La branche `pieuvre`** part de `main`. Une session committe sur sa branche et ne pousse pas ; le pilote fusionne dans `pieuvre`, en local. Pousser, publier, fusionner dans `main` : sur ton mot. Le dépôt est public.
 - **`source/`, `labo/`, `ios/`, `3ds/`, `ipad/` ne bougent pas.** Si une fiche a besoin d'un changement hors de `pieuvre/`, elle s'arrête et le dit. `takotakt.nds` d'aujourd'hui doit sortir identique au bit près, avant et après.
