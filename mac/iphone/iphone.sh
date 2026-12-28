@@ -138,11 +138,14 @@ marges_dans_le_simulateur() {
     SIMCTL_CHILD_ATELIER_ESSAI=$(cat essais/marges.js) \
         xcrun simctl launch --console-pty --terminate-running-process "$id" "$IDENTIFIANT" > "$dit" 2>&1 &
     lance=$!
+    data=$(xcrun simctl get_app_container "$id" "$IDENTIFIANT" data)
     n=0
-    while ! grep -q '^essai : fini' "$dit" && [ $n -lt 240 ] && kill -0 "$lance" 2> /dev/null; do
+    while ! grep -q '^essai : fini' "$dit" && [ $n -lt 900 ] && kill -0 "$lance" 2> /dev/null; do
+        # Le parcours attend sa capture : on la prend, puis on le lui dit.
         nom=$(grep -oE '^essai : capture [a-z-]+ \?' "$dit" | tail -1 | sed 's/^essai : capture \(.*\) ?$/\1/')
         if [ -n "$nom" ] && [ ! -f "$sortie/marges-$nom.png" ]; then
             xcrun simctl io "$id" screenshot "$sortie/marges-$nom.png" > /dev/null 2>&1
+            touch "$data/tmp/capture-$nom"
         fi
         sleep 0.5
         n=$((n + 1))

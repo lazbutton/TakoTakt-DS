@@ -1,6 +1,6 @@
 // Ce qui ne se voit que dans la main (S450), dans le simulateur (iphone.sh --marges) : le corps d'une fonction
 // asynchrone lancée dans la page (Atelier/Essai.swift). La page se tient dans les marges sûres, l'encoche à gauche puis à
-// droite ; le clavier du téléphone s'ouvre pour un nom, et la page ne bouge pas. « capture NOM ? » : iphone.sh la prend.
+// droite ; le clavier du téléphone s'ouvre pour un nom, et la page ne bouge pas. « photographier » attend la capture.
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const quand = async (quoi, fait) => {
   for (let i = 0; i < 400; i++) {
@@ -54,8 +54,7 @@ for (const cote of ['gauche', 'droite']) {
       dire(`  ${section} : hors des marges : ${hors.join(', ')}`);
     }
     if (section === 'song' || section === 'sound') {
-      dire(`capture ${cote}-${section} ?`);
-      await attendre(2500);
+      await photographier(`${cote}-${section}`);
     }
   }
   dire(`  les cinq sections : ${fautes === 0 ? 'dans les marges' : `${fautes} hors`}`);
@@ -75,12 +74,10 @@ dire(
     `la page voit ${Math.round(visualViewport.height)} sur ${innerHeight}, remontée de ${Math.round(visualViewport.offsetTop)}`,
 );
 if (champ?.tagName !== 'INPUT') throw new Error('le champ n’a pas pris la main');
-dire('capture clavier ?');
-await attendre(3000);
+await photographier('clavier');
 champ.blur();
 await attendre(1500);
 dire(`clavier parti : la page voit ${Math.round(visualViewport.height)}, remontée de ${Math.round(visualViewport.offsetTop)}`);
 if (visualViewport.offsetTop > 0.5) throw new Error('la page est restée remontée');
-dire('capture après ?');
-await attendre(3000);
+await photographier('apres');
 if (fautes > 0) throw new Error(`${fautes} sections hors des marges`);

@@ -120,8 +120,9 @@
     background: var(--etabli-vif);
   }
   @media (max-height: 519px) and (orientation: landscape) {
+    /* En dedans : l'onglet touche le haut de la zone, qui rognerait son cadre. */
     .onglet[aria-selected='true'] {
-      box-shadow: 0 0 0 1.5px var(--etabli-vif);
+      box-shadow: inset 0 0 0 1.5px var(--etabli-vif);
     }
     .onglet:not(:first-child)::before {
       width: 4px;
