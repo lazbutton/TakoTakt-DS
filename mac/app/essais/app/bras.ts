@@ -164,9 +164,16 @@ export async function ouvrirLesBras(
 // --- Des gestes au hasard --------------------------------------------------------------------------------------
 
 /** Des gestes au hasard, dans la page, sur le vrai pont : un, deux ou trois doigts, touchés, tenus, glissés, levés ou
- * repris. Après chacun, l'écran se refait, et tout ce qui se touche doit y être. « onglet » : la page qu'on essaie. */
-export const hasard = (graine: number, combien: number, h: number, onglet = ''): string => `(async () => {
-  const { ecran, atelier, bras, magasin } = ${ETAT};
+ * repris. Après chacun, l'écran se refait, et tout ce qui se touche doit y être. « onglet » : la page qu'on essaie ;
+ * « enRec » : en lecture et REC allumé, le plus souvent. */
+export const hasard = (
+  graine: number,
+  combien: number,
+  h: number,
+  onglet = '',
+  enRec = false,
+): string => `(async () => {
+  const { ecran, atelier, bras, magasin, rec } = ${ETAT};
   let g = ${graine} * 7919 + 13;
   const al = () => (g = (g * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const dehors = new Set(), vues = new Set(), erreurs = [];
@@ -180,6 +187,10 @@ export const hasard = (graine: number, combien: number, h: number, onglet = ''):
   for (; n < ${combien} && erreurs.length === 0; n++) {
     // Une page qu'on essaie : on y revient d'une fois sur l'autre.
     if (${JSON.stringify(onglet)} !== '' && bras.onglet !== ${JSON.stringify(onglet)} && al() < 0.4) bras.aller(${JSON.stringify(onglet)});
+    if (${enRec} && al() < 0.2) {
+      if (!atelier.joue) atelier.lire();
+      if (!rec.allume) rec.basculer();
+    }
     ecran.image();
     const p = ecran.place, C = ecran.cibles;
     if (C.length === 0) erreurs.push('aucune cible');

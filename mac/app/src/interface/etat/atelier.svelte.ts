@@ -99,6 +99,14 @@ const neuf = (): Projet => avecLesMacrosDOffice(projetNeuf(''));
 /** Les messages d'un projet : le modèle n'en fait que de ceux que l'interface a le droit d'envoyer. */
 const pourLeMoteur = (m: Messages): readonly MessageDeLInterface[] => m as readonly MessageDeLInterface[];
 
+/** Ce que veut savoir celui qui tient une prise. */
+export interface Prise {
+  /** Cette opération va se faire ; le morceau est encore celui d'avant elle. */
+  readonly avantDeFaire: (o: Operation, geste: number | undefined) => void;
+  /** On vient de défaire : ce que la prise avait écrit n'y est plus. */
+  readonly defaite: () => void;
+}
+
 export class Atelier {
   // Le projet
   projet = $state.raw<Projet>(neuf());
@@ -199,6 +207,12 @@ export class Atelier {
   /** L'export en cours est celui des pistes. */
   private enPistes = false;
 
+  /** Une prise ouverte (ouvrirUnePrise) : ce qui se fait d'ici sa fin n'est qu'une annulation. */
+  private prise: (Prise & { readonly nom: string }) | null = null;
+  private nbPrises = 0;
+  /** Le morceau devait s'enregistrer pendant la prise : il le fera à sa fin. */
+  private aEcrire = false;
+
   private h = new Historique(neuf());
   private pont: Pont | null = null;
   private minuterie: ReturnType<typeof setTimeout> | undefined;
@@ -245,7 +259,12 @@ export class Atelier {
         else if (x.type === 'note_jouee') this.jeu.entendre(x, this.piste, this.estUnKit(x.tranche));
         else if (x.type === 'export_fini') this.exportFini(x.ok === 1, x.ok === 1 ? x.chemin : x.texte);
       }),
-      pont.document.suivreFermeture(() => this.enregistrer()),
+      // Écrire le morceau couperait la prise en deux annulations : il s'écrit dès qu'elle est finie.
+      pont.document.suivreFermeture(() => {
+        if (this.prise === null) return this.enregistrer();
+        this.aEcrire = true;
+        return Promise.resolve(false);
+      }),
     ];
     this.suivre();
     return () => {
@@ -290,11 +309,17 @@ export class Atelier {
    * siennes, et une piste de la console passe à l'Atelier quand on tourne une macro (modele/macros.ts). */
   faire(o: Operation, geste?: number): void {
     this.finirEssai();
+    this.prise?.avantDeFaire(o, geste);
     const avant = this.h.projet;
     let entiere: Operation;
     try {
       entiere = avecLesMacros(avant, o);
-      this.dire(this.h.faire(avecLeContinu(avant, entiere), geste === undefined ? undefined : `geste ${geste}`));
+      this.dire(
+        this.h.faire(
+          avecLeContinu(avant, entiere),
+          this.prise?.nom ?? (geste === undefined ? undefined : `geste ${geste}`),
+        ),
+      );
     } catch (e) {
       // Dupliquer une piste dont les plugins pèsent lourd : le morceau ne se rouvrirait plus.
       if (!(e instanceof EtatsTropLourds)) throw e;
@@ -320,11 +345,30 @@ export class Atelier {
   }
   annuler(): void {
     this.finirEssai();
+    this.prise?.defaite();
     this.dire(this.h.annuler());
   }
   refaire(): void {
     this.finirEssai();
     this.dire(this.h.retablir());
+  }
+
+  /**
+   * Ouvre une prise (REC) : tout ce qui se fait jusqu'à ce qu'on la ferme, d'où que ça vienne, n'est qu'une annulation.
+   * Rend de quoi la fermer. Défaire pendant une prise en retire tout ce qu'elle a écrit ; elle continue. Un autre morceau
+   * ouvert la ferme.
+   */
+  ouvrirUnePrise(p: Prise): () => void {
+    const moi = { ...p, nom: `prise ${++this.nbPrises}` };
+    this.prise = moi;
+    return () => {
+      if (this.prise !== moi) return;
+      this.prise = null;
+      this.h.finirGeste();
+      if (!this.aEcrire) return;
+      this.aEcrire = false;
+      void this.enregistrer();
+    };
   }
 
   /**
@@ -585,6 +629,8 @@ export class Atelier {
     this.deroule = null;
     this.abandonne = null;
     this.aLire = false;
+    this.prise = null;
+    this.aEcrire = false;
     this.h = h;
     this.fichier = fichier;
     this.ecran = h.projet.ecran;
