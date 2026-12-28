@@ -68,15 +68,19 @@ describe('où va chaque chose', () => {
       expect(mots.y + mots.h).toBeLessThanOrEqual(p.H);
       expect(mots.h * p.s).toBeGreaterThanOrEqual(CIBLE);
     });
-  it('passé 1,7 point par unité, rien ne grossit : le milieu s’élargit', () => {
+  it('tout grossit avec la fenêtre ; passé 2,6 points par unité, c’est le milieu qui s’élargit', () => {
+    const sur = (l: number, h: number): number => mettreEnPlace(l, h, { bras: true, droite: true, bas: 54 }).s;
+    expect(sur(1920, 1080)).toBeCloseTo(1.84, 2);
+    // Un écran de 2560 × 1440, la barre de menus et la fenêtre en moins : une fois et demie un portable.
+    expect(sur(2560, 1327)).toBeCloseTo(2.26, 2);
     const [a, b] = [
-      [1920, 1080],
-      [2560, 1440],
+      [3008, 1692],
+      [3840, 2160],
     ].map(([l = 0, h = 0]) => mettreEnPlace(l, h, { bras: true, droite: true, bas: 54 }));
     if (a === undefined || b === undefined) throw new Error('deux places');
-    expect([a.s, b.s]).toEqual([1.7, 1.7]);
+    expect([a.s, b.s]).toEqual([2.6, 2.6]);
     expect(b.bras?.l).toBe(a.bras?.l);
-    expect(b.milieu.l).toBeGreaterThan(a.milieu.l * 1.5);
+    expect(b.milieu.l).toBeGreaterThan(a.milieu.l * 1.4);
   });
 });
 

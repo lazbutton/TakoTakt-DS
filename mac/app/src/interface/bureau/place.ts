@@ -3,7 +3,8 @@
 // en bas ; le milieu seul change. Essayée de 1180 × 760 à 2560 × 1440 (essais/unitaires/bureau-socle.test.ts).
 //
 // Les unités sont celles de l'iPhone (../bras/place.ts) : un mot y a la même taille. `s` points par unité : 1,23 dans la
-// plus petite fenêtre, 1,5 à 1440 × 900, 1,7 au plus. Au-delà, rien ne grossit : c'est le milieu qui s'élargit.
+// plus petite fenêtre, 1,5 à 1440 × 900, 2,26 sur un écran de 2560 × 1440 : tout grossit avec elle (« Plus grand
+// d'office », l'utilisateur, le 29 décembre 2026 ; la maquette s'arrêtait à 1,7). Passé 2,6, c'est le milieu qui s'élargit.
 
 /** Un rectangle, en unités. */
 export interface Boite {
@@ -38,7 +39,7 @@ export interface Place {
 }
 
 /** La maquette tient dans 960 × 588 : la plus petite fenêtre la montre entière. */
-const [LARGE, HAUTE, PLEINE] = [960, 588, 1.7] as const;
+const [LARGE, HAUTE, PLEINE] = [960, 588, 2.6] as const;
 /** Ce qu'il faut à la souris, en points ; une case d'une grille y échappe. */
 export const CIBLE = 24;
 /** Ce que la barre prend en haut. */

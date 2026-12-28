@@ -56,7 +56,7 @@ export const lieu: Lieu = {
 };
 ```
 
-- **Les unités** sont celles de l'iPhone : un mot y a la même taille. La fenêtre en fait 960 × 618 au plus petit (1180 × 760 points), 960 × 600 à 1440 × 900, 1129 × 635 à 1920 × 1080, 1506 × 847 à 2560 × 1440. Une unité vaut de 1,23 à 1,7 point, jamais plus : ce qui grandit, c'est le milieu. **24 points font 19,6 unités** dans la plus petite fenêtre : une cible en fait 20.
+- **Les unités** sont celles de l'iPhone : un mot y a la même taille. La fenêtre en fait 960 × 618 au plus petit (1180 × 760 points), 960 × 600 à 1440 × 900, 1045 × 588 à 1920 × 1080 et à 2560 × 1440. Une unité vaut 1,23 point au plus petit, 1,5 sur un portable, 2,45 sur un écran de 2560 × 1440, et 2,6 au plus : tout grossit avec la fenêtre (l'utilisateur, « Plus grand d'office ») ; au-delà, c'est le milieu qui grandit. **24 points font 19,6 unités** dans la plus petite fenêtre : une cible en fait 20.
 - **Se ranger d'après `b`**, la boîte du milieu (ou celle du panneau : 256 unités de large, une page de l'iPhone y tient telle quelle). `zones` et `besoins` ne lisent que ce qui change les places.
 - **Découper.** Une zone se refait en entier dès que ce qu'elle a lu change. Tout changement du morceau refait celles qui lisent `atelier.projet` ; `X.pasEntier`, à chaque pas ; `X.pas`, `X.niveau`, `poserUnDessin`, à chaque image. Ce qui bouge à chaque image a donc sa zone, la plus petite possible, et une grille n'en lit rien : sa tête de lecture est une zone étroite à côté, ou se contente de `X.pasEntier`.
 - **Deux zones ne se recouvrent pas.** Ce qui dépasse se dit (`air`), et la voisine le laisse. Ce qui traverse tout l'écran (le fil de SOUND) se trace dans `traverser`, en unités de la fenêtre : chaque zone en montre sa part.
