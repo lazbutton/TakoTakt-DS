@@ -7,12 +7,9 @@ import '../teintes.css';
 import '../base.css';
 
 import { atelier } from '../etat/atelier.svelte';
-import { etabli } from '../etat/etabli.svelte';
 import { noterOuLOnEst } from '../etat/laisse.svelte';
 import { magasin } from '../etat/magasin.svelte';
 import { auLancement, rechargee } from '../feuilles/depart/ouvrir';
-import { battement } from './battement.svelte';
-import { briques } from './briques.svelte';
 import { poserLEtabli } from './poser';
 import { prendreLesFichiers } from './recus';
 import { vivreAvecLApp } from './vie.svelte';
@@ -26,15 +23,13 @@ await auLancement(
 );
 noterOuLOnEst();
 magasin.brancher(window.atelier);
-// « ?nu » : sans les sections d'essai du socle, chaque place qui manque dit son nom.
+// « ?nu » : sans aucune section, chaque place dit son nom (les essais du socle jugent ainsi la page seule).
 const options = new URLSearchParams(location.search);
-poserLEtabli({ essai: !options.has('nu') });
+poserLEtabli({ nue: options.has('nu') });
 // Ce qui arrive à l'app, et ce qui ne va pas (S452). « ?calme » : sans l'annonce du démarrage, pour les essais.
 vivreAvecLApp(window.atelier, { reveil: !options.has('calme') });
 // La page posée : le fichier que le système donne à l'app (« Ouvrir avec ») s'ouvre à la place de ce qu'elle montre.
 prendreLesFichiers(window.atelier);
-// Pour les essais, et pour qui regarde la page de près : ce qu'elle sait.
-Object.assign(window, { etabliOuvert: { atelier, etabli, magasin, battement, briques } });
 
 // Les polices chargées et une image dessinée, la coque peut ôter ce qui cachait la page.
 void document.fonts.ready.then(() => requestAnimationFrame(() => window.atelier.prete()));

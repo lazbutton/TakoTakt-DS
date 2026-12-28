@@ -40,7 +40,7 @@ export interface OptionsDEtabli {
   projet?: Projet;
   /** D'autres fichiers du dossier de l'app. */
   fichiers?: Readonly<Record<string, Uint8Array | string>>;
-  /** Sans les sections d'essai du socle : une section qui manque dit son nom. */
+  /** Sans aucune section : chaque place dit son nom, comme celle d'une section qui manque. */
   nu?: boolean;
   /** L'annonce du démarrage passe (S452) ; sans rien, non : elle couvrirait deux secondes l'écran qu'on essaie. */
   reveil?: boolean;
@@ -115,9 +115,18 @@ export async function ouvrirEtabli(
   await c.attendre("l'établi", `document.querySelector('.etabli-page .lieu') !== null`);
   await c.attendre('le moteur prêt', `document.documentElement.dataset.moteur === 'pret'`);
   await c.attendre('le morceau ouvert', `${ETAT}.atelier.places.length > 0`);
+  // Le doigt est émulé après le chargement : la page l'apprend par un événement, un instant plus tard. Sur un appareil
+  // elle le sait d'emblée. Sans l'attendre, une mesure prise trop tôt voit la page d'une souris (le « + » des pistes à
+  // 30 points au lieu de 44) : c'était l'échec qui venait par intermittence à l'iPad.
+  await c.attendre(
+    tactile ? 'la page se sait sous un doigt' : 'la page se sait sous une souris',
+    `${ETAT}.mesure.doigt === ${tactile} && matchMedia('(pointer: coarse)').matches === ${tactile}`,
+  );
 
   const image = (): Promise<unknown> =>
     c.page('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))');
+  // Et la page s'est redessinée à sa taille de doigt.
+  await image();
   const attendreUnPeu = (ms: number): Promise<void> => new Promise((suite) => setTimeout(suite, ms));
 
   async function doigt(x: number, y: number, dx = 0, dy = 0): Promise<void> {
