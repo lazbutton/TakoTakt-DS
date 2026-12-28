@@ -6,6 +6,7 @@ import type {
   Courbe,
   MsgBaisses,
   MsgBaissesSuite,
+  MsgCases,
   MsgCharge,
   MsgErreur,
   MsgExportFini,
@@ -46,6 +47,8 @@ export class Magasin {
   /** La variation que joue chaque piste et celle qui l'attend (S510), les tranches 0 à 4 puis 8 à 10. null : rien n'en a
    * été dit, donc chacune joue la première et rien n'attend. */
   variations = $state.raw<MsgVariations | null>(null);
+  /** La case qui attend chaque piste (piste_case) ; null : aucune. À lire par atelier.caseEnAttente. */
+  cases = $state.raw<MsgCases | null>(null);
   // Ce que « niveaux », « voix », « jouent » et « spectres » ne disent pas : les pistes d'après le général (tranches 8 à
   // 10), à partir de « premiere ».
   niveauxSuite = $state.raw<MsgNiveauxSuite | null>(null);
@@ -196,6 +199,7 @@ export class Magasin {
     this.spectres = null;
     this.jouent = null;
     this.variations = null;
+    this.cases = null;
     this.niveauxSuite = null;
     this.voixSuite = null;
     this.jouentSuite = null;
@@ -243,6 +247,9 @@ export class Magasin {
         break;
       case 'variations':
         this.variations = m;
+        break;
+      case 'cases':
+        this.cases = m;
         break;
       case 'niveaux_suite':
         this.niveauxSuite = m;

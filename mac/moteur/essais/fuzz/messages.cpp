@@ -91,7 +91,12 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     if (quoi < 202) return msg::Transport{static_cast<std::uint8_t>(l.u8() % 4 != 0), l.rang16(64)};
     // Une scène, ou la variation d'une seule piste (S510), parfois rendue à sa scène.
     if (quoi < 204) return msg::Scene{l.rang8(8)};
-    if (quoi < 205) return msg::PisteVariation{piste_de(l), l.u8() % 4 == 0 ? std::uint8_t{255} : l.rang8(5)};
+    if (quoi < 205) {
+        const std::uint8_t quelle = l.u8() % 4 == 0 ? std::uint8_t{255} : l.rang8(5);
+        // La même, comme une case de scène (51001) : elle peut aussi faire taire la piste.
+        if (l.u8() % 2 == 0) return msg::PisteCase{piste_de(l), quelle};
+        return msg::PisteVariation{piste_de(l), quelle};
+    }
     if (quoi < 207) return msg::SceneDeplacer{l.rang8(8), l.rang8(8), l.rang8(9)};
     if (quoi < 222) return msg::Note{piste_de(l), l.rang8(128), l.rang8(128)};
     if (quoi < 226) return msg::Frappe{l.rang8(8), l.rang8(128)};

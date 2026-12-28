@@ -15,6 +15,21 @@ export const VARIATIONS_PAR_PISTE = NOMBRES.pas / PAS_PAR_VARIATION;
 /** « piste_variation » avec elle : la piste revient à ce que dit sa scène. */
 export const VARIATION_DE_LA_SCENE = 255;
 
+/** Ce qu'une case de scène fait d'une piste, lancée pour elle seule (piste_case) : une lettre, de 0 à 3, et elle joue ;
+ * rien, et elle se tait ; null : ce que dit sa scène. */
+export type Case = 0 | 1 | 2 | 3 | 'rien' | null;
+/** Une case, telle que la porte le message. */
+export const codeDeLaCase = (quoi: Case): number => (quoi === 'rien' ? VARIATIONS_PAR_PISTE : (quoi ?? VARIATION_DE_LA_SCENE)); // prettier-ignore
+/** Celle que dit le message « cases » ; undefined : aucune n'attend. */
+export const caseQuiAttend = (code: number): Case | undefined =>
+  code === 0 || code === 1 || code === 2 || code === 3
+    ? code
+    : code === VARIATIONS_PAR_PISTE
+      ? 'rien'
+      : code === VARIATIONS_PAR_PISTE + 1
+        ? null
+        : undefined;
+
 /** Celle que dit la piste elle-même, de 0 à 3 : A à D. */
 export const variationDeLaPiste = (piste: Piste): number => valeurParmi(piste.motif, reglage('motif.depart'));
 

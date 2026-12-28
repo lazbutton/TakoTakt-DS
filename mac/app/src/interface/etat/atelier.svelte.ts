@@ -10,6 +10,8 @@ import {
   avecLeContinu,
   avecLesMacros,
   avecLesMacrosDOffice,
+  caseQuiAttend,
+  codeDeLaCase,
   compilerEcart,
   ecrireProjet,
   ErreurProjet,
@@ -25,8 +27,10 @@ import {
   quitteLaConsole,
   teinteDeLaPiste,
   trancheALaPlace,
+  TRANCHES_DE_PISTE,
   valeurDe,
   type Adresse,
+  type Case,
   type Json,
   type Messages,
   type Operation,
@@ -502,6 +506,22 @@ export class Atelier {
   lancerVariation(tranche: number, variation: number | null): void {
     if (this.ecoute !== null) return;
     this.magasin.envoyer({ type: 'piste_variation', tranche, variation: variation ?? VARIATION_DE_LA_SCENE });
+  }
+
+  /** Lance une case de scène pour cette seule piste, sans qu'aucune scène parte : une lettre, de 0 à 3, et elle joue même
+   * si sa scène la tait ; 'rien', et elle se tait ; null, et elle revient à ce que dit sa scène. Les règles de
+   * lancerVariation, et la même attente : la dernière demande remplace l'autre, la même s'annule. La prochaine scène qui
+   * part emporte tout. Rien ne s'en écrit au morceau. */
+  lancerLaCase(tranche: number, quoi: Case): void {
+    if (this.ecoute !== null) return;
+    this.magasin.envoyer({ type: 'piste_case', tranche, quoi: codeDeLaCase(quoi) });
+  }
+  /** La case qui attend cette piste, et la mesure du morceau où elle partira (celle que compte position.mesure) ; null :
+   * aucune. Une variation seule n'y est pas : magasin.variations dit la lettre qui attend, d'une case ou non. */
+  caseEnAttente(tranche: number): { readonly quoi: Case; readonly mesure: number } | null {
+    const i = TRANCHES_DE_PISTE.indexOf(tranche);
+    const quoi = caseQuiAttend(this.magasin.cases?.attendent[i] ?? AUCUNE);
+    return quoi === undefined ? null : { quoi, mesure: this.magasin.cases?.mesures[i] ?? 0 };
   }
 
   /** À l'arrêt, le morceau repartira du début de cette scène (« reprise ») : comme s'il s'y était arrêté. */
