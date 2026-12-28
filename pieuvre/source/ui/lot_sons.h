@@ -82,23 +82,7 @@
 
 #define ECOUTE_AUCUNE (-1)
 
-// Les boutons : l'étoile et le ⋯ de chaque case, puis la ligne et le panneau.
-enum
-{
-    BS_ETOILE = B_BIBLIO,               // + la case (8)
-    BS_PLUS = B_BIBLIO + SONS_PAGE,     // + la case (8)
-    BS_TRI = B_BIBLIO + 2 * SONS_PAGE,  // 16
-    BS_CHERCHER,
-    BS_PREC,                            // ‹ › d'une recherche
-    BS_SUIV,
-    BS_RETOUR,                          // le panneau ⋯
-    BS_FAVORI,
-    BS_ETIQUETTE,
-    BS_RENOMMER,
-    BS_DUPLIQUER,
-    BS_SUPPRIMER,
-};
-_Static_assert(BS_SUPPRIMER < B_BIBLIO + 40, "les boutons de la vue des sons");
+// (Les boutons de la vue, BS_…, sont dans page_sons.h, qui les pose.)
 
 // Les étiquettes du Lab (« ETIQ ») et leur nom à l'écran. Une autre : « Autre ».
 #define NB_ETIQUETTES 9
@@ -566,18 +550,6 @@ static int biblio_case_outils(int page)
     return -1;
 }
 
-// Une étoile de 9 × 9, pleine ou creuse.
-static void biblio_etoile(int x, int y, couleur_t c, bool pleine)
-{
-    static const uint16_t PLEINE[9] = { 0x010, 0x038, 0x1FF, 0x0FE, 0x07C, 0x07C, 0x0EE, 0x0C6, 0x082 };
-    static const uint16_t CREUSE[9] = { 0x010, 0x028, 0x1C7, 0x082, 0x044, 0x044, 0x092, 0x0AA, 0x0C6 };
-    const uint16_t *m = pleine ? PLEINE : CREUSE;
-    for (int r = 0; r < 9; r++)
-        for (int k = 0; k < 9; k++)
-            if (m[r] >> (8 - k) & 1)
-                d_rect(x + k, y + r, 1, 1, c);
-}
-
 // Le favori et l'étiquette de la case i (une place de la carte).
 static uint8_t biblio_marque(int k, int i)
 {
@@ -604,60 +576,33 @@ static int biblio_type_piste(void)
     return k >= NB_PREREGLAGES ? sons_carte[k - NB_PREREGLAGES].type : 0;
 }
 
-// Le titre du groupe d'une case de la carte : favoris, étiquette, sinon Carte.
-static const char *biblio_groupe(uint8_t marque)
-{
-    if (marque & 0x80)
-        return "Favoris";
-    int e = marque & 0x7F;
-    return e ? biblio_nom_etiquette(e) : "Carte";
-}
-
-// L'étoile et le ⋯ d'une case : deux cibles de 24 × 24.
-static void biblio_outils(int i, int x, int y, bool favori)
-{
-    ajouter(W_BOUTON, BS_ETOILE + i, x, y, 24, 24);
-    bool fe = focus(W_BOUTON, BS_ETOILE + i);
-    if (zone(cle(W_BOUTON, BS_ETOILE + i), sig(sig(favori, fe), y * 256 + x)))
-    {
-        sous(x, y, 24, 24);
-        d_panneau(x, y, 24, 24, 4, C_CASE, C_RELEVE);
-        if (fe)
-            d_cadre(x, y, 24, 24, 4, C_BLANC);
-        biblio_etoile(x + 8, y + 7, favori ? C_ACCENT : C_SECOND, favori);
-        d_clip_tout();
-    }
-    ajouter(W_BOUTON, BS_PLUS + i, x + 24, y, 24, 24);
-    bool fp = focus(W_BOUTON, BS_PLUS + i);
-    if (zone(cle(W_BOUTON, BS_PLUS + i), sig(sig(1, fp), y * 256 + x)))
-    {
-        sous(x + 24, y, 24, 24);
-        d_panneau(x + 24, y, 24, 24, 4, C_CASE, C_RELEVE);
-        if (fp)
-            d_cadre(x + 24, y, 24, 24, 4, C_BLANC);
-        d_icone(x + 29, y + 5, ICONE_SUITE, C_TEXTE);
-        d_clip_tout();
-    }
-}
-
 // La ligne du haut, la vue ouverte : le tri et la recherche.
 static void biblio_ligne(void)
 {
     const bool date = est_miroir() ? BI.chef.tri : BI.tri;
-    bouton_p(BS_TRI, 162, 28, 28, 22, -1, date ? "Date" : "Nom", STYLE_NORMAL, &POLICE_PETITE, 4);
+    ajouter(W_BOUTON, BS_TRI, 162, 28, 28, 22);
+    bool f = focus(W_BOUTON, BS_TRI);
+    if (zone(cle(W_BOUTON, BS_TRI), sig(date, f)))
+    {
+        const vue_t V = place_neuve(BAS, 162, 28, 28, 22);
+        if (f)
+            croix_cadre(&V, 162, 28, 28, 22);
+        lib(&V, PX(176), PX(35), dire(date ? "Date" : "Nom"), GRIS_MOT, MILIEU);
+    }
     ajouter(W_BOUTON, BS_CHERCHER, 192, 28, 28, 22);
     const bool actif = biblio_cherche();
-    bool f = focus(W_BOUTON, BS_CHERCHER);
-    if (!zone(cle(W_BOUTON, BS_CHERCHER), sig(actif, f)))
+    f = focus(W_BOUTON, BS_CHERCHER);
+    if (!zone(cle(W_BOUTON, BS_CHERCHER), sig(sig(actif, f), U.piste)))
         return;
-    sous(192, 28, 28, 22);
-    d_panneau(192, 28, 28, 22, 4, actif ? melange(C_CASE, C_ACCENT, 5) : C_RELEVE, C_GRIS7);
+    const vue_t V = place_neuve(BAS, 192, 28, 28, 22);
     if (f)
-        d_cadre(192, 28, 28, 22, 4, C_BLANC);
-    couleur_t c = actif ? C_ACCENT : C_TEXTE;
-    d_cadre(199, 32, 10, 10, 5, c);     // la loupe
-    d_ligne(207, 40, 212, 45, c);
-    d_clip_tout();
+        croix_cadre(&V, 192, 28, 28, 22);
+    loupe(&V, PX(206), PX(39), actif ? BLANC : CLAIR);
+    if (actif)
+    {
+        const vue_t T = vue_teinte(&V, TEINTES_PISTES[U.piste]);
+        dessous(&T, PX(199), PX(213), PX(49), BLANC);
+    }
 }
 
 // ‹ et › : les mêmes boutons qu'ailleurs, les miens pendant une recherche
@@ -681,18 +626,74 @@ static uint32_t biblio_sig_titre(void)
     return sig_texte(h, est_miroir() ? BI.chef.texte : BI.cherche);
 }
 
-// Le texte de la ligne du nom, la vue ouverte : la recherche, sinon la page.
+// Le texte de la ligne du nom, la vue ouverte : la recherche, sinon les préréglages ou la carte, et leur page. La recherche se raccourcit
+// pour tenir avec le chevron.
 static void biblio_titre(char t[64])
 {
     const int de = biblio_premiere_page(), n = biblio_nb_pages();
     const int page = borner(U.page_sons - de, 0, n - 1) + 1;
-    if (!biblio_cherche())
-        snprintf(t, 64, "Sons %d / %d", page, n);
+    if (biblio_cherche())
+    {
+        char c[NOM_MAX + 8];
+        snprintf(c, sizeof(c), "%s", est_miroir() ? BI.chef.texte : BI.cherche);
+        for (int k = NOM_MAX;; k--)
+        {
+            snprintf(t, 64, "%s · %d/%d", c, page, n);
+            if (k < 2 || largeur_mot(MOT_10, t) <= PX(105))
+                break;
+            court(c, sizeof(c), c, k);
+        }
+    }
+    else if (U.page_sons < pages_usine())
+        snprintf(t, 64, "%s %d/%d", dire("Sons"), page, n);
     else
-        snprintf(t, 64, "%s %d / %d", est_miroir() ? BI.chef.texte : BI.cherche, page, n);
+    {
+        const int cartes = nb_pages_sons() - pages_usine(), c = borner(U.page_sons - pages_usine(), 0, cartes - 1) + 1;
+        if (cartes > 1)
+            snprintf(t, 64, "%s %d/%d", dire("Carte"), c, cartes);
+        else
+            snprintf(t, 64, "%s", dire("Carte"));
+    }
 }
 
-// Le panneau du ⋯, à la place des sons (54 à 156).
+// La place du son que le ciel montre : celui du panneau, sinon celui qu'on écoute ; −1 : ni l'un ni l'autre.
+static int biblio_montre(void)
+{
+    if (biblio_panneau_ouvert())
+    {
+        if (est_miroir())
+            return BI.chef.menu_case ? biblio_place(U.page_sons, BI.chef.menu_case - 1) : -1;
+        const int r = biblio_rang(BI.menu);
+        return r < 0 ? -1 : NB_PREREGLAGES + r;
+    }
+    if (est_miroir())
+        return BI.chef.ecoute && BI.chef.ecoute_case ? biblio_place(U.page_sons, BI.chef.ecoute_case - 1) : -1;
+    return biblio_place_ecoutee();
+}
+
+// Une action du panneau : son mot, et ce qu'il a à dire. `teinte` : celle du mot (0 : blanc).
+static void biblio_action(int id, int cx, int cy, const char *mot_, bool vif, int teinte, bool etoile_, bool pleine, bool attend)
+{
+    const int x = 4 + cx * 126, y = 80 + cy * 26;
+    ajouter(W_BOUTON, id, x, y, 122, 24);
+    const bool f = focus(W_BOUTON, id);
+    if (!zone(cle(W_BOUTON, id), sig_texte(sig(sig(sig(sig(sig(f, vif), teinte), etoile_), pleine), attend), mot_)))
+        return;
+    const vue_t V = place_neuve(BAS, x, y, 122, 24), T = vue_teinte(&V, teinte);
+    if (f)
+        croix_cadre(&V, x, y, 122, 24);
+    const int gris = f || vif ? BLANC : CLAIR;
+    if (etoile_)
+    {
+        const vue_t E = vue_teinte(&V, TEINTES_PISTES[U.piste]);
+        etoile(pleine ? &E : &V, PX(x + 11), PX(y + 12), pleine ? BLANC : GRIS_MOT);
+    }
+    const int w = lib(teinte ? &T : &V, PX(x + 24), PX(y + 9), mot_, gris, GAUCHE);
+    if (attend)
+        dessous_attend(&V, PX(x + 24), PX(x + 24) + w, PX(y + 19));
+}
+
+// Le panneau du •••, à la place des sons (54 à 156) : le nom, qu'on touche pour le refermer, puis ranger.
 static void biblio_panneau(void)
 {
     const int r = est_miroir() ? -1 : biblio_rang(BI.menu);
@@ -701,20 +702,28 @@ static void biblio_panneau(void)
                                    : (r >= 0 ? sons_carte[r].entete.nom : "");
     const bool favori = est_miroir() ? BI.chef.menu_favori : r >= 0 && sons_carte[r].etiquette.favori;
     const int e = est_miroir() ? BI.chef.menu_etiquette : r >= 0 ? biblio_etiquette(&sons_carte[r]) : 0;
-    if (zone(DECOR_LOT(LOT_BIBLIO, 0), sig_texte(sig(favori, e), nom)))
+    ajouter(W_BOUTON, BS_RETOUR, 4, 54, 248, 24);
+    const bool f = focus(W_BOUTON, BS_RETOUR);
+    if (zone(cle(W_BOUTON, BS_RETOUR), sig_texte(sig(f, 3), nom)))
     {
-        sous(4, 54, 208, 24);
-        tx_l(6, 71, 200, &POLICE_FORTE, C_TEXTE, nom);
-        d_clip_tout();
+        const vue_t V = place_neuve(BAS, 4, 54, 248, 24);
+        if (f)
+            croix_cadre(&V, 4, 54, 248, 24);
+        chevron(&V, PX(12), PX(65), -1, CLAIR);
+        char t[NOM_MAX + 8];
+        snprintf(t, sizeof(t), "%s", nom);
+        const int taille = tenir(t, sizeof(t), 222);
+        mot(&V, taille, PX(24), PX(60 + (taille == MOT_7)), t, BLANC, GAUCHE);
     }
-    bouton_p(BS_RETOUR, 214, 54, 38, 24, ICONE_GAUCHE, NULL, STYLE_DISCRET, &POLICE_TEXTE, 4);
-    bouton(BS_FAVORI, 4, 82, 122, 24, -1, favori ? "Ôter des favoris" : "Favori", favori ? STYLE_ALLUME : STYLE_NORMAL);
-    char et[32];
+    biblio_action(BS_FAVORI, 0, 0, dire("Favori"), favori, 0, true, favori, false);
+    char et[32], dit[32];
     snprintf(et, sizeof(et), "Étiquette : %s", e ? biblio_nom_etiquette(e) : "aucune");
-    bouton_p(BS_ETIQUETTE, 130, 82, 122, 24, -1, et, STYLE_NORMAL, &POLICE_PETITE, 4);
-    bouton(BS_RENOMMER, 4, 108, 122, 24, -1, "Renommer", STYLE_NORMAL);
-    bouton(BS_DUPLIQUER, 130, 108, 122, 24, -1, "Dupliquer", STYLE_NORMAL);
-    bouton(BS_SUPPRIMER, 4, 134, 122, 22, -1, "Supprimer", STYLE_DANGER);
+    dire_tout(dit, sizeof(dit), et);
+    biblio_action(BS_ETIQUETTE, 1, 0, dit, false, 0, false, false, false);
+    biblio_action(BS_RENOMMER, 0, 1, dire("Renommer"), false, 0, false, false, false);
+    biblio_action(BS_DUPLIQUER, 1, 1, dire("Dupliquer"), false, 0, false, false, false);
+    const bool sur = U.confirmer == BS_SUPPRIMER && U.confirmer_images > 0;
+    biblio_action(BS_SUPPRIMER, 0, 2, dire("Supprimer"), false, sur ? AMBRE : 0, false, false, sur);
 }
 
 // Ranger un son

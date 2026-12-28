@@ -1,13 +1,38 @@
 // TakoTakt avec la pieuvre. Compo › Son : la vue des sons et le piano. Fiche P22 (avec lot_sons.h).
+//
+// En bas, au trait de la maquette (`ligneDuSon`, `basSon` et `piano` de maquette/pages.js). En haut : la carte du ciel (une famille est
+// une constellation, un son une étoile ; celui qu'on écoute brille), le cactus quand la carte est vide ou absente, et la pieuvre au
+// clavier dans l'onglet ♪.
+
+#include "../dessins/piano.h"
+
+// Les boutons de la vue : l'étoile et le ••• de chaque case, puis la ligne et le panneau.
+enum
+{
+    BS_ETOILE = B_BIBLIO,               // + la case (8)
+    BS_PLUS = B_BIBLIO + SONS_PAGE,     // + la case (8)
+    BS_TRI = B_BIBLIO + 2 * SONS_PAGE,  // 16
+    BS_CHERCHER,
+    BS_PREC,                            // ‹ › d'une recherche
+    BS_SUIV,
+    BS_RETOUR,                          // le panneau ⋯
+    BS_FAVORI,
+    BS_ETIQUETTE,
+    BS_RENOMMER,
+    BS_DUPLIQUER,
+    BS_SUPPRIMER,
+};
+_Static_assert(BS_SUPPRIMER < B_BIBLIO + 40, "les boutons de la vue des sons");
 
 // Page Son
 
-// Le piano de l'onglet ♪ : deux octaves, en grand
-#define PIANO_X 9
-#define PIANO_Y 107
-#define PIANO_H 51
-#define PIANO_NOIRE_H 31
-#define PIANO_TOUCHE 17
+// Le piano de l'onglet ♪ : deux octaves et le C d'après, en touches de 16 pixels
+#define PIANO_X 8
+#define PIANO_Y 105
+#define PIANO_H 53
+#define PIANO_NOIRE_H 32
+#define PIANO_TOUCHE 16
+#define PIANO_BLANCHES 15
 
 static int base_clavier(void)
 {
@@ -20,7 +45,7 @@ static int note_piano(int px, int py)
     int base = base_clavier();
     if (py < PIANO_Y + PIANO_NOIRE_H)
     {
-        for (int k = 0; k < 13; k++)
+        for (int k = 0; k < PIANO_BLANCHES - 1; k++)
         {
             if (k % 7 == 2 || k % 7 == 6)
                 continue;
@@ -29,226 +54,358 @@ static int note_piano(int px, int py)
                 return base + 12 * (k / 7) + BLANCHES[k % 7] + 1;
         }
     }
-    int k = borner((px - PIANO_X) / PIANO_TOUCHE, 0, 13);
+    int k = borner((px - PIANO_X) / PIANO_TOUCHE, 0, PIANO_BLANCHES - 1);
     return base + 12 * (k / 7) + BLANCHES[k % 7];
 }
 
-// Le piano : touches ivoire en relief, noires avec un reflet ; celles qui
-// sonnent de la couleur de la piste.
+// Le piano au trait ; les touches qui sonnent en blanc de la teinte de la piste.
 static void piano(void)
 {
-    ajouter(W_PIANO, 0, PIANO_X, PIANO_Y, 14 * PIANO_TOUCHE, PIANO_H);
-    int base = base_clavier();
-    uint32_t sg = sig(base, U.piste);
-    for (int n = base; n < base + 24; n++)
-        sg = sig(sg, U.notes[n] == U.piste + 1);
-    if (!zone(cle(W_PIANO, 0), sg))
+    ajouter(W_PIANO, 0, PIANO_X, PIANO_Y, PIANO_BLANCHES * PIANO_TOUCHE, PIANO_H);
+    const int base = base_clavier();
+    uint32_t s = sig(base, U.piste);
+    for (int n = base; n <= base + 24; n++)
+        s = sig(s, U.notes[n] == U.piste + 1);
+    if (!zone(cle(W_PIANO, 0), s))
         return;
-    couleur_t c = couleur_piste(), co = melange(c, C_FACADE, 4);
-    sous(0, PIANO_Y, LARGEUR, PIANO_H);
-    for (int k = 0; k < 14; k++)
+    const vue_t V = place_neuve(BAS, PIANO_X - 2, PIANO_Y - 2, PIANO_BLANCHES * PIANO_TOUCHE + 4, PIANO_H + 4);
+    const vue_t F = vue_gras(&V, PART(0.7)), T = vue_teinte(&V, TEINTES_PISTES[U.piste]);
+    cadre(&V, PX(PIANO_X - 1), PX(PIANO_Y - 1), PX(PIANO_BLANCHES * PIANO_TOUCHE + 2), PX(PIANO_H + 2), PX(3), GRIS_MOT);
+    for (int i = 1; i < PIANO_BLANCHES; i++)
+        ligne(&F, PX(PIANO_X + i * PIANO_TOUCHE), PX(PIANO_Y + 1), PX(PIANO_X + i * PIANO_TOUCHE), PX(PIANO_Y + PIANO_H - 1), FAIBLE);
+    for (int i = 0; i < PIANO_BLANCHES; i++)
+        if (U.notes[base + 12 * (i / 7) + BLANCHES[i % 7]] == U.piste + 1)
+            cadre(&T, PX(PIANO_X + i * PIANO_TOUCHE), PX(PIANO_Y), PX(PIANO_TOUCHE), PX(PIANO_H), PX(2), BLANC);
+    for (int i = 0; i < PIANO_BLANCHES - 1; i++)
     {
-        int n = base + 12 * (k / 7) + BLANCHES[k % 7];
-        bool actif = U.notes[n] == U.piste + 1;
-        touche_relief(PIANO_X + k * PIANO_TOUCHE, PIANO_Y, PIANO_TOUCHE - 1, PIANO_H, 3, actif ? c : C_IVOIRE,
-                      actif ? co : C_IVOIRE_OMBRE, 5);
-    }
-    for (int k = 0; k < 13; k++)
-    {
-        if (k % 7 == 2 || k % 7 == 6)
+        if (i % 7 == 2 || i % 7 == 6)
             continue;
-        int n = base + 12 * (k / 7) + BLANCHES[k % 7] + 1;
-        bool actif = U.notes[n] == U.piste + 1;
-        int bx = PIANO_X + (k + 1) * PIANO_TOUCHE - 5;
-        d_arrondi(bx, PIANO_Y, 10, PIANO_NOIRE_H, 2, actif ? c : C_PANNEAU);
-        d_rect(bx + 1, PIANO_Y + PIANO_NOIRE_H - 4, 8, 3, actif ? co : C_GRIS7);
+        const int x = PIANO_X + (i + 1) * PIANO_TOUCHE - 5;
+        const bool on = U.notes[base + 12 * (i / 7) + BLANCHES[i % 7] + 1] == U.piste + 1;
+        vider(&V, x, PIANO_Y, 10, PIANO_NOIRE_H);
+        cadre(on ? &T : &V, PX(x), PX(PIANO_Y - 1), PX(10), PX(PIANO_NOIRE_H + 1), PX(2), on ? BLANC : GRIS_MOT);
     }
-    d_clip_tout();
 }
 
-// L'onglet ♪ : l'octave, puis le piano (de 78 à 158).
+// − ou + de l'octave du piano.
+static void signe_octave(int id, int x, bool plus)
+{
+    ajouter(W_BOUTON, id, x, 78, 30, 24);
+    const bool f = focus(W_BOUTON, id);
+    if (!zone(cle(W_BOUTON, id), sig(sig(id, f), x)))
+        return;
+    const vue_t V = place_neuve(BAS, x, 78, 30, 24);
+    if (f)
+        croix_cadre(&V, x, 78, 30, 24);
+    if (plus)
+        signe_plus(&V, PX(x + 15), PX(89), CLAIR);
+    else
+        signe_moins(&V, PX(x + 15), PX(89), CLAIR);
+}
+
+// L'onglet ♪ : l'octave (son C le plus grave), puis le piano.
 static void page_piano(void)
 {
-    // L'octave du piano (son C le plus grave), puis le piano
     if (zone(cle(W_DECOR, 32), 1))
     {
-        sous(0, 81, 46, 22);
-        tx(6, 93, &POLICE_CAPITALE, C_LEGENDE, "OCTAVE");
-        d_clip_tout();
+        const vue_t V = place_neuve(BAS, 0, 81, 46, 16);
+        lib(&V, PX(6), PX(86), dire("Octave"), GRIS_MOT, GAUCHE);
     }
-    support_debut(48, 81, 96, 22, 4, C_PANNEAU, C_RELEVE);
-    bouton(B_OCT_MOINS, 48, 81, 30, 22, ICONE_MOINS, NULL, STYLE_DISCRET);
+    signe_octave(B_OCT_MOINS, 48, false);
     char oct[8];
     texte_note(base_clavier(), oct);
     if (zone(cle(W_DECOR, 31), sig_texte(0, oct)))
     {
-        sous(78, 81, 36, 22);
-        d_rect(78, 86, 1, 12, C_RELEVE);
-        d_rect(113, 86, 1, 12, C_RELEVE);
-        tx_c(78, 96, 36, &POLICE_FORTE, C_TEXTE, oct);
-        d_clip_tout();
+        const vue_t V = place_neuve(BAS, 79, 81, 35, 18);
+        mot(&V, MOT_10, PX(97), PX(85), oct, BLANC, MILIEU);
     }
-    bouton(B_OCT_PLUS, 114, 81, 30, 22, ICONE_PLUS, NULL, STYLE_DISCRET);
-    support_fin();
+    signe_octave(B_OCT_PLUS, 114, true);
     piano();
 }
 
 // La ligne du son, la vue ouverte : sa page (ou la recherche), que ‹ › tournent, puis le tri et la loupe (lot_sons.h).
 static void ligne_des_sons(void)
 {
-    enum { L = 122 };
-    bouton(biblio_fleche(B_PRE_PREC), 4, 28, 30, 22, ICONE_GAUCHE, NULL, STYLE_NORMAL);
-    ajouter(W_BOUTON, B_SONS, 37, 28, L, 22);
+    fleche_du_son(biblio_fleche(B_PRE_PREC), 4, 12, -1);
+    ajouter(W_BOUTON, B_SONS, 37, LIGNE_SON_Y, 122, 22);
     const bool f = focus(W_BOUTON, B_SONS);
     if (zone(cle(W_BOUTON, B_SONS), sig(sig(sig(f, 2), biblio_sig_titre()), nb_pages_sons())))
     {
-        sous(37, 28, L, 22);
-        d_arrondi(37, 28, L, 22, 4, melange(C_CASE, C_ACCENT, 5));
+        // (Le cadre commence trois pixels avant le mot.)
+        const vue_t V = place_neuve(BAS, 34, LIGNE_SON_Y, 125, 22);
         if (f)
-            d_cadre(37, 28, L, 22, 4, C_BLANC);
-        const int ic = ICONE_HAUT_10;
-        d_icone(37 + L - 8 - ICONES[ic].l, 28 + (22 - ICONES[ic].h) / 2, ic, C_ACCENT);
+            croix_cadre(&V, 34, LIGNE_SON_Y, 125, 22);
         char t[64];
         biblio_titre(t);
-        const int libre = L - 16 - ICONES[ic].l, lt = d_largeur(&POLICE_TEXTE, t);
-        tx_l(37 + 5 + (lt < libre ? (libre - lt) / 2 : 0), 43, libre, &POLICE_TEXTE, C_ACCENT, t);
-        d_clip_tout();
+        const int x = PX(37) + mot(&V, MOT_10, PX(37), PX(34), t, BLANC, GAUCHE);
+        trait(&V, (pt_t[3]){ pt(x + PX(7), PX(41)), pt(x + PX(11), PX(36.5)), pt(x + PX(15), PX(41)) }, 3, BLANC);
     }
     biblio_ligne();
-    bouton(biblio_fleche(B_PRE_SUIV), 222, 28, 30, 22, ICONE_DROITE, NULL, STYLE_NORMAL);
+    fleche_du_son(biblio_fleche(B_PRE_SUIV), 222, 244, 1);
 }
 
 // La vue des sons : quatre rangées de deux, de 54 à 156
 #define VUE_SONS_Y 54
 
-// La vue des sons : huit par page, en deux colonnes de quatre ; celui de la
-// piste dans sa couleur, sa famille (pour la carte, son groupe : favoris,
-// étiquette) au premier de chacune et en haut de la page. Le toucher le fait
-// entendre, le second le donne (lot_sons.h). Ceux de la carte ont un point :
-// plein, un sample ; creux, des réglages ; et à côté du nom d'un sample, son
-// type, si le Lab l'a dit. Celui qu'on écoute (sinon celui de
-// la piste), s'il est de la carte, a son étoile et son ⋯.
+// Le mot à droite d'une case : la famille d'un préréglage au premier de la sienne ; d'un son de la carte, son étiquette au premier de
+// celles qui la portent, sinon son type. "" : rien.
+static const char *mot_de_case(int k, int i, uint8_t marque)
+{
+    if (k < NB_PREREGLAGES)
+        return i == 0 || famille_de(k) != famille_de(k - 1) ? dire(famille(k)) : "";
+    const int e = marque & 0x7F;
+    if (e && !(marque >> 7) && (i == 0 || k == NB_PREREGLAGES || (biblio_marque(k - 1, i - 1) & 0x7F) != e))
+        return dire(biblio_nom_etiquette(e));
+    return dire(biblio_nom_type(biblio_type(k, i)));
+}
+
+// La vue des sons : huit par page, en deux colonnes de quatre. La croix a son cadre ; celui de la piste est souligné de sa teinte ; à
+// droite, la famille, l'étiquette ou le type (mot_de_case). Le toucher le fait entendre, le second le donne (lot_sons.h). Ceux de la
+// carte ont un point : plein, un sample ; creux, des réglages ; un favori, son étoile. Celui qu'on écoute (sinon celui de la piste),
+// s'il est de la carte, a son étoile et son •••. Sans aucun son, c'est l'écran du haut qui le dit.
 static void vue_sons(int p, couleur_t c)
 {
+    (void)c;
     if (biblio_panneau_ouvert())
     {
         biblio_panneau();
         return;
     }
-    int nb = 0;                 // les sons de la page
     const int outils = biblio_case_outils(U.page_sons);
     for (int i = 0; i < SONS_PAGE; i++)
     {
-        int k = biblio_place(U.page_sons, i);
-        const int x = i % 2 ? 130 : 4, y = VUE_SONS_Y + i / 2 * 26, l = i == outils ? 74 : 122, h = 24;
-        bool la = k >= 0, lab = k >= NB_PREREGLAGES, choisi = la && k == p, f = la && focus(W_PREREGLAGE, i);
-        const char *nom = !la ? "" : (!lab ? PREREGLAGES[k].nom
+        const int k = biblio_place(U.page_sons, i);
+        const int x = i % 2 ? 130 : 4, y = VUE_SONS_Y + i / 2 * 26;
+        const bool la = k >= 0, lab = k >= NB_PREREGLAGES, sien = la && k == p, o = i == outils && lab;
+        const bool f = la && focus(W_PREREGLAGE, i), fe = o && focus(W_BOUTON, BS_ETOILE + i), fp = o && focus(W_BOUTON, BS_PLUS + i);
+        const char *nom = !la ? "" : (!lab ? dire(PREREGLAGES[k].nom)
                               : (est_miroir() ? DU_CHEF.page[i] : sons_carte[k - NB_PREREGLAGES].entete.nom));
-        bool sample = lab && (est_miroir() ? DU_CHEF.samples >> i & 1 : !patch_de_place(k));
-        nb += la;
+        const bool sample = lab && (est_miroir() ? DU_CHEF.samples >> i & 1 : !patch_de_place(k));
         if (la)
-            ajouter(W_PREREGLAGE, i, x, y, l, h);
-        // La famille, ou le groupe de la carte, au premier de chacun ; rien à
-        // côté de l'étoile et du ⋯.
-        const uint8_t marque = lab && la ? biblio_marque(k, i) : 0;
+            ajouter(W_PREREGLAGE, i, x, y, o ? 74 : 122, 24);
+        if (o)
+        {
+            ajouter(W_BOUTON, BS_ETOILE + i, x + 74, y, 24, 24);
+            ajouter(W_BOUTON, BS_PLUS + i, x + 98, y, 24, 24);
+        }
+        const uint8_t marque = lab ? biblio_marque(k, i) : 0;
+        const int type = lab ? biblio_type(k, i) : 0;
         const bool favori = marque >> 7;
-        const int type = lab && la ? biblio_type(k, i) : 0;
-        const char *fa = "";
-        if (la && !lab && (i == 0 || famille_de(k) != famille_de(k - 1)))
-            fa = famille(k);
-        else if (la && lab
-                 && (i == 0 || k == NB_PREREGLAGES
-                     || strcmp(biblio_groupe(marque), biblio_groupe(biblio_marque(k - 1, i - 1)))))
-            fa = biblio_groupe(marque);
-        if (i == outils && lab)
-        {
-            fa = "";
-            biblio_outils(i, x + l, y, favori);
-        }
+        const char *droit = la && !o ? mot_de_case(k, i, marque) : "";
         if (!zone(cle(W_PREREGLAGE, i),
-                  sig(sig_texte(sig(sig_texte(sig(sig(sig(sig(k, la), choisi), f), U.piste), nom), sample), fa),
-                      sig(sig(marque, l), type))))
+                  sig(sig_texte(sig_texte(sig(sig(sig(sig(sig(sig(k, sien), f), fe), fp), o), U.piste), nom), droit),
+                      sig(sig(marque, sample), x * 256 + y + type * 65536))))
             continue;
-        sous(x, y, l, h);
-        if (la)
+        const vue_t V = place_neuve(BAS, x, y, 122, 24);
+        if (!la)
+            continue;
+        const vue_t T = vue_teinte(&V, TEINTES_PISTES[U.piste]), G = vue_gras(&T, PART(0.6));
+        if (f)
+            croix_cadre(&V, x, y, 122, 24);
+        else if (fe || fp)
+            croix_cadre(&V, x + (fe ? 74 : 98), y, 24, 24);
+        const bool blanc = f || sien || fe || fp;
+        int x1 = x + 8;
+        if (lab)
         {
-            d_panneau(x, y, l, h, 4, choisi ? melange(C_CASE, c, 4) : C_PANNEAU, C_RELEVE);
-            if (f)
-                d_cadre(x, y, l, h, 4, C_BLANC);
-            int b = base_centree(y, h, &POLICE_TEXTE), xn = 6;
-            if (lab)
+            x1 = x + 17;
+            if (sample)
+                point_gris(f ? &T : &V, PX(x + 9), PX(y + 12), f ? BLANC : GRIS_MOT, PART(1.6));
+            else
             {
-                if (sample)
-                    d_arrondi(x + 6, y + 9, 6, 6, 3, C_TEXTE);
-                else
-                    d_cadre(x + 6, y + 9, 6, 6, 3, C_SECOND);
-                xn = 16;
+                const vue_t R = vue_gras(&V, PART(0.6));
+                anneau(&R, PX(x + 9), PX(y + 12), PX(1.8), f ? BLANC : GRIS_MOT);
             }
-            // Le type (un groupe du même mot le dit déjà). À l'étroit, « Carte »
-            // et « Favoris » lui laissent leur place (le point et l'étoile les
-            // disent), puis le nom se coupe ; à côté de l'étoile et du ⋯, c'est
-            // le type qui s'en va.
-            const char *ty = biblio_nom_type(type);
-            if (!strcmp(ty, fa))
-                ty = "";
-            int lt = ty[0] ? 4 + d_largeur(&POLICE_PETITE, ty) : 0;
-            const int libre = l - 6 - xn - lt - (favori && i != outils ? 12 : 0) - d_largeur(&POLICE_TEXTE, nom);
-            if (lt && fa[0] && 5 + d_largeur(&POLICE_PETITE, fa) > libre && (favori || !strcmp(fa, biblio_groupe(0))))
-                fa = "";
-            if (lt && i == outils && libre < 0)
-                lt = 0;
-            int lf = fa[0] ? tx_d(x + l - 6, b, &POLICE_PETITE, C_LEGENDE, fa) + 5 : 0;
-            if (favori && i != outils)
-            {
-                biblio_etoile(x + l - 6 - lf - 9, y + 7, C_ACCENT, true);
-                lf += 12;
-            }
-            const int ln = tx_l(x + xn, b, l - 6 - xn - lf - lt, &POLICE_TEXTE, C_TEXTE, nom);
-            if (lt)
-                tx(x + xn + ln + 4, b, &POLICE_PETITE, C_LEGENDE, ty);
         }
-        d_clip_tout();
+        // La place du nom : jusqu'au mot de droite, qui s'en va le premier ; à côté de l'étoile et du •••, jusqu'à l'étoile.
+        // Le type d'un sample du Lab, lui, reste, comme dans le jeu : le nom rapetisse, puis se coupe.
+        const int etoile_l = favori && !o ? 14 : 0;
+        int lr = droit[0] ? largeur_mot(MOT_7, droit) / PX(1) : 0;
+        char t[NOM_MAX + 8];
+        snprintf(t, sizeof(t), "%s", nom);
+        if (lr && largeur_mot(MOT_10, t) > PX(x + 116 - x1 - lr - 6 - etoile_l))
+        {
+            droit = type && !o ? dire(biblio_nom_type(type)) : "";
+            lr = droit[0] ? largeur_mot(MOT_7, droit) / PX(1) : 0;
+        }
+        const int taille = tenir(t, sizeof(t), o ? x + 84 - x1 : x + 116 - x1 - (lr ? lr + 6 : 0) - etoile_l);
+        const int w = mot(&V, taille, PX(x1), PX(y + 7 + (taille == MOT_7)), t, blanc ? BLANC : CLAIR, GAUCHE);
+        if (sien)
+            ligne(&G, PX(x1), PX(y + 20.5), PX(x1) + w, PX(y + 20.5), BLANC);
+        if (o)
+        {
+            etoile(favori ? &T : &V, PX(x + 90), PX(y + 12), favori ? BLANC : GRIS_MOT);
+            for (int d = -5; d <= 5; d += 5)
+                point_gris(&V, PX(x + 109 + d), PX(y + 12), CLAIR, PART(0.9));
+            continue;
+        }
+        if (lr)
+            lib(&V, PX(x + 116), PX(y + 9), droit, FAIBLE, DROITE);
+        if (favori)
+            etoile(&T, PX(x + 116 - (lr ? lr + 2 : 0) - 6), PX(y + 12), BLANC);
     }
-    // La carte : ce que disent les points, s'il reste deux rangées ; sans
-    // aucun son, où les ranger.
-    if (U.page_sons < pages_usine() || nb > 4)
-        return;
-    bool sans = est_miroir() ? DU_CHEF.pas_de_carte : !stockage_pret();
-    if (!zone(cle(W_DECOR, nb ? 34 : 35), sig(sans, U.piste)))
-        return;
-    const int y = nb ? 118 : 68;
-    sous(4, y - 12, 248, 30);
-    tx(6, y, &POLICE_PETITE, C_LEGENDE, nb ? "Les sons faits dans le Lab, lus sur la carte."
-                                          : (sans ? "Pas de carte." : "Aucun son du Lab sur la carte."));
-    if (nb || !sans)
-        tx(6, y + 13, &POLICE_PETITE, C_LEGENDE, nb ? "Un point plein : un sample. Un point creux : des réglages."
-                                                   : "Ils se rangent dans takotakt/sons/.");
-    d_clip_tout();
 }
 
-// L'écran du haut de la vue des sons (celle d'un fût aussi) et du piano (l'aiguillage : HAUTS_SON, page_son.h) : l'ancien, en attendant.
+// L'écran du haut de la vue des sons (celle d'un fût aussi) et du piano (l'aiguillage : HAUTS_SON, page_son.h).
+
+// La case de la page qui porte la place k, −1 si aucune.
+static int case_de_place(int k)
+{
+    for (int i = 0; k >= 0 && i < SONS_PAGE; i++)
+        if (biblio_place(U.page_sons, i) == k)
+            return i;
+    return -1;
+}
+
+// Le son que le ciel montre : celui du panneau ou qu'on écoute (`ecoute`), sinon celui de la piste s'il est sur la page, sinon le
+// premier de la page ; −1 : la page n'en a pas.
+static int son_montre(bool *ecoute)
+{
+    int k = biblio_montre();
+    *ecoute = k >= 0 && (biblio_panneau_ouvert() || case_de_place(k) >= 0);
+    if (*ecoute)
+        return k;
+    k = batterie_choisie() ? futs_place() : son_courant();
+    return case_de_place(k) >= 0 ? k : biblio_place(U.page_sons, 0);
+}
+
+static const char *nom_de_place(int k)
+{
+    if (k < NB_PREREGLAGES)
+        return dire(PREREGLAGES[k].nom);
+    if (!est_miroir())
+        return sons_carte[k - NB_PREREGLAGES].entete.nom;
+    const int i = case_de_place(k);
+    return i < 0 ? "" : DU_CHEF.page[i];
+}
+
 static void bande_sons(void)
 {
     if (batterie_choisie())
+    {
         bande_fut();
+        return;
+    }
+    char t[96];
+    bool ecoute;
+    const int k = son_montre(&ecoute), i = case_de_place(k);
+    if (ecoute && k >= NB_PREREGLAGES && (!est_miroir() || i >= 0))
+    {
+        // Un son de la carte qu'on écoute : ce qu'il est.
+        const bool sample = est_miroir() ? DU_CHEF.samples >> i & 1 : !patch_de_place(k);
+        const int type = biblio_type(k, i);
+        if (!sample)
+            snprintf(t, sizeof(t), "%s", dire("Réglages seuls"));
+        else if (type)
+            snprintf(t, sizeof(t), "%s · %s", dire("Sample"), dire(biblio_nom_type(type)));
+        else
+            snprintf(t, sizeof(t), "%s", dire("Sample"));
+    }
     else
-        bande_resume();
+        resume_du_son(t, sizeof(t));
+    bande_son(U.piste, NULL, t);
 }
 
+// La carte du ciel et la pieuvre au clavier ne bougent que doucement : en lecture, une image tous les deux pas suffit (quatre par seconde).
+// À la cadence ordinaire, elles prenaient leurs cinq centièmes du processeur, et la page passait 80 au pire.
+// `s` : ce qui la redemande sans attendre ; `vu` : ce qu'elle montre et qui ne presse pas en lecture (les notes du piano).
+static bool haut_doux(dessin_t *dessin, const etat_t *E, uint32_t s, uint32_t vu)
+{
+    bool calme = !seq_joue();
+#ifdef ESSAI_HOTE
+    calme |= cadence_libre;     // l'essai compare chaque image à un écran redessiné d'un coup : là, rien n'attend
+#endif
+    if (calme)
+        return haut_du(dessin, E, sig(s, vu), seq_joue());
+    return image_due(sig(sig(sig(sig_etat(E), s), (uint32_t)(uintptr_t)dessin), MUSIQUE.position / PAS(2)), false);
+}
+
+// Ce que joue ce qui est choisi : le son de la piste ; pour un fût, son sample, sinon son modèle.
+static const char *nom_du_choisi(void)
+{
+    if (!batterie_choisie())
+        return nom_son_ecran(piste_son());
+    const char *sample = futs_nom_sample(U.fut);
+    return sample ? sample : dire(NOMS_MODELES[U.fut][borner(P->batterie.modele[U.fut], 0, nb_modeles_fut(U.fut) - 1)]);
+}
+
+// La carte du ciel, celle d'un fût aussi ; la carte vide ou absente, le cactus.
 static void haut_sons(void)
 {
-    if (batterie_choisie())
-        haut_fut();
+    bool ecoute;
+    const int k = son_montre(&ecoute);
+    if (k < 0)
+    {
+        const bool sans = est_miroir() ? DU_CHEF.pas_de_carte : !stockage_pret();
+        etat_t E = { .v = { (int16_t)seq_joue() }, .actif = -1, .piste = -1 };
+        E.nom = dire(sans ? "Pas de carte" : "Aucun son");
+        E.dits[0] = dire(sans ? "Remets-la" : "Fais-en un dans le Lab");
+        if (haut_du(dessin_cactus, &E, sig(sans, 1), seq_joue()))
+            haut_dessin(dessin_cactus, &E);
+    }
     else
-        haut_son_avant();
+    {
+        static char nom[NOM_MAX + 8];
+        // L'étoile choisie bat à chaque note : en jouant, ou tant qu'on écoute le son (un miroir n'a pas la note écoutée ici).
+        const bool bat = !batterie_choisie() && (seq_joue() || biblio_montre() >= 0);
+        etat_t E = { .actif = -1, .piste = (int8_t)(bat ? piste_son() : -1), .cachette = (uint8_t)elle(), .nom = nom };
+        // Le nom : celui qu'on écoute, sinon le son de la piste ; la constellation, celle de la page.
+        snprintf(nom, sizeof(nom), "%s", ecoute ? nom_de_place(k) : nom_du_choisi());
+        if (k >= NB_PREREGLAGES)
+        {
+            E.v[0] = 3;             // la carte : le cerf-volant des solos
+            E.v[1] = (int16_t)(k - NB_PREREGLAGES);
+            E.v[2] = (int16_t)biblio_visibles();
+            E.dits[0] = dire("Carte");
+        }
+        else
+        {
+            const int f = famille_de(k), de = debut_famille(f);
+            int a = NB_PREREGLAGES;                             // la famille d'après commence là
+            for (int g = f + 1; g < FAMILLE_CARTE; g++)
+                if (debut_famille(g) >= 0)
+                {
+                    a = debut_famille(g);
+                    break;
+                }
+            E.v[0] = (int16_t)f;
+            E.v[1] = (int16_t)(k - de);
+            E.v[2] = (int16_t)(a - de);
+        }
+        if (haut_doux(dessin_ciel, &E, sig_texte(sig(k >= NB_PREREGLAGES, E.v[2]), nom), 0))
+            haut_dessin(dessin_ciel, &E);
+    }
+    bande_sons();
 }
 
 static void bande_piano(void)
 {
-    bande_resume();
+    char t[96];
+    resume_du_son(t, sizeof(t));
+    bande_son(U.piste, NULL, t);
 }
 
+// La pieuvre au clavier : ses mains sur les notes qui sonnent ; à défaut, sur la dernière jouée.
 static void haut_piano(void)
 {
-    haut_son_avant();
+    piano_t K = { 0 };
+    for (int n = 0; n < 128 && K.nb < PIANO_NOTES; n++)
+        if (U.notes[n] == U.piste + 1)
+            K.n[K.nb++] = (uint8_t)n;
+    K.tenues = (uint8_t)((1 << K.nb) - 1);
+    const note_jouee_t *q = &MUSIQUE.note[piste_son()];
+    if (!K.nb && q->age < JAMAIS)
+    {
+        K.n[0] = q->note;
+        K.nb = 1;
+    }
+    uint32_t s = sig(sig(K.nb, K.tenues), U.piste);
+    for (int i = 0; i < K.nb; i++)
+        s = sig(s, K.n[i]);
+    etat_t E = { .actif = -1, .piste = (int8_t)piste_son(), .plus = &K };
+    E.dits[0] = dire(NOMS_PISTES[U.piste]);
+    E.nom = nom_son_ecran(piste_son());
+    if (haut_doux(dessin_piano, &E, sig_texte(U.piste, E.nom), s))
+        haut_dessin(dessin_piano, &E);
+    bande_piano();
 }

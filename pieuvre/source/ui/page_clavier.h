@@ -291,6 +291,15 @@ static void haut_clavier(void)
         haut_cle();
         return;
     }
+    if (U.clavier_but == BS_CHERCHER)
+    {
+        // on cherche un son : la carte du ciel, et ce qu'on tape ; pas de bande
+        const etat_t C = { .v = { 0, 3, 10 }, .actif = -1, .piste = (int8_t)(batterie_choisie() ? -1 : piste_son()), .cachette = (uint8_t)elle(),
+                           .nom = U.nom_edite[0] ? U.nom_edite : dire("Chercher") };
+        if (haut_du(dessin_ciel, &C, sig_texte(0, C.nom), seq_joue()))
+            haut_dessin(dessin_ciel, &C);
+        return;
+    }
     // le morceau, la scène, ou un son
     const int quoi = lot >= 0 ? 3 : U.clavier_but == B_RENOMMER_SCENE ? 1 : 0;
     const etat_t E = { .v = { 0, 0, 0, (int16_t)quoi }, .actif = -1, .piste = -1, .nom = U.nom_edite, .cachette = (uint8_t)elle() };
