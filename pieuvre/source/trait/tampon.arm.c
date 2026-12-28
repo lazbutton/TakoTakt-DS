@@ -55,5 +55,5 @@ void tampon(const vue_t *V, forme_t *forme, int quoi, int x, int y, int gris, bo
             p++;
         }
     }
-    ecran_salir(V->ecran, Y + c, Y + d - 1);
+    ecran_salir_de(V->ecran, Y + c, Y + d - 1, V->x0, V->x1);
 }

@@ -69,10 +69,23 @@ void vider_vue(const vue_t *V);                                 // vider toute l
 extern void (*dessin_pause)(void);                              // le son : à appeler entre deux traits, jamais au milieu (0 : personne)
 extern uint8_t ecran_image[2][ECRAN_H][ECRAN_L];
 extern uint32_t ecran_sale[2];                                  // une bande de huit rangées par bit : ce qui a changé
+extern uint32_t ecran_large[2];                                 // celles qui ont changé d'un bord à l'autre ; sinon, de ecran_de à ecran_a
+extern uint8_t ecran_de[2][ECRAN_H / 8], ecran_a[2][ECRAN_H / 8];     // en mots de quatre pixels ; ecran_a : le premier dehors
 static inline void ecran_salir(int e, int y0, int y1)           // les rangées y0 à y1 comprises
 {
     y0 >>= 3; y1 >>= 3;
-    if (y0 <= y1) ecran_sale[e] |= (2u << y1) - (1u << y0);
+    if (y0 <= y1) { const uint32_t m = (2u << y1) - (1u << y0); ecran_sale[e] |= m; ecran_large[e] |= m; }
+}
+// … et de x0 à x1 - 1 seulement : l'envoi d'un petit élément (un point qui bat, un niveau) coûte quatre fois moins.
+static inline void ecran_salir_de(int e, int y0, int y1, int x0, int x1)
+{
+    if (x1 - x0 > 160) { ecran_salir(e, y0, y1); return; }
+    for (x0 >>= 2, x1 = (x1 + 3) >> 2, y0 >>= 3, y1 >>= 3; y0 <= y1; y0++)
+    {
+        if (!(ecran_sale[e] >> y0 & 1)) { ecran_sale[e] |= 1u << y0; ecran_de[e][y0] = (uint8_t)x0; ecran_a[e][y0] = (uint8_t)x1; continue; }
+        if (ecran_de[e][y0] > x0) ecran_de[e][y0] = (uint8_t)x0;
+        if (ecran_a[e][y0] < x1) ecran_a[e][y0] = (uint8_t)x1;
+    }
 }
 
 // Pour lettres.c : une lettre toute faite. `T` : l'octet de chacun de ses seize niveaux (0 pour le premier).

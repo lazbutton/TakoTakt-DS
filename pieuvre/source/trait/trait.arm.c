@@ -31,7 +31,8 @@
 #define FONDUE static inline __attribute__((always_inline))
 
 uint8_t ecran_image[2][ECRAN_H][ECRAN_L] __attribute__((aligned(32)));
-uint32_t ecran_sale[2] = { 0xffffff, 0xffffff };
+uint32_t ecran_sale[2] = { 0xffffff, 0xffffff }, ecran_large[2] = { 0xffffff, 0xffffff };
+uint8_t ecran_de[2][ECRAN_H / 8], ecran_a[2][ECRAN_H / 8];
 
 // --- L'encre ------------------------------------------------------------------------------------------------------------------
 
@@ -393,7 +394,7 @@ allonger:
     }
     int marge = (encre(&S, 240).r >> 3) + 16;                            // l’épaisseur, et ce dont un morceau dépasse le suivant
     haut = maxi((haut - marge) >> 4, V->y0); bas = mini((bas + marge) >> 4, V->y1 - 1);
-    if (haut <= bas) ecran_salir(V->ecran, haut, bas);
+    if (haut <= bas) ecran_salir_de(V->ecran, haut, bas, V->x0, V->x1);
 }
 
 void trait(const vue_t *V, const pt_t *P, int n, int gris) { suivre(V, P, n, &(gris_t){ .de = gris, .a = gris, .e = 256 }, 0); }
@@ -413,7 +414,7 @@ void grain_gros(const vue_t *V, int x, int y, int gris, int r)
     plume_t S = plume(V, 256); pt_t A = place(V, pt(x, y)); int k = ((V->gras * 133 >> 8) * r) >> 8;     // 0,52 point
     encre_t E = { k + 128, T_CLARTE[mini((gris + 8) & ~15, 240)] }; tache(&S, A.x, A.y, E, nuancier(E, S.teinte, true), 256);      // au gris entier : une table sert à tous
     int h = maxi((A.y - (k >> 4) - 8) >> 4, V->y0), b = mini((A.y + (k >> 4) + 8) >> 4, V->y1 - 1);
-    if (h <= b) ecran_salir(V->ecran, h, b);
+    if (h <= b) ecran_salir_de(V->ecran, h, b, V->x0, V->x1);
 }
 void grain(const vue_t *V, int x, int y, int gris) { grain_gros(V, x, y, gris, 256); }
 
@@ -423,7 +424,7 @@ void carre(const vue_t *V, int x, int y, int l, int h, int gris)
     if (rien(V)) return;
     plume_t S = plume(V, 256); pt_t A = place(V, pt(x, y)); int L2 = (l * V->z) >> 3, H2 = (h * V->z) >> 3, r = (mini(L2, H2) * 82) >> 8;    // demi-côtés en 1/256 de pixel
     int g = maxi((A.x - (L2 >> 4) - 8) >> 4, V->x0), d = mini((A.x + (L2 >> 4) + 8) >> 4, V->x1 - 1), j = maxi((A.y - (H2 >> 4) - 8) >> 4, V->y0), b = mini((A.y + (H2 >> 4) + 8) >> 4, V->y1 - 1);
-    int clair = T_CLARTE[borne(gris, 0, 240)]; if (j <= b) ecran_salir(V->ecran, j, b);
+    int clair = T_CLARTE[borne(gris, 0, 240)]; if (j <= b) ecran_salir_de(V->ecran, j, b, V->x0, V->x1);
     for (; j <= b; j++) for (int i = g; i <= d; i++)
     {
         int u = maxi(0, absolu(i * 16 + 8 - A.x) * 16 - L2 + r), v = maxi(0, absolu(j * 16 + 8 - A.y) * 16 - H2 + r), k = r + 128 - (int)racine((uint32_t)(u * u + v * v));
@@ -456,14 +457,14 @@ void cacher(const vue_t *V, const pt_t *P, int n)
         }
     }
     for (int j = haut; j <= bas; j++) for (int k = 0; k + 1 < nb[j]; k += 2) if (X[j][k + 1] > X[j][k]) memset(&ecran_image[V->ecran][j][X[j][k]], 0, (size_t)(X[j][k + 1] - X[j][k]));
-    if (haut <= bas) ecran_salir(V->ecran, haut, bas);
+    if (haut <= bas) ecran_salir_de(V->ecran, haut, bas, V->x0, V->x1);
 }
 
 void vider(const vue_t *V, int x, int y, int l, int h)
 {
     int g = maxi(x, V->x0), d = mini(x + l, V->x1), j = maxi(y, V->y0), b = mini(y + h, V->y1);
     if (g >= d || j >= b) return;
-    ecran_salir(V->ecran, j, b - 1);
+    ecran_salir_de(V->ecran, j, b - 1, g, d);
     if (d - g == ECRAN_L) { memset(&ecran_image[V->ecran][j][0], 0, (size_t)(b - j) * ECRAN_L); return; }
     for (; j < b; j++) memset(&ecran_image[V->ecran][j][g], 0, (size_t)(d - g));
 }
@@ -502,5 +503,5 @@ void poser_lettre(const vue_t *V, const uint16_t *d, int x, int y, const uint8_t
     uint8_t *rangee = &ecran_image[V->ecran][0][0] + y * ECRAN_L + x;
     if (x >= V->x0 && x + l <= V->x1 && y >= V->y0) lettre_entiere(rangee, d + 2, T, &ecran_image[V->ecran][0][0] + V->y1 * ECRAN_L);
     else lettre_coupee(V, rangee, x, y, d + 2, T);
-    ecran_salir(V->ecran, maxi(y, V->y0), mini(y + h, V->y1) - 1);
+    ecran_salir_de(V->ecran, maxi(y, V->y0), mini(y + h, V->y1) - 1, V->x0, V->x1);
 }

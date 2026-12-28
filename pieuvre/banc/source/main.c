@@ -57,9 +57,11 @@ int main(void)
     debut(); for (int i = 0; i < TOURS * 10; i++) texte(&D, 0, 0, PT(i % 10 * 6), DIX, GRIS(7)); fprintf(stderr, "cent lettres de dessin, petites : %u us\n", us(TOURS));
     debut(); for (int i = 0; i < TOURS; i++) texte(&D, 8, 0, 0, "128", GRIS(15)); fprintf(stderr, "trois chiffres traces, r = 8 : %u us\n", us(TOURS));
 
-    debut(); for (int i = 0; i < TOURS; i++) { ecran_sale[BAS] = 0xffffff; ecrans_envoyer(); } fprintf(stderr, "envoyer un ecran : %u us\n", us(TOURS));
+    debut(); for (int i = 0; i < TOURS; i++) { ecran_salir(BAS, 0, 191); ecrans_envoyer(); } fprintf(stderr, "envoyer un ecran : %u us\n", us(TOURS));
     debut(); for (int i = 0; i < TOURS; i++) { ecran_salir(HAUT, 18, 141); ecrans_envoyer(); } fprintf(stderr, "envoyer un dessin : %u us\n", us(TOURS));
     debut(); for (int i = 0; i < TOURS; i++) { ecran_salir(BAS, 79, 119); ecrans_envoyer(); } fprintf(stderr, "envoyer une rangee de cases : %u us\n", us(TOURS));
+
+    debut(); for (int i = 0; i < TOURS; i++) { ecran_salir_de(HAUT, 179, 190, 90, 146); ecrans_envoyer(); } fprintf(stderr, "envoyer les niveaux du pied : %u us\n", us(TOURS));
 
     static volatile int s; debut(); for (int i = 0; i < 1000; i++) s = s + sinus(i * 67); fprintf(stderr, "mille sinus : %u us\n", us(1));
     debut(); for (int i = 0; i < 100; i++) s = s + hasard(i, 3); fprintf(stderr, "cent hasards : %u us\n", us(1));
