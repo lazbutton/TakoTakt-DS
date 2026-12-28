@@ -9,7 +9,7 @@
 
 static void rafraichir_liste(void)
 {
-    U.nb_liste = stockage_lister(liste_projets, PROJETS_MAX);
+    U.nb_liste = stockage_lister(liste_projets, PROJETS_MAX, entre_deux);
     U.liste_valide = true;
     if (U.liste_haut > U.nb_liste - LIGNES_LISTE)
         U.liste_haut = U.nb_liste - LIGNES_LISTE;
