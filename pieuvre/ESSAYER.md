@@ -41,7 +41,7 @@ La nouvelle page Son a changé le format du miroir. **Ton iPhone, ta 3DS et la b
 ## Bon à savoir
 
 - Le Lab est mis à jour avec elle, et te ramène dans la nouvelle.
-- La ROM posée le 28 décembre fait un petit accroc quand on ouvre la liste des morceaux, ou qu'on enregistre, pendant que ça joue (l'ancienne aussi). C'est corrigé : la prochaine pose l'ôte.
+- Ouvrir un morceau qui charge un gros sample, pendant que ça joue, coupe le son un instant. Ouvrir la liste des morceaux ou enregistrer ne doit plus rien couper : dis-moi si tu l'entends encore.
 - Rien n'est à défaire : pour revenir en arrière, lance `takotakt-avant.nds`. Seuls les morceaux que tu as enregistrés ici lui échappent.
 
 ## Ce qui m'aide le plus
