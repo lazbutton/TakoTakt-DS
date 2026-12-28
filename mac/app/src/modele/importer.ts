@@ -30,7 +30,9 @@ import {
   type Reglages,
 } from './projet';
 
-const NB_PARAMS = 40;
+/** Les réglages d'un son de la DS : ceux d'aujourd'hui, ou les 40 d'un import d'avant la version 10 de ses projets. */
+const NB_PARAMS = 68;
+const NB_PARAMS_V9 = 40;
 const PISTES_DS = 4;
 const FUTS_DS = 3;
 /** L'octave 3 de la DS est celle de C3 = 60, le 0 de l'Atelier. */
@@ -80,6 +82,12 @@ class Lu {
 
 function faute(ou: string, quoi: string): ErreurProjet {
   return new ErreurProjet('import', quoi, ou);
+}
+
+/** Le son d'une piste : ses réglages, dans l'ordre des P_…. */
+function patchDe(p: Lu): number[] {
+  const brut = p.brut('patch');
+  return p.liste('patch', Array.isArray(brut) && brut.length === NB_PARAMS_V9 ? NB_PARAMS_V9 : NB_PARAMS, entier);
 }
 
 function entier(v: Json | undefined, ou: string): number {
@@ -175,7 +183,7 @@ function pisteDe(
     ...DE_LA_SORTE[sorte],
     ...(sample !== null && !sample.ici ? { reglages: { 'piste.cote': 0 } } : {}),
     ds: {
-      patch: p.liste('patch', NB_PARAMS, entier),
+      patch: patchDe(p),
       prereglage,
       ...(prereglage === null && proche !== undefined ? { proche } : {}),
       ...(nomme === '' ? {} : { sample: nomme }),
@@ -353,7 +361,7 @@ export function importerProjet(
     if (lu === undefined) return null;
     const lecture = nuages[de]?.[0] ?? 0;
     if (lecture === PAR_GRAINS || (lecture === EN_TABLE && lu.son.table)) return { nom: lu.son.nom, ici: null };
-    const mix = Lu.de(pistes[de], `pistes[${de}]`).liste('patch', NB_PARAMS, entier)[P_MIX];
+    const mix = patchDe(Lu.de(pistes[de], `pistes[${de}]`))[P_MIX];
     return {
       nom: lu.son.nom,
       ici: { nom, boucle: mix === DEPART_BOUCLE ? 1 : 0, envers: envers[de] ?? 0, octets: lu.octets },
@@ -463,7 +471,7 @@ export function samplesDeLaDs(
   return noms.flatMap((nom) => (typeof nom === 'string' && nom !== '' ? [{ nom, sort: la(nom) }] : []));
 }
 
-/** Le son de la DS d'une piste, tel quel : ses 40 valeurs, dans l'ordre des P_… ; null pour la batterie, ou pour un
+/** Le son de la DS d'une piste, tel quel : ses 68 valeurs (40 dans un morceau importé avant la version 10 de la DS), dans l'ordre des P_… ; null pour la batterie, ou pour un
  * projet qui ne vient pas de la DS. */
 export function patchDs(p: Projet, tranche: number): readonly number[] | null {
   const v = (p.pistes[tranche]?.ds ?? VIDE).patch;

@@ -136,6 +136,15 @@ ESSAI(tels_quels_les_conversions_retombent_sur_le_coeur) {
         VERIFIER_PROCHE(fil(a, reg::source::lfo1, id::osc1_fin) * 48 * 2.56, c.lfo_hauteur, 1e-6);
         VERIFIER_PROCHE(fil(a, reg::source::lfo1, id::osc2_fin) * 48 * 2.56, c.lfo_hauteur, 1e-6);
         VERIFIER_PROCHE(fil(a, reg::source::lfo1, id::ampli_volume) * 327.68, c.tremolo, 1e-6);
+        // Le second, dans un son qui s'en sert ; et ce que mène la quatrième case des deux.
+        VERIFIER_PROCHE(fil(a, reg::source::lfo2, id::osc1_fin) * 48 * 2.56, c.lfo2_hauteur, 1e-6);
+        VERIFIER_PROCHE(fil(a, reg::source::lfo2, id::ampli_volume) * 327.68, c.tremolo2, 1e-6);
+        VERIFIER_PROCHE(fil(a, reg::source::lfo1, id::melange_fm) * 2621.44, c.lfo_indice, 1e-6);
+        VERIFIER_PROCHE(fil(a, reg::source::lfo2, id::melange_fm) * 2621.44, c.lfo2_indice, 1e-6);
+        VERIFIER((fil(a, reg::source::lfo1, id::ampli_pano) != 0) == (c.lfo_pano != 0));
+        // Le bruit, la vélocité du filtre.
+        VERIFIER_PROCHE(de(a.son, id::melange_bruit) * 327.68, c.bruit, 1e-6);
+        VERIFIER_PROCHE(de(a.son, id::filtre1_velocite) * 1.27, c.vel_f, 1e-9);
         // Le volume : celui du son (sur 32 768) fois celui du projet (200 sur 512).
         const double gain = c.volume / 32768.0 * 200 / 512;
         VERIFIER_PROCHE(de(a.tranche, id::tranche_volume), gain > 0 ? std::max(-90.0, 20 * std::log10(gain)) : -90.0, 1e-9);
@@ -146,8 +155,8 @@ ESSAI(tels_quels_les_conversions_retombent_sur_le_coeur) {
         VERIFIER_PROCHE((pano > 0 ? 1 - pano : 1) * 128, c.pan_g, 1e-9);
         VERIFIER_PROCHE((pano < 0 ? 1 + pano : 1) * 128, c.pan_d, 1e-9);
         VERIFIER_PROCHE(de(a.tranche, id::tranche_envoi_echo) * 1.28, c.echo, 1e-9);
-        // Le filtre : un type DS, le second éteint.
-        VERIFIER(de(a.son, id::filtre1_type) == 7 + c.filtre && de(a.son, id::filtre1_actif) == 1 && de(a.son, id::filtre2_actif) == 0);
+        // Le filtre : un type DS (24 dB et creux, ceux de l'Atelier), le second éteint.
+        VERIFIER(de(a.son, id::filtre1_type) == (c.filtre == FILTRE_BAS_24 ? 1 : c.filtre == FILTRE_CREUX ? 4 : 7 + c.filtre) && de(a.son, id::filtre1_actif) == 1 && de(a.son, id::filtre2_actif) == 0);
     }
     VERIFIER(sons == NB_PREREGLAGES + 200);
 }
@@ -161,8 +170,8 @@ ESSAI(tels_quels_les_enveloppes_sur_les_blocs_de_la_console) {
         return false;
     };
     patch_t p = usine("Orgue");
-    p.p[P_AA] = p.p[P_FA] = 0;
-    p.p[P_AD] = p.p[P_FD] = 90;
+    p.p[P_AA] = p.p[P_FA] = p.p[P_HA] = 0;
+    p.p[P_AD] = p.p[P_FD] = p.p[P_HD] = 90;
     p.p[P_ENV_MOD] = 64;
     SonAtelier a = outils::importer_son(p.p, 100);
     // Une attaque d'un bloc (1,024) n'arrive en haut qu'au second : elle y reste 0,976 bloc.
@@ -177,7 +186,8 @@ ESSAI(tels_quels_les_enveloppes_sur_les_blocs_de_la_console) {
     VERIFIER_PROCHE(de(a.son, id::env_filtre_courbe), -20, 1e-9);
     // Rien ne mène les oscillateurs : pas d'enveloppe pour eux.
     VERIFIER(!pose(a.son, id::env_mod_attaque));
-    // La hauteur menée : par env_mod, aux réglages de l'enveloppe du filtre (par marches, comme la coupure).
+    // La hauteur menée : par env_mod, aux réglages de son enveloppe, ici ceux du filtre (par marches, comme la
+    // coupure).
     p.p[P_ENV_MOD] = 90;
     a = outils::importer_son(p.p, 100);
     VERIFIER(fil(a, reg::source::env_mod, id::osc1_fin) > 0 && fil(a, reg::source::env_filtre, id::osc1_fin) == 0);
@@ -433,8 +443,8 @@ ESSAI(tels_quels_le_son_d_usine_le_plus_proche) {
     reese.p[P_FORME2] = FORME_CARRE;
     const outils::Proche p = outils::prereglage_proche(reese.p);
     VERIFIER_TEXTE(p.nom, "Reese");
-    // Un choix autre (une course entière) et 20 sur 127 : (1 + 20/127) / 40.
-    VERIFIER_PROCHE(p.ecart, 100 * (1 + 20 / 127.0) / 40, 1e-6);
+    // Un choix autre (une course entière) et 20 sur 127 : (1 + 20/127) / 68.
+    VERIFIER_PROCHE(p.ecart, 100 * (1 + 20 / 127.0) / static_cast<int>(NB_PARAMS), 1e-6);
 }
 
 // ---- Le champ « atelier » de l'import : un .atelier partiel.

@@ -245,7 +245,7 @@ static int comparer(const void *a, const void *b)
     return c ? c : strcmp(x->fichier, y->fichier);
 }
 
-int stockage_lister(fiche_projet_t *liste, int max)
+int stockage_lister(fiche_projet_t *liste, int max, void (*entre)(void))
 {
     if (!pret)
         return 0;
@@ -256,9 +256,12 @@ int stockage_lister(fiche_projet_t *liste, int max)
     struct dirent *e;
     while ((e = readdir(d)) != NULL && n < max)
     {
-        if (!fichier_de(e->d_name, ".sds", liste[n].fichier) || !lire_nom(liste[n].fichier, liste[n].nom))
+        if (!fichier_de(e->d_name, ".sds", liste[n].fichier))
             continue;
-        n++;
+        if (lire_nom(liste[n].fichier, liste[n].nom))
+            n++;
+        if (entre)
+            entre();
     }
     closedir(d);
     qsort(liste, (size_t)n, sizeof(liste[0]), comparer);

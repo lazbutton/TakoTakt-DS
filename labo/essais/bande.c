@@ -39,6 +39,7 @@ static patch_t neutre(void)
     p.p[P_ENV_FILTRE] = p.p[P_PAN] = p.p[P_ENV_MOD] = 64;
     p.p[P_FS] = p.p[P_AS] = 127;
     p.p[P_VOLUME] = 100;
+    patch_depuis_v9(&p);        // les réglages d'après les 40 premiers : neutres
     return p;
 }
 

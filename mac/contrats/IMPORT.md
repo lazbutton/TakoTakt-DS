@@ -19,7 +19,7 @@ S'y ajoutent, en tête :
 - `"version"` : celle du fichier relu (1 à `PROJET_VERSION`) ;
 - `"fichier"` : son nom, sans dossier ;
 - `"prereglages"` : pour chaque piste, le nom du son d'usine de la DS dont le `patch` est exactement celui-là, ou `null` ;
-- `"proches"` : pour chaque piste, le son d'usine le plus proche de son `patch` et ce qui l'en sépare : `{"nom": "Reese", "ecart": 12.87}`. L'écart est la moyenne, sur les 40 réglages, de leur différence en part de leur course (un choix différent, une onde, un filtre, un mode, compte pour toute la course), en % ; 0 : c'est lui, et `prereglages` le nomme aussi ;
+- `"proches"` : pour chaque piste, le son d'usine le plus proche de son `patch` et ce qui l'en sépare : `{"nom": "Reese", "ecart": 12.87}`. L'écart est la moyenne, sur les 68 réglages, de leur différence en part de leur course (un choix différent, une onde, un filtre, un mode, compte pour toute la course), en % ; 0 : c'est lui, et `prereglages` le nomme aussi ;
 - `"atelier"` : les réglages de l'Atelier qui redonnent les mêmes sons (plus bas) ;
 - `"avec_sample"` : pour chaque piste, `null`, ou la même chose que sa place dans `atelier.pistes` si elle joue bien le son du Lab qu'elle nomme (plus bas).
 

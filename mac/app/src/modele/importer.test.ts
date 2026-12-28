@@ -138,8 +138,8 @@ describe('« DS original » d’un morceau tout juste repris', () => {
       'la démo',
       DEMO_7,
       DEMO_SDS_7,
-      'd26529170f9ad6ba4d40b3f4d48876a1f0a8c7486f19c426d632a06d5f18cb68',
-      'b7e556ff7e72cd7dd847a5b59edd9635d8da39e511e4f6ca71fc9c9982db6451',
+      '5093fe27966153fe1be070a7f57f08a6fbd67a789b421e522c00eab273e49c01',
+      'e7b94af146e0609006919a8377384a8645519d841a8311dd8110b1f6a15ec73d',
     ],
     [
       'l’import écrit à la main',

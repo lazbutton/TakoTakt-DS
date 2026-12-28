@@ -1591,6 +1591,41 @@ static void essai_rtp_hasard(void)
 // longueur, canal, sortie, muet, les 3 × 4 réglages des sons, les 3 envois
 // d'écho et une réserve ; en version 5, le son choisi des 3 fûts, les fûts
 // coupés et 4 octets de réserve. Rend le nombre d'octets.
+static size_t ecrire_ancien(const projet_t *p, int version, uint8_t *o);
+
+// Un projet des versions 6 à 9, octet par octet : celui d'aujourd'hui, mais des patchs
+// de 40 réglages, arrêté où s'arrêtait la version (« fin », sa taille).
+static void ecrire_v9(const projet_t *p, int version, size_t fin, uint8_t *o)
+{
+    static uint8_t tout[sizeof(projet_t)];
+    const uint8_t *x = (const uint8_t *)p;
+    size_t n = offsetof(projet_t, pistes);
+    memcpy(tout, x, n);
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        const size_t piste = offsetof(piste_t, patch) + 40;
+        memcpy(tout + n, &p->pistes[t], piste);
+        n += piste;
+    }
+    memcpy(tout + n, x + offsetof(projet_t, batterie), sizeof(projet_t) - offsetof(projet_t, batterie));
+    memcpy(o, tout, fin);
+    o[4] = (uint8_t)version;
+    o[5] = 0;
+    o[6] = (uint8_t)(fin & 255);
+    o[7] = (uint8_t)(fin >> 8);
+}
+
+// Ce qu'en rend la relecture : ses patchs, au même son (patch_depuis_v9).
+static void patchs_attendus(projet_t *p)
+{
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        patch_depuis_v9(&p->pistes[t].patch);
+        if (p->samples[t][0])
+            p->pistes[t].patch.p[P_LFO_LARGEUR] = 0;
+    }
+}
+
 static size_t ecrire_ancien(const projet_t *p, int version, uint8_t *o)
 {
     size_t n, entete = offsetof(projet_t, pistes);
@@ -1730,15 +1765,13 @@ static void essai_fichiers(void)
 
     titre("projets : la version 7 se relit telle quelle, sans sample");
     {
-        // La version 7 : le projet d'aujourd'hui, arrêté avant les samples.
+        // La version 7 : arrêtée avant les samples.
         static uint8_t o[TAILLE_V7];
         projet_defaut(&p);
         p.scenes[2].cycle = 12;
         p.batterie.envoi = 33;
-        memcpy(o, &p, TAILLE_V7);
-        o[4] = 7;
-        o[6] = (uint8_t)(TAILLE_V7 & 255);
-        o[7] = (uint8_t)(TAILLE_V7 >> 8);
+        ecrire_v9(&p, 7, TAILLE_V7, o);
+        patchs_attendus(&p);
         memset(&q, 0xAA, sizeof(q));
         VERIFIER(projet_relire(o, TAILLE_V7, &q) && !memcmp(&q, &p, sizeof(q)),
                  "un projet de la version 7 n'est pas repris tel quel");
@@ -1749,15 +1782,14 @@ static void essai_fichiers(void)
 
     titre("projets : la version 8 se relit telle quelle, sans rien du sampler (le fichier de référence aussi)");
     {
-        // La version 8 : le projet d'aujourd'hui, arrêté avant le sampler.
+        // La version 8 : arrêtée avant le sampler.
         static uint8_t o[TAILLE_V8];
         projet_defaut(&p);
         strcpy(p.samples[1], "aurora");
         p.batterie.modele[FUT_CAISSE] = 2;
-        memcpy(o, &p, TAILLE_V8);
-        o[4] = 8;
-        o[6] = (uint8_t)(TAILLE_V8 & 255);
-        o[7] = (uint8_t)(TAILLE_V8 >> 8);
+        p.pistes[1].patch.p[P_LFO_LARGEUR] = 50;    // sans effet sur un sample : il n'en prend pas
+        ecrire_v9(&p, 8, TAILLE_V8, o);
+        patchs_attendus(&p);
         memset(&q, 0xAA, sizeof(q));
         VERIFIER(projet_relire(o, TAILLE_V8, &q) && !memcmp(&q, &p, sizeof(q)),
                  "un projet de la version 8 n'est pas repris tel quel");
@@ -1775,10 +1807,18 @@ static void essai_fichiers(void)
             fclose(f);
         memset(&q, 0xAA, sizeof(q));
         VERIFIER(lu == TAILLE_V8 && fin && o[4] == 8 && projet_relire(o, lu, &q), "la référence : %zu octets, version %d", lu, o[4]);
-        VERIFIER(q.version == PROJET_VERSION && q.taille == sizeof(projet_t)
-                 && !memcmp((uint8_t *)&q + 8, o + 8, TAILLE_V8 - 8), "la référence ne revient pas à l'identique");
+        // (Hors des patchs, dont l'essai du son dit ce qu'ils deviennent.)
+        static uint8_t encore[TAILLE_V8];
+        ecrire_v9(&q, 8, TAILLE_V8, encore);
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            size_t ou = offsetof(projet_t, pistes) + (size_t)t * (offsetof(piste_t, patch) + 40) + offsetof(piste_t, patch);
+            memcpy(encore + ou, o + ou, 40);
+        }
+        VERIFIER(q.version == PROJET_VERSION && q.taille == sizeof(projet_t) && !memcmp(encore, o, TAILLE_V8),
+                 "la référence ne revient pas à l'identique");
         int restes = 0;
-        for (size_t i = TAILLE_V8; i < sizeof(q); i++)
+        for (size_t i = offsetof(projet_t, grains); i < sizeof(q); i++)
             restes += ((uint8_t *)&q)[i] != 0;
         VERIFIER(restes == 0, "%d octets du sampler dans un projet d'avant", restes);
         VERIFIER(!strcmp(q.nom, "Référence v8") && q.tempo == 97 && q.swing == 58 && !strcmp(q.samples[0], "aurora")
@@ -1786,6 +1826,23 @@ static void essai_fichiers(void)
                  && q.batterie.modele[FUT_KICK] == 3 && q.batterie.pas[FUT_CHARLEY][5].duree == 3
                  && q.pistes[PISTE_BASSE].longueur == 37, "la référence : « %s », %d BPM, « %s »", q.nom, q.tempo,
                  q.samples[0]);
+    }
+
+    titre("projets : la démo d'avant la version 10 (le fichier de référence) est celle d'aujourd'hui");
+    {
+        static uint8_t o[TAILLE_V9 + 1];
+        FILE *f = fopen("references/demo_v9.sds", "rb");
+        VERIFIER(f, "references/demo_v9.sds : introuvable");
+        size_t lu = f ? fread(o, 1, sizeof(o), f) : 0;
+        if (f)
+            fclose(f);
+        projet_defaut(&p);
+        VERIFIER(lu == TAILLE_V9 && o[4] == 9 && projet_relire(o, lu, &q), "la démo d'avant : %zu octets, version %d", lu, o[4]);
+        for (int t = 0; t < NB_PISTES; t++)
+            for (int k = 0; k < NB_PARAMS; k++)
+                VERIFIER(q.pistes[t].patch.p[k] == p.pistes[t].patch.p[k], "%s, %s (%d) : %d avant, %d aujourd'hui", NOMS_PISTES[t],
+                         PARAMS[k].nom, k, q.pistes[t].patch.p[k], p.pistes[t].patch.p[k]);
+        VERIFIER(!memcmp(&p, &q, sizeof(p)), "la démo d'avant n'est plus celle d'aujourd'hui");
     }
 
     titre("projets : le sampler (version 9) revient tel quel ; hors de ses bornes, il y est remis");
@@ -1809,8 +1866,18 @@ static void essai_fichiers(void)
         memcpy(p.echo_grain, ECHO, sizeof(ECHO));
         memset(&q, 0xAA, sizeof(q));
         VERIFIER(projet_relire(&p, sizeof(p), &q) && !memcmp(&p, &q, sizeof(p)), "le sampler ne revient pas tel quel");
-        VERIFIER(sizeof(projet_t) == 3520 && offsetof(projet_t, grains) == TAILLE_V8, "un projet de %zu octets",
-                 sizeof(projet_t));
+        // La version 9 : le projet d'aujourd'hui, des patchs de 40 réglages.
+        {
+            static uint8_t o[TAILLE_V9];
+            projet_t v9 = p, attendu = p;
+            ecrire_v9(&v9, 9, TAILLE_V9, o);
+            patchs_attendus(&attendu);
+            memset(&q, 0xAA, sizeof(q));
+            VERIFIER(projet_relire(o, TAILLE_V9, &q) && !memcmp(&q, &attendu, sizeof(q)),
+                     "un projet de la version 9 n'est pas repris au même son");
+            VERIFIER(!projet_relire(o, TAILLE_V9 - 1, &q), "un projet v9 coupé est accepté");
+        }
+        VERIFIER(sizeof(projet_t) == 3632, "un projet de %zu octets", sizeof(projet_t));
 
         r = p;
         memset(r.grains, 255, sizeof(r.grains));
@@ -1859,11 +1926,9 @@ static void essai_fichiers(void)
         static uint8_t o[sizeof(projet_t)];
         projet_t v6 = p;
         v6.batterie.volume = v6.batterie.envoi = 0;
-        memcpy(o, &v6, TAILLE_V6);
-        o[4] = 6;
-        o[6] = (uint8_t)(TAILLE_V6 & 255);
-        o[7] = (uint8_t)(TAILLE_V6 >> 8);
+        ecrire_v9(&v6, 6, TAILLE_V6, o);
         projet_t attendu = p;
+        patchs_attendus(&attendu);
         memset(attendu.scenes, 0, sizeof(attendu.scenes));
         attendu.nb_scenes = 1;
         scene_nouvelle(&attendu.scenes[0], 1, projet_jouent(&p));
@@ -1913,6 +1978,7 @@ static void essai_fichiers(void)
             for (int t = 0; t < NB_PISTES; t++)
                 patch_completer(&attendu.pistes[t].patch);
         }
+        patchs_attendus(&attendu);
         if (v == 1)
             strcpy(attendu.nom, "Ancien projet");
         // Le set : une scène, ce qu'il jouait.
@@ -2043,7 +2109,7 @@ static void essai_morceaux(void)
     for (unsigned i = 0; i < sizeof(MORCEAUX) / sizeof(MORCEAUX[0]); i++)
     {
         char fichier[FICHIER_MAX], chemin[64];
-        static uint8_t octets[sizeof(projet_t) + 1];
+        static uint8_t octets[TAILLE_V9 + 1], encore[TAILLE_V9];
         static projet_t p;
         projet_fichier_de(MORCEAUX[i].nom, fichier);
         snprintf(chemin, sizeof(chemin), "../morceaux/%s.sds", fichier);
@@ -2053,11 +2119,18 @@ static void essai_morceaux(void)
             continue;
         size_t lu = fread(octets, 1, sizeof(octets), f);
         fclose(f);
-        bool relu = lu == sizeof(projet_t) && projet_relire(octets, lu, &p);
+        bool relu = lu == TAILLE_V9 && projet_relire(octets, lu, &p);     // sds.py écrit la version 9
         VERIFIER(relu, "%s : %zu octets, illisible", chemin, lu);
         if (!relu)
             continue;
-        VERIFIER(!memcmp(octets, &p, sizeof(p)), "%s : la validation le change", chemin);
+        // Ses patchs exceptés, que la version 10 relit au même son (ceux des préréglages, plus bas).
+        ecrire_v9(&p, 9, TAILLE_V9, encore);
+        for (int t = 0; t < NB_PISTES; t++)
+        {
+            size_t ou = offsetof(projet_t, pistes) + (size_t)t * (offsetof(piste_t, patch) + 40) + offsetof(piste_t, patch);
+            memcpy(encore + ou, octets + ou, 40);
+        }
+        VERIFIER(!memcmp(octets, encore, sizeof(encore)), "%s : la validation le change", chemin);
         VERIFIER(!strcmp(p.nom, MORCEAUX[i].nom), "%s : nommé « %s »", chemin, p.nom);
         VERIFIER(p.tempo == MORCEAUX[i].tempo && p.nb_accords == MORCEAUX[i].nb_accords, "%s : %d BPM, %d accords",
                  chemin, p.tempo, p.nb_accords);
@@ -7388,12 +7461,12 @@ static void essai_envoi(void)
         envoi_arreter(&chef);
     }
 
-    titre("envoi d'un projet : le projet de la version 9 tient dans 16 morceaux ; une DS d'avant ne lit pas ces paquets");
+    titre("envoi d'un projet : le projet de la version 10 tient dans 16 morceaux ; une DS d'avant ne lit pas ces paquets");
     {
         static uint8_t buf[ENVOI_TAILLE_PAQUET], acc[ENVOI_TAILLE_ACCUSE];
         int aid = 0;
         envoi_projet(&chef, &p, 1 << 2, t);
-        VERIFIER(chef.nb == 16 && chef.taille == 3520 && ENVOI_TAILLE_PAQUET == ENS_TAILLE_CHEF,
+        VERIFIER(chef.nb == 16 && chef.taille == 3632 && ENVOI_TAILLE_PAQUET == ENS_TAILLE_CHEF,
                  "%d morceaux pour %d octets, des paquets de %d", chef.nb, chef.taille, ENVOI_TAILLE_PAQUET);
         int n = envoi_paquet(&chef, t + HORLOGE_BUS, 1 << 2, &aid, buf);
         VERIFIER(n == ENVOI_TAILLE_PAQUET && buf[2] == 2 && envoi_sorte(buf, n) == PAQUET_MORCEAU, "un paquet de %d octets", n);
@@ -8033,6 +8106,12 @@ static void projet_tekno(projet_t *p, int quel)
             break;
         }
     }
+    // Ces patchs-là sont écrits comme avant la version 10, en 40 réglages (patch_tekno a mis
+    // les autres à zéro, leur courbe aussi) : au même son. Ceux qu'il n'a pas touchés sont
+    // des préréglages, déjà d'aujourd'hui.
+    for (int t = 0; t < NB_PISTES; t++)
+        if (!p->pistes[t].patch.p[P_FC])
+            patch_depuis_v9(&p->pistes[t].patch);
     // La scène dit ce qui joue : ce qui n'est pas coupé.
     uint8_t jouent = 0xF0;
     for (int t = 0; t < NB_PISTES; t++)

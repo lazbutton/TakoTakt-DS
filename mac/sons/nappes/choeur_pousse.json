@@ -12,7 +12,7 @@
   "son": {
     "reglages": {
       "ampli.velocite": 15.50293,
-      "ampli.volume": 17.882,
+      "ampli.volume": 17.883,
       "env_ampli.attaque": 230.5306,
       "env_ampli.courbe": -20,
       "env_ampli.declin": 821.0144,
@@ -34,7 +34,7 @@
       "lfo1.vitesse": 3.486789,
       "lfo2.vitesse": 5.5,
       "lfo3.vitesse": 0.13,
-      "melange.bruit": 4.6875,
+      "melange.bruit": 4.580688,
       "melange.bruit_sorte": 3,
       "melange.glisse_loi": 1,
       "melange.osc3": 28,
@@ -66,12 +66,12 @@
       {
         "source": "macro1",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 17.882, "fil.quantite": 28.561}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 17.883, "fil.quantite": 28.587}
       },
       {"source": "macro2", "cible": "filtre1.reso", "reglages": {"fil.quantite": 60}},
-      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.732}},
+      {"source": "macro2", "cible": "ampli.volume", "reglages": {"fil.quantite": -11.733}},
       {"source": "macro3", "cible": "filtre1.saturation", "reglages": {"fil.quantite": 70}},
-      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.329}},
+      {"source": "macro3", "cible": "ampli.volume", "reglages": {"fil.quantite": -1.335}},
       {"source": "macro4", "cible": "melange.bruit", "reglages": {"fil.quantite": 45}},
       {"source": "lfo2", "cible": "osc1.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
       {"source": "lfo2", "cible": "osc3.fin", "reglages": {"fil.quantite": 1, "fil.sens": 1, "fil.via": 5}},
@@ -80,7 +80,7 @@
       {
         "source": "macro7",
         "cible": "ampli.volume",
-        "reglages": {"fil.decalage": -50, "fil.minimum": 17.882, "fil.quantite": -5.957}
+        "reglages": {"fil.decalage": -50, "fil.minimum": 17.883, "fil.quantite": -5.958}
       },
       {"source": "macro8", "cible": "reverbe.melange@2", "reglages": {"fil.quantite": 50}},
       {"source": "macro8", "cible": "ampli.volume", "reglages": {"fil.quantite": 4.357}}

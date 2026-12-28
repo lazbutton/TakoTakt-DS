@@ -22,7 +22,9 @@
 #define PISTE_LABO 0
 
 // Les réglages. Chacun a un numéro dans la table (REGLAGES, modele/reglages.c) :
-// les 40 du synthé gardent leur P_… (0 à NB_PARAMS − 1), ceux du Lab suivent,
+// ceux du synthé gardent leur P_… (0 à NB_PARAMS − 1 ; 40 jusqu'à la version 9
+// des projets, 68 depuis : la recette, qui compte à partir d'eux, n'en sait rien),
+// ceux du Lab suivent,
 // dans l'ordre de la planche « Où va quoi ». On n'en change jamais l'ordre (la
 // recette d'un fichier .son les garde dans cet ordre) : un réglage ajouté va à
 // la fin de ceux de la recette (avant R_MICRO_LENGTH, avec une version de
@@ -183,8 +185,8 @@ static inline int reglage_bloc(int type) { return R_NOTE + type * BLOC_TYPE; }
 // Les fréquences d'un sample et de la prise : le bus divisé par 2048 ou 1024.
 #define FREQ_16K 16364
 #define FREQ_32K 32728
-// Un patch sur la carte : ses 40 réglages et de quoi les reconnaître.
-#define POIDS_PATCH 64
+// Un patch sur la carte : ses 68 réglages et de quoi les reconnaître.
+#define POIDS_PATCH 92
 
 // Le son en cours. On ne l'écrit que par le chemin du modèle (modele/son.h :
 // son_regler entre son_geste_debut et son_geste_fin, son_charger…) : c'est lui
@@ -194,7 +196,7 @@ typedef struct
     char nom[NOM_MAX];              // comme un projet : NOM_MAX octets, UTF-8
     uint8_t source;                 // SOURCE_…
     uint8_t reserve[3];
-    patch_t patch;                  // les 40 réglages du synthé
+    patch_t patch;                  // les 68 réglages du synthé
     int16_t lab[NB_REGLAGES_LAB];   // ceux du Lab, dans l'ordre des R_…
     uint32_t prise_trames;          // la prise gardée, en trames à prise_freq() (0 : aucune)
 } son_t;

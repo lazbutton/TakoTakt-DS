@@ -19,7 +19,7 @@ static void essai(void)
     VERIFIER(!strcmp(ui_essai_page(), "push_accueil"), "page %s", ui_essai_page());
     VERIFIER(!strcmp(ui_essai_lecture(0), "FORM") && !strcmp(ui_essai_lecture(1), "Patch"), "en haut : %s %s",
              ui_essai_lecture(0), ui_essai_lecture(1));
-    VERIFIER(!strcmp(ui_essai_lecture(3), "40 settings, 64 bytes."), "note : %s", ui_essai_lecture(3));
+    VERIFIER(!strcmp(ui_essai_lecture(3), "68 settings, 92 bytes."), "note : %s", ui_essai_lecture(3));
     int x, y;
     // Six boutons de gauche à droite, chacun à la largeur de son mot, sur la largeur utile.
     int centres[NB_MODULES_PUSH];

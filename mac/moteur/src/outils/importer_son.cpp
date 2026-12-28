@@ -27,10 +27,11 @@ namespace id = reg::id;
 // Les rangs du registre que l'import pose.
 enum { LIBRE = 0, RECALEE = 1 };                    // osc.phase
 enum { TORSION_NON = 0, TORSION_LARGEUR = 5 };      // osc.torsion
-enum { SUB_CARRE = 1 };                             // melange.sub_onde
+enum { ONDE_SINUS = 0, ONDE_CARRE = 1 };            // melange.sub_onde
 enum { BRUIT_DS = 3 };                              // melange.bruit_sorte
 enum { UNISSON_VOIX = 1 };                          // melange.unisson
 enum { GLISSE_EXPO = 1 };                           // melange.glisse_loi
+enum { LFO_DERIVE_DS = 6 };                         // P_LFO_FORME : la dérive (synthe_interne.h)
 
 // La fréquence où la console calcule, et celle où elle joue.
 constexpr double FREQ_CALCUL = FREQ_ECH;
@@ -50,7 +51,7 @@ struct Liste {
 // En décibels, comme le volume d'une tranche : tout en bas, il est fermé.
 double en_db(double gain) { return gain > 0 ? std::max(-90.0, 20 * std::log10(gain)) : -90.0; }
 
-// Les 40 réglages, bornés comme synthe_patch les borne.
+// Les réglages d'un patch, bornés comme synthe_patch les borne.
 struct Patch {
     int p[NB_PARAMS];
     explicit Patch(const std::uint8_t* brut) {
@@ -144,7 +145,7 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source sou
         son.poser(de(o, id::osc1_fin), (transpose ? fin2 * 100 / 256.0 : 0) + (sample && o == 0 ? 0 : accord));
         // Le modulant d'une FM part avec sa porteuse, comme sur la DS ; ailleurs l'oscillateur 2 part d'où il veut.
         son.poser(de(o, id::osc1_phase), o == 0 || mode == MODE_FM ? RECALEE : LIBRE);
-        const bool carre = !sample && forme[o] == CARRE && !(o == 0 && mode == MODE_FM) && (p[P_LARGEUR] != 0 || p[P_LFO_LARGEUR] != 0);
+        const bool carre = !sample && forme[o] == CARRE && !(o == 0 && mode == MODE_FM) && (p[P_LARGEUR] != 0 || p[P_LFO_LARGEUR] != 0 || p[P_LFO2_TIMBRE] != 0);
         son.poser(de(o, id::osc1_torsion), carre ? TORSION_LARGEUR : TORSION_NON);
         son.poser(de(o, id::osc1_quantite), carre ? 100 * moins_large / COURSE_LARGEUR : 0);
         // L'unisson : les deux oscillateurs à la fois, mêmes écarts, mêmes côtés, mêmes gains.
@@ -153,7 +154,10 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source sou
         son.poser(de(o, id::osc1_stereo), (p[P_STEREO] * 128 / 127) * 100 / 128.0);
         // Le LFO sur la largeur : il s'ajoute à la quantité, dans son unité, et la mène au-delà de la moitié
         // du cycle comme sur la DS. Plus de largeur, moins de quantité.
-        if (carre) fil(reg::source::lfo1, de(o, id::osc1_quantite), -100 * (p[P_LFO_LARGEUR] * 232) / COURSE_LARGEUR, true);
+        if (carre) {
+            fil(reg::source::lfo1, de(o, id::osc1_quantite), -100 * (p[P_LFO_LARGEUR] * 232) / COURSE_LARGEUR, true);
+            fil(reg::source::lfo2, de(o, id::osc1_quantite), -100 * (p[P_LFO2_TIMBRE] * 232) / COURSE_LARGEUR, true);
+        }
     }
 
     // ---- Le mélange.
@@ -165,9 +169,9 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source sou
     // sa saturation et son filtre ; le gain de l'unisson et son côté viennent après.
     son.poser(id::melange_unisson, UNISSON_VOIX);
     son.poser(id::melange_sub, (p[P_SUB] * 128 / 127) * 100 / 128.0);
-    son.poser(id::melange_sub_onde, SUB_CARRE);
-    son.poser(id::melange_sub_octave, 0);
-    son.poser(id::melange_bruit, (p[P_BRUIT] * 128 / 127) * 100 / 128.0);
+    son.poser(id::melange_sub_onde, p[P_SUB_SORTE] == SUB_SINUS || p[P_SUB_SORTE] == SUB_SINUS_2 ? ONDE_SINUS : ONDE_CARRE);
+    son.poser(id::melange_sub_octave, p[P_SUB_SORTE] >= SUB_CARRE_2 ? 1 : 0);
+    son.poser(id::melange_bruit, voix::filtres::ds_vers_bruit(p[P_BRUIT]));
     // Le bruit de la console s'arrête à la moitié de sa fréquence : c'est lui que sa saturation reçoit.
     son.poser(id::melange_bruit_sorte, BRUIT_DS);
     son.poser(id::melange_jeu, p[P_JEU]);
@@ -181,9 +185,8 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source sou
     constexpr double PLEIN_INDICE = 262144;
     son.poser(id::melange_fm, mode == MODE_FM ? 100 * (p[P_FM] * p[P_FM] * 1035 / 100) / PLEIN_INDICE : 0);
 
-    // ---- L'enveloppe du filtre mène aussi la hauteur (Mix, Anneau), celle de l'esclave (Sync) ou
-    // l'indice (FM) : P_ENV_MOD. Ici c'est une enveloppe à part (env_mod, plus bas), aux mêmes réglages :
-    // la console ne mène pas ses oscillateurs tout à fait comme sa coupure.
+    // ---- La troisième enveloppe mène la hauteur (Mix, Anneau), celle de l'esclave (Sync) ou l'indice
+    // (FM) : P_ENV_MOD. (Dans un son d'avant la version 10, elle a les réglages de celle du filtre.)
     const int env_mod = p[P_ENV_MOD] - 64;
     if (mode == MODE_FM) {
         fil(reg::source::env_mod, id::melange_fm, 100 * (env_mod * 2649) / PLEIN_INDICE, false);
@@ -201,13 +204,13 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source sou
     son.poser(id::filtre1_reso, f::ds_vers_reso(p[P_RESO]));
     son.poser(id::filtre1_env, f::ds_vers_env(p[P_ENV_FILTRE]));
     son.poser(id::filtre1_suivi, f::ds_vers_suivi(p[P_SUIVI]));
-    son.poser(id::filtre1_velocite, f::ds_vers_velocite(p[P_VELOCITE]));
+    son.poser(id::filtre1_velocite, f::ds_vers_velocite(p[P_VEL_FILTRE]));
     son.poser(id::filtre1_saturation, f::ds_vers_saturation(p[P_SATURATION]));
     son.poser(id::filtre1_melange, 100);
     son.poser(id::filtre2_actif, 0);
     son.poser(id::filtres_routage, 0);
 
-    // ---- Les deux enveloppes. Celles de la console avancent d'un bloc à la fois (32 trames, 0,98 ms) :
+    // ---- Les trois enveloppes. Celles de la console avancent d'un bloc à la fois (32 trames, 0,98 ms) :
     // voix/modulation/ds.h en donne les durées, ce qui suit les cale sur ses blocs.
     const double bloc_ms = 1000.0 * BLOC / FREQ_JOUEE;
     // Les blocs que dure un temps d'enveloppe (synthe_init : de 1 ms à 10 s).
@@ -222,12 +225,16 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source sou
     constexpr double DUREE_MAX = 10000;
     const modulation::ds::Enveloppe ampli = modulation::ds::enveloppe(p[P_AA], p[P_AD], p[P_AS], p[P_AR]);
     const modulation::ds::Enveloppe filtre = modulation::ds::enveloppe(p[P_FA], p[P_FD], p[P_FS], p[P_FR]);
+    const modulation::ds::Enveloppe hauteur = modulation::ds::enveloppe(p[P_HA], p[P_HD], p[P_HS], p[P_HR]);
+    // La tenue : elle s'ajoute au palier.
+    auto tenue_de = [](int tenue) { return tenue > 0 ? modulation::ds::duree_ms(tenue) : 0; };
     struct Calee {
         std::uint16_t module;
         const modulation::ds::Enveloppe* e;
         int declin_ds, relache_ds;      // P_AD et P_AR, ou P_FD et P_FR
         Entre entre;
         double attaque, palier;
+        int ronde;                      // P_AC, P_FC ou P_HC : 64, telle quelle
     };
     // (Dans la console du moteur, ce que jouent les oscillateurs fins sort 0,72 ms après leurs enveloppes ;
     // sur la DS, non. Retarder d'autant l'enveloppe qui les mène, ou allonger son palier, a été essayé :
@@ -235,13 +242,13 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source sou
     const bool en_fm = mode == MODE_FM;
     const Calee enveloppes[3] = {
         // Le volume va en ligne droite d'un bloc au suivant : l'enveloppe telle quelle, et son palier.
-        {reg::code_module::env_ampli << 8, &ampli, p[P_AD], p[P_AR], Entre::droite, ampli.attaque, palier_de(p[P_AA])},
+        {reg::code_module::env_ampli << 8, &ampli, p[P_AD], p[P_AR], Entre::droite, ampli.attaque, palier_de(p[P_AA]) + tenue_de(p[P_AT]), p[P_AC]},
         // La coupure prend pour tout un bloc la valeur de sa fin : l'enveloppe du filtre a un bloc d'avance
         // au départ (une attaque d'un bloc est déjà en haut), un demi ensuite.
-        {reg::code_module::env_filtre << 8, &filtre, p[P_FD], p[P_FR], Entre::marche, std::max(0.0, filtre.attaque - bloc_ms), palier_de(p[P_FA]) + bloc_ms / 2},
+        {reg::code_module::env_filtre << 8, &filtre, p[P_FD], p[P_FR], Entre::marche, std::max(0.0, filtre.attaque - bloc_ms), palier_de(p[P_FA]) + bloc_ms / 2 + tenue_de(p[P_FT]), p[P_FC]},
         // La hauteur aussi, par marches ; l'indice de la FM, lui, va en ligne droite comme le volume.
-        {reg::code_module::env_mod << 8, &filtre, p[P_FD], p[P_FR], en_fm ? Entre::droite : Entre::marche,
-         en_fm ? filtre.attaque : std::max(0.0, filtre.attaque - bloc_ms), palier_de(p[P_FA]) + (en_fm ? 0 : bloc_ms / 2)},
+        {reg::code_module::env_mod << 8, &hauteur, p[P_HD], p[P_HR], en_fm ? Entre::droite : Entre::marche,
+         en_fm ? hauteur.attaque : std::max(0.0, hauteur.attaque - bloc_ms), palier_de(p[P_HA]) + (en_fm ? 0 : bloc_ms / 2) + tenue_de(p[P_HT]), p[P_HC]},
     };
     for (const Calee& c : enveloppes) {
         // L'enveloppe des oscillateurs : seulement si elle mène quelque chose.
@@ -262,10 +269,13 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source sou
         } else if (r_court) {
             relache = ajuster(blocs_r, c.entre, K_MILLE * (1 - courbe / 100)).blocs * bloc_ms;
         }
+        // Sa courbe : ronde, le déclin de l'Atelier se redresse ; sèche, il se creuse. (De près : la
+        // console la pose par-dessus son exponentielle.)
+        if (c.ronde != 64) courbe = std::clamp(courbe + (c.ronde - 64) * 0.9, -100.0, 100.0);
         auto d = [&](std::uint16_t de_l_ampli) { return static_cast<std::uint16_t>(c.module | (de_l_ampli & 255)); };
         son.poser(d(id::env_ampli_delai), 0);
         son.poser(d(id::env_ampli_attaque), c.attaque);
-        son.poser(d(id::env_ampli_palier), c.palier);
+        son.poser(d(id::env_ampli_palier), std::min(DUREE_MAX, c.palier));
         son.poser(d(id::env_ampli_declin), std::min(DUREE_MAX, declin));
         son.poser(d(id::env_ampli_maintien), c.e->maintien);
         son.poser(d(id::env_ampli_relache), std::min(DUREE_MAX, relache));
@@ -274,26 +284,50 @@ SonAtelier importer_son(const std::uint8_t* brut, int volume_general, Source sou
         son.poser(d(id::env_ampli_boucle), 0);
     }
 
-    // ---- Le LFO : un par piste sur la DS, qui tourne sans s'arrêter. Ce qu'il mène passe par des fils.
-    const modulation::ds::Lfo lfo = modulation::ds::lfo(p[P_LFO_FORME], p[P_LFO_VITESSE]);
-    son.poser(id::lfo1_forme, lfo.forme);
-    son.poser(id::lfo1_vitesse, lfo.vitesse);
-    // Ce que le LFO mène par marches (la hauteur, la coupure, la largeur) prend pour tout un bloc sa valeur
-    // de la fin du bloc : un demi-bloc d'avance, que sa phase porte.
-    son.poser(id::lfo1_phase, std::fmod(lfo.phase + 360 * lfo.vitesse * (bloc_ms / 2) / 1000, 360.0));
-    son.poser(id::lfo1_synchro, 0);
-    son.poser(id::lfo1_depart, 0);
-    son.poser(id::lfo1_montee, 0);
-    son.poser(id::lfo1_lissage, 0);
-    // Le vibrato : au carré, jusqu'à 11,9 demi-tons, sur les deux oscillateurs.
-    const double vibrato = 100 * ((p[P_LFO_HAUTEUR] * p[P_LFO_HAUTEUR] / 127) * 24 / 256.0) / 48;
-    fil(reg::source::lfo1, id::osc1_fin, vibrato, true);
-    fil(reg::source::lfo1, id::osc2_fin, vibrato, true);
-    fil(reg::source::lfo1, id::filtre1_coupure, f::ds_vers_lfo_filtre(p[P_LFO_FILTRE]), true);
-    // Le trémolo : le LFO ne fait que retirer du volume. Le volume de la console, lui, va en ligne droite
-    // d'un bloc au suivant, sans avance : le front d'un LFO carré y prend une milliseconde au lieu de
-    // claquer. Un lissage de 1,65 bloc a ce demi-bloc de retard (un saut y est fait à 99 %).
-    fil(reg::source::lfo1, id::ampli_volume, 100 * (p[P_TREMOLO] * 258) / 32768.0, false, -100, 1.65 * bloc_ms);
+    // ---- Les deux LFO : par piste sur la DS. Ce qu'ils mènent passe par des fils.
+    // Les divisions de lfo.division, dans l'ordre de P_LFO_TEMPO (le premier : libre).
+    constexpr int DIVISIONS[NB_LFO_TEMPOS] = {3, 1, 2, 3, 4, 13, 5, 14, 10, 6, 11, 7, 12, 8};
+    enum { DEPART_LIBRE = 0, DEPART_NOTE = 1 };         // lfo.depart
+    const int timbre = patch_timbre(reinterpret_cast<const patch_t*>(brut), sample);
+    struct DesLfo {
+        std::uint8_t source;
+        std::uint16_t module;
+        int forme, vitesse, tempo, depart, hauteur, filtre, volume, timbre;
+    };
+    const DesLfo les_deux[2] = {
+        {reg::source::lfo1, reg::code_module::lfo1 << 8, p[P_LFO_FORME], p[P_LFO_VITESSE], p[P_LFO_TEMPO], p[P_LFO_DEPART], p[P_LFO_HAUTEUR], p[P_LFO_FILTRE], p[P_TREMOLO], p[P_LFO_LARGEUR]},
+        {reg::source::lfo2, reg::code_module::lfo2 << 8, p[P_LFO2_FORME], p[P_LFO2_VITESSE], p[P_LFO2_TEMPO], p[P_LFO2_DEPART], p[P_LFO2_HAUTEUR], p[P_LFO2_FILTRE], p[P_LFO2_VOLUME], p[P_LFO2_TIMBRE]},
+    };
+    for (const DesLfo& l : les_deux) {
+        // Le second, s'il mène quelque chose : un son d'avant n'en a qu'un.
+        if (l.source == reg::source::lfo2 && (l.hauteur | l.filtre | l.volume | l.timbre) == 0) continue;
+        auto d = [&](std::uint16_t du_premier) { return static_cast<std::uint16_t>(l.module | (du_premier & 255)); };
+        const modulation::ds::Lfo lfo = modulation::ds::lfo(l.forme, l.vitesse);
+        son.poser(d(id::lfo1_forme), lfo.forme);
+        son.poser(d(id::lfo1_vitesse), lfo.vitesse);
+        // Ce que le LFO mène par marches (la hauteur, la coupure, la largeur) prend pour tout un bloc sa
+        // valeur de la fin du bloc : un demi-bloc d'avance, que sa phase porte.
+        son.poser(d(id::lfo1_phase), l.tempo != 0 ? lfo.phase : std::fmod(lfo.phase + 360 * lfo.vitesse * (bloc_ms / 2) / 1000, 360.0));
+        son.poser(d(id::lfo1_synchro), l.tempo != 0 ? 1 : 0);
+        if (l.tempo != 0) son.poser(d(id::lfo1_division), DIVISIONS[l.tempo]);
+        son.poser(d(id::lfo1_depart), l.depart != 0 ? DEPART_NOTE : DEPART_LIBRE);
+        // Le fondu (lfo_entree, synthe.c) : de 20 ms à 10 s.
+        son.poser(d(id::lfo1_montee), l.depart > 1 ? std::min(DUREE_MAX, modulation::ds::duree_ms(40 + l.depart * 87 / 127)) : 0);
+        // La dérive : un hasard qui va d'une valeur à l'autre en un tour.
+        son.poser(d(id::lfo1_lissage), l.forme == LFO_DERIVE_DS ? std::min(1000.0, 1000 / lfo.vitesse) : 0);
+        // Le vibrato : au carré, jusqu'à 11,9 demi-tons, sur les deux oscillateurs.
+        const double vibrato = 100 * ((l.hauteur * l.hauteur / 127) * 24 / 256.0) / 48;
+        fil(l.source, id::osc1_fin, vibrato, true);
+        fil(l.source, id::osc2_fin, vibrato, true);
+        fil(l.source, id::filtre1_coupure, f::ds_vers_lfo_filtre(l.filtre), true);
+        // Le trémolo : le LFO ne fait que retirer du volume. Le volume de la console, lui, va en ligne droite
+        // d'un bloc au suivant, sans avance : le front d'un LFO carré y prend une milliseconde au lieu de
+        // claquer. Un lissage de 1,65 bloc a ce demi-bloc de retard (un saut y est fait à 99 %).
+        fil(l.source, id::ampli_volume, 100 * (l.volume * 258) / 32768.0, false, -100, 1.65 * bloc_ms);
+        // La quatrième case : la largeur d'un carré (plus haut), l'indice de la FM, ou le pano.
+        if (timbre == TIMBRE_FM) fil(l.source, id::melange_fm, 100 * (l.timbre * 657) / PLEIN_INDICE, true);
+        else if (timbre == TIMBRE_PANO) fil(l.source, id::ampli_pano, l.timbre / 1.27, true);
+    }
 
     // ---- L'ampli. La vélocité de la DS : 32 767 − (127 − v) × P_VELOCITE × 2, sur 32 768.
     son.poser(id::ampli_volume, 100);
@@ -384,7 +418,7 @@ Proche prereglage_proche(const std::uint8_t* brut) {
         double ecart = 0;
         for (int k = 0; k < NB_PARAMS; k++) {
             // Un choix (une onde, un filtre, un mode…) est autre ou le même ; le reste se mesure sur sa course.
-            const bool choix = PARAMS[k].max <= 4;
+            const bool choix = PARAMS[k].max <= 7;
             ecart += choix ? (p[k] != q[k] ? 1.0 : 0.0) : std::abs(p[k] - q[k]) / static_cast<double>(PARAMS[k].max);
         }
         if (ecart < moindre) {

@@ -335,22 +335,26 @@ static void essai_recette(void)
     for (int id = R_GRAIN_ON; id <= R_TAKES_LAYOUT; id++)
         VERIFIER(son_lire(&s, id) == REGLAGES[id].depart, "%s à %d : pas à son départ", REGLAGES[id].nom, son_lire(&s, id));
     VERIFIER(son_forme(&s) == FORME_PATCH && son_poids(&s) == POIDS_PATCH, "un patch");
-    // Rechargé puis enregistré sous son nom : le même fichier, à l'octet. Un Lab
-    // d'avant le rouvre donc encore.
+    // Rechargé puis enregistré sous son nom : le même fichier, dont le patch dit ses
+    // réglages d'aujourd'hui (28 octets de plus depuis la version 10 des projets) ;
+    // tout ce qui le suit, à l'octet.
+    const size_t plus = NB_PARAMS - NB_PARAMS_V9;
+    const size_t apres = FSON_ENTETE + 12 + NB_PARAMS_V9;        // la fin du patch d'avant
     son_charger(&s, "Avant loaded");
     char fichier[FICHIER_MAX];
     uint8_t recrit[512];
     VERIFIER(carte_enregistrer(son(), fichier) && !strcmp(fichier, "avant"), "récrit : « %s »", fichier);
     size_t lus = lire_fichier(chemin, recrit, sizeof(recrit));
-    VERIFIER(lus == sizeof(SON_AVANT) && !memcmp(recrit, SON_AVANT, sizeof(SON_AVANT)), "récrit : %u octets, le même fichier ?",
-             (unsigned)lus);
+    VERIFIER(lus == sizeof(SON_AVANT) + plus && !memcmp(recrit + apres + plus + 4, SON_AVANT + apres + 4,
+                                                          sizeof(SON_AVANT) - apres - 4),
+             "récrit : %u octets, la même suite ?", (unsigned)lus);
     // GRAIN allumé : un sample, à rendre ; éteint, de nouveau le même fichier.
     son_regler(R_GRAIN_SIZE, 90);
     VERIFIER(carte_enregistrer(son(), fichier), "avec un réglage de GRAIN");
     lus = lire_fichier(chemin, recrit, sizeof(recrit));
     // (Son morceau, de 155 octets arrondis à 156, en prend 2 par réglage de plus, arrondis de même.)
     size_t recette_2 = (155 + 2 * (size_t)(NB_REGLAGES_RECETTE_2 - NB_REGLAGES_RECETTE_1) + 3) / 4 * 4;
-    VERIFIER(lus == sizeof(SON_AVANT) - 156 + recette_2, "la recette 2 : %u octets", (unsigned)lus);
+    VERIFIER(lus == sizeof(SON_AVANT) + plus - 156 + recette_2, "la recette 2 : %u octets", (unsigned)lus);
     VERIFIER(carte_charger("avant", &lu) && son_lire(&lu, R_GRAIN_SIZE) == 90 && son_lire(&lu, R_PLAY_TEMPO) == 123,
              "et relu : SIZE %d", son_lire(&lu, R_GRAIN_SIZE));
     faux_carte_vider();

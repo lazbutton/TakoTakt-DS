@@ -28,7 +28,7 @@ function vidage(rang: number): unknown {
     [11, 4, 4],
     [2, 0, 4],
   ].map(([fond, qualite, duree]) => ({ fond, qualite, renv: 0, voicing: 0, octave: 3, duree }));
-  const patch = new Array<number>(40).fill(0);
+  const patch = new Array<number>(68).fill(0);
   const piste = {
     pas: Array.from({ length: 16 }, (_, i) => ({ on: i % 4 === 0 ? 1 : 0, vel: 80, duree: 2, prob: 100, val: 0 })),
     longueur: 16,

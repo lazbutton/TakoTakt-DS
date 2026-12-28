@@ -107,6 +107,12 @@ void reglage_projets_poser(const char *(*nom)(int projet), int combien);
 // Un son, sans toucher au son en cours (pour le préparer, le lire d'un
 // fichier, le comparer)
 
+// Un réglage du synthé qu'aucune page du Lab ne montre et qui suit celui-ci tant qu'ils
+// sont égaux : l'enveloppe de la hauteur suit celle du filtre, et la vélocité du filtre,
+// celle du volume (un seul réglage les menait jusqu'à la version 9 des projets).
+// −1 : aucun.
+int son_compagnon(int id);
+
 void son_init(son_t *s);                        // INIT : une scie, le filtre ouvert, rien d'autre
 void son_usine(son_t *s, int prereglage);       // un son d'usine (PREREGLAGES du cœur)
 int son_lire(const son_t *s, int id);

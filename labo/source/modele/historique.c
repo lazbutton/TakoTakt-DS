@@ -528,10 +528,11 @@ int historique_a_perdre(char *noms, int taille, int large)
     // La prise récrite compte, sans qu'aucun réglage ait changé (CLEAN) ; les
     // réglages de REC, « Take » aussi, ne la redisent pas.
     bool recrite = prise_son != prise_nette;
+    // (Un réglage que le Lab ne montre pas n'a changé qu'en suivant un autre : son_compagnon.)
     for (int id = recrite ? -1 : 0; id < NB_REGLAGES; id++)
     {
-        if (id >= 0 && (reglage_du_micro(id) || reglage_de_play(id) || son_valeur(id) == son_lire(&net, id)
-                        || (recrite && reglage_de_rec(id))))
+        if (id >= 0 && ((id >= NB_PARAMS_V9 && id < NB_PARAMS) || reglage_du_micro(id) || reglage_de_play(id)
+                        || son_valeur(id) == son_lire(&net, id) || (recrite && reglage_de_rec(id))))
             continue;
         n++;
         char mot[24] = "Take";

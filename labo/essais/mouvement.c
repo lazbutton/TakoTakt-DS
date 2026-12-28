@@ -77,6 +77,7 @@ static patch_t patch_essai(void)
     p.p[P_FS] = p.p[P_AS] = 127;
     p.p[P_VOLUME] = 90;
     p.p[P_PAN] = 64;
+    patch_depuis_v9(&p);        // les réglages d'après les 40 premiers : neutres
     return p;
 }
 

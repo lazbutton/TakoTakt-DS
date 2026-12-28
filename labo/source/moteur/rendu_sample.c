@@ -163,11 +163,17 @@ static double duree(int p)
     return 0.001 * pow(10000.0, p / 127.0);
 }
 
-// Une enveloppe posée, en blocs : l'attaque, puis le déclin jusqu'à tant de
-// décibels sous elle (il va à −60 dans sa durée).
-static int enveloppe_posee(int attaque, int declin, int maintien, int db)
+// Une enveloppe posée, en blocs : l'attaque, la tenue, puis le déclin jusqu'à tant de
+// décibels sous elles (il va à −60 dans sa durée).
+static int enveloppe_posee(int attaque, int tenue, int declin, int maintien, int db)
 {
-    return blocs_de(duree(attaque) + (maintien < 127 ? duree(declin) * db / 60 : 0));
+    return blocs_de(duree(attaque) + (maintien < 127 ? (tenue ? duree(tenue) : 0) + duree(declin) * db / 60 : 0));
+}
+
+// Un LFO qui part avec la note, une fois entré (P_LFO_DEPART : lfo_entree de synthe.c).
+static int lfo_pose(int depart)
+{
+    return depart > 1 ? blocs_de(duree(40 + depart * 87 / 127)) : 0;
 }
 
 // Le bloc à partir duquel une note tenue ne change plus que par ce qui tourne.
@@ -176,13 +182,20 @@ static int enveloppe_posee(int attaque, int declin, int maintien, int db)
 static int note_posee(const son_t *s)
 {
     const uint8_t *p = s->patch.p;
-    int n = enveloppe_posee(p[P_AA], p[P_AD], p[P_AS], 50);
-    if (p[P_ENV_FILTRE] != 64 || p[P_ENV_MOD] != 64 || (lu_en_nuage(s) && son_lire(s, R_CLOUD_ENV_POS) != 64))
+    int n = enveloppe_posee(p[P_AA], p[P_AT], p[P_AD], p[P_AS], 50);
+    if (p[P_ENV_FILTRE] != 64 || (p[P_BRUIT] && p[P_BRUIT_ENV]) || (lu_en_nuage(s) && son_lire(s, R_CLOUD_ENV_POS) != 64))
     {
-        int f = enveloppe_posee(p[P_FA], p[P_FD], p[P_FS], p[P_ENV_MOD] != 64 ? 72 : 50);
+        int f = enveloppe_posee(p[P_FA], p[P_FT], p[P_FD], p[P_FS], 50);
         n = f > n ? f : n;
     }
-    return n;
+    if (p[P_ENV_MOD] != 64)
+    {
+        int h = enveloppe_posee(p[P_HA], p[P_HT], p[P_HD], p[P_HS], 72);
+        n = h > n ? h : n;
+    }
+    int un = lfo_pose(p[P_LFO_DEPART]), deux = lfo_pose(p[P_LFO2_DEPART]);
+    n = un > n ? un : n;
+    return deux > n ? deux : n;
 }
 
 // La queue des grains, en trames du son : le plus long qui puisse naître. (Le LFO
@@ -200,11 +213,14 @@ static uint32_t memoire_nuage(const son_t *s)
 
 // Ce que l'enveloppe de modulation laisse à la hauteur une fois posée, en
 // demi-tons (dans les modes où c'est elle qu'elle mène).
-static double hauteur_posee(const uint8_t *p)
+static double hauteur_posee(const son_t *s)
 {
+    const uint8_t *p = s->patch.p;
     if (p[P_MODE] != MODE_MIX && p[P_MODE] != MODE_ANNEAU)
         return 0;
-    return (p[P_ENV_MOD] - 64) * 195 / 256.0 * p[P_FS] / 127.0;
+    // Son maintien, sa courbe (env_lue), et ce qu'une note douce lui en laisse.
+    const double e = p[P_HS] / 127.0, douce = p[P_VEL_HAUTEUR] * (127 - son_lire(s, R_PLAY_VELOCITY)) / 16129.0;
+    return (p[P_ENV_MOD] - 64) * 195 / 256.0 * (e + (p[P_HC] - 64) / 64.0 * e * (1 - e)) * (1 - douce);
 }
 
 // La boucle la plus juste : chaque oscillateur y fait un nombre entier de tours
@@ -214,7 +230,7 @@ static double hauteur_posee(const uint8_t *p)
 static int boucle_juste(const son_t *s, int note, int blocs)
 {
     const uint8_t *p = s->patch.p;
-    double tour1 = 440.0 * pow(2.0, (note - 69 + hauteur_posee(p)) / 12.0) * BLOC / FREQ_ECH;
+    double tour1 = 440.0 * pow(2.0, (note - 69 + hauteur_posee(s)) / 12.0) * BLOC / FREQ_ECH;
     double rapport2 = pow(2.0, ((p[P_DEMITONS] - 24) + (p[P_DESACCORD] - 50) / 100.0) / 12.0);
     int m2 = p[P_MIX], m1 = 127 - m2;
     if (p[P_MODE] == MODE_FM || p[P_MODE] == MODE_ANNEAU)
@@ -337,7 +353,7 @@ static void planifier(const son_t *s, int zone, const sample_t *prise, bool esti
     if (prise && !nuage)
     {
         const sample_zone_t *z = &prise->zones[sample_zone_de(prise, p->note)];
-        double pas = pas_de_la_prise(p->note) / 65536.0 * pow(2.0, hauteur_posee(s->patch.p) / 12.0);
+        double pas = pas_de_la_prise(p->note) / 65536.0 * pow(2.0, hauteur_posee(s) / 12.0);
         tour = z->boucle / pas * trames_bloc / BLOC;
         tete_prise = z->tete / pas / BLOC;
         finit |= !z->boucle;
@@ -825,8 +841,8 @@ int rendu_gain(void)
 int rendu_lfo(const son_t *s)
 {
     const uint8_t *p = s->patch.p;
-    if (!(p[P_LFO_HAUTEUR] | p[P_LFO_FILTRE] | p[P_LFO_LARGEUR] | p[P_TREMOLO]))
-        return 1000;
+    if (!(p[P_LFO_HAUTEUR] | p[P_LFO_FILTRE] | p[P_LFO_LARGEUR] | p[P_TREMOLO]) || p[P_LFO_TEMPO])
+        return 1000;        // (calé au tempo, d'un projet : son écart ne se dit pas)
     // La loi de T_LFO (synthe.c) : 0,05 à 20 Hz.
     double pas = 0.05 * pow(400.0, p[P_LFO_VITESSE] / 127.0) * BLOC / FREQ_ECH * 4294967296.0;
     int blocs = (int)(TRAMES_MS(loi_boucle_ms(son_lire(s, R_EXPORT_LOOP))) / BLOC);

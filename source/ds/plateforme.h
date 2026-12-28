@@ -125,7 +125,9 @@ typedef struct
 
 bool stockage_init(void);
 bool stockage_pret(void);
-int stockage_lister(fiche_projet_t *liste, int max);   // triés par nom
+// Triés par nom. « entre » (ou NULL) est appelée après chaque fichier : le son se
+// remplit entre deux (trente morceaux lus d'un trait le coupaient).
+int stockage_lister(fiche_projet_t *liste, int max, void (*entre)(void));
 // Écrit le projet dans le fichier de son nom (projet_fichier_choisir) ;
 // « actuel » est celui d'où il vient ("" : une nouvelle copie), effacé si le
 // nom a changé. Le fichier écrit va dans « fichier ».
@@ -177,7 +179,9 @@ typedef struct
 // ne les liste qu'au démarrage, avant le son.
 int stockage_lister_sons(fiche_lab_t *liste, int max, void (*entre)(void));
 // Des fichiers peuvent arriver pendant que la console tourne (l'iPhone, par
-// l'app Fichiers) : la liste se relit. Faux sur la DS et la 3DS.
+// l'app Fichiers) : la liste des sons et celle des projets se relisent à chaque
+// visite. Faux sur la DS et la 3DS : la seconde ne se relit qu'après une
+// écriture, une suppression ou un nouveau nom.
 extern bool stockage_vivant;
 
 // Pour qui les liste (stockage.c, la fausse carte des essais). La fiche du

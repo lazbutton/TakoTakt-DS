@@ -317,7 +317,7 @@ struct Coupure {
     double basse, haute, tenue;
 };
 Coupure coupure_de(const patch_t& p, int note, int velocite) {
-    const double fixe = 20 + p.p[P_COUPURE] * 112 / 127.0 + (note - 60) * p.p[P_SUIVI] / 127.0 + (velocite - 64) * p.p[P_VELOCITE] * 0.75 / 256;
+    const double fixe = 20 + p.p[P_COUPURE] * 112 / 127.0 + (note - 60) * p.p[P_SUIVI] / 127.0 + (velocite - 64) * p.p[P_VEL_FILTRE] * 0.75 / 256;
     const double env = (p.p[P_ENV_FILTRE] - 64) * 1.125, lfo = p.p[P_LFO_FILTRE] * 97 / 256.0;
     return {fixe + std::min(0.0, env) - lfo, fixe + std::max(0.0, env) + lfo, fixe + env * p.p[P_FS] / 127.0};
 }
@@ -356,7 +356,7 @@ double part_de_bruit(const patch_t& p) {
     // La puissance d'une onde de ±1 : scie, carré, triangle, sinus, bruit.
     static const double PUISSANCE[5] = {1 / 3.0, 1.0, 1 / 3.0, 0.5, 1 / 3.0};
     const int f1 = std::min<int>(p.p[P_FORME1], 4), f2 = std::min<int>(p.p[P_FORME2], 4), mode = p.p[P_MODE];
-    const double m2 = p.p[P_MIX] / 127.0, m1 = 1 - m2, sub = p.p[P_SUB] / 127.0, bruit = p.p[P_BRUIT] / 127.0;
+    const double m2 = p.p[P_MIX] / 127.0, m1 = 1 - m2, sub = p.p[P_SUB] / 127.0, bruit = std::pow(p.p[P_BRUIT] / 127.0, 2.5);
     double sons = sub * sub, bruits = bruit * bruit / 3;
     auto ajouter = [&](double niveau, double puissance, bool du_bruit) { (du_bruit ? bruits : sons) += niveau * niveau * puissance; };
     switch (mode) {

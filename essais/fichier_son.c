@@ -155,13 +155,18 @@ static void main_fermer(fichier_t *f)
     poser32(f->o + 60, envoi_crc(f->o, 60));
 }
 
-// La version 2 dès qu'il y a plus de huit zones (ou celle qu'un essai veut).
+// La version 3 (ou celle qu'un essai veut : 1, 2, dont le patch a 40 réglages).
 static int main_version;
+
+static uint32_t main_reglages(void)
+{
+    return main_version && main_version < 3 ? 40 : 68;
+}
 
 static void main_entete(fichier_t *f, const char *nom, const fson_sample_t *s, uint32_t poids)
 {
     suite(f, "TSON", 4);
-    nombre(f, main_version ? main_version : (s && s->nb_zones > 8 ? 2 : 1), 2);
+    nombre(f, main_version ? main_version : 3, 2);
     nombre(f, 0, 2);
     nombre(f, 0, 4);        // la taille : main_fermer
     char n[24] = { 0 };
@@ -207,7 +212,7 @@ static fichier_t main_fichier(const fson_son_t *s)
     for (int i = 0; s->sample && i < s->sample->nb_zones; i++)
         poids += (s->sample->zones[i].tete + s->sample->zones[i].boucle) * s->sample->canaux * 2;
     main_entete(&f, s->nom, s->sample, poids);
-    main_morceau(&f, "PATC", s->patch->p, 40);
+    main_morceau(&f, "PATC", s->patch->p, main_reglages());
     if (s->etiquette)
     {
         fichier_t c = fichier(0);
@@ -588,12 +593,12 @@ static void essai_crc(void)
 static void essai_format(void)
 {
     titre("les octets du format, refaits à la main");
-    // Un patch seul : 64 octets d'en-tête, un morceau de 16 + 40.
+    // Un patch seul : 64 octets d'en-tête, un morceau de 16 + 68.
     modele_t *m = modele(0, 0, 1);
     fichier_t f = ecrit(m);
-    VERIFIER(f.n == 120, "un patch fait %u octets", f.n);
-    VERIFIER(!memcmp(f.o, "TSON\1\0\0\0\170\0\0\0", 12), "le début de l'en-tête");
-    VERIFIER(!memcmp(f.o + 64, "PATC\50\0\0\0", 8) && !memcmp(f.o + 76, m->patch.p, 40), "le morceau du patch");
+    VERIFIER(f.n == 148, "un patch fait %u octets", f.n);
+    VERIFIER(!memcmp(f.o, "TSON\3\0\0\0\224\0\0\0", 12), "le début de l'en-tête");
+    VERIFIER(!memcmp(f.o + 64, "PATC\104\0\0\0", 8) && !memcmp(f.o + 76, m->patch.p, 68), "le morceau du patch");
     jeter(&f);
     jeter_modele(m);
     for (int k = 0; k < 400; k++)
@@ -854,9 +859,9 @@ static fson_etat_t menteur(const fson_sample_t *champs, const char *morceaux, ui
     {
         char e[5] = "ZON?";
         if (*c == 'P')
-            main_morceau(&f, "PATC", P.p, 40);
+            main_morceau(&f, "PATC", P.p, main_reglages());
         else if (*c == 'p')
-            main_morceau(&f, "PATC", ZEROS, 41);
+            main_morceau(&f, "PATC", ZEROS, main_reglages() + 1);
         else if (*c == 'S')
             main_champs(&f, champs ? champs : &UN, 0);
         else if (*c == 'l')
@@ -874,7 +879,7 @@ static fson_etat_t menteur(const fson_sample_t *champs, const char *morceaux, ui
         else if (*c == 'r')
             main_morceau(&f, "PRIS", ZEROS, 11);
         else if (*c == '?')
-            main_morceau(&f, "ZON9", ZEROS, 7);
+            main_morceau(&f, "NEUF", ZEROS, 7);
         else if (*c == 'g' || *c == 'h')
             main_morceau(&f, "GRAI", ZEROS, *c == 'g' ? 32 : 31);
         else if (*c == 't' || *c == 'u' || *c == 'v')
@@ -976,10 +981,10 @@ static void essai_menteurs(void)
     {
         fichier_t g = fichier(0);
         main_entete(&g, "Court", NULL, 0);
-        main_morceau(&g, "PATC", P.p, 40);
+        main_morceau(&g, "PATC", P.p, main_reglages());
         main_morceau(&g, "NEUF", "abcdefgh", n);
-        g.n = 120 + 12 + n;
-        nombre(&g, envoi_crc(g.o + 132, n), 4);
+        g.n = 148 + 12 + n;             // après l'en-tête et le patch
+        nombre(&g, envoi_crc(g.o + 160, n), 4);
         main_fermer(&g);
         fson_etat_t etat = etat_de(&g);
         VERIFIER(etat == (n == 8 ? FSON_OK : FSON_ABIME), "un morceau de %u octets sans ses zéros : %d", n, etat);
@@ -987,11 +992,11 @@ static void essai_menteurs(void)
     }
 
     titre("un patch hors de ses bornes y est remis");
-    uint8_t p[40];
+    uint8_t p[NB_PARAMS];
     memset(p, 255, sizeof(p));
     fichier_t f = fichier(0);
     main_entete(&f, "Fou", NULL, 0);
-    main_morceau(&f, "PATC", p, 40);
+    main_morceau(&f, "PATC", p, main_reglages());
     main_fermer(&f);
     fson_lecteur_t l;
     patch_t lu;
@@ -1009,7 +1014,7 @@ static void essai_menteurs(void)
         int16_t trames[16] = { 0 };     // huit trames stéréo par zone
         f = fichier(0);
         main_entete(&f, "Nuage fou", &bon, 64);
-        main_morceau(&f, "PATC", p, 40);
+        main_morceau(&f, "PATC", p, main_reglages());
         main_champs(&f, &bon, 0);
         main_morceau(&f, "GRAI", fou, 32);
         main_morceau(&f, "ZON1", trames, 32);
@@ -1079,7 +1084,7 @@ static void essai_inconnus(void)
     main_entete(&f, "Inconnu", NULL, 0);
     main_morceau(&f, "NEUF", "abcdefg", 7);
     uint32_t dedans = f.n - 8;
-    main_morceau(&f, "PATC", P.p, 40);
+    main_morceau(&f, "PATC", P.p, main_reglages());
     main_fermer(&f);
     f.o[dedans] ^= 1;
     fson_lecteur_t l;
@@ -1198,7 +1203,9 @@ static void essai_versions(void)
         VERIFIER(etat == attendu, "la version %d : %d", v, etat);
         VERIFIER(v == 0 ? !e.nom[0] : !strcmp(e.nom, m->nom) && e.octets == f.n, "le nom d'un son de la version %d : « %s »", v, e.nom);
         VERIFIER(v <= FSON_VERSION || (!e.forme && !e.nb_zones && !e.poids), "des champs d'une version à venir");
+        // Ouvrir : dans les versions 1 et 2, un patch a 40 réglages, et celui-ci en a 68.
         etat = etat_de(&f);
+        attendu = v == 1 || v == 2 ? FSON_ABIME : attendu;
         VERIFIER(etat == attendu, "ouvrir la version %d : %d", v, etat);
         jeter(&f);
     }
@@ -1310,9 +1317,9 @@ static void essai_refus(void)
 }
 
 // Les sons de référence (essais/references/) : écrits une fois par le code
-// d'avant la version 2 du format (décembre 2026), à partir de ce contenu. Le
-// code d'aujourd'hui écrit les mêmes octets : une ROM d'avant relit donc ce
-// qu'il écrit, tant que le son tient dans la version 1.
+// d'avant la version 2 du format (décembre 2026), à partir de ce contenu, avec un
+// patch de 40 réglages. Le code d'aujourd'hui les relit au même son, et les récrit
+// en version 3.
 typedef struct
 {
     patch_t patch;
@@ -1326,8 +1333,9 @@ static void reference(reference_t *r, fson_son_t *son, bool sample)
 {
     uint32_t g = 0x7AC07AC0u;
     memset(r, 0, sizeof(*r));
-    for (int i = 0; i < NB_PARAMS; i++)
-        r->patch.p[i] = (uint8_t)(hasard_suivant(&g) % (PARAMS[i].max + 1u));
+    // (Les choix qu'un filtre et un LFO avaient alors.)
+    for (int i = 0; i < 40; i++)
+        r->patch.p[i] = (uint8_t)(hasard_suivant(&g) % (i == P_FILTRE ? 3u : (i == P_LFO_FORME ? 5u : PARAMS[i].max + 1u)));
     for (unsigned i = 0; i < sizeof(r->recette); i++)
         r->recette[i] = (uint8_t)hasard_suivant(&g);
     memset(son, 0, sizeof(*son));
@@ -1374,7 +1382,7 @@ static fichier_t fichier_de_la_carte(const char *chemin)
 
 static void essai_references(void)
 {
-    titre("les sons d'avant (version 1) : relus à l'identique, et récrits aux mêmes octets");
+    titre("les sons d'avant (version 1) : relus au même son, et récrits en version 3");
     static const struct { const char *chemin; uint32_t octets; } REFS[2] =
         { { "references/son_v1_patch.son", 176 }, { "references/son_v1_sample.son", 2116 } };
     for (int k = 0; k < 2; k++)
@@ -1382,11 +1390,30 @@ static void essai_references(void)
         static reference_t r;
         fson_son_t son;
         reference(&r, &son, k);
-        fichier_t ref = fichier_de_la_carte(REFS[k].chemin), f = fichier(0);
+        patch_t ancien = r.patch;
+        patch_depuis_v9(&r.patch);
+        if (k)
+            r.patch.p[P_LFO_LARGEUR] = 0;       // un sample : elle ne menait rien
+        fichier_t ref = fichier_de_la_carte(REFS[k].chemin), f = fichier(0), vieux;
         VERIFIER(ref.n == REFS[k].octets && ref.o[4] == 1 && ref.o[5] == 0, "%s : %u octets, version %d", REFS[k].chemin,
                  ref.n, ref.n > 4 ? ref.o[4] : -1);
-        VERIFIER(fson_ecrire(&son, ecrire, &f) == FSON_OK && f.n == ref.n && !memcmp(f.o, ref.o, f.n),
-                 "%s : le code d'aujourd'hui n'écrit plus ces octets (%u, %u)", REFS[k].chemin, f.n, ref.n);
+        // Écrit à la main comme le format le dit, en version 1 : les octets du fichier.
+        main_version = 1;
+        son.patch = &ancien;
+        vieux = main_fichier(&son);
+        main_version = 0;
+        son.patch = &r.patch;
+        VERIFIER(vieux.n == ref.n && !memcmp(vieux.o, ref.o, ref.n), "%s : la version 1 décrite ici n'est pas la sienne (%u, %u)",
+                 REFS[k].chemin, vieux.n, ref.n);
+        jeter(&vieux);
+        // Récrit : 28 réglages de plus, le reste pareil.
+        VERIFIER(fson_ecrire(&son, ecrire, &f) == FSON_OK && f.n == ref.n + 28 && f.o[4] == 3
+                 && !memcmp(f.o + 64 + 16 + 68, ref.o + 64 + 16 + 40, ref.n - 64 - 16 - 40),
+                 "%s : récrit, %u octets, version %d", REFS[k].chemin, f.n, f.o[4]);
+        patch_t encore;
+        fson_lecteur_t lf;
+        VERIFIER(fson_ouvrir(&lf, lire, &f, f.n) == FSON_OK && fson_lire_patch(&lf, &encore) == FSON_OK
+                 && !memcmp(&encore, &r.patch, sizeof(encore)), "%s : récrit, un autre patch", REFS[k].chemin);
         fson_lecteur_t l;
         patch_t p;
         uint8_t tampon[300];
@@ -1441,22 +1468,30 @@ static fichier_t sans_sampler(const fichier_t *f)
 
 static void essai_version_2(void)
 {
-    titre("la version 2 seulement au-delà de huit zones ; la version 1 pour tout le reste");
+    titre("la version 3 pour tout ; dans la version 1, huit zones et 40 réglages au plus, dans la 2, seize zones");
     for (int zones = 1; zones <= FSON_ZONES_MAX; zones++)
     {
         modele_t *m = modele(AVEC_VRAIMENT_TOUT, zones, 40);
         fichier_t f = ecrit(m);
-        VERIFIER(f.o[4] == (zones > 8 ? 2 : 1) && f.o[5] == 0, "%d zones : version %d", zones, f.o[4]);
+        VERIFIER(f.o[4] == 3 && f.o[5] == 0, "%d zones : version %d", zones, f.o[4]);
         bool faux = false;
         VERIFIER(relire(&f, m, &faux) == FSON_OK && !faux, "%d zones ne se relisent pas", zones);
-        // Une ROM d'avant refuse la version 2 en la nommant ; la version 1 n'a
-        // jamais plus de huit zones, même si l'en-tête le prétend.
-        fichier_t g = copie(&f);
-        g.o[4] = 1;
-        poser32(g.o + 60, envoi_crc(g.o, 60));
+        // La version 1 n'a jamais plus de huit zones, même si l'en-tête le prétend ; un
+        // patch de 68 réglages n'est ni dans la 1 ni dans la 2.
         fson_lecteur_t l;
-        VERIFIER((fson_ouvrir(&l, lire, &g, g.n) == FSON_OK) == (zones <= 8), "%d zones dans la version 1", zones);
-        jeter(&g);
+        for (int v = 1; v <= 2; v++)
+        {
+            main_version = v;
+            fichier_t g = main_fichier(&m->son);
+            main_version = 0;
+            VERIFIER((fson_ouvrir(&l, lire, &g, g.n) == FSON_OK) == (zones <= 8 || v == 2), "%d zones dans la version %d", zones, v);
+            jeter(&g);
+            g = copie(&f);
+            g.o[4] = (uint8_t)v;
+            poser32(g.o + 60, envoi_crc(g.o, 60));
+            VERIFIER(fson_ouvrir(&l, lire, &g, g.n) == FSON_ABIME, "68 réglages dans la version %d", v);
+            jeter(&g);
+        }
         jeter(&f);
         jeter_modele(m);
     }
@@ -1485,7 +1520,6 @@ static void essai_version_2(void)
         fichier_t a = fichier(0), g = sans_sampler(&f);
         VERIFIER(fson_ecrire(&avant, ecrire, &a) == FSON_OK && a.n == g.n && !memcmp(a.o, g.o, a.n),
                  "sans ses morceaux neufs, le fichier n'est pas celui d'avant (%u octets, %u)", g.n, a.n);
-        VERIFIER(f.o[4] == 1, "un son de %d zones en version %d", m->sample.nb_zones, f.o[4]);
         jeter(&a);
         jeter(&g);
         jeter(&f);

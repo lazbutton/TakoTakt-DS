@@ -282,13 +282,15 @@ static inline void boucles_repartir(uint32_t k)
 }
 #endif
 
-// Un pas commence, à cette trame du bloc : les divisions de G_TEMPO tombent dessus.
+// Un pas commence, à cette trame du bloc : les divisions de G_TEMPO et les LFO calés
+// tombent dessus.
 static void pas_commence(uint32_t trames, uint32_t k, int trame)
 {
     if (trames < BLOC || trames > FREQ_ECH * 4)
         return;                 // venu du réseau, il peut être n'importe quoi
     synthe_grain_tempo((int)trames);
     synthe_grain_pas((int)(k & 15), trame);
+    synthe_lfo_pas(k, trame);
     boucles_repartir(k);
 }
 
@@ -1378,8 +1380,8 @@ void seq_roulement(bool tenu)
     Q.roulement = tenu;
 }
 
-// Hors de la lecture, aucun pas ne le dit : les nuages d'une note tenue à la main
-// vont au tempo, sans swing.
+// Hors de la lecture, aucun pas ne le dit : les nuages d'une note tenue à la main, et
+// les LFO calés, vont au tempo, sans swing.
 static void tempo_des_nuages(void)
 {
     synthe_grain_tempo((int)trames_fraction(25 * TICKS_PAS));

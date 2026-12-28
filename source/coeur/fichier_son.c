@@ -98,7 +98,7 @@ _Static_assert(HORLOGE_BUS / TOPS_PAR_TRAME == FSON_FREQ_HAUTE, "la fréquence d
 _Static_assert(HORLOGE_BUS / (2 * TOPS_PAR_TRAME) == FSON_FREQ_BASSE, "la moitié de la fréquence du son de la DS");
 // Les échantillons passent tels quels de la carte à la mémoire.
 _Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "un .son est petit-boutiste");
-_Static_assert(NB_PARAMS == 40, "un réglage ajouté : une version de plus, et compléter ceux d'avant dans fson_lire_patch");
+_Static_assert(NB_PARAMS == 68, "un réglage ajouté : une version de plus, et compléter ceux d'avant dans fson_lire_patch");
 _Static_assert(M_CONTENU + Q_OCTETS + M_FIN == FSON_ETIQ_MORCEAU, "le morceau « ETIQ » entier");
 _Static_assert(FSON_ZONES_MAX == SAMPLE_ZONES_MAX && FSON_CYCLE_MIN == SAMPLE_CYCLE_MIN
                && FSON_CYCLE_MAX == SAMPLE_CYCLE_MAX && FSON_CYCLES_MAX == SAMPLE_CYCLES_MAX,
@@ -536,7 +536,7 @@ static fson_etat_t ouvrir(fson_lecteur_t *l, uint32_t taille)
         *place = m;
     }
     // Un morceau absent a une taille de 0.
-    if (l->patch.taille != NB_PARAMS || l->prise.taille % sizeof(int16_t))
+    if (l->patch.taille != (l->version < 3 ? NB_PARAMS_V9 : NB_PARAMS) || l->prise.taille % sizeof(int16_t))
         return FSON_ABIME;
     l->recette_octets = l->recette.taille;
     l->prise_trames = l->prise.taille / sizeof(int16_t);
@@ -571,8 +571,15 @@ fson_etat_t fson_lire_patch(const fson_lecteur_t *l, patch_t *patch)
     fson_etat_t etat = morceau_lire(l, &l->patch, o, sizeof(o));
     if (etat != FSON_OK)
         return etat;
-    for (int i = 0; i < NB_PARAMS; i++)
+    memset(patch, 0, sizeof(*patch));
+    for (uint32_t i = 0; i < l->patch.taille; i++)
         patch->p[i] = (uint8_t)borner(o[i], 0, PARAMS[i].max);
+    if (l->patch.taille == NB_PARAMS_V9)
+    {
+        patch_depuis_v9(patch);         // d'un Lab d'avant : le même son
+        if (l->sample.nb_zones)
+            patch->p[P_LFO_LARGEUR] = 0;
+    }
     return FSON_OK;
 }
 
@@ -775,12 +782,6 @@ uint32_t fson_taille(const fson_son_t *s)
     return n <= FSON_OCTETS_MAX ? (uint32_t)n : 0;
 }
 
-// La version qu'il faut à ce son : la 1 tant qu'elle le tient.
-static int version_de(const fson_son_t *son)
-{
-    return son->sample && son->sample->nb_zones > FSON_ZONES_V1 ? 2 : 1;
-}
-
 static void etiquette_zone(char etiquette[TAILLE_MARQUE + 1], int z)
 {
     memcpy(etiquette, ETIQUETTE_ZONE "1", TAILLE_MARQUE + 1);
@@ -791,7 +792,7 @@ static void entete_ecrire(sortie_t *s, const fson_son_t *son, uint32_t taille)
 {
     uint8_t o[FSON_ENTETE] = { 0 };
     memcpy(o + E_MARQUE, MARQUE, TAILLE_MARQUE);
-    mettre16(o + E_VERSION, (uint32_t)version_de(son));
+    mettre16(o + E_VERSION, FSON_VERSION);
     mettre32(o + E_TAILLE, taille);
     nom_regler((char *)o + E_NOM, son->nom);
     if (son->sample)

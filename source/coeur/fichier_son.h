@@ -8,7 +8,7 @@
 // aurora.son, une copie du même nom dans aurora_2.son).
 //
 //
-// LE FORMAT (versions 1 et 2)
+// LE FORMAT (versions 1 à 3)
 //
 // Les nombres sont petit-boutistes. Le fichier : un en-tête de 64 octets,
 // puis des morceaux à la suite, jusqu'au dernier octet.
@@ -17,7 +17,7 @@
 //
 //   où  octets
 //    0  4   la marque, « TSON »
-//    4  2   la version du format : 1, ou 2 pour un sample de plus de 8 zones
+//    4  2   la version du format : 3 ; 1, ou 2 pour un sample de plus de 8 zones, d'un Lab d'avant
 //    6  2   réserve, 0
 //    8  4   la taille du fichier entier, en octets
 //   12  24  le nom du son : UTF-8, zéro final, puis des zéros (NOM_MAX)
@@ -47,8 +47,10 @@
 // Les étiquettes connues. Chacune une fois au plus, dans n'importe quel ordre
 // (le Lab les écrit dans celui-ci) ; celle qu'on ne connaît pas se saute :
 //
-//   « PATC »  toujours là. Les 40 réglages du patch, un octet chacun, dans
-//             l'ordre des P_… de synthe.h. Avec un sample aussi : le patch
+//   « PATC »  toujours là. Les réglages du patch, un octet chacun, dans
+//             l'ordre des P_… de synthe.h : 68 (NB_PARAMS), ou 40 dans les
+//             versions 1 et 2 (NB_PARAMS_V9 : patch_depuis_v9 les relit, au
+//             même son). Avec un sample aussi : le patch
 //             qui le joue (neutre pour un son rendu, entier pour une prise).
 //   « SAMP »  s'il y a un sample. Ce qu'il est, sans ses échantillons :
 //               0  2  sa fréquence en Hz, 16364 ou 32728 (le bus divisé par 2048 ou 1024)
@@ -109,8 +111,9 @@
 //             Une seule prise à 16 364 Hz qui tient dans FSON_PRIS_TRAMES_MAX
 //             reste « PRIS » : les ROM d'avant la relisent.
 //
-// La version 2 : un sample de 9 à 16 zones, et rien d'autre. Un son qui tient
-// dans la version 1 s'écrit en version 1, quels que soient ses morceaux.
+// La version 2 : un sample de 9 à 16 zones, et rien d'autre. La version 3 : 68
+// réglages dans le patch (la version 10 des projets), et jusqu'à 16 zones. Tout
+// s'écrit en version 3.
 //
 // La hauteur d'une zone est racine + centièmes / 100 : ce qu'on entend quand
 // on la lit telle quelle, à sa fréquence. Une prise chantée 12 centièmes sous
@@ -124,7 +127,7 @@
 //
 // Ce qui peut changer sans nouvelle version : un morceau d'une étiquette
 // nouvelle, un octet de réserve, s'ils peuvent s'ignorer sans jouer un autre
-// son. Tout le reste (un 41e réglage, un champ d'une zone…) demande une
+// son. Tout le reste (un 69e réglage, un champ d'une zone…) demande une
 // version de plus, que les ROM d'avant refusent. Dans toute version, l'en-tête
 // garde ses 64 octets, sa marque, sa version, son nom et son CRC à leur
 // place : une ROM d'avant peut encore nommer le son qu'elle refuse.
@@ -153,7 +156,7 @@
 #include "projet.h"
 #include "synthe.h"
 
-#define FSON_VERSION 2
+#define FSON_VERSION 3
 #define FSON_DOSSIER "sons"             // dans takotakt/, à côté de projets/
 #define FSON_EXTENSION ".son"
 #define FSON_ENTETE 64                  // octets de l'en-tête

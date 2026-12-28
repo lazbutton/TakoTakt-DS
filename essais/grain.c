@@ -1031,6 +1031,7 @@ static patch_t patch_neutre(void)
     p.p[P_ENV_MOD] = 64;
     p.p[P_ECART] = 40;
     p.p[P_STEREO] = 127;
+    patch_depuis_v9(&p);        // les réglages d'après les 40 premiers : neutres
     return p;
 }
 
