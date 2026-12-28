@@ -7,13 +7,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../source/dessins/dessins.h"
+#include "../source/trait/tables.h"
 #include "../source/trait/couleurs.h"
 #include "comparer.h"
 #include "ecran_type.h"
 
 static int echecs, controles;
 static void verifier(bool ok, const char *quoi) { controles++; if (!ok) { echecs++; printf("ÉCHEC  %s\n", quoi); } }
-static void effacer(void) { memset(ecran_image, 0, sizeof ecran_image); ecran_sale[0] = ecran_sale[1] = 0; }
+static void propre(void) { ecran_sale[0] = ecran_sale[1] = ecran_large[0] = ecran_large[1] = 0; }
+static void effacer(void) { memset(ecran_image, 0, sizeof ecran_image); propre(); }
 static void juger(const char *nom, int e, const char *fichier, int x, int y, int l, int h, double moyen) { controles++; if (!conforme(nom, &ecran_image[e][0][0], 0, fichier, x, y, l, h, moyen)) echecs++; }
 static void planche(const char *nom, double moyen) { char f[128]; snprintf(f, sizeof f, "reference/%s.png", nom); juger(nom, HAUT, f, 0, 0, 256, 192, moyen); }
 #define V2(...) (pt_t[]){ __VA_ARGS__ }
@@ -202,7 +204,7 @@ static void hasards(int tours)
         if (!au(0, 2)) V = vue_coupe(&V, au(-10, 250), au(-10, 190), au(0, 120), au(0, 90));
         if (!au(0, 4)) V = vue_fenetre(&V, au(0, 60), au(0, 30), au(20, 127), au(10, 63));
         for (int k = 0; k < n; k++) { P[k] = k && au(0, 1) ? pt(borne(P[k - 1].x + au(-90, 90), -32768, 32767), borne(P[k - 1].y + au(-90, 90), -32768, 32767)) : pt(au(-loin, loin) * 64 + au(0, 63), au(-loin, loin) * 64 + au(0, 63)); g[k] = (uint8_t)au(0, 240); }
-        memcpy(avant, ecran_image, sizeof avant); ecran_sale[0] = ecran_sale[1] = 0; int gris = au(0, 240), x = au(-300, 300) * 16, y = au(-200, 300) * 16; bool noir = false;
+        memcpy(avant, ecran_image, sizeof avant); propre(); int gris = au(0, 240), x = au(-300, 300) * 16, y = au(-200, 300) * 16; bool noir = false;
         switch (au(0, 13))
         {
             case 0: case 1: trait(&V, P, n, gris); break;
@@ -226,6 +228,7 @@ static void hasards(int tours)
             for (int k = 0; k < ECRAN_L; k++)
             {
                 int a = avant[s][j][k], b = ecran_image[s][j][k]; if (a == b) continue;
+                if (!(ecran_large[s] >> (j >> 3) & 1) && (k < ecran_de[s][j >> 3] * 4 || k >= ecran_a[s][j >> 3] * 4)) oublies++;      // l'envoi n'irait pas jusque-là
                 if (s != V.ecran || j < V.y0 || j >= V.y1 || k < V.x0 || k >= V.x1) dehors++;
                 if (noir ? b != 0 : b < a || (b & 7) != V.teinte) teintes++;
             }
@@ -235,10 +238,17 @@ static void hasards(int tours)
     verifier(!dehors, "au hasard : rien ne sort de la découpe"); verifier(!oublies, "au hasard : tout ce qui change est dit sale"); verifier(!teintes, "au hasard : le plus clair l'emporte, de la teinte du crayon");
 }
 
+// La pente d'un segment sans division (`pente_de`, trait.arm.c) : le même calcul, sur tout ce que la table couvre
+static void inverses(void)
+{
+    int faux = 0; for (int d = 2; d < T_INVERSES; d++) for (int e = 0; e <= d; e++) { const uint32_t m = (uint32_t)e << 16; uint32_t q = (uint32_t)(((uint64_t)m * T_INVERSE[d]) >> 32); if (q * (uint32_t)d > m) q--; faux += q != m / (uint32_t)d; }
+    verifier(!faux, "la table des inverses ne redonne pas la division");
+}
+
 int main(int n, char **v)
 {
     if (n > 2) GRAINE = (uint32_t)atoi(v[2]);
-    calculs(); couleurs(); textes(); lettres_interface(); lettres_dessin(); lettres_tracees(); traits_eventail(); traits_courbes(); traits_interface(); cadres(); deux_fois(); les_iris();
+    calculs(); inverses(); couleurs(); textes(); lettres_interface(); lettres_dessin(); lettres_tracees(); traits_eventail(); traits_courbes(); traits_interface(); cadres(); deux_fois(); les_iris();
     effacer(); ecran_type_bas(); juger("son-filtre-bas", BAS, "../maquette/reference/son-filtre-bas.png", 0, 0, 256, 192, MOYEN_INTERFACE);
     static uint8_t G[2][ECRAN_H][ECRAN_L]; memcpy(G, ecran_image, sizeof G); for (int i = 0; i < 8; i++) ecran_type_case(i); verifier(pareil(&G[0][0][0]), "une case redessinée seule redonne l'écran");
     hasards(n > 1 ? atoi(v[1]) : 6000);

@@ -12,7 +12,7 @@
 // Le modèle, en vrai : `haut_filtre` de page_son.h.
 //
 // - `haut_du` dit s'il faut redessiner : l'état a changé (`v`, `actif`, `piste`, `cachette`), ou le dessin vit (le dernier argument)
-//   et la cadence le permet (cadence.h). Son troisième argument : une signature de tout ce qu'il montre d'autre (un nom, `plus`), 0
+//   et la cadence le permet (cadence.h ; une page qui arrive s'amortit d'abord). Son troisième argument : une signature de tout ce qu'il montre d'autre (un nom, `plus`), 0
 //   s'il n'y a rien. `haut_dessin` vide la place (248 × 124 pixels) et lui donne la musique (MUSIQUE).
 // - Ce qui coûte à relever (un motif) se relève après `if (haut_attend()) return;`.
 // - `elle()` : la pieuvre se montre à l'arrêt, jamais plus d'une fois par écran.
@@ -26,8 +26,9 @@
 #define BANDE_Y 147             // la bande : 145 à 174
 #define PIED_Y 180
 
-// La ligne d'état, en cinq zones : la lecture n'en redessine que la position, le processeur que son nombre. À gauche, le tempo, et en lecture la position ; à
-// droite l'horloge, le Wi-Fi, le MIDI et le processeur (en ambre s'il manque de marge ou que le son a décroché depuis peu).
+// La ligne d'état, en cinq zones : la lecture n'en redessine que la position, le processeur que son nombre. À gauche, le tempo, et en
+// lecture la position ; à droite l'horloge, le Wi-Fi, le MIDI et le processeur (en ambre s'il manque de marge ou que le son a décroché
+// depuis peu).
 static int teinte_etat(couleur_t c, int *gris)
 {   // ce que disent les couleurs de page_midi.h : éteint, en cours, ouvert, en défaut
     *gris = c == C_ETEINT ? FAIBLE : BLANC;
@@ -316,6 +317,8 @@ static int hauteur_niveau(int crete)
     return h;
 }
 
+// Le pied change trente fois par seconde : chaque voix a sa zone, et les niveaux ne refont que ce qui a bougé.
+//
 // Les voix (chacune de la teinte de la piste qui la tient), les niveaux gauche et droit, le mode. Ce qu'on a à dire (U.message)
 // prend la place du reste, en ambre s'il attend quelque chose.
 static void pied(void)

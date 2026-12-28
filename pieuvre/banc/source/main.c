@@ -4,6 +4,7 @@
 #include "../../source/dessins/dessins.h"
 #include "../../source/trait/ecrans.h"
 #include "../../source/trait/tables.h"
+#include "../../source/trait/tampon.h"
 #include "../../essais/ecran_type.h"
 #include "donnees.h"
 #include "../../source/ui/profil.h"
@@ -14,6 +15,8 @@ static void page(const vue_t *V, const int16_t *d)
     static pt_t P[400]; static uint8_t gris[32]; if (!gris[31]) for (int i = 0, g = 0; i < 32; i++) { while (g < 240 && T_CLARTE[g] < i * 8) g++; gris[i] = (uint8_t)g; }
     for (int n; (n = *d++) != 0; ) { int g = gris[*d]; d += 2; for (int i = 0; i < n; i++, d += 2) P[i] = pt(d[0] * 4, d[1] * 4); trait(V, P, n, g); }
 }
+
+static void bulle(const vue_t *V, int x, int y, int gris, int quoi) { (void)quoi; rond(V, x, y, PT(1.55), gris); }
 
 int main(void)
 {
@@ -78,6 +81,10 @@ int main(void)
     debut(); for (int i = 0; i < 100; i++) ligne(&B, PX(4), PX(10), PX(204), PX(90), BLANC); unsigned couche = us(100); debut(); for (int i = 0; i < 100; i++) ligne(&B, PX(10), PX(4), PX(70), PX(154), BLANC); unsigned raide = us(100);
     fprintf(stderr, "une droite : a plat, 200 pixels %u us ; debout, 150 pixels %u us ; penchee, 200 colonnes %u us ; raide, 150 rangees %u us\n", plat, debout, couche, raide);
     debut(); for (int i = 0; i < 1000; i++) ligne(&B, PX(4), PX(10), PX(9), PX(12), BLANC); fprintf(stderr, "un segment de 5 pixels et ses deux bouts : %u ns\n", us(1)); debut(); for (int i = 0; i < 1000; i++) grain(&B, PX(40), PX(10), BLANC); fprintf(stderr, "un grain : %u ns\n", us(1));
+
+    debut(); for (int i = 0; i < 100; i++) trait_tirets(&D, (pt_t[2]){ pt(PT(4), PT(10)), pt(PT(104), PT(50)) }, 2, BLANC, (tirets_t){ PT(1), PT(1), 0 }); fprintf(stderr, "une droite penchee en tirets, 194 colonnes : %u us\n", us(100));
+    debut(); for (int i = 0; i < 100; i++) rond(&D, PT(40), PT(20), PT(1.55), BLANC); fprintf(stderr, "un rond de six pixels : %u us\n", us(100));
+    debut(); for (int i = 0; i < 100; i++) tampon(&D, bulle, 0, PT(40), PT(20), i & 1 ? GRIS(15) : GRIS(9), (boite_t){ PT(-2.2), PT(-2.2), PT(2.2), PT(2.2) }); fprintf(stderr, "le meme en tampon : %u us\n", us(100));
 
     // les six pages du banc d'avant, les memes traits
     for (int i = 0; i < NB_LOTS; i++) { memset(ecran_image[HAUT], 0, sizeof ecran_image[HAUT]); debut(); for (int k = 0; k < 2; k++) page(&H, LOTS[i].d); unsigned u = us(2); fprintf(stderr, "avant : %s %s, %d segments : %u us\n", LOTS[i].page, LOTS[i].quoi, LOTS[i].seg, u); }
