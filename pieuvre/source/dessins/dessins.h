@@ -86,8 +86,8 @@ dessin_t dessin_ciel;           // Son : la vue des sons. v : la famille, le son
 dessin_t dessin_cactus;         // Son : la carte vide, ou absente. Tout est dans `plus`
 dessin_t dessin_piano;          // Son : le piano. Tout est dans `plus`
 // P23
-dessin_t dessin_goutte;         // Son : un fût. v : TUNE, TONE, DECAY, LEVEL
-dessin_t dessin_ciseaux;        // Son : un sample, un fût en sample. v : le début de la boucle, sa fin, -, -
+dessin_t dessin_goutte;         // Son : un fût. v : TUNE, TONE, DECAY, LEVEL ; plus : un fut_t (futs.h)
+dessin_t dessin_ciseaux;        // Son : un sample, un fût en sample. v : les deux coupes (0 à 100), à l'envers, - ; plus : un ruban_t (futs.h)
 
 // La feuille de brouillon : les points d'un trait, le temps de le tracer. La même pour tous les dessins (un `static` à soi prend sa place
 // pour toujours) ; `mini_pieuvre` et les tampons n'y écrivent que pendant leur propre appel : ne rien y garder d'un appel à l'autre.
