@@ -20,7 +20,6 @@ const photo = async (b: BrasOuverts, nom: string): Promise<void> =>
   copyFileSync(await b.photo(nom), join(BUILD, 'bras-photos', `rec-${nom}.png`));
 const A = `${ETAT}.atelier`;
 const [BASSE, MELODIE, KIT] = [1, 3, 4];
-const milieu = (l: readonly number[]): number => [...l].sort((x, y) => x - y)[l.length >> 1] ?? Infinity;
 const plaintes = (b: BrasOuverts): string[] => b.journal().split('\n').filter((l) => /bras, |Error|erreur/i.test(l)); // prettier-ignore
 const projet = (b: BrasOuverts): Promise<string> =>
   // Sans ce que l'écran garde (l'onglet) : enregistrer le note, et ce n'est pas du morceau.
@@ -109,9 +108,15 @@ describe('une prise', () => {
     await b.toucher('lecture');
     await b.attendre('la prise', `${ETAT}.rec.ouverte`);
     // On joue au second tour : le premier laisse la montre se caler. Ce que le moteur dit de la piste, trente fois par
-    // seconde : sa crête depuis la fois d'avant, sans la descente douce de l'écran.
-    await b.page(`void (window.releves = [], ${ETAT}.magasin.entendre((m) => {
-      if (m.type === 'niveaux') window.releves.push([window.ici(), m.tranches[${MELODIE}].crete_g]); }))`);
+    // seconde : sa crête depuis la fois d'avant, sans la descente douce de l'écran. À l'heure du moteur, qui dit sa
+    // position juste avant : la montre de la page a jusqu'à un demi-pas d'avance sur lui quand la machine est chargée.
+    // Et à quelle position chaque pas est entré au morceau.
+    await b.page(`void (window.releves = [], window.entres = {}, ${ETAT}.magasin.entendre((m) => {
+      if (m.type === 'position') {
+        window.dite = m.pas_morceau;
+        ${A}.projet.pistes[${MELODIE}].pas.forEach((x, k) => { if (x.reglages['pas.actif']) window.entres[k] ??= m.pas_morceau; });
+      }
+      if (m.type === 'niveaux') window.releves.push([window.dite, m.tranches[${MELODIE}].crete_g]); }))`);
     const erreurs = await b.page<number[]>(`(async () => {
       const erreurs = [], tours = [];
       for (const x of ${s(phrase)}) {
@@ -137,21 +142,17 @@ describe('une prise', () => {
     })()`);
     expect(ecrits).toEqual(phrase.map(({ pas, note, duree }) => ({ pas, note, duree })));
 
-    // Une note jouée en avance ne se rejoue pas à son pas dans le même tour : rejouée, elle sonnerait jusqu'à la fin de ce
-    // pas. Le relevé des niveaux a son retard, le même pour toutes : celui des notes jouées en retard le donne.
-    const releves = await b.page<[number, number][]>('window.releves');
-    const silence = (x: Voulue): number => releves.find(([p, db]) => p > 64 + x.fin && db < -50)?.[0] ?? Infinity;
-    const isolees = phrase.filter((x) => x.duree === 1 && !phrase.some((y) => y.pas === x.pas + 1));
-    const traine = (l: readonly Voulue[]): number[] => l.map((x) => silence(x) - 64 - x.fin);
-    const [avance, retard] = [isolees.filter((x) => x.ecart < -0.2), isolees.filter((x) => x.ecart >= 0)].map(traine);
-    expect(avance?.length).toBeGreaterThan(1);
-    expect(Math.max(...(avance ?? []))).toBeLessThan(milieu(retard ?? []) + 0.25);
+    // Une note jouée en avance n'entre au morceau qu'une fois son pas passé : le moteur, sinon, la rejouerait dans la
+    // foulée. Cela ne s'entend pas à coup sûr (le doigt qui se lève coupe les deux) : on le lit au morceau.
+    const entres = await b.page<Record<string, number>>('window.entres');
+    expect(phrase.filter((x) => x.ecart < -0.2).length).toBeGreaterThan(3);
+    for (const { pas } of phrase) expect(entres[pas], `pas ${pas}, écrit`).toBeGreaterThan(64 + pas);
 
-    // Le tour d'après, le moteur la rejoue : du son sur les pas joués, du silence ailleurs. (Un relevé dit la crête des
-    // trente millisecondes d'avant, et met autant à venir.)
+    // Le tour d'après, le moteur la rejoue : du son sur les pas joués, du silence ailleurs. (Un relevé dit la crête du
+    // quart de pas d’avant : le début d’un pas parle encore du précédent.)
     await b.attendre('le tour rejoué', 'window.ici() > 193', 20_000);
     const rejoue = await b.page<[number, number][]>('window.releves');
-    const dans = (k: number): number => Math.max(-120, ...rejoue.filter(([p]) => p >= 128 + k + 0.65 && p < 128 + k + 1.05).map(([, db]) => db)); // prettier-ignore
+    const dans = (k: number): number => Math.max(-120, ...rejoue.filter(([p]) => p >= 128 + k + 0.5 && p < 128 + k + 0.95).map(([, db]) => db)); // prettier-ignore
     for (let k = 2; k < 64; k++) {
       const sonne = phrase.some((x) => k >= x.pas && k < x.pas + x.duree);
       if (sonne) expect(dans(k), `pas ${k}, joué`).toBeGreaterThan(-40);
