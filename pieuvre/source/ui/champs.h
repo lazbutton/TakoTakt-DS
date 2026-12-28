@@ -482,12 +482,7 @@ static void champ_texte(int id, int v, char *b)
         case F_QUALITE:
             strcpy(b, QUALITES[borner(v, 0, NB_QUALITES - 1)].nom[0] ? QUALITES[v].nom : "maj");
             break;
-        case F_RENV:
-            if (v)
-                sprintf(b, "%d", v);
-            else
-                strcpy(b, "Non");
-            break;
+        case F_RENV: sprintf(b, "%d", v); break;        // « 0 », comme la maquette
         case F_VOICING: strcpy(b, NOMS_VOICINGS[borner(v, 0, NB_VOICINGS - 1)]); break;
         case F_ACC_OCTAVE: sprintf(b, "%d", v); break;
         case F_ACC_DUREE: sprintf(b, "%d temps", v); break;
