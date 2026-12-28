@@ -19,7 +19,7 @@
 //
 // Rien ne se voit, rien ne s'entend, rien ne sort de mac/build/essais-app/ (sauf la prise du moteur, dans le dossier
 // temporaire). Si l'essai s'arrête, la fenêtre et le moteur s'arrêtent : chacun tient un tuyau que le système ferme.
-import { spawn, type ChildProcess } from 'node:child_process';
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import {
   closeSync,
@@ -113,6 +113,19 @@ export interface OptionsDeCoque {
   fichiers?: Readonly<Record<string, Uint8Array | string>>;
   /** La taille de ce que montre la fenêtre ; sans rien : celle du Mac, 1440 × 900. */
   taille?: readonly [number, number];
+  /** L'app relancée : le dossier de l'app et ce que la page gardait (localStorage) sont ceux de cette coque, fermée. */
+  reprendre?: CoqueDEssai;
+}
+
+/** Ce que l'essai fait répondre aux feuilles du système, qui ne s'ouvrent jamais ici. */
+export interface SystemeDEssai {
+  /** Ce que rendra le prochain sélecteur de fichiers : ces fichiers, ou « annule » (ce qu'il rend sans cela). */
+  choisir(...fichiers: { nom: string; contenu: Uint8Array | string }[]): void;
+  /** Une autre app donne ce fichier à celle-ci (« Ouvrir avec »). */
+  donner(nom: string, contenu: Uint8Array | string): Promise<void>;
+  /** Les noms pour lesquels la feuille de partage s'est ouverte, et ceux qu'on a proposé de poser ailleurs. */
+  partages(): string[];
+  proposes(): string[];
 }
 
 export interface CoqueDEssai {
@@ -120,6 +133,9 @@ export interface CoqueDEssai {
   dossier: string;
   /** Le dossier de l'app, celui que voit la page (Documents, sur l'iPhone). */
   fichiers: string;
+  /** Ce que le navigateur garde pour la page (son localStorage). */
+  donnees: string;
+  systeme: SystemeDEssai;
   /** Exécute ce code dans la page ; rend sa valeur (une promesse est attendue). window.atelier y est. */
   page<T>(code: string): Promise<T>;
   /** Attend que cette expression de la page soit vraie, et rend sa valeur ; si elle ne vient pas, l'erreur dit « quoi ». */
@@ -144,6 +160,8 @@ export interface CoqueDEssai {
   journal(): string;
   /** Ferme la fenêtre et le moteur, et attend qu'ils soient partis. */
   fermer(): Promise<void>;
+  /** Tue l'app comme le système le ferait, sans prévenir personne : la page et le moteur, d'un coup. */
+  tuer(): Promise<void>;
 }
 
 /** Le protocole de débogage de Chromium, sur les deux tuyaux que --remote-debugging-pipe ouvre : du JSON, un zéro. */
@@ -267,7 +285,9 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
   }
   const dossier = join(BUILD, 'essais-app', `coque-${nom}-${process.pid}`);
   rmSync(dossier, { recursive: true, force: true });
-  const fichiers = join(dossier, 'documents');
+  const fichiers = options.reprendre?.fichiers ?? join(dossier, 'documents');
+  const donnees = options.reprendre?.donnees ?? join(dossier, 'donnees');
+  mkdirSync(dossier, { recursive: true });
   mkdirSync(fichiers, { recursive: true });
   for (const [f, contenu] of Object.entries(options.fichiers ?? {})) {
     mkdirSync(dirname(join(fichiers, f)), { recursive: true });
@@ -290,7 +310,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
     electron as unknown as string,
     ['--remote-debugging-pipe', '--force-device-scale-factor=1', '--force-color-profile=srgb', principal],
     {
-      env: { ...process.env, COQUE_DONNEES: join(dossier, 'donnees') },
+      env: { ...process.env, COQUE_DONNEES: donnees },
       // 0 : ce que le navigateur surveille pour partir avec nous ; 3 et 4 : le protocole de débogage.
       stdio: ['pipe', versJournal, versJournal, 'pipe', 'pipe'],
     },
@@ -305,6 +325,12 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
   let espion: ((octets: Uint8Array) => void) | null = null;
   let vieSuivie = false;
   let vibrations = 0;
+  // Les feuilles du système : ce que l'essai a dit de répondre, et ce que la page a demandé.
+  const choix: { nom: string; contenu: Uint8Array | string }[][] = [];
+  const partages: string[] = [];
+  const proposes: string[] = [];
+  let recusSuivis = false;
+  let attend: { nom: string; octets: Buffer } | null = null;
   let prete: () => void = () => undefined;
   const dessinee = new Promise<void>((ok) => (prete = ok));
 
@@ -455,6 +481,57 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
     }
   }
 
+  function deplacer(n: number, de: unknown, vers: unknown): Nouvelle {
+    const [d, v] = [dansLeDossier(fichiers, de), dansLeDossier(fichiers, vers)];
+    if (d === null || v === null) return refus(n, 'refuse', 'not a name of the app’s folder');
+    try {
+      lstatSync(d);
+      // Rien n'est remplacé ; le même fichier sous une autre casse n'est pas un autre.
+      if (d.toLowerCase() !== v.toLowerCase() && existsSync(v)) return refus(n, 'refuse', 'this name is taken');
+      mkdirSync(dirname(v), { recursive: true });
+      renameSync(d, v);
+      return { n, ok: true };
+    } catch (e) {
+      return refus(n, raisonDe(e, 'ecriture'), e);
+    }
+  }
+  function faire(n: number, nom: unknown): Nouvelle {
+    const chemin = dansLeDossier(fichiers, nom);
+    if (chemin === null) return refus(n, 'refuse', 'not a name of the app’s folder');
+    try {
+      mkdirSync(chemin, { recursive: true });
+      return { n, ok: true };
+    } catch (e) {
+      return refus(n, raisonDe(e, 'ecriture') === 'absent' ? 'ecriture' : raisonDe(e, 'ecriture'), e);
+    }
+  }
+  /** Une feuille pour un fichier du dossier : notée, et refermée aussitôt. */
+  function feuille(n: number, nom: unknown, notes: string[]): Nouvelle {
+    const chemin = dansLeDossier(fichiers, nom);
+    if (chemin === null || typeof nom !== 'string') return refus(n, 'refuse', 'not a name of the app’s folder');
+    if (!existsSync(chemin)) return refus(n, 'absent', nom);
+    notes.push(nom);
+    return { n, ok: true };
+  }
+  /** Ce que rend « atelier-moteur --importer » : le moteur relit le projet, hors du tuyau. */
+  async function importer(n: number, octets: unknown, nom: unknown): Promise<Nouvelle> {
+    const sds = join(dossier, `import-${randomBytes(6).toString('hex')}.sds`);
+    try {
+      writeFileSync(sds, Buffer.from(typeof octets === 'string' ? octets : '', 'base64'));
+      const json = await new Promise<string>((ok, non) => {
+        execFile(MOTEUR, ['--importer', sds], { maxBuffer: 16 * 1024 * 1024, timeout: 20_000 }, (e, sortie) => {
+          if (e === null) ok(sortie);
+          else non(e);
+        });
+      });
+      return { n, ok: true, json };
+    } catch (e) {
+      return refus(n, 'illisible', `${String(nom)}: ${String(e)}`);
+    } finally {
+      rmSync(sds, { force: true });
+    }
+  }
+
   async function servir(texte: string): Promise<void> {
     let d: Partial<Demande> & { n?: unknown; quoi?: unknown } & Record<string, unknown>;
     try {
@@ -483,6 +560,10 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
       case 'vie.prete':
         prete();
         return;
+      case 'systeme.suivre':
+        recusSuivis = true;
+        if (attend !== null) await dire({ quoi: 'systeme.recu' });
+        return;
       default:
         break;
     }
@@ -503,8 +584,38 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
         return dire(ecrire(n, d['nom'], d['octets']));
       case 'dossier.retirer':
         return dire(retirer(n, d['nom']));
+      case 'dossier.deplacer':
+        return dire(deplacer(n, d['de'], d['vers']));
+      case 'dossier.faire':
+        return dire(faire(n, d['nom']));
+      case 'dossier.chemin': {
+        // Pour le moteur, qui écrit lui-même ses exports.
+        const entier = dansLeDossier(fichiers, d['nom']);
+        return dire(
+          entier === null ? refus(n, 'refuse', 'not a name of the app’s folder') : { n, ok: true, chemin: entier },
+        );
+      }
+      case 'systeme.demander': {
+        // Aucune feuille ne s'ouvre : l'essai a dit d'avance ce qu'on y choisit, sinon elle se referme.
+        const choisis = choix.shift();
+        if (choisis === undefined) return dire(refus(n, 'annule', ''));
+        const fichiersChoisis = choisis.map((f) => ({ nom: f.nom, octets: Buffer.from(f.contenu).toString('base64') }));
+        return dire({ n, ok: true, fichiers: fichiersChoisis });
+      }
+      case 'systeme.proposer':
+        return dire(feuille(n, d['nom'], proposes));
+      case 'systeme.partager':
+        return dire(feuille(n, d['nom'], partages));
+      case 'systeme.prendre': {
+        const pris = attend;
+        attend = null;
+        if (pris === null) return dire(refus(n, 'absent', 'no file is waiting'));
+        return dire({ n, ok: true, fichier: { nom: pris.nom, octets: pris.octets.toString('base64') } });
+      }
+      case 'moteur.importer':
+        return dire(await importer(n, d['octets'], d['fichier']));
       default:
-        // Les feuilles du système (S411) et ce qu'une page plus neuve demanderait : une réponse nette.
+        // Ce qu'une page plus neuve demanderait : une réponse nette.
         return dire(refus(n, 'refuse', `test shell: ${String(d.quoi)} is not served`));
     }
   }
@@ -537,9 +648,28 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
   };
 
   let fermee: Promise<void> | null = null;
+  /** La fin, une fois la page et le moteur arrêtés : rien ne doit rester. */
+  async function verifierLaFin(moteur: number | undefined): Promise<void> {
+    const pid = navigateur.pid;
+    await finDuNavigateur;
+    await arreterLeMoteur();
+    closeSync(versJournal);
+    if (moteur !== undefined && !(await attendreLaFin(moteur))) throw new Error('le moteur reste');
+    if (pid !== undefined && vivant(pid)) throw new Error('le navigateur reste');
+  }
   const coque: CoqueDEssai = {
     dossier,
     fichiers,
+    donnees,
+    systeme: {
+      choisir: (...choisis) => void choix.push(choisis),
+      donner: async (nom, contenu) => {
+        attend = { nom, octets: Buffer.from(contenu) };
+        if (recusSuivis) await dire({ quoi: 'systeme.recu' });
+      },
+      partages: () => [...partages],
+      proposes: () => [...proposes],
+    },
     page,
     attendre: async <T>(quoi: string, expression: string, patience = PATIENCE): Promise<T> => {
       const r = await page<{ v?: T; non?: true }>(`new Promise((ok) => {
@@ -589,14 +719,18 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
     fermer: () =>
       (fermee ??= (async () => {
         const moteur = lance?.processus.pid;
-        const pid = navigateur.pid;
         // Le moteur d'abord : tant qu'il parle, la coque écrit à la page.
         await arreterLeMoteur();
         navigateur.kill('SIGKILL');
-        await finDuNavigateur;
-        closeSync(versJournal);
-        if (moteur !== undefined && !(await attendreLaFin(moteur))) throw new Error('le moteur reste');
-        if (pid !== undefined && vivant(pid)) throw new Error('le navigateur reste');
+        await verifierLaFin(moteur);
+      })()),
+    tuer: () =>
+      (fermee ??= (async () => {
+        const moteur = lance?.processus.pid;
+        if (lance !== null) lance.rendu = true;
+        navigateur.kill('SIGKILL');
+        lance?.processus.kill('SIGKILL');
+        await verifierLaFin(moteur);
       })()),
   };
   ouvertes.push(coque);

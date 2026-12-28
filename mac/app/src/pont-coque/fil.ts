@@ -52,6 +52,8 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
   let tuyau: SuiteDuTuyau | null = null;
   const moments: ((moment: MomentDeVie) => void)[] = [];
   let vieSuivie = false;
+  const recus: (() => void)[] = [];
+  let recusSuivis = false;
 
   /** Rend faux si la coque n'est plus là pour l'entendre. */
   function dire(demande: SansReponse): boolean {
@@ -160,6 +162,14 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
       },
       ecrire: (nom, o) => fait({ quoi: 'dossier.ecrire', nom, octets: versBase64(o) }),
       retirer: (nom) => fait({ quoi: 'dossier.retirer', nom }),
+      deplacer: (de, vers) => fait({ quoi: 'dossier.deplacer', de, vers }),
+      faire: (nom) => fait({ quoi: 'dossier.faire', nom }),
+      chemin: async (nom) => {
+        const r = await demander({ quoi: 'dossier.chemin', nom });
+        const non = echec(r);
+        if (non !== null) return non;
+        return typeof r['chemin'] === 'string' ? { ok: true, chemin: r['chemin'] } : refus('coque : pas de chemin');
+      },
     },
     systeme: {
       demanderFichier: async (d: DemandeDeFichier) => {
@@ -170,6 +180,19 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
       proposerFichier: (nom) => fait({ quoi: 'systeme.proposer', nom }),
       partager: (nom) => fait({ quoi: 'systeme.partager', nom }),
       vibrer: () => void dire({ quoi: 'systeme.vibrer' }),
+      suivreRecus: (suite) => {
+        recus.push(suite);
+        if (!recusSuivis) recusSuivis = dire({ quoi: 'systeme.suivre' });
+        return () => {
+          const i = recus.indexOf(suite);
+          if (i >= 0) recus.splice(i, 1);
+        };
+      },
+      prendreRecu: async () => {
+        const r = await demander({ quoi: 'systeme.prendre' });
+        const donne = fichier(r['fichier']);
+        return echec(r) ?? (donne === null ? refus('coque : un fichier illisible') : { ok: true, fichier: donne });
+      },
     },
     vie: {
       suivre: (suite) => {
@@ -181,6 +204,14 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
         };
       },
       prete: () => void dire({ quoi: 'vie.prete' }),
+    },
+    moteur: {
+      importer: async (sds, nom) => {
+        const r = await demander({ quoi: 'moteur.importer', octets: versBase64(sds), fichier: nom });
+        const non = echec(r);
+        if (non !== null) return non;
+        return typeof r['json'] === 'string' ? { ok: true, json: r['json'] } : refus('coque : un import sans texte');
+      },
     },
   };
 
@@ -203,6 +234,9 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
       }
       case 'tuyau.ferme':
         tuyau?.ferme(typeof m['detail'] === 'string' ? m['detail'] : '');
+        break;
+      case 'systeme.recu':
+        for (const suite of [...recus]) suite();
         break;
       case 'vie':
         if (typeof m['moment'] === 'string' && MOMENTS.has(m['moment'])) {

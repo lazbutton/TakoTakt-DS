@@ -319,6 +319,20 @@ export interface Pont {
      */
     suivreFermeture(enregistrer: () => Promise<boolean>): () => void;
   };
+  /**
+   * Les morceaux du dossier de l'app, là où l'app a le sien (une coque : l'iPhone, l'iPad). Sur le Mac, c'est le Finder
+   * qui renomme, recopie et jette : le pont d'Electron n'en a pas. « chemin » : celui d'un morceau des récents.
+   */
+  morceaux?: {
+    /** Lui donne ce nom (sans extension), s'il est libre ; sinon le nom libre d'après (« Song 2 »). Rend où il est. */
+    renommer(chemin: string, nom: string): Promise<Resultat<FichierEcrit>>;
+    /** En fait une copie, sous le nom libre d'après le sien. */
+    dupliquer(chemin: string): Promise<Resultat<FichierEcrit>>;
+    /** Le retire pour de bon : à ne faire qu'après l'avoir demandé. */
+    retirer(chemin: string): Promise<Resultat<object>>;
+    /** La feuille de partage du système, pour ce morceau. */
+    partager(chemin: string): Promise<Resultat<object>>;
+  };
   /** Ce que le menu de macOS demande à la fenêtre. Un faux pont (FauxPont) n'en a pas. */
   menu?: {
     suivre(suite: (commande: CommandeMenu) => void): () => void;

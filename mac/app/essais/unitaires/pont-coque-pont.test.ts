@@ -7,9 +7,9 @@ import type { MsgPosition, MsgSurfaceMidi } from '../../src/gen/protocole';
 import { FauxPont } from '../../src/interface/etat/faux';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import type { EtatMoteur, MessageDeLInterface, MessageDuMoteur, Pont } from '../../src/pont/api';
-import { poser } from '../../src/pont-coque/poser';
+import { GARDE, poser } from '../../src/pont-coque/poser';
 import { FausseHorloge } from './horloge';
-import { FausseCoque } from './pont-coque-faux';
+import { FausseCoque, RACINE } from './pont-coque-faux';
 
 const position = (pas: number): MsgPosition => ({
   type: 'position',
@@ -42,7 +42,7 @@ async function monter(): Promise<Monte> {
   const coque = new FausseCoque();
   const h = new FausseHorloge();
   const page: { atelier?: Pont } = {};
-  const pont = poser(coque, { versionApp: '4.5.6', horloge: h, page, journal: () => undefined });
+  const pont = poser(coque, { versionApp: '4.5.6', horloge: h, page, journal: () => undefined, rangement: null });
   expect(page.atelier).toBe(pont);
   const lots: MessageDuMoteur[][] = [];
   const etats: EtatMoteur[] = [];
@@ -65,6 +65,9 @@ describe('le pont d’une coque', () => {
     }
     expect(typeof pont.prete).toBe('function');
     expect(pont.menu).toBeUndefined();
+    // Ce qu'une coque a de plus : son dossier est à l'app, elle y renomme et y jette elle-même.
+    expect(Object.keys(pont.morceaux ?? {}).sort()).toEqual(['dupliquer', 'partager', 'renommer', 'retirer']);
+    expect((modele as Pont).morceaux).toBeUndefined();
   });
 
   it('lance le moteur dès qu’il est posé, et dit son état', async () => {
@@ -167,7 +170,6 @@ describe('le pont d’une coque', () => {
     const { pont } = await monter();
     // La carte de la DS, le Wi-Fi.
     expect(await pont.ds.cartes()).toEqual([]);
-    expect(await pont.ds.choisirDossier()).toMatchObject({ ok: false, raison: 'refuse' });
     expect(await pont.ds.importer('demo.sds')).toMatchObject({ ok: false, raison: 'refuse' });
     expect(await pont.ds.apercu(Uint8Array.of(1))).toMatchObject({ ok: false, raison: 'refuse' });
     expect(await pont.ds.ecouterLeWifi(true)).toEqual({ ecoute: 'non', adresses: [], arrive: null, fini: null });
@@ -188,6 +190,97 @@ describe('le pont d’une coque', () => {
     // Le projet ouvert : pas de boîte de dialogue, un morceau modifié s'enregistre.
     expect(pont.document.dire({ nom: 'Song', chemin: null, modifie: true })).toBeUndefined();
     expect(await pont.document.quoiFaire()).toBe('enregistrer');
+  });
+
+  it('un morceau s’enregistre tout seul : toutes les trente secondes s’il a changé, et quand l’app passe derrière', async () => {
+    const { coque, pont } = await monter();
+    let ecrits = 0;
+    let modifie = false;
+    // Ce que fait l'interface : elle dit où en est le projet, et donne de quoi l'écrire.
+    const changer = (oui: boolean): void => {
+      modifie = oui;
+      pont.document.dire({ nom: 'Song', chemin: 'Song.atelier', modifie });
+    };
+    const fin = pont.document.suivreFermeture(async () => {
+      ecrits++;
+      await pont.fichiers.enregistrer('Song.atelier', `{"v":${ecrits}}`);
+      changer(false);
+      return true;
+    });
+    // Rien n'a changé : rien ne s'écrit, ni à l'heure, ni derrière.
+    changer(false);
+    await passer(GARDE * 3);
+    coque.vivre('derriere');
+    await passer();
+    expect(ecrits).toBe(0);
+    coque.vivre('devant');
+
+    changer(true);
+    await passer(GARDE - 1000);
+    expect(ecrits).toBe(0);
+    await passer(1000);
+    expect(ecrits).toBe(1);
+    expect(coque.texteDe('Song.atelier')).toBe('{"v":1}');
+    // Écrit, il ne se récrit pas.
+    await passer(GARDE * 2);
+    expect(ecrits).toBe(1);
+
+    // Derrière : tout de suite, sans attendre l'heure.
+    changer(true);
+    await passer(5000);
+    coque.vivre('derriere');
+    await passer();
+    expect(ecrits).toBe(2);
+    expect(coque.texteDe('Song.atelier')).toBe('{"v":2}');
+    // La mémoire qui manque n'écrit rien.
+    changer(true);
+    coque.vivre('memoire');
+    await passer();
+    expect(ecrits).toBe(2);
+    // L'interface partie, plus rien ne s'écrit.
+    fin();
+    await passer(GARDE * 2);
+    expect(ecrits).toBe(2);
+  });
+
+  it('un enregistrement qui traîne ou qui échoue n’en lance pas un second, et ne fait rien tomber', async () => {
+    const { coque, pont } = await monter();
+    const avertis = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    let appels = 0;
+    let finir: (ok: boolean) => void = () => undefined;
+    pont.document.suivreFermeture(() => {
+      appels++;
+      return new Promise((ok) => (finir = ok));
+    });
+    pont.document.dire({ nom: 'Song', chemin: null, modifie: true });
+    await passer(GARDE);
+    coque.vivre('derriere');
+    await passer(GARDE);
+    expect(appels).toBe(1);
+    finir(false);
+    await passer(GARDE);
+    expect(appels).toBe(2);
+    // Une écriture qui lève : dite au journal, et l'heure d'après réessaie.
+    pont.document.suivreFermeture(() => Promise.reject(new Error('disk full')));
+    finir(true);
+    await passer(GARDE);
+    expect(avertis).toHaveBeenCalled();
+    avertis.mockRestore();
+  });
+
+  it('la fin d’un export se range avant de se dire à l’interface', async () => {
+    const { coque, pont, h, lots } = await monter();
+    expect(await pont.fichiers.exporter({ nom: 'Song', quoi: 0, format: 0, frequence: 48_000, mesures: 4 })).toEqual({
+      ok: true,
+      chemin: 'Song.wav',
+    });
+    // Parti au moteur hors du lot de l'interface, à qui « exporter » reste refusé.
+    expect(coque.recus.at(-1)).toMatchObject({ type: 'exporter', chemin: `${RACINE}Song.wav` });
+    coque.dire({ type: 'export_fini', ok: 1, chemin: `${RACINE}Song.wav`, texte: '' });
+    await passer();
+    h.avancer(20);
+    expect(lots.flat()).toEqual([{ type: 'export_fini', ok: 1, chemin: 'Song.wav', texte: '' }]);
+    expect(coque.partages).toEqual(['Song.wav']);
   });
 
   it('garde les morceaux dans le dossier de la coque', async () => {
