@@ -67,7 +67,7 @@ dessin_t dessin_disques;        // Projet : ceux de la carte. v : le morceau cho
 dessin_t dessin_crayons;        // Écran : l'accent. v : l'accent (0 à 3)
 dessin_t dessin_plume;          // le clavier. v : le nombre de signes, le dernier, minuscule, sa place
 // P14
-dessin_t dessin_roue;           // Live : Jouer, Scènes, Mixage. v : la suivante, quand elle part, ses mesures, -
+dessin_t dessin_roue;           // Live : Jouer, Scènes, Mixage. Tout est dans `plus` (roue.h)
 // P15
 dessin_t dessin_tenus;          // Live : Tenir. v : le filtre, BREAK, ROLL, ECHO, de 0 à 100
 dessin_t dessin_kaleidoscope;   // Live : Tenir, une table ou un nuage. v : -, la place (0 à 100), -, -
