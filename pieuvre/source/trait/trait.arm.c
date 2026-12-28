@@ -427,6 +427,11 @@ static void suivre(const vue_t *V, const pt_t *P, int n, const gris_t *N, const 
     if (n <= 0 || rien(V)) return;
     const bool uni = !N->gris && N->de == N->a;
     int ga = N->gris ? N->gris[0] : N->de; if (uni && ga <= 8) return;
+    if (n == 2)
+    {   // une ligne tout entière hors de la découpe (un écran qui n'en refait qu'un coin en demande beaucoup) : rien
+        const pt_t A = place(V, P[0]), B = place(V, P[1]); const int m = ((V->gras * N->e) >> 12) + 24;
+        if (maxi(A.x, B.x) + m < V->x0 * 16 || mini(A.x, B.x) - m > V->x1 * 16 || maxi(A.y, B.y) + m < V->y0 * 16 || mini(A.y, B.y) - m > V->y1 * 16) return;
+    }
     plume_t S = plume(V, N->e); int q = 0;
     if (T)
     {
