@@ -73,7 +73,7 @@ void agir(seq::Sequenceur& q, Suite& s) {
         const auto pas = static_cast<std::uint16_t>(s.entre(0, t == 4 ? 511 : 63));
         const auto& tous = verrouillables(t);
         const reg::Reglage& r = *tous[static_cast<std::size_t>(s.entre(0, static_cast<int>(tous.size()) - 1))];
-        switch (s.entre(0, 11)) {
+        switch (s.entre(0, 12)) {
             case 0: q.regler(255, 0, reg::id::morceau_tempo, s.entre(400, 2400) / 10.0); break;
             case 1: q.regler(tranche, 0, reg::id::motif_division, s.entre(0, 4)); break;
             case 2: q.regler(tranche, 0, reg::id::motif_longueur, s.entre(1, 64)); break;
@@ -92,6 +92,7 @@ void agir(seq::Sequenceur& q, Suite& s) {
             case 8: q.deverrouiller(tranche, pas, 0, r.code); break;
             case 9: q.regler(tranche, pas, t == 4 ? reg::id::frappe_actif : reg::id::pas_actif, s.entre(0, 1)); break;
             case 10: q.regler(tranche, pas, t == 4 ? reg::id::frappe_decalage : reg::id::pas_decalage, s.entre(-50, 50)); break;
+            case 11: q.lancer_variation(t, s.entre(seq::Sequenceur::DE_LA_SCENE, 3)); break;
             default:
                 if (s.une_sur(6)) q.lire(s.entre(0, 40));
                 else q.regler(255, 0, reg::id::morceau_swing, s.entre(50, 75));

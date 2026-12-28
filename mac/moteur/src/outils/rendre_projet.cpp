@@ -264,8 +264,11 @@ int tour_du_morceau(const sequence::Morceau& m, std::uint32_t jouent) {
             if (sequence::piste_de(v) != p || !m.vit(v)) continue;
             if (sequence::est_un_fut(v) && !fut_joue(m, v, jouent)) continue;
             const auto& pas = m.pas[static_cast<std::size_t>(v)];
-            const int longueur = m.longueur_de(v);
-            if (!std::any_of(pas.begin(), pas.begin() + longueur, [](const sequence::Pas& s) { return s.actif; })) continue;
+            // La boucle se lit depuis la première scène, celle où elle commence.
+            const int longueur = m.longueur_de(v), variation = m.variation_de(p, 0);
+            bool vide = true;
+            for (int k = 0; k < longueur; k++) vide = vide && !pas[static_cast<std::size_t>(sequence::pas_ecrit(variation, k))].actif;
+            if (vide) continue;
             joue = true;
             boucler(std::max(longueur, 1) * pas_dure);
         }

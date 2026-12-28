@@ -112,7 +112,7 @@ export function degager(p: Projet, tranche: number): PropositionDeNotes | null {
   const surLeKick = lesTempsDuKick(p, l.parPas);
   // Reste où elle est : ce qui est hors de la gamme, ou n'a pas où aller (la fin du motif, un pas qui porte un verrou).
   const peut = (q: Note): boolean =>
-    q.dehors !== true && q.p + creux < l.n && Object.keys((l.piste.pas[q.p + creux] ?? PAS_VIDE).verrous).length === 0;
+    q.dehors !== true && q.p + creux < l.n && Object.keys((l.pas[q.p + creux] ?? PAS_VIDE).verrous).length === 0;
   const immobiles = new Set(l.notes.filter((q) => !peut(q)).map((q) => q.p));
   return avecLaSuite(
     l,

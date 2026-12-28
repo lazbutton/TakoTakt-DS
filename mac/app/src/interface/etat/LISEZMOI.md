@@ -13,6 +13,7 @@
 
 - `magasin.svelte.ts` : `magasin`, que `entree.ts` branche sur `window.atelier`. Des `$state` à lire (`moteur`, `position`, `niveaux`, `voix`, `charge`, `sondes`, `spectres`, `jouent`, `baisses`, `modulations`, `sorties`, `exportAvance`, `exportFini`, `erreur`), `envoyer(...messages)`, `relancer()`.
 - Les pistes d'après le général (tranches 8 à 10) arrivent par des messages à part : `magasin.niveauxSuite`, `voixSuite`, `jouentSuite`, `spectresSuite`, chacun avec `premiere`, la tranche de son premier élément. Un écran n'a pas à les lire : `atelier.niveaux.tranches`, `atelier.entendues`, `parLaScene` et `atelier.regards.spectre` les ont déjà, rangés par tranche. `baisses_suite`, elle, est remise à sa place dans `magasin.baisses`.
+- `magasin.variations` (S510) : la variation que joue chaque piste et celle qui l'attend, les tranches 0 à 4 puis 8 à 10 ; `null` : chacune joue la première, rien n'attend.
 - `fils.ts` : `magasin.fils`, les fils de calcul restés hors du groupe de travail de la carte (voir plus bas).
 - `magasin.suivreEnvois(suite)` : chaque message qui part au moteur, pour qui doit savoir où il en est sans qu'il le dise (les plugins).
 - `envois.ts` : ce qui se remplace dans un envoi (`reglage`, `molette`, `ecoute`, `fut_onde_lire`).

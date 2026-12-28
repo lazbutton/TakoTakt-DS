@@ -212,6 +212,8 @@ export function motDe(o: Operation, p: Projet): string {
     case 'dupliquer_piste':
     case 'deplacer_piste':
       return 'TRACK';
+    case 'changer_sorte':
+      return 'TYPE';
     case 'ensemble':
       return court(o.nom) || (o.operations[0] === undefined ? 'CHANGE' : motDe(o.operations[0], p));
     case 'remettre':
@@ -480,6 +482,9 @@ export class Regie {
         return this.annoncer('annonce-copie', { quoi: court(nomDeLaPiste(p, o.tranche)) }, 1.8);
       case 'deplacer_piste':
         return this.toucher(pageDesPistes(o.tranche, 0));
+      case 'changer_sorte':
+        // Sa tranche a pu changer, pas sa place.
+        return this.toucher(pageDesPistes(p.places[avant.places.indexOf(o.tranche)] ?? o.tranche, 0));
       case 'ensemble': {
         const premiere = o.operations.find((x) => x.op !== 'teinter_piste');
         if (premiere !== undefined) this.voirLOperation(premiere, avant, p);

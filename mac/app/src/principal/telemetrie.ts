@@ -17,6 +17,7 @@ export function cleDeTelemetrie(m: MessageDuMoteur): string | null {
     case 'spectres_suite':
     case 'jouent':
     case 'jouent_suite':
+    case 'variations':
     case 'baisses':
     case 'baisses_suite':
     case 'export_avance':

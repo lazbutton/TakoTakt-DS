@@ -16,6 +16,7 @@ import {
   POINTS_MAX,
   SAMPLE_FREQUENCES,
   SAMPLE_SECONDES_MAX,
+  SORTES,
   SORTES_DE_SON_DE_FUT,
   TRANCHES_DE_PISTE,
   VIDE,
@@ -24,6 +25,8 @@ import {
   type Effet,
   type Fil,
   type Fut,
+  type GardeDeSorte,
+  type Gardes,
   type Json,
   type Nomme,
   type Origine,
@@ -36,6 +39,7 @@ import {
   type Son,
   type SonDuFut,
 } from './projet';
+import { VARIATIONS_PAR_PISTE } from './variations';
 
 export const FORMAT = 'takotakt-atelier';
 export const VERSION_PROJET = 6;
@@ -338,12 +342,62 @@ function lireBus(v: Json, ou: string): Bus {
   };
 }
 
+const lireFuts = (v: Json | undefined, ou: string): readonly Fut[] =>
+  liste(v, ou, NOMBRES.futs, pisteVide(BATTERIE).futs[0] ?? lireFut({}, ou), lireFut);
+
+/** Ce qu'une piste a laissé dans un autre type (sortes.ts). */
+function lireGarde(v: Json, ou: string, kit: boolean, sons: Readonly<Record<string, string>>): GardeDeSorte {
+  const o = objet(v, ou);
+  const { adresse } = o;
+  if (typeof adresse !== 'number' || !TRANCHES_DE_PISTE.includes(adresse) || (!kit && adresse === BATTERIE))
+    return refuser(`${ou}.adresse`, 'no such track has this address');
+  if (kit && o.pas !== undefined) return refuser(`${ou}.pas`, 'a kit keeps its steps in its drums');
+  if (!kit && o.futs !== undefined) return refuser(`${ou}.futs`, 'only a kit has drums');
+  // Aucun, ou tous : une liste vide dit que la piste a gardé les siens.
+  const desPas = (l: Json | undefined, la: string): readonly Pas[] =>
+    l === undefined ? [] : liste(l, la, NOMBRES.pas, PAS_VIDE, lirePas);
+  const rangs = (cle: string, n: number): readonly number[] => {
+    const l = o[cle] ?? [];
+    const bons = Array.isArray(l) && l.every((k) => Number.isInteger(k) && Number(k) >= 0 && Number(k) < n);
+    return bons
+      ? (l as readonly number[])
+      : refuser(`${ou}.${cle}`, `a list of numbers from 0 to ${n - 1} is expected`);
+  };
+  return {
+    adresse,
+    reglages: lireReglages(o.reglages, `${ou}.reglages`),
+    motif: lireReglages(o.motif, `${ou}.motif`),
+    son: lireSon(o.son, `${ou}.son`, sons),
+    effets: liste(o.effets, `${ou}.effets`, NOMBRES.emplacements, null, lireEffet),
+    tranche: lireReglages(o.tranche, `${ou}.tranche`),
+    ds: objet(o.ds, `${ou}.ds`),
+    futs: kit ? lireFuts(o.futs, `${ou}.futs`) : [],
+    pas: desPas(o.pas, `${ou}.pas`),
+    verrous: desPas(o.verrous, `${ou}.verrous`),
+    vides: rangs('vides', VARIATIONS_PAR_PISTE),
+    c3: rangs('c3', NOMBRES.pas),
+    ...autres(o, [...CLES_BUS, 'adresse', 'son', 'motif', 'pas', 'futs', 'ds', 'verrous', 'vides', 'c3']),
+  };
+}
+
+function lireGardes(
+  v: Json | undefined,
+  ou: string,
+  sons: Readonly<Record<string, string>>,
+): { readonly gardes?: Gardes } {
+  const o = objet(v, ou);
+  const siennes = SORTES.flatMap((s) =>
+    o[s] === undefined ? [] : [[s, lireGarde(o[s], `${ou}.${s}`, s === 'batterie', sons)] as const],
+  );
+  const gardes: Gardes = { ...Object.fromEntries(siennes), ...autres(o, SORTES) };
+  return Object.keys(gardes).length === 0 ? {} : { gardes };
+}
+
 function lirePiste(o: Objet, ou: string, tranche: number, sons: Readonly<Record<string, string>>): Piste {
   const reglages = lireReglages(o.reglages, `${ou}.reglages`);
   const kit = estUnKit(tranche, { reglages });
   if (kit && o.pas !== undefined) return refuser(`${ou}.pas`, 'a kit keeps its steps in its drums');
   if (!kit && o.futs !== undefined) return refuser(`${ou}.futs`, 'only a kit has drums');
-  const futVide = pisteVide(BATTERIE).futs[0] ?? lireFut({}, ou);
   return {
     nom: texte(o.nom, `${ou}.nom`),
     teinte: texte(o.teinte, `${ou}.teinte`),
@@ -351,11 +405,12 @@ function lirePiste(o: Objet, ou: string, tranche: number, sons: Readonly<Record<
     son: lireSon(o.son, `${ou}.son`, sons),
     motif: lireReglages(o.motif, `${ou}.motif`),
     pas: kit ? [] : liste(o.pas, `${ou}.pas`, NOMBRES.pas, PAS_VIDE, lirePas),
-    futs: kit ? liste(o.futs, `${ou}.futs`, NOMBRES.futs, futVide, lireFut) : [],
+    futs: kit ? lireFuts(o.futs, `${ou}.futs`) : [],
     effets: liste(o.effets, `${ou}.effets`, NOMBRES.emplacements, null, lireEffet),
     tranche: lireReglages(o.tranche, `${ou}.tranche`),
     ds: objet(o.ds, `${ou}.ds`),
-    ...autres(o, [...CLES_BUS, 'adresse', 'nom', 'teinte', 'son', 'motif', 'pas', 'futs', 'ds']),
+    ...lireGardes(o.gardes, `${ou}.gardes`, sons),
+    ...autres(o, [...CLES_BUS, 'adresse', 'nom', 'teinte', 'son', 'motif', 'pas', 'futs', 'ds', 'gardes']),
   };
 }
 

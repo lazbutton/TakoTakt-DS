@@ -38,6 +38,8 @@ interface Cas {
   readonly longueurs: readonly number[];
   /** Les fûts que la scène fait jouer, un bit par fût : eux seuls comptent, et s'entendent. */
   readonly comptent: number;
+  /** La variation que joue le kit (motif.depart) ; absente : la première. */
+  readonly variation?: number;
   readonly futs: readonly (readonly Frappe[])[];
   /** L'empreinte de ce qu'on entend, à −50, −49… +50. */
   readonly energies: readonly number[];
@@ -84,13 +86,14 @@ function auHasard(graine: number): Frappe[][] {
 const cas = (
   nom: string,
   futs: Cas['futs'],
-  { division = 3, longueur = 64, longueurs = [0, 0, 0, 0, 0, 0, 0, 0], comptent = 255 }: Partial<Cas> = {},
+  { division = 3, longueur = 64, longueurs = [0, 0, 0, 0, 0, 0, 0, 0], comptent = 255, variation }: Partial<Cas> = {},
 ): Omit<Cas, 'energies' | 'fills'> => ({
   nom,
   division,
   longueur,
   longueurs,
   comptent,
+  ...(variation === undefined ? {} : { variation }),
   futs,
 });
 const LES_CAS = [
@@ -109,6 +112,12 @@ const LES_CAS = [
     comptent: 0b0100_0100,
   }),
   cas('au hasard, sans kick, ni clap, ni ride', auHasard(12), { comptent: 0b0110_1110 }),
+  cas('au hasard, la variation C, deux mesures', auHasard(510), {
+    longueur: 32,
+    longueurs: [0, 0, 12, 0, 0, 64, 0, 7],
+    variation: 2,
+  }),
+  cas('au hasard, la variation D en triolets', auHasard(511), { division: 2, longueur: 24, variation: 3 }),
 ];
 
 const reglerA = (id: string, valeur: number, rang = 0, tranche = BATTERIE): Operation =>
@@ -119,6 +128,7 @@ function projetDe(c: Omit<Cas, 'energies' | 'fills'>): Projet {
     projetNeuf(''),
     reglerA('motif.division', c.division),
     reglerA('motif.longueur', c.longueur),
+    reglerA('motif.depart', c.variation ?? 0),
     ...c.longueurs.map((n, f) => reglerA('fut_jeu.longueur', n, f)),
     ...c.futs.map((l, f): Operation => {
       const pas = Array.from({ length: NOMBRES.pas }, (_, k) => {

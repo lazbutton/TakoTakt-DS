@@ -10,6 +10,7 @@ import {
   lireSon,
   MODULES_DES_EFFETS,
   pasDe,
+  peutDevenir,
   peutEtreALaDs,
   placeDeFil,
   PLUGIN,
@@ -113,7 +114,7 @@ function unePisteDePlus(h: Hasard, p: Projet): Operation {
 /** Ce qui change les pistes elles-mêmes. Le projet en a au moins une. */
 export function pisteAuHasard(h: Hasard, p: Projet): Operation {
   const tranche = h.un(p.places);
-  switch (h.entier(7)) {
+  switch (h.entier(8)) {
     case 0:
       return unePisteDePlus(h, p);
     case 1:
@@ -131,6 +132,10 @@ export function pisteAuHasard(h: Hasard, p: Projet): Operation {
       return { op: 'teinter_piste', tranche, teinte: h.un(TEINTES_DE_PISTE) };
     case 5:
       return { op: 'nommer', cible: { quoi: 'piste', tranche }, nom: h.un(['', 'Acide', 'Grosse caisse', ' Été ']) };
+    case 6: {
+      const sortes = SORTES.filter((s) => peutDevenir(p, tranche, s));
+      return { op: 'changer_sorte', tranche, sorte: h.un(sortes) };
+    }
     default:
       return { op: 'vider_motif', tranche };
   }

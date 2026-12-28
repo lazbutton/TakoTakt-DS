@@ -71,6 +71,15 @@ Une piste est un **instrument** ou un **kit** (« Un kit », ci-dessous) : la ba
 
 `motif.swing` à 50 % (sa valeur par défaut) veut dire : comme le morceau (`morceau.swing`). L'import n'écrit que celui du morceau. `fut_jeu.muet` coupe un fût, `fut_jeu.solo` l'écoute seul (il l'emporte sur les coupures et sur la scène, comme `tranche.solo` pour une piste) ; ils appartiennent au morceau, un changement de kit n'y touche pas.
 
+## Les variations
+
+Les soixante-quatre pas d'une piste en font quatre, A à D, de seize pas chacune : une mesure à la double croche (S510). Le fichier n'en dit rien : ce sont les `pas` d'un seul motif, ou les `frappes` de chaque fût.
+
+- **`motif.depart`** (0 à 3) : celle d'où part la boucle. `motif.longueur` reste ce qu'elle joue : 16 pas depuis C jouent C, 32 jouent C et D. **Passé le soixante-quatrième pas, elle reprend au premier** : 32 pas depuis D jouent D et A. La longueur d'une boucle ne dépend donc jamais de la variation.
+- **`scene.variation_accords`** à **`scene.variation_piste8`** : celle que joue chaque piste dans cette scène ; 0, par défaut, celle de la piste, puis 1 à 4 pour A à D. Pour un kit, c'est celle de ses huit fûts.
+- Ce qu'une main lance pendant qu'on joue (`piste_variation`) n'est pas au projet.
+- La version du fichier n'a pas changé, et un morceau qui ne s'en sert pas s'écrit au même octet. Une app d'avant garde ces réglages sans les jouer : elle lit la première variation.
+
 ## Un kit
 
 Huit fûts, chacun avec son son et ses frappes, au lieu d'un instrument et de ses pas. La batterie, à la tranche 4, en est un, toujours. **Toute autre piste** (les tranches 0 à 3, 8, 9 et 10) en est un si `piste.sorte` vaut « Kit » (S116) : autant de kits que de pistes, la batterie comprise.
@@ -88,13 +97,28 @@ Pourquoi un réglage : la portée d'un module dit où un réglage *peut* vivre, 
 | Le reste | ses effets, sa tranche, son nom, sa teinte, sa place : pareils | pareils |
 
 - **Une adresse ne dépend jamais de ce qu'est la piste.** `fut` et `frappe` sont ouvertes à toute tranche de piste, `son` et `pas` restent fermées à la batterie. Sur la tranche 8, `pas.actif` au rang 3 et `frappe.actif` au rang 3 sont deux choses, et `verrou` y parle d'un pas quand `verrou_frappe` y parle d'une frappe : l'ordre des messages ne compte donc pas.
-- **Changer de sorte.** Pour le moteur, l'instrument et le kit d'une piste sont deux rangées côte à côte : `piste.sorte` dit laquelle joue, l'autre se tait et garde tout, ses pas compris, tant que l'app ne l'a pas remis par défaut. En jouant, ce qui sonnait s'éteint sans claquer, aucune note ne reste tenue. Dans un projet, une piste ne porte qu'une des deux : elle ne change pas de sorte, on la retire et on en ajoute une autre (`regler` refuse `piste.sorte`), et l'annulation rend l'ancienne avec ses pas. Ce que l'app en dit au moteur vide alors l'une et remplit l'autre.
+- **Changer de sorte.** Pour le moteur, l'instrument et le kit d'une piste sont deux rangées côte à côte : `piste.sorte` dit laquelle joue, l'autre se tait et garde tout, ses pas compris, tant que l'app ne l'a pas remis par défaut. En jouant, ce qui sonnait s'éteint sans claquer, aucune note ne reste tenue. Dans un projet, une piste ne porte qu'une des deux : l'app la change de type d'un coup (`changer_sorte`, « Une piste qui change de type » ; `regler` refuse `piste.sorte`), et l'annulation rend l'ancienne avec ses pas. Ce que l'app en dit au moteur vide alors l'une et remplit l'autre.
 - **Un kit de plus est toujours à l'Atelier**, même aux tranches 0 à 3 : la console DS ne connaît que sa batterie. Son `piste.cote` ne fait rien.
 - **Ce qui nomme un fût sans dire sa piste parle de la batterie**, celle de la tranche 4 : le message `frappe` (d'un autre kit : `frappe_piste`), les choix Kick à Ride de `suiveur.source` et `pompe.source`, `scene.fut1` à `scene.fut8`, le canal 10 d'une session MIDI, le Roulement du live. Un kit de plus s'écoute en entier, par le choix de sa piste.
 - **Une scène** dit si un kit de plus joue, par le réglage de sa piste (`scene.accords`, `scene.piste6`…), et **rien de ses fûts** : `fut_jeu.muet` et `fut_jeu.solo` les tiennent seuls, d'une scène à l'autre. Il y faudrait cinquante-six réglages de plus par scène, pour un fût qu'on coupe d'un clic ; ils pourraient s'ajouter un jour, à la fin, à 1 par défaut.
 - **Écouter un fût seul** (`fut_jeu.solo`) vaut dans tout kit, comme dans la batterie : on n'entend que lui, avec les pistes et les fûts isolés comme lui.
 - **D'où vient le son d'un fût** (`son`, S304), à côté de ses `reglages` et de ses `frappes` : `{"nom": "Laser", "sorte": "kit", "de": "Néon", "x": 0.41, "y": 0.6}`. `sorte` vaut `kit`, `modele`, `mele` (un mélange de la carte, une variation) ou `mien` ; `x` et `y` : sa place sur la carte, de 0 à 1. Le moteur ne le reçoit pas. Il n'est écrit que pour un fût pris à part : sinon son nom se retrouve d'après ses réglages, et un fichier d'avant se réécrit au même octet. Ce qui ne s'y lit pas reste tel quel et ne nomme rien. La version ne change pas : une app d'avant le garde comme une clé qu'elle ne connaît pas.
 - **Un effet posé par une réglette du panneau d'un kit** porte `pose_par` : `ducks_bass` (une Pompe, sur la Basse) ou `glue` (un Compresseur, sur le kit). Sans cette clé, l'effet est à l'utilisateur, et ces réglettes n'y touchent pas.
+
+## Une piste qui change de type
+
+Une piste devient une basse, un arpège, un kit, et garde ses pas (S512, `app/src/modele/sortes.ts`). Ce qu'elle avait dans les types qu'elle a quittés reste avec elle, pour s'y retrouver :
+
+```
+{ "adresse": 8, "nom": "Drums", "motif": { "motif.sens": 5 }, "pas": [ … ], "son": { … },
+  "gardes": { "batterie": { "adresse": 4, "son": { … }, "effets": [ … ], "tranche": { "tranche.envoi_echo": 31 }, "futs": [ … ] },
+              "accords": { "adresse": 8, "motif": { "motif.sens": 4 }, "son": { … }, "verrous": [ {}, { "pas.actif": 1, "verrous": { … } } ] } } }
+```
+
+- **Une garde a la forme d'une piste**, réduite à ce qui est à ce type : `adresse` (la tranche où elle était), `reglages` (`piste.cote`), `motif` (`motif.sens`, `motif.suit`), `son`, `effets`, `tranche` (ses envois), `ds`, et `futs` pour un kit. Les clés sont `accords`, `basse`, `arpege`, `melodie`, `batterie` ; une autre se garde telle quelle.
+- **`pas`** : ceux de l'instrument, pendant que la piste est un kit. **`vides`** : ses variations (0 à 3) qui ne jouaient rien quand l'autre type y jouait. **`verrous`** : ceux que ses pas ont perdus avec un effet, à leur place, `pas.actif` disant s'ils jouaient. **`c3`** : les pas d'une mélodie qui jouaient C3, que rien d'autre n'écrit.
+- **Le moteur n'en reçoit rien**, et la version ne change pas : une piste qui n'a jamais changé de type, ou qui en est revenue sans rien y faire, s'écrit au même octet. Une app d'avant garde `gardes` comme une clé qu'elle ne connaît pas.
+- Ses samples et ses plugins comptent dans les 6 Mo du morceau (`ETATS_MAX`).
 
 ## Un plugin
 
@@ -184,6 +208,7 @@ Ce que l'app tient pour vrai du moteur, et que les messages supposent :
 - `projet_debut` oublie aussi le `.sds` du projet d'avant, et les sons du Lab : un projet sans `ds_projet` n'en a pas.
 - `effet` remet l'emplacement à ses valeurs par défaut, mais ne touche ni aux fils ni aux verrous qui le visent : l'app les retire elle-même.
 - `scene_deplacer` déplace une scène, ses réglages et la lecture ; l'app redit ensuite ce que la place a de neuf (une scène insérée) ou perdu (une scène retirée). Ses réglages redits à un autre rang feraient changer la scène qu'on entend.
+- `piste_variation` change ce que joue une piste jusqu'à la prochaine scène qui part. Elle n'est pas au projet ; l'export de la boucle rend ce qu'on entend, celui du déroulé ce que disent les scènes.
 - `partie_tenue` fait repartir de son début la scène qui finit (celle qui joue, ou la dernière seulement), pendant que la page d'un téléphone est figée. Elle n'est pas au projet, et l'export n'en sait rien.
 - `effet_deplacer` déplace l'effet, ses réglages et ce qu'il fait sonner, mais ni les fils ni les verrous : l'app redit ensuite ceux qui le suivent.
 - `plugin` et `plugin_etat` ne remettent aucun réglage par défaut. Un `effet` sur le même emplacement oublie le plugin, et son état avec lui ; `effet_deplacer` les emmène.

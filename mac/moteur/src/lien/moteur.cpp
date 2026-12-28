@@ -262,6 +262,14 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         else fil_.faire([n = s->scene](ds::ConsoleDS& c) { c.scene(n); });
         // À l'arrêt elle part tout de suite ; sans sortie ouverte, rien d'autre ne le dirait.
         if (!est_ouverte_) dire_place();
+    } else if (const auto* va = std::get_if<msg::PisteVariation>(&m)) {
+        // Pendant l'écoute d'un .sds, c'est la console qui mène : elle n'en a pas.
+        if (!atelier_mene_ || !est_piste(va->tranche) || (va->variation >= sequence::VARIATIONS && va->variation != 255)) {
+            serveur_.envoyer(msg::Ignore{1, va->tranche, va->variation, code});
+            return;
+        }
+        conducteur_.envoyer({.quoi = sequence::Commande::Quoi::variation, .tranche = va->tranche, .rang = va->variation});
+        if (!est_ouverte_) dire_place();
     } else if (const auto* n = std::get_if<msg::Note>(&m)) {
         if (n->velocite > 0 && !sonner()) return;
         if (!est_piste(n->tranche) || n->note > 127) return;
@@ -399,6 +407,13 @@ void Moteur::regler(std::uint8_t tranche, const std::vector<msg::Valeur>& valeur
             return (c.id == reg::id::tranche_muet && est_piste(c.tranche)) || (c.id == reg::id::fut_jeu_muet && c.tranche == PISTE_BATTERIE);
         });
         if (une_coupure && atelier_mene_) dire_ce_qui_joue(jouent_maintenant());
+        const bool une_variation = std::any_of(commandes.begin(), commandes.end(), [](const sequence::Commande& c) {
+            return c.id == reg::id::motif_depart || (c.id >= reg::id::scene_variation_accords && c.id <= reg::id::scene_variation_piste8);
+        });
+        if (une_variation && atelier_mene_) {
+            conducteur_.a_l_arret();
+            dire_les_variations(conducteur_.place());
+        }
         return;
     }
     for (const sequence::Commande& c : commandes) {
@@ -551,16 +566,21 @@ void Moteur::finir_projet() {
     claviers_.suivre(c.morceau->externe);
     claviers_.gamme(gamme_ = c.gamme);
     claviers_.kits(futs_.kits());
+    sequence::Place place;
+    place.tempo = tempo;
+    for (std::size_t i = 0; i < LES_PISTES.size(); i++) place.variations[i].joue = static_cast<std::int8_t>(c.morceau->variation_de(LES_PISTES[i], 0));
+    // Une page qui redit son projet a pu oublier ce qu'elle en savait : ce qu'on dira sera neuf.
+    if (variations_dites_ != variations_de({})) variations_dites_ = {};
     rang_ = conducteur_.charger(std::move(c.morceau));
     atelier_.projet_fin();
     // Au début, à l'arrêt : c'est ce que le séquenceur dira aussi, au tour qui vient.
-    place_ = {};
-    place_.tempo = tempo;
+    place_ = place;
     a_entendre_.clear();
     dire_place();
     jouent_suite_dit_ = {};
     jouent_dit_ = {};           // un projet : l'app veut le savoir, même si rien n'a changé
     dire_ce_qui_joue(jouent_);
+    dire_les_variations(place_);
 }
 
 bool Moteur::sonner() {
@@ -673,7 +693,10 @@ void Moteur::dire_place() {
         lit_ = place_.lecture;
         serveur_.envoyer(position_);
         if (deroule_a_dire()) serveur_.envoyer(deroule_de(deroule_dit_ = place_.deroule));
-        if (!est_ouverte_) dire_ce_qui_joue(jouent);
+        if (!est_ouverte_) {
+            dire_ce_qui_joue(jouent);
+            dire_les_variations(place_);
+        }
         return;
     } else {
         position_ = position_de(fil_.demander([](ds::ConsoleDS& c) { return c.place(); }));
@@ -715,7 +738,25 @@ void Moteur::entendre_la_place() {
         if (a_entendre_.front().projet != rang_) continue;
         place_ = a_entendre_.front().place;
         dire_ce_qui_joue(a_entendre_.front().jouent);
+        dire_les_variations(place_);
     }
+}
+
+msg::Variations Moteur::variations_de(const sequence::Place& p) {
+    msg::Variations m;
+    for (const sequence::VariationDite& v : p.variations) {
+        m.jouent.push_back(octet(v.joue));
+        m.attendent.push_back(v.attend < 0 ? 255 : octet(v.attend));
+        m.mesures.push_back(static_cast<std::uint16_t>(std::clamp<std::int64_t>(v.mesure, 0, 65535)));
+    }
+    return m;
+}
+
+void Moteur::dire_les_variations(const sequence::Place& p) {
+    msg::Variations m = variations_de(p);
+    if (m == variations_dites_) return;
+    serveur_.envoyer(m);
+    variations_dites_ = std::move(m);
 }
 
 void Moteur::dire_ce_qui_joue(std::uint32_t jouent) {
@@ -922,7 +963,10 @@ int Moteur::ronde_du_son() {
         // Tout de suite, pas à la prochaine ronde : d'ici là, une touche se croirait entendue et ne la rouvrirait pas.
         claviers_.carte(false);
         // Une coupure du dernier instant n'a pas eu le temps de s'entendre.
-        if (atelier_mene_) dire_ce_qui_joue(jouent_maintenant());
+        if (atelier_mene_) {
+            dire_ce_qui_joue(jouent_maintenant());
+            dire_les_variations(conducteur_.place());
+        }
         if (derriere_) veiller(true);
         return -1;
     }
@@ -1223,7 +1267,15 @@ void Moteur::lancer_export(const msg::Exporter& e, bool deroule) {
     // d'Importer) : celui de la console, comme l'app l'ouvrirait.
     std::vector<std::uint8_t> projet;
     if (!atelier_mene_) projet = ProjetDit::depuis_ds(fil_.demander([](ds::ConsoleDS& c) { return c.projet(); }), dit_.sons()).en_trames();
-    else projet = deroule ? dit_.en_trames() : dit_.en_trames(jouent_maintenant());
+    else if (deroule) projet = dit_.en_trames();
+    else {
+        // La carte fermée, le séquenceur ; sinon, ce qu'il a dit en dernier.
+        const std::uint32_t jouent = jouent_maintenant();
+        const sequence::Place& p = !est_ouverte_ ? conducteur_.place() : (a_entendre_.empty() ? place_ : a_entendre_.back().place);
+        ProjetDit::Variations variations{};
+        for (std::size_t i = 0; i < variations.size(); i++) variations[i] = octet(p.variations[i].joue);
+        projet = dit_.en_trames(jouent, variations);
+    }
     if (atelier_mene_) plugins_.ajouter_a(projet);
     if (e.quoi > 1 || e.format > 2) pourquoi = "une sorte d'export inconnue";
     else if (d.frequence < outils::FREQUENCE_EXPORT_MIN || d.frequence > outils::FREQUENCE_EXPORT_MAX) pourquoi = "fréquence hors de 44 100 à 96 000 Hz";
