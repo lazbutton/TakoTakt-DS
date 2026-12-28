@@ -26,7 +26,7 @@ L'iPhone debout règle un son par ses dessins : un doigt posé sur l'iris tourne
 - **Une case éteinte** (`vain`) ne ferait rien : FM hors du mélange FM, DETUNE d'une voix seule.
 - **Le doigt sur le dessin** : glisser règle ce qu'on a choisi, sinon la première case du groupe (CUTOFF pour FILTER, RATE pour LFO) ; un toucher choisit la molette de la colonne touchée. La liste des effets a le même doigt.
 - **Un seul cadre à l'écran** : les cartouches des dessins (le nom de la piste, celui du son) sont ôtés par `epure.ts`, sans rien changer dans `pupitre/ecrans/`.
-- **La liste des sons** n'écrit rien tant que le doigt ne s'est pas levé sur un nom ou une étoile. Repris par le système, il rend le son d'avant. Prendre un son passe par `prendre.ts` : en sourdine, et pour le bras où était le doigt, même si l'on en touche un autre pendant que le son arrive.
+- **La liste des sons** n'écrit rien tant que le doigt ne s'est pas levé sur un nom ou une étoile. Repris par le système, il rend le son d'avant. Prendre un son passe par `prendre.ts` : en sourdine, et pour le bras où était le doigt, même si l'on en touche un autre pendant que le son arrive. Le bras a pu changer de type entre-temps : ni `prendre.ts` ni `essayer.ts` ne donnent alors un instrument à un kit.
 - **La chaîne se touche** : choisir, retoucher ouvre la liste, tenir éteint, tirer emmène.
 - **Un lien ne s'ôte pas ici** : DEPTH ou AMOUNT à zéro le fait taire, sans claquement. TO passe d'un but à l'autre et rend la quantité si l'on revient.
 - **La chaîne** : huit places sur une rangée, chacune large comme un bras, l'effet en quatre lettres. Les noms viennent de `textes/bras-sound.ts`, dans l'ordre de la liste. Un plugin posé sur le Mac se montre et ne se touche pas.

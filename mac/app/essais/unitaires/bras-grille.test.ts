@@ -33,7 +33,7 @@ import {
   voir,
   type Vue,
 } from '../../src/interface/bras/grille/loi';
-import { estEcrite, uneIdee } from '../../src/interface/bras/idee-loi';
+import { estEcrite, uneAutreIdee, uneIdee } from '../../src/interface/bras/idee-loi';
 import { echelon, gammeDe } from '../../src/interface/ecrans/morceau/gamme';
 import { versCela } from '../../src/interface/ecrans/pas/motifs';
 import {
@@ -175,6 +175,24 @@ describe('une idée', () => {
           faites++;
         }
     expect(faites).toBeGreaterThan(350);
+  });
+  it('AGAIN en donne toujours une autre que celle qu’on entend, et que ce qui est écrit', () => {
+    let redites = 0;
+    for (const p of [DEPART, ...[0, 1, 2, MELODIE, KIT].map(vide)])
+      for (const { tranche } of lesPistes(p))
+        for (const variation of [0, 3]) {
+          let [graine, deja]: [number, Operation | null] = [0, null];
+          const joue = (o: Operation | null): string => JSON.stringify(faire(p, o).pistes[tranche]);
+          for (let i = 0; i < 25; i++) {
+            const depart = graine;
+            const x: Operation = la(uneAutreIdee(p, tranche, variation, deja, () => ++graine)).operation;
+            redites += graine - depart - 1;
+            expect(joue(x), `${tranche} ${variation} ${i}`).not.toBe(joue(deja));
+            deja = x;
+          }
+        }
+    // Sans quoi l'essai ne dirait rien : des graines qui se suivent se redisent bien.
+    expect(redites).toBeGreaterThan(0);
   });
   it('emplit une variation vide, et la même graine redit la même', () => {
     for (const tranche of [0, 1, 2, MELODIE, KIT]) {
