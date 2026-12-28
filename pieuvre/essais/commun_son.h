@@ -71,9 +71,52 @@ static void son_bas(const son_etat_t *E)
     snprintf(t, sizeof t, "%s-cases", e); compare(t, e, BAS, E->x1, 79, 256 - E->x1, autres ? 34 : 79, MOYEN_INTERFACE);
     if (autres) { snprintf(t, sizeof t, "%s-cases-2", e); compare(t, e, BAS, E->x2, 119, 256 - E->x2, 34, MOYEN_INTERFACE); }
 }
+// Le haut de ces états : le dessin, puis la bande sans le nom du son (ici CUSTOM). À côté, et pourquoi : l'iris (la maquette compte la coupure
+// de 0 à 100, il n'est pas ouvert pareil), ce que trace le patineur (ici, les vraies notes de la piste), l'onde du premier oscillateur en FM
+// (ici un sinus, ce qu'on entend).
+static void son_haut(const son_etat_t *E)
+{
+    char t[64]; const char *e = E->etat; son_aller(E);
+    // (de grandes lettres fines, seules dans leur place : leur bord compte plus qu'au milieu d'un dessin)
+    const double moyen = E->champ == P_COUPURE || E->champ == P_GLISSE ? 7 : MOYEN_DESSIN;
+    #define LA(nom, x, y, l, h) do { snprintf(t, sizeof t, "%s-haut%s", e, nom); compare(t, e, HAUT, x, y, l, h, moyen); } while (0)
+    if (E->champ == P_COUPURE) { LA("", 0, 60, 66, 84); LA("-2", 190, 60, 66, 84); }
+    else if (E->champ == P_GLISSE) { LA("", 70, 18, 60, 42); LA("-2", 0, 106, 120, 38); }
+    else if (E->champ == P_FM) { LA("", 100, 17, 156, 127); LA("-2", 0, 100, 100, 44); LA("-3", 0, 17, 100, 40); }
+    else LA("", 0, 17, 256, 127);
+    LA("-bande", 0, 145, 256, 12); if (E->champ != P_FM) LA("-bande-2", 100, 157, 156, 18);     // (le jeu y dit « TRI FM TRI », la maquette toujours « + »)
+    #undef LA
+    verifier(marge(HAUT, 0, 191), e);
+}
+// Un vrai morceau : ce que montre chaque case d'OSC, de FILTER et de MORE, à l'arrêt puis en lecture. Rien dans la marge, un cadre.
+static void son_vivant(const char *nom, int piste)
+{
+    static const struct { const char *nom; int groupe, sous, champ; } CASES[] = { { "osc", GROUPE_OSC, 0, P_MIX }, { "glide", GROUPE_OSC, 0, P_GLISSE }, { "filter", GROUPE_FILTRE, 0, P_RESO }, { "lofi", GROUPE_PLUS, 0, P_LOFI },
+        { "sub", GROUPE_PLUS, 0, P_SUB }, { "clip", GROUPE_PLUS, 0, P_SATUR_SORTE }, { "voix", GROUPE_PLUS, 1, P_ECART } };
+    char t[64];
+    for (int joue = 0; joue < 2; joue++)
+    {
+        if (!joue) { toucher(W_ONGLET, 2); if (piste) toucher(W_PISTE, piste); } else { touche(KEY_START); attendre(150); }
+        for (int i = 0; i < 7; i++)
+        {
+            toucher(W_GROUPE, CASES[i].groupe); if (CASES[i].groupe == GROUPE_PLUS) toucher(W_BOUTON, B_SOUS_PAGE + CASES[i].sous);
+            uint8_t *v = &P.pistes[piste].patch.p[CASES[i].champ]; const uint8_t avant = *v; toucher(W_CHAMP, F_PARAM + CASES[i].champ); *v = avant;
+            attendre(joue ? 40 + 7 * i : 200); snprintf(t, sizeof t, "%s-%d-%s-%s", nom, piste, CASES[i].nom, joue ? "joue" : "arret"); ecrans("son", t); cadres(t); verifier(marge(HAUT, 0, 191), t);
+        }
+        if (joue) { touche(KEY_START); attendre(60); }
+    }
+}
+static void son_ouvrir(const char *fichier)
+{
+    static uint8_t octets[sizeof(projet_t) + 64]; FILE *F = fopen(fichier, "rb"); const size_t n = F ? fread(octets, 1, sizeof octets, F) : 0; if (F) fclose(F);
+    demarrer(); if (!n || !projet_relire(octets, n, &P)) { verifier(false, fichier); return; } seq_init(&P); attendre(92);
+}
 static void essai_son(void)
 {
     // le son de la démo tel quel : son nom
-    demarrer(); attendre(92); toucher(W_ONGLET, 2); toucher(W_CHAMP, F_PARAM + P_MIX); attendre(200); compare("son-nom", "son-osc-2", BAS, 0, 0, 256, 79, MOYEN_INTERFACE);
+    demarrer(); attendre(92); toucher(W_ONGLET, 2); toucher(W_CHAMP, F_PARAM + P_MIX); attendre(200); compare("son-nom", "son-osc-2", BAS, 0, 0, 256, 79, MOYEN_INTERFACE); compare("son-nom-bande", "son-osc-2", HAUT, 0, 145, 256, 30, MOYEN_INTERFACE);
+    for (int i = 0; i < 9; i++) son_haut(&SONS_BAS[i]);
     for (int i = 0; i < (int)(sizeof SONS_BAS / sizeof SONS_BAS[0]); i++) son_bas(&SONS_BAS[i]);
+    demarrer(); attendre(92); for (int p = 0; p < 4; p++) son_vivant("demo", p);
+    son_ouvrir("../../morceaux/red_blue.sds"); for (int p = 0; p < 4; p++) son_vivant("red", p);
 }

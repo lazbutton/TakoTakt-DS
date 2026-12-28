@@ -72,11 +72,11 @@ dessin_t dessin_roue;           // Live : Jouer, Scènes, Mixage. Tout est dans 
 dessin_t dessin_tenus;          // Live : Tenir. v : le filtre, BREAK, ROLL, ECHO, de 0 à 100
 dessin_t dessin_kaleidoscope;   // Live : Tenir, une table ou un nuage. v : -, la place (0 à 100), -, -
 // P20
-dessin_t dessin_balance;        // Son : OSC, et TONE. v : OSC 1, OSC 2, SEMI, DETUNE
-dessin_t dessin_patineur;       // Son : GLIDE et MODE. v : MODE, GLIDE, -, -
+dessin_t dessin_balance;        // Son : OSC, et TONE. v : OSC 1, OSC 2, SEMI, DETUNE ; plus : son.h, comme les quatre qui suivent
+dessin_t dessin_patineur;       // Son : GLIDE et MODE. v : MODE, GLIDE (en ms), -, -
 dessin_t dessin_spirographe;    // Son : VOICE, SUB. v : OSC 1, UNISON, SPREAD, SUB
-dessin_t dessin_colline;        // Son : LO-FI. v : les bits, la fréquence, -, la dose
-dessin_t dessin_ampoule;        // Son : CLIP. v : la sorte, le gain, -, la dose
+dessin_t dessin_colline;        // Son : LO-FI. v : les bits, la fréquence (en centaines de Hz), -, la dose
+dessin_t dessin_ampoule;        // Son : CLIP. v : la sorte, DRIVE, -, -
 // P21
 dessin_t dessin_montagnes;      // Son : ENV. v : ATTACK, DECAY, SUSTAIN, RELEASE
 dessin_t dessin_bateau;         // Son : LFO. v : SHAPE, RATE (en notes), la dose, -
