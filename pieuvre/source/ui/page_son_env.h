@@ -147,3 +147,24 @@ static void haut_son_lfo(const uint8_t *p, couleur_t c, bool eclaire)
     }
     d_clip_tout();
 }
+
+// L'écran du haut des deux onglets (l'aiguillage : HAUTS_SON, page_son.h) : l'ancien, en attendant.
+static void bande_env(void)
+{
+    bande_resume();
+}
+
+static void haut_env(void)
+{
+    haut_son_avant();
+}
+
+static void bande_lfo(void)
+{
+    bande_resume();
+}
+
+static void haut_lfo(void)
+{
+    haut_son_avant();
+}

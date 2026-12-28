@@ -255,7 +255,11 @@ static void case_reglage(int id, int x, int y, int l, int h, int options, couleu
         mot(&V, FIN_18, cx, PX(y + h - 27), t, encre, MILIEU);
     else
     {
-        const int taille = tenir(t, sizeof(t), l - 10);
+        // (en petit, un mot peut venir un peu plus près des bords : SQUARE tient dans une case de 50)
+        const bool ample = largeur_mot(MOT_10, t) <= PX(l - 10);
+        if (!ample)
+            tenir(t, sizeof(t), l - 6);
+        const int taille = ample ? MOT_10 : MOT_7;
         mot(&V, taille, cx, PX(y + (petit ? (nom[0] ? 13 : 5) : h - 22) + (taille == MOT_7)), t, encre, MILIEU);
     }
     if (options & R_ADRESSE)

@@ -822,3 +822,14 @@ static void grain_donne(int piste)
     if (!sien)
         GN.page = PAGE_G_LECTURE;
 }
+
+// L'onglet Grain (l'aiguillage : HAUTS_SON, page_son.h) : l'ancien écran du haut, en attendant.
+static void bande_grain(void)
+{
+    bande_resume();
+}
+
+static void haut_grain(void)
+{
+    haut_son_avant();
+}
