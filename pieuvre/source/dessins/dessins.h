@@ -89,6 +89,14 @@ dessin_t dessin_piano;          // Son : le piano. Tout est dans `plus`
 dessin_t dessin_goutte;         // Son : un fût. v : TUNE, TONE, DECAY, LEVEL
 dessin_t dessin_ciseaux;        // Son : un sample, un fût en sample. v : le début de la boucle, sa fin, -, -
 
+// La feuille de brouillon : les points d'un trait, le temps de le tracer. La même pour tous les dessins (un `static` à soi prend sa place
+// pour toujours) ; `mini_pieuvre` et les tampons n'y écrivent que pendant leur propre appel : ne rien y garder d'un appel à l'autre.
+#define BROUILLON 256
+extern pt_t brouillon[BROUILLON];
+
+// Rendre la main au son entre deux traits : un dessin qui peut dépasser 6 ms souffle au milieu (jamais plus de 10 ms sans).
+static inline void souffler(void) { if (dessin_pause) dessin_pause(); }
+
 // Une valeur telle qu'on la lit : ce que l'écran du bas en dit, sinon son nombre, écrit dans `t`
 static inline const char *dit(const etat_t *E, int i, char t[8]) { return E->dits[i] ? E->dits[i] : nombre(t, E->v[i], false); }
 

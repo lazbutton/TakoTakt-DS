@@ -14,6 +14,7 @@
 // - `haut_du` dit s'il faut redessiner : l'état a changé (`v`, `actif`, `piste`, `cachette`), ou le dessin vit (le dernier argument)
 //   et la cadence le permet (cadence.h). Son troisième argument : une signature de tout ce qu'il montre d'autre (un nom, `plus`), 0
 //   s'il n'y a rien. `haut_dessin` vide la place (248 × 124 pixels) et lui donne la musique (MUSIQUE).
+// - Ce qui coûte à relever (un motif) se relève après `if (haut_attend()) return;`.
 // - `elle()` : la pieuvre se montre à l'arrêt, jamais plus d'une fois par écran.
 // - Un moment (passages.h) prend la place du dessin une seconde ou deux ; la bande reste.
 // - Marges : 4 pixels pour les traits, 6 pour les mots. Le dessin ne sort pas de sa place ; l'essai compte les pixels dans la marge.
@@ -110,6 +111,7 @@ static uint32_t sig_etat(const etat_t *E)
 static struct
 {
     uint32_t etat, image;
+    bool demandee;                  // haut_attend a déjà demandé la zone à cette image, et il faut la redessiner
 } HD;
 
 static bool image_due(uint32_t s, bool vit)
@@ -122,12 +124,27 @@ static bool image_due(uint32_t s, bool vit)
         HD.etat = s;
         HD.image++;
     }
-    return zone(cle(W_DECOR, 101), sig(HD.image, 1));
+    const bool deja = HD.demandee;
+    HD.demandee = false;
+    return deja || zone(cle(W_DECOR, 101), sig(HD.image, 1));
+}
+
+// En lecture, tant que ce n'est pas l'heure de l'image suivante : rien à faire, pas même relever ce que le dessin montre (seize pas et leurs
+// notes, soixante fois par seconde, coûteraient un centième du processeur). À appeler d'abord ; vrai : la page rend la main.
+static bool haut_attend(void)
+{
+    if (!seq_joue() || cadence_prete())
+        return false;
+    // (l'écran vient d'être oublié : la même image, tout de suite. Une zone ne se demande qu'une fois par passage : deux, et tout l'écran se
+    // referait sans fin)
+    HD.demandee = zone(cle(W_DECOR, 101), sig(HD.image, 1));
+    return !HD.demandee;
 }
 
 static bool haut_du(dessin_t *dessin, const etat_t *E, uint32_t s, bool vit)
 {
-    return image_due(sig(sig(sig_etat(E), s), (uint32_t)(uintptr_t)dessin), vit);
+    // (`vit` en est : quand la lecture s'arrête, le dessin prend son image de repos, même si rien d'autre n'a changé)
+    return image_due(sig(sig(sig(sig_etat(E), s), (uint32_t)(uintptr_t)dessin), vit), vit);
 }
 
 static void haut_dessin(dessin_t *dessin, const etat_t *E)
@@ -178,6 +195,16 @@ static void bande_progression(void)
     const vue_t R = vue_teinte(&V, ROSE), F = vue_gras(&V, PART(0.7));
     if (traits)
         place_neuve(HAUT, 0, 166, LARGEUR, 9);
+    // Les noms trop longs pour leur place : en petites capitales, ou tous en petites lettres fines dès que l'un d'eux le demande (elles sont
+    // plus étroites, et les capitales n'ont pas de « m » : Cm y serait CM)
+    bool fines = false;
+    for (int i = 0; noms && i < P->nb_accords; i++)
+    {
+        char b[24];
+        const int w = PX(l) * P->accords[i].duree / total;
+        nom_accord(&P->accords[i], b);
+        fines |= largeur_mot(FIN_18, b) > w - PX(8) && (strchr(b, 'm') || largeur_mot(MOT_10, b) > w - PX(6));
+    }
     for (int i = 0, x = PX(G_HAUT); i < P->nb_accords; i++)
     {
         const int w = PX(l) * P->accords[i].duree / total, y = PX(BANDE_Y + 24), gris = i == ici ? BLANC : FAIBLE;
@@ -187,8 +214,10 @@ static void bande_progression(void)
             nom_accord(&P->accords[i], b);
             if (largeur_mot(FIN_18, b) <= w - PX(8))
                 mot(&V, FIN_18, x + PX(5), PX(BANDE_Y + 1), b, gris, GAUCHE);
-            else if (largeur_mot(MOT_10, b) <= w - PX(6))
+            else if (!fines && largeur_mot(MOT_10, b) <= w - PX(6))
                 mot(&V, MOT_10, x + PX(5), PX(BANDE_Y + 8), b, gris, GAUCHE);
+            else if (largeur_mot(FIN_9, b) <= w - PX(6))
+                mot(&V, FIN_9, x + PX(5), PX(BANDE_Y + 9), b, gris, GAUCHE);
         }
         if (traits)
             trait(i == ici ? &R : &F, (pt_t[3]){ pt(x, y - PX(4)), pt(x, y), pt(maxi(x, x + w - PX(4)), y) }, 3, i == ici ? BLANC : FOND);

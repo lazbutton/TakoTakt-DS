@@ -15,6 +15,9 @@
 #include <stdint.h>
 
 #include "../../../source/ds/images.h"
+// En attendant leur fiche, les anciennes pages se passent de deux des anciennes polices, la grasse et celle des titres (14 Ko) : la place
+// de ce qu'on ajoute.
+#define POLICE_FORTE POLICE_TEXTE
 #include "../trait/ecrans.h"
 #include "../trait/trait.h"
 

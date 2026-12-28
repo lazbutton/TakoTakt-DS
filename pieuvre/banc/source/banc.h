@@ -8,4 +8,5 @@ static inline unsigned us(int fois) { return (unsigned)(timerTicks2usec(cpuEndTi
 #define TOURS 10
 void banc_poulpe(void);
 void banc_moments(void);
+void banc_pas(void);
 #endif

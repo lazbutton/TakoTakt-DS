@@ -421,7 +421,6 @@ bool zones_changees(void)
     return change;
 }
 
-void (*dessin_pause)(void);
 
 static bool a_redessiner(uint32_t cle, uint32_t signature)
 {

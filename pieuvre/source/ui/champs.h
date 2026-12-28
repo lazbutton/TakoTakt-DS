@@ -563,6 +563,8 @@ static void champ_valeur(int id, int v, char *t, int taille)
     champ_texte(id, v, b);
     if (id == F_SAMPLE)
         snprintf(t, (size_t)taille, "%s", b);        // le nom d'un fichier : à lui
+    else if (id == F_ETENDUE)
+        snprintf(t, (size_t)taille, "%d", v);        // « 2 oct. » : son nom le dit déjà
     else if (id == F_QUALITE && b[0] == 'm' && strncmp(b, "maj", 3))
         snprintf(t, (size_t)taille, "MIN%.12s", b + 1);
     else

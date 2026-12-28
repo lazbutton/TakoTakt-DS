@@ -41,7 +41,7 @@ static void reglages_projet(void)
         sous(0, 25, LARGEUR, 34);
         int w = tx(6, 37, &POLICE_CAPITALE, C_LEGENDE, "EN COURS");
         tx_l(10 + w, 37, 240 - w, &POLICE_PETITE, C_LEGENDE, entete_);
-        w = tx_l(6, 54, 244, &POLICE_TITRE, C_TEXTE, P->nom);
+        w = tx_l(6, 54, 244, &POLICE_FORTE, C_TEXTE, P->nom);
         if (!enregistre && w < 140)
             tx(12 + w, 54, &POLICE_PETITE, C_LEGENDE, "pas encore enregistré");
         d_clip_tout();

@@ -1,6 +1,8 @@
 // Les vues, et les formes toutes faites : voir trait.h.
 #include "trait.h"
 
+void (*dessin_pause)(void);
+
 // L'épaisseur d'un trait de dessin (`gras` de toile-hd.js) : 1,12 point, à deux pixels par point et en dessous.
 #define GRAS_DESSIN(z) ((uint16_t)((287 * (z) + 8) >> 4))
 
