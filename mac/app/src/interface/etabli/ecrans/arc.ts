@@ -1,9 +1,23 @@
 // L'HARMONIE : un arc. Plus l'accord est loin de la maison, plus la corde est tirée ; à la maison, elle est au repos. On
 // tire la corde, l'accord suit. En bas, les quatre accords ; en pointillé, celui que l'app essaierait à cette place, et où
 // il tirerait.
-// Porté de outils/maquettes_etabli/ecrans/arc.js, sans rien y changer.
+// Porté de outils/maquettes_etabli/ecrans/arc.js. En plus d'elle, et sans rien y changer quand on ne le demande pas
+// (S431) : quels accords on voit quand le morceau en a plus de quatre (« page ») ; et un nom trop long pour sa place
+// (« Bmaj7 ») s'y écrit plus petit : ceux de la maquette y tiennent tous.
 import type { Fine } from '../../pupitre/ecrans/toile-hd.js';
-import { bezier, cadre, fin, finAuCentre, largeurPetit, mel, petit, type Point } from './outils.js';
+import {
+  bezier,
+  cadre,
+  fin,
+  finAuCentre,
+  largeurFin,
+  largeurPetit,
+  mel,
+  petit,
+  petitADroite,
+  petitAuCentre,
+  type Point,
+} from './outils.js';
 
 const X = 91;
 const Y = 23;
@@ -14,6 +28,17 @@ export const main = (q: number): number => X - 3 - 30 * q;
 export const tensionA = (x: number): number => (X - 3 - x) / 30;
 
 const pointe = (q: number, s: number): Point => [X - 3 * q, Y + s * (HAUT - 3.2 * q)];
+
+/** La hauteur d'une lettre, pour un rayon de un. */
+const PIED = 4;
+/** La taille d'un nom pour qu'il tienne sur « large » : la sienne, ou moins ; et de combien descendre pour garder son pied. */
+function ajuste(nom: string, r: number, large: number): { r: number; dy: number } {
+  let t = r;
+  while (t > 1 && largeurFin(nom, t) > large) t -= 0.25;
+  return { r: t, dy: (r - t) * PIED };
+}
+/** La place du nom qu'on règle, en haut à gauche, et d'un accord dans sa colonne. */
+const [GRAND, COLONNE] = [52, 30];
 
 export interface Etat {
   /** Le nom des quatre accords, et leur tension de 0 à 1. */
@@ -29,6 +54,8 @@ export interface Etat {
   readonly tire?: number | undefined;
   /** Ceux à qui l'app a quelque chose à proposer. */
   readonly aide?: readonly number[];
+  /** « 2/3 » : les accords vont par quatre. */
+  readonly page?: string;
 }
 /** La place de ce que l'app propose, qu'on touche pour le prendre. */
 export interface Zone {
@@ -38,7 +65,7 @@ export interface Zone {
   readonly h: number;
 }
 
-export function dessiner(T: Fine, { accords, tensions, choisi, joue, propose, tire, aide }: Etat): Zone | null {
+export function dessiner(T: Fine, { accords, tensions, choisi, joue, propose, tire, aide, page }: Etat): Zone | null {
   const q = tire ?? tensions[choisi] ?? 0;
   const m = main(q);
   const [haut, bas] = [-1, 1].map((s): Point[] => {
@@ -85,11 +112,17 @@ export function dessiner(T: Fine, { accords, tensions, choisi, joue, propose, ti
     petit(T, Math.round(x + 3), Y - 2, nom, 15);
     zone = { x: x - 2, y: Y - 7, l: w + 6, h: 15 };
   }
-  fin(T, 1, 1, accords[choisi] ?? '', 4, 15);
+  const nom = accords[choisi] ?? '';
+  fin(T, 1, 1, nom, ajuste(nom, 4, GRAND).r, 15);
+  if (page !== undefined) petitADroite(T, 126, 3, page, 7);
   petit(T, 1, 23, q > 0.62 ? 'TENSE' : q > 0.05 ? 'AWAY' : 'HOME', 7);
   accords.forEach((a, i) => {
     const cx = 16 + i * 32;
-    finAuCentre(T, cx, 50, a, 3, i === joue || (joue < 0 && i === choisi) ? 15 : 7);
+    const { r, dy } = ajuste(a, 3, COLONNE);
+    const gris = i === joue || (joue < 0 && i === choisi) ? 15 : 7;
+    // Les plus longs de tous (« F#mMaj7 ») : en petites capitales.
+    if (largeurFin(a, r) > COLONNE + 1) petitAuCentre(T, cx, 57, a, gris, largeurPetit(a) > COLONNE ? 0.5 : 1);
+    else finAuCentre(T, cx, 50 + dy, a, r, gris);
     if (i === choisi)
       T.trait(
         [

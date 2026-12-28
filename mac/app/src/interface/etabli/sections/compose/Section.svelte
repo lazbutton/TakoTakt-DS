@@ -8,11 +8,14 @@
 <script lang="ts" module>
   import { atelier } from '../../../etat/atelier.svelte';
   import { etabli } from '../../../etat/etabli.svelte';
-  import { pageDUnPas } from '../../../pupitre/pages';
+  import { pageDe, pageDUnAccord, pageDUnPas } from '../../../pupitre/pages';
+  import { ETABLI_ACCORDS as A } from '../../../textes/etabli-chords';
   import { ETABLI_NOTES as N } from '../../../textes/etabli-notes';
   import { ETABLI_PARTS as P } from '../../../textes/etabli-parts';
   import { cleDeLaPlace } from '../../places';
   import type { PageDeSection } from '../../plan/pages';
+  import { rangChoisi } from './chords/accords';
+  import { vignetteDeLArc } from './chords/vignette';
   import { laGrille } from './notes/gestes.svelte';
   import { vignette } from './notes/vignette';
   import { vignetteDuGue } from './parts/vignette';
@@ -22,6 +25,13 @@
   const REGLER = 1;
   const VOLETS = ['arc', 'flute', 'escargot', 'grenouille', 'nid'] as const;
   type Volet = (typeof VOLETS)[number];
+  const NOMS: Readonly<Record<Volet, string>> = {
+    arc: A.accords,
+    flute: A.accord,
+    escargot: A.longueur,
+    grenouille: A.arpege,
+    nid: N.cetteNote,
+  };
   const CLE = cleDeLaPlace(PAGE, REGLER);
 
   /** Sur un téléphone : la rangée du morceau et des accords, celle de la grille. */
@@ -34,6 +44,19 @@
 
   export const auPlan: readonly PageDeSection[] = [
     { nom: P.nom, aller: () => etabli.amener(PAGE, RANGEES.morceau), libre: vignetteDuGue, unites: 128 },
+    { nom: A.accords, aller: () => versLeVolet('arc'), libre: vignetteDeLArc, unites: 128 },
+    { nom: A.accord, aller: () => versLeVolet('flute'), brique: () => pageDUnAccord(rangChoisi(), -1) },
+    {
+      nom: A.longueur,
+      aller: () => versLeVolet('escargot'),
+      brique: (p) => pageDe(p, { tranche: atelier.piste, rang: 0, id: 'motif.longueur' }),
+    },
+    {
+      nom: A.arpege,
+      pour: 'inst',
+      aller: () => versLeVolet('grenouille'),
+      brique: (p) => pageDe(p, { tranche: atelier.piste, rang: 0, id: 'motif.sens' }),
+    },
     {
       nom: N.cetteNote,
       pour: 'inst',
@@ -59,6 +82,8 @@
   import Lieu from '../../Lieu.svelte';
   import type { Acte, Place, Pose } from '../../places';
   import { enAttente } from './attente.svelte';
+  import Arc from './chords/Arc.svelte';
+  import Reglages from './chords/Reglages.svelte';
   import Grille from './notes/Grille.svelte';
   import Note from './notes/Note.svelte';
   import { copier, plein, retirer } from './parts/gestes';
@@ -89,7 +114,7 @@
 
   const places = $derived<readonly Place[]>([
     { ecrans: [{ id: 'gue', noms: [P.nom], actes: desParties }] },
-    { ecrans: [{ id: 'nid', noms: [N.cetteNote] }] },
+    { ecrans: VOLETS.map((id) => ({ id, noms: [NOMS[id]] })) },
     {
       large: true,
       ecrans: [{ id: 'grille', noms: [atelier.kit ? N.rythme : N.notes], actes: [{ mot: N.vider, faire: vider }] }],
@@ -117,6 +142,10 @@
       />
     {:else if e.id === 'gue'}
       <Parts {pose} />
+    {:else if e.id === 'arc'}
+      <Arc {pose} />
+    {:else if e.id === 'flute' || e.id === 'escargot' || e.id === 'grenouille'}
+      <Reglages quoi={e.id} {pose} />
     {:else if e.id === 'nid'}
       <Note {pose} />
     {:else if e.id === 'tako' && Tako !== undefined}

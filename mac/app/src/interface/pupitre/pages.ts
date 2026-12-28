@@ -908,3 +908,9 @@ export function pageDuCode(p: Projet, tranche: number, rangDuReglage: number, co
 }
 /** Le nom d'un fût, écrit court. */
 export const nomDuFut = (fut: number): string => FUTS[fut] ?? '';
+
+/** Le type que montre la flûte pour une qualité de l'app (vingt et une, dans les douze du dessin), et, à l'envers, la
+ * première qualité de chaque type : ce qu'écrit l'établi quand on tourne TYPE (S431). */
+export const TYPES_DE_LA_FLUTE = 12;
+export const typeDeLaQualite = (qualite: number): number => QUALITES[qualite] ?? 0;
+export const qualiteDuType = (type: number): number => Math.max(QUALITES.indexOf(type), 0);

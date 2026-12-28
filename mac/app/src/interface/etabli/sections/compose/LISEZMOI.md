@@ -7,6 +7,7 @@ COMPOSE de l'établi (S430 à S432, `mac/PLAN-IPHONE.md`) ; planches `Compose…
 | `Section.svelte`    | les places, les volets, ce que COMPOSE dit au plan ; CLEAR                                                |
 | `attente.svelte.ts` | `enAttente` : ce que l'app propose pour la piste, qu'on entend sans qu'il soit écrit                      |
 | `parts/`            | PARTS, le gué (S430)                                                                                      |
+| `chords/`           | CHORDS (l'arc), CHORD (la flûte), LENGTH (l'escargot), ARP (la grenouille) (S431)                         |
 | `notes/`            | la grille (NOTES, PATTERN) et THIS NOTE                                                                   |
 | `tako/Tako.svelte`  | ASK TAKO (S434) : se pose seul, dans la colonne à droite de la grille ; tant qu'il manque, elle est noire |
 
@@ -64,6 +65,15 @@ Elle dessine par `etabli/ecrans/grille.ts` et écrit par les lois de la grille d
 - **Tirer une pile** compte depuis le morceau d'avant le geste : redescendre rend les pistes qu'on avait. Il en reste toujours une.
 - **Le nombre** se touche sur toute la hauteur sous l'eau (38 points sur l'iPhone).
 
+## Les accords et le motif (CHORDS, CHORD, LENGTH, ARP)
+
+- **L'arc et la flûte règlent le même accord du morceau** : `rangChoisi()` de `chords/accords.ts`, gardé avec le morceau (`etabli.quelDe('arc')`). Le changer d'un côté le montre de l'autre. À l'arrêt, on l'entend, comme dans la palette du Mac.
+- **La corde** pose l'accord de la tonalité dont la tension est la plus proche (`oreille.accordALaTension`) : deux accords de même tension n'en font qu'un sous le doigt, CHORD donne l'autre. Le renversement, l'octave et la durée restent.
+- **Plus de quatre accords** : ils vont par quatre, « 2/3 » en haut à droite ; glisser le long de la ligne passe de l'un à l'autre. En ajouter, en ôter, changer leur durée : sur le Mac.
+- **TYPE** : le dessin a douze types, l'app vingt et une qualités (`typeDeLaQualite`, `qualiteDuType` de `pupitre/pages.ts`). Un accord garde la sienne tant qu'on ne tourne pas TYPE.
+- **LENGTH** : tourner change la longueur pas par pas, la toucher va à la mesure d'après. Ce que le motif gagne redit ce qu'on y entendait.
+- **ARP** n'a rien à régler sur un kit, et le dit.
+
 ## Essayer
 
-`npx vitest run essais/unitaires/etabli-notes.test.ts` (les gestes et leurs annulations, les verrous, les pages, les propositions, les touchers) ; `essais/app/etabli-notes.test.ts` devant le vrai moteur (la file de l'app), photos dans `mac/build/etabli-photos/compose-…`. Une case se trouve par `data-grille`, `data-lignes`, `data-pas` et `mesures()`. PARTS : `essais/unitaires/etabli-parts.test.ts`, `essais/app/etabli-parts.test.ts` (photos `parts-…`).
+`npx vitest run essais/unitaires/etabli-notes.test.ts` (les gestes et leurs annulations, les verrous, les pages, les propositions, les touchers) ; `essais/app/etabli-notes.test.ts` devant le vrai moteur (la file de l'app), photos dans `mac/build/etabli-photos/compose-…`. Une case se trouve par `data-grille`, `data-lignes`, `data-pas` et `mesures()`. PARTS : `essais/unitaires/etabli-parts.test.ts`, `essais/app/etabli-parts.test.ts` (photos `parts-…`). Les accords : `essais/unitaires/etabli-chords.test.ts`, `essais/app/etabli-chords.test.ts` (au spectre, la basse joue l'accord tiré ; photos `chords-…`).
