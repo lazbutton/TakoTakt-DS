@@ -41,6 +41,30 @@ describe('SOUND, le fil des étapes', () => {
     const la = (nom: string): Promise<boolean> => e.page(`window.bouton(${JSON.stringify(nom)}) !== undefined`);
     expect(await la(T.dire.comparer)).toBe(false);
     const avant = await e.valeur(COUPURE);
+    // L'image de chaque onglet : celles qui changent quand un réglage de leur écran bouge.
+    const images = (): Promise<Record<string, string>> =>
+      e.page(`Object.fromEntries([...document.querySelectorAll('[data-etape]')]
+        .map((b) => [b.dataset.etape, b.querySelector('canvas').toDataURL()]))`);
+    const REGLAGES = {
+      pick: 'tranche.volume',
+      source: 'osc1.onde',
+      shape: 'env_ampli.attaque',
+      motion: 'lfo1.forme',
+    } as const;
+    for (const [etape, id] of Object.entries(REGLAGES)) {
+      const la = await images();
+      const vaut = await e.valeur({ tranche: 0, rang: 0, id });
+      const autre = { 'tranche.volume': 0, 'osc1.onde': 1, 'env_ampli.attaque': 2500, 'lfo1.forme': 1 }[id];
+      expect(vaut, id).not.toBe(autre);
+      await e.page(`${ETAT}.atelier.regler(${JSON.stringify({ tranche: 0, rang: 0, id })}, ${autre})`);
+      await new Promise((suite) => setTimeout(suite, 120));
+      const ici = await images();
+      expect(
+        Object.keys(ici).filter((x) => ici[x] !== la[x]),
+        id,
+      ).toContain(etape);
+      await e.annuler();
+    }
     await e.glisser('iris', 0, -30);
     const apres = await e.valeur(COUPURE);
     expect(apres).toBeLessThan(avant);
@@ -251,6 +275,24 @@ describe('PICK, la carte du ciel', () => {
     await e.nom(P.fermer);
     expect(await e.ecrans()).toEqual(['ciel', 'joue']);
   });
+
+  it.each([
+    [734, 372],
+    [712, 354],
+    [667, 375],
+  ])(
+    '%i × %i : dans les marges d’un vrai téléphone, le nom se coupe et les onglets gardent leurs 44 points',
+    async (l, h) => {
+      const e = await ouvrirEtabli(`pick-${l}`, [l, h], { doigt: true });
+      expect(await e.debordements()).toEqual([]);
+      expect(await e.cibles()).toEqual([]);
+      await e.nom(T.dire.varier);
+      await e.attendre('COMPARE', `window.bouton(${JSON.stringify(T.dire.comparer)}) !== undefined`);
+      expect(await e.debordements()).toEqual([]);
+      expect(await e.cibles()).toEqual([]);
+      await photographier(e, `pick-${l}`);
+    },
+  );
 
   it.each(['ipad', 'mac'] as const)('%s : le fil, le ciel et les noms tiennent', async (taille) => {
     const e = await ouvrirEtabli(`pick-${taille}`, TAILLES[taille]);

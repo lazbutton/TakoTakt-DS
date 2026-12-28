@@ -78,7 +78,8 @@ export class LeSonDAvant {
     const son = await sonotheque.fichier(id);
     if (son === null || tour !== this.tour) return;
     await atelier.enSourdine(tranche, () => {
-      if (tour === this.tour) atelier.essayer(operationCharger(atelier.projet, tranche, id, son).operation);
+      if (tour === this.tour && atelier.piste === tranche)
+        atelier.essayer(operationCharger(atelier.projet, tranche, id, son).operation);
     });
     if (tour === this.tour && atelier.essai !== null) this.entendre(tranche, son.note);
   }

@@ -35,7 +35,7 @@ Un fichier, `etapes/<nom>/Etape.svelte`, rien à inscrire. Elle reçoit le fil e
 
 ## La place sur un téléphone
 
-Le nom, les onglets et les mots se partagent 640 points à 844 × 390. Un onglet garde 44 points : le nom se coupe (`PLACE_DU_NOM`), et les deux flèches s'en vont quand il le faut (`pleine`, que `Lieu` compare).
+Le nom, les onglets et les mots se partagent 640 points à 844 × 390, et 612 dans les marges d'un iPhone 14 Pro (734 × 372). Un onglet garde 44 points : le nom se coupe à ce qui reste (`place`, compté comme si COMPARE et KEEP étaient là, pour qu'il ne bouge pas quand ils arrivent), et les deux flèches s'en vont quand il le faut (`pleine`, que `Lieu` compare). Sur un SE (667 × 375), il n'en reste que trois lettres.
 
 ## PICK
 
