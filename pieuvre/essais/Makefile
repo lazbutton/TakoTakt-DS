@@ -38,6 +38,7 @@ fabrique:
 	node ../outils/tables.mjs --verifier
 	node ../outils/lettres.mjs --verifier
 	node ../outils/cuire.mjs --verifier
+	python3 ../outils/icone.py --verifier
 	@set -e; for r in references*.mjs; do echo $$r; node $$r --verifier; done
 
 COMMUN := comparer.c $(filter-out ../source/trait/ecrans.c,$(TRAIT)) $(DESSINS) $(ENTETES)
