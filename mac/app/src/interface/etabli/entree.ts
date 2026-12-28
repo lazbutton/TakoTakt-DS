@@ -6,11 +6,11 @@ import '../polices.css';
 import '../teintes.css';
 import '../base.css';
 
+import { choisirLInterface, estUnIPhone } from '../bras/poser';
 import { atelier } from '../etat/atelier.svelte';
 import { noterOuLOnEst } from '../etat/laisse.svelte';
 import { magasin } from '../etat/magasin.svelte';
 import { auLancement, rechargee } from '../feuilles/depart/ouvrir';
-import { poserLEtabli } from './poser';
 import { prendreLesFichiers } from './recus';
 import { vivreAvecLApp } from './vie.svelte';
 
@@ -25,7 +25,9 @@ noterOuLOnEst();
 magasin.brancher(window.atelier);
 // « ?nu » : sans aucune section, chaque place dit son nom (les essais du socle jugent ainsi la page seule).
 const options = new URLSearchParams(location.search);
-poserLEtabli({ nue: options.has('nu') });
+// Un iPhone tenu debout a la sienne (../bras/) ; couché, et partout ailleurs, c'est l'établi. « ?iphone » : pour les
+// essais, qui n'ont pas d'iPhone.
+choisirLInterface({ iPhone: estUnIPhone(navigator.userAgent) || options.has('iphone'), nue: options.has('nu') });
 // Ce qui arrive à l'app, et ce qui ne va pas (S452). « ?calme » : sans l'annonce du démarrage, pour les essais.
 vivreAvecLApp(window.atelier, { reveil: !options.has('calme') });
 // La page posée : le fichier que le système donne à l'app (« Ouvrir avec ») s'ouvre à la place de ce qu'elle montre.

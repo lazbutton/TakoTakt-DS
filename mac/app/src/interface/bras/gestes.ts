@@ -1,0 +1,56 @@
+// Ce qu'on fait d'un bras : le couper, l'écouter seul, régler son volume, en ajouter un, le copier, l'ôter, changer ce
+// qu'il est. Les opérations du modèle, par les gestes que l'établi a déjà (etabli/pieces/pistes.ts, etabli/pistes/) :
+// une annulation chacun, et la pieuvre l'annonce en haut de l'écran.
+import { deNorme, reglage, versNorme } from '../../gen/registre';
+import { sorteDe, tranchePour, type Adresse, type Sorte } from '../../modele';
+import { atelier } from '../etat/atelier.svelte';
+import { couper as couperEtDire, isoler } from '../etabli/pieces/pistes';
+import { ajouter as ajouterUn, dupliquer, retirer } from '../etabli/pistes/gestes';
+import { INSTRUMENTS, seDuplique, seRetire } from '../etabli/pistes/loi';
+import { couper as couperTout, estSeule } from '../modes/zones/pistes/gestes';
+import { bras } from './etat.svelte';
+
+/** L'entend-on ? D'après le moteur : ni coupé, ni tu par un autre écouté seul, ni par la scène. */
+export const sEntend = (tranche: number): boolean => atelier.entendues[tranche] !== false;
+export { estSeule, isoler };
+/** Coupe ce bras, ou le rend. Pendant la lecture, le dessin du haut montre déjà qui joue : elle ne le dit qu'à l'arrêt. */
+export const couper = (tranche: number): void => (atelier.joue ? couperTout : couperEtDire)(tranche);
+
+const VOLUME = reglage('tranche.volume');
+const volumeDe = (tranche: number): Adresse => ({ tranche, rang: 0, id: 'tranche.volume' });
+/** Le volume d'un bras, de 0 à 1 sur sa course. */
+export const leVolume = (tranche: number): number => versNorme(VOLUME, atelier.valeur(volumeDe(tranche)));
+export function reglerLeVolume(tranche: number, place: number, geste: number): void {
+  const v = deNorme(VOLUME, Math.min(Math.max(place, 0), 1));
+  atelier.regler(volumeDe(tranche), Math.round(v * 10) / 10, geste);
+}
+
+/** Y a-t-il de la place pour un bras de ce type ? Sept instruments au plus : le huitième est une batterie. */
+export const tient = (sorte: Sorte): boolean => tranchePour(atelier.projet, sorte) !== null;
+export async function ajouter(sorte: Sorte): Promise<void> {
+  const i = INSTRUMENTS.find((x) => x.id === sorte);
+  if (i === undefined) return;
+  await ajouterUn(i);
+  bras.fermer();
+}
+export const seCopie = (tranche: number): boolean => seDuplique(atelier.projet, tranche);
+export function copier(tranche: number): void {
+  dupliquer(tranche);
+  bras.fermer();
+}
+export const sOte = (tranche: number): boolean => seRetire(atelier.projet, tranche);
+export function oter(tranche: number): void {
+  retirer(tranche);
+  bras.fermer();
+}
+
+/** Ce qu'est ce bras ; null : il n'y en a pas. */
+export const typeDe = (tranche: number): Sorte | null => sorteDe(atelier.projet, tranche);
+/**
+ * Change ce qu'est un bras, sans perdre ses pas. BOUCHON de S512 : l'opération du modèle n'est pas là, rien ne change.
+ * Quand elle arrive, `peutChanger` dit vrai et `changerDeType` l'appelle ; la feuille n'a rien d'autre à savoir.
+ */
+export const peutChanger = (): boolean => false;
+export function changerDeType(tranche: number, sorte: Sorte): void {
+  void [tranche, sorte];
+}

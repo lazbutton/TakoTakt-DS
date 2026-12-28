@@ -1,0 +1,37 @@
+// Un bras de plus : on dit ce qu'il est, et il pousse. Un type qui n'a plus de place est éteint.
+import { atelier } from '../../../etat/atelier.svelte';
+import { secondes } from '../../../pupitre/morceau';
+import { BRAS } from '../../../textes/bras-socle';
+import { bras } from '../../etat.svelte';
+import { ajouter, tient } from '../../gestes';
+import type { Page } from '../../page';
+import { couleurDuBras } from '../../traits';
+import { dessinerLesTypes } from '../type/types';
+
+/** Le moment du dessin où le bras a poussé, en pas. */
+const POUSSE = 4;
+
+export const feuille: Page = {
+  besoins: () => ({ page: 190, bande: 0, rail: true }),
+  dessiner(X, y, h) {
+    // Le premier bras d'un morceau vide ne se refuse pas.
+    const fermer = atelier.places.length > 0 ? () => bras.fermer() : null;
+    dessinerLesTypes(
+      X,
+      y,
+      h,
+      couleurDuBras(atelier.places.length + 1),
+      null,
+      (sorte) => (tient(sorte) ? () => void ajouter(sorte) : null),
+      [{ mot: BRAS.actes.fermer, faire: fermer }],
+    );
+  },
+  dessin: () => ({
+    ecran: 'annonce-pousse',
+    molette: -1,
+    tranche: atelier.piste,
+    cle: 'neuf',
+    etat: () => ({ v: [0, 0, 0, 0], rang: Math.min(atelier.places.length + 1, 8), t: secondes(POUSSE) }),
+    pas: () => POUSSE,
+  }),
+};
