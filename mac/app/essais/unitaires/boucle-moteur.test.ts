@@ -8,6 +8,7 @@ import { afterAll, expect, it } from 'vitest';
 
 import { coder } from '../../src/gen/protocole';
 import {
+  appliquer,
   attraper,
   compiler,
   compilerOperation,
@@ -35,6 +36,8 @@ async function rendre(messages: ReturnType<typeof compiler>): Promise<Buffer> {
   return readFileSync(ou);
 }
 
+/** L'échantillon i de la tranche k, d'un côté : un sinus par tranche. */
+const onde = (k: number, i: number, cote: number): number => Math.round(12_000 * Math.sin((i * (k + 3 + cote)) / 40));
 /** Huit sinus d'une noire, à 120. */
 function sinus(): Boucle {
   const tranches = Array.from({ length: 8 }, (_, k) => {
@@ -60,4 +63,25 @@ it('un morceau qui porte une boucle se rouvre et sonne pareil, à l’octet', { 
   expect(relu.equals(direct)).toBe(true);
   expect(parLesDifferences.equals(direct)).toBe(true);
   expect(direct.subarray(100).some((x) => x !== 0)).toBe(true);
+});
+
+it('ses tranches sortent à leur place et à leur niveau', { timeout: 60_000 }, async () => {
+  // Sans le coupe-continu du général : il déphase un grave de près d'un centième.
+  const continu = { tranche: 7, rang: 0, id: 'general.continu' } as const;
+  const p = appliquer(projetNeuf(''), { op: 'regler', adresse: continu, valeur: 0 }).projet;
+  const b = sinus();
+  const wav = await rendre(compiler(compilerOperation(p, attraper(p, b)).projet));
+  const son = wav.subarray(wav.indexOf('data') + 8);
+  // Le son d'un sample à fond (0,7 de la pleine échelle), et le gain que le moteur a dit.
+  const niveau = (0.7 * 10 ** (b.gain / 20)) / 32_768;
+  for (const k of [0, 3, 7]) {
+    let [juste, ecart] = [0, 0];
+    for (let i = 2_000; i < 20_000; i++)
+      for (const c of [0, 1]) {
+        const voulu = niveau * onde(k, i, c);
+        juste += voulu ** 2;
+        ecart += (son.readFloatLE(8 * (24_000 * k + i) + 4 * c) - voulu) ** 2;
+      }
+    expect(10 * Math.log10(ecart / juste), `tranche ${k}`).toBeLessThan(-60);
+  }
 });
