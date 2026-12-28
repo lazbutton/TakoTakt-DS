@@ -157,6 +157,8 @@ static void bande(void)
         bande_progression();
     else if (U.page == PAGE_SON)
         bande_du_son();
+    else if (U.page == PAGE_WIFI || (U.page == PAGE_REGLAGES && U.section == SECTION_MIDI))
+        bande_midi();
     else
         bande_morceau();
 }
