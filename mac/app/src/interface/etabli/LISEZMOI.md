@@ -25,7 +25,7 @@ Rien d'Electron ni de Node ici : la page ne connaît que `window.atelier` (`pont
 | `pieces/`                                       | ce que plusieurs sections prennent : couper, écouter seule, choisir la piste (`pistes.ts`) ; ce qu'on tient du doigt (`Tenu.svelte`) ; une chaîne d'effets (`chaine/`)     |
 | `page.html`, `entree.ts`, `poser.ts`            | l'entrée de la page ; la poser par-dessus la fenêtre du Mac                                                                                                                |
 | `recus.ts`                                      | le fichier que le système donne à l'app (« Ouvrir avec », S411) : un `.atelier` s'ouvre, un `.sds` s'importe ; branché par `entree.ts`                                     |
-| `vie.svelte.ts`, `panne/` | ce qui arrive à l'app, et ce qui ne va pas, dit d'un dessin (S452) |
+| `vie.svelte.ts`, `panne/`                       | ce qui arrive à l'app, et ce qui ne va pas, dit d'un dessin (S452)                                                                                                         |
 | `lumiere.svelte.ts`                             | la lumière de la page, réglée à SONG › SCREEN (S442)                                                                                                                       |
 | `mesure.svelte.ts`                              | la place de la page (`mesure.pour(…)` rend la taille de tout), et si on la tient sous un doigt                                                                             |
 | `defaire.ts`                                    | défaire et refaire sur l'établi (`annulation`) : pendant que l'app propose, défaire retire ce qui est proposé, et rien d'autre                                             |
