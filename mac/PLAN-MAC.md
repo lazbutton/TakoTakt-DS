@@ -4,7 +4,7 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 
 ## Où on en est (29 décembre 2026)
 
-- **La vague 0 est faite** (S600, S601, S602, S610, S640 ; quatre sessions, une heure et demie), réunie dans la branche du plan. Elle s'arrête là pour ton avis. Rien n'est installé : cela attend ton mot, la vague 1 aussi.
+- **La vague 0 est faite** (S600, S601, S602, S610, S640 ; quatre sessions, une heure et demie), réunie dans la branche du plan. Installée dans Applications le 29 décembre, sur ton « Oui, installe-la ». Elle s'arrête là pour ton avis ; la vague 1 attend ton mot.
 - **Ce qui marche** : tes vrais morceaux dans la nouvelle fenêtre ; les bras à gauche, avec le type, le nom, le volume, couper, seul, copier, ôter ; la grille d'une mélodie et d'une basse, les pas des accords, de l'arpège et d'une boucle, à la souris ; les huit réglages du son, ou du fût choisi, à droite. Au moteur, sans écran : huit boutons par plugin, qu'un LFO, un pas ou une molette mènent.
 - **Ce qui n'y est pas encore** : la grille de la batterie, la suite d'accords, IDEA, la banque de sons, REC et la bande du bas (vague 1) ; SOUND, MIX et LIVE sont éteints.
 - **L'ancienne fenêtre s'ouvre toujours d'office.** La nouvelle : View › New window.
@@ -13,6 +13,7 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 - **Pas vérifié** : l'écoute, une vraie souris, un vrai plugin, l'app embarquée d'iOS, les suites entières (S661).
 - **Écarts décidés en route** : SPACE au lieu de REVERB (il mène parfois l'écho) ; CUTOFF et DECAY de 0 à 100 dans COMPO, comme sur l'iPhone ; six degrés à la basse, ceux du moteur ; GLIDE parmi les réglages du pas ; une rangée des huit fûts sous le panneau, que S611 gardera ou non.
 - **À reprendre** : REC n'écrit pas ce qu'on tourne dans la fenêtre d'un plugin (S622) ; ALL SETTINGS et les effets du bras, que la maquette montre dans COMPO, ne sont dans aucune fiche : à donner à S620 ; `bras-rec.test.ts` échoue par moments quand la machine est chargée, déjà avec le moteur d'avant.
+- **À la prochaine réunion avec l'iPhone** : sa vague 2 ajoute deux messages (51001, 51011) à `messages.json`, `figes/` et `vecteurs/trames.json` : garder les deux côtés, refaire les contrats. Elle corrige `estEcrite` et WIDTH : une seule définition pour les deux écrans, ensuite.
 - **La branche du plan** réunit `main` et les vagues 0 et 1 de l'iPhone. Elle reste sur ce Mac : aucune session ne pousse.
 
 ## Ce que tu as demandé
