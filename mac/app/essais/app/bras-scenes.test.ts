@@ -176,7 +176,7 @@ describe('jouer', () => {
     await b.toucher('scène 5');
     await b.toucher('case 4.2');
     await b.tourner(true);
-    await b.attendre('couché', 'window.etabliOuvert !== undefined');
+    await b.attendre('couché', 'window.spectacleOuvert !== undefined');
     await b.tourner(false);
     await b.attendre('debout', `${ETAT}?.ecran.images > 0`);
     ALaBarre(await premier(b, 'd.scene === 4'), barre);

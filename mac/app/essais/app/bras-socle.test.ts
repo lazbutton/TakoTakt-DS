@@ -80,8 +80,7 @@ describe('TRACKS', () => {
     const combien = (n: number): Promise<unknown> => b.attendre(`${n} bras`, `${A}.places.length === ${n}`);
     await b.toucher('ajouter un bras');
     expect(await b.page(`${ETAT}.bras.feuille`)).toBe('neuf');
-    // LOOP attend S511.
-    expect((await b.cibles()).filter((q) => q.nom.startsWith('type ')).map((q) => q.nom)).toHaveLength(5);
+    expect((await b.cibles()).filter((q) => q.nom.startsWith('type ')).map((q) => q.nom)).toHaveLength(6);
     await b.toucher('type melodie');
     await combien(6);
     expect(await b.page(`[${A}.placeDe(${A}.piste), ${ETAT}.bras.feuille]`)).toEqual([6, null]);
