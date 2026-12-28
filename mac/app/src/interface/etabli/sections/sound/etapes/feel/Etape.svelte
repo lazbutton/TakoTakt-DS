@@ -27,7 +27,7 @@
   import Brique from '../../../../Brique.svelte';
   import Lieu from '../../../../Lieu.svelte';
   import type { Place } from '../../../../places';
-  import type { Fil } from '../fil';
+  import type { Fil } from '../../etapes';
 
   const fil: Fil = $props();
 

@@ -18,6 +18,7 @@ import { lignesDesKits, prendreLaCase, vientDe, type LigneDeKit } from '../../..
 import { jouerALaMain } from '../../../../../pupitre/morceau';
 import { battement } from '../../../../battement.svelte';
 import type { MoletteLibre } from '../../../../brique';
+import { avant } from '../../garde.svelte';
 import { huitTournee, kitTourne } from './lois';
 
 const FORCE = 100;
@@ -32,15 +33,15 @@ export const auFut = (id: Adresse['id']): Adresse => ({ tranche: atelier.piste, 
 export const frapper = (fut: number): void => futs.toucher(fut, { entendre: true, force: FORCE });
 /** À appeler en créant l'écran : un fût frappé à la main (un verre, la bande, un contrôleur) fait tinter les dessins. */
 export function tinter(): void {
-  let avant: readonly number[] = [];
+  let vus: readonly number[] = [];
   $effect(() => {
     const la = atelier.jeu.futs;
     for (const f of la) {
-      if (avant.includes(f)) continue;
+      if (vus.includes(f)) continue;
       jouerALaMain(atelier.piste, f, FORCE, performance.now() / 1000);
       battement.tenir();
     }
-    avant = la;
+    vus = la;
   });
 }
 let derniere = -Infinity;
@@ -66,10 +67,7 @@ export const lesKits = (): readonly LigneDeKit[] => lignesDesKits(sonotheque.ent
 /** Le kit de la piste, quand elle en vient ; '' : de nulle part qu'on sache. */
 export const kitDeLaPiste = (): string => atelier.projet.pistes[atelier.piste]?.son.origine ?? '';
 /** Tout le kit, les fûts épinglés gardés. */
-export async function prendreLeKit(e: Entree): Promise<void> {
-  await sonotheque.charger(e);
-  redire();
-}
+export const prendreLeKit = (e: Entree): Promise<void> => avant.prendre(e);
 
 function prendreDansUnKit(vers: (ici: number, combien: number) => number, geste: number): void {
   const kits = lesKits();

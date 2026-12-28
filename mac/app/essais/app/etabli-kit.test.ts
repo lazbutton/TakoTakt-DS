@@ -28,6 +28,8 @@ const ouvrir = async (nom: string, taille: readonly [number, number]): Promise<E
 const etape = async (e: EtabliOuvert, nom: string, ecrans: readonly string[]): Promise<void> => {
   await e.page(`${ETAT}.etabli.passerA(${s(nom)}), undefined`);
   await e.attendre(`l'étape ${nom}`, `document.querySelector('[data-page="kit:${nom}"]') !== null`);
+  // Le lieu mesure le fil à la première image, et se range à la suivante.
+  await e.page('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))');
   expect(await e.ecrans()).toEqual(ecrans);
 };
 const fut = (e: EtabliOuvert): Promise<number> => e.page(`${ETAT}.atelier.ecran['batterie.fut'] ?? 0`);
@@ -179,9 +181,9 @@ it('les trois étapes tiennent aux trois tailles, sous le doigt', async () => {
       ['feel', ['parapluie', 'motif']],
     ] as const) {
       await etape(e, quoi, ecrans);
+      copyFileSync(await e.photo(`${nom}-${quoi}`), join(PHOTOS, `${nom}-kit-${quoi}.png`));
       expect(await e.debordements(), `${nom} ${quoi}`).toEqual([]);
       if (nom !== 'mac') expect(await e.cibles(), `${nom} ${quoi}`).toEqual([]);
-      copyFileSync(await e.photo(`${nom}-${quoi}`), join(PHOTOS, `${nom}-kit-${quoi}.png`));
     }
   }
 });

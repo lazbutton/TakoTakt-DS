@@ -6,7 +6,7 @@
   import { futs } from '../../../../../etat/futs.svelte';
   import { etabli } from '../../../../../etat/etabli.svelte';
   import { atelier } from '../../../../../etat/atelier.svelte';
-  import { pageDesFuts, pageDuBatteur } from '../../../../../pupitre/pages';
+  import { pageDeQuiJoue, pageDesFuts } from '../../../../../pupitre/pages';
   import { ETABLI_KIT as T } from '../../../../../textes/etabli-kit';
   import type { PageDeSection } from '../../../../plan/pages';
 
@@ -28,7 +28,7 @@
   import { mesure } from '../../../../mesure.svelte';
   import Mot from '../../../../Mot.svelte';
   import type { Place } from '../../../../places';
-  import type { Fil } from '../fil';
+  import type { Fil } from '../../etapes';
   import { auFut, frapper, kitDeLaPiste, LE_FUT, LE_SON, lesKits, prendreLeKit, tinter } from './gestes.svelte';
   import { verreSous } from './lois';
 
@@ -41,7 +41,7 @@
   tinter();
 
   const verres = $derived(pageDesFuts(atelier.piste, futs.choisi, -1));
-  const elle = $derived(pageDuBatteur(atelier.piste));
+  const elle = $derived(pageDeQuiJoue(atelier.piste, 'joue-batterie', () => atelier.joue));
   const molettes = $derived([LE_FUT, LE_SON, auFut('fut_couleur.volume'), auFut('fut_couleur.pano')]);
 
   const kits = $derived(lesKits());

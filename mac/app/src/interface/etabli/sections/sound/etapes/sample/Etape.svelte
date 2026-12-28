@@ -9,8 +9,14 @@
   import { ETABLI_KIT as T } from '../../../../../textes/etabli-kit';
   import type { PageDeSection } from '../../../../plan/pages';
 
-  const leRuban = (p: Projet): Page | null =>
-    pageDe(p, { tranche: atelier.piste, rang: futs.choisi, id: 'fut_echantillon.debut' });
+  /** Du papier, sans onde : jamais celle de la fiche du dessin, qui n'est d'aucun fût. */
+  const VIDE = Array<number>(56).fill(0);
+  /** Le ruban du fût choisi : l'onglet, le plan et l'écran montrent le même. */
+  export function image(p: Projet, tranche: number): Page | null {
+    const page = pageDe(p, { tranche, rang: futs.choisi, id: 'fut_echantillon.debut' });
+    return page && { ...page, etat: (q, d) => ({ forme: VIDE, ...page.etat(q, d) }) };
+  }
+  const leRuban = (p: Projet): Page | null => image(p, atelier.piste);
   const aller = (): void => etabli.passerA('sample');
   export const auPlan: readonly PageDeSection[] = [
     { nom: T.sample, pour: 'kit', rang: 20, aller, brique: leRuban },
@@ -26,7 +32,7 @@
   import Lieu from '../../../../Lieu.svelte';
   import Mot from '../../../../Mot.svelte';
   import type { Place } from '../../../../places';
-  import type { Fil } from '../fil';
+  import type { Fil } from '../../etapes';
   import { tinter } from '../kit/gestes.svelte';
   import { charger, LES_QUATRE, leSample, type Refus } from './gestes.svelte';
 
@@ -36,8 +42,6 @@
     { ecrans: [{ id: 'ciseaux', noms: [T.couper] }] },
     { ecrans: [{ id: 'charge', noms: [T.charger] }] },
   ];
-  /** Le ruban d'un fût qui ne joue pas de sample : du papier, sans onde. */
-  const VIDE = { forme: Array<number>(56).fill(0) };
   /** Le temps qu'elle tire le son à elle, sur l'écran de LOAD : son mot attend. */
   const ELLE = 1300;
   tinter();
@@ -80,7 +84,6 @@
         largeur={pose.largeur}
         ou={pose.ou}
         lueur={sample === null ? 0.45 : 1}
-        {...sample === null ? { plus: VIDE } : {}}
       />
     {:else}
       {const k = $derived((pose.largeur - 2 * margeDe(pose.largeur)) / 128)}
