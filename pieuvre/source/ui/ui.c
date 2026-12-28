@@ -42,6 +42,7 @@
 #include "../dessins/dessins.h"
 #include "../dessins/pas.h"
 #include "../dessins/roue.h"
+#include "../dessins/son.h"
 #include "../moments/moments.h"
 #include "../outils/outils.h"
 #include "cadence.h"
