@@ -6,6 +6,7 @@ L'interface à la pieuvre, tenue d'une main, sur le moteur de l'Atelier. 19 fich
 
 - **La vague 0 est faite** (S500, S501, S502, S510, S512 ; trois sessions, une soirée), fusionnée dans la branche du pilote sur le « Oui, installe-la » de l'utilisateur, et installée sur son iPhone. Son avis au doigt : « Bien, continue ».
 - **La vague 1 est faite** (S511, S513, S520 à S523 ; les trois mêmes sessions, le même soir), fusionnée dans la branche du pilote sur le « Oui, installe-la » de l'utilisateur. STEPS, la grille, IDEA, CHORDS et REC marchent ; au moteur, attraper une boucle et viser des pistes, sans bouton jusqu'à la vague 2. Éteint : LIVE.
+- **La vague 2 est lancée** dans la foulée (« Oui, lance-la »), en deux files : les scènes et la boucle ; le doigt, le mixage, le téléphone couché. Couché, le spectacle prend la place de l'établi, qui reste au choix dans VIEW jusqu'à S540 : lui seul sait encore ouvrir, nommer et partager un morceau sur l'iPhone.
 - **Repassé par le pilote, tout réuni** : les types ; un millier d'essais sans fenêtre ; du moteur, la boucle, les variations, le live, les kits, les verrous, les scènes et le moteur embarqué ; devant le vrai moteur, les six pages debout et quatre voisins ; dans le simulateur, les trois lancements, les marges et la coque. À 0 échec, après deux essais corrigés (REC jugé à l'horloge de la page ; un verrou laissé au hasard). La démo rend les mêmes octets qu'avant. Pas repassées : les suites entières, l'app Mac dans sa fenêtre.
 - **Ce qui a été tranché en route** : une lettre lancée en jouant ne s'écrit pas au morceau, une lettre touchée à l'arrêt si ; la longueur va de 16 à 32 puis 64 pas ; REC s'éteint avec la lecture ; une piste d'accords n'enregistre que le coup, pas l'accord touché ; KEY emmène les accords et les mélodies écrites.
 - **Mesuré sur ce Mac** : une image, 1 à 1,6 ms de calcul ; du doigt à la réponse du moteur, 7 à 9 ms au milieu, 20 à 28 au pire ; REC se trompe de 5 ms sur l'heure du doigt. Sur l'iPhone : rien de mesuré.
@@ -172,7 +173,7 @@ Trois sessions à la fois au plus, chacune ses fichiers :
 
 ### S533 · Le téléphone couché : Sonnet 5.6, `high`, S
 - Après : S532. Couché, la scène en grand ; un toucher passe à la vue suivante. **VIEW** la choisit.
-- Fini quand : tourner le téléphone ne coupe ni le son ni un geste, et soixante images par seconde tiennent au simulateur.
+- Fini quand : tourner le téléphone ne coupe ni le son ni ce qui attend la mesure (ce qu'un doigt tenait se lâche proprement), et soixante images par seconde tiennent au simulateur.
 
 ### S534 · La boucle : Opus 5.6, `high`, M
 - Après : S511, S530. **LOOP** : CATCH, les tranches, SHUFFLE, à l'envers, la hauteur.
