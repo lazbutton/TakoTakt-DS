@@ -3,9 +3,10 @@
 // change le dessin du haut. À la fin d'un tour, elle ouvre un projet de la carte, l'enregistre, et recommence avec lui ; au tour d'après, le
 // projet suivant.
 //
-// Au journal de l'émulateur : « Etape », ce que la page a coûté (la première image du haut, celle du bas, puis la plus longue d'après, en µs,
-// le son ôté) ; « Pointe », chaque demi-seconde à 78 pour cent ou plus, avec les pages qu'elle a vues ; « Minute », ce que la charge a fait de
-// pire. promenade.sh en fait le tableau. (Sans « % » : melonDS y chercherait une variable.)
+// Au journal de l'émulateur, une fois par minute : « Etape », ce que chaque page a coûté au pire (la première image du haut, celle du bas, puis
+// la plus longue d'après, en µs, le son ôté) ; « Pointe », chaque passage d'une page à l'autre qui a fait une demi-seconde à 78 pour cent ou
+// plus ; « Minute », ce que la charge a fait de pire. Écrire coûte : rien n'est relevé dans la seconde qui suit, et rien ne s'écrit entre-temps.
+// promenade.sh en fait le tableau. (Sans « % » : melonDS y chercherait une variable.)
 #if defined(MESURE_PAGE) && MESURE_PAGE == 9
 #define PROMENADE_PAR 25                // images par page
 
@@ -49,24 +50,60 @@ static const etape_t ETAPES[] =
 #define PR_NEUVE (PR.images % PROMENADE_PAR <= 4)     // (outils/profil.sh : les images d'une page qui vient de changer)
 #define NB_ETAPES (int)(sizeof(ETAPES) / sizeof(ETAPES[0]))
 
+typedef struct
+{
+    uint32_t premier[2], suivant[2];    // le premier écran de cette page, le plus long d'après (µs) : en haut, en bas
+    uint32_t somme;                     // tout ce que ses écrans ont pris
+} couts_t;
+
 static struct
 {
     int images, pire, etape;            // l'étape en cours, NB_ETAPES : la liste, l'ouverture, l'enregistrement
-    const char *nom, *avant;            // la page qu'on voit, celle d'avant
-    uint32_t premier[2], suivant[2];    // le premier écran de cette page, le plus long d'après (µs) : en haut, en bas
-    uint32_t somme;                     // tout ce que ses écrans ont pris
+    int vue;                            // la page qu'on voit
+    int sourd;                          // les images où rien ne se relève encore
+    couts_t ici, au_pire[NB_ETAPES + 3];
+    struct
+    {
+        uint8_t total, son, ecran;
+        uint16_t fois;
+    } pointes[NB_ETAPES + 3];           // par page qu'on vient d'ouvrir (celle d'avant est toujours la même)
     int son, ecran, libre;              // la dernière demi-seconde vue
     char ouvert[48];
-} PR = { .nom = "", .avant = "" };
+} PR = { .vue = -1 };
+
+static const char *promener_nom(int e)
+{
+    static const char *const FIN[3] = { "LES PROJETS", "OUVRIR", "ENREGISTRER" };
+    return e < 0 ? "" : e < NB_ETAPES ? ETAPES[e].nom : FIN[e - NB_ETAPES];
+}
+
+static void promener_retenir(void)
+{
+    if (PR.vue >= 0)
+        for (int i = 0; i < 5; i++)
+        {
+            uint32_t *m = (uint32_t *)&PR.au_pire[PR.vue] + i;
+            const uint32_t v = ((const uint32_t *)&PR.ici)[i];
+            *m = v > *m ? v : *m;
+        }
+    memset(&PR.ici, 0, sizeof(PR.ici));
+}
 
 static void promener_dire(void)
 {
-    if (PR.nom[0])
-        fprintf(stderr, "Etape : %s ; haut %u, bas %u ; ensuite %u, %u ; en tout %u\n", PR.nom, (unsigned)PR.premier[HAUT], (unsigned)PR.premier[BAS],
-                (unsigned)PR.suivant[HAUT], (unsigned)PR.suivant[BAS], (unsigned)PR.somme);
-    memset(PR.premier, 0, sizeof(PR.premier));
-    memset(PR.suivant, 0, sizeof(PR.suivant));
-    PR.somme = 0;
+    for (int e = 0; e < NB_ETAPES + 3; e++)
+    {
+        const couts_t *c = &PR.au_pire[e];
+        fprintf(stderr, "Etape : %s ; haut %u, bas %u ; ensuite %u, %u ; en tout %u\n", promener_nom(e), (unsigned)c->premier[HAUT], (unsigned)c->premier[BAS],
+                (unsigned)c->suivant[HAUT], (unsigned)c->suivant[BAS], (unsigned)c->somme);
+        entre_deux();
+        if (PR.pointes[e].fois)
+            fprintf(stderr, "Pointe : %d (son %d, ecran %d) ; %d fois ; %s > %s\n", PR.pointes[e].total, PR.pointes[e].son, PR.pointes[e].ecran, PR.pointes[e].fois,
+                    promener_nom((e + NB_ETAPES + 2) % (NB_ETAPES + 3)), promener_nom(e));
+        entre_deux();
+    }
+    fprintf(stderr, "Minute %d : au pire %d, %u decrochages\n", PR.images / 3600, PR.pire, (unsigned)audio_decrochages());
+    PR.sourd = 60;
 }
 
 static void promener_montrer(const etape_t *E)
@@ -102,32 +139,38 @@ static void promener(void)
     static int tour;
     // Une demi-seconde de plus : ses pages, si elle est lourde
     const int son = charge(CHARGE_SON), ecran = charge(CHARGE_ECRAN), libre = charge(CHARGE_LIBRE);
-    if (PR.images > 600 && (son != PR.son || ecran != PR.ecran || libre != PR.libre))
+    if (PR.images > 600 && !PR.sourd && PR.vue >= 0 && (son != PR.son || ecran != PR.ecran || libre != PR.libre))
     {
-        PR.pire = maxi(PR.pire, 100 - libre);
-        if (100 - libre >= 78)
-            fprintf(stderr, "Pointe : %d (son %d, ecran %d) ; %s > %s\n", 100 - libre, son, ecran, PR.avant, PR.nom);
+        const int total = 100 - libre;
+        PR.pire = maxi(PR.pire, total);
+        if (total >= 78)
+        {
+            PR.pointes[PR.vue].fois++;
+            if (total > PR.pointes[PR.vue].total)
+            {
+                PR.pointes[PR.vue].total = (uint8_t)total;
+                PR.pointes[PR.vue].son = (uint8_t)son;
+                PR.pointes[PR.vue].ecran = (uint8_t)ecran;
+            }
+        }
     }
+    PR.sourd -= PR.sourd > 0;
     PR.son = son;
     PR.ecran = ecran;
     PR.libre = libre;
     if (PR.images && PR.images % 3600 == 0)
-        fprintf(stderr, "Minute %d : au pire %d, %u decrochages\n", PR.images / 3600, PR.pire, (unsigned)audio_decrochages());
+        promener_dire();
     if (PR.images++ % PROMENADE_PAR)
         return;
-    promener_dire();
-    PR.avant = PR.nom;
+    promener_retenir();
+    PR.vue = PR.etape;
     if (PR.etape < NB_ETAPES)
-    {
         promener_montrer(&ETAPES[PR.etape]);
-        PR.nom = ETAPES[PR.etape].nom;
-    }
     else if (PR.etape == NB_ETAPES)
     {
         U.mode = MODE_COMPO;
         U.section = SECTION_PROJET;
         changer_page(PAGE_REGLAGES);
-        PR.nom = "LES PROJETS";
     }
     else if (PR.etape == NB_ETAPES + 1)
     {
@@ -140,7 +183,6 @@ static void promener(void)
             seq_lecture();
         }
         snprintf(PR.ouvert, sizeof(PR.ouvert), "ouvert : %.16s", P->nom);
-        PR.nom = PR.ouvert;
     }
     else
     {
@@ -148,7 +190,6 @@ static void promener(void)
         if (P->nom[0] && tour < U.nb_liste)
             appuyer(B_ENREGISTRER);
         fprintf(stderr, "Promenade : %s, enregistre en %u ms, %u decrochages\n", PR.ouvert, (unsigned)(horloge_ms() - t), (unsigned)audio_decrochages());
-        PR.nom = "ENREGISTRE";
         tour++;
     }
     PR.etape = (PR.etape + 1) % (NB_ETAPES + 3);
@@ -162,11 +203,12 @@ static uint32_t promener_avant(void)
 static void promener_apres(int ecran, uint32_t t0)
 {
     const uint32_t us = (uint32_t)((uint64_t)(horloge_tops() - audio_tops_son() - t0) * 1000000u / horloge_frequence());
-    PR.somme += us;
-    if (!PR.premier[ecran])
-        PR.premier[ecran] = us;
+    couts_t *c = &PR.ici;
+    c->somme += us;
+    if (!c->premier[ecran])
+        c->premier[ecran] = us;
     else
-        PR.suivant[ecran] = us > PR.suivant[ecran] ? us : PR.suivant[ecran];
+        c->suivant[ecran] = us > c->suivant[ecran] ? us : c->suivant[ecran];
 }
 #else
 #define PR_NEUVE false

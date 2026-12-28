@@ -6,7 +6,7 @@
 #
 # Il rend, page par page, ce que coûte son arrivée (la première image du haut, celle du bas, au pire, en ms, le son ôté) et la plus longue
 # image d'après ; puis les pointes (les demi-secondes à 78 pour cent ou plus), rangées par passage d'une page à l'autre. Tout le journal :
-# build/promenade/journal.txt. SEUIL=80 : les pointes à partir de 80.
+# build/promenade/journal.txt.
 #
 # Rien ne touche aux réglages ni à la carte de l'utilisateur (outils/mesurer.sh, dont ceci est la suite : il s'arrête, lui, au bout de
 # vingt-cinq secondes). Une minute de la DS en prend une dizaine de secondes au Mac.
@@ -48,18 +48,16 @@ if pid == 0:
     os.environ['HOME'] = os.environ['CFFIXED_USER_HOME'] = maison
     os.execv('/Applications/melonDS.app/Contents/MacOS/melonDS', ['melonDS', rom])
 fin, reste, fait = time.time() + 60 + 40 * minutes, b'', False
-pages, pointes, ordre, seuil = {}, {}, [], int(os.environ.get('SEUIL', 78))
+pages, pointes, ordre = {}, {}, []
 tout = open(os.path.join(maison, 'journal.txt'), 'w')
 def lire(l):
     if m := re.match(r'Etape : (.*) ; haut (\d+), bas (\d+) ; ensuite (\d+), (\d+) ; en tout (\d+)', l):
         v = [int(x) / 1000 for x in m.groups()[1:]]
         if m[1] not in pages:
             ordre.append(m[1])
-            pages[m[1]] = v
-        pages[m[1]] = [max(a, b) for a, b in zip(pages[m[1]], v)]
-    elif m := re.match(r'Pointe : (\d+) \(son (\d+), ecran (\d+)\) ; (.*)', l):
-        if int(m[1]) >= seuil:
-            pointes.setdefault(m[4], []).append(tuple(int(x) for x in m.groups()[:3]))
+        pages[m[1]] = v
+    elif m := re.match(r'Pointe : (\d+) \(son (\d+), ecran (\d+)\) ; (\d+) fois ; (.*)', l):
+        pointes[m[5]] = tuple(int(x) for x in m.groups()[:4])
 while not fait and time.time() < fin:
     if not select.select([journal], [], [], 0.5)[0]:
         continue
@@ -81,9 +79,8 @@ tout.close()
 print(f"\n{'Page (ms, au pire)':28}{'haut':>7}{'bas':>7}{'ensuite':>9}{'':>7}{'en tout':>9}")
 for n in ordre:
     print(f'{n:28}' + ''.join(f'{v:{l}.1f}' for v, l in zip(pages[n], (7, 7, 9, 7, 9))))
-print(f'\nPointes a {seuil} ou plus : ' + str(sum(len(v) for v in pointes.values())))
-for n, v in sorted(pointes.items(), key=lambda x: (-max(x[1])[0], -len(x[1]))):
-    t, s, e = max(v)
-    print(f'  {t} (son {s}, ecran {e}), {len(v)} fois : {n}')
+print(f'\nPointes a 78 ou plus : {sum(v[3] for v in pointes.values())}')
+for n, (t, s, e, fois) in sorted(pointes.items(), key=lambda x: (-x[1][0], -x[1][3])):
+    print(f'  {t} (son {s}, ecran {e}), {fois} fois : {n}')
 sys.exit(0 if fait else 'Pas fini à temps')
 P
