@@ -2,7 +2,8 @@
 // simulateur sans fenêtre). La variable ATELIER_ESSAI porte du JavaScript (essais/parcours.js), lancé dans la page chaque
 // fois que l'interface est dessinée. Il reçoit « tour » (le lancement, ATELIER_TOUR) et « page » (1, puis 2 si la page est
 // tombée), et trois fonctions : dire(texte), sur la sortie de l'app ; moteur(), où en est le moteur (atelier_regarder) ;
-// tomber(), qui arrête le programme de la page comme iOS le ferait. Rien de ceci n'entre dans l'app d'un iPhone.
+// tomber(), qui arrête le programme de la page comme iOS le ferait ; ouvrirAvec(nom), qui donne à l'app un fichier de son
+// dossier comme le ferait Fichiers (S411). Rien de ceci n'entre dans l'app d'un iPhone.
 
 #if targetEnvironment(simulator)
 import WebKit
@@ -47,6 +48,7 @@ enum Essai {
         const dire = (texte) => webkit.messageHandlers.essai.postMessage({ dire: texte });
         const moteur = () => webkit.messageHandlers.essaiMoteur.postMessage('');
         const tomber = () => { webkit.messageHandlers.essai.postMessage({ tomber: true }); return new Promise(() => {}); };
+        const ouvrirAvec = (nom) => webkit.messageHandlers.essai.postMessage({ ouvrirAvec: nom });
         \(script)
         """
         vue.callAsyncJavaScript(corps, arguments: ["tour": tour, "page": page], in: nil, in: .page) { resultat in
@@ -73,6 +75,8 @@ enum Essai {
         func userContentController(_ controleur: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let mots = message.body as? [String: Any] else { return dire("page", "\(message.body)") }
             if let texte = mots["dire"] as? String { dire("essai", texte) }
+            // Ce que fait iOS quand on touche un fichier dans Fichiers : la même porte que « onOpenURL ».
+            if let nom = mots["ouvrirAvec"] as? String { Recus.partage.recevoir(Dossier.racine.appendingPathComponent(nom)) }
             if mots["tomber"] != nil {
                 tombe = true
                 message.webView?.perform(NSSelectorFromString("_killWebContentProcess"))

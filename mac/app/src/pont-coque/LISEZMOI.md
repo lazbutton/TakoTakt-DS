@@ -1,17 +1,18 @@
-# pont-coque : le pont d'une coque (S402)
+# pont-coque : le pont d'une coque (S402, S411)
 
 Sur le Mac, l'interface parle au reste par `window.atelier`, que pose Electron (`../pont/`, `../principal/`). Ailleurs (l'iPhone, l'iPad, les essais sans Electron), c'est ce dossier qui le pose, **dans la page elle-même**, au-dessus de ce qu'une **coque** donne : l'app d'un système autour de la page. L'interface ne sait pas lequel des deux elle tient.
 
 Rien d'Electron ni de Node ici. Tout ce qu'une coque doit savoir est dans `coque.ts`.
 
-| Fichier                        | Quoi                                                                                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `coque.ts`                     | `Coque` : le tuyau, le dossier, le système, la vie de l'app, avec ce que chaque fonction promet ; et « Le fil », pour une coque écrite hors de la page        |
-| `poser.ts`                     | `poser(coque)` : rend le `Pont` de `pont/api.ts`, le pose sous `window.atelier`, lance le moteur                                                              |
-| `moteur.ts`                    | le moteur vu de la page : le bonjour, les pings, `EtatMoteur`, les relances (c'est `principal/moteur.ts` sans Node)                                           |
-| `fil.ts`, `base64.ts`          | `coqueParFil(poster)` : une `Coque` faite d'un fil de texte (des demandes numérotées en JSON, les octets en base64) ; `posteDeLaPage()` trouve comment poster |
-| `fichiers.ts`                  | `Pont.fichiers` sur le dossier de la coque : ce que la vague 0 en fait ; S411 le reprend                                                                      |
-| `page/index.html`, `entree.ts` | la page d'une coque : elle trouve sa coque, pose le pont, puis charge l'interface                                                                             |
+| Fichier                        | Quoi                                                                                                                                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coque.ts`                     | `Coque` : le tuyau, le dossier, le système, la vie de l'app, et ce que le moteur fait hors du tuyau, avec ce que chaque fonction promet ; et « Le fil », pour une coque écrite hors de la page |
+| `poser.ts`                     | `poser(coque)` : rend le `Pont` de `pont/api.ts`, le pose sous `window.atelier`, lance le moteur                                                                                               |
+| `moteur.ts`                    | le moteur vu de la page : le bonjour, les pings, `EtatMoteur`, les relances (c'est `principal/moteur.ts` sans Node)                                                                            |
+| `fil.ts`, `base64.ts`          | `coqueParFil(poster)` : une `Coque` faite d'un fil de texte (des demandes numérotées en JSON, les octets en base64) ; `posteDeLaPage()` trouve comment poster                                  |
+| `fichiers.ts`                  | `Pont.fichiers` et `Pont.morceaux` sur le dossier de la coque (S411) : la bibliothèque, « Ouvrir avec », l'export, les samples                                                                 |
+| `ds.ts`                        | `Pont.ds` sans carte (S411) : un `.sds` arrive en fichier, le moteur le relit hors du tuyau                                                                                                    |
+| `page/index.html`, `entree.ts` | la page d'une coque : elle trouve sa coque, pose le pont, puis charge l'interface                                                                                                              |
 
 Ce qui est repris tel quel du Mac, parce que c'est du TypeScript pur : le codec fabriqué (`gen/protocole`), la validation de ce qui part (`pont/valider.ts`), les lots (`pont/regroupeur.ts`), ce qui se remplace dans la télémétrie et le message pressé (`principal/telemetrie.ts`). Les délais de la surveillance (`CADENCE`) sont recopiés de `principal/moteur.ts`, qui ne se charge pas dans une page : un essai tient les deux ensemble.
 
@@ -50,7 +51,7 @@ Les quatre règles qui font qu'une coque marche (le détail : `coque.ts`) :
 
 ## Ce que `Pont` a et qu'un téléphone n'a pas
 
-Fonction par fonction : ce que répond `poser` dans une coque. Aucune ne lève, aucune ne reste sans réponse. « S411 » : la fiche qui l'apportera.
+Fonction par fonction : ce que répond `poser` dans une coque. Aucune ne lève, aucune ne reste sans réponse.
 
 ### `moteur` : tout y est
 
@@ -61,37 +62,59 @@ Fonction par fonction : ce que répond `poser` dans une coque. Aucune ne lève, 
 | `recevoir`       | comme sur le Mac : 60 lots par seconde au plus, un message pressé sans attendre                                         |
 | `relancer`       | redemande un moteur à la coque, après « absent »                                                                        |
 
-`exporter` et `exporter_deroule` restent refusés à la page, comme sur le Mac : l'export passera par `fichiers.exporter` (S411, sur l'entrée de S400).
+`exporter` et `exporter_deroule` restent refusés à la page, comme sur le Mac : l'export passe par `fichiers.exporter`.
 
-### `fichiers` : le dossier de l'app, sans feuille du système pour l'instant
+### `fichiers` : le dossier de l'app est la bibliothèque (S411)
 
-Le « chemin » que voit l'interface est le nom du fichier dans le dossier de l'app (`Song.atelier`).
+Les morceaux vivent dans le dossier de l'app, un `.atelier` chacun, à plat. Le « chemin » que voit l'interface est le nom du fichier dans ce dossier (`Song.atelier`). Ce qui vient d'ailleurs y entre **en copie** ; rien ne s'écrit au-dehors, sauf par une feuille du système.
 
-| Fonction                                 | Sur le Mac                                     | Dans une coque, vague 0                                                                                                 |
-| ---------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `recents`                                | la liste gardée, la dernière ouverture d'abord | les `.atelier` du dossier, **le dernier écrit d'abord**, douze au plus. C'est le premier que l'app rouvre en se lançant |
-| `rouvrir`, `regarder`                    | un projet que l'app connaît                    | un `.atelier` du dossier, à plat ; tout autre nom : « refuse »                                                          |
-| `enregistrer`                            | là où il a été ouvert                          | dans le dossier, d'un coup                                                                                              |
-| `enregistrerSous`                        | la boîte d'enregistrement                      | dans le dossier, sous un nom libre (« Song », puis « Song 2 ») ; rien n'est remplacé. S411 : le sélecteur du système    |
-| `oublierRecents`                         | vide la liste                                  | ne fait rien : la liste est le dossier                                                                                  |
-| `ouvrir`                                 | la boîte d'ouverture                           | « refuse » (S411 : le sélecteur du système)                                                                             |
-| `ouvrirSons`                             | la boîte d'ouverture                           | « refuse » (S411)                                                                                                       |
-| `enregistrerTous`                        | un dossier choisi                              | « refuse » (S411, avec l'import d'un `.sds`)                                                                            |
-| `exporter`, `destination`                | le moteur écrit le WAV là où l'on a choisi     | « refuse » (S411 : rendu dans le dossier, puis la feuille de partage)                                                   |
-| `prendreRecu`, `lireRecu`, `suivreRecus` | le fichier que macOS donne (un double-clic)    | `null`, « refuse », jamais appelé (S411 : « Ouvrir avec »)                                                              |
+| Fonction                                 | Sur le Mac                                     | Dans une coque                                                                                                                                                                               |
+| ---------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `recents`                                | la liste gardée, la dernière ouverture d'abord | les `.atelier` du dossier : le dernier ouvert ou écrit d'abord (gardé dans le `localStorage` de la page), puis par date, douze au plus. Le premier est celui que l'app rouvre                |
+| `rouvrir`, `regarder`                    | un projet que l'app connaît                    | un `.atelier` du dossier, à plat ; tout autre nom : « refuse ». `regarder` ne change pas l'ordre                                                                                             |
+| `ouvrir`                                 | la boîte d'ouverture                           | le sélecteur du système, puis une copie dans le dossier. Le même fichier choisi deux fois (même nom, mêmes octets) ouvre celui du dossier ; un autre du même nom se pose à côté (« Song 2 ») |
+| `enregistrer`                            | là où il a été ouvert                          | dans le dossier, d'un coup                                                                                                                                                                   |
+| `enregistrerSous`                        | la boîte d'enregistrement                      | **dans le dossier, sous un nom libre, sans rien demander** ; rien n'est remplacé. Voir plus bas                                                                                              |
+| `enregistrerTous`                        | un dossier choisi                              | chacun son fichier dans le dossier, sous un nom libre ; « dossier » vaut « Atelier »                                                                                                         |
+| `oublierRecents`                         | vide la liste                                  | oublie l'ordre ; les morceaux restent                                                                                                                                                        |
+| `ouvrirSons`                             | la boîte d'ouverture                           | le sélecteur du système : huit fichiers au plus, leurs octets et leur nom                                                                                                                    |
+| `destination`                            | Musique › TakoTakt, ou un dossier choisi       | toujours le dossier de l'app, sous un nom libre (`Song.wav`, ou le dossier `Song` pour les pistes) ; « changer » n'y change rien                                                             |
+| `exporter`                               | le moteur écrit le WAV là où l'on a choisi     | le moteur l'écrit dans le dossier de l'app, puis la feuille de partage s'ouvre. Un seul à la fois                                                                                            |
+| `prendreRecu`, `lireRecu`, `suivreRecus` | le fichier que macOS donne (un double-clic)    | « Ouvrir avec » : un `.atelier` entre dans le dossier et s'ouvre (celui du dossier, touché dans Fichiers, s'ouvre sur place) ; un `.sds` mène à Importer                                     |
 
-### `ds` : la carte de la DS n'existe pas
+- **Pourquoi `enregistrerSous` ne passe pas par le sélecteur**, comme le disait la fiche : c'est par lui que s'écrit pour la première fois un morceau neuf, et l'enregistrement tout seul le fait toutes les trente secondes. Une feuille du système ne peut pas s'ouvrir là. Poser une copie ailleurs, c'est partager (`morceaux.partager`).
+- **Un morceau s'enregistre tout seul** (`poser.ts`) : s'il a changé, quand l'app passe derrière, et toutes les trente secondes (`GARDE`). L'interface n'y change rien : elle dit où en est le projet (`document.dire`) et donne de quoi l'écrire (`document.suivreFermeture`), comme sur le Mac pour la question posée en fermant. Un morceau neuf auquel on a touché s'écrit donc sous son nom au bout de trente secondes au plus. À chaque écriture l'interface annonce « … is saved » : c'est elle, pas le pont.
+- **L'export** : le moteur écrit lui-même le fichier, et refuse un chemin relatif (`lien/export.h`). La coque donne donc le chemin entier (`dossier.chemin`) ; pont-coque le passe au moteur et ne le garde pas, et la fin de l'export revient à l'interface sous son nom du dossier. Les pistes avec leurs noms s'écrivent d'abord dans un dossier caché (`Song/.export-…`), puis prennent le leur ; un export raté ne laisse ni ce dossier ni un dossier vide. **Un morceau qui a une piste du côté de la DS arrête la musique le temps du rendu** (moteur embarqué) : lire ou jouer répond `erreur` 4, que l'interface d'aujourd'hui annonce avec le mot de la sortie son, faute d'un mot à elle. Un morceau repris de la DS par l'import est du côté de l'Atelier, et ne s'arrête pas.
+- **Les noms sont en lettres composées** (NFC) : un Mac et un iPhone rendent volontiers « é » en deux caractères, et leur disque tient les deux écritures pour le même fichier. `fil.ts` compose tout nom venu de la coque : sans cela un nom « libre » remplacerait un fichier qui existe. Vu dans le simulateur, sur un fichier nommé « Posé ».
+- **Rien n'est cru de ce qui vient d'ailleurs** : 8 Mo au plus pour un `.atelier` (`TAILLE_MAX` du modèle), qui commence par son accolade ; 1 Mo pour un `.sds`, qui commence par « SYDS » ; 32 Mo pour un sample. Un nom donné par le système n'est jamais un chemin.
 
-| Fonction         | Dans une coque                                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `cartes`         | `[]` : un téléphone n'a pas de lecteur de carte                                                                                 |
-| `suivreCartes`   | jamais appelé                                                                                                                   |
-| `choisirDossier` | « refuse »                                                                                                                      |
-| `importer`       | « refuse ». Sur le Mac il lance `atelier-moteur --importer` : il lui faut une entrée dans le moteur embarqué (S400, puis S411)  |
-| `apercu`         | « refuse » : `atelier-apercu` est un programme à part, qu'une app n'a pas. La feuille Importer dit « No preview for this song » |
-| `ecouterLeWifi`  | `{ ecoute: 'non', … }` : l'app n'écoute pas les DS du réseau, et le dit                                                         |
-| `suivreLeWifi`   | jamais appelé                                                                                                                   |
-| `recus`          | un dossier vide                                                                                                                 |
+### `morceaux` : ce que SONG appelle (S442)
+
+`Pont.morceaux` est facultatif : le pont d'Electron n'en a pas (sur le Mac, c'est le Finder qui renomme et jette). Dans une coque :
+
+| Pour                         | Appeler                                                                                                                                                                                                                                              |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NEW                          | `atelier.nouveau(…)`, comme aujourd'hui : rien du pont. Le morceau s'écrit tout seul dès qu'on y touche                                                                                                                                              |
+| OPEN (un morceau du dossier) | `fichiers.recents()` pour l'étagère, `atelier.rouvrir(chemin)`                                                                                                                                                                                       |
+| OPEN (un fichier d'ailleurs) | `atelier.ouvrir()`, soit `fichiers.ouvrir()` : le sélecteur du système                                                                                                                                                                               |
+| EXPORT                       | `atelier.exporter()`, soit `fichiers.exporter(…)` : la feuille de partage s'ouvre à la fin, `export_fini` porte le nom du fichier dans le dossier                                                                                                    |
+| renommer                     | `morceaux.renommer(chemin, nom)` : rend `{ chemin, nom }`, sous le nom libre d'après si celui-là est pris. Si c'est le morceau ouvert, l'enregistrer d'abord, puis lui donner ce chemin (`atelier.fichier`) : l'interface n'en sait rien d'elle-même |
+| dupliquer                    | `morceaux.dupliquer(chemin)` : « Song 2 »                                                                                                                                                                                                            |
+| retirer                      | `morceaux.retirer(chemin)` : pour de bon, à ne faire qu'après l'avoir demandé                                                                                                                                                                        |
+| envoyer un morceau           | `morceaux.partager(chemin)` : la feuille de partage                                                                                                                                                                                                  |
+
+### `ds` : pas de carte, des fichiers (S411)
+
+| Fonction         | Dans une coque                                                                                                                                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cartes`         | `[]` : un téléphone n'a pas de lecteur de carte                                                                                                                                                                                                   |
+| `suivreCartes`   | jamais appelé                                                                                                                                                                                                                                     |
+| `choisirDossier` | pas de dossier : des fichiers, dans le sélecteur du système (`.sds`, et les `.son` du Lab choisis avec eux, qui vont aux projets qui les nomment)                                                                                                 |
+| `importer`       | le moteur relit le `.sds` hors du tuyau (`Coque.moteur.importer` : `atelier_importer` dans une app, `atelier-moteur --importer` dans la coque d'essai). Le `.sds` n'entre pas dans le dossier : pont-coque le garde, le morceau importé l'emporte |
+| `apercu`         | « refuse » : `atelier-apercu` est un programme à part, qu'une app n'a pas. La feuille Importer dit « No preview for this song »                                                                                                                   |
+| `ecouterLeWifi`  | `{ ecoute: 'non', … }` : l'app n'écoute pas les DS du réseau, et le dit                                                                                                                                                                           |
+| `suivreLeWifi`   | jamais appelé                                                                                                                                                                                                                                     |
+| `recus`          | un dossier vide                                                                                                                                                                                                                                   |
 
 ### `aquarium` : c'est le Mac qui sert l'écran de l'iPad
 
@@ -99,13 +122,12 @@ Le « chemin » que voit l'interface est le nom du fichier dans le dossier de l'
 
 ### `document`, `menu`, `prete`
 
-| Fonction                   | Sur le Mac                                           | Dans une coque                                                                                                  |
-| -------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `document.dire`            | le titre de la fenêtre, le point du bouton rouge     | personne à qui le dire                                                                                          |
-| `document.quoiFaire`       | « Save? » : enregistrer, ne pas enregistrer, annuler | toujours « enregistrer » : pas de boîte de dialogue, un morceau modifié s'enregistre et rien ne se perd         |
-| `document.suivreFermeture` | l'app se ferme et l'on veut enregistrer              | jamais appelé : une app de téléphone passe derrière, elle ne se ferme pas d'elle-même (S411 enregistrera alors) |
-| `menu`                     | le menu de macOS                                     | absent (`Pont.menu` est facultatif) : les raccourcis du clavier restent à la page                               |
-| `prete`                    | la fenêtre peut se montrer                           | `vie.prete` : la coque peut ôter ce qui cachait la page                                                         |
+| Fonction                                      | Sur le Mac                                           | Dans une coque                                                                                          |
+| --------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `document.quoiFaire`                          | « Save? » : enregistrer, ne pas enregistrer, annuler | toujours « enregistrer » : pas de boîte de dialogue, un morceau modifié s'enregistre et rien ne se perd |
+| `document.dire` et `document.suivreFermeture` | la question posée en fermant                         | servent à l'enregistrement tout seul (plus haut)                                                        |
+| `menu`                                        | le menu de macOS                                     | absent (`Pont.menu` est facultatif) : les raccourcis du clavier restent à la page                       |
+| `prete`                                       | la fenêtre peut se montrer                           | `vie.prete` : la coque peut ôter ce qui cachait la page                                                 |
 
 ### Ce que la page fait d'elle-même, et qu'une coque ne lui donne pas
 
@@ -134,7 +156,7 @@ Le « chemin » que voit l'interface est le nom du fichier dans le dossier de l'
 - **Rien n'est perdu à ce débit** : le moteur dit la télémétrie 30 fois par seconde (`CADENCE`, 33 ms, `moteur/src/lien/moteur.cpp`), et la page en reçoit 29,5 à 29,7 par seconde. Le regroupement de la page ne remplace rien non plus à cette cadence.
 - **Sans personne qui regarde** (ni onde, ni spectre : le cas de presque tous les écrans), il reste 11 Ko/s.
 - **Pour la coque de l'iPhone** : 200 Ko/s de texte en une centaine d'appels par seconde tiennent largement dans `evaluateJavaScript`. Rien ici ne demande un `WKURLSchemeHandler` pour le tuyau. Une coque qui lit d'un coup tout ce qui est lisible fera moins de paquets, plus gros : une trentaine par seconde. **Pas mesuré** : ce que coûte un appel dans WebKit, sur le fil principal d'un iPhone. Le temps de vol se mesure côté Swift comme ici, de la lecture de la prise au retour d'`evaluateJavaScript`.
-- **Un projet qui porte des samples** part en un seul lot de plusieurs méga-octets (jusqu'à 6 Mo, soit 8 Mo de texte en un message). Pas mesuré.
+- **Un projet qui porte des samples** part en un seul lot (S411, `mac/build/pont-coque-lourd.txt`) : un morceau de 5,2 Mo (cinq samples de quatre secondes) est redonné au moteur en un lot de 3,9 Mo, soit 5,1 Mo de texte en un message ; il se lit du dossier en 90 à 180 ms et se récrit en 240 à 260 ms, le fil et le base64 compris. Sur le Mac, dans Chromium ; pas mesuré dans WebKit. La borne est 6 Mo de samples par morceau.
 
 ## Une note touchée
 
@@ -163,16 +185,26 @@ Rien d'autre n'a été trouvé : ni `Object.groupBy`, ni `Promise.withResolvers`
 - `evaluateJavaScript` n'est pas tenu par la CSP de la page ; `Runtime.evaluate` ne l'est pas non plus ici, mais ce n'est pas le même code.
 - `<meta name="viewport" content="width=1440">` : la fenêtre d'aujourd'hui, faite pour 1440 points, se montre entière et en petit. C'est provisoire : l'établi (S410) prendra `width=device-width`.
 
+## Dans le simulateur d'iOS (S411)
+
+`mac/iphone/iphone.sh --simulateur`, le 28 décembre 2026 (iPhone 14 Pro, iOS 26.5, sans fenêtre, sans un son), 0 échec :
+
+- un `.atelier` posé dans le dossier de l'app s'y liste, et « Ouvrir avec » l'ouvre sur place, sans copie ;
+- un export arrive dans ce dossier (`Posé.wav`, 3,2 Mo pour une mesure), et la feuille de partage s'ouvre à l'horizontal (`mac/build/iphone/simulateur-export.png`) ;
+- une note posée, puis l'app derrière : le morceau s'écrit 110 à 170 ms après « derrière », avant le retour devant (trois passages) ; la page tombée ensuite se relève sur ce morceau, la note y est.
+
+**Ce que le simulateur ne dit pas** : « Ouvrir avec » y passe par la même porte que le système (`Recus.recevoir`), pas par Fichiers ni par AirDrop ; rien n'a touché le sélecteur de fichiers ni la feuille de partage ; et le temps qu'iOS laisse vraiment à une app qui passe derrière sur un iPhone (cinq secondes sont demandées).
+
 ## Essayer
 
 - Sans fenêtre : `npx vitest run essais/unitaires/pont-coque-*.test.ts`. `pont-coque-faux.ts` : une coque en mémoire, un faux moteur au bout de son tuyau (`FausseCoque` : `dire`, `tomber`, `fige`, `refuse`, `vivre`, `ecrireUnFichier`).
-- Devant le vrai moteur : `essais/app/pont-coque.test.ts`, par la file de l'app. **`ouvrirCoque(nom, { fichiers, taille })`** d'`essais/app/coque-essai.ts` ouvre `mac/build/app/coque/` dans une fenêtre cachée et rend `page`, `attendre`, `photo`, `taille`, `commande` (de vrais doigts : `Input.dispatchTouchEvent`), `moteur`, `vie`, `debit`, `fermer` ; `TAILLES` donne les six tailles convenues. `afterEach(toutFermerLesCoques)` : ni fenêtre ni moteur ne restent. C'est sur elle que s'essaie l'établi (`ouvrirEtabli`, S410).
+- Devant le vrai moteur : `essais/app/pont-coque.test.ts`, par la file de l'app. Les feuilles du système ne s'y ouvrent jamais : `c.systeme.choisir(…)` dit d'avance ce qu'on y choisit, `c.systeme.donner(nom, contenu)` joue « Ouvrir avec », `c.systeme.partages()` dit ce qui s'est partagé. `ouvrirCoque(nom, { reprendre: c })` relance l'app sur le même dossier ; `c.tuer()` la tue comme le système, sans prévenir. **`ouvrirCoque(nom, { fichiers, taille })`** d'`essais/app/coque-essai.ts` ouvre `mac/build/app/coque/` dans une fenêtre cachée et rend `page`, `attendre`, `photo`, `taille`, `commande` (de vrais doigts : `Input.dispatchTouchEvent`), `moteur`, `vie`, `debit`, `fermer` ; `TAILLES` donne les six tailles convenues. `afterEach(toutFermerLesCoques)` : ni fenêtre ni moteur ne restent. C'est sur elle que s'essaie l'établi (`ouvrirEtabli`, S410).
 - Une app pas reconstruite (`node outils/construire.mjs`) essaie la page d'avant.
 
 ## Pour les fiches d'après
 
 - **S403** (la coque de l'iPhone) : « Le fil » de `coque.ts` est le contrat ; `essais/app/coque-essai.ts` en est une coque entière, à lire comme modèle (`servir`, `lancerLeMoteur`). La vague 0 ne demande que `tuyau.*`, `dossier.*`, `vie.suivre` et `vie.prete`. Pour que l'app s'ouvre sur la démo : un `Demo.atelier` posé dans Documents au premier lancement, l'app rouvre le dernier morceau écrit.
 - **S410** (l'établi) : sa page remplace l'import de la dernière ligne de `page/entree.ts`, et le `viewport` de `page/index.html`.
-- **S411** (les morceaux) : reprendre `fichiers.ts` ; `ds.importer`, `document.quoiFaire` et `document.suivreFermeture` dans `poser.ts` ; `Coque.systeme` est posé, la coque d'essai y répond « refuse ».
+- **S442** (SONG) : « `morceaux` : ce que SONG appelle », plus haut. Un mot à l'écran pour l'export qui arrête la musique (un morceau qui a une piste du côté de la DS) reste à écrire : aujourd'hui c'est celui de la sortie son.
 - **S412** (les doigts) : `systeme.vibrer` est posé (la coque d'essai compte : `vibrations()`). Le lot du magasin : « Une note touchée ».
 - **S452** (la vie d'une app) : `vie.suivre` porte « devant », « derriere », « memoire » ; `poser` n'en fait qu'une chose, cesser de surveiller le moteur derrière.

@@ -78,8 +78,8 @@ enum Dossier {
         UserDefaults.standard.set(true, forKey: cle)
     }
 
-    /// Le fichier que nomme la page. Refuse ce qui sortirait du dossier.
-    private static func fichier(_ nom: String) throws -> URL {
+    /// Le fichier que nomme la page. Refuse ce qui sortirait du dossier. (Aussi pour Fichiers/DossierDePlus.swift.)
+    static func fichier(_ nom: String) throws -> URL {
         let parts = nom.split(separator: "/", omittingEmptySubsequences: false)
         guard parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }),
               nom.unicodeScalars.allSatisfy({ $0.properties.generalCategory != .control })
@@ -95,7 +95,7 @@ enum Dossier {
         return url
     }
 
-    private static func refus(_ erreur: any Error, _ sinon: String) -> Refus {
+    static func refus(_ erreur: any Error, _ sinon: String) -> Refus {
         if let deja = erreur as? Refus { return deja }
         let raison = switch (erreur as? CocoaError)?.code {
         case .fileReadNoSuchFile, .fileNoSuchFile: "absent"

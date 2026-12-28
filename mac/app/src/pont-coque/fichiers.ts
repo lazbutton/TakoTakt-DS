@@ -59,7 +59,8 @@ export const estUnMorceau = (chemin: unknown): chemin is string =>
   !chemin.startsWith('.');
 const nomDe = (chemin: string): string => chemin.slice(0, -EXTENSION.length);
 /** Un nom à donner à un fichier : jamais un chemin, jamais vide. */
-const bonNom = (nom: unknown): string => nomDeFichier(typeof nom === 'string' ? nom : '') || 'Untitled';
+const bonNom = (nom: unknown): string =>
+  nomDeFichier(typeof nom === 'string' ? nom.normalize('NFC') : '') || 'Untitled';
 /** Le nom d'un fichier donné par le système, sans son extension, et celle-ci en minuscules. */
 function couper(nom: string): { nom: string; extension: string } {
   const point = nom.lastIndexOf('.');

@@ -149,6 +149,7 @@ describe('les morceaux dans le dossier d’une coque', () => {
     expect(coque.texteDe('Tune.atelier')).toBe('{"nom":"Tune"}');
     expect((await f.recents())[0]?.chemin).toBe('Tune 2.atelier');
     // Ce qui n'est pas un projet n'entre pas dans le dossier.
+    // (Un nom en lettres décomposées, comme un Mac le donne, est le même nom : pont-coque-fil.test.ts.)
     coque.choix.push([{ nom: 'Faux.atelier', octets: octets('RIFF....') }]);
     expect(await f.ouvrir()).toMatchObject({ ok: false, raison: 'lecture' });
     coque.choix.push([{ nom: 'Gros.atelier', octets: new Uint8Array(8 * 1024 * 1024 + 1).fill(0x7b) }]);

@@ -80,30 +80,34 @@ describe('le fil', () => {
         { nom: 'pistes', dossier: true, taille: 0, modifie: 0 },
       ],
     });
+    // Un Mac et un iPhone écrivent « é » en deux caractères : ici, les noms sont en lettres composées.
+    const decompose = f.coque.dossier.lister('');
+    f.dire({ n: 2, ok: true, entrees: [{ nom: 'De\u0301mo.atelier', taille: 1, modifie: 2 }] });
+    expect(await decompose).toMatchObject({ entrees: [{ nom: 'D\u00e9mo.atelier' }] });
     // Une entrée qui porterait un chemin : toute la liste est refusée.
     const piege = f.coque.dossier.lister('');
-    f.dire({ n: 2, ok: true, entrees: [{ nom: '../ailleurs' }] });
+    f.dire({ n: 3, ok: true, entrees: [{ nom: '../ailleurs' }] });
     expect(await piege).toMatchObject({ ok: false, raison: 'refuse' });
 
     const ecrit = f.coque.dossier.ecrire('Song.atelier', Uint8Array.of(123, 125));
-    expect(f.derniere()).toEqual({ n: 3, quoi: 'dossier.ecrire', nom: 'Song.atelier', octets: 'e30=' });
-    f.dire({ n: 3, ok: true });
+    expect(f.derniere()).toEqual({ n: 4, quoi: 'dossier.ecrire', nom: 'Song.atelier', octets: 'e30=' });
+    f.dire({ n: 4, ok: true });
     expect(await ecrit).toEqual({ ok: true });
     const retire = f.coque.dossier.retirer('Song.atelier');
-    expect(f.derniere()).toEqual({ n: 4, quoi: 'dossier.retirer', nom: 'Song.atelier' });
-    f.dire({ n: 4, ok: true });
+    expect(f.derniere()).toEqual({ n: 5, quoi: 'dossier.retirer', nom: 'Song.atelier' });
+    f.dire({ n: 5, ok: true });
     expect(await retire).toEqual({ ok: true });
     const deplace = f.coque.dossier.deplacer('Song.atelier', 'Tune.atelier');
-    expect(f.derniere()).toEqual({ n: 5, quoi: 'dossier.deplacer', de: 'Song.atelier', vers: 'Tune.atelier' });
-    f.dire({ n: 5, ok: false, raison: 'refuse', detail: 'taken' });
+    expect(f.derniere()).toEqual({ n: 6, quoi: 'dossier.deplacer', de: 'Song.atelier', vers: 'Tune.atelier' });
+    f.dire({ n: 6, ok: false, raison: 'refuse', detail: 'taken' });
     expect(await deplace).toEqual({ ok: false, raison: 'refuse', detail: 'taken' });
     const fait = f.coque.dossier.faire('Song stems');
-    expect(f.derniere()).toEqual({ n: 6, quoi: 'dossier.faire', nom: 'Song stems' });
-    f.dire({ n: 6, ok: true });
+    expect(f.derniere()).toEqual({ n: 7, quoi: 'dossier.faire', nom: 'Song stems' });
+    f.dire({ n: 7, ok: true });
     expect(await fait).toEqual({ ok: true });
     const entier = f.coque.dossier.chemin('Song.wav');
-    expect(f.derniere()).toEqual({ n: 7, quoi: 'dossier.chemin', nom: 'Song.wav' });
-    f.dire({ n: 7, ok: true, chemin: '/ailleurs/Documents/Song.wav' });
+    expect(f.derniere()).toEqual({ n: 8, quoi: 'dossier.chemin', nom: 'Song.wav' });
+    f.dire({ n: 8, ok: true, chemin: '/ailleurs/Documents/Song.wav' });
     expect(await entier).toEqual({ ok: true, chemin: '/ailleurs/Documents/Song.wav' });
   });
 

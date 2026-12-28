@@ -27,6 +27,93 @@
 		<key>UIApplicationSupportsMultipleScenes</key>
 		<false/>
 	</dict>
+	<!-- Les fichiers que l'app ouvre (S411) : ses morceaux, et les projets de la DS, qu'elle importe. -->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Atelier song</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.takotakt.atelier.morceau</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>TakoTakt DS song</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.takotakt.ds.projet</string>
+			</array>
+		</dict>
+	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.takotakt.atelier.morceau</string>
+			<key>UTTypeDescription</key>
+			<string>Atelier song</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.content</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>atelier</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<!-- Ceux de la DS ne sont pas à cette app : elle dit seulement qu'elle les connaît. -->
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.takotakt.ds.projet</string>
+			<key>UTTypeDescription</key>
+			<string>TakoTakt DS song</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>sds</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.takotakt.ds.son</string>
+			<key>UTTypeDescription</key>
+			<string>TakoTakt Lab sound</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>son</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<!-- Le dossier de l'app se voit dans Fichiers, et ses morceaux s'y ouvrent sur place. -->
 	<key>UIFileSharingEnabled</key>
 	<true/>

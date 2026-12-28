@@ -78,6 +78,15 @@ dans_le_simulateur() {
                 xcrun simctl io "$id" screenshot "$sortie/simulateur-$tour.png" > /dev/null 2>&1
                 touch "$sortie/simulateur-$tour.png.fait"
             fi
+            # S411 : un morceau posé dans le dossier de l'app, comme on le ferait dans Fichiers ; la feuille de partage.
+            if grep -q '^essai : fichier ?' "$dit" && [ ! -f "$sortie/fichier.fait" ]; then
+                touch "$sortie/fichier.fait"
+                cp "$sortie/Demo.atelier" "$(xcrun simctl get_app_container "$id" "$IDENTIFIANT" data)/Documents/Posé.atelier"
+            fi
+            if grep -q '^essai : capture export ?' "$dit" && [ ! -f "$sortie/export.fait" ]; then
+                touch "$sortie/export.fait"
+                xcrun simctl io "$id" screenshot "$sortie/simulateur-export.png" > /dev/null 2>&1
+            fi
             if grep -q '^essai : derrière ?' "$dit" && [ ! -f "$sortie/derriere.fait" ]; then
                 touch "$sortie/derriere.fait"
                 xcrun simctl launch "$id" com.apple.Preferences > /dev/null
@@ -89,12 +98,20 @@ dans_le_simulateur() {
         done
         xcrun simctl terminate "$id" "$IDENTIFIANT" || true
         wait "$lance" || true
-        rm -f "$sortie/simulateur-$tour.png.fait" "$sortie/derriere.fait"
+        rm -f "$sortie/simulateur-$tour.png.fait" "$sortie/derriere.fait" "$sortie/fichier.fait" "$sortie/export.fait"
         echo "Lancement $tour :"
         grep -E '^(essai|page|coque) : ' "$dit" || true
         grep -q '^essai : fini, 0 échec' "$dit" || bilan=1
+        # Ce que Fichiers montrerait : les morceaux, et l'export arrivé là.
+        dossier=$(xcrun simctl get_app_container "$id" "$IDENTIFIANT" data)/Documents
+        echo "Le dossier de l'app :"
+        ls -l "$dossier" | sed -n '2,$p' | awk '{ printf "  %10d  ", $5; for (i = 9; i <= NF; i++) printf "%s ", $i; print "" }'
+        if [ "$tour" = 1 ] && ! ls "$dossier"/*.wav > /dev/null 2>&1; then
+            echo "Aucun export dans le dossier de l'app." >&2
+            bilan=1
+        fi
     done
-    echo "Captures : mac/build/iphone/simulateur-1.png et simulateur-2.png (l'iPhone ne se tient qu'à l'horizontal)"
+    echo "Captures : mac/build/iphone/simulateur-1.png, simulateur-export.png (la feuille de partage) et simulateur-2.png"
     [ $bilan = 0 ] || { echo "Le parcours a échoué." >&2; exit 1; }
 }
 
@@ -144,7 +161,8 @@ case "$1" in
     echo "mac/build/iphone/xcode/Build/Products/Release-iphoneos/Atelier.app (pas signée)"
     ;;
 --essais)
-    swiftc -parse-as-library -warnings-as-errors -o "$sortie/essais" essais/essais.swift Atelier/Tuyau.swift Atelier/Dossier.swift
+    swiftc -parse-as-library -warnings-as-errors -o "$sortie/essais" essais/essais.swift Atelier/Tuyau.swift Atelier/Dossier.swift \
+        Atelier/Fichiers/DossierDePlus.swift
     exec "$sortie/essais"
     ;;
 --simulateur)

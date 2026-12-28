@@ -36,6 +36,12 @@ type Attendue = Demande extends infer D ? (D extends { n: number } ? Omit<D, 'n'
 type SansReponse = Exclude<Demande, { n: number }>;
 type Objet = Record<string, unknown>;
 
+/**
+ * Un nom venu du système, en lettres composées (NFC). Un Mac et un iPhone rendent volontiers « é » en deux caractères, et
+ * leur disque tient les deux écritures pour le même fichier : sans cela, deux noms pareils à l'œil ne seraient pas égaux
+ * ici, et un nom « libre » remplacerait un fichier qui existe.
+ */
+const compose = (nom: string): string => nom.normalize('NFC');
 const objet = (v: unknown): Objet | null => (typeof v === 'object' && v !== null ? (v as Objet) : null);
 const refus = (detail: string): Echec => ({ ok: false, raison: 'refuse', detail });
 
@@ -105,7 +111,7 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
     if (e === null || typeof e['nom'] !== 'string' || e['nom'] === '' || e['nom'].includes('/')) return null;
     const nombre = (x: unknown): number => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? x : 0);
     return {
-      nom: e['nom'],
+      nom: compose(e['nom']),
       dossier: e['dossier'] === true,
       taille: nombre(e['taille']),
       modifie: nombre(e['modifie']),
@@ -117,7 +123,7 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
     const lus = octets(f?.['octets']);
     if (f === null || lus === null || typeof f['nom'] !== 'string' || f['nom'] === '') return null;
     // Un nom, jamais un chemin : ce qui précède la dernière barre n'est pas à la page.
-    return { nom: f['nom'].slice(f['nom'].lastIndexOf('/') + 1), octets: lus };
+    return { nom: compose(f['nom'].slice(f['nom'].lastIndexOf('/') + 1)), octets: lus };
   }
 
   /** Une liste dont chaque élément se lit ; null : pas une liste, ou l'un d'eux est de travers. */
