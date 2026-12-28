@@ -16,7 +16,7 @@ Ta demande, le 27 décembre 2026 : « je veux que tu fasses un plan avec toutes 
 - **P04, les moments cuits, est faite** : les vingt et un, 69 Ko en tout, 5,8 ms au pire (tableau plus bas). Deux ne sont pas cuits : la bouteille et le yo-yo dépendent d'une valeur.
 - **P02 est faite et acceptée** (« Oui, elles me vont », le 28 décembre à minuit) : la nouvelle page Son et tout ce qui manquait (le clavier, les projets, les sons de la carte, le groupe, le miroir). 86 états, contre 53 : la maquette couvre toutes les pages du jeu.
 - **La page Son du jeu est finie et dans `main`** (`32fdde1c`, en local), la suite entière de la DS et du Lab repassée : 0 échec. Ses sous-pages, ses cases grises et ses noms sont ceux de la maquette. `main` est repris dans `pieuvre`.
-- **P03, la copie, est prête à partir**, sa fiche écrite ; l'app ne la laisse lancer que sur un mot de toi. À surveiller : avec ce nouveau son, la démo prend 76 % du processeur, 78 au pire, l'ancienne interface comprise. Les dessins qui bougent n'ont donc pas 6 % de plus : ils tiennent dans ce que coûtait l'ancien écran du haut, et leur cadence baisse quand le son a besoin de place.
+- **P03, la copie, est lancée** (« Oui, lance P03 », le 28 décembre). À surveiller : avec ce nouveau son, la démo prend 76 % du processeur, 78 au pire, l'ancienne interface comprise. Les dessins qui bougent n'ont donc pas 6 % de plus : ils tiennent dans ce que coûtait l'ancien écran du haut, et leur cadence baisse quand le son a besoin de place.
 
 ## La page Son en cours : comment elle entre
 
