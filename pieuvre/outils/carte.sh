@@ -56,6 +56,7 @@ sauver() {
 }
 
 compiler() {
+    rm -rf pieuvre/build/takotakt labo/build/takotakt-lab      # de zéro : rien d'une variante d'essai ne doit y entrer
     make -C pieuvre -j2 > /dev/null && make -C labo -j2 > /dev/null || non "La compilation a échoué : make -C pieuvre, make -C labo"
     echo "Les ROM à poser, du commit $(git log -1 --format='%h « %s »') :"
     [ -z "$(git status --porcelain -- source pieuvre/source labo/source labo/arm7)" ] || echo "  (avec des changements qui ne sont pas committés)"

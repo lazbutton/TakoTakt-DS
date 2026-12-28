@@ -62,6 +62,10 @@ LIBS		:= -lmm9 -lnds9
 LIBDIRS		:= $(BLOCKSDS)/libs/maxmod \
 		   $(BLOCKSDS)/libs/libnds
 
+# Un cran de plus : les objets de ../source se rangeraient sinon dans build/source,
+# commun à toutes les variantes, et la ROM ordinaire prendrait ceux de l'essai des
+# sauts ou de la mesure compilés avant elle.
+override BUILDDIR := build/$(NAME)/objets
 include $(BLOCKSDS)/sys/default_makefiles/rom_arm9/Makefile
 
 # Le make de macOS (3.81) prend la première règle qui convient (%.c) et non
@@ -80,7 +84,7 @@ arm7/build/arm7.elf: $(wildcard arm7/source/*) $(wildcard arm7/*.h) arm7/Makefil
 # sinon garderait ce qu'il définissait), et moteur.c, qui branche ses prises
 # d'après les fichiers présents (__has_include).
 LISTE		:= $(BUILDDIR).sources
-$(shell mkdir -p build; echo "$(SOURCES_C)" | cmp -s - $(LISTE) || echo "$(SOURCES_C)" > $(LISTE))
+$(shell mkdir -p $(dir $(LISTE)); echo "$(SOURCES_C)" | cmp -s - $(LISTE) || echo "$(SOURCES_C)" > $(LISTE))
 $(ELF) $(BUILDDIR)/source/moteur/moteur.c.o: $(LISTE)
 
 # La mémoire rapide des données (DTCM, 16 Ko) : 6 Ko pour les données, comme
