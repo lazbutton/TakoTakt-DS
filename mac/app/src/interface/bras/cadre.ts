@@ -36,6 +36,8 @@ import { feuilleDe, pageDeLOnglet } from './trouver.svelte';
 export const BRAS_MAX = 8;
 /** Une colonne du rail, et où il commence. */
 const [COLONNE, MARGE] = [31, 4];
+/** La place d'un nom dans sa colonne. */
+const NOM = 29;
 
 /** Le nom du morceau ouvre sa feuille (S540) dès qu'elle est posée. */
 const MORCEAU = 'song';
@@ -82,11 +84,21 @@ export function charniere(X: Contexte, y: number, h: number): void {
   }
 }
 
+/** Un nom coupé garde son numéro : « MELODY » et « MELODY 2 » restent deux bras. */
+function nomCoupe(nom: string, l: number, z: number): string {
+  const numero = / \d+$/.exec(nom)?.[0] ?? '';
+  if (numero === '' || largeurMot(nom, z) <= l) return coupe(nom, l, z);
+  return coupe(nom.slice(0, -numero.length), l - largeurMot(numero, z), z) + numero;
+}
+
 /** Les huit bras, d'un bord à l'autre. Un toucher choisit ; sur celui qu'on a choisi, il dit ce qu'il est ; tenir coupe. */
 export function rail(X: Contexte, y: number, h: number): void {
   const { E } = X;
   const m = y + h / 2 - 5;
   const { places } = atelier;
+  // Une taille pour tous, celle du plus long : six lettres y tiennent entières, au-delà le nom se coupe.
+  const noms = places.map((t) => court(nomDeLaPiste(atelier.projet, t)));
+  const z = Math.min(1.32, Math.max(0.96, NOM / Math.max(...noms.map((x) => largeurMot(x, 1)), 1)));
   for (let i = 0; i < BRAS_MAX; i++) {
     const x = MARGE + i * COLONNE;
     const cx = x + COLONNE / 2;
@@ -103,12 +115,9 @@ export function rail(X: Contexte, y: number, h: number): void {
     const la = t === atelier.piste && bras.feuille !== 'neuf';
     const entend = sEntend(t);
     const teinte = couleurDuBras(i + 1);
-    // Six lettres tiennent dans sa colonne, un peu plus petites ; au-delà, le nom se coupe.
-    const entier = court(nomDeLaPiste(atelier.projet, t));
-    const z = Math.min(1.32, Math.max(1.08, 29 / largeurMot(entier, 1)));
-    const nom = coupe(entier, 29, z);
+    const nom = nomCoupe(noms[i] ?? '', NOM, z);
     const n = la ? BLANC : entend ? MOT : FAIBLE;
-    (entend ? mot : barre)(E, cx, m + 0.6, nom, { z, a: 'c', n });
+    (entend ? mot : barre)(E, cx, m + 4 - 2.5 * z, nom, { z, a: 'c', n });
     const bas = y + h - 5;
     if (la) sous(E, cx - 11, cx + 11, bas, { n: BLANC, teinte });
     else {

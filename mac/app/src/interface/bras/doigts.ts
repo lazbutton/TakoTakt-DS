@@ -86,6 +86,9 @@ export interface Autour {
   sentir?(): void;
   /** Quelque chose a pu changer sans que rien ne le dise (l'enfoncement d'une touche). */
   bouge?(): void;
+  /** Fait ce que demande une cible. Ce qu'elle vise a pu s'en aller sous un autre doigt (un bras ôté pendant qu'on tire
+   * son volume) : c'est à l'écran de dire ce qui se pardonne. Rend null quand c'est le cas. */
+  faire?<T>(geste: () => T): T | null;
   attendre?(faire: () => void, ms: number): unknown;
   renoncer?(attente: unknown): void;
 }
@@ -108,11 +111,12 @@ export class Doigts {
     this.lever(id, true);
     const q = this.autour.trouver(x, y);
     if (q === null) return;
-    const v0 = q.valeur?.() ?? 0;
+    const v0 = this.faire(() => q.valeur?.()) ?? 0;
     const d: Doigt = { q, x, y, numero: null, v0, glisse: false, long: false, attente: null, rendre: null };
     this.poses.set(id, d);
     if (q.tenir !== undefined) {
-      d.rendre = q.tenir(forceDe(q, y));
+      const { tenir } = q;
+      d.rendre = this.faire(() => tenir(forceDe(q, y)));
       this.autour.sentir?.();
     } else if (q.suivre !== undefined) this.suivre(d, x, y, true);
     else if (q.long !== undefined) {
@@ -122,7 +126,7 @@ export class Doigts {
         if (this.poses.get(id) !== d || d.glisse) return;
         d.long = true;
         this.autour.sentir?.();
-        q.long?.();
+        this.faire(() => q.long?.());
         this.autour.bouge?.();
       }, TENIR);
     }
@@ -154,7 +158,8 @@ export class Doigts {
       d.y += (y - d.y) * k;
     }
     const [a, b] = [this.dans(q, x, y), this.dans(q, d.x, d.y)];
-    q.glisser(a.x - b.x - (a.y - b.y), d.v0, { numero: this.numero(d), x: a.x, y: a.y });
+    const { glisser } = q;
+    this.faire(() => glisser(a.x - b.x - (a.y - b.y), d.v0, { numero: this.numero(d), x: a.x, y: a.y }));
   }
 
   /** « annule » : le doigt n'a pas été levé, on le lui a pris ; rien ne se fait, tout se lâche. */
@@ -165,9 +170,9 @@ export class Doigts {
     this.renoncer(d);
     try {
       d.rendre?.();
-      if (!annule && !d.glisse && !d.long) d.q.faire?.();
+      if (!annule && !d.glisse && !d.long) this.faire(() => d.q.faire?.());
     } finally {
-      d.q.lacher?.();
+      this.faire(() => d.q.lacher?.());
       this.autour.bouge?.();
     }
   }
@@ -177,6 +182,9 @@ export class Doigts {
 
   // --- Dedans ------------------------------------------------------------------------------------------------
 
+  private faire<T>(geste: () => T): T | null {
+    return this.autour.faire === undefined ? geste() : this.autour.faire(geste);
+  }
   private changer(d: Doigt, x: number, y: number): void {
     const la = this.autour.trouver(x, y);
     if (la?.tenir === undefined || la.nom === d.q.nom) return;
@@ -187,10 +195,11 @@ export class Doigts {
     const entre = contient(d.q, x, y) && contient(la, x, y, -lisiere);
     if (!sorti && !entre) return;
     const { rendre } = d;
+    const { tenir } = la;
     d.q = la;
     d.rendre = null;
     try {
-      d.rendre = la.tenir(forceDe(la, y));
+      d.rendre = this.faire(() => tenir(forceDe(la, y)));
       this.autour.sentir?.();
     } finally {
       rendre?.();
@@ -199,7 +208,7 @@ export class Doigts {
   }
   private suivre(d: Doigt, x: number, y: number, debut: boolean): void {
     const p = this.dans(d.q, x, y);
-    d.q.suivre?.(p.x, p.y, debut, this.numero(d));
+    this.faire(() => d.q.suivre?.(p.x, p.y, debut, this.numero(d)));
   }
   private dans(q: Cible, x: number, y: number): Point {
     return q.vers === undefined ? { x, y } : q.vers(x, y);

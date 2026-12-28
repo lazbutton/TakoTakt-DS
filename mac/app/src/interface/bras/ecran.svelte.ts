@@ -10,6 +10,7 @@
 // La boucle d'image est celle de l'établi (etabli/battement.svelte.ts) : rien ne joue, rien n'a changé, rien ne tourne.
 import { flushSync, untrack } from 'svelte';
 
+import { ErreurOperation } from '../../modele';
 import { atelier } from '../etat/atelier.svelte';
 import { nouveauGeste } from '../composants/gestes';
 import { battement, type Dessinable } from '../etabli/battement.svelte';
@@ -32,6 +33,9 @@ import { feuilleDe, pageDeLOnglet } from './trouver.svelte';
 export const ICI = 'bras';
 /** Une annonce reste au moins ce temps-là avant qu'un doigt puisse l'ôter, en secondes. */
 const ANNONCE_AU_MOINS = 0.4;
+
+/** Un dessin dépasse un peu de sa dalle : le nom d'un bras du bout, quand elle en tient sept ou huit. En unités. */
+const BORD = 4;
 
 type Suit = 'rien' | 'pas' | 'image';
 
@@ -141,6 +145,15 @@ export class Ecran {
       echelle: () => untrack(() => this.place.s),
       sentir: () => vibration.coup(),
       bouge: () => battement.reveiller(),
+      faire: (geste) => {
+        try {
+          return geste();
+        } catch (x) {
+          // Ce qu'il réglait n'est plus là : un autre doigt l'a ôté, ou un « défaire ». Rien à faire, rien à dire.
+          if (x instanceof ErreurOperation) return null;
+          throw x;
+        }
+      },
     });
   }
 
@@ -269,7 +282,7 @@ export class Ecran {
     const boite = [x, y, 128 * z, h] as const;
     const s = this.sujet();
     if (s !== null) {
-      const T = X.E.vueDeDessin({ z, x, y, coupe: boite });
+      const T = X.E.vueDeDessin({ z, x, y, coupe: [x - BORD, y, 128 * z + 2 * BORD, h] });
       poserLeDessin(T, s, 0);
       T.finir();
     }

@@ -121,7 +121,8 @@ function accords(X: Contexte, y: number, h: number, tranche: number, teinte: Tei
     const m = y + h / 2;
     const on = tenus.includes(d);
     const sien = a.fondamentale === fond;
-    const nom = court(a.nom);
+    // « m » reste petit : en capitale, un accord mineur se lirait majeur.
+    const nom = a.nom.replace(/dim|aug/, (x) => x.toUpperCase());
     const z = Math.min(1.6, (l - 7) / largeurNombre(nom, 2, 1));
     lib(E, x + l / 2, m - 19, BRAS.degres[d] ?? '', { n: on || sien ? BLANC : FAIBLE, a: 'c' });
     nombre(E, x + l / 2, m + 2 - 4.5 * z, nom, { r: 2, z, n: on || sien ? BLANC : CLAIR, a: 'c' });

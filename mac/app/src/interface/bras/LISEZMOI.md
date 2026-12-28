@@ -52,3 +52,17 @@ export const page: Page = {
 - **L'ambre** (`AMBRE`, `attend`) est à ce qui attend la mesure, et à rien d'autre.
 - **Une annonce** passe sur le dessin du haut : `annoncer(…)` de l'établi, tel quel. Un toucher l'ôte.
 - **Les textes** : `../textes/bras-<fiche>.ts`, en anglais, en capitales.
+
+## À savoir
+
+- **Ce que coûte une image**, à trois pixels par point, sur le Mac (calcul de la page, `essais/app/bras-socle.test.ts`, relevé dans `mac/build/bras-image-*.txt`) : 0,45 ms en lecture sur TRACKS, 0,2 ms quand seul le dessin du haut bouge, 1,2 à 2,1 ms pour tout redessiner. Tout redessiner et attendre que les pixels soient peints : 7 à 9 ms ; cela n'arrive qu'en changeant de page ou de sens. Pas mesuré sur un iPhone.
+- **Rien ne se refait en entier** : l'écran est coupé en sept bandes (`ecran.svelte.ts`), chacune dans un effet de Svelte. Une bande trop haute redessinée à chaque image se voit dans `brasOuverts.ecran.fois`.
+- **Le dessin du haut** a droit à quatre unités de plus de chaque côté de sa dalle : à sept ou huit bras, le nom du premier dépasse.
+- **Sous plusieurs doigts**, ce qu'une cible règle peut s'en aller (un bras ôté pendant qu'on tire son volume) : l'opération refusée par le modèle (`ErreurOperation`) se perd sans rien dire, tout autre défaut se voit.
+- **Sous 44 points** : les touches noires seules (35 × 56).
+- **Pas encore là** : le changement de type (`changerDeType` et `peutChanger` de `gestes.ts`, un bouchon, S512) ; LOOP (S511) ; REC (S523) ; la lettre de la variation sur une ligne de TRACKS (S510) ; la feuille du morceau, `feuilles/song/feuille.ts`, dont la présence suffit à ouvrir le nom en haut (S540). Un onglet, un mode, un type qui manquent sont éteints et ne se touchent pas.
+- **Couché**, c'est l'établi, posé et ôté par `poser.ts` ; S533 y mettra le spectacle.
+
+## Ses essais
+
+`essais/unitaires/bras-socle.test.ts` (la mise en page aux trois tailles, les doigts, les pas d'une ligne, les accords), et `essais/app/bras-socle.test.ts` devant le vrai moteur, après `node outils/construire.mjs` ; ses photos vont dans `mac/build/bras-photos/`. `BRAS_GRAINE=<n>` change le hasard, `BRAS_SDS=<fichier>` ouvre un autre morceau de la DS. Pour une page de plus : `ouvrirLesBras(nom, IPHONES.pro)` d'`essais/app/bras.ts`.
