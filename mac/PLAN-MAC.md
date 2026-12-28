@@ -7,7 +7,7 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 - **La vague 0 est faite** (S600, S601, S602, S610, S640 ; quatre sessions, une heure et demie), réunie dans la branche du plan. Installée dans Applications le 29 décembre, sur ton « Oui, installe-la ». Elle s'arrête là pour ton avis ; la vague 1 attend ton mot.
 - **Ce qui marche** : tes vrais morceaux dans la nouvelle fenêtre ; les bras à gauche, avec le type, le nom, le volume, couper, seul, copier, ôter ; la grille d'une mélodie et d'une basse, les pas des accords, de l'arpège et d'une boucle, à la souris ; les huit réglages du son, ou du fût choisi, à droite. Au moteur, sans écran : huit boutons par plugin, qu'un LFO, un pas ou une molette mènent.
 - **Ce qui n'y est pas encore** : la grille de la batterie, la suite d'accords, IDEA, la banque de sons, REC et la bande du bas (vague 1) ; SOUND, MIX et LIVE sont éteints.
-- **L'ancienne fenêtre s'ouvre toujours d'office.** La nouvelle : View › New window.
+- **La nouvelle fenêtre s'ouvre d'office** depuis le 29 décembre, sur ton « Ca n'ouvre pas la nouvelle ». L'ancienne : View › Classic window.
 - **Repassé par le pilote, tout réuni** : les types ; les essais du modèle (557) et ceux sans fenêtre du bureau, des plugins et de l'iPhone (183) ; devant le vrai moteur, cent essais : la nouvelle fenêtre, les plugins, l'ancienne fenêtre et l'écran de l'iPhone. À 0 échec. Par S640 : seize rendus identiques à l'octet près à ceux d'avant.
 - **Une image** coûte 1,4 ms de calcul à 2560 × 1440 ; une note posée se voit en 13 ms d'ordinaire, 19,7 au pire.
 - **Pas vérifié** : l'écoute, une vraie souris, un vrai plugin, l'app embarquée d'iOS, les suites entières (S661).

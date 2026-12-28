@@ -350,6 +350,8 @@ export interface Pont {
     suivre(suite: (commande: CommandeMenu) => void): () => void;
     /** Laquelle des deux fenêtres on voit : le menu la coche, et propose ce qu'elle sait faire (S601). */
     montrer?(fenetre: FenetreMontree): void;
+    /** Celle qui s'ouvre tant qu'on n'a rien choisi. Sans rien (un faux pont, une coque) : celle d'avant. */
+    readonly dOffice?: 'neuve' | 'classique';
   };
   /** Une vibration courte sous le doigt. Le Mac n'en a pas : absent, rien ne se passe. */
   vibrer?(): void;

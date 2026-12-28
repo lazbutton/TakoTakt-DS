@@ -322,7 +322,8 @@ export async function partir(nom: string, depart: Depart = {}): Promise<Parcours
   ouverts.push(p);
   await app.resultat();
   await app.page(OUTILS);
-  await p.attendre('la fenêtre', `document.querySelector('.fenetre.grille') !== null`);
+  // Celle d'avant, où un essai commence ; la nouvelle, s'il l'a demandée (ATELIER_FENETRE, principal.ts).
+  await p.attendre('la fenêtre', `(document.querySelector('.fenetre.grille') ?? window.bureauOuvert) != null`);
   if (depart.projet !== undefined) {
     const chemin = join(dossier, 'Départ.atelier');
     writeFileSync(chemin, ecrireProjet(depart.projet));

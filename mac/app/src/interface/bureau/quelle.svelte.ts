@@ -1,19 +1,22 @@
 // Laquelle des deux fenêtres l'app montre : la nouvelle (ce dossier) ou celle d'avant (../modes/). Un réglage de l'app
-// (localStorage), jamais du morceau ; au menu View, « New window » et « Classic window ». Celle d'avant s'ouvre d'office
-// jusqu'à S661.
+// (localStorage), jamais du morceau ; au menu View, « New window » et « Classic window ». Tant qu'on n'a rien choisi,
+// l'app s'ouvre sur la nouvelle (`menu.dOffice` du pont) ; un essai, sur celle d'avant.
 //
 // Passer de l'une à l'autre ne touche ni au morceau, ni au moteur : c'est le même atelier. Seul ce qu'une main tenait se
 // lâche.
 import { atelier } from '../etat/atelier.svelte';
 
 export type QuelleFenetre = 'neuve' | 'classique';
-export const CLE_FENETRE = 'atelier.fenetre';
+/** Pas « atelier.fenetre » : ce qu'y gardait la première version, qui s'ouvrait sur celle d'avant, ne compte plus. */
+export const CLE_FENETRE = 'atelier.fenetre.2';
 
 function lue(): QuelleFenetre {
+  const dOffice = window.atelier.menu?.dOffice ?? 'classique';
   try {
-    return localStorage.getItem(CLE_FENETRE) === 'neuve' ? 'neuve' : 'classique';
+    const choisie = localStorage.getItem(CLE_FENETRE);
+    return choisie === 'neuve' || choisie === 'classique' ? choisie : dOffice;
   } catch {
-    return 'classique';
+    return dOffice;
   }
 }
 

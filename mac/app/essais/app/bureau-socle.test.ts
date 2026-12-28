@@ -10,7 +10,7 @@ import { auMorceau, ecrireProjet, type Adresse } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { hasard, type Bilan } from './bureau-hasard';
 import { morceauxDeLaDs } from './bureau-morceaux';
-import { s } from './parcours';
+import { laDemoReprise, partir, s } from './parcours';
 
 const BUILD = join(import.meta.dirname, '../../../build');
 const PHOTOS = join(BUILD, 'bureau-photos');
@@ -198,6 +198,22 @@ describe('d’une fenêtre à l’autre', () => {
     await b.app.demander({ faire: 'menu', id: 'controleurs' });
     await b.attendre('celle d’avant', `document.querySelector('.fenetre.modes [data-feuille="manettes"]') !== null`);
     expect(await b.plaintes()).toEqual([]);
+  });
+  it('d’office, l’app s’ouvre sur la nouvelle, avec son morceau ; celle d’avant, choisie au menu, le reste', async () => {
+    const chemin = join(PHOTOS, 'd-office.atelier');
+    writeFileSync(chemin, ecrireProjet(laDemoReprise()));
+    const p = await partir('bureau-d-office', { env: { ATELIER_FENETRE: 'neuve', ATELIER_FICHIER: chemin } });
+    const bras = await p.attendre<number>(
+      'la nouvelle, sans rien toucher',
+      `${ICI}?.ecran.images > 0 && ${ICI}.atelier.places.length`,
+    );
+    expect(bras).toBe(5);
+    expect(await p.app.page('document.querySelector(".modes") === null')).toBe(true);
+    await p.app.demander({ faire: 'menu', id: 'fenetre-classique' });
+    await p.attendre('celle d’avant', `${ICI} === undefined && document.querySelector('.modes') !== null`);
+    await p.app.demander({ faire: 'tuer-la-page' });
+    await new Promise((ok) => setTimeout(ok, 800));
+    await p.attendre('celle d’avant, encore', `${ICI} === undefined && document.querySelector('.modes') !== null`);
   });
   it('le choix se garde : la page revenue montre la nouvelle, sur un morceau vide ; sans bras, elle en demande un ; le départ s’y ouvre', async () => {
     const b = await ouvrirLeBureau('bureau-garde');

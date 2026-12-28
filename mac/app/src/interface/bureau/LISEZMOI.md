@@ -1,6 +1,6 @@
 # bureau : la nouvelle fenêtre du Mac (S601 et après, `mac/PLAN-MAC.md`)
 
-L'écran de la maquette `outils/maquettes_bureau/` (elle fait foi, avec ses planches `mac/maquettes/bureau/`), sur le vrai morceau et le vrai moteur, à la souris. Une seule toile, d'un bord à l'autre, en vecteurs. La fenêtre d'avant (`../modes/`) s'ouvre toujours d'office : View › New window, Classic window (`quelle.svelte.ts`, le choix se garde). Passer de l'une à l'autre n'arrête pas le son.
+L'écran de la maquette `outils/maquettes_bureau/` (elle fait foi, avec ses planches `mac/maquettes/bureau/`), sur le vrai morceau et le vrai moteur, à la souris. Une seule toile, d'un bord à l'autre, en vecteurs. C'est elle qui s'ouvre tant qu'on n'a rien choisi ; celle d'avant (`../modes/`) est à View › Classic window (`quelle.svelte.ts`, le choix se garde). Un essai commence sur celle d'avant, sauf avec `ATELIER_FENETRE: 'neuve'`. Passer de l'une à l'autre n'arrête pas le son.
 
 Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `atelier.regler` et `atelier.faire`, jamais par `magasin.envoyer`. La toile, les traits, les teintes et les gestes d'un bras sont ceux de l'iPhone (`../bras/`) : on les importe, on n'y écrit pas.
 

@@ -71,6 +71,8 @@ const pont: Pont = {
   menu: {
     suivre: (suite) => suivre(CANAUX.menuCommande, suite),
     montrer: (fenetre) => ipcRenderer.send(CANAUX.menuMontrer, fenetre),
+    // Les essais de la fenêtre d'avant commencent sur elle (principal.ts) ; l'app, elle, s'ouvre sur la nouvelle.
+    dOffice: process.argv.includes('--fenetre-classique') ? 'classique' : 'neuve',
   },
   prete: () => ipcRenderer.send(CANAUX.interfacePrete),
 };

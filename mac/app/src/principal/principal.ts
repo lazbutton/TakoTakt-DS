@@ -129,6 +129,8 @@ function ouvrirFenetre(): BrowserWindow {
       // Un instrument joue aussi derrière une autre fenêtre : sans cela, Chromium ralentit les
       // minuteries d'une page cachée à une par seconde, et les notes du clavier avec.
       backgroundThrottling: false,
+      // Un essai s'ouvre sur la fenêtre d'avant, sauf s'il demande la nouvelle (ATELIER_FENETRE=neuve).
+      additionalArguments: enEssai() && env('ATELIER_FENETRE') !== 'neuve' ? ['--fenetre-classique'] : [],
     },
   });
   suivie = new LaFenetre(f, gardee);
