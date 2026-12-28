@@ -15,7 +15,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | **Version 3DS** | TakoTakt DS, natif | `3ds/` | `3ds-1264` |
 | **La box** | Un vieil Android : point d'accès, écran de scène, boîte noire | `box/` | à réinstaller : elle date du miroir 1 |
 | **TakoTakt Atelier** | L'app Mac : moteur C++, Compo et Live, plugins | `mac/` | installée à la main, le 27 décembre 2026 |
-| **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier`. L'établi, et sur l'iPhone debout huit bras à la pieuvre | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/app/src/interface/etabli/`, `mac/app/src/interface/bras/`, `mac/moteur/src/embarque/` | le premier plan fini le 28 décembre 2026, la vague 0 du second aussi, dans la branche du pilote, pas dans `main` ; installée à la main sur l'iPhone 14 Pro de l'utilisateur ; aucune version publiée |
+| **L'Atelier sur iPhone et iPad** | Le moteur de l'Atelier en bibliothèque, dans une app ; même protocole, même `.atelier`. L'établi, et sur l'iPhone debout huit bras à la pieuvre | `mac/iphone/`, `mac/app/src/pont-coque/`, `mac/app/src/interface/etabli/`, `mac/app/src/interface/bras/`, `mac/moteur/src/embarque/` | le premier plan fini le 28 décembre 2026, les vagues 0 et 1 du second aussi, dans la branche du pilote, pas dans `main` ; installée à la main sur l'iPhone 14 Pro de l'utilisateur ; aucune version publiée |
 | **Aquarium** | L'écran de l'Atelier sur un iPad mini 2 | `mac/ipad/`, `mac/app/src/aquarium/` | installée à la main, le 27 décembre 2026 |
 | **Le Pupitre** | Le contrôleur maison : boîtier, carte ESP32, 181 dessins | hors de git, sauf les dessins recopiés dans l'Atelier | rien de monté |
 | **Le site du Pupitre** | Le Pupitre virtuel et ses dessins | hors de git | en ligne |
@@ -93,7 +93,7 @@ Proposées le 27 décembre 2026 ; elles valent une fois acceptées.
 
 ## Où sont les plans
 
-Dix plans, 255 fiches, 238 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
+Dix plans, 255 fiches, 244 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
 
 | Plan | Fiches | Reste |
 |---|---|---|
@@ -103,7 +103,7 @@ Dix plans, 255 fiches, 238 faites. Un plan fini reste l'histoire de ce qu'il a t
 | `mac/PLAN-SIMPLE.md` : au plus simple, les VST3 | S200 à S230 | rien |
 | `mac/PLAN-BATTERIE.md` : la batterie repensée | S300 à S340 | rien |
 | `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | rien ; pas encore dans `main` |
-| `mac/PLAN-IPHONE-DEBOUT.md` : l'iPhone debout, huit pistes, à la pieuvre | S500 à S550 | les vagues 1 à 3 (quatorze fiches), après l'avis de l'utilisateur sur la vague 0 |
+| `mac/PLAN-IPHONE-DEBOUT.md` : l'iPhone debout, huit pistes, à la pieuvre | S500 à S550 | la vague 2 (« Jouer », cinq fiches), puis la fin (trois), sur le mot de l'utilisateur |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
 | `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | rien ; iCloud sur l'iPhone (E27) reste à voir sur le téléphone |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |
