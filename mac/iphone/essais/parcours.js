@@ -9,7 +9,8 @@
 //                       puis on change de piste et de section, et l'app est tuée derrière
 //   troisième lancement elle repart sur ce morceau, cette piste, cette section ; un appel arrête la lecture, et sa fin ne la
 //                       rend pas ; derrière, la partie qu'on tient tourne encore ; l'écran verrouillé l'arrête, le moteur
-//                       s'endort, l'écran verrouillé la relance (S452)
+//                       s'endort, l'écran verrouillé la relance ; si iOS reprend la page derrière, la musique continue,
+//                       et la page ne se relève qu'au retour (S452)
 //
 // La page est l'établi (app/src/interface/etabli/) : ce qu'elle sait se lit dans window.etabliOuvert. Il n'a pas encore de
 // quoi écrire une note (la grille est à S432) : ce qui change le morceau ici est un réglage, écrit comme le fait une molette.
@@ -95,6 +96,20 @@ async function avancer(secondes) {
 
 const espace = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }));
 
+if (tour === 3 && page === 2) {
+  // La page d'avant est tombée pendant que l'app jouait derrière (S452).
+  const vu = await derriere();
+  for (const l of vu) dire(`  ${l}`);
+  const attendus = [
+    /^la page tombée : lecture 1, dort 0, ouverte 1, avance, affiche 1$/,
+    /^une seconde et demie après : lecture 1, dort 0, ouverte 1, avance, affiche 1$/,
+    /^la page attend le retour$/,
+  ];
+  if (vu.length !== attendus.length || !attendus.every((a, i) => a.test(vu[i]))) throw new Error('la page tombée derrière, autre chose que prévu');
+  await quand('un moteur neuf, arrêté', () => position?.lecture === 0);
+  dire(`relevée au retour, sur « ${titre()} », le moteur neuf arrêté`);
+  return;
+}
 if (tour === 3) {
   // Tuée derrière, elle repart où elle était (S452).
   const laisse = JSON.parse(localStorage.getItem('essai.laisse'));
@@ -149,7 +164,9 @@ if (tour === 3) {
   await avancer(2);
   if (scenes.size !== 1 || !scenes.has(0)) throw new Error(`LOOP a lâché sa partie : ${[...scenes].join()}`);
   dire(`revenue devant, elle joue encore, sur la même partie ; la page a entendu ${entendus - parti} lots depuis`);
-  return;
+  // La page tombera derrière : la suivante finira.
+  dire('tombée derrière ?');
+  await tomberDerriere();
 }
 
 espace();

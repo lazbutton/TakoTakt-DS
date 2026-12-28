@@ -92,6 +92,14 @@ dans_le_simulateur() {
                 touch "$sortie/verrouille.fait"
                 xcrun simctl launch "$id" com.apple.Preferences > /dev/null
             fi
+            if grep -q '^essai : tombée derrière ?' "$dit" && [ ! -f "$sortie/tombee.fait" ]; then
+                touch "$sortie/tombee.fait"
+                xcrun simctl launch "$id" com.apple.Preferences > /dev/null
+            fi
+            if grep -q '^essai : tombée derrière, vue' "$dit" && [ ! -f "$sortie/relever.fait" ]; then
+                touch "$sortie/relever.fait"
+                xcrun simctl launch "$id" "$IDENTIFIANT" > /dev/null
+            fi
             if grep -q '^essai : verrouillé, vu' "$dit" && [ ! -f "$sortie/retour.fait" ]; then
                 touch "$sortie/retour.fait"
                 xcrun simctl launch "$id" "$IDENTIFIANT" > /dev/null

@@ -4,7 +4,8 @@
 // tombée), et trois fonctions : dire(texte), sur la sortie de l'app ; moteur(), où en est le moteur (atelier_regarder) ;
 // tomber(), qui arrête le programme de la page comme iOS le ferait ; ouvrirAvec(nom), qui donne à l'app un fichier de son
 // dossier comme le ferait Fichiers (S411) ; appel(commence), qui annonce un appel comme iOS ; verrouiller(), qui touchera
-// l'écran verrouillé une fois l'app derrière, et derriere(), ce qui s'y est passé (S452). Rien de ceci n'entre dans l'app d'un iPhone.
+// l'écran verrouillé une fois l'app derrière, tomberDerriere(), qui y arrêtera la page, et derriere(), ce qui s'y est passé
+// (S452). Rien de ceci n'entre dans l'app d'un iPhone.
 
 #if targetEnvironment(simulator)
 import AVFAudio
@@ -57,6 +58,7 @@ enum Essai {
         const tomber = () => { webkit.messageHandlers.essai.postMessage({ tomber: true }); return new Promise(() => {}); };
         const appel = (commence) => webkit.messageHandlers.essai.postMessage({ appel: commence });
         const verrouiller = () => webkit.messageHandlers.essai.postMessage({ verrouiller: true });
+        const tomberDerriere = () => { webkit.messageHandlers.essai.postMessage({ tomberDerriere: true }); return new Promise(() => {}); };
         const derriere = async () => (await moteur()).derriere;
         const ouvrirAvec = (nom) => webkit.messageHandlers.essai.postMessage({ ouvrirAvec: nom });
         \(script)
@@ -76,17 +78,22 @@ enum Essai {
         }
     }
 
+    private static func etat() async -> atelier_etat? {
+        guard let moteur = vie?.moteur else { return nil }
+        return await withCheckedContinuation { c in moteur.regarder { c.resume(returning: $0) } }
+    }
+    /// Note où en est le moteur, et ce qu'affiche l'écran verrouillé ; rend ses appels.
+    private static func noter(_ quoi: String, _ avant: UInt64 = 0) async -> UInt64 {
+        guard let e = await etat() else { return 0 }
+        let rythme = MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPNowPlayingInfoPropertyPlaybackRate] as? Double ?? -1
+        derriere.append("\(quoi) : lecture \(e.lecture), dort \(e.dort), ouverte \(e.ouverte), \(e.appels > avant ? "avance" : "arrêté"), affiche \(Int(rythme))")
+        return e.appels
+    }
+
     /// L'app derrière, sans la page : on joue encore ; arrêté de l'écran verrouillé, le moteur s'endort ; relancé, il rejoue.
     private static func verrouiller() async {
-        guard let (moteur, ecran) = vie else { return }
+        guard let ecran = vie?.ecran else { return }
         derriere = []
-        func etat() async -> atelier_etat? { await withCheckedContinuation { c in moteur.regarder { c.resume(returning: $0) } } }
-        func noter(_ quoi: String, _ avant: UInt64 = 0) async -> UInt64 {
-            guard let e = await etat() else { return 0 }
-            let rythme = MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPNowPlayingInfoPropertyPlaybackRate] as? Double ?? -1
-            derriere.append("\(quoi) : lecture \(e.lecture), dort \(e.dort), ouverte \(e.ouverte), \(e.appels > avant ? "avance" : "arrêté"), affiche \(Int(rythme))")
-            return e.appels
-        }
         while UIApplication.shared.applicationState != .background { try? await Task.sleep(nanoseconds: 100_000_000) }
         var appels = await noter("derrière")
         try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -109,6 +116,23 @@ enum Essai {
         dire("essai", "verrouillé, vu")
     }
 
+    /// iOS reprend le programme de la page pendant que l'app joue derrière : la musique continue sans elle, et la page se relève
+    /// au retour, pas avant.
+    private static func tomberDerriere(_ vue: WKWebView) async {
+        derriere = []
+        while UIApplication.shared.applicationState != .background { try? await Task.sleep(nanoseconds: 100_000_000) }
+        try? await Task.sleep(nanoseconds: 1_000_000_000)
+        let pages = page
+        tombe = true
+        vue.perform(NSSelectorFromString("_killWebContentProcess"))
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        let appels = await noter("la page tombée")
+        try? await Task.sleep(nanoseconds: 1_500_000_000)
+        _ = await noter("une seconde et demie après", appels)
+        derriere.append(page == pages ? "la page attend le retour" : "la page est revenue seule")
+        dire("essai", "tombée derrière, vue")
+    }
+
     private static func dire(_ qui: String, _ quoi: String) {
         for ligne in quoi.split(separator: "\n") { print("\(qui) : \(ligne)") }
         fflush(stdout)
@@ -129,6 +153,7 @@ enum Essai {
                 ])
             }
             if mots["verrouiller"] != nil { Task { await verrouiller() } }
+            if mots["tomberDerriere"] != nil, let vue = message.webView { Task { await tomberDerriere(vue) } }
             if mots["tomber"] != nil {
                 tombe = true
                 message.webView?.perform(NSSelectorFromString("_killWebContentProcess"))
