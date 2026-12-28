@@ -53,6 +53,10 @@ static void haut_grain(void), bande_grain(void);                                
 // page_jouer.h
 static void pad(int k);
 
+// lot_nuage.h (page_tenir.h les appelle)
+static uint32_t nuage_au_doigt(uint32_t s);     // où est le stylet sur son carré, dans la signature s
+static bool nuage_haut(void);                   // vrai : le dessin du haut est le sien
+
 // gestes.h
 static void changer_page(int page);
 static void sauver_config(void);

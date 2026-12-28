@@ -44,15 +44,15 @@
 //                          chef. Les touches d'un miroir ne font rien : rien d'autre ne t'y appelle que la
 //                          tâche (TACHE_DEBUT), la vue et tes dessins.
 //
-// Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { sous(x, y, l, h); … d_clip_tout(); }), sa
-// signature faite de nombres ; un décor : DECOR_LOT(LOT_NUAGE, n). Les teintes viennent de la palette (C_…, COUL).
+// Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { vue_t V = place_neuve(BAS, x, y, l, h); … }), sa
+// signature faite de nombres ; un décor : DECOR_LOT(LOT_NUAGE, n). Au trait, avec les outils (outils.h).
 // En Compo, aucune cible sous 24 × 22 (cibles_nuage de ton essai le vérifie). Un texte de l'écran : court, en français.
 // Ton essai : essais/interface_nuage_live.h.
 //
-// Ta place : Live › Gestes. Sans toi, la page d'avant : le filtre (152 × 116), trois gestes en colonne, les quatre
-// pistes visées dessous. Quand ton carré est là (nuage_la), elle se serre : deux carrés de 122 × 78 côte à côte (le
+// Ta place : Live › Gestes. Sans toi, la page d'avant : le filtre (152 × 118), trois gestes en colonne, les quatre
+// pistes visées dessous. Quand ton carré est là (nuage_la), elle se serre : deux carrés de 122 sur 80 et 78 côte à côte (le
 // filtre à gauche, le nuage à droite), les cinq gestes en une rangée de cases de 48 × 36 (Break, Roul., Écho, puis
-// les tiens), les pistes visées (U.cibles) à leur place. pave_xy et geste_pad de ui.c suivent ces places et se
+// les tiens), les pistes visées (U.cibles) à leur place. pave_xy et geste_pad de page_tenir.h suivent ces places et se
 // dessinent serrés d'eux-mêmes ; elles sont écrites ci-dessous, à toi de les changer si tu veux une autre page.
 //   nuage_la()             ton carré et tes deux gestes sont-ils là ? (Une machine forte ; chez un miroir, ce que
 //                          dit le chef.) Tout le reste en découle.
@@ -227,8 +227,8 @@ static bool nuage_la(void)
 static place_t nuage_place_xy(int n)
 {
     if (!nuage_la())
-        return (place_t){ 4, 4, 152, 116 };
-    return (place_t){ (int16_t)(4 + n * 126), 4, 122, 78 };
+        return (place_t){ 4, 4, 152, 118 };
+    return (place_t){ (int16_t)(4 + n * 126), 4, 122, (int16_t)(n ? 78 : 80) };
 }
 
 static place_t nuage_place_geste(int g)
@@ -236,84 +236,75 @@ static place_t nuage_place_geste(int g)
     if (!nuage_la())
         return (place_t){ 160, (int16_t)(4 + g * 40), 92, 36 };
     if (!NV.begaie)
-        return (place_t){ (int16_t)(4 + g * 63), 86, 59, 36 };
+        return (place_t){ (int16_t)(4 + g * 62), 86, 58, 36 };
     return (place_t){ (int16_t)(4 + g * 50), 86, 48, 36 };
 }
 
 #define NUAGE_BORD 7            // du bord du carré au bout de la course
 
-// Le carré : le point où est le nuage (sous le doigt ; sinon, celui que règle le projet,
-// de la première piste menée), et un trait de la largeur d'un grain.
+// Le point où est le nuage ou la table : sous le stylet ; sinon, celui que règle le projet, de la première piste menée. Rend cette piste.
+static int nuage_point(int vises, int *place, int *taille)
+{
+    const int t = vises ? (P->solo ? 0 : __builtin_ctz((unsigned)vises)) : 0;
+    *place = NV.tenu || !vises ? NV.place : P->grains[t][G_PLACE];
+    *taille = NV.tenu || !vises ? NV.taille : P->grains[t][G_TAILLE];
+    return t;
+}
+
+// Une table : une ligne, du début à la fin de son cycle, pleine jusqu'où l'on est, de la teinte de sa piste. Un nuage : deux axes, comme le
+// filtre ; un trait, de la largeur d'un grain, le traverse.
 static void nuage_carre(void)
 {
     const place_t c = nuage_place_xy(1);
-    const int x0 = c.x, y0 = c.y, l = c.l, h = c.h;
-    ajouter(W_XY2, 0, x0, y0, l, h);
+    ajouter(W_XY2, 0, c.x, c.y, c.l, c.h);
     const int vises = nuage_vises(NV.nuages | NV.tables);
-    const bool table = vises && !nuage_vises(NV.nuages);
-    int place = NV.place, taille = NV.taille;
-    if (vises && !NV.tenu)
+    const bool table = vises ? !nuage_vises(NV.nuages) : !NV.begaie, tenu = NV.tenu && vises;
+    static uint32_t ms;
+    static int vu_place, vu_taille;             // sous le stylet, une image sur deux quand le processeur manque de place (doigt_du)
+    int place, taille;
+    const int t = nuage_point(vises, &place, &taille);
+    if (!tenu || doigt_du(&ms))
     {
-        const uint8_t *b = P->grains[P->solo ? 0 : __builtin_ctz((unsigned)vises)];
-        place = b[G_PLACE];
-        taille = b[G_TAILLE];
+        vu_place = place;
+        vu_taille = taille;
     }
-    if (!zone(cle(W_XY2, 0), sig(sig(sig(sig(NV.tenu, place), taille), vises), table)))
+    place = vu_place;
+    taille = vu_taille;
+    if (!zone(cle(W_XY2, 0), sig(sig(sig(sig(sig(NV.tenu, place), taille), vises), table), t)))
         return;
-    sous(x0, y0, l, h);
-    d_arrondi(x0, y0, l, h, 6, C_PANNEAU);
-    const couleur_t grille = melange(C_PANNEAU, C_CASE, 8);
-    for (int k = 1; k <= 3; k++)
-    {
-        d_rect(x0 + l * k / 4, y0 + 6, 1, h - 12, grille);
-        if (!table)
-            d_rect(x0 + 6, y0 + h * k / 4, l - 12, 1, grille);
-    }
-    tx(x0 + 6, y0 + 13, &POLICE_CAPITALE, C_LEGENDE, table ? "TABLE" : "NUAGE");
-    char t[32] = "aucun";
+    const vue_t V = place_neuve(BAS, c.x, c.y, c.l, c.h);
+    lib(&V, PX(136), PX(8), dire(table ? "Table" : "Nuage"), tenu ? BLANC : CLAIR, GAUCHE);
+    char b[32];
+    if (!vises)
+        snprintf(b, sizeof(b), "%s", dire("aucun"));
+    else if (table)
+        nombre(b, (place * 100 + 63) / 127, false);
+    else
+        snprintf(b, sizeof(b), "%d · %d MS", (place * 100 + 63) / 127, (grain_taille_dms(taille) + 5) / 10);
+    lib(&V, PX(248), PX(8), b, tenu ? BLANC : GRIS_MOT, DROITE);
+    axes(&V, 192, 44, 54, table ? 0 : 24);
+    lib(&V, PX(136), PX(73), dire("Départ"), FAIBLE, GAUCHE);
+    lib(&V, PX(248), PX(73), dire_pour("Fin", "départ"), FAIBLE, DROITE);
+    if (!vises)
+        return;
+    const int cx = PX(138) + PX(108) * place / 127, cy = table ? PX(44) : PX(c.y + c.h - NUAGE_BORD) - PX(c.h - 2 * NUAGE_BORD) * taille / 127;
+    vue_t T = vue_gras(&V, PART(0.8));
+    T.teinte = TEINTES_PISTES[t];
     if (table)
-        snprintf(t, sizeof(t), "%d %%", (place * 100 + 63) / 127);
-    else if (vises)
-        snprintf(t, sizeof(t), "%d %% · %d ms", (place * 100 + 63) / 127, (grain_taille_dms(taille) + 5) / 10);
-    tx_d(x0 + l - 6, y0 + 13, &POLICE_PETITE, NV.tenu && vises ? C_TEXTE : C_LEGENDE, t);
-    tx(x0 + 6, y0 + h - 6, &POLICE_PETITE, C_LEGENDE, "début");
-    tx_d(x0 + l - 6, y0 + h - 6, &POLICE_PETITE, C_LEGENDE, "fin");
-    if (vises)
-    {
-        const int cx = x0 + NUAGE_BORD + place * (l - 2 * NUAGE_BORD) / 127;
-        const int cy = table ? y0 + h / 2 : y0 + h - NUAGE_BORD - taille * (h - 2 * NUAGE_BORD) / 127;
-        if (!table)
-        {
-            const int demi = 8 + taille * 22 / 127;
-            const int g = cx - demi > x0 + 4 ? cx - demi : x0 + 4;
-            const int d = cx + demi < x0 + l - 4 ? cx + demi : x0 + l - 4;
-            d_arrondi(g, cy - 1, d - g, 3, 1, NV.tenu ? C_SECOND : C_RELEVE);
-        }
-        d_arrondi(cx - 8, cy - 8, 16, 16, 8, C_PANNEAU);
-        d_arrondi(cx - 6, cy - 6, 12, 12, 6, NV.tenu ? C_BLANC : C_SECOND);
-        if (!NV.tenu)
-            d_arrondi(cx - 4, cy - 4, 8, 8, 4, C_PANNEAU);
-    }
-    d_clip_tout();
+        ligne(&T, PX(138), cy, cx, cy, BLANC);
+    else
+        ligne(&T, maxi(cx - PX(8 + taille * 22 / 127), PX(c.x + 2)), cy, mini(cx + PX(8 + taille * 22 / 127), PX(c.x + c.l - 2)), cy, BLANC);
+    stylet(&V, cx, cy, tenu);
 }
 
-// Un de ses deux gestes, comme ceux de geste_pad quand ils sont serrés ; à la place de la
-// touche (ils n'en ont pas), ce qu'il fait. Gel s'éteint sans nuage à tenir.
+// Un de ses deux gestes, comme les trois autres quand ils sont serrés ; à la place de la touche (ils n'en ont pas), ce qu'il fait. Gel s'éteint
+// sans rien à tenir.
 static void nuage_pad(int g, const char *nom, const char *quoi, bool sert)
 {
     const place_t c = nuage_place_geste(g);
-    const int x = c.x, y = c.y, l = c.l, h = c.h;
-    ajouter(W_GESTE, g, x, y, l, h);
-    const bool tenu = U.geste[g];
-    if (!zone(cle(W_GESTE, g), sig(sig(sig(g, tenu), l), sert)))
-        return;
-    sous(x, y, l, h);
-    d_arrondi(x, y, l, h, 6, tenu ? C_TEXTE : melange(C_CASE, C_BLANC, 1));
-    if (!tenu)
-        d_cadre(x, y, l, h, 6, C_RELEVE);
-    tx_c(x, y + 14, l, &POLICE_PETITE, tenu ? C_FACADE : (sert ? C_TEXTE : C_LEGENDE), nom);
-    tx_c(x, y + 28, l, &POLICE_PETITE, tenu ? melange(C_TEXTE, C_FACADE, 8) : C_LEGENDE, quoi);
-    d_clip_tout();
+    ajouter(W_GESTE, g, c.x, c.y, c.l, c.h);
+    if (zone(cle(W_GESTE, g), sig(sig(sig(g, U.geste[g]), c.l), sert)))
+        geste_serre(c, dire(nom), quoi, U.geste[g], sert, 0);
 }
 
 static void nuage_dessiner(void)
@@ -321,9 +312,53 @@ static void nuage_dessiner(void)
     if (!nuage_la())
         return;
     nuage_carre();
-    nuage_pad(GESTE_GEL, "Gel", "nuage", nuage_vises(NV.nuages | NV.tables) != 0);
+    nuage_pad(GESTE_GEL, "Gel", dire("Nuage"), nuage_vises(NV.nuages | NV.tables) != 0);
     if (NV.begaie)
         nuage_pad(GESTE_BEGAIEMENT, "Bégaie", "1/16", true);
+}
+
+// En haut, tant que le stylet est sur le carré : le kaléidoscope, d'après l'onde du sample à cette place. (Un miroir n'a pas les samples de son
+// chef : une sinusoïde.)
+static void relever_onde_place(int t, int place, bool table, onde_table_t *O)
+{
+    const sample_t *s = a_sample(t) ? samples_lire(t) : NULL;
+    const sample_zone_t *z = s ? &s->zones[table ? 0 : sample_zone_de(s, 60)] : NULL;
+    const uint32_t n = !z ? 0 : table ? s->cycle : 128, tout = z ? z->tete + z->boucle : 0;
+    if (!z || !z->ech || !n || tout < n)
+    {
+        for (int i = 0; i < ONDE_POINTS; i++)
+            O->onde[i] = (int16_t)sinus(i * 65536 / (ONDE_POINTS - 1));
+        return;
+    }
+    // Une table : son cycle à cette place ; un nuage : ce qu'on y lit, quatre millièmes de seconde
+    const uint32_t de = table ? (uint32_t)(place * (s->nb_cycles - 1) / 127) * n : (uint32_t)((uint64_t)(tout - n) * (unsigned)place / 127);
+    for (int i = 0; i < ONDE_POINTS; i++)
+        O->onde[i] = z->ech[(de + mini((int)(n * (unsigned)i / (ONDE_POINTS - 1)), (int)n - 1)) * s->canaux];
+}
+
+static uint32_t nuage_au_doigt(uint32_t s)
+{
+    return sig(sig(sig(s, NV.tenu), NV.place), NV.taille);
+}
+
+static bool nuage_haut(void)
+{
+    const int vises = nuage_vises(NV.nuages | NV.tables);
+    if (!nuage_la() || !NV.tenu || !vises)
+        return false;
+    if (haut_attend())
+        return true;
+    int place, taille;
+    const int t = nuage_point(vises, &place, &taille);
+    const bool table = !nuage_vises(NV.nuages);
+    onde_table_t O;
+    const etat_t E = { .v = { !table, (int16_t)((place * 100 + 63) / 127) }, .actif = 1, .piste = (int8_t)t, .nom = dire(NOMS_PISTES[t]), .plus = &O };
+    if (haut_du(dessin_kaleidoscope, &E, 0, seq_joue()))
+    {
+        relever_onde_place(t, place, table, &O);
+        haut_dessin(dessin_kaleidoscope, &E);
+    }
+    return true;
 }
 
 static void nuage_toucher(int px, int py)
