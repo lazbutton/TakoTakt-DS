@@ -34,4 +34,17 @@ export const ETABLI_SOUND = {
   },
 } as const;
 
+export const ETABLI_PICK = {
+  /** Les neuf constellations, dans l'ordre et sous les noms du dessin. */
+  familles: ['Pads', 'Basses', 'Keys', 'Leads', 'Bells', 'Perc', 'FX', 'Textures', 'Voices'],
+  tous: 'All names',
+  fermer: 'Close',
+  elle: 'She plays',
+  dire: { familles: 'Families', sons: 'Sounds', pages: 'Pages', page: (n: number): string => `Page ${n}` },
+} as const;
+
+export const ETABLI_SOURCE = { oscs: ['Osc 1', 'Osc 2', 'Osc 3'], table: 'Table', accord: 'Tune' } as const;
+
 export const ETABLI_TONE = { filtres: ['Filter 1', 'Filter 2'], corps: 'Body' } as const;
+
+export const ETABLI_SHAPE = { enveloppes: ['Amp', 'Filter', 'Mod'], voix: 'Voice' } as const;

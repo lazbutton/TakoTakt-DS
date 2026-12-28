@@ -115,7 +115,7 @@
         <Mot texte={T.garder} k={court ? 1.6 : 2.6 * t.z} cadre />
       </button>
     {/if}
-    <button type="button" aria-label={T.dire.varier} onclick={() => avant.varier()}>
+    <button type="button" aria-label={T.dire.varier} onclick={() => void avant.varier()}>
       <Mot texte={T.varier} k={court ? 1.6 : 2.6 * t.z} gris={12} cadre propose />
     </button>
   </div>

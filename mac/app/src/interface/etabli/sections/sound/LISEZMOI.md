@@ -30,8 +30,15 @@ Un fichier, `etapes/<nom>/Etape.svelte`, rien à inscrire. Elle reçoit le fil e
 - **KEEP** range le son dans « My sounds » (`sonotheque.garder`, comme le Mac) et en fait le son d'avant. Le morceau ne change pas : rien à annuler.
 - **VARY** pose une autre version (`sonotheque.varier`) : une annulation par toucher. Le son d'avant reste celui qu'il était.
 - `avant.prendre(entree)`, `avant.voisin(±1)`, `avant.varier()`, `avant.revenir()` : ce sont eux qu'un écran appelle, jamais `sonotheque.charger` : le repère suit, et le son s'entend une fois si la lecture est arrêtée (`avant.entendre(tranche)`).
+- **Sans claquement** : changer un son entier sous une note tenue lâchait une bouffée d'aigus, de −40 à −55 dB, 4 à 10 ms après (mesuré, cinq nappes de suite). Tous ces gestes passent par `atelier.enSourdine(tranche, changer)` : le fader de la piste descend 30 ms avant et remonte 40 ms après. La bouffée retombe à −75 dB au pire, les aigus du son lui-même. Un geste de plus qui change tout un son y passe aussi. ⌘Z, lui, n'y passe pas.
 - Dans une étape, ce qu'on montre est `atelier.essai ?? atelier.projet` quand on le lit soi-même ; une `Brique` le fait d'elle-même.
 
 ## La place sur un téléphone
 
 Le nom, les onglets et les mots se partagent 640 points à 844 × 390. Un onglet garde 44 points : le nom se coupe (`PLACE_DU_NOM`), et les deux flèches s'en vont quand il le faut (`pleine`, que `Lieu` compare).
+
+## PICK
+
+- **Le ciel** (`ciel.ts`, `etapes/pick/choisir.ts`) : une famille est une constellation, un son une étoile, dans l'ordre du nom, douze par page ; les flèches et la molette SOUND passent d'une page à l'autre. Un toucher prend l'étoile ; on glisse de l'une à l'autre et chacune s'entend sans rien écrire ; la dernière est prise quand le doigt se lève, sauf hors du ciel, où le son d'avant revient. Les places des étoiles sont recopiées du dessin, l'essai les compare.
+- **ALL NAMES** (`etapes/pick/Noms.svelte`) : la famille en toutes lettres, par pages si elle ne tient pas. Sur un téléphone, elle prend la place de la bande.
+- **Elle** (`Joue.svelte`) : l'instrument de la piste, qu'on touche pour l'entendre ; pour un kit aussi.

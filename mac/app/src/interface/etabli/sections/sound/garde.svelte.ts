@@ -6,7 +6,7 @@
 // le repère de chaque piste est son son tel qu'il s'ouvre.
 import { untrack } from 'svelte';
 
-import { lesPistes, sorteDe, type Projet } from '../../../../modele';
+import { lesPistes, sorteDe, type Operation, type Projet } from '../../../../modele';
 import type { Entree } from '../../../ecrans/sonotheque/catalogue';
 import { operationCharger } from '../../../ecrans/sonotheque/charger';
 import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
@@ -17,6 +17,8 @@ import { autreSon, touchee, type IdEtape } from './etapes';
 
 /** La piste et l'origine de son son. */
 const cleDe = (p: Projet, tranche: number): string => `${tranche} ${p.pistes[tranche]?.son.origine ?? ''}`;
+/** Ce qu'on en prend : le son, ou sa version poussée quand on l'a choisie. */
+const idDe = (e: Entree): string => (sonotheque.estPousse(e) ? (e.pousse?.id ?? e.son.id) : e.son.id);
 /** Ce que dure la note qui fait entendre un son à l'arrêt, en ms. */
 const NOTE = 700;
 const NOTES_DE_LA_SORTE = { accords: 60, basse: 36, arpege: 60, melodie: 72, batterie: 36 } as const;
@@ -62,24 +64,46 @@ export class LeSonDAvant {
   }
 
   // --- Les gestes -----------------------------------------------------------------------------------
+  //
+  // Tous changent un son entier : ils passent en sourdine (atelier.enSourdine), sans quoi une note tenue claque.
+
+  /** Chaque geste a son numéro : un son lu trop tard, quand un autre est venu, ne fait rien. */
+  private tour = 0;
+
+  /** Fait entendre ce son sur la piste choisie, sans rien écrire. */
+  async essayer(e: Entree): Promise<void> {
+    const tour = ++this.tour;
+    const tranche = atelier.piste;
+    const id = idDe(e);
+    const son = await sonotheque.fichier(id);
+    if (son === null || tour !== this.tour) return;
+    await atelier.enSourdine(tranche, () => {
+      if (tour === this.tour) atelier.essayer(operationCharger(atelier.projet, tranche, id, son).operation);
+    });
+    if (tour === this.tour && atelier.essai !== null) this.entendre(tranche, son.note);
+  }
+  /** Rend à la piste le son qu'elle a. */
+  rendre(): void {
+    this.tour++;
+    this.taire();
+    if (atelier.essai !== null) void atelier.enSourdine(atelier.piste, () => atelier.finirEssai());
+  }
 
   /** COMPARE, tant qu'on le tient : le son d'avant s'entend, et tous les écrans le montrent. */
   comparer(oui: boolean): void {
-    if (!oui) {
-      if (this.compare) atelier.finirEssai();
-      this.compare = false;
-      return;
-    }
+    if (this.compare === oui) return;
+    this.compare = oui;
+    if (!oui) return this.rendre();
+    const tour = ++this.tour;
     const tranche = atelier.piste;
-    const p = atelier.projet;
-    const repere = this.de(p, tranche);
-    const avant = repere?.pistes[tranche];
-    if (repere === null || avant === undefined) return;
-    atelier.essayer(
-      operationCharger(p, tranche, avant.son.origine, sonotheque.sonDeLaPiste(repere, tranche), true).operation,
-    );
-    this.compare = atelier.essai !== null;
-    this.entendre(tranche);
+    void atelier
+      .enSourdine(tranche, () => {
+        const o = this.leSonDAvant(tranche);
+        if (o !== null && tour === this.tour) atelier.essayer(o);
+      })
+      .then(() => {
+        if (tour === this.tour) this.entendre(tranche);
+      });
   }
   /** KEEP : le son qu'on s'est fait entre dans « My sounds », et c'est désormais lui, le son d'avant. */
   garder(sur?: string): void {
@@ -89,46 +113,63 @@ export class LeSonDAvant {
     briques.passer('bocal', { quoi: T.garde, nom: sonotheque.sonDeLaPiste(atelier.projet, tranche).nom }, 1.6, sur);
   }
   /** VARY : une autre version du son ; le son d'avant reste celui qu'il était. */
-  varier(geste?: number): void {
-    const tranche = atelier.piste;
-    const repere = this.de(atelier.projet, tranche) ?? atelier.projet;
-    sonotheque.varier(geste);
-    // Un son sans origine prend celle dont il est proche : son repère le suit.
-    if (this.de(atelier.projet, tranche) === null) this.noter(tranche, repere);
-    this.entendre(tranche);
+  async varier(geste?: number): Promise<void> {
+    await this.changer((tranche) => {
+      const repere = this.de(atelier.projet, tranche) ?? atelier.projet;
+      sonotheque.varier(geste);
+      // Un son sans origine prend celle dont il est proche : son repère le suit.
+      if (this.de(atelier.projet, tranche) === null) this.noter(tranche, repere);
+    });
   }
   /** Revenir au son d'avant : la molette VARY ramenée à zéro. Une annulation. */
-  revenir(geste?: number): void {
-    const tranche = atelier.piste;
-    const p = atelier.projet;
-    const repere = this.de(p, tranche);
-    const avant = repere?.pistes[tranche];
-    if (repere === null || avant === undefined || !this.change(tranche)) return;
-    atelier.faire(
-      operationCharger(p, tranche, avant.son.origine, sonotheque.sonDeLaPiste(repere, tranche), true).operation,
-      geste,
-    );
-    this.entendre(tranche);
+  async revenir(geste?: number): Promise<void> {
+    if (!this.change(atelier.piste)) return;
+    await this.changer((tranche) => {
+      const o = this.leSonDAvant(tranche);
+      if (o !== null) atelier.faire(o, geste);
+    });
   }
-  /** Prend ce son sur la piste choisie. */
+  /** Prend ce son sur la piste choisie ; il est désormais le son d'avant. */
   async prendre(e: Entree, geste?: number): Promise<void> {
-    await this.apres(() => sonotheque.charger(e, geste));
+    const tour = ++this.tour;
+    // Lu d'abord : la piste ne se tait pas le temps d'un fichier.
+    if ((await sonotheque.fichier(idDe(e))) === null || tour !== this.tour) return;
+    await this.changer(async (tranche) => {
+      const avant = atelier.projet;
+      await sonotheque.charger(e, geste);
+      if (atelier.projet !== avant) this.noter(tranche);
+    });
   }
   /** Prend celui d'à côté dans sa famille : ‹ et ›. */
   async voisin(sens: -1 | 1): Promise<void> {
-    await this.apres(() => sonotheque.voisin(sens));
+    const e = sonotheque.aCote(sens);
+    if (e === null || (await sonotheque.fichier(idDe(e))) === null) return;
+    await this.changer(async (tranche) => {
+      const avant = atelier.projet;
+      await sonotheque.voisin(sens);
+      if (atelier.projet !== avant) this.noter(tranche);
+    });
   }
-  /** Un son arrive : il est son propre repère, et il s'entend. */
-  private async apres(charger: () => Promise<void>): Promise<void> {
-    const [tranche, avant] = [atelier.piste, atelier.projet];
-    await charger();
-    if (atelier.piste !== tranche || atelier.projet === avant) return;
-    this.noter(tranche);
-    this.entendre(tranche);
+
+  /** L'opération qui rend à cette piste le son d'avant ; null : on ne le connaît pas. */
+  private leSonDAvant(tranche: number): Operation | null {
+    const p = atelier.projet;
+    const repere = this.de(p, tranche);
+    const avant = repere?.pistes[tranche];
+    if (repere === null || avant === undefined) return null;
+    return operationCharger(p, tranche, avant.son.origine, sonotheque.sonDeLaPiste(repere, tranche), true).operation;
+  }
+  /** Change le son de la piste choisie en sourdine, puis le fait entendre. */
+  private async changer(faire: (tranche: number) => void | Promise<void>): Promise<void> {
+    const tranche = atelier.piste;
+    const tour = ++this.tour;
+    this.taire();
+    await atelier.enSourdine(tranche, () => faire(tranche));
+    if (tour === this.tour && atelier.piste === tranche) this.entendre(tranche);
   }
 
   /** Fait entendre le son de cette piste, si la lecture ne le fait pas déjà. */
-  entendre(tranche: number): void {
+  entendre(tranche: number, note?: number): void {
     this.taire();
     if (atelier.joue) return;
     if (atelier.estUnKit(tranche)) {
@@ -138,6 +179,7 @@ export class LeSonDAvant {
     }
     const p = atelier.projet;
     const n =
+      note ??
       sonotheque.dejaLu(p.pistes[tranche]?.son.origine ?? '')?.note ??
       NOTES_DE_LA_SORTE[sorteDe(p, tranche) ?? 'accords'];
     atelier.jeu.jouer(tranche, n, 100);
