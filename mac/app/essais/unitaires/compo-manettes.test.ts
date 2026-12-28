@@ -211,7 +211,8 @@ describe('écrire', () => {
     expect(du(frappe(5, 1), 'frappe.actif')).toBe(1);
     // La Basse : six degrés, de la fondamentale en bas à l'octave.
     lieux.choisirPiste(BASSE);
-    d.laisser(0);
+    // Les lumières de la Basse arrivent au lot suivant : la frappe d'avant est partie tout de suite (S412).
+    d.laisser(40);
     const vide = [1, 2, 3, 4, 5, 6, 7].find((k) => !d.lampes.apc.has(k) && [0, 1, 2, 3, 4, 5].every((r) => !d.lampes.apc.has(r * 8 + k))) ?? 0; // prettier-ignore
     d.laisser(100);
     d.jouer(...pad(7, vide));
