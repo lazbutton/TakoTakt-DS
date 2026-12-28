@@ -21,6 +21,7 @@ import { BRAS } from '../textes/bras-socle';
 import { accordAu, aUneSeptieme, lesDegres } from './accords';
 import { lesTranches } from './boucle/tranches';
 import { bras } from './etat.svelte';
+import { lesGestesTenus } from './live/bande';
 import type { Contexte } from './page';
 import { rec } from './rec/rec.svelte';
 import {
@@ -61,6 +62,7 @@ function jouer(tranche: number, notes: readonly number[], force: number): () => 
 }
 
 export function dessinerLaBande(X: Contexte, y: number, h: number): void {
+  if (bras.mode === 'live') return lesGestesTenus(X, y, h);
   const tranche = atelier.piste;
   const sorte = sorteDe(atelier.projet, tranche);
   if (sorte === null) return;
