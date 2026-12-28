@@ -3,7 +3,7 @@
 // Une page dit seulement quel dessin elle montre et sa bande (`dessiner_haut`, ui.c, l'appelle entre la ligne d'état et le pied) :
 //
 //   etat_t E = { .v = { … }, .actif = -1, .piste = U.piste, .cachette = elle() };
-//   if (haut_du(dessin_iris, &E, 0, seq_joue()))
+//   if (haut_du(dessin_iris, &E, s, seq_joue()))
 //   {
 //       … E.dits[i], E.nom, E.plus : ce qui coûte à écrire (sprintf), seulement quand on redessine
 //       haut_dessin(dessin_iris, &E);
@@ -12,8 +12,8 @@
 // Le modèle, en vrai : `haut_filtre` de page_son.h.
 //
 // - `haut_du` dit s'il faut redessiner : l'état a changé (`v`, `actif`, `piste`, `cachette`), ou le dessin vit (le dernier argument)
-//   et la cadence le permet (cadence.h ; une page qui arrive s'amortit d'abord). Son troisième argument : une signature de tout ce qu'il montre d'autre (un nom, `plus`), 0
-//   s'il n'y a rien. `haut_dessin` vide la place (248 × 124 pixels) et lui donne la musique (MUSIQUE).
+//   et la cadence le permet (cadence.h ; une page qui arrive s'amortit d'abord). Son troisième argument : une signature de tout ce qu'il
+//   montre d'autre (un nom, `plus`), et des vraies valeurs quand `v` les arrondit ; 0 s'il n'y a rien. `haut_dessin` vide la place (248 × 124 pixels) et lui donne la musique (MUSIQUE).
 // - Ce qui coûte à relever (un motif) se relève après `if (haut_attend()) return;`.
 // - `elle()` : la pieuvre se montre à l'arrêt, jamais plus d'une fois par écran.
 // - Un moment (passages.h) prend la place du dessin une seconde ou deux ; la bande reste.

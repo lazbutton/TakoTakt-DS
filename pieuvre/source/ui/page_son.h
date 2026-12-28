@@ -495,13 +495,15 @@ static void vu_iris(int id)
     static const uint8_t R[4] = { P_COUPURE, P_RESO, P_SATURATION, P_BRUIT };
     const uint8_t *p = patch_son()->p;
     etat_t E = { .actif = -1, .piste = (int8_t)piste_son() };
+    uint32_t s = 5;         // (arrondies de 0 à 100, deux valeurs voisines se confondent, et le texte change : signer les vraies)
     for (int i = 0; i < 4; i++)
     {
+        s = sig(s, p[R[i]]);
         E.v[i] = (int16_t)((p[R[i]] * 200 + 127) / 254);
         if (id == F_PARAM + R[i] || (i == 3 && id == F_PARAM + P_BRUIT_ENV))
             E.actif = (int8_t)i;
     }
-    if (haut_du(dessin_iris, &E, 0, seq_joue()))
+    if (haut_du(dessin_iris, &E, s, seq_joue()))
     {
         char t[4][16];
         dits_du_son(&E, t, R);

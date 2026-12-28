@@ -31,9 +31,13 @@ Deux ou trois minutes par point suffisent, dans la lumière où tu joues d'habit
 1. **Les traits éteints** : sur la page Pas, vois-tu les pas vides (un petit trait très sombre) ? Et les accords qui ne jouent pas, sous le dessin ?
 2. **Les teintes** : reconnais-tu une piste à sa couleur ? Le rose et le lilas, le menthe et l'aqua, se distinguent-ils ?
 3. **Les petits mots** : STEP, VEL, CHANCE, les numéros des pas, la note écrite dans un pas (`A#5`, `LO5`).
-4. **Les dessins qui bougent** : lance un morceau, change de piste, puis va dans LIVE et demande une scène. Est-ce que ça t'aide, ou est-ce que ça te gêne quand tu joues ? Est-ce assez fluide ? (dix images par seconde au plus : le son passe avant)
-5. **Le son** : ton morceau le plus chargé, cinq minutes, en changeant de page. Le moindre craquement m'intéresse. Le chiffre CPU, en haut à droite, passe en ambre quand ça force.
+4. **Les dessins qui bougent** : lance un morceau, change de piste, puis va dans LIVE et demande une scène. Est-ce que ça t'aide, ou est-ce que ça te gêne quand tu joues ? Est-ce assez fluide ? (dix images par seconde au plus : le son passe avant ; quand tu changes de page, le dessin attend une demi-seconde avant de bouger)
+5. **Le son** : ton morceau le plus chargé, cinq minutes, en changeant de page. Le moindre craquement m'intéresse. Le chiffre CPU, en haut à droite, passe en ambre quand ça force. Essaie aussi avec le Wi-Fi et la session du Mac : c'est là qu'il reste le moins de marge, et je n'ai pas pu le mesurer.
 6. **Le stylet** : allumer un pas, glisser sur VEL, toucher un fût. Rien ne doit être plus dur à viser qu'avant.
+
+## À deux consoles : pas encore avec ton iPhone
+
+La nouvelle page Son a changé le format du miroir. **Ton iPhone, ta 3DS et la box sont encore à la version 1264 : ils ne suivront pas cette ROM en miroir**, et elle ne les suivra pas, tant qu'ils ne sont pas mis à jour (cela se fera avec la publication). Un morceau envoyé d'ici ne s'ouvrira pas chez eux non plus. Deux DS avec cette même ROM, si tu en as deux : SETUP, GROUP.
 
 ## Bon à savoir
 

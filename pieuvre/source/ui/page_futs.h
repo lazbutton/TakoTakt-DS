@@ -95,7 +95,9 @@ static void haut_goutte(void)
     const int accord = (son[SON_ACCORD] - 64) * 24 / 63;
     etat_t E = { .v = { (int16_t)accord, (int16_t)(son[SON_TIMBRE] * 100 / 127), (int16_t)mini(100, (fut_duree(f) + 4) / 8), (int16_t)((son[SON_VOLUME] * 200 + 127) / 254) },
                  .actif = croix_du_fut(CHAMPS), .piste = PISTE_BATTERIE, .nom = dire(NOMS_FUTS[f]), .plus = &Q };
-    if (haut_du(dessin_goutte, &E, sig(sig(f, P->batterie.modele[f]), son[SON_ACCORD] << 8 | son[SON_DECLIN]), vit))
+    // (ses quatre valeurs telles quelles : arrondies, deux voisines se confondent, et le texte change)
+    const uint32_t s = sig(sig(sig(f, P->batterie.modele[f]), son[SON_ACCORD] << 8 | son[SON_DECLIN]), son[SON_TIMBRE] << 8 | son[SON_VOLUME]);
+    if (haut_du(dessin_goutte, &E, s, vit))
     {
         char dits[4][16];
         for (int i = 0; i < 4; i++)

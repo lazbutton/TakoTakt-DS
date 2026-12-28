@@ -14,7 +14,7 @@ Une ROM à part, comme `labo/` : l'interface de la maquette sur le code de TakoT
 - **Les moments** (MUTE, CLEAR, SAVED… et les cartons de scène) : `source/moments/moments.h`, le mode d'emploi en tête. `films.c` est cuit d'après la maquette : `node outils/cuire.mjs` les recuit tous, dit leur taille, et explique en tête comment en ajouter un.
 - **Les essais** : `make -C pieuvre/essais`, 0 échec ; comparer un écran à la maquette, et ce que disent les seuils : `essais/LISEZMOI.md`. Regarder la planche, toujours.
 - **Un dessin montre ce qui joue vraiment** : `musique.js` est le morceau de démonstration de la maquette, pas une source.
-- **La ROM** : `make -C pieuvre` (`takotakt-pieuvre.nds`) ; `MESURE=2`, `MESURE=2 PAGE=…` (sa charge, page par page ; `PAGE=9` : elle se promène seule sur toutes, puis ouvre un projet de la carte donnée ; `PAGE=10` à `19` : la page Pas, piste par piste ; `20` à `72` : les autres pages, en tête du `Makefile`), `SAUTS=1` ; `outils/promenade.sh 10 <carte>` : dix minutes de promenade, décrochages comptés. Elle compile `../source` en place, sauf `ui.c` et `dessin.c`. L'interface, les dessins et les moments sont en `-Os`. **La mémoire** : 2 800 000 octets libres au moins (`MESURE=2`, ligne « Memoire » ; 2 889 512 après P05) : elle se lit à chaque fiche.
+- **La ROM** : `make -C pieuvre` (`takotakt-pieuvre.nds`) ; `MESURE=2`, `MESURE=2 PAGE=…` (sa charge, page par page ; `PAGE=9` : elle se promène seule sur toutes, puis ouvre un projet de la carte donnée ; `PAGE=10` à `19` : la page Pas, piste par piste ; `20` à `72` : les autres pages, `44` : Tenir, tout tenu ; la liste est en tête du `Makefile`), `SAUTS=1` ; `outils/promenade.sh 10 <carte>` : dix minutes de promenade, décrochages comptés, ce que coûte l'arrivée de chaque page et d'où vient chaque pointe ; `outils/profil.sh <page>` : où passe le temps, fonction par fonction ; `outils/sauts.sh` : huit démarrages entre cette ROM et le Lab. Elle compile `../source` en place, sauf `ui.c` et `dessin.c`. L'interface, les dessins et les moments sont en `-Os`. **La mémoire** : 2 800 000 octets libres au moins (`MESURE=2`, ligne « Memoire » ; 2 889 512 après P05) : elle se lit à chaque fiche.
 - **La livraison 1** : `ESSAYER.md`, pour l'utilisateur.
 
 ## La carte du code (`source/ui/`)
@@ -49,6 +49,7 @@ Un seul programme en plusieurs fichiers : `ui.c` les inclut tous, tout y est `st
 | P22 (faite) | `page_sons.h`, `lot_sons.h` |
 | P23 (faite) | `page_futs.h`, `page_sample.h`, `lot_futs.h`, `lot_grain.h`, `lot_sequence.h` |
 | P30 (faite) | `miroir.h`, `lot_rendus.h` (l'écran des rendus d'un iPhone chef : la logique de `source/ds/ui_rendus.h`, un changement de l'un se reporte dans l'autre) ; `essais/duel*` |
+| P31 (faite) | les étages de `dessin.[ch]`, l'amortissement de `cadence.[ch]`, `promenade.h`, `profil.h` ; le crayon |
 
 Chacune a aussi ses dessins, posés vides dans `source/dessins/` (`dessins.h` dit lesquels).
 
@@ -76,6 +77,9 @@ Chacune a sa branche ; le pilote les fusionne l'une après l'autre. Pour que cel
 - `make` (3.81) compare les dates à la seconde : un fichier remis en état dans la seconde n'est pas recompilé. `touch`, puis recommencer.
 - Un cadre dépasse d'un pixel au-dessus d'une case (`y - 1`) : rien d'autre ne se dessine sur cette rangée.
 - Une zone ne se demande qu'une fois par passage : deux fois, et tout l'écran se refait sans fin (25 % du processeur, sans rien à voir).
+- **Un écran a trois étages** (`etage`, `dessin.h`) : en bas le rail, la page, la barre ; en haut l'état, le dessin, le pied. Seul celui dont le contenu change se vide, une fois. Une page demande toujours les mêmes zones, dans le même ordre : une de plus ou de moins, et son étage se refait. `zone()` rend faux pendant tout un passage quand la page change : ne rien ranger qui suppose qu'on a dessiné. Vingt-quatre zones au plus pour chacun des quatre petits étages.
+- **La mémoire rapide du code (ITCM) n'a plus que 120 octets libres** ici : sept petites boucles du crayon y sont. Si le son grandit dans `main`, la ROM ne se lie plus (« region itcm overflowed ») : ôter `EN_MEMOIRE_RAPIDE` (`trait/tables.h`) à l'une d'elles, l'image ne change pas.
+- Un changement du crayon se vérifie au pixel : `EMPREINTES=<fichier> ./planche_…`, avant et après (`essais/LISEZMOI.md`).
 - Les petites capitales n'ont pas de « m » : un accord mineur s'écrit en lettres fines (`FIN_9`, `FIN_18`), sinon Cm devient CM.
 - `interface_32` compare avec des écrans de miroir que `interface` écrit : les passer dans cet ordre, sinon il échoue sur de vieilles images.
 - `./duel` : l'interface d'aujourd'hui contre la nouvelle, dans les deux sens. Tout changement de la vue du miroir, d'un geste ou d'une page passe par lui.

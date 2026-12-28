@@ -223,6 +223,33 @@ static void etages(void)
     touche(KEY_R); attendre(4); verifier(!*P_[0] && !*P_[1], "l'autre mode : tout le bas se refait"); demarrer(); attendre(2);
 }
 
+// Un réglage passe par toutes ses valeurs, la croix dessus : l'écran du haut suit chacune. (Un dessin prend ses valeurs de 0 à 100 : deux crans
+// voisins s'y confondent, et sans la vraie valeur dans sa signature le texte du haut restait en arrière de celui du bas.)
+static int suivis;
+static void suivre(const char *nom, uint8_t *valeur, int max)
+{
+    static uint8_t avant[128][256], ici[128][256]; const uint8_t garde = *valeur; int fautes = 0, ou = -1; char t[96]; suivis++;
+    for (int v = 0; v <= max; v++)
+    {
+        memcpy(avant, ecran_image[HAUT][17], sizeof avant); *valeur = (uint8_t)v; image(0, false, 0, 0); memcpy(ici, ecran_image[HAUT][17], sizeof ici);
+        if (memcmp(avant, ici, sizeof ici)) continue;       // refait : il montre ce qui est
+        zones_oublier(HAUT); ui_dessiner(HAUT); if (memcmp(ici, ecran_image[HAUT][17], sizeof ici)) { fautes++; ou = v; }
+    }
+    *valeur = garde; snprintf(t, sizeof t, "%s : l'écran du haut n'a pas suivi %d fois (la dernière à %d)", nom, fautes, ou); verifier(!fautes, t);
+}
+static void valeurs(void)
+{
+    int x, y; demarrer(); attendre(100); toucher(W_ONGLET, 2); uint8_t *p = P.pistes[0].patch.p;
+    for (int g = 0; g < 5; g++) for (int e = 0; e < 3; e++)
+    {
+        toucher(W_GROUPE, g); if (e && !ui_essai_centre(W_BOUTON, B_SOUS_PAGE + e, &x, &y)) continue; if (e) toucher(W_BOUTON, B_SOUS_PAGE + e);
+        for (int i = 0; i < NB_PARAMS; i++) if (ui_essai_centre(W_CHAMP, F_PARAM + i, &x, &y)) { toucher(W_CHAMP, F_PARAM + i); suivre(PARAMS[i].nom, &p[i], PARAMS[i].max); }
+    }
+    toucher(W_PISTE, PISTE_BATTERIE);
+    for (int i = 0; i < NB_SONS_FUT; i++) { const int id = i == SON_VOLUME ? F_F_VOLUME : F_SON + i; toucher(W_CHAMP, id); suivre(NOMS_SONS_FUT[i], &P.batterie.son[0][i], 127); }
+    printf("  ok   l'écran du haut suit %d réglages, valeur par valeur\n", suivis); verifier(suivis >= 50, "trop peu de réglages suivis"); demarrer(); attendre(2);
+}
+
 static int notes[NB_PISTES], coups[NB_FUTS];
 static void espion(int quoi, int a, int b, int c) { (void)b; (void)c; if (quoi == ESPION_ON && a < NB_PISTES) notes[a]++; if (quoi == ESPION_FRAPPE) coups[a]++; }
 static void musique(void)
@@ -276,9 +303,10 @@ int main(int argc, char **argv)
 {   // ./commun un.sds autre.sds : ces morceaux seulement ; ./commun accords : cette page seulement
     cadence_libre = true;
     for (int i = 0; argc == 2 && i < NB_PAGES_ESSAI; i++) if (!strcmp(argv[1], PAGES[i].nom)) { PAGES[i].essai(); printf("%d contrôles, %d échecs\n", controles, echecs); return echecs ? 1 : 0; }
+    if (argc == 2 && !strcmp(argv[1], "valeurs")) { valeurs(); printf("%d contrôles, %d échecs\n", controles, echecs); return echecs ? 1 : 0; }
     if (argc > 1) { for (int i = 1; i < argc; i++) { char nom[16]; snprintf(nom, sizeof nom, "morceau%d", i); morceau(argv[i], nom); } return echecs ? 1 : 0; }
     morceau("../../morceaux/moon_and_it_went_like.sds", "moon"); morceau("../../morceaux/red_blue.sds", "red_blue");
     pages(); pas(); filtre(); for (int i = 0; i < NB_PAGES_ESSAI; i++) PAGES[i].essai();
-    textes(); cadence(); etages(); musique(); passages();
+    textes(); cadence(); etages(); valeurs(); musique(); passages();
     printf("%d contrôles, %d échecs\n", controles, echecs); return echecs ? 1 : 0;
 }

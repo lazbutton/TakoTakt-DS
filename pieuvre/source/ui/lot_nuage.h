@@ -353,7 +353,7 @@ static bool nuage_haut(void)
     const bool table = !nuage_vises(NV.nuages);
     onde_table_t O;
     const etat_t E = { .v = { !table, (int16_t)((place * 100 + 63) / 127) }, .actif = 1, .piste = (int8_t)t, .nom = dire(NOMS_PISTES[t]), .plus = &O };
-    if (haut_du(dessin_kaleidoscope, &E, 0, seq_joue()))
+    if (haut_du(dessin_kaleidoscope, &E, (uint32_t)place, seq_joue()))
     {
         relever_onde_place(t, place, table, &O);
         haut_dessin(dessin_kaleidoscope, &E);
