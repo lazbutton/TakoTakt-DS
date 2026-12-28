@@ -87,6 +87,8 @@ Elle sauve encore, puis met `takotakt.nds` et `takotakt-lab.nds` à la place de 
 
 ## Vérifié, et pas
 
-**Vérifié, sur le Mac et dans melonDS** : l'essai d'interface du jeu, tous ses gestes et des dizaines de milliers au hasard, chaque image contre un écran redessiné ; les 86 états de la maquette ; l'ancienne interface et la nouvelle en miroir l'une de l'autre, dans les deux sens ; toutes les pages en jouant, dix minutes, 78 % du processeur au pire (79 avec le Wi-Fi allumé), aucun décrochage avec la démo ; huit morceaux de versions différentes ouverts, joués, enregistrés ; huit démarrages de suite entre elle et le Lab ; la ROM elle-même, ouverte et jouée à l'écran.
+**Vérifié, sur le Mac et dans melonDS** : l'essai d'interface du jeu, tous ses gestes et des dizaines de milliers au hasard, chaque image contre un écran redessiné ; les 86 états de la maquette ; l'ancienne interface et la nouvelle en miroir l'une de l'autre, dans les deux sens ; toutes les pages en jouant, dix minutes, 78 % du processeur au pire (79 avec le Wi-Fi allumé), aucun décrochage avec la démo ; trente vrais morceaux, des versions 4 à 9, ouverts, joués, enregistrés (le plus chargé monte à 83 % en changeant de page sans arrêt) ; huit démarrages de suite entre elle et le Lab ; la ROM elle-même, ouverte et jouée à l'écran.
+
+**Un défaut d'avant, encore là** : avec beaucoup de morceaux sur la carte, ouvrir leur liste pendant que ça joue fait un petit accroc ; la première sauvegarde d'un morceau aussi. L'ancienne ROM fait pareil.
 
 **Pas vérifié** : une vraie DS. Donc la lisibilité du trait, le toucher, la charge réelle (melonDS ne compte pas les ratés du cache), le Wi-Fi quand il transporte quelque chose, deux vraies consoles, un sample qui joue pendant qu'on mesure.

@@ -41,7 +41,7 @@ La nouvelle page Son a changé le format du miroir. **Ton iPhone, ta 3DS et la b
 ## Bon à savoir
 
 - Le Lab est mis à jour avec elle, et te ramène dans la nouvelle.
-- Enregistrer pendant que ça joue peut faire un petit accroc la première fois. L'ancienne fait pareil.
+- Ouvrir la liste des morceaux, ou enregistrer la première fois, pendant que ça joue fait un petit accroc. L'ancienne fait pareil.
 - Rien n'est à défaire : pour revenir en arrière, lance `takotakt-avant.nds`. Seuls les morceaux que tu as enregistrés ici lui échappent.
 
 ## Ce qui m'aide le plus

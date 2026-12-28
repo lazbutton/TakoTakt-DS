@@ -21,7 +21,7 @@ Ce qui existe, où ça vit, ce que les projets partagent. Relevé dans le code e
 | **Le Pupitre autonome** | Le même, avec un Raspberry Pi 5 : le moteur de l'Atelier sans ordinateur | hors de git | des plans |
 | **TakoTakt**, la première app Mac | Studio sur le moteur SuperSonic | `../TakoTakt`, un autre dépôt | à l'arrêt depuis le 16 décembre 2026 |
 
-Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone, la version 3DS et les ROM publiées en viennent, du même commit (1264), et la R4 de l'utilisateur porte ces ROM.
+Tout ce qui est dans ce dépôt vit sur **`main`, le tronc**, depuis le 27 décembre 2026 : `atelier`, l'app de l'iPad mini 1, iCloud et le passage d'un jeu à l'autre y sont réunis. L'app iPhone, la version 3DS et les ROM publiées en viennent, du même commit (1264), et la R4 de l'utilisateur les a gardées, à côté de la nouvelle (voir « En chantier »).
 
 **`main` est en avance sur ce qui est publié** : depuis le 28 décembre 2026, la nouvelle page Son (un son passe de 40 à 68 réglages) y monte le `.sds` en version 10, le `.son` en 3 et le miroir en 4. Rien n'en est publié ni installé. La prochaine publication est donc un ensemble (les ROM, l'iPhone, la 3DS, la box, l'Atelier) : une ROM ou un Atelier d'avant n'ouvre pas un morceau en version 10, et la box ne se réinstalle pas seule.
 
@@ -31,7 +31,7 @@ Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une sessi
 
 | Chantier | Où | Ce qu'il change de commun | À savoir |
 |---|---|---|---|
-| **TakoTakt DS avec la pieuvre** | branche locale `pieuvre`, `pieuvre/PLAN.md` | une seconde interface pour la ROM de la DS, dans `pieuvre/` ; le reste de `source/` compilé en place | prête, le 28 décembre 2026 ; pas encore sur la carte ni dans `main`. Une demande « pour la DS » qui touche `source/ds/ui.c` ou `ui_ids.h` : la reporter dans `pieuvre/` |
+| **TakoTakt DS avec la pieuvre** | branche locale `pieuvre`, `pieuvre/PLAN.md` | une seconde interface pour la ROM de la DS, dans `pieuvre/` ; le reste de `source/` compilé en place | sur la R4 de l'utilisateur depuis le 28 décembre 2026, avec le Lab du même code (les ROM 1264 à côté, en `…-avant.nds`) ; pas encore dans `main`, ni essayée sur la console. Une demande « pour la DS » qui touche `source/ds/ui.c` ou `ui_ids.h` : la reporter dans `pieuvre/` |
 | **L'Atelier sur iPhone** | branche `claude/atelier-iphone-pilote-641ef2`, `mac/PLAN-IPHONE.md` | le moteur de l'Atelier aussi en bibliothèque (`mac/moteur/src/embarque/`), un pont sans Electron (`mac/app/src/pont-coque/`), `mac/iphone/` | le Raspberry Pi et le plugin pourront partir de cette bibliothèque |
 | **L'écran de l'iPad, rangé depuis l'Atelier** | worktree `laughing-lovelace-9bf7b1` | trois dessins de plus ; `mac/moteur/src/noyau/atelier.*` et `mac/app/essais/app/coque.test.ts`, que les fiches S402 et S404 touchent aussi | à fusionner avant elles ; répare les essais de la CI |
 | **Le visualiseur de la box** | branche locale `claude/sharp-pike-b7e575` (`dfad891e`, 21 décembre 2026) | `box/` | installé sur le téléphone, jamais fusionné : le reprendre avant d'installer la box, sinon il s'efface |
