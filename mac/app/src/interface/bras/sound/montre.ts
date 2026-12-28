@@ -13,7 +13,7 @@ import type { Course } from './course';
  * sans écrire la valeur. */
 export interface Dessin {
   readonly page: Page;
-  /** Celui qui n'est pas au Pupitre (le boulier). */
+  /** Qui le dessine, si ce n'est pas le Pupitre tel quel : le boulier, un dessin épuré (epure.ts). */
   readonly dessin?: Ecran;
   /** Par molette, ce qui s'écrit à la place du nombre : une coupure compte en hertz, son iris en centièmes. */
   readonly ecrits?: (p: Projet) => readonly (string | undefined)[];
@@ -60,6 +60,8 @@ export function dire(r: Reglage, v: number): string {
   const { texte, unite } = ecrire(r, v);
   if (texte.includes('∞')) return SOUND.eteint;
   if (r.ecriture === 'pano') return texte === '0' ? 'C' : texte.replace(' ', '');
+  // Des décibels se lisent à l'unité.
+  if (unite === 'dB') return net(texte.replace(/\.0$/, ''));
   const suite = unite === 'kHz' ? 'K' : unite === 's' ? 'S' : '';
   const plus = r.min < 0 && v > 0 && r.unite !== 'dB' && /[1-9]/.test(texte) && !texte.startsWith('+') ? '+' : '';
   return net(`${plus}${texte}${suite}`);

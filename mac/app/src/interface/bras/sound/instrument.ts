@@ -7,6 +7,7 @@ import { dessiner as leBoulier, FICHE as BOULIER, type Etat as DuBoulier } from 
 import type { Ecran } from '../../pupitre/ecrans/tous.js';
 import { pageDuBoulier } from '../../pupitre/pages';
 import { SOUND as T } from '../../textes/bras-sound';
+import { epure } from './epure';
 import {
   avecEnPlus,
   dessinDe,
@@ -25,8 +26,12 @@ import { casesDuMod } from './mouvement';
 export type Case = Montre | null;
 
 const lire = (p: Projet, tranche: number, id: IdReglage, rang = 0): number => valeurDe(p, { tranche, rang, id });
-/** Le nom du son et celui de la piste se lisent déjà sous le dessin : ses cartouches restent vides. */
-const SANS_CARTOUCHE = (): Readonly<Record<string, unknown>> => ({ nom: '', piste: '' });
+const EPURES: Readonly<Record<string, Ecran>> = { iris: epure('iris'), diapason: epure('diapason') };
+/** L'iris, le diapason, sans le nom du son ni celui de la piste ; ils la suivent toujours : chaque note les fait bouger. */
+const epurer = (d: Dessin): Dessin => {
+  const dessin = EPURES[d.page.ecran];
+  return dessin === undefined ? d : { ...avecEnPlus(d, (q) => ({ nom: '', noms: d.page.noms?.(q) ?? [] })), dessin };
+};
 
 // --- MAIN ---------------------------------------------------------------------------------------------
 
@@ -40,7 +45,7 @@ export function lesHuitCases(p: Projet, tranche: number, kit: boolean): readonly
       // Un son d'avant, ou réassigné sur le Mac, a les siens.
       nom: (son?.macros[rang]?.nom ?? '') || nom,
       vain: son === undefined || macroVide(son, rang),
-      dessin: avecEnPlus(dessinDe(p, adresse), SANS_CARTOUCHE),
+      dessin: epurer(dessinDe(p, adresse)),
     });
     const v = lire(p, tranche, 'macro.valeur', rang);
     const accord = Math.round(((v - 50) * 24) / 50);
@@ -134,14 +139,14 @@ const typeDe = (p: Projet, tranche: number, n: 1 | 2): string =>
     : motDuChoix(reglage(`filtre${n}.type`).choix[lire(p, tranche, `filtre${n}.type`)] ?? '');
 /** L'iris d'un filtre, son type à la place du nom du son, sa coupure en hertz. */
 function lIris(p: Projet, tranche: number, n: 1 | 2, molette: number): Dessin {
-  const d = avecEnPlus(dessinDe(p, { tranche, rang: 0, id: `filtre${n}.coupure` }), (q) => ({
+  const ecrits = (q: Projet): readonly string[] => [
+    dire(reglage(`filtre${n}.coupure`), lire(q, tranche, `filtre${n}.coupure`)),
+  ];
+  const d = avecEnPlus(epurer(dessinDe(p, { tranche, rang: 0, id: `filtre${n}.coupure` })), (q) => ({
     nom: typeDe(q, tranche, n),
-    piste: '',
+    ecrits: ecrits(q),
   }));
-  return {
-    page: { ...d.page, molette, cle: `iris ${tranche} filtre${n}` },
-    ecrits: (q) => [dire(reglage(`filtre${n}.coupure`), lire(q, tranche, `filtre${n}.coupure`))],
-  };
+  return { ...d, page: { ...d.page, molette, cle: `iris ${tranche} filtre${n}` }, ecrits };
 }
 
 /** Un filtre, 1 ou 2. Ce qui mène sa coupure (son enveloppe, la hauteur, la force) se voit sur la marionnette. */

@@ -9,6 +9,7 @@ import { EFFETS_DESSINES } from '../../pupitre/effets';
 import { ECRANS, type Molette } from '../../pupitre/ecrans/tous.js';
 import type { Direct } from '../../pupitre/pages';
 import { EFFETS_COURTS, SOUND as T } from '../../textes/bras-sound';
+import { sansCadre } from './epure';
 import type { Case } from './instrument';
 import { choixDe, motDuChoix, montrer, surLaMolette, type Dessin } from './montre';
 
@@ -78,9 +79,11 @@ const ARRET: Direct = {
 const nombre = (v: number): string =>
   Math.abs(v) >= 1000 ? `${Number((v / 1000).toFixed(1))}K` : String(Number(v.toPrecision(4)));
 
+const LAMPIONS = sansCadre('lampions');
 /** Le dessin de cette place : son effet ; vide, la guirlande des huit lampions. */
 export function dessinDeLaPlace(p: Projet, tranche: number, place: number): Dessin {
-  return { page: pageDeLaPlace(p, tranche, place) ?? pageDesLampions(tranche, place) };
+  const page = pageDeLaPlace(p, tranche, place);
+  return page === null ? { page: pageDesLampions(tranche, place), dessin: LAMPIONS } : { page };
 }
 /** Les quatre de l'effet, dans l'ordre et sous les noms de son dessin, avec ce qu'il écrit : la case et lui disent la même
  * chose. Une vitesse, un temps calés sur le morceau se tournent par divisions. Aucune : la place est vide, ou un plugin. */
@@ -90,7 +93,10 @@ export function casesDeLEffet(p: Projet, tranche: number, place: number): readon
   if (e === null || dessine === undefined) return [];
   const dessin = dessinDeLaPlace(p, tranche, place);
   const molettes: readonly Molette[] = ECRANS[dessine.ecran]?.FICHE.molettes ?? [];
-  const v = dessin.page.etat(p, ARRET).v;
+  const etat = dessin.page.etat(p, ARRET);
+  const { v } = etat;
+  // Un temps calé, l'écho le dit en fraction de ronde : 3/8.
+  const fraction = typeof etat['mot'] === 'string' && etat['mot'] !== '' ? etat['mot'] : undefined;
   const dits = dessin.page.dits?.(p);
   const nomme = (court: string): IdReglage | null => reglageNomme(`${e.sorte}.${court}`)?.id ?? null;
   const synchro = nomme('synchro');
@@ -102,7 +108,10 @@ export function casesDeLEffet(p: Projet, tranche: number, place: number): readon
     if (id === null) return null;
     const choix = molettes[i]?.choix;
     // Le dessin a moins de noms que le registre, parfois : celui du registre passe d'abord.
-    const mot = dits?.[i] ?? (choixDe(reglage(id)) === null ? undefined : choix?.[v[i] ?? -1]);
+    const mot =
+      (id === 'echo.temps_pas' ? fraction : undefined) ??
+      dits?.[i] ??
+      (choixDe(reglage(id)) === null ? undefined : choix?.[v[i] ?? -1]);
     const montre = montrer(
       p,
       { tranche, rang: place, id },
