@@ -388,7 +388,7 @@ static int note_decaler(int n, int k)
 //   lot_nuage.h   Live › Gestes : le nuage, le gel, le bégaiement (E12)
 //   lot_futs.h         la batterie : le sample d'un fût, l'étouffement (E13)
 //   lot_sequence.h     la page Pas : la place d'un pas (E20)
-//   ui_rendus.h       Réglages › Rendus : rendre, reprendre, l'écho granulaire (E21)
+//   lot_rendus.h       Réglages › Rendus : rendre, reprendre, l'écho granulaire (E21)
 //   lot_sons.h         la vue des sons : pré-écoute, favoris, étiquettes, renommer (E22)
 // Ses champs, ses boutons et sa zone de la vue du miroir lui sont réservés
 // dans ui_ids.h. Ce fichier-ci lui renvoie tout ce qui les touche (les six

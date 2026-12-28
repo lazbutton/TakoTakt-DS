@@ -2,7 +2,7 @@
 //
 // C'est un fragment de ui.c, qui l'inclut juste avant ui_tache : tout ce que
 // ui.c définit plus haut se voit d'ici (U, P, C, case_reglage par panneau_reglages,
-// rack et rack_x, bouton, bouton_p, bascule, entete, zone, sous, tx…, message,
+// rack_x, bouton, bascule, segment, zone, place_neuve, message,
 // appuyer, changer_page, ouvrir_clavier, est_miroir, sample_vu, donner_son…).
 // ui.c n'appelle d'ici que les fonctions ci-dessous, déclarées dans son bloc
 // « Les lots du sampler » : leurs signatures ne changent pas, et aucune ne
@@ -44,7 +44,7 @@
 //                          chef. Les touches d'un miroir ne font rien : rien d'autre ne t'y appelle que la
 //                          tâche (TACHE_DEBUT), la vue et tes dessins.
 //
-// Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { sous(x, y, l, h); … d_clip_tout(); }), sa
+// Le dessin : chaque élément dans sa zone (if (zone(clé, signature)) { const vue_t V = place_neuve(BAS, x, y, l, h); … }), sa
 // signature faite de nombres ; un décor : DECOR_LOT(LOT_BIBLIO, n). Les teintes viennent de la palette (C_…, COUL).
 // En Compo, aucune cible sous 24 × 22 (cibles_biblio de ton essai le vérifie). Un texte de l'écran : court, en français.
 // Ton essai : essais/interface_sons.h.
