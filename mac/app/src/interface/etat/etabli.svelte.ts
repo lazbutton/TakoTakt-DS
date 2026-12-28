@@ -95,9 +95,10 @@ export class Etabli {
   amenerLeVolet(place: string, rang: number): void {
     this.volets.v = { ...this.volets.v, [place]: rang };
   }
-  /** Sur un téléphone, la rangée d'écrans qu'on voit : deux places côte à côte. « page » : la clé de la page. */
-  rangeeDe(page: string): number {
-    return this.rangees.v[page] ?? 0;
+  /** Sur un téléphone, la rangée d'écrans qu'on voit : deux places côte à côte. « page » : la clé de la page ;
+   * « depart » : celle qu'on voit tant qu'on n'en a amené aucune. */
+  rangeeDe(page: string, depart = 0): number {
+    return this.rangees.v[page] ?? depart;
   }
   amener(page: string, rangee: number): void {
     this.choix = null;
