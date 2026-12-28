@@ -7,7 +7,7 @@
 // lecture, rejointe doucement entre deux positions du moteur, les niveaux, les scènes. La régie décide aussi de ce qui
 // passe à l'écran (une annonce, une vue, la pieuvre au repos) : ici chaque brique a sa place et son dessin, on ne lui
 // demande donc rien.
-import { auMorceau, valeurDe } from '../../modele';
+import { auMorceau, TRANCHES_DE_PISTE, valeurDe } from '../../modele';
 import { atelier } from '../etat/atelier.svelte';
 import { live } from '../etat/live.svelte';
 import { magasin } from '../etat/magasin.svelte';
@@ -159,6 +159,9 @@ export class Battement {
       return db <= SILENCE ? 0 : enForce(db);
     });
     const entendues = notre ? atelier.entendues : p.pistes.map(() => true);
+    const dites = notre ? magasin.variations : null;
+    const variations: number[] = [];
+    if (dites !== null) TRANCHES_DE_PISTE.forEach((t, i) => (variations[t] = dites.jouent[i] ?? 0));
     const instant: Instant = {
       projet: p,
       pas: this.pas,
@@ -167,6 +170,7 @@ export class Battement {
       futs: notre ? atelier.futsEntendus : [],
       niveaux,
       scene: m.scene,
+      variations,
     };
     suivre(instant, this.n);
     this.joue = joue;

@@ -12,11 +12,14 @@ import { aUnKit } from '../../../modele';
 /** Par tranche, le son qui arrive : ‹ et › partent de lui, et le dernier demandé l'emporte. */
 let enRoute: Readonly<Record<number, Entree | undefined>> = {};
 
+/** Le son, ou sa version poussée quand on l'a choisie. */
+export const idDe = (e: Entree): string => (sonotheque.estPousse(e) ? (e.pousse?.id ?? e.son.id) : e.son.id);
+
 export async function prendre(e: Entree, tranche = atelier.piste): Promise<void> {
   enRoute = { ...enRoute, [tranche]: e };
   const demande = (): boolean => enRoute[tranche] === e;
   try {
-    const id = sonotheque.estPousse(e) ? (e.pousse?.id ?? e.son.id) : e.son.id;
+    const id = idDe(e);
     const son = await sonotheque.fichier(id);
     if (son === null || !demande()) return;
     await atelier.enSourdine(tranche, () => {

@@ -102,6 +102,10 @@ export class Doigts {
   get nombre(): number {
     return this.poses.size;
   }
+  /** Le doigt de ce geste est-il encore posé ? */
+  tientLeGeste(numero: number): boolean {
+    return [...this.poses.values()].some((d) => d.numero === numero);
+  }
   /** Les noms de ce qu'on tient. */
   get tenues(): string[] {
     return [...this.poses.values()].map((d) => d.q.nom);

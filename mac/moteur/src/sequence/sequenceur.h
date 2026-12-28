@@ -139,6 +139,8 @@ public:
     // La dose d'un geste du live que joue le séquenceur (S63, S301) : reg::geste::break_, roulement, relance, energie. Elle
     // vaut tout de suite, et reste jusqu'à ce qu'on la rende : ni un arrêt ni un autre morceau n'y touchent.
     void doser(std::uint8_t geste, double dose) noexcept [[clang::nonblocking]];
+    // Les pistes que prend Break ou Roulement (S513), un bit chacune ; 255 : toutes, comme au départ.
+    void viser(std::uint8_t geste, std::uint8_t pistes) noexcept [[clang::nonblocking]];
     // La caisse roule : la batterie s'entend, même coupée.
     bool roule() const noexcept [[clang::nonblocking]] { return lit_ && live_.roule(); }
 
@@ -282,6 +284,7 @@ private:
     // Le roulement du live : l'instant de son prochain coup, et ce coup.
     Instant instant_du_roulement() const noexcept [[clang::nonblocking]];
     void viser_le_roulement() noexcept [[clang::nonblocking]];
+    void suivre_le_geste(bool roulait) noexcept [[clang::nonblocking]];
     bool rouler(FileEvenements& f) noexcept [[clang::nonblocking]];
 
     // Un fût qui roule : son prochain coup, compté en pas du roulement depuis le début du morceau, et la place du dernier.

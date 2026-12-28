@@ -21,6 +21,7 @@ import {
   type Projet,
 } from '../../modele';
 import { estActif, MESURE, Partition } from '../ecrans/pas/partition';
+import { enPhrase } from '../ecrans/pas/phrase';
 import { nomDuSon } from '../etat/vues';
 import { court } from './ecrans/lettres.js';
 import {
@@ -48,6 +49,8 @@ export interface Instant extends Moment {
   /** Les fûts de la batterie : s'entendent-ils ? */
   readonly futs: readonly boolean[];
   readonly scene: number;
+  /** Par tranche : la variation que joue la piste (S510) ; sans rien, ses pas se lisent depuis le premier. */
+  readonly variations?: readonly (number | undefined)[];
 }
 
 /** Un pas, en impulsions de la Partition. */
@@ -128,9 +131,10 @@ function partieDUnInstrument(p: Projet, piste: Piste, tranche: number, rang: num
   }));
 }
 
-function partieDe(p: Projet, tranche: number, rang: number, mesure: number): Partie | null {
-  const piste = p.pistes[tranche];
-  if (piste === undefined) return null;
+function partieDe(p: Projet, tranche: number, rang: number, mesure: number, variation: number): Partie | null {
+  const ecrite = p.pistes[tranche];
+  if (ecrite === undefined) return null;
+  const piste = enPhrase(ecrite, variation);
   const { accords, reglages } = p.morceau;
   const de = [piste.pas, piste.futs, piste.motif, piste.reglages, accords, reglages, rang, mesure];
   const avant = gardees.get(tranche);
@@ -159,7 +163,7 @@ function luDe(i: Instant, mesure: number): Lu {
       son: t === null ? '' : court(nomDuSon(p, t)),
       kit: rang === BATTERIE_AU_RANG || (t !== null && estUnKit(t, p.pistes[t])),
     })),
-    parties: rangs.map((t, rang) => (t === null ? null : partieDe(p, t, rang, mesure))),
+    parties: rangs.map((t, rang) => (t === null ? null : partieDe(p, t, rang, mesure, i.variations?.[t] ?? 0))),
     scenes: nomsDesScenes(p).map((nom, s) => ({
       nom,
       mesures: valeurDe(p, auMorceau('scene.cycle', s)),
@@ -182,7 +186,7 @@ export const lireLe = (): Lu | null => lu;
 /** Le morceau, à chaque image. « horloge » : la montre, en secondes. */
 export function suivre(i: Instant, horloge: number): void {
   const mesure = Math.floor(Math.max(i.pas, 0) / PAS);
-  const cle = [i.projet, mesure, i.joue, i.scene, ...i.entendues, ...i.futs];
+  const cle = [i.projet, mesure, i.joue, i.scene, ...i.entendues, ...i.futs, '', ...(i.variations ?? [])];
   if (!memes(vus, cle)) {
     vus = cle;
     lu = luDe(i, mesure);

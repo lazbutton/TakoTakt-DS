@@ -38,7 +38,8 @@ namespace atelier::batterie {
     X(fut_couleur_velocite)                                                                                                  \
     X(fut_huit_accord) X(fut_huit_couleur) X(fut_huit_saturation) X(fut_huit_bruit) X(fut_huit_claque) X(fut_huit_declin)    \
     X(fut_huit_largeur) X(fut_huit_espace)                                                                                   \
-    X(fut_echantillon_actif) X(fut_echantillon_debut) X(fut_echantillon_fin) X(fut_echantillon_sens) X(fut_echantillon_niveau)
+    X(fut_echantillon_actif) X(fut_echantillon_debut) X(fut_echantillon_fin) X(fut_echantillon_sens) X(fut_echantillon_niveau) \
+    X(fut_echantillon_gain)
 
 enum Cle : int {
 #define X(nom) K_##nom,
@@ -57,6 +58,8 @@ inline constexpr double PLEIN_BRUIT = 10, PLEIN_SOUFFLE = 2;
 // Les niveaux des couches et le volume vont au carré, comme ceux de la DS : 50 % font −12 dB.
 constexpr double gain_de(double niveau) noexcept { return niveau * niveau * 1e-4; }
 double niveau_de(double gain);
+// Le niveau d'un sample : le sien, et son gain par-dessus, en dB (S511).
+double gain_du_sample(double niveau, double db) noexcept [[clang::nonblocking]];
 // La Q du filtre du bruit à cette résonance (0 à 100 %) : de 0,25 à 64. À 12,5 %, deux pôles confondus.
 double q_de(double reso) noexcept [[clang::nonblocking]];
 double reso_de(double q);

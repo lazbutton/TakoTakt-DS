@@ -32,6 +32,7 @@ struct Commande {
         lire_deroule,   // rang : la scène ; pas : la mesure dans la scène
         deplacer_scene, // rang : la scène ; pas : sa place ; id : combien le morceau en a après
         doser,          // rang : le geste du live (reg::geste::…) ; valeur : sa dose
+        viser,          // rang : de même ; pas : les pistes qu'il prend, un bit chacune
         rouler,         // tranche ; rang : le fût ; pas : 1 à 4, 0 : lâché ; valeur : la vélocité
         tenir,          // rang : 0, 1 ou 2 (Sequenceur::tenir)
         variation,      // tranche ; rang : 0 à 3, au-delà : ce que dit sa scène

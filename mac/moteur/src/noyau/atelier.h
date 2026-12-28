@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <memory>
 
+#include "live/filet.h"
 #include "live/live.h"
 #include "mixage/fondu.h"
 #include "noyau/equipe.h"
@@ -100,7 +101,9 @@ struct OptionsAtelier {
     // l'export l'ont ; l'établi des essais non, pour mesurer un module sans rien derrière lui.
     bool maitre = false;
     bool hors_ligne = false;        // l'export : le calcul le plus fin (Contexte::hors_ligne)
-    bool live = false;              // les effets du live, devant ce bout (live/live.h). Le vrai moteur seul : ils ne s'exportent pas
+    // Les effets du live, devant ce bout (live/live.h), et le filet qui garde ce qui vient de passer (live/filet.h). Le vrai
+    // moteur seul : ils ne s'exportent pas.
+    bool live = false;
     int facteur = 0;                // la puissance : les voix à 8, 4 ou 2 fois la fréquence de la carte ; 0 : ce qu'elle demande (noyau/bloc.h)
 };
 
@@ -208,8 +211,18 @@ public:
     Suite recommencer_les_mesures();
     // La dose d'un geste du live, de 0 à 1 (reg::geste::…). Hors du projet : un autre la garde, et la file n'y est pour rien.
     void doser(std::uint8_t geste, double dose) noexcept {
-        if (live_) live_->doser(geste, dose);
+        if (geste >= reg::geste::NOMBRE) return;
+        doses_[geste] = dose;
+        donner_le_geste(geste);
     }
+    // Un de ses deux axes (live/live.h), de −1 à 1 ; 0 : au repos. Hors du projet, de même.
+    void incliner(std::uint8_t geste, std::uint8_t axe, double valeur);
+    // Les pistes qu'il prend, un bit chacune (rang_de_piste) : TOUT, tout ce qui sort, la console comprise, comme au départ ;
+    // 0 : rien. Une piste du côté DS n'a pas de son ici : elle ne se vise pas.
+    static constexpr std::uint8_t TOUT = 255;
+    void viser(std::uint8_t geste, std::uint8_t pistes);
+    // Ce qui vient de passer, qu'on peut attraper ; nul : ce moteur n'en garde rien.
+    const live::Filet* filet() const noexcept { return filet_.get(); }
 
     // ---- Le fil du son.
     // Rend n trames, de −1 à 1.
@@ -283,6 +296,8 @@ private:
     void oublier_les_differes() noexcept [[clang::nonblocking]];
     void tour(const double* entree_g, const double* entree_d, double* sortie_g, double* sortie_d) noexcept [[clang::nonblocking]];
     static void rendre_piste(void* moi, int k) noexcept [[clang::nonblocking]];
+    void donner_le_geste(std::uint8_t geste) noexcept;
+    void passer_par_les_gestes(live::Live& vises, double* const* vers) noexcept [[clang::nonblocking]];
     void noter() noexcept [[clang::nonblocking]];
 
     Contexte ctx_;
@@ -346,6 +361,14 @@ private:
     int mesures_dans_ = -1;
     bool avec_maitre_ = false, repos_ = true;
     std::unique_ptr<live::Live> live_;
+    // Les mêmes gestes sur les pistes qu'on vise. Il ne se construit que la première fois qu'on en vise (fil des ordres), et
+    // reste ; le fil du son le voit alors.
+    std::unique_ptr<live::Live> vises_;
+    std::atomic<live::Live*> vises_la_{nullptr};
+    std::array<double, reg::geste::NOMBRE> doses_{};                // telles qu'on les a dites (fil des ordres)
+    std::array<std::array<double, 2>, reg::geste::NOMBRE> axes_{};
+    std::array<std::uint8_t, reg::geste::NOMBRE> epargnees_{};      // les pistes que chacun ne prend pas ; 0 : il prend tout
+    std::unique_ptr<live::Filet> filet_;
 
     // Pour l'écran.
     std::atomic<int> sondes_voulues_{-1};

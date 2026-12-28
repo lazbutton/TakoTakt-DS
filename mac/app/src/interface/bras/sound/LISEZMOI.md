@@ -18,6 +18,7 @@ L'iPhone debout règle un son par ses dessins : un doigt posé sur l'iris tourne
 
 ## À savoir
 
+- **Une case sert ailleurs** : `dessinerUneCase` prend en dernier les gestes de qui l'emprunte (CHORDS lui donne les siens).
 - **Une `Montre` est une photo** du projet : on la redemande à chaque image. Un geste garde celle du départ et la repasse à `ecrire(place, depart)` : revenir où l'on était rend la valeur exacte, le lien ou les couches d'alors compris. Le même numéro de geste tout du long : un seul « défaire ».
 - **Des hertz, des millisecondes** avancent par rapports sans que `course.ts` le sache : la place suit la courbe du registre.
 - **Quel dessin** : celui de `pageDe` (`pupitre/pages.ts`), sauf où il n'écrivait pas la valeur. L'enveloppe, le suivi et la force d'un filtre, la FM, ce que mène l'enveloppe MOD se voient sur la marionnette (« FILT ENV TO CUTOFF +36 ») ; l'accord et le niveau d'un oscillateur sur le boulier, qui n'est pas au Pupitre (`Dessin.dessin`). L'iris compte en centièmes : `Dessin.ecrits` donne ses hertz.
@@ -25,7 +26,7 @@ L'iPhone debout règle un son par ses dessins : un doigt posé sur l'iris tourne
 - **Une case éteinte** (`vain`) ne ferait rien : FM hors du mélange FM, DETUNE d'une voix seule.
 - **Le doigt sur le dessin** : glisser règle ce qu'on a choisi, sinon la première case du groupe (CUTOFF pour FILTER, RATE pour LFO) ; un toucher choisit la molette de la colonne touchée. La liste des effets a le même doigt.
 - **Un seul cadre à l'écran** : les cartouches des dessins (le nom de la piste, celui du son) sont ôtés par `epure.ts`, sans rien changer dans `pupitre/ecrans/`.
-- **La liste des sons** n'écrit rien tant que le doigt ne s'est pas levé sur un nom ou une étoile. Repris par le système, il rend le son d'avant. Prendre un son passe par `prendre.ts` : en sourdine, et pour le bras où était le doigt, même si l'on en touche un autre pendant que le son arrive.
+- **La liste des sons** n'écrit rien tant que le doigt ne s'est pas levé sur un nom ou une étoile. Repris par le système, il rend le son d'avant. Prendre un son passe par `prendre.ts` : en sourdine, et pour le bras où était le doigt, même si l'on en touche un autre pendant que le son arrive. Le bras a pu changer de type entre-temps : ni `prendre.ts` ni `essayer.ts` ne donnent alors un instrument à un kit.
 - **La chaîne se touche** : choisir, retoucher ouvre la liste, tenir éteint, tirer emmène.
 - **Un lien ne s'ôte pas ici** : DEPTH ou AMOUNT à zéro le fait taire, sans claquement. TO passe d'un but à l'autre et rend la quantité si l'on revient.
 - **La chaîne** : huit places sur une rangée, chacune large comme un bras, l'effet en quatre lettres. Les noms viennent de `textes/bras-sound.ts`, dans l'ordre de la liste. Un plugin posé sur le Mac se montre et ne se touche pas.

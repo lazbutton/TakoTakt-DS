@@ -42,6 +42,9 @@ constexpr bool est_piste(int tranche) noexcept [[clang::nonblocking]] {
 }
 // Une piste qui peut être un instrument, et l'est tant que piste.sorte n'en fait pas un kit (Tranche::est_un_kit). La
 // batterie, elle, est toujours un kit.
+// Son rang parmi les huit, de 0 à 7 : le bit d'un masque de pistes (live/live.h). Pour une piste seulement.
+constexpr int rang_de_piste(int tranche) noexcept [[clang::nonblocking]] { return tranche < 5 ? tranche : tranche - 3; }
+static_assert(rang_de_piste(LES_PISTES[4]) == 4 && rang_de_piste(LES_PISTES[5]) == 5 && rang_de_piste(LES_PISTES[7]) == 7);
 constexpr bool est_instrument(int tranche) noexcept [[clang::nonblocking]] { return est_piste(tranche) && tranche != PISTE_BATTERIE; }
 inline constexpr int INSTRUMENTS = PISTES - 1;
 
