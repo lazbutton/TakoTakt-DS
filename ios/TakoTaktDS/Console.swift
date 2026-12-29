@@ -5,8 +5,8 @@
 // croix.
 //
 // Deux jeux, côte à côte comme deux pages : TakoTakt DS à gauche, TakoTakt Lab
-// à droite (Ecran.swift redessine les écrans de l'un comme de l'autre à la
-// définition de l'iPhone). On passe de l'un à l'autre en glissant
+// à droite, chacun à la définition de l'iPhone (EcranFin.swift pose ce que la
+// console de TakoTakt DS y a tracé, Ecran.swift redessine la liste du Lab). On passe de l'un à l'autre en glissant
 // l'écran du haut, qui ne sert à rien d'autre sous le doigt : les écrans
 // suivent le doigt, et lâchés au-delà du quart de la largeur (ou lancés d'un
 // geste vif), ils laissent la place à l'autre jeu. Les touches ne bougent pas.
@@ -29,10 +29,10 @@ final class Console: UIView {
 
     // Les écrans de chaque jeu, dans une vue qui glisse.
     private let scenes = [UIView(), UIView()]
-    private let haut = Ecran(quel: 0)
-    private let bas = Ecran(quel: 1)
-    private let hautLab = Ecran(quel: 0, lab: true)
-    private let basLab = Ecran(quel: 1, lab: true)
+    private let haut = EcranFin(quel: 0)
+    private let bas = EcranFin(quel: 1)
+    private let hautLab = Ecran(quel: 0)
+    private let basLab = Ecran(quel: 1)
     private let touches = Touches()
     private var echelle: CGFloat = 1
     private var zone = CGRect.zero              // les deux écrans du jeu en scène
@@ -112,10 +112,9 @@ final class Console: UIView {
     // Les écrans : ce que les consoles ont dessiné de nouveau, à chaque image de l'iPhone.
 
     @objc private func rafraichir() {
-        let ecrans = [(haut, bas), (hautLab, basLab)]
-        for (i, (h, b)) in ecrans.enumerated() {
-            let a = h.actualiser(), c = b.actualiser()
-            if let etat = c ?? a {
+        let a = haut.actualiser(), b = bas.actualiser(), c = hautLab.actualiser(), d = basLab.actualiser()
+        for (i, lu) in [b ?? a, d ?? c].enumerated() {
+            if let etat = lu {
                 etats[i] = etat
                 eclairer()
             }

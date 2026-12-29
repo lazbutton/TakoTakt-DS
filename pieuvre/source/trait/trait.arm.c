@@ -12,6 +12,7 @@
 //
 // Places : 1/16 de pixel. Distances en travers, épaisseurs : 1/256 de pixel. Clartés : 1/8 (0 à 248).
 #include <string.h>
+#include "fin.h"
 #include "tables.h"
 #include "trait.h"
 
@@ -425,6 +426,7 @@ static void coin(const plume_t *S, pt_t P, const outil_t *uni, int gris, int q)
 static void suivre(const vue_t *V, const pt_t *P, int n, const gris_t *N, const tirets_t *T)
 {
     if (n <= 0 || rien(V)) return;
+    FIN(fin_suivre(V, P, n, N->gris, N->de, N->a, N->e, T));
     const bool uni = !N->gris && N->de == N->a;
     int ga = N->gris ? N->gris[0] : N->de; if (uni && ga <= 8) return;
     if (n == 2)
@@ -518,6 +520,7 @@ RARE void trait_degrade(const vue_t *V, const pt_t *P, int n, int de, int a)
 void grain_gros(const vue_t *V, int x, int y, int gris, int r)
 {
     if (gris <= 9 || rien(V)) return;
+    FIN(fin_grain(V, x, y, gris, r));
     const pt_t A = place(V, pt(x, y)); const int k = ((V->gras * 133 >> 8) * r) >> 8;      // 0,52 point
     const int h = maxi((A.y - (k >> 4) - 8) >> 4, V->y0), b = mini((A.y + (k >> 4) + 8) >> 4, V->y1 - 1); if (h > b) return;
     const encre_t E = { k + 128, T_CLARTE[mini((gris + 8) & ~15, 240)] };                   // au gris entier : une table sert à tous
@@ -538,6 +541,7 @@ void grain(const vue_t *V, int x, int y, int gris) { grain_gros(V, x, y, gris, 2
 RARE void carre(const vue_t *V, int x, int y, int l, int h, int gris)
 {
     if (rien(V)) return;
+    FIN(fin_carre(V, x, y, l, h, gris));
     plume_t S = plume(V, 256); pt_t A = place(V, pt(x, y)); int L2 = (l * V->z) >> 3, H2 = (h * V->z) >> 3, r = (mini(L2, H2) * 82) >> 8;    // demi-côtés en 1/256 de pixel
     int g = maxi((A.x - (L2 >> 4) - 8) >> 4, V->x0), d = mini((A.x + (L2 >> 4) + 8) >> 4, V->x1 - 1), j = maxi((A.y - (H2 >> 4) - 8) >> 4, V->y0), b = mini((A.y + (H2 >> 4) + 8) >> 4, V->y1 - 1);
     int clair = T_CLARTE[borne(gris, 0, 240)]; if (j <= b) ecran_salir_de(V->ecran, j, b, V->x0, V->x1);
@@ -555,6 +559,7 @@ void cacher(const vue_t *V, const pt_t *P, int n)
 {
     static int16_t X[ECRAN_H][CROISEMENTS]; static uint8_t nb[ECRAN_H];
     if (n < 3 || rien(V)) return;
+    FIN(fin_cacher(V, P, n));
     int haut = ECRAN_H, bas = -1; pt_t a = place(V, P[n - 1]);
     memset(nb + V->y0, 0, (size_t)maxi(0, V->y1 - V->y0));
     for (int i = 0; i < n; i++)
@@ -580,6 +585,7 @@ void vider(const vue_t *V, int x, int y, int l, int h)
 {
     int g = maxi(x, V->x0), d = mini(x + l, V->x1), j = maxi(y, V->y0), b = mini(y + h, V->y1);
     if (g >= d || j >= b) return;
+    FIN(fin_vider(V, g, j, d - g, b - j));
     ecran_salir_de(V->ecran, j, b - 1, g, d);
     if (d - g == ECRAN_L) { memset(&ecran_image[V->ecran][j][0], 0, (size_t)(b - j) * ECRAN_L); return; }
     for (; j < b; j++) memset(&ecran_image[V->ecran][j][g], 0, (size_t)(d - g));
@@ -614,6 +620,7 @@ static SEULE void lettre_coupee(const vue_t *V, uint8_t *rangee, int x, int y, c
 }
 void poser_lettre(const vue_t *V, const uint16_t *d, int x, int y, const uint8_t *T)
 {
+    FIN((void)0);                               // (lettres.c a tracé la fine)
     x += (int8_t)(d[0] & 255); y += (int8_t)(d[0] >> 8); const int l = d[1] & 255, h = d[1] >> 8;
     if (x >= V->x1 || x + l <= V->x0 || y >= V->y1 || y + h <= V->y0) return;
     uint8_t *rangee = &ecran_image[V->ecran][0][0] + y * ECRAN_L + x;

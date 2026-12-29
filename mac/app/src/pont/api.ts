@@ -2,6 +2,7 @@
 // fenêtre est isolée (contextIsolation, sandbox), et pont.ts ne pose que ceci sur window.atelier.
 import type { MessageVersApp, MessageVersMoteur, MsgInconnu } from '../gen/protocole';
 import type { CommandeMenu, FenetreMontree } from '../interface/textes/menus';
+import type { ReponseVersDs } from '../modele/versDs';
 
 /** Ce qui a fait tomber le moteur. Les mots pour le dire : interface/textes/coque.ts. */
 export type RaisonMoteur =
@@ -219,6 +220,56 @@ export interface EtatWifi {
   } | null;
 }
 
+// --- Vers la DS (S652) ------------------------------------------------------------------------------
+
+/** Où un morceau peut partir : la carte d'une DS branchée au Mac, ou une DS du réseau qui attend un morceau. Elle ne paraît que
+ * tant que son utilisateur l'a demandé sur elle : le Mac ne la cherche pas, et n'écrit à aucune autre. */
+export interface DestinationDs {
+  /** Le même tant qu'elle est là ; à redonner tel quel. */
+  readonly id: string;
+  readonly sorte: 'carte' | 'console';
+  /** Le nom du volume, ou celui que porte la console. */
+  readonly nom: string;
+}
+/** Comment un envoi a fini. */
+export type FinVersDs =
+  | {
+      readonly ok: true;
+      /** Son nom là-bas, sans extension. Un autre morceau y portait le sien : celui-ci en a pris un libre (« moon_2 »). */
+      readonly fichier: string;
+    }
+  | {
+      readonly ok: false;
+      readonly raison: RaisonVersDs;
+      /** Pour le journal, pas pour l'écran. */ readonly detail: string;
+    };
+/**
+ * Pourquoi rien n'est arrivé ; la carte est alors comme avant.
+ * « partie » : la carte retirée, la console éteinte ou qui n'attend plus ; « pleine » : plus de place ; « protegee » : on ne peut
+ * pas y écrire ; « refuse » : cette DS ne sait pas lire ce morceau, ou n'en a pas la mémoire ; « arret » : arreter() ;
+ * « occupe » : un envoi se fait déjà ; « oublie » : ce morceau préparé n'est plus là, le préparer de nouveau ; « moteur » : le
+ * reste, avec « detail ».
+ */
+export type RaisonVersDs = 'partie' | 'pleine' | 'protegee' | 'refuse' | 'arret' | 'occupe' | 'oublie' | 'moteur';
+/** Où l'on en est. */
+export interface EtatVersDs {
+  /** Peut-on trouver une DS par le Wi-Fi ? Comme EtatWifi.ecoute. « non » : on n'a pas cherché. */
+  readonly ecoute: EtatWifi['ecoute'];
+  /** Les cartes d'abord, puis les consoles ; elles vont et viennent. */
+  readonly destinations: readonly DestinationDs[];
+  /** L'envoi qui se fait ; « part » : de 0 à 1. À 1, elle vérifie et range. */
+  readonly envoi: { readonly vers: DestinationDs; readonly part: number } | null;
+}
+/** Un morceau prêt à partir : écrit par le moteur, il attend. */
+export interface PretPourLaDs {
+  /** À redonner à envoyer(). Il ne vaut que jusqu'au suivant. */
+  readonly pret: string;
+  /** Ce que le moteur a fait de chaque bras : de combien un son s'écarte, ce qui part en sample. */
+  readonly reponse: ReponseVersDs;
+  /** Ce qui partira, en octets. */
+  readonly octets: number;
+}
+
 /** L'écran de l'iPad (src/aquarium/) : l'app le sert-elle, à quelles adresses, et combien la regardent. */
 export interface EtatAquarium {
   /** « pris » : tous ses ports le sont ; « refuse » : macOS ne laisse pas l'app écouter. */
@@ -349,6 +400,28 @@ export interface Pont {
     suivreLeWifi(suite: (etat: EtatWifi) => void): () => void;
     /** Les morceaux arrivés par le Wi-Fi, comme ceux d'une carte. */
     recus(): Promise<DossierSds>;
+  };
+  /**
+   * Envoyer un morceau à la DS. Absent là où il n'y en a pas : un téléphone.
+   *
+   * L'ordre d'un écran : `versDs(projet, choix)` (modele/versDs.ts) dit tout de suite ce qui se perd, sans rien demander ici, et
+   * se refait à chaque bras qu'on change ; `chercher(true)` à l'ouverture, et `suivre` pour les destinations ; quand
+   * l'utilisateur a choisi où, `preparer(demande)` (jusqu'à dix secondes quand il y a des sons à chercher), puis `envoyer`.
+   */
+  versDs?: {
+    /** Cherche où envoyer, ou cesse ; rend où l'on en est. La première fois, macOS demande l'accès au réseau local, et au volume. */
+    chercher(oui: boolean): Promise<EtatVersDs>;
+    /** Appelle « suite » à chaque changement : une destination qui vient ou s'en va, l'envoi qui avance. */
+    suivre(suite: (etat: EtatVersDs) => void): () => void;
+    /** Fait écrire le morceau par le moteur, sur le Mac. « demande » : celle de versDs(). « lourd » : même allégés, ses samples ne
+     * tiennent pas dans une DS, il faut lui ôter un bras. */
+    preparer(
+      demande: string,
+    ): Promise<({ ok: true } & PretPourLaDs) | { ok: false; raison: 'lourd' | 'moteur'; detail: string }>;
+    /** L'envoie là, et répond quand c'est fini. Rien n'y est jamais remplacé. */
+    envoyer(pret: string, vers: string): Promise<FinVersDs>;
+    /** Arrête celui qui se fait : envoyer() rend « arret ». */
+    arreter(): void;
   };
   /** L'écran de l'iPad. */
   aquarium: {
