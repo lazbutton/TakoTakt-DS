@@ -1,6 +1,6 @@
 # bras : TakoTakt sur iPhone, tenu debout (S501 et après, `mac/PLAN-IPHONE-DEBOUT.md`)
 
-L'écran de la maquette `outils/maquettes_bras/` (elle fait foi, avec ses planches `mac/maquettes/bras/`), sur le vrai morceau et le vrai moteur. Une seule toile, d'un bord à l'autre, en vecteurs ; huit bras, un par piste. L'établi (`../etabli/`) reste celui de l'iPad, du Mac, et de l'iPhone couché : `poser.ts` choisit, d'après l'appareil et le sens où on le tient. Tourner le téléphone n'arrête pas le son.
+L'écran de la maquette `outils/maquettes_bras/` (elle fait foi, avec ses planches `mac/maquettes/bras/`), sur le vrai morceau et le vrai moteur. Une seule toile, d'un bord à l'autre, en vecteurs ; huit bras, un par piste. Couché, l'iPhone montre le spectacle (`spectacle/`). L'établi (`../etabli/`) est à l'iPad et au Mac : l'iPhone ne le pose jamais, il ne lui emprunte que des lois et des dessins. `poser.ts` choisit, d'après l'appareil et le sens où on le tient. Tourner le téléphone n'arrête pas le son.
 
 Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `atelier.regler` et `atelier.faire`, jamais par `magasin.envoyer`.
 

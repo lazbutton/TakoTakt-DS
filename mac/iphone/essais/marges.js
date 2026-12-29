@@ -1,6 +1,6 @@
 // Ce qui ne se voit que dans la main (S450), dans le simulateur (iphone.sh --marges) : le corps d'une fonction
 // asynchrone lancée dans la page (Atelier/Essai.swift). La page se tient dans les marges sûres : sur un iPhone, les
-// bras debout puis le spectacle couché ; sur un iPad (SIMULATEUR), l'établi couché ; l'encoche à gauche puis à droite. Le
+// bras debout puis le spectacle couché ; sur un iPad (SIMULATEUR), l'établi ; l'encoche à gauche puis à droite. Le
 // clavier du téléphone s'ouvre pour un nom, et la page ne bouge pas. « photographier » attend la capture.
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const quand = async (quoi, fait) => {
@@ -141,7 +141,8 @@ if (window.brasOuverts !== undefined) {
     await photographier(`spectacle-${cote}`);
   }
 } else {
-  // Un iPad : l'établi, couché. Le petit n'a ni encoche ni barre du bas : ses marges peuvent être nulles.
+  // Un iPad : l'établi. Sans encoche, ses marges de côté sont nulles. iPadOS refuse qu'une app se tourne elle-même : debout, il
+  // le reste, et l'établi couché n'y est pas jugé.
   const { atelier, etabli } = window.etabliOuvert;
   await quand('le morceau ouvert', () => atelier.places.length > 0);
 
