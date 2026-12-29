@@ -256,19 +256,23 @@ void Emplacement::traiter(const Lot& lot, int premier_port, double* gauche, doub
 }
 
 Chaine::Chaine() {
-    for (int e = 0; e < EMPLACEMENTS; e++) ordre_[e] = &emplacements_[e];
+    for (int e = 0; e < EMPLACEMENTS; e++) {
+        ordre_[e] = &emplacements_[e];
+        a_venir_[e] = e;
+    }
 }
 
 void Chaine::preparer(const Contexte& ctx) {
-    pas_ = 1.0 / (0.003 * ctx.frequence);
+    pas_ = 1.0 / (FONDU_S * ctx.frequence);
     premier_ = ports::effets(0);
     for (Emplacement& e : emplacements_) e.preparer(ctx);
 }
 
 void Chaine::deplacer(int de, int vers) noexcept [[clang::nonblocking]] {
-    if (de == vers || de < 0 || vers < 0 || de >= EMPLACEMENTS || vers >= EMPLACEMENTS || de_ >= 0) return;
-    de_ = de;
-    vers_ = vers;
+    if (de == vers || de < 0 || vers < 0 || de >= EMPLACEMENTS || vers >= EMPLACEMENTS) return;
+    const int sens = de < vers ? 1 : -1;
+    for (int e = de; e != vers; e += sens) std::swap(a_venir_[e], a_venir_[e + sens]);
+    attend_ = true;
 }
 
 void Chaine::echanger(int de, int vers) noexcept [[clang::nonblocking]] {
@@ -279,25 +283,48 @@ void Chaine::echanger(int de, int vers) noexcept [[clang::nonblocking]] {
 
 bool Chaine::a_deplacer(int& de, int& vers) noexcept [[clang::nonblocking]] {
     if (!pret_) return false;
-    de = de_;
-    vers = vers_;
-    echanger(de, vers);
-    de_ = vers_ = -1;
-    pret_ = false;
-    return true;
+    for (int r = 0; r < EMPLACEMENTS; r++) {
+        if (a_venir_[r] == r) continue;
+        // Les rangs d'avant « r » sont déjà les bons : celui qu'il attend vient de plus loin, ceux d'entre les deux se poussent.
+        de = a_venir_[r];
+        vers = r;
+        echanger(de, vers);
+        for (int& a : a_venir_)
+            if (a >= vers && a < de) a++;
+        a_venir_[r] = r;
+        return true;
+    }
+    attend_ = pret_ = false;
+    return false;
 }
 
 void Chaine::traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
-    for (int e = 0; e < EMPLACEMENTS; e++)
-        if (ordre_[e]->vide()) ordre_[e]->sauter();
-        else ordre_[e]->traiter(lot, premier_ + e * ports::PAR_EMPLACEMENT, gauche, droite);
-    if (de_ < 0 && niveau_ >= 1) return;
-    for (int i = 0; i < lot.n; i++) {
-        niveau_ = de_ >= 0 && !pret_ ? std::max(0.0, niveau_ - pas_) : std::min(1.0, niveau_ + pas_);
-        gauche[i] *= niveau_;
-        droite[i] *= niveau_;
+    // Autour d'un déplacement, le son s'efface à l'entrée de chaque effet, et pas seulement au bout : ce qu'un effet garde
+    // (l'avance d'un limiteur, le retard d'un écho) sortirait plus tard avec le saut d'un endroit de la chaîne à l'autre.
+    double gains[LOT_MAX];
+    const bool passe = attend_ || niveau_ < 1;
+    if (passe) {
+        for (int i = 0; i < lot.n; i++) {
+            niveau_ = attend_ && !pret_ ? std::max(0.0, niveau_ - pas_) : std::min(1.0, niveau_ + pas_);
+            gains[i] = mixage::doux(niveau_);
+        }
+        if (attend_ && niveau_ <= 0) pret_ = true;
     }
-    if (de_ >= 0 && niveau_ <= 0) pret_ = true;
+    auto effacer = [&]() noexcept [[clang::nonblocking]] {
+        for (int i = 0; i < lot.n; i++) {
+            gauche[i] *= gains[i];
+            droite[i] *= gains[i];
+        }
+    };
+    for (int e = 0; e < EMPLACEMENTS; e++) {
+        if (ordre_[e]->vide()) {
+            ordre_[e]->sauter();
+            continue;
+        }
+        if (passe) effacer();
+        ordre_[e]->traiter(lot, premier_ + e * ports::PAR_EMPLACEMENT, gauche, droite);
+    }
+    if (passe) effacer();
 }
 
 int Chaine::retard() const noexcept [[clang::nonblocking]] {
@@ -323,7 +350,7 @@ bool Chaine::silence_grandi() noexcept [[clang::nonblocking]] {
 bool Chaine::vide() const noexcept [[clang::nonblocking]] {
     for (const Emplacement& e : emplacements_)
         if (!e.vide()) return false;
-    return niveau_ >= 1 && de_ < 0;
+    return niveau_ >= 1 && !attend_;
 }
 
 }  // namespace atelier::effets

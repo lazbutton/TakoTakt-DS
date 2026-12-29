@@ -105,7 +105,7 @@ function laFamille(X: Contexte, l: number, h: number, famille: Famille): void {
     const oui = convient(sorte);
     const page = pageDe(atelier.projet, sorte);
     voile(E, oui ? 0.8 : 0.2, () => {
-      if (page !== null) poserUnDessin(X, page, cx - 64 * z, y, z, { bord: 0, muet: true });
+      if (page !== null) poserUnDessin(X, page, cx - 64 * z, y, z, { bord: 0, muet: true, fige: true });
     });
     lib(E, cx, y + 64 * z + 4, nomDe(sorte), { a: 'c', n: oui ? CLAIR : FAIBLE, z: 1.35 });
     if (oui) X.cible(cx - w / 2 + 2, 1, w - 4, h - 2, { nom: `prendre ${sorte}`, faire: () => son.prendre(sorte) });
