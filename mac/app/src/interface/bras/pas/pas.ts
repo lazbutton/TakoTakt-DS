@@ -5,6 +5,7 @@
 //
 // Le trait d'un pas dit sa force et sa durée ; en tirets, il ne joue pas toujours, ou n'est que proposé ; de petits points,
 // il roule ; un rond, il a un réglage à lui.
+import { vibration } from '../../etabli/bande/vibration.svelte';
 import { reglage, type IdReglage } from '../../../gen/registre';
 import { PAS_PAR_VARIATION, PAS_VIDE, pasEcrit, sorteDe, valeurParmi, type Pas } from '../../../modele';
 import { nomDeNote } from '../../composants/touches';
@@ -138,6 +139,8 @@ function toucher(tranche: number, j: number): void {
     reglages: { ...q.reglages, 'pas.actif': 1, ...(note === null ? {} : { 'pas.note': note }) },
   };
   atelier.faire({ op: 'poser_pas', tranche, rang: k, pas: [pose] });
+  // Posé, il se sent ; ôté, non.
+  vibration.coup();
   entendre(tranche, variation, j);
 }
 function laDerniereNote(pas: readonly Pas[], k: number): number | null {

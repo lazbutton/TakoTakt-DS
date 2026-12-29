@@ -16,6 +16,7 @@ import type { EffetTenu } from '../../../modele/manettes/types';
 import { atelier } from '../../etat/atelier.svelte';
 import { DOSE_TENUE, live } from '../../etat/live.svelte';
 import { magasin } from '../../etat/magasin.svelte';
+import { vibration } from '../../etabli/bande/vibration.svelte';
 import { bras } from '../etat.svelte';
 import { volumes } from './volumes.svelte';
 import { demander, EFFET, type GesteDuDoigt, type Place } from './loi';
@@ -155,6 +156,13 @@ export function toutRendre(): void {
 /** Suit l'écran tant que les bras sont là (poser.ts) ; rend de quoi arrêter, tout rendu. */
 export const suivreLeLive = (): (() => void) =>
   $effect.root(() => {
+    // La scène qu'on a demandée part, à sa mesure : le doigt l'apprend. Celle qui vient d'elle-même ne dit rien.
+    let attendue: number | null = null;
+    $effect(() => {
+      const { demandee, joue } = atelier;
+      if (attendue !== null && demandee === null && joue && live.moment.scene === attendue) vibration.coup();
+      attendue = demandee;
+    });
     $effect(() => {
       void [bras.mode, bras.onglet, bras.feuille];
       return () => untrack(toutRendre);

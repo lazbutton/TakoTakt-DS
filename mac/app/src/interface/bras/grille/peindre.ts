@@ -1,5 +1,6 @@
 // Un doigt sur la grille : ce qu'il peint s'écrit à mesure, sous un seul numéro ; à l'arrêt, on l'entend. Sur ce que la
 // pieuvre propose, il retouche la proposition : le morceau, lui, attend KEEP.
+import { vibration } from '../../etabli/bande/vibration.svelte';
 import type { Operation } from '../../../modele';
 import { versCela } from '../../ecrans/pas/motifs';
 import { atelier } from '../../etat/atelier.svelte';
@@ -32,6 +33,8 @@ export function peindre(vue: () => Vue | null, l: number, c: number, debut: bool
     doigt = { numero, v, trait: commencer(v, l, c), proposee };
     ecrire(doigt, v.pas);
     montrer(doigt, null);
+    // Une fois par trait : la suite glisse.
+    if (!doigt.trait.efface) vibration.coup();
     return;
   }
   if (doigt === null || doigt.numero !== numero) return;
