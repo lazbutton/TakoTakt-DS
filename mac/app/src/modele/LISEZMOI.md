@@ -78,6 +78,7 @@ atelier.faire(attraper(atelier.projet, b, { tranche })); // sans « tranche » :
 trancheDeLaBoucle(p, { tranche }); // où elle sera ; estUneBoucle(p, t), mesuresDeLaBoucle(p, t)
 ```
 
+- **Sa mesure** (`b.mesure`) : celle du morceau où elle commence. Un motif de deux mesures joue sa première aux mesures paires ; d'une impaire, ses deux moitiés s'échangent.
 - **Une seule opération**, un `ensemble` nommé « attraper » : un seul « défaire ».
 - **À la place d'une piste**, elle joue nue : ni ses effets, ni ses envois, ni son pano, ni la variation que disaient les scènes. La piste garde sa place, son nom, sa teinte, et ce qu'elle était l'attend dans son type (`changer_sorte`). Une variation lancée à la main, elle, tient encore : `piste_variation` à 255 la rend.
 - **Rien d'autre ne se tait** : ce que la boucle porte joue encore à côté d'elle. À l'écran de le couper.

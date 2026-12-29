@@ -10,6 +10,7 @@
 
 #include "lien/projet.h"
 #include "outils/son.h"
+#include "protocole_gen.h"
 #include "sequence/morceau.h"
 
 namespace atelier::morceaux {
@@ -36,6 +37,12 @@ lien::ProjetDit la_demo_poussee_a_huit(const Sources& de, int kits = 1);
 // Un kit plein sur cette piste, qui en devient un : ce son de la sonothèque (« kits/neon »), ses huit fûts frappés une
 // double croche sur deux (quatre fois par seconde à 124 BPM) ; « complete » : huit effets.
 void poser_un_kit(lien::ProjetDit& p, std::uint8_t tranche, const std::string& son, bool complete, const Sources& de);
+// Une boucle attrapée sur cette piste (S511) : un kit de huit samples stéréo d'une noire, un par fût, sur deux mesures ;
+// « complete » : huit effets.
+void poser_une_boucle(lien::ProjetDit& p, std::uint8_t tranche, bool complete);
+// Les dix gestes du live qui sont des effets, tenus à fond, chacun sur trois pistes à lui (S513) : ce qu'un doigt ne fait
+// jamais, et que le moteur doit tenir. À dire après le projet, dont ils ne sont pas. « visent » : non, tous sur tout le son.
+std::vector<msg::Message> les_gestes(bool visent = true);
 // Le motif de l'une d'elles : un pas tous les « tous_les », depuis « depuis », sur seize ; sa division (motif.division).
 void poser_un_motif(lien::ProjetDit& p, std::uint8_t tranche, sequence::Sens sens, int octaves, int division, int depuis, int tous_les);
 

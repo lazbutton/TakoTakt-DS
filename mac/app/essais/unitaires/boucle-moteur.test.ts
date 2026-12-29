@@ -46,7 +46,7 @@ function sinus(): Boucle {
       for (const c of [0, 1]) o.setInt16(4 * i + 2 * c, Math.round(12_000 * Math.sin((i * (k + 3 + c)) / 40)), true);
     return versBase64(new Uint8Array(o.buffer));
   });
-  return { mesures: 2, tempo: 120, frequence: 48_000, canaux: 2, gain: 3.5, tranches };
+  return { mesures: 2, mesure: 0, tempo: 120, frequence: 48_000, canaux: 2, gain: 3.5, tranches };
 }
 
 it('un morceau qui porte une boucle se rouvre et sonne pareil, à l’octet', { timeout: 60_000 }, async () => {

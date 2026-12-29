@@ -4,7 +4,7 @@
 //
 // La piste est un kit : un fût par sample, une frappe par fût, à sa place. Rien de plus n'y sonne : ses huit fûts s'arrêtent
 // l'un l'autre (fut.groupe), pour qu'un tempo plus rapide coupe chaque tranche au lieu de les empiler.
-import type { MsgAttrapee, MsgAttrapeeSon } from '../gen/protocole';
+import type { MsgAttrapee, MsgAttrapeeMesure, MsgAttrapeeSon } from '../gen/protocole';
 import { NOMBRES, reglage, TRANCHE_MORCEAU, type IdReglage } from '../gen/registre';
 import { appliquer, type Operation } from './operations';
 import { aUnePiste, nomLibre, reglageDeScene, sorteDe, tranchePour } from './pistes';
@@ -28,6 +28,9 @@ import { PAS_PAR_VARIATION, variationDeScene } from './variations';
 /** Une boucle, telle que le moteur l'a rendue, entière. */
 export interface Boucle {
   readonly mesures: number;
+  /** La mesure du morceau où elle commence, celle que compte position.mesure. Un motif de deux mesures joue sa première aux
+   * mesures paires. */
+  readonly mesure: number;
   /** Le tempo auquel elle a été jouée : à un autre, ses tranches se coupent, ou laissent un silence entre elles. */
   readonly tempo: number;
   readonly frequence: number;
@@ -46,17 +49,22 @@ export interface PasDeBoucle {
 /** Rassemble les messages d'une demande : prendre() rend null tant qu'il en manque. */
 export class Rassemblee {
   private dite: MsgAttrapee | null = null;
+  private mesure = 0;
   private readonly morceaux: Uint8Array[][] = Array.from({ length: NOMBRES.futs }, () => []);
   private recus = 0;
 
   constructor(private readonly jeton: number) {}
 
-  prendre(m: MsgAttrapee | MsgAttrapeeSon): Boucle | PasDeBoucle | null {
+  prendre(m: MsgAttrapee | MsgAttrapeeMesure | MsgAttrapeeSon): Boucle | PasDeBoucle | null {
     if (m.jeton !== this.jeton) return null;
     if (m.type === 'attrapee') {
       if (m.suite !== 0)
         return { pourquoi: m.suite === 2 ? 'tot' : m.suite === 3 ? 'lent' : 'arret', manque: m.manque };
       this.dite = m;
+      return null;
+    }
+    if (m.type === 'attrapee_mesure') {
+      this.mesure = m.mesure;
       return null;
     }
     const d = this.dite;
@@ -65,6 +73,7 @@ export class Rassemblee {
     if (d === null || this.recus < 2 * d.canaux * d.trames.reduce((n, x) => n + x, 0)) return null;
     return {
       mesures: d.mesures,
+      mesure: this.mesure,
       tempo: d.tempo,
       frequence: d.frequence,
       canaux: d.canaux === 1 ? 1 : 2,

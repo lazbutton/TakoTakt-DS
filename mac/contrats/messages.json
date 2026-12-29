@@ -509,6 +509,10 @@
       {"nom": "tranche", "type": "u8", "quoi": "Le sample, de 0 à 7."},
       {"nom": "octets", "type": "octets", "quoi": "Des entiers de 16 bits, petit-boutistes, les canaux entrelacés : ceux que veut fut_echantillon."}
     ]},
+    {"code": 51112, "nom": "attrapee_mesure", "vers": "app", "quoi": "D'où vient la boucle qui arrive : juste après attrapee, quand elle est là, et avant le premier attrapee_son. Un motif de deux mesures joue sa première aux mesures paires du morceau : une boucle qui commence sur une impaire y serait à l'envers.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "mesure", "type": "u32", "quoi": "La mesure du morceau où elle commence, celle que compte position.mesure."}
+    ]},
     {"code": 51300, "nom": "live_viser", "vers": "moteur", "quoi": "Les pistes que prend un geste du live : les autres ne bougent pas. Un geste tenu passe des unes aux autres sans claquer. Comme sa dose, hors du projet, de l'annulation et de l'export ; il reste jusqu'à ce qu'on le redise, d'un morceau à l'autre.", "champs": [
       {"nom": "geste", "type": "u8", "quoi": "Le numéro d'un geste (gestes d'adresses.json). Fill et Energy sont à la batterie : ils ne se visent pas (ignore)."},
       {"nom": "pistes", "type": "u8", "quoi": "Un bit par piste, les tranches 0 à 4 puis 8 à 10. 255 : tout ce qui sort, la console DS comprise, comme au départ. 0 : rien. Une piste du côté DS ne se vise pas."}
