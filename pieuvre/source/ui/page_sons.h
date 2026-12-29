@@ -178,6 +178,8 @@ static void ligne_des_sons(void)
 // celles qui la portent, sinon son type. "" : rien.
 static const char *mot_de_case(int k, int i, uint8_t marque)
 {
+    if (k < NB_PREREGLAGES && batterie_choisie())
+        return i == 0 || batterie_famille(U.fut, k) != batterie_famille(U.fut, k - 1) ? dire(batterie_famille(U.fut, k)) : "";
     if (k < NB_PREREGLAGES)
         return i == 0 || famille_de(k) != famille_de(k - 1) ? dire(famille(k)) : "";
     const int e = marque & 0x7F;
@@ -205,7 +207,7 @@ static void vue_sons(int p, couleur_t c)
         const int x = i % 2 ? 130 : 4, y = VUE_SONS_Y + i / 2 * 26;
         const bool la = k >= 0, lab = k >= NB_PREREGLAGES, sien = la && k == p, o = i == outils && lab;
         const bool f = la && focus(W_PREREGLAGE, i), fe = o && focus(W_BOUTON, BS_ETOILE + i), fp = o && focus(W_BOUTON, BS_PLUS + i);
-        const char *nom = !la ? "" : (!lab ? dire(PREREGLAGES[k].nom)
+        const char *nom = !la ? "" : (!lab ? dire_usine(k)
                               : (est_miroir() ? DU_CHEF.page[i] : sons_carte[k - NB_PREREGLAGES].entete.nom));
         const bool sample = lab && (est_miroir() ? DU_CHEF.samples >> i & 1 : !patch_de_place(k));
         if (la)
@@ -299,7 +301,7 @@ static int son_montre(bool *ecoute)
 static const char *nom_de_place(int k)
 {
     if (k < NB_PREREGLAGES)
-        return dire(PREREGLAGES[k].nom);
+        return dire_usine(k);
     if (!est_miroir())
         return sons_carte[k - NB_PREREGLAGES].entete.nom;
     const int i = case_de_place(k);
@@ -348,7 +350,7 @@ static const char *nom_du_choisi(void)
     if (!batterie_choisie())
         return nom_son_ecran(piste_son());
     const char *sample = futs_nom_sample(U.fut);
-    return sample ? sample : dire(NOMS_MODELES[U.fut][borner(P->batterie.modele[U.fut], 0, nb_modeles_fut(U.fut) - 1)]);
+    return sample ? sample : dire_modele(U.fut, P->batterie.modele[U.fut]);
 }
 
 // La carte du ciel, celle d'un fût aussi ; la carte vide ou absente, le cactus.
@@ -379,6 +381,19 @@ static void haut_sons(void)
             E.v[1] = (int16_t)(k - NB_PREREGLAGES);
             E.v[2] = (int16_t)biblio_visibles();
             E.dits[0] = dire("Carte");
+        }
+        else if (batterie_choisie())
+        {
+            // Un modèle du fût : ses familles ont leurs figures à elles.
+            static const uint8_t FIGURE[] = { 5, 2, 1, 6, 4, 7 };
+            const int de = batterie_famille_voisine(U.fut, k, 0), a = batterie_famille_voisine(U.fut, k, 1);
+            int rang = 0;
+            for (int m = 0; m != de && rang < (int)sizeof(FIGURE) - 1; m = batterie_famille_voisine(U.fut, m, 1))
+                rang++;
+            E.v[0] = FIGURE[rang];
+            E.v[1] = (int16_t)(k - de);
+            E.v[2] = (int16_t)((a > de ? a : nb_modeles_fut(U.fut)) - de);
+            E.dits[0] = dire(batterie_famille(U.fut, k));
         }
         else
         {

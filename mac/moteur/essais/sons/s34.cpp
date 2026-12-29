@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include "batterie/son_ds.h"
 #include "essai.h"
 #include "mesures/banc.h"
 #include "outils/fabriquer_sons.h"
@@ -304,7 +305,7 @@ ESSAI(s34_le_compte_y_est) {
     VERIFIER(compte["percussions"] == 10);
     VERIFIER(compte["bruitages"] == 6);
     VERIFIER(compte["textures"] == 16);
-    VERIFIER(compte["kits"] == 8);
+    VERIFIER(compte["kits"] == 34);        // les huit de S34, puis ceux d'outils/kits_usine.py
     for (const SonLu& s : tous()) {
         if (!s.son.kit()) continue;
         VERIFIER_TEXTE(s.son.famille, "kits");
@@ -312,7 +313,8 @@ ESSAI(s34_le_compte_y_est) {
         const double ferme = valeur_de(s.son.futs[2], id::fut_groupe), ouvert = valeur_de(s.son.futs[3], id::fut_groupe);
         VERIFIER(ferme > 0 && ferme == ouvert);
         for (std::size_t f = 0; f < s.son.futs.size(); f++) {
-            VERIFIER(valeur_de(s.son.futs[f], id::fut_modele) >= 4);
+            // En couches : tel quel, un son de la DS ignorerait les huit molettes du kit.
+            VERIFIER(!batterie::est_de_la_ds(valeur_de(s.son.futs[f], id::fut_modele)) || valeur_de(s.son.futs[f], id::fut_couches) == 1);
             // La note MIDI d'un fût est au projet, pas au kit.
             VERIFIER(std::none_of(s.son.futs[f].begin(), s.son.futs[f].end(), [](const Valeur& v) { return v.id == id::fut_note; }));
         }

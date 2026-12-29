@@ -167,6 +167,31 @@ static int mesurer_calcul(int modele)
     return (int)((uint64_t)t * 10000 / BUS_CLOCK);
 }
 
+// Celui de chacun des sons d'un fût : le plus long, aux réglages d'un projet
+// neuf puis au plus long déclin.
+static void mesurer_calculs(int fut)
+{
+    batterie_t b;
+    batterie_vide(&b);
+    int pire[2] = { 0, 0 }, lui[2] = { 0, 0 };
+    for (int long_ = 0; long_ < 2; long_++)
+        for (int m = 0; m < nb_modeles_fut(fut); m++)
+        {
+            if (long_)
+                b.son[fut][SON_DECLIN] = 127;
+            synthe_init();
+            cpuStartTiming(0);
+            synthe_batterie(fut, m, b.son[fut]);
+            const int t = (int)((uint64_t)cpuEndTiming() * 10000 / BUS_CLOCK);
+            if (t > pire[long_])
+            {
+                pire[long_] = t;
+                lui[long_] = m;
+            }
+        }
+    dire("%s : %d,%d (son %d), long %d,%d (%d)\n", NOMS_FUTS[fut], pire[0] / 10, pire[0] % 10, lui[0] + 1, pire[1] / 10, pire[1] % 10, lui[1] + 1);
+}
+
 int main(void)
 {
     consoleDemoInit();
@@ -210,6 +235,8 @@ int main(void)
            fut_e % 100);
     dire("Calcul kick 0,8 s : %d,%d ms\n", c / 10, c % 10);
     dire("Calcul Tek  0,8 s : %d,%d ms\n", ct / 10, ct % 10);
+    for (int f = 0; f < NB_FUTS; f++)
+        mesurer_calculs(f);
     printf("Sortie…\r");
     int s0 = mesurer_casque(CASQUE_STEREO), s1 = mesurer_casque(CASQUE_CLIC), s2 = mesurer_casque(CASQUE_SEPARE);
     dire("4v+3f st%3d,%d clic%3d,%d sep%3d,%d\n", s0 / 10, s0 % 10, s1 / 10, s1 % 10, s2 / 10, s2 % 10);

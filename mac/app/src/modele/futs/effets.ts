@@ -127,7 +127,7 @@ export function pousserLaBasse(p: Projet, tranche: number, quantite: number): Op
 // --- Glue ---------------------------------------------------------------------------------------------------
 
 /** De combien de dB ce kit joue plus fort que ses sons d'usine, d'après les niveaux de ses fûts, le plus fort d'abord. Les
- * huit kits d'usine sont à la même intensité ; un fût qu'on ne reconnaît pas ne dit rien. */
+ * kits d'usine sont à la même intensité ; un fût qu'on ne reconnaît pas ne dit rien. */
 function monteeDuKit(p: Projet, tranche: number): number {
   let [usine, ici] = [0, 0];
   p.pistes[tranche]?.futs.forEach((fut, f) => {

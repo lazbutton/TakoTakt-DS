@@ -5,9 +5,9 @@
 // que le rendu rejoue tel quel à chaque frappe (une multiplication et deux
 // additions par trame). Le calcul est en entiers, en ARM.
 //
-// Chaque fût a ses sons au choix (son « modèle » : six pour le kick, cinq
-// pour la caisse et le charley, nb_modeles_fut de commun.h), que règlent tous
-// Accord, Déclin et Timbre :
+// Chaque fût a trente-deux sons au choix (son « modèle », nb_modeles_fut de
+// commun.h), rangés par familles, que règlent tous Accord, Déclin et Timbre.
+// Les premiers, chacun son calcul (batterie.arm.c) :
 //
 //   Kick     Rond    une sinusoïde qui tombe (Timbre : de combien) vers l'Accord
 //            808     long, la hauteur glisse lentement et peu
@@ -30,6 +30,9 @@
 //            Ride    les carrés, long, avec une cloche (Timbre : la cloche)
 //            Tek     du bruit dans une bande (Accord : son centre ; Timbre : de
 //                    large à étroite), net
+//
+// Les autres sont des recettes : fabrique_recettes.h dit de chacune ce qu'elle
+// est et ce que mène son Timbre ; fabrique.h, comment elles se calculent.
 
 #ifndef BATTERIE_H
 #define BATTERIE_H
@@ -42,6 +45,10 @@
 
 // Le nom de chaque son ; NULL au-delà des sons d'un fût.
 extern const char *const NOMS_MODELES[NB_FUTS][NB_MODELES_FUT];
+// Sa famille (« Boîte », « Techno »…), et le premier son de la famille d'avant
+// ou d'après la sienne (sens −1 ou 1), en faisant le tour.
+const char *batterie_famille(int fut, int modele);
+int batterie_famille_voisine(int fut, int modele, int sens);
 
 // Calcule le son d'un fût dans « dest » (BATTERIE_MAX trames) ; rend sa
 // longueur. « attente », si elle est donnée, est appelée toutes les 1024

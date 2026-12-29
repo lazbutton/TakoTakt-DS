@@ -1,4 +1,4 @@
-// Les 138 sons d'un fût (S304) : le fichier que lit l'app est celui que rend ce moteur.
+// Les 560 sons d'un fût (S304) : le fichier que lit l'app est celui que rend ce moteur.
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -21,8 +21,8 @@ ESSAI(futs_les_sons_sont_ceux_du_moteur) {
     std::string pourquoi;
     VERIFIER(mesurer_les_futs(dossier, 2, sons, pourquoi));
     VERIFIER_TEXTE(pourquoi, "");
-    // Huit kits, et neuf modèles par fût, dix pour les deux qui ont le Zap.
-    VERIFIER(sons.size() == 8 * (8 + 9) + 2);
+    // Trente-six modèles et trente-quatre kits par fût.
+    VERIFIER(sons.size() == 8 * (36 + 34));
     std::ifstream f(dossier + "/futs.json", std::ios::binary);
     const std::string texte{std::istreambuf_iterator<char>(f), {}};
     Json ecrit, neuf;

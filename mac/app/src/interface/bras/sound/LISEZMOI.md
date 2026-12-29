@@ -13,6 +13,7 @@ L'iPhone debout règle un son par ses dessins : un doigt posé sur l'iris tourne
 | `etat.svelte.ts`, `parcours.svelte.ts`    | où l'on est : le groupe, sa page, la place de la chaîne ; la famille qu'on parcourt. Rien ne s'en garde avec le morceau            |
 | `mener.ts`                                | un doigt qui règle, d'une case ou du dessin : un seul numéro, un seul « défaire »                                                  |
 | `haut.ts`                                 | le dessin du haut et le doigt dessus ; `case.ts` : une case                                                                        |
+| `fut.svelte.ts`                           | le son d'un seul fût : ses modèles et les kits, ‹ ›, le doigt dans la liste                                                        |
 | `epure.ts`                                | un dessin du Pupitre sans ses cadres, et qui écrit des hertz à la place de ses centièmes                                           |
 | `essayer.ts`                              | un doigt dans la liste des sons ou dans le ciel : il entend, et prend en se levant                                                 |
 
@@ -27,6 +28,7 @@ L'iPhone debout règle un son par ses dessins : un doigt posé sur l'iris tourne
 - **Le doigt sur le dessin** : glisser règle ce qu'on a choisi, sinon la première case du groupe (CUTOFF pour FILTER, RATE pour LFO) ; un toucher choisit la molette de la colonne touchée. La liste des effets a le même doigt.
 - **Un seul cadre à l'écran** : les cartouches des dessins (le nom de la piste, celui du son) sont ôtés par `epure.ts`, sans rien changer dans `pupitre/ecrans/`.
 - **La liste des sons** n'écrit rien tant que le doigt ne s'est pas levé sur un nom ou une étoile. Repris par le système, il rend le son d'avant. Prendre un son passe par `prendre.ts` : en sourdine, et pour le bras où était le doigt, même si l'on en touche un autre pendant que le son arrive. Le bras a pu changer de type entre-temps : ni `prendre.ts` ni `essayer.ts` ne donnent alors un instrument à un kit.
+- **DRUM : un fût seul.** Dans ce groupe, ‹ son nom › est le son du fût choisi, pas le kit ; la feuille des sons montre alors les siens, sur deux rayons : ses trente-six modèles (`sons/futs.json`), et le même fût dans chaque kit d'usine. Rien à lire d'un fichier : le son s'entend tout de suite, et se prend quand le doigt se lève.
 - **La chaîne se touche** : choisir, retoucher ouvre la liste, tenir éteint, tirer emmène.
 - **Un lien ne s'ôte pas ici** : DEPTH ou AMOUNT à zéro le fait taire, sans claquement. TO passe d'un but à l'autre et rend la quantité si l'on revient.
 - **La chaîne** : huit places sur une rangée, chacune large comme un bras, l'effet en quatre lettres. Les noms viennent de `textes/bras-sound.ts`, dans l'ordre de la liste. Un plugin posé sur le Mac se montre et ne se touche pas.

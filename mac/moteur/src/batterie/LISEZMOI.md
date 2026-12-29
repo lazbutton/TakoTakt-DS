@@ -19,11 +19,11 @@ La couleur (saturation, écrasement, graves, aigus, volume, pano, envois) est ce
 | `echantillon.h`, `echantillon.cpp` | un sample : ses copies par octave, et sa lecture (S305) |
 | `huit.h`, `huit.cpp` | les huit molettes d'un fût : des écarts autour de son son (S302) |
 | `grondement.h`, `grondement.cpp` | Rumble : la queue du Kick dans une grande salle (S302) |
-| `son_ds.h`, `son_ds.cpp` | les douze sons de la DS, repris ligne à ligne, en entiers, et coupés en morceaux |
+| `son_ds.h`, `son_ds.cpp` | les sons de la DS, en entiers, coupés en morceaux : les seize premiers repris ligne à ligne, les autres par la fabrique de la DS |
 | `lecture_ds.h`, `lecture_ds.cpp` | les relire à la fréquence de la carte |
 | `outils_son.h` | un sinus rapide, un carré et un triangle sans repliement, monter et redescendre d'un canal |
-| `modeles.h`, `modeles.cpp` | les 64 modèles ; `couches_de_la_ds` (d'un son de la DS aux couches) ; `rendre_seul` (le son d'un fût, hors du moteur) |
-| `ondes.h`, `ondes.cpp` | l'onde d'une frappe, pour l'écran (S303) : `rendre_seul` réduit en colonnes, dans un fil à lui, à basse priorité ; une demande d'une même clé remplace celle qui attend. Les 64 modèles : 300 à 350 ms de calcul en tout, selon ce que fait la machine |
+| `modeles.h`, `modeles.cpp` | les 288 modèles ; `couches_de_la_ds` (d'un son de la DS aux couches) ; `rendre_seul` (le son d'un fût, hors du moteur) |
+| `ondes.h`, `ondes.cpp` | l'onde d'une frappe, pour l'écran (S303) : `rendre_seul` réduit en colonnes, dans un fil à lui, à basse priorité ; une demande d'une même clé remplace celle qui attend. Les 288 modèles : 300 à 350 ms de calcul en tout, selon ce que fait la machine |
 | `modeles.json` | les mêmes modèles, pour l'app. Fabriqué : voir plus bas |
 
 ## Le chemin du son
@@ -102,11 +102,11 @@ Mesuré sur les kicks de Béton et de Forge, à 170 BPM : sa crête est à 5 dB 
 
 `CalculDs` refait le calcul du cœur au lieu de l'appeler : celui-ci calcule un son d'un trait (jusqu'à 26 214 trames) et lit la table de sinus que la console remplit. Un son dont un réglage change se recalcule dans le fil du son, 2 048 trames par lot (une dizaine de microsecondes) ; une frappe qui n'attend pas le fait finir tout de suite (0,2 ms au plus). **Un son de la DS corrigé dans `source/coeur/batterie.arm.c` se reporte dans `son_ds.cpp`** : l'essai `batterie_ds_echantillon_pour_echantillon` le réclame.
 
-**Ils sont six** depuis le 25 décembre 2026 : les quatre premiers, « Tek » pour tout fût, « Zap » pour le Kick et le Tom. Dans `fut.modele`, un rang déjà écrit dans un morceau ne change pas de sens : 0 à 3 sont les quatre premiers de la DS, 4 à 7 ceux de l'Atelier, 8 Tek, 9 Zap. `est_de_la_ds(modele)` et `modele_de(son)` (`son_ds.h`) disent lequel est à qui, et `modele/futs/ds.ts` la même chose dans l'app : ne jamais comparer à 4. Tous sont ceux de la console, échantillon pour échantillon (640 sons tirés au hasard) ; rejoués à la fréquence de la carte, ils s'en tiennent à −119 dB passé les trois premières millisecondes.
+**Ils sont trente-deux par fût** depuis le 29 décembre 2026. Les premiers (six pour le Kick et le Tom, cinq ailleurs, « Tek » et « Zap » compris) ont leur calcul dans `son_ds.cpp` ; les autres sont des recettes de la fabrique de la DS (`source/coeur/fabrique.h`, `fabrique_recettes.h`), que `son_ds.cpp` compile telle quelle : une recette corrigée là-bas l'est ici sans rien faire. Dans `fut.modele`, un rang déjà écrit dans un morceau ne change pas de sens : 0 à 3 sont les quatre premiers de la DS, 4 à 7 ceux de l'Atelier, à partir de 8 ceux de la DS venus après. `est_de_la_ds(modele)` et `modele_de(son)` (`son_ds.h`) disent lequel est à qui, et `modele/futs/ds.ts` la même chose dans l'app : ne jamais comparer à 4. Tous sont ceux de la console, échantillon pour échantillon (3 840 sons tirés au hasard) ; rejoués à la fréquence de la carte, ils s'en tiennent à −119 dB passé les trois premières millisecondes.
 
 Le gain est celui de la console, arrondis compris, son volume général à 100 et celui du kit à 100.
 
-`couches_de_la_ds(fut, modele, son)` donne les réglages des couches qui refont ce son. Elle rend les deux et règle le volume pour qu'ils aient la même énergie : quelques millisecondes, hors du fil du son. Le même fût (modèle et réglages) donne toujours les mêmes couches : elles sont gardées (S41), un dossier de projets qui partagent un kit ne les calcule qu'une fois.
+`couches_de_la_ds(fut, modele, son)` donne les réglages des couches qui refont ce son. D'une recette, elles gardent la hauteur, la chute, le plus fort partiel, le bruit et sa bande, le clic, la saturation, le niveau ; pas les autres partiels, ni les bits, ni plus de quatre éclats, ni une coupure nette. Elle rend les deux et règle le volume pour qu'ils aient la même énergie : quelques millisecondes, hors du fil du son. Le même fût (modèle et réglages) donne toujours les mêmes couches : elles sont gardées (S41), un dossier de projets qui partagent un kit ne les calcule qu'une fois.
 
 ## Les modèles, et modeles.json
 

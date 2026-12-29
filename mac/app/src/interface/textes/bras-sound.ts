@@ -56,6 +56,8 @@ export const SOUND = {
   plugin: 'Plugin',
   pluginBref: 'Plug',
   surLeMac: 'On Mac only',
+  /** La liste des sons d'un fût : ses modèles, puis le sien dans chaque kit. */
+  duFut: { modeles: 'Sounds', kits: 'From kits' },
 } as const;
 
 /** Les vingt-cinq effets, dans l'ordre où l'on cherche : l'espace, le mouvement, le grain, la force. Leur nom à la liste,

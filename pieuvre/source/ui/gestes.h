@@ -390,23 +390,15 @@ static void appuyer(int id)
         couper(id - B_MIX_COUPER, !U.l_tenu);
         return;
     }
-    // La batterie, page Son : un des sons du fût choisi ; couper le
-    // fût (L tenu : à la mesure suivante).
-    if (id >= B_SON_FUT && id < B_FIN_FUTS)
+    // La batterie, page Son : couper le fût (L tenu : à la mesure suivante).
+    if (id >= B_COUPER_FUT && id < B_FIN_FUTS)
     {
-        if (id < B_COUPER_FUT)
-        {
-            choisir_son(id - B_SON_FUT);
-        }
-        else
-        {
-            int f = id - B_COUPER_FUT;
-            U.fut = f;
-            bool a_la_mesure = (keysHeld() & KEY_L) != 0;
-            couper(COUPURE_FUT + f, a_la_mesure);
-            if (!a_la_mesure && !est_coupe(COUPURE_FUT + f))
-                seq_frapper(f, 100);
-        }
+        int f = id - B_COUPER_FUT;
+        U.fut = f;
+        bool a_la_mesure = (keysHeld() & KEY_L) != 0;
+        couper(COUPURE_FUT + f, a_la_mesure);
+        if (!a_la_mesure && !est_coupe(COUPURE_FUT + f))
+            seq_frapper(f, 100);
         return;
     }
     switch (id)
@@ -511,7 +503,14 @@ static void appuyer(int id)
                 U.page_sons = de + (borner(U.page_sons, de, de + n - 1) - de + sens + n) % n;
                 break;
             }
-            // L tenu : d'une famille à l'autre.
+            // L tenu : d'une famille à l'autre. (Un fût qui joue son sample
+            // revient d'abord à son modèle.)
+            if (batterie_choisie())
+            {
+                const int f = U.fut, n = nb_modeles_fut(f), m = borner(P->batterie.modele[f], 0, n - 1);
+                choisir_son(futs_au_sample(f) ? m : keysHeld() & KEY_L ? batterie_famille_voisine(f, m, sens) : (m + sens + n) % n);
+                break;
+            }
             int p = son_courant();
             donner_son(keysHeld() & KEY_L ? saut_de_famille(p, sens) : son_voisin(p, sens));
             break;

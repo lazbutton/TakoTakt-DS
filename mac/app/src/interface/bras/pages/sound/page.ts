@@ -1,7 +1,8 @@
 // SOUND : le son du bras choisi. ‹ son nom › (le toucher ouvre la liste) ; ses groupes ; huit réglages. FX : les huit places
-// de la chaîne et les quatre molettes de l'effet choisi. Un kit : ses huit kits, ses molettes, celles du fût choisi. En
+// de la chaîne et les quatre molettes de l'effet choisi. Un kit : huit des kits, ses molettes, celles du fût choisi (là,
+// ‹ son nom › est celui du son de ce fût). En
 // haut, le dessin du réglage qu'on a choisi, et on le règle là. Les lois sont dans ../../sound/ (son LISEZMOI.md).
-import { estUneBoucle } from '../../../../modele';
+import { estUneBoucle, sonDuFut } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
 import { nomCourt } from '../../../etabli/sections/sound/ciel';
@@ -21,6 +22,7 @@ import { montre, sound } from '../../sound/etat.svelte';
 import { laChaine, lEffet, rangeeDeCases, type UneChaine } from '../../sound/fx';
 import { casesDe, groupesDe } from '../../sound/groupes';
 import { doigtSurLeDessin, enHaut, leDessin } from '../../sound/haut';
+import { voisinDuFut } from '../../sound/fut.svelte';
 import { prendre, voisin } from '../../sound/prendre';
 import type { Teinte } from '../../toile';
 import {
@@ -50,6 +52,7 @@ export const page: Page = {
     const teinte = couleurDuBras(bras.place);
     const boucle = estUneBoucle(montre(), atelier.piste);
     if (boucle) leNomDeLaBoucle(X, y, hl);
+    else if (duFut()) leNomDuFut(X, y, hl);
     else leNom(X, y, hl);
     lesGroupes(X, y + hl, hl, teinte, boucle);
     const [y2, reste] = [y + 2 * hl, h - 2 * hl];
@@ -107,6 +110,25 @@ function leNom(X: Contexte, y: number, h: number): void {
     lib(E, 124, m + 5, dit, { n: imprime.vientDEtreMuet(atelier.piste) ? BLANC : CLAIR, a: 'c', z: 1.32 });
   X.cible(MARGE, y, 44, h, { nom: 'son d’avant', faire: () => voisin(-1) });
   X.cible(208, y, 44, h, { nom: 'son d’après', faire: () => voisin(1) });
+  X.cible(48, y, 160, h, { nom: 'la liste des sons', faire: () => bras.ouvrir('sons') });
+}
+
+/** Le groupe DRUM : on n'y règle qu'un fût, ‹ son nom › est donc celui de ce fût. */
+const duFut = (): boolean => sound.groupe.id === 'fut';
+function leNomDuFut(X: Contexte, y: number, h: number): void {
+  const { E } = X;
+  const m = y + h / 2;
+  const s = sonDuFut(montre(), atelier.piste, futs.choisi);
+  // Celui d'un kit dit lequel : « SHEET », puis « BETON » en petit.
+  const nom = coupe(court(s.nom, 20), 140, 2);
+  const de = s.sorte === 'kit' ? court(s.de, 12) : '';
+  chevron(E, 14, m, -1);
+  chevron(E, 242, m, 1);
+  const w = mot(E, 124, (de === '' ? m : m - 5) - 5, nom, { n: BLANC, a: 'c' });
+  deroule(E, 124 + w / 2 + 7, (de === '' ? m : m - 5) - 2);
+  if (de !== '') lib(E, 124, m + 5, de, { n: CLAIR, a: 'c', z: 1.32 });
+  X.cible(MARGE, y, 44, h, { nom: 'son du fût d’avant', faire: () => voisinDuFut(-1) });
+  X.cible(208, y, 44, h, { nom: 'son du fût d’après', faire: () => voisinDuFut(1) });
   X.cible(48, y, 160, h, { nom: 'la liste des sons', faire: () => bras.ouvrir('sons') });
 }
 

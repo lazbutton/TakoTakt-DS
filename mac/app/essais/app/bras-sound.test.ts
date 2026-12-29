@@ -174,6 +174,32 @@ describe('SOUND, debout', () => {
     await b.attendre('l’étoile', `${ETAT}.atelier.projet.pistes[${BASSE}].son.origine.startsWith('nappes/')`);
   });
 
+  it('un fût seul : ‹ ›, sa liste, un son pris d’un toucher, défait d’un geste', async () => {
+    const b = await ouvrir('sound-fut');
+    await b.page(`${ETAT}.bras.choisir(${KIT})`);
+    await b.toucher('groupe fut');
+    const modele = { tranche: KIT, rang: 0, id: 'fut.modele' } as const;
+    const tout = await projet(b);
+    await b.toucher('la liste des sons');
+    await b.toucher('rayon 1');
+    await b.toucher('page 3');
+    await photographier(b, 'sons-fut');
+    expect(await b.hors()).toEqual([]);
+    // La page 3 de ses modèles : Electro, Factory… ; le premier nom, en haut à gauche, est le vingt-cinquième.
+    const l = await b.ou('les noms');
+    await b.doigts('touchStart', [[l.x + 12, l.y + l.h / 8]]);
+    await b.doigts('touchEnd', []);
+    await b.attendre('son son', `${ETAT}.atelier.projet.pistes[${KIT}].futs[0].reglages['fut.modele'] === 24`);
+    await b.toucher('fini');
+    await photographier(b, 'fut-son');
+    await b.toucher('son du fût d’après');
+    expect(await b.valeur(modele)).toBe(25);
+    await b.toucher('son du fût d’avant');
+    expect(await b.valeur(modele)).toBe(24);
+    for (let i = 0; i < 3; i++) await b.toucher('défaire');
+    expect(await projet(b)).toBe(tout);
+  });
+
   it('quatre mille gestes au hasard, sans une erreur', { timeout: 240_000 }, async () => {
     const b = await ouvrir('sound-hasard');
     const bilan = await b.page<{ gestes: number; erreurs: string[]; bandes: number; ms: number }>(`(async () => {
@@ -245,6 +271,7 @@ describe('SOUND, debout', () => {
     await photographier(b, 'son-kit');
     await b.toucher('groupe fut');
     await photographier(b, 'fut');
+    await b.toucher('groupe kit');
     await b.toucher('la liste des sons');
     await photographier(b, 'sons-kit');
   });

@@ -151,7 +151,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await texte(`${FEUILLE} header`)).toContain(T.pour(MELODIE, 'Lead chant'));
     expect(await nomRegarde()).toBe('Lead chant');
     expect(await attribut(rayon('solos'), 'aria-pressed')).toBe('true');
-    expect(await texte(`${rayon('tous')} .compte`)).toBe('281');
+    expect(await texte(`${rayon('tous')} .compte`)).toBe('307');
     expect(await lire(`${q(rayon('kits'))}.disabled`)).toBe(true);
     expect(await tenue()).toBeNull();
     // La carte montre un point par son de la piste, versions poussées dans leur fiche, les kits à part.
@@ -164,7 +164,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.photographier(join(DOSSIER, 'ouverture.png'));
   });
 
-  it('les 281 sons s’y trouvent : les instruments ici, leur version poussée dans leur fiche, les kits à la batterie', async () => {
+  it('les 307 sons s’y trouvent : les instruments ici, leur version poussée dans leur fiche, les kits à la batterie', async () => {
     await ouvrir();
     await cliquer(rayon('tous'));
     const instruments = await tuiles();
@@ -181,7 +181,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await ouvrir(BATTERIE_T);
     const kits = await tuiles();
     expect(await points()).toHaveLength(kits.length);
-    expect(instruments.length + doubles + kits.length).toBe(281);
+    expect(instruments.length + doubles + kits.length).toBe(307);
   });
 
   it('les flèches écoutent, rangée de trois tuiles ; la recherche garde le focus', async () => {

@@ -14,13 +14,13 @@
 #include "essai.h"
 #include "mesures/banc.h"
 
+// Les noms des sons de la DS (source/coeur/batterie.h, qu'on n'inclut pas ici : son FUTS à elle cacherait le nôtre).
+extern "C" const char* const NOMS_MODELES[atelier::batterie::FAMILLES][atelier::batterie::MODELES_DS];
+
 namespace atelier::banc {
 
 inline const char* const NOMS_FUTS[FUTS] = {"Kick", "Caisse", "Charley", "Ouvert", "Clap", "Tom", "Perc", "Ride"};
-inline const char* const NOMS_DS[batterie::FAMILLES][batterie::MODELES_DS] = {
-    {"Rond", "808", "Sec", "Dur", "Tek", "Zap"}, {"Claire", "Clap", "Rim", "Grosse", "Tek"}, {"808", "Bruit", "Shaker", "Ride", "Tek"}};
-
-inline std::string nom_de(int fut, int modele) { return std::string(NOMS_FUTS[fut]) + " " + NOMS_DS[batterie::famille_de(fut)][modele]; }
+inline std::string nom_de(int fut, int modele) { return std::string(NOMS_FUTS[fut]) + " " + NOMS_MODELES[batterie::famille_de(fut)][modele]; }
 
 // Pose un son sur un fût de l'établi.
 inline void poser(Etabli& e, int fut, const batterie::Valeurs& v) {

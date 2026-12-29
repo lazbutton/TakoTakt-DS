@@ -177,36 +177,6 @@ static void page_pas_batterie(void)
     bouton(B_EFFACER, 224, PANNEAU_Y, 28, PANNEAU_H, ICONE_CORBEILLE, NULL, STYLE_NORMAL);
 }
 
-// Page Son : les sons du fût choisi (six pour le kick, cinq pour les
-// autres), en segments sous les fûts. Un toucher en choisit un (recalculé,
-// puis entendu). Après eux, quand le fragment des fûts le donne (lot_futs.h) :
-// « Sample », choisi quand le fût joue le sien.
-static void segments_sons(int x, int y, int l)
-{
-    const int f = U.fut, modeles = nb_modeles_fut(f), nb = modeles + futs_segment();
-    const bool au_sample = futs_au_sample(f);
-    const int m = borner(P->batterie.modele[f], 0, modeles - 1);
-    // Chacun a la place de son mot, le même blanc entre deux ; le premier et le dernier vont jusqu'aux bords.
-    const char *noms[NB_MODELES_FUT + 1];
-    int w[NB_MODELES_FUT + 1], reste = PX(l - 8);
-    for (int k = 0; k < nb; k++)
-    {
-        noms[k] = dire(k < modeles ? NOMS_MODELES[f][k] : "Smpl");
-        w[k] = largeur_mot(MOT_7, noms[k]);
-        reste -= w[k];
-    }
-    const int blanc = reste / (nb - 1);
-    for (int k = 0, mx = PX(x + 4), xa = x; k < nb; k++)
-    {
-        const int fin = k == nb - 1 ? x + l : (mx + w[k] + blanc / 2 + PX(0.5)) / PX(1);
-        segment(W_BOUTON, k < modeles ? B_SON_FUT + k : B_FUT_SAMPLE, xa, y, fin - xa, 22, noms[k],
-                &(segment_t){ .choisi = k < modeles ? k == m && !au_sample : au_sample, .teinte = TEINTES_PISTES[PISTE_BATTERIE],
-                              .dx = mx + w[k] / 2 - (PX(xa) + PX(fin - xa) / 2) });
-        mx += w[k] + blanc;
-        xa = fin;
-    }
-}
-
 // Un son du fût choisi : recalculé s'il change (quelques ms), puis entendu.
 static void choisir_son(int m)
 {

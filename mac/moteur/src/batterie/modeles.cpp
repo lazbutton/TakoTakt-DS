@@ -14,6 +14,8 @@
 #include "batterie/huit.h"
 #include "ds/console.h"
 
+#include <fabrique.h>       // source/coeur : les recettes des sons de la DS
+
 namespace atelier::batterie {
 
 namespace {
@@ -156,6 +158,101 @@ SonSeul rendre_seul(int fut, const Valeurs& reglages, double secondes, double ve
 
 namespace {
 
+// Une recette de la fabrique (les sons de la DS après les premiers), en couches : son corps et son plus fort partiel, son bruit,
+// son clic, sa saturation. Ce qu'aucune couche ne sait faire n'y est pas : les autres partiels, moins de bits, plus de quatre
+// éclats, une onde repliée (une diode la remplace), un son coupé net.
+void couches_d_une_recette(Liste& l, int famille, const fab_recette_t& r, const ReglagesDs& son, double s) {
+    const double t = fab_timbre(famille, &r, son.timbre), o = (son.accord - FAB_NEUTRE_ACCORD[famille]) / 64.0;
+    const auto mene = [&](int quoi) { return r.timbre == quoi ? t : 1.0; };
+    const double brille = r.timbre == FAB_T_BRILLANCE ? std::exp2(t) : 1.0;
+    const auto ms = [](double secondes) { return secondes * 1000 / PLUS_BAS; };
+    const auto d = [](float x) { return static_cast<double>(x); };
+    constexpr double BRUIT = 1 / PLEIN_BRUIT, CLAQUE = 1 / PLEIN_SOUFFLE;
+    // La saturation prend le son avant son volume : son poids à l'entrée est dans la poussée.
+    const fab_corps_t& c = r.corps;
+    if (c.hz > 0) {
+        const double hz = d(c.hz) * std::exp2(o * d(c.octaves)) * PLUS_BAS, part = c.declin > 0 ? d(c.declin) : 1.0;
+        const fab_partiel_t* fort = nullptr;
+        for (const fab_partiel_t& p : c.partiels)
+            if (p.niveau > 0 && (fort == nullptr || p.niveau > fort->niveau)) fort = &p;
+        l.poser(id::fut_corps_onde, c.onde);
+        // Un corps ne monte qu'à 2 000 Hz : plus haut, c'est son second son, seul, qui le porte.
+        const bool haut = hz > 2000;
+        l.poser(id::fut_corps_accord, haut ? hz / 5 : hz);
+        l.poser(id::fut_corps_chute, demi_tons(1 + d(c.chute) * mene(FAB_T_CHUTE)));
+        l.poser(id::fut_corps_vitesse, c.chute > 0 ? ms(d(c.chute_ms) / 1000) : ms(0.02));
+        l.poser(id::fut_corps_declin, ms(s * part * (1 + 0.5 * d(c.tenu))));
+        l.poser(id::fut_corps_courbe, std::min(100.0, 170 * d(c.tenu)));
+        l.poser(id::fut_corps_niveau, niveau_de(std::min(1.0, d(c.niveau) * mene(FAB_T_CORPS))));
+        if (haut) {
+            l.poser(id::fut_corps_rapport, 5);
+            l.poser(id::fut_corps_second, 100);
+        } else if (fort != nullptr) {
+            const double niveau = std::min(1.5, d(fort->niveau) * mene(FAB_T_PARTIELS));
+            l.poser(id::fut_corps_rapport, d(fort->rapport));
+            l.poser(id::fut_corps_second, 100 * niveau / (1 + niveau));
+            l.poser(id::fut_corps_second_declin, 100 * d(fort->declin));
+        }
+        if (c.fm > 0) {
+            l.poser(id::fut_corps_fm, std::min(100.0, 22 * d(c.fm) * mene(FAB_T_FM)));
+            if (fort == nullptr) l.poser(id::fut_corps_rapport, d(c.fm_rapport));
+        }
+    } else
+        l.poser(id::fut_corps_actif, 0);
+    const fab_bruit_t& b = r.bruit;
+    if (b.sorte != FAB_MUET) {
+        const double k = std::exp2(o * d(b.octaves)) * brille;
+        double gain = 1;
+        if (b.sorte == FAB_METAL) {
+            l.poser(id::fut_bruit_sorte, METAL);
+            l.poser(id::fut_bruit_accord, demi_tons(d(b.grain) * std::exp2(o * d(b.octaves)) * PLUS_BAS));
+        }
+        if (b.bande > 0) {
+            l.poser(id::fut_bruit_filtre, BANDE);
+            l.poser(id::fut_bruit_coupure, d(b.bande) * k * PLUS_BAS);
+            l.poser(id::fut_bruit_reso, reso_de(d(b.q)));
+        } else if (b.haut > 0 && b.bas > 0) {
+            gain = l.bande(d(b.haut) * k, std::min(d(b.bas) * k, 15000.0));
+        } else if (b.haut > 0) {
+            l.poser(id::fut_bruit_filtre, HAUT);
+            l.poser(id::fut_bruit_coupure, pole_haut(d(b.haut) * k).hz);
+            l.poser(id::fut_bruit_reso, 12.5);
+        } else {
+            l.poser(id::fut_bruit_filtre, BAS);
+            l.poser(id::fut_bruit_coupure, b.bas > 0 ? pole_bas(d(b.bas) * k).hz : 16000);
+            l.poser(id::fut_bruit_reso, 12.5);
+        }
+        const double part = b.declin > 0 ? std::min(1.6, d(b.declin)) : 1.0;
+        l.poser(id::fut_bruit_declin, ms(s * part * (1 + 0.5 * d(b.tenu))));
+        l.poser(id::fut_bruit_attaque, ms(std::min(d(b.attaque_ms) * mene(FAB_T_ATTAQUE) / 1000, s / 4)));
+        if (b.eclats > 1) {
+            l.poser(id::fut_bruit_eclats, std::min<int>(b.eclats, 4));
+            // Plus d'éclats que n'en a la couche : ils durent autant, plus écartés.
+            l.poser(id::fut_bruit_ecart, ms(std::min(d(b.ecart_ms) * mene(FAB_T_ECART) / 1000 * (b.eclats - 1) / std::min(b.eclats - 1, 3), 0.75 * s / std::min<int>(b.eclats, 4))));
+            l.poser(id::fut_bruit_traine, std::min(100.0, 100 * d(b.traine) * mene(FAB_T_TRAINE)));
+        }
+        l.poser(id::fut_bruit_niveau, niveau_de(std::min(1.0, BRUIT * gain * d(b.niveau) * mene(FAB_T_BRUIT))));
+    } else
+        l.poser(id::fut_bruit_actif, 0);
+    if (r.clic.sorte != FAB_SANS_CLIC) {
+        const bool souffle = r.clic.sorte == FAB_CLIC_BRUIT;
+        const Pole p = souffle ? pole_haut(d(r.clic.hz)) : Pole{d(r.clic.hz) * PLUS_BAS, 1};
+        l.poser(id::fut_claque_sorte, souffle ? SOUFFLE_ : CLIC_);
+        l.poser(id::fut_claque_hauteur, souffle ? 16000 : p.hz);
+        l.poser(id::fut_claque_coupe_bas, souffle ? p.hz : 0.3 * p.hz);
+        l.poser(id::fut_claque_duree, ms(d(r.clic.ms) / 1000 * SOIXANTE_TAU));
+        l.poser(id::fut_claque_durete, 100);
+        l.poser(id::fut_claque_velocite, 100);
+        l.poser(id::fut_claque_niveau, niveau_de(std::min(1.0, d(r.clic.niveau) * mene(FAB_T_CLIC) * (souffle ? p.gain * CLAQUE : 1))));
+    }
+    const fab_couleur_t& q = r.couleur;
+    if (q.satur != FAB_PROPRE) {
+        l.poser(id::fut_couleur_genre, q.satur == FAB_TANH ? TAPE : (q.satur == FAB_NET ? DURE : DIODE));
+        l.poser(id::fut_couleur_saturation, std::min(100.0, saturation_de(std::max(1.0, d(q.pousse) * mene(FAB_T_POUSSE)))));
+    }
+    if (q.coupe > 0) l.poser(id::fut_couleur_aigus, std::max(-18.0, -10 * std::log10(1 + std::pow(12000 / (d(q.coupe) * brille), 2))));
+}
+
 Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {
     const int famille = famille_de(fut);
     const double s = secondes_ds(famille, modele, son.declin), f = hertz_ds(famille, modele, son.accord) * PLUS_BAS, t = son.timbre / 127.0;
@@ -184,7 +281,9 @@ Valeurs couches_calculees(int fut, int modele, const ReglagesDs& son) {
     };
     bool avec_corps = true;
     enum { CAISSE_ = MODELES_DS, CHARLEY_ = 2 * MODELES_DS };
-    switch (famille * MODELES_DS + modele) {
+    const fab_recette_t* const recette = fab_recette(famille, modele);
+    if (recette != nullptr) couches_d_une_recette(l, famille, *recette, son, s);
+    else switch (famille * MODELES_DS + modele) {
         case 0: corps(f, demi_tons(1 + 9 * t), ms(0.02), ms(s), 1); break;
         case 1: corps(f, demi_tons(1 + 2 * t), ms(0.05), ms(s), 1); break;
         case 2:

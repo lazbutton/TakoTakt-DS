@@ -102,7 +102,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     expect(await texte(`${FEUILLE} header`)).toContain(T.aLaPlace('Lead chant'));
     expect(await attribut(rayon('tous'), 'aria-pressed')).toBe('true');
     expect((await tuiles())[0]).toMatch(/^solos\//);
-    expect(await texte(`${rayon('tous')} .compte`)).toBe('281');
+    expect(await texte(`${rayon('tous')} .compte`)).toBe('307');
     expect(await texte(`${rayon('solos')} .compte`)).toBe('44');
     expect(await texte(`${rayon('nappes')} .compte`)).toBe('48');
     expect(await lire(`${q(rayon('kits'))}.disabled`)).toBe(true);
@@ -113,7 +113,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     await g.photographier(join(DOSSIER, 'ouverture.png'));
   });
 
-  it('les 281 sons s’y trouvent : les instruments ici, leur version poussée dans leur fiche, les kits à la batterie', async () => {
+  it('les 307 sons s’y trouvent : les instruments ici, leur version poussée dans leur fiche, les kits à la batterie', async () => {
     await ouvrir();
     await cliquer(rayon('tous'));
     const instruments = await tuiles();
@@ -130,7 +130,7 @@ describe('dans la galerie, devant un faux moteur', () => {
     );
     await ouvrir(BATTERIE_T);
     const kits = await tuiles();
-    expect(instruments.length + doubles + kits.length).toBe(281);
+    expect(instruments.length + doubles + kits.length).toBe(307);
   });
 
   it('les flèches écoutent, la recherche garde le focus, un clic aussi', async () => {

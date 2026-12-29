@@ -37,7 +37,7 @@ const D_USINE = sonsDuFut(0).flatMap((s) => (s.sorte === 'kit' ? [s.de] : []));
 const nomDuModele = (f: number, r: Reglages): string =>
   NOMS_MODELES[FUTS[f]?.[0] ?? '']?.[valeurParmi(r, reglage('fut.modele'))] ?? '';
 
-/** Les lignes : les huit d'usine, puis ceux qu'on a gardés. « lu » : le fichier d'un des miens. */
+/** Les lignes : ceux d'usine, puis ceux qu'on a gardés. « lu » : le fichier d'un des miens. */
 export function lignesDesKits(
   entrees: readonly Entree[],
   lu: (id: string) => FichierSon | null,

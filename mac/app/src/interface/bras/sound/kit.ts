@@ -19,7 +19,7 @@ import { pageDUnFut } from '../../pupitre/pages';
 import type { Case } from './instrument';
 import { ensemble, montrer, regler, type Montre } from './montre';
 
-/** VOLUME, PAN, ENERGY, FILL : sous les huit kits, une seule rangée. */
+/** VOLUME, PAN, ENERGY, FILL : sous les kits, une seule rangée. */
 export const casesDuKit = (p: Projet, tranche: number): readonly Case[] =>
   (['tranche.volume', 'tranche.pano', 'motif.energie', 'motif.relance'] as const).map((id) =>
     montrer(p, { tranche, rang: 0, id }),

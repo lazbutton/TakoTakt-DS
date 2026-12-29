@@ -36,9 +36,11 @@ import {
   type Projet,
   type Reglages,
 } from '../../src/modele';
+import { index } from '../../src/modele/essais/sons';
 import { CLE_DES_FUTS, garderUnFut, lireMesFuts, oublierUnFut } from '../../src/interface/ecrans/batterie/miens';
 
-const KITS = ['beton', 'forge', 'neon', 'orage', 'crypte', 'cabane', 'velours', 'poussiere'];
+/** Tous ceux d'usine, dans l'ordre de l'index. */
+const KITS = index.flatMap((s) => (s.famille === 'kits' ? [s.id.replace('kits/', '')] : []));
 const kit = (id: string): FichierSon =>
   lireFichierSon(readFileSync(new URL(`../../../sons/kits/${id}.json`, import.meta.url), 'utf8'));
 const v = (r: Reglages, id: string): number => valeurParmi(r, reglage(id as 'fut.note'));
@@ -59,9 +61,9 @@ const beton = (): Projet => faire(projetNeuf(''), prendreUnKit(projetNeuf(''), B
 /** Combien de modèles a ce fût : huit, et ceux que la DS a gagnés. */
 const modelesDe = (f: number): number => NOMS_MODELES[FUTS[f]?.[0] ?? '']?.length ?? 0;
 
-describe('les 138 sons', () => {
+describe('les 560 sons', () => {
   it('sont ceux des kits et des modèles', () => {
-    expect(SONS_DES_FUTS).toHaveLength(138);
+    expect(SONS_DES_FUTS).toHaveLength(560);
     const lus = KITS.map(kit);
     for (const s of SONS_DES_FUTS) {
       const pareils =
@@ -93,9 +95,10 @@ describe('la carte', () => {
     expect(sonDuFut(q, BATTERIE, 0)).toEqual(sonDuFut(p, BATTERIE, 0));
   });
 
-  it('ne fait sauter aucun réglage continu d’un bout à l’autre', () => {
+  it('ne fait sauter aucun réglage continu d’un bout à l’autre', { timeout: 60_000 }, () => {
     const continus = REGLAGES.filter((r) => r.portee === 'fut' && r.genre === 'continu');
-    const N = 6000;
+    // Soixante-dix sons par fût : la carte est serrée, les pentes sont raides. Un vrai saut, lui, ne rétrécit pas avec le pas.
+    const N = 12_000;
     for (let f = 0; f < 8; f++) {
       let pire = { saut: 0, ou: '' };
       let avant: Reglages | null = null;

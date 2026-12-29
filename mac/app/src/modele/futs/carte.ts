@@ -1,5 +1,5 @@
-// La carte des sons d'un fût : court à gauche, long à droite, sombre en bas, brillant en haut. Dix-sept ou dix-huit sons
-// par fût, les huit kits et ses modèles (mac/sons/futs.json, que refait « atelier-moteur --mesurer-futs »), et ceux qu'on a
+// La carte des sons d'un fût : court à gauche, long à droite, sombre en bas, brillant en haut. Soixante-dix sons par
+// fût, les trente-quatre kits et ses modèles (mac/sons/futs.json, que refait « atelier-moteur --mesurer-futs »), et ceux qu'on a
 // gardés.
 // On y glisse : tout ce qui est entre deux sons se joue.
 //
@@ -27,7 +27,7 @@ export interface SonDUsine extends SonDeFut {
   readonly brillance: number;
 }
 
-/** Les 138, rangés par fût : ses modèles, puis ceux des huit kits. */
+/** Les 560, rangés par fût : ses modèles, puis ceux des trente-quatre kits. */
 export const SONS_DES_FUTS: readonly SonDUsine[] = futs.sons.map((s, rang) => ({
   rang,
   fut: s.fut,

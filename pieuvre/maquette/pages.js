@@ -353,7 +353,14 @@ function piano(X, teinte) {
 function basSonBatterie(X) {
   const { S, M, bas: E } = X, B = M.batterie, F = B.futs[S.fut], teinte = COUL[4];
   B.futs.forEach((f, k) => { choix(E, 45 + k * 83, 33, f.nom, k === S.fut, { teinte, coupe: f.coupe }); X.cible(4 + k * 83, 26, 82, 26, () => A.fut(S, k), { nom: `fût ${f.nom}` }); });
-  const joue = F.sample, noms = [...F.modeles, 'SMPL'], W = noms.map((m) => largeurMot(m, 1.5)), ecart = (240 - W.reduce((a, b) => a + b, 0)) / (noms.length - 1); let mx = 8; noms.forEach((m, k) => { const a = k ? Math.round(mx - ecart / 2) : 4, b = k === noms.length - 1 ? 252 : Math.round(mx + W[k] + ecart / 2), der = k === F.modeles.length; choix(E, mx + W[k] / 2, 59, m, der ? !!joue : k === F.modele && !joue, { teinte }); X.cible(a, 52, b - a, 26, () => { if (der) F.sample = joue ? null : KICK; else { F.modele = k; F.sample = null; } }, { nom: `modèle ${m}` }); mx += W[k] + ecart; });
+  // La ligne de son son, celle d'une piste : ‹ et › le changent, le nom ouvre ses trente-deux sons (la vue des sons, `son-liste`), SMPL ceux de la
+  // carte. La maquette n'en a que les premiers, tous de la première famille.
+  const joue = F.sample, tourner = (d) => () => { if (joue) F.sample = null; else F.modele = (F.modele + d + F.modeles.length) % F.modeles.length; };
+  chevron(E, 12, 65, -1); X.cible(4, 54, 30, 22, tourner(-1), { nom: 'modèle précédent' });
+  chevron(E, 198, 65, 1); X.cible(176, 54, 30, 22, tourner(1), { nom: 'modèle suivant' });
+  const dit = joue ? F.sample.nom : F.modeles[F.modele], lf = joue ? 0 : largeurMot('BASIC', 1.5) + 6, w = largeurMot(dit), x = 37 + (122 - w - lf) / 2;
+  mot(E, x, 60, dit, { n: BLANC }); if (lf) lib(E, x + w + 6, 62, 'BASIC', { n: FAIBLE }); trait(E, [[x + w + lf + 5, 63], [x + w + lf + 9, 67.5], [x + w + lf + 13, 63]], CLAIR);
+  choix(E, 231, 59, 'SMPL', !!joue, { teinte }); X.cible(210, 54, 42, 22, () => { F.sample = joue ? null : KICK; }, { nom: 'modèle SMPL' });
   F.reglages.slice(0, 4).forEach((r, i) => reglage(X, 4 + i * 62, 80, 62, 39, joue && i < 3 ? { nom: r.nom, v: 0, choix: ['-'] } : r, { teinte, id: `fut.${i}`, vain: !!joue && i < 3 }));
   reglage(X, 4, 120, 93, 39, F.reglages[4], { teinte, id: 'fut.4' }); reglage(X, 98, 120, 93, 39, F.reglages[5], { teinte, id: 'fut.5' });
   lib(E, 223, 123, 'MUTE', { n: F.coupe ? BLANC : MOT, a: 'c' }); curseur(E, 212, 137, F.coupe);

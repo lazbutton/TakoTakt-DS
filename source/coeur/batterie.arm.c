@@ -8,24 +8,78 @@
 //
 // Le premier son de chaque fût (Rond, Claire, 808) est celui d'avant les
 // modèles, à l'identique : un projet qui ne choisit rien sonne comme avant.
+// Les seize premiers ont chacun leur fonction, ici ; les quatre-vingts
+// suivants sont des recettes que calcule la fabrique (fabrique.h).
 
 #include <math.h>
 #include <stdio.h>
 
 #include "batterie.h"
+#include "fabrique.h"           // tous les sons après les premiers
 #include "synthe_interne.h"     // T_SINUS
 
 #define UN_Q30 (1 << 30)
 
 const char *const NOMS_MODELES[NB_FUTS][NB_MODELES_FUT] =
 {
-    { "Rond", "808", "Sec", "Dur", "Tek", "Zap" },
-    { "Claire", "Clap", "Rim", "Grosse", "Tek", NULL },
-    { "808", "Bruit", "Shaker", "Ride", "Tek", NULL },
+    {
+        "Rond", "808", "Sec", "Dur", "Tek", "Zap",
+        "909", "707", "606", "78", "Numérique", "8 bits",
+        "Sub", "Trap", "Plongeon", "Boum",
+        "Club", "Hangar", "Minimal", "Rumble", "Électro", "Usine", "Psy",
+        "Gabber", "Frenchcore", "Hardstyle", "Tribe", "Broyé",
+        "Jazz", "Rock", "Feutre", "Carton",
+    },
+    {
+        "Claire", "Clap", "Rim", "Grosse", "Tek",
+        "808", "909", "606", "78", "Numérique", "8 bits",
+        "Balai", "Rock", "Piccolo", "Rimshot", "Marche",
+        "Gated", "Trap", "Jungle", "Dub", "Crunch", "Pistolet",
+        "Clap 909", "Public", "Doigts", "Gifle",
+        "Tom grave", "Tom aigu", "Conga", "Bongo", "Temple", "Claves",
+    },
+    {
+        "808", "Bruit", "Shaker", "Ride", "Tek",
+        "909", "909 ouvert", "808 ouvert", "606", "78", "Numérique", "8 bits",
+        "Fermé", "Ouvert", "Pédale",
+        "Trap", "Disco", "Pointe", "Poussière", "Crunch", "Cristal",
+        "Cymbale", "Splash", "Chinoise", "Dôme",
+        "Tambourin", "Maracas", "Cabasa", "Guiro", "Cloche vache", "Triangle", "Agogo",
+    },
 };
 
-// La durée de chaque son, par rapport à celle que donne le Déclin.
-static const double FACTEUR[NB_FUTS][NB_MODELES_FUT] =
+// Les familles, chacune à partir de ce rang (0 après la dernière).
+#define FAMILLES_FUT_MAX 6
+static const struct
+{
+    uint8_t de;
+    const char *nom;
+} FAMILLES_FUTS[NB_FUTS][FAMILLES_FUT_MAX] =
+{
+    { { 0, "Base" }, { 6, "Boîte" }, { 12, "Grave" }, { 16, "Techno" }, { 23, "Hard" }, { 28, "Acoustique" } },
+    { { 0, "Base" }, { 5, "Boîte" }, { 11, "Acoustique" }, { 16, "Électro" }, { 22, "Mains" }, { 26, "Percu." } },
+    { { 0, "Base" }, { 5, "Boîte" }, { 12, "Acoustique" }, { 15, "Électro" }, { 21, "Cymbales" }, { 25, "Percu." } },
+};
+
+const char *batterie_famille(int fut, int modele)
+{
+    int f = 0;
+    while (f + 1 < FAMILLES_FUT_MAX && FAMILLES_FUTS[fut][f + 1].de <= modele)
+        f++;
+    return FAMILLES_FUTS[fut][f].nom;
+}
+
+int batterie_famille_voisine(int fut, int modele, int sens)
+{
+    int f = 0;
+    while (f + 1 < FAMILLES_FUT_MAX && FAMILLES_FUTS[fut][f + 1].de <= modele)
+        f++;
+    return FAMILLES_FUTS[fut][(f + sens + FAMILLES_FUT_MAX) % FAMILLES_FUT_MAX].de;
+}
+
+// La durée des premiers sons, par rapport à celle que donne le Déclin (les
+// suivants : leur recette).
+static const double FACTEUR[NB_FUTS][6] =
 {
     { 1.0, 1.6, 0.6, 1.0, 1.0, 1.0 },
     { 1.0, 0.8, 0.35, 1.2, 1.0, 1.0 },
@@ -97,7 +151,8 @@ static double secondes(int fut, int modele, int declin)
         case FUT_CAISSE: s = 0.06 * pow(10.0, x); break;   // 60 à 600 ms
         default: s = 0.025 * pow(24.0, x); break;          // 25 à 600 ms
     }
-    s *= FACTEUR[fut][borner(modele, 0, nb_modeles_fut(fut) - 1)];
+    const fab_recette_t *recette = fab_recette(fut, borner(modele, 0, nb_modeles_fut(fut) - 1));
+    s *= recette ? (double)recette->duree : FACTEUR[fut][modele < 0 ? 0 : modele];
     double max = (double)BATTERIE_MAX / FREQ_ECH;
     return s < 0.02 ? 0.02 : (s > max ? max : s);
 }
@@ -109,6 +164,9 @@ static double secondes(int fut, int modele, int declin)
 static double hertz(int fut, int modele, int accord)
 {
     double x = accord / 127.0, o = (accord - 64) / 64.0;
+    const fab_recette_t *recette = fab_recette(fut, borner(modele, 0, nb_modeles_fut(fut) - 1));
+    if (recette)
+        return fab_hertz(fut, recette, accord);
     switch (fut)
     {
         case FUT_KICK:
@@ -632,7 +690,18 @@ int batterie_calculer(int fut, int modele, const uint8_t son[NB_SONS_FUT], int16
     double s = secondes(fut, modele, borner(son[SON_DECLIN], 0, 127));
     int n = borner((int)(s * FREQ_ECH), 64, BATTERIE_MAX);
     int32_t r = decroissance(s);
-    switch (fut * NB_MODELES_FUT + modele)
+    const fab_recette_t *recette = fab_recette(fut, modele);
+    if (recette)
+    {
+        // (son état tient sur la pile : un seul calcul à la fois, synthe_batterie)
+        fabrique_t f;
+        tanh_preparer();
+        fab_commencer(&f, fut, recette, a, t, n, 0x9E3779B9u ^ (uint32_t)(modele * 0x01000193 + fut * 0x00A4D3C7), T_SINUS, T_TANH, dest);
+        while (!fab_avancer(&f, 1024))
+            if (attente)
+                attente();
+    }
+    else switch (fut * NB_MODELES_FUT + modele)
     {
         case FUT_KICK * NB_MODELES_FUT + 0:
         case FUT_KICK * NB_MODELES_FUT + 1:

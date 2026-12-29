@@ -17,7 +17,7 @@ La feuille est `../feuilles/banque/`, le panneau du son qu'on essaie `../panneau
 - **Un son tel quel** se prend par `../../bras/sound/prendre.ts`. Une variation, un mélange, par la sonothèque (`chargerEcoute`), qui leur laisse leur nom.
 - **Tout change en sourdine** (`atelier.enSourdine`), sauf BLEND qu'on tire : le fader battrait à chaque pas. Un mélange toutes les 60 ms au plus.
 - **BLEND** paraît dès qu'on essaie un autre son que celui du bras : c'est à lui qu'on le mêle.
-- **Les 281 sons** font 216 lignes, les huit kits compris : soixante-cinq ont une seconde version, ORIGINAL ou PUSHED, dans le panneau.
+- **Les 307 sons** font 242 lignes, les trente-quatre kits compris : soixante-cinq ont une seconde version, ORIGINAL ou PUSHED, dans le panneau.
 - **Régler un fût du kit qu'on essaie le prend**, du même « défaire » (`aPrendre`, lu par `../panneaux/son/huit.ts`).
 - **Les lettres cherchent**, l'espace seule reste la lecture. Sur un kit, elles jouent les fûts.
 - **Garder** range dans YOURS sous un nom à soi (« Mes sons », à l'app et non au morceau) ; un nom déjà pris reçoit un numéro.

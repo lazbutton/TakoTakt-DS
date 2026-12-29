@@ -1,4 +1,4 @@
-// TakoTakt Atelier : les 138 sons d'un fût seul (S304), ceux des huit kits et de ses modèles, et leur place sur la carte
+// TakoTakt Atelier : les 560 sons d'un fût seul (S304), ceux des kits et de ses modèles, et leur place sur la carte
 // où l'app glisse d'un son à l'autre (app/src/modele/futs/carte.ts).
 //
 //   --mesurer-futs <sons> [--fils n]      rend chaque son, le mesure, et refait <sons>/futs.json

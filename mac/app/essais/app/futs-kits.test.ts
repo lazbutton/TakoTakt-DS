@@ -1,11 +1,12 @@
 // Les kits en huit par huit (mac/PLAN-BATTERIE.md, S313), devant le vrai moteur : une case ne prend que son fût, deux
-// épingles tiennent quand on passe les huit kits, tout s'annule ; les flèches, Entrée, Échap. Une photo du portable, une
+// épingles tiennent quand on passe tous les kits, tout s'annule ; les flèches, Entrée, Échap. Une photo du portable, une
 // du 27 pouces, à regarder.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, expect, it } from 'vitest';
 
+import { formeDuSon } from '../../src/interface/modes/zones/futs/petite';
 import { FUTS } from '../../src/interface/textes/futs';
 import { FUTS_KITS as T } from '../../src/interface/textes/futs-kits';
 import { sonDuFut, sonsDuFut, type Projet } from '../../src/modele';
@@ -18,6 +19,14 @@ afterEach(toutFermer);
 const PIECE = '[data-piece="kits"]';
 const KITS = sonsDuFut(0).flatMap((x) => (x.sorte === 'kit' ? [x.de] : []));
 const [HAT, TOM, PERC] = [2, 5, 6];
+/** Les cases de tous les kits, et la ligne du premier qu'on garde : elle vient après ceux d'usine. */
+const [CASES, MIEN] = [8 * KITS.length, KITS.length];
+/** Deux kits peuvent avoir le même fût, à son volume près : une seule onde. */
+const ONDES = new Set(
+  FUTS.noms.flatMap((_, f) =>
+    sonsDuFut(f).flatMap((x) => (x.sorte === 'kit' ? [`${f} ${JSON.stringify(formeDuSon(x.reglages))}`] : [])),
+  ),
+).size;
 const un = (ligne: number, colonne: number): string => `${PIECE} [data-case="${ligne} ${colonne}"]`;
 
 it('les kits en huit par huit, devant le vrai moteur', async () => {
@@ -27,12 +36,12 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   const futDe = (p: Projet, i: number): unknown => p.pistes[BATTERIE]?.futs[i]?.reglages;
   const allumees = `[...document.querySelectorAll('${PIECE} .case[aria-pressed=true]')].map((b) => b.dataset.case)`;
 
-  // Préparées d'avance : une fois la préparation finie (plus rien n'arrive), les kits s'ouvrent avec leurs 64 ondes.
+  // Préparées d'avance : une fois la préparation finie (plus rien n'arrive), les kits s'ouvrent avec leurs ondes.
   const recues = `window.recus.filter((m) => m.type === 'fut_onde').length`;
   await page(`window.stable = { n: -1, depuis: 0 }`);
   await f.attendre(
     'la fin de la préparation',
-    `((n) => { if (n !== window.stable.n) window.stable = { n, depuis: performance.now() }; return n > 64 && performance.now() - window.stable.depuis > 1000; })(${recues})`,
+    `((n) => { if (n !== window.stable.n) window.stable = { n, depuis: performance.now() }; return n >= ${ONDES} && performance.now() - window.stable.depuis > 1000; })(${recues})`,
     30_000,
   );
   const avant = await page<number>(recues);
@@ -40,8 +49,8 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   await f.cliquer('[data-piece="tete"] [data-aide="futs-nom-du-kit"]');
   // Une onde s'écarte de sa ligne du milieu.
   await f.attendre(
-    'les 64 ondes dessinées',
-    `((l) => l.length === 64 && l.every((c) => { const h = Math.floor(c.height / 4); return c.getContext('2d').getImageData(0, h, c.width, 1).data.some((v) => v > 0); }))([...document.querySelectorAll('${PIECE} .case canvas')])`,
+    'les ondes dessinées',
+    `((l) => l.length === ${CASES} && l.every((c) => { const h = Math.floor(c.height / 4); return c.getContext('2d').getImageData(0, h, c.width, 1).data.some((v) => v > 0); }))([...document.querySelectorAll('${PIECE} .case canvas')])`,
   );
   const duree = (await page<number>('performance.now()')) - ouverture;
   writeFileSync(
@@ -65,7 +74,7 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   await f.attendre('la case du dessous', `document.activeElement?.dataset.case === '3 ${TOM}'`);
   await f.photo('kits-1440');
 
-  // Deux épingles tiennent quand on passe les huit kits ; huit annulations rendent le départ.
+  // Deux épingles tiennent quand on passe tous les kits ; autant d'annulations rendent le départ.
   for (const i of [HAT, TOM]) await f.toucher(T.epingler(FUTS.nom(i)));
   for (const [i, kit] of KITS.entries()) {
     await f.toucher(T.prendreLeKit(kit));
@@ -75,12 +84,12 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   for (const i of [HAT, TOM]) expect(futDe(apres, i)).toEqual(futDe(depart, i));
   expect(sonDuFut(apres, BATTERIE, 0).de).toBe(KITS.at(-1));
 
-  // La page tient : huit lignes sans défiler, rien hors de sa place.
+  // La page tient : les lignes défilent, rien ne dépasse à droite.
   for (const [l, h] of [PORTABLE, [1180, 760], MOYEN, GRAND] as const) {
     await f.aLaTaille(l, h);
     await f.releves(2);
     const deborde = await page<number[]>(
-      `((e, b) => [e.scrollHeight - e.clientHeight, b.scrollWidth - b.clientWidth])(document.querySelector('${PIECE} .lignes'), document.querySelector('${PIECE}'))`,
+      `((e, b) => [e.scrollWidth - e.clientWidth, b.scrollWidth - b.clientWidth])(document.querySelector('${PIECE} .lignes'), document.querySelector('${PIECE}'))`,
     );
     expect(Math.max(...deborde), `${l} × ${h}`).toBeLessThanOrEqual(1);
   }
@@ -108,12 +117,12 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   await page(`[...document.querySelectorAll('section[data-zone="fut"] .tete [role=radio]')][1].click()`);
   await f.cliquer('section[data-zone="fut"] [data-aide="son-keep"]');
   await f.cliquer('[data-piece="tete"] [data-aide="futs-nom-du-kit"]');
-  await f.attendre('sa ligne', `document.querySelector('${un(8, PERC)}')?.innerText.includes('perc_maison')`);
-  await page(`document.querySelector('${un(8, PERC)}').scrollIntoView()`);
+  await f.attendre('sa ligne', `document.querySelector('${un(MIEN, PERC)}')?.innerText.includes('perc_maison')`);
+  await page(`document.querySelector('${un(MIEN, PERC)}').scrollIntoView()`);
   // Son onde se lit dans ses octets : forte au début, éteinte à la fin.
   await f.attendre(
     'l’onde du sample',
-    `((c) => { const h = Math.floor(c.height / 4); const l = c.getContext('2d').getImageData(0, h, c.width, 1).data; const la = (de, a) => l.slice(4 * Math.floor(de * c.width), 4 * Math.floor(a * c.width)).some((v) => v > 0); return la(0, 0.2) && !la(0.8, 1); })(document.querySelector('${un(8, PERC)} canvas'))`,
+    `((c) => { const h = Math.floor(c.height / 4); const l = c.getContext('2d').getImageData(0, h, c.width, 1).data; const la = (de, a) => l.slice(4 * Math.floor(de * c.width), 4 * Math.floor(a * c.width)).some((v) => v > 0); return la(0, 0.2) && !la(0.8, 1); })(document.querySelector('${un(MIEN, PERC)} canvas'))`,
   );
   await f.photo('kits-miens-1440');
 
@@ -122,16 +131,16 @@ it('les kits en huit par huit, devant le vrai moteur', async () => {
   await f.attendre('Forge', `${allumees}.filter((c) => c.startsWith('1 ')).length === 8`);
   expect(await sample()).toBeUndefined();
   const forge = await tout();
-  await f.cliquer(un(8, -1));
-  await f.attendre('mon kit', `${allumees}.filter((c) => c.startsWith('8 ')).length === 8`);
+  await f.cliquer(un(MIEN, -1));
+  await f.attendre('mon kit', `${allumees}.filter((c) => c.startsWith('${MIEN} ')).length === 8`);
   expect(await sample()).toBe(octets);
   await f.annuler();
-  await f.cliquer(un(8, PERC));
+  await f.cliquer(un(MIEN, PERC));
   const pris = await tout();
   expect(pris.pistes[BATTERIE]?.futs[PERC]?.echantillon?.octets).toBe(octets);
   expect(sonDuFut(pris, BATTERIE, PERC).nom).toBe('perc_maison');
   for (const i of [0, 1, 2, 3, 4, 5, 7]) expect(futDe(pris, i)).toEqual(futDe(forge, i));
-  expect(await page(allumees)).toContain(`8 ${PERC}`);
+  expect(await page(allumees)).toContain(`${MIEN} ${PERC}`);
   await f.annuler();
   expect((await tout()).pistes).toEqual(forge.pistes);
   await f.sansReproche();

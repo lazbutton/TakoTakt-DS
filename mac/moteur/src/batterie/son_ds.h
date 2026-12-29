@@ -1,24 +1,31 @@
-// TakoTakt Atelier : les seize sons de batterie de la DS, tels quels.
+// TakoTakt Atelier : les sons de batterie de la DS, tels quels, trente-deux par fût.
 //
-// C'est le calcul de source/coeur/batterie.arm.c, repris ligne à ligne, en entiers : le même son,
+// Les seize premiers : c'est le calcul de source/coeur/batterie.arm.c, repris ligne à ligne, en entiers : le même son,
 // échantillon pour échantillon (essais/batterie/tels_quels.cpp compare les deux). Pourquoi pas l'appel
 // du cœur lui-même :
 //   - il calcule tout le son d'un trait (jusqu'à 26 214 trames) ; ici le calcul se coupe en morceaux,
 //     que le fil du son peut faire entre deux lots ;
 //   - sa table de sinus appartient à la console : rien ne la remplit quand il n'y en a pas (l'export, un
 //     essai), et la console la récrit quand elle se remet à neuf, dans un autre fil.
-// Un son de la DS corrigé là-bas se reporte ici : l'essai le réclame.
+// Un de ces seize sons corrigé là-bas se reporte ici : l'essai le réclame.
+//
+// Les quatre-vingts autres sont des recettes de la fabrique (source/coeur/fabrique.h), que ce fichier compile telle quelle :
+// elle se coupe déjà en morceaux et ne lit que les tables qu'on lui donne. Une recette de plus là-bas est ici sans rien faire.
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 
 namespace atelier::batterie {
 
 inline constexpr int FAMILLES = 3;          // kick, caisse, charley : les fûts de la DS
-inline constexpr int MODELES_DS = 6;         // au plus : six pour le kick, cinq pour la caisse et le charley
-constexpr int modeles_ds(int famille) noexcept [[clang::nonblocking]] { return famille == 0 ? 6 : 5; }
+inline constexpr int MODELES_DS = 32;        // NB_MODELES_FUT de la DS, le même pour les trois
+constexpr int modeles_ds(int) noexcept [[clang::nonblocking]] { return MODELES_DS; }
+// Les premiers de chaque fût, qui ont leur calcul à eux ; après, les recettes.
+constexpr int premiere_recette(int famille) noexcept [[clang::nonblocking]] { return famille == 0 ? 6 : 5; }
 // Leur place dans fut.modele : les quatre premiers y sont les premiers, puis viennent les quatre modèles de l'Atelier. Le
-// Tek et le Zap, arrivés sur la DS après eux, sont au bout.
+// Tek, le Zap et les recettes, arrivés sur la DS après eux, sont au bout.
 inline constexpr int PREMIER_ATELIER = 4, MODELES_ATELIER = 4;
 constexpr bool est_de_la_ds(double modele) noexcept [[clang::nonblocking]] { return modele < PREMIER_ATELIER || modele >= PREMIER_ATELIER + MODELES_ATELIER; }
 constexpr int modele_de(int son_ds) noexcept [[clang::nonblocking]] { return son_ds < PREMIER_ATELIER ? son_ds : son_ds + MODELES_ATELIER; }
@@ -74,6 +81,9 @@ private:
     };
     void rendre(int de, int a) noexcept [[clang::nonblocking]];
 
+    // L'état de la fabrique (fabrique_t), quand le son est une recette : ses tables ne sortent pas de son_ds.cpp.
+    alignas(8) std::array<std::byte, 640> fabrique_{};
+    bool recette_ = false;
     SonDs son_;
     std::int16_t* ou_ = nullptr;
     int n_ = 0;

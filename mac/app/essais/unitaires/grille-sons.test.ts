@@ -26,19 +26,19 @@ const vue = (v: Partial<Vue> = {}): Vue => ({ rayon: 'tous', caracteres: [], rec
 const sons = (l: readonly Entree[]): number => l.reduce((n, e) => n + (e.pousse === null ? 1 : 2), 0);
 
 describe('les rayons de la feuille', () => {
-  it('comptent les 281 sons de l’app, les versions poussées comprises', () => {
+  it('comptent les 307 sons de l’app, les versions poussées comprises', () => {
     const c = comptesDe(entrees);
-    expect(c.tous).toBe(281);
+    expect(c.tous).toBe(307);
     expect(c.miens).toBe(0);
     expect(c.familles['solos']).toBe(44);
     expect(c.familles['nappes']).toBe(48);
-    expect(Object.values(c.familles).reduce((a, b) => a + b, 0)).toBe(281);
+    expect(Object.values(c.familles).reduce((a, b) => a + b, 0)).toBe(307);
   });
 
-  it('donnent à entendre chacun des 281, pistes et batterie réunies', () => {
+  it('donnent à entendre chacun des 307, pistes et batterie réunies', () => {
     const instruments = listeDe(entrees, vue());
     const kits = listeDe(entrees, vue({ kits: true }));
-    expect(sons(instruments) + sons(kits)).toBe(281);
+    expect(sons(instruments) + sons(kits)).toBe(307);
     expect(kits.every((e) => e.son.famille === 'kits')).toBe(true);
     expect(instruments.some((e) => e.son.famille === 'kits')).toBe(false);
   });

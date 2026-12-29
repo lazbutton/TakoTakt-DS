@@ -126,6 +126,11 @@ describe('dans la galerie, devant un faux moteur', () => {
   };
   const enPlus = `.sculpter ${nomme(T.faces.dit)}`;
   const tete = (f: number): string => `.sculpter .page ${nomme(T.modeles(FUTS[f]?.[0] ?? ''))}`;
+  /** Son nom ouvre la liste ; un toucher y choisit. */
+  const choisirLeModele = async (f: number, m: number): Promise<void> => {
+    await cliquer(tete(f));
+    await cliquer(`[role=listbox] [role=option]:nth-child(${m + 1})`);
+  };
   const surLeFut = (f: number): Promise<void> => cliquer(`${nomme(SCULPTER.fil.kit)} ${nomme(FUTS[f]?.[0] ?? '')}`);
 
   // --- Les tailles de fenêtre ---------------------------------------------------------------------------------
@@ -300,29 +305,29 @@ describe('dans la galerie, devant un faux moteur', () => {
       await surLeFut(f);
       expect(await lire(`${q('.sculpter .frappe .tete .gauche span')}.textContent`)).toBe(T.titres[f]);
       const noms = NOMS_MODELES[FUTS[f]?.[0] ?? ''] ?? [];
-      // Huit, et ceux que la DS a gagnés : « Tek » partout, « Zap » au Kick et au Tom.
-      expect(noms).toHaveLength(f === 0 || f === 5 ? 10 : 9);
+      // Quatre de l'Atelier, et les trente-deux de la DS.
+      expect(noms).toHaveLength(36);
       for (let m = 0; m < noms.length; m++) {
-        await cliquer(`${tete(f)} [role=radio]:nth-child(${m + 1})`);
+        await choisirLeModele(f, m);
         expect((await reglagesDuFut(f))['fut.modele'] ?? 0, `${f} ${m}`).toBe(m);
-        expect(await lire(`${q(tete(f))}.querySelector('[aria-checked=true]').textContent.trim()`)).toBe(noms[m]);
+        expect(await lire(`${q(tete(f))}.textContent.trim()`)).toBe(noms[m]);
       }
     }
     // À la lecture, rien de plus ne part ; à l'arrêt, la frappe.
     const frappes = (): Promise<number> =>
       lire(`window.sculpter.pont.envoyes.filter((m) => m.type === 'frappe').length`);
     const n = await frappes();
-    await cliquer(`${tete(7)} [role=radio]:nth-child(1)`);
+    await choisirLeModele(7, 0);
     expect(await frappes()).toBe(n);
     await lire(
       `window.sculpter.pont.dire([{ type: 'position', lecture: 0, mesure: 0, temps: 0, pas: 0, pas_morceau: 0, accord: 0, scene: 0, scene_suivante: 255, mesure_scene: 0, tempo: 124 }])`,
     );
     await image();
-    await cliquer(`${tete(7)} [role=radio]:nth-child(2)`);
+    await choisirLeModele(7, 1);
     expect(await frappes()).toBe(n + 1);
     // Un choix, une annulation.
     const avant = await projet();
-    await cliquer(`${tete(7)} [role=radio]:nth-child(3)`);
+    await choisirLeModele(7, 2);
     await annuler();
     expect(await projet()).toEqual(avant);
   });

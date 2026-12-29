@@ -5,7 +5,11 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <iterator>
+#include <new>
 #include <numbers>
+
+#include <fabrique.h>       // source/coeur
 
 namespace atelier::batterie {
 
@@ -17,7 +21,7 @@ constexpr std::int32_t CRETE = 26000;
 
 enum { KICK, CAISSE, CHARLEY };
 
-constexpr double FACTEUR[FAMILLES][MODELES_DS] = {{1.0, 1.6, 0.6, 1.0, 1.0, 1.0}, {1.0, 0.8, 0.35, 1.2, 1.0, 1.0}, {1.0, 0.8, 1.2, 3.0, 1.0, 1.0}};
+constexpr double FACTEUR[FAMILLES][6] = {{1.0, 1.6, 0.6, 1.0, 1.0, 1.0}, {1.0, 0.8, 0.35, 1.2, 1.0, 1.0}, {1.0, 0.8, 1.2, 3.0, 1.0, 1.0}};
 constexpr double METAL[6] = {205.3, 304.4, 369.6, 522.7, 540.0, 800.0};
 
 // La table de sinus de la DS (T_SINUS), remplie avant tout fil du son.
@@ -76,6 +80,11 @@ std::int32_t coef_haut(double fc) noexcept { return static_cast<std::int32_t>(32
 std::int32_t coef_bas(double fc) noexcept { return static_cast<std::int32_t>(32768.0 * (1.0 - std::exp(-2.0 * PI * fc / FREQ_CALCUL_DS))); }
 std::int32_t q15(double x) noexcept { return static_cast<std::int32_t>(32768.0 * x); }
 
+static_assert(FAB_FREQ == FREQ_CALCUL_DS && FAB_FUTS == FAMILLES);
+// (FAB_PREMIER, que le C ne sait pas dire constant : l'essai batterie_ds_echantillon_pour_echantillon le compare.)
+static_assert(premiere_recette(KICK) + std::size(FAB_KICKS) == MODELES_DS && premiere_recette(CAISSE) + std::size(FAB_CAISSES) == MODELES_DS &&
+              premiere_recette(CHARLEY) + std::size(FAB_CHARLEYS) == MODELES_DS);
+
 }  // namespace
 
 double secondes_ds(int famille, int modele, int declin) noexcept [[clang::nonblocking]] {
@@ -86,12 +95,14 @@ double secondes_ds(int famille, int modele, int declin) noexcept [[clang::nonblo
         case CAISSE: s = 0.06 * std::pow(10.0, x); break;
         default: s = 0.025 * std::pow(24.0, x); break;
     }
-    s *= FACTEUR[famille][modele];
+    const fab_recette_t* const recette = fab_recette(famille, modele);
+    s *= recette != nullptr ? static_cast<double>(recette->duree) : FACTEUR[famille][modele];
     const double max = SON_DS_MAX / FREQ_CALCUL_DS;
     return s < 0.02 ? 0.02 : (s > max ? max : s);
 }
 
 double hertz_ds(int famille, int modele, int accord) noexcept [[clang::nonblocking]] {
+    if (const fab_recette_t* const recette = fab_recette(famille, modele); recette != nullptr) return fab_hertz(famille, recette, accord);
     const double x = accord / 127.0, o = (accord - 64) / 64.0;
     if (famille == KICK) return 30.0 * std::pow(4.0, x);
     if (famille == CAISSE) {
@@ -122,6 +133,15 @@ void CalculDs::commencer(const SonDs& son, std::int16_t* ou) noexcept [[clang::n
     const int a = son.accord, t = son.timbre;
     const double s = secondes_ds(son.famille, son.modele, son.declin), f = hertz_ds(son.famille, son.modele, a), tt = t / 127.0;
     n_ = std::clamp(static_cast<int>(s * FREQ_CALCUL_DS), 64, SON_DS_MAX);
+    const fab_recette_t* const recette = fab_recette(son.famille, son.modele);
+    recette_ = recette != nullptr;
+    if (recette_) {
+        // (la même graine que la console : batterie_calculer)
+        const std::uint32_t graine = 0x9E3779B9u ^ static_cast<std::uint32_t>(son.modele * 0x01000193 + son.famille * 0x00A4D3C7);
+        static_assert(sizeof(fabrique_t) <= sizeof(fabrique_) && alignof(fabrique_t) <= 8);
+        fab_commencer(new (fabrique_.data()) fabrique_t, son.famille, recette, a, t, n_, graine, SINUS.data(), TANH.data(), ou);
+        return;
+    }
     e.r = decroissance(s);
     // Un passe-bande à deux pôles, de gain 1 à son centre.
     auto regler_la_bande = [&e](double fc, double q) {
@@ -441,7 +461,14 @@ void CalculDs::rendre(int de, int a) noexcept [[clang::nonblocking]] {
 
 bool CalculDs::avancer(int trames) noexcept [[clang::nonblocking]] {
     while (trames > 0 && fait_ < 2 * n_) {
-        if (fait_ < n_) {
+        if (fait_ < n_ && recette_) {
+            // Ses couches passent l'une après l'autre, sept au plus : une trame de l'une coûte le quart d'une trame des autres sons.
+            // À 2 × SON_DS_MAX (« tout de suite »), elle finit toujours.
+            if (!fab_avancer(std::launder(reinterpret_cast<fabrique_t*>(fabrique_.data())), 4 * trames)) return false;
+            for (int i = 0; i < n_; i++) crete_ = std::max(crete_, std::abs(static_cast<std::int32_t>(ou_[i])));
+            fait_ = n_;
+            gain_ = static_cast<std::int32_t>(std::min<std::int64_t>((static_cast<std::int64_t>(CRETE) << 16) / crete_, 16 << 16));
+        } else if (fait_ < n_) {
             const int k = std::min(trames, n_ - fait_);
             rendre(fait_, fait_ + k);
             fait_ += k;

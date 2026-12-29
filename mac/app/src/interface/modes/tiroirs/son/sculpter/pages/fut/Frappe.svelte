@@ -1,9 +1,10 @@
 <script lang="ts">
-  // La frappe du fût en grand (grille/SculpterFut) : son titre, ses bascules, les huit modèles, puis le dessin du son
+  // La frappe du fût en grand (grille/SculpterFut) : son titre, ses bascules, ses modèles (trente-six : une liste, que
+  // son nom ouvre), puis le dessin du son
   // avec ses deux poignées, la chute de la note et sa vitesse. Tout se lit dans le projet : changer de fût ne refait
   // rien d'autre.
   import { ecrireEnLigne, NOMS_MODELES, reglage, type IdReglage } from '../../../../../../../gen/registre';
-  import { Bouton, Cap, Segments } from '../../../../../../composants/grille';
+  import { Bouton, Cap, Menu, Segments } from '../../../../../../composants/grille';
   import Poignee from '../../../../../../composants/Poignee.svelte';
   import {
     kitDe,
@@ -22,6 +23,9 @@
   import { frappeDessinee, type LireFrappe } from './dessin';
   import { avant, type Face } from './lignes';
 
+  /** Où commencent, dans la liste, ceux de l'Atelier ; après ses quatre, les autres de la DS (modele/futs/ds.ts). */
+  const PREMIER_ATELIER = 4;
+
   interface Props {
     fut: number;
     face: Face;
@@ -38,6 +42,8 @@
   const lire: LireFrappe = (id) => valeurMontree(fut, reglages, id);
 
   let hauteur = $state(0);
+  /** Les modèles ouverts : le bouton d'où ils sortent. */
+  let liste: HTMLElement | null = $state.raw(null);
 
   function choisirModele(m: number): void {
     if (m === modele) return;
@@ -68,6 +74,21 @@
     { cle: 'hauteur', nom: T.frappe.hauteur, la: lire('fut_corps.actif') >= 0.5 },
   ]);
 </script>
+
+{#if liste}
+  <Menu
+    etiquette={T.modeles(nom)}
+    options={modeles}
+    choisi={modele}
+    traits={[PREMIER_ATELIER, PREMIER_ATELIER + 4]}
+    ancre={liste}
+    choisir={choisirModele}
+    fermer={(rendre) => {
+      if (rendre) liste?.focus();
+      liste = null;
+    }}
+  />
+{/if}
 
 <div class="frappe">
   <div class="tete">
@@ -103,14 +124,17 @@
           <li class={{ eteint: !l.la }}><i class={l.cle}></i>{l.nom}</li>
         {/each}
       </ul>
-      <Segments
-        etiquette={T.modeles(nom)}
-        noms={modeles}
-        choisi={modele}
-        choisir={choisirModele}
+      <Bouton
+        icone="bas"
         hauteur={28}
         corps={11}
-      />
+        etiquette={T.modeles(nom)}
+        aria-haspopup="listbox"
+        aria-expanded={liste !== null}
+        onclick={(e) => (liste = e.currentTarget)}
+      >
+        {modeles[modele] ?? ''}
+      </Bouton>
     </div>
   </div>
   <div class="dessin" bind:clientHeight={hauteur}>

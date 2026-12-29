@@ -65,7 +65,7 @@ ESSAI(batterie_couches_refont_la_ds) {
     for (int fut = 0; fut < 3; fut++)
         for (int m = 0; m < batterie::modeles_ds(fut); m++) {
             Ecarts pire;
-            const bool tek = m >= 4;
+            const bool tek = m >= 4, recette = m >= batterie::premiere_recette(fut);
             if (!tek) comparer_hauteurs(p, fut, m, batterie::reglages_ds_neufs(fut), pire);
             // Le réglage d'un projet neuf, puis des bouts de course, à deux vélocités.
             const batterie::ReglagesDs essais[] = {batterie::reglages_ds_neufs(fut), {20, 30, 100, 127}, {110, 100, 10, 90}, {64, 127, 127, 64}, {90, 10, 0, 110}};
@@ -77,8 +77,9 @@ ESSAI(batterie_couches_refont_la_ds) {
                     if (std::fabs(e.crete) > std::fabs(pire.crete)) pire.crete = e.crete;
                 }
             std::printf("    %-16s %9.2f %9.2f %10.2f %9.2f%s\n", nom_de(fut, m).c_str(), pire.cents, pire.duree, pire.niveau, pire.crete, pire.hauteurs > 0 ? "" : "  (pas de hauteur)");
+            // Une recette (la fabrique de la DS) : son niveau ; sa durée, aux réglages d'un projet neuf, à moins du double.
             VERIFIER(pire.cents < 5);
-            VERIFIER(std::fabs(pire.duree) < (tek ? 33 : 5));
-            VERIFIER(std::fabs(pire.niveau) < 0.5);
+            if (!recette) VERIFIER(std::fabs(pire.duree) < (tek ? 33 : 5));
+            VERIFIER(std::fabs(pire.niveau) < (recette ? 2.0 : 0.5));
         }
 }

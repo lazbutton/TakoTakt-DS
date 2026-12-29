@@ -88,12 +88,13 @@ enum { PISTE_ACCORDS, PISTE_BASSE, PISTE_ARPEGE, PISTE_MELODIE, PISTE_BATTERIE }
 #define NB_FUTS 3
 enum { FUT_KICK, FUT_CAISSE, FUT_CHARLEY };
 enum { SON_ACCORD, SON_DECLIN, SON_TIMBRE, SON_VOLUME, NB_SONS_FUT };
-// Les sons au choix de chaque fût (batterie.h) : six pour le kick, cinq
-// pour la caisse et le charley. NB_MODELES_FUT est le plus grand nombre.
-#define NB_MODELES_FUT 6
+// Les sons au choix de chaque fût (batterie.h). NB_MODELES_FUT est le plus
+// grand nombre ; un son de plus va à la fin de ceux de son fût, et se compte ici.
+#define NB_MODELES_FUT 32
 static inline int nb_modeles_fut(int fut)
 {
-    return fut == FUT_KICK ? 6 : 5;
+    (void)fut;
+    return 32;
 }
 
 // Sorties d'une piste (bits)

@@ -121,8 +121,9 @@ enum
     B_ENREGISTRER, B_ENREG_SOUS, B_CHARGER, B_SUPPR_PROJET, B_RENOMMER, B_NOUVEAU, B_DEMO,
     B_LISTE_HAUT, B_LISTE_BAS, B_RETOUR, B_WFC, B_CHERCHER, B_COUPER,
     B_CLAVIER_OK, B_CLAVIER_ANNULER, B_WIFI_FIXE,
-    // La batterie, page Son : les quatre sons du fût choisi, couper un fût
-    B_SON_FUT, B_COUPER_FUT = B_SON_FUT + NB_MODELES_FUT, B_FIN_FUTS = B_COUPER_FUT + NB_FUTS,
+    // La batterie, page Son : couper un fût. (Six places vides devant : les sons du fût y étaient, du temps où
+    // ils tenaient en segments ; la croix d'un chef voyage chez un miroir d'avant, les boutons gardent leur rang.)
+    B_COUPER_FUT = B_WIFI_FIXE + 7, B_FIN_FUTS = B_COUPER_FUT + NB_FUTS,
     B_MODE = B_FIN_FUTS,        // R ⇅ : changer de mode
     // Compo
     B_ONGLET_PAS, B_ONGLET_PISTE,   // Pas : le panneau du pas, ou celui de la piste

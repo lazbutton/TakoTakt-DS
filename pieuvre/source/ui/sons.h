@@ -60,24 +60,46 @@ static bool vue_ouverte(void)
     return *vue_des_sons() && (!batterie_choisie() || futs_vue());
 }
 
-// Sa première page : pour un fût, la carte seule.
+// Sa première page : pour un fût, celle de ses sons à lui (ses modèles), qui
+// prennent la place des derniers préréglages (il y en a bien plus : essais.c
+// le vérifie) ; la carte garde les siennes.
+#define PAGES_MODELES ((NB_MODELES_FUT + SONS_PAGE - 1) / SONS_PAGE)
 static int premiere_page_sons(void)
 {
-    return batterie_choisie() ? pages_usine() : 0;
+    return batterie_choisie() ? pages_usine() - PAGES_MODELES : 0;
 }
 
 // La place du son i de la page, −1 s'il n'y en a pas ; et la page d'une place.
+// (La batterie choisie, une place d'avant la carte est un modèle du fût.)
+static int nb_usine(void)
+{
+    return batterie_choisie() ? nb_modeles_fut(U.fut) : NB_PREREGLAGES;
+}
+
 static int place_dans_page(int page, int i)
 {
-    int k = page * SONS_PAGE + i, u = pages_usine() * SONS_PAGE;
-    if (k < u)
-        return k < NB_PREREGLAGES ? k : -1;
-    return k - u < nb_sons_lab() ? NB_PREREGLAGES + k - u : -1;
+    const int u = pages_usine() * SONS_PAGE;
+    int k = page * SONS_PAGE + i;
+    if (k >= u)
+        return k - u < nb_sons_lab() ? NB_PREREGLAGES + k - u : -1;
+    k -= premiere_page_sons() * SONS_PAGE;
+    return k >= 0 && k < nb_usine() ? k : -1;
 }
 
 static int page_de_place(int k)
 {
-    return k < NB_PREREGLAGES ? k / SONS_PAGE : pages_usine() + (k - NB_PREREGLAGES) / SONS_PAGE;
+    return k < NB_PREREGLAGES ? premiere_page_sons() + k / SONS_PAGE : pages_usine() + (k - NB_PREREGLAGES) / SONS_PAGE;
+}
+
+// Le nom d'un modèle tel que l'écran l'écrit, et celui d'une place d'avant la carte.
+static const char *dire_modele(int f, int m)
+{
+    return dire_pour(NOMS_MODELES[f][borner(m, 0, nb_modeles_fut(f) - 1)], "fût");
+}
+
+static const char *dire_usine(int k)
+{
+    return batterie_choisie() ? dire_modele(U.fut, k) : dire(PREREGLAGES[k].nom);
 }
 
 // Les réglages du son à cette place ; NULL pour un sample (les siens sont dans

@@ -71,7 +71,7 @@ describe('le paquet d’essai, lancé', () => {
     expect(INDEX).toHaveLength(281);
     await p.attendre(
       'tous les sons',
-      `document.querySelector('[data-feuille="sons"] [data-rayon="tous"] .compte')?.textContent === '281'`,
+      `document.querySelector('[data-feuille="sons"] [data-rayon="tous"] .compte')?.textContent === '307'`,
     );
     await p.lire();
     await p.sonne(BASSE, 20);

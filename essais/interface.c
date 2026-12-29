@@ -206,6 +206,19 @@ static bool present(int genre, int id)
     return ui_essai_centre(genre, id, &x, &y);
 }
 
+// La vue des sons d'un fût : la première page de ses modèles ; celle de la carte vient après.
+#define MODELES_PAGE ((NB_PREREGLAGES + 7) / 8 - NB_MODELES_FUT / 8)
+
+// Le fût choisi, sur sa page Son, prend ce modèle, touché dans la vue de ses sons.
+static void choisir_modele(int m)
+{
+    toucher(W_BOUTON, B_SONS);
+    for (int n = 0; n < 40 && ui_essai_sons() != MODELES_PAGE + m / 8; n++)
+        toucher(W_BOUTON, B_PRE_SUIV);
+    toucher(W_PREREGLAGE, m % 8);
+    toucher(W_BOUTON, B_SONS);
+}
+
 static bool accueil_vu;
 
 static void demarrer(void)
@@ -1267,50 +1280,98 @@ static void essai_batterie(void)
     toucher(W_FUT, FUT_CAISSE);
     int na, nb;
     synthe_son_batterie(FUT_CAISSE, &na);
-    toucher(W_BOUTON, B_SON_FUT + 1);
+    toucher(W_BOUTON, B_PRE_SUIV);
     synthe_son_batterie(FUT_CAISSE, &nb);
     VERIFIER(P.batterie.modele[FUT_CAISSE] == 1 && nb != na && ui_essai_fut() == FUT_CAISSE
              && synthe_frappe_en_cours(FUT_CAISSE), "son de la caisse %d, %d puis %d trames, fût %d",
              P.batterie.modele[FUT_CAISSE], na, nb, ui_essai_fut());
     verifier_ecrans();
     capture("batterie-clap");
-    // Le dernier son de la caisse : le cinquième (Tek) ; elle n'en a pas de sixième.
-    toucher(W_BOUTON, B_SON_FUT + nb_modeles_fut(FUT_CAISSE) - 1);
-    VERIFIER(P.batterie.modele[FUT_CAISSE] == 4 && !strcmp(NOMS_MODELES[FUT_CAISSE][4], "Tek")
-             && !present(W_BOUTON, B_SON_FUT + 5),
-             "le dernier son de la caisse : %d ; un sixième : %d", P.batterie.modele[FUT_CAISSE],
-             present(W_BOUTON, B_SON_FUT + 5));
+    // Le dernier son de la caisse, puis › : on revient au premier ; ‹ : au dernier.
+    const int dernier = nb_modeles_fut(FUT_CAISSE) - 1;
+    choisir_modele(dernier);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == dernier && !strcmp(NOMS_MODELES[FUT_CAISSE][dernier], "Claves"),
+             "le dernier son de la caisse : %d", P.batterie.modele[FUT_CAISSE]);
     verifier_ecrans();
-    capture("batterie-caisse-tek");
-    toucher(W_BOUTON, B_SON_FUT);
+    capture("batterie-claves");
+    toucher(W_BOUTON, B_PRE_SUIV);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == 0, "› du dernier son : %d", P.batterie.modele[FUT_CAISSE]);
+    toucher(W_BOUTON, B_PRE_PREC);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == dernier, "‹ du premier son : %d", P.batterie.modele[FUT_CAISSE]);
+    // L tenu : la famille d'à côté, à son premier son.
+    for (int f = 0, m = 0; f < 6; f++)
+    {
+        const int d = batterie_famille_voisine(FUT_CAISSE, f ? m : dernier, 1);
+        int x, y;
+        ui_essai_centre(W_BOUTON, B_PRE_SUIV, &x, &y);
+        image(KEY_L, false, 0, 0);
+        image(KEY_L, true, x, y);
+        image(KEY_L, false, x, y);
+        image(0, false, 0, 0);
+        VERIFIER(P.batterie.modele[FUT_CAISSE] == d, "L et ›, famille %d : son %d au lieu de %d", f, P.batterie.modele[FUT_CAISSE], d);
+        m = d;
+    }
+    choisir_modele(0);
     VERIFIER(P.batterie.modele[FUT_CAISSE] == 0 && P.batterie.modele[FUT_KICK] == 0
              && P.batterie.modele[FUT_CHARLEY] == 0, "les sons des fûts : %d %d %d", P.batterie.modele[0],
              P.batterie.modele[1], P.batterie.modele[2]);
     // Le son déjà choisi, retouché : il se fait entendre, rien ne change.
     attendre(60);
-    toucher(W_BOUTON, B_SON_FUT);
-    VERIFIER(P.batterie.modele[FUT_CAISSE] == 0 && synthe_frappe_en_cours(FUT_CAISSE),
-             "le son retouché : %d, entendu %d", P.batterie.modele[FUT_CAISSE], synthe_frappe_en_cours(FUT_CAISSE));
+    toucher(W_BOUTON, B_SONS);
+    toucher(W_PREREGLAGE, 0);
+    VERIFIER(P.batterie.modele[FUT_CAISSE] == 0 && synthe_frappe_en_cours(FUT_CAISSE) && ui_essai_sons() == MODELES_PAGE,
+             "le son retouché : %d, entendu %d, page %d", P.batterie.modele[FUT_CAISSE], synthe_frappe_en_cours(FUT_CAISSE),
+             ui_essai_sons());
     verifier_ecrans();
+    touche(KEY_B);
+    VERIFIER(ui_essai_sons() < 0 && present(W_BOUTON, B_FUT_SAMPLE), "B ne referme pas la vue des sons du fût");
 
-    titre("Batterie, page Son : le kick a six sons, dont Tek et Zap");
+    titre("Batterie, page Son : chaque fût a trente-deux sons, en quatre pages, puis la carte");
+    for (int f = 0; f < NB_FUTS; f++)
+    {
+        if (ui_essai_fut() != f)
+            toucher(W_FUT, f);
+        toucher(W_BOUTON, B_SONS);
+        for (int page = 0; page < 4; page++)
+        {
+            VERIFIER(ui_essai_sons() == MODELES_PAGE + page, "fût %d : page %d au lieu de %d", f, ui_essai_sons(), MODELES_PAGE + page);
+            for (int i = 0; i < 8; i++)
+            {
+                attendre(40);
+                toucher(W_PREREGLAGE, i);
+                int n = 0;
+                synthe_son_batterie(f, &n);
+                // (les plus courts ont fini avant que le stylet se lève)
+                VERIFIER(P.batterie.modele[f] == page * 8 + i && n > 0 && (synthe_frappe_en_cours(f) || n < FREQ_ECH / 16), "fût %d, son %d : %d, entendu %d", f,
+                         page * 8 + i, P.batterie.modele[f], synthe_frappe_en_cours(f));
+            }
+            verifier_ecrans();
+            char nom[40];
+            snprintf(nom, sizeof(nom), "batterie-sons-%d-%d", f, page + 1);
+            capture(nom);
+            toucher(W_BOUTON, B_PRE_SUIV);
+        }
+        VERIFIER(ui_essai_sons() == MODELES_PAGE + 4, "fût %d : après ses sons, la carte (page %d)", f, ui_essai_sons());
+        touche(KEY_B);
+        choisir_modele(0);
+    }
+
+    titre("Batterie, page Son : Tek et Zap, au kick");
     {
         toucher(W_FUT, FUT_KICK);
         int avant_tek, tek;
         synthe_son_batterie(FUT_KICK, &avant_tek);
-        VERIFIER(ui_essai_fut() == FUT_KICK && present(W_BOUTON, B_SON_FUT + 4) && present(W_BOUTON, B_SON_FUT + 5),
-                 "le kick : fût %d, cinquième son %d, sixième %d", ui_essai_fut(), present(W_BOUTON, B_SON_FUT + 4),
-                 present(W_BOUTON, B_SON_FUT + 5));
+        VERIFIER(ui_essai_fut() == FUT_KICK, "le kick : fût %d", ui_essai_fut());
         // Le sixième, Zap : choisi, entendu, sa forme dessinée.
         attendre(60);
-        toucher(W_BOUTON, B_SON_FUT + 5);
+        choisir_modele(5);
         VERIFIER(P.batterie.modele[FUT_KICK] == 5 && synthe_frappe_en_cours(FUT_KICK)
                  && strcmp(NOMS_MODELES[FUT_KICK][5], "Zap") == 0, "son du kick %d, entendu %d",
                  P.batterie.modele[FUT_KICK], synthe_frappe_en_cours(FUT_KICK));
         verifier_ecrans();
         capture("batterie-zap");
         attendre(60);
-        toucher(W_BOUTON, B_SON_FUT + 4);
+        choisir_modele(4);
         const int16_t *son = synthe_son_batterie(FUT_KICK, &tek);
         // Tenu plein son premier quart : au cinquième de sa durée, il est encore à sa crête.
         int crete = 0;
@@ -1321,12 +1382,11 @@ static void essai_batterie(void)
                  P.batterie.modele[FUT_KICK], synthe_frappe_en_cours(FUT_KICK), crete);
         verifier_ecrans();
         capture("batterie-tek");
-        toucher(W_BOUTON, B_SON_FUT);
+        choisir_modele(0);
         VERIFIER(P.batterie.modele[FUT_KICK] == 0, "le kick ne revient pas à son premier son (%d)",
                  P.batterie.modele[FUT_KICK]);
         toucher(W_FUT, FUT_CAISSE);
-        VERIFIER(ui_essai_fut() == FUT_CAISSE && P.batterie.muets == 0 && present(W_BOUTON, B_SON_FUT + 4)
-                 && !present(W_BOUTON, B_SON_FUT + 5), "la caisse : fût %d, coupés %d", ui_essai_fut(), P.batterie.muets);
+        VERIFIER(ui_essai_fut() == FUT_CAISSE && P.batterie.muets == 0, "la caisse : fût %d, coupés %d", ui_essai_fut(), P.batterie.muets);
         verifier_ecrans();
     }
 
@@ -1817,15 +1877,17 @@ static void essai_cibles(void)
     cibles_compo("Son, un sample");
     toucher(W_PISTE, PISTE_BATTERIE);
     cibles_compo("Son, la batterie");
-    // Chaque fût : le kick a six sons à toucher, les autres cinq.
+    // Chaque fût, sa page puis la vue de ses sons.
     for (int f = 0; f < NB_FUTS; f++)
     {
         if (ui_essai_fut() != f)
             toucher(W_FUT, f);
-        VERIFIER(present(W_BOUTON, B_SON_FUT + 4) && present(W_BOUTON, B_SON_FUT + 5) == (f == FUT_KICK),
-                 "le cinquième et le sixième son du fût %d", f);
         snprintf(ou, sizeof(ou), "Son, la batterie, fût %d", f);
         cibles_compo(ou);
+        toucher(W_BOUTON, B_SONS);
+        snprintf(ou, sizeof(ou), "Son, la batterie, les sons du fût %d", f);
+        cibles_compo(ou);
+        toucher(W_BOUTON, B_SONS);
     }
     if (ui_essai_fut() != FUT_KICK)
         toucher(W_FUT, FUT_KICK);

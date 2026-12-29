@@ -21,16 +21,21 @@ static bool onglet_grain(void)
 // La ligne du son : ‹, son nom (et le type d'un sample du Lab), › ; le chevron dit qu'elle s'ouvre. Le toucher ouvre la vue des sons, dont la ligne est à elle
 // (ligne_des_sons, page_sons.h) : mêmes boutons, mêmes places.
 #define LIGNE_SON_Y 28
-static void fleche_du_son(int id, int x, int cx, int sens)
+static void fleche_a(int id, int x, int y, int cx, int sens)
 {
-    ajouter(W_BOUTON, id, x, LIGNE_SON_Y, 30, 22);
+    ajouter(W_BOUTON, id, x, y, 30, 22);
     const bool f = focus(W_BOUTON, id);
     if (!zone(cle(W_BOUTON, id), sig(f, x)))
         return;
-    const vue_t V = place_neuve(BAS, x, LIGNE_SON_Y, 30, 22);
+    const vue_t V = place_neuve(BAS, x, y, 30, 22);
     if (f)
-        croix_cadre(&V, x, LIGNE_SON_Y, 30, 22);
-    chevron(&V, PX(cx), PX(39), sens, CLAIR);
+        croix_cadre(&V, x, y, 30, 22);
+    chevron(&V, PX(cx), PX(y + 11), sens, CLAIR);
+}
+
+static void fleche_du_son(int id, int x, int cx, int sens)
+{
+    fleche_a(id, x, LIGNE_SON_Y, cx, sens);
 }
 
 static void ligne_du_son(const char *nom)

@@ -1,10 +1,12 @@
 // La liste des sons du bras choisi : ses familles, et douze noms par page, sous leur ciel de douze étoiles. Un doigt passe
 // de l'un à l'autre et chacun s'entend ; le dernier est pris quand il se lève. Parcourir une famille n'écrit rien. Un kit
-// n'a que des kits, et la pieuvre à la batterie.
+// n'a que des kits, et la pieuvre à la batterie ; ouverte depuis DRUM, elle montre les sons de ce fût-là : ses modèles, et le
+// sien dans chaque kit.
 import type { Entree } from '../../../ecrans/sonotheque/catalogue';
 import { nomSansVariation } from '../../../ecrans/sonotheque/charger';
 import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
 import { atelier } from '../../../etat/atelier.svelte';
+import { futs } from '../../../etat/futs.svelte';
 import { auCiel, CIEL, CONSTELLATIONS, etoileSous, sonsDe } from '../../../etabli/sections/sound/ciel';
 import { court } from '../../../pupitre/ecrans/lettres.js';
 import { pageDuCiel } from '../../../pupitre/pages';
@@ -18,6 +20,15 @@ import { cielEpure } from '../../sound/epure';
 import { lacher, viser } from '../../sound/essayer';
 import { montre, sound } from '../../sound/etat.svelte';
 import { enHaut } from '../../sound/haut';
+import {
+  lacherLeSon,
+  nomDansLaListe,
+  ouEstIl,
+  parcoursDuFut,
+  sonsDuRayon,
+  viserUnSon,
+  type Rayon,
+} from '../../sound/fut.svelte';
 import { parcours } from '../../sound/parcours.svelte';
 import { COLONNES, laPage, LIGNES, nomSous, PAR_PAGE, pagesDe, placeDuNom } from '../../sound/sons';
 import type { Teinte } from '../../toile';
@@ -34,16 +45,59 @@ const NUMERO = 30;
 const CIEL_NU = cielEpure();
 const ceux = (): readonly Entree[] => sonsDe(sound.kit ? 'kits' : (CONSTELLATIONS[parcours.ou.famille] ?? ''));
 
+/** Ce que la feuille montre : des noms, celui qu'on a, ce que fait un doigt sur l'un d'eux, et ses pages. */
+interface Liste {
+  readonly noms: readonly string[];
+  /** Le rang de celui qu'on a ; −1 : pas dans cette liste. */
+  readonly sien: number;
+  readonly page: number;
+  readonly aller: (page: number) => void;
+  /** « rang » null : entre deux. */
+  readonly viser: (rang: number | null, debut: boolean, dehors: boolean) => void;
+  readonly lacher: (annule: boolean) => void;
+}
+/** Ouverte depuis DRUM : le fût seul. */
+const duFut = (): boolean => sound.kit && sound.groupe.id === 'fut';
+function laListe(): Liste {
+  if (duFut()) {
+    const { rayon, page } = parcoursDuFut.ou;
+    const l = sonsDuRayon(futs.choisi, rayon);
+    const la = ouEstIl(montre(), atelier.piste, futs.choisi);
+    return {
+      noms: l.map((s) => court(nomDansLaListe(s), 16)),
+      sien: la.rayon === rayon ? la.rang : -1,
+      page,
+      aller: (n) => parcoursDuFut.aller(rayon, n),
+      viser: (rang, debut, dehors) => viserUnSon(rang === null ? null : (l[rang] ?? null), debut, dehors),
+      lacher: lacherLeSon,
+    };
+  }
+  const l = ceux();
+  const { famille, page } = parcours.ou;
+  // Un son de la DS n'a pas d'origine : celui dont il est proche porte son nom.
+  const sien = sonotheque.deLaPiste(montre(), atelier.piste)?.son.id;
+  return {
+    noms: l.map((e) => court(nomSansVariation(e.son.nom), 16)),
+    sien: l.findIndex((e) => e.son.id === sien),
+    page,
+    aller: (n) => parcours.aller(famille, n),
+    viser: (rang, debut, dehors) => viser(rang === null ? null : (l[rang] ?? null), debut, dehors),
+    lacher,
+  };
+}
+
 export const feuille: Page = {
   besoins: () => ({ page: 7 * RANGEE, bande: 0, rail: true }),
   dessiner(X, y, h) {
     const teinte = couleurDuBras(bras.place);
     const doigt = DOIGT / X.E.s;
-    const hf = sound.kit ? 0 : 2 * Math.max(h * 0.135, doigt);
+    const hf = duFut() ? Math.max(h * 0.135, doigt) : sound.kit ? 0 : 2 * Math.max(h * 0.135, doigt);
     const hb = Math.max(h * 0.145, doigt);
-    if (hf > 0) lesFamilles(X, y, hf, teinte);
-    lesNoms(X, y + hf, h - hf - hb, teinte);
-    leBas(X, y + h - hb, hb, teinte);
+    if (duFut()) lesRayons(X, y, hf, teinte);
+    else if (hf > 0) lesFamilles(X, y, hf, teinte);
+    const l = laListe();
+    lesNoms(X, y + hf, h - hf - hb, teinte, l);
+    leBas(X, y + h - hb, hb, teinte, l);
   },
   dessin() {
     if (sound.kit) return quiJoueDuKit();
@@ -90,19 +144,24 @@ function lesFamilles(X: Contexte, y: number, h: number, teinte: Teinte): void {
   }
 }
 
-function lesNoms(X: Contexte, y: number, h: number, teinte: Teinte): void {
+/** Les deux rayons d'un fût : ses modèles, les kits. */
+function lesRayons(X: Contexte, y: number, h: number, teinte: Teinte): void {
+  const l = LARGE / 2;
+  for (const [i, nom] of [T.duFut.modeles, T.duFut.kits].entries()) {
+    const [x, rayon] = [MARGE + i * l, i as Rayon];
+    choix(X.E, x + l / 2, y + h / 2 - 6, nom, rayon === parcoursDuFut.ou.rayon, { teinte });
+    X.cible(x, y, l, h, { nom: `rayon ${i + 1}`, faire: () => parcoursDuFut.aller(rayon, 0) });
+  }
+}
+
+function lesNoms(X: Contexte, y: number, h: number, teinte: Teinte, { noms, sien, page, ...l }: Liste): void {
   const { E } = X;
-  const l = ceux();
-  const { page } = parcours.ou;
-  // Un son de la DS n'a pas d'origine : celui dont il est proche porte son nom.
-  const sien = sonotheque.deLaPiste(montre(), atelier.piste)?.son.id;
   const [lc, r] = [LARGE / COLONNES, h / LIGNES];
-  for (const { rang, x: e } of laPage(l, page)) {
+  for (const { rang, x: nom } of laPage(noms, page)) {
     const [c, k] = placeDuNom(rang);
-    const nom = court(nomSansVariation(e.son.nom), 16);
     const z = Math.min(1.6, (lc - 8) / largeurMot(nom, 1));
     const [x, m] = [MARGE + c * lc + 4, y + (k + 0.5) * r];
-    const la = e.son.id === sien;
+    const la = rang === sien;
     const w = mot(E, x, m - 2.5 * z - 1, nom, { z, n: la ? BLANC : CLAIR });
     if (la) sous(E, x, x + w, m + 8, { n: BLANC, teinte });
   }
@@ -110,17 +169,15 @@ function lesNoms(X: Contexte, y: number, h: number, teinte: Teinte): void {
     nom: 'les noms',
     suivre(u, v, debut) {
       const [a, b] = [(u - MARGE) / LARGE, (v - y) / h];
-      const rang = nomSous(l.length, page, a, b);
-      viser(rang === null ? null : (l[rang] ?? null), debut, a < -0.02 || a > 1.02 || b < -0.05 || b > 1.05);
+      l.viser(nomSous(noms.length, page, a, b), debut, a < -0.02 || a > 1.02 || b < -0.05 || b > 1.05);
     },
-    lacher,
+    lacher: l.lacher,
   });
 }
 
-function leBas(X: Contexte, y: number, h: number, teinte: Teinte): void {
-  const n = pagesDe(ceux().length);
+function leBas(X: Contexte, y: number, h: number, teinte: Teinte, { noms, page, aller }: Liste): void {
+  const n = pagesDe(noms.length);
   const m = y + h / 2 - 5;
-  const { famille, page } = parcours.ou;
   const libre = n > 1 ? LARGE - n * NUMERO : LARGE;
   mot(X.E, MARGE + libre / 2, m, T.fini, { n: BLANC, a: 'c' });
   X.cible(MARGE, y, libre, h, { nom: 'fini', faire: () => bras.fermer() });
@@ -128,6 +185,6 @@ function leBas(X: Contexte, y: number, h: number, teinte: Teinte): void {
   for (let i = 0; i < n; i++) {
     const x = MARGE + libre + i * NUMERO;
     choix(X.E, x + NUMERO / 2, m, String(i + 1), i === page, { z: 2, teinte, n: MOT });
-    X.cible(x, y, NUMERO, h, { nom: `page ${i + 1}`, faire: () => parcours.aller(famille, i) });
+    X.cible(x, y, NUMERO, h, { nom: `page ${i + 1}`, faire: () => aller(i) });
   }
 }

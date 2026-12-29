@@ -37,7 +37,10 @@ constexpr int FUTS = 8;
 constexpr double FREQUENCE = 48000, SECONDES = 6;
 constexpr std::array<const char*, FUTS> NOMS = {"Kick", "Snare", "Hat", "Open", "Clap", "Tom", "Perc", "Ride"};
 // Dans l'ordre où l'app les montre.
-constexpr std::array<const char*, 8> KITS = {"beton", "forge", "neon", "orage", "crypte", "cabane", "velours", "poussiere"};
+// Les huit premiers d'abord : ce sont les rangées d'un contrôleur à huit pads. Puis ceux d'outils/kits_usine.py, dans son ordre.
+constexpr std::array<const char*, 34> KITS = {
+    "beton", "forge", "neon", "orage", "crypte", "cabane", "velours", "poussiere",
+    "909", "808", "707", "606", "salon", "puce", "trappe", "boule", "friche", "tunnel", "acidule", "usine", "transe", "terreur", "teuf", "marteau", "stade", "amen", "kingston", "sous_sol", "repete", "havane", "savane", "vinyle", "broyeur", "verglas"};
 
 bool lire_texte(const fs::path& chemin, std::string& t) {
     std::ifstream f(chemin, std::ios::binary);

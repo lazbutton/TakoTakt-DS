@@ -96,7 +96,7 @@ static const char *son_dit(int c)
         return dire("3 fûts");
     const int f = c - COUPURE_FUT;
     const char *sample = futs_nom_sample(f);     // (lot_futs.h)
-    return sample ? sample : dire(NOMS_MODELES[f][borner(P->batterie.modele[f], 0, nb_modeles_fut(f) - 1)]);
+    return sample ? sample : dire_modele(f, P->batterie.modele[f]);
 }
 
 // Les pas allumés d'une cible dans la page qui joue (en bits), et celui qui
