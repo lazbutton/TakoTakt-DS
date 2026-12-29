@@ -10,7 +10,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `page.ts`                       | **le contrat d'une page** et d'une feuille : à lire d'abord                                                                           |
 | `pages/<nom>/page.ts`           | une page, trouvée seule : `tracks`, `steps`, `sound`, `chords`, `scenes`, `touch`, `mix`, `view`                                      |
-| `feuilles/<nom>/feuille.ts`     | ce qui s'ouvre à la place d'une page (`bras.ouvrir(nom)`) : `type`, `neuf`, `panne`, `scene`, `song`                                  |
+| `feuilles/<nom>/feuille.ts`     | ce qui s'ouvre à la place d'une page (`bras.ouvrir(nom)`) : `type`, `plus`, `neuf`, `panne`, `scene`, `song`                          |
 | `etat.svelte.ts`                | `bras` : le mode, l'onglet, la feuille, la croix (LE cadre de l'écran)                                                                |
 | `traits.ts`, `signes.ts`        | dessiner l'interface : `trait`, `mot`, `lib`, `nombre`, `choix`, `sous`, `cadre`… sous les noms de la maquette ; les teintes des bras |
 | `doigts.ts`                     | ce que fait une cible (`Actes`) : toucher, tenir, glisser, être suivie, jouer                                                         |
