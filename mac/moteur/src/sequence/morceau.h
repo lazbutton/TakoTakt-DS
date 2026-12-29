@@ -132,6 +132,9 @@ public:
     std::uint16_t muets = 0, seules = 0;    // tranche.muet et tranche.solo ; fut_jeu.muet et fut_jeu.solo de la batterie
     // piste.sorte : les pistes qui sont des kits, un bit par tranche. La batterie l'est toujours.
     std::uint16_t kits = 1u << BATTERIE;
+    // piste.imprime : les instruments que jouent leurs boucles imprimées (S642), un bit par tranche. Leurs pas ne font plus de
+    // notes ; leurs verrous, qui mènent encore le fader et les envois, restent.
+    std::uint16_t imprimees = 0;
     // fut_jeu.muet et fut_jeu.solo des autres kits, par tranche. Aucune scène ne les change : ils n'ont pas de cible.
     std::array<std::uint8_t, TRANCHES> futs_muets{}, futs_seuls{};
     // fut_jeu.longueur : la boucle de chaque fût, en pas ; 0 : celle de son motif. Et fut_huit.accord, sa hauteur : un fill
@@ -154,6 +157,7 @@ public:
     }
 
     bool est_un_kit(int tranche) const noexcept [[clang::nonblocking]] { return (kits >> tranche & 1) != 0; }
+    bool est_imprimee(int tranche) const noexcept [[clang::nonblocking]] { return (imprimees & ~kits) >> tranche & 1; }
     // Cette rangée est celle de sa piste, telle qu'elle est : d'un kit, les fûts ; d'un instrument, les pas.
     bool vit(int voie) const noexcept [[clang::nonblocking]] { return est_un_fut(voie) == est_un_kit(piste_de(voie)); }
     // Un fût d'un kit de plus est écouté seul : ce qui n'est pas isolé comme lui se tait.

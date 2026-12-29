@@ -34,6 +34,10 @@ class Live;
 namespace batterie {
 struct EchantillonTenu;
 }
+namespace impression {
+class Lecteur;
+struct BoucleTenue;
+}
 namespace voix {
 class SynthePlugin;
 namespace osc {
@@ -56,6 +60,9 @@ struct Kit {
 
 class Tranche {
 public:
+    // L'attente la plus longue d'une tranche : huit effets parmi les plus en retard. Au-delà, plus rien ne s'aligne.
+    static constexpr int ATTENTE_MAX = 16384 - TOUR;
+
     // « instrument » : nul pour un retour ou le général, qui traitent ce qu'on met dans leur entrée. Celui de la tranche 4
     // est un kit, et le reste ; celui d'une autre piste laisse sa place à un kit quand elle en devient un.
     Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> instrument);
@@ -97,6 +104,8 @@ public:
     const batterie::EchantillonTenu* poser_echantillon(int fut, const batterie::EchantillonTenu* e) noexcept [[clang::nonblocking]];
     // Un sample que plus aucune frappe ne lit, à libérer hors du fil du son ; nul : aucun.
     const batterie::EchantillonTenu* echantillon_rendu() noexcept [[clang::nonblocking]];
+    // Une boucle imprimée d'une de ses variations (nulle : elle n'en a plus). Rend celle d'avant, à libérer hors du fil du son.
+    impression::BoucleTenue* poser_boucle(int variation, impression::BoucleTenue* b) noexcept [[clang::nonblocking]];
     // Le son du Lab que jouent ses voix (nul : leur oscillateur). Une note qui sonne y passe au lot suivant, sans claquer :
     // celui d'avant, que cette méthode rend, ne se lit plus. À libérer hors du fil du son.
     const voix::osc::SonDePisteTenu* poser_son(const voix::osc::SonDePisteTenu* son) noexcept [[clang::nonblocking]] { return std::exchange(son_, son); }
@@ -192,6 +201,7 @@ private:
     Kit* kit_ = nullptr;                        // elle est un kit ; à elle aussi
     voix::SynthePlugin* synthe_ = nullptr;      // son synthé en plugin ; à elle aussi
     Instrument* joue_ = nullptr;                // l'un des trois
+    impression::Lecteur* imprime_ = nullptr;    // ses boucles imprimées, par-dessus ce que joue le clavier ; nul : jamais eu
     effets::Chaine chaine_;
     mixage::Fader fader_;
     const PlanGrille* plan_ = nullptr;

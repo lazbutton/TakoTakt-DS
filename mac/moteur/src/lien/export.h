@@ -29,6 +29,13 @@ struct Demande {
     ds::ConsoleDS* console = nullptr;       // celle du moteur, prêtée à un export du même programme
 };
 
+// Une impression (PRINT, S642) : un bras rendu en boucles (impression/imprimer.h).
+struct AImprimer {
+    std::string vers;
+    std::uint8_t tranche = 0, variations = 0;       // un bit par variation
+    std::uint32_t impulsions = 0;
+};
+
 class Export {
 public:
     Export() = default;
@@ -41,6 +48,11 @@ public:
     virtual bool en_cours() const = 0;
     // « projet » : ses trames, de projet_debut à projet_fin.
     virtual bool lancer(std::vector<std::uint8_t> projet, const Demande& demande, std::string& pourquoi) = 0;
+    // De même, une impression : il n'y a qu'un rendu à la fois. Un téléphone n'imprime pas, il n'a pas de plugin.
+    virtual bool imprimer(std::vector<std::uint8_t>, const AImprimer&, std::string& pourquoi) {
+        pourquoi = "this device cannot print";
+        return false;
+    }
     // De quoi le suivre : à surveiller, puis lire() quand il y a quelque chose.
     virtual int fd() const = 0;
 
@@ -56,14 +68,14 @@ public:
 
 protected:
     // Ce qui l'empêcherait de partir, le même des deux façons ; vide : rien.
-    std::string refus(const Demande& demande) const;
+    std::string refus(const std::string& vers) const;
     std::string vers_;
 };
 
-inline std::string Export::refus(const Demande& demande) const {
+inline std::string Export::refus(const std::string& vers) const {
     if (en_cours()) return "un export est déjà en cours";
     // Un chemin relatif le serait au dossier du moteur, que l'app ne connaît pas.
-    if (demande.vers.empty() || demande.vers[0] != '/') return "le chemin de l'export doit être entier";
+    if (vers.empty() || vers[0] != '/') return "le chemin de l'export doit être entier";
     return {};
 }
 
@@ -73,11 +85,14 @@ public:
     bool ici() const override { return false; }
     bool en_cours() const override { return pid_ > 0; }
     bool lancer(std::vector<std::uint8_t> projet, const Demande& demande, std::string& pourquoi) override;
+    bool imprimer(std::vector<std::uint8_t> projet, const AImprimer& d, std::string& pourquoi) override;
     int fd() const override { return dit_; }
     Etat lire() override;
     void abandonner() override { arreter(); }
 
 private:
+    // Lance ce programme avec ces mots, et lui donne le projet sur son entrée.
+    bool partir(std::vector<std::uint8_t> projet, const std::string& vers, std::vector<std::string> mots, std::string& pourquoi);
     void arreter();
     pid_t pid_ = -1;
     std::thread ecrit_;             // donne le projet, plus grand que ne le garde un tuyau, sans faire attendre personne

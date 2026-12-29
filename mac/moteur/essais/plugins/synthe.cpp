@@ -18,6 +18,7 @@
 #include <dlfcn.h>
 
 #include "essai.h"
+#include "impression/imprimer.h"
 #include "lien/regie.h"
 #include "mesures/banc.h"
 #include "moteur_lance.h"
@@ -485,6 +486,78 @@ ESSAI(plugins_synthe_l_export_rend_ce_qu_on_entend) {
     }
     par_l_app[0].resize(par_l_app[1].size());
     VERIFIER(niveaux(par_l_app[1]).crete_db > -30 && nul_db(par_l_app[0], par_l_app[1]) > -20);
+}
+
+// PRINT (S642) : le bras rendu en une boucle, son retard rattrapé, l'une contre l'autre à la trame près ; deux fois les mêmes
+// octets ; puis par la prise, pendant qu'un autre projet est là.
+ESSAI(plugins_synthe_s_imprime_a_sa_place) {
+    const DesPlugins ici({"synthes"});
+    const std::vector<msg::Message> accords = {msg::Reglage{reg::tranche::morceau, 0, id::morceau_nb_accords, 1}, msg::Reglage{reg::tranche::morceau, 0, id::accord_duree, 4}};
+    const std::vector<msg::Message> morceau = un_duo(SYNTHE, etat_du_synthe({{SOUND, 1}, {RELEASE, 0.05}, {LATE, 0.1}, {LEVEL, 0.6}}), accords, 50);
+    std::vector<std::uint8_t> trames;
+    chacun(morceau, [&trames](const auto& x) { msg::coder(x, trames); });
+    // La liste des plugins, que l'autre processus prend au moteur qui le lance.
+    essais::Moteur moteur;
+    App app;
+    VERIFIER(moteur.lancer() && app.connecter(moteur.chemin) && app.saluer());
+    dire_tout(app, morceau);
+    msg::PluginDit la;
+    VERIFIER(app.guetter(la, [](const msg::PluginDit& x) { return x.presence == LA && x.emplacement == LUI; }));
+
+    std::vector<msg::PisteImprimee> faites[2];
+    std::string pourquoi;
+    for (auto& f : faites) VERIFIER(impression::imprimer(trames, {0, 96, {0}}, f, pourquoi));
+    VERIFIER_TEXTE(pourquoi, "");
+    VERIFIER(faites[0].size() == 1 && faites[1].size() == 1);
+    if (faites[0].size() != 1 || faites[1].size() != 1) return;
+    VERIFIER(faites[0][0].octets.octets == faites[1][0].octets.octets && faites[0][0].trames == 96000);
+    // Le vivant et l'imprimé, au même tour : le quatrième, celui qui s'est rendu.
+    std::vector<msg::Message> avec = accords;
+    avec.emplace_back(faites[0][0]);
+    avec.emplace_back(msg::Reglage{0, 0, id::piste_imprime, 1});
+    Dossier d;
+    Signal sons[2];
+    for (int k = 0; k < 2; k++) {
+        std::vector<std::uint8_t> t = trames;
+        if (k == 1) {
+            t.clear();
+            chacun(un_duo("", {}, avec, 50), [&t](const auto& x) { msg::coder(x, t); });
+        }
+        outils::Rendu quoi;
+        quoi.pistes = true;
+        quoi.mesures = 5;
+        quoi.format = outils::FormatWav::flottant32;
+        outils::Rendus faits;
+        const std::string vers = d / std::to_string(k);
+        VERIFIER(outils::rendre_projet(t, vers, quoi, faits, pourquoi));
+        const Signal tout = lire_wav(vers + "/1 " + outils::nom_de_tranche(0) + ".wav").gauche;
+        VERIFIER(tout.size() >= 4 * 96000);
+        if (tout.size() < 4 * 96000) return;
+        sons[k] = {tout.begin() + 3 * 96000 + 480, tout.begin() + 4 * 96000 - 480};
+    }
+    const double nul = nul_db(sons[1], sons[0]);
+    std::printf("    l'imprimé contre le vivant : %.1f dB, %zu Ko\n", nul, faites[0][0].octets.octets.size() / 1000);
+    VERIFIER(niveaux(sons[0]).crete_db > -30 && nul < -25);
+    VERIFIER(retard_de(sons[1], sons[0], 512) == 0);
+
+    // Par la prise : ses boucles, les mêmes ; un projet vide l'arrête ; un second rendu en même temps se refuse.
+    app.envoyer(msg::Imprimer{7, 0, 96, 1, {trames}});
+    app.envoyer(msg::Imprimer{8, 0, 96, 1, {trames}});
+    msg::ImpressionFinie fini;
+    VERIFIER(app.guetter(fini) && fini.jeton == 8 && fini.ok == 0 && !fini.texte.empty());
+    msg::Imprimee b;
+    VERIFIER(app.guetter(b) && b.jeton == 7 && b.variation == 0 && b.octets.octets == faites[0][0].octets.octets);
+    VERIFIER(app.guetter(fini) && fini.jeton == 7 && fini.ok == 1);
+    app.envoyer(msg::Imprimer{9, 0, 96, 1, {trames}});
+    app.envoyer(msg::Imprimer{9, 0, 0, 0, {}});
+    VERIFIER(app.guetter(fini) && fini.jeton == 9 && fini.ok == 0);
+    // Il plante à la première note : l'impression le dit, et la musique n'en sait rien.
+    std::vector<std::uint8_t> plante;
+    chacun(un_duo(SYNTHE, etat_du_synthe({{ODD, 1}}), accords, 50), [&plante](const auto& x) { msg::coder(x, plante); });
+    app.envoyer(msg::Imprimer{10, 0, 96, 1, {plante}});
+    VERIFIER(app.guetter(fini) && fini.jeton == 10 && fini.ok == 0 && !fini.texte.empty());
+    app.envoyer(msg::AuRevoir{});
+    VERIFIER(moteur.attendre_fin() == 0);
 }
 
 ESSAI(plugins_synthe_plante_et_la_musique_repart_sans_lui) {

@@ -1,6 +1,7 @@
 // Le projet ouvert et son histoire : faire, annuler, rétablir. Chaque pas rend les messages à envoyer au moteur.
 import type { MessageVersMoteur } from '../gen/protocole';
-import { compiler, compilerOperation } from './compiler';
+import { compiler, compilerEcart, compilerOperation } from './compiler';
+import { RIEN_NE_MANQUE, type Machine } from './imprimer';
 import { appliquer, differences, type Operation } from './operations';
 import { pluginDe, type Json, type Projet } from './projet';
 
@@ -47,13 +48,22 @@ export class Historique {
 
   /** Les messages du projet entier : à l'ouverture, ou quand le moteur est relancé. */
   tout(): Messages {
-    return compiler(this.courant);
+    return compiler(this.courant, this.machine);
+  }
+
+  /** Ce que cette machine sait jouer : un bras à qui il manque un plugin y joue son impression (imprimer.ts). */
+  private machine = RIEN_NE_MANQUE;
+  /** Elle change : ce qu'il faut en dire au moteur, qui a déjà le morceau. */
+  jouerSur(machine: Machine): Messages {
+    const avant = this.machine;
+    this.machine = machine;
+    return avant === machine ? [] : compilerEcart(this.courant, this.courant, machine, avant);
   }
 
   /** Fait une opération. Celles d'un même geste, à la suite, s'annulent d'un coup : donner le même nom à toutes
    * (un par appui), et finirGeste au relâchement. */
   faire(o: Operation, geste?: string): Messages {
-    const { projet, inverse, messages } = compilerOperation(this.courant, o);
+    const { projet, inverse, messages } = compilerOperation(this.courant, o, this.machine);
     if (geste === undefined || this.geste?.nom !== geste) this.geste = null;
     if (projet === this.courant) return [];
     const avant = this.courant;
@@ -141,7 +151,7 @@ export class Historique {
   }
 
   private passer(o: Operation): Messages {
-    const { projet, messages } = compilerOperation(this.courant, o);
+    const { projet, messages } = compilerOperation(this.courant, o, this.machine);
     this.courant = projet;
     return messages;
   }

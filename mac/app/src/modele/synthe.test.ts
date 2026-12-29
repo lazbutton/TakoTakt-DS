@@ -22,7 +22,7 @@ import {
   projetNeuf,
   SYNTHE,
   valeurDe,
-  VERSION_PROJET,
+  VERSION_DES_SYNTHES,
   type Effet,
   type FichierSon,
   type Operation,
@@ -74,7 +74,7 @@ describe('un synthé en plugin', () => {
 
   it('s’écrit en version 7, et se relit ; sans lui, pas un octet ne change', () => {
     const p = faire(neuf, poser(synthe('QUJD')));
-    expect([versionDe(neuf), versionDe(p), VERSION_PROJET]).toEqual([2, 7, 7]);
+    expect([versionDe(neuf), versionDe(p), VERSION_DES_SYNTHES]).toEqual([2, 7, 7]);
     expect(lireProjet(ecrireProjet(p))).toEqual(p);
     expect(ecrireProjet(lireProjet(ecrireProjet(p)))).toBe(ecrireProjet(p));
     expect(ecrireProjet(faire(p, poser(null)))).toBe(ecrireProjet(neuf));

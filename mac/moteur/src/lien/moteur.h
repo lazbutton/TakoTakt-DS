@@ -185,6 +185,8 @@ private:
     void noter_les_places();
     void lancer_export(const msg::Exporter& e, bool deroule);
     void suivre_export();
+    void imprimer(const msg::Imprimer& m);
+    void finir_impression(bool bon, const std::string& texte);
     void abandonner_export(const std::string& pourquoi);
     // L'export d'un morceau qui a une piste du côté de la DS, dans ce programme : la musique s'arrête, il prend la console, et
     // la rend. Entre-temps rien ne se joue.
@@ -308,6 +310,12 @@ private:
 
     std::optional<Chantier> chantier_;
     std::unique_ptr<Export> export_;
+    // L'impression qui se fait dans export_, à sa place : à qui répondre, et le fichier où l'autre processus met ses boucles.
+    struct Impression {
+        std::uint32_t jeton = 0;
+        std::string vers;
+    };
+    std::optional<Impression> impression_;
     batterie::Ondes ondes_;                 // l'onde d'un fût, calculée dans un fil à elle
 
     plugins::Lieux lieux_;

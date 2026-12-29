@@ -1,5 +1,5 @@
 {
-  "fiche": "S04, S07, S21, S116, S301, S510",
+  "fiche": "S04, S07, S21, S116, S301, S510, S642",
   "quoi": "La piste, son motif, ses pas ; les frappes d’un kit (un pas d’un fût).",
   "modules": [
     {
@@ -9,7 +9,8 @@
       "code": 8,
       "reglages": [
         {"n": 0, "id": "cote", "nom": "Side", "genre": "choix", "choix": ["DS", "Atelier"], "defaut": 1, "note": "The DS / Atelier button: who plays this track."},
-        {"n": 1, "id": "sorte", "nom": "Type", "genre": "choix", "choix": ["Instrument", "Kit"], "defaut": 0, "note": "Kit: the track plays eight drums and their hits, like Drums, instead of an instrument and its steps. Drums (slot 4) is a kit whatever it says. An extra kit is always played by the Atelier."}
+        {"n": 1, "id": "sorte", "nom": "Type", "genre": "choix", "choix": ["Instrument", "Kit"], "defaut": 0, "note": "Kit: the track plays eight drums and their hits, like Drums, instead of an instrument and its steps. Drums (slot 4) is a kit whatever it says. An extra kit is always played by the Atelier."},
+        {"n": 2, "id": "imprime", "nom": "Printed", "genre": "bascule", "defaut": 0, "note": "Set by the app, never by hand: this device lacks a plug-in of the track, which plays its printed loops instead (piste_imprimee)."}
       ]
     },
     {

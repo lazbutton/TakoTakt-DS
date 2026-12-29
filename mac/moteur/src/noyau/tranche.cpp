@@ -8,6 +8,7 @@
 #include "batterie/echantillon.h"
 #include "voix/oscillateurs/sample.h"
 #include "voix/plugin.h"
+#include "impression/lecteur.h"
 #include "live/filet.h"
 #include "live/live.h"
 #include "noyau/outils.h"
@@ -18,9 +19,6 @@ namespace {
 
 // Sous ce niveau (−140 dB), la queue d'un effet ne s'entend plus.
 constexpr double ETEINT = 1e-7;
-// L'attente la plus longue d'une tranche : huit effets parmi les plus en retard. Au-delà, plus rien ne s'aligne.
-constexpr int ATTENTE_MAX = 16384 - TOUR;
-
 // Ce qui jouait la piste finit en 5 ms quand elle change de sorte.
 constexpr double FIN_S = 0.005;
 
@@ -37,7 +35,7 @@ bool plus_fort_que(double seuil, const double* g, const double* d, int n) noexce
 
 Kit::Kit(std::unique_ptr<Instrument> fait, const Contexte& ctx) : instrument(std::move(fait)), attente(new mixage::LigneRetard()) {
     instrument->preparer(ctx);
-    attente->preparer(4, ATTENTE_MAX, ctx.frequence);
+    attente->preparer(4, Tranche::ATTENTE_MAX, ctx.frequence);
 }
 
 Tranche::Tranche(int rang, const Contexte& ctx, std::unique_ptr<Instrument> instrument) : rang_(rang), table_(ctx.frequence) {
@@ -102,6 +100,7 @@ void Tranche::preparer(const Contexte& ctx) {
         i->fils(plan_, fils_);
         i->reglages(table_.vue());
     }
+    if (imprime_ != nullptr) imprime_->preparer(ctx.frequence, ATTENTE_MAX);
     nb_evenements_ = 0;
     queue_ = 0;
 }
@@ -111,6 +110,8 @@ Tranche::~Tranche() {
     delete plan_;
     delete kit_;
     delete synthe_;
+    if (imprime_ != nullptr) imprime_->vider();
+    delete imprime_;
     delete attente_futs_;
     for (const Dessin* d : dessins_) delete d;
     for (const batterie::EchantillonTenu* e : echantillons_) delete e;
@@ -187,6 +188,15 @@ void Tranche::suivre_le_synthe(const Contexte& ctx, const Ecoutes* ecoutes) noex
         synthe_->s_endormir();
         passer_a(instrument_.get());
     }
+}
+
+impression::BoucleTenue* Tranche::poser_boucle(int variation, impression::BoucleTenue* b) noexcept [[clang::nonblocking]] {
+    if (!est_instrument(rang_)) return b;
+    if (imprime_ == nullptr) {
+        if (b == nullptr) return nullptr;
+        imprime_ = std::exchange(b->lecteur, nullptr);
+    }
+    return const_cast<impression::BoucleTenue*>(imprime_->poser(variation, b));
 }
 
 const batterie::EchantillonTenu* Tranche::poser_echantillon(int fut, const batterie::EchantillonTenu* e) noexcept [[clang::nonblocking]] {
@@ -293,8 +303,10 @@ void Tranche::molette(int quoi, double valeur) noexcept [[clang::nonblocking]] {
     if (quoi >= 0 && quoi < 3) molettes_visees_[quoi] = valeur;
 }
 
-// Un événement qui touche à la table : un verrou posé, puis rendu.
+// Un événement qui touche à la table : un verrou posé, puis rendu ; ou à la place des boucles imprimées.
 void Tranche::appliquer(const Evenement& e) noexcept [[clang::nonblocking]] {
+    if (imprime_ != nullptr && e.sorte == Sorte::Imprime) imprime_->placer(e.rang, e.valeur);
+    if (imprime_ != nullptr && e.sorte == Sorte::Arret) imprime_->taire();
     if (e.sorte != Sorte::Reglage && e.sorte != Sorte::ReglageRendu) return;
     const reg::Reglage* r = reg::trouver(e.id);
     if (r == nullptr) return;
@@ -310,7 +322,7 @@ int Tranche::retard() const noexcept [[clang::nonblocking]] {
 
 bool Tranche::au_repos() const noexcept [[clang::nonblocking]] {
     const int futs = attente_futs_ != nullptr ? attente_futs_->retard() : 0;
-    return nb_evenements_ == 0 && queue_ <= 0 && fin_.reste == 0 && (joue_ == nullptr || joue_->au_repos()) && (!maitre_ || maitre_->au_repos()) && (live_ == nullptr || live_->au_repos()) &&
+    return nb_evenements_ == 0 && queue_ <= 0 && fin_.reste == 0 && (joue_ == nullptr || joue_->au_repos()) && (imprime_ == nullptr || imprime_->au_repos()) && (!maitre_ || maitre_->au_repos()) && (live_ == nullptr || live_->au_repos()) &&
            calme_ > std::max({attente_.retard(), attente_envois_.retard(), futs}) + TOUR;
 }
 
@@ -496,6 +508,11 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
                     for (int f = 0; f < FUTS; f++) std::fill_n(futs_[f] + a, n, 0.0);
                 std::fill_n(g, n, 0.0);
                 std::fill_n(d, n, 0.0);
+            }
+            if (imprime_ != nullptr && !imprime_->au_repos()) {
+                imprime_->attendre(joue_ != nullptr ? joue_->retard() : 0);
+                imprime_->ajouter(g, d, n);
+                son = true;
             }
         }
         // Un kit envoie de lui-même aux retours ; ce qui jouait avant lui, ou après, finit par-dessus.

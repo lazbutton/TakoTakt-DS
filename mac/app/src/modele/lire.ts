@@ -40,20 +40,22 @@ import {
   type SampleDePiste,
   type Son,
   type SonDuFut,
+  type BoucleImprimee,
 } from './projet';
 import { VARIATIONS_PAR_PISTE } from './variations';
 
 export const FORMAT = 'takotakt-atelier';
-export const VERSION_PROJET = 7;
+export const VERSION_PROJET = 8;
 /** Ce qu'écrit un projet, selon ce qu'il porte (versionDe, ecrire.ts) : la 3 ne dit de plus que les kits d'une autre piste
  * que la batterie, la 4 que les plugins, la 5 que les samples des fûts, la 6 que les sons du Lab, la 7 que les synthés
- * en plugin. */
+ * en plugin, la 8 que les bras imprimés. */
 export const VERSION_SANS_KIT_DE_PLUS = 2;
 export const VERSION_DES_KITS = 3;
 export const VERSION_DES_PLUGINS = 4;
 export const VERSION_DES_SAMPLES = 5;
 export const VERSION_DES_SONS_DU_LAB = 6;
 export const VERSION_DES_SYNTHES = 7;
+export const VERSION_DES_IMPRESSIONS = 8;
 /** Bien plus qu'un projet plein, qui tient dans un mégaoctet, états des plugins et samples à part (ETATS_MAX, projet.ts) ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
  * exprès prendrait des gigaoctets à la page, et le projet ouvert partirait avec elle. */
 export const TAILLE_MAX = 8 * 1024 * 1024;
@@ -230,6 +232,45 @@ function lireSynthe(v: Json | undefined, ou: string, kit: boolean): Pick<Bus, 's
   if (kit) return refuser(ou, 'a kit is not played by a synth');
   const synthe = lireEffet(v, ou);
   return synthe.sorte === PLUGIN ? { synthe } : refuser(`${ou}.sorte`, 'only a plugin plays a track');
+}
+
+/** Au plus deux minutes, à 48 kHz : ce que prend le moteur (piste_imprimee). */
+const TRAMES_IMPRIMEES_MAX = 120 * 48_000;
+function lireBoucleImprimee(v: Json, ou: string): BoucleImprimee {
+  const o = objet(v, ou);
+  const entier = (cle: 'variation' | 'impulsions' | 'trames' | 'tete', min: number, max: number): number => {
+    const x = o[cle];
+    return typeof x === 'number' && Number.isInteger(x) && x >= min && x <= max
+      ? x
+      : refuser(`${ou}.${cle}`, `a number from ${min} to ${max} is expected`);
+  };
+  const { gain } = o;
+  if (typeof gain !== 'number' || !(Math.abs(gain) <= 96))
+    return refuser(`${ou}.gain`, 'the printed loop has no level');
+  const octets = texte(o.octets, `${ou}.octets`);
+  if (octets === '' || !estBase64(octets)) return refuser(`${ou}.octets`, 'the printed loop kept here is damaged');
+  return {
+    variation: entier('variation', 0, VARIATIONS_PAR_PISTE - 1),
+    impulsions: entier('impulsions', 1, 1 << 20),
+    trames: entier('trames', 1, TRAMES_IMPRIMEES_MAX),
+    tete: entier('tete', 0, 1 << 16),
+    gain,
+    octets,
+  };
+}
+/** Un bras imprimé (S642). */
+function lireImpression(v: Json | undefined, ou: string, kit: boolean): Pick<Piste, 'imprime'> {
+  if (v === undefined) return {};
+  if (kit) return refuser(ou, 'a kit is not printed');
+  const o = objet(v, ou);
+  if (!Array.isArray(o.boucles)) return refuser(`${ou}.boucles`, 'a list is expected');
+  const l = o.boucles as readonly Json[];
+  if (l.length > VARIATIONS_PAR_PISTE)
+    return refuser(`${ou}.boucles`, `${l.length} items, ${VARIATIONS_PAR_PISTE} at most`);
+  const boucles = l.map((b, i) => lireBoucleImprimee(b, `${ou}.boucles[${i}]`));
+  if (new Set(boucles.map((b) => b.variation)).size < boucles.length)
+    return refuser(`${ou}.boucles`, 'two loops for one variation');
+  return { imprime: { cle: texte(o.cle, `${ou}.cle`), boucles, ...autres(o, ['cle', 'boucles']) } };
 }
 
 function lireFil(v: Json, ou: string): Fil {
@@ -447,8 +488,22 @@ function lirePiste(o: Objet, ou: string, tranche: number, sons: Readonly<Record<
     ...lireSynthe(o.synthe, `${ou}.synthe`, kit),
     tranche: lireReglages(o.tranche, `${ou}.tranche`),
     ds: objet(o.ds, `${ou}.ds`),
+    ...lireImpression(o.imprime, `${ou}.imprime`, kit),
     ...lireGardes(o.gardes, `${ou}.gardes`, sons),
-    ...autres(o, [...CLES_BUS, 'synthe', 'adresse', 'nom', 'teinte', 'son', 'motif', 'pas', 'futs', 'ds', 'gardes']),
+    ...autres(o, [
+      ...CLES_BUS,
+      'synthe',
+      'adresse',
+      'nom',
+      'teinte',
+      'son',
+      'motif',
+      'pas',
+      'futs',
+      'ds',
+      'imprime',
+      'gardes',
+    ]),
   };
 }
 
@@ -571,6 +626,9 @@ const versLa6: Migration = (f) => f;
 /** De 6 à 7 : de même. La 7 dit seulement qu'une piste peut être jouée par un synthé en plugin. */
 const versLa7: Migration = (f) => f;
 
+/** De 7 à 8 : de même. La 8 dit seulement qu'une piste peut porter son impression. */
+const versLa8: Migration = (f) => f;
+
 /** Par version de départ. */
 export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
   [1, versLa2],
@@ -579,6 +637,7 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
   [4, versLa5],
   [5, versLa6],
   [6, versLa7],
+  [7, versLa8],
 ]);
 
 /** Amène un fichier à la version voulue, une version après l'autre. */
