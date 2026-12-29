@@ -162,6 +162,7 @@ private:
     static constexpr int EVENEMENTS_MAX = 256;
 
     void appliquer(const Evenement& e) noexcept [[clang::nonblocking]];
+    std::uint16_t rang_du_verrou(const Evenement& e, const reg::Reglage& r) const noexcept [[clang::nonblocking]];
     void faire_les_sources(const Lot& lot) noexcept [[clang::nonblocking]];
     void rendre_la_fin(const Contexte& ctx, const Ecoutes* ecoutes) noexcept [[clang::nonblocking]];
     void suivre_la_grille(int n) noexcept [[clang::nonblocking]];
@@ -188,6 +189,7 @@ private:
     const voix::osc::SonDePisteTenu* son_ = nullptr;
     ReglagesFil fils_[FILS];
     modulation::Menes menes_;               // les réglages de la piste menés par la grille
+    int menes_ou_[PlanGrille::CIBLES_MAX] = {};     // où est chaque cible du plan : un effet qu'on range n'est pas encore à sa place
     bool menee_[PlanGrille::CIBLES_MAX] = {};       // cette cible du plan est bien là : son effet est dans son emplacement
     bool grille_neuve_ = false;             // le plan, ou un effet qu'il vise, a changé depuis le dernier lot
 

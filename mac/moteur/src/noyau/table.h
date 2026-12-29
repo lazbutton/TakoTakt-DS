@@ -36,6 +36,7 @@ public:
     // Un pas verrouille le réglage, puis le rend.
     void verrouiller(int port, double valeur) noexcept [[clang::nonblocking]];
     void rendre(int port) noexcept [[clang::nonblocking]];
+    bool verrouille(int port) const noexcept [[clang::nonblocking]] { return port >= 0 && port < total_ && etat_[static_cast<std::size_t>(port)].verrou; }
     // Un effet de cette sorte (0 : aucun) est posé dans l'emplacement : ses réglages reviennent à
     // leurs valeurs par défaut, emplacement.actif compris.
     void sorte(int emplacement, std::uint8_t sorte) noexcept [[clang::nonblocking]];
