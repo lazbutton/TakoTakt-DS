@@ -10,28 +10,16 @@
 // L'app est celle des essais : fenêtre cachée, pas de son, le port 5019 (celui des ROM de mesure) à la boucle locale seulement. melonDS, lui, ouvre sa
 // fenêtre une dizaine de secondes (outils/mesurer.sh), sur une carte à lui. Rend 0 si la ROM a rangé le morceau à l'octet près, sans
 // rien changer d'autre ; ou, éteinte au milieu, si elle retrouve sa carte comme avant.
-import { execFileSync, spawn } from 'node:child_process';
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  truncateSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 import { runnerImport } from 'vite';
 
 import { lancerApp } from '../essais/app/lancer.ts';
 import type * as Modele from '../src/modele';
 import type * as Ds from '../src/principal/ds';
+import { allumer, carteNeuve, lus, RACINE, regarder } from './rom.ts';
 
-const RACINE = join(import.meta.dirname, '..', '..', '..');
 const BUILD = join(RACINE, 'mac', 'build');
 const [sds, pertes = '0', couper = '0', rom = join(RACINE, 'takotakt-mesure6.nds')] = process.argv.slice(2);
 if (sds === undefined || !existsSync(sds) || !existsSync(rom)) {
@@ -40,48 +28,11 @@ if (sds === undefined || !existsSync(sds) || !existsSync(rom)) {
 }
 
 const la = join(BUILD, 'envoyer');
-const carte = join(la, 'carte');
-const signal = join(la, 'eteinte');
-rmSync(la, { recursive: true, force: true });
-for (const d of ['projets', 'sons']) mkdirSync(join(carte, 'takotakt', d), { recursive: true });
 // Ce que la carte porte déjà : un morceau du même nom, qui ne doit pas bouger.
 const nom = /([^/]+)\.sds$/i.exec(sds)?.[1] ?? 'x';
 const DEJA = readFileSync(join(RACINE, 'mac/contrats/vecteurs/import/demo.sds'));
-writeFileSync(join(carte, 'takotakt', 'projets', `${nom}.sds`), DEJA);
-
-/** La carte que la DS a laissée (melonDS, tué, ne la recopie pas dans le dossier) : montée en lecture seule, hors du Finder. */
-function regarder<T>(voir: (takotakt: string) => T): T {
-  // L'image de melonDS s'arrête au dernier octet écrit : à sa vraie taille, macOS veut bien l'ouvrir.
-  const image = join(la, 'carte.img');
-  copyFileSync(join(RACINE, 'build', 'melonds', 'carte.bin'), image);
-  truncateSync(image, 256 * 1024 * 1024);
-  // (hdiutil refuse un point de montage au chemin trop long : celui d'un worktree l'est.)
-  const point = mkdtempSync(join(tmpdir(), 'carte-'));
-  const classe = ['-imagekey', 'diskimage-class=CRawDiskImage'];
-  execFileSync('hdiutil', ['attach', ...classe, '-readonly', '-nobrowse', '-mountpoint', point, image], {
-    stdio: 'ignore',
-  });
-  try {
-    return voir(join(point, 'takotakt'));
-  } finally {
-    execFileSync('hdiutil', ['detach', point, '-force'], { stdio: 'ignore' });
-    rmSync(point, { recursive: true });
-  }
-}
-
-/** Allume la DS ; rend ce qu'elle a dit. */
-function allumer(garder: boolean): Promise<string[]> {
-  const p = spawn(join(RACINE, 'outils', 'mesurer.sh'), [resolve(rom), garder ? '12' : '90'], {
-    env: { ...process.env, CARTE: carte, VITESSE: '1', ...(garder ? { GARDER: '1' } : { COUPER: signal }) },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  let dit = '';
-  p.stdout.on('data', (o: Buffer) => (dit += o.toString()));
-  return new Promise((ok) =>
-    p.on('close', () => ok(dit.split('\n').filter((l) => /^(Envoi|Mesure|Range|Memoire|Carte)/.test(l)))),
-  );
-}
-const surLaCarte = (dit: readonly string[]): string[] => dit.filter((l) => l.startsWith('Carte'));
+const carte = carteNeuve(la, { [nom]: DEJA });
+const signal = join(la, 'eteinte');
 
 // Le modèle de l'app s'importe sans extensions : Vite les trouve, Node non.
 const { importerProjet, versDs, sonsNommes } = (
@@ -107,7 +58,7 @@ try {
   const pret = await app.page<{ pret: string; octets: number }>(
     `window.atelier.versDs.preparer(${JSON.stringify(demande)})`,
   );
-  const rallumee = allumer(false);
+  const rallumee = allumer(rom, carte, { eteindre: signal });
   const la1 = await app.page<{ id: string; nom: string } | null>(`new Promise((ok) => {
     const fin = Date.now() + 60000; const voir = () => { const d = window.vers?.destinations.find((x) => x.sorte === 'console'); if (d || Date.now() > fin) ok(d ?? null); else setTimeout(voir, 50); };
     voir();
@@ -126,9 +77,9 @@ try {
     const avant = await rallumee;
     console.log(avant.join('\n'));
     console.log(`éteinte à ${couper} % ; l’app :`, JSON.stringify(await app.page('window.fin')));
-    const apres = await allumer(true);
-    const attendu = surLaCarte(avant);
-    const reste = regarder((t) =>
+    const apres = await allumer(rom, carte, { garder: true, secondes: 12 });
+    const attendu = lus(avant);
+    const reste = regarder(la, (t) =>
       readdirSync(t, { recursive: true })
         .map(String)
         .filter((f) => !f.includes('._'))
@@ -137,15 +88,15 @@ try {
     );
     console.log('la carte :', reste);
     bon =
-      JSON.stringify(surLaCarte(apres)) === JSON.stringify(attendu) &&
+      JSON.stringify(lus(apres)) === JSON.stringify(attendu) &&
       attendu.length === 1 &&
       reste === `import projets projets/${nom}.sds rendus sons`;
-    console.log(`rallumée, elle lit : ${surLaCarte(apres).join(' ; ')} : ${bon ? 'comme avant' : 'AUTRE CHOSE'}`);
+    console.log(`rallumée, elle lit : ${lus(apres).join(' ; ')} : ${bon ? 'comme avant' : 'AUTRE CHOSE'}`);
   } else {
     console.log('l’app :', JSON.stringify(await app.page('window.fin')), `en ${Date.now() - t} ms`);
     const dit = await rallumee;
     console.log(dit.join('\n'));
-    bon = regarder((takotakt) => {
+    bon = regarder(la, (takotakt) => {
       console.log(
         'la carte :',
         readdirSync(takotakt)

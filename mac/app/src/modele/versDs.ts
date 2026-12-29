@@ -646,6 +646,23 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
   };
 }
 
+/** Un son qui part en sample : le nom qu'il porte sur la carte, et de combien il a fallu l'alléger. */
+interface SampleEcrit {
+  readonly sample?: string;
+  /** 0 : entier ; 1 : en mono ; 2 : à 16 kHz. Absent : un son du Lab qui part tel quel, ou pas de sample. */
+  readonly cran?: number;
+}
+/** Ce que le moteur a fait d'un bras. */
+export interface BrasEcrit extends SampleEcrit {
+  /** Ce qui sépare ses réglages de ceux d'ici, en %. */
+  readonly ecart: number;
+  /** Ce qui sépare encore les deux sons, en dB ; 0 : la DS joue le même. */
+  readonly timbre?: number;
+  /** Ce que la DS n'a pas pu accorder ; absent : tout. */
+  readonly demi_tons?: number;
+}
+/** Et d'un fût ; vide : un son de la DS, tel quel. */
+export type FutEcrit = SampleEcrit;
 /** Ce que le moteur a fait (contrats/VERS-DS.md, « La réponse »). */
 export interface ReponseVersDs {
   /** Rien n'est écrit : « lourd », les samples ne tiennent pas dans une DS ; le reste dit une demande qui se tient mal. */
@@ -653,8 +670,10 @@ export interface ReponseVersDs {
   readonly fichier?: string;
   /** Tel que la DS le montrera. */
   readonly nom?: string;
-  /** Par place ; null : elle est vide. « ecart » : ce qui sépare le son de celui d'ici, en %. */
-  readonly pistes?: readonly ({ readonly ecart: number; readonly sample?: string } | null)[];
+  /** Par place, l'accompagnement et la mélodie ; null : elle est vide. */
+  readonly pistes?: readonly (BrasEcrit | null)[];
+  /** Les trois fûts, quand il y a un kit : le kick, la caisse, le charley. */
+  readonly futs?: readonly FutEcrit[];
   readonly sons?: readonly string[];
   /** De chaque son, ce que la DS en joue (fson_empreinte), en hexadécimal : elle reconnaît ceux que sa carte a déjà. */
   readonly empreintes?: readonly string[];
