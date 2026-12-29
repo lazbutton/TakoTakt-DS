@@ -10,26 +10,27 @@ import { voisin } from '../../../bras/sound/prendre';
 import { bureau } from '../../etat.svelte';
 import type { Contexte, Panneau, Zone } from '../../page';
 import { BLANC, chevron, chevronBas, choix, CLAIR, coupe, couleurDuBras, court, mot } from '../../traits';
+import { touche } from '../../harmonie/cote.svelte';
 import { feuilleNommee } from '../../trouver.svelte';
-import { DALLE, poserLeDessin } from '../reglage/dessin';
+import { poserLeDessin } from '../reglage/dessin';
 import type { Groupe } from '../reglage/groupe';
-import { LARGEUR, poserLesLignes, RANG } from '../reglage/ligne';
+import { poserLesLignes, RANG } from '../reglage/ligne';
+import { DESSIN, LARGE, MARGE, SOUS, ZOOM } from '../reglage/place';
 import { lesHuitDuFut, lesHuitDuSon } from './huit';
 
 /** La feuille des sons (S613) : le nom du son l'ouvre dès qu'elle est là. */
 const BANQUE = 'banque';
 
 /** De haut en bas, en unités : le dessin, le nom, les deux rangs, les fûts. */
-const MARGE = 4;
-const [DESSIN, NOM, LIGNES] = [6, 136, 170];
+const [NOM, LIGNES] = [SOUS, SOUS + 34];
 const [H_NOM, FUT] = [30, { y: LIGNES + 2 * RANG + 8, h: 26 }];
-const LARGE = 4 * LARGEUR;
 
 /** Ce qu'on montre : le son qu'on essaie, sinon le morceau. */
 const montre = () => atelier.essai ?? atelier.projet;
 const groupe = (): Groupe => (atelier.kit ? lesHuitDuFut(atelier.piste, futs.choisi) : lesHuitDuSon(atelier.piste));
 
 export const panneau: Panneau = {
+  touche,
   zones(b) {
     if (atelier.places.length === 0) return [];
     const zone = (nom: string, y: number, h: number, dessiner: Zone['dessiner']): Zone => ({
@@ -50,7 +51,7 @@ export const panneau: Panneau = {
 };
 
 function leDessin(X: Contexte): void {
-  poserLeDessin(X, MARGE, DESSIN, LARGE / DALLE.l, montre(), groupe());
+  poserLeDessin(X, MARGE, DESSIN, ZOOM, montre(), groupe());
 }
 
 function lesHuit(X: Contexte): void {
