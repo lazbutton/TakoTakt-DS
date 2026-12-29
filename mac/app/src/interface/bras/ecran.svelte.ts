@@ -27,6 +27,7 @@ import { Doigts, sousLePoint, type Actes, type Cible } from './doigts';
 import { bras } from './etat.svelte';
 import type { Contexte, Page } from './page';
 import { mettreEnPage, type Ecran as Mesure, type Place, type Rang } from './place';
+import { sousLeDoigt } from './sousledoigt.svelte';
 import { Toile } from './toile';
 import { feuilleDe, pageDeLOnglet } from './trouver.svelte';
 
@@ -145,6 +146,7 @@ export class Ecran {
       nouveauGeste,
       echelle: () => untrack(() => this.place.s),
       sentir: () => vibration.coup(),
+      leve: () => sousLeDoigt.lever(),
       bouge: () => battement.reveiller(),
       faire: (geste) => {
         try {

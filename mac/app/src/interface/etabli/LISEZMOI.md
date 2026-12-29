@@ -1,6 +1,6 @@
 # etabli : la nouvelle interface (S410 et après, `mac/PLAN-IPHONE.md`)
 
-La page de la maquette (`outils/maquettes_etabli/`, ses planches dans `mac/maquettes/etabli/`), sur le vrai morceau : une ligne en haut (le nom du morceau, les cinq sections, défaire et refaire, la lecture, le tempo), les pistes à gauche, les écrans au milieu avec leurs noms, la bande en bas. C'est la page d'une coque (l'iPhone, l'iPad) ; dans l'app Mac, View › Pocket layout l'ouvre par-dessus la fenêtre, qui ne change pas.
+La page de la maquette (`outils/maquettes_etabli/`, ses planches dans `mac/maquettes/etabli/`), sur le vrai morceau : une ligne en haut (le nom du morceau, les cinq sections, défaire et refaire, la lecture, le tempo), les pistes à gauche, les écrans au milieu avec leurs noms, la bande en bas. C'est la page d'une coque sur l'iPad ; l'iPhone a la sienne (`../bras/`) et ne la montre jamais. Dans l'app Mac, View › Pocket layout l'ouvre par-dessus la fenêtre, qui ne change pas.
 
 Tout y est noir, sans bord. Un écran est un dessin du Pupitre de deux sur un ; un mot dans un cadre se touche ; un cadre en pointillé : c'est l'app qui propose ; rien ne défile ; sous un doigt, aucune cible sous 44 points. Les règles : « Les noms convenus » du plan.
 
@@ -191,7 +191,7 @@ Dans `Etabli.svelte` : ⌘Z et ⇧⌘Z (défaire, refaire), espace (lire, arrêt
 
 `taille.ts` est `mesurer()` de la maquette, sans la page : `mesurer(fenetre, quoi)` rend tout (la largeur d'un écran, les écarts, la hauteur de la bande, la colonne des pistes). Trois façons de tenir :
 
-- **`court`** : l'iPhone à l'horizontal (moins de 520 points de haut). Une ligne de 44 en haut, les pistes en colonne (deux colonnes au-delà de cinq), une ligne de noms, deux écrans, la bande.
+- **`court`** : moins de 520 points de haut, la taille d'un téléphone couché (le Pocket layout réduit, les essais). Une ligne de 44 en haut, les pistes en colonne (deux colonnes au-delà de cinq), une ligne de noms, deux écrans, la bande.
 - **`couche`** et **`debout`** : l'iPad et le Mac. Deux écrans par rangée ; debout, l'un sous l'autre.
 - **`etroit`** (S451) : la fenêtre réduite (Split View) : sous 700 points de large, ou tenue en hauteur sous 900 points de haut. La ligne des noms du téléphone, une colonne (les deux écrans d'une rangée l'un sous l'autre), des pistes de téléphone ; au son, les onglets sur deux rangées de trois et les mots sur deux lignes ; la ligne du haut sur une ou deux rangées. Un iPad en plein écran, même mini, ne l'est jamais.
 - **l'étagère** : à 2100 points de large et plus, une colonne d'écrans à droite.
@@ -220,7 +220,7 @@ Un téléphone tenu debout n'a pas de mise en page : l'app ne se tient qu'à l'h
 ## L'entrée, et les deux pages d'une coque
 
 - `entree.ts` branche l'app (l'atelier, le dernier morceau, le magasin), pose l'établi, puis suit les fichiers que le système donne à l'app (`recus.ts` : sans écran à lui, il ouvre le morceau à la place de celui qui est là ; ce qui échoue passe par `atelier.annoncer`, que `vie.svelte.ts` montre d'un dessin). `window.atelier` doit déjà y être. `page.html` est sa page quand rien n'est à poser avant elle (Electron) : aucune construction ne la prend aujourd'hui, elle attend le jour où l'établi remplace la fenêtre du Mac.
-- Dans une coque (`mac/build/app/coque/`), **`index.html` est l'établi** : c'est la page que l'app de l'iPhone demande (`atelier://app/index.html`). `pont-coque/page/entree.ts` pose le pont, puis charge `entree.ts` d'ici. À côté, **`fenetre.html`** est la fenêtre du Mac par le même pont : aucune coque ne la montre, les essais du pont s'ouvrent sur elle (`ouvrirCoque`, sans option).
+- Dans une coque (`mac/build/app/coque/`), **`index.html` est l'app** : c'est la page que la coque demande (`atelier://app/index.html`). `pont-coque/page/entree.ts` pose le pont, puis charge `entree.ts` d'ici, qui laisse `../bras/poser.ts` choisir : l'établi sur l'iPad, les bras ou le spectacle sur l'iPhone. À côté, **`fenetre.html`** est la fenêtre du Mac par le même pont : aucune coque ne la montre, les essais du pont s'ouvrent sur elle (`ouvrirCoque`, sans option).
 - `?nu` à la suite de l'adresse : sans aucune section, chaque place dit son nom (les essais du socle).
 - Dans l'app Mac : View › Pocket layout (`modes/commandes.ts`, `poser.ts`) pose l'établi par-dessus la fenêtre, sur le même morceau, et l'ôte ; la fenêtre reste dessous telle quelle. Sur le Mac, ⌘Z et ⇧⌘Z sont au menu : tant que l'établi est posé, `poser.ts` les prend au passage (`lieux.commande`) pour leur donner la règle de l'établi, et rend la main en partant. Dans une coque, c'est `Etabli.svelte` qui les entend, avec la barre d'espace (lire, arrêter) et Échap : il les écoute avant tout le monde et les garde, pour que la fenêtre du Mac, dessous, ne refasse pas le geste. Les autres raccourcis d'un clavier branché : « Le clavier branché », plus haut.
 

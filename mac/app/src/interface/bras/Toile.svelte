@@ -8,10 +8,9 @@
 
   import { atelier } from '../etat/atelier.svelte';
   import { magasin } from '../etat/magasin.svelte';
-  import { annulation } from '../etabli/defaire';
   import { lumiere } from '../etabli/lumiere.svelte';
   import { BRAS } from '../textes/bras-socle';
-  import { lire } from './cadre';
+  import { defaire, lire } from './cadre';
   import { ecran } from './ecran.svelte';
   import { bras } from './etat.svelte';
   import { rec } from './rec/rec.svelte';
@@ -41,8 +40,7 @@
   }
   function touche(e: KeyboardEvent): void {
     const commande = e.metaKey || e.ctrlKey;
-    if (commande && e.key.toLowerCase() === 'z')
-      (e.shiftKey ? annulation.refaire : annulation.defaire).call(annulation);
+    if (commande && e.key.toLowerCase() === 'z') defaire(e.shiftKey ? 1 : -1);
     else if (e.code === 'Space' && !e.repeat && !commande) lire();
     else if (e.key === 'Escape') bras.fermer();
     else return;

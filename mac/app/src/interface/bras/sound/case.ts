@@ -42,7 +42,7 @@ export function dessinerUneCase(
   h: number,
   m: Montre,
   lieu: Lieu,
-  bras_: Teinte,
+  bras_: Teinte | null,
   siens?: Actes,
 ): void {
   const { E } = X;

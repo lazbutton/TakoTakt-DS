@@ -37,6 +37,7 @@ const octets = (n: number, v: number): Uint8Array => new Uint8Array(n).fill(v);
 /** Une boucle dont chaque tranche dit laquelle elle est. */
 const boucle = (mesures = 2, trames = 100): Boucle => ({
   mesures,
+  mesure: 4,
   tempo: 120,
   frequence: 48_000,
   canaux: 2,
@@ -74,12 +75,14 @@ describe('ce que le moteur en dit', () => {
     const r = new Rassemblee(9);
     expect(r.prendre({ ...dite, jeton: 8, suite: 1 })).toBeNull();
     expect(r.prendre(dite)).toBeNull();
+    expect(r.prendre({ type: 'attrapee_mesure', jeton: 8, mesure: 2 })).toBeNull();
+    expect(r.prendre({ type: 'attrapee_mesure', jeton: 9, mesure: 13 })).toBeNull();
     for (let k = 0; k < 7; k++) expect(r.prendre(son(k, octets(10, k)))).toBeNull();
     expect(r.prendre(son(7, octets(10, 99), 8))).toBeNull();
     expect(r.prendre(son(7, octets(4, 70)))).toBeNull();
     const b = r.prendre(son(7, octets(6, 71)));
     if (b === null || 'pourquoi' in b) throw new Error('la boucle est entière');
-    expect(b).toMatchObject({ mesures: 2, tempo: 124, frequence: 48_000, canaux: 1, gain: 3.46 });
+    expect(b).toMatchObject({ mesures: 2, mesure: 13, tempo: 124, frequence: 48_000, canaux: 1, gain: 3.46 });
     expect(b.tranches.map((x) => deBase64(x).length)).toEqual([10, 10, 10, 10, 10, 10, 10, 10]);
     expect([...deBase64(b.tranches[7] ?? '')]).toEqual([70, 70, 70, 70, 71, 71, 71, 71, 71, 71]);
   });

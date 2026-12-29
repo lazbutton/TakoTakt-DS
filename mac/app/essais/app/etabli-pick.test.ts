@@ -10,7 +10,7 @@ import { PLACES_DU_CIEL } from '../../src/interface/etabli/sections/sound/ciel';
 import { ETABLI } from '../../src/interface/textes/etabli';
 import { ETABLI_PICK as P, ETABLI_SOUND as T, ETAPES_DU_SON } from '../../src/interface/textes/etabli-sound';
 import { ouvrirEtabli, TAILLES, toutFermerLesCoques, type EtabliOuvert } from './etabli';
-import { ARPEGE, auMorceauDe, laDemoReprise, projetFait } from './parcours';
+import { ARPEGE, auMorceauDe, laDemoReprise, MELODIE, projetFait } from './parcours';
 
 afterEach(toutFermerLesCoques);
 
@@ -220,6 +220,29 @@ describe('PICK, la carte du ciel', () => {
     await e.annuler();
     expect(await annulable(e)).toBeNull();
     expect(ecart(depart, await timbre(e, ARPEGE))).toBeLessThan(MEME);
+  });
+
+  it('un son pris juste avant de changer de piste va à celle où on l’a pris, jamais à l’autre', async () => {
+    const e = await ouvrirEtabli('pick-ailleurs', TAILLES.iphone);
+    const origines = (): Promise<string[]> => e.page(`[${ARPEGE}, ${MELODIE}].map((t) => ${ETAT}.atelier.projet.pistes[t].son.origine)`); // prettier-ignore
+    await e.piste(3);
+    // Les sons lus une fois : ensuite, tout se joue dans les trente millisecondes où la piste se tait.
+    for (const k of [2, 1]) await e.nom(P.familles[k] ?? '');
+    await e.attendre('des sons lus', `${ETAT}.atelier.projet.pistes[${ARPEGE}].son.origine !== ''`);
+    const [, elle] = await origines();
+    const puis = (nom: string, ms: number): Promise<unknown> =>
+      e.page(`(async () => { ${ETAT}.atelier.choisirPiste(${ARPEGE}); await new Promise((ok) => setTimeout(ok, 200));
+        window.bouton(${JSON.stringify(nom)}).click(); await new Promise((ok) => setTimeout(ok, ${ms}));
+        ${ETAT}.atelier.choisirPiste(${MELODIE}); await new Promise((ok) => setTimeout(ok, 400)); })()`);
+    for (const [i, ms] of [0, 5, 15, 25].entries()) {
+      await puis(P.familles[i % 2 === 0 ? 2 : 1] ?? '', ms);
+      const [arpege, melodie] = await origines();
+      expect([ms, melodie, arpege?.startsWith(i % 2 === 0 ? 'claviers/' : 'basses/')]).toEqual([ms, elle, true]);
+    }
+    // Une flèche part du son de la piste qu'on regarde : elle n'a plus lieu.
+    const [avant] = await origines();
+    await puis(T.dire.apres, 5);
+    expect(await origines()).toEqual([avant, elle]);
   });
 
   it('les familles, les molettes, les flèches et ALL NAMES prennent chacun le son attendu, et tout tient', async () => {

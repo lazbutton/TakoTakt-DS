@@ -3,10 +3,13 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
+#include <numbers>
 #include <utility>
 
 #include "noyau/bloc.h"
+#include "noyau/outils.h"
 #include "protocole_gen.h"
 #include "registre_gen.h"
 
@@ -106,6 +109,46 @@ void poser_un_kit(lien::ProjetDit& p, std::uint8_t tranche, const std::string& s
     p.noter(msg::Reglage{tranche, 0, id::motif_longueur, 16});
     for (int f = 0; f < FUTS; f++)
         for (int k = 0; k < 64; k++) p.noter(msg::Reglage{tranche, static_cast<std::uint16_t>(f * 64 + k), id::frappe_actif, k < 16 && k % 2 == f % 2 ? 1.0 : 0.0});
+}
+
+void poser_une_boucle(lien::ProjetDit& p, std::uint8_t tranche, bool complete) {
+    // Une noire à 100 : plus longue qu'il ne faut au morceau, chaque tranche se fait couper par la suivante, comme une boucle
+    // jouée plus vite qu'on ne l'a prise. Du bruit et trois notes, toujours les mêmes.
+    constexpr std::uint32_t FREQUENCE = 48000;
+    constexpr std::size_t TRAMES = FREQUENCE * 6 / 10;
+    if (tranche != PISTE_BATTERIE) p.noter(msg::Reglage{tranche, 0, id::piste_sorte, 1});
+    p.noter(msg::Reglage{tranche, 0, id::motif_longueur, 32});
+    Hasard hasard(511);
+    for (std::uint8_t f = 0; f < FUTS; f++) {
+        msg::FutEchantillon e{tranche, f, "Loop", FREQUENCE, 2, {}};
+        e.octets.octets.reserve(4 * TRAMES);
+        for (std::size_t i = 0; i < TRAMES; i++) {
+            const double t = static_cast<double>(i) / FREQUENCE, eteint = std::exp(-6 * t);
+            for (int cote = 0; cote < 2; cote++) {
+                const double y = 0.3 * std::sin(2 * std::numbers::pi * 55 * (1 + f % 3) * t) + 0.2 * std::sin(2 * std::numbers::pi * (440 + 110 * f + 3 * cote) * t) + 0.3 * eteint * hasard.signe();
+                const auto v = static_cast<std::uint16_t>(static_cast<std::int16_t>(std::lround(24000 * y)));
+                e.octets.octets.push_back(static_cast<std::uint8_t>(v & 0xFF));
+                e.octets.octets.push_back(static_cast<std::uint8_t>(v >> 8));
+            }
+        }
+        p.noter(e);
+        p.noter(msg::Reglage{tranche, f, id::fut_echantillon_actif, 1});
+        p.noter(msg::Reglage{tranche, f, id::fut_groupe, 1});
+        for (int k = 0; k < 64; k++) p.noter(msg::Reglage{tranche, static_cast<std::uint16_t>(f * 64 + k), id::frappe_actif, k == 4 * f ? 1.0 : 0.0});
+        p.noter(msg::Reglage{tranche, static_cast<std::uint16_t>(f * 64 + 4 * f), id::frappe_velocite, 127});
+    }
+    if (complete) remplir_d_effets(p, tranche);
+}
+
+std::vector<msg::Message> les_gestes(bool visent) {
+    namespace geste = reg::geste;
+    std::vector<msg::Message> l;
+    int k = 0;
+    for (const std::uint8_t g : {geste::filtre, geste::echo, geste::reverbe, geste::distorsion, geste::gel, geste::hachoir, geste::bits, geste::flanger, geste::grains, geste::infini}) {
+        if (visent) l.push_back(msg::LiveViser{g, static_cast<std::uint8_t>(0b111 << (k++ % 6))});
+        l.push_back(msg::LiveDose{g, 1});
+    }
+    return l;
 }
 
 lien::ProjetDit la_demo_poussee_a_huit(const Sources& de, int kits) {

@@ -20,7 +20,7 @@ Le doigt sur le son (TOUCH), les quatre gestes tenus sous toutes les pages de LI
 - **En ouvrant TOUCH**, une visée à dose nulle (le Flanger, que rien ne tient ici) fait construire au moteur son second étage : 9 ms et 30 Mo, pas sous le doigt. Quitter la page rend les pistes et les axes.
 - **Le doigt levé, l'écho et la réverbe finissent seuls** : les axes restent où ils étaient, sinon leur queue changerait de hauteur.
 - **STUTTER est le Gel** (la double croche d'avant le geste, qui tourne), **WASH l'Infini** : ceux de la maquette. ROLL demande la batterie ; sans elle, il est éteint.
-- **Huit doigts, huit volumes** : l'historique ne suit qu'un geste à la fois, deux doigts qui alternent y laisseraient un « défaire » à chaque passage. Tenus, les volumes sont donc un essai (`atelier.essayer`) ; levé, chacun s'écrit, un « défaire ». Ce qui change le morceau pendant ce temps passe par `volumes.pendant(…)`, sinon ils retomberaient. TRACKS et SOUND, eux, écrivent encore à chaque mouvement.
+- **Huit doigts, huit volumes** : tenus, ils s'entendent sans être écrits ; levé, chacun s'écrit, un « défaire » (`../sousledoigt.svelte.ts`). `volumes.svelte.ts` n'a que ce qui est aux curseurs : partir d'où l'on est.
 - **Un volume se prend où il est** : le doigt compte d'où il s'est posé, et un toucher ne fait que choisir le bras.
 - **Une loi changée dans `live.cpp`** se reporte dans `loi.ts`.
 

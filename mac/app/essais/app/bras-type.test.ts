@@ -40,5 +40,11 @@ it('un bras change de type en jouant ; ses pas et sa place restent, et tout se d
   for (let i = 0; i < passages; i++) await b.toucher('défaire');
   expect(await b.page<object>(`${A}.projet`)).toEqual(depart);
   expect(await b.page(`${A}.joue`)).toBe(true);
+  // MORE est là, au doigt : c'est le seul chemin vers le reste d'un bras. BACK en revient.
+  if ((await b.page(`${ETAT}.bras.feuille`)) !== 'type') await b.toucher('TYPE');
+  await b.toucher('MORE');
+  expect(await b.page(`${ETAT}.bras.feuille`)).toBe('plus');
+  await b.toucher('BACK');
+  expect(await b.page(`${ETAT}.bras.feuille`)).toBe('type');
   expect(plaintes(b)).toEqual([]);
 });

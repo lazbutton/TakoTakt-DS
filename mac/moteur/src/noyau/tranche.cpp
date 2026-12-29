@@ -235,13 +235,20 @@ void Tranche::suivre_la_grille(int n) noexcept [[clang::nonblocking]] {
     grille_neuve_ = false;
     for (int k = 0; k < menes_.nombre(); k++) table_.remettre(menes_.port(k));
     const int nb = plan_ != nullptr ? plan_->nb_piste : 0;
-    menes_.ranger(plan_ != nullptr ? plan_->piste : nullptr, nb, table_.vue(), n);
+    // Le plan compte les effets là où ils iront ; pendant le fondu d'un déplacement, ils sont encore là où ils étaient.
     for (int k = 0; k < nb; k++) {
         const PlanGrille::Cible& c = plan_->piste[k];
+        const int d_effet = c.port - ports::effets(0), rang = d_effet / ports::PAR_EMPLACEMENT;
+        menes_ou_[k] = c.reglage->portee != reg::Portee::effet ? c.port : ports::effets(chaine_.rang_present(rang)) + d_effet % ports::PAR_EMPLACEMENT;
+    }
+    menes_.ranger(plan_ != nullptr ? plan_->piste : nullptr, nb, table_.vue(), n, menes_ou_);
+    for (int k = 0; k < nb; k++) {
+        const PlanGrille::Cible& c = plan_->piste[k];
+        const int port = menes_ou_[k];
         const auto module = static_cast<std::uint8_t>(c.reglage->code >> 8);
         menee_[k] = c.reglage->portee != reg::Portee::effet || module == reg::code_module::emplacement ||
-                    table_.sorte((c.port - ports::effets(0)) / ports::PAR_EMPLACEMENT) == module;
-        if (menee_[k]) table_.detourner(c.port, menes_.place(k));
+                    table_.sorte((port - ports::effets(0)) / ports::PAR_EMPLACEMENT) == module;
+        if (menee_[k]) table_.detourner(port, menes_.place(k));
     }
 }
 
@@ -256,12 +263,28 @@ void Tranche::molette(int quoi, double valeur) noexcept [[clang::nonblocking]] {
     if (quoi >= 0 && quoi < 3) molettes_visees_[quoi] = valeur;
 }
 
+// Où est l'effet qu'un verrou vise. Le séquenceur le nomme à sa place neuve dès qu'on le range, mais rend un verrou là où il
+// l'a posé : si l'effet a bougé depuis, c'est celui de la même sorte qui le tient encore.
+std::uint16_t Tranche::rang_du_verrou(const Evenement& e, const reg::Reglage& r) const noexcept [[clang::nonblocking]] {
+    if (e.rang >= EMPLACEMENTS) return e.rang;
+    const auto ici = static_cast<std::uint16_t>(chaine_.rang_present(e.rang));
+    if (e.sorte == Sorte::Reglage) return ici;
+    const auto module = static_cast<std::uint8_t>(r.code >> 8);
+    const auto le_tient = [&](std::uint16_t rang) noexcept [[clang::nonblocking]] {
+        return (module == reg::code_module::emplacement || table_.sorte(rang) == module) && table_.verrouille(ports::de(r, rang));
+    };
+    if (le_tient(ici)) return ici;
+    for (std::uint16_t rang = 0; rang < EMPLACEMENTS; rang++)
+        if (le_tient(rang)) return rang;
+    return ici;
+}
+
 // Un événement qui touche à la table : un verrou posé, puis rendu.
 void Tranche::appliquer(const Evenement& e) noexcept [[clang::nonblocking]] {
     if (e.sorte != Sorte::Reglage && e.sorte != Sorte::ReglageRendu) return;
     const reg::Reglage* r = reg::trouver(e.id);
     if (r == nullptr) return;
-    const int port = ports::de(*r, e.rang);
+    const int port = ports::de(*r, r->portee == reg::Portee::effet ? rang_du_verrou(e, *r) : e.rang);
     if (port < 0) return;
     if (e.sorte == Sorte::Reglage) table_.verrouiller(port, reg::borner(*r, e.valeur));
     else table_.rendre(port);
@@ -500,7 +523,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
             }
             for (int k = 0; k < plan_->nb_piste; k++)
                 if (menee_[k])
-                    modulation::mener(*plan_, plan_->piste[k], fils_, sources_vues_, table_.base(plan_->piste[k].port), lot, etats_, menes_.place(k));
+                    modulation::mener(*plan_, plan_->piste[k], fils_, sources_vues_, table_.base(menes_ou_[k]), lot, etats_, menes_.place(k));
             etats_.fini();
         }
 
@@ -591,7 +614,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
     }
     // Un déplacement d'effet attendait que la chaîne se taise : la table suit.
     int de = 0, vers = 0;
-    if (chaine_.a_deplacer(de, vers)) {
+    while (chaine_.a_deplacer(de, vers)) {
         table_.deplacer(de, vers);
         grille_neuve_ = true;
     }

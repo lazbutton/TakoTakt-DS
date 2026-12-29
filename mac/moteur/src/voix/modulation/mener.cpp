@@ -57,20 +57,18 @@ void EtatsFils::assainir() noexcept [[clang::nonblocking]] {
         if (!std::isfinite(e.gain + e.decalage + e.minimum + e.maximum + e.derniere + e.ecart + e.lisse.a + e.lisse.b + e.part)) e = EtatFil();
 }
 
-void Menes::ranger(const PlanGrille::Cible* cibles, int nombre, const double* const* base, int n) noexcept [[clang::nonblocking]] {
+void Menes::ranger(const PlanGrille::Cible* cibles, int nombre, const double* const* base, int n, const int* ou) noexcept [[clang::nonblocking]] {
     double avant[PlanGrille::CIBLES_MAX * LOT_MAX];
     int ports[PlanGrille::CIBLES_MAX];
     const int nb_avant = nombre_;
     std::copy_n(valeurs_.data(), static_cast<std::size_t>(nb_avant) * LOT_MAX, avant);
     std::copy_n(ports_, nb_avant, ports);
     nombre_ = nombre;
-    // Les deux listes vont dans l'ordre des ports : une seule passe.
-    int a = 0;
     for (int k = 0; k < nombre; k++) {
-        const int port = ports_[k] = cibles[k].port;
-        while (a < nb_avant && ports[a] < port) a++;
+        const int port = ports_[k] = ou != nullptr ? ou[k] : cibles[k].port;
+        const int a = static_cast<int>(std::find(ports, ports + nb_avant, port) - ports);
         double* v = place(k);
-        if (a < nb_avant && ports[a] == port) {
+        if (a < nb_avant) {
             std::copy_n(avant + a * LOT_MAX, LOT_MAX, v);
         } else {
             std::copy_n(base[port], n, v);

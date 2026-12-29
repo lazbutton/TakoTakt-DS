@@ -106,69 +106,127 @@ describe('les gestes', () => {
 });
 
 describe('la partie qui tourne', () => {
-  /** Un moteur qui joue des scènes de tant de mesures, comme le vrai : relancée, une scène repart de son début au plus
-   * tard à la fin de son cycle ; demandée deux fois, elle s'annule. Rend les scènes jouées, mesure par mesure. */
-  function jouer(
-    cycles: readonly number[],
-    mesures: number,
-    regler: (p: PartieQuiTourne, mesure: number) => void,
-    compose = true,
-  ): string {
-    let [scene, mesure, fini] = [0, 0, false];
-    let demandee: number | null = null;
-    /** Ce que l'app entend du moteur, avec un message de retard. */
-    const lire = (): Moment => {
-      const cycle = cycles[scene] ?? 1;
-      const suivante = demandee ?? (scene + 1 < cycles.length ? scene + 1 : null);
-      return {
-        quoi: fini ? 'arret' : 'morceau',
-        scene,
-        mesure: mesure + 1,
-        mesures: cycle,
-        avance: mesure / cycle,
-        suivante,
-        demandee: demandee !== null,
-        reste: demandee === null ? cycle - mesure : 1,
-      };
-    };
-    let dit = lire();
-    const p = new PartieQuiTourne(
-      { lancerScene: (s) => void (demandee = demandee === s ? null : s), lireLeMorceau: () => undefined },
-      () => dit,
-      () => compose,
-    );
-    let joue = '';
-    for (let m = 0; m < mesures && !fini; m++) {
-      regler(p, m);
-      joue += String(scene);
-      // Le moteur redit sa position seize fois par mesure ; ce qu'on lui demande n'y paraît qu'au message d'après.
-      for (let k = 0; k < 16; k++) {
-        const neuf = lire();
-        p.tenir();
-        dit = neuf;
-      }
-      const suite: number | null = demandee;
-      if (suite !== null) [scene, mesure, demandee] = [suite, 0, null];
-      else if (++mesure >= (cycles[scene] ?? 1)) {
-        mesure = 0;
-        if (scene + 1 < cycles.length) scene++;
-        else fini = true;
-      }
+  /** Un moteur qui joue des scènes de tant de mesures, comme le vrai (moteur/src/sequence, « apres_la_scene ») : tenue, une
+   * scène qui finit repart de son début. Rien ne lui arrive de l'app que ses messages ; « perdre » : ce qu'elle dit alors se
+   * perd, et elle l'apprend. */
+  class FauxMoteur {
+    readonly dits: number[] = [];
+    readonly partie: PartieQuiTourne;
+    readonly fin: () => void;
+    scene = 0;
+    mesure = 0;
+    fini = false;
+    perdre = false;
+    quoi: Moment['quoi'] = 'morceau';
+    repris: readonly number[] | null = null;
+    private lequel = 1;
+    private tenue = 0;
+    constructor(
+      readonly cycles: readonly number[],
+      compose = false,
+    ) {
+      this.partie = new PartieQuiTourne(
+        { lireLeMorceau: (...ou) => void (this.repris = ou as readonly number[]) },
+        () => ({ ...AU_DEBUT, quoi: this.quoi, scene: this.scene, mesure: this.mesure + 1 }),
+        () => compose,
+        {
+          lequel: () => this.lequel,
+          envoyer: (m) => {
+            if (this.perdre || m.type !== 'partie_tenue') return false;
+            this.tenue = m.laquelle;
+            this.dits.push(m.laquelle);
+            return true;
+          },
+        },
+      );
+      this.fin = this.partie.suivre();
     }
-    return joue;
+    /** Il tombe : un autre, vide, prend sa place et joue au même endroit. */
+    tomber(): void {
+      this.tenue = 0;
+      this.lequel++;
+      this.partie.dire();
+    }
+    /** Joue tant de mesures, et rend leurs scènes. (Sans page, les effets ne tournent pas : on dit à leur place.) */
+    jouer(mesures: number): string {
+      this.partie.dire();
+      let joue = '';
+      for (let m = 0; m < mesures && !this.fini; m++) {
+        joue += String(this.scene);
+        if (++this.mesure < (this.cycles[this.scene] ?? 1)) continue;
+        this.mesure = 0;
+        const derniere = this.scene + 1 >= this.cycles.length;
+        if (this.tenue === 1 || (this.tenue === 2 && derniere)) continue;
+        if (derniere) this.fini = true;
+        else this.scene++;
+      }
+      return joue;
+    }
   }
+  const AU_DEBUT: Moment = { quoi: 'morceau', scene: 0, mesure: 1, mesures: 1, avance: 0, suivante: null, demandee: false, reste: 1 }; // prettier-ignore
 
   it('sans LOOP : le morceau traverse, et à COMPOSE la dernière partie tourne', () => {
-    expect(jouer([2, 1, 3], 12, () => undefined)).toBe('001222222222');
-    expect(jouer([2, 1, 3], 12, () => undefined, false)).toBe('001222');
+    const m = new FauxMoteur([2, 1, 3], true);
+    m.partie.montrer();
+    expect(m.jouer(12)).toBe('001222222222');
+    expect(new FauxMoteur([2, 1, 3]).jouer(12)).toBe('001222');
+    // Relevé, l'iPhone montre les bras : l'établi garde sa section, mais on n'y est plus, et le morceau finit.
+    const debout = new FauxMoteur([2, 1, 3], true);
+    const oter = debout.partie.montrer();
+    expect(debout.jouer(7)).toBe('0012222');
+    oter();
+    expect(debout.jouer(6)).toBe('22');
   });
   it('LOOP tient la partie, d’une mesure ou de plusieurs, et la rend quand on l’éteint', () => {
-    const allume = (p: PartieQuiTourne, m: number): void => void (m === 0 && (p.oui = true));
-    expect(jouer([2, 1, 3], 9, allume)).toBe('000000000');
-    expect(jouer([1, 1], 6, allume, false)).toBe('000000');
-    const eteint = (p: PartieQuiTourne, m: number): void => {
-      if (m === 0 || m === 5) p.basculer();
-    };
-    expect(jouer([2, 1, 3], 10, eteint)).toMatch(/^0{6}12+$/);
+    const m = new FauxMoteur([2, 1, 3]);
+    m.partie.montrer();
+    m.partie.basculer();
+    expect(m.jouer(9)).toBe('000000000');
+    m.partie.basculer();
+    expect(m.jouer(4)).toBe('0122');
+    expect(m.dits).toEqual([1, 0]);
+    const une = new FauxMoteur([1, 1]);
+    une.partie.montrer();
+    une.partie.basculer();
+    expect(une.jouer(6)).toBe('000000');
+  });
+  it('LOOP tient sur un téléphone quand l’établi s’en va, et sur un moteur neuf ; sur le Mac, il s’en va avec lui', () => {
+    const m = new FauxMoteur([1, 1, 1]);
+    m.partie.partout = true;
+    const oter = m.partie.montrer();
+    m.partie.basculer();
+    expect(m.jouer(3)).toBe('000');
+    oter();
+    expect(m.jouer(5)).toBe('00000');
+    m.tomber();
+    expect(m.jouer(5)).toBe('00000');
+    expect(m.dits).toEqual([1, 1]);
+    const mac = new FauxMoteur([1, 1, 1]);
+    const fermer = mac.partie.montrer();
+    mac.partie.basculer();
+    expect(mac.jouer(3)).toBe('000');
+    fermer();
+    expect(mac.jouer(3)).toBe('012');
+  });
+  it('un message perdu, faute de moteur, se redit au suivant ; et rien ne se dit deux fois', () => {
+    const m = new FauxMoteur([1, 1, 1]);
+    m.partie.montrer();
+    m.perdre = true;
+    m.partie.basculer();
+    m.partie.dire();
+    m.perdre = false;
+    m.tomber();
+    expect(m.jouer(4)).toBe('0000');
+    expect(m.dits).toEqual([1]);
+    m.fin();
+    expect(m.dits).toEqual([1, 0]);
+  });
+  it('la boucle jouait : le morceau reprend à la même mesure, et va plus loin', () => {
+    const m = new FauxMoteur([4, 1]);
+    m.partie.montrer();
+    [m.quoi, m.mesure] = ['boucle', 2];
+    expect(m.partie.tourne).toBe(true);
+    m.partie.basculer();
+    expect([m.repris, m.partie.oui]).toEqual([[0, 2], false]);
   });
 });

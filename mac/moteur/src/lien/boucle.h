@@ -11,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "live/filet.h"
@@ -29,6 +30,11 @@ public:
     // Ce que répond le moteur : la boucle qui vient, ou pourquoi il n'y en a pas.
     Boucle(live::Attrapee&& a, std::uint32_t jeton);
     const msg::Attrapee& annonce() const { return annonce_; }
+    // D'où elle vient ; rien : il n'y en a pas.
+    std::optional<msg::AttrapeeMesure> mesure() const {
+        if (a_.suite != live::Attrapee::Suite::faite) return std::nullopt;
+        return msg::AttrapeeMesure{annonce_.jeton, static_cast<std::uint32_t>(a_.mesure)};
+    }
     // Le morceau suivant ; faux : tout est parti.
     bool suivant(msg::AttrapeeSon& m);
 

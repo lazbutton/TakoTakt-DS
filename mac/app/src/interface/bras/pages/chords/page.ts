@@ -28,7 +28,7 @@ import {
   quiIraient,
   qualiteDe,
   tempsDe,
-  VUS,
+  seVoient,
 } from '../../chords/loi';
 import { flecheSous, POTEAU } from '../../chords/poteau';
 import { SEUILS, type Actes } from '../../doigts';
@@ -38,6 +38,7 @@ import type { Contexte, DessinDuHaut, Page } from '../../page';
 import { mener } from '../../pas/mener';
 import { DOIGT } from '../../place';
 import { dessinerUneCase, LARGEUR } from '../../sound/case';
+import { sousLeDoigt } from '../../sousledoigt.svelte';
 import { montre, sound } from '../../sound/etat.svelte';
 import type { Teinte } from '../../toile';
 import {
@@ -104,9 +105,9 @@ function laSuite(X: Contexte, y: number, h: number, doigt: number): void {
   const p = montre();
   const n = nombreDAccords(p);
   const debut = chords.debut;
-  const vus = Array.from({ length: Math.min(n, VUS) }, (_, i) => debut + i);
+  const vus = Array.from({ length: Math.min(n, seVoient(n)) }, (_, i) => debut + i);
   const temps = vus.map((k) => tempsDe(lAccord(p, k)));
-  const ls = largeurs(temps, n < ACCORDS_MAX ? LARGE - PLUS : LARGE, n > 7 ? 27 : doigt);
+  const ls = largeurs(temps, n < ACCORDS_MAX ? LARGE - PLUS : LARGE, doigt);
   const pas = X.joue ? X.pasEntier : -1;
   const joue = pas < 0 ? -1 : rangAuPas(p, pas);
   const bas = y + h - 5;
@@ -135,7 +136,7 @@ function laSuite(X: Contexte, y: number, h: number, doigt: number): void {
         if (k !== rangChoisi()) return;
         const r = reglage('accord.duree');
         const v = Math.min(Math.max(Math.round(v0 + d / PAR_TEMPS), r.min), r.max);
-        if (v !== atelier.valeur(duree)) atelier.regler(duree, v, g.numero);
+        sousLeDoigt.ecrire(v === atelier.valeur(duree) ? null : { op: 'regler', adresse: duree, valeur: v }, g.numero);
       },
     });
     x += l;

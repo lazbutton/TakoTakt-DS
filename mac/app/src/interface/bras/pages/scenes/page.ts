@@ -38,10 +38,12 @@ import {
 } from '../../traits';
 
 /** La ligne des bras ; une scène, quand la place ne manque pas ; et quand elle est large. */
-const [TETE, LIGNE, AISE] = [28, 29, 40];
-/** Là où commencent les cases, et leur largeur : huit bras tiennent. */
-const [CASES, L] = [58, 24.5];
-const NOM = CASES - 9;
+const [TETE, LIGNE, AISE] = [30, 29, 40];
+/** Là où commencent les cases, et leur largeur. Jusqu'à six bras, un doigt entier chacune ; au-delà, les noms des scènes se
+ * serrent, et huit cases prennent tout ce qui reste. */
+const [LARGES, SERRES, COLONNE] = [58, 44, 31];
+const casesA = (): number => (atelier.places.length > 6 ? SERRES : LARGES);
+const largeur = (): number => Math.min((256 - casesA()) / Math.max(atelier.places.length, 1), COLONNE);
 
 const lignes = (): number => nombreDeScenes() + (plein() ? 0 : 1);
 
@@ -49,7 +51,7 @@ const lignes = (): number => nombreDeScenes() + (plein() ? 0 : 1);
 const LA_ROUE = sansCadre('roue');
 
 export const page: Page = {
-  besoins: () => ({ page: TETE + lignes() * LIGNE, bande: 58, rail: false }),
+  besoins: () => ({ page: TETE + lignes() * LIGNE, bande: 46, rail: false }),
   dessiner(X, y, h) {
     tete(X, y);
     const r = Math.min((h - TETE) / lignes(), AISE);
@@ -74,6 +76,7 @@ export const page: Page = {
 
 function tete(X: Contexte, y: number): void {
   const { E } = X;
+  const [CASES, L] = [casesA(), largeur()];
   if (aRetenir(laScene())) {
     mot(E, 6, y + 8, T.garder, { n: BLANC, z: 1.7 });
     X.cible(0, y, CASES, TETE, { nom: T.garder, faire: () => garder(laScene()) });
@@ -97,6 +100,8 @@ function tete(X: Contexte, y: number): void {
 
 function ligne(X: Contexte, y: number, r: number, k: number, nom: string): void {
   const { E } = X;
+  const [CASES, L] = [casesA(), largeur()];
+  const NOM = CASES - 9;
   const m = y + r / 2;
   const la = k === laScene();
   const attend = atelier.demandee === k;
@@ -104,7 +109,11 @@ function ligne(X: Contexte, y: number, r: number, k: number, nom: string): void 
   const haut = Math.min(r, 30);
   const z = Math.min(haut < 26 ? 1.45 : 1.7, (1.7 * NOM) / largeurMot(nom, 1.7));
   mot(E, 6, m - haut * 0.36, nom, { n: la || attend ? BLANC : CLAIR, z });
-  lib(E, 6, m + haut * 0.05, T.mesures(mesures(k)), { n: la ? MOT : FAIBLE, z: haut < 26 ? 1.05 : 1.2 });
+  const dure = T.mesures(mesures(k));
+  lib(E, 6, m + haut * 0.05, dure, {
+    n: la ? MOT : FAIBLE,
+    z: Math.min(haut < 26 ? 1.05 : 1.2, NOM / largeurMot(dure, 1)),
+  });
   if (la || attend) sous(E, 6, 6 + largeurMot(nom, z), m + haut * 0.42, { n: BLANC, attend });
   X.cible(0, y, CASES, r, { nom: `scène ${k + 1}`, faire: () => lancer(k), long: () => ouvrir(k) });
 

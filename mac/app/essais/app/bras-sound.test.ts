@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Operation } from '../../src/modele';
 import { sonDUsine } from '../../src/modele/essais/sons';
+import { TIRAGE } from '../tirage';
 import { ouvrirLesBras, ETAT, IPHONES, toutFermerLesCoques, type BrasOuverts, type IPhone } from './bras';
 
 afterEach(toutFermerLesCoques);
@@ -178,7 +179,7 @@ describe('SOUND, debout', () => {
     const bilan = await b.page<{ gestes: number; erreurs: string[]; bandes: number; ms: number }>(`(async () => {
       const B = ${ETAT}, e = B.ecran, erreurs = [];
       const dire = console.error; console.error = (...x) => { erreurs.push(x.map(String).join(' ')); };
-      let g = 5020; const h = () => ((g = (g * 1103515245 + 12345) % 2147483648) / 2147483648);
+      const h = (${TIRAGE})(5020);
       const image = () => new Promise((ok) => requestAnimationFrame(ok));
       const LOIN = /^onglet|^LIVE|^lecture/;
       let gestes = 0;
