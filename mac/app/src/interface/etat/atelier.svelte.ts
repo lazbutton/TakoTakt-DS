@@ -61,6 +61,7 @@ import { FUTS_SAMPLE } from '../textes/futs-sample';
 import { SIMPLE_PLUGINS } from '../textes/simple-plugins';
 import { capturer } from './capture';
 import { Claviers } from './claviers.svelte';
+import { Demande } from './demande';
 import { projetVide } from './departs';
 import { Impressions } from './impressions.svelte';
 import { Jeu } from './jeu.svelte';
@@ -512,17 +513,27 @@ export class Atelier {
 
   // Jouer
 
+  /** Lire, arrêter, lancer une scène : ce qu'on vient de demander, que le moteur n'a pas encore dit (demande.ts). */
+  private readonly lectureDite = new Demande<boolean>();
+  private readonly sceneDite = new Demande<number | null>();
+  /** Pour décider d'un geste, jamais pour dessiner : « joue », et ce qu'on vient d'en demander. */
+  private readonly vaJouer = (): boolean => this.lectureDite.ou(this.joue);
+  /** De même, pour « demandee » : la scène qui attend, même lancée à l'instant. */
+  readonly sceneQuiPart = (): number | null => this.sceneDite.ou(this.demandee);
+
   lire(): void {
-    if (this.magasin.envoyer({ type: 'transport', lecture: 1, mesure: 0 })) this.niveaux.recommencer();
+    if (!this.magasin.envoyer({ type: 'transport', lecture: 1, mesure: 0 })) return;
+    this.lectureDite.dire(true);
+    this.niveaux.recommencer();
   }
   arreter(): void {
     this.aLire = false;
-    if (this.ecoute === null) this.magasin.envoyer({ type: 'transport', lecture: 0, mesure: 0 });
-    else this.finirEcoute();
+    if (this.ecoute !== null) return this.finirEcoute();
+    if (this.magasin.envoyer({ type: 'transport', lecture: 0, mesure: 0 })) this.lectureDite.dire(false);
   }
   /** Lire et arrêter : la barre, la barre d'espace. Ce qui se lit est la boucle, sauf là où un lieu mène le morceau. */
   basculerLecture(): void {
-    if (this.joue) this.arreter();
+    if (this.vaJouer()) this.arreter();
     else if (this.meneurs > 0) this.lireLeMorceau();
     else this.lire();
   }
@@ -540,13 +551,16 @@ export class Atelier {
   lireLeMorceau(scene?: number, mesure = 0): void {
     this.finirEcoute();
     const ou = scene === undefined ? this.reprise : { scene, mesure };
-    if (this.magasin.envoyer({ type: 'lire_deroule', ...ou })) this.niveaux.recommencer();
+    if (!this.magasin.envoyer({ type: 'lire_deroule', ...ou })) return;
+    this.lectureDite.dire(true);
+    this.niveaux.recommencer();
   }
   /** Lance une scène : elle attend la mesure que dit « morceau.depart », et la relancer pendant qu'elle attend
    * l'annule. À l'arrêt, le morceau part d'elle, tout de suite. */
   lancerScene(scene: number): void {
-    if (this.joue && this.ecoute === null) this.magasin.envoyer({ type: 'scene', scene });
-    else this.lireLeMorceau(scene);
+    if (!this.vaJouer() || this.ecoute !== null) return this.lireLeMorceau(scene);
+    const attend = this.sceneQuiPart();
+    if (this.magasin.envoyer({ type: 'scene', scene })) this.sceneDite.dire(attend === scene ? null : scene);
   }
 
   /** Lance une variation de cette piste (S510), de 0 à 3 : à la mesure que dit « morceau.depart », tout de suite à

@@ -407,3 +407,44 @@ describe('à l’œil', () => {
       expect(await plein.hors()).toEqual([]);
     });
 });
+
+describe('plus vite que le moteur ne répond', () => {
+  /** Ces cibles l'une après l'autre dans la page, à cet écart en ms : deux pouces, ou un pad et un doigt. */
+  const vite = (b: BrasOuverts, noms: readonly string[], ecart: number): Promise<unknown> =>
+    b.page(`(async () => { const { ecran } = ${ETAT};
+      for (const [i, nom] of ${JSON.stringify(noms)}.entries()) {
+        if (i > 0 && ${ecart} > 0) await new Promise((ok) => setTimeout(ok, ${ecart}));
+        const q = ecran.cibles.find((c) => c.nom === nom), [x, y] = [q.x + q.l / 2, q.y + q.h / 2];
+        ecran.doigts.poser(1, x, y); ecran.doigts.lever(1); } })()`);
+
+  it('arrêter puis relancer : elle joue', async () => {
+    const b = await ouvrir('scenes-vite-lire', planche());
+    await b.toucher('lecture');
+    await b.attendre('elle joue', `${ETAT}.magasin.position?.lecture === 1`);
+    for (const ecart of [0, 10, 20, 40, 60])
+      for (let i = 0; i < 4; i++) {
+        await vite(b, ['lecture', 'lecture'], ecart);
+        await b.page('new Promise((ok) => setTimeout(ok, 350))');
+        expect(await b.page(`${ETAT}.magasin.position.lecture`), `à ${ecart} ms`).toBe(1);
+      }
+    // Trois fois, elle s'arrête.
+    await vite(b, ['lecture', 'lecture', 'lecture'], 15);
+    await b.attendre('arrêtée', `${ETAT}.magasin.position.lecture === 0`);
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('une scène, puis une case : le bras garde la sienne ; la scène deux fois n’attend plus', async () => {
+    const b = await ouvrir('scenes-vite-case', planche(2));
+    await b.toucher('scène 2');
+    await b.toucher('lecture');
+    await b.attendre('elle joue', `${ETAT}.magasin.position?.lecture === 1 && ${ETAT}.magasin.jouent !== null`);
+    // DROP tait le Pad ; la case de VERSE, touchée du même élan, l'y garde.
+    await vite(b, ['scène 4', 'case 2.4'], 0);
+    await b.attendre('DROP', `${ETAT}.magasin.position.scene === 3`, 30_000);
+    await b.attendre('le Pad reste', `${ETAT}.atelier.quiJouent[3] === true`);
+    await vite(b, ['scène 5', 'scène 5'], 10);
+    await b.page('new Promise((ok) => setTimeout(ok, 400))');
+    expect(await b.page(`${ETAT}.atelier.demandee`)).toBe(null);
+    expect(plaintes(b)).toEqual([]);
+  });
+});
