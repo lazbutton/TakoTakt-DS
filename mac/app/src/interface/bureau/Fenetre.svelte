@@ -20,6 +20,9 @@
   import { touches as lesTouches } from './bandes/jouer/touches.svelte';
   import { clavier } from './clavier';
   import { prise } from './rec/prise.svelte';
+  import { mix } from './mix/etat.svelte';
+  import { placeDuVolume } from './mix/reglages';
+  import { sortie } from './feuilles/export/etat.svelte';
   import { commander } from './commandes';
   import { ecriture } from './compo/etat.svelte';
   import { jeu } from './compo/jeu.svelte';
@@ -159,6 +162,9 @@
         clavier,
         touches: lesTouches,
         prise,
+        mix,
+        sortie,
+        enPlace: placeDuVolume,
         ecriture,
         futs,
         jeu,

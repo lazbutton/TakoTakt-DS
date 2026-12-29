@@ -19,7 +19,7 @@ export const ICI = 'bureau';
 export interface OptionsDeDessin {
   /** Un dessin dépasse un peu de sa dalle : le nom d'un bras du bout, quand elle en tient sept ou huit. En unités. */
   readonly bord?: number;
-  /** Sans aucun de ses mots. */
+  /** Sans aucun de ses mots. Pas avec un dessin « sien » : ceux d'epure.ts posent les leurs. */
   readonly muet?: boolean;
   /** Ce qui s'annonce passe devant lui. */
   readonly annonces?: boolean;

@@ -159,6 +159,29 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 - Un morceau de la liste se lit sans s'ouvrir, un à la fois ; celui qui est encore dans iCloud ne se lit pas : ce serait le faire descendre.
 - Les trois colonnes d'appareils de la planche `chansons` et l'envoi à la DS viennent avec S653.
 
+## MIX et EXPORT (S623)
+
+`lieux/mix/lieu.ts` range les zones ; tout le reste est dans `mix/`, et le panneau de droite dans `panneaux/mix/`.
+
+| Fichier          | Quoi                                                                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| `chaine.ts`      | sans écran : les effets que MIX pose (LOW CUT, PUMP, l'égaliseur, GLUE, PUSH), les reconnaître, les ôter |
+| `reglages.ts`    | un `Groupe` par sorte de tranche : un bras, un retour, ce qui sort                                       |
+| `colonnes.ts`    | les onze colonnes : PAN, ECHO, REVERB, le fader, M et S ; `uneLigne`, un réglage en un trait             |
+| `sortie.ts`      | elle en chandelier, le spectre (`spectre`, pour qui veut une courbe), l'intensité, le limiteur           |
+| `etat.svelte.ts` | `mix.choisie` : la tranche qu'on règle ; choisir un bras, d'où que ce soit, y ramène                     |
+
+- **Regarder n'écrit rien.** Un effet de MIX vient quand on touche son réglage, et s'en va quand on le rend au repos : le morceau redevient celui d'avant, octet pour octet. Il porte `pose_par: mix_…`, que le moteur ne reçoit pas ; un effet sans cette clé est à l'utilisateur, et MIX n'y touche jamais.
+- **PUSH est un gain avant le limiteur** (la sortie d'un égaliseur posé après la colle). Le fader de ALL vient après la chaîne.
+- **Ce qui sort suit un ordre** : l'égaliseur, la colle, la poussée, dans quelque ordre qu'on les touche.
+- **PUMP suit le kick** de la batterie, sinon le premier kit. Une basse que le kit pousse déjà (« Ducks bass ») montre cette pompe-là.
+- **M et S** sont aussi sur les retours, et M sur ALL : un morceau de la fenêtre d'avant peut les avoir coupés.
+- **Les effets en ligne** (`effets/enLigne.ts`) servent à MIX et à COMPO. MIX tait les siens, qui ont déjà leur réglage au-dessus.
+- **EXPORT** (`feuilles/export/`) demande la même chose que la feuille d'avant (`../feuilles/exporter/plan.ts`), au même endroit, au même format gardé.
+- **La vitesse** (`mac/build/bureau-mix-vitesse.txt`), à 2560 × 1440 : tout redessiner 1,6 ms, une image en lecture 0,8 ms. Ce que GLUE, PUSH, PUMP et LOW CUT font au son : `mac/build/bureau-mix.txt`.
+
+**Arriver, partir** : un lieu peut avoir `arriver()`, appelé quand il se montre ; ce qu'il rend est appelé quand on le quitte. MIX y demande les spectres (`atelier.regards.ajouter`) : le moteur ne les calcule que pendant qu'on les regarde.
+
 ## Dans un essai
 
 `essais/unitaires/bureau-<nom>.test.ts` pour les lois ; `essais/app/bureau-<nom>.test.ts` devant le vrai moteur, après `node outils/construire.mjs` : `ouvrirLeBureau(nom, TAILLES.portable)` d'`essais/app/bureau.ts`, avec une vraie souris. Dans la page, `window.bureauOuvert` a tout (`atelier`, `bureau`, `ecran`, `poserUnLieu`…) ; `ecran.releve` dit combien de fois chaque zone s'est dessinée, et ce que cela a coûté. `b.plaintes()` relève les erreurs dans la page même : le journal de l'app ne les entend pas. `BUREAU_GRAINE=<n>` change le hasard ; `hasard(graine, combien, 'grille')` (`bureau-hasard.ts`) tire des gestes, un sur deux dans la zone qu'on nomme ; `morceauxDeLaDs` (`bureau-morceaux.ts`) donne trente morceaux de la DS.

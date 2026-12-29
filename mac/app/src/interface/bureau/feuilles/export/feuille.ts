@@ -1,0 +1,103 @@
+// EXPORT : ce qu'on fait sortir, comment, et où. La planche `mac/maquettes/bureau/export.png` ; en plus, où va le fichier. La
+// bouteille part du bord et s'éloigne avec ce qui est fait ; au repos, elle n'a pas bougé.
+import { auMorceau } from '../../../../modele';
+import { atelier } from '../../../etat/atelier.svelte';
+import { fichier } from '../../../feuilles/exporter/format.svelte';
+import {
+  CHOIX,
+  dureeDeLaBoucle,
+  fichiersDesPistes,
+  MESURES_DE_LA_BOUCLE,
+  montrer,
+  type Choix,
+} from '../../../feuilles/exporter/plan';
+import { dureeDuMorceau } from '../../../etat/live.svelte';
+import { EXPORT as T } from '../../../textes/bureau-export';
+import { EXPORTER } from '../../../textes/exporter';
+import { poserUnDessin } from '../../dessin';
+import { bureau } from '../../etat.svelte';
+import type { Contexte, Lieu } from '../../page';
+import { BLANC, bouton, CLAIR, coupe, court, FAIBLE, largeurMot, lib, MOT, mot, mots, sous } from '../../traits';
+import { sortie } from './etat.svelte';
+
+const LARGE = 760;
+const Z = 2.5;
+/** Du bas des trois choix au bas de la feuille. */
+const [UN, REGLAGES, RANGEE, OU] = [50, 178, 32, 250] as const;
+
+export const feuille: Lieu = {
+  besoins: () => ({ bras: false, droite: false, bas: 0 }),
+  zones(b) {
+    const l = Math.min(LARGE, b.l - 40);
+    const [x, y] = [b.x + (b.l - l) / 2, b.y + 30];
+    return [
+      { nom: 'sortir', x, y, l: l - 128 * Z - 12, h: b.h - 40, air: [10, 10, 0, 0], dessiner: quoi },
+      { nom: 'la bouteille', x: x + l - 128 * Z, y, l: 128 * Z, h: 64 * Z, dessiner: bouteille },
+    ];
+  },
+};
+const net = (s: string): string => s.toUpperCase().replaceAll('\u202f', ' ').replaceAll('\u00a0', ' ');
+
+function quoi(X: Contexte, l: number): void {
+  const { E } = X;
+  const p = atelier.projet;
+  const [morceau, boucle] = [net(EXPORTER.duree(dureeDuMorceau(p))), net(EXPORTER.duree(dureeDeLaBoucle(p)))];
+  const dit: Readonly<Record<Choix, string>> = {
+    morceau: T.scenes(atelier.valeur(auMorceau('morceau.nb_scenes')), morceau),
+    boucle: T.boucle(MESURES_DE_LA_BOUCLE, boucle),
+    pistes: T.fichiers(fichiersDesPistes(p).length, morceau),
+  };
+  for (const [i, c] of CHOIX.entries()) {
+    const y = i * UN;
+    const la = sortie.choix === c;
+    mot(E, 0, y, T.choix[c], { n: la ? BLANC : CLAIR, z: 2.4 });
+    lib(E, 0, y + 18, dit[c], { n: la ? CLAIR : FAIBLE });
+    if (la) sous(E, 0, largeurMot(T.choix[c], 2.4), y + 31, { n: BLANC });
+    X.cible(-8, y - 9, l, UN - 2, { nom: `sortir ${c}`, faire: () => sortie.prendre(c) });
+  }
+  lib(E, 0, REGLAGES + 10, T.qualite, { n: FAIBLE });
+  mots(X, 76, REGLAGES, 28, [2, 0, 1].map((code) => [T.bits[code] ?? '', () => (fichier.format = code), { la: fichier.format === code }] as const), { ecart: 22, n: MOT }); // prettier-ignore
+  lib(E, 0, REGLAGES + RANGEE + 10, T.cadence, { n: FAIBLE });
+  mots(X, 76, REGLAGES + RANGEE, 28, [...EXPORTER.frequences].reverse().map(({ hz, nom }) => [net(nom), () => (fichier.frequence = hz), { la: fichier.frequence === hz }] as const), { ecart: 22, n: MOT }); // prettier-ignore
+
+  // Où : le chemin que propose l'app, jamais par-dessus un fichier, ou le dossier qu'on lui a donné.
+  const ou =
+    sortie.chemin === null ? '' : net(court(montrer(sortie.chemin).replaceAll(' › ', ' / ').replaceAll('…', '..'), 80));
+  lib(E, 0, OU + 10, T.dans, { n: FAIBLE });
+  const w = lib(E, 76, OU + 10, coupe(ou, l - 76 - 90, 1.5), { n: CLAIR });
+  bouton(X, 76 + w + 14, OU, 70, 28, T.changer, () => void sortie.changer(), { a: 'g', n: MOT });
+  const sans = atelier.plugins.muets(p).length;
+  if (sans > 0) lib(E, 0, OU + 42, coupe(T.sans(sans), l, 1.35), { n: CLAIR, z: 1.35 });
+
+  const y = OU + 62;
+  const { part } = sortie;
+  const w1 = largeurMot(T.exporter, 1.8) + 14;
+  bouton(X, 0, y, w1, 34, part === null ? T.exporter : T.part(part), sortie.prete ? () => void sortie.exporter() : null, { a: 'g', n: BLANC, z: 1.8, nom: 'exporter' }); // prettier-ignore
+  bouton(X, w1 + 16, y, 60, 34, T.fermer, () => bureau.fermer(), { a: 'g' });
+  if (sortie.faite) lib(E, w1 + 96, y + 13, T.fait, { n: CLAIR });
+}
+
+function bouteille(X: Contexte): void {
+  // Elle vit tant que l'export avance : lu à chaque image.
+  poserUnDessin(
+    X,
+    {
+      ecran: 'bouteille',
+      molette: -1,
+      tranche: -1,
+      cle: 'bouteille',
+      etat: () => ({
+        v: [0, 0, 0, 0],
+        film: 0,
+        fait: Math.round(100 * (sortie.part ?? (sortie.faite ? 1 : 0))),
+        nom: '',
+      }),
+    },
+    0,
+    0,
+    Z,
+    { bord: 0, muet: true },
+  );
+  const { part } = sortie;
+  if (part !== null) mot(X.E, 128 * Z, 60 * Z - 20, T.part(part), { n: BLANC, z: 3, a: 'd' });
+}
