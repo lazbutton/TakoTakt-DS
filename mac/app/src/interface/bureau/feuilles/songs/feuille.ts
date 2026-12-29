@@ -10,6 +10,7 @@ import { VERS_LA_DS as T_DS } from '../../../textes/bureau-ds';
 import { appareil, presence, type Appareil } from '../../appareils';
 import { ditDeLaDs, ditDuTelephone } from '../../ds/devenir';
 import { bureau } from '../../etat.svelte';
+import { versLaDs } from '../ds/etat.svelte';
 import type { Contexte, Lieu, Zone } from '../../page';
 import type { Boite } from '../../place';
 import {
@@ -223,7 +224,7 @@ function leChoisi(X: Contexte, l: number): void {
   const y = 82;
   const lisible = ici.lu !== 'illisible' && !enRoute;
   bouton(X, 0, y, 70, 30, T.ouvrir, lisible ? () => void chansons.ouvrir() : null, { z: 2, n: BLANC, a: 'g' });
-  bouton(X, 86, y, 130, 30, T_DS.envoyer, lu !== null && !enRoute ? () => void chansons.versLaDs() : null, { z: 2, n: BLANC, a: 'g' }); // prettier-ignore
+  bouton(X, 86, y, 130, 30, versLaDs.peut ? T_DS.envoyer : T_DS.voir, lu !== null && !enRoute ? () => void chansons.versLaDs() : null, { z: 2, n: BLANC, a: 'g' }); // prettier-ignore
   const avant = ici.m?.avant ?? null;
   if (avant !== null)
     bouton(X, 0, y + 34, l, 28, T.revenir(leMoment(avant)), enRoute ? null : () => void chansons.revenir(), {

@@ -2,6 +2,9 @@
 import type { PerteDuMorceau, PerteDUnBras, SortDsDUnBras } from '../../modele';
 import type { RaisonVersDs } from '../../pont/api';
 
+/** Le bouton de la DS qui attend un morceau : le nom qu'il porte sur elle (S652, étape 3, le dira). */
+const BOUTON_DE_LA_DS = 'RECEIVE';
+
 export const VERS_LA_DS = {
   appareils: { ds: 'DS', telephone: 'PHONE', mac: 'MAC' },
   /** Par où ils se rejoignent, sous leur nom. */
@@ -68,8 +71,14 @@ export const VERS_LA_DS = {
   vers: 'TO',
   /** Aucune carte, aucune DS qui attend. */
   personneLa: 'NO DS HERE YET',
-  comment: 'ITS CARD IN THIS MAC, OR THE DS WAITING BY WI-FI',
-  sansWifi: { refuse: 'WI-FI IS CLOSED TO THIS APP', pris: 'ANOTHER APP TAKES THE WI-FI' },
+  /** Ce qu'il faut faire, ligne à ligne. */
+  comment: ['PUT ITS CARD IN THIS MAC', `OR PRESS ${BOUTON_DE_LA_DS} ON THE DS`],
+  sansWifi: {
+    refuse: ['PUT ITS CARD IN THIS MAC', 'WI-FI IS CLOSED TO THIS APP'],
+    pris: ['PUT ITS CARD IN THIS MAC', 'ANOTHER APP TAKES THE WI-FI'],
+  },
+  /** Quand l'app ne sait pas encore envoyer. */
+  voir: 'ON THE DS',
   part: 'SEND',
   partQuandMeme: 'SEND ANYWAY',
   prepare: 'GETTING IT READY',

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { VERS_LA_DS as T } from '../../src/interface/textes/bureau-ds';
 import { appliquer, auMorceau, ecrireProjet, type Operation, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { BUILD, laDemoReprise, s } from './parcours';
@@ -54,7 +55,7 @@ const FAUX = `(() => {
   ${ICI}.versLaDs.brancher({
     chercher: (oui) => { f.cherche.push(oui); return Promise.resolve(f.etat); },
     suivre: (s) => { suites.add(s); return () => suites.delete(s); },
-    preparer: (d) => { f.demandes.push(d); return Promise.resolve(f.refus ? { ok: false, raison: f.refus, detail: '' } : { ok: true, pret: 'p' + f.demandes.length, reponse: f.reponse, octets: 1 }); },
+    preparer: (d) => { f.demandes.push(d); return Promise.resolve(f.lent).then(() => (f.refus ? { ok: false, raison: f.refus, detail: '' } : { ok: true, pret: 'p' + f.demandes.length, reponse: f.reponse, octets: 1 })); },
     envoyer: (pret, vers) => { f.envois.push([pret, vers]); f.changer({ envoi: { vers: f.etat.destinations.find((d) => d.id === vers), part: 0 } }); return new Promise((ok) => (f.attend = ok)); },
     arreter: () => f.finir({ ok: false, raison: 'arret', detail: '' }),
   });
@@ -62,6 +63,10 @@ const FAUX = `(() => {
 })()`;
 const V = `${ICI}.versLaDs`;
 const nomsDe = async (b: BureauOuvert): Promise<string[]> => (await b.cibles()).map((q) => q.nom);
+
+/** Le bouton qui mène à cet écran : SEND TO DS, ou ON THE DS tant que l'app ne sait pas envoyer. */
+const versElle = async (b: BureauOuvert): Promise<string> =>
+  (await nomsDe(b)).find((n) => n === T.envoyer || n === T.voir) ?? 'aucun';
 
 async function ouvrir(nom: string, t: keyof typeof TAILLES, finesse = 1): Promise<BureauOuvert> {
   const racine = join(BUILD, `${nom}-icloud-${process.pid}`);
@@ -92,8 +97,10 @@ describe('avant d’envoyer', () => {
     expect(presences).toMatchObject({ Kelp: 'autre la la', Cassé: 'non autre la' });
     const tout = await pistes(b);
     await b.cliquer('morceau Night Bus');
-    await b.cliquer('SEND TO DS');
+    await b.cliquer(await versElle(b));
     await b.attendre('l’écran', `${ICI}.bureau.feuille === 'ds'`);
+    // L'app ne sait pas envoyer : on voit ce qu'il deviendrait, et rien d'autre.
+    if (!(await b.app.page<boolean>(`${V}.peut`))) expect(await nomsDe(b)).not.toContain('SEND');
     expect(await b.app.page(`${ICI}.versLaDs.nom`)).toBe('Night Bus');
     expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
     const noms = (await b.cibles()).map((q) => q.nom);
@@ -123,7 +130,7 @@ describe('avant d’envoyer', () => {
     expect(await b.app.page(`${ICI}.bureau.feuille`)).toBe('songs');
     // Celui qui ne s'ouvre pas ne part pas.
     await b.cliquer('morceau Cassé');
-    expect((await b.cibles()).some((q) => q.nom === 'SEND TO DS' || q.nom === 'Cassé vers la DS')).toBe(false);
+    expect((await b.cibles()).some((q) => [T.envoyer, T.voir, 'Cassé vers la DS'].includes(q.nom))).toBe(false);
     expect(await b.plaintes()).toEqual([]);
   });
 
@@ -194,9 +201,19 @@ describe('avant d’envoyer', () => {
     await b.attendre('arrivé', `${V}.moment.quoi === 'fini'`);
     await photo(b, 'envoi-arrive');
     expect(await presence('Kelp')).toBe('la');
+    // Le moteur met du temps : l'attente se voit, STOP rend la main, et rien n'en part.
+    await b.app.page(`(window.fauxDs.lent = new Promise((ok) => (window.fauxDs.prete = ok)), 0)`);
+    await b.cliquer('place 2 personne');
+    await b.cliquer('SEND');
+    await b.attendre('l’attente', `${V}.attente >= 2`);
+    await photo(b, 'envoi-prepare');
+    await b.cliquer('STOP');
+    await b.app.page(`(window.fauxDs.prete(), 0)`);
+    await new Promise((ok) => setTimeout(ok, 100));
+    expect(await b.app.page(`[${V}.moment.raison, window.fauxDs.envois.length]`)).toEqual(['arret', 3]);
     // Elle s'en va : plus personne, plus de SEND.
     await b.app.page(`(window.fauxDs.changer({ destinations: [] }), 0)`);
-    await b.image();
+    await photo(b, 'envoi-personne');
     expect(await nomsDe(b)).not.toContain('SEND');
     expect([await b.hors(), await b.petites(), await b.plaintes()]).toEqual([[], [], []]);
   });
@@ -206,7 +223,7 @@ describe('avant d’envoyer', () => {
       const b = await ouvrir(`ds-photos-${t}`, t, 2);
       await b.cliquer('morceau Night Bus');
       await photo(b, `${t}-morceaux`);
-      await b.cliquer('SEND TO DS');
+      await b.cliquer(await versElle(b));
       await b.attendre('l’écran', `${ICI}.bureau.feuille === 'ds'`);
       const solo = (await b.cibles()).map((q) => q.nom).filter((n) => /^place 3 bras/.test(n)).at(-1); // prettier-ignore
       await b.cliquer(solo ?? '');

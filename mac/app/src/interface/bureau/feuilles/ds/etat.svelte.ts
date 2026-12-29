@@ -93,10 +93,18 @@ class VersLaDs {
   // SEND fait écrire le morceau par le moteur. Il n'en sort rien de plus que ce que l'écran disait : il part. Sinon l'écran le
   // dit, et attend un second SEND.
 
-  private pont: Envoyeur | null = null;
+  private pont = $state.raw<Envoyeur | null>(null);
+  /** L'app sait envoyer. Sinon l'écran montre ce qui se perd, et n'offre rien d'autre. */
+  get peut(): boolean {
+    return (this.pont ?? window.atelier.versDs) !== undefined;
+  }
   private etat = $state.raw<EtatVersDs>(PERSONNE);
   moment = $state.raw<Moment>(RIEN);
   private pret = $state.raw<Pret | null>(null);
+  /** Depuis combien de secondes il se prépare : l'attente peut en durer dix. */
+  attente = $state(0);
+  /** Le SEND qui compte ; STOP en change, et ce que rend celui d'avant se perd. */
+  private tentative = 0;
   private vise = $state<string | null>(null);
 
   get destinations(): readonly DestinationDs[] {
@@ -158,8 +166,12 @@ class VersLaDs {
     const { chemin, nom } = this;
     let pret = this.pret?.demande === demande ? this.pret : null;
     if (pret === null) {
+      const moi = ++this.tentative;
       this.moment = { quoi: 'prepare' };
-      const r = await pont.preparer(demande);
+      this.attente = 0;
+      const compter = setInterval(() => this.attente++, 1000);
+      const r = await pont.preparer(demande).finally(() => clearInterval(compter));
+      if (moi !== this.tentative) return;
       // On a changé un bras pendant ce temps : ce qu'il a écrit n'est plus ce qu'on voit.
       if (this.devient.demande !== demande) return void (this.moment = RIEN);
       if (!r.ok) {
@@ -185,7 +197,11 @@ class VersLaDs {
     this.moment = { quoi: 'rate', raison: fin.raison };
   }
   arreter(): void {
-    if (this.moment.quoi === 'part') this.pont?.arreter();
+    if (this.moment.quoi === 'part') return void this.pont?.arreter();
+    if (this.moment.quoi !== 'prepare') return;
+    // Le moteur finit seul ce qu'il écrit sur le Mac ; rien n'en partira.
+    this.tentative++;
+    this.moment = { quoi: 'rate', raison: 'arret' };
   }
   /** Lequel des états de ce morceau part. Celui qui est ouvert s'écrit d'abord ; null : il n'a pas encore de fichier. */
   private async marqueDe(chemin: string | null): Promise<string | null> {
