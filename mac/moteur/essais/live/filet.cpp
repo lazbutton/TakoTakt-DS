@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <initializer_list>
 #include <numbers>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -213,6 +214,36 @@ ESSAI(attraper_dit_pourquoi_il_ne_peut_pas) {
     p = attraper(r);
     VERIFIER(p.dite.suite == 2 && p.dite.manque > 7);
     VERIFIER(!r.bloquee && r.moteur->atelier().perdus() == 0);
+}
+
+ESSAI(attraper_dit_sa_mesure) {
+    // Celle que compte « position » : d'où qu'on parte, à travers les scènes du déroulé, un effet qui retarde tout posé en
+    // jouant. On la compare à ce que l'app entendait quand elle a demandé.
+    constexpr double TEMPO = 132;
+    Regie r;
+    poser_les_maquettes(r, TEMPO);
+    const auto verifier = [&](std::uint8_t mesures) {
+        // La place qu'on entend, celle que dit « position ». Demandée loin d'une barre : les dernières entières y finissent.
+        const int entendue = static_cast<int>(r.moteur->place().pas) / 16;
+        const Prise p = attraper(r, mesures);
+        VERIFIER(p.faite());
+        if (p.mesure != entendue - mesures) echec(__FILE__, __LINE__, "elle commence à " + std::to_string(p.mesure) + ", et l'on entend la mesure " + std::to_string(entendue));
+        return p.mesure;
+    };
+    const auto jusqu_a = [&](double mesures) { r.rendre(static_cast<int>(mesures * 4 * 60 * 48000 / TEMPO / 512)); };
+    r.dire(msg::Transport{1, 5});
+    jusqu_a(2.5);
+    VERIFIER(verifier(2) == 5 && verifier(1) == 6);
+    r.dire(msg::Effet{0, 7, reg::code_module::limiteur});
+    jusqu_a(1);
+    VERIFIER(verifier(2) == 6);
+    // Le déroulé, depuis la deuxième mesure de la deuxième scène : la première en dure huit.
+    r.dire(msg::LireDeroule{1, 1});
+    jusqu_a(3.5);
+    VERIFIER(verifier(2) == SCENES_MAQUETTES[0] + 1 + 1);
+    r.dire(msg::Transport{0, 0});
+    r.rendre(40);
+    VERIFIER(attraper(r).mesure == SCENES_MAQUETTES[0] + 2);
 }
 
 ESSAI(attraper_garde_les_gestes_et_pas_les_effets_du_general) {

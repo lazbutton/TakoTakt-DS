@@ -1,35 +1,54 @@
 // La partie qui tourne (S430) : LOOP garde le morceau sur la scène qui joue, dans toutes les sections ; et à COMPOSE, la
-// dernière partie tourne d'elle-même, au lieu d'arrêter la lecture. Le moteur n'a pas de réglage pour cela : une scène
-// relancée pendant qu'elle joue repart de son début, au plus tard à la fin de son cycle. On la relance donc à sa
-// dernière mesure, à temps pour la suivante, et rien ne saute.
+// dernière partie tourne d'elle-même, au lieu d'arrêter la lecture. C'est le moteur qui la tient (« partie_tenue ») : une
+// scène qui finit repart de son début. On ne lui redit que ce qui change.
 //
 //   partieQuiTourne.oui        LOOP est allumé
 //   partieQuiTourne.basculer()
+//   partieQuiTourne.suivre()   de quoi tenir le moteur au courant ; rend de quoi arrêter
+//   partieQuiTourne.montrer()  l'établi est à l'écran ; rend de quoi l'ôter
 //
-// Une scène demandée deux fois s'annule : on attend que le moteur ait dit qu'il l'a prise avant d'en redemander une.
+// La page la relançait elle-même, à sa dernière mesure, tant que l'établi était ouvert (S430 à S541). Un iPhone qu'on
+// relevait, ou qui revenait debout de l'écran verrouillé, montrait les bras à la place : plus personne ne relançait.
+import { untrack } from 'svelte';
+
 import { atelier, type Atelier } from '../etat/atelier.svelte';
 import { etabli } from '../etat/etabli.svelte';
 import { live, type Moment } from '../etat/live.svelte';
+import { magasin } from '../etat/magasin.svelte';
+import type { MessageDeLInterface } from '../../pont/api';
+
+/** Ce que le moteur tient, dans son message : rien, la partie qui joue quelle qu'elle soit, la dernière seulement. */
+export type Tenue = 0 | 1 | 2;
 
 export class PartieQuiTourne {
   oui = $state(false);
-  /** Ce qu'on attend du moteur : la scène relancée ; « vue » : il a dit qu'elle est demandée. */
-  private attend: { readonly scene: number; readonly mesure: number; vue: boolean } | null = null;
+  /** Combien d'établis sont à l'écran : un ou aucun. */
+  private montres = $state(0);
+  /** L'app d'un téléphone n'a qu'un morceau et qu'une page : LOOP y tient quoi qu'elle montre. Sur le Mac, il s'en va avec
+   * l'établi. */
+  partout = $state(false);
 
   constructor(
-    private readonly a: Pick<Atelier, 'lancerScene' | 'lireLeMorceau'>,
+    private readonly a: Pick<Atelier, 'lireLeMorceau'>,
     private readonly moment: () => Moment,
-    /** La dernière partie tourne-t-elle d'elle-même ? */
+    /** La dernière partie tourne-t-elle d'elle-même, l'établi à l'écran ? */
     private readonly aCompose: () => boolean,
+    /** Le moteur : celui qui répond (un autre a tout oublié), et de quoi lui parler ; faux : il n'est pas là. */
+    private readonly moteur: { lequel(): unknown; envoyer(m: MessageDeLInterface): boolean },
   ) {}
 
   /** Fait-on tourner ce qui joue ? La boucle, lue ailleurs qu'à COMPOSE, reste sur sa scène elle aussi. */
   readonly tourne = $derived.by(() => this.oui || this.moment().quoi === 'boucle');
 
-  /** Ce que le moteur doit tenir à notre place quand la page est figée, l'app derrière (S452, « partie_tenue ») : 1, la
-   * partie qui joue ; 2, la dernière seulement ; 0, rien. */
-  get aTenir(): number {
-    return this.oui ? 1 : this.aCompose() ? 2 : 0;
+  readonly aTenir: Tenue = $derived.by(() => {
+    const la = this.montres > 0;
+    if (this.oui && (la || this.partout)) return 1;
+    return la && this.aCompose() ? 2 : 0;
+  });
+
+  montrer(): () => void {
+    untrack(() => this.montres++);
+    return () => void untrack(() => this.montres--);
   }
 
   basculer(): void {
@@ -38,30 +57,36 @@ export class PartieQuiTourne {
       // La boucle jouait : le morceau reprend à la même mesure, et ira plus loin.
       this.oui = false;
       this.a.lireLeMorceau(m.scene, m.mesure - 1);
-      return;
-    }
-    this.oui = !this.oui;
-    // Elle attendait de repartir : elle n'attend plus.
-    if (!this.oui && m.quoi === 'morceau' && m.demandee && m.suivante === m.scene) this.a.lancerScene(m.scene);
+    } else this.oui = !this.oui;
   }
 
-  /** À lire dans un effet : chaque fois que le moteur dit où il en est. */
-  tenir(): void {
-    const m = this.moment();
-    const x = this.attend;
-    if (m.quoi !== 'morceau') {
-      this.attend = null;
-      return;
-    }
-    if (x !== null) {
-      if (m.demandee) x.vue = true;
-      // Elle est repartie, ou l'on est ailleurs.
-      else if (x.vue || m.scene !== x.scene || m.mesure !== x.mesure) this.attend = null;
-    }
-    const relancer = this.oui || (m.suivante === null && this.aCompose());
-    if (!relancer || m.demandee || m.reste > 1 || this.attend !== null) return;
-    this.attend = { scene: m.scene, mesure: m.mesure, vue: false };
-    this.a.lancerScene(m.scene);
+  /** Ce qu'on a dit au moteur, et à lequel. */
+  private dite: Tenue = 0;
+  private lequel: unknown = null;
+  /** À lire dans un effet : dit au moteur ce qu'il ne sait pas encore. */
+  dire(): void {
+    const [veut, lequel] = [this.aTenir, this.moteur.lequel()];
+    // Un moteur neuf ne tient rien.
+    if (lequel !== this.lequel) [this.dite, this.lequel] = [0, lequel];
+    if (veut !== this.dite && this.moteur.envoyer({ type: 'partie_tenue', laquelle: veut })) this.dite = veut;
+  }
+
+  private suivis = 0;
+  private fin: (() => void) | null = null;
+  suivre(): () => void {
+    if (this.suivis++ === 0)
+      this.fin = $effect.root(() => {
+        $effect(() => this.dire());
+      });
+    let fini = false;
+    return () => {
+      if (fini) return;
+      fini = true;
+      if (--this.suivis > 0) return;
+      this.fin?.();
+      this.fin = null;
+      if (this.dite !== 0 && this.moteur.envoyer({ type: 'partie_tenue', laquelle: 0 })) this.dite = 0;
+    };
   }
 }
 
@@ -69,4 +94,8 @@ export const partieQuiTourne = new PartieQuiTourne(
   atelier,
   () => live.moment,
   () => etabli.section === 'compose',
+  {
+    lequel: () => ('lancement' in magasin.moteur ? magasin.moteur.lancement : null),
+    envoyer: (m) => magasin.envoyer(m),
+  },
 );

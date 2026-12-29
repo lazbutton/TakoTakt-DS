@@ -123,6 +123,7 @@
     {"nom": "imprimer la basse, A et C", "message": {"type": "imprimer", "jeton": 7, "tranche": 1, "impulsions": 384, "variations": 5, "projet": "020000006400"}, "hexa": "16000000d2fa0700000001800100000506000000020000006400"},
     {"nom": "à moitié", "message": {"type": "impression_avance", "jeton": 7, "part": 0.5}, "hexa": "0a000000d3fa070000000000003f"},
     {"nom": "une boucle de l’impression", "message": {"type": "imprimee", "jeton": 7, "variation": 2, "impulsions": 384, "trames": 384000, "tete": 4400, "gain": -6.5, "octets": "fff15080"}, "hexa": "23000000d4fa07000000028001000000dc0500301100000000000000001ac004000000fff15080"},
-    {"nom": "l’impression faite", "message": {"type": "impression_finie", "jeton": 7, "ok": 1, "texte": ""}, "hexa": "09000000d5fa07000000010000"}
+    {"nom": "l’impression faite", "message": {"type": "impression_finie", "jeton": 7, "ok": 1, "texte": ""}, "hexa": "09000000d5fa07000000010000"},
+    {"nom": "la mesure d’où vient une boucle", "message": {"type": "attrapee_mesure", "jeton": 7, "mesure": 13}, "hexa": "0a000000a8c7070000000d000000"}
   ]
 }

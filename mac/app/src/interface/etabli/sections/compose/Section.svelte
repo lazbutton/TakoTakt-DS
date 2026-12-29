@@ -63,7 +63,7 @@
       pour: 'inst',
       aller: () => versLeVolet('nid'),
       brique: () => {
-        const rang = laGrille.reglee;
+        const rang = laGrille.place;
         return rang === null ? null : pageDUnPas(atelier.piste, rang, -1, 'nid');
       },
     },

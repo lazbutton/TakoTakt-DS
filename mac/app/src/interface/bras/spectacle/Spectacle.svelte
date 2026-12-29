@@ -1,5 +1,6 @@
 <!--
-  L'iPhone couché : une vue en plein écran, et rien d'autre (S533). Un toucher passe à la suivante. Ce fichier pose la
+  L'iPhone couché : une vue en plein écran, et rien d'autre (S533). Un toucher passe à la suivante, ou relance
+  un moteur parti pour de bon. Ce fichier pose la
   toile et la mesure ; ce qu'elle montre est dans vue.svelte.ts, ce qu'on y choisit dans couche.svelte.ts.
 -->
 <script lang="ts">
@@ -12,7 +13,7 @@
   import { lire } from '../cadre';
   import { bras } from '../etat.svelte';
   import { couche } from './couche.svelte';
-  import { spectacle } from './vue.svelte';
+  import { enPanne, spectacle } from './vue.svelte';
 
   let racine: HTMLElement;
   let canvas: HTMLCanvasElement;
@@ -34,6 +35,7 @@
     const fins = [spectacle.brancher(canvas), lumiere.suivre(), () => yeux.disconnect()];
     return () => fins.forEach((f) => f());
   });
+  const toucher = (): void => (enPanne() ? magasin.relancer() : couche.suivante());
   /** La barre d'espace d'un clavier branché lit et arrête, comme debout ; elle ne change pas de vue. */
   function touche(e: KeyboardEvent): void {
     if (e.code !== 'Space' || e.metaKey || e.ctrlKey) return;
@@ -51,7 +53,7 @@
 <svelte:window onkeydown={touche} onkeyup={touche} />
 
 <div bind:this={racine} class="spectacle" data-vue={couche.vue}>
-  <button type="button" aria-label="{VIEW.dit}, {VIEW.vues[couche.vue]}" onclick={() => couche.suivante()}>
+  <button type="button" aria-label={enPanne() ? VIEW.panne : `${VIEW.dit}, ${VIEW.vues[couche.vue]}`} onclick={toucher}>
     <canvas bind:this={canvas} style:filter={lumiere.filtre}></canvas>
   </button>
 </div>

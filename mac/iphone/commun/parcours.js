@@ -14,11 +14,7 @@ const quand = async (quoi, fait) => {
 const egal = (quoi, a, b) => {
   if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${quoi} : ${JSON.stringify(a)}, pas ${JSON.stringify(b)}`);
 };
-await quand('les bras', () => window.brasCouche !== undefined);
-window.brasCouche.montrer('etabli');
-orienter('gauche');
-await quand('l’établi', () => window.etabliOuvert !== undefined);
-const { atelier, etabli } = window.etabliOuvert;
+const { atelier, bras } = await quand('les bras', () => window.brasOuverts);
 const { morceaux } = window.atelier;
 await quand('un morceau ouvert', () => atelier.places.length > 0);
 const TEMPO = { tranche: 255, rang: 0, id: 'morceau.tempo' };
@@ -45,7 +41,8 @@ dire('le morceau du Mac est ouvert, tempo 101');
 atelier.regler(TEMPO, 118);
 await atelier.enregistrer();
 egal('enregistré', [atelier.modifie, atelier.fichier.chemin], [false, 'commun/Low tide.atelier']);
-etabli.aller('song');
+// La feuille du morceau : c'est elle que montre la capture.
+bras.ouvrir('song');
 await attendre(1500);
 // Le Mac lit 118, et y met 90 à son tour ; puis on quitte l'app, et on y revient.
 await photographier('ouvert');

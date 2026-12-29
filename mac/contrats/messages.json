@@ -491,7 +491,7 @@
       {"nom": "boucle", "type": "u8", "quoi": "1 : une note part au début de sa boucle, sans la tête."},
       {"nom": "envers", "type": "u8", "quoi": "0 : à l'endroit ; 1 : à l'envers ; 2 : un sens sur deux, d'une note à l'autre."}
     ]},
-    {"code": 45200, "nom": "partie_tenue", "vers": "moteur", "quoi": "Dans le déroulé, une scène qui finit repart de son début, au lieu de passer à la suivante ou d'arrêter la lecture. Une scène lancée à la main part quand même, et c'est elle qui tourne ensuite. Rien au projet, rien à l'export ; vaut jusqu'à ce qu'on la rende. Pour une app passée derrière, dont la page ne peut plus relancer la scène elle-même.", "champs": [
+    {"code": 45200, "nom": "partie_tenue", "vers": "moteur", "quoi": "Dans le déroulé, une scène qui finit repart de son début, au lieu de passer à la suivante ou d'arrêter la lecture. Une scène lancée à la main part quand même, et c'est elle qui tourne ensuite. Rien au projet, rien à l'export ; vaut jusqu'à ce qu'on la rende. C'est ce qui tient LOOP sur un téléphone, devant comme derrière : une page figée ne relancerait plus rien.", "champs": [
       {"nom": "laquelle", "type": "u8", "quoi": "0 : aucune, le morceau va son chemin ; 1 : celle qui joue, quelle qu'elle soit ; 2 : la dernière seulement."}
     ]},
     {"code": 51000, "nom": "piste_variation", "vers": "moteur", "quoi": "Lance la variation d'une seule piste, au moment que dit morceau.depart, comme une scène ; dans le déroulé, au plus tard à la fin de la scène qui joue. Celle qui attend, redemandée, s'annule ; une autre la remplace. À l'arrêt : tout de suite. Elle l'emporte sur ce que disent la scène et la piste, jusqu'à la prochaine scène qui part. Rien au projet.", "champs": [
@@ -530,6 +530,10 @@
       {"nom": "jeton", "type": "u32"},
       {"nom": "tranche", "type": "u8", "quoi": "Le sample, de 0 à 7."},
       {"nom": "octets", "type": "octets", "quoi": "Des entiers de 16 bits, petit-boutistes, les canaux entrelacés : ceux que veut fut_echantillon."}
+    ]},
+    {"code": 51112, "nom": "attrapee_mesure", "vers": "app", "quoi": "D'où vient la boucle qui arrive : juste après attrapee, quand elle est là, et avant le premier attrapee_son. Un motif de deux mesures joue sa première aux mesures paires du morceau : une boucle qui commence sur une impaire y serait à l'envers.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "mesure", "type": "u32", "quoi": "La mesure du morceau où elle commence, celle que compte position.mesure."}
     ]},
     {"code": 51300, "nom": "live_viser", "vers": "moteur", "quoi": "Les pistes que prend un geste du live : les autres ne bougent pas. Un geste tenu passe des unes aux autres sans claquer. Comme sa dose, hors du projet, de l'annulation et de l'export ; il reste jusqu'à ce qu'on le redise, d'un morceau à l'autre.", "champs": [
       {"nom": "geste", "type": "u8", "quoi": "Le numéro d'un geste (gestes d'adresses.json). Fill et Energy sont à la batterie : ils ne se visent pas (ignore)."},

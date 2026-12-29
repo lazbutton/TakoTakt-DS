@@ -231,10 +231,10 @@ export function mesureDe(tranche: number): readonly NoteDessinee[] {
 
 /** Le pas du morceau à ce « t ». */
 const pasA = (t: number): number => ici - pas(maintenant - t);
-/** L'âge d'une note jouée à la main, en pas ; loin : il n'y en a pas, ou elle est trop vieille. Jamais sous 0 : elle arrive
- * parfois juste après l'heure de l'image, et l'écho chercherait un ricochet d'avant le premier. */
+/** L'âge d'une note jouée à la main, en pas ; loin : il n'y en a pas, ou elle est trop vieille. La montre est
+ * celle de l'image : une note jouée depuis son début est d'après, et vaut zéro. */
 const ageALaMain = (m: ALaMain | undefined): number =>
-  m === undefined ? LOIN : Math.min(Math.max(((montre - m.instant) * tempo) / 15, 0), LOIN);
+  m === undefined ? LOIN : Math.min((Math.max(montre - m.instant, 0) * tempo) / 15, LOIN);
 
 /** Le dernier coup d'un fût de la batterie : son âge en pas, sa force. */
 export function frappe(fut: Fut, t: number): { age: number; force: number } {

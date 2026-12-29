@@ -201,7 +201,7 @@ describe('ce qu’on écrit', () => {
 describe('une boucle', () => {
   const p0 = projetNeuf('b');
   const p = projetFait(p0, [
-    attraper(p0, { mesures: 2, tempo: 120, frequence: 48000, canaux: 1, gain: 0, tranches: Array<string>(8).fill(btoa('\0'.repeat(96_000))) }, { tranche: 4 }), // prettier-ignore
+    attraper(p0, { mesures: 2, mesure: 0, tempo: 120, frequence: 48000, canaux: 1, gain: 0, tranches: Array<string>(8).fill(btoa('\0'.repeat(96_000))) }, { tranche: 4 }), // prettier-ignore
   ]);
   const v = vue(p, 4);
   it('chaque pas y joue une tranche, longue de ce qu’elle dure', () => {

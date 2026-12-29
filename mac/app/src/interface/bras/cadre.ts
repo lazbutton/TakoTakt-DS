@@ -4,14 +4,17 @@ import { auMorceau, nomDeLaPiste } from '../../modele';
 import { atelier } from '../etat/atelier.svelte';
 import { etabli } from '../etat/etabli.svelte';
 import { magasin } from '../etat/magasin.svelte';
+import { partieQuiTourne } from '../etabli/boucle.svelte';
 import { annulation } from '../etabli/defaire';
 import { court } from '../pupitre/ecrans/lettres.js';
 import { BRAS } from '../textes/bras-socle';
+import { SCENES } from '../textes/bras-scenes';
 import { bras, MODES, ONGLETS } from './etat.svelte';
 import { couper, sEntend } from './gestes';
+import { FEUILLE, morceau } from './morceau/etat.svelte';
 import type { Contexte } from './page';
 import { rec } from './rec/rec.svelte';
-import { fleche, lecture, picto } from './signes';
+import { fleche, lecture, picto, signe } from './signes';
 import {
   BLANC,
   barre,
@@ -32,7 +35,8 @@ import {
   sous,
   trait,
 } from './traits';
-import { feuilleDe, pageDeLOnglet } from './trouver.svelte';
+import { sousLeDoigt } from './sousledoigt.svelte';
+import { pageDeLOnglet } from './trouver.svelte';
 
 /** Combien un écran a de bras. */
 export const BRAS_MAX = 8;
@@ -41,17 +45,12 @@ const [COLONNE, MARGE] = [31, 4];
 /** La place d'un nom dans sa colonne. */
 const NOM = 29;
 
-/** Le nom du morceau ouvre sa feuille (S540) dès qu'elle est posée. */
-const MORCEAU = 'song';
-
 export function haut(X: Contexte): void {
   const { E } = X;
-  const s_ouvre = feuilleDe(MORCEAU) !== null;
   const w = mot(E, 6, 4, coupe(court(atelier.titre, 24), 112, 2), { n: BLANC });
-  if (s_ouvre) {
-    deroule(E, w + 13, 7);
-    X.cible(0, -4, Math.max(70, w + 28), 29, { nom: 'le morceau', faire: () => bras.ouvrir(MORCEAU) });
-  }
+  // Le nom du morceau ouvre sa feuille (morceau/).
+  deroule(E, w + 13, 7);
+  X.cible(0, -10, Math.max(70, w + 28), 30, { nom: 'le morceau', faire: () => morceau.toucherLeNom() });
   const tempo = BRAS.bpm(String(atelier.valeur(auMorceau('morceau.tempo'))));
   if (X.joue) {
     const p = X.pasEntier;
@@ -60,12 +59,19 @@ export function haut(X: Contexte): void {
   lib(E, X.joue ? 214 : 250, 6, tempo, { a: 'd' });
 }
 
+/** Ce que des doigts tiennent encore s'écrit d'abord : c'est le dernier geste, et c'est lui qu'on défait. */
+export function defaire(sens: -1 | 1): void {
+  sousLeDoigt.finir();
+  if (sens < 0) annulation.defaire();
+  else annulation.refaire();
+}
+
 export function charniere(X: Contexte, y: number, h: number): void {
   const { E } = X;
   const m = y + h / 2;
   const sens = [
-    [18, 2, -1, annulation.aDefaire, 'défaire', () => annulation.defaire()],
-    [48, 33, 1, annulation.aRefaire, 'refaire', () => annulation.refaire()],
+    [18, 2, -1, annulation.aDefaire, 'défaire', () => defaire(-1)],
+    [48, 33, 1, annulation.aRefaire, 'refaire', () => defaire(1)],
   ] as const;
   for (const [x, x0, quel, peut, nom, faire] of sens) {
     fleche(E, x, m, quel, peut ? CLAIR : ETEINT);
@@ -78,6 +84,12 @@ export function charniere(X: Contexte, y: number, h: number): void {
     if (rec.ouverte) grain(E, 82, m, BLANC, 2.6, ROUGE);
     lib(E, 92, m - 4, BRAS.rec, { n });
     X.cible(66, y, 54, h, { nom: 'REC', faire: () => rec.basculer() });
+  } else {
+    // À la place de REC : rester sur la scène qui joue.
+    const oui = partieQuiTourne.tourne;
+    signe(E, 'boucle', 82, m, oui ? BLANC : MOT, null);
+    lib(E, 94, m - 4, SCENES.boucle, { n: oui ? BLANC : MOT });
+    X.cible(66, y, 60, h, { nom: 'LOOP', faire: () => partieQuiTourne.basculer() });
   }
   for (const [mode, x] of [
     [MODES[0], 176],
@@ -145,7 +157,7 @@ export function onglets(X: Contexte, y: number, h: number): void {
   for (const [i, onglet] of ONGLETS[bras.mode].entries()) {
     const x = MARGE + i * 49;
     const a = pageDeLOnglet(onglet) !== null;
-    const n = onglet === bras.onglet && bras.feuille !== MORCEAU ? BLANC : a ? MOT : ETEINT;
+    const n = onglet === bras.onglet && bras.feuille !== FEUILLE ? BLANC : a ? MOT : ETEINT;
     picto(E, onglet, x + 16.5, y + h / 2 - 13, n);
     lib(E, x + 24.5, y + h / 2 + 4, BRAS.onglets[onglet], { n, a: 'c' });
     if (a) X.cible(x, y, 49, h, { nom: `onglet ${onglet}`, faire: () => bras.aller(onglet) });

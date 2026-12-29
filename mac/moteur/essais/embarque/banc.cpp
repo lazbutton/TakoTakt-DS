@@ -85,8 +85,8 @@ ESSAI(embarque_le_banc_mesure_et_ecrit) {
     std::printf("%s", t.c_str());
     const std::vector<std::uint8_t> ecrit = octets_de(ou);
     VERIFIER(std::string(ecrit.begin(), ecrit.end()) == t && d.liste() == "banc.txt");
-    // Les neuf mesures, un verdict, et rien de plus large que l'écran.
-    for (const char* ligne : {"2 threads ", "3 threads ", "4 threads ", "Demo   8x", "Demo   4x", "Pushed 8x", "Pushed 4x", "Full   8x", "Full   4x", "essai1,1", "warm"})
+    // Les onze mesures, un verdict, et rien de plus large que l'écran.
+    for (const char* ligne : {"2 threads ", "3 threads ", "4 threads ", "Demo   8x", "Demo   4x", "Pushed 8x", "Pushed 4x", "Full   8x", "Full   4x", "Live   8x", "Live   4x", "Four songs", "essai1,1", "warm"})
         VERIFIER(t.find(ligne) != std::string::npos);
     VERIFIER(t.find("FIT") < t.find("Demo"));
     std::istringstream lignes(t);

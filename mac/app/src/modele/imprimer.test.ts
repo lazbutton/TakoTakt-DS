@@ -222,7 +222,7 @@ describe('au morceau', () => {
     const p = avecUnSynthe();
     const q = faire(p, imprimer(p, BASSE));
     const son = versBase64(new Uint8Array(64));
-    const r = faire(q, attraper(q, { mesures: 2, tempo: 120, frequence: 48_000, canaux: 1, gain: 0, tranches: Array.from({ length: 8 }, () => son) }, { tranche: BASSE })); // prettier-ignore
+    const r = faire(q, attraper(q, { mesures: 2, mesure: 0, tempo: 120, frequence: 48_000, canaux: 1, gain: 0, tranches: Array.from({ length: 8 }, () => son) }, { tranche: BASSE })); // prettier-ignore
     expect(r.pistes.flatMap((x) => (x.gardes?.basse?.imprime === undefined ? [] : [x.futs.length]))).toEqual([8]);
   });
 
