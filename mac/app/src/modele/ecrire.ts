@@ -260,6 +260,12 @@ function versionDe(p: Projet): number {
   return p.places.some((t) => t !== BATTERIE && aUnKit(p, t)) ? VERSION_DES_KITS : VERSION_SANS_KIT_DE_PLUS;
 }
 
+/** La dernière version que sait lire l'app de l'iPhone publiée : elle refuse les suivantes, sans rien en perdre. Le jour où elle en
+ * lit une de plus, ce nombre change, et tout ce que l'app du Mac en dit suit. */
+export const LUE_PAR_L_IPHONE = 6;
+/** Ce morceau s'ouvre-t-il sur l'iPhone ? */
+export const lisibleSurIPhone = (p: Projet, jusqua = LUE_PAR_L_IPHONE): boolean => versionDe(p) <= jusqua;
+
 /** Ce que contient le fichier. */
 export function fichierDe(p: Projet): Json {
   const o = p.origine;

@@ -1,12 +1,14 @@
 // Ce qui se fait tout seul autour des plugins de SOUND : la liste se demande quand on l'ouvre, la fenêtre de celui qu'on
 // vient de poser s'ouvre dès qu'il est là, le bouton qu'on y tourne vient dans les huit, et chaque place demande au plugin
-// comment il écrit sa valeur.
+// comment il écrit sa valeur ; et la pieuvre dit quand le morceau cesse de s'ouvrir sur l'iPhone.
 import { untrack } from 'svelte';
 
-import { effetDe, SYNTHE, type Projet } from '../../../../modele';
+import { effetDe, lisibleSurIPhone, SYNTHE, type Projet } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
 import type { PasImprime } from '../../../etat/impressions.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
+import { briques } from '../../../etabli/briques.svelte';
+import { GREFFONS } from '../../../textes/bureau-greffons';
 import { bureau } from '../../etat.svelte';
 import { emplacementDe } from '../etapes';
 import { montre, son } from '../etat.svelte';
@@ -74,7 +76,39 @@ class Greffes {
 }
 export const greffes = new Greffes();
 
+/** Un morceau que l'app de l'iPhone cesse de savoir lire (LUE_PAR_L_IPHONE, modele/ecrire.ts) : dit une fois, tant qu'il est ouvert.
+ * Celui qu'on ouvre déjà ainsi ne dit rien, ni « défaire » qui le rend lisible. */
+class SurIPhone {
+  private lisible = true;
+  private dit = false;
+
+  suivre(p: Projet, neuf: boolean): void {
+    const avant = this.lisible;
+    this.lisible = lisibleSurIPhone(p);
+    if (neuf) this.dit = false;
+    else if (avant && !this.lisible && !this.dit) this.dire(ESSAIS);
+  }
+  /** Après ce qui passe déjà (« PRINTED »), et quand la pieuvre est là. */
+  private dire(encore: number): void {
+    setTimeout(() => {
+      if (this.lisible || this.dit || encore === 0) return;
+      const { passage } = briques;
+      const fin = passage === null ? 0 : passage.debut + passage.duree;
+      if (performance.now() / 1000 < fin) return this.dire(encore);
+      if (briques.passer('annonce-oups', { quoi: GREFFONS.pasSurIPhone }, 2.6)) this.dit = true;
+      else this.dire(encore - 1);
+    }, 120);
+  }
+}
+const ESSAIS = 40;
+const surIPhone = new SurIPhone();
+
 $effect.root(() => {
+  $effect(() => {
+    const { projet, aAnnuler, aRefaire } = atelier;
+    // Rien à défaire ni à refaire : on vient de l'ouvrir.
+    untrack(() => surIPhone.suivre(projet, aAnnuler === null && aRefaire === null));
+  });
   // La liste, à chaque fois qu'on l'ouvre : un plugin installé depuis y est.
   $effect(() => {
     const quoi = son.choix;

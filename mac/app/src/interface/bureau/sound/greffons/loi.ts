@@ -5,6 +5,8 @@ import {
   estUneBoucle,
   idDeLaPlace,
   lesPistes,
+  lisibleSurIPhone,
+  LUE_PAR_L_IPHONE,
   PLACES_DE_PLUGIN,
   pluginsDuBras,
   sorteDe,
@@ -54,18 +56,28 @@ export function aUnPlugin(p: Projet, tranche: number): boolean {
   return piste !== undefined && pluginsDuBras(piste).length > 0;
 }
 
-export type Devient = 'imprime' | 'telQuel' | 'sansLui' | 'dehors' | 'sansEffets' | 'plusSimple';
+export type Devient = 'pasEncore' | 'imprime' | 'telQuel' | 'sansLui' | 'dehors' | 'sansEffets' | 'plusSimple';
 /** Ce que l'iPhone et la DS entendront de ce bras. L'iPhone n'a pas les plugins : il joue l'imprimé, sinon
- * ses voix à lui. La DS a cinq bras, un de chaque sorte, sans
+ * ses voix à lui ; mais un morceau que son app ne sait pas encore lire (« lue ») ne s'y ouvre pas du tout. La DS a cinq bras, un de chaque sorte, sans
  * aucun effet de l'app : la liste exacte de ce qui s'y perd viendra avec l'envoi (S643). */
-export function ailleurs(p: Projet, tranche: number): { readonly telephone: Devient; readonly ds: Devient } {
+export function ailleurs(
+  p: Projet,
+  tranche: number,
+  lue = LUE_PAR_L_IPHONE,
+): { readonly telephone: Devient; readonly ds: Devient } {
   const piste = p.pistes[tranche];
   const effets = piste?.effets.filter((e) => e !== null) ?? [];
   const synthe = piste?.synthe !== undefined;
   const premier = lesPistes(p).find(
     (x) => sorteDe(p, x.tranche) === sorteDe(p, tranche) && !estUneBoucle(p, x.tranche),
   );
-  const telephone = !aUnPlugin(p, tranche) ? 'telQuel' : piste?.imprime === undefined ? 'sansLui' : 'imprime';
+  const telephone = !lisibleSurIPhone(p, lue)
+    ? 'pasEncore'
+    : !aUnPlugin(p, tranche)
+      ? 'telQuel'
+      : piste?.imprime === undefined
+        ? 'sansLui'
+        : 'imprime';
   const ds = (): Devient => {
     if (estUneBoucle(p, tranche) || premier?.tranche !== tranche) return 'dehors';
     if (valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }) === 0) return 'telQuel';

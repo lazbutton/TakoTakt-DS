@@ -37,7 +37,7 @@ import {
 } from '../../traits';
 import { greffes, PRES } from './etat.svelte';
 import { laLigne, lesLettres } from './imprimer';
-import { ailleurs, type Devient } from './loi';
+import { ailleurs, aUnPlugin, type Devient } from './loi';
 
 type Quoi = 'effet' | 'synthe';
 
@@ -196,8 +196,9 @@ function lesAppareils(X: Contexte, l: number): void {
     lib(E, 42, m - 4, nom, { n: CLAIR });
     lib(E, 88, m - 4, coupe(court(dit, 40), 160, 1.5), { n: va ? BLANC : MOT });
   }
-  if (telephone === 'imprime') {
-    const x = 88 + largeurMot(T.ailleurs.imprime, 1.5) + 12;
+  // Ce qui est imprimé se voit même tant que son app ne sait pas ouvrir le morceau.
+  if (p.pistes[tranche]?.imprime !== undefined && aUnPlugin(p, tranche)) {
+    const x = 88 + largeurMot(T.ailleurs[telephone], 1.5) + 12;
     lesLettres(X, x, 1.5 * LIGNE - 4, p, tranche);
     if (atelier.impressions.etat(tranche)?.perime === true)
       lib(E, x + 62, 1.5 * LIGNE - 3, T.ailleurs.change, { n: CLAIR, z: 1.25 });
