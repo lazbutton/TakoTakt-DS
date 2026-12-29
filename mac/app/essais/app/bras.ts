@@ -186,9 +186,9 @@ export const hasard = (
   const al = () => (g = (g * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const dehors = new Set(), vues = new Set(), erreurs = [];
   const dire = console.error;
-  console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 400)); };
+  console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 1600)); };
   addEventListener('error', (e) => erreurs.push(String(e.message)));
-  addEventListener('unhandledrejection', (e) => erreurs.push(String(e.reason?.stack ?? e.reason).slice(0, 400)));
+  addEventListener('unhandledrejection', (e) => erreurs.push(String(e.reason?.stack ?? e.reason).slice(0, 1600)));
   const attentes = [];
   Object.assign(ecran.doigts.autour, { attendre: (f) => attentes.push(f) - 1, renoncer: (i) => { attentes[i] = null; } });
   let n = 0;
