@@ -7,13 +7,14 @@ import { jouee, luA } from '../../bras/pas/jouee';
 import { TULIPES, type Coup } from '../../bras/pas/tulipes';
 import { sansCadre } from '../../bras/sound/epure';
 import { Partition } from '../../ecrans/pas/partition';
-import { avecLaPiste, enMesure } from '../../ecrans/pas/phrase';
-import { instrumentDe } from '../../etabli/pistes/loi';
+import { avecLaPiste, enMesure, enPhrase } from '../../ecrans/pas/phrase';
 import { atelier } from '../../etat/atelier.svelte';
-import { pageDe, pageDeQuiJoue, pageDUnPas } from '../../pupitre/pages';
-import type { DessinDuHaut } from '../dessin';
+import { pageDe, pageDUneFrappe, pageDUnPas } from '../../pupitre/pages';
+import { quiJoueCeBras, type DessinDuHaut } from '../dessin';
 import { bureau } from '../etat.svelte';
+import { futs } from '../../etat/futs.svelte';
 import { ecriture } from './etat.svelte';
+import { caseDe } from './loi';
 
 /** À l'arrêt, et quand la lecture est ailleurs : la tête attend là, passé le dernier temps. */
 const AILLEURS = 14;
@@ -25,15 +26,14 @@ const NID: Readonly<Record<string, number>> = {
   'pas.decalage': 2,
   'pas.glisse': 3,
 };
+const COUPS_DU_KIT: Readonly<Record<string, number>> = { 'frappe.velocite': 2, 'frappe.roulement': 3 };
 const COUPS: Readonly<Record<string, number>> = { 'pas.velocite': 1, 'pas.duree': 2, 'pas.chance': 3 };
 
 export function leDessin(): DessinDuHaut | null {
   const p = atelier.projet;
   const tranche = atelier.piste;
-  if (ecriture.sorte === null || ecriture.sorte === 'tranche') {
-    const i = instrumentDe(p, tranche);
-    return i === null ? null : pageDeQuiJoue(tranche, i.dessin, () => atelier.joue);
-  }
+  if (ecriture.sorte === null || ecriture.sorte === 'tranche') return quiJoueCeBras(tranche);
+  if (ecriture.sorte === 'kit') return leDessinDuKit(tranche);
   const k = ecriture.pas;
   const j = k % PAS_PAR_VARIATION;
   const variation = (ecriture.depart() + Math.floor(k / PAS_PAR_VARIATION)) % 4;
@@ -87,10 +87,40 @@ export function leDessin(): DessinDuHaut | null {
   };
 }
 
+/** Les vagues d'un kit, sur la mesure du dernier coup touché ; ENERGY et FILL EVERY y ont leur parapluie. */
+function leDessinDuKit(tranche: number): DessinDuHaut | null {
+  const croix = bureau.croix ?? '';
+  for (const id of ['motif.energie', 'motif.relance'] as const) {
+    if (croix !== `${id}@0`) continue;
+    const page = pageDe(atelier.projet, { tranche, rang: 0, id });
+    if (page !== null) return { ...page, sien: sansCadre(page.ecran) };
+  }
+  const { pas: k } = ecriture;
+  const depart = ecriture.depart();
+  const rang = caseDe(futs.choisi, k);
+  // Le motif tourné : le pas k de la phrase y est au rang k, et l'on lit la mesure qui le porte.
+  const page = pageDUneFrappe(tranche, rang, COUPS_DU_KIT[croix] ?? -1);
+  const tourne = (q: Projet): Projet => {
+    const piste = q.pistes[tranche];
+    return piste === undefined ? q : avecLaPiste(q, tranche, enPhrase(piste, depart));
+  };
+  return {
+    ...page,
+    cle: `${page.cle} ${depart}`,
+    sien: sansCadre(page.ecran),
+    etat: (q, d) => page.etat(tourne(q), d),
+  };
+}
+
 /** Le pas que touche ce point du dessin (en points de sa dalle) : sur les oiseaux et les tulipes. null : rien à y choisir. */
 export function pasDuDessin(x: number): number | null {
   const sorte = sorteDe(atelier.projet, atelier.piste);
-  if (ecriture.sorte === null || ecriture.sorte === 'tranche' || (ecriture.sorte === 'accord' && sorte !== 'accords'))
+  if (
+    ecriture.sorte === null ||
+    ecriture.sorte === 'tranche' ||
+    ecriture.sorte === 'kit' ||
+    (ecriture.sorte === 'accord' && sorte !== 'accords')
+  )
     return null;
   const [x0, l] = ecriture.sorte === 'accord' ? [8, 7.5] : [12, 7];
   const j = Math.min(Math.max(Math.round((x - x0) / l), 0), PAS_PAR_VARIATION - 1);

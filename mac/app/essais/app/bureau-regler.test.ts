@@ -234,7 +234,8 @@ describe('un kit', () => {
     const tout = await pistes(b);
     for (const f of [1, 4, 7]) {
       await b.cliquer(`fût ${f + 1}`);
-      const siennes = (await b.cibles()).filter((q) => q.nom.startsWith('réglage '));
+      // Celles du panneau : sous la grille, il y a aussi les réglages du pas et l'énergie du kit.
+      const siennes = (await b.cibles()).filter((q) => /^réglage (?!motif\.|frappe\.)/.test(q.nom));
       expect(siennes.length).toBeGreaterThanOrEqual(7);
       expect(siennes.every((q) => q.nom.endsWith(`@${f}`))).toBe(true);
       for (const { nom } of siennes) {

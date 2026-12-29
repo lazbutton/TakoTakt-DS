@@ -4,10 +4,13 @@
 // Une phrase se lit depuis la variation qui joue (modele/variations.ts) : son pas k est celui que joue le moteur au pas k de
 // la boucle. Un motif, lui, est les soixante-quatre pas écrits. « ecrit(v, k) » mène de l'un à l'autre.
 //
-// Quatre sortes, un seul code :
+// Une « case » nomme un pas à l'écran : pour un kit, 64 par fût (fût × 64 + pas) ; ailleurs, le pas lui-même.
+//
+// Cinq sortes, un seul code :
 //   note      une mélodie, une basse qui joue ses notes : une ligne par note de la gamme
 //   degre     une basse qui suit l'accord : une ligne par degré
 //   accord    les accords, l'arpège : une seule rangée, la hauteur est la force
+//   kit       huit fûts, une ligne chacun ; chaque fût tourne à sa longueur à lui (modele/futs/longueur.ts)
 //   tranche   une boucle attrapée (modele/boucle.ts) : une rangée, chaque pas y joue une de ses huit tranches
 //
 // Un geste repart toujours du motif d'où il est parti, jamais de ce qu'il vient d'écrire : une note poussée par-dessus une
@@ -15,8 +18,10 @@
 import { borner, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
 import {
   estUneBoucle,
+  boutDuMotif,
   estUnKit,
   longueurDuMotif,
+  longueursDesFuts,
   mesuresDeLaBoucle,
   PAS_PAR_VARIATION,
   PAS_VIDE,
@@ -32,14 +37,14 @@ import { FORCES } from '../../ecrans/morceau/force';
 import { echelon, gammeDe, noteDeLEchelon, type Gamme } from '../../ecrans/morceau/gamme';
 import { Partition } from '../../ecrans/pas/partition';
 
-export type Sorte = 'note' | 'degre' | 'accord' | 'tranche';
+export type Sorte = 'note' | 'degre' | 'accord' | 'tranche' | 'kit';
 
 /** Un pas écrit, et dans une boucle la tranche qu'il joue (0 à 7) ; ailleurs, 0. */
 export interface Ecrit {
   readonly p: Pas;
   readonly fut: number;
 }
-/** Les soixante-quatre pas d'un bras, dans l'ordre où ils sont écrits. */
+/** Les soixante-quatre pas d'un bras, dans l'ordre où ils sont écrits ; pour un kit, soixante-quatre par fût, à la suite. */
 export type Motif = readonly Ecrit[];
 const RIEN: Ecrit = { p: PAS_VIDE, fut: 0 };
 
@@ -57,9 +62,13 @@ export interface Vue {
   readonly plus: number;
   /** Ce que dure une tranche d'une boucle, en pas. */
   readonly tenue: number;
+  /** Au bout de combien de pas recommence chaque fût d'un kit ; vide ailleurs. */
+  readonly longueurs: readonly number[];
 }
 /** Ce qui joue à un pas de la phrase. */
 export interface Note {
+  /** Sa case. */
+  readonly c: number;
   readonly k: number;
   /** En pas, coupée au bout de la phrase. */
   readonly duree: number;
@@ -67,7 +76,7 @@ export interface Note {
   readonly chance: number;
   readonly roulement: number;
   readonly verrou: boolean;
-  /** Celle qu'on entend (« note »), le degré (« degre »), la tranche ; 0 pour un accord. */
+  /** Celle qu'on entend (« note »), le degré (« degre »), la tranche, le fût ; 0 pour un accord. */
   readonly hauteur: number;
 }
 
@@ -75,7 +84,8 @@ const IDS = {
   pas: { actif: 'pas.actif', velocite: 'pas.velocite', chance: 'pas.chance', roulement: 'pas.roulement', decalage: 'pas.decalage' }, // prettier-ignore
   frappe: { actif: 'frappe.actif', velocite: 'frappe.velocite', chance: 'frappe.chance', roulement: 'frappe.roulement', decalage: 'frappe.decalage' }, // prettier-ignore
 } as const satisfies Record<string, Record<string, IdReglage>>;
-export const idsDe = (s: Sorte): (typeof IDS)['pas' | 'frappe'] => (s === 'tranche' ? IDS.frappe : IDS.pas);
+export const idsDe = (s: Sorte): (typeof IDS)['pas' | 'frappe'] =>
+  s === 'tranche' || s === 'kit' ? IDS.frappe : IDS.pas;
 
 export const lire = (p: Pas, id: IdReglage): number => valeurParmi(p.reglages, reglage(id));
 const avec = (e: Ecrit, v: Readonly<Partial<Record<IdReglage, number>>>): Ecrit => ({
@@ -83,24 +93,28 @@ const avec = (e: Ecrit, v: Readonly<Partial<Record<IdReglage, number>>>): Ecrit 
   p: { ...e.p, reglages: { ...e.p.reglages, ...v } },
 });
 
-/** null : un kit (S611), ou pas de bras. */
+/** null : pas de bras. */
 export function voir(p: Projet, tranche: number, depart: number): Vue | null {
   const piste = p.pistes[tranche];
   if (piste === undefined) return null;
   const boucle = estUneBoucle(p, tranche);
-  if (estUnKit(tranche, piste) && !boucle) return null;
+  const kit = !boucle && estUnKit(tranche, piste);
   const lus = longueurDuMotif(piste);
   const part = new Partition(p.morceau, piste, tranche);
   return {
     tranche,
-    sorte: boucle ? 'tranche' : part.hauteur,
+    sorte: boucle ? 'tranche' : kit ? 'kit' : part.hauteur,
     depart,
-    n: Math.ceil(lus / PAS_PAR_VARIATION) * PAS_PAR_VARIATION,
+    // Un fût plus long que le motif se montre jusqu'au bout.
+    n: Math.ceil((kit ? boutDuMotif(piste) : lus) / PAS_PAR_VARIATION) * PAS_PAR_VARIATION,
     lus,
-    motif: boucle ? motifDUneBoucle(piste) : piste.pas.map((x) => ({ p: x, fut: 0 })),
+    motif: boucle
+      ? motifDUneBoucle(piste)
+      : (kit ? piste.futs.flatMap((f) => f.frappes) : piste.pas).map((x) => ({ p: x, fut: 0 })),
     gamme: gammeDe(p),
     plus: part.plus,
     tenue: boucle ? (mesuresDeLaBoucle(p, tranche) * PAS_PAR_VARIATION) / NOMBRES.futs : 1,
+    longueurs: kit ? longueursDesFuts(piste) : [],
   };
 }
 /** À chaque pas, la première de ses tranches qui y joue : elles se coupent l'une l'autre, une seule s'entend. */
@@ -110,32 +124,52 @@ const motifDUneBoucle = (piste: Piste): Motif =>
     return fut < 0 ? RIEN : { p: piste.futs[fut]?.frappes[w] ?? PAS_VIDE, fut };
   });
 
-export const ecrit = (v: Vue, k: number): number => pasEcrit(v.depart, k);
-export const auPas = (v: Vue, k: number): Ecrit => v.motif[ecrit(v, k)] ?? RIEN;
+const P = NOMBRES.pas;
+export const futDe = (c: number): number => Math.floor(c / P);
+export const pasDe = (c: number): number => c % P;
+export const caseDe = (fut: number, k: number): number => fut * P + k;
+/** Combien de pas de cette rangée se lisent : au-delà, elle recommence. */
+const lueDe = (v: Vue, fut: number): number => (v.sorte === 'kit' ? Math.min(v.longueurs[fut] ?? v.n, v.n) : v.n);
+/** La case qu'on lit à ce pas d'un fût : passé sa longueur, une des premières. */
+export const lue = (v: Vue, fut: number, k: number): number => caseDe(fut, k % Math.max(lueDe(v, fut), 1));
+
+export const ecrit = (v: Vue, c: number): number => caseDe(futDe(c), pasEcrit(v.depart, pasDe(c)));
+export const auPas = (v: Vue, c: number): Ecrit => v.motif[ecrit(v, c)] ?? RIEN;
 export const joue = (v: Vue, e: Ecrit): boolean => lire(e.p, idsDe(v.sorte).actif) !== 0;
 /** Le rang de ce pas pour une adresse. */
-export const rangDe = (v: Vue, k: number): number =>
-  (v.sorte === 'tranche' ? auPas(v, k).fut * NOMBRES.pas : 0) + ecrit(v, k);
+export const rangDe = (v: Vue, c: number): number =>
+  (v.sorte === 'tranche' ? caseDe(auPas(v, c).fut, 0) : 0) + ecrit(v, c);
 
 export function notes(v: Vue): readonly Note[] {
   const ids = idsDe(v.sorte);
-  const l: Note[] = [];
-  for (let k = v.n - 1; k >= 0; k--) {
-    const e = auPas(v, k);
-    if (!joue(v, e)) continue;
-    // Une tranche s'arrête à la suivante ; une note, elle, dit sa durée.
-    const duree = v.sorte === 'tranche' ? Math.min(v.tenue, (l.at(-1)?.k ?? v.n) - k) : lire(e.p, 'pas.duree');
-    l.push({
-      k,
-      duree: Math.min(Math.max(duree, 1), v.n - k),
-      velocite: lire(e.p, ids.velocite),
-      chance: lire(e.p, ids.chance),
-      roulement: lire(e.p, ids.roulement),
-      verrou: Object.keys(e.p.verrous).length > 0,
-      hauteur: hauteurDe(v, e),
-    });
+  const toutes: Note[] = [];
+  for (let f = 0; f < (v.sorte === 'kit' ? NOMBRES.futs : 1); f++) {
+    const l: Note[] = [];
+    for (let k = lueDe(v, f) - 1; k >= 0; k--) {
+      const c = caseDe(f, k);
+      const e = auPas(v, c);
+      if (!joue(v, e)) continue;
+      // Une tranche s'arrête à la suivante ; une note, elle, dit sa durée ; un coup n'en a pas.
+      const duree =
+        v.sorte === 'kit'
+          ? 1
+          : v.sorte === 'tranche'
+            ? Math.min(v.tenue, (l.at(-1)?.k ?? v.n) - k)
+            : lire(e.p, 'pas.duree');
+      l.push({
+        c,
+        k,
+        duree: Math.min(Math.max(duree, 1), v.n - k),
+        velocite: lire(e.p, ids.velocite),
+        chance: lire(e.p, ids.chance),
+        roulement: lire(e.p, ids.roulement),
+        verrou: Object.keys(e.p.verrous).length > 0,
+        hauteur: v.sorte === 'kit' ? f : hauteurDe(v, e),
+      });
+    }
+    toutes.push(...l.reverse());
   }
-  return l.reverse();
+  return toutes;
 }
 function hauteurDe(v: Vue, e: Ecrit): number {
   if (v.sorte === 'note') return borneNote(lire(e.p, 'pas.note') + v.plus);
@@ -153,15 +187,17 @@ export const DEGRES = [4, 3, 2, 1, 0, 5] as const;
 /** La ligne d'une hauteur, comptée du haut ; « haut » : l'échelon de la première. Hors de la gamme, une fraction. */
 export function ligneDe(v: Vue, haut: number, hauteur: number): number {
   if (v.sorte === 'note') return haut - echelon(v.gamme, hauteur);
+  if (v.sorte === 'kit') return hauteur;
   return v.sorte === 'degre' ? DEGRES.indexOf(hauteur as (typeof DEGRES)[number]) : 0;
 }
-/** Ce que joue cette ligne : la note qu'on entend, ou le degré. */
+/** Ce que joue cette ligne : la note qu'on entend, le degré, le fût. */
 export function hauteurDeLaLigne(v: Vue, haut: number, l: number): number {
   if (v.sorte === 'note') return borneNote(noteDeLEchelon(v.gamme, haut - l));
+  if (v.sorte === 'kit') return l;
   return v.sorte === 'degre' ? (DEGRES[l] ?? 0) : 0;
 }
 export const estLaTonique = (v: Vue, haut: number, l: number): boolean =>
-  v.sorte === 'note' ? (((haut - l) % 7) + 7) % 7 === 0 : DEGRES[l] === 0;
+  v.sorte === 'note' ? (((haut - l) % 7) + 7) % 7 === 0 : v.sorte === 'degre' && DEGRES[l] === 0;
 
 /** La première ligne d'où l'on voit toutes ces notes, au plus près de « avant » ; trop étendues : le plus possible, par le
  * haut. Rien à montrer : la tonique du milieu du clavier est au tiers du bas. La règle de l'iPhone (../../bras/grille/loi.ts),
@@ -194,7 +230,7 @@ export function sous(v: Vue, k: number, haut = 0, l: number | null = null): Note
   const surElle = (x: Note): boolean => l === null || Math.abs(ligneDe(v, haut, x.hauteur) + 0.5 - l) <= 0.5;
   return notes(v).findLast((x) => ici(x) && surElle(x)) ?? null;
 }
-/** Celles que touche ce rectangle : de « k0 » à « k1 » compris, et d'une ligne à l'autre ; null : toutes. */
+/** Les cases de celles que touche ce rectangle : de « k0 » à « k1 » compris, et d'une ligne à l'autre ; null : toutes. */
 export const dedans = (
   v: Vue,
   haut: number,
@@ -207,46 +243,46 @@ export const dedans = (
       const l = Math.round(ligneDe(v, haut, x.hauteur));
       return lignes === null || (l >= lignes[0] && l <= lignes[1]);
     })
-    .map((x) => x.k);
+    .map((x) => x.c);
 
 // --- Ce que devient le motif -------------------------------------------------------------------------------------
 
-const changer = (v: Vue, motif: Motif, ks: readonly number[], f: (e: Ecrit, k: number) => Ecrit): Motif => {
-  const quoi = new Map(ks.map((k) => [ecrit(v, k), k]));
+const changer = (v: Vue, motif: Motif, cs: readonly number[], f: (e: Ecrit, c: number) => Ecrit): Motif => {
+  const quoi = new Map(cs.map((c) => [ecrit(v, c), c]));
   return motif.map((e, w) => {
-    const k = quoi.get(w);
-    return k === undefined ? e : f(e, k);
+    const c = quoi.get(w);
+    return c === undefined ? e : f(e, c);
   });
 };
 
-/** Pose à ce pas : cette hauteur, cette force. Un pas sans note qui porte des verrous les garde. */
-export function poser(v: Vue, k: number, hauteur: number, velocite: number = FORCES.fort): Motif {
+/** Pose dans cette case : cette hauteur, cette force. Un pas sans note qui porte des verrous les garde. */
+export function poser(v: Vue, c: number, hauteur: number, velocite: number = FORCES.fort): Motif {
   const ids = idsDe(v.sorte);
   const h = v.sorte === 'note' ? { 'pas.note': hauteur - v.plus } : v.sorte === 'degre' ? { 'pas.degre': hauteur } : {};
-  return changer(v, v.motif, [k], (e) => ({
+  return changer(v, v.motif, [c], (e) => ({
     p: { ...e.p, reglages: { [ids.actif]: 1, [ids.velocite]: velocite, ...h } },
     fut: v.sorte === 'tranche' ? hauteur : 0,
   }));
 }
 /** Une note s'en va avec tout ce qu'elle portait. */
-export const oter = (v: Vue, ks: readonly number[]): Motif => changer(v, v.motif, ks, () => RIEN);
+export const oter = (v: Vue, cs: readonly number[]): Motif => changer(v, v.motif, cs, () => RIEN);
 
 /** Elles durent « d » pas de plus, sans passer le bout de la phrase. */
-export const allonger = (v: Vue, ks: readonly number[], d: number): Motif =>
-  v.sorte === 'tranche' || d === 0
+export const allonger = (v: Vue, cs: readonly number[], d: number): Motif =>
+  v.sorte === 'tranche' || v.sorte === 'kit' || d === 0
     ? v.motif
-    : changer(v, v.motif, ks, (e, k) => {
+    : changer(v, v.motif, cs, (e, k) => {
         const l = lire(e.p, 'pas.duree');
         return avec(e, { 'pas.duree': Math.max(1, Math.min(l + d, Math.max(v.n - k, l))) });
       });
 
 /** Ces réglages avancent de « d », chacun depuis sa valeur à lui. */
-export const regler = (v: Vue, ks: readonly number[], id: IdReglage, d: number): Motif =>
-  changer(v, v.motif, ks, (e) => avec(e, { [id]: borner(reglage(id), lire(e.p, id) + d) }));
-export const mettre = (v: Vue, ks: readonly number[], id: IdReglage, valeur: number): Motif =>
-  changer(v, v.motif, ks, (e) => avec(e, { [id]: borner(reglage(id), valeur) }));
-export const changerDeTranche = (v: Vue, ks: readonly number[], fut: number): Motif =>
-  changer(v, v.motif, ks, (e) => ({ ...e, fut }));
+export const regler = (v: Vue, cs: readonly number[], id: IdReglage, d: number): Motif =>
+  changer(v, v.motif, cs, (e) => avec(e, { [id]: borner(reglage(id), lire(e.p, id) + d) }));
+export const mettre = (v: Vue, cs: readonly number[], id: IdReglage, valeur: number): Motif =>
+  changer(v, v.motif, cs, (e) => avec(e, { [id]: borner(reglage(id), valeur) }));
+export const changerDeTranche = (v: Vue, cs: readonly number[], fut: number): Motif =>
+  changer(v, v.motif, cs, (e) => ({ ...e, fut }));
 
 /** Cette hauteur, « dl » lignes plus haut ; null : elle n'existe pas. Hors de la gamme, elle y rentre. */
 function monter(v: Vue, hauteur: number, dl: number): number | null {
@@ -257,20 +293,24 @@ function monter(v: Vue, hauteur: number, dl: number): number | null {
   const n = noteDeLEchelon(v.gamme, (dl > 0 ? Math.floor(e) : Math.ceil(e)) + dl);
   return n < 0 || n > 127 || n - v.plus < 0 || n - v.plus > 127 ? null : n;
 }
+/** Où va cette case, poussée de « dk » pas et de « dl » lignes : seul un kit change de rangée. */
+export const pousseeDe = (v: Vue, c: number, dk: number, dl: number): number =>
+  c + dk - (v.sorte === 'kit' ? caseDe(dl, 0) : 0);
 /** Toutes avancent de « dk » pas et montent de « dl » lignes ; elles couvrent ce qu'elles trouvent. null : l'une d'elles
- * sortirait de la phrase ou du clavier, et rien ne bouge. */
-export function pousser(v: Vue, ks: readonly number[], dk: number, dl: number): Motif | null {
-  if (ks.some((k) => k + dk < 0 || k + dk >= v.n)) return null;
+ * sortirait de la phrase, du clavier ou du kit, et rien ne bouge. */
+export function pousser(v: Vue, cs: readonly number[], dk: number, dl: number): Motif | null {
   const portees: (readonly [number, Ecrit])[] = [];
-  for (const k of ks) {
-    const e = auPas(v, k);
-    const h = monter(v, hauteurDe(v, e), dl);
+  for (const c of cs) {
+    const [f, k] = [futDe(c) - (v.sorte === 'kit' ? dl : 0), pasDe(c) + dk];
+    if (f < 0 || f >= NOMBRES.futs || k < 0 || k >= lueDe(v, f)) return null;
+    const e = auPas(v, c);
+    const h = v.sorte === 'kit' ? 0 : monter(v, hauteurDe(v, e), dl);
     if (h === null) return null;
     const p = dl === 0 ? {} : v.sorte === 'note' ? { 'pas.note': h - v.plus } : v.sorte === 'degre' ? { 'pas.degre': h } : {}; // prettier-ignore
-    portees.push([ecrit(v, k + dk), avec(e, p)]);
+    portees.push([ecrit(v, caseDe(f, k)), avec(e, p)]);
   }
   const la = new Map(portees);
-  return oter(v, ks).map((e, w) => la.get(w) ?? e);
+  return oter(v, cs).map((e, w) => la.get(w) ?? e);
 }
 
 // --- Copier, coller, doubler ---------------------------------------------------------------------------------------
@@ -280,23 +320,27 @@ export interface Presse {
   /** Le pas de la première, et ce que toutes couvrent. */
   readonly de: number;
   readonly long: number;
-  readonly pas: readonly { readonly ecart: number; readonly e: Ecrit }[];
+  readonly pas: readonly { readonly fut: number; readonly ecart: number; readonly e: Ecrit }[];
 }
-export function copier(v: Vue, ks: readonly number[]): Presse | null {
-  if (ks.length === 0) return null;
+export function copier(v: Vue, cs: readonly number[]): Presse | null {
+  if (cs.length === 0) return null;
+  const ks = cs.map(pasDe);
   const de = Math.min(...ks);
   return {
     sorte: v.sorte,
     de,
     long: Math.max(...ks) - de + 1,
-    pas: ks.map((k) => ({ ecart: k - de, e: auPas(v, k) })),
+    pas: cs.map((c) => ({ fut: futDe(c), ecart: pasDe(c) - de, e: auPas(v, c) })),
   };
 }
-/** Colle au pas « ou » ; ce qui passerait le bout de la phrase n'y est pas. Rend aussi où sont les copies. */
-export function coller(v: Vue, x: Presse, ou: number): { readonly motif: Motif; readonly ks: readonly number[] } {
-  const la = new Map(x.pas.filter((q) => ou + q.ecart < v.n).map((q) => [ou + q.ecart, q.e]));
-  const ks = [...la.keys()];
-  return { motif: changer(v, v.motif, ks, (e, k) => la.get(k) ?? e), ks };
+/** Colle au pas « ou », chaque coup d'un kit sur son fût ; ce qui passerait le bout de la phrase n'y est pas. Rend aussi
+ * les cases des copies. */
+export function coller(v: Vue, x: Presse, ou: number): { readonly motif: Motif; readonly cs: readonly number[] } {
+  const la = new Map(
+    x.pas.filter((q) => ou + q.ecart < lueDe(v, q.fut)).map((q) => [caseDe(q.fut, ou + q.ecart), q.e]),
+  );
+  const cs = [...la.keys()];
+  return { motif: changer(v, v.motif, cs, (e, c) => la.get(c) ?? e), cs };
 }
 /** À combien de là va la copie : au temps, à la mesure, selon ce qu'on a pris. */
 export const ecartDeDoublage = (long: number): number => [4, 8, 16, 32].find((x) => x >= long) ?? NOMBRES.pas;
@@ -314,21 +358,27 @@ export function estEcrite(piste: Piste, variation: number): boolean {
     ? piste.futs.some((f) => quelqueChose(f.frappes, 'frappe.actif'))
     : quelqueChose(piste.pas, 'pas.actif');
 }
+const rangees = (v: Vue): readonly number[] =>
+  Array.from({ length: v.sorte === 'kit' ? NOMBRES.futs : 1 }, (_, f) => f);
+/** Les cases d'une mesure de la phrase, toutes rangées comprises. */
+const casesDe = (v: Vue, m: number): readonly number[] =>
+  rangees(v).flatMap((f) => Array.from({ length: PAS_PAR_VARIATION }, (_, j) => caseDe(f, m * PAS_PAR_VARIATION + j)));
 /** La même question pour une mesure de la phrase. */
-const vide = (v: Vue, m: number): boolean =>
-  !Array.from({ length: PAS_PAR_VARIATION }, (_, j) => auPas(v, m * PAS_PAR_VARIATION + j)).some(({ p }) =>
-    compte(p, idsDe(v.sorte).actif),
-  );
+const vide = (v: Vue, m: number): boolean => !casesDe(v, m).some((c) => compte(auPas(v, c).p, idsDe(v.sorte).actif));
+export const toutesLesCases = (v: Vue): readonly number[] =>
+  Array.from({ length: v.n / PAS_PAR_VARIATION }, (_, m) => casesDe(v, m)).flat();
 /** La phrase fait « m » mesures. Une mesure vide qu'elle gagne redit la phrase ; une mesure écrite se joue telle quelle.
- * Raccourcir n'efface rien. */
+ * Raccourcir n'efface rien. Un fût qui a sa longueur à lui la garde. */
 export function faireMesures(v: Vue, m: number): { readonly v: Vue; readonly motif: Motif } {
-  const apres: Vue = { ...v, n: m * PAS_PAR_VARIATION, lus: m * PAS_PAR_VARIATION };
-  const avant = v.n / PAS_PAR_VARIATION;
+  const lus = m * PAS_PAR_VARIATION;
+  const longueurs = v.longueurs.map((l) => (l === v.lus ? lus : l));
+  const apres: Vue = { ...v, n: Math.max(lus, ...longueurs.map((l) => Math.ceil(l / PAS_PAR_VARIATION) * PAS_PAR_VARIATION)), lus, longueurs }; // prettier-ignore
+  const avant = Math.max(Math.ceil(v.lus / PAS_PAR_VARIATION), 1);
   let { motif } = v;
   for (let i = avant; i < m; i++) {
     if (!vide(apres, i)) continue;
-    const ks = Array.from({ length: PAS_PAR_VARIATION }, (_, j) => i * PAS_PAR_VARIATION + j);
-    motif = changer(apres, motif, ks, (_, k) => auPas(v, k % v.n));
+    const boucle = avant * PAS_PAR_VARIATION;
+    motif = changer(apres, motif, casesDe(v, i), (_, c) => auPas(v, caseDe(futDe(c), pasDe(c) % boucle)));
   }
   return { v: { ...apres, motif }, motif };
 }

@@ -57,7 +57,6 @@ export function ligne(X: Contexte, l: number, h: number): void {
     X.cible(x - LETTRE / 2, 0, LETTRE, h, { nom: `variation ${lettre}`, faire: () => envoyer(tranche, i) });
   }
   const v = ecriture.vue;
-  // Un kit attend sa grille (S611).
   if (v === null) return;
   let u = 124;
   for (const n of MESURES) {
@@ -89,7 +88,12 @@ export function ligne(X: Contexte, l: number, h: number): void {
 /** Combien on en a pris, et ce qu'on peut en faire. */
 function desNotes(X: Contexte, h: number): void {
   const n = ecriture.sel.length;
-  const dit = ecriture.sorte === 'note' || ecriture.sorte === 'degre' ? T.notes(n) : T.pas(n);
+  const dit =
+    ecriture.sorte === 'kit'
+      ? T.coups(n)
+      : ecriture.sorte === 'note' || ecriture.sorte === 'degre'
+        ? T.notes(n)
+        : T.pas(n);
   const w = lib(X.E, 2, h / 2 - 3.5, dit, { n: BLANC });
   mots(
     X,

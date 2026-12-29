@@ -1,13 +1,15 @@
 // COMPO : ce que joue le bras choisi, et de quoi l'écrire. En haut le dessin de la mesure ; dessous la ligne A B C D ; la
-// grille d'une mélodie et d'une basse, ou la bande de pas des accords, de l'arpège et d'une boucle ; les réglages du pas.
+// grille d'une mélodie, d'une basse ou d'un kit, ou la bande de pas des accords, de l'arpège et d'une boucle ; les réglages du pas.
 // `compo` de la maquette (outils/maquettes_bureau/source/compo.js). Tout ce qui fait quelque chose est dans ../../compo/.
 //
-// À venir : la grille d'un kit (S611), la suite d'accords au-dessus du dessin et ce qui se règle du motif (S612), ce qu'on
+// À venir : la suite d'accords au-dessus du dessin et ce qui se règle du motif (S612), ce qu'on
 // joue en bas (S614).
 import { bande } from '../../compo/bande';
 import { leDessin, pasDuDessin } from '../../compo/dessin';
 import { ecriture } from '../../compo/etat.svelte';
+import { ENERGIE, energie } from '../../compo/energie';
 import { grille, hauteurs, NOMS } from '../../compo/grille';
+import { grilleDuKit, lesFuts } from '../../compo/kit';
 import { ligne, LIGNE } from '../../compo/ligne';
 import { reglages, REGLAGES } from '../../compo/reglages';
 import { touche } from '../../compo/touches';
@@ -40,7 +42,7 @@ export const lieu: Lieu = {
             const k = pasDuDessin(g.x / z);
             if (k === null) return;
             ecriture.toucher(k);
-            ecriture.prendre(ecriture.notes.some((x) => x.k === k) ? [k] : []);
+            ecriture.prendre(ecriture.notes.some((x) => x.c === k) ? [k] : []);
           },
         });
       },
@@ -49,18 +51,35 @@ export const lieu: Lieu = {
     const laLigne: Zone = { nom: 'la ligne', x: b.x, y: yl, l: b.l, h: LIGNE, air: [6, 0, 4, 0], dessiner: ligne };
     if (sorte === null) return [dessin, laLigne];
     const yg = yl + LIGNE + SOUS_LA_LIGNE;
-    const yr = b.y + b.h - REGLAGES;
+    const kit = sorte === 'kit';
+    // Sous un kit, une rangée de plus : ce qui charge et allège son rythme.
+    const ye = b.y + b.h - ENERGIE;
+    const yr = (kit ? ye - 2 : b.y + b.h) - REGLAGES;
     const h = yr - SUR_LES_REGLAGES - yg;
     const enLignes = sorte === 'note' || sorte === 'degre';
     return [
       dessin,
       laLigne,
-      ...(enLignes
+      ...(kit
         ? [
-            { nom: 'les hauteurs', x: b.x, y: yg, l: NOMS, h, air: [4, 0, 0, 0], dessiner: hauteurs } as const,
-            { nom: 'la grille', x: b.x + NOMS, y: yg, l: b.l - NOMS, h, air: [0, 1, 2, 1], dessiner: grille } as const,
+            { nom: 'les fûts', x: b.x, y: yg, l: NOMS, h, air: [4, 0, 0, 0], dessiner: lesFuts } as const,
+            { nom: 'la grille', x: b.x + NOMS, y: yg, l: b.l - NOMS, h, air: [0, 1, 2, 1], dessiner: grilleDuKit } as const, // prettier-ignore
+            { nom: 'l’énergie', x: b.x, y: ye, l: b.l, h: ENERGIE, air: [6, 1, 4, 2], dessiner: energie } as const,
           ]
-        : [{ nom: 'la bande', x: b.x, y: yg, l: b.l, h, air: [1, 1, 2, 1], dessiner: bande } as const]),
+        : enLignes
+          ? [
+              { nom: 'les hauteurs', x: b.x, y: yg, l: NOMS, h, air: [4, 0, 0, 0], dessiner: hauteurs } as const,
+              {
+                nom: 'la grille',
+                x: b.x + NOMS,
+                y: yg,
+                l: b.l - NOMS,
+                h,
+                air: [0, 1, 2, 1],
+                dessiner: grille,
+              } as const,
+            ]
+          : [{ nom: 'la bande', x: b.x, y: yg, l: b.l, h, air: [1, 1, 2, 1], dessiner: bande } as const]),
       { nom: 'le pas', x: b.x, y: yr, l: b.l, h: REGLAGES, air: [6, 2, 4, 2], dessiner: reglages },
     ];
   },
