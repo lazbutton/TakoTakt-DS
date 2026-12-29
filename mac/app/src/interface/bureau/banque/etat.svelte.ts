@@ -1,0 +1,288 @@
+// La banque ouverte : ce qu'on y regarde, et le son qu'on y essaie. Cliquer un son le fait entendre sur le bras sans rien
+// écrire ; VARY et BLEND partent de lui ; DONE l'écrit, d'une annulation ; BACK, Échap, aller ailleurs rendent celui d'avant.
+//
+// L'essai d'un instrument est celui de la sonothèque (« ecouter », « essayerInvente ») ; un kit se compose ici, un fût pris
+// dans un kit, un autre dans un autre. Tout change en sourdine (atelier.enSourdine) : sans elle, une note tenue claque.
+import { untrack } from 'svelte';
+
+import type { FichierSon, Operation, Projet } from '../../../modele';
+import { prendre } from '../../bras/sound/prendre';
+import { epingles } from '../../ecrans/batterie/choix';
+import { entreeDe, type Entree } from '../../ecrans/sonotheque/catalogue';
+import { nomSansVariation, operationCharger } from '../../ecrans/sonotheque/charger';
+import { sonotheque } from '../../ecrans/sonotheque/sonotheque.svelte';
+import { auCiel, CONSTELLATIONS } from '../../etabli/sections/sound/ciel';
+import { atelier } from '../../etat/atelier.svelte';
+import { futs } from '../../etat/futs.svelte';
+import { lignesDesKits, prendreLaCase, type LigneDeKit } from '../../modes/zones/futs/kits/kits';
+import { SONOTHEQUE } from '../../textes/sonotheque';
+import { BANQUE as T } from '../../textes/bureau-banque';
+import { bureau } from '../etat.svelte';
+import { chercher, type Rayon } from './liste';
+
+/** Le nom de sa feuille, et de son panneau. */
+export const BANQUE = 'banque';
+/** Combien de variations VARY passe en revue. */
+export const VARIATIONS = 9;
+/** Entre deux mélanges d'un même geste, en ms : un mélange en prend une quinzaine. */
+const ENTRE_DEUX = 60;
+
+interface Melange {
+  readonly tranche: number;
+  readonly varie: number;
+  /** De 0, le son choisi, à 100, celui d'avant. */
+  readonly mele: number;
+}
+const SANS = { tranche: -1, varie: 0, mele: 0 } as const;
+
+class Banque {
+  recherche = $state('');
+  private va = $state.raw<{ readonly tranche: number; readonly rayon: Rayon } | null>(null);
+  /** La première rangée qu'on voit ; null : on n'a pas fait défiler, celle du son du bras se voit. */
+  haut = $state<number | null>(null);
+  private melange = $state.raw<Melange>(SANS);
+  /** Un mélange se fait : ses réglages se lisent déjà. */
+  private enRoute = $state(false);
+  /** Le morceau qu'on entend ; « operation » : ce que DONE écrit, pour un kit. */
+  private x = $state.raw<{ readonly essai: Projet; readonly operation: Operation | null } | null>(null);
+  /** Chaque geste a son numéro : un son lu trop tard ne fait rien. */
+  private tour = 0;
+  /** DONE est en train d'écrire : ce qui se referme ne rend rien. */
+  private prend = false;
+
+  // --- Ce qu'on regarde ------------------------------------------------------------------------------------------
+
+  get rayon(): Rayon {
+    if (this.va?.tranche === atelier.piste) return this.va.rayon;
+    const { famille } = auCiel(atelier.projet, atelier.piste);
+    return { quoi: 'famille', famille: CONSTELLATIONS[famille] ?? '' };
+  }
+  aller(rayon: Rayon): void {
+    this.va = { tranche: atelier.piste, rayon };
+    this.recherche = '';
+    this.haut = null;
+  }
+  ecrire(recherche: string): void {
+    this.recherche = recherche;
+    this.haut = null;
+  }
+  readonly liste = $derived.by(() =>
+    chercher(sonotheque.pourLaPiste(atelier.piste, { montrer: 'tous' }), this.rayon, this.recherche),
+  );
+  readonly kits = $derived.by((): readonly LigneDeKit[] =>
+    lignesDesKits(sonotheque.entrees, (id) => sonotheque.dejaLu(id)),
+  );
+  /** Celui du bras, ou celui qu'on y essaie. */
+  readonly ici = $derived.by((): Entree | null => {
+    const id = this.tient ? sonotheque.ecoute?.id : undefined;
+    if (id !== undefined && id !== '') return entreeDe(sonotheque.entrees, id);
+    return sonotheque.deLaPiste(atelier.projet, atelier.piste);
+  });
+
+  // --- L'essai ---------------------------------------------------------------------------------------------------------
+
+  /** On entend un son qui n'est pas écrit, et c'est d'ici. */
+  get tient(): boolean {
+    return this.x !== null && atelier.essai === this.x.essai;
+  }
+  /** Ce qu'un geste sur le panneau d'un kit doit écrire d'abord : le kit qu'on essaie. Y toucher, c'est le prendre. */
+  get aPrendre(): Operation | null {
+    return this.tient ? (this.x?.operation ?? null) : null;
+  }
+  /** Change ce qu'on essaie. « doux » : en sourdine. */
+  private async changer(faire: () => void | Promise<void>, doux = true): Promise<void> {
+    const [moi, tranche] = [++this.tour, atelier.piste];
+    const poser = async (): Promise<void> => {
+      if (moi !== this.tour || atelier.piste !== tranche || bureau.feuille !== BANQUE) return;
+      await faire();
+    };
+    await (doux ? atelier.enSourdine(tranche, poser) : poser());
+  }
+  private noter(operation: Operation | null = null): void {
+    const { essai } = atelier;
+    this.enRoute = false;
+    this.x = essai === null ? null : { essai, operation };
+  }
+  /** Fait entendre ce son ; rien n'est écrit. Celui du bras rend le bras comme il est. */
+  async essayer(e: Entree): Promise<void> {
+    this.melange = SANS;
+    if ((await sonotheque.fichier(this.idDe(e))) === null) return;
+    await this.changer(async () => {
+      await sonotheque.ecouter(e);
+      this.noter();
+    });
+  }
+  private idDe = (e: Entree): string => (sonotheque.estPousse(e) ? (e.pousse?.id ?? e.son.id) : e.son.id);
+  /** ORIGINAL, PUSHED : l'autre version du même son. */
+  pousser(e: Entree, oui: boolean): Promise<void> {
+    sonotheque.choisirPousse(e, oui);
+    return this.essayer(e);
+  }
+
+  // --- VARY, BLEND ----------------------------------------------------------------------------------------------------
+
+  private get ceMelange(): Melange {
+    return this.melange.tranche === atelier.piste && (this.tient || this.enRoute) ? this.melange : SANS;
+  }
+  get varie(): number {
+    return this.ceMelange.varie;
+  }
+  get mele(): number {
+    return this.ceMelange.mele;
+  }
+  /** Le son qu'a le bras, tant qu'on en essaie un autre : celui auquel BLEND mêle. */
+  readonly avant = $derived.by((): FichierSon | null => {
+    const e = this.tient ? sonotheque.ecoute : null;
+    // Une variation du son qu'a le bras en garde le fader : il n'y a pas d'autre son à y mêler.
+    if (e === null || e.garderLeFader || e.id === atelier.projet.pistes[atelier.piste]?.son.origine) return null;
+    return sonotheque.sonDeLaPiste(atelier.projet, atelier.piste);
+  });
+  private attente: ReturnType<typeof setTimeout> | undefined;
+  private dernier = 0;
+  varier(varie: number): void {
+    if (varie === this.varie) return;
+    this.melange = { ...this.ceMelange, tranche: atelier.piste, varie };
+    this.refaire(true);
+  }
+  meler(mele: number): void {
+    if (mele === this.mele || this.avant === null) return;
+    this.melange = { ...this.ceMelange, tranche: atelier.piste, mele };
+    this.refaire(false);
+  }
+  /** Un mélange à la fois, le dernier toujours. */
+  private refaire(doux: boolean): void {
+    clearTimeout(this.attente);
+    this.enRoute = true;
+    const m = this.melange;
+    const reste = Math.max(0, this.dernier + ENTRE_DEUX - performance.now());
+    this.attente = setTimeout(() => {
+      this.dernier = performance.now();
+      void this.changer(() => this.mettre(m), doux);
+    }, reste);
+  }
+  private async mettre(m: Melange): Promise<void> {
+    const { depart, ecart, aGarder, melangeurs } = sonotheque;
+    const avant = this.avant;
+    if (m.varie === 0 && m.mele === 0) {
+      const e = entreeDe(sonotheque.entrees, depart.id);
+      // Parti du son du bras : il le retrouve.
+      if (e === null || depart.garderLeFader) sonotheque.rendre();
+      else await sonotheque.ecouter(e);
+      return this.noter();
+    }
+    const base = nomSansVariation(depart.son.nom);
+    let son = depart.son;
+    let nom = base;
+    if (m.varie > 0) {
+      son = melangeurs.uneVariation(son, m.varie, ecart / 100, aGarder);
+      nom = SONOTHEQUE.varier.variationDe(base, m.varie);
+    }
+    if (m.mele > 0 && avant !== null) {
+      son = melangeurs.croiser([son, avant, son, avant], m.mele / 100, 0);
+      nom = T.mele(base);
+    }
+    sonotheque.essayerInvente({ ...son, nom }, nom, m.mele === 0 || !atelier.joue);
+    this.noter();
+  }
+
+  // --- Les kits ----------------------------------------------------------------------------------------------------------
+
+  /** Le kit entier ; « fut » : ce fût seul, le reste de ce qu'on essaie ne bouge pas. */
+  async essayerUnKit(l: LigneDeKit, fut: number | null = null): Promise<void> {
+    const id = this.idDe(l.entree);
+    const son = fut === null ? await sonotheque.fichier(id) : null;
+    if (fut === null && son === null) return;
+    await this.changer(() => {
+      const tranche = atelier.piste;
+      const p = (this.tient ? atelier.essai : null) ?? atelier.projet;
+      const o =
+        fut !== null
+          ? prendreLaCase(p, tranche, fut, l)
+          : son && operationCharger(p, tranche, id, son, false, epingles.lire()).operation;
+      if (o === null) return;
+      // Un kit entier efface ce qu'on essayait ; un fût s'y ajoute.
+      const deja = fut === null || this.aPrendre === null ? [] : [this.aPrendre];
+      const operation: Operation = { op: 'ensemble', nom: 'kit', operations: [...deja, o] };
+      atelier.essayer(operation);
+      this.noter(operation);
+    });
+    if (fut !== null) futs.choisir(fut);
+    if (!atelier.joue && this.tient) futs.toucher(futs.choisi, { entendre: true });
+  }
+
+  // --- Prendre, rendre ---------------------------------------------------------------------------------------------
+
+  /** DONE : ce qu'on entend s'écrit, et la banque se referme. */
+  async prendre(): Promise<void> {
+    if (this.prend) return;
+    this.prend = true;
+    clearTimeout(this.attente);
+    try {
+      await this.ecrireLEssai();
+    } finally {
+      this.prend = false;
+      this.x = null;
+      if (bureau.feuille === BANQUE) bureau.fermer();
+      else this.fermee();
+    }
+  }
+  private async ecrireLEssai(): Promise<void> {
+    if (!this.tient) return;
+    const tranche = atelier.piste;
+    const { aPrendre } = this;
+    const e = sonotheque.ecoute;
+    if (aPrendre !== null) return atelier.enSourdine(tranche, () => atelier.faire(aPrendre));
+    const entree = e === null || e.invente ? null : entreeDe(sonotheque.entrees, e.id);
+    // Un son tel quel se prend comme partout ; une variation, un mélange portent leur nom à eux.
+    if (entree !== null) return prendre(entree, tranche);
+    return atelier.enSourdine(tranche, () => sonotheque.chargerEcoute());
+  }
+  /** BACK : le son d'avant revient, et la banque se referme. */
+  revenir(): void {
+    this.rendre();
+    if (bureau.feuille === BANQUE) bureau.fermer();
+  }
+  /** Le bras retrouve son son. Rien n'a été écrit : il n'y a rien à défaire. */
+  rendre(): void {
+    clearTimeout(this.attente);
+    this.tour++;
+    this.enRoute = false;
+    this.melange = SANS;
+    if (!this.tient) return;
+    const essai = atelier.essai;
+    void atelier.enSourdine(atelier.piste, () => {
+      if (atelier.essai === essai) sonotheque.rendre();
+    });
+  }
+  /** Elle s'est refermée, par quelque chemin que ce soit : ce qu'on essayait est rendu, ce qu'on cherchait oublié. */
+  fermee(): void {
+    if (this.prend) return;
+    this.rendre();
+    this.va = null;
+    this.recherche = '';
+    this.haut = null;
+  }
+
+  // --- KEEP IN YOUR SOUNDS ------------------------------------------------------------------------------------------
+
+  /** Range ce qu'on entend dans les miens, sous ce nom, et c'est désormais lui qu'on essaie. */
+  async garder(nom: string): Promise<void> {
+    const e = this.tient ? sonotheque.ecoute : null;
+    const son = e?.son ?? sonotheque.sonDeLaPiste(atelier.projet, atelier.piste);
+    const deja = new Set(sonotheque.entrees.map((x) => x.son.id));
+    sonotheque.essayerInvente({ ...son, nom }, nom, false);
+    sonotheque.garder();
+    this.noter();
+    const neuf = sonotheque.entrees.find((x) => x.origine === 'miens' && !deja.has(x.son.id));
+    if (neuf === undefined) return;
+    this.aller({ quoi: 'miens' });
+    await this.essayer(neuf);
+  }
+}
+export const banque = new Banque();
+
+$effect.root(() => {
+  $effect(() => {
+    if (bureau.feuille !== BANQUE) untrack(() => banque.fermee());
+  });
+});

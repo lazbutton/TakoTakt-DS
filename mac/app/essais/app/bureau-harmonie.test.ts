@@ -9,11 +9,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { reglage, type IdReglage } from '../../src/gen/registre';
 import { nomDe, poser } from '../../src/interface/bras/chords/loi';
-import type { Operation, Projet } from '../../src/modele';
-import { auMorceau } from '../../src/modele';
+import { leMotif } from '../../src/interface/bureau/panneaux/motif/motif';
+import { appliquer, auMorceau, lesPistes, type Operation, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { MOTEUR } from './lancer';
-import { auMorceauDe, BUILD, enTrames, projetNu, regle, s } from './parcours';
+import { auMorceauDe, BUILD, enTrames, laDemoReprise, projetNu, regle, s } from './parcours';
 
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
@@ -22,6 +22,7 @@ const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
   copyFileSync(await b.photo(`harmonie-${nom}`), join(PHOTOS, `harmonie-${nom}.png`));
 };
 afterEach(toutFermer);
+const [ACCORDS, BASSE, ARPEGE, MELODIE, KIT] = [0, 1, 2, 3, 4];
 
 // --- Hors ligne -----------------------------------------------------------------------------------------------------
 
@@ -115,10 +116,28 @@ it('les vingt et une sortes d’accord sonnent comme leur nom', { timeout: 300_0
   writeFileSync(join(BUILD, '..', 'bureau-accords.txt'), vus.join('\n'));
 });
 
+it('le motif d’un kit : chacun de ses réglages change ce que rend le moteur', { timeout: 120_000 }, async () => {
+  let p = laDemoReprise();
+  const faire = (o: Operation): void => void (p = appliquer(p, o).projet);
+  for (const x of lesPistes(p)) if (x.tranche !== KIT) faire({ op: 'retirer_piste', tranche: x.tranche });
+  const cases = leMotif(KIT).lire(p);
+  expect(cases.map((m) => m?.id)).toEqual(['motif.division', 'motif.swing', 'motif.humain']);
+  const depart = await rendre(p, 'kit');
+  // Le même morceau rend les mêmes octets : ce qui change vient du réglage.
+  expect(Buffer.from((await rendre(p, 'kit')).buffer).equals(Buffer.from(depart.buffer))).toBe(true);
+  for (const m of cases) {
+    const o = m?.ecrire(m.choix === null ? 1 : m.place === 1 ? 2 : 1) ?? null;
+    if (m === null || o === null) throw new Error('il ne change rien');
+    const x = await rendre(appliquer(p, o).projet, 'kit');
+    const [ecart, force] = [x, depart].map((l, i) => l.reduce((e, v, k) => e + (i === 0 ? v - (depart[k] ?? 0) : v) ** 2, 0)); // prettier-ignore
+    expect(10 * Math.log10((ecart ?? 0) / (force ?? 1)), m.id).toBeGreaterThan(-40);
+  }
+  rmSync(DOSSIER, { recursive: true, force: true });
+});
+
 // --- Dans l'app -----------------------------------------------------------------------------------------------------
 
 const A = `${ICI}.atelier`;
-const [ACCORDS, BASSE, ARPEGE, MELODIE, KIT] = [0, 1, 2, 3, 4];
 /** Le morceau, ses clés rangées : une annulation les rend dans un autre ordre. */
 const morceau = (b: BureauOuvert): Promise<string> =>
   b.app
@@ -228,8 +247,8 @@ describe('la suite et l’accord', () => {
     for (const t of [ACCORDS, BASSE, ARPEGE, MELODIE, KIT]) {
       await choisir(b, t);
       await b.cliquer('PATTERN');
-      const siens = (await noms(b)).filter((n) => n.startsWith('réglage motif.'));
-      expect(siens.length).toBeGreaterThanOrEqual(4);
+      const siens = (await noms(b)).filter((n) => /^réglage motif\.\w+$/.test(n));
+      expect(siens.length).toBeGreaterThanOrEqual(3);
       for (const nom of siens) {
         const adresse = { tranche: t, rang: 0, id: nom.slice(8) as IdReglage };
         const v = await b.valeur(adresse);
@@ -248,15 +267,15 @@ describe('l’idée', () => {
   const essai = (b: BureauOuvert): Promise<boolean> => b.app.page(`${A}.essai !== null`);
   it('rien n’est écrit avant KEEP, même en dessinant dessus ; BACK, Échap, ailleurs la rendent', async () => {
     const b = await ouvrirLeBureau('harmonie-idee');
-    for (const t of [BASSE, MELODIE, ACCORDS]) {
+    for (const t of [BASSE, MELODIE, ACCORDS, KIT]) {
       await choisir(b, t);
       const tout = await morceau(b);
       await b.cliquer('IDEA');
       expect(await essai(b), `${t}`).toBe(true);
       expect(await morceau(b)).toBe(tout);
-      const une = await b.app.page<string>(`JSON.stringify(${A}.essai.pistes[${t}].pas)`);
+      const une = await b.app.page<string>(`JSON.stringify(${A}.essai.pistes[${t}])`);
       await b.cliquer('ANOTHER');
-      expect(await b.app.page(`JSON.stringify(${A}.essai.pistes[${t}].pas)`)).not.toBe(une);
+      expect(await b.app.page(`JSON.stringify(${A}.essai.pistes[${t}])`)).not.toBe(une);
       await b.cliquer('BACK');
       expect([await essai(b), await morceau(b)]).toEqual([false, tout]);
       await b.cliquer('IDEA');
@@ -269,15 +288,22 @@ describe('l’idée', () => {
       await b.cliquer('défaire');
       expect(await morceau(b)).toBe(tout);
     }
-    // Dessiner par-dessus reste une idée.
-    await choisir(b, MELODIE);
-    const tout = await morceau(b);
-    await b.cliquer('IDEA');
-    for (const ou of [[0.4, 0.3], [0.6, 0.7]] as const) await b.cliquer('grille', { ou }); // prettier-ignore
-    expect([await essai(b), await morceau(b)]).toEqual([true, tout]);
-    await b.cliquer('KEEP');
-    await b.cliquer('défaire');
-    expect(await morceau(b)).toBe(tout);
+    // Dessiner par-dessus reste une idée ; le clavier non plus n'écrit rien.
+    for (const t of [MELODIE, KIT]) {
+      await choisir(b, t);
+      const tout = await morceau(b);
+      await b.cliquer('IDEA');
+      for (const ou of [[0.4, 0.3], [0.6, 0.7]] as const) await b.cliquer('grille', { ou }); // prettier-ignore
+      expect([await essai(b), await morceau(b)], `${t}`).toEqual([true, tout]);
+      for (const c of ['a', 'd', 'x', 'v']) await b.frapper(c, { cmd: true });
+      await b.image();
+      expect([await essai(b), await morceau(b)], `${t}, au clavier`).toEqual([true, tout]);
+      if (t === KIT) await photo(b, 'idee-kit');
+      await b.cliquer('KEEP');
+      expect(await morceau(b), `${t}`).not.toBe(tout);
+      await b.cliquer('défaire');
+      expect(await morceau(b), `${t}`).toBe(tout);
+    }
     // Un autre bras, une feuille la rendent ; la flèche « défaire » aussi, sans rien défaire d'autre.
     for (const partir of ['ligne 2', 'TYPE', 'défaire']) {
       await choisir(b, MELODIE);
