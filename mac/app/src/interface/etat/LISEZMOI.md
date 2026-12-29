@@ -60,7 +60,7 @@ atelier.faire({ op: 'poser_effet', tranche, emplacement: 2, effet }); // toute o
 
 ## Regarder le moteur
 
-`sondes` et `modulations` (d'une piste), `spectres` (de toutes les tranches) ne se calculent que sur demande. Un écran dit ce qu'il regarde, une fois, à sa création :
+`sondes` et `modulations` (d'une piste), `spectres` (de toutes les tranches), le spectre avant et après les effets d’une tranche (`effets`, lu par `spectreDesEffets`) ne se calculent que sur demande. Un écran dit ce qu'il regarde, une fois, à sa création :
 
 ```ts
 regarder(() => ({ sondes: atelier.piste, spectres: true }));

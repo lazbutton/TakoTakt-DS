@@ -16,7 +16,8 @@ export interface Bilan {
 export const hasard = (graine: number, combien: number, dans: string | null = null): string => `(async () => {
   const { ecran, atelier, bureau, clavier, ecriture, magasin, poserUnLieu, poserUnPanneau, poserUneBande } = ${ICI};
   let g = ${graine} * 7919 + 13, t = 0;
-  const al = () => (g = (g * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  // Mulberry32 : l'ancien tirage, trop grand pour un nombre de JavaScript, se répétait au bout de dix mille.
+  const al = () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const erreurs = [], dehors = new Set(), vues = new Set();
   const dire = console.error;
   console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 400)); };

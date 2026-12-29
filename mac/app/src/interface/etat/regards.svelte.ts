@@ -8,6 +8,8 @@ export interface Regard {
   /** La piste dont on veut les sondes et les modulations. */
   sondes?: number | undefined;
   spectres?: boolean | undefined;
+  /** La tranche dont on veut le spectre avant et après ses effets. */
+  effets?: number | undefined;
 }
 
 /** Aucune tranche (ecoute.sondes). */
@@ -27,6 +29,7 @@ export class Regards {
   private readonly liste: Regard[] = [];
   private sondes = AUCUNE;
   private spectres = 0;
+  private effets = AUCUNE;
 
   constructor(private readonly m: Magasin) {}
 
@@ -45,8 +48,8 @@ export class Regards {
   messages(): MessageDeLInterface[] {
     this.sondes = AUCUNE;
     this.spectres = 0;
-    const m = this.changement();
-    return m === null ? [] : [m];
+    this.effets = AUCUNE;
+    return this.changements();
   }
 
   /** L'onde à cet étage du fil de la piste ; null : on ne l'a pas, ou rien n'y sonne. */
@@ -77,9 +80,23 @@ export class Regards {
     return points === undefined || points.length === 0 ? null : points;
   }
 
+  /** Le spectre de cette tranche avant ses effets et après eux, en dB par bande ; null : on ne l'a pas. */
+  spectreDesEffets(tranche: number): { readonly avant: readonly number[]; readonly apres: readonly number[] } | null {
+    const s = this.m.spectreEffets;
+    return s?.tranche !== tranche || s.avant.length === 0 ? null : s;
+  }
+
   private dire(): void {
+    for (const m of this.changements()) this.m.envoyer(m);
+  }
+  private changements(): MessageDeLInterface[] {
     const m = this.changement();
-    if (m !== null) this.m.envoyer(m);
+    const effets = this.liste.findLast((r) => r.effets !== undefined)?.effets ?? AUCUNE;
+    if (effets === this.effets) return m === null ? [] : [m];
+    this.effets = effets;
+    this.m.spectreEffets = null;
+    const e: MessageDeLInterface = { type: 'ecoute_effets', tranche: effets };
+    return m === null ? [e] : [m, e];
   }
 
   /** Ce qui change de la demande ; ce qu'on ne regarde plus s'oublie : gardé, il mentirait au retour. */
