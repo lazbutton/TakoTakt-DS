@@ -246,7 +246,7 @@ ESSAI(export_le_projet_se_redit_tel_quel) {
 
 ESSAI(export_un_echo_sans_fin_finit) {
     // Un écho au plus fort, qui durerait une minute : trente secondes après la dernière mesure, un fondu l'arrête.
-    std::vector<std::uint8_t> sds = octets_de(DEMO);
+    std::vector<std::uint8_t> sds = octets_a_changer(DEMO);
     sds[32 + 8] = 16;       // echo_temps
     sds[32 + 9] = 127;      // echo_retour
     sds[32] = 60;           // tempo
