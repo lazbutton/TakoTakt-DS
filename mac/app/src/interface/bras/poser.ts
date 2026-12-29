@@ -7,6 +7,7 @@ import { atelier } from '../etat/atelier.svelte';
 import { etabli } from '../etat/etabli.svelte';
 import { live } from '../etat/live.svelte';
 import { magasin } from '../etat/magasin.svelte';
+import { vibration } from '../etabli/bande/vibration.svelte';
 import { battement } from '../etabli/battement.svelte';
 import { briques } from '../etabli/briques.svelte';
 import { annulation } from '../etabli/defaire';
@@ -49,6 +50,7 @@ export function poserLesBras(): void {
       battement,
       live,
       surface,
+      vibration,
       briques,
       annulation,
       poserUnePage,

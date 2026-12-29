@@ -11,7 +11,7 @@ import type { Projet } from '../../src/modele';
 import { ETAT, IPHONES, ouvrirLesBras, toutFermerLesCoques, type BrasOuverts, type Doigt, type IPhone } from './bras';
 import { auHasard, morceau } from './bras-hasard';
 import { DEUX_SINUS, ecouter, entendre, type Entendu } from './bras-sinus';
-import { BASSE } from './parcours';
+import { BASSE, BATTERIE } from './parcours';
 
 afterEach(toutFermerLesCoques);
 
@@ -134,6 +134,55 @@ describe('le doigt sur le son', () => {
     await b.attendre('le silence', 'window.C.length > 0 && Math.max(...window.C.at(-1)) < -100', 20_000);
     writeFileSync(join(PHOTOS, 'live-lache.txt'), `${dits.join('\n')}\n`);
     expect(await morceau(b)).toBe(avant);
+  });
+
+  it('se sent : un pas posé, un trait, une scène qui part, un geste tenu ; ni un pas ôté, ni ce qu’on a coupé', async () => {
+    const b = await ouvrir('live-vibration');
+    let avant = b.vibrations();
+    const senties = (): number => {
+      const n = b.vibrations() - avant;
+      avant += n;
+      return n;
+    };
+    await b.toucher(tenir(T.tenus.wash[0]));
+    expect(['tenu', senties()]).toEqual(['tenu', 1]);
+    await b.page(`${ETAT}.bras.choisir(${ETAT}.atelier.places[0])`);
+    await b.toucher('onglet scenes');
+    await b.toucher('COMPO');
+    await b.toucher('onglet steps');
+    senties();
+    const vide = await b.page<number>(
+      `${ETAT}.atelier.projet.pistes[${ETAT}.atelier.piste].pas.findIndex((p) => p.reglages['pas.actif'] !== 1) + 1`,
+    );
+    await b.toucher(`pas ${vide}`);
+    expect(['posé', senties()]).toEqual(['posé', 1]);
+    await b.toucher(`pas ${vide}`);
+    expect(['ôté', senties()]).toEqual(['ôté', 0]);
+    // Un trait sur la grille : une fois, si long qu'il soit.
+    await b.page(`${ETAT}.bras.choisir(${BATTERIE})`);
+    await b.image();
+    await b.glisser('grille', 90, 1);
+    expect(senties()).toBeLessThanOrEqual(1);
+    // Une scène demandée : rien au toucher, une fois quand elle part ; renoncer ne dit rien.
+    await b.page(`${ETAT}.bras.aller('scenes')`);
+    await b.page(`${ETAT}.atelier.menerLeMorceau?.()`);
+    await b.toucher('lecture');
+    await b.attendre('la lecture', `${ETAT}.magasin.position?.pas_morceau > 2`);
+    senties();
+    await b.toucher('scène 3');
+    await b.attendre('elle attend', `${ETAT}.atelier.demandee === 2`);
+    expect(['demandée', senties()]).toEqual(['demandée', 0]);
+    await b.toucher('scène 3');
+    await b.attendre('on y renonce', `${ETAT}.atelier.demandee === null`);
+    expect(['renoncée', senties()]).toEqual(['renoncée', 0]);
+    await b.toucher('scène 3');
+    await b.attendre('elle part', `${ETAT}.atelier.demandee === null && ${ETAT}.live.moment.scene === 2`, 20_000);
+    await b.image();
+    expect(['partie', senties()]).toEqual(['partie', 1]);
+    // Coupée (SONG, SCREEN, BUZZ) : plus rien.
+    await b.page(`${ETAT}.vibration.oui = false`);
+    await b.toucher(tenir(T.tenus.wash[0]));
+    expect(['coupée', senties()]).toEqual(['coupée', 0]);
   });
 
   for (const [nom, iphone] of [
