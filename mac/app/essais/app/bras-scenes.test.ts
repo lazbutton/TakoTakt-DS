@@ -282,6 +282,51 @@ describe('écrire', () => {
     expect(plaintes(b)).toEqual([]);
   });
 
+  it('la nommer, la déplacer, son énergie, quand part une scène : un geste, un « défaire »', async () => {
+    const b = await ouvrir('scenes-regler', planche());
+    const neuf = await morceau(b);
+    const noms = (): Promise<string[]> => b.page(`${ETAT}.atelier.projet.morceau.scenes.slice(0, 6).map((s) => s.nom)`);
+    await b.tenir('scène 2');
+    await b.toucher('nommer la scène');
+    await b.commande('Input.insertText', { text: 'Rain' });
+    for (const type of ['keyDown', 'keyUp'])
+      await b.commande('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await b.image();
+    expect(await noms()).toEqual(['Intro', 'Rain', 'Break', 'Drop', 'Peak', 'Outro']);
+    // Deux places plus loin : elle emmène ses lettres, et la feuille la suit.
+    await b.glisser('réglage place', 60);
+    const la = (await noms()).indexOf('Rain');
+    expect(la).toBeGreaterThan(1);
+    expect(await b.valeur({ tranche: 255, rang: la, id: 'scene.variation_basse' })).toBe(3);
+    await b.toucher('dit 2.D');
+    expect(await b.valeur({ tranche: 255, rang: la, id: 'scene.variation_basse' })).toBe(4);
+    await b.glisser('réglage scene.energie', 50);
+    expect(await b.valeur({ tranche: 255, rang: la, id: 'scene.energie' })).toBeGreaterThan(3);
+    await b.glisser('réglage morceau.depart', 40);
+    expect(await b.valeur({ tranche: 255, rang: 0, id: 'morceau.depart' })).toBeGreaterThan(0);
+    for (let i = 0; i < 5; i++) await b.toucher('défaire');
+    expect(await morceau(b)).toBe(neuf);
+    expect(plaintes(b)).toEqual([]);
+  });
+
+  it('LOOP reste sur la scène qui joue ; éteint, le morceau continue ; une scène lancée passe devant', async () => {
+    const b = await ouvrir('scenes-loop', planche(2));
+    await noter(b);
+    await b.toucher('LOOP');
+    await b.toucher('lecture');
+    // Deux mesures par scène : sans LOOP, on serait à la troisième.
+    await b.attendre('cinq mesures', `${ETAT}.magasin.position?.pas_morceau > 82`);
+    expect(await b.page(`[...new Set(window.dits.map((d) => d.scene))]`)).toEqual([0]);
+    await b.toucher('scène 5');
+    await b.attendre('PEAK joue', `window.dits.at(-1).scene === 4`);
+    await b.page('window.dits.length = 0');
+    await b.page('new Promise((ok) => setTimeout(ok, 6000))');
+    expect(await b.page(`[...new Set(window.dits.map((d) => d.scene))]`)).toEqual([4]);
+    await b.toucher('LOOP');
+    await b.attendre('la suivante', `window.dits.at(-1).scene === 5`);
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('en jouant, ce qu’on écrit dans la scène qu’on entend s’entend, même sous une lettre lancée', async () => {
     const b = await ouvrir('scenes-ecrire-en-jouant', planche());
     await b.toucher('scène 4');

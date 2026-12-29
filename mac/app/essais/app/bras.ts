@@ -44,6 +44,10 @@ export interface OptionsDesBras {
   fichiers?: Readonly<Record<string, Uint8Array | string>>;
   /** Pixels par point : 3 sur un iPhone. */
   finesse?: number;
+  /** Un iPhone neuf : aucun morceau. */
+  neuf?: boolean;
+  /** L'app relancée, sur le dossier et le rangement de celle-ci, qu'on vient de tuer. */
+  reprendre?: CoqueDEssai;
 }
 export interface BrasOuverts extends CoqueDEssai {
   cibles(): Promise<CibleVue[]>;
@@ -72,7 +76,11 @@ export async function ouvrirLesBras(
   options: OptionsDesBras = {},
 ): Promise<BrasOuverts> {
   const c = await ouvrirCoque(nom, {
-    fichiers: { 'Demo.atelier': ecrireProjet(options.projet ?? laDemoReprise()), ...options.fichiers },
+    fichiers:
+      options.neuf === true || options.reprendre !== undefined
+        ? {}
+        : { 'Demo.atelier': ecrireProjet(options.projet ?? laDemoReprise()), ...options.fichiers },
+    ...(options.reprendre === undefined ? {} : { reprendre: options.reprendre }),
     taille: [iphone.l, iphone.h],
     page: PAGE_DE_L_ETABLI,
     suite: '?calme&iphone',

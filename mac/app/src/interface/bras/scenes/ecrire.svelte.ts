@@ -116,7 +116,10 @@ export function oter(scene: number): void {
 export const mesures = (scene: number): number => atelier.valeur(auMorceau('scene.cycle', scene));
 export const allonger = (scene: number): void =>
   atelier.regler(auMorceau('scene.cycle', scene), CYCLES[mesures(scene)] ?? 8);
-export function reglerLesMesures(scene: number, n: number, geste: number): void {
-  const v = Math.min(Math.max(Math.round(n), 1), 64);
-  if (v !== mesures(scene)) atelier.regler(auMorceau('scene.cycle', scene), v, geste);
+/** Emmène cette scène à cette place ; la feuille la suit, la lecture aussi. */
+export function deplacer(de: number, vers: number, geste?: number): void {
+  const la = Math.min(Math.max(vers, 0), nombreDeScenes() - 1);
+  if (la === de) return;
+  atelier.faire({ op: 'deplacer_scene', de, vers: la }, geste);
+  ecrite.scene = la;
 }
