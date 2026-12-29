@@ -114,6 +114,8 @@ Les mêmes lois, une ligne par fût. En plus : `kit.ts` (les noms des fûts, la 
 - **Un fût plus court que la phrase la redit** (`lue`) : la case qu'on montre et celle qu'on écrit ne sont pas toujours les mêmes ; ce qui est redit est plus pâle.
 - **Les gestes** : cliquer pose ou enlève ; glisser de côté dans le vide peint ; tirer une frappe vers le bas l'adoucit ; la glisser de côté la pousse. Le fût touché devient `futs.choisi`, et le panneau du son le suit.
 - **Ce que joue le kit** se lit dans `jeu`, pas dans `jeuMontre` : celui-ci ne connaît que la variation que le morceau écrit, le moteur compte l'énergie sur celle qui joue. Les essais comparent son rendu, octet pour octet, à celui d'un motif où l'on a écrit à la main ce que montre la grille.
+- **Deux rangées sous la grille** : ALL DRUMS (l'énergie, les fills) règle tout le kit ; dessous, à la même place que pour tous les bras, les réglages du coup, dont le bout de la ligne dit le nom (« KICK 5 »).
+- **Une idée** (`../harmonie/idee.svelte.ts`) se dessine en pointillé, et tout ce qui s'écrit passe par `ecriture.ecrire`, qui la retouche au lieu du morceau. Doubler et changer de longueur ne font rien tant qu'elle attend.
 - **Un fill ne se tient que sur la batterie** (la tranche 4) : c'est le seul kit que le moteur relance à la main.
 - **Déposer un fichier** : une cible a `viser` (il est au-dessus) et `deposer` (il est lâché), voir `souris.ts`. Ici, le fût sous la souris ; plusieurs fichiers vont aux suivants.
 - **La vitesse** (`mac/build/bureau-kit-vitesse.txt`), à 2560 × 1440, quatre mesures, énergie +50 : tout redessiner 2,4 ms, une image en lecture 1,6 ms.

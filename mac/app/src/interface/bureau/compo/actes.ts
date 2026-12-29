@@ -2,6 +2,7 @@
 import { atelier } from '../../etat/atelier.svelte';
 import { nouveauGeste } from '../../composants/gestes';
 import { annoncer } from '../../etabli/annonces/annoncer';
+import { idee } from '../harmonie/idee.svelte';
 import type { Operation } from '../../../modele';
 import { PAS_PAR_VARIATION } from '../../../modele';
 import { entendre } from './entendre';
@@ -49,8 +50,10 @@ export function coller(): void {
   ecriture.ecrire(v, motif, nouveauGeste());
   ecriture.prendre(cs, true);
 }
-/** Les mêmes, juste après : au temps, à la mesure, selon ce qu'on a pris. La phrase s'allonge s'il n'y a plus de place. */
+/** Les mêmes, juste après : au temps, à la mesure, selon ce qu'on a pris. La phrase s'allonge s'il n'y a plus de place :
+ * une idée, elle, ne tient qu'une mesure. */
 export function doubler(): void {
+  if (idee.tient) return;
   const { vue: v, sel } = ecriture;
   const x = v === null ? null : copierDe(v, sel);
   if (v === null || x === null) return;
@@ -92,6 +95,7 @@ function changerLaPhrase(avant: Vue, apres: Vue, motif: Motif): void {
   if (o !== null) atelier.faire(o, nouveauGeste());
 }
 export function mesures(m: number): void {
+  if (idee.tient) return;
   const v = ecriture.vue;
   if (v === null || v.lus === m * PAS_PAR_VARIATION) return;
   const { v: apres, motif } = faireMesures(v, m);

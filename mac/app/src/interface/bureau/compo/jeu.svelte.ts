@@ -16,13 +16,15 @@ class Jeu {
     fill: jeuMontre.fill,
     variation: ecriture.depart(),
   }));
+  /** Avec l'idée qui attend, s'il y en a une : c'est elle qu'on entend. */
+  private readonly p = $derived.by(() => atelier.essai ?? atelier.projet);
   /** De −50 à 50, avec la scène et la main. */
-  readonly energie = $derived.by(() => energieDuKit(atelier.projet, atelier.piste, this.contexte));
+  readonly energie = $derived.by(() => energieDuKit(this.p, atelier.piste, this.contexte));
   readonly fill = $derived.by(() => jeuMontre.fill);
   /** null : le kit joue ce qui est écrit, tel quel. */
   readonly ici = $derived.by((): JeuDuKit | null => {
-    if (ecriture.sorte !== 'kit' || atelier.essai !== null || (this.energie === 0 && this.fill === null)) return null;
-    return jeuDuKit(atelier.projet, atelier.piste, this.contexte);
+    if (ecriture.sorte !== 'kit' || (this.energie === 0 && this.fill === null)) return null;
+    return jeuDuKit(this.p, atelier.piste, this.contexte);
   });
   /** WRITE IT DOWN : ce qu'on entend devient le motif, et l'énergie revient au milieu, d'un seul « défaire ». */
   ecrire(): void {
