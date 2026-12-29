@@ -35,6 +35,9 @@ constexpr double TEMPO = 125;               // une double croche : 5 760 trames,
 constexpr int BLOC_ICI = 512, MESURE = 180;     // des blocs : une mesure, juste
 constexpr double RIEN_DB = -200;
 constexpr double PAREIL = -180;             // au bit près : rien, contre le niveau du bras
+// Un bras imprimé ne revient pas toujours au bit près : pour les mêmes octets, le décodeur du système rend l'un ou l'autre de
+// deux sons, selon l'endroit où ses tampons tombent (un cran de 16 bits, sur 663 échantillons de 383 000 : mesuré ici).
+constexpr double PAREIL_IMPRIME = -100;
 
 double en_db(double x) { return x > 0 ? std::max(20 * std::log10(x), RIEN_DB) : RIEN_DB; }
 
@@ -194,7 +197,7 @@ void les_effets(std::uint8_t t) {
     entete(t);
     const Vu nu = voir(b, "rien", {}, {});
     // Au tour qui s'est imprimé, l'un est l'autre : aux deux autres, ses oscillateurs sont ailleurs, et le niveau est le même.
-    VERIFIER(nu.pareil[2] < -12 && nu.bouge_vivant <= PAREIL && nu.bouge_imprime <= PAREIL);
+    VERIFIER(nu.pareil[2] < -12 && nu.bouge_vivant <= PAREIL && nu.bouge_imprime <= PAREIL_IMPRIME);
     for (const auto& [nom, g, d] : {std::tuple{"FILTER", geste::filtre, 0.8}, {"STUTTER", geste::gel, 0.5}, {"WASH", geste::infini, 0.5}, {"ECHO", geste::echo, 0.5}, {"SPACE", geste::reverbe, 0.5}, {"CRUSH", geste::bits, 0.8}})
         for (const std::uint8_t pistes : {std::uint8_t{255}, bit}) {
             const Vu x = voir(b, std::string(nom) + (pistes == 255 ? "" : ", ce bras visé"), dose(g, d), dose(g, 0), pistes == 255 ? Faire{} : viser(g, pistes));
@@ -214,7 +217,7 @@ void le_reste(std::uint8_t t) {
         VERIFIER(casse.vivant[1] <= RIEN_DB && casse.imprime[1] <= RIEN_DB);
         VERIFIER(quand_ms(i, AVANT, false) < 140 && quand_ms(i, AVANT + PENDANT, true) < 140);
     } else {
-        VERIFIER(casse.bouge_vivant <= PAREIL && casse.bouge_imprime <= PAREIL);
+        VERIFIER(casse.bouge_vivant <= PAREIL && casse.bouge_imprime <= PAREIL_IMPRIME);
     }
     VERIFIER(std::fabs(casse.vivant[2] - casse.imprime[2]) < 1);
     // La caisse de la batterie, qui n'est pas ce bras : elle s'entend par-dessus.
@@ -227,7 +230,7 @@ void le_reste(std::uint8_t t) {
     voir(b, "envoi à la réverbe", regler(t, id::tranche_envoi_reverbe, 80), regler(t, id::tranche_envoi_reverbe, 0));
     // Ce qui est déjà dans la boucle : tourner le son n'y fait plus rien.
     const Vu son = voir(b, "un bouton de SOUND (coupure)", regler(t, id::filtre1_coupure, 200), regler(t, id::filtre1_coupure, 4000));
-    VERIFIER(son.bouge_vivant > -30 && son.bouge_imprime <= PAREIL);
+    VERIFIER(son.bouge_vivant > -30 && son.bouge_imprime <= PAREIL_IMPRIME);
     const Vu effet = voir(b, "un effet posé (SOUND, FX)", [t](Regie& r) { r.dire(msg::Effet{t, 0, reg::code_module::distorsion}); }, [t](Regie& r) { r.dire(msg::Effet{t, 0, 0}); });
     VERIFIER(effet.bouge_vivant > -30 && std::fabs(effet.imprime[1] - effet.imprime[0]) < 0.2);
     const Vu clavier = voir(b, "une note du clavier, par-dessus", [t](Regie& r) { r.dire(msg::Note{t, 72, 110}); }, [t](Regie& r) { r.dire(msg::Note{t, 72, 0}); });
