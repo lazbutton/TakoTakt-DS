@@ -49,6 +49,9 @@
     e.preventDefault();
   }
 
+  // En LIVE, lire lit le morceau, scène après scène ; ce qui joue déjà continue.
+  $effect(() => (bras.mode === 'live' ? atelier.menerLeMorceau() : undefined));
+
   onMount(() => {
     mesurer();
     const yeux = new ResizeObserver(mesurer);

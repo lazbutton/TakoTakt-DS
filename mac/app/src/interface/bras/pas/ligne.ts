@@ -8,6 +8,7 @@
 // lettre y envoie la piste même si elle est déjà dans la phrase.
 import { NOMBRES, reglage } from '../../../gen/registre';
 import {
+  estUneBoucle,
   PAS_PAR_VARIATION,
   PAS_VIDE,
   pasEcrit,
@@ -21,7 +22,9 @@ import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
 import { annoncer } from '../../etabli/annonces/annoncer';
 import { enAttente } from '../../etabli/sections/compose/attente.svelte';
+import { BOUCLE as LOOP } from '../../textes/bras-boucle';
 import { PAS as T } from '../../textes/bras-pas';
+import { melangerLesTranches } from '../boucle/gestes';
 import { bras } from '../etat.svelte';
 import { idee } from '../idee';
 import type { Contexte } from '../page';
@@ -42,6 +45,7 @@ import {
   trait,
 } from '../traits';
 import type { Toile } from '../toile';
+import { estEcrite } from './ecrite';
 import { ici } from './ici.svelte';
 import { attendue, jouee, luA } from './jouee';
 
@@ -56,14 +60,6 @@ export function laPhrase(p: Piste, depart: number): readonly number[] {
   const n = Math.ceil(longueurDe(p) / PAS_PAR_VARIATION);
   return Array.from({ length: Math.min(n, VARIATIONS_PAR_PISTE) }, (_, i) => (depart + i) % VARIATIONS_PAR_PISTE);
 }
-/** Y a-t-il quelque chose d'écrit dans cette variation ? */
-export function estEcrite(p: Piste, v: number): boolean {
-  const de = v * PAS_PAR_VARIATION;
-  const plein = (l: Piste['pas']): boolean =>
-    l.slice(de, de + PAS_PAR_VARIATION).some((x) => Object.keys(x.reglages).length + Object.keys(x.verrous).length > 0);
-  return p.futs.length > 0 ? p.futs.some((f) => plein(f.frappes)) : plein(p.pas);
-}
-
 // --- Ce qu'elle fait ------------------------------------------------------------------------------------
 
 /** Envoie la piste jouer cette variation : à la mesure en jouant ; à l'arrêt, elle en part désormais. */
@@ -159,9 +155,15 @@ export function ligne(X: Contexte, y: number, h: number): void {
     });
   }
 
-  const peut = idee.possible(tranche);
+  // Une boucle ne se propose pas : ses tranches se mélangent.
+  const boucle = estUneBoucle(atelier.projet, tranche);
+  const peut = !boucle && idee.possible(tranche);
   const [xi, li] = [IDEE + 22, largeurMot(T.idee, 1.5)];
-  lib(E, xi, m + 1, T.idee, { n: peut ? CLAIR : ETEINT, a: 'c' });
+  if (boucle) {
+    const z = Math.min(1.5, (LONGUEUR - IDEE - 3) / largeurMot(LOOP.melanger, 1));
+    lib(E, xi, m + 1, LOOP.melanger, { n: CLAIR, a: 'c', z });
+    X.cible(IDEE, y, LONGUEUR - IDEE, h, { nom: LOOP.melanger, faire: () => melangerLesTranches(tranche) });
+  } else lib(E, xi, m + 1, T.idee, { n: peut ? CLAIR : ETEINT, a: 'c' });
   if (peut) {
     trait(E, [[xi - li / 2, m + 13], [xi + li / 2, m + 13]], CLAIR, { tirets: [2, 2.4], gras: 0.8 }); // prettier-ignore
     X.cible(IDEE, y, LONGUEUR - IDEE, h, { nom: T.idee, faire: () => idee.demander(tranche) });

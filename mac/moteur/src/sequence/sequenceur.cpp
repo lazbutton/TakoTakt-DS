@@ -195,10 +195,10 @@ int Sequenceur::accord_a(double place_, double& debut) const noexcept [[clang::n
     return 0;
 }
 
-// Ce que joue une scène qui part. Dans le déroulé, elles se suivent seules : ce qui est coupé le reste d'une
-// scène à l'autre, sinon la suivante le rétablirait sans que personne ne l'ait demandé.
-std::uint16_t Sequenceur::jouent_de(int scene) const noexcept [[clang::nonblocking]] {
-    const std::uint16_t jouent = m_->scenes[z(scene)].jouent;
+// Ce que joue une scène qui part, et ce que des cases y ont changé. Dans le déroulé, elles se suivent seules : ce qui est
+// coupé le reste d'une scène à l'autre, sinon la suivante le rétablirait sans que personne ne l'ait demandé.
+std::uint16_t Sequenceur::jouent_de(int scene, const Cases& c) const noexcept [[clang::nonblocking]] {
+    const std::uint16_t jouent = dit(scene, c);
     return deroule_ ? static_cast<std::uint16_t>(jouent & ~m_->muets) : jouent;
 }
 
@@ -245,8 +245,12 @@ double Sequenceur::fin() const noexcept [[clang::nonblocking]] {
 // joue déjà selon ce qui part avec elle.
 std::uint16_t Sequenceur::jouent_a(double place_) const noexcept [[clang::nonblocking]] {
     if (place_ < static_cast<double>(mesure_ * IMPULSIONS_MESURE)) return jouent_;
-    if (const int scene = ce_qui_commence(); scene >= 0) return jouent_de(scene);
-    return jouent_ ^ bascules_;
+    const int scene = ce_qui_commence();
+    std::uint16_t jouent = scene >= 0 ? jouent_de(scene, {}) : static_cast<std::uint16_t>(jouent_ ^ bascules_);
+    if (attendent_ == 0) return jouent;
+    for (const std::uint8_t t : LES_PISTES)
+        if (part(t)) jouent = avec_la_case(jouent, t, demandees_[t].presence, scene >= 0 ? scene : scene_);
+    return jouent;
 }
 
 bool Sequenceur::voie_joue(int voie, double place_) const noexcept [[clang::nonblocking]] {
@@ -261,9 +265,9 @@ int Sequenceur::variation_qui_joue(int tranche) const noexcept [[clang::nonblock
     return lancee >= 0 ? lancee : m_->variation_de(tranche, scene_);
 }
 
-// Celle qu'on a demandée part-elle avec la mesure à venir ?
-bool Sequenceur::variation_part(int tranche) const noexcept [[clang::nonblocking]] {
-    return demandees_[z(tranche)] != AUCUNE && (demandees_mesure_[z(tranche)] <= mesure_ || (deroule_ && mesure_ >= fin_de_la_scene()));
+// Ce qu'on a demandé pour cette piste part-il avec la mesure à venir ?
+bool Sequenceur::part(int tranche) const noexcept [[clang::nonblocking]] {
+    return demandees_[z(tranche)] != Demande{} && (demandees_mesure_[z(tranche)] <= mesure_ || (deroule_ && mesure_ >= fin_de_la_scene()));
 }
 
 // La variation que joue cette piste à cette place : un pas décidé un peu avant la mesure lit déjà ce qui part avec elle, et
@@ -271,8 +275,40 @@ bool Sequenceur::variation_part(int tranche) const noexcept [[clang::nonblocking
 int Sequenceur::variation_a(int tranche, double place_) const noexcept [[clang::nonblocking]] {
     if (place_ < static_cast<double>(avant_mesure_ * IMPULSIONS_MESURE)) return avant_[z(tranche)];
     if (place_ < static_cast<double>(mesure_ * IMPULSIONS_MESURE)) return variation_qui_joue(tranche);
-    const int lancee = variation_part(tranche) ? demandees_[z(tranche)] : (ce_qui_commence() >= 0 ? DE_LA_SCENE : lancees_[z(tranche)]);
+    const int demandee = demandees_[z(tranche)].variation;
+    const int lancee = demandee != AUCUNE && part(tranche) ? demandee : (ce_qui_commence() >= 0 ? DE_LA_SCENE : lancees_[z(tranche)]);
     return lancee >= 0 ? lancee : m_->variation_de(tranche, scene_a(place_));
+}
+
+// --- Les cases (une scène, pour une seule piste) ---------------------------------------------------
+
+namespace {
+constexpr std::uint16_t LES_FUTS_DE_LA_BATTERIE = static_cast<std::uint16_t>(futs::TOUS_LES_FUTS << CIBLE_FUT);
+// Ce qu'une scène dit d'une piste : si elle joue ; et de la batterie, lesquels de ses fûts.
+constexpr std::uint16_t cibles_de(int tranche) noexcept [[clang::nonblocking]] {
+    return static_cast<std::uint16_t>(bit(cible_de_piste(tranche)) | (tranche == BATTERIE ? LES_FUTS_DE_LA_BATTERIE : 0));
+}
+}  // namespace
+
+void Sequenceur::mettre(Cases& c, int tranche, Presence p, int scene) const noexcept [[clang::nonblocking]] {
+    if (p == Presence::inchangee) return;
+    const auto sienne = static_cast<std::uint16_t>(bit(cible_de_piste(tranche)));
+    c.jouent = static_cast<std::uint16_t>(c.jouent & ~cibles_de(tranche));
+    c.se_taisent = static_cast<std::uint16_t>(c.se_taisent & ~sienne);
+    if (p == Presence::se_tait) c.se_taisent = static_cast<std::uint16_t>(c.se_taisent | sienne);
+    if (p != Presence::joue) return;
+    const bool sans_un_fut = tranche == BATTERIE && (m_->scenes[z(scene)].jouent & LES_FUTS_DE_LA_BATTERIE) == 0;
+    c.jouent = static_cast<std::uint16_t>(c.jouent | sienne | (sans_un_fut ? LES_FUTS_DE_LA_BATTERIE : 0));
+}
+
+// Ce qui joue, une fois cette case partie pour cette piste. Elle s'en va : ses fûts restent comme ils étaient, rien n'en sonne.
+std::uint16_t Sequenceur::avec_la_case(std::uint16_t jouent, int tranche, Presence p, int scene) const noexcept [[clang::nonblocking]] {
+    if (p == Presence::inchangee) return jouent;
+    if (p == Presence::se_tait) return static_cast<std::uint16_t>(jouent & ~bit(cible_de_piste(tranche)));
+    Cases c;
+    mettre(c, tranche, p, scene);
+    const std::uint16_t siennes = cibles_de(tranche);
+    return static_cast<std::uint16_t>((jouent & ~siennes) | (jouent_de(scene, c) & siennes));
 }
 
 int Sequenceur::pas_lu(int voie, std::int64_t k) const noexcept [[clang::nonblocking]] {
@@ -302,8 +338,13 @@ int Sequenceur::scene_a(double place_) const noexcept [[clang::nonblocking]] {
 // Les fûts de la batterie qu'on y joue, un bit par fût, ce que la main coupe compris : ce sont eux qui comptent pour
 // l'énergie. Dans le déroulé, ceux de la scène ; dans la boucle, ce que les scènes lancées ont laissé jouer.
 int Sequenceur::futs_de_la_scene(double place_) const noexcept [[clang::nonblocking]] {
-    const std::uint16_t jouent = deroule_ ? m_->scenes[z(scene_a(place_))].jouent : static_cast<std::uint16_t>(jouent_a(place_) | m_->muets);
-    return jouent >> CIBLE_FUT & futs::TOUS_LES_FUTS;
+    if (!deroule_) return static_cast<std::uint16_t>(jouent_a(place_) | m_->muets) >> CIBLE_FUT & futs::TOUS_LES_FUTS;
+    // Les huit, si une case l'a fait entrer là où la scène n'en dit aucun.
+    const int scene = scene_a(place_);
+    const bool a_venir = place_ >= static_cast<double>(mesure_ * IMPULSIONS_MESURE);
+    Cases c = a_venir && ce_qui_commence() >= 0 ? Cases{} : cases_;
+    if (a_venir && part(BATTERIE)) mettre(c, BATTERIE, demandees_[BATTERIE].presence, scene);
+    return dit(scene, c) >> CIBLE_FUT & futs::TOUS_LES_FUTS;
 }
 
 // L'énergie d'un kit à cette place : la piste, et pour la batterie la scène qui y joue et la main ; bornées ensemble.
@@ -648,23 +689,28 @@ bool Sequenceur::commencer_mesure(FileEvenements& f) noexcept [[clang::nonblocki
         cesser(true);
         return tout_taire(f) && dire_la_scene(f);
     }
-    if (scene >= 0) {
+    const std::uint16_t jouent = jouent_a(static_cast<double>(mesure_ * IMPULSIONS_MESURE));
+    // Une case qui part se dit comme une scène : celle qui joue, et ce qui joue désormais. La console coupe d'après cela.
+    bool une_case = false;
+    for (const std::uint8_t t : LES_PISTES) une_case = une_case || (attendent_ != 0 && demandees_[t].presence != Presence::inchangee && part(t));
+    if (scene >= 0 || (une_case && jouent != jouent_)) {
         Evenement e;
         e.sorte = Sorte::Scene;
-        e.rang = static_cast<std::uint16_t>(scene);
-        e.valeur = jouent_de(scene);
+        e.rang = static_cast<std::uint16_t>(scene >= 0 ? scene : scene_);
+        e.valeur = jouent;
         if (!dire(f, e)) return false;
     }
-    jouent_ = jouent_a(static_cast<double>(mesure_ * IMPULSIONS_MESURE));
+    jouent_ = jouent;
     bascules_ = 0;
+    if (scene >= 0) cases_ = {};
     for (const std::uint8_t t : LES_PISTES) {
         avant_[t] = static_cast<std::int8_t>(variation_qui_joue(t));
-        if (variation_part(t)) {
-            lancees_[t] = demandees_[t];
-            demandees_[t] = AUCUNE;
-        } else if (scene >= 0) {
-            lancees_[t] = DE_LA_SCENE;
-        }
+        const Demande d = part(t) ? demandees_[t] : Demande{};
+        if (d.variation != AUCUNE) lancees_[t] = d.variation;
+        else if (scene >= 0) lancees_[t] = DE_LA_SCENE;
+        if (d == Demande{}) continue;
+        if (deroule_) mettre(cases_, t, d.presence, scene >= 0 ? scene : scene_);
+        demander(t, {});
     }
     avant_mesure_ = mesure_;
     if (scene >= 0) {
@@ -1066,6 +1112,7 @@ Morceau* Sequenceur::charger(Morceau* m) noexcept [[clang::nonblocking]] {
     jouent_ = TOUTES;
     seules_ = 0;
     lancees_ = toutes(DE_LA_SCENE);
+    cases_ = {};
     if (m_ == nullptr) return avant;
     jouent_ = static_cast<std::uint16_t>(TOUTES & ~m_->muets);
     seules_ = m_->seules;
@@ -1114,7 +1161,7 @@ bool Sequenceur::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t 
     // Une coupure, ou ce que joue la scène en cours : le déroulé les suit tout de suite. Une scène demandée, puis
     // retirée du morceau, ne part plus.
     if (deroule_) {
-        jouent_ = jouent_de(scene_);
+        jouent_ = jouent_de(scene_, cases_);
         if (scene_attend_ >= m_->nb_scenes) scene_attend_ = -1;
     }
     a_prevoir_ = true;
@@ -1132,7 +1179,7 @@ bool Sequenceur::deplacer_scene(int de, int vers, int nombre) noexcept [[clang::
     for (int* s : {&scene_, &boucle_scene_, &dernier_.scene})
         if (const int la = place(*s); la >= 0) *s = la;
     if (scene_attend_ >= 0) scene_attend_ = place(scene_attend_);
-    if (deroule_) jouent_ = jouent_de(scene_);
+    if (deroule_) jouent_ = jouent_de(scene_, cases_);
     a_prevoir_ = true;
     return true;
 }
@@ -1195,7 +1242,8 @@ void Sequenceur::lire_deroule(int scene, int mesure) noexcept [[clang::nonblocki
     boucle_lancees_ = std::exchange(lancees_, toutes(DE_LA_SCENE));
     scene_ = scene;
     scene_debut_ = mesure_ - dedans;
-    jouent_ = jouent_de(scene);
+    cases_ = {};
+    jouent_ = jouent_de(scene, cases_);
 }
 
 // Au milieu d'une mesure : elle est déjà commencée, ses coupures et sa scène valent. L'arpège en est là où il en
@@ -1240,7 +1288,7 @@ void Sequenceur::cesser(bool fini) noexcept [[clang::nonblocking]] {
     jouent_ ^= bascules_;
     bascules_ = 0;
     scene_attend_ = -1;
-    demandees_ = toutes(AUCUNE);
+    oublier_les_demandes();
     nb_attente_ = 0;
     lit_ = false;
     taire_ = true;
@@ -1250,6 +1298,7 @@ void Sequenceur::cesser(bool fini) noexcept [[clang::nonblocking]] {
     scene_ = boucle_scene_;
     jouent_ = boucle_jouent_;
     lancees_ = boucle_lancees_;
+    cases_ = {};
 }
 
 // Le premier temps de la première mesure pas encore commencée dont le rang dans la scène qui joue est un multiple de ce que
@@ -1262,16 +1311,34 @@ std::int64_t Sequenceur::prochain_depart() const noexcept [[clang::nonblocking]]
 
 void Sequenceur::lancer_variation(int tranche, int variation) noexcept [[clang::nonblocking]] {
     if (m_ == nullptr || !est_piste(tranche) || variation < DE_LA_SCENE || variation >= VARIATIONS) return;
-    const auto v = static_cast<std::int8_t>(variation);
     a_prevoir_ = true;
-    if (!lit_) {
-        lancees_[z(tranche)] = v;
-    } else if (demandees_[z(tranche)] == v) {
-        demandees_[z(tranche)] = AUCUNE;
-    } else {
-        demandees_[z(tranche)] = v;
-        demandees_mesure_[z(tranche)] = prochain_depart();
-    }
+    if (lit_) demander(tranche, {static_cast<std::int8_t>(variation), Presence::inchangee});
+    else lancees_[z(tranche)] = static_cast<std::int8_t>(variation);
+}
+
+void Sequenceur::lancer_case(int tranche, int quoi) noexcept [[clang::nonblocking]] {
+    if (m_ == nullptr || !est_piste(tranche) || quoi < DE_LA_SCENE || quoi > SILENCE) return;
+    Demande d;
+    d.presence = quoi == SILENCE ? Presence::se_tait : (quoi == DE_LA_SCENE ? Presence::de_la_scene : Presence::joue);
+    if (quoi != SILENCE) d.variation = static_cast<std::int8_t>(quoi);
+    a_prevoir_ = true;
+    if (lit_) return demander(tranche, d);
+    if (d.variation != AUCUNE) lancees_[z(tranche)] = d.variation;
+    jouent_ = avec_la_case(jouent_, tranche, d.presence, scene_);
+    dire_scene_ = true;
+}
+
+// Ce qui attend cette piste : la même demande, redite, s'annule ; une autre la remplace ; rien l'oublie.
+void Sequenceur::demander(int tranche, const Demande& d) noexcept [[clang::nonblocking]] {
+    Demande& la = demandees_[z(tranche)];
+    la = la == d ? Demande{} : d;
+    attendent_ = static_cast<std::uint16_t>(la == Demande{} ? attendent_ & ~bit(tranche) : attendent_ | bit(tranche));
+    if (la != Demande{}) demandees_mesure_[z(tranche)] = prochain_depart();
+}
+
+void Sequenceur::oublier_les_demandes() noexcept [[clang::nonblocking]] {
+    demandees_ = {};
+    attendent_ = 0;
 }
 
 void Sequenceur::lancer_scene(int scene) noexcept [[clang::nonblocking]] {
@@ -1290,7 +1357,7 @@ void Sequenceur::lancer_scene(int scene) noexcept [[clang::nonblocking]] {
         return;
     }
     scene_attend_ = scene;
-    demandees_ = toutes(AUCUNE);
+    oublier_les_demandes();
     scene_mesure_ = prochain_depart();
 }
 
@@ -1336,9 +1403,14 @@ Place Sequenceur::place() const noexcept [[clang::nonblocking]] {
         const std::uint8_t t = LES_PISTES[i];
         VariationDite& v = r.variations[i];
         v.joue = static_cast<std::int8_t>(variation_qui_joue(t));
-        if (demandees_[t] == AUCUNE) continue;
-        v.attend = demandees_[t] >= 0 ? demandees_[t] : static_cast<std::int8_t>(m_->variation_de(t, scene_));
-        v.mesure = std::max(deroule_ ? std::min(demandees_mesure_[t], fin_de_la_scene()) : demandees_mesure_[t], mesure_);
+        const Demande& d = demandees_[t];
+        if (d == Demande{}) continue;
+        const std::int64_t mesure_du_depart = std::max(deroule_ ? std::min(demandees_mesure_[t], fin_de_la_scene()) : demandees_mesure_[t], mesure_);
+        if (d.variation != AUCUNE) {
+            v.attend = d.variation >= 0 ? d.variation : static_cast<std::int8_t>(m_->variation_de(t, scene_));
+            v.mesure = mesure_du_depart;
+        }
+        if (d.presence != Presence::inchangee) r.cases[i] = {d.presence == Presence::se_tait ? static_cast<std::int8_t>(SILENCE) : d.variation, mesure_du_depart};
     }
     return r;
 }

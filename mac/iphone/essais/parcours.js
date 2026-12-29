@@ -12,9 +12,10 @@
 //                       s'endort, l'écran verrouillé la relance ; si iOS reprend la page derrière, la musique continue,
 //                       et la page ne se relève qu'au retour (S452)
 //
-// Debout, la page est celle des bras (app/src/interface/bras/) ; couché, l'établi (interface/etabli/). Ce qu'elles savent se lit
-// dans window.brasOuverts et window.etabliOuvert : c'est le même atelier. Le premier lancement reste debout, le deuxième se couche
-// en route, le troisième se couche pour LOOP. Ce qui change le morceau ici est un réglage, écrit comme le fait une molette.
+// Debout, la page est celle des bras (app/src/interface/bras/) ; couché, le spectacle (bras/spectacle/), ou l'établi si l'on
+// choisit TOOLS dans VIEW (ici, window.brasCouche.montrer). Ce qu'elles savent se lit dans window.brasOuverts, spectacleOuvert et
+// etabliOuvert : c'est le même atelier. Le premier lancement reste debout, le deuxième se couche en route, le troisième se
+// couche pour LOOP, à l'établi. Ce qui change le morceau ici est un réglage, écrit comme le fait une molette.
 //
 // « … ? » demande quelque chose à iphone.sh. Rien ne se compte à l'horloge : la machine est partagée, et chargée. La
 // position se compare aux trames que le moteur a calculées.
@@ -32,7 +33,7 @@ const quand = async (quoi, fait, tours = 400) => {
 };
 const n = (x) => x.toFixed(1).replace('.', ',');
 const pont = window.atelier;
-const { atelier, etabli, magasin } = await quand('une interface', () => window.brasOuverts ?? window.etabliOuvert);
+const { atelier, etabli, magasin } = await quand('une interface', () => window.brasOuverts ?? window.spectacleOuvert ?? window.etabliOuvert);
 /** Le nom du morceau ouvert, en lettres composées : iOS rend volontiers « é » en deux caractères. */
 const titre = () => atelier.titre.normalize('NFC');
 
@@ -40,9 +41,9 @@ const etat = await quand('le moteur répond', async () => {
   const e = await pont.moteur.etat();
   return e.etat === 'pret' && e;
 });
-// Le deuxième lancement se couche en route (Essai.swift) : l'établi prend la place des bras, et le geste d'après est pour lui.
+// Le deuxième lancement se couche en route (Essai.swift) : le spectacle prend la place des bras, personne n'ayant choisi l'établi.
 // Au retour de derrière, l'app se redresse : l'appareil simulé, lui, est resté debout.
-if (tour === 2 && page === 1) await quand('couchée, et l’établi', () => innerWidth > innerHeight && window.etabliOuvert !== undefined && window.brasOuverts === undefined);
+if (tour === 2 && page === 1) await quand('couchée, et le spectacle', () => innerWidth > innerHeight && window.spectacleOuvert !== undefined && window.brasOuverts === undefined);
 const [recent] = await pont.fichiers.recents();
 if (recent === undefined) throw new Error('aucun morceau dans le dossier');
 await quand(`« ${recent.nom} » ouvert`, () => titre() === recent.nom && atelier.places.length > 0);
@@ -136,6 +137,7 @@ if (tour === 3) {
   dire('un appel : la lecture s’arrête, et sa fin ne la rend pas');
 
   // LOOP, puis derrière : le moteur tient la partie, l'écran verrouillé l'arrête et la relance. LOOP est à l'établi : on se couche.
+  window.brasCouche.montrer('etabli');
   orienter('gauche');
   await quand('couchée pour LOOP', () => window.etabliOuvert !== undefined && innerWidth > innerHeight);
   etabli.aller('compose');
@@ -193,6 +195,24 @@ if (page === 2) {
 const { scrollWidth, scrollHeight } = document.scrollingElement;
 dire(`la page : ${innerWidth} × ${innerHeight}, ${scrollWidth} × ${scrollHeight} de contenu, ${screen.orientation?.type ?? ''}`);
 if (tour === 1 && (innerWidth > innerHeight || window.brasOuverts === undefined)) throw new Error('pas debout, ou pas les bras');
+// Le spectacle, pendant que le morceau joue : combien d'images il fait, vue par vue. Il se dit, il ne juge pas : la machine est
+// partagée, et ce n'est pas la puce d'un téléphone.
+if (tour === 2 && window.spectacleOuvert !== undefined) {
+  const { couche } = window.spectacleOuvert;
+  const avant = couche.vue;
+  for (const vue of ['vue-platines', 'vue-danse', avant]) {
+    couche.choisir(vue);
+    if (couche.vue !== vue) throw new Error(`pas de vue ${vue}`);
+    await attendre(300);
+    const images = [];
+    await new Promise((fini) => {
+      const une = (t) => (images.push(t), images.length > 1 && t - images[0] >= 2000 ? fini() : requestAnimationFrame(une));
+      requestAnimationFrame(une);
+    });
+    const ecarts = images.slice(1).map((t, i) => t - images[i]);
+    dire(`${vue} : ${n((ecarts.length * 1000) / (images.at(-1) - images[0]))} images par seconde, ${ecarts.filter((e) => e > 25).length} en retard, la pire à ${n(Math.max(...ecarts))} ms`);
+  }
+}
 dire('capture ?');
 await attendre(3000);
 if (tour === 1) {

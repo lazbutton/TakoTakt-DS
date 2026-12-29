@@ -10,7 +10,9 @@ const quand = async (quoi, fait) => {
   }
   throw new Error(`jamais : ${quoi}`);
 };
-// L'app s'ouvre debout ; ces marges-ci sont celles de l'établi, couché. (Celles des bras : S541.)
+// L'app s'ouvre debout ; ces marges-ci sont celles de l'établi, couché, qu'on choisit d'abord. (Celles des bras : S541.)
+for (let i = 0; i < 200 && window.brasCouche === undefined; i++) await new Promise((ok) => setTimeout(ok, 50));
+window.brasCouche.montrer('etabli');
 orienter('gauche');
 for (let i = 0; i < 200 && window.etabliOuvert === undefined; i++) await new Promise((ok) => setTimeout(ok, 50));
 const { atelier, etabli } = window.etabliOuvert;

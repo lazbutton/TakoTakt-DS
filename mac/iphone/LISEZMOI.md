@@ -6,7 +6,7 @@ Une app en Swift, iOS 17 au moins, sans aucune dépendance : une vue web plein �
 
 1. Dans un terminal, à la racine du dépôt : `make -C mac iphone` (le moteur pour iOS, la page, la démo : quelques minutes la première fois).
 2. Ouvrir `mac/iphone/Atelier.xcodeproj` ; dans « Signing & Capabilities » de la cible Atelier, choisir ton équipe (Xcode l'écrit dans le projet : ne pas committer cette ligne).
-3. Brancher l'iPhone, le choisir en haut de la fenêtre, puis ⌘R. La démo s'ouvre : debout, les huit bras (`app/src/interface/bras/`) ; couché, l'établi. Toucher ▶.
+3. Brancher l'iPhone, le choisir en haut de la fenêtre, puis ⌘R. La démo s'ouvre : debout, les huit bras (`app/src/interface/bras/`) ; couché, le spectacle, ou l'établi si l'on choisit TOOLS dans LIVE › VIEW. Toucher ▶.
 
 Tout tient à l'écran, sans défiler. L'établi (son `LISEZMOI.md`) a cinq sections (SONG, COMPOSE, SOUND, MIX, LIVE), les pistes à gauche, la bande à jouer en bas ; les bras (le leur) n'ont encore que TRACKS et SOUND.
 

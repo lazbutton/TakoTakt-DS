@@ -53,7 +53,12 @@ export const peutGarder = (): boolean => atelier.joue && atelier.magasin.jouent 
  * huit fûts, à part de sa piste ; un kit de plus, non : une scène ne dit rien des siens (contrats/PROJET.md). Une place libre garde ce que la scène disait. Une annulation.
  */
 export function garder(scene: number): void {
-  if (!existe(scene) || !peutGarder()) return;
+  const operations = aGarder(scene);
+  if (operations.length > 0) atelier.faire({ op: 'ensemble', nom: 'garder', operations });
+}
+/** Les opérations de « garder », pour qui y ajoute les siennes : l'iPhone debout écrit aussi les lettres (S530). */
+export function aGarder(scene: number): Operation[] {
+  if (!existe(scene) || !peutGarder()) return [];
   const { quiJouent, futsEntendus } = atelier;
   const operations: Operation[] = [];
   const ecrire = (adresse: Adresse, joue: boolean): void => {
@@ -68,7 +73,7 @@ export function garder(scene: number): void {
       ecrire(auMorceau(`scene.fut${(f + 1) as 1}`, scene), futsEntendus[f] ?? true);
     });
   }
-  if (operations.length > 0) atelier.faire({ op: 'ensemble', nom: 'garder', operations });
+  return operations;
 }
 
 /** Les pistes du projet, dans l'ordre des places, comme des colonnes de la matrice de Jouer. */

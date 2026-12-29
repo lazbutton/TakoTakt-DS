@@ -1,14 +1,19 @@
 // Les lois de STEPS (S520), sans écran : une piste lue depuis une variation, la phrase d'une boucle, les réglages du
 // panneau, un verrou écrit et rendu.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import { REGLAGES, reglage } from '../../src/gen/registre';
 import { Partition } from '../../src/interface/ecrans/pas/partition';
 import { enMesure, enPhrase, pasLu } from '../../src/interface/ecrans/pas/phrase';
-import { estEcrite, laPhrase } from '../../src/interface/bras/pas/ligne';
+import { aDesNotes, estEcrite } from '../../src/interface/bras/pas/ecrite';
+import { laPhrase } from '../../src/interface/bras/pas/ligne';
 import { casesDuPanneau } from '../../src/interface/bras/pas/panneau';
 import { enVerrous, entendu, leReglage, lePoser } from '../../src/interface/bras/pas/verrous';
-import { appliquer, pasEcrit, valeurDe, type Piste, type Projet } from '../../src/modele';
+import { appliquer, importerProjet, pasEcrit, valeurDe, type Piste, type Projet } from '../../src/modele';
 import { laDemoReprise, projetFait, regle } from '../app/parcours';
 
 const [ACCORDS, BASSE, ARPEGE, KIT] = [0, 1, 2, 4];
@@ -64,6 +69,16 @@ describe('la phrase d’une boucle', () => {
     expect(estEcrite(piste(vide, BASSE), 3)).toBe(false);
     const q = appliquer(vide, { op: 'verrouiller', tranche: BASSE, pas: 50, cible: 'filtre1.reso', valeur: 20 }).projet;
     expect(estEcrite(piste(q, BASSE), 3)).toBe(true);
+    expect(aDesNotes(piste(q, BASSE), 3)).toBe(false);
+  });
+  it('les notes que la DS laisse sous des pas éteints ne sont pas écrites', { timeout: 30_000 }, () => {
+    // Rëd Blue, tel que l'app le reprend : sa mélodie n'a pas un pas d'allumé, et seize notes au repos.
+    const fichier = join(import.meta.dirname, '../../../../morceaux/red_blue.sds');
+    const moteur = join(import.meta.dirname, '../../../build/moteur/atelier-moteur');
+    const vidage = JSON.parse(execFileSync(moteur, ['--importer', fichier]).toString()) as Parameters<typeof importerProjet>[0]; // prettier-ignore
+    const melodie = piste(importerProjet(vidage, readFileSync(fichier)), 3);
+    expect(melodie.pas.slice(0, 16).filter((x) => Object.keys(x.reglages).length > 0)).toHaveLength(16);
+    expect(estEcrite(melodie, 0)).toBe(false);
   });
 });
 

@@ -16,6 +16,8 @@ export const BRAS = {
     view: 'VIEW',
   },
   ajouter: 'ADD A TRACK',
+  /** Ce qui est plein quand une copie pèserait trop. */
+  morceau: 'SONG',
   actes: { type: 'TYPE', seule: 'SOLO', copier: 'COPY', oter: 'REMOVE', fini: 'DONE', fermer: 'CLOSE' },
   /** Ce qu'est un bras : son mot, et ce qu'il joue. */
   types: {
