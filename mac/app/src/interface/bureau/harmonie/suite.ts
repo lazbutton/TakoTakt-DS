@@ -21,6 +21,7 @@ import type { Contexte } from '../page';
 import { BLANC, CLAIR, FOND, grain, largeurNombre, lib, MOT, mot, nombre, plus, trait } from '../traits';
 import { accord } from './accord.svelte';
 import { cote } from './cote.svelte';
+import { enLettres } from './nom';
 
 /** Sa hauteur, en unités. */
 export const SUITE = 42;
@@ -72,7 +73,7 @@ function unAccord(X: Contexte, p: Projet, k: number, x: number, y: number, l: nu
   const { E } = X;
   const a = lAccord(p, k);
   const la = cote.nom === 'accord' && k === rangChoisi();
-  const nom = nomDe(fondamentaleDe(a), qualiteDe(a));
+  const nom = enLettres(nomDe(fondamentaleDe(a), qualiteDe(a)));
   // Toujours en lettres fines : les petites capitales écriraient « m7 » comme « M7 ».
   const z = Math.min(h > 30 ? 2 : 1.15, (l - 8) / largeurNombre(nom, 2, 1));
   const bas = y + h - 4;
@@ -114,7 +115,7 @@ function laTonalite(X: Contexte, l: number, h: number): void {
   const v = (id: 'morceau.tonique' | 'morceau.mode'): number => atelier.valeur(auMorceau(id));
   mot(X.E, l, h / 2 - 9, TONIQUES[v('morceau.tonique')] ?? '', { a: 'd', n: la ? BLANC : CLAIR });
   lib(X.E, l, h / 2 + 4, CHORDS.gammes[v('morceau.mode')] ?? '', { a: 'd', n: la ? CLAIR : MOT, z: 1.25 });
-  X.cible(l - TON + 14, 0, TON - 10, h, {
+  X.cible(l - TON + 12, 0, TON - 8, h, {
     nom: 'la tonalité',
     faire: () => cote.basculer('morceau', 'morceau.tonique'),
   });

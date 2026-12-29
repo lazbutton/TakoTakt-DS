@@ -4,7 +4,7 @@
 import { untrack } from 'svelte';
 
 import { PAS_PAR_VARIATION, VARIATIONS_PAR_PISTE, type Operation } from '../../../modele';
-import { uneAutreIdee } from '../../bras/idee-loi';
+import { proposer } from './proposer';
 import { attendue, jouee } from '../../bras/pas/jouee';
 import { enAttente } from '../../etabli/sections/compose/attente.svelte';
 import { atelier } from '../../etat/atelier.svelte';
@@ -34,8 +34,8 @@ class Idee {
     const la = this.tient ? this.notre : null;
     const depart = departDe(tranche);
     const variation = la?.variation ?? (depart + Math.floor(pas / PAS_PAR_VARIATION)) % VARIATIONS_PAR_PISTE;
-    const x = uneAutreIdee(atelier.projet, tranche, variation, la?.operation ?? null, () => ++graine);
-    if (x !== null) this.poser(tranche, { operation: x.operation, depart, variation });
+    const operation = proposer(atelier.projet, tranche, variation, la?.operation ?? null, () => ++graine);
+    if (operation !== null) this.poser(tranche, { operation, depart, variation });
   }
   garder(): void {
     if (this.tient) enAttente.garder();

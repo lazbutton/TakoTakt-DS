@@ -14,6 +14,7 @@ function leTempo(p: Projet): Montre {
   return {
     ...m,
     id: TEMPO.id,
+    dit: m.dit.replace(/\.0$/, ''),
     ecrire(place, depart) {
       if (place === depart?.place) return remettre(p, depart.projet, [TEMPO]);
       const { min, max } = reglage(TEMPO.id);

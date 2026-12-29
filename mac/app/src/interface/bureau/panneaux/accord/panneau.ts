@@ -26,6 +26,7 @@ import { bureau } from '../../etat.svelte';
 import { poserUnDessin } from '../../dessin';
 import { accord } from '../../harmonie/accord.svelte';
 import { cote, touche } from '../../harmonie/cote.svelte';
+import { enLettres } from '../../harmonie/nom';
 import type { Contexte, Panneau } from '../../page';
 import {
   BLANC,
@@ -111,9 +112,9 @@ function lePoteau(X: Contexte): void {
       const sept = lesDegres(p, 0);
       return {
         v: [0, 0, 0, 0],
-        accord: nomDe(fondamentaleDe(a), qualiteDe(a)),
+        accord: enLettres(nomDe(fondamentaleDe(a), qualiteDe(a))),
         degre: BRAS.degres[degreDe(p, a)] ?? '',
-        suites: degres.map((k) => [sept[k]?.nom ?? '', BRAS.degres[k] ?? '']),
+        suites: degres.map((k) => [enLettres(sept[k]?.nom ?? ''), BRAS.degres[k] ?? '']),
         vient: degres.indexOf(ecrit),
       };
     },
@@ -150,8 +151,9 @@ function laFacon(X: Contexte, _l: number, h: number): void {
 
 /** Un nom d'accord au milieu de sa case, en lettres fines : les petites capitales écriraient « m7 » comme « M7 ». */
 function nomDAccord({ E }: Contexte, cx: number, m: number, l: number, nom: string, n: number, auPlus: number): void {
-  const z = Math.min(auPlus, (l - 6) / largeurNombre(nom, 2, 1));
-  nombre(E, cx, m - 4.5 * z, nom, { z, n, a: 'c' });
+  const s = enLettres(nom);
+  const z = Math.min(auPlus, (l - 6) / largeurNombre(s, 2, 1));
+  nombre(E, cx, m - 4.5 * z, s, { z, n, a: 'c' });
 }
 
 function dansLeTon(X: Contexte): void {
@@ -164,7 +166,8 @@ function dansLeTon(X: Contexte): void {
   const l = LARGE / 7;
   for (const [d, x] of lesDegres(p, couleurDe(qualiteDe(a))).entries()) {
     const cx = MARGE + (d + 0.5) * l;
-    const la = d === ici;
+    // Un accord emprunté à une autre gamme n'est aucun des sept, même sur leur fondamentale.
+    const la = d === ici && x.qualite === qualiteDe(a);
     lib(E, cx, 6, BRAS.degres[d] ?? '', { n: la ? BLANC : FAIBLE, a: 'c', z: 1.3 });
     nomDAccord(X, cx, 28, l, x.nom, la ? BLANC : CLAIR, 1.6);
     if (la) sous(E, cx - 11, cx + 11, 42, { n: BLANC, teinte: ROSE });

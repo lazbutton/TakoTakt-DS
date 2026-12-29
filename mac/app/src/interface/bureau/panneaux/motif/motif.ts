@@ -13,6 +13,8 @@ const TOUS: readonly (readonly [IdReglage, string])[] = [
   ['motif.swing', T.swing],
   ['motif.humain', T.humain],
 ];
+/** UP, DOWN, BOTH, RANDOM. Les deux derniers du registre feraient du bras des accords ou une basse : c'est TYPE qui le fait. */
+const ORDRES = 4;
 const OCTAVE = ['motif.octave', T.octave] as const;
 function lesSiens(p: Projet, tranche: number): readonly (readonly [IdReglage, string])[] {
   if (aUnKit(p, tranche)) return [['motif.energie', T.energie], ['motif.relance', T.relance]]; // prettier-ignore
@@ -33,6 +35,6 @@ export const leMotif = (tranche: number): Groupe => ({
           const adresse = { tranche, rang: 0, id };
           const d = dessinDe(p, adresse);
           const m = montrer(p, adresse, { nom, dessin: { ...d, dessin: sansCadre(d.page.ecran) } });
-          return { ...m, id, ...(id === 'motif.sens' ? { dit: PAS.ordres[m.place] ?? m.dit } : {}) };
+          return { ...m, id, ...(id === 'motif.sens' ? { choix: ORDRES, dit: PAS.ordres[m.place] ?? m.dit } : {}) };
         }),
 });
