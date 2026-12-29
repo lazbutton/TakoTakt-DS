@@ -13,12 +13,12 @@
 import { futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../ecrans/morceau/clavierMac';
 import { atelier } from '../etat/atelier.svelte';
 import { annulation } from '../etabli/defaire';
-import { exporter } from '../modes/actions';
 import { tenirLesNotes } from './bandes/jouer/bande';
 import { lesSept, quoiJouer, touches } from './bandes/jouer/touches.svelte';
 import { lire } from './barre';
 import { ecran } from './ecran.svelte';
 import { bureau } from './etat.svelte';
+import { ouvrirLExport } from './feuilles/export/etat.svelte';
 import { montrerLesMorceaux } from './feuilles/songs/etat.svelte';
 
 const VELOCITE = 100;
@@ -28,7 +28,7 @@ const COMMANDES: Readonly<Record<string, () => unknown>> = {
   o: () => montrerLesMorceaux(),
   s: () => atelier.enregistrer(),
   S: () => atelier.enregistrerSous(),
-  e: () => exporter(),
+  e: () => ouvrirLExport(),
   z: () => annulation.defaire(),
   Z: () => annulation.refaire(),
 };
