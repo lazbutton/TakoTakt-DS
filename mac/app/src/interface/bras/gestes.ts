@@ -11,6 +11,7 @@ import {
   tranchePour,
   type Adresse,
   type Sorte,
+  valeurDe,
 } from '../../modele';
 import { sonotheque } from '../ecrans/sonotheque/sonotheque.svelte';
 import { atelier } from '../etat/atelier.svelte';
@@ -22,6 +23,7 @@ import { couper as couperTout, estSeule } from '../modes/zones/pistes/gestes';
 import { BRAS } from '../textes/bras-socle';
 import { gardeEnKit, sortirDeLaBoucle } from './boucle/loi';
 import { bras } from './etat.svelte';
+import { sousLeDoigt } from './sousledoigt.svelte';
 
 /** L'entend-on ? D'après le moteur : ni coupé, ni tu par un autre écouté seul, ni par la scène. */
 export const sEntend = (tranche: number): boolean => atelier.entendues[tranche] !== false;
@@ -32,10 +34,14 @@ export const couper = (tranche: number): void => (atelier.joue ? couperTout : co
 const VOLUME = reglage('tranche.volume');
 const volumeDe = (tranche: number): Adresse => ({ tranche, rang: 0, id: 'tranche.volume' });
 /** Le volume d'un bras, de 0 à 1 sur sa course. */
-export const leVolume = (tranche: number): number => versNorme(VOLUME, atelier.valeur(volumeDe(tranche)));
+export const leVolume = (tranche: number): number =>
+  versNorme(VOLUME, valeurDe(atelier.essai ?? atelier.projet, volumeDe(tranche)));
 export function reglerLeVolume(tranche: number, place: number, geste: number): void {
   const v = deNorme(VOLUME, Math.min(Math.max(place, 0), 1));
-  atelier.regler(volumeDe(tranche), Math.round(v * 10) / 10, geste);
+  const [adresse, valeur] = [volumeDe(tranche), Math.round(v * 10) / 10];
+  // Revenu où il était : un volume repris de la DS n'est pas au dixième, il reste ce qu'il est.
+  const revenu = valeur === Math.round(atelier.valeur(adresse) * 10) / 10;
+  sousLeDoigt.ecrire(revenu ? null : { op: 'regler', adresse, valeur }, geste);
 }
 
 /** Y a-t-il de la place pour un bras de ce type ? Sept instruments au plus : le huitième est une batterie. */

@@ -22,6 +22,7 @@ import {
   voir,
 } from '../../src/interface/etabli/sections/compose/notes/lignes';
 import { operationDeLaPhrase } from '../../src/interface/etabli/sections/compose/notes/phrase';
+import { detourner, placeDe } from '../../src/interface/etabli/sections/compose/notes/tour';
 import { MARGES } from '../../src/interface/etabli/sections/compose/notes/vignette';
 import { mesurer, TAILLES } from '../../src/interface/etabli/taille';
 import { atelier, Atelier } from '../../src/interface/etat/atelier.svelte';
@@ -29,7 +30,7 @@ import { FauxPont } from '../../src/interface/etat/faux';
 import { futs } from '../../src/interface/etat/futs.svelte';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { Des } from '../../src/interface/modes/zones/grille/lois/idees';
-import { appliquer, auMorceau, ecrireProjet, lireProjet, oreille, type Projet } from '../../src/modele';
+import { appliquer, auMorceau, ecrireProjet, lireProjet, oreille, PAS_VIDE, type Projet } from '../../src/modele';
 import { morceauCompo } from './compo-morceau';
 import { FausseHorloge } from './horloge';
 
@@ -536,5 +537,46 @@ describe('au doigt, sur un iPhone', () => {
     const vue = voir(grille, page);
     const mm = mesuresDe(grille, vue.lignes.length, page.pas);
     for (const n of vue.notes) expect(noteSous(grille, mm, vue, mm.x(n.p + 0.5), mm.y(n.r))?.k).toBe(n.k);
+  });
+});
+
+describe('la grille d’une autre variation', () => {
+  const TOUTES = [0, 1, 2, 3] as const;
+  /** La mélodie de l'essai, seize pas, qui part de cette variation ; et ce qu'elle a d'écrit dans chacune. */
+  async function depuis(variation: number): Promise<{ a: Atelier; g: LaGrille; ecrits: () => number[] }> {
+    const a = new Atelier(new Magasin(new FausseHorloge()));
+    await a.ouvrirImporte(MORCEAU);
+    a.choisirPiste(MELODIE);
+    a.faire({ op: 'vider_motif', tranche: MELODIE });
+    a.regler({ tranche: MELODIE, rang: 0, id: 'motif.longueur' }, 16);
+    // Une note au premier pas de A, au deuxième de B, au troisième de C, au quatrième de D.
+    for (const v of TOUTES) a.regler({ tranche: MELODIE, rang: 16 * v + v, id: 'pas.actif' }, 1);
+    const ecrits = (): number[] =>
+      (a.projet.pistes[MELODIE]?.pas ?? []).flatMap((p, k) => (p.reglages['pas.actif'] === 1 ? [k] : []));
+    return { a, ecrits, g: new LaGrille(a, { position: null, joue: false }, new EnAttente(a), () => variation) };
+  }
+
+  it('montre la phrase qui joue, et écrit dans celle-là seule', async () => {
+    for (const v of TOUTES) {
+      const { a, g, ecrits } = await depuis(v);
+      expect([v, g.vue.notes.map((n) => n.k), g.place]).toEqual([v, [v], 17 * v]);
+      const m = mesuresDe(g.grille, g.vue.lignes.length, g.page.pas);
+      // Un toucher au neuvième pas, sur une ligne vide.
+      const [x, y] = [m.x0 + 8.5 * m.cw, m.y0 + 1.5 * m.rh];
+      g.appuyer(m, x, y, () => undefined)?.fin?.();
+      expect([v, ecrits()]).toEqual([v, [0, 17, 34, 51, 16 * v + 8].sort((p, q) => p - q)]);
+      a.annuler();
+      expect(ecrits()).toEqual([0, 17, 34, 51]);
+    }
+  });
+  it('une suite de pas qui passe le bout du motif s’y coupe ; la première variation ne change rien', () => {
+    const pas = Array.from({ length: 20 }, () => PAS_VIDE);
+    const o = { op: 'poser_pas', tranche: MELODIE, rang: 10, pas } as const;
+    expect(detourner(o, MELODIE, 0)).toBe(o);
+    const d = detourner(o, MELODIE, 3);
+    expect(d.op === 'ensemble' && d.operations.map((x) => (x.op === 'poser_pas' ? [x.rang, x.pas.length] : []))).toEqual([[58, 6], [0, 14]]); // prettier-ignore
+    expect(detourner({ ...o, tranche: 0 }, MELODIE, 3)).toMatchObject({ rang: 10 });
+    // Un fût garde le sien.
+    expect(placeDe(64 * 5 + 2, 2)).toBe(64 * 5 + 34);
   });
 });

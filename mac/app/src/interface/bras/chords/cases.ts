@@ -10,6 +10,7 @@ import { bras } from '../etat.svelte';
 import { avancer, mener, type Meneur } from '../pas/mener';
 import { CHOIX_PAR_TRAVERSEE, PAR_TRAVERSEE } from '../sound/course';
 import { ensemble, montrer, type Montre } from '../sound/montre';
+import { sousLeDoigt } from '../sousledoigt.svelte';
 import { dire } from './dire';
 import { changerDeGamme, COULEURS, lAccord, nomDe, poser, qualiteDe, fondamentaleDe, transposer } from './loi';
 
@@ -83,9 +84,10 @@ function remettreLeMorceau(p: Projet, avant: Projet): readonly Operation[] {
 export const meneur: Meneur = {
   lire: (id) => casesDesAccords(atelier.projet).find((m) => m.id === id) ?? null,
   ecrire(o, depart, numero) {
-    atelier.faire(o, numero);
+    sousLeDoigt.ecrire(o, numero);
     if (depart.id !== 'accord.duree') dire();
   },
+  revenir: (numero) => sousLeDoigt.ecrire(null, numero),
 };
 const [COURSE, CRAN] = [90, 14];
 export function actesDe(m: Montre): Actes {

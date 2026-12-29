@@ -17,6 +17,8 @@ export interface Meneur {
   /** Ce réglage, tel qu'il est maintenant ; null : il n'est plus là. */
   readonly lire: (id: string) => Montre | null;
   readonly ecrire: (o: Operation, depart: Montre, numero?: number) => void;
+  /** Le geste est revenu à la valeur écrite : ce qu'il faisait entendre s'en va. */
+  readonly revenir?: (numero: number) => void;
 }
 const DOIGTS = 5;
 let menes: readonly Mene[] = [];
@@ -34,6 +36,7 @@ export function mener(par: Meneur, numero: number, id: string, traversees: numbe
   m.fait = traversees;
   const o = m.par.lire(m.depart.id)?.ecrire(placeDe(m.depart, m.prise), m.depart) ?? null;
   if (o !== null) m.par.ecrire(o, m.depart, numero);
+  else m.par.revenir?.(numero);
 }
 /** Un toucher sur un choix déjà pris : le suivant. */
 export function avancer(par: Meneur, id: string): void {

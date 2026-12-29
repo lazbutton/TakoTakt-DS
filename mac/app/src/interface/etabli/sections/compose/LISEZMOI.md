@@ -21,6 +21,7 @@ Quatre petits écrans à droite de la grille, ses annonces telles quelles : IDEA
 | `tako/pages.ts`           | ce que montre chaque dessin, au repos et pendant qu'il se joue                                           |
 | `tako/Tako.svelte`        | la colonne (un carré, debout) ; chaque bouton prend toute sa part de la hauteur : 44 points sur l'iPhone |
 
+- **La grille montre la phrase qui joue** : partie de C, son premier pas est le trente-troisième du motif (`notes/tour.ts`). Ce qu'on demande (une idée, une phrase jouée, un pas) se calcule sur `laGrille.phrase` et se compte dans cet ordre ; `laGrille.proposer` le remet à sa place. `laGrille.place` est l'adresse d'un pas dans la piste, `laGrille.reglee` son rang dans la phrase.
 - **Rien ne s'écrit avant KEEP** : une demande passe par `laGrille.proposer(x)`, qui la montre en pointillé et la fait entendre. Elle part toujours d'`atelier.projet`, jamais de l'essai : une autre demande prend la place de la précédente.
 - **UNDO** rend ce qui est proposé (`laGrille.revenir()`), sinon défait le dernier geste, quel qu'il soit. `atelier.annuler()` (⌘Z, la flèche du haut), lui, finit l'essai **et** défait le dernier geste. Changer de piste, ou quitter COMPOSE, rend la proposition tout seul.
 - **Ce qui ne ferait rien est éteint** : VARY sans note, DOUBLE sur un kit, UNDO sans histoire.

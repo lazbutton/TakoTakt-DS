@@ -98,7 +98,12 @@ describe('la suite d’accords, debout', () => {
       await b.doigts('touchStart', [[q.mx, q.my]]);
       for (const y of [-20, -50, -90]) await b.doigts('touchMove', [[q.mx, q.my + sens * y]]);
       await b.image();
-      expect([id, (await morceau(b)) !== avant]).toEqual([id, true]);
+      // Tenu, on l'entend sans qu'il soit écrit.
+      expect([id, await b.page(`${ETAT}.atelier.essai !== null`), (await morceau(b)) === avant]).toEqual([
+        id,
+        true,
+        true,
+      ]);
       for (const y of [-50, -20, 0]) await b.doigts('touchMove', [[q.mx, q.my + sens * y]]);
       await b.doigts('touchEnd', []);
       await b.image();

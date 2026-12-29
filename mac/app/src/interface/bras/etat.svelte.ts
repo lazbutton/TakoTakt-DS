@@ -11,6 +11,7 @@
 import type { Json } from '../../modele';
 import { atelier } from '../etat/atelier.svelte';
 import { Garde } from '../etat/garder';
+import { sousLeDoigt } from './sousledoigt.svelte';
 import { feuilleDe, pageDeLOnglet } from './trouver.svelte';
 
 export const MODES = ['compo', 'live'] as const;
@@ -98,7 +99,7 @@ export class Bras {
   choisir(tranche: number): void {
     if (tranche !== atelier.piste) {
       this.choisi = null;
-      atelier.choisirPiste(tranche);
+      sousLeDoigt.pendant(() => atelier.choisirPiste(tranche));
     }
     if (this.ouverte === 'neuf') this.ouverte = null;
   }

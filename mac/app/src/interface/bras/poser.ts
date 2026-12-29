@@ -16,6 +16,7 @@ import { bras } from './etat.svelte';
 import { suivreLeLive, surface } from './live/tenus.svelte';
 import { ici } from './pas/ici.svelte';
 import { rec } from './rec/rec.svelte';
+import { sousLeDoigt } from './sousledoigt.svelte';
 import { couche } from './spectacle/couche.svelte';
 import { spectacle } from './spectacle/vue.svelte';
 import Spectacle from './spectacle/Spectacle.svelte';
@@ -30,7 +31,11 @@ export function poserLesBras(): void {
   const cible = document.createElement('div');
   cible.id = 'bras';
   document.body.append(cible);
-  pose = { composant: mount(Toile, { target: cible }), cible, fin: suivreLeLive() };
+  // Ce que des doigts règlent ensemble (sousledoigt.svelte.ts).
+  sousLeDoigt.tient = (numero) => ecran.doigts.tientLeGeste(numero);
+  sousLeDoigt.direct = () => rec.ouverte;
+  const fins = [sousLeDoigt.suivre(), suivreLeLive()];
+  pose = { composant: mount(Toile, { target: cible }), cible, fin: () => fins.forEach((f) => f()) };
   // Pour les essais, et pour qui regarde la page de près.
   Object.assign(window, {
     brasOuverts: {

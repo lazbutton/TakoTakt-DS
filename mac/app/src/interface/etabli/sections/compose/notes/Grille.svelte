@@ -151,7 +151,7 @@
     const attente = setTimeout(() => {
       const tranche = jouees[0]?.tranche;
       prise.vider();
-      const operation = tranche === atelier.piste ? operationDeLaPhrase(atelier.projet, jouees) : null;
+      const operation = tranche === atelier.piste ? operationDeLaPhrase(laGrille.phrase, jouees) : null;
       if (operation === null || tranche === undefined) return;
       laGrille.proposer({ tranche, operation });
       void annoncer('pieuvre-enregistre', { mesures: 1, piste: atelier.placeDe(tranche) }, 1.4);

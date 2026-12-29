@@ -21,6 +21,6 @@ La page est `../pages/scenes/page.ts` ; la feuille d'une scène, `../feuilles/sc
 - **La feuille** nomme la scène (le clavier du téléphone), la déplace (PLACE), règle BARS, ENERGY, et WHEN, qui vaut pour tout le morceau (`cases.ts`).
 - **LOOP**, à la place de REC (`tourner.svelte.ts`), reste sur la scène qui joue jusqu'à ce qu'on en lance une autre ou qu'on l'éteigne.
 - **En LIVE, lire lit le morceau**, scène après scène (`atelier.menerLeMorceau`, dans `Toile.svelte`). Une boucle qui jouait déjà en venant de COMPO continue : une scène lancée y part aussi, et y reste.
-- Une ligne fait 44 points de haut jusqu'à huit scènes sur un Pro ; sur un SE, le dessin rétrécit d'abord, puis les lignes (34 points à huit scènes). Une case fait 24,5 unités de large (38 points sur un Pro, 36 sur un SE), comme sur la maquette : les 58 premières sont aux noms. La feuille d'une scène a toutes ses cibles à 44 points.
+- Une ligne fait 44 points de haut jusqu'à huit scènes sur un Pro ; sur un SE, le dessin rétrécit d'abord, puis les lignes (36 points à huit scènes). Jusqu’à six bras, une case fait 44 points de large ; à huit, 41 sur un Pro et 39 sur un SE : les noms des scènes se serrent alors en 44 unités. La feuille d'une scène a toutes ses cibles à 44 points.
 
 Essai : `essais/app/bras-scenes.test.ts`, devant le vrai moteur ; ses photos vont dans `mac/build/bras-photos/scenes-…`.

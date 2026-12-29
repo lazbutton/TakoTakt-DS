@@ -195,9 +195,9 @@ function laProposition(X: Contexte, y: number, h: number, tranche: number): void
   const m = y + h / 2 - 4;
   lib(X.E, 8, m, T.propose, { n: CLAIR });
   const mots = [
-    [T.encore, 128, () => idee.demander(tranche), idee.possible(tranche)],
-    [T.garder, 180, () => enAttente.garder(), true],
-    [T.revenir, 229, () => enAttente.revenir(), true],
+    [T.encore, 126, () => idee.demander(tranche), idee.possible(tranche)],
+    [T.garder, 178, () => enAttente.garder(), true],
+    [T.revenir, 230, () => enAttente.revenir(), true],
   ] as const;
   for (const [nom, x, faire, peut] of mots) {
     choix(X.E, x, m, nom, false, { n: !peut ? ETEINT : nom === T.garder ? BLANC : CLAIR });

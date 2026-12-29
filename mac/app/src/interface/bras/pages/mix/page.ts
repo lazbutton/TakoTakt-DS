@@ -7,7 +7,7 @@ import { MIX as T } from '../../../textes/bras-live';
 import { BRAS_MAX } from '../../cadre';
 import { ecran } from '../../ecran.svelte';
 import { bras } from '../../etat.svelte';
-import { estSeule, sEntend } from '../../gestes';
+import { estSeule, leVolume, sEntend } from '../../gestes';
 import { COLONNE, MARGE, nomsDesBras } from '../../live/noms';
 import { enDb, volumes } from '../../live/volumes.svelte';
 import type { Page } from '../../page';
@@ -38,7 +38,7 @@ export const page: Page = {
       const entend = sEntend(t);
       const teinte = couleurDuBras(i + 1);
       const sienne = entend ? teinte : null;
-      const place = volumes.place(t);
+      const place = leVolume(t);
       const yv = y1 - place * (y1 - y0);
       const n = !entend ? FAIBLE : t === atelier.piste ? BLANC : CLAIR;
       (entend ? mot : barre)(E, cx, y + 12 - 2.5 * z, noms[i] ?? '', { z, a: 'c', n });
