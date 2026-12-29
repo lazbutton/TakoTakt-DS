@@ -52,7 +52,11 @@ describe('ailleurs', () => {
   });
   it('imprimé, l’iPhone joue l’imprimé ; ses plugins ôtés, il l’a tel quel', () => {
     const boucle = { variation: 0, impulsions: 384, trames: 1000, tete: 0, gain: 1, octets: 'AAAA' };
-    const p = faire(avecLui(), { op: 'imprimer', tranche: MELODIE, imprime: { cle: 'x', boucles: [boucle] } });
+    const p = faire(avecLui(), {
+      op: 'imprimer',
+      tranche: MELODIE,
+      imprime: { cle: 'x', ecrit: 'x', boucles: [boucle] },
+    });
     expect(ailleurs(p, MELODIE).telephone).toBe('imprime');
     const sans = faire(p, { op: 'poser_effet', tranche: MELODIE, emplacement: 0, effet: null });
     expect(ailleurs(sans, MELODIE).telephone).toBe('telQuel');

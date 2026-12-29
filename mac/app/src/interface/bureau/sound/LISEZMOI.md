@@ -56,7 +56,7 @@ Ce qui fait bouger, et comparer (S621) :
 - **Il manque, ou le moteur l'a écarté** : la ligne MAC le dit, et SCAN AGAIN prend la place d'OPEN WINDOW. Rien ne s'en perd.
 - **PHONE et DS** disent d'avance ce que ces appareils entendront (`ailleurs`). La liste exacte de ce que la DS perd viendra avec l'envoi (S643).
 - **PRINT** (`imprimer.ts`, sur `atelier.impressions`) n'est là que pour un bras qui a un plugin, ou qu'on a déjà imprimé. Avant : le poids, prévu large, et la place qui reste. Pendant : où il en est, STOP ; la musique continue. Après : PRINT AGAIN (clair quand le bras a changé depuis, ou qu'une variation manque), HEAR IT (l'imprimé à la place du plugin, sans rien écrire), UNDO PRINT. Ce qui l'empêche, un kit par exemple, est écrit à sa place.
-- **Les quatre lettres de PHONE** : claires, un téléphone les joue ; barrée, une scène la joue et il ne l'a pas : il s'y taira. Imprimé puis changé : CHANGED.
+- **Les quatre lettres de PHONE** : claires, un téléphone les joue telles quelles ; grise, une scène la joue et elle n'est pas imprimée : il y joue les voix du bras, sans le plugin. Imprimé puis changé : CHANGED.
 - **À l'écran, « plug-in »**, jamais le nom de la norme : c'est une marque. Un essai ne charge que les plugins du dépôt (`ATELIER_PLUGINS`), et aucun nom de vrai plugin n'entre ici.
 - **Un plugin sans fenêtre** ne met rien dans les huit : c'est en y tournant un bouton qu'il y vient. La pieuvre dit « It has no window ».
 - **Ce que cela coûte** : une image entière 2,8 ms à 2560 × 1440, 1,8 en lecture (`build/bureau-greffons-vitesse-grande.txt`).

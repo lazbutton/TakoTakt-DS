@@ -16,15 +16,14 @@ const H = 24;
 const PETIT = 1.25;
 const LETTRES = ['A', 'B', 'C', 'D'] as const;
 
-/** Les quatre variations : celles qu'un téléphone jouera sont claires ; une autre s'y tait. « x » : où elles commencent. */
+/** Les quatre variations : claires, un téléphone les joue telles quelles ; grises, une scène les joue et elles ne sont pas
+ * imprimées : il y joue les voix du bras, sans le plugin. « x » : où elles commencent. */
 export function lesLettres(X: Contexte, x: number, y: number, p: Projet, tranche: number): void {
   const boucles = p.pistes[tranche]?.imprime?.boucles ?? [];
   const jouees = variationsDuBras(p, tranche);
   for (const [v, lettre] of LETTRES.entries()) {
     const la = boucles.some((b) => b.variation === v);
     lib(X.E, x + v * 13, y, lettre, { n: la ? BLANC : jouees.includes(v) ? MOT : ETEINT });
-    // Une scène la joue, et le téléphone ne l'a pas : barrée.
-    if (!la && jouees.includes(v)) trait(X.E, [[x + v * 13 - 2, y + 4], [x + v * 13 + 7, y + 4]], MOT); // prettier-ignore
   }
 }
 
