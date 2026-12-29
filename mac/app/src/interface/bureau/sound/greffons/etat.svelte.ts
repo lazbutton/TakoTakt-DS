@@ -5,6 +5,7 @@ import { untrack } from 'svelte';
 
 import { effetDe, SYNTHE, type Projet } from '../../../../modele';
 import { atelier } from '../../../etat/atelier.svelte';
+import type { PasImprime } from '../../../etat/impressions.svelte';
 import { magasin } from '../../../etat/magasin.svelte';
 import { bureau } from '../../etat.svelte';
 import { emplacementDe } from '../etapes';
@@ -29,6 +30,8 @@ class Greffes {
   haut = $state(0);
   /** Celui qu'on vient de poser : sa fenêtre s'ouvre quand il est là. */
   attendu = $state.raw<{ readonly tranche: number; readonly rang: number; readonly id: string } | null>(null);
+  /** La dernière impression qui a raté ; null : aucune, ou on l'a refaite. */
+  rate = $state.raw<{ readonly tranche: number; readonly raison: PasImprime } | null>(null);
   /** Quand on a touché chaque place, par plugin. */
   private readonly touchees = new Map<string, number[]>();
   private readonly vus = new WeakSet();

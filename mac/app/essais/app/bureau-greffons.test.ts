@@ -235,6 +235,74 @@ describe('un synthé', () => {
   });
 });
 
+describe('PRINT', () => {
+  const I = `${A}.impressions`;
+  it('un bras s’imprime pendant qu’il joue ; changé depuis, il le dit ; s’écouter, se refaire, s’ôter, se défaire', async () => {
+    const b = await ouvrir('greffons-imprimer', depart(), TOUS, TAILLES.petite);
+    // Rien à imprimer d'un bras qui n'a pas de plugin.
+    expect(await noms(b)).not.toContain('imprimer');
+    await b.cliquer('étape osc');
+    await b.cliquer('un synthé');
+    await b.attendre('la liste', `${P}.liste?.cherche === 0 && ${P}.synthes.length > 0`);
+    await b.image();
+    await b.cliquer('prendre Essai Synth');
+    const id = await b.app.page<string>(`${lui(MELODIE, SYNTHE)}.plugin.id`);
+    await la(b, id, SYNTHE);
+    await b.app.page('new Promise((ok) => setTimeout(ok, 2500))');
+    await b.cliquer('lecture');
+    await photo(b, 'imprimer-avant');
+    await sain(b);
+    const etat = `${I}.etat(${MELODIE})`;
+    // L'arrêter en route : le morceau n'a pas changé.
+    const tout = await morceau(b);
+    await b.cliquer('imprimer');
+    await b.cliquer('arrêter l’impression');
+    await b.attendre('arrêtée', `${I}.enCours === null`);
+    expect(await morceau(b)).toBe(tout);
+    await b.cliquer('imprimer');
+    await photo(b, 'imprimer-pendant');
+    await b.attendre('imprimé', `${etat} !== null && ${I}.enCours === null`);
+    expect(await b.app.page(`${A}.joue`)).toBe(true);
+    await photo(b, 'imprimer-apres');
+    await sain(b);
+    // Le comparer, puis revenir.
+    await b.cliquer('écouter l’imprimé');
+    expect(await b.app.page(`${I}.joue(${MELODIE})`)).toBe(true);
+    await photo(b, 'imprimer-ecoute');
+    await b.cliquer('écouter l’imprimé');
+    expect(await b.app.page(`${I}.joue(${MELODIE})`)).toBe(false);
+    // Une note de plus : il n'est plus à jour. Une scène lui fait jouer B, qui n'y est pas.
+    await b.app
+      .page(`(${A}.regler({ tranche: ${MELODIE}, rang: 5, id: 'pas.actif' }, 1), ${A}.regler({ tranche: ${MELODIE}, rang: 20, id: 'pas.actif' }, 1),
+      ${A}.regler({ tranche: 255, rang: 0, id: 'scene.variation_melodie' }, 2))`);
+    await b.image();
+    expect(await b.app.page(etat)).toMatchObject({ perime: true, manque: [1] });
+    await photo(b, 'imprimer-change');
+    await sain(b);
+    await b.cliquer('imprimer');
+    await b.attendre('refait', `${etat}?.perime === false && ${I}.enCours === null`);
+    expect(await b.app.page(etat)).toMatchObject({ manque: [] });
+    await b.cliquer('ôter l’imprimé');
+    expect(await b.app.page(etat)).toBe(null);
+    await b.cliquer('défaire');
+    expect(await b.app.page(etat)).toMatchObject({ perime: false });
+    await b.sansReproche();
+  });
+
+  it('un kit ne s’imprime pas : c’est écrit à sa place', async () => {
+    const [KIT, dessus] = [4, { ...poser(GAIN, etatDuGain(0.5)), tranche: 4 } as Operation];
+    const b = await ouvrir('greffons-imprimer-kit', depart(dessus), TOUS);
+    await b.app.page(`${ICI}.bureau.choisir(${KIT})`);
+    await b.attendre('il est là', `${P}.etat(${KIT}, 0, ${s(GAIN.id)}) === 'la'`);
+    await b.image();
+    expect(await b.app.page(`${I}.avant(${KIT}).pourquoi`)).toBe('kit');
+    expect(await noms(b)).not.toContain('imprimer');
+    await photo(b, 'imprimer-kit');
+    await sain(b);
+    await b.sansReproche();
+  });
+});
+
 describe('sur un autre Mac', () => {
   it('il manque : l’écran le dit, rien ne se perd ; une fois là, SCAN AGAIN le rend', async () => {
     const mien = join(BUILD, 'essais-app', `greffons-mien-${process.pid}`);

@@ -28,6 +28,7 @@ import {
   ETEINT,
   FAIBLE,
   forme,
+  largeurMot,
   lib,
   MOT,
   mot,
@@ -35,6 +36,7 @@ import {
   type Teinte,
 } from '../../traits';
 import { greffes, PRES } from './etat.svelte';
+import { laLigne, lesLettres } from './imprimer';
 import { ailleurs, type Devient } from './loi';
 
 type Quoi = 'effet' | 'synthe';
@@ -173,18 +175,18 @@ const groupe = (tranche: number, rang: number): Groupe => ({
 // --- Ce que le bras devient ailleurs --------------------------------------------------------------------------------------
 
 const LIGNE = 22;
-/** Imprimer le bras pour les autres : la place de S642 ; null tant que le moteur ne sait pas le faire. */
-const IMPRIMER: ((tranche: number) => void) | null = null;
 
-function lesAppareils(X: Contexte): void {
+function lesAppareils(X: Contexte, l: number): void {
   const { E } = X;
   const p = montre();
   const { piste: tranche } = atelier;
   const { telephone, ds } = ailleurs(p, tranche);
   const teinte = couleurDuBras(bureau.place);
-  const ici = surCeMac(p, tranche);
+  // Là où un plugin manque, l'imprimé le remplace sur ce Mac aussi.
+  const imprime = atelier.impressions.joue(tranche);
+  const ici = imprime ? null : surCeMac(p, tranche);
   const lignes: readonly (readonly [Appareil, string, string, boolean])[] = [
-    [mac, T.appareils.mac, ici ?? T.ailleurs.telQuel, ici === null],
+    [mac, T.appareils.mac, imprime ? T.ailleurs.ecoute : (ici ?? T.ailleurs.telQuel), ici === null],
     [telephone_, T.appareils.telephone, T.ailleurs[telephone], bien(telephone)],
     [laDs, T.appareils.ds, T.ailleurs[ds], bien(ds)],
   ];
@@ -194,9 +196,15 @@ function lesAppareils(X: Contexte): void {
     lib(E, 42, m - 4, nom, { n: CLAIR });
     lib(E, 88, m - 4, coupe(court(dit, 40), 160, 1.5), { n: va ? BLANC : MOT });
   }
-  void IMPRIMER;
+  if (telephone === 'imprime') {
+    const x = 88 + largeurMot(T.ailleurs.imprime, 1.5) + 12;
+    lesLettres(X, x, 1.5 * LIGNE - 4, p, tranche);
+    if (atelier.impressions.etat(tranche)?.perime === true)
+      lib(E, x + 62, 1.5 * LIGNE - 3, T.ailleurs.change, { n: CLAIR, z: 1.25 });
+  }
+  laLigne(X, 3 * LIGNE + 2, l, p, tranche, teinte);
 }
-const bien = (d: Devient): boolean => d === 'telQuel';
+const bien = (d: Devient): boolean => d === 'telQuel' || d === 'imprime';
 /** Pourquoi l'un de ses plugins ne joue pas ici ; null : ils jouent tous. */
 function surCeMac(p: Projet, tranche: number): string | null {
   const siens = atelier.plugins.muets({ ...p, pistes: p.pistes.map((x, t) => (t === tranche ? x : undefined)) as Projet['pistes'] }); // prettier-ignore
@@ -241,5 +249,7 @@ export const greffons: Greffons = {
     // Il manque, ou le moteur l'a écarté : regarder encore lui rend sa chance.
     return etat === 'charge' ? [] : [{ mot: T.encore, faire: () => atelier.plugins.chercher(true), fort: true }];
   },
-  ailleurs: (b) => [{ nom: 'ailleurs', ...b, h: Math.min(3 * LIGNE, b.h), air: [2, 1, 2, 1], dessiner: lesAppareils }],
+  ailleurs: (b) => [
+    { nom: 'ailleurs', ...b, h: Math.min(3 * LIGNE + 28, b.h), air: [2, 1, 2, 1], dessiner: lesAppareils },
+  ],
 };

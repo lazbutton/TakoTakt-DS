@@ -6,6 +6,7 @@ import {
   idDeLaPlace,
   lesPistes,
   PLACES_DE_PLUGIN,
+  pluginsDuBras,
   sorteDe,
   valeurDe,
   type Projet,
@@ -47,21 +48,28 @@ export function placePour(
 
 // --- Ailleurs -----------------------------------------------------------------------------------------------
 
-export type Devient = 'telQuel' | 'sansLui' | 'dehors' | 'sansEffets' | 'plusSimple';
-/** Ce que l'iPhone et la DS entendront de ce bras. L'iPhone n'a pas les plugins. La DS a cinq bras, un de chaque sorte, sans
+/** Un synthé ou un effet de ce bras est un plugin. */
+export function aUnPlugin(p: Projet, tranche: number): boolean {
+  const piste = p.pistes[tranche];
+  return piste !== undefined && pluginsDuBras(piste).length > 0;
+}
+
+export type Devient = 'imprime' | 'telQuel' | 'sansLui' | 'dehors' | 'sansEffets' | 'plusSimple';
+/** Ce que l'iPhone et la DS entendront de ce bras. L'iPhone n'a pas les plugins : il joue l'imprimé, sinon
+ * ses voix à lui. La DS a cinq bras, un de chaque sorte, sans
  * aucun effet de l'app : la liste exacte de ce qui s'y perd viendra avec l'envoi (S643). */
 export function ailleurs(p: Projet, tranche: number): { readonly telephone: Devient; readonly ds: Devient } {
   const piste = p.pistes[tranche];
   const effets = piste?.effets.filter((e) => e !== null) ?? [];
   const synthe = piste?.synthe !== undefined;
-  const plugin = synthe || effets.some((e) => e.plugin !== undefined);
   const premier = lesPistes(p).find(
     (x) => sorteDe(p, x.tranche) === sorteDe(p, tranche) && !estUneBoucle(p, x.tranche),
   );
+  const telephone = !aUnPlugin(p, tranche) ? 'telQuel' : piste?.imprime === undefined ? 'sansLui' : 'imprime';
   const ds = (): Devient => {
     if (estUneBoucle(p, tranche) || premier?.tranche !== tranche) return 'dehors';
     if (valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }) === 0) return 'telQuel';
     return synthe || effets.length > 0 ? 'sansEffets' : 'plusSimple';
   };
-  return { telephone: plugin ? 'sansLui' : 'telQuel', ds: ds() };
+  return { telephone, ds: ds() };
 }

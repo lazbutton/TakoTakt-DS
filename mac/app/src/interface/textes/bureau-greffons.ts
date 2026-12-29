@@ -1,4 +1,7 @@
 // Les plugins de l'utilisateur dans SOUND (S622), en capitales. « Plug-in », jamais l'autre mot : c'est une marque.
+const lourd = (o: number): string =>
+  o < 1e6 ? `${Math.max(Math.round(o / 1e3), o > 0 ? 1 : 0)} KB` : `${(o / 1e6).toFixed(1)} MB`;
+
 export const GREFFONS = {
   cherche: (faits: number, total: number): string => (total === 0 ? 'LOOKING' : `LOOKING, ${faits} OF ${total}`),
   combien: (n: number, quoi: 'effet' | 'synthe'): string =>
@@ -27,5 +30,31 @@ export const GREFFONS = {
     charge: 'LOADING',
     manque: 'NOT ON THIS MAC',
     arrete: 'TURNED OFF',
+    imprime: 'PRINTED',
+    change: 'CHANGED',
+    ecoute: 'PLAYS THE PRINT',
+  },
+  /** PRINT : le bras rendu en son, pour qui n'a pas ses plugins. */
+  imprimer: {
+    faire: 'PRINT FOR THE OTHERS',
+    refaire: 'PRINT AGAIN',
+    ecouter: 'HEAR IT',
+    oter: 'UNDO PRINT',
+    fait: 'PRINTED',
+    arreter: 'STOP',
+    part: (x: number): string => `PRINTING ${Math.round(x * 100)} %`,
+    /** « poids » est prévu large. */
+    poids: (poids: number, place: number): string => `UP TO ${lourd(poids)}, ${lourd(Math.max(place, 0))} LEFT`,
+    pourquoi: {
+      plugin: 'ITS PLUG-IN IS OFF',
+      kit: 'NO PRINT FOR A KIT',
+      ds: 'NO PRINT ON THE DS SIDE',
+      long: 'TOO LONG TO PRINT',
+      lourd: 'NO ROOM LEFT',
+      vide: 'NOTHING TO HEAR',
+      autre: 'THE TRACK IS GONE',
+      arret: 'STOPPED',
+      moteur: 'NOT PRINTED',
+    },
   },
 } as const;
