@@ -53,6 +53,7 @@ import type { Moteur } from './moteur';
 import type { Recus } from './recus';
 import { vientDeLaPage } from './securite';
 import type { Aquarium } from './aquarium';
+import { DEMANDE_MAX, type VersDs } from './vers-ds';
 import type { Wifi } from './wifi';
 
 /** Un lot de l'interface part soixante fois par seconde ; un projet entier tient largement dedans. */
@@ -79,6 +80,8 @@ export interface OptionsCanaux {
   montrer: (fenetre: FenetreMontree) => void;
   /** Les morceaux qu'une DS envoie. */
   wifi: Wifi;
+  /** Les morceaux qu'on envoie à la DS. */
+  versDs: VersDs;
   /** L'écran de l'iPad. */
   aquarium: Aquarium;
   /** Le dossier des volumes de macOS (dans les essais, un faux). */
@@ -481,6 +484,18 @@ export function ouvrirCanaux(o: OptionsCanaux): void {
   repondre(CANAUX.dsCartes, async () => (await listerCartes(o.volumes)).map(donner));
   repondre(CANAUX.dsEcouterLeWifi, (oui) => o.wifi.ecouter(oui === true));
   repondre(CANAUX.dsRecus, async () => donner(await o.wifi.lister()));
+
+  // Vers la DS : la page dit la demande, et laquelle des destinations qu'on lui a données ; jamais un chemin.
+  repondre(CANAUX.versDsChercher, (oui) => o.versDs.chercher(oui === true));
+  repondre(CANAUX.versDsPreparer, async (demande) =>
+    typeof demande === 'string' && demande.length <= DEMANDE_MAX
+      ? o.versDs.preparer(demande)
+      : { ok: false, raison: 'moteur', detail: 'not a request, or too large' },
+  );
+  repondre(CANAUX.versDsEnvoyer, (pret, vers) => o.versDs.envoyer(String(pret), String(vers)));
+  ipcMain.on(CANAUX.versDsArreter, (e) => {
+    if (deNotrePage(e)) o.versDs.arreter();
+  });
 
   // L'écran de l'iPad : ce que la page écrit lui est transmis tel quel, sans être lu.
   repondre(CANAUX.aquariumEcouter, (oui) => o.aquarium.ecouter(oui === true));

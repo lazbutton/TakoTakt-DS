@@ -590,6 +590,34 @@ fson_etat_t fson_lire_zone(const fson_lecteur_t *l, int z, int16_t *echantillons
     return morceau_lire(l, &l->zones[z], echantillons, max);
 }
 
+uint32_t fson_empreinte(const fson_lecteur_t *l)
+{
+    const fson_sample_t *s = &l->sample;
+    if (!s->nb_zones || s->nb_zones > FSON_ZONES_MAX)
+        return 0;
+    uint8_t o[16] = { s->canaux, s->nb_zones };
+    mettre16(o + 2, s->frequence);
+    mettre16(o + 4, l->table.cycle);
+    mettre16(o + 6, l->table.nb_cycles);
+    mettre32(o + 8, l->tempo.milli_bpm);
+    mettre16(o + 12, l->tempo.temps);
+    uint32_t crc = fson_crc(0, o, 14);
+    for (int z = 0; z < s->nb_zones; z++)
+    {
+        const fson_morceau_t *m = &l->zones[z];
+        o[0] = s->zones[z].racine;
+        o[1] = (uint8_t)s->zones[z].centiemes;
+        o[2] = s->zones[z].derniere;
+        o[3] = 0;
+        mettre32(o + 4, s->zones[z].tete);
+        mettre32(o + 8, s->zones[z].boucle);
+        if (!m->ou || !l->lire(l->ctx, m->ou + m->taille + bourre(m->taille), o + 12, M_FIN))
+            return 0;
+        crc = fson_crc(crc, o, sizeof(o));
+    }
+    return crc ? crc : 1;
+}
+
 fson_etat_t fson_lire_recette(const fson_lecteur_t *l, void *octets, uint32_t max)
 {
     return morceau_lire(l, &l->recette, octets, max);

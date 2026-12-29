@@ -1,6 +1,7 @@
 // TakoTakt DS : envoyer un projet et ses sons à TakoTakt Atelier (voir colis.h).
 
 #include <string.h>
+#include <strings.h>
 
 #include "colis.h"
 
@@ -118,6 +119,25 @@ int colis_sons(const projet_t *p, char noms[COLIS_SONS_MAX][FICHIER_MAX])
         nb++;
     }
     return nb;
+}
+
+void colis_renommer(projet_t *p, const char *avant, const char *apres)
+{
+    char *tous[COLIS_SONS_MAX];
+    int n = 0;
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        tous[n++] = p->samples[t];
+        tous[n++] = p->samples2[t];
+    }
+    for (int f = 0; f < NB_FUTS; f++)
+        tous[n++] = p->samples_futs[f];
+    for (int i = 0; i < n; i++)
+        if (!strncasecmp(tous[i], avant, FICHIER_MAX))      // la carte ne distingue pas Aurora d'aurora
+        {
+            memset(tous[i], 0, FICHIER_MAX);
+            memcpy(tous[i], apres, strnlen(apres, FICHIER_MAX - 1));
+        }
 }
 
 void colis_offrir(colis_t *c, uint32_t numero, const char *console, const projet_t *p, const char *fichier,

@@ -83,6 +83,9 @@ void colis_init(colis_t *c);
 // combien.
 int colis_sons(const projet_t *p, char noms[COLIS_SONS_MAX][FICHIER_MAX]);
 
+// Un son du projet change de nom, partout où il le nomme.
+void colis_renommer(projet_t *p, const char *avant, const char *apres);
+
 // Offrir ce projet (« fichier » : son nom sur la carte ; "" : celui qu'il
 // prendrait) et ces sons, à partir de t (en tops du bus, comme tout ce module).
 void colis_offrir(colis_t *c, uint32_t numero, const char *console, const projet_t *p, const char *fichier,

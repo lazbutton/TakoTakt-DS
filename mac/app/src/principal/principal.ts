@@ -31,6 +31,7 @@ import { Recus } from './recus';
 import { couperLeReseau, fermerLaPage, fermerLaSession } from './securite';
 import { cleDeTelemetrie, presse } from './telemetrie';
 import { Aquarium } from './aquarium';
+import { VersDs } from './vers-ds';
 import { Wifi } from './wifi';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -192,6 +193,14 @@ const wifi = new Wifi({
   essai: enEssai() ? Number(env('ATELIER_WIFI') ?? 0) : undefined,
 });
 
+const versDs = new VersDs({
+  programme: PROGRAMME,
+  travail,
+  volumes,
+  change: (etat) => dire(CANAUX.versDsChange, etat),
+  arret: arret.signal,
+});
+
 const aquarium = new Aquarium({
   page: join(ICI, '..', 'aquarium', 'aquarium.html'),
   icone: join(ICI, '..', 'aquarium', 'icone.png'),
@@ -223,6 +232,7 @@ void Promise.all([app.whenReady(), repris]).then(() => {
     recus,
     montrer: (montree) => poserMenus(faire, montree),
     wifi,
+    versDs,
     aquarium,
     volumes,
     travail,
@@ -234,7 +244,10 @@ void Promise.all([app.whenReady(), repris]).then(() => {
     suivie = null;
     documentOuvert.ferme();
   });
-  nePlusSuivreLesVolumes = suivreVolumes(volumes, () => dire(CANAUX.dsCartesChangent));
+  nePlusSuivreLesVolumes = suivreVolumes(volumes, () => {
+    dire(CANAUX.dsCartesChangent);
+    void versDs.volumesChangent();
+  });
   void morceaux.commencer();
   suivreEssai(fenetre, moteur);
   moteur.lancer();
@@ -254,8 +267,9 @@ app.on('before-quit', (e) => {
     wifi.fermer();
     morceaux.fermer();
     aquarium.fermer();
+    const defait = versDs.fermer();
     arret.abort();
-    return moteur.arreter().finally(() => {
+    return Promise.all([moteur.arreter(), defait]).finally(() => {
       arrete = true;
       app.quit();
     });

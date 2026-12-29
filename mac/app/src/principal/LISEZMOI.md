@@ -13,6 +13,7 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 | `ds.ts`                        | la carte de la DS et les dossiers de `.sds`, `atelier-moteur --importer` ; sans Electron                                                                              |
 | `morceaux.ts`, `dossier.ts`    | les morceaux et leur dossier (S650) : les lire, les écrire sans écraser ce qu'un autre appareil y a mis, la version d'avant ; `dossier.ts` : ce qu'il demande à macOS |
 | `recus.ts`                     | le fichier que macOS donne à l'app (un double-clic dans le Finder) : gardé, jugé ; sans Electron                                                                      |
+| `vers-ds.ts`                   | envoyer un morceau à la DS (S652) : l'écrire par `atelier-moteur --vers-ds`, puis le poser sur sa carte ; sans Electron                                               |
 | `wifi.ts`, `colis.ts`          | les morceaux qu'une DS envoie par le Wi-Fi : la prise et le rangement, puis le protocole ; sans Electron                                                              |
 | `aquarium.ts`, `fil.ts`        | l'écran de l'iPad : la page servie sur le Wi-Fi, l'annonce, la prise WebSocket ; sans Electron                                                                        |
 | `apercu.ts`                    | les écrans de la DS pour un `.sds`, par `atelier-apercu` ; sans Electron                                                                                              |
@@ -82,11 +83,21 @@ Un double-clic dans le Finder, un fichier glissé sur l'icône : macOS le dit pa
 
 ## La carte de la DS
 
-- `/Volumes/*/takotakt/projets/*.sds`, en lecture seule ; l'app refuse d'écrire où que ce soit sur ce volume. Les fichiers `._…` que macOS pose sur une carte FAT sont passés, les liens aussi, ceux des deux dossiers compris : un disque prêté mènerait la liste ailleurs. 2 000 projets au plus.
+- `/Volumes/*/takotakt/projets/*.sds`, en lecture seule ; l'app refuse d'enregistrer et d'exporter où que ce soit sur ce volume. Une seule chose y écrit : un morceau envoyé à la DS (plus bas). Les fichiers `._…` que macOS pose sur une carte FAT sont passés, les liens aussi, ceux des deux dossiers compris : un disque prêté mènerait la liste ailleurs. 2 000 projets au plus.
 - Les volumes ne sont lus que quand la fenêtre demande `ds.cartes()` : c'est là que macOS peut demander à l'utilisateur l'accès aux volumes amovibles. Avant, seul `/Volumes` lui-même est guetté.
 - Importer : le `.sds` est lu une fois, copié dans un dossier temporaire, et c'est la copie que relit `atelier-moteur --importer`. Le vidage et le fichier rendus vont donc toujours ensemble, même si la carte part. Quatre à la fois ; 20 s de patience.
 - Les sons du Lab qu'il nomme (`trouverSons`, `ds.ts`) se cherchent dans `sons/` à côté de son dossier, comme sur la carte, puis dans `sons/` dedans, puis avec lui, sans égard à la casse. Ni un lien, ni un dossier qui en est un, ne se suit ; un nom que la DS refuserait (un chemin, un point en tête) ne se cherche pas. 16 Mo au plus chacun. Celui qui manque n'empêche rien.
 - L'aperçu (`ds.apercu`) : la fenêtre redonne le `.sds` qu'elle a reçu d'`importer`, `atelier-apercu` (à côté d'`atelier-moteur`, dans le même dossier) le dessine dans un dossier temporaire, et l'image revient en « data: ». Un à la fois, dans sa propre file : il n'attend pas que la carte soit relue. Sans le programme, Importer dit « No preview for this song » et le reste marche.
+
+## Un morceau envoyé à la DS (S652, 29 décembre 2026)
+
+`Pont.versDs`, `vers-ds.ts`. `preparer` fait écrire le morceau par le moteur (`--vers-ds`) dans un dossier de travail, `envoyer` le fait partir. La page ne dit que la demande, et l'identifiant d'une destination que l'app lui a donnée : jamais un chemin.
+
+- **Sur une carte**, c'est le moteur qui écrit (`--poser-carte`, `moteur/src/outils/carte.*`), et l'app ne fait que le lancer. Node n'a ni le renommage qui refuse d'écraser, ni l'écriture forcée jusqu'à la carte ; et les règles des noms et des sons sont celles du jeu, en C.
+- **Rien n'est remplacé.** Un morceau dont le nom est pris en prend un libre, comme sur la DS (`projet_fichier_choisir` : `moon_2`). Un son du Lab déjà là sous son nom se compare par ce que la DS en joue (`fson_empreinte` : la forme et les zones, pas l'étiquette ni la recette du Lab) : le même sert tel quel ; un autre garde sa place, celui-ci prend un nom libre, et le morceau envoyé le nomme ainsi.
+- **Une carte retirée, pleine ou protégée est comme avant.** Chaque fichier s'écrit à côté, sous un nom que la DS ne lit pas (`.takotakt-….tmp`), va jusqu'à la carte (`F_FULLFSYNC`), puis prend le sien d'un coup ; les sons d'abord, le morceau en dernier ; un échec retire tout ce qu'on y a mis. Arrachée en pleine écriture, elle peut garder ce fichier à côté, et des sons entiers que rien ne nomme : le prochain envoi balaie le premier.
+- Trente secondes sans que rien n'avance : le moteur est arrêté, puis tué cinq secondes après, et la page lit « partie ». L'app qu'on ferme pendant un envoi attend qu'il se soit défait.
+- Les essais : `moteur/essais/outils/carte.cpp` (trente-deux coupures), `essais/unitaires/vers-ds-carte.test.ts` (le vrai moteur, une fausse carte), `essais/app/vers-ds.test.ts` (l'app entière). Vérifié à la main sur un vrai volume FAT32, une image disque : pleine, en lecture seule, retirée, relue après remontage. **Pas vérifié** : la vraie carte de la R4.
 
 ## Un morceau envoyé par la DS (26 décembre 2026)
 

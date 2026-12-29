@@ -66,7 +66,7 @@ export type RaisonFichier =
   | 'lecture'
   /** L'écriture a échoué ; le fichier d'avant est intact. */
   | 'ecriture'
-  /** L'app n'écrit jamais sur la carte de la DS. */
+  /** L'app n'enregistre ni n'exporte sur la carte de la DS ; seul versDs.envoyer() y pose un morceau. */
   | 'carte_ds'
   /** Le dossier ne répond pas (iCloud, un disque du réseau) : le morceau est gardé dans l'app, et ira à sa place dès qu'il
    * répondra (contrats/DOSSIER.md). */
@@ -555,6 +555,11 @@ export const CANAUX = {
   dsEcouterLeWifi: 'ds:ecouter-le-wifi',
   dsWifiChange: 'ds:wifi-change',
   dsRecus: 'ds:recus',
+  versDsChercher: 'vers-ds:chercher',
+  versDsChange: 'vers-ds:change',
+  versDsPreparer: 'vers-ds:preparer',
+  versDsEnvoyer: 'vers-ds:envoyer',
+  versDsArreter: 'vers-ds:arreter',
   aquariumEcouter: 'aquarium:ecouter',
   aquariumDire: 'aquarium:dire',
   aquariumChange: 'aquarium:change',

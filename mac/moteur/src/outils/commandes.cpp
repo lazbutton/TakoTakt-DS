@@ -14,6 +14,7 @@
 #include "ds/console.h"
 #include "impression/imprimer.h"
 #include "lien/projet.h"
+#include "outils/carte.h"
 #include "outils/futs.h"
 #include "outils/importer.h"
 #include "outils/intensites.h"
@@ -188,7 +189,7 @@ bool commande(int argc, char** argv, int& code) {
     if (quoi == "--importer") code = importer(argc, argv);
     else if (quoi == "--demo") code = demo(argc, argv);
     else if (quoi == "--rendre") code = rendre_fichier(argc, argv);
-    else if (commande_sons(argc, argv, code) || commande_futs(argc, argv, code) || commande_intensites(argc, argv, code) || commande_midi(argc, argv, code) || commande_morceaux(argc, argv, code) || commande_vers_ds(argc, argv, code) ||
+    else if (commande_sons(argc, argv, code) || commande_futs(argc, argv, code) || commande_intensites(argc, argv, code) || commande_midi(argc, argv, code) || commande_morceaux(argc, argv, code) || commande_vers_ds(argc, argv, code) || commande_carte(argc, argv, code) ||
              plugins::commande_plugins(argc, argv, code) || impression::commande_imprimer(argc, argv, code)) return true;
     else return false;
     return true;
