@@ -7,6 +7,7 @@ import { frapper } from '../../../etabli/sections/sound/etapes/kit/gestes.svelte
 import { atelier } from '../../../etat/atelier.svelte';
 import { futs } from '../../../etat/futs.svelte';
 import { voisin } from '../../../bras/sound/prendre';
+import { BANQUE } from '../../banque/etat.svelte';
 import { bureau } from '../../etat.svelte';
 import type { Contexte, Panneau, Zone } from '../../page';
 import { BLANC, chevron, chevronBas, choix, CLAIR, coupe, couleurDuBras, court, mot } from '../../traits';
@@ -17,9 +18,6 @@ import type { Groupe } from '../reglage/groupe';
 import { poserLesLignes, RANG } from '../reglage/ligne';
 import { DESSIN, LARGE, MARGE, SOUS, ZOOM } from '../reglage/place';
 import { lesHuitDuFut, lesHuitDuSon } from './huit';
-
-/** La feuille des sons (S613) : le nom du son l'ouvre dès qu'elle est là. */
-const BANQUE = 'banque';
 
 /** De haut en bas, en unités : le dessin, le nom, les deux rangs, les fûts. */
 const [NOM, LIGNES] = [SOUS, SOUS + 34];
