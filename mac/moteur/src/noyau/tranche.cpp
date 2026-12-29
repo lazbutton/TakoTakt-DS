@@ -532,11 +532,6 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
                 std::fill_n(g, n, 0.0);
                 std::fill_n(d, n, 0.0);
             }
-            if (imprime_ != nullptr && !imprime_->au_repos()) {
-                imprime_->attendre(joue_ != nullptr ? joue_->retard() : 0);
-                imprime_->ajouter(g, d, n);
-                son = true;
-            }
         }
         // Un kit envoie de lui-même aux retours ; ce qui jouait avant lui, ou après, finit par-dessus.
         const bool envoie = kit || fin_.reste > 0;
@@ -619,6 +614,11 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
             const bool sonne = son || c.denormaux_gardes || plus_fort_que(ETEINT, g, d, n);
             if (sonne) queue_ = chaine_.vide() ? 0 : static_cast<int>(silence_s_ * c.frequence) + chaine_.retard() + 1;
             else queue_ -= n;
+        }
+        // Ses boucles imprimées, où ses effets sont déjà : elles entrent après la chaîne, et tombent avec ce qu'elle rend.
+        if (imprime_ != nullptr && !imprime_->au_repos()) {
+            imprime_->attendre((joue_ != nullptr ? joue_->retard() : 0) + chaine_.retard());
+            imprime_->ajouter(g, d, n);
         }
         std::memcpy(ecoute_[0] + a, g, static_cast<std::size_t>(n) * sizeof(double));
         std::memcpy(ecoute_[1] + a, d, static_cast<std::size_t>(n) * sizeof(double));

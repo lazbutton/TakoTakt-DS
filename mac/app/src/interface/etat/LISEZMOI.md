@@ -153,13 +153,15 @@ atelier.impressions.avant(tranche); // { pourquoi, poids, place } : ce qui l'emp
 const fin = await atelier.impressions.imprimer(tranche); // { ok: true, poids } ou { ok: false, raison, detail } ; s'annule d'un coup
 atelier.impressions.enCours; // { tranche, part } ou null
 atelier.impressions.arreter(); // imprimer rend { ok: false, raison: 'arret' }
-atelier.impressions.etat(tranche); // null, ou { perime, manque, poids } : a-t-il changé depuis, quelles variations n'y sont pas
+atelier.impressions.etat(tranche); // null, ou { perime, autresNotes, manque, poids } : a-t-il changé depuis, ses notes aussi, quelles variations n'y sont pas
 atelier.impressions.retirer(tranche);
 atelier.impressions.ecouter(tranche, true); // ses boucles à la place du plugin, pour comparer ; rien n'en va au morceau
 atelier.impressions.joue(tranche); // les entend-on en ce moment ?
 ```
 
 - **`pourquoi` et `raison`** (`PasImprime`) : `plugin`, l'un des siens ne joue pas ici ; `kit`, `ds`, `long` ; `lourd`, elle ne tient pas ; `vide`, rien n'y sonne ; `moteur`, avec `detail` en anglais.
+- **Un bras dont les notes ont changé** (`autresNotes`) joue ses voix là où son plugin manque, et `joue(tranche)` devient faux : l'écran le dit, sinon son changement de son a l'air d'un défaut. Le geste défait, ses boucles rejouent.
+- **Une variation pas imprimée** (`manque`) joue ses notes par ses voix et ses effets quand on la lance ; revenue à une autre, sa boucle rejoue.
 - **La musique continue** pendant l'impression, qui se fait dans un autre processus. Un seul rendu à la fois, export compris.
 - **Le passage est seul** : un plugin que le moteur dit absent, refusé ou écarté fait passer aux boucles tous les bras imprimés qui le voulaient. Absent puis trouvé, il revient de lui-même ; écarté après un plantage, seulement quand on cherche de nouveau (`plugins.chercher(true)`). Sur un téléphone, il n'y a jamais de plugin.
 - **Qui dit le projet au moteur** passe par l'historique, qui sait ce que joue la machine (`jouerSur`). Un appel direct de `compilerEcart` prend `atelier.impressions.machine`.

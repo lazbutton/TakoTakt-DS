@@ -159,9 +159,11 @@ export interface BoucleImprimee {
   /** De l'AAC, en trames ADTS, en base 64. */
   readonly octets: string;
 }
-/** Un bras imprimé : ses boucles, et l'empreinte de ce qu'il était alors (empreinteDuBras, imprimer.ts). */
+/** Un bras imprimé : ses boucles, et ce qu'il était alors (imprimer.ts) : l'empreinte de tout ce qui fait son son
+ * (empreinteDuBras), et celle de ce qu'il joue, ses notes (ecritDuBras). */
 export interface Impression {
   readonly cle: string;
+  readonly ecrit: string;
   readonly boucles: readonly BoucleImprimee[];
   readonly autres?: Reglages;
 }
@@ -209,6 +211,8 @@ export interface GardeDeSorte {
   readonly son: Son;
   readonly effets: readonly (Effet | null)[];
   readonly synthe?: Effet;
+  /** D'un instrument : son impression. */
+  readonly imprime?: Impression;
   /** Ses envois. */
   readonly tranche: Reglages;
   readonly ds: Reglages;
@@ -617,7 +621,10 @@ export const sansCle = <T extends object, C extends keyof T>(o: T, cle: C): Omit
   Object.fromEntries(Object.entries(o).filter(([c]) => c !== cle)) as Omit<T, C>;
 /** Ce que pèsent ses bras imprimés, de même. */
 export const poidsDesImpressions = (p: Projet): number =>
-  p.pistes.reduce((n, x) => n + (x.imprime?.boucles ?? []).reduce((m, b) => m + b.octets.length, 0), 0);
+  [...p.pistes.flatMap((x) => [x]), ...lesGardes(p)].reduce(
+    (n, x) => n + (x.imprime?.boucles ?? []).reduce((m, b) => m + b.octets.length, 0),
+    0,
+  );
 
 // --- Les cibles ---------------------------------------------------------------------------------
 

@@ -306,6 +306,57 @@ ESSAI(impression_vivant_et_imprime) {
     }
 }
 
+// Une variation qui n'a pas de boucle joue ses notes, par ses voix et ses effets : au bit près le bras vivant. Et ces effets, là
+// pour elle, ne touchent pas une boucle, où ils sont déjà.
+ESSAI(impression_une_variation_sans_boucle_joue_ses_notes) {
+    using namespace reg::id;
+    constexpr std::uint8_t T = 2;
+    const auto avec = [](std::vector<msg::Message> l, const std::vector<msg::Message>& encore) {
+        l.insert(l.end(), encore.begin(), encore.end());
+        return l;
+    };
+    // Un écho qui dure, et un limiteur, qui retarde tout ce qu'il laisse passer. Une phrase à elle en B.
+    std::vector<msg::Message> effets = {msg::Effet{T, 0, reg::code_module::echo}, msg::Reglage{T, 0, echo_melange, 60}, msg::Effet{T, 1, reg::code_module::limiteur}, msg::Reglage{T, 0, motif_longueur, 16}}, bras = {effets.back()};
+    for (std::uint16_t i = 16; i < 32; i++) {
+        const msg::Reglage un{T, i, pas_actif, i % 5 == 0 ? 1.0 : 0.0};
+        effets.push_back(un);
+        bras.push_back(un);
+    }
+    std::vector<msg::PisteImprimee> faites;
+    std::string pourquoi;
+    VERIFIER(imprimer(projet(effets), {T, 192, {0}}, faites, pourquoi));
+    VERIFIER_TEXTE(pourquoi, "");
+    VERIFIER(faites.size() == 1);
+    if (faites.size() != 1) return;
+    const std::vector<msg::Message> imprime = {faites[0], msg::Reglage{T, 0, piste_imprime, 1}};
+    const auto pire = [](const Wav& x, const Wav& y, std::size_t decale = 0) {
+        double e = 0;
+        for (std::size_t k = 0; k + decale < std::min(x.gauche.size(), y.gauche.size()); k++) e = std::max({e, std::fabs(x.gauche[k + decale] - y.gauche[k]), std::fabs(x.droite[k + decale] - y.droite[k])});
+        return db(e);
+    };
+    const auto crete = [](const Wav& x) { return db(std::fabs(*std::max_element(x.gauche.begin(), x.gauche.end(), [](double u, double v) { return std::fabs(u) < std::fabs(v); }))); };
+
+    const msg::Message en_b = msg::Reglage{T, 0, motif_depart, 1};
+    const Wav vivant = piste(projet(avec(effets, {en_b})), T, 4), sans = piste(projet(avec(avec(effets, {en_b}), imprime)), T, 4);
+    std::printf("    en B, sans boucle : %.0f dB du vivant (crête %.1f dB)\n", pire(vivant, sans), crete(vivant));
+    VERIFIER(crete(vivant) > -40);
+    VERIFIER(pire(vivant, sans) < -200);
+
+    const Wav nue = piste(projet(avec(bras, imprime)), T, 4), entouree = piste(projet(avec(effets, imprime)), T, 4);
+    std::printf("    en A, sa boucle avec ses effets autour ou non : %.0f dB (crête %.1f dB)\n", pire(nue, entouree), crete(nue));
+    VERIFIER(crete(nue) > -40);
+    VERIFIER(pire(nue, entouree) < -200);
+
+    // La boucle de B arrivée, elle la joue ; ôtée, ses notes reviennent.
+    msg::PisteImprimee b = faites[0];
+    b.variation = 1;
+    VERIFIER(pire(piste(projet(avec(avec(bras, {en_b, b}), imprime)), T, 4), nue) < -200);
+    msg::PisteImprimee rien;
+    rien.tranche = T;
+    rien.variation = 1;
+    VERIFIER(pire(vivant, piste(projet(avec(avec(effets, {en_b, b}), avec(imprime, {rien}))), T, 4)) < -200);
+}
+
 // Une impression qui ne peut pas se faire le dit, et ne rend rien.
 ESSAI(impression_refus) {
     std::vector<msg::PisteImprimee> faites;

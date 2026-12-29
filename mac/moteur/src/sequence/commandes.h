@@ -37,6 +37,7 @@ struct Commande {
         tenir,          // rang : 0, 1 ou 2 (Sequenceur::tenir)
         variation,      // tranche ; rang : 0 à 3, au-delà : ce que dit sa scène
         une_case,       // tranche ; rang : 0 à 3, une lettre ; 4 : rien ; au-delà : ce que dit sa scène
+        imprimer,       // tranche ; rang : la variation ; valeur : 1, elle a sa boucle ; 0 : plus
     };
     Quoi quoi = Quoi::arreter;
     std::uint8_t tranche = 0;

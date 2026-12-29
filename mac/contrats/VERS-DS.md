@@ -1,0 +1,79 @@
+# Vers la DS : ce que l'app demande, ce que le moteur écrit
+
+`atelier-moteur --vers-ds <demande.json | -> <dossier>` écrit un morceau que la DS ouvre : `<dossier>/projets/<fichier>.sds`, à la version 10, et les sons du Lab dont il a besoin, `<dossier>/sons/<nom>.son`. C'est le dossier `takotakt/` d'une carte. La demande vient de `versDs` (`mac/app/src/modele/versDs.ts`), la réponse sort en JSON. C'est l'import à l'envers (`IMPORT.md`).
+
+## Qui fait quoi
+
+- **L'app** choisit les bras, leur place, leur variation, et met les pas à la mesure de la DS. Elle sait donc, avant d'écrire, tout ce qui se perd.
+- **Le moteur** trouve les sons : le patch de la DS dont l'import tomberait le plus près de celui de l'Atelier (`moteur/src/outils/patch_proche.h`), les niveaux, et les sons du Lab.
+- **Le code du jeu** a le dernier mot : `projet_valider` relit ce qui est écrit.
+
+**Ce que la DS sait en revient à l'octet près.** Un morceau repris de la DS et laissé tel quel rend son `.sds`, à la version 10 (`"pareil": 1`) ; un bouton tourné ne change que lui.
+
+## La demande
+
+```
+{ "format": "takotakt-vers-ds", "version": 1,
+  "base": "U1lEUw…",                       // le .sds d'où vient le morceau, en base 64 ; absent : un morceau neuf
+  "nom": "Moon", "tempo": 124, "swing": 50, "tonique": 0, "mode": 1, "septiemes": 0,
+  "horloge": 0, "envoi_horloge": 0, "depart": 0,
+  "general": -2.5,                         // le fader du général, en dB
+  "accords": [ { "fond": 0, "qualite": 1, "renv": 0, "voicing": 0, "octave": 3, "duree": 4 } ],
+  "scenes": [ { "nom": "Intro", "cycle": 8, "jouent": 255 } ],
+  "echo": { "temps": 3, "retour": 45, "volume": -6 },          // en pas, en %, en dB
+  "pistes": [ …, …, …, … ],                // accords, basse, arpège, mélodie ; null : rien n'y joue
+  "batterie": { … },
+  "sons": { "aurora": "VFNPTg…" } }        // les sons du Lab que le morceau porte, par leur nom de fichier
+```
+
+- **Avec une base**, tout champ absent garde le sien ; ce que l'Atelier ne montre pas (le canal MIDI, le nuage d'une piste, les pas d'après la fin) en vient. `"de"` dit de quelle piste ; sans lui, la place part vide.
+- **Les pas** sont ceux de `projet_t` : `{ "on", "val", "vel", "duree", "prob" }`. `val` : la note d'une mélodie, le degré d'une basse. Un champ absent garde celui de la base.
+
+### Une piste
+
+```
+{ "de": 1, "canal": 1, "sortie": 3, "muet": 0, "volume": -12.4, "pano": 0,       // son fader, en dB
+  "longueur": 16, "octave": 0, "pas": [ … ],
+  "sens": 0, "octaves": 1,                 // d'un arpège
+  "egrenage": 40,                          // d'un accord, en ms
+  "son": { "format": "takotakt-son", … },  // le sien, tel que l'écrit SON.md, sans plugin ni effet qui dort
+  "sample": { "nom": "aurora", "boucle": 0, "envers": 0 },     // il joue ce son du Lab, à la place de ses oscillateurs
+  "nomme": "absent",                       // celui que nommait la DS et que l'import n'a pas trouvé
+  "console": 1 }                           // à la place de « son » : la console le jouait, son patch reste celui de la base
+```
+
+Ou, à la mélodie et à la basse, un son du Lab que la piste rejoue :
+
+- `"boucle"` : une boucle imprimée (les champs de `PROJET.md`, « Un bras imprimé »), quatre mesures au plus. Une zone par mesure, chacune à sa note, que la piste rejoue au premier temps. La basse dit ses notes par degrés : la suite d'accords doit tomber juste dans la boucle.
+- `"tranches"` : une boucle attrapée, à la mélodie seulement : les fûts du kit (`reglages`, `echantillon`), et des `pas` dont `val` est le rang du fût.
+- `"nom"` : celui que la DS montrera ; `"envoi_echo"`, en %.
+
+### La batterie
+
+`{ "de": 1, "canal", "sortie", "muet", "volume", "longueur", "futs": [ …, …, … ] }` : kick, caisse, charley. Un fût :
+
+```
+{ "fut": 4, "nom": "Moon Clap", "muet": 0, "force": 100, "pas": [ … ],     // son rang dans le kit ; la force qu'il joue le plus
+  "reglages": { "fut.modele": 5, … }, "echantillon": { … },
+  "lab": { "nom": "essai" }, "nomme": "absent" }
+```
+
+Un modèle de la DS à sa famille part tel quel. Tout autre fût part en sample : sa frappe, calculée une fois à sa force.
+
+## La réponse
+
+```
+{ "fichier": "moon", "nom": "Moon",
+  "pistes": [ { "ecart": 0.2, "timbre": 1.5 }, null, … ],
+  "futs": [ { "sample": "moon_kick_6e545", "cran": 0 }, … ],
+  "sons": [ "moon_kick_6e545" ], "poids": 66108, "baisse": 1.6, "pareil": 0, "corrige": 0 }
+```
+
+- **`timbre`** : ce qui sépare encore les deux sons, en dB (la moyenne des écarts par tiers d'octave, sur la phrase des sons). 0 : la DS joue le même.
+- **`ecart`** : ce qui sépare leurs réglages, en %, parmi ceux que la DS partage. `demi_tons` : ce que la DS n'a pas pu accorder.
+- **`cran`** : 0, le sample est entier ; 1, en mono ; 2, à 16 kHz. La DS tient 2 048 000 octets de samples (`SAMPLES_OCTETS_DS`) : les plus lourds s'allègent d'abord.
+- **`baisse`** : la DS ne monte pas aussi haut que l'Atelier. Quand un bras y manque de place, tout descend d'autant, en dB : l'équilibre reste.
+- **`corrige`** : 1 si `projet_valider` a changé quelque chose. Ce serait un défaut d'ici.
+- **`{ "refus": "lourd" }`** : rien n'est écrit, et le programme rend 1. `lourd` : les samples n'y tiennent pas, même allégés. Tout autre mot dit une demande mal faite.
+
+Un son du Lab se nomme d'après le morceau, son rôle et l'empreinte de ses octets : le même son garde son nom d'un envoi à l'autre, un autre son n'écrase pas celui-là.

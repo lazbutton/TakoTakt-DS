@@ -59,7 +59,9 @@ void poser(std::vector<Valeur>& v, std::uint16_t id, double valeur);
 std::uint8_t module_nomme(const std::string& nom);
 
 // Lit un fichier. Faux : il est abîmé, ou nomme ce que ce moteur ne connaît pas ; « pourquoi » le dit.
-bool lire_son(const std::string& texte, Son& son, std::string& pourquoi);
+// « dans_ses_bornes » faux : une valeur qui en sort passe telle quelle (la quantité d'un fil, que l'import d'un son de la DS
+// peut pousser un peu au-delà de 100 %).
+bool lire_son(const std::string& texte, Son& son, std::string& pourquoi, bool dans_ses_bornes = true);
 std::string ecrire_son(const Son& son);
 
 // « Chœur » → « choeur », « 8 bits » → « 8_bits » : le nom de son fichier.

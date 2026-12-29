@@ -86,7 +86,10 @@ it('elle demande un rendu tout prêt, suit où il en est, et range les boucles :
   dire(boucle(ordre.jeton + 1), { type: 'impression_finie', jeton: ordre.jeton + 1, ok: 1, texte: '' });
   dire(boucle(ordre.jeton), { type: 'impression_finie', jeton: ordre.jeton, ok: 1, texte: '' });
   expect(await fin).toEqual({ ok: true, poids: 4 });
-  expect([a.impressions.enCours, a.impressions.etat(BASSE)]).toEqual([null, { perime: false, manque: [], poids: 4 }]);
+  expect([a.impressions.enCours, a.impressions.etat(BASSE)]).toEqual([
+    null,
+    { perime: false, autresNotes: false, manque: [], poids: 4 },
+  ]);
   // Le bras vivant joue toujours : le moteur n'a rien de neuf à savoir.
   expect(types(partis())).toEqual([]);
   a.annuler();
@@ -148,11 +151,11 @@ it('le plugin manque : ses boucles jouent ; il revient : le bras vivant ; écart
   expect(passe()).toEqual([]);
   a.plugins.chercher(true);
   expect([passe(), a.impressions.joue(BASSE)]).toEqual([imprime, false]);
-  // L'écouter quand même, puis revenir ; un moteur neuf reçoit tout, une fois.
+  // L'écouter quand même, puis revenir : le plugin reste chargé, prêt ; seules les boucles viennent et s'en vont.
   a.impressions.ecouter(BASSE, true);
-  expect([passe(), a.impressions.joue(BASSE)]).toEqual([imprime, true]);
+  expect([passe(), a.impressions.joue(BASSE)]).toEqual([['piste_imprimee'], true]);
   a.impressions.ecouter(BASSE, false);
-  expect(passe()).toEqual(imprime);
+  expect(passe()).toEqual(['piste_imprimee']);
 });
 
 it('sur un téléphone, il n’y a jamais de plugin : les boucles d’emblée, et le morceau qu’on enregistre garde tout', async () => {

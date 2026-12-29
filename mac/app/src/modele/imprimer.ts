@@ -5,18 +5,20 @@
 // Un pas se compte depuis le début du morceau : ce que joue un instrument ne dépend que de sa variation et de sa place, aux
 // boucles de son motif et de la suite d'accords près. Une boucle dure donc le plus petit commun multiple des deux. Un kit,
 // lui, suit aussi sa scène (Energy, les fills) : il ne s'imprime pas.
-import { NOMBRES, reglage, type IdReglage } from '../gen/registre';
+import { NOMBRES, reglage, reglageNomme, type IdReglage } from '../gen/registre';
 import { ecrireEffet, ecrirePas, ecrireSon, reglages } from './ecrire';
 import { aUnKit, reglageDeScene, trancheEcoutee } from './pistes';
 import {
   auMorceau,
   ETATS_MAX,
   etages,
+  lireCible,
   poidsDesEtats,
   poidsDesImpressions,
   poidsDesSamples,
   reglageVise,
   sansCle,
+  SYNTHE,
   valeurDe,
   valeurParmi,
   VIDE,
@@ -101,7 +103,7 @@ export const placePourImprimer = (p: Projet, tranche: number): number =>
   poidsDesEtats(p) -
   poidsDesSamples(p) -
   poidsDesImpressions(p) +
-  poidsDUneImpression(p.pistes[tranche]?.imprime ?? { cle: '', boucles: [] });
+  poidsDUneImpression(p.pistes[tranche]?.imprime ?? { cle: '', ecrit: '', boucles: [] });
 
 /** Pourquoi ce bras ne s'imprime pas ; null : il s'imprime. « kit » : un kit suit ses scènes ; « ds » : la console le joue
  * déjà ; « long » : plus de deux minutes ; « lourd » : même légère, elle ne tiendrait pas dans le morceau. */
@@ -130,12 +132,24 @@ function moitie(piste: Piste, tranche: number, apres: boolean): Piste {
   return { ...piste, pas: trier(piste.pas, tranche, apres), son: { ...piste.son, fils } };
 }
 
-/** Le bras tel que l'entend qui n'a pas ses plugins : ses boucles, puis son fader et ses envois, vivants. Ce qu'un clavier y
- * joue passe par ses voix. */
-export function brasImprime(piste: Piste, tranche: number): Piste {
+/** Le bras tel que le joue qui n'a pas ses plugins : ses boucles, puis son fader et ses envois. Le reste est là aussi, sans ces
+ * plugins ni ce qui les mène : ses voix et ses effets jouent ce que les boucles n'ont pas, une variation qu'on lance et qui n'est
+ * pas imprimée, un clavier. */
+export function brasImprime(piste: Piste, manque: (plugin: string) => boolean): Piste {
+  const partis = new Set(etages(piste).flatMap((e, rang) => (e?.plugin !== undefined && manque(e.plugin.id) ? [rang] : []))); // prettier-ignore
+  const reste = (cible: string): boolean => {
+    const { id, rang } = lireCible(cible);
+    return reglageNomme(id)?.portee !== 'effet' || !partis.has(rang);
+  };
+  const pas = piste.pas.map((x) => {
+    const gardes = Object.entries(x.verrous).filter(([c]) => reste(c));
+    return gardes.length === Object.keys(x.verrous).length ? x : { ...x, verrous: Object.fromEntries(gardes) };
+  });
   return {
-    ...sansCle(moitie(piste, tranche, true), 'synthe'),
-    effets: piste.effets.map(() => null),
+    ...(partis.has(SYNTHE) ? sansCle(piste, 'synthe') : piste),
+    effets: piste.effets.map((e, rang) => (partis.has(rang) ? null : e)),
+    son: { ...piste.son, fils: piste.son.fils.map((f) => (f !== null && !reste(f.cible) ? null : f)) },
+    pas,
     reglages: { ...piste.reglages, 'piste.imprime': 1 },
   };
 }
@@ -185,12 +199,11 @@ function calculer(p: Projet, tranche: number, x: Piste): string {
     return ecrireEffet({ ...e, plugin: { ...e.plugin, nom: '', editeur: '' } });
   };
   const vaut = (id: IdReglage, rang = 0): number => valeurDe(p, auMorceau(id, rang));
-  const accord = ['accord.fondamentale', 'accord.qualite', 'accord.renversement', 'accord.voicing', 'accord.octave', 'accord.duree'] as const; // prettier-ignore
   const { fils, macros, reglages: siens, dessins, sample } = piste.son;
   const dit: Json = [
     vaut('morceau.tempo'),
     vaut('morceau.swing'),
-    Array.from({ length: vaut('morceau.nb_accords') }, (_, k) => accord.map((id) => vaut(id, k))),
+    Array.from({ length: vaut('morceau.nb_accords') }, (_, k) => ACCORD.map((id) => vaut(id, k))),
     variationsDuBras(p, tranche),
     ecrireSon({ nom: '', origine: '', fils, macros: macros.map((m) => ({ ...m, nom: '' })), reglages: siens, dessins, ...(sample && { sample }) }), // prettier-ignore
     etages(piste).map(effet),
@@ -207,10 +220,40 @@ function calculer(p: Projet, tranche: number, x: Piste): string {
 /** (Tous ses pas : une variation qu'on ne joue pas encore se jouera peut-être.) */
 const lesPasLus = (piste: Piste): readonly Pas[] => piste.pas.slice(0, NOMBRES.pas);
 
-/** Où en est l'impression d'un bras. « perime » : il a changé depuis. « manque » : les variations qu'il joue et qu'elle n'a
+const ecrits = new WeakMap<readonly Pas[], { readonly de: readonly unknown[]; readonly cle: string }>();
+/** L'empreinte de ce qu'il joue, sans son son ni son tempo : son motif, ses pas, le swing, et les accords s'il les suit. */
+export function ecritDuBras(p: Projet, tranche: number): string {
+  const x = p.pistes[tranche];
+  if (x === undefined) return '';
+  const de = [p.morceau, x.motif, tranche];
+  const la = ecrits.get(x.pas);
+  if (la !== undefined && la.de.every((d, i) => d === de[i])) return la.cle;
+  const vaut = (id: IdReglage, rang = 0): number => valeurDe(p, auMorceau(id, rang));
+  const suit = valeurParmi(x.motif, reglage('motif.suit')) !== 0;
+  const cle = hacher(
+    JSON.stringify([
+      vaut('morceau.swing'),
+      suit ? Array.from({ length: vaut('morceau.nb_accords') }, (_, k) => ACCORD.map((id) => vaut(id, k))) : null,
+      reglages(x.motif),
+      trier(x.pas, tranche, false).map(ecrirePas),
+    ]),
+  );
+  ecrits.set(x.pas, { de, cle });
+  return cle;
+}
+const ACCORD = ['accord.fondamentale', 'accord.qualite', 'accord.renversement', 'accord.voicing', 'accord.octave', 'accord.duree'] as const; // prettier-ignore
+/** Ses notes ne sont plus celles de son impression. (Une impression qui ne les dit pas passe pour à jour.) */
+const autresNotes = (p: Projet, tranche: number): boolean => {
+  const ecrit = p.pistes[tranche]?.imprime?.ecrit ?? '';
+  return ecrit !== '' && ecrit !== ecritDuBras(p, tranche);
+};
+
+/** Où en est l'impression d'un bras. « perime » : il a changé depuis. « autresNotes » : ce qu'il joue a changé aussi, et qui n'a
+ * pas ses plugins entend ses voix, plus ses boucles. « manque » : les variations qu'il joue et qu'elle n'a
  * pas, ou qui étaient vides. */
 export interface EtatDImpression {
   readonly perime: boolean;
+  readonly autresNotes: boolean;
   readonly manque: readonly number[];
   /** Ce qu'elle pèse dans le morceau, en base 64. */
   readonly poids: number;
@@ -220,6 +263,7 @@ export function etatDImpression(p: Projet, tranche: number): EtatDImpression | n
   if (i === undefined) return null;
   return {
     perime: i.cle !== empreinteDuBras(p, tranche),
+    autresNotes: autresNotes(p, tranche),
     manque: variationsDuBras(p, tranche).filter((v) => !i.boucles.some((b) => b.variation === v)),
     poids: poidsDUneImpression(i),
   };
@@ -235,20 +279,30 @@ export const RIEN_NE_MANQUE: Machine = { manque: () => false };
 /** Un téléphone : aucun plugin. */
 export const SANS_PLUGIN: Machine = { manque: () => true };
 
-const vues = new WeakMap<Piste, { readonly machine: Machine; readonly vue: Piste }>();
-/** Ce bras, tel que cette machine le joue. Le même bras rend le même objet : compiler ne redit que ce qui change. */
-export function brasVu(piste: Piste, tranche: number, machine: Machine): Piste {
+const vues = new WeakMap<Piste, { readonly machine: Machine; readonly joue: boolean; readonly vue: Piste }>();
+/** Ce bras, tel que cette machine le joue. Le même bras rend le même objet : compiler ne redit que ce qui change.
+ *
+ * Ses boucles, s'il lui manque un plugin, tant que leurs notes sont celles qu'on voit. Ses pas ou les accords changés, il joue
+ * ses voix : on entend ce qu'on écrit, et l'impression reste au morceau, prête à revenir. Son son changé, elle joue encore : c'est
+ * elle qui en est le plus près. Demandée (machine.imprimes), elle joue quoi qu'il en soit. */
+export function brasVu(p: Projet, tranche: number, machine: Machine): Piste {
+  const piste = p.pistes[tranche];
+  if (piste === undefined) throw new RangeError(`no track on channel ${tranche}`);
   // (Un fichier fait à la main peut le demander sans boucles à jouer : le bras se tairait.)
   if (piste.imprime === undefined && piste.reglages['piste.imprime'] === undefined) return piste;
+  const joue = joueSonImpression(p, tranche, machine);
   const la = vues.get(piste);
-  if (la?.machine === machine) return la.vue;
-  const joue =
-    piste.imprime !== undefined &&
-    valeurParmi(piste.reglages, reglage('piste.cote')) !== 0 &&
-    (machine.imprimes?.includes(tranche) === true || pluginsDuBras(piste).some(machine.manque));
+  if (la?.joue === joue && la.machine === machine) return la.vue;
   const vue = joue
-    ? brasImprime(piste, tranche)
+    ? brasImprime(piste, machine.manque)
     : { ...sansCle(piste, 'imprime'), reglages: sansCle(piste.reglages, 'piste.imprime') };
-  vues.set(piste, { machine, vue });
+  vues.set(piste, { machine, joue, vue });
   return vue;
+}
+/** Entend-on ses boucles, sur cette machine ? */
+export function joueSonImpression(p: Projet, tranche: number, machine: Machine): boolean {
+  const piste = p.pistes[tranche];
+  if (piste?.imprime === undefined || valeurParmi(piste.reglages, reglage('piste.cote')) === 0) return false;
+  if (machine.imprimes?.includes(tranche) === true) return true;
+  return pluginsDuBras(piste).some(machine.manque) && !autresNotes(p, tranche);
 }

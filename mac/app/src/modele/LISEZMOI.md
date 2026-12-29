@@ -308,9 +308,9 @@ Les deux rendent un son au niveau du sien (ou entre ceux des coins). Ce niveau e
 
 ## Un bras imprimé (`imprimer.ts`, S642)
 
-Ce qu'il faut savoir d'un bras pour le rendre en son, et de ce son pour dire s'il est à jour. `impulsionsDuBras` et `variationsDuBras` : ce qu'on imprime ; `projetAImprimer` : le morceau à rendre, le fader du bras à zéro ; `empreinteDuBras`, `etatDImpression` : à jour ou non ; `pourquoiPasImprimer`, `poidsPrevu`, `placePourImprimer` : avant de le demander. L'opération `imprimer` le range ou l'ôte ; trop lourd, elle lève `ImpressionTropLourde` et le morceau n'a pas changé.
+Ce qu'il faut savoir d'un bras pour le rendre en son, et de ce son pour dire s'il est à jour. `impulsionsDuBras` et `variationsDuBras` : ce qu'on imprime ; `projetAImprimer` : le morceau à rendre, le fader du bras à zéro ; `empreinteDuBras`, `etatDImpression` : à jour ou non ; `pourquoiPasImprimer`, `poidsPrevu`, `placePourImprimer` : avant de le demander. L'opération `imprimer` le range ou l'ôte ; `changer_sorte` le met en garde, `dupliquer_piste` le copie s'il tient ; trop lourd, elle lève `ImpressionTropLourde` et le morceau n'a pas changé.
 
-`compiler`, `compilerEcart` et `compilerOperation` prennent en dernier ce que joue la machine (`Machine` : `RIEN_NE_MANQUE` sans rien, `SANS_PLUGIN` pour un téléphone). `brasVu` décide : le bras vivant, ou `brasImprime`, ses boucles et ce qui mène son fader. Un morceau sans bras imprimé dit les mêmes messages quelle que soit la machine.
+`compiler`, `compilerEcart` et `compilerOperation` prennent en dernier ce que joue la machine (`Machine` : `RIEN_NE_MANQUE` sans rien, `SANS_PLUGIN` pour un téléphone). `brasVu` décide : le bras vivant, ou `brasImprime`, ses boucles, et tout le reste du bras sans les plugins qui manquent : ce que jouent un clavier, ou une variation sans boucle. `ecritDuBras` est l'empreinte de ses notes : changée, l'impression se tait et le bras joue ses voix (`joueSonImpression`). Un morceau sans bras imprimé dit les mêmes messages quelle que soit la machine.
 
 ## Compiler
 
@@ -319,6 +319,22 @@ Une seule règle : `compiler` et `compilerEcart` disent ce qui sépare deux proj
 ## Le sample d'un fût (S305, S322)
 
 `fut.echantillon` : son nom, sa fréquence, ses canaux, ses octets en base 64 (`contrats/PROJET.md`, « Un sample »). `fut_echantillon.actif` le fait jouer. `poser_fut` et `poser_son` le prennent, le gardent si leurs réglages l'allument encore, et l'ôtent sinon ; de l'écran, un fichier se pose par `prendreUnSample` (`modes/zones/futs/samples.svelte.ts`). `lesSamples`, `poidsDesSamples` ; `futAGarder` (`futs/sample.ts`) : ce que range « Keep », Tune et Decay dans les octets du sample. Les samples et les états des plugins partagent `ETATS_MAX` : ce qui les ferait dépasser lève `SamplesTropLourds`.
+
+## Vers la DS (`versDs.ts`, S643)
+
+L'import à l'envers. Cinq places (`PLACES_DS` : accords, basse, arpège, mélodie, batterie), un bras et une variation par place.
+
+```ts
+const choix = choixDOffice(p); // qui va où : (BrasVersDs | null)[], cinq places
+placesPour(p, tranche, { variation, imprime }); // celles où ce bras peut aller, pour en choisir une autre
+const { demande, bras, morceau } = versDs(p, choix); // ce qu'on donne au moteur, et tout ce qui se perd
+```
+
+- **`bras`** : tous ceux du morceau, `place` (null : il reste là), `sort` et `pertes`. Les sorts : `tel_quel`, `proche`, `sans_plugin`, `sans_effets`, `imprime`, `laisse`. Les pertes sont des codes (`PERTES_D_UN_BRAS`) ; leurs mots sont à l'écran.
+- **`morceau`** : ce que perd le morceau entier (`tempo`, `general`, `retours`, `nom`).
+- **D'office**, un bras qui a un plugin part imprimé s'il l'est (`imprimer.ts`), à la mélodie, ou à la basse quand la suite d'accords tombe juste dans sa boucle ; si les deux sont prises, il garde sa place et joue ses voix.
+- **`demande`** va à `atelier-moteur --vers-ds` (`contrats/VERS-DS.md`), dont `ReponseVersDs` est la réponse. Son `timbre` dit de combien un son `proche` s'écarte : sous 1 dB, c'est le même.
+- **Un effet qui dort ne compte pas** : à 0 de mélange, comme en posent les huit molettes.
 
 ## Les sons du Lab d'un morceau de la DS (`sonLab.ts`)
 

@@ -380,6 +380,39 @@ ESSAI(plugins_synthe_les_molettes_et_ce_qui_le_mene) {
     VERIFIER(Prise::tenues() == 0 && m.erreurs.empty());
 }
 
+ESSAI(plugins_synthe_ranger_les_effets_ne_le_touche_pas) {
+    // Il est au rang 8, hors des emplacements. Deux effets changent de place pendant qu'il joue ; dans le fondu, un de ses boutons
+    // bouge, et une place change de bouton : tout lui arrive à lui, ce qui le mène le mène encore, et aucune note ne se décale.
+    AvecSynthe m;
+    const std::vector<msg::Message> encore = {
+        msg::PluginTenir{0, LUI, {{0, NUMERO + WHEEL, 0.3}, {1, NUMERO + RELEASE, 0}}}, msg::Reglage{0, LUI, id::plugin_bouton1, 0.3},
+        msg::Fil{0, 0, reg::source::velocite, LUI, id::plugin_bouton2}, msg::Reglage{0, 0, id::fil_quantite, 100},
+        msg::Effet{0, 0, reg::code_module::egaliseur}, msg::Effet{0, 1, reg::code_module::saturation}, msg::Effet{0, 2, reg::code_module::largeur}};
+    dire_tout(m, un_duo(SYNTHE, etat_du_synthe({}), encore));
+    VERIFIER(m.la(LA));
+    m.rendre(2);
+    m.espion->nombre = 0;
+    m.dire(msg::Transport{1, 0});
+    m.rendre(60);
+    VERIFIER_PROCHE(Prise::valeur(WHEEL), 0.3, 1e-6);
+    m.dire(msg::EffetDeplacer{0, 0, 1});
+    m.dire(msg::EffetDeplacer{0, 1, 2});
+    m.dire(msg::Reglage{0, LUI, id::plugin_bouton1, 0.7});
+    m.rendre(1);
+    m.dire(msg::PluginTenir{0, LUI, {{0, NUMERO + WHEEL, 0.7}, {1, NUMERO + RELEASE, 0}, {2, NUMERO + TOUCH, 0.6}}});
+    m.rendre(40);
+    VERIFIER_PROCHE(Prise::valeur(WHEEL), 0.7, 1e-6);
+    VERIFIER_PROCHE(Prise::valeur(TOUCH), 0.6, 1e-6);
+    VERIFIER_PROCHE(Prise::valeur(RELEASE), 100 / 127.0, 1e-3);     // la force des pas neufs
+    m.dire(msg::EffetDeplacer{0, 2, 0});
+    m.rendre(200);
+    VERIFIER_PROCHE(Prise::valeur(WHEEL), 0.7, 1e-6);
+    VERIFIER_PROCHE(Prise::valeur(RELEASE), 100 / 127.0, 1e-3);
+    VERIFIER(comparer(m, Prise::journal()) > 10);
+    m.dire(msg::Transport{0, 0});
+    m.rendre(4);
+    VERIFIER(Prise::tenues() == 0 && m.erreurs.empty());
+}
 ESSAI(plugins_synthe_se_repose_puis_repart) {
     // Longtemps après sa dernière note il ne coûte plus rien, et le moteur peut dormir ; la note suivante l'éveille à sa trame.
     AvecSynthe m;

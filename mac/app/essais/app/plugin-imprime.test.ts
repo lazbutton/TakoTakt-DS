@@ -26,9 +26,12 @@ const BUILD = join(import.meta.dirname, '..', '..', '..', 'build');
 const A = `${ICI}.atelier`;
 const LUI = { id: '54414B4F455353414953594E00000001', nom: 'Essai Synth' };
 
-/** Une noire sur deux au synthé, deux accords : une boucle courte. Ses voix, elles, ne laissent rien passer. */
+/** Une note par noire au synthé, deux accords : une boucle courte. Une autre phrase en B, que rien ne joue. Ses voix, elles, ne
+ * laissent rien passer. */
 function morceau(): Projet {
-  const pas = Array.from({ length: 16 }, (_, i) => pasDe(i % 4 === 0 ? { 'pas.actif': 1, 'pas.note': 60 } : {}));
+  const pas = Array.from({ length: 32 }, (_, i) =>
+    pasDe(i % 4 === 0 ? { 'pas.actif': 1, 'pas.note': i < 16 ? 60 : 72 } : {}),
+  );
   const operations: Operation[] = [
     { op: 'poser_pas', tranche: MELODIE, rang: 0, pas },
     { op: 'regler', adresse: { tranche: MELODIE, rang: 0, id: 'ampli.volume' }, valeur: -60 },
@@ -76,6 +79,7 @@ it('imprimé pendant qu’il joue, il s’entend pareil là où son plugin manqu
   expect(await b.app.page(`${A}.joue`)).toBe(true);
   expect(await b.app.page(`${A}.impressions.etat(${MELODIE})`)).toEqual({
     perime: false,
+    autresNotes: false,
     manque: [],
     poids: fin.poids,
   });
@@ -114,6 +118,38 @@ it('imprimé pendant qu’il joue, il s’entend pareil là où son plugin manqu
   await t.attendre('la lecture', 'window.ici?.lecture === 1');
   await t.page('window.oublier()');
   const telephone = await t.attendre<number>('quarante relevés', `window.releves.length >= 40 && window.haut(${MELODIE}, 40)`); // prettier-ignore
+  // Ses pas effacés là : on n'entend plus l'ancien bras, qui n'est plus à l'écran. Défait, il revient, ses boucles avec lui.
+  const surLui = 'window.etabliOuvert.atelier';
+  const entendu = async (): Promise<number> => {
+    await t.page('window.oublier()');
+    return t.attendre<number>('quarante relevés', `window.releves.length >= 40 && window.haut(${MELODIE}, 40)`);
+  };
+  await t.page(`${surLui}.faire({ op: 'vider_motif', tranche: ${MELODIE} })`);
+  expect(await t.page(`${surLui}.impressions.joue(${MELODIE})`)).toBe(false);
+  await t.attendre('le silence', `${surLui}.impressions.etat(${MELODIE}).autresNotes`);
+  await entendu();
+  expect(await entendu()).toBeLessThan(telephone - 30);
+  await t.page(`${surLui}.annuler()`);
+  expect(await t.page(`${surLui}.impressions.joue(${MELODIE})`)).toBe(true);
+  await entendu();
+  expect(Math.abs((await entendu()) - telephone)).toBeLessThan(1);
+
+  // La lettre B, qui n'est pas imprimée : ses notes, par ses voix. Sans elles, elle se tairait ; puis A, et ses boucles.
+  await t.page(`${surLui}.lancerVariation(${MELODIE}, 1)`);
+  const enB = `window.etabliOuvert.atelier.magasin.variations?.jouent[${MELODIE}] === 1`;
+  await t.attendre('la lettre B', enB);
+  await entendu();
+  expect(await entendu()).toBeLessThan(telephone - 30);
+  await t.page(`${surLui}.regler({ tranche: ${MELODIE}, rang: 0, id: 'ampli.volume' }, 100)`);
+  expect(await t.page(`${surLui}.impressions.joue(${MELODIE})`)).toBe(true);
+  await entendu();
+  const sesVoix = await entendu();
+  expect(sesVoix).toBeGreaterThan(-40);
+  await t.page(`${surLui}.lancerVariation(${MELODIE}, 0)`);
+  await t.attendre('la lettre A', enB.replace('=== 1', '=== 0'));
+  await entendu();
+  expect(Math.abs((await entendu()) - telephone)).toBeLessThan(1);
+
   expect(ecrireProjet(lireProjet(texte))).toBe(texte);
   console.info(`vivant ${vivant.toFixed(1)} dB ; imprimé ${boucles.toFixed(1)}, sans le plugin ${ailleurs.toFixed(1)}, sur un téléphone ${telephone.toFixed(1)} ; ${Math.round(fin.poids / 1000)} Ko, ${Math.round(avant.poids / 1000)} prévus`); // prettier-ignore
   for (const x of [boucles, ailleurs, telephone]) expect(Math.abs(x - vivant)).toBeLessThan(1);

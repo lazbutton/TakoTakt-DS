@@ -66,7 +66,7 @@ Les soixante-quatre pas d'une piste, ou de chaque fût d'un kit, font quatre var
 
 ### Une piste imprimée (S642)
 
-`piste.imprime` à 1 : ses pas ne font plus de notes, leurs verrous restent. À la place, à chaque double croche et dès le départ de la lecture, `Sorte::Imprime` dit où en est le morceau, en impulsions depuis son début, et la variation que joue la piste (255 : elle se tait, par sa scène, une coupure ou Break). `impression/lecteur.*` en fait le son.
+`piste.imprime` à 1 : les pas d'une variation qui a sa boucle (`Morceau::joue_sa_boucle`) ne font plus de notes, leurs verrous restent ; une variation sans boucle joue les siennes. À la place, à chaque double croche et dès le départ de la lecture, `Sorte::Imprime` dit où en est le morceau, en impulsions depuis son début, et la variation que joue la piste (255 : elle se tait, par sa scène, une coupure ou Break). `impression/lecteur.*` en fait le son.
 
 ### Une case de scène, pour une seule piste
 

@@ -381,7 +381,12 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         // Décodée ici : huit secondes en prennent six millièmes.
         auto boucle = boucle_du(*im);
         if (!boucle && !im->octets.octets.empty()) serveur_.envoyer(msg::Erreur{msg::erreur::impression, "une boucle imprimée illisible"});
-        else suite(atelier_.boucle(im->tranche, im->variation, std::move(boucle)), 1, im->tranche, im->variation, 0);
+        else {
+            const bool la = boucle != nullptr;
+            suite(atelier_.boucle(im->tranche, im->variation, std::move(boucle)), 1, im->tranche, im->variation, 0);
+            if (chantier_) chantier_->morceau->imprimer(im->tranche, im->variation, la);
+            else conducteur_.envoyer({.quoi = sequence::Commande::Quoi::imprimer, .tranche = im->tranche, .rang = im->variation, .valeur = la ? 1.0 : 0.0});
+        }
     } else if (const auto* sl = std::get_if<msg::SonLab>(&m)) {
         prendre_un_son(*sl);
     } else if (const auto* ps = std::get_if<msg::PisteSon>(&m)) {

@@ -133,8 +133,9 @@ public:
     // piste.sorte : les pistes qui sont des kits, un bit par tranche. La batterie l'est toujours.
     std::uint16_t kits = 1u << BATTERIE;
     // piste.imprime : les instruments que jouent leurs boucles imprimées (S642), un bit par tranche. Leurs pas ne font plus de
-    // notes ; leurs verrous, qui mènent encore le fader et les envois, restent.
+    // notes ; leurs verrous restent. Et les variations dont chacun a la boucle, un bit chacune : les autres jouent leurs notes.
     std::uint16_t imprimees = 0;
+    std::array<std::uint8_t, TRANCHES> variations_imprimees{};
     // fut_jeu.muet et fut_jeu.solo des autres kits, par tranche. Aucune scène ne les change : ils n'ont pas de cible.
     std::array<std::uint8_t, TRANCHES> futs_muets{}, futs_seuls{};
     // fut_jeu.longueur : la boucle de chaque fût, en pas ; 0 : celle de son motif. Et fut_huit.accord, sa hauteur : un fill
@@ -158,6 +159,15 @@ public:
 
     bool est_un_kit(int tranche) const noexcept [[clang::nonblocking]] { return (kits >> tranche & 1) != 0; }
     bool est_imprimee(int tranche) const noexcept [[clang::nonblocking]] { return (imprimees & ~kits) >> tranche & 1; }
+    bool joue_sa_boucle(int tranche, int variation) const noexcept [[clang::nonblocking]] {
+        return est_imprimee(tranche) && (variations_imprimees[static_cast<std::size_t>(tranche)] >> variation & 1) != 0;
+    }
+    // Cette variation a une boucle, ou n'en a plus.
+    void imprimer(int tranche, int variation, bool oui) noexcept [[clang::nonblocking]] {
+        if (!est_instrument(static_cast<std::uint8_t>(tranche)) || variation < 0 || variation >= VARIATIONS) return;
+        std::uint8_t& v = variations_imprimees[static_cast<std::size_t>(tranche)];
+        v = static_cast<std::uint8_t>(oui ? v | 1u << variation : v & ~(1u << variation));
+    }
     // Cette rangée est celle de sa piste, telle qu'elle est : d'un kit, les fûts ; d'un instrument, les pas.
     bool vit(int voie) const noexcept [[clang::nonblocking]] { return est_un_fut(voie) == est_un_kit(piste_de(voie)); }
     // Un fût d'un kit de plus est écouté seul : ce qui n'est pas isolé comme lui se tait.

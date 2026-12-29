@@ -94,6 +94,10 @@ public:
     bool deplacer_scene(int de, int vers, int nombre) noexcept [[clang::nonblocking]];
     bool verrouiller(std::uint8_t tranche, std::uint16_t pas, std::uint16_t rang, std::uint16_t id,
                      double valeur) noexcept [[clang::nonblocking]];
+    // Cette variation d'un instrument imprimé a sa boucle, ou n'en a plus (Morceau::imprimer).
+    void imprimer(std::uint8_t tranche, int variation, bool oui) noexcept [[clang::nonblocking]] {
+        if (m_ != nullptr) m_->imprimer(tranche, variation, oui);
+    }
     bool deverrouiller(std::uint8_t tranche, std::uint16_t pas, std::uint16_t rang,
                        std::uint16_t id) noexcept [[clang::nonblocking]];
 
