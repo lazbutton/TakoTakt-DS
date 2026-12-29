@@ -226,6 +226,8 @@ La file du moteur ne dépend pas de l'écran : elle part la première, sans atte
 
 ### S651 · Le même dossier sur l'iPhone : Opus 5.6, `high`, M
 - Après : S650, et l'accord du pilote de l'iPhone : c'est son app (`mac/iphone/`, `pont-coque/`).
+- **Sur une branche à part, coupée de celle de l'iPhone** : la sienne est publique, celle de ce plan ne l'est pas. Accord de son pilote donné le 29 décembre ; elle entre chez lui sur ton mot. L'écran, dans l'établi (SONG) ; debout, ce sera S540.
+- Sans dossier choisi, rien ne change sur l'iPhone, et ses morceaux y restent toujours.
 - On choisit le dossier une fois, dans Fichiers ; l'app s'en souvient. Pas de droit iCloud à demander à Apple. Un morceau pas encore descendu le dit et arrive.
 - Fini quand : dans le simulateur, un morceau écrit par le Mac s'ouvre, se change et revient. Le vrai trajet : sur ton iPhone.
 
