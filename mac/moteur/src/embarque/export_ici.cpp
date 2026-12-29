@@ -14,7 +14,7 @@
 namespace atelier::embarque {
 
 bool ExportIci::lancer(std::vector<std::uint8_t> projet, const lien::Demande& d, std::string& pourquoi) {
-    if (pourquoi = refus(d); !pourquoi.empty()) return false;
+    if (pourquoi = refus(d.vers); !pourquoi.empty()) return false;
     if (pipe(dit_) != 0) {
         pourquoi = std::strerror(errno);
         return false;

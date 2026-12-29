@@ -151,6 +151,10 @@ void ProjetDit::noter(const msg::Message& m) {
         if (!est_piste(ech->tranche) || ech->fut >= FUTS) return;
         if (ech->octets.octets.empty()) echantillons_.erase({ech->tranche, ech->fut});
         else if (batterie::echantillon_lisible(ech->octets.octets.size(), ech->frequence, ech->canaux)) echantillons_[{ech->tranche, ech->fut}] = *ech;
+    } else if (const auto* im = std::get_if<msg::PisteImprimee>(&m)) {
+        if (!est_instrument(im->tranche) || im->variation >= impression::VARIATIONS) return;
+        if (im->octets.octets.empty()) imprimees_.erase({im->tranche, im->variation});
+        else imprimees_[{im->tranche, im->variation}] = *im;
     } else if (const auto* v = std::get_if<msg::Verrou>(&m)) {
         verrouiller(*v);
     } else if (const auto* vf = std::get_if<msg::VerrouFrappe>(&m)) {
@@ -191,6 +195,7 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
     for (const auto& [ou, f] : fils_) msg::coder(f, o);
     for (const auto& [ou, e] : echantillons_) msg::coder(e, o);
     for (const auto& [tranche, s] : sons_des_pistes_) msg::coder(s, o);
+    for (const auto& [ou, b] : imprimees_) msg::coder(b, o);
 
     auto reglages = reglages_;
     if (jouent) {
@@ -292,6 +297,10 @@ std::shared_ptr<const batterie::Echantillon> echantillon_du(const msg::FutEchant
     return batterie::echantillon_de(m.octets.octets.data(), m.octets.octets.size(), m.frequence, m.canaux);
 }
 
+std::shared_ptr<const impression::Boucle> boucle_du(const msg::PisteImprimee& m) {
+    return impression::boucle_de(m.octets.octets, m.impulsions, m.trames, m.tete, m.gain);
+}
+
 bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu) {
     msg::Decoupeur decoupeur;
     decoupeur.ajouter(trames);
@@ -332,6 +341,8 @@ bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu
             atelier.dessiner(s->tranche, s->lfo, points.data(), static_cast<int>(points.size()));
         } else if (const auto* ech = std::get_if<msg::FutEchantillon>(&m)) {
             atelier.echantillon(ech->tranche, ech->fut, echantillon_du(*ech));
+        } else if (const auto* im = std::get_if<msg::PisteImprimee>(&m)) {
+            atelier.boucle(im->tranche, im->variation, boucle_du(*im));
         } else if (const auto* v = std::get_if<msg::Verrou>(&m)) {
             verrouiller(*v);
         } else if (const auto* vf = std::get_if<msg::VerrouFrappe>(&m)) {

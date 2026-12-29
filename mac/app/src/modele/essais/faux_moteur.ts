@@ -71,6 +71,14 @@ export class FauxMoteur {
         if (m.octets.length === 0) this.lus.delete(`${m.tranche}/${m.fut}`);
         else this.lus.set(`${m.tranche}/${m.fut}`, `${m.frequence} ${m.canaux} ${versBase64(m.octets)}`);
         break;
+      case 'piste_imprimee': {
+        const { octets, impulsions, trames, tete, gain } = m;
+        const x = { impulsions, trames, tete, gain };
+        const cle = `imprime ${m.tranche}/${m.variation}`;
+        if (octets.length === 0) this.lus.delete(cle);
+        else this.lus.set(cle, `${JSON.stringify(x)} ${versBase64(octets)}`);
+        break;
+      }
       case 'son_lab':
         if (m.octets.length === 0) this.sons.delete(m.nom);
         else this.sons.set(m.nom, versBase64(m.octets));

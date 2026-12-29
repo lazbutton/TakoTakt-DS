@@ -144,6 +144,26 @@ atelier.plugins.charger(tranche, rang, octets); // un .vstpreset : ses places le
 - Ce que dit le moteur des boutons (leur nom, leur unité, leur liste, leurs textes) n'est qu'ici, et se redemande ; la logique sans Svelte est dans `boutons.ts`.
 - **Un plugin qui se dit changé sans arrêt**, avec un état chaque fois différent, remplit l'annulation. Aucun n'a été vu.
 
+## Les bras imprimés (S642)
+
+Un bras joué par un plugin se rend en boucles, rangées au morceau (`contrats/PROJET.md`, « Un bras imprimé ») : là où le plugin manque, elles jouent à sa place. Les écrans passent par `atelier.impressions` (`impressions.svelte.ts`) :
+
+```ts
+atelier.impressions.avant(tranche); // { pourquoi, poids, place } : ce qui l'empêche, son poids à peu près, ce qui reste (octets, sur 6 Mo)
+const fin = await atelier.impressions.imprimer(tranche); // { ok: true, poids } ou { ok: false, raison, detail } ; s'annule d'un coup
+atelier.impressions.enCours; // { tranche, part } ou null
+atelier.impressions.arreter(); // imprimer rend { ok: false, raison: 'arret' }
+atelier.impressions.etat(tranche); // null, ou { perime, manque, poids } : a-t-il changé depuis, quelles variations n'y sont pas
+atelier.impressions.retirer(tranche);
+atelier.impressions.ecouter(tranche, true); // ses boucles à la place du plugin, pour comparer ; rien n'en va au morceau
+atelier.impressions.joue(tranche); // les entend-on en ce moment ?
+```
+
+- **`pourquoi` et `raison`** (`PasImprime`) : `plugin`, l'un des siens ne joue pas ici ; `kit`, `ds`, `long` ; `lourd`, elle ne tient pas ; `vide`, rien n'y sonne ; `moteur`, avec `detail` en anglais.
+- **La musique continue** pendant l'impression, qui se fait dans un autre processus. Un seul rendu à la fois, export compris.
+- **Le passage est seul** : un plugin que le moteur dit absent, refusé ou écarté fait passer aux boucles tous les bras imprimés qui le voulaient. Absent puis trouvé, il revient de lui-même ; écarté après un plantage, seulement quand on cherche de nouveau (`plugins.chercher(true)`). Sur un téléphone, il n'y a jamais de plugin.
+- **Qui dit le projet au moteur** passe par l'historique, qui sait ce que joue la machine (`jouerSur`). Un appel direct de `compilerEcart` prend `atelier.impressions.machine`.
+
 ## Les règles
 
 - **`projetEntier`** : celui qui tient le projet y pose de quoi le redonner en entier (`projet_debut` … `projet_fin`). Le magasin l'appelle à chaque moteur neuf ; rien d'autre à faire quand le moteur est relancé. La lecture, elle, ne reprend pas seule.

@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -19,6 +21,7 @@
 
 #include <mach/mach_time.h>
 #include <poll.h>
+#include <unistd.h>
 
 #include "noyau/boutons.h"
 #include "outils/rendre.h"
@@ -178,6 +181,7 @@ Moteur::~Moteur() {
     fermer();
     // Avant le fil de la console, qui attend peut-être qu'on la lui rende.
     export_->abandonner();
+    if (impression_) unlink(impression_->vers.c_str());
     if (pretee_) fil_.reprendre();
 }
 
@@ -373,6 +377,11 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
                              .valeur = static_cast<double>(fr->velocite)});
     } else if (const auto* ech = std::get_if<msg::FutEchantillon>(&m)) {
         echantillonner(*ech);
+    } else if (const auto* im = std::get_if<msg::PisteImprimee>(&m)) {
+        // Décodée ici : huit secondes en prennent six millièmes.
+        auto boucle = boucle_du(*im);
+        if (!boucle && !im->octets.octets.empty()) serveur_.envoyer(msg::Erreur{msg::erreur::impression, "une boucle imprimée illisible"});
+        else suite(atelier_.boucle(im->tranche, im->variation, std::move(boucle)), 1, im->tranche, im->variation, 0);
     } else if (const auto* sl = std::get_if<msg::SonLab>(&m)) {
         prendre_un_son(*sl);
     } else if (const auto* ps = std::get_if<msg::PisteSon>(&m)) {
@@ -381,6 +390,8 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
         lancer_export(*e, false);
     } else if (const auto* xd = std::get_if<msg::ExporterDeroule>(&m)) {
         lancer_export({xd->chemin, xd->quoi, xd->format, xd->frequence, 0}, true);
+    } else if (const auto* ip = std::get_if<msg::Imprimer>(&m)) {
+        imprimer(*ip);
     } else if (!recu_midi(m)) {
         // Un message d'une fiche à venir, ou d'un code inconnu : noté, jamais une erreur.
         serveur_.envoyer(msg::Ignore{1, 0, 0, code});
@@ -1450,15 +1461,67 @@ void Moteur::reprendre_la_console() {
 }
 
 void Moteur::abandonner_export(const std::string& pourquoi) {
-    if (!export_->en_cours()) return;
+    if (!export_->en_cours() || impression_) return;
     export_->abandonner();
     serveur_.surveiller(-1, {});
     reprendre_la_console();
     serveur_.envoyer(msg::ExportFini{0, export_->vers(), pourquoi});
 }
 
+// Un bras en boucles (S642). Le projet est celui de l'app, tout prêt : celui qui joue ne s'en aperçoit pas.
+void Moteur::imprimer(const msg::Imprimer& m) {
+    if (m.projet.octets.empty()) {
+        if (!impression_ || impression_->jeton != m.jeton) return;
+        export_->abandonner();
+        serveur_.surveiller(-1, {});
+        finir_impression(false, "printing was stopped");
+        return;
+    }
+    static std::uint32_t rang = 0;
+    const char* dossier = std::getenv("TMPDIR");
+    std::string vers = std::string(dossier != nullptr && dossier[0] == '/' ? dossier : "/tmp") + "/atelier-impression-" + std::to_string(getpid()) + "-" + std::to_string(rang++);
+    std::string pourquoi;
+    if (export_->en_cours()) pourquoi = "something else is being rendered";
+    else if (export_->imprimer(m.projet.octets, {vers, m.tranche, m.variations, m.impulsions}, pourquoi)) {
+        impression_ = Impression{m.jeton, std::move(vers)};
+        serveur_.surveiller(export_->fd(), [this] { suivre_export(); });
+        return;
+    }
+    serveur_.envoyer(msg::ImpressionFinie{m.jeton, 0, pourquoi});
+}
+
+void Moteur::finir_impression(bool bon, const std::string& texte) {
+    const Impression i = std::move(*impression_);
+    impression_.reset();
+    std::vector<std::uint8_t> o;
+    if (std::FILE* f = bon ? std::fopen(i.vers.c_str(), "rb") : nullptr; f != nullptr) {
+        std::uint8_t t[1 << 14];
+        for (std::size_t n = 0; (n = std::fread(t, 1, sizeof t, f)) > 0;) o.insert(o.end(), t, t + n);
+        std::fclose(f);
+    }
+    unlink(i.vers.c_str());
+    msg::Decoupeur decoupeur;
+    decoupeur.ajouter(o);
+    for (std::vector<std::uint8_t> corps; decoupeur.suivante(corps);) {
+        msg::Message m;
+        std::uint16_t code = 0;
+        if (msg::decoder(corps, m, code) != msg::Lu::ok) break;
+        if (auto* b = std::get_if<msg::PisteImprimee>(&m))
+            serveur_.envoyer(msg::Imprimee{i.jeton, b->variation, b->impulsions, b->trames, b->tete, b->gain, std::move(b->octets)});
+    }
+    serveur_.envoyer(msg::ImpressionFinie{i.jeton, static_cast<std::uint8_t>(bon ? 1 : 0), texte});
+}
+
 void Moteur::suivre_export() {
     Export::Etat etat = export_->lire();
+    if (impression_) {
+        if (!etat.fini) {
+            serveur_.envoyer_si_libre(msg::ImpressionAvance{impression_->jeton, static_cast<float>(etat.part)});
+            return;
+        }
+        serveur_.surveiller(-1, {});
+        return finir_impression(etat.bon, etat.texte);
+    }
     if (!etat.fini) {
         serveur_.envoyer_si_libre(msg::ExportAvance{static_cast<float>(etat.part)});
         return;

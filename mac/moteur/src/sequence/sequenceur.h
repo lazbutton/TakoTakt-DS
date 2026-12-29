@@ -325,6 +325,9 @@ private:
     void suivre_le_geste(bool roulait) noexcept [[clang::nonblocking]];
     bool rouler(FileEvenements& f) noexcept [[clang::nonblocking]];
 
+    // Les pistes imprimées : où en est le morceau, à cette double croche, et ce que chacune y joue.
+    bool dire_les_imprimees(FileEvenements& f) noexcept [[clang::nonblocking]];
+
     // Un fût qui roule : son prochain coup, compté en pas du roulement depuis le début du morceau, et la place du dernier.
     struct Rouleau {
         std::int64_t n = 0;
@@ -416,6 +419,9 @@ private:
     int nb_rouleaux_ = 0, nb_coups_ = 0;
     std::uint32_t rouleaux_depart_ = 0;
     std::array<bool, VOIES> roulent_{};
+    // La prochaine double croche à dire aux pistes imprimées, et le départ de la lecture pour lequel elle vaut.
+    std::int64_t croche_ = 0;
+    std::uint32_t croche_depart_ = 0;
     // Les kits (un bit par tranche) dont l'énergie ou un fill peut changer ce qui est écrit ; aucun : rien d'ici ne se lit.
     std::uint16_t changes_ = 0;
     std::uint16_t a_compter_ = TOUTES;          // ceux dont le motif a changé depuis que leurs rangs sont comptés

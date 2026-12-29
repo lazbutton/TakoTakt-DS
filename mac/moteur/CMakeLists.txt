@@ -108,7 +108,7 @@ set_source_files_properties(${COCOA} PROPERTIES COMPILE_OPTIONS -fobjc-arc)
 list(REMOVE_ITEM SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/principal.cpp)
 # Le moteur embarqué (S400) : tout le moteur, moins ce qu'une app de téléphone n'a pas ou ne fait pas (les plugins, un autre
 # programme à lancer, les commandes et les outils de la sonothèque), plus src/embarque/.
-set(PAS_EMBARQUE "/src/(plugins/|lien/export\\.cpp|materiel/midi_essai\\.cpp|outils/(commandes|fabriquer_sons|futs|huit|intensites|mesurer_son|midi|sons)\\.cpp|outils/morceaux\\.mm)")
+set(PAS_EMBARQUE "/src/(plugins/|impression/imprimer\\.cpp|lien/export\\.cpp|materiel/midi_essai\\.cpp|outils/(commandes|fabriquer_sons|futs|huit|intensites|mesurer_son|midi|sons)\\.cpp|outils/morceaux\\.mm)")
 set(EMBARQUE ${SOURCES})
 list(FILTER EMBARQUE INCLUDE REGEX "/src/embarque/")
 list(REMOVE_ITEM SOURCES ${EMBARQUE})
@@ -126,7 +126,7 @@ if(IOS)
     set(SYSTEME "-framework AudioToolbox" "-framework AVFAudio" "-framework CoreFoundation" "-framework Foundation" "-framework Accelerate" "-framework CoreMIDI")
     target_link_libraries(atelier PUBLIC atelier-options coeur-ds)
 else()
-    set(SYSTEME "-framework CoreAudio" "-framework CoreFoundation" "-framework Accelerate" "-framework CoreMIDI")
+    set(SYSTEME "-framework AudioToolbox" "-framework CoreAudio" "-framework CoreFoundation" "-framework Accelerate" "-framework CoreMIDI")
     target_link_libraries(atelier PUBLIC atelier-options coeur-ds vst3 ${SYSTEME} "-framework AppKit")
 endif()
 

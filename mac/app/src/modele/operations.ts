@@ -56,6 +56,7 @@ import {
   SYNTHE,
   octetsEnBase64,
   poidsDesEtats,
+  poidsDesImpressions,
   poidsDesSamples,
   reglagesDUnKit,
   reglageVise,
@@ -69,7 +70,9 @@ import {
   type Chemin,
   type Echantillon,
   type Effet,
+  sansCle,
   type Fil,
+  type Impression,
   type Fut,
   type IdLfo,
   type Json,
@@ -226,6 +229,8 @@ export type Operation =
    * sien (d'un instrument à l'autre) ou un son neuf. Sa tranche peut changer : trancheEnSorte la dit d'avance, et null
    * qu'elle ne peut pas (sortes.ts). */
   | { readonly op: 'changer_sorte'; readonly tranche: number; readonly sorte: Sorte; readonly son?: SonNomme }
+  /** Le bras imprimé d'une piste d'instrument (S642), à la place de celui d'avant ; null : elle n'en a plus. */
+  | { readonly op: 'imprimer'; readonly tranche: number; readonly imprime: Impression | null }
   /** Plus aucun pas, ni aucun verrou. La longueur du motif, son sens et le reste de ses réglages restent. */
   | { readonly op: 'vider_motif'; readonly tranche: number }
   /** Plusieurs opérations qui n'en font qu'une, sous un nom (« varier », « coller »). */
@@ -243,6 +248,8 @@ export class ErreurOperation extends Error {
 export class EtatsTropLourds extends ErreurOperation {}
 /** De même, quand ce sont les samples qui grossissent. */
 export class SamplesTropLourds extends EtatsTropLourds {}
+/** De même, un bras imprimé. */
+export class ImpressionTropLourde extends EtatsTropLourds {}
 
 function exiger(condition: boolean, quoi: string): asserts condition {
   if (!condition) throw new ErreurOperation(quoi);
@@ -922,6 +929,11 @@ function transformer(p: Projet, o: Operation): Projet {
       return changerSorte(p, o);
     case 'vider_motif':
       return viderMotif(p, o.tranche);
+    case 'imprimer': {
+      const piste = sansCle(pisteDe(p, o.tranche), 'imprime');
+      exiger(o.imprime === null || !aUnKit(p, o.tranche), 'a kit is not printed');
+      return changer(p, ['pistes', o.tranche], o.imprime === null ? piste : { ...piste, imprime: o.imprime });
+    }
     case 'ensemble':
       return o.operations.reduce(transformer, p);
     case 'remettre':
@@ -951,10 +963,11 @@ export function appliquer(p: Projet, o: Operation): { readonly projet: Projet; r
   // Un morceau déjà trop lourd (un fichier fait ailleurs) se change encore, tant qu'il ne grossit pas ; et rien n'empêche
   // jamais de revenir en arrière.
   if (o.op !== 'remettre') {
-    const [etats, samples] = [poidsDesEtats(projet), poidsDesSamples(projet)];
-    if (etats + samples > ETATS_MAX) {
-      const avant = poidsDesSamples(p);
-      if (etats + samples > poidsDesEtats(p) + avant) {
+    const [etats, samples, bras] = [poidsDesEtats(projet), poidsDesSamples(projet), poidsDesImpressions(projet)];
+    if (etats + samples + bras > ETATS_MAX) {
+      const [avant, brasAvant] = [poidsDesSamples(p), poidsDesImpressions(p)];
+      if (etats + samples + bras > poidsDesEtats(p) + avant + brasAvant) {
+        if (bras > brasAvant) throw new ImpressionTropLourde('the printed track would be too big');
         if (samples > avant) throw new SamplesTropLourds('the samples would be too big');
         throw new EtatsTropLourds('the plugin states would be too big');
       }

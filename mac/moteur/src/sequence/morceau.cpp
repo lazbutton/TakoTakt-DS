@@ -140,6 +140,9 @@ bool Morceau::regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t i, 
             // La batterie est un kit quoi qu'il dise.
             if (tranche != BATTERIE) poser_bit(kits, tranche, v != 0);
             return true;
+        case id::piste_imprime:
+            poser_bit(imprimees, tranche, v != 0);
+            return true;
         case id::tranche_muet:
         case id::tranche_solo:
             // Celles des retours et du général ne regardent que le mixage.

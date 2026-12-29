@@ -11,6 +11,7 @@ import type {
   Fut,
   GardeDeSorte,
   Gardes,
+  Impression,
   Json,
   Nomme,
   Origine,
@@ -25,6 +26,7 @@ import type {
 } from './projet';
 import {
   FORMAT,
+  VERSION_DES_IMPRESSIONS,
   VERSION_DES_KITS,
   VERSION_DES_PLUGINS,
   VERSION_DES_SAMPLES,
@@ -50,7 +52,7 @@ function triees(v: Reglages | undefined): [string, Json][] {
   return Object.entries(v ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
 }
 
-const reglages = (v: Reglages): Json => Object.fromEntries(triees(v));
+export const reglages = (v: Reglages): Json => Object.fromEntries(triees(v));
 
 /** Une liste coupée après sa dernière place occupée. */
 function liste<T>(l: readonly T[], un: (v: T) => Json): Json {
@@ -60,7 +62,7 @@ function liste<T>(l: readonly T[], un: (v: T) => Json): Json {
   return e.slice(0, n);
 }
 
-const pas = (p: Pas): Json => objet([...triees(p.reglages), ['verrous', reglages(p.verrous)]], p.autres);
+export const ecrirePas = (p: Pas): Json => objet([...triees(p.reglages), ['verrous', reglages(p.verrous)]], p.autres);
 const nomme = (n: Nomme): Json =>
   objet(
     [
@@ -166,7 +168,7 @@ const fut = (f: Fut): Json =>
   objet(
     [
       ['reglages', reglages(f.reglages)],
-      ['frappes', liste(f.frappes, pas)],
+      ['frappes', liste(f.frappes, ecrirePas)],
       ['echantillon', f.echantillon && ecrireEchantillon(f.echantillon)],
       ['son', f.son && sonDuFut(f.son)],
     ],
@@ -189,12 +191,12 @@ const garde = (g: GardeDeSorte, origine: Origine | null): Json =>
       ['ds', g.ds],
       ['son', ecrireSon(g.son, origine)],
       ['motif', reglages(g.motif)],
-      ['pas', liste(g.pas, pas)],
+      ['pas', liste(g.pas, ecrirePas)],
       ['futs', liste(g.futs, fut)],
       ['effets', liste(g.effets, ecrireEffet)],
       ['synthe', g.synthe && ecrireEffet(g.synthe)],
       ['tranche', reglages(g.tranche)],
-      ['verrous', liste(g.verrous, pas)],
+      ['verrous', liste(g.verrous, ecrirePas)],
       ['vides', g.vides],
       ['c3', g.c3],
     ],
@@ -204,6 +206,15 @@ const lesGardes = (g: Gardes, origine: Origine | null): Json =>
   objet(
     SORTES.map((s) => [s, g[s] && garde(g[s], origine)] as const),
     g.autres,
+  );
+
+const impression = (i: Impression): Json =>
+  objet(
+    [
+      ['cle', i.cle],
+      ['boucles', i.boucles.map((b) => ({ ...b }))],
+    ],
+    i.autres,
   );
 
 function piste(p: Piste, adresse: number, origine: Origine | null): Json {
@@ -216,19 +227,21 @@ function piste(p: Piste, adresse: number, origine: Origine | null): Json {
       ['ds', p.ds],
       ['son', ecrireSon(p.son, origine)],
       ['motif', reglages(p.motif)],
-      ['pas', liste(p.pas, pas)],
+      ['pas', liste(p.pas, ecrirePas)],
       ['futs', liste(p.futs, fut)],
       ...pairesBus(p),
+      ['imprime', p.imprime && impression(p.imprime)],
       ['gardes', p.gardes && lesGardes(p.gardes, origine)],
     ],
     p.autres,
   );
 }
 
-/** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans synthé en plugin, son du Lab, sample, plugin ni kit de plus reste
+/** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans bras imprimé, synthé en plugin, son du Lab, sample, plugin ni kit de plus reste
  * donc en version 2, à l'octet près ce qu'il était, et s'ouvre encore dans l'app d'avant ; les autres, elle les refuse au
  * lieu de les perdre. */
 function versionDe(p: Projet): number {
+  if (p.pistes.some((x) => x.imprime !== undefined)) return VERSION_DES_IMPRESSIONS;
   if (aDesSynthes(p)) return VERSION_DES_SYNTHES;
   if (aDesSonsDuLab(p)) return VERSION_DES_SONS_DU_LAB;
   if (lesSamples(p).length > 0) return VERSION_DES_SAMPLES;

@@ -21,6 +21,7 @@
 #include "batterie/echantillon.h"
 #include "ds/console.h"
 #include "ds/sons.h"
+#include "impression/boucle.h"
 #include "noyau/atelier.h"
 #include "protocole_gen.h"
 #include "sequence/morceau.h"
@@ -63,6 +64,7 @@ private:
     std::map<std::pair<std::uint8_t, std::uint16_t>, msg::Fil> fils_;
     std::map<std::pair<std::uint8_t, std::uint8_t>, msg::LfoDessin> dessins_;
     std::map<std::pair<std::uint8_t, std::uint8_t>, msg::FutEchantillon> echantillons_;     // tranche, fût
+    std::map<std::pair<std::uint8_t, std::uint8_t>, msg::PisteImprimee> imprimees_;         // tranche, variation
     // Tranche, numéro du pas ou de la frappe (sequence::numero_de_la_frappe), puis le rang et l'identifiant du réglage.
     std::map<std::tuple<std::uint8_t, std::uint16_t, std::uint16_t, std::uint16_t>, double> verrous_;
 };
@@ -102,6 +104,9 @@ void pour_chaque_defaut_de_la_console(const std::function<void(std::uint8_t tran
 
 // Le sample d'un message, prêt à jouer ; nul : il n'en porte pas, ou ne se lit pas.
 std::shared_ptr<const batterie::Echantillon> echantillon_du(const msg::FutEchantillon& m);
+
+// La boucle imprimée d'un message, prête à jouer ; nulle : il n'en porte pas, ou elle ne se lit pas.
+std::shared_ptr<const impression::Boucle> boucle_du(const msg::PisteImprimee& m);
 
 // Les noms des sons du Lab d'un .sds : ceux de ses pistes, puis les seconds de leurs nuages, puis ceux de ses fûts. Un nom n'y
 // est qu'une fois.

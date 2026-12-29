@@ -611,6 +611,40 @@
     ]},
     {"code": 64110, "nom": "plugins_synthes", "vers": "app", "quoi": "Les synthés VST3 de ce Mac, qui vont à une piste et non dans un emplacement d'effet. Suit chaque « plugins ». Un plugin qui se dit les deux est dans les deux listes.", "champs": [
       {"nom": "trouves", "type": "PluginTrouve[]"}
+    ]},
+    {"code": 64200, "nom": "piste_imprimee", "vers": "moteur", "quoi": "Une boucle imprimée d'une piste (PRINT, S642) : ce que sa variation joue, déjà rendu, effets compris, sans son fader ni ses envois. Le moteur la garde ; il la joue à la place des notes de la piste tant que piste.imprime vaut 1, à la place où en est le morceau, une piste de batterie exceptée. Le clavier, lui, joue toujours les voix. Une variation sans boucle se tait. À un autre tempo que le sien, elle se recale à chaque double croche. Une boucle illisible : l'erreur impression, et celle d'avant reste.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "variation", "type": "u8", "quoi": "De 0 à 3, A à D."},
+      {"nom": "impulsions", "type": "u32", "quoi": "Ce qu'elle dure dans le morceau, 24 par noire : la place « impulsions » retombe sur son début."},
+      {"nom": "trames", "type": "u32", "quoi": "Ce qu'elle dure, à sa fréquence."},
+      {"nom": "tete", "type": "u32", "quoi": "Les trames à sauter au début de ce que rend le décodeur : son amorce, puis la fin de la boucle, qui la précède."},
+      {"nom": "gain", "type": "f64", "quoi": "Ce qui lui rend son niveau, en dB."},
+      {"nom": "octets", "type": "octets", "quoi": "Du son AAC, stéréo, en trames ADTS. Vide : la piste n'a plus cette boucle."}
+    ]},
+    {"code": 64210, "nom": "imprimer", "vers": "moteur", "quoi": "Imprime un bras (PRINT) : rend ces variations hors ligne, dans un processus à part, pendant que la musique continue. Le projet est donné tout prêt, tel qu'on veut l'entendre : celui qui joue n'y change rien. Répond par impression_avance, une « imprimee » par variation où quelque chose sonne, puis impression_finie. Un projet vide abandonne celle qui se fait. Un seul rendu à la fois, export compris.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "impulsions", "type": "u32", "quoi": "Ce que dure une boucle : là où le motif du bras et la suite d'accords se retrouvent."},
+      {"nom": "variations", "type": "u8", "quoi": "Un bit chacune, A à D."},
+      {"nom": "projet", "type": "octets", "quoi": "Ses trames, de projet_debut à projet_fin."}
+    ]},
+    {"code": 64211, "nom": "impression_avance", "vers": "app", "quoi": "Où en est l'impression.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "part", "type": "f32", "quoi": "De 0 à 1."}
+    ]},
+    {"code": 64212, "nom": "imprimee", "vers": "app", "quoi": "Une boucle de l'impression : les champs de piste_imprimee.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "variation", "type": "u8"},
+      {"nom": "impulsions", "type": "u32"},
+      {"nom": "trames", "type": "u32"},
+      {"nom": "tete", "type": "u32"},
+      {"nom": "gain", "type": "f64"},
+      {"nom": "octets", "type": "octets"}
+    ]},
+    {"code": 64213, "nom": "impression_finie", "vers": "app", "quoi": "L'impression est faite, et toutes ses boucles sont arrivées ; ou elle n'a pas pu se faire, et aucune n'est venue.", "champs": [
+      {"nom": "jeton", "type": "u32"},
+      {"nom": "ok", "type": "u8"},
+      {"nom": "texte", "type": "chaine", "quoi": "Pourquoi, en anglais."}
     ]}
   ],
   "erreurs": [
@@ -623,6 +657,7 @@
     {"code": 7, "id": "verrous", "quoi": "Le morceau a plus de verrous que le séquenceur n'en garde (8 192) : ceux de trop attendent, leurs pas jouent sans eux."},
     {"code": 8, "id": "plugin", "quoi": "L'état d'un plugin n'a pas pu se donner ou se lire : illisible, trop gros (3 Mo), celui d'un autre plugin, ou refusé par lui. Le plugin garde celui qu'il avait."},
     {"code": 9, "id": "echantillon", "quoi": "Un sample illisible, trop long (quatre secondes), ou d'une fréquence que le moteur ne lit pas. Le fût garde celui qu'il avait."},
-    {"code": 10, "id": "son_lab", "quoi": "Un son du Lab illisible, ou sans sample. Ce qui le nomme joue ses oscillateurs, ou son modèle."}
+    {"code": 10, "id": "son_lab", "quoi": "Un son du Lab illisible, ou sans sample. Ce qui le nomme joue ses oscillateurs, ou son modèle."},
+    {"code": 11, "id": "impression", "quoi": "Une boucle imprimée illisible, trop longue (deux minutes), ou qui ne dure pas ce qu'elle dit. La piste garde celle d'avant."}
   ]
 }

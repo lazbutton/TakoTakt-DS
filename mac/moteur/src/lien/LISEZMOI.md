@@ -81,6 +81,8 @@ Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se s
 |---|---|
 | `plugin` (20300) | Charge ce plugin et le met là. Répond `plugin_dit` : « attend » d'abord (charger peut être long), puis ce qu'il en est. Inconnu : une recherche part, si aucune n'a eu lieu, et le plugin arrive quand elle le trouve |
 | `piste_synthe` (64100, S641) | Un synthé en plugin joue cette piste à la place de ses voix, ou n'en joue plus. Les messages ci-dessous le nomment par l'emplacement 8 |
+| `piste_imprimee` (64200, S642) | Une boucle imprimée d'une piste, décodée ici (6 ms pour huit secondes) : elle joue quand `piste.imprime` vaut 1 (`impression/LISEZMOI.md`). Illisible : `erreur` 11, et celle d'avant reste |
+| `imprimer` (64210, S642) | Rend un bras en boucles, d'un projet donné tout prêt, dans un processus à part (`atelier-moteur --imprimer`), à la place d'un export : un seul à la fois. Répond `impression_avance`, une `imprimee` par variation où quelque chose sonne, `impression_finie`. Un projet vide l'arrête. Sur un téléphone : `impression_finie` à 0 |
 | `plugin_etat` (20301) | Lui donne cet état, sans le recharger. Refusé : `erreur` 8, il garde le sien. Il manque : l'état attend avec l'emplacement |
 | `plugin_etat_lire` (20302) | `plugin_etat_dit`, un à la fois, quand l'app a lu ce qui précède |
 | `plugins_lire` (20303) | `plugins` (les effets) puis `plugins_synthes` (64110, les synthés), tout de suite avec ce qu'on sait, puis à chaque paquet regardé, puis une dernière fois (`cherche` 0). `refaire` 1 : tout est regardé de nouveau, et les écartés reviennent |

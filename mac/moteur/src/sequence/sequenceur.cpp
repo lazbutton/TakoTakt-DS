@@ -27,6 +27,8 @@ constexpr int NOTES_MAX = NOTES_ACCORD_MAX;
 constexpr int OCTAVES_MAX = 4;
 constexpr int OCTAVE_DS = 3;        // l'octave 0 de l'Atelier (C3 = 60)
 constexpr double RIEN = 1e-9;       // le bruit d'un calcul en 64 bits, en impulsions
+constexpr int CROCHE_IMPRIMEE = 6;  // à chaque double croche, une piste imprimée apprend où en est le morceau
+constexpr std::uint16_t IMPRIMEE_MUETTE = 255;
 
 static_assert(NB_CHOIX_BASSE == 6 && BASSE_QUINTE_GRAVE == 5);      // pas.degre : R, 3, 5, 7, 8, 5b
 
@@ -556,7 +558,7 @@ void Sequenceur::decider(int voie) noexcept [[clang::nonblocking]] {
         } else {
             oublies_++;
         }
-        if (agit && p.actif) jouer_notes(voie, k, p, depart);
+        if (agit && p.actif && !m_->est_imprimee(piste_de(voie))) jouer_notes(voie, k, p, depart);
     }
     prevoir(voie);
 }
@@ -1043,10 +1045,16 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
             viser(rouleaux_[z(i)]);
         }
     rouleaux_depart_ = departs_;
+    // Une piste imprimée sait où elle en est dès le départ, même au milieu d'une double croche ; puis à chacune.
+    const bool imprimees = (m_->imprimees & ~m_->kits) != 0;
+    if (imprimees && croche_depart_ != departs_) croche_ = -1;
+    else if (imprimees) croche_ = static_cast<std::int64_t>(std::ceil(place_a(static_cast<double>(debut_)) / CROCHE_IMPRIMEE - RIEN));
+    if (imprimees && croche_ > 0 && instant(static_cast<double>((croche_ - 1) * CROCHE_IMPRIMEE), 0).ech >= debut_) croche_--;
+    croche_depart_ = departs_;
     const std::int64_t fin = debut_ + n;
     while (bon && lit_) {
         // Ce qui vient en premier ; au même échantillon, le plus petit genre, puis l'ordre où c'est venu.
-        enum Genre { TENUE, ACTIF, MESURE, VERROUS, NOTE, DECISION, ROULE, FUT_ROULE };
+        enum Genre { TENUE, ACTIF, MESURE, VERROUS, NOTE, DECISION, ROULE, FUT_ROULE, IMPRIMEES };
         std::int64_t ech = ech_mesure_;
         Genre genre = MESURE;
         int qui = 0;
@@ -1070,6 +1078,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
         if (live_.roule()) comparer(instant_du_roulement().ech, ROULE, 0, 0);
         for (int i = 0; i < nb_rouleaux_; i++)
             if (m_->vit(rouleaux_[z(i)].voie)) comparer(instant_du_rouleau(rouleaux_[z(i)]).ech, FUT_ROULE, i, static_cast<std::uint32_t>(i));
+        if (imprimees) comparer(croche_ < 0 ? debut_ : instant(static_cast<double>(croche_ * CROCHE_IMPRIMEE), 0).ech, IMPRIMEES, 0, 0);
         if (ech >= fin) break;
         curseur_ = std::max(curseur_, ech);
         switch (genre) {
@@ -1081,6 +1090,7 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
             case DECISION: break;
             case ROULE: dater(instant_du_roulement()); break;
             case FUT_ROULE: dater(instant_du_rouleau(rouleaux_[z(qui)])); break;
+            case IMPRIMEES: fraction_ = impulsion_ = 0; break;
         }
         switch (genre) {
             case TENUE: bon = finir_tenue(f, qui); break;
@@ -1091,10 +1101,28 @@ void Sequenceur::avancer(std::uint32_t n, FileEvenements& f) noexcept [[clang::n
             case DECISION: decider(qui); break;
             case ROULE: bon = rouler(f); break;
             case FUT_ROULE: bon = rouler(f, rouleaux_[z(qui)]); break;
+            case IMPRIMEES: bon = dire_les_imprimees(f); break;
         }
     }
     if (!bon) retenus_++;
     debut_ = lit_ ? fin : curseur_;     // le morceau a fini dans ce bloc : la place reste à sa fin
+}
+
+// File pleine, elles se redisent toutes : s'y retrouver deux fois à la même place ne change rien.
+bool Sequenceur::dire_les_imprimees(FileEvenements& f) noexcept [[clang::nonblocking]] {
+    const double ici = place_a(static_cast<double>(curseur_));
+    const double place_ = croche_ < 0 ? ici : static_cast<double>(croche_ * CROCHE_IMPRIMEE);
+    for (const std::uint8_t t : LES_PISTES) {
+        if (!m_->est_imprimee(t)) continue;
+        Evenement e;
+        e.sorte = Sorte::Imprime;
+        e.tranche = t;
+        e.rang = voie_joue(voie_de(t), place_) ? static_cast<std::uint16_t>(variation_a(t, place_)) : IMPRIMEE_MUETTE;
+        e.valeur = ici;
+        if (!dire(f, e)) return false;
+    }
+    croche_ = croche_ < 0 ? static_cast<std::int64_t>(std::floor(ici / CROCHE_IMPRIMEE + RIEN)) + 1 : croche_ + 1;
+    return true;
 }
 
 // --- Ce qu'on lui demande ------------------------------------------------------------------------

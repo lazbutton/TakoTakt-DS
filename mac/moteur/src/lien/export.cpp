@@ -38,7 +38,23 @@ void fermer(int& fd) {
 }  // namespace
 
 bool ExportAPart::lancer(std::vector<std::uint8_t> projet, const Demande& d, std::string& pourquoi) {
-    if (const std::string non = refus(d); !non.empty()) {
+    std::vector<std::string> mots = {"--rendre", "-", d.vers, "--messages", "--avance", "--frequence", std::to_string(d.frequence), "--format", std::to_string(d.bits)};
+    if (d.deroule) mots.emplace_back("--deroule");
+    else mots.insert(mots.end(), {"--mesures", std::to_string(d.mesures)});
+    if (d.pistes) mots.emplace_back("--pistes");
+    return partir(std::move(projet), d.vers, std::move(mots), pourquoi);
+}
+
+bool ExportAPart::imprimer(std::vector<std::uint8_t> projet, const AImprimer& d, std::string& pourquoi) {
+    std::string variations;
+    for (int v = 0; v < 8; v++)
+        if ((d.variations >> v & 1) != 0) variations += (variations.empty() ? "" : ",") + std::to_string(v);
+    return partir(std::move(projet), d.vers,
+                  {"--imprimer", "-", d.vers, "--avance", "--tranche", std::to_string(d.tranche), "--impulsions", std::to_string(d.impulsions), "--variations", variations}, pourquoi);
+}
+
+bool ExportAPart::partir(std::vector<std::uint8_t> projet, const std::string& vers, std::vector<std::string> mots, std::string& pourquoi) {
+    if (const std::string non = refus(vers); !non.empty()) {
         pourquoi = non;
         return false;
     }
@@ -49,11 +65,7 @@ bool ExportAPart::lancer(std::vector<std::uint8_t> projet, const Demande& d, std
             for (int k = 0; k < 2; k++) fermer(t[k]);
         return false;
     }
-    std::vector<std::string> mots = {ce_programme(), "--rendre", "-", d.vers, "--messages", "--avance",
-                                     "--frequence", std::to_string(d.frequence), "--format", std::to_string(d.bits)};
-    if (d.deroule) mots.emplace_back("--deroule");
-    else mots.insert(mots.end(), {"--mesures", std::to_string(d.mesures)});
-    if (d.pistes) mots.emplace_back("--pistes");
+    mots.insert(mots.begin(), ce_programme());
     std::vector<char*> argv;
     for (std::string& m : mots) argv.push_back(m.data());
     argv.push_back(nullptr);
@@ -96,7 +108,7 @@ bool ExportAPart::lancer(std::vector<std::uint8_t> projet, const Demande& d, std
     fcntl(dit_, F_SETFL, O_NONBLOCK);
     part_ = 0;
     recu_.clear();
-    vers_ = d.vers;
+    vers_ = vers;
     return true;
 }
 

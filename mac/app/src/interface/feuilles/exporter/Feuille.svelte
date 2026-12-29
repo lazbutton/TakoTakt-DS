@@ -34,7 +34,8 @@
   const formats = $derived(formatsPour(choix, fichier.format));
 
   /** Un plugin qui manque ou ne s'est pas chargé n'est pas dans le fichier : l'export est ce qu'on entend. */
-  const sans = $derived(atelier.plugins.muets(atelier.projet));
+  // (D'un bras imprimé, on a ce qu'il joue.)
+  const sans = $derived(atelier.plugins.muets(atelier.projet).filter((x) => !atelier.impressions.joue(x.tranche)));
   const scenes = $derived(atelier.valeur(auMorceau('morceau.nb_scenes')));
   const fichiers = $derived(fichiersDesPistes(atelier.projet).length);
   const dit = $derived({

@@ -22,7 +22,7 @@ ESSAI(sequence_chaque_reglage_du_morceau_a_sa_place) {
         const std::string_view id = r.id;
         const std::string_view module = id.substr(0, id.find('.'));
         const bool a_nous = module == "morceau" || module == "accord" || module == "scene" || module == "motif" || module == "pas" ||
-                            module == "frappe" || module == "fut_jeu" || id == "tranche.muet" || id == "tranche.solo" || id == "piste.sorte";
+                            module == "frappe" || module == "fut_jeu" || id == "tranche.muet" || id == "tranche.solo" || id == "piste.sorte" || id == "piste.imprime";
         const int tranche = r.portee == reg::Portee::pas || r.portee == reg::Portee::piste || r.portee == reg::Portee::tranche ? 2
                             : (r.portee == reg::Portee::frappe || r.portee == reg::Portee::fut ? 4 : 255);
         const bool attendu = a_nous && !r.retire && !ailleurs.contains(id);

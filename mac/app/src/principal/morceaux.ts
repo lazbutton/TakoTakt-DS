@@ -330,7 +330,7 @@ export class Morceaux {
   private async attendre(pret: Pret, cible: string, pourquoi: SansReponse): Promise<Echec> {
     await this.nePlusAttendre(cible);
     this.attentes.set(cible, pret);
-    this.dire(`${basename(cible)} attend : ${pourquoi.message}`);
+    this.dire(`${basename(cible)} is waiting: ${pourquoi.message}`);
     return echec('attend', pourquoi);
   }
   /** Ce qui attendait pour cette place n'a plus à y aller : plus neuf vient d'y arriver, ou attend à son tour. */
@@ -346,7 +346,7 @@ export class Morceaux {
         await this.reprendreUn(pret.billet);
         this.attentes.delete(cible);
       } catch (e) {
-        this.dire(`${basename(cible)} attend encore : ${String(e)}`);
+        this.dire(`${basename(cible)} is still waiting: ${String(e)}`);
         return;
       }
     }
@@ -526,7 +526,7 @@ export class Morceaux {
       const cible = await cheminLibre(dossier, second, EXTENSION);
       try {
         await copyFile(fichier, cible, 1 /* COPYFILE_EXCL */);
-        this.dire(`${nom} : une autre version, gardée sous ${basename(cible)}`);
+        this.dire(`${nom}: another version, kept as ${basename(cible)}`);
         return;
       } catch (e) {
         if (codeDe(e) !== 'EEXIST') throw e;
@@ -561,7 +561,7 @@ export class Morceaux {
           if (e === null) ok(sortie);
           else if (e.killed === true) non(new SansReponse('atelier-moteur: no answer in time'));
           else {
-            this.dire(`atelier-moteur ne sait pas ${args[0] ?? ''} : ${e.message.split('\n')[0] ?? ''}`);
+            this.dire(`atelier-moteur does not know ${args[0] ?? ''}: ${e.message.split('\n')[0] ?? ''}`);
             ok(null);
           }
         },
@@ -627,7 +627,7 @@ export class Morceaux {
       await this.alleger();
     } catch (e) {
       // Un disque plein : le morceau, lui, est écrit.
-      this.dire(`la version d'avant ne s'est pas gardée : ${String(e)}`);
+      this.dire(`the version before could not be kept: ${String(e)}`);
     }
   }
   /** Toutes les versions ensemble ne prennent pas plus que leur part : les plus vieilles s'en vont. */
@@ -798,7 +798,7 @@ export class Morceaux {
         await rm(ici, { force: true });
         await this.lancer(['--resolus', join(dossier, basename(morceau)), empreinte]);
       } catch (e) {
-        this.dire(`un conflit d'iCloud attend : ${String(e)}`);
+        this.dire(`an iCloud conflict is waiting: ${String(e)}`);
       }
     }
   }

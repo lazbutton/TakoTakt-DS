@@ -193,6 +193,8 @@ export function motDe(o: Operation, p: Projet): string {
     case 'poser_fil':
     case 'dessiner':
       return 'LINK';
+    case 'imprimer':
+      return 'PRINT';
     case 'poser_son':
       return 'SOUND';
     case 'poser_fut':

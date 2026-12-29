@@ -270,8 +270,10 @@ const avecLesPerdus = (pas: readonly Pas[], partis: readonly Pas[]): readonly Pa
       });
 
 /** Cette piste, sans ce qu'elle a laissé ailleurs. */
-export const sansGardes = (piste: Piste, ni?: 'synthe'): Piste =>
-  Object.fromEntries(Object.entries(piste).filter(([cle]) => cle !== 'gardes' && cle !== ni)) as unknown as Piste;
+export const sansGardes = (piste: Piste, ...ni: readonly ('synthe' | 'imprime')[]): Piste =>
+  Object.fromEntries(
+    Object.entries(piste).filter(([cle]) => cle !== 'gardes' && !(ni as readonly string[]).includes(cle)),
+  ) as unknown as Piste;
 
 const avecGarde = (g: Gardes, sorte: Sorte, garde: GardeDeSorte | null): Gardes => {
   const reste = Object.fromEntries(Object.entries(g).filter(([s]) => s !== sorte)) as Gardes;
@@ -368,7 +370,8 @@ export function enSorte(p: Projet, tranche: number, vers: number, sorte: Sorte, 
     });
 
   const commun = {
-    ...sansGardes(piste, 'synthe'),
+    // (Son impression était celle de l'autre type.)
+    ...sansGardes(piste, 'synthe', 'imprime'),
     effets,
     ...(synthe && { synthe }),
     pas,
