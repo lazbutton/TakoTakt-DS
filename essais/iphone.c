@@ -39,7 +39,6 @@
 
 #include "../ios/TakoTaktDS/Pont.h"
 #include "../ios/TakoTaktDS/console.h"
-#include "../ios/TakoTaktDS/liste.h"
 #include "../source/coeur/ensemble.h"
 #include "../source/coeur/grain.h"
 #include "../source/coeur/rtpmidi.h"
@@ -1083,29 +1082,31 @@ static void essai_console(void)
     VERIFIER(n > 0, "aucune image publiée");
     VERIFIER(non_noirs(haut) > 1000 && non_noirs(bas) > 1000, "écrans noirs : %d, %d pixels allumés",
              non_noirs(haut), non_noirs(bas));
-    // La liste de dessin, ce que la coque redessine à la définition de
-    // l'iPhone : le fond d'abord, des textes, et tout l'écran à dessiner à la
-    // première lecture.
-    static tako_element_t elements[TAKO_ELEMENTS_MAX];
-    static char textes[TAKO_TEXTES_MAX];
-    uint32_t numeros[2] = { 0, 0 };
+    // Les écrans tracés à la définition de l'iPhone (crayon.c) : rien tant que
+    // la coque ne l'a pas dite ; puis tout l'écran, bande par bande, en
+    // couleurs, à la première lecture, et rien de plus à la seconde.
+    enum { FIN_L = 1179, FIN_H = 884 };
+    static uint32_t fins[2][FIN_L * FIN_H];
+    static uint32_t numeros[2][TAKO_BANDES];
+    {
+        tako_etat_t etat = { { 0, 0, 0, 0 }, 0, 0, false };
+        VERIFIER(tako_bandes(0, numeros[0], fins[0], FIN_L, FIN_H, &etat) == 0, "des bandes avant toute définition");
+    }
+    tako_definition(FIN_L, FIN_H);
+    tirer(APPEL, 0.3, &hors);
     for (int e = 0; e < 2; e++)
     {
         tako_etat_t etat = { { 0, 0, 0, 0 }, 0, 0, false };
-        int nb = tako_liste(e, &numeros[e], elements, TAKO_ELEMENTS_MAX, textes, TAKO_TEXTES_MAX, &etat);
-        int ecrits = 0;
-        for (int i = 0; i < nb; i++)
-            ecrits += elements[i].op == TAKO_E_TEXTE && elements[i].b > 0
-                      && strlen(textes + elements[i].a) == (size_t)elements[i].b;
-        VERIFIER(nb > 20 && numeros[e], "pas de liste de dessin pour l'écran %d : %d éléments", e, nb);
-        VERIFIER(nb > 0 && elements[0].op == TAKO_E_RECT && elements[0].l == 256 && elements[0].h == 192,
-                 "la liste de l'écran %d ne commence pas par le fond", e);
-        // (en haut, au départ : le logo, son nom et sa devise)
-        VERIFIER(ecrits >= 2, "la liste de l'écran %d n'a que %d textes", e, ecrits);
-        VERIFIER(etat.sale.x0 == 0 && etat.sale.y0 == 0 && etat.sale.x1 == 256 && etat.sale.y1 == 192,
-                 "la première lecture de l'écran %d ne demande pas de tout dessiner", e);
-        VERIFIER(etat.accent && etat.blanc && !etat.live, "l'état lu avec la liste : accent %04X, blanc %04X, Live %d",
+        uint32_t neuves = tako_bandes(e, numeros[e], fins[e], FIN_L, FIN_H, &etat);
+        int allumes = 0;
+        for (int i = 0; i < FIN_L * FIN_H; i++)
+            allumes += (fins[e][i] & 0xFFFFFF) != 0;
+        VERIFIER(neuves == (1u << TAKO_BANDES) - 1, "la première lecture de l'écran %d ne donne pas toutes ses bandes : %06X",
+                 e, (unsigned)neuves);
+        VERIFIER(allumes > 10000, "l'écran fin %d est presque noir : %d pixels allumés", e, allumes);
+        VERIFIER(etat.accent && etat.blanc && !etat.live, "l'état lu avec les bandes : accent %04X, blanc %04X, Live %d",
                  etat.accent, etat.blanc, etat.live);
+        VERIFIER(tako_bandes(e, numeros[e], fins[e], FIN_L / 2, FIN_H / 2, &etat) == 0, "des bandes d'une autre définition");
     }
     char projets[1300];
     snprintf(projets, sizeof(projets), "%s/Documents/takotakt/projets", racine);
@@ -1145,13 +1146,13 @@ static void essai_console(void)
     VERIFIER(ecart > -2048 && ecart < 2048, "%u trames rendues pour %u tirées", (unsigned)rendues,
              (unsigned)(tirees - avant));
     VERIFIER(tako_ecrans(n, haut, bas) != n, "les écrans ne changent plus en lecture");
-    // En lecture, la liste du haut change aussi, et dit où : pas tout l'écran
-    // à chaque image (une seconde lecture, sitôt après, ne trouve rien ou peu).
+    // En lecture, les écrans fins changent aussi, et ne donnent que ce qui a
+    // changé (une seconde lecture, sitôt après, ne trouve rien ou peu).
     tako_etat_t etat = { { 0, 0, 0, 0 }, 0, 0, false };
-    uint32_t avant_lecture = numeros[0];
-    int nb = tako_liste(0, &numeros[0], elements, TAKO_ELEMENTS_MAX, textes, TAKO_TEXTES_MAX, &etat);
-    VERIFIER(nb > 20 && numeros[0] != avant_lecture, "la liste du haut ne change pas en lecture : %d éléments", nb);
-    VERIFIER(etat.sale.x0 < etat.sale.x1 && etat.sale.y0 < etat.sale.y1, "rien à redessiner en lecture");
+    uint32_t neuves = tako_bandes(0, numeros[0], fins[0], FIN_L, FIN_H, &etat);
+    VERIFIER(neuves != 0, "l'écran fin du haut ne change pas en lecture");
+    neuves = tako_bandes(0, numeros[0], fins[0], FIN_L, FIN_H, &etat);
+    VERIFIER(__builtin_popcount(neuves) < TAKO_BANDES / 2, "tout l'écran du haut à refaire d'une lecture à l'autre : %06X", (unsigned)neuves);
 
     // L'app passe derrière : la coque demande 150 ms d'avance, puis l'écran
     // verrouillé, iOS tire de gros morceaux. Aucun décrochage, l'anneau a
@@ -1766,10 +1767,6 @@ int main(int argc, char **argv)
     essai_maximum();
     essai_sample_fin();
     essai_console();
-    // Dans la vraie boucle (un écran par image), chaque liste rejouée en
-    // pixels a redonné l'écran.
-    VERIFIER(liste_essai_rejouees() > 50 && liste_essai_ecarts() == 0, "%d listes rejouées, %d ne redonnent pas l'écran",
-             liste_essai_rejouees(), liste_essai_ecarts());
     printf("%d essais, %d échecs\n", essais, echecs);
     vider(racine);
     rmdir(racine);

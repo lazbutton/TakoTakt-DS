@@ -706,6 +706,11 @@ void ui_init(projet_t *projet, config_t *config)
     keysSetRepeat(20, 5);
 }
 
+#ifdef CRAYON_FIN
+// L'app iPhone (ios/TakoTaktDS/crayon.c) : ses touches tenues s'allument de l'accent en Compo, en blanc en Live.
+bool ui_en_live(void) { return live(); }
+#endif
+
 #ifdef ESSAI_HOTE
 // Pour le banc d'essai (essais/interface.c)
 int ui_essai_page(void) { return U.page; }

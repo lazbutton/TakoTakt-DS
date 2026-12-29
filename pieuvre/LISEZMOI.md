@@ -4,7 +4,7 @@ Le même jeu, dessiné au trait fin, avec la pieuvre. Les pages, les places, les
 
 Dans le menu de la DS, son icône est la pieuvre ; l'ancienne garde le T en pads.
 
-Elle ne concerne que la DS : l'iPhone, l'iPad et la 3DS gardent leur interface.
+Depuis le 29 décembre 2026, c'est aussi l'interface de l'app iPhone, tracée à la définition du téléphone ([`LISEZMOI.md`](../LISEZMOI.md), « Sur l'iPhone, sans émulateur »). L'iPad mini et la 3DS gardent la leur.
 
 ## Lire l'écran
 

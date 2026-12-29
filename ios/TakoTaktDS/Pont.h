@@ -1,11 +1,12 @@
 // TakoTakt DS sur l'iPhone : ce que la coque Swift appelle.
 //
-// Le reste est le code de la DS (source/coeur, source/ds/ui.c, dessin.c,
-// images.c, stockage.c) sur une console sans matériel : console.c (la
+// Le reste est le code de la DS (source/coeur, source/ds, la nouvelle interface
+// de pieuvre/source) sur une console sans matériel : console.c (la
 // boucle de source/main.c, les touches, les écrans, la carte), son.c
 // (l'horloge, le son, la mesure du processeur), reseau_iphone.c (le Wi-Fi
 // de l'iPhone et les prises UDP de la DS : la session du Mac, l'ensemble),
-// maj.c (la mise à jour de l'app), coque.c (importer, partager).
+// maj.c (la mise à jour de l'app), coque.c (importer, partager), crayon.c (les
+// écrans tracés à la définition de l'iPhone).
 //
 // L'app a un second jeu, TakoTakt Lab, dans une bibliothèque à part (la cible
 // TakoTaktLab : ios/TakoTaktLab/, labo/source/ et le cœur compilé pour lui).
@@ -63,7 +64,17 @@ void tako_stylet(bool appuye, int x, int y);
 // « vue » est prête ; rend le numéro de la dernière.
 uint32_t tako_ecrans(uint32_t vue, uint32_t *haut, uint32_t *bas);
 
-// La liste de dessin (liste.c) : ce que l'interface dessine sur un écran, en
+// Les écrans de TakoTakt DS à la définition de l'iPhone (crayon.c). La coque dit
+// combien de pixels de l'iPhone prend un écran ; la console retrace tout à cette
+// taille. Puis, à chaque image, elle prend ce qui a changé, par bandes de toute
+// la largeur, de haut en bas : TAKO_BANDES par écran.
+#define TAKO_BANDES 24
+#define TAKO_LARGEUR_MAX 2048
+#define TAKO_HAUTEUR_MAX 1536
+void tako_definition(int largeur, int hauteur);
+int tako_bande_haut(int bande, int hauteur);    // la première rangée d'une bande ; TAKO_BANDES : la hauteur
+
+// La liste de dessin (liste.c), celle du Lab : ce que son interface dessine sur un écran, en
 // pixels de la DS, pour le redessiner à la définition de l'iPhone. Le premier
 // élément est le fond ; les suivants se dessinent dans l'ordre, par-dessus.
 enum
@@ -109,6 +120,12 @@ typedef struct
 
 #define TAKO_ELEMENTS_MAX 4096
 #define TAKO_TEXTES_MAX 32768
+
+// Les bandes de l'écran (0 : celui du haut) plus récentes que « vues », leurs
+// numéros (0 : jamais vue), copiées à leur place dans « pixels » (largeur ×
+// hauteur, 0xFFRRVVBB) ; rend lesquelles, un bit par bande, et l'état si une au
+// moins. Rien tant que la console n'est pas à cette définition.
+uint32_t tako_bandes(int ecran, uint32_t vues[TAKO_BANDES], uint32_t *pixels, int largeur, int hauteur, tako_etat_t *etat);
 
 // La liste de l'écran (0 : celui du haut), copiée si elle n'est plus celle
 // de *numero (0 : jamais lue), qui devient le sien ; rend le nombre
