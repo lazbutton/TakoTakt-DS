@@ -49,7 +49,7 @@ export const JOUER = {
     annuler: 'Cancel',
     duDebut: 'Play from start',
     depart: 'When a launched scene starts',
-    departs: ['next bar', 'next 4 bars', 'at end'],
+    departs: ['next bar', 'next 4 bars', 'at end', 'next 8 bars'],
   },
   faders: {
     titre: 'Faders',

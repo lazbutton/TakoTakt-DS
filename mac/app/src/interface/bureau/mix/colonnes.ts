@@ -41,7 +41,7 @@ export const RANGEE = 24;
 /** Au-dessus de la course d'un fader : son nombre. */
 const SUR_LE_FADER = 20;
 
-interface Colonne {
+export interface Colonne {
   readonly cx: number;
   readonly l: number;
   /** null : une place sans bras. */
@@ -149,12 +149,13 @@ export function uneLigne(
 
 // --- Les volumes ------------------------------------------------------------------------------------------------------
 
-export function volumes(X: Contexte, l: number, h: number): void {
+/** « colonnes » : celles de MIX, ou celles de LIVE, sous les siennes. */
+export function volumes(X: Contexte, l: number, h: number, colonnes = lesColonnes(l)): void {
   const { E } = X;
   lib(E, 0, 0, T.rangees.volume, { n: MOT });
   const [haut, bas] = [SUR_LE_FADER, h - 2];
   const course = bas - haut;
-  for (const c of lesColonnes(l)) {
+  for (const c of colonnes) {
     const { tranche: t, cx } = c;
     if (t === null) continue;
     const g = leVolume(t);
@@ -199,12 +200,12 @@ export function volumes(X: Contexte, l: number, h: number): void {
 
 /** Deux rangées. */
 export const BOUTONS = 44;
-export function boutons(X: Contexte, l: number, h: number): void {
+export function boutons(X: Contexte, l: number, h: number, colonnes = lesColonnes(l)): void {
   const { E } = X;
   const r = h / 2;
   lib(E, 0, r / 2 - 4, T.rangees.couper, { n: MOT });
   lib(E, 0, 1.5 * r - 4, T.rangees.seule, { n: MOT });
-  for (const c of lesColonnes(l)) {
+  for (const c of colonnes) {
     const { tranche: t, cx } = c;
     if (t === null) continue;
     const bras = c.place > 0;

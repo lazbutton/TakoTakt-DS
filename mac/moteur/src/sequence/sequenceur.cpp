@@ -1335,7 +1335,13 @@ void Sequenceur::cesser(bool fini) noexcept [[clang::nonblocking]] {
 // Le premier temps de la première mesure pas encore commencée dont le rang dans la scène qui joue est un multiple de ce que
 // dit morceau.depart.
 std::int64_t Sequenceur::prochain_depart() const noexcept [[clang::nonblocking]] {
-    const std::int64_t tous_les = m_->depart == 0 ? 1 : (m_->depart == 1 ? 4 : std::max<int>(m_->scenes[z(scene_)].cycle, 1));
+    std::int64_t tous_les = 1;
+    switch (m_->depart) {
+        case 1: tous_les = 4; break;
+        case 2: tous_les = std::max<int>(m_->scenes[z(scene_)].cycle, 1); break;
+        case 3: tous_les = 8; break;
+        default: break;
+    }
     const std::int64_t n = std::max<std::int64_t>(mesure_ - scene_debut_, 0);
     return scene_debut_ + (n + tous_les - 1) / tous_les * tous_les;
 }

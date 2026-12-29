@@ -10,7 +10,7 @@ export const FICHE = {
   titre: 'LIVE · SCENES', figure: 'une grande roue',
   molettes: [
     { nom: 'NEXT', choix: SCENES.map((s) => s.nom), app: 'la scène qui suit', clic: 'la lancer' },
-    { nom: 'WHEN', choix: ['BAR', '4 BARS', 'END'], app: 'quand elle part', clic: 'revient à END' },
+    { nom: 'WHEN', choix: ['BAR', '4 BARS', 'END', '8 BARS'], app: 'quand elle part', clic: 'revient à END' },
     { nom: 'BARS', de: 1, a: 64, app: 'scene.mesures, celle qui joue', clic: 'revient à 16' },
     { nom: 'ENERGY', de: -50, a: 50, app: 'l’énergie de la batterie dans la scène qui joue', clic: 'revient à 0' },
   ],
@@ -37,7 +37,7 @@ function cabine(T, x, y, n, g = 0) {
 export function dessiner(T, { v, actif, noms, joue, fait }, t) {
   const [suit, quand, mesures, energie] = v, libre = actif < 0, N = noms.length, part = (i, k = 0.45) => (libre || actif === i ? 1 : k);
   // le départ : à la mesure qui vient, à la prochaine de quatre, ou à la fin
-  const ici = Math.min(fait, mesures), depart = Math.min(mesures, quand === 0 ? Math.floor(ici) + 1 : quand === 1 ? (Math.floor(ici / 4) + 1) * 4 : mesures), reste = Math.max(0, Math.ceil(depart - ici));
+  const ici = Math.min(fait, mesures), depart = Math.min(mesures, quand === 0 ? Math.floor(ici) + 1 : quand === 1 ? (Math.floor(ici / 4) + 1) * 4 : quand === 3 ? (Math.floor(ici / 8) + 1) * 8 : mesures), reste = Math.max(0, Math.ceil(depart - ici));
   // une cabine de plus en une scène ; si l'on part plus tôt, ou plus loin, la roue se rattrape dans la dernière mesure
   const saut = (((suit - joue) % N) + N) % N || N, place = joue + ici / mesures + (saut - depart / mesures) * lisse(1 - (depart - ici)), angle = (k) => (place - k) / N;
   const coup = frappe(0, t), eclat = Math.exp(-coup.age * 0.6);
@@ -76,7 +76,7 @@ export function dessiner(T, { v, actif, noms, joue, fait }, t) {
 export function cachette(T, { v, noms, joue, fait }, t, vie) {
   if (vie <= 0) return;
   // la même place que dans `dessiner`
-  const [suit, quand, mesures] = v, N = noms.length, ici = Math.min(fait, mesures), depart = Math.min(mesures, quand === 0 ? Math.floor(ici) + 1 : quand === 1 ? (Math.floor(ici / 4) + 1) * 4 : mesures), saut = (((suit - joue) % N) + N) % N || N;
+  const [suit, quand, mesures] = v, N = noms.length, ici = Math.min(fait, mesures), depart = Math.min(mesures, quand === 0 ? Math.floor(ici) + 1 : quand === 1 ? (Math.floor(ici / 4) + 1) * 4 : quand === 3 ? (Math.floor(ici / 8) + 1) * 8 : mesures), saut = (((suit - joue) % N) + N) % N || N;
   const place = joue + ici / mesures + (saut - depart / mesures) * lisse(1 - (depart - ici)), k = [3, 5, 2, 6, 4].map((q) => (joue + q) % N).find((q) => q !== suit && q !== joue); if (k === undefined) return;
   const [x, y] = sur(...C, R, (place - k) / N).map((q) => grille(q)), bord = y + 4, cligne = frappe(0, t).age < 0.7 && Math.floor(fait) % 2 ? 'clos' : 'ouverts';
   T.cacher(T.hd ? cadre(x - 3.7, y - 0.2, 8.4, 9) : cadre(x - 5, y - 4, 11, 13)); T.fenetre(0, 0, 127, bord);
