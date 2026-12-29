@@ -6,12 +6,14 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 
 ### Vague 3 et la fin
 
-- **Le plan est fini** le 29 décembre à 20 h 30 : ses vingt-cinq fiches sont écrites et réunies. **Pas encore installée** : l'app d'Applications est celle de la vague 2, et ta DS n'a pas la ROM qui reçoit. Rien n'est poussé.
+- **Le plan est fini** le 29 décembre à 20 h 30 : ses vingt-cinq fiches sont écrites et réunies. **Installée** le même soir à 20 h 52 (b1f50213), sur ton « Oui, installe-la », tes onze morceaux copiés avant et essayés dans l'app empaquetée, toutes les pages ouvertes : rien ne s'y écrit. Ta DS n'a pas encore la ROM qui reçoit. Rien n'est poussé.
 - **La grande passe** (S661), sur la réunion avec l'iPhone : le moteur, 865 essais et 36 des contrats ; 3 069 essais de l'app sans fenêtre ; 149 fichiers devant la vraie app, 1 230 essais ; les trois jeux, 78 programmes. Quinze morceaux à l'octet près comme avant la vague 2. Quatorze essais ont raté en route, tous expliqués et repassés :
   - deux défauts de l'app : les spectres de l'ancienne fenêtre, qu'un correctif du pilote avait éteints (ab21d589) ; l'iPad debout, qui dépassait de 4 points parce que la nouvelle fenêtre change l'ordre des feuilles de style (eea71e8c) ;
   - une course, dite à la session de l'iPhone, qui la corrige : une case touchée moins de 60 ms après une scène ne part pas ;
   - le reste était dans les essais : une liste, un compte, une attente, une place dans un fichier.
-- **Reste à passer** : le moteur sous les sanitaires (la mémoire, le temps réel), quand la machine sera branchée. Un export imprimé se compare à un écart, pas à l'octet : le décodeur AAC d'Apple rend deux sons possibles, à −90 dB l'un de l'autre.
+- **Le moteur sous les sanitaires**, passé le même soir à 22 h : 849 essais pour la mémoire, 849 pour le temps réel, 0 échec.
+- **La base des deux apps** est la réunion du Mac et de l'iPhone (99f847b5). L'app installée n'a pas encore ce qu'elle ajoute : ce qu'on vient de demander au moteur est retenu jusqu'à sa réponse (`etat/demande.ts`), ce qui corrige les touchers trop rapprochés. Pas encore passée dans le simulateur d'iOS.
+- **À savoir** : un export imprimé se compare à un écart, pas à l'octet : le décodeur AAC d'Apple rend deux sons possibles, à −90 dB l'un de l'autre.
 - **À trancher par toi** : les lignes « manque » d'`app/src/interface/bureau/RESTE.md`, et trois options des anciennes pages Contrôleurs (la force des lumières, le clavier qui joue toujours la mélodie, les notes ramenées dans la gamme), qui agissent encore mais ne se changent que dans l'ancienne fenêtre.
 - **La vague 3 est lancée** le 29 décembre vers 15 h 30, sur ton « C'est parfait ! continue et fini », et la fin (S660, S661) la suit sans autre arrêt. LIVE (S630, S631) par la session de la grille ; les trois colonnes puis les contrôleurs (S653, S632) par celle du panneau, dans cet ordre parce que S632 attend S630 ; la DS qui reçoit (S652) par celle du moteur.
 - **S630 est faite** et réunie (f82ede54) : LIVE, les scènes par les bras, et le départ à 8 mesures, que le moteur ne savait pas. Ce que l'écran annonce part à la mesure dite, mesuré. L'iPhone d'aujourd'hui garde ce départ et part à la fin du cycle ; la DS le reçoit à 4. Quinze morceaux à l'octet près comme avant.
