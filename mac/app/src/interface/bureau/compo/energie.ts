@@ -7,15 +7,18 @@ import { atelier } from '../../etat/atelier.svelte';
 import { live } from '../../etat/live.svelte';
 import { KIT as T } from '../../textes/bureau-batterie';
 import { bureau } from '../etat.svelte';
+import { idee } from '../harmonie/idee.svelte';
 import type { Contexte } from '../page';
 import type { Groupe } from '../panneaux/reglage/groupe';
 import { LARGEUR, poserUneLigne } from '../panneaux/reglage/ligne';
-import { BLANC, bouton, couleurDuBras, grain, sous } from '../traits';
+import { BLANC, bouton, couleurDuBras, grain, lib, MOT, sous } from '../traits';
 import { jeu } from './jeu.svelte';
 
 export const ENERGIE = 46;
 /** « FILL EVERY » demande un peu plus large que les autres. */
 const LARGE_FILL = 72;
+/** La case de WRITE IT DOWN. */
+const LARGE_MOT = 92;
 /** À moins de tant du milieu, l'énergie s'y arrête : elle dit alors « comme c'est écrit ». */
 const AIMANT = 2;
 
@@ -28,6 +31,7 @@ const groupe = (tranche: number): Groupe => ({
     return [
       {
         ...energie,
+        id: IDS[0],
         nom: T.energie,
         dit: v === 0 ? T.ecrit : v > 0 ? `+${v}` : String(v),
         ecrire(place, depart) {
@@ -40,7 +44,7 @@ const groupe = (tranche: number): Groupe => ({
               : regler(energie.adresse, net);
         },
       },
-      { ...relance, nom: T.tousLes, dit: T.combien[relance.place] ?? '' },
+      { ...relance, id: IDS[1], nom: T.tousLes, dit: T.combien[relance.place] ?? '' },
     ];
   },
 });
@@ -59,7 +63,7 @@ export function energie(X: Contexte, l: number, h: number): void {
 
   // Un fill ne se tient que sur la batterie : c'est le seul kit que le moteur relance à la main.
   const x = LARGEUR + LARGE_FILL + 10;
-  const large = Math.min(112, (l - x) / 2);
+  const large = 104;
   const peut = t === BATTERIE;
   const tenu = live.fill !== null && peut;
   bouton(X, x, 0, large, h, T.tenir, peut ? () => undefined : null, {
@@ -75,8 +79,19 @@ export function energie(X: Contexte, l: number, h: number): void {
   });
   // Celui qui vient seul finit la mesure qui joue : jusque-là, il attend.
   if (jeu.fill !== null && !tenu) sous(X.E, x, x + 30, h / 2 + 9.5, { attend: true });
-  bouton(X, x + large, 0, l - x - large, h, T.ecrire, sienne === 0 && jeu.energie === 0 ? null : () => jeu.ecrire(), {
-    nom: 'écrire l’énergie',
-    a: 'g',
-  });
+  bouton(
+    X,
+    x + large,
+    0,
+    LARGE_MOT,
+    h,
+    T.ecrire,
+    idee.tient || (sienne === 0 && jeu.energie === 0) ? null : () => jeu.ecrire(),
+    {
+      nom: 'écrire l’énergie',
+      a: 'g',
+    },
+  );
+  // De qui sont ces réglages : ceux du dessous sont d'un coup, ceux-ci de tout le kit.
+  lib(X.E, l, h / 2 - 3, T.toutLeKit, { a: 'd', n: MOT, z: 1.25 });
 }

@@ -27,6 +27,7 @@ describe('ce que montrent les panneaux', () => {
     expect(ids(leMotif(0))).toEqual(['SPEED', 'SWING', 'HUMAN', 'OCTAVE', 'STRUM']);
     expect(ids(leMotif(1))).toEqual(['SPEED', 'SWING', 'HUMAN', 'OCTAVE']);
     expect(ids(leMotif(2))).toEqual(['SPEED', 'SWING', 'HUMAN', 'OCTAVE', 'ORDER', 'RANGE']);
+    // ENERGY et FILL EVERY d'un kit sont sous sa grille (compo/energie.ts).
     expect(ids(leMotif(4))).toEqual(['SPEED', 'SWING', 'HUMAN']);
     expect(leMotif(9).lire(DEPART)).toEqual([]);
   });

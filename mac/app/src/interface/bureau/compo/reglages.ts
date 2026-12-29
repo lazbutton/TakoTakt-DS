@@ -9,17 +9,21 @@ import { montrer, type Montre } from '../../bras/sound/montre';
 import { atelier } from '../../etat/atelier.svelte';
 import { pageDUnPas } from '../../pupitre/pages';
 import { PAS } from '../../textes/bras-pas';
+import { KIT } from '../../textes/bureau-batterie';
 import { GRILLE as T } from '../../textes/bureau-grille';
 import { bureau } from '../etat.svelte';
 import type { Actes, Contexte, Geste } from '../page';
-import { couleurDuBras } from '../traits';
+import { coupe, couleurDuBras, FAIBLE, lib, MOT } from '../traits';
 import { ecriture } from './etat.svelte';
+import { nomDuFut } from './kit';
 import {
   allonger,
   changerDeTranche,
   auPas,
+  futDe,
   idsDe,
   joue,
+  pasDe,
   lire,
   mettre,
   rangDe,
@@ -105,6 +109,10 @@ export function reglages(X: Contexte, l: number, h: number): void {
   const cases = casesDe(v);
   const w = Math.min(LARGEUR, l / cases.length);
   for (const [i, c] of cases.entries()) dessinerUneCase(X, i * w - 4, 0, h, laMontre(v, k, c, ks.length === 0), sound.lieu, couleurDuBras(bureau.place), gestes(v, k, c) as ActesDUneCase); // prettier-ignore
+  if (v.sorte !== 'kit') return;
+  // Sur un kit, une rangée de plus au-dessus règle tous les fûts : celle-ci dit de quel coup elle est.
+  const dit = ks.length > 1 ? T.coups(ks.length) : KIT.unCoup(nomDuFut(atelier.projet.pistes[v.tranche], futDe(k)), pasDe(k) + 1); // prettier-ignore
+  lib(X.E, l, h / 2 - 3, coupe(dit, l - cases.length * w, 1.25), { a: 'd', n: ks.length === 0 ? FAIBLE : MOT, z: 1.25 }); // prettier-ignore
 }
 
 function laMontre(v: Vue, k: number, c: Case, vain: boolean): Montre {

@@ -2,9 +2,9 @@
 import { atelier } from '../../etat/atelier.svelte';
 import { nouveauGeste } from '../../composants/gestes';
 import { annoncer } from '../../etabli/annonces/annoncer';
+import { idee } from '../harmonie/idee.svelte';
 import type { Operation } from '../../../modele';
 import { PAS_PAR_VARIATION } from '../../../modele';
-import { idee } from '../harmonie/idee.svelte';
 import { entendre } from './entendre';
 import { ecriture } from './etat.svelte';
 import {
@@ -50,12 +50,13 @@ export function coller(): void {
   ecriture.ecrire(v, motif, nouveauGeste());
   ecriture.prendre(cs, true);
 }
-/** Les mêmes, juste après : au temps, à la mesure, selon ce qu'on a pris. La phrase s'allonge s'il n'y a plus de place. */
+/** Les mêmes, juste après : au temps, à la mesure, selon ce qu'on a pris. La phrase s'allonge s'il n'y a plus de place :
+ * une idée, elle, ne tient qu'une mesure. */
 export function doubler(): void {
+  if (idee.tient) return;
   const { vue: v, sel } = ecriture;
   const x = v === null ? null : copierDe(v, sel);
-  // Une idée ne tient qu'une mesure, et rien d'elle ne s'écrit avant KEEP : on n'allonge pas la phrase par-dessus.
-  if (v === null || x === null || idee.tient) return;
+  if (v === null || x === null) return;
   const ou = x.de + ecartDeDoublage(x.long);
   let ici = v;
   while (ou + x.long > ici.n && ici.n < 64) ici = faireMesures(ici, (2 * ici.n) / PAS_PAR_VARIATION).v;
@@ -94,8 +95,9 @@ function changerLaPhrase(avant: Vue, apres: Vue, motif: Motif): void {
   if (o !== null) atelier.faire(o, nouveauGeste());
 }
 export function mesures(m: number): void {
+  if (idee.tient) return;
   const v = ecriture.vue;
-  if (v === null || idee.tient || v.lus === m * PAS_PAR_VARIATION) return;
+  if (v === null || v.lus === m * PAS_PAR_VARIATION) return;
   const { v: apres, motif } = faireMesures(v, m);
   changerLaPhrase(v, apres, motif);
 }

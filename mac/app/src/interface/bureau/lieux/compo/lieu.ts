@@ -1,9 +1,7 @@
-// COMPO : ce que joue le bras choisi, et de quoi l'écrire. En haut la suite d'accords que tous suivent (../../harmonie/),
-// puis le dessin de la mesure ; dessous la ligne A B C D ; la
+// COMPO : ce que joue le bras choisi, et de quoi l'écrire. En haut le dessin de la mesure ; dessous la ligne A B C D ; la
 // grille d'une mélodie, d'une basse ou d'un kit, ou la bande de pas des accords, de l'arpège et d'une boucle ; les réglages du pas.
 // `compo` de la maquette (outils/maquettes_bureau/source/compo.js). Tout ce qui fait quelque chose est dans ../../compo/.
-//
-// À venir : ce qu'on joue en bas (S614).
+// La suite d'accords, l'idée et ce que montre le panneau de droite : ../../harmonie/. À venir : ce qu'on joue en bas (S614).
 import { bande } from '../../compo/bande';
 import { leDessin, pasDuDessin } from '../../compo/dessin';
 import { ecriture } from '../../compo/etat.svelte';
@@ -64,10 +62,10 @@ export const lieu: Lieu = {
     if (sorte === null) return [laSuite, dessin, laLigne];
     const yg = yl + LIGNE + SOUS_LA_LIGNE;
     const kit = sorte === 'kit';
-    // Sous un kit, une rangée de plus : ce qui charge et allège son rythme.
-    const ye = b.y + b.h - ENERGIE;
-    const yr = (kit ? ye - 2 : b.y + b.h) - REGLAGES;
-    const h = yr - SUR_LES_REGLAGES - yg;
+    // Les réglages du pas ont la même place pour tous les bras. Au-dessus, sous la grille d'un kit : ce qui le charge et l'allège.
+    const yr = b.y + b.h - REGLAGES;
+    const ye = yr - 4 - ENERGIE;
+    const h = (kit ? ye - 2 : yr - SUR_LES_REGLAGES) - yg;
     const enLignes = sorte === 'note' || sorte === 'degre';
     return [
       laSuite,
