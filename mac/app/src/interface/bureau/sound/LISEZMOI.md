@@ -35,6 +35,6 @@ Ce qui fait bouger, et comparer (S621) :
 - **Le point sur une jauge** suit les LFO et le kick. Ce que valent l'enveloppe et la force d'une note, le moteur ne le dit pas : pas de point.
 - **Le ruban** passe par `ecriture.ecrire` de COMPO : la phrase qu'on entend, et une idée qui attend se retouche. Un réglage qui ne va pas aux pas laisse la place à la force. Le bouton droit rend une note au son.
 - **Un fût de la DS joué tel quel** ignore ses molettes : le premier trait, le premier lien le passe en couches (`son.preparer`), du même « défaire ».
-- **Comparer** n'écrit rien : le son d'avant s'essaie, le bras baissé 30 ms avant (`atelier.enSourdine`). L'« avant » est le son tel qu'on l'a pris ou accepté ; il ne se garde pas avec le morceau.
+- **Comparer** n'écrit rien : le son d'avant s'essaie, le bras baissé 30 ms avant (`atelier.enSourdine`). L'« avant » est le son tel qu'on l'a pris ou accepté ; il ne se garde pas avec le morceau. Un bras qui change de type (un kit, un instrument, une boucle) l'oublie, une annulation comprise (`suivreLesTypes`).
 - **Le spectre** se demande par `regards` (`effets: tranche`), le temps que SOUND est là. Avant le fader ; rien d'un bras du côté DS.
 - **Une image** (`mac/build/bureau-sound-image-*.txt`) : 1,4 ms en lecture, 3,2 en réglant, à 2560 × 1440 comme au plus petit.

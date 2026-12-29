@@ -218,7 +218,7 @@ describe('dans COMPO', () => {
 /** Des gestes au hasard dans SOUND seul : ses étapes, ses effets, ses réglages, les bras, les fûts. */
 const auHasard = (combien: number): string => `(async () => {
   const { ecran, atelier, bureau, son } = ${ICI}, erreurs = [], vues = new Set();
-  let g = 6200, t = 3e7;
+  let g = ${Number(process.env['BUREAU_GRAINE'] ?? 6200)}, t = 3e7;
   // Mulberry32 : l'ancien tirage, trop grand pour un nombre de JavaScript, se répétait au bout de dix mille.
   const al = () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const dire = console.error;
@@ -391,6 +391,54 @@ describe('comparer', () => {
     await b.cliquer('réglage filtre1.coupure@0', { fois: 2 });
     expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'filtre1.coupure' })).toBe(ici);
     expect(await b.plaintes()).toEqual([]);
+  });
+
+  it('un bras qui change de type n’a plus de son d’avant, dans un sens, dans l’autre et en défaisant', async () => {
+    const b = await ouvrirLeBureau('sound-comparer-type');
+    // Un son sans origine, comme celui d'un morceau de la DS : rien d'autre que son type ne dit que ce n'est plus le même.
+    await b.app.page(`(() => { const a = ${A}, p = a.projet.pistes[${BASSE}];
+      a.faire({ op: 'poser_son', tranche: ${BASSE}, son: { ...p.son, origine: '' } }); ${ICI}.bureau.choisir(${BASSE}); })()`); // prettier-ignore
+    await b.cliquer('SOUND');
+    const changer = (sorte: string): Promise<unknown> =>
+      b.app.page(`(${A}.faire({ op: 'changer_sorte', tranche: ${BASSE}, sorte: ${s(sorte)} }), 0)`);
+    const kit = (): Promise<boolean> => b.app.page(`${A}.estUnKit(${BASSE})`);
+    /** Touche à son son, puis compare : c'est bien un son de ce type-là qui revient. */
+    const toucherEtComparer = async (): Promise<void> => {
+      await b.image();
+      const reglage = (await noms(b)).find((n) => /^réglage (fut_huit\.accord|osc1\.demi_tons)@/.test(n)) ?? '';
+      await b.tirer(reglage, 40, 0);
+      const q = await b.ou('comparer');
+      await b.souris('mousePressed', q.mx, q.my);
+      await b.attendre('le son d’avant', `${A}.essai !== null`);
+      await b.souris('mouseReleased', q.mx, q.my);
+      await b.attendre('le sien', `${A}.essai === null`);
+      expect(await b.plaintes()).toEqual([]);
+    };
+    await toucherEtComparer();
+    for (const [sorte, enKit] of [
+      ['batterie', true],
+      ['melodie', false],
+    ] as const) {
+      // prettier-ignore
+      await changer(sorte);
+      await b.image();
+      expect([await kit(), (await noms(b)).includes('comparer')], sorte).toEqual([enKit, false]);
+      await toucherEtComparer();
+    }
+    // En défaisant : il redevient un kit, puis un instrument. Tenu à chaque pas, il ne se plaint jamais.
+    for (let i = 0; i < 8; i++) {
+      if (!(await noms(b)).includes('défaire')) break;
+      await b.cliquer('défaire');
+      if ((await noms(b)).includes('comparer')) {
+        const q = await b.ou('comparer');
+        await b.souris('mousePressed', q.mx, q.my);
+        await new Promise((ok) => setTimeout(ok, 120));
+        await b.souris('mouseReleased', q.mx, q.my);
+        await new Promise((ok) => setTimeout(ok, 120));
+      }
+      expect(await b.plaintes(), `défaire ${i}`).toEqual([]);
+    }
+    expect(await kit()).toBe(false);
   });
 
   it('sous une note tenue, il ne claque pas', async () => {

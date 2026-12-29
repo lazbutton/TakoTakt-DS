@@ -5,7 +5,7 @@
 // dans un kit, un autre dans un autre. Tout change en sourdine (atelier.enSourdine) : sans elle, une note tenue claque.
 import { untrack } from 'svelte';
 
-import type { FichierSon, Operation, Projet } from '../../../modele';
+import { aUnKit, estUneBoucle, type FichierSon, type Operation, type Projet } from '../../../modele';
 import { prendre } from '../../bras/sound/prendre';
 import { epingles } from '../../ecrans/batterie/choix';
 import { entreeDe, type Entree } from '../../ecrans/sonotheque/catalogue';
@@ -26,6 +26,19 @@ export const BANQUE = 'banque';
 export const VARIATIONS = 9;
 /** Entre deux mélanges d'un même geste, en ms : un mélange en prend une quinzaine. */
 const ENTRE_DEUX = 60;
+
+/** Ce qu'on a demandé, et pour quel bras : un son se lit d'un fichier, et l'on passe vite d'un bras à l'autre. */
+interface Demande {
+  readonly tour: number;
+  readonly tranche: number;
+  /** Un kit ne va qu'à un kit, un son qu'à un instrument. */
+  readonly kit: boolean;
+}
+/** Ce bras prend-il encore ce qu'on lui destinait ? Il a pu s'en aller, ou changer de type. */
+const prendrait = ({ tranche, kit }: Omit<Demande, 'tour'>): boolean => {
+  const p = atelier.projet;
+  return p.pistes[tranche] !== undefined && !estUneBoucle(p, tranche) && aUnKit(p, tranche) === kit;
+};
 
 interface Melange {
   readonly tranche: number;
@@ -89,14 +102,20 @@ class Banque {
   get aPrendre(): Operation | null {
     return this.tient ? (this.x?.operation ?? null) : null;
   }
+  private demander(kit: boolean): Demande {
+    return { tour: ++this.tour, tranche: atelier.piste, kit };
+  }
+  /** Rien d'autre n'a été demandé, on est toujours sur ce bras, il est ce qu'il était. */
+  private tientEncore(d: Demande): boolean {
+    return d.tour === this.tour && atelier.piste === d.tranche && bureau.feuille === BANQUE && prendrait(d);
+  }
   /** Change ce qu'on essaie. « doux » : en sourdine. */
-  private async changer(faire: () => void | Promise<void>, doux = true): Promise<void> {
-    const [moi, tranche] = [++this.tour, atelier.piste];
+  private async changer(d: Demande, faire: () => void | Promise<void>, doux = true): Promise<void> {
+    if (!this.tientEncore(d)) return;
     const poser = async (): Promise<void> => {
-      if (moi !== this.tour || atelier.piste !== tranche || bureau.feuille !== BANQUE) return;
-      await faire();
+      if (this.tientEncore(d)) await faire();
     };
-    await (doux ? atelier.enSourdine(tranche, poser) : poser());
+    await (doux ? atelier.enSourdine(d.tranche, poser) : poser());
   }
   private noter(operation: Operation | null = null): void {
     const { essai } = atelier;
@@ -106,8 +125,9 @@ class Banque {
   /** Fait entendre ce son ; rien n'est écrit. Celui du bras rend le bras comme il est. */
   async essayer(e: Entree): Promise<void> {
     this.melange = SANS;
+    const d = this.demander(false);
     if ((await sonotheque.fichier(this.idDe(e))) === null) return;
-    await this.changer(async () => {
+    await this.changer(d, async () => {
       await sonotheque.ecouter(e);
       this.noter();
     });
@@ -157,7 +177,9 @@ class Banque {
     const reste = Math.max(0, this.dernier + ENTRE_DEUX - performance.now());
     this.attente = setTimeout(() => {
       this.dernier = performance.now();
-      void this.changer(() => this.mettre(m), doux);
+      // Le bras où l'on a commencé : le mélange n'est à aucun autre.
+      if (atelier.piste !== m.tranche) return void (this.enRoute = false);
+      void this.changer(this.demander(false), () => this.mettre(m), doux);
     }, reste);
   }
   private async mettre(m: Melange): Promise<void> {
@@ -190,10 +212,11 @@ class Banque {
   /** Le kit entier ; « fut » : ce fût seul, le reste de ce qu'on essaie ne bouge pas. */
   async essayerUnKit(l: LigneDeKit, fut: number | null = null): Promise<void> {
     const id = this.idDe(l.entree);
+    const d = this.demander(true);
+    const { tranche } = d;
     const son = fut === null ? await sonotheque.fichier(id) : null;
     if (fut === null && son === null) return;
-    await this.changer(() => {
-      const tranche = atelier.piste;
+    await this.changer(d, () => {
       const p = (this.tient ? atelier.essai : null) ?? atelier.projet;
       const o =
         fut !== null
@@ -206,6 +229,7 @@ class Banque {
       atelier.essayer(operation);
       this.noter(operation);
     });
+    if (!this.tientEncore(d)) return;
     if (fut !== null) futs.choisir(fut);
     if (!atelier.joue && this.tient) futs.toucher(futs.choisi, { entendre: true });
   }
@@ -231,11 +255,18 @@ class Banque {
     const tranche = atelier.piste;
     const { aPrendre } = this;
     const e = sonotheque.ecoute;
-    if (aPrendre !== null) return atelier.enSourdine(tranche, () => atelier.faire(aPrendre));
+    // Le bras se baisse avant qu'on écrive : d'ici là, il a pu devenir autre chose.
+    const bon = (kit: boolean): boolean => atelier.piste === tranche && prendrait({ tranche, kit });
+    if (aPrendre !== null)
+      return atelier.enSourdine(tranche, () => {
+        if (bon(true)) atelier.faire(aPrendre);
+      });
     const entree = e === null || e.invente ? null : entreeDe(sonotheque.entrees, e.id);
     // Un son tel quel se prend comme partout ; une variation, un mélange portent leur nom à eux.
     if (entree !== null) return prendre(entree, tranche);
-    return atelier.enSourdine(tranche, () => sonotheque.chargerEcoute());
+    return atelier.enSourdine(tranche, () => {
+      if (bon(false)) sonotheque.chargerEcoute();
+    });
   }
   /** BACK : le son d'avant revient, et la banque se referme. */
   revenir(): void {

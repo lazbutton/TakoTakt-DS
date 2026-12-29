@@ -208,6 +208,53 @@ describe('un kit', () => {
   });
 });
 
+describe('le bras change pendant que le son se charge', () => {
+  /** Clique cette cible, puis fait ceci dans la même tâche, ou « ms » plus tard : le fichier n'est pas lu, ou le bras se
+   * baisse encore. */
+  const cliquerPuis = (b: BureauOuvert, nom: string, ceci: string, ms: number): Promise<unknown> =>
+    b.app.page(`(async () => { const { ecran, atelier, bureau } = ${ICI};
+      const q = ecran.cibles.find((c) => c.nom === ${s(nom)});
+      ecran.souris.appuyer(q.x + 4, q.y + 4, performance.now()); ecran.souris.lacher(false);
+      if (${ms} > 0) await new Promise((ok) => setTimeout(ok, ${ms}));
+      ${ceci}; await new Promise((ok) => setTimeout(ok, 250)); })()`);
+
+  it.each([
+    ['un son', BASSE, 'batterie', KIT],
+    ['un kit', KIT, 'melodie', BASSE],
+  ] as const)('%s ne va ni à un autre bras, ni au même devenu autre chose', async (_, tranche, sorte, autre) => {
+    const b = await ouvrir(`banque-change-${sorte}`, tranche);
+    // La batterie reste à sa tranche : c'est un second kit qui devient un instrument.
+    if (tranche === KIT) {
+      await b.app.page(`${A}.faire({ op: 'changer_sorte', tranche: 3, sorte: 'batterie' })`);
+      await b.app.page(`(${ICI}.bureau.choisir(3), ${ICI}.bureau.feuille === 'banque' || ${ICI}.bureau.ouvrir('banque'), 0)`); // prettier-ignore
+      await b.image();
+    }
+    const ici = await b.app.page<number>(`${A}.piste`);
+    const motif = tranche === KIT ? /^kit / : /^son (?!d’)/;
+    const vus = (await noms(b)).filter((n) => motif.test(n));
+    expect(vus.length).toBeGreaterThan(6);
+    for (const [i, ms] of [0, 12].entries()) {
+      await cliquerPuis(
+        b,
+        vus[i] ?? '',
+        `atelier.faire({ op: 'changer_sorte', tranche: ${ici}, sorte: ${s(sorte)} })`,
+        ms,
+      );
+      expect([await essai(b), await b.plaintes()], `${ms} ms, un autre type`).toEqual([null, []]);
+      await b.app.page(`${A}.annuler()`);
+      await b.image();
+      await cliquerPuis(b, vus[i + 2] ?? '', `bureau.choisir(${autre})`, ms);
+      expect([await essai(b), await b.plaintes()], `${ms} ms, un autre bras`).toEqual([null, []]);
+      await b.app.page(`(${ICI}.bureau.choisir(${ici}), ${ICI}.bureau.feuille === 'banque' || ${ICI}.bureau.ouvrir('banque'), 0)`); // prettier-ignore
+      await b.image();
+    }
+    // Rien n'est resté coincé : le suivant s'entend.
+    await b.cliquer(vus[5] ?? '');
+    await attendreLEssai(b);
+    expect(await b.plaintes()).toEqual([]);
+  });
+});
+
 describe('à l’œil', () => {
   for (const nom of ['petite', 'portable', 'grande'] as const)
     it(`les photos à ${TAILLES[nom].join(' × ')}, et ce que coûte l’ouvrir`, async () => {
