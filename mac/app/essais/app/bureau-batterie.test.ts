@@ -24,7 +24,7 @@ afterEach(toutFermer);
 const A = `${ICI}.atelier`;
 const E = `${ICI}.ecriture`;
 const KIT = 4;
-const [KICK, SNARE, HAT] = [0, 1, 2] as const;
+const [KICK, SNARE, HAT, PERC] = [0, 1, 2, 6] as const;
 const vide = (): Projet =>
   projetFait(laDemoReprise(), [{ op: 'vider_motif', tranche: KIT }, regle(KIT, 'motif.longueur', 16)]);
 /** « fût.pas:force », et « ×coups » s'il roule. */
@@ -107,13 +107,13 @@ describe('un kit, à la souris', () => {
     const compte = (genre: string): Promise<number> =>
       b.app.page(`(${J}.ici?.futs ?? []).flat().filter((x) => x?.genre === ${s(genre)} && !x.redit).length`);
     const ecrit = await coups(b);
-    await b.tirer('réglage motif.energie@0', 60, 0);
+    await b.tirer('réglage motif.energie', 60, 0);
     expect(await valeur(b, 'motif.energie')).toBeGreaterThan(20);
     expect(await compte('ajoute')).toBeGreaterThan(2);
     expect(await coups(b)).toBe(ecrit);
     await photo(b, 'kit-energie');
     // Tout en bas : le charley ne s'entend plus, à l'oreille comme à l'écran.
-    await b.tirer('réglage motif.energie@0', -300, 0);
+    await b.tirer('réglage motif.energie', -300, 0);
     expect(await valeur(b, 'motif.energie')).toBe(-50);
     expect(await compte('retire')).toBeGreaterThan(5);
     await b.cliquer('lecture');
@@ -125,7 +125,7 @@ describe('un kit, à la souris', () => {
     expect(cretes[1]).toBeLessThan(-60);
     await b.cliquer('lecture');
     await b.attendre('elle s’arrête', `${A}.joue === false`);
-    await b.cliquer('réglage motif.energie@0', { fois: 2 });
+    await b.cliquer('réglage motif.energie', { fois: 2 });
     expect(await valeur(b, 'motif.energie')).toBe(0);
     expect((await b.cibles()).map((q) => q.nom)).not.toContain('écrire l’énergie');
 
@@ -141,7 +141,7 @@ describe('un kit, à la souris', () => {
     expect(await coups(b)).toBe(ecrit);
 
     // WRITE IT DOWN : ce qu'on entendait devient le motif, d'un seul « défaire ».
-    await b.tirer('réglage motif.energie@0', 200, 0);
+    await b.tirer('réglage motif.energie', 200, 0);
     const entendu = await b.app.page<string>(`${J}.ici.futs.flatMap((l, f) => l.slice(0, ${E}.vue.lus).flatMap((x, k) => x === null || x.genre === 'retire' ? [] : [f + '.' + k + ':' + x.force + (x.coups > 1 ? '×' + x.coups : '')])).join(' ')`); // prettier-ignore
     await b.cliquer('écrire l’énergie');
     expect(await valeur(b, 'motif.energie')).toBe(0);
@@ -151,9 +151,9 @@ describe('un kit, à la souris', () => {
     expect(await coups(b)).toBe(ecrit);
 
     // Un fill toutes les quatre mesures : il se montre dans la quatrième, qui joue.
-    await b.cliquer('réglage motif.energie@0', { fois: 2 });
-    await b.cliquer('réglage motif.relance@0');
-    await b.cliquer('réglage motif.relance@0');
+    await b.cliquer('réglage motif.energie', { fois: 2 });
+    await b.cliquer('réglage motif.relance');
+    await b.cliquer('réglage motif.relance');
     expect(await valeur(b, 'motif.relance')).toBe(1);
     await b.cliquer('lecture');
     await b.attendre('le fill qui vient', `${J}.fill !== null`, 20_000);
@@ -162,6 +162,48 @@ describe('un kit, à la souris', () => {
     await photo(b, 'kit-fill-vient');
     expect(await b.plaintes()).toEqual([]);
     await b.sansReproche();
+  });
+
+  it('une idée : on écrit dessus, on la règle, et rien n’est au morceau avant KEEP', async () => {
+    const b = await ouvrirLeBureau('bureau-idee-kit');
+    await b.cliquer('ligne 5');
+    const tout = await morceau(b);
+    const pas = (): Promise<string | null> =>
+      b.app.page(`${A}.essai === null ? null : JSON.stringify(${A}.essai.pistes[4])`);
+    /** Une case où l'idée ne joue rien : y cliquer pose un coup. */
+    const poser = async (): Promise<void> => {
+      const [k, n] = await b.app.page<[number, number]>(`(() => { const pris = new Set(${E}.notes.filter((x) => x.hauteur === ${PERC}).map((x) => x.k)), n = ${E}.vue.n; let k = 1; while (pris.has(k)) k++; return [k, n]; })()`); // prettier-ignore
+      await b.cliquer('grille', { ou: dans(PERC, k, n) });
+    };
+    await b.cliquer('IDEA');
+    const une = await pas();
+    await poser();
+    const deux = await pas();
+    expect(deux).not.toBe(une);
+    await b.tirer('réglage frappe.velocite', -40, 0);
+    expect(await pas()).not.toBe(deux);
+    expect(await b.app.page(`${E}.notes.length > ${E}.ecrites(${E}.vue).length`)).toBe(true);
+    await photo(b, 'kit-idee');
+    // Doubler, ou changer de longueur, l'écrirait : cela attend qu'elle soit gardée.
+    await b.app.page(
+      `void ${ICI}.clavier.enfoncer(new KeyboardEvent('keydown', { key: 'd', code: 'KeyD', metaKey: true }))`,
+    );
+    expect(await morceau(b)).toBe(tout);
+    await b.cliquer('BACK');
+    expect([await pas(), await morceau(b)]).toEqual([null, tout]);
+    await b.cliquer('IDEA');
+    await poser();
+    await b.cliquer('KEEP');
+    expect(await morceau(b)).not.toBe(tout);
+    await b.cliquer('défaire');
+    expect(await morceau(b)).toBe(tout);
+    // La suite et son panneau, sur un kit aussi ; PATTERN ne redit pas ce qui est sous la grille.
+    await b.cliquer('PATTERN');
+    expect((await b.cibles()).filter((q) => q.nom === 'réglage motif.energie')).toHaveLength(1);
+    await photo(b, 'kit-motif');
+    expect(await b.hors()).toEqual([]);
+    expect(await b.petites()).toEqual([]);
+    expect(await b.plaintes()).toEqual([]);
   });
 
   it('un fichier de son lâché sur un fût ; deux vont au suivant', async () => {
@@ -231,12 +273,25 @@ describe('à l’œil', () => {
       await b.cliquer('lecture');
       await b.attendre('la lecture avance', `${ICI}.battement.direct.pas > 5`);
       await photo(b, `kit-${nom}`);
+      // Après une copie, la ligne a cinq mots de plus à tenir : aucun ne couvre son voisin.
+      await b.app.page(
+        `(() => { ${E}.toucher(0); ${E}.prendre([0], true); ${ICI}.clavier.enfoncer(new KeyboardEvent('keydown', { key: 'c', code: 'KeyC', metaKey: true })); ${E}.lacher(); })()`,
+      );
+      await b.ou('PASTE');
+      const y = (await b.ou('PASTE')).y;
+      const ligne = (await b.cibles()).filter((q) => Math.abs(q.y - y) < 2).toSorted((p, q) => p.x - q.x);
+      const seCouvrent = ligne.flatMap((q, i) => {
+        const avant = ligne[i - 1];
+        return avant !== undefined && q.x < avant.x + avant.l - 0.6 ? [`${avant.nom} et ${q.nom}`] : [];
+      });
+      expect(seCouvrent).toEqual([]);
+      await photo(b, `kit-coller-${nom}`);
       expect(await b.hors()).toEqual([]);
       expect(await b.petites()).toEqual([]);
       if (nom !== 'grande') return;
       // Le pire : quatre mesures, l'énergie au plus haut.
       await b.cliquer('4 mesures');
-      await b.tirer('réglage motif.energie@0', 400, 0);
+      await b.tirer('réglage motif.energie', 400, 0);
       const cout = await b.app.page<Record<string, number>>(`(async () => {
         const e = ${ICI}.ecran, mesurer = (avant, fois = 100) => { let t = 0; for (let i = 0; i < fois; i++) { avant(); const de = performance.now(); e.image(); t += performance.now() - de; } return +(t / fois).toFixed(2); };
         const tout = mesurer(() => { e.rangees = ''; }), [n, c] = [e.images, e.cout];

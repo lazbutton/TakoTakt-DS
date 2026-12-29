@@ -17,7 +17,8 @@ const TOUS: readonly (readonly [IdReglage, string])[] = [
 const ORDRES = 4;
 const OCTAVE = ['motif.octave', T.octave] as const;
 function lesSiens(p: Projet, tranche: number): readonly (readonly [IdReglage, string])[] {
-  if (aUnKit(p, tranche)) return [['motif.energie', T.energie], ['motif.relance', T.relance]]; // prettier-ignore
+  // ENERGY et FILL EVERY d'un kit sont sous sa grille, toujours là (../../compo/energie.ts).
+  if (aUnKit(p, tranche)) return [];
   switch (sorteDe(p, tranche)) {
     case 'arpege':
       return [OCTAVE, ['motif.sens', PAS.cases.ordre], ['motif.octaves', PAS.cases.etendue]];

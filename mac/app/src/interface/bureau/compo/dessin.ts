@@ -91,7 +91,7 @@ export function leDessin(): DessinDuHaut | null {
 function leDessinDuKit(tranche: number): DessinDuHaut | null {
   const croix = bureau.croix ?? '';
   for (const id of ['motif.energie', 'motif.relance'] as const) {
-    if (croix !== `${id}@0`) continue;
+    if (croix !== id) continue;
     const page = pageDe(atelier.projet, { tranche, rang: 0, id });
     if (page !== null) return { ...page, sien: sansCadre(page.ecran) };
   }
