@@ -168,8 +168,8 @@ describe('les tranches', () => {
     await b.cliquer('allumer l’effet 1');
     expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'emplacement.actif' })).toBe(0);
     await b.cliquer('défaire');
-    await b.tirer('dose de l’effet 2', 30, 0);
-    expect(await b.valeur({ tranche: BASSE, rang: 1, id: 'pompe.quantite' })).toBeGreaterThan(40);
+    await b.tirer('dose de l’effet 2', -30, 0);
+    expect(await b.valeur({ tranche: BASSE, rang: 1, id: 'pompe.melange' })).toBeLessThan(90);
     await b.cliquer('défaire');
     expect(await morceau(b)).toBe(tout);
     await b.cliquer('lecture');

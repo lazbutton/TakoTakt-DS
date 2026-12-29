@@ -176,7 +176,7 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 - **Ce qui sort suit un ordre** : l'égaliseur, la colle, la poussée, dans quelque ordre qu'on les touche.
 - **PUMP suit le kick** de la batterie, sinon le premier kit. Une basse que le kit pousse déjà (« Ducks bass ») montre cette pompe-là.
 - **M et S** sont aussi sur les retours, et M sur ALL : un morceau de la fenêtre d'avant peut les avoir coupés.
-- **Les effets en ligne** (`effets/enLigne.ts`) servent à MIX et à COMPO. MIX tait les siens, qui ont déjà leur réglage au-dessus.
+- **Les effets en ligne** (`effets/enLigne.ts`) vont à toute tranche, un retour et ce qui sort compris. MIX tait les siens, qui ont déjà leur réglage au-dessus.
 - **EXPORT** (`feuilles/export/`) demande la même chose que la feuille d'avant (`../feuilles/exporter/plan.ts`), au même endroit, au même format gardé.
 - **La vitesse** (`mac/build/bureau-mix-vitesse.txt`), à 2560 × 1440 : tout redessiner 1,6 ms, une image en lecture 0,8 ms. Ce que GLUE, PUSH, PUMP et LOW CUT font au son : `mac/build/bureau-mix.txt`.
 

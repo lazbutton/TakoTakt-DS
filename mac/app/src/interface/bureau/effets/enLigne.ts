@@ -1,10 +1,11 @@
 // Les effets d'une tranche, une ligne chacun : son rond l'allume ou l'éteint, son nom mène à sa page dans SOUND, son trait
-// le dose (AMOUNT de l'établi : ce qui fait le plus l'effet). Dessous, en poser un de plus. `effetsEnLigne` de la maquette
-// (outils/maquettes_bureau/source/pieces.js). MIX et COMPO les montrent pareil.
+// dose ce qu'on en entend (sa part, comme dans COMPO). Dessous, en poser un de plus. `effetsEnLigne` de la maquette
+// (outils/maquettes_bureau/source/pieces.js). COMPO a les siens, pour le bras choisi (../sound/enLigne.ts) ;
+// ceux-ci vont à toute tranche, un retour et ce qui sort compris.
 import type { Effet } from '../../../modele';
 import { eteindre } from '../../bras/sound/chaine';
 import { montrer } from '../../bras/sound/montre';
-import { doseDe, effetDe, estAllume, estUnPlugin, nomDe, PLACES } from '../../etabli/pieces/chaine/loi';
+import { effetDe, estAllume, estUnPlugin, nomDe, partDe, PLACES } from '../../etabli/pieces/chaine/loi';
 import { atelier } from '../../etat/atelier.svelte';
 import { EFFETS_COURTS } from '../../textes/bras-sound';
 import { MIX as T } from '../../textes/bureau-mix';
@@ -25,7 +26,7 @@ const [RANGEE, NOM, DOSE] = [28, 30, 92] as const;
 
 /** Sa dose, en réglage que la ligne sait mener. */
 const laDose = (tranche: number, place: number, sorte: string): Groupe => {
-  const id = doseDe(sorte);
+  const id = partDe(sorte);
   return { lire: (p) => (id === null ? [] : [{ ...montrer(p, { tranche, rang: place, id }), id: `dose ${place}` }]) };
 };
 
