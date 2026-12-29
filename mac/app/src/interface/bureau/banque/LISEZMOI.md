@@ -21,6 +21,7 @@ La feuille est `../feuilles/banque/`, le panneau du son qu'on essaie `../panneau
 - **Régler un fût du kit qu'on essaie le prend**, du même « défaire » (`aPrendre`, lu par `../panneaux/son/huit.ts`).
 - **Les lettres cherchent**, l'espace seule reste la lecture. Sur un kit, elles jouent les fûts.
 - **Garder** range dans YOURS sous un nom à soi (« Mes sons », à l'app et non au morceau) ; un nom déjà pris reçoit un numéro.
+- **Un son se lit d'un fichier, et le bras se baisse 30 ms avant qu'on l'entende** : d'ici là, on a pu passer à un autre bras, ou celui-ci devenir autre chose. Chaque geste garde sa `Demande` (son numéro, son bras, un kit ou non), et `tientEncore` la juge avant d'agir.
 
 Mesuré, à deux pixels par point : l'ouvrir la première fois, 6 à 10 ms ; ensuite, moins de 4 (`mac/build/bureau-banque-*.txt`).
 

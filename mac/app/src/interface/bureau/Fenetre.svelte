@@ -30,6 +30,7 @@
   import { bureau, LIEUX } from './etat.svelte';
   import Feuilles from './Feuilles.svelte';
   import { chansons, montrerLesMorceaux } from './feuilles/songs/etat.svelte';
+  import { suivreLesTypes } from './sound/comparer';
   import { son } from './sound/etat.svelte';
   import type { Touches } from './souris';
   import { court } from './traits';
@@ -207,6 +208,8 @@
   // SOUND regarde le moteur, et garde un réglage choisi.
   $effect(() => son.regarder());
   $effect(() => son.garderUnReglage());
+  // Un bras qui change de type oublie son son d'avant.
+  $effect(() => suivreLesTypes());
   // REC suit la lecture.
   $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.
