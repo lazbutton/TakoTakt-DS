@@ -7,6 +7,7 @@ import { projetVide } from '../../../etat/departs';
 import { etabli } from '../../../etat/etabli.svelte';
 import { projetDuStyle } from '../../../feuilles/depart/styles';
 import { ETABLI_SONG as T } from '../../../textes/etabli-song';
+import { enCourt, ETABLI_VIE } from '../../../textes/etabli-vie';
 import { briques } from '../../briques.svelte';
 import { court } from '../../lettres';
 import {
@@ -37,6 +38,12 @@ async function passer(dessin: string, etat: Readonly<Record<string, unknown>>, d
 /** Un morceau encore dans iCloud : on n'en sait que le nom. */
 const DANS_ICLOUD = { ...INCONNUE, ton: T.dansICloud };
 const oups = (quoi: string): void => void briques.passer('annonce-oups', { quoi }, 1.8, DISQUES);
+/** Il ne s'ouvre pas : la raison que l'app vient d'annoncer (« dit » : l'annonce d'avant), que la nôtre recouvrirait. */
+function direLeRefus(dit: typeof atelier.annonce): void {
+  const a = atelier.annonce;
+  const raison = a !== null && a !== dit && a.erreur === true ? enCourt(a.texte) : ETABLI_VIE.autre;
+  oups(raison === ETABLI_VIE.autre ? T.rate.ouvrir : raison);
+}
 
 export class Etagere {
   /** Les fichiers du dossier, du plus récent au plus ancien. */
@@ -144,9 +151,10 @@ export class Etagere {
         while (pasLa && !la) await passer('pieuvre-attend', { morceau: this.ici.nom }, 1.7);
       };
       void attente();
+      const dit = atelier.annonce;
       await atelier.rouvrir(chemin);
       la = true;
-      if (atelier.fichier?.chemin !== chemin) return oups(T.rate.ouvrir);
+      if (atelier.fichier?.chemin !== chemin) return direLeRefus(dit);
       this.voulu = null;
       briques.passer('pieuvre-noeud', { charge: 100 }, 1.3, DISQUES);
     });
@@ -157,7 +165,7 @@ export class Etagere {
       const [avant, dit] = [atelier.projet, atelier.annonce];
       await atelier.ouvrir();
       if (atelier.projet === avant) {
-        if (atelier.annonce !== dit && atelier.annonce?.erreur === true) oups(T.rate.ouvrir);
+        if (atelier.annonce !== dit && atelier.annonce?.erreur === true) direLeRefus(dit);
         return;
       }
       this.voulu = null;
@@ -212,7 +220,9 @@ export class Etagere {
   }
   /** Le retire pour de bon : la feuille l'a demandé. S'il est ouvert, le suivant s'ouvre d'abord, ou un morceau vide. */
   retirer(): Promise<void> {
-    const suivant = this.liste.find((d) => d !== this.ici && d.chemin !== null)?.chemin ?? null;
+    // Un morceau qui ne se lit pas (trop récent, abîmé) ne prend pas la suite : on ne pourrait plus rien ôter.
+    const suivant =
+      this.liste.find((d) => d !== this.ici && d.chemin !== null && d.ton !== INCONNUE.ton)?.chemin ?? null;
     const ouvert = this.estOuvert;
     return this.avecSonFichier(async (chemin, pont) => {
       if (ouvert) {

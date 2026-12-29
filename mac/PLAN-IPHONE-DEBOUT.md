@@ -7,27 +7,26 @@ L'interface à la pieuvre, tenue d'une main, sur le moteur de l'Atelier. 19 fich
 - **La vague 0 est faite** (S500, S501, S502, S510, S512), installée le 28 décembre sur le « Oui, installe-la » de l'utilisateur. Son avis au doigt : « Bien, continue ».
 - **La vague 1 est faite** (S511, S513, S520 à S523), installée le même soir : STEPS, la grille, IDEA, CHORDS, REC.
 - **La vague 2 est faite** (S530 à S534 ; trois sessions, une nuit), fusionnée dans la branche du pilote sur son « Oui, installe-la » et installée le 29 : SCENES, LOOP, TOUCH, MIX, VIEW, le téléphone couché. Son avis : « c'est super ». Le moteur a reçu un message de plus que prévu, pour lancer ou taire un seul bras à la mesure (`piste_case`, 51001).
-- **La fin est lancée** le 29 décembre (« c'est super fini tout ! ») : S540 et S541 de front, le moteur qui se vérifie en entier (fuzz, sanitaires, charge), puis S550. S540, S541 et le moteur sont faits, réunis dans `claude/debout-socle-d9f639` (`fdb4bda9`) ; S550 est en cours.
-- **L'établi quitte l'iPhone** : S540 a fait la liste de ce que lui seul y savait encore faire ; l'utilisateur a dit « Remplace-la ». Le volume général, les retours et leurs effets passent d'abord dans MIX, debout. Les petits réglages laissés (le swing d'une seule piste, HUMAN, douze vues sans la pieuvre…) restent sur l'iPad et le Mac.
-- **Repassé par le pilote, tout réuni** : les types ; 1 218 essais sans fenêtre ; du moteur, les cases, les variations, la boucle, les scènes, le séquenceur, le live, les kits et le moteur embarqué ; devant le vrai moteur, les onze fichiers de l'iPhone debout, le Live du Mac et trois voisins ; dans le simulateur, les trois lancements, les marges et la coque. À 0 échec. La démo rend les mêmes octets qu'avant la vague 0. Pas repassées : les suites entières, le fuzz.
+- **La fin est faite** le 29 décembre (« c'est super fini tout ! ») : S540 (la feuille du morceau, MORE, les scènes), S541 (les six tailles, le banc de l'app entière, le général), le moteur vérifié en entier (fuzz, sanitaires, charge), S550 (la passe). Tout est à 0 échec : 2 677 essais sans fenêtre, 807 du moteur, 122 fichiers de l'app une fois en entier puis 40 après les dernières fusions, le simulateur, les marges, la coque et le dossier commun.
+- **L'établi a quitté l'iPhone** : S540 a fait la liste de ce que lui seul y savait encore faire ; l'utilisateur a dit « Remplace-la ». Le volume général, les retours et leurs effets sont dans MIX (MASTER), debout. Les petits réglages laissés (le swing d'une seule piste, HUMAN, douze vues sans la pieuvre…) restent sur l'iPad et le Mac.
+- **Repassé par le pilote, tout réuni** : les types ; 387 essais sans fenêtre (`bras-*`, `etabli-*`, `pont-coque*`) ; devant le vrai moteur, la feuille du morceau, le général, le spectacle, la coque, les deux socles, la vie de l'app et l'étagère de l'iPad ; dans le simulateur, les trois lancements, les marges, la coque et le dossier commun. À 0 échec. La démo rend les mêmes octets qu'avant le plan. Trouvé en l'essayant, et corrigé : un morceau d'une app plus neuve ne disait plus que « Cannot open », et empêchait d'ôter celui qu'on avait.
 - **Ce qui a été tranché en route** :
   - Une lettre lancée en jouant ne s'écrit pas au morceau ; une lettre touchée à l'arrêt, si. KEEP, dans SCENES, écrit ce qu'on entend.
   - Dans SCENES, toucher joue, tenir ouvre la feuille où l'on écrit. La maquette faisait les deux d'un toucher.
   - CATCH coupe les autres bras du même geste. Un vrai kit ne devient pas une boucle : elle va dans un autre bras.
   - Changer de page lâche BREAK et les autres gestes tenus. L'utilisateur le sait ; à inverser s'il préfère.
-  - Couché, le spectacle ; l'établi se choisit par TOOLS, dans VIEW, jusqu'à S540.
+  - Couché, le spectacle. L'établi s'y choisissait par TOOLS jusqu'à S541, qui l'a retiré de l'iPhone.
   - REC s'éteint avec la lecture et quand on tourne le téléphone ; une piste d'accords n'enregistre que le coup.
 - **Mesuré** : une image, 0,3 à 1,6 ms de calcul sur ce Mac ; 60 images par seconde dans le simulateur pour la vue couchée la plus lourde ; du doigt à la réponse du moteur, 7 à 9 ms au milieu ; REC se trompe de 5 ms sur l'heure du doigt. Sur l'iPhone : rien de mesuré.
 - **Pas vérifié** : l'écoute, le toucher, la charge sur l'iPhone, les 30 Mo que prend TOUCH à sa première ouverture, iOS 17.
 - **À reprendre** :
-  - S540 : nommer une scène, la déplacer, régler WHEN et ENERGY.
-  - S541 : les cases de SCENES font 38 points de large (36 sur le plus petit iPhone) ; ses lignes, 34 de haut à huit scènes sur celui-ci.
+  - PRINT, et les morceaux du Mac en version 7 (un synthé en plugin) et 8 (une piste imprimée) : l'iPhone les refuse, et le dit.
+  - Ranger un effet qu'un LFO mène peut claquer (−41 dB), si le fil du son passe entre les deux messages : rare, et il faudrait changer le protocole.
   - La grille du Mac et de l'établi montre toujours les pas depuis A, donc pas la variation qui joue.
   - Dans l'établi, un son pris juste avant de changer de piste (30 ms) peut tomber sur la mauvaise.
   - TRACKS et SOUND écrivent à chaque mouvement : deux doigts qui y alternent laissent plusieurs « défaire ». MIX a la solution (`live/volumes.svelte.ts`).
-  - Le moteur ne dit pas de quelle mesure vient une boucle attrapée ; la page le déduit.
 - **La fenêtre du Mac** (`mac/PLAN-MAC.md`, une autre session) reprend des lois de `bras/`. Son dossier commun dans iCloud Drive (S651) est entré ici le 29 décembre, sur le « Oui, ajoute-le » de l'utilisateur : `mac/contrats/DOSSIER.md`. Le pilote l'a relu, essayé à part, et a fait cesser la surveillance du dossier quand l'app passe derrière. Le choix du dossier debout est à S540. Pas vérifié : un vrai iCloud, un vrai conflit.
-- **`main` n'est pas reprise.** Elle a des commits qui ne sont pas sur GitHub ; cette branche y est. Les mêler publierait ton `main` avant ton mot. Rien des vagues 0 à 2 n'en a eu besoin.
+- **`main` n'est pas reprise.** Elle a des commits qui ne sont pas sur GitHub ; cette branche y est. Les mêler publierait ton `main` avant ton mot. Rien de ce plan n'en a eu besoin.
 - **S501 est en Opus** : l'app ne laisse pas lancer plus fort que la session qui pilote.
 
 ## Ce que tu as demandé

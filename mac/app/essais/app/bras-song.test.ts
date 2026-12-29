@@ -188,6 +188,32 @@ describe('d’un iPhone neuf, sans se coucher', () => {
     await b.toucher('FROM THE DS');
     expect(await b.page(`${ETAT}.bras.feuille`)).toBe('song');
   });
+
+  it('un morceau d’une app plus neuve se refuse, dit pourquoi, et n’empêche pas d’ôter celui qu’on a', async () => {
+    const neuf = JSON.stringify({ ...(JSON.parse(ecrireProjet(laDemoReprise())) as object), version: 99 });
+    const b = await ouvrirLesBras('song-trop-neuf', IPHONES.pro);
+    const depart = await ouvert(b);
+    writeFileSync(join(b.fichiers, 'From the Mac.atelier'), neuf);
+    await b.toucher('le morceau');
+    await b.toucher('OPEN');
+    // Tout ce que la pieuvre dit, dans l'ordre : la raison n'est pas recouverte.
+    await b.page(
+      `void (window.dits = [], window.guet = setInterval(() => { const p = ${ETAT}.briques.passage; if (p?.ecran === 'annonce-oups' && window.dits.at(-1) !== p.etat.quoi) window.dits.push(p.etat.quoi); }, 8))`,
+    );
+    await b.toucher('morceau From the Mac.atelier');
+    await annoncee(b, 'annonce-oups');
+    await photo(b, 'trop-neuf');
+    await b.page('new Promise((ok) => setTimeout(ok, 5000))');
+    expect(await b.page('clearInterval(window.guet), window.dits')).toEqual(['Made by a newer app']);
+    expect(await ouvert(b)).toBe(depart);
+    // Il est le seul autre : ôter le nôtre laisse un morceau vide, pas un refus.
+    await b.toucher('plus ' + String(depart));
+    await b.toucher('REMOVE');
+    await b.toucher('YES, REMOVE');
+    await b.attendre('ôté', `window.atelier.morceaux.lister().then((l) => !l.some((r) => r.chemin === '${String(depart)}'))`); // prettier-ignore
+    expect(dossier(b)).not.toContain(depart);
+    expect(readFileSync(join(b.fichiers, 'From the Mac.atelier'), 'utf8')).toBe(neuf);
+  });
 });
 
 describe('le dossier que voit aussi le Mac', () => {

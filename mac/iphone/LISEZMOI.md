@@ -15,7 +15,7 @@ Xcode ne refait ni le moteur ni la page : après un changement dans `mac/moteur/
 ## Le banc : ton iPhone tient-il un morceau plein ?
 
 1. Lancer l'app depuis Xcode (plus haut), puis l'arrêter (⌘.) et débrancher l'iPhone.
-2. Appui long sur l'icône de l'app, « Bench », puis « Start ». Il joue à voix haute pendant sept minutes : laisser l'app devant, sans rien toucher.
+2. Appui long sur l'icône de l'app, « Bench », puis « Start ». Il joue l'app entière, à voix haute, pendant sept minutes : laisser l'app devant, sans rien toucher. « Sound engine only » ne mesure que le moteur, en dix minutes environ.
 3. Lire le verdict à l'écran. Le même texte est dans Fichiers › Sur mon iPhone › Atelier (« Bench … .txt »), et « Share » l'envoie.
 
 Mode économie d'énergie éteint, sinon les nombres ne valent rien : le banc le dit. Ce qu'il mesure : `mac/moteur/src/embarque/LISEZMOI.md`.
