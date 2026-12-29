@@ -3851,7 +3851,7 @@ static const fiche_projet_t *fiche_choisie(void)
 // Le projet en cours, la liste de la carte (des rangées de 22, triées par
 // nom), puis cinq boutons : Enregistrer, Ouvrir, Copie…, Mac (l'envoyer à
 // TakoTakt Atelier par le Wi-Fi) et ⋯, qui montre à leur place les autres
-// actions (Nouveau, Démo, Renommer, Supprimer).
+// actions (Nouveau, Démo, Du Mac : en attendre un de lui, Renommer, Supprimer).
 static void reglages_projet(void)
 {
     if (!U.liste_valide)
@@ -3930,22 +3930,23 @@ static void reglages_projet(void)
     bouton(B_LISTE_BAS, 226, 96, 26, 34, ICONE_BAS, NULL, STYLE_NORMAL);
 
     // Les actions : les quatre principales, ou celles de ⋯ ; pendant un envoi à
-    // l'Atelier, où il en est.
+    // l'Atelier, ou ce qui en vient, où cela en est.
     const int y = 134, h = 24;
     if (atelier_occupe())
     {
         int pour_cent;
         const int e = atelier_etat(&pour_cent);
         char ou[40];
-        if (e == ATELIER_ENVOIE)
-            snprintf(ou, sizeof(ou), "Vers l'Atelier · %d %%", pour_cent);
+        const bool part = e == ATELIER_ENVOIE || e == ATELIER_ARRIVE;
+        if (part)
+            snprintf(ou, sizeof(ou), "%s l'Atelier · %d %%", e == ATELIER_ARRIVE ? "De" : "Vers", pour_cent);
         else
-            strcpy(ou, e == ATELIER_WIFI ? "Se connecte au Wi-Fi…" : "Cherche l'Atelier…");
+            strcpy(ou, e == ATELIER_WIFI ? "Se connecte au Wi-Fi…" : e == ATELIER_ATTEND ? "Attend l'Atelier…" : "Cherche l'Atelier…");
         if (zone(cle(W_DECOR, 72), sig_texte(sig(e, pour_cent), ou)))
         {
             sous(4, y, 184, h);
             d_panneau(4, y, 184, h, 4, C_PANNEAU, C_RELEVE);
-            d_icone(11, y + 5, ICONE_WIFI, e == ATELIER_ENVOIE ? C_ACCENT : C_ATTENTE);
+            d_icone(11, y + 5, ICONE_WIFI, part ? C_ACCENT : C_ATTENTE);
             tx(31, y + 11, &POLICE_PETITE, C_TEXTE, ou);
             d_arrondi(31, y + 16, 150, 3, 1, C_CASE);
             if (pour_cent)
@@ -3957,10 +3958,11 @@ static void reglages_projet(void)
     }
     if (U.suite)
     {
-        bouton_p(B_NOUVEAU, 4, y, 50, h, -1, "Nouveau", STYLE_NORMAL, &POLICE_PETITE, 4);
-        bouton_p(B_DEMO, 57, y, 44, h, -1, "Démo", STYLE_NORMAL, &POLICE_PETITE, 4);
-        bouton_p(B_RENOMMER, 104, y, 52, h, -1, "Renommer", STYLE_NORMAL, &POLICE_PETITE, 4);
-        bouton_p(B_SUPPR_PROJET, 159, y, 55, h, -1, "Supprimer", STYLE_DANGER, &POLICE_PETITE, 4);
+        bouton_p(B_NOUVEAU, 4, y, 42, h, -1, "Nouveau", STYLE_NORMAL, &POLICE_PETITE, 4);
+        bouton_p(B_DEMO, 48, y, 30, h, -1, "Démo", STYLE_NORMAL, &POLICE_PETITE, 4);
+        bouton_p(B_DU_MAC, 80, y, 38, h, -1, "Du Mac", STYLE_NORMAL, &POLICE_PETITE, 4);
+        bouton_p(B_RENOMMER, 120, y, 47, h, -1, "Renommer", STYLE_NORMAL, &POLICE_PETITE, 4);
+        bouton_p(B_SUPPR_PROJET, 169, y, 47, h, -1, "Supprimer", STYLE_DANGER, &POLICE_PETITE, 4);
     }
     else
     {
@@ -7918,7 +7920,26 @@ static void messages_envoi(void)
     }
 }
 
-// L'envoi à l'Atelier, fini : comment.
+// Un morceau de l'Atelier est sur la carte : choisi dans la liste, il ne reste
+// qu'à l'ouvrir. Ses sons sont dans la famille Carte.
+static void morceau_du_mac(void)
+{
+    char fichier[FICHIER_MAX];
+    ui_message("« %s » reçu du Mac", atelier_range(fichier));
+    lister_sons(entre_deux);
+    rafraichir_liste();
+    strcpy(U.choix, fichier);
+    for (int i = 0; i < U.nb_liste; i++)
+        if (!strcmp(liste_projets[i].fichier, fichier))
+        {
+            if (i < U.liste_haut || i >= U.liste_haut + LIGNES_LISTE)
+                U.liste_haut = borner(i - 1, 0, U.nb_liste > LIGNES_LISTE ? U.nb_liste - LIGNES_LISTE : 0);
+            if (U.page == PAGE_REGLAGES && U.section == SECTION_PROJET)
+                U.focus = cle(W_PROJET, i - U.liste_haut);
+        }
+}
+
+// L'envoi à l'Atelier, ou ce qui en vient, fini : comment.
 static void messages_atelier(void)
 {
     const int e = atelier_etat(NULL);
@@ -7926,12 +7947,18 @@ static void messages_atelier(void)
         return;
     switch (e)
     {
+        case ATELIER_RANGE: morceau_du_mac(); break;
+        case ATELIER_ILLISIBLE: message(MSG_ALERTE, "Cette DS ne sait pas le lire"); break;
+        case ATELIER_PLEINE: message(MSG_ALERTE, "La carte est pleine"); break;
+        case ATELIER_CARTE: message(MSG_ALERTE, "Échec de l'écriture"); break;
         case ATELIER_RECU: message(MSG_OK, "Le morceau est dans l'Atelier"); break;
         case ATELIER_REFUSE: message(MSG_ALERTE, "L'Atelier ne sait pas le lire : mets-le à jour"); break;
         case ATELIER_SANS_WIFI:
             message(MSG_ALERTE, C->wifi ? "Pas de Wi-Fi : Réglages › MIDI" : "Choisis un réseau : Réglages › MIDI");
             break;
-        case ATELIER_ABSENT: message(MSG_ALERTE, "Aucun Atelier : ouvre son onglet Wi-Fi"); break;
+        case ATELIER_ABSENT:
+            message(MSG_ALERTE, atelier_recoit() ? "Rien n'est venu du Mac" : "Aucun Atelier : ouvre son onglet Wi-Fi");
+            break;
         default: message(MSG_ALERTE, "L'Atelier ne répond plus"); break;
     }
     atelier_arreter();
@@ -7952,6 +7979,10 @@ static void lecture(void)
     else if (P->horloge && seq_role() == ENS_SEUL)
     {
         message(MSG_ATTENTE, "Horloge externe : lance la lecture sur le Mac");
+    }
+    else if (atelier_etat(NULL) == ATELIER_ARRIVE)
+    {
+        message(MSG_ATTENTE, "Un morceau arrive du Mac");      // la carte s'écrit : pas de lecture
     }
     else if (live())
     {
@@ -8244,8 +8275,22 @@ static void appuyer(int id)
                 atelier_envoyer(P, C);
             break;
         case B_AU_MAC_ARRETER:
+            ui_message(atelier_recoit() ? "Réception arrêtée" : "Envoi arrêté");
             atelier_arreter();
-            ui_message("Envoi arrêté");
+            break;
+        case B_DU_MAC:
+            // La lecture s'arrêtera quand il arrivera : pas au milieu d'un ensemble.
+            if (ensemble_etat() != ENS_E_AUCUN)
+                message(MSG_ATTENTE, "Quitte d'abord l'ensemble");
+            else if (!stockage_pret())
+                message(MSG_ALERTE, "Pas de carte");
+            else
+            {
+                U.suite = false;
+                atelier_recevoir(C);
+                if (atelier_occupe())
+                    message(MSG_ATTENTE, "Choisis cette DS dans l'Atelier");
+            }
             break;
         case B_SON_ICI:
             C->muet_miroir = !C->muet_miroir;
@@ -8266,6 +8311,7 @@ static void appuyer(int id)
         case B_AUTRE_JEU:
             if ((seq_joue() || ensemble_etat() != ENS_E_AUCUN || atelier_occupe())
                 && !confirmer(B_AUTRE_JEU, ensemble_etat() != ENS_E_AUCUN ? "Tu quitteras l'ensemble. Appuie encore"
+                                           : atelier_recoit() ? "La réception s'arrêtera. Appuie encore"
                                            : atelier_occupe() ? "L'envoi au Mac s'arrêtera. Appuie encore"
                                                               : "La lecture s'arrêtera. Appuie encore"))
                 break;

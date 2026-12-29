@@ -143,6 +143,23 @@ court: passe_colis
 clean: efface_colis
 .PHONY: passe_colis efface_colis
 
+# Dans l'autre sens (source/ds/vers_atelier.c, stockage.c) : un morceau que l'Atelier
+# envoie, la carte coupée, pleine ou retirée à chacun de ses accès. « ./recevoir ds … » :
+# une vraie DS qui attend, pour les essais de l'app Mac.
+recevoir: recevoir.c hote/fat.h hote/nds.h $(DS)/stockage.c $(DS)/vers_atelier.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(wildcard $(DS)/*.h)
+	cc $(OPTIONS) -Ihote -o $@ recevoir.c $(SRC_COEUR) -lm
+
+passe_recevoir: recevoir
+	./recevoir
+
+efface_recevoir:
+	rm -f recevoir
+
+tout: passe_recevoir
+court: passe_recevoir
+clean: efface_recevoir
+.PHONY: passe_recevoir efface_recevoir
+
 # Les samples d'un projet (source/ds/samples.c), lus sur un dossier du Mac
 # (essais/samples-essai/) et comparés à la lecture directe.
 samples_projet: samples_projet.c hote/fat.h hote/nds.h $(DS)/stockage.c $(DS)/samples.c $(SRC_COEUR) \

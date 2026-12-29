@@ -322,6 +322,12 @@ fson_etat_t fson_lire_etiquette(const fson_lecteur_t *l, fson_etiquette_t *e);
 // Sa fréquence et sa longueur sont lues à l'ouverture, sans leur CRC : elles
 // ne valent que si cette lecture réussit.
 fson_etat_t fson_lire_prise_n(const fson_lecteur_t *l, int i, int16_t *trames, uint32_t max_trames);
+// L'empreinte de ce que TakoTakt DS joue d'un sample ouvert : sa forme, ses
+// zones (par le CRC que chacune porte, sans relire ses échantillons), sa table
+// d'ondes et son tempo. La même : les deux fichiers jouent pareil dans un
+// projet, même si l'un garde en plus la recette et les prises du Lab. 0 : un
+// patch, ou un fichier qui se lit mal.
+uint32_t fson_empreinte(const fson_lecteur_t *l);
 // Relit tout le fichier, morceaux inconnus compris, à travers un tampon prêté
 // de n octets (jusqu'à FSON_BLOC, plus il est grand, plus vite c'est fait).
 fson_etat_t fson_verifier(const fson_lecteur_t *l, void *tampon, uint32_t n);

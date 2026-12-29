@@ -66,14 +66,28 @@ Un modèle de la DS à sa famille part tel quel. Tout autre fût part en sample 
 { "fichier": "moon", "nom": "Moon",
   "pistes": [ { "ecart": 0.2, "timbre": 1.5 }, null, … ],
   "futs": [ { "sample": "moon_kick_6e545", "cran": 0 }, … ],
-  "sons": [ "moon_kick_6e545" ], "poids": 66108, "baisse": 1.6, "pareil": 0, "corrige": 0 }
+  "sons": [ "moon_kick_6e545" ], "empreintes": [ "abcdef01" ], "poids": 66108, "baisse": 1.6, "pareil": 0, "corrige": 0 }
 ```
 
 - **`timbre`** : ce qui sépare encore les deux sons, en dB (la moyenne des écarts par tiers d'octave, sur la phrase des sons). 0 : la DS joue le même.
 - **`ecart`** : ce qui sépare leurs réglages, en %, parmi ceux que la DS partage. `demi_tons` : ce que la DS n'a pas pu accorder.
 - **`cran`** : 0, le sample est entier ; 1, en mono ; 2, à 16 kHz. La DS tient 2 048 000 octets de samples (`SAMPLES_OCTETS_DS`) : les plus lourds s'allègent d'abord.
+- **`empreintes`** : de chaque son, ce que la DS en joue (`fson_empreinte`), en hexadécimal. Par le Wi-Fi, elle ne reprend pas ceux que sa carte a déjà.
 - **`baisse`** : la DS ne monte pas aussi haut que l'Atelier. Quand un bras y manque de place, tout descend d'autant, en dB : l'équilibre reste.
 - **`corrige`** : 1 si `projet_valider` a changé quelque chose. Ce serait un défaut d'ici.
 - **`{ "refus": "lourd" }`** : rien n'est écrit, et le programme rend 1. `lourd` : les samples n'y tiennent pas, même allégés. Tout autre mot dit une demande mal faite.
 
 Un son du Lab se nomme d'après le morceau, son rôle et l'empreinte de ses octets : le même son garde son nom d'un envoi à l'autre, un autre son n'écrase pas celui-là.
+
+## Jusqu'à la carte
+
+`atelier-moteur --poser-carte <dossier> <carte/takotakt>` y pose ce que `--vers-ds` a écrit. Rien n'est remplacé :
+
+- **Le morceau** dont le nom est pris en prend un libre, comme sur la DS : `moon_2`.
+- **Un son** déjà là sous le même nom, et que la DS jouerait pareil (`fson_empreinte`, `source/coeur/fichier_son.h`), sert tel quel. S'il joue autre chose, il reste ; celui qu'on porte prend un nom libre, et le morceau le nomme ainsi (`colis_renommer`).
+
+Les sons d'abord, le morceau en dernier, chacun écrit à côté puis nommé d'un coup : la DS ne voit jamais un morceau sans ses sons.
+
+## Jusqu'à la DS, par le Wi-Fi
+
+Le même dossier part vers une DS qui attend (`app/src/principal/consoles.ts`), sous les mêmes règles : c'est elle qui range, et qui dit le nom pris. Le protocole est dans `source/coeur/colis.h` (`arrivee_t`) ; ses paquets, à l'octet près, dans `colis.c` et dans `app/src/principal/colis.ts` : changés d'un côté, ils se reportent de l'autre. Une lettre de plus garde la version, qu'un ancien de l'autre côté passe sans la comprendre ; un paquet qui change de forme la monte.

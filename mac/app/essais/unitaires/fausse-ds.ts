@@ -1,6 +1,7 @@
 // Une DS qui envoie un morceau par le Wi-Fi : le code de la vraie (source/coeur/colis.c), mené par essais/colis.c, que
 // « make -C mac moteur » compile à côté du moteur. En vrai UDP, à la boucle locale.
 import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { BUILD } from './dossier';
@@ -27,5 +28,29 @@ export function fausseDs(
       p.on('close', () => ok(dit.trim().split('\n').at(-1) ?? ''));
     }),
     tuer: () => void p.kill(),
+  };
+}
+
+/**
+ * Une DS qui attend un morceau du Mac, son vrai code (vers_atelier.c, stockage.c, mené par essais/recevoir.c), sa carte dans ce
+ * dossier (créé s'il manque). « arret » : à tant pour cent, son utilisateur l'arrête. « fin » : « rangé moon_2 », « perdu »,
+ * « arrêté », « illisible »…
+ */
+export function dsQuiAttend(
+  port: number,
+  carte: string,
+  { pertes = 0, arret = 0, nom = 'Laz' }: { pertes?: number; arret?: number; nom?: string } = {},
+): { fin: Promise<string>; tuer(): void } {
+  mkdirSync(carte, { recursive: true });
+  const args = ['ds', String(port), carte, String(pertes), String(arret), nom];
+  const p = spawn(join(BUILD, 'moteur', 'atelier-ds-qui-attend'), args);
+  let dit = '';
+  p.stdout.on('data', (o: Buffer) => (dit += o.toString()));
+  return {
+    fin: new Promise((ok, non) => {
+      p.on('error', non);
+      p.on('close', () => ok(dit.trim().split('\n').at(-1)?.trim() ?? ''));
+    }),
+    tuer: () => void p.kill('SIGKILL'),
   };
 }

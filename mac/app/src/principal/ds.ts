@@ -1,6 +1,6 @@
 // TakoTakt Atelier : les projets de la DS (`.sds`), en lecture seule. La carte de la R4 est un volume
 // qui porte takotakt/projets/ ; un dossier du Mac va aussi bien. Rien ici n'écrit sur la carte, et
-// le moteur ne la touche pas non plus : il relit une copie.
+// le moteur ne la touche pas non plus : il relit une copie. (Y poser un morceau : vers-ds.ts.)
 import { execFile } from 'node:child_process';
 import { constants, watch, type FSWatcher } from 'node:fs';
 import { lstat, mkdtemp, open, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
@@ -85,7 +85,7 @@ export async function listerCartes(volumes: string): Promise<DossierSds[]> {
   return cartes.flatMap((c) => (c.ok ? [c.dossier] : [])).sort(parNom);
 }
 
-/** Ce chemin (d'un fichier à écrire) est-il sur une carte de la DS ? L'app n'y écrit jamais. */
+/** Ce chemin (d'un fichier à écrire) est-il sur une carte de la DS ? L'app n'y enregistre ni n'y exporte jamais. */
 export async function surUneCarte(chemin: string, volumes: string): Promise<boolean> {
   // Le fichier peut ne pas exister encore, son dossier si ; un alias peut y mener.
   const [racine, fichier, dossier] = await Promise.all([

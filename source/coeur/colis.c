@@ -1,8 +1,10 @@
 // TakoTakt DS : envoyer un projet et ses sons à TakoTakt Atelier (voir colis.h).
 
 #include <string.h>
+#include <strings.h>
 
 #include "colis.h"
+#include "fichier_son.h"
 
 #define VERSION_COLIS 1
 #define TOPS_MS(ms) ((uint64_t)(ms) * (uint64_t)HORLOGE_BUS / 1000)
@@ -25,6 +27,37 @@ enum
     SORTE_ADIEU = 'A',      // la DS : l'envoi est arrêté
     SORTE_DEMANDE = 'D',    // l'Atelier : les morceaux qu'il veut
     SORTE_FINI = 'F',       // l'Atelier : il a tout (1), ou ne sait pas le lire (2)
+
+    // Dans l'autre sens. Les nouvelles lettres gardent la version : un Atelier
+    // d'avant les passe, une DS d'avant ne les dit pas.
+    SORTE_PRETE = 'R',      // la DS : elle attend un morceau ; le numéro est son jeton
+    SORTE_PROPOSE = 'P',    // l'Atelier : le sien
+    SORTE_VEUT = 'W',       // la DS : les morceaux qu'elle veut, écrits comme une demande
+                            // (l'Atelier répond par des SORTE_MORCEAU)
+    SORTE_RANGE = 'S',      // la DS : c'est fini, et comment
+                            // SORTE_ADIEU : l'un ou l'autre a arrêté
+};
+
+enum
+{
+    R_PROJET = 8,       // la version des projets qu'elle lit (PROJET_VERSION)
+    R_CONSOLE = 12,     // NOM_MAX octets
+    R_MEMOIRE = R_CONSOLE + NOM_MAX,    // 4 octets : les samples qu'elle tient, en octets
+    R_FIN = R_MEMOIRE + 4,
+};
+enum
+{
+    E_NB = 8,           // les fichiers, le projet compris
+    E_NOM = 12,         // celui du morceau, NOM_MAX octets
+    E_FICHIERS = E_NOM + NOM_MAX,   // chacun : sa taille, son CRC, son empreinte (4 octets chaque), son nom (FICHIER_MAX)
+    E_FICHIER = 12 + FICHIER_MAX,
+};
+_Static_assert(E_FICHIERS + COLIS_FICHIERS_MAX * E_FICHIER <= COLIS_PAQUET, "une proposition tient dans un paquet");
+enum
+{
+    S_ETAT = 8,         // ARRIVEE_RANGEE…
+    S_NOM = 12,         // FICHIER_MAX octets : le nom que le morceau a pris
+    S_FIN = S_NOM + FICHIER_MAX,
 };
 
 enum
@@ -118,6 +151,25 @@ int colis_sons(const projet_t *p, char noms[COLIS_SONS_MAX][FICHIER_MAX])
         nb++;
     }
     return nb;
+}
+
+void colis_renommer(projet_t *p, const char *avant, const char *apres)
+{
+    char *tous[COLIS_SONS_MAX];
+    int n = 0;
+    for (int t = 0; t < NB_PISTES; t++)
+    {
+        tous[n++] = p->samples[t];
+        tous[n++] = p->samples2[t];
+    }
+    for (int f = 0; f < NB_FUTS; f++)
+        tous[n++] = p->samples_futs[f];
+    for (int i = 0; i < n; i++)
+        if (!strncasecmp(tous[i], avant, FICHIER_MAX))      // la carte ne distingue pas Aurora d'aurora
+        {
+            memset(tous[i], 0, FICHIER_MAX);
+            memcpy(tous[i], apres, strnlen(apres, FICHIER_MAX - 1));
+        }
 }
 
 void colis_offrir(colis_t *c, uint32_t numero, const char *console, const projet_t *p, const char *fichier,
@@ -279,5 +331,266 @@ int colis_pour_cent(const colis_t *c)
     if (!c->total)
         return 0;
     const uint32_t v = (uint32_t)((uint64_t)c->acquis * 100 / c->total);
+    return (int)(v < 100 ? v : 99);
+}
+
+// ---- Dans l'autre sens.
+
+#define REDIRE_MS 150           // rien n'est venu depuis : ce qui manque se redemande
+#define ADIEUX 10               // redits : l'Atelier en entend un, même quand la radio en perd beaucoup
+#define ADIEU_MS 40
+enum { ECART_MIN = 4, ECART_DEPART = 6, ECART_MAX = 16 };
+
+void arrivee_attendre(arrivee_t *a, uint32_t jeton, const char *console, uint8_t *fenetre, uint64_t t)
+{
+    memset(a, 0, sizeof(*a));
+    a->etat = ARRIVEE_PRETE;
+    a->jeton = jeton;
+    memcpy(a->console, console, strnlen(console, NOM_MAX - 1));
+    a->fenetre = fenetre;
+    a->ecart = ECART_DEPART;
+    a->t_debut = t;
+    a->t_dit = t - TOPS_MS(COLIS_OFFRE_MS);         // le premier part tout de suite
+}
+
+// Un texte du réseau, dans « n » octets : entier, coupé au premier zéro, sans
+// rien qui ne s'écrive pas.
+static void texte_lire(char *vers, const uint8_t *b, int n)
+{
+    memset(vers, 0, (size_t)n);
+    for (int i = 0; i < n - 1 && b[i]; i++)
+        vers[i] = b[i] < 0x20 || b[i] == 0x7F ? ' ' : (char)b[i];
+}
+
+static bool proposition(arrivee_t *a, const uint8_t *b, int len)
+{
+    const int nb = len >= E_FICHIERS ? b[E_NB] : 0;
+    if (nb < 1 || nb > COLIS_FICHIERS_MAX || len != E_FICHIERS + nb * E_FICHIER)
+        return false;
+    uint32_t total = 0;
+    for (int i = 0; i < nb; i++)
+    {
+        const uint8_t *f = b + E_FICHIERS + i * E_FICHIER;
+        arrivee_fichier_t *l = &a->fichiers[i];
+        l->octets = lire32(f);
+        l->crc = lire32(f + 4);
+        l->empreinte = lire32(f + 8);
+        memcpy(l->nom, f + 12, FICHIER_MAX);
+        // Le projet tient dans une fenêtre, un son dans la mémoire de la DS ; un
+        // nom ne mène nulle part ailleurs, et chacun n'y est qu'une fois.
+        if (l->nom[FICHIER_MAX - 1] || !projet_fichier_valide(l->nom) || !l->octets
+            || l->octets > (i ? FSON_OCTETS_MAX : ARRIVEE_FENETRE) || l->octets > UINT32_MAX - total)
+            return false;
+        for (int k = 1; k < i; k++)
+            if (!strcasecmp(a->fichiers[k].nom, l->nom))
+                return false;
+        total += l->octets;
+    }
+    a->nb = nb;
+    a->total = total;
+    texte_lire(a->nom, b + E_NOM, NOM_MAX);
+    return true;
+}
+
+// Les morceaux d'une fenêtre de n octets.
+static uint32_t tous_ses_morceaux(uint32_t n)
+{
+    const uint32_t k = (n + COLIS_MORCEAU - 1) / COLIS_MORCEAU;
+    return k >= COLIS_FENETRE ? 0xFFFFFFFFu : (1u << k) - 1;
+}
+
+static void fenetre_ouvrir(arrivee_t *a, uint64_t t)
+{
+    const uint32_t reste = a->fichiers[a->fichier].octets - a->position;
+    a->n = reste < ARRIVEE_FENETRE ? reste : ARRIVEE_FENETRE;
+    a->manquent = tous_ses_morceaux(a->n);
+    a->demandes = 0;
+    a->t_vu = t - TOPS_MS(REDIRE_MS);       // demandée tout de suite
+    a->etat = ARRIVEE_EN_COURS;
+}
+
+void arrivee_demander(arrivee_t *a, int fichier, uint64_t t)
+{
+    if ((a->etat != ARRIVEE_PROPOSEE && a->etat != ARRIVEE_ENTIERE) || fichier < 0 || fichier >= a->nb)
+        return;
+    a->fichier = fichier;
+    a->position = 0;
+    a->t_mac = t;           // la carte a pris son temps : il ne s'est pas tu
+    fenetre_ouvrir(a, t);
+}
+
+void arrivee_laisser(arrivee_t *a, int fichier)
+{
+    a->total -= a->fichiers[fichier].octets;
+}
+
+void arrivee_suivante(arrivee_t *a, uint64_t t)
+{
+    if (a->etat != ARRIVEE_PLEINE)
+        return;
+    a->position += a->n;
+    a->t_mac = t;
+    if (a->position < a->fichiers[a->fichier].octets)
+        fenetre_ouvrir(a, t);
+    else
+        a->etat = ARRIVEE_ENTIERE;
+}
+
+bool arrivee_recevoir(arrivee_t *a, const uint8_t *buf, int len, uint64_t t)
+{
+    if (!arrivee_active(a) || len < P_FIN || buf[P_MAGIE] != 'T' || buf[P_MAGIE + 1] != 'C'
+        || buf[P_VERSION] != VERSION_COLIS || lire32(buf + P_NUMERO) != a->jeton)
+        return false;
+    if (buf[P_SORTE] == SORTE_PROPOSE)
+    {
+        // Redite, tant que l'Atelier n'a pas entendu de demande : rien de neuf.
+        if (a->etat != ARRIVEE_PRETE)
+            return true;
+        if (!proposition(a, buf, len))
+            return false;
+        a->etat = ARRIVEE_PROPOSEE;
+        a->t_mac = t;
+        return true;
+    }
+    if (a->etat == ARRIVEE_PRETE)
+        return false;
+    if (buf[P_SORTE] == SORTE_ADIEU)
+    {
+        a->etat = ARRIVEE_PERDUE;
+        return true;
+    }
+    if (buf[P_SORTE] != SORTE_MORCEAU || len < M_OCTETS || len != M_OCTETS + (int)lire16(buf + M_NB))
+        return false;
+    a->t_mac = t;
+    const uint32_t position = lire32(buf + M_POSITION), n = lire16(buf + M_NB);
+    // Ce qu'elle a demandé, et rien d'autre : ce fichier, cette fenêtre, un morceau
+    // entier à sa place. Le reste est un double, ou n'est pas à nous.
+    if (a->etat != ARRIVEE_EN_COURS || buf[M_FICHIER] != a->fichier || position < a->position)
+        return true;
+    const uint32_t ou = position - a->position, rang = ou / COLIS_MORCEAU;
+    if (ou % COLIS_MORCEAU || ou >= a->n || !(a->manquent >> rang & 1)
+        || n != (a->n - ou < COLIS_MORCEAU ? a->n - ou : COLIS_MORCEAU))
+        return true;
+    memcpy(a->fenetre + ou, buf + M_OCTETS, n);
+    a->manquent &= ~(1u << rang);
+    a->acquis += n;
+    // Le dernier de la demande est là : ceux d'avant lui qui manquent ne viendront
+    // plus, inutile de les attendre.
+    a->t_vu = (int)rang == a->dernier ? t - TOPS_MS(REDIRE_MS) : t;
+    if (!a->manquent)
+        a->etat = ARRIVEE_PLEINE;
+    return true;
+}
+
+static int veut(const arrivee_t *a, uint8_t *b, uint32_t voulus)
+{
+    memset(b, 0, D_FIN);
+    entete(b, SORTE_VEUT, a->jeton);
+    b[D_FICHIER] = (uint8_t)a->fichier;
+    b[D_ECART] = a->ecart;
+    mettre16(b + D_MORCEAU, COLIS_MORCEAU);
+    mettre32(b + D_POSITION, a->position);
+    mettre32(b + D_VOULUS, voulus);
+    mettre32(b + D_ACQUIS, a->acquis);
+    mettre32(b + D_TOTAL, a->total);
+    return D_FIN;
+}
+
+int arrivee_paquet(arrivee_t *a, uint64_t t, uint8_t buf[COLIS_PAQUET])
+{
+    if (!arrivee_active(a))
+    {
+        if (!a->adieux || t - a->t_dit < TOPS_MS(ADIEU_MS))
+            return 0;
+        a->adieux--;
+        a->t_dit = t;
+        if (!a->fin)
+        {
+            entete(buf, SORTE_ADIEU, a->jeton);
+            return P_FIN;
+        }
+        memset(buf, 0, S_FIN);
+        entete(buf, SORTE_RANGE, a->jeton);
+        buf[S_ETAT] = a->fin;
+        memcpy(buf + S_NOM, a->range, FICHIER_MAX);
+        return S_FIN;
+    }
+    if (a->etat == ARRIVEE_PRETE)
+    {
+        if (t - a->t_debut >= TOPS_MS(ARRIVEE_PATIENCE_MS))
+        {
+            a->etat = ARRIVEE_PERSONNE;
+            return 0;
+        }
+        if (t - a->t_dit < TOPS_MS(COLIS_OFFRE_MS))
+            return 0;
+        a->t_dit = t;
+        memset(buf, 0, R_FIN);
+        entete(buf, SORTE_PRETE, a->jeton);
+        buf[R_PROJET] = PROJET_VERSION;
+        memcpy(buf + R_CONSOLE, a->console, NOM_MAX);
+        mettre32(buf + R_MEMOIRE, SAMPLES_OCTETS_MAX);
+        return R_FIN;
+    }
+    if (a->etat == ARRIVEE_EN_COURS)
+    {
+        if (t - a->t_mac >= TOPS_MS(COLIS_PERDU_MS))
+        {
+            a->etat = ARRIVEE_PERDUE;
+            return 0;
+        }
+        if (t - a->t_vu < TOPS_MS(REDIRE_MS))
+            return 0;
+        // Combien la radio en a perdu dit à quelle cadence demander les suivants.
+        const int perdus = a->demandes ? __builtin_popcount(a->manquent) : 0;
+        if (perdus > a->demandes / 8)
+            a->ecart = a->ecart + 2 < ECART_MAX ? a->ecart + 2 : ECART_MAX;
+        else if (!perdus && a->ecart > ECART_MIN)
+            a->ecart--;
+        a->demandes = __builtin_popcount(a->manquent);
+        a->dernier = 31 - __builtin_clz(a->manquent);
+        a->t_vu = a->t_dit = t;
+        return veut(a, buf, a->manquent);
+    }
+    // Elle est à la carte : l'Atelier apprend qu'elle est toujours là.
+    if (t - a->t_dit < TOPS_MS(COLIS_OFFRE_MS))
+        return 0;
+    a->t_dit = t;
+    return veut(a, buf, 0);
+}
+
+static void adieux(arrivee_t *a, int fin)
+{
+    a->fin = (uint8_t)fin;
+    a->adieux = ADIEUX;
+    a->t_dit = 0;
+}
+
+void arrivee_finir(arrivee_t *a, int fin, const char *range)
+{
+    a->etat = ARRIVEE_FINIE;
+    memset(a->range, 0, sizeof(a->range));
+    if (range)
+        memcpy(a->range, range, strnlen(range, FICHIER_MAX - 1));
+    adieux(a, fin);
+}
+
+void arrivee_arreter(arrivee_t *a)
+{
+    // Avant toute proposition, il n'y a personne à prévenir.
+    if (a->etat > ARRIVEE_PRETE && a->etat <= ARRIVEE_ENTIERE)
+        adieux(a, 0);
+    else if (a->etat != ARRIVEE_FINIE && a->etat != ARRIVEE_RIEN)
+        a->adieux = 0;
+    a->etat = ARRIVEE_RIEN;
+}
+
+int arrivee_pour_cent(const arrivee_t *a)
+{
+    if (a->etat == ARRIVEE_FINIE)
+        return a->fin == ARRIVEE_RANGEE ? 100 : 0;
+    if (a->etat < ARRIVEE_PROPOSEE || !a->total)
+        return 0;
+    const uint32_t v = (uint32_t)((uint64_t)a->acquis * 100 / a->total);
     return (int)(v < 100 ? v : 99);
 }

@@ -189,9 +189,9 @@ Trois colonnes, un rond chacune : plein, il l'a tel qu'il est ici ; vide, il en 
 
 **Vers la DS** (`feuilles/ds/`, par SEND TO DS ou par le rond d'une ligne) : les cinq places, ce que devient chacun, ce qui s'y perd. Tout vient de `versDs` (`contrats/VERS-DS.md`) : `ds/devenir.ts` le met en mots, `ds/choisir.ts` assied les bras, aucun des deux ne connaît une règle de la DS. SOUND lit la même ligne (`sound/greffons/loi.ts`). Les choix ne s'écrivent pas au morceau.
 
-**SEND** fait écrire le morceau par le moteur (`Pont.versDs`, S652). S'il en sort une perte que l'écran n'avait pas dite (plus bas, samples allégés, un son désaccordé : `ds/envoi.ts`), rien ne part : elle s'affiche, et il faut SEND ANYWAY. Un bras changé, tout se refait. L'envoi continue quand on quitte la feuille. STOP rend aussi la main pendant que le moteur prépare. Là où `Pont.versDs` manque, l'écran montre ce qui se perd et n'offre pas l'envoi. Le nom du bouton de la DS : `BOUTON_DE_LA_DS`, dans `textes/bureau-ds.ts`. `chercher(true)` ne part qu'à l'ouverture de cette feuille : macOS demande alors l'accès au réseau.
+**SEND** fait écrire le morceau par le moteur (`Pont.versDs`, S652). S'il en sort une perte que l'écran n'avait pas dite (plus bas, samples allégés, un son désaccordé : `ds/envoi.ts`), rien ne part : elle s'affiche, et il faut SEND ANYWAY. Un bras changé, tout se refait. L'envoi continue quand on quitte la feuille. STOP rend aussi la main pendant que le moteur prépare. Là où `Pont.versDs` manque, l'écran montre ce qui se perd et n'offre pas l'envoi. Le bouton de la DS est IMPORT, dans SETUP › SONG › ••• (`BOUTON_DE_LA_DS`, dans `textes/bureau-ds.ts`) : il change avec celui de `pieuvre/`. `chercher(true)` ne part qu'à l'ouverture de cette feuille : macOS demande alors l'accès au réseau.
 
-Essais : `essais/unitaires/bureau-ds.test.ts`, `essais/app/bureau-ds.test.ts` (un faux envoi dans la page, par `versLaDs.brancher`).
+Essais : `essais/unitaires/bureau-ds.test.ts`, `essais/app/bureau-ds.test.ts` (un faux envoi dans la page, par `versLaDs.brancher`) ; `essais/app/bureau-ds-rom.test.ts`, d'un bout à l'autre jusqu'à la carte de la vraie ROM : seulement si on la lui donne (`ATELIER_ROM`), melonDS ouvrant sa fenêtre.
 
 ## Les contrôleurs (S632)
 

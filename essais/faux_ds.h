@@ -28,9 +28,18 @@ int faux_coque_demandes(int *quoi, const char **fichier);
 void faux_reseau_init(void);
 // Le Mac et son Atelier, à qui la DS envoie son projet (source/ds/vers_atelier.c) : personne, un Atelier qui prend tout
 // (un paquet sur huit perdu), un qui le refuse, un qui se tait en route.
-enum { FAUX_ATELIER_ABSENT, FAUX_ATELIER_LA, FAUX_ATELIER_REFUSE, FAUX_ATELIER_SE_TAIT };
+enum
+{
+    FAUX_ATELIER_ABSENT, FAUX_ATELIER_LA, FAUX_ATELIER_REFUSE, FAUX_ATELIER_SE_TAIT,
+    FAUX_ATELIER_ENVOIE,        // dans l'autre sens : il en a un pour la DS qui attend (faux_atelier_a)
+    FAUX_ATELIER_ENVOIE_ET_SE_TAIT,
+};
 void faux_atelier(int comment);
 uint32_t faux_atelier_octets(void);     // ce qu'il a reçu, en tout
+// Ce qu'il enverra : ce projet, et ce son (NULL : aucun). Ce que la DS lui en dit à la fin (ARRIVEE_…, 0 : rien, −1 : arrêté).
+void faux_atelier_a(const projet_t *p, const char *son, const void *octets, uint32_t n);
+int faux_atelier_fin(void);
+extern int faux_carte_pleine;           // la carte refuse d'écrire un son qui arrive : ENOSPC, EIO ; 0 : non
 const char *faux_atelier_projet(void);  // le nom du projet offert en dernier ("" : aucun)
 void faux_mac_invite(const uint8_t ip[4], int port);   // le Mac invite la DS
 void faux_membres(int n);           // l'ensemble : de faux membres (0 à 3) répondent au chef

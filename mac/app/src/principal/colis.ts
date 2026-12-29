@@ -1,9 +1,12 @@
 // TakoTakt Atelier : prendre un morceau, et les sons du Lab qu'il nomme, qu'une DS offre par le Wi-Fi. Elle dit ce qu'elle
 // a ; l'Atelier demande les morceaux des fichiers, trente-deux à la fois, et redemande ceux qui se sont perdus : la DS ne
-// compte rien. L'autre bout, et les paquets à l'octet près : source/coeur/colis.h et colis.c.
+// compte rien. L'autre bout, et les paquets à l'octet près : source/coeur/colis.h et colis.c. Et, plus bas, l'autre sens : un
+// morceau de l'Atelier, que la DS vient prendre.
 //
 // Ni prise ni fichier ici : wifi.ts passe les paquets reçus, et envoie ceux qu'on lui rend. Un paquet vient du réseau : rien
 // de ce qu'il dit n'est cru sans être borné.
+import { crc32 } from 'node:zlib';
+
 import { NOM_DE_SON, SDS_MAX, SON_MAX } from './ds';
 
 /** Celui où l'Atelier écoute. */
@@ -92,7 +95,7 @@ export function lirePaquet(o: Uint8Array): Paquet | null {
   }
 }
 
-function paquet(sorte: 'D' | 'F', numero: number, taille: number): Uint8Array {
+function paquet(sorte: 'D' | 'F' | 'P' | 'M' | 'A', numero: number, taille: number): Uint8Array {
   const o = new Uint8Array(taille);
   o.set([0x54, 0x43, sorte.charCodeAt(0), VERSION]);
   vue(o).setUint32(4, numero, true);
@@ -210,3 +213,124 @@ export class Colis {
     return o;
   }
 }
+
+// --- Dans l'autre sens : la DS attend un morceau (Réglages › Projet › ••• › Import) --------------------------------------
+//
+// Elle le dit à tout le réseau, avec un jeton tiré pour cette fois. L'Atelier ne propose le sien qu'à celle que l'utilisateur a
+// choisie ; elle en demande les octets, et dit à la fin comment cela s'est passé. (arrivee_t, source/coeur/colis.h.)
+
+/** Une DS qui attend. */
+export interface Attente {
+  readonly jeton: number;
+  readonly console: string;
+  /** La version des projets qu'elle lit. */
+  readonly projet: number;
+  /** Les samples qu'elle tient, en octets. */
+  readonly memoire: number;
+}
+export type PaquetDeLArrivee =
+  | { readonly sorte: 'attend'; readonly attente: Attente }
+  | {
+      readonly sorte: 'veut';
+      readonly jeton: number;
+      readonly fichier: number;
+      /** Entre deux morceaux (ms) : la DS le règle, la radio en perd plus ou moins. */
+      readonly ecart: number;
+      readonly position: number;
+      /** Le bit i demande le i-ième morceau après la position ; 0 : elle est à la carte, et toujours là. */
+      readonly voulus: number;
+      /** Ce qu'elle a déjà, et ce qu'elle veut en tout, en octets. */
+      readonly acquis: number;
+      readonly total: number;
+    }
+  /** « comment » : 1, rangé sous ce nom ; 2, elle ne sait pas le lire ; 3, la carte est pleine ; 4, elle ne s'écrit pas. */
+  | { readonly sorte: 'range'; readonly jeton: number; readonly comment: number; readonly nom: string }
+  | { readonly sorte: 'adieu'; readonly jeton: number };
+
+/** Ce que dit une DS qui attend un morceau, ou le reçoit ; null : ce n'en est pas une. */
+export function lireArrivee(o: Uint8Array): PaquetDeLArrivee | null {
+  if (o.length < 8 || o[0] !== 0x54 || o[1] !== 0x43 || o[3] !== VERSION) return null;
+  const v = vue(o);
+  const jeton = v.getUint32(4, true);
+  switch (String.fromCharCode(o[2] ?? 0)) {
+    case 'R':
+      return o.length < 40
+        ? null
+        : {
+            sorte: 'attend',
+            attente: { jeton, projet: o[8] ?? 0, console: texte(o, 12, 24), memoire: v.getUint32(36, true) },
+          };
+    case 'W': {
+      if (o.length < 28 || v.getUint16(10, true) !== MORCEAU) return null;
+      return {
+        sorte: 'veut',
+        jeton,
+        fichier: o[8] ?? 0,
+        ecart: Math.min(Math.max(o[9] ?? 0, 1), 100),
+        position: v.getUint32(12, true),
+        voulus: v.getUint32(16, true),
+        acquis: v.getUint32(20, true),
+        total: v.getUint32(24, true),
+      };
+    }
+    case 'S':
+      return o.length < 44 ? null : { sorte: 'range', jeton, comment: o[8] ?? 0, nom: texte(o, 12, 32) };
+    case 'A':
+      return { sorte: 'adieu', jeton };
+    default:
+      return null;
+  }
+}
+
+/** Un fichier qu'on propose à la DS. */
+export interface FichierPropose {
+  /** Sans extension. */
+  readonly nom: string;
+  readonly octets: Uint8Array;
+  /** Ce que la DS joue d'un son (fson_empreinte) : si sa carte a le même, elle ne le reprend pas. 0 : un projet. */
+  readonly empreinte: number;
+}
+
+const utf8 = new TextEncoder();
+/** Coupé entre deux lettres, un zéro à la fin. */
+function poserTexte(o: Uint8Array, ou: number, n: number, t: string): void {
+  let b = utf8.encode(t);
+  while (b.length > n - 1) b = utf8.encode((t = t.slice(0, -1)));
+  o.set(b, ou);
+}
+
+/** « En voici un » : le projet, puis ses sons. */
+export function proposer(jeton: number, morceau: string, fichiers: readonly FichierPropose[]): Uint8Array {
+  const o = paquet('P', jeton, 36 + fichiers.length * 44);
+  o[8] = fichiers.length;
+  poserTexte(o, 12, 24, morceau);
+  for (const [i, f] of fichiers.entries()) {
+    const ou = 36 + i * 44;
+    vue(o).setUint32(ou, f.octets.length, true);
+    vue(o).setUint32(ou + 4, crc32(f.octets), true);
+    vue(o).setUint32(ou + 8, f.empreinte, true);
+    poserTexte(o, ou + 12, 32, f.nom);
+  }
+  return o;
+}
+
+/** Ces octets-là d'un fichier ; null : il finit avant. */
+export function morceauDe(jeton: number, rang: number, octets: Uint8Array, position: number): Uint8Array | null {
+  if (position >= octets.length) return null;
+  const x = octets.subarray(position, position + MORCEAU);
+  const o = paquet('M', jeton, 16 + x.length);
+  o[8] = rang;
+  vue(o).setUint16(10, x.length, true);
+  vue(o).setUint32(12, position, true);
+  o.set(x, 16);
+  return o;
+}
+
+/** « Je l'arrête. » */
+export const adieu = (jeton: number): Uint8Array => paquet('A', jeton, 8);
+
+/** Les places que demande la DS, dans l'ordre. */
+export const placesVoulues = (position: number, voulus: number): number[] =>
+  Array.from({ length: FENETRE }, (_, i) => i)
+    .filter((i) => (voulus >>> i) & 1)
+    .map((i) => position + i * MORCEAU);

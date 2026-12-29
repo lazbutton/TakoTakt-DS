@@ -28,7 +28,7 @@ Un dessin bouge dix fois par seconde au plus, moins quand le processeur est char
 | **STEPS** | CHORDS : les tulipes, une par coup. BASS, MELODY : les oiseaux, à la hauteur des notes. ARP : la grenouille, sur les notes de l'accord. DRUMS : la vague, un fil par fût. TRACK, ou la longueur de la batterie : l'escargot, la piste entière |
 | **CHORD** | la flûte, ses tuyaux sont l'accord ; sur un degré, le poteau : ce qui vient souvent ensuite ; la tonalité ouverte, le carillon |
 | **SOUND** | OSC : la balance ; GLIDE et MODE, le patineur. FILTER : l'iris. ENV : les montagnes, à la vraie forme du son. LFO : le bateau. MORE : le spirographe (les voix), la colline (LO-FI), l'ampoule (CLIP), le phare (PAN, STEREO, ECHO, VOLUME). La liste des sons : le ciel, une constellation par famille. ♪ : la pieuvre au piano. Un fût : la goutte. Un sample : les ciseaux |
-| **SETUP** | PLAY : le métronome, le coucou (l'horloge), le galet (l'écho), le casque, le nœud (la charge du processeur). TRACKS : la cheffe d'orchestre. MIDI : la ficelle jusqu'au Mac ; les réseaux, les coquillages. SONG : les disques. SCREEN : les crayons. GROUP : les canetons. Le clavier : la plume |
+| **SETUP** | PLAY : le métronome, le coucou (l'horloge), le galet (l'écho), le casque, le nœud (la charge du processeur). TRACKS : la cheffe d'orchestre. MIDI : la ficelle jusqu'au Mac ; les réseaux, les coquillages. SONG : les disques ; un morceau qui part au Mac, la bouteille à la mer, et un qui en vient, la même, qui arrive. SCREEN : les crayons. GROUP : les canetons. Le clavier : la plume |
 | **LIVE** | PLAY, SCENES, MIX : la grande roue, une cabine par scène. HOLD : le ruban ; un nuage au doigt, le kaléidoscope |
 
 ## Les mots
@@ -46,6 +46,7 @@ Les noms des sons d'usine sont traduits à l'écran seulement ; tes noms à toi 
 | Étouffe, Accord (d'un fût) | CHOKE, TUNE | | Grain, Nuage | CLOUD |
 | Projet, Enregistrer, Ouvrir | SONG, SAVE, OPEN | | Bégaiement, Gel | STUTTER, FREEZE |
 | Ensemble, Mener, Rejoindre, Miroir | GROUP, LEAD, JOIN, MIRROR | | Revenir à la scène, Garder | REVERT SCENE, KEEP |
+| Mac (l'envoyer à l'Atelier), Du Mac (en attendre un) | MAC, IMPORT | | | |
 
 La table entière : `source/ui/textes.c`.
 

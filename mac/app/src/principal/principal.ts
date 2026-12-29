@@ -31,6 +31,8 @@ import { Recus } from './recus';
 import { couperLeReseau, fermerLaPage, fermerLaSession } from './securite';
 import { cleDeTelemetrie, presse } from './telemetrie';
 import { Aquarium } from './aquarium';
+import { Prise } from './prise';
+import { VersDs } from './vers-ds';
 import { Wifi } from './wifi';
 
 const ICI = dirname(fileURLToPath(import.meta.url));
@@ -182,6 +184,9 @@ const morceaux = new Morceaux({
   journal: (texte) => process.stderr.write(texte),
 });
 
+/** Le port des DS, que se partagent ce qu'elles envoient et ce qu'on leur envoie. */
+const prise = enEssai() ? new Prise(Number(env('ATELIER_WIFI') ?? 0), Number(env('ATELIER_PERTES') ?? 0)) : new Prise();
+
 const wifi = new Wifi({
   dossier: join(app.getPath('userData'), 'from-ds'),
   juger: async (chemin) => {
@@ -189,7 +194,16 @@ const wifi = new Wifi({
     return r.ok || r.raison !== 'illisible';
   },
   change: (etat) => dire(CANAUX.dsWifiChange, etat),
-  essai: enEssai() ? Number(env('ATELIER_WIFI') ?? 0) : undefined,
+  prise,
+});
+
+const versDs = new VersDs({
+  programme: PROGRAMME,
+  travail,
+  volumes,
+  change: (etat) => dire(CANAUX.versDsChange, etat),
+  prise,
+  arret: arret.signal,
 });
 
 const aquarium = new Aquarium({
@@ -223,6 +237,7 @@ void Promise.all([app.whenReady(), repris]).then(() => {
     recus,
     montrer: (montree) => poserMenus(faire, montree),
     wifi,
+    versDs,
     aquarium,
     volumes,
     travail,
@@ -234,7 +249,10 @@ void Promise.all([app.whenReady(), repris]).then(() => {
     suivie = null;
     documentOuvert.ferme();
   });
-  nePlusSuivreLesVolumes = suivreVolumes(volumes, () => dire(CANAUX.dsCartesChangent));
+  nePlusSuivreLesVolumes = suivreVolumes(volumes, () => {
+    dire(CANAUX.dsCartesChangent);
+    void versDs.volumesChangent();
+  });
   void morceaux.commencer();
   suivreEssai(fenetre, moteur);
   moteur.lancer();
@@ -254,8 +272,9 @@ app.on('before-quit', (e) => {
     wifi.fermer();
     morceaux.fermer();
     aquarium.fermer();
+    const defait = versDs.fermer();
     arret.abort();
-    return moteur.arreter().finally(() => {
+    return Promise.all([moteur.arreter(), defait]).finally(() => {
       arrete = true;
       app.quit();
     });
