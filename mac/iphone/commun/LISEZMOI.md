@@ -19,6 +19,7 @@ Le dossier « TakoTakt » d'iCloud Drive, que le Mac, l'iPhone et l'iPad partage
 - **Pas de droit iCloud** : l'utilisateur donne le dossier dans Fichiers, l'app en garde un signet dans ses réglages. Une app réinstallée ne l'a plus : il se choisit de nouveau. Un dossier déplacé ou renommé est suivi.
 - **Chaque geste a sa coordination.** À notre nom (`filePresenter`), deux de nos écritures ne s'attendraient plus l'une l'autre : l'essai en perdait quinze sur cent.
 - **Une écriture a trois secondes**, une lecture soixante (un morceau descend) ; la page laisse 3,5 s à tout le geste (`PATIENCE_POSER`), puis met le morceau dans le dossier de l'app et le dit. Chaque écriture tient sa propre tâche de fond, le temps que le morceau ait sa place, ici ou là.
+- **Derrière, l'app ne surveille plus le dossier** (`Commun.guetter`) : figée, elle ferait attendre iCloud, qui demande à qui le surveille avant d'y toucher. Revenue devant, elle relit et surveille de nouveau.
 - Un drapeau de lancement, `--commun <dossier>`, donne le dossier sans passer par le sélecteur : compilé dans le simulateur seulement.
 
 ## Pas vérifié

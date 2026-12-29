@@ -86,6 +86,24 @@ func essai_le_dossier_commun() {
     Commun.change = { verrou.withLock { avis += 1 } }
     NSFileCoordinator().coordinate(writingItemAt: la.appendingPathComponent("Arrivé.atelier"), options: .forReplacing, error: nil) { try? un.write(to: $0) }
     verifier(attendre { verrou.withLock { avis } > 0 }, "un morceau qui arrive se dit")
+    // Derrière : plus rien ne se dit, et l'on y écrit encore. Un signal arrive en trois dixièmes : une seconde et demie le laisse passer.
+    func laisserPasser() {
+        let fin = Date(timeIntervalSinceNow: 1.5)
+        _ = attendre { Date() > fin }
+    }
+    Commun.guetter(false)
+    laisserPasser()
+    verrou.withLock { avis = 0 }
+    ailleurs("Derriere.atelier", "du Mac, l'app derrière")
+    let ecrit = try? Commun.poser("Derriere-ici.atelier", un, nil)
+    laisserPasser()
+    verifier(verrou.withLock { avis } == 0 && ecrit == .fait, "derrière, on ne surveille plus, et l'on écrit encore")
+    Commun.guetter(true)
+    verifier(attendre { verrou.withLock { avis } > 0 }, "revenue devant, l'app relit")
+    laisserPasser()
+    verrou.withLock { avis = 0 }
+    ailleurs("Devant.atelier", "du Mac, l'app devant")
+    verifier(attendre { verrou.withLock { avis } > 0 }, "et surveille de nouveau")
     Commun.change = nil
     verifier((try? Commun.conflits())?.isEmpty == true, "un dossier ordinaire n'a pas de conflit")
 

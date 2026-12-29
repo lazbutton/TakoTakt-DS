@@ -25,6 +25,23 @@ enum Commun {
         set { guet.change = newValue }
     }
     private static let guet = Guet()
+    private static var devant = true
+    private static let ordre = DispatchQueue(label: "atelier.commun.guet")
+
+    /// L'app passe derrière : elle ne surveille plus le dossier. Figée, elle ne répondrait pas à iCloud, qui l'attendrait pour y
+    /// toucher (NSFilePresenter le demande sur iOS). Revenue devant, elle surveille de nouveau, et dit que cela a pu bouger. Écrire,
+    /// là-bas, marche toujours : la coordination n'en dépend pas.
+    static func guetter(_ oui: Bool) {
+        // Dans l'ordre, et pas sur le fil principal : le verrou peut attendre le disque.
+        ordre.async {
+            verrou.withLock {
+                guard devant != oui else { return }
+                devant = oui
+                guet.suivre(oui ? ouvert : nil)
+            }
+            if oui { change?() }
+        }
+    }
 
     /// sha256, en hexadécimal.
     static func marque(_ octets: Data) -> String {
@@ -40,7 +57,7 @@ enum Commun {
         if !cherche {
             cherche = true
             ouvert = retrouver()
-            guet.suivre(ouvert)
+            guet.suivre(devant ? ouvert : nil)
         }
         guard let url = ouvert else { return nil }
         // Retiré depuis dans Fichiers : la page le voit comme « aucun », et ses morceaux continuent dans l'app.
@@ -113,7 +130,7 @@ enum Commun {
             cherche = true
             ouvert?.stopAccessingSecurityScopedResource()
             ouvert = url
-            guet.suivre(url)
+            guet.suivre(devant ? url : nil)
         }
     }
 
