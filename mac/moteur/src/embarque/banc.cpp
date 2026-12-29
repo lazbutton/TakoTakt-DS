@@ -122,14 +122,14 @@ struct atelier_banc {
     std::string panne;
 
     void mesurer();
-    Mesure jouer(const lien::ProjetDit& projet, int facteur, int combien_de_fils, double duree);
+    Mesure jouer(const lien::ProjetDit& projet, int facteur, int combien_de_fils, double duree, bool des_gestes = false);
     int meilleurs_fils() const;
     std::string verdict() const;
     void publier();
 };
 
 // Un moteur neuf, un morceau, la vraie sortie : ce que ferait l'app, sans page.
-Mesure atelier_banc::jouer(const lien::ProjetDit& projet, int facteur, int combien_de_fils, double duree) {
+Mesure atelier_banc::jouer(const lien::ProjetDit& projet, int facteur, int combien_de_fils, double duree, bool des_gestes) {
     Mesure m;
     const bool avec_son = (drapeaux & ATELIER_SANS_CARTE) == 0;
     lien::Serveur personne("", "", VERSION_MOTEUR);
@@ -159,6 +159,8 @@ Mesure atelier_banc::jouer(const lien::ProjetDit& projet, int facteur, int combi
             if (msg::decoder(corps, lu, code) == msg::Lu::ok) moteur.recu(lu, code);
         }
     }
+    if (des_gestes)
+        for (const msg::Message& g : morceaux::les_gestes()) moteur.recu(g, 0);
     moteur.recu(msg::Transport{1, 0}, 0);
     if (moteur.ouverte() == nullptr) return m;
     const auto tourner = [&](double s) {
@@ -235,10 +237,10 @@ void atelier_banc::publier() {
         return ecrire("%6.0f%% %5.0f%% %5.0f%% %5u", 100 * m.blocs.part, 100 * m.blocs.centieme, 100 * m.blocs.pire, m.trous);
     };
     if (!lignes.empty()) {
-        t += ecrire("\nThree songs, %.0f s each\n", secondes);
+        t += ecrire("\nFour songs, %.0f s each\n", secondes);
         t += TETE;
         for (const Ligne& l : lignes) t += ecrire("%-7s%dx ", l.morceau, l.facteur) + nombres(l.m) + " " + mot_de(l.m.chaleur) + "\n";
-        t += "\nDemo: five tracks. Pushed: five tracks,\neight effects each. Full: eight tracks,\neight effects each. 8x, 4x: how finely\nthe voices are computed.\n";
+        t += "\nDemo: five tracks. Pushed: five tracks,\neight effects each. Full: eight tracks,\neight effects each. Live: Full, and ten\nlive effects held on some of its tracks,\nthe most it can be asked. 8x, 4x: how\nfinely the voices are computed.\n";
     }
     if (une != nullptr) {
         t += "\nFull song, 8x: how many helper threads\n";
@@ -272,7 +274,14 @@ void atelier_banc::mesurer() {
     try {
         const morceaux::Sources d_ici = du_programme();
         const lien::ProjetDit plein = morceaux::la_demo_poussee_a_huit(d_ici);
-        const std::pair<const char*, lien::ProjetDit> morceaux_[] = {{"Demo", morceaux::la_demo(d_ici)}, {"Pushed", morceaux::la_demo_poussee(d_ici)}, {"Full", plein}};
+        // Le dernier est ce qu'on peut lui demander de pire (S513) : les pistes pleines, et dix gestes qui en visent chacun trois.
+        // (Une boucle à la place d'une piste l'allégerait : elle n'a pas de voix à calculer.)
+        struct AJouer {
+            const char* nom;
+            lien::ProjetDit projet;
+            bool des_gestes;
+        };
+        const AJouer morceaux_[] = {{"Demo", morceaux::la_demo(d_ici), false}, {"Pushed", morceaux::la_demo_poussee(d_ici), false}, {"Full", plein, false}, {"Live", plein, true}};
         const double essai = secondes * ESSAI_DES_FILS;
         tout = std::size(FILS_ESSAYES) * (essai + MISE_EN_ROUTE_S) + 2 * std::size(morceaux_) * (secondes + MISE_EN_ROUTE_S);
         const auto rater = [this](const Mesure& m) {
@@ -285,10 +294,10 @@ void atelier_banc::mesurer() {
             if (rater(fils_essayes[k])) fils = meilleurs_fils();
             publier();
         }
-        for (const auto& [nom, projet] : morceaux_)
+        for (const auto& [nom, projet, des_gestes] : morceaux_)
             for (const int facteur : {8, 4}) {
                 if (arrete || !panne.empty()) break;
-                const Mesure m = jouer(projet, facteur, fils, secondes);
+                const Mesure m = jouer(projet, facteur, fils, secondes, des_gestes);
                 if (rater(m)) lignes.push_back({nom, facteur, m});
                 publier();
             }

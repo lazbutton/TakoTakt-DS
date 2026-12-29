@@ -20,6 +20,7 @@ inline constexpr std::uint8_t MORCEAU = 255, KIT = 4;
 
 struct Prise {
     msg::Attrapee dite;
+    int mesure = -1;            // celle du morceau où elle commence
     std::array<std::vector<std::uint8_t>, 8> octets;
     std::size_t messages = 0;
     bool faite() const { return dite.suite == 0; }
@@ -41,12 +42,17 @@ inline Prise attraper(essais::Regie& r, std::uint8_t mesures = 2, int blocs = 0)
     Prise p;
     std::vector<msg::Attrapee> dites;
     std::vector<msg::AttrapeeSon> sons;
+    std::vector<msg::AttrapeeMesure> mesures_;
     const auto avant = r.serveur.temoin;
     r.noter_les(dites);
     r.noter_les(sons);
+    r.noter_les(mesures_);
     r.dire(msg::Attraper{7, mesures});
     if (dites.size() != 1) essais::echec(__FILE__, __LINE__, "une demande, une réponse");
     if (!dites.empty()) p.dite = dites.front();
+    // Dite tout de suite, avant le son ; et seulement s'il y en a une.
+    if (mesures_.size() != (p.faite() ? 1 : 0) || (!sons.empty())) essais::echec(__FILE__, __LINE__, "sa mesure suit sa réponse");
+    if (!mesures_.empty()) p.mesure = static_cast<int>(mesures_.front().mesure);
     if (p.faite() && dites.size() == 1) {
         for (int k = 0; k < 400; k++) {
             if (blocs > 0) r.rendre(blocs);

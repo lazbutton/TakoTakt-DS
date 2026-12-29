@@ -166,6 +166,7 @@ Attrapee Filet::attraper(int mesures) const {
         return a;
     }
     for (int k = 0; k <= Attrapee::TRANCHES; k++) a.coupes[z(k)] = static_cast<std::size_t>(barres[k * a.mesures].trame - debut) + MARGE;
+    a.mesure = barres[0].croche / CROCHES_PAR_MESURE;
     a.suite = Attrapee::Suite::faite;
     a.manque = 0;
     return a;
