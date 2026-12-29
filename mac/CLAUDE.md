@@ -224,7 +224,7 @@ Ta fiche est dans `mac/PLAN-MAC.md` ; lis aussi « Ce qui s'écarte de la maquet
   - **La grille** (S610) est `bureau/compo/`, ses lois `loi.ts`. Une mesure vide venue de la DS garde une note au repos : `estEcrite` de l'iPhone la croit écrite, `loi.ts` non.
   - **Un réglage, son dessin, sa ligne** (S602) : `bureau/panneaux/reglage/`, à reprendre tel quel pour SOUND et MIX.
   - **Les boutons d'un plugin** (S640) : `plugin.bouton1` à `plugin.bouton8`, menés comme tout réglage ; le morceau garde lesquels (`contrats/PROJET.md`, « Un plugin »), l'app passe par `atelier.plugins`. REC n'écrit pas dans les pas ce qu'on tourne dans la fenêtre d'un plugin : à décider avec S622. `spectre_effets` : ce qui entre dans les effets d'un bras, sur demande.
-  - Le registre compte 561 réglages, le protocole 104 messages (avec la vague 2 de l'iPhone).
+  - Le registre compte 561 réglages, le protocole 106 messages. Un morceau qui porte un synthé en plugin est en version 7. Tout projet se lit et s'écrit par `principal/morceaux.ts`, d'après `contrats/DOSSIER.md`.
 
 ## Git
 
