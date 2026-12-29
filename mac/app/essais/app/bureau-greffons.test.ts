@@ -289,24 +289,25 @@ describe('PRINT', () => {
     await b.sansReproche();
   });
 
-  it('un morceau que l’iPhone ne sait plus lire se dit une fois, après « PRINTED » ; défaire ne dit rien', async () => {
+  it('l’iPhone lit un bras imprimé : la pieuvre ne dit que « PRINTED », et PHONE aussi ; défaire ne dit rien', async () => {
     const b = await ouvrir('greffons-iphone', depart(poser(GAIN, etatDuGain(0.5))), TOUS);
     await b.app.page(`void (() => { window.dits = []; const { briques } = ${ICI}, passer = briques.passer.bind(briques);
       briques.passer = (d, e, ...x) => { const oui = passer(d, e, ...x); if (oui) window.dits.push(e?.quoi); return oui; }; })()`);
     await b.cliquer('étape fx0');
     await la(b, GAIN.id);
-    // Un effet en plugin s'ouvre là-bas ; imprimé, plus encore.
+    // Un effet en plugin s'ouvre là-bas ; imprimé aussi (LUE_PAR_L_IPHONE).
     await b.app.page('new Promise((ok) => setTimeout(ok, 500))');
     expect(await b.app.page('window.dits')).toEqual([]);
     await b.cliquer('imprimer');
-    await b.attendre('les deux', 'window.dits.length === 2');
-    expect(await b.app.page('window.dits')).toEqual(['PRINTED', 'Not on iPhone yet']);
-    await photo(b, 'pas-sur-iphone');
+    await b.attendre('imprimé', 'window.dits.length === 1');
+    await b.app.page('new Promise((ok) => setTimeout(ok, 3500))');
+    expect(await b.app.page('window.dits')).toEqual(['PRINTED']);
+    await photo(b, 'imprime-sur-iphone');
     await sain(b);
     await b.cliquer('défaire');
     await b.cliquer('refaire');
     await b.app.page('new Promise((ok) => setTimeout(ok, 3500))');
-    expect(await b.app.page('window.dits.length')).toBe(2);
+    expect(await b.app.page('window.dits.length')).toBe(1);
     await b.sansReproche();
   });
 
