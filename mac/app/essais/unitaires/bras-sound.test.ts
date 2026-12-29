@@ -40,6 +40,7 @@ import {
   avecLesMacros,
   ecrireProjet,
   importerProjet,
+  joueTelQuel,
   lireFichierSon,
   lireIndex,
   valeurDe,
@@ -73,6 +74,22 @@ const la = <X>(x: X | null | undefined): X => {
 const faire = (p: Projet, o: Operation | null): Projet => (o === null ? p : appliquer(p, avecLesMacros(p, o)).projet);
 const lieu = (x: Partial<Lieu> = {}): Lieu => ({ tranche: BASSE, groupe: 'main', page: 0, fut: 0, place: 0, ...x });
 const trouver = (p: Projet, l: Lieu, id: string): Montre => la(casesDe(p, l).find((c) => c?.id.startsWith(id)));
+
+describe('WIDTH d’un fût de la DS', () => {
+  const dansLeFut = (fut: number): Lieu => lieu({ tranche: KIT, groupe: 'fut', fut });
+  it('sans bruit, elle est éteinte avant même qu’on y touche ; NOISE la rallume', () => {
+    const [grosse, charley] = [dansLeFut(0), dansLeFut(2)];
+    for (const l of [grosse, charley]) expect(joueTelQuel(DEPART.pistes[KIT]?.futs[l.fut]?.reglages ?? {})).toBe(true);
+    // Le charley n'est que du bruit ; la grosse caisse n'en a pas.
+    expect(trouver(DEPART, charley, 'fut_huit.largeur').vain).toBe(false);
+    expect(trouver(DEPART, grosse, 'fut_huit.largeur').vain).toBe(true);
+    // Le premier geste la passe en couches : rien n'en change.
+    const tournee = faire(DEPART, trouver(DEPART, grosse, 'fut_huit.couleur').ecrire(0.7));
+    expect(trouver(tournee, grosse, 'fut_huit.largeur').vain).toBe(true);
+    const bruyante = faire(DEPART, trouver(DEPART, grosse, 'fut_huit.bruit').ecrire(0.9));
+    expect(trouver(bruyante, grosse, 'fut_huit.largeur').vain).toBe(false);
+  });
+});
 const mot = (s: string): string => s.toUpperCase();
 
 /** Tous les endroits de SOUND pour cette piste. */

@@ -65,6 +65,7 @@ enTour(pas, variation); // une rangée, dans l'ordre où la boucle la lit
 - **Ce qui dessine ou écrit un motif lit la variation qui joue** : `jeuDuKit` et `ecrireLEnergie` prennent `variation` (par défaut, celle de la piste) ; `oreille` écrit dans celle de la piste, et rend des pas écrits.
 - **Une piste dupliquée** joue dans chaque scène la variation de l'original ; retirée, les scènes oublient la sienne.
 - **Lancer une variation en jouant** n'est pas une opération : le message `piste_variation` (`VARIATION_DE_LA_SCENE` pour la rendre à sa scène), et `magasin.variations` pour savoir laquelle s'entend et laquelle attend. Elle l'emporte sur `motif.depart` jusqu'à la prochaine scène : une page qui change celle de la piste pendant qu'une main en tient une autre ne s'entendrait pas.
+- **Une case de scène pour une seule piste** (`Case` : une lettre, `'rien'`, `null`) non plus : `atelier.lancerLaCase`, le message `piste_case`.
 
 ## Une boucle attrapée (`boucle.ts`)
 

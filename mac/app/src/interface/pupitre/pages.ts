@@ -737,7 +737,8 @@ export function pageDesScenes(rang: number, molette: number, visee?: number): Pa
     const v = (id: 'scene.cycle' | 'scene.energie'): number => Math.round(valeurDe(p, auMorceau(id, rang)));
     return {
       v: [
-        visee ?? d.suivante ?? d.scene,
+        // Une scène qu'on vient d'ôter peut être encore celle qui suit : le moteur ne le sait qu'à l'image d'après.
+        Math.min(visee ?? d.suivante ?? d.scene, nomsDesScenes(p).length - 1),
         valeurDe(p, auMorceau('morceau.depart')),
         v('scene.cycle'),
         v('scene.energie'),
