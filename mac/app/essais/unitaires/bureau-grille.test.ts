@@ -1,5 +1,6 @@
 // La grille de COMPO sur le Mac (S610), sans écran : la phrase qui joue, poser, ôter, allonger, pousser, copier, coller,
 // doubler, les mesures, et une boucle. Devant le vrai moteur : essais/app/bureau-grille.test.ts.
+import { estEcrite } from '../../src/interface/bras/pas/ecrite';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -13,7 +14,6 @@ import {
   dedans,
   ecartDeDoublage,
   enUne,
-  estEcrite,
   faireMesures,
   hauteurDeLaLigne,
   ligneDe,

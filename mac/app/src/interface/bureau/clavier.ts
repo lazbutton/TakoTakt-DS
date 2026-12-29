@@ -6,19 +6,23 @@
 //   ⌘Z, ⇧⌘Z           défaire, refaire
 //   ⌘N ⌘O ⌘S ⇧⌘S ⌘E   ceux de l'app
 //   Échap             ce qui est ouvert se referme
-//   A à ;             joue, comme un piano ; Z et X changent d'octave ; sur un kit, A à K sont les fûts
+//   A à ;             joue ce que montre la bande du bas (bandes/jouer/) : le piano, à partir de sa première touche, que Z et
+//                     X décalent d'une octave ; les fûts, les tranches ; les sept accords de la gamme, de A à J
 //
 // Une touche passe d'abord par le lieu, puis par ce qu'il montre à droite et en bas (« touche », page.ts).
-import { DO_DU_DEPART, futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../ecrans/morceau/clavierMac';
+import { futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../ecrans/morceau/clavierMac';
 import { atelier } from '../etat/atelier.svelte';
 import { annulation } from '../etabli/defaire';
 import { ouvrirLeDepart } from '../feuilles/depart/ouvrir';
 import { exporter } from '../modes/actions';
+import { tenirLesNotes } from './bandes/jouer/bande';
+import { lesSept, quoiJouer, touches } from './bandes/jouer/touches.svelte';
 import { lire } from './barre';
 import { ecran } from './ecran.svelte';
 import { bureau } from './etat.svelte';
 
 const VELOCITE = 100;
+const lePas = (): number => atelier.magasin.position?.pas_morceau ?? 0;
 const COMMANDES: Readonly<Record<string, () => unknown>> = {
   n: () => ouvrirLeDepart(),
   o: () => atelier.ouvrir(),
@@ -30,7 +34,6 @@ const COMMANDES: Readonly<Record<string, () => unknown>> = {
 };
 
 export class Clavier {
-  private premier = DO_DU_DEPART;
   /** Ce que joue chaque touche enfoncée : on a pu changer d'octave ou de bras depuis. */
   private readonly tenues = new Map<string, () => void>();
 
@@ -76,19 +79,24 @@ export class Clavier {
   }
 
   private jouer(code: string, repetee: boolean): boolean {
-    const octave = octaveDeLaTouche(code, this.premier);
+    if (bureau.place === 0) return false;
+    const { jeu, piste } = atelier;
+    const quoi = quoiJouer(piste);
+    const premier = touches.premiere(piste);
+    const octave = quoi === 'touches' ? octaveDeLaTouche(code, premier) : null;
     if (octave !== null) {
-      this.premier = octave;
+      touches.partirDe(piste, octave);
       return true;
     }
-    if (bureau.place === 0) return false;
-    const { jeu, piste, kit } = atelier;
-    const quoi = kit ? futDeLaTouche(code) : noteDeLaTouche(code, this.premier);
-    if (quoi === null) return false;
+    const n = quoi === 'touches' ? noteDeLaTouche(code, premier) : futDeLaTouche(code);
+    if (n === null) return false;
+    const degre = quoi === 'degres' ? lesSept(piste, atelier.joue ? lePas() : null).degres[n] : undefined;
+    if (quoi === 'degres' && degre === undefined) return false;
     if (repetee || this.tenues.has(code)) return true;
-    if (kit) jeu.frapper(piste, quoi, VELOCITE);
-    else jeu.jouer(piste, quoi, VELOCITE);
-    this.tenues.set(code, () => (kit ? jeu.lever(quoi) : jeu.relacher(quoi)));
+    if (quoi === 'futs' || quoi === 'tranches') {
+      jeu.frapper(piste, n, VELOCITE);
+      this.tenues.set(code, () => jeu.lever(n));
+    } else this.tenues.set(code, tenirLesNotes(piste, degre?.notes ?? [n], VELOCITE));
     return true;
   }
 }

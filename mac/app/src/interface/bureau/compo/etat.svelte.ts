@@ -116,6 +116,11 @@ class Ecriture {
     this.hauts[v.tranche] = haut;
     return haut;
   }
+  /** Ce qu'on enregistre peut tomber hors de ce qu'on voit : la grille va le chercher. La souris, elle, est ailleurs. */
+  recadrer(): void {
+    this.pour = '';
+    this.tour++;
+  }
   defiler(v: Vue, lignes: number, haut: number): void {
     const vers = borneHaut(v.gamme, haut, lignes);
     if (vers === this.hauts[v.tranche]) return;

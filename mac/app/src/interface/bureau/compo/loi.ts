@@ -15,6 +15,7 @@
 //
 // Un geste repart toujours du motif d'où il est parti, jamais de ce qu'il vient d'écrire : une note poussée par-dessus une
 // autre la rend intacte si l'on revient.
+import { ecartDe } from '../../bras/boucle/loi';
 import { borner, NOMBRES, reglage, type IdReglage } from '../../../gen/registre';
 import {
   estUneBoucle,
@@ -22,7 +23,6 @@ import {
   estUnKit,
   longueurDuMotif,
   longueursDesFuts,
-  mesuresDeLaBoucle,
   PAS_PAR_VARIATION,
   PAS_VIDE,
   pasEcrit,
@@ -113,7 +113,7 @@ export function voir(p: Projet, tranche: number, depart: number): Vue | null {
       : (kit ? piste.futs.flatMap((f) => f.frappes) : piste.pas).map((x) => ({ p: x, fut: 0 })),
     gamme: gammeDe(p),
     plus: part.plus,
-    tenue: boucle ? (mesuresDeLaBoucle(p, tranche) * PAS_PAR_VARIATION) / NOMBRES.futs : 1,
+    tenue: boucle ? ecartDe(p, tranche) : 1,
     longueurs: kit ? longueursDesFuts(piste) : [],
   };
 }
@@ -347,17 +347,8 @@ export const ecartDeDoublage = (long: number): number => [4, 8, 16, 32].find((x)
 
 // --- Les mesures ------------------------------------------------------------------------------------------------------
 
-/** Ce pas joue, ou porte un réglage à lui. Un pas vide venu de la DS garde la note qu'il aurait : ce n'est pas écrit. */
+/** Ce pas joue, ou porte un réglage à lui. */
 const compte = (p: Pas, actif: IdReglage): boolean => lire(p, actif) !== 0 || Object.keys(p.verrous).length > 0;
-/** Y a-t-il quelque chose d'écrit dans cette variation, de 0 à 3 ? */
-export function estEcrite(piste: Piste, variation: number): boolean {
-  const de = variation * PAS_PAR_VARIATION;
-  const quelqueChose = (l: readonly Pas[], actif: IdReglage): boolean =>
-    l.slice(de, de + PAS_PAR_VARIATION).some((p) => compte(p, actif));
-  return piste.futs.length > 0
-    ? piste.futs.some((f) => quelqueChose(f.frappes, 'frappe.actif'))
-    : quelqueChose(piste.pas, 'pas.actif');
-}
 const rangees = (v: Vue): readonly number[] =>
   Array.from({ length: v.sorte === 'kit' ? NOMBRES.futs : 1 }, (_, f) => f);
 /** Les cases d'une mesure de la phrase, toutes rangées comprises. */

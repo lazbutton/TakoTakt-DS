@@ -8,6 +8,8 @@
 //   bureau.saisie      un nom qu'on écrit                      bureau.nommer('bras', 'Bass', (nom) => …)
 //
 // Le lieu se garde avec le morceau (etat/garder.ts) ; le reste, non.
+import { untrack } from 'svelte';
+
 import { bras } from '../bras/etat.svelte';
 import { atelier } from '../etat/atelier.svelte';
 import { Garde } from '../etat/garder';
@@ -134,3 +136,15 @@ export class Bureau {
 }
 
 export const bureau = new Bureau();
+
+// Un bras de plus est venu de lui-même (une boucle qu'on attendait) : la feuille qui le demandait se referme.
+$effect.root(() => {
+  let avant = -1;
+  $effect(() => {
+    const t = atelier.piste;
+    untrack(() => {
+      if (avant >= 0 && t !== avant && bureau.feuille === 'neuf' && atelier.places.length > 0) bureau.fermer();
+      avant = t;
+    });
+  });
+});

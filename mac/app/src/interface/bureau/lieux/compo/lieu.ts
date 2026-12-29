@@ -1,7 +1,7 @@
 // COMPO : ce que joue le bras choisi, et de quoi l'écrire. En haut le dessin de la mesure ; dessous la ligne A B C D ; la
 // grille d'une mélodie, d'une basse ou d'un kit, ou la bande de pas des accords, de l'arpège et d'une boucle ; les réglages du pas.
 // `compo` de la maquette (outils/maquettes_bureau/source/compo.js). Tout ce qui fait quelque chose est dans ../../compo/.
-// La suite d'accords, l'idée et ce que montre le panneau de droite : ../../harmonie/. À venir : ce qu'on joue en bas (S614).
+// La suite d'accords, l'idée et ce que montre le panneau de droite : ../../harmonie/.
 import { bande } from '../../compo/bande';
 import { leDessin, pasDuDessin } from '../../compo/dessin';
 import { ecriture } from '../../compo/etat.svelte';
@@ -18,12 +18,18 @@ import type { Lieu, Zone } from '../../page';
 
 /** Le dessin, en unités par point de dalle : sa part de la hauteur, entre deux bornes. */
 const [PART, PETIT, GRAND] = [0.42, 1.7, 3.1] as const;
+/** Celle d'un kit : ses huit lignes et sa rangée de plus passent d'abord. */
+const PART_DU_KIT = 0.28;
+/** La hauteur de ce qu'on joue en bas (../../bandes/jouer/). */
+const JOUER = 54;
 /** L'air sous le dessin, sous la ligne, sur les réglages. */
 const [SOUS_LUI, SOUS_LA_LIGNE, SUR_LES_REGLAGES] = [6, 4, 10] as const;
 
 export const lieu: Lieu = {
-  besoins: () => ({ bras: true, droite: true, bas: 0 }),
-  droite: () => cote.nom,
+  besoins: () => ({ bras: true, droite: true, bas: JOUER }),
+  bas: () => 'jouer',
+  // Une boucle n'a pas de son à choisir : elle a son panneau.
+  droite: () => (cote.nom === 'son' && ecriture.sorte === 'tranche' ? 'boucle' : cote.nom),
   zones(tout) {
     const b = { ...tout, y: tout.y + SUITE + 8, h: tout.h - SUITE - 8 };
     const laSuite: Zone = {
@@ -36,7 +42,7 @@ export const lieu: Lieu = {
       dessiner: suite,
     };
     const { sorte } = ecriture;
-    const z = Math.min(b.l / 128, Math.max(PETIT, (b.h * PART) / 64), GRAND);
+    const z = Math.min(b.l / 128, Math.max(PETIT, (b.h * (sorte === 'kit' ? PART_DU_KIT : PART)) / 64), GRAND);
     const dessin: Zone = {
       nom: 'le dessin des pas',
       x: b.x + (b.l - 128 * z) / 2,

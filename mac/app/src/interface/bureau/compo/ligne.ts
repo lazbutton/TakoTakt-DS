@@ -5,11 +5,13 @@
 // Une lettre est l'endroit d'où part la phrase. Sous elle, un trait : celle qu'on montre ; en ambre et en tirets, elle attend
 // la mesure ; un trait fin d'un bord à l'autre de chacune : la phrase en prend plusieurs. Un point : celle qu'on entend.
 import { attendue, luA } from '../../bras/pas/jouee';
+import { estEcrite } from '../../bras/pas/ecrite';
 import { envoyer, laPhrase } from '../../bras/pas/ligne';
 import { atelier } from '../../etat/atelier.svelte';
 import { PAS } from '../../textes/bras-pas';
 import { GRILLE as T } from '../../textes/bureau-grille';
 import { IDEE, idee, ligneDIdee, motIdee, motPattern } from '../harmonie/idee';
+import { MELANGER, motMelanger } from '../boucle/attraper.svelte';
 import { bureau } from '../etat.svelte';
 import type { Contexte } from '../page';
 import {
@@ -31,7 +33,7 @@ import {
 } from '../traits';
 import { coller, copier, couper, doubler, effacer, mesures, seColle, vider } from './actes';
 import { ecriture } from './etat.svelte';
-import { estEcrite, MESURES } from './loi';
+import { MESURES } from './loi';
 
 export const LIGNE = 30;
 const [LETTRE, CHIFFRE] = [26, 21] as const;
@@ -61,21 +63,24 @@ export function ligne(X: Contexte, l: number, h: number): void {
     if (lue === i) grain(E, x + 9, m + 1, BLANC, 1, teinte);
     X.cible(x - LETTRE / 2, 0, LETTRE, h, { nom: `variation ${lettre}`, faire: () => envoyer(tranche, i) });
   }
-  motIdee(X, IDEA, h);
   const v = ecriture.vue;
+  // Une boucle ne s'invente pas : à la place d'une idée, ses tranches dans un autre ordre.
+  const boucle = v?.sorte === 'tranche';
+  (boucle ? motMelanger : motIdee)(X, IDEA, h);
   if (v === null) return;
-  let u = IDEA + IDEE + 10;
+  let u = IDEA + (boucle ? MELANGER : IDEE) + 10;
   for (const n of MESURES) {
     choix(E, u + CHIFFRE / 2, m, String(n), v.lus === n * 16, { z: 2, teinte });
     X.cible(u, 0, CHIFFRE, h, { nom: `${n} mesures`, faire: () => mesures(n) });
     u += CHIFFRE;
   }
-  // PASTE prend la place du mot BARS : à cinq, la corbeille serait dessous.
+  // PASTE, ou SHUFFLE, prennent la place du mot BARS : à cinq, la corbeille serait dessous.
   const colle = seColle();
-  const fin = colle ? u - 6 : u + 4 + lib(E, u + 4, m + 1.5, T.mesures, { n: FAIBLE });
+  const serre = colle || boucle;
+  const fin = serre ? u - 6 : u + 4 + lib(E, u + 4, m + 1.5, T.mesures, { n: FAIBLE });
   mots(
     X,
-    fin + 22,
+    fin + (colle && boucle ? 13 : 22),
     0,
     h,
     [
@@ -83,7 +88,7 @@ export function ligne(X: Contexte, l: number, h: number): void {
       [T.choisir, () => (ecriture.choisit = !ecriture.choisit), { la: ecriture.choisit }],
       ...(colle ? ([[T.coller, coller]] as const) : []),
     ],
-    { ecart: colle ? 16 : 20, teinte },
+    { ecart: colle && boucle ? 10 : serre ? 16 : 20, teinte },
   );
   const plein = ecriture.notes.length > 0;
   corbeille(E, l - 9, m + 4, plein ? CLAIR : ETEINT);

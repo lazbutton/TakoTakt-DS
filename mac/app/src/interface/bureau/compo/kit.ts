@@ -196,13 +196,13 @@ function unCoup(
 // --- Un fichier de son ------------------------------------------------------------------------------------------------
 
 /** Les fûts que prendra ce qu'on tient au-dessus : un par fichier, à partir de celui qu'on vise. */
-function futsVises(): readonly number[] {
+export function futsVises(): readonly number[] {
   const { vise } = samples;
   if (vise === null) return [];
   return Array.from({ length: Math.min(vise.nombre, NOMBRES.futs - vise.fut) }, (_, i) => vise.fut + i);
 }
 /** Lâcher un fichier de son sur un fût le lui donne ; plusieurs vont aux suivants (../../modes/zones/futs/samples.svelte.ts). */
-const depot = (futDe: (y: number) => number) =>
+export const depot = (futDe: (y: number) => number) =>
   ({
     viser: (p: Point | null, combien: number) => samples.viser(p === null ? null : futDe(p.y), combien),
     deposer: (fichiers: readonly File[], p: Point) =>

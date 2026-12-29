@@ -16,7 +16,9 @@
   import { annulation } from '../etabli/defaire';
   import { AnnoncesDeLApp } from '../etabli/vie.svelte';
   import { BUREAU } from '../textes/bureau-socle';
+  import { touches as lesTouches } from './bandes/jouer/touches.svelte';
   import { clavier } from './clavier';
+  import { prise } from './rec/prise.svelte';
   import { commander } from './commandes';
   import { ecriture } from './compo/etat.svelte';
   import { jeu } from './compo/jeu.svelte';
@@ -140,6 +142,8 @@
         bureau,
         ecran,
         clavier,
+        touches: lesTouches,
+        prise,
         ecriture,
         futs,
         jeu,
@@ -172,6 +176,8 @@
   $effect(() => annonces.releverLesErreurs());
   $effect(() => annonces.releverLeMoteur());
   $effect(() => annonces.passer());
+  // REC suit la lecture.
+  $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.
   $effect(() => {
     if (!champ) return canvas.focus();

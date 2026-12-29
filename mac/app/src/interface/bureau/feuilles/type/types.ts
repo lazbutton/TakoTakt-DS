@@ -1,6 +1,6 @@
 // Ce que peut être un bras, au milieu de la fenêtre : le dessin, les six types en deux colonnes, et de quoi refermer. La
 // même feuille change celui qu'on a choisi (« type ») et en ajoute un (« neuf »).
-import type { Sorte } from '../../../../modele';
+import { capture } from '../../../bras/boucle/capture.svelte';
 import type { Type } from '../../../bras/gestes';
 import { BRAS } from '../../../textes/bras-socle';
 import { poserUnDessin, type DessinDuHaut } from '../../dessin';
@@ -30,7 +30,7 @@ export interface Choix {
   /** Ce qu'il est déjà. */
   readonly la: Type | null;
   /** null : ce type ne se prend pas. */
-  readonly prendre: (sorte: Sorte) => (() => void) | null;
+  readonly prendre: (type: Type) => (() => void) | null;
   readonly fermer: { readonly mot: string; readonly faire: () => void } | null;
 }
 
@@ -66,13 +66,15 @@ function lesTypes(X: Contexte, l: number, h: number, { teinte, la, prendre, ferm
     const [x, y] = [(k % 2) * w, Math.floor(k / 2) * r];
     const m = y + r / 2;
     const sien = t === la;
-    // LOOP attend S614.
-    const faire = t === 'boucle' ? null : prendre(t);
+    const faire = prendre(t);
     const eteint = faire === null && !sien;
-    const [nom, quoi] = BRAS.types[t];
+    const [nom, dit] = BRAS.types[t];
+    // LOOP dit là pourquoi elle ne vient pas, ou qu'elle écoute.
+    const quoi = (t === 'boucle' ? capture.mot : null) ?? dit;
     signe(E, t, x + 14, m, sien ? BLANC : eteint ? ETEINT : MOT, sien ? teinte : null);
     mot(E, x + 34, m - 13, nom, { n: sien ? BLANC : eteint ? ETEINT : CLAIR, z: 2.4 });
-    lib(E, x + 34, m + 5, quoi, { n: sien ? CLAIR : eteint ? ETEINT : FAIBLE, z: 1.25 });
+    const dire = lib(E, x + 34, m + 5, quoi, { n: sien || quoi !== dit ? CLAIR : eteint ? ETEINT : FAIBLE, z: 1.25 });
+    if (t === 'boucle' && capture.ecoute) sous(E, x + 34, x + 34 + dire, m + 15, { attend: true });
     if (sien) sous(E, x + 34, x + 34 + largeurMot(nom, 2.4), m + 17, { n: BLANC, teinte });
     if (faire !== null) X.cible(x, y, w - 6, r, { nom: `type ${t}`, faire });
   }

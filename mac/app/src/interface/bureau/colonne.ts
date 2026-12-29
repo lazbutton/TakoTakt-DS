@@ -4,13 +4,14 @@
 // Sur une ligne : cliquer choisit, double-cliquer nomme, tirer de côté règle le volume (le trait dessous), tirer vers le
 // haut ou le bas la range ; le rond coupe, le bouton droit sur lui écoute seul. La pieuvre joue ce qu'ils jouent, et la
 // tirer de gauche à droite en choisit un. Ce que l'app annonce passe sur elle.
-import { estUneBoucle, nomDeLaPiste } from '../../modele';
+import { estUneBoucle, mesuresDeLaBoucle, nomDeLaPiste } from '../../modele';
 import { PAS, pasGardes } from '../bras/pages/tracks/pas';
 import { attendue, jouee } from '../bras/pas/jouee';
 import { couper, isoler, leVolume, reglerLeVolume, sEntend, typeDe } from '../bras/gestes';
 import { enPhrase } from '../ecrans/pas/phrase';
 import { atelier } from '../etat/atelier.svelte';
 import { nomDuSon } from '../etat/vues';
+import { BOUCLE } from '../textes/bureau-boucle';
 import { deplacer, nommer } from '../modes/zones/pistes/gestes';
 import { quiJoue } from '../pupitre/pages';
 import { BUREAU as T } from '../textes/bureau-socle';
@@ -126,7 +127,9 @@ function ligne(X: Contexte, y: number, l: number, r: number, place: number, t: n
     (entend ? mot : barre)(E, NOM, m - 12, nomCoupe(court(nom, 24)), {
       n: la ? BLANC : entend ? CLAIR : FAIBLE,
     });
-    lib(E, NOM, m + 1.4, coupe(court(nomDuSon(p, t), 20), LARGE, 1.25), { n: la ? CLAIR : FAIBLE, z: 1.25 });
+    // Une boucle n'a pas de son : ce qu'elle dure.
+    const son = sorte === 'boucle' ? BOUCLE.mesures(mesuresDeLaBoucle(p, t)) : nomDuSon(p, t);
+    lib(E, NOM, m + 1.4, coupe(court(son, 20), LARGE, 1.25), { n: la ? CLAIR : FAIBLE, z: 1.25 });
   }
 
   // Son volume, sous sa ligne.
