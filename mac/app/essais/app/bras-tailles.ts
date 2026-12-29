@@ -149,6 +149,10 @@ export const toutVoir = (b: BrasOuverts): Promise<Releve> =>
     await aller('touch');
     for (const g of ['FILTER', 'ECHO', 'CRUSH', 'SPACE']) { await taper('geste ' + g); await juger('TOUCH, ' + g); }
     await aller('mix'); await juger('MIX');
+    await taper('MASTER'); await juger('MASTER');
+    await taper('réglage niveau general'); await juger('MASTER, VOLUME');
+    for (const s of ['echo', 'reverbe']) { await taper('sortie ' + s); await juger('MASTER, ' + s); }
+    await taper('effet 1'); await taper('effet 1'); await juger('MASTER, la liste des effets'); await taper('fini');
     await aller('view'); await juger('VIEW');
     etabli.ouvrir('panne'); await images(); await juger('feuille panne'); etabli.fermer(); await images();
     // En jouant : une scène et une lettre qui attendent.

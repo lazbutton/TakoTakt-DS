@@ -1,8 +1,10 @@
 // MIX : une tranche par bras. Son nom, son volume, un curseur qui se prend où il est, son niveau à côté ; dessous, M le
-// coupe, S n'écoute que lui. En haut, la pieuvre en chandelier : un doigt sur elle choisit un bras.
+// coupe, S n'écoute que lui. Sous elles, ce qui sort : MASTER ouvre le général et les deux retours (../../feuilles/general/). En haut, la pieuvre en chandelier : un doigt sur elle choisit un bras.
+import { valeurDe } from '../../../../modele';
 import { pageDuMixage } from '../../../pupitre/pages';
 import { atelier } from '../../../etat/atelier.svelte';
 import { couper, estCoupee, isoler } from '../../../modes/zones/pistes/gestes';
+import { GENERAL as G } from '../../../textes/bras-general';
 import { MIX as T } from '../../../textes/bras-live';
 import { BRAS_MAX } from '../../cadre';
 import { ecran } from '../../ecran.svelte';
@@ -10,10 +12,25 @@ import { bras } from '../../etat.svelte';
 import { estSeule, leVolume, sEntend } from '../../gestes';
 import { COLONNE, MARGE, nomsDesBras } from '../../live/noms';
 import { enDb, volumes } from '../../live/volumes.svelte';
-import type { Page } from '../../page';
+import { general, SORTIES } from '../../general/etat.svelte';
+import type { Contexte, Page } from '../../page';
 import { DOIGT } from '../../place';
 import { sansCadre } from '../../sound/epure';
-import { barre, BLANC, choix, CLAIR, couleurDuBras, ETEINT, FAIBLE, grain, lib, MOT, mot, trait } from '../../traits';
+import {
+  barre,
+  BLANC,
+  choix,
+  CLAIR,
+  couleurDuBras,
+  deroule,
+  ETEINT,
+  FAIBLE,
+  grain,
+  lib,
+  MOT,
+  mot,
+  trait,
+} from '../../traits';
 
 const CHANDELIER = sansCadre('bras-mixage');
 /** Où commence la course du volume, sous le nom et le nombre. */
@@ -22,10 +39,12 @@ const MUET_DB = -90;
 const dire = (db: number): string => (db <= MUET_DB ? T.rien : String(Math.round(db)).replace('-0', '0'));
 
 export const page: Page = {
-  besoins: () => ({ page: 206, bande: 46, rail: false }),
-  dessiner(X, y, h) {
+  besoins: () => ({ page: 236, bande: 46, rail: false }),
+  dessiner(X, y, toute) {
     const { E } = X;
     const rang = Math.max(28, DOIGT / E.s);
+    const h = toute - rang;
+    ceQuiSort(X, y + h, rang);
     const [y0, y1] = [y + HAUT, y + h - 2 * rang - 8];
     const { noms, z } = nomsDesBras();
     for (let i = 0; i < BRAS_MAX; i++) {
@@ -79,6 +98,21 @@ export const page: Page = {
     },
   }),
 };
+
+/** MASTER : le volume du général, et ce qui en sort. */
+function ceQuiSort(X: Contexte, y: number, h: number): void {
+  const { E } = X;
+  const m = y + h / 2;
+  const w = mot(E, MARGE + 6, m - 5, G.ouvrir, { n: CLAIR });
+  deroule(E, MARGE + w + 14, m - 2);
+  const [a, b] = [MARGE + w + 32, 212];
+  trait(E, [[a, m], [b, m]], ETEINT, { gras: 0.6 }); // prettier-ignore
+  const niveau = X.joue ? X.niveau(SORTIES.general) : 0;
+  if (niveau > 0.02) trait(E, [[a, m], [a + niveau * (b - a), m]], CLAIR, { gras: 0.9 }); // prettier-ignore
+  const db = valeurDe(atelier.essai ?? atelier.projet, { tranche: SORTIES.general, rang: 0, id: 'tranche.volume' });
+  lib(E, 246, m - 4, dire(db), { n: BLANC, a: 'd' });
+  X.cible(MARGE, y, 248, h, { nom: G.ouvrir, faire: () => volumes.pendant(() => general.ouvrir()) });
+}
 
 /** Le bras sous ce point du dessin, de 0 à n − 1 : l'écart est celui de « bras-mixage ». */
 export function brasSous(x: number, n: number): number {

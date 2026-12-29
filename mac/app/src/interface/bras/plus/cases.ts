@@ -8,8 +8,8 @@ import { futs } from '../../etat/futs.svelte';
 import { PLUS as T } from '../../textes/bras-plus';
 import type { Actes } from '../doigts';
 import { bras } from '../etat.svelte';
-import { avancer, mener, type Meneur } from '../pas/mener';
-import { CHOIX_PAR_TRAVERSEE, PAR_TRAVERSEE } from '../sound/course';
+import type { Meneur } from '../pas/mener';
+import { actesDUneCase } from '../pas/case';
 import { sousLeDoigt } from '../sousledoigt.svelte';
 import { montrer, type Montre } from '../sound/montre';
 
@@ -81,13 +81,5 @@ export const meneur: Meneur = {
   ecrire: (o, _, numero) => sousLeDoigt.ecrire(o, numero),
   revenir: (numero) => sousLeDoigt.ecrire(null, numero),
 };
-const [COURSE, CRAN] = [90, 14];
-export const actesDe = (m: Montre): Actes => ({
-  nom: `réglage ${m.id}`,
-  faire: () => (bras.croix === m.id ? avancer(meneur, m.id) : void (bras.croix = m.id)),
-  glisser(d, _, g) {
-    if (bras.croix !== m.id) bras.croix = m.id;
-    mener(meneur, g.numero, m.id, d * (m.choix === null ? 1 / COURSE / PAR_TRAVERSEE : 1 / CRAN / CHOIX_PAR_TRAVERSEE));
-  },
-});
+export const actesDe = (m: Montre): Actes => actesDUneCase(meneur, m);
 export { montre };
