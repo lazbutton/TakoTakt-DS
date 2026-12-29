@@ -436,7 +436,7 @@ make -C essais
   la DS), jusqu'à trois paquets perdus sur dix. La carte coupée, pleine ou retirée
   à chacun de ses accès, l'un après l'autre : elle est ensuite comme avant, ou
   porte le morceau entier, jamais entre les deux ; un nom pris, le même son, un
-  autre du même nom ; l'arrêt, l'Atelier qui se tait, personne ; des fichiers
+  autre du même nom, deux sons qui voudraient le même ; l'arrêt, l'Atelier qui se tait, personne ; des fichiers
   faussés, un projet à venir, des paquets au hasard. `./recevoir ds <port>
   <carte> [pertes] [arrêt] [nom]` est une vraie DS qui attend, pour les essais de
   l'app Mac.
@@ -2454,7 +2454,8 @@ Les sons s'écrivent à part, dans `takotakt/arrive/`, et ne prennent leur nom
 qu'une fois tout arrivé, le projet en dernier. Un journal dit ce qui vient d'être
 rangé : coupée là, la DS défait tout au démarrage suivant. Un son du Lab que la
 carte a déjà (il joue pareil : `fson_empreinte`) ne revient pas ; un autre du même
-nom garde sa place, et le morceau nomme le nouveau.
+nom garde sa place, et le morceau nomme le nouveau, d'un nom qu'il ne donne à aucun
+autre son (`colis_nomme`).
 
 Une ROM d'avant envoie toujours à l'app d'aujourd'hui, et celle d'aujourd'hui à
 une app d'avant, qui ne voit pas les paquets nouveaux.

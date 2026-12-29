@@ -299,6 +299,39 @@ const deLaDs = (p: Projet, tranche: number): boolean =>
 /** Le nom d'un son du Lab que ce morceau nommait et que l'import n'a pas trouvé : la carte de la DS l'a peut-être. */
 const manquait = (p: Projet, nom: string): Reglages => (nom === '' || p.origine?.sons?.[nom] !== undefined ? VIDE : { nomme: nom }); // prettier-ignore
 
+/** Ce qu'un nom de fichier tient sur la DS, en octets (FICHIER_MAX, source/coeur/projet.h, moins son zéro). */
+const NOM_DE_FICHIER_MAX = 31;
+/**
+ * Sous quel nom part le son du Lab de chaque piste. Deux sons peuvent porter le même : l'un vient du morceau de la DS, l'autre de
+ * la sonothèque, où chacun a le nom qu'il avait dans le sien. Le premier le garde, un autre en prend un que le morceau ne donne pas,
+ * pas même à un son qu'on n'a pas. Une carte ne distingue pas Aurora d'aurora.
+ */
+function nomsDesSamples(p: Projet): ReadonlyMap<number, string> {
+  const pris = new Map<string, string | null>();
+  for (const [nom, octets] of Object.entries(p.origine?.sons ?? {})) pris.set(nom.toLowerCase(), octets);
+  for (const { piste } of lesPistes(p)) {
+    const { sample, samples } = piste.ds;
+    for (const v of [sample, ...(Array.isArray(samples) ? (samples as readonly Json[]) : [])]) {
+      const nom = texteDe(v).toLowerCase();
+      if (nom !== '' && !pris.has(nom)) pris.set(nom, null);
+    }
+  }
+  const noms = new Map<number, string>();
+  for (const { tranche, piste } of lesPistes(p)) {
+    const s = piste.son.sample;
+    if (s === undefined) continue;
+    let nom = s.nom;
+    for (let k = 2; pris.has(nom.toLowerCase()) && pris.get(nom.toLowerCase()) !== s.octets; k++) {
+      let base = s.nom;
+      while (new TextEncoder().encode(`${base}_${k}`).length > NOM_DE_FICHIER_MAX) base = base.slice(0, -1);
+      nom = `${base}_${k}`;
+    }
+    pris.set(nom.toLowerCase(), s.octets);
+    noms.set(tranche, nom);
+  }
+  return noms;
+}
+
 /** Ce que les molettes ajoutent à ce réglage, en part de sa course ; null : autre chose qu'elles le mène. La loi d'un fil est
  * celle du moteur (voix/modulation/fil.h, doser). */
 function parLesMolettes(piste: Piste, cible: string): number | null {
@@ -341,7 +374,7 @@ function pertesDuMixage(piste: Piste, pertes: Pertes): void {
 }
 
 /** Ce que dit une piste d'instrument : ses pas, et son son tel que l'Atelier le joue. */
-function brasDs(p: Projet, b: BrasVersDs, place: number, pertes: Pertes): Json {
+function brasDs(p: Projet, b: BrasVersDs, place: number, noms: ReadonlyMap<number, string>, pertes: Pertes): Json {
   const piste = p.pistes[b.tranche];
   const sorte = sorteDe(p, b.tranche);
   if (piste === undefined || sorte === null) return null;
@@ -386,7 +419,7 @@ function brasDs(p: Projet, b: BrasVersDs, place: number, pertes: Pertes): Json {
     ...commun,
     ...motif,
     son: fichier,
-    ...(sample === undefined ? manquait(p, texteDe(piste.ds.sample)) : { sample: { nom: sample.nom, boucle: sample.boucle, envers: sample.envers } }), // prettier-ignore
+    ...(sample === undefined ? manquait(p, texteDe(piste.ds.sample)) : { sample: { nom: noms.get(b.tranche) ?? sample.nom, boucle: sample.boucle, envers: sample.envers } }), // prettier-ignore
   };
 }
 /** La fiche d'un son qu'on ne garde pas ; « note » : là où son niveau se mesure, d'après ce que joue sa place. */
@@ -568,9 +601,10 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
     if (variationsJouees(p, b.tranche).some((v) => v !== b.variation)) s.add('variations');
     return s;
   };
+  const noms = nomsDesSamples(p);
   const pistes = [ACCORDS, BASSE, ARPEGE, MELODIE].map((place): Json => {
     const b = a(place);
-    return b === null ? null : brasDs(p, b, place, de(b));
+    return b === null ? null : brasDs(p, b, place, noms, de(b));
   });
   const kit = a(BATTERIE);
   const batterie = kit === null ? null : batterieDs(p, kit, de(kit));
@@ -595,7 +629,7 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
       jouent: cibles.reduce((n, x, i) => n | ((x !== 0 ? 1 : 0) << i), 0),
     };
   });
-  const noms = lesPistes(p).flatMap(({ piste }) => (piste.son.sample === undefined ? [] : [[piste.son.sample.nom, piste.son.sample.octets]])); // prettier-ignore
+  const samples = [...noms].map(([tranche, nom]) => [nom, p.pistes[tranche]?.son.sample?.octets]);
   const tempo = vu('morceau.tempo');
   const echo = echoDs(p);
   const demande: Json = {
@@ -625,7 +659,7 @@ export function versDs(p: Projet, choix: ChoixDs = choixDOffice(p)): VersDs {
     echo: echo ?? { temps: 3, retour: 0, volume: -90 },
     pistes,
     batterie,
-    sons: { ...(p.origine?.sons ?? {}), ...Object.fromEntries(noms) },
+    sons: { ...(p.origine?.sons ?? {}), ...Object.fromEntries(samples) },
   };
   const octets = (s: string): number => new TextEncoder().encode(s).length;
   return {

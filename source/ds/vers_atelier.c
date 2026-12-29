@@ -257,7 +257,7 @@ static void ranger(void)
         char nom[FICHIER_MAX];
         if (!pris[i])
             continue;
-        if (!stockage_arrivee_ranger_son(i, arrivee.fichiers[i].nom, nom))
+        if (!stockage_arrivee_ranger_son(i, arrivee.fichiers[i].nom, &projet, nom))
         {
             renoncer(panne());
             return;

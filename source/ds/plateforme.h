@@ -248,8 +248,9 @@ bool stockage_son_marquer(const char *fichier, uint8_t favori, const char *etiqu
 bool stockage_arrivee_ouvrir(int n, son_ouvert_t *s);       // le n-ième, vide, à écrire puis à relire (stockage_son_lire)
 bool stockage_arrivee_ecrire(son_ouvert_t *s, const void *octets, uint32_t n);     // faux : plein, ou retirée (errno)
 // Le n-ième, refermé, prend sa place parmi les sons du Lab : sous le nom
-// « voulu », ou le premier libre d'après lui, rendu dans « nom ».
-bool stockage_arrivee_ranger_son(int n, const char *voulu, char nom[FICHIER_MAX]);
+// « voulu », ou le premier libre d'après lui, rendu dans « nom ». Libre : ni sur
+// la carte, ni donné par « p » (le projet qui arrive) à un autre son.
+bool stockage_arrivee_ranger_son(int n, const char *voulu, const projet_t *p, char nom[FICHIER_MAX]);
 // Le projet, sous son nom ou le premier libre : le morceau est à elle.
 bool stockage_arrivee_ranger_projet(const projet_t *p, char fichier[FICHIER_MAX]);
 // Ce qui est à part s'en va ; et, si le projet n'est pas rangé, ses sons aussi :

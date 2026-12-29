@@ -152,6 +152,51 @@ ESSAI(carte_un_autre_son_du_meme_nom_garde_le_sien) {
     VERIFIER(std::memcmp(&p, &q, sizeof p) == 0);
 }
 
+// Deux sons du même morceau, dont l'un prendrait le nom de l'autre en se faisant de la place : chaque piste, chaque fût joue le sien.
+ESSAI(carte_deux_sons_qui_voudraient_le_meme_nom) {
+    struct Cas {
+        const char *un, *autre_un, *deux;
+        bool porte, deja, inverse;
+    };
+    const Octets premier = son_d_essai({}), second = son_d_essai({.racines = {48, 60}}), autre = son_d_essai({.racines = {72}}), autre2 = son_d_essai({.racines = {74}});
+    for (const Cas& cas : {Cas{"aurora", "aurora", "aurora_2", true, false, false}, Cas{"aurora", "aurora", "aurora_2", true, false, true},
+                           Cas{"aurora", "aurora", "Aurora_2", true, false, false}, Cas{"aurora", "aurora", "aurora_2", true, true, false},
+                           Cas{"aurora", "aurora", "aurora_2", false, false, false}, Cas{"Aurora", "aurora", "aurora_2", true, false, false}}) {
+        Dossier d;
+        const fs::path c = une_carte(d), pret = d / "pret";
+        projet_t p;
+        projet_defaut(&p);
+        std::memset(p.nom, 0, sizeof p.nom);
+        std::strcpy(p.nom, "Moon");
+        const int a = cas.inverse ? 3 : 0, b = 3 - a;
+        std::strcpy(p.samples[a], cas.un);
+        std::strcpy(p.samples2[2], cas.autre_un);
+        std::strcpy(p.samples_futs[1], cas.un);
+        std::strcpy(p.samples[b], cas.deux);
+        std::strcpy(p.samples2[0], cas.deux);
+        std::strcpy(p.samples_futs[2], cas.deux);
+        const auto* o = reinterpret_cast<const std::uint8_t*>(&p);
+        ecrire(pret / "projets/moon.sds", {o, o + sizeof p});
+        ecrire(pret / "sons" / (std::string(cas.un) + ".son"), premier);
+        if (cas.porte) ecrire(pret / "sons" / (std::string(cas.deux) + ".son"), second);
+        ecrire(c / "sons/aurora.son", autre);
+        if (cas.deja) ecrire(c / "sons/aurora_2.son", autre2);
+
+        VERIFIER_TEXTE(poser_sur_la_carte(pret, c).fichier, "moon");
+        const projet_t q = projet_de(c / "projets/moon.sds");
+        const auto joue = [&](const char* nom) { return lire(c / "sons" / (std::string(nom) + ".son")); };
+        for (const char* nom : {q.samples[a], q.samples2[2], q.samples_futs[1]}) VERIFIER(joue(nom) == premier);
+        for (const char* nom : {q.samples[b], q.samples2[0], q.samples_futs[2]}) {
+            // Celui qu'on n'a pas garde son nom, et rien ne s'y est mis.
+            if (cas.porte) VERIFIER(joue(nom) == second);
+            else VERIFIER(std::string(nom) == cas.deux && joue(nom).empty());
+        }
+        VERIFIER(joue("aurora") == autre);
+        if (cas.deja) VERIFIER(joue("aurora_2") == autre2);
+        VERIFIER(std::distance(fs::directory_iterator(c / "sons"), fs::directory_iterator{}) == 2 + cas.deja + cas.porte);
+    }
+}
+
 ESSAI(carte_retiree_ou_pleine_elle_est_comme_avant) {
     Dossier d;
     const fs::path pret = d / "pret";

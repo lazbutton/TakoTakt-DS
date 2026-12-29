@@ -18,6 +18,8 @@
 #include <system_error>
 #include <utility>
 
+#include <strings.h>
+
 #include "batterie/batterie.h"
 #include "batterie/echantillon.h"
 #include "batterie/modeles.h"
@@ -716,9 +718,10 @@ private:
     // ---- Les sons du Lab.
     static constexpr const char* NOMS_ROLES[NB_FUTS] = {"kick", "snare", "hat"};
 
-    // Ceux que le morceau nomme et que l'app a : la DS les cherche sur sa carte sous ce nom, sans distinguer les majuscules.
+    // Ceux que le morceau nomme et que l'app a : la DS les cherche sur sa carte sous ce nom, sans distinguer les majuscules (Aurora et
+    // aurora sont le même son : l'app y veille).
     void garder(const char* nom) {
-        if (nom[0] == 0 || std::any_of(sons_.begin(), sons_.end(), [&](const FichierSonDs& s) { return s.nom == nom; })) return;
+        if (nom[0] == 0 || std::any_of(sons_.begin(), sons_.end(), [&](const FichierSonDs& s) { return strcasecmp(s.nom.c_str(), nom) == 0; })) return;
         const Json& octets = j_["sons"][nom];
         if (octets.genre != Json::Genre::texte) return;
         sons_.push_back({nom, de_base64(octets.s)});

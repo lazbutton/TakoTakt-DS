@@ -23,6 +23,30 @@ const pertes = (p: Projet, tranche: number, choix?: readonly (BrasVersDs | null)
 const neuf = projetNeuf('Moon');
 const PLUGIN: Operation = { op: 'poser_effet', tranche: 0, emplacement: 0, effet: { sorte: 'plugin', reglages: {}, plugin: { id: 'A'.repeat(32), nom: 'X', editeur: 'Y', etat: '' } } }; // prettier-ignore
 
+it('deux sons du Lab de même nom : chaque piste, et le fût du morceau, garde le sien', () => {
+  // Celui du morceau de la DS, que nomme encore un fût ; deux autres « aurora », venus de la sonothèque ; un « aurora_2 » qu'on n'a pas.
+  const son = (nom: string, octets: string) => ({ nom, boucle: 0, envers: 0, octets }) as const;
+  const sample = [undefined, son('aurora', 'BBBB'), son('Aurora', 'CCCC'), son('aurora', 'AAAA')];
+  const p: Projet = {
+    ...neuf,
+    origine: { ds: {}, sds: '', sons: { aurora: 'AAAA' }, autres: {} } as unknown as Projet['origine'],
+    pistes: neuf.pistes.map((x, t) => ({
+      ...x,
+      ds: { ...x.ds, ...(t === 0 ? { sample: 'aurora_2' } : t === 4 ? { samples: ['aurora', '', ''] } : {}) },
+      son: { ...x.son, ...(sample[t] === undefined ? {} : { sample: sample[t] }) },
+    })),
+  };
+  const d = demande(p);
+  const sons = d.sons as Readonly<Record<string, string>>;
+  const joue = (t: number): string => String((piste(d, t).sample as Lu).nom);
+  expect([1, 2, 3].map((t) => sons[joue(t)])).toEqual(['BBBB', 'CCCC', 'AAAA']);
+  expect([joue(3), sons.aurora]).toEqual(['aurora', 'AAAA']);
+  // Une carte ne distingue pas les majuscules, et le son absent n'est remplacé par aucun.
+  const noms = [...Object.keys(sons), 'aurora_2'].map((n) => n.toLowerCase());
+  expect(new Set(noms).size).toBe(noms.length);
+  expect(noms.every((n) => n.length <= 31)).toBe(true);
+});
+
 describe('qui va où', () => {
   it('chacun à la place de sa sorte, le premier arrivé d’abord', () => {
     const deux = faire(neuf, { op: 'ajouter_piste', sorte: 'basse' }, { op: 'ajouter_piste', sorte: 'batterie' });

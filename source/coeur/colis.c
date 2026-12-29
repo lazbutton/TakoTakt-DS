@@ -129,47 +129,54 @@ void colis_init(colis_t *c)
     memset(c, 0, sizeof(*c));
 }
 
+// La i-ième place où un projet nomme un son : les pistes, leurs seconds, les fûts.
+static const char *nom_du_son(const projet_t *p, int i)
+{
+    return i < NB_PISTES ? p->samples[i] : i < 2 * NB_PISTES ? p->samples2[i - NB_PISTES] : p->samples_futs[i - 2 * NB_PISTES];
+}
+
+// La carte ne distingue pas Aurora d'aurora : un seul fichier, un seul son.
+static bool meme_son(const char *a, const char *b)
+{
+    return !strncasecmp(a, b, FICHIER_MAX);
+}
+
 int colis_sons(const projet_t *p, char noms[COLIS_SONS_MAX][FICHIER_MAX])
 {
-    const char *tous[COLIS_SONS_MAX];
-    int n = 0, nb = 0;
-    for (int t = 0; t < NB_PISTES; t++)
-        tous[n++] = p->samples[t];
-    for (int t = 0; t < NB_PISTES; t++)
-        tous[n++] = p->samples2[t];
-    for (int f = 0; f < NB_FUTS; f++)
-        tous[n++] = p->samples_futs[f];
-    for (int i = 0; i < n; i++)
+    int nb = 0;
+    for (int i = 0; i < COLIS_SONS_MAX; i++)
     {
-        bool la = !tous[i][0];
+        const char *nom = nom_du_son(p, i);
+        bool la = !nom[0];
         for (int k = 0; k < nb && !la; k++)
-            la = !strncmp(noms[k], tous[i], FICHIER_MAX);
+            la = meme_son(noms[k], nom);
         if (la)
             continue;
         memset(noms[nb], 0, FICHIER_MAX);
-        memcpy(noms[nb], tous[i], strnlen(tous[i], FICHIER_MAX - 1));
+        memcpy(noms[nb], nom, strnlen(nom, FICHIER_MAX - 1));
         nb++;
     }
     return nb;
 }
 
+bool colis_nomme(const projet_t *p, const char *fichier)
+{
+    for (int i = 0; i < COLIS_SONS_MAX; i++)
+        if (meme_son(nom_du_son(p, i), fichier))
+            return true;
+    return false;
+}
+
 void colis_renommer(projet_t *p, const char *avant, const char *apres)
 {
-    char *tous[COLIS_SONS_MAX];
-    int n = 0;
-    for (int t = 0; t < NB_PISTES; t++)
+    for (int i = 0; i < COLIS_SONS_MAX; i++)
     {
-        tous[n++] = p->samples[t];
-        tous[n++] = p->samples2[t];
+        char *nom = (char *)nom_du_son(p, i);
+        if (!meme_son(nom, avant))
+            continue;
+        memset(nom, 0, FICHIER_MAX);
+        memcpy(nom, apres, strnlen(apres, FICHIER_MAX - 1));
     }
-    for (int f = 0; f < NB_FUTS; f++)
-        tous[n++] = p->samples_futs[f];
-    for (int i = 0; i < n; i++)
-        if (!strncasecmp(tous[i], avant, FICHIER_MAX))      // la carte ne distingue pas Aurora d'aurora
-        {
-            memset(tous[i], 0, FICHIER_MAX);
-            memcpy(tous[i], apres, strnlen(apres, FICHIER_MAX - 1));
-        }
 }
 
 void colis_offrir(colis_t *c, uint32_t numero, const char *console, const projet_t *p, const char *fichier,
