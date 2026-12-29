@@ -4,6 +4,7 @@
 //   dossier.deplacer, faire, chemin      DossierDePlus.swift
 //   systeme.demander, proposer, partager Feuilles.swift : le sélecteur de Fichiers, la feuille de partage
 //   systeme.suivre, systeme.prendre      Recus.swift : « Ouvrir avec »
+//   commun.*                             Commun.swift : le dossier que les appareils partagent (S651)
 //   moteur.importer                      relire un projet de la DS (atelier_importer), hors du tuyau
 //
 // Il fait aussi une chose que la page ne demande pas : l'app qui passe derrière garde quelques secondes, pour que la page
@@ -21,6 +22,10 @@ final class Aiguillage {
     /// Dit une nouvelle à la page de ce moment.
     private let dire: ([String: Any]) -> Void
     private var suitLesRecus = false
+    private var suitLeCommun = false
+    /// Le dossier commun a la sienne : un fichier peut mettre longtemps à descendre d'iCloud, et le morceau qui s'enregistre
+    /// dans celui de l'app n'a pas à l'attendre. Et une lecture n'attend pas l'autre.
+    private let auCommun = DispatchQueue(label: "atelier.commun", qos: .userInitiated, attributes: .concurrent)
     private var derriere = UIBackgroundTaskIdentifier.invalid
 
     /// « file » : celle du dossier, où se lit et s'écrit tout ce qui touche au disque.
@@ -32,13 +37,26 @@ final class Aiguillage {
             guard let self, suitLesRecus else { return }
             dire(["quoi": "systeme.recu"])
         }
+        Commun.change = { [weak self] in
+            DispatchQueue.main.async {
+                guard let self, self.suitLeCommun else { return }
+                self.dire(["quoi": "commun.change"])
+            }
+        }
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.garderLaMain() }
+            Commun.guetter(false)
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            Commun.guetter(true)
         }
     }
 
     /// La page s'est rechargée : elle redira ce qu'elle veut entendre.
-    func pageTombee() { suitLesRecus = false }
+    func pageTombee() {
+        suitLesRecus = false
+        suitLeCommun = false
+    }
 
     /// Sert la demande si elle est des siennes ; faux : ce n'est pas à lui.
     func servir(_ quoi: String, _ demande: [String: Any], _ repondre: @escaping Reponse) -> Bool {
@@ -70,10 +88,12 @@ final class Aiguillage {
                     }
                 }
             }
+        case let q where q.hasPrefix("commun."):
+            return servirLeCommun(q, demande, repondre)
         case "systeme.proposer", "systeme.partager":
             let fichier: URL
             do {
-                fichier = try Dossier.present(mot("nom"))
+                fichier = demande["commun"] as? Bool == true ? try Commun.fichier(mot("nom")) : try Dossier.present(mot("nom"))
             } catch {
                 repondre(.failure(error as? Dossier.Refus ?? Dossier.Refus(raison: "refuse", detail: "\(error)")))
                 return true
@@ -102,6 +122,68 @@ final class Aiguillage {
         return true
     }
 
+    private func servirLeCommun(_ quoi: String, _ demande: [String: Any], _ repondre: @escaping Reponse) -> Bool {
+        func mot(_ nom: String) -> String { demande[nom] as? String ?? "" }
+        func faire(_ travail: @escaping () throws -> [String: Any]) { dansLaFile(auCommun, repondre, travail) }
+        switch quoi {
+        case "commun.ou":
+            let appareil = UIDevice.current.name
+            faire {
+                let (nom, perdu) = Commun.ou()
+                return ["nom": nom as Any? ?? NSNull(), "perdu": perdu, "appareil": appareil]
+            }
+        case "commun.choisir":
+            feuilles.choisirUnDossier { [auCommun] choisi in
+                switch choisi {
+                case .failure(let refus): repondre(.failure(refus))
+                case .success(let url): Self.dansLaFile(auCommun, repondre) { ["nom": try Commun.choisir(url)] }
+                }
+            }
+        case "commun.oublier":
+            faire {
+                Commun.oublier()
+                return [:]
+            }
+        case "commun.lister": faire { ["entrees": try Commun.lister()] }
+        case "commun.lire":
+            faire {
+                let octets = try Commun.lire(mot("nom"))
+                return ["octets": octets.base64EncodedString(), "marque": Commun.marque(octets)]
+            }
+        case "commun.poser":
+            // L'app a pu passer derrière : iOS ne la fige pas tant que ce morceau n'a pas sa place, ici ou dans celui de l'app.
+            let tache = UIApplication.shared.beginBackgroundTask(withName: "atelier.commun")
+            let repondre: Reponse = { r in
+                repondre(r)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { UIApplication.shared.endBackgroundTask(tache) }
+            }
+            dansLaFile(auCommun, repondre) {
+                guard let octets = Data(base64Encoded: mot("octets")) else { throw Dossier.Refus(raison: "refuse", detail: "pas du base64") }
+                let pose = try Commun.poser(mot("nom"), octets, demande["marque"] as? String)
+                return ["pose": pose.rawValue, "marque": Commun.marque(octets)]
+            }
+        case "commun.deplacer":
+            faire {
+                try Commun.deplacer(mot("de"), mot("vers"))
+                return [:]
+            }
+        case "commun.jeter":
+            faire {
+                try Commun.jeter(mot("nom"))
+                return [:]
+            }
+        case "commun.conflits": faire { ["versions": try Commun.conflits()] }
+        case "commun.resoudre":
+            faire {
+                try Commun.resoudre(mot("nom"), mot("marque"))
+                return [:]
+            }
+        case "commun.suivre": suitLeCommun = true
+        default: return false
+        }
+        return true
+    }
+
     /// Ce que rend, sur le Mac, « atelier-moteur --importer ». Sans toucher au moteur qui joue.
     private nonisolated static func importer(_ sds: Data, _ fichier: String) throws -> String {
         var longueur = 0
@@ -113,7 +195,9 @@ final class Aiguillage {
         return String(decoding: UnsafeRawBufferPointer(start: rendu, count: longueur), as: UTF8.self)
     }
 
-    private func dansLaFile(_ repondre: @escaping Reponse, _ faire: @escaping () throws -> [String: Any]) {
+    private func dansLaFile(_ repondre: @escaping Reponse, _ faire: @escaping () throws -> [String: Any]) { dansLaFile(file, repondre, faire) }
+    private func dansLaFile(_ file: DispatchQueue, _ repondre: @escaping Reponse, _ faire: @escaping () throws -> [String: Any]) { Self.dansLaFile(file, repondre, faire) }
+    private static func dansLaFile(_ file: DispatchQueue, _ repondre: @escaping Reponse, _ faire: @escaping () throws -> [String: Any]) {
         file.async {
             let fait = Result(catching: faire).mapError { $0 as? Dossier.Refus ?? Dossier.Refus(raison: "refuse", detail: "\($0)") }
             DispatchQueue.main.async { repondre(fait) }

@@ -25,6 +25,7 @@ export const COQUE = {
     lecture: 'The file can’t be read',
     ecriture: 'The file could not be written; the old one is intact',
     carte_ds: 'The app never writes to the DS card',
+    attend: 'The folder is not answering. Your song is safe in the app, and will go there',
     moteur: 'The engine did not answer',
     illisible: 'This is not a DS song the app can read',
     refuse: 'Request refused',

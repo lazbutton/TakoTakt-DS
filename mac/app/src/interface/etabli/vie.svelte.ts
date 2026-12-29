@@ -19,7 +19,7 @@ import { etabli } from '../etat/etabli.svelte';
 import { magasin } from '../etat/magasin.svelte';
 import { ondes } from '../etat/ondes.svelte';
 import { CADRE } from '../textes/cadre';
-import { enCourt, ETABLI_VIE as T } from '../textes/etabli-vie';
+import { aSavoir, enCourt, ETABLI_VIE as T } from '../textes/etabli-vie';
 import { battement } from './battement.svelte';
 import { partieQuiTourne } from './boucle.svelte';
 import { briques } from './briques.svelte';
@@ -51,13 +51,16 @@ export class AnnoncesDeLApp {
   // Les trois qui suivent se lisent chacun dans un effet.
 
   private derniere: typeof atelier.annonce = null;
-  /** Ce que l'app annonce d'erreur : une fois, même si l'annonce reste. */
+  /** Ce que l'app annonce d'erreur, et qu'un morceau en fait deux : une fois, même si l'annonce reste. */
   releverLesErreurs(): void {
     const a = atelier.annonce;
-    if (a?.erreur !== true || a === this.derniere) return;
+    if (a === null || a === this.derniere || (a.erreur !== true && !aSavoir(a.texte))) return;
     this.derniere = a;
     untrack(() => {
       // Pendant l'export d'un morceau de la DS, rien ne joue : ce n'est pas la sortie qui manque.
+      // Rien n'a raté : le morceau de l'autre appareil et le nôtre sont là tous les deux.
+      if (aSavoir(a.texte))
+        return this.dire({ dessin: 'annonce-copie', etat: { quoi: enCourt(a.texte) }, duree: DUREES.oups });
       const export_ = atelier.exporte && a.texte === CADRE.annonces.sortie;
       this.oups(export_ ? T.exporte : enCourt(a.texte));
     });

@@ -1,6 +1,8 @@
 // Une coque en mémoire, pour essayer pont-coque sans fenêtre ni moteur : au bout de son tuyau, un faux moteur qui parle
 // le protocole (il répond au bonjour et aux pings, garde ce qu'on lui écrit, dit ce que l'essai lui fait dire) ; un
 // dossier qui tient dans une table ; la vie de l'app, que l'essai mène.
+import { createHash } from 'node:crypto';
+
 import {
   coder,
   decoder,
@@ -14,6 +16,7 @@ import type { Echec, RaisonFichier } from '../../src/pont/api';
 import type {
   Coque,
   Dossier,
+  DossierCommun,
   FichierDonne,
   MomentDeVie,
   OutilsDuMoteur,
@@ -24,6 +27,7 @@ import type {
 } from '../../src/pont-coque/coque';
 
 const echec = (raison: RaisonFichier, detail = ''): Echec => ({ ok: false, raison, detail });
+export const marqueDe = (octets: Uint8Array | string): string => createHash('sha256').update(octets).digest('hex');
 /** Où le dossier de la fausse coque serait sur une machine : ce que le moteur reçoit pour écrire un export. */
 export const RACINE = '/quelque/part/Documents/';
 
@@ -56,6 +60,25 @@ export class FausseCoque implements Coque {
   heure = 1_000_000;
   /** Les dossiers faits, même vides. */
   readonly dossiers = new Set<string>();
+  /** Le dossier commun, tel que tous les appareils le voient ; null : on n'en a pas choisi. */
+  partage: Map<string, { octets: Uint8Array; modifie: number; pasLa?: boolean }> | null = null;
+  /** Ce que rendra le sélecteur de dossier ; null : « annule ». */
+  aChoisir: Map<string, { octets: Uint8Array; modifie: number }> | null = null;
+  /** Tout ce qu'on demande au dossier commun échoue ainsi ; null : il marche. */
+  communRefuse: RaisonFichier | null = null;
+  /** Le nom de cet appareil. */
+  appareil = 'iPhone';
+  /** Choisi, et plus là. */
+  communPerdu = false;
+  /** iCloud retient tout ce qu'on lui demande, jusqu'à ce qu'on le rende. */
+  communMuet = false;
+  /** Ce qu'iCloud a mis de côté. */
+  readonly deCote: { nom: string; appareil: string; octets: Uint8Array; marque: string }[] = [];
+  /** Ce qui se passe juste avant chaque « poser » : un autre appareil qui écrit. */
+  avantDePoser: (() => void) | null = null;
+  readonly jetes: string[] = [];
+  /** Les noms du dossier commun partagés par la feuille du système. */
+  readonly partagesDuCommun: string[] = [];
   /** Ce que rendra chaque sélecteur de fichiers, dans l'ordre ; sans rien : « annule ». */
   readonly choix: FichierDonne[][] = [];
   /** Ce qu'on a demandé au sélecteur. */
@@ -74,6 +97,7 @@ export class FausseCoque implements Coque {
   private attendues: (() => void)[] = [];
   private readonly moments: ((m: MomentDeVie) => void)[] = [];
   private readonly suivis: (() => void)[] = [];
+  private readonly auCommun: (() => void)[] = [];
 
   /** Le moteur dit ceci à la page, en un paquet. */
   dire(...messages: MessageVersApp[]): void {
@@ -104,6 +128,15 @@ export class FausseCoque implements Coque {
   ecrireUnFichier(nom: string, contenu: string | Uint8Array, modifie = ++this.heure): void {
     const octets = typeof contenu === 'string' ? new TextEncoder().encode(contenu) : contenu;
     this.fichiers.set(nom, { octets, modifie });
+  }
+  /** Un autre appareil écrit ce fichier du dossier commun. */
+  ecrireAilleurs(nom: string, contenu: string, modifie = ++this.heure, pasLa = false): void {
+    this.partage?.set(nom, { octets: new TextEncoder().encode(contenu), modifie, pasLa });
+    for (const s of [...this.auCommun]) s();
+  }
+  texteCommun(nom: string): string | undefined {
+    const f = this.partage?.get(nom);
+    return f === undefined ? undefined : new TextDecoder().decode(f.octets);
   }
   texteDe(nom: string): string | undefined {
     const f = this.fichiers.get(nom);
@@ -202,6 +235,81 @@ export class FausseCoque implements Coque {
     chemin: (nom) => Promise.resolve({ ok: true, chemin: `${RACINE}${nom}` }),
   };
 
+  readonly commun: DossierCommun = {
+    ou: () => {
+      const nom = this.partage === null ? null : 'TakoTakt';
+      return Promise.resolve({ ok: true, nom, appareil: this.appareil, perdu: this.communPerdu });
+    },
+    choisir: () => {
+      if (this.aChoisir === null) return Promise.resolve(echec('annule'));
+      this.partage = this.aChoisir;
+      return Promise.resolve({ ok: true, nom: 'TakoTakt' });
+    },
+    oublier: () => {
+      this.partage = null;
+      return Promise.resolve({ ok: true });
+    },
+    lister: () =>
+      this.auPartage((p) => ({
+        ok: true,
+        entrees: [...p].map(([nom, f]) => ({
+          nom,
+          taille: f.octets.length,
+          modifie: f.modifie,
+          la: f.pasLa !== true,
+        })),
+      })),
+    lire: (nom) =>
+      this.auPartage((p) => {
+        const f = p.get(nom);
+        if (f === undefined) return echec('absent', nom);
+        f.pasLa = false;
+        return { ok: true, octets: f.octets, marque: marqueDe(f.octets) };
+      }),
+    poser: (nom, octets, marque) => {
+      this.avantDePoser?.();
+      return this.auPartage((p) => {
+        const la = p.get(nom);
+        const rend = { ok: true, marque: marqueDe(octets) } as const;
+        if (marque === null && la !== undefined) return { ...rend, pose: 'pris' };
+        if (marque !== null && la === undefined) return { ...rend, pose: 'absent' };
+        if (marque !== null && la !== undefined && marqueDe(la.octets) !== marque) return { ...rend, pose: 'change' };
+        p.set(nom, { octets, modifie: ++this.heure });
+        return { ...rend, pose: 'fait' };
+      });
+    },
+    deplacer: (de, vers) =>
+      this.auPartage((p) => {
+        const f = p.get(de);
+        if (f === undefined) return echec('absent', de);
+        if (de.toLowerCase() !== vers.toLowerCase() && p.has(vers)) return echec('refuse', vers);
+        p.delete(de);
+        p.set(vers, f);
+        return { ok: true };
+      }),
+    jeter: (nom) =>
+      this.auPartage((p) => {
+        p.delete(nom);
+        this.jetes.push(nom);
+        return { ok: true };
+      }),
+    conflits: () => this.auPartage(() => ({ ok: true, versions: [...this.deCote] })),
+    resoudre: (nom, marque) => {
+      const i = this.deCote.findIndex((v) => v.nom === nom && v.marque === marque);
+      if (i >= 0) this.deCote.splice(i, 1);
+      return Promise.resolve({ ok: true });
+    },
+    suivre: (suite) => {
+      this.auCommun.push(suite);
+      return () => void this.auCommun.splice(this.auCommun.indexOf(suite), 1);
+    },
+  };
+  private auPartage<T extends object>(faire: (p: NonNullable<FausseCoque['partage']>) => T): Promise<T | Echec> {
+    if (this.communMuet) return new Promise(() => undefined);
+    if (this.communRefuse !== null) return Promise.resolve(echec(this.communRefuse));
+    return Promise.resolve(this.partage === null ? echec('refuse', 'no shared folder') : faire(this.partage));
+  }
+
   readonly systeme: Systeme = {
     demanderFichier: (demande) => {
       this.demandes.push(demande);
@@ -212,8 +320,8 @@ export class FausseCoque implements Coque {
       this.proposes.push(nom);
       return Promise.resolve({ ok: true });
     },
-    partager: (nom) => {
-      this.partages.push(nom);
+    partager: (nom, commun = false) => {
+      (commun ? this.partagesDuCommun : this.partages).push(nom);
       return Promise.resolve({ ok: true });
     },
     vibrer: () => void this.vibrations++,

@@ -67,6 +67,8 @@
     void atelier.fichier;
     void etagere.relire();
   });
+  // Un morceau qui arrive du Mac dans le dossier partagé (S651).
+  $effect(() => etagere.pont()?.suivre(() => void etagere.relire()));
   // Ce qu'on a écrit d'un nom se garde en partant.
   $effect(() => () => void plume.garder());
 
