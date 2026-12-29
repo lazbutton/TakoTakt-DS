@@ -14,6 +14,7 @@ import { Partition, valeurDuPas } from '../../src/interface/ecrans/pas/partition
 import { CLAVIERS } from '../../src/interface/textes/claviers';
 import { appliquer, auMorceau, importerProjet, projetNeuf, type Projet } from '../../src/modele';
 import type { MessageDeLInterface, MessageDuMoteur } from '../../src/pont/api';
+import { tirage } from '../tirage';
 import { DEMO, DEMO_SDS } from './demo';
 import { FausseHorloge } from './horloge';
 
@@ -61,8 +62,8 @@ describe('la capture', () => {
       [14, 58, 2],
     ] as const;
     // Jusqu'à 0,45 pas de travers : 56 ms à 120. Toujours la même suite, tirée d'avance.
-    let graine = 7;
-    const hasard = (): number => ((graine = (graine * 1103515245 + 12345) % 2147483648) / 2147483648) * 2 - 1;
+    const au = tirage(7);
+    const hasard = (): number => au() * 2 - 1;
     for (let essai = 0; essai < 200; essai++) {
       const tour = essai % 5;
       const jouees = phrase.map(([k, n, d]) => {
