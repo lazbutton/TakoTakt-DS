@@ -146,6 +146,7 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 - **Une prise, un seul « défaire »** (`atelier.ouvrirUnePrise`) : tout ce qui se fait de l'allumage à l'extinction en est. La lecture arrêtée la ferme et la garde. Passer à une autre app ne la ferme pas : on y joue peut-être d'un clavier branché.
 - **Les notes viennent toutes du moteur** (`note_jouee`) : la bande du bas, le clavier du Mac et un clavier branché s'écrivent pareil. L'écart entre l'appui et l'heure retenue est relevé dans `mac/build/bureau-rec.txt`.
 - **Ce qu'on tourne** s'écrit en verrous, pas après pas ; le geste fini, le son revient. Une souris dit quand elle lâche ; la molette et un bouton branché, non : 350 ms sans bouger le disent.
+- **La fenêtre d'un plugin** s'écrit de même, où que l'on soit dans l'app : un bouton des huit, pas après pas ; un autre vient d'abord dans les huit, et s'écrit à partir de là. Les huit prises et menées, il ne s'écrit pas : le plugin le garde, la pieuvre dit « Eight knobs at most », une fois par prise. Ce que le plugin bouge de lui-même (un réglage tout fait) va au morceau, jamais dans les pas. Ce que valait un bouton hors des huit se lit à l'ouverture de la prise (`lireLesBoutons`), pour que le son y revienne. Un plugin sur un retour ou sur le général ne s'écrit pas : ils n'ont pas de pas. Essai : `essais/app/bureau-rec-greffons.test.ts`.
 - **Dans une boucle**, la tranche qu'on joue prend la place de celle qui était à ce pas.
 - **Une idée qui attend** s'en va quand on allume REC.
 
@@ -176,7 +177,7 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 - **Ce qui sort suit un ordre** : l'égaliseur, la colle, la poussée, dans quelque ordre qu'on les touche.
 - **PUMP suit le kick** de la batterie, sinon le premier kit. Une basse que le kit pousse déjà (« Ducks bass ») montre cette pompe-là.
 - **M et S** sont aussi sur les retours, et M sur ALL : un morceau de la fenêtre d'avant peut les avoir coupés.
-- **Les effets en ligne** (`effets/enLigne.ts`) servent à MIX et à COMPO. MIX tait les siens, qui ont déjà leur réglage au-dessus.
+- **Les effets en ligne** (`effets/enLigne.ts`) vont à toute tranche, un retour et ce qui sort compris. MIX tait les siens, qui ont déjà leur réglage au-dessus.
 - **EXPORT** (`feuilles/export/`) demande la même chose que la feuille d'avant (`../feuilles/exporter/plan.ts`), au même endroit, au même format gardé.
 - **La vitesse** (`mac/build/bureau-mix-vitesse.txt`), à 2560 × 1440 : tout redessiner 1,6 ms, une image en lecture 0,8 ms. Ce que GLUE, PUSH, PUMP et LOW CUT font au son : `mac/build/bureau-mix.txt`.
 

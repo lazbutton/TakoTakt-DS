@@ -14,13 +14,20 @@
 // moment, en verrou ; le geste fini, le son revient où il était. Les pas juste devant perdent leur ancien verrou, sinon
 // c'est lui qu'on entendrait ; ceux qu'on n'a pas atteints le retrouvent. Un glissé finit quand la souris se lève ; la
 // molette et un bouton branché ne disent pas qu'on les lâche : leur silence le dit.
+//
+// LA FENÊTRE D'UN PLUGIN. Un bouton des huit qu'on y tourne s'écrit de même. Un autre vient d'abord dans les huit, où que
+// l'on soit dans l'app, et s'écrit à partir de là ; faute de place il ne s'écrit pas, le plugin le garde et la pieuvre le
+// dit. Ce que le plugin bouge de lui-même (un réglage tout fait) ne s'écrit jamais. Lui non plus ne dit pas qu'on lâche.
 import { NOMBRES, reglage } from '../../../gen/registre';
-import type { MsgNoteJouee } from '../../../gen/protocole';
+import type { MsgNoteJouee, MsgPluginTourne } from '../../../gen/protocole';
 import {
   ecrireCible,
+  effetDe,
   ErreurOperation,
   estUneBoucle,
+  idDeLaPlace,
   sorteDe,
+  SYNTHE,
   TRANCHES_DE_PISTE,
   valeurDe,
   valeurParmi,
@@ -42,13 +49,16 @@ import {
 } from '../../bras/rec/lois';
 import { jouee } from '../../bras/pas/jouee';
 import { annoncer } from '../../etabli/annonces/annoncer';
+import { briques } from '../../etabli/briques.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { magasin } from '../../etat/magasin.svelte';
+import { GREFFONS } from '../../textes/bureau-greffons';
 import { ecriture } from '../compo/etat.svelte';
 import { ecran } from '../ecran.svelte';
 import { bureau } from '../etat.svelte';
 import { idee } from '../harmonie/idee.svelte';
+import { greffes } from '../sound/greffons/etat.svelte';
 
 const PAR_MESURE = 16;
 const AUCUNE = 255;
@@ -71,6 +81,8 @@ interface Tourne {
   readonly cible: string;
   /** Le fût dont la frappe porte le verrou ; null : le pas d'un instrument. */
   readonly fut: number | null;
+  /** Le bouton du plugin que tient cette place ; null : c'est un réglage à nous. */
+  readonly bouton: number | null;
   /** Ce que valait le son avant le geste. */
   readonly base: number;
   geste: number;
@@ -81,6 +93,12 @@ interface Tourne {
   aEcrit: boolean;
   /** Les verrous qu'on a ôtés devant soi. */
   otes: readonly { readonly pas: number; readonly valeur: number }[];
+}
+
+/** Un bouton qu'on tourne dans la fenêtre d'un plugin : ce qu'il valait en commençant, et la dernière fois qu'il a bougé. */
+interface ChezLui {
+  readonly debut: number;
+  vu: number;
 }
 
 class PriseDuBureau {
@@ -94,6 +112,9 @@ class PriseDuBureau {
   private attente: Jouee[] = [];
   private tenues: Jouee[] = [];
   private tournes: Tourne[] = [];
+  private chezEux: Record<string, ChezLui> = {};
+  /** On a dit, dans cette prise, qu'il n'y avait plus de place. */
+  private pleinesDites = false;
   /** Par tranche, les variations qui ont joué depuis le début : à partir de quelle mesure. */
   private variations: Record<number, { readonly mesure: number; readonly v: number }[]> = {};
   /** L'opération qu'on fait vient d'ici. */
@@ -125,6 +146,7 @@ class PriseDuBureau {
   private ouvrir(): void {
     if (this.ouverte || atelier.ecoute !== null) return;
     this.ouverte = true;
+    this.pleinesDites = false;
     this.oublier();
     this.variations = {};
     for (const t of atelier.places) this.variations[t] = [{ mesure: 0, v: jouee(t) }];
@@ -133,12 +155,14 @@ class PriseDuBureau {
       defaite: () => this.oublier(),
     });
     atelier.prises.auJouer = this.noter;
+    lireLesPlugins();
     void annoncer('pieuvre-enregistre', { piste: Math.max(bureau.place - 1, 0), mesures: 0 }, 1.2);
   }
   private oublier(): void {
     this.attente = [];
     this.tenues = [];
     this.tournes = [];
+    this.chezEux = {};
   }
 
   /** Suit le moteur tant que la fenêtre est là ; rend de quoi arrêter. */
@@ -151,6 +175,7 @@ class PriseDuBureau {
   }
   private readonly entendre = (m: MessageDuMoteur): void => {
     if (m.type === 'variations') return this.suivreLesVariations(m.jouent, m.attendent, m.mesures);
+    if (m.type === 'plugin_tourne') return this.chezLui(m);
     if (m.type !== 'position') return;
     if (m.lecture === 0) {
       // Une prise finit avec la lecture ; à l'arrêt, un REC qui attend continue d'attendre.
@@ -166,6 +191,7 @@ class PriseDuBureau {
     this.ecrireCeQuiAttend(false);
     const reste: Tourne[] = [];
     for (const t of this.tournes) {
+      if (!tientEncore(t)) continue;
       this.tourner(t);
       if (this.tient(t)) reste.push(t);
       else this.finirDeTourner(t);
@@ -273,13 +299,35 @@ class PriseDuBureau {
 
   /** Une opération va se faire : si c'est un réglage du son qu'on tourne, on le suit. */
   private voir(o: Operation, geste: number | undefined): void {
-    if (this.soi || geste === undefined || !this.ouverte) return;
+    if (this.soi || !this.ouverte) return;
+    if (o.op === 'tenir_bouton') {
+      // Il vient d'entrer dans les huit : il reviendra à ce qu'il valait avant qu'on y touche.
+      const lui = o.bouton && this.chezEux[cleDuBouton(o.tranche, o.emplacement, o.bouton.bouton)];
+      if (!lui || !o.bouton || performance.now() - lui.vu >= SILENCE) return;
+      const adresse = { tranche: o.tranche, rang: o.emplacement, id: idDeLaPlace(o.place) };
+      this.suivreUn(adresse, 0, { bouton: o.bouton.bouton, base: lui.debut });
+      return;
+    }
+    if (geste === undefined) return;
     if (o.op === 'ensemble') {
       for (const x of o.operations) this.voir(x, geste);
       return;
     }
+    if (o.op === 'garder_bouton') {
+      const { tranche, emplacement: rang, place, bouton } = o;
+      if (this.aLaMain(tranche, rang, bouton, o.valeur))
+        this.suivreUn({ tranche, rang, id: idDeLaPlace(place) }, geste, { bouton });
+      return;
+    }
     if (o.op !== 'regler' || !reglage(o.adresse.id).seVerrouille) return;
-    const { adresse } = o;
+    this.suivreUn(o.adresse, geste);
+  }
+  /** « bouton » : cette place tient celui-là, qu'on tourne chez son plugin ; « base » : ce qu'il valait, s'il n'y était pas. */
+  private suivreUn(
+    adresse: Adresse,
+    geste: number,
+    { bouton = null, base = atelier.valeur(adresse) }: { bouton?: number | null; base?: number } = {},
+  ): void {
     if (sorteDe(atelier.projet, adresse.tranche) === null) return;
     const cible = ecrireCible(adresse.id, adresse.rang);
     const vu = performance.now();
@@ -295,8 +343,35 @@ class PriseDuBureau {
       : reglage(adresse.id).portee === 'fut'
         ? adresse.rang
         : futs.choisi;
-    const base = atelier.valeur(adresse);
-    this.tournes.push({ adresse, cible, fut, base, geste, vu, k: this.kIci(adresse.tranche), aEcrit: false, otes: [] });
+    const k = this.kIci(adresse.tranche);
+    this.tournes.push({ adresse, cible, fut, bouton, base, geste, vu, k, aEcrit: false, otes: [] });
+  }
+
+  // La fenêtre d'un plugin
+
+  /** On y tourne un bouton. L'app a déjà rangé sa valeur s'il est dans les huit ; sinon il y vient, comme dans SOUND. */
+  private chezLui({ tranche, emplacement: rang, bouton, geste, valeur }: MsgPluginTourne): void {
+    if (!this.ouverte || geste !== 1 || sorteDe(atelier.projet, tranche) === null) return;
+    const cle = cleDuBouton(tranche, rang, bouton);
+    const vu = performance.now();
+    const deja = this.chezEux[cle];
+    if (deja !== undefined && vu - deja.vu < SILENCE) deja.vu = vu;
+    else {
+      // Une case saute d'un coup : ce qu'elle valait est dans la liste lue à l'ouverture.
+      const lu = atelier.plugins.boutons(tranche, rang)?.boutons.find((b) => b.bouton === bouton);
+      this.chezEux[cle] = { debut: lu?.valeur ?? valeur, vu };
+    }
+    if (!greffes.sansPlace(tranche, rang, bouton)) return void greffes.suivre(tranche, rang);
+    if (this.pleinesDites) return;
+    this.pleinesDites = true;
+    briques.passer('annonce-oups', { quoi: GREFFONS.pleines }, 2.2);
+  }
+  /** Cette valeur vient-elle d'une main dans sa fenêtre, ou le plugin l'a-t-il changée de lui-même ? */
+  private aLaMain(tranche: number, rang: number, bouton: number, valeur: number): boolean {
+    const touche = atelier.plugins.touche(tranche, rang);
+    if (touche?.bouton === bouton && touche.valeur === valeur) return true;
+    const lui = this.chezEux[cleDuBouton(tranche, rang, bouton)];
+    return lui !== undefined && performance.now() - lui.vu < SILENCE;
   }
   /** Le pas de ce bras où en est ce qu'on entend. */
   private kIci(tranche: number): number {
@@ -340,7 +415,7 @@ class PriseDuBureau {
   private finirDeTourner(t: Tourne): void {
     const p = atelier.projet;
     const { tranche } = t.adresse;
-    if (sorteDe(p, tranche) === null) return;
+    if (sorteDe(p, tranche) === null || !tientEncore(t)) return;
     const operations: Operation[] = [];
     // Un geste trop bref pour qu'un pas soit passé : il est au pas où on l'a fait.
     if (!t.aEcrit) {
@@ -354,6 +429,20 @@ class PriseDuBureau {
   }
 }
 
+/** Ce que valent les boutons de chaque plugin, avant qu'on y touche : un bouton hors des huit n'est pas au morceau. */
+function lireLesPlugins(): void {
+  const p = atelier.projet;
+  for (const tranche of atelier.places)
+    for (let rang = 0; rang <= SYNTHE; rang++)
+      if (effetDe(p, tranche, rang)?.plugin !== undefined) atelier.plugins.lireLesBoutons(tranche, rang);
+}
+const cleDuBouton = (tranche: number, rang: number, bouton: number): string => `${tranche}/${rang} ${bouton}`;
+/** Le plugin est toujours là, et sa place tient toujours ce bouton. */
+function tientEncore({ adresse, bouton }: Tourne): boolean {
+  if (bouton === null) return true;
+  const tenus = effetDe(atelier.projet, adresse.tranche, adresse.rang)?.plugin?.boutons ?? [];
+  return tenus.some((b, k) => b?.bouton === bouton && idDeLaPlace(k) === adresse.id);
+}
 function essayer(o: Operation): boolean {
   try {
     atelier.faire(o);

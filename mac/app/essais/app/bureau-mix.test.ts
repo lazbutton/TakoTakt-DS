@@ -168,17 +168,22 @@ describe('les tranches', () => {
     await b.cliquer('allumer l’effet 1');
     expect(await b.valeur({ tranche: BASSE, rang: 0, id: 'emplacement.actif' })).toBe(0);
     await b.cliquer('défaire');
-    await b.tirer('dose de l’effet 2', 30, 0);
-    expect(await b.valeur({ tranche: BASSE, rang: 1, id: 'pompe.quantite' })).toBeGreaterThan(40);
+    await b.tirer('dose de l’effet 2', -30, 0);
+    expect(await b.valeur({ tranche: BASSE, rang: 1, id: 'pompe.melange' })).toBeLessThan(90);
     await b.cliquer('défaire');
     expect(await morceau(b)).toBe(tout);
+    // Son nom mène à sa page, dans SOUND.
+    await b.cliquer('ouvrir l’effet 2');
+    expect(await b.app.page(`${ICI}.bureau.lieu`)).toBe('sound');
+    await b.ou('étape fx1');
+    await aMix(b);
     await b.cliquer('lecture');
     await b.attendre('ce qui sort', `(${A}.regards.spectre(${TOUT}) ?? []).some((x) => x > -60)`);
     await b.attendre('l’intensité', `${ICI}.magasin.niveaux.intensite_morceau > -60`);
     await photo(b, 'joue');
     await b.cliquer('COMPO');
     await b.attendre('plus de spectre', `${A}.regards.spectre(${TOUT}) === null`);
-    expect(await b.app.page(demandes)).toEqual([1, 0]);
+    expect((await b.app.page<number[]>(demandes)).at(-1)).toBe(0);
     expect(await b.plaintes()).toEqual([]);
   });
 });
