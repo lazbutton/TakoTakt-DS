@@ -7,6 +7,7 @@
 #   commun     ce qui est sur toutes les pages, contre la maquette ; les textes, la cadence, la musique relevée, les moments
 #   interface  l'interface entière sur une fausse DS : l'essai d'aujourd'hui (../../essais/interface.c), compilé en place avec la
 #              nouvelle ; interface_32 : le même, comme une machine forte. Leurs écrans : captures/interface/captures/
+#   interface_fin  le même, dessiné comme l'app iPhone : son image fine contre celle de la DS (fin.c)
 #   duel       l'interface d'aujourd'hui et la nouvelle, l'une contre l'autre : chef et miroir dans les deux sens, le groupe (duel.c)
 #   comparer   l'outil : ./comparer <rom.png> <maquette.png> <planche.png> [x y l h]
 #
@@ -22,7 +23,7 @@ ENTETES := $(wildcard ../source/trait/*.h ../source/dessins/*.h *.h)
 # Chaque fiche a les siens ; rien à ajouter ici.
 PLANCHES := $(patsubst %.c,%,$(wildcard planche_*.c))
 
-tout: fabrique trait poulpe pas moments $(PLANCHES) comparer commun interface interface_32 duel
+tout: fabrique trait poulpe pas moments $(PLANCHES) comparer commun interface interface_32 interface_fin duel
 	mkdir -p captures/interface
 	./trait
 	./poulpe
@@ -30,7 +31,7 @@ tout: fabrique trait poulpe pas moments $(PLANCHES) comparer commun interface in
 	./moments
 	@set -e; for p in $(PLANCHES); do echo ./$$p; ./$$p; done
 	./commun
-	cd captures/interface && ../../interface && ../../interface_32
+	cd captures/interface && ../../interface && ../../interface_32 && ../../interface_fin
 	./duel
 
 # Ce que les outils fabriquent est bien ce qui est dans le dépôt
@@ -57,7 +58,7 @@ comparer: comparer.c ../source/trait/couleurs.c $(ENTETES)
 	$(CC) $(CFLAGS) -DCOMPARER_SEUL -o $@ $(filter %.c,$^) -lz
 
 clean:
-	rm -rf trait poulpe pas moments $(PLANCHES) comparer commun interface interface_32 duel duel_ancienne_* duel_nouvelle_* captures build *.dSYM
+	rm -rf trait poulpe pas moments $(PLANCHES) comparer commun interface interface_32 interface_fin interface_fin_sur duel duel_ancienne_* duel_nouvelle_* captures build *.dSYM
 
 .PHONY: tout fabrique clean
 
@@ -87,6 +88,24 @@ interface: $(foreach f,$(COPIE) $(AVEC),$(call objet,16,$(f)))
 	@$(CC) $(OPTIONS_JEU) -o $@ $^ -lm
 interface_32: $(foreach f,$(COPIE) $(AVEC),$(call objet,32,$(f)))
 	@$(CC) $(OPTIONS_JEU) -o $@ $^ -lm
+# interface_fin : le même que interface_32, dessiné comme l'app iPhone (CRAYON_FIN, ../../ios/TakoTaktDS/crayon.c à la place de ecran_hote.c) :
+# fin.c compare à chaque image ce qu'elle trace à sa définition et ce que montre la DS. Le traceur et ce qui le vérifie sont en -O2, sans les
+# vérificateurs (cent fois plus de pixels) ; interface_fin_sur les a.
+CRAYON := ../../ios/TakoTaktDS/crayon.c
+OBJETS_FIN := $(filter-out %ecran_hote.o,$(foreach f,$(COPIE) $(filter-out %/png.c,$(AVEC)),$(subst build/32/,build/fin/,$(call objet,32,$(f)))))
+define REGLE_FIN
+$(subst build/32/,build/fin/,$(call objet,32,$(1))): $(1)
+	@mkdir -p build/fin
+	@$(CC) $(OPTIONS_JEU) -DNB_VOIX_MAX=32 -DCRAYON_FIN $(if $(filter %/interface.c,$(1)),-include pont.h) $(if $(filter pont.c,$(1)),-O2 -fno-sanitize=all) -MMD -MP -c -o $$@ $$<
+endef
+$(foreach f,$(COPIE) $(filter-out %/png.c,$(AVEC)),$(eval $(call REGLE_FIN,$(f))))
+interface_fin: $(OBJETS_FIN) $(CRAYON) fin.c fin.h ../../ios/TakoTaktDS/Pont.h $(ENTETES)
+	@$(CC) $(OPTIONS_JEU) -DNB_VOIX_MAX=32 -DCRAYON_FIN -O2 -fno-sanitize=all -c -o build/fin/crayon.o $(CRAYON)
+	@$(CC) $(OPTIONS_JEU) -DNB_VOIX_MAX=32 -DCRAYON_FIN -O2 -fno-sanitize=all -c -o build/fin/fin.o fin.c
+	@$(CC) $(OPTIONS_JEU) -o $@ $(OBJETS_FIN) build/fin/crayon.o build/fin/fin.o -lm -lz
+interface_fin_sur: $(OBJETS_FIN) $(CRAYON) fin.c fin.h ../../ios/TakoTaktDS/Pont.h $(ENTETES)
+	@$(CC) $(OPTIONS_JEU) -DNB_VOIX_MAX=32 -DCRAYON_FIN -o $@ $(OBJETS_FIN) $(CRAYON) fin.c -lm -lz
+
 # (commun : la fausse DS y passe par feints.h, pour les états du réseau qu'elle n'a pas)
 build/16/faux_ds_feints.o: $(ESSAIS)/faux_ds.c feints.h
 	@mkdir -p build/16

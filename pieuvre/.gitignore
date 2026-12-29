@@ -13,6 +13,8 @@ banc/*.elf
 banc/*.map
 essais/interface
 essais/interface_32
+essais/interface_fin
+essais/interface_fin_sur
 essais/commun
 essais/duel
 essais/duel_ancienne_*

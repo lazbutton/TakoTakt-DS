@@ -6,6 +6,7 @@
 // Porté sans la cachette (la page n'en demande pas), ni la hauteur de l'onde (LEVEL, que le jeu n'a pas : 85 toujours, comme la page de la
 // maquette). En plus : un son dont la note commence par la tête garde tout son ruban (`entier`), les ciseaux y marquent la boucle.
 #include "futs.h"
+#include "../trait/fin.h"
 #include "../trait/tables.h"
 #include "../trait/tampon.h"
 
@@ -45,6 +46,7 @@ static int crete(const ruban_t *R, int i, int *x) { *x = X0 + (R->nb > 54 ? PT(2
 // même clarté de haut en bas (à demi couverte, à demi claire).
 static void brin(const vue_t *V, int x, int c, int h, int gris)
 {
+    FIN_SEUL(ligne(V, x, c - h, x, c + h, gris)); FIN((void)0);
     const int X = (V->x + x * V->z + 2) >> 2, w = V->gras * mel(PART(0.56), PART(0.84), gris * 256 / GRIS(15)) >> 9, clair = T_CLARTE[gris];                // en 1/256 de pixel
     const int j0 = maxi((V->y + (c - h) * V->z - w * 2 + 512) >> 10, V->y0), j1 = mini(maxi((V->y + (c + h) * V->z + w * 2 + 512) >> 10, j0 + 1), V->y1) - 1;
     if (j1 < j0) return;

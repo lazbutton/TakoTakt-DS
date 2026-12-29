@@ -36,6 +36,12 @@ SRC_SYNTHE := $(COEUR)/synthe.c $(COEUR)/rendu.itcm.arm.c $(COEUR)/batterie.arm.
 # L'interface, les samples du projet qu'elle accorde, et le projet rendu sans
 # l'entendre (sur une machine forte).
 SRC_UI := $(DS)/ui.c $(DS)/samples.c $(DS)/rendu_projet.c $(DS)/vers_atelier.c
+# L'interface de l'app iPhone : celle de pieuvre/, tracée à sa définition (CRAYON_FIN, ios/TakoTaktDS/crayon.c) ; et ce
+# qui l'entoure. Ses sources y entrent tout seuls.
+PIEUVRE := ../pieuvre/source
+SRC_PIEUVRE := $(filter-out $(PIEUVRE)/trait/ecrans.c,$(wildcard $(PIEUVRE)/*/*.c)) $(IOS)/crayon.c \
+               $(DS)/samples.c $(DS)/rendu_projet.c $(DS)/vers_atelier.c
+ENTETES_PIEUVRE := $(wildcard $(PIEUVRE)/*/*.h)
 OPTIONS := -std=gnu11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations \
            -fsanitize=address,undefined -fno-sanitize-recover=undefined -DESSAI_HOTE -DSAMPLES
 
@@ -196,10 +202,10 @@ liste_32: interface.c $(wildcard interface_*.h) faux_ds.c png.c faux_ds.h hote/n
 		$(DS)/images.c -lm
 
 iphone: iphone.c png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h \
-        $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c \
+        $(SRC_COEUR) $(wildcard $(COEUR)/*.h) $(SRC_PIEUVRE) $(ENTETES_PIEUVRE) $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c \
         $(wildcard $(DS)/*.h)
-	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ iphone.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(SRC_COEUR) \
-		$(SRC_UI) $(IOS)/liste.c $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c -lm
+	cc $(OPTIONS) -Wno-misleading-indentation -DNB_VOIX_MAX=32 -DCRAYON_FIN -Ihote -o $@ iphone.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(SRC_COEUR) \
+		$(SRC_PIEUVRE) $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c -lm
 
 # Les deux jeux de l'app iPhone dans un même programme, comme dans l'app : le
 # Lab (son code, le cœur compilé avec LABO, sa console) dans sa bibliothèque,
@@ -234,9 +240,9 @@ deux_jeux_lab.o: $(OBJ_LAB)
 
 deux_jeux: deux_jeux.c deux_jeux_lab.h deux_jeux_lab.o png.c faux_ds.h $(IOS)/console.c $(IOS)/son.c $(IOS)/jeux.c \
            $(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(wildcard $(IOS)/*.h) hote/nds.h hote/fat.h $(SRC_COEUR) $(wildcard $(COEUR)/*.h) \
-           $(SRC_UI) $(IOS)/liste.c $(DS)/dessin.c $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c $(wildcard $(DS)/*.h)
-	cc $(OPTIONS) -DNB_VOIX_MAX=32 -Ihote -o $@ deux_jeux.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/jeux.c \
-		$(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(SRC_COEUR) $(SRC_UI) $(IOS)/liste.c $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c \
+           $(SRC_PIEUVRE) $(ENTETES_PIEUVRE) $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c $(wildcard $(DS)/*.h)
+	cc $(OPTIONS) -Wno-misleading-indentation -DNB_VOIX_MAX=32 -DCRAYON_FIN -Ihote -o $@ deux_jeux.c png.c $(IOS)/console.c $(IOS)/son.c $(IOS)/jeux.c \
+		$(IOS)/reseau_iphone.c $(IOS)/maj.c $(IOS)/coque.c $(SRC_COEUR) $(SRC_PIEUVRE) $(DS)/images.c $(DS)/stockage.c $(DS)/autre_jeu.c \
 		deux_jeux_lab.o -lm
 
 passe_deux_jeux: deux_jeux

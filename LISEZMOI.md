@@ -491,9 +491,15 @@ make -C essais
 cd essais && ./interface 8000 7
 ```
 
+- `pieuvre/essais/interface_fin` : l'essai d'interface entier sur l'interface de
+  l'app iPhone, tracée à sa définition (voir « Sur l'iPhone, sans émulateur »).
+  À chaque écran redessiné d'un coup, l'image fine doit être celle qu'on
+  avait par morceaux, et rien ne doit y manquer ni y être de trop contre
+  celle de la DS (`FIN_LARGEUR=1179 FIN_CAPTURES=futs` : ses captures, à la
+  définition d'un iPhone 14 Pro).
 - `essais/liste` : l'essai d'interface entier, compilé avec la liste de
-  dessin de l'app iPhone (`ios/TakoTaktDS/liste.c`, voir « Sur l'iPhone, sans
-  émulateur ») à la place de `dessin.c`. À chaque image, la liste gardée de
+  dessin de l'app iPhone (`ios/TakoTaktDS/liste.c`, celle du Lab depuis que
+  TakoTakt DS y a sa nouvelle interface) à la place de `dessin.c`. À chaque image, la liste gardée de
   chaque écran (zone par zone, comme l'interface redessine) est rejouée en
   pixels sur une image vide : elle doit redonner l'écran, et ce qui en est
   publié pour la coque doit suffire à le refaire. Son bilan s'écrit après
@@ -539,16 +545,14 @@ cd essais && ./interface 8000 7
   Enfin la console entière dans son fil, le son tiré comme par l'iPhone (349
   trames toutes les 10,7 ms) : la démo muette à l'arrêt, qui joue après
   START, sans décrochage, rendue au rythme où on la tire, les écrans publiés,
-  leur liste de dessin aussi (le fond d'abord, des textes ; en lecture, ce
-  qui a changé) ;
+  à la définition de l'iPhone aussi (rien avant qu'elle soit dite, tout à la
+  première lecture ; en lecture, ce qui a changé) ;
   la session avec un faux Mac (ses deux OK, une synchro, des paquets MIDI) ;
   puis l'écran verrouillé (l'avance demandée, puis des appels de 2 793
   trames) sans décrochage, et l'avance qui redescend une fois revenu ;
   Réglages › Écran touché au stylet : Chercher, puis Installer, demandés à
   la coque ; Réglages › Lecture, la console à 32 voix pendant la démo
-  (`essais/captures/iphone-lecture-maximum.png`). Dans cette vraie boucle
-  (un écran par image), chaque liste de dessin rejouée en pixels redonne
-  l'écran. Les cartes sont dans `essais/iphone-essai/`, effacé à la fin.
+  (`essais/captures/iphone-lecture-maximum.png`). Les cartes sont dans `essais/iphone-essai/`, effacé à la fin.
 - `essais/deux_jeux` : les deux jeux de l'app iPhone dans un même programme,
   comme dans l'app (le Lab compilé à part, symboles cachés, fondu en un seul
   objet : la règle refuse qu'il en dépasse autre chose que `lab_…`). On passe
@@ -734,8 +738,11 @@ suivante n'a pas ce défaut.
 ## Sur l'iPhone, sans émulateur (prototype)
 
 Le dossier `ios/` est une app iPhone qui fait tourner le code de la DS
-lui-même, sans l'émuler : le même synthé, le même séquenceur, la même
-interface (`source/coeur/`, `ui.c`, `dessin.c`, `images.c`, `stockage.c`).
+lui-même, sans l'émuler : le même synthé, le même séquenceur, et depuis le
+29 décembre 2026 la même interface que la nouvelle ROM, au trait, avec la
+pieuvre, en anglais (`source/coeur/`, `source/ds/`, `pieuvre/source/`). Ses mots
+et ses signes : [`pieuvre/LISEZMOI.md`](pieuvre/LISEZMOI.md) ; là où ce chapitre dit Réglages › Écran
+ou Chercher, l'écran dit SETUP › SCREEN et SEARCH.
 Seule la couche du matériel (`plateforme.h`) est refaite, dans
 `ios/TakoTaktDS/`. Le son est celui de la DS, calculé pareil ; c'est la sortie
 de l'iPhone qui demande les trames, au rythme où elle les joue : rien ne
@@ -774,20 +781,21 @@ n'est ouvert que dans cette page, et se ferme quand on passe à TakoTakt DS.
 GAIN y règle les nombres : Low la moitié, Mid tel quel, High le double, Max
 le quadruple.
 
-**Son dessin.** L'app ne montre pas les pixels de la DS agrandis : elle
-redessine chaque écran à la définition de l'iPhone. L'interface (`ui.c`) ne
-change pas : `liste.c`, qui prend la place de `dessin.c` et le contient,
-garde ce qu'elle demande au dessin (rectangles, arrondis, traits, icônes,
-textes, en pixels de la DS), zone par zone comme elle redessine, et le publie
-à chaque image. `Ecran.swift` dessine cette liste en vecteurs : Inter (les
-polices de `outils/polices`, mises dans l'app), les coins et les traits
-exacts, les bords sur les pixels de l'iPhone, et seulement là où la liste a
-changé. C'est le rendu « lumière » des maquettes (voir « Maquettes ») : ce
-qui est allumé éclaire (un dégradé, et un halo que Core Animation floute :
-les pas, les notes, les voyants, la lecture, les courbes), les surfaces
-prennent la lumière par le haut, les filets sombres sont fins, les courbes
-de la page Son sont lissées. Les deux écrans prennent toute la largeur, l'un
-sur l'autre sans charnière, sous un haut noir où l'encoche se perd ; sur un
+**Son dessin.** L'app ne montre pas les pixels de la DS agrandis : elle trace
+l'interface à la définition exacte de l'iPhone. Tout ce que la nouvelle
+interface dessine passe par un seul crayon (`pieuvre/source/trait/`), dont les
+places sont au 1/64 de point. Compilé avec `CRAYON_FIN`, il trace chaque chose
+deux fois (`trait/fin.h`) : aux 256 × 192 pixels de la DS, pour les essais, et
+sur une image qui a les pixels de l'iPhone (`crayon.c` : 1 179 × 884 par écran
+sur un iPhone 14 Pro). Ce qui est une image toute faite sur la DS, une lettre ou
+une petite forme, s'y trace pour de bon. Les lois du trait sont celles de la
+maquette en haute définition (`pieuvre/maquette/dessins/toile-hd.js`) : un trait
+plus fin quand il y a plus de pixels, les courbes arrondies, les vrais angles
+gardés. Un dessin y bouge trente fois par seconde (dix sur la DS). `EcranFin.swift`
+dit combien de pixels prend un écran, puis pose les bandes qui ont changé, un
+pixel pour un pixel. Une page changée sur la DS (`pieuvre/`) change donc aussi
+sur l'iPhone, sans rien reporter. Les deux écrans prennent toute la largeur,
+l'un sur l'autre sans charnière, sous un haut noir où l'encoche se perd ; sur un
 petit iPhone, ils rétrécissent pour laisser leur place aux touches. **La
 coque** (`Touches.swift`) : les touches de la DS, seules, en verre sombre,
 de 44 points (31 avant), jusqu'en bas de l'écran ; tenues, elles s'allument,
@@ -859,13 +867,13 @@ l'iPhone. Une prise au micro y est à 32 kHz et dure jusqu'à 60 s. Ce qui reste
 de la DS : un sample est à 32 kHz au plus, sur 16 bits.
 
 **Mettre l'app à jour.** Installée une fois depuis le Mac, l'app se met à
-jour depuis GitHub, sans câble. Réglages › Écran, en bas (sur l'iPhone
-seulement : la DS y garde ses deux lignes sur la couleur) : la version de
-l'app et **Chercher** ; quand une version plus récente est publiée,
-**Installer**. iOS demande s'il faut l'installer, la télécharge et remplace
+jour depuis GitHub, sans câble. SETUP › SCREEN, en bas (sur l'iPhone
+seulement) : la version de l'app et **SEARCH** ; quand une version plus
+récente est publiée, **INSTALL** (jusqu'à la version 1264 : Réglages › Écran,
+Chercher, Installer). iOS demande s'il faut l'installer, la télécharge et remplace
 l'app : les projets et les réglages restent. Elle ne s'installe que sur les
 appareils du profil qui l'a signée (ceux de l'équipe, en mode développeur).
-Une app compilée par Xcode est une « Version de travail » : toute version
+Une app compilée par Xcode est une « WORKING VERSION » : toute version
 publiée passe pour plus récente.
 
 Publier une version : HEAD committé et poussé sur GitHub, avec l'équipe Apple
@@ -942,8 +950,8 @@ cd essais && make iphone && ./iphone chef 120
 à elle, réveillé chaque milliseconde, avec une image toutes les 16,7 ms (59,83
 par seconde, comme la DS). La fausse libnds des essais (`essais/hote/nds.h`) y
 devient vraie : les touches et le stylet viennent de la coque Swift, et ce
-que l'interface dessine lui est donné en liste (`liste.c`, plus haut ; les
-pixels sont toujours dessinés, pour les essais). `son.c` compte l'heure en tops du bus de la DS (tirés
+que l'interface dessine lui est donné par bandes (`crayon.c`, plus haut ; les
+pixels de la DS sont toujours dessinés, pour les essais). `son.c` compte l'heure en tops du bus de la DS (tirés
 de l'horloge de l'iPhone) et remplit un anneau où puise le fil du son de
 l'iPhone : 31 ms d'avance, comme le flux de la DS. Quand l'app passe derrière
 (l'écran verrouillé), l'avance monte à 150 ms avant qu'iOS ne tire le son par
@@ -981,9 +989,10 @@ y sont compilés une seconde fois (`ios/TakoTaktLab/`), avec la boucle de
 est le micro de l'iPhone (`Micro.swift` demande l'autorisation, `Son.swift`
 passe en « jouer et enregistrer » et donne les trames à la fréquence que
 demande le Lab, 32 728,5 Hz sur l'iPhone). Le
-Lab est donc redessiné à la définition de l'iPhone comme TakoTakt DS (le
-rendu « lumière » : son kit dessine par les mêmes primitives), en gris, ce
-qui est blanc éclairant. `jeux.c` passe de l'un à l'autre : le fil du son
+Lab est donc lui aussi à la définition de l'iPhone : son kit demande des
+rectangles, des traits, des icônes et des textes, `liste.c` les garde zone par
+zone, `Ecran.swift` les redessine en vecteurs (Inter, le rendu « lumière » des
+maquettes), en gris, ce qui est blanc éclairant. `jeux.c` passe de l'un à l'autre : le fil du son
 finit son appel sur un fondu et tire l'autre jeu dès le suivant, puis celui
 qu'on quitte sort de scène et attend entre deux tours de sa boucle.
 
@@ -3356,6 +3365,14 @@ Le clic, que l'autre logiciel lit :
   et les gains, ni un casque Bluetooth. Un ensemble mené ou suivi
   pendant qu'on passe au Lab ; l'app derrière (l'écran verrouillé) pendant
   que le Lab joue.
+- **La nouvelle interface dans l'app de l'iPhone** (29 décembre) : dans le
+  simulateur (iPhone 14 Pro), STEPS, SETUP, LIVE en lecture (30 voix, CPU à
+  7 %, l'app non optimisée), la ligne de mise à jour, le glissé vers le Lab et
+  le retour. Sur le Mac, `pieuvre/essais/interface_fin` (65 000 images, l'image
+  fine contre celle de la DS), `essais/iphone` et `essais/deux_jeux`. La ROM de
+  la DS est restée la même à l'octet près. **Pas vérifié** : tout sur un vrai
+  iPhone (ce que ce tracé coûte, la fluidité, la chaleur, les petits mots sous
+  le doigt).
 - **La mise à jour de l'app de l'iPhone** : dans le simulateur (iPhone 17),
   Réglages › Écran montre « APP · Version de travail » et Chercher ; touché,
   l'app lit les releases du dépôt par l'API de GitHub et répond « Aucune
@@ -3715,11 +3732,15 @@ labo/                  TakoTakt Lab, la ROM qui fabrique des sons (voir
   essais/              les essais sur le Mac ; captures/, une par planche
   maquettes/           les photos des planches (outils/maquettes_labo.py)
 ios/                   l'app de l'iPhone, sans émulateur (prototype)
-  TakoTaktDS.xcodeproj le projet Xcode : la coque et tout le code de la DS,
-                       sauf main.c, horloge_audio.c, reseau.c et banc.c
-                       (dessin.c y est par liste.c) ; les polices Inter
-  TakoTaktDS/liste.c   la liste de dessin : ce que l'interface dessine, gardé
-                       zone par zone et publié pour la coque (contient dessin.c)
+  TakoTaktDS.xcodeproj le projet Xcode : la coque, le code de la DS (sauf
+                       main.c, horloge_audio.c, reseau.c, banc.c, ui.c et
+                       dessin.c), la nouvelle interface (pieuvre/source, sauf
+                       trait/ecrans.c) ; les polices Inter
+  TakoTaktDS/crayon.c  la nouvelle interface tracée à la définition de
+                       l'iPhone, et donnée à la coque par bandes
+  TakoTaktDS/liste.c   la liste de dessin du Lab : ce que son interface dessine,
+                       gardé zone par zone et publié pour la coque (contient
+                       dessin.c)
   TakoTaktDS/console.c la boucle de main.c dans son fil, touches et stylet,
                        écrans, la carte dans les documents de l'app
   TakoTaktDS/son.c     horloge en tops du bus, l'anneau du son, la charge
@@ -3731,8 +3752,9 @@ ios/                   l'app de l'iPhone, sans émulateur (prototype)
                        la coque
   TakoTaktDS/jeux.c    les deux jeux de l'app : lequel est en scène, à qui
                        vont les touches, le stylet et le fil du son
-  TakoTaktDS/*.swift   la coque : les écrans redessinés à la définition de
-                       l'iPhone (Ecran.swift ; Icones.swift, fabriqué), les
+  TakoTaktDS/*.swift   la coque : les écrans de TakoTakt DS (EcranFin.swift),
+                       ceux du Lab redessinés d'après leur liste
+                       (Ecran.swift ; Icones.swift, fabriqué), les
                        deux jeux côte à côte et le glissé de l'un à l'autre
                        (Console.swift), les touches (Touches.swift),
                        AVAudioEngine (Son.swift), le micro du Lab
