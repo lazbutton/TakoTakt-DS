@@ -77,3 +77,12 @@ Un modèle de la DS à sa famille part tel quel. Tout autre fût part en sample 
 - **`{ "refus": "lourd" }`** : rien n'est écrit, et le programme rend 1. `lourd` : les samples n'y tiennent pas, même allégés. Tout autre mot dit une demande mal faite.
 
 Un son du Lab se nomme d'après le morceau, son rôle et l'empreinte de ses octets : le même son garde son nom d'un envoi à l'autre, un autre son n'écrase pas celui-là.
+
+## Jusqu'à la carte
+
+`atelier-moteur --poser-carte <dossier> <carte/takotakt>` y pose ce que `--vers-ds` a écrit. Rien n'est remplacé :
+
+- **Le morceau** dont le nom est pris en prend un libre, comme sur la DS : `moon_2`.
+- **Un son** déjà là sous le même nom, et que la DS jouerait pareil (`fson_empreinte`, `source/coeur/fichier_son.h`), sert tel quel. S'il joue autre chose, il reste ; celui qu'on porte prend un nom libre, et le morceau le nomme ainsi (`colis_renommer`).
+
+Les sons d'abord, le morceau en dernier, chacun écrit à côté puis nommé d'un coup : la DS ne voit jamais un morceau sans ses sons.

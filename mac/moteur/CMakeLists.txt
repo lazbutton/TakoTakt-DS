@@ -84,7 +84,7 @@ target_link_libraries(atelier-options INTERFACE atelier-sanitaire)
 # la taille de ses structures : tout ce qui lit ses en-têtes les reçoit.
 set(DS_COEUR ${CMAKE_CURRENT_SOURCE_DIR}/../../source/coeur)
 set(SOURCES_COEUR ${DS_COEUR}/synthe.c ${DS_COEUR}/rendu.itcm.arm.c ${DS_COEUR}/accords.c ${DS_COEUR}/projet.c
-                  ${DS_COEUR}/sequenceur.c ${DS_COEUR}/batterie.arm.c ${DS_COEUR}/grain.c ${DS_COEUR}/fichier_son.c)
+                  ${DS_COEUR}/sequenceur.c ${DS_COEUR}/batterie.arm.c ${DS_COEUR}/grain.c ${DS_COEUR}/fichier_son.c ${DS_COEUR}/colis.c)
 add_library(coeur-ds STATIC ${SOURCES_COEUR})
 set_target_properties(coeur-ds PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
 target_compile_definitions(coeur-ds PUBLIC NB_VOIX_MAX=32 SAMPLES)
@@ -108,7 +108,7 @@ set_source_files_properties(${COCOA} PROPERTIES COMPILE_OPTIONS -fobjc-arc)
 list(REMOVE_ITEM SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/principal.cpp)
 # Le moteur embarqué (S400) : tout le moteur, moins ce qu'une app de téléphone n'a pas ou ne fait pas (les plugins, un autre
 # programme à lancer, les commandes et les outils de la sonothèque), plus src/embarque/.
-set(PAS_EMBARQUE "/src/(plugins/|impression/imprimer\\.cpp|lien/export\\.cpp|materiel/midi_essai\\.cpp|outils/(commandes|fabriquer_sons|futs|huit|intensites|mesurer_son|midi|patch_proche|son_du_lab|sons|vers_ds)\\.cpp|outils/morceaux\\.mm)")
+set(PAS_EMBARQUE "/src/(plugins/|impression/imprimer\\.cpp|lien/export\\.cpp|materiel/midi_essai\\.cpp|outils/(carte|commandes|fabriquer_sons|futs|huit|intensites|mesurer_son|midi|patch_proche|son_du_lab|sons|vers_ds)\\.cpp|outils/morceaux\\.mm)")
 set(EMBARQUE ${SOURCES})
 list(FILTER EMBARQUE INCLUDE REGEX "/src/embarque/")
 list(REMOVE_ITEM SOURCES ${EMBARQUE})
@@ -214,7 +214,6 @@ endif()
 
 # La fausse DS qui envoie un morceau par le Wi-Fi (« colis ds », essais/colis.c) : pour les essais de l'app, jamais embarquée.
 add_executable(atelier-fausse-ds ${DS_RACINE}/essais/colis.c ${SOURCES_COEUR})
-target_sources(atelier-fausse-ds PRIVATE ${DS_COEUR}/colis.c)
 set_target_properties(atelier-fausse-ds PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
 target_compile_definitions(atelier-fausse-ds PRIVATE ESSAI_HOTE SAMPLES)
 target_compile_options(atelier-fausse-ds PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
