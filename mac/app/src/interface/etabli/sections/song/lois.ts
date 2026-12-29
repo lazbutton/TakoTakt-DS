@@ -19,12 +19,26 @@ export interface Pochette {
 /** Un morceau de l'étagère. « chemin » : son fichier ; null : le morceau ouvert, qui n'en a pas encore. */
 export interface Disque extends Pochette {
   readonly chemin: string | null;
+  /** Il est dans le dossier que les appareils partagent (S651) : ce qu'on lui fait, le Mac le voit. */
+  readonly partage: boolean;
 }
 /** Le nom tel qu'il tient sur une pochette ; un signe que les lettres des dessins n'ont pas s'en va. */
-export const nomDuDisque = (nom: string): string =>
-  court(nom, 17)
+export const nomDuDisque = (nom: string, large = 17): string =>
+  court(nom, large)
     .replace(/[^A-Z0-9 #+./-]/g, '')
     .trim() || '-';
+
+/** Deux morceaux du même nom, un de chaque côté : chacun dit où il est, devant, où rien ne se coupe. */
+export function direLesquels<D extends Disque>(liste: readonly D[]): readonly D[] {
+  const deChaque = (partage: boolean): Set<string> =>
+    new Set(liste.filter((d) => d.partage === partage).map((d) => d.nom));
+  const [ici, la] = [deChaque(false), deChaque(true)];
+  return liste.map((d) => {
+    if (!ici.has(d.nom) || !la.has(d.nom)) return d;
+    const ou = d.partage ? T.partout : T.ici;
+    return { ...d, nom: ou + nomDuDisque(d.nom, 17 - ou.length) };
+  });
+}
 
 /** Ce que sa pochette dit de ce morceau, son nom à part. */
 export function pochetteDe(p: Projet): Omit<Pochette, 'nom'> {

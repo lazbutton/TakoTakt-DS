@@ -1,7 +1,7 @@
-// Le dossier que les appareils partagent (S651), dans le simulateur (iphone.sh --commun) : le corps d'une fonction
+// Le dossier que les appareils partagent (S651), dans le simulateur (essayer.sh --simulateur) : le corps d'une fonction
 // asynchrone lancée dans la page (Atelier/Essai.swift). Un morceau écrit par le Mac s'ouvre, se change et revient ; changé par
 // le Mac pendant qu'on était ailleurs, il se relit ; changé des deux côtés, les deux restent. Chaque « photographier » attend
-// une capture, puis ce que le Mac fait à ce moment-là (essais/commun.mjs). Second lancement : l'app se souvient du dossier.
+// une capture, puis ce que le Mac fait à ce moment-là (mac.mjs). Second lancement : l'app se souvient du dossier.
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const quand = async (quoi, fait) => {
   for (let i = 0; i < 600; i++) {
@@ -27,7 +27,7 @@ const chemins = async () => (await morceaux.lister()).map((r) => r.chemin).sort(
 // La démo que l'app pose à son premier lancement : le seul morceau de son dossier à elle.
 const DEMO = 'Démo.atelier';
 
-egal('le dossier choisi', await morceaux.commun.ou(), 'TakoTakt');
+egal('le dossier choisi', await morceaux.commun.ou(), { nom: 'TakoTakt', perdu: false });
 if (tour === 2) {
   // Rien ne lui a redit le dossier : le signet gardé suffit ; et le dernier morceau, celui du dossier commun, s'est rouvert.
   dire(`second lancement : « ${atelier.titre} » rouvert, ${atelier.fichier?.chemin}, tempo ${tempo()}`);

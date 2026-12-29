@@ -139,11 +139,13 @@ export interface Entree {
  * Un nom y est à plat : ni « / », ni point en tête. D'autres y écrivent : une coque ne remplace jamais un fichier sans
  * vérifier d'abord que c'est bien celui que la page connaît (sa « marque », le sha256 de ses octets, en hexadécimal), et
  * les deux se font d'un seul tenant (sur l'iPhone, sous NSFileCoordinator). Aucune demande n'en retient une autre du dossier
- * de l'app : un fichier peut mettre longtemps à descendre.
+ * de l'app : un fichier peut mettre longtemps à descendre. Et aucune n'attend sans fin : « attend » veut dire qu'iCloud n'a pas
+ * répondu à temps, et que rien ne s'est écrit. La règle entière : contrats/DOSSIER.md.
  */
 export interface DossierCommun {
-  /** Le nom du dossier choisi (null : aucun, ou il n'est plus là), et celui de cet appareil. */
-  ou(): Promise<Resultat<{ nom: string | null; appareil: string }>>;
+  /** Le nom du dossier choisi (null : aucun), et celui de cet appareil. « perdu » : choisi, mais il n'est plus là (déplacé,
+   * effacé, l'app réinstallée). */
+  ou(): Promise<Resultat<{ nom: string | null; appareil: string; perdu: boolean }>>;
   /** Le sélecteur du système, pour un dossier. « annule » : refermé sans rien choisir, celui d'avant reste. */
   choisir(): Promise<Resultat<{ nom: string }>>;
   /** Ne plus s'en servir. Rien n'y est retiré. */

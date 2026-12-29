@@ -16,3 +16,9 @@ export function nomDuSecond(nom: string, appareil: string): string {
   while (octets(garde + suite) > OCTETS_MAX) garde = [...garde].slice(0, -1).join('');
   return garde.trimEnd() + suite;
 }
+/** Ce fichier (« Night Bus (Studio).atelier ») est-il un second de ce morceau ? Une copie qu'on a voulue (« Night Bus 2 »,
+ * « Night Bus (Studio) 2 ») n'en est pas un : rien ne s'y range tout seul. */
+export const estUnSecond = (fichier: string, nom: string): boolean => {
+  const [f, n] = [fichier.normalize('NFC'), nom.normalize('NFC')];
+  return f.startsWith(`${n} (`) && /^[^()]+\)\.atelier$/.test(f.slice(n.length + 2));
+};

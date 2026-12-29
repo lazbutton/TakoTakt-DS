@@ -1,7 +1,7 @@
-// Ce que fait le Mac pendant iphone.sh --commun (S651) : il écrit dans le dossier que les deux partagent, et y lit ce que
+// Ce que fait le Mac pendant essayer.sh --simulateur (S651) : il écrit dans le dossier que les deux partagent, et y lit ce que
 // l'iPhone a laissé.
 //
-//   node mac/iphone/essais/commun.mjs <iCloud> <Demo.atelier> [ouvert | deux | fin]
+//   node mac/iphone/commun/mac.mjs <iCloud> <Demo.atelier> [ouvert | deux | fin]
 //
 // Sans moment : le morceau du départ. Là où l'app du Mac sait déjà ranger ses morceaux (S650, principal/morceaux.ts), c'est
 // elle qui lit et qui écrit, avec son moteur ; sinon, un remplacement d'un coup, comme iCloud.
@@ -31,7 +31,7 @@ try {
   const dossier = join(icloud, 'TakoTakt');
   mkdirSync(dossier, { recursive: true });
   const vraie = existsSync(join(APP, 'src', 'principal', 'morceaux.ts'));
-  const { ouvrir } = vraie ? await import('./commun-app.mjs') : { ouvrir: null };
+  const { ouvrir } = vraie ? await import('./mac-app.mjs') : { ouvrir: null };
   const app = ouvrir === null ? null : await ouvrir(vite, icloud, join(MAC, 'build', 'moteur', 'atelier-moteur'));
 
   const lire = async (nom) => {

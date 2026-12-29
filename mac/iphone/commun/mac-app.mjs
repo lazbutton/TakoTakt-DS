@@ -1,5 +1,5 @@
-// L'app du Mac elle-même, dans iphone.sh --commun : sa façon de ranger les morceaux (S650, principal/morceaux.ts), telle
-// quelle, sur le dossier jetable du parcours. Chargé par commun.mjs, là où elle existe.
+// L'app du Mac elle-même, dans essayer.sh --simulateur : sa façon de ranger les morceaux (S650, principal/morceaux.ts), telle
+// quelle, sur le dossier jetable du parcours. Chargé par mac.mjs, là où elle existe.
 import { mkdir, rename } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 

@@ -124,7 +124,10 @@ final class Aiguillage {
         switch quoi {
         case "commun.ou":
             let appareil = UIDevice.current.name
-            faire { ["nom": Commun.racine?.lastPathComponent as Any? ?? NSNull(), "appareil": appareil] }
+            faire {
+                let (nom, perdu) = Commun.ou()
+                return ["nom": nom as Any? ?? NSNull(), "perdu": perdu, "appareil": appareil]
+            }
         case "commun.choisir":
             feuilles.choisirUnDossier { [auCommun] choisi in
                 switch choisi {
@@ -144,7 +147,13 @@ final class Aiguillage {
                 return ["octets": octets.base64EncodedString(), "marque": Commun.marque(octets)]
             }
         case "commun.poser":
-            faire {
+            // L'app a pu passer derrière : iOS ne la fige pas tant que ce morceau n'a pas sa place, ici ou dans celui de l'app.
+            let tache = UIApplication.shared.beginBackgroundTask(withName: "atelier.commun")
+            let repondre: Reponse = { r in
+                repondre(r)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { UIApplication.shared.endBackgroundTask(tache) }
+            }
+            dansLaFile(auCommun, repondre) {
                 guard let octets = Data(base64Encoded: mot("octets")) else { throw Dossier.Refus(raison: "refuse", detail: "pas du base64") }
                 let pose = try Commun.poser(mot("nom"), octets, demande["marque"] as? String)
                 return ["pose": pose.rawValue, "marque": Commun.marque(octets)]

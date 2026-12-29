@@ -753,11 +753,16 @@ export class Atelier {
     const r = await (chemin === null
       ? f.enregistrerSous(titre, texte)
       : f.enregistrer(chemin, texte, this.fichier?.marque));
-    if (!r.ok) return this.echouer(r);
+    if (!r.ok) {
+      this.echouer(r);
+      // Le dossier ne répond pas : le morceau est à l'abri dans l'app, qui peut se fermer. Il reste à enregistrer.
+      return r.raison === 'attend';
+    }
     if (h === this.h) {
       // Changé pendant que la boîte était ouverte : ce qui est écrit n'est déjà plus le projet.
       this.ecritLa(r, h.projet === ecrit);
-      this.annoncer(r.separe === true ? CADRE.annonces.separe(r.nom) : CADRE.annonces.enregistre(r.nom));
+      if (r.replie === true) this.annoncer(CADRE.annonces.replie(r.nom), true);
+      else this.annoncer(r.separe === true ? CADRE.annonces.separe(r.nom) : CADRE.annonces.enregistre(r.nom));
     }
     return true;
   }

@@ -28,6 +28,7 @@ const RAISONS: ReadonlySet<string> = new Set<RaisonFichier>([
   'lecture',
   'ecriture',
   'carte_ds',
+  'attend',
   'moteur',
   'illisible',
   'refuse',
@@ -205,6 +206,7 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
             ok: true,
             nom: typeof nom === 'string' && nom !== '' ? compose(nom) : null,
             appareil: typeof appareil === 'string' ? appareil : '',
+            perdu: r['perdu'] === true,
           }
         );
       },

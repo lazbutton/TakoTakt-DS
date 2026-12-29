@@ -4,13 +4,18 @@
 // (« DossierCommun ») ; la loi, à qui va le nom quand deux appareils ont changé le même morceau, est à la page.
 //
 // Un autre y écrit : le Mac, par iCloud. Tout passe donc par NSFileCoordinator, qui fait attendre iCloud le temps qu'on
-// vérifie puis qu'on remplace. Sans UIKit : iphone.sh --essais l'essaie sur le Mac.
+// vérifie puis qu'on remplace. Sans UIKit : commun/essayer.sh --essais l'essaie sur le Mac.
 
 import CryptoKit
 import Foundation
 
 enum Commun {
     private static let cle = "commun.signet"
+    /// Son nom, pour le dire même quand il n'est plus là.
+    private static let cleDuNom = "commun.nom"
+    /// Ce qu'on laisse à iCloud, en secondes : pour écrire, une app qui passe derrière n'en a que quelques-unes ; pour lire, un
+    /// morceau descend d'abord. Au-delà, on répond « attend », et rien ne s'écrit plus.
+    static var patience = (ecrire: 3.0, bouger: 8.0, lire: 60.0)
     private static let verrou = NSLock()
     private static var ouvert: URL?
     private static var cherche = false
@@ -45,7 +50,7 @@ enum Commun {
 
     private static func retrouver() -> URL? {
         #if targetEnvironment(simulator)
-        // Le parcours de iphone.sh --commun : aucun doigt n'y touche le sélecteur de Fichiers, il rend ce dossier.
+        // Le parcours de commun/essayer.sh --simulateur : aucun doigt n'y touche le sélecteur de Fichiers, il rend ce dossier.
         let mots = CommandLine.arguments
         if let i = mots.firstIndex(of: "--commun"), i + 1 < mots.count {
             UserDefaults.standard.set(try? URL(fileURLWithPath: mots[i + 1], isDirectory: true).bookmarkData(), forKey: cle)
@@ -67,6 +72,7 @@ enum Commun {
         do {
             _ = try FileManager.default.contentsOfDirectory(atPath: url.path)
             UserDefaults.standard.set(try url.bookmarkData(), forKey: cle)
+            UserDefaults.standard.set(url.lastPathComponent, forKey: cleDuNom)
         } catch {
             if permis { url.stopAccessingSecurityScopedResource() }
             throw Dossier.refus(error, "interdit")
@@ -74,8 +80,32 @@ enum Commun {
         prendre(url)
         return url.lastPathComponent
     }
+    /// Le nom de celui qu'on a choisi (nul : aucun), et s'il est perdu : déplacé, effacé, ou l'app réinstallée. Perdu, on le
+    /// cherche de nouveau à chaque fois : il peut revenir (iCloud rallumé).
+    static func ou() -> (nom: String?, perdu: Bool) {
+        if let racine {
+            UserDefaults.standard.set(racine.lastPathComponent, forKey: cleDuNom)
+            return (racine.lastPathComponent, false)
+        }
+        guard UserDefaults.standard.data(forKey: cle) != nil else { return (nil, false) }
+        verrou.withLock {
+            ouvert?.stopAccessingSecurityScopedResource()
+            cherche = false
+        }
+        if let racine { return (racine.lastPathComponent, false) }
+        return (UserDefaults.standard.string(forKey: cleDuNom) ?? "TakoTakt", true)
+    }
+    /// L'app relancée : elle ne sait plus que ce que ses réglages ont gardé. Pour les essais.
+    static func repartir() {
+        verrou.withLock {
+            ouvert?.stopAccessingSecurityScopedResource()
+            (ouvert, cherche) = (nil, false)
+            guet.suivre(nil)
+        }
+    }
     static func oublier() {
         UserDefaults.standard.removeObject(forKey: cle)
+        UserDefaults.standard.removeObject(forKey: cleDuNom)
         prendre(nil)
     }
     private static func prendre(_ url: URL?) {
@@ -122,8 +152,8 @@ enum Commun {
     /// Les octets d'un fichier ; pas encore là, il descend d'abord : cela prend le temps qu'il faut.
     static func lire(_ nom: String) throws -> Data {
         let url = try fichier(nom)
-        return try coordonner { fait, refus in
-            NSFileCoordinator().coordinate(readingItemAt: url, error: refus) { ici in fait { try octets(ici) } }
+        return try coordonner(patience.lire) { coordination, _, fait, refus in
+            coordination.coordinate(readingItemAt: url, error: refus) { ici in fait { try octets(ici) } }
         }
     }
     private static func octets(_ url: URL) throws -> Data {
@@ -140,8 +170,8 @@ enum Commun {
     static func poser(_ nom: String, _ octets: Data, _ marque: String?) throws -> Pose {
         let url = try fichier(nom)
         guard octets.count <= Dossier.octetsMax else { throw Dossier.Refus(raison: "trop_grand", detail: "\(octets.count) octets : \(nom)") }
-        return try coordonner { fait, refus in
-            NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: refus) { ici in
+        return try coordonner(patience.ecrire) { coordination, encore, fait, refus in
+            coordination.coordinate(writingItemAt: url, options: .forReplacing, error: refus) { ici in
                 fait {
                     let la = FileManager.default.fileExists(atPath: ici.path)
                     if marque == nil, la { return .pris }
@@ -149,6 +179,8 @@ enum Commun {
                         guard la else { return .absent }
                         guard try Self.marque(Self.octets(ici)) == marque else { return .change }
                     }
+                    // Lire l'ancien a pu prendre longtemps : la page n'attend plus, et a mis le morceau ailleurs.
+                    try encore()
                     // À côté, puis à la place de l'ancien.
                     try octets.write(to: ici, options: .atomic)
                     return .fait
@@ -160,8 +192,7 @@ enum Commun {
     static func deplacer(_ de: String, _ vers: String) throws {
         let (source, cible) = (try fichier(de), try fichier(vers))
         let memes = de.lowercased() == vers.lowercased()
-        try coordonner { fait, refus in
-            let coordination = NSFileCoordinator()
+        try coordonner(patience.bouger) { coordination, _, fait, refus in
             coordination.coordinate(writingItemAt: source, options: .forMoving, writingItemAt: cible, options: .forReplacing, error: refus) { d, v in
                 fait {
                     guard FileManager.default.fileExists(atPath: d.path) else { throw Dossier.Refus(raison: "absent", detail: de) }
@@ -178,8 +209,8 @@ enum Commun {
     /// À la corbeille d'iCloud Drive (« Supprimés récemment »), d'où il se reprend. Ce qui n'y était pas : c'est fait aussi.
     static func jeter(_ nom: String) throws {
         let url = try fichier(nom)
-        try coordonner { fait, refus in
-            NSFileCoordinator().coordinate(writingItemAt: url, options: .forDeleting, error: refus) { ici in
+        try coordonner(patience.bouger) { coordination, _, fait, refus in
+            coordination.coordinate(writingItemAt: url, options: .forDeleting, error: refus) { ici in
                 fait {
                     guard FileManager.default.fileExists(atPath: ici.path) else { return }
                     do {
@@ -221,13 +252,23 @@ enum Commun {
 
     /// Un travail sous coordination, chacun la sienne : à notre nom (filePresenter), deux de nos écritures ne s'attendraient plus
     /// l'une l'autre, et la seconde effacerait la première. En échange, ce que nous écrivons nous est redit : la page relit, et
-    /// n'y trouve rien de neuf. « appeler » reçoit de quoi faire le travail, et où dire que le système a refusé d'attendre.
-    private static func coordonner<T>(_ appeler: ((@escaping () throws -> T) -> Void, NSErrorPointer) -> Void) throws -> T {
+    /// n'y trouve rien de neuf. « appeler » reçoit de quoi vérifier qu'il est encore temps, de quoi faire le travail, et où
+    /// dire que le système a refusé d'attendre.
+    private static func coordonner<T>(
+        _ secondes: Double,
+        _ appeler: (NSFileCoordinator, @escaping () throws -> Void, (@escaping () throws -> T) -> Void, NSErrorPointer) -> Void
+    ) throws -> T {
+        let coordination = NSFileCoordinator()
+        let limite = DispatchTime.now() + secondes
+        let trop = Dossier.Refus(raison: "attend", detail: "le dossier ne répond pas")
+        let assez = DispatchWorkItem { coordination.cancel() }
+        DispatchQueue.global().asyncAfter(deadline: limite, execute: assez)
+        defer { assez.cancel() }
         var rendu: Result<T, any Error>?
         var refus: NSError?
-        appeler({ travail in rendu = Result(catching: travail) }, &refus)
+        appeler(coordination, { if DispatchTime.now() > limite { throw trop } }, { travail in rendu = Result(catching: travail) }, &refus)
         do {
-            if let refus { throw refus }
+            if let refus { throw refus.code == NSUserCancelledError ? trop : refus }
             guard let rendu else { throw Dossier.Refus(raison: "lecture", detail: "la coordination n'a rien rendu") }
             return try rendu.get()
         } catch {
