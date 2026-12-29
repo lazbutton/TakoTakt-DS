@@ -10,6 +10,7 @@ L'interface à la pieuvre, tenue d'une main, sur le moteur de l'Atelier. 19 fich
 - **La fin est faite** le 29 décembre (« c'est super fini tout ! ») : S540 (la feuille du morceau, MORE, les scènes), S541 (les six tailles, le banc de l'app entière, le général), le moteur vérifié en entier (fuzz, sanitaires, charge), S550 (la passe). Tout est à 0 échec : 2 677 essais sans fenêtre, 807 du moteur, 122 fichiers de l'app une fois en entier puis 40 après les dernières fusions, le simulateur, les marges, la coque et le dossier commun.
 - **L'établi a quitté l'iPhone** : S540 a fait la liste de ce que lui seul y savait encore faire ; l'utilisateur a dit « Remplace-la ». Le volume général, les retours et leurs effets sont dans MIX (MASTER), debout. Les petits réglages laissés (le swing d'une seule piste, HUMAN, douze vues sans la pieuvre…) restent sur l'iPad et le Mac.
 - **Repassé par le pilote, tout réuni** : les types ; 387 essais sans fenêtre (`bras-*`, `etabli-*`, `pont-coque*`) ; devant le vrai moteur, la feuille du morceau, le général, le spectacle, la coque, les deux socles, la vie de l'app et l'étagère de l'iPad ; dans le simulateur, les trois lancements, les marges, la coque et le dossier commun. À 0 échec. La démo rend les mêmes octets qu'avant le plan. Trouvé en l'essayant, et corrigé : un morceau d'une app plus neuve ne disait plus que « Cannot open », et empêchait d'ôter celui qu'on avait.
+- **Les morceaux du Mac à plug-in** (versions 7 et 8), sur le « Oui, vas-y » de l'utilisateur, le 29 au soir : l'app part désormais du code commun, celui du Mac, qui contient `main` et ce plan. Un bras imprimé se joue, ses voix à défaut, et l'écran dit lequel. Un projet de la DS en version 10 se reprend aussi. Rien d'essayé sur un vrai iPhone ni avec un vrai plug-in.
 - **Ce qui a été tranché en route** :
   - Une lettre lancée en jouant ne s'écrit pas au morceau ; une lettre touchée à l'arrêt, si. KEEP, dans SCENES, écrit ce qu'on entend.
   - Dans SCENES, toucher joue, tenir ouvre la feuille où l'on écrit. La maquette faisait les deux d'un toucher.
@@ -20,13 +21,12 @@ L'interface à la pieuvre, tenue d'une main, sur le moteur de l'Atelier. 19 fich
 - **Mesuré** : une image, 0,3 à 1,6 ms de calcul sur ce Mac ; 60 images par seconde dans le simulateur pour la vue couchée la plus lourde ; du doigt à la réponse du moteur, 7 à 9 ms au milieu ; REC se trompe de 5 ms sur l'heure du doigt. Sur l'iPhone : rien de mesuré.
 - **Pas vérifié** : l'écoute, le toucher, la charge sur l'iPhone, les 30 Mo que prend TOUCH à sa première ouverture, iOS 17.
 - **À reprendre** :
-  - PRINT, et les morceaux du Mac en version 7 (un synthé en plugin) et 8 (une piste imprimée) : l'iPhone les refuse, et le dit.
   - Ranger un effet qu'un LFO mène peut claquer (−41 dB), si le fil du son passe entre les deux messages : rare, et il faudrait changer le protocole.
   - La grille du Mac et de l'établi montre toujours les pas depuis A, donc pas la variation qui joue.
   - Dans l'établi, un son pris juste avant de changer de piste (30 ms) peut tomber sur la mauvaise.
   - TRACKS et SOUND écrivent à chaque mouvement : deux doigts qui y alternent laissent plusieurs « défaire ». MIX a la solution (`live/volumes.svelte.ts`).
 - **La fenêtre du Mac** (`mac/PLAN-MAC.md`, une autre session) reprend des lois de `bras/`. Son dossier commun dans iCloud Drive (S651) est entré ici le 29 décembre, sur le « Oui, ajoute-le » de l'utilisateur : `mac/contrats/DOSSIER.md`. Le pilote l'a relu, essayé à part, et a fait cesser la surveillance du dossier quand l'app passe derrière. Le choix du dossier debout est à S540. Pas vérifié : un vrai iCloud, un vrai conflit.
-- **`main` n'est pas reprise.** Elle a des commits qui ne sont pas sur GitHub ; cette branche y est. Les mêler publierait ton `main` avant ton mot. Rien de ce plan n'en a eu besoin.
+- **`main` est reprise** depuis le 29 décembre au soir, par le code commun : elle est publique depuis ce jour-là. Le plan du Mac, lui, ne l'est pas : la branche qui le porte ne se pousse pas.
 - **S501 est en Opus** : l'app ne laisse pas lancer plus fort que la session qui pilote.
 
 ## Ce que tu as demandé
