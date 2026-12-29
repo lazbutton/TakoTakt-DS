@@ -252,7 +252,6 @@ describe('des gestes au hasard', () => {
   for (const tirages of [[0, 1, 2], [3]])
     it(`quatre mille sur une boucle, sans erreur ; et tout défaire rend le morceau de départ (${tirages.join(', ')})`, async () => {
       const b = await ouvrirLeBureau(`bureau-hasard-boucle-${tirages[0]}`);
-      await b.app.page('void (window.resteIci = true)');
       const t = await attraper(b);
       await b.app.page(`${A}.arreter()`);
       const de = await morceau(b);

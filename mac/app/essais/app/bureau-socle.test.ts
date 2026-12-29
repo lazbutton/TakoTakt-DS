@@ -276,6 +276,7 @@ describe('les morceaux de la DS', () => {
 describe('des gestes au hasard', () => {
   it('vingt mille, sans erreur', async () => {
     const b = await ouvrirLeBureau('bureau-hasard');
+    await b.app.page('void (window.peutPartir = true)');
     const graine = Number(process.env['BUREAU_GRAINE'] ?? 1);
     for (let i = 0; i < 4; i++) {
       const r = await b.app.page<Bilan>(hasard(graine + i, 5000)); // prettier-ignore

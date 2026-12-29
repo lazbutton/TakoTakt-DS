@@ -37,8 +37,9 @@ export const hasard = (graine: number, combien: number, dans: string | null = nu
   const { l, h } = ecran.mesure;
   let n = 0;
   for (; n < ${combien} && erreurs.length === 0; n++) {
-    // Un essai qui défait tout reste sur son morceau : la feuille des morceaux en ouvrirait un autre.
-    if (window.resteIci === true && bureau.feuille === 'songs') bureau.fermer();
+    // On reste sur son morceau : la feuille des morceaux en ouvrirait un autre, que défaire ne rendrait pas. L'essai du socle
+    // seul y va (« peutPartir »).
+    if (window.peutPartir !== true && bureau.feuille === 'songs') bureau.fermer();
     ecran.image();
     t += 40 + al() * 500;
     const C = ecran.cibles, { L, H } = ecran.place;
