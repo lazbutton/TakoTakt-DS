@@ -9,11 +9,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { reglage, type IdReglage } from '../../src/gen/registre';
 import { nomDe, poser } from '../../src/interface/bras/chords/loi';
-import type { Operation, Projet } from '../../src/modele';
-import { auMorceau } from '../../src/modele';
+import { leMotif } from '../../src/interface/bureau/panneaux/motif/motif';
+import { appliquer, auMorceau, lesPistes, type Operation, type Projet } from '../../src/modele';
 import { ICI, ouvrirLeBureau, TAILLES, toutFermer, type BureauOuvert } from './bureau';
 import { MOTEUR } from './lancer';
-import { auMorceauDe, BUILD, enTrames, projetNu, regle, s } from './parcours';
+import { auMorceauDe, BUILD, enTrames, laDemoReprise, projetNu, regle, s } from './parcours';
 
 const PHOTOS = join(BUILD, '..', 'bureau-photos');
 mkdirSync(PHOTOS, { recursive: true });
@@ -22,6 +22,7 @@ const photo = async (b: BureauOuvert, nom: string): Promise<void> => {
   copyFileSync(await b.photo(`harmonie-${nom}`), join(PHOTOS, `harmonie-${nom}.png`));
 };
 afterEach(toutFermer);
+const [ACCORDS, BASSE, ARPEGE, MELODIE, KIT] = [0, 1, 2, 3, 4];
 
 // --- Hors ligne -----------------------------------------------------------------------------------------------------
 
@@ -115,10 +116,28 @@ it('les vingt et une sortes d’accord sonnent comme leur nom', { timeout: 300_0
   writeFileSync(join(BUILD, '..', 'bureau-accords.txt'), vus.join('\n'));
 });
 
+it('le motif d’un kit : chacun de ses réglages change ce que rend le moteur', { timeout: 120_000 }, async () => {
+  let p = laDemoReprise();
+  const faire = (o: Operation): void => void (p = appliquer(p, o).projet);
+  for (const x of lesPistes(p)) if (x.tranche !== KIT) faire({ op: 'retirer_piste', tranche: x.tranche });
+  const cases = leMotif(KIT).lire(p);
+  expect(cases.map((m) => m?.id)).toEqual(['motif.division', 'motif.swing', 'motif.humain']);
+  const depart = await rendre(p, 'kit');
+  // Le même morceau rend les mêmes octets : ce qui change vient du réglage.
+  expect(Buffer.from((await rendre(p, 'kit')).buffer).equals(Buffer.from(depart.buffer))).toBe(true);
+  for (const m of cases) {
+    const o = m?.ecrire(m.choix === null ? 1 : m.place === 1 ? 2 : 1) ?? null;
+    if (m === null || o === null) throw new Error('il ne change rien');
+    const x = await rendre(appliquer(p, o).projet, 'kit');
+    const [ecart, force] = [x, depart].map((l, i) => l.reduce((e, v, k) => e + (i === 0 ? v - (depart[k] ?? 0) : v) ** 2, 0)); // prettier-ignore
+    expect(10 * Math.log10((ecart ?? 0) / (force ?? 1)), m.id).toBeGreaterThan(-40);
+  }
+  rmSync(DOSSIER, { recursive: true, force: true });
+});
+
 // --- Dans l'app -----------------------------------------------------------------------------------------------------
 
 const A = `${ICI}.atelier`;
-const [ACCORDS, BASSE, ARPEGE, MELODIE, KIT] = [0, 1, 2, 3, 4];
 /** Le morceau, ses clés rangées : une annulation les rend dans un autre ordre. */
 const morceau = (b: BureauOuvert): Promise<string> =>
   b.app
@@ -229,7 +248,7 @@ describe('la suite et l’accord', () => {
       await choisir(b, t);
       await b.cliquer('PATTERN');
       const siens = (await noms(b)).filter((n) => n.startsWith('réglage motif.'));
-      expect(siens.length).toBeGreaterThanOrEqual(4);
+      expect(siens.length).toBeGreaterThanOrEqual(3);
       for (const nom of siens) {
         const adresse = { tranche: t, rang: 0, id: nom.slice(8) as IdReglage };
         const v = await b.valeur(adresse);

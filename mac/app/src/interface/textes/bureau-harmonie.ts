@@ -13,8 +13,6 @@ export const HARMONIE = {
   vitesse: 'Speed',
   swing: 'Swing',
   humain: 'Human',
-  energie: 'Energy',
-  relance: 'Fill every',
   tempo: 'Tempo',
   tap: 'TAP',
   gardeOnElle: 'KEEP THIS IDEA?',
