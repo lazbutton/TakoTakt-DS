@@ -26,7 +26,7 @@ export function lesKits(b: Boite): readonly Zone[] {
       y: b.y + 8,
       l: b.l,
       h: TETE,
-      air: [6, 0, 6, 0],
+      air: [6, 0, 14, 0],
       dessiner(X, l, h) {
         mot(X.E, 0, h / 2 - 5, T.kits, { n: BLANC });
         laFin(X, l, h);

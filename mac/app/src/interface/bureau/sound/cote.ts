@@ -81,7 +81,7 @@ function lesFuts(X: Contexte, l: number, h: number): void {
   const piste = montre().pistes[atelier.piste];
   for (let f = 0; f < NOMBRES.futs; f++) {
     const o: OptionsDeBouton = { nom: `fût ${FUTS[f]?.[0] ?? f}`, la: f === futs.choisi, teinte, z: 1.2, n: MOT };
-    bouton(X, MARGE + f * w, 0, w, h, coupe(nomDuFut(piste, f), w - 2, 1.2), () => prendreLeFut(f), o);
+    bouton(X, MARGE + f * w, 0, w, h, coupe(nomDuFut(piste, f), w - 5, 1.2), () => prendreLeFut(f), o);
   }
 }
 function prendreLeFut(f: number): void {

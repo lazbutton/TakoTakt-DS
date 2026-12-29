@@ -25,7 +25,7 @@ export const feuille: Lieu = {
       { nom: 'les entrées', x: b.x, y, l, h: b.h - 20, air: [6, 4, 6, 0], dessiner: entrees },
       { nom: 'l’horloge', x: xd, y, l: DROITE, h: 180, air: [10, 4, 6, 0], dessiner: horloge },
       { nom: 'les molettes', x: xd, y: y + 190, l: DROITE, h: 130, air: [10, 0, 6, 0], dessiner: molettes },
-      { nom: 'revenir', x: xd, y: b.y + b.h - 44, l: DROITE, h: 34, dessiner: (X, w) => bouton(X, w - 60, 0, 60, 34, T.retour, () => bureau.fermer(), { a: 'd', z: 2 }) }, // prettier-ignore
+      { nom: 'revenir', x: xd, y: b.y + b.h - 44, l: DROITE, h: 34, air: [0, 0, 7, 0], dessiner: (X, w) => bouton(X, w - 60, 0, 60, 34, T.retour, () => bureau.fermer(), { a: 'd', z: 2 }) }, // prettier-ignore
     ];
   },
 };

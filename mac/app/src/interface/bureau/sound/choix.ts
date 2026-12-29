@@ -51,7 +51,7 @@ function pageDe(p: Projet, sorte: string): Page | null {
 
 export function leChoix(b: Boite): readonly Zone[] {
   const corps = { ...b, y: b.y + TETE + 8, h: b.h - TETE - 8 };
-  const tete: Zone = { nom: 'choisir', ...b, h: TETE, air: [10, 0, 4, 4], dessiner: laTete };
+  const tete: Zone = { nom: 'choisir', ...b, h: TETE, air: [13, 0, 8, 4], dessiner: laTete };
   const quoi = son.choix === 'synthe' ? 'synthe' : 'effet';
   return [tete, ...(lesPlugins() ? (lesGreffons()?.liste(corps, quoi) ?? []) : lesFamilles(corps))];
 }
