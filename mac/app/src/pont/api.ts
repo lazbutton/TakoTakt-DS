@@ -131,6 +131,8 @@ export interface Recent {
   present: boolean;
   /** Sa dernière modification, en millisecondes depuis 1970 ; sans rien : il n'est plus là. */
   modifie?: number;
+  /** Il est encore dans iCloud (S651) : il descendra quand on le lira, ce qui peut prendre du temps. */
+  pasLa?: true;
 }
 
 /** Où est le dossier des morceaux : dans iCloud Drive, que tous les appareils voient, ou dans Documents, sur ce Mac seul. */
@@ -379,6 +381,21 @@ export interface Pont {
     retirer(chemin: string): Promise<Resultat<object>>;
     /** La feuille de partage du système, pour ce morceau. */
     partager(chemin: string): Promise<Resultat<object>>;
+    /**
+     * Le dossier que les appareils partagent (S651) : « TakoTakt » d'iCloud Drive, où le Mac range ses morceaux. Choisi une
+     * fois ; ses morceaux sont alors dans la liste avec ceux de l'app, et un morceau neuf y va. Ceux de l'app y restent.
+     */
+    commun: {
+      /** Son nom ; null : on n'en a pas choisi, ou il n'est plus là. */
+      ou(): Promise<string | null>;
+      choisir(): Promise<Resultat<{ nom: string }>>;
+      /** Ne plus s'en servir : ses morceaux y restent, et sortent de la liste. */
+      oublier(): Promise<Resultat<object>>;
+    };
+    /** Ce morceau, s'il a changé ailleurs depuis cette marque ; null : non. */
+    relire(chemin: string, marque: string): Promise<Resultat<{ lu: FichierLu | null }>>;
+    /** Appelle « suite » quand un morceau a pu changer ailleurs ; rend de quoi ne plus suivre. */
+    suivre(suite: () => void): () => void;
   };
   /** Les morceaux et leur dossier (S650), que l'app tient elle-même : « TakoTakt » d'iCloud Drive, ou de Documents. Un
    * faux pont, et une coque, n'en ont pas. */

@@ -20,6 +20,9 @@
   /** On a touché REMOVE : la question est posée, pour ce disque-là. */
   let question = $state.raw<string | null>(null);
   const demande = $derived(question === nom);
+  /** On a touché le dossier partagé, déjà choisi : le laisse-t-on ? */
+  let laisser = $state(false);
+  const commun = $derived(etagere.commun);
   const doubles = $derived([
     { mot: T.doubler, dire: T.dire.doubler(nom), faire: () => void etagere.doubler() },
     { mot: T.envoyer, dire: T.dire.envoyer(nom), faire: () => void etagere.envoyer() },
@@ -55,12 +58,26 @@
   <div class="actes">
     {#if etagere.pont() === null}
       {@render acte(T.fichier, T.dire.fichier, () => void etagere.importer())}
+    {:else if laisser && commun !== null}
+      <span class="nom"><Mot texte={T.laisser(commun)} r={2} k={court ? 1.6 : 2.2 * t.z} /></span>
+      {@render acte(
+        T.laisserOui,
+        T.dire.partageNon(commun),
+        () => ((laisser = false), void etagere.nePlusPartager()),
+        true,
+      )}
+      {@render acte(T.non, T.dire.partageOui, () => (laisser = false))}
     {:else if demande}
       <span class="nom"><Mot texte={T.question(nom)} r={2} k={court ? 1.6 : 2.2 * t.z} /></span>
       {@render acte(T.oui, T.dire.retirerOui(nom), () => void retirer(), true)}
       {@render acte(T.non, T.dire.retirerNon, () => (question = null))}
     {:else}
       {@render acte(T.fichier, T.dire.fichier, () => void etagere.importer())}
+      {#if commun === null}
+        {@render acte(T.partager, T.dire.partager, () => void etagere.partager())}
+      {:else}
+        {@render acte(commun, T.dire.partage(commun), () => (laisser = true), true)}
+      {/if}
       <span class="vide"></span>
       <span class="nom"><Mot texte={nom} r={2} k={court ? 1.6 : 2.2 * t.z} gris={10} /></span>
       {#each doubles as a (a.mot)}{@render acte(a.mot, a.dire, a.faire)}{/each}

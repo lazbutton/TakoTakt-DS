@@ -1,14 +1,14 @@
 // SONG sur l'établi (S442), devant le vrai moteur, à 844 × 390 : un morceau neuf joue dès qu'on l'ouvre ; le tempo changé
 // s'entend et se lit en haut ; renommer un morceau renomme son fichier ; un disque s'ouvre, se double, se retire après une
 // question ; l'export se partage. Les photos : mac/build/etabli-photos/, à côté des planches Song, SongNew et SongIphone.
-import { copyFileSync, mkdirSync, readdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, expect, it } from 'vitest';
 
 import { ETABLI } from '../../src/interface/textes/etabli';
 import { ETABLI_SONG as T } from '../../src/interface/textes/etabli-song';
-import { auMorceau, ecrireProjet } from '../../src/modele';
+import { appliquer, auMorceau, ecrireProjet, lireProjet, valeurDe } from '../../src/modele';
 import { morceauDesFuts } from '../unitaires/futs-morceau';
 import { ouvrirEtabli, TAILLES, toutFermerLesCoques, type EtabliOuvert } from './etabli';
 import { BATTERIE, laDemoReprise, s } from './parcours';
@@ -153,6 +153,62 @@ it('un disque s’ouvre, se double, se retire après une question ; l’export s
   await annoncee(e, 'annonce-bravo');
   expect(e.systeme.partages().at(-1)).toMatch(/\.wav$/);
   expect(dossier(e).some((n) => n.endsWith('.wav'))).toBe(true);
+});
+
+it('le dossier partagé avec le Mac : choisi une fois, son morceau s’ouvre, se change et revient', async () => {
+  const e = await ouvrir('song-commun');
+  const la = (): string[] => readdirSync(e.commun.dossier).sort();
+  const duMac = (nom: string, tempo: number): void => {
+    const p = appliquer(laDemoReprise(), { op: 'regler', adresse: TEMPO, valeur: tempo }).projet;
+    writeFileSync(join(e.commun.dossier, `${nom}.atelier`), ecrireProjet(p));
+  };
+  const tempoDe = (nom: string): number =>
+    valeurDe(lireProjet(readFileSync(join(e.commun.dossier, `${nom}.atelier`), 'utf8')), TEMPO);
+  duMac('Low tide', 101);
+  // Tant qu'on n'a rien choisi, rien n'en paraît.
+  expect(await e.page(`window.atelier.morceaux.lister().then((l) => l.length)`)).toBe(3);
+  await e.nom(T.dire.neuf);
+  await photographier(e, 'iphone-song-partager');
+  await e.nom(T.dire.partager);
+  await e.attendre('la feuille refermée', `${ETAT}.etabli.choix === null`);
+  await e.page(`${ETAT}.atelier.rouvrir('commun/Low tide.atelier')`);
+  expect([await titre(e), await e.valeur(TEMPO)]).toEqual(['Low tide', 101]);
+  await e.section('song');
+  await photographier(e, 'iphone-song-commun');
+
+  // Changé ici, il est changé pour le Mac ; changé par le Mac, il se relit seul, et la musique ne s'arrête pas.
+  await e.glisser('metronome', 0, 9);
+  const ici = await e.valeur(TEMPO);
+  await e.vie('derriere');
+  await e.attendre('enregistré', `!${ETAT}.atelier.modifie`);
+  expect([la(), tempoDe('Low tide')]).toEqual([['Low tide.atelier'], ici]);
+  await e.vie('devant');
+  await e.nom(ETABLI.dire.lire);
+  await e.attendre('la lecture', 'window.ici?.lecture === 1');
+  duMac('Low tide', 140);
+  await e.attendre('relu', `${ETAT}.atelier.valeur(${s(TEMPO)}) === 140`);
+  await e.attendre('le moteur au tempo du Mac', 'Math.abs(window.ici.tempo - 140) < 0.01');
+  expect([await e.page('window.ici.lecture'), await e.page(`${ETAT}.etabli.section`)]).toEqual([1, 'song']);
+  await e.nom(ETABLI.dire.arreter);
+
+  // Changé des deux côtés sans se voir : les deux restent.
+  e.commun.fermer();
+  await e.glisser('metronome', 0, -11);
+  const encore = await e.valeur(TEMPO);
+  duMac('Low tide', 90);
+  await e.page(`${ETAT}.atelier.enregistrer()`);
+  expect([la(), tempoDe('Low tide'), tempoDe('Low tide (iPhone)')]).toEqual([['Low tide (iPhone).atelier', 'Low tide.atelier'], 90, encore]); // prettier-ignore
+  expect(await titre(e)).toBe('Low tide (iPhone)');
+
+  // Laissé après une question : ses morceaux y restent, et ceux de l'app n'ont pas bougé.
+  await e.nom(T.dire.neuf);
+  await e.nom(T.dire.partage('TakoTakt'));
+  await photographier(e, 'iphone-song-laisser');
+  expect(await e.debordements()).toEqual([]);
+  expect(await e.cibles()).toEqual([]);
+  await e.nom(T.dire.partageNon('TakoTakt'));
+  await e.attendre('laissé', `window.bouton(${s(T.dire.partager)}) !== undefined`);
+  expect([la().length, dossier(e)]).toEqual([2, ['Demo.atelier', 'Night bus.atelier', 'Slow tide.atelier']]);
 });
 
 it('SONG tient sur l’iPad et sur le Mac', async () => {

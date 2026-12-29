@@ -34,8 +34,4 @@ export const BUREAU_MORCEAUX = {
   exporter: 'EXPORT',
   reglages: 'SETTINGS',
   pasEcrit: 'NOT SAVED',
-  annonces: {
-    separe: (nom: string): string => `Changed on two devices, both kept. This one: ${nom}`,
-    relu: (nom: string): string => `${nom} changed on another device`,
-  },
 } as const;

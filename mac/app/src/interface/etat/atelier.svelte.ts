@@ -52,7 +52,6 @@ import type {
   Recent,
   Resultat,
 } from '../../pont/api';
-import { BUREAU_MORCEAUX } from '../textes/bureau-morceaux';
 import { CADRE } from '../textes/cadre';
 import { CLAVIERS } from '../textes/claviers';
 import { COMPO_MACROS } from '../textes/compo-macros';
@@ -280,6 +279,8 @@ export class Atelier {
         return Promise.resolve(false);
       }),
     ];
+    const ailleurs = pont.morceaux?.suivre(() => void this.relireAilleurs());
+    if (ailleurs !== undefined) fins.push(ailleurs);
     this.suivre();
     return () => {
       for (const f of fins) f();
@@ -806,7 +807,7 @@ export class Atelier {
     if (h === this.h) {
       // Changé pendant que la boîte était ouverte : ce qui est écrit n'est déjà plus le projet.
       this.ecritLa(r, h.projet === ecrit, false);
-      this.annoncer(r.separe === true ? BUREAU_MORCEAUX.annonces.separe(r.nom) : CADRE.annonces.enregistre(r.nom));
+      this.annoncer(r.separe === true ? CADRE.annonces.separe(r.nom) : CADRE.annonces.enregistre(r.nom));
     }
     return true;
   }
@@ -851,7 +852,7 @@ export class Atelier {
       if (h !== this.h) return 'ecrit';
       this.ecritLa(r, h.projet === projet, true);
       if (r.separe !== true) return 'ecrit';
-      this.annoncer(BUREAU_MORCEAUX.annonces.separe(r.nom));
+      this.annoncer(CADRE.annonces.separe(r.nom));
       return 'separe';
     });
   }
@@ -860,12 +861,13 @@ export class Atelier {
    * arrêter la musique. Vrai : il vient de changer. */
   async relireAilleurs(): Promise<boolean> {
     const { h, fichier } = this;
-    const dossier = this.pont?.dossier;
+    // Le dossier du Mac, ou celui que partage une coque (S651).
+    const lieu = this.pont?.dossier ?? this.pont?.morceaux;
     const aNous = (): boolean => h === this.h && this.fichier === fichier && !this.modifie && this.enTrain === 0;
     const libre = (): boolean => aNous() && this.prise === null && this.ecoute === null;
-    if (dossier === undefined || fichier?.marque === undefined || !libre()) return false;
+    if (lieu === undefined || fichier?.marque === undefined || !libre()) return false;
     const avant = h.projet;
-    const r = await dossier.relire(fichier.chemin, fichier.marque);
+    const r = await lieu.relire(fichier.chemin, fichier.marque);
     // Il a pu changer ici pendant la lecture : c'est alors en l'écrivant qu'on verra qu'il y en a deux.
     if (!r.ok || r.lu === null || !libre() || h.projet !== avant) return false;
     let projet: Projet;
@@ -876,7 +878,7 @@ export class Atelier {
       console.warn(`${r.lu.nom} : ${e.message}`);
       return false;
     }
-    void dossier.garderAvant(fichier.chemin, ecrireProjet(avant));
+    void this.pont?.dossier?.garderAvant(fichier.chemin, ecrireProjet(avant));
     this.finirEssai();
     this.h = new Historique({ ...projet, ecran: { ...projet.ecran, ...this.place } });
     this.fichier = {
@@ -885,7 +887,7 @@ export class Atelier {
       ...(r.lu.marque === undefined ? {} : { marque: r.lu.marque }),
     };
     this.dire(compilerEcart(avant, this.h.projet));
-    this.annoncer(BUREAU_MORCEAUX.annonces.relu(r.lu.nom));
+    this.annoncer(CADRE.annonces.relu(r.lu.nom));
     return true;
   }
 

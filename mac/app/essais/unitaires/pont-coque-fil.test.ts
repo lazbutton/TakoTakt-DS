@@ -136,6 +136,41 @@ describe('le fil', () => {
     expect(await travers).toMatchObject({ ok: false, raison: 'refuse' });
   });
 
+  it('le dossier commun : la marque et la pose ne se devinent pas, un changement se dit à tous ceux qui suivent', async () => {
+    const f = monter();
+    const marque = 'a'.repeat(64);
+    const ou = f.coque.commun.ou();
+    expect(f.derniere()).toEqual({ n: 1, quoi: 'commun.ou' });
+    f.dire({ n: 1, ok: true, nom: null, appareil: 'iPhone' });
+    expect(await ou).toEqual({ ok: true, nom: null, appareil: 'iPhone' });
+    const lu = f.coque.commun.lire('Kelp.atelier');
+    f.dire({ n: 2, ok: true, octets: versBase64(Uint8Array.of(1, 2)), marque });
+    expect(await lu).toEqual({ ok: true, octets: Uint8Array.of(1, 2), marque });
+    // Des octets sans leur marque : on ne saurait plus ce qu'on remplace.
+    const sans = f.coque.commun.lire('Kelp.atelier');
+    f.dire({ n: 3, ok: true, octets: versBase64(Uint8Array.of(1)) });
+    expect(await sans).toMatchObject({ ok: false, raison: 'refuse' });
+    const pose = f.coque.commun.poser('Kelp.atelier', Uint8Array.of(9), marque);
+    expect(f.derniere()).toEqual({ n: 4, quoi: 'commun.poser', nom: 'Kelp.atelier', octets: 'CQ==', marque });
+    f.dire({ n: 4, ok: true, pose: 'change', marque });
+    expect(await pose).toEqual({ ok: true, pose: 'change', marque });
+    const drole = f.coque.commun.poser('Kelp.atelier', Uint8Array.of(9), null);
+    f.dire({ n: 5, ok: true, pose: 'peut-être', marque });
+    expect(await drole).toMatchObject({ ok: false, raison: 'refuse' });
+    const liste = f.coque.commun.lister();
+    f.dire({ n: 6, ok: true, entrees: [{ nom: 'A.atelier', taille: 3, modifie: 5, la: false }, { nom: 'B.atelier', taille: 1, modifie: 2 }] }); // prettier-ignore
+    expect(await liste).toEqual({ ok: true, entrees: [{ nom: 'A.atelier', taille: 3, modifie: 5, la: false }, { nom: 'B.atelier', taille: 1, modifie: 2, la: true }] }); // prettier-ignore
+    let avis = 0;
+    const fins = [f.coque.commun.suivre(() => avis++), f.coque.commun.suivre(() => avis++)];
+    expect(f.postes.filter((d) => d.quoi === 'commun.suivre')).toHaveLength(1);
+    f.dire({ quoi: 'commun.change' });
+    for (const fin of fins) fin();
+    f.dire({ quoi: 'commun.change' });
+    expect(avis).toBe(2);
+    void f.coque.systeme.partager('Kelp.atelier', true);
+    expect(f.derniere()).toMatchObject({ quoi: 'systeme.partager', nom: 'Kelp.atelier', commun: true });
+  });
+
   it('le moteur, hors du tuyau : relire un projet de la DS', async () => {
     const f = monter();
     const relu = f.coque.moteur.importer(Uint8Array.of(1, 2, 3), 'demo.sds');

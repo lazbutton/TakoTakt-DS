@@ -25,6 +25,8 @@ async function passer(dessin: string, etat: Readonly<Record<string, unknown>>, d
   briques.passer(dessin, etat, duree, DISQUES);
   await attendre(duree);
 }
+/** Un morceau encore dans iCloud : on n'en sait que le nom. */
+const DANS_ICLOUD = { ...INCONNUE, ton: T.dansICloud };
 const oups = (quoi: string): void => void briques.passer('annonce-oups', { quoi }, 1.8, DISQUES);
 
 export class Etagere {
@@ -38,6 +40,8 @@ export class Etagere {
   private voulu = $state.raw<string | null>(null);
   private tour = 0;
   private enRoute = false;
+  /** Le dossier que les appareils partagent (S651) : son nom ; null : on n'en a pas choisi. */
+  commun = $state.raw<string | null>(null);
 
   /** Ce que l'app a de plus qu'un Mac : son dossier. */
   readonly pont = (): NonNullable<typeof window.atelier.morceaux> | null => window.atelier.morceaux ?? null;
@@ -49,7 +53,11 @@ export class Etagere {
     // Le morceau ouvert est le plus récent, qu'il ait déjà un fichier ou non.
     return [
       ouvert,
-      ...autres.map((r) => ({ chemin: r.chemin, nom: nomDuDisque(r.nom), ...(this.lus[cleDe(r)] ?? INCONNUE) })),
+      ...autres.map((r) => ({
+        chemin: r.chemin,
+        nom: nomDuDisque(r.nom),
+        ...(this.lus[cleDe(r)] ?? (r.pasLa === true ? DANS_ICLOUD : INCONNUE)),
+      })),
     ];
   });
   readonly liste = $derived.by((): readonly Disque[] => ranger(this.tous, this.tri));
@@ -73,11 +81,14 @@ export class Etagere {
   async relire(): Promise<void> {
     const tour = ++this.tour;
     const { fichiers } = window.atelier;
+    const commun = (await this.pont()?.commun.ou()) ?? null;
     const liste = await (this.pont()?.lister() ?? fichiers.recents());
     if (tour !== this.tour) return;
+    this.commun = commun;
     this.fichiers = liste;
     for (const r of liste) {
-      if (this.lus[cleDe(r)] !== undefined || r.chemin === atelier.fichier?.chemin) continue;
+      // Celui qui est encore dans iCloud ne descend pas pour si peu : sa pochette le dit.
+      if (this.lus[cleDe(r)] !== undefined || r.chemin === atelier.fichier?.chemin || r.pasLa === true) continue;
       const lu = await fichiers.regarder(r.chemin);
       if (tour !== this.tour) return;
       let p: Omit<Pochette, 'nom'> = INCONNUE;
@@ -108,8 +119,16 @@ export class Etagere {
   ouvrir(): Promise<void> {
     const { chemin } = this.ici;
     if (chemin === null || this.estOuvert) return Promise.resolve();
+    const pasLa = this.fichiers.find((f) => f.chemin === chemin)?.pasLa === true;
     return this.unSeul(async () => {
+      // Il descend d'iCloud : elle attend avec nous, aussi longtemps qu'il faut.
+      let la = false;
+      const attente = async (): Promise<void> => {
+        while (pasLa && !la) await passer('pieuvre-attend', { morceau: this.ici.nom }, 1.7);
+      };
+      void attente();
       await atelier.rouvrir(chemin);
+      la = true;
       if (atelier.fichier?.chemin !== chemin) return oups(T.rate.ouvrir);
       this.voulu = null;
       briques.passer('pieuvre-noeud', { charge: 100 }, 1.3, DISQUES);
@@ -126,6 +145,21 @@ export class Etagere {
       }
       this.voulu = null;
       etabli.fermer();
+    });
+  }
+  /** SHARED : le sélecteur du système, pour le dossier que les appareils partagent. Ses morceaux arrivent dans l'étagère. */
+  partager(): Promise<void> {
+    return this.unSeul(async () => {
+      const r = await this.pont()?.commun.choisir();
+      if (r?.ok === false && r.raison !== 'annule') oups(T.rate.dossier);
+      if (r?.ok === true) etabli.fermer();
+    });
+  }
+  /** Ne plus le partager : ses morceaux restent où ils sont, et sortent de l'étagère. */
+  nePlusPartager(): Promise<void> {
+    return this.unSeul(async () => {
+      await this.pont()?.commun.oublier();
+      this.voulu = null;
     });
   }
   /** NEW : un style part de sa boucle, et joue aussitôt ; rien, en silence. On reste sur SONG. */
