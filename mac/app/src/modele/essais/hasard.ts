@@ -52,8 +52,8 @@ export class Hasard {
 }
 
 /** Ceux qu'on tire. Les huit places d'un plugin ont leur propre hasard (boutons.test.ts) : ce qu'on y règle n'a de sens que si
- * elles tiennent quelque chose. */
-const AU_HASARD = REGLAGES.filter((r) => placeDuReglage(r.id) === null);
+ * elles tiennent quelque chose. « piste.imprime », c'est l'app qui le pose : aucun morceau ne l'écrit (imprimer.test.ts). */
+const AU_HASARD = REGLAGES.filter((r) => placeDuReglage(r.id) === null && r.id !== 'piste.imprime');
 const EFFETS = MODULES_DES_EFFETS.map((m) => m.module);
 /** Deux plugins, et trois états : assez pour qu'un même plugin revienne avec un autre, ou sans. */
 const IDS = ['54414B4F455353414947414E00000001', '00112233445566778899AABBCCDDEEFF'];

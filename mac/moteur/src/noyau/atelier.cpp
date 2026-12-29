@@ -61,6 +61,7 @@ Atelier::~Atelier() {
         else if (c.quoi == Commande::Quoi::son) delete static_cast<voix::osc::SonDePisteTenu*>(c.objet);
         else if (c.quoi == Commande::Quoi::tenir) delete static_cast<BoutonsTenus*>(c.objet);
         else if (c.quoi == Commande::Quoi::synthe) delete static_cast<voix::SynthePlugin*>(c.objet);
+        else if (c.quoi == Commande::Quoi::boucle) delete static_cast<impression::BoucleTenue*>(c.objet);
     }
     ramasser();
     delete montage_;
@@ -320,6 +321,25 @@ Atelier::Suite Atelier::echantillon(std::uint8_t tranche, std::uint8_t fut, std:
     return s;
 }
 
+Atelier::Suite Atelier::boucle(std::uint8_t tranche, std::uint8_t variation, std::shared_ptr<const impression::Boucle> b) {
+    if (!est_instrument(tranche) || variation >= impression::VARIATIONS) return Suite::hors_portee;
+    std::unique_ptr<impression::BoucleTenue> tenue;
+    if (b) {
+        tenue = std::make_unique<impression::BoucleTenue>();
+        tenue->boucle = std::move(b);
+        tenue->lecteur = new impression::Lecteur();
+        tenue->lecteur->preparer(ctx_.frequence, Tranche::ATTENTE_MAX);
+    }
+    Commande c;
+    c.quoi = Commande::Quoi::boucle;
+    c.tranche = tranche;
+    c.a = variation;
+    c.objet = tenue.get();
+    const Suite s = ordonner(c);
+    if (s == Suite::fait) (void)tenue.release();        // elle est au moteur, qui la rendra par la poubelle
+    return s;
+}
+
 Atelier::Suite Atelier::son_de_piste(std::uint8_t tranche, std::shared_ptr<const voix::osc::SonDePiste> son) {
     if (!est_instrument(tranche)) return Suite::hors_portee;
     voix::osc::SonDePisteTenu* tenu = son ? new voix::osc::SonDePisteTenu{std::move(son)} : nullptr;
@@ -405,6 +425,7 @@ void Atelier::liberer(const Dechet& d) {
         case Dechet::Quoi::son: delete static_cast<voix::osc::SonDePisteTenu*>(d.objet); break;
         case Dechet::Quoi::tenir: delete static_cast<BoutonsTenus*>(d.objet); break;
         case Dechet::Quoi::synthe: delete static_cast<voix::SynthePlugin*>(d.objet); break;
+        case Dechet::Quoi::boucle: delete static_cast<impression::BoucleTenue*>(d.objet); break;
     }
 }
 
@@ -505,6 +526,7 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
         case Commande::Quoi::synthe:
             rendre(Dechet::Quoi::synthe, t.poser_synthe(static_cast<voix::SynthePlugin*>(c.objet), ctx_, &ecoutes_, a_cote));
             break;
+        case Commande::Quoi::boucle: rendre(Dechet::Quoi::boucle, t.poser_boucle(c.a, static_cast<impression::BoucleTenue*>(c.objet))); break;
         case Commande::Quoi::sorte: rendre(Dechet::Quoi::kit, t.changer_de_sorte(static_cast<Kit*>(c.objet), ctx_, &ecoutes_, a_cote)); break;
         default: break;
     }

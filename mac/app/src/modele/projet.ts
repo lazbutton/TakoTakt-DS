@@ -145,6 +145,27 @@ export interface Fut {
   readonly autres?: Reglages;
 }
 
+/** Ce que joue une variation d'un bras, rendu en son (PRINT, S642 ; contrats/PROJET.md, « Un bras imprimé »). Les champs du
+ * message piste_imprimee. */
+export interface BoucleImprimee {
+  /** De 0 à 3. */
+  readonly variation: number;
+  /** Ce qu'elle dure dans le morceau, 24 par noire. */
+  readonly impulsions: number;
+  readonly trames: number;
+  readonly tete: number;
+  /** En dB. */
+  readonly gain: number;
+  /** De l'AAC, en trames ADTS, en base 64. */
+  readonly octets: string;
+}
+/** Un bras imprimé : ses boucles, et l'empreinte de ce qu'il était alors (empreinteDuBras, imprimer.ts). */
+export interface Impression {
+  readonly cle: string;
+  readonly boucles: readonly BoucleImprimee[];
+  readonly autres?: Reglages;
+}
+
 /** Ce que toute tranche du mixage a : huit emplacements d'effets, et ses réglages. */
 export interface Bus {
   readonly reglages: Reglages;
@@ -170,6 +191,9 @@ export interface Piste extends Bus {
   /** Le son de la DS tel quel (projet importé) : « patch » et ses 68 valeurs (40 avant la version 10 de la DS) ; pour la batterie, « son », « modele »,
    * « echo », « volume », « envoi ». Et ce qui n'a pas de réglage ici : « canal », « sortie ». */
   readonly ds: Reglages;
+  /** Son impression, à côté d'elle : un appareil à qui il manque un de ses plugins la joue (S642). Une piste d'instrument
+   * seule en a une. */
+  readonly imprime?: Impression;
   /** Ce qu'elle a laissé dans les types où elle n'est plus (changer_sorte) ; absent : elle n'en a pas changé. */
   readonly gardes?: Gardes;
 }
@@ -266,7 +290,7 @@ export const ETAT_MAX = 3 * 1024 * 1024;
 /** Un sample : quatre secondes au plus, de 8 à 192 kHz (messages.json, « fut_echantillon »). */
 export const SAMPLE_SECONDES_MAX = 4;
 export const SAMPLE_FREQUENCES = { min: 8000, max: 192_000 } as const;
-/** Ce que pèsent au plus, ensemble et en base 64, les états des plugins et les samples d'un morceau : un fichier de plus de 8 Mo ne se rouvrirait
+/** Ce que pèsent au plus, ensemble et en base 64, les états des plugins, les samples et les bras imprimés d'un morceau : un fichier de plus de 8 Mo ne se rouvrirait
  * pas (TAILLE_MAX, lire.ts), et le reste d'un projet plein tient dans un. */
 export const ETATS_MAX = 6 * 1024 * 1024;
 export const LFOS = ['lfo1', 'lfo2', 'lfo3', 'lfo4'] as const;
@@ -587,6 +611,13 @@ export const poidsDesSamples = (p: Projet): number =>
     0,
   ) +
   lesGardes(p).reduce((n, g) => n + g.futs.reduce((m, f) => m + (f.echantillon?.octets.length ?? 0), 0), 0);
+
+/** Le même nœud, sans cette clé. */
+export const sansCle = <T extends object, C extends keyof T>(o: T, cle: C): Omit<T, C> =>
+  Object.fromEntries(Object.entries(o).filter(([c]) => c !== cle)) as Omit<T, C>;
+/** Ce que pèsent ses bras imprimés, de même. */
+export const poidsDesImpressions = (p: Projet): number =>
+  p.pistes.reduce((n, x) => n + (x.imprime?.boucles ?? []).reduce((m, b) => m + b.octets.length, 0), 0);
 
 // --- Les cibles ---------------------------------------------------------------------------------
 

@@ -17,6 +17,11 @@ import {
   type Etape,
 } from '../../src/interface/bureau/sound/etapes';
 import { filDe, JOUER, onduler, placeDeSound } from '../../src/interface/bureau/sound/place';
+import { auPas, enUne, notes, versCela, voir, type Motif, type Vue } from '../../src/interface/bureau/compo/loi';
+import { cibleDe, delier, doserLeLien, enPlace, enQuantite, filVers, menes, placeMenee, quantiteDe, relier, sourcesDe } from '../../src/interface/bureau/sound/liens'; // prettier-ignore
+import { courseDUnFut, hauteurDe, peindre, sien, type Peint } from '../../src/interface/bureau/sound/peindre';
+import { courbeDe, placeDuHertz } from '../../src/interface/bureau/sound/courbe';
+import { passerEnCouches } from '../../src/interface/ecrans/batterie/fut';
 import { deplacer, neuf } from '../../src/interface/etabli/pieces/chaine/loi';
 import type { Montre } from '../../src/interface/bureau/panneaux/reglage/groupe';
 import { appliquer, avecLesMacros, avecLesMacrosDOffice, ecrireCible, importerProjet, valeurDe, type Operation, type Projet } from '../../src/modele'; // prettier-ignore
@@ -29,7 +34,12 @@ const nu = (tranche: number): Projet => pris(DEPART, tranche).reduce((p, i) => f
 const sortes = (p: Projet, tranche: number): string[] =>
   pris(p, tranche).map((i) => p.pistes[tranche]?.effets[i]?.sorte ?? '');
 let graine = 7;
-const hasard = (n: number): number => (graine = (graine * 1103515245 + 12345) % 2 ** 31) % n;
+const hasard = (n: number): number => {
+  graine = (graine + 0x6d2b79f5) | 0;
+  let t = Math.imul(graine ^ (graine >>> 15), 1 | graine);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) % n;
+};
 
 describe('les étapes', () => {
   it('un instrument a les siennes, un kit les siennes ; puis ses effets, sans les trous', () => {
@@ -169,4 +179,119 @@ describe('la place', () => {
       expect(fil.at(-1)?.[0]).toBeCloseTo(L.fin[0], 1);
     }
   });
+});
+
+describe('ce qui fait bouger', () => {
+  const coupure = { tranche: BASSE, rang: 0, id: 'filtre1.coupure' } as const;
+  it('un clic relie, un second délie : le morceau est celui d’avant, au nœud près', () => {
+    const p = nu(BASSE);
+    const cible = cibleDe(p, coupure) ?? '';
+    expect(sourcesDe(p, BASSE)).toEqual(['lfo1', 'lfo2', 'lfo3', 'lfo4', 'env_mod', 'suiveur', 'velocite']);
+    for (const s of sourcesDe(p, BASSE)) {
+      if (filVers(p, BASSE, s, cible) !== null) continue;
+      const q = faire(p, relier(p, BASSE, s, cible));
+      const f = filVers(q, BASSE, s, cible);
+      expect(f?.fil.reglages['fil.sens'] ?? 0, s).toBe(s.startsWith('lfo') ? 1 : 0);
+      expect(Math.sign(quantiteDe(f?.fil ?? { source: '', cible: '', reglages: {} })), s).toBe(
+        s === 'suiveur' ? -1 : 1,
+      );
+      const dose = faire(q, doserLeLien(BASSE, [f?.rang ?? -1], -62));
+      expect(quantiteDe(filVers(dose, BASSE, s, cible)?.fil ?? { source: '', cible: '', reglages: {} })).toBe(-62);
+      expect(faire(dose, delier(BASSE, [f?.rang ?? -1])), s).toEqual(p);
+    }
+  });
+
+  it('un kit n’a que le kick et la force ; un son dont le suiveur écoute autre chose ne propose pas le kick', () => {
+    expect(sourcesDe(DEPART, KIT)).toEqual(['suiveur', 'velocite']);
+    const autre = faire(DEPART, { op: 'regler', adresse: { tranche: BASSE, rang: 0, id: 'suiveur.source' }, valeur: 7 }); // prettier-ignore
+    expect(sourcesDe(autre, BASSE)).not.toContain('suiveur');
+  });
+
+  it('la table des fils pleine, plus rien ne se relie', () => {
+    let p = nu(BASSE);
+    const n = p.pistes[BASSE]?.son.fils.length ?? 0;
+    for (let rang = 0; rang < n; rang++)
+      p = faire(p, { op: 'poser_fil', tranche: BASSE, rang, fil: { source: 'lfo1', cible: 'osc1.fin', reglages: {} } });
+    expect(relier(p, BASSE, 'lfo2', 'filtre1.coupure')).toBe(null);
+  });
+
+  it('la dose suit la souris : au cube vers une hauteur, tout droit ailleurs, et revient où elle était', () => {
+    for (const cible of ['osc1.fin', 'filtre1.coupure'])
+      for (const q of [-100, -25, -1, 0, 0.5, 12, 100])
+        expect(enQuantite(enPlace(q, cible), cible), `${cible} ${q}`).toBeCloseTo(q, 1);
+    expect(enQuantite(0.2, 'osc1.fin')).toBe(0.8);
+    expect(enQuantite(0.2, 'filtre1.coupure')).toBe(20);
+  });
+
+  it('un LFO dit tout ce qu’il mène, un vibrato en une ligne, un effet par son nom', () => {
+    let p = nu(BASSE);
+    p = (p.pistes[BASSE]?.son.fils ?? []).reduce((q, f, rang) => (f?.source.startsWith('lfo') ? faire(q, { op: 'poser_fil', tranche: BASSE, rang, fil: null }) : q), p); // prettier-ignore
+    p = faire(p, { op: 'poser_effet', tranche: BASSE, emplacement: 4, effet: neuf(BASSE, 'echo') });
+    for (const c of ['osc1.fin', 'osc2.fin', 'osc3.fin', 'filtre2.coupure', 'echo.retour@4'])
+      p = faire(p, relier(p, BASSE, 'lfo3', c, 10));
+    const l = menes(p, BASSE, 'lfo3');
+    expect(l.map((x) => [x.nom, x.rangs.length, x.quantite])).toEqual([['Pitch', 3, 10], ['Filter 2 Cutoff', 1, 10], ['Echo Feedback', 1, 10]]); // prettier-ignore
+    expect(menes(faire(p, delier(BASSE, l[0]?.rangs ?? [])), BASSE, 'lfo3')).toHaveLength(2);
+  });
+
+  it('le point d’un réglage va là où ses fils le mènent', () => {
+    const p = faire(faire(nu(BASSE), { op: 'regler', adresse: coupure, valeur: 1000 }), relier(nu(BASSE), BASSE, 'lfo4', 'filtre1.coupure', 50)); // prettier-ignore
+    const la = (v: number): number | null => placeMenee(p, coupure, (s) => (s === 'lfo4' ? v : null));
+    const [bas, milieu, haut] = [la(-1), la(0), la(1)] as [number, number, number];
+    expect(bas).toBeLessThan(milieu);
+    expect(haut).toBeGreaterThan(milieu);
+    expect(placeMenee(p, coupure, () => null)).toBe(null);
+  });
+});
+
+describe('pas à pas', () => {
+  const vue = (p: Projet, tranche: number): Vue => {
+    const v = voir(p, tranche, 0);
+    if (v === null) throw new Error('rien');
+    return v;
+  };
+  const ecrire = (p: Projet, v: Vue, motif: Motif): Projet => faire(p, enUne('pas', versCela(v, v.motif, motif)));
+  const x = (id: IdReglage, cible: string | null): Peint => ({ nom: '', id, choix: null, cible, base: 0.5 });
+
+  it('peint les notes, et elles seules ; les effacer rend le morceau', () => {
+    const v = vue(DEPART, BASSE);
+    const cs = notes(v).map((n) => n.c);
+    const peint = x('filtre1.coupure', 'filtre1.coupure');
+    const p = ecrire(DEPART, v, peindre(v, peint, cs.slice(0, 3), 440));
+    const w = vue(p, BASSE);
+    expect(notes(w).map((n) => sien(peint, auPas(w, n.c).p))).toEqual(cs.map((_, i) => (i < 3 ? 440 : undefined)));
+    expect(hauteurDe(peint, auPas(w, cs[5] ?? 0).p)).toBe(0.5);
+    expect(ecrire(p, w, peindre(w, peint, cs, null))).toEqual(DEPART);
+  });
+
+  it('les molettes d’un fût se peignent là où son panneau les montre', () => {
+    const tel = DEPART.pistes[KIT]?.futs[1]?.reglages ?? {};
+    const r = faire(DEPART, passerEnCouches(KIT, 1, tel)).pistes[KIT]?.futs[1]?.reglages ?? {};
+    for (const id of ['fut_huit.accord', 'fut_huit.saturation', 'fut_huit.declin', 'fut_huit.espace'] as const) {
+      const course = courseDUnFut(id, r);
+      if (course === undefined) throw new Error(id);
+      for (const part of [0, 0.3, 0.8, 1])
+        expect(course.part(course.valeur(part)), `${id} ${part}`).toBeCloseTo(part, 1);
+    }
+    expect(courseDUnFut('filtre1.coupure', r)).toBe(undefined);
+    expect(courseDUnFut('fut_huit.accord', r)?.dit(0.75)).toBe('+12');
+  });
+
+  it('un fût a les siens, nommés à lui ; la force se peint aussi', () => {
+    const v = vue(DEPART, KIT);
+    const coup = notes(v).find((n) => n.hauteur === 2);
+    if (coup === undefined) throw new Error('pas de charley');
+    const p = ecrire(DEPART, v, peindre(v, x('fut_huit.declin', 'fut_huit.declin@2'), [coup.c], -0.4));
+    expect(Object.values(p.pistes[KIT]?.futs[2]?.frappes ?? []).filter((f) => 'fut_huit.declin@2' in f.verrous)).toHaveLength(1); // prettier-ignore
+    const force = x('frappe.velocite', null);
+    const q = vue(ecrire(DEPART, v, peindre(v, force, [coup.c], 33)), KIT);
+    expect(sien(force, auPas(q, coup.c).p)).toBe(33);
+  });
+});
+
+it('le spectre : cent hertz, mille et dix mille à leur place, dix octaves rangées de gauche à droite', () => {
+  expect([40, 16000].map(placeDuHertz)).toEqual([0, 1]);
+  const l = courbeDe(Array.from({ length: 64 }, (_, i) => -90 + i));
+  expect(l.every(([u], i) => i === 0 || u > (l[i - 1]?.[0] ?? 0))).toBe(true);
+  expect(l.every(([u, y]) => u >= 0 && u <= 1 && y >= 0 && y <= 1)).toBe(true);
 });

@@ -64,6 +64,10 @@ Les soixante-quatre pas d'une piste, ou de chaque fût d'un kit, font quatre var
 
 `essais/sequence/variations.cpp` : quarante morceaux au hasard, 544 changements par la piste, une scène, une main ou les deux, contre le même morceau où l'on a recopié les variations l'une derrière l'autre à la main : 62 251 événements, les mêmes, à l'échantillon (hasard, swing, décalages, glissés, égrenage, verrous et longueurs de fûts compris).
 
+### Une piste imprimée (S642)
+
+`piste.imprime` à 1 : ses pas ne font plus de notes, leurs verrous restent. À la place, à chaque double croche et dès le départ de la lecture, `Sorte::Imprime` dit où en est le morceau, en impulsions depuis son début, et la variation que joue la piste (255 : elle se tait, par sa scène, une coupure ou Break). `impression/lecteur.*` en fait le son.
+
 ### Une case de scène, pour une seule piste
 
 `lancer_case` (le message `piste_case`) : une piste joue une lettre, même si sa scène la tait ; `SILENCE`, elle se tait ; `DE_LA_SCENE`, elle revient à ce que dit sa scène, sa lettre et si elle joue. Aucune scène ne part, et rien n'en va au projet.

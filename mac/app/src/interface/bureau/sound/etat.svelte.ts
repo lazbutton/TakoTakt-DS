@@ -9,13 +9,15 @@
 //   son.accueillir(e)  l'effet qu'on vient de choisir va à sa place
 import { untrack } from 'svelte';
 
-import type { Effet, Operation, Projet } from '../../../modele';
+import { joueTelQuel, type Effet, type Operation, type Projet } from '../../../modele';
+import { passerEnCouches } from '../../ecrans/batterie/fut';
 import { avant } from '../../etabli/sections/sound/garde.svelte';
 import { deplacer, neuf } from '../../etabli/pieces/chaine/loi';
 import { atelier } from '../../etat/atelier.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { bureau } from '../etat.svelte';
 import { COLONNES, nomme, remise, type Groupe, type Montre } from '../panneaux/reglage/groupe';
+import type { Source } from './liens';
 import { basculer, inserer, oter, remplacer } from './effets';
 import {
   emplacementDe,
@@ -46,9 +48,27 @@ class Son {
   fermer(): void {
     this.ouvert = null;
   }
+  /** On cherche le réglage que mènera cette source : le prochain qu'on clique, où qu'il soit dans la chaîne. */
+  private lie = $state.raw<{ readonly source: Source; readonly page: number; readonly ou: string } | null>(null);
+  get lier(): Source | null {
+    return this.lie?.ou === this.ou ? this.lie.source : null;
+  }
+  commencerALier(source: Source): void {
+    const { page } = this;
+    this.aller(this.etapes[0] ?? 'osc');
+    this.lie = { source, page, ou: this.ou };
+  }
+  /** Trouvé, ou l'on y renonce : on revient au LFO. */
+  finirDeLier(): void {
+    const x = this.lie;
+    if (this.lier !== null) this.aller('lfo', x?.page);
+    this.lie = null;
+  }
   /** Dans le choix d'un effet : les nôtres, ou les plugins. */
   rayon = $state<'effets' | 'plugins'>('effets');
   cherche = $state('');
+  /** La valeur qu'on peint pas après pas, comme elle se lit ; null : on ne peint pas. */
+  peint = $state<string | null>(null);
 
   readonly etapes: readonly Etape[] = $derived(etapesDe(montre(), atelier.piste));
   readonly etape: Etape = $derived.by(() => {
@@ -84,6 +104,17 @@ class Son {
   voisine(sens: 1 | -1): void {
     const e = this.etapes[this.etapes.indexOf(this.etape) + sens];
     if (e !== undefined) this.aller(e);
+  }
+
+  /** Ce qu'il faut au bras avant qu'un pas ou un LFO mène le réglage choisi, du même « défaire » : un fût de la DS joué tel
+   * quel ignore ses molettes, il passe en couches. */
+  preparer(numero: number): void {
+    const p = atelier.projet;
+    const m = nomme(this.groupe, p, bureau.croix);
+    if (m === null) return;
+    const { tranche, rang, id } = m.adresse;
+    const r = id.startsWith('fut_huit.') ? p.pistes[tranche]?.futs[rang]?.reglages : undefined;
+    if (r !== undefined && joueTelQuel(r)) atelier.faire(passerEnCouches(tranche, rang, r), numero);
   }
 
   // --- Les effets ---------------------------------------------------------------------------------------
@@ -130,6 +161,26 @@ class Son {
     this.voulue = { etape: etapeDe(vers), tranche };
     if (bureau.croix !== null) bureau.croix = bureau.croix.replace(/@\d+$/, `@${vers}`);
   }
+
+  // --- Tant que la fenêtre est là (Fenetre.svelte) --------------------------------------------------------
+
+  private get ici(): boolean {
+    return bureau.lieu === 'sound' && bureau.feuille === null;
+  }
+  /** Ce que valent ses LFO, ce qui entre dans ses effets et ce qui en sort : le moteur ne le dit que si on le regarde. */
+  regarder(): (() => void) | undefined {
+    if (!this.ici) return undefined;
+    const { piste } = atelier;
+    return untrack(() => atelier.regards.ajouter({ sondes: piste, effets: piste }));
+  }
+  /** SOUND a toujours un réglage choisi : celui qu'on tourne le plus, en arrivant. */
+  garderUnReglage(): void {
+    if (!this.ici || this.choix !== null || this.lier !== null || avant.compare) return;
+    const cases = this.groupe.lire(montre());
+    if (cases.some((m) => m?.id === bureau.croix)) return;
+    const id = phareDe(this.etape, cases)?.id ?? null;
+    untrack(() => (bureau.croix = id));
+  }
 }
 export const son = new Son();
 
@@ -141,14 +192,3 @@ function commeAvant(g: Groupe, p: Projet, m: Montre): Operation | null {
   if (la !== null && !la.vain) return m.ecrire(la.place, la);
   return remise({ lire: g.lire }, p, m);
 }
-
-$effect.root(() => {
-  // SOUND a toujours un réglage choisi : celui qu'on tourne le plus, en arrivant.
-  $effect(() => {
-    if (bureau.lieu !== 'sound' || bureau.feuille !== null || son.choix !== null) return;
-    const cases = son.groupe.lire(montre());
-    if (cases.some((m) => m?.id === bureau.croix)) return;
-    const id = phareDe(son.etape, cases)?.id ?? null;
-    untrack(() => (bureau.croix = id));
-  });
-});

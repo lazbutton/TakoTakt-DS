@@ -8,6 +8,7 @@
 
 #include "ds/son_d_essai.h"
 #include "fuzz/lecteur.h"
+#include "impression/aac.h"
 #include "noyau/bloc.h"
 
 namespace atelier::fuzz {
@@ -165,7 +166,7 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
     // ce qu'il fait de ceux qui manquent, et d'un état qui n'en est pas un.
     const std::uint8_t tranche = l.rang8(NB_TRANCHES), emplacement = l.rang8(RANGS_D_EFFET);
     // Leurs fenêtres (S222) non plus : sans plugin, la réponse est un refus, et Cocoa n'est jamais appelé.
-    switch (l.u8() % 19) {
+    switch (l.u8() % 20) {
         case 0:
         case 1: return msg::Effet{tranche, emplacement, reg::code_module::plugin};
         case 2:
@@ -230,6 +231,22 @@ msg::Message un_message(Lecteur& l, std::span<const std::uint8_t> sds) {
         case 17: return msg::EcouteEffets{l.rang8(NB_TRANCHES)};
         // Un synthé en plugin (S641), même là où il n'a pas sa place. Il n'y en a aucun ici : la piste garde ses voix.
         case 18: return msg::PisteSynthe{l.u8() % 8 != 0 ? piste_de(l) : l.u8(), static_cast<std::uint8_t>(l.u8() % 4 != 0 ? 1 : 0)};
+        case 19: {
+            // Une boucle imprimée (S642) : vraie, abîmée, ou avec des nombres impossibles ; ou plus de boucle.
+            static const std::vector<std::uint8_t> SON = impression::coder_aac(std::vector<float>(2 * 6000, 0.25f), 48000);
+            const std::uint8_t abime = l.u8();
+            msg::PisteImprimee m{piste_de(l), l.rang8(4), 24, 2000, 2112, -6, {SON}};
+            if (abime % 4 == 0) m.octets.octets.clear();
+            if (abime % 4 == 1)
+                for (int n = l.entre(1, 8); n > 0 && !l.fini(); n--) m.octets.octets[l.u16() % m.octets.octets.size()] = l.u8();
+            if (abime % 4 == 2) {
+                m.impulsions = l.u16();
+                m.trames = static_cast<std::uint32_t>(l.u16()) * l.u8();
+                m.tete = static_cast<std::uint32_t>(l.u16()) * l.u8();
+                m.gain = l.u8() - 128.0;
+            }
+            return m;
+        }
         default: return msg::Note{piste_de(l), l.rang8(128), static_cast<std::uint8_t>(1 + l.u8() % 127)};
     }
 }

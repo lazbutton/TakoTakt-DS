@@ -19,6 +19,7 @@ import type {
   MsgPosition,
   MsgSondes,
   MsgSorties,
+  MsgSpectreEffets,
   MsgSpectres,
   MsgSpectresSuite,
   MsgVariations,
@@ -42,6 +43,8 @@ export class Magasin {
   charge = $state.raw<MsgCharge | null>(null);
   sondes = $state.raw<MsgSondes | null>(null);
   spectres = $state.raw<MsgSpectres | null>(null);
+  /** Avant et après les effets d'une tranche, quand on la regarde (regards : « effets »). */
+  spectreEffets = $state.raw<MsgSpectreEffets | null>(null);
   /** Ce que les coupures et la scène laissent jouer, quand on l'entend. */
   jouent = $state.raw<MsgJouent | null>(null);
   /** La variation que joue chaque piste et celle qui l'attend (S510), les tranches 0 à 4 puis 8 à 10. null : rien n'en a
@@ -197,6 +200,7 @@ export class Magasin {
     this.charge = null;
     this.sondes = null;
     this.spectres = null;
+    this.spectreEffets = null;
     this.jouent = null;
     this.variations = null;
     this.cases = null;
@@ -241,6 +245,9 @@ export class Magasin {
         break;
       case 'spectres':
         this.spectres = m;
+        break;
+      case 'spectre_effets':
+        this.spectreEffets = m;
         break;
       case 'jouent':
         this.jouent = m;

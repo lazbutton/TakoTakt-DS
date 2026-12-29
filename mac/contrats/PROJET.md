@@ -162,10 +162,32 @@ Une piste d'instrument peut être jouée par un plugin à la place de ses voix. 
 ```
 
 - **Tout ce qui est dit d'un plugin vaut pour lui** : l'identité, l'état, ce qui manque, le poids, les huit boutons. Son rang est 8, à la suite des emplacements : un verrou ou un fil écrit `plugin.bouton1@8`. Il n'a ni mélange, ni allumé : ces deux-là sont à un emplacement.
-- **Le `son` de la piste reste au fichier.** C'est lui qu'on entend tant que le synthé n'est pas là : il se charge, il manque, il est écarté, l'app est celle d'un iPhone.
+- **Le `son` de la piste reste au fichier.** C'est lui qu'on entend tant que le synthé n'est pas là : il se charge, il manque, il est écarté, l'app est celle d'un iPhone ; sauf si le bras est imprimé (ci-dessous).
 - **Ni la batterie, ni un kit, ni un retour, ni le général n'en ont** : `synthe` y fait refuser le fichier, comme une `sorte` qui n'est pas `plugin`. Une piste qui devient un kit le laisse dans ses `gardes`, sous la même clé, et le retrouve en revenant.
 - **Poser un synthé passe la piste du côté Atelier** : la console de la DS n'en joue pas. Charger un de nos sons l'ôte.
 - **La version est 7**, pour les seuls morceaux qui en portent un, joué ou gardé.
+
+## Un bras imprimé
+
+Une piste d'instrument peut porter ce qu'elle joue, déjà rendu (PRINT, S642), à côté d'elle-même : rien du bras vivant n'est touché. **Un appareil à qui il manque un de ses plugins allumés joue l'imprimé ; les autres jouent le vivant.** Cela se décide dans l'app (`app/src/modele/compiler.ts`), jamais dans le fichier.
+
+```
+{ "adresse": 1, "synthe": { … }, "effets": [ … ],
+  "imprime": { "cle": "90f3a1…",                        // l'empreinte de ce qu'était le bras (empreinteDuBras)
+               "boucles": [ { "variation": 0,             // A à D
+                              "impulsions": 384,          // ce qu'elle dure dans le morceau, 24 par noire
+                              "trames": 384000, "tete": 4400, "gain": -2.1,
+                              "octets": "//FQgD…" }, … ] } }     // de l'AAC à 256 kbit/s, en trames ADTS, en base 64
+```
+
+- **Une boucle par variation que jouent les scènes**, au plus quatre. Elle dure le plus petit multiple commun du motif, de la suite d'accords et de ce que la piste écoute (Pompe, suiveur). Une variation où rien ne sonne n'en a pas ; une variation qu'on lance et qui n'en a pas se tait.
+- **Ce qui est dedans** : le son, le plugin, les effets de la piste. **Ce qui n'y est pas**, et reste vivant : son fader, sa place, sa largeur, ses envois, ses coupures, et les fils et les verrous qui les mènent.
+- **Les champs d'une boucle sont ceux du message `piste_imprimee`** : `tete`, les trames à sauter au début de ce que rend le décodeur ; `gain`, ce qui lui rend son niveau, en dB. Tout décodeur AAC lit `octets`.
+- **`cle` dit si elle est à jour.** Le même bras a la même empreinte sur tous les appareils : son nom, sa teinte, sa place et son mixage n'y comptent pas. Différente : le bras a changé depuis, et l'app le dit ; l'imprimé joue quand même là où le plugin manque.
+- **Le poids** des bras imprimés compte dans les 6 Mo des samples et des plugins (`ETATS_MAX`) : 42 Ko par seconde d'ordinaire, 53 au pire (vingt bras, mesurés le 29 décembre 2026). Trop lourde, elle est refusée avant d'entrer (`ImpressionTropLourde`), et celle d'avant reste.
+- **Ni la batterie ni un kit n'en ont** : `imprime` y fait refuser le fichier. Une piste qui change de type perd la sienne. Une boucle abîmée fait refuser le fichier, comme un sample.
+- **`piste.imprime`** (au registre) est posé par l'app dans ce qu'elle dit au moteur. Écrit dans un fichier, il ne fait rien.
+- **La version est 8**, pour les seuls morceaux qui en portent un.
 
 ## Un sample
 
@@ -273,6 +295,7 @@ Un projet de la DS dont on a changé les pistes : la console ne joue que celles 
 - **6** (26 décembre 2026) : un morceau peut porter des sons du Lab (`origine.sons`, `son.sample`, « Un son du Lab »). Rien d'autre ne change, et la même règle vaut.
 
 - **7** (S641) : une piste d'instrument peut être jouée par un synthé en plugin (`synthe`, « Un synthé en plugin »). Rien d'autre ne change, et la même règle vaut.
+- **8** (S642) : une piste d'instrument peut porter son impression (`imprime`, « Un bras imprimé »). Rien d'autre ne change, et la même règle vaut.
 
 ## Une version de plus
 

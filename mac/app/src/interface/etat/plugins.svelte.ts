@@ -47,6 +47,10 @@ export interface Hote {
   poser(tranche: number, emplacement: number, effet: Effet): void;
   nomDe(tranche: number): string;
   annoncer(texte: string, erreur?: boolean): void;
+  /** Ce plugin ne joue pas ici, ou y joue de nouveau : un bras imprimé qui le veut passe à ses boucles (S642). */
+  manque(id: string, comment: 'absent' | 'ecarte' | null): void;
+  /** Ces plugins sont là, ou l'on cherche tout de nouveau : ils se réessaient. */
+  reessayer(trouves?: readonly string[]): void;
 }
 
 /** Où en est le plugin d'un emplacement, pour l'écran. */
@@ -139,12 +143,13 @@ export class Plugins {
     const nom = e.plugin.nom || SIMPLE_PLUGINS.sansNom;
     return this.etat(tranche, rang, e.plugin.id) === 'manque' ? SIMPLE_PLUGINS.manque(nom) : nom;
   }
-  /** Ceux de ce morceau qu'on n'entend pas, et pourquoi : ce qu'un export n'aura pas. */
-  muets(p: Projet): { nom: string; etat: Exclude<Etat, 'la'> }[] {
+  /** Ceux de ce morceau, ou de cette piste seule, qu'on n'entend pas, et pourquoi : ce qu'un export n'aura pas. */
+  muets(p: Projet, seule?: number): { nom: string; tranche: number; etat: Exclude<Etat, 'la'> }[] {
     return lesPlugins(p).flatMap(({ tranche, rang, plugin }) => {
+      if (seule !== undefined && tranche !== seule) return [];
       if (valeurDe(p, { tranche, rang, id: 'emplacement.actif' }) === 0) return [];
       const etat = this.etat(tranche, rang, plugin.id);
-      return etat === 'la' ? [] : [{ nom: plugin.nom || SIMPLE_PLUGINS.sansNom, etat }];
+      return etat === 'la' ? [] : [{ nom: plugin.nom || SIMPLE_PLUGINS.sansNom, tranche, etat }];
     });
   }
 
@@ -170,6 +175,7 @@ export class Plugins {
   /** Demande la liste ; « refaire » : tout regarder à nouveau, et rendre sa chance à ce qui avait été écarté. */
   chercher(refaire = false): void {
     this.h.envoyer({ type: 'plugins_lire', refaire: refaire ? 1 : 0 });
+    if (refaire) this.h.reessayer();
   }
   /** Pose ce plugin tel qu'il est neuf ; sa fenêtre s'ouvrira d'elle-même : c'est là qu'il se règle. */
   poser(tranche: number, emplacement: number, t: Trouve): void {
@@ -271,9 +277,11 @@ export class Plugins {
     switch (m.type) {
       case 'plugins':
         this.liste = m;
+        this.h.reessayer(m.trouves.map((t) => t.id));
         break;
       case 'plugins_synthes':
         this.synthes = m.trouves;
+        this.h.reessayer(m.trouves.map((t) => t.id));
         break;
       case 'plugin_dit':
         this.dit(m);
@@ -356,6 +364,7 @@ export class Plugins {
     const cle = place(m.tranche, m.emplacement);
     const avant = this.dits[cle];
     this.dits = { ...this.dits, [cle]: m };
+    if (m.presence === PRESENCE.la) this.h.manque(m.id, null);
     if (!this.h.leNotre()) return;
     const plugin = pluginDe(this.h.projet(), m.tranche, m.emplacement);
     if (plugin?.id !== m.id || (avant?.id === m.id && avant.presence === m.presence)) return;
@@ -367,6 +376,8 @@ export class Plugins {
     } else if (m.presence === PRESENCE.manque) this.annoncerQuIlManque(m.id, nom);
     else if (m.presence !== PRESENCE.attend) this.h.annoncer(SIMPLE_PLUGINS.annonces.arrete(nom, m.pourquoi), true);
     if (m.presence !== PRESENCE.attend && this.aOuvrir?.cle === cle) this.aOuvrir = null;
+    if (m.presence === PRESENCE.manque) this.h.manque(m.id, 'absent');
+    else if (m.presence !== PRESENCE.attend && m.presence !== PRESENCE.la) this.h.manque(m.id, 'ecarte');
   }
 
   private annoncerQuIlManque(id: string, nom: string): void {

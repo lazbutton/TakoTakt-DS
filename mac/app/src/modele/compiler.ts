@@ -13,6 +13,7 @@ import {
   TRANCHES,
   type Reglage,
 } from '../gen/registre';
+import { brasVu, RIEN_NE_MANQUE, type Machine } from './imprimer';
 import { appliquer, deplacer, type Operation } from './operations';
 import { pasDeLaPiste } from './pistes';
 import {
@@ -45,6 +46,7 @@ import {
   type Echantillon,
   type Effet,
   type Fil,
+  type Impression,
   type Lieu,
   type Origine,
   type Pas,
@@ -54,6 +56,7 @@ import {
   type Reglages,
   type SampleDePiste,
 } from './projet';
+import { VARIATIONS_PAR_PISTE } from './variations';
 
 type Messages = MessageVersMoteur[];
 
@@ -262,19 +265,40 @@ function duSon(p: Piste, tranche: number, kit: boolean): Reglages {
 const AUCUN_PAS: readonly Pas[] = [];
 const AUCUN_POINT: readonly PointDessin[] = [];
 
+/** Ses boucles imprimées, avant le réglage qui les fait jouer. Le moteur garde celles qu'on ne lui redit pas. */
+function direLImpression(m: Messages, tranche: number, a?: Impression, b?: Impression): void {
+  if (a === b) return;
+  for (let variation = 0; variation < VARIATIONS_PAR_PISTE; variation++) {
+    const [avant, apres] = [a, b].map((i) => i?.boucles.find((x) => x.variation === variation));
+    if (avant === apres) continue;
+    const { octets, ...x } = apres ?? { variation, impulsions: 0, trames: 0, tete: 0, gain: 0, octets: '' };
+    m.push({ type: 'piste_imprimee', tranche, ...x, octets: deBase64(octets) });
+  }
+}
+
 /** Dans une tranche : les effets, les fils (ce qui porte des réglages) et les samples d'abord, puis tous les réglages
  * ensemble, puis les dessins et les verrous. */
-function ecartTranche(m: Messages, avant: Projet, apres: Projet, tranche: number, entier: boolean): void {
+function ecartTranche(
+  m: Messages,
+  avant: Projet,
+  apres: Projet,
+  tranche: number,
+  entier: boolean,
+  machines: readonly [avant: Machine, apres: Machine],
+): void {
   // Une piste qui arrive part d'une tranche nue ; une piste qui s'en va l'y ramène.
   const vide = pisteVide(tranche);
-  const a = busDe(avant, tranche) ?? vide;
-  const b = busDe(apres, tranche) ?? vide;
+  // Un bras imprimé se dit comme cette machine le joue : vivant, ou ses boucles.
+  const [pa, pb] = [avant.pistes[tranche], apres.pistes[tranche]];
+  const x = pa === undefined ? vide : brasVu(pa, tranche, machines[0]);
+  const y = pb === undefined ? vide : brasVu(pb, tranche, machines[1]);
+  const a = pa === undefined ? (busDe(avant, tranche) ?? vide) : x;
+  const b = pb === undefined ? (busDe(apres, tranche) ?? vide) : y;
   if (a === b) return;
-  const x = avant.pistes[tranche] ?? vide;
-  const y = apres.pistes[tranche] ?? vide;
   const kits = [estUnKit(tranche, x), estUnKit(tranche, y)] as const;
   const change = kits[0] !== kits[1];
   const v: Valeur[] = [];
+  direLImpression(m, tranche, x.imprime, y.imprime);
   v.push(...ecarts(a.reglages, b.reglages, tranche === 7 ? 'general' : 'piste', tranche));
   // Une piste qui change de sorte le dit d'abord, seule : ce qui y sonnait finit alors tel qu'il était, avant que ses
   // effets, ses fils et ses réglages ne deviennent ceux de l'autre.
@@ -326,7 +350,7 @@ function ecartTranche(m: Messages, avant: Projet, apres: Projet, tranche: number
       ecartVerrous(m, l[i]?.verrous ?? VIDE, k[i]?.verrous ?? VIDE, tranche, i, kit);
 }
 
-function ecartProjet(avant: Projet, apres: Projet, entier: boolean): Messages {
+function ecartProjet(avant: Projet, apres: Projet, entier: boolean, machines: readonly [Machine, Machine]): Messages {
   const m: Messages = [];
   const a = avant.morceau;
   const b = apres.morceau;
@@ -338,21 +362,34 @@ function ecartProjet(avant: Projet, apres: Projet, entier: boolean): Messages {
     );
     envoyer(m, TRANCHE_MORCEAU, v);
   }
-  for (const { n } of TRANCHES) ecartTranche(m, avant, apres, n, entier);
+  for (const { n } of TRANCHES) ecartTranche(m, avant, apres, n, entier, machines);
   return m;
 }
 
-/** Le projet entier, de projet_debut à projet_fin. */
-export function compiler(p: Projet): Messages {
+/** Le projet entier, de projet_debut à projet_fin. « machine » : ce que celle-ci sait jouer (imprimer.ts) ; sans elle, tout. */
+export function compiler(p: Projet, machine: Machine = RIEN_NE_MANQUE): Messages {
   const ds: Messages =
     p.origine === null ? [] : [...messagesDesSons(p.origine), { type: 'ds_projet', sds: deBase64(p.origine.sds) }];
-  return [{ type: 'projet_debut' }, ...ds, ...ecartProjet(PROJET_NU, p, true), { type: 'projet_fin' }];
+  return [
+    { type: 'projet_debut' },
+    ...ds,
+    ...ecartProjet(PROJET_NU, p, true, [machine, machine]),
+    { type: 'projet_fin' },
+  ];
 }
 
-/** Ce qui mène le moteur d'un projet à l'autre. */
-export function compilerEcart(avant: Projet, apres: Projet): Messages {
+/** Ce qui mène le moteur d'un projet à l'autre ; « de » : la machine d'avant, si elle vient de changer (un plugin qu'on n'a
+ * plus, un bras dont on veut entendre l'impression). */
+export function compilerEcart(
+  avant: Projet,
+  apres: Projet,
+  machine: Machine = RIEN_NE_MANQUE,
+  de: Machine = machine,
+): Messages {
   const [a, b] = [avant.origine, apres.origine];
-  return a?.sds === b?.sds && a?.sons === b?.sons ? ecartProjet(avant, apres, false) : compiler(apres);
+  return a?.sds === b?.sds && a?.sons === b?.sons
+    ? ecartProjet(avant, apres, false, [de, machine])
+    : compiler(apres, machine);
 }
 
 /** Ce que cette opération déplace parmi les huit places des scènes : une scène insérée vient de la dernière, une
@@ -378,6 +415,7 @@ const deplace = (o: Operation): boolean =>
 export function compilerOperation(
   p: Projet,
   o: Operation,
+  machine: Machine = RIEN_NE_MANQUE,
 ): { readonly projet: Projet; readonly inverse: Operation; readonly messages: Messages } {
   const { projet, inverse } = appliquer(p, o);
   if (projet === p) return { projet, inverse, messages: [] };
@@ -388,7 +426,7 @@ export function compilerOperation(
     const messages: Messages = [];
     let q = p;
     for (const une of o.operations) {
-      const r = compilerOperation(q, une);
+      const r = compilerOperation(q, une, machine);
       messages.push(...r.messages);
       q = r.projet;
     }
@@ -402,7 +440,7 @@ export function compilerOperation(
       op: 'remettre',
       noeuds: [{ chemin: [...cheminTranche(tranche), 'effets'], valeur: effets }],
     });
-    const suite = compilerEcart(deplace.projet, projet);
+    const suite = compilerEcart(deplace.projet, projet, machine);
     return { projet, inverse, messages: [{ type: 'effet_deplacer', tranche, de, vers }, ...suite] };
   }
   const scene = deplacementDeScene(o);
@@ -418,8 +456,8 @@ export function compilerOperation(
         scenes: deplacer(scenes, scene.de, scene.vers),
       },
     };
-    const suite = compilerEcart(glisse, projet);
+    const suite = compilerEcart(glisse, projet, machine);
     return { projet, inverse, messages: [{ type: 'scene_deplacer', ...scene, nombre }, ...suite] };
   }
-  return { projet, inverse, messages: compilerEcart(p, projet) };
+  return { projet, inverse, messages: compilerEcart(p, projet, machine) };
 }

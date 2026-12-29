@@ -19,6 +19,8 @@ enum class Sorte : uint8_t {
     ReglageRendu = 4,  // le verrou est fini : le réglage (tranche, rang, id) revient à la valeur du projet
     Scene = 5,         // rang : la scène qui commence ; valeur : ce qui joue alors (Sequenceur::jouent)
     Arret = 6,         // tout se tait : la lecture s'arrête
+    Imprime = 7,       // une piste imprimée, à chaque double croche. rang : la variation qu'elle joue, de 0 à 3 ; au-delà, elle
+                       // se tait. valeur : la place du morceau à cet instant, en impulsions depuis son début
 };
 
 struct Evenement {

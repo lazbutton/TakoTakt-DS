@@ -62,6 +62,7 @@ import { SIMPLE_PLUGINS } from '../textes/simple-plugins';
 import { capturer } from './capture';
 import { Claviers } from './claviers.svelte';
 import { projetVide } from './departs';
+import { Impressions } from './impressions.svelte';
 import { Jeu } from './jeu.svelte';
 import type { Magasin } from './magasin.svelte';
 import { magasin } from './magasin.svelte';
@@ -162,6 +163,8 @@ export class Atelier {
   readonly prises = new Prises();
   /** Les plugins d'effet du Mac : ceux du morceau, et la liste. */
   readonly plugins: Plugins;
+  /** Les bras imprimés (S642) : LISEZMOI.md, « Les bras imprimés ». */
+  readonly impressions: Impressions;
   /** Ce que les écrans regardent du moteur (regarder.svelte.ts). */
   readonly regards: Regards;
   readonly aCapturer = $derived.by(() => this.ecoute === null && (this.prises.nombres[this.piste] ?? 0) > 0);
@@ -253,6 +256,21 @@ export class Atelier {
       poser: (tranche, emplacement, effet) => this.faire({ op: 'poser_effet', tranche, emplacement, effet }),
       nomDe: (tranche) => this.nomDe(tranche),
       annoncer: (texte, erreur) => this.annoncer(texte, erreur),
+      manque: (id, comment) => this.impressions.manque(id, comment),
+      reessayer: (trouves) => this.impressions.reessayer(trouves),
+    });
+    this.impressions = new Impressions({
+      projet: () => this.projet,
+      leNotre: () => this.ecoute === null && this.essaiTenu === null,
+      envoyer: (x) => magasin.envoyer(x),
+      relire: () => this.plugins.relire(),
+      muets: (tranche) => this.plugins.muets(this.h.projet, tranche).map((x) => x.nom),
+      operer: (o) => this.faire(o),
+      jouerSur: (machine, dire) => {
+        if (dire) this.finirEssai();
+        const messages = this.h.jouerSur(machine);
+        if (dire) this.dire(messages);
+      },
     });
   }
 
@@ -271,6 +289,7 @@ export class Atelier {
       m.entendre(this.claviers.prendre),
       m.entendre(this.prises.prendre),
       m.entendre(this.plugins.prendre),
+      m.entendre(this.impressions.prendre),
       m.suivreEnvois(this.plugins.envoye),
       m.entendre((x) => {
         if (x.type === 'erreur') this.erreurDuMoteur(x.code);
@@ -288,6 +307,7 @@ export class Atelier {
     ];
     const ailleurs = pont.morceaux?.suivre(() => void this.relireAilleurs());
     if (ailleurs !== undefined) fins.push(ailleurs);
+    if (pont.morceaux !== undefined) this.impressions.surUnTelephone();
     this.suivre();
     return () => {
       for (const f of fins) f();
@@ -402,7 +422,8 @@ export class Atelier {
     if (this.ecoute !== null) return;
     const entiere = avecLesMacros(this.projet, o);
     const vise = appliquer(this.projet, avecLeContinu(this.projet, entiere)).projet;
-    if (this.magasin.envoyer(...pourLeMoteur(compilerEcart(this.essai ?? this.projet, vise)))) this.essai = vise;
+    if (this.magasin.envoyer(...pourLeMoteur(compilerEcart(this.essai ?? this.projet, vise, this.impressions.machine))))
+      this.essai = vise;
   }
   /**
    * Rend au moteur le projet tel qu'il est. La feuille des sons l'appelle aussi en se fermant, et Svelte montre au
@@ -414,7 +435,7 @@ export class Atelier {
     const essai = this.essaiTenu;
     if (essai === null) return;
     this.essai = null;
-    this.magasin.envoyer(...pourLeMoteur(compilerEcart(essai, this.h.projet)));
+    this.magasin.envoyer(...pourLeMoteur(compilerEcart(essai, this.h.projet, this.impressions.machine)));
   }
 
   /**
@@ -595,6 +616,7 @@ export class Atelier {
     this.claviers.oublier();
     this.niveaux.eteindre();
     this.plugins.moteurNeuf();
+    this.impressions.moteurNeuf();
     // Un export est une affaire du moteur : tombé, il ne dira jamais qu'il a fini.
     if (this.exporte) this.annoncer(CADRE.annonces.exportCoupe, true);
     this.exporte = false;
@@ -682,6 +704,7 @@ export class Atelier {
     this.prise = null;
     this.aEcrire = false;
     this.h = h;
+    this.impressions.autreMorceau();
     this.fichier = fichier;
     this.ecran = h.projet.ecran;
     const { piste, onglet } = h.projet.ecran;
@@ -894,12 +917,13 @@ export class Atelier {
     void this.pont?.dossier?.garderAvant(fichier.chemin, ecrireProjet(avant));
     this.finirEssai();
     this.h = new Historique({ ...projet, ecran: { ...projet.ecran, ...this.place } });
+    this.h.jouerSur(this.impressions.machine);
     this.fichier = {
       chemin: r.lu.chemin,
       nom: r.lu.nom,
       ...(r.lu.marque === undefined ? {} : { marque: r.lu.marque }),
     };
-    this.dire(compilerEcart(avant, this.h.projet));
+    this.dire(compilerEcart(avant, this.h.projet, this.impressions.machine));
     this.annoncer(CADRE.annonces.relu(r.lu.nom));
     return true;
   }

@@ -1,4 +1,4 @@
-# sound : finir le son d'un bras (S620)
+# sound : finir le son d'un bras (S620, S621)
 
 Le lieu SOUND (`../lieux/sound/lieu.ts` ne fait que ranger les zones). De la ligne du bras, un fil se déroule en chaîne : ses étapes, puis ses effets ; celle qu'on choisit vient en grand, ses réglages à droite.
 
@@ -14,13 +14,30 @@ Le lieu SOUND (`../lieux/sound/lieu.ts` ne fait que ranger les zones). De la lig
 | `enLigne.ts`     | dans COMPO, sous les réglages du bras : ALL SETTINGS, et une ligne par effet                                        |
 | `greffons.ts`    | **le contrat des plugins** (S622) : ce qu'ils ajoutent au choix d'un effet, à la chaîne, au panneau                 |
 
+Ce qui fait bouger, et comparer (S621) :
+
+| Fichier                   | Quoi                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `liens.ts`                | sans écran : relier une source à un réglage, doser, délier ; ce que mène un LFO ; où un réglage en est |
+| `bouge.ts`                | MOVED BY, la liste d'un LFO, MOVE A SETTING, le point sur une jauge                                    |
+| `peindre.ts`, `ruban.ts`  | STEP BY STEP : ce qu'un pas a à lui, et l'écran                                                        |
+| `courbe.ts`, `spectre.ts` | avant et après les effets                                                                              |
+| `comparer.ts`             | HOLD TO COMPARE, ACCEPT                                                                                |
+
 - **Une étape est un nom** : `osc`, `filtre`, `env`, `lfo` ; `kit`, `fut` ; `boucle` ; `synthe` ; `fx3`, l'effet de l'emplacement 3. La chaîne du modèle a des trous, l'écran n'en montre pas : `pris(p, tranche)` donne les emplacements dans l'ordre. Une étape qui n'existe plus retombe sur celle d'avant.
 - **Il y a toujours un réglage choisi** (`phareDe`) : c'est lui que le grand dessin montre, et que MOVED BY et le ruban prennent.
 - **Un effet a tous ses réglages** : les quatre de son dessin, puis les autres dans l'ordre du registre. Un réglage ajouté au registre s'y montre seul. Une vitesse calée se tourne par divisions, à sa place ; l'égaliseur a trois pages.
 - **Un double clic** rend le réglage tel que le son l'avait quand on l'a pris (`avant`, `../../etabli/sections/sound/garde.svelte.ts`) ; celui d'un effet venu depuis, sa valeur du registre.
 - **Ranger** passe par `deplacer_effet` : ce qui visait l'effet (un LFO, un pas) le suit. Le moteur efface le bras 5 ms, à l'entrée de chaque effet : −105 dB au-dessus de 3,5 kHz sous une note tenue. Tiré de plusieurs places d'un coup, rien ne se perd (`moteur/src/effets/LISEZMOI.md`).
 - **Ce que l'iPhone laisse de côté** (`LAISSES`, `../../bras/sound/groupes.ts`) l'est ici aussi, sauf les enveloppes : le grain du bruit et du sub, la phase d'un oscillateur, l'ordre des filtres ne se règlent que dans l'ancienne fenêtre.
-- **Une image** (`mac/build/bureau-sound-image-*.txt`) : 1,3 ms en lecture, 2,6 en réglant, à 2560 × 1440 comme au plus petit.
+- **MOVED BY** pose un vrai fil : LFO 1 à 4, ENV (la troisième enveloppe, celle de la page MOD), KICK (le suiveur, qui creuse d'office), VEL. Un clic relie à 25 %, ou à 1 % vers une hauteur ; un second ôte. Un kit n'a que KICK et VEL. Un son dont le suiveur écoute autre chose que le kick ne propose pas KICK.
+- **MOVE A SETTING** (`son.lier`) : on se promène dans la chaîne, et les réglages qu'on peut mener ont leur jauge en pointillé. Rien ne s'y règle pendant ce temps. Échap, CANCEL ou un réglage cliqué ramènent au LFO.
+- **Le point sur une jauge** suit les LFO et le kick. Ce que valent l'enveloppe et la force d'une note, le moteur ne le dit pas : pas de point.
+- **Le ruban** passe par `ecriture.ecrire` de COMPO : la phrase qu'on entend, et une idée qui attend se retouche. Un réglage qui ne va pas aux pas laisse la place à la force. Le bouton droit rend une note au son.
+- **Un fût de la DS joué tel quel** ignore ses molettes : le premier trait, le premier lien le passe en couches (`son.preparer`), du même « défaire ».
+- **Comparer** n'écrit rien : le son d'avant s'essaie, le bras baissé 30 ms avant (`atelier.enSourdine`). L'« avant » est le son tel qu'on l'a pris ou accepté ; il ne se garde pas avec le morceau. Un bras qui change de type (un kit, un instrument, une boucle) l'oublie, une annulation comprise (`suivreLesTypes`).
+- **Le spectre** se demande par `regards` (`effets: tranche`), le temps que SOUND est là. Avant le fader ; rien d'un bras du côté DS.
+- **Une image** (`mac/build/bureau-sound-image-*.txt`) : 1,4 ms en lecture, 3,2 en réglant, à 2560 × 1440 comme au plus petit.
 
 ## Les plugins (S622)
 

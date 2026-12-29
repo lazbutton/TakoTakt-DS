@@ -26,6 +26,7 @@
 #include <memory>
 
 #include "live/filet.h"
+#include "impression/lecteur.h"
 #include "live/live.h"
 #include "mixage/fondu.h"
 #include "noyau/equipe.h"
@@ -156,6 +157,8 @@ public:
     Suite dessiner(std::uint8_t tranche, std::uint8_t lfo, const Dessin::Point* points, int nombre);
     // Le sample d'un fût d'une piste ; nul : il n'en a plus. Une frappe qui sonne finit sur celui d'avant.
     Suite echantillon(std::uint8_t tranche, std::uint8_t fut, std::shared_ptr<const batterie::Echantillon> e);
+    // La boucle imprimée d'une variation de cette piste (impression/) ; nulle : elle n'en a plus.
+    Suite boucle(std::uint8_t tranche, std::uint8_t variation, std::shared_ptr<const impression::Boucle> b);
     // Le son du Lab d'une piste d'instrument, à la place de son oscillateur 1 ; nul : il revient.
     Suite son_de_piste(std::uint8_t tranche, std::shared_ptr<const voix::osc::SonDePiste> son);
     // Un événement à jouer au prochain tour (une note du clavier, une frappe d'un pad).
@@ -266,7 +269,7 @@ private:
         bool kits[TRANCHES] = {};           // cette piste est un kit (la batterie n'y est pas : elle l'est toujours)
     };
     struct Commande {
-        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures, sorte, echantillon, son, tenir, synthe };
+        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures, sorte, echantillon, son, tenir, synthe, boucle };
         Quoi quoi = Quoi::reglage;
         std::uint8_t tranche = 0;
         std::uint8_t a = 0, b = 0;
@@ -276,7 +279,7 @@ private:
         Evenement evenement;
     };
     struct Dechet {
-        enum class Quoi : std::uint8_t { effet, plan, montage, dessin, kit, echantillon, son, tenir, synthe };
+        enum class Quoi : std::uint8_t { effet, plan, montage, dessin, kit, echantillon, son, tenir, synthe, boucle };
         Quoi quoi = Quoi::effet;
         void* objet = nullptr;
     };
