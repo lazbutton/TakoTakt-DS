@@ -25,7 +25,7 @@ L'interface à la pieuvre, tenue d'une main, sur le moteur de l'Atelier. 19 fich
   - Dans l'établi, un son pris juste avant de changer de piste (30 ms) peut tomber sur la mauvaise.
   - TRACKS et SOUND écrivent à chaque mouvement : deux doigts qui y alternent laissent plusieurs « défaire ». MIX a la solution (`live/volumes.svelte.ts`).
   - Le moteur ne dit pas de quelle mesure vient une boucle attrapée ; la page le déduit.
-- **La fenêtre du Mac** (`mac/PLAN-MAC.md`, une autre session) reprend des lois de `bras/` et prépare un dossier commun dans iCloud Drive (S651), qui touchera à `mac/iphone/Atelier/` et `pont-coque/`.
+- **La fenêtre du Mac** (`mac/PLAN-MAC.md`, une autre session) reprend des lois de `bras/`. Son dossier commun dans iCloud Drive (S651) est entré ici le 29 décembre, sur le « Oui, ajoute-le » de l'utilisateur : `mac/contrats/DOSSIER.md`. Le pilote l'a relu, essayé à part, et a fait cesser la surveillance du dossier quand l'app passe derrière. Le choix du dossier debout est à S540. Pas vérifié : un vrai iCloud, un vrai conflit.
 - **`main` n'est pas reprise.** Elle a des commits qui ne sont pas sur GitHub ; cette branche y est. Les mêler publierait ton `main` avant ton mot. Rien des vagues 0 à 2 n'en a eu besoin.
 - **S501 est en Opus** : l'app ne laisse pas lancer plus fort que la session qui pilote.
 
