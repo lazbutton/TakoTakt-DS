@@ -46,10 +46,7 @@ class Reglages {
     return untrack(() => {
       if (onglet === 'horloge') return midi.ecouter();
       if (onglet === 'greffons' && pret && atelier.plugins.liste === null) atelier.plugins.chercher();
-      if (onglet !== 'son') return undefined;
-      sortie.montree = true;
-      if (pret) magasin.envoyer({ type: 'sorties_lire' });
-      return () => (sortie.montree = false);
+      return onglet === 'son' ? sortie.regarder() : undefined;
     });
   }
 }
