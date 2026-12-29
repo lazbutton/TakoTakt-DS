@@ -90,6 +90,17 @@ Les morceaux vivent dans le dossier de l'app, un `.atelier` chacun, à plat. Le 
 - **Les noms sont en lettres composées** (NFC) : un Mac et un iPhone rendent volontiers « é » en deux caractères, et leur disque tient les deux écritures pour le même fichier. `fil.ts` compose tout nom venu de la coque : sans cela un nom « libre » remplacerait un fichier qui existe. Vu dans le simulateur, sur un fichier nommé « Posé ».
 - **Rien n'est cru de ce qui vient d'ailleurs** : 8 Mo au plus pour un `.atelier` (`TAILLE_MAX` du modèle), qui commence par son accolade ; 1 Mo pour un `.sds`, qui commence par « SYDS » ; 32 Mo pour un sample. Un nom donné par le système n'est jamais un chemin.
 
+### Le dossier que les appareils partagent (S651)
+
+L'utilisateur peut choisir un second dossier, une fois, dans le sélecteur du système : « TakoTakt » d'iCloud Drive, où l'app du Mac range ses morceaux (S650). La coque s'en souvient ; il n'y a aucun droit iCloud à demander. Sans lui, rien ne change. `coque.ts` (`DossierCommun`) dit ce que la coque promet, `fichiers.ts` tient la loi, la même que celle du Mac, écrite dans `mac/contrats/DOSSIER.md` :
+
+- Un morceau qui y vit se nomme `commun/Song.atelier`. Il s'ouvre et s'enregistre **sur place**, sans copie ; un morceau neuf y va, un fichier choisi ailleurs aussi ; ceux du dossier de l'app y restent.
+- **La marque** : le sha256 de ce qu'on a lu ou écrit. `enregistrer(chemin, texte, marque)` la redonne, et la coque ne remplace que ce qui la porte encore, vérifier et remplacer d'un seul tenant. Changé ailleurs entre-temps : l'autre garde son nom, le nôtre va à côté, « Song (iPhone) » (`separe`, `pont/partage.ts`). On y reste : une divergence fait un morceau de plus, pas un par enregistrement. Effacé ailleurs : il revient. Le même contenu des deux côtés n'en fait pas deux.
+- **Relire** : `morceaux.suivre` prévient quand quelque chose y bouge, et quand l'app revient devant ; `Atelier.relireAilleurs` prend ce qu'y a mis l'autre appareil si l'on n'a rien changé ici, sans arrêter la musique. Une prise ou une écoute en cours : plus tard.
+- **Ce qu'iCloud met de côté** (deux appareils sans réseau) prend sa place, au nom de celui qui l'a écrit, quand la liste se lit ; la coque le dit alors à iCloud (`resoudre`).
+- **Le dossier qui ne répond pas, parti ou refusé** : au bout de 3,5 s pour écrire (`PATIENCE_POSER`), de 2 s pour lister, le morceau continue dans celui de l'app (`replie`), et l'écran le dit. `commun.ou()` rend son nom, et `perdu` s'il n'est plus là : le choisir de nouveau rend ses morceaux. `retirer` y met à la corbeille d'iCloud, d'où il se reprend.
+- Pas ici : la version d'avant, que garde l'app du Mac.
+
 ### `morceaux` : ce que SONG appelle (S442)
 
 `Pont.morceaux` est facultatif : le pont d'Electron n'en a pas (sur le Mac, c'est le Finder qui renomme et jette). Dans une coque :

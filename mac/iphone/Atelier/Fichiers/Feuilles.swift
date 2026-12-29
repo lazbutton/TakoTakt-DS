@@ -36,6 +36,13 @@ final class Feuilles: NSObject, UIDocumentPickerDelegate, UIAdaptivePresentation
         ouvrir(selecteur, fini)
     }
 
+    /// Demande un dossier, sur place : celui que les appareils partagent (S651). Le sélecteur s'ouvre sur iCloud Drive.
+    func choisirUnDossier(_ fini: @escaping (Result<URL, Dossier.Refus>) -> Void) {
+        ouvrir(UIDocumentPickerViewController(forOpeningContentTypes: [.folder])) { choisis in
+            fini(choisis.flatMap { $0.first.map(Result.success) ?? .failure(Dossier.Refus(raison: "annule", detail: "")) })
+        }
+    }
+
     /// Propose de poser ailleurs une copie de ce fichier du dossier.
     func proposer(_ fichier: URL, _ fini: @escaping (Result<Void, Dossier.Refus>) -> Void) {
         ouvrir(UIDocumentPickerViewController(forExporting: [fichier], asCopy: true)) { fini($0.map { _ in }) }
