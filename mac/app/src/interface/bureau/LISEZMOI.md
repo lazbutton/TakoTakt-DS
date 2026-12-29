@@ -150,7 +150,7 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 - **Dans une boucle**, la tranche qu'on joue prend la place de celle qui était à ce pas.
 - **Une idée qui attend** s'en va quand on allume REC.
 
-## LIVE (S630)
+## LIVE (S630, S631)
 
 `lieux/live/lieu.ts` range, `live/` fait. Les lois des scènes sont celles de l'iPhone (`../bras/scenes/`) : une ligne est une scène, une case un bras seul.
 
@@ -168,7 +168,14 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 - **8 BARS** est le quatrième choix de `morceau.depart`, au Mac et à l'iPhone. SCENE END ne se montre que quand un morceau l'a déjà. Dans un morceau, une scène lancée part au plus tard à la fin de celle qui joue.
 - **Lire** y lit le morceau, scène après scène ; une boucle qui tournait en venant de COMPO continue.
 
-Essais : `essais/unitaires/bureau-live.test.ts`, `essais/app/bureau-live.test.ts`. Une image : 1,4 ms, 1,2 en lecture (`build/bureau-live-vitesse-*.txt`).
+À droite, ce qu'on joue (S631) : `live/jouer.ts` le dessine, `live/tenus.svelte.ts` le tient. Rien n'en va au morceau.
+
+- **Le pavé** est celui de l'iPhone (`surface`, `../bras/live/`), sa loi et son dessin compris. IT TOUCHES : aucun bras choisi, il prend tout ce qui sort ; un bras du côté DS ne se vise pas.
+- **Les huit effets** prennent toujours tout. CRUSH et BITS sont le même effet au moteur : BITS y remet tout à plat avant de se prendre.
+- **Ce qu'on tient se lâche toujours** : le bouton levé, même hors de la fenêtre ; la fenêtre qui perd la main ou l'app derrière (`souris.ts`) ; un autre lieu, une feuille, un autre morceau, un moteur neuf (`vivre`). Le bouton encore appuyé ne reprend rien. On ne rend que les siens : un contrôleur garde ce qu'il tient.
+- **Le dessin** : ce qu'on tient, sinon une des douze vues du téléphone couché (`couche`) ; un clic passe à la suivante. Ce qui s'annonce passe dessus.
+
+Essais : `essais/unitaires/bureau-live.test.ts`, `essais/app/bureau-live.test.ts`, `essais/app/bureau-live-tenus.test.ts`. Une image : 1,9 ms à 2560 × 1440, 1,0 en lecture (`build/bureau-live-vitesse-*.txt`).
 
 ## Les morceaux (S650)
 
