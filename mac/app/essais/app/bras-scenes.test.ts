@@ -314,9 +314,12 @@ describe('écrire', () => {
     await noter(b);
     await b.toucher('LOOP');
     await b.toucher('lecture');
+    const senties = b.vibrations();
     // Deux mesures par scène : sans LOOP, on serait à la troisième.
     await b.attendre('cinq mesures', `${ETAT}.magasin.position?.pas_morceau > 82`);
     expect(await b.page(`[...new Set(window.dits.map((d) => d.scene))]`)).toEqual([0]);
+    // Personne n'a rien demandé : la scène qui repart ne se sent pas.
+    expect(b.vibrations()).toBe(senties);
     await b.toucher('scène 5');
     await b.attendre('PEAK joue', `window.dits.at(-1).scene === 4`);
     await b.page('window.dits.length = 0');

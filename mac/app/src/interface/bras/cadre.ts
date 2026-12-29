@@ -14,7 +14,6 @@ import { couper, sEntend } from './gestes';
 import { FEUILLE, morceau } from './morceau/etat.svelte';
 import type { Contexte } from './page';
 import { rec } from './rec/rec.svelte';
-import { tourner } from './scenes/tourner.svelte';
 import { fleche, lecture, picto, signe } from './signes';
 import {
   BLANC,
@@ -90,7 +89,7 @@ export function charniere(X: Contexte, y: number, h: number): void {
     const oui = partieQuiTourne.tourne;
     signe(E, 'boucle', 82, m, oui ? BLANC : MOT, null);
     lib(E, 94, m - 4, SCENES.boucle, { n: oui ? BLANC : MOT });
-    X.cible(66, y, 60, h, { nom: 'LOOP', faire: () => tourner() });
+    X.cible(66, y, 60, h, { nom: 'LOOP', faire: () => partieQuiTourne.basculer() });
   }
   for (const [mode, x] of [
     [MODES[0], 176],

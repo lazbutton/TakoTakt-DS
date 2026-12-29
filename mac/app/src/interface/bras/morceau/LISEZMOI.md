@@ -22,6 +22,6 @@ Le nom, en haut à gauche, l'ouvre (`../feuilles/song/feuille.ts`, `../cadre.ts`
 - **KEY et SCALE** sont ceux de CHORDS : ils emmènent les accords et les notes écrites. Ceux de l'établi ne changent que l'étiquette.
 - **WAV et TRACKS** rendent le morceau entier, scène après scène ; ce qui est coupé n'y est pas, une piste qui ne joue jamais n'a pas de fichier. Le rendu prend à peu près la durée du morceau (relevé sur ce Mac, pendant l'essai) : la ligne dit où il en est, sur cent. On peut quitter la feuille pendant ce temps.
 - **CLOCK et SEND** sont au morceau : un morceau réglé sur une horloge du dehors l'attendrait sans fin sur un téléphone. C'est pour en sortir qu'ils sont ici.
-- **LOOP, en LIVE** (`../scenes/tourner.svelte.ts`) : reste sur la scène qui joue. C'est la loi de l'établi (`etabli/boucle.svelte.ts`) ; l'app derrière, le moteur la tient.
+- **LOOP, en LIVE** (`etabli/boucle.svelte.ts`, comme dans l'établi) : reste sur la scène qui joue. C'est le moteur qui la tient, quoi que montre le téléphone, et l'app derrière.
 
 Essai : `essais/app/bras-song.test.ts`, d'un iPhone neuf jusqu'à l'app tuée puis rouverte ; ses photos dans `mac/build/bras-photos/song-…`.
