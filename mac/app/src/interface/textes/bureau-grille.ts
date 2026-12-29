@@ -14,6 +14,9 @@ export const GRILLE = {
   coups: (n: number): string => `${n} ${n === 1 ? 'HIT' : 'HITS'}`,
   ecrire: 'CLICK TO WRITE',
   tranche: 'SLICE',
+  elan: 'Ramp',
+  /** ROOT, quand la place manque. */
+  tonique: '1ST',
   /** Les degrés d'une basse, au rang de « pas.degre ». */
   degres: ['ROOT', '3RD', '5TH', '7TH', 'OCTAVE', 'LOW 5'],
 } as const;

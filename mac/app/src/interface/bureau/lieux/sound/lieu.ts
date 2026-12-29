@@ -53,7 +53,7 @@ export const lieu: Lieu = {
       ...(son.lier === null ? pasAPas : []),
       { nom: 'le spectre', ...L.spectre, air: [1, 0, 2, 0], dessiner: leSpectre },
       ...leCote(L.cote),
-      { nom: 'comparer', ...L.comparer, dessiner: comparer },
+      { nom: 'comparer', ...L.comparer, air: [0, 0, 6, 0], dessiner: comparer },
       ...(lesGreffons()?.ailleurs?.(L.ailleurs) ?? []),
     ];
   },

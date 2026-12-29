@@ -17,9 +17,10 @@ import {
 } from '../../../modele';
 import { reglageDuNiveau } from '../../../modele/futs/niveau';
 import { casesDeLaVoix, casesDeLOsc, casesDuFiltre, lesHuitCases } from '../../bras/sound/instrument';
-import { dessinDe, montrer, type Montre } from '../../bras/sound/montre';
+import { dessinDe, montrer, surLaMolette, type Montre } from '../../bras/sound/montre';
 import { casesDuLfo, casesDuMod } from '../../bras/sound/mouvement';
 import { effetDe, nomDe, PLACES } from '../../etabli/pieces/chaine/loi';
+import { pageDUnFut } from '../../pupitre/pages';
 import { EFFETS_COURTS } from '../../textes/bras-sound';
 import { SOUND as T } from '../../textes/bureau-sound';
 import { laBoucleEntiere } from '../boucle/tranches';
@@ -77,22 +78,75 @@ export function pagesDe(p: Projet, tranche: number, e: Etape): readonly string[]
 
 const ENVELOPPES = ['env_ampli', 'env_filtre', 'env_mod'] as const;
 /** Les quatre temps que montre le dessin, puis ce qui les précède et ce qui les courbe. */
-const TEMPS = ['attaque', 'declin', 'maintien', 'relache', 'delai', 'palier', 'courbe', 'boucle'] as const;
-/** MOD mène quelque chose : TO et AMOUNT prennent la place de deux d'entre eux. */
-const TEMPS_DE_MOD = ['attaque', 'declin', 'maintien', 'relache', 'delai', 'courbe'] as const;
+const TEMPS = ['attaque', 'declin', 'maintien', 'relache', 'delai', 'palier', 'courbe_attaque', 'courbe', 'boucle'] as const; // prettier-ignore
+
 function casesDeLEnveloppe(p: Projet, tranche: number, page: number): readonly Case[] {
   const module = ENVELOPPES[page] ?? 'env_ampli';
   const mod = module === 'env_mod';
   return [
-    ...(mod ? TEMPS_DE_MOD : TEMPS).map((nom) => montrer(p, { tranche, rang: 0, id: `${module}.${nom}` as IdReglage })),
+    ...TEMPS.map((nom) => montrer(p, { tranche, rang: 0, id: `${module}.${nom}` as IdReglage })),
     ...(mod ? casesDuMod(p, tranche) : []),
   ];
 }
 
-/** Les huit d'un fût, puis son niveau et sa place dans le kit. */
+/** Ce que l'iPhone laisse de côté (LAISSES, ../../bras/sound/groupes.ts) et que cette page a la place de montrer, sous le dessin
+ * d'un de ses voisins : aucun ne les montre. */
+const enPlus = (
+  p: Projet,
+  tranche: number,
+  sous: IdReglage,
+  ids: readonly (readonly [id: IdReglage, nom?: string | undefined, vain?: boolean])[],
+) => {
+  const dessin = surLaMolette(dessinDe(p, { tranche, rang: 0, id: sous }), -1);
+  return ids.map(([id, nom, vain = false]) =>
+    montrer(p, { tranche, rang: 0, id }, { dessin, vain, ...(nom === undefined ? {} : { nom }) }),
+  );
+};
+const vaut = (p: Projet, tranche: number, id: IdReglage): number => valeurDe(p, { tranche, rang: 0, id });
+function deLOsc(p: Projet, tranche: number, n: 1 | 2 | 3): readonly Case[] {
+  const seul = vaut(p, tranche, `osc${n}.unisson`) <= 1;
+  return [
+    ...casesDeLOsc(p, tranche, n),
+    ...enPlus(p, tranche, `osc${n}.onde`, [[`osc${n}.stereo`, T.largeur, seul], [`osc${n}.phase`]]),
+  ];
+}
+/** Le corps du son, puis le grain du sub et du bruit. */
+function duCorps(p: Projet, tranche: number): readonly Case[] {
+  const [sub, bruit] = [vaut(p, tranche, 'melange.sub') > 0, vaut(p, tranche, 'melange.bruit') > 0];
+  const bande = reglage('melange.bruit_sorte').choix[vaut(p, tranche, 'melange.bruit_sorte')] === 'Band';
+  return [
+    ...casesDeLaVoix(p, tranche),
+    ...enPlus(p, tranche, 'melange.sub', [
+      ['melange.sub_onde', T.sub.onde, !sub],
+      ['melange.sub_octave', T.sub.octave, !sub],
+      ['melange.bruit_sorte', T.bruit.sorte, !bruit],
+      ['melange.bruit_frequence', T.bruit.bande, !bruit || !bande],
+    ]),
+  ];
+}
+/** Un filtre, sa part de son filtré, sa voyelle s'il en dit une ; sur le second, l'un après l'autre ou de front. */
+function duFiltre(p: Projet, tranche: number, n: 1 | 2): readonly Case[] {
+  const voyelle = reglage(`filtre${n}.type`).choix[vaut(p, tranche, `filtre${n}.type`)] === 'Formant';
+  const eteint = vaut(p, tranche, `filtre${n}.actif`) === 0;
+  return [
+    ...casesDuFiltre(p, tranche, n),
+    ...enPlus(p, tranche, `filtre${n}.coupure`, [
+      [`filtre${n}.melange`, undefined, eteint],
+      [`filtre${n}.voyelle`, undefined, eteint || !voyelle],
+      ...(n === 2 ? ([['filtres.routage', undefined, eteint]] as const) : []),
+    ]),
+  ];
+}
+/** Les huit du kit, et la traîne de son kick dans une grande pièce. */
+const duKit = (p: Projet, tranche: number): readonly Case[] => [
+  ...lesHuitCases(p, tranche, true),
+  montrer(p, { tranche, rang: 0, id: 'grondement.quantite' }, { dessin: { page: pageDUnFut(tranche, 0, -1) } }),
+];
+
+/** Les huit d'un fût, puis son niveau et sa place dans le kit, les fûts qui le coupent, le tour qu'il fait à lui. */
 function duFut(tranche: number, fut: number): Groupe {
   const huit = lesHuitDuFut(tranche, fut);
-  const sien = (id: string): boolean => /^fut(_couleur)?\.(ds_volume|volume|pano)@/.test(id);
+  const sien = (id: string): boolean => /^fut(_couleur|_jeu)?\.(ds_volume|volume|pano|groupe|longueur)@/.test(id);
   return {
     ...huit,
     lire(p) {
@@ -103,6 +157,8 @@ function duFut(tranche: number, fut: number): Groupe {
         montrer(p, { tranche, rang: fut, id: reglageDuNiveau(r) }, { nom: T.niveau, dessin }),
         // Un son de la DS joué tel quel n'a pas de côté.
         montrer(p, { tranche, rang: fut, id: 'fut_couleur.pano' }, { nom: T.pano, vain: joueTelQuel(r) }),
+        montrer(p, { tranche, rang: fut, id: 'fut.groupe' }, { dessin }),
+        montrer(p, { tranche, rang: fut, id: 'fut_jeu.longueur' }, { dessin }),
       ];
     },
     remettre: (p, m) => (sien(m.id) ? auDepart(m) : huit.remettre === undefined ? auDepart(m) : huit.remettre(p, m)),
@@ -130,21 +186,20 @@ export function groupeDe({ tranche, etape, page, fut }: Ici, p: Projet): Groupe 
   }
   switch (etape) {
     case 'filtre':
-      return { lire: (q) => casesDuFiltre(q, tranche, page === 1 ? 2 : 1) };
+      return { lire: (q) => duFiltre(q, tranche, page === 1 ? 2 : 1) };
     case 'env':
       return { lire: (q) => casesDeLEnveloppe(q, tranche, page) };
     case 'lfo':
       return { lire: (q) => casesDuLfo(q, tranche, page) };
     case 'kit':
-      return { ...lesHuitDuSon(tranche), lire: (q) => lesHuitCases(q, tranche, true) };
+      return { ...lesHuitDuSon(tranche), lire: (q) => duKit(q, tranche) };
     case 'fut':
       return duFut(tranche, fut);
     case 'boucle':
       return laBoucleEntiere(tranche);
     default:
       return {
-        lire: (q) =>
-          page === 3 ? casesDeLaVoix(q, tranche) : casesDeLOsc(q, tranche, ([1, 2, 3] as const)[page] ?? 1),
+        lire: (q) => (page === 3 ? duCorps(q, tranche) : deLOsc(q, tranche, ([1, 2, 3] as const)[page] ?? 1)),
       };
   }
 }

@@ -56,8 +56,9 @@ const AVANT = 22;
 const [SOUS, SUR] = [8, 14];
 
 /** Les trois feux de macOS, en points de la page : leur milieu (principal/fenetre.ts), et où ils finissent. Le menu
- * « Zoom in » grossit leur place avec la page : ces points-là ne changent pas. */
-const [FEUX, APRES_LES_FEUX] = [26, 86];
+ * « Zoom in » grossit leur place avec la page : ces points-là ne changent pas. L'air qui les suit, lui, est en unités : sur un
+ * grand écran, le nom du morceau est écrit plus gros, et il lui en faut autant de plus. */
+const [FEUX, FIN_DES_FEUX, APRES_LES_FEUX] = [26, 80, 14];
 
 const borne = (x: number, a: number, b: number): number => Math.min(Math.max(x, a), b);
 export const echelle = (l: number, h: number): number => borne(Math.min(l / LARGE, h / HAUTE), 0.3, PLEINE);
@@ -76,7 +77,7 @@ export function mettreEnPlace(l: number, h: number, b: Besoins): Place {
     H,
     barre: { x: 0, y: 0, l: L, h: BARRE },
     ligne: FEUX / s,
-    debut: APRES_LES_FEUX / s,
+    debut: FIN_DES_FEUX / s + APRES_LES_FEUX,
     milieu: { x, y: BARRE, l: fin - x, h: (bas === null ? H - SOUS : bas.y - SUR) - BARRE },
     bras: b.bras ? { x: GAUCHE, y: HAUT, l: COLONNE, h: H - HAUT - SOUS } : null,
     droite: b.droite ? { x: xd, y: BARRE, l: PANNEAU, h: (bas === null ? H - SOUS : bas.y - SUR) - BARRE } : null,

@@ -81,8 +81,8 @@ export function barre(X: Contexte, L: number): void {
   });
   const xt = xl - 60;
   const tempo = atelier.valeur(auMorceau('morceau.tempo'));
-  lib(E, xt, m - 3.5, T.bpm(String(Math.round(tempo * 10) / 10)), { n: CLAIR, a: 'd' });
-  X.cible(xt - 54, y, 58, h, {
+  const wt = lib(E, xt, m - 3.5, T.bpm(String(Math.round(tempo * 10) / 10)), { n: CLAIR, a: 'd' });
+  X.cible(xt - wt - 7, y, wt + 13, h, {
     nom: 'tempo',
     curseur: 'ns-resize',
     valeur: () => tempo,

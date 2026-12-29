@@ -74,6 +74,11 @@ export function lesFuts(X: Contexte, l: number, h: number): void {
       futs.choisir(f);
       entendreUnFut(atelier.piste, f);
     },
+    // Le bouton droit le coupe, ou le rend.
+    droit(g) {
+      const adresse = { tranche: atelier.piste, rang: sous(g.y), id: 'fut_jeu.muet' } as const;
+      atelier.regler(adresse, atelier.valeur(adresse) === 0 ? 1 : 0);
+    },
     ...depot((y) => sous(y)),
   });
 }

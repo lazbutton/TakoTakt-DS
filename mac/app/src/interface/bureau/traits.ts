@@ -63,11 +63,13 @@ export interface OptionsDeBouton extends Omit<Actes, 'nom' | 'faire'> {
   readonly n?: number;
   /** Où se tient le mot dans sa case. */
   readonly a?: Cote;
-  /** La cible entoure le mot d'autant, au lieu de prendre sa case : au bord d'une zone, son cadre ne coupe pas le mot. */
+  /** La cible entoure le mot d'autant, au lieu de prendre sa case : d'office pour un mot collé à un bord, dont le cadre du
+   * survol passerait sinon sur la première ou la dernière lettre. Sa zone lui laisse cet air. */
   readonly marge?: number;
   /** Il attend la mesure. */
   readonly attend?: boolean;
 }
+const ENTOUR = 7;
 /** Un mot qui agit, dans sa case ; « faire » null : il est éteint et ne se touche pas. */
 export function bouton(
   X: Contexte,
@@ -79,7 +81,17 @@ export function bouton(
   faire: (() => void) | null,
   o: OptionsDeBouton = {},
 ): void {
-  const { nom = s, la = false, teinte = null, z = 1.5, n = CLAIR, a = 'c', attend = false, marge = 0, ...actes } = o;
+  const {
+    nom = s,
+    la = false,
+    teinte = null,
+    z = 1.5,
+    n = CLAIR,
+    a = 'c',
+    attend = false,
+    marge = a === 'c' ? 0 : ENTOUR,
+    ...actes
+  } = o;
   const w = largeurMot(s, z);
   const cx = a === 'c' ? x + l / 2 : a === 'd' ? x + l - w / 2 : x + w / 2;
   choix(X.E, cx, y + h / 2 - 2.5 * z, s, la, { z, n: faire === null ? 3 : n, teinte, attend });

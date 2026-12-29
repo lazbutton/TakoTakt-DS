@@ -33,6 +33,10 @@ export const SOUND = {
   /** Le niveau et la place d'un fût dans son kit. */
   niveau: 'Level',
   pano: 'Pan',
+  /** Ce qu'une page a de plus que celle de l'iPhone. */
+  largeur: 'Width',
+  sub: { onde: 'Sub wave', octave: 'Sub oct' },
+  bruit: { sorte: 'Noise type', bande: 'Noise band' },
   /** Ce qui fait bouger un réglage : son mot sur la ligne, son nom entier. */
   sources: {
     lfo1: ['1', 'LFO 1'],

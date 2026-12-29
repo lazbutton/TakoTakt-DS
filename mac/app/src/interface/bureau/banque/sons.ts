@@ -50,7 +50,7 @@ export function lesSons(b: Boite): readonly Zone[] {
   const hf = ((familles.at(-1)?.rang ?? 0) + 1) * RANG_DE_FAMILLES;
   const y = b.y + 8 + TETE + hf + 8;
   return [
-    { nom: 'banque, la tête', x: b.x, y: b.y + 8, l: b.l, h: TETE, air: [6, 0, 6, 0], dessiner: laTete },
+    { nom: 'banque, la tête', x: b.x, y: b.y + 8, l: b.l, h: TETE, air: [6, 0, 14, 0], dessiner: laTete },
     {
       nom: 'banque, les familles',
       x: b.x,
