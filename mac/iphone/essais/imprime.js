@@ -26,6 +26,8 @@ pont.moteur.recevoir((lot) => {
     if (m.type === 'export_fini') exports.push(m);
   }
 });
+// Ouvrir un morceau arrête la lecture. La position qu'on a peut dater d'avant : sans attendre, on croirait qu'il joue.
+const arretee = () => quand("la lecture arrêtée par l'ouverture", () => position?.lecture === 0);
 const espace = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space', bubbles: true }));
 const jouer = async (quoi) => {
   crete = -Infinity;
@@ -62,6 +64,7 @@ const vu = performance.now() - debut;
 ouvre = false;
 await veilleur;
 dire(`« Plein » s'ouvre en ${Math.round(vu)} ms ; la démo ${position?.lecture === 1 ? 'joue encore' : "s'est arrêtée"} ; le plus long sans rappel du son : ${Math.round(trou)} ms, ${(await moteur()).decrochages - avant.decrochages} décrochages`);
+await arretee();
 await jouer('« Plein »');
 const imprimes = atelier.places.filter((t) => atelier.impressions.joue(t));
 if (imprimes.length !== 7) throw new Error(`${imprimes.length} bras jouent leur impression : ${imprimes.join()}`);
@@ -91,6 +94,7 @@ await photographier('memoire-export');
 
 await ouvrirAvec(demo.chemin);
 await quand('la démo revenue', () => titre() === demo.nom);
+await arretee();
 await jouer('la démo revenue');
 await attendre(3000);
 await photographier('memoire-apres');
@@ -99,6 +103,7 @@ await ouvrirAvec('Carte.sds');
 await quand('le projet de la DS repris', () => titre() !== demo.nom).catch((e) => {
   throw new Error(`${e.message} : ${document.body.innerText.slice(0, 200)}`);
 });
+await arretee();
 await jouer('le projet de la DS');
 dire(`un projet de la DS en version 10, repris : « ${titre()} », ${atelier.places.length} bras, crête ${crete.toFixed(1)} dB`);
 await photographier('ds');
