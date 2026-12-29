@@ -10,7 +10,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `page.ts`                       | **le contrat d'une page** et d'une feuille : à lire d'abord                                                                           |
 | `pages/<nom>/page.ts`           | une page, trouvée seule : `tracks`, `steps`, `sound`, `chords`, `scenes`, `touch`, `mix`, `view`                                      |
-| `feuilles/<nom>/feuille.ts`     | ce qui s'ouvre à la place d'une page (`bras.ouvrir(nom)`) : `type`, `neuf`, `panne`, `scene`                                          |
+| `feuilles/<nom>/feuille.ts`     | ce qui s'ouvre à la place d'une page (`bras.ouvrir(nom)`) : `type`, `neuf`, `panne`, `scene`, `song`                                  |
 | `etat.svelte.ts`                | `bras` : le mode, l'onglet, la feuille, la croix (LE cadre de l'écran)                                                                |
 | `traits.ts`, `signes.ts`        | dessiner l'interface : `trait`, `mot`, `lib`, `nombre`, `choix`, `sous`, `cadre`… sous les noms de la maquette ; les teintes des bras |
 | `doigts.ts`                     | ce que fait une cible (`Actes`) : toucher, tenir, glisser, être suivie, jouer                                                         |
@@ -21,6 +21,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | `bande.svelte.ts`, `accords.ts` | ce qu'on joue en bas : les sept accords de la gamme, le piano, les pads                                                               |
 | `pas/`, `grille/`               | STEPS : les seize pas, la grille, et ce qu'ils partagent (`pas/LISEZMOI.md`)                                                          |
 | `scenes/`                       | SCENES : ce qu'on lance, ce qu'on écrit (`scenes/LISEZMOI.md`)                                                                        |
+| `morceau/`                      | la feuille du morceau : ouvrir, nommer, partager, régler (`morceau/LISEZMOI.md`)                                                      |
 | `boucle/`                       | LOOP : attraper, les huit tranches (`boucle/LISEZMOI.md`)                                                                             |
 | `rec/`                          | REC (`rec/LISEZMOI.md`)                                                                                                               |
 | `gestes.ts`                     | ce qu'on fait d'un bras : couper, écouter seul, son volume, ajouter, copier, ôter, changer de type                                    |
@@ -66,7 +67,6 @@ export const page: Page = {
 - **Sous plusieurs doigts**, ce qu'une cible règle peut s'en aller (un bras ôté pendant qu'on tire son volume) : l'opération refusée par le modèle (`ErreurOperation`) se perd sans rien dire, tout autre défaut se voit.
 - **Sous 44 points** : les touches noires seules (35 × 56).
 - **Changer de type** : `changerDeType(tranche, sorte)` et `peutChanger` de `gestes.ts`, au-dessus de l'opération `changer_sorte` du modèle (S512). La piste prend le premier son de son nouveau type et garde ses pas ; revenir à l'ancien type les rend tels quels. Elle peut changer de tranche en route : relire `atelier.piste` après.
-- **Pas encore là** : la feuille du morceau, `feuilles/song/feuille.ts`, dont la présence suffit à ouvrir le nom en haut (S540). Un onglet, un mode qui manquent sont éteints et ne se touchent pas.
 - **Un doigt tient, l'autre règle** : une page change ce que fait le dessin du haut d'après son propre état (`ici.tenu`, `pas/`), le geste garde ce qu'il a saisi à la pose.
 - **REC** voit passer tout réglage qu'un doigt glisse, d'où qu'il vienne (`rec/LISEZMOI.md`) : une page n'a rien à faire pour lui, sinon donner à `atelier.regler` ou `atelier.faire` le numéro de son geste.
 - **Couché**, c'est l'établi, posé et ôté par `poser.ts` ; S533 y mettra le spectacle.
