@@ -1,5 +1,5 @@
 // La ligne entre le dessin et la grille : A B C D, combien de mesures, SELECT, PASTE, vider ; et quand on a pris des notes,
-// ce qu'on peut en faire. `ligneMotif` de la maquette ; IDEA et PATTERN y viendront avec S612.
+// ce qu'on peut en faire. `ligneMotif` de la maquette.
 //
 // Une lettre est l'endroit d'où part la phrase. Sous elle, un trait : celle qu'on montre ; en ambre et en tirets, elle attend
 // la mesure ; un trait fin d'un bord à l'autre de chacune : la phrase en prend plusieurs. Un point : celle qu'on entend.
@@ -8,6 +8,7 @@ import { envoyer, laPhrase } from '../../bras/pas/ligne';
 import { atelier } from '../../etat/atelier.svelte';
 import { PAS } from '../../textes/bras-pas';
 import { GRILLE as T } from '../../textes/bureau-grille';
+import { IDEE, idee, ligneDIdee, motIdee, motPattern } from '../harmonie/idee';
 import { bureau } from '../etat.svelte';
 import type { Contexte } from '../page';
 import {
@@ -35,6 +36,7 @@ export const LIGNE = 30;
 const [LETTRE, CHIFFRE] = [26, 21] as const;
 
 export function ligne(X: Contexte, l: number, h: number): void {
+  if (idee.tient) return ligneDIdee(X, l, h);
   if (ecriture.actions) return desNotes(X, h);
   const { E } = X;
   const m = h / 2 - 5;
@@ -56,9 +58,10 @@ export function ligne(X: Contexte, l: number, h: number): void {
     if (lue === i) grain(E, x + 9, m + 1, BLANC, 1, teinte);
     X.cible(x - LETTRE / 2, 0, LETTRE, h, { nom: `variation ${lettre}`, faire: () => envoyer(tranche, i) });
   }
+  motIdee(X, 116, h);
   const v = ecriture.vue;
   if (v === null) return;
-  let u = 124;
+  let u = 116 + IDEE + 10;
   for (const n of MESURES) {
     choix(E, u + CHIFFRE / 2, m, String(n), v.lus === n * 16, { z: 2, teinte });
     X.cible(u, 0, CHIFFRE, h, { nom: `${n} mesures`, faire: () => mesures(n) });
@@ -71,6 +74,7 @@ export function ligne(X: Contexte, l: number, h: number): void {
     0,
     h,
     [
+      ...motPattern(),
       [T.choisir, () => (ecriture.choisit = !ecriture.choisit), { la: ecriture.choisit }],
       ...(seColle() ? ([[T.coller, coller]] as const) : []),
     ],

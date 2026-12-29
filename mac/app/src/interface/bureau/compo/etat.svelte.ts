@@ -4,6 +4,7 @@
 // La grille montre la variation qui joue ; pendant qu'une autre attend la mesure, celle-là. On ne choisit donc jamais ce
 // qu'on regarde à côté de ce qu'on entend : changer de lettre ou de scène change la grille avec le son.
 import { attendue, jouee } from '../../bras/pas/jouee';
+import { idee } from '../harmonie/idee.svelte';
 import { atelier } from '../../etat/atelier.svelte';
 import {
   borneHaut,
@@ -135,7 +136,7 @@ class Ecriture {
     const ici = voir(atelier.projet, v.tranche, v.depart);
     if (ici?.sorte !== v.sorte) return;
     const o = enUne('pas', versCela(v, ici.motif, motif));
-    if (o !== null) atelier.faire(o, numero);
+    if (o !== null && !idee.retoucher(v.tranche, o)) atelier.faire(o, numero);
   }
 }
 export const ecriture = new Ecriture();
