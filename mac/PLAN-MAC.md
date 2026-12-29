@@ -7,7 +7,7 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 ### Vague 3 et la fin
 
 - **Le plan est fini** le 29 décembre à 20 h 30 : ses vingt-cinq fiches sont écrites et réunies. **Pas encore installée** : l'app d'Applications est celle de la vague 2, et ta DS n'a pas la ROM qui reçoit. Rien n'est poussé.
-- **La grande passe** (S661), sur la réunion avec l'iPhone : le moteur, 865 essais et 36 des contrats ; 3 054 essais de l'app sans fenêtre ; 149 fichiers devant la vraie app, 1 230 essais ; les trois jeux, 78 programmes. Quinze morceaux à l'octet près comme avant la vague 2. Treize essais ont raté en route, tous expliqués et repassés :
+- **La grande passe** (S661), sur la réunion avec l'iPhone : le moteur, 865 essais et 36 des contrats ; 3 069 essais de l'app sans fenêtre ; 149 fichiers devant la vraie app, 1 230 essais ; les trois jeux, 78 programmes. Quinze morceaux à l'octet près comme avant la vague 2. Quatorze essais ont raté en route, tous expliqués et repassés :
   - deux défauts de l'app : les spectres de l'ancienne fenêtre, qu'un correctif du pilote avait éteints (ab21d589) ; l'iPad debout, qui dépassait de 4 points parce que la nouvelle fenêtre change l'ordre des feuilles de style (eea71e8c) ;
   - une course, dite à la session de l'iPhone, qui la corrige : une case touchée moins de 60 ms après une scène ne part pas ;
   - le reste était dans les essais : une liste, un compte, une attente, une place dans un fichier.
