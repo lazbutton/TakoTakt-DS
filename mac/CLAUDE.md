@@ -227,7 +227,8 @@ Ta fiche est dans `mac/PLAN-MAC.md` ; lis aussi « Ce qui s'écarte de la maquet
   - **SOUND** (S620, S621) est `bureau/sound/` et `lieux/sound/` (`sound/LISEZMOI.md`) ; un plugin s'y pose par `sound/greffons.ts`. **MIX** (S623) est `lieux/mix/`. Un effet qu'on range : `Chaine::rang_present` du moteur dit où il est encore pendant le fondu.
   - **Le spectre avant les effets d'un bras** se regarde par `atelier.regards` (« effets ») ; un dessin qui ne suit pas la lecture se pose par `poserUnDessin(…, { fige: true })`.
   - **Les gestes au hasard** (`essais/app/bureau-hasard.ts`) restent sur leur morceau ; l'essai du socle seul va dans la feuille des morceaux (`window.peutPartir`).
-  - Le registre compte 561 réglages, le protocole 106 messages. Un morceau qui porte un synthé en plugin est en version 7. Tout projet se lit et s'écrit par `principal/morceaux.ts`, d'après `contrats/DOSSIER.md`.
+  - **PRINT** (S642) : `moteur/src/impression/` (son `LISEZMOI.md`), `piste.imprime`. Qui a le plugin joue le vivant ; sinon, l'imprimé : cela se décide dans `modele/compiler.ts`.
+  - Le registre compte 562 réglages, le protocole 111 messages. Un morceau qui porte un synthé en plugin est en version 7, un bras imprimé, en version 8. Tout projet se lit et s'écrit par `principal/morceaux.ts`, d'après `contrats/DOSSIER.md`.
 
 ## Git
 
