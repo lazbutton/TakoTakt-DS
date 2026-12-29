@@ -13,8 +13,9 @@ import { Toile } from '../toile';
 import { couche } from './couche.svelte';
 
 export const ICI = 'spectacle';
-/** Un dessin déborde un peu de sa dalle ; ce qu'on laisse au-dessus et au-dessous, en points. */
-const [BORD, AIR] = [4, 4];
+/** Un dessin déborde un peu de sa dalle : de quatre de ses points, mais jamais jusqu'à l'encoche, qui commence dix points
+ * après le bord sûr. Ce qu'on laisse au-dessus et au-dessous, en points de l'écran. */
+const [BORD, AVANT_L_ENCOCHE, AIR] = [4, 10, 4];
 export interface Mesure {
   readonly l: number;
   readonly h: number;
@@ -81,7 +82,8 @@ export class Spectacle {
     const s = this.sujet();
     if (s !== null) {
       const { x, y, z } = placer(mesure);
-      const V = T.vueDeDessin({ z, x, y, coupe: [x - BORD * z, y, (128 + 2 * BORD) * z, 64 * z] });
+      const bord = Math.min(BORD * z, AVANT_L_ENCOCHE);
+      const V = T.vueDeDessin({ z, x, y, coupe: [x - bord, y, 128 * z + 2 * bord, 64 * z] });
       try {
         poserLeDessin(V, s, 0);
       } catch (e) {

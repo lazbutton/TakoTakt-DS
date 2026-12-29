@@ -1,9 +1,11 @@
-// Le banc (S404) : ce téléphone tient-il un morceau de l'Atelier ? Il joue trois morceaux par la vraie sortie, chronomètre
-// chaque bloc, et dit ce qu'il a trouvé, à l'écran et dans un fichier du dossier de l'app. Ce qu'il mesure et comment :
-// moteur/src/embarque/banc.h ; ici, seulement de quoi l'ouvrir, le lancer et le lire.
+// Le banc : ce téléphone tient-il un morceau de l'Atelier ? Deux mesures, chacune son fichier dans le dossier de l'app :
 //
-// Il s'ouvre par un appui long sur l'icône de l'app (« Bench »), ou par « --banc » au lancement. La page n'est pas là pendant
-// ce temps : son moteur doit être arrêté, il n'y en a qu'un par app.
+//   l'app entière (S541, BancDeLApp.swift)   le son, la page, la mémoire, la chaleur, la batterie : « Start »
+//   le moteur seul (S404, ici)               trois morceaux par la vraie sortie, chaque bloc chronométré ; ce qu'il mesure et
+//                                            comment : moteur/src/embarque/banc.h
+//
+// Il s'ouvre par un appui long sur l'icône de l'app (« Bench »), ou par « --banc » au lancement, qui passe les deux. La page de
+// l'utilisateur n'est pas là pendant ce temps : son moteur doit être arrêté, il n'y en a qu'un par app.
 
 import SwiftUI
 import UIKit
@@ -72,6 +74,7 @@ final class Banc: ObservableObject {
 
     func fermer() {
         arreter()
+        BancDeLApp.partage.oublier()
         ouvert = false
     }
 
@@ -92,19 +95,20 @@ final class Banc: ObservableObject {
         #if targetEnvironment(simulator)
         // iphone.sh lit ce qu'on dit ici, et le fichier.
         print(texte)
-        print("banc : fini, \(fichier.map { FileManager.default.fileExists(atPath: $0.path) } == true ? "écrit" : "ÉCHEC : pas de fichier")")
+        let deux = fichier.map { FileManager.default.fileExists(atPath: $0.path) } == true && BancDeLApp.partage.complet
+        print("banc : fini, \(deux ? "écrit" : "ÉCHEC : il manque un fichier, ou une phase")")
         fflush(stdout)
         #endif
     }
 
     /// « --secondes 2 » : pour l'essayer dans le simulateur. Sinon, celles du banc : une minute par morceau.
-    private static var secondes: Float {
+    static var secondes: Float {
         let mots = CommandLine.arguments
         guard let k = mots.firstIndex(of: "--secondes"), k + 1 < mots.count else { return 0 }
         return Float(mots[k + 1]) ?? 0
     }
 
-    private static var appareil: String {
+    static var appareil: String {
         var u = utsname()
         uname(&u)
         let modele = withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
@@ -115,8 +119,30 @@ final class Banc: ObservableObject {
 
 struct BancVue: View {
     @ObservedObject var banc = Banc.partage
+    @ObservedObject var app = BancDeLApp.partage
 
     var body: some View {
+        ZStack {
+            if let page = app.page {
+                PageDuBanc(page: page)
+            } else if app.texte.isEmpty || !banc.texte.isEmpty {
+                leMoteur
+            } else {
+                BilanDeLApp()
+            }
+        }
+        .onAppear {
+            guard CommandLine.arguments.contains("--banc"), !app.mesure else { return }
+            Task {
+                await app.mesurer()
+                // Le temps de le voir, et que le moteur de sa page s'arrête.
+                try? await Task.sleep(for: .seconds(3))
+                banc.commencer()
+            }
+        }
+    }
+
+    private var leMoteur: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Bench").font(.title2.bold())
@@ -124,10 +150,17 @@ struct BancVue: View {
                 Button("Close") { banc.fermer() }.frame(minHeight: 44)
             }
             if banc.texte.isEmpty {
-                Text("Can this phone play a full song? It plays three of them for seven minutes, out loud, and times the engine.\n\nUnplug the charger, turn Low Power Mode off, and leave the app in front.")
+                Text("Can this phone play a full song? Press Start, put the phone down, and come back in seven minutes. It plays out loud, and its screen moves by itself.\n\nUnplug the charger, turn Low Power Mode off, and leave the app in front. Your songs are not touched.")
                     .foregroundStyle(.secondary)
-                Button { banc.commencer() } label: { Text("Start").frame(maxWidth: .infinity, minHeight: 44) }
-                    .buttonStyle(.borderedProminent)
+                if BancDeLApp.ici {
+                    Button { Task { await app.mesurer() } } label: { Text("Start").frame(maxWidth: .infinity, minHeight: 44) }
+                        .buttonStyle(.borderedProminent)
+                    Button { banc.commencer() } label: { Text("Sound engine only").frame(maxWidth: .infinity, minHeight: 44) }
+                        .buttonStyle(.bordered)
+                } else {
+                    Button { banc.commencer() } label: { Text("Start").frame(maxWidth: .infinity, minHeight: 44) }
+                        .buttonStyle(.borderedProminent)
+                }
                 Spacer()
             } else {
                 if banc.mesure {
@@ -153,6 +186,5 @@ struct BancVue: View {
         .background(.black)
         .foregroundStyle(.white)
         .tint(.white)
-        .onAppear { if CommandLine.arguments.contains("--banc") { banc.commencer() } }
     }
 }
