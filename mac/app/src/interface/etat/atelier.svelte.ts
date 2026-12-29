@@ -619,6 +619,7 @@ export class Atelier {
     );
     if (!parti) return;
     this.ecoute = e;
+    this.lectureDite.dire(true);
     this.niveaux.recommencer();
   }
   /** Rend le moteur au projet ouvert. */
@@ -628,7 +629,10 @@ export class Atelier {
     this.toutDire();
   }
   private toutDire(): void {
-    this.magasin.envoyer({ type: 'transport', lecture: 0, mesure: 0 }, ...pourLeMoteur(this.h.tout()));
+    if (!this.magasin.envoyer({ type: 'transport', lecture: 0, mesure: 0 }, ...pourLeMoteur(this.h.tout()))) return;
+    // Un morceau ouvert arrête la lecture : « lire » demandé avant que le moteur le dise doit la relancer.
+    this.lectureDite.dire(false);
+    this.sceneDite.dire(null);
   }
 
   private moteurNeuf(): void {
