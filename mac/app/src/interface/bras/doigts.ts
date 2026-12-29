@@ -85,6 +85,8 @@ export interface Autour {
   echelle(): number;
   /** Une note est jouée, un long appui est pris : le doigt le sent. */
   sentir?(): void;
+  /** Un doigt n'est plus là, et sa cible l'a lâché : ce qu'il réglait peut s'écrire. */
+  leve?(): void;
   /** Quelque chose a pu changer sans que rien ne le dise (l'enfoncement d'une touche). */
   bouge?(): void;
   /** Fait ce que demande une cible. Ce qu'elle vise a pu s'en aller sous un autre doigt (un bras ôté pendant qu'on tire
@@ -178,6 +180,7 @@ export class Doigts {
       if (!annule && !d.glisse && !d.long) this.faire(() => d.q.faire?.());
     } finally {
       this.faire(() => d.q.lacher?.(annule));
+      this.faire(() => this.autour.leve?.());
       this.autour.bouge?.();
     }
   }

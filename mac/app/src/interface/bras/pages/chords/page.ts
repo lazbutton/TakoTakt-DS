@@ -38,6 +38,7 @@ import type { Contexte, DessinDuHaut, Page } from '../../page';
 import { mener } from '../../pas/mener';
 import { DOIGT } from '../../place';
 import { dessinerUneCase, LARGEUR } from '../../sound/case';
+import { sousLeDoigt } from '../../sousledoigt.svelte';
 import { montre, sound } from '../../sound/etat.svelte';
 import type { Teinte } from '../../toile';
 import {
@@ -135,7 +136,7 @@ function laSuite(X: Contexte, y: number, h: number, doigt: number): void {
         if (k !== rangChoisi()) return;
         const r = reglage('accord.duree');
         const v = Math.min(Math.max(Math.round(v0 + d / PAR_TEMPS), r.min), r.max);
-        if (v !== atelier.valeur(duree)) atelier.regler(duree, v, g.numero);
+        sousLeDoigt.ecrire(v === atelier.valeur(duree) ? null : { op: 'regler', adresse: duree, valeur: v }, g.numero);
       },
     });
     x += l;

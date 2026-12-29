@@ -23,6 +23,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | `scenes/`                       | SCENES : ce qu'on lance, ce qu'on écrit (`scenes/LISEZMOI.md`)                                                                        |
 | `boucle/`                       | LOOP : attraper, les huit tranches (`boucle/LISEZMOI.md`)                                                                             |
 | `rec/`                          | REC (`rec/LISEZMOI.md`)                                                                                                               |
+| `sousledoigt.svelte.ts`         | ce que plusieurs doigts règlent à la fois : entendu tant qu'on tient, écrit au lever, un « défaire » chacun                           |
 | `gestes.ts`                     | ce qu'on fait d'un bras : couper, écouter seul, son volume, ajouter, copier, ôter, changer de type                                    |
 | `Toile.svelte`, `poser.ts`      | le seul composant ; quelle interface la page montre                                                                                   |
 
@@ -51,6 +52,7 @@ export const page: Page = {
 - **La hauteur.** `h` est ce qu'elle a, au moins ce qu'elle a demandé, sauf sur le plus petit iPhone : se ranger d'après `h`. Trop demander rétrécit le dessin du haut (jusqu'à 62 %).
 - **Se redessiner.** Rien à demander : ce qu'on lit de Svelte en dessinant redessine la page quand cela change, une fois par image au plus. `X.pasEntier` : à chaque pas de la lecture. `X.pas`, `X.niveau(tranche)` : à chaque image. Sous `if (X.joue)`, une page à l'arrêt ne coûte rien. `dessiner`, `dessin` et `besoins` n'écrivent aucun `$state`.
 - **Une cible** a un nom unique à l'écran. Celle qu'on règle par `glisser` reçoit `g.numero`, le même tout le long du geste : un seul « défaire ». `suivre` va du début à la fin sous un même numéro aussi. `tenir` rend de quoi lâcher.
+- **Plusieurs doigts règlent ensemble** : l'historique ne suit qu'un geste à la fois. Un réglage glissé passe donc par `sousLeDoigt.ecrire(operation, g.numero)` (TRACKS, SOUND, CHORDS, MIX) ; ce qui s'affiche se lit dans `atelier.essai ?? atelier.projet`. Les cases de STEPS, la longueur et une scène écrivent encore à chaque mouvement.
 - **Un geste interrompu** (un appel, la page qui passe derrière) : ce qui jouait se tait, un réglage reste où il est, `faire` n'a pas lieu, `lacher(true)` est appelé (`lacher(false)` quand le doigt s'est levé de lui-même). Ce qu'une page tient d'elle-même se lâche dans `lacher`.
 - **Un dessin qui n'est pas au Pupitre** (le boulier d'`etabli/ecrans/`) : `dessin: () => ({ ...pageDuBoulier(…), sien: { FICHE, dessiner } })`. Une annonce passe toujours devant lui.
 - **Un seul cadre** à l'écran (`cadre`) : ce que dit `bras.croix`. Elle se vide en changeant de bras, d'onglet ou de feuille.

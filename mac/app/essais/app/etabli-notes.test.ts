@@ -11,7 +11,7 @@ import { mesures } from '../../src/interface/etabli/ecrans/grille';
 import { MARGES } from '../../src/interface/etabli/sections/compose/notes/vignette';
 import { ETABLI } from '../../src/interface/textes/etabli';
 import { ETABLI_NOTES as T } from '../../src/interface/textes/etabli-notes';
-import { appliquer } from '../../src/modele';
+import { appliquer, type Operation } from '../../src/modele';
 import { ouvrirEtabli, TAILLES, toutFermerLesCoques, type EtabliOuvert } from './etabli';
 import { laDemoReprise, MELODIE, s } from './parcours';
 
@@ -116,6 +116,28 @@ describe('COMPOSE, la grille', () => {
     expect(await notes(e)).toEqual([]);
     for (let i = 0; i < 4; i++) await e.annuler();
     expect(JSON.parse(await morceau(e))).toEqual(JSON.parse(avant));
+  });
+
+  it('une autre variation joue : la grille est la sienne, la note qu’on y pose s’entend', async () => {
+    // Seize pas, qui partent de C : A et B ne s'entendent pas.
+    const projet = [
+      { op: 'vider_motif', tranche: MELODIE },
+      { op: 'regler', adresse: { tranche: MELODIE, rang: 0, id: 'motif.longueur' }, valeur: 16 },
+      { op: 'regler', adresse: { tranche: MELODIE, rang: 0, id: 'motif.depart' }, valeur: 2 },
+    ].reduce((p, o) => appliquer(p, o as Operation).projet, laDemoReprise());
+    const e = await ouvrirEtabli('etabli-notes-variation', TAILLES.iphone, { projet });
+    await e.piste(LA_MELODIE);
+    await e.section('compose');
+    await e.nom(ETABLI.dire.lire);
+    await e.attendre('la lecture', 'window.ici?.lecture === 1');
+    await e.attendre('la mélodie se tait', `window.releves.length > 60 && window.haut(${MELODIE}, 40) < -100`);
+    await e.doigt(...(await ici(e, 4, 3)));
+    const ecrites = await e.page<number[]>(
+      `${ETAT}.atelier.projet.pistes[${MELODIE}].pas.flatMap((x, k) => (x.reglages['pas.actif'] === 1 ? [k] : []))`,
+    );
+    expect(ecrites).toEqual([36]);
+    await e.page('window.oublier()');
+    await e.attendre('elle s’entend', `window.haut(${MELODIE}, 2) > -60`);
   });
 
   it('un kit : poser un coup, l’ôter ; CLEAR ; la grille d’un accord, d’une basse', async () => {

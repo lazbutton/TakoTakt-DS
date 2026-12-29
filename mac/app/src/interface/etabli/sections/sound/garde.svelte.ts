@@ -6,7 +6,7 @@
 // le repère de chaque piste est son son tel qu'il s'ouvre.
 import { untrack } from 'svelte';
 
-import { lesPistes, sorteDe, type Operation, type Projet } from '../../../../modele';
+import { aUnKit, lesPistes, sorteDe, type Operation, type Projet } from '../../../../modele';
 import type { Entree } from '../../../ecrans/sonotheque/catalogue';
 import { operationCharger } from '../../../ecrans/sonotheque/charger';
 import { sonotheque } from '../../../ecrans/sonotheque/sonotheque.svelte';
@@ -133,13 +133,20 @@ export class LeSonDAvant {
   /** Prend ce son sur la piste choisie ; il est désormais le son d'avant. */
   async prendre(e: Entree, geste?: number): Promise<void> {
     const tour = ++this.tour;
+    const [la, id] = [atelier.piste, idDe(e)];
     // Lu d'abord : la piste ne se tait pas le temps d'un fichier.
-    if ((await sonotheque.fichier(idDe(e))) === null || tour !== this.tour) return;
-    await this.changer(async (tranche) => {
-      const avant = atelier.projet;
-      await sonotheque.charger(e, geste);
-      if (atelier.projet !== avant) this.noter(tranche);
-    });
+    const son = await sonotheque.fichier(id);
+    if (son === null || tour !== this.tour) return;
+    await this.changer(
+      async (tranche) => {
+        const avant = atelier.projet;
+        // On regarde déjà une autre piste : le son va quand même à celle où on l'a pris.
+        if (atelier.piste !== tranche) atelier.faire(operationCharger(avant, tranche, id, son).operation, geste);
+        else await sonotheque.charger(e, geste);
+        if (atelier.projet !== avant) this.noter(tranche);
+      },
+      { tranche: la, ailleurs: true },
+    );
   }
   /** Prend celui d'à côté dans sa famille : ‹ et ›. */
   async voisin(sens: -1 | 1): Promise<void> {
@@ -160,12 +167,21 @@ export class LeSonDAvant {
     if (repere === null || avant === undefined) return null;
     return operationCharger(p, tranche, avant.son.origine, sonotheque.sonDeLaPiste(repere, tranche), true).operation;
   }
-  /** Change le son de la piste choisie en sourdine, puis le fait entendre. */
-  private async changer(faire: (tranche: number) => void | Promise<void>): Promise<void> {
-    const tranche = atelier.piste;
+  /** Change le son de la piste choisie en sourdine, puis le fait entendre. Elle se tait trente millisecondes d'abord : on a pu
+   * en choisir une autre, et ce qui écrit vise la piste choisie. Rien n'a donc lieu, sauf si « faire » sait écrire
+   * « ailleurs ». Devenue un kit entre-temps, ou ôtée, elle ne prend rien non plus. */
+  private async changer(
+    faire: (tranche: number) => void | Promise<void>,
+    { tranche = atelier.piste, ailleurs = false }: { readonly tranche?: number; readonly ailleurs?: boolean } = {},
+  ): Promise<void> {
     const tour = ++this.tour;
     this.taire();
-    await atelier.enSourdine(tranche, () => faire(tranche));
+    const sorte = (): boolean | null =>
+      atelier.projet.pistes[tranche] === undefined ? null : aUnKit(atelier.projet, tranche);
+    const avant = sorte();
+    await atelier.enSourdine(tranche, () =>
+      sorte() === avant && (ailleurs || atelier.piste === tranche) ? faire(tranche) : undefined,
+    );
     if (tour === this.tour && atelier.piste === tranche) this.entendre(tranche);
   }
 

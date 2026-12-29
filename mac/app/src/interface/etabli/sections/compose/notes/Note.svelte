@@ -10,7 +10,7 @@
   import { laGrille } from './gestes.svelte';
 
   const { pose }: { pose: Pose } = $props();
-  const rang = $derived(laGrille.reglee);
+  const rang = $derived(laGrille.place);
   const tranche = $derived(atelier.piste);
   const IDS = ['pas.chance', 'pas.roulement', 'pas.decalage', 'pas.glisse'] as const;
 </script>

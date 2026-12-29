@@ -32,6 +32,7 @@ import {
   sous,
   trait,
 } from './traits';
+import { sousLeDoigt } from './sousledoigt.svelte';
 import { feuilleDe, pageDeLOnglet } from './trouver.svelte';
 
 /** Combien un écran a de bras. */
@@ -60,12 +61,19 @@ export function haut(X: Contexte): void {
   lib(E, X.joue ? 214 : 250, 6, tempo, { a: 'd' });
 }
 
+/** Ce que des doigts tiennent encore s'écrit d'abord : c'est le dernier geste, et c'est lui qu'on défait. */
+export function defaire(sens: -1 | 1): void {
+  sousLeDoigt.finir();
+  if (sens < 0) annulation.defaire();
+  else annulation.refaire();
+}
+
 export function charniere(X: Contexte, y: number, h: number): void {
   const { E } = X;
   const m = y + h / 2;
   const sens = [
-    [18, 2, -1, annulation.aDefaire, 'défaire', () => annulation.defaire()],
-    [48, 33, 1, annulation.aRefaire, 'refaire', () => annulation.refaire()],
+    [18, 2, -1, annulation.aDefaire, 'défaire', () => defaire(-1)],
+    [48, 33, 1, annulation.aRefaire, 'refaire', () => defaire(1)],
   ] as const;
   for (const [x, x0, quel, peut, nom, faire] of sens) {
     fleche(E, x, m, quel, peut ? CLAIR : ETEINT);
