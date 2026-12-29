@@ -2,11 +2,11 @@
 //
 //   atelier-apercu <x.sds> <x.png>
 //
-// L'interface de la DS (source/ds/ui.c), son cœur et la fausse DS de ses essais (essais/faux_ds.c),
-// compilés tels quels : la console s'allume sur le projet, à l'arrêt, et le stylet touche l'onglet Pas,
-// comme dans l'essai d'interface de la DS (essais/interface.c). Pour la démo, l'image est donc sa capture,
-// essais/captures/pas.png, octet pour octet ; c'est essais/png.c qui l'écrit (512 × 780 : l'écran du
-// haut, 12 lignes noires, l'écran du bas).
+// L'interface que porte la DS (pieuvre/source, depuis le 28 décembre 2026 ; avant, source/ds/ui.c), le cœur du jeu et
+// la fausse DS de ses essais (essais/faux_ds.c), compilés tels quels : la console s'allume sur le projet, à l'arrêt, et
+// le stylet touche l'onglet Pas, comme dans l'essai d'interface de la DS (essais/interface.c). Pour la démo, l'image est
+// donc sa capture, pieuvre/essais/captures/interface/captures/pas.png, octet pour octet ; c'est essais/png.c qui l'écrit
+// (512 × 780 : l'écran du haut, 12 lignes noires, l'écran du bas).
 //
 // Un programme à part : le cœur garde son état dans des variables globales, et celui du moteur est
 // compilé pour 32 voix (NB_VOIX_MAX) ; ici, c'est celui de la DS.
@@ -20,9 +20,12 @@
 #include <nds.h>
 
 #include "../../../../essais/faux_ds.h"
+#include "../../../../pieuvre/essais/ecran_hote.h"
+#include "../../../../pieuvre/source/trait/couleurs.h"
+#include "../../../../pieuvre/source/ui/cadence.h"
+#include "../../../../pieuvre/source/ui/dessin.h"
 #include "../../../../source/coeur/sequenceur.h"
 #include "../../../../source/coeur/synthe.h"
-#include "../../../../source/ds/dessin.h"
 #include "../../../../source/ds/plateforme.h"
 #include "../../../../source/ds/ui.h"
 #include "../../../../source/ds/ui_ids.h"
@@ -63,8 +66,10 @@ static int lire(const char *chemin)
     return 1;
 }
 
+// L'image est un écran arrêté : un dessin n'attend pas son tour pour se refaire.
 static void image(bool stylet, int x, int y)
 {
+    cadence_libre = true;
     int16_t son[2 * IMAGE_TRAMES];
     faux_entrees(0, stylet, x, y);
     moteur_rendre(son, IMAGE_TRAMES);
@@ -96,6 +101,17 @@ static void allumer(void)
             image(i < 2, x, y);
 }
 
+// Un pixel de cette interface est un octet, sa clarté et sa teinte ; png_ecrire prend les seize bits de la DS (comme
+// pieuvre/essais/pont.c).
+static const uint16_t *seize_bits(int ecran)
+{
+    static uint16_t pixels[2][ECRAN_H * ECRAN_L];
+    const uint8_t *de = (const uint8_t *)ecran_image[ecran];
+    for (int i = 0; i < ECRAN_H * ECRAN_L; i++)
+        pixels[ecran][i] = (uint16_t)(0x8000 | couleur(de[i], accent_hote));
+    return pixels[ecran];
+}
+
 // png_ecrire ne dit pas si l'écriture a échoué : une image entière finit par son morceau IEND.
 static int entiere(const char *chemin)
 {
@@ -120,7 +136,7 @@ int main(int argc, char **argv)
         return 1;
     allumer();
     remove(argv[2]);
-    png_ecrire(argv[2], dessin_image(HAUT), dessin_image(BAS), 2);
+    png_ecrire(argv[2], seize_bits(HAUT), seize_bits(BAS), 2);
     if (!entiere(argv[2]))
     {
         fprintf(stderr, "atelier-apercu : %s : l'image ne s'écrit pas\n", argv[2]);
