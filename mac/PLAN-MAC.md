@@ -4,7 +4,8 @@ L'interface à la pieuvre pour l'app Mac, à la souris : écrire, finir un son, 
 
 ## Où on en est (29 décembre 2026)
 
-- **La vague 0 est faite** (S600, S601, S602, S610, S640 ; quatre sessions, une heure et demie), réunie dans la branche du plan. Installée dans Applications le 29 décembre, sur ton « Oui, installe-la ». Elle s'arrête là pour ton avis ; la vague 1 attend ton mot.
+- **La vague 0 est faite** (S600, S601, S602, S610, S640 ; quatre sessions, une heure et demie), réunie dans la branche du plan. Installée dans Applications le 29 décembre, sur ton « Oui, installe-la ». Ton avis : « La taille est bonne ».
+- **La vague 1 est lancée** le 29 décembre, sur ton « Effectuez l'étape 1, puis arrêtez-vous ». Par les trois mêmes sessions : la batterie puis REC et LOOP ; les accords et IDEA puis la banque ; le synthé en plugin puis le dossier commun, sur le Mac et sur l'iPhone.
 - **Ce qui marche** : tes vrais morceaux dans la nouvelle fenêtre ; les bras à gauche, avec le type, le nom, le volume, couper, seul, copier, ôter ; la grille d'une mélodie et d'une basse, les pas des accords, de l'arpège et d'une boucle, à la souris ; les huit réglages du son, ou du fût choisi, à droite. Au moteur, sans écran : huit boutons par plugin, qu'un LFO, un pas ou une molette mènent.
 - **Ce qui n'y est pas encore** : la grille de la batterie, la suite d'accords, IDEA, la banque de sons, REC et la bande du bas (vague 1) ; SOUND, MIX et LIVE sont éteints.
 - **La nouvelle fenêtre s'ouvre d'office** depuis le 29 décembre, sur ton « Ca n'ouvre pas la nouvelle ». L'ancienne : View › Classic window.
@@ -133,6 +134,7 @@ La file du moteur ne dépend pas de l'écran : elle part la première, sans atte
 
 ### S611 · La batterie : Opus 5.6, `high`, M
 - Après : S610.
+- Vu sur ton écran : sans sa grille, DRUMS s'ouvre sur du vide, et le nom du kit se coupe (« ROUN »).
 - La grille d'un kit : poser, rouler, tirer vers le bas pour adoucir. ENERGY, FILL EVERY, HOLD FOR A FILL, WRITE IT DOWN. Un fichier de son lâché sur un fût.
 - Fini quand : Energy et Fill montrent ce que le moteur joue, au pas près.
 
