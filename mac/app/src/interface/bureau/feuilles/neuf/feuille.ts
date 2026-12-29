@@ -1,4 +1,5 @@
 // Un bras de plus : on dit ce qu'il est, et il pousse. Un type qui n'a plus de place est éteint.
+import { capture } from '../../../bras/boucle/capture.svelte';
 import { atelier } from '../../../etat/atelier.svelte';
 import { secondes } from '../../../pupitre/morceau';
 import { BUREAU as T } from '../../../textes/bureau-socle';
@@ -32,7 +33,10 @@ export const feuille: Lieu = {
       () => ({
         teinte: couleurDuBras(atelier.places.length + 1),
         la: null,
-        prendre: (sorte) => (tient(sorte) ? () => void ajouterUnBras(sorte) : null),
+        prendre: (type) => {
+          if (type === 'boucle') return tient('batterie') ? () => capture.demander() : null;
+          return tient(type) ? () => void ajouterUnBras(type) : null;
+        },
         // Le premier bras d'un morceau vide ne se refuse pas.
         fermer: atelier.places.length > 0 ? { mot: T.annuler, faire: () => bureau.fermer() } : null,
       }),

@@ -3,6 +3,7 @@
 // sur la mesure du dernier pas touché. On y clique un pas pour le choisir.
 import { reglage, type IdReglage } from '../../../gen/registre';
 import { PAS_PAR_VARIATION, PAS_VIDE, sorteDe, valeurParmi, type Projet } from '../../../modele';
+import { leRuban } from '../../bras/boucle/cases';
 import { jouee, luA } from '../../bras/pas/jouee';
 import { TULIPES, type Coup } from '../../bras/pas/tulipes';
 import { sansCadre } from '../../bras/sound/epure';
@@ -14,7 +15,7 @@ import { quiJoueCeBras, type DessinDuHaut } from '../dessin';
 import { bureau } from '../etat.svelte';
 import { futs } from '../../etat/futs.svelte';
 import { ecriture } from './etat.svelte';
-import { caseDe } from './loi';
+import { auPas, caseDe } from './loi';
 
 /** À l'arrêt, et quand la lecture est ailleurs : la tête attend là, passé le dernier temps. */
 const AILLEURS = 14;
@@ -29,10 +30,13 @@ const NID: Readonly<Record<string, number>> = {
 const COUPS_DU_KIT: Readonly<Record<string, number>> = { 'frappe.velocite': 2, 'frappe.roulement': 3 };
 const COUPS: Readonly<Record<string, number>> = { 'pas.velocite': 1, 'pas.duree': 2, 'pas.chance': 3 };
 
+const RUBAN: Readonly<Record<string, number>> = { tranche: 0, 'fut_echantillon.sens': 2 };
+
 export function leDessin(): DessinDuHaut | null {
   const p = atelier.projet;
   const tranche = atelier.piste;
-  if (ecriture.sorte === null || ecriture.sorte === 'tranche') return quiJoueCeBras(tranche);
+  if (ecriture.sorte === null) return quiJoueCeBras(tranche);
+  if (ecriture.sorte === 'tranche') return leRubanDuPas(tranche);
   if (ecriture.sorte === 'kit') return leDessinDuKit(tranche);
   const k = ecriture.pas;
   const j = k % PAS_PAR_VARIATION;
@@ -85,6 +89,14 @@ export function leDessin(): DessinDuHaut | null {
     etat: (q, d) => page.etat(mesure(q), d),
     pas: (_, d) => tete(d.pas) ?? AILLEURS,
   };
+}
+
+/** Le ruban d'une boucle : la tranche du dernier pas touché entre deux coups de ciseaux, et ce qu'on en règle. */
+function leRubanDuPas(tranche: number): DessinDuHaut {
+  const v = ecriture.vue;
+  const fut = v === null ? 0 : auPas(v, ecriture.case).fut;
+  const { page, dessin } = leRuban(tranche, RUBAN[bureau.croix ?? ''] ?? -1, fut);
+  return { ...page, cle: `ruban ${tranche} ${fut}`, ...(dessin === undefined ? {} : { sien: dessin }) };
 }
 
 /** Les vagues d'un kit, sur la mesure du dernier coup touché ; ENERGY et FILL EVERY y ont leur parapluie. */

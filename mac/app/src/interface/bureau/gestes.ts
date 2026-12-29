@@ -5,7 +5,7 @@ import { ajouter, changerDeType, copier, oter } from '../bras/gestes';
 import { atelier } from '../etat/atelier.svelte';
 import { bureau } from './etat.svelte';
 
-export { estSeule, peutChanger, seCopie, sOte, tient, typeDe } from '../bras/gestes';
+export { estSeule, peutChanger, rendreLaBoucle, seCopie, sOte, tient, typeDe, type Type } from '../bras/gestes';
 
 export async function ajouterUnBras(sorte: Sorte): Promise<void> {
   const avant = atelier.places.length;

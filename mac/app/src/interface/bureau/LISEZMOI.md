@@ -102,7 +102,7 @@ export const lieu: Lieu = {
 - **Quatre sortes** (`Sorte`) : `note`, `degre`, `accord`, `tranche` (une boucle : un kit dont chaque pas joue une seule de ses huit tranches). Une cinquième, `kit`, est plus bas.
 - **Un geste repart du motif où il a commencé**, jamais de ce qu'il vient d'écrire : une note poussée par-dessus une autre la rend intacte si l'on revient.
 - **Une mesure vide qu'on gagne redit la phrase** ; une mesure écrite se joue telle quelle ; raccourcir n'efface rien.
-- **« Écrit »** veut dire qu'un pas joue ou porte un verrou (`estEcrite`) : un pas vide venu de la DS garde une note au repos, qui ne compte pas.
+- **« Écrit »** veut dire qu'un pas joue ou porte un verrou (`estEcrite` de l'iPhone, `../bras/pas/ecrite.ts`) : un pas vide venu de la DS garde une note au repos, qui ne compte pas.
 - **Où l'on colle** : au pas touché depuis la copie, sinon à la même place, dans cette lettre ou une autre. ⇧ clic dans le vide choisit un pas sans rien poser.
 - **La vitesse** (`mac/build/bureau-grille-vitesse.txt`), à 2560 × 1440 sur quatre mesures en lecture : une note posée est dessinée en 3 ms, et à l'écran à l'image d'après.
 
@@ -118,7 +118,36 @@ Les mêmes lois, une ligne par fût. En plus : `kit.ts` (les noms des fûts, la 
 - **Une idée** (`../harmonie/idee.svelte.ts`) se dessine en pointillé, et tout ce qui s'écrit passe par `ecriture.ecrire`, qui la retouche au lieu du morceau. Doubler et changer de longueur ne font rien tant qu'elle attend.
 - **Un fill ne se tient que sur la batterie** (la tranche 4) : c'est le seul kit que le moteur relance à la main.
 - **Déposer un fichier** : une cible a `viser` (il est au-dessus) et `deposer` (il est lâché), voir `souris.ts`. Ici, le fût sous la souris ; plusieurs fichiers vont aux suivants.
-- **La vitesse** (`mac/build/bureau-kit-vitesse.txt`), à 2560 × 1440, quatre mesures, énergie +50 : tout redessiner 2,4 ms, une image en lecture 1,6 ms.
+- **La vitesse** (`mac/build/bureau-kit-vitesse.txt`), à 2560 × 1440, quatre mesures, énergie +50 : tout redessiner environ 3 ms, une image en lecture 2 ms.
+
+### Une boucle (S614)
+
+Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`). Les lois sont celles de l'iPhone (`../bras/boucle/`), qu'on n'écrit pas une seconde fois ; `boucle/` n'a que ce que la fenêtre y ajoute.
+
+- **CATCH** (`boucle/attraper.svelte.ts`) passe par `capture` de l'iPhone : les deux dernières mesures, les autres bras se taisent, un seul « défaire ». On le demande à ADD A TRACK, à TYPE, ou à droite d'une boucle. Trop tôt, il attend (LISTENING, en ambre) ; refermer la feuille y renonce.
+- **SHUFFLE** est à la place d'IDEA : une boucle ne s'invente pas.
+- **PITCH et WAY** (`boucle/tranches.ts`) sont à la tranche, pas au pas. Sous la bande, ceux des pas choisis ; à droite, ceux des huit à la fois.
+- **La largeur d'une tranche** vient de sa durée (`ecartDe`), pas de la longueur du motif, qui a pu changer.
+- **Son panneau** est `panneaux/boucle/` : elle n'a pas de son à choisir.
+
+### Ce qu'on joue en bas (S614)
+
+`bandes/jouer/` : `bande.ts` dessine et joue, `touches.svelte.ts` dit ce qu'on montre (`quoiJouer`) et par quel do commencent les touches.
+
+- **Selon le bras** : deux octaves d'un piano, les sept accords de la gamme, les huit fûts, les huit tranches. Pendant qu'on règle un accord, le piano remplace les sept.
+- **Tout passe par `atelier.jeu`** : la souris, le clavier du Mac, un clavier branché. Ce qui y est tenu s'allume, d'où qu'il vienne. Un accord s'allume quand on en tient toutes les notes.
+- **Le clavier du Mac joue ce qu'on voit** : la touche A est la première du piano, ou le premier accord, fût, tranche. Z et X décalent le piano d'une octave ; une note jouée hors de ce qu'on voit l'emmène.
+- **La vitesse** (`mac/build/bureau-boucle-vitesse.txt`), une boucle en lecture à 2560 × 1440 : tout redessiner 2,2 ms, une image 1,3 ms.
+
+### REC (S614)
+
+`rec/prise.svelte.ts` tient la prise, sur les lois de l'iPhone (`../bras/rec/lois.ts`) ; `rec/rec.ts` la montre à la barre : un rond rouge vide à l'arrêt (il attend la lecture), plein quand il écrit.
+
+- **Une prise, un seul « défaire »** (`atelier.ouvrirUnePrise`) : tout ce qui se fait de l'allumage à l'extinction en est. La lecture arrêtée la ferme et la garde. Passer à une autre app ne la ferme pas : on y joue peut-être d'un clavier branché.
+- **Les notes viennent toutes du moteur** (`note_jouee`) : la bande du bas, le clavier du Mac et un clavier branché s'écrivent pareil. L'écart entre l'appui et l'heure retenue est relevé dans `mac/build/bureau-rec.txt`.
+- **Ce qu'on tourne** s'écrit en verrous, pas après pas ; le geste fini, le son revient. Une souris dit quand elle lâche ; la molette et un bouton branché, non : 350 ms sans bouger le disent.
+- **Dans une boucle**, la tranche qu'on joue prend la place de celle qui était à ce pas.
+- **Une idée qui attend** s'en va quand on allume REC.
 
 ## Les morceaux (S650)
 

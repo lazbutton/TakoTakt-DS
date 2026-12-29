@@ -87,6 +87,9 @@ export interface Lieu extends Panneau {
 
 /** Le rond REC de la barre. */
 export interface Rec {
+  /** Il écrit. */
   readonly enMarche: boolean;
+  /** Il est allumé, à l'arrêt : il attend la lecture. */
+  readonly attend: boolean;
   basculer(): void;
 }

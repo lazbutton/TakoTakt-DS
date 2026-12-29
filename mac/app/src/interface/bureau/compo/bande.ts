@@ -1,6 +1,8 @@
 // La bande de pas des bras qui suivent les accords, et d'une boucle : la hauteur d'un pavé est sa force, sa largeur sa
 // durée. `bande` de la maquette (outils/maquettes_bureau/source/compo.js). Ce que fait la souris : souris.ts.
 import { sorteDe } from '../../../modele';
+import { laForme } from '../../bras/boucle/cases';
+import { onde } from '../../bras/boucle/tranches';
 import { Partition } from '../../ecrans/pas/partition';
 import { enPhrase } from '../../ecrans/pas/phrase';
 import { atelier } from '../../etat/atelier.svelte';
@@ -87,10 +89,17 @@ function ceQuIlDit(X: Contexte): (x: Note, a: number, long: number, cime: number
   const p = atelier.essai ?? atelier.projet;
   const piste = v === null ? undefined : p.pistes[v.tranche];
   if (v === null || piste === undefined) return () => undefined;
-  if (v.sorte === 'tranche')
-    return (x, a, long, cime, _, n) => {
-      if (long > 8) lib(E, a + long / 2, cime + 7, String(x.hauteur + 1), { a: 'c', n, z: 1.3 });
+  if (v.sorte === 'tranche') {
+    // Son numéro, et son onde telle que le moteur la rend : plus haute, ou à l'envers, elle se voit ainsi.
+    const formes = laForme(p, v.tranche);
+    const teinte = teinteDuBras(v.tranche);
+    return (x, a, long, cime, sol, n) => {
+      if (long > 8) lib(E, a + long / 2, cime + 5, String(x.hauteur + 1), { a: 'c', n, z: 1.3 });
+      const [haut, bas] = [cime + 15, sol - 5];
+      if (long > 14 && bas - haut > 8)
+        onde(X as unknown as Parameters<typeof onde>[0], formes[x.hauteur] ?? [], a + 3, long - 6, (haut + bas) / 2, (bas - haut) / 2, n - 3, teinte); // prettier-ignore
     };
+  }
   if (sorteDe(p, v.tranche) === 'accords') {
     const part = new Partition(p.morceau, enPhrase(piste, v.depart), v.tranche);
     // Une phrase plus courte que la suite d'accords passe sous l'un, puis sous l'autre : celui du tour où l'on est.

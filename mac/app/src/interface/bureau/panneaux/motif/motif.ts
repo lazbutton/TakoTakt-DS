@@ -17,7 +17,7 @@ const TOUS: readonly (readonly [IdReglage, string])[] = [
 const ORDRES = 4;
 const OCTAVE = ['motif.octave', T.octave] as const;
 function lesSiens(p: Projet, tranche: number): readonly (readonly [IdReglage, string])[] {
-  // ENERGY et FILL EVERY d'un kit sont sous sa grille, toujours là (../../compo/energie.ts).
+  // ENERGY et FILL EVERY d'un kit sont sous sa grille (../../compo/energie.ts). Il n'a pas d'octave.
   if (aUnKit(p, tranche)) return [];
   switch (sorteDe(p, tranche)) {
     case 'arpege':

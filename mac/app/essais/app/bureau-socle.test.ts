@@ -33,7 +33,7 @@ describe('la barre et les bras', () => {
     expect(await b.hors()).toEqual([]);
     expect(await b.petites()).toEqual([]);
     // Un lieu pas fait est éteint, et ne se touche pas.
-    expect((await noms(b)).filter((n) => /^(COMPO|SOUND|MIX|LIVE|REC)$/.test(n))).toEqual(['COMPO']);
+    expect((await noms(b)).filter((n) => /^(COMPO|SOUND|MIX|LIVE|REC)$/.test(n))).toEqual(['COMPO', 'REC']);
     // La fenêtre se prend entre les cibles, jamais dessus.
     const [prises, cibles] = [
       await b.app.page<{ x: number; l: number }[]>(`${ICI}.ecran.prises`),
@@ -127,8 +127,7 @@ describe('la barre et les bras', () => {
     const b = await ouvrirLeBureau('bureau-pistes');
     const combien = (n: number): Promise<unknown> => b.attendre(`${n} bras`, `${A}.places.length === ${n}`);
     await b.cliquer('ajouter un bras');
-    // LOOP attend S614.
-    expect((await noms(b)).filter((n) => n.startsWith('type '))).toHaveLength(5);
+    expect((await noms(b)).filter((n) => n.startsWith('type '))).toHaveLength(6);
     await b.cliquer('type melodie');
     await combien(6);
     await b.attendre('la feuille se referme', `${ICI}.bureau.feuille === null`);
