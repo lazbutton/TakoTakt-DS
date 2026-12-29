@@ -2,18 +2,16 @@
 // devient ce bras sur les autres appareils.
 import {
   effetDe,
-  estUneBoucle,
   idDeLaPlace,
-  lesPistes,
   lisibleSurIPhone,
   LUE_PAR_L_IPHONE,
   PLACES_DE_PLUGIN,
   pluginsDuBras,
-  sorteDe,
-  valeurDe,
   type Projet,
+  type SortDsDUnBras,
 } from '../../../../modele';
 import { ecrireCible } from '../../../../modele';
+import { ligneDuBrasDs } from '../../ds/devenir';
 import type { BoutonTouche } from '../../../etat/boutons';
 
 /** Quelque chose mène cette place : un LFO, une macro, un pas. */
@@ -57,20 +55,23 @@ export function aUnPlugin(p: Projet, tranche: number): boolean {
 }
 
 export type Devient = 'pasEncore' | 'imprime' | 'telQuel' | 'sansLui' | 'dehors' | 'sansEffets' | 'plusSimple';
+const SORTS = {
+  tel_quel: 'telQuel',
+  proche: 'plusSimple',
+  sans_plugin: 'sansLui',
+  sans_effets: 'sansEffets',
+  imprime: 'imprime',
+  laisse: 'dehors',
+} as const satisfies Record<SortDsDUnBras, Devient>;
 /** Ce que l'iPhone et la DS entendront de ce bras. L'iPhone n'a pas les plugins : il joue l'imprimé, sinon
- * ses voix à lui ; mais un morceau que son app ne sait pas encore lire (« lue ») ne s'y ouvre pas du tout. La DS a cinq bras, un de chaque sorte, sans
- * aucun effet de l'app : la liste exacte de ce qui s'y perd viendra avec l'envoi (S643). */
+ * ses voix à lui ; mais un morceau que son app ne sait pas encore lire (« lue ») ne s'y ouvre pas du tout. Pour la DS, ce que
+ * dit l'écran d'avant l'envoi (../../ds/devenir.ts) : la même chose, au mot près. */
 export function ailleurs(
   p: Projet,
   tranche: number,
   lue = LUE_PAR_L_IPHONE,
 ): { readonly telephone: Devient; readonly ds: Devient } {
   const piste = p.pistes[tranche];
-  const effets = piste?.effets.filter((e) => e !== null) ?? [];
-  const synthe = piste?.synthe !== undefined;
-  const premier = lesPistes(p).find(
-    (x) => sorteDe(p, x.tranche) === sorteDe(p, tranche) && !estUneBoucle(p, x.tranche),
-  );
   const telephone = !lisibleSurIPhone(p, lue)
     ? 'pasEncore'
     : !aUnPlugin(p, tranche)
@@ -78,10 +79,5 @@ export function ailleurs(
       : piste?.imprime === undefined
         ? 'sansLui'
         : 'imprime';
-  const ds = (): Devient => {
-    if (estUneBoucle(p, tranche) || premier?.tranche !== tranche) return 'dehors';
-    if (valeurDe(p, { tranche, rang: 0, id: 'piste.cote' }) === 0) return 'telQuel';
-    return synthe || effets.length > 0 ? 'sansEffets' : 'plusSimple';
-  };
-  return { telephone, ds: ds() };
+  return { telephone, ds: SORTS[ligneDuBrasDs(p, tranche).sort] };
 }

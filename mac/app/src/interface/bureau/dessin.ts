@@ -25,7 +25,7 @@ export interface OptionsDeDessin {
   readonly muet?: boolean;
   /** Ce qui s'annonce passe devant lui. */
   readonly annonces?: boolean;
-  /** Il ne suit pas la lecture : une image, qui ne se refait pas. */
+  /** Il ne suit pas la lecture : une image, qui ne se refait pas ; à l'instant que dit « pas » de sa page, s'il en a un. */
   readonly fige?: boolean;
 }
 /** L'instant d'un dessin figé, en secondes : celui où tous montrent quelque chose. */
@@ -93,7 +93,7 @@ function leSujetFige(page: DessinDuHaut | null): ReturnType<typeof leSujet> {
   if (page === null) return null;
   const s = untrack(() => leSujet(page));
   // Rien n'a encore battu : elle se refera quand ce sera fait.
-  return s === null ? leSujet(page) : { ...s, t: FIGE, v: 1 };
+  return s === null ? leSujet(page) : { ...s, t: page.pas === undefined ? FIGE : s.t, v: 1 };
 }
 function leSujet(page: DessinDuHaut): (Sujet & Pick<DessinDuHaut, 'sien'>) | null {
   const d = battement.direct;

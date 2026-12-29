@@ -20,6 +20,7 @@
   import { touches as lesTouches } from './bandes/jouer/touches.svelte';
   import { clavier } from './clavier';
   import { prise } from './rec/prise.svelte';
+  import { avantLaScene, avantLeBras } from './live/attente.svelte';
   import { mix } from './mix/etat.svelte';
   import { placeDuVolume } from './mix/reglages';
   import { sortie } from './feuilles/export/etat.svelte';
@@ -28,6 +29,7 @@
   import { jeu } from './compo/jeu.svelte';
   import { ecran } from './ecran.svelte';
   import { bureau, LIEUX } from './etat.svelte';
+  import { versLaDs } from './feuilles/ds/etat.svelte';
   import Feuilles from './Feuilles.svelte';
   import { chansons, montrerLesMorceaux } from './feuilles/songs/etat.svelte';
   import { suivreLesTypes } from './sound/comparer';
@@ -163,6 +165,7 @@
         atelier,
         bureau,
         chansons,
+        versLaDs,
         ecran,
         clavier,
         touches: lesTouches,
@@ -175,6 +178,7 @@
         son,
         jeu,
         live,
+        enLive: { avantLaScene, avantLeBras },
         magasin,
         lieux,
         battement,
@@ -210,6 +214,8 @@
   $effect(() => son.garderUnReglage());
   // Un bras qui change de type oublie son son d'avant.
   $effect(() => suivreLesTypes());
+  // L'écran d'avant l'envoi cherche où envoyer.
+  $effect(() => versLaDs.suivre());
   // REC suit la lecture.
   $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.
