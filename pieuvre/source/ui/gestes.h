@@ -276,7 +276,27 @@ static void messages_envoi(void)
     }
 }
 
-// L'envoi à l'Atelier, fini : comment.
+// Un morceau de l'Atelier est sur la carte : choisi dans la liste, il ne reste
+// qu'à l'ouvrir. Ses sons sont dans la famille Carte.
+static void morceau_du_mac(void)
+{
+    char fichier[FICHIER_MAX];
+    ui_message("« %s » reçu du Mac", atelier_range(fichier));
+    lister_sons(entre_deux);
+    rafraichir_liste();
+    strcpy(U.choix, fichier);
+    for (int i = 0; i < U.nb_liste; i++)
+        if (!strcmp(liste_projets[i].fichier, fichier))
+        {
+            if (i < U.liste_haut || i >= U.liste_haut + LIGNES_LISTE)
+                U.liste_haut = borner(i - 1, 0, U.nb_liste > LIGNES_LISTE ? U.nb_liste - LIGNES_LISTE : 0);
+            if (U.page == PAGE_REGLAGES && U.section == SECTION_PROJET)
+                U.focus = cle(W_PROJET, i - U.liste_haut);
+        }
+    passer(COFFRE, atelier_range(NULL), NULL, 0);
+}
+
+// L'envoi à l'Atelier, ou ce qui en vient, fini : comment.
 static void messages_atelier(void)
 {
     const int e = atelier_etat(NULL);
@@ -284,13 +304,19 @@ static void messages_atelier(void)
         return;
     switch (e)
     {
+        case ATELIER_RANGE: morceau_du_mac(); break;
+        case ATELIER_ILLISIBLE: message(MSG_ALERTE, "Cette DS ne sait pas le lire"); break;
+        case ATELIER_PLEINE: message(MSG_ALERTE, "La carte est pleine"); break;
+        case ATELIER_CARTE: message(MSG_ALERTE, "Échec de l'écriture"); break;
         case ATELIER_RECU: message(MSG_OK, "Le morceau est dans l'Atelier"); break;
         case ATELIER_REFUSE: message(MSG_ALERTE, "L'Atelier ne sait pas le lire : mets-le à jour"); break;
         case ATELIER_SANS_WIFI:
             message(MSG_ALERTE, C->wifi ? "Pas de Wi-Fi : Réglages › MIDI" : "Choisis un réseau : Réglages › MIDI");
             passer(OUPS, dire(C->wifi ? "Pas de Wi-Fi" : "Aucun réseau"), NULL, 0);
             break;
-        case ATELIER_ABSENT: message(MSG_ALERTE, "Aucun Atelier : ouvre son onglet Wi-Fi"); break;
+        case ATELIER_ABSENT:
+            message(MSG_ALERTE, atelier_recoit() ? "Rien n'est venu du Mac" : "Aucun Atelier : ouvre son onglet Wi-Fi");
+            break;
         default: message(MSG_ALERTE, "L'Atelier ne répond plus"); break;
     }
     atelier_arreter();
@@ -311,6 +337,10 @@ static void lecture(void)
     else if (P->horloge && seq_role() == ENS_SEUL)
     {
         message(MSG_ATTENTE, "Horloge externe : lance la lecture sur le Mac");
+    }
+    else if (atelier_etat(NULL) == ATELIER_ARRIVE)
+    {
+        message(MSG_ATTENTE, "Un morceau arrive du Mac");      // la carte s'écrit : pas de lecture
     }
     else if (live())
     {
@@ -615,8 +645,22 @@ static void appuyer(int id)
                 atelier_envoyer(P, C);
             break;
         case B_AU_MAC_ARRETER:
+            ui_message(atelier_recoit() ? "Réception arrêtée" : "Envoi arrêté");
             atelier_arreter();
-            ui_message("Envoi arrêté");
+            break;
+        case B_DU_MAC:
+            // La lecture s'arrêtera quand il arrivera : pas au milieu d'un ensemble.
+            if (ensemble_etat() != ENS_E_AUCUN)
+                message(MSG_ATTENTE, "Quitte d'abord l'ensemble");
+            else if (!stockage_pret())
+                message(MSG_ALERTE, "Pas de carte");
+            else
+            {
+                U.suite = false;
+                atelier_recevoir(C);
+                if (atelier_occupe())
+                    message(MSG_ATTENTE, "Choisis cette DS dans l'Atelier");
+            }
             break;
         case B_SON_ICI:
             C->muet_miroir = !C->muet_miroir;
@@ -637,6 +681,7 @@ static void appuyer(int id)
         case B_AUTRE_JEU:
             if ((seq_joue() || ensemble_etat() != ENS_E_AUCUN || atelier_occupe())
                 && !confirmer(B_AUTRE_JEU, ensemble_etat() != ENS_E_AUCUN ? "Tu quitteras l'ensemble. Appuie encore"
+                                           : atelier_recoit() ? "La réception s'arrêtera. Appuie encore"
                                            : atelier_occupe() ? "L'envoi au Mac s'arrêtera. Appuie encore"
                                                               : "La lecture s'arrêtera. Appuie encore"))
                 break;

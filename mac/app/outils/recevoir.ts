@@ -4,7 +4,7 @@
 //   make MESURE=5                                              (à la racine : takotakt-mesure5.nds)
 //   node mac/app/outils/recevoir.ts <dossier d'une carte>      le projet en cours de cette carte, et ses samples
 //
-// L'app est celle des essais : fenêtre cachée, pas de son, le port 5009 à la boucle locale seulement. melonDS, lui, ouvre
+// L'app est celle des essais : fenêtre cachée, pas de son, le port 5019 (celui des ROM de mesure) à la boucle locale seulement. melonDS, lui, ouvre
 // sa fenêtre une dizaine de secondes (outils/mesurer.sh). Rend 0 si chaque octet reçu est celui de la carte.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ if (carte === undefined || !existsSync(join(carte, 'takotakt', 'projets')) || !e
   process.exit(2);
 }
 
-const app = lancerApp('recevoir', { ATELIER_RESTE: '1', ATELIER_WIFI: '5009' });
+const app = lancerApp('recevoir', { ATELIER_RESTE: '1', ATELIER_WIFI: '5019' });
 let bon: boolean;
 try {
   await app.resultat();

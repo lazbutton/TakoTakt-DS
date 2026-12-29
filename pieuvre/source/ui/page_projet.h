@@ -66,20 +66,20 @@ static void nom_en_cours(const vue_t *V, bool enregistre)
     lib(V, PX(12) + w, PX(49), etat, GRIS_MOT, GAUCHE);
 }
 
-// L'envoi à l'Atelier : où il en est, à la place des actions ; il s'arrête d'un toucher.
+// L'envoi à l'Atelier, ou ce qui en vient : où cela en est, à la place des actions ; cela s'arrête d'un toucher.
 static void envoi_atelier(void)
 {
     int pour_cent;
     const int e = atelier_etat(&pour_cent);
-    const bool part = e == ATELIER_ENVOIE;
+    const bool part = e == ATELIER_ENVOIE || e == ATELIER_ARRIVE;
     if (zone(cle(W_DECOR, 72), sig(sig(e, pour_cent), 1)))
     {
         const vue_t V = place_neuve(BAS, 4, 132, 192, 28), A = vue_teinte(&V, AMBRE);
         char ou[48];
         if (part)
-            snprintf(ou, sizeof(ou), "%s · %d", dire("Vers l'Atelier"), pour_cent);
+            snprintf(ou, sizeof(ou), "%s · %d", dire(e == ATELIER_ARRIVE ? "De l'Atelier" : "Vers l'Atelier"), pour_cent);
         else
-            snprintf(ou, sizeof(ou), "%s", dire(e == ATELIER_WIFI ? "Se connecte au Wi-Fi…" : "Cherche l'Atelier…"));
+            snprintf(ou, sizeof(ou), "%s", dire(e == ATELIER_WIFI ? "Se connecte au Wi-Fi…" : e == ATELIER_ATTEND ? "Attend l'Atelier…" : "Cherche l'Atelier…"));
         ondes_petites(part ? &V : &A, PX(14), PX(151), BLANC);
         lib(part ? &V : &A, PX(28), PX(139), ou, BLANC, GAUCHE);
         if (!part)
@@ -96,7 +96,8 @@ static void envoi_atelier(void)
 }
 
 // Le projet en cours, la liste de la carte (trois à la fois, triés par nom), puis les actions : Enregistrer, Ouvrir, Copie…, Mac
-// (l'envoyer à TakoTakt Atelier par le Wi-Fi) et •••, qui montre à leur place les autres (Nouveau, Démo, Renommer, Supprimer).
+// (l'envoyer à TakoTakt Atelier par le Wi-Fi) et •••, qui montre à leur place les autres (Nouveau, Démo, Du Mac : en attendre un de
+// lui, Renommer, Supprimer).
 static void reglages_projet(void)
 {
     if (!U.liste_valide)
@@ -155,10 +156,11 @@ static void reglages_projet(void)
     }
     if (U.suite)
     {
-        mot_touche(B_NOUVEAU, 4, 132, 46, 28, 6, 142, MOT_7, GAUCHE, CLAIR, "Nouveau");
-        mot_touche(B_DEMO, 54, 132, 46, 28, 77, 142, MOT_7, MILIEU, CLAIR, "Démo");
-        mot_touche(B_RENOMMER, 104, 132, 56, 28, 132, 142, MOT_7, MILIEU, CLAIR, "Renommer");
-        mot_touche(B_SUPPR_PROJET, 162, 132, 54, 28, 189, 142, MOT_7, MILIEU, CLAIR, "Supprimer");
+        mot_touche(B_NOUVEAU, 4, 132, 28, 28, 6, 142, MOT_7, GAUCHE, CLAIR, "Nouveau");
+        mot_touche(B_DEMO, 33, 132, 36, 28, 51, 142, MOT_7, MILIEU, CLAIR, "Démo");
+        mot_touche(B_DU_MAC, 71, 132, 46, 28, 94, 142, MOT_7, MILIEU, CLAIR, "Du Mac");
+        mot_touche(B_RENOMMER, 119, 132, 49, 28, 145, 142, MOT_7, MILIEU, CLAIR, "Renommer");
+        mot_touche(B_SUPPR_PROJET, 170, 132, 47, 28, 193, 142, MOT_7, MILIEU, CLAIR, "Supprimer");
     }
     else
     {
@@ -293,15 +295,17 @@ static void reglages_ecran(void)
 }
 
 // L'écran du haut de Projet : les disques de la carte, celui qu'on a choisi (à défaut le projet ouvert) sorti de sa pochette ; la
-// bouteille pendant que le morceau part au Mac. La liste du jeu ne sait d'un projet que son fichier et son nom : le tempo, la
+// bouteille pendant que le morceau part au Mac, ou qu'il en vient (elle revient de l'horizon). La liste du jeu ne sait d'un projet que son fichier et son nom : le tempo, la
 // tonalité et le tour du disque ne sont donnés qu'au projet ouvert.
 static void haut_projet(void)
 {
     int pour_cent;
-    if (atelier_occupe() && atelier_etat(&pour_cent) == ATELIER_ENVOIE)
+    const int e = atelier_etat(&pour_cent);
+    if (e == ATELIER_ENVOIE || e == ATELIER_ARRIVE)
     {
-        const etat_t E = { .v = { (int16_t)pour_cent }, .actif = -1, .piste = -1, .nom = P->nom };
-        if (haut_du(dessin_bouteille, &E, sig_texte(0, P->nom), true))
+        const char *nom = e == ATELIER_ARRIVE ? atelier_nom() : P->nom;
+        const etat_t E = { .v = { (int16_t)pour_cent, e == ATELIER_ARRIVE }, .actif = -1, .piste = -1, .nom = nom };
+        if (haut_du(dessin_bouteille, &E, sig_texte(0, nom), true))
             haut_dessin(dessin_bouteille, &E);
         bande_morceau();
         return;

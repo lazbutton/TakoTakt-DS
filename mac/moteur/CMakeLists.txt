@@ -218,6 +218,13 @@ set_target_properties(atelier-fausse-ds PROPERTIES C_STANDARD 11 C_EXTENSIONS ON
 target_compile_definitions(atelier-fausse-ds PRIVATE ESSAI_HOTE SAMPLES)
 target_compile_options(atelier-fausse-ds PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
 target_link_options(atelier-fausse-ds PRIVATE -Wl,-S)
+# Et celle qui attend un morceau du Mac (« recevoir ds », essais/recevoir.c) : ce que la DS en fait, sa carte dans un dossier.
+add_executable(atelier-ds-qui-attend ${DS_RACINE}/essais/recevoir.c ${SOURCES_COEUR})
+set_target_properties(atelier-ds-qui-attend PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+target_include_directories(atelier-ds-qui-attend PRIVATE ${DS_RACINE}/essais/hote)
+target_compile_definitions(atelier-ds-qui-attend PRIVATE ESSAI_HOTE SAMPLES)
+target_compile_options(atelier-ds-qui-attend PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
+target_link_options(atelier-ds-qui-attend PRIVATE -Wl,-S)
 
 # Le plugin d'essai (S203), seul plugin que chargent les essais : de vrais paquets .vst3, sous build/. Un même fichier, une
 # façon de se tenir par paquet. Sans les vérificateurs : le code d'un plugin n'est jamais le nôtre.

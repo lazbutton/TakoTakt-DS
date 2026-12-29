@@ -31,6 +31,7 @@ import { Recus } from './recus';
 import { couperLeReseau, fermerLaPage, fermerLaSession } from './securite';
 import { cleDeTelemetrie, presse } from './telemetrie';
 import { Aquarium } from './aquarium';
+import { Prise } from './prise';
 import { VersDs } from './vers-ds';
 import { Wifi } from './wifi';
 
@@ -183,6 +184,9 @@ const morceaux = new Morceaux({
   journal: (texte) => process.stderr.write(texte),
 });
 
+/** Le port des DS, que se partagent ce qu'elles envoient et ce qu'on leur envoie. */
+const prise = enEssai() ? new Prise(Number(env('ATELIER_WIFI') ?? 0), Number(env('ATELIER_PERTES') ?? 0)) : new Prise();
+
 const wifi = new Wifi({
   dossier: join(app.getPath('userData'), 'from-ds'),
   juger: async (chemin) => {
@@ -190,7 +194,7 @@ const wifi = new Wifi({
     return r.ok || r.raison !== 'illisible';
   },
   change: (etat) => dire(CANAUX.dsWifiChange, etat),
-  essai: enEssai() ? Number(env('ATELIER_WIFI') ?? 0) : undefined,
+  prise,
 });
 
 const versDs = new VersDs({
@@ -198,6 +202,7 @@ const versDs = new VersDs({
   travail,
   volumes,
   change: (etat) => dire(CANAUX.versDsChange, etat),
+  prise,
   arret: arret.signal,
 });
 

@@ -12,6 +12,7 @@
 // cible de Compo sous 24 × 22), et des milliers d'actions au hasard. Les
 // captures vont dans essais/captures/.
 
+#include <errno.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -2315,6 +2316,152 @@ static void essai_au_mac(void)
     verifier_ecrans();
 }
 
+// Du Mac : la DS attend, le morceau et son sample arrivent, se rangent à côté des autres, et sont choisis dans la liste.
+static const char *recevoir_du_mac(int images)
+{
+    toucher(W_BOUTON, B_SUITE);
+    toucher(W_BOUTON, B_DU_MAC);
+    for (int i = 0; i < images && atelier_occupe(); i++)
+        attendre(1);
+    attendre(1);
+    return ui_essai_message();
+}
+
+typedef struct { uint8_t o[120000]; uint32_t n; } son_du_mac_t;
+static bool son_du_mac_ajouter(void *ctx, const void *o, uint32_t n)
+{
+    son_du_mac_t *s = ctx;
+    memcpy(s->o + s->n, o, n);
+    s->n += n;
+    return true;
+}
+
+static void essai_du_mac(void)
+{
+    titre("Projet › Du Mac : le bouton, l'attente, l'arrêt");
+    demarrer();
+    P.horloge = P.envoi_horloge = 0;
+    toucher(W_ONGLET, PAGE_REGLAGES);
+    toucher(W_SECTION, SECTION_PROJET);
+    C.wifi = 2;
+    strcpy(C.ssid, "Studio-DS");
+    toucher(W_BOUTON, B_SUITE);
+    VERIFIER(present(W_BOUTON, B_DU_MAC), "pas de bouton Du Mac");
+    cibles_compo("Réglages, Projet, •••");
+    verifier_ecrans();
+    capture("projet-suite");
+    seq_lecture();
+    toucher(W_BOUTON, B_DU_MAC);
+    attendre(3);
+    VERIFIER(atelier_etat(NULL) == ATELIER_ATTEND && atelier_recoit() && seq_joue(), "elle n'attend pas : %d", atelier_etat(NULL));
+    VERIFIER(strstr(ui_essai_message(), "dans l'Atelier") && present(W_BOUTON, B_AU_MAC_ARRETER) && !present(W_BOUTON, B_ENREGISTRER),
+             "« %s »", ui_essai_message());
+    cibles_compo("Réglages, Projet, en attendant le Mac");
+    verifier_ecrans();
+    capture("projet-attend-atelier");
+    toucher(W_BOUTON, B_AU_MAC_ARRETER);
+    VERIFIER(!atelier_occupe() && strstr(ui_essai_message(), "Réception arrêtée") && present(W_BOUTON, B_ENREGISTRER), "« %s »", ui_essai_message());
+
+    titre("Projet › Du Mac : un morceau et son sample, à côté des autres");
+    static son_du_mac_t son;
+    static int16_t trames[40000];
+    for (int i = 0; i < 40000; i++)
+        trames[i] = (int16_t)((uint32_t)i * 977u);
+    fson_sample_t forme = { .frequence = FSON_FREQ_BASSE, .canaux = 1, .nb_zones = 1,
+                            .zones = { { .racine = 60, .derniere = 127, .tete = 39000, .boucle = 1000 } } };
+    fson_son_t x = { .nom = "Nappe", .patch = &PREREGLAGES[2].patch, .sample = &forme, .zones = { trames } };
+    son.n = 0;
+    VERIFIER(fson_ecrire(&x, son_du_mac_ajouter, &son) == FSON_OK, "le son du Mac");
+    char f[FICHIER_MAX];
+    static projet_t q;
+    projet_defaut(&q);
+    memset(q.nom, 0, sizeof(q.nom));
+    strcpy(q.nom, "Moon");
+    strcpy(q.samples[2], "nappe");
+    // Il y a déjà un « Moon », et cinq autres : la liste descend jusqu'au nouveau.
+    static projet_t la;
+    la = q;
+    la.tempo = 90;
+    stockage_enregistrer("", &la, f);
+    static const char *const AUTRES[] = { "After", "Demo", "Hangar", "Magnet", "Zinc" };
+    for (int i = 0; i < 5; i++)
+    {
+        strcpy(la.nom, AUTRES[i]);
+        stockage_enregistrer("", &la, f);
+    }
+    const int nb = faux_carte_nb();
+    faux_atelier(FAUX_ATELIER_ENVOIE);
+    faux_atelier_a(&q, "nappe", son.o, son.n);
+    toucher(W_BOUTON, B_SUITE);
+    toucher(W_BOUTON, B_DU_MAC);
+    int vu = 0, avant = 0;
+    for (int i = 0; i < 2000 && atelier_occupe(); i++)
+    {
+        int pour_cent;
+        const int e = atelier_etat(&pour_cent);
+        VERIFIER(pour_cent >= avant, "de %d à %d %%", avant, pour_cent);
+        avant = pour_cent;
+        if (e == ATELIER_ARRIVE && !vu && pour_cent > 40 && ++vu)
+        {
+            verifier_ecrans();
+            cibles_compo("Réglages, Projet, pendant qu'un morceau arrive");
+            capture("projet-de-atelier");
+            touche(KEY_START);
+            VERIFIER(!seq_joue(), "la lecture part pendant que la carte s'écrit");
+        }
+        attendre(1);
+    }
+    attendre(1);
+    VERIFIER(vu && strstr(ui_essai_message(), "« Moon » reçu du Mac") && faux_atelier_fin() == ARRIVEE_RANGEE, "« %s », %d", ui_essai_message(), faux_atelier_fin());
+    static projet_t lu;
+    VERIFIER(faux_carte_nb() == nb + 1 && stockage_charger("moon_2", &lu) && lu.tempo == q.tempo && !strcmp(lu.samples[2], "nappe")
+             && stockage_charger("moon", &lu) && lu.tempo == 90, "%d projets", faux_carte_nb());
+    son_ouvert_t o;
+    VERIFIER(stockage_son_ouvrir("nappe", &o) && o.octets == son.n, "son sample n'est pas sur la carte");
+    attendre(120);
+    verifier_ecrans();
+    capture("projet-du-mac");
+    // Il est choisi, la croix dessus : Ouvrir l'ouvre, son sample chargé.
+    toucher(W_BOUTON, B_CHARGER);
+    toucher(W_BOUTON, B_CHARGER);
+    attendre(3);
+    VERIFIER(!strcmp(C.fichier, "moon_2") && !strcmp(P.nom, "Moon") && P.tempo == q.tempo, "ouvert : « %s », « %s »", C.fichier, P.nom);
+    verifier_ecrans();
+
+    titre("Projet › Du Mac : la carte pleine, un morceau illisible, le Mac qui se tait, personne, un ensemble");
+    const int combien = faux_carte_nb();
+    P.samples[2][0] = 0;
+    stockage_son_supprimer("nappe");
+    faux_atelier_a(&q, "nappe", son.o, son.n);
+    faux_carte_pleine = ENOSPC;
+    VERIFIER(strstr(recevoir_du_mac(2000), "pleine") && faux_atelier_fin() == ARRIVEE_CARTE_PLEINE, "« %s »", ui_essai_message());
+    faux_atelier_a(&q, "nappe", son.o, son.n);
+    faux_carte_pleine = EIO;
+    VERIFIER(strstr(recevoir_du_mac(2000), "Échec de l'écriture") && faux_atelier_fin() == ARRIVEE_CARTE_RATE, "« %s »", ui_essai_message());
+    faux_carte_pleine = 0;
+    la = q;
+    la.version = PROJET_VERSION + 1;
+    faux_atelier_a(&la, NULL, NULL, 0);
+    VERIFIER(strstr(recevoir_du_mac(2000), "ne sait pas le lire") && faux_atelier_fin() == ARRIVEE_REFUSEE, "« %s »", ui_essai_message());
+    faux_atelier(FAUX_ATELIER_ENVOIE_ET_SE_TAIT);
+    faux_atelier_a(&q, "nappe", son.o, son.n);
+    VERIFIER(strstr(recevoir_du_mac(2000), "ne répond plus"), "« %s »", ui_essai_message());
+    VERIFIER(faux_carte_nb() == combien && !stockage_son_ouvrir("nappe", &o), "il en reste sur la carte");
+    faux_atelier(FAUX_ATELIER_ENVOIE);
+    faux_atelier_a(&q, NULL, NULL, 0);
+    VERIFIER(ensemble_mener(false), "l'ensemble ne part pas");
+    VERIFIER(strstr(recevoir_du_mac(5), "Quitte d'abord") && !atelier_occupe(), "« %s »", ui_essai_message());
+    ensemble_quitter();
+    attendre(2);
+    toucher(W_BOUTON, B_SUITE);
+    faux_carte(false);
+    VERIFIER(strstr(recevoir_du_mac(5), "Pas de carte") && !atelier_occupe(), "« %s »", ui_essai_message());
+    faux_carte(true);
+    faux_atelier(FAUX_ATELIER_ABSENT);
+    attendre(2);
+    verifier_ecrans();
+}
+
 static void essai_reseau(void)
 {
     titre("Réglages › MIDI : Wi-Fi et session (simulés)");
@@ -4084,6 +4231,7 @@ int main(int argc, char **argv)
     essai_clavier_accords();
     essai_projets();
     essai_au_mac();
+    essai_du_mac();
     essai_reseau();
     essai_ensemble();
     essai_miroir();

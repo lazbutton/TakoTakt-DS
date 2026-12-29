@@ -650,9 +650,13 @@ export interface ReponseVersDs {
   /** Rien n'est écrit : « lourd », les samples ne tiennent pas dans une DS ; le reste dit une demande qui se tient mal. */
   readonly refus?: string;
   readonly fichier?: string;
+  /** Tel que la DS le montrera. */
+  readonly nom?: string;
   /** Par place ; null : elle est vide. « ecart » : ce qui sépare le son de celui d'ici, en %. */
   readonly pistes?: readonly ({ readonly ecart: number; readonly sample?: string } | null)[];
   readonly sons?: readonly string[];
+  /** De chaque son, ce que la DS en joue (fson_empreinte), en hexadécimal : elle reconnaît ceux que sa carte a déjà. */
+  readonly empreintes?: readonly string[];
   readonly poids?: number;
   /** De combien tout a baissé, en dB, pour que le plus fort tienne. */
   readonly baisse?: number;

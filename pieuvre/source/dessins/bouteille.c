@@ -1,6 +1,7 @@
 // PENDANT QU'ON ENVOIE LE MORCEAU : une bouteille à la mer, un message dedans (`maquette/dessins/bouteille.js`). Elle part du bord, tout
 // près, et s'éloigne avec ce qui est fait ; à 100 elle passe l'horizon, et il n'y reste qu'un éclat.
 // Porté et non cuit : il dépend de deux choses, le temps et ce qui est fait. v[0] : de 0 à 100 ; `nom` : le morceau. Il vit d'`horloge`.
+// v[1] : c'est le Mac qui envoie (S652, pas dans la maquette) : la même bouteille, qui vient de l'horizon jusqu'à nous, sans sillage.
 #include "dessins.h"
 
 #define MER PT(9)
@@ -68,18 +69,18 @@ static void vagues(const vue_t *V, int p)
 
 void dessin_bouteille(const vue_t *V, const etat_t *E, const musique_t *M)
 {
-    const int fait = borne(E->v[0], 0, 100), f = (fait * 256 + 50) / 100, p = (int)(M->horloge % (uint32_t)BOUCLE), demi = racine_p(f), loin = racine_p(f * demi >> 8), k = mel(PART(1.5), PART(0.16), loin); char t[48];      // f puissance 3/4
+    const int fait = borne(E->v[0], 0, 100), vient = E->v[1], f = ((vient ? 100 - fait : fait) * 256 + 50) / 100, p = (int)(M->horloge % (uint32_t)BOUCLE), demi = racine_p(f), loin = racine_p(f * demi >> 8), k = mel(PART(1.5), PART(0.16), loin); char t[48];      // f puissance 3/4
     const pt_t ici = route(f);
     ligne(V, 0, MER, PT(127), MER, GRIS(6)); vagues(V, p);
     // son sillage : là d'où elle vient
-    for (int i = 0, u; (u = i * 1475 / 128) < f - fois(k, PART(0.12)) - PART(0.03); i++) { const pt_t q = route(u); grain(V, q.x, q.y, GRIS(11)); }
-    if (fait < 100) bouteille(V, ici.x, ici.y + (((sinus(p * 32) * PT(1.2)) >> 14) * k >> 8), k, TOUR(0.03) + ((sinus(p * 16) * TOUR(0.025)) >> 14), p * 16);
+    for (int i = 0, u; !vient && (u = i * 1475 / 128) < f - fois(k, PART(0.12)) - PART(0.03); i++) { const pt_t q = route(u); grain(V, q.x, q.y, GRIS(11)); }
+    if (fait < 100 || vient) bouteille(V, ici.x, ici.y + (((sinus(p * 32) * PT(1.2)) >> 14) * k >> 8), k, TOUR(0.03) + ((sinus(p * 16) * TOUR(0.025)) >> 14), p * 16);
     else
     {   // passée : un éclat, là où on l'a perdue de vue
         const pt_t O = route(256); const int n = PART(0.6) + ((cosinus(p * 64) * PART(0.4)) >> 14); grain(V, O.x, O.y, GRIS(15));
         static const int8_t B[4][3] = { { 1, 0, 8 }, { -1, 0, 8 }, { 0, -1, 7 }, { 0, 1, 7 } };
         for (int i = 0; i < 4; i++) { const int l = mel(PT(4), PT(B[i][2]), n), a = B[i][0], b = B[i][1]; ligne(V, O.x + a * PT(3), O.y + b * PT(3), O.x + a * l, O.y + b * l, GRIS(15)); grain(V, O.x + (i & 1 ? -PT(3) : PT(3)), O.y + (i & 2 ? PT(3) : -PT(3)), GRIS(9)); }
     }
-    texte(V, 3, PT(62), PT(18), "EXPORT", GRIS(15)); if (E->nom) { bref(t, sizeof t, E->nom, 62); texte(V, 0, PT(63), PT(35), t, GRIS(8)); }
+    texte(V, 3, PT(62), PT(18), vient ? "IMPORT" : "EXPORT", GRIS(15)); if (E->nom) { bref(t, sizeof t, E->nom, 62); texte(V, 0, PT(63), PT(35), t, GRIS(8)); }
     texte(V, 4, PT(62), PT(45), nombre(t, fait, false), GRIS(15));
 }

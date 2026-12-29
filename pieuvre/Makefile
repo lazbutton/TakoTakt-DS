@@ -18,7 +18,7 @@ ifneq ($(MESURE),)
 NAME		:= takotakt-pieuvre-mesure$(MESURE)$(addprefix -page,$(PAGE))$(addprefix -profil,$(PROFIL))
 GAME_TITLE	:= Pieuvre mesure $(MESURE)
 GAME_SUBTITLE	:= Demo lancee au demarrage
-DEFINES		:= -DMESURE=$(MESURE) $(addprefix -DMESURE_PAGE=,$(PAGE)) $(addprefix -DMESURE_PROFIL=,$(PROFIL))
+DEFINES		:= -DMESURE=$(MESURE) -DPORT_COLIS=5019 $(addprefix -DMESURE_PAGE=,$(PAGE)) $(addprefix -DMESURE_PROFIL=,$(PROFIL))
 else ifeq ($(SAUTS),1)
 NAME		:= takotakt-pieuvre-sauts
 GAME_TITLE	:= Pieuvre sauts

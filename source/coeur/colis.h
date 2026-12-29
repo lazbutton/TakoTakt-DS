@@ -12,13 +12,19 @@
 // reçus et envoie ceux qu'il rend ; les octets d'un son lui viennent de « lire ».
 // L'autre bout est mac/app/src/principal/colis.ts. Les paquets, à l'octet près,
 // sont dans colis.c.
+//
+// Dans l'autre sens (arrivee_t, plus bas), la DS vient prendre aussi : elle dit
+// qu'elle attend un morceau, l'Atelier propose le sien, et elle en demande les
+// octets, une fenêtre à la fois.
 
 #ifndef COLIS_H
 #define COLIS_H
 
 #include "projet.h"
 
+#ifndef PORT_COLIS
 #define PORT_COLIS 5009         // celui où l'Atelier écoute ; la DS y répond aussi
+#endif
 #define COLIS_MORCEAU 1024      // octets d'un fichier par paquet : deux secteurs de la carte
 #define COLIS_ENTETE 16
 #define COLIS_PAQUET (COLIS_ENTETE + COLIS_MORCEAU)
@@ -106,5 +112,95 @@ static inline bool colis_actif(const colis_t *c)
 
 // Où il en est, de 0 à 100.
 int colis_pour_cent(const colis_t *c);
+
+// ---- Dans l'autre sens : un projet et ses sons viennent de l'Atelier.
+//
+// La DS ne le fait que si son utilisateur l'a demandé. Elle dit alors qu'elle
+// attend (toutes les COLIS_OFFRE_MS, à l'adresse du Mac et à tout le réseau),
+// avec un jeton tiré pour cette fois ; l'Atelier lui propose un morceau, sous ce
+// jeton ; elle en demande les fichiers, comme l'Atelier demande les siens. Elle
+// décide de tout : ce qu'elle prend, dans quel ordre, et quand. Une fenêtre
+// pleine s'écrit avant que la suivante ne se demande : rien n'arrive pendant
+// qu'elle est à la carte. À la fin, elle dit comment cela s'est passé.
+//
+// Rien de ce qui vient du réseau n'est cru : ni une taille, ni un nom, ni une
+// place. Ce module borne tout ; ranger est à vers_atelier.c et stockage.c.
+
+#define ARRIVEE_PATIENCE_MS 300000      // on attend l'Atelier : le temps d'y aller
+#define ARRIVEE_FENETRE (COLIS_FENETRE * COLIS_MORCEAU)
+
+typedef struct
+{
+    char nom[FICHIER_MAX];      // sans extension ; projet_fichier_valide
+    uint32_t octets;
+    uint32_t crc;               // fson_crc du fichier entier
+    uint32_t empreinte;         // d'un son : fson_empreinte ; la carte a peut-être déjà le même
+} arrivee_fichier_t;
+
+enum
+{
+    ARRIVEE_RIEN,
+    ARRIVEE_PRETE,      // la DS attend qu'un Atelier propose
+    ARRIVEE_PROPOSEE,   // il a proposé : à arrivee_demander de commencer
+    ARRIVEE_EN_COURS,   // une fenêtre arrive
+    ARRIVEE_PLEINE,     // elle est là : à écrire, puis arrivee_suivante
+    ARRIVEE_ENTIERE,    // le fichier est fini : au suivant, ou arrivee_finir
+    ARRIVEE_FINIE,      // dit à l'Atelier
+    ARRIVEE_PERSONNE,   // aucun Atelier n'a proposé
+    ARRIVEE_PERDUE,     // il s'est tu en route, ou l'a arrêté
+};
+
+// Ce que la DS en dit à la fin.
+enum { ARRIVEE_RANGEE = 1, ARRIVEE_REFUSEE, ARRIVEE_CARTE_PLEINE, ARRIVEE_CARTE_RATE };
+
+typedef struct
+{
+    int etat;                   // ARRIVEE_…
+    uint32_t jeton;
+    char console[NOM_MAX];
+    char nom[NOM_MAX];          // celui du morceau, tel qu'il s'écrit
+    int nb;                     // les fichiers proposés : le projet (0), puis ses sons
+    arrivee_fichier_t fichiers[COLIS_FICHIERS_MAX];
+    uint8_t *fenetre;           // prêtée, ARRIVEE_FENETRE octets
+    int fichier;                // celui qui arrive
+    uint32_t position, n;       // la fenêtre : où elle commence, ce qu'elle tient
+    uint32_t manquent;          // ses morceaux qui ne sont pas là
+    int demandes, dernier;      // de la dernière demande : combien, et le rang du dernier
+    uint8_t ecart;              // les ms entre deux morceaux
+    uint32_t acquis, total;
+    uint64_t t_debut, t_dit, t_vu, t_mac;
+    uint8_t adieux;             // ce qu'il reste à redire : « fini », ou « arrêté »
+    uint8_t fin;                // ARRIVEE_RANGEE… ; 0 : arrêté
+    char range[FICHIER_MAX];    // le nom du morceau sur la carte
+} arrivee_t;
+
+// Attendre un morceau, sous ce jeton (au hasard) ; « fenetre » est prêtée
+// jusqu'à la fin.
+void arrivee_attendre(arrivee_t *a, uint32_t jeton, const char *console, uint8_t *fenetre, uint64_t t);
+// Le prochain paquet à envoyer à t : sa longueur, 0 s'il n'y en a pas maintenant.
+int arrivee_paquet(arrivee_t *a, uint64_t t, uint8_t buf[COLIS_PAQUET]);
+// Un paquet arrivé à t ; vrai s'il vient d'un Atelier qui parle à cette DS.
+bool arrivee_recevoir(arrivee_t *a, const uint8_t *buf, int len, uint64_t t);
+// Demander ce fichier, du début (PROPOSEE ou ENTIERE) ; un fichier qu'on laisse
+// ne compte plus dans l'avancement.
+void arrivee_demander(arrivee_t *a, int fichier, uint64_t t);
+void arrivee_laisser(arrivee_t *a, int fichier);
+// La fenêtre pleine est écrite : la suivante, ou ENTIERE.
+void arrivee_suivante(arrivee_t *a, uint64_t t);
+// C'est fini : l'Atelier apprend comment, et sous quel nom le morceau est rangé.
+void arrivee_finir(arrivee_t *a, int fin, const char *range);
+// L'utilisateur l'arrête, ou en a vu la fin.
+void arrivee_arreter(arrivee_t *a);
+
+static inline bool arrivee_active(const arrivee_t *a)
+{
+    return a->etat >= ARRIVEE_PRETE && a->etat <= ARRIVEE_ENTIERE;
+}
+// Personne n'a encore proposé : ce qu'elle dit va à tout le réseau.
+static inline bool arrivee_a_tous(const arrivee_t *a)
+{
+    return a->etat == ARRIVEE_PRETE;
+}
+int arrivee_pour_cent(const arrivee_t *a);
 
 #endif

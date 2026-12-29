@@ -7,6 +7,7 @@
 //                              dupliqués, supprimés, marqués d'un favori ou d'une étiquette)
 // takotakt/import/             des WAV que le Lab peut prendre
 // takotakt/rendus/             les morceaux rendus en WAV
+// takotakt/arrive/             un morceau en train d'arriver du Mac ; n'y reste jamais
 //
 // Le nom d'un fichier est celui de son projet en snake_case
 // (projet_fichier_de : « Mon morceau » dans mon_morceau.sds, une copie du
@@ -16,6 +17,7 @@
 // et les fichiers numérotés (0001.sds), renommés d'après leur projet.
 
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -230,6 +232,7 @@ bool stockage_init(void)
             rename(ancien, nouveau);
     }
     reprendre_numerotes();
+    stockage_arrivee_finir();
     return true;
 }
 
@@ -536,6 +539,137 @@ bool stockage_son_marquer(const char *fichier, uint8_t favori, const char *etiqu
     }
     ok = close(s.f) == 0 && ok;
     return ok && (ou || recopier_son(fichier, fichier, &e));
+}
+
+// Un morceau qui arrive du Mac
+
+// Ce qu'on vient de ranger : le projet (vide tant qu'il ne l'est pas), puis ses
+// sons. Écrit avant chaque fichier qui prend sa place : au démarrage, un projet
+// qui n'y est pas dit une coupure, et les sons d'ici sont à ôter.
+static char arrives[1 + COLIS_SONS_MAX][FICHIER_MAX];
+static int nb_arrives;
+
+static bool chemin_arrivee(char *buf, size_t n, const char *nom)
+{
+    int l = snprintf(buf, n, "%s/arrive%s%s", dossier, nom[0] ? "/" : "", nom);
+    return l > 0 && (size_t)l < n;
+}
+
+static bool chemin_arrivee_son(char *buf, size_t n, int rang)
+{
+    char nom[16];
+    snprintf(nom, sizeof(nom), "%d.tmp", rang);
+    return chemin_arrivee(buf, n, nom);
+}
+
+static bool noter_arrives(void)
+{
+    char ch[CHEMIN_MAX];
+    return chemin_arrivee(ch, sizeof(ch), "journal") && ecrire(ch, arrives, sizeof(arrives));
+}
+
+bool stockage_arrivee_ouvrir(int n, son_ouvert_t *s)
+{
+    char ch[CHEMIN_MAX];
+    if (!pret || !chemin_arrivee(ch, sizeof(ch), ""))
+        return false;
+    mkdir(ch, 0777);
+    if (!chemin_arrivee_son(ch, sizeof(ch), n))
+        return false;
+    memset(s, 0, sizeof(*s));
+    s->f = open(ch, O_RDWR | O_CREAT | O_TRUNC, 0666);
+    return s->f >= 0;
+}
+
+bool stockage_arrivee_ecrire(son_ouvert_t *s, const void *octets, uint32_t n)
+{
+    errno = 0;
+    if (!poser(s, s->octets, octets, n))
+    {
+        // Une écriture trop courte, sans autre raison : plus de place.
+        if (!errno)
+            errno = ENOSPC;
+        return false;
+    }
+    s->octets += n;
+    return true;
+}
+
+bool stockage_arrivee_ranger_son(int n, const char *voulu, char nom[FICHIER_MAX])
+{
+    char de[CHEMIN_MAX], vers[CHEMIN_MAX], libre[FICHIER_MAX] = { 0 };
+    if (nb_arrives >= COLIS_SONS_MAX || !projet_fichier_valide(voulu))
+        return false;
+    strcpy(libre, voulu);
+    if (son_pris(libre, NULL) && !projet_fichier_choisir(voulu, "", son_pris, NULL, libre))
+        return false;
+    memset(arrives[1 + nb_arrives], 0, FICHIER_MAX);
+    strcpy(arrives[1 + nb_arrives++], libre);
+    if (!noter_arrives() || !chemin_arrivee_son(de, sizeof(de), n) || !chemin_son(vers, sizeof(vers), libre, "")
+        || rename(de, vers) != 0)
+        return false;
+    strcpy(nom, libre);
+    return true;
+}
+
+bool stockage_arrivee_ranger_projet(const projet_t *p, char fichier[FICHIER_MAX])
+{
+    char ch[CHEMIN_MAX];
+    // Celui que prendra stockage_enregistrer : rien n'écrit la carte entre les deux.
+    if (!pret || !projet_fichier_choisir(p->nom, "", fichier_pris, NULL, arrives[0])
+        || !chemin_arrivee(ch, sizeof(ch), ""))
+        return false;
+    mkdir(ch, 0777);
+    return noter_arrives() && stockage_enregistrer("", p, fichier);
+}
+
+static bool lire_journal(const char *nom)
+{
+    char ch[CHEMIN_MAX];
+    FILE *f = chemin_arrivee(ch, sizeof(ch), nom) ? fopen(ch, "rb") : NULL;
+    const bool entier = f && fread(arrives, 1, sizeof(arrives), f) == sizeof(arrives);
+    if (f)
+        fclose(f);
+    for (int i = 0; i <= COLIS_SONS_MAX; i++)
+        if (!entier || !memchr(arrives[i], 0, FICHIER_MAX))
+            memset(arrives[i], 0, FICHIER_MAX);
+    return entier;
+}
+
+void stockage_arrivee_finir(void)
+{
+    char ici[CHEMIN_MAX], a[CHEMIN_MAX + 8];
+    memset(arrives, 0, sizeof(arrives));
+    nb_arrives = 0;
+    if (!pret || !chemin_arrivee(ici, sizeof(ici), "") || !existe(ici))
+        return;
+    // Le journal ; coupé pendant qu'il se remplaçait, le neuf, encore à côté.
+    if (!lire_journal("journal"))
+        lire_journal("journal.tmp");
+    if (!stockage_existe(arrives[0]))
+    {
+        // Le projet n'est pas là, ou pas entier : ce qu'il nommait s'en va avec lui.
+        for (int i = 1; i <= COLIS_SONS_MAX; i++)
+            if (arrives[i][0])
+                stockage_son_supprimer(arrives[i]);
+        if (projet_fichier_valide(arrives[0]) && chemin(ici, sizeof(ici), arrives[0]))
+        {
+            snprintf(a, sizeof(a), "%s.tmp", ici);
+            if (existe(a))
+                remove(a);
+        }
+    }
+    memset(arrives, 0, sizeof(arrives));
+    for (int i = 0; i < COLIS_FICHIERS_MAX; i++)
+        if (chemin_arrivee_son(a, sizeof(a), i) && existe(a))
+            remove(a);
+    // Le journal en dernier : coupé ici, tout recommence.
+    if (chemin_arrivee(a, sizeof(a), "journal.tmp") && existe(a))
+        remove(a);
+    if (chemin_arrivee(a, sizeof(a), "journal") && existe(a))
+        remove(a);
+    chemin_arrivee(ici, sizeof(ici), "");
+    rmdir(ici);
 }
 
 // Un nom de fichier (ou de dossier) sans danger, extension comprise.
