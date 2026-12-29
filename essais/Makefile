@@ -96,6 +96,22 @@ court: passe_reglages
 clean: efface_reglages
 .PHONY: passe_reglages efface_reglages
 
+# Les sons de la fabrique (source/coeur/fabrique.h) : « ./fabrique voir », leurs
+# mesures ; « ./fabrique ecouter », chacun en WAV (fabrique-sons/).
+fabrique: fabrique.c $(SRC_SYNTHE) $(wildcard $(COEUR)/*.h)
+	cc $(OPTIONS) -O2 -o $@ fabrique.c $(SRC_SYNTHE) -lm
+
+passe_fabrique: fabrique
+	./fabrique
+
+efface_fabrique:
+	rm -rf fabrique fabrique-sons
+
+tout: passe_fabrique
+court: passe_fabrique
+clean: efface_fabrique
+.PHONY: passe_fabrique efface_fabrique
+
 # Le fichier .son (source/coeur/fichier_son.c). « make -C essais » le passe
 # avec les autres.
 fichier_son: fichier_son.c $(SRC_COEUR) $(wildcard $(COEUR)/*.h)

@@ -510,7 +510,7 @@ static place_t nuage_place_geste(int g);
 static void nuage_dessiner(void);
 static void nuage_toucher(int px, int py);
 static void nuage_geste(int g, bool tenu);
-// La batterie (segments_sons, choisir_son, nom_son_fut, page_son_batterie, haut_son_batterie, la vue des sons)
+// La batterie (ligne_du_fut, choisir_son, nom_son_fut, page_son_batterie, haut_son_batterie, la vue des sons)
 static bool futs_segment(void);
 static bool futs_au_sample(int fut);
 static void futs_modele(int fut);
@@ -2135,32 +2135,6 @@ static void page_pas_batterie(void)
     bouton_p(B_EFFACER, 222, PANNEAU_Y, 30, PANNEAU_H, ICONE_CORBEILLE, NULL, STYLE_DANGER, &POLICE_TEXTE, 4);
 }
 
-// Page Son : les sons du fût choisi (six pour le kick, cinq pour les
-// autres), en segments sous les fûts. Un toucher en choisit un (recalculé,
-// puis entendu). Après eux, quand le fragment des fûts le donne (ui_futs.h) :
-// « Sample », choisi quand le fût joue le sien.
-static void segments_sons(int x, int y, int l)
-{
-    const int h = 22, f = U.fut, modeles = nb_modeles_fut(f), nb = modeles + futs_segment();
-    const bool au_sample = futs_au_sample(f);
-    int m = borner(P->batterie.modele[f], 0, modeles - 1);
-    support_debut(x, y, l, h, 5, C_PANNEAU, 0);
-    for (int k = 0; k < nb; k++)
-    {
-        int xa = x + k * l / nb, sl = x + (k + 1) * l / nb - xa, id = k < modeles ? B_SON_FUT + k : B_FUT_SAMPLE;
-        ajouter(W_BOUTON, id, xa, y, sl, h);
-        bool choisi = k < modeles ? k == m && !au_sample : au_sample, foc = focus(W_BOUTON, id);
-        if (!zone(cle(W_BOUTON, id), sig(sig(sig(sig(sig(f, k), choisi), foc), xa), sl)))
-            continue;
-        sous(xa, y, sl, h);
-        fond_segment(xa, y, sl, h, choisi, foc ? C_BLANC : 0);
-        tx_c(xa, base_centree(y, h, &POLICE_PETITE), sl, &POLICE_PETITE, choisi ? C_TEXTE : C_LEGENDE,
-             k < modeles ? NOMS_MODELES[f][k] : "Sample");
-        d_clip_tout();
-    }
-    support_fin();
-}
-
 // Un son du fût choisi : recalculé s'il change (quelques ms), puis entendu.
 static void choisir_son(int m)
 {
@@ -2648,24 +2622,41 @@ static bool vue_ouverte(void)
     return *vue_des_sons() && (!batterie_choisie() || futs_vue());
 }
 
-// Sa première page : pour un fût, la carte seule.
+// Sa première page : pour un fût, celle de ses sons à lui (ses modèles), qui
+// prennent la place des derniers préréglages (il y en a bien plus : essais.c
+// le vérifie) ; la carte garde les siennes.
+#define PAGES_MODELES ((NB_MODELES_FUT + SONS_PAGE - 1) / SONS_PAGE)
 static int premiere_page_sons(void)
 {
-    return batterie_choisie() ? pages_usine() : 0;
+    return batterie_choisie() ? pages_usine() - PAGES_MODELES : 0;
 }
 
 // La place du son i de la page, −1 s'il n'y en a pas ; et la page d'une place.
+// (La batterie choisie, une place d'avant la carte est un modèle du fût.)
+static int nb_usine(void)
+{
+    return batterie_choisie() ? nb_modeles_fut(U.fut) : NB_PREREGLAGES;
+}
+
 static int place_dans_page(int page, int i)
 {
-    int k = page * SONS_PAGE + i, u = pages_usine() * SONS_PAGE;
-    if (k < u)
-        return k < NB_PREREGLAGES ? k : -1;
-    return k - u < nb_sons_lab() ? NB_PREREGLAGES + k - u : -1;
+    const int u = pages_usine() * SONS_PAGE;
+    int k = page * SONS_PAGE + i;
+    if (k >= u)
+        return k - u < nb_sons_lab() ? NB_PREREGLAGES + k - u : -1;
+    k -= premiere_page_sons() * SONS_PAGE;
+    return k >= 0 && k < nb_usine() ? k : -1;
 }
 
 static int page_de_place(int k)
 {
-    return k < NB_PREREGLAGES ? k / SONS_PAGE : pages_usine() + (k - NB_PREREGLAGES) / SONS_PAGE;
+    return k < NB_PREREGLAGES ? premiere_page_sons() + k / SONS_PAGE : pages_usine() + (k - NB_PREREGLAGES) / SONS_PAGE;
+}
+
+// Le nom d'une place d'avant la carte.
+static const char *nom_d_usine(int k)
+{
+    return batterie_choisie() ? NOMS_MODELES[U.fut][borner(k, 0, nb_modeles_fut(U.fut) - 1)] : PREREGLAGES[k].nom;
 }
 
 // Les réglages du son à cette place ; NULL pour un sample (les siens sont dans
@@ -2990,21 +2981,68 @@ static int sample_voisin(int sens)
 
 // La batterie : un fût à la fois, comme sa page Pas ; l'écran du haut montre
 // le fût choisi en détail. Les fûts en segments (le toucher : le choisir et
-// l'entendre ; le retoucher : le couper ; L tenu : à la mesure), ses quatre
-// sons, son timbre, puis son volume, son envoi vers l'écho et Couper (L
+// l'entendre ; le retoucher : le couper ; L tenu : à la mesure), la ligne de
+// son son, son timbre, puis son volume, son envoi vers l'écho et Couper (L
 // tenu : à la mesure). Son canal et sa sortie sont dans Réglages › Pistes.
 #define FUTS_Y    28        // les fûts : 28 à 50
-#define SONS_Y    54        // les sons du fût : 54 à 76
+#define SONS_Y    54        // la ligne de son son : 54 à 76
 #define TIMBRE_Y  80        // Accord, Déclin, Timbre : 80 à 118
 #define MIX_FUT_Y 120       // Volume, Écho, Couper : 120 à 158
 
 // La vue des sons : quatre rangées de deux, de 54 à 156
 #define VUE_SONS_Y 54
 
+// La ligne du son d'un fût : celle d'une piste (ligne_du_son), sous les fûts.
+// ‹ et › : son modèle d'avant ou d'après, recalculé puis entendu (L tenu : la
+// famille d'à côté) ; le nom ouvre la vue des sons, à la page du sien ;
+// Sample, à droite, la même vue à la carte (allumé quand le fût joue le sien).
+static void ligne_du_fut(int f)
+{
+    const int y = SONS_Y, x0 = 37, l = 136;
+    const bool sample = futs_au_sample(f);
+    const int m = borner(P->batterie.modele[f], 0, nb_modeles_fut(f) - 1);
+    bouton(B_PRE_PREC, 4, y, 30, 22, ICONE_GAUCHE, NULL, STYLE_NORMAL);
+    ajouter(W_BOUTON, B_SONS, x0, y, l, 22);
+    const bool fs = focus(W_BOUTON, B_SONS);
+    const char *nom = sample ? futs_nom_sample(f) : NOMS_MODELES[f][m];
+    if (zone(cle(W_BOUTON, B_SONS), sig_texte(sig(sig(sig(sig(f, fs), 3), sample), m), nom)))
+    {
+        sous(x0, y, l, 22);
+        d_arrondi(x0, y, l, 22, 4, C_PANNEAU);
+        if (fs)
+            d_cadre(x0, y, l, 22, 4, C_BLANC);
+        const int ic = ICONE_BAS_10, libre = l - 16 - ICONES[ic].l;
+        d_icone(x0 + l - 8 - ICONES[ic].l, y + (22 - ICONES[ic].h) / 2, ic, C_LEGENDE);
+        const char *fa = sample ? "Carte" : batterie_famille(f, m);
+        int ln = d_largeur(&POLICE_TEXTE, nom), lf = 5 + d_largeur(&POLICE_PETITE, fa);
+        if (ln + lf > libre)
+            lf = 0;
+        if (ln > libre)
+            ln = libre;
+        int x = x0 + 5 + (libre - ln - lf) / 2;
+        x += tx_l(x, y + 15, libre, &POLICE_TEXTE, C_TEXTE, nom);
+        if (lf)
+            tx(x + 5, y + 15, &POLICE_PETITE, C_LEGENDE, fa);
+        d_clip_tout();
+    }
+    bouton(B_PRE_SUIV, 176, y, 30, 22, ICONE_DROITE, NULL, STYLE_NORMAL);
+    if (!futs_segment())
+        return;
+    const int xs = 209, ls = 43;
+    ajouter(W_BOUTON, B_FUT_SAMPLE, xs, y, ls, 22);
+    const bool foc = focus(W_BOUTON, B_FUT_SAMPLE);
+    if (!zone(cle(W_BOUTON, B_FUT_SAMPLE), sig(sig(f, sample), foc)))
+        return;
+    sous(xs, y, ls, 22);
+    fond_segment(xs, y, ls, 22, sample, foc ? C_BLANC : 0);
+    tx_c(xs, base_centree(y, 22, &POLICE_PETITE), ls, &POLICE_PETITE, sample ? C_TEXTE : C_LEGENDE, "Sample");
+    d_clip_tout();
+}
+
 static void page_son_batterie(void)
 {
     segments_futs(4, FUTS_Y, 248);
-    segments_sons(4, SONS_Y, 248);
+    ligne_du_fut(U.fut);
     // (une quatrième case quand le fragment des fûts la donne : l'étouffement, ui_futs.h)
     int timbre[4] = { F_SON + SON_ACCORD, F_SON + SON_DECLIN, F_SON + SON_TIMBRE };
     panneau_reglages(4, TIMBRE_Y, 248, 38, timbre, 3 + futs_champs(timbre), 0, NULL);
@@ -3057,7 +3095,7 @@ static void vue_sons(int p, couleur_t c)
         int k = biblio_place(U.page_sons, i);
         const int x = i % 2 ? 130 : 4, y = VUE_SONS_Y + i / 2 * 26, l = i == outils ? 74 : 122, h = 24;
         bool la = k >= 0, lab = k >= NB_PREREGLAGES, choisi = la && k == p, f = la && focus(W_PREREGLAGE, i);
-        const char *nom = !la ? "" : (!lab ? PREREGLAGES[k].nom
+        const char *nom = !la ? "" : (!lab ? nom_d_usine(k)
                               : (est_miroir() ? DU_CHEF.page[i] : sons_carte[k - NB_PREREGLAGES].entete.nom));
         bool sample = lab && (est_miroir() ? DU_CHEF.samples >> i & 1 : !patch_de_place(k));
         nb += la;
@@ -3069,7 +3107,9 @@ static void vue_sons(int p, couleur_t c)
         const bool favori = marque >> 7;
         const int type = lab && la ? biblio_type(k, i) : 0;
         const char *fa = "";
-        if (la && !lab && (i == 0 || famille_de(k) != famille_de(k - 1)))
+        if (la && !lab && batterie_choisie())
+            fa = i == 0 || batterie_famille(U.fut, k) != batterie_famille(U.fut, k - 1) ? batterie_famille(U.fut, k) : "";
+        else if (la && !lab && (i == 0 || famille_de(k) != famille_de(k - 1)))
             fa = famille(k);
         else if (la && lab
                  && (i == 0 || k == NB_PREREGLAGES
@@ -5849,16 +5889,16 @@ static void haut_son_batterie(void)
         tx_d(x + 242, y + 82, &POLICE_PETITE, C_LEGENDE, fin);
         d_clip_tout();
     }
-    // Ses sons sur 210 de large (cinq de 40, ou les six du kick de 33), le choisi éclairé
+    // Ses sons sur 210 de large : le choisi, éclairé, et ses voisins
     if (zone(cle(W_DECOR, 147), sig(U.fut, modele)))
     {
         sous(0, 124, LARGEUR, 20);
         tx(6, 138, &POLICE_CAPITALE, C_LEGENDE, "SONS");
-        const int nb = nb_modeles_fut(U.fut), l = (212 - 2 * nb) / nb;
-        for (int m = 0; m < nb; m++)
+        const int vus = 4, l = 51, de = borner(modele - 1, 0, nb_modeles_fut(U.fut) - vus);
+        for (int m = de; m < de + vus; m++)
         {
             bool sel = m == modele;
-            int x = 40 + m * (l + 2);
+            int x = 40 + (m - de) * (l + 2);
             d_arrondi(x, 127, l, 15, 3, sel ? melange(C_FACADE, c, 4) : C_FACADE);
             d_cadre(x, 127, l, 15, 3, sel ? c : C_CASE);
             tx_c(x, 138, l, &POLICE_PETITE, sel ? C_TEXTE : C_SECOND, NOMS_MODELES[U.fut][m]);
@@ -8001,23 +8041,15 @@ static void appuyer(int id)
         couper(id - B_MIX_COUPER, !U.l_tenu);
         return;
     }
-    // La batterie, page Son : un des sons du fût choisi ; couper le
-    // fût (L tenu : à la mesure suivante).
-    if (id >= B_SON_FUT && id < B_FIN_FUTS)
+    // La batterie, page Son : couper le fût (L tenu : à la mesure suivante).
+    if (id >= B_COUPER_FUT && id < B_FIN_FUTS)
     {
-        if (id < B_COUPER_FUT)
-        {
-            choisir_son(id - B_SON_FUT);
-        }
-        else
-        {
-            int f = id - B_COUPER_FUT;
-            U.fut = f;
-            bool a_la_mesure = (keysHeld() & KEY_L) != 0;
-            couper(COUPURE_FUT + f, a_la_mesure);
-            if (!a_la_mesure && !est_coupe(COUPURE_FUT + f))
-                seq_frapper(f, 100);
-        }
+        int f = id - B_COUPER_FUT;
+        U.fut = f;
+        bool a_la_mesure = (keysHeld() & KEY_L) != 0;
+        couper(COUPURE_FUT + f, a_la_mesure);
+        if (!a_la_mesure && !est_coupe(COUPURE_FUT + f))
+            seq_frapper(f, 100);
         return;
     }
     switch (id)
@@ -8116,7 +8148,14 @@ static void appuyer(int id)
                 U.page_sons = de + (borner(U.page_sons, de, de + n - 1) - de + sens + n) % n;
                 break;
             }
-            // L tenu : d'une famille à l'autre.
+            // L tenu : d'une famille à l'autre. (Un fût qui joue son sample
+            // revient d'abord à son modèle.)
+            if (batterie_choisie())
+            {
+                const int f = U.fut, n = nb_modeles_fut(f), m = borner(P->batterie.modele[f], 0, n - 1);
+                choisir_son(futs_au_sample(f) ? m : keysHeld() & KEY_L ? batterie_famille_voisine(f, m, sens) : (m + sens + n) % n);
+                break;
+            }
             int p = son_courant();
             donner_son(keysHeld() & KEY_L ? saut_de_famille(p, sens) : son_voisin(p, sens));
             break;

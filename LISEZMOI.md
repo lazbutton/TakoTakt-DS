@@ -75,8 +75,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
 - **Batterie** : trois fûts dont le son est calculé d'avance, puis rejoué tel
   quel à chaque frappe. Ils ne prennent aucune voix du synthé ; une frappe coûte
   une multiplication et deux additions par trame : 0,8 % du processeur par
-  fût qui sonne (banc, dans melonDS). Des sons au choix pour chaque fût
-  (Son), six pour le kick, cinq pour la caisse et le charley :
+  fût qui sonne (banc, dans melonDS). Trente-deux sons au choix pour chaque
+  fût (Son), quatre-vingt-seize en tout, rangés par familles. Les premiers,
+  la famille Base :
   - Kick : Rond (une sinusoïde qui tombe vers l'Accord), 808 (long, la
     hauteur glisse lentement), Sec (court, un clic à l'attaque), Dur
     (saturé), Tek (le kick de la tekno : une chute brève, puis une note
@@ -92,6 +93,33 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
     seul), Shaker (du bruit en bande, attaque douce), Ride (long, avec une
     cloche), Tek (du bruit dans une bande, de 2 à 11 kHz, large ou étroite,
     rien dessous ; net).
+
+  Les autres :
+
+  | Fût | Famille | Ses sons |
+  |---|---|---|
+  | Kick | Boîte | 909, 707, 606, 78, Numérique, 8 bits |
+  | | Grave | Sub, Trap, Plongeon, Boum |
+  | | Techno | Club, Hangar, Minimal, Rumble, Électro, Usine, Psy |
+  | | Hard | Gabber, Frenchcore, Hardstyle, Tribe, Broyé |
+  | | Acoustique | Jazz, Rock, Feutre, Carton |
+  | Caisse | Boîte | 808, 909, 606, 78, Numérique, 8 bits |
+  | | Acoustique | Balai, Rock, Piccolo, Rimshot, Marche |
+  | | Électro | Gated, Trap, Jungle, Dub, Crunch, Pistolet |
+  | | Mains | Clap 909, Public, Doigts, Gifle |
+  | | Percu. | Tom grave, Tom aigu, Conga, Bongo, Temple, Claves |
+  | Charley | Boîte | 909, 909 ouvert, 808 ouvert, 606, 78, Numérique, 8 bits |
+  | | Acoustique | Fermé, Ouvert, Pédale |
+  | | Électro | Trap, Disco, Pointe, Poussière, Crunch, Cristal |
+  | | Cymbales | Cymbale, Splash, Chinoise, Dôme |
+  | | Percu. | Tambourin, Maracas, Cabasa, Guiro, Cloche vache, Triangle, Agogo |
+
+  Ceux-là sortent d'une fabrique commune (`source/coeur/fabrique.h`) : un
+  corps et ses partiels, un bruit, un clic, une saturation, moins de bits,
+  d'après une recette chacun (`fabrique_recettes.h`, qui dit aussi ce que
+  mène son Timbre). Leurs noms disent l'allure qu'on a visée, pas une copie
+  de la machine : ils ont été réglés à la mesure (`essais/fabrique`), pas
+  encore à l'oreille.
 
   Chacun se règle par Accord (la hauteur du kick, de 30 à 120 Hz ; le corps
   de la caisse, la bande du clap, la hauteur du rim ; la coupure du charley,
@@ -131,8 +159,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   autour de 6 kHz, l'autre étroit vers 7 kHz, presque sans rien entre 1 et
   2 kHz. Un
   réglage changé
-  recalcule le son : 42 ms pour le plus long (le kick à 0,8 s, banc dans
-  melonDS), moins pour un son plus court ; le flux du son continue pendant ce
+  recalcule le son : au plus long déclin, 53 ms pour un kick simple, 123
+  pour le Tek, 147 pour le plus lourd de tous (le 909 ouvert) ; aux réglages
+  de départ, 114 au plus (banc, dans melonDS) ; le flux du son continue pendant ce
   temps, l'écran attend. Le volume seul ne recalcule rien. Chaque fût a
   aussi son envoi vers l'écho du projet (Écho, 0 à 127 : 0 par défaut, le
   fût reste sec) : 0,3 % de plus par fût envoyé qui sonne. Le volume et
@@ -224,7 +253,9 @@ l'écran du haut pendant 1,5 s au démarrage. Le Mac voit la DS dans sa session 
   convertis à leur nouvelle course. Une ROM d'avant ne l'ouvre pas. Les frappes d'un pas de batterie et les deux nouveaux sons
   du kick (Tek, Zap) n'ont pas demandé de nouvelle version : les frappes se gardent là où
   un pas de batterie gardait une durée, qui valait toujours 1 ; une ROM
-  d'avant ouvre un tel projet avec une frappe par pas et le kick Dur.
+  d'avant ouvre un tel projet avec une frappe par pas et le kick Dur. Les
+  quatre-vingts sons venus après eux non plus : une ROM d'avant joue à leur
+  place le dernier son qu'elle connaît (le Zap au kick, le Tek ailleurs).
 - **Les samples** : un son fait dans TakoTakt Lab (`labo/`) et trop poussé
   pour les réglages du synthé s'enregistre en sample, dans
   `takotakt/sons/` sur la carte (`aurora.son`). Une piste le joue à la place
@@ -350,6 +381,10 @@ make -C essais
   paquet en paquet, des paquets perdus, un miroir dans un émulateur, 20 000
   paquets abîmés ; le processeur léger, normal). Écrit `essais/demo.wav` (16 s du morceau de démonstration) et
   `essais/batterie.wav` (chaque fût seul, puis deux mesures de la démo).
+  `essais/fabrique` essaie les quatre-vingts sons de la fabrique : aux
+  réglages extrêmes, chacun sonne, culmine et s'éteint ; ses trois réglages se
+  mesurent ; aucun ne ressemble à un autre. `./fabrique voir` écrit leurs
+  mesures, `./fabrique ecouter` chacun en WAV (`essais/fabrique-sons/`).
   `cd essais && ./essais tekno` n'essaie rien : il écrit quatre projets de
   tekno (`essais/tekno-1.sds` à `tekno-4.sds`, à copier dans
   `takotakt/projets/` de la carte pour les ouvrir sur la console) et huit
@@ -1791,7 +1826,7 @@ du bas :
   le son entend, derrière), LFO (la forme de celui qu'on règle, ses quatre
   destinations ; l'autre derrière) ; celui du groupe choisi en bas est éclairé de la
   couleur de la piste. Pour la batterie, la forme du son calculé du fût
-  choisi sur toute sa durée, ses sons, et ses cinq valeurs (celle
+  choisi sur toute sa durée, son son entre ses voisins, et ses cinq valeurs (celle
   que règle le curseur en bas éclairée) ;
 - **Réglages** : la chaîne Wi-Fi → Mac → session, un nœud chacun avec son
   état ; l'horloge et le MIDI (compteurs) en cartes, le dernier message MIDI
@@ -1920,11 +1955,15 @@ celles de Live, plus bas.
   la referment. Les voix d'un unisson se prennent dans les 12 (ou 14) : en
   unisson de 3, quatre notes à la fois au plus. La batterie : un fût à la
   fois, comme sa page Pas ; l'afficheur montre le fût choisi (la forme de son
-  son, ses sons, ses cinq valeurs). Les fûts en segments (Kick |
+  son, ses voisins, ses cinq valeurs). Les fûts en segments (Kick |
   Caisse | Charley : toucher, le choisir et l'entendre ; le fût déjà choisi,
-  le couper ou le rétablir ; L tenu : à la mesure suivante), puis ses sons
-  (six pour le kick, cinq pour les autres ; un toucher en choisit un,
-  recalculé puis entendu), son timbre
+  le couper ou le rétablir ; L tenu : à la mesure suivante), puis la ligne
+  de son son, celle des autres pistes : ‹ et › passent à celui d'avant ou
+  d'après, recalculé puis entendu (L tenu : à la famille d'à côté), et le nom
+  ouvre la vue des sons à sa page : quatre pages de huit pour ses modèles,
+  puis celles de la carte, où il prend un sample (le bouton Sample y va tout
+  droit) ; un toucher donne le son et le fait entendre, B ou le nom referme.
+  Puis son timbre
   (Accord, Déclin, Timbre), son volume, son envoi vers l'écho, et Couper
   (rouge, « Coupé », quand il l'est, les jauges en gris ; citron quand il
   attend la mesure ; L tenu : à la mesure suivante). Avec un seul

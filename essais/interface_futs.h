@@ -320,7 +320,7 @@ static void essai_futs(void)
 
     titre("Batterie : un modèle touché, le sample s'en va ; gardé avec le projet ; absent, le modèle joue");
     aller_au_fut(FUT_CAISSE);
-    toucher(W_BOUTON, B_SON_FUT + 1);
+    choisir_modele(1);
     VERIFIER(!P.samples_futs[FUT_CAISSE][0] && P.batterie.modele[FUT_CAISSE] == 1 && !samples_fut(FUT_CAISSE)
                  && synthe_frappe_en_cours(FUT_CAISSE) && present(W_CHAMP, F_SON),
              "la caisse : « %s », modèle %d", P.samples_futs[FUT_CAISSE], P.batterie.modele[FUT_CAISSE]);

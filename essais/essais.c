@@ -4587,13 +4587,13 @@ static void essai_frappes(void)
         q.batterie.pas[FUT_CAISSE][5].duree = 3;
         q.batterie.pas[FUT_CHARLEY][7].duree = 9;
         q.batterie.modele[FUT_KICK] = 5;
-        q.batterie.modele[FUT_CAISSE] = 5;        // la caisse n'a que cinq sons : ramené au dernier
+        q.batterie.modele[FUT_CAISSE] = NB_MODELES_FUT;       // un son d'une ROM d'après : ramené au dernier
         VERIFIER(projet_valider(&q) == 1, "le projet ne se relit plus");
         VERIFIER(q.batterie.pas[FUT_KICK][3].duree == 2 && q.batterie.pas[FUT_CAISSE][5].duree == 3
                  && q.batterie.pas[FUT_CHARLEY][7].duree == FRAPPES_MAX, "frappes %d, %d, %d",
                  q.batterie.pas[FUT_KICK][3].duree, q.batterie.pas[FUT_CAISSE][5].duree,
                  q.batterie.pas[FUT_CHARLEY][7].duree);
-        VERIFIER(q.batterie.modele[FUT_KICK] == 5 && q.batterie.modele[FUT_CAISSE] == 4, "sons %d et %d",
+        VERIFIER(q.batterie.modele[FUT_KICK] == 5 && q.batterie.modele[FUT_CAISSE] == NB_MODELES_FUT - 1, "sons %d et %d",
                  q.batterie.modele[FUT_KICK], q.batterie.modele[FUT_CAISSE]);
     }
 
@@ -4670,16 +4670,20 @@ static void attente_essai(void)
 
 static void essai_batterie(void)
 {
-    titre("batterie : chacun des 16 sons, aux réglages extrêmes, sonne, culmine et s'éteint sans clic");
+    // (les quatre-vingts d'après, ceux de la fabrique : essais/fabrique.c)
+    static const int PREMIERS[NB_FUTS] = { 6, 5, 5 };
+    titre("batterie : chacun des 16 premiers sons, aux réglages extrêmes, sonne, culmine et s'éteint sans clic");
     static const uint8_t VAL[3] = { 0, 64, 127 };
     int fautes = 0, sons = 0;
-    VERIFIER(nb_modeles_fut(FUT_KICK) == 6 && nb_modeles_fut(FUT_CAISSE) == 5 && nb_modeles_fut(FUT_CHARLEY) == 5
+    VERIFIER(nb_modeles_fut(FUT_KICK) == 32 && nb_modeles_fut(FUT_CAISSE) == 32 && nb_modeles_fut(FUT_CHARLEY) == 32
              && nb_modeles_fut(FUT_KICK) <= NB_MODELES_FUT, "le nombre de sons des fûts");
+    // (la vue des sons d'un fût les met aux pages des derniers préréglages)
+    VERIFIER(NB_PREREGLAGES >= NB_MODELES_FUT + 8, "%d préréglages, %d modèles", NB_PREREGLAGES, NB_MODELES_FUT);
     for (int f = 0; f < NB_FUTS; f++)
         for (int m = 0; m < NB_MODELES_FUT; m++)
             VERIFIER((NOMS_MODELES[f][m] != NULL) == (m < nb_modeles_fut(f)), "le nom du son %d du fût %d", m, f);
     for (int f = 0; f < NB_FUTS; f++)
-        for (int m = 0; m < nb_modeles_fut(f); m++)
+        for (int m = 0; m < PREMIERS[f]; m++)
         for (int a = 0; a < 3; a++)
             for (int d = 0; d < 3; d++)
                 for (int t = 0; t < 3; t++)
@@ -4713,7 +4717,7 @@ static void essai_batterie(void)
                 }
     VERIFIER(fautes == 0 && sons == 16 * 27, "%d sons sur %d hors de leurs bornes", fautes, sons);
 
-    titre("batterie : les sons d'un fût diffèrent les uns des autres");
+    titre("batterie : les premiers sons d'un fût diffèrent les uns des autres");
     {
         // Aux réglages de départ : la corrélation de deux sons (sur leur
         // longueur commune) reste loin de 1, et leurs durées s'écartent ou
@@ -4724,8 +4728,8 @@ static void essai_batterie(void)
         double pire = 0;
         int f_pire = 0, m1 = 0, m2 = 0;
         for (int f = 0; f < NB_FUTS; f++)
-            for (int i = 0; i < nb_modeles_fut(f); i++)
-                for (int j = i + 1; j < nb_modeles_fut(f); j++)
+            for (int i = 0; i < PREMIERS[f]; i++)
+                for (int j = i + 1; j < PREMIERS[f]; j++)
                 {
                     int na = batterie_calculer(f, i, b.son[f], son_bat, NULL);
                     int nb = batterie_calculer(f, j, b.son[f], autre, NULL);

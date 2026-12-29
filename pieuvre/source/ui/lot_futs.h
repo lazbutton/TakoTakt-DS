@@ -11,7 +11,7 @@
 //
 // Ce qui t'est réservé (ui_ids.h) :
 //   champs   F_FUTS à F_FUTS + 15
-//   boutons  B_FUTS à B_FUTS + 7 ; le premier, B_FUT_SAMPLE, est le segment « Sample » que ui.c dessine
+//   boutons  B_FUTS à B_FUTS + 7 ; le premier, B_FUT_SAMPLE, est le bouton « Sample » que ui.c dessine
 //   décors   DECOR_LOT(LOT_FUTS, 0 à 49)
 //   la vue   VUE_FUTS (32) octets
 //
@@ -49,19 +49,21 @@
 // Ton essai : essais/interface_futs.h.
 //
 // Ta place : la page Son de la batterie (page_son_batterie), le fût choisi étant U.fut.
-//   futs_segment()         le segment « Sample » est-il là, après les modèles du fût choisi ? (Les segments se
-//                          serrent : sept de 35 pour le kick.) ui.c le dessine ; touché, il arrive à
-//                          futs_appuyer(B_FUT_SAMPLE) : ouvre la vue des sons par appuyer(B_SONS).
-//   futs_au_sample(fut)    ce fût joue-t-il son sample ? (Le segment « Sample » est alors le choisi, aucun modèle.)
+//   futs_segment()         le bouton « Sample » est-il là, à droite du nom du son du fût choisi ? ui.c le dessine ;
+//                          touché, il arrive à futs_appuyer(B_FUT_SAMPLE) : ouvre la vue des sons, à la carte.
+//   futs_au_sample(fut)    ce fût joue-t-il son sample ? (Le bouton « Sample » est alors allumé.)
 //   futs_modele(fut)       un modèle vient d'être touché pour ce fût (choisir_son) : son sample s'en va.
 //   futs_champs(ids)       les quatre cases du panneau du timbre : Accord, Déclin et Timbre y sont déjà (tu peux
 //                          les remplacer) ; écris la tienne dans ids[3] (l'étouffement), rends 1, sinon 0.
 //   futs_vue()             la vue des sons sert-elle au fût ? Vrai : tant qu'elle est ouverte (U.sons_ouverts) sur
 //                          la page Son de la batterie, elle prend la place de la page, avec sa ligne (‹, « Sons
-//                          1 / 2 », ›) et les seules pages de la carte ; B, ou le nom, la referme.
-//   futs_place()           la place, dans la liste des sons, du sample du fût choisi (place_du_sample(fichier)),
-//                          −1 s'il n'en a pas : la vue s'ouvre à sa page et le montre choisi.
-//   futs_donner(k)         le son de la place k touché dans cette vue (k < 0 : une case vide) : s'il est un
+//                          1 / 5 », ›), les pages de ses modèles puis celles de la carte ; B, ou le nom, la
+//                          referme.
+//   futs_place()           la place, dans la liste des sons, de ce que joue le fût choisi : son modèle (avant
+//                          NB_PREREGLAGES), ou son sample (place_du_sample(fichier)), −1 s'il n'est pas sur la
+//                          carte : la vue s'ouvre à sa page et le montre choisi.
+//   futs_donner(k)         le son de la place k touché dans cette vue (k < 0 : une case vide) : un modèle, le
+//                          fût le prend (choisir_son) ; s'il est un
 //                          sample (patch_de_place(k) == NULL ; sons_carte[k − NB_PREREGLAGES] dit son fichier), le
 //                          fût le prend, et tu le fais entendre (seq_frapper) ; sinon dis pourquoi (message).
 //                          Vrai s'il l'a pris.
@@ -269,11 +271,15 @@ static uint32_t futs_sig(int id)
     return 0;
 }
 
-// « Sample » : la vue des sons, à la page du sien.
+// « Sample » : la vue des sons, à la page du sien, sinon à la première de la
+// carte (le nom du son, lui, l'ouvre à la page de ce que joue le fût).
 static void futs_appuyer(int id)
 {
-    if (id == B_FUT_SAMPLE)
-        appuyer(B_SONS);
+    if (id != B_FUT_SAMPLE)
+        return;
+    appuyer(B_SONS);
+    if (vue_ouverte() && U.page_sons < pages_usine())
+        U.page_sons = pages_usine();
 }
 
 static const char *futs_clavier(int but, int moment)
@@ -413,7 +419,9 @@ static bool futs_vue(void)
 
 static int futs_place(void)
 {
-    int r = !futs_au_sample(U.fut) ? -1 : est_miroir() ? FU.chef.rang : futs_rang(U.fut);
+    if (!futs_au_sample(U.fut))
+        return borner(P->batterie.modele[U.fut], 0, nb_modeles_fut(U.fut) - 1);
+    int r = est_miroir() ? FU.chef.rang : futs_rang(U.fut);
     return r < 0 ? -1 : NB_PREREGLAGES + r;
 }
 
@@ -435,6 +443,11 @@ static bool futs_donner(int k)
 {
     if (k < 0)
         return false;
+    if (k < NB_PREREGLAGES)
+    {
+        choisir_son(k);         // un de ses sons à lui
+        return true;
+    }
     if (patch_de_place(k))
     {
         message(MSG_ATTENTE, "Des réglages : un fût prend un sample");

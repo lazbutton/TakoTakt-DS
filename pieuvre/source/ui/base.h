@@ -460,7 +460,7 @@ static place_t nuage_place_geste(int g);
 static void nuage_dessiner(void);
 static void nuage_toucher(int px, int py);
 static void nuage_geste(int g, bool tenu);
-// La batterie (segments_sons, choisir_son, nom_son_fut, page_son_batterie, haut_son_batterie, la vue des sons)
+// La batterie (ligne_du_fut, choisir_son, nom_son_fut, page_son_batterie, haut_son_batterie, la vue des sons)
 static bool futs_segment(void);
 static bool futs_au_sample(int fut);
 static void futs_modele(int fut);
