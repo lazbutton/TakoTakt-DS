@@ -10,11 +10,14 @@ import { avant } from '../../../etabli/sections/sound/garde.svelte';
 import { samples } from '../../../modes/zones/futs/samples.svelte';
 import { court } from '../../../pupitre/ecrans/lettres.js';
 import { FUTS } from '../../../pupitre/lecture';
+import { IMPRIME as I } from '../../../textes/bras-imprime';
 import { PLUS as T } from '../../../textes/bras-plus';
 import { SONG } from '../../../textes/bras-song';
 import { ICI } from '../../ecran.svelte';
 import { bras } from '../../etat.svelte';
 import { typeDe } from '../../gestes';
+import { cas, imprime } from '../../imprime/imprime.svelte';
+import { enBoucles } from '../../imprime/loi';
 import { nommer } from '../../morceau/clavier';
 import { dessinerLesMots, type Mot } from '../../morceau/mots';
 import type { Contexte, Page } from '../../page';
@@ -33,10 +36,16 @@ const [CASES, RANGEE, BAS] = [38, 34, 30];
 /** Un vrai kit : une boucle attrapée a ses propres tranches (boucle/). */
 const unKit = (): boolean => typeDe(atelier.piste) === 'batterie';
 /** Le son d'une boucle est ce qu'elle a pris : il n'a ni variante, ni nom à garder. */
+/** Il joue ce que le Mac en a imprimé : on peut lui rendre ses voix. */
+const enSort = (): boolean => enBoucles(cas(atelier.piste));
 const aUnSon = (): boolean => typeDe(atelier.piste) !== 'boucle';
 
 export const feuille: Page = {
-  besoins: () => ({ page: CASES + 2 * RANGEE + BAS + (unKit() ? 30 + CASES : 0), bande: 0, rail: true }),
+  besoins: () => ({
+    page: CASES + (enSort() ? 3 : 2) * RANGEE + BAS + (unKit() ? 30 + CASES : 0),
+    bande: 0,
+    rail: true,
+  }),
   dessiner(X, y, h) {
     const t = atelier.piste;
     const p = montre();
@@ -78,9 +87,13 @@ function lesMots(t: number): readonly Mot[] {
       mot: a.comparer[0],
       quoi: a.comparer[1],
       // Tant qu'on le tient, tout est comme quand on a pris ce son, ou qu'on l'a gardé.
-      actes: son && (avant.compare || avant.change(t)) ? { tenir: comparer } : null,
+      // (Le son d'avant n'a plus son plug-in : sur un bras imprimé, il ferait entendre ses voix, pas ce qu'on entendait.)
+      actes: son && !enSort() && (avant.compare || avant.change(t)) ? { tenir: comparer } : null,
     },
     { mot: a.garder[0], quoi: a.garder[1], actes: son ? { faire: () => avant.garder(ICI) } : null },
+    ...(enSort()
+      ? [{ mot: I.sortir[0], quoi: I.sortir[1], actes: { faire: () => imprime.sortir(t) }, clair: true }]
+      : []),
   ];
 }
 function comparer(): () => void {

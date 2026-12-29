@@ -25,6 +25,7 @@ import { dessinerLaBande } from './bande.svelte';
 import { charniere, haut, onglets, rail } from './cadre';
 import { Doigts, sousLePoint, type Actes, type Cible } from './doigts';
 import { bras } from './etat.svelte';
+import { imprime } from './imprime/imprime.svelte';
 import type { Contexte, Page } from './page';
 import { mettreEnPage, type Ecran as Mesure, type Place, type Rang } from './place';
 import { sousLeDoigt } from './sousledoigt.svelte';
@@ -340,7 +341,7 @@ export class Ecran {
     const passe = briques.sur(ICI);
     if (passe === null) return this.page?.surLeDessin?.() ?? null;
     if (battement.n - passe.debut < ANNONCE_AU_MOINS) return null;
-    return { nom: 'dessin', faire: () => void (briques.passage = null) };
+    return { nom: 'dessin', faire: imprime.toucher(passe) ?? (() => void (briques.passage = null)) };
   }
 }
 
