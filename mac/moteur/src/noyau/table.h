@@ -39,6 +39,7 @@ public:
     // Ce réglage glisse vers sa valeur, ou y saute : une place de plugin (noyau/boutons.h) qui tient un bouton à crans ne passe
     // pas par ceux d'entre les deux. Vaut jusqu'à ce qu'un autre effet soit posé là.
     void lisser(int port, bool oui) noexcept [[clang::nonblocking]];
+    bool verrouille(int port) const noexcept [[clang::nonblocking]] { return port >= 0 && port < total_ && etat_[static_cast<std::size_t>(port)].verrou; }
     // Un effet de cette sorte (0 : aucun) est posé dans l'emplacement : ses réglages reviennent à
     // leurs valeurs par défaut, emplacement.actif compris.
     void sorte(int emplacement, std::uint8_t sorte) noexcept [[clang::nonblocking]];

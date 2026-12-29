@@ -301,14 +301,15 @@ bool Chaine::a_deplacer(int& de, int& vers) noexcept [[clang::nonblocking]] {
 void Chaine::traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]] {
     // Autour d'un déplacement, le son s'efface à l'entrée de chaque effet, et pas seulement au bout : ce qu'un effet garde
     // (l'avance d'un limiteur, le retard d'un écho) sortirait plus tard avec le saut d'un endroit de la chaîne à l'autre.
+    // Muette, elle le reste jusqu'à l'échange, qui se fait à la fin du tour : revenue plus tôt, il tomberait sur du son.
     double gains[LOT_MAX];
     const bool passe = attend_ || niveau_ < 1;
     if (passe) {
         for (int i = 0; i < lot.n; i++) {
-            niveau_ = attend_ && !pret_ ? std::max(0.0, niveau_ - pas_) : std::min(1.0, niveau_ + pas_);
+            niveau_ = attend_ ? std::max(0.0, niveau_ - pas_) : std::min(1.0, niveau_ + pas_);
             gains[i] = mixage::doux(niveau_);
         }
-        if (attend_ && niveau_ <= 0) pret_ = true;
+        pret_ = attend_ && niveau_ <= 0;
     }
     auto effacer = [&]() noexcept [[clang::nonblocking]] {
         for (int i = 0; i < lot.n; i++) {

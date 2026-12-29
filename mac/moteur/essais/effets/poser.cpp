@@ -90,14 +90,14 @@ using Faire = std::function<void(Etabli&)>;
 
 // « avant » : ce qui est posé d'avance ; « geste » : ce qu'on fait sous la note, à trois places de l'onde ;
 // « puis » : ce qu'on fait 50 ms après.
-Geste mesurer_geste(const Faire& avant, const Faire& geste, const Faire& puis = {}, int places = 3) {
+Geste mesurer_geste(const Faire& avant, const Faire& geste, const Faire& puis = {}, int places = 3, double frequence = 48000) {
     Geste m;
     for (int k = 0; k < places; k++) {
-        Etabli e;
+        Etabli e({frequence});
         tenir(e);
         avant(e);
         e.note(0, NOTE, 127);
-        e.rendre(0.5 + k * 3 * TOUR / 48000.0);
+        e.rendre(0.5 + k * 3 * TOUR / frequence);
         m.de_lui_meme = std::max(m.de_lui_meme, la_haut(e.rendre(0.1)));
         // Le son d'avant avec celui d'après : une fenêtre ne voit rien de ce qui tombe à son tout début.
         Son s = e.rendre(0.05);
@@ -405,10 +405,10 @@ double ecart_db(const Son& a, const Son& b) {
 }
 }  // namespace
 
-// Sous une note tenue, un filtre mené par un LFO se range derrière un compresseur, puis revient : rien là-haut.
+// Sous une note tenue, un filtre mené par un LFO se range derrière un autre effet : rien là-haut. À 44,1 kHz aussi : le fondu
+// n'y finit pas au bout d'un tour, et l'échange attend, lui, la fin du sien.
 ESSAI(effets_ranger_sans_clic) {
-    double pire = SILENCE_DB;
-    for (const char* autre : {"limiteur", "egaliseur", "chorus"}) {
+    for (const double frequence : {48000.0, 44100.0}) for (const char* autre : {"limiteur", "egaliseur", "chorus"}) {
         const Faire avant = [autre](Etabli& e) {
             e.effet(0, 0, "fx_filtre");
             e.regler(0, "fx_filtre.coupure", 1200, 0);
@@ -421,9 +421,8 @@ ESSAI(effets_ranger_sans_clic) {
             e.moteur().deplacer_effet(0, 0, 1);
             e.fil(0, 0, 1, "fx_filtre.coupure", 30, 1);
         };
-        const Geste m = mesurer_geste(avant, ranger);
-        std::printf("    le Filtre derrière « %s » : %.0f dB là-haut (de lui-même : %.0f)\n", autre, m.pendant, m.de_lui_meme);
-        pire = std::max(pire, m.pendant);
+        const Geste m = mesurer_geste(avant, ranger, {}, 3, frequence);
+        std::printf("    le Filtre derrière « %s », à %.1f kHz : %.0f dB là-haut (de lui-même : %.0f)\n", autre, frequence / 1000, m.pendant, m.de_lui_meme);
         VERIFIER(!m.claque());
     }
 }
@@ -465,4 +464,66 @@ ESSAI(effets_ranger_plusieurs_fois_dans_le_meme_fondu) {
     const double e = ecart_db(range, pose);
     std::printf("    trois déplacements dans le même fondu, contre la chaîne posée dans cet ordre : %.0f dB\n", e);
     VERIFIER(e < -90);
+}
+
+namespace {
+// Verrouille un réglage de la piste 0 au tour « pose », et le rend au tour « rend ».
+struct UnVerrou : Meneur {
+    std::uint16_t id = 0, rang = 0;
+    double valeur = 0;
+    int pose = 0, rend = 0, tours = 0;
+    std::uint16_t rang_rendu = 0;
+    void tour(Contexte&, FileEvenements& file) noexcept [[clang::nonblocking]] override {
+        tours++;
+        if (tours != pose && tours != rend) return;
+        Evenement e;
+        e.sorte = tours == pose ? Sorte::Reglage : Sorte::ReglageRendu;
+        e.tranche = 0;
+        e.rang = tours == pose ? rang : rang_rendu;
+        e.id = id;
+        e.valeur = valeur;
+        file.ajouter(e);
+    }
+};
+}  // namespace
+
+// Un pas verrouille un effet pendant qu'il se range. Le séquenceur le nomme déjà à sa place neuve, où un autre est encore :
+// le verrou va au bon effet, et n'en laisse rien à l'autre une fois rendu. Posé avant, il le rend à la place d'avant : là où
+// il l'a posé.
+ESSAI(effets_ranger_un_verrou_suit_son_effet) {
+    struct Cas {
+        const char* quoi;
+        int pose, rend;             // les tours où le verrou se pose et se rend ; l'effet se range au centième
+        bool avant;                 // posé à la place d'avant
+    };
+    constexpr int RANGE = 100;
+    for (const Cas& c : {Cas{"posé pendant le fondu", 102, 1100, false}, Cas{"rendu pendant le fondu", 50, 102, true}, Cas{"rendu bien après", 50, 1100, true}}) {
+        Son sons[2][2];
+        for (const int range : {0, 1}) {
+            Etabli e;
+            tenir(e);
+            e.regler(0, "osc1.phase", 0);
+            quatre_effets(e, range != 0 ? std::array<int, 4>{0, 1, 2, 3} : std::array<int, 4>{3, 0, 1, 2});
+            e.note(0, NOTE, 127);
+            e.rendre(0.2);
+            UnVerrou v;
+            v.id = reg::id::egaliseur_bande1_gain;
+            v.valeur = 12;
+            v.pose = c.pose;
+            v.rend = c.rend;
+            v.rang = v.rang_rendu = c.avant && range != 0 ? 1 : 0;
+            e.moteur().mener(&v);
+            e.rendre(RANGE * TOUR / 48000.0);
+            if (range != 0) e.moteur().deplacer_effet(0, 0, 3);      // la distorsion au bout : l'égaliseur devient le premier
+            // Une seconde : ce que le limiteur et l'écho gardaient du trou est passé.
+            e.rendre((1000 - RANGE) * TOUR / 48000.0);
+            sons[range][0] = e.rendre(0.1);
+            e.rendre(1);
+            sons[range][1] = e.rendre(0.1);
+            e.moteur().mener(nullptr);
+        }
+        const double tenu = ecart_db(sons[1][0], sons[0][0]), rendu = ecart_db(sons[1][1], sons[0][1]);
+        std::printf("    un verrou %s : %.0f dB d'écart avec la chaîne posée dans cet ordre, %.0f une fois rendu\n", c.quoi, tenu, rendu);
+        VERIFIER(tenu < -90 && rendu < -90);
+    }
 }

@@ -185,6 +185,7 @@ private:
     static constexpr int EVENEMENTS_MAX = 256;
 
     void appliquer(const Evenement& e) noexcept [[clang::nonblocking]];
+    std::uint16_t rang_du_verrou(const Evenement& e, const reg::Reglage& r) const noexcept [[clang::nonblocking]];
     void faire_les_sources(const Lot& lot) noexcept [[clang::nonblocking]];
     void rendre_la_fin(const Contexte& ctx, const Ecoutes* ecoutes) noexcept [[clang::nonblocking]];
     void passer_a(Instrument* i) noexcept [[clang::nonblocking]];

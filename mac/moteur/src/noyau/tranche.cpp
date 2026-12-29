@@ -310,6 +310,22 @@ void Tranche::molette(int quoi, double valeur) noexcept [[clang::nonblocking]] {
     if (quoi >= 0 && quoi < 3) molettes_visees_[quoi] = valeur;
 }
 
+// Où est l'effet qu'un verrou vise. Le séquenceur le nomme à sa place neuve dès qu'on le range, mais rend un verrou là où il
+// l'a posé : si l'effet a bougé depuis, c'est celui de la même sorte qui le tient encore.
+std::uint16_t Tranche::rang_du_verrou(const Evenement& e, const reg::Reglage& r) const noexcept [[clang::nonblocking]] {
+    if (e.rang >= EMPLACEMENTS) return e.rang;
+    const auto ici = static_cast<std::uint16_t>(chaine_.rang_present(e.rang));
+    if (e.sorte == Sorte::Reglage) return ici;
+    const auto module = static_cast<std::uint8_t>(r.code >> 8);
+    const auto le_tient = [&](std::uint16_t rang) noexcept [[clang::nonblocking]] {
+        return (module == reg::code_module::emplacement || table_.sorte(rang) == module) && table_.verrouille(ports::de(r, rang));
+    };
+    if (le_tient(ici)) return ici;
+    for (std::uint16_t rang = 0; rang < EMPLACEMENTS; rang++)
+        if (le_tient(rang)) return rang;
+    return ici;
+}
+
 // Un événement qui touche à la table : un verrou posé, puis rendu ; ou à la place des boucles imprimées.
 void Tranche::appliquer(const Evenement& e) noexcept [[clang::nonblocking]] {
     if (imprime_ != nullptr && e.sorte == Sorte::Imprime) imprime_->placer(e.rang, e.valeur);
@@ -317,7 +333,7 @@ void Tranche::appliquer(const Evenement& e) noexcept [[clang::nonblocking]] {
     if (e.sorte != Sorte::Reglage && e.sorte != Sorte::ReglageRendu) return;
     const reg::Reglage* r = reg::trouver(e.id);
     if (r == nullptr) return;
-    const int port = ports::de(*r, e.rang);
+    const int port = ports::de(*r, r->portee == reg::Portee::effet ? rang_du_verrou(e, *r) : e.rang);
     if (port < 0) return;
     if (e.sorte == Sorte::Reglage) table_.verrouiller(port, reg::borner(*r, e.valeur));
     else table_.rendre(port);
