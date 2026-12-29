@@ -28,7 +28,7 @@ import {
   quiIraient,
   qualiteDe,
   tempsDe,
-  VUS,
+  seVoient,
 } from '../../chords/loi';
 import { flecheSous, POTEAU } from '../../chords/poteau';
 import { SEUILS, type Actes } from '../../doigts';
@@ -104,9 +104,9 @@ function laSuite(X: Contexte, y: number, h: number, doigt: number): void {
   const p = montre();
   const n = nombreDAccords(p);
   const debut = chords.debut;
-  const vus = Array.from({ length: Math.min(n, VUS) }, (_, i) => debut + i);
+  const vus = Array.from({ length: Math.min(n, seVoient(n)) }, (_, i) => debut + i);
   const temps = vus.map((k) => tempsDe(lAccord(p, k)));
-  const ls = largeurs(temps, n < ACCORDS_MAX ? LARGE - PLUS : LARGE, n > 7 ? 27 : doigt);
+  const ls = largeurs(temps, n < ACCORDS_MAX ? LARGE - PLUS : LARGE, doigt);
   const pas = X.joue ? X.pasEntier : -1;
   const joue = pas < 0 ? -1 : rangAuPas(p, pas);
   const bas = y + h - 5;

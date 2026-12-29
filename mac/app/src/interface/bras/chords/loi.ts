@@ -222,11 +222,14 @@ export function changerDeGamme(p: Projet, mode: number): Operation {
 
 /** Autant d'accords qu'un doigt en vise d'un coup. */
 export const VUS = 8;
+/** Combien s'en voient : huit de front, sept quand le + prend sa place à côté d'eux ; un doigt chacun. */
+export const seVoient = (nombre: number): number => (nombre >= VUS && nombre < ACCORDS_MAX ? VUS - 1 : VUS);
 /** Le premier qu'on voit : le plus proche de « debut » d'où se voient le choisi et ses deux voisins. */
 export function premierVu(nombre: number, choisi: number, debut: number): number {
-  if (nombre <= VUS) return 0;
-  const [bas, haut] = [choisi + 1 - (VUS - 1), choisi - 1];
-  return Math.min(Math.max(Math.min(Math.max(debut, bas), haut), 0), nombre - VUS);
+  const vus = seVoient(nombre);
+  if (nombre <= vus) return 0;
+  const [bas, haut] = [choisi + 1 - (vus - 1), choisi - 1];
+  return Math.min(Math.max(Math.min(Math.max(debut, bas), haut), 0), nombre - vus);
 }
 /** Leurs largeurs : chacun ce qu'il faut à un doigt, puis selon ce qu'il dure. */
 export function largeurs(temps: readonly number[], large: number, doigt: number): readonly number[] {

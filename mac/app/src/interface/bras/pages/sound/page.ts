@@ -50,7 +50,8 @@ const [MARGE, LARGE] = [4, 248];
 const PLACE = LARGE / PLACES;
 
 export const page: Page = {
-  besoins: () => ({ page: 158, bande: 58, rail: true }),
+  // Deux rangées de pads sous un kit : un doigt chacune, sur le plus petit téléphone aussi.
+  besoins: () => ({ page: 158, bande: sound.kit ? 60 : 58, rail: true }),
   dessiner(X, y, h) {
     const doigt = DOIGT / X.E.s;
     const hl = Math.max(Math.min(34, h * 0.2), Math.min(doigt, h * 0.25));
