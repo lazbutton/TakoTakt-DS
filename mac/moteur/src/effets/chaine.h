@@ -129,11 +129,13 @@ public:
     Emplacement& emplacement(int e) noexcept [[clang::nonblocking]] { return *ordre_[e]; }
     const Emplacement& emplacement(int e) const noexcept [[clang::nonblocking]] { return *ordre_[e]; }
     // L'effet de « de » va à « vers », ceux d'entre les deux glissent d'un cran. Le son de la chaîne
-    // s'efface 3 ms, le temps de l'échange.
+    // s'efface 5 ms, en S, le temps de l'échange. D'autres demandes d'ici là s'y ajoutent : tout se fait dans le même silence.
     void deplacer(int de, int vers) noexcept [[clang::nonblocking]];
+    // Où est encore l'effet que les ordres nomment « rang » : ils comptent les déplacements demandés, pas les faits.
+    int rang_present(int rang) const noexcept [[clang::nonblocking]] { return rang >= 0 && rang < EMPLACEMENTS ? a_venir_[rang] : rang; }
     // Le même, d'un coup : rien ne sonne (un projet qui se construit à côté).
     void echanger(int de, int vers) noexcept [[clang::nonblocking]];
-    // Fait après le fondu : la table doit alors déplacer ses réglages (rend vrai une fois).
+    // Fait après le fondu : la table doit alors déplacer ses réglages. Rend vrai pour chaque échange, l'un après l'autre.
     bool a_deplacer(int& de, int& vers) noexcept [[clang::nonblocking]];
     void traiter(const Lot& lot, double* gauche, double* droite) noexcept [[clang::nonblocking]];
     void assainir() noexcept [[clang::nonblocking]] {
@@ -153,7 +155,8 @@ private:
     int premier_ = 0;
     double pas_ = 0;
     double niveau_ = 1;             // de 1 à 0 puis à 1 autour d'un déplacement
-    int de_ = -1, vers_ = -1;
+    int a_venir_[EMPLACEMENTS] = {};            // à ce rang ira l'effet qui est en ce moment à celui-là
+    bool attend_ = false;                       // un déplacement est demandé
     bool pret_ = false;
 };
 
