@@ -50,7 +50,8 @@ export function poserUneLigne(X: Contexte, x: number, y: number, m: Montre, g: G
     nue: bureau.croix === id,
     molette: true,
     faire: (a) => cliquer(g, id, a.numero),
-    double: (a) => remettre(g, id, a.numero),
+    // Un choix avance à chaque clic : deux clics vifs ne sont pas un double, ils avancent deux fois.
+    ...(m.choix === null ? { double: (a) => remettre(g, id, a.numero) } : {}),
     glisser: (d, _, a) => tirer(g, id, d, a.numero),
   });
 }

@@ -1,8 +1,7 @@
 // Ce qu'est le bras choisi : un autre type garde ses pas (S512).
-import { instrumentDe } from '../../../etabli/pistes/loi';
 import { atelier } from '../../../etat/atelier.svelte';
-import { pageDeQuiJoue } from '../../../pupitre/pages';
 import { BUREAU as T } from '../../../textes/bureau-socle';
+import { quiJoueCeBras } from '../../dessin';
 import { bureau } from '../../etat.svelte';
 import { changerLeType, peutChanger, typeDe } from '../../gestes';
 import type { Lieu } from '../../page';
@@ -14,11 +13,7 @@ export const feuille: Lieu = {
   zones: (b) =>
     zonesDesTypes(
       b,
-      () => {
-        const t = atelier.piste;
-        const i = instrumentDe(atelier.projet, t);
-        return i === null ? null : pageDeQuiJoue(t, i.dessin, () => atelier.joue);
-      },
+      () => quiJoueCeBras(atelier.piste),
       () => {
         const t = atelier.piste;
         return {

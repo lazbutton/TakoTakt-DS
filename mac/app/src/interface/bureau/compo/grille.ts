@@ -50,7 +50,7 @@ export function hauteurs(X: Contexte, l: number, h: number): void {
   const haut = hautDe(v, nb);
   const r = h / nb;
   const prises = new Set(ecriture.sel);
-  const la = new Set(notes(v).filter((x) => prises.has(x.k)).map((x) => x.hauteur)); // prettier-ignore
+  const la = new Set(notes(v).filter((x) => prises.has(x.c)).map((x) => x.hauteur)); // prettier-ignore
   for (let i = 0; i < nb; i++) {
     const n = hauteurDeLaLigne(v, haut, i);
     const nom = v.sorte === 'degre' ? (T.degres[n] ?? '') : nomDeNote(n);
@@ -103,7 +103,7 @@ export function grille(X: Contexte, l: number, h: number): void {
   for (const x of toutes) {
     const y = ligneDe(v, haut, x.hauteur);
     if (y < -0.5 || y > nb - 0.5) auBord(X, (x.k + 0.5) * w, y < 0 ? 1.5 : h - 1.5, y < 0 ? 1 : -1, teinte);
-    else uneNote(X, x, (y + 0.5) * r, w, r, x.k >= v.lus ? null : teinte, prises.has(x.k), neuve(x));
+    else uneNote(X, x, (y + 0.5) * r, w, r, x.k >= v.lus ? null : teinte, prises.has(x.c), neuve(x));
   }
   if (toutes.length === 0) invite(X, l, h);
   cadreDeChoix(X, w, r);
