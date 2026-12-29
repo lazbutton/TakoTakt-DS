@@ -12,8 +12,13 @@
 #include <stdint.h>
 
 #define CHARGE_VISEE 78         // la visée du jeu est 80 ; deux de marge, la charge se lit au pour cent
+#ifdef CRAYON_FIN                // l'app iPhone a de la place : un dessin bouge à chaque image de son écran (un sur deux à chaque tour, trente par seconde)
+#define PART_MAX 12
+#define ECART_MIN 30
+#else
 #define PART_MAX 5              // un dessin ne prend jamais plus de cinq pour cent : la charge fait des pointes que la moyenne ne dit pas
 #define ECART_MIN 100           // millisecondes
+#endif
 #define ECART_MAX 1000
 #define AMORTI_MAX 400
 

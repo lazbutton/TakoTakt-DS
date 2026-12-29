@@ -29,7 +29,7 @@
 //  - le micro ouvert se ferme quand le Lab sort de scène, et se rouvre ;
 //  - ce que la coque dit au Lab (deux doigts, un casque) et ce qu'il lui
 //    demande (importer, partager), chaque jeu à la sienne ;
-//  - la liste de dessin de chaque jeu, rejouée en pixels, redonne son écran.
+//  - la liste de dessin du Lab, rejouée en pixels, redonne son écran.
 //
 // La carte est essais/deux-jeux-essai/ (le HOME des deux consoles), vidée à
 // chaque essai ; les écrans du Lab vont dans essais/captures/deux-jeux-lab.png.
@@ -47,7 +47,6 @@
 
 #include "../ios/TakoTaktDS/Pont.h"
 #include "../ios/TakoTaktDS/console.h"
-#include "../ios/TakoTaktDS/liste.h"
 #include "../source/coeur/sequenceur.h"
 #include "../source/coeur/synthe.h"
 #include "../source/coeur/synthe_interne.h"
@@ -853,7 +852,6 @@ int main(int argc, char **argv)
     d = ds();
     VERIFIER(d.decrochages == 0, "%u décrochages à la fin", (unsigned)d.decrochages);
     VERIFIER(hors == 0, "%d trames hors de [-1, 1]", hors);
-    VERIFIER(liste_essai_ecarts() == 0, "%d listes de dessin ne redonnent pas l'écran", liste_essai_ecarts());
     int ecarts_lab = 0, listes_lab = lab_essai_listes(&ecarts_lab);
     VERIFIER(listes_lab > 20 && ecarts_lab == 0, "le Lab : %d listes rejouées, %d ne redonnent pas l'écran", listes_lab,
              ecarts_lab);

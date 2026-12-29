@@ -1,6 +1,6 @@
 #!/bin/sh
 # TakoTakt DS : publier l'app iPhone sur GitHub, d'où elle se met à jour
-# (Réglages › Écran : Chercher, puis Installer).
+# (SETUP › SCREEN : SEARCH, puis INSTALL ; jusqu'à la 1264 : Réglages › Écran, Chercher, Installer).
 #
 #   EQUIPE=<équipe Apple> outils/publier_iphone.sh [--essai]
 #
@@ -115,6 +115,6 @@ fi
 gh release create "$etiquette" -R "$depot" --target "$commit" --title "App iPhone, version $version" \
     --notes "$(git log -1 --format=%s HEAD)
 
-Sur l'iPhone : Réglages › Écran, Chercher, puis Installer. Sur un appareil du profil de l'équipe seulement, en mode développeur." \
+Sur l'iPhone : SETUP › SCREEN, SEARCH, puis INSTALL (depuis une version jusqu'à 1264 : Réglages › Écran, Chercher, Installer). Sur un appareil du profil de l'équipe seulement, en mode développeur." \
     "$sortie/TakoTaktDS.ipa" "$sortie/manifest.plist"
 echo "Version $version publiée : https://github.com/$depot/releases/tag/$etiquette"

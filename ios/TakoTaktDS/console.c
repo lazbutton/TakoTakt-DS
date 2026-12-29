@@ -38,7 +38,11 @@
 #else
 #include "../../source/coeur/sequenceur.h"
 #include "../../source/coeur/synthe.h"
-#include "../../source/ds/dessin.h"
+#if CRAYON_FIN
+#include "../../pieuvre/source/ui/dessin.h"     // l'app iPhone : la nouvelle interface (crayon.c)
+#else
+#include "../../source/ds/dessin.h"             // l'iPad mini 1 : celle d'avant
+#endif
 #include "../../source/ds/plateforme.h"
 #include "../../source/ds/ui.h"
 #endif

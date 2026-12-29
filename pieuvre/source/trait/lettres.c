@@ -1,5 +1,6 @@
 // Les lettres : voir lettres.h.
 #include <string.h>
+#include "fin.h"
 #include "lettres.h"
 #include "lettres_images.h"
 #include "tables.h"
@@ -203,6 +204,23 @@ static void niveaux(uint8_t T[16], const jeu_lettres_t *J, int gris, int teinte)
     T[0] = 0;
 }
 
+#ifdef CRAYON_FIN
+// Un signe sur l'image fine : tracé, à la place où son image se pose. `x` et `y` : dans la vue ; r : 0 pour les petites capitales.
+static void signe_fin(const vue_t *V, int r, int c, int x, int y, int gris)
+{
+    const int l = large_fin(c, 3);
+    main_t M = { .V = V, .x = x, .y = y, .gris = gris, .r = r ? r : 3, .serre = r ? 0 : l > 1 ? (large_signe(0, c) - 1) * 256 / (l - 1) : 256 };
+    tracer(&M, c);
+}
+// Une lettre de l'interface : x en 1/16 de pixel, y en pixels. Sa case est posée comme outils/lettres.mjs la pose (MOT_7 : un quart de pixel plus haut).
+static void lettre_fine(const vue_t *V, const jeu_lettres_t *J, int c, int x, int y, int gris)
+{
+    const int d = J->z == 24 ? -256 : 0; vue_t F = vue_zoom(V->ecran, 0, 0, J->z);
+    F.x += x * 64 + d; F.y += y * 1024 + d; F.x0 = V->x0; F.y0 = V->y0; F.x1 = V->x1; F.y1 = V->y1; F.teinte = V->teinte;
+    signe_fin(&F, J->r, c, 0, 0, gris);
+}
+#endif
+
 int mot(const vue_t *V, int taille, int x, int y, const char *s, int gris, int cote)
 {
     const jeu_lettres_t *J = &LETTRES[taille]; uint8_t S[TEXTE_MAX], T[16]; reduire(S, s, J->r != 0);
@@ -214,7 +232,7 @@ int mot(const vue_t *V, int taille, int x, int y, const char *s, int gris, int c
     for (const uint8_t *p = S; *p != S_FIN; p++)
     {
         int phase = J->phases == 2 && (x & 8), ou = J->ou[*p + (phase ? NB_SIGNES : 0)];
-        if (ou != 0xffff) poser_lettre(V, J->images + ou, x >> 4, y, T);
+        if (ou != 0xffff) { FIN_SEUL(lettre_fine(V, J, *p, x, y, gris)); poser_lettre(V, J->images + ou, x >> 4, y, T); }
         x += (J->large[*p] + e) * J->z;
     }
     return l;
@@ -241,7 +259,7 @@ static int ecrire_signes(const vue_t *V, int r, int x, int y, const uint8_t *S, 
     const int ox = V->x - V->z * 32 + 512, oy = V->y - V->z * 32 + 512;
     for (; *S != S_FIN; S++)
     {
-        if (jeu >= 0) { int ou = LETTRES[jeu].ou[*S]; if (ou != 0xffff) poser_lettre(V, LETTRES[jeu].images + ou, (ox + x * V->z) >> 10, (oy + y * V->z) >> 10, T); }
+        if (jeu >= 0) { int ou = LETTRES[jeu].ou[*S]; if (ou != 0xffff) { FIN_SEUL(signe_fin(V, r, *S, x, y, gris)); poser_lettre(V, LETTRES[jeu].images + ou, (ox + x * V->z) >> 10, (oy + y * V->z) >> 10, T); } }
         else if (*S)
         {
             int l = large_fin(*S, 3); M.x = x; M.serre = r ? 0 : l > 1 ? (large_signe(0, *S) - 1) * 256 / (l - 1) : 256;

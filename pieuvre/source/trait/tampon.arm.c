@@ -6,6 +6,7 @@
 // douzième de son épaisseur, un sombre en gagne autant). Chaque rangée gardée commence sur un mot, et des zéros la finissent : elle se lit
 // quatre pixels à la fois.
 #include <string.h>
+#include "fin.h"
 #include "tables.h"
 #include "tampon.h"
 #define MOYEN GRIS(11)
@@ -44,6 +45,18 @@ EN_MEMOIRE_RAPIDE __attribute__((noinline)) static void poser_rangee(const mot_t
         if (m >> 24) PIXEL(q + 3, m >> 24);
     }
 }
+
+#ifdef CRAYON_FIN
+// L'image fine n'a pas de tampons : la forme s'y trace, à sa vraie place. Celle de la DS s'apprend et se pose sans y toucher.
+static void tampon_pixels(const vue_t *V, forme_t *forme, int quoi, int x, int y, int gris, boite_t B);
+void tampon(const vue_t *V, forme_t *forme, int quoi, int x, int y, int gris, boite_t B)
+{
+    const int ou = crayon_ou;
+    if (gris > 8) FIN_SEUL(forme(V, x, y, mini(gris, 240), quoi));
+    if (ou & EN_PIXELS) { crayon_ou = EN_PIXELS; tampon_pixels(V, forme, quoi, x, y, gris, B); crayon_ou = ou; }
+}
+#define tampon tampon_pixels           // (déclarée static plus haut)
+#endif
 
 void tampon(const vue_t *V, forme_t *forme, int quoi, int x, int y, int gris, boite_t B)
 {

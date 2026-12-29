@@ -2,7 +2,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#ifdef CRAYON_FIN
+#include "../source/trait/ecrans.h"
+#include "../source/trait/trait.h"
+#include "fin.h"                            // l'app iPhone : les écrans sont à crayon.c, la fine se vérifie à chaque image
+#define accent_hote palette_choisie()
+const uint16_t *faux_vram(int e);
+#else
 #include "ecran_hote.h"
+#endif
 #include "../source/outils/outils.h"
 #include "../source/ui/cadence.h"
 #include "../source/ui/textes.h"
@@ -31,7 +39,11 @@ static void relever_palette(void)
     pont_pal.piste[0] = pont_pal.accent;        // chez l'autre, la piste Accords prend l'accent ; ici elle est rose, toujours
 }
 const uint16_t *pont_image(int e) { refaire(e); relever_palette(); return image16[e]; }
+#ifdef CRAYON_FIN
+const uint16_t *pont_vram(int e) { (void)vram16; return faux_vram(e); }
+#else
 const uint16_t *pont_vram(int e) { traduire(vram16[e], (const uint8_t *)vram_hote[e]); return vram16[e]; }
+#endif
 // Un écran redessiné d'un coup (l'essai le fait sans arrêt, après chaque geste, au hasard compris) : un cadre au plus en bas, aucun en
 // haut ; rien dans la marge de l'écran du haut.
 int ui_essai_moment(void); int ui_essai_page(void);
@@ -45,6 +57,9 @@ void pont_dessiner(int e)
 {
     static bool pret; if (!pret) { pret = true; atexit(bilan); }
     cadence_libre = true; ui_dessiner(e); refaire(e); relever_palette();
+#ifdef CRAYON_FIN
+    fin_dessine(e, oublie[e]);
+#endif
     if (!oublie[e]) return;
     oublie[e] = false;
     if (croix_cadres[e] > (e == BAS)) faute(e == BAS ? "des cadres en bas" : "un cadre en haut", croix_cadres[e]);
@@ -55,5 +70,9 @@ void pont_dessiner(int e)
         if (n) faute("des pixels dans la marge", n);
     }
 }
+#ifdef CRAYON_FIN
+void pont_oublier(int e) { fin_oublier(e); zones_oublier(e); oublie[e] = true; }
+#else
 void pont_oublier(int e) { zones_oublier(e); oublie[e] = true; }
+#endif
 void pont_choisir(int n) { palette_choisir(n); relever_palette(); }
