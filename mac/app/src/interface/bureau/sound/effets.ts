@@ -81,7 +81,9 @@ export function casesDeLEffet(p: Projet, tranche: number, emplacement: number, p
   const vus = new Set(quatre.map((m) => m?.adresse.id));
   const calee = reglagesDe(e.sorte).some((r) => r.court === 'synchro' && valeurDe(p, a(r)) === 1);
   const reste = reglagesDe(e.sorte).filter((r) => {
-    if (vus.has(r.id) || DIVISIONS.test(r.id)) return false;
+    if (vus.has(r.id)) return false;
+    // Le dessin du filtre n'a pas sa vitesse : calée, c'est ici qu'elle se tourne.
+    if (DIVISIONS.test(r.id)) return calee;
     return !(calee && (r.court === 'vitesse' || r.court === 'temps'));
   });
   return [...quatre, ...reste.map((r) => montrer(p, a(r), { dessin }))];

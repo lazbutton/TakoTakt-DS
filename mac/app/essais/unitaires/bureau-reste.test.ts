@@ -1,0 +1,87 @@
+// Ce que la nouvelle fenêtre sait régler, réglage par réglage (S660) : chaque réglage du registre est dans une page de SOUND, de
+// MIX ou d'un panneau, ou ailleurs à l'écran, ou il manque, et src/interface/bureau/RESTE.md le dit. Un réglage neuf s'ajoute à
+// une page, ou ici avec sa raison.
+import { expect, it } from 'vitest';
+
+import { REGLAGES } from '../../src/gen/registre';
+import { EFFETS } from '../../src/interface/bras/sound/chaine';
+import { duBras, duRetour, DU_GENERAL } from '../../src/interface/bureau/mix/reglages';
+import { lAccordChoisi } from '../../src/interface/bureau/panneaux/accord/accord';
+import { leMorceau } from '../../src/interface/bureau/panneaux/morceau/morceau';
+import { leMotif } from '../../src/interface/bureau/panneaux/motif/motif';
+import type { Case } from '../../src/interface/bureau/panneaux/reglage/groupe';
+import { etapesDe, groupeDe, pagesDe } from '../../src/interface/bureau/sound/etapes';
+import { neuf } from '../../src/interface/etabli/pieces/chaine/loi';
+import { appliquer, type Operation } from '../../src/modele';
+import type { IdReglage } from '../../src/gen/registre';
+import { laDemoReprise } from '../app/parcours';
+
+/** À l'écran, mais pas dans une page de réglages : la grille, une ligne, un bouton. */
+const AILLEURS: readonly (readonly [RegExp, string])[] = [
+  [/^(pas|frappe)\./, 'COMPO : la grille, et sous elle'],
+  [/^motif\.(longueur|energie|relance|depart)$/, 'COMPO : BARS, ENERGY, FILL EVERY, A à D'],
+  [/^scene\.(cycle|accords|basse|arpege|melodie|batterie|piste\d|variation_\w+)$/, 'LIVE'],
+  [/^morceau\.(depart|nb_scenes|nb_accords)$/, 'LIVE, la suite des accords'],
+  [/^morceau\.(horloge|envoi_horloge)$/, 'MIDI'],
+  [/^piste\.(sorte|imprime)$/, 'TYPE, PRINT'],
+  [/^(tranche|fut_jeu)\.(muet|solo)$/, 'la colonne, MIX, LIVE ; un fût, le bouton droit'],
+  [/^osc\d\.actif$|^filtre\d\.actif$/, 'son niveau, son type : éteint tout en bas'],
+  [/^ampli\.(volume|pano|longueur)$/, 'le volume et la place du bras, DECAY'],
+  [/^melange\.(unisson|glisse_loi)$|^fut\.(modele|couches|ds_\w+)$/, 'ce que pose l’import de la DS, ou un kit'],
+  [/^fut_couleur\.volume$/, 'LEVEL d’un fût en couches'],
+  [/^fut_echantillon\.(actif|gain|niveau)$/, 'un fichier lâché sur un fût'],
+  [/^general\.continu$|^lfo\d\.stereo$|^fut\.note$|^fil\.sens$/, 'ce que l’app pose seule, ou qui ne fait rien'],
+];
+/** Ce qui manque : RESTE.md, « À trancher ». */
+const MANQUE: readonly RegExp[] = [
+  /^piste\.cote$/,
+  /^morceau\.septiemes$/,
+  /^motif\.(suit|transposition)$/,
+  /^scene\.(energie|fut\d)$/,
+  /^grondement\.(coupure|duree|creux)$/,
+  /^lfo\d\.phase$/,
+  /^fil\./,
+  /^suiveur\./,
+  /^tranche\.envois_avant$/,
+  /^general\.limiteur$/,
+  /^fut_(corps|claque|bruit|couleur)\./,
+  /^fut_echantillon\.(debut|fin|sens)$/,
+];
+
+it('chaque réglage est à l’écran, ou RESTE.md dit qu’il manque', () => {
+  let p = laDemoReprise();
+  const op = (o: Operation): void => void (p = appliquer(p, o).projet);
+  const regler = (tranche: number, rang: number, id: IdReglage, valeur: number): void =>
+    op({ op: 'regler', adresse: { tranche, rang, id }, valeur });
+  for (const t of p.places) regler(t, 0, 'piste.cote', 1);
+  // Ce qui ne se montre qu'à la place d'autre chose : une table d'ondes, un LFO calé.
+  for (const n of [1, 2, 3] as const) regler(3, 0, `osc${n}.onde`, 5);
+  for (const n of [1, 2, 3, 4] as const) {
+    regler(3, 0, `lfo${n}.synchro`, 1);
+    regler(1, 0, `lfo${n}.synchro`, 0);
+  }
+  const vus = new Set<string>();
+  const voir = (l: readonly Case[]): void => l.forEach((m) => m !== null && vus.add(m.adresse.id));
+  for (const t of p.places) {
+    for (const etape of etapesDe(p, t))
+      for (let page = 0; page < Math.max(pagesDe(p, t, etape).length, 1); page++)
+        voir(groupeDe({ tranche: t, etape, page, fut: 0 }, p).lire(p));
+    voir(duBras(t).lire(p));
+    voir(leMotif(t).lire(p));
+  }
+  for (const g of [duRetour(5), duRetour(6), DU_GENERAL, leMorceau, lAccordChoisi]) voir(g.lire(p));
+  for (const sorte of EFFETS)
+    for (const calee of [0, 1]) {
+      op({ op: 'poser_effet', tranche: 1, emplacement: 0, effet: neuf(1, sorte) });
+      if (REGLAGES.some((r) => r.id === `${sorte}.synchro`)) regler(1, 0, `${sorte}.synchro` as IdReglage, calee);
+      for (let page = 0; page < 3; page++) voir(groupeDe({ tranche: 1, etape: 'fx0', page, fut: 0 }, p).lire(p));
+    }
+  const reste = REGLAGES.filter(
+    (r) =>
+      r.retire !== true && r.portee !== 'app' && r.module !== 'plugin' && r.module !== 'emplacement' && !vus.has(r.id),
+  ).map((r) => r.id);
+  const connus = [...AILLEURS.map(([m]) => m), ...MANQUE];
+  expect(reste.filter((id) => !connus.some((m) => m.test(id)))).toEqual([]);
+  // Ce qu'on a fini par montrer sort de la liste.
+  expect(MANQUE.filter((m) => !reste.some((id) => m.test(id))).map(String)).toEqual([]);
+});

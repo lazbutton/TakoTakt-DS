@@ -56,7 +56,8 @@ interface Case {
   readonly mener: (v: Vue, ks: readonly number[], d: number) => Motif;
 }
 
-function casesDe(v: Vue): readonly Case[] {
+/** « roule » : l'un des pas qu'on règle a des répétitions. */
+function casesDe(v: Vue, roule: boolean): readonly Case[] {
   const ids = idsDe(v.sorte);
   const c = PAS.cases;
   const nombre = (id: IdReglage, nom: string): Case => ({
@@ -90,6 +91,8 @@ function casesDe(v: Vue): readonly Case[] {
     ...(sorteDe(atelier.projet, v.tranche) === 'basse' || v.sorte === 'note'
       ? [choix('pas.glisse', c.glisse, 0, 2, (i) => (i === 0 ? 'OFF' : 'ON'))]
       : []),
+    // Au bout, pour que rien ne bouge : ses répétitions montent ou descendent, et il faut qu'il y en ait.
+    ...(roule ? [nombre(v.sorte === 'kit' || v.sorte === 'tranche' ? 'frappe.elan' : 'pas.elan', T.elan)] : []),
   ];
 }
 /** Les pas qu'on règle : ceux qu'on a pris, sinon le dernier touché s'il joue. */
@@ -108,7 +111,10 @@ export function reglages(X: Contexte, l: number, h: number): void {
   if (v === null) return;
   const ks = vises(v);
   const k = ks[0] ?? ecriture.case;
-  const cases = casesDe(v);
+  const cases = casesDe(
+    v,
+    ks.some((x) => lire(auPas(v, x).p, idsDe(v.sorte).roulement) > 1),
+  );
   const w = Math.min(LARGEUR, l / (cases.length + (v.sorte === 'tranche' ? 2 : 0)));
   for (const [i, c] of cases.entries()) dessinerUneCase(X, i * w - 4, 0, h, laMontre(v, k, c, ks.length === 0), sound.lieu, couleurDuBras(bureau.place), gestes(v, k, c) as ActesDUneCase); // prettier-ignore
   if (v.sorte === 'tranche') {

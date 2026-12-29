@@ -22,8 +22,9 @@ import { emplacementDe } from './etapes';
 import { montre, son } from './etat.svelte';
 import { lesGreffons } from './greffons';
 
-/** D'un rang de réglages à l'autre ; une rangée de mots. */
+/** D'un rang de réglages à l'autre, au plus : trois se serrent un peu ; une rangée de mots. */
 const [RANG, MOTS] = [46, 26];
+const ACTES = MOTS + 2;
 const DEBUT = 12;
 
 export function leCote(b: Boite): readonly Zone[] {
@@ -39,22 +40,24 @@ export function leCote(b: Boite): readonly Zone[] {
   if (etape === 'fut') zone('les fûts', MOTS, lesFuts);
   else if (lesPages.length > 0) zone('les pages', MOTS, lesPagesDeLEtape);
   // Sa hauteur ne dépend que de l'étape : tourner un réglage ne déplace rien.
-  zone('les réglages', son.rangs * RANG + 4, lesReglages);
-  if (i !== null && lier === null) zone('l’effet', MOTS + 2, (X, _, h) => lesActes(X, h, i));
+  const dessous = (etape === 'osc' && lesGreffons() !== null ? ACTES : 0) + 8 + HAUT;
+  const rang = Math.min(RANG, Math.floor((b.y + b.h - y - dessous) / son.rangs));
+  zone('les réglages', son.rangs * rang + 4, (X) => lesReglages(X, rang));
+  if (i !== null && lier === null) zone('l’effet', ACTES, (X, _, h) => lesActes(X, h, i));
   else if (etape === 'boucle') zone('attraper', 42, (X) => attraperIci(X, MARGE, 0, 124, 42));
-  else if (etape === 'osc' && lesGreffons() !== null && lier === null) zone('un synthé', MOTS + 2, unSynthe);
+  else if (etape === 'osc' && lesGreffons() !== null && lier === null) zone('un synthé', ACTES, unSynthe);
   y += 4;
   if (lier !== null) zone('relier', HAUT, (X, l) => onLie(X, l, lier));
   else if (etape === 'lfo') zone('ce qu’il mène', b.y + b.h - y, ceQuIlMene);
   else zone('bougé par', HAUT, bougePar);
   return zones;
 }
-function lesReglages(X: Contexte): void {
+function lesReglages(X: Contexte, rang: number): void {
   const g = son.groupe;
   const cases = g.lire(montre());
-  if (son.lier !== null) return reglagesALier(X, cases, RANG, son.lier);
-  poserLesLignes(X, MARGE, 0, cases, g, { teinte: couleurDuBras(bureau.place), h: RANG });
-  pointsQuiBougent(X, cases, RANG);
+  if (son.lier !== null) return reglagesALier(X, cases, rang, son.lier);
+  poserLesLignes(X, MARGE, 0, cases, g, { teinte: couleurDuBras(bureau.place), h: rang });
+  pointsQuiBougent(X, cases, rang);
 }
 function leNomDeLaBoucle(X: Contexte, _: number, h: number): void {
   mot(X.E, 128, h / 2 - 5, BOUCLE.mesures(mesuresDeLaBoucle(atelier.projet, atelier.piste)), { n: BLANC, a: 'c' });

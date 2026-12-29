@@ -4,6 +4,8 @@ L'écran de la maquette `outils/maquettes_bureau/` (elle fait foi, avec ses plan
 
 Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `atelier.regler` et `atelier.faire`, jamais par `magasin.envoyer`. La toile, les traits, les teintes et les gestes d'un bras sont ceux de l'iPhone (`../bras/`) : on les importe, on n'y écrit pas.
 
+**Ce que faisait l'ancienne et qui manque ici** : [`RESTE.md`](RESTE.md), ligne par ligne. Un réglage du registre qu'aucune page ne montre fait échouer `essais/unitaires/bureau-reste.test.ts`, tant que ce tableau ne le dit pas.
+
 ## Les fichiers
 
 | Fichier                               | Quoi                                                                                                                                                             |
