@@ -30,10 +30,13 @@ export const GREFFONS = {
     charge: 'LOADING',
     manque: 'NOT ON THIS MAC',
     arrete: 'TURNED OFF',
+    pasEncore: 'NOT YET',
     imprime: 'PRINTED',
     change: 'CHANGED',
     ecoute: 'PLAYS THE PRINT',
   },
+  /** Le morceau vient de prendre ce que l'app de l'iPhone ne sait pas encore lire. */
+  pasSurIPhone: 'Not on iPhone yet',
   /** PRINT : le bras rendu en son, pour qui n'a pas ses plugins. */
   imprimer: {
     faire: 'PRINT FOR THE OTHERS',

@@ -48,7 +48,8 @@ describe('ailleurs', () => {
     expect(ailleurs(laDemoReprise(), MELODIE).telephone).toBe('telQuel');
     expect(ailleurs(avecLui(), MELODIE).telephone).toBe('sansLui');
     expect(ailleurs(avecLui(), BASSE).telephone).toBe('telQuel');
-    expect(ailleurs(avecLui(MELODIE, SYNTHE), MELODIE).telephone).toBe('sansLui');
+    expect(ailleurs(avecLui(MELODIE, SYNTHE), MELODIE, 8).telephone).toBe('sansLui');
+    expect(ailleurs(avecLui(MELODIE, SYNTHE), BASSE).telephone).toBe('pasEncore');
   });
   it('imprimé, l’iPhone joue l’imprimé ; ses plugins ôtés, il l’a tel quel', () => {
     const boucle = { variation: 0, impulsions: 384, trames: 1000, tete: 0, gain: 1, octets: 'AAAA' };
@@ -57,9 +58,11 @@ describe('ailleurs', () => {
       tranche: MELODIE,
       imprime: { cle: 'x', ecrit: 'x', boucles: [boucle] },
     });
-    expect(ailleurs(p, MELODIE).telephone).toBe('imprime');
+    // Son app ne sait pas encore lire la version 8 : pour tout bras du morceau.
+    expect([MELODIE, BASSE].map((t) => ailleurs(p, t).telephone)).toEqual(['pasEncore', 'pasEncore']);
+    expect(ailleurs(p, MELODIE, 8).telephone).toBe('imprime');
     const sans = faire(p, { op: 'poser_effet', tranche: MELODIE, emplacement: 0, effet: null });
-    expect(ailleurs(sans, MELODIE).telephone).toBe('telQuel');
+    expect(ailleurs(sans, MELODIE, 8).telephone).toBe('telQuel');
   });
   it('la DS n’a qu’un bras de chaque sorte, sans effets de l’app', () => {
     const p = faire(avecLui(ACCORDS), { op: 'ajouter_piste', sorte: 'melodie' }, {
