@@ -247,24 +247,27 @@ describe('ce qu’on joue en bas', () => {
 });
 
 describe('des gestes au hasard', () => {
-  it('quatre mille sur une boucle, sans erreur ; et tout défaire rend le morceau de départ', async () => {
-    const b = await ouvrirLeBureau('bureau-hasard-boucle');
-    const t = await attraper(b);
-    await b.app.page(`${A}.arreter()`);
-    const de = await morceau(b);
-    const graine = Number(process.env['BUREAU_GRAINE'] ?? 61);
-    const defaire = `(() => { for (let n = 0; n < 20000 && ${A}.aAnnuler !== null && ${A}.aAnnuler !== window.laPrise; n++) ${A}.annuler(); ${ICI}.bureau.fermer(); ${ICI}.bureau.choisir(${t}); })()`;
-    await b.app.page(`void (window.laPrise = ${A}.aAnnuler)`);
-    for (let i = 0; i < 4; i++) {
-      const r = await b.app.page<Bilan>(hasard(graine + i, i < 2 ? 80 : 1900, 'grille'));
-      expect(r.erreurs).toEqual([]);
-      expect(r.dehors).toEqual([]);
-      expect(r.vues.some((x) => x.endsWith('tranche'))).toBe(true);
-      await b.app.page(defaire);
-      if (i < 2) expect((await morceau(b)) === de, `tirage ${i}`).toBe(true);
-    }
-    expect(await b.plaintes()).toEqual([]);
-  });
+  // Chaque long tirage part d'une boucle fraîche : il fait plus de gestes que l'historique n'en garde, et tout défaire n'y
+  // ramène pas toujours.
+  for (const tirages of [[0, 1, 2], [3]])
+    it(`quatre mille sur une boucle, sans erreur ; et tout défaire rend le morceau de départ (${tirages.join(', ')})`, async () => {
+      const b = await ouvrirLeBureau(`bureau-hasard-boucle-${tirages[0]}`);
+      const t = await attraper(b);
+      await b.app.page(`${A}.arreter()`);
+      const de = await morceau(b);
+      const graine = Number(process.env['BUREAU_GRAINE'] ?? 61);
+      const defaire = `(() => { for (let n = 0; n < 20000 && ${A}.aAnnuler !== null && ${A}.aAnnuler !== window.laPrise; n++) ${A}.annuler(); ${ICI}.bureau.fermer(); ${ICI}.bureau.choisir(${t}); })()`;
+      await b.app.page(`void (window.laPrise = ${A}.aAnnuler)`);
+      for (const i of tirages) {
+        const r = await b.app.page<Bilan>(hasard(graine + i, i < 2 ? 80 : 1900, 'grille'));
+        expect(r.erreurs).toEqual([]);
+        expect(r.dehors).toEqual([]);
+        expect(r.vues.some((x) => x.endsWith('tranche'))).toBe(true);
+        await b.app.page(defaire);
+        if (i < 2) expect((await morceau(b)) === de, `tirage ${i}`).toBe(true);
+      }
+      expect(await b.plaintes()).toEqual([]);
+    });
 });
 
 describe('à l’œil', () => {
