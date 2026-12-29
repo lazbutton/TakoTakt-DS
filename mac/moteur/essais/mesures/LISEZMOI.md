@@ -73,7 +73,7 @@ Les réglages posés avant le premier son passent d'un coup ; ensuite ils glisse
 
 - `banc.h`, `banc.cpp` : le banc. `banc_essais.cpp` : ses essais.
 - `charge.h`, `charge.cpp` : le projet de charge de l'ossature (32 voix d'exemple sur 5 pistes) et `BANC(atelier_charge)` ; `ECOUTE(ossature_exemples)`.
-- `morceau.h`, `morceau.cpp` (S41) : un vrai morceau joué hors ligne, bloc par bloc (`MorceauJoue`), `la_demo_cote_atelier()`, `la_demo_poussee()`, `poser_le_son()`, et `au_plus_court()` (plus bas). `charge_morceau.cpp` : ses bancs. `charge_a_huit.cpp` (S102) : huit pistes pleines à côté de cinq, et combien de fils. `carte.cpp` : dix minutes à l'heure de l'horloge.
+- `morceau.h`, `morceau.cpp` (S41) : un vrai morceau joué hors ligne, bloc par bloc (`MorceauJoue`), `la_demo_cote_atelier()`, `la_demo_poussee()`, `poser_le_son()`, et `au_plus_court()` (plus bas). `charge_morceau.cpp` : ses bancs. `charge_a_huit.cpp` (S102) : huit pistes pleines à côté de cinq, et combien de fils. `charge_du_live.cpp` : le filet, une boucle et les gestes qui visent, sur ce même morceau, et ce que chacun prend en mémoire. `carte.cpp` : dix minutes à l'heure de l'horloge.
 - `console_ds.cpp` : le coût de la console DS.
 
 ## La charge de l'ossature (`make -C mac banc`, MacBook Pro M4, le 22 décembre 2026)
@@ -192,6 +192,25 @@ Un kit plein : huit fûts de l'Atelier (« Néon »), chacun frappé quatre fois
 Le second kit ajoute 6 points sans effet, 10 avec ses huit effets : autant que le premier. À huit pistes, il en remplace une (une basse acide et ses effets) et coûte 5 points de plus qu'elle.
 
 **Avec l'équipe** (cinq fils, les tours refaits sur le papier comme ci-dessus) : 99 tours sur 100 tiennent en 28,0 % de leur durée avec un kit, en 29,8 % avec deux ; le pire, 30,0 et 38,8 %. C'est toujours la piste la plus lourde qui fait la longueur du tour, et ce n'est pas un kit.
+
+## L'iPhone debout (S510 à S513, `atelier-essais --banc debout_`)
+
+Le morceau plein, huit pistes et huit effets chacune, à 48 kHz, 128 trames, un seul fil, le 29 décembre 2026. La machine en faisait d'autres : le temps variait de dix points d'un passage à l'autre, les instructions d'un millième. La part d'un cœur est donc celle des instructions, au prix du passage le plus calme.
+
+| | Milliards d'instructions par seconde | Part d'un cœur |
+|---|---|---|
+| Sans live ni filet | 12,07 | 77,5 % |
+| Le live au repos, le filet qui écoute | 12,08 | +0,06 |
+| L'étage des pistes visées, construit, rien de tenu | 12,08 | +0,00 |
+| Une boucle à la place de la huitième piste | 11,22 | −5,5 |
+| Dix gestes à fond sur tout le son, comme avant | 12,94 | +5,6 |
+| **Dix gestes à fond, chacun sur trois pistes** | **12,98** | **+0,3 de plus** |
+| Les mêmes, et la boucle | 12,13 | −5,5 |
+
+- **Le plus lourd** est donc huit pistes à voix et dix gestes qui visent, sans boucle : c'est « Live », au banc de l'app.
+- **Au repos, rien ne coûte** : la démo poussée exportée demande 306,8 milliards d'instructions contre 306,4 au moteur d'avant S510 (`0a198829`), pour les mêmes octets. Les variations et les cases y sont comprises.
+- **La mémoire**, à 48 kHz : le filet 7,4 Mo, dès le lancement ; l'étage des pistes visées 29 Mo, la première fois qu'on vise ; une boucle 7 Mo dans le moteur (huit samples et leurs copies par octave), un mégaoctet dans le morceau. Le moteur entier avec ce morceau : 130 Mo sans le live, 167 avec le live et le filet.
+- **Attraper** deux mesures prend 0,2 ms au fil des messages, puis 0,1 ms par morceau de 64 Ko.
 
 ## Sur un iPhone (S404, le banc de l'app)
 

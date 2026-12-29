@@ -1,5 +1,6 @@
 // Des gestes au hasard sur une page de l'iPhone debout, dans la page, sur tout ce qui s'y touche (S521, S522). Ce qu'ils ont
 // cassé : les erreurs de la console, et ce que le moteur ou la page ont écrit au journal.
+import { TIRAGE } from '../tirage';
 import type { BrasOuverts } from './bras';
 import { ETAT } from './bras';
 
@@ -15,12 +16,14 @@ export const auHasard = (
   onglet: string,
   tranche: number,
   combien: number,
-  graine = 7,
+  graine = Number(process.env['BRAS_GRAINE'] ?? 7),
+  /** La feuille qu'on essaie, au-dessus de cette page ; null : la page. */
+  feuille: string | null = null,
 ): Promise<Bilan> =>
   b.page<Bilan>(`(async () => {
     const B = ${ETAT}, e = B.ecran, erreurs = [];
     const dire = console.error; console.error = (...x) => { erreurs.push(x.map(String).join(' ')); };
-    let g = ${graine}; const h = () => ((g = (g * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const h = (${TIRAGE})(${graine});
     const image = () => new Promise((ok) => requestAnimationFrame(ok));
     const [de, avant] = [e.images, e.cout];
     const LOIN = /^onglet|^LIVE|^lecture|^bras|^un bras/;
@@ -38,8 +41,8 @@ export const auHasard = (
       }
       await image();
       // Revenue, la page se redessine : jusque-là, ce qui se touche est à l'autre.
-      if (B.bras.onglet !== '${onglet}' || B.bras.feuille !== null) {
-        B.bras.aller('${onglet}'); for (let i = 0; i < 3; i++) await image(); }
+      if (B.bras.onglet !== '${onglet}' || B.bras.feuille !== ${JSON.stringify(feuille)}) {
+        B.bras.aller('${onglet}'); if (${JSON.stringify(feuille)} !== null) B.bras.ouvrir(${JSON.stringify(feuille)}); for (let i = 0; i < 3; i++) await image(); }
       if (gestes % 400 === 0) B.atelier.basculerLecture();
       if (gestes % 200 === 0 && B.atelier.piste !== ${tranche}) B.bras.choisir(${tranche});
     }
@@ -47,7 +50,7 @@ export const auHasard = (
     return { gestes, erreurs: [...new Set(erreurs)].slice(0, 10), ms: (e.cout - avant) / (e.images - de) };
   })()`);
 
-/** Les pistes et le morceau, clés rangées : une annulation les rend dans un autre ordre. */
+/** Les pistes, le morceau, les retours et le général, clés rangées : une annulation les rend dans un autre ordre. */
 export const morceau = (b: BrasOuverts): Promise<string> =>
-  b.page(`JSON.stringify([${ETAT}.atelier.projet.pistes, ${ETAT}.atelier.projet.morceau], (_, v) =>
+  b.page(`JSON.stringify(['pistes', 'morceau', 'retours', 'general'].map((x) => ${ETAT}.atelier.projet[x]), (_, v) =>
     v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v)`);

@@ -1,7 +1,9 @@
-// Ce qu'est le bras choisi : un autre type garde ses pas (S512). Dessous : l'écouter seul, le copier, l'ôter.
+// Ce qu'est le bras choisi : un autre type garde ses pas (S512). Dessous : l'écouter seul, le copier, l'ôter, et le
+// reste (MORE).
 import { instrumentDe } from '../../../etabli/pistes/loi';
 import { atelier } from '../../../etat/atelier.svelte';
 import { pageDeQuiJoue } from '../../../pupitre/pages';
+import { PLUS } from '../../../textes/bras-plus';
 import { BRAS } from '../../../textes/bras-socle';
 import { capture } from '../../boucle/capture.svelte';
 import { gardeEnKit } from '../../boucle/loi';
@@ -41,6 +43,8 @@ export const feuille: Page = {
       { mot: BRAS.actes.seule, faire: () => isoler(t), la: estSeule(t) },
       { mot: BRAS.actes.copier, faire: seCopie(t) ? () => copier(t) : null },
       { mot: BRAS.actes.oter, faire: sOte(t) ? () => oter(t) : null },
+      // Le reste d'un bras : son mélange, son nom, garder son son (feuilles/plus/).
+      { mot: PLUS.ouvrir, faire: () => bras.ouvrir('plus') },
     ]);
   },
   dessin() {

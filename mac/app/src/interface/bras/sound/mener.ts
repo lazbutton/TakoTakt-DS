@@ -5,6 +5,7 @@ import { redire } from '../../etabli/sections/sound/etapes/kit/gestes.svelte';
 import { emmener, PLACES } from './chaine';
 import { glisser, placeDe, saisir, suivante, type Prise } from './course';
 import { casesDe, type Lieu } from './groupes';
+import { sousLeDoigt } from '../sousledoigt.svelte';
 import type { Montre } from './montre';
 
 interface Mene {
@@ -23,8 +24,8 @@ const laCase = (lieu: Lieu, id: string): Montre | null =>
   casesDe(atelier.projet, lieu).find((c) => c?.id === id) ?? null;
 function ecrire(lieu: Lieu, id: string, place: number, depart: Montre, numero?: number): void {
   const o = laCase(lieu, id)?.ecrire(place, depart) ?? null;
+  sousLeDoigt.ecrire(o, numero);
   if (o === null) return;
-  atelier.faire(o, numero);
   // À l'arrêt, le fût qu'on règle se frappe ; en lecture, la boucle le joue.
   if (lieu.groupe === 'fut') redire();
 }

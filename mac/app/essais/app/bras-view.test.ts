@@ -1,5 +1,5 @@
 // Le téléphone couché, devant le vrai moteur (S533) : le tourner dix fois dans les deux sens ne coupe ni le son, ni une
-// scène ou une lettre qui attend ; un toucher passe à la vue suivante ; VIEW choisit, l'établi compris ; ce que coûte une
+// scène ou une lettre qui attend ; un toucher passe à la vue suivante ; VIEW choisit ; l'établi, jamais, même choisi avant ; ce que coûte une
 // image à 852 × 393, à trois pixels par point. Les photos : mac/build/bras-photos/view-…
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -82,7 +82,7 @@ describe('le téléphone couché', () => {
     expect(await morceau(b)).toBe(avant);
   });
 
-  it('un toucher, la vue suivante ; VIEW choisit, et l’établi reste là', async () => {
+  it('un toucher, la vue suivante ; VIEW choisit ; le moteur parti se relance d’un toucher', async () => {
     const b = await ouvrir('view-choisir');
     const avant = await morceau(b);
     expect([await b.hors(), await b.petites()]).toEqual([[], []]);
@@ -103,27 +103,43 @@ describe('le téléphone couché', () => {
     await b.page(`${SHOW}.briques.passer('annonce-casque', { nom: 'HEADPHONES' }, 1.5)`);
     expect(await b.page(`${SHOW}.briques.passage.sur`)).toBe('spectacle');
     await photographier(b, 'annonce');
-    // TOOLS : couché, l'établi, comme avant ; debout, rien ne change. Le choix est à l'app.
-    await coucher(b, false);
-    await b.toucher(`vue ${T.etabli}`);
-    await photographier(b, 'outils');
-    await coucher(b, true, 'établi');
-    expect(await b.page(`localStorage.getItem('bras.couche')`)).toBe('etabli');
-    // Par la page, comme le font les parcours de la coque : tout de suite, sans tourner.
-    await b.page(`window.brasCouche.montrer('spectacle')`);
-    await b.attendre('le spectacle', `${SHOW} !== undefined && window.etabliOuvert === undefined`);
-    await b.page(`window.brasCouche.montrer('etabli')`);
-    await b.attendre('l’établi', `${SHOW} === undefined && window.etabliOuvert !== undefined`);
-    // Le moteur parti se relance sur l'établi.
-    await b.page(`window.brasCouche.montrer('spectacle')`);
-    await b.attendre('le spectacle', `${SHOW} !== undefined`);
-    await b.page(`${SHOW}.etabli.ouvrir('panne')`);
-    await b.attendre('la panne', `${SHOW} === undefined && window.etabliOuvert?.etabli.choix === 'panne'`);
-    await b.page(`window.etabliOuvert.etabli.fermer()`);
-    await b.attendre('le spectacle', `${SHOW} !== undefined`);
+    // Le moteur parti pour de bon le dit à la place de la vue ; un toucher le relance, et ne change pas de vue.
+    await b.page(`(() => { window.R = 0; const m = window.atelier.moteur, r = m.relancer; m.relancer = () => { window.R++; return r(); };
+      ${SHOW}.briques.passage = null; ${SHOW}.etabli.ouvrir('panne'); })()`);
+    await photographier(b, 'panne');
+    await b.doigts('touchStart', [[400, 200]]);
+    await b.doigts('touchEnd', []);
+    await b.image();
+    expect([await b.page('window.R'), await vue()]).toEqual([1, 'vue-surf']);
+    expect(await b.page(`document.querySelector('#spectacle button').getAttribute('aria-label')`)).toBe(T.panne);
+    await b.page(`${SHOW}.etabli.fermer()`);
     await coucher(b, false);
     expect(await morceau(b)).toBe(avant);
     expect(b.journal()).not.toMatch(/Erreur|TypeError/);
+  });
+
+  it('un iPhone qui avait choisi TOOLS, ou un neuf : jamais l’établi, dans aucun sens', async () => {
+    for (const neuf of [false, true]) {
+      const b = await ouvrirLesBras(`view-tools-${neuf ? 'neuf' : 'avant'}`, IPHONES.pro, { neuf });
+      await b.page(`localStorage.setItem('bras.couche', 'etabli')`);
+      await b.page('window.avant = true');
+      await b.commande('Page.reload');
+      await b.attendre('la page neuve', `window.avant === undefined && window.brasOuverts?.ecran.images > 0`);
+      expect(await b.page(`localStorage.getItem('bras.couche')`)).toBe(null);
+      // Tout ce que montre la page, d'un bout à l'autre : l'établi n'y passe pas un instant.
+      await b.page(
+        `(() => { window.E = 0; new MutationObserver(() => { if (document.querySelector('#etabli, .etabli-page')) window.E++; }).observe(document.body, { childList: true, subtree: true }); })()`,
+      );
+      for (let i = 0; i < 2; i++) {
+        await coucher(b, true);
+        expect(await b.page(`document.querySelector('#spectacle canvas').width`)).toBeGreaterThan(0);
+        await coucher(b, false);
+      }
+      expect([await b.page('window.E'), await b.page(`document.querySelector('.etabli-page')`)]).toEqual([0, null]);
+      expect(await b.page(`typeof window.brasCouche.montrer`)).toBe('undefined');
+      expect((await b.cibles()).some((q) => /TOOLS/.test(q.nom))).toBe(false);
+      expect(b.journal()).not.toMatch(/Erreur|TypeError/);
+    }
   });
 
   it('couché, la barre d’espace d’un clavier lit et arrête, sans changer de vue', async () => {

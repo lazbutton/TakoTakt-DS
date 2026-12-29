@@ -235,7 +235,7 @@ describe('un morceau né dans l’Atelier', { timeout: 60_000 }, () => {
     });
     let p = projetNeuf('Moon');
     p = appliquer(p, { op: 'retirer_piste', tranche: 3 }).projet;
-    p = appliquer(p, attraper(p, { mesures: 2, tempo: 120, frequence, canaux, gain, tranches })).projet;
+    p = appliquer(p, attraper(p, { mesures: 2, mesure: 0, tempo: 120, frequence, canaux, gain, tranches })).projet;
     const { tranche } = lesPistes(p).find((x) => estUneBoucle(p, x.tranche)) ?? { tranche: -1 };
     expect(versDs(p).bras.at(-1)).toEqual({ tranche, place: 3, sort: 'imprime', pertes: [] });
     const e = ecrire(p);

@@ -256,7 +256,7 @@ ESSAI(rendre_ce_qui_ne_se_peut_pas) {
 
 ESSAI(rendre_un_echo_sans_fin) {
     // Un écho au plus fort, qui durerait une minute : la fin arrive quand même, par un fondu.
-    std::vector<std::uint8_t> sds = octets_de(DEMO);
+    std::vector<std::uint8_t> sds = octets_a_changer(DEMO);
     sds[32 + 8] = 16;       // echo_temps
     sds[32 + 9] = 127;      // echo_retour
     sds[32] = 60;           // tempo
@@ -269,6 +269,8 @@ ESSAI(rendre_un_echo_sans_fin) {
     VERIFIER(rendre(sds, d / "x.wav", quoi, faits, pourquoi));
     VERIFIER_PROCHE(faits.secondes, 4 + QUEUE_MAX_S, 0.01);
     Wav w = lire_wav(d / "x.wav");
+    VERIFIER(w.gauche.size() > 110000);
+    if (w.gauche.size() <= 110000) return;
     double avant = 0, fin = 0;
     for (std::size_t i = w.gauche.size() - 110000; i < w.gauche.size() - 60000; i++) avant = std::max(avant, std::fabs(w.gauche[i]));
     for (std::size_t i = w.gauche.size() - 48; i < w.gauche.size(); i++) fin = std::max(fin, std::fabs(w.gauche[i]));

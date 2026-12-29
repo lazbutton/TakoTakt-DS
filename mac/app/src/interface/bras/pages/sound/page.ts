@@ -10,22 +10,19 @@ import { court } from '../../../pupitre/ecrans/lettres.js';
 import { FUTS } from '../../../pupitre/lecture';
 import { pageDeQuiJoue } from '../../../pupitre/pages';
 import { BOUCLE as LOOP } from '../../../textes/bras-boucle';
-import { SOUND as T } from '../../../textes/bras-sound';
 import { dessinDeLaBoucle, doigtDeLaBoucle, laBoucleEntiere, leNomDeLaBoucle } from '../../boucle/entiere';
 import { bras } from '../../etat.svelte';
 import type { Contexte, Page } from '../../page';
 import { DOIGT } from '../../place';
-import { dessinerUneCase, LARGEUR } from '../../sound/case';
-import { casesDeLEffet, eteindre, libreDe, PLACES, placesDe } from '../../sound/chaine';
+import { LARGEUR } from '../../sound/case';
+import { placesDe } from '../../sound/chaine';
 import { montre, sound } from '../../sound/etat.svelte';
+import { laChaine, lEffet, rangeeDeCases, type UneChaine } from '../../sound/fx';
 import { casesDe, groupesDe } from '../../sound/groupes';
 import { doigtSurLeDessin, enHaut, leDessin } from '../../sound/haut';
-import type { Case } from '../../sound/instrument';
-import { deplacer } from '../../sound/mener';
 import { prendre, voisin } from '../../sound/prendre';
 import type { Teinte } from '../../toile';
 import {
-  barre,
   BLANC,
   chevron,
   choix,
@@ -34,23 +31,18 @@ import {
   couleurDuBras,
   deroule,
   ETEINT,
-  FAIBLE,
   grain,
   largeurMot,
   lib,
-  MOT,
   mot,
-  plus,
-  sous,
   trait,
 } from '../../traits';
 
 const [MARGE, LARGE] = [4, 248];
-/** Une place de la chaîne fait la largeur d'un bras. */
-const PLACE = LARGE / PLACES;
 
 export const page: Page = {
-  besoins: () => ({ page: 158, bande: 58, rail: true }),
+  // Deux rangées de pads sous un kit : un doigt chacune, sur le plus petit téléphone aussi.
+  besoins: () => ({ page: 158, bande: sound.kit ? 60 : 58, rail: true }),
   dessiner(X, y, h) {
     const doigt = DOIGT / X.E.s;
     const hl = Math.max(Math.min(34, h * 0.2), Math.min(doigt, h * 0.25));
@@ -66,14 +58,21 @@ export const page: Page = {
     else if (id === 'kit') {
       const r = Math.min(Math.max(reste * 0.3, doigt), reste / 3);
       lesHuitKits(X, y2, r, teinte);
-      rangee(X, y2 + 2 * r, reste - 2 * r, casesDe(montre(), lieu), teinte);
+      rangeeDeCases(X, y2 + 2 * r, reste - 2 * r, casesDe(montre(), lieu), lieu, teinte);
     } else if (id === 'fx') {
-      laChaine(X, y2, reste / 2, teinte);
-      lEffet(X, y2 + reste / 2, reste / 2, teinte);
+      const c: UneChaine = {
+        tranche: atelier.piste,
+        place: sound.place,
+        choisir: (k) => void (sound.place = k),
+        ouvrir: () => bras.ouvrir('effets'),
+        teinte,
+      };
+      laChaine(X, y2, reste / 2, c);
+      lEffet(X, y2 + reste / 2, reste / 2, c);
     } else {
       const cases = casesDe(montre(), lieu);
-      rangee(X, y2, reste / 2, cases.slice(0, 4), teinte);
-      rangee(X, y2 + reste / 2, reste / 2, cases.slice(4), teinte);
+      rangeeDeCases(X, y2, reste / 2, cases.slice(0, 4), lieu, teinte);
+      rangeeDeCases(X, y2 + reste / 2, reste / 2, cases.slice(4), lieu, teinte);
     }
   },
   dessin() {
@@ -90,11 +89,6 @@ export const page: Page = {
 const enBoucle = (): boolean => sound.groupe.id !== 'fx' && estUneBoucle(atelier.projet, atelier.piste);
 /** La pieuvre à la batterie : ce que montre un kit dont on ne règle rien. */
 export const quiJoueDuKit = () => enHaut({ page: pageDeQuiJoue(atelier.piste, 'joue-batterie', () => atelier.joue) });
-
-function rangee(X: Contexte, y: number, h: number, cases: readonly Case[], teinte: Teinte): void {
-  for (const [i, m] of cases.entries())
-    if (m !== null) dessinerUneCase(X, MARGE + i * LARGEUR, y, h, m, sound.lieu, teinte);
-}
 
 /** ‹ le son › : celui d'à côté dans sa famille ; son nom ouvre la liste. */
 function leNom(X: Contexte, y: number, h: number): void {
@@ -146,67 +140,4 @@ function lesHuitKits(X: Contexte, y: number, r: number, teinte: Teinte): void {
     choix(X.E, x + LARGEUR / 2, yy + r / 2 - 5, nom, entree.son.id === ici, { teinte, n: CLAIR, z });
     X.cible(x, yy, LARGEUR, r, { nom: `kit ${nom}`, faire: () => void prendre(entree) });
   }
-}
-
-// --- FX -----------------------------------------------------------------------------------------------
-
-function laChaine(X: Contexte, y: number, h: number, teinte: Teinte): void {
-  const { E } = X;
-  const tranche = atelier.piste;
-  const places = placesDe(montre(), tranche);
-  const libre = libreDe(places);
-  for (const [k, q] of places.entries()) {
-    const x = MARGE + k * PLACE;
-    const [cx, m] = [x + PLACE / 2, y + h / 2];
-    const la = k === sound.place;
-    const nom = `effet ${k + 1}`;
-    const ouvrir = (): void => {
-      sound.place = k;
-      bras.ouvrir('effets');
-    };
-    if (la) sous(E, cx - 11, cx + 11, m + 9, { n: BLANC, teinte });
-    if (q.sorte === null) {
-      if (k === libre) plus(E, cx, m - 1, la ? BLANC : CLAIR, 4);
-      else grain(E, cx, m - 1, la ? MOT : ETEINT);
-      X.cible(x, y, PLACE, h, { nom, faire: ouvrir });
-      continue;
-    }
-    const bref = coupe(q.bref, PLACE - 2, 1.32);
-    (q.allume || q.plugin ? mot : barre)(E, cx, m - 4.5, bref, {
-      z: 1.32,
-      a: 'c',
-      n: la ? BLANC : q.allume ? CLAIR : FAIBLE,
-    });
-    X.cible(x, y, PLACE, h, {
-      nom,
-      faire: () => {
-        if (la && !q.plugin) ouvrir();
-        else {
-          sound.place = k;
-          bras.croix = null;
-        }
-      },
-      // Tenir l'éteint, comme on coupe un bras ; le tirer l'emmène.
-      long: () => {
-        const o = eteindre(atelier.projet, tranche, k);
-        if (o !== null) atelier.faire(o);
-      },
-      valeur: () => k,
-      glisser: (d, v0, g) => {
-        sound.place = deplacer(g.numero, tranche, v0, Math.round(v0 + d / PLACE));
-        bras.croix = null;
-      },
-    });
-  }
-}
-
-function lEffet(X: Contexte, y: number, h: number, teinte: Teinte): void {
-  const { E } = X;
-  const q = placesDe(montre(), atelier.piste)[sound.place];
-  if (q === undefined || q.sorte === null) {
-    plus(E, 100, y + h / 2, CLAIR);
-    mot(E, 112, y + h / 2 - 5, T.effet, { n: CLAIR });
-    X.cible(MARGE, y, LARGE, h, { nom: 'choisir un effet', faire: () => bras.ouvrir('effets') });
-  } else if (q.plugin) lib(E, 128, y + h / 2 - 4, T.surLeMac, { n: FAIBLE, a: 'c' });
-  else rangee(X, y, h, casesDeLEffet(montre(), atelier.piste, sound.place), teinte);
 }

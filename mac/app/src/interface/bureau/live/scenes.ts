@@ -6,8 +6,8 @@
 //   une case       en jouant, un clic lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Le bouton droit écrit toujours
 //   BARS           tirer, la molette ; un clic : 4, 8, 16, 32
 import { NOMBRES } from '../../../gen/registre';
-import { nomDeLaPiste } from '../../../modele';
-import { ajouter, allonger, aRetenir, copier, ecrireLaCase, garder, mesures, oter, plein, reglerLesMesures, sOte } from '../../bras/scenes/ecrire.svelte'; // prettier-ignore
+import { auMorceau, nomDeLaPiste } from '../../../modele';
+import { ajouter, allonger, aRetenir, copier, ecrireLaCase, garder, mesures, oter, plein, sOte } from '../../bras/scenes/ecrire.svelte'; // prettier-ignore
 import { allumee, ditDe, enAttente, lancer, lancerUn, laScene, quiAttend } from '../../bras/scenes/jeu.svelte';
 import { estEcrite } from '../../bras/pas/ecrite';
 import { atelier } from '../../etat/atelier.svelte';
@@ -43,6 +43,12 @@ import {
 } from '../traits';
 import { avantLaScene, avantLeBras } from './attente.svelte';
 import { DEPART, suivante } from './loi';
+
+/** BARS, à la souris : de 1 à 64 mesures, une à une. L'iPhone, lui, ne connaît que ses crans (« allonger »). */
+function reglerLesMesures(scene: number, n: number, geste: number): void {
+  const v = Math.min(Math.max(Math.round(n), 1), 64);
+  if (v !== mesures(scene)) atelier.regler(auMorceau('scene.cycle', scene), v, geste);
+}
 
 /** Avant les cases : les noms, les mesures ; après : KEEP. */
 export const CASES = 92;

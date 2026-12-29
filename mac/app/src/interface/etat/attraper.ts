@@ -22,7 +22,7 @@ export function attraperCeQuiVientDePasser(
       rendre(r);
     };
     const finEcoute = m.entendre((x) => {
-      if (x.type !== 'attrapee' && x.type !== 'attrapee_son') return;
+      if (x.type !== 'attrapee' && x.type !== 'attrapee_mesure' && x.type !== 'attrapee_son') return;
       const r = rassemblee.prendre(x);
       if (r !== null) finir(r);
     });

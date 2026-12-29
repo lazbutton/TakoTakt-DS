@@ -21,6 +21,7 @@ Quatre petits écrans à droite de la grille, ses annonces telles quelles : IDEA
 | `tako/pages.ts`           | ce que montre chaque dessin, au repos et pendant qu'il se joue                                           |
 | `tako/Tako.svelte`        | la colonne (un carré, debout) ; chaque bouton prend toute sa part de la hauteur : 44 points sur l'iPhone |
 
+- **La grille montre la phrase qui joue** : partie de C, son premier pas est le trente-troisième du motif (`notes/tour.ts`). Ce qu'on demande (une idée, une phrase jouée, un pas) se calcule sur `laGrille.phrase` et se compte dans cet ordre ; `laGrille.proposer` le remet à sa place. `laGrille.place` est l'adresse d'un pas dans la piste, `laGrille.reglee` son rang dans la phrase.
 - **Rien ne s'écrit avant KEEP** : une demande passe par `laGrille.proposer(x)`, qui la montre en pointillé et la fait entendre. Elle part toujours d'`atelier.projet`, jamais de l'essai : une autre demande prend la place de la précédente.
 - **UNDO** rend ce qui est proposé (`laGrille.revenir()`), sinon défait le dernier geste, quel qu'il soit. `atelier.annuler()` (⌘Z, la flèche du haut), lui, finit l'essai **et** défait le dernier geste. Changer de piste, ou quitter COMPOSE, rend la proposition tout seul.
 - **Ce qui ne ferait rien est éteint** : VARY sans note, DOUBLE sur un kit, UNDO sans histoire.
@@ -64,7 +65,7 @@ Elle dessine par `etabli/ecrans/grille.ts` et écrit par les lois de la grille d
 - **Une pierre est une scène**, celles du morceau (`morceau.nb_scenes`, huit au plus) ; sa pile, la part des pistes qu'elle fait jouer ; son nombre, `scene.cycle`.
 - **Elle est sur la scène qu'on entend** (`live.moment`) ; à l'arrêt, sur celle d'où le morceau repartira (`atelier.partirDe(scene)`, `atelier.reprise`). Toucher une pierre y va : tout de suite à l'arrêt, sinon à ce que dit `morceau.depart` ; la pierre qui attend s'allume. Toucher la sienne lit ou arrête.
 - **Lire, quand on voit PARTS, lit le morceau** (`atelier.menerLeMorceau`), partie après partie. Sur un téléphone, devant la grille, lire lit la boucle, comme Compo sur le Mac : ce qu'on écrit s'entend, même si la partie en cours fait taire la piste. LOOP est alors allumé.
-- **LOOP** (`etabli/boucle.svelte.ts`) relance la scène à sa dernière mesure : Il tient dans toutes les sections. À COMPOSE, la dernière partie tourne d'elle-même. C'est la page qui relance ; quand l'app passe derrière, la page va être figée, et le moteur tient la partie à sa place (`partie_tenue`, `etabli/vie.svelte.ts`).
+- **LOOP** (`etabli/boucle.svelte.ts`) garde le morceau sur la scène qui joue, dans toutes les sections. À COMPOSE, la dernière partie tourne d'elle-même. C'est le moteur qui rejoue la scène (`partie_tenue`), devant comme derrière : la page ne lui dit que ce qui change. Sur un téléphone, LOOP tient quoi que montre l'écran ; sur le Mac, il s'en va avec l'établi.
 - **Tirer une pile** compte depuis le morceau d'avant le geste : redescendre rend les pistes qu'on avait. Il en reste toujours une.
 - **Le nombre** se touche sur toute la hauteur sous l'eau (38 points sur l'iPhone).
 

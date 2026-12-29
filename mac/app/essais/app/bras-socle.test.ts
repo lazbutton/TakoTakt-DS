@@ -235,19 +235,17 @@ describe('le dessin du haut', () => {
 });
 
 describe('le téléphone qu’on tourne', () => {
-  it('couché, l’établi quand VIEW l’a choisi ; debout, les bras ; et la lecture ne s’arrête pas', async () => {
+  it('couché, le spectacle ; debout, les bras ; et la lecture ne s’arrête pas', async () => {
     const b = await ouvrirLesBras('bras-tourner');
     await b.toucher('lecture');
     await b.attendre('la lecture avance', `${ETAT}.battement.direct.pas > 1`);
     const p0 = await pas(b);
     const { lances } = b.moteur();
-    // Sans ce choix, c'est le spectacle : bras-view.test.ts.
-    await b.page(`window.brasCouche.montrer('etabli')`);
     await b.tourner(true);
-    await b.attendre('l’établi', `document.querySelector('.etabli-page .lieu') !== null && !document.querySelector('.bras')`); // prettier-ignore
-    expect(await b.page('window.etabliOuvert.atelier.joue')).toBe(true);
+    await b.attendre('le spectacle', `document.querySelector('#spectacle canvas') !== null && !document.querySelector('.bras')`); // prettier-ignore
+    expect(await b.page('window.spectacleOuvert.atelier.joue')).toBe(true);
     await b.tourner(false);
-    await b.attendre('les bras', `document.querySelector('.bras') !== null && !document.querySelector('.etabli-page')`);
+    await b.attendre('les bras', `document.querySelector('.bras') !== null && !document.querySelector('#spectacle')`);
     await b.attendre('elle n’a pas repris du début', `${ETAT}?.battement.direct.pas > ${p0}`);
     expect(await b.page(`${A}.joue`)).toBe(true);
     expect(b.moteur().lances).toBe(lances);

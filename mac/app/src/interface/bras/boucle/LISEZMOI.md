@@ -12,7 +12,7 @@ Une boucle est un kit de huit samples, une tranche par fût (`modele/boucle.ts`,
 
 - **CATCH prend les deux dernières mesures entières** et en fait un bras, d'un seul « défaire ». Depuis « nouvelle piste », un bras de plus ; depuis TYPE, le bras choisi ; depuis STEPS ou SOUND d'une boucle, elle remplace celle qui y est.
 - **Les autres se taisent.** La boucle porte tout ce qu'on entendait : par-dessus, elle le doublerait. Ils sont coupés du même geste (et plus aucun n'est écouté seul) ; on les rend un à un d'un toucher sur leur nom.
-- **Elle retombe où on l'a entendue.** Un motif de deux mesures joue sa première aux mesures paires ; attrapée sur une impaire, ses moitiés s'échangent. Le moteur ne dit pas de quelles mesures elle vient : c'est la dernière position entendue qui le dit, et une demande faite à moins d'un pas d'une barre attend qu'elle soit passée.
+- **Elle retombe où on l'a entendue.** Un motif de deux mesures joue sa première aux mesures paires ; attrapée sur une impaire, ses moitiés s'échangent. Le moteur dit d'où elle vient (`Boucle.mesure`).
 - **Trop tôt**, LOOP écoute (« LISTENING ») et vient d'elle-même ; un second toucher y renonce. Les autres refus : PRESS PLAY, TOO SLOW (sous 40), NO TRACK LEFT, SONG IS FULL.
 - **Les cases de STEPS** sont celles d'une boucle de deux mesures : quatre par lettre, A et B ensemble, C et D ensemble. Une case garde tout ce qui est frappé pendant son temps (REC, la grille du Mac) ; déplacée, elle l'emmène.
 - **La hauteur et le sens sont à la tranche**, pas à la case : jouée deux fois, elle sonne pareil les deux fois. Monter raccourcit, comme une bande.

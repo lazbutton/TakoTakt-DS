@@ -54,7 +54,7 @@ function colonnesLues(tranche: number, variation: number): number {
 }
 
 export const grille: Page = {
-  besoins: () => (atelier.kit ? { page: 206, bande: 54, rail: true } : { page: 226, bande: 0, rail: true }),
+  besoins: () => (atelier.kit ? { page: 206, bande: 60, rail: true } : { page: 226, bande: 0, rail: true }),
   dessiner(X, y, h) {
     const v = laVue();
     if (v === null) return;

@@ -11,6 +11,7 @@ import { Jeu } from '../../src/interface/etat/jeu.svelte';
 import { Magasin } from '../../src/interface/etat/magasin.svelte';
 import { lesPistes, sorteDe } from '../../src/modele';
 import type { MessageDeLInterface } from '../../src/pont/api';
+import { tirage } from '../tirage';
 import { huitPistes } from './compo-raccords-morceau';
 import { FausseHorloge } from './horloge';
 
@@ -95,8 +96,8 @@ describe('les doigts', () => {
 
   it('au hasard, dix mille gestes de cinq doigts : une fois tous levés, rien ne sonne', () => {
     const { d, sonnent } = surLeJeu();
-    let graine = 412;
-    const de = (n: number): number => (graine = (graine * 1103515245 + 12345) % 2147483648) % n;
+    const au = tirage(412);
+    const de = (n: number): number => Math.floor(au() * n);
     for (let i = 0; i < 10_000; i++) {
       const [doigt, quoi, cible] = [de(5), de(8), 48 + de(24)];
       const sous = de(12) === 0 ? null : { cible, force: 1 + de(127) };

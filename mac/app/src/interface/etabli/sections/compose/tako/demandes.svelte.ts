@@ -12,6 +12,8 @@ export type Demande = (typeof DEMANDES)[number];
 
 /** Ce qu'il faut de la grille : montrer une proposition, la rendre. */
 export interface GrilleQuiPropose {
+  /** Le morceau, la piste lue comme elle se joue : ce qu'on demande porte sur ce qu'on voit. */
+  readonly phrase: Projet;
   proposer(x: Proposee): void;
   revenir(): void;
 }
@@ -34,7 +36,7 @@ export class Demandes {
   /** Ce que l'app répondrait ; null : rien (une piste sans note ne se varie pas, un kit ne se double pas). Toujours sur
    * le morceau, jamais sur ce qu'on essaie : une demande prend la place de la précédente. */
   private reponse(quoi: Exclude<Demande, 'defaire'>, graine: number): Proposee | null {
-    const [p, t]: [Projet, number] = [this.a.projet, this.a.piste];
+    const [p, t]: [Projet, number] = [this.grille.phrase, this.a.piste];
     switch (quoi) {
       case 'idees':
         return oreille.idee(p, t, graine);

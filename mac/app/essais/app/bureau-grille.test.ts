@@ -30,7 +30,7 @@ function leMorceau(boucle = false): Projet {
   ]);
   if (!boucle) return p;
   const tranches = Array.from({ length: 8 }, () => Buffer.alloc(48_000).toString('base64'));
-  return projetFait(p, [attraper(p, { mesures: 2, tempo: 124, frequence: 48_000, canaux: 1, gain: 0, tranches }, { tranche: BATTERIE })]); // prettier-ignore
+  return projetFait(p, [attraper(p, { mesures: 2, mesure: 0, tempo: 124, frequence: 48_000, canaux: 1, gain: 0, tranches }, { tranche: BATTERIE })]); // prettier-ignore
 }
 /** Les notes de la phrase : « pas:hauteur×durée ». */
 const notes = (b: BureauOuvert): Promise<string> =>

@@ -22,7 +22,7 @@ import { magasin } from '../../src/interface/etat/magasin.svelte';
 import { ECRANS } from '../../src/interface/pupitre/ecrans/tous.js';
 import { ETABLI_PICK, ETAPES_DU_SON } from '../../src/interface/textes/etabli-sound';
 import { reglage, type IdReglage } from '../../src/gen/registre';
-import { appliquer, chargerSon, type Operation, type Projet } from '../../src/modele';
+import { appliquer, chargerSon, type Operation, type Projet, type Sorte } from '../../src/modele';
 import { laDemoReprise } from '../app/parcours';
 
 const DESSIN = readFileSync(
@@ -153,6 +153,114 @@ describe('le son d’avant', () => {
     // Le volume de la piste n'est pas le son.
     atelier.regler({ tranche: 0, rang: 0, id: 'tranche.volume' }, -9);
     expect(avant.change(0)).toBe(false);
+  });
+});
+
+describe('le son d’avant d’un bras qui change de type', () => {
+  let avant: LeSonDAvant;
+  const retoucher = (tranche: number): void => {
+    const id = atelier.estUnKit(tranche) ? 'fut_corps.accord' : 'filtre1.coupure';
+    // Jamais au bout de sa course : la même valeur ne changerait rien.
+    const la = { tranche, rang: 0, id } as const;
+    atelier.regler(la, atelier.valeur(la) === 60 ? 70 : 60);
+  };
+  /** Ce que fait la page après chaque changement. */
+  const suivre = (): void => avant.suivre(atelier.projet, false);
+  const devenir = (tranche: number, sorte: Sorte): void => {
+    atelier.faire({ op: 'changer_sorte', tranche, sorte });
+    suivre();
+  };
+  const passer = (ms: number): Promise<unknown> => vi.advanceTimersByTimeAsync(ms);
+  /** Tient COMPARE, « pendant » les trente millisecondes où la piste se tait ; rend si le son d'avant s'est entendu. */
+  async function comparer(pendant: () => void = () => undefined): Promise<boolean> {
+    avant.comparer(true);
+    await passer(10);
+    pendant();
+    await passer(200);
+    const entendu = atelier.essai !== null;
+    avant.comparer(false);
+    await passer(200);
+    expect(atelier.essai).toBeNull();
+    return entendu;
+  }
+  const rejets: unknown[] = [];
+  const rejeter = (e: unknown): void => void rejets.push(e);
+
+  beforeEach(async () => {
+    await atelier.nouveau(() => Promise.resolve(laDemoReprise()));
+    vi.useFakeTimers();
+    // Sans moteur, rien ne s'essaie : ici, il répond.
+    vi.spyOn(magasin, 'envoyer').mockReturnValue(true);
+    rejets.length = 0;
+    process.on('unhandledRejection', rejeter);
+    avant = new LeSonDAvant();
+    avant.suivre(atelier.projet, true);
+    atelier.choisirPiste(0);
+  });
+  afterEach(async () => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    // Un geste raté se dit au tour d'après.
+    await new Promise((ok) => setTimeout(ok, 0));
+    process.off('unhandledRejection', rejeter);
+    expect(rejets).toEqual([]);
+  });
+
+  it('un instrument devenu un kit, puis l’inverse : le repère repart de là, et COMPARE rend le son d’alors', async () => {
+    retoucher(0);
+    expect(await comparer()).toBe(true);
+    for (const sorte of ['batterie', 'melodie', 'basse'] as const) {
+      devenir(0, sorte);
+      expect([sorte, avant.change(0)]).toEqual([sorte, false]);
+      const pris = atelier.projet;
+      retoucher(0);
+      suivre();
+      expect([sorte, avant.change(0), avant.de(atelier.projet, 0) === pris]).toEqual([sorte, true, true]);
+      expect([sorte, await comparer()]).toEqual([sorte, true]);
+    }
+  });
+  it('annulé, refait : jamais le son d’un autre type, même avant que la page n’ait suivi', async () => {
+    retoucher(0);
+    suivre();
+    atelier.faire({ op: 'changer_sorte', tranche: 0, sorte: 'batterie' });
+    // La page n'a pas encore suivi : on ne connaît pas de son d'avant à ce kit, plutôt que celui d'un instrument.
+    expect([avant.de(atelier.projet, 0), avant.change(0)]).toEqual([null, false]);
+    expect(await comparer()).toBe(false);
+    suivre();
+    retoucher(0);
+    for (const geste of ['annuler', 'annuler', 'refaire', 'refaire'] as const) {
+      atelier[geste]();
+      expect(() => avant.change(0)).not.toThrow();
+      await comparer();
+      suivre();
+      await comparer();
+    }
+  });
+  it('changé, ôté ou quitté pendant que la piste se tait : COMPARE et le retour au son d’avant ne font rien', async () => {
+    const partir: Readonly<Record<string, () => void>> = {
+      'devenu un kit': () => atelier.faire({ op: 'changer_sorte', tranche: 0, sorte: 'batterie' }),
+      ôté: () => atelier.faire({ op: 'retirer_piste', tranche: 0 }),
+      quitté: () => atelier.choisirPiste(1),
+    };
+    for (const [quoi, geste] of Object.entries(partir)) {
+      await atelier.nouveau(() => Promise.resolve(laDemoReprise()));
+      avant.suivre(atelier.projet, true);
+      atelier.choisirPiste(0);
+      retoucher(0);
+      expect([quoi, await comparer(geste)]).toEqual([quoi, false]);
+
+      await atelier.nouveau(() => Promise.resolve(laDemoReprise()));
+      avant.suivre(atelier.projet, true);
+      atelier.choisirPiste(0);
+      retoucher(0);
+      const fini = avant.revenir();
+      await passer(10);
+      geste();
+      const la = atelier.projet;
+      await passer(200);
+      await fini;
+      expect([quoi, atelier.projet === la]).toEqual([quoi, true]);
+    }
   });
 });
 

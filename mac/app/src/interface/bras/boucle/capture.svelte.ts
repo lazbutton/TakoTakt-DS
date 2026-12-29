@@ -10,7 +10,7 @@
 //
 // SA PLACE. Un motif de deux mesures joue sa première aux mesures paires du morceau. Une boucle qui commence sur une
 // impaire y serait à l'envers, une mesure trop tôt ou trop tard : ses deux moitiés s'échangent, et elle retombe où on l'a
-// entendue.
+// entendue. Le moteur dit de quelle mesure elle vient.
 //
 // TROP TÔT. Le moteur dit combien il manque ; on attend ce temps-là, et on redemande. Un second toucher, l'arrêt, un autre
 // morceau : on n'attend plus.
@@ -44,13 +44,13 @@ import { volumes } from '../live/volumes.svelte';
 import { gardeEnKit } from './loi';
 
 type Mot = keyof typeof T.mots;
-const [PAR_MESURE, PAR_NOIRE] = [16, 4];
+const PAR_NOIRE = 4;
 /** Un mot reste ce temps-là, en ms ; « LISTENING », tant qu'on attend. */
 const RESTE = 2400;
-/** Si près d'une barre de mesure, en pas, on ne sait pas laquelle le moteur a entendue : on la laisse passer. */
+/** Un pas de plus que ce que dit le moteur : la position qu'on lit est celle qu'on entend, un peu derrière lui. */
 const LISIERE = 1;
 
-/** Le dernier pas qu'on a entendu : à l'arrêt, c'est lui qui dit quelles mesures étaient les dernières. */
+/** Le dernier pas qu'on a entendu. */
 let dernier = 0;
 magasin.entendre((m) => {
   if (m.type === 'position' && m.lecture === 1) dernier = m.pas_morceau;
@@ -94,15 +94,12 @@ class Capture {
     for (;;) {
       const refus = this.refus(tranche);
       if (refus !== null) return this.dire(refus);
-      await this.loinDUneBarre();
-      if (!encore()) return;
-      const pas = dernier;
       const b = await attraperCeQuiVientDePasser(2);
       if (!encore()) return;
       if (b === null) return this.dire('rate');
       if (!('pourquoi' in b)) {
         this.dit = null;
-        if (chemin === atelier.fichier?.chemin) await this.poser(b, Math.floor(pas / PAR_MESURE), tranche);
+        if (chemin === atelier.fichier?.chemin) await this.poser(b, tranche);
         return;
       }
       if (b.pourquoi !== 'tot') return this.dire(b.pourquoi);
@@ -131,19 +128,12 @@ class Capture {
       });
     });
   }
-  private async loinDUneBarre(): Promise<void> {
-    if (!atelier.joue) return;
-    const { numero } = this;
-    const reste = PAR_MESURE - (dernier % PAR_MESURE);
-    if (reste < LISIERE) await this.attendre(dernier + reste + LISIERE / 2, () => numero === this.numero);
-  }
-
-  private async poser(b: Boucle, mesure: number, tranche?: number): Promise<void> {
+  private async poser(b: Boucle, tranche?: number): Promise<void> {
     const p = atelier.projet;
     const ou = tranche === undefined ? {} : { tranche };
     const vers = trancheDeLaBoucle(p, ou);
     if (vers === null) return this.dire('pistes');
-    const droite = mesure % 2 === 0 ? b : { ...b, tranches: [...b.tranches.slice(4), ...b.tranches.slice(0, 4)] };
+    const droite = b.mesure % 2 === 0 ? b : { ...b, tranches: [...b.tranches.slice(4), ...b.tranches.slice(0, 4)] };
     const prise = attraper(p, droite, ou);
     try {
       const operations = [...prise.operations, ...taire(p, tranche), ...laFaireJouer(vers, tranche)];

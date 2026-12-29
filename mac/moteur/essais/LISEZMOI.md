@@ -38,4 +38,6 @@
 
 **Comparer à un moteur d'avant** (S102). `PROJETS=<dossier> atelier-essais --banc pistes_projets_de_cinq` écrit quatre projets de cinq pistes en trames : la démo, la démo poussée (huit effets par piste), les deux côtés mêlés, et bien plus de notes que de voix. Chaque moteur les rend par `atelier-moteur --rendre - x.wav --messages --format 32 < x.trames`, et `cmp` dit s'ils font les mêmes octets.
 
-Un essai qui écrit un fichier prend un `Dossier` (`outils/lecture.h`), sous `build/`, retiré à la fin.
+Un essai qui écrit un fichier prend un `Dossier` (`outils/lecture.h`), sous `build/`, retiré à la fin. Celui qui change des octets d'un fichier du dépôt le lit par `octets_a_changer` : illisible, il échoue en le nommant, au lieu d'écrire dans un vecteur vide.
+
+`guetter` a une heure limite, deux minutes : le moteur ne se tait jamais, un message qui ne vient pas bloquerait la passe.

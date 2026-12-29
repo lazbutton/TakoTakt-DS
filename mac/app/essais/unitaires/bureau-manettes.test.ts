@@ -42,7 +42,7 @@ describe('le motif tourné', () => {
 
 it('dans une boucle, la tranche qu’on pose fait taire celle qui jouait à ce pas, et elle seule', () => {
   const muet = btoa('\0'.repeat(96_000));
-  const p = faire(laDemoReprise(), attraper(laDemoReprise(), { mesures: 2, tempo: 120, frequence: 48000, canaux: 1, gain: 0, tranches: Array<string>(8).fill(muet) }, { tranche: KIT })); // prettier-ignore
+  const p = faire(laDemoReprise(), attraper(laDemoReprise(), { mesures: 2, mesure: 0, tempo: 120, frequence: 48000, canaux: 1, gain: 0, tranches: Array<string>(8).fill(muet) }, { tranche: KIT })); // prettier-ignore
   const q = (x: Projet, k: number): number[] =>
     (x.pistes[KIT]?.futs ?? []).flatMap((f, i) => (valeurParmi(f.frappes[k]?.reglages ?? {}, reglage('frappe.actif')) ? [i] : [])); // prettier-ignore
   const pleins = Array.from({ length: 64 }, (_, k) => k).filter((k) => q(p, k).length > 0);

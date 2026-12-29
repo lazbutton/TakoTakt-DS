@@ -15,7 +15,7 @@ export const VIEW = {
     'vue-funambule': 'WIRE',
   },
   tourner: 'TURN YOUR PHONE',
-  /** L'établi, au lieu du spectacle. */
-  etabli: 'TOOLS',
+  /** Couché, le moteur parti pour de bon : ce que fait un toucher, en vingt lettres. */
+  panne: 'TAP: RESTART ENGINE',
   dit: 'TakoTakt, the show',
 } as const;
