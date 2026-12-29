@@ -25,6 +25,7 @@ namespace atelier::essais {
 inline const std::string GAIN = "54414B4F455353414947414E00000001";
 inline const std::string MONO = "54414B4F45535341494D4F4E00000003";
 inline const std::string BOUTONS = "54414B4F4553534149424F5500000001";       // vst3/boutons.cpp
+inline const std::string SYNTHE = "54414B4F455353414953594E00000001";        // vst3/synthe.cpp
 inline const std::string INCONNU = "00112233445566778899AABBCCDDEEFF";
 inline constexpr int RETARD_DU_PLUGIN = 8192;       // à fond
 
@@ -69,6 +70,7 @@ inline ReglagesDuGain reglages_du_gain(const std::vector<std::uint8_t>& etat) {
 }
 
 inline plugins::Trouve le_plugin(const std::string& id) {
+    if (id == SYNTHE) return {id, "Essai Synth", "TakoTakt", "1.0.0", "Instrument|Synth", plugins_de("synthes") + "/Synthe.vst3"};
     if (id == BOUTONS) return {id, "Essai Buttons", "TakoTakt", "1.0.0", "Fx", plugins_de("boutons") + "/Boutons.vst3"};
     return {id, id == MONO ? "Essai Mono" : "Éssai Gain", "TakoTakt", "1.2.3", "Fx", plugins_de("essai") + "/Essai.vst3"};
 }
@@ -76,7 +78,7 @@ inline plugins::Trouve le_plugin(const std::string& id) {
 // Le plugin de cette classe, prêt à poser dans une loge, dans cet état.
 inline std::unique_ptr<plugins::Plugin> charge(const std::string& id, const std::vector<std::uint8_t>& etat = {}, double frequence = 48000) {
     std::string pourquoi;
-    auto p = plugins::Plugin::charger(le_plugin(id), frequence, false, pourquoi);
+    auto p = plugins::Plugin::charger(le_plugin(id), frequence, false, pourquoi, id == SYNTHE);
     if (p == nullptr) echec(__FILE__, __LINE__, "le plugin d'essai ne se charge pas : " + pourquoi);
     else if (!etat.empty() && !p->donner(etat, pourquoi)) echec(__FILE__, __LINE__, "le plugin d'essai refuse son état : " + pourquoi);
     if (p != nullptr && p->demande_a_repartir()) p->relancer();

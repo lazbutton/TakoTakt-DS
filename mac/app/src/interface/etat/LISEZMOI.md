@@ -119,6 +119,7 @@ atelier.plugins.etat(tranche, rang, id); // « la », « charge », « manque »
 (atelier.plugins.poser(tranche, emplacement, trouve), atelier.plugins.ouvrir(tranche, emplacement)); // sa fenêtre s'ouvre d'elle-même une fois posé
 (atelier.plugins.chercher(), atelier.plugins.chercher(true), atelier.plugins.liste); // la liste du Mac ; true : « Scan again »
 atelier.plugins.muets(projet); // ceux qu'un export n'aura pas
+(atelier.plugins.synthes, atelier.plugins.poserUnSynthe(tranche, trouve)); // un synthé à la place des voix (S641) ; null : elles reviennent. Tout le reste, au rang SYNTHE
 
 // Ses boutons (S640)
 atelier.plugins.places(tranche, rang, effet); // les huit : { place, bouton, nom, valeur, la, unite, defaut, crans }, ou null

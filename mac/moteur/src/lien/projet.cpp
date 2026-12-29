@@ -95,6 +95,14 @@ void ProjetDit::verrouiller(const Verrou& v) {
     else verrous_.erase(ou);
 }
 
+// Un effet, ou un synthé, arrive à ses valeurs par défaut.
+void ProjetDit::remettre(std::uint8_t ou, std::uint8_t emplacement) {
+    std::erase_if(reglages_, [ou, emplacement](const auto& x) {
+        const auto& [tranche, rang, id] = x.first;
+        return tranche == ou && rang == emplacement && d_un_emplacement(id);
+    });
+}
+
 void ProjetDit::noter(const msg::Message& m) {
     if (const auto* r = std::get_if<msg::Reglage>(&m)) {
         regler(r->tranche, r->rang, r->id, r->valeur);
@@ -103,11 +111,11 @@ void ProjetDit::noter(const msg::Message& m) {
     } else if (const auto* e = std::get_if<msg::Effet>(&m)) {
         if (e->tranche >= TRANCHES || e->emplacement >= EMPLACEMENTS) return;
         effets_[e->tranche][e->emplacement] = e->sorte;
-        // Il arrive à ses valeurs par défaut.
-        std::erase_if(reglages_, [e](const auto& x) {
-            const auto& [tranche, rang, id] = x.first;
-            return tranche == e->tranche && rang == e->emplacement && d_un_emplacement(id);
-        });
+        remettre(e->tranche, e->emplacement);
+    } else if (const auto* y = std::get_if<msg::PisteSynthe>(&m)) {
+        if (!est_instrument(y->tranche)) return;
+        synthes_[y->tranche] = y->present != 0;
+        remettre(y->tranche, RANG_DU_SYNTHE);
     } else if (const auto* d = std::get_if<msg::EffetDeplacer>(&m)) {
         if (d->tranche >= TRANCHES || d->de >= EMPLACEMENTS || d->vers >= EMPLACEMENTS || d->de == d->vers) return;
         // Celui de « de » va à « vers », ceux d'entre les deux glissent d'un cran, chacun avec ses réglages.
@@ -178,6 +186,8 @@ std::vector<std::uint8_t> ProjetDit::en_trames(std::optional<std::uint32_t> joue
     for (std::size_t t = 0; t < TRANCHES; t++)
         for (std::size_t e = 0; e < EMPLACEMENTS; e++)
             if (effets_[t][e] != 0) msg::coder(msg::Effet{static_cast<std::uint8_t>(t), static_cast<std::uint8_t>(e), effets_[t][e]}, o);
+    for (std::uint8_t t = 0; t < TRANCHES; t++)
+        if (synthes_[t]) msg::coder(msg::PisteSynthe{t, 1}, o);
     for (const auto& [ou, f] : fils_) msg::coder(f, o);
     for (const auto& [ou, e] : echantillons_) msg::coder(e, o);
     for (const auto& [tranche, s] : sons_des_pistes_) msg::coder(s, o);
@@ -314,6 +324,7 @@ bool relire(std::span<const std::uint8_t> trames, Atelier& atelier, ProjetLu& lu
         else if (const auto* l = std::get_if<msg::Reglages>(&m)) for (const msg::Valeur& v : l->valeurs) regler(l->tranche, v.rang, v.id, v.valeur);
         else if (const auto* e = std::get_if<msg::Effet>(&m)) atelier.poser_effet(e->tranche, e->emplacement, e->sorte);
         else if (const auto* d = std::get_if<msg::EffetDeplacer>(&m)) atelier.deplacer_effet(d->tranche, d->de, d->vers);
+        else if (const auto* y = std::get_if<msg::PisteSynthe>(&m)) atelier.poser_synthe(y->tranche, y->present != 0);
         else if (const auto* f = std::get_if<msg::Fil>(&m)) atelier.poser_fil(f->tranche, f->rang, f->source, f->cible_rang, f->cible_id);
         else if (const auto* s = std::get_if<msg::LfoDessin>(&m)) {
             std::vector<Dessin::Point> points;

@@ -32,8 +32,11 @@ import {
   avecPiste,
   BATTERIE,
   busDe,
+  effetDe,
+  etages,
   cheminPas,
   cheminReglages,
+  cheminEffet,
   cheminTranche,
   ecrireCible,
   emplacementVise,
@@ -50,6 +53,7 @@ import {
   PLACES_DE_PLUGIN,
   PLUGIN,
   pluginDe,
+  SYNTHE,
   octetsEnBase64,
   poidsDesEtats,
   poidsDesSamples,
@@ -117,7 +121,8 @@ export type Operation =
     }
   /** Remplace des pas qui se suivent : coller, effacer, tirer au hasard. */
   | { readonly op: 'poser_pas'; readonly tranche: number; readonly rang: number; readonly pas: readonly Pas[] }
-  /** Pose un effet ; null : le retire. Les fils et les verrous qui visaient l'effet d'avant s'en vont avec lui. */
+  /** Pose un effet ; null : le retire. Les fils et les verrous qui visaient l'effet d'avant s'en vont avec lui. À la place
+   * SYNTHE d'une piste d'instrument : le synthé en plugin qui la joue, ou null, ses voix reviennent. */
   | {
       readonly op: 'poser_effet';
       readonly tranche: number;
@@ -426,7 +431,7 @@ function regler(p: Projet, a: Adresse, valeur: number | null): Projet {
   if (r.portee === 'fil')
     exiger((p.pistes[a.tranche]?.son.fils[a.rang] ?? null) !== null, `no route in slot ${a.rang}`);
   if (r.portee === 'effet') {
-    const sorte = busDe(p, a.tranche)?.effets[a.rang]?.sorte;
+    const sorte = effetDe(p, a.tranche, a.rang)?.sorte;
     exiger(sorte !== undefined, `no effect in slot ${a.rang}`);
     exiger(r.module === 'emplacement' || r.module === sorte, `${a.id}: the effect in this slot is “${sorte}”`);
   }
@@ -462,8 +467,13 @@ function poserPas(p: Projet, tranche: number, rang: number, pas: readonly Pas[])
 
 function poserEffet(p: Projet, tranche: number, emplacement: number, effet: Effet | null): Projet {
   const bus = busDe(p, tranche);
-  exiger(bus !== undefined && entre(emplacement, 0, 7), `no slot ${emplacement} on channel ${tranche}`);
+  const synthe = emplacement === SYNTHE;
+  exiger(
+    bus !== undefined && entre(emplacement, 0, SYNTHE) && (!synthe || (aUnePiste(p, tranche) && !aUnKit(p, tranche))),
+    `no slot ${emplacement} on channel ${tranche}`,
+  );
   if (effet !== null) {
+    exiger(!synthe || effet.sorte === PLUGIN, 'only a plugin plays a track');
     exiger(
       MODULES_DES_EFFETS.some((m) => m.module === effet.sorte),
       `unknown effect: ${effet.sorte}`,
@@ -475,9 +485,12 @@ function poserEffet(p: Projet, tranche: number, emplacement: number, effet: Effe
     exiger(effet.plugin === undefined || estUnIdDePlugin(effet.plugin.id), 'a plugin needs its identity');
   }
   const net = effet === null ? null : { ...effet, reglages: propres(effet.reglages) };
-  const q = changer(p, [...cheminTranche(tranche), 'effets', emplacement], net);
-  if (bus.effets[emplacement]?.sorte === effet?.sorte) return q;
-  return changerCibles(q, tranche, (c) => (emplacementVise(c, bus.effets) === emplacement ? null : c));
+  const avant = etages(bus);
+  const pose = changer(p, cheminEffet(tranche, emplacement), synthe ? (net ?? undefined) : net);
+  // La console de la DS ne joue pas de plugin : la piste passe du côté Atelier.
+  const q = synthe && net !== null ? regler(pose, { tranche, rang: 0, id: 'piste.cote' }, null) : pose;
+  if (avant[emplacement]?.sorte === effet?.sorte) return q;
+  return changerCibles(q, tranche, (c) => (emplacementVise(c, avant) === emplacement ? null : c));
 }
 
 function garderEtat(p: Projet, o: Extract<Operation, { op: 'garder_etat' }>): Projet {
@@ -486,7 +499,7 @@ function garderEtat(p: Projet, o: Extract<Operation, { op: 'garder_etat' }>): Pr
   // Un plugin qui ne dit rien garde ce qu'on sait de lui.
   if (etat === '') return p;
   exiger(etat.length <= 4 * Math.ceil(ETAT_MAX / 3), 'this plugin state is too big');
-  return changer(p, [...cheminTranche(tranche), 'effets', emplacement, 'plugin', 'etat'], etat);
+  return changer(p, [...cheminEffet(tranche, emplacement), 'plugin', 'etat'], etat);
 }
 
 function tenirBouton(p: Projet, o: Extract<Operation, { op: 'tenir_bouton' }>): Projet {
@@ -502,11 +515,7 @@ function tenirBouton(p: Projet, o: Extract<Operation, { op: 'tenir_bouton' }>): 
   );
   const apres = Array.from({ length: PLACES_DE_PLUGIN }, (_, k) => (k === place ? bouton : (avant[k] ?? null)));
   const id = idDeLaPlace(place);
-  const tenu = changer(
-    p,
-    [...cheminTranche(tranche), 'effets', emplacement, 'plugin', 'boutons'],
-    boutonsPropres(apres).boutons,
-  );
+  const tenu = changer(p, [...cheminEffet(tranche, emplacement), 'plugin', 'boutons'], boutonsPropres(apres).boutons);
   const regle = regler(tenu, { tranche, rang: emplacement, id }, bouton === null ? null : valeur);
   const cible = ecrireCible(id, emplacement);
   return changerCibles(regle, tranche, (c) => (c === cible ? null : c));
@@ -641,7 +650,10 @@ export function chargerSon(
     op: 'ensemble',
     nom: 'charger',
     operations: [
-      // Les effets d'abord : en poser un retire les fils qui visaient celui d'avant.
+      // Les effets d'abord : en poser un retire les fils qui visaient celui d'avant. Un synthé en plugin laisse sa place.
+      ...(p.pistes[tranche]?.synthe === undefined
+        ? []
+        : [{ op: 'poser_effet', tranche, emplacement: SYNTHE, effet: null } as const]),
       ...s.effets.map((effet, emplacement): Operation => ({ op: 'poser_effet', tranche, emplacement, effet })),
       {
         op: 'poser_son',

@@ -178,11 +178,12 @@ bool Loge::ronde() {
     return neuf || retard() != avant;
 }
 
-void Loge::bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes& menes) noexcept [[clang::nonblocking]] {
-    bool bon = false;
+bool Loge::bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes& menes, const Jeu* jeu) noexcept [[clang::nonblocking]] {
+    bool bon = false, la = false;
     if (!malade_.load(std::memory_order_relaxed) && entrer()) {
         if (plugin_ != nullptr) {
-            bon = plugin_->bloc(ctx, entree, sortie, taites_.load(std::memory_order_acquire) ? nullptr : &menes);
+            la = true;
+            bon = plugin_->bloc(ctx, entree, sortie, taites_.load(std::memory_order_acquire) ? nullptr : &menes, jeu);
             if (!bon) {
                 // Rien de lui ne sort, et le son d'entrée prend sa place dès la trame suivante.
                 malade_.store(true, std::memory_order_relaxed);
@@ -194,6 +195,7 @@ void Loge::bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (
     if (!bon) std::memset(&sortie, 0, sizeof sortie);
     endormie_.store(false, std::memory_order_relaxed);
     blocs_.fetch_add(1, std::memory_order_relaxed);
+    return la;
 }
 
 void Loge::vider() noexcept [[clang::nonblocking]] {

@@ -17,7 +17,7 @@ namespace {
 constexpr double COUPURE_AU_DELA_BAS = 1.0 / 1024, COUPURE_AU_DELA_HAUT = 1024;
 }  // namespace
 
-PlanGrille* compiler_grille(const FilPose fils[FILS], int tranche, const std::uint8_t sortes[EMPLACEMENTS]) {
+PlanGrille* compiler_grille(const FilPose fils[FILS], int tranche, const std::uint8_t sortes[RANGS_D_EFFET]) {
     static std::atomic<std::uint64_t> dernier{0};
     auto* plan = new PlanGrille();
     plan->numero = ++dernier;

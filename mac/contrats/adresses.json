@@ -42,6 +42,9 @@
     {"n": 12, "id": "general", "tranches": [7], "rangs": 1, "quoi": "Le général."},
     {"n": 13, "id": "app", "tranches": [255], "rangs": 1, "quoi": "Un réglage de l'app seule : jamais envoyé au moteur."}
   ],
+  "au_dela": [
+    {"portee": "effet", "rang": 8, "module": "plugin", "tranches": [0, 1, 2, 3, 8, 9, 10], "quoi": "Un rang de plus, à ce module et à ces tranches seulement. Après ses huit effets, une piste d'instrument a la place du synthé en plugin qui la joue à la place de ses voix (S641)."}
+  ],
   "sources": [
     {"n": 0, "id": "env_filtre", "nom": "Filter env"},
     {"n": 1, "id": "env_mod", "nom": "Mod env"},

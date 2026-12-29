@@ -47,9 +47,9 @@ int fut(std::uint16_t code) noexcept [[clang::nonblocking]] {
 int nb_fut() noexcept [[clang::nonblocking]] { return rang_parmi(true, nullptr); }
 
 int effets(int emplacement) noexcept [[clang::nonblocking]] { return nb_piste() + emplacement * PAR_EMPLACEMENT; }
-int macro(int rang) noexcept [[clang::nonblocking]] { return nb_piste() + EMPLACEMENTS * PAR_EMPLACEMENT + rang; }
+int macro(int rang) noexcept [[clang::nonblocking]] { return nb_piste() + RANGS_D_EFFET * PAR_EMPLACEMENT + rang; }
 int futs(int f) noexcept [[clang::nonblocking]] {
-    return nb_piste() + EMPLACEMENTS * PAR_EMPLACEMENT + static_cast<int>(reg::nb::macros) + f * nb_fut();
+    return nb_piste() + RANGS_D_EFFET * PAR_EMPLACEMENT + static_cast<int>(reg::nb::macros) + f * nb_fut();
 }
 int total() noexcept [[clang::nonblocking]] { return futs(FUTS); }
 
@@ -60,7 +60,7 @@ int de(const reg::Reglage& r, std::uint16_t rang) noexcept [[clang::nonblocking]
         case reg::Portee::tranche:
         case reg::Portee::general: return rang == 0 ? piste(r.code) : -1;
         case reg::Portee::effet: {
-            if (rang >= EMPLACEMENTS) return -1;
+            if (rang >= RANGS_D_EFFET) return -1;
             const bool de_l_emplacement = (r.code >> 8) == reg::code_module::emplacement;
             const int n = effet(r.code) + (de_l_emplacement ? PAR_EFFET : 0);
             return n < (de_l_emplacement ? PAR_EMPLACEMENT : PAR_EFFET) ? effets(rang) + n : -1;

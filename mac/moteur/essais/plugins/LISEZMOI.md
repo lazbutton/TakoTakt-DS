@@ -10,6 +10,8 @@
 | `muet/Muet.vst3` | ne répond jamais |
 | `boutons/Boutons.vst3` | « Essai Buttons » (`vst3/boutons.cpp`, S640) : trois mille boutons, dont un volume qui suit VST3 en ligne droite d'un point au suivant, un choix à cinq positions, un qui plante, un qui fait rendre au plugin la valeur qu'il a reçue au lieu du son. Il se tient de travers quand l'essai le lui dit : ses deux moitiés dans une même mémoire, comme JUCE ; bavard ; un bouton disparu |
 
+**Le synthé d'essai** (`synthes/Synthe.vst3`, « Essai Synth », `vst3/synthe.cpp`, S641) : aucune entrée de son, une sortie en 32 bits. Une note y est un plateau, sa force fois Level, ou un sinus ; il sait être en retard, planter à la note suivante, rendre autre chose que du son. **Il tient un journal** de ce qu'on lui joue, à la trame, et plante si l'hôte lui parle de travers : une note hors du bloc, en désordre, une fin sans début, une hauteur jouée deux fois.
+
 **Sa vue** (`vst3/vue.mm`, S222) : une case, « Half », qui met le gain à ×0,5 et demande une fenêtre plus haute. `vst3/vue.h` dit comment lui faire tenir sa fenêtre de travers : lente, refusée, une question posée, un plantage.
 
 En jouant, « Éssai Gain » alloue, prend un verrou et dérègle le processeur, comme de vrais plugins : si la barrière fuyait, RealtimeSanitizer le dirait. Il plante si l'hôte ne suit pas l'ordre de VST3 (le régler allumé, le faire jouer éteint).
@@ -18,6 +20,7 @@ En jouant, « Éssai Gain » alloue, prend un verrou et dérègle le processeur,
 - `chercher.cpp` : la recherche, la liste gardée, les `moduleinfo.json`.
 - `fenetre.mm` : la fenêtre (`atelier-essais plugins_fenetre`). Dans l'essai, où l'on clique la case ; puis dans le vrai moteur lancé, dont la boucle tourne. **Aucune ne se voit**, et chaque essai le vérifie.
 - `boutons.cpp` : ce que tiennent les places (`atelier-essais plugins_boutons`). Ce qui les mène, ce qu'on tourne chez le plugin, l'état qu'on garde, l'export, un plantage, le spectre avant les effets.
+- `synthe.cpp` : un synthé à la place des voix (`atelier-essais plugins_synthe`).
 - `un_moteur.h` : le moteur entier avec ce qu'il dit des plugins, et un petit morceau qui en porte un.
 - `moteur.cpp` : par les messages. Ceux qui manquent, l'export dans l'autre processus, le moteur qui tombe et se relève.
 
@@ -49,6 +52,18 @@ En jouant, « Éssai Gain » alloue, prend un verrou et dérègle le processeur,
 | Ce que coûte une place menée (`--banc plugins_boutons`) | | 0,011 % d'un cœur |
 
 Un LFO libre n'en est pas au même point d'une lecture à l'autre, avec ou sans plugin : c'est pourquoi l'export se compare avec une enveloppe.
+
+**Un synthé, mesuré** (S641 ; `atelier-essais plugins_synthe`) :
+
+| Promesse | Visée | Mesure |
+|---|---|---|
+| Une note, une fin, à la trame où le séquenceur l'a mise (97,3, 143,7 et 251,1 BPM, un swing de 62 %, puis un arpège) | à la trame | 271 sur 271 |
+| Un pas qui verrouille un bouton | la note l'a dès sa première trame, la suivante a repris la base | à la valeur exacte |
+| 4 096 trames de retard, contre aucune | le même son, plus tard, l'autre piste avec lui | au bit près |
+| Arrêter, relâcher, changer de scène, de sorte, de morceau, l'ôter | aucune note tenue | aucune |
+| Sans synthé, un synthé qui manque, un effet mis là | les voix | les mêmes octets |
+| L'export, contre la lecture | sous −90 dB | au bit près, et deux exports pareils |
+| Ce que coûte la piste, synthé d'essai compris, tout le moteur avec (`--banc plugins_synthe_cout`) | | 3,3 % d'un cœur ; ses voix à elle, 4,4 % |
 
 **La fenêtre, mesurée** (S222) :
 

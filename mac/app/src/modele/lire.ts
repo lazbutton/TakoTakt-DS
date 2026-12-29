@@ -44,14 +44,16 @@ import {
 import { VARIATIONS_PAR_PISTE } from './variations';
 
 export const FORMAT = 'takotakt-atelier';
-export const VERSION_PROJET = 6;
+export const VERSION_PROJET = 7;
 /** Ce qu'écrit un projet, selon ce qu'il porte (versionDe, ecrire.ts) : la 3 ne dit de plus que les kits d'une autre piste
- * que la batterie, la 4 que les plugins, la 5 que les samples des fûts, la 6 que les sons du Lab. */
+ * que la batterie, la 4 que les plugins, la 5 que les samples des fûts, la 6 que les sons du Lab, la 7 que les synthés
+ * en plugin. */
 export const VERSION_SANS_KIT_DE_PLUS = 2;
 export const VERSION_DES_KITS = 3;
 export const VERSION_DES_PLUGINS = 4;
 export const VERSION_DES_SAMPLES = 5;
 export const VERSION_DES_SONS_DU_LAB = 6;
+export const VERSION_DES_SYNTHES = 7;
 /** Bien plus qu'un projet plein, qui tient dans un mégaoctet, états des plugins et samples à part (ETATS_MAX, projet.ts) ; au-delà, ce n'en est pas un. Plus haut, un fichier fait
  * exprès prendrait des gigaoctets à la page, et le projet ouvert partirait avec elle. */
 export const TAILLE_MAX = 8 * 1024 * 1024;
@@ -220,6 +222,14 @@ export function lireEffet(v: Json, ou: string): Effet {
     };
   }
   return { sorte, reglages: lireReglages(o.reglages, `${ou}.reglages`), ...autres(o, ['sorte', 'reglages']) };
+}
+
+/** Le synthé en plugin d'une piste d'instrument, ou de ce qu'elle a laissé dans un type d'instrument. */
+function lireSynthe(v: Json | undefined, ou: string, kit: boolean): Pick<Bus, 'synthe'> {
+  if (v === undefined) return {};
+  if (kit) return refuser(ou, 'a kit is not played by a synth');
+  const synthe = lireEffet(v, ou);
+  return synthe.sorte === PLUGIN ? { synthe } : refuser(`${ou}.sorte`, 'only a plugin plays a track');
 }
 
 function lireFil(v: Json, ou: string): Fil {
@@ -395,6 +405,7 @@ function lireGarde(v: Json, ou: string, kit: boolean, sons: Readonly<Record<stri
     motif: lireReglages(o.motif, `${ou}.motif`),
     son: lireSon(o.son, `${ou}.son`, sons),
     effets: liste(o.effets, `${ou}.effets`, NOMBRES.emplacements, null, lireEffet),
+    ...lireSynthe(o.synthe, `${ou}.synthe`, kit),
     tranche: lireReglages(o.tranche, `${ou}.tranche`),
     ds: objet(o.ds, `${ou}.ds`),
     futs: kit ? lireFuts(o.futs, `${ou}.futs`) : [],
@@ -402,7 +413,7 @@ function lireGarde(v: Json, ou: string, kit: boolean, sons: Readonly<Record<stri
     verrous: desPas(o.verrous, `${ou}.verrous`),
     vides: rangs('vides', VARIATIONS_PAR_PISTE),
     c3: rangs('c3', NOMBRES.pas),
-    ...autres(o, [...CLES_BUS, 'adresse', 'son', 'motif', 'pas', 'futs', 'ds', 'verrous', 'vides', 'c3']),
+    ...autres(o, [...CLES_BUS, 'synthe', 'adresse', 'son', 'motif', 'pas', 'futs', 'ds', 'verrous', 'vides', 'c3']),
   };
 }
 
@@ -433,10 +444,11 @@ function lirePiste(o: Objet, ou: string, tranche: number, sons: Readonly<Record<
     pas: kit ? [] : liste(o.pas, `${ou}.pas`, NOMBRES.pas, PAS_VIDE, lirePas),
     futs: kit ? lireFuts(o.futs, `${ou}.futs`) : [],
     effets: liste(o.effets, `${ou}.effets`, NOMBRES.emplacements, null, lireEffet),
+    ...lireSynthe(o.synthe, `${ou}.synthe`, kit),
     tranche: lireReglages(o.tranche, `${ou}.tranche`),
     ds: objet(o.ds, `${ou}.ds`),
     ...lireGardes(o.gardes, `${ou}.gardes`, sons),
-    ...autres(o, [...CLES_BUS, 'adresse', 'nom', 'teinte', 'son', 'motif', 'pas', 'futs', 'ds', 'gardes']),
+    ...autres(o, [...CLES_BUS, 'synthe', 'adresse', 'nom', 'teinte', 'son', 'motif', 'pas', 'futs', 'ds', 'gardes']),
   };
 }
 
@@ -556,6 +568,9 @@ const versLa5: Migration = (f) => f;
 /** De 5 à 6 : de même. La 6 dit seulement qu'une piste peut jouer un son du Lab, et l'origine en porter. */
 const versLa6: Migration = (f) => f;
 
+/** De 6 à 7 : de même. La 7 dit seulement qu'une piste peut être jouée par un synthé en plugin. */
+const versLa7: Migration = (f) => f;
+
 /** Par version de départ. */
 export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
   [1, versLa2],
@@ -563,6 +578,7 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map([
   [3, versLa4],
   [4, versLa5],
   [5, versLa6],
+  [6, versLa7],
 ]);
 
 /** Amène un fichier à la version voulue, une version après l'autre. */

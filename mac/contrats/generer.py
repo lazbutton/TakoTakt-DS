@@ -283,6 +283,13 @@ def verifier_adresses(adresses, par_id):
             'adresses.json : un geste mal nommé, ou deux du même nom')
     refuser([p['n'] for p in adresses['portees']] == list(range(len(adresses['portees']))),
             'adresses.json : les portées se numérotent de 0 en 0, dans l\'ordre')
+    portees = {p['id']: p for p in adresses['portees']}
+    for x in adresses['au_dela']:
+        p = portees.get(x['portee'])
+        refuser(p is not None and set(x['tranches']) <= set(p['tranches']) and x['rang'] == p['rangs'],
+                f'adresses.json : au_dela : le rang {x["rang"]} ne suit pas ceux de la portée « {x["portee"]} »')
+        refuser(any(r['module'] == x['module'] and r['portee'] == x['portee'] for r in par_id.values()),
+                f'adresses.json : au_dela : pas de module « {x["module"]} » dans la portée « {x["portee"]} »')
     sources = {s['id'] for s in adresses['sources']}
     for ligne in adresses['grille']['lignes']:
         refuser(ligne in sources, f'adresses.json : la grille nomme la source « {ligne} » inconnue')
@@ -783,6 +790,11 @@ def cpp_registre(reglages, modules, adresses):
         bits = sum(1 << t for t in p['tranches'] if t < 16)
         c.append(f'    {{ {bits}, {"true" if adresses["tranche_morceau"] in p["tranches"] else "false"}, {p["rangs"]} }},'
                  f'   // {p["id"]}')
+    c += ['};', '', '// Un rang de plus, à un seul module (adresses.json, « au_dela »).', 'struct AuDela {', '    Portee portee;', '    std::uint16_t rang;',
+          '    std::uint8_t module;', '    std::uint16_t tranches;', '};', 'const AuDela AU_DELA[] = {']
+    codes = {r['module']: r['code'] >> 8 for r in reglages}
+    for x in adresses['au_dela']:
+        c.append(f'    {{Portee::{x["portee"]}, {x["rang"]}, {codes[x["module"]]}, {sum(1 << t for t in x["tranches"])}}},')
     c += ['};', '', CPP_VALEUR, '}  // namespace atelier::reg', '']
     return '\n'.join(h), '\n'.join(c).replace('@MORCEAU@', str(adresses['tranche_morceau']))
 
@@ -914,7 +926,10 @@ double vers_norme(const Reglage& r, double v) noexcept [[clang::nonblocking]] {
 bool adresse_valide(const Reglage& r, std::uint8_t tranche, std::uint16_t rang) noexcept [[clang::nonblocking]] {
     const PorteeInfo& p = PORTEES[static_cast<std::size_t>(r.portee)];
     bool ici = tranche == @MORCEAU@ ? p.morceau : (tranche < 16 && ((p.tranches >> tranche) & 1) != 0);
-    return ici && rang < p.rangs;
+    if (ici && rang < p.rangs) return true;
+    for (const AuDela& x : AU_DELA)
+        if (r.portee == x.portee && rang == x.rang && (r.code >> 8) == x.module && tranche < 16 && ((x.tranches >> tranche) & 1) != 0) return true;
+    return false;
 }
 
 Ecrit ecrire(const Reglage& r, double v) noexcept {
@@ -1314,6 +1329,9 @@ def ts_registre(reglages, modules, adresses):
           f'export const TRANCHE_MORCEAU = {adresses["tranche_morceau"]};',
           f'export const NOMBRES = {ts(adresses["nombres"])} as const;',
           f'export const PORTEES: readonly Portee[] = {ts([dict(n=p["n"], id=p["id"], tranches=p["tranches"], rangs=p["rangs"]) for p in adresses["portees"]])};',
+          '',
+          '/** Un rang de plus, à un seul module (adresses.json, « au_dela »). */',
+          f'export const AU_DELA: readonly AuDela[] = {ts([dict(portee=x["portee"], rang=x["rang"], module=x["module"], tranches=x["tranches"]) for x in adresses["au_dela"]])};',
           f'export const SOURCES: readonly Source[] = {ts([dict(n=x["n"], id=x["id"], nom=x["nom"]) for x in adresses["sources"]])};',
           f'export const SOURCE_AUCUNE = {adresses["source_aucune"]};',
           f'export const GRILLE: Grille = {ts(dict(lignes=adresses["grille"]["lignes"], colonnes=adresses["grille"]["colonnes"]))};',
@@ -1404,6 +1422,13 @@ export interface Portee {
   readonly id: IdPortee;
   readonly tranches: readonly number[];
   readonly rangs: number;
+}
+
+export interface AuDela {
+  readonly portee: IdPortee;
+  readonly rang: number;
+  readonly module: string;
+  readonly tranches: readonly number[];
 }
 
 export interface Source {
@@ -1511,7 +1536,11 @@ export function versNorme(r: Reglage, v: number): number {
 /** La tranche et le rang vont-ils à la portée de ce réglage ? */
 export function adresseValide(r: Reglage, tranche: number, rang: number): boolean {
   const p = PORTEES.find((x) => x.id === r.portee);
-  return p !== undefined && p.tranches.includes(tranche) && Number.isInteger(rang) && rang >= 0 && rang < p.rangs;
+  if (p === undefined || !p.tranches.includes(tranche) || !Number.isInteger(rang) || rang < 0) return false;
+  if (rang < p.rangs) return true;
+  return AU_DELA.some(
+    (x) => x.portee === r.portee && x.rang === rang && x.module === r.module && x.tranches.includes(tranche),
+  );
 }
 
 function chiffres(a: number, decimales: number | null): [string, boolean] {

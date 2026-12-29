@@ -247,6 +247,9 @@ plugin_d_essai(plugin-muet muet Muet ESSAI_MUET)
 # Celui qui a trois mille boutons (S640).
 set(PLUGIN_D_ESSAI boutons)
 plugin_d_essai(plugin-boutons boutons Boutons ESSAI_BOUTONS)
+# Le synthé (S641).
+set(PLUGIN_D_ESSAI synthe)
+plugin_d_essai(plugin-synthe synthes Synthe ESSAI_SYNTHE)
 
 file(GLOB_RECURSE ESSAIS CONFIGURE_DEPENDS essais/*.cpp essais/*.mm)
 list(FILTER ESSAIS EXCLUDE REGEX "/essais/(plugins/vst3/|embarque/temoin)")

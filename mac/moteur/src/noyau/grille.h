@@ -73,7 +73,7 @@ struct PlanGrille {
 
 // Range les fils d'une tranche. Un fil qui vise un réglage que rien ne porte (un emplacement vide)
 // attend : il n'est pas dans le plan. Rend nul s'il n'y a aucun fil.
-PlanGrille* compiler_grille(const FilPose fils[FILS], int tranche, const std::uint8_t sortes[EMPLACEMENTS]);
+PlanGrille* compiler_grille(const FilPose fils[FILS], int tranche, const std::uint8_t sortes[RANGS_D_EFFET]);
 
 // Les n valeurs d'un réglage mené : « base » (sa valeur dans la table, par trame) et ses fils. Une
 // source absente (sources[numéro] nul) vaut zéro.

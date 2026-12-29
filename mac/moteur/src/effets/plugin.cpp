@@ -49,14 +49,7 @@ void EffetPlugin::traiter(const Lot& lot, double* gauche, double* droite) noexce
 }
 
 void EffetPlugin::tenir(const BoutonsTenus& p, const double (&avant)[PLACES]) noexcept [[clang::nonblocking]] {
-    const auto tenu = [&p](std::uint32_t bouton) noexcept [[clang::nonblocking]] {
-        return std::any_of(p.boutons.begin(), p.boutons.end(), [bouton](const BoutonTenu& b) noexcept [[clang::nonblocking]] { return b.tient && b.bouton == bouton; });
-    };
-    for (std::size_t k = 0; k < PLACES; k++) {
-        const BoutonTenu& b = menes_.boutons[k];
-        if (b.tient && !tenu(b.bouton)) menes_.laches[k] = {true, b.bouton, avant[k]};
-    }
-    menes_.boutons = p.boutons;
+    menes_.tenir(p, avant);
     loge_->reparler();
 }
 

@@ -158,7 +158,28 @@ private:
     std::array<Suite, REGLAGES> suites_;
 };
 
-// Aucune note n'entre dans un effet, et ce qu'il en dirait se perd. Une liste vide plutôt que nulle : tous ne vérifient pas.
+// Ce que joue un synthé pendant un bloc. Toute la place est prise d'avance (celle de Jeu : rien ne s'y refuse).
+class Notes final : public Prete<vst::IEventList> {
+public:
+    explicit Notes(std::size_t au_plus) : notes_(au_plus) {}
+    Steinberg::int32 PLUGIN_API getEventCount() override { return nombre_; }
+    tresult PLUGIN_API getEvent(Steinberg::int32 rang, vst::Event& e) override {
+        if (rang < 0 || rang >= nombre_) return Steinberg::kInvalidArgument;
+        e = notes_[static_cast<std::size_t>(rang)];
+        return Steinberg::kResultOk;
+    }
+    tresult PLUGIN_API addEvent(vst::Event&) override { return Steinberg::kResultFalse; }
+    void vider() { nombre_ = 0; }
+    void ajouter(const vst::Event& e) {
+        if (nombre_ < static_cast<int>(notes_.size())) notes_[static_cast<std::size_t>(nombre_++)] = e;
+    }
+
+private:
+    std::vector<vst::Event> notes_;
+    int nombre_ = 0;
+};
+
+// Aucune note n'entre dans un effet, et ce qu'un plugin en dirait se perd. Une liste vide plutôt que nulle : tous ne vérifient pas.
 class AucunEvenement final : public Prete<vst::IEventList> {
 public:
     Steinberg::int32 PLUGIN_API getEventCount() override { return 0; }

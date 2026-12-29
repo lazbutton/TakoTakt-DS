@@ -80,9 +80,10 @@ Un plugin VST3 dans un emplacement : `../plugins/LISEZMOI.md`. Les messages se s
 | Message | Ce qu'il fait |
 |---|---|
 | `plugin` (20300) | Charge ce plugin et le met là. Répond `plugin_dit` : « attend » d'abord (charger peut être long), puis ce qu'il en est. Inconnu : une recherche part, si aucune n'a eu lieu, et le plugin arrive quand elle le trouve |
+| `piste_synthe` (64100, S641) | Un synthé en plugin joue cette piste à la place de ses voix, ou n'en joue plus. Les messages ci-dessous le nomment par l'emplacement 8 |
 | `plugin_etat` (20301) | Lui donne cet état, sans le recharger. Refusé : `erreur` 8, il garde le sien. Il manque : l'état attend avec l'emplacement |
 | `plugin_etat_lire` (20302) | `plugin_etat_dit`, un à la fois, quand l'app a lu ce qui précède |
-| `plugins_lire` (20303) | `plugins`, tout de suite avec ce qu'on sait, puis à chaque paquet regardé, puis une dernière fois (`cherche` 0). `refaire` 1 : tout est regardé de nouveau, et les écartés reviennent |
+| `plugins_lire` (20303) | `plugins` (les effets) puis `plugins_synthes` (64110, les synthés), tout de suite avec ce qu'on sait, puis à chaque paquet regardé, puis une dernière fois (`cherche` 0). `refaire` 1 : tout est regardé de nouveau, et les écartés reviennent |
 | `plugin_ouvrir` (22200, S222) | Ouvre la fenêtre du plugin, au nom du plugin et de la piste que dit l'app ; déjà ouverte, elle repasse devant. Répond `plugin_fenetre` : 2 (elle s'ouvre), puis 1, ou 0 et pourquoi |
 | `plugin_fermer` (22201, S222) | La ferme |
 | `plugin_fenetre` (22210, S222), vers l'app | Elle s'ouvre ou se ferme, quelle qu'en soit la cause |

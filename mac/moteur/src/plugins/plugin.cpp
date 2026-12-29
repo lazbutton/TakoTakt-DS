@@ -31,8 +31,16 @@ constexpr std::chrono::milliseconds ECHO(500);      // ce qu'un plugin met au pl
 constexpr double RIEN = -1;                 // aucune valeur : elles vont de 0 à 1
 constexpr double PAREIL = 1e-6;             // un plugin garde souvent ses valeurs en simple précision
 constexpr int UN_POINT = 16;                // d'une valeur qui bouge, une toutes les seize trames
+// Les molettes d'un clavier, telles que VST3 les nomme (ivstmidicontrollers.h, qu'on n'embarque pas), dans l'ordre de reg::molette ;
+// et où chacune se repose.
+constexpr std::array<vst::CtrlNumber, 3> CONTROLES = {129, 1, 128};         // kPitchBend, kCtrlModWheel, kAfterTouch
+constexpr std::array<double, 3> AU_REPOS = {0.5, 0, 0};
+constexpr float FIN_DE_NOTE = 64 / 127.0f;  // la vélocité d'une fin de note, quand le clavier n'en dit rien
 // Une main n'en tourne pas davantage à la fois : au-delà, c'est un réglage tout fait que le plugin vient de prendre.
 constexpr std::size_t D_UNE_MAIN = 4;
+
+constexpr std::array<const char*, 2> CE_N_EST_PAS = {"It is not an effect: no sound goes in, or none comes out",
+                                                     "It is not an instrument: it takes no notes, or no sound comes out"};
 
 double au_cran(double v, std::uint32_t crans) noexcept [[clang::nonblocking]] { return crans == 0 ? v : std::round(v * crans) / crans; }
 
@@ -45,14 +53,15 @@ std::function<void(Plugin&)>& le_suiveur() {
 
 using cocoa::laisser_faire;
 
-Plugin::Plugin(Trouve lequel) : lequel_(std::move(lequel)), poignee_(*this), le_son_(lequel_.id), les_ordres_(lequel_.id) {
+Plugin::Plugin(Trouve lequel, bool synthe)
+    : lequel_(std::move(lequel)), poignee_(*this), le_son_(lequel_.id), les_ordres_(lequel_.id), synthe_(synthe), notes_(synthe ? Jeu::NOTES_MAX : 0) {
     for (std::atomic<double>& v : portees_) v = RIEN;
 }
 
-std::unique_ptr<Plugin> Plugin::charger(const Trouve& lequel, double frequence, bool hors_ligne, std::string& pourquoi) {
+std::unique_ptr<Plugin> Plugin::charger(const Trouve& lequel, double frequence, bool hors_ligne, std::string& pourquoi, bool synthe) {
     const temoin::Operation temoin(lequel.id);
     cocoa::preparer();
-    std::unique_ptr<Plugin> p(new Plugin(lequel));
+    std::unique_ptr<Plugin> p(new Plugin(lequel, synthe));
     if (!p->monter(pourquoi)) return nullptr;
     p->preparer(frequence, hors_ligne);
     laisser_faire();
@@ -129,12 +138,12 @@ Plugin::~Plugin() {
 }
 
 // Une entrée et une sortie stéréo ; s'il ne veut que du mono, on fait avec : la moyenne des deux côtés entre, et ce qui sort
-// va aux deux.
+// va aux deux. Un synthé peut n'avoir aucune entrée de son ; s'il en a une, elle reste muette.
 bool Plugin::ranger_les_bus(std::string& pourquoi) {
     const auto combien = [this](vst::BusDirection sens) { return std::max(0, composant_->getBusCount(vst::kAudio, sens)); };
     const int entrees = combien(vst::kInput), sorties = combien(vst::kOutput);
-    if (entrees == 0 || sorties == 0) {
-        pourquoi = "It is not an effect: no sound goes in, or none comes out";
+    if (synthe_ ? sorties == 0 || composant_->getBusCount(vst::kEvent, vst::kInput) <= 0 : entrees == 0 || sorties == 0) {
+        pourquoi = CE_N_EST_PAS[synthe_ ? 1 : 0];
         return false;
     }
     const auto dispositions = [this](vst::BusDirection sens, int nombre) {
@@ -152,8 +161,8 @@ bool Plugin::ranger_les_bus(std::string& pourquoi) {
         ranger(vst::kInput, entrees_, {entree_32_[0].data(), entree_32_[1].data()}, muet_.data());
         ranger(vst::kOutput, sorties_, {sortie_32_[0].data(), sortie_32_[1].data()}, perdu_.data());
     }
-    if (entrees_.bus[0].numChannels < 1 || sorties_.bus[0].numChannels < 1) {
-        pourquoi = "It is not an effect: no sound goes in, or none comes out";
+    if ((!synthe_ && entrees_.bus[0].numChannels < 1) || sorties_.bus[0].numChannels < 1) {
+        pourquoi = CE_N_EST_PAS[synthe_ ? 1 : 0];
         return false;
     }
     return true;
@@ -183,7 +192,19 @@ void Plugin::eteindre() {
     allume_ = false;
 }
 
+// Quel réglage mène chaque molette d'un clavier : le synthé le dit, et peut en changer.
+void Plugin::chercher_les_molettes() {
+    const auto carte = synthe_ ? demander<vst::IMidiMapping>(controle_) : nullptr;
+    for (std::size_t k = 0; k < molettes_.size(); k++) {
+        Molette m;
+        m.la = carte && carte->getMidiControllerAssignment(0, 0, CONTROLES[k], m.id) == kResultOk;
+        m.dite = AU_REPOS[k];
+        molettes_[k] = m;
+    }
+}
+
 void Plugin::allumer() {
+    chercher_les_molettes();
     composant_->setActive(true);
     allume_ = true;
     latence_ = static_cast<int>(std::min<Steinberg::uint32>(calcul_->getLatencySamples(), 1u << 20));
@@ -204,8 +225,9 @@ void Plugin::preparer(double frequence, bool hors_ligne) {
     calcul_->setupProcessing(s);
     // La première entrée et la première sortie seulement ; et seulement maintenant : VST3 veut que ce soit réglé d'abord.
     for (const auto sens : {vst::kInput, vst::kOutput}) {
-        for (int i = 0; i < composant_->getBusCount(vst::kAudio, sens); i++) composant_->activateBus(vst::kAudio, sens, i, i == 0);
-        for (int i = 0; i < composant_->getBusCount(vst::kEvent, sens); i++) composant_->activateBus(vst::kEvent, sens, i, false);
+        const bool du_synthe = synthe_ && sens == vst::kInput;
+        for (int i = 0; i < composant_->getBusCount(vst::kAudio, sens); i++) composant_->activateBus(vst::kAudio, sens, i, i == 0 && !du_synthe);
+        for (int i = 0; i < composant_->getBusCount(vst::kEvent, sens); i++) composant_->activateBus(vst::kEvent, sens, i, i == 0 && du_synthe);
     }
     allumer();
 }
@@ -542,7 +564,7 @@ tresult PLUGIN_API Plugin::Poignee::endEdit(vst::ParamID id) {
 
 tresult PLUGIN_API Plugin::Poignee::restartComponent(Steinberg::int32 quoi) {
     constexpr Steinberg::int32 IL_FAUT_REPARTIR = vst::kReloadComponent | vst::kIoChanged | vst::kLatencyChanged;
-    if ((quoi & IL_FAUT_REPARTIR) != 0) p_.a_relancer_ = true;
+    if ((quoi & (IL_FAUT_REPARTIR | (p_.synthe_ ? vst::kMidiCCAssignmentChanged : 0))) != 0) p_.a_relancer_ = true;
     if ((quoi & (vst::kReloadComponent | vst::kParamTitlesChanged)) != 0) p_.autre_liste_ = true;
     if ((quoi & (vst::kReloadComponent | vst::kParamValuesChanged)) != 0 && !p_.recoit_) p_.a_relire_ = true;
     if ((quoi & (IL_FAUT_REPARTIR | vst::kParamValuesChanged)) != 0) p_.il_dit_avoir_change();
@@ -586,7 +608,9 @@ bool Plugin::franchir(const F& f) noexcept [[clang::nonblocking]] {
 // Ce que valent les boutons tenus pendant ce bloc. VST3 mène un réglage en ligne droite d'un point au suivant, à partir de sa
 // valeur d'avant : ce qui bouge se dit toutes les seize trames, ce qui a sauté en un point, à la fin du bloc. Un bouton à crans
 // change à sa trame, d'un coup. Ce qui n'a pas changé ne se redit pas.
-void Plugin::porter(Menes& menes, int trames) {
+//
+// Un synthé, de plus : une valeur qui saute avec une note (un pas la verrouille) y est à la trame de la note.
+void Plugin::porter(Menes& menes, int trames, const Jeu* jeu) {
     const int fin = std::max(trames - 1, 0);
     for (Menes::Lache& l : menes.laches) {
         if (l.la) vers_lui_.ajouter(l.bouton, fin, l.valeur);
@@ -618,16 +642,67 @@ void Plugin::porter(Menes& menes, int trames) {
         } else {
             bool bouge = false;
             for (int i = UN_POINT - 1; i <= fin; i += UN_POINT) bouge = bouge || v[i] != v[0];
-            for (int i = UN_POINT - 1; bouge && i <= fin; i += UN_POINT) dire(i, a(i));
+            int dite = -1;          // la dernière trame dont il sait la valeur
+            for (int n = 0; bouge && jeu != nullptr && n < jeu->nombre; n++) {
+                const Jeu::Note& note = jeu->notes[static_cast<std::size_t>(n)];
+                if (!note.part || note.trame <= dite) continue;
+                for (int i = UN_POINT - 1; i < note.trame; i += UN_POINT)
+                    if (i > dite) dire(dite = i, a(i));
+                if (a(note.trame) == dit.valeur && dit.la) continue;
+                if (note.trame - 1 > dite && dit.la) dire(note.trame - 1, a(note.trame - 1));
+                dire(dite = note.trame, a(note.trame));
+            }
+            for (int i = UN_POINT - 1; bouge && i <= fin; i += UN_POINT)
+                if (i > dite) dire(i, a(i));
             if (!bouge && (!dit.la || a(fin) != dit.valeur)) dire(fin, a(fin));
         }
         portees_[k].store(dit.valeur, std::memory_order_relaxed);
     }
 }
 
-void Plugin::passer(const Contexte& ctx, int trames, Menes* menes) {
+void Plugin::porter_les_notes(const Contexte& ctx, const Jeu& jeu) {
+    const double noires_par_trame = ctx.lecture ? ctx.tempo / (60 * frequence_) : 0;
+    for (int k = 0; k < jeu.nombre; k++) {
+        const Jeu::Note& n = jeu.notes[static_cast<std::size_t>(k)];
+        vst::Event e{};
+        e.sampleOffset = n.trame;
+        e.ppqPosition = ctx.noires + n.trame * noires_par_trame;
+        if (n.part) {
+            e.type = vst::Event::kNoteOnEvent;
+            // Une note jouée à zéro serait, pour beaucoup, une fin de note.
+            e.noteOn = {0, n.note, 0, static_cast<float>(std::max(n.velocite, 1 / 127.0)), 0, n.numero};
+        } else {
+            e.type = vst::Event::kNoteOffEvent;
+            e.noteOff = {0, n.note, FIN_DE_NOTE, n.numero, 0};
+        }
+        notes_.ajouter(e);
+    }
+}
+
+// Les molettes d'un clavier, si le synthé dit quel réglage les suit. Celui que tient une place est à elle.
+void Plugin::porter_les_molettes(const Jeu& jeu, int trames, const Menes* menes) {
+    for (std::size_t k = 0; k < molettes_.size(); k++) {
+        Molette& m = molettes_[k];
+        if (!m.la || (menes != nullptr && menes->tenu(m.id))) continue;
+        for (int i = UN_POINT - 1; i < trames; i += UN_POINT) {
+            const double v = jeu.molettes[k][i];
+            if (!std::isfinite(v)) continue;
+            const double ici = std::clamp(k == reg::molette::hauteur ? 0.5 + 0.5 * v : v, 0.0, 1.0);
+            if (ici == m.dite) continue;
+            vers_lui_.ajouter(m.id, i, ici);
+            m.dite = ici;
+        }
+    }
+}
+
+void Plugin::passer(const Contexte& ctx, int trames, Menes* menes, const Jeu* jeu) {
     vers_lui_.vider();
-    if (menes != nullptr) porter(*menes, trames);
+    notes_.vider();
+    if (menes != nullptr) porter(*menes, trames, jeu);
+    if (jeu != nullptr) {
+        porter_les_notes(ctx, *jeu);
+        porter_les_molettes(*jeu, trames, menes);
+    }
     for (Geste g; !vers_lui_.plein() && gestes_.tirer(g);)
         if (menes == nullptr || !menes->tenu(g.id)) vers_lui_.poser(g.id, g.valeur);
     de_lui_.vider();
@@ -666,9 +741,9 @@ void Plugin::passer(const Contexte& ctx, int trames, Menes* menes) {
     }
 }
 
-bool Plugin::bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes* menes) noexcept [[clang::nonblocking]] {
+bool Plugin::bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes* menes, const Jeu* jeu) noexcept [[clang::nonblocking]] {
     const auto n = static_cast<std::size_t>(TRAMES);
-    const bool mono = entrees_.bus.front().numChannels == 1;
+    const bool mono = !entrees_.bus.empty() && entrees_.bus.front().numChannels == 1;
     for (std::size_t i = 0; i < n; i++) {
         const double g = mono ? 0.5 * (entree[0][i] + entree[1][i]) : entree[0][i];
         if (en_64_) {
@@ -685,10 +760,10 @@ bool Plugin::bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double
     for (auto& s : sortie_32_) s.fill(0);
     vst::AudioBusBuffers& rendu = sorties_.bus.front();
     rendu.silenceFlags = 0;
-    const bool bon = franchir([this, &ctx, menes] {
+    const bool bon = franchir([this, &ctx, menes, jeu] {
         if (!joue_) calcul_->setProcessing(true);
         joue_ = true;
-        passer(ctx, TRAMES, menes);
+        passer(ctx, TRAMES, menes, jeu);
     });
     for (std::size_t c = 0; c < 2; c++) {
         const std::size_t d_ou = rendu.numChannels == 1 ? 0 : c;

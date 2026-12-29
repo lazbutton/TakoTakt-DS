@@ -30,13 +30,13 @@ constexpr int BOUTONS_PAR_MORCEAU = 256;
 }  // namespace
 
 Rangement::Case* Rangement::de(std::uint8_t tranche, std::uint8_t emplacement) {
-    if (tranche >= TRANCHES || emplacement >= EMPLACEMENTS) return nullptr;
+    if (tranche >= TRANCHES || emplacement >= RANGS_D_EFFET) return nullptr;
     Case& c = cases_[tranche][emplacement];
     return c.loge != nullptr ? &c : nullptr;
 }
 
 Loge* Rangement::loge(std::uint8_t tranche, std::uint8_t emplacement) const {
-    return tranche < TRANCHES && emplacement < EMPLACEMENTS ? cases_[tranche][emplacement].loge.get() : nullptr;
+    return tranche < TRANCHES && emplacement < RANGS_D_EFFET ? cases_[tranche][emplacement].loge.get() : nullptr;
 }
 
 bool Rangement::vide() const {
@@ -91,7 +91,7 @@ void Rangement::ouvrir_fenetre(const msg::PluginOuvrir& o, bool visible, const D
     ou.place = c->place;
     if (!ou.place && dire.places != nullptr) ou.place = dire.places->de(c->id);
     for (std::uint8_t t = 0; t < TRANCHES; t++)
-        for (std::uint8_t e = 0; e < EMPLACEMENTS; e++)
+        for (std::uint8_t e = 0; e < RANGS_D_EFFET; e++)
             if (const Plugin* autre = plugin(t, e); autre != nullptr && autre->fenetre() != nullptr) ou.prises.push_back(autre->fenetre()->place());
     le_dire(p->ouvrir_fenetre(ou, f.pourquoi) ? OUVERTE : FERMEE);
 }
@@ -108,7 +108,7 @@ void Rangement::fermer_fenetre(std::uint8_t tranche, std::uint8_t emplacement, c
 
 void Rangement::fermer_les_fenetres(const Dire& dire) {
     for (std::uint8_t t = 0; t < TRANCHES; t++)
-        for (std::uint8_t e = 0; e < EMPLACEMENTS; e++) fermer_fenetre(t, e, dire);
+        for (std::uint8_t e = 0; e < RANGS_D_EFFET; e++) fermer_fenetre(t, e, dire);
 }
 
 // Tant que cela bouge, l'app l'apprend de temps en temps ; quand cela s'arrête, une dernière fois, et l'état qu'elle lit
@@ -196,7 +196,7 @@ void Rangement::suivre_les_places(std::uint8_t tranche, std::uint8_t emplacement
 
 void Rangement::suivre(Plugin& p, const Dire& dire) {
     for (std::uint8_t t = 0; t < TRANCHES; t++)
-        for (std::uint8_t e = 0; e < EMPLACEMENTS; e++)
+        for (std::uint8_t e = 0; e < RANGS_D_EFFET; e++)
             if (plugin(t, e) == &p) return suivre_les_places(t, e, dire);
 }
 
@@ -268,7 +268,7 @@ std::string Rangement::garnir(std::uint8_t tranche, std::uint8_t emplacement, co
         // d'abord ce qu'on fait.
         c.presence = Presence::attend;
         dire_d_elle(tranche, emplacement, dire);
-        p = Plugin::charger(*t, c.loge->frequence(), c.loge->hors_ligne(), c.pourquoi);
+        p = Plugin::charger(*t, c.loge->frequence(), c.loge->hors_ligne(), c.pourquoi, emplacement == RANG_DU_SYNTHE);
         c.presence = p != nullptr ? Presence::la : Presence::refuse;
         if (p != nullptr && !c.etat.empty()) {
             p->donner(c.etat, rate);
@@ -292,16 +292,24 @@ std::string Rangement::garnir(std::uint8_t tranche, std::uint8_t emplacement, co
     return rate;
 }
 
+void Rangement::vider(std::uint8_t tranche, std::uint8_t emplacement, std::shared_ptr<Loge> loge, const Dire& dire) {
+    // Avant tout : le plugin vit encore le temps d'un fondu, mais sa fenêtre n'a plus rien à régler.
+    fermer_fenetre(tranche, emplacement, dire);
+    Case& c = cases_[tranche][emplacement];
+    c = {};
+    c.loge = std::move(loge);
+    oublier_les_doubles();
+}
+
 std::string Rangement::noter(const msg::Message& m, const Liste& liste, bool cherche, const Dire& dire) {
     if (const auto* e = std::get_if<msg::Effet>(&m)) {
         auto neuves = Loge::prendre_les_neuves();
         if (e->tranche >= TRANCHES || e->emplacement >= EMPLACEMENTS) return {};
-        Case& c = cases_[e->tranche][e->emplacement];
-        // Avant tout : le plugin vit encore le temps d'un fondu, mais sa fenêtre n'a plus rien à régler.
-        fermer_fenetre(e->tranche, e->emplacement, dire);
-        c = {};
-        if (e->sorte == reg::code_module::plugin && !neuves.empty()) c.loge = std::move(neuves.back());
-        oublier_les_doubles();
+        vider(e->tranche, e->emplacement, e->sorte == reg::code_module::plugin && !neuves.empty() ? std::move(neuves.back()) : nullptr, dire);
+    } else if (const auto* y = std::get_if<msg::PisteSynthe>(&m)) {
+        auto neuves = Loge::prendre_les_neuves();
+        if (!est_instrument(y->tranche)) return {};
+        vider(y->tranche, RANG_DU_SYNTHE, y->present != 0 && !neuves.empty() ? std::move(neuves.back()) : nullptr, dire);
     } else if (const auto* d = std::get_if<msg::EffetDeplacer>(&m)) {
         if (d->tranche >= TRANCHES || d->de >= EMPLACEMENTS || d->vers >= EMPLACEMENTS || d->de == d->vers) return {};
         auto& t = cases_[d->tranche];
@@ -367,7 +375,7 @@ std::string Rangement::noter(const msg::Message& m, const Liste& liste, bool che
 
 void Rangement::revoir(const Liste& liste, bool cherche, bool tous, const Dire& dire) {
     for (std::uint8_t t = 0; t < TRANCHES; t++)
-        for (std::uint8_t e = 0; e < EMPLACEMENTS; e++) {
+        for (std::uint8_t e = 0; e < RANGS_D_EFFET; e++) {
             const Case* c = de(t, e);
             if (c == nullptr || c->id.empty() || c->presence == Presence::la) continue;
             const bool attendait = c->presence == Presence::manque || c->presence == Presence::attend;
@@ -378,7 +386,7 @@ void Rangement::revoir(const Liste& liste, bool cherche, bool tous, const Dire& 
 bool Rangement::ronde(const Dire& dire) {
     bool un = false;
     for (std::uint8_t t = 0; t < TRANCHES; t++)
-        for (std::uint8_t e = 0; e < EMPLACEMENTS; e++) {
+        for (std::uint8_t e = 0; e < RANGS_D_EFFET; e++) {
             Case* c = de(t, e);
             if (c == nullptr || c->loge->plugin() == nullptr) continue;
             un = true;
@@ -407,7 +415,7 @@ bool Rangement::ronde(const Dire& dire) {
 }
 
 bool Rangement::lire(std::uint8_t tranche, std::uint8_t emplacement, msg::PluginEtatDit& etat, std::string& pourquoi, const Dire& dire) {
-    if (tranche >= TRANCHES || emplacement >= EMPLACEMENTS) return false;
+    if (tranche >= TRANCHES || emplacement >= RANGS_D_EFFET) return false;
     const Case& c = cases_[tranche][emplacement];
     if (c.loge == nullptr || c.id.empty()) return false;
     etat = {tranche, emplacement, c.id, {}};
@@ -438,9 +446,10 @@ void Rangement::lire_au_double(Plugin& p, const Loge& l, std::vector<std::uint8_
     etat.clear();
     std::vector<std::uint8_t> vivant;
     if (!p.lire(vivant, pourquoi)) return;
-    std::shared_ptr<Plugin>& d = doubles_[p.lequel().id];
+    // (Celui d'un synthé et celui d'un effet ne sont pas réglés pareil, même du même plugin.)
+    std::shared_ptr<Plugin>& d = doubles_[p.lequel().id + (p.synthe() ? "/synthe" : "")];
     std::string rate;
-    if (d == nullptr) d = Plugin::charger(p.lequel(), l.frequence(), false, rate);
+    if (d == nullptr) d = Plugin::charger(p.lequel(), l.frequence(), false, rate, p.synthe());
     if (d != nullptr && d->donner(vivant, rate)) {
         for (int k = 0; k < PLACES; k++) d->tenir(k, p.tenu(k), p.base(k));
         d->prendre_les_gestes();
@@ -455,7 +464,7 @@ void Rangement::oublier_les_doubles() {
     std::erase_if(doubles_, [this](const auto& d) {
         for (const auto& t : cases_)
             for (const Case& c : t)
-                if (c.loge != nullptr && c.id == d.first && std::any_of(c.tenues.begin(), c.tenues.end(), [](const Tenue& x) { return x.tient; })) return false;
+                if (c.loge != nullptr && d.first.starts_with(c.id) && std::any_of(c.tenues.begin(), c.tenues.end(), [](const Tenue& x) { return x.tient; })) return false;
         return true;
     });
 }
@@ -465,7 +474,7 @@ void Rangement::ajouter_a(std::vector<std::uint8_t>& trames, const Dire& dire) {
     msg::coder(msg::ProjetFin{}, fin);
     if (trames.size() < fin.size() || !std::equal(fin.begin(), fin.end(), trames.end() - static_cast<std::ptrdiff_t>(fin.size()))) return;
     for (std::uint8_t t = 0; t < TRANCHES; t++)
-        for (std::uint8_t e = 0; e < EMPLACEMENTS; e++) {
+        for (std::uint8_t e = 0; e < RANGS_D_EFFET; e++) {
             msg::PluginEtatDit d;
             std::string pourquoi;
             if (cases_[t][e].presence != Presence::la || !lire(t, e, d, pourquoi, dire)) continue;
@@ -500,12 +509,16 @@ void Rangement::relire(std::span<const std::uint8_t> trames, const Liste& liste,
         msg::Message m;
         std::uint16_t code = 0;
         if (msg::decoder(corps, m, code) != msg::Lu::ok) break;
-        const auto* e = std::get_if<msg::Effet>(&m);
-        if (e == nullptr) {
+        const auto la_suivante = [&](std::uint8_t tranche, std::uint8_t emplacement, bool une_loge) {
+            cases_[tranche][emplacement] = {};
+            if (une_loge && prises < neuves.size()) cases_[tranche][emplacement].loge = neuves[prises++];
+        };
+        if (const auto* e = std::get_if<msg::Effet>(&m)) {
+            if (e->tranche < TRANCHES && e->emplacement < EMPLACEMENTS) la_suivante(e->tranche, e->emplacement, e->sorte == reg::code_module::plugin);
+        } else if (const auto* y = std::get_if<msg::PisteSynthe>(&m)) {
+            if (est_instrument(y->tranche)) la_suivante(y->tranche, RANG_DU_SYNTHE, y->present != 0);
+        } else {
             noter(m, liste, false, dire);
-        } else if (e->tranche < TRANCHES && e->emplacement < EMPLACEMENTS) {
-            cases_[e->tranche][e->emplacement] = {};
-            if (e->sorte == reg::code_module::plugin && prises < neuves.size()) cases_[e->tranche][e->emplacement].loge = neuves[prises++];
         }
     }
 }

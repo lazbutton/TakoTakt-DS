@@ -8,6 +8,7 @@
 
 #include "batterie/echantillon.h"
 #include "voix/oscillateurs/sample.h"
+#include "voix/plugin.h"
 #include "mixage/fin.h"
 #include "noyau/garde.h"
 
@@ -59,6 +60,7 @@ Atelier::~Atelier() {
         else if (c.quoi == Commande::Quoi::echantillon) delete static_cast<batterie::EchantillonTenu*>(c.objet);
         else if (c.quoi == Commande::Quoi::son) delete static_cast<voix::osc::SonDePisteTenu*>(c.objet);
         else if (c.quoi == Commande::Quoi::tenir) delete static_cast<BoutonsTenus*>(c.objet);
+        else if (c.quoi == Commande::Quoi::synthe) delete static_cast<voix::SynthePlugin*>(c.objet);
     }
     ramasser();
     delete montage_;
@@ -111,7 +113,7 @@ void Atelier::vider() {
 
 std::uint8_t Atelier::sorte(std::uint8_t tranche, std::uint8_t emplacement) const noexcept {
     const Miroir& m = chantier_ != nullptr ? miroir_chantier_ : miroir_;
-    return tranche < TRANCHES && emplacement < EMPLACEMENTS ? m.sortes[tranche][emplacement] : 0;
+    return tranche < TRANCHES && emplacement < RANGS_D_EFFET ? m.sortes[tranche][emplacement] : 0;
 }
 
 // ---- Le fil des ordres.
@@ -222,8 +224,27 @@ Atelier::Suite Atelier::deplacer_effet(std::uint8_t tranche, std::uint8_t de, st
     return Suite::fait;
 }
 
+Atelier::Suite Atelier::poser_synthe(std::uint8_t tranche, bool present) {
+    if (!est_instrument(tranche)) return Suite::hors_portee;
+    std::unique_ptr<voix::SynthePlugin> synthe;
+    if (present) {
+        synthe = std::make_unique<voix::SynthePlugin>();
+        synthe->preparer(ctx_);
+    }
+    Commande c;
+    c.quoi = Commande::Quoi::synthe;
+    c.tranche = tranche;
+    c.objet = synthe.get();
+    const Suite s = ordonner(c);
+    if (s != Suite::fait) return s;
+    (void)synthe.release();     // il est au moteur, qui le rendra par la poubelle
+    (chantier_ != nullptr ? miroir_chantier_ : miroir_).sortes[tranche][RANG_DU_SYNTHE] = present ? reg::code_module::plugin : std::uint8_t{0};
+    replanifier(tranche);
+    return Suite::fait;
+}
+
 Atelier::Suite Atelier::tenir(std::uint8_t tranche, std::uint8_t emplacement, const BoutonsTenus& b, bool a_ce_qui_joue) {
-    if (tranche >= TRANCHES || emplacement >= EMPLACEMENTS) return Suite::hors_portee;
+    if (tranche >= TRANCHES || emplacement >= RANGS_D_EFFET) return Suite::hors_portee;
     auto* tenus = new BoutonsTenus(b);
     Commande c;
     c.quoi = Commande::Quoi::tenir;
@@ -383,6 +404,7 @@ void Atelier::liberer(const Dechet& d) {
         case Dechet::Quoi::echantillon: delete static_cast<batterie::EchantillonTenu*>(d.objet); break;
         case Dechet::Quoi::son: delete static_cast<voix::osc::SonDePisteTenu*>(d.objet); break;
         case Dechet::Quoi::tenir: delete static_cast<BoutonsTenus*>(d.objet); break;
+        case Dechet::Quoi::synthe: delete static_cast<voix::SynthePlugin*>(d.objet); break;
     }
 }
 
@@ -476,6 +498,9 @@ void Atelier::appliquer(Montage& m, const Commande& c, bool a_cote, Dechet* rend
             break;
         case Commande::Quoi::son:
             rendre(Dechet::Quoi::son, const_cast<voix::osc::SonDePisteTenu*>(t.poser_son(static_cast<const voix::osc::SonDePisteTenu*>(c.objet))));
+            break;
+        case Commande::Quoi::synthe:
+            rendre(Dechet::Quoi::synthe, t.poser_synthe(static_cast<voix::SynthePlugin*>(c.objet), ctx_, &ecoutes_, a_cote));
             break;
         case Commande::Quoi::sorte: rendre(Dechet::Quoi::kit, t.changer_de_sorte(static_cast<Kit*>(c.objet), ctx_, &ecoutes_, a_cote)); break;
         default: break;
@@ -576,6 +601,7 @@ void Atelier::tour(const double* entree_g, const double* entree_d, double* sorti
     servir();
     if (meneur_ != nullptr && montage_suivant_ == nullptr) meneur_->faire_les_ordres();
     Montage& m = *montage_;
+    for (const int t : LES_PISTES) m.tranches[t]->suivre_le_synthe(ctx_, &ecoutes_);
     reserve_.ramasser();
 
     // Les événements du tour : ceux du clavier d'abord (au début du tour), puis ceux du séquenceur, qui dit

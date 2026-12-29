@@ -1,4 +1,4 @@
-// TakoTakt Atelier : quel plugin est dans quel emplacement, dans quel état, d'après ce que l'app en a dit. Au fil des
+// TakoTakt Atelier : quel plugin est dans quel emplacement (un effet, ou à RANG_DU_SYNTHE le synthé d'une piste), dans quel état, d'après ce que l'app en a dit. Au fil des
 // ordres. Un pour le projet qui joue, un pour celui qui se construit, un dans l'export.
 //
 // Il garde ce qu'on lui a dit même quand il ne peut rien en faire : un plugin qui manque garde son état, le rend tel quel,
@@ -49,7 +49,7 @@ public:
         std::function<std::uint8_t(std::uint8_t tranche, std::uint8_t emplacement)> menees;
     };
 
-    // Ce que ce message change : effet, effet_deplacer, plugin, plugin_etat, plugin_etat_charger, plugin_tenir. Un effet « plugin » vient d'être posé dans
+    // Ce que ce message change : effet, effet_deplacer, piste_synthe, plugin, plugin_etat, plugin_etat_charger, plugin_tenir. Un effet « plugin » vient d'être posé dans
     // l'atelier : sa loge est la première des neuves. « cherche » : la liste n'est pas finie, un plugin inconnu peut y
     // arriver. Rend ce qui n'a pas marché (en anglais, pour l'écran), ou rien.
     std::string noter(const msg::Message& m, const Liste& liste, bool cherche, const Dire& dire);
@@ -123,12 +123,14 @@ private:
     void dire_les_touches(std::uint8_t tranche, std::uint8_t emplacement, const Dire& dire);
     void dire_les_boutons(std::uint8_t tranche, std::uint8_t emplacement, const Dire& dire);
     void oublier_les_doubles();
+    // Ce qu'il y a dans cet emplacement s'en va ; « loge » : celle de ce qui y arrive, ou nulle.
+    void vider(std::uint8_t tranche, std::uint8_t emplacement, std::shared_ptr<Loge> loge, const Dire& dire);
     void lire_au_double(Plugin& p, const Loge& l, std::vector<std::uint8_t>& etat, std::string& pourquoi);
     // Cherche son plugin, le charge, lui donne son état ; et dit ce qu'il en est.
     std::string garnir(std::uint8_t tranche, std::uint8_t emplacement, const Liste& liste, bool cherche, const Dire& dire);
     void dire_d_elle(std::uint8_t tranche, std::uint8_t emplacement, const Dire& dire);
 
-    std::array<std::array<Case, EMPLACEMENTS>, TRANCHES> cases_;
+    std::array<std::array<Case, RANGS_D_EFFET>, TRANCHES> cases_;
     // Un second exemplaire, muet, d'un plugin dont un fil ou un pas mène un bouton (lire_au_double) : un par plugin, chargé la
     // première fois qu'on lit son état.
     std::map<std::string, std::shared_ptr<Plugin>> doubles_;

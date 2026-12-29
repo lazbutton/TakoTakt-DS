@@ -39,7 +39,7 @@
       {"nom": "id", "type": "chaine"},
       {"nom": "nom", "type": "chaine"}
     ]},
-    {"nom": "PluginTrouve", "quoi": "Un plugin d'effet VST3 de ce Mac, tel qu'il s'est présenté.", "champs": [
+    {"nom": "PluginTrouve", "quoi": "Un plugin VST3 de ce Mac, un effet ou un synthé, tel qu'il s'est présenté.", "champs": [
       {"nom": "id", "type": "chaine", "quoi": "Son identifiant : 32 chiffres hexadécimaux en majuscules, le même sur tous les Mac (la classe VST3)."},
       {"nom": "nom", "type": "chaine"},
       {"nom": "editeur", "type": "chaine"},
@@ -604,6 +604,13 @@
       {"nom": "tranche", "type": "u8"},
       {"nom": "avant", "type": "f32[]"},
       {"nom": "apres", "type": "f32[]"}
+    ]},
+    {"code": 64100, "nom": "piste_synthe", "vers": "moteur", "quoi": "Un synthé en plugin joue cette piste à la place de ses voix, ou n'en joue plus. Il a sa place après les huit effets : l'emplacement 8. Les messages des plugins l'y nomment comme un effet dans le sien (plugin, plugin_etat, plugin_ouvrir, plugin_tenir…), et ses huit places sont les réglages plugin.bouton1 à plugin.bouton8 de rang 8, à leurs valeurs par défaut. Ses notes, celles du clavier et les molettes vont au plugin ; ses effets et son mixage restent. Tant que le plugin n'est pas là (il manque, il se charge, il est écarté), les voix de la piste jouent. Une piste qui devient un kit (piste.sorte) l'attend sans l'entendre. Pour la batterie, un retour, le général : une erreur d'adresse.", "champs": [
+      {"nom": "tranche", "type": "u8"},
+      {"nom": "present", "type": "u8", "quoi": "1 : il a sa place, vide jusqu'au message plugin ; celui qui y était s'en va. 0 : plus de synthé, les voix reviennent."}
+    ]},
+    {"code": 64110, "nom": "plugins_synthes", "vers": "app", "quoi": "Les synthés VST3 de ce Mac, qui vont à une piste et non dans un emplacement d'effet. Suit chaque « plugins ». Un plugin qui se dit les deux est dans les deux listes.", "champs": [
+      {"nom": "trouves", "type": "PluginTrouve[]"}
     ]}
   ],
   "erreurs": [

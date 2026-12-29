@@ -141,8 +141,10 @@ ESSAI(plugins_un_paquet_qui_se_dit_ne_se_charge_pas) {
   ],
 })");
     plugins::Paquet p = regarde(d / "Dit.vst3");
-    VERIFIER(p.pourquoi.empty() && p.plugins.size() == 1);
-    if (p.plugins.size() != 1) return;
+    // L'effet et le synthé (S641) ; la moitié qui montre n'en est pas un.
+    VERIFIER(p.pourquoi.empty() && p.plugins.size() == 2);
+    if (p.plugins.size() != 2) return;
+    VERIFIER(p.plugins[1].nom == "Synth" && plugins::est_un_synthe(p.plugins[1].genres) && !plugins::est_un_effet(p.plugins[1].genres));
     VERIFIER_TEXTE(p.plugins[0].id, "AABBCCDDEEFF00112233445566778899");
     VERIFIER_TEXTE(p.plugins[0].nom, "Dit // Delay");
     VERIFIER_TEXTE(p.plugins[0].editeur, "Éditeur, \"le\" bon");

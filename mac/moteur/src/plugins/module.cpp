@@ -95,7 +95,7 @@ std::vector<Trouve> Module::presenter() const {
             categorie = borne(c.category, sizeof c.category);
         }
         if (t.editeur.empty()) t.editeur = editeur;
-        if (est_un_effet(categorie, t.genres)) tous.push_back(std::move(t));
+        if (est_un_plugin(categorie)) tous.push_back(std::move(t));
     }
     return tous;
 }

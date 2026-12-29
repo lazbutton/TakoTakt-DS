@@ -69,7 +69,8 @@ private:
         bool lisse = false, verrou = false, mobile = false;
     };
     void viser(int port, double valeur, bool saut, int duree) noexcept [[clang::nonblocking]];
-    // Un port d'effet : un de ceux des huit emplacements.
+    // Un port d'effet : un de ceux des huit emplacements. (Un bouton du synthé n'en est pas : la note qui part avec son verrou
+    // doit l'avoir tout de suite, comme avec un réglage de la voix.)
     bool d_effet(int port) const noexcept [[clang::nonblocking]] { return port >= premier_effet_ && port < premier_effet_ + EMPLACEMENTS * ports::PAR_EMPLACEMENT; }
     void definir(int port, const reg::Reglage* r) noexcept [[clang::nonblocking]];
     double* place(int port) noexcept [[clang::nonblocking]] { return &valeurs_[static_cast<std::size_t>(port) * LOT_MAX]; }
@@ -83,7 +84,7 @@ private:
     std::vector<const double*> vue_;
     std::vector<int> mobiles_;      // les ports qui bougent : leur place est prise une fois pour toutes
     int nb_mobiles_ = 0;
-    std::uint8_t sortes_[EMPLACEMENTS] = {};
+    std::uint8_t sortes_[RANGS_D_EFFET] = {};
 };
 
 }  // namespace atelier

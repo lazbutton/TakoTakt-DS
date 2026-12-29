@@ -2,7 +2,7 @@
 
 Le fichier d'un projet de TakoTakt Atelier. L'app seule le lit et l'écrit (`mac/app/src/modele/`) ; le moteur reçoit des messages.
 
-- **Un JSON versionné**, en UTF-8. `"format": "takotakt-atelier"`, `"version": 2` ; 3 dès qu'une autre piste que la batterie est un kit ; 4 dès qu'un emplacement porte un plugin.
+- **Un JSON versionné**, en UTF-8. `"format": "takotakt-atelier"`, `"version": 2` ; 3 dès qu'une autre piste que la batterie est un kit ; 4 dès qu'un emplacement porte un plugin ; la suite sous « Les versions ».
 - **Les réglages par identifiant** : `"filtre1.coupure": 3300`. La clé est l'identifiant du registre (`reglages/`), la valeur est dans l'unité du réglage. Jamais de code numérique dans le fichier : les codes ne servent qu'au protocole.
 - **Seul ce qui s'écarte de la valeur par défaut s'écrit.** Un réglage absent vaut sa valeur par défaut du registre, une clé vide ne s'écrit pas, une liste s'arrête à sa dernière place occupée. Une valeur par défaut qui change dans le registre change donc le son des projets déjà enregistrés.
 - **Ce que cette version ne connaît pas se garde** (un réglage, un effet, une source, une clé d'une version plus neuve ; un réglage retiré) : relu, réécrit tel quel, jamais envoyé au moteur.
@@ -151,6 +151,22 @@ Un plugin présente des boutons, chacun un nombre de 0 à 1 : parfois des millie
 - Une place qui change de bouton, ou n'en tient plus, perd les fils et les verrous qui la visaient : ils menaient l'autre. Son réglage revient à 0.
 - Un numéro qui n'en est pas un, ou plus de huit places, fait refuser le fichier.
 
+### Un synthé en plugin (S641)
+
+Une piste d'instrument peut être jouée par un plugin à la place de ses voix. Il est à côté de ses `effets`, écrit comme l'un d'eux :
+
+```
+{ "adresse": 1, "son": { … }, "effets": [ … ],
+  "synthe": { "sorte": "plugin", "plugin": { "id": "565354…", "nom": "Nom", "editeur": "Éditeur", "etat": "VlNUMw…", "boutons": [ … ] },
+              "reglages": { "plugin.bouton1": 0.75 } } }
+```
+
+- **Tout ce qui est dit d'un plugin vaut pour lui** : l'identité, l'état, ce qui manque, le poids, les huit boutons. Son rang est 8, à la suite des emplacements : un verrou ou un fil écrit `plugin.bouton1@8`. Il n'a ni mélange, ni allumé : ces deux-là sont à un emplacement.
+- **Le `son` de la piste reste au fichier.** C'est lui qu'on entend tant que le synthé n'est pas là : il se charge, il manque, il est écarté, l'app est celle d'un iPhone.
+- **Ni la batterie, ni un kit, ni un retour, ni le général n'en ont** : `synthe` y fait refuser le fichier, comme une `sorte` qui n'est pas `plugin`. Une piste qui devient un kit le laisse dans ses `gardes`, sous la même clé, et le retrouve en revenant.
+- **Poser un synthé passe la piste du côté Atelier** : la console de la DS n'en joue pas. Charger un de nos sons l'ôte.
+- **La version est 7**, pour les seuls morceaux qui en portent un, joué ou gardé.
+
 ## Un sample
 
 Un fût, dans tout kit, peut porter un sample (S305), à côté de ses `reglages` et de ses `frappes` :
@@ -255,6 +271,8 @@ Un projet de la DS dont on a changé les pistes : la console ne joue que celles 
 - **4** (S223) : un emplacement peut porter un plugin (`"sorte": "plugin"` et sa clé `plugin`). Rien d'autre ne change, et la même règle vaut : sans plugin, le projet reste dans sa version d'avant.
 - **5** (S305) : un fût peut porter un sample (`echantillon`, « Un sample »). Rien d'autre ne change, et la même règle vaut : sans sample, le projet reste dans sa version d'avant.
 - **6** (26 décembre 2026) : un morceau peut porter des sons du Lab (`origine.sons`, `son.sample`, « Un son du Lab »). Rien d'autre ne change, et la même règle vaut.
+
+- **7** (S641) : une piste d'instrument peut être jouée par un synthé en plugin (`synthe`, « Un synthé en plugin »). Rien d'autre ne change, et la même règle vaut.
 
 ## Une version de plus
 
