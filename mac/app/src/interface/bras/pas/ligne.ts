@@ -45,6 +45,7 @@ import {
   trait,
 } from '../traits';
 import type { Toile } from '../toile';
+import { estEcrite } from './ecrite';
 import { ici } from './ici.svelte';
 import { attendue, jouee, luA } from './jouee';
 
@@ -59,14 +60,6 @@ export function laPhrase(p: Piste, depart: number): readonly number[] {
   const n = Math.ceil(longueurDe(p) / PAS_PAR_VARIATION);
   return Array.from({ length: Math.min(n, VARIATIONS_PAR_PISTE) }, (_, i) => (depart + i) % VARIATIONS_PAR_PISTE);
 }
-/** Y a-t-il quelque chose d'écrit dans cette variation ? */
-export function estEcrite(p: Piste, v: number): boolean {
-  const de = v * PAS_PAR_VARIATION;
-  const plein = (l: Piste['pas']): boolean =>
-    l.slice(de, de + PAS_PAR_VARIATION).some((x) => Object.keys(x.reglages).length + Object.keys(x.verrous).length > 0);
-  return p.futs.length > 0 ? p.futs.some((f) => plein(f.frappes)) : plein(p.pas);
-}
-
 // --- Ce qu'elle fait ------------------------------------------------------------------------------------
 
 /** Envoie la piste jouer cette variation : à la mesure en jouant ; à l'arrêt, elle en part désormais. */

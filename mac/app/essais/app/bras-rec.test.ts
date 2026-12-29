@@ -116,7 +116,10 @@ describe('une prise', () => {
         window.dite = m.pas_morceau;
         ${A}.projet.pistes[${MELODIE}].pas.forEach((x, k) => { if (x.reglages['pas.actif']) window.entres[k] ??= m.pas_morceau; });
       }
-      if (m.type === 'niveaux') window.releves.push([window.dite, m.tranches[${MELODIE}].crete_g]); }))`);
+      if (m.type === 'niveaux') {
+        window.releves.push([window.avant ?? window.dite, window.dite, m.tranches[${MELODIE}].crete_g]);
+        window.avant = window.dite;
+      } }))`);
     const erreurs = await b.page<number[]>(`(async () => {
       const erreurs = [], tours = [];
       for (const x of ${s(phrase)}) {
@@ -148,16 +151,29 @@ describe('une prise', () => {
     expect(phrase.filter((x) => x.ecart < -0.2).length).toBeGreaterThan(3);
     for (const { pas } of phrase) expect(entres[pas], `pas ${pas}, écrit`).toBeGreaterThan(64 + pas);
 
-    // Le tour d'après, le moteur la rejoue : du son sur les pas joués, du silence ailleurs. (Un relevé dit la crête du
-    // quart de pas d’avant : le début d’un pas parle encore du précédent.)
+    // Le tour d'après, le moteur la rejoue : du son sur les pas joués, du silence ailleurs. Un relevé dit la crête depuis le
+    // précédent, donc de sa position à la sienne : quand le moteur prend du retard, cela peut faire plus d'un pas. Un pas
+    // muet ne se juge que sur ceux qui tiennent dedans, passé le lâcher de la note d'avant ; un pas joué, de même s'il y en a.
+    // Et un peu avant sa fin : une piste se mesure avant le retard du général, sa crête a donc quelques millisecondes
+    // d'avance sur la position (six centièmes de pas, relevés), et la note d'après s'y verrait.
     await b.attendre('le tour rejoué', 'window.ici() > 193', 20_000);
-    const rejoue = await b.page<[number, number][]>('window.releves');
-    const dans = (k: number): number => Math.max(-120, ...rejoue.filter(([p]) => p >= 128 + k + 0.5 && p < 128 + k + 0.95).map(([, db]) => db)); // prettier-ignore
+    const rejoue = await b.page<[number, number, number][]>('window.releves');
+    const dans = (de: number, a: number): number[] => rejoue.filter(([x, y]) => x >= 128 + de && y < 128 + a).map(([, , db]) => db); // prettier-ignore
+    const surtout = (k: number): number[] =>
+      rejoue.filter(([x, y]) => x < 129 + k && y > 128 + k).map(([, , db]) => db);
+    const muets = { tous: 0, vus: 0 };
     for (let k = 2; k < 64; k++) {
-      const sonne = phrase.some((x) => k >= x.pas && k < x.pas + x.duree);
-      if (sonne) expect(dans(k), `pas ${k}, joué`).toBeGreaterThan(-40);
-      else expect(dans(k), `pas ${k}, muet`).toBeLessThan(-50);
+      const releves = dans(k + 0.1, k + 0.85);
+      if (phrase.some((x) => k >= x.pas && k < x.pas + x.duree))
+        expect(Math.max(-120, ...(releves.length > 0 ? releves : surtout(k))), `pas ${k}, joué`).toBeGreaterThan(-40);
+      else {
+        muets.tous++;
+        if (releves.length > 0) muets.vus++;
+        expect(Math.max(-120, ...releves), `pas ${k}, muet`).toBeLessThan(-50);
+      }
     }
+    // Sans quoi l'essai passerait sans avoir rien regardé.
+    expect(muets.vus, `${muets.vus} pas muets relevés sur ${muets.tous}`).toBeGreaterThan(muets.tous / 2);
     await b.toucher('lecture');
     await b.toucher('défaire');
     expect(await projet(b)).toBe(neuf);

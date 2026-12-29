@@ -36,3 +36,5 @@ Les mots : `textes/bras-pas.ts`.
 - **Les dessins du Pupitre** lisent la variation qui joue (`Instant.variations`, `pupitre/morceau.ts`) : la pieuvre de TRACKS joue les vraies notes.
 
 Essais : `essais/unitaires/bras-pas.test.ts`, `essais/app/bras-pas.test.ts` (photos `steps-…`). `hasard(graine, combien, h, 'steps')` d'`essais/app/bras.ts` : des gestes au hasard qui reviennent à cette page.
+
+**Une variation écrite** (`ecrite.ts`) : un pas y joue, ou y tient un verrou. Les notes que la DS laisse sous des pas éteints ne comptent pas. `aDesNotes` ne regarde que ce qui joue : c'est ce que demande une idée (`../idee-loi.ts`).

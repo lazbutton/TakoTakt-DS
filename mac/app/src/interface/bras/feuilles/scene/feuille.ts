@@ -10,7 +10,7 @@ import { PAS } from '../../../textes/bras-pas';
 import { SCENES as T } from '../../../textes/bras-scenes';
 import { bras } from '../../etat.svelte';
 import type { Contexte, Page } from '../../page';
-import { estEcrite } from '../../pas/ligne';
+import { estEcrite } from '../../pas/ecrite';
 import {
   allonger,
   aRetenir,
