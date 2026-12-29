@@ -83,4 +83,4 @@ export const page: Page = {
 
 ## Ses essais
 
-`essais/unitaires/bras-socle.test.ts` (la mise en page aux trois tailles, les doigts, les pas d'une ligne, les accords), et `essais/app/bras-socle.test.ts` devant le vrai moteur, après `node outils/construire.mjs` ; ses photos vont dans `mac/build/bras-photos/`. `BRAS_GRAINE=<n>` change le hasard, `BRAS_SDS=<fichier>` ouvre un autre morceau de la DS. Pour une page de plus : `ouvrirLesBras(nom, IPHONES.pro)` d'`essais/app/bras.ts`.
+`essais/unitaires/bras-socle.test.ts` (la mise en page aux trois tailles, les doigts, les pas d'une ligne, les accords), et `essais/app/bras-socle.test.ts` devant le vrai moteur, après `node outils/construire.mjs` ; ses photos vont dans `mac/build/bras-photos/`. `BRAS_GRAINE=<n>` change le hasard (tiré par `essais/tirage.ts`, qui ne boucle pas), `BRAS_SDS=<fichier>` ouvre un autre morceau de la DS. Pour une page de plus : `ouvrirLesBras(nom, IPHONES.pro)` d'`essais/app/bras.ts`.

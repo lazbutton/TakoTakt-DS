@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { IdReglage } from '../../src/gen/registre';
+import { TIRAGE } from '../tirage';
 import { ETAT, IPHONES, ouvrirLesBras, toutFermerLesCoques, type BrasOuverts } from './bras';
 import { morceau } from './bras-hasard';
 import { BASSE, BATTERIE, s } from './parcours';
@@ -257,8 +258,8 @@ describe('à l’œil, et au hasard', () => {
         expect(await b.petites()).toEqual([]);
         // Quatre cents doigts, sur tout ce qui s'y touche sauf ce qui ouvre un clavier ou un sélecteur.
         const erreurs = await b.page<string[]>(`(async () => {
-          const { ecran, bras } = ${ETAT}, erreurs = []; let g = 5;
-          const h = () => ((g = (g * 1103515245 + 12345) % 2147483648) / 2147483648);
+          const { ecran, bras } = ${ETAT}, erreurs = [];
+          const h = (${TIRAGE})(5);
           for (let i = 0; i < 400; i++) try {
             const la = ecran.cibles.filter((q) => !/^(NAME|LOAD|KEEP|onglet|le morceau|LIVE|bras|un bras|DONE|BACK)/.test(q.nom));
             const q = la[Math.floor(h() * la.length)], id = 1 + (i % 3);

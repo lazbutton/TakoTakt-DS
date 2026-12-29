@@ -12,6 +12,7 @@
 //
 // afterEach(toutFermerLesCoques), et « node outils/construire.mjs » avant : une page pas reconstruite essaie l'ancienne.
 import { ecrireProjet, type Adresse, type Projet } from '../../src/modele';
+import { TIRAGE } from '../tirage';
 import { ouvrirCoque, PAGE_DE_L_ETABLI, type CoqueDEssai } from './coque-essai';
 import { laDemoReprise, s } from './parcours';
 
@@ -182,8 +183,7 @@ export const hasard = (
   enRec = false,
 ): string => `(async () => {
   const { ecran, atelier, bras, magasin, rec } = ${ETAT};
-  let g = ${graine} * 7919 + 13;
-  const al = () => (g = (g * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+  const al = (${TIRAGE})(${graine} * 7919 + 13);
   const dehors = new Set(), vues = new Set(), erreurs = [];
   const dire = console.error;
   console.error = (...x) => { erreurs.push(x.map((y) => y?.stack ?? String(y)).join(' ').slice(0, 1600)); };

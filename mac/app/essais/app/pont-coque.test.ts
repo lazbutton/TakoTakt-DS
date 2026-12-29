@@ -15,6 +15,7 @@ import { COQUE } from '../../src/interface/textes/coque';
 import { RECUS } from '../../src/interface/textes/recus';
 import { auMorceau, ecrireProjet, lireProjet, type Operation, type Projet } from '../../src/modele';
 import type { EtatMoteur, MessageDuMoteur } from '../../src/pont/api';
+import { tirage } from '../tirage';
 import { ouvrirCoque, toutFermerLesCoques, type CoqueDEssai } from './coque-essai';
 import { ouvrirEtabli } from './etabli';
 import { ACCORDS, BASSE, BATTERIE, laDemoReprise, OUTILS, partir, projetFait, s, SONNE, toutFermer } from './parcours';
@@ -510,9 +511,9 @@ describe('les morceaux dans une coque (S411)', () => {
 
   it('un morceau de plusieurs méga-octets passe le fil : mesuré', async () => {
     // Cinq fûts qui portent chacun quatre secondes de sample en stéréo : ce que pèse un morceau plein de samples.
-    let graine = 12345;
+    const au = tirage(12345);
     const bruit = Buffer.alloc(4 * 48_000 * 2 * 2);
-    for (let i = 0; i < bruit.length; i++) bruit[i] = (graine = (graine * 1103515245 + 12345) >>> 0) >>> 24;
+    for (let i = 0; i < bruit.length; i++) bruit[i] = Math.floor(au() * 256);
     const demo: Projet = laDemoReprise();
     const operations: Operation[] = (demo.pistes[BATTERIE]?.futs ?? []).slice(0, 5).map((f, i) => ({
       op: 'poser_fut',
