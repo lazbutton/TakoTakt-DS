@@ -1,12 +1,9 @@
 // Les morceaux (S650, S653) : la liste, où en est chacun sur la DS, le téléphone et le Mac, celui qu'on regarde, et ce qu'on
 // en fait. La planche `mac/maquettes/bureau/chansons.png`. Le nom du morceau, dans la barre, l'ouvre.
 import { atelier } from '../../../etat/atelier.svelte';
-import { lieux } from '../../../etat/lieux.svelte';
 import { INCONNUE, nomDuDisque, TIENT } from '../../../etabli/sections/song/lois';
-import { importer } from '../../../modes/actions';
 import { BUREAU_MORCEAUX as T } from '../../../textes/bureau-morceaux';
 import { poserUnDessin } from '../../dessin';
-import { MANETTES_DU_BUREAU } from '../../../textes/bureau-manettes';
 import { VERS_LA_DS as T_DS } from '../../../textes/bureau-ds';
 import { appareil, presence, type Appareil } from '../../appareils';
 import { ditDeLaDs, ditDuTelephone } from '../../ds/devenir';
@@ -34,12 +31,13 @@ import {
   trait,
   type OptionsDeBouton,
 } from '../../traits';
+import { reprise } from '../importer/etat.svelte';
+import { reglages } from '../reglages/etat.svelte';
 import { ouvrirLExport } from '../export/etat.svelte';
 import { chansons, DEPARTS, type Ligne } from './etat.svelte';
 import { leJour, leMoment } from './loi';
 
 /** Le panneau de droite, l'air avant lui ; une ligne ; ce qui est au-dessus et au-dessous de la liste. */
-const MIDI = MANETTES_DU_BUREAU.titre;
 const [DROITE, AIR, LIGNE, TETE, PIED] = [300, 40, 40, 66, 40] as const;
 /** Où sont les trois colonnes, en part de la liste. */
 const COLONNES: readonly (readonly [Appareil, number])[] = [
@@ -252,11 +250,10 @@ function pied(X: Contexte, l: number, h: number): void {
     [T.renommer, aLui ? si(() => chansons.renommer()) : null],
     [T.copier, si(() => void chansons.copier())],
     [sur ? T.jeterVraiment : T.jeter, jeter, { la: sur, nom: T.jeter }],
-    [T.deLaDs, si(importer)],
+    [T.deLaDs, si(() => reprise.montrer())],
     [T.dUnFichier, si(() => void chansons.dUnFichier())],
     [T.exporter, si(ouvrirLExport)],
-    [T.reglages, si(() => lieux.ouvrirPardessus('reglages', { page: 'son', sansClaviers: true }))],
-    [MIDI, si(() => bureau.ouvrir('midi'))],
+    [T.reglages, si(() => reglages.montrer(reglages.onglet))],
   ];
   // Tout tient avant l'autre moitié, quelle que soit la fenêtre.
   const large = liste.reduce((s, [nom]) => s + largeurMot(nom, 1.8), 0);

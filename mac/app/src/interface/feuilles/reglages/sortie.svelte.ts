@@ -40,6 +40,13 @@ class SortieSon {
     });
   }
 
+  /** Un écran montre la liste : il la demande, et un moteur neuf la redonnera. Rend de quoi la quitter. */
+  regarder(): () => void {
+    this.montree = true;
+    if (magasin.pret) magasin.envoyer({ type: 'sorties_lire' });
+    return () => (this.montree = false);
+  }
+
   /** Choisit, et le dit au moteur. */
   choisir(choix: Choix): void {
     this.avant ??= this.choix;

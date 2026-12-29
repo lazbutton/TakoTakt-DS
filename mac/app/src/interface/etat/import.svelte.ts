@@ -47,6 +47,8 @@ export class Import {
   wifi = $state.raw<EtatWifi>({ ecoute: 'non', adresses: [], arrive: null, fini: null });
   /** Ce que fait la fenêtre quand il change (etat/recus.ts). */
   auWifi: (etat: EtatWifi, avant: EtatWifi) => void = () => undefined;
+  /** L'écran qui les montre, quand ce n'est pas la feuille de la fenêtre d'avant (bureau/feuilles/importer/). */
+  ecran: { ouvert(): boolean; montrer(): void; ranger(): void } | null = null;
   readonly coches = new SvelteSet<string>();
   private readonly lectures = new SvelteMap<string, Lecture>();
   private readonly apercus = new SvelteMap<string, Apercu>();

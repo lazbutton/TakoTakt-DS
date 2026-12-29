@@ -94,7 +94,7 @@ export const VERS_LA_DS = {
     corrige: 'THE DS CHANGED IT',
   },
   arrive: (fichier: string, vers: string): string => `${fichier} IS ON ${vers}`,
-  lourd: 'TOO HEAVY, LEAVE A TRACK OUT',
+  lourd: 'TOO HEAVY · LEAVE A TRACK OUT',
   rate: {
     partie: 'THE DS IS GONE',
     pleine: 'NO ROOM ON THE CARD',
@@ -102,7 +102,7 @@ export const VERS_LA_DS = {
     refuse: 'THIS DS CANNOT READ IT',
     arret: 'STOPPED',
     occupe: 'ANOTHER SONG IS ON ITS WAY',
-    oublie: 'NOT SENT, TRY AGAIN',
+    oublie: 'NOT SENT · TRY AGAIN',
     moteur: 'NOT SENT',
   } satisfies Record<RaisonVersDs, string>,
 } as const;

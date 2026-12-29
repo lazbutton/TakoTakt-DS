@@ -12,7 +12,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `page.ts`                             | **le contrat** d'un lieu, d'une feuille, d'un panneau, d'une bande, d'une zone : à lire d'abord                                                                  |
 | `lieux/<nom>/lieu.ts`                 | un lieu, trouvé seul : `compo`, `sound`, `mix`, `live` ; sans fichier, il est éteint                                                                             |
-| `feuilles/<nom>/feuille.ts`           | ce qui s'ouvre à la place d'un lieu (`bureau.ouvrir(nom)`) : `type`, `neuf`, `panne`, `songs` (S650), `ds` (S653)                                                |
+| `feuilles/<nom>/feuille.ts`           | ce qui s'ouvre à la place d'un lieu (`bureau.ouvrir(nom)`) : `type`, `neuf`, `panne`, `songs` (S650), `ds` (S653), `reglages`, `importer` (S660)                 |
 | `panneaux/<nom>/panneau.ts`           | le réglage, à droite : un lieu le nomme (`droite: () => 'son'`) ; COMPO nomme déjà `son` (S602)                                                                  |
 | `bandes/<nom>/bande.ts`               | ce qu'on joue, en bas : un lieu la nomme (`bas: () => 'clavier'`)                                                                                                |
 | `rec/rec.ts`                          | le rond REC de la barre (`Rec` de `page.ts`) ; sans lui, il est éteint (S614)                                                                                    |
@@ -24,7 +24,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | `dessin.ts`                           | `poserUnDessin` : un dessin du Pupitre, n'importe où, à n'importe quelle taille                                                                                  |
 | `toile.ts`, `ecran.svelte.ts`         | la toile en rectangles ; ce qui se redessine, quand, le fondu, le survol                                                                                         |
 | `barre.ts`, `colonne.ts`, `gestes.ts` | la barre du haut, les bras, ce qu'on fait d'un bras                                                                                                              |
-| `commandes.ts`, `Feuilles.svelte`     | le menu de macOS ; les feuilles d'avant (import, export, réglages), posées telles quelles tant que la fenêtre n'a pas les siennes                                |
+| `commandes.ts`                        | le menu de macOS                                                                                                                                                 |
 | `Fenetre.svelte`, `quelle.svelte.ts`  | le seul composant ; laquelle des deux fenêtres                                                                                                                   |
 
 ## Poser un lieu
@@ -212,9 +212,24 @@ Ce que fait chaque bouton est décidé dans `modele/manettes/compo/`, le même p
 - **LIVE** : un pad fait ce que fait un clic sur sa case. En jouant, il lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Un bouton de scène lance aussi la lecture.
 - **Un bras de plus** : la feuille ADD A TRACK s'ouvre, le type choisi y est souligné (`manettes/neuf.svelte.ts`).
 - **Un kit** : les molettes sont toujours celles du fût que montre le panneau.
-- **La page MIDI** (`feuilles/midi/`, View › Controllers, ou MIDI sous la liste des morceaux) : des entrées et des sorties en numéros, une lueur quand on y touche, l'horloge, les molettes d'un clavier. Le moteur ne dit pas de quel clavier vient une note : avec deux claviers branchés, seul un bouton les distingue. Les réglages d'avant s'ouvrent d'ici sans leur page des claviers, qui nomme les ports.
+- **CLOCK AND KEYS** (dans les réglages ; View › Controllers y mène) : des entrées et des sorties en numéros, une lueur quand on y touche, ce que joue chaque clavier, l'horloge, les molettes apprises. Le moteur ne dit pas de quel clavier vient une note : avec deux claviers branchés, seul un bouton les distingue.
 
 Essais : `essais/unitaires/bureau-manettes.test.ts`, `essais/app/bureau-manettes.test.ts` (deux faux appareils, le vrai moteur ; `BUREAU_GRAINE` pour ses messages au hasard).
+
+## Les réglages et l'import (S660)
+
+Plus rien n'ouvre une feuille de la fenêtre d'avant : `Feuilles.svelte` est parti.
+
+**Les réglages** (`feuilles/reglages/`, SETTINGS ou ⌘,) ont six onglets, un fichier chacun : SOUND, CLOCK AND KEYS, PLUG-INS, SCREENS, SHORTCUTS, ABOUT. `reglages.montrer(onglet)` les ouvre, et DONE ou Échap rend la feuille d'où l'on vient. Ce qu'un onglet demande au moteur est dans `reglages.suivre()`, seulement tant qu'on le voit : chercher les plugins, la liste des sorties, écouter les entrées.
+
+- Ce qu'ils règlent est ce que réglait la fenêtre d'avant, par le même code : `../feuilles/reglages/sortie.svelte.ts` et `ecriture.ts`, `../etat/claviers.svelte.ts`, `../etat/aquarium.svelte.ts`, `../pupitre/mini.svelte.ts`.
+- LATENCY est la durée d'un bloc : le moteur ne dit pas ce que la carte ajoute.
+- La police n'a ni virgule, ni « @ », ni les signes de macOS : on écrit « · », « CMD SHIFT S ».
+- Un code à lire ou une image se pose par `enPixels` (`pixels.ts`), au pixel près.
+
+**L'import de la DS** (`feuilles/importer/`, FROM THE DS ou ⇧⌘I) : la carte, un dossier, le Wi-Fi ; la liste ; ce qui arrive du morceau choisi, et ses deux écrans, tels que la console les montre. Entrée prend, l'espace écoute. L'état est `imports` (`../etat/import.svelte.ts`) ; `imports.ecran`, posé par `Fenetre.svelte`, dit où montrer ce que la DS envoie et un `.sds` ouvert du Finder. Les lois sont celles de `../feuilles/importer/` (`arrivees.ts`, `pousses.ts`, `sons.svelte.ts`) : à déplacer ici quand la fenêtre d'avant partira.
+
+Essais : `essais/unitaires/bureau-reglages.test.ts`, `essais/app/bureau-reglages.test.ts`, `essais/app/bureau-import.test.ts`.
 
 ## MIX et EXPORT (S623)
 

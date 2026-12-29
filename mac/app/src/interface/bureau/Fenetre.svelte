@@ -33,10 +33,11 @@
   import { ecran } from './ecran.svelte';
   import { bureau, LIEUX } from './etat.svelte';
   import { versLaDs } from './feuilles/ds/etat.svelte';
-  import { midi } from './feuilles/midi/etat.svelte';
-  import Feuilles from './Feuilles.svelte';
+  import { midi } from './feuilles/reglages/midi.svelte';
+  import { reglages } from './feuilles/reglages/etat.svelte';
+  import { reprise } from './feuilles/importer/etat.svelte';
+  import { imports } from '../etat/import.svelte';
   import { chansons, montrerLesMorceaux } from './feuilles/songs/etat.svelte';
-  import { suivreLesTypes } from './sound/comparer';
   import { son } from './sound/etat.svelte';
   import type { Touches } from './souris';
   import { court } from './traits';
@@ -86,9 +87,8 @@
   }
 
   const porteDesFichiers = (e: DragEvent): boolean => e.dataTransfer?.types.includes('Files') === true;
-  /** Une feuille d'avant est par-dessus : ce qu'on lâche n'est pas pour nous. */
   function survolerDesFichiers(e: DragEvent): void {
-    if (!porteDesFichiers(e) || e.dataTransfer === null || lieux.feuille !== null) return;
+    if (!porteDesFichiers(e) || e.dataTransfer === null) return;
     // Sans cela, la page refuserait ce qu'on lâche ; hors d'une cible qui en veut, elle le refuse.
     e.preventDefault();
     const [x, y] = point(e);
@@ -96,7 +96,7 @@
     e.dataTransfer.dropEffect = ecran.viser({ x, y }, Math.max(combien, 1)) ? 'copy' : 'none';
   }
   function lacherDesFichiers(e: DragEvent): void {
-    if (!porteDesFichiers(e) || lieux.feuille !== null) return;
+    if (!porteDesFichiers(e)) return;
     e.preventDefault();
     const [x, y] = point(e);
     ecran.deposer({ x, y }, [...(e.dataTransfer?.files ?? [])]);
@@ -105,13 +105,6 @@
   const ecrit = (e: Event): boolean => e.target instanceof HTMLElement && e.target.matches('input, textarea');
   function enfoncer(e: KeyboardEvent): void {
     if (e.defaultPrevented) return;
-    if (lieux.feuille !== null) {
-      // Ses touches sont à la feuille d'avant ; Échap la ferme.
-      if (e.key !== 'Escape' || ecrit(e)) return;
-      lieux.fermer();
-      e.preventDefault();
-      return;
-    }
     if (e.target === champ) {
       if (e.key === 'Enter') bureau.poserLaSaisie();
       else if (e.key === 'Escape') bureau.saisie = null;
@@ -155,10 +148,11 @@
     });
     const finirDeSuivre = chansons.suivre();
     // Sans dernier morceau, l'app s'ouvre sur le départ d'avant : ici, c'est la feuille des morceaux qui le montre.
-    if (lieux.feuille?.nom === 'depart') {
-      lieux.fermer();
-      montrerLesMorceaux(true);
-    }
+    const depart = lieux.feuille?.nom === 'depart';
+    // Aucune feuille de la fenêtre d'avant ne se montre ici.
+    while (lieux.feuille !== null) lieux.fermer();
+    atelier.reprendreLaPlace();
+    if (depart) montrerLesMorceaux(true);
     const debrancher = ecran.brancher(canvas, voile);
     canvas.focus();
     // Le menu montre laquelle est là, et ce qu'elle sait ouvrir.
@@ -171,6 +165,9 @@
         chansons,
         versLaDs,
         midi,
+        reglages,
+        reprise,
+        imports,
         ecran,
         clavier,
         touches: lesTouches,
@@ -218,12 +215,18 @@
   // SOUND regarde le moteur, et garde un réglage choisi.
   $effect(() => son.regarder());
   $effect(() => son.garderUnReglage());
-  // Un bras qui change de type oublie son son d'avant.
-  $effect(() => suivreLesTypes());
   // L'écran d'avant l'envoi cherche où envoyer.
   $effect(() => versLaDs.suivre());
   // Les contrôleurs mènent cette fenêtre-ci.
   $effect(() => untrack(() => manettes.suivreCetEcran(ecranDuBureau)));
+  // Les réglages demandent au moteur ce qu'ils montrent.
+  $effect(() => reglages.suivre());
+  // Un morceau que la DS envoie, ou qu'on ouvre du Finder, se montre ici ; et ses deux écrans.
+  $effect(() => {
+    imports.ecran = { ouvert: () => reprise.ouverte, montrer: () => reprise.montrer(), ranger: () => bureau.fermer() };
+    return () => (imports.ecran = null);
+  });
+  $effect(() => reprise.suivre());
   // REC suit la lecture.
   $effect(() => prise.suivre());
   // Le vrai champ du nom qu'on écrit : caché, il a le clavier ; la toile montre ce qu'il contient.
@@ -286,7 +289,6 @@
       oninput={noter}
     />
   {/if}
-  <Feuilles />
 </div>
 
 <style>

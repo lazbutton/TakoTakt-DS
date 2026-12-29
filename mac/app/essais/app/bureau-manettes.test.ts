@@ -202,7 +202,7 @@ describe('MIDI', () => {
     it(`la page à ${TAILLES[t].join(' × ')} : des numéros, une lueur, et l’on coupe ce qu’on veut`, async () => {
       const d = await ouvrir(`midi-${t}`, laDemoReprise(), TAILLES[t]);
       await d.app.demander({ faire: 'menu', id: 'controleurs' });
-      await d.attendre('la page', `${ICI}.bureau.feuille === 'midi'`);
+      await d.attendre('la page', `${ICI}.bureau.feuille === 'reglages' && ${ICI}.reglages.onglet === 'horloge'`);
       await d.image();
       expect(await d.dit(`[document.querySelector('.fenetre.modes'), document.body.innerText.match(/apc|minilab/i)]`)).toEqual([null, null]); // prettier-ignore
       expect([await d.hors(), await d.petites()]).toEqual([[], []]);
@@ -229,10 +229,6 @@ describe('MIDI', () => {
       await d.frapper('Escape');
       await d.image();
       expect(await d.dit(`${ICI}.bureau.feuille`)).toBe(null);
-      // Les réglages, ouverts d'ici, n'ont pas la page qui nomme les ports.
-      await d.app.demander({ faire: 'menu', id: 'reglages' });
-      await d.attendre('les réglages', `document.querySelector('.fenetre.modes') !== null`);
-      expect(await d.dit(`document.querySelector('.fenetre.modes').innerText.match(/apc|minilab|MIDI/i)`)).toBe(null);
       expect(await d.plaintes()).toEqual([]);
     });
 });
