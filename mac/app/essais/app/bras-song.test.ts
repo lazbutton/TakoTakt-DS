@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { ecrireProjet, lireProjet } from '../../src/modele';
 import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
 import { morceau } from './bras-hasard';
+import { plein, poserLeJuge, TAILLES, type Releve } from './bras-tailles';
 import { auMorceauDe, FICHIER_DEMO, laDemoReprise, projetFait } from './parcours';
 
 afterEach(toutFermerLesCoques);
@@ -310,6 +311,42 @@ describe('la liste', () => {
       await voir('scene');
       expect(plaintes(b)).toEqual([]);
     });
+});
+
+describe('aux six tailles', () => {
+  it.each(Object.entries(TAILLES))('%s : rien de coupé, rien l’un sur l’autre, tout à 44 points', async (nom, t) => {
+    const b = await ouvrirLesBras(`song-tailles-${nom}`, t, {
+      // Le dernier écrit est celui qui s'ouvre.
+      fichiers: {
+        ...Object.fromEntries(
+          Array.from({ length: 14 }, (_, k) => [`A long song name ${k}.atelier`, ecrireProjet(laDemoReprise())]),
+        ),
+        'Zero.atelier': ecrireProjet(plein()),
+      },
+    });
+    await poserLeJuge(b, t.bas);
+    const { fautes, petites, ecrans } = await b.page<Releve>(`(async () => {
+      const { atelier, bras, ecran } = ${ETAT}, { juger, taper, images } = window;
+      const vue = async (mots, quoi) => { for (const m of mots) if (!(await taper(m))) throw new Error('pas de ' + m); await juger(quoi); };
+      await vue(['le morceau'], 'le morceau');
+      await vue(['réglage morceau.tempo'], 'TEMPO choisi');
+      await vue(['REMOVE'], 'la question'); await taper('KEEP IT');
+      for (const m of ['NEW', 'SHARE', 'SETTINGS']) { await vue([m], m); await taper('BACK'); }
+      await taper('OPEN');
+      while (ecran.cibles.filter((q) => q.nom.startsWith('morceau ')).length < 5) await images();
+      await juger('OPEN');
+      await vue([ecran.cibles.filter((q) => q.nom.startsWith('plus ')).at(1).nom], 'un seul');
+      await taper('REMOVE'); await juger('un seul, la question');
+      bras.fermer();
+      for (const [i, tranche] of atelier.places.entries()) { bras.choisir(tranche); bras.ouvrir('plus'); await images(); await juger('MORE, bras ' + (i + 1)); bras.fermer(); }
+      return window.releve;
+    })()`);
+    expect(fautes).toEqual([]);
+    // Une ligne de la liste, à demi passée sous le bord, n'est plus entière.
+    expect(petites.filter((q) => !(q.ou === 'OPEN' && /^(?:morceau|plus) /.test(q.nom)))).toEqual([]);
+    expect(ecrans).toHaveLength(17);
+    expect(plaintes(b)).toEqual([]);
+  });
 });
 
 describe('des gestes au hasard', () => {

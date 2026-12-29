@@ -85,9 +85,12 @@ function ligne(X: Contexte, d: Disque, y: number, r: number, haut: number, bas: 
   const ouvert = d.chemin === (atelier.fichier?.chemin ?? null);
   // Pas encore lu, ou il ne se lit pas : son nom seul.
   const connu = d.ton !== '-';
+  // Ce qui passe sous le bord ne s'écrit pas : le mot du bas y est.
+  const tient = (yy: number, hh: number): boolean => yy > haut - hh && yy + 1 < bas;
   if (ouvert) grain(E, 7, m - 3, BLANC, 1.6);
-  mot(E, 14, m - 11, coupe(d.nom, PLUS - 20, 2), { n: ouvert ? BLANC : CLAIR });
-  if (connu) lib(E, 14, m + 3.5, `${T.bpm(d.tempo)}   ${d.ton}   ${T.minutes(d.minutes)}`, { n: FAIBLE, z: 1.2 });
+  if (tient(m - 11, 10)) mot(E, 14, m - 11, coupe(d.nom, PLUS - 20, 2), { n: ouvert ? BLANC : CLAIR });
+  if (connu && tient(m + 3.5, 6))
+    lib(E, 14, m + 3.5, `${T.bpm(d.tempo)}   ${d.ton}   ${T.minutes(d.minutes)}`, { n: FAIBLE, z: 1.2 });
   for (const k of [-1, 0, 1]) grain(E, 232 + k * 6, m - 2, MOT, 1.1);
   trait(E, [[14, y + r - 0.5], [244, y + r - 0.5]], ETEINT, { gras: 0.4 }); // prettier-ignore
   const [a, b] = [Math.max(y, haut), Math.min(y + r, bas)];

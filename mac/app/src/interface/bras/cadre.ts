@@ -51,7 +51,7 @@ export function haut(X: Contexte): void {
   const w = mot(E, 6, 4, coupe(court(atelier.titre, 24), 112, 2), { n: BLANC });
   // Le nom du morceau ouvre sa feuille (morceau/).
   deroule(E, w + 13, 7);
-  X.cible(0, -10, Math.max(70, w + 28), 31, { nom: 'le morceau', faire: () => morceau.toucherLeNom() });
+  X.cible(0, -10, Math.max(70, w + 28), 30, { nom: 'le morceau', faire: () => morceau.toucherLeNom() });
   const tempo = BRAS.bpm(String(atelier.valeur(auMorceau('morceau.tempo'))));
   if (X.joue) {
     const p = X.pasEntier;
