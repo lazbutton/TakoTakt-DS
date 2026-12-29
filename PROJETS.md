@@ -50,7 +50,7 @@ Ce qui n'est pas encore dans `main` et change quelque chose de commun. Une sessi
 | APC mini mk2, MiniLab 3 | Atelier | MIDI, `mac/contrats/MANETTES.md` | écrit, jamais branché |
 | Atelier | iPad mini 2 | une page servie en HTTP, 8420 à 8424 | marche |
 | iPhone, iPad mini 1 | iCloud Drive | une copie du dossier de l'app | iPad : marche ; iPhone : signé et publié, pas encore vu sur le téléphone |
-| **Atelier** | **la DS** | rien | manque : un morceau ou un son ne revient pas |
+| Atelier | DS | un `.sds` et ses `.son`, sur la carte branchée au Mac, ou par `colis` : UDP 5009, quand la DS attend (IMPORT) | essayé dans melonDS, un paquet sur cinq perdu ; pas avec une vraie DS ; la ROM de la carte ne sait pas encore attendre |
 | **Un son du Lab, seul** | **Atelier** | rien | manque : il n'entre qu'avec un morceau qui le nomme |
 | **Pupitre** | **Atelier** | rien | manque : le programme de la carte, et son profil dans l'app |
 
@@ -71,7 +71,7 @@ Un format qui change monte de version, relit les anciennes, et suit **dans la m�
 
 Un port, un service ou un identifiant s'inscrit ici avant de servir.
 
-- **UDP** : 5004 et 5005 (MIDI réseau), 5008 (ensemble et miroir), 5009 (envoi à l'Atelier). **TCP** : 8420 à 8424 (la page de l'iPad).
+- **UDP** : 5004 et 5005 (MIDI réseau), 5008 (ensemble et miroir), 5009 (envoi à l'Atelier, et de l'Atelier à la DS). **TCP** : 8420 à 8424 (la page de l'iPad).
 - **Bonjour** : `_takotakt._tcp`, **pris deux fois** : par l'Atelier (la page de l'iPad) et par la première app Mac (le lien avec son outil iPhone). Les deux protocoles n'ont rien en commun : ne pas allumer les deux à la fois tant que l'un n'a pas changé de nom.
 - **Apps** : `com.takotakt.ds` (l'iPhone et l'iPad mini 1), `com.takotakt.atelier` (l'app Mac, et l'app de l'iPhone et de l'iPad du même nom), `com.takotakt.aquarium`, `xyz.lazbutton.takotakt.box` ; la première app : `com.takotakt.studio`, `com.takotakt.outil`.
 - **iCloud** : `iCloud.com.takotakt.ds`. **Fichiers** : `.sds`, `.son`, `.atelier` ; `.takotakt` est à la première app.
@@ -106,7 +106,7 @@ Proposées le 27 décembre 2026 ; elles valent une fois acceptées.
 
 ## Où sont les plans
 
-Onze plans, 280 fiches, 267 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
+Onze plans, 280 fiches, 274 faites. Un plan fini reste l'histoire de ce qu'il a tranché : on ne le relance pas.
 
 | Plan | Fiches | Reste |
 |---|---|---|
@@ -117,7 +117,7 @@ Onze plans, 280 fiches, 267 faites. Un plan fini reste l'histoire de ce qu'il a 
 | `mac/PLAN-BATTERIE.md` : la batterie repensée | S300 à S340 | rien |
 | `mac/PLAN-IPHONE.md` : l'Atelier sur iPhone et iPad, le même partout | S400 à S460 | rien ; pas encore dans `main` |
 | `mac/PLAN-IPHONE-DEBOUT.md` : l'iPhone debout, huit pistes, à la pieuvre | S500 à S550 | la fin (S540, S541, S550), sur le mot de l'utilisateur |
-| `mac/PLAN-MAC.md` : la nouvelle fenêtre du Mac, à la pieuvre | S600 à S661 | les vagues 0 à 2 faites ; la vague 3 et la fin (sept fiches), sur le mot de l'utilisateur |
+| `mac/PLAN-MAC.md` : la nouvelle fenêtre du Mac, à la pieuvre | S600 à S661 | fini le 29 décembre 2026 ; ce qui reste à trancher : `mac/app/src/interface/bureau/RESTE.md` |
 | `labo/PLAN.md` : le Lab | L00 à L32 | rien |
 | `PLAN-SAMPLER.md` : le sampler et le grain | E00 à E31 | rien ; iCloud sur l'iPhone (E27) reste à voir sur le téléphone |
 | `labo/PLAN-TYPES.md` : la carte, les neuf types | T00 à T44 | **T31**, la bande dans Live, sur un mot |

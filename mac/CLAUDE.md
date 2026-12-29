@@ -235,6 +235,18 @@ Ta fiche est dans `mac/PLAN-MAC.md` ; lis aussi « Ce qui s'écarte de la maquet
   - **Le spectre avant les effets d'un bras** se regarde par `atelier.regards` (« effets ») ; un dessin qui ne suit pas la lecture se pose par `poserUnDessin(…, { fige: true })`.
   - **Les gestes au hasard** (`essais/app/bureau-hasard.ts`) restent sur leur morceau ; l'essai du socle seul va dans la feuille des morceaux (`window.peutPartir`).
   - **PRINT** (S642) : `moteur/src/impression/` (son `LISEZMOI.md`), `piste.imprime`. Qui a le plugin joue le vivant ; sinon, l'imprimé : cela se décide dans `modele/compiler.ts`.
+  - **Depuis la vague 3 et la fin** (S630 à S661, le 29 décembre 2026) :
+    - **LIVE** est `bureau/live/` et `lieux/live/` : lancer et écrire passent par `bras/scenes/` (`jeu.svelte.ts`, `ecrire.svelte.ts`), tenir par `live/tenus.svelte.ts`. Le départ à 8 mesures est le rang 3 de « morceau.depart ».
+    - **Les contrôleurs** (S632) : un rôle ne connaît pas la fenêtre, il passe par un « écran » (`etat/manettes/ecran.ts`), un par fenêtre. Les ports se choisissent dans SETTINGS › CLOCK AND KEYS, des numéros qui s'allument ; aucune machine n'y est nommée.
+    - **Vers la DS** (S643, S652, S653) : `modele/versDs.ts` dit ce qui se perd (`contrats/VERS-DS.md`), `Pont.versDs` envoie, à une carte ou à une DS qui attend (IMPORT). Le protocole est `source/coeur/colis.c` dans les deux sens, `principal/prise.ts` la seule prise. `ATELIER_ROM=<la rom>` fait passer `bureau-ds-rom.test.ts`, qui ouvre melonDS.
+    - **Ce que l'iPhone sait lire** : `LUE_PAR_L_IPHONE` (`modele/ecrire.ts`), un seul nombre, à changer quand une version de son app est installée. Un format de plus, et le Mac prévient de lui-même.
+    - **Ce que faisait l'ancienne fenêtre** et où c'est : `bureau/RESTE.md`, avec ce qui attend le choix de l'utilisateur. L'ancienne reste à View › Classic window.
+    - **Les mots, les cibles, la vitesse** : `bureau-tour` passe par plus de soixante écrans à six tailles ; une page de plus s'y ajoute.
+    - **L'aperçu de la DS** (`atelier-apercu`) compile l'interface de `pieuvre/` : la page Pas y change, sa référence se refait.
+    - **Un dessin du Pupitre** ne se retouche qu'à la table RETOUCHES de `outils/pupitre.mjs`, sinon la prochaine recopie l'efface.
+    - **Lire un état avant de sortir d'une fonction** qu'un `$derived` appelle : sortie sur un champ ordinaire, elle n'a rien lu, et l'écran ne se redessine plus (`spectre()` de `regards.svelte.ts`).
+    - **Un style commun à une page** s'écrit `html :where(.page) balise` : à force égale avec la règle d'une pièce, c'est le découpage de l'app qui choisit.
+    - **Dans un essai**, ce qu'on vient de demander au moteur n'est vrai qu'une fois qu'il l'a dit (`atelier.demandee`, `atelier.joue`) : l'attendre avant le geste d'après.
   - Le registre compte 562 réglages, le protocole 112 messages. Un morceau qui porte un synthé en plugin est en version 7, un bras imprimé, en version 8. Tout projet se lit et s'écrit par `principal/morceaux.ts`, d'après `contrats/DOSSIER.md`.
 
 ## Git

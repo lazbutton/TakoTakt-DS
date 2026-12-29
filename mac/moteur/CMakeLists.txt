@@ -190,20 +190,24 @@ target_compile_definitions(coeur-temoin PRIVATE NB_VOIX_MAX=32 SAMPLES ESSAI_HOT
 target_include_directories(coeur-temoin PRIVATE ${DS_COEUR})
 target_compile_options(coeur-temoin PRIVATE -O1 -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
 
-# L'aperçu d'Importer (S28) : l'interface de la DS sur la fausse DS de ses essais, tels quels, et le cœur
+# L'aperçu d'Importer (S28) : l'interface que porte la DS (pieuvre/) sur la fausse DS de ses essais, tels quels, et le cœur
 # recompilé comme pour une DS (pas de NB_VOIX_MAX). ESSAI_HOTE : la place des onglets, que dit ui.c à ses
-# essais. L'app le lance à côté d'atelier-moteur.
+# essais. Ses écrans sur le Mac sont ceux de ses essais (ecran_hote.c), à la place de la mémoire vidéo (ecrans.c). L'app le
+# lance à côté d'atelier-moteur.
 set(DS_RACINE ${CMAKE_CURRENT_SOURCE_DIR}/../..)
+file(GLOB SOURCES_PIEUVRE CONFIGURE_DEPENDS ${DS_RACINE}/pieuvre/source/*/*.c)
+list(FILTER SOURCES_PIEUVRE EXCLUDE REGEX "/trait/ecrans\\.c$")
 add_executable(atelier-apercu src/outils/apercu.c ${SOURCES_COEUR}
     ${DS_COEUR}/rtpmidi.c ${DS_COEUR}/ensemble.c ${DS_COEUR}/envoi.c ${DS_COEUR}/colis.c ${DS_COEUR}/wav.c
-    ${DS_RACINE}/source/ds/ui.c ${DS_RACINE}/source/ds/samples.c ${DS_RACINE}/source/ds/rendu_projet.c
-    ${DS_RACINE}/source/ds/vers_atelier.c
-    ${DS_RACINE}/source/ds/dessin.c ${DS_RACINE}/source/ds/images.c
+    ${SOURCES_PIEUVRE} ${DS_RACINE}/pieuvre/essais/ecran_hote.c
+    ${DS_RACINE}/source/ds/samples.c ${DS_RACINE}/source/ds/rendu_projet.c
+    ${DS_RACINE}/source/ds/vers_atelier.c ${DS_RACINE}/source/ds/images.c
     ${DS_RACINE}/essais/faux_ds.c ${DS_RACINE}/essais/png.c)
 set_target_properties(atelier-apercu PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
 target_compile_definitions(atelier-apercu PRIVATE ESSAI_HOTE SAMPLES)
 target_include_directories(atelier-apercu PRIVATE ${DS_RACINE}/essais/hote)
-target_compile_options(atelier-apercu PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations)
+target_compile_options(atelier-apercu PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations
+    -Wno-misleading-indentation -Wno-missing-field-initializers -fno-common)
 # Ses sources sont hors de ce dossier : le nom de leurs objets porte leur chemin entier, et le binaire
 # le note. Sans la table de mise au point, rien ne reste.
 target_link_options(atelier-apercu PRIVATE -Wl,-S)

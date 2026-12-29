@@ -11,6 +11,8 @@ export type QuelleFenetre = 'neuve' | 'classique';
 export const CLE_FENETRE = 'atelier.fenetre.2';
 
 function lue(): QuelleFenetre {
+  // Un essai sans page importe ceci par les commandes du menu.
+  if (typeof window === 'undefined') return 'classique';
   const dOffice = window.atelier.menu?.dOffice ?? 'classique';
   try {
     const choisie = localStorage.getItem(CLE_FENETRE);

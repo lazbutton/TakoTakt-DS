@@ -43,7 +43,9 @@ html:has(.etabli-page),
 html:has(.etabli-page) body {
   background: #000;
 }
-.etabli-page button {
+/* « html :where(…) » : plus fort que base.css, toujours plus faible que la règle d'une pièce. À force égale, c'est l'ordre des
+ * feuilles qui choisirait, et il change avec le découpage de l'app. */
+html :where(.etabli-page) button {
   border: 0;
   padding: 0;
   margin: 0;
@@ -52,7 +54,7 @@ html:has(.etabli-page) body {
   font: inherit;
   cursor: pointer;
 }
-.etabli-page button:disabled {
+html :where(.etabli-page) button:disabled {
   cursor: default;
 }
 .etabli-page button:focus-visible,
@@ -61,7 +63,7 @@ html:has(.etabli-page) body {
   outline-offset: 3px;
   border-radius: 6px;
 }
-.etabli-page canvas {
+html :where(.etabli-page) canvas {
   display: block;
 }
 /* Ce qui se lit sans se voir : le nom du morceau, pour un lecteur d'écran (les mots de la page sont des dessins). */

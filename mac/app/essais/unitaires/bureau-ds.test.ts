@@ -125,9 +125,9 @@ describe('ce qu’on en dit', () => {
     const r = resumer(P);
     expect([r.bras, r.deLaDs, r.ds.vont]).toEqual([8, true, dOffice(P).bras.filter((l) => l.place !== null).length]);
     expect(ditDeLaDs(r)).toContain('5 OF 8 TRACKS');
-    // Imprimé, son morceau ne s'ouvre pas encore sur l'iPhone ; le jour où il le lira, il dira l'impression.
-    expect(ditDuTelephone(r)).toBe(T.pasEncore);
-    expect(ditDuTelephone(resumer(P, 8))).toBe('1 PRINTED');
+    // Une app d'avant ne l'ouvre pas, et cela se dit ; celle d'aujourd'hui dit l'impression.
+    expect(ditDuTelephone(resumer(P, 7))).toBe(T.pasEncore);
+    expect(ditDuTelephone(r)).toBe('1 PRINTED');
     expect([ditDuTelephone(resumer(laDemoReprise())), ditDeLaDs(resumer(laDemoReprise()))]).toEqual([
       T.toutes,
       T.toutes,
