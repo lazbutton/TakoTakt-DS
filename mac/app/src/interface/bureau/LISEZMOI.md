@@ -150,6 +150,26 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 - **Dans une boucle**, la tranche qu'on joue prend la place de celle qui était à ce pas.
 - **Une idée qui attend** s'en va quand on allume REC.
 
+## LIVE (S630)
+
+`lieux/live/lieu.ts` range, `live/` fait. Les lois des scènes sont celles de l'iPhone (`../bras/scenes/`) : une ligne est une scène, une case un bras seul.
+
+| Fichier                  | Quoi                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `live/scenes.ts`         | la grille des scènes, les mots du dessous, STARTS NEXT ; 1 à 8 lancent une scène     |
+| `live/attente.svelte.ts` | dans combien de mesures part ce qui attend                                           |
+| `live/colonnes.ts`       | sous chaque colonne, le volume, M et S de MIX (`mix/colonnes.ts`), à d'autres places |
+| `live/loi.ts`            | sans écran : le prochain départ, ce que dit une case après une autre                 |
+
+- **Lancer n'écrit rien, écrire ne lance rien.** En jouant, un clic sur une case lance ce bras seul ; à l'arrêt, il écrit la lettre d'après. Le bouton droit écrit toujours. Une case passe par les lettres écrites (`estEcrite`), puis se tait ; une lettre où rien n'est écrit est plus pâle.
+- **Deux clics sur un nom** le nomment, et reprennent ce que le premier avait lancé.
+- **RENAME, COPY, UP, DOWN, REMOVE** visent la scène qu'on entend ; à l'arrêt, celle d'où l'on partira : la dernière qu'on a cliquée.
+- **Le chiffre en ambre** : les mesures avant que cela parte, celle qu'on entend comprise. Le moteur le dit, sauf pour une scène lancée pendant qu'une boucle de COMPO tourne : `attente.svelte.ts` refait alors sa loi (`prochain_depart`) ; changée là-bas, elle s'y reporte.
+- **8 BARS** est le quatrième choix de `morceau.depart`, au Mac et à l'iPhone. SCENE END ne se montre que quand un morceau l'a déjà. Dans un morceau, une scène lancée part au plus tard à la fin de celle qui joue.
+- **Lire** y lit le morceau, scène après scène ; une boucle qui tournait en venant de COMPO continue.
+
+Essais : `essais/unitaires/bureau-live.test.ts`, `essais/app/bureau-live.test.ts`. Une image : 1,4 ms, 1,2 en lecture (`build/bureau-live-vitesse-*.txt`).
+
 ## Les morceaux (S650)
 
 `feuilles/songs/` : `etat.svelte.ts` (`chansons` : la liste, celui qu'on regarde, ce qu'on en fait), `feuille.ts` (l'écran), `loi.ts` (les dates, le défilement). Le nom du morceau, dans la barre, l'ouvre ; ⌘O aussi, ⌘N sur les cinq départs (`montrerLesMorceaux`), et l'app sans dernier morceau.

@@ -20,6 +20,7 @@
   import { touches as lesTouches } from './bandes/jouer/touches.svelte';
   import { clavier } from './clavier';
   import { prise } from './rec/prise.svelte';
+  import { avantLaScene, avantLeBras } from './live/attente.svelte';
   import { mix } from './mix/etat.svelte';
   import { placeDuVolume } from './mix/reglages';
   import { sortie } from './feuilles/export/etat.svelte';
@@ -175,6 +176,7 @@
         son,
         jeu,
         live,
+        enLive: { avantLaScene, avantLeBras },
         magasin,
         lieux,
         battement,

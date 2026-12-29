@@ -439,6 +439,7 @@ ESSAI(sequence_les_scenes) {
     VERIFIER_TEXTE(lancer(0, MESURE / 2, 512), "S0/0 S1/1, 1");            // la mesure suivante
     VERIFIER_TEXTE(lancer(0, 2 * MESURE, 512), "S0/0 S1/2, 2");            // demandée juste avant : celle-ci
     VERIFIER_TEXTE(lancer(1, MESURE / 2, 512), "S0/0 S1/4, 4");            // aux quatre mesures
+    VERIFIER_TEXTE(lancer(3, MESURE / 2, 512), "S0/0 S1/8, 8");            // aux huit, plus long que son cycle
     VERIFIER_TEXTE(lancer(2, MESURE / 2, 512), "S0/0 S1/3, 3");            // à la fin du cycle (3)
     VERIFIER_TEXTE(lancer(2, 3 * MESURE + 10, 4096), "S0/0 S1/6, 6");
     // Redemandée, elle s'annule ; une autre la remplace ; celle qui n'existe pas ne fait rien.

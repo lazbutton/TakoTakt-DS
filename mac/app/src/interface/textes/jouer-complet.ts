@@ -35,7 +35,7 @@ export const JOUER_COMPLET = {
     plus: 'Lengthen scene',
     part: 'Starts',
     departQuand: 'When a launched scene starts',
-    departs: ['bar', '4 bars', 'end'],
+    departs: ['bar', '4 bars', 'end', '8 bars'],
     garder: 'Store here',
     garderQuoi: 'Write into this scene what is playing now',
     garderArret: 'Stopped: nothing is playing',

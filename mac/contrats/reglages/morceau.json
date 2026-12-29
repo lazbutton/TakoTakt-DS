@@ -16,7 +16,7 @@
         {"n": 5, "id": "septiemes", "nom": "Sevenths", "genre": "bascule", "defaut": 0, "ds": "septiemes"},
         {"n": 6, "id": "horloge", "nom": "Clock", "genre": "choix", "choix": ["INT", "EXT"], "defaut": 0, "ds": "horloge"},
         {"n": 7, "id": "envoi_horloge", "nom": "Send", "genre": "bascule", "defaut": 0, "nom_long": "Send clock", "ds": "envoi_horloge"},
-        {"n": 8, "id": "depart", "nom": "Launch", "genre": "choix", "choix": ["Bar", "4 bars", "Cycle end"], "defaut": 0, "nom_long": "Scene launch", "ds": "depart"},
+        {"n": 8, "id": "depart", "nom": "Launch", "genre": "choix", "choix": ["Bar", "4 bars", "Cycle end", "8 bars"], "defaut": 0, "nom_long": "Scene launch", "ds": "depart"},
         {"n": 9, "id": "nb_scenes", "nom": "Scenes", "genre": "entier", "min": 1, "max": 8, "defaut": 1, "ds": "nb_scenes"}
       ]
     },

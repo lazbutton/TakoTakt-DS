@@ -353,6 +353,8 @@ void ConsoleDS::swing(double pour_cent) {
 }
 
 void ConsoleDS::depart(int quoi) {
+    // Les 8 mesures sont à l'Atelier seul : la console, qui ne les connaît pas, attend aux 4. Menée, c'est lui qui les compte.
+    if (quoi == NB_DEPARTS) quoi = DEPART_4;
     if (quoi >= 0 && quoi < NB_DEPARTS) e_->p.depart = static_cast<std::uint8_t>(quoi);
 }
 
