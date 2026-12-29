@@ -296,6 +296,7 @@ export class Atelier {
         if (x.type === 'erreur') this.erreurDuMoteur(x.code);
         else if (x.type === 'son_ecarte') this.annoncer(GARDE.ecarte(this.nomDe(x.tranche)), true);
         else if (x.type === 'deroule') this.deroule = x;
+        else if (x.type === 'position') this.entendreLaReponse();
         else if (x.type === 'note_jouee') this.jeu.entendre(x, this.piste, this.estUnKit(x.tranche));
         else if (x.type === 'export_fini') this.exportFini(x.ok === 1, x.ok === 1 ? x.chemin : x.texte);
       }),
@@ -520,6 +521,11 @@ export class Atelier {
   private readonly vaJouer = (): boolean => this.lectureDite.ou(this.joue);
   /** De même, pour « demandee » : la scène qui attend, même lancée à l'instant. */
   readonly sceneQuiPart = (): number | null => this.sceneDite.ou(this.demandee);
+  /** Le moteur vient de parler : ce qu'il confirme n'est plus à retenir. */
+  private entendreLaReponse(): void {
+    this.vaJouer();
+    this.sceneQuiPart();
+  }
 
   lire(): void {
     if (!this.magasin.envoyer({ type: 'transport', lecture: 1, mesure: 0 })) return;
@@ -536,6 +542,11 @@ export class Atelier {
     if (this.vaJouer()) this.arreter();
     else if (this.meneurs > 0) this.lireLeMorceau();
     else this.lire();
+  }
+  /** Lire, et rien d'autre : redemandé pendant qu'elle joue, ou aussitôt après, cela ne l'arrête pas (le « Play » d'un
+   * contrôleur). */
+  faireJouer(): void {
+    if (!this.vaJouer()) this.basculerLecture();
   }
   /** Un lieu qui joue le morceau (Jouer) le dit en arrivant : « lire » lit alors ses scènes à la suite, et non la
    * boucle. Rend de quoi le retirer : $effect(() => atelier.menerLeMorceau()). */

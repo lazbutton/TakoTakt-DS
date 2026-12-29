@@ -11,6 +11,7 @@ L'interface à la pieuvre, tenue d'une main, sur le moteur de l'Atelier. 19 fich
 - **L'établi a quitté l'iPhone** : S540 a fait la liste de ce que lui seul y savait encore faire ; l'utilisateur a dit « Remplace-la ». Le volume général, les retours et leurs effets sont dans MIX (MASTER), debout. Les petits réglages laissés (le swing d'une seule piste, HUMAN, douze vues sans la pieuvre…) restent sur l'iPad et le Mac.
 - **Repassé par le pilote, tout réuni** : les types ; 387 essais sans fenêtre (`bras-*`, `etabli-*`, `pont-coque*`) ; devant le vrai moteur, la feuille du morceau, le général, le spectacle, la coque, les deux socles, la vie de l'app et l'étagère de l'iPad ; dans le simulateur, les trois lancements, les marges, la coque et le dossier commun. À 0 échec. La démo rend les mêmes octets qu'avant le plan. Trouvé en l'essayant, et corrigé : un morceau d'une app plus neuve ne disait plus que « Cannot open », et empêchait d'ôter celui qu'on avait.
 - **Les morceaux du Mac à plug-in** (versions 7 et 8), sur le « Oui, vas-y » de l'utilisateur, le 29 au soir : l'app part désormais du code commun, celui du Mac, qui contient `main` et ce plan. Un bras imprimé se joue, ses voix à défaut, et l'écran dit lequel. Un projet de la DS en version 10 se reprend aussi. Installée le même soir à 20 h 13 (`0da89b90`), sur son « Oui, installe-la ». Pas essayé : l'écoute, un vrai plug-in.
+- **La réunion des deux plans**, le 29 au soir : la version de fin du Mac (`b1f50213`) et celle de l'iPhone, sur une seule branche locale. Un second toucher plus rapide que le moteur ne se perd plus (▶ deux fois, une scène puis une case). Pas encore installée.
 - **Ce qui a été tranché en route** :
   - Une lettre lancée en jouant ne s'écrit pas au morceau ; une lettre touchée à l'arrêt, si. KEEP, dans SCENES, écrit ce qu'on entend.
   - Dans SCENES, toucher joue, tenir ouvre la feuille où l'on écrit. La maquette faisait les deux d'un toucher.
@@ -21,7 +22,6 @@ L'interface à la pieuvre, tenue d'une main, sur le moteur de l'Atelier. 19 fich
 - **Mesuré** : une image, 0,3 à 1,6 ms de calcul sur ce Mac ; 60 images par seconde dans le simulateur pour la vue couchée la plus lourde ; du doigt à la réponse du moteur, 7 à 9 ms au milieu ; REC se trompe de 5 ms sur l'heure du doigt. Sur l'iPhone : rien de mesuré.
 - **Pas vérifié** : l'écoute, le toucher, la charge sur l'iPhone, les 30 Mo que prend TOUCH à sa première ouverture, iOS 17.
 - **À reprendre** :
-  - Un second toucher plus rapide que la réponse du moteur se perd : une scène puis une case à moins de 60 ms, ▶ deux fois à moins de 40 ms (mesuré ; aucun raté à partir de 80 ms). Le remède est le même : retenir ce qu'on vient de demander jusqu'à ce que le moteur réponde. Pour les scènes, le code est commun avec la fenêtre du Mac.
   - Ranger un effet qu'un LFO mène peut claquer (−41 dB), si le fil du son passe entre les deux messages : rare, et il faudrait changer le protocole.
   - La grille du Mac et de l'établi montre toujours les pas depuis A, donc pas la variation qui joue.
   - Dans l'établi, un son pris juste avant de changer de piste (30 ms) peut tomber sur la mauvaise.

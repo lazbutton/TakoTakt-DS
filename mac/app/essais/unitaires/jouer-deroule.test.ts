@@ -87,6 +87,8 @@ describe('lire le morceau', () => {
     const { a, pont, partis } = await monter();
     a.basculerLecture();
     expect(partis()).toEqual([{ type: 'transport', lecture: 1, mesure: 0 }]);
+    // Le moteur la lit, puis s'arrête.
+    pont.dire([POSITION]);
     pont.dire([{ ...POSITION, lecture: 0 }]);
     const rendre = a.menerLeMorceau();
     // Deux lieux se croisent (Jouer, Jouer complet) : le second mène encore quand le premier s'en va.
@@ -325,4 +327,22 @@ describe('les départs d’une scène', () => {
     expect(JOUER.moment.departs).toHaveLength(4);
     expect(valeurDe(DEMO, auMorceau('morceau.depart'))).toBe(0);
   });
+});
+
+it('plus vite que le moteur : relancée, elle repart ; « Play » deux fois ne l’arrête pas', async () => {
+  const { a, pont, partis } = await monter();
+  const lire = { type: 'transport', lecture: 1, mesure: 0 };
+  a.basculerLecture();
+  pont.dire([POSITION]);
+  partis();
+  // Arrêter, relancer : le moteur dit encore qu'elle joue.
+  a.basculerLecture();
+  a.basculerLecture();
+  expect(partis()).toEqual([{ ...lire, lecture: 0 }, lire]);
+  a.arreter();
+  pont.dire([{ ...POSITION, lecture: 0 }]);
+  partis();
+  a.faireJouer();
+  a.faireJouer();
+  expect(partis()).toEqual([lire]);
 });

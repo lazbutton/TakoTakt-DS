@@ -46,7 +46,7 @@ export const auHasard = (
       if (gestes % 400 === 0) B.atelier.basculerLecture();
       if (gestes % 200 === 0 && B.atelier.piste !== ${tranche}) B.bras.choisir(${tranche});
     }
-    e.doigts.toutLever(); if (B.atelier.joue) B.atelier.basculerLecture(); await image(); console.error = dire;
+    e.doigts.toutLever(); B.atelier.arreter(); await image(); console.error = dire;
     return { gestes, erreurs: [...new Set(erreurs)].slice(0, 10), ms: (e.cout - avant) / (e.images - de) };
   })()`);
 

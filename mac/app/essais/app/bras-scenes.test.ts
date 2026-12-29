@@ -444,7 +444,9 @@ describe('plus vite que le moteur ne répond', () => {
     // DROP tait le Pad ; la case de VERSE, touchée du même élan, l'y garde.
     await vite(b, ['scène 4', 'case 2.4'], 0);
     await b.attendre('DROP', `${ETAT}.magasin.position.scene === 3`, 30_000);
-    await b.attendre('le Pad reste', `${ETAT}.atelier.quiJouent[3] === true`);
+    // (Ce qui joue se dit un instant après la scène : trop tôt, on lirait encore VERSE.)
+    await b.page('new Promise((ok) => setTimeout(ok, 500))');
+    expect(await b.page(`[${ETAT}.magasin.position.scene, ${ETAT}.atelier.quiJouent[3]]`)).toEqual([3, true]);
     await vite(b, ['scène 5', 'scène 5'], 10);
     await b.page('new Promise((ok) => setTimeout(ok, 400))');
     expect(await b.page(`${ETAT}.atelier.demandee`)).toBe(null);
