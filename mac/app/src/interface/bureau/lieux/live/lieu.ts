@@ -1,11 +1,11 @@
-// LIVE : jouer le morceau. À gauche les scènes par les bras, et sous chaque colonne son volume ; à droite, le morceau en images.
+// LIVE : jouer le morceau. À gauche les scènes par les bras, et sous chaque colonne son volume ; à droite, le morceau en images, le pavé,
+// les huit effets qu'on tient.
 // La planche `mac/maquettes/bureau/live.png`. Tout ce qui fait quelque chose est dans ../../live/.
-import { couche } from '../../../bras/spectacle/couche.svelte';
 import { atelier } from '../../../etat/atelier.svelte';
-import { pageDUneVue } from '../../../pupitre/pages';
-import { poserUnDessin } from '../../dessin';
 import { lesColonnes } from '../../live/colonnes';
+import { effets, EFFETS, pave, tenus, TENUS, vises, VISES, vue } from '../../live/jouer';
 import { ACTES, actes, grille, SCENES, TETE, touche } from '../../live/scenes';
+import { vivre } from '../../live/tenus.svelte';
 import { boutons, BOUTONS, volumes } from '../../mix/colonnes';
 import type { Lieu } from '../../page';
 
@@ -16,7 +16,10 @@ export const lieu: Lieu = {
   besoins: () => ({ bras: false, droite: false, bas: 0 }),
   touche,
   // Ici, lire lit le morceau, scène après scène.
-  arriver: () => atelier.menerLeMorceau(),
+  arriver() {
+    const fins = [atelier.menerLeMorceau(), vivre()];
+    return () => fins.forEach((f) => f());
+  },
   zones(b) {
     const y0 = b.y + 4;
     const h = b.y + b.h - y0;
@@ -26,17 +29,22 @@ export const lieu: Lieu = {
     const yb = b.y + b.h - BOUTONS;
     const xd = b.x + l + AIR;
     const ld = b.x + b.l - xd;
-    const z = Math.min(ld / 128, (h * 0.4) / 64);
+    const z = Math.min(ld / 128, (h * 0.38) / 64);
+    const ye = y0 + 64 * z + 8;
+    const yp = ye + EFFETS + 4;
+    const yt = b.y + b.h - TENUS;
+    const yc = yt - VISES - 8;
     return [
       { nom: 'les scènes', x: b.x, y: y0, l, h: hg, air: [6, 0, 6, 0], dessiner: grille },
       { nom: 'la scène', x: b.x, y: y0 + hg + 4, l, h: ACTES, air: [8, 0, 8, 2], dessiner: actes },
       { nom: 'les volumes', x: b.x, y: yv, l, h: yb - yv - 8, air: [2, 2, 6, 3], dessiner: (X, w, k) => volumes(X, w, k, lesColonnes(w)) }, // prettier-ignore
       { nom: 'couper et seul', x: b.x, y: yb, l, h: BOUTONS, air: [2, 0, 6, 6], dessiner: (X, w, k) => boutons(X, w, k, lesColonnes(w)) }, // prettier-ignore
       // Le nom de la pieuvre des autres lieux : ce qui s'annonce passe sur elle.
-      { nom: 'elle', x: xd + (ld - 128 * z) / 2, y: y0, l: 128 * z, h: 64 * z, air: [6, 4, 6, 4], dessiner(X, w, k) {
-        poserUnDessin(X, pageDUneVue(couche.vue), 0, 0, z, { annonces: true });
-        X.cible(0, 0, w, k, { nom: 'la vue', nue: true, faire: () => couche.suivante() });
-      } }, // prettier-ignore
+      { nom: 'elle', x: xd + (ld - 128 * z) / 2, y: y0, l: 128 * z, h: 64 * z, air: [6, 4, 6, 4], dessiner: vue },
+      { nom: 'les effets du pavé', x: xd, y: ye, l: ld, h: EFFETS, dessiner: effets },
+      { nom: 'le pavé', x: xd, y: yp, l: ld, h: yc - yp - 6, air: [2, 2, 2, 2], dessiner: pave },
+      { nom: 'il touche', x: xd, y: yc, l: ld, h: VISES, air: [0, 0, 2, 2], dessiner: vises },
+      { nom: 'les effets tenus', x: xd, y: yt, l: ld, h: TENUS, dessiner: tenus },
     ];
   },
 };
