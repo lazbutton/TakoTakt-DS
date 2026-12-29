@@ -103,3 +103,9 @@ Tels quels, sans les modifier (un besoin de plus se dit dans le message de fin) 
 - Un filtre qui s'éteint tout seul finit en dénormaux après dix secondes de silence : purge-le à la fin de chaque lot.
 - Les retards, à 48 kHz : 117 trames (Saturation, Distorsion, Pli, Bits, Filtre), 116 (Anneau), 112 (Égaliseur), 100 (Exciteur), 660 (Limiteur, quelle que soit l'anticipation). Ils se lisent (`retard()`), ils ne se recopient pas : ils ont grandi quand S19 a refait `Surech`. Le Chorus, le Flanger et le Vibrato : 100 ; le Rotatif : 142 ; les effets d'espace n'en ont pas.
 - `essais/mixage/repliement.cpp` : le repliement d'un effet sur la vraie scie des voix. Un effet qui sature s'y ajoute en une ligne.
+
+## Ranger un effet (S620)
+
+`Chaine::deplacer` demande, `a_deplacer` fait, une fois le bras muet : 5 ms pour s'effacer, autant pour revenir, en S. Le son s'efface **à l'entrée de chaque effet**, pas seulement au bout de la chaîne : ce qu'un effet garde (l'avance d'un limiteur, le retard d'un écho) sortirait plus tard avec le saut d'un endroit de la chaîne à l'autre. Mesuré sous une note tenue, entre 3,5 et 20 kHz : −104 dB au pire, contre −48 quand seul le bout s'effaçait (`effets_ranger_sans_clic`).
+
+Plusieurs demandes dans le même fondu s'ajoutent (`a_venir_`), et se font dans le même silence. D'ici là, un ordre nomme les emplacements **tels qu'ils seront** : `rang_present` dit où l'effet est encore, pour ses réglages, pour un effet qu'on pose et pour les cibles des fils (`effets_ranger_plusieurs_fois_dans_le_meme_fondu`).

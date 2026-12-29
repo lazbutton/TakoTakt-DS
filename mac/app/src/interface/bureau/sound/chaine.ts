@@ -3,7 +3,7 @@
 import type { Projet } from '../../../modele';
 import { dessinDeLaPlace } from '../../bras/sound/chaine';
 import { dessinDe, type Dessin } from '../../bras/sound/montre';
-import { ECRANS } from '../../pupitre/ecrans/tous.js';
+import { ECRANS, type Ecran } from '../../pupitre/ecrans/tous.js';
 import { estAllume, PLACES } from '../../etabli/pieces/chaine/loi';
 import { atelier } from '../../etat/atelier.svelte';
 import { poserUnDessin } from '../dessin';
@@ -44,10 +44,26 @@ function deLoin(p: Projet, tranche: number, etape: Etape): Dessin | null {
       ? dessinDeLaPlace(p, tranche, i)
       : dessinDuGroupe(groupeDe({ tranche, etape, page: 0, fut: 0 }, p).lire(p), null);
   if (d === null || ECRANS[d.page.ecran] === undefined) return d;
-  // Un dessin épuré (bras/sound/epure.ts) écrit lui-même ses mots : de loin, c'est celui du Pupitre, muet, sans le nom du
-  // son, qu'il encadre.
-  const { page } = d;
-  return { page: { ...page, etat: (q, direct) => ({ ...page.etat(q, direct), nom: '' }) } };
+  // Un dessin épuré (bras/sound/epure.ts) écrit lui-même ses mots : de loin, c'est celui du Pupitre, muet et sans cadre.
+  return { page: d.page, dessin: muet(d.page.ecran) };
+}
+
+/** Un dessin du Pupitre sans un mot ni un cartouche (un cadre de huit points de haut, d'un seul trait). */
+function muet(nom: string): Ecran {
+  const e = ECRANS[nom] as Ecran;
+  return {
+    FICHE: e.FICHE,
+    dessiner(T, etat, t) {
+      const trait = T.trait.bind(T);
+      T.trait = (P, ...reste) => (P.length === 5 && Math.abs((P[2]?.[1] ?? 0) - (P[1]?.[1] ?? 0)) === 8 && P[0]?.[1] === P[1]?.[1] ? T : trait(P, ...reste)); // prettier-ignore
+      try {
+        e.dessiner(T, { ...e.FICHE.repos, ...etat, nom: '' }, t);
+      } finally {
+        // Le sien, posé par-dessus celui de sa classe.
+        delete (T as { trait?: typeof T.trait }).trait;
+      }
+    },
+  };
 }
 
 /** Le fil, dans les unités de la fenêtre : chaque zone qu'il traverse le trace, et n'en montre que sa part. */

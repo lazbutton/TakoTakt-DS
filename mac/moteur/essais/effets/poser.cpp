@@ -377,3 +377,92 @@ ESSAI(effets_rallume_il_a_tout_oublie) {
     std::printf("    ce qui revient d'un Écho rallumé une seconde après : %.0f dB\n", reste);
     VERIFIER(reste < -100);
 }
+
+// ---- Ranger (S620) : tirer un effet dans la chaîne, en jouant.
+
+namespace {
+// Une distorsion, un égaliseur qui lui ôte du grave, un écho court, un chorus lent : quatre effets dont l'ordre s'entend.
+void quatre_effets(Etabli& e, const std::array<int, 4>& ou) {
+    e.effet(0, ou[0], "distorsion");
+    e.regler(0, "distorsion.gain", 18, ou[0]);
+    e.effet(0, ou[1], "egaliseur");
+    e.regler(0, "egaliseur.bande1_gain", -12, ou[1]);
+    e.effet(0, ou[2], "echo");
+    e.regler(0, "echo.synchro", 0, ou[2]);
+    e.regler(0, "echo.temps", 40, ou[2]);
+    e.regler(0, "echo.derive", 0, ou[2]);
+    e.regler(0, "echo.retour", 0, ou[2]);
+    e.effet(0, ou[3], "limiteur");
+}
+// Ce qui les sépare, en dB sous le second.
+double ecart_db(const Son& a, const Son& b) {
+    double e = 0, n = 1e-30;
+    for (std::size_t i = 0; i < std::min(a.g.size(), b.g.size()); i++) {
+        e += (a.g[i] - b.g[i]) * (a.g[i] - b.g[i]);
+        n += b.g[i] * b.g[i];
+    }
+    return 10 * std::log10(e / n + 1e-30);
+}
+}  // namespace
+
+// Sous une note tenue, un filtre mené par un LFO se range derrière un compresseur, puis revient : rien là-haut.
+ESSAI(effets_ranger_sans_clic) {
+    double pire = SILENCE_DB;
+    for (const char* autre : {"limiteur", "egaliseur", "chorus"}) {
+        const Faire avant = [autre](Etabli& e) {
+            e.effet(0, 0, "fx_filtre");
+            e.regler(0, "fx_filtre.coupure", 1200, 0);
+            e.effet(0, 1, autre);
+            e.regler(0, "lfo1.vitesse", 3);
+            e.fil(0, 0, 1, "fx_filtre.coupure", 30, 0);
+        };
+        // Le fil suit son effet : il se redit à sa place neuve, comme le fait l'app.
+        const Faire ranger = [](Etabli& e) {
+            e.moteur().deplacer_effet(0, 0, 1);
+            e.fil(0, 0, 1, "fx_filtre.coupure", 30, 1);
+        };
+        const Geste m = mesurer_geste(avant, ranger);
+        std::printf("    le Filtre derrière « %s » : %.0f dB là-haut (de lui-même : %.0f)\n", autre, m.pendant, m.de_lui_meme);
+        pire = std::max(pire, m.pendant);
+        VERIFIER(!m.claque());
+    }
+}
+
+// Tiré de plusieurs places d'un coup, les ordres arrivent avant que le premier fondu ait fini : aucun ne se perd, et ce
+// qu'on règle entre-temps va au bon effet. La chaîne est alors celle qu'on aurait posée dans cet ordre.
+ESSAI(effets_ranger_plusieurs_fois_dans_le_meme_fondu) {
+    const auto finir = [](Etabli& e) {
+        e.rendre(1.0);
+        return e.rendre(0.2);
+    };
+    const auto partir = [](Etabli& e) {
+        tenir(e);
+        e.regler(0, "osc1.phase", 0);
+    };
+    Etabli a;
+    partir(a);
+    quatre_effets(a, {0, 1, 2, 3});
+    a.note(0, NOTE, 127);
+    a.rendre(0.2);
+    a.moteur().deplacer_effet(0, 0, 1);
+    a.moteur().deplacer_effet(0, 1, 2);
+    a.moteur().deplacer_effet(0, 2, 3);
+    // L'égaliseur est maintenant le premier, la distorsion la dernière.
+    a.regler(0, "egaliseur.bande2_gain", 6, 0);
+    a.regler(0, "distorsion.gain", 24, 3);
+    a.effet(0, 2, "");
+    const Son range = finir(a);
+
+    Etabli b;
+    partir(b);
+    quatre_effets(b, {3, 0, 1, 2});
+    b.note(0, NOTE, 127);
+    b.rendre(0.2);
+    b.regler(0, "egaliseur.bande2_gain", 6, 0);
+    b.regler(0, "distorsion.gain", 24, 3);
+    b.effet(0, 2, "");
+    const Son pose = finir(b);
+    const double e = ecart_db(range, pose);
+    std::printf("    trois déplacements dans le même fondu, contre la chaîne posée dans cet ordre : %.0f dB\n", e);
+    VERIFIER(e < -90);
+}

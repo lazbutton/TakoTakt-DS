@@ -272,13 +272,20 @@ void Tranche::suivre_la_grille(int n) noexcept [[clang::nonblocking]] {
     grille_neuve_ = false;
     for (int k = 0; k < menes_.nombre(); k++) table_.remettre(menes_.port(k));
     const int nb = plan_ != nullptr ? plan_->nb_piste : 0;
-    menes_.ranger(plan_ != nullptr ? plan_->piste : nullptr, nb, table_.vue(), n);
+    // Le plan compte les effets là où ils iront ; pendant le fondu d'un déplacement, ils sont encore là où ils étaient.
     for (int k = 0; k < nb; k++) {
         const PlanGrille::Cible& c = plan_->piste[k];
+        const int d_effet = c.port - ports::effets(0), rang = d_effet / ports::PAR_EMPLACEMENT;
+        menes_ou_[k] = c.reglage->portee != reg::Portee::effet ? c.port : ports::effets(chaine_.rang_present(rang)) + d_effet % ports::PAR_EMPLACEMENT;
+    }
+    menes_.ranger(plan_ != nullptr ? plan_->piste : nullptr, nb, table_.vue(), n, menes_ou_);
+    for (int k = 0; k < nb; k++) {
+        const PlanGrille::Cible& c = plan_->piste[k];
+        const int port = menes_ou_[k];
         const auto module = static_cast<std::uint8_t>(c.reglage->code >> 8);
         menee_[k] = c.reglage->portee != reg::Portee::effet || module == reg::code_module::emplacement ||
-                    table_.sorte((c.port - ports::effets(0)) / ports::PAR_EMPLACEMENT) == module;
-        if (menee_[k]) table_.detourner(c.port, menes_.place(k));
+                    table_.sorte((port - ports::effets(0)) / ports::PAR_EMPLACEMENT) == module;
+        if (menee_[k]) table_.detourner(port, menes_.place(k));
     }
 }
 
@@ -551,7 +558,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
             }
             for (int k = 0; k < plan_->nb_piste; k++)
                 if (menee_[k])
-                    modulation::mener(*plan_, plan_->piste[k], fils_, sources_vues_, table_.base(plan_->piste[k].port), lot, etats_, menes_.place(k));
+                    modulation::mener(*plan_, plan_->piste[k], fils_, sources_vues_, table_.base(menes_ou_[k]), lot, etats_, menes_.place(k));
             etats_.fini();
         }
 
@@ -650,7 +657,7 @@ void Tranche::rendre(const Contexte& ctx, const Ecoutes* ecoutes, bool entendue,
     }
     // Un déplacement d'effet attendait que la chaîne se taise : la table suit.
     int de = 0, vers = 0;
-    if (chaine_.a_deplacer(de, vers)) {
+    while (chaine_.a_deplacer(de, vers)) {
         table_.deplacer(de, vers);
         grille_neuve_ = true;
     }
