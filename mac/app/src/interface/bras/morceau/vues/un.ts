@@ -9,6 +9,7 @@ import { BLANC, coupe, FAIBLE, lib, mot } from '../../traits';
 import { sansCadre } from '../../sound/epure';
 import { morceau } from '../etat.svelte';
 import { dessinerLesMots } from '../mots';
+import { ceQuOnEnSait } from './dossier';
 import { retour } from './fermer';
 import { question } from './morceau';
 
@@ -18,7 +19,7 @@ export const leSeul: Page = {
   dessiner(X, y, h) {
     const d = etagere.ici;
     mot(X.E, 14, y + 8, coupe(d.nom, 236, 2.4), { n: BLANC, z: 2.4 });
-    if (d.ton !== '-') lib(X.E, 14, y + 27, `${T.bpm(d.tempo)}   ${d.ton}   ${T.minutes(d.minutes)}`, { n: FAIBLE, z: 1.2 }); // prettier-ignore
+    lib(X.E, 14, y + 27, ceQuOnEnSait(d), { n: FAIBLE, z: 1.2 });
     const [haut, reste] = [y + TETE, h - TETE - BAS];
     const u = T.un;
     if (morceau.question) question(X, haut, reste);

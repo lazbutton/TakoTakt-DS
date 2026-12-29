@@ -1,13 +1,13 @@
-// Où l'on est dans la feuille du morceau : elle a six vues, une à la fois. Rien du morceau, rien qui se garde.
+// Où l'on est dans la feuille du morceau : elle a sept vues, une à la fois. Rien du morceau, rien qui se garde.
 //
-//   morceau.vue                 'morceau', 'neuf', 'ouvrir', 'un', 'partager', 'reglages'
+//   morceau.vue                 'morceau', 'neuf', 'ouvrir', 'un', 'dossier', 'partager', 'reglages'
 //   morceau.aller('ouvrir')     y va ; le dossier se relit
 //   morceau.toucherLeNom()      le nom, en haut à gauche : ouvre la feuille, revient à sa première vue, la referme
 import { atelier } from '../../etat/atelier.svelte';
 import { etagere } from '../../etabli/sections/song/etagere.svelte';
 import { bras } from '../etat.svelte';
 
-export type Vue = 'morceau' | 'neuf' | 'ouvrir' | 'un' | 'partager' | 'reglages';
+export type Vue = 'morceau' | 'neuf' | 'ouvrir' | 'un' | 'dossier' | 'partager' | 'reglages';
 export const FEUILLE = 'song';
 
 class Morceau {
@@ -22,7 +22,9 @@ class Morceau {
     this.question = false;
     bras.croix = null;
     this.ici = vue;
-    if (vue === 'ouvrir') void etagere.relire();
+    if (vue !== 'ouvrir') return;
+    void etagere.relire();
+    this.suivre();
   }
   toucherLeNom(): void {
     if (bras.feuille === FEUILLE && this.ici !== 'morceau') return this.aller('morceau');
@@ -33,6 +35,15 @@ class Morceau {
     // Ôter le morceau ouvert en ouvre un autre : il faut savoir lesquels il y a.
     void etagere.relire();
   }
+  /** La liste ouverte, un morceau que le Mac vient d'y mettre arrive tout seul. */
+  private suivre(): void {
+    if (this.suivi) return;
+    this.suivi = true;
+    etagere.pont()?.suivre(() => {
+      if (bras.feuille === FEUILLE && this.ici === 'ouvrir') void etagere.relire();
+    });
+  }
+  private suivi = false;
   /** Amène ce morceau devant : c'est sur lui que portent COPY, SHARE et REMOVE (etagere). null : le morceau ouvert. */
   devant(chemin: string | null): void {
     const la = etagere.liste.findIndex((d) => d.chemin === chemin);

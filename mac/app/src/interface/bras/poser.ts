@@ -10,6 +10,7 @@ import { magasin } from '../etat/magasin.svelte';
 import { vibration } from '../etabli/bande/vibration.svelte';
 import { battement } from '../etabli/battement.svelte';
 import { briques } from '../etabli/briques.svelte';
+import { etagere } from '../etabli/sections/song/etagere.svelte';
 import { annulation } from '../etabli/defaire';
 import { oterLEtabli, poserLEtabli } from '../etabli/poser';
 import * as banc from './banc/banc';
@@ -53,6 +54,7 @@ export function poserLesBras(): void {
       surface,
       vibration,
       briques,
+      etagere,
       annulation,
       poserUnePage,
       poserUneFeuille,

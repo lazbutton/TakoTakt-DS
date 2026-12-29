@@ -1,7 +1,7 @@
 // OPEN : tous les morceaux du téléphone, le plus récent d'abord. La liste défile sous le doigt ; un toucher ouvre, et les
 // trois points au bout d'une ligne mènent à ce qu'on fait de ce seul morceau. Celui qui est ouvert est en tête.
 //
-// Dessous, d'où viennent ceux qui n'y sont pas : LES_SOURCES. Un dossier commun (S651) s'y ajoute, une ligne.
+// Dessous, le dossier que voit aussi le Mac (S651), une ligne, puis d'où viennent ceux qui n'y sont pas : LES_SOURCES.
 import { atelier } from '../../../etat/atelier.svelte';
 import { etagere } from '../../../etabli/sections/song/etagere.svelte';
 import type { Disque } from '../../../etabli/sections/song/lois';
@@ -16,9 +16,12 @@ import { Defile } from '../defiler.svelte';
 import { reprendreDeLaDs } from '../ds';
 import { sansCadre } from '../../sound/epure';
 import { morceau } from '../etat.svelte';
+import { ceQuOnEnSait, laLigneDuDossier } from './dossier';
 import { retour } from './fermer';
 
-const [TETE, BAS] = [30, 30];
+const [TETE, RANGEE] = [30, 30];
+/** Le bas : BACK et les sources ; au-dessus, le dossier partagé, là où l'app peut en avoir un. */
+const leBas = (): number => (etagere.pont() === null ? 1 : 2) * RANGEE;
 /** Les trois points, au bout d'une ligne. */
 const PLUS = 212;
 
@@ -40,12 +43,13 @@ const ouvrir = (d: Disque): void => {
 
 const defile = new Defile();
 export const laListe: Page = {
-  besoins: () => ({ page: TETE + 6 * 30 + BAS, bande: 0, rail: false }),
+  besoins: () => ({ page: TETE + 5 * 30 + leBas(), bande: 0, rail: false }),
   dessiner(X, y, h) {
     const { E } = X;
     const l = etagere.liste;
     const r = Math.max(30, DOIGT / E.s);
-    const [haut, vu] = [y + TETE, h - TETE - BAS];
+    const bas = leBas();
+    const [haut, vu] = [y + TETE, h - TETE - bas];
     const passe = defile.dans(l.length * r, vu);
     const de = Math.floor(passe / r);
     for (let i = de; i < Math.min(l.length, Math.ceil((passe + vu) / r)); i++) {
@@ -54,7 +58,7 @@ export const laListe: Page = {
     }
     // Ce qui dépasse en haut et en bas passe dessous.
     E.vider(0, y, 256, TETE);
-    E.vider(0, haut + vu, 256, BAS);
+    E.vider(0, haut + vu, 256, bas);
     if (l.length * r > vu) {
       const k = vu / (l.length * r);
       trait(E, [[252.5, haut + passe * k], [252.5, haut + (passe + vu) * k]], MOT, { gras: 0.8 }); // prettier-ignore
@@ -70,7 +74,8 @@ export const laListe: Page = {
         },
       });
     }
-    retour(X, y + h - BAS, BAS, LES_SOURCES);
+    if (bas > RANGEE) laLigneDuDossier(X, y + h - bas, RANGEE);
+    retour(X, y + h - RANGEE, RANGEE, LES_SOURCES);
   },
   dessin() {
     const { liste, rang, tri, nomOuvert } = etagere;
@@ -83,14 +88,11 @@ function ligne(X: Contexte, d: Disque, y: number, r: number, haut: number, bas: 
   const { E } = X;
   const m = y + r / 2;
   const ouvert = d.chemin === (atelier.fichier?.chemin ?? null);
-  // Pas encore lu, ou il ne se lit pas : son nom seul.
-  const connu = d.ton !== '-';
   // Ce qui passe sous le bord ne s'écrit pas : le mot du bas y est.
   const tient = (yy: number, hh: number): boolean => yy > haut - hh && yy + 1 < bas;
   if (ouvert) grain(E, 7, m - 3, BLANC, 1.6);
   if (tient(m - 11, 10)) mot(E, 14, m - 11, coupe(d.nom, PLUS - 20, 2), { n: ouvert ? BLANC : CLAIR });
-  if (connu && tient(m + 3.5, 6))
-    lib(E, 14, m + 3.5, `${T.bpm(d.tempo)}   ${d.ton}   ${T.minutes(d.minutes)}`, { n: FAIBLE, z: 1.2 });
+  if (tient(m + 3.5, 6)) lib(E, 14, m + 3.5, ceQuOnEnSait(d), { n: FAIBLE, z: 1.2 });
   for (const k of [-1, 0, 1]) grain(E, 232 + k * 6, m - 2, MOT, 1.1);
   trait(E, [[14, y + r - 0.5], [244, y + r - 0.5]], ETEINT, { gras: 0.4 }); // prettier-ignore
   const [a, b] = [Math.max(y, haut), Math.min(y + r, bas)];

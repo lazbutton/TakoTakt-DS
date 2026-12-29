@@ -2,12 +2,13 @@
 // d'un iPhone neuf, commencer un morceau, le nommer, le rouvrir ; reprendre un morceau de la DS ; partager le morceau, son WAV,
 // ses pistes ; l'app tuée puis rouverte. La liste à quarante morceaux ; le temps, la lumière, l'horloge ; des gestes au
 // hasard ; les photos. Les photos : mac/build/bras-photos/song-…
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, utimesSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ecrireProjet, lireProjet } from '../../src/modele';
+import type { EntreeCommune } from '../../src/pont-coque/coque';
 import { ETAT, hasard, IPHONES, ouvrirLesBras, toutFermerLesCoques, type Bilan, type BrasOuverts } from './bras';
 import { morceau } from './bras-hasard';
 import { plein, poserLeJuge, TAILLES, type Releve } from './bras-tailles';
@@ -189,6 +190,116 @@ describe('d’un iPhone neuf, sans se coucher', () => {
   });
 });
 
+describe('le dossier que voit aussi le Mac', () => {
+  const ecrit = (tempo: number): string =>
+    ecrireProjet(projetFait(laDemoReprise(), [auMorceauDe('morceau.tempo', tempo)]));
+  const listes = async (b: BrasOuverts): Promise<string[]> =>
+    (await noms(b)).filter((n) => n.startsWith('morceau ')).map((n) => n.slice(8));
+  const texte = (b: BrasOuverts): Promise<string> => b.page(`${ETAT}.etagere.liste.map((d) => d.nom).join()`);
+
+  it('une ligne tant qu’on n’a rien choisi ; ses morceaux arrivent, s’ouvrent, s’ôtent ; perdu, rechoisi, laissé', async () => {
+    const b = await ouvrirLesBras('song-commun', IPHONES.pro, {
+      fichiers: { 'Night bus.atelier': ecrireProjet(laDemoReprise()) },
+    });
+    const la = (): string[] => readdirSync(b.commun.dossier).sort();
+    const duMac = (nom: string, tempo: number): void =>
+      writeFileSync(join(b.commun.dossier, `${nom}.atelier`), ecrit(tempo));
+    // Celui-là est encore dans iCloud.
+    const servir = b.commun.servir.bind(b.commun);
+    b.commun.servir = (d) => {
+      const r = servir(d);
+      if (!r.ok || !('entrees' in r)) return r;
+      return { ...r, entrees: (r.entrees as EntreeCommune[]).map((e) => (e.nom === 'Far.atelier' ? { ...e, la: false } : e)) }; // prettier-ignore
+    };
+    duMac('Low tide', 101);
+    duMac('Far', 88);
+    duMac('Night bus', 99);
+    await b.toucher('le morceau');
+    await b.toucher('OPEN');
+    await b.attendre('la liste', `${ETAT}.ecran.cibles.some((q) => q.nom === 'morceau Night bus.atelier')`);
+    expect((await listes(b)).filter((n) => n.startsWith('commun/'))).toEqual([]);
+    await photo(b, 'dossier-aucun');
+
+    // Choisi : la feuille reste, ses morceaux y sont ; deux du même nom se distinguent.
+    await b.toucher('dossier partagé');
+    await b.attendre(
+      'les siens',
+      `${ETAT}.ecran.cibles.filter((q) => q.nom.startsWith('morceau commun/')).length === 3`,
+    );
+    expect(await b.page(`${ETAT}.bras.feuille`)).toBe('song');
+    expect(await texte(b)).toContain('SHARED/NIGHT BUS');
+    expect(await texte(b)).toContain('HERE/NIGHT BUS');
+    await b.attendre('tout lu', `${ETAT}.etagere.liste.every((d) => d.ton !== '-')`);
+    expect(await b.page(`${ETAT}.etagere.liste.find((d) => d.chemin === 'commun/Far.atelier').ton`)).toBe('ICLOUD');
+    await photo(b, 'dossier-liste');
+
+    // Le Mac en ajoute un : la liste, ouverte, le montre d'elle-même.
+    duMac('New one', 120);
+    await b.attendre('arrivé', `${ETAT}.ecran.cibles.some((q) => q.nom === 'morceau commun/New one.atelier')`);
+
+    // L'ouvrir ; ce qu'on y change va dans le dossier.
+    await b.toucher('morceau commun/Low tide.atelier');
+    await b.attendre('ouvert', `${A}.fichier?.chemin === 'commun/Low tide.atelier'`);
+    await b.attendre('la feuille se referme', `${ETAT}.bras.feuille === null`);
+    expect(await b.valeur({ tranche: MORCEAU, rang: 0, id: 'morceau.tempo' })).toBe(101);
+    // Celui d'iCloud : la pieuvre attend avec nous.
+    await b.toucher('le morceau');
+    await b.toucher('OPEN');
+    await b.toucher('morceau commun/Far.atelier');
+    await b.attendre('descendu', `${A}.fichier?.chemin === 'commun/Far.atelier'`);
+
+    // L'ôter : la question dit que le Mac le perd aussi ; celui de l'app, non.
+    await b.toucher('le morceau');
+    await b.toucher('OPEN');
+    await b.toucher('plus commun/Night bus.atelier');
+    await b.toucher('REMOVE');
+    await photo(b, 'dossier-question');
+    await poserLeJuge(b, IPHONES.pro.bas);
+    const ecrits = (): Promise<string[]> => b.page(`window.juger('').then(() => window.mots)`);
+    expect(await ecrits()).toContain('IT LEAVES YOUR MAC TOO');
+    await b.toucher('YES, REMOVE');
+    await b.attendre('ôté', `window.atelier.morceaux.lister().then((l) => !l.some((r) => r.chemin === 'commun/Night bus.atelier'))`); // prettier-ignore
+    expect([la(), dossier(b).includes('Night bus.atelier')]).toEqual([['Far.atelier', 'Low tide.atelier', 'New one.atelier'], true]); // prettier-ignore
+
+    // Celui de l'app, lui, ne s'en va que d'ici.
+    await b.toucher('plus Night bus.atelier');
+    await b.toucher('REMOVE');
+    expect(await ecrits()).toContain('REMOVE IT FOR GOOD ?');
+    await b.toucher('KEEP IT');
+    await b.toucher('BACK');
+
+    // En changer : le sélecteur rend le même, rien ne bouge.
+    await b.toucher('dossier partagé');
+    await photo(b, 'dossier');
+    await b.toucher('CHANGE');
+    await b.attendre('la liste', `${ETAT}.ecran.cibles.some((q) => q.nom === 'ordre NAME')`);
+    expect(await ouvert(b)).toBe('commun/Far.atelier');
+
+    // Il s'en va : cela se dit, et le morceau ouvert n'a pas bougé.
+    const avant = await morceau(b);
+    renameSync(b.commun.dossier, `${b.commun.dossier} ailleurs`);
+    await b.toucher('BACK');
+    await b.toucher('OPEN');
+    await b.attendre('perdu', `${ETAT}.etagere.commun?.perdu === true`);
+    await annoncee(b, 'annonce-oups');
+    await photo(b, 'dossier-perdu-liste');
+    await b.toucher('dossier partagé');
+    await photo(b, 'dossier-perdu');
+    expect(await morceau(b)).toBe(avant);
+    // Revenu, on le rechoisit.
+    renameSync(`${b.commun.dossier} ailleurs`, b.commun.dossier);
+    await b.toucher('CHOOSE');
+    await b.attendre('retrouvé', `${ETAT}.etagere.commun?.perdu === false && ${ETAT}.ecran.cibles.some((q) => q.nom === 'morceau commun/Low tide.atelier')`); // prettier-ignore
+
+    // Laissé : ses morceaux y restent, et sortent de la liste.
+    await b.toucher('dossier partagé');
+    await b.toucher('STOP');
+    await b.attendre('laissé', `${ETAT}.etagere.commun === null && ${ETAT}.ecran.cibles.some((q) => q.nom === 'ordre NAME')`); // prettier-ignore
+    expect(la()).toHaveLength(3);
+    expect(plaintes(b)).toEqual([]);
+  });
+});
+
 describe('le temps, les réglages', () => {
   it('tempo, swing, tonalité, TAP : un geste, un « défaire » ; la lumière, l’horloge', async () => {
     const b = await ouvrirLesBras('song-temps', IPHONES.pro);
@@ -326,7 +437,7 @@ describe('aux six tailles', () => {
     });
     await poserLeJuge(b, t.bas);
     const { fautes, petites, ecrans } = await b.page<Releve>(`(async () => {
-      const { atelier, bras, ecran } = ${ETAT}, { juger, taper, images } = window;
+      const { atelier, bras, ecran, etagere } = ${ETAT}, { juger, taper, images } = window;
       const vue = async (mots, quoi) => { for (const m of mots) if (!(await taper(m))) throw new Error('pas de ' + m); await juger(quoi); };
       await vue(['le morceau'], 'le morceau');
       await vue(['réglage morceau.tempo'], 'TEMPO choisi');
@@ -337,14 +448,20 @@ describe('aux six tailles', () => {
       await juger('OPEN');
       await vue([ecran.cibles.filter((q) => q.nom.startsWith('plus ')).at(1).nom], 'un seul');
       await taper('REMOVE'); await juger('un seul, la question');
+      await taper('KEEP IT'); await taper('BACK');
+      await vue(['dossier partagé'], 'OPEN, partagé');
+      await vue(['dossier partagé'], 'le dossier');
+      etagere.commun = { ...etagere.commun, perdu: true };
+      await images(); await juger('le dossier, perdu');
+      await vue(['BACK'], 'OPEN, perdu');
       bras.fermer();
       for (const [i, tranche] of atelier.places.entries()) { bras.choisir(tranche); bras.ouvrir('plus'); await images(); await juger('MORE, bras ' + (i + 1)); bras.fermer(); }
       return window.releve;
     })()`);
     expect(fautes).toEqual([]);
     // Une ligne de la liste, à demi passée sous le bord, n'est plus entière.
-    expect(petites.filter((q) => !(q.ou === 'OPEN' && /^(?:morceau|plus) /.test(q.nom)))).toEqual([]);
-    expect(ecrans).toHaveLength(17);
+    expect(petites.filter((q) => !(q.ou.startsWith('OPEN') && /^(?:morceau|plus) /.test(q.nom)))).toEqual([]);
+    expect(ecrans).toHaveLength(21);
     expect(plaintes(b)).toEqual([]);
   });
 });

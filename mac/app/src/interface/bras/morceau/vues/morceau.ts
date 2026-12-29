@@ -126,13 +126,19 @@ const SANS_TEINTE = [1, 1, 1] as const;
 
 /** REMOVE demande : deux mots, l'un loin de l'autre. */
 export function question(X: Contexte, y: number, h: number): void {
+  const { partage } = etagere.ici;
   dessinerLesMots(
     X,
     y,
     h,
     [
       { mot: T.non, quoi: etagere.ici.nom, actes: { faire: () => (morceau.question = false) } },
-      { mot: T.oui, quoi: T.question, actes: { faire: () => void morceau.oter() } },
+      {
+        mot: T.oui,
+        quoi: partage ? T.questionPartout : T.question,
+        clair: partage,
+        actes: { faire: () => void morceau.oter() },
+      },
     ],
     1,
   );

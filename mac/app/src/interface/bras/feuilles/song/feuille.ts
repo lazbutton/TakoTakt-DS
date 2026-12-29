@@ -1,6 +1,7 @@
-// La feuille du morceau (S540) : le nom, en haut à gauche, l'ouvre. Six vues, une à la fois ; tout est dans
+// La feuille du morceau (S540) : le nom, en haut à gauche, l'ouvre. Sept vues, une à la fois ; tout est dans
 // ../../morceau/ (son LISEZMOI.md).
 import { morceau, type Vue } from '../../morceau/etat.svelte';
+import { leDossier } from '../../morceau/vues/dossier';
 import { leMorceau } from '../../morceau/vues/morceau';
 import { leNeuf } from '../../morceau/vues/neuf';
 import { laListe } from '../../morceau/vues/ouvrir';
@@ -14,6 +15,7 @@ const VUES: Readonly<Record<Vue, Page>> = {
   neuf: leNeuf,
   ouvrir: laListe,
   un: leSeul,
+  dossier: leDossier,
   partager: lePartage,
   reglages: lesReglages,
 };

@@ -62,7 +62,8 @@ export interface Releve {
   readonly petites: Petite[];
 }
 
-/** Pose dans la page de quoi juger un écran : « window.juger(ou) », et « window.releve ». */
+/** Pose dans la page de quoi juger un écran : « window.juger(ou) », et « window.releve » ;
+ * « window.mots » : ce qui est écrit sur le dernier. */
 export const poserLeJuge = (b: BrasOuverts, bas: number): Promise<unknown> =>
   b.page(`(async () => {
     const { ecran: e, atelier, bras } = ${ETAT};
@@ -89,6 +90,7 @@ export const poserLeJuge = (b: BrasOuverts, bas: number): Promise<unknown> =>
       noter = false;
       window.releve.ecrans.push(ou);
       const l = mots;
+      window.mots = l.map((m) => m.s);
       for (const m of l) {
         if (m.x < 0 || m.x + m.l > 256) dire('coupé', m.s + ' : ' + m.x.toFixed(1) + ' à ' + (m.x + m.l).toFixed(1));
         if (m.bande && (m.y < m.bande[0] - 0.3 || m.y + m.h > m.bande[0] + m.bande[1] + 0.3)) dire('coupé', m.s + ' par sa bande');

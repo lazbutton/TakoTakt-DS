@@ -26,8 +26,27 @@ export const SONG = {
   /** Un seul morceau de la liste. */
   un: { ouvrir: 'OPEN', copier: 'COPY', partager: 'SHARE', oter: 'REMOVE' },
   question: 'REMOVE IT FOR GOOD ?',
+  /** Celui du dossier partagé s'en va de tous les appareils. */
+  questionPartout: 'IT LEAVES YOUR MAC TOO',
   oui: 'YES, REMOVE',
   non: 'KEEP IT',
+
+  /** Le dossier que voit aussi le Mac (S651) : la ligne d'OPEN, puis sa vue. */
+  dossier: {
+    choisir: ['SHARED FOLDER', 'WITH YOUR MAC'],
+    ouvrir: 'SHARED',
+    gere: 'CHANGE OR STOP',
+    perdu: (nom: string): string => `${nom} IS GONE`,
+    rechoisir: 'CHOOSE IT AGAIN',
+    dit: 'NEW SONGS GO THERE TOO',
+    ditPerdu: 'YOUR OTHER SONGS ARE HERE',
+    changer: ['CHANGE', 'ANOTHER FOLDER'],
+    reprendre: ['CHOOSE', 'THE SAME OR ANOTHER'],
+    laisser: ['STOP', 'ITS SONGS STAY IN IT'],
+  },
+  /** Dans la liste : il est au Mac aussi ; il descendra d'iCloud quand on l'ouvrira. */
+  partage: 'SHARED',
+  dansICloud: 'STILL IN ICLOUD',
 
   /** SHARE. */
   partages: {
