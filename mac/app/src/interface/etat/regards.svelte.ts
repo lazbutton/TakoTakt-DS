@@ -68,8 +68,6 @@ export class Regards {
 
   /** Le spectre d'une tranche, en dB par bande ; null : on ne l'a pas. */
   spectre(tranche: number): readonly number[] | null {
-    // Un dernier était en route quand on a cessé de regarder : arrivé après coup, il resterait.
-    if (this.spectres === 0) return null;
     // Les tranches d'après le général arrivent à part (spectres_suite).
     const suite = this.m.spectresSuite;
     const courbe =
@@ -77,6 +75,9 @@ export class Regards {
         ? suite.tranches[tranche - suite.premiere]
         : this.m.spectres?.tranches[tranche];
     const points = courbe?.points;
+    // Un dernier était en route quand on a cessé de regarder : arrivé après coup, il resterait. Cela se demande en dernier :
+    // un écran qui lit ceci avant d'avoir dit qu'il regarde doit avoir lu le magasin, sinon rien ne le redessine.
+    if (this.spectres === 0) return null;
     return points === undefined || points.length === 0 ? null : points;
   }
 
