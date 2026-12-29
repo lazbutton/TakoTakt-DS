@@ -10,7 +10,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `page.ts`                             | **le contrat** d'un lieu, d'une feuille, d'un panneau, d'une bande, d'une zone : à lire d'abord                                                                  |
 | `lieux/<nom>/lieu.ts`                 | un lieu, trouvé seul : `compo`, `sound`, `mix`, `live` ; sans fichier, il est éteint                                                                             |
-| `feuilles/<nom>/feuille.ts`           | ce qui s'ouvre à la place d'un lieu (`bureau.ouvrir(nom)`) : `type`, `neuf`, `panne`, `songs` (S650)                                                             |
+| `feuilles/<nom>/feuille.ts`           | ce qui s'ouvre à la place d'un lieu (`bureau.ouvrir(nom)`) : `type`, `neuf`, `panne`, `songs` (S650), `ds` (S653)                                                |
 | `panneaux/<nom>/panneau.ts`           | le réglage, à droite : un lieu le nomme (`droite: () => 'son'`) ; COMPO nomme déjà `son` (S602)                                                                  |
 | `bandes/<nom>/bande.ts`               | ce qu'on joue, en bas : un lieu la nomme (`bas: () => 'clavier'`)                                                                                                |
 | `rec/rec.ts`                          | le rond REC de la barre (`Rec` de `page.ts`) ; sans lui, il est éteint (S614)                                                                                    |
@@ -179,6 +179,19 @@ Essais : `essais/unitaires/bureau-live.test.ts`, `essais/app/bureau-live.test.ts
 - Le dossier, les conflits, la version d'avant : `../../principal/LISEZMOI.md`, « Les morceaux et leur dossier ».
 - Un morceau de la liste se lit sans s'ouvrir, un à la fois ; celui qui est encore dans iCloud ne se lit pas : ce serait le faire descendre.
 - Les trois colonnes d'appareils de la planche `chansons` et l'envoi à la DS viennent avec S653.
+
+### DS, PHONE, MAC (S653)
+
+Trois colonnes, un rond chacune : plein, il l'a tel qu'il est ici ; vide, il en a un autre état, ou ne peut pas l'ouvrir ; un point, il ne l'a pas. `appareils.ts` les dessine.
+
+- **PHONE** dit « peut l'ouvrir », pas « l'a ouvert » : le Mac ne sait pas ce que l'iPhone a pris du dossier (`contrats/DOSSIER.md`). Plein : dans iCloud Drive, et l'app de l'iPhone lit cette version (`lisibleSurIPhone`).
+- **DS** dit ce que ce Mac lui a envoyé : `ds/registre.svelte.ts` garde la marque de chaque envoi dans le `localStorage` de l'app, pas dans le dossier partagé. Un autre Mac ne le sait pas ; un morceau repris de la DS y a un rond vide.
+
+**Vers la DS** (`feuilles/ds/`, par SEND TO DS ou par le rond d'une ligne) : les cinq places, ce que devient chacun, ce qui s'y perd. Tout vient de `versDs` (`contrats/VERS-DS.md`) : `ds/devenir.ts` le met en mots, `ds/choisir.ts` assied les bras, aucun des deux ne connaît une règle de la DS. SOUND lit la même ligne (`sound/greffons/loi.ts`). Les choix ne s'écrivent pas au morceau.
+
+**SEND** fait écrire le morceau par le moteur (`Pont.versDs`, S652). S'il en sort une perte que l'écran n'avait pas dite (plus bas, samples allégés, un son désaccordé : `ds/envoi.ts`), rien ne part : elle s'affiche, et il faut SEND ANYWAY. Un bras changé, tout se refait. L'envoi continue quand on quitte la feuille. STOP rend aussi la main pendant que le moteur prépare. Là où `Pont.versDs` manque, l'écran montre ce qui se perd et n'offre pas l'envoi. Le nom du bouton de la DS : `BOUTON_DE_LA_DS`, dans `textes/bureau-ds.ts`. `chercher(true)` ne part qu'à l'ouverture de cette feuille : macOS demande alors l'accès au réseau.
+
+Essais : `essais/unitaires/bureau-ds.test.ts`, `essais/app/bureau-ds.test.ts` (un faux envoi dans la page, par `versLaDs.brancher`).
 
 ## MIX et EXPORT (S623)
 

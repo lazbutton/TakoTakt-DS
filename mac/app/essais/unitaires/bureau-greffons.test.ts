@@ -64,14 +64,14 @@ describe('ailleurs', () => {
     const sans = faire(p, { op: 'poser_effet', tranche: MELODIE, emplacement: 0, effet: null });
     expect(ailleurs(sans, MELODIE, 8).telephone).toBe('telQuel');
   });
-  it('la DS n’a qu’un bras de chaque sorte, sans effets de l’app', () => {
+  it('la DS : ce que dit versDs, un bras de chaque sorte, sans plugin', () => {
     const p = faire(avecLui(ACCORDS), { op: 'ajouter_piste', sorte: 'melodie' }, {
       op: 'regler',
       adresse: { tranche: BASSE, rang: 0, id: 'piste.cote' },
       valeur: 0,
     }); // prettier-ignore
     const neuve = p.places.at(-1) ?? -1;
-    expect(ailleurs(p, ACCORDS).ds).toBe('sansEffets');
+    expect(ailleurs(p, ACCORDS).ds).toBe('sansLui');
     expect(ailleurs(p, BASSE).ds).toBe('telQuel');
     expect(ailleurs(p, neuve).ds).toBe('dehors');
     expect(ailleurs(p, KIT).ds).not.toBe('dehors');

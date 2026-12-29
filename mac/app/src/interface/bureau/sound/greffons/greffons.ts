@@ -10,6 +10,7 @@ import { magasin } from '../../../etat/magasin.svelte';
 import { parEditeur, type Trouve } from '../../../etat/plugins';
 import { pageDeLEffet } from '../../../pupitre/pages';
 import { GREFFONS as T } from '../../../textes/bureau-greffons';
+import { appareil, type Appareil } from '../../appareils';
 import { bureau } from '../../etat.svelte';
 import type { Contexte, Zone } from '../../page';
 import type { Case, Groupe } from '../../panneaux/reglage/groupe';
@@ -27,13 +28,11 @@ import {
   court,
   ETEINT,
   FAIBLE,
-  forme,
   largeurMot,
   lib,
   MOT,
   mot,
   trait,
-  type Teinte,
 } from '../../traits';
 import { greffes, PRES } from './etat.svelte';
 import { laLigne, lesLettres } from './imprimer';
@@ -186,13 +185,13 @@ function lesAppareils(X: Contexte, l: number): void {
   const imprime = atelier.impressions.joue(tranche);
   const ici = imprime ? null : surCeMac(p, tranche);
   const lignes: readonly (readonly [Appareil, string, string, boolean])[] = [
-    [mac, T.appareils.mac, imprime ? T.ailleurs.ecoute : (ici ?? T.ailleurs.telQuel), ici === null],
-    [telephone_, T.appareils.telephone, T.ailleurs[telephone], bien(telephone)],
-    [laDs, T.appareils.ds, T.ailleurs[ds], bien(ds)],
+    ['mac', T.appareils.mac, imprime ? T.ailleurs.ecoute : (ici ?? T.ailleurs.telQuel), ici === null],
+    ['telephone', T.appareils.telephone, T.ailleurs[telephone], bien(telephone)],
+    ['ds', T.appareils.ds, T.ailleurs[ds], bien(ds)],
   ];
   for (const [k, [glyphe, nom, dit, va]] of lignes.entries()) {
     const m = (k + 0.5) * LIGNE;
-    glyphe(E, 20, m, va ? BLANC : MOT, va ? teinte : null);
+    appareil(E, glyphe, 20, m, va ? BLANC : MOT, va ? teinte : null);
     lib(E, 42, m - 4, nom, { n: CLAIR });
     lib(E, 88, m - 4, coupe(court(dit, 40), 160, 1.5), { n: va ? BLANC : MOT });
   }
@@ -214,19 +213,7 @@ function surCeMac(p: Projet, tranche: number): string | null {
   return un.etat === 'charge' ? T.ailleurs.charge : un.etat === 'manque' ? T.ailleurs.manque : T.ailleurs.arrete;
 }
 
-// Les trois appareils et la fiche, au même trait que le reste (outils/maquettes_bureau/source/glyphes.js).
-type Appareil = (E: Contexte['E'], x: number, y: number, n: number, teinte: Teinte | null) => void;
-const Z = 0.8;
-const mac: Appareil = (E, x, y, n, teinte) => {
-  forme(E, x - 9.5 * Z, y - 8 * Z, 19 * Z, 13 * Z, n, { r: 1.6 * Z, teinte });
-  trait(E, [[x - 12 * Z, y + 7 * Z], [x + 12 * Z, y + 7 * Z]], n, { teinte }); // prettier-ignore
-};
-const telephone_: Appareil = (E, x, y, n, teinte) =>
-  forme(E, x - 5 * Z, y - 9 * Z, 10 * Z, 18 * Z, n, { r: 2.4 * Z, teinte });
-const laDs: Appareil = (E, x, y, n, teinte) => {
-  forme(E, x - 8 * Z, y - 9 * Z, 16 * Z, 9 * Z, n, { r: 2 * Z, teinte });
-  forme(E, x - 8 * Z, y, 16 * Z, 9 * Z, n, { r: 2 * Z, teinte });
-};
+// La fiche, au même trait que le reste (outils/maquettes_bureau/source/glyphes.js).
 function prise(E: Contexte['E'], x: number, y: number, n: number, z: number): void {
   const l = (P: readonly (readonly [number, number])[]): void => trait(E, P.map(([a, b]) => [x + a * z, y + b * z]), n); // prettier-ignore
   l([[-3.4, -15], [-3.4, -8]]); // prettier-ignore
