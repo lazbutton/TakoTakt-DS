@@ -13,6 +13,7 @@ import { ETABLI_PARTS } from '../../src/interface/textes/etabli-parts';
 import { ETABLI_VIE } from '../../src/interface/textes/etabli-vie';
 import { appliquer, auMorceau, valeurDe, type Projet } from '../../src/modele';
 import { ouvrirEtabli, TAILLES, toutFermerLesCoques, type EtabliOuvert } from './etabli';
+import { IPHONES, ouvrirLesBras } from './bras';
 import { laDemoReprise } from './parcours';
 
 afterEach(toutFermerLesCoques);
@@ -84,7 +85,7 @@ describe('la vie d’une app', () => {
     expect(await f.valeur(auMorceau('morceau.tempo'))).toBe(131);
   });
 
-  it('derrière, LOOP tourne sans la page ; devant, elle le reprend, et la musique ne s’est pas arrêtée', async () => {
+  it('derrière, LOOP tourne sans la page ; devant aussi, et la musique ne s’est pas arrêtée', async () => {
     const e = await ouvrirEtabli('vie-loop', TAILLES.iphone, { projet: enScenes(4) });
     await e.section('compose');
     // Sur un téléphone, COMPOSE s'ouvre sur sa grille : LOOP est à l'autre rangée.
@@ -110,6 +111,36 @@ describe('la vie d’une app', () => {
     // LOOP éteint, le morceau va son chemin.
     await e.nom(ETABLI_PARTS.boucleDit);
     await e.attendre('la scène 3', `${ETAT}.atelier.deroule.scene === 2`);
+  });
+
+  it('LOOP allumé couché, l’iPhone relevé montre les bras, et la partie tourne toujours', async () => {
+    // Ce que fait le système au retour d'une autre app : la page se voit debout.
+    const b = await ouvrirLesBras('vie-releve', IPHONES.pro, { projet: enScenes(4) });
+    await b.page(`window.brasCouche.montrer('etabli')`);
+    await b.tourner(true);
+    await b.attendre('l’établi', `${ETAT} !== undefined`);
+    await b.page(
+      `(() => { const { atelier, etabli } = ${ETAT}; etabli.aller('compose'); etabli.amener('compose', 0); window.a = atelier; atelier.lireLeMorceau(0); })()`,
+    );
+    await b.attendre('la lecture', 'window.a.deroule?.lecture === 1');
+    const loop = `document.querySelector('[aria-label="${ETABLI_PARTS.boucleDit}"]')`;
+    await b.attendre('LOOP', `${loop} !== null`);
+    await b.page(`${loop}.click()`);
+    await b.tourner(false);
+    await b.attendre('les bras', 'window.brasOuverts !== undefined');
+    // Quatre tours et plus, d'une seconde chacun.
+    const vues = await b.page<number[]>(`(async () => {
+      const vues = new Set();
+      const fin = window.brasOuverts.magasin.entendre((m) => { if (m.type === 'deroule') vues.add(m.lecture === 1 ? m.scene : -1); });
+      await new Promise((ok) => setTimeout(ok, 4500));
+      fin();
+      return [...vues];
+    })()`);
+    expect(vues).toHaveLength(1);
+    // Le LOOP de LIVE est le même : éteint là, le morceau va son chemin.
+    await b.page(`window.brasOuverts.bras.aller('scenes')`);
+    await b.toucher('LOOP');
+    await b.attendre('la suivante', `window.a.deroule.scene !== ${vues[0] ?? 0}`);
   });
 
   it('la mémoire basse derrière : les images se lâchent, et reviennent devant', async () => {

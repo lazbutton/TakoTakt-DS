@@ -114,14 +114,6 @@ export function vivreAvecLApp(
   { reveil = true, annonces = new AnnoncesDeLApp() }: { reveil?: boolean; annonces?: AnnoncesDeLApp } = {},
 ): () => void {
   let derriere = false;
-  /** Ce que le moteur tient à notre place. */
-  let tenue = 0;
-
-  function tenir(laquelle: number): void {
-    if (laquelle === tenue) return;
-    tenue = laquelle;
-    magasin.envoyer({ type: 'partie_tenue', laquelle });
-  }
 
   function vivre(moment: MomentDeVie): void {
     switch (moment) {
@@ -130,13 +122,11 @@ export function vivreAvecLApp(
         // La page n'a plus la main : tout ce que tiennent les doigts se lâche, partout, comme quand une fenêtre la perd.
         window.dispatchEvent(new Event('blur'));
         atelier.jeu.toutLacher();
-        tenir(partieQuiTourne.aTenir);
         // Les minuteries d'une page cachée dorment : rien n'attend son lot.
         magasin.presser();
         break;
       case 'devant':
         derriere = false;
-        tenir(0);
         battement.refaire();
         break;
       case 'memoire':
@@ -156,11 +146,12 @@ export function vivreAvecLApp(
     }
   }
 
+  partieQuiTourne.partout = true;
   if (reveil) annonces.dire({ dessin: 'allume-reveil', etat: {}, duree: DUREES.reveil });
   const fins = [
     pont.vie?.suivre(vivre) ?? (() => undefined),
-    // Un moteur neuf ne tient rien.
-    magasin.auChangement(() => (tenue = 0)),
+    // LOOP tient quoi que montre le téléphone, et l'app derrière : c'est le moteur qui rejoue la partie.
+    partieQuiTourne.suivre(),
     $effect.root(() => {
       $effect(() => annonces.releverLesErreurs());
       $effect(() => annonces.releverLeMoteur());
