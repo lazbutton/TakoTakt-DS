@@ -321,7 +321,8 @@ describe('isoler, par les gestes de l’écran', () => {
 
 describe('les départs d’une scène', () => {
   it('un départ de scène est au registre, dans l’ordre de l’écran', () => {
-    expect(JOUER.moment.departs).toHaveLength(3);
+    // À la mesure, à 4, à la fin du cycle, à 8 (S630).
+    expect(JOUER.moment.departs).toHaveLength(4);
     expect(valeurDe(DEMO, auMorceau('morceau.depart'))).toBe(0);
   });
 });
