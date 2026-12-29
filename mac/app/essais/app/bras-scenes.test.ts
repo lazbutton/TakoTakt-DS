@@ -359,7 +359,8 @@ describe('écrire', () => {
     const b = await ouvrir('scenes-ecrire-en-jouant', planche());
     await b.toucher('scène 4');
     await b.toucher('lecture');
-    await b.attendre('elle joue', `${ETAT}.magasin.variations?.jouent[4] === 1`);
+    // À l'arrêt déjà, le moteur dit les lettres de la scène d'où il partira : c'est la lecture qu'on attend.
+    await b.attendre('elle joue', `${ETAT}.atelier.joue && ${ETAT}.magasin.variations?.jouent[4] === 1`);
     await b.toucher('case 6.2');
     await b.attendre('la basse joue C', `${ETAT}.magasin.variations.jouent[1] === 2`);
     await b.tenir('scène 4');
