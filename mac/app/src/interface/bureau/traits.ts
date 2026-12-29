@@ -48,9 +48,9 @@ export function voyant(E: Toile, x: number, y: number, plein: boolean, teinte: T
   rond(E, x, y, 4.6, plein ? BLANC : MOT);
   if (plein) grain(E, x, y, BLANC, 2, teinte);
 }
-/** Le rond de REC : rouge quand il tourne. « n » : son gris au repos. */
-export function rondDeRec(E: Toile, x: number, y: number, tourne: boolean, n: number): void {
-  rond(E, x, y, 5, tourne ? BLANC : n, { teinte: tourne ? ROUGE : null });
+/** Le rond de REC : rouge quand il est allumé, plein quand il écrit. « n » : son gris au repos. */
+export function rondDeRec(E: Toile, x: number, y: number, tourne: boolean, n: number, attend = false): void {
+  rond(E, x, y, 5, tourne || attend ? BLANC : n, { teinte: tourne || attend ? ROUGE : null });
   if (tourne) grain(E, x, y, BLANC, 2.6, ROUGE);
 }
 

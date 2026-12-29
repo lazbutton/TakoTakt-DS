@@ -144,6 +144,10 @@ export class Souris {
 
   constructor(private readonly autour: Autour) {}
 
+  /** Le numéro du geste en cours ; null : rien n'est tenu, ou cela n'en a pas encore. */
+  get numeroTenu(): number | null {
+    return this.tenue?.numero ?? null;
+  }
   /** Le nom de ce qu'on tient ; null : rien. */
   get tient(): string | null {
     return this.tenue?.q.nom ?? null;

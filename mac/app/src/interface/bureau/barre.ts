@@ -93,8 +93,9 @@ export function barre(X: Contexte, L: number): void {
   const xr = xt - 100;
   const rec = leRec();
   const tourne = rec?.enMarche === true;
-  rondDeRec(E, xr, m, tourne, rec === null ? ETEINT : MOT);
-  lib(E, xr + 9, m - 3.5, T.rec, { n: tourne ? BLANC : rec === null ? ETEINT : MOT });
+  const attend = rec?.attend === true;
+  rondDeRec(E, xr, m, tourne, rec === null ? ETEINT : MOT, attend);
+  lib(E, xr + 9, m - 3.5, T.rec, { n: tourne || attend ? BLANC : rec === null ? ETEINT : MOT });
   if (rec !== null) X.cible(xr - 10, y, 44, h, { nom: T.rec, faire: () => rec.basculer() });
 
   for (const [xx, sens, peut, nom, faire] of [
