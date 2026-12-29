@@ -11,6 +11,7 @@ inline constexpr const char* AIDE_COMMANDES =
     "atelier-moteur --mesurer-futs <mac/sons> [--fils n]\n"
     "atelier-moteur --intensites [--fils n] < un son par ligne\n"
     "atelier-moteur --plugins [dossier…] | --sonder-plugin <x.vst3>\n"
+    "atelier-moteur --poser <cible> <pret> [empreinte] | --deplacer <de> <vers> | --conflits <dossier> <travail> | --resolus <morceau> <empreinte>…\n"
     "atelier-moteur --midi [ecouter | allumer <nom> | envoyer <nom> <octets…>]\n";
 
 // Fait la commande que nomme argv[1], si c'en est une à nous : rend vrai, et son code de sortie.

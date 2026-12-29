@@ -34,8 +34,11 @@ class Live;
 namespace batterie {
 struct EchantillonTenu;
 }
-namespace voix::osc {
+namespace voix {
+class SynthePlugin;
+namespace osc {
 struct SonDePisteTenu;
+}
 }
 
 // Un kit, prêt à jouer une piste : la batterie de la tranche 4, ou celui d'une autre piste (piste.sorte). Il se construit
@@ -73,6 +76,12 @@ public:
     // d'un projet qui se construit à côté. Rend le kit d'avant (ou celui-ci, si elle n'en veut pas), à libérer hors du fil
     // du son.
     Kit* changer_de_sorte(Kit* kit, const Contexte& ctx, const Ecoutes* ecoutes, bool rien_ne_sonne) noexcept [[clang::nonblocking]];
+    // Un synthé en plugin (voix/plugin.h) prend sa place, vide encore ; nul : il n'y en a plus. Celui qui jouait finit en 5 ms.
+    // Rend celui d'avant (ou celui-ci, si elle n'en veut pas), à libérer hors du fil du son.
+    voix::SynthePlugin* poser_synthe(voix::SynthePlugin* synthe, const Contexte& ctx, const Ecoutes* ecoutes, bool rien_ne_sonne) noexcept [[clang::nonblocking]];
+    // Au début d'un tour, avant ses événements : le plugin vient d'arriver, ou de s'en aller, et la piste passe de ses voix à
+    // lui, ou l'inverse. Ce qui la jouait finit en 5 ms ; les notes tenues ne se rejouent pas.
+    void suivre_le_synthe(const Contexte& ctx, const Ecoutes* ecoutes) noexcept [[clang::nonblocking]];
     mixage::Fader& fader() noexcept [[clang::nonblocking]] { return fader_; }
 
     // Avant rendre(), par un seul fil, dans l'ordre : un événement du tour qui vient.
@@ -121,7 +130,7 @@ public:
     void regarder(mixage::PriseSondes* prise) noexcept [[clang::nonblocking]] { prise_ = prise; }
     // Et ce qui entre dans ses effets, à côté de ce qui en sort (nulle : plus personne).
     void regarder_les_effets(mixage::PriseEffets* prise) noexcept [[clang::nonblocking]] { prise_effets_ = prise; }
-    // Ce que tiennent les places d'un emplacement qui porte un plugin (noyau/boutons.h), et les réglages qui en changent.
+    // Ce que tiennent les places d'un emplacement qui porte un plugin, ou du synthé (RANG_DU_SYNTHE) (noyau/boutons.h), et les réglages qui en changent.
     void tenir(int emplacement, const BoutonsTenus& b) noexcept [[clang::nonblocking]];
     // Ce qu'en montre l'écran Modulation, à la fin du dernier tour : chaque LFO (sa phase, de 0 à 1, négative
     // s'il ne tourne pas ; sa valeur, de −1 à 1), le suiveur, la note de la dernière voix (0 : aucune).
@@ -169,6 +178,7 @@ private:
     void appliquer(const Evenement& e) noexcept [[clang::nonblocking]];
     void faire_les_sources(const Lot& lot) noexcept [[clang::nonblocking]];
     void rendre_la_fin(const Contexte& ctx, const Ecoutes* ecoutes) noexcept [[clang::nonblocking]];
+    void passer_a(Instrument* i) noexcept [[clang::nonblocking]];
     void suivre_la_grille(int n) noexcept [[clang::nonblocking]];
     void preparer_attentes(const Contexte& ctx);
     bool est_du_son(int a, int n, bool envois) const noexcept [[clang::nonblocking]];
@@ -180,7 +190,8 @@ private:
     Table table_;
     std::unique_ptr<Instrument> instrument_;    // celui d'une piste, à elle pour toujours ; nul pour la batterie
     Kit* kit_ = nullptr;                        // elle est un kit ; à elle aussi
-    Instrument* joue_ = nullptr;                // l'un ou l'autre
+    voix::SynthePlugin* synthe_ = nullptr;      // son synthé en plugin ; à elle aussi
+    Instrument* joue_ = nullptr;                // l'un des trois
     effets::Chaine chaine_;
     mixage::Fader fader_;
     const PlanGrille* plan_ = nullptr;

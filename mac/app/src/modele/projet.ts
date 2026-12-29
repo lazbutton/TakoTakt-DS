@@ -149,6 +149,9 @@ export interface Fut {
 export interface Bus {
   readonly reglages: Reglages;
   readonly effets: readonly (Effet | null)[];
+  /** Le synthé en plugin qui joue la piste à la place de ses voix (S641) : un « plugin », comme dans un emplacement, au rang
+   * SYNTHE. Une piste d'instrument seule en a un ; absent : ses voix. */
+  readonly synthe?: Effet;
   readonly tranche: Reglages;
   readonly autres?: Reglages;
 }
@@ -181,6 +184,7 @@ export interface GardeDeSorte {
   readonly motif: Reglages;
   readonly son: Son;
   readonly effets: readonly (Effet | null)[];
+  readonly synthe?: Effet;
   /** Ses envois. */
   readonly tranche: Reglages;
   readonly ds: Reglages;
@@ -252,6 +256,8 @@ export const TRANCHES_DE_PISTE: readonly number[] = TRANCHES.filter((t) => t.sor
 export const POINTS_MAX = 256;
 /** La sorte de l'effet qui porte un plugin du Mac. */
 export const PLUGIN = 'plugin';
+/** Le rang du synthé en plugin d'une piste, à la suite de ses huit effets : l'emplacement 8 du protocole. */
+export const SYNTHE: number = NOMBRES.emplacements;
 /** Les modules qui se posent dans un emplacement. Celui des plugins n'a pas de famille : il ne se choisit pas dans la
  * liste des effets, mais en choisissant un plugin. */
 export const MODULES_DES_EFFETS: readonly Module[] = MODULES.filter((m) => m.famille !== null || m.module === PLUGIN);
@@ -411,6 +417,10 @@ export function cheminTranche(tranche: number): Chemin {
   return retour < 0 ? ['pistes', tranche] : ['retours', retour];
 }
 
+/** Le chemin d'un effet, ou du synthé d'une piste (SYNTHE). */
+export const cheminEffet = (tranche: number, rang: number): Chemin =>
+  rang === SYNTHE ? [...cheminTranche(tranche), 'synthe'] : [...cheminTranche(tranche), 'effets', rang];
+
 /** Le chemin d'un pas d'un instrument, ou d'une frappe d'un kit (rang : fût × 64 + pas). */
 export function cheminPas(tranche: number, rang: number, kit: boolean): Chemin {
   if (!kit) return ['pistes', tranche, 'pas', rang];
@@ -447,7 +457,7 @@ export function cheminReglages(r: Reglage, tranche: number, rang: number): Chemi
     case 'fut':
       return [...t, 'futs', rang, 'reglages'];
     case 'effet':
-      return [...t, 'effets', rang, 'reglages'];
+      return [...cheminEffet(tranche, rang), 'reglages'];
     case 'tranche':
       return [...t, 'tranche'];
   }
@@ -488,6 +498,16 @@ export function busDe(p: Projet, tranche: number): Bus | undefined {
   return noeudDe(p, cheminTranche(tranche)) as Bus | undefined;
 }
 
+/** Ce que porte chaque rang d'une tranche : ses huit effets, puis son synthé s'il y en a un. */
+export const etages = (b: Pick<Bus, 'effets' | 'synthe'>): readonly (Effet | null)[] =>
+  b.synthe === undefined ? b.effets : [...b.effets, b.synthe];
+
+/** Ce que porte cet emplacement, ou le synthé de la piste (SYNTHE) ; null : rien. */
+export function effetDe(p: Projet, tranche: number, rang: number): Effet | null {
+  const bus = busDe(p, tranche);
+  return (rang === SYNTHE ? bus?.synthe : bus?.effets[rang]) ?? null;
+}
+
 // --- Les plugins --------------------------------------------------------------------------------
 
 export interface PluginDuProjet {
@@ -497,15 +517,21 @@ export interface PluginDuProjet {
   readonly plugin: PluginPose;
 }
 
-/** Les plugins posés, tranche par tranche, dans l'ordre des chaînes. */
+/** Les plugins posés, tranche par tranche, dans l'ordre des chaînes ; le synthé d'une piste après ses effets. */
 export const lesPlugins = (p: Projet): readonly PluginDuProjet[] =>
-  TRANCHES.flatMap(({ n }) =>
-    (busDe(p, n)?.effets ?? []).flatMap((e, rang) => (e?.plugin ? [{ tranche: n, rang, plugin: e.plugin }] : [])),
-  );
+  TRANCHES.flatMap(({ n }) => {
+    const bus = busDe(p, n);
+    return (bus === undefined ? [] : etages(bus)).flatMap((e, rang) =>
+      e?.plugin ? [{ tranche: n, rang, plugin: e.plugin }] : [],
+    );
+  });
 
 /** Celui de cet emplacement ; undefined : il n'en porte pas. */
 export const pluginDe = (p: Projet, tranche: number, rang: number): PluginPose | undefined =>
-  busDe(p, tranche)?.effets[rang]?.plugin;
+  effetDe(p, tranche, rang)?.plugin;
+/** Une piste est-elle jouée par un synthé en plugin, ou le sera-t-elle dans un type qu'elle a quitté ? */
+export const aDesSynthes = (p: Projet): boolean =>
+  p.pistes.some((x) => x.synthe !== undefined) || lesGardes(p).some((g) => g.synthe !== undefined);
 
 /** Ce que les pistes ont laissé dans d'autres types : rien n'en joue, mais le fichier le porte. */
 const lesGardes = (p: Projet): readonly GardeDeSorte[] =>
@@ -530,7 +556,7 @@ export function placeDuReglage(id: string): number | null {
 /** Ce que pèsent les états du projet dans son fichier. */
 export const poidsDesEtats = (p: Projet): number =>
   lesPlugins(p).reduce((n, x) => n + x.plugin.etat.length, 0) +
-  lesGardes(p).reduce((n, g) => n + g.effets.reduce((m, e) => m + (e?.plugin?.etat.length ?? 0), 0), 0);
+  lesGardes(p).reduce((n, g) => n + etages(g).reduce((m, e) => m + (e?.plugin?.etat.length ?? 0), 0), 0);
 
 /** Un sample du projet, et où il est. */
 export interface SampleDuProjet {
@@ -587,6 +613,8 @@ export function lireCible(texte: string): Cible {
  */
 export function aSaPlace(r: Reglage, tranche: number, rang: number, kit: boolean): boolean {
   if (!adresseValide(r, tranche, rang)) return false;
+  // Le synthé d'une piste n'a que ses boutons, et un kit n'en a pas.
+  if (r.portee === 'effet' && rang === SYNTHE) return !kit && placeDuReglage(r.id) !== null;
   if (r.portee === 'fut' || r.portee === 'frappe') return kit;
   return !kit || (r.portee !== 'son' && r.portee !== 'pas');
 }
@@ -605,11 +633,11 @@ export function reglageVise(
   return aSaPlace(r, tranche, c.rang, kit) ? { ...c, r } : null;
 }
 
-/** L'emplacement que vise cette cible, si c'est un effet. Un effet inconnu se reconnaît au nom de sa sorte. */
+/** L'emplacement que vise cette cible, si c'est un effet, ou SYNTHE. Un effet inconnu se reconnaît au nom de sa sorte. */
 export function emplacementVise(cible: string, effets: readonly (Effet | null)[]): number | null {
   const { id, rang } = lireCible(cible);
   const r = reglageNomme(id);
-  if (rang >= NOMBRES.emplacements) return null;
+  if (rang > SYNTHE) return null;
   if (r !== undefined) return r.portee === 'effet' ? rang : null;
   return effets[rang]?.sorte === id.slice(0, id.indexOf('.')) ? rang : null;
 }

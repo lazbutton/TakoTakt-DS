@@ -20,6 +20,8 @@ import {
   auMorceau,
   BATTERIE,
   busDe,
+  etages,
+  SYNTHE,
   cheminTranche,
   deBase64,
   dessinDe,
@@ -159,18 +161,28 @@ function direLePlugin(m: Messages, tranche: number, emplacement: number, neuf: b
 }
 
 function ecartEffets(m: Messages, v: Valeur[], a: Bus, b: Bus, tranche: number, entier: boolean): void {
-  b.effets.forEach((effet, rang) => {
-    const avant = a.effets[rang] ?? null;
+  const [avants, apres] = [etages(a), etages(b)];
+  // Un synthé qui s'en va, ou qui arrive : la piste est à ses voix, ou à lui.
+  if (avants.length > apres.length) m.push({ type: 'piste_synthe', tranche, present: 0 });
+  apres.forEach((effet, rang) => {
+    const avant = avants[rang] ?? null;
     if (effet === avant) return;
     const code = codeEffet(effet);
     const change = seRepose(avant, effet);
-    if (change) m.push({ type: 'effet', tranche, emplacement: rang, sorte: code });
+    if (change && rang === SYNTHE) m.push({ type: 'piste_synthe', tranche, present: 1 });
+    else if (change) m.push({ type: 'effet', tranche, emplacement: rang, sorte: code });
     if (code === 0 || effet === null) return;
     direLePlugin(m, tranche, rang, change, avant, effet);
     v.push(...ecarts(change ? VIDE : (avant?.reglages ?? VIDE), effet.reglages, 'effet', tranche, rang, effet.sorte));
     // Allumé ou éteint se redit toujours : c'est un réglage de l'emplacement, pas de l'effet.
     const actif = reglageNomme('emplacement.actif');
-    if (change && !entier && actif !== undefined && valeurParmi(effet.reglages, actif) === actif.defaut) {
+    if (
+      change &&
+      !entier &&
+      rang !== SYNTHE &&
+      actif !== undefined &&
+      valeurParmi(effet.reglages, actif) === actif.defaut
+    ) {
       v.push({ rang, id: actif.code, valeur: actif.defaut });
     }
   });

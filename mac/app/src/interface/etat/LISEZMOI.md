@@ -2,6 +2,7 @@
 
 - `atelier.svelte.ts` : `atelier`, l'app ouverte. C'est par lui que passe un écran (voir plus bas).
 - `import.svelte.ts` : `imports`, la liste d'Importer.
+- `seul.svelte.ts` : le morceau s'enregistre seul, et se relit quand un autre appareil l'a changé (S650 ; la nouvelle fenêtre du Mac : `../bureau/LISEZMOI.md`, « Les morceaux »). Une écriture passe par `atelier.enregistrer()` ou `ecrireEnPassant()`, jamais par le pont : elles se suivent, et chacune sait la marque qu'a laissée celle d'avant.
 - `recus.ts` : le fichier que macOS donne à l'app, un double-clic dans le Finder (voir « Un fichier du Finder »).
 - `departs.ts` : les sons d'un morceau neuf, lus et donnés au modèle (`projetVide()`, `projetNeufDe(depart)`). `laisse.svelte.ts` : où l'on a laissé le dernier morceau, pour le lancement suivant (S210, `feuilles/depart/LISEZMOI.md`).
 - `accords.ts` : le nom d'un accord, ses notes, celui qui joue à un pas du morceau, comme la DS (un essai compare aux noms écrits par son code).
@@ -118,6 +119,7 @@ atelier.plugins.etat(tranche, rang, id); // « la », « charge », « manque »
 (atelier.plugins.poser(tranche, emplacement, trouve), atelier.plugins.ouvrir(tranche, emplacement)); // sa fenêtre s'ouvre d'elle-même une fois posé
 (atelier.plugins.chercher(), atelier.plugins.chercher(true), atelier.plugins.liste); // la liste du Mac ; true : « Scan again »
 atelier.plugins.muets(projet); // ceux qu'un export n'aura pas
+(atelier.plugins.synthes, atelier.plugins.poserUnSynthe(tranche, trouve)); // un synthé à la place des voix (S641) ; null : elles reviennent. Tout le reste, au rang SYNTHE
 
 // Ses boutons (S640)
 atelier.plugins.places(tranche, rang, effet); // les huit : { place, bouton, nom, valeur, la, unite, defaut, crans }, ou null

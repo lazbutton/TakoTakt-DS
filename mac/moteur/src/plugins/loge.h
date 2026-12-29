@@ -1,8 +1,9 @@
-// TakoTakt Atelier : la loge d'un plugin. Un emplacement qui porte l'effet « plugin » en a une dès qu'il est posé, vide ; le
+// TakoTakt Atelier : la loge d'un plugin. Un emplacement qui porte l'effet « plugin » en a une dès qu'il est posé, vide, et la
+// piste que joue un synthé en plugin aussi (voix/plugin.h, S641) ; le
 // fil des ordres y met un plugin, l'en change, le répare, sans que l'effet bouge de sa chaîne ni que ses réglages (le
 // mélange, allumé) repartent de rien.
 //
-// Elle est à deux : l'effet (effets/plugin.h), dans le fil du son, et le rangement (rangement.h), dans le fil des ordres.
+// Elle est à deux : l'effet (effets/plugin.h) ou le synthé, dans le fil du son, et le rangement (rangement.h), dans le fil des ordres.
 // Une porte les départage : le fil du son essaie, et si l'autre est dedans il passe son tour sans attendre.
 #pragma once
 
@@ -39,6 +40,38 @@ struct Menes {
         for (const BoutonTenu& b : boutons)
             if (b.tient && b.bouton == bouton) return true;
         return false;
+    }
+    // Ce que tiennent les places à partir du prochain lot. « avant » : ce que valaient leurs réglages, sans rien qui les mène.
+    // Un bouton lâché y reste.
+    void tenir(const BoutonsTenus& p, const double (&avant)[PLACES]) noexcept [[clang::nonblocking]] {
+        const std::array<BoutonTenu, PLACES> partants = boutons;
+        boutons = p.boutons;
+        for (std::size_t k = 0; k < PLACES; k++)
+            if (partants[k].tient && !tenu(partants[k].bouton)) laches[k] = {true, partants[k].bouton, avant[k]};
+    }
+};
+
+// Ce que joue un synthé pendant un bloc : ses notes, dans l'ordre de leurs trames, et les trois molettes (reg::molette) à chaque
+// trame, la hauteur de −1 à 1, les autres de 0 à 1.
+struct Jeu {
+    struct Note {
+        int trame = 0;
+        std::uint8_t note = 0;
+        bool part = false;                  // sinon elle finit
+        double velocite = 0;                // de 0 à 1
+        std::int32_t numero = 0;            // le même du début à la fin
+    };
+    // Bien plus qu'un tour n'en porte. Les dernières places sont aux fins de notes : aucune ne se perd.
+    static constexpr int NOTES_MAX = 1024, FINS = 128;
+    std::array<Note, NOTES_MAX> notes{};
+    int nombre = 0;
+    double molettes[3][TRAMES] = {};
+    bool ajouter(const Note& n) noexcept [[clang::nonblocking]] {
+        if (nombre >= (n.part ? NOTES_MAX - FINS : NOTES_MAX)) return false;
+        int k = nombre++;
+        for (; k > 0 && notes[static_cast<std::size_t>(k - 1)].trame > n.trame; k--) notes[static_cast<std::size_t>(k)] = notes[static_cast<std::size_t>(k - 1)];
+        notes[static_cast<std::size_t>(k)] = n;
+        return true;
     }
 };
 
@@ -86,8 +119,9 @@ public:
     // Un nombre qui change dès que ce qui est dedans repart de rien : l'emplacement le fait alors arriver comme un effet neuf.
     std::uint32_t vague() const noexcept [[clang::nonblocking]] { return vague_.load(std::memory_order_acquire); }
     double silence_s() const noexcept [[clang::nonblocking]] { return silence_s_.load(std::memory_order_relaxed); }
-    // Un bloc. Sans plugin, ou s'il n'est pas là : du silence, que l'emplacement remplace par le son d'entrée.
-    void bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes& menes) noexcept [[clang::nonblocking]];
+    // Un bloc. Sans plugin, ou s'il n'est pas là : du silence, que l'emplacement remplace par le son d'entrée. « jeu » : ce que
+    // joue un synthé. Faux : rien n'est arrivé au plugin, ni son, ni notes.
+    bool bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes& menes, const Jeu* jeu = nullptr) noexcept [[clang::nonblocking]];
     void vider() noexcept [[clang::nonblocking]];
     // L'emplacement a fini son fondu : il ne demandera plus rien avant que la loge ne rouvre.
     void s_endormir() noexcept [[clang::nonblocking]] { endormie_.store(true, std::memory_order_release); }

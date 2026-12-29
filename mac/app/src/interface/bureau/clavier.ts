@@ -13,19 +13,19 @@
 import { futDeLaTouche, noteDeLaTouche, octaveDeLaTouche } from '../ecrans/morceau/clavierMac';
 import { atelier } from '../etat/atelier.svelte';
 import { annulation } from '../etabli/defaire';
-import { ouvrirLeDepart } from '../feuilles/depart/ouvrir';
 import { exporter } from '../modes/actions';
 import { tenirLesNotes } from './bandes/jouer/bande';
 import { lesSept, quoiJouer, touches } from './bandes/jouer/touches.svelte';
 import { lire } from './barre';
 import { ecran } from './ecran.svelte';
 import { bureau } from './etat.svelte';
+import { montrerLesMorceaux } from './feuilles/songs/etat.svelte';
 
 const VELOCITE = 100;
 const lePas = (): number => atelier.magasin.position?.pas_morceau ?? 0;
 const COMMANDES: Readonly<Record<string, () => unknown>> = {
-  n: () => ouvrirLeDepart(),
-  o: () => atelier.ouvrir(),
+  n: () => montrerLesMorceaux(true),
+  o: () => montrerLesMorceaux(),
   s: () => atelier.enregistrer(),
   S: () => atelier.enregistrerSous(),
   e: () => exporter(),

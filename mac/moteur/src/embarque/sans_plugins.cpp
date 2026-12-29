@@ -1,7 +1,7 @@
 // TakoTakt Atelier : pas de plugins ici. Ce que le moteur demande à plugins/, dans l'app d'un téléphone, qui n'a ni VST3, ni
 // fenêtre à eux, ni autre programme à lancer pour les essayer.
 //
-// Un morceau du Mac qui en porte s'ouvre et joue : l'emplacement laisse passer le son, l'app apprend que le plugin manque,
+// Un morceau du Mac qui en porte s'ouvre et joue : l'emplacement laisse passer le son, une piste joue ses voix au lieu de son synthé, l'app apprend que le plugin manque,
 // comme sur un Mac qui ne l'a pas, et l'état que le morceau lui gardait se rend tel qu'il est venu.
 #include <algorithm>
 #include <cstdint>
@@ -41,9 +41,10 @@ void Loge::preparer(const Contexte& ctx) {
     frequence_ = ctx.frequence;
     hors_ligne_ = ctx.hors_ligne;
 }
-void Loge::bloc(const Contexte&, const double (&)[2][TRAMES], double (&sortie)[2][TRAMES], Menes&) noexcept [[clang::nonblocking]] {
+bool Loge::bloc(const Contexte&, const double (&)[2][TRAMES], double (&sortie)[2][TRAMES], Menes&, const Jeu*) noexcept [[clang::nonblocking]] {
     for (auto& cote : sortie)
         for (double& v : cote) v = 0;
+    return false;
 }
 void Loge::vider() noexcept [[clang::nonblocking]] {}
 std::shared_ptr<Loge> Loge::neuve() {
@@ -62,7 +63,7 @@ std::vector<std::shared_ptr<Loge>> Loge::prendre_les_neuves() {
 
 // ---- Le rangement : ce que l'app a dit, gardé pour elle.
 Rangement::Case* Rangement::de(std::uint8_t tranche, std::uint8_t emplacement) {
-    if (tranche >= TRANCHES || emplacement >= EMPLACEMENTS) return nullptr;
+    if (tranche >= TRANCHES || emplacement >= RANGS_D_EFFET) return nullptr;
     Case& c = cases_[tranche][emplacement];
     return c.loge != nullptr ? &c : nullptr;
 }
@@ -73,6 +74,11 @@ std::string Rangement::noter(const msg::Message& m, const Liste&, bool, const Di
         if (e->tranche >= TRANCHES || e->emplacement >= EMPLACEMENTS) return {};
         Case& c = cases_[e->tranche][e->emplacement] = {};
         if (e->sorte == reg::code_module::plugin && !n.empty()) c.loge = std::move(n.back());
+    } else if (const auto* y = std::get_if<msg::PisteSynthe>(&m)) {
+        auto n = Loge::prendre_les_neuves();
+        if (!est_instrument(y->tranche)) return {};
+        Case& c = cases_[y->tranche][RANG_DU_SYNTHE] = {};
+        if (y->present != 0 && !n.empty()) c.loge = std::move(n.back());
     } else if (const auto* d = std::get_if<msg::EffetDeplacer>(&m)) {
         if (d->tranche >= TRANCHES || d->de >= EMPLACEMENTS || d->vers >= EMPLACEMENTS || d->de == d->vers) return {};
         const auto de = cases_[d->tranche].begin() + d->de, vers = cases_[d->tranche].begin() + d->vers;
@@ -96,7 +102,7 @@ std::string Rangement::noter(const msg::Message& m, const Liste&, bool, const Di
 }
 
 bool Rangement::lire(std::uint8_t tranche, std::uint8_t emplacement, msg::PluginEtatDit& etat, std::string&, const Dire&) {
-    if (tranche >= TRANCHES || emplacement >= EMPLACEMENTS) return false;
+    if (tranche >= TRANCHES || emplacement >= RANGS_D_EFFET) return false;
     const Case& c = cases_[tranche][emplacement];
     if (c.loge == nullptr || c.id.empty()) return false;
     etat = {tranche, emplacement, c.id, {c.etat}};

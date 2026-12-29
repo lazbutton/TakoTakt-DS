@@ -231,9 +231,10 @@ describe('d’une fenêtre à l’autre', () => {
     expect((await noms(b)).filter((n) => /^(CANCEL|TYPE|ligne)/.test(n))).toEqual([]);
     await b.cliquer('type accords');
     await b.attendre('son premier bras', `${A}.places.length === 1 && ${ICI}.bureau.feuille === null`);
-    await b.app.demander({ faire: 'dialogues', chemins: ['abandonner'] });
+    // La feuille des morceaux, sur ses cinq départs (S650) ; avant elle, celle de la fenêtre d'avant s'y ouvrait.
     await b.app.demander({ faire: 'menu', id: 'nouveau' });
-    await b.attendre('le départ', `document.querySelector('.bureau .voile.pleine[data-feuille="depart"]') !== null`);
+    await b.attendre('le départ', `${ICI}.bureau.feuille === 'songs' && ${ICI}.chansons.neuf`);
+    await b.ou('départ Techno');
     await photo(b, 'depart');
   });
 });

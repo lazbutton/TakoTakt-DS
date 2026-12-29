@@ -189,6 +189,11 @@ export class Recents {
     return this.changer((l) => [chemin, ...l.filter((c) => c !== chemin)].slice(0, RECENTS_MAX));
   }
 
+  /** Il a changé de nom : il garde son rang. */
+  remplacer(de: string, vers: string): Promise<void> {
+    return this.changer((l) => [...new Set(l.map((c) => (c === de ? vers : c)))]);
+  }
+
   oublier(): Promise<void> {
     return this.changer(() => []);
   }

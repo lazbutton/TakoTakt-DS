@@ -22,7 +22,7 @@ struct Trouve {
 struct Paquet {
     std::string chemin;
     std::int64_t date = 0;              // celle de son contenu, en millisecondes : elle change avec lui
-    std::vector<Trouve> plugins;        // ses effets (un paquet peut n'en porter aucun)
+    std::vector<Trouve> plugins;        // ses effets et ses synthés (un paquet peut n'en porter aucun)
     std::string pourquoi;               // il ne s'est pas présenté
 };
 
@@ -78,7 +78,10 @@ private:
     std::set<std::string> soupconnes_;
 };
 
-// Est-ce un effet, d'après la catégorie et les genres d'une classe ? (Un synthé n'a pas sa place dans une chaîne.)
-bool est_un_effet(const std::string& categorie, const std::string& genres);
+// Cette classe est-elle un plugin de son, d'après sa catégorie ? Les autres (la moitié qui montre) ne se listent pas.
+inline bool est_un_plugin(const std::string& categorie) { return categorie == "Audio Module Class"; }
+// Ce qu'en disent ses genres : un effet va dans un emplacement, un synthé joue une piste (S641) ; il en est qui se disent les deux.
+inline bool est_un_synthe(const std::string& genres) { return genres.find("Instrument") != std::string::npos; }
+inline bool est_un_effet(const std::string& genres) { return genres.find("Fx") != std::string::npos || !est_un_synthe(genres); }
 
 }  // namespace atelier::plugins

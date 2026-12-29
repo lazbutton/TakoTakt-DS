@@ -144,7 +144,9 @@ public:
     // Pose l'effet de cette sorte dans un emplacement, à ses valeurs par défaut (0 : le retire).
     Suite poser_effet(std::uint8_t tranche, std::uint8_t emplacement, std::uint8_t sorte);
     Suite deplacer_effet(std::uint8_t tranche, std::uint8_t de, std::uint8_t vers);
-    // Ce que tiennent les places de l'effet « plugin » de cet emplacement. « a_ce_qui_joue » : au projet qu'on entend, même
+    // Une piste d'instrument a un synthé en plugin à la place de ses voix, dont la loge est encore vide, ou n'en a plus.
+    Suite poser_synthe(std::uint8_t tranche, bool present);
+    // Ce que tiennent les places de l'effet « plugin » de cet emplacement, ou du synthé (RANG_DU_SYNTHE). « a_ce_qui_joue » : au projet qu'on entend, même
     // pendant qu'un autre se construit (un bouton qu'on tourne dans une fenêtre).
     Suite tenir(std::uint8_t tranche, std::uint8_t emplacement, const BoutonsTenus& b, bool a_ce_qui_joue = false);
     // Pose un fil à cette place de la table de la piste (source 255 : le retire).
@@ -259,12 +261,12 @@ private:
     };
     struct Miroir {
         FilPose fils[TRANCHES][FILS];
-        std::uint8_t sortes[TRANCHES][EMPLACEMENTS] = {};
+        std::uint8_t sortes[TRANCHES][RANGS_D_EFFET] = {};
         bool cote_ds[PISTES_DE_LA_DS] = {};
         bool kits[TRANCHES] = {};           // cette piste est un kit (la batterie n'y est pas : elle l'est toujours)
     };
     struct Commande {
-        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures, sorte, echantillon, son, tenir };
+        enum class Quoi : std::uint8_t { reglage, fil, effet, deplacer, plan, molette, evenement, montage, dessin, mesures, sorte, echantillon, son, tenir, synthe };
         Quoi quoi = Quoi::reglage;
         std::uint8_t tranche = 0;
         std::uint8_t a = 0, b = 0;
@@ -274,7 +276,7 @@ private:
         Evenement evenement;
     };
     struct Dechet {
-        enum class Quoi : std::uint8_t { effet, plan, montage, dessin, kit, echantillon, son, tenir };
+        enum class Quoi : std::uint8_t { effet, plan, montage, dessin, kit, echantillon, son, tenir, synthe };
         Quoi quoi = Quoi::effet;
         void* objet = nullptr;
     };

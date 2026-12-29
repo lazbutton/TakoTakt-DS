@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   debutDeLEtagere,
+  direLesquels,
   disqueSous,
   enPetit,
   enPlume,
+  INCONNUE,
   nomDuDisque,
   placeSous,
   pochetteDe,
@@ -15,6 +17,7 @@ import {
   ranger,
   taper,
   TIENT,
+  type Disque,
   type Pochette,
 } from '../../src/interface/etabli/sections/song/lois';
 import { appliquer } from '../../src/modele';
@@ -33,6 +36,16 @@ describe('l’étagère', () => {
     expect(p.ton).toMatch(/^[A-G]#? [A-Z]{3}$/);
     expect(nomDuDisque('Été à Orléans, la nuit (final)').length).toBeLessThanOrEqual(17);
     expect(nomDuDisque('夜')).toBe('-');
+  });
+  it('deux morceaux du même nom, un dans chaque dossier : on voit lequel est lequel', () => {
+    const mis = (nom: string, partage: boolean): Disque => ({ ...INCONNUE, nom: nomDuDisque(nom), chemin: nom, partage }); // prettier-ignore
+    const noms = (...liste: Disque[]): string[] => direLesquels(liste).map((d) => d.nom);
+    expect(noms(mis('Low tide', false), mis('Low Tide', true), mis('Kelp', true))).toEqual(['HERE/LOW TIDE', 'SHARED/LOW TIDE', 'KELP']); // prettier-ignore
+    // Du même côté, un numéro les distingue déjà ; et un long nom ne pousse pas le lieu dehors.
+    expect(noms(mis('Kelp', true), mis('Kelp 2', true))).toEqual(['KELP', 'KELP 2']);
+    const longs = noms(mis('The very long night', false), mis('The very long night', true));
+    expect([longs[0]?.startsWith('HERE/THE'), longs[1]?.startsWith('SHARED/THE')]).toEqual([true, true]);
+    expect(longs.every((n) => n.length <= 17)).toBe(true);
   });
 
   it('les trois ordres ; deux morceaux au même tempo ne s’échangent pas', () => {

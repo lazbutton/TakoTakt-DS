@@ -50,6 +50,7 @@ public:
 
 private:
     void regler(std::uint8_t tranche, std::uint16_t rang, std::uint16_t id, double valeur);
+    void remettre(std::uint8_t tranche, std::uint8_t emplacement);
     template <typename Verrou>
     void verrouiller(const Verrou& v);
 
@@ -57,6 +58,7 @@ private:
     SonsDits sons_;
     std::map<std::uint8_t, msg::PisteSon> sons_des_pistes_;                                 // tranche
     std::array<std::array<std::uint8_t, EMPLACEMENTS>, TRANCHES> effets_{};
+    std::array<bool, TRANCHES> synthes_{};                                                  // les pistes que joue un synthé en plugin
     std::map<std::tuple<std::uint8_t, std::uint16_t, std::uint16_t>, double> reglages_;     // tranche, rang, id
     std::map<std::pair<std::uint8_t, std::uint16_t>, msg::Fil> fils_;
     std::map<std::pair<std::uint8_t, std::uint8_t>, msg::LfoDessin> dessins_;

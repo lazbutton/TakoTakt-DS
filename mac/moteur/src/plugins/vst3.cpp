@@ -9,6 +9,7 @@ namespace Steinberg {
 DEF_CLASS_IID(Vst::IComponent)
 DEF_CLASS_IID(Vst::IAudioProcessor)
 DEF_CLASS_IID(Vst::IEditController)
+DEF_CLASS_IID(Vst::IMidiMapping)
 DEF_CLASS_IID(Vst::IConnectionPoint)
 DEF_CLASS_IID(Vst::IComponentHandler)
 DEF_CLASS_IID(Vst::IComponentHandler2)

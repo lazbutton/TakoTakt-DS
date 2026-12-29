@@ -11,6 +11,7 @@
   import { lieux } from '../etat/lieux.svelte';
   import { live } from '../etat/live.svelte';
   import { magasin } from '../etat/magasin.svelte';
+  import { seul } from '../etat/seul.svelte';
   import { battement } from '../etabli/battement.svelte';
   import { briques } from '../etabli/briques.svelte';
   import { annulation } from '../etabli/defaire';
@@ -25,7 +26,9 @@
   import { ecran } from './ecran.svelte';
   import { bureau, LIEUX } from './etat.svelte';
   import Feuilles from './Feuilles.svelte';
+  import { chansons, montrerLesMorceaux } from './feuilles/songs/etat.svelte';
   import type { Touches } from './souris';
+  import { court } from './traits';
   import { poserUneBande, poserUneFeuille, poserUnLieu, poserUnPanneau } from './trouver.svelte';
 
   let racine: HTMLElement;
@@ -131,6 +134,17 @@
     document.addEventListener('visibilitychange', cachee);
     document.addEventListener('selectionchange', noter);
     lieux.commande = commander;
+    // Ici, le morceau s'enregistre seul (../etat/seul.svelte.ts). Changé sur un autre appareil : la colonne le dit d'un dessin.
+    const finirDEcrire = seul.commencer((quoi, nom) => {
+      if (quoi === 'separe') briques.passer('annonce-copie', { quoi: court(nom) }, 2.2);
+      else briques.passer('pieuvre-noeud', { charge: 100 }, 1.6);
+    });
+    const finirDeSuivre = chansons.suivre();
+    // Sans dernier morceau, l'app s'ouvre sur le départ d'avant : ici, c'est la feuille des morceaux qui le montre.
+    if (lieux.feuille?.nom === 'depart') {
+      lieux.fermer();
+      montrerLesMorceaux(true);
+    }
     const debrancher = ecran.brancher(canvas, voile);
     canvas.focus();
     // Le menu montre laquelle est là, et ce qu'elle sait ouvrir.
@@ -140,6 +154,7 @@
       bureauOuvert: {
         atelier,
         bureau,
+        chansons,
         ecran,
         clavier,
         touches: lesTouches,
@@ -166,6 +181,8 @@
       document.removeEventListener('visibilitychange', cachee);
       document.removeEventListener('selectionchange', noter);
       if (lieux.commande === commander) lieux.commande = null;
+      finirDEcrire();
+      finirDeSuivre();
       debrancher();
       bureau.fermer();
       Object.assign(window, { bureauOuvert: undefined });

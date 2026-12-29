@@ -10,7 +10,7 @@
 // lot. Elles n'ont aucun état : on peut les appeler de partout, même d'une variable de fichier.
 //
 // La table d'une tranche, dans l'ordre : ses réglages de rang 0 (portées son, piste, tranche,
-// général), ceux de ses huit emplacements d'effet, ses huit macros, ceux de ses huit fûts.
+// général), ceux de ses huit emplacements d'effet et de son synthé en plugin (RANG_DU_SYNTHE), ses huit macros, ceux de ses huit fûts.
 #pragma once
 
 #include <cstdint>

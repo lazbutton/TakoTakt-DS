@@ -7,6 +7,7 @@
 
 #include "batterie/echantillon.h"
 #include "voix/oscillateurs/sample.h"
+#include "voix/plugin.h"
 #include "live/filet.h"
 #include "live/live.h"
 #include "noyau/outils.h"
@@ -95,7 +96,7 @@ void Tranche::preparer(const Contexte& ctx) {
     preparer_attentes(ctx);
     if (maitre_) maitre_->preparer(ctx);
     if (attente_futs_ != nullptr) attente_futs_->preparer(4, ATTENTE_MAX, ctx.frequence);
-    for (Instrument* i : {instrument_.get(), kit_ != nullptr ? kit_->instrument.get() : nullptr}) {
+    for (Instrument* i : {instrument_.get(), kit_ != nullptr ? kit_->instrument.get() : nullptr, static_cast<Instrument*>(synthe_)}) {
         if (i == nullptr) continue;
         i->preparer(ctx);
         i->fils(plan_, fils_);
@@ -109,6 +110,7 @@ Tranche::~Tranche() {
     // Ce qui restait posé part avec elle. (Jamais dans le fil du son : une tranche se libère ailleurs.)
     delete plan_;
     delete kit_;
+    delete synthe_;
     delete attente_futs_;
     for (const Dessin* d : dessins_) delete d;
     for (const batterie::EchantillonTenu* e : echantillons_) delete e;
@@ -137,19 +139,54 @@ Kit* Tranche::changer_de_sorte(Kit* kit, const Contexte& ctx, const Ecoutes* eco
     if (!rien_ne_sonne) {
         rendre_la_fin(ctx, ecoutes);
         // (Celui d'un projet qui se construit n'a rien pris, et les voix de sa piste sont à celui qui joue.)
-        if (kit_ == nullptr) instrument_->taire();
+        if (kit_ == nullptr) joue_->taire();
+        if (joue_ == synthe_) synthe_->s_endormir();
     }
     Kit* avant = kit_;
     kit_ = kit;
-    joue_ = instrument_.get();
-    if (kit != nullptr) {
-        joue_ = kit->instrument.get();
-        if (attente_futs_ == nullptr) std::swap(attente_futs_, kit->attente);
-    }
-    joue_->fils(plan_, fils_);
-    joue_->reglages(table_.vue());
+    if (kit != nullptr && attente_futs_ == nullptr) std::swap(attente_futs_, kit->attente);
+    // (Un synthé en plugin attend le tour qui vient : suivre_le_synthe.)
+    passer_a(kit != nullptr ? kit->instrument.get() : instrument_.get());
     for (int f = 0; f < FUTS; f++) joue_->echantillon(f, echantillons_[f] != nullptr ? echantillons_[f]->son.get() : nullptr);
     return avant;
+}
+
+void Tranche::passer_a(Instrument* i) noexcept [[clang::nonblocking]] {
+    joue_ = i;
+    joue_->fils(plan_, fils_);
+    joue_->reglages(table_.vue());
+}
+
+voix::SynthePlugin* Tranche::poser_synthe(voix::SynthePlugin* synthe, const Contexte& ctx, const Ecoutes* ecoutes, bool rien_ne_sonne) noexcept [[clang::nonblocking]] {
+    if (!est_instrument(rang_) || !instrument_) return synthe;
+    voix::SynthePlugin* avant = synthe_;
+    if (avant != nullptr && joue_ == avant) {
+        if (!rien_ne_sonne) rendre_la_fin(ctx, ecoutes);
+        avant->taire();
+        passer_a(instrument_.get());
+    }
+    synthe_ = synthe;
+    table_.sorte(RANG_DU_SYNTHE, synthe != nullptr ? reg::code_module::plugin : std::uint8_t{0});
+    grille_neuve_ = true;
+    return avant;
+}
+
+void Tranche::suivre_le_synthe(const Contexte& ctx, const Ecoutes* ecoutes) noexcept [[clang::nonblocking]] {
+    if (synthe_ == nullptr || kit_ != nullptr) return;
+    const bool la = !synthe_->passe();
+    if ((joue_ == synthe_) == la) {
+        if (la) synthe_->suivre_la_loge();
+        return;
+    }
+    rendre_la_fin(ctx, ecoutes);
+    joue_->taire();
+    if (la) {
+        synthe_->suivre_la_loge();
+        passer_a(synthe_);
+    } else {
+        synthe_->s_endormir();
+        passer_a(instrument_.get());
+    }
 }
 
 const batterie::EchantillonTenu* Tranche::poser_echantillon(int fut, const batterie::EchantillonTenu* e) noexcept [[clang::nonblocking]] {
@@ -287,7 +324,8 @@ void Tranche::tenir(int emplacement, const BoutonsTenus& b) noexcept [[clang::no
         table_.lisser(premier + k, b.boutons[rang].crans == 0);
         if ((b.poser >> k & 1) != 0) table_.poser(premier + k, std::clamp(b.valeurs[rang], 0.0, 1.0), true);
     }
-    chaine_.emplacement(emplacement).tenir(b, avant);
+    if (emplacement != RANG_DU_SYNTHE) chaine_.emplacement(emplacement).tenir(b, avant);
+    else if (synthe_ != nullptr) synthe_->tenir(b, avant);
 }
 
 void Tranche::reveiller() noexcept [[clang::nonblocking]] {

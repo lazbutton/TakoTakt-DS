@@ -8,6 +8,8 @@
 //   ATELIER_FICHIER=x        macOS donne ce fichier à l'app avant qu'elle ne soit prête (un double-clic qui la lance)
 //   ATELIER_WIFI=5009        le port où l'app écoute les DS, à la boucle locale seulement (sans lui : un port libre)
 //   ATELIER_AQUARIUM=8431    celui où elle sert la page de l'iPad, de même
+//   ATELIER_DOSSIER=dossier  ce qui tient lieu d'iCloud Drive (sans lui : pas d'iCloud, et Documents est dans les données)
+//   ATELIER_APPAREIL=nom     le nom de ce Mac, que prend un morceau changé des deux côtés
 //   ATELIER_ECRANS=[[x,y,l,h]]  les écrans de l'essai : la fenêtre s'y retrouve comme au dernier lancement (sans lui :
 //                            toujours 1440 × 900, à la taille d'origine)
 //   ATELIER_RESTE=1          l'app reste ouverte après, et obéit à l'essai (voir Ordre)

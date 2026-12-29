@@ -303,6 +303,9 @@ void Moteur::recu(const msg::Message& m, std::uint16_t code) {
     } else if (const auto* ed = std::get_if<msg::EffetDeplacer>(&m)) {
         suite(atelier_.deplacer_effet(ed->tranche, ed->de, ed->vers), 2, ed->tranche, ed->de, 0);
         aux_plugins(m);
+    } else if (const auto* sy = std::get_if<msg::PisteSynthe>(&m)) {
+        suite(atelier_.poser_synthe(sy->tranche, sy->present != 0), 0, sy->tranche, RANG_DU_SYNTHE, 0);
+        aux_plugins(m);
     } else if (std::holds_alternative<msg::Plugin>(m) || std::holds_alternative<msg::PluginEtat>(m) || std::holds_alternative<msg::PluginTenir>(m) ||
                std::holds_alternative<msg::PluginEtatCharger>(m)) {
         aux_plugins(m);
@@ -889,7 +892,7 @@ void Moteur::dire_les_ondes() {
 
 bool Moteur::touche_aux_plugins(const msg::Message& m) {
     return std::visit([]<typename M>(const M&) {
-        return std::is_same_v<M, msg::ProjetDebut> || std::is_same_v<M, msg::ProjetFin> || std::is_same_v<M, msg::Effet> || std::is_same_v<M, msg::EffetDeplacer> ||
+        return std::is_same_v<M, msg::ProjetDebut> || std::is_same_v<M, msg::ProjetFin> || std::is_same_v<M, msg::Effet> || std::is_same_v<M, msg::EffetDeplacer> || std::is_same_v<M, msg::PisteSynthe> ||
                std::is_same_v<M, msg::Plugin> || std::is_same_v<M, msg::PluginEtat> || std::is_same_v<M, msg::PluginEtatCharger> || std::is_same_v<M, msg::PluginsLire> || std::is_same_v<M, msg::PluginOuvrir> ||
                std::is_same_v<M, msg::PluginFermer> || std::is_same_v<M, msg::Sortie>;
     }, m);
@@ -996,10 +999,16 @@ void Moteur::dire_les_plugins() {
     m.faits = static_cast<std::uint16_t>(std::min<std::size_t>(recherche_.faits(), 65535));
     m.total = static_cast<std::uint16_t>(std::min<std::size_t>(recherche_.total(), 65535));
     m.dossiers = lieux_.dossiers;
-    for (const plugins::Trouve& t : liste_.trouves()) m.trouves.push_back({t.id, t.nom, t.editeur, t.version, t.genres, t.chemin});
+    msg::PluginsSynthes s;
+    for (const plugins::Trouve& t : liste_.trouves()) {
+        const msg::PluginTrouve dit{t.id, t.nom, t.editeur, t.version, t.genres, t.chemin};
+        if (plugins::est_un_effet(t.genres)) m.trouves.push_back(dit);
+        if (plugins::est_un_synthe(t.genres)) s.trouves.push_back(dit);
+    }
     for (const auto& [chemin, p] : liste_.paquets())
         if (!p.pourquoi.empty()) m.refuses.push_back({chemin, p.pourquoi});
     serveur_.envoyer(m);
+    serveur_.envoyer(s);
 }
 
 int Moteur::suivre_les_plugins(int delai) {

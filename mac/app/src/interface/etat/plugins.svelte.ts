@@ -4,13 +4,14 @@
 import type { MsgPluginDit, MsgPluginPlaces, MsgPlugins, MsgPluginTourne, MsgPluginValeur } from '../../gen/protocole';
 import { REGLAGES } from '../../gen/registre';
 import {
-  busDe,
+  effetDe,
   EtatsTropLourds,
   idDeLaPlace,
   lesPlugins,
   placeDuReglage,
   PLUGIN,
   pluginDe,
+  SYNTHE,
   valeurDe,
   type Effet,
   type Operation,
@@ -93,6 +94,8 @@ export class Plugins {
   private readonly attentes = new Attentes();
   /** Ceux du Mac, tels que le moteur les a trouvés ; null : on ne les a pas demandés. */
   liste = $state.raw<MsgPlugins | null>(null);
+  /** Les synthés parmi eux (S641) : ils jouent une piste, à la place de ses voix, et ne vont pas dans un emplacement. */
+  synthes = $state.raw<readonly Trouve[]>([]);
   readonly cherche = $derived(this.liste?.cherche === 1);
 
   private readonly lectures: Lectures;
@@ -177,6 +180,12 @@ export class Plugins {
       plugin: { id: t.id, nom: t.nom, editeur: t.editeur, etat: '' },
     });
   }
+  /** Ce synthé joue la piste à la place de ses voix (« tranche » : celle d'un instrument), et sa fenêtre s'ouvrira ; null : les voix
+   * reviennent. Tout ce qui se dit d'un emplacement vaut pour lui, au rang SYNTHE. */
+  poserUnSynthe(tranche: number, t: Trouve | null): void {
+    if (t !== null) this.poser(tranche, SYNTHE, t);
+    else this.h.operer({ op: 'poser_effet', tranche, emplacement: SYNTHE, effet: null });
+  }
   /** Ouvre sa fenêtre, ou la remet devant. */
   ouvrir(tranche: number, emplacement: number): void {
     this.h.envoyer({ type: 'plugin_ouvrir', tranche, emplacement, piste: this.h.nomDe(tranche) });
@@ -205,7 +214,7 @@ export class Plugins {
     if (id === undefined || !this.h.leNotre()) return false;
     const valeur = await this.valeurDuPlugin(tranche, rang, bouton.bouton);
     // Entre-temps, un autre effet a pu venir là.
-    const e = busDe(this.h.projet(), tranche)?.effets[rang];
+    const e = effetDe(this.h.projet(), tranche, rang);
     if (valeur === null || e?.plugin?.id !== id || !this.h.leNotre()) return false;
     const libre = ou ?? placeLibre(e);
     if (libre === null || e.plugin.boutons?.some((b) => b?.bouton === bouton.bouton)) return false;
@@ -262,6 +271,9 @@ export class Plugins {
     switch (m.type) {
       case 'plugins':
         this.liste = m;
+        break;
+      case 'plugins_synthes':
+        this.synthes = m.trouves;
         break;
       case 'plugin_dit':
         this.dit(m);

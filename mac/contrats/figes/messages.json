@@ -103,6 +103,8 @@
     "64011": "plugin_boutons(u8,u8,chaine,u8,u32,u32,PluginBouton[])",
     "64012": "plugin_valeur(u8,u8,chaine,u32,f64,chaine)",
     "64013": "plugin_tourne(u8,u8,chaine,u8,u8,u32,chaine,chaine,f64,u32,f64,chaine)",
-    "64014": "spectre_effets(u8,f32[],f32[])"
+    "64014": "spectre_effets(u8,f32[],f32[])",
+    "64100": "piste_synthe(u8,u8)",
+    "64110": "plugins_synthes(PluginTrouve[])"
   }
 }

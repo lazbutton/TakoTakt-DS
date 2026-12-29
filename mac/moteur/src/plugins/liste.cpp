@@ -28,7 +28,7 @@ using outils::Json;
 constexpr const char* DOSSIERS = "ATELIER_PLUGINS";
 constexpr const char* GARDE = "ATELIER_PLUGINS_GARDE";
 constexpr const char* FICHIER = "/plugins.json";
-constexpr double VERSION = 1;
+constexpr double VERSION = 2;                       // la 1 ne gardait que les effets : ses paquets sont à regarder de nouveau
 constexpr int PROFONDEUR = 8;                       // un dossier qui se contient lui-même, par un lien, s'arrête là
 constexpr std::size_t DIT_MAX = 4u << 20;           // un moduleinfo.json fait quelques kilo-octets
 
@@ -136,11 +136,6 @@ std::vector<Paquet> parcourir(const std::vector<std::string>& dossiers) {
     return vers;
 }
 
-bool est_un_effet(const std::string& categorie, const std::string& genres) {
-    if (categorie != "Audio Module Class") return false;
-    return genres.find("Fx") != std::string::npos || genres.find("Instrument") == std::string::npos;
-}
-
 bool lire_ce_qu_il_dit(Paquet& p) {
     for (const char* ou : {"/Contents/Resources/moduleinfo.json", "/Contents/moduleinfo.json"}) {
         std::ifstream f(p.chemin + ou, std::ios::binary);
@@ -154,7 +149,7 @@ bool lire_ce_qu_il_dit(Paquet& p) {
         for (const Json& c : j["Classes"].liste) {
             std::string genres;
             for (const Json& g : c["Sub Categories"].liste) genres += (genres.empty() ? "" : "|") + g.s;
-            if (!est_un_effet(c["Category"].s, genres)) continue;
+            if (!est_un_plugin(c["Category"].s)) continue;
             std::string id = c["CID"].s;
             for (char& x : id) x = x >= 'a' && x <= 'f' ? static_cast<char>(x - 'a' + 'A') : x;
             // Une classe sans identifiant lisible : on ne s'y fie pas, il se présentera lui-même.
@@ -200,8 +195,9 @@ bool Liste::lire(const std::string& garde) {
     Json j;
     std::string pourquoi;
     // Illisible, ou d'une autre version : ce n'est qu'un cache, il se refait.
-    if (!outils::lire_json({std::istreambuf_iterator<char>(f), {}}, j, pourquoi) || j["version"].n != VERSION) return false;
-    for (const Json& p : j["paquets"].liste) {
+    if (!outils::lire_json({std::istreambuf_iterator<char>(f), {}}, j, pourquoi) || j["version"].n < 1 || j["version"].n > VERSION) return false;
+    // D'une version d'avant, on garde ceux qu'on a écartés : les recharger pourrait refaire tomber le moteur.
+    for (const Json& p : j["version"].n == VERSION ? j["paquets"].liste : std::vector<Json>{}) {
         Paquet x{p["chemin"].s, std::atoll(p["date"].s.c_str()), {}, p["pourquoi"].s};
         for (const Json& t : p["plugins"].liste) x.plugins.push_back({t["id"].s, t["nom"].s, t["editeur"].s, t["version"].s, t["genres"].s, x.chemin});
         if (!x.chemin.empty()) retenir(std::move(x));

@@ -2,25 +2,26 @@
 
 Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n'est pas à croire : elle demande par le pont (`../pont/`), et tout est vérifié ici.
 
-| Fichier                        | Quoi                                                                                                                                                     |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `principal.ts`                 | l'app : la fenêtre (barre cachée, 1440 × 900 la première fois), l'ordre de départ et d'arrêt, la page rechargée si elle plante (3 fois au plus)          |
-| `fenetre.ts`, `place.ts`       | la fenêtre retrouvée (taille, place, plein écran) et le grossissement ; `place.ts` : les lois, sans Electron                                             |
-| `mini.ts`                      | la mini-fenêtre du Pupitre : la seule que la page puisse ouvrir ; un panneau, sa place gardée                                                            |
-| `moteur.ts`                    | le moteur : lancé, surveillé, relancé, arrêté                                                                                                            |
-| `canaux.ts`                    | ce que la fenêtre peut demander, chaque argument vérifié                                                                                                 |
-| `fichiers.ts`                  | lire, écrire d'un coup, les récents ; sans Electron                                                                                                      |
-| `ds.ts`                        | la carte de la DS et les dossiers de `.sds`, `atelier-moteur --importer` ; sans Electron                                                                 |
-| `recus.ts`                     | le fichier que macOS donne à l'app (un double-clic dans le Finder) : gardé, jugé ; sans Electron                                                         |
-| `wifi.ts`, `colis.ts`          | les morceaux qu'une DS envoie par le Wi-Fi : la prise et le rangement, puis le protocole ; sans Electron                                                 |
-| `aquarium.ts`, `fil.ts`        | l'écran de l'iPad : la page servie sur le Wi-Fi, l'annonce, la prise WebSocket ; sans Electron                                                           |
-| `apercu.ts`                    | les écrans de la DS pour un `.sds`, par `atelier-apercu` ; sans Electron                                                                                 |
-| `document.ts`                  | le projet ouvert vu de l'app : le point dans le bouton rouge, la question avant de fermer ; sans Electron                                                |
-| `dialogues.ts`                 | les boîtes de dialogue de macOS                                                                                                                          |
-| `menus.ts`, `menus.gabarit.ts` | le menu de macOS : le gabarit (sans Electron, les essais appellent ses « click »), puis sa pose ; chaque commande part à la fenêtre par `menu:commande`. |
-| `securite.ts`                  | pour la page : aucune connexion, permission, navigation ni téléchargement                                                                                |
-| `telemetrie.ts`                | ce qui se remplace dans la télémétrie, avant d'aller à la fenêtre                                                                                        |
-| `mode.ts`, `essai.ts`          | le mode d'essai                                                                                                                                          |
+| Fichier                        | Quoi                                                                                                                                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `principal.ts`                 | l'app : la fenêtre (barre cachée, 1440 × 900 la première fois), l'ordre de départ et d'arrêt, la page rechargée si elle plante (3 fois au plus)                       |
+| `fenetre.ts`, `place.ts`       | la fenêtre retrouvée (taille, place, plein écran) et le grossissement ; `place.ts` : les lois, sans Electron                                                          |
+| `mini.ts`                      | la mini-fenêtre du Pupitre : la seule que la page puisse ouvrir ; un panneau, sa place gardée                                                                         |
+| `moteur.ts`                    | le moteur : lancé, surveillé, relancé, arrêté                                                                                                                         |
+| `canaux.ts`                    | ce que la fenêtre peut demander, chaque argument vérifié                                                                                                              |
+| `fichiers.ts`                  | lire, écrire d'un coup, les récents ; sans Electron                                                                                                                   |
+| `ds.ts`                        | la carte de la DS et les dossiers de `.sds`, `atelier-moteur --importer` ; sans Electron                                                                              |
+| `morceaux.ts`, `dossier.ts`    | les morceaux et leur dossier (S650) : les lire, les écrire sans écraser ce qu'un autre appareil y a mis, la version d'avant ; `dossier.ts` : ce qu'il demande à macOS |
+| `recus.ts`                     | le fichier que macOS donne à l'app (un double-clic dans le Finder) : gardé, jugé ; sans Electron                                                                      |
+| `wifi.ts`, `colis.ts`          | les morceaux qu'une DS envoie par le Wi-Fi : la prise et le rangement, puis le protocole ; sans Electron                                                              |
+| `aquarium.ts`, `fil.ts`        | l'écran de l'iPad : la page servie sur le Wi-Fi, l'annonce, la prise WebSocket ; sans Electron                                                                        |
+| `apercu.ts`                    | les écrans de la DS pour un `.sds`, par `atelier-apercu` ; sans Electron                                                                                              |
+| `document.ts`                  | le projet ouvert vu de l'app : le point dans le bouton rouge, la question avant de fermer ; sans Electron                                                             |
+| `dialogues.ts`                 | les boîtes de dialogue de macOS                                                                                                                                       |
+| `menus.ts`, `menus.gabarit.ts` | le menu de macOS : le gabarit (sans Electron, les essais appellent ses « click »), puis sa pose ; chaque commande part à la fenêtre par `menu:commande`.              |
+| `securite.ts`                  | pour la page : aucune connexion, permission, navigation ni téléchargement                                                                                             |
+| `telemetrie.ts`                | ce qui se remplace dans la télémétrie, avant d'aller à la fenêtre                                                                                                     |
+| `mode.ts`, `essai.ts`          | le mode d'essai                                                                                                                                                       |
 
 ## Le moteur
 
@@ -42,11 +43,26 @@ Il ouvre la fenêtre, tient le moteur, lit et écrit les fichiers. La fenêtre n
 ## Les fichiers
 
 - Un chemin n'est lu ou écrit que si l'app l'a donné à la fenêtre : une boîte de dialogue, une liste de la carte, les récents.
-- Un projet s'écrit à côté puis prend la place de l'ancien d'un coup. Les récents : `recents.json` dans les données de l'app, 12 au plus ; chacun dit la date de son fichier (`modifie`). `rouvrir` en remonte un en tête ; `regarder` le lit sans rien changer, et ne le rend pas bon à écrire. Le premier est celui que l'app rouvre au lancement (S210) ; après un import de plusieurs projets, c'est celui qui s'est ouvert.
+- Un projet s'écrit par `morceaux.ts` (plus bas). Les récents : `recents.json` dans les données de l'app, 12 au plus ; chacun dit la date de son fichier (`modifie`). `rouvrir` en remonte un en tête ; `regarder` le lit sans rien changer, et ne le rend pas bon à écrire. Le premier est celui que l'app rouvre au lancement (S210) ; après un import de plusieurs projets, c'est celui qui s'est ouvert.
 - L'app ne sait rien de ce qu'il y a dans un `.atelier` : elle en passe le texte, `modele/` le lit.
 - Exporter : `fichiers.exporter` demande où par une boîte, ou prend un chemin que `fichiers.destination` a donné (la feuille Exporter) : `TakoTakt` de Musique ou le dossier choisi en dernier, sous un nom libre ; un fichier confirmé dans la boîte s'écrase une fois. `deroule` : `exporter_deroule` au lieu d'`exporter`. En mode d'essai, `TakoTakt` est dans les données de l'essai.
 - Les pistes, une par fichier, avec leurs noms (`noms`) : le moteur les écrit dans un dossier caché du dossier choisi (`.export-…`), puis `ranger` (`fichiers.ts`) les renomme à la fin, avant que la page ne l'apprenne (`Moteur.retoucher`). Raté, ce dossier et, s'il est vide, celui qu'on avait fait sont retirés.
 - Rien ne lève : un échec est `{ ok: false, raison, detail }`. Les mots de chaque raison : `COQUE.fichiers` de `interface/textes/coque.ts`.
+
+## Les morceaux et leur dossier (S650)
+
+Un dossier « TakoTakt » dans iCloud Drive, que tous les appareils voient (`~/Library/Mobile Documents/com~apple~CloudDocs/`, sans droit à demander à Apple) ; sans iCloud Drive, ou si macOS le refuse à l'app, dans Documents, et la feuille des morceaux le dit. Il se fait quand la feuille s'ouvre ou qu'un morceau neuf s'écrit, jamais avant. Un morceau qui vit ailleurs y reste, et s'y enregistre de la même façon. **Tout projet se lit et s'écrit par `morceaux.ts`**, dans les deux fenêtres. La forme du dossier et la règle des deux versions, les mêmes que pour l'iPhone : `mac/contrats/DOSSIER.md`.
+
+- **La marque.** Ce que rend une lecture ou une écriture porte l'empreinte du fichier (`marque`) ; la page la redonne en l'enregistrant. Si le fichier n'est plus celui-là, le nôtre va à côté, sous son nom et celui de ce Mac (« Night Bus (MacBook de Laz) », `../pont/partage.ts`), et la page continue dans celui-là (`separe`). Effacé ou renommé ailleurs, et changé ici : il revient sous son nom. Le même changement des deux côtés n'en fait qu'un. Une divergence fait **un** morceau de plus, pas un par enregistrement : l'essai enregistre quarante fois de chaque côté et en compte deux.
+- **Le dossier qui ne répond pas** (iCloud qui retient un fichier, un disque parti) : passé huit secondes, le morceau reste dans `enregistrements/` avec son billet, et l'écriture rend `attend`. Il va à sa place dès que le dossier répond, ou au lancement d'après ; rouvert avant, c'est lui qu'on relit. Une écriture dont on n'a pas su la fin se reconnaît à sa marque : ce n'est pas une divergence.
+- **L'échange.** Vérifier puis remplacer en deux temps laisserait un autre écrire entre les deux. `atelier-moteur --poser` le fait d'un coup (`renamex_np`, sous la coordination de fichiers que demande iCloud), et rend ce qu'il a remplacé : un contenu qu'on ne connaît pas n'est jamais jeté (`moteur/src/outils/morceaux.h`). Sans atelier-moteur, la même chose, moins ce coup-là. 15 ms environ par écriture.
+- **L'app tuée.** Le morceau s'écrit d'abord en entier dans `enregistrements/` des données, avec un billet qui dit où il va ; `reprendre`, au lancement, finit ce qui restait à faire. `essais/unitaires/morceaux.test.ts` : deux apps sur le même dossier, mille écritures ; une app tuée quarante fois.
+- **La version d'avant** (`versions/` des données, sur ce Mac seul) : celle qu'on a ouverte, puis une par demi-heure de travail ; cinq par morceau, 500 Mo en tout. `revenir` échange les deux : on en revient de même.
+- **Les conflits d'iCloud.** Quand deux appareils ont changé le même morceau sans réseau, iCloud en garde un et met l'autre de côté sans le montrer. `lister` les cherche (`--conflits`) et leur donne leur place, au nom de l'appareil qui les a écrits. **Pas vérifié** : un vrai conflit d'iCloud, qu'aucun essai ne sait provoquer ; ni un morceau qui n'est pas encore descendu (`la`), reconnu à ce qu'il a une taille et rien sur le disque.
+- Avant macOS 14, un morceau pas encore descendu est un fichier `.Nom.atelier.icloud` : il ne se montre pas tant qu'il n'est pas là.
+- **Supprimer** met à la corbeille du système, jamais plus.
+- **Dans la nouvelle fenêtre, le morceau s'enregistre seul** (`interface/etat/seul.svelte.ts`) : `document.dire` porte `seul`, et l'app, en se fermant, le fait écrire sans rien demander. La question ne revient que s'il ne peut pas s'écrire, ou si la page ne répond plus depuis dix secondes. La fenêtre d'avant garde sa façon : le point, et la question.
+- **Dans un essai**, rien n'est à l'utilisateur : `ATELIER_DOSSIER` tient lieu d'iCloud Drive (sans lui, les données de l'essai tiennent lieu de Documents), `ATELIER_APPAREIL` de nom, et la corbeille est `corbeille/` des données.
 
 ## Un fichier donné par macOS (S48)
 
@@ -60,7 +76,7 @@ Un double-clic dans le Finder, un fichier glissé sur l'icône : macOS le dit pa
 
 ## Le projet ouvert
 
-- La fenêtre dit où il en est (`document.dire`) à chaque changement. Modifié, ni la croix ni ⌘Q ne ferment l'app sans demander : Enregistrer (la page le fait, et répond), Ne pas enregistrer, Annuler. La question vient d'ici, pas de la page.
+- La fenêtre dit où il en est (`document.dire`) à chaque changement. Modifié, et sauf s'il s'enregistre seul (plus haut), ni la croix ni ⌘Q ne ferment l'app sans demander : Enregistrer (la page le fait, et répond), Ne pas enregistrer, Annuler. La question vient d'ici, pas de la page.
 - Une page qui plante emporte son projet : elle se recharge sur un projet neuf. Ce qu'elle tenait au moteur lui est rendu d'ici, notes et effets du live (`rechargement.ts`).
 - Plusieurs projets importés d'un coup : `fichiers.enregistrerTous` demande un dossier et n'y remplace rien (« Démo 2 »).
 

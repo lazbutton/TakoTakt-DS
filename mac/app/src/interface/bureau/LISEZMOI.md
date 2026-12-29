@@ -10,7 +10,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `page.ts`                             | **le contrat** d'un lieu, d'une feuille, d'un panneau, d'une bande, d'une zone : à lire d'abord                                                                  |
 | `lieux/<nom>/lieu.ts`                 | un lieu, trouvé seul : `compo`, `sound`, `mix`, `live` ; sans fichier, il est éteint                                                                             |
-| `feuilles/<nom>/feuille.ts`           | ce qui s'ouvre à la place d'un lieu (`bureau.ouvrir(nom)`) : `type`, `neuf`, `panne`                                                                             |
+| `feuilles/<nom>/feuille.ts`           | ce qui s'ouvre à la place d'un lieu (`bureau.ouvrir(nom)`) : `type`, `neuf`, `panne`, `songs` (S650)                                                             |
 | `panneaux/<nom>/panneau.ts`           | le réglage, à droite : un lieu le nomme (`droite: () => 'son'`) ; COMPO nomme déjà `son` (S602)                                                                  |
 | `bandes/<nom>/bande.ts`               | ce qu'on joue, en bas : un lieu la nomme (`bas: () => 'clavier'`)                                                                                                |
 | `rec/rec.ts`                          | le rond REC de la barre (`Rec` de `page.ts`) ; sans lui, il est éteint (S614)                                                                                    |
@@ -22,7 +22,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | `dessin.ts`                           | `poserUnDessin` : un dessin du Pupitre, n'importe où, à n'importe quelle taille                                                                                  |
 | `toile.ts`, `ecran.svelte.ts`         | la toile en rectangles ; ce qui se redessine, quand, le fondu, le survol                                                                                         |
 | `barre.ts`, `colonne.ts`, `gestes.ts` | la barre du haut, les bras, ce qu'on fait d'un bras                                                                                                              |
-| `commandes.ts`, `Feuilles.svelte`     | le menu de macOS ; les feuilles d'avant (départ, import, export, réglages), posées telles quelles tant que la fenêtre n'a pas les siennes                        |
+| `commandes.ts`, `Feuilles.svelte`     | le menu de macOS ; les feuilles d'avant (import, export, réglages), posées telles quelles tant que la fenêtre n'a pas les siennes                                |
 | `Fenetre.svelte`, `quelle.svelte.ts`  | le seul composant ; laquelle des deux fenêtres                                                                                                                   |
 
 ## Poser un lieu
@@ -148,6 +148,16 @@ Un kit dont chaque pas joue une seule de ses huit tranches (`Sorte` : `tranche`)
 - **Ce qu'on tourne** s'écrit en verrous, pas après pas ; le geste fini, le son revient. Une souris dit quand elle lâche ; la molette et un bouton branché, non : 350 ms sans bouger le disent.
 - **Dans une boucle**, la tranche qu'on joue prend la place de celle qui était à ce pas.
 - **Une idée qui attend** s'en va quand on allume REC.
+
+## Les morceaux (S650)
+
+`feuilles/songs/` : `etat.svelte.ts` (`chansons` : la liste, celui qu'on regarde, ce qu'on en fait), `feuille.ts` (l'écran), `loi.ts` (les dates, le défilement). Le nom du morceau, dans la barre, l'ouvre ; ⌘O aussi, ⌘N sur les cinq départs (`montrerLesMorceaux`), et l'app sans dernier morceau.
+
+- **Le morceau s'enregistre seul** (`../etat/seul.svelte.ts`) : 1,5 s après le dernier geste, 10 s au plus quand la main ne se lève pas, avant d'en ouvrir un autre, en passant derrière, en fermant. Un morceau neuf n'a de fichier qu'à son premier changement. Le geste qu'on tient reste une seule annulation ; une prise de REC s'écrit à sa fin. Rien ne le montre, sauf « NOT SAVED » après le nom quand il n'a pas pu, ou « WAITING FOR THE FOLDER » quand iCloud ne répond pas : il est alors à l'abri dans l'app, qui peut se fermer.
+- **Changé sur un autre appareil** : relu sans arrêter la musique s'il n'a rien de neuf ici (l'histoire des annulations repart de là) ; sinon les deux restent, et l'on continue dans le sien. La colonne le dit d'un dessin.
+- Le dossier, les conflits, la version d'avant : `../../principal/LISEZMOI.md`, « Les morceaux et leur dossier ».
+- Un morceau de la liste se lit sans s'ouvrir, un à la fois ; celui qui est encore dans iCloud ne se lit pas : ce serait le faire descendre.
+- Les trois colonnes d'appareils de la planche `chansons` et l'envoi à la DS viennent avec S653.
 
 ## Dans un essai
 

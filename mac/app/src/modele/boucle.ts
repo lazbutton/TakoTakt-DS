@@ -174,6 +174,7 @@ function operation(
     nom: 'attraper',
     operations: [
       ...arriver,
+      // (Devenue un kit, elle n'a plus de synthé.)
       ...(busDe(q, tranche)?.effets ?? []).flatMap((e, emplacement): Operation[] =>
         e === null ? [] : [{ op: 'poser_effet', tranche, emplacement, effet: null }],
       ),

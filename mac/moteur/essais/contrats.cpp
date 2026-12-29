@@ -12,6 +12,7 @@
 #include "essai.h"
 #include "mesures/banc.h"
 #include "protocole_gen.h"
+#include "noyau/bloc.h"
 #include "registre_gen.h"
 #include "vecteurs_gen.h"
 
@@ -71,6 +72,9 @@ ESSAI(registre_adresses) {
     VERIFIER(reg::adresse_valide(gain, reg::tranche::general, 7));
     VERIFIER(!reg::adresse_valide(gain, reg::tranche::general, 8));
     VERIFIER(!reg::adresse_valide(gain, reg::tranche::NOMBRE, 0));
+    // Après ses huit effets, une piste d'instrument a la place de son synthé en plugin (S641) : à lui seul, et à elle seule.
+    const reg::Reglage& bouton = *reg::trouver(reg::id::plugin_bouton1);
+    for (std::uint8_t t = 0; t < reg::tranche::NOMBRE; t++) VERIFIER(reg::adresse_valide(bouton, t, 8) == est_instrument(t) && !reg::adresse_valide(bouton, t, 9) && !reg::adresse_valide(gain, t, 8));
     // Les trois pistes de plus, après le général : tout ce qu'a un instrument, et les fûts du kit qu'elle peut être (S116) ;
     // rien du général.
     VERIFIER(reg::tranche::piste6 == 8 && reg::tranche::piste8 == 10 && reg::tranche::NOMBRE == 11);

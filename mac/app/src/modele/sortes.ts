@@ -12,6 +12,7 @@ import { NOMBRES, reglage, type IdReglage } from '../gen/registre';
 import { gammeDuMorceau, noteDuDegre, type Gamme } from './oreille/gamme';
 import { aUnePiste, sorteDe, tranchePour } from './pistes';
 import {
+  etages,
   BATTERIE,
   emplacementVise,
   estUnKit,
@@ -269,8 +270,8 @@ const avecLesPerdus = (pas: readonly Pas[], partis: readonly Pas[]): readonly Pa
       });
 
 /** Cette piste, sans ce qu'elle a laissé ailleurs. */
-export const sansGardes = (piste: Piste): Piste =>
-  Object.fromEntries(Object.entries(piste).filter(([cle]) => cle !== 'gardes')) as unknown as Piste;
+export const sansGardes = (piste: Piste, ni?: 'synthe'): Piste =>
+  Object.fromEntries(Object.entries(piste).filter(([cle]) => cle !== 'gardes' && cle !== ni)) as unknown as Piste;
 
 const avecGarde = (g: Gardes, sorte: Sorte, garde: GardeDeSorte | null): Gardes => {
   const reste = Object.fromEntries(Object.entries(g).filter(([s]) => s !== sorte)) as Gardes;
@@ -316,6 +317,9 @@ export function enSorte(p: Projet, tranche: number, vers: number, sorte: Sorte, 
   const avant = piste.gardes ?? {};
   const garde = avant[sorte];
   const effets = garde?.effets ?? piste.effets;
+  // Un kit n'a pas de synthé ; d'un instrument à l'autre, il suit comme le son et les effets.
+  const synthe = kit ? undefined : garde === undefined ? piste.synthe : garde.synthe;
+  const [chaineAvant, chaine] = [etages(piste), etages({ effets, ...(synthe && { synthe }) })];
 
   const { porteur, pas: ecrits } = sesPas(piste, de);
   const siens = de === 'melodie' ? sansLeContour(ecrits, gamme) : ecrits;
@@ -325,18 +329,19 @@ export function enSorte(p: Projet, tranche: number, vers: number, sorte: Sorte, 
   let futs: readonly Fut[] = [];
   if (kit) {
     const attendent = garde?.futs ?? pisteNeuve('batterie', vers).futs;
-    futs = avecLesPas(attendent, siens, encoreVise(true, vers, piste.effets, effets), garde?.vides ?? []);
-    laisses.pas = sansLesFuts(siens, attendent, encoreVise(false, tranche, effets, piste.effets));
+    futs = avecLesPas(attendent, siens, encoreVise(true, vers, chaineAvant, chaine), garde?.vides ?? []);
+    laisses.pas = sansLesFuts(siens, attendent, encoreVise(false, tranche, chaine, chaineAvant));
     laisses.vides = vides(marque, (debut) => jouent(attendent, debut));
   } else {
     // Les effets que visent les verrous de ces pas sont ceux du type où ils ont été écrits.
-    const leurs = kitAvant && porteur !== null ? (avant[porteur]?.effets ?? piste.effets) : piste.effets;
-    const tiennent = memeEffet(leurs, effets);
+    const deLeurType = kitAvant && porteur !== null ? avant[porteur] : undefined;
+    const leurs = deLeurType === undefined ? chaineAvant : etages(deLeurType);
+    const tiennent = memeEffet(leurs, chaine);
     pas = tous(siens).map((x) => avecCeuxQuiTiennent(x, tiennent));
     if (kitAvant) {
       const laissees = porteur === null ? [] : (avant[porteur]?.vides ?? []);
-      pas = avecLesFuts(pas, piste.futs, encoreVise(false, vers, piste.effets, effets), laissees);
-      laisses.futs = sansLesPas(piste.futs, siens, encoreVise(true, tranche, leurs, piste.effets));
+      pas = avecLesFuts(pas, piste.futs, encoreVise(false, vers, chaineAvant, chaine), laissees);
+      laisses.futs = sansLesPas(piste.futs, siens, encoreVise(true, tranche, leurs, chaineAvant));
       laisses.vides = vides((debut) => jouent(piste.futs, debut), marque);
     }
     pas = avecLesPerdus(pas, garde?.verrous ?? []);
@@ -354,6 +359,7 @@ export function enSorte(p: Projet, tranche: number, vers: number, sorte: Sorte, 
       motif: parmi(piste.motif, DU_TYPE),
       son: piste.son,
       effets: piste.effets,
+      ...(piste.synthe && { synthe: piste.synthe }),
       tranche: parmi(piste.tranche, ENVOIS),
       ds: piste.ds,
       ...laisses,
@@ -362,8 +368,9 @@ export function enSorte(p: Projet, tranche: number, vers: number, sorte: Sorte, 
     });
 
   const commun = {
-    ...sansGardes(piste),
+    ...sansGardes(piste, 'synthe'),
     effets,
+    ...(synthe && { synthe }),
     pas,
     futs,
     motif: { ...sansCles(piste.motif, DU_TYPE), ...(garde?.motif ?? MOTIFS[sorte]) },

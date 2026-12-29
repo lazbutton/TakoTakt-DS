@@ -1,7 +1,7 @@
 // Écrire un fichier .atelier. Le même projet donne toujours les mêmes octets : les clés du format dans leur ordre,
 // les réglages par ordre alphabétique (connus ou non : une version plus neuve écrit donc pareil), rien de ce qui
 // est vide ou à sa valeur par défaut.
-import { aDesSonsDuLab, BATTERIE, estDeLOrigine, lesPlugins, lesSamples, SORTES } from './projet';
+import { aDesSonsDuLab, aDesSynthes, BATTERIE, estDeLOrigine, lesPlugins, lesSamples, SORTES } from './projet';
 import type {
   BoutonTenu,
   Bus,
@@ -29,6 +29,7 @@ import {
   VERSION_DES_PLUGINS,
   VERSION_DES_SAMPLES,
   VERSION_DES_SONS_DU_LAB,
+  VERSION_DES_SYNTHES,
   VERSION_SANS_KIT_DE_PLUS,
 } from './lire';
 import { aUnKit, lesPistes } from './pistes';
@@ -174,6 +175,7 @@ const fut = (f: Fut): Json =>
 
 const pairesBus = (b: Bus): Paires => [
   ['effets', liste(b.effets, ecrireEffet)],
+  ['synthe', b.synthe && ecrireEffet(b.synthe)],
   ['tranche', reglages(b.tranche)],
 ];
 const bus = (b: Bus): Json => objet([['reglages', reglages(b.reglages)], ...pairesBus(b)], b.autres);
@@ -190,6 +192,7 @@ const garde = (g: GardeDeSorte, origine: Origine | null): Json =>
       ['pas', liste(g.pas, pas)],
       ['futs', liste(g.futs, fut)],
       ['effets', liste(g.effets, ecrireEffet)],
+      ['synthe', g.synthe && ecrireEffet(g.synthe)],
       ['tranche', reglages(g.tranche)],
       ['verrous', liste(g.verrous, pas)],
       ['vides', g.vides],
@@ -222,10 +225,11 @@ function piste(p: Piste, adresse: number, origine: Origine | null): Json {
   );
 }
 
-/** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans son du Lab, sample, plugin ni kit de plus reste
+/** La version qu'écrit ce projet : la plus ancienne qui sache le lire en entier. Un projet sans synthé en plugin, son du Lab, sample, plugin ni kit de plus reste
  * donc en version 2, à l'octet près ce qu'il était, et s'ouvre encore dans l'app d'avant ; les autres, elle les refuse au
  * lieu de les perdre. */
 function versionDe(p: Projet): number {
+  if (aDesSynthes(p)) return VERSION_DES_SYNTHES;
   if (aDesSonsDuLab(p)) return VERSION_DES_SONS_DU_LAB;
   if (lesSamples(p).length > 0) return VERSION_DES_SAMPLES;
   if (lesPlugins(p).length > 0) return VERSION_DES_PLUGINS;

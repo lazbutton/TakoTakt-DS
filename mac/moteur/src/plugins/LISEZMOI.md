@@ -1,6 +1,6 @@
-# plugins : les plugins d'effet VST3 du Mac
+# plugins : les plugins VST3 du Mac
 
-Écrit par S203 ; leur fenêtre par S222 ; leurs boutons par S640. Un plugin se pose dans un emplacement d'effet comme les autres : l'effet « plugin » (`effets/plugin.*`, la sorte 89), et ici ce qui le fait tourner. Les interfaces VST3 de Steinberg sont dans `tiers/vst3/` (sa licence et sa version y sont dites) ; tout le reste est écrit ici.
+Écrit par S203 ; leur fenêtre par S222 ; leurs boutons par S640 ; les synthés par S641. Un plugin se pose dans un emplacement d'effet comme les autres : l'effet « plugin » (`effets/plugin.*`, la sorte 89), et ici ce qui le fait tourner. Les interfaces VST3 de Steinberg sont dans `tiers/vst3/` (sa licence et sa version y sont dites) ; tout le reste est écrit ici.
 
 | Fichier | Quoi |
 |---|---|
@@ -53,6 +53,28 @@ Il est dans le même processus : s'il plante, le moteur tombe, et le son s'arrê
 - **Un plugin qui se fige en jouant** (une boucle sans fin) tiendrait le fil du son pour toujours, sans que rien ne tombe : au bout de quatre secondes, la loge le désigne et fait tomber le moteur exprès (`Loge::veiller`). La suite est la même.
 - **Un plugin qui se fige** en se chargeant : l'app tue un moteur muet dix secondes. Le témoin dit seulement qu'il se chargeait, et ce n'est peut-être pas sa faute (une licence qui se demande, l'utilisateur qui quitte l'app à ce moment-là) : il a une seconde chance, et n'est écarté qu'à la suivante. L'app reçoit `plugin_dit` présence 4 juste avant chaque chargement, pour en tenir compte.
 - **À l'export**, l'autre processus tombe seul : l'export échoue, la musique continue.
+
+## Un synthé (S641)
+
+Un synthé joue une piste d'instrument à la place de ses voix. **Il a sa loge comme un effet**, au rang 8 (`RANG_DU_SYNTHE`, à la suite des huit emplacements) : le rangement, la fenêtre, l'état, les huit boutons, le témoin, l'export ne savent pas que c'en est un. Ce qui change :
+
+1. `piste_synthe` pose un `voix::SynthePlugin` (`voix/plugin.*`) dans la tranche, sa loge vide ; puis `plugin`, `plugin_etat`, `plugin_tenir` avec l'emplacement 8.
+2. `Plugin::charger(…, synthe)` veut une entrée de notes et une sortie de son. Une entrée de son reste muette. Un effet qu'on y mettrait se refuse, et le dit ; un synthé dans un emplacement d'effet aussi.
+3. **La piste ne le joue que tant qu'il est là** (`Tranche::suivre_le_synthe`, au début de chaque tour). Il se charge, il manque, il est écarté : ses voix jouent, avec son `son`. Quand l'un cède à l'autre, celui qui part finit en 5 ms et relâche tout ; les notes tenues ne se rejouent pas.
+
+**Ses notes.** `SynthePlugin` amasse celles d'un tour, chacune à sa trame, avec ce que valent ses boutons et les molettes trame par trame ; à la fin du tour le plugin les joue, et on l'entend au suivant. Ce tour et son retard à lui se rattrapent comme ceux d'un effet (`Atelier::aligner`). `Plugin::porter_les_notes` en fait des `IEventList` : un numéro par note, la même rejouée finit d'abord, une note liée commence avant que l'autre ne finisse.
+
+**Aucune ne reste.** Arrêter, « tout relâcher », une scène où la piste ne joue pas, le changer, l'ôter, un autre morceau : chaque note a sa fin. `Jeu` garde toujours de la place pour elles. Si le fil principal tient la porte de la loge, tout part au bloc suivant. Un plugin relancé (son retard change) ne se souvient de rien : `suivre_la_loge` oublie alors ce qu'on croyait tenu, même si la carte tardait et que la piste ne l'a pas vu partir.
+
+**Un pas qui verrouille un de ses boutons** le donne à la trame de la note, sans glisser, comme un réglage de la voix : `Plugin::porter` met un point juste avant et un sur la note.
+
+**Les molettes** (hauteur, modulation, toucher) vont au réglage que le synthé dit suivre (`IMidiMapping`) ; un bouton que tient une place est à elle.
+
+**Il se repose** : huit secondes de silence après sa dernière note (ou le temps qu'il dit pouvoir sonner), et plus rien ne l'appelle.
+
+**La liste** : `plugins` pour les effets, `plugins_synthes` pour les synthés, d'après leurs genres (« Fx », « Instrument ») ; qui se dit les deux est dans les deux. `plugins.json` passe à sa version 2 : celle d'avant n'avait gardé que les effets, les paquets se regardent donc une fois de nouveau ; les écartés le restent.
+
+**Ce que cela ne fait pas** : une seule sortie stéréo ; ni « note expression », ni MPE, ni changement de programme ; le « jeu » de la piste (mono, legato) et sa glisse sont à ses voix, pas au synthé.
 
 ## Ses boutons (S640)
 

@@ -51,6 +51,7 @@ import {
   type MomentDeVie,
   type Nouvelle,
 } from '../../src/pont-coque/coque';
+import { CommunDEssai } from './coque-commun.ts';
 import { attendreLaFin, vivant } from './processus.ts';
 
 const BUILD = join(import.meta.dirname, '..', '..', '..', 'build');
@@ -141,6 +142,8 @@ export interface CoqueDEssai {
   /** Ce que le navigateur garde pour la page (son localStorage). */
   donnees: string;
   systeme: SystemeDEssai;
+  /** Le dossier que les appareils partagent (S651) : l'essai y écrit comme un Mac ; la page le voit une fois choisi. */
+  commun: CommunDEssai;
   /** Exécute ce code dans la page ; rend sa valeur (une promesse est attendue). window.atelier y est. */
   page<T>(code: string): Promise<T>;
   /** Attend que cette expression de la page soit vraie, et rend sa valeur ; si elle ne vient pas, l'erreur dit « quoi ». */
@@ -294,6 +297,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
   rmSync(dossier, { recursive: true, force: true });
   const fichiers = options.reprendre?.fichiers ?? join(dossier, 'documents');
   const donnees = options.reprendre?.donnees ?? join(dossier, 'donnees');
+  const commun = options.reprendre?.commun ?? new CommunDEssai(join(dossier, 'icloud', 'TakoTakt'));
   mkdirSync(dossier, { recursive: true });
   mkdirSync(fichiers, { recursive: true });
   for (const [f, contenu] of Object.entries(options.fichiers ?? {})) {
@@ -571,6 +575,9 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
       case 'vie.prete':
         prete();
         return;
+      case 'commun.suivre':
+        commun.suivre(() => void dire({ quoi: 'commun.change' }));
+        return;
       case 'systeme.suivre':
         recusSuivis = true;
         if (attend !== null) await dire({ quoi: 'systeme.recu' });
@@ -579,6 +586,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
         break;
     }
     if (n === null) return;
+    if (String(d.quoi).startsWith('commun.')) return dire({ n, ...commun.servir(d) });
     switch (d.quoi) {
       case 'tuyau.ouvrir':
         try {
@@ -681,6 +689,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
       partages: () => [...partages],
       proposes: () => [...proposes],
     },
+    commun,
     page,
     attendre: async <T>(quoi: string, expression: string, patience = PATIENCE): Promise<T> => {
       const r = await page<{ v?: T; non?: true }>(`new Promise((ok) => {
@@ -731,6 +740,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
     fermer: () =>
       (fermee ??= (async () => {
         const moteur = lance?.processus.pid;
+        commun.fermer();
         // Le moteur d'abord : tant qu'il parle, la coque écrit à la page.
         await arreterLeMoteur();
         navigateur.kill('SIGKILL');
@@ -739,6 +749,7 @@ export async function ouvrirCoque(nom: string, options: OptionsDeCoque = {}): Pr
     tuer: () =>
       (fermee ??= (async () => {
         const moteur = lance?.processus.pid;
+        commun.fermer();
         if (lance !== null) lance.rendu = true;
         navigateur.kill('SIGKILL');
         lance?.processus.kill('SIGKILL');

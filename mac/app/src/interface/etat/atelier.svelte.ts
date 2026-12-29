@@ -43,11 +43,14 @@ import type {
   DemandeDestination,
   DemandeExport,
   Echec,
+  FichierEcrit,
   FichierLu,
   MessageDeLInterface,
   SonLu,
   Pont,
+  ProjetAEcrire,
   Recent,
+  Resultat,
 } from '../../pont/api';
 import { CADRE } from '../textes/cadre';
 import { CLAVIERS } from '../textes/claviers';
@@ -103,6 +106,9 @@ const neuf = (): Projet => avecLesMacrosDOffice(projetNeuf(''));
 /** Les messages d'un projet : le modèle n'en fait que de ceux que l'interface a le droit d'envoyer. */
 const pourLeMoteur = (m: Messages): readonly MessageDeLInterface[] => m as readonly MessageDeLInterface[];
 
+/** Pourquoi un morceau qui s'enregistre seul doit changer d'endroit. */
+const AILLEURS: readonly Echec['raison'][] = ['carte_ds', 'interdit', 'absent'];
+
 /** Ce que veut savoir celui qui tient une prise. */
 export interface Prise {
   /** Cette opération va se faire ; le morceau est encore celui d'avant elle. */
@@ -115,8 +121,10 @@ export class Atelier {
   // Le projet
   projet = $state.raw<Projet>(neuf());
   /** Son fichier ; null : il n'en a pas encore. */
-  fichier = $state.raw<{ chemin: string; nom: string } | null>(null);
+  fichier = $state.raw<{ chemin: string; nom: string; marque?: string } | null>(null);
   modifie = $state(false);
+  /** Le morceau s'enregistre seul, dans le dossier de l'app (S650, seul.svelte.ts) : rien ne se demande plus. */
+  seul = $state(false);
   aAnnuler = $state.raw<Operation | null>(null);
   aRefaire = $state.raw<Operation | null>(null);
 
@@ -271,6 +279,8 @@ export class Atelier {
         return Promise.resolve(false);
       }),
     ];
+    const ailleurs = pont.morceaux?.suivre(() => void this.relireAilleurs());
+    if (ailleurs !== undefined) fins.push(ailleurs);
     this.suivre();
     return () => {
       for (const f of fins) f();
@@ -448,7 +458,16 @@ export class Atelier {
     this.modifie = this.h.modifie;
     this.aAnnuler = this.h.aAnnuler;
     this.aRefaire = this.h.aRetablir;
-    this.pont?.document.dire({ nom: this.titre, chemin: this.fichier?.chemin ?? null, modifie: this.modifie });
+    this.direLeDocument();
+  }
+  private direLeDocument(): void {
+    const seul = this.seul ? { seul: true } : {};
+    this.pont?.document.dire({ nom: this.titre, chemin: this.fichier?.chemin ?? null, modifie: this.modifie, ...seul });
+  }
+  /** La fenêtre qu'on montre enregistre-t-elle d'elle-même ? */
+  enregistrerSeul(oui: boolean): void {
+    this.seul = oui && this.pont?.dossier !== undefined;
+    this.direLeDocument();
   }
 
   /** La piste choisie vient de s'en aller : celle qui a pris sa place, ou la dernière. La première piste d'un projet qui
@@ -628,6 +647,8 @@ export class Atelier {
   /** Le projet ouvert peut-il laisser sa place ? Demande, s'il serait perdu et qu'on n'a pas déjà dit l'abandonner. */
   async peutPartir(): Promise<boolean> {
     if (!this.modifie || this.abandonne === this.h.projet || this.pont === null) return true;
+    // Il s'écrit, sans rien demander ; s'il ne peut pas, la question vaut mieux que de le perdre.
+    if (this.seul && (await this.enregistrer())) return true;
     const quoi = await this.pont.document.quoiFaire();
     return quoi === 'enregistrer' ? this.enregistrer() : quoi === 'abandonner';
   }
@@ -643,7 +664,7 @@ export class Atelier {
     this.abandonne = null;
   }
 
-  private poser(h: Historique, fichier: { chemin: string; nom: string } | null): void {
+  private poser(h: Historique, fichier: { chemin: string; nom: string; marque?: string } | null): void {
     this.jeu.toutLacher();
     this.ecoute = null;
     this.essai = null;
@@ -707,7 +728,7 @@ export class Atelier {
     try {
       const p = lireProjet(lu.texte);
       const h = new Historique({ ...p, ecran: { ...p.ecran, ...place } });
-      this.poser(h, { chemin: lu.chemin, nom: lu.nom });
+      this.poser(h, { chemin: lu.chemin, nom: lu.nom, ...(lu.marque === undefined ? {} : { marque: lu.marque }) });
       return true;
     } catch (e) {
       if (!(e instanceof ErreurProjet)) throw e;
@@ -718,32 +739,160 @@ export class Atelier {
   }
 
   /** Écrit le projet dans son fichier, ou demande où ; vrai : c'est écrit. */
-  async enregistrer(): Promise<boolean> {
-    return this.ecrire(this.fichier?.chemin ?? null);
+  enregistrer(): Promise<boolean> {
+    return this.aSonTour(() => this.ecrire(false));
   }
-  async enregistrerSous(): Promise<boolean> {
-    return this.ecrire(null);
+  enregistrerSous(): Promise<boolean> {
+    return this.aSonTour(() => this.ecrire(true));
   }
-  private async ecrire(chemin: string | null): Promise<boolean> {
+  /** Donne un autre nom au morceau, donc à son fichier. Sans fichier encore : c'est sous ce nom qu'il en aura un. */
+  renommer(nom: string): Promise<boolean> {
+    return this.aSonTour(async () => {
+      const { fichier } = this;
+      const dossier = this.pont?.dossier;
+      if (fichier === null) {
+        this.faire({ op: 'nommer', cible: { quoi: 'projet' }, nom });
+        return true;
+      }
+      if (dossier === undefined) return false;
+      const r = await dossier.renommer(fichier.chemin, nom);
+      if (!r.ok) return this.echouer(r);
+      if (this.fichier === fichier) {
+        this.fichier = { ...fichier, chemin: r.chemin, nom: r.nom };
+        this.suivre();
+      }
+      return true;
+    });
+  }
+  /** Rouvre la version d'avant à la place de celle-ci, qui devient à son tour celle d'avant (S650). */
+  async revenir(): Promise<boolean> {
+    // Ce qu'on quitte se garde entier.
+    if (this.modifie && !(await this.enregistrer())) return false;
+    return this.aSonTour(async () => {
+      const { fichier } = this;
+      const dossier = this.pont?.dossier;
+      if (fichier === null || dossier === undefined) return false;
+      const r = await dossier.revenir(fichier.chemin);
+      if (!r.ok) return this.echouer(r);
+      return this.fichier !== fichier || this.ouvrirLe(r, this.place);
+    });
+  }
+  /** Une écriture à la fois : la suivante doit savoir où celle d'avant l'a mis, et ce qu'elle y a laissé (« marque »). */
+  private aSonTour<T>(faire: () => Promise<T>): Promise<T> {
+    const suite = this.enTrain++ === 0 ? faire() : this.ecritures.then(faire);
+    this.ecritures = suite.then(
+      () => void this.enTrain--,
+      () => void this.enTrain--,
+    );
+    return suite;
+  }
+  private ecritures: Promise<void> = Promise.resolve();
+  /** Combien d'écritures sont en route, ou attendent leur tour. */
+  private enTrain = 0;
+
+  private async ecrire(ailleurs: boolean): Promise<boolean> {
     const { pont } = this;
     if (pont === null) return false;
-    const [h, titre] = [this.h, this.titre];
+    const [h, titre, chemin] = [this.h, this.titre, ailleurs ? null : (this.fichier?.chemin ?? null)];
     // Ce que ses plugins valent maintenant ; un autre morceau ouvert pendant ce temps ne change pas celui qu'on écrit.
     const relu = this.plugins.relire();
     if (relu !== null) await relu;
     if (h === this.h) for (const [cle, valeur] of Object.entries(this.place)) h.noterEcran(cle, valeur);
     const ecrit = h.projet;
     const texte = ecrireProjet(ecrit);
-    const f = pont.fichiers;
-    const r = await (chemin === null ? f.enregistrerSous(titre, texte) : f.enregistrer(chemin, texte));
-    if (!r.ok) return this.echouer(r);
-    if (h === this.h) {
-      this.fichier = { chemin: r.chemin, nom: r.nom };
-      // Changé pendant que la boîte était ouverte : ce qui est écrit n'est déjà plus le projet.
-      if (h.projet === ecrit) h.marquerEnregistre();
-      this.suivre();
-      this.annoncer(CADRE.annonces.enregistre(r.nom));
+    const r = await (ailleurs
+      ? pont.fichiers.enregistrerSous(titre, texte)
+      : this.poserLeTexte(pont, chemin, titre, texte));
+    if (!r.ok) {
+      this.echouer(r);
+      // Le dossier ne répond pas : le morceau est à l'abri dans l'app, qui peut se fermer. Il reste à enregistrer.
+      return r.raison === 'attend';
     }
+    if (h === this.h) {
+      // Changé pendant que la boîte était ouverte : ce qui est écrit n'est déjà plus le projet.
+      this.ecritLa(r, h.projet === ecrit, false);
+      if (r.replie === true) this.annoncer(CADRE.annonces.replie(r.nom), true);
+      else this.annoncer(r.separe === true ? CADRE.annonces.separe(r.nom) : CADRE.annonces.enregistre(r.nom));
+    }
+    return true;
+  }
+  /** Là où il est ; sans fichier, dans le dossier de l'app s'il s'enregistre seul, sinon là que dit une boîte. */
+  private async poserLeTexte(
+    pont: Pont,
+    chemin: string | null,
+    titre: string,
+    texte: string,
+  ): Promise<Resultat<FichierEcrit>> {
+    const dossier = this.seul ? pont.dossier : undefined;
+    if (chemin === null)
+      return dossier === undefined ? pont.fichiers.enregistrerSous(titre, texte) : dossier.ranger(titre, texte);
+    const r = await pont.fichiers.enregistrer(chemin, texte, this.fichier?.marque);
+    // Là où il est, on n'écrit pas (la carte d'une DS, un disque en lecture seule, ou parti) : il continue dans le dossier.
+    if (r.ok || dossier === undefined || !AILLEURS.includes(r.raison)) return r;
+    return dossier.ranger(titre, texte);
+  }
+  private ecritLa(r: FichierEcrit, lui: boolean, enPassant: boolean): void {
+    this.fichier = { chemin: r.chemin, nom: r.nom, ...(r.marque === undefined ? {} : { marque: r.marque }) };
+    if (lui) this.h.marquerEnregistre(enPassant);
+    this.suivre();
+  }
+
+  /**
+   * Écrit le morceau sans qu'on le demande (seul.svelte.ts) : rien ne s'annonce, et le geste qu'on tient reste entier. Pas
+   * pendant une prise : elle s'écrit à sa fin. Rend « ecrit », « attend », ou pourquoi il n'a pas pu.
+   */
+  async ecrireEnPassant(): Promise<'ecrit' | 'separe' | 'attend' | Echec> {
+    const { pont, h } = this;
+    if (pont === null || !this.modifie || this.enTrain > 0) return 'attend';
+    if (this.prise !== null) {
+      this.aEcrire = true;
+      return 'attend';
+    }
+    return this.aSonTour(async () => {
+      const { projet } = h;
+      const texte = ecrireProjet({ ...projet, ecran: { ...projet.ecran, ...this.place } });
+      const r = await this.poserLeTexte(pont, this.fichier?.chemin ?? null, this.titre, texte);
+      if (!r.ok) return r;
+      // Un autre morceau s'est ouvert pendant ce temps : le sien est écrit, et ne le regarde plus.
+      if (h !== this.h) return 'ecrit';
+      this.ecritLa(r, h.projet === projet, true);
+      if (r.separe !== true) return 'ecrit';
+      this.annoncer(CADRE.annonces.separe(r.nom));
+      return 'separe';
+    });
+  }
+
+  /** Le morceau ouvert a-t-il changé ailleurs, sur un autre appareil ? S'il n'a rien de neuf ici, on prend ce qui y est, sans
+   * arrêter la musique. Vrai : il vient de changer. */
+  async relireAilleurs(): Promise<boolean> {
+    const { h, fichier } = this;
+    // Le dossier du Mac, ou celui que partage une coque (S651).
+    const lieu = this.pont?.dossier ?? this.pont?.morceaux;
+    const aNous = (): boolean => h === this.h && this.fichier === fichier && !this.modifie && this.enTrain === 0;
+    const libre = (): boolean => aNous() && this.prise === null && this.ecoute === null;
+    if (lieu === undefined || fichier?.marque === undefined || !libre()) return false;
+    const avant = h.projet;
+    const r = await lieu.relire(fichier.chemin, fichier.marque);
+    // Il a pu changer ici pendant la lecture : c'est alors en l'écrivant qu'on verra qu'il y en a deux.
+    if (!r.ok || r.lu === null || !libre() || h.projet !== avant) return false;
+    let projet: Projet;
+    try {
+      projet = lireProjet(r.lu.texte);
+    } catch (e) {
+      if (!(e instanceof ErreurProjet)) throw e;
+      console.warn(`${r.lu.nom} : ${e.message}`);
+      return false;
+    }
+    void this.pont?.dossier?.garderAvant(fichier.chemin, ecrireProjet(avant));
+    this.finirEssai();
+    this.h = new Historique({ ...projet, ecran: { ...projet.ecran, ...this.place } });
+    this.fichier = {
+      chemin: r.lu.chemin,
+      nom: r.lu.nom,
+      ...(r.lu.marque === undefined ? {} : { marque: r.lu.marque }),
+    };
+    this.dire(compilerEcart(avant, this.h.projet));
+    this.annoncer(CADRE.annonces.relu(r.lu.nom));
     return true;
   }
 
@@ -761,13 +910,26 @@ export class Atelier {
     if (premier === undefined || this.pont === null) return false;
     if (projets.length === 1) return this.ouvrirImporte(premier);
     if (!(await this.peutPartir())) return false;
-    const r = await this.pont.fichiers.enregistrerTous(
-      projets.map((p) => ({ nom: p.nom === '' ? CADRE.sansTitre : p.nom, texte: ecrireProjet(p) })),
-    );
+    const aEcrire = projets.map((p) => ({ nom: p.nom === '' ? CADRE.sansTitre : p.nom, texte: ecrireProjet(p) }));
+    const r = await (this.seul ? this.rangerTous(aEcrire) : this.pont.fichiers.enregistrerTous(aEcrire));
     if (!r.ok) return this.echouer(r);
     this.poser(new Historique(premier), r.fichiers[0] ?? null);
     this.annoncer(CADRE.annonces.importes(projets.length, r.dossier));
     return true;
+  }
+
+  /** Tous dans le dossier des morceaux, le premier en dernier : c'est lui qu'on rouvrira. */
+  private async rangerTous(
+    projets: readonly ProjetAEcrire[],
+  ): Promise<Resultat<{ dossier: string; fichiers: FichierEcrit[] }>> {
+    const fichiers: FichierEcrit[] = [];
+    for (const p of [...projets].reverse()) {
+      const r = await this.pont?.dossier?.ranger(p.nom, p.texte);
+      if (r === undefined) break;
+      if (!r.ok) return r;
+      fichiers.unshift(r);
+    }
+    return { ok: true, dossier: 'TakoTakt', fichiers };
   }
 
   /** Exporte un tour en WAV, tel qu'on l'entend (ce qui est coupé n'y est pas) : le morceau, ou un fichier par piste,

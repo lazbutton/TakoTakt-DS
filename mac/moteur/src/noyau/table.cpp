@@ -80,7 +80,7 @@ void Table::lisser(int port, bool oui) noexcept [[clang::nonblocking]] {
 }
 
 void Table::sorte(int emplacement, std::uint8_t sorte) noexcept [[clang::nonblocking]] {
-    if (emplacement < 0 || emplacement >= EMPLACEMENTS) return;
+    if (emplacement < 0 || emplacement >= RANGS_D_EFFET) return;
     sortes_[emplacement] = sorte;
     const int debut = nb_piste_ + emplacement * ports::PAR_EMPLACEMENT;
     for (int n = 0; n < ports::PAR_EMPLACEMENT; n++) {

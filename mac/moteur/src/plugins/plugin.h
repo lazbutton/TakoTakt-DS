@@ -58,13 +58,15 @@ struct Touche {
 
 class Plugin {
 public:
-    // Charge ce plugin et l'allume ; nul, et pourquoi (en anglais, pour l'écran).
-    static std::unique_ptr<Plugin> charger(const Trouve& lequel, double frequence, bool hors_ligne, std::string& pourquoi);
+    // Charge ce plugin et l'allume ; nul, et pourquoi (en anglais, pour l'écran). « synthe » : pour qu'il joue des notes (S641) ;
+    // il lui faut alors une entrée de notes, et non plus une entrée de son.
+    static std::unique_ptr<Plugin> charger(const Trouve& lequel, double frequence, bool hors_ligne, std::string& pourquoi, bool synthe = false);
     ~Plugin();
     Plugin(const Plugin&) = delete;
     Plugin& operator=(const Plugin&) = delete;
 
     const Trouve& lequel() const { return lequel_; }
+    bool synthe() const { return synthe_; }
 
     // ---- Le fil principal, pendant qu'aucun bloc ne passe.
     // À cette fréquence. Ce qui sonnait se perd.
@@ -131,8 +133,8 @@ public:
 
     // ---- Le fil du son.
     // Un bloc, de « entree » à « sortie ». Faux : ce qu'il a rendu n'est pas du son, ou il a levé une exception.
-    // « menes » : ce que mènent les places ; nul : elles se taisent.
-    bool bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes* menes) noexcept [[clang::nonblocking]];
+    // « menes » : ce que mènent les places ; nul : elles se taisent. « jeu » : ce que joue un synthé ; nul : aucune note.
+    bool bloc(const Contexte& ctx, const double (&entree)[2][TRAMES], double (&sortie)[2][TRAMES], Menes* menes, const Jeu* jeu = nullptr) noexcept [[clang::nonblocking]];
     // Oublie son passé : ses lignes à retard, ses filtres.
     void vider() noexcept [[clang::nonblocking]];
 
@@ -181,7 +183,7 @@ private:
         int nombre() const { return static_cast<int>(bus.size()); }
     };
 
-    explicit Plugin(Trouve lequel);
+    Plugin(Trouve lequel, bool synthe);
     // Il dit de lui-même que son état a changé. Juste après qu'on lui en a donné un, ce n'est que l'écho de celui-là, souvent
     // rendu plus tard par la boucle du fil principal : l'app croirait à un geste, et une annulation s'annulerait elle-même.
     void il_dit_avoir_change();
@@ -192,8 +194,11 @@ private:
     void allumer();
     template <typename F>
     bool franchir(const F& f) noexcept [[clang::nonblocking]];
-    void passer(const Contexte& ctx, int trames, Menes* menes);
-    void porter(Menes& menes, int trames);
+    void passer(const Contexte& ctx, int trames, Menes* menes, const Jeu* jeu = nullptr);
+    void porter(Menes& menes, int trames, const Jeu* jeu);
+    void porter_les_notes(const Contexte& ctx, const Jeu& jeu);
+    void porter_les_molettes(const Jeu& jeu, int trames, const Menes* menes);
+    void chercher_les_molettes();
     int place_de(std::uint32_t bouton) const;
     void noter_la_touche(std::uint32_t bouton, int place, bool geste);
     void relire_les_valeurs(std::uint8_t menees);
@@ -220,7 +225,17 @@ private:
     std::array<double, TRAMES> muet_{}, perdu_{};         // les autres entrées, les autres sorties
     Bus entrees_, sorties_;
     Changements vers_lui_, de_lui_;
-    AucunEvenement notes_, notes_rendues_;
+    const bool synthe_;
+    Notes notes_;
+    AucunEvenement notes_rendues_;
+    // Les trois molettes d'un clavier (reg::molette) : le réglage que chacune mène chez ce synthé, s'il en a dit un, et ce qu'elle
+    // lui a dit en dernier, de 0 à 1.
+    struct Molette {
+        bool la = false;
+        vst::ParamID id = 0;
+        double dite = 0;
+    };
+    std::array<Molette, 3> molettes_{};
     vst::ProcessContext ou_en_est_{};
 
     // À qui tient la porte de la loge : ce qu'il a reçu de chaque place.

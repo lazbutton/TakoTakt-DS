@@ -50,6 +50,9 @@ inline constexpr int INSTRUMENTS = PISTES - 1;
 
 inline constexpr int FUTS = 8;
 inline constexpr int EMPLACEMENTS = 8;
+// Le synthé en plugin d'une piste (S641) a sa place à la suite de ses effets : même portée, un rang de plus.
+inline constexpr int RANG_DU_SYNTHE = EMPLACEMENTS;
+inline constexpr int RANGS_D_EFFET = EMPLACEMENTS + 1;
 inline constexpr int VOIX = 32;             // à partager entre les sept pistes d'instrument
 inline constexpr int SOURCES = 24;          // les numéros des sources de modulation vont de 0 à 23
 

@@ -2,6 +2,8 @@
 
 Les oscillateurs (S10, `oscillateurs/`), les filtres (S11, `filtres/`), les enveloppes, les LFO et la grille (S12, `enveloppes/`, `lfo/`, `modulation/`) : tous faits, chacun avec son `LISEZMOI.md`, ses mesures et ce qu'il dit de la DS. L'ossature (S06) a écrit le cadre et un exemple de chaque : **un module s'écrit contre une interface, s'inscrit, se mesure, sans toucher à aucun fichier commun.**
 
+Une piste peut aussi être jouée par un synthé en plugin (S641) : `plugin.*`, l'autre `Instrument`, qui passe ses notes à `../plugins/`. Le mode d'emploi : `../plugins/LISEZMOI.md`, « Un synthé ».
+
 ## Ce que fait une voix, dans l'ordre (`synthe.cpp`, `Voix::rendre`)
 
 1. Sa hauteur : la note, le glissé (`melange.glisse`, tout droit ou en exponentielle : `melange.glisse_loi`), la molette (`ampli.molette`) → `lot.hauteur[i]`, en demi-tons (60 = C3, 69 = 440 Hz).

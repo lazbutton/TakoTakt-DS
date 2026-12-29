@@ -1,7 +1,7 @@
 // Pour les essais : l'état qu'un moteur tire des messages, d'après messages.json, sans rien savoir du projet.
 import { reglage, SOURCE_AUCUNE, reglageDeCode } from '../../gen/registre';
 import { coder, decoder, type MessageVersMoteur } from '../../gen/protocole';
-import { BATTERIE, idDeLaPlace, versBase64 } from '../projet';
+import { BATTERIE, idDeLaPlace, SYNTHE, versBase64 } from '../projet';
 
 /** Ce que le protocole ne dit pas du message fil : garde-t-il les réglages de la place, ou les remet-il par défaut ?
  * Les messages doivent mener au même état dans les deux cas. */
@@ -85,6 +85,16 @@ export class FauxMoteur {
       }
       case 'reglage':
         this.regler(m.tranche, m.rang, m.id, m.valeur);
+        break;
+      case 'piste_synthe':
+        if (m.tranche === BATTERIE || m.tranche === 5 || m.tranche === 6 || m.tranche === 7)
+          throw new Error(`${m.tranche} : pas une piste d'instrument`);
+        this.un({
+          type: 'effet',
+          tranche: m.tranche,
+          emplacement: SYNTHE,
+          sorte: m.present === 0 ? 0 : reglage('plugin.melange').codeModule,
+        });
         break;
       case 'effet':
         this.oublier(`${m.tranche}/${m.emplacement}/effet/`);
