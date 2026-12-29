@@ -28,6 +28,7 @@
   import { jeu } from './compo/jeu.svelte';
   import { ecran } from './ecran.svelte';
   import { bureau, LIEUX } from './etat.svelte';
+  import { versLaDs } from './feuilles/ds/etat.svelte';
   import Feuilles from './Feuilles.svelte';
   import { chansons, montrerLesMorceaux } from './feuilles/songs/etat.svelte';
   import { suivreLesTypes } from './sound/comparer';
@@ -163,6 +164,7 @@
         atelier,
         bureau,
         chansons,
+        versLaDs,
         ecran,
         clavier,
         touches: lesTouches,

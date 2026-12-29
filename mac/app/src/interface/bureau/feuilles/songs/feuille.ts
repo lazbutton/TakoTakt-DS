@@ -1,11 +1,14 @@
-// Les morceaux (S650) : la liste, celui qu'on regarde, et ce qu'on en fait. La planche `mac/maquettes/bureau/chansons.png`,
-// moins ses trois colonnes d'appareils, qui viendront avec l'envoi à la DS (S653). Le nom du morceau, dans la barre, l'ouvre.
+// Les morceaux (S650, S653) : la liste, où en est chacun sur la DS, le téléphone et le Mac, celui qu'on regarde, et ce qu'on
+// en fait. La planche `mac/maquettes/bureau/chansons.png`. Le nom du morceau, dans la barre, l'ouvre.
 import { atelier } from '../../../etat/atelier.svelte';
 import { lieux } from '../../../etat/lieux.svelte';
 import { INCONNUE, nomDuDisque, TIENT } from '../../../etabli/sections/song/lois';
 import { importer } from '../../../modes/actions';
 import { BUREAU_MORCEAUX as T } from '../../../textes/bureau-morceaux';
 import { poserUnDessin } from '../../dessin';
+import { VERS_LA_DS as T_DS } from '../../../textes/bureau-ds';
+import { appareil, presence, type Appareil } from '../../appareils';
+import { ditDeLaDs, ditDuTelephone } from '../../ds/devenir';
 import { bureau } from '../../etat.svelte';
 import type { Contexte, Lieu, Zone } from '../../page';
 import type { Boite } from '../../place';
@@ -33,7 +36,13 @@ import { chansons, DEPARTS, type Ligne } from './etat.svelte';
 import { leJour, leMoment } from './loi';
 
 /** Le panneau de droite, l'air avant lui ; une ligne ; ce qui est au-dessus et au-dessous de la liste. */
-const [DROITE, AIR, LIGNE, TETE, PIED] = [300, 40, 40, 34, 40] as const;
+const [DROITE, AIR, LIGNE, TETE, PIED] = [300, 40, 40, 66, 40] as const;
+/** Où sont les trois colonnes, en part de la liste. */
+const COLONNES: readonly (readonly [Appareil, number])[] = [
+  ['ds', 0.62],
+  ['telephone', 0.79],
+  ['mac', 0.95],
+];
 /** Un nom à l'écran : la police n'a que des capitales, sans accent. */
 const net = (s: string): string => court(s, 60);
 
@@ -65,11 +74,18 @@ export const feuille: Lieu = {
 
 function ou({ E }: Contexte, l: number): void {
   const { ou: la, sansDossier } = chansons;
+  for (const [a, part] of COLONNES) {
+    const x = part * l;
+    appareil(E, a, x, 14, CLAIR, null, 1.4);
+    lib(E, x, 34, T_DS.appareils[a], { a: 'c', n: CLAIR });
+    const par = a === 'telephone' && la?.sorte !== 'icloud' ? T_DS.par.sansTelephone : T_DS.par[a];
+    lib(E, x, 46, par, { a: 'c', n: FAIBLE, z: 1.15 });
+  }
   if (la === null && !sansDossier) return;
   const dit = la === null ? T.ou.rien : T.ou[la.sorte];
-  const w = lib(E, 0, 6, dit, { n: MOT });
+  lib(E, 0, 34, dit, { n: MOT });
   const pourquoi = la === null || la.sorte === 'icloud' ? null : la.refuse ? T.ou.refuse : T.ou.sansICloud;
-  if (pourquoi !== null) lib(E, w + 14, 6.6, coupe(pourquoi, l - w - 14, 1.25), { n: FAIBLE, z: 1.25 });
+  if (pourquoi !== null) lib(E, 0, 46, coupe(pourquoi, 0.5 * l, 1.25), { n: FAIBLE, z: 1.25 });
 }
 
 function laListe(X: Contexte, l: number, h: number): void {
@@ -90,6 +106,16 @@ function laListe(X: Contexte, l: number, h: number): void {
       double: () => void chansons.ouvrir(q),
       molette,
     });
+    // Son anneau sur la DS mène à ce qu'il y deviendrait.
+    if (q.lu !== null && q.lu !== 'illisible' && !chansons.enRoute)
+      X.cible((COLONNES[0]?.[1] ?? 0) * l - 26, y, 52, LIGNE, {
+        nom: `${q.nom} vers la DS`,
+        faire: () => {
+          chansons.choisir(i);
+          void chansons.versLaDs(q);
+        },
+        molette,
+      });
   }
   if (liste.length > tient) {
     const part = tient / liste.length;
@@ -101,14 +127,18 @@ function ligne(E: Contexte['E'], y: number, l: number, q: Ligne, la: boolean): v
   const m = y + LIGNE / 2;
   const s = bureau.saisie;
   const quand = q.ouvert ? T.quand.maintenant : q.m === null ? '' : leJour(q.m.modifie);
+  // Le nom et la date tiennent avant la première colonne.
+  const xd = (COLONNES[0]?.[1] ?? 1) * l - 34;
   const w = largeurMot(quand, 1.25);
-  const nom = coupe(net(q.nom), l - w - 30, 2);
+  const nom = coupe(net(q.nom), xd - w - 14, 2);
+  const la_ = chansons.presence(q);
+  for (const [a, part] of COLONNES) presence(E, part * l, m, la_[a]);
   if (la && s?.quoi === 'morceau') champ(E, 0, m - 11, { ...s, texte: net(s.texte) });
   else {
     mot(E, 0, m - 11, nom, { n: la ? BLANC : CLAIR });
     if (la) sous(E, 0, largeurMot(nom), m + 14, { n: BLANC });
   }
-  lib(E, l, m - 5, quand, { n: q.ouvert ? MOT : FAIBLE, z: 1.25, a: 'd' });
+  lib(E, xd, m - 5, quand, { n: q.ouvert ? MOT : FAIBLE, z: 1.25, a: 'd' });
   const dit =
     q.m?.la === false
       ? T.dansICloud
@@ -119,7 +149,7 @@ function ligne(E: Contexte['E'], y: number, l: number, q: Ligne, la: boolean): v
           : T.ligne(Math.round(q.lu.tempo * 10) / 10, q.lu.ton);
   const u = lib(E, 0, m + 3, dit, { n: FAIBLE, z: 1.25 });
   if (q.m?.dedans === false)
-    lib(E, u + 12, m + 3, coupe(T.dans(net(q.m.ou)), l - u - 30, 1.25), { n: FAIBLE, z: 1.25 });
+    lib(E, u + 12, m + 3, coupe(T.dans(net(q.m.ou)), xd - u - 14, 1.25), { n: FAIBLE, z: 1.25 });
 }
 
 /** L'étagère du Pupitre, une quinzaine de disques autour de celui qu'on regarde ; ses mots sont les nôtres : le dessin
@@ -175,10 +205,25 @@ function leChoisi(X: Contexte, l: number): void {
     return;
   }
   const { ici, enRoute } = chansons;
-  if (ici.lu !== null && ici.lu !== 'illisible') lib(E, 0, 4, T.pistes(ici.lu.bras), { n: MOT });
-  const y = 20;
+  const lu = ici.lu === null || ici.lu === 'illisible' ? null : ici.lu.ailleurs;
+  if (lu !== null) {
+    const commun = chansons.ou?.sorte === 'icloud' && ici.m?.dedans === true;
+    const lignes: readonly (readonly [Appareil, string])[] = [
+      ['mac', T_DS.pistes(lu.bras)],
+      ['telephone', lu.telephone.ouvre && !commun ? T_DS.horsDuDossier : ditDuTelephone(lu)],
+      ['ds', ditDeLaDs(lu)],
+    ];
+    for (const [k, [a, dit]] of lignes.entries()) {
+      const m = 10 + k * 24;
+      appareil(E, a, 14, m, CLAIR);
+      lib(E, 40, m - 4, T_DS.appareils[a], { n: CLAIR });
+      lib(E, 92, m - 4, coupe(dit, l - 92, 1.5), { n: MOT });
+    }
+  }
+  const y = 82;
   const lisible = ici.lu !== 'illisible' && !enRoute;
   bouton(X, 0, y, 70, 30, T.ouvrir, lisible ? () => void chansons.ouvrir() : null, { z: 2, n: BLANC, a: 'g' });
+  bouton(X, 86, y, 130, 30, T_DS.envoyer, lu !== null && !enRoute ? () => void chansons.versLaDs() : null, { z: 2, n: BLANC, a: 'g' }); // prettier-ignore
   const avant = ici.m?.avant ?? null;
   if (avant !== null)
     bouton(X, 0, y + 34, l, 28, T.revenir(leMoment(avant)), enRoute ? null : () => void chansons.revenir(), {

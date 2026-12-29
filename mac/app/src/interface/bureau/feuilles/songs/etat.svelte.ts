@@ -10,7 +10,10 @@ import { pochetteDe, type Pochette } from '../../../etabli/sections/song/lois';
 import { projetDuStyle } from '../../../feuilles/depart/styles';
 import { COQUE } from '../../../textes/coque';
 import { ETABLI_SONG } from '../../../textes/etabli-song';
+import type { Presence } from '../../appareils';
+import { resumer, type Resume } from '../../ds/devenir';
 import { bureau } from '../../etat.svelte';
+import { versLaDs } from '../ds/etat.svelte';
 import { faireVoir } from './loi';
 
 const FEUILLE = 'songs';
@@ -21,7 +24,7 @@ export const DEPARTS: readonly { readonly nom: string; readonly style: Style | n
 ];
 
 /** Ce qu'on sait d'un morceau sans l'ouvrir ; null : pas encore lu ; « illisible » : il ne s'ouvrira pas. */
-type Lu = Omit<Pochette, 'nom'> & { readonly bras: number };
+type Lu = Omit<Pochette, 'nom'> & { readonly ailleurs: Resume };
 export interface Ligne {
   /** Son fichier ; null : le morceau ouvert, qui n'en a pas encore. */
   readonly chemin: string | null;
@@ -32,7 +35,7 @@ export interface Ligne {
   readonly lu: Lu | 'illisible' | null;
 }
 const cleDe = (m: MorceauDuDossier): string => `${m.chemin} ${m.modifie}`;
-const decrire = (p: Parameters<typeof pochetteDe>[0]): Lu => ({ ...pochetteDe(p), bras: p.places.length });
+const decrire = (p: Parameters<typeof pochetteDe>[0]): Lu => ({ ...pochetteDe(p), ailleurs: resumer(p) });
 
 export class Chansons {
   private morceaux = $state.raw<readonly MorceauDuDossier[]>([]);
@@ -51,6 +54,8 @@ export class Chansons {
   enRoute = $state(false);
   /** Celui qu'on a devant soi ; null : le morceau ouvert. */
   private voulu = $state.raw<string | null>(null);
+  /** Celui qu'on regardait en partant vers la DS : BACK le retrouve. */
+  private retour: string | null = null;
   private tour = 0;
 
   readonly liste = $derived.by((): readonly Ligne[] => {
@@ -69,6 +74,18 @@ export class Chansons {
     ),
   );
   readonly ici = $derived.by((): Ligne => this.liste[this.rang] ?? (this.liste[0] as Ligne));
+
+  /** Où en est ce morceau sur chaque appareil. L'iPhone lit le même dossier : ce qui est dans iCloud Drive y est, quand son app
+   * sait l'ouvrir. La DS : ce qu'on en sait d'ici, un morceau qui en vient. */
+  presence(l: Ligne): { readonly ds: Presence; readonly telephone: Presence; readonly mac: Presence } {
+    const lu = l.lu === null || l.lu === 'illisible' ? null : l.lu.ailleurs;
+    const commun = this.ou?.sorte === 'icloud' && l.m?.dedans === true;
+    return {
+      ds: lu?.deLaDs === true ? 'autre' : 'non',
+      telephone: !commun ? 'non' : lu?.telephone.ouvre === false || l.lu === 'illisible' ? 'autre' : 'la',
+      mac: l.m?.la === false ? 'autre' : 'la',
+    };
+  }
 
   choisir(rang: number): void {
     const l = this.liste[Math.min(Math.max(rang, 0), this.liste.length - 1)];
@@ -93,7 +110,8 @@ export class Chansons {
         if (!ouverte) return;
         // Elle s'ouvre sur le morceau ouvert, sans ce qu'on y faisait la dernière fois.
         untrack(() => {
-          this.voulu = null;
+          this.voulu = this.retour;
+          this.retour = null;
           this.debut = 0;
           void this.relire();
         });
@@ -177,6 +195,11 @@ export class Chansons {
       await atelier.ouvrir();
       if (atelier.fichier !== avant) bureau.fermer();
     });
+  }
+  /** SEND TO DS : ce qu'il devient, d'abord. */
+  versLaDs(l: Ligne = this.ici): Promise<void> {
+    this.retour = l.ouvert ? null : l.chemin;
+    return this.unSeul(() => versLaDs.montrer(this.retour, l.nom));
   }
   renommer(): void {
     const l = this.ici;
