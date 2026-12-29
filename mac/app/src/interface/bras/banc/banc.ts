@@ -180,7 +180,6 @@ const PHASE: Readonly<Record<Phase, (secondes: number) => Promise<Mesure>>> = {
   },
   /** Le téléphone est couché : chaque vue à son tour. */
   async view(secondes) {
-    couche.montrer('spectacle');
     await quand('the phone on its side', () => 'spectacleOuvert' in window && window.spectacleOuvert !== undefined);
     const chacune = secondes / VUES.length;
     return mesurer(secondes, rien, (s) => {

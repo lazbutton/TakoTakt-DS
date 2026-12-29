@@ -1,18 +1,23 @@
 // Le spectacle : une vue du morceau, aussi grande que l'écran, qui danse avec ce qui joue ; ce que l'app annonce (une scène
-// qui part, un casque qui s'en va) passe dessus. Rien ne s'y règle.
+// qui part, un casque qui s'en va) passe dessus. Rien ne s'y règle ;
+// si le moteur est parti pour de bon, un toucher le relance.
 import { untrack } from 'svelte';
 
 import { atelier } from '../../etat/atelier.svelte';
+import { etabli } from '../../etat/etabli.svelte';
 import { battement, type Dessinable } from '../../etabli/battement.svelte';
 import { briques } from '../../etabli/briques.svelte';
 import { finesse } from '../../etabli/toile';
 import { dessiner as poserLeDessin, type Sujet } from '../../pupitre/dessin';
 import { secondes } from '../../pupitre/morceau';
 import { pageDUneVue } from '../../pupitre/pages';
+import { VIEW } from '../../textes/bras-view';
 import { Toile } from '../toile';
 import { couche } from './couche.svelte';
 
 export const ICI = 'spectacle';
+/** L'app a renoncé à relancer le moteur (etabli/vie.svelte.ts). */
+export const enPanne = (): boolean => etabli.choix === 'panne';
 /** Un dessin déborde un peu de sa dalle : de quatre de ses points, mais jamais jusqu'à l'encoche, qui commence dix points
  * après le bord sûr. Ce qu'on laisse au-dessus et au-dessous, en points de l'écran. */
 const [BORD, AVANT_L_ENCOCHE, AIR] = [4, 10, 4];
@@ -49,7 +54,7 @@ export class Spectacle {
       battement.brancher(),
       $effect.root(() => {
         $effect(() => {
-          void [this.mesure, couche.vue, atelier.essai ?? atelier.projet, briques.passage];
+          void [this.mesure, couche.vue, etabli.choix, atelier.essai ?? atelier.projet, briques.passage];
           this.dessinable.sale = true;
           battement.reveiller();
         });
@@ -100,6 +105,18 @@ export class Spectacle {
   private sujet(): Sujet | null {
     const d = battement.direct;
     if (d === null) return null;
+    // Le moteur parti pour de bon passe devant tout : un toucher le relance (Spectacle.svelte).
+    if (enPanne())
+      return {
+        cle: 'panne',
+        ecran: 'annonce-oups',
+        nature: 'annonce',
+        // Le geste à son plus haut : à l'arrêt, le dessin ne bouge pas.
+        t: secondes(3),
+        v: 1,
+        tranche: atelier.piste,
+        etat: { v: [0, 0, 0, 0], quoi: VIEW.panne, actif: -1 },
+      };
     const passe = briques.sur(ICI);
     if (passe !== null)
       return {

@@ -330,6 +330,29 @@ describe('écrire', () => {
     expect(plaintes(b)).toEqual([]);
   });
 
+  it('LOOP allumé tient, le téléphone couché puis relevé ; l’app derrière, puis devant', async () => {
+    const b = await ouvrir('scenes-loop-tourne', planche(1));
+    await noter(b);
+    await b.toucher('LOOP');
+    await b.toucher('lecture');
+    await b.attendre('un tour', `${ETAT}.magasin.position?.pas_morceau > 20`);
+    const tour = `new Promise((ok) => setTimeout(ok, 4500))`;
+    await b.tourner(true);
+    await b.attendre('le spectacle', 'window.spectacleOuvert !== undefined');
+    await b.page(tour);
+    // Ce que fait le système quand on quitte l'app : derrière, puis devant, et debout.
+    await b.vie('derriere');
+    await b.page(tour);
+    await b.vie('devant');
+    await b.tourner(false);
+    await b.attendre('les bras', `${ETAT} !== undefined`);
+    await b.page(tour);
+    expect(await b.page(`[...new Set(window.dits.map((d) => d.scene))]`)).toEqual([0]);
+    await b.toucher('LOOP');
+    await b.attendre('la suivante', `window.dits.at(-1).scene === 1`);
+    expect(plaintes(b)).toEqual([]);
+  });
+
   it('en jouant, ce qu’on écrit dans la scène qu’on entend s’entend, même sous une lettre lancée', async () => {
     const b = await ouvrir('scenes-ecrire-en-jouant', planche());
     await b.toucher('scène 4');

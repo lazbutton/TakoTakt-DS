@@ -6,16 +6,15 @@
 //                       s'ouvre (S411)
 //   second lancement    le morceau revient ; son tempo change ; l'app passe derrière, et le morceau s'enregistre tout
 //                       seul ; elle revient ; la page tombe, se relève seule, et le moteur joue au tempo changé (S411) ;
-//                       puis on change de piste et de section, et l'app est tuée derrière
-//   troisième lancement elle repart sur ce morceau, cette piste, cette section ; un appel arrête la lecture, et sa fin ne la
+//                       puis on change de piste et d'onglet, et l'app est tuée derrière
+//   troisième lancement elle repart sur ce morceau, cette piste, cet onglet ; un appel arrête la lecture, et sa fin ne la
 //                       rend pas ; derrière, la partie qu'on tient tourne encore ; l'écran verrouillé l'arrête, le moteur
 //                       s'endort, l'écran verrouillé la relance ; si iOS reprend la page derrière, la musique continue,
 //                       et la page ne se relève qu'au retour (S452)
 //
-// Debout, la page est celle des bras (app/src/interface/bras/) ; couché, le spectacle (bras/spectacle/), ou l'établi si l'on
-// choisit TOOLS dans VIEW (ici, window.brasCouche.montrer). Ce qu'elles savent se lit dans window.brasOuverts, spectacleOuvert et
-// etabliOuvert : c'est le même atelier. Le premier lancement reste debout, le deuxième se couche en route, le troisième se
-// couche pour LOOP, à l'établi. Ce qui change le morceau ici est un réglage, écrit comme le fait une molette.
+// Debout, la page est celle des bras (app/src/interface/bras/) ; couché, le spectacle (bras/spectacle/) ; jamais l'établi, qui
+// est à l'iPad. Ce qu'elles savent se lit dans window.brasOuverts et spectacleOuvert : c'est le même atelier. Le premier et le
+// troisième lancement restent debout, le deuxième se couche en route. Ce qui change le morceau ici est un réglage, écrit comme le fait une molette.
 //
 // « … ? » demande quelque chose à iphone.sh. Rien ne se compte à l'horloge : la machine est partagée, et chargée. La
 // position se compare aux trames que le moteur a calculées.
@@ -33,7 +32,8 @@ const quand = async (quoi, fait, tours = 400) => {
 };
 const n = (x) => x.toFixed(1).replace('.', ',');
 const pont = window.atelier;
-const { atelier, etabli, magasin } = await quand('une interface', () => window.brasOuverts ?? window.spectacleOuvert ?? window.etabliOuvert);
+const { atelier, bras, magasin } = await quand('une interface', () => window.brasOuverts ?? window.spectacleOuvert);
+if (window.etabliOuvert !== undefined) throw new Error('l’établi, sur un iPhone');
 /** Le nom du morceau ouvert, en lettres composées : iOS rend volontiers « é » en deux caractères. */
 const titre = () => atelier.titre.normalize('NFC');
 
@@ -41,7 +41,7 @@ const etat = await quand('le moteur répond', async () => {
   const e = await pont.moteur.etat();
   return e.etat === 'pret' && e;
 });
-// Le deuxième lancement se couche en route (Essai.swift) : le spectacle prend la place des bras, personne n'ayant choisi l'établi.
+// Le deuxième lancement se couche en route (Essai.swift) : le spectacle prend la place des bras, comme toujours.
 // Au retour de derrière, l'app se redresse : l'appareil simulé, lui, est resté debout.
 if (tour === 2 && page === 1) await quand('couchée, et le spectacle', () => innerWidth > innerHeight && window.spectacleOuvert !== undefined && window.brasOuverts === undefined);
 const [recent] = await pont.fichiers.recents();
@@ -118,9 +118,9 @@ if (tour === 3 && page === 2) {
 if (tour === 3) {
   // Tuée derrière, elle repart où elle était (S452).
   const laisse = JSON.parse(localStorage.getItem('essai.laisse'));
-  const ici = { chemin: recent.chemin, piste: atelier.piste, section: etabli.section, tempo: atelier.valeur({ tranche: 255, rang: 0, id: 'morceau.tempo' }) };
+  const ici = { chemin: recent.chemin, piste: atelier.piste, onglet: bras.onglet, tempo: atelier.valeur({ tranche: 255, rang: 0, id: 'morceau.tempo' }) };
   if (JSON.stringify(ici) !== JSON.stringify(laisse)) throw new Error(`repartie ailleurs : ${JSON.stringify(ici)}, laissée à ${JSON.stringify(laisse)}`);
-  dire(`tuée derrière, elle repart où elle était : ${ici.chemin}, la piste ${ici.piste + 1}, ${ici.section}, tempo ${n(ici.tempo)}`);
+  dire(`tuée derrière, elle repart où elle était : ${ici.chemin}, la piste ${ici.piste + 1}, ${ici.onglet}, tempo ${n(ici.tempo)}`);
   dire('capture ?');
   await attendre(1500);
 
@@ -136,16 +136,16 @@ if (tour === 3) {
   if (apres.ouverte !== 0 || apres.lecture !== 0 || position.lecture !== 0) throw new Error(`l'appel fini, elle est repartie seule : ${JSON.stringify(apres)}`);
   dire('un appel : la lecture s’arrête, et sa fin ne la rend pas');
 
-  // LOOP, puis derrière : le moteur tient la partie, l'écran verrouillé l'arrête et la relance. LOOP est à l'établi : on se couche.
-  window.brasCouche.montrer('etabli');
-  orienter('gauche');
-  await quand('couchée pour LOOP', () => window.etabliOuvert !== undefined && innerWidth > innerHeight);
-  etabli.aller('compose');
-  etabli.amener('compose', 0);
+  // LOOP, puis derrière : le moteur tient la partie, l'écran verrouillé l'arrête et la relance. LOOP est en LIVE, debout.
+  await quand('debout pour LOOP', () => window.brasOuverts !== undefined && innerHeight > innerWidth);
+  bras.aller('scenes');
   atelier.regler({ tranche: 255, rang: 0, id: 'scene.cycle' }, 1);
   atelier.lireLeMorceau(0);
   await quand('le morceau lu', () => atelier.deroule?.lecture === 1);
-  (await quand('LOOP', () => [...document.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Loop this part'))).click();
+  const { ecran } = window.brasOuverts;
+  const loop = await quand('LOOP', () => ecran.cibles.find((q) => q.nom === 'LOOP'));
+  ecran.doigts.poser(1, loop.x + loop.l / 2, loop.y + loop.h / 2);
+  ecran.doigts.lever(1);
   await attendre(300);
   const scenes = new Set();
   let entendus = 0;
@@ -185,9 +185,9 @@ if (page === 2) {
   espace();
   await quand('la lecture s’arrête', () => position?.lecture === 0);
   atelier.choisirPiste(atelier.places[2]);
-  etabli.aller('mix');
+  bras.aller('mix');
   await attendre(300);
-  const la = { chemin: recent.chemin, piste: atelier.piste, section: etabli.section, tempo: atelier.valeur({ tranche: 255, rang: 0, id: 'morceau.tempo' }) };
+  const la = { chemin: recent.chemin, piste: atelier.piste, onglet: bras.onglet, tempo: atelier.valeur({ tranche: 255, rang: 0, id: 'morceau.tempo' }) };
   localStorage.setItem('essai.laisse', JSON.stringify(la));
   return;
 }
