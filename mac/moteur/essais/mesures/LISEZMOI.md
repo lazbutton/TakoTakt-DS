@@ -73,7 +73,7 @@ Les réglages posés avant le premier son passent d'un coup ; ensuite ils glisse
 
 - `banc.h`, `banc.cpp` : le banc. `banc_essais.cpp` : ses essais.
 - `charge.h`, `charge.cpp` : le projet de charge de l'ossature (32 voix d'exemple sur 5 pistes) et `BANC(atelier_charge)` ; `ECOUTE(ossature_exemples)`.
-- `morceau.h`, `morceau.cpp` (S41) : un vrai morceau joué hors ligne, bloc par bloc (`MorceauJoue`), `la_demo_cote_atelier()`, `la_demo_poussee()`, `poser_le_son()`, et `au_plus_court()` (plus bas). `charge_morceau.cpp` : ses bancs. `charge_a_huit.cpp` (S102) : huit pistes pleines à côté de cinq, et combien de fils. `carte.cpp` : dix minutes à l'heure de l'horloge.
+- `morceau.h`, `morceau.cpp` (S41) : un vrai morceau joué hors ligne, bloc par bloc (`MorceauJoue`), `la_demo_cote_atelier()`, `la_demo_poussee()`, `poser_le_son()`, et `au_plus_court()` (plus bas). `charge_morceau.cpp` : ses bancs. `charge_a_huit.cpp` (S102) : huit pistes pleines à côté de cinq, et combien de fils. `charge_du_live.cpp` : le filet, une boucle et les gestes qui visent, sur ce même morceau, et ce que chacun prend en mémoire. `carte.cpp` : dix minutes à l'heure de l'horloge.
 - `console_ds.cpp` : le coût de la console DS.
 
 ## La charge de l'ossature (`make -C mac banc`, MacBook Pro M4, le 22 décembre 2026)
