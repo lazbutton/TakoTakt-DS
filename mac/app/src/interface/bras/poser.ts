@@ -93,7 +93,8 @@ export function oterLeSpectacle(): void {
 export function choisirLInterface({ iPhone, nue }: { iPhone: boolean; nue: boolean }): void {
   if (!iPhone) return poserLEtabli({ nue });
   // Pour les parcours de la coque (mac/iphone/essais/) : window.brasCouche.montrer('etabli').
-  Object.assign(window, { brasCouche: couche });
+  // Et le banc de l'app (mac/iphone/Atelier/Banc/), qui ne se charge que s'il le demande.
+  Object.assign(window, { brasCouche: couche, bancDeLApp: () => import('./banc/banc') });
   const poser = (quoi: 'bras' | 'spectacle' | 'etabli'): void => {
     // Ce qu'on tenait se lâche avec l'interface qui s'en va ; le morceau, lui, continue.
     if (quoi !== 'bras') oterLesBras();

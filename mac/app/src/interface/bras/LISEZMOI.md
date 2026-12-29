@@ -26,6 +26,7 @@ Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `ate
 | `rec/`                          | REC (`rec/LISEZMOI.md`)                                                                                                               |
 | `sousledoigt.svelte.ts`         | ce que plusieurs doigts règlent à la fois : entendu tant qu'on tient, écrit au lever, un « défaire » chacun                           |
 | `gestes.ts`                     | ce qu'on fait d'un bras : couper, écouter seul, son volume, ajouter, copier, ôter, changer de type                                    |
+| `banc/`                         | le banc de l'app entière, que l'iPhone ouvre dans une page à lui (`banc/LISEZMOI.md`)                                                 |
 | `Toile.svelte`, `poser.ts`      | le seul composant ; quelle interface la page montre                                                                                   |
 
 ## Poser une page

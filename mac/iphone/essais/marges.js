@@ -1,6 +1,6 @@
 // Ce qui ne se voit que dans la main (S450), dans le simulateur (iphone.sh --marges) : le corps d'une fonction
-// asynchrone lancée dans la page (Atelier/Essai.swift). La page se tient dans les marges sûres, l'encoche à gauche puis à
-// droite ; le clavier du téléphone s'ouvre pour un nom, et la page ne bouge pas. « photographier » attend la capture.
+// asynchrone lancée dans la page (Atelier/Essai.swift). La page se tient dans les marges sûres : les bras debout, le spectacle
+// puis l'établi couchés, l'encoche à gauche puis à droite ; le clavier du téléphone s'ouvre pour un nom, et la page ne bouge pas. « photographier » attend la capture.
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const quand = async (quoi, fait) => {
   for (let i = 0; i < 400; i++) {
@@ -10,14 +10,6 @@ const quand = async (quoi, fait) => {
   }
   throw new Error(`jamais : ${quoi}`);
 };
-// L'app s'ouvre debout ; ces marges-ci sont celles de l'établi, couché, qu'on choisit d'abord. (Celles des bras : S541.)
-for (let i = 0; i < 200 && window.brasCouche === undefined; i++) await new Promise((ok) => setTimeout(ok, 50));
-window.brasCouche.montrer('etabli');
-orienter('gauche');
-for (let i = 0; i < 200 && window.etabliOuvert === undefined; i++) await new Promise((ok) => setTimeout(ok, 50));
-const { atelier, etabli } = window.etabliOuvert;
-await quand('le morceau ouvert', () => atelier.places.length > 0);
-
 // Une sonde qui prend les marges sûres pour marges à elle : ce que iOS en dit.
 const sonde = document.createElement('div');
 sonde.style.cssText =
@@ -27,6 +19,95 @@ const marges = () => {
   const c = getComputedStyle(sonde);
   return Object.fromEntries(['Top', 'Right', 'Bottom', 'Left'].map((x) => [x, parseFloat(c[`padding${x}`]) || 0]));
 };
+// Ce qui est allumé sur une toile dans ce rectangle de l'écran, en points : les marges ne doivent rien montrer.
+const allumes = (canvas, x, y, l, h) => {
+  if (l < 1 || h < 1) return 0;
+  const f = canvas.width / canvas.getBoundingClientRect().width;
+  const { data } = canvas.getContext('2d').getImageData(Math.ceil(x * f), Math.ceil(y * f), Math.floor(l * f), Math.floor(h * f));
+  let n = 0;
+  for (let i = 0; i < data.length; i += 4) if (data[i] + data[i + 1] + data[i + 2] > 60 && data[i + 3] > 20) n++;
+  return n;
+};
+
+// Debout, comme l'app s'ouvre (S541) : les bras. Tout ce qui se touche entre l'encoche et la barre du bas ; rien d'allumé dessous.
+let fautes = 0;
+const { atelier, bras, ecran } = await quand('les bras', () => window.brasOuverts);
+await quand('le morceau ouvert', () => atelier.places.length > 0);
+await quand('les marges', () => marges().Top > 0 && marges().Bottom > 0);
+{
+  const m = marges();
+  dire(`debout : page ${innerWidth} × ${innerHeight}, marges haut ${m.Top}, bas ${m.Bottom}`);
+  const toile = document.querySelector('#bras canvas');
+  // Le nom du morceau est écrit sous la marge du haut ; sa cible y monte de dix unités, pour faire ses 44 points (cadre.ts).
+  const monte = (q) => (q.nom === 'le morceau' ? 10 : 0);
+  const juger = async (ou) => {
+    await attendre(700);
+    const p = ecran.place;
+    const hors = ecran.cibles
+      .filter((q) => {
+        const [x, y] = [(q.x + p.x0) * p.s, (q.y + p.y0) * p.s];
+        return x < m.Left - 0.5 || x + q.l * p.s > innerWidth - m.Right + 0.5 || y + monte(q) * p.s < m.Top - 0.5 || y + q.h * p.s > innerHeight - m.Bottom + 0.5;
+      })
+      .map((q) => q.nom);
+    const [haut, bas] = [allumes(toile, 0, 0, innerWidth, m.Top - 1), allumes(toile, 0, innerHeight - m.Bottom + 1, innerWidth, m.Bottom - 1)];
+    if (ecran.cibles.length === 0) hors.push('aucune cible');
+    if (hors.length > 0 || haut + bas > 0) {
+      fautes++;
+      dire(`  ${ou} : hors des marges : ${hors.join(', ')} ; ${haut} points allumés en haut, ${bas} en bas`);
+    }
+  };
+  for (const onglet of ['tracks', 'steps', 'sound', 'chords', 'scenes', 'touch', 'mix', 'view']) {
+    bras.aller(onglet);
+    if (bras.onglet !== onglet) throw new Error(`pas d'onglet ${onglet}`);
+    await juger(onglet);
+    if (onglet === 'steps' || onglet === 'touch') await photographier(`debout-${onglet}`);
+  }
+  bras.aller('tracks');
+  for (const feuille of ['type', 'neuf', 'sons', 'effets', 'plus', 'song']) {
+    bras.ouvrir(feuille);
+    await juger(`feuille ${feuille}`);
+    if (feuille === 'sons') await photographier('debout-sons');
+    bras.fermer();
+  }
+  dire(`  huit pages et six feuilles : ${fautes === 0 ? 'dans les marges' : `${fautes} hors`}`);
+}
+
+// Couché : le spectacle, l'encoche d'un côté puis de l'autre. Le dessin tient entre les deux, et rien ne passe sous l'encoche.
+window.brasCouche.montrer('spectacle');
+for (const cote of ['gauche', 'droite']) {
+  orienter(cote);
+  const { spectacle } = await quand('le spectacle', () => window.spectacleOuvert);
+  await attendre(2500);
+  const m = marges();
+  // La place du dessin, comme la calcule spectacle/vue.svelte.ts.
+  const { l, h, gauche, droite } = spectacle.mesure;
+  const z = Math.min((l - gauche - droite) / 128, (h - 8) / 64);
+  const x = gauche + (l - gauche - droite - 128 * z) / 2;
+  dire(`spectacle, encoche à ${cote} : page ${innerWidth} × ${innerHeight}, dessin de ${x.toFixed(0)} à ${(x + 128 * z).toFixed(0)}, marges ${m.Left} et ${m.Right}`);
+  if (!(m.Left > 0 && l === innerWidth && h === innerHeight && x >= m.Left - 0.5 && x + 128 * z <= innerWidth - m.Right + 0.5)) {
+    fautes++;
+    dire('  le dessin sort des marges');
+  }
+  // L'encoche d'un 14 Pro prend de 11 à 48 points depuis son bord. Chaque vue passe, le dessin peut y déborder un peu.
+  const toile = document.querySelector('#spectacle canvas');
+  for (let i = 0; i < 12; i++) {
+    const vue = window.brasCouche.vue;
+    await attendre(300);
+    const dessous = allumes(toile, cote === 'gauche' ? 0 : innerWidth - 48, 0, 48, innerHeight);
+    if (dessous > 0) {
+      fautes++;
+      dire(`  ${vue} : ${dessous} points allumés sous l'encoche`);
+    }
+    window.brasCouche.suivante();
+  }
+  await photographier(`spectacle-${cote}`);
+}
+
+// L'établi, couché, qu'on choisit.
+window.brasCouche.montrer('etabli');
+orienter('gauche');
+const { etabli } = await quand('l’établi', () => window.etabliOuvert);
+
 const quoi = (e) => e.getAttribute('aria-label') ?? e.dataset.ecran ?? e.className;
 const dehors = () => {
   const m = marges();
@@ -41,7 +122,7 @@ const dehors = () => {
     .map(quoi);
 };
 
-let fautes = 0;
+const avantLui = fautes;
 for (const cote of ['gauche', 'droite']) {
   const avant = window.orientation;
   orienter(cote);
@@ -62,7 +143,7 @@ for (const cote of ['gauche', 'droite']) {
       await photographier(`${cote}-${section}`);
     }
   }
-  dire(`  les cinq sections : ${fautes === 0 ? 'dans les marges' : `${fautes} hors`}`);
+  dire(`  les cinq sections : ${fautes === avantLui ? 'dans les marges' : `${fautes - avantLui} hors`}`);
 }
 
 // Le clavier du téléphone : sur SONG · NAME, le mot TYPE ; le champ est en haut, la page ne doit pas remonter.
@@ -85,4 +166,4 @@ await attendre(1500);
 dire(`clavier parti : la page voit ${Math.round(visualViewport.height)}, remontée de ${Math.round(visualViewport.offsetTop)}`);
 if (visualViewport.offsetTop > 0.5) throw new Error('la page est restée remontée');
 await photographier('apres');
-if (fautes > 0) throw new Error(`${fautes} sections hors des marges`);
+if (fautes > 0) throw new Error(`${fautes} écrans hors des marges`);
