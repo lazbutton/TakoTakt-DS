@@ -18,6 +18,10 @@ export const ETABLI_SONG = {
     departs: 'Starting points',
     depart: (nom: string, tempo: number): string => `${nom}, ${tempo}`,
     fichier: 'Open a song from Files',
+    partager: 'Choose the folder to share with your Mac',
+    partage: (nom: string): string => `Shared folder: ${nom}`,
+    partageNon: (nom: string): string => `Yes, stop using ${nom}`,
+    partageOui: 'Keep sharing',
     doubler: (nom: string): string => `Duplicate ${nom}`,
     envoyer: (nom: string): string => `Share ${nom}`,
     retirer: (nom: string): string => `Remove ${nom}`,
@@ -30,6 +34,11 @@ export const ETABLI_SONG = {
   feuille: 'New song',
   vide: 'Empty',
   fichier: 'From Files',
+  /** Le dossier que voit aussi le Mac (S651) : à choisir ; puis choisi, le toucher demande s'il faut le laisser. */
+  partager: 'Shared folder',
+  laisser: (nom: string): string => `Stop sharing ${nom}?`,
+  laisserOui: 'Stop',
+  dansICloud: 'ICLOUD',
   doubler: 'Duplicate',
   envoyer: 'Share',
   retirer: 'Remove',
@@ -40,7 +49,7 @@ export const ETABLI_SONG = {
   /** Ce qu'elle annonce : ce qui se tait pendant un export, ce qui est fini, ce qui n'a pas marché. */
   musique: 'Music',
   export: 'Export',
-  rate: { ouvrir: 'Cannot open', exporter: 'No export', ecrire: 'Not saved' },
+  rate: { ouvrir: 'Cannot open', exporter: 'No export', ecrire: 'Not saved', dossier: 'No folder' },
   /** Les modes, en trois lettres, sur une pochette. */
   modes: ['MAJ', 'MIN', 'DOR', 'PHR', 'LYD', 'MIX', 'HAR'],
 } as const;

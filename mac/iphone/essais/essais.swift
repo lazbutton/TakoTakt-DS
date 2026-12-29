@@ -90,6 +90,78 @@ func essai_la_vie_de_l_app() {
     verifier(a.visible && !a.joue && a.titre == "Demo", "arrêté, il reste affiché")
 }
 
+/// Le dossier commun (S651), qu'un autre écrit aussi : rien d'inconnu n'est écrasé. Un dossier ordinaire tient lieu d'iCloud.
+func essai_le_dossier_commun() {
+    let gestion = FileManager.default
+    let racine = gestion.temporaryDirectory.appendingPathComponent("atelier-commun-\(UUID().uuidString)").resolvingSymlinksInPath()
+    let la = racine.appendingPathComponent("TakoTakt", isDirectory: true)
+    try! gestion.createDirectory(at: la, withIntermediateDirectories: true)
+    defer {
+        Commun.oublier()
+        try? gestion.removeItem(at: racine)
+    }
+    func ailleurs(_ nom: String, _ texte: String) { try! Data(texte.utf8).write(to: la.appendingPathComponent(nom), options: .atomic) }
+    func texte(_ nom: String) -> String? { (try? Commun.lire(nom)).map { String(decoding: $0, as: UTF8.self) } }
+    func noms() -> [String] { ((try? Commun.lister()) ?? []).compactMap { $0["nom"] as? String }.sorted() }
+    func raison(_ faire: () throws -> Void) -> String {
+        do { try faire() } catch { return (error as? Dossier.Refus)?.raison ?? "\(error)" }
+        return ""
+    }
+
+    Commun.oublier()
+    verifier(Commun.racine == nil && raison { _ = try Commun.lister() } == "absent", "sans dossier choisi, il n'y a rien")
+    verifier((try? Commun.choisir(la)) == "TakoTakt" && Commun.racine?.path == la.path, "choisi, il se nomme et s'ouvre")
+
+    let (un, deux) = (Data("un".utf8), Data("deux".utf8))
+    verifier(Commun.marque(Data()) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "une marque est un sha256")
+    verifier((try? Commun.poser("Kelp.atelier", un, nil)) == .fait && texte("Kelp.atelier") == "un", "un neuf se pose")
+    verifier((try? Commun.poser("Kelp.atelier", deux, nil)) == .pris && texte("Kelp.atelier") == "un", "la place est prise")
+    verifier((try? Commun.poser("Kelp.atelier", deux, Commun.marque(un))) == .fait && texte("Kelp.atelier") == "deux", "on remplace ce qu'on connaît")
+    ailleurs("Kelp.atelier", "du Mac")
+    verifier((try? Commun.poser("Kelp.atelier", un, Commun.marque(deux))) == .change && texte("Kelp.atelier") == "du Mac", "changé ailleurs, on n'y touche pas")
+    try? gestion.removeItem(at: la.appendingPathComponent("Kelp.atelier"))
+    verifier((try? Commun.poser("Kelp.atelier", un, Commun.marque(deux))) == .absent && noms() == [], "effacé ailleurs, on le dit")
+
+    ailleurs("a.atelier", "a")
+    ailleurs("b.atelier", "b")
+    ailleurs(".cache", "x")
+    ailleurs(".Loin.atelier.icloud", "x")
+    try? gestion.createDirectory(at: la.appendingPathComponent("sous"), withIntermediateDirectories: true)
+    verifier(noms() == ["Loin.atelier", "a.atelier", "b.atelier"], "ni caché, ni dossier ; celui d'iCloud, sous son nom (\(noms()))")
+    verifier((try? Commun.lister())?.first { $0["nom"] as? String == "Loin.atelier" }?["la"] as? Bool == false, "et il se dit pas encore là")
+    verifier(raison { try Commun.deplacer("a.atelier", "b.atelier") } == "refuse" && texte("b.atelier") == "b", "renommer ne remplace rien")
+    verifier(raison { try Commun.deplacer("a.atelier", "A.atelier") } == "" && noms().contains("A.atelier"), "une capitale de plus")
+    verifier(raison { try Commun.deplacer("z.atelier", "y.atelier") } == "absent", "ce qui n'y est pas ne se renomme pas")
+    for nom in ["../x.atelier", "sous/x.atelier", ".x.atelier", "", "a\u{0}b"] {
+        verifier(raison { _ = try Commun.lire(nom) } == "refuse", "refusé : \(nom)")
+    }
+
+    // Quatre fils ajoutent chacun leurs lignes au même morceau, comme quatre appareils : aucune ne se perd.
+    ailleurs("tous.atelier", "")
+    DispatchQueue.concurrentPerform(iterations: 4) { fil in
+        var fait = 0
+        while fait < 25 {
+            guard let lu = try? Commun.lire("tous.atelier") else { continue }
+            let suite = lu + Data("\(fil).\(fait)\n".utf8)
+            if (try? Commun.poser("tous.atelier", suite, Commun.marque(lu))) == .fait { fait += 1 }
+        }
+    }
+    let lignes = Set((texte("tous.atelier") ?? "").split(separator: "\n").map(String.init))
+    verifier(lignes.count == 100, "cent écritures de quatre fils, aucune perdue (\(lignes.count))")
+
+    var avis = 0
+    let verrou = NSLock()
+    Commun.change = { verrou.withLock { avis += 1 } }
+    NSFileCoordinator().coordinate(writingItemAt: la.appendingPathComponent("Arrivé.atelier"), options: .forReplacing, error: nil) { try? un.write(to: $0) }
+    verifier(attendre { verrou.withLock { avis } > 0 }, "un morceau qui arrive se dit")
+    Commun.change = nil
+    verifier((try? Commun.conflits())?.isEmpty == true, "un dossier ordinaire n'a pas de conflit")
+
+    // Relancée, l'app le retrouve d'elle-même ; retiré, il n'y en a plus.
+    try? gestion.removeItem(at: la)
+    verifier(Commun.racine == nil && raison { _ = try Commun.poser("x.atelier", un, nil) } == "absent", "le dossier parti, rien ne s'y écrit")
+}
+
 func essai_un_seul_paquet_en_vol() {
     let (a, b) = Tuyau.paire()!
     var enVol = 0, pire = 0
@@ -310,6 +382,7 @@ enum Essais {
         defer { try? FileManager.default.removeItem(at: racine) }
         Dossier.racine = racine.resolvingSymlinksInPath()
         try essai_le_dossier(Dossier.racine)
+        essai_le_dossier_commun()
 
         print("\(verifies) vérifications, \(echecs) échecs")
         if echecs > 0 { throw CocoaError(.featureUnsupported) }

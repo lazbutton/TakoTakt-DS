@@ -4,6 +4,7 @@
 //
 //   tuyau    des octets vers le moteur, et ceux qu'il rend
 //   dossier  lire et écrire dans le dossier de l'app
+//   commun   le dossier que les appareils partagent, si l'on en a choisi un (S651)
 //   systeme  demander un fichier à l'utilisateur, lui en proposer un, partager, vibrer ; le fichier qu'une autre app donne
 //   vie      l'app devant, derrière, la mémoire basse, un casque sans fil ; le nom que montre l'écran verrouillé
 //   moteur   ce que le moteur sait faire hors du tuyau : relire un projet de la DS (S411)
@@ -25,6 +26,7 @@ export type { MomentDeVie } from '../pont/api';
 export interface Coque {
   readonly tuyau: Tuyau;
   readonly dossier: Dossier;
+  readonly commun: DossierCommun;
   readonly systeme: Systeme;
   readonly vie: Vie;
   readonly moteur: OutilsDuMoteur;
@@ -127,6 +129,63 @@ export interface Entree {
   modifie: number;
 }
 
+// ---- Le dossier commun ------------------------------------------------------------------------------------------
+
+/**
+ * Un second dossier, hors de l'app, que d'autres appareils voient aussi (S651) : « TakoTakt » d'iCloud Drive, où le Mac range
+ * ses morceaux. L'utilisateur le choisit une fois dans le sélecteur du système ; la coque s'en souvient d'un lancement à
+ * l'autre. Tant qu'il n'y en a pas, rien ne change : le dossier de l'app est toujours là, et ses morceaux y restent.
+ *
+ * Un nom y est à plat : ni « / », ni point en tête. D'autres y écrivent : une coque ne remplace jamais un fichier sans
+ * vérifier d'abord que c'est bien celui que la page connaît (sa « marque », le sha256 de ses octets, en hexadécimal), et
+ * les deux se font d'un seul tenant (sur l'iPhone, sous NSFileCoordinator). Aucune demande n'en retient une autre du dossier
+ * de l'app : un fichier peut mettre longtemps à descendre.
+ */
+export interface DossierCommun {
+  /** Le nom du dossier choisi (null : aucun, ou il n'est plus là), et celui de cet appareil. */
+  ou(): Promise<Resultat<{ nom: string | null; appareil: string }>>;
+  /** Le sélecteur du système, pour un dossier. « annule » : refermé sans rien choisir, celui d'avant reste. */
+  choisir(): Promise<Resultat<{ nom: string }>>;
+  /** Ne plus s'en servir. Rien n'y est retiré. */
+  oublier(): Promise<Resultat<object>>;
+  /** Ses fichiers, sans les cachés ni les dossiers. */
+  lister(): Promise<Resultat<{ entrees: EntreeCommune[] }>>;
+  /** Les octets d'un fichier et leur marque. Celui qui n'est pas encore sur l'appareil descend d'abord. */
+  lire(nom: string): Promise<Resultat<{ octets: Uint8Array; marque: string }>>;
+  /**
+   * Met ces octets à la place du fichier qui a cette marque ; null : la place doit être libre. Rien n'a bougé si ce n'est pas
+   * « fait » : « change », un autre l'a écrit ; « absent », il n'y est plus ; « pris », la place ne l'est pas.
+   */
+  poser(nom: string, octets: Uint8Array, marque: string | null): Promise<Resultat<{ pose: Pose; marque: string }>>;
+  /** Comme Dossier.deplacer. */
+  deplacer(de: string, vers: string): Promise<Resultat<object>>;
+  /** À la corbeille d'iCloud Drive, d'où il se reprend. */
+  jeter(nom: string): Promise<Resultat<object>>;
+  /** Ce que le système a mis de côté parce que deux appareils avaient changé le même fichier sans se voir. */
+  conflits(): Promise<Resultat<{ versions: VersionDeCote[] }>>;
+  /** Cette version-là a sa place : le système peut l'oublier. */
+  resoudre(nom: string, marque: string): Promise<Resultat<object>>;
+  /** Appelle « suite » quand quelque chose y a bougé ; rend de quoi ne plus suivre. */
+  suivre(suite: () => void): () => void;
+}
+export type Pose = 'fait' | 'change' | 'absent' | 'pris';
+export interface EntreeCommune {
+  nom: string;
+  taille: number;
+  /** En millisecondes depuis 1970. */
+  modifie: number;
+  /** Il est sur l'appareil ; faux : encore dans iCloud, il descendra quand on le lira. */
+  la: boolean;
+}
+export interface VersionDeCote {
+  /** Le fichier dont c'est une autre version. */
+  nom: string;
+  /** Celui qui l'a écrite. */
+  appareil: string;
+  octets: Uint8Array;
+  marque: string;
+}
+
 /** Ce que pèse au plus un fichier lu ou écrit par la page : un projet et ses samples, un fichier de son. */
 export const DOSSIER_OCTETS_MAX = 64 * 1024 * 1024;
 
@@ -153,9 +212,9 @@ export interface Systeme {
   proposerFichier(nom: string): Promise<Resultat<object>>;
   /**
    * La feuille de partage du système, pour ce fichier du dossier ; pour un dossier, les fichiers qu'il contient. Rend
-   * quand elle se referme : réussi, qu'on ait partagé ou non.
+   * quand elle se referme : réussi, qu'on ait partagé ou non. « commun » : c'est un fichier du dossier commun.
    */
-  partager(nom: string): Promise<Resultat<object>>;
+  partager(nom: string, commun?: boolean): Promise<Resultat<object>>;
   /**
    * « Ouvrir avec » (S411) : un fichier qu'une autre app donne à celle-ci (Fichiers, AirDrop, un message), ou qu'on
    * touche dans son dossier. La coque le garde, un seul à la fois (le dernier venu), et appelle « suite » : au moment
@@ -266,10 +325,28 @@ export type Demande =
   | { n: number; quoi: 'dossier.faire'; nom: string }
   /** Réponse : { chemin: string }. */
   | { n: number; quoi: 'dossier.chemin'; nom: string }
+  /** Réponse : { nom: string | null; appareil: string }. */
+  | { n: number; quoi: 'commun.ou' }
+  /** Réponse : { nom: string }. */
+  | { n: number; quoi: 'commun.choisir' }
+  | { n: number; quoi: 'commun.oublier' }
+  /** Réponse : { entrees: EntreeCommune[] }. */
+  | { n: number; quoi: 'commun.lister' }
+  /** Réponse : { octets: string; marque: string }. */
+  | { n: number; quoi: 'commun.lire'; nom: string }
+  /** Réponse : { pose: Pose; marque: string }. « marque » de la demande : null, la place doit être libre. */
+  | { n: number; quoi: 'commun.poser'; nom: string; octets: string; marque: string | null }
+  | { n: number; quoi: 'commun.deplacer'; de: string; vers: string }
+  | { n: number; quoi: 'commun.jeter'; nom: string }
+  /** Réponse : { versions: { nom: string; appareil: string; octets: string; marque: string }[] }. */
+  | { n: number; quoi: 'commun.conflits' }
+  | { n: number; quoi: 'commun.resoudre'; nom: string; marque: string }
+  /** À partir de là, la coque dit quand quelque chose y bouge (la Nouvelle « commun.change »). Demandé une fois par page. */
+  | { quoi: 'commun.suivre' }
   /** Réponse : { fichiers: { nom: string; octets: string }[] }. */
   | { n: number; quoi: 'systeme.demander'; extensions: string[]; plusieurs: boolean }
   | { n: number; quoi: 'systeme.proposer'; nom: string }
-  | { n: number; quoi: 'systeme.partager'; nom: string }
+  | { n: number; quoi: 'systeme.partager'; nom: string; commun?: boolean }
   | { quoi: 'systeme.vibrer' }
   /** À partir de là, la coque dit chaque fichier qui attend (la Nouvelle « systeme.recu »), et tout de suite s'il y en
    * a déjà un. Demandé une fois par page. */
@@ -293,6 +370,8 @@ export type Nouvelle =
   | { quoi: 'tuyau.ferme'; detail: string }
   /** Un fichier attend : systeme.prendre le donne. */
   | { quoi: 'systeme.recu' }
+  /** Quelque chose a bougé dans le dossier commun. */
+  | { quoi: 'commun.change' }
   | { quoi: 'vie'; moment: MomentDeVie };
 
 /** Ce qu'une coque native trouve dans la page, et ce que la page y cherche. */

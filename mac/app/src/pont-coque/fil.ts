@@ -11,10 +11,13 @@ import type {
   Demande,
   DemandeDeFichier,
   Entree,
+  EntreeCommune,
   FichierDonne,
   MomentDeVie,
   Nouvelle,
+  Pose,
   SuiteDuTuyau,
+  VersionDeCote,
 } from './coque';
 
 const RAISONS: ReadonlySet<string> = new Set<RaisonFichier>([
@@ -29,6 +32,8 @@ const RAISONS: ReadonlySet<string> = new Set<RaisonFichier>([
   'illisible',
   'refuse',
 ]);
+const POSES: ReadonlySet<string> = new Set<Pose>(['fait', 'change', 'absent', 'pris']);
+const MARQUE = /^[0-9a-f]{64}$/;
 const MOMENTS: ReadonlySet<string> = new Set<MomentDeVie>(['devant', 'derriere', 'memoire', 'casque']);
 
 /** Une demande qui attend sa réponse, sans son numéro : le fil le pose. */
@@ -60,6 +65,8 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
   let vieSuivie = false;
   const recus: (() => void)[] = [];
   let recusSuivis = false;
+  const changements: (() => void)[] = [];
+  let communSuivi = false;
 
   /** Rend faux si la coque n'est plus là pour l'entendre. */
   function dire(demande: SansReponse): boolean {
@@ -116,6 +123,18 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
       taille: nombre(e['taille']),
       modifie: nombre(e['modifie']),
     };
+  }
+
+  function entreeCommune(v: unknown): EntreeCommune | null {
+    const e = entree(v);
+    return e === null ? null : { nom: e.nom, taille: e.taille, modifie: e.modifie, la: objet(v)?.['la'] !== false };
+  }
+  const marque = (v: unknown): string | null => (typeof v === 'string' && MARQUE.test(v) ? v : null);
+  function version(v: unknown): VersionDeCote | null {
+    const f = fichier(v);
+    const [m, appareil] = [marque(objet(v)?.['marque']), objet(v)?.['appareil']];
+    if (f === null || m === null) return null;
+    return { ...f, marque: m, appareil: typeof appareil === 'string' ? appareil : '' };
   }
 
   function fichier(v: unknown): FichierDonne | null {
@@ -177,6 +196,64 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
         return typeof r['chemin'] === 'string' ? { ok: true, chemin: r['chemin'] } : refus('coque : pas de chemin');
       },
     },
+    commun: {
+      ou: async () => {
+        const r = await demander({ quoi: 'commun.ou' });
+        const [nom, appareil] = [r['nom'], r['appareil']];
+        return (
+          echec(r) ?? {
+            ok: true,
+            nom: typeof nom === 'string' && nom !== '' ? compose(nom) : null,
+            appareil: typeof appareil === 'string' ? appareil : '',
+          }
+        );
+      },
+      choisir: async () => {
+        const r = await demander({ quoi: 'commun.choisir' });
+        const nom = r['nom'];
+        return echec(r) ?? (typeof nom === 'string' ? { ok: true, nom: compose(nom) } : refus('coque : pas de nom'));
+      },
+      oublier: () => fait({ quoi: 'commun.oublier' }),
+      lister: async () => {
+        const r = await demander({ quoi: 'commun.lister' });
+        const entrees = liste(r['entrees'], entreeCommune);
+        return echec(r) ?? (entrees === null ? refus('coque : une liste illisible') : { ok: true, entrees });
+      },
+      lire: async (nom) => {
+        const r = await demander({ quoi: 'commun.lire', nom });
+        const [lus, m] = [octets(r['octets']), marque(r['marque'])];
+        const non = echec(r);
+        if (non !== null) return non;
+        return lus === null || m === null
+          ? refus('coque : des octets illisibles')
+          : { ok: true, octets: lus, marque: m };
+      },
+      poser: async (nom, o, base) => {
+        const r = await demander({ quoi: 'commun.poser', nom, octets: versBase64(o), marque: base });
+        const [pose, m] = [r['pose'], marque(r['marque'])];
+        const non = echec(r);
+        if (non !== null) return non;
+        return typeof pose !== 'string' || !POSES.has(pose) || m === null
+          ? refus('coque : une réponse illisible')
+          : { ok: true, pose: pose as Pose, marque: m };
+      },
+      deplacer: (de, vers) => fait({ quoi: 'commun.deplacer', de, vers }),
+      jeter: (nom) => fait({ quoi: 'commun.jeter', nom }),
+      conflits: async () => {
+        const r = await demander({ quoi: 'commun.conflits' });
+        const versions = liste(r['versions'], version);
+        return echec(r) ?? (versions === null ? refus('coque : des versions illisibles') : { ok: true, versions });
+      },
+      resoudre: (nom, m) => fait({ quoi: 'commun.resoudre', nom, marque: m }),
+      suivre: (suite) => {
+        changements.push(suite);
+        if (!communSuivi) communSuivi = dire({ quoi: 'commun.suivre' });
+        return () => {
+          const i = changements.indexOf(suite);
+          if (i >= 0) changements.splice(i, 1);
+        };
+      },
+    },
     systeme: {
       demanderFichier: async (d: DemandeDeFichier) => {
         const r = await demander({ quoi: 'systeme.demander', extensions: [...d.extensions], plusieurs: d.plusieurs });
@@ -184,7 +261,7 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
         return echec(r) ?? (fichiers === null ? refus('coque : des fichiers illisibles') : { ok: true, fichiers });
       },
       proposerFichier: (nom) => fait({ quoi: 'systeme.proposer', nom }),
-      partager: (nom) => fait({ quoi: 'systeme.partager', nom }),
+      partager: (nom, commun = false) => fait({ quoi: 'systeme.partager', nom, ...(commun ? { commun } : {}) }),
       vibrer: () => void dire({ quoi: 'systeme.vibrer' }),
       suivreRecus: (suite) => {
         recus.push(suite);
@@ -244,6 +321,9 @@ export function coqueParFil(poster: (texte: string) => void): CoqueParFil {
         break;
       case 'systeme.recu':
         for (const suite of [...recus]) suite();
+        break;
+      case 'commun.change':
+        for (const suite of [...changements]) suite();
         break;
       case 'vie':
         if (typeof m['moment'] === 'string' && MOMENTS.has(m['moment'])) {
