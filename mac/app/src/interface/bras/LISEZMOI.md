@@ -1,39 +1,40 @@
 # bras : TakoTakt sur iPhone, tenu debout (S501 et après, `mac/PLAN-IPHONE-DEBOUT.md`)
 
-L'écran de la maquette `outils/maquettes_bras/` (elle fait foi, avec ses planches `mac/maquettes/bras/`), sur le vrai morceau et le vrai moteur. Une seule toile, d'un bord à l'autre, en vecteurs ; huit bras, un par piste. Couché, l'iPhone montre le spectacle (`spectacle/`), ou l'établi si VIEW l'a choisi (TOOLS) ; l'établi (`../etabli/`) reste celui de l'iPad et du Mac. `poser.ts` choisit, d'après l'appareil et le sens où on le tient. Tourner le téléphone n'arrête pas le son.
+L'écran de la maquette `outils/maquettes_bras/` (elle fait foi, avec ses planches `mac/maquettes/bras/`), sur le vrai morceau et le vrai moteur. Une seule toile, d'un bord à l'autre, en vecteurs ; huit bras, un par piste. Couché, l'iPhone montre le spectacle (`spectacle/`). L'établi (`../etabli/`) est à l'iPad et au Mac : l'iPhone ne le pose jamais, il ne lui emprunte que des lois et des dessins. `poser.ts` choisit, d'après l'appareil et le sens où on le tient. Tourner le téléphone n'arrête pas le son.
 
 Rien du morceau n'est gardé ici : il se lit dans `atelier` et s'écrit par `atelier.regler` et `atelier.faire`, jamais par `magasin.envoyer`.
 
 ## Les fichiers
 
-| Fichier                                      | Quoi                                                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `page.ts`                                    | **le contrat d'une page** et d'une feuille : à lire d'abord                                                                           |
-| `pages/<nom>/page.ts`                        | une page, trouvée seule : `tracks`, `steps`, `sound`, `chords`, `scenes`, `touch`, `mix`, `view`                                      |
-| `feuilles/<nom>/feuille.ts`                  | ce qui s'ouvre à la place d'une page (`bras.ouvrir(nom)`) : `type`, `sons`, `effets`, `plus`, `neuf`, `panne`, `scene`, `song`        |
-| `etat.svelte.ts`                             | `bras` : le mode, l'onglet, la feuille, la croix (LE cadre de l'écran)                                                                |
-| `traits.ts`, `signes.ts`                     | dessiner l'interface : `trait`, `mot`, `lib`, `nombre`, `choix`, `sous`, `cadre`… sous les noms de la maquette ; les teintes des bras |
-| `doigts.ts`                                  | ce que fait une cible (`Actes`) : toucher, tenir, glisser, être suivie, jouer                                                         |
-| `place.ts`                                   | où va chaque chose, en une fonction pure                                                                                              |
-| `toile.ts`                                   | la toile : l'écran en unités, les vues, les bandes                                                                                    |
-| `ecran.svelte.ts`                            | ce qui se redessine, quand, et ce qui se touche                                                                                       |
-| `cadre.ts`                                   | la ligne du haut, la charnière, les bras, les onglets et la lecture                                                                   |
-| `bande.svelte.ts`, `accords.ts`              | ce qu'on joue en bas : les sept accords de la gamme, le piano, les pads                                                               |
-| `pas/`, `grille/`                            | STEPS : les seize pas, la grille, et ce qu'ils partagent (`pas/LISEZMOI.md`)                                                          |
-| `sound/`, `chords/`                          | les lois et les cases de SOUND et de CHORDS (leur `LISEZMOI.md`)                                                                      |
-| `idee.ts`, `idee-loi.ts`, `veille.svelte.ts` | IDEA : ce que la pieuvre propose pour une variation, et quand elle le reprend                                                         |
-| `trouver.svelte.ts`                          | les pages et les feuilles, trouvées seules                                                                                            |
-| `plus/`                                      | MORE, le reste d'un bras (`plus/LISEZMOI.md`)                                                                                         |
-| `live/`                                      | ce qu'on joue en LIVE (`live/LISEZMOI.md`)                                                                                            |
-| `spectacle/`                                 | le téléphone couché (`spectacle/LISEZMOI.md`)                                                                                         |
-| `scenes/`                                    | SCENES : ce qu'on lance, ce qu'on écrit (`scenes/LISEZMOI.md`)                                                                        |
-| `morceau/`                                   | la feuille du morceau : ouvrir, nommer, partager, régler (`morceau/LISEZMOI.md`)                                                      |
-| `boucle/`                                    | LOOP : attraper, les huit tranches (`boucle/LISEZMOI.md`)                                                                             |
-| `rec/`                                       | REC (`rec/LISEZMOI.md`)                                                                                                               |
-| `sousledoigt.svelte.ts`                      | ce que plusieurs doigts règlent à la fois : entendu tant qu'on tient, écrit au lever, un « défaire » chacun                           |
-| `gestes.ts`                                  | ce qu'on fait d'un bras : couper, écouter seul, son volume, ajouter, copier, ôter, changer de type                                    |
-| `banc/`                                      | le banc de l'app entière, que l'iPhone ouvre dans une page à lui (`banc/LISEZMOI.md`)                                                 |
-| `Toile.svelte`, `poser.ts`                   | le seul composant ; quelle interface la page montre                                                                                   |
+| Fichier                                      | Quoi                                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `page.ts`                                    | **le contrat d'une page** et d'une feuille : à lire d'abord                                                                               |
+| `pages/<nom>/page.ts`                        | une page, trouvée seule : `tracks`, `steps`, `sound`, `chords`, `scenes`, `touch`, `mix`, `view`                                          |
+| `feuilles/<nom>/feuille.ts`                  | ce qui s'ouvre à la place d'une page (`bras.ouvrir(nom)`) : `type`, `sons`, `effets`, `plus`, `neuf`, `general`, `panne`, `scene`, `song` |
+| `etat.svelte.ts`                             | `bras` : le mode, l'onglet, la feuille, la croix (LE cadre de l'écran)                                                                    |
+| `traits.ts`, `signes.ts`                     | dessiner l'interface : `trait`, `mot`, `lib`, `nombre`, `choix`, `sous`, `cadre`… sous les noms de la maquette ; les teintes des bras     |
+| `doigts.ts`                                  | ce que fait une cible (`Actes`) : toucher, tenir, glisser, être suivie, jouer                                                             |
+| `place.ts`                                   | où va chaque chose, en une fonction pure                                                                                                  |
+| `toile.ts`                                   | la toile : l'écran en unités, les vues, les bandes                                                                                        |
+| `ecran.svelte.ts`                            | ce qui se redessine, quand, et ce qui se touche                                                                                           |
+| `cadre.ts`                                   | la ligne du haut, la charnière, les bras, les onglets et la lecture                                                                       |
+| `bande.svelte.ts`, `accords.ts`              | ce qu'on joue en bas : les sept accords de la gamme, le piano, les pads                                                                   |
+| `pas/`, `grille/`                            | STEPS : les seize pas, la grille, et ce qu'ils partagent (`pas/LISEZMOI.md`)                                                              |
+| `sound/`, `chords/`                          | les lois et les cases de SOUND et de CHORDS (leur `LISEZMOI.md`)                                                                          |
+| `idee.ts`, `idee-loi.ts`, `veille.svelte.ts` | IDEA : ce que la pieuvre propose pour une variation, et quand elle le reprend                                                             |
+| `trouver.svelte.ts`                          | les pages et les feuilles, trouvées seules                                                                                                |
+| `plus/`                                      | MORE, le reste d'un bras (`plus/LISEZMOI.md`)                                                                                             |
+| `live/`                                      | ce qu'on joue en LIVE (`live/LISEZMOI.md`)                                                                                                |
+| `spectacle/`                                 | le téléphone couché (`spectacle/LISEZMOI.md`)                                                                                             |
+| `scenes/`                                    | SCENES : ce qu'on lance, ce qu'on écrit (`scenes/LISEZMOI.md`)                                                                            |
+| `morceau/`                                   | la feuille du morceau : ouvrir, nommer, partager, régler (`morceau/LISEZMOI.md`)                                                          |
+| `boucle/`                                    | LOOP : attraper, les huit tranches (`boucle/LISEZMOI.md`)                                                                                 |
+| `rec/`                                       | REC (`rec/LISEZMOI.md`)                                                                                                                   |
+| `sousledoigt.svelte.ts`                      | ce que plusieurs doigts règlent à la fois : entendu tant qu'on tient, écrit au lever, un « défaire » chacun                               |
+| `gestes.ts`                                  | ce qu'on fait d'un bras : couper, écouter seul, son volume, ajouter, copier, ôter, changer de type                                        |
+| `general/`                                   | ce qui sort : le général et les deux retours, que MASTER ouvre dans MIX (`general/LISEZMOI.md`)                                           |
+| `banc/`                                      | le banc de l'app entière, que l'iPhone ouvre dans une page à lui (`banc/LISEZMOI.md`)                                                     |
+| `Toile.svelte`, `poser.ts`                   | le seul composant ; quelle interface la page montre                                                                                       |
 
 ## Poser une page
 
